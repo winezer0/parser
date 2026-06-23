@@ -1,0 +1,48 @@
+package javascript
+
+import (
+	"github.com/winezer0/parser/basetypes"
+	sitter "github.com/winezer0/parser/tsitter"
+)
+
+// walkClassBodyForFields 遍历 class_body 节点，发射字段节点和 member_of 边
+func walkClassBodyForFields(bodyNode *sitter.Node, src []byte, filePath string, classID basetypes.NodeString, className string, result *basetypes.ExtractionResult) {
+	if bodyNode == nil {
+		return
+	}
+	for i := 0; i < int(bodyNode.NamedChildCount()); i++ {
+		child := bodyNode.NamedChild(i)
+		if child == nil {
+			continue
+		}
+		if child.Type() == "field_definition" {
+			emitFieldDefinition(child, src, filePath, classID, className, result)
+		}
+	}
+}
+
+// emitFieldDefinition 发射单个字段定义节点和 member_of 边
+func emitFieldDefinition(node *sitter.Node, src []byte, filePath string, classID basetypes.NodeString, className string, result *basetypes.ExtractionResult) {
+	if node == nil {
+		return
+	}
+	propNode := node.ChildByFieldName("property")
+	if propNode == nil {
+		return
+	}
+	name := propNode.Content(src)
+	if name == "" {
+		return
+	}
+	id := basetypes.BuildNodeID(filePath, int(propNode.StartPoint().Row)+1, 0, basetypes.KindField, className+"."+name)
+	result.Nodes = append(result.Nodes, &basetypes.Node{
+		ID: id, Kind: basetypes.KindField, Name: name,
+		FilePath: filePath, StartLine: int(propNode.StartPoint().Row) + 1,
+		EndLine: int(propNode.EndPoint().Row) + 1, Language: basetypes.LanguageJavaScript,
+		Meta: map[string]any{basetypes.MetaReceiver: className},
+	})
+	result.Edges = append(result.Edges, &basetypes.Edge{
+		From: id, To: classID,
+		Kind: basetypes.EdgeMemberOf, SourceFile: filePath, Line: int(propNode.StartPoint().Row) + 1,
+	})
+}

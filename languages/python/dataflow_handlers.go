@@ -1,0 +1,132 @@
+package python
+
+import (
+	"strings"
+
+	"github.com/winezer0/parser/basetypes"
+	sitter "github.com/winezer0/parser/tsitter"
+)
+
+func (w *pyFlowWalker) handleAssignment(node *sitter.Node) {
+	if node.Type() != "assignment" {
+		return
+	}
+	left := node.ChildByFieldName("left")
+	right := node.ChildByFieldName("right")
+	if left == nil || right == nil {
+		return
+	}
+	if left.Type() == "identifier" {
+		name := strings.TrimSpace(left.Content(w.src))
+		if name == "" || name == "_" {
+			return
+		}
+		line := int(left.StartPoint().Row) + 1
+		var localID string
+		if ids, ok := w.scope.bindings[name]; ok && len(ids) > 0 {
+			localID = ids[0]
+		} else {
+			localID = w.ensureLocalNode(name, line)
+		}
+		for _, srcID := range w.exprSources(right) {
+			w.emitValueFlow(srcID, localID, line)
+		}
+		w.handleReturnsToExpr(right, localID, line)
+		w.scope.bindings[name] = []string{localID}
+		return
+	}
+	if left.Type() == "attribute" {
+		fieldPath := w.pyFieldPath(left)
+		if fieldPath != "" {
+			line := int(left.StartPoint().Row) + 1
+			edge := &basetypes.Edge{
+				From: basetypes.NodeString(w.ownerID),
+				To:   basetypes.MakeToNodeUNRESOLVED(fieldPath).ToNodeID(),
+				Kind: basetypes.EdgeWrites, SourceFile: w.filePath, Line: line,
+			}
+			w.result.Edges = append(w.result.Edges, edge)
+			for _, srcID := range w.exprSources(right) {
+				w.emitValueFlow(srcID, string(basetypes.MakeToNodeUNRESOLVED(fieldPath).ToNodeID()), line)
+			}
+		}
+	}
+}
+
+func (w *pyFlowWalker) handleCall(node *sitter.Node) {
+	if node.Type() != "call" {
+		return
+	}
+	fn := node.ChildByFieldName("function")
+	if fn == nil {
+		return
+	}
+	callee := w.pyCallExprTarget(node)
+	if callee == "" {
+		return
+	}
+	calleeTo := string(basetypes.MakeToNodeCALL(callee).ToNodeID())
+	argList := node.ChildByFieldName("arguments")
+	if argList == nil {
+		return
+	}
+	line := int(node.StartPoint().Row) + 1
+	for i := 0; i < int(argList.NamedChildCount()); i++ {
+		arg := argList.NamedChild(i)
+		if arg == nil {
+			continue
+		}
+		for _, srcID := range w.exprSources(arg) {
+			w.result.Edges = append(w.result.Edges, &basetypes.Edge{
+				From: basetypes.NodeString(srcID),
+				To:   basetypes.NodeString(calleeTo),
+				Kind: basetypes.EdgeArgOf, SourceFile: w.filePath, Line: line,
+				Meta: map[string]any{basetypes.MetaArgIndex: i},
+			})
+		}
+	}
+}
+
+func (w *pyFlowWalker) handleReturn(node *sitter.Node) {
+	if node.Type() != "return_statement" {
+		return
+	}
+	var expr *sitter.Node
+	for i := 0; i < int(node.NamedChildCount()); i++ {
+		c := node.NamedChild(i)
+		if c != nil {
+			expr = c
+			break
+		}
+	}
+	if expr == nil {
+		return
+	}
+	line := int(node.StartPoint().Row) + 1
+	for _, srcID := range w.exprSources(expr) {
+		if srcID == "" {
+			continue
+		}
+		w.result.Edges = append(w.result.Edges, &basetypes.Edge{
+			From: basetypes.NodeString(srcID),
+			To:   basetypes.NodeString(w.ownerID),
+			Kind: basetypes.EdgeReturnsTo, SourceFile: w.filePath, Line: line,
+		})
+	}
+}
+
+func (w *pyFlowWalker) pyFieldPath(node *sitter.Node) string {
+	if node == nil || node.Type() != "attribute" {
+		return ""
+	}
+	obj := node.ChildByFieldName("object")
+	attr := node.ChildByFieldName("attribute")
+	if obj == nil || attr == nil {
+		return ""
+	}
+	objText := strings.TrimSpace(obj.Content(w.src))
+	attrText := strings.TrimSpace(attr.Content(w.src))
+	if objText == "" || attrText == "" {
+		return ""
+	}
+	return objText + "." + attrText
+}

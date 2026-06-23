@@ -1,0 +1,171 @@
+package golang
+
+import (
+	"context"
+	"fmt"
+	"os"
+	"strings"
+	"testing"
+
+	"github.com/winezer0/parser/basetypes"
+	"github.com/winezer0/parser/tsitter"
+	"github.com/winezer0/parser/tsitter/golang"
+)
+
+func TestGenericParamConstraintAST(t *testing.T) {
+	src := []byte(`package main
+func GenericFunction[T any](items []T) T {
+	var zero T
+	return zero
+}
+func GenericFunctionWithConstraint[T ~int | ~float64](a, b T) T {
+	return a + b
+}
+type Container[T any] struct {
+	Value T
+}
+`)
+	parser := tsitter.NewParser()
+	parser.SetLanguage(golang.GetLanguage())
+	tree, err := parser.ParseCtx(context.Background(), nil, src)
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer tree.Close()
+	root := tree.RootNode()
+
+	var buf string
+	var walk func(n *tsitter.Node, depth int)
+	walk = func(n *tsitter.Node, depth int) {
+		if n == nil {
+			return
+		}
+		indent := ""
+		for i := 0; i < depth; i++ {
+			indent += "  "
+		}
+		ntype := n.Type()
+		content := n.Content(src)
+		field := ""
+		p := n.Parent()
+		if p != nil {
+			for i := 0; i < int(p.ChildCount()); i++ {
+				c := p.Child(i)
+				if c != nil && c.Equal(n) {
+					fn := p.FieldNameForChild(i)
+					if fn != "" {
+						field = " [" + fn + "]"
+					}
+					break
+				}
+			}
+		}
+		named := ""
+		if !n.IsNamed() {
+			named = " (anon)"
+		}
+		buf += fmt.Sprintf("%s%s%s: %q%s\n", indent, ntype, named, content, field)
+
+		if ntype == "type_parameter_declaration" {
+			buf += fmt.Sprintf("%s  -- named children:\n", indent)
+			for i := 0; i < int(n.NamedChildCount()); i++ {
+				c := n.NamedChild(i)
+				if c == nil {
+					continue
+				}
+				fn := n.FieldNameForChild(i)
+				buf += fmt.Sprintf("%s    [%d] type=%s content=%q field=%q\n", indent, i, c.Type(), c.Content(src), fn)
+			}
+			buf += fmt.Sprintf("%s  -- all children (including unnamed):\n", indent)
+			for i := 0; i < int(n.ChildCount()); i++ {
+				c := n.Child(i)
+				if c == nil {
+					continue
+				}
+				buf += fmt.Sprintf("%s    [%d] type=%s named=%v content=%q\n", indent, i, c.Type(), c.IsNamed(), c.Content(src))
+			}
+		}
+
+		for i := 0; i < int(n.NamedChildCount()); i++ {
+			walk(n.NamedChild(i), depth+1)
+		}
+	}
+	walk(root, 0)
+
+	// Write to file so we can see it
+	t.Log("\n" + buf)
+	_ = os.WriteFile("C:\\Users\\windows\\AppData\\Local\\Temp\\generic_ast_dump.txt", []byte(buf), 0644)
+}
+
+// TestGenericParamConstraintEdge 验证泛型参数双层方案：
+// 1. typed_as 边必须全覆盖（复杂约束兜底 "any"）
+// 2. meta.bound 包含原始约束文本
+func TestGenericParamConstraintEdge(t *testing.T) {
+	src := []byte(`package main
+
+func GenericFunction[T any](items []T) T {
+	var zero T
+	return zero
+}
+
+func GenericFunctionWithConstraint[T ~int | ~float64](a, b T) T {
+	return a + b
+}
+
+type Container[T any] struct {
+	Value T
+}
+`)
+	extractor := NewGoExtractor()
+	result, err := extractor.Extract("test.go", src)
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	// 收集泛型参数节点
+	var gpNodes []*basetypes.Node
+	for _, n := range result.Nodes {
+		if n.Kind == basetypes.KindGenericParam {
+			gpNodes = append(gpNodes, n)
+		}
+	}
+	if len(gpNodes) != 3 {
+		t.Fatalf("expected 3 generic_param nodes, got %d", len(gpNodes))
+	}
+
+	// 验证 typed_as 覆盖：所有 3 个泛型参数都有 typed_as 边
+	gpTypedAs := 0
+	for _, e := range result.Edges {
+		if e.Kind == basetypes.EdgeTypedAs && strings.Contains(string(e.From), "#tparam:") {
+			gpTypedAs++
+			t.Logf("generic_param typed_as: %s → %s", e.From, e.To)
+		}
+	}
+	if gpTypedAs != 4 {
+		t.Errorf("expected 4 generic_param typed_as edges (T:any + T:int + T:float64 + T:any), got %d", gpTypedAs)
+	}
+
+	// 验证 meta.bound：~int | ~float64 应保留原始文本
+	foundComplexBound := false
+	for _, n := range gpNodes {
+		bound, _ := n.Meta["bound"].(string)
+		t.Logf("generic_param %s bound=%q", n.Name, bound)
+		if n.Name == "T" && strings.Contains(bound, "~int") {
+			foundComplexBound = true
+		}
+	}
+	if !foundComplexBound {
+		t.Error("expected meta.bound to contain '~int | ~float64' for constrained generic param")
+	}
+
+	// 验证普通参数 typed_as 边不受影响
+	paramTypedAs := 0
+	for _, e := range result.Edges {
+		if e.Kind == basetypes.EdgeTypedAs && !strings.Contains(string(e.From), "#tparam:") {
+			paramTypedAs++
+		}
+	}
+	if paramTypedAs < 3 {
+		t.Errorf("expected at least 3 regular param typed_as edges, got %d", paramTypedAs)
+	}
+}

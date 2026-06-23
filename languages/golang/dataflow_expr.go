@@ -1,0 +1,262 @@
+package golang
+
+import (
+	"strings"
+
+	"github.com/winezer0/parser/basetypes"
+	sitter "github.com/winezer0/parser/tsitter"
+)
+
+func (w *goFlowWalker) handleCall(n *sitter.Node, lhsLocals []string) {
+	if n == nil {
+		return
+	}
+	calleeToNode := w.calleeRef(n)
+	calleeText := calleeToNode.ToString()
+	args := w.callArguments(n)
+	line := int(n.StartPoint().Row) + 1
+
+	if calleeText != "" {
+		for i, arg := range args {
+			if arg == nil {
+				continue
+			}
+			w.walk(arg)
+			sources := w.exprSources(arg)
+			for _, src := range sources {
+				if src == "" {
+					continue
+				}
+				edge := basetypes.MakeEdge(basetypes.NodeString(src), calleeToNode, basetypes.EdgeArgOf, w.filePath, line)
+				edge.Origin = basetypes.OriginASTInferred
+				edge.Meta = map[string]any{basetypes.MetaArgPosition: i}
+				w.result.Edges = append(w.result.Edges, edge)
+			}
+		}
+		for i, lhs := range lhsLocals {
+			if lhs == "" {
+				continue
+			}
+			edge := &basetypes.Edge{
+				From: basetypes.NodeString(w.ownerID), To: basetypes.NodeString(lhs), Kind: basetypes.EdgeReturnsTo,
+				SourceFile: w.filePath, Line: line, Origin: basetypes.OriginASTInferred,
+				Meta: map[string]any{
+					"returns_to_call": true, "call_line": line,
+					basetypes.MetaReturnPosition: i, basetypes.MetaCalleeTarget: calleeText,
+				},
+			}
+			w.result.Edges = append(w.result.Edges, edge)
+		}
+	} else {
+		for _, arg := range args {
+			w.walk(arg)
+		}
+	}
+}
+
+func (w *goFlowWalker) callArguments(call *sitter.Node) []*sitter.Node {
+	if call == nil {
+		return nil
+	}
+	args := call.ChildByFieldName("arguments")
+	if args == nil {
+		return nil
+	}
+	out := make([]*sitter.Node, 0, args.NamedChildCount())
+	for i := 0; i < int(args.NamedChildCount()); i++ {
+		c := args.NamedChild(i)
+		if c != nil {
+			out = append(out, c)
+		}
+	}
+	return out
+}
+
+// calleeRef 返回调用目标的 ToNode 表示
+func (w *goFlowWalker) calleeRef(call *sitter.Node) basetypes.ToNode {
+	if call == nil {
+		return basetypes.ToNode{}
+	}
+	fn := call.ChildByFieldName("function")
+	if fn == nil {
+		return basetypes.ToNode{}
+	}
+	switch fn.Type() {
+	case "identifier":
+		name := fn.Content(w.src)
+		if name == "" {
+			return basetypes.ToNode{}
+		}
+		return basetypes.MakeToNodeFUNC("", name, "")
+	case "selector_expression":
+		recv := fn.ChildByFieldName("operand")
+		field := fn.ChildByFieldName("field")
+		if field == nil {
+			return basetypes.ToNode{}
+		}
+		method := field.Content(w.src)
+		if method == "" {
+			return basetypes.ToNode{}
+		}
+		if recv != nil && recv.Type() == "identifier" {
+			if importPath := w.importPathFor(recv.Content(w.src)); importPath != "" {
+				toNode := basetypes.MakeToNodeMETH("", "", method, importPath)
+				toNode.Name = method
+				return toNode
+			}
+		}
+		toNode := basetypes.MakeToNodeMETH("", "", method, "")
+		toNode.Name = method
+		return toNode
+	case "generic_function":
+		for i := 0; i < int(fn.NamedChildCount()); i++ {
+			c := fn.NamedChild(i)
+			if c == nil {
+				continue
+			}
+			if c.Type() == "identifier" {
+				name := c.Content(w.src)
+				if name != "" {
+					return basetypes.MakeToNodeFUNC("", name, "")
+				}
+			}
+			if c.Type() == "selector_expression" {
+				field := c.ChildByFieldName("field")
+				if field != nil {
+					if name := field.Content(w.src); name != "" {
+						toNode := basetypes.MakeToNodeMETH("", "", name, "")
+						toNode.Name = name
+						return toNode
+					}
+				}
+			}
+		}
+	}
+	return basetypes.ToNode{}
+}
+
+// exprSources 计算表达式的数据流源 ID
+func (w *goFlowWalker) exprSources(n *sitter.Node) []string {
+	if n == nil {
+		return nil
+	}
+	switch n.Type() {
+	case "identifier":
+		name := n.Content(w.src)
+		if name == "" || name == "_" {
+			return nil
+		}
+		if isGoBuiltinOrKeyword(name) {
+			return nil
+		}
+		if bindings, ok := w.scope.bindings[name]; ok {
+			out := make([]string, len(bindings))
+			copy(out, bindings)
+			return out
+		}
+		if _, ok := w.topLevelFuncs[name]; ok {
+			return []string{basetypes.MakeToNodeFUNC("", name, "").ToString()}
+		}
+		return []string{basetypes.MakeToNodeFUNC("", name, "").ToString()}
+	case "selector_expression":
+		field := n.ChildByFieldName("field")
+		if field == nil {
+			return nil
+		}
+		fieldName := field.Content(w.src)
+		if fieldName == "" {
+			return nil
+		}
+		operand := n.ChildByFieldName("operand")
+		if operand != nil && operand.Type() == "identifier" {
+			if importPath := w.importPathFor(operand.Content(w.src)); importPath != "" {
+				return []string{string(basetypes.ToNode{NodeKind: basetypes.KindFunction, Name: fieldName, Package: importPath, QualName: "extern", IsResolved: false}.ToNodeID())}
+			}
+		}
+		return []string{string(basetypes.ToNode{NodeKind: basetypes.KindFunction, Name: fieldName, QualName: "*", IsResolved: false}.ToNodeID())}
+	case "call_expression":
+		ref := w.calleeRef(n)
+		refText := ref.ToString()
+		if refText == "" {
+			return nil
+		}
+		w.handleCall(n, nil)
+		return []string{refText}
+	case "parenthesized_expression":
+		for i := 0; i < int(n.NamedChildCount()); i++ {
+			if r := w.exprSources(n.NamedChild(i)); len(r) > 0 {
+				return r
+			}
+		}
+		return nil
+	case "unary_expression":
+		operand := n.ChildByFieldName("operand")
+		if operand == nil {
+			return nil
+		}
+		return w.exprSources(operand)
+	case "binary_expression":
+		left := n.ChildByFieldName("left")
+		right := n.ChildByFieldName("right")
+		var out []string
+		out = append(out, w.exprSources(left)...)
+		out = append(out, w.exprSources(right)...)
+		return out
+	case "type_assertion_expression":
+		operand := n.ChildByFieldName("operand")
+		if operand != nil {
+			return w.exprSources(operand)
+		}
+	case "type_conversion_expression":
+		operand := n.ChildByFieldName("operand")
+		if operand != nil {
+			return w.exprSources(operand)
+		}
+	case "index_expression", "slice_expression":
+		operand := n.ChildByFieldName("operand")
+		if operand != nil {
+			return w.exprSources(operand)
+		}
+	case "composite_literal":
+		var out []string
+		for i := 0; i < int(n.NamedChildCount()); i++ {
+			c := n.NamedChild(i)
+			if c != nil {
+				out = append(out, w.exprSources(c)...)
+			}
+		}
+		return out
+	case "keyed_element", "literal_element":
+		for i := 0; i < int(n.NamedChildCount()); i++ {
+			c := n.NamedChild(i)
+			if c != nil {
+				if r := w.exprSources(c); len(r) > 0 {
+					return r
+				}
+			}
+		}
+	case "func_literal":
+		return nil
+	}
+	return nil
+}
+
+func (w *goFlowWalker) emitValueFlow(src, dst string, line int) {
+	if src == "" || dst == "" || src == dst {
+		return
+	}
+	if !strings.Contains(src, "::") && !strings.Contains(src, "#") {
+		return
+	}
+	w.result.Edges = append(w.result.Edges, &basetypes.Edge{
+		From: basetypes.NodeString(src), To: basetypes.NodeString(dst), Kind: basetypes.EdgeValueFlow,
+		SourceFile: w.filePath, Line: line, Origin: basetypes.OriginASTResolved,
+	})
+}
+
+func (w *goFlowWalker) importPathFor(name string) string {
+	if name == "" || w.imports == nil {
+		return ""
+	}
+	return w.imports[name]
+}

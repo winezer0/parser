@@ -1,0 +1,117 @@
+package langutils
+
+import (
+	"strings"
+
+	"github.com/winezer0/parser/basetypes"
+)
+
+// typeEnv 类型环境
+type typeEnv = map[string]string
+
+// ResolveChainType 解析链式调用的接收器类型
+func ResolveChainType(expr string, tenv typeEnv, result *basetypes.ExtractionResult) string {
+	cleaned := stripCallArgs(expr)
+	cleaned = strings.ReplaceAll(cleaned, "::", ".")
+
+	parts := strings.Split(cleaned, ".")
+	if len(parts) == 0 || parts[0] == "" {
+		return ""
+	}
+
+	currentType, ok := tenv[parts[0]]
+	if !ok || currentType == "" {
+		if baseIsCall(expr, parts[0]) {
+			currentType = findFactoryReturnType(parts[0], result)
+		} else if len(parts) > 1 && isKnownType(parts[0], result) {
+			currentType = parts[0]
+		}
+	}
+	if currentType == "" {
+		return ""
+	}
+
+	for i := 1; i < len(parts); i++ {
+		methodName := parts[i]
+		returnType := findMethodReturnType(currentType, methodName, result)
+		if returnType == "" {
+			return ""
+		}
+		currentType = returnType
+	}
+
+	return currentType
+}
+
+func baseIsCall(expr, base string) bool {
+	return strings.HasPrefix(strings.TrimSpace(expr), base+"(")
+}
+
+func findFactoryReturnType(name string, result *basetypes.ExtractionResult) string {
+	var fallback string
+	for _, n := range result.Nodes {
+		if n.Kind != basetypes.KindFunction && n.Kind != basetypes.KindMethod {
+			continue
+		}
+		if n.Name != name {
+			continue
+		}
+		rt, ok := n.Meta[basetypes.MetaReturnType].(string)
+		if !ok || rt == "" {
+			continue
+		}
+		if _, hasRecv := n.Meta[basetypes.MetaReceiver]; !hasRecv {
+			return rt
+		}
+		if fallback == "" {
+			fallback = rt
+		}
+	}
+	return fallback
+}
+
+func isKnownType(name string, result *basetypes.ExtractionResult) bool {
+	for _, n := range result.Nodes {
+		if n != nil && n.Name == name && (n.Kind == basetypes.KindType || n.Kind == basetypes.KindInterface) {
+			return true
+		}
+	}
+	return false
+}
+
+func stripCallArgs(expr string) string {
+	var b strings.Builder
+	depth := 0
+	for _, ch := range expr {
+		switch ch {
+		case '(':
+			depth++
+		case ')':
+			if depth > 0 {
+				depth--
+			}
+		default:
+			if depth == 0 {
+				b.WriteRune(ch)
+			}
+		}
+	}
+	return b.String()
+}
+
+func findMethodReturnType(receiverType, methodName string, result *basetypes.ExtractionResult) string {
+	for _, n := range result.Nodes {
+		if n.Kind != basetypes.KindMethod && n.Kind != basetypes.KindFunction {
+			continue
+		}
+		if n.Name != methodName {
+			continue
+		}
+		if recv, ok := n.Meta[basetypes.MetaReceiver].(string); ok && recv == receiverType {
+			if rt, ok := n.Meta[basetypes.MetaReturnType].(string); ok {
+				return rt
+			}
+		}
+	}
+	return ""
+}

@@ -1,0 +1,217 @@
+package javascript
+
+import (
+	"strings"
+
+	"github.com/winezer0/parser/basetypes"
+	"github.com/winezer0/parser/languages/langutils"
+	"github.com/winezer0/parser/prequery"
+	sitter "github.com/winezer0/parser/tsitter"
+)
+
+type jsImportBinding struct {
+	ImportedName string
+	Alias        string
+}
+
+func jsImportBindings(importNode *sitter.Node, src []byte) []jsImportBinding {
+	if importNode == nil {
+		return nil
+	}
+	var bindings []jsImportBinding
+	var walk func(node *sitter.Node)
+	walk = func(node *sitter.Node) {
+		if node == nil {
+			return
+		}
+		switch node.Type() {
+		case "namespace_import":
+			alias := lastIdentifier(node, src)
+			if alias != "" {
+				bindings = append(bindings, jsImportBinding{ImportedName: "*", Alias: alias})
+			}
+			return
+		case "import_specifier":
+			first := firstIdentifier(node, src)
+			last := lastIdentifier(node, src)
+			if last != "" {
+				binding := jsImportBinding{ImportedName: first, Alias: last}
+				if binding.ImportedName == "" {
+					binding.ImportedName = last
+				}
+				bindings = append(bindings, binding)
+			}
+			return
+		case "identifier":
+			if parent := node.Parent(); parent != nil && parent.Type() == "import_clause" {
+				alias := strings.TrimSpace(node.Content(src))
+				if alias != "" {
+					bindings = append(bindings, jsImportBinding{Alias: alias})
+				}
+				return
+			}
+		}
+		for i := 0; i < int(node.NamedChildCount()); i++ {
+			walk(node.NamedChild(i))
+		}
+	}
+	walk(importNode)
+	seen := make(map[string]struct{}, len(bindings))
+	result := make([]jsImportBinding, 0, len(bindings))
+	for _, binding := range bindings {
+		if binding.Alias == "" {
+			continue
+		}
+		key := binding.ImportedName + "\x00" + binding.Alias
+		if _, ok := seen[key]; ok {
+			continue
+		}
+		seen[key] = struct{}{}
+		result = append(result, binding)
+	}
+	return result
+}
+
+func firstIdentifier(node *sitter.Node, src []byte) string {
+	for i := 0; i < int(node.NamedChildCount()); i++ {
+		child := node.NamedChild(i)
+		if child == nil {
+			continue
+		}
+		if child.Type() == "identifier" {
+			return strings.TrimSpace(child.Content(src))
+		}
+		if value := firstIdentifier(child, src); value != "" {
+			return value
+		}
+	}
+	return ""
+}
+
+func lastIdentifier(node *sitter.Node, src []byte) string {
+	for i := int(node.NamedChildCount()) - 1; i >= 0; i-- {
+		child := node.NamedChild(i)
+		if child == nil {
+			continue
+		}
+		if child.Type() == "identifier" {
+			return strings.TrimSpace(child.Content(src))
+		}
+		if value := lastIdentifier(child, src); value != "" {
+			return value
+		}
+	}
+	return ""
+}
+
+func jsRequireAlias(reqNode *sitter.Node, src []byte) string {
+	for node := reqNode; node != nil; node = node.Parent() {
+		if nameNode := node.ChildByFieldName("name"); nameNode != nil {
+			name := strings.TrimSpace(nameNode.Content(src))
+			if name != "" && name != "require" {
+				return name
+			}
+		}
+		if node.Type() == "variable_declarator" {
+			break
+		}
+	}
+	if reqNode == nil {
+		return ""
+	}
+	for i := 0; i < int(reqNode.NamedChildCount()); i++ {
+		child := reqNode.NamedChild(i)
+		if child == nil {
+			continue
+		}
+		if child.Type() == "identifier" {
+			name := strings.TrimSpace(child.Content(src))
+			if name != "require" {
+				return name
+			}
+		}
+	}
+	return ""
+}
+
+func (h *JSHandler) emitImport(m prequery.QueryResult, em *basetypes.NodeEmitter, src []byte) {
+	pathCap := m.Captures["import.path"]
+	if pathCap == nil {
+		return
+	}
+	path := strings.Trim(pathCap.Text, "\"'`")
+	line := pathCap.StartLine + 1
+	bindings := jsImportBindings(m.Captures["import.def"].Node, src)
+	primaryAlias := ""
+	if len(bindings) > 0 {
+		primaryAlias = bindings[0].Alias
+	}
+	meta := map[string]any{basetypes.MetaPath: path, basetypes.MetaIsExternal: !strings.HasPrefix(path, ".")}
+	if primaryAlias != "" {
+		meta["alias"] = primaryAlias
+	}
+	importNodeID := basetypes.BuildNodeID(em.FilePath, line, 0, basetypes.KindImport, path)
+	em.Result.Nodes = append(em.Result.Nodes, &basetypes.Node{ID: importNodeID, Kind: basetypes.KindImport, Name: path, FilePath: em.FilePath, StartLine: line, EndLine: line, Language: basetypes.LanguageJavaScript, Meta: meta})
+	em.AddEdge(em.FileID, basetypes.ToNode{ID: importNodeID, IsResolved: true}, basetypes.EdgeContains, line)
+	moduleImportToNode := langutils.BuildImportToNode(path, basetypes.LanguageJavaScript, basetypes.ImportTypeModule)
+	em.Result.Edges = append(em.Result.Edges, basetypes.MakeEdge(em.FileID, moduleImportToNode, basetypes.EdgeImports, em.FilePath, line))
+	for _, binding := range bindings {
+		if binding.Alias == "" {
+			continue
+		}
+		bindingImportToNode := langutils.BuildImportToNode(path, basetypes.LanguageJavaScript, basetypes.ImportTypeModule)
+		bindingImportToNode.Name = binding.ImportedName
+		bindingImportToNode.Alias = binding.Alias
+		bindingEdge := basetypes.MakeEdge(em.FileID, bindingImportToNode, basetypes.EdgeImports, em.FilePath, line)
+		bindingEdge.Alias = binding.Alias
+		em.Result.Edges = append(em.Result.Edges, bindingEdge)
+	}
+}
+
+func (h *JSHandler) emitDynamicImport(m prequery.QueryResult, em *basetypes.NodeEmitter) {
+	pathCap := m.Captures["import.path"]
+	if pathCap == nil {
+		return
+	}
+	path := strings.Trim(pathCap.Text, "\"'`")
+	line := pathCap.StartLine + 1
+	importNodeID := basetypes.BuildNodeID(em.FilePath, line, 0, basetypes.KindImport, path)
+	em.Result.Nodes = append(em.Result.Nodes, &basetypes.Node{ID: importNodeID, Kind: basetypes.KindImport, Name: path, FilePath: em.FilePath, StartLine: line, EndLine: line, Language: basetypes.LanguageJavaScript, Meta: map[string]any{basetypes.MetaPath: path, basetypes.MetaIsExternal: !strings.HasPrefix(path, ".")}})
+	em.AddEdge(em.FileID, basetypes.ToNode{ID: importNodeID, IsResolved: true}, basetypes.EdgeContains, line)
+	em.Result.Edges = append(em.Result.Edges, basetypes.MakeEdge(em.FileID, langutils.BuildImportToNode(path, basetypes.LanguageJavaScript, basetypes.ImportTypeModule), basetypes.EdgeImports, em.FilePath, line))
+}
+
+func (h *JSHandler) emitReExport(m prequery.QueryResult, em *basetypes.NodeEmitter, src []byte) {
+	pathCap := m.Captures["reexport.path"]
+	if pathCap == nil {
+		return
+	}
+	path := strings.Trim(pathCap.Text, "\"'`")
+	line := pathCap.StartLine + 1
+	reexportNodeID := basetypes.BuildNodeID(em.FilePath, line, 0, basetypes.KindImport, path)
+	em.Result.Nodes = append(em.Result.Nodes, &basetypes.Node{ID: reexportNodeID, Kind: basetypes.KindImport, Name: path, FilePath: em.FilePath, StartLine: line, EndLine: line, Language: basetypes.LanguageJavaScript, Meta: map[string]any{basetypes.MetaPath: path, basetypes.MetaIsExternal: !strings.HasPrefix(path, "."), basetypes.MetaIsReexport: true}})
+	em.AddEdge(em.FileID, basetypes.ToNode{ID: reexportNodeID, IsResolved: true}, basetypes.EdgeContains, line)
+	em.Result.Edges = append(em.Result.Edges, basetypes.MakeEdge(em.FileID, langutils.BuildImportToNode(path, basetypes.LanguageJavaScript, basetypes.ImportTypeModule), basetypes.EdgeImports, em.FilePath, line))
+}
+
+func (h *JSHandler) emitRequire(m prequery.QueryResult, em *basetypes.NodeEmitter, src []byte) {
+	reqCap := m.Captures["req.path"]
+	if reqCap == nil {
+		return
+	}
+	path := strings.Trim(reqCap.Text, "\"'`")
+	line := reqCap.StartLine + 1
+	alias := jsRequireAlias(m.Captures["req.def"].Node, src)
+	meta := map[string]any{basetypes.MetaPath: path, basetypes.MetaIsExternal: !strings.HasPrefix(path, ".")}
+	if alias != "" {
+		meta["alias"] = alias
+	}
+	importNodeID := basetypes.BuildNodeID(em.FilePath, line, 0, basetypes.KindImport, path)
+	em.Result.Nodes = append(em.Result.Nodes, &basetypes.Node{ID: importNodeID, Kind: basetypes.KindImport, Name: path, FilePath: em.FilePath, StartLine: line, EndLine: line, Language: basetypes.LanguageJavaScript, Meta: meta})
+	em.AddEdge(em.FileID, basetypes.ToNode{ID: importNodeID, IsResolved: true}, basetypes.EdgeContains, line)
+	importToNode := langutils.BuildImportToNode(path, basetypes.LanguageJavaScript, basetypes.ImportTypeModule)
+	importToNode.Alias = alias
+	importEdge := basetypes.MakeEdge(em.FileID, importToNode, basetypes.EdgeImports, em.FilePath, line)
+	importEdge.Alias = alias
+	em.Result.Edges = append(em.Result.Edges, importEdge)
+}

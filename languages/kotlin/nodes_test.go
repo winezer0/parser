@@ -1,0 +1,225 @@
+package kotlin
+
+import (
+	"testing"
+
+	"github.com/winezer0/parser/basetypes"
+)
+
+// TestKotlinClassNode 测试类节点提取
+func TestKotlinClassNode(t *testing.T) {
+	tests := []struct {
+		name      string
+		src       string
+		wantClass string
+	}{
+		{
+			name:      "simple class",
+			src:       "class User {\n    var name: String = \"\"\n}\n",
+			wantClass: "User",
+		},
+		{
+			name:      "data class",
+			src:       "data class Result(val code: Int, val message: String)\n",
+			wantClass: "Result",
+		},
+	}
+
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			extractor := NewKotlinExtractor()
+			result, err := extractor.Extract("test.kt", []byte(tt.src))
+			if err != nil {
+				t.Fatal(err)
+			}
+			var found bool
+			for _, n := range result.Nodes {
+				if n.Kind == basetypes.KindType && n.Name == tt.wantClass {
+					found = true
+					break
+				}
+			}
+			if !found {
+				t.Fatalf("expected class node '%s' not found", tt.wantClass)
+			}
+		})
+	}
+}
+
+// TestKotlinFunctionNode 测试顶层函数节点
+func TestKotlinFunctionNode(t *testing.T) {
+	src := []byte(`fun greet(name: String): String {
+    return "Hello, $name!"
+}
+`)
+	extractor := NewKotlinExtractor()
+	result, err := extractor.Extract("test.kt", src)
+	if err != nil {
+		t.Fatal(err)
+	}
+	var funcNode *basetypes.Node
+	for _, n := range result.Nodes {
+		if n.Kind == basetypes.KindFunction && n.Name == "greet" {
+			funcNode = n
+			break
+		}
+	}
+	if funcNode == nil {
+		t.Fatal("expected function node 'greet' not found")
+	}
+	if funcNode.ArgCount == nil || *funcNode.ArgCount != 1 {
+		t.Fatalf("expected arg count 1, got %#v", funcNode.ArgCount)
+	}
+}
+
+// TestKotlinMethodNode 测试方法节点
+func TestKotlinMethodNode(t *testing.T) {
+	src := []byte(`class Service {
+    fun run(cmd: String): String {
+        return cmd
+    }
+}
+`)
+	extractor := NewKotlinExtractor()
+	result, err := extractor.Extract("test.kt", src)
+	if err != nil {
+		t.Fatal(err)
+	}
+	var methodNode *basetypes.Node
+	for _, n := range result.Nodes {
+		if n.Kind == basetypes.KindMethod && n.Name == "run" {
+			methodNode = n
+			break
+		}
+	}
+	if methodNode == nil {
+		t.Fatal("expected method node 'run' not found")
+	}
+	if methodNode.Meta == nil || methodNode.Meta[basetypes.MetaReceiver] != "Service" {
+		t.Fatalf("expected receiver 'Service', got %#v", methodNode.Meta)
+	}
+}
+
+// TestKotlinObjectNode 测试 object 声明
+func TestKotlinObjectNode(t *testing.T) {
+	src := []byte(`object Config {
+    val MAX_SIZE = 1024
+}
+`)
+	extractor := NewKotlinExtractor()
+	result, err := extractor.Extract("test.kt", src)
+	if err != nil {
+		t.Fatal(err)
+	}
+	var found bool
+	for _, n := range result.Nodes {
+		if n.Kind == basetypes.KindType && n.Name == "Config" {
+			found = true
+			break
+		}
+	}
+	if !found {
+		t.Fatal("expected object node 'Config' not found")
+	}
+}
+
+// TestKotlinInterfaceNode 测试接口节点
+func TestKotlinInterfaceNode(t *testing.T) {
+	src := []byte(`interface Runner {
+    fun run(cmd: String): String
+}
+`)
+	extractor := NewKotlinExtractor()
+	result, err := extractor.Extract("test.kt", src)
+	if err != nil {
+		t.Fatal(err)
+	}
+	var found bool
+	for _, n := range result.Nodes {
+		if n.Kind == basetypes.KindInterface && n.Name == "Runner" {
+			found = true
+			break
+		}
+	}
+	if !found {
+		t.Fatal("expected interface node 'Runner' not found")
+	}
+}
+
+// TestKotlinDefinesEdge 测试 defines 边
+func TestKotlinDefinesEdge(t *testing.T) {
+	src := []byte(`fun ping(): String = "pong"
+`)
+	extractor := NewKotlinExtractor()
+	result, err := extractor.Extract("test.kt", src)
+	if err != nil {
+		t.Fatal(err)
+	}
+	var funcID basetypes.NodeString
+	for _, n := range result.Nodes {
+		if n.Kind == basetypes.KindFunction && n.Name == "ping" {
+			funcID = n.ID
+			break
+		}
+	}
+	if funcID == "" {
+		t.Fatal("expected function node 'ping'")
+	}
+	var found bool
+	for _, e := range result.Edges {
+		if e.Kind == basetypes.EdgeDefines && e.To == funcID {
+			found = true
+			break
+		}
+	}
+	if !found {
+		t.Fatal("expected defines edge for 'ping' not found")
+	}
+}
+
+// TestKotlinImportEdges 测试导入边
+func TestKotlinImportEdges(t *testing.T) {
+	src := []byte(`import java.util.List
+import java.util.Map
+`)
+	extractor := NewKotlinExtractor()
+	result, err := extractor.Extract("test.kt", src)
+	if err != nil {
+		t.Fatal(err)
+	}
+	importCount := 0
+	for _, e := range result.Edges {
+		if e.Kind == basetypes.EdgeImports {
+			importCount++
+		}
+	}
+	if importCount < 2 {
+		t.Fatalf("expected at least 2 imports edges, got %d", importCount)
+	}
+}
+
+// TestKotlinPropertyNode 测试属性节点
+func TestKotlinPropertyNode(t *testing.T) {
+	src := []byte(`class Config {
+    val name: String = "default"
+    var count: Int = 0
+}
+`)
+	extractor := NewKotlinExtractor()
+	result, err := extractor.Extract("test.kt", src)
+	if err != nil {
+		t.Fatal(err)
+	}
+	propNames := map[string]bool{}
+	for _, n := range result.Nodes {
+		if n.Kind == basetypes.KindField {
+			propNames[n.Name] = true
+		}
+	}
+	if !propNames["name"] {
+		t.Error("expected property 'name' not found")
+	}
+	if !propNames["count"] {
+		t.Error("expected property 'count' not found")
+	}
+}

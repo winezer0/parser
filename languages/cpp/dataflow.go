@@ -1,0 +1,157 @@
+package cpp
+
+import (
+	"sync"
+
+	"github.com/winezer0/parser/basetypes"
+	prequery2 "github.com/winezer0/parser/prequery"
+	sitter "github.com/winezer0/parser/tsitter"
+	"github.com/winezer0/parser/tsitter/cpp"
+)
+
+var (
+	qCppDfOnce sync.Once
+	qCppDf     *prequery2.PreparedQuery
+)
+
+// getCppQDataflow 返回缓存的数据流查询实例
+func getCppQDataflow() *prequery2.PreparedQuery {
+	qCppDfOnce.Do(func() {
+		qCppDf = prequery2.MustPreparedQuery(qCppDataflow, cpp.GetLanguage())
+	})
+	return qCppDf
+}
+
+type cppFlowScope struct {
+	bindings map[string][]string
+	types    map[string]string
+}
+
+func newCppFlowScope() *cppFlowScope {
+	return &cppFlowScope{
+		bindings: map[string][]string{},
+		types:    map[string]string{},
+	}
+}
+
+type cppFlowWalker struct {
+	ownerID        string
+	ownerStartLine int
+	ownerReceiver  string
+	filePath       string
+	src            []byte
+	scope          *cppFlowScope
+	result         *basetypes.ExtractionResult
+	fieldIndex     map[string]cppFieldInfo
+	emittedLocals  map[string]struct{}
+	localTypeEnv   cppTypeEnv
+}
+
+func emitCppDataflow(em *basetypes.NodeEmitter, root *sitter.Node, src []byte, nsMap cppNamespaceMap) {
+	filePath := em.FilePath
+	result := em.Result
+	if root == nil {
+		return
+	}
+	funcRanges := buildFuncRanges(result)
+	fieldIndex := buildCppFieldIndex(result)
+	localTypeEnvs := buildCppLocalTypeEnvs(root, src, funcRanges)
+	walkCppFunctions(root, funcRanges, func(fn *sitter.Node, ownerID string) {
+		body := fn.ChildByFieldName("body")
+		if body == nil {
+			return
+		}
+		walker := &cppFlowWalker{
+			ownerID:        ownerID,
+			ownerStartLine: int(fn.StartPoint().Row) + 1,
+			ownerReceiver:  findCppOwnerReceiver(result, ownerID),
+			filePath:       filePath,
+			src:            src,
+			scope:          newCppFlowScope(),
+			result:         result,
+			fieldIndex:     fieldIndex,
+			emittedLocals:  map[string]struct{}{},
+			localTypeEnv:   localTypeEnvs[ownerID],
+		}
+		walker.seedParams(fn)
+		// 使用预编译查询替代手动 AST 遍历
+		q := getCppQDataflow()
+		prequery2.EachMatch(q, body, src, func(m prequery2.QueryResult) {
+			switch {
+			case m.Captures["flow.decl"] != nil:
+				walker.handleDeclaration(m.Captures["flow.decl"].Node)
+			case m.Captures["flow.assign"] != nil:
+				walker.handleAssignment(m.Captures["flow.assign"].Node)
+			case m.Captures["flow.call"] != nil:
+				walker.handleCall(m.Captures["flow.call"].Node)
+			case m.Captures["flow.field"] != nil:
+				walker.handleMemberRead(m.Captures["flow.field"].Node)
+			case m.Captures["flow.ret"] != nil:
+				walker.handleReturnStatement(m.Captures["flow.ret"].Node)
+			case m.Captures["flow.update"] != nil:
+				walker.handleUpdateExpression(m.Captures["flow.update"].Node)
+			}
+		})
+	})
+}
+
+func walkCppFunctions(node *sitter.Node, ranges []funcRange, visit func(fn *sitter.Node, ownerID string)) {
+	if node == nil {
+		return
+	}
+	if node.Type() == "function_definition" {
+		ownerID := findEnclosingFunc(ranges, int(node.StartPoint().Row)+1)
+		if ownerID != "" {
+			visit(node, ownerID)
+		}
+	}
+	for i := 0; i < int(node.NamedChildCount()); i++ {
+		walkCppFunctions(node.NamedChild(i), ranges, visit)
+	}
+}
+
+func (w *cppFlowWalker) seedParams(fn *sitter.Node) {
+	declarator := fn.ChildByFieldName("declarator")
+	if declarator == nil {
+		return
+	}
+	paramsNode := cppFindParametersNode(declarator)
+	if paramsNode == nil {
+		return
+	}
+	pos := 0
+	for i := 0; i < int(paramsNode.NamedChildCount()); i++ {
+		param := paramsNode.NamedChild(i)
+		if param == nil || param.Type() != "parameter_declaration" {
+			continue
+		}
+		if cppParameterIsVoid(param, w.src) {
+			continue
+		}
+		name := cppParameterName(param, w.src)
+		if name == "" {
+			pos++
+			continue
+		}
+		paramID := string(basetypes.MakeToNodePARAM(w.ownerID, name, pos).ToNodeID())
+		pos++
+		w.ensureParamNode(paramID, name, int(param.StartPoint().Row)+1)
+		w.scope.bindings[name] = []string{paramID}
+		if typeName := cppDeclarationTypeName(param, w.src); typeName != "" {
+			w.scope.types[name] = typeName
+		}
+	}
+}
+
+func findCppOwnerReceiver(result *basetypes.ExtractionResult, ownerID string) string {
+	for _, node := range result.Nodes {
+		if string(node.ID) != ownerID {
+			continue
+		}
+		if r, ok := node.Meta[basetypes.MetaReceiver].(string); ok {
+			return r
+		}
+		return ""
+	}
+	return ""
+}

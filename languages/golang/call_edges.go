@@ -1,0 +1,223 @@
+package golang
+
+import (
+	"strings"
+
+	"github.com/winezer0/parser/basetypes"
+	langutils2 "github.com/winezer0/parser/languages/langutils"
+)
+
+// emitGoCallEdge 发射函数调用边（使用 ToNode）
+// tenv 用于查找接收器类型，设置 receiver_type 元数据
+func emitGoCallEdge(c goDeferredCall, callerID string, imports map[string]string, tenv typeEnv, em *basetypes.NodeEmitter) {
+	toNode := buildCallTarget(c, imports)
+	edge := basetypes.MakeEdge(basetypes.NodeString(callerID), toNode, basetypes.EdgeCalls, em.FilePath, c.line)
+
+	// 设置 receiver_type 元数据（类型环境推断）
+	if c.isSelector && tenv != nil {
+		if recvType, ok := tenv[c.receiver]; ok {
+			if edge.Meta == nil {
+				edge.Meta = map[string]any{}
+			}
+			edge.Meta[basetypes.MetaReceiverType] = recvType
+		}
+	}
+
+	em.Result.Edges = append(em.Result.Edges, edge)
+
+	if c.spawn {
+		spawnToNode := resolveSpawnTarget(c, em.Result)
+		spawnEdge := basetypes.MakeEdge(basetypes.NodeString(callerID), spawnToNode, basetypes.EdgeSpawns, em.FilePath, c.line)
+		spawnEdge.Meta = map[string]any{basetypes.MetaMode: "goroutine"}
+		em.Result.Edges = append(em.Result.Edges, spawnEdge)
+	}
+}
+
+// resolveSpawnTarget 查找 goroutine 启动目标函数在图中已注册的真实节点 ID
+// 优先使用已解析的函数/方法节点 ID（统一格式），避免使用调用边风格的 ToNode 编码
+func resolveSpawnTarget(c goDeferredCall, result *basetypes.ExtractionResult) basetypes.ToNode {
+	if !c.isSelector {
+		// 普通调用：go SimpleFunction()
+		for _, n := range result.Nodes {
+			if n.Kind == basetypes.KindFunction && n.Name == c.callName {
+				return basetypes.ToNode{ID: n.ID, IsResolved: true}
+			}
+		}
+		// 未找到时回退无 ArgCount 的简单 ToNode
+		return basetypes.MakeToNodeFUNC("", c.callName, "")
+	}
+	// 选择器调用：go obj.Method()
+	for _, n := range result.Nodes {
+		if n.Kind == basetypes.KindMethod && n.Name == c.method {
+			return basetypes.ToNode{ID: n.ID, IsResolved: true}
+		}
+	}
+	return basetypes.MakeToNodeMETH("", "", c.method, "")
+}
+
+// buildCallTarget 根据调用类型构建目标 ToNode
+func buildCallTarget(c goDeferredCall, imports map[string]string) basetypes.ToNode {
+	if !c.isSelector {
+		toNode := basetypes.MakeToNodeFUNC("", c.callName, "")
+		toNode.ArgCount = langutils2.CountFieldNamedChildren(c.callNode, "arguments")
+		return toNode
+	}
+	if importPath, ok := imports[c.receiver]; ok {
+		toNode := basetypes.MakeToNodeMETH("", "", c.method, importPath)
+		toNode.Name = c.method
+		toNode.ArgCount = langutils2.CountFieldNamedChildren(c.callNode, "arguments")
+		return toNode
+	}
+	toNode := basetypes.MakeToNodeMETH("", "", c.method, "")
+	toNode.Name = c.method
+	toNode.ArgCount = langutils2.CountFieldNamedChildren(c.callNode, "arguments")
+	return toNode
+}
+
+// emitGoCallEdgeWithTempAdvanced 发射调用边，应用 recv_self/recv_field、chain-type、return_usage 和 Temporal 元数据
+func emitGoCallEdgeWithTempAdvanced(
+	c goDeferredCall, callerID string,
+	imports map[string]string, tenv typeEnv,
+	paramsByFunc map[string]typeEnv, src []byte,
+	paramNamesByFunc map[string]map[string]bool,
+	recvNameByID map[string]string,
+	lookupRecvType func(callerID, name string) (string, bool),
+	em *basetypes.NodeEmitter,
+) {
+	toNode := buildCallTarget(c, imports)
+	edge := basetypes.MakeEdge(basetypes.NodeString(callerID), toNode, basetypes.EdgeCalls, em.FilePath, c.line)
+
+	// recv_self/recv_field 归因：判断调用是否作用于当前方法的接收器
+	if recvName := recvNameByID[callerID]; recvName != "" && c.isSelector {
+		if c.receiver == recvName {
+			edge.Meta = map[string]any{basetypes.MetaRecvSelf: true}
+		} else if f, ok := ownReceiverField(c.receiver, recvName); ok {
+			edge.Meta = map[string]any{basetypes.MetaRecvField: f}
+		}
+	}
+
+	// receiver_type 解析：先查函数参数作用域，再查文件级 tenv
+	if c.isSelector {
+		if recvType, ok := lookupRecvType(callerID, c.receiver); ok {
+			if edge.Meta == nil {
+				edge.Meta = map[string]any{}
+			}
+			edge.Meta[basetypes.MetaReceiverType] = recvType
+		} else if strings.Contains(c.receiver, ".") || strings.Contains(c.receiver, "(") {
+			// 链式类型解析回退
+			composed := tenv
+			if scope, ok := paramsByFunc[callerID]; ok && len(scope) > 0 {
+				composed = make(typeEnv, len(tenv)+len(scope))
+				for k, v := range tenv {
+					composed[k] = v
+				}
+				for k, v := range scope {
+					composed[k] = v
+				}
+			}
+			if chainType := langutils2.ResolveChainType(c.receiver, composed, em.Result); chainType != "" {
+				if edge.Meta == nil {
+					edge.Meta = map[string]any{}
+				}
+				edge.Meta[basetypes.MetaReceiverType] = chainType
+			}
+		}
+	}
+
+	// 返回值使用分类
+	stampGoReturnUsage(edge, c, callerID, src, paramNamesByFunc)
+
+	// 调用参数名元数据（用于包装器追踪）
+	callerParams := paramNamesByFunc[callerID]
+	if len(callerParams) > 0 {
+		attachGoTemporalCallArgNames(edge, c, c.callNode, src, callerParams)
+	}
+
+	// Temporal wrapper 检测：如果 dispatch name 是当前函数的参数，标记为包装器
+	if (c.tempKind == "activity" || c.tempKind == "workflow") && !c.tempEnvDefault {
+		if names, ok := paramNamesByFunc[callerID]; ok && names[c.tempName] {
+			markGoTemporalWrapper(em, callerID, c.tempKind, c.tempName)
+			// 包装器边：使用参数名作为 temporal_name_param
+			wrapperTarget := string(basetypes.ToNode{NodeKind: basetypes.KindFunction, Name: c.tempName, QualName: "temporal::" + c.tempKind, IsResolved: false}.ToNodeID())
+			wrapperMeta := map[string]any{
+				"via":                      "temporal.stub",
+				basetypes.MetaTemporalKind: c.tempKind,
+				basetypes.MetaTemporalName: c.tempName,
+				"temporal_name_param":      c.tempName,
+			}
+			if c.tempLocal {
+				wrapperMeta[basetypes.MetaTemporalLocal] = true
+			}
+			wrapperEdge := &basetypes.Edge{
+				From: basetypes.NodeString(callerID), To: basetypes.NodeString(wrapperTarget),
+				Kind: basetypes.EdgeCalls, SourceFile: em.FilePath, Line: c.line,
+				Meta: wrapperMeta,
+			}
+			// 包装器边附加 arg_names 元数据
+			if callerParams, ok := paramNamesByFunc[callerID]; ok && len(callerParams) > 0 {
+				if names, ok := goTemporalCallArgNames(c.callNode, src, callerParams); ok {
+					wrapperEdge.Meta["arg_names"] = names
+					if c.isSelector {
+						wrapperEdge.Meta[basetypes.MetaCallee] = c.method
+					} else if c.callName != "" {
+						wrapperEdge.Meta[basetypes.MetaCallee] = c.callName
+					}
+				}
+			}
+			em.Result.Edges = append(em.Result.Edges, wrapperEdge)
+			return
+		}
+	}
+
+	// Temporal 元数据：仅应用匹配的分支
+	if c.tempKind != "" && !strings.HasPrefix(c.tempKind, "register_") {
+		applyGoTemporalDispatchMeta(edge, c)
+	} else if c.tempRegisteredName != "" || strings.HasPrefix(c.tempKind, "register_") {
+		applyGoTemporalRegisterMeta(edge, c)
+	} else if c.tempHandlerKind != "" {
+		applyGoTemporalHandlerMeta(edge, c)
+	} else if c.tempOutKind != "" {
+		applyGoTemporalSignalQueryMeta(edge, c)
+	} else if c.tempStartName != "" {
+		applyGoTemporalStartMeta(edge, c)
+	}
+
+	em.Result.Edges = append(em.Result.Edges, edge)
+
+	if c.spawn {
+		spawnToNode := resolveSpawnTarget(c, em.Result)
+		spawnEdge := basetypes.MakeEdge(basetypes.NodeString(callerID), spawnToNode, basetypes.EdgeSpawns, em.FilePath, c.line)
+		spawnEdge.Meta = map[string]any{basetypes.MetaMode: "goroutine"}
+		em.Result.Edges = append(em.Result.Edges, spawnEdge)
+	}
+}
+
+// stampGoReturnUsage 在调用边上标记返回值使用分类
+func stampGoReturnUsage(
+	edge *basetypes.Edge, c goDeferredCall,
+	callerID string, src []byte,
+	paramNamesByFunc map[string]map[string]bool,
+) {
+	if edge == nil || c.callNode == nil {
+		return
+	}
+	usage := langutils2.ClassifyReturnUsage(c.callNode, src, langutils2.GoReturnUsageSpec)
+	langutils2.StampReturnUsage(edge, usage)
+	_ = callerID
+	_ = paramNamesByFunc
+}
+
+// emitGoCallEdgeWithTemp 发射调用边并应用 Temporal 元数据（旧版兼容）
+func emitGoCallEdgeWithTemp(c goDeferredCall, callerID string, imports map[string]string, tenv typeEnv, em *basetypes.NodeEmitter) {
+	emitGoCallEdge(c, callerID, imports, tenv, em)
+	if c.tempKind != "" && len(em.Result.Edges) > 0 {
+		edge := em.Result.Edges[len(em.Result.Edges)-1]
+		if edge.Kind == basetypes.EdgeCalls && edge.From == basetypes.NodeString(callerID) {
+			applyGoTemporalDispatchMeta(edge, c)
+			applyGoTemporalRegisterMeta(edge, c)
+			applyGoTemporalHandlerMeta(edge, c)
+			applyGoTemporalSignalQueryMeta(edge, c)
+			applyGoTemporalStartMeta(edge, c)
+		}
+	}
+}

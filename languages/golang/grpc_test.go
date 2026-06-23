@@ -1,0 +1,185 @@
+package golang
+
+import (
+	"testing"
+
+	"github.com/winezer0/parser/basetypes"
+)
+
+func TestGoGRPC_StubVarDetection(t *testing.T) {
+	src := []byte(`package foo
+
+import "google.golang.org/grpc"
+
+func Connect(conn *grpc.ClientConn) {
+	userClient := pb.NewUserClient(conn)
+	userClient.GetUser(ctx, &pb.GetUserRequest{})
+}
+`)
+	extractor := NewGoExtractor()
+	result, err := extractor.Extract("foo.go", src)
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	// 验证 gRPC 桩调用边生成
+	calls := edgesOfKind(result.Edges, basetypes.EdgeCalls)
+	found := false
+	for _, e := range calls {
+		if e.Meta != nil {
+			if via, ok := e.Meta["via"].(string); ok && via == "grpc.stub" {
+				found = true
+				break
+			}
+		}
+	}
+	if !found {
+		t.Error("expected gRPC stub call edge with via=grpc.stub")
+	}
+}
+
+func TestGoGRPC_ServiceNameExtraction(t *testing.T) {
+	// 测试 grpcServiceFromClientCtor
+	tests := []struct {
+		input    string
+		expected string
+		ok       bool
+	}{
+		{"NewUserClient", "User", true},
+		{"NewOrderServiceClient", "OrderService", true},
+		{"Client", "", false},
+		{"New", "", false},
+		{"getUser", "", false},
+	}
+	for _, tt := range tests {
+		result, ok := grpcServiceFromClientCtor(tt.input)
+		if result != tt.expected || ok != tt.ok {
+			t.Errorf("grpcServiceFromClientCtor(%q) = (%q, %v), want (%q, %v)", tt.input, result, ok, tt.expected, tt.ok)
+		}
+	}
+}
+
+func TestGoGRPC_RegisterNameExtraction(t *testing.T) {
+	tests := []struct {
+		input    string
+		expected string
+		ok       bool
+	}{
+		{"RegisterUserServer", "User", true},
+		{"RegisterOrderServiceServer", "OrderService", true},
+		{"Server", "", false},
+		{"Register", "", false},
+	}
+	for _, tt := range tests {
+		result, ok := grpcServiceFromRegister(tt.input)
+		if result != tt.expected || ok != tt.ok {
+			t.Errorf("grpcServiceFromRegister(%q) = (%q, %v), want (%q, %v)", tt.input, result, ok, tt.expected, tt.ok)
+		}
+	}
+}
+
+func TestGoGRPC_InlineChainDetection(t *testing.T) {
+	tests := []struct {
+		input    string
+		expected string
+		ok       bool
+	}{
+		{"pkg.NewUserClient(conn)", "User", true},
+		{"NewUserClient(conn)", "User", true},
+		{"pkg.NewUserClient(conn).GetUser(ctx)", "", false},
+		{"getUser()", "", false},
+	}
+	for _, tt := range tests {
+		result, ok := grpcServiceFromInlineChain(tt.input)
+		if result != tt.expected || ok != tt.ok {
+			t.Errorf("grpcServiceFromInlineChain(%q) = (%q, %v), want (%q, %v)", tt.input, result, ok, tt.expected, tt.ok)
+		}
+	}
+}
+
+func TestGoGRPC_MetadataOnEdge(t *testing.T) {
+	src := []byte(`package foo
+
+import pb "example.com/proto"
+
+func Handler(conn interface{}) {
+	client := pb.NewUserServiceClient(conn)
+	client.GetUser(ctx, &pb.GetUserRequest{})
+}
+`)
+	extractor := NewGoExtractor()
+	result, err := extractor.Extract("foo.go", src)
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	calls := edgesOfKind(result.Edges, basetypes.EdgeCalls)
+	for _, e := range calls {
+		if e.Meta != nil {
+			if via, ok := e.Meta["via"].(string); ok && via == "grpc.stub" {
+				// 验证 grpc_service 和 grpc_method 元数据
+				if _, ok := e.Meta["grpc_service"]; !ok {
+					t.Error("expected grpc_service meta on gRPC stub edge")
+				}
+				if _, ok := e.Meta["grpc_method"]; !ok {
+					t.Error("expected grpc_method meta on gRPC stub edge")
+				}
+				return
+			}
+		}
+	}
+	t.Error("expected gRPC stub call edge not found")
+}
+
+func TestGoGRPC_NonGRPCNotDetected(t *testing.T) {
+	src := []byte(`package foo
+
+func Process(data []byte) {
+	userClient := NewProcessor(data)
+	userClient.Process()
+}
+`)
+	extractor := NewGoExtractor()
+	result, err := extractor.Extract("foo.go", src)
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	calls := edgesOfKind(result.Edges, basetypes.EdgeCalls)
+	for _, e := range calls {
+		if e.Meta != nil {
+			if via, ok := e.Meta["via"].(string); ok && via == "grpc.stub" {
+				t.Error("non-gRPC call should not be detected as gRPC stub")
+			}
+		}
+	}
+}
+
+func TestGoGRPC_ServiceMeta(t *testing.T) {
+	src := []byte(`package foo
+
+import pb "example.com/proto"
+
+func Handler(conn interface{}) {
+	client := pb.NewOrderServiceClient(conn)
+	client.GetOrder(ctx, &pb.GetOrderRequest{})
+}
+`)
+	extractor := NewGoExtractor()
+	result, err := extractor.Extract("foo.go", src)
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	calls := edgesOfKind(result.Edges, basetypes.EdgeCalls)
+	for _, e := range calls {
+		if e.Meta != nil {
+			if svc, ok := e.Meta["grpc_service"].(string); ok && svc == "OrderService" {
+				if method, ok := e.Meta["grpc_method"].(string); ok && method == "GetOrder" {
+					return
+				}
+			}
+		}
+	}
+	t.Error("expected gRPC stub call with service=OrderService, method=GetOrder")
+}

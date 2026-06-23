@@ -1,0 +1,171 @@
+package javascript
+
+import (
+	"testing"
+
+	"github.com/winezer0/parser/basetypes"
+)
+
+func TestJSDataflow_LocalVarValueFlow(t *testing.T) {
+	src := []byte(`function run() {
+    let x = 42;
+    return x;
+}`)
+	extractor := NewJavaScriptExtractor()
+	result, err := extractor.Extract("test.js", src)
+	if err != nil {
+		t.Fatal(err)
+	}
+	var localNode *basetypes.Node
+	for _, n := range result.Nodes {
+		if n.Kind == basetypes.KindLocal && n.Name == "x" {
+			localNode = n
+			break
+		}
+	}
+	if localNode == nil {
+		t.Fatal("expected local node 'x' not found")
+	}
+	var valueFlow bool
+	for _, e := range result.Edges {
+		if e.Kind == basetypes.EdgeValueFlow && e.To == localNode.ID {
+			valueFlow = true
+			break
+		}
+	}
+	if !valueFlow {
+		t.Fatal("expected EdgeValueFlow to local x")
+	}
+}
+
+func TestJSDataflow_CallArgEdges(t *testing.T) {
+	src := []byte(`function add(a, b) {
+    return a + b;
+}
+function run() {
+    let r = add(10, 20);
+}`)
+	extractor := NewJavaScriptExtractor()
+	result, err := extractor.Extract("test.js", src)
+	if err != nil {
+		t.Fatal(err)
+	}
+	var argEdge0, argEdge1 bool
+	for _, e := range result.Edges {
+		if e.Kind == basetypes.EdgeArgOf {
+			idx, _ := e.Meta["arg_index"].(int)
+			if idx == 0 {
+				argEdge0 = true
+			}
+			if idx == 1 {
+				argEdge1 = true
+			}
+		}
+	}
+	if !argEdge0 {
+		t.Fatal("expected EdgeArgOf with arg_index=0")
+	}
+	if !argEdge1 {
+		t.Fatal("expected EdgeArgOf with arg_index=1")
+	}
+}
+
+func TestJSDataflow_ParamToLocalFlow(t *testing.T) {
+	src := []byte(`function identity(v) {
+    let x = v;
+    return x;
+}`)
+	extractor := NewJavaScriptExtractor()
+	result, err := extractor.Extract("test.js", src)
+	if err != nil {
+		t.Fatal(err)
+	}
+	var localNode *basetypes.Node
+	for _, n := range result.Nodes {
+		if n.Kind == basetypes.KindLocal && n.Name == "x" {
+			localNode = n
+			break
+		}
+	}
+	if localNode == nil {
+		t.Fatal("expected local node 'x' not found")
+	}
+	var fromParam bool
+	for _, e := range result.Edges {
+		if e.Kind == basetypes.EdgeValueFlow && e.To == localNode.ID {
+			for _, n := range result.Nodes {
+				if string(n.ID) == string(e.From) && n.Kind == basetypes.KindParam {
+					fromParam = true
+				}
+			}
+		}
+	}
+	if !fromParam {
+		t.Fatal("expected EdgeValueFlow from param to local x")
+	}
+}
+
+func TestJSDataflow_AssignmentFlow(t *testing.T) {
+	src := []byte(`function run() {
+    let x = 1;
+    x = 42;
+}`)
+	extractor := NewJavaScriptExtractor()
+	result, err := extractor.Extract("test.js", src)
+	if err != nil {
+		t.Fatal(err)
+	}
+	var localNode *basetypes.Node
+	for _, n := range result.Nodes {
+		if n.Kind == basetypes.KindLocal && n.Name == "x" {
+			localNode = n
+			break
+		}
+	}
+	if localNode == nil {
+		t.Fatal("expected local node 'x' not found")
+	}
+	var valueFlowCount int
+	for _, e := range result.Edges {
+		if e.Kind == basetypes.EdgeValueFlow && e.To == localNode.ID {
+			valueFlowCount++
+		}
+	}
+	if valueFlowCount < 2 {
+		t.Fatalf("expected 2 EdgeValueFlow to x (init + assign), got %d", valueFlowCount)
+	}
+}
+
+func TestJSDataflow_MemberReadFromExplicitField(t *testing.T) {
+	src := []byte(`class Box {
+    value = 0;
+    getValue() {
+        return this.value;
+    }
+}`)
+	extractor := NewJavaScriptExtractor()
+	result, err := extractor.Extract("test.js", src)
+	if err != nil {
+		t.Fatal(err)
+	}
+	var fieldNode *basetypes.Node
+	for _, n := range result.Nodes {
+		if n.Kind == basetypes.KindField && n.Name == "value" {
+			fieldNode = n
+			break
+		}
+	}
+	if fieldNode == nil {
+		t.Fatal("expected field node 'value'")
+	}
+	var read bool
+	for _, e := range result.Edges {
+		if e.Kind == basetypes.EdgeReads && e.To == fieldNode.ID {
+			read = true
+			break
+		}
+	}
+	if !read {
+		t.Fatal("expected EdgeReads to value field")
+	}
+}

@@ -1,0 +1,196 @@
+package rust
+
+import (
+	"testing"
+
+	"github.com/winezer0/parser/basetypes"
+)
+
+func TestRsDataflow_LetDeclValueFlow(t *testing.T) {
+	src := []byte(`fn run() {
+    let x = 42;
+}
+`)
+	extractor := NewRustExtractor()
+	result, err := extractor.Extract("test.rs", src)
+	if err != nil {
+		t.Fatal(err)
+	}
+	var localNode *basetypes.Node
+	for _, n := range result.Nodes {
+		if n.Kind == basetypes.KindLocal && n.Name == "x" {
+			localNode = n
+			break
+		}
+	}
+	if localNode == nil {
+		t.Fatal("expected local node 'x' not found")
+	}
+	var valueFlow bool
+	for _, e := range result.Edges {
+		if e.Kind == basetypes.EdgeValueFlow && e.To == localNode.ID {
+			valueFlow = true
+			break
+		}
+	}
+	if !valueFlow {
+		t.Fatal("expected EdgeValueFlow from literal to local x")
+	}
+}
+
+func TestRsDataflow_AssignmentReusesLocal(t *testing.T) {
+	src := []byte(`fn run() {
+    let mut x = 1;
+    x = 42;
+}
+`)
+	extractor := NewRustExtractor()
+	result, err := extractor.Extract("test.rs", src)
+	if err != nil {
+		t.Fatal(err)
+	}
+	var localNode *basetypes.Node
+	for _, n := range result.Nodes {
+		if n.Kind == basetypes.KindLocal && n.Name == "x" {
+			localNode = n
+			break
+		}
+	}
+	if localNode == nil {
+		t.Fatal("expected local node 'x' not found")
+	}
+	var valueFlowCount int
+	for _, e := range result.Edges {
+		if e.Kind == basetypes.EdgeValueFlow && e.To == localNode.ID {
+			valueFlowCount++
+		}
+	}
+	if valueFlowCount < 2 {
+		t.Fatalf("expected 2 EdgeValueFlow to x (init + assign), got %d", valueFlowCount)
+	}
+}
+
+func TestRsDataflow_CallArgEdge(t *testing.T) {
+	src := []byte(`fn add(a: i32, b: i32) -> i32 {
+    a + b
+}
+fn run() {
+    let result = add(10, 20);
+}
+`)
+	extractor := NewRustExtractor()
+	result, err := extractor.Extract("test.rs", src)
+	if err != nil {
+		t.Fatal(err)
+	}
+	var argEdge0, argEdge1 bool
+	for _, e := range result.Edges {
+		if e.Kind == basetypes.EdgeArgOf {
+			idx, _ := e.Meta["arg_index"].(int)
+			if idx == 0 {
+				argEdge0 = true
+			}
+			if idx == 1 {
+				argEdge1 = true
+			}
+		}
+	}
+	if !argEdge0 {
+		t.Fatal("expected EdgeArgOf with arg_index=0 for literal 10")
+	}
+	if !argEdge1 {
+		t.Fatal("expected EdgeArgOf with arg_index=1 for literal 20")
+	}
+}
+
+func TestRsDataflow_ReturnStatementProducesReturnsTo(t *testing.T) {
+	src := []byte(`fn identity(v: i32) -> i32 {
+    return v;
+}
+`)
+	extractor := NewRustExtractor()
+	result, err := extractor.Extract("test.rs", src)
+	if err != nil {
+		t.Fatal(err)
+	}
+	var returnsTo bool
+	for _, e := range result.Edges {
+		if e.Kind == basetypes.EdgeReturnsTo {
+			returnsTo = true
+			break
+		}
+	}
+	if !returnsTo {
+		t.Fatal("expected EdgeReturnsTo from identity for return v")
+	}
+}
+
+func TestRsDataflow_FlowFromParamToLocal(t *testing.T) {
+	src := []byte(`fn run(input: i32) {
+    let x = input;
+}
+`)
+	extractor := NewRustExtractor()
+	result, err := extractor.Extract("test.rs", src)
+	if err != nil {
+		t.Fatal(err)
+	}
+	var localNode *basetypes.Node
+	for _, n := range result.Nodes {
+		if n.Kind == basetypes.KindLocal && n.Name == "x" {
+			localNode = n
+			break
+		}
+	}
+	if localNode == nil {
+		t.Fatal("expected local node 'x' not found")
+	}
+	var fromParam bool
+	for _, e := range result.Edges {
+		if e.Kind == basetypes.EdgeValueFlow && e.To == localNode.ID {
+			for _, n := range result.Nodes {
+				if string(n.ID) == string(e.From) && n.Kind == basetypes.KindParam {
+					fromParam = true
+				}
+			}
+		}
+	}
+	if !fromParam {
+		t.Fatal("expected EdgeValueFlow from param 'input' to local x")
+	}
+}
+
+func TestRsDataflow_CallReturnsToLocal(t *testing.T) {
+	src := []byte(`fn greet() -> &'static str {
+    "hello"
+}
+fn run() {
+    let msg = greet();
+}
+`)
+	extractor := NewRustExtractor()
+	result, err := extractor.Extract("test.rs", src)
+	if err != nil {
+		t.Fatal(err)
+	}
+	var localNode *basetypes.Node
+	for _, n := range result.Nodes {
+		if n.Kind == basetypes.KindLocal && n.Name == "msg" {
+			localNode = n
+			break
+		}
+	}
+	if localNode == nil {
+		t.Fatal("expected local node 'msg' not found")
+	}
+	var returnsTo bool
+	for _, e := range result.Edges {
+		if e.Kind == basetypes.EdgeReturnsTo && e.To == localNode.ID {
+			returnsTo = true
+			break
+		}
+	}
+	if !returnsTo {
+		t.Fatal("expected EdgeReturnsTo from greet() to local msg")
+	}
+}

@@ -1,0 +1,57 @@
+package java
+
+import (
+	"github.com/winezer0/parser/languages/langutils"
+	sitter "github.com/winezer0/parser/tsitter"
+)
+
+type javaDeferredCall struct {
+	name              string
+	receiver          string
+	line              int
+	isSelector        bool
+	returnUsage       string
+	tempStartWorkflow string
+	tempSignalKind    string
+	tempSignalName    string
+	callNode          *sitter.Node
+	argCount          *int
+}
+
+type javaDeferredFieldAccess struct {
+	receiver string
+	field    string
+	line     int
+	faNode   *sitter.Node
+}
+
+func (d *javaDeferredFieldAccess) isWrite() bool {
+	if d.faNode == nil {
+		return false
+	}
+	p := d.faNode.Parent()
+	if p == nil {
+		return false
+	}
+	if p.Type() == "assignment_expression" {
+		if left := p.ChildByFieldName("left"); left != nil && left.Id() == d.faNode.Id() {
+			return true
+		}
+	}
+	if p.Type() == "update_expression" {
+		return true
+	}
+	return false
+}
+
+type javaDeferredVar struct {
+	name     string
+	explicit string
+	defNode  *sitter.Node
+	isLocal  bool
+}
+
+type typeEnv = map[string]string
+
+// funcRange 函数行范围，使用 langutils.FuncRange 统一实现
+type funcRange = langutils.FuncRange

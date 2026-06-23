@@ -1,0 +1,8 @@
+/.idea
+/.trae
+/.tmp
+/.omo
+/testdata-parser-results
+/bin
+*.exe
+/testdata-forest-results

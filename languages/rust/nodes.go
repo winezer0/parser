@@ -1,0 +1,304 @@
+package rust
+
+import (
+	"strings"
+
+	"github.com/winezer0/parser/basetypes"
+	langutils2 "github.com/winezer0/parser/languages/langutils"
+	"github.com/winezer0/parser/prequery"
+	sitter "github.com/winezer0/parser/tsitter"
+)
+
+// emitFunction 发射 Rust 顶层函数节点
+func (h *RustHandler) emitFunction(m prequery.QueryResult, em *basetypes.NodeEmitter, src []byte) {
+	name := m.Captures["func.name"].Text
+	def := m.Captures["func.def"]
+	if !em.TryAdd(em.DupeKey(name)) {
+		return
+	}
+	meta := map[string]any{}
+	stampRustFunctionShape(def.Node, src, meta)
+	id := em.AddNodeAndDefines(basetypes.KindFunction, name, def.StartLine+1, def.EndLine+1, meta, rustArgCount(def.Node))
+	emitRustFunctionShapeSubGraph(string(id), def.Node, src, em.FilePath, def.StartLine+1, em.Result)
+	if tp := m.Captures["func.type_params"]; tp != nil {
+		langutils2.EmitGenericParams(string(id), tp.Node, src, em, def.StartLine+1, "type_parameter")
+	}
+}
+
+func (h *RustHandler) emitStruct(m prequery.QueryResult, em *basetypes.NodeEmitter, src []byte) {
+	name := m.Captures["struct.name"].Text
+	def := m.Captures["struct.def"]
+	if !em.TryAdd(em.DupeKey(name)) {
+		return
+	}
+	meta := map[string]any{basetypes.MetaKind: "struct"}
+	if paramsCap := m.Captures["struct.type_params"]; paramsCap != nil && paramsCap.Node != nil {
+		var genericNames []string
+		for i := 0; i < int(paramsCap.Node.NamedChildCount()); i++ {
+			child := paramsCap.Node.NamedChild(i)
+			if child == nil || child.Type() != "type_parameter" {
+				continue
+			}
+			nameNode := child.ChildByFieldName("name")
+			if nameNode != nil {
+				if gName := strings.TrimSpace(nameNode.Content(src)); gName != "" {
+					genericNames = append(genericNames, gName)
+				}
+			}
+		}
+		if len(genericNames) > 0 {
+			meta[basetypes.MetaParams] = genericNames
+		}
+	}
+	structID := em.AddNodeAndDefines(basetypes.KindType, name, def.StartLine+1, def.EndLine+1, meta, nil)
+	// Emit generic param nodes
+	if tp := m.Captures["struct.type_params"]; tp != nil {
+		langutils2.EmitGenericParams(string(structID), tp.Node, src, em, def.StartLine+1, "type_parameter")
+	}
+}
+
+func (h *RustHandler) emitEnum(m prequery.QueryResult, em *basetypes.NodeEmitter, src []byte) {
+	name := m.Captures["enum.name"].Text
+	def := m.Captures["enum.def"]
+	if !em.TryAdd(em.DupeKey(name)) {
+		return
+	}
+	em.AddNodeAndDefines(basetypes.KindType, name, def.StartLine+1, def.EndLine+1, map[string]any{basetypes.MetaKind: "enum"}, nil)
+}
+
+func (h *RustHandler) emitTrait(m prequery.QueryResult, em *basetypes.NodeEmitter, src []byte) {
+	name := m.Captures["trait.name"].Text
+	def := m.Captures["trait.def"]
+	if !em.TryAdd(em.DupeKey(name)) {
+		return
+	}
+	traitID := em.AddNodeAndDefines(basetypes.KindInterface, name, def.StartLine+1, def.EndLine+1, nil, nil)
+	if tp := m.Captures["trait.type_params"]; tp != nil {
+		langutils2.EmitGenericParams(string(traitID), tp.Node, src, em, def.StartLine+1, "type_parameter")
+	}
+	if def.Node == nil {
+		return
+	}
+	body := def.Node.ChildByFieldName("body")
+	if body == nil {
+		return
+	}
+	for i := 0; i < int(body.NamedChildCount()); i++ {
+		child := body.NamedChild(i)
+		if child == nil || child.Type() != "function_signature_item" {
+			continue
+		}
+		nameNode := child.ChildByFieldName("name")
+		if nameNode == nil {
+			continue
+		}
+		methodName := strings.TrimSpace(nameNode.Content(src))
+		if methodName == "" {
+			continue
+		}
+		methodID := basetypes.BuildNodeID(em.FilePath, int(child.StartPoint().Row)+1, 0, basetypes.KindMethod, methodName)
+		if !em.TryAddID(methodID) {
+			continue
+		}
+		meta := map[string]any{basetypes.MetaReceiver: name, basetypes.MetaImplTrait: name}
+		stampRustFunctionShape(child, src, meta)
+		em.AddNode(basetypes.KindMethod, methodName, int(child.StartPoint().Row)+1, int(child.EndPoint().Row)+1, meta, rustArgCount(child))
+		em.AddMemberOfEdge(methodID, traitID, int(child.StartPoint().Row)+1)
+		emitRustFunctionShapeSubGraph(string(methodID), child, src, em.FilePath, int(child.StartPoint().Row)+1, em.Result)
+	}
+}
+
+func (h *RustHandler) emitImpl(m prequery.QueryResult, em *basetypes.NodeEmitter, src []byte) {
+	def := m.Captures["impl.def"]
+	if def == nil || def.Node == nil {
+		return
+	}
+	typeName := normalizeRustTypeName(m.Captures["impl.type"].Text)
+	if typeName == "" {
+		return
+	}
+	ownerID := basetypes.BuildNodeID(em.FilePath, 0, 0, basetypes.KindType, typeName)
+	traitCap := m.Captures["impl.trait"]
+	traitName := ""
+	if traitCap != nil {
+		traitName = normalizeRustTypeName(traitCap.Text)
+	}
+	if traitName != "" {
+		em.AddEdge(ownerID, langutils2.BuildSymbolToNode(traitName, basetypes.LanguageRust, basetypes.KindInterface), basetypes.EdgeImplements, def.StartLine+1)
+	}
+	implBody := def.Node.ChildByFieldName("body")
+	if implBody == nil {
+		implBody = rustFindImplBody(def.Node)
+	}
+	if implBody == nil {
+		return
+	}
+	for index := 0; index < int(implBody.NamedChildCount()); index++ {
+		child := implBody.NamedChild(index)
+		if child == nil || child.Type() != "function_item" {
+			continue
+		}
+		nameNode := child.ChildByFieldName("name")
+		if nameNode == nil {
+			continue
+		}
+		name := strings.TrimSpace(nameNode.Content(src))
+		if name == "" {
+			continue
+		}
+		methodID := basetypes.BuildNodeID(em.FilePath, int(child.StartPoint().Row)+1, 0, basetypes.KindMethod, name)
+		if !em.TryAddID(methodID) {
+			continue
+		}
+		meta := map[string]any{basetypes.MetaReceiver: typeName}
+		if traitName != "" {
+			meta[basetypes.MetaImplTrait] = traitName
+		}
+		stampRustFunctionShape(child, src, meta)
+		em.AddNode(basetypes.KindMethod, name, int(child.StartPoint().Row)+1, int(child.EndPoint().Row)+1, meta, rustArgCount(child))
+		em.AddMemberOfEdge(methodID, ownerID, int(child.StartPoint().Row)+1)
+		emitRustFunctionShapeSubGraph(string(methodID), child, src, em.FilePath, int(child.StartPoint().Row)+1, em.Result)
+	}
+}
+
+func (h *RustHandler) emitVariant(m prequery.QueryResult, em *basetypes.NodeEmitter, src []byte) {
+	name := m.Captures["variant.name"].Text
+	def := m.Captures["variant.def"]
+	if def == nil || def.Node == nil || name == "" {
+		return
+	}
+	enumNode := def.Node.Parent()
+	for enumNode != nil && enumNode.Type() != "enum_item" {
+		enumNode = enumNode.Parent()
+	}
+	if enumNode == nil {
+		return
+	}
+	enumNameNode := enumNode.ChildByFieldName("name")
+	if enumNameNode == nil {
+		return
+	}
+	enumName := strings.TrimSpace(enumNameNode.Content(src))
+	if enumName == "" {
+		return
+	}
+	variantID := basetypes.BuildNodeID(em.FilePath, def.StartLine+1, 0, basetypes.KindEnumMember, name)
+	enumID := basetypes.BuildNodeID(em.FilePath, int(enumNode.StartPoint().Row)+1, 0, basetypes.KindType, enumName)
+	em.AddNode(basetypes.KindEnumMember, name, def.StartLine+1, def.EndLine+1, map[string]any{basetypes.MetaReceiver: enumName}, nil)
+	em.AddMemberOfEdge(variantID, enumID, def.StartLine+1)
+}
+
+func (h *RustHandler) emitField(m prequery.QueryResult, em *basetypes.NodeEmitter, src []byte) {
+	name := m.Captures["field.name"].Text
+	def := m.Captures["field.def"]
+	if def == nil || def.Node == nil || name == "" {
+		return
+	}
+	structNode := def.Node.Parent()
+	for structNode != nil && structNode.Type() != "struct_item" {
+		structNode = structNode.Parent()
+	}
+	if structNode == nil {
+		return
+	}
+	structNameNode := structNode.ChildByFieldName("name")
+	if structNameNode == nil {
+		return
+	}
+	structName := strings.TrimSpace(structNameNode.Content(src))
+	if structName == "" {
+		return
+	}
+	fieldID := basetypes.BuildNodeID(em.FilePath, def.StartLine+1, 0, basetypes.KindField, name)
+	structID := basetypes.BuildNodeID(em.FilePath, int(structNode.StartPoint().Row)+1, 0, basetypes.KindType, structName)
+	meta := map[string]any{basetypes.MetaReceiver: structName}
+	if typeNode := def.Node.ChildByFieldName("type"); typeNode != nil {
+		if typeName := normalizeRustTypeName(typeNode.Content(src)); typeName != "" {
+			meta[basetypes.MetaFieldType] = typeName
+		}
+	}
+	em.AddNode(basetypes.KindField, name, def.StartLine+1, def.EndLine+1, meta, nil)
+	em.AddMemberOfEdge(fieldID, structID, def.StartLine+1)
+}
+
+func (h *RustHandler) emitNamed(m prequery.QueryResult, kind string, em *basetypes.NodeEmitter, src []byte) {
+	var name string
+	var def *prequery.CapturedNode
+	if kind == "const" {
+		name = m.Captures["const.name"].Text
+		def = m.Captures["const.def"]
+	} else {
+		name = m.Captures["static.name"].Text
+		def = m.Captures["static.def"]
+	}
+	if !em.TryAdd(em.DupeKey(name)) {
+		return
+	}
+	nodeKind := basetypes.KindConstant
+	if kind == "static" {
+		nodeKind = basetypes.KindVariable
+	}
+	id := em.AddNodeAndDefines(nodeKind, name, def.StartLine+1, def.EndLine+1, nil, nil)
+	// 持久化常量值到 ConstValues
+	if nodeKind == basetypes.KindConstant {
+		if v, ok := rustConstLiteralValue(def.Node, src); ok {
+			em.Result.ConstValues = append(em.Result.ConstValues, basetypes.ConstValue{
+				NodeID: string(id), FilePath: em.FilePath, Value: v,
+			})
+		}
+	}
+}
+
+// rustConstLiteralValue 从 Rust const_item 中提取字符串或数字字面量值
+func rustConstLiteralValue(constItem *sitter.Node, src []byte) (string, bool) {
+	if constItem == nil {
+		return "", false
+	}
+	if val := constItem.ChildByFieldName("value"); val != nil {
+		switch val.Type() {
+		case "string_literal":
+			return val.Content(src), true
+		case "integer_literal":
+			return val.Content(src), true
+		case "float_literal":
+			return val.Content(src), true
+		case "boolean_literal":
+			return val.Content(src), true
+		case "char_literal":
+			return val.Content(src), true
+		}
+	}
+	return "", false
+}
+
+func (h *RustHandler) emitUse(m prequery.QueryResult, em *basetypes.NodeEmitter, src []byte, aliases rustAliasMap) {
+	def := m.Captures["use.def"]
+	if def == nil || def.Node == nil {
+		return
+	}
+	info := parseRustUse(def.Node.Content(src))
+	if info.path == "" {
+		return
+	}
+	if info.alias != "" {
+		aliases[info.alias] = normalizeRustTypeName(info.path)
+	}
+	line := def.StartLine + 1
+	importID := basetypes.BuildNodeID(em.FilePath, line, 0, basetypes.KindImport, info.path)
+	meta := map[string]any{basetypes.MetaPath: info.path, basetypes.MetaIsExternal: info.isExternal}
+	if info.alias != "" {
+		meta["alias"] = info.alias
+	}
+	em.Result.Nodes = append(em.Result.Nodes, &basetypes.Node{
+		ID: importID, Kind: basetypes.KindImport, Name: info.displayName,
+		FilePath: em.FilePath, StartLine: line, EndLine: line, Language: basetypes.LanguageRust,
+		Meta: meta,
+	})
+	em.AddEdge(em.FileID, basetypes.ToNode{ID: importID, IsResolved: true}, basetypes.EdgeContains, line)
+	toNode := basetypes.MakeToNodeIMPORTWithAlias(info.path, info.importedName, basetypes.ImportTypeModule, info.alias)
+	edge := basetypes.MakeEdge(em.FileID, toNode, basetypes.EdgeImports, em.FilePath, line)
+	if info.alias != "" {
+		edge.Alias = info.alias
+	}
+	em.Result.Edges = append(em.Result.Edges, edge)
+}

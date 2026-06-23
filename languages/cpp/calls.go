@@ -1,0 +1,318 @@
+package cpp
+
+import (
+	"strings"
+
+	"github.com/winezer0/parser/basetypes"
+	sitter "github.com/winezer0/parser/tsitter"
+)
+
+// cppMethodInfo 方法索引信息
+type cppMethodInfo struct {
+	id         basetypes.NodeString
+	returnType string
+	arity      int
+}
+
+// cppMethodIndex 方法索引：receiverType::methodName → []cppMethodInfo
+type cppMethodIndex map[string][]cppMethodInfo
+
+// cppDeferredCall 延迟处理的调用
+type cppDeferredCall struct {
+	name     string
+	receiver string
+	line     int
+	isMember bool
+	isNew    bool
+	node     *sitter.Node
+	argCount *int
+}
+
+// emitCppDeferredCalls 发射延迟调用边
+func emitCppDeferredCalls(em *basetypes.NodeEmitter, root *sitter.Node, src []byte, calls []cppDeferredCall, nsMap cppNamespaceMap) {
+	filePath := em.FilePath
+	result := em.Result
+	if root == nil || len(calls) == 0 {
+		return
+	}
+	funcRanges := buildFuncRanges(result)
+	if len(funcRanges) == 0 {
+		return
+	}
+	tenv := buildCppLocalTypeEnvs(root, src, funcRanges)
+	typeIndex := buildCppTypeIndex(result, nsMap)
+	methodIndex := buildCppMethodIndex(result)
+	for _, call := range calls {
+		callerID := findEnclosingFunc(funcRanges, call.line)
+		if callerID == "" {
+			continue
+		}
+		if call.isNew {
+			emitCppNewCallEdge(filePath, call, callerID, typeIndex, result)
+			continue
+		}
+		receiverType := resolveCppCallReceiverType(call, callerID, src, tenv, typeIndex, methodIndex)
+		if receiverType != "" {
+			if method := findCppMethodInfo(methodIndex, receiverType, call.name, cppCallArity(call.node)); method.id != "" {
+				edge := basetypes.MakeEdge(
+					basetypes.NodeString(callerID),
+					basetypes.ToNode{ID: method.id, IsResolved: true, ArgCount: call.argCount},
+					basetypes.EdgeCalls,
+					filePath,
+					call.line,
+				)
+				edge.Meta = map[string]any{basetypes.MetaReceiverType: receiverType}
+				result.Edges = append(result.Edges, edge)
+				continue
+			}
+		}
+		edge := &basetypes.Edge{
+			Kind:       basetypes.EdgeCalls,
+			SourceFile: filePath,
+			Line:       call.line,
+			From:       basetypes.NodeString(callerID),
+		}
+		if call.isMember {
+			edge.To = basetypes.MakeToNodeUNRESOLVED("*." + call.name).ToNodeID()
+		} else {
+			edge.To = basetypes.MakeToNodeUNRESOLVED(call.name).ToNodeID()
+		}
+		edge.ArgCount = call.argCount
+		if receiverType != "" {
+			edge.Meta = map[string]any{basetypes.MetaReceiverType: receiverType}
+		}
+		result.Edges = append(result.Edges, edge)
+	}
+}
+
+// emitCppNewCallEdge 发射 new 表达式调用边
+func emitCppNewCallEdge(filePath string, call cppDeferredCall, callerID string, typeIndex map[string]bool, result *basetypes.ExtractionResult) {
+	edge := &basetypes.Edge{
+		Kind:       basetypes.EdgeCalls,
+		SourceFile: filePath,
+		Line:       call.line,
+		From:       basetypes.NodeString(callerID),
+		ArgCount:   call.argCount,
+	}
+	if typeIndex[call.name] {
+		edge.To = basetypes.MakeToNodeNEW(call.name).ToNodeID()
+	} else {
+		edge.To = basetypes.MakeToNodeUNRESOLVED(call.name).ToNodeID()
+	}
+	receiverType := cppNormalizeTypeName(call.name)
+	if typeIndex[receiverType] {
+		edge.Meta = map[string]any{basetypes.MetaReceiverType: receiverType}
+	}
+	result.Edges = append(result.Edges, edge)
+}
+
+// buildCppMethodIndex 构建方法索引
+func buildCppMethodIndex(result *basetypes.ExtractionResult) cppMethodIndex {
+	index := make(cppMethodIndex)
+	for _, node := range result.Nodes {
+		if node == nil || node.Kind != basetypes.KindMethod {
+			continue
+		}
+		receiver, _ := node.Meta[basetypes.MetaReceiver].(string)
+		if receiver == "" {
+			continue
+		}
+		returnType, _ := node.Meta[basetypes.MetaReturnType].(string)
+		params, _ := node.Meta[basetypes.MetaParams].([]string)
+		key := receiver + "::" + node.Name
+		index[key] = append(index[key], cppMethodInfo{
+			id:         node.ID,
+			returnType: cppNormalizeTypeName(returnType),
+			arity:      len(params),
+		})
+	}
+	return index
+}
+
+// findCppMethodInfo 查找匹配的方法信息（按参数个数优先）
+func findCppMethodInfo(index cppMethodIndex, receiverType, methodName string, arity int) cppMethodInfo {
+	candidates := index[receiverType+"::"+methodName]
+	if len(candidates) == 0 {
+		return cppMethodInfo{}
+	}
+	if arity >= 0 {
+		for _, candidate := range candidates {
+			if candidate.arity == arity {
+				return candidate
+			}
+		}
+	}
+	return candidates[0]
+}
+
+// cppNewArgCount 获取 new 表达式的参数个数
+func cppNewArgCount(node *sitter.Node) *int {
+	if node == nil || node.Type() != "new_expression" {
+		return nil
+	}
+	for i := 0; i < int(node.NamedChildCount()); i++ {
+		child := node.NamedChild(i)
+		if child != nil && child.Type() == "argument_list" {
+			count := 0
+			for j := 0; j < int(child.NamedChildCount()); j++ {
+				if child.NamedChild(j) != nil {
+					count++
+				}
+			}
+			return &count
+		}
+	}
+	return nil
+}
+
+// cppCallArity 获取调用表达式中的参数个数（不含 receiver）
+func cppCallArity(node *sitter.Node) int {
+	if node == nil || node.Type() != "call_expression" {
+		return -1
+	}
+	args := node.ChildByFieldName("arguments")
+	if args == nil {
+		for index := 0; index < int(node.NamedChildCount()); index++ {
+			child := node.NamedChild(index)
+			if child != nil && child.Type() == "argument_list" {
+				args = child
+				break
+			}
+		}
+	}
+	if args == nil {
+		return 0
+	}
+	count := 0
+	for index := 0; index < int(args.NamedChildCount()); index++ {
+		child := args.NamedChild(index)
+		if child != nil {
+			count++
+		}
+	}
+	return count
+}
+
+// cppCallName 获取调用表达式中的函数/方法名
+func cppCallName(node *sitter.Node, src []byte) string {
+	if node == nil {
+		return ""
+	}
+	function := node.ChildByFieldName("function")
+	if function == nil {
+		return ""
+	}
+	switch function.Type() {
+	case "identifier":
+		return strings.TrimSpace(function.Content(src))
+	case "field_expression":
+		if field := function.ChildByFieldName("field"); field != nil {
+			return strings.TrimSpace(field.Content(src))
+		}
+	case "qualified_identifier":
+		if name := function.ChildByFieldName("name"); name != nil {
+			return strings.TrimSpace(name.Content(src))
+		}
+	}
+	return ""
+}
+
+// cppCallReceiverText 获取调用表达式中的接收者文本
+func cppCallReceiverText(node *sitter.Node, src []byte) string {
+	if node == nil {
+		return ""
+	}
+	function := node.ChildByFieldName("function")
+	if function == nil {
+		return ""
+	}
+	switch function.Type() {
+	case "field_expression":
+		if recv := cppFieldExpressionReceiverNode(function); recv != nil {
+			return strings.TrimSpace(recv.Content(src))
+		}
+	case "qualified_identifier":
+		return cppQualifiedIdentifierScope(function, src)
+	}
+	return ""
+}
+
+// cppIsMemberCallNode 判断是否为成员调用
+func cppIsMemberCallNode(node *sitter.Node) bool {
+	if node == nil {
+		return false
+	}
+	function := node.ChildByFieldName("function")
+	if function == nil {
+		return false
+	}
+	return function.Type() == "field_expression" || function.Type() == "qualified_identifier"
+}
+
+// cppFieldExpressionReceiverNode 获取 field_expression 的接收者节点
+func cppFieldExpressionReceiverNode(node *sitter.Node) *sitter.Node {
+	if node == nil || node.Type() != "field_expression" {
+		return nil
+	}
+	if argument := node.ChildByFieldName("argument"); argument != nil {
+		return argument
+	}
+	if object := node.ChildByFieldName("object"); object != nil {
+		return object
+	}
+	for index := 0; index < int(node.NamedChildCount()); index++ {
+		child := node.NamedChild(index)
+		if child == nil || child.Type() == "field_identifier" {
+			continue
+		}
+		return child
+	}
+	return nil
+}
+
+// cppMemberCallReceiverText 获取成员调用的接收者文本
+func cppMemberCallReceiverText(callNode *sitter.Node, src []byte) string {
+	if callNode == nil {
+		return ""
+	}
+	function := callNode.ChildByFieldName("function")
+	if function == nil || function.Type() != "field_expression" {
+		return ""
+	}
+	if recv := cppFieldExpressionReceiverNode(function); recv != nil {
+		return strings.TrimSpace(recv.Content(src))
+	}
+	return ""
+}
+
+// cppQualifiedCallReceiverText 获取限定名调用的接收者文本
+func cppQualifiedCallReceiverText(callNode *sitter.Node, src []byte) string {
+	if callNode == nil {
+		return ""
+	}
+	function := callNode.ChildByFieldName("function")
+	if function == nil || function.Type() != "qualified_identifier" {
+		return ""
+	}
+	return cppQualifiedIdentifierScope(function, src)
+}
+
+// cppQualifiedIdentifierScope 获取限定标识符的作用域
+func cppQualifiedIdentifierScope(node *sitter.Node, src []byte) string {
+	if node == nil {
+		return ""
+	}
+	if scope := node.ChildByFieldName("scope"); scope != nil {
+		return strings.TrimSpace(scope.Content(src))
+	}
+	text := strings.TrimSpace(node.Content(src))
+	name := node.ChildByFieldName("name")
+	if name == nil {
+		return ""
+	}
+	suffix := "::" + strings.TrimSpace(name.Content(src))
+	if strings.HasSuffix(text, suffix) {
+		return strings.TrimSpace(strings.TrimSuffix(text, suffix))
+	}
+	return ""
+}

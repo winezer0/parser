@@ -1,0 +1,321 @@
+package cpp
+
+import (
+	"strings"
+
+	"github.com/winezer0/parser/basetypes"
+	sitter "github.com/winezer0/parser/tsitter"
+)
+
+// emitCppFunctionShapeSubGraph 发射 C++ 函数签名的子图节点和边：
+//   - KindParam 节点 + EdgeParamOf + EdgeTypedAs（形参）
+//   - EdgeReturns（返回值类型）
+//
+// 与 stampCppFunctionShape（元数据填充）独立运行，互不干扰
+func emitCppFunctionShapeSubGraph(ownerID string, declNode *sitter.Node, src []byte, filePath string, declLine int, result *basetypes.ExtractionResult) {
+	if declNode == nil {
+		return
+	}
+	declarator := declNode.ChildByFieldName("declarator")
+	if declarator == nil {
+		return
+	}
+	paramList := cppFindParametersNode(declarator)
+	if paramList == nil {
+		return
+	}
+	pos := 0
+	for i := 0; i < int(paramList.NamedChildCount()); i++ {
+		p := paramList.NamedChild(i)
+		if p == nil || p.Type() != "parameter_declaration" {
+			continue
+		}
+		if cppParameterIsVoid(p, src) {
+			continue
+		}
+		name := cppParameterName(p, src)
+		if name == "" {
+			continue
+		}
+		paramID := string(basetypes.MakeToNodePARAM(ownerID, name, pos).ToNodeID())
+		startLine := int(p.StartPoint().Row) + 1
+		if startLine == 0 {
+			startLine = declLine
+		}
+		result.Nodes = append(result.Nodes, &basetypes.Node{
+			ID:        basetypes.NodeString(paramID),
+			Kind:      basetypes.KindParam,
+			Name:      name,
+			FilePath:  filePath,
+			StartLine: startLine,
+			EndLine:   int(p.EndPoint().Row) + 1,
+			Language:  basetypes.LanguageCpp,
+			Meta:      map[string]any{basetypes.MetaPosition: pos},
+		})
+		result.Edges = append(result.Edges, &basetypes.Edge{
+			From:       basetypes.NodeString(paramID),
+			To:         basetypes.NodeString(ownerID),
+			Kind:       basetypes.EdgeParamOf,
+			SourceFile: filePath,
+			Line:       startLine,
+			Origin:     basetypes.OriginASTResolved,
+		})
+		// 提取参数类型声明并发射 typed_as 边
+		if typeNode := p.ChildByFieldName("type"); typeNode != nil {
+			typeName := strings.TrimSpace(typeNode.Content(src))
+			if typeName != "" {
+				result.Edges = append(result.Edges, &basetypes.Edge{
+					From:       basetypes.NodeString(paramID),
+					To:         basetypes.MakeToNodeUNRESOLVED(typeName).ToNodeID(),
+					Kind:       basetypes.EdgeTypedAs,
+					SourceFile: filePath,
+					Line:       startLine,
+					Origin:     basetypes.OriginASTInferred,
+				})
+			}
+		}
+		pos++
+	}
+	// 发射返回类型边
+	if ret := cppReturnType(declNode, src); ret != "" {
+		result.Edges = append(result.Edges, &basetypes.Edge{
+			From:       basetypes.NodeString(ownerID),
+			To:         basetypes.MakeToNodeUNRESOLVED(ret).ToNodeID(),
+			Kind:       basetypes.EdgeReturns,
+			SourceFile: filePath,
+			Line:       declLine,
+			Origin:     basetypes.OriginASTInferred,
+		})
+	}
+}
+
+// stampCppFunctionShape 提取函数签名结构并写入 meta。
+// 写入字段：MetaParams（参数名列表）、MetaReturnType（返回类型字符串）
+func stampCppFunctionShape(node *sitter.Node, src []byte, meta map[string]any) {
+	if node == nil || meta == nil {
+		return
+	}
+	if params := cppParameterNames(node, src); len(params) > 0 {
+		meta[basetypes.MetaParams] = params
+	}
+	if ret := cppReturnType(node, src); ret != "" {
+		meta[basetypes.MetaReturnType] = ret
+	}
+}
+
+// cppCallableArgCount 统计函数声明中的形参个数
+func cppCallableArgCount(node *sitter.Node, src []byte) *int {
+	paramsNode := cppFindParametersNode(node.ChildByFieldName("declarator"))
+	if paramsNode == nil {
+		return nil
+	}
+	count := 0
+	for index := 0; index < int(paramsNode.NamedChildCount()); index++ {
+		param := paramsNode.NamedChild(index)
+		if param == nil || param.Type() != "parameter_declaration" {
+			continue
+		}
+		if cppParameterIsVoid(param, src) {
+			continue
+		}
+		count++
+	}
+	return &count
+}
+
+// cppCallArgCount 获取调用表达式的实参个数
+func cppCallArgCount(node *sitter.Node) *int {
+	count := cppCallArity(node)
+	if count < 0 {
+		return nil
+	}
+	return &count
+}
+
+// cppParameterNames 提取函数声明的参数名列表（无名参数用空字符串占位）
+func cppParameterNames(node *sitter.Node, src []byte) []string {
+	declarator := node.ChildByFieldName("declarator")
+	if declarator == nil {
+		return nil
+	}
+	paramsNode := cppFindParametersNode(declarator)
+	if paramsNode == nil {
+		return nil
+	}
+	params := make([]string, 0, int(paramsNode.NamedChildCount()))
+	for index := 0; index < int(paramsNode.NamedChildCount()); index++ {
+		param := paramsNode.NamedChild(index)
+		if param == nil || param.Type() != "parameter_declaration" {
+			continue
+		}
+		if cppParameterIsVoid(param, src) {
+			continue
+		}
+		name := cppParameterName(param, src)
+		if name != "" {
+			params = append(params, name)
+			continue
+		}
+		params = append(params, "")
+	}
+	return params
+}
+
+// cppParameterIsVoid 判断参数声明是否为 void（C 风格空参数）
+func cppParameterIsVoid(node *sitter.Node, src []byte) bool {
+	if node == nil {
+		return false
+	}
+	typeNode := node.ChildByFieldName("type")
+	if typeNode != nil {
+		if typeNode.Type() == "primitive_type" {
+			return strings.TrimSpace(typeNode.Content(src)) == "void"
+		}
+		return false
+	}
+	return node.NamedChildCount() == 1 && node.NamedChild(0) != nil &&
+		node.NamedChild(0).Type() == "primitive_type" &&
+		strings.TrimSpace(node.NamedChild(0).Content(src)) == "void"
+}
+
+// cppFindParametersNode 递归查找 parameter_list 节点
+func cppFindParametersNode(node *sitter.Node) *sitter.Node {
+	if node == nil {
+		return nil
+	}
+	if node.Type() == "parameter_list" {
+		return node
+	}
+	for index := 0; index < int(node.NamedChildCount()); index++ {
+		child := node.NamedChild(index)
+		if child == nil {
+			continue
+		}
+		if found := cppFindParametersNode(child); found != nil {
+			return found
+		}
+	}
+	return nil
+}
+
+// cppParameterName 提取单个参数的名称，优先使用 declarator 子节点
+func cppParameterName(node *sitter.Node, src []byte) string {
+	declarator := node.ChildByFieldName("declarator")
+	if declarator != nil {
+		if name := cppExtractDeclaratorName(declarator, src); name != "" {
+			return name
+		}
+	}
+	text := strings.TrimSpace(node.Content(src))
+	if text == "" {
+		return ""
+	}
+	if idx := strings.Index(text, "="); idx >= 0 {
+		text = text[:idx]
+	}
+	text = strings.TrimSpace(text)
+	parts := strings.Fields(text)
+	if len(parts) == 0 {
+		return ""
+	}
+	// 取最后一个字段作为参数名
+	name := parts[len(parts)-1]
+	name = strings.TrimLeft(name, "*&")
+	if name == "" {
+		return ""
+	}
+	// 排除 C++ 关键字和类型名
+	if name == "const" || name == "volatile" || name == "auto" {
+		return ""
+	}
+	return strings.TrimSpace(name)
+}
+
+// cppExtractDeclaratorName 从 declarator 子树中提取参数名
+func cppExtractDeclaratorName(node *sitter.Node, src []byte) string {
+	if node == nil {
+		return ""
+	}
+	switch node.Type() {
+	case "identifier", "field_identifier":
+		return strings.TrimSpace(node.Content(src))
+	}
+	for index := 0; index < int(node.NamedChildCount()); index++ {
+		child := node.NamedChild(index)
+		if child == nil {
+			continue
+		}
+		if name := cppExtractDeclaratorName(child, src); name != "" {
+			return name
+		}
+	}
+	return ""
+}
+
+// cppReturnType 提取函数声明的返回类型字符串
+func cppReturnType(node *sitter.Node, src []byte) string {
+	typeNode := node.ChildByFieldName("type")
+	if typeNode == nil {
+		return ""
+	}
+	text := strings.TrimSpace(typeNode.Content(src))
+	if text == "" {
+		return ""
+	}
+	parts := strings.Fields(text)
+	var filtered []string
+	for _, p := range parts {
+		p = strings.TrimSpace(p)
+		if p == "" {
+			continue
+		}
+		filtered = append(filtered, p)
+	}
+	return strings.Join(filtered, " ")
+}
+
+// cppQualifiedReceiverName 从 qualified_identifier 中提取接收者类型名
+func cppQualifiedReceiverName(node *sitter.Node, src []byte) string {
+	declarator := node.ChildByFieldName("declarator")
+	if declarator == nil {
+		return ""
+	}
+	qualified := cppFindQualifiedIdentifier(declarator)
+	if qualified == nil {
+		return ""
+	}
+	scope := qualified.ChildByFieldName("scope")
+	if scope != nil {
+		return strings.TrimSpace(scope.Content(src))
+	}
+	text := strings.TrimSpace(qualified.Content(src))
+	name := qualified.ChildByFieldName("name")
+	if name == nil {
+		return ""
+	}
+	suffix := "::" + strings.TrimSpace(name.Content(src))
+	if strings.HasSuffix(text, suffix) {
+		return strings.TrimSpace(strings.TrimSuffix(text, suffix))
+	}
+	return ""
+}
+
+// cppFindQualifiedIdentifier 递归查找 qualified_identifier 节点
+func cppFindQualifiedIdentifier(node *sitter.Node) *sitter.Node {
+	if node == nil {
+		return nil
+	}
+	if node.Type() == "qualified_identifier" {
+		return node
+	}
+	for index := 0; index < int(node.NamedChildCount()); index++ {
+		child := node.NamedChild(index)
+		if child == nil {
+			continue
+		}
+		if found := cppFindQualifiedIdentifier(child); found != nil {
+			return found
+		}
+	}
+	return nil
+}

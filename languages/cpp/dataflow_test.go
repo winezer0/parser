@@ -1,0 +1,192 @@
+package cpp
+
+import (
+	"testing"
+
+	"github.com/winezer0/parser/basetypes"
+)
+
+func TestCppDataflow_VariableDeclarationValueFlow(t *testing.T) {
+	src := []byte(`int add(int a, int b) {
+    int c = a;
+    return c + b;
+}
+`)
+	extractor := NewCppExtractor()
+	result, err := extractor.Extract("test.cpp", src)
+	if err != nil {
+		t.Fatal(err)
+	}
+	localNodes := make(map[string]string)
+	for _, n := range result.Nodes {
+		if n.Kind == basetypes.KindLocal {
+			localNodes[n.Name] = string(n.ID)
+		}
+	}
+	if _, ok := localNodes["c"]; !ok {
+		t.Fatal("expected local node 'c' not found")
+	}
+	// 验证 EdgeValueFlow 边存在（参数 a → 本地变量 c）
+	var valueFlowEdges int
+	for _, edge := range result.Edges {
+		if edge.Kind == basetypes.EdgeValueFlow {
+			valueFlowEdges++
+			if string(edge.To) == localNodes["c"] {
+				return
+			}
+		}
+	}
+	if valueFlowEdges < 1 {
+		t.Fatalf("expected at least 1 EdgeValueFlow, got %d", valueFlowEdges)
+	}
+	// 验证存在参数节点 a, b
+	paramA, paramB := false, false
+	for _, n := range result.Nodes {
+		if n.Kind == basetypes.KindParam && n.Name == "a" {
+			paramA = true
+		}
+		if n.Kind == basetypes.KindParam && n.Name == "b" {
+			paramB = true
+		}
+	}
+	if !paramA || !paramB {
+		t.Fatal("expected param nodes a and b")
+	}
+}
+
+func TestCppDataflow_ReturnsToFromCall(t *testing.T) {
+	src := []byte(`int getValue() { return 42; }
+void caller() {
+    int x = getValue();
+}
+`)
+	extractor := NewCppExtractor()
+	result, err := extractor.Extract("test.cpp", src)
+	if err != nil {
+		t.Fatal(err)
+	}
+	var funcNode *basetypes.Node
+	for _, n := range result.Nodes {
+		if n.Kind == basetypes.KindFunction && n.Name == "caller" {
+			funcNode = n
+			break
+		}
+	}
+	if funcNode == nil {
+		t.Fatal("expected function node 'caller'")
+	}
+	var returnsEdge *basetypes.Edge
+	for _, edge := range result.Edges {
+		if edge.Kind == basetypes.EdgeReturnsTo && string(edge.From) == string(funcNode.ID) {
+			returnsEdge = edge
+			break
+		}
+	}
+	if returnsEdge == nil {
+		t.Fatal("expected EdgeReturnsTo from caller for getValue() call")
+	}
+	if returnsEdge.Meta == nil {
+		t.Fatal("expected meta on return edge")
+	}
+	target, _ := returnsEdge.Meta["callee_target"].(string)
+	if target != "getValue" {
+		t.Fatalf("expected callee_target getValue, got %s", target)
+	}
+}
+
+func TestCppDataflow_AssignmentExpressionCreatesLocal(t *testing.T) {
+	src := []byte(`void test() {
+    int x;
+    x = 42;
+}
+`)
+	extractor := NewCppExtractor()
+	result, err := extractor.Extract("test.cpp", src)
+	if err != nil {
+		t.Fatal(err)
+	}
+	localX := false
+	for _, n := range result.Nodes {
+		if n.Kind == basetypes.KindLocal && n.Name == "x" {
+			localX = true
+			break
+		}
+	}
+	if !localX {
+		t.Fatal("expected local node 'x'")
+	}
+}
+
+func TestCppDataflow_ExprSourcesCallReturnsToLocal(t *testing.T) {
+	src := []byte(`int triple(int v) { return v * 3; }
+void run() {
+    int a = triple(10);
+}
+`)
+	extractor := NewCppExtractor()
+	result, err := extractor.Extract("test.cpp", src)
+	if err != nil {
+		t.Fatal(err)
+	}
+	// 验证 EdgeValueFlow 从 call::triple 流到本地变量 a
+	var valueFlowToLocal bool
+	for _, edge := range result.Edges {
+		if edge.Kind == basetypes.EdgeValueFlow {
+			for _, n := range result.Nodes {
+				if n.Kind == basetypes.KindLocal && n.Name == "a" && string(edge.To) == string(n.ID) {
+					valueFlowToLocal = true
+				}
+			}
+		}
+	}
+	if !valueFlowToLocal {
+		t.Fatal("expected EdgeValueFlow from call triple() to local a")
+	}
+	// 验证 EdgeReturnsTo 从 run → local a
+	var returnsToLocal bool
+	for _, edge := range result.Edges {
+		if edge.Kind == basetypes.EdgeReturnsTo {
+			for _, n := range result.Nodes {
+				if n.Kind == basetypes.KindLocal && n.Name == "a" && string(edge.To) == string(n.ID) {
+					returnsToLocal = true
+				}
+			}
+		}
+	}
+	if !returnsToLocal {
+		t.Fatal("expected EdgeReturnsTo from run to local a")
+	}
+}
+
+func TestCppDataflow_MemberReadWriteWithUserDefinedType(t *testing.T) {
+	src := []byte(`class Point {
+public:
+    int x;
+    int y;
+};
+void move(Point* p) {
+    p->x = 10;
+    int val = p->y;
+}
+`)
+	extractor := NewCppExtractor()
+	result, err := extractor.Extract("test.cpp", src)
+	if err != nil {
+		t.Fatal(err)
+	}
+	var readCount, writeCount int
+	for _, edge := range result.Edges {
+		if edge.Kind == basetypes.EdgeReads {
+			readCount++
+		}
+		if edge.Kind == basetypes.EdgeWrites {
+			writeCount++
+		}
+	}
+	if readCount < 1 {
+		t.Fatalf("expected at least 1 EdgeReads, got %d", readCount)
+	}
+	if writeCount < 1 {
+		t.Fatalf("expected at least 1 EdgeWrites, got %d", writeCount)
+	}
+}

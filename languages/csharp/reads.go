@@ -1,0 +1,161 @@
+package csharp
+
+import (
+	"strings"
+
+	"github.com/winezer0/parser/basetypes"
+	sitter "github.com/winezer0/parser/tsitter"
+)
+
+type csharpFieldInfo struct {
+	id        basetypes.NodeString
+	fieldType string
+	isStatic  bool
+}
+
+type csharpFieldInfoIndex map[string]csharpFieldInfo
+
+func buildCSharpFieldInfoIndex(result *basetypes.ExtractionResult) csharpFieldInfoIndex {
+	index := make(csharpFieldInfoIndex)
+	for _, node := range result.Nodes {
+		if node.Kind != basetypes.KindField {
+			continue
+		}
+		receiver, _ := node.Meta[basetypes.MetaReceiver].(string)
+		if receiver == "" || node.Name == "" {
+			continue
+		}
+		fieldType, _ := node.Meta[basetypes.MetaFieldType].(string)
+		isStatic, _ := node.Meta[basetypes.MetaIsStatic].(bool)
+		index[receiver+"::"+node.Name] = csharpFieldInfo{
+			id:        node.ID,
+			fieldType: normalizeCSharpTypeName(fieldType),
+			isStatic:  isStatic,
+		}
+	}
+	return index
+}
+
+func emitCSharpReads(filePath string, src []byte, root *sitter.Node, result *basetypes.ExtractionResult, tenv typeEnv, aliases csharpAliasMap) {
+	if root == nil {
+		return
+	}
+	funcRanges := buildFuncRanges(result)
+	methodInfoIndex := buildCSharpMethodInfoIndex(result)
+	fieldInfoIndex := buildCSharpFieldInfoIndex(result)
+	walkCSharpTree(root, func(node *sitter.Node) {
+		if !csharpIsReadableMemberAccess(node, src) {
+			return
+		}
+		callerID := findEnclosingFunc(funcRanges, int(node.StartPoint().Row)+1)
+		if callerID == "" {
+			return
+		}
+		receiverNode := node.ChildByFieldName("expression")
+		nameNode := node.ChildByFieldName("name")
+		if receiverNode == nil || nameNode == nil {
+			return
+		}
+		receiverType := resolveCSharpValueTypeFromNode(receiverNode, src, callerID, result, tenv, methodInfoIndex, fieldInfoIndex, aliases)
+		if receiverType == "" {
+			return
+		}
+		name := strings.TrimSpace(nameNode.Content(src))
+		if name == "" {
+			return
+		}
+		field := fieldInfoIndex[receiverType+"::"+name]
+		if field.id == "" {
+			return
+		}
+		edge := basetypes.MakeEdge(
+			basetypes.NodeString(callerID),
+			basetypes.ToNode{ID: field.id, IsResolved: true},
+			basetypes.EdgeReads,
+			filePath,
+			int(node.StartPoint().Row)+1,
+		)
+		edge.Meta = map[string]any{basetypes.MetaReceiverType: receiverType}
+		if field.isStatic {
+			edge.Meta[basetypes.MetaIsStaticAccess] = true
+		}
+		result.Edges = append(result.Edges, edge)
+	})
+}
+
+func walkCSharpTree(node *sitter.Node, visit func(*sitter.Node)) {
+	if node == nil {
+		return
+	}
+	visit(node)
+	for index := 0; index < int(node.NamedChildCount()); index++ {
+		walkCSharpTree(node.NamedChild(index), visit)
+	}
+}
+
+func csharpIsReadableMemberAccess(node *sitter.Node, src []byte) bool {
+	if node == nil || node.Type() != "member_access_expression" {
+		return false
+	}
+	if node.ChildByFieldName("expression") == nil || node.ChildByFieldName("name") == nil {
+		return false
+	}
+	parent := node.Parent()
+	if parent == nil {
+		return true
+	}
+	if parent.Type() == "invocation_expression" {
+		function := parent.ChildByFieldName("function")
+		if function != nil && function.Equal(node) {
+			return false
+		}
+	}
+	if parent.Type() == "assignment_expression" {
+		left := parent.ChildByFieldName("left")
+		if left != nil && left.Equal(node) {
+			return false
+		}
+	}
+	if parent.Type() == "postfix_unary_expression" || parent.Type() == "prefix_unary_expression" {
+		text := strings.TrimSpace(parent.Content(src))
+		if strings.HasPrefix(text, "++") || strings.HasPrefix(text, "--") || strings.HasSuffix(text, "++") || strings.HasSuffix(text, "--") {
+			return false
+		}
+	}
+	return true
+}
+
+func resolveCSharpValueTypeFromNode(node *sitter.Node, src []byte, callerID string, result *basetypes.ExtractionResult, tenv typeEnv, methods csharpMethodInfoIndex, fields csharpFieldInfoIndex, aliases csharpAliasMap) string {
+	if node == nil {
+		return ""
+	}
+	switch node.Type() {
+	case "invocation_expression":
+		return inferCSharpInvocationReturnType(node, src, callerID, result, tenv, methods, aliases)
+	case "member_access_expression":
+		return inferCSharpMemberAccessType(node, src, callerID, result, tenv, methods, fields, aliases)
+	default:
+		return resolveCSharpReceiverTypeFromText(strings.TrimSpace(node.Content(src)), node, src, callerID, result, tenv, aliases)
+	}
+}
+
+func inferCSharpMemberAccessType(node *sitter.Node, src []byte, callerID string, result *basetypes.ExtractionResult, tenv typeEnv, methods csharpMethodInfoIndex, fields csharpFieldInfoIndex, aliases csharpAliasMap) string {
+	if node == nil || node.Type() != "member_access_expression" {
+		return ""
+	}
+	receiverNode := node.ChildByFieldName("expression")
+	nameNode := node.ChildByFieldName("name")
+	if receiverNode == nil || nameNode == nil {
+		return ""
+	}
+	receiverType := resolveCSharpValueTypeFromNode(receiverNode, src, callerID, result, tenv, methods, fields, aliases)
+	if receiverType == "" {
+		return ""
+	}
+	name := strings.TrimSpace(nameNode.Content(src))
+	if name == "" {
+		return ""
+	}
+	field := fields[receiverType+"::"+name]
+	return field.fieldType
+}

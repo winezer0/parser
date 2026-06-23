@@ -1,0 +1,220 @@
+package python
+
+import (
+	"github.com/winezer0/parser/basetypes"
+	langutils2 "github.com/winezer0/parser/languages/langutils"
+	sitter "github.com/winezer0/parser/tsitter"
+)
+
+func emitFunction(
+	defNode *sitter.Node, src []byte,
+	em *basetypes.NodeEmitter,
+	annotationSeen map[string]bool,
+) string {
+	nameNode := defNode.ChildByFieldName("name")
+	if nameNode == nil {
+		return ""
+	}
+	name := nameNode.Content(src)
+	startLine := int(defNode.StartPoint().Row) + 1
+	endLine := int(defNode.EndPoint().Row) + 1
+
+	doc := extractPythonDoc(defNode, src)
+	visibility := langutils2.VisibilityByUnderscore(name)
+
+	className, classLine := pyDirectClassParent(defNode, src)
+	if className != "" {
+		return emitMethodNode(name, className, classLine, doc, visibility,
+			startLine, endLine, defNode, src, em, annotationSeen)
+	}
+	return emitFunctionNode(name, doc, visibility,
+		startLine, endLine, defNode, src, em, annotationSeen)
+}
+
+func emitMethodNode(
+	name, className string, classLine int, doc, visibility string,
+	startLine, endLine int,
+	defNode *sitter.Node, src []byte,
+	em *basetypes.NodeEmitter,
+	annotationSeen map[string]bool,
+) string {
+	if !em.TryAdd(em.DupeKey(className + "." + name)) {
+		return ""
+	}
+	returnType := pyReturnTypeRaw(defNode, src)
+	meta := map[string]any{
+		basetypes.MetaReceiver:   className,
+		basetypes.MetaSignature:  "def " + name + "(...)",
+		basetypes.MetaVisibility: visibility,
+	}
+	if returnType != "" {
+		meta[basetypes.MetaReturnType] = canonicalizePyTypeRef(returnType)
+	}
+	if doc != "" {
+		meta[basetypes.MetaDoc] = doc
+	}
+	body := defNode.ChildByFieldName("body")
+	if body != nil {
+		cyc, cog, loop := langutils2.BodyComplexityMetrics(body, basetypes.LanguagePython)
+		if cyc > 1 || cog > 1 || loop > 0 {
+			langutils2.ApplyComplexityMeta(meta, cyc, cog, loop)
+		}
+	}
+	id := em.AddNodeAndDefines(basetypes.KindMethod, name, startLine, endLine, meta, langutils2.CountFieldNamedChildren(defNode, "parameters"))
+	typeID := basetypes.BuildNodeID(em.FilePath, classLine, 0, basetypes.KindType, className)
+	em.AddMemberOfEdge(id, typeID, startLine)
+	emitPyAnnotationEdges(defNode, string(id), em.FilePath, startLine, src, em.Result, annotationSeen)
+	emitPyFunctionShape(string(id), defNode, src, em.FilePath, startLine, em.Result)
+	if body != nil {
+		emitPyAsyncSpawns(string(id), body, src, em.FilePath, em.Result)
+	}
+	return string(id)
+}
+
+func emitFunctionNode(
+	name, doc, visibility string,
+	startLine, endLine int,
+	defNode *sitter.Node, src []byte,
+	em *basetypes.NodeEmitter,
+	annotationSeen map[string]bool,
+) string {
+	if !em.TryAdd(em.DupeKey(name)) {
+		return ""
+	}
+	if doc == "" && src != nil {
+		doc = langutils2.ExtractDocAbove(src, int(defNode.StartPoint().Row), langutils2.DocLangHash)
+	}
+	returnType := pyReturnTypeRaw(defNode, src)
+	meta := map[string]any{
+		basetypes.MetaSignature:  "def " + name + "(...)",
+		basetypes.MetaVisibility: visibility,
+	}
+	if returnType != "" {
+		meta[basetypes.MetaReturnType] = canonicalizePyTypeRef(returnType)
+	}
+	if doc != "" {
+		meta[basetypes.MetaDoc] = doc
+	}
+	body := defNode.ChildByFieldName("body")
+	if body != nil {
+		cyc, cog, loop := langutils2.BodyComplexityMetrics(body, basetypes.LanguagePython)
+		if cyc > 1 || cog > 1 || loop > 0 {
+			langutils2.ApplyComplexityMeta(meta, cyc, cog, loop)
+		}
+	}
+	id := em.AddNodeAndDefines(basetypes.KindFunction, name, startLine, endLine, meta, langutils2.CountFieldNamedChildren(defNode, "parameters"))
+	emitPyAnnotationEdges(defNode, string(id), em.FilePath, startLine, src, em.Result, annotationSeen)
+	emitPyFunctionShape(string(id), defNode, src, em.FilePath, startLine, em.Result)
+	if body != nil {
+		emitPyAsyncSpawns(string(id), body, src, em.FilePath, em.Result)
+	}
+	return string(id)
+}
+
+func emitClass(
+	classNode *sitter.Node, src []byte,
+	em *basetypes.NodeEmitter,
+	annotationSeen map[string]bool,
+) {
+	nameNode := classNode.ChildByFieldName("name")
+	if nameNode == nil {
+		return
+	}
+	name := nameNode.Content(src)
+	startLine := int(classNode.StartPoint().Row) + 1
+	endLine := int(classNode.EndPoint().Row) + 1
+	if !em.TryAdd(em.DupeKey(name)) {
+		id := basetypes.BuildNodeID(em.FilePath, startLine, 0, basetypes.KindType, name)
+		emitPyAnnotationEdges(classNode, string(id), em.FilePath, startLine, src, em.Result, annotationSeen)
+		return
+	}
+	meta := map[string]any{basetypes.MetaVisibility: langutils2.VisibilityByUnderscore(name)}
+	if doc := extractPythonDoc(classNode, src); doc != "" {
+		meta[basetypes.MetaDoc] = doc
+	}
+	id := em.AddNodeAndDefines(basetypes.KindType, name, startLine, endLine, meta, nil)
+	emitPyExtendsEdges(classNode, src, em.FilePath, string(id), em.Result)
+	emitPyAnnotationEdges(classNode, string(id), em.FilePath, startLine, src, em.Result, annotationSeen)
+	emitPyGenericParamNodes(string(id), classNode, src, em.FilePath, startLine, em.Result)
+	detectPythonORMModel(classNode, src, em.FilePath, string(id), em.Result)
+}
+
+func emitTopLevelVar(
+	varNode *sitter.Node, src []byte,
+	em *basetypes.NodeEmitter,
+) {
+	nameNode := varNode.ChildByFieldName("left")
+	if nameNode == nil || nameNode.Type() != "identifier" {
+		return
+	}
+	name := nameNode.Content(src)
+	if name == "" || name[0] == '_' {
+		return
+	}
+	startLine := int(varNode.StartPoint().Row) + 1
+	endLine := int(varNode.EndPoint().Row) + 1
+	if !em.TryAdd(em.DupeKey(name)) {
+		return
+	}
+	meta := map[string]any{basetypes.MetaVisibility: langutils2.VisibilityByUnderscore(name)}
+	em.AddNodeAndDefines(basetypes.KindVariable, name, startLine, endLine, meta, nil)
+}
+
+func extractPythonDoc(defNode *sitter.Node, src []byte) string {
+	body := defNode.ChildByFieldName("body")
+	if body == nil {
+		return ""
+	}
+	for i := 0; i < int(body.NamedChildCount()); i++ {
+		child := body.NamedChild(i)
+		if child == nil || child.Type() != "expression_statement" {
+			continue
+		}
+		for j := 0; j < int(child.NamedChildCount()); j++ {
+			inner := child.NamedChild(j)
+			if inner == nil {
+				continue
+			}
+			innerType := inner.Type()
+			if innerType == "string" || innerType == "concatenated_string" || innerType == "parenthesized_string" {
+				return langutils2.ExtractPyDocstring(inner.Content(src))
+			}
+		}
+	}
+	return ""
+}
+
+func pyDirectClassParent(defNode *sitter.Node, src []byte) (string, int) {
+	if defNode == nil {
+		return "", 0
+	}
+	parent := defNode.Parent()
+	if parent == nil {
+		return "", 0
+	}
+	pt := parent.Type()
+	if pt == "block" {
+		grandparent := parent.Parent()
+		if grandparent != nil && grandparent.Type() == "class_definition" {
+			return pyClassName(grandparent, src), int(grandparent.StartPoint().Row) + 1
+		}
+	}
+	if pt == "decorated_definition" {
+		decoratedParent := parent.Parent()
+		if decoratedParent != nil && decoratedParent.Type() == "block" {
+			gp := decoratedParent.Parent()
+			if gp != nil && gp.Type() == "class_definition" {
+				return pyClassName(gp, src), int(gp.StartPoint().Row) + 1
+			}
+		}
+	}
+	return "", 0
+}
+
+func pyClassName(classNode *sitter.Node, src []byte) string {
+	nameNode := classNode.ChildByFieldName("name")
+	if nameNode != nil {
+		return nameNode.Content(src)
+	}
+	return ""
+}

@@ -1,0 +1,265 @@
+package php
+
+import (
+	"github.com/winezer0/parser/basetypes"
+	"github.com/winezer0/parser/languages/langutils"
+	sitter "github.com/winezer0/parser/tsitter"
+)
+
+// laravelMiddleware 中间件调用信息
+type laravelMiddleware struct {
+	class  string
+	only   map[string]struct{}
+	except map[string]struct{}
+}
+
+// emitLaravelMiddleware 扫描类的 constructor 体中的 $this->middleware(X) 调用链
+func (h *PhpHandler) emitLaravelMiddleware(methodNodes map[string]*sitter.Node, src []byte, filePath, className string, result *basetypes.ExtractionResult) {
+	ctor, ok := methodNodes["__construct"]
+	if !ok {
+		return
+	}
+	body := h.findChildByType(ctor, "compound_statement")
+	if body == nil {
+		return
+	}
+	var actions []string
+	for name := range methodNodes {
+		if name == "__construct" || len(name) == 0 {
+			continue
+		}
+		if len(name) >= 2 && name[0] == '_' && name[1] == '_' {
+			continue
+		}
+		actions = append(actions, name)
+	}
+	if len(actions) == 0 {
+		return
+	}
+	processed := make(map[uintptr]struct{})
+	var walk func(*sitter.Node)
+	walk = func(n *sitter.Node) {
+		if n == nil {
+			return
+		}
+		if n.Type() == "member_call_expression" {
+			if _, dup := processed[n.Id()]; !dup {
+				parent := n.Parent()
+				if parent == nil || parent.Type() != "member_call_expression" || !parent.ChildByFieldName("object").Equal(n) {
+					mw, chainCalls := parseLaravelMiddlewareCall(n, src)
+					for _, c := range chainCalls {
+						processed[c.Id()] = struct{}{}
+					}
+					if mw.class != "" {
+						for _, action := range actions {
+							if len(mw.only) > 0 {
+								if _, ok := mw.only[action]; !ok {
+									continue
+								}
+							}
+							if len(mw.except) > 0 {
+								if _, ok := mw.except[action]; ok {
+									continue
+								}
+							}
+							actionNode, ok := methodNodes[action]
+							if !ok {
+								continue
+							}
+							actionID := basetypes.BuildNodeID(filePath, int(actionNode.StartPoint().Row)+1, 0, basetypes.KindMethod, action)
+							toNode := langutils.BuildMemberToNode(mw.class, "handle", basetypes.LanguagePHP)
+							result.Edges = append(result.Edges, basetypes.MakeEdgeWithMeta(actionID, toNode, basetypes.EdgeCalls, filePath, int(n.StartPoint().Row)+1, map[string]any{
+								basetypes.MetaReceiverType: mw.class,
+								"dispatch_macro":           "middleware",
+								"laravel_middleware":       mw.class,
+							}))
+						}
+					}
+				}
+			}
+		}
+		for i := 0; i < int(n.ChildCount()); i++ {
+			walk(n.Child(i))
+		}
+	}
+	walk(body)
+}
+
+// parseLaravelMiddlewareCall 解析 $this->middleware(X)->only([...]) 调用链
+func parseLaravelMiddlewareCall(outer *sitter.Node, src []byte) (laravelMiddleware, []*sitter.Node) {
+	var out laravelMiddleware
+	var chain []*sitter.Node
+	cur := outer
+	for cur != nil && cur.Type() == "member_call_expression" {
+		chain = append(chain, cur)
+		name := phpMethodName(cur, src)
+		if name == "middleware" {
+			args := phpCallArgs(cur)
+			if args != nil && args.NamedChildCount() > 0 {
+				out.class = phpExtractClassRef(args.NamedChild(0), src)
+			}
+			return out, chain
+		}
+		if name == "only" || name == "except" {
+			args := phpCallArgs(cur)
+			if args != nil && args.NamedChildCount() > 0 {
+				set := phpExtractStringArray(args.NamedChild(0), src)
+				if name == "only" {
+					out.only = set
+				} else {
+					out.except = set
+				}
+			}
+		}
+		inner := cur.ChildByFieldName("object")
+		if inner == nil {
+			return laravelMiddleware{}, chain
+		}
+		cur = inner
+	}
+	return laravelMiddleware{}, chain
+}
+
+// emitLaravelBindings 扫描 service provider 的 register() 方法中的 bind/singleton/instance 调用
+func (h *PhpHandler) emitLaravelBindings(methodNodes map[string]*sitter.Node, src []byte, filePath string, classID basetypes.NodeString, result *basetypes.ExtractionResult) {
+	register, ok := methodNodes["register"]
+	if !ok {
+		return
+	}
+	body := h.findChildByType(register, "compound_statement")
+	if body == nil {
+		return
+	}
+	var walk func(*sitter.Node)
+	walk = func(n *sitter.Node) {
+		if n == nil {
+			return
+		}
+		if n.Type() == "member_call_expression" {
+			method := phpMethodName(n, src)
+			switch method {
+			case "bind", "singleton", "instance":
+				args := phpCallArgs(n)
+				if args == nil || args.NamedChildCount() < 1 {
+					break
+				}
+				first := phpExtractClassRef(args.NamedChild(0), src)
+				if first == "" {
+					break
+				}
+				var impl string
+				if args.NamedChildCount() >= 2 {
+					impl = phpExtractClassRef(args.NamedChild(1), src)
+				}
+				line := int(n.StartPoint().Row) + 1
+				if impl != "" && impl != first {
+					toNode := langutils.BuildSymbolToNode(impl, basetypes.LanguagePHP, basetypes.KindType)
+					result.Edges = append(result.Edges, basetypes.MakeEdgeWithMeta(classID, toNode, basetypes.EdgeProvides, filePath, line, map[string]any{
+						basetypes.MetaProvidesFor: first,
+						basetypes.MetaBinding:     "useClass",
+						basetypes.MetaOrigin:      method,
+					}))
+				}
+				toNode := langutils.BuildSymbolToNode(first, basetypes.LanguagePHP, basetypes.KindType)
+				result.Edges = append(result.Edges, basetypes.MakeEdgeWithMeta(classID, toNode, basetypes.EdgeProvides, filePath, line, map[string]any{
+					basetypes.MetaDIToken: first,
+					basetypes.MetaBinding: method,
+					basetypes.MetaOrigin:  method,
+				}))
+			}
+		}
+		for i := 0; i < int(n.ChildCount()); i++ {
+			walk(n.Child(i))
+		}
+	}
+	walk(body)
+}
+
+// phpMethodName 获取成员调用表达式的方法名
+func phpMethodName(call *sitter.Node, src []byte) string {
+	nameNode := call.ChildByFieldName("name")
+	if nameNode != nil {
+		return nameNode.Content(src)
+	}
+	return ""
+}
+
+// phpCallArgs 获取成员调用表达式的参数节点
+func phpCallArgs(call *sitter.Node) *sitter.Node {
+	return call.ChildByFieldName("arguments")
+}
+
+// phpExtractClassRef 从参数节点中提取类名
+func phpExtractClassRef(arg *sitter.Node, src []byte) string {
+	if arg == nil {
+		return ""
+	}
+	switch arg.Type() {
+	case "argument":
+		if arg.NamedChildCount() > 0 {
+			return phpExtractClassRef(arg.NamedChild(0), src)
+		}
+		return ""
+	case "class_constant_access_expression", "scoped_call_expression":
+		if arg.NamedChildCount() > 0 {
+			return arg.NamedChild(0).Content(src)
+		}
+	case "name", "qualified_name":
+		return arg.Content(src)
+	case "string":
+		for i := 0; i < int(arg.NamedChildCount()); i++ {
+			c := arg.NamedChild(i)
+			if c != nil && c.Type() == "string_content" {
+				return c.Content(src)
+			}
+		}
+	}
+	return ""
+}
+
+// phpExtractStringArray 从 array 表达式中提取字符串值集合
+func phpExtractStringArray(arg *sitter.Node, src []byte) map[string]struct{} {
+	out := make(map[string]struct{})
+	if arg == nil {
+		return out
+	}
+	if arg.Type() == "argument" {
+		if arg.NamedChildCount() > 0 {
+			return phpExtractStringArray(arg.NamedChild(0), src)
+		}
+		return out
+	}
+	if arg.Type() != "array_creation_expression" {
+		return out
+	}
+	for i := 0; i < int(arg.NamedChildCount()); i++ {
+		el := arg.NamedChild(i)
+		if el == nil {
+			continue
+		}
+		if el.Type() == "array_element_initializer" {
+			if el.NamedChildCount() > 0 {
+				el = el.NamedChild(0)
+			}
+		}
+		if el == nil {
+			continue
+		}
+		switch el.Type() {
+		case "string":
+			for j := 0; j < int(el.NamedChildCount()); j++ {
+				c := el.NamedChild(j)
+				if c != nil && c.Type() == "string_content" {
+					out[c.Content(src)] = struct{}{}
+				}
+			}
+		case "class_constant_access_expression", "scoped_call_expression":
+			if el.NamedChildCount() > 0 {
+				out[el.NamedChild(0).Content(src)] = struct{}{}
+			}
+		case "name", "qualified_name":
+			out[el.Content(src)] = struct{}{}
+		}
+	}
+	return out
+}

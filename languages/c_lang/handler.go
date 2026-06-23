@@ -1,0 +1,266 @@
+package c_lang
+
+import (
+	"strings"
+
+	"github.com/winezer0/parser/basetypes"
+	"github.com/winezer0/parser/languages/langutils"
+	prequery2 "github.com/winezer0/parser/prequery"
+	"github.com/winezer0/parser/tsitter"
+	"github.com/winezer0/parser/tsitter/c"
+)
+
+// cDeferredCall 延迟处理的函数调用
+type cDeferredCall struct {
+	name     string
+	line     int
+	argCount *int
+}
+
+// cDeferredFieldExpr 延迟处理的字段表达式
+type cDeferredFieldExpr struct {
+	name    string
+	argName string
+	line    int
+	isWrite bool
+}
+
+// cHandlerContext 跨方法共享的提取状态（ExtractNodes → ProcessDataflow）
+type cHandlerContext struct {
+	calls      []cDeferredCall
+	funcRanges []funcRange
+	fieldExprs []cDeferredFieldExpr
+	tenv       map[string]map[string]string
+}
+
+const cHandlerCtxKey = "cHandlerContext"
+
+// CHandler C 语言 NodeHandler 实现
+// 实现 NodeHandler + DataflowProcessor + CallProcessor
+type CHandler struct {
+	qAll *prequery2.PreparedQuery // 预编译查询
+}
+
+// NewCHandler 创建 C 语言 handler，预编译 tree-sitter 查询
+func NewCHandler() *CHandler {
+	lang := c.GetLanguage()
+	return &CHandler{qAll: prequery2.MustPreparedQuery(qCAll, lang)}
+}
+
+// Language 返回语言名称
+func (h *CHandler) Language() string { return basetypes.LanguageC }
+
+// Extensions 返回支持的文件扩展名
+func (h *CHandler) Extensions() []string { return []string{".c", ".h"} }
+
+// Grammar 返回 tree-sitter 语法对象
+func (h *CHandler) Grammar() *tsitter.Language { return c.GetLanguage() }
+
+// ExtractNodes 从 C 源文件中提取图节点和边
+// 接收 Pipeline 预创建的 emitter 和 context，自行控制 EachMatch 调度流程
+func (h *CHandler) ExtractNodes(root *tsitter.Node, src []byte, em *basetypes.NodeEmitter, ctx *basetypes.HandlerCtx) {
+	var calls []cDeferredCall
+	var fieldExprs []cDeferredFieldExpr
+
+	// 第 1 遍：节点提取 + 延迟采集
+	prequery2.EachMatch(h.qAll, root, src, func(m prequery2.QueryResult) {
+		switch {
+		case m.Captures["func.def"] != nil:
+			h.emitFunction(m, em, src)
+		case m.Captures["proto.def"] != nil:
+			h.emitPrototype(m, em, src)
+		case m.Captures["struct.def"] != nil:
+			structName := m.Captures["struct.name"].Text
+			typeID := h.emitKindType(m, "struct", em)
+			if bodyNode := m.Captures["struct.body"]; bodyNode != nil {
+				cWalkStructBody(bodyNode.Node, src, em.FilePath, string(typeID), structName, em.Seen, em.Result)
+			}
+		case m.Captures["enum.def"] != nil:
+			h.emitKindType(m, "enum", em)
+		case m.Captures["typedef.def"] != nil:
+			h.emitKindType(m, "typedef", em)
+		case m.Captures["fptypedef.def"] != nil:
+			h.emitFuncPtrTypedef(m, em)
+		case m.Captures["include.def"] != nil:
+			h.emitInclude(m, em)
+		case m.Captures["macro.def"] != nil:
+			h.emitMacro(m, em, false)
+		case m.Captures["macrofn.def"] != nil:
+			h.emitMacro(m, em, true)
+		case m.Captures["call.expr"] != nil:
+			expr := m.Captures["call.expr"]
+			calls = append(calls, cDeferredCall{
+				name:     m.Captures["call.name"].Text,
+				line:     expr.StartLine + 1,
+				argCount: cCallArgCount(expr.Node),
+			})
+		case m.Captures["var.def"] != nil:
+			h.emitVar(m, em, src)
+		case m.Captures["field.expr"] != nil:
+			expr := m.Captures["field.expr"]
+			fieldExprs = append(fieldExprs, cDeferredFieldExpr{
+				name:    m.Captures["field.name"].Text,
+				argName: m.Captures["field.arg"].Text,
+				line:    expr.StartLine + 1,
+				isWrite: cIsFieldExprWrite(expr.Node),
+			})
+		}
+	})
+
+	// 构建类型环境，存入 ctx 供 ProcessDataflow 使用
+	funcRanges := buildFuncRanges(em.Result)
+	tenv := cBuildTypeEnv(root, src, funcRanges)
+	ctx.Set(cHandlerCtxKey, &cHandlerContext{
+		calls:      calls,
+		funcRanges: funcRanges,
+		fieldExprs: fieldExprs,
+		tenv:       tenv,
+	})
+}
+
+// ProcessDataflow 发射数据流边和字段读写边
+func (h *CHandler) ProcessDataflow(root *tsitter.Node, src []byte, em *basetypes.NodeEmitter, ctx *basetypes.HandlerCtx) {
+	hc, ok := basetypes.GetTyped[cHandlerContext](ctx, cHandlerCtxKey)
+	if !ok {
+		return
+	}
+	emitCDataflow(root, em.FilePath, src, em.Result)
+	cEmitFieldReads(em.FilePath, em.Result, hc.fieldExprs, hc.funcRanges, hc.tenv)
+	cEmitFieldWrites(em.FilePath, em.Result, hc.fieldExprs, hc.funcRanges, hc.tenv)
+}
+
+// emitFunction 发射函数节点
+func (h *CHandler) emitFunction(m prequery2.QueryResult, em *basetypes.NodeEmitter, src []byte) {
+	name := m.Captures["func.name"].Text
+	def := m.Captures["func.def"]
+	if !em.TryAdd(em.DupeKey(name)) {
+		return
+	}
+	meta := map[string]any{basetypes.MetaSignature: extractCSignature(def.Node, src)}
+	stampCFunctionShape(def.Node, src, meta)
+	id := em.AddNodeAndDefines(basetypes.KindFunction, name, def.StartLine+1, def.EndLine+1, meta, cCallableArgCount(def.Node, src))
+	emitCFunctionShapeSubGraph(string(id), def.Node, src, em.FilePath, def.StartLine+1, em.Result)
+}
+
+// emitPrototype 发射函数原型节点
+func (h *CHandler) emitPrototype(m prequery2.QueryResult, em *basetypes.NodeEmitter, src []byte) {
+	name := m.Captures["proto.name"].Text
+	def := m.Captures["proto.def"]
+	if !em.TryAdd(em.DupeKey(name)) {
+		return
+	}
+	meta := map[string]any{
+		basetypes.MetaSignature: extractCSignature(def.Node, src),
+		basetypes.MetaPrototype: true,
+	}
+	id := em.AddNodeAndDefines(basetypes.KindFunction, name, def.StartLine+1, def.EndLine+1, meta, cCallableArgCount(def.Node, src))
+	emitCFunctionShapeSubGraph(string(id), def.Node, src, em.FilePath, def.StartLine+1, em.Result)
+}
+
+// emitKindType 发射类型节点，返回类型节点 ID
+func (h *CHandler) emitKindType(m prequery2.QueryResult, prefix string, em *basetypes.NodeEmitter) basetypes.NodeString {
+	name := m.Captures[prefix+".name"].Text
+	def := m.Captures[prefix+".def"]
+	if !em.TryAdd(em.DupeKey(name)) {
+		return basetypes.NodeString(em.DupeKey(name))
+	}
+	return em.AddNodeAndDefines(basetypes.KindType, name, def.StartLine+1, def.EndLine+1, nil, nil)
+}
+
+// emitFuncPtrTypedef 发射函数指针 typedef 节点
+func (h *CHandler) emitFuncPtrTypedef(m prequery2.QueryResult, em *basetypes.NodeEmitter) {
+	name := m.Captures["fptypedef.name"].Text
+	def := m.Captures["fptypedef.def"]
+	if !em.TryAdd(em.DupeKey(name)) {
+		return
+	}
+	meta := map[string]any{basetypes.MetaFunctionPointer: true}
+	em.AddNodeAndDefines(basetypes.KindType, name, def.StartLine+1, def.EndLine+1, meta, nil)
+}
+
+// emitInclude 发射 include 节点和边
+func (h *CHandler) emitInclude(m prequery2.QueryResult, em *basetypes.NodeEmitter) {
+	pathCap := m.Captures["include.path"]
+	raw := strings.TrimSpace(pathCap.Text)
+	importType := "system"
+	if strings.HasPrefix(raw, `"`) {
+		importType = "quoted"
+	}
+	includePath := strings.Trim(strings.Trim(raw, `"`), "<>")
+	line := pathCap.StartLine + 1
+	importID := basetypes.BuildNodeID(em.FilePath, line, 0, basetypes.KindImport, includePath)
+	em.Result.Nodes = append(em.Result.Nodes, &basetypes.Node{
+		ID: importID, Kind: basetypes.KindImport, Name: includePath,
+		FilePath: em.FilePath, StartLine: line, EndLine: line, Language: basetypes.LanguageC,
+		Meta: map[string]any{basetypes.MetaPath: includePath, basetypes.MetaIsExternal: !strings.HasPrefix(includePath, ".")},
+	})
+	em.Result.Edges = append(em.Result.Edges, basetypes.MakeEdge(em.FileID, basetypes.ToNode{ID: importID, IsResolved: true}, basetypes.EdgeContains, em.FilePath, line))
+	toNode := langutils.BuildImportToNode(includePath, basetypes.LanguageC, importType)
+	em.Result.Edges = append(em.Result.Edges, basetypes.MakeEdgeWithMeta(
+		em.FileID, toNode, basetypes.EdgeImports, em.FilePath, line,
+		map[string]any{basetypes.MetaIncludeKind: importType},
+	))
+}
+
+// emitMacro 发射宏节点
+func (h *CHandler) emitMacro(m prequery2.QueryResult, em *basetypes.NodeEmitter, isFunc bool) {
+	var name string
+	var def *prequery2.CapturedNode
+	if isFunc {
+		name = m.Captures["macrofn.name"].Text
+		def = m.Captures["macrofn.def"]
+	} else {
+		name = m.Captures["macro.name"].Text
+		def = m.Captures["macro.def"]
+	}
+	if !em.TryAdd(em.DupeKey(name)) {
+		return
+	}
+	em.AddNodeAndDefines(basetypes.KindMacro, name, def.StartLine+1, def.EndLine+1, nil, nil)
+}
+
+// emitVar 发射变量/常量节点（含常量值持久化）
+func (h *CHandler) emitVar(m prequery2.QueryResult, em *basetypes.NodeEmitter, src []byte) {
+	name := m.Captures["var.name"].Text
+	def := m.Captures["var.def"]
+	kind := basetypes.KindVariable
+	if cDeclIsConst(def.Node, src) {
+		kind = basetypes.KindConstant
+	}
+	if !em.TryAdd(em.DupeKey(name)) {
+		return
+	}
+	id := em.AddNodeAndDefines(kind, name, def.StartLine+1, def.EndLine+1, nil, nil)
+	// 持久化常量值到 ConstValues
+	if kind == basetypes.KindConstant {
+		if v, ok := cConstLiteralValue(def.Node, src); ok {
+			em.Result.ConstValues = append(em.Result.ConstValues, basetypes.ConstValue{
+				NodeID: string(id), FilePath: em.FilePath, Value: v,
+			})
+		}
+	}
+}
+
+// cConstLiteralValue 从 C const 声明中提取字符串或数字字面量值
+func cConstLiteralValue(decl *tsitter.Node, src []byte) (string, bool) {
+	if decl == nil {
+		return "", false
+	}
+	for i := 0; i < int(decl.NamedChildCount()); i++ {
+		c := decl.NamedChild(i)
+		if c == nil || c.Type() != "init_declarator" {
+			continue
+		}
+		if val := c.ChildByFieldName("value"); val != nil {
+			switch val.Type() {
+			case "string_literal":
+				return val.Content(src), true
+			case "number_literal":
+				return val.Content(src), true
+			case "char_literal":
+				return val.Content(src), true
+			}
+		}
+	}
+	return "", false
+}

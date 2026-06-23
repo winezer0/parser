@@ -1,0 +1,160 @@
+package javascript
+
+import (
+	"github.com/winezer0/parser/basetypes"
+	"github.com/winezer0/parser/languages/langutils"
+	sitter "github.com/winezer0/parser/tsitter"
+)
+
+type jsFieldInfo struct {
+	id        basetypes.NodeString
+	fieldType string
+	isStatic  bool
+}
+
+type jsFieldInfoIndex map[string]jsFieldInfo
+
+type jsFlowScope struct {
+	bindings map[string][]string
+	types    map[string]string
+}
+
+func newJSFlowScope() *jsFlowScope {
+	return &jsFlowScope{
+		bindings: map[string][]string{},
+		types:    map[string]string{},
+	}
+}
+
+type jsFlowWalker struct {
+	ownerID        string
+	ownerStartLine int
+	ownerReceiver  string
+	filePath       string
+	src            []byte
+	scope          *jsFlowScope
+	result         *basetypes.ExtractionResult
+	fieldIndex     jsFieldInfoIndex
+	emittedLocals  map[string]struct{}
+	seenNodes      map[uintptr]struct{}
+}
+
+func emitJSDataflow(root *sitter.Node, filePath string, src []byte, result *basetypes.ExtractionResult) {
+	if root == nil {
+		return
+	}
+	funcRanges := langutils.BuildFuncRanges(result)
+	fieldIndex := buildJSFieldInfoIndex(result)
+	walkJSFunctions(root, funcRanges, func(fn *sitter.Node, ownerID string) {
+		body := fn.ChildByFieldName("body")
+		if body == nil {
+			return
+		}
+		receiver := findJSOwnerReceiver(result, ownerID)
+		walker := &jsFlowWalker{
+			ownerID:        ownerID,
+			ownerStartLine: int(fn.StartPoint().Row) + 1,
+			ownerReceiver:  receiver,
+			filePath:       filePath,
+			src:            src,
+			scope:          newJSFlowScope(),
+			result:         result,
+			fieldIndex:     fieldIndex,
+			emittedLocals:  map[string]struct{}{},
+			seenNodes:      map[uintptr]struct{}{},
+		}
+		walker.seedParams(fn)
+		walker.walk(body)
+	})
+}
+
+func walkJSFunctions(node *sitter.Node, ranges []langutils.FuncRange, visit func(fn *sitter.Node, ownerID string)) {
+	if node == nil {
+		return
+	}
+	switch node.Type() {
+	case "function_declaration", "generator_function_declaration", "method_definition", "arrow_function", "generator_function":
+		ownerID := langutils.FindEnclosingFunc(ranges, int(node.StartPoint().Row)+1)
+		if ownerID != "" {
+			visit(node, ownerID)
+		}
+	}
+	for i := 0; i < int(node.NamedChildCount()); i++ {
+		walkJSFunctions(node.NamedChild(i), ranges, visit)
+	}
+}
+
+func (w *jsFlowWalker) seedParams(fn *sitter.Node) {
+	params := fn.ChildByFieldName("parameters")
+	if params == nil {
+		return
+	}
+	pos := 0
+	for i := 0; i < int(params.NamedChildCount()); i++ {
+		param := params.NamedChild(i)
+		if param == nil {
+			continue
+		}
+		name := jsParamName(param, w.src)
+		if name == "" {
+			continue
+		}
+		paramID := jsParamNodeID(w.ownerID, name, pos)
+		pos++
+		w.ensureParamNode(paramID, name, int(param.StartPoint().Row)+1)
+		w.scope.bindings[name] = []string{paramID}
+	}
+}
+
+func (w *jsFlowWalker) walk(node *sitter.Node) {
+	if node == nil {
+		return
+	}
+	switch node.Type() {
+	case "lexical_declaration", "variable_declaration":
+		w.handleVariableDeclaration(node)
+	case "assignment_expression":
+		w.handleAssignment(node)
+	case "augmented_assignment_expression":
+		w.handleAugmentedAssignment(node)
+	case "call_expression":
+		w.handleCall(node)
+	case "member_expression", "subscript_expression":
+		w.handleMemberRead(node)
+	case "return_statement":
+		w.handleReturnStatement(node)
+	case "update_expression":
+		w.handleUpdateExpression(node)
+	}
+	for i := 0; i < int(node.NamedChildCount()); i++ {
+		w.walk(node.NamedChild(i))
+	}
+}
+
+func buildJSFieldInfoIndex(result *basetypes.ExtractionResult) jsFieldInfoIndex {
+	index := make(jsFieldInfoIndex)
+	for _, node := range result.Nodes {
+		if node.Kind != basetypes.KindField {
+			continue
+		}
+		receiver, _ := node.Meta[basetypes.MetaReceiver].(string)
+		if receiver == "" || node.Name == "" {
+			continue
+		}
+		fieldType, _ := node.Meta[basetypes.MetaFieldType].(string)
+		isStatic, _ := node.Meta[basetypes.MetaIsStatic].(bool)
+		index[receiver+"::"+node.Name] = jsFieldInfo{id: node.ID, fieldType: fieldType, isStatic: isStatic}
+	}
+	return index
+}
+
+func findJSOwnerReceiver(result *basetypes.ExtractionResult, ownerID string) string {
+	for _, node := range result.Nodes {
+		if string(node.ID) != ownerID {
+			continue
+		}
+		receiver, _ := node.Meta[basetypes.MetaReceiver].(string)
+		return receiver
+	}
+	return ""
+}

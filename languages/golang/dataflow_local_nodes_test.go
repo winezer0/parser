@@ -1,0 +1,132 @@
+package golang
+
+import (
+	"strings"
+	"testing"
+
+	"github.com/winezer0/parser/basetypes"
+)
+
+// TestGoDataflow_LocalsMaterialiseAsKindLocal 验证短变量声明绑定生成 KindLocal 节点
+func TestGoDataflow_LocalsMaterialiseAsKindLocal(t *testing.T) {
+	src := []byte(`package foo
+
+func Handler(x int) int {
+	y := x
+	z := y
+	return z
+}
+`)
+	extractor := NewGoExtractor()
+	result, err := extractor.Extract("foo.go", src)
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	locals := nodesOfKind(result.Nodes, basetypes.KindLocal)
+	if len(locals) == 0 {
+		t.Fatal("extractor should emit KindLocal nodes for short_var_decl bindings")
+	}
+
+	names := map[string]*basetypes.Node{}
+	for _, n := range locals {
+		names[n.Name] = n
+	}
+	for _, want := range []string{"y", "z"} {
+		n, ok := names[want]
+		if !ok {
+			t.Errorf("missing KindLocal for %q; got: %v", want, names)
+			continue
+		}
+		if n.Kind != basetypes.KindLocal {
+			t.Errorf("expected KindLocal, got %v", n.Kind)
+		}
+		if n.FilePath != "foo.go" {
+			t.Errorf("local %q should carry file foo.go, got %q", want, n.FilePath)
+		}
+		if n.Language != "go" {
+			t.Errorf("local %q should carry language go, got %q", want, n.Language)
+		}
+		if n.StartLine <= 0 {
+			t.Errorf("local %q should carry a source line > 0", want)
+		}
+		if !strings.Contains(string(n.ID), "::["+want+"]::[") {
+			t.Errorf("local node ID must follow function-relative offset convention, got %q", n.ID)
+		}
+	}
+
+	// 每个本地节点必须�?EdgeMemberOf 边指向封闭函�?
+	memberEdges := edgesOfKind(result.Edges, basetypes.EdgeMemberOf)
+	memberOwners := map[string]string{}
+	for _, e := range memberEdges {
+		memberOwners[string(e.From)] = string(e.To)
+	}
+	for _, n := range locals {
+		owner, ok := memberOwners[string(n.ID)]
+		if !ok {
+			t.Errorf("local %q must have an EdgeMemberOf edge", n.Name)
+			continue
+		}
+		if !strings.Contains(owner, "::[Handler]::[foo.go]") {
+			t.Errorf("local %q's EdgeMemberOf target must be the enclosing function, got %q", n.Name, owner)
+		}
+	}
+}
+
+// TestGoDataflow_LocalsDedupedAcrossWalks 验证同一绑定不会重复生成 KindLocal
+func TestGoDataflow_LocalsDedupedAcrossWalks(t *testing.T) {
+	src := []byte(`package foo
+
+func Multi() {
+	y := 1
+	_ = y
+	_ = y
+	_ = y
+}
+`)
+	extractor := NewGoExtractor()
+	result, err := extractor.Extract("foo.go", src)
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	ys := []string{}
+	for _, n := range nodesOfKind(result.Nodes, basetypes.KindLocal) {
+		if n.Name == "y" {
+			ys = append(ys, string(n.ID))
+		}
+	}
+	if len(ys) != 1 {
+		t.Errorf("exactly one KindLocal row per (function, binding) �?got: %v", ys)
+	}
+}
+
+// TestGoDataflow_RangeClauseEmitsKindLocal 验证 range 子句也生�?KindLocal
+func TestGoDataflow_RangeClauseEmitsKindLocal(t *testing.T) {
+	src := []byte(`package foo
+
+func Iter(xs []int) int {
+	total := 0
+	for i, v := range xs {
+		_ = i
+		total += v
+	}
+	return total
+}
+`)
+	extractor := NewGoExtractor()
+	result, err := extractor.Extract("foo.go", src)
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	names := map[string]bool{}
+	for _, n := range nodesOfKind(result.Nodes, basetypes.KindLocal) {
+		names[n.Name] = true
+	}
+	for _, want := range []string{"total", "i", "v"} {
+		if !names[want] {
+			t.Errorf("missing KindLocal for range binding %q", want)
+		}
+	}
+}

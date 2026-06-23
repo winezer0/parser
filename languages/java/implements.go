@@ -1,0 +1,106 @@
+package java
+
+import (
+	"strings"
+
+	"github.com/winezer0/parser/basetypes"
+	sitter "github.com/winezer0/parser/tsitter"
+)
+
+// extractJavaImplements 提取实现边
+func (h *JavaHandler) extractJavaImplements(classNode *sitter.Node, src []byte, filePath, classID string, importsByName map[string]string, result *basetypes.ExtractionResult) {
+	if classNode == nil {
+		return
+	}
+	interfaces := classNode.ChildByFieldName("interfaces")
+	if interfaces == nil {
+		return
+	}
+	// 查找 type_list 子节点
+	var typeList *sitter.Node
+	for i := 0; i < int(interfaces.NamedChildCount()); i++ {
+		child := interfaces.NamedChild(i)
+		if child != nil && child.Type() == "type_list" {
+			typeList = child
+			break
+		}
+	}
+	if typeList == nil {
+		h.extractJavaImplementsFromChildren(interfaces, src, filePath, classID, importsByName, result)
+		return
+	}
+	h.extractJavaImplementsFromTypeList(typeList, src, filePath, classID, importsByName, result)
+}
+
+// extractJavaImplementsFromChildren 从 interfaces 的子节点提取实现边
+func (h *JavaHandler) extractJavaImplementsFromChildren(interfaces *sitter.Node, src []byte, filePath, classID string, importsByName map[string]string, result *basetypes.ExtractionResult) {
+	for i := 0; i < int(interfaces.NamedChildCount()); i++ {
+		child := interfaces.NamedChild(i)
+		if child == nil {
+			continue
+		}
+		ifaceName := extractJavaInterfaceName(child, src)
+		if ifaceName == "" {
+			continue
+		}
+		h.emitJavaImplementsEdge(child, ifaceName, filePath, classID, importsByName, result)
+	}
+}
+
+// extractJavaImplementsFromTypeList 从 type_list 节点提取实现边
+func (h *JavaHandler) extractJavaImplementsFromTypeList(typeList *sitter.Node, src []byte, filePath, classID string, importsByName map[string]string, result *basetypes.ExtractionResult) {
+	for i := 0; i < int(typeList.NamedChildCount()); i++ {
+		child := typeList.NamedChild(i)
+		if child == nil {
+			continue
+		}
+		ifaceName := extractJavaInterfaceName(child, src)
+		if ifaceName == "" {
+			continue
+		}
+		h.emitJavaImplementsEdge(child, ifaceName, filePath, classID, importsByName, result)
+	}
+}
+
+// extractJavaInterfaceName 从类型节点提取接口名称
+func extractJavaInterfaceName(node *sitter.Node, src []byte) string {
+	switch node.Type() {
+	case "type_identifier":
+		return node.Content(src)
+	case "generic_type":
+		if node.NamedChildCount() > 0 {
+			return node.NamedChild(0).Content(src)
+		}
+	case "scoped_type_identifier":
+		text := node.Content(src)
+		if idx := strings.LastIndex(text, "."); idx > 0 {
+			return text[idx+1:]
+		}
+		return text
+	}
+	return ""
+}
+
+// emitJavaImplementsEdge 发射实现边
+func (h *JavaHandler) emitJavaImplementsEdge(node *sitter.Node, ifaceName, filePath, classID string, importsByName map[string]string, result *basetypes.ExtractionResult) {
+	// 使用 ToNode 构建实现边
+	var toNode basetypes.ToNode
+	if imp, ok := importsByName[ifaceName]; ok && imp != "" {
+		toNode = basetypes.MakeToNodeIMPORT(imp, "", basetypes.ImportTypeClass)
+		toNode.Package = imp
+		toNode.PrefixType = basetypes.PrefixTypeExt
+	} else {
+		toNode = basetypes.MakeToNodeTYPE("", ifaceName, "")
+	}
+	result.Edges = append(result.Edges, basetypes.MakeEdge(basetypes.NodeString(classID), toNode, basetypes.EdgeImplements, filePath, int(node.StartPoint().Row)+1))
+}
+
+// isJavaNodeDefined 检查节点是否已定义
+func isJavaNodeDefined(result *basetypes.ExtractionResult, nodeID string) bool {
+	for _, n := range result.Nodes {
+		if n.ID == basetypes.NodeString(nodeID) {
+			return true
+		}
+	}
+	return false
+}

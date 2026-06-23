@@ -1,0 +1,88 @@
+package python
+
+import (
+	"regexp"
+	"strings"
+
+	"github.com/winezer0/parser/basetypes"
+	sitter "github.com/winezer0/parser/tsitter"
+)
+
+var fastapiRouteRe = regexp.MustCompile(`\.((?:get|post|put|delete|patch|options|head|trace))\s*\(\s*['"](\/[^'"]*)['"]`)
+
+var fastapiRouteMethods = map[string]bool{
+	"get": true, "post": true, "put": true,
+	"delete": true, "patch": true, "options": true,
+	"head": true, "trace": true,
+}
+
+type fastapiRouteEvent struct {
+	method string
+	path   string
+	line   int
+}
+
+func detectPyFastAPIRoutes(root *sitter.Node, src []byte) []fastapiRouteEvent {
+	var events []fastapiRouteEvent
+	walkPyNodes(root, func(n *sitter.Node) bool {
+		if n.Type() != "decorator" {
+			return true
+		}
+		text := strings.TrimSpace(n.Content(src))
+		text = strings.TrimPrefix(text, "@")
+		m := fastapiRouteRe.FindStringSubmatch(text)
+		if m == nil {
+			return true
+		}
+		events = append(events, fastapiRouteEvent{
+			method: m[1],
+			path:   m[2],
+			line:   int(n.StartPoint().Row) + 1,
+		})
+		return false
+	})
+	return events
+}
+
+func emitPyFastAPIRoutes(events []fastapiRouteEvent, em *basetypes.NodeEmitter) {
+	if len(events) == 0 {
+		return
+	}
+	seen := make(map[string]struct{}, len(events))
+	for _, e := range events {
+		routeID := string(basetypes.MakeToNodeEVENT("fastapi", e.method+":"+e.path).ToNodeID())
+		if _, ok := seen[routeID]; ok {
+			continue
+		}
+		seen[routeID] = struct{}{}
+		routeNode := &basetypes.Node{
+			ID:        basetypes.NodeString(routeID),
+			Kind:      basetypes.KindEvent,
+			Name:      e.method + " " + e.path,
+			FilePath:  em.FilePath,
+			Language:  basetypes.LanguagePython,
+			StartLine: e.line,
+			EndLine:   e.line,
+			Meta: map[string]any{
+				basetypes.MetaEventKind:  "route",
+				basetypes.MetaPath:       e.path,
+				basetypes.MetaHTTPMethod: e.method,
+				basetypes.MetaFramework:  "fastapi",
+			},
+		}
+		em.Result.Nodes = append(em.Result.Nodes, routeNode)
+		em.Result.Edges = append(em.Result.Edges, &basetypes.Edge{
+			From:       em.FileID,
+			To:         routeNode.ID,
+			Kind:       basetypes.EdgeDefines,
+			SourceFile: em.FilePath,
+			Line:       e.line,
+			Origin:     basetypes.OriginASTInferred,
+		})
+	}
+}
+
+func minePyFastAPIRoutes(root *sitter.Node, src []byte, em *basetypes.NodeEmitter) {
+	events := detectPyFastAPIRoutes(root, src)
+	emitPyFastAPIRoutes(events, em)
+}

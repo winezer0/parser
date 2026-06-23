@@ -1,0 +1,250 @@
+package typescript
+
+import (
+	"github.com/winezer0/parser/basetypes"
+	"github.com/winezer0/parser/languages/langutils"
+	sitter "github.com/winezer0/parser/tsitter"
+)
+
+// --- NestJS DI 检测逻辑 ---
+
+// dynamicModuleMethods NestJS 动态模块工厂方法
+var dynamicModuleMethods = map[string]struct{}{
+	"forRoot":         {},
+	"forRootAsync":    {},
+	"forFeature":      {},
+	"forFeatureAsync": {},
+	"register":        {},
+	"registerAsync":   {},
+}
+
+// nestDispatchDecorators NestJS 调度装饰器映射
+var nestDispatchDecorators = map[string]string{
+	"UseGuards":       "canActivate",
+	"UseInterceptors": "intercept",
+	"UseFilters":      "catch",
+	"UsePipes":        "transform",
+}
+
+// walkClassMembers 遍历类成员并检测 NestJS DI
+func walkClassMembers(classNode *sitter.Node, src []byte, classID basetypes.NodeString, em *basetypes.NodeEmitter, tenv typeEnv) {
+	filePath := em.FilePath
+	result := em.Result
+	seenInject := make(map[string]struct{})
+	walkNodes(classNode, func(n *sitter.Node) {
+		switch n.Type() {
+		case "decorator":
+			methodNode := n.NextNamedSibling()
+			if methodNode == nil || methodNode.Type() != "method_definition" {
+				return
+			}
+			nameNode := methodNode.ChildByFieldName("name")
+			if nameNode == nil {
+				return
+			}
+			methodID := basetypes.BuildNodeID(filePath, int(methodNode.StartPoint().Row)+1, 0, basetypes.KindMethod, nameNode.Content(src))
+			emitDispatchFromDecorator(n, src, methodID, filePath, result)
+		case "method_definition":
+			nameNode := n.ChildByFieldName("name")
+			if nameNode == nil {
+				return
+			}
+			methodName := nameNode.Content(src)
+			if methodName == "constructor" {
+				dispatchConstructorMembers(n, src, classID, filePath, result, tenv, seenInject)
+				return
+			}
+			// NestJS DynamicModule 工厂方法检测
+			if _, ok := dynamicModuleMethods[methodName]; !ok {
+				return
+			}
+			if !methodIsStatic(n) {
+				return
+			}
+			body := n.ChildByFieldName("body")
+			if body == nil {
+				return
+			}
+			cfg := findReturnedConfigObject(body)
+			if cfg == nil {
+				return
+			}
+			emitProvidersFromObject(cfg, src, classID, filePath, result, methodName)
+		case "public_field_definition":
+			dispatchClassField(n, src, classID, filePath, result, tenv, seenInject)
+		}
+	})
+}
+
+// dispatchConstructorMembers 处理构造函数参数的 @Inject 装饰器
+func dispatchConstructorMembers(method *sitter.Node, src []byte, classID basetypes.NodeString, filePath string, result *basetypes.ExtractionResult, tenv typeEnv, seenInject map[string]struct{}) {
+	params := method.ChildByFieldName("parameters")
+	if params == nil {
+		return
+	}
+	for i := 0; i < int(params.NamedChildCount()); i++ {
+		p := params.NamedChild(i)
+		if p == nil {
+			continue
+		}
+		// @Inject 装饰器处理
+		for j := 0; j < int(p.ChildCount()); j++ {
+			c := p.Child(j)
+			if c != nil && c.Type() == "decorator" {
+				emitInjectFromDecorator(c, src, classID, filePath, result, seenInject)
+			}
+		}
+		// 参数属性简写 → tenv["this.<name>"]
+		if p.Type() != "required_parameter" && p.Type() != "optional_parameter" {
+			continue
+		}
+		if !hasParameterPropertyModifier(p) {
+			continue
+		}
+		paramName := paramIdentifier(p, src)
+		if paramName == "" {
+			continue
+		}
+		typeName := paramTypeAnnotation(p, src)
+		if typeName == "" {
+			continue
+		}
+		tenv["this."+paramName] = typeName
+	}
+}
+
+// dispatchClassField 处理类字段的 @Inject 装饰器
+func dispatchClassField(field *sitter.Node, src []byte, classID basetypes.NodeString, filePath string, result *basetypes.ExtractionResult, tenv typeEnv, seenInject map[string]struct{}) {
+	for i := 0; i < int(field.ChildCount()); i++ {
+		c := field.Child(i)
+		if c != nil && c.Type() == "decorator" {
+			emitInjectFromDecorator(c, src, classID, filePath, result, seenInject)
+		}
+	}
+	name := classFieldName(field, src)
+	if name == "" {
+		return
+	}
+	if t := classFieldTypeAnnotation(field, src); t != "" {
+		tenv["this."+name] = t
+		return
+	}
+	if t := injectInitializerType(field, src); t != "" {
+		tenv["this."+name] = t
+	}
+}
+
+// emitInjectFromDecorator 发射 @Inject 消费者边
+func emitInjectFromDecorator(dec *sitter.Node, src []byte, classID basetypes.NodeString, filePath string, result *basetypes.ExtractionResult, seenInject map[string]struct{}) {
+	tok := injectDecoratorArg(dec, src)
+	if tok == "" {
+		return
+	}
+	if _, dup := seenInject[tok]; dup {
+		return
+	}
+	seenInject[tok] = struct{}{}
+	edge := basetypes.MakeEdge(classID, langutils.BuildSymbolToNode(tok, basetypes.LanguageTypeScript, basetypes.KindType), basetypes.EdgeConsumes, filePath, int(dec.StartPoint().Row)+1)
+	edge.Meta = map[string]any{basetypes.MetaDIToken: tok, "via": "@Inject"}
+	result.Edges = append(result.Edges, edge)
+}
+
+// findReturnedConfigObject 查找返回的配置对象
+func findReturnedConfigObject(body *sitter.Node) *sitter.Node {
+	var cfg *sitter.Node
+	walkNodes(body, func(m *sitter.Node) {
+		if cfg != nil || m.Type() != "return_statement" {
+			return
+		}
+		for i := 0; i < int(m.NamedChildCount()); i++ {
+			c := m.NamedChild(i)
+			if c != nil && c.Type() == "object" {
+				cfg = c
+				return
+			}
+		}
+	})
+	return cfg
+}
+
+// emitProvidersFromObject 从配置对象发射提供者边
+func emitProvidersFromObject(config *sitter.Node, src []byte, classID basetypes.NodeString, filePath string, result *basetypes.ExtractionResult, originTag string) {
+	providersNode := objectFieldValue(config, src, "providers")
+	if providersNode == nil || providersNode.Type() != "array" {
+		return
+	}
+	for i := 0; i < int(providersNode.NamedChildCount()); i++ {
+		entry := providersNode.NamedChild(i)
+		if entry == nil || entry.Type() != "object" {
+			continue
+		}
+		abstract := objectFieldToken(entry, src, "provide")
+		if abstract == "" {
+			continue
+		}
+		if concrete := objectFieldIdentifier(entry, src, "useClass"); concrete != "" {
+			edge := basetypes.MakeEdge(classID, langutils.BuildSymbolToNode(concrete, basetypes.LanguageTypeScript, basetypes.KindType), basetypes.EdgeProvides, filePath, int(entry.StartPoint().Row)+1)
+			edge.Meta = map[string]any{basetypes.MetaProvidesFor: abstract, basetypes.MetaBinding: "useClass", basetypes.MetaOrigin: originTag}
+			result.Edges = append(result.Edges, edge)
+			continue
+		}
+		for _, variant := range []string{"useValue", "useFactory", "useExisting"} {
+			if objectFieldValue(entry, src, variant) == nil {
+				continue
+			}
+			edge := basetypes.MakeEdge(classID, langutils.BuildSymbolToNode(abstract, basetypes.LanguageTypeScript, basetypes.KindType), basetypes.EdgeProvides, filePath, int(entry.StartPoint().Row)+1)
+			edge.Meta = map[string]any{basetypes.MetaDIToken: abstract, basetypes.MetaBinding: variant, basetypes.MetaOrigin: originTag}
+			result.Edges = append(result.Edges, edge)
+			break
+		}
+	}
+}
+
+// emitDispatchFromDecorator 发射调度装饰器边
+func emitDispatchFromDecorator(dec *sitter.Node, src []byte, methodID basetypes.NodeString, filePath string, result *basetypes.ExtractionResult) {
+	callNode := nestDecoratorCall(dec)
+	if callNode == nil {
+		return
+	}
+	fn := callNode.ChildByFieldName("function")
+	if fn == nil || fn.Type() != "identifier" {
+		return
+	}
+	decoratorName := fn.Content(src)
+	entryMethod, ok := nestDispatchDecorators[decoratorName]
+	if !ok {
+		return
+	}
+	args := callNode.ChildByFieldName("arguments")
+	if args == nil {
+		return
+	}
+	argCount := nestDispatchArgCount(decoratorName)
+	for j := 0; j < int(args.NamedChildCount()); j++ {
+		arg := args.NamedChild(j)
+		if arg == nil || arg.Type() != "identifier" {
+			continue
+		}
+		argClass := arg.Content(src)
+		toNode := langutils.BuildMemberToNode("*", entryMethod, basetypes.LanguageTypeScript)
+		toNode.ArgCount = argCount
+		edge := basetypes.MakeEdge(methodID, toNode, basetypes.EdgeCalls, filePath, int(dec.StartPoint().Row)+1)
+		edge.Meta = map[string]any{basetypes.MetaReceiverType: argClass, basetypes.MetaDispatchDecorator: decoratorName}
+		result.Edges = append(result.Edges, edge)
+	}
+}
+
+// nestDispatchArgCount 返回每个 NestJS 调度装饰器对应的入口方法参数个数
+func nestDispatchArgCount(decoratorName string) *int {
+	counts := map[string]int{
+		"UseGuards":       1, // canActivate(context)
+		"UseInterceptors": 2, // intercept(context, next)
+		"UseFilters":      2, // catch(exception, host)
+		"UsePipes":        2, // transform(value, metadata)
+	}
+	if n, ok := counts[decoratorName]; ok {
+		v := n
+		return &v
+	}
+	return nil
+}

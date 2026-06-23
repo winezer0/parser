@@ -1,0 +1,245 @@
+package typescript
+
+import (
+	"strings"
+
+	"github.com/winezer0/parser/basetypes"
+	sitter "github.com/winezer0/parser/tsitter"
+)
+
+// emitTSFunctionShapeSubGraph 发射 TypeScript 函数签名的子图节点和边：
+//   - KindGenericParam 节点 + EdgeMemberOf（泛型参数）
+//   - KindParam 节点 + EdgeParamOf + EdgeTypedAs（形参）
+//   - EdgeReturns（返回值类型）
+//
+// 保持 emitTSFunctionShape（元数据填充）独立运行，互不干扰
+func emitTSFunctionShapeSubGraph(ownerID string, declNode *sitter.Node, src []byte, filePath string, declLine int, result *basetypes.ExtractionResult) {
+	if declNode == nil {
+		return
+	}
+	// 定位到实际的函数形体节点（含 parameters）
+	callable := tsCallableNode(declNode)
+	if callable == nil {
+		return
+	}
+	if params := tsParamsList(callable); params != nil {
+		emitTSParamNodes(ownerID, params, src, filePath, declLine, result)
+	}
+	if rt := tsReturnTypeRaw(callable, src); rt != "" {
+		emitTSReturnEdges(ownerID, rt, filePath, declLine, result)
+	}
+	emitTSGenericParamNodes(ownerID, callable, src, filePath, declLine, result)
+}
+
+func emitTSFunctionShape(node *sitter.Node, src []byte, target *basetypes.Node) {
+	node = tsCallableShapeNode(node)
+	if node == nil || target == nil {
+		return
+	}
+	meta := target.Meta
+	if meta == nil {
+		meta = map[string]any{}
+		target.Meta = meta
+	}
+	if params := tsParamNames(node, src); len(params) > 0 {
+		meta["params"] = params
+	}
+	if ret := tsReturnType(node, src); ret != "" {
+		meta[basetypes.MetaReturnType] = ret
+	}
+}
+
+// emitTSParamNodes 遍历形参列表，为每个参数发射 KindParam 节点 + EdgeParamOf + EdgeTypedAs
+func emitTSParamNodes(ownerID string, params *sitter.Node, src []byte, filePath string, declLine int, result *basetypes.ExtractionResult) {
+	if params == nil {
+		return
+	}
+	pos := 0
+	for i := 0; i < int(params.NamedChildCount()); i++ {
+		decl := params.NamedChild(i)
+		if decl == nil {
+			continue
+		}
+		t := decl.Type()
+		switch t {
+		case "required_parameter", "optional_parameter":
+			// fall through
+		default:
+			continue
+		}
+		isVariadic := false
+		if pat := decl.ChildByFieldName("pattern"); pat != nil && pat.Type() == "rest_pattern" {
+			isVariadic = true
+		}
+		name := tsParamName(decl, src)
+		if name == "" || name == "_" {
+			continue
+		}
+		typeName := tsParamTypeRaw(decl, src)
+		paramID := tsParamNodeID(ownerID, name, pos)
+		meta := map[string]any{basetypes.MetaPosition: pos}
+		if isVariadic {
+			meta["variadic"] = true
+		}
+		if typeName != "" {
+			meta["type"] = typeName
+		}
+		startLine := int(decl.StartPoint().Row) + 1
+		if startLine == 0 {
+			startLine = declLine
+		}
+		result.Nodes = append(result.Nodes, &basetypes.Node{
+			ID:        basetypes.NodeString(paramID),
+			Kind:      basetypes.KindParam,
+			Name:      name,
+			FilePath:  filePath,
+			StartLine: startLine,
+			EndLine:   int(decl.EndPoint().Row) + 1,
+			Language:  "typescript",
+			Meta:      meta,
+		})
+		result.Edges = append(result.Edges, &basetypes.Edge{
+			From:       basetypes.NodeString(paramID),
+			To:         basetypes.NodeString(ownerID),
+			Kind:       basetypes.EdgeParamOf,
+			SourceFile: filePath,
+			Line:       startLine,
+			Origin:     basetypes.OriginASTResolved,
+		})
+		// ponytail: 对 primitive 类型（string/number 等）也发射 typed_as，与 Go 语言行为一致
+		if canon := canonicalizeTSTypeRef(typeName); canon != "" {
+			result.Edges = append(result.Edges, &basetypes.Edge{
+				From:       basetypes.NodeString(paramID),
+				To:         basetypes.MakeToNodeUNRESOLVED(canon).ToNodeID(),
+				Kind:       basetypes.EdgeTypedAs,
+				SourceFile: filePath,
+				Line:       startLine,
+				Origin:     basetypes.OriginASTInferred,
+			})
+		}
+		pos++
+	}
+}
+
+// emitTSReturnEdges 解析返回类型注解，为每个顶层类型发射 EdgeReturns
+func emitTSReturnEdges(ownerID, returnText, filePath string, line int, result *basetypes.ExtractionResult) {
+	if returnText == "" {
+		return
+	}
+	// ponytail: 移除 isTSPrimitive 过滤，所有类型均发射 returns 边
+	for i, raw := range splitTSUnionType(returnText) {
+		t := canonicalizeTSTypeRef(raw)
+		if t == "" {
+			continue
+		}
+		result.Edges = append(result.Edges, &basetypes.Edge{
+			From:       basetypes.NodeString(ownerID),
+			To:         basetypes.MakeToNodeUNRESOLVED(t).ToNodeID(),
+			Kind:       basetypes.EdgeReturns,
+			SourceFile: filePath,
+			Line:       line,
+			Origin:     basetypes.OriginASTInferred,
+			Meta: map[string]any{
+				basetypes.MetaPosition: i,
+			},
+		})
+	}
+}
+
+// emitTSGenericParamNodes 发射泛型参数节点（KindGenericParam）+ EdgeMemberOf + EdgeTypedAs
+func emitTSGenericParamNodes(ownerID string, decl *sitter.Node, src []byte, filePath string, line int, result *basetypes.ExtractionResult) {
+	tparams := tsTypeParams(decl, src)
+	if len(tparams) == 0 {
+		return
+	}
+	for _, tp := range tparams {
+		name := tp["name"]
+		if name == "" {
+			continue
+		}
+		gpID := ownerID + "#tparam:" + name
+		meta := map[string]any{}
+		if b := tp["bound"]; b != "" {
+			meta["bound"] = b
+		}
+		if d := tp["default"]; d != "" {
+			meta["default"] = d
+		}
+		result.Nodes = append(result.Nodes, &basetypes.Node{
+			ID:        basetypes.NodeString(gpID),
+			Kind:      basetypes.KindGenericParam,
+			Name:      name,
+			FilePath:  filePath,
+			StartLine: line,
+			EndLine:   line,
+			Language:  "typescript",
+			Meta:      meta,
+		})
+		result.Edges = append(result.Edges, &basetypes.Edge{
+			From:       basetypes.NodeString(gpID),
+			To:         basetypes.NodeString(ownerID),
+			Kind:       basetypes.EdgeMemberOf,
+			SourceFile: filePath,
+			Line:       line,
+			Origin:     basetypes.OriginASTResolved,
+		})
+	}
+}
+
+func tsParamNames(node *sitter.Node, src []byte) []string {
+	paramsNode := node.ChildByFieldName("parameters")
+	if paramsNode == nil {
+		return nil
+	}
+	params := make([]string, 0, int(paramsNode.NamedChildCount()))
+	for i := 0; i < int(paramsNode.NamedChildCount()); i++ {
+		param := paramsNode.NamedChild(i)
+		if param == nil {
+			continue
+		}
+		name := tsParamName(param, src)
+		if name != "" {
+			params = append(params, name)
+		}
+	}
+	return params
+}
+
+func tsCallableShapeNode(node *sitter.Node) *sitter.Node {
+	if node == nil {
+		return nil
+	}
+	if node.ChildByFieldName("parameters") != nil {
+		return node
+	}
+	for i := 0; i < int(node.NamedChildCount()); i++ {
+		child := node.NamedChild(i)
+		if child == nil {
+			continue
+		}
+		if found := tsCallableShapeNode(child); found != nil && found.ChildByFieldName("parameters") != nil {
+			return found
+		}
+	}
+	return node
+}
+
+func tsReturnType(node *sitter.Node, src []byte) string {
+	if node == nil {
+		return ""
+	}
+	typeNode := node.ChildByFieldName("return_type")
+	if typeNode == nil {
+		typeNode = node.ChildByFieldName("type")
+	}
+	if typeNode == nil {
+		return ""
+	}
+	return tsNormalizeTypeAnnotation(typeNode.Content(src))
+}
+
+func tsNormalizeTypeAnnotation(raw string) string {
+	raw = strings.TrimSpace(raw)
+	raw = strings.TrimPrefix(raw, ":")
+	return strings.TrimSpace(raw)
+}

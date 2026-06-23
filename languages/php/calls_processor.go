@@ -1,0 +1,16 @@
+package php
+
+import (
+	"github.com/winezer0/parser/basetypes"
+	sitter "github.com/winezer0/parser/tsitter"
+)
+
+// ProcessCalls 发射延迟采集的调用边
+// 实现 CallProcessor 接口，在 ExtractNodes 完成后由 Pipeline 调度
+func (h *PhpHandler) ProcessCalls(root *sitter.Node, src []byte, em *basetypes.NodeEmitter, ctx *basetypes.HandlerCtx) {
+	hc, ok := basetypes.GetTyped[phpHandlerContext](ctx, phpCtxKey)
+	if !ok {
+		return
+	}
+	emitPhpCallEdges(em.Result, hc.calls, em.FilePath)
+}

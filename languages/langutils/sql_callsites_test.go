@@ -1,0 +1,204 @@
+package langutils
+
+import (
+	"testing"
+
+	"github.com/winezer0/parser/basetypes"
+)
+
+func sqlCallTargets(edges []*basetypes.Edge) []string {
+	var out []string
+	for _, e := range edges {
+		if e.Kind == basetypes.EdgeCalls && e.Meta != nil {
+			if v, _ := e.Meta["via"].(string); v == SQLCallsiteVia {
+				out = append(out, string(e.To))
+			}
+		}
+	}
+	return out
+}
+
+func hasTarget(targets []string, want string) bool {
+	for _, t := range targets {
+		if t == want {
+			return true
+		}
+	}
+	return false
+}
+
+func TestSQLCallsite_SupabaseRPC(t *testing.T) {
+	src := []byte(`export async function load() {
+  const { data } = await supabase.rpc('get_user_stats', { uid: 1 });
+  return data;
+}`)
+	result := &basetypes.ExtractionResult{}
+	em := basetypes.NewNodeEmitter("load.ts", "load.ts", "typescript", result)
+	em.AddNodeAndDefines(basetypes.KindFunction, "load", 1, 4, nil, nil)
+
+	funcRanges := BuildFuncRanges(result)
+	callerFor := func(line int) string { return FindEnclosingFunc(funcRanges, line) }
+	EmitSQLCallsiteEdges(src, "typescript", callerFor, "load.ts", result)
+
+	targets := sqlCallTargets(result.Edges)
+	want := SQLCallPlaceholder("get_user_stats")
+	if !hasTarget(targets, want) {
+		t.Errorf("supabase.rpc call not captured: got %v, want %s", targets, want)
+	}
+}
+
+func TestSQLCallsite_SQLAlchemyFunc(t *testing.T) {
+	src := []byte(`def report(db):
+    db.execute(select(func.calc_total(Order.id)))
+`)
+	result := &basetypes.ExtractionResult{}
+	em := basetypes.NewNodeEmitter("report.py", "report.py", "python", result)
+	em.AddNodeAndDefines(basetypes.KindFunction, "report", 1, 2, nil, nil)
+
+	funcRanges := BuildFuncRanges(result)
+	callerFor := func(line int) string { return FindEnclosingFunc(funcRanges, line) }
+	EmitSQLCallsiteEdges(src, "python", callerFor, "report.py", result)
+
+	targets := sqlCallTargets(result.Edges)
+	want := SQLCallPlaceholder("calc_total")
+	if !hasTarget(targets, want) {
+		t.Errorf("SQLAlchemy func.calc_total not captured: got %v, want %s", targets, want)
+	}
+}
+
+func TestSQLCallsite_NoMatch(t *testing.T) {
+	src := []byte(`function hello() {
+    const x = 1 + 2;
+}`)
+	result := &basetypes.ExtractionResult{}
+	em := basetypes.NewNodeEmitter("hello.js", "hello.js", "javascript", result)
+	em.AddNodeAndDefines(basetypes.KindFunction, "hello", 1, 3, nil, nil)
+
+	funcRanges := BuildFuncRanges(result)
+	callerFor := func(line int) string { return FindEnclosingFunc(funcRanges, line) }
+	EmitSQLCallsiteEdges(src, "javascript", callerFor, "hello.js", result)
+
+	targets := sqlCallTargets(result.Edges)
+	if len(targets) != 0 {
+		t.Errorf("expected no SQL callsites, got %v", targets)
+	}
+}
+
+func TestDetectJSTSTestRunner_Vitest(t *testing.T) {
+	got := DetectJSTSTestRunner("test/app.test.ts", nil, []string{"vitest"})
+	if got != "vitest" {
+		t.Fatalf("expected vitest, got %q", got)
+	}
+}
+
+func TestDetectJSTSTestRunner_Jest(t *testing.T) {
+	got := DetectJSTSTestRunner("test/app.test.ts", nil, []string{"jest"})
+	if got != "jest" {
+		t.Fatalf("expected jest, got %q", got)
+	}
+}
+
+func TestDetectJSTSTestRunner_BunTest(t *testing.T) {
+	got := DetectJSTSTestRunner("test/app.test.ts", nil, []string{"bun:test"})
+	if got != "bun-test" {
+		t.Fatalf("expected bun-test, got %q", got)
+	}
+}
+
+func TestDetectJSTSTestRunner_Playwright(t *testing.T) {
+	got := DetectJSTSTestRunner("test/app.spec.ts", nil, []string{"@playwright/test"})
+	if got != "playwright" {
+		t.Fatalf("expected playwright, got %q", got)
+	}
+}
+
+func TestDetectJSTSTestRunner_Cypress(t *testing.T) {
+	got := DetectJSTSTestRunner("cypress/e2e/app.cy.ts", nil, []string{"cypress"})
+	if got != "cypress" {
+		t.Fatalf("expected cypress, got %q", got)
+	}
+}
+
+func TestDetectJSTSTestRunner_NodeTest(t *testing.T) {
+	got := DetectJSTSTestRunner("test/app.test.ts", nil, []string{"node:test"})
+	if got != "node-test" {
+		t.Fatalf("expected node-test, got %q", got)
+	}
+}
+
+func TestDetectJSTSTestRunner_Mocha(t *testing.T) {
+	got := DetectJSTSTestRunner("test/app.test.ts", nil, []string{"mocha"})
+	if got != "mocha" {
+		t.Fatalf("expected mocha, got %q", got)
+	}
+}
+
+func TestDetectJSTSTestRunner_MochaTDD_NoImport(t *testing.T) {
+	src := []byte("suite('array', function() {\n\ttest('size', function() { })\n})")
+	got := DetectJSTSTestRunner("test/arrayTdd.js", src, nil)
+	if got != "mocha" {
+		t.Fatalf("expected mocha (TDD), got %q", got)
+	}
+}
+
+func TestDetectJSTSTestRunner_NoSignal(t *testing.T) {
+	got := DetectJSTSTestRunner("src/foo.test.ts", nil, nil)
+	if got != "" {
+		t.Fatalf("expected empty, got %q", got)
+	}
+}
+
+func TestDetectJSTSTestRunner_EmptyPath(t *testing.T) {
+	if got := DetectJSTSTestRunner("", nil, nil); got != "" {
+		t.Fatalf("expected empty for empty path, got %q", got)
+	}
+}
+
+func TestEmitFabricComponentNodes_Basic(t *testing.T) {
+	src := []byte(`import { codegenNativeComponent } from 'react-native';
+import type { ViewProps } from 'react-native';
+
+interface NativeProps extends ViewProps {
+  onChange?: DirectEventHandler<ChangeEvent>;
+}
+
+export default codegenNativeComponent<NativeProps>('RCTMyView');
+`)
+	result := &basetypes.ExtractionResult{}
+	fileID := "MyViewNativeComponent.ts"
+	result.Nodes = append(result.Nodes, &basetypes.Node{
+		ID: basetypes.NodeString(fileID), Kind: basetypes.KindFile, Name: fileID,
+		FilePath: fileID, Language: "typescript",
+	})
+	EmitFabricComponentNodes(src, fileID, "typescript", fileID, result)
+
+	var found bool
+	for _, n := range result.Nodes {
+		if n.Kind == basetypes.KindType && n.Name == "RCTMyView" {
+			found = true
+			if n.Meta == nil || n.Meta["fabric_component"] != "RCTMyView" {
+				t.Fatal("expected fabric_component meta")
+			}
+			events, ok := n.Meta["fabric_events"].([]string)
+			if !ok || len(events) != 1 || events[0] != "onChange" {
+				t.Fatalf("expected [onChange] fabric events, got %v", n.Meta["fabric_events"])
+			}
+			break
+		}
+	}
+	if !found {
+		t.Fatal("expected fabric component node 'RCTMyView'")
+	}
+}
+
+func TestEmitFabricComponentNodes_NoMatch(t *testing.T) {
+	src := []byte(`const x = 42;`)
+	result := &basetypes.ExtractionResult{}
+	EmitFabricComponentNodes(src, "test.ts", "typescript", "test.ts", result)
+
+	for _, n := range result.Nodes {
+		if n.Meta != nil && n.Meta["fabric_component"] != nil {
+			t.Fatal("expected no fabric component")
+		}
+	}
+}

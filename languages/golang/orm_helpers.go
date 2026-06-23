@@ -1,0 +1,296 @@
+package golang
+
+import (
+	"strings"
+
+	"github.com/winezer0/parser/basetypes"
+	sitter "github.com/winezer0/parser/tsitter"
+)
+
+func goStructFieldList(structNode *sitter.Node) *sitter.Node {
+	for i := 0; i < int(structNode.ChildCount()); i++ {
+		c := structNode.Child(i)
+		if c != nil && c.Type() == "field_declaration_list" {
+			return c
+		}
+	}
+	return nil
+}
+
+func structFieldHasGormTag(decl *sitter.Node, src []byte) bool {
+	if decl == nil {
+		return false
+	}
+	for i := 0; i < int(decl.NamedChildCount()); i++ {
+		c := decl.NamedChild(i)
+		if c != nil && c.Type() == "field_declaration" {
+			return structFieldHasGormTag(c, src)
+		}
+		if c != nil && (c.Type() == "raw_string_literal" || c.Type() == "interpreted_string_literal") {
+			tag := c.Content(src)
+			if strings.Contains(tag, "gorm:") {
+				return true
+			}
+		}
+	}
+	return false
+}
+
+func structFieldEmbedsGormModel(decl *sitter.Node, src []byte) bool {
+	if decl == nil {
+		return false
+	}
+	for i := 0; i < int(decl.NamedChildCount()); i++ {
+		c := decl.NamedChild(i)
+		if c == nil {
+			continue
+		}
+		if c.Type() == "field_declaration" {
+			if structFieldEmbedsGormModel(c, src) {
+				return true
+			}
+		}
+		if c.Type() == "qualified_type" || c.Type() == "type_identifier" {
+			text := c.Content(src)
+			if text == "gorm.Model" || text == "Model" {
+				return true
+			}
+		}
+	}
+	return false
+}
+
+func defaultGormTableName(structName string) string {
+	s := camelToSnake(structName)
+	return pluralize(s)
+}
+
+func camelToSnake(s string) string {
+	if len(s) == 0 {
+		return s
+	}
+	var result []byte
+	for i := 0; i < len(s); i++ {
+		c := s[i]
+		if isUpper(rune(c)) {
+			if i > 0 {
+				prevIsUpper := isUpper(rune(s[i-1]))
+				nextIsLower := i+1 < len(s) && !isUpper(rune(s[i+1]))
+				if !prevIsUpper || nextIsLower {
+					result = append(result, '_')
+				}
+			}
+			result = append(result, byte(ormToLower(rune(c))))
+		} else {
+			result = append(result, c)
+		}
+	}
+	return string(result)
+}
+
+func pluralize(word string) string {
+	if len(word) == 0 {
+		return word
+	}
+	last := word[len(word)-1]
+	prev := byte(0)
+	if len(word) >= 2 {
+		prev = word[len(word)-2]
+	}
+	switch {
+	case last == 's' || last == 'x' || last == 'z' || (last == 'h' && (prev == 'c' || prev == 's')):
+		return word + "es"
+	case last == 'y' && !isVowelByte(prev):
+		return word[:len(word)-1] + "ies"
+	case last == 'f':
+		return word[:len(word)-1] + "ves"
+	case last == 'e' && prev == 'f':
+		return word[:len(word)-2] + "ves"
+	default:
+		return word + "s"
+	}
+}
+
+func isUpper(r rune) bool { return r >= 'A' && r <= 'Z' }
+
+func ormToLower(r rune) rune {
+	if r >= 'A' && r <= 'Z' {
+		return r + 32
+	}
+	return r
+}
+
+func isVowelByte(b byte) bool {
+	switch b {
+	case 'a', 'e', 'i', 'o', 'u', 'A', 'E', 'I', 'O', 'U':
+		return true
+	}
+	return false
+}
+
+func ormTableNodeID(tableName string) string {
+	return string(basetypes.MakeToNodeDB(tableName, "orm").ToNodeID())
+}
+
+func ormTableNodeAlreadyEmitted(result *basetypes.ExtractionResult, id string) bool {
+	for _, n := range result.Nodes {
+		if string(n.ID) == id {
+			return true
+		}
+	}
+	return false
+}
+
+func rewireORMTableNameOverrides(root *sitter.Node, src []byte, result *basetypes.ExtractionResult) {
+	overrides := collectGoTableNameOverrides(root, src)
+	if len(overrides) == 0 {
+		return
+	}
+	for _, n := range result.Nodes {
+		if n.Kind != basetypes.KindTable {
+			continue
+		}
+		if override, ok := overrides[n.Name]; ok {
+			oldID := string(n.ID)
+			newID := ormTableNodeID(override)
+			n.ID = basetypes.NodeString(newID)
+			n.Name = override
+			if n.Meta == nil {
+				n.Meta = map[string]any{}
+			}
+			n.Meta[basetypes.MetaDerivation] = "override"
+			for _, e := range result.Edges {
+				if string(e.To) == oldID {
+					e.To = basetypes.NodeString(newID)
+				}
+			}
+		}
+	}
+}
+
+func collectGoTableNameOverrides(root *sitter.Node, src []byte) map[string]string {
+	overrides := make(map[string]string)
+	var walk func(*sitter.Node)
+	walk = func(n *sitter.Node) {
+		if n == nil {
+			return
+		}
+		if n.Type() == "method_declaration" {
+			if nameNode := n.ChildByFieldName("name"); nameNode != nil {
+				if nameNode.Content(src) != "TableName" {
+					return
+				}
+				receiverType := receiverTypeFromMethodNode(n, src)
+				if receiverType == "" {
+					return
+				}
+				body := n.ChildByFieldName("body")
+				if body == nil {
+					return
+				}
+				tableName := firstStringReturnLiteral(body, src)
+				if tableName != "" {
+					overrides[receiverType] = tableName
+				}
+			}
+		}
+		for i := 0; i < int(n.NamedChildCount()); i++ {
+			walk(n.NamedChild(i))
+		}
+	}
+	walk(root)
+	return overrides
+}
+
+func receiverTypeFromMethodNode(n *sitter.Node, src []byte) string {
+	recv := n.ChildByFieldName("receiver")
+	if recv == nil {
+		return ""
+	}
+	var walk func(*sitter.Node) string
+	walk = func(node *sitter.Node) string {
+		if node == nil {
+			return ""
+		}
+		t := node.Type()
+		if t == "type_identifier" || t == "qualified_type" || t == "identifier" {
+			return node.Content(src)
+		}
+		for i := 0; i < int(node.NamedChildCount()); i++ {
+			if r := walk(node.NamedChild(i)); r != "" {
+				return r
+			}
+		}
+		return ""
+	}
+	return walk(recv)
+}
+
+func firstStringReturnLiteral(body *sitter.Node, src []byte) string {
+	var found string
+	walkAST(body, func(n *sitter.Node) bool {
+		if found != "" {
+			return false
+		}
+		if n.Type() == "return_statement" {
+			for i := 0; i < int(n.NamedChildCount()); i++ {
+				child := n.NamedChild(i)
+				if child == nil {
+					continue
+				}
+				if child.Type() == "expression_list" {
+					if child.NamedChildCount() > 0 {
+						child = child.NamedChild(0)
+					}
+				}
+				if child != nil && (child.Type() == "interpreted_string_literal" || child.Type() == "raw_string_literal") {
+					found = stripGoStringQuotes(child.Content(src))
+					return false
+				}
+			}
+		}
+		return true
+	})
+	return found
+}
+
+func stripGoStringQuotes(s string) string {
+	if len(s) >= 2 {
+		if s[0] == '"' && s[len(s)-1] == '"' {
+			return s[1 : len(s)-1]
+		}
+		if s[0] == '`' && s[len(s)-1] == '`' {
+			return s[1 : len(s)-1]
+		}
+	}
+	return s
+}
+
+func goOwnerNameFromTypeID(id string) string {
+	parts := strings.Split(id, "::")
+	if len(parts) >= 2 {
+		return parts[1]
+	}
+	return ""
+}
+
+func firstFilePath(result *basetypes.ExtractionResult) string {
+	for _, n := range result.Nodes {
+		if n.FilePath != "" {
+			return n.FilePath
+		}
+	}
+	return ""
+}
+
+func walkAST(n *sitter.Node, visit func(*sitter.Node) bool) {
+	if n == nil {
+		return
+	}
+	if !visit(n) {
+		return
+	}
+	for i := 0; i < int(n.NamedChildCount()); i++ {
+		walkAST(n.NamedChild(i), visit)
+	}
+}

@@ -1,0 +1,196 @@
+package python
+
+import (
+	"testing"
+
+	"github.com/winezer0/parser/basetypes"
+)
+
+func TestExtractFunction(t *testing.T) {
+	src := []byte(`def add(a, b):
+    return a + b
+`)
+	extractor := NewPythonExtractor()
+	result, err := extractor.Extract("test.py", src)
+	if err != nil {
+		t.Fatal(err)
+	}
+	var funcNode *basetypes.Node
+	for _, n := range result.Nodes {
+		if n.Kind == basetypes.KindFunction && n.Name == "add" {
+			funcNode = n
+			break
+		}
+	}
+	if funcNode == nil {
+		t.Fatal("expected function node 'add' not found")
+	}
+	if funcNode.ArgCount == nil || *funcNode.ArgCount != 2 {
+		t.Fatalf("expected arg count 2, got %#v", funcNode.ArgCount)
+	}
+}
+
+func TestExtractImportAlias(t *testing.T) {
+	src := []byte(`import numpy as np
+`)
+	extractor := NewPythonExtractor()
+	result, err := extractor.Extract("test.py", src)
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, n := range result.Nodes {
+		if n.Kind != basetypes.KindImport {
+			continue
+		}
+		if n.Meta[basetypes.MetaPath] == "numpy" && n.Meta[basetypes.MetaAlias] == "np" {
+			return
+		}
+	}
+	t.Fatal("expected import node for numpy as np not found")
+}
+
+func TestPlainImportNode(t *testing.T) {
+	src := []byte(`import pandas
+`)
+	extractor := NewPythonExtractor()
+	result, err := extractor.Extract("test.py", src)
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, n := range result.Nodes {
+		if n.Kind != basetypes.KindImport {
+			continue
+		}
+		if n.Name == "pandas" && n.Meta[basetypes.MetaPath] == "pandas" {
+			return
+		}
+	}
+	t.Fatal("expected import node for pandas not found")
+}
+
+func TestImportAliasBinding(t *testing.T) {
+	src := []byte(`from os import path as p
+`)
+	extractor := NewPythonExtractor()
+	result, err := extractor.Extract("test.py", src)
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, e := range result.Edges {
+		if e.Kind != basetypes.EdgeImports {
+			continue
+		}
+		toNode := basetypes.ParseToNode(e.To)
+		if toNode.Name == "path" && toNode.ImportType == basetypes.ImportTypeModule {
+			return
+		}
+	}
+	t.Fatal("expected binding import edge for path as p not found")
+}
+
+func TestImportFromMultipleBindings(t *testing.T) {
+	src := []byte(`from collections import OrderedDict, defaultdict
+`)
+	extractor := NewPythonExtractor()
+	result, err := extractor.Extract("test.py", src)
+	if err != nil {
+		t.Fatal(err)
+	}
+	foundOrderedDict := false
+	foundDefaultDict := false
+	for _, e := range result.Edges {
+		if e.Kind != basetypes.EdgeImports {
+			continue
+		}
+		toNode := basetypes.ParseToNode(e.To)
+		if toNode.Name == "OrderedDict" && toNode.ImportType == basetypes.ImportTypeModule {
+			foundOrderedDict = true
+		}
+		if toNode.Name == "defaultdict" && toNode.ImportType == basetypes.ImportTypeModule {
+			foundDefaultDict = true
+		}
+	}
+	if !foundOrderedDict || !foundDefaultDict {
+		t.Fatalf("expected import edges for OrderedDict and defaultdict, got ordered=%v default=%v", foundOrderedDict, foundDefaultDict)
+	}
+}
+
+func TestImportFromDotted(t *testing.T) {
+	src := []byte(`from collections import OrderedDict, defaultdict
+`)
+	extractor := NewPythonExtractor()
+	result, err := extractor.Extract("test.py", src)
+	if err != nil {
+		t.Fatal(err)
+	}
+	var importNode *basetypes.Node
+	for _, n := range result.Nodes {
+		if n.Kind == basetypes.KindImport && n.Name == "collections" {
+			importNode = n
+			break
+		}
+	}
+	if importNode == nil {
+		t.Fatal("expected import node 'collections' not found")
+	}
+}
+
+func TestRelativeImport(t *testing.T) {
+	src := []byte(`from . import utils
+`)
+	extractor := NewPythonExtractor()
+	result, err := extractor.Extract("app/module.py", src)
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, e := range result.Edges {
+		if e.Kind != basetypes.EdgeImports {
+			continue
+		}
+		toNode := basetypes.ParseToNode(e.To)
+		if toNode.ImportPath == "app/utils" && toNode.ImportType == basetypes.ImportTypeModule {
+			return
+		}
+	}
+	t.Fatal("expected relative import edge not found")
+}
+
+func TestRelativeImportWithModule(t *testing.T) {
+	src := []byte(`from .sub import helper
+`)
+	extractor := NewPythonExtractor()
+	result, err := extractor.Extract("app/module.py", src)
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, e := range result.Edges {
+		if e.Kind != basetypes.EdgeImports {
+			continue
+		}
+		toNode := basetypes.ParseToNode(e.To)
+		if toNode.ImportPath == "app/sub" && toNode.ImportType == basetypes.ImportTypeModule {
+			return
+		}
+	}
+	t.Fatal("expected relative import edge not found")
+}
+
+func TestRelativeImportAlias(t *testing.T) {
+	src := []byte(`from . import utils as u
+`)
+	extractor := NewPythonExtractor()
+	result, err := extractor.Extract("app/module.py", src)
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, e := range result.Edges {
+		if e.Kind != basetypes.EdgeImports {
+			continue
+		}
+		toNode := basetypes.ParseToNode(e.To)
+		if toNode.ImportPath == "app/utils" && toNode.Name == "utils" && e.Alias == "u" {
+			return
+		}
+	}
+	t.Fatal("expected relative aliased import edge not found")
+}

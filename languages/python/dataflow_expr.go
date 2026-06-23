@@ -1,0 +1,209 @@
+package python
+
+import (
+	"strings"
+
+	"github.com/winezer0/parser/basetypes"
+	sitter "github.com/winezer0/parser/tsitter"
+)
+
+func (w *pyFlowWalker) exprSources(node *sitter.Node) []string {
+	if node == nil {
+		return nil
+	}
+	switch node.Type() {
+	case "identifier":
+		name := strings.TrimSpace(node.Content(w.src))
+		return append([]string(nil), w.scope.bindings[name]...)
+	case basetypes.MetaAttribute:
+		return nil
+	case "call":
+		callee := w.pyCallExprTarget(node)
+		if callee != "" {
+			return []string{string(basetypes.MakeToNodeCALL(callee).ToNodeID())}
+		}
+	case "integer", "float":
+		return []string{string(basetypes.MakeToNodeLITERAL(strings.TrimSpace(node.Content(w.src))).ToNodeID())}
+	case "string", "concatenated_string":
+		return w.pyStringLiteralSources(node)
+	case "true":
+		return []string{string(basetypes.MakeToNodeLITERAL("true").ToNodeID())}
+	case "false":
+		return []string{string(basetypes.MakeToNodeLITERAL("false").ToNodeID())}
+	case "none":
+		return []string{string(basetypes.MakeToNodeLITERAL("none").ToNodeID())}
+	case "parenthesized_expression":
+		if node.NamedChildCount() > 0 {
+			return w.exprSources(node.NamedChild(0))
+		}
+	case "binary_operator":
+		var sources []string
+		left := node.ChildByFieldName("left")
+		right := node.ChildByFieldName("right")
+		sources = append(sources, w.exprSources(left)...)
+		sources = append(sources, w.exprSources(right)...)
+		return dedupePyStrings(sources)
+	case "unary_operator":
+		arg := node.ChildByFieldName("argument")
+		if arg != nil {
+			return w.exprSources(arg)
+		}
+	case "conditional_expression":
+		var sources []string
+		if con := node.ChildByFieldName("consequence"); con != nil {
+			sources = append(sources, w.exprSources(con)...)
+		}
+		if alt := node.ChildByFieldName("alternative"); alt != nil {
+			sources = append(sources, w.exprSources(alt)...)
+		}
+		return dedupePyStrings(sources)
+	case "list", "set", "tuple", "dictionary":
+		var sources []string
+		for i := 0; i < int(node.NamedChildCount()); i++ {
+			sources = append(sources, w.exprSources(node.NamedChild(i))...)
+		}
+		return dedupePyStrings(sources)
+	case "list_comprehension", "set_comprehension", "dictionary_comprehension", "generator_expression":
+		var sources []string
+		for i := 0; i < int(node.NamedChildCount()); i++ {
+			sources = append(sources, w.exprSources(node.NamedChild(i))...)
+		}
+		return dedupePyStrings(sources)
+	case "named_expression":
+		val := node.ChildByFieldName("value")
+		if val != nil {
+			return w.exprSources(val)
+		}
+	case "await", "yield", "yield_from":
+		if node.NamedChildCount() > 0 {
+			return w.exprSources(node.NamedChild(0))
+		}
+	case "subscript":
+		val := node.ChildByFieldName("value")
+		if val != nil {
+			return w.exprSources(val)
+		}
+	case "splat_argument", "dictionary_splat_argument":
+		if node.NamedChildCount() > 0 {
+			return w.exprSources(node.NamedChild(0))
+		}
+	case "pair":
+		val := node.ChildByFieldName("value")
+		if val != nil {
+			return w.exprSources(val)
+		}
+	case "keyword_argument":
+		val := node.ChildByFieldName("value")
+		if val != nil {
+			return w.exprSources(val)
+		}
+	}
+	var sources []string
+	for i := 0; i < int(node.NamedChildCount()); i++ {
+		sources = append(sources, w.exprSources(node.NamedChild(i))...)
+	}
+	return dedupePyStrings(sources)
+}
+
+func (w *pyFlowWalker) pyStringLiteralSources(node *sitter.Node) []string {
+	text := node.Content(w.src)
+	return []string{string(basetypes.MakeToNodeLITERAL(text).ToNodeID())}
+}
+
+func (w *pyFlowWalker) pyCallExprTarget(node *sitter.Node) string {
+	fn := node.ChildByFieldName("function")
+	if fn == nil {
+		return ""
+	}
+	switch fn.Type() {
+	case "identifier":
+		return strings.TrimSpace(fn.Content(w.src))
+	case basetypes.MetaAttribute:
+		nameNode := fn.ChildByFieldName("attribute")
+		if nameNode != nil {
+			return strings.TrimSpace(nameNode.Content(w.src))
+		}
+		return strings.TrimSpace(fn.Content(w.src))
+	default:
+		return strings.TrimSpace(fn.Content(w.src))
+	}
+}
+
+func (w *pyFlowWalker) ensureLocalNode(name string, line int) string {
+	id := string(basetypes.MakeToNodeLOCAL(w.ownerID, name, line, w.ownerStartLine).ToNodeID())
+	if _, ok := w.emittedLocals[id]; ok {
+		return id
+	}
+	w.emittedLocals[id] = struct{}{}
+	w.result.Nodes = append(w.result.Nodes, &basetypes.Node{
+		ID:        basetypes.NodeString(id),
+		Kind:      basetypes.KindLocal,
+		Name:      name,
+		FilePath:  w.filePath,
+		StartLine: line,
+		EndLine:   line,
+		Language:  basetypes.LanguagePython,
+	})
+	w.result.Edges = append(w.result.Edges, &basetypes.Edge{
+		From: basetypes.NodeString(id),
+		To:   basetypes.NodeString(w.ownerID),
+		Kind: basetypes.EdgeMemberOf, SourceFile: w.filePath, Line: line,
+	})
+	return id
+}
+
+func (w *pyFlowWalker) emitValueFlow(fromID, toID string, line int) {
+	if fromID == "" || toID == "" {
+		return
+	}
+	w.result.Edges = append(w.result.Edges, &basetypes.Edge{
+		From: basetypes.NodeString(fromID),
+		To:   basetypes.NodeString(toID),
+		Kind: basetypes.EdgeValueFlow, SourceFile: w.filePath, Line: line,
+	})
+}
+
+func (w *pyFlowWalker) handleReturnsToExpr(node *sitter.Node, localID string, line int) {
+	if node == nil || localID == "" || node.Type() != "call" {
+		return
+	}
+	callee := w.pyCallExprTarget(node)
+	if callee == "" {
+		return
+	}
+	w.result.Edges = append(w.result.Edges, &basetypes.Edge{
+		From: basetypes.NodeString(w.ownerID),
+		To:   basetypes.NodeString(localID),
+		Kind: basetypes.EdgeReturnsTo, SourceFile: w.filePath, Line: line,
+		Meta: map[string]any{basetypes.MetaCalleeTarget: callee},
+	})
+}
+
+func itoaPy(i int) string {
+	if i == 0 {
+		return "0"
+	}
+	d := i
+	buf := ""
+	for d > 0 {
+		buf = string(rune('0'+d%10)) + buf
+		d /= 10
+	}
+	return buf
+}
+
+func dedupePyStrings(list []string) []string {
+	seen := make(map[string]struct{}, len(list))
+	out := make([]string, 0, len(list))
+	for _, s := range list {
+		if s == "" {
+			continue
+		}
+		if _, ok := seen[s]; ok {
+			continue
+		}
+		seen[s] = struct{}{}
+		out = append(out, s)
+	}
+	return out
+}

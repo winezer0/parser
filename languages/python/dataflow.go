@@ -1,0 +1,124 @@
+package python
+
+import (
+	"github.com/winezer0/parser/basetypes"
+	"github.com/winezer0/parser/languages/langutils"
+	sitter "github.com/winezer0/parser/tsitter"
+)
+
+type pyFlowScope struct {
+	bindings map[string][]string
+}
+
+func newPyFlowScope() *pyFlowScope {
+	return &pyFlowScope{bindings: map[string][]string{}}
+}
+
+type pyFlowWalker struct {
+	ownerID        string
+	ownerStartLine int
+	ownerReceiver  string
+	filePath       string
+	src            []byte
+	scope          *pyFlowScope
+	result         *basetypes.ExtractionResult
+	emittedLocals  map[string]struct{}
+}
+
+func emitPyDataflow(em *basetypes.NodeEmitter, root *sitter.Node, src []byte) {
+	filePath := em.FilePath
+	result := em.Result
+	if root == nil {
+		return
+	}
+	funcRanges := langutils.BuildFuncRanges(result)
+	walkPyFunctions(root, funcRanges, func(fn *sitter.Node, ownerID string, startLine int) {
+		body := fn.ChildByFieldName("body")
+		if body == nil {
+			return
+		}
+		receiver := pyCallerReceiverTypeLookup(ownerID, result)
+		walker := &pyFlowWalker{
+			ownerID:        ownerID,
+			ownerStartLine: startLine,
+			ownerReceiver:  receiver,
+			filePath:       filePath,
+			src:            src,
+			scope:          newPyFlowScope(),
+			result:         result,
+			emittedLocals:  map[string]struct{}{},
+		}
+		walker.seedParams(fn)
+		walker.walk(body)
+	})
+}
+
+func walkPyFunctions(node *sitter.Node, ranges []langutils.FuncRange, visit func(fn *sitter.Node, ownerID string, startLine int)) {
+	var walk func(*sitter.Node)
+	walk = func(n *sitter.Node) {
+		if n == nil {
+			return
+		}
+		if n.Type() == "function_definition" {
+			ownerID := langutils.FindEnclosingFunc(ranges, int(n.StartPoint().Row)+1)
+			if ownerID != "" {
+				visit(n, ownerID, int(n.StartPoint().Row)+1)
+			}
+			return
+		}
+		for i := 0; i < int(n.NamedChildCount()); i++ {
+			walk(n.NamedChild(i))
+		}
+	}
+	walk(node)
+}
+
+func (w *pyFlowWalker) seedParams(fn *sitter.Node) {
+	params := fn.ChildByFieldName("parameters")
+	if params == nil {
+		return
+	}
+	for i := 0; i < int(params.NamedChildCount()); i++ {
+		p := params.NamedChild(i)
+		if p == nil {
+			continue
+		}
+		name := extractPyParamName(p, w.src)
+		if name == "" || name == "self" || name == "cls" || name == "_" {
+			continue
+		}
+		paramID := string(basetypes.MakeToNodePARAM(w.ownerID, name, 0).ToNodeID())
+		w.scope.bindings[name] = []string{paramID}
+	}
+}
+
+func pyCallerReceiverTypeLookup(callerID string, result *basetypes.ExtractionResult) string {
+	for _, n := range result.Nodes {
+		if string(n.ID) == callerID {
+			if r, ok := n.Meta[basetypes.MetaReceiver]; ok {
+				if s, ok := r.(string); ok {
+					return s
+				}
+			}
+			return ""
+		}
+	}
+	return ""
+}
+
+func (w *pyFlowWalker) walk(node *sitter.Node) {
+	if node == nil {
+		return
+	}
+	switch node.Type() {
+	case "assignment":
+		w.handleAssignment(node)
+	case "call":
+		w.handleCall(node)
+	case "return_statement":
+		w.handleReturn(node)
+	}
+	for i := 0; i < int(node.NamedChildCount()); i++ {
+		w.walk(node.NamedChild(i))
+	}
+}
