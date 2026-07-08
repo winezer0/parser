@@ -14,11 +14,11 @@ func (w *goFlowWalker) bindLocal(name string, line int) string {
 	}
 	w.emittedLocals[id] = struct{}{}
 	w.result.Nodes = append(w.result.Nodes, &basetypes.Node{
-		ID: basetypes.NodeString(id), Kind: basetypes.KindLocal, Name: name,
+		ID: id, Kind: basetypes.KindLocal, Name: name,
 		FilePath: w.filePath, StartLine: line, EndLine: line, Language: basetypes.LanguageGo,
 	})
 	w.result.Edges = append(w.result.Edges, &basetypes.Edge{
-		From: basetypes.NodeString(id), To: basetypes.NodeString(w.ownerID), Kind: basetypes.EdgeMemberOf,
+		From: id, To: w.ownerID, Kind: basetypes.EdgeMemberOf,
 		SourceFile: w.filePath, Line: line, Origin: basetypes.OriginASTResolved,
 	})
 	return id
@@ -26,7 +26,7 @@ func (w *goFlowWalker) bindLocal(name string, line int) string {
 
 // localID 返回本地绑定的合成 ID
 func (w *goFlowWalker) localID(name string, line int) string {
-	return string(basetypes.MakeToNodeLOCAL(w.ownerID, name, line, w.ownerStartLine).ToNodeID())
+	return basetypes.MakeToNodeLOCAL(w.ownerID, name, line, w.ownerStartLine).ToNodeID()
 }
 
 // walk 遍历 AST 节点
@@ -172,7 +172,7 @@ func (w *goFlowWalker) declareTarget(lhs *sitter.Node, decl bool, line int) (str
 		if fieldName == "" {
 			return "", false
 		}
-		return string(basetypes.MakeToNodeUNRESOLVED("*." + fieldName).ToNodeID()), true
+		return basetypes.MakeToNodeUNRESOLVED("*." + fieldName).ToNodeID(), true
 	case "index_expression":
 		operand := lhs.ChildByFieldName("operand")
 		if operand == nil {
@@ -235,7 +235,7 @@ func (w *goFlowWalker) handleReturn(n *sitter.Node) {
 				continue
 			}
 			edge := &basetypes.Edge{
-				From: basetypes.NodeString(src), To: basetypes.NodeString(w.ownerID), Kind: basetypes.EdgeValueFlow,
+				From: src, To: w.ownerID, Kind: basetypes.EdgeValueFlow,
 				SourceFile: w.filePath, Line: int(e.StartPoint().Row) + 1,
 				Origin: basetypes.OriginASTResolved,
 				Meta:   map[string]any{basetypes.MetaReturnPosition: i},

@@ -4,20 +4,20 @@ import (
 	"sync"
 
 	"github.com/winezer0/parser/basetypes"
-	prequery2 "github.com/winezer0/parser/prequery"
+	"github.com/winezer0/parser/prequery"
 	sitter "github.com/winezer0/parser/tsitter"
 	"github.com/winezer0/parser/tsitter/cpp"
 )
 
 var (
 	qCppDfOnce sync.Once
-	qCppDf     *prequery2.PreparedQuery
+	qCppDf     *prequery.PreparedQuery
 )
 
 // getCppQDataflow 返回缓存的数据流查询实例
-func getCppQDataflow() *prequery2.PreparedQuery {
+func getCppQDataflow() *prequery.PreparedQuery {
 	qCppDfOnce.Do(func() {
-		qCppDf = prequery2.MustPreparedQuery(qCppDataflow, cpp.GetLanguage())
+		qCppDf = prequery.MustPreparedQuery(qCppDataflow, cpp.GetLanguage())
 	})
 	return qCppDf
 }
@@ -76,7 +76,7 @@ func emitCppDataflow(em *basetypes.NodeEmitter, root *sitter.Node, src []byte, n
 		walker.seedParams(fn)
 		// 使用预编译查询替代手动 AST 遍历
 		q := getCppQDataflow()
-		prequery2.EachMatch(q, body, src, func(m prequery2.QueryResult) {
+		prequery.EachMatch(q, body, src, func(m prequery.QueryResult) {
 			switch {
 			case m.Captures["flow.decl"] != nil:
 				walker.handleDeclaration(m.Captures["flow.decl"].Node)
@@ -133,7 +133,7 @@ func (w *cppFlowWalker) seedParams(fn *sitter.Node) {
 			pos++
 			continue
 		}
-		paramID := string(basetypes.MakeToNodePARAM(w.ownerID, name, pos).ToNodeID())
+		paramID := basetypes.MakeToNodePARAM(w.ownerID, name, pos).ToNodeID()
 		pos++
 		w.ensureParamNode(paramID, name, int(param.StartPoint().Row)+1)
 		w.scope.bindings[name] = []string{paramID}
@@ -145,7 +145,7 @@ func (w *cppFlowWalker) seedParams(fn *sitter.Node) {
 
 func findCppOwnerReceiver(result *basetypes.ExtractionResult, ownerID string) string {
 	for _, node := range result.Nodes {
-		if string(node.ID) != ownerID {
+		if node.ID != ownerID {
 			continue
 		}
 		if r, ok := node.Meta[basetypes.MetaReceiver].(string); ok {

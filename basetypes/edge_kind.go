@@ -13,7 +13,7 @@ const (
 	// mod's surface" (a transitive forwarding hop) from "this file
 	// consumes mod". The renamed name rides on Edge.Alias.
 	EdgeReExports EdgeKind = "re_exports"
-	
+
 	// EdgeContains ：文件节点通过该关联边关联其下属非代码符号类子节点。
 	// 当前主要用于关联导入节点，未来也会承载归属文件的注释标记、测试数据等对象。
 	// 这类对象并非由文件**定义**，只是被文件所包含，因此不使用 EdgeDefines。

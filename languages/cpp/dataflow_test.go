@@ -20,7 +20,7 @@ func TestCppDataflow_VariableDeclarationValueFlow(t *testing.T) {
 	localNodes := make(map[string]string)
 	for _, n := range result.Nodes {
 		if n.Kind == basetypes.KindLocal {
-			localNodes[n.Name] = string(n.ID)
+			localNodes[n.Name] = n.ID
 		}
 	}
 	if _, ok := localNodes["c"]; !ok {
@@ -31,7 +31,7 @@ func TestCppDataflow_VariableDeclarationValueFlow(t *testing.T) {
 	for _, edge := range result.Edges {
 		if edge.Kind == basetypes.EdgeValueFlow {
 			valueFlowEdges++
-			if string(edge.To) == localNodes["c"] {
+			if edge.To == localNodes["c"] {
 				return
 			}
 		}
@@ -77,7 +77,7 @@ void caller() {
 	}
 	var returnsEdge *basetypes.Edge
 	for _, edge := range result.Edges {
-		if edge.Kind == basetypes.EdgeReturnsTo && string(edge.From) == string(funcNode.ID) {
+		if edge.Kind == basetypes.EdgeReturnsTo && edge.From == funcNode.ID {
 			returnsEdge = edge
 			break
 		}
@@ -133,7 +133,7 @@ void run() {
 	for _, edge := range result.Edges {
 		if edge.Kind == basetypes.EdgeValueFlow {
 			for _, n := range result.Nodes {
-				if n.Kind == basetypes.KindLocal && n.Name == "a" && string(edge.To) == string(n.ID) {
+				if n.Kind == basetypes.KindLocal && n.Name == "a" && edge.To == n.ID {
 					valueFlowToLocal = true
 				}
 			}
@@ -147,7 +147,7 @@ void run() {
 	for _, edge := range result.Edges {
 		if edge.Kind == basetypes.EdgeReturnsTo {
 			for _, n := range result.Nodes {
-				if n.Kind == basetypes.KindLocal && n.Name == "a" && string(edge.To) == string(n.ID) {
+				if n.Kind == basetypes.KindLocal && n.Name == "a" && edge.To == n.ID {
 					returnsToLocal = true
 				}
 			}

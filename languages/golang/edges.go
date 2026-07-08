@@ -294,7 +294,7 @@ func resolveConstAliasChain(result *basetypes.ExtractionResult) {
 	nameToID := make(map[string]string)
 	for _, n := range result.Nodes {
 		if n.Kind == basetypes.KindConstant {
-			nameToID[n.Name] = string(n.ID)
+			nameToID[n.Name] = n.ID
 		}
 	}
 	// 定长点迭代，最多 10 轮防止循环引用死循环

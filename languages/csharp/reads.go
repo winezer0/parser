@@ -8,7 +8,7 @@ import (
 )
 
 type csharpFieldInfo struct {
-	id        basetypes.NodeString
+	id        string
 	fieldType string
 	isStatic  bool
 }
@@ -69,7 +69,7 @@ func emitCSharpReads(filePath string, src []byte, root *sitter.Node, result *bas
 			return
 		}
 		edge := basetypes.MakeEdge(
-			basetypes.NodeString(callerID),
+			callerID,
 			basetypes.ToNode{ID: field.id, IsResolved: true},
 			basetypes.EdgeReads,
 			filePath,

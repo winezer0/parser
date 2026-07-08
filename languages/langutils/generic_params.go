@@ -34,19 +34,19 @@ func EmitGenericParams(ownerID string, typeParamsNode *sitter.Node, src []byte, 
 		constraint := extractFirstTypeName(child, src)
 
 		em.Result.Nodes = append(em.Result.Nodes, &basetypes.Node{
-			ID: basetypes.NodeString(paramID), Kind: basetypes.KindGenericParam, Name: name,
+			ID: paramID, Kind: basetypes.KindGenericParam, Name: name,
 			FilePath: em.FilePath, StartLine: line, EndLine: line,
 			Language: em.Language,
 		})
 		em.Result.Edges = append(em.Result.Edges, &basetypes.Edge{
-			From: basetypes.NodeString(paramID), To: basetypes.NodeString(ownerID),
+			From: paramID, To: ownerID,
 			Kind: basetypes.EdgeMemberOf, SourceFile: em.FilePath, Line: line,
 		})
 		if constraint == "" {
 			constraint = basetypes.TypeNameAny
 		}
 		toNode := basetypes.MakeToNodeTYPE("", constraint, "")
-		edge := basetypes.MakeEdge(basetypes.NodeString(paramID), toNode, basetypes.EdgeTypedAs, em.FilePath, line)
+		edge := basetypes.MakeEdge(paramID, toNode, basetypes.EdgeTypedAs, em.FilePath, line)
 		edge.Origin = basetypes.OriginASTInferred
 		em.Result.Edges = append(em.Result.Edges, edge)
 	}

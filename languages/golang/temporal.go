@@ -209,7 +209,7 @@ func applyGoTemporalDispatchMeta(edge *basetypes.Edge, c goDeferredCall) {
 
 func markGoTemporalWrapper(em *basetypes.NodeEmitter, callerID, kind, param string) {
 	for _, n := range em.Result.Nodes {
-		if string(n.ID) != callerID {
+		if n.ID != callerID {
 			continue
 		}
 		if n.Meta == nil {

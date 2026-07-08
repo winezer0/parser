@@ -3,8 +3,8 @@ package langutils
 import "regexp"
 
 var (
-	jsWebSocketCtorRe    = regexp.MustCompile(`new\s+WebSocket\s*\(\s*[` + "`" + `'"]?([^` + "`" + `'",)\s]*)`)
-	jsEventSourceCtorRe  = regexp.MustCompile(`new\s+(?:Reconnecting)?EventSource\s*\(\s*[` + "`" + `'"]?([^` + "`" + `'",)\s]*)`)
+	jsWebSocketCtorRe   = regexp.MustCompile(`new\s+WebSocket\s*\(\s*[` + "`" + `'"]?([^` + "`" + `'",)\s]*)`)
+	jsEventSourceCtorRe = regexp.MustCompile(`new\s+(?:Reconnecting)?EventSource\s*\(\s*[` + "`" + `'"]?([^` + "`" + `'",)\s]*)`)
 )
 
 type PubsubEvent struct {

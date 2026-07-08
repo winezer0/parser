@@ -211,14 +211,14 @@ func TestExtractFieldNodeAndMemberOfEdge(t *testing.T) {
 			}
 		}
 		if node.Kind == basetypes.KindField {
-			fieldIDs[string(node.ID)] = true
+			fieldIDs[node.ID] = true
 			if node.Meta[basetypes.MetaReceiver] != "Point" {
 				t.Fatalf("expected field receiver Point, got %#v", node.Meta[basetypes.MetaReceiver])
 			}
 		}
 	}
 
-	var classID basetypes.NodeString
+	var classID string
 	for _, node := range result.Nodes {
 		if node.Kind == basetypes.KindType && node.Name == "Point" {
 			classID = node.ID
@@ -230,7 +230,7 @@ func TestExtractFieldNodeAndMemberOfEdge(t *testing.T) {
 	}
 
 	// 验证字段 node 的 ID 格式
-	var xID, yID basetypes.NodeString
+	var xID, yID string
 	for _, node := range result.Nodes {
 		if node.Kind == basetypes.KindField {
 			if node.Name == "x" {
@@ -247,10 +247,10 @@ func TestExtractFieldNodeAndMemberOfEdge(t *testing.T) {
 	if yID == "" {
 		t.Fatal("expected field 'y' not found")
 	}
-	if !fieldIDs[string(xID)] {
+	if !fieldIDs[xID] {
 		t.Fatal("expected field node x not in fieldIDs map")
 	}
-	if !fieldIDs[string(yID)] {
+	if !fieldIDs[yID] {
 		t.Fatal("expected field node y not in fieldIDs map")
 	}
 
@@ -284,7 +284,7 @@ void run() {
 	}
 
 	// 查找 run 函数的 ID
-	var callerID basetypes.NodeString
+	var callerID string
 	for _, n := range result.Nodes {
 		if n.Kind == basetypes.KindFunction && n.Name == "run" {
 			callerID = n.ID
@@ -296,7 +296,7 @@ void run() {
 	}
 
 	// 查找 Point.x 字段的 ID
-	var fieldID basetypes.NodeString
+	var fieldID string
 	for _, n := range result.Nodes {
 		if n.Kind == basetypes.KindField && n.Name == "x" {
 			fieldID = n.ID
@@ -333,7 +333,7 @@ void run() {
 		t.Fatal(err)
 	}
 
-	var callerID basetypes.NodeString
+	var callerID string
 	for _, n := range result.Nodes {
 		if n.Kind == basetypes.KindFunction && n.Name == "run" {
 			callerID = n.ID
@@ -344,7 +344,7 @@ void run() {
 		t.Fatal("expected function 'run' not found")
 	}
 
-	var fieldID basetypes.NodeString
+	var fieldID string
 	for _, n := range result.Nodes {
 		if n.Kind == basetypes.KindField && n.Name == "x" {
 			fieldID = n.ID

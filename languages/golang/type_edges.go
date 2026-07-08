@@ -25,7 +25,7 @@ func resolveTypeToNode(typeName, pkg, filePath string, result *basetypes.Extract
 // emitTypeRefEdge 发射类型引用边（使用 ToNode）
 func emitTypeRefEdge(callerID, typeName, pkg, filePath string, line int, kind basetypes.EdgeKind, result *basetypes.ExtractionResult) {
 	toNode := resolveTypeToNode(typeName, pkg, filePath, result)
-	edge := basetypes.MakeEdge(basetypes.NodeString(callerID), toNode, kind, filePath, line)
+	edge := basetypes.MakeEdge(callerID, toNode, kind, filePath, line)
 	edge.Origin = basetypes.OriginASTInferred
 	result.Edges = append(result.Edges, edge)
 }
@@ -33,7 +33,7 @@ func emitTypeRefEdge(callerID, typeName, pkg, filePath string, line int, kind ba
 // emitInstantiatesEdge 发射实例化边（使用 ToNode）
 func emitInstantiatesEdge(callerID, typeName, pkg, filePath string, line int, result *basetypes.ExtractionResult) {
 	toNode := resolveTypeToNode(typeName, pkg, filePath, result)
-	edge := basetypes.MakeEdge(basetypes.NodeString(callerID), toNode, basetypes.EdgeInstantiates, filePath, line)
+	edge := basetypes.MakeEdge(callerID, toNode, basetypes.EdgeInstantiates, filePath, line)
 	result.Edges = append(result.Edges, edge)
 }
 
@@ -48,7 +48,7 @@ func emitValueRefEdge(callerID, fieldName, filePath string, line int, kind baset
 	if meta == nil {
 		meta = map[string]any{}
 	}
-	edge := basetypes.MakeEdgeWithMeta(basetypes.NodeString(callerID), toNode, kind, filePath, line, meta)
+	edge := basetypes.MakeEdgeWithMeta(callerID, toNode, kind, filePath, line, meta)
 	result.Edges = append(result.Edges, edge)
 }
 

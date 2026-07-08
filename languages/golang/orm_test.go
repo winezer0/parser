@@ -219,7 +219,7 @@ func TestGoORM_Pluralize(t *testing.T) {
 
 func TestGoORM_TableNodeID(t *testing.T) {
 	result := ormTableNodeID("users")
-	expected := string(basetypes.MakeToNodeDB("users", "orm").ToNodeID())
+	expected := basetypes.MakeToNodeDB("users", "orm").ToNodeID()
 	if result != expected {
 		t.Errorf("ormTableNodeID('users') = %q, want %q", result, expected)
 	}

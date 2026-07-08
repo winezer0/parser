@@ -29,7 +29,7 @@ func (w *javaFlowWalker) javaExprSources(expr *sitter.Node) []string {
 		case "field_access":
 			fieldID := w.javaResolveFieldAccess(n)
 			if fieldID != "" {
-				out = append(out, string(fieldID))
+				out = append(out, fieldID)
 			}
 		case "this":
 			if w.ownerReceiver != "" {
@@ -39,21 +39,21 @@ func (w *javaFlowWalker) javaExprSources(expr *sitter.Node) []string {
 		case "method_invocation":
 			name := javaCallMethodName(n, w.src)
 			if name != "" {
-				out = append(out, string(basetypes.MakeToNodeCALL(name).ToNodeID()))
+				out = append(out, basetypes.MakeToNodeCALL(name).ToNodeID())
 			}
 		case "object_creation_expression":
 			typeName := inferTypeFromJavaNewExpr(n, w.src)
 			if typeName != "" {
-				out = append(out, string(basetypes.MakeToNodeNEW(typeName).ToNodeID()))
+				out = append(out, basetypes.MakeToNodeNEW(typeName).ToNodeID())
 			}
 		case "string_literal":
-			out = append(out, string(basetypes.MakeToNodeLITERAL(javaStringLiteralText(n, w.src)).ToNodeID()))
+			out = append(out, basetypes.MakeToNodeLITERAL(javaStringLiteralText(n, w.src)).ToNodeID())
 		case "decimal_integer_literal", "decimal_floating_point_literal", "hex_integer_literal", "octal_integer_literal", "binary_integer_literal":
-			out = append(out, string(basetypes.MakeToNodeLITERAL(n.Content(w.src)).ToNodeID()))
+			out = append(out, basetypes.MakeToNodeLITERAL(n.Content(w.src)).ToNodeID())
 		case "true", "false":
-			out = append(out, string(basetypes.MakeToNodeLITERAL(n.Content(w.src)).ToNodeID()))
+			out = append(out, basetypes.MakeToNodeLITERAL(n.Content(w.src)).ToNodeID())
 		case "null_literal":
-			out = append(out, string(basetypes.MakeToNodeLITERAL("null").ToNodeID()))
+			out = append(out, basetypes.MakeToNodeLITERAL("null").ToNodeID())
 		case "parenthesized_expression":
 			inner := n.ChildByFieldName("expression")
 			if inner != nil {
@@ -96,7 +96,7 @@ func javaCallArgCount(call *sitter.Node) *int {
 	return &c
 }
 
-func (w *javaFlowWalker) javaResolveFieldAccess(fa *sitter.Node) basetypes.NodeString {
+func (w *javaFlowWalker) javaResolveFieldAccess(fa *sitter.Node) string {
 	objNode := fa.ChildByFieldName("object")
 	fieldNode := fa.ChildByFieldName("field")
 	if objNode == nil || fieldNode == nil {
@@ -133,7 +133,7 @@ func (w *javaFlowWalker) javaFindAllFieldForReceiver(recvType string) []string {
 	var out []string
 	for key, fi := range w.fieldIndex {
 		if len(key) > len(recvType)+2 && key[:len(recvType)] == recvType && key[len(recvType):len(recvType)+2] == "::" {
-			out = append(out, string(fi.id))
+			out = append(out, fi.id)
 		}
 	}
 	return out
@@ -141,7 +141,7 @@ func (w *javaFlowWalker) javaFindAllFieldForReceiver(recvType string) []string {
 
 func javaResolveTypeFromResult(result *basetypes.ExtractionResult, nodeID string) string {
 	for _, n := range result.Nodes {
-		if string(n.ID) == nodeID {
+		if n.ID == nodeID {
 			if t, ok := n.Meta["type"].(string); ok && t != "" {
 				return normalizeJavaTypeName(t)
 			}
@@ -151,9 +151,9 @@ func javaResolveTypeFromResult(result *basetypes.ExtractionResult, nodeID string
 	return ""
 }
 
-func (w *javaFlowWalker) javaEnsureLocalNode(name string, line int, typeName string) basetypes.NodeString {
+func (w *javaFlowWalker) javaEnsureLocalNode(name string, line int, typeName string) string {
 	idStr := basetypes.MakeToNodeLOCAL(w.ownerID, name, line, w.ownerStartLine).ToNodeID()
-	key := string(idStr)
+	key := idStr
 	if _, ok := w.emittedLocals[key]; ok {
 		return idStr
 	}
@@ -167,16 +167,16 @@ func (w *javaFlowWalker) javaEnsureLocalNode(name string, line int, typeName str
 		FilePath: w.filePath, StartLine: line, EndLine: line,
 		Language: basetypes.LanguageJava, Meta: meta,
 	})
-	w.result.Edges = append(w.result.Edges, basetypes.MakeEdge(idStr, basetypes.ToNode{ID: basetypes.NodeString(w.ownerID), IsResolved: true}, basetypes.EdgeMemberOf, w.filePath, line))
+	w.result.Edges = append(w.result.Edges, basetypes.MakeEdge(idStr, basetypes.ToNode{ID: w.ownerID, IsResolved: true}, basetypes.EdgeMemberOf, w.filePath, line))
 	return idStr
 }
 
-func (w *javaFlowWalker) emitJavaValueFlow(fromNodes []string, toNode basetypes.NodeString, line int) {
+func (w *javaFlowWalker) emitJavaValueFlow(fromNodes []string, toNode string, line int) {
 	for _, from := range fromNodes {
 		if from == "" {
 			continue
 		}
-		w.result.Edges = append(w.result.Edges, basetypes.MakeEdge(basetypes.NodeString(from), basetypes.ToNode{ID: toNode, IsResolved: true}, basetypes.EdgeValueFlow, w.filePath, line))
+		w.result.Edges = append(w.result.Edges, basetypes.MakeEdge(from, basetypes.ToNode{ID: toNode, IsResolved: true}, basetypes.EdgeValueFlow, w.filePath, line))
 	}
 }
 
@@ -187,18 +187,18 @@ func (w *javaFlowWalker) emitJavaArgOf(argSources []string, callee string, argIn
 		if src == "" {
 			continue
 		}
-		edge := basetypes.MakeEdge(basetypes.NodeString(src), calleeNode, basetypes.EdgeArgOf, w.filePath, line)
+		edge := basetypes.MakeEdge(src, calleeNode, basetypes.EdgeArgOf, w.filePath, line)
 		edge.Meta = map[string]any{basetypes.MetaArgIndex: argIndex}
 		w.result.Edges = append(w.result.Edges, edge)
 	}
 }
 
 func (w *javaFlowWalker) emitJavaReturnsTo(fromNodes []string, line int) {
-	ownerNode := basetypes.ToNode{ID: basetypes.NodeString(w.ownerID), IsResolved: true}
+	ownerNode := basetypes.ToNode{ID: w.ownerID, IsResolved: true}
 	for _, from := range fromNodes {
 		if from == "" {
 			continue
 		}
-		w.result.Edges = append(w.result.Edges, basetypes.MakeEdge(basetypes.NodeString(from), ownerNode, basetypes.EdgeReturnsTo, w.filePath, line))
+		w.result.Edges = append(w.result.Edges, basetypes.MakeEdge(from, ownerNode, basetypes.EdgeReturnsTo, w.filePath, line))
 	}
 }

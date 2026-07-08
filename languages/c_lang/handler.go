@@ -5,7 +5,7 @@ import (
 
 	"github.com/winezer0/parser/basetypes"
 	"github.com/winezer0/parser/languages/langutils"
-	prequery2 "github.com/winezer0/parser/prequery"
+	"github.com/winezer0/parser/prequery"
 	"github.com/winezer0/parser/tsitter"
 	"github.com/winezer0/parser/tsitter/c"
 )
@@ -38,13 +38,13 @@ const cHandlerCtxKey = "cHandlerContext"
 // CHandler C 语言 NodeHandler 实现
 // 实现 NodeHandler + DataflowProcessor + CallProcessor
 type CHandler struct {
-	qAll *prequery2.PreparedQuery // 预编译查询
+	qAll *prequery.PreparedQuery // 预编译查询
 }
 
 // NewCHandler 创建 C 语言 handler，预编译 tree-sitter 查询
 func NewCHandler() *CHandler {
 	lang := c.GetLanguage()
-	return &CHandler{qAll: prequery2.MustPreparedQuery(qCAll, lang)}
+	return &CHandler{qAll: prequery.MustPreparedQuery(qCAll, lang)}
 }
 
 // Language 返回语言名称
@@ -63,7 +63,7 @@ func (h *CHandler) ExtractNodes(root *tsitter.Node, src []byte, em *basetypes.No
 	var fieldExprs []cDeferredFieldExpr
 
 	// 第 1 遍：节点提取 + 延迟采集
-	prequery2.EachMatch(h.qAll, root, src, func(m prequery2.QueryResult) {
+	prequery.EachMatch(h.qAll, root, src, func(m prequery.QueryResult) {
 		switch {
 		case m.Captures["func.def"] != nil:
 			h.emitFunction(m, em, src)
@@ -73,7 +73,7 @@ func (h *CHandler) ExtractNodes(root *tsitter.Node, src []byte, em *basetypes.No
 			structName := m.Captures["struct.name"].Text
 			typeID := h.emitKindType(m, "struct", em)
 			if bodyNode := m.Captures["struct.body"]; bodyNode != nil {
-				cWalkStructBody(bodyNode.Node, src, em.FilePath, string(typeID), structName, em.Seen, em.Result)
+				cWalkStructBody(bodyNode.Node, src, em.FilePath, typeID, structName, em.Seen, em.Result)
 			}
 		case m.Captures["enum.def"] != nil:
 			h.emitKindType(m, "enum", em)
@@ -130,7 +130,7 @@ func (h *CHandler) ProcessDataflow(root *tsitter.Node, src []byte, em *basetypes
 }
 
 // emitFunction 发射函数节点
-func (h *CHandler) emitFunction(m prequery2.QueryResult, em *basetypes.NodeEmitter, src []byte) {
+func (h *CHandler) emitFunction(m prequery.QueryResult, em *basetypes.NodeEmitter, src []byte) {
 	name := m.Captures["func.name"].Text
 	def := m.Captures["func.def"]
 	if !em.TryAdd(em.DupeKey(name)) {
@@ -139,11 +139,11 @@ func (h *CHandler) emitFunction(m prequery2.QueryResult, em *basetypes.NodeEmitt
 	meta := map[string]any{basetypes.MetaSignature: extractCSignature(def.Node, src)}
 	stampCFunctionShape(def.Node, src, meta)
 	id := em.AddNodeAndDefines(basetypes.KindFunction, name, def.StartLine+1, def.EndLine+1, meta, cCallableArgCount(def.Node, src))
-	emitCFunctionShapeSubGraph(string(id), def.Node, src, em.FilePath, def.StartLine+1, em.Result)
+	emitCFunctionShapeSubGraph(id, def.Node, src, em.FilePath, def.StartLine+1, em.Result)
 }
 
 // emitPrototype 发射函数原型节点
-func (h *CHandler) emitPrototype(m prequery2.QueryResult, em *basetypes.NodeEmitter, src []byte) {
+func (h *CHandler) emitPrototype(m prequery.QueryResult, em *basetypes.NodeEmitter, src []byte) {
 	name := m.Captures["proto.name"].Text
 	def := m.Captures["proto.def"]
 	if !em.TryAdd(em.DupeKey(name)) {
@@ -154,21 +154,21 @@ func (h *CHandler) emitPrototype(m prequery2.QueryResult, em *basetypes.NodeEmit
 		basetypes.MetaPrototype: true,
 	}
 	id := em.AddNodeAndDefines(basetypes.KindFunction, name, def.StartLine+1, def.EndLine+1, meta, cCallableArgCount(def.Node, src))
-	emitCFunctionShapeSubGraph(string(id), def.Node, src, em.FilePath, def.StartLine+1, em.Result)
+	emitCFunctionShapeSubGraph(id, def.Node, src, em.FilePath, def.StartLine+1, em.Result)
 }
 
 // emitKindType 发射类型节点，返回类型节点 ID
-func (h *CHandler) emitKindType(m prequery2.QueryResult, prefix string, em *basetypes.NodeEmitter) basetypes.NodeString {
+func (h *CHandler) emitKindType(m prequery.QueryResult, prefix string, em *basetypes.NodeEmitter) string {
 	name := m.Captures[prefix+".name"].Text
 	def := m.Captures[prefix+".def"]
 	if !em.TryAdd(em.DupeKey(name)) {
-		return basetypes.NodeString(em.DupeKey(name))
+		return em.DupeKey(name)
 	}
 	return em.AddNodeAndDefines(basetypes.KindType, name, def.StartLine+1, def.EndLine+1, nil, nil)
 }
 
 // emitFuncPtrTypedef 发射函数指针 typedef 节点
-func (h *CHandler) emitFuncPtrTypedef(m prequery2.QueryResult, em *basetypes.NodeEmitter) {
+func (h *CHandler) emitFuncPtrTypedef(m prequery.QueryResult, em *basetypes.NodeEmitter) {
 	name := m.Captures["fptypedef.name"].Text
 	def := m.Captures["fptypedef.def"]
 	if !em.TryAdd(em.DupeKey(name)) {
@@ -179,7 +179,7 @@ func (h *CHandler) emitFuncPtrTypedef(m prequery2.QueryResult, em *basetypes.Nod
 }
 
 // emitInclude 发射 include 节点和边
-func (h *CHandler) emitInclude(m prequery2.QueryResult, em *basetypes.NodeEmitter) {
+func (h *CHandler) emitInclude(m prequery.QueryResult, em *basetypes.NodeEmitter) {
 	pathCap := m.Captures["include.path"]
 	raw := strings.TrimSpace(pathCap.Text)
 	importType := "system"
@@ -203,9 +203,9 @@ func (h *CHandler) emitInclude(m prequery2.QueryResult, em *basetypes.NodeEmitte
 }
 
 // emitMacro 发射宏节点
-func (h *CHandler) emitMacro(m prequery2.QueryResult, em *basetypes.NodeEmitter, isFunc bool) {
+func (h *CHandler) emitMacro(m prequery.QueryResult, em *basetypes.NodeEmitter, isFunc bool) {
 	var name string
-	var def *prequery2.CapturedNode
+	var def *prequery.CapturedNode
 	if isFunc {
 		name = m.Captures["macrofn.name"].Text
 		def = m.Captures["macrofn.def"]
@@ -220,7 +220,7 @@ func (h *CHandler) emitMacro(m prequery2.QueryResult, em *basetypes.NodeEmitter,
 }
 
 // emitVar 发射变量/常量节点（含常量值持久化）
-func (h *CHandler) emitVar(m prequery2.QueryResult, em *basetypes.NodeEmitter, src []byte) {
+func (h *CHandler) emitVar(m prequery.QueryResult, em *basetypes.NodeEmitter, src []byte) {
 	name := m.Captures["var.name"].Text
 	def := m.Captures["var.def"]
 	kind := basetypes.KindVariable
@@ -235,7 +235,7 @@ func (h *CHandler) emitVar(m prequery2.QueryResult, em *basetypes.NodeEmitter, s
 	if kind == basetypes.KindConstant {
 		if v, ok := cConstLiteralValue(def.Node, src); ok {
 			em.Result.ConstValues = append(em.Result.ConstValues, basetypes.ConstValue{
-				NodeID: string(id), FilePath: em.FilePath, Value: v,
+				NodeID: id, FilePath: em.FilePath, Value: v,
 			})
 		}
 	}

@@ -2,7 +2,7 @@ package javascript
 
 import (
 	"github.com/winezer0/parser/basetypes"
-	langutils2 "github.com/winezer0/parser/languages/langutils"
+	"github.com/winezer0/parser/languages/langutils"
 	sitter "github.com/winezer0/parser/tsitter"
 )
 
@@ -12,38 +12,38 @@ func (h *JSHandler) ProcessCalls(root *sitter.Node, src []byte, em *basetypes.No
 	if !ok {
 		return
 	}
-	funcRanges := langutils2.BuildFuncRanges(em.Result)
+	funcRanges := langutils.BuildFuncRanges(em.Result)
 
 	for _, c := range hc.calls {
-		callerID := langutils2.FindEnclosingFunc(funcRanges, c.line)
+		callerID := langutils.FindEnclosingFunc(funcRanges, c.line)
 		if callerID == "" {
 			continue
 		}
 		if c.isMember {
-			if module := langutils2.DetectRNNativeModule(c.receiver, hc.rnVars); module != "" {
-				edge := basetypes.MakeEdge(basetypes.NodeString(callerID), basetypes.ToNode{Name: c.name, TypeName: module, Language: basetypes.LanguageJavaScript, NodeKind: basetypes.KindMethod, IsResolved: false, ArgCount: c.argCount, Meta: map[string]any{basetypes.MetaBridge: "rn"}}, basetypes.EdgeCalls, em.FilePath, c.line)
-				edge.Meta = map[string]any{"via": langutils2.RNNativeVia, basetypes.MetaRNModule: module, basetypes.MetaRNMethod: c.name}
+			if module := langutils.DetectRNNativeModule(c.receiver, hc.rnVars); module != "" {
+				edge := basetypes.MakeEdge(callerID, basetypes.ToNode{Name: c.name, TypeName: module, Language: basetypes.LanguageJavaScript, NodeKind: basetypes.KindMethod, IsResolved: false, ArgCount: c.argCount, Meta: map[string]any{basetypes.MetaBridge: "rn"}}, basetypes.EdgeCalls, em.FilePath, c.line)
+				edge.Meta = map[string]any{"via": langutils.RNNativeVia, basetypes.MetaRNModule: module, basetypes.MetaRNMethod: c.name}
 				em.Result.Edges = append(em.Result.Edges, edge)
 				continue
 			}
 		}
 		if c.isMember {
-			toNode := langutils2.BuildMemberToNode("*", c.name, basetypes.LanguageJavaScript)
+			toNode := langutils.BuildMemberToNode("*", c.name, basetypes.LanguageJavaScript)
 			toNode.ArgCount = c.argCount
-			em.Result.Edges = append(em.Result.Edges, basetypes.MakeEdge(basetypes.NodeString(callerID), toNode, basetypes.EdgeCalls, em.FilePath, c.line))
+			em.Result.Edges = append(em.Result.Edges, basetypes.MakeEdge(callerID, toNode, basetypes.EdgeCalls, em.FilePath, c.line))
 			continue
 		}
 		if c.isNew {
-			toNode := langutils2.BuildMemberToNode("*", c.name, basetypes.LanguageJavaScript)
+			toNode := langutils.BuildMemberToNode("*", c.name, basetypes.LanguageJavaScript)
 			toNode.ArgCount = c.argCount
 			toNode.NodeKind = basetypes.KindMethod
-			edge := basetypes.MakeEdge(basetypes.NodeString(callerID), toNode, basetypes.EdgeCalls, em.FilePath, c.line)
+			edge := basetypes.MakeEdge(callerID, toNode, basetypes.EdgeCalls, em.FilePath, c.line)
 			edge.Meta = map[string]any{basetypes.MetaIsConstructor: true}
 			em.Result.Edges = append(em.Result.Edges, edge)
 			continue
 		}
-		toNode := langutils2.BuildSymbolToNode(c.name, basetypes.LanguageJavaScript, basetypes.KindFunction)
+		toNode := langutils.BuildSymbolToNode(c.name, basetypes.LanguageJavaScript, basetypes.KindFunction)
 		toNode.ArgCount = c.argCount
-		em.Result.Edges = append(em.Result.Edges, basetypes.MakeEdge(basetypes.NodeString(callerID), toNode, basetypes.EdgeCalls, em.FilePath, c.line))
+		em.Result.Edges = append(em.Result.Edges, basetypes.MakeEdge(callerID, toNode, basetypes.EdgeCalls, em.FilePath, c.line))
 	}
 }

@@ -37,125 +37,125 @@ const (
 	MetaChainType      = "chain_type"       // 链式调用类型传播路径
 
 	// 跨语言通用布尔标记
-	MetaIsClosure      = "is_closure"       // 标记闭包/匿名函数节点
-	MetaIsConstructor  = "is_constructor"   // 标记构造函数
-	MetaIsExternal     = "is_external"      // 标记外部符号（跨文件/跨包引用）
-	MetaIsReexport     = "is_reexport"      // 标记重导出（barrel 文件导出）
-	MetaIsEvent        = "is_event"         // 标记事件（C# event/委托）
-	MetaIsIndexer      = "is_indexer"       // 标记索引器（C# indexer）
-	MetaIsOperator     = "is_operator"      // 标记运算符重载（C++ operator）
+	MetaIsClosure     = "is_closure"     // 标记闭包/匿名函数节点
+	MetaIsConstructor = "is_constructor" // 标记构造函数
+	MetaIsExternal    = "is_external"    // 标记外部符号（跨文件/跨包引用）
+	MetaIsReexport    = "is_reexport"    // 标记重导出（barrel 文件导出）
+	MetaIsEvent       = "is_event"       // 标记事件（C# event/委托）
+	MetaIsIndexer     = "is_indexer"     // 标记索引器（C# indexer）
+	MetaIsOperator    = "is_operator"    // 标记运算符重载（C++ operator）
 
 	// 跨语言通用字符串元数据
-	MetaSignature      = "signature"        // 函数/方法签名描述
-	MetaKind           = "kind"             // 节点子类型（struct/enum/class/trait/object）
-	MetaBinding        = "binding"          // 依赖注入绑定类型（gorm/annotation/decorator）
-	MetaDispatch       = "dispatch"         // 分发类型（static/subclass）
-	MetaOrigin         = "origin"           // 来源标记
+	MetaSignature = "signature" // 函数/方法签名描述
+	MetaKind      = "kind"      // 节点子类型（struct/enum/class/trait/object）
+	MetaBinding   = "binding"   // 依赖注入绑定类型（gorm/annotation/decorator）
+	MetaDispatch  = "dispatch"  // 分发类型（static/subclass）
+	MetaOrigin    = "origin"    // 来源标记
 
 	// 通用名称/标识元数据
-	MetaName           = "name"             // 符号/变量/捕获的通用名称
-	MetaMethod         = "method"           // 方法名/操作名（框架路由/调用）
-	MetaSource         = "source"           // 数据来源标记（config/env/inline）
-	MetaType           = "type"             // 类型标识（泛型绑定/类型参数）
-	MetaTarget         = "target"           // 目标标识（调度/属性目标）
-	MetaValue          = "value"            // 值标记（字符串上下文）
-	MetaKey            = "key"              // 配置键标记
-	MetaRole           = "role"             // 角色标识（pubsub/symfony）
-	MetaOp             = "op"               // 操作类型（config/flags read/write/register）
-	MetaPosition       = "position"         // 位置索引（函数参数）
-	MetaLevel          = "level"            // 日志级别
+	MetaName     = "name"     // 符号/变量/捕获的通用名称
+	MetaMethod   = "method"   // 方法名/操作名（框架路由/调用）
+	MetaSource   = "source"   // 数据来源标记（config/env/inline）
+	MetaType     = "type"     // 类型标识（泛型绑定/类型参数）
+	MetaTarget   = "target"   // 目标标识（调度/属性目标）
+	MetaValue    = "value"    // 值标记（字符串上下文）
+	MetaKey      = "key"      // 配置键标记
+	MetaRole     = "role"     // 角色标识（pubsub/symfony）
+	MetaOp       = "op"       // 操作类型（config/flags read/write/register）
+	MetaPosition = "position" // 位置索引（函数参数）
+	MetaLevel    = "level"    // 日志级别
 
 	// 调用/参数相关
-	MetaArgIndex       = "arg_index"        // 实参索引
-	MetaArgPosition    = "arg_position"     // 实参位置
-	MetaArgs           = "args"             // 参数列表
-	MetaCallee         = "callee"           // 被调用函数名
-	MetaHandler        = "handler"          // 处理函数名（框架路由）
-	MetaVariadic       = "variadic"         // 可变参数标记
+	MetaArgIndex    = "arg_index"    // 实参索引
+	MetaArgPosition = "arg_position" // 实参位置
+	MetaArgs        = "args"         // 参数列表
+	MetaCallee      = "callee"       // 被调用函数名
+	MetaHandler     = "handler"      // 处理函数名（框架路由）
+	MetaVariadic    = "variadic"     // 可变参数标记
 
 	// 数据流/类型约束
-	MetaBound          = "bound"            // 类型约束边界（Java泛型）
-	MetaCapturedVar    = "captured_var"     // 闭包捕获的变量名
-	MetaTypeParams     = "type_params"      // 类型参数列表
-	MetaEnum           = "enum"             // 枚举标记（TypeScript/其他）
+	MetaBound           = "bound"            // 类型约束边界（Java泛型）
+	MetaCapturedVar     = "captured_var"     // 闭包捕获的变量名
+	MetaTypeParams      = "type_params"      // 类型参数列表
+	MetaEnum            = "enum"             // 枚举标记（TypeScript/其他）
 	MetaFunctionPointer = "function_pointer" // 函数指针标记（C语言）
 
 	// 复杂度/代码度量
-	MetaComplexity         = "complexity"           // 圈复杂度数值
+	MetaComplexity           = "complexity"            // 圈复杂度数值
 	MetaCyclomaticComplexity = "cyclomatic_complexity" // 圈复杂度（全名）
-	MetaCognitive          = "cognitive"            // 认知复杂度数值
-	MetaCognitiveComplexity = "cognitive_complexity" // 认知复杂度（全名）
-	MetaLinesOfCode        = "lines_of_code"        // 代码行数
-	MetaLoopDepth          = "loop_depth"           // 循环嵌套深度
+	MetaCognitive            = "cognitive"             // 认知复杂度数值
+	MetaCognitiveComplexity  = "cognitive_complexity"  // 认知复杂度（全名）
+	MetaLinesOfCode          = "lines_of_code"         // 代码行数
+	MetaLoopDepth            = "loop_depth"            // 循环嵌套深度
 
 	// ORM/数据库相关
-	MetaDerivation   = "derivation"   // ORM派生方式（convention/annotation）
-	MetaDialect      = "dialect"      // SQL方言
-	MetaORM          = "orm"          // ORM框架名（gorm/entity_framework）
-	MetaSchema       = "schema"       // 数据库模式名
-	MetaTable        = "table"        // 数据表名
-	MetaColumn       = "column"       // 数据库列名
-	MetaSQLFunction  = "sql_function" // SQL函数名
+	MetaDerivation  = "derivation"   // ORM派生方式（convention/annotation）
+	MetaDialect     = "dialect"      // SQL方言
+	MetaORM         = "orm"          // ORM框架名（gorm/entity_framework）
+	MetaSchema      = "schema"       // 数据库模式名
+	MetaTable       = "table"        // 数据表名
+	MetaColumn      = "column"       // 数据库列名
+	MetaSQLFunction = "sql_function" // SQL函数名
 
 	// 消息/事件/发布订阅
-	MetaChannel     = "channel"      // 通信通道名（Go channel/pubsub）
-	MetaTopic       = "topic"        // 消息主题名
-	MetaTransport   = "transport"    // 通信传输层（redis/nats/kafka）
-	MetaMessage     = "message"      // 消息标识
-	MetaSignalName  = "signal_name"  // 信号名（Qt signal）
-	MetaBridge      = "bridge"       // 桥接标记（rn/跨平台）
+	MetaChannel    = "channel"     // 通信通道名（Go channel/pubsub）
+	MetaTopic      = "topic"       // 消息主题名
+	MetaTransport  = "transport"   // 通信传输层（redis/nats/kafka）
+	MetaMessage    = "message"     // 消息标识
+	MetaSignalName = "signal_name" // 信号名（Qt signal）
+	MetaBridge     = "bridge"      // 桥接标记（rn/跨平台）
 
 	// 路由/HTTP
-	MetaRoutePath    = "route_path"    // 路由路径
-	MetaRouteMethod  = "route_method"  // 路由HTTP方法
-	MetaHTTPMethod   = "http_method"   // HTTP方法（ASP.NET）
-	MetaChildName    = "child_name"    // 子组件名（JSX渲染）
+	MetaRoutePath   = "route_path"   // 路由路径
+	MetaRouteMethod = "route_method" // 路由HTTP方法
+	MetaHTTPMethod  = "http_method"  // HTTP方法（ASP.NET）
+	MetaChildName   = "child_name"   // 子组件名（JSX渲染）
 
 	// 依赖注入/框架
-	MetaDIToken          = "di_token"           // 依赖注入标识令牌
-	MetaProvidesFor      = "provides_for"       // 为谁提供服务（DI绑定）
-	MetaProvider         = "provider"           // 提供方标识（config/flags）
-	MetaOwnerObject      = "owner_object"       // 宿主对象名（Kotlin companion）
-	MetaRecvField        = "recv_field"         // 接收字段名
-	MetaRecvSelf         = "recv_self"          // 接收者自身标识
-	MetaFramework        = "framework"          // 框架名
+	MetaDIToken     = "di_token"     // 依赖注入标识令牌
+	MetaProvidesFor = "provides_for" // 为谁提供服务（DI绑定）
+	MetaProvider    = "provider"     // 提供方标识（config/flags）
+	MetaOwnerObject = "owner_object" // 宿主对象名（Kotlin companion）
+	MetaRecvField   = "recv_field"   // 接收字段名
+	MetaRecvSelf    = "recv_self"    // 接收者自身标识
+	MetaFramework   = "framework"    // 框架名
 
 	// 导入/配置
-	MetaImportType       = "import_type"        // 导入类型（C语言include风格）
-	MetaIncludeKind      = "include_kind"       // 包含类型（C语言 include）
-	MetaUsesCGO          = "uses_cgo"           // 是否使用CGO
-	MetaPragmas          = "pragmas"            // Go编译指令列表
-	MetaHostLanguage     = "host_language"      // 宿主语言（Databricks notebook）
+	MetaImportType   = "import_type"   // 导入类型（C语言include风格）
+	MetaIncludeKind  = "include_kind"  // 包含类型（C语言 include）
+	MetaUsesCGO      = "uses_cgo"      // 是否使用CGO
+	MetaPragmas      = "pragmas"       // Go编译指令列表
+	MetaHostLanguage = "host_language" // 宿主语言（Databricks notebook）
 
 	// 函数/方法修饰
-	MetaFnValueName      = "fn_value_name"      // 函数值名（回调候选）
-	MetaFunctionShape    = "function_shape"     // 函数形状（arrow/arrow_field）
-	MetaPrototype        = "prototype"          // 函数原型标记（C语言声明）
-	MetaAttribute        = "attribute"          // 属性标识（dispatch attribute）
+	MetaFnValueName        = "fn_value_name"       // 函数值名（回调候选）
+	MetaFunctionShape      = "function_shape"      // 函数形状（arrow/arrow_field）
+	MetaPrototype          = "prototype"           // 函数原型标记（C语言声明）
+	MetaAttribute          = "attribute"           // 属性标识（dispatch attribute）
 	MetaFrameworkAttribute = "framework_attribute" // 框架属性名（Rust）
 	MetaDispatchAttribute  = "dispatch_attribute"  // 调度属性名
 	MetaDispatchDecorator  = "dispatch_decorator"  // 调度装饰器名
-	MetaMethods          = "methods"            // 接口方法列表
+	MetaMethods            = "methods"             // 接口方法列表
 
 	// 上下文/环境
-	MetaContext          = "context"            // 上下文标识
-	MetaNotebook         = "notebook"           // Notebook标记
-	MetaRaw              = "raw"                // 原始值标记
-	MetaOperation        = "operation"          // 操作类型（通用）
+	MetaContext   = "context"   // 上下文标识
+	MetaNotebook  = "notebook"  // Notebook标记
+	MetaRaw       = "raw"       // 原始值标记
+	MetaOperation = "operation" // 操作类型（通用）
 
 	// 框架特定：Temporal
-	MetaTemporalKind      = "temporal_kind"       // Temporal类型（workflow/activity）
-	MetaTemporalName      = "temporal_name"       // Temporal注册名称
-	MetaTemporalWrapper   = "temporal_wrapper"    // Temporal包装器映射
-	MetaTemporalHandlerKind = "temporal_handler_kind" // Temporal处理器类型
-	MetaTemporalLocal     = "temporal_local"      // Temporal本地调用标记
-	MetaTemporalReturn    = "temporal_return"     // Temporal返回类型
-	MetaTemporalSignalName = "temporal_signal_name" // Temporal信号名
-	MetaTemporalNameOrigin = "temporal_name_origin" // Temporal名称来源
-	MetaTemporalEnvKey    = "temporal_env_key"    // Temporal环境变量键
-	MetaTemporalEnvSource          = "temporal_env_source"           // Temporal环境变量来源
-	MetaTemporalRegisteredName     = "temporal_registered_name"     // Temporal注册选项中覆盖的名称
-	MetaTemporalRegisterPlural     = "temporal_register_plural"     // Temporal批量注册标记
+	MetaTemporalKind           = "temporal_kind"            // Temporal类型（workflow/activity）
+	MetaTemporalName           = "temporal_name"            // Temporal注册名称
+	MetaTemporalWrapper        = "temporal_wrapper"         // Temporal包装器映射
+	MetaTemporalHandlerKind    = "temporal_handler_kind"    // Temporal处理器类型
+	MetaTemporalLocal          = "temporal_local"           // Temporal本地调用标记
+	MetaTemporalReturn         = "temporal_return"          // Temporal返回类型
+	MetaTemporalSignalName     = "temporal_signal_name"     // Temporal信号名
+	MetaTemporalNameOrigin     = "temporal_name_origin"     // Temporal名称来源
+	MetaTemporalEnvKey         = "temporal_env_key"         // Temporal环境变量键
+	MetaTemporalEnvSource      = "temporal_env_source"      // Temporal环境变量来源
+	MetaTemporalRegisteredName = "temporal_registered_name" // Temporal注册选项中覆盖的名称
+	MetaTemporalRegisterPlural = "temporal_register_plural" // Temporal批量注册标记
 
 	// 框架特定：gRPC
 	MetaGRPCService         = "grpc_service"          // gRPC服务名
@@ -165,14 +165,14 @@ const (
 
 	// 框架特定：ASP.NET / EF Core
 	MetaAspnetController = "aspnet_controller" // ASP.NET控制器标记
-	MetaEFCoreDbContext  = "efcore_dbcontext"   // EF Core数据库上下文标记
-	MetaEFCoreEntity    = "efcore_entity"      // EF Core实体标记
-	MetaEntityType      = "entity_type"        // 实体类型
+	MetaEFCoreDbContext  = "efcore_dbcontext"  // EF Core数据库上下文标记
+	MetaEFCoreEntity     = "efcore_entity"     // EF Core实体标记
+	MetaEntityType       = "entity_type"       // 实体类型
 
 	// 框架特定：Spring
 	MetaSpringBean       = "spring_bean"        // Spring Bean标记
 	MetaSpringEntity     = "spring_entity"      // Spring实体标记
-	MetaSpringConfigKeys = "spring_config_keys"  // Spring配置键列表
+	MetaSpringConfigKeys = "spring_config_keys" // Spring配置键列表
 
 	// 框架特定：Gin
 	MetaGinDispatcher = "gin_dispatcher" // Gin路由分发器标记
@@ -198,5 +198,5 @@ const (
 	MetaFabricNative    = "fabric_native"    // Fabric原生标记
 
 	// 其他
-	MetaSourceAttr = "source_attr"   // 来源属性
+	MetaSourceAttr = "source_attr" // 来源属性
 )

@@ -44,7 +44,7 @@ class User(Base):
 
 	var modelEdge bool
 	for _, e := range result.Edges {
-		if e.Kind == basetypes.EdgeModelsTable && strings.Contains(string(e.From), "User") {
+		if e.Kind == basetypes.EdgeModelsTable && strings.Contains(e.From, "User") {
 			modelEdge = true
 			if e.Meta["orm"] != "sqlalchemy" {
 				t.Fatalf("expected orm=sqlalchemy, got %v", e.Meta["orm"])
@@ -122,7 +122,7 @@ class Article(models.Model):
 
 	var modelEdge bool
 	for _, e := range result.Edges {
-		if e.Kind == basetypes.EdgeModelsTable && strings.Contains(string(e.From), "Article") {
+		if e.Kind == basetypes.EdgeModelsTable && strings.Contains(e.From, "Article") {
 			modelEdge = true
 			if e.Meta["orm"] != "django" {
 				t.Fatalf("expected orm=django, got %v", e.Meta["orm"])

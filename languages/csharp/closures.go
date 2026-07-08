@@ -45,7 +45,7 @@ func emitCSharpClosureNodes(ownerID string, ownerStartLine int, body *sitter.Nod
 		}
 		idx++
 		result.Nodes = append(result.Nodes, &basetypes.Node{
-			ID:        basetypes.NodeString(closureID),
+			ID:        closureID,
 			Kind:      basetypes.KindClosure,
 			Name:      "closure@" + strconv.Itoa(startLine),
 			FilePath:  filePath,
@@ -55,8 +55,8 @@ func emitCSharpClosureNodes(ownerID string, ownerStartLine int, body *sitter.Nod
 			Meta:      map[string]any{basetypes.MetaIsClosure: true},
 		})
 		result.Edges = append(result.Edges, &basetypes.Edge{
-			From:       basetypes.NodeString(closureID),
-			To:         basetypes.NodeString(ownerID),
+			From:       closureID,
+			To:         ownerID,
 			Kind:       basetypes.EdgeMemberOf,
 			SourceFile: filePath,
 			Line:       startLine,

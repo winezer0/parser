@@ -172,7 +172,7 @@ func (p *ExtractPipeline) Run(filePath string, src []byte) (*basetypes.Extractio
 		Tree: NewParseTree(tree, src, p.handler.Language()),
 	}
 	fileNode := &basetypes.Node{
-		ID:        basetypes.NodeString(filePath),
+		ID:        filePath,
 		Kind:      basetypes.KindFile,
 		Name:      filePath,
 		FilePath:  filePath,

@@ -40,7 +40,7 @@ func emitCSharpWrites(filePath string, src []byte, root *sitter.Node, result *ba
 			return
 		}
 		edge := basetypes.MakeEdge(
-			basetypes.NodeString(callerID),
+			callerID,
 			basetypes.ToNode{ID: field.id, IsResolved: true},
 			basetypes.EdgeWrites,
 			filePath,

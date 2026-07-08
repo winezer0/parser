@@ -58,7 +58,7 @@ func TestExtractUnresolvedCallEdgeArgCount(t *testing.T) {
 	}
 
 	for _, edge := range result.Edges {
-		if edge.Kind == basetypes.EdgeCalls && edge.From == findCppFuncNodeID(result, "run") && string(edge.To) == string(basetypes.MakeToNodeUNRESOLVED("ping").ToNodeID()) {
+		if edge.Kind == basetypes.EdgeCalls && edge.From == findCppFuncNodeID(result, "run") && edge.To == basetypes.MakeToNodeUNRESOLVED("ping").ToNodeID() {
 			if edge.ArgCount == nil || *edge.ArgCount != 2 {
 				t.Fatalf("expected unresolved edge arg count 2, got %#v", edge.ArgCount)
 			}
@@ -202,7 +202,7 @@ void run() {
 	}
 	funcRanges := buildFuncRanges(result)
 	tenv := buildCppLocalTypeEnvs(root, src, funcRanges)
-	runID := string(findCppFuncNodeID(result, "run"))
+	runID := findCppFuncNodeID(result, "run")
 	if tenv[runID]["user"] != "User" {
 		t.Fatalf("expected type env user=User, got %#v", tenv[runID])
 	}
@@ -305,7 +305,7 @@ void run() {
 
 	funcID := findCppFuncNodeID(result, "run")
 	for _, edge := range result.Edges {
-		if edge.Kind == basetypes.EdgeCalls && edge.From == funcID && string(edge.To) == string(basetypes.MakeToNodeNEW("Foo").ToNodeID()) {
+		if edge.Kind == basetypes.EdgeCalls && edge.From == funcID && edge.To == basetypes.MakeToNodeNEW("Foo").ToNodeID() {
 			if edge.ArgCount == nil || *edge.ArgCount != 2 {
 				t.Fatalf("expected new expression arg count 2, got %#v", edge.ArgCount)
 			}
@@ -340,7 +340,7 @@ void run() {
 		if edge.Kind != basetypes.EdgeCalls || edge.From != funcID {
 			continue
 		}
-		if string(edge.To) == string(basetypes.MakeToNodeNEW("Foo").ToNodeID()) {
+		if edge.To == basetypes.MakeToNodeNEW("Foo").ToNodeID() {
 			if edge.ArgCount != nil && *edge.ArgCount == 0 {
 				foundZeroArg = true
 			}
@@ -357,7 +357,7 @@ void run() {
 	}
 }
 
-func findCppFuncNodeID(result *basetypes.ExtractionResult, name string) basetypes.NodeString {
+func findCppFuncNodeID(result *basetypes.ExtractionResult, name string) string {
 	for _, n := range result.Nodes {
 		if n != nil && n.Kind == basetypes.KindFunction && n.Name == name {
 			return n.ID
@@ -366,7 +366,7 @@ func findCppFuncNodeID(result *basetypes.ExtractionResult, name string) basetype
 	return ""
 }
 
-func findCppMethodNodeIDByArity(t *testing.T, result *basetypes.ExtractionResult, receiver, methodName string, arity int) basetypes.NodeString {
+func findCppMethodNodeIDByArity(t *testing.T, result *basetypes.ExtractionResult, receiver, methodName string, arity int) string {
 	t.Helper()
 	for _, node := range result.Nodes {
 		if node == nil || node.Kind != basetypes.KindMethod || node.Name != methodName {

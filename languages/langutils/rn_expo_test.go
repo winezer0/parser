@@ -12,7 +12,7 @@ func TestMineRNNativeEmitsObjC(t *testing.T) {
 }`)
 	result := &basetypes.ExtractionResult{}
 	result.Nodes = append(result.Nodes, &basetypes.Node{
-		ID: basetypes.NodeString("RCTModule.m"), Kind: basetypes.KindFile,
+		ID: "RCTModule.m", Kind: basetypes.KindFile,
 		Name: "RCTModule.m", FilePath: "RCTModule.m",
 	})
 	em := basetypes.NewNodeEmitter("RCTModule.m", "RCTModule.m", "objc", result)
@@ -40,7 +40,7 @@ func TestMineRNNativeEmitsSwift(t *testing.T) {
 }`)
 	result := &basetypes.ExtractionResult{}
 	result.Nodes = append(result.Nodes, &basetypes.Node{
-		ID: basetypes.NodeString("RCTModule.swift"), Kind: basetypes.KindFile,
+		ID: "RCTModule.swift", Kind: basetypes.KindFile,
 		Name: "RCTModule.swift", FilePath: "RCTModule.swift",
 	})
 	em := basetypes.NewNodeEmitter("RCTModule.swift", "RCTModule.swift", "swift", result)
@@ -113,7 +113,7 @@ func TestEmitExpoModuleNodes(t *testing.T) {
 	result := &basetypes.ExtractionResult{}
 	fileID := "MyModule.swift"
 	result.Nodes = append(result.Nodes, &basetypes.Node{
-		ID: basetypes.NodeString(fileID), Kind: basetypes.KindFile,
+		ID: fileID, Kind: basetypes.KindFile,
 		Name: fileID, FilePath: fileID,
 	})
 	seen := make(map[string]bool)
@@ -142,7 +142,7 @@ func TestEmitExpoModuleNodes_Dedup(t *testing.T) {
 	result := &basetypes.ExtractionResult{}
 	fileID := "Test.swift"
 	result.Nodes = append(result.Nodes, &basetypes.Node{
-		ID: basetypes.NodeString(fileID), Kind: basetypes.KindFile,
+		ID: fileID, Kind: basetypes.KindFile,
 		Name: fileID, FilePath: fileID,
 	})
 	seen := make(map[string]bool)

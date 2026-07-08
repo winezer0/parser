@@ -26,7 +26,7 @@ func TestTypeScriptDataflow_ParamFlowsToLocal(t *testing.T) {
 
 	found := false
 	for _, edge := range flows {
-		if strings.Contains(string(edge.From), "::[input]::[") && strings.Contains(string(edge.To), "::[value]::[") {
+		if strings.Contains(edge.From, "::[input]::[") && strings.Contains(edge.To, "::[value]::[") {
 			found = true
 			break
 		}
@@ -57,8 +57,8 @@ func TestTypeScriptDataflow_ChainedAssignments(t *testing.T) {
 
 	var hasInputToA, hasAToB, hasBToC bool
 	for _, edge := range flows {
-		from := string(edge.From)
-		to := string(edge.To)
+		from := edge.From
+		to := edge.To
 		if strings.Contains(from, "::[input]::[") && strings.Contains(to, "::[a]::[") {
 			hasInputToA = true
 		}
@@ -90,8 +90,8 @@ func TestTypeScriptDataflow_AugmentedAssignmentFlowsToLocal(t *testing.T) {
 	flows := tsEdgesOfKind(result.Edges, basetypes.EdgeValueFlow)
 	var hasInputToName, hasNameToName, hasSuffixToName bool
 	for _, edge := range flows {
-		from := string(edge.From)
-		to := string(edge.To)
+		from := edge.From
+		to := edge.To
 		if strings.Contains(from, "::[input]::[") && strings.Contains(to, "::[name]::[") {
 			hasInputToName = true
 		}
@@ -125,7 +125,7 @@ async function driver(input: string) {
 	flows := tsEdgesOfKind(result.Edges, basetypes.EdgeValueFlow)
 	var hasCallToValue bool
 	for _, edge := range flows {
-		if strings.Contains(string(edge.From), "UNRS::[function]::[source]") && strings.Contains(string(edge.To), "::[value]::[") {
+		if strings.Contains(edge.From, "UNRS::[function]::[source]") && strings.Contains(edge.To, "::[value]::[") {
 			hasCallToValue = true
 			break
 		}
@@ -137,7 +137,7 @@ async function driver(input: string) {
 	rets := tsEdgesOfKind(result.Edges, basetypes.EdgeReturnsTo)
 	var hasReturnsTo bool
 	for _, edge := range rets {
-		if strings.Contains(string(edge.To), "::[value]::[") {
+		if strings.Contains(edge.To, "::[value]::[") {
 			if callee, ok := edge.Meta[basetypes.MetaCalleeTarget].(string); ok && strings.Contains(callee, "source") {
 				hasReturnsTo = true
 				break
@@ -164,7 +164,7 @@ func TestTypeScriptDataflow_AsExpressionFlowsToLocal(t *testing.T) {
 	flows := tsEdgesOfKind(result.Edges, basetypes.EdgeValueFlow)
 	var hasInputToValue bool
 	for _, edge := range flows {
-		if strings.Contains(string(edge.From), "::[input]::[") && strings.Contains(string(edge.To), "::[value]::[") {
+		if strings.Contains(edge.From, "::[input]::[") && strings.Contains(edge.To, "::[value]::[") {
 			hasInputToValue = true
 			break
 		}
@@ -189,7 +189,7 @@ func TestTypeScriptDataflow_TypeAssertionFlowsToLocal(t *testing.T) {
 	flows := tsEdgesOfKind(result.Edges, basetypes.EdgeValueFlow)
 	var hasInputToValue bool
 	for _, edge := range flows {
-		if strings.Contains(string(edge.From), "::[input]::[") && strings.Contains(string(edge.To), "::[value]::[") {
+		if strings.Contains(edge.From, "::[input]::[") && strings.Contains(edge.To, "::[value]::[") {
 			hasInputToValue = true
 			break
 		}
@@ -214,7 +214,7 @@ func TestTypeScriptDataflow_NonNullExpressionFlowsToLocal(t *testing.T) {
 	flows := tsEdgesOfKind(result.Edges, basetypes.EdgeValueFlow)
 	var hasInputToValue bool
 	for _, edge := range flows {
-		if strings.Contains(string(edge.From), "::[input]::[") && strings.Contains(string(edge.To), "::[value]::[") {
+		if strings.Contains(edge.From, "::[input]::[") && strings.Contains(edge.To, "::[value]::[") {
 			hasInputToValue = true
 			break
 		}
@@ -239,7 +239,7 @@ func TestTypeScriptDataflow_SatisfiesExpressionFlowsToLocal(t *testing.T) {
 	flows := tsEdgesOfKind(result.Edges, basetypes.EdgeValueFlow)
 	var hasInputToValue bool
 	for _, edge := range flows {
-		if strings.Contains(string(edge.From), "::[input]::[") && strings.Contains(string(edge.To), "::[value]::[") {
+		if strings.Contains(edge.From, "::[input]::[") && strings.Contains(edge.To, "::[value]::[") {
 			hasInputToValue = true
 			break
 		}
@@ -267,7 +267,7 @@ function driver(input: string) {
 	flows := tsEdgesOfKind(result.Edges, basetypes.EdgeValueFlow)
 	var hasCallToValue bool
 	for _, edge := range flows {
-		if strings.Contains(string(edge.From), "UNRS::[function]::[source]") && strings.Contains(string(edge.To), "::[value]::[") {
+		if strings.Contains(edge.From, "UNRS::[function]::[source]") && strings.Contains(edge.To, "::[value]::[") {
 			hasCallToValue = true
 			break
 		}
@@ -293,7 +293,7 @@ function driver() {
 	rets := tsEdgesOfKind(result.Edges, basetypes.EdgeReturnsTo)
 	var hasReturnsTo bool
 	for _, edge := range rets {
-		if strings.Contains(string(edge.To), "::[value]::[") {
+		if strings.Contains(edge.To, "::[value]::[") {
 			if callee, ok := edge.Meta[basetypes.MetaCalleeTarget].(string); ok && strings.Contains(callee, "source") {
 				hasReturnsTo = true
 				break
@@ -321,7 +321,7 @@ function driver() {
 	rets := tsEdgesOfKind(result.Edges, basetypes.EdgeReturnsTo)
 	var hasReturnsTo bool
 	for _, edge := range rets {
-		if strings.Contains(string(edge.To), "::[value]::[") {
+		if strings.Contains(edge.To, "::[value]::[") {
 			if callee, ok := edge.Meta[basetypes.MetaCalleeTarget].(string); ok && strings.Contains(callee, "source") {
 				hasReturnsTo = true
 				break
@@ -349,7 +349,7 @@ function driver() {
 	rets := tsEdgesOfKind(result.Edges, basetypes.EdgeReturnsTo)
 	var hasReturnsTo bool
 	for _, edge := range rets {
-		if strings.Contains(string(edge.To), "::[value]::[") {
+		if strings.Contains(edge.To, "::[value]::[") {
 			if callee, ok := edge.Meta[basetypes.MetaCalleeTarget].(string); ok && strings.Contains(callee, "source") {
 				hasReturnsTo = true
 				break
@@ -376,8 +376,8 @@ func TestTypeScriptDataflow_TernaryExpressionFlowsBothBranchesToLocal(t *testing
 	flows := tsEdgesOfKind(result.Edges, basetypes.EdgeValueFlow)
 	var hasLeftToValue, hasRightToValue bool
 	for _, edge := range flows {
-		from := string(edge.From)
-		to := string(edge.To)
+		from := edge.From
+		to := edge.To
 		if strings.Contains(from, "::[left]::[") && strings.Contains(to, "::[value]::[") {
 			hasLeftToValue = true
 		}
@@ -405,8 +405,8 @@ func TestTypeScriptDataflow_BinaryPlusFlowsBothSidesToLocal(t *testing.T) {
 	flows := tsEdgesOfKind(result.Edges, basetypes.EdgeValueFlow)
 	var hasLeftToValue, hasRightToValue bool
 	for _, edge := range flows {
-		from := string(edge.From)
-		to := string(edge.To)
+		from := edge.From
+		to := edge.To
 		if strings.Contains(from, "::[left]::[") && strings.Contains(to, "::[value]::[") {
 			hasLeftToValue = true
 		}
@@ -434,8 +434,8 @@ func TestTypeScriptDataflow_BinaryNullishCoalescingFlowsBothSidesToLocal(t *test
 	flows := tsEdgesOfKind(result.Edges, basetypes.EdgeValueFlow)
 	var hasLeftToValue, hasRightToValue bool
 	for _, edge := range flows {
-		from := string(edge.From)
-		to := string(edge.To)
+		from := edge.From
+		to := edge.To
 		if strings.Contains(from, "::[left]::[") && strings.Contains(to, "::[value]::[") {
 			hasLeftToValue = true
 		}
@@ -462,8 +462,8 @@ func TestTypeScriptDataflow_BinaryComparisonDoesNotFlowToLocal(t *testing.T) {
 
 	flows := tsEdgesOfKind(result.Edges, basetypes.EdgeValueFlow)
 	for _, edge := range flows {
-		from := string(edge.From)
-		to := string(edge.To)
+		from := edge.From
+		to := edge.To
 		if strings.Contains(to, "::[value]::[") && (strings.Contains(from, "::[left]::[") || strings.Contains(from, "::[right]::[")) {
 			t.Fatalf("unexpected comparison flow into local value: %s -> %s", from, to)
 		}
@@ -485,7 +485,7 @@ func TestTypeScriptDataflow_UnaryBangFlowsToLocal(t *testing.T) {
 	flows := tsEdgesOfKind(result.Edges, basetypes.EdgeValueFlow)
 	var hasInputToValue bool
 	for _, edge := range flows {
-		if strings.Contains(string(edge.From), "::[input]::[") && strings.Contains(string(edge.To), "::[value]::[") {
+		if strings.Contains(edge.From, "::[input]::[") && strings.Contains(edge.To, "::[value]::[") {
 			hasInputToValue = true
 			break
 		}
@@ -509,8 +509,8 @@ func TestTypeScriptDataflow_UnaryTypeofDoesNotFlowToLocal(t *testing.T) {
 
 	flows := tsEdgesOfKind(result.Edges, basetypes.EdgeValueFlow)
 	for _, edge := range flows {
-		from := string(edge.From)
-		to := string(edge.To)
+		from := edge.From
+		to := edge.To
 		if strings.Contains(to, "::[value]::[") && strings.Contains(from, "::[input]::[") {
 			t.Fatalf("unexpected typeof flow into local value: %s -> %s", from, to)
 		}
@@ -532,8 +532,8 @@ func TestTypeScriptDataflow_ArrayLiteralFlowsElementsToLocal(t *testing.T) {
 	flows := tsEdgesOfKind(result.Edges, basetypes.EdgeValueFlow)
 	var hasLeftToValue, hasRightToValue bool
 	for _, edge := range flows {
-		from := string(edge.From)
-		to := string(edge.To)
+		from := edge.From
+		to := edge.To
 		if strings.Contains(from, "::[left]::[") && strings.Contains(to, "::[value]::[") {
 			hasLeftToValue = true
 		}
@@ -561,8 +561,8 @@ func TestTypeScriptDataflow_ObjectLiteralFlowsValuesToLocal(t *testing.T) {
 	flows := tsEdgesOfKind(result.Edges, basetypes.EdgeValueFlow)
 	var hasLeftToValue, hasRightToValue bool
 	for _, edge := range flows {
-		from := string(edge.From)
-		to := string(edge.To)
+		from := edge.From
+		to := edge.To
 		if strings.Contains(from, "::[left]::[") && strings.Contains(to, "::[value]::[") {
 			hasLeftToValue = true
 		}
@@ -590,7 +590,7 @@ func TestTypeScriptDataflow_SpreadElementFlowsIntoAggregate(t *testing.T) {
 	flows := tsEdgesOfKind(result.Edges, basetypes.EdgeValueFlow)
 	var hasInputToValue bool
 	for _, edge := range flows {
-		if strings.Contains(string(edge.From), "::[input]::[") && strings.Contains(string(edge.To), "::[value]::[") {
+		if strings.Contains(edge.From, "::[input]::[") && strings.Contains(edge.To, "::[value]::[") {
 			hasInputToValue = true
 			break
 		}
@@ -611,8 +611,8 @@ func TestTypeScriptDataflow_TemplateStringFlowsSubstitutionsToLocal(t *testing.T
 	flows := tsEdgesOfKind(result.Edges, basetypes.EdgeValueFlow)
 	var hasLeftToValue, hasRightToValue bool
 	for _, edge := range flows {
-		from := string(edge.From)
-		to := string(edge.To)
+		from := edge.From
+		to := edge.To
 		if strings.Contains(from, "::[left]::[") && strings.Contains(to, "::[value]::[") {
 			hasLeftToValue = true
 		}
@@ -640,8 +640,8 @@ func TestTypeScriptDataflow_ArrayDestructuringFlowsToLocals(t *testing.T) {
 	flows := tsEdgesOfKind(result.Edges, basetypes.EdgeValueFlow)
 	var hasInputToFirst, hasInputToSecond bool
 	for _, edge := range flows {
-		from := string(edge.From)
-		to := string(edge.To)
+		from := edge.From
+		to := edge.To
 		if strings.Contains(from, "::[input]::[") && strings.Contains(to, "::[first]::[") {
 			hasInputToFirst = true
 		}
@@ -669,8 +669,8 @@ func TestTypeScriptDataflow_ObjectDestructuringFlowsToLocals(t *testing.T) {
 	flows := tsEdgesOfKind(result.Edges, basetypes.EdgeValueFlow)
 	var hasInputToLeft, hasInputToAlias bool
 	for _, edge := range flows {
-		from := string(edge.From)
-		to := string(edge.To)
+		from := edge.From
+		to := edge.To
 		if strings.Contains(from, "::[input]::[") && strings.Contains(to, "::[left]::[") {
 			hasInputToLeft = true
 		}
@@ -700,7 +700,7 @@ function driver() {
 	rets := tsEdgesOfKind(result.Edges, basetypes.EdgeReturnsTo)
 	var hasFirst, hasSecond bool
 	for _, edge := range rets {
-		to := string(edge.To)
+		to := edge.To
 		callee, _ := edge.Meta[basetypes.MetaCalleeTarget].(string)
 		if !strings.Contains(callee, "source") {
 			continue
@@ -731,10 +731,10 @@ func TestTypeScriptDataflow_ObjectParamDestructuringFlows(t *testing.T) {
 	var hasParamName bool
 	var hasParamVersion bool
 	for _, n := range result.Nodes {
-		if n.Kind == basetypes.KindParam && strings.Contains(string(n.ID), "::[name]::[") {
+		if n.Kind == basetypes.KindParam && strings.Contains(n.ID, "::[name]::[") {
 			hasParamName = true
 		}
-		if n.Kind == basetypes.KindParam && strings.Contains(string(n.ID), "::[version]::[") {
+		if n.Kind == basetypes.KindParam && strings.Contains(n.ID, "::[version]::[") {
 			hasParamVersion = true
 		}
 	}
@@ -748,8 +748,8 @@ func TestTypeScriptDataflow_ObjectParamDestructuringFlows(t *testing.T) {
 	flows := tsEdgesOfKind(result.Edges, basetypes.EdgeValueFlow)
 	var hasParamToLocal bool
 	for _, edge := range flows {
-		from := string(edge.From)
-		to := string(edge.To)
+		from := edge.From
+		to := edge.To
 		if strings.Contains(from, "::[name]::[") && strings.Contains(to, "::[x]::[") {
 			hasParamToLocal = true
 		}
@@ -774,10 +774,10 @@ func TestTypeScriptDataflow_ArrayParamDestructuringFlows(t *testing.T) {
 	var hasParamFirst bool
 	var hasParamSecond bool
 	for _, n := range result.Nodes {
-		if n.Kind == basetypes.KindParam && strings.Contains(string(n.ID), "::[first]::[") {
+		if n.Kind == basetypes.KindParam && strings.Contains(n.ID, "::[first]::[") {
 			hasParamFirst = true
 		}
-		if n.Kind == basetypes.KindParam && strings.Contains(string(n.ID), "::[second]::[") {
+		if n.Kind == basetypes.KindParam && strings.Contains(n.ID, "::[second]::[") {
 			hasParamSecond = true
 		}
 	}
@@ -791,8 +791,8 @@ func TestTypeScriptDataflow_ArrayParamDestructuringFlows(t *testing.T) {
 	flows := tsEdgesOfKind(result.Edges, basetypes.EdgeValueFlow)
 	var hasFirstFlow, hasSecondFlow bool
 	for _, edge := range flows {
-		from := string(edge.From)
-		to := string(edge.To)
+		from := edge.From
+		to := edge.To
 		if strings.Contains(from, "::[first]::[") && strings.Contains(to, "::[a]::[") {
 			hasFirstFlow = true
 		}
@@ -821,7 +821,7 @@ func TestTypeScriptDataflow_NestedParamDestructuringNodes(t *testing.T) {
 
 	var hasValueParam bool
 	for _, n := range result.Nodes {
-		if n.Kind == basetypes.KindParam && strings.Contains(string(n.ID), "::[value]::[") {
+		if n.Kind == basetypes.KindParam && strings.Contains(n.ID, "::[value]::[") {
 			hasValueParam = true
 		}
 	}
@@ -832,7 +832,7 @@ func TestTypeScriptDataflow_NestedParamDestructuringNodes(t *testing.T) {
 	flows := tsEdgesOfKind(result.Edges, basetypes.EdgeValueFlow)
 	var hasFlow bool
 	for _, edge := range flows {
-		to := string(edge.To)
+		to := edge.To
 		if strings.Contains(to, "::[x]::[") {
 			hasFlow = true
 			break
@@ -863,7 +863,7 @@ function driver(input: string) {
 
 	found := false
 	for _, edge := range args {
-		if strings.Contains(string(edge.From), "::[input]::[") && strings.Contains(string(edge.To), "[sink]") {
+		if strings.Contains(edge.From, "::[input]::[") && strings.Contains(edge.To, "[sink]") {
 			found = true
 			break
 		}
@@ -893,7 +893,7 @@ function driver() {
 
 	found := false
 	for _, edge := range rets {
-		if strings.Contains(string(edge.To), "::[result]::[") {
+		if strings.Contains(edge.To, "::[result]::[") {
 			if callee, ok := edge.Meta[basetypes.MetaCalleeTarget].(string); ok && strings.Contains(callee, "source") {
 				found = true
 				break
@@ -1047,7 +1047,7 @@ func TestTypeScriptDataflow_ReadsThisFieldIntoLocalValueFlow(t *testing.T) {
 	}
 	var hasFieldToValue bool
 	for _, edge := range tsEdgesOfKind(result.Edges, basetypes.EdgeValueFlow) {
-		if string(edge.From) == string(fieldID) && strings.Contains(string(edge.To), "::[value]::[") {
+		if edge.From == fieldID && strings.Contains(edge.To, "::[value]::[") {
 			hasFieldToValue = true
 			break
 		}
@@ -1079,7 +1079,7 @@ function pick(user: User) {
 	}
 	var hasFieldToValue bool
 	for _, edge := range tsEdgesOfKind(result.Edges, basetypes.EdgeValueFlow) {
-		if string(edge.From) == string(fieldID) && strings.Contains(string(edge.To), "::[value]::[") {
+		if edge.From == fieldID && strings.Contains(edge.To, "::[value]::[") {
 			hasFieldToValue = true
 			break
 		}
@@ -1249,7 +1249,7 @@ func tsEdgesOfKind(edges []*basetypes.Edge, kind basetypes.EdgeKind) []*basetype
 	return out
 }
 
-func tsFindFieldNodeID(result *basetypes.ExtractionResult, receiver, name string) basetypes.NodeString {
+func tsFindFieldNodeID(result *basetypes.ExtractionResult, receiver, name string) string {
 	for _, node := range result.Nodes {
 		if node.Kind != basetypes.KindField || node.Name != name {
 			continue
@@ -1265,7 +1265,7 @@ func paramNodeIDs(result *basetypes.ExtractionResult) []string {
 	var out []string
 	for _, n := range result.Nodes {
 		if n.Kind == basetypes.KindParam {
-			out = append(out, string(n.ID))
+			out = append(out, n.ID)
 		}
 	}
 	return out
@@ -1275,7 +1275,7 @@ func flowSummary(result *basetypes.ExtractionResult) []string {
 	var out []string
 	for _, e := range result.Edges {
 		if e.Kind == basetypes.EdgeValueFlow {
-			out = append(out, string(e.From)+" → "+string(e.To))
+			out = append(out, e.From+" → "+e.To)
 		}
 	}
 	return out

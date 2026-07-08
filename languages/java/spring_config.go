@@ -40,7 +40,7 @@ func mineSpringConfigReads(src []byte, result *basetypes.ExtractionResult) {
 	var types []typeRange
 	for _, n := range result.Nodes {
 		if n.Kind == basetypes.KindType || n.Kind == basetypes.KindInterface {
-			types = append(types, typeRange{string(n.ID), n.StartLine, n.EndLine})
+			types = append(types, typeRange{n.ID, n.StartLine, n.EndLine})
 		}
 	}
 	if len(types) == 0 {
@@ -48,7 +48,7 @@ func mineSpringConfigReads(src []byte, result *basetypes.ExtractionResult) {
 	}
 	nodeByID := map[string]*basetypes.Node{}
 	for _, n := range result.Nodes {
-		nodeByID[string(n.ID)] = n
+		nodeByID[n.ID] = n
 	}
 
 	// enclosingType 返回包含给定行号的类型

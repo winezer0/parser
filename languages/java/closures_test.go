@@ -31,8 +31,8 @@ func TestJavaClosureNode(t *testing.T) {
 	if closureNode == nil {
 		t.Fatal("expected KindClosure node for lambda expression")
 	}
-	if !strings.Contains(string(closureNode.ID), "#closure@+") {
-		t.Fatalf("closure ID should contain #closure@+, got %s", string(closureNode.ID))
+	if !strings.Contains(closureNode.ID, "#closure@+") {
+		t.Fatalf("closure ID should contain #closure@+, got %s", closureNode.ID)
 	}
 	if closureNode.Meta == nil || closureNode.Meta[basetypes.MetaIsClosure] != true {
 		t.Fatalf("expected is_closure meta on closure node")
@@ -53,7 +53,7 @@ func TestJavaClosureMemberOf(t *testing.T) {
 		t.Fatal(err)
 	}
 
-	var closureID basetypes.NodeString
+	var closureID string
 	for _, n := range result.Nodes {
 		if n.Kind == basetypes.KindClosure {
 			closureID = n.ID
@@ -66,7 +66,7 @@ func TestJavaClosureMemberOf(t *testing.T) {
 
 	var found bool
 	for _, e := range result.Edges {
-		if e.Kind == basetypes.EdgeMemberOf && e.From == closureID && strings.Contains(string(e.To), "run") {
+		if e.Kind == basetypes.EdgeMemberOf && e.From == closureID && strings.Contains(e.To, "run") {
 			found = true
 			break
 		}

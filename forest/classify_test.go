@@ -11,7 +11,7 @@ import (
 func TestParseNodeName(t *testing.T) {
 	tests := []struct {
 		name string
-		id   basetypes.NodeString
+		id   string
 		want string
 	}{
 		{"NODE:: format", basetypes.BuildNodeID("foo.rs", 10, 0, basetypes.KindFunction, "add"), "add"},

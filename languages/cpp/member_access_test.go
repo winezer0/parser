@@ -18,8 +18,8 @@ public:
 		t.Fatal(err)
 	}
 
-	fieldID := basetypes.NodeString("")
-	classID := basetypes.NodeString("")
+	fieldID := ""
+	classID := ""
 	for _, node := range result.Nodes {
 		if node.Kind == basetypes.KindField && node.Name == "age" {
 			fieldID = node.ID
@@ -66,7 +66,7 @@ void run() {
 	}
 
 	callerID := findTestCppFuncID(result, "run")
-	fieldID := basetypes.NodeString("")
+	fieldID := ""
 	for _, node := range result.Nodes {
 		if node.Kind == basetypes.KindField && node.Name == "age" {
 			fieldID = node.ID
@@ -104,7 +104,7 @@ void run() {
 	}
 
 	callerID := findTestCppFuncID(result, "run")
-	fieldID := basetypes.NodeString("")
+	fieldID := ""
 	for _, node := range result.Nodes {
 		if node.Kind == basetypes.KindField && node.Name == "age" {
 			fieldID = node.ID
@@ -149,7 +149,7 @@ void run() {
 	}
 
 	callerID := findTestCppFuncID(result, "run")
-	fieldID := basetypes.NodeString("")
+	fieldID := ""
 	for _, node := range result.Nodes {
 		if node.Kind == basetypes.KindField && node.Name == "age" {
 			fieldID = node.ID
@@ -169,7 +169,7 @@ void run() {
 	t.Fatal("expected chained read edge from run to User.age")
 }
 
-func findTestCppFuncID(result *basetypes.ExtractionResult, name string) basetypes.NodeString {
+func findTestCppFuncID(result *basetypes.ExtractionResult, name string) string {
 	for _, n := range result.Nodes {
 		if n != nil && n.Kind == basetypes.KindFunction && n.Name == name {
 			return n.ID

@@ -4,7 +4,7 @@ import (
 	"strings"
 
 	"github.com/winezer0/parser/basetypes"
-	prequery2 "github.com/winezer0/parser/prequery"
+	"github.com/winezer0/parser/prequery"
 	sitter "github.com/winezer0/parser/tsitter"
 )
 
@@ -48,10 +48,10 @@ func (e *Extractor) extractByTags(
 	}
 	var calls []pendingCall
 
-	prequery2.EachMatch(e.tagsQ, root, src, func(qr prequery2.QueryResult) {
+	prequery.EachMatch(e.tagsQ, root, src, func(qr prequery.QueryResult) {
 		var (
 			defKind   basetypes.NodeKind
-			defNode   *prequery2.CapturedNode
+			defNode   *prequery.CapturedNode
 			isRefCall bool
 			refLine   int
 		)
@@ -94,19 +94,19 @@ func (e *Extractor) extractByTags(
 	for _, c := range calls {
 		callerID := findEnclosingFunc(ranges, c.line)
 		if callerID == "" {
-			callerID = string(fileNode.ID)
+			callerID = fileNode.ID
 		}
 		// Skip self-edges (e.g. recursive function calling itself).
-		if parseNodeName(basetypes.NodeString(callerID)) == c.name {
+		if parseNodeName(callerID) == c.name {
 			continue
 		}
 		// 启发式过滤：跳过类型签名中的符号引用
 		// 特征：调用无外围函数（归属到文件节点）+ 同一文件内存在同名函数定义且行号接近
-		if callerID == string(fileNode.ID) && isNearDefinition(c.name, c.line, result) {
+		if callerID == fileNode.ID && isNearDefinition(c.name, c.line, result) {
 			continue
 		}
 		result.Edges = append(result.Edges, &basetypes.Edge{
-			From: basetypes.NodeString(callerID), To: basetypes.MakeToNodeUNRESOLVED(c.name).ToNodeID(),
+			From: callerID, To: basetypes.MakeToNodeUNRESOLVED(c.name).ToNodeID(),
 			Kind: basetypes.EdgeCalls, SourceFile: filePath, Line: c.line,
 		})
 	}
@@ -121,7 +121,7 @@ func buildMemberOfFromRanges(result *basetypes.ExtractionResult) {
 	}
 	// 收集容器节点（type/interface/package）的行号区间
 	type containerRange struct {
-		id        basetypes.NodeString
+		id        string
 		startLine int
 		endLine   int
 	}
@@ -152,7 +152,7 @@ func buildMemberOfFromRanges(result *basetypes.ExtractionResult) {
 			continue
 		}
 		// 选择行号区间包含该成员的最内层容器
-		var best *basetypes.NodeString
+		var best *string
 		bestSpan := 0
 		for _, c := range containers {
 			if n.StartLine >= c.startLine && n.EndLine <= c.endLine {
@@ -177,7 +177,7 @@ func buildMemberOfFromRanges(result *basetypes.ExtractionResult) {
 
 // parseNodeName 从统一格式节点 ID 中提取符号名称
 // 统一格式示例：NODE::[function]::[add]::[foo.rs]::[10]::[0]
-func parseNodeName(id basetypes.NodeString) string {
+func parseNodeName(id string) string {
 	tn := basetypes.ParseToNode(id)
 	return tn.Name
 }
@@ -236,8 +236,8 @@ func emitDefinition(
 	fileNode *basetypes.Node,
 	language string,
 	kind basetypes.NodeKind,
-	nameCap *prequery2.CapturedNode,
-	bodyCap *prequery2.CapturedNode,
+	nameCap *prequery.CapturedNode,
+	bodyCap *prequery.CapturedNode,
 	seen map[string]bool,
 	result *basetypes.ExtractionResult,
 ) {
@@ -256,10 +256,10 @@ func emitDefinition(
 	}
 
 	id := basetypes.BuildNodeID(filePath, startLine, 0, kind, name)
-	if seen[string(id)] {
+	if seen[id] {
 		return
 	}
-	seen[string(id)] = true
+	seen[id] = true
 
 	result.Nodes = append(result.Nodes, &basetypes.Node{
 		ID: id, Kind: kind, Name: name,
@@ -267,7 +267,7 @@ func emitDefinition(
 		Language: language,
 	})
 	result.Edges = append(result.Edges, &basetypes.Edge{
-		From: basetypes.NodeString(fileNode.ID), To: id, Kind: basetypes.EdgeDefines,
+		From: fileNode.ID, To: id, Kind: basetypes.EdgeDefines,
 		SourceFile: filePath, Line: startLine,
 	})
 }

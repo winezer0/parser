@@ -9,10 +9,10 @@ import (
 	sitter "github.com/winezer0/parser/tsitter"
 )
 
-type csharpMethodIndex map[string]basetypes.NodeString
+type csharpMethodIndex map[string]string
 
 type csharpMethodInfo struct {
-	id         basetypes.NodeString
+	id         string
 	returnType string
 }
 
@@ -66,7 +66,7 @@ func buildCSharpMethodInfoIndex(result *basetypes.ExtractionResult) csharpMethod
 	return index
 }
 
-func findCSharpMethodNodeID(index csharpMethodIndex, receiverType string, methodName string) basetypes.NodeString {
+func findCSharpMethodNodeID(index csharpMethodIndex, receiverType string, methodName string) string {
 	return index[receiverType+"::"+methodName]
 }
 
@@ -90,7 +90,7 @@ func resolveCSharpReceiverTypeFromText(receiver string, node *sitter.Node, src [
 
 func csharpCallerReceiverType(callerID string, result *basetypes.ExtractionResult) string {
 	for _, node := range result.Nodes {
-		if string(node.ID) != callerID {
+		if node.ID != callerID {
 			continue
 		}
 		receiver, _ := node.Meta[basetypes.MetaReceiver].(string)
@@ -137,7 +137,7 @@ func csharpContainerKind(node *sitter.Node) basetypes.NodeKind {
 	return basetypes.KindType
 }
 
-func csharpContainerID(filePath string, node *sitter.Node, src []byte) basetypes.NodeString {
+func csharpContainerID(filePath string, node *sitter.Node, src []byte) string {
 	name := csharpContainerName(node, src)
 	if name == "" {
 		return ""

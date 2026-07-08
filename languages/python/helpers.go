@@ -81,13 +81,13 @@ func detectPythonORMModel(
 	if tableName == "" {
 		return
 	}
-	tableID := string(basetypes.MakeToNodeDB(tableName, "orm").ToNodeID())
+	tableID := basetypes.MakeToNodeDB(tableName, "orm").ToNodeID()
 	// 表节点去重
 	if pyTableNodeAlreadyEmitted(result, tableID) {
 		return
 	}
 	result.Nodes = append(result.Nodes, &basetypes.Node{
-		ID: basetypes.NodeString(tableID), Kind: basetypes.KindTable, Name: tableName,
+		ID: tableID, Kind: basetypes.KindTable, Name: tableName,
 		FilePath: filePath, StartLine: int(classNode.StartPoint().Row) + 1,
 		EndLine:  int(classNode.EndPoint().Row) + 1,
 		Language: basetypes.LanguagePython,
@@ -98,7 +98,7 @@ func detectPythonORMModel(
 	flavor := pyORMFlavor(bases)
 	line := int(classNode.StartPoint().Row) + 1
 	result.Edges = append(result.Edges, &basetypes.Edge{
-		From: basetypes.NodeString(classID), To: basetypes.NodeString(tableID),
+		From: classID, To: tableID,
 		Kind: basetypes.EdgeModelsTable, SourceFile: filePath, Line: line,
 		Origin: basetypes.OriginASTInferred,
 		Meta: map[string]any{
@@ -292,7 +292,7 @@ func pyClassLooksLikeAbstractBase(name string) bool {
 // pyTableNodeAlreadyEmitted 检查表节点是否已存在
 func pyTableNodeAlreadyEmitted(result *basetypes.ExtractionResult, tableID string) bool {
 	for _, n := range result.Nodes {
-		if n.ID == basetypes.NodeString(tableID) {
+		if n.ID == tableID {
 			return true
 		}
 	}

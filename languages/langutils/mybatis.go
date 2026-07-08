@@ -23,24 +23,24 @@ var myBatisStatementElems = map[string]bool{
 
 // myBatisNodeID 生成 MyBatis 节点 ID（统一 ToNode 格式）
 func myBatisNodeID(namespace, id string, kind basetypes.NodeKind) string {
-	return string(basetypes.ToNode{
+	return basetypes.ToNode{
 		NodeKind:   kind,
 		Name:       id,
 		Package:    namespace,
 		Language:   "mybatis",
 		IsResolved: true,
-	}.ToNodeID())
+	}.ToNodeID()
 }
 
 // myBatisUnresolvedRefID 生成 MyBatis 未解析引用 ID（统一 ToNode 格式）
 func myBatisUnresolvedRefID(namespace, id string) string {
-	return string(basetypes.ToNode{
+	return basetypes.ToNode{
 		NodeKind:   basetypes.KindFunction,
 		Name:       id,
 		Package:    namespace,
 		QualName:   "mybatis",
 		IsResolved: false,
-	}.ToNodeID())
+	}.ToNodeID()
 }
 
 func IsMyBatisMapper(src []byte) bool {
@@ -68,7 +68,7 @@ func IsMyBatisMapper(src []byte) bool {
 func (e *MyBatisExtractor) Extract(filePath string, src []byte) (*basetypes.ExtractionResult, error) {
 	result := &basetypes.ExtractionResult{}
 	fileNode := &basetypes.Node{
-		ID:       basetypes.NodeString(filePath),
+		ID:       filePath,
 		Kind:     basetypes.KindFile,
 		Name:     path.Base(filePath),
 		FilePath: filePath,
@@ -116,7 +116,7 @@ func (e *MyBatisExtractor) Extract(filePath string, src []byte) (*basetypes.Extr
 			if !seenID["sql:"+fragID] {
 				seenID["sql:"+fragID] = true
 				result.Nodes = append(result.Nodes, &basetypes.Node{
-					ID: basetypes.NodeString(fragNodeID), Kind: basetypes.KindFunction, Name: fragID,
+					ID: fragNodeID, Kind: basetypes.KindFunction, Name: fragID,
 					FilePath:  filePath,
 					StartLine: elemLine, EndLine: elemLine, Language: "mybatis",
 					Meta: map[string]any{
@@ -125,7 +125,7 @@ func (e *MyBatisExtractor) Extract(filePath string, src []byte) (*basetypes.Extr
 					},
 				})
 				result.Edges = append(result.Edges, &basetypes.Edge{
-					From: basetypes.NodeString(filePath), To: basetypes.NodeString(fragNodeID), Kind: basetypes.EdgeDefines,
+					From: filePath, To: fragNodeID, Kind: basetypes.EdgeDefines,
 					SourceFile: filePath, Line: elemLine,
 				})
 			}
@@ -145,7 +145,7 @@ func (e *MyBatisExtractor) Extract(filePath string, src []byte) (*basetypes.Extr
 			}
 			target := myBatisNodeID(ns, id, basetypes.KindFunction)
 			result.Edges = append(result.Edges, &basetypes.Edge{
-				From: basetypes.NodeString(currentStmt), To: basetypes.NodeString(target), Kind: basetypes.EdgeReferences,
+				From: currentStmt, To: target, Kind: basetypes.EdgeReferences,
 				SourceFile: filePath, Line: elemLine,
 				Meta: map[string]any{"via": "mybatis.include", "refid": refid},
 			})
@@ -166,7 +166,7 @@ func (e *MyBatisExtractor) Extract(filePath string, src []byte) (*basetypes.Extr
 
 		stmtNodeID := myBatisNodeID(namespace, stmtID, basetypes.KindMethod)
 		stmt := &basetypes.Node{
-			ID:        basetypes.NodeString(stmtNodeID),
+			ID:        stmtNodeID,
 			Kind:      basetypes.KindMethod,
 			Name:      stmtID,
 			FilePath:  filePath,
@@ -193,13 +193,13 @@ func (e *MyBatisExtractor) Extract(filePath string, src []byte) (*basetypes.Extr
 		currentStmt = stmtNodeID
 
 		result.Edges = append(result.Edges, &basetypes.Edge{
-			From: basetypes.NodeString(filePath), To: basetypes.NodeString(stmtNodeID), Kind: basetypes.EdgeDefines,
+			From: filePath, To: stmtNodeID, Kind: basetypes.EdgeDefines,
 			SourceFile: filePath, Line: startLine,
 		})
 
 		result.Edges = append(result.Edges, &basetypes.Edge{
-			From: basetypes.NodeString(stmtNodeID),
-			To:   basetypes.NodeString(myBatisUnresolvedRefID(namespace, stmtID)),
+			From: stmtNodeID,
+			To:   myBatisUnresolvedRefID(namespace, stmtID),
 			Kind: basetypes.EdgeCalls,
 			Meta: map[string]any{
 				"via":               "mybatis.mapper",

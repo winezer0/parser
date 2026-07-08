@@ -42,13 +42,13 @@ func emitPyCeleryTasks(events []celeryTaskEvent, em *basetypes.NodeEmitter) {
 	}
 	seen := make(map[string]struct{}, len(events))
 	for _, e := range events {
-		taskID := string(basetypes.MakeToNodeEVENT("celery", "task").ToNodeID())
+		taskID := basetypes.MakeToNodeEVENT("celery", "task").ToNodeID()
 		if _, ok := seen[taskID]; ok {
 			continue
 		}
 		seen[taskID] = struct{}{}
 		taskNode := &basetypes.Node{
-			ID:        basetypes.NodeString(taskID),
+			ID:        taskID,
 			Kind:      basetypes.KindEvent,
 			Name:      "celery_task",
 			FilePath:  em.FilePath,

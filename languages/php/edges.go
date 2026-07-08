@@ -9,7 +9,7 @@ import (
 )
 
 // extractPhpExtends 提取继承边
-func (h *PhpHandler) extractPhpExtends(classNode *sitter.Node, src []byte, filePath string, classID basetypes.NodeString, result *basetypes.ExtractionResult) {
+func (h *PhpHandler) extractPhpExtends(classNode *sitter.Node, src []byte, filePath string, classID string, result *basetypes.ExtractionResult) {
 	if classNode == nil {
 		return
 	}
@@ -40,7 +40,7 @@ func (h *PhpHandler) extractPhpExtends(classNode *sitter.Node, src []byte, fileP
 }
 
 // extractPhpImplements 提取实现边
-func (h *PhpHandler) extractPhpImplements(classNode *sitter.Node, src []byte, filePath string, classID basetypes.NodeString, result *basetypes.ExtractionResult) {
+func (h *PhpHandler) extractPhpImplements(classNode *sitter.Node, src []byte, filePath string, classID string, result *basetypes.ExtractionResult) {
 	if classNode == nil {
 		return
 	}
@@ -69,7 +69,7 @@ func (h *PhpHandler) extractPhpImplements(classNode *sitter.Node, src []byte, fi
 }
 
 // extractPhpMembers 提取类成员，返回方法名到 AST 节点的映射
-func (h *PhpHandler) extractPhpMembers(body *sitter.Node, src []byte, em *basetypes.NodeEmitter, ownerName string, ownerID basetypes.NodeString) map[string]*sitter.Node {
+func (h *PhpHandler) extractPhpMembers(body *sitter.Node, src []byte, em *basetypes.NodeEmitter, ownerName string, ownerID string) map[string]*sitter.Node {
 	methodNodes := make(map[string]*sitter.Node)
 	for i := 0; i < int(body.NamedChildCount()); i++ {
 		child := body.NamedChild(i)
@@ -87,7 +87,7 @@ func (h *PhpHandler) extractPhpMembers(body *sitter.Node, src []byte, em *basety
 }
 
 // extractMethod 提取方法
-func (h *PhpHandler) extractMethod(node *sitter.Node, src []byte, em *basetypes.NodeEmitter, ownerName string, ownerID basetypes.NodeString) {
+func (h *PhpHandler) extractMethod(node *sitter.Node, src []byte, em *basetypes.NodeEmitter, ownerName string, ownerID string) {
 	nameNode := node.ChildByFieldName("name")
 	if nameNode == nil {
 		return
@@ -103,14 +103,14 @@ func (h *PhpHandler) extractMethod(node *sitter.Node, src []byte, em *basetypes.
 	em.Result.Nodes = append(em.Result.Nodes, methodNode)
 	em.AddDefinesEdge(id, int(node.StartPoint().Row)+1)
 	em.AddMemberOfEdge(id, ownerID, int(node.StartPoint().Row)+1)
-	emitPHPFunctionShapeSubGraph(string(id), node, src, em.FilePath, int(node.StartPoint().Row)+1, em.Result)
+	emitPHPFunctionShapeSubGraph(id, node, src, em.FilePath, int(node.StartPoint().Row)+1, em.Result)
 	attrs := collectPHPAttributes(node, src)
 	emitPHPAttributeEdges(attrs, id, em.FilePath, em.Result)
 	emitPHPAttributeSemanticEdges(attrs, id, em.FilePath, em.Result)
 }
 
 // extractProperty 提取属性
-func (h *PhpHandler) extractProperty(node *sitter.Node, src []byte, em *basetypes.NodeEmitter, ownerName string, ownerID basetypes.NodeString) {
+func (h *PhpHandler) extractProperty(node *sitter.Node, src []byte, em *basetypes.NodeEmitter, ownerName string, ownerID string) {
 	for i := 0; i < int(node.NamedChildCount()); i++ {
 		pe := node.NamedChild(i)
 		if pe.Type() != "property_element" {

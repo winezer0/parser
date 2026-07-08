@@ -19,14 +19,14 @@ func EmitFabricComponentNodes(src []byte, filePath, language, fileID string, res
 	}
 	component := comp[1]
 	line := LineAt(src, fabricCodegenRe.FindStringIndex(s)[0])
-	id := string(basetypes.BuildNodeID(filePath, line, 0, basetypes.KindType, component))
+	id := basetypes.BuildNodeID(filePath, line, 0, basetypes.KindType, component)
 
 	var events []string
 	for _, m := range fabricEventRe.FindAllStringSubmatch(s, -1) {
 		events = append(events, m[1])
 	}
 	node := &basetypes.Node{
-		ID: basetypes.NodeString(id), Kind: basetypes.KindType, Name: component,
+		ID: id, Kind: basetypes.KindType, Name: component,
 		FilePath: filePath, StartLine: line, EndLine: line,
 		Language: language,
 		Meta:     map[string]any{basetypes.MetaFabricComponent: component},
@@ -36,6 +36,6 @@ func EmitFabricComponentNodes(src []byte, filePath, language, fileID string, res
 	}
 	result.Nodes = append(result.Nodes, node)
 	result.Edges = append(result.Edges, &basetypes.Edge{
-		From: basetypes.NodeString(fileID), To: node.ID, Kind: basetypes.EdgeDefines, SourceFile: filePath, Line: line,
+		From: fileID, To: node.ID, Kind: basetypes.EdgeDefines, SourceFile: filePath, Line: line,
 	})
 }

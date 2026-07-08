@@ -114,7 +114,7 @@ func (w *csFlowWalker) handleCall(node *sitter.Node) {
 	}
 	var calleeToNode basetypes.ToNode
 	if callee.ID != "" {
-		calleeToNode = basetypes.ToNode{ID: basetypes.NodeString(callee.ID), IsResolved: true}
+		calleeToNode = basetypes.ToNode{ID: callee.ID, IsResolved: true}
 	} else {
 		calleeToNode = basetypes.ToNode{ID: basetypes.MakeToNodeCALL(callee.Name).ToNodeID(), IsResolved: true}
 	}
@@ -129,7 +129,7 @@ func (w *csFlowWalker) handleCall(node *sitter.Node) {
 			continue
 		}
 		for _, srcID := range w.exprSources(arg) {
-			edge := basetypes.MakeEdge(basetypes.NodeString(srcID), calleeToNode, basetypes.EdgeArgOf, w.filePath, line)
+			edge := basetypes.MakeEdge(srcID, calleeToNode, basetypes.EdgeArgOf, w.filePath, line)
 			edge.Meta = map[string]any{basetypes.MetaArgIndex: i}
 			w.result.Edges = append(w.result.Edges, edge)
 		}
@@ -152,12 +152,12 @@ func (w *csFlowWalker) handleReturn(node *sitter.Node) {
 		return
 	}
 	line := int(node.StartPoint().Row) + 1
-	ownerNode := basetypes.ToNode{ID: basetypes.NodeString(w.ownerID), IsResolved: true}
+	ownerNode := basetypes.ToNode{ID: w.ownerID, IsResolved: true}
 	for _, srcID := range w.exprSources(expr) {
 		if srcID == "" {
 			continue
 		}
-		w.result.Edges = append(w.result.Edges, basetypes.MakeEdge(basetypes.NodeString(srcID), ownerNode, basetypes.EdgeReturnsTo, w.filePath, line))
+		w.result.Edges = append(w.result.Edges, basetypes.MakeEdge(srcID, ownerNode, basetypes.EdgeReturnsTo, w.filePath, line))
 	}
 }
 
@@ -171,8 +171,8 @@ func (w *csFlowWalker) handleMemberRead(node *sitter.Node) {
 	}
 	line := int(node.StartPoint().Row) + 1
 	edge := basetypes.MakeEdge(
-		basetypes.NodeString(w.ownerID),
-		basetypes.ToNode{ID: basetypes.NodeString(fieldID), IsResolved: true},
+		w.ownerID,
+		basetypes.ToNode{ID: fieldID, IsResolved: true},
 		basetypes.EdgeReads,
 		w.filePath,
 		line,

@@ -174,7 +174,7 @@ func Track(client interface{}) {
 
 func TestGoStrings_StringNodeID(t *testing.T) {
 	result := goStringNodeID("metric", "api.calls")
-	expected := string(basetypes.MakeToNodeSTR("metric", "api.calls").ToNodeID())
+	expected := basetypes.MakeToNodeSTR("metric", "api.calls").ToNodeID()
 	if result != expected {
 		t.Errorf("goStringNodeID('metric', 'api.calls') = %q, want %q", result, expected)
 	}

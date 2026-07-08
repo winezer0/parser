@@ -136,7 +136,7 @@ type Container[T any] struct {
 	// 验证 typed_as 覆盖：所有 3 个泛型参数都有 typed_as 边
 	gpTypedAs := 0
 	for _, e := range result.Edges {
-		if e.Kind == basetypes.EdgeTypedAs && strings.Contains(string(e.From), "#tparam:") {
+		if e.Kind == basetypes.EdgeTypedAs && strings.Contains(e.From, "#tparam:") {
 			gpTypedAs++
 			t.Logf("generic_param typed_as: %s → %s", e.From, e.To)
 		}
@@ -161,7 +161,7 @@ type Container[T any] struct {
 	// 验证普通参数 typed_as 边不受影响
 	paramTypedAs := 0
 	for _, e := range result.Edges {
-		if e.Kind == basetypes.EdgeTypedAs && !strings.Contains(string(e.From), "#tparam:") {
+		if e.Kind == basetypes.EdgeTypedAs && !strings.Contains(e.From, "#tparam:") {
 			paramTypedAs++
 		}
 	}

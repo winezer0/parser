@@ -94,16 +94,16 @@ func (w *phpFlowWalker) seedPhpParams(fn *sitter.Node) {
 		if name == "" {
 			continue
 		}
-		paramID := string(basetypes.MakeToNodePARAM(w.ownerID, name, 0).ToNodeID())
+		paramID := basetypes.MakeToNodePARAM(w.ownerID, name, 0).ToNodeID()
 		if _, ok := w.emittedParams[paramID]; !ok {
 			w.emittedParams[paramID] = struct{}{}
 			w.result.Nodes = append(w.result.Nodes, &basetypes.Node{
-				ID: basetypes.NodeString(paramID), Kind: basetypes.KindParam, Name: name,
+				ID: paramID, Kind: basetypes.KindParam, Name: name,
 				FilePath: w.filePath, StartLine: int(p.StartPoint().Row) + 1,
 				EndLine: int(p.EndPoint().Row) + 1, Language: basetypes.LanguagePHP,
 			})
 			w.result.Edges = append(w.result.Edges, &basetypes.Edge{
-				From: basetypes.NodeString(paramID), To: basetypes.NodeString(w.ownerID),
+				From: paramID, To: w.ownerID,
 				Kind: basetypes.EdgeMemberOf, SourceFile: w.filePath, Line: int(p.StartPoint().Row) + 1,
 			})
 		}
@@ -131,7 +131,7 @@ func findPhpNameInVariable(node *sitter.Node, src []byte) string {
 
 func phpCallerReceiverLookup(callerID string, result *basetypes.ExtractionResult) string {
 	for _, n := range result.Nodes {
-		if string(n.ID) == callerID {
+		if n.ID == callerID {
 			if r, ok := n.Meta[basetypes.MetaReceiver]; ok {
 				if s, ok := r.(string); ok {
 					return s

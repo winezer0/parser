@@ -4,14 +4,14 @@ import (
 	"strings"
 
 	"github.com/winezer0/parser/basetypes"
-	langutils2 "github.com/winezer0/parser/languages/langutils"
+	"github.com/winezer0/parser/languages/langutils"
 )
 
 // emitGoCallEdge 发射函数调用边（使用 ToNode）
 // tenv 用于查找接收器类型，设置 receiver_type 元数据
 func emitGoCallEdge(c goDeferredCall, callerID string, imports map[string]string, tenv typeEnv, em *basetypes.NodeEmitter) {
 	toNode := buildCallTarget(c, imports)
-	edge := basetypes.MakeEdge(basetypes.NodeString(callerID), toNode, basetypes.EdgeCalls, em.FilePath, c.line)
+	edge := basetypes.MakeEdge(callerID, toNode, basetypes.EdgeCalls, em.FilePath, c.line)
 
 	// 设置 receiver_type 元数据（类型环境推断）
 	if c.isSelector && tenv != nil {
@@ -27,7 +27,7 @@ func emitGoCallEdge(c goDeferredCall, callerID string, imports map[string]string
 
 	if c.spawn {
 		spawnToNode := resolveSpawnTarget(c, em.Result)
-		spawnEdge := basetypes.MakeEdge(basetypes.NodeString(callerID), spawnToNode, basetypes.EdgeSpawns, em.FilePath, c.line)
+		spawnEdge := basetypes.MakeEdge(callerID, spawnToNode, basetypes.EdgeSpawns, em.FilePath, c.line)
 		spawnEdge.Meta = map[string]any{basetypes.MetaMode: "goroutine"}
 		em.Result.Edges = append(em.Result.Edges, spawnEdge)
 	}
@@ -59,18 +59,18 @@ func resolveSpawnTarget(c goDeferredCall, result *basetypes.ExtractionResult) ba
 func buildCallTarget(c goDeferredCall, imports map[string]string) basetypes.ToNode {
 	if !c.isSelector {
 		toNode := basetypes.MakeToNodeFUNC("", c.callName, "")
-		toNode.ArgCount = langutils2.CountFieldNamedChildren(c.callNode, "arguments")
+		toNode.ArgCount = langutils.CountFieldNamedChildren(c.callNode, "arguments")
 		return toNode
 	}
 	if importPath, ok := imports[c.receiver]; ok {
 		toNode := basetypes.MakeToNodeMETH("", "", c.method, importPath)
 		toNode.Name = c.method
-		toNode.ArgCount = langutils2.CountFieldNamedChildren(c.callNode, "arguments")
+		toNode.ArgCount = langutils.CountFieldNamedChildren(c.callNode, "arguments")
 		return toNode
 	}
 	toNode := basetypes.MakeToNodeMETH("", "", c.method, "")
 	toNode.Name = c.method
-	toNode.ArgCount = langutils2.CountFieldNamedChildren(c.callNode, "arguments")
+	toNode.ArgCount = langutils.CountFieldNamedChildren(c.callNode, "arguments")
 	return toNode
 }
 
@@ -85,7 +85,7 @@ func emitGoCallEdgeWithTempAdvanced(
 	em *basetypes.NodeEmitter,
 ) {
 	toNode := buildCallTarget(c, imports)
-	edge := basetypes.MakeEdge(basetypes.NodeString(callerID), toNode, basetypes.EdgeCalls, em.FilePath, c.line)
+	edge := basetypes.MakeEdge(callerID, toNode, basetypes.EdgeCalls, em.FilePath, c.line)
 
 	// recv_self/recv_field 归因：判断调用是否作用于当前方法的接收器
 	if recvName := recvNameByID[callerID]; recvName != "" && c.isSelector {
@@ -115,7 +115,7 @@ func emitGoCallEdgeWithTempAdvanced(
 					composed[k] = v
 				}
 			}
-			if chainType := langutils2.ResolveChainType(c.receiver, composed, em.Result); chainType != "" {
+			if chainType := langutils.ResolveChainType(c.receiver, composed, em.Result); chainType != "" {
 				if edge.Meta == nil {
 					edge.Meta = map[string]any{}
 				}
@@ -138,7 +138,7 @@ func emitGoCallEdgeWithTempAdvanced(
 		if names, ok := paramNamesByFunc[callerID]; ok && names[c.tempName] {
 			markGoTemporalWrapper(em, callerID, c.tempKind, c.tempName)
 			// 包装器边：使用参数名作为 temporal_name_param
-			wrapperTarget := string(basetypes.ToNode{NodeKind: basetypes.KindFunction, Name: c.tempName, QualName: "temporal::" + c.tempKind, IsResolved: false}.ToNodeID())
+			wrapperTarget := basetypes.ToNode{NodeKind: basetypes.KindFunction, Name: c.tempName, QualName: "temporal::" + c.tempKind, IsResolved: false}.ToNodeID()
 			wrapperMeta := map[string]any{
 				"via":                      "temporal.stub",
 				basetypes.MetaTemporalKind: c.tempKind,
@@ -149,7 +149,7 @@ func emitGoCallEdgeWithTempAdvanced(
 				wrapperMeta[basetypes.MetaTemporalLocal] = true
 			}
 			wrapperEdge := &basetypes.Edge{
-				From: basetypes.NodeString(callerID), To: basetypes.NodeString(wrapperTarget),
+				From: callerID, To: wrapperTarget,
 				Kind: basetypes.EdgeCalls, SourceFile: em.FilePath, Line: c.line,
 				Meta: wrapperMeta,
 			}
@@ -186,7 +186,7 @@ func emitGoCallEdgeWithTempAdvanced(
 
 	if c.spawn {
 		spawnToNode := resolveSpawnTarget(c, em.Result)
-		spawnEdge := basetypes.MakeEdge(basetypes.NodeString(callerID), spawnToNode, basetypes.EdgeSpawns, em.FilePath, c.line)
+		spawnEdge := basetypes.MakeEdge(callerID, spawnToNode, basetypes.EdgeSpawns, em.FilePath, c.line)
 		spawnEdge.Meta = map[string]any{basetypes.MetaMode: "goroutine"}
 		em.Result.Edges = append(em.Result.Edges, spawnEdge)
 	}
@@ -201,8 +201,8 @@ func stampGoReturnUsage(
 	if edge == nil || c.callNode == nil {
 		return
 	}
-	usage := langutils2.ClassifyReturnUsage(c.callNode, src, langutils2.GoReturnUsageSpec)
-	langutils2.StampReturnUsage(edge, usage)
+	usage := langutils.ClassifyReturnUsage(c.callNode, src, langutils.GoReturnUsageSpec)
+	langutils.StampReturnUsage(edge, usage)
 	_ = callerID
 	_ = paramNamesByFunc
 }
@@ -212,7 +212,7 @@ func emitGoCallEdgeWithTemp(c goDeferredCall, callerID string, imports map[strin
 	emitGoCallEdge(c, callerID, imports, tenv, em)
 	if c.tempKind != "" && len(em.Result.Edges) > 0 {
 		edge := em.Result.Edges[len(em.Result.Edges)-1]
-		if edge.Kind == basetypes.EdgeCalls && edge.From == basetypes.NodeString(callerID) {
+		if edge.Kind == basetypes.EdgeCalls && edge.From == callerID {
 			applyGoTemporalDispatchMeta(edge, c)
 			applyGoTemporalRegisterMeta(edge, c)
 			applyGoTemporalHandlerMeta(edge, c)

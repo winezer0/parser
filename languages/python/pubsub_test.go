@@ -38,7 +38,7 @@ class Handler:
 	}
 	var found bool
 	for _, e := range result.Edges {
-		if e.Kind == basetypes.EdgeEmits && strings.Contains(string(e.To), "user.login") {
+		if e.Kind == basetypes.EdgeEmits && strings.Contains(e.To, "user.login") {
 			found = true
 			transport, _ := e.Meta["transport"].(string)
 			if transport != "redis" {
@@ -63,7 +63,7 @@ func TestPyPubsubStrongMethodWithoutImport(t *testing.T) {
 	}
 	var found bool
 	for _, e := range result.Edges {
-		if e.Kind == basetypes.EdgeEmits && strings.Contains(string(e.To), "task.queue") {
+		if e.Kind == basetypes.EdgeEmits && strings.Contains(e.To, "task.queue") {
 			found = true
 			transport, _ := e.Meta["transport"].(string)
 			if transport != "rabbitmq" {
@@ -90,7 +90,7 @@ class Worker:
 	}
 	var found bool
 	for _, e := range result.Edges {
-		if e.Kind == basetypes.EdgeEmits && strings.Contains(string(e.To), "updates") {
+		if e.Kind == basetypes.EdgeEmits && strings.Contains(e.To, "updates") {
 			found = true
 			transport, _ := e.Meta["transport"].(string)
 			if transport != "nats" {
@@ -117,7 +117,7 @@ class Worker:
 	}
 	var found bool
 	for _, e := range result.Edges {
-		if e.Kind == basetypes.EdgeEmits && strings.Contains(string(e.To), "alert.queue") {
+		if e.Kind == basetypes.EdgeEmits && strings.Contains(e.To, "alert.queue") {
 			found = true
 			transport, _ := e.Meta["transport"].(string)
 			if transport != "rabbitmq" {

@@ -28,8 +28,8 @@ func TestTSClosureNodeBasic(t *testing.T) {
 	if closureNode == nil {
 		t.Fatal("expected KindClosure node")
 	}
-	if !strings.Contains(string(closureNode.ID), "#closure@+") {
-		t.Fatalf("closure ID should contain #closure@+, got %s", string(closureNode.ID))
+	if !strings.Contains(closureNode.ID, "#closure@+") {
+		t.Fatalf("closure ID should contain #closure@+, got %s", closureNode.ID)
 	}
 	if closureNode.Meta == nil || closureNode.Meta[basetypes.MetaIsClosure] != true {
 		t.Fatal("expected is_closure meta on closure node")

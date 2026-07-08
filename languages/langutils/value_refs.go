@@ -50,7 +50,7 @@ func CaptureValueRefCandidates(result *basetypes.ExtractionResult, root *sitter.
 		seen[key] = true
 		toNode := basetypes.MakeToNodeVALUEREF(name)
 		result.Edges = append(result.Edges, &basetypes.Edge{
-			From: basetypes.NodeString(fromID), To: toNode.ToNodeID(), Kind: basetypes.EdgeReads,
+			From: fromID, To: toNode.ToNodeID(), Kind: basetypes.EdgeReads,
 			SourceFile: filePath, Line: line, Origin: basetypes.OriginSpeculative,
 			Meta: map[string]any{"via": basetypes.ViaValueRefCandidate, basetypes.MetaName: name},
 		})
@@ -84,7 +84,7 @@ func BuildFuncRanges(result *basetypes.ExtractionResult) []FuncRange {
 	for _, n := range result.Nodes {
 		if n.Kind == basetypes.KindFunction || n.Kind == basetypes.KindMethod {
 			ranges = append(ranges, FuncRange{
-				ID: string(n.ID), StartLine: n.StartLine, EndLine: n.EndLine,
+				ID: n.ID, StartLine: n.StartLine, EndLine: n.EndLine,
 			})
 		}
 	}

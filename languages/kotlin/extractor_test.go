@@ -452,7 +452,7 @@ fun main() {
 	found := false
 	for _, e := range result.Edges {
 		if e.Kind == basetypes.EdgeCalls {
-			to := string(e.To)
+			to := e.To
 			if strings.Contains(to, "User") && e.Meta != nil {
 				if isCtor, ok := e.Meta["is_constructor"].(bool); ok && isCtor {
 					found = true
@@ -485,7 +485,7 @@ fun main() {
 	found := false
 	for _, e := range result.Edges {
 		if e.Kind == basetypes.EdgeCalls {
-			to := string(e.To)
+			to := e.To
 			if strings.Contains(to, "create") && e.Meta != nil {
 				if rcv, ok := e.Meta["receiver_type"].(string); ok && strings.Contains(rcv, "Factory") {
 					found = true
@@ -553,7 +553,7 @@ func TestKotlinClosureMemberOf(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	var closureID basetypes.NodeString
+	var closureID string
 	for _, n := range result.Nodes {
 		if n.Kind == basetypes.KindClosure {
 			closureID = n.ID
@@ -565,7 +565,7 @@ func TestKotlinClosureMemberOf(t *testing.T) {
 	}
 	var found bool
 	for _, e := range result.Edges {
-		if e.Kind == basetypes.EdgeMemberOf && e.From == closureID && strings.Contains(string(e.To), "runner") {
+		if e.Kind == basetypes.EdgeMemberOf && e.From == closureID && strings.Contains(e.To, "runner") {
 			found = true
 			break
 		}
@@ -584,7 +584,7 @@ func TestKotlinClosureNoCaptureParams(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	var closureID basetypes.NodeString
+	var closureID string
 	for _, n := range result.Nodes {
 		if n.Kind == basetypes.KindClosure {
 			closureID = n.ID

@@ -7,7 +7,7 @@ import (
 )
 
 // BuildNodeID 构造节点 ID，统一通过 ToNode 方法生成
-func BuildNodeID(filePath string, startLine, startCol int, kind NodeKind, name string) NodeString {
+func BuildNodeID(filePath string, startLine, startCol int, kind NodeKind, name string) string {
 	return ToNode{
 		FilePath: filePath, Name: name, NodeKind: kind,
 		StartLine: startLine, StartCol: startCol,
@@ -16,7 +16,7 @@ func BuildNodeID(filePath string, startLine, startCol int, kind NodeKind, name s
 }
 
 // BuildParamNodeID 参数专用 ID
-func BuildParamNodeID(filePath string, paramLine, paramCol int, paramName, methodName string, pos int) NodeString {
+func BuildParamNodeID(filePath string, paramLine, paramCol int, paramName, methodName string, pos int) string {
 	return ToNode{
 		FilePath: filePath, Name: paramName, NodeKind: KindParam,
 		Method: methodName, StartLine: paramLine, StartCol: paramCol,
@@ -25,7 +25,7 @@ func BuildParamNodeID(filePath string, paramLine, paramCol int, paramName, metho
 }
 
 // BuildID 从 Node 自身字段生成 ID
-func (n *Node) BuildID() NodeString {
+func (n *Node) BuildID() string {
 	return BuildNodeID(n.FilePath, n.StartLine, n.StartCol, n.Kind, n.Name)
 }
 
@@ -44,7 +44,7 @@ func (n *Node) CalcNodeUID() string {
 // ParseNodeID 解析节点 ID，委托给 ParseToNode
 // 返回 filePath, kind, name, startLine, startCol
 // 仅当 ToNode.IsResolved=true 时有意义
-func ParseNodeID(id NodeString) (filePath, kind, name string, startLine, startCol int) {
+func ParseNodeID(id string) (filePath, kind, name string, startLine, startCol int) {
 	tn := ParseToNode(id)
 	if !tn.IsResolved {
 		return

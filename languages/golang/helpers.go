@@ -341,7 +341,7 @@ func disambiguateIDSimple(seen map[string]bool, baseID string, _ int) (string, b
 
 // goParamNodeID 返回 Go 参数节点的规范 ID
 func goParamNodeID(ownerID, name string, _ int) string {
-	return string(basetypes.MakeToNodePARAM(ownerID, name, 0).ToNodeID())
+	return basetypes.MakeToNodePARAM(ownerID, name, 0).ToNodeID()
 }
 
 // goFuncBodyForNode 从 AST 根节点中查找函数体

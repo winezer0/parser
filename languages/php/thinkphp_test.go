@@ -64,7 +64,7 @@ func TestThinkPHPFullNamespaceRoute(t *testing.T) {
 
 	var found bool
 	for _, e := range result.Edges {
-		if e.Meta != nil && e.Meta["via"] == "thinkphp.route" && strings.Contains(string(e.To), "ArticleController") {
+		if e.Meta != nil && e.Meta["via"] == "thinkphp.route" && strings.Contains(e.To, "ArticleController") {
 			found = true
 			break
 		}

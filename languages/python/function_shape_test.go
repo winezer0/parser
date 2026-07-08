@@ -16,7 +16,7 @@ func TestParamOfEdge(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	var funcID basetypes.NodeString
+	var funcID string
 	for _, n := range result.Nodes {
 		if n.Kind == basetypes.KindFunction && n.Name == "greet" {
 			funcID = n.ID
@@ -70,7 +70,7 @@ def lookup(key: str) -> Dict[str, str]:
 	if err != nil {
 		t.Fatal(err)
 	}
-	var funcID basetypes.NodeString
+	var funcID string
 	for _, n := range result.Nodes {
 		if n.Kind == basetypes.KindFunction && n.Name == "lookup" {
 			funcID = n.ID
@@ -105,7 +105,7 @@ class Service:
 	if err != nil {
 		t.Fatal(err)
 	}
-	var methodID basetypes.NodeString
+	var methodID string
 	for _, n := range result.Nodes {
 		if n.Kind == basetypes.KindMethod && n.Name == "run" {
 			methodID = n.ID
@@ -152,7 +152,7 @@ func TestThrowsEdge(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	var funcID basetypes.NodeString
+	var funcID string
 	for _, n := range result.Nodes {
 		if n.Kind == basetypes.KindFunction && n.Name == "divide" {
 			funcID = n.ID
@@ -240,7 +240,7 @@ def find(key: str) -> Optional[str]:
 	if err != nil {
 		t.Fatal(err)
 	}
-	var funcID basetypes.NodeString
+	var funcID string
 	for _, n := range result.Nodes {
 		if n.Kind == basetypes.KindFunction && n.Name == "find" {
 			funcID = n.ID

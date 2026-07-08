@@ -102,7 +102,7 @@ func ExtractColumns(query string) []ColumnRef {
 	if query == "" {
 		return nil
 	}
-	out := []ColumnRef{}
+	var out []ColumnRef
 	seen := map[string]struct{}{}
 	add := func(c ColumnRef) {
 		key := c.Op + "::" + c.Schema + "::" + c.Table + "::" + c.Column

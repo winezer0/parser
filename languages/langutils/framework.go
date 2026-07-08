@@ -53,12 +53,12 @@ func SuppressFrameworkIdents(result *basetypes.ExtractionResult, lang string) {
 		}
 		switch e.Kind {
 		case basetypes.EdgeCalls, basetypes.EdgeReferences, basetypes.EdgeInstantiates, basetypes.EdgeReads:
-			if basetypes.IsUnresolvedTarget(string(e.To)) && set[basetypes.UnresolvedName(string(e.To))] {
+			if basetypes.IsUnresolvedTarget(e.To) && set[basetypes.UnresolvedName(e.To)] {
 				continue
 			}
 		case basetypes.EdgeImports:
-			if basetypes.IsUnresolvedTarget(string(e.To)) {
-				name := basetypes.UnresolvedName(string(e.To))
+			if basetypes.IsUnresolvedTarget(e.To) {
+				name := basetypes.UnresolvedName(e.To)
 				if hasAnyPrefix(name, prefixes) {
 					continue
 				}
@@ -100,7 +100,7 @@ func MineTemplateHandlers(src []byte, filePath, componentID, lang string, result
 	for _, n := range result.Nodes {
 		if n.Kind == basetypes.KindFunction || n.Kind == basetypes.KindMethod {
 			if _, ok := funcByName[n.Name]; !ok {
-				funcByName[n.Name] = string(n.ID)
+				funcByName[n.Name] = n.ID
 			}
 		}
 	}
@@ -116,11 +116,11 @@ func MineTemplateHandlers(src []byte, filePath, componentID, lang string, result
 		toNode := basetypes.MakeToNodeUNRESOLVED(handler)
 		origin := basetypes.OriginTextMatched
 		if id, ok := funcByName[handler]; ok {
-			toNode = basetypes.ToNode{ID: basetypes.NodeString(id), IsResolved: true}
+			toNode = basetypes.ToNode{ID: id, IsResolved: true}
 			origin = basetypes.OriginASTResolved
 		}
 		result.Edges = append(result.Edges, &basetypes.Edge{
-			From: basetypes.NodeString(componentID), To: toNode.ToNodeID(), Kind: basetypes.EdgeReferences,
+			From: componentID, To: toNode.ToNodeID(), Kind: basetypes.EdgeReferences,
 			SourceFile: filePath, Line: 1 + strings.Count(string(tmpl[:m[0]]), "\n"),
 			Origin: origin,
 			Meta:   map[string]any{basetypes.MetaRefContext: basetypes.RefContextCallback, "via": basetypes.ViaTemplateHandler},

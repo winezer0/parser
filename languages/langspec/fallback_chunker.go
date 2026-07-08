@@ -30,7 +30,7 @@ func (e *RegexChunkerExtractor) Extensions() []string { return e.exts }
 func (e *RegexChunkerExtractor) Extract(filePath string, src []byte) (*basetypes.ExtractionResult, error) {
 	result := &basetypes.ExtractionResult{}
 	fileNode := &basetypes.Node{
-		ID:        basetypes.NodeString(filePath),
+		ID:        filePath,
 		Kind:      basetypes.KindFile,
 		Name:      filePath,
 		FilePath:  filePath,
@@ -53,13 +53,13 @@ func (e *RegexChunkerExtractor) Extract(filePath string, src []byte) (*basetypes
 			}
 			startLine := bytes.Count(src[:m[gi]], []byte("\n")) + 1
 			dedupKey := filePath + "::" + name
-			if seen[string(dedupKey)] {
+			if seen[dedupKey] {
 				continue
 			}
-			seen[string(dedupKey)] = true
+			seen[dedupKey] = true
 			id := basetypes.BuildNodeID(filePath, startLine, 0, p.kind, name)
 			node := &basetypes.Node{
-				ID:        basetypes.NodeString(id),
+				ID:        id,
 				Kind:      p.kind,
 				Name:      name,
 				FilePath:  filePath,
@@ -68,8 +68,8 @@ func (e *RegexChunkerExtractor) Extract(filePath string, src []byte) (*basetypes
 			}
 			result.Nodes = append(result.Nodes, node)
 			result.Edges = append(result.Edges, basetypes.MakeEdge(
-				basetypes.NodeString(filePath),
-				basetypes.ToNode{ID: basetypes.NodeString(id), IsResolved: true},
+				filePath,
+				basetypes.ToNode{ID: id, IsResolved: true},
 				basetypes.EdgeDefines,
 				filePath,
 				startLine,

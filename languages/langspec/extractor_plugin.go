@@ -77,7 +77,7 @@ func (e *SubprocessExtractor) Extensions() []string { return e.exts }
 
 func (e *SubprocessExtractor) fileNode(filePath string, src []byte) *basetypes.Node {
 	return &basetypes.Node{
-		ID:        basetypes.NodeString(filePath),
+		ID:        filePath,
 		Kind:      basetypes.KindFile,
 		Name:      filePath,
 		FilePath:  filePath,
@@ -149,10 +149,10 @@ func (e *SubprocessExtractor) toNode(filePath string, pn pluginNode) *basetypes.
 	}
 	id := strings.TrimSpace(pn.ID)
 	if id == "" {
-		id = string(basetypes.BuildNodeID(fp, pn.StartLine, 0, kind, pn.Name))
+		id = basetypes.BuildNodeID(fp, pn.StartLine, 0, kind, pn.Name)
 	}
 	return &basetypes.Node{
-		ID:        basetypes.NodeString(id),
+		ID:        id,
 		Kind:      kind,
 		Name:      pn.Name,
 		FilePath:  fp,
@@ -175,8 +175,8 @@ func (e *SubprocessExtractor) toEdge(filePath string, pe pluginEdge) *basetypes.
 		fp = filePath
 	}
 	return &basetypes.Edge{
-		From:       basetypes.NodeString(from),
-		To:         basetypes.NodeString(to),
+		From:       from,
+		To:         to,
 		Kind:       basetypes.EdgeKind(kind),
 		SourceFile: fp,
 		Line:       pe.Line,

@@ -8,9 +8,9 @@ func TestUnresolvedHelpers(t *testing.T) {
 	t.Parallel()
 
 	// Test the new unified UNRS:: format
-	unrsName := string(MakeToNodeUNRESOLVED("AddNode").ToNodeID())
-	unrsWild := string(MakeToNodeUNRESOLVED("*.Foo").ToNodeID())
-	unrsImport := string(MakeToNodeUNRESOLVED("import::fmt").ToNodeID())
+	unrsName := MakeToNodeUNRESOLVED("AddNode").ToNodeID()
+	unrsWild := MakeToNodeUNRESOLVED("*.Foo").ToNodeID()
+	unrsImport := MakeToNodeUNRESOLVED("import::fmt").ToNodeID()
 
 	cases := []struct {
 		id     string

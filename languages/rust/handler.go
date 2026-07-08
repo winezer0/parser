@@ -2,7 +2,7 @@ package rust
 
 import (
 	"github.com/winezer0/parser/basetypes"
-	prequery2 "github.com/winezer0/parser/prequery"
+	"github.com/winezer0/parser/prequery"
 	"github.com/winezer0/parser/tsitter"
 	"github.com/winezer0/parser/tsitter/rust"
 )
@@ -24,13 +24,13 @@ const rustCtxKey = "rustHandlerContext"
 // RustHandler Rust 语言 NodeHandler 实现
 // 实现 NodeHandler + DataflowProcessor + ClosureProcessor + CallProcessor + RouteProcessor
 type RustHandler struct {
-	qAll *prequery2.PreparedQuery
+	qAll *prequery.PreparedQuery
 }
 
 // NewRustHandler 创建 Rust 语言 handler，预编译 tree-sitter 查询
 func NewRustHandler() *RustHandler {
 	lang := rust.GetLanguage()
-	return &RustHandler{qAll: prequery2.MustPreparedQuery(qRustAll, lang)}
+	return &RustHandler{qAll: prequery.MustPreparedQuery(qRustAll, lang)}
 }
 
 // Language 返回语言名称
@@ -50,7 +50,7 @@ func (h *RustHandler) ExtractNodes(root *tsitter.Node, src []byte, em *basetypes
 		aliases: make(rustAliasMap),
 	}
 
-	prequery2.EachMatch(h.qAll, root, src, func(m prequery2.QueryResult) {
+	prequery.EachMatch(h.qAll, root, src, func(m prequery.QueryResult) {
 		switch {
 		case m.Captures["func.def"] != nil:
 			h.emitFunction(m, em, src)
@@ -194,7 +194,7 @@ func findRustFuncBody(funcID string, result *basetypes.ExtractionResult, root *t
 	// 从 result 中查找该 funcID 对应的函数行范围
 	var targetStartLine, targetEndLine int
 	for _, n := range result.Nodes {
-		if string(n.ID) == funcID && (n.Kind == basetypes.KindFunction || n.Kind == basetypes.KindMethod) {
+		if n.ID == funcID && (n.Kind == basetypes.KindFunction || n.Kind == basetypes.KindMethod) {
 			targetStartLine = n.StartLine
 			targetEndLine = n.EndLine
 			break

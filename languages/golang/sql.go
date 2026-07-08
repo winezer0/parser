@@ -5,7 +5,7 @@ import (
 	"strings"
 
 	"github.com/winezer0/parser/basetypes"
-	sql2 "github.com/winezer0/parser/sql"
+	"github.com/winezer0/parser/sql"
 	sitter "github.com/winezer0/parser/tsitter"
 )
 
@@ -21,8 +21,8 @@ var goSQLExecMethods = map[string]struct{}{
 // goSQLEvent 延迟记录一个检测到的 SQL 调用点
 type goSQLEvent struct {
 	method  string
-	tables  []sql2.TableRef
-	columns []sql2.ColumnRef
+	tables  []sql.TableRef
+	columns []sql.ColumnRef
 	query   string
 	line    int
 }
@@ -39,7 +39,7 @@ var goSQLDriverDialects = map[string]string{
 }
 
 // detectGoSQLCall 从调用表达式中检测 SQL 调用
-func detectGoSQLCall(callExpr *sitter.Node, method string, src []byte) ([]sql2.TableRef, []sql2.ColumnRef, string, bool) {
+func detectGoSQLCall(callExpr *sitter.Node, method string, src []byte) ([]sql.TableRef, []sql.ColumnRef, string, bool) {
 	if callExpr == nil {
 		return nil, nil, "", false
 	}
@@ -60,11 +60,11 @@ func detectGoSQLCall(callExpr *sitter.Node, method string, src []byte) ([]sql2.T
 			continue
 		}
 		query := strings.Trim(c.Content(src), "\"`")
-		refs := sql2.ExtractTables(query)
+		refs := sql.ExtractTables(query)
 		if len(refs) == 0 {
 			return nil, nil, "", false
 		}
-		cols := sql2.ExtractColumns(query)
+		cols := sql.ExtractColumns(query)
 		return refs, cols, query, true
 	}
 	return nil, nil, "", false
@@ -115,7 +115,7 @@ func emitGoSQLEvents(events []goSQLEvent, dialect string, callerLookup func(line
 			continue
 		}
 		for _, ref := range e.tables {
-			tableID := sql2.TableNodeID(dialect, ref.Schema, ref.Table)
+			tableID := sql.TableNodeID(dialect, ref.Schema, ref.Table)
 			if _, ok := seenNodes[tableID]; !ok {
 				seenNodes[tableID] = struct{}{}
 				meta := map[string]any{basetypes.MetaTable: ref.Table, basetypes.MetaDialect: dialect}
@@ -123,18 +123,18 @@ func emitGoSQLEvents(events []goSQLEvent, dialect string, callerLookup func(line
 					meta[basetypes.MetaSchema] = ref.Schema
 				}
 				em.Result.Nodes = append(em.Result.Nodes, &basetypes.Node{
-					ID: basetypes.NodeString(tableID), Kind: basetypes.KindTable, Name: ref.Table,
+					ID: tableID, Kind: basetypes.KindTable, Name: ref.Table,
 					FilePath: em.FilePath, Language: basetypes.LanguageGo, Meta: meta,
 				})
 			}
 			em.Result.Edges = append(em.Result.Edges, &basetypes.Edge{
-				From: basetypes.NodeString(callerID), To: basetypes.NodeString(tableID), Kind: basetypes.EdgeQueries,
+				From: callerID, To: tableID, Kind: basetypes.EdgeQueries,
 				SourceFile: em.FilePath, Line: e.line, Origin: basetypes.OriginTextMatched,
 				Meta: map[string]any{basetypes.MetaOp: ref.Op, basetypes.MetaMethod: e.method},
 			})
 		}
 		for _, col := range e.columns {
-			colID := sql2.ColumnNodeID(dialect, col.Schema, col.Table, col.Column)
+			colID := sql.ColumnNodeID(dialect, col.Schema, col.Table, col.Column)
 			if _, ok := seenNodes[colID]; !ok {
 				seenNodes[colID] = struct{}{}
 				meta := map[string]any{basetypes.MetaTable: col.Table, basetypes.MetaColumn: col.Column, basetypes.MetaDialect: dialect}
@@ -142,7 +142,7 @@ func emitGoSQLEvents(events []goSQLEvent, dialect string, callerLookup func(line
 					meta[basetypes.MetaSchema] = col.Schema
 				}
 				em.Result.Nodes = append(em.Result.Nodes, &basetypes.Node{
-					ID: basetypes.NodeString(colID), Kind: basetypes.KindColumn, Name: col.Column,
+					ID: colID, Kind: basetypes.KindColumn, Name: col.Column,
 					FilePath: em.FilePath, Language: basetypes.LanguageGo, Meta: meta,
 				})
 			}
@@ -151,7 +151,7 @@ func emitGoSQLEvents(events []goSQLEvent, dialect string, callerLookup func(line
 				edgeKind = basetypes.EdgeWritesCol
 			}
 			em.Result.Edges = append(em.Result.Edges, &basetypes.Edge{
-				From: basetypes.NodeString(callerID), To: basetypes.NodeString(colID), Kind: edgeKind,
+				From: callerID, To: colID, Kind: edgeKind,
 				SourceFile: em.FilePath, Line: e.line, Origin: basetypes.OriginTextMatched,
 				Meta: map[string]any{basetypes.MetaMethod: e.method},
 			})
@@ -185,7 +185,7 @@ func emitGoSQLCallsiteEdges(src []byte, callerLookup func(line int) string, em *
 			continue
 		}
 		toNode := basetypes.ToNode{NodeKind: basetypes.KindFunction, Name: s.fn, QualName: "sqlfn", IsResolved: false}
-		edge := basetypes.MakeEdge(basetypes.NodeString(caller), toNode, basetypes.EdgeCalls, em.FilePath, s.line)
+		edge := basetypes.MakeEdge(caller, toNode, basetypes.EdgeCalls, em.FilePath, s.line)
 		edge.Origin = basetypes.OriginASTInferred
 		edge.Meta = map[string]any{"via": goSQLCallsiteVia, basetypes.MetaSQLFunction: s.fn}
 		em.Result.Edges = append(em.Result.Edges, edge)

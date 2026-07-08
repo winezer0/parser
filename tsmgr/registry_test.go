@@ -17,7 +17,7 @@ func (m *mockExtractor) Language() string     { return m.lang }
 func (m *mockExtractor) Extensions() []string { return m.exts }
 func (m *mockExtractor) Extract(filePath string, src []byte) (*basetypes.ExtractionResult, error) {
 	return &basetypes.ExtractionResult{
-		Nodes: []*basetypes.Node{{ID: basetypes.NodeString(filePath + "::mock"), Name: "mock", Kind: basetypes.KindFunction}},
+		Nodes: []*basetypes.Node{{ID: filePath + "::mock", Name: "mock", Kind: basetypes.KindFunction}},
 	}, nil
 }
 

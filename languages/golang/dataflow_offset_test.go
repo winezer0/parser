@@ -64,7 +64,7 @@ func Handler(x int) int {
 		}
 		ids := map[string]struct{}{}
 		for _, e := range result.Edges {
-			for _, ep := range []string{string(e.From), string(e.To)} {
+			for _, ep := range []string{e.From, e.To} {
 				if strings.Contains(ep, "::[") {
 					ids[ep] = struct{}{}
 				}
@@ -152,7 +152,7 @@ func Handler(x int) int {
 		}
 		ids := map[string]struct{}{}
 		for _, e := range result.Edges {
-			for _, ep := range []string{string(e.From), string(e.To)} {
+			for _, ep := range []string{e.From, e.To} {
 				if strings.Contains(ep, "::[y]::[") {
 					ids[ep] = struct{}{}
 				}

@@ -64,13 +64,13 @@ func emitGoObservabilityEvents(events []goObservabilityEvent, callerLookup func(
 		if _, ok := seen[eventID]; !ok {
 			seen[eventID] = struct{}{}
 			em.Result.Nodes = append(em.Result.Nodes, &basetypes.Node{
-				ID: basetypes.NodeString(eventID), Kind: basetypes.KindEvent, Name: e.name,
+				ID: eventID, Kind: basetypes.KindEvent, Name: e.name,
 				FilePath: em.FilePath, Language: basetypes.LanguageGo,
 				Meta: map[string]any{basetypes.MetaEventKind: "log", basetypes.MetaName: e.name},
 			})
 		}
 		em.Result.Edges = append(em.Result.Edges, &basetypes.Edge{
-			From: basetypes.NodeString(callerID), To: basetypes.NodeString(eventID), Kind: basetypes.EdgeEmits,
+			From: callerID, To: eventID, Kind: basetypes.EdgeEmits,
 			SourceFile: em.FilePath, Line: e.line, Origin: basetypes.OriginASTInferred,
 			Meta: map[string]any{basetypes.MetaMethod: e.method},
 		})
@@ -79,5 +79,5 @@ func emitGoObservabilityEvents(events []goObservabilityEvent, callerLookup func(
 
 // goEventNodeID 返回事件节点的规范 ID
 func goEventNodeID(name string) string {
-	return string(basetypes.ToNode{NodeKind: basetypes.KindEvent, Name: name, Language: "log", IsResolved: false}.ToNodeID())
+	return basetypes.ToNode{NodeKind: basetypes.KindEvent, Name: name, Language: "log", IsResolved: false}.ToNodeID()
 }

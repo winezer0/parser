@@ -765,7 +765,7 @@ func main() { fmt.Println("hello") }
 				t.Error("call edge ToNode should have Name or Package set")
 			}
 			// 验证 To 字段由 ToNode.ToString() 生成
-			if e.To != basetypes.NodeString(toNode.ToString()) {
+			if e.To != toNode.ToString() {
 				t.Errorf("edge To field mismatch: got %q, expected %q", e.To, toNode.ToString())
 			}
 			break
@@ -819,7 +819,7 @@ func main() {
 	calls := edgesOfKind(result.Edges, basetypes.EdgeCalls)
 	var saveCall *basetypes.Edge
 	for _, c := range calls {
-		if strings.Contains(string(c.To), "Save") {
+		if strings.Contains(c.To, "Save") {
 			saveCall = c
 			break
 		}
@@ -857,7 +857,7 @@ func main() {
 	calls := edgesOfKind(result.Edges, basetypes.EdgeCalls)
 	var saveCall *basetypes.Edge
 	for _, c := range calls {
-		if strings.Contains(string(c.To), "Save") {
+		if strings.Contains(c.To, "Save") {
 			saveCall = c
 			break
 		}
@@ -895,7 +895,7 @@ func main() {
 	calls := edgesOfKind(result.Edges, basetypes.EdgeCalls)
 	var startCall *basetypes.Edge
 	for _, c := range calls {
-		if strings.Contains(string(c.To), "Start") {
+		if strings.Contains(c.To, "Start") {
 			startCall = c
 			break
 		}
@@ -935,7 +935,7 @@ func main() {
 	calls := edgesOfKind(result.Edges, basetypes.EdgeCalls)
 	var connectCall *basetypes.Edge
 	for _, c := range calls {
-		if strings.Contains(string(c.To), "Connect") {
+		if strings.Contains(c.To, "Connect") {
 			connectCall = c
 			break
 		}
@@ -971,7 +971,7 @@ func main() {
 	calls := edgesOfKind(result.Edges, basetypes.EdgeCalls)
 	var saveCall *basetypes.Edge
 	for _, c := range calls {
-		if strings.Contains(string(c.To), "Save") {
+		if strings.Contains(c.To, "Save") {
 			saveCall = c
 			break
 		}
@@ -1090,7 +1090,7 @@ const MaxRetries = 3
 
 	byID := map[string]*basetypes.Node{}
 	for _, n := range result.Nodes {
-		byID[string(n.ID)] = n
+		byID[n.ID] = n
 	}
 
 	hello := byID["NODE::[function]::[Hello]::[main.go]::[5]::[0]"]
@@ -1147,7 +1147,7 @@ type Base struct{}
 
 	byID := map[string]*basetypes.Node{}
 	for _, n := range result.Nodes {
-		byID[string(n.ID)] = n
+		byID[n.ID] = n
 	}
 
 	name := byID["NODE::[field]::[User.Name]::[user.go]::[6]::[0]"]
@@ -1348,7 +1348,7 @@ func Handler(client *supabase.Client) {
 	var found bool
 	for _, e := range result.Edges {
 		if e.Kind == basetypes.EdgeCalls {
-			to := string(e.To)
+			to := e.To
 			if strings.Contains(to, "QualName:sqlfn") {
 				found = true
 				if !strings.HasPrefix(to, "UNRS::") {
@@ -1383,7 +1383,7 @@ func Handler() {
 	}
 	for _, e := range result.Edges {
 		if e.Kind == basetypes.EdgeCalls {
-			to := string(e.To)
+			to := e.To
 			if strings.Contains(to, "QualName:sqlfn") {
 				t.Fatalf("unexpected SQL callsite edge: %s", to)
 			}

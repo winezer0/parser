@@ -3,7 +3,7 @@ package csharp
 import (
 	"github.com/winezer0/parser/basetypes"
 	"github.com/winezer0/parser/languages/langutils"
-	prequery2 "github.com/winezer0/parser/prequery"
+	"github.com/winezer0/parser/prequery"
 	"github.com/winezer0/parser/tsitter"
 	"github.com/winezer0/parser/tsitter/csharp"
 )
@@ -37,13 +37,13 @@ const csharpCtxKey = "csharpHandlerContext"
 // CSharpHandler C# 语言 NodeHandler 实现
 // 实现 NodeHandler + DataflowProcessor + FrameworkProcessor + ClosureProcessor + CallProcessor
 type CSharpHandler struct {
-	qAll *prequery2.PreparedQuery
+	qAll *prequery.PreparedQuery
 }
 
 // NewCSharpHandler 创建 C# 语言 handler，预编译 tree-sitter 查询
 func NewCSharpHandler() *CSharpHandler {
 	lang := csharp.GetLanguage()
-	return &CSharpHandler{qAll: prequery2.MustPreparedQuery(qCSharpAll, lang)}
+	return &CSharpHandler{qAll: prequery.MustPreparedQuery(qCSharpAll, lang)}
 }
 
 // Language 返回语言名称
@@ -66,7 +66,7 @@ func (h *CSharpHandler) ExtractNodes(root *tsitter.Node, src []byte, em *basetyp
 	var indexers []csharpIndexerDecl
 
 	// 第 1 遍：节点提取 + 调用采集
-	prequery2.EachMatch(h.qAll, root, src, func(m prequery2.QueryResult) {
+	prequery.EachMatch(h.qAll, root, src, func(m prequery.QueryResult) {
 		switch {
 		case m.Captures["ns.def"] != nil:
 			h.emitNamespace(m, em)
@@ -120,7 +120,7 @@ func (h *CSharpHandler) ExtractNodes(root *tsitter.Node, src []byte, em *basetyp
 	funcRanges := buildFuncRanges(em.Result)
 	methodIndex := buildCSharpMethodIndex(em.Result)
 	methodInfoIndex := buildCSharpMethodInfoIndex(em.Result)
-	prequery2.EachMatch(h.qAll, root, src, func(m prequery2.QueryResult) {
+	prequery.EachMatch(h.qAll, root, src, func(m prequery.QueryResult) {
 		if m.Captures["lvar.def"] == nil {
 			return
 		}
@@ -182,7 +182,7 @@ func findCSharpFuncBody(funcID string, result *basetypes.ExtractionResult, root 
 	}
 	var targetStartLine, targetEndLine int
 	for _, n := range result.Nodes {
-		if string(n.ID) == funcID && (n.Kind == basetypes.KindMethod || n.Kind == basetypes.KindFunction) {
+		if n.ID == funcID && (n.Kind == basetypes.KindMethod || n.Kind == basetypes.KindFunction) {
 			targetStartLine = n.StartLine
 			targetEndLine = n.EndLine
 			break

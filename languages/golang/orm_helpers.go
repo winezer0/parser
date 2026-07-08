@@ -129,12 +129,12 @@ func isVowelByte(b byte) bool {
 }
 
 func ormTableNodeID(tableName string) string {
-	return string(basetypes.MakeToNodeDB(tableName, "orm").ToNodeID())
+	return basetypes.MakeToNodeDB(tableName, "orm").ToNodeID()
 }
 
 func ormTableNodeAlreadyEmitted(result *basetypes.ExtractionResult, id string) bool {
 	for _, n := range result.Nodes {
-		if string(n.ID) == id {
+		if n.ID == id {
 			return true
 		}
 	}
@@ -151,17 +151,17 @@ func rewireORMTableNameOverrides(root *sitter.Node, src []byte, result *basetype
 			continue
 		}
 		if override, ok := overrides[n.Name]; ok {
-			oldID := string(n.ID)
+			oldID := n.ID
 			newID := ormTableNodeID(override)
-			n.ID = basetypes.NodeString(newID)
+			n.ID = newID
 			n.Name = override
 			if n.Meta == nil {
 				n.Meta = map[string]any{}
 			}
 			n.Meta[basetypes.MetaDerivation] = "override"
 			for _, e := range result.Edges {
-				if string(e.To) == oldID {
-					e.To = basetypes.NodeString(newID)
+				if e.To == oldID {
+					e.To = newID
 				}
 			}
 		}

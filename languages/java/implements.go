@@ -92,13 +92,13 @@ func (h *JavaHandler) emitJavaImplementsEdge(node *sitter.Node, ifaceName, fileP
 	} else {
 		toNode = basetypes.MakeToNodeTYPE("", ifaceName, "")
 	}
-	result.Edges = append(result.Edges, basetypes.MakeEdge(basetypes.NodeString(classID), toNode, basetypes.EdgeImplements, filePath, int(node.StartPoint().Row)+1))
+	result.Edges = append(result.Edges, basetypes.MakeEdge(classID, toNode, basetypes.EdgeImplements, filePath, int(node.StartPoint().Row)+1))
 }
 
 // isJavaNodeDefined 检查节点是否已定义
 func isJavaNodeDefined(result *basetypes.ExtractionResult, nodeID string) bool {
 	for _, n := range result.Nodes {
-		if n.ID == basetypes.NodeString(nodeID) {
+		if n.ID == nodeID {
 			return true
 		}
 	}

@@ -23,32 +23,32 @@ func (w *phpFlowWalker) exprSources(node *sitter.Node) []string {
 	case "function_call_expression":
 		callee := w.phpCallTargetName(node)
 		if callee != "" {
-			return []string{string(basetypes.MakeToNodeCALL(callee).ToNodeID())}
+			return []string{basetypes.MakeToNodeCALL(callee).ToNodeID()}
 		}
 	case "member_call_expression":
 		callee := w.phpCallTargetName(node)
 		if callee != "" {
-			return []string{string(basetypes.MakeToNodeCALL(callee).ToNodeID())}
+			return []string{basetypes.MakeToNodeCALL(callee).ToNodeID()}
 		}
 	case "scoped_call_expression":
 		callee := w.phpCallTargetName(node)
 		if callee != "" {
-			return []string{string(basetypes.MakeToNodeCALL(callee).ToNodeID())}
+			return []string{basetypes.MakeToNodeCALL(callee).ToNodeID()}
 		}
 	case "object_creation_expression":
 		name := w.extractNewClassName(node)
 		if name != "" {
-			return []string{string(basetypes.MakeToNodeNEW(name).ToNodeID())}
+			return []string{basetypes.MakeToNodeNEW(name).ToNodeID()}
 		}
 	case "integer", "float":
-		return []string{string(basetypes.MakeToNodeLITERAL(strings.TrimSpace(node.Content(w.src))).ToNodeID())}
+		return []string{basetypes.MakeToNodeLITERAL(strings.TrimSpace(node.Content(w.src))).ToNodeID()}
 	case "string":
 		text := node.Content(w.src)
-		return []string{string(basetypes.MakeToNodeLITERAL(text).ToNodeID())}
+		return []string{basetypes.MakeToNodeLITERAL(text).ToNodeID()}
 	case "boolean":
-		return []string{string(basetypes.MakeToNodeLITERAL(strings.TrimSpace(node.Content(w.src))).ToNodeID())}
+		return []string{basetypes.MakeToNodeLITERAL(strings.TrimSpace(node.Content(w.src))).ToNodeID()}
 	case "null":
-		return []string{string(basetypes.MakeToNodeLITERAL("null").ToNodeID())}
+		return []string{basetypes.MakeToNodeLITERAL("null").ToNodeID()}
 	case "parenthesized_expression":
 		if node.NamedChildCount() > 0 {
 			return w.exprSources(node.NamedChild(0))
@@ -170,17 +170,17 @@ func (w *phpFlowWalker) phpUnaryArg(node *sitter.Node) *sitter.Node {
 }
 
 func (w *phpFlowWalker) ensurePhpLocalNode(name string, line int) string {
-	id := string(basetypes.MakeToNodeLOCAL(w.ownerID, name, line, w.ownerStartLine).ToNodeID())
+	id := basetypes.MakeToNodeLOCAL(w.ownerID, name, line, w.ownerStartLine).ToNodeID()
 	if _, ok := w.emittedLocals[id]; ok {
 		return id
 	}
 	w.emittedLocals[id] = struct{}{}
 	w.result.Nodes = append(w.result.Nodes, &basetypes.Node{
-		ID: basetypes.NodeString(id), Kind: basetypes.KindLocal, Name: name,
+		ID: id, Kind: basetypes.KindLocal, Name: name,
 		FilePath: w.filePath, StartLine: line, EndLine: line, Language: basetypes.LanguagePHP,
 	})
 	w.result.Edges = append(w.result.Edges, &basetypes.Edge{
-		From: basetypes.NodeString(id), To: basetypes.NodeString(w.ownerID),
+		From: id, To: w.ownerID,
 		Kind: basetypes.EdgeMemberOf, SourceFile: w.filePath, Line: line,
 	})
 	return id
@@ -191,7 +191,7 @@ func (w *phpFlowWalker) emitPhpValueFlow(fromID, toID string, line int) {
 		return
 	}
 	w.result.Edges = append(w.result.Edges, &basetypes.Edge{
-		From: basetypes.NodeString(fromID), To: basetypes.NodeString(toID),
+		From: fromID, To: toID,
 		Kind: basetypes.EdgeValueFlow, SourceFile: w.filePath, Line: line,
 	})
 }
@@ -205,7 +205,7 @@ func (w *phpFlowWalker) handlePhpReturnsToExpr(node *sitter.Node, localID string
 		return
 	}
 	w.result.Edges = append(w.result.Edges, &basetypes.Edge{
-		From: basetypes.NodeString(w.ownerID), To: basetypes.NodeString(localID),
+		From: w.ownerID, To: localID,
 		Kind: basetypes.EdgeReturnsTo, SourceFile: w.filePath, Line: line,
 		Meta: map[string]any{basetypes.MetaCalleeTarget: callee},
 	})

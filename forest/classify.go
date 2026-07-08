@@ -3,7 +3,7 @@
 import (
 	"strings"
 
-	basetypes "github.com/winezer0/parser/basetypes"
+	"github.com/winezer0/parser/basetypes"
 	sitter "github.com/winezer0/parser/tsitter"
 )
 

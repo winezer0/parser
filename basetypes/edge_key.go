@@ -15,5 +15,5 @@ type EdgeKey struct {
 // KeyOf 从关联边实例提取逻辑唯一键 edgeKey
 // 提取字段：起点、终点、关联类型、文件路径、行号，用于图谱去重与索引匹配
 func KeyOf(e *Edge) EdgeKey {
-	return EdgeKey{From: string(e.From), To: string(e.To), Kind: e.Kind, FilePath: e.SourceFile, Line: e.Line}
+	return EdgeKey{From: e.From, To: e.To, Kind: e.Kind, FilePath: e.SourceFile, Line: e.Line}
 }

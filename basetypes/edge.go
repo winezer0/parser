@@ -4,11 +4,11 @@ package basetypes
 // 用于描述代码、资源、服务之间所有依赖、调用、关联、挂载等拓扑关系
 type Edge struct {
 	// From 关联边起点节点ID（源节点）
-	From NodeString `json:"from"`
+	From string `json:"from"`
 	// FromUID 起点节点唯一哈希
 	FromUID string `json:"from_uid,omitempty"`
 	// To 关联边终点节点ID（目标节点）或格式字符串
-	To NodeString `json:"to"`
+	To string `json:"to"`
 	// ToUID 终点节点唯一哈希
 	ToUID string `json:"to_uid,omitempty"`
 	// Kind 关联边类型，枚举 EdgeKind（调用、继承、实现、挂载、跨仓库等）

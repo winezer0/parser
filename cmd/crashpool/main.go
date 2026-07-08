@@ -10,7 +10,7 @@ import (
 	"sort"
 	"time"
 
-	crashpool2 "github.com/winezer0/parser/crashpool"
+	"github.com/winezer0/parser/crashpool"
 	"github.com/winezer0/parser/tsmgr"
 )
 
@@ -41,7 +41,7 @@ type outputJSON struct {
 func main() {
 	// __parse-worker 模式：子进程解析器
 	if len(os.Args) >= 2 && os.Args[1] == "__parse-worker" {
-		if err := crashpool2.RunWorker(os.Stdin, os.Stdout); err != nil {
+		if err := crashpool.RunWorker(os.Stdin, os.Stdout); err != nil {
 			fmt.Fprintf(os.Stderr, "worker error: %v\n", err)
 			os.Exit(1)
 		}
@@ -100,7 +100,7 @@ func main() {
 
 	// 创建 crashpool 进程池
 	exe, _ := os.Executable()
-	pool, err := crashpool2.NewPool(crashpool2.Config{
+	pool, err := crashpool.NewPool(crashpool.Config{
 		Argv:           []string{exe, "__parse-worker"},
 		Workers:        *workers,
 		RequestTimeout: *timeout,

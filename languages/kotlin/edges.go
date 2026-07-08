@@ -21,14 +21,14 @@ func (h *KtHandler) emitDeferredCalls(em *basetypes.NodeEmitter, tenv typeEnv, a
 		if call.isConstructor {
 			toNode := langutils.BuildSymbolToNode(call.name, basetypes.LanguageKotlin, basetypes.KindType)
 			toNode.ArgCount = kotlinArgCountByName(result, callerID, call.name)
-			edge := basetypes.MakeEdge(basetypes.NodeString(callerID), toNode, basetypes.EdgeCalls, filePath, call.line)
+			edge := basetypes.MakeEdge(callerID, toNode, basetypes.EdgeCalls, filePath, call.line)
 			edge.Meta = map[string]any{basetypes.MetaIsConstructor: true}
 			result.Edges = append(result.Edges, edge)
 			continue
 		}
 		toNode := langutils.BuildMemberToNode("*", call.name, basetypes.LanguageKotlin)
 		toNode.ArgCount = kotlinArgCountByName(result, callerID, call.name)
-		edge := basetypes.MakeEdge(basetypes.NodeString(callerID), toNode, basetypes.EdgeCalls, filePath, call.line)
+		edge := basetypes.MakeEdge(callerID, toNode, basetypes.EdgeCalls, filePath, call.line)
 		if !call.isMember {
 			result.Edges = append(result.Edges, edge)
 			continue
@@ -57,7 +57,7 @@ func (h *KtHandler) emitDeferredReads(em *basetypes.NodeEmitter, tenv typeEnv, a
 		}
 		if recvType, ok := tenv[read.receiver]; ok {
 			edge := basetypes.MakeEdge(
-				basetypes.NodeString(callerID),
+				callerID,
 				langutils.BuildMemberToNode(recvType, read.name, basetypes.LanguageKotlin),
 				basetypes.EdgeReads,
 				filePath,
@@ -72,7 +72,7 @@ func (h *KtHandler) emitDeferredReads(em *basetypes.NodeEmitter, tenv typeEnv, a
 			continue
 		}
 		edge := basetypes.MakeEdge(
-			basetypes.NodeString(callerID),
+			callerID,
 			langutils.BuildMemberToNode(recvType, read.name, basetypes.LanguageKotlin),
 			basetypes.EdgeReads,
 			filePath,
@@ -95,7 +95,7 @@ func (h *KtHandler) emitDeferredWrites(em *basetypes.NodeEmitter, tenv typeEnv, 
 		}
 		if recvType, ok := tenv[write.receiver]; ok {
 			edge := basetypes.MakeEdge(
-				basetypes.NodeString(callerID),
+				callerID,
 				langutils.BuildMemberToNode(recvType, write.name, basetypes.LanguageKotlin),
 				basetypes.EdgeWrites,
 				filePath,
@@ -110,7 +110,7 @@ func (h *KtHandler) emitDeferredWrites(em *basetypes.NodeEmitter, tenv typeEnv, 
 			continue
 		}
 		edge := basetypes.MakeEdge(
-			basetypes.NodeString(callerID),
+			callerID,
 			langutils.BuildMemberToNode(recvType, write.name, basetypes.LanguageKotlin),
 			basetypes.EdgeWrites,
 			filePath,

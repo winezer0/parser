@@ -81,7 +81,7 @@ func TestExtractSymfonyServicesYAML_Basic(t *testing.T) {
 `)
 	result := &basetypes.ExtractionResult{}
 	result.Nodes = append(result.Nodes, &basetypes.Node{
-		ID: basetypes.NodeString("services.yaml"), Kind: basetypes.KindFile,
+		ID: "services.yaml", Kind: basetypes.KindFile,
 		Name: "services.yaml", FilePath: "services.yaml",
 	})
 	ExtractSymfonyServicesYAML("services.yaml", "services.yaml", src, result)
@@ -91,7 +91,7 @@ func TestExtractSymfonyServicesYAML_Basic(t *testing.T) {
 		if e.Kind == basetypes.EdgeProvides && e.Meta["di"] == "symfony" {
 			if iface, _ := e.Meta["provides_for"].(string); iface == "SomeInterface" {
 				found = true
-				if strings.Contains(string(e.To), "ConcreteImpl") {
+				if strings.Contains(e.To, "ConcreteImpl") {
 					break
 				}
 			}
@@ -108,7 +108,7 @@ func TestExtractSymfonyServicesYAML_Alias(t *testing.T) {
 `)
 	result := &basetypes.ExtractionResult{}
 	result.Nodes = append(result.Nodes, &basetypes.Node{
-		ID: basetypes.NodeString("services.yaml"), Kind: basetypes.KindFile,
+		ID: "services.yaml", Kind: basetypes.KindFile,
 		Name: "services.yaml", FilePath: "services.yaml",
 	})
 	ExtractSymfonyServicesYAML("services.yaml", "services.yaml", src, result)
@@ -171,7 +171,7 @@ func TestParseSpringBeans_RefBased(t *testing.T) {
 </beans>`)
 	result := &basetypes.ExtractionResult{}
 	result.Nodes = append(result.Nodes, &basetypes.Node{
-		ID: basetypes.NodeString("context.xml"), Kind: basetypes.KindFile,
+		ID: "context.xml", Kind: basetypes.KindFile,
 		Name: "context.xml", FilePath: "context.xml",
 	})
 	beans := ParseSpringBeans(src, "context.xml")

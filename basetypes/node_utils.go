@@ -18,8 +18,8 @@ import (
 // 该接口为独立解析逻辑，供 Node.Brief 方法调用。
 // 若调用方具备图谱查询能力，建议优先使用信息更完整的 EdgeMemberOf 关联边查询，
 // 它可解析出 ID 中未记录的上级对象。
-func EnclosingFromID(id NodeString, kind NodeKind) (ownerID, ownerName string) {
-	s := string(id)
+func EnclosingFromID(id string, kind NodeKind) (ownerID, ownerName string) {
+	s := id
 	sep := strings.Index(s, "::")
 	if sep < 0 {
 		return "", ""

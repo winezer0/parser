@@ -5,7 +5,7 @@ import (
 	"unicode"
 
 	"github.com/winezer0/parser/basetypes"
-	prequery2 "github.com/winezer0/parser/prequery"
+	"github.com/winezer0/parser/prequery"
 	"github.com/winezer0/parser/tsitter"
 	"github.com/winezer0/parser/tsitter/kotlin"
 )
@@ -25,13 +25,13 @@ const ktCtxKey = "ktHandlerContext"
 // KtHandler Kotlin 语言 NodeHandler 实现
 // 实现 NodeHandler + DataflowProcessor + CallProcessor + FrameworkProcessor + ClosureProcessor
 type KtHandler struct {
-	qAll *prequery2.PreparedQuery
+	qAll *prequery.PreparedQuery
 }
 
 // NewKtHandler 创建 Kotlin 语言 handler，预编译 tree-sitter 查询
 func NewKtHandler() *KtHandler {
 	lang := kotlin.GetLanguage()
-	return &KtHandler{qAll: prequery2.MustPreparedQuery(qKotlinAll, lang)}
+	return &KtHandler{qAll: prequery.MustPreparedQuery(qKotlinAll, lang)}
 }
 
 // Language 返回语言名称
@@ -53,7 +53,7 @@ func (h *KtHandler) ExtractNodes(root *tsitter.Node, src []byte, em *basetypes.N
 	var reads []kotlinDeferredRead
 	var writes []kotlinDeferredWrite
 
-	prequery2.EachMatch(h.qAll, root, src, func(m prequery2.QueryResult) {
+	prequery.EachMatch(h.qAll, root, src, func(m prequery.QueryResult) {
 		switch {
 		case m.Captures["class.def"] != nil:
 			h.emitClass(m, em, src, annotationSeen)

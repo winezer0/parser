@@ -61,7 +61,7 @@ func findEnclosingFunc(ranges []funcRange, line int) string {
 // isTSNodeDefined 检查节点是否已定义
 func isTSNodeDefined(result *basetypes.ExtractionResult, nodeID string) bool {
 	for _, node := range result.Nodes {
-		if node.ID == basetypes.NodeString(nodeID) {
+		if node.ID == nodeID {
 			return true
 		}
 	}

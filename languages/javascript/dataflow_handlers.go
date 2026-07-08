@@ -118,7 +118,7 @@ func (w *jsFlowWalker) handleCall(node *sitter.Node) {
 			continue
 		}
 		for _, srcID := range w.exprSources(arg) {
-			edge := basetypes.MakeEdge(basetypes.NodeString(srcID), callee, basetypes.EdgeArgOf, w.filePath, line)
+			edge := basetypes.MakeEdge(srcID, callee, basetypes.EdgeArgOf, w.filePath, line)
 			edge.Meta = map[string]any{basetypes.MetaArgIndex: i}
 			w.result.Edges = append(w.result.Edges, edge)
 		}
@@ -144,7 +144,7 @@ func (w *jsFlowWalker) handleReturnStatement(node *sitter.Node) {
 		if functionNode != nil {
 			callee := jsCallTarget(functionNode, w.src)
 			if callee.Name != "" {
-				edge := basetypes.MakeEdge(basetypes.NodeString(w.ownerID), callee, basetypes.EdgeReturnsTo, w.filePath, line)
+				edge := basetypes.MakeEdge(w.ownerID, callee, basetypes.EdgeReturnsTo, w.filePath, line)
 				edge.Meta = map[string]any{basetypes.MetaCalleeTarget: callee.Name}
 				w.result.Edges = append(w.result.Edges, edge)
 			}
@@ -152,7 +152,7 @@ func (w *jsFlowWalker) handleReturnStatement(node *sitter.Node) {
 		return
 	}
 	for _, srcID := range w.exprSources(expr) {
-		edge := basetypes.MakeEdge(basetypes.NodeString(srcID), basetypes.ToNode{ID: basetypes.NodeString(w.ownerID), IsResolved: true}, basetypes.EdgeReturnsTo, w.filePath, line)
+		edge := basetypes.MakeEdge(srcID, basetypes.ToNode{ID: w.ownerID, IsResolved: true}, basetypes.EdgeReturnsTo, w.filePath, line)
 		w.result.Edges = append(w.result.Edges, edge)
 	}
 }
@@ -245,7 +245,7 @@ func (w *jsFlowWalker) emitMemberRead(node *sitter.Node) {
 		return
 	}
 	line := int(node.StartPoint().Row) + 1
-	edge := basetypes.MakeEdge(basetypes.NodeString(w.ownerID), basetypes.ToNode{ID: field.id, IsResolved: true}, basetypes.EdgeReads, w.filePath, line)
+	edge := basetypes.MakeEdge(w.ownerID, basetypes.ToNode{ID: field.id, IsResolved: true}, basetypes.EdgeReads, w.filePath, line)
 	edge.Meta = map[string]any{basetypes.MetaReceiverType: receiverType}
 	if field.isStatic {
 		edge.Meta[basetypes.MetaIsStaticAccess] = true
@@ -259,7 +259,7 @@ func (w *jsFlowWalker) emitMemberWrite(node *sitter.Node) {
 		return
 	}
 	line := int(node.StartPoint().Row) + 1
-	edge := basetypes.MakeEdge(basetypes.NodeString(w.ownerID), basetypes.ToNode{ID: field.id, IsResolved: true}, basetypes.EdgeWrites, w.filePath, line)
+	edge := basetypes.MakeEdge(w.ownerID, basetypes.ToNode{ID: field.id, IsResolved: true}, basetypes.EdgeWrites, w.filePath, line)
 	edge.Meta = map[string]any{basetypes.MetaReceiverType: receiverType}
 	if field.isStatic {
 		edge.Meta[basetypes.MetaIsStaticAccess] = true

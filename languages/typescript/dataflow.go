@@ -8,7 +8,7 @@ import (
 )
 
 type tsFieldInfo struct {
-	id        basetypes.NodeString
+	id        string
 	fieldType string
 	isStatic  bool
 }

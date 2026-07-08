@@ -50,13 +50,13 @@ func emitPyFastAPIRoutes(events []fastapiRouteEvent, em *basetypes.NodeEmitter) 
 	}
 	seen := make(map[string]struct{}, len(events))
 	for _, e := range events {
-		routeID := string(basetypes.MakeToNodeEVENT("fastapi", e.method+":"+e.path).ToNodeID())
+		routeID := basetypes.MakeToNodeEVENT("fastapi", e.method+":"+e.path).ToNodeID()
 		if _, ok := seen[routeID]; ok {
 			continue
 		}
 		seen[routeID] = struct{}{}
 		routeNode := &basetypes.Node{
-			ID:        basetypes.NodeString(routeID),
+			ID:        routeID,
 			Kind:      basetypes.KindEvent,
 			Name:      e.method + " " + e.path,
 			FilePath:  em.FilePath,

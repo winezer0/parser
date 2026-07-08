@@ -189,7 +189,7 @@ func TestDefinesEdge(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	var funcID basetypes.NodeString
+	var funcID string
 	for _, n := range result.Nodes {
 		if n.Kind == basetypes.KindFunction && n.Name == "foo" {
 			funcID = n.ID
@@ -222,7 +222,7 @@ func TestMemberOfEdge(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	var methodID basetypes.NodeString
+	var methodID string
 	for _, n := range result.Nodes {
 		if n.Kind == basetypes.KindMethod && n.Name == "add" {
 			methodID = n.ID

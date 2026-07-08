@@ -4,12 +4,12 @@ import (
 	"strings"
 
 	"github.com/winezer0/parser/basetypes"
-	langutils2 "github.com/winezer0/parser/languages/langutils"
+	"github.com/winezer0/parser/languages/langutils"
 	sitter "github.com/winezer0/parser/tsitter"
 )
 
 func emitSymfonyRoutes(root *sitter.Node, src []byte, filePath string, result *basetypes.ExtractionResult) {
-	funcRanges := langutils2.BuildFuncRanges(result)
+	funcRanges := langutils.BuildFuncRanges(result)
 	walkPhpNodes(root, func(n *sitter.Node) bool {
 		if n == nil || (n.Type() != "method_declaration" && n.Type() != "function_definition") {
 			return true
@@ -52,21 +52,21 @@ func emitSymfonyRoutes(root *sitter.Node, src []byte, filePath string, result *b
 			handlerName = nameNode.Content(src)
 		}
 		line := int(n.StartPoint().Row) + 1
-		callerID := langutils2.FindEnclosingFunc(funcRanges, line)
+		callerID := langutils.FindEnclosingFunc(funcRanges, line)
 		if callerID == "" {
 			callerID = filePath
 		}
-		routeID := string(basetypes.MakeToNodeEVENT("symfony", routePath).ToNodeID())
+		routeID := basetypes.MakeToNodeEVENT("symfony", routePath).ToNodeID()
 		var exists bool
 		for _, existing := range result.Nodes {
-			if string(existing.ID) == routeID {
+			if existing.ID == routeID {
 				exists = true
 				break
 			}
 		}
 		if !exists {
 			result.Nodes = append(result.Nodes, &basetypes.Node{
-				ID:        basetypes.NodeString(routeID),
+				ID:        routeID,
 				Kind:      basetypes.KindEvent,
 				Name:      routeMethodStr + " " + routePath,
 				FilePath:  filePath,
@@ -81,8 +81,8 @@ func emitSymfonyRoutes(root *sitter.Node, src []byte, filePath string, result *b
 				},
 			})
 			result.Edges = append(result.Edges, &basetypes.Edge{
-				From:       basetypes.NodeString(filePath),
-				To:         basetypes.NodeString(routeID),
+				From:       filePath,
+				To:         routeID,
 				Kind:       basetypes.EdgeDefines,
 				SourceFile: filePath,
 				Line:       line,
@@ -90,7 +90,7 @@ func emitSymfonyRoutes(root *sitter.Node, src []byte, filePath string, result *b
 			})
 		}
 		if callerID != "" {
-			toNode := langutils2.BuildSymbolToNode(handlerName, basetypes.LanguagePHP, basetypes.KindMethod)
+			toNode := langutils.BuildSymbolToNode(handlerName, basetypes.LanguagePHP, basetypes.KindMethod)
 			meta := map[string]any{
 				"via":                     "symfony.route",
 				basetypes.MetaRouteMethod: routeMethodStr,
@@ -101,7 +101,7 @@ func emitSymfonyRoutes(root *sitter.Node, src []byte, filePath string, result *b
 				meta["route_name"] = routeName
 			}
 			result.Edges = append(result.Edges, basetypes.MakeEdgeWithMeta(
-				basetypes.NodeString(callerID), toNode, basetypes.EdgeCalls, filePath, line, meta,
+				callerID, toNode, basetypes.EdgeCalls, filePath, line, meta,
 			))
 		}
 		return true
@@ -162,17 +162,17 @@ func emitSymfonyDoctrineEntities(root *sitter.Node, src []byte, filePath string,
 				}
 			}
 		}
-		tableID := string(basetypes.MakeToNodeDB(tableName, "orm").ToNodeID())
+		tableID := basetypes.MakeToNodeDB(tableName, "orm").ToNodeID()
 		var tableExists bool
 		for _, existing := range result.Nodes {
-			if string(existing.ID) == tableID {
+			if existing.ID == tableID {
 				tableExists = true
 				break
 			}
 		}
 		if !tableExists {
 			result.Nodes = append(result.Nodes, &basetypes.Node{
-				ID:        basetypes.NodeString(tableID),
+				ID:        tableID,
 				Kind:      basetypes.KindTable,
 				Name:      tableName,
 				FilePath:  filePath,
@@ -190,7 +190,7 @@ func emitSymfonyDoctrineEntities(root *sitter.Node, src []byte, filePath string,
 		line := int(n.StartPoint().Row) + 1
 		result.Edges = append(result.Edges, &basetypes.Edge{
 			From:       classID,
-			To:         basetypes.NodeString(tableID),
+			To:         tableID,
 			Kind:       basetypes.EdgeModelsTable,
 			SourceFile: filePath,
 			Line:       line,

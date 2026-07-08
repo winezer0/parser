@@ -170,7 +170,7 @@ function run() {
 		if e.Kind != basetypes.EdgeCalls {
 			continue
 		}
-		if string(e.From) != string(runFunc.ID) {
+		if e.From != runFunc.ID {
 			continue
 		}
 		toNode := basetypes.ParseToNode(e.To)
@@ -224,7 +224,7 @@ function run() {
 
 	var foundGetName, foundGreet bool
 	for _, e := range result.Edges {
-		if e.Kind != basetypes.EdgeCalls || string(e.From) != string(runFunc.ID) {
+		if e.Kind != basetypes.EdgeCalls || e.From != runFunc.ID {
 			continue
 		}
 		toNode := basetypes.ParseToNode(e.To)
@@ -285,7 +285,7 @@ function run() {
 
 	var foundCall bool
 	for _, e := range result.Edges {
-		if e.Kind != basetypes.EdgeCalls || string(e.From) != string(runFunc.ID) {
+		if e.Kind != basetypes.EdgeCalls || e.From != runFunc.ID {
 			continue
 		}
 		toNode := basetypes.ParseToNode(e.To)
@@ -332,7 +332,7 @@ function run() {
 
 	var foundCall bool
 	for _, e := range result.Edges {
-		if e.Kind != basetypes.EdgeCalls || string(e.From) != string(runFunc.ID) {
+		if e.Kind != basetypes.EdgeCalls || e.From != runFunc.ID {
 			continue
 		}
 		toNode := basetypes.ParseToNode(e.To)
@@ -382,7 +382,7 @@ function trim($str) {
 
 	var foundCall bool
 	for _, e := range result.Edges {
-		if e.Kind != basetypes.EdgeCalls || string(e.From) != string(getNameNode.ID) {
+		if e.Kind != basetypes.EdgeCalls || e.From != getNameNode.ID {
 			continue
 		}
 		toNode := basetypes.ParseToNode(e.To)
@@ -458,7 +458,7 @@ function calculateTotal($price, $quantity) {
 	// 查找从函数发出的 TypedAs 边（指向 float 和 int）
 	var typedAsEdges []*basetypes.Edge
 	for _, e := range result.Edges {
-		if e.Kind == basetypes.EdgeTypedAs && string(e.From) == string(funcNode.ID) {
+		if e.Kind == basetypes.EdgeTypedAs && e.From == funcNode.ID {
 			typedAsEdges = append(typedAsEdges, e)
 		}
 	}
@@ -486,7 +486,7 @@ function calculateTotal($price, $quantity) {
 	// 查找从函数发出的 References 边（指向 @return 类型）
 	var foundReturnRef bool
 	for _, e := range result.Edges {
-		if e.Kind == basetypes.EdgeReferences && string(e.From) == string(funcNode.ID) {
+		if e.Kind == basetypes.EdgeReferences && e.From == funcNode.ID {
 			toNode := basetypes.ParseToNode(e.To)
 			if toNode.Name == "float" {
 				foundReturnRef = true
@@ -534,7 +534,7 @@ class Calculator {
 
 	var typedAsCount int
 	for _, e := range result.Edges {
-		if e.Kind == basetypes.EdgeTypedAs && string(e.From) == string(methodNode.ID) {
+		if e.Kind == basetypes.EdgeTypedAs && e.From == methodNode.ID {
 			typedAsCount++
 		}
 	}
@@ -573,11 +573,11 @@ function run() {
 
 	var foundRead bool
 	for _, e := range result.Edges {
-		if e.Kind != basetypes.EdgeReads || string(e.From) != string(runFunc.ID) {
+		if e.Kind != basetypes.EdgeReads || e.From != runFunc.ID {
 			continue
 		}
 		// $u = new User() 解析后, $u 的类型为 User => 边目标应为 unresolved::User.name
-		if string(e.To) == string(basetypes.MakeToNodeUNRESOLVED("User.name").ToNodeID()) && e.Meta[basetypes.MetaReceiverType] == "User" {
+		if e.To == basetypes.MakeToNodeUNRESOLVED("User.name").ToNodeID() && e.Meta[basetypes.MetaReceiverType] == "User" {
 			foundRead = true
 			break
 		}
@@ -617,11 +617,11 @@ function run() {
 
 	var foundWrite bool
 	for _, e := range result.Edges {
-		if e.Kind != basetypes.EdgeWrites || string(e.From) != string(runFunc.ID) {
+		if e.Kind != basetypes.EdgeWrites || e.From != runFunc.ID {
 			continue
 		}
 		// $u = new User() 解析后, $u 的类型为 User => 边目标应为 unresolved::User.name
-		if string(e.To) == string(basetypes.MakeToNodeUNRESOLVED("User.name").ToNodeID()) && e.Meta[basetypes.MetaReceiverType] == "User" {
+		if e.To == basetypes.MakeToNodeUNRESOLVED("User.name").ToNodeID() && e.Meta[basetypes.MetaReceiverType] == "User" {
 			foundWrite = true
 			break
 		}
@@ -661,11 +661,11 @@ function run() {
 
 	var foundRead bool
 	for _, e := range result.Edges {
-		if e.Kind != basetypes.EdgeReads || string(e.From) != string(runFunc.ID) {
+		if e.Kind != basetypes.EdgeReads || e.From != runFunc.ID {
 			continue
 		}
 		// $u = new User() => tenv["$u"] = "User" => 应解析到 unresolved::User.name
-		if string(e.To) == string(basetypes.MakeToNodeUNRESOLVED("User.name").ToNodeID()) && e.Meta[basetypes.MetaReceiverType] == "User" {
+		if e.To == basetypes.MakeToNodeUNRESOLVED("User.name").ToNodeID() && e.Meta[basetypes.MetaReceiverType] == "User" {
 			foundRead = true
 			break
 		}
@@ -705,10 +705,10 @@ function run() {
 
 	var foundWrite bool
 	for _, e := range result.Edges {
-		if e.Kind != basetypes.EdgeWrites || string(e.From) != string(runFunc.ID) {
+		if e.Kind != basetypes.EdgeWrites || e.From != runFunc.ID {
 			continue
 		}
-		if string(e.To) == string(basetypes.MakeToNodeUNRESOLVED("User.name").ToNodeID()) && e.Meta[basetypes.MetaReceiverType] == "User" {
+		if e.To == basetypes.MakeToNodeUNRESOLVED("User.name").ToNodeID() && e.Meta[basetypes.MetaReceiverType] == "User" {
 			foundWrite = true
 			break
 		}
@@ -747,10 +747,10 @@ class User {
 
 	var foundRead bool
 	for _, e := range result.Edges {
-		if e.Kind != basetypes.EdgeReads || string(e.From) != string(getNameNode.ID) {
+		if e.Kind != basetypes.EdgeReads || e.From != getNameNode.ID {
 			continue
 		}
-		if string(e.To) == string(basetypes.MakeToNodeUNRESOLVED("$this.name").ToNodeID()) {
+		if e.To == basetypes.MakeToNodeUNRESOLVED("$this.name").ToNodeID() {
 			foundRead = true
 			break
 		}
@@ -791,13 +791,13 @@ function run() {
 
 	var foundWrite, foundRead bool
 	for _, e := range result.Edges {
-		if string(e.From) != string(runFunc.ID) {
+		if e.From != runFunc.ID {
 			continue
 		}
-		if e.Kind == basetypes.EdgeWrites && string(e.To) == string(basetypes.MakeToNodeUNRESOLVED("User.name").ToNodeID()) {
+		if e.Kind == basetypes.EdgeWrites && e.To == basetypes.MakeToNodeUNRESOLVED("User.name").ToNodeID() {
 			foundWrite = true
 		}
-		if e.Kind == basetypes.EdgeReads && string(e.To) == string(basetypes.MakeToNodeUNRESOLVED("User.name").ToNodeID()) {
+		if e.Kind == basetypes.EdgeReads && e.To == basetypes.MakeToNodeUNRESOLVED("User.name").ToNodeID() {
 			foundRead = true
 		}
 	}
@@ -838,7 +838,7 @@ class User {
 
 	var foundTypedAs bool
 	for _, e := range result.Edges {
-		if e.Kind == basetypes.EdgeTypedAs && string(e.From) == string(fieldNode.ID) {
+		if e.Kind == basetypes.EdgeTypedAs && e.From == fieldNode.ID {
 			toNode := basetypes.ParseToNode(e.To)
 			if toNode.Name == "string" {
 				foundTypedAs = true
@@ -866,7 +866,7 @@ Route::get('/users', 'UserController@index');
 	var found bool
 	for _, e := range result.Edges {
 		if e.Kind == basetypes.EdgeCalls {
-			to := string(e.To)
+			to := e.To
 			if contains(to, "UserController") && contains(to, "index") {
 				found = true
 				if e.Meta == nil || e.Meta["via"] != "laravel.route" {
@@ -898,7 +898,7 @@ Route::post('/posts', 'PostController@store');
 	}
 	var found bool
 	for _, e := range result.Edges {
-		if e.Kind == basetypes.EdgeCalls && contains(string(e.To), "PostController") && contains(string(e.To), "store") {
+		if e.Kind == basetypes.EdgeCalls && contains(e.To, "PostController") && contains(e.To, "store") {
 			found = true
 			break
 		}
@@ -924,7 +924,7 @@ Route::resource('/photos', 'PhotoController');
 	for _, action := range resourceActions {
 		found := false
 		for _, e := range result.Edges {
-			if e.Kind == basetypes.EdgeCalls && contains(string(e.To), "PhotoController") && contains(string(e.To), action) {
+			if e.Kind == basetypes.EdgeCalls && contains(e.To, "PhotoController") && contains(e.To, action) {
 				found = true
 				break
 			}

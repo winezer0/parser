@@ -43,7 +43,7 @@ data.show()
 	filePath := "etl/job.py"
 	result := &basetypes.ExtractionResult{}
 	result.Nodes = append(result.Nodes, &basetypes.Node{
-		ID: basetypes.NodeString(filePath), Kind: basetypes.KindFile, Name: filePath,
+		ID: filePath, Kind: basetypes.KindFile, Name: filePath,
 		FilePath: filePath, StartLine: 1,
 	})
 	ok := MaybeEnrichDatabricks(filePath, filePath, src, result)
@@ -52,7 +52,7 @@ data.show()
 	}
 	cellCount := 0
 	for _, n := range result.Nodes {
-		if strings.Contains(string(n.ID), "dbx_cell") {
+		if strings.Contains(n.ID, "dbx_cell") {
 			cellCount++
 			if n.Meta == nil || n.Meta["notebook"] != "databricks" {
 				t.Errorf("cell missing notebook meta")
@@ -83,7 +83,7 @@ x = os.getenv("HOME")
 `)
 	result := &basetypes.ExtractionResult{}
 	result.Nodes = append(result.Nodes, &basetypes.Node{
-		ID: basetypes.NodeString("lib.py"), Kind: basetypes.KindFile, Name: "lib.py",
+		ID: "lib.py", Kind: basetypes.KindFile, Name: "lib.py",
 		FilePath: "lib.py", StartLine: 1,
 	})
 	ok := MaybeEnrichDatabricks("lib.py", "lib.py", src, result)
@@ -99,7 +99,7 @@ data = spark.read.csv("data.csv")
 `)
 	result := &basetypes.ExtractionResult{}
 	result.Nodes = append(result.Nodes, &basetypes.Node{
-		ID: basetypes.NodeString("etl/job.py"), Kind: basetypes.KindFile, Name: "etl/job.py",
+		ID: "etl/job.py", Kind: basetypes.KindFile, Name: "etl/job.py",
 		FilePath: "etl/job.py", StartLine: 1,
 	})
 	ok := MaybeEnrichDatabricks("etl/job.py", "etl/job.py", src, result)
@@ -108,7 +108,7 @@ data = spark.read.csv("data.csv")
 	}
 	hasCell := false
 	for _, n := range result.Nodes {
-		if strings.Contains(string(n.ID), "dbx_cell") {
+		if strings.Contains(n.ID, "dbx_cell") {
 			hasCell = true
 			break
 		}

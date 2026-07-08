@@ -19,13 +19,13 @@ func cEmitFieldReads(filePath string, result *basetypes.ExtractionResult, exprs 
 		receiverType := cResolveReceiver(expr.argName, callerID, tenv)
 		edge := &basetypes.Edge{
 			Kind: basetypes.EdgeReads, SourceFile: filePath, Line: expr.line,
-			From: basetypes.NodeString(callerID),
+			From: callerID,
 		}
 		if resolvedID := cResolveFieldID(filePath, receiverType, expr.name, result); resolvedID != "" {
-			edge.To = basetypes.NodeString(resolvedID)
+			edge.To = resolvedID
 		} else {
 			toNode := langutils.BuildSymbolToNode(receiverType+"."+expr.name, "c", basetypes.KindField)
-			edge.To = basetypes.NodeString(toNode.ToString())
+			edge.To = toNode.ToString()
 		}
 		if receiverType != "" {
 			edge.Meta = map[string]any{basetypes.MetaReceiverType: receiverType}

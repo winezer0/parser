@@ -53,8 +53,8 @@ const EvidenceMaxLength = 50
 // 用于记录边的目标节点完整信息，支持已解析和未解析两种状态
 type ToNode struct {
 	// === 核心标识字段 ===
-	ID         NodeString `json:"id"`          // 节点ID（resolved 时为真实节点ID，unresolved 时为虚拟ID）
-	IsResolved bool       `json:"is_resolved"` // 是否已解析
+	ID         string `json:"id"`          // 节点ID（resolved 时为真实节点ID，unresolved 时为虚拟ID）
+	IsResolved bool   `json:"is_resolved"` // 是否已解析
 
 	// === 基础名称字段 ===
 	Name     string `json:"name,omitempty"`      // 符号名称
@@ -69,8 +69,8 @@ type ToNode struct {
 	ArgCount *int `json:"arg_count,omitempty"` // 调用实参数量或声明形参数量
 
 	// === 包/模块字段 ===
-	Package    string `json:"package,omitempty"`     // 包名/导入路径
-	Module     string `json:"module,omitempty"`      // 模块路径（跨仓库）
+	Package string `json:"package,omitempty"` // 包名/导入路径
+	Module  string `json:"module,omitempty"`  // 模块路径（跨仓库）
 	// RepoPrefix 目标节点所属的依赖包全路径标识。
 	// 对应 Go module path、npm package name、Cargo crate 等包管理器的规范路径。
 	// 使用场景与 Node.RepoPrefix 相同，
@@ -103,7 +103,7 @@ type ToNode struct {
 	Method  string `json:"method,omitempty"`  // GRPC方法名 / 普通方法名
 
 	// === 语言标识字段（跨语言调用）===
-	Language string `json:"language,omitempty"`  // 目标语言（如 go, python, java）
+	Language string `json:"language,omitempty"` // 目标语言（如 go, python, java）
 
 	// === 节点前缀类型（标识节点来源）===
 	PrefixType string `json:"prefix_type,omitempty"` // 节点前缀类型：ext/std/sys/dep/local
@@ -177,18 +177,18 @@ func (t ToNode) isComplete() bool {
 // 已解析节点优先返回 t.ID（保持已有节点标识不变）
 func (t ToNode) ToString() string {
 	if t.IsResolved && t.ID != "" {
-		return string(t.ID)
+		return t.ID
 	}
-	return string(t.EncodeToNode())
+	return t.EncodeToNode()
 }
 
 // ToNodeID 生成节点标识字符串（统一格式）
-func (t ToNode) ToNodeID() NodeString {
+func (t ToNode) ToNodeID() string {
 	return t.EncodeToNode()
 }
 
 // ToNodeParamID 生成参数节点标识（统一格式，Method/PosIndex 由 EncodeToNode 编码）
-func (t ToNode) ToNodeParamID(methodName string, pos int) NodeString {
+func (t ToNode) ToNodeParamID(methodName string, pos int) string {
 	t.Method = methodName
 	t.PosIndex = pos
 	return t.EncodeToNode()
@@ -199,8 +199,8 @@ func (t ToNode) ToNodeParamID(methodName string, pos int) NodeString {
 //   - 空字符串 → 空 ToNode
 //   - NODE:: / UNRS:: 开头 → 统一格式解析
 //   - 其余 → 空 ToNode（非统一格式，已不再产生）
-func ParseToNode(to NodeString) ToNode {
-	s := string(to)
+func ParseToNode(to string) ToNode {
+	s := to
 	if s == "" {
 		return ToNode{}
 	}
@@ -223,7 +223,7 @@ func ParseToNode(to NodeString) ToNode {
 // L: 起始行号
 // C: 起始列号
 // Key:value: 命名字段（仅非空输出）
-func (t ToNode) EncodeToNode() NodeString {
+func (t ToNode) EncodeToNode() string {
 	if t.IsResolved && t.ID != "" {
 		return t.ID
 	}
@@ -292,13 +292,13 @@ func (t ToNode) EncodeToNode() NodeString {
 		fmt.Fprintf(&b, "::[Alias:%s]", t.Alias)
 	}
 
-	return NodeString(b.String())
+	return b.String()
 }
 
 // ParseUnifiedNodeID 从统一格式解析 ToNode
 // 先尝试解析为统一格式，失败返回空 ToNode（调用方可回退到旧格式解析）
-func ParseUnifiedNodeID(id NodeString) ToNode {
-	s := string(id)
+func ParseUnifiedNodeID(id string) ToNode {
+	s := id
 
 	isResolved := strings.HasPrefix(s, "NODE::")
 	if !isResolved && !strings.HasPrefix(s, "UNRS::") {

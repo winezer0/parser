@@ -76,7 +76,7 @@ func emitQtSignalCalls(src []byte, filePath string, result *basetypes.Extraction
 			IsResolved: false,
 		}
 		result.Edges = append(result.Edges, basetypes.MakeEdgeWithMeta(
-			basetypes.NodeString(callerID), toNode, basetypes.EdgeEmits,
+			callerID, toNode, basetypes.EdgeEmits,
 			filePath, line,
 			map[string]any{
 				"via":                    "qt.signal",

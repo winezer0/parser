@@ -40,7 +40,7 @@ func emitJSFunctionShapeSubGraph(ownerID string, declNode *sitter.Node, src []by
 			startLine = declLine
 		}
 		result.Nodes = append(result.Nodes, &basetypes.Node{
-			ID:        basetypes.NodeString(paramID),
+			ID:        paramID,
 			Kind:      basetypes.KindParam,
 			Name:      name,
 			FilePath:  filePath,
@@ -50,8 +50,8 @@ func emitJSFunctionShapeSubGraph(ownerID string, declNode *sitter.Node, src []by
 			Meta:      map[string]any{basetypes.MetaPosition: pos},
 		})
 		result.Edges = append(result.Edges, &basetypes.Edge{
-			From:       basetypes.NodeString(paramID),
-			To:         basetypes.NodeString(ownerID),
+			From:       paramID,
+			To:         ownerID,
 			Kind:       basetypes.EdgeParamOf,
 			SourceFile: filePath,
 			Line:       startLine,
@@ -66,7 +66,7 @@ func emitJSFunctionShapeSubGraph(ownerID string, declNode *sitter.Node, src []by
 			}
 		}
 		result.Edges = append(result.Edges, &basetypes.Edge{
-			From:       basetypes.NodeString(paramID),
+			From:       paramID,
 			To:         basetypes.MakeToNodeUNRESOLVED(typeName).ToNodeID(),
 			Kind:       basetypes.EdgeTypedAs,
 			SourceFile: filePath,
@@ -82,7 +82,7 @@ func emitJSFunctionShapeSubGraph(ownerID string, declNode *sitter.Node, src []by
 		retType = basetypes.TypeNameAny
 	}
 	result.Edges = append(result.Edges, &basetypes.Edge{
-		From:       basetypes.NodeString(ownerID),
+		From:       ownerID,
 		To:         basetypes.MakeToNodeUNRESOLVED(retType).ToNodeID(),
 		Kind:       basetypes.EdgeReturns,
 		SourceFile: filePath,

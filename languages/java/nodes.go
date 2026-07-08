@@ -4,7 +4,7 @@ import (
 	"strings"
 
 	"github.com/winezer0/parser/basetypes"
-	langutils2 "github.com/winezer0/parser/languages/langutils"
+	"github.com/winezer0/parser/languages/langutils"
 	"github.com/winezer0/parser/prequery"
 	sitter "github.com/winezer0/parser/tsitter"
 )
@@ -46,29 +46,29 @@ func (h *JavaHandler) emitClassMethod(m prequery.QueryResult, em *basetypes.Node
 	if doc := extractJavaDoc(def.Node, src); doc != "" {
 		meta[basetypes.MetaDoc] = doc
 	}
-	argCount := langutils2.CountFieldNamedChildren(def.Node, "parameters")
+	argCount := langutils.CountFieldNamedChildren(def.Node, "parameters")
 	id := em.AddNode(basetypes.KindMethod, name, startLine1, def.EndLine+1, meta, argCount)
 	if def.Node != nil {
 		if body := def.Node.ChildByFieldName("body"); body != nil {
 			if len(em.Result.Nodes) > 0 {
-				langutils2.StampFunctionMetrics(em.Result.Nodes[len(em.Result.Nodes)-1], body, basetypes.LanguageJava)
+				langutils.StampFunctionMetrics(em.Result.Nodes[len(em.Result.Nodes)-1], body, basetypes.LanguageJava)
 			}
 		}
 	}
 	em.AddDefinesEdge(id, startLine1)
 	if tp := m.Captures["method.type_params"]; tp != nil {
-		langutils2.EmitGenericParams(string(id), tp.Node, src, em, startLine1, "type_parameter")
+		langutils.EmitGenericParams(id, tp.Node, src, em, startLine1, "type_parameter")
 	}
 	classID := basetypes.BuildNodeID(em.FilePath, int(classNode.StartPoint().Row)+1, 0, basetypes.KindType, className)
 	em.AddMemberOfEdge(id, classID, startLine1)
 	if def.Node != nil && javaMethodHasAnnotation(def.Node, src, "Bean") {
 		if rt, ok := meta[basetypes.MetaReturnType].(string); ok && rt != "" {
-			em.Result.Edges = append(em.Result.Edges, basetypes.MakeEdgeWithMeta(classID, basetypes.ToNode{ID: basetypes.NodeString(id), IsResolved: true}, basetypes.EdgeProvides, em.FilePath, startLine1, map[string]any{basetypes.MetaProvidesFor: rt, basetypes.MetaBinding: "bean"}))
+			em.Result.Edges = append(em.Result.Edges, basetypes.MakeEdgeWithMeta(classID, basetypes.ToNode{ID: id, IsResolved: true}, basetypes.EdgeProvides, em.FilePath, startLine1, map[string]any{basetypes.MetaProvidesFor: rt, basetypes.MetaBinding: "bean"}))
 		}
 	}
-	emitJavaAnnotationEdges(javaCollectAnnotations(def.Node, src), string(id), em.FilePath, em.Result, annotationSeen)
-	emitJavaThrowsEdges(def.Node, src, string(id), em.FilePath, startLine1, em.Result)
-	emitJavaFunctionShape(string(id), def.Node, src, em.FilePath, startLine1, em.Result)
+	emitJavaAnnotationEdges(javaCollectAnnotations(def.Node, src), id, em.FilePath, em.Result, annotationSeen)
+	emitJavaThrowsEdges(def.Node, src, id, em.FilePath, startLine1, em.Result)
+	emitJavaFunctionShape(id, def.Node, src, em.FilePath, startLine1, em.Result)
 }
 
 func (h *JavaHandler) emitInterfaceMethod(m prequery.QueryResult, em *basetypes.NodeEmitter, src []byte, annotationSeen map[string]bool, enclosing interface{}, name string, startLine1 int, ifaceMethods map[string][]string) {
@@ -95,16 +95,16 @@ func (h *JavaHandler) emitInterfaceMethod(m prequery.QueryResult, em *basetypes.
 	if doc := extractJavaDoc(def.Node, src); doc != "" {
 		meta[basetypes.MetaDoc] = doc
 	}
-	argCount := langutils2.CountFieldNamedChildren(def.Node, "parameters")
+	argCount := langutils.CountFieldNamedChildren(def.Node, "parameters")
 	id := em.AddNodeAndDefines(basetypes.KindMethod, name, startLine1, def.EndLine+1, meta, argCount)
 	if tp := m.Captures["method.type_params"]; tp != nil {
-		langutils2.EmitGenericParams(string(id), tp.Node, src, em, startLine1, "type_parameter")
+		langutils.EmitGenericParams(id, tp.Node, src, em, startLine1, "type_parameter")
 	}
 	ifaceID := basetypes.BuildNodeID(em.FilePath, int(ifaceNode.StartPoint().Row)+1, 0, basetypes.KindInterface, ifaceName)
 	em.AddMemberOfEdge(id, ifaceID, startLine1)
-	emitJavaAnnotationEdges(javaCollectAnnotations(def.Node, src), string(id), em.FilePath, em.Result, annotationSeen)
-	emitJavaThrowsEdges(def.Node, src, string(id), em.FilePath, startLine1, em.Result)
-	emitJavaFunctionShape(string(id), def.Node, src, em.FilePath, startLine1, em.Result)
+	emitJavaAnnotationEdges(javaCollectAnnotations(def.Node, src), id, em.FilePath, em.Result, annotationSeen)
+	emitJavaThrowsEdges(def.Node, src, id, em.FilePath, startLine1, em.Result)
+	emitJavaFunctionShape(id, def.Node, src, em.FilePath, startLine1, em.Result)
 }
 
 func (h *JavaHandler) emitConstructor(m prequery.QueryResult, em *basetypes.NodeEmitter, src []byte, annotationSeen map[string]bool) {
@@ -123,21 +123,21 @@ func (h *JavaHandler) emitConstructor(m prequery.QueryResult, em *basetypes.Node
 		basetypes.MetaVisibility:    extractJavaVisibility(def.Node, src),
 		basetypes.MetaIsConstructor: true,
 	}
-	argCount := langutils2.CountFieldNamedChildren(def.Node, "parameters")
+	argCount := langutils.CountFieldNamedChildren(def.Node, "parameters")
 	id := em.AddNodeAndDefines(basetypes.KindMethod, name, def.StartLine+1, def.EndLine+1, meta, argCount)
 	if tp := m.Captures["ctor.type_params"]; tp != nil {
-		langutils2.EmitGenericParams(string(id), tp.Node, src, em, def.StartLine+1, "type_parameter")
+		langutils.EmitGenericParams(id, tp.Node, src, em, def.StartLine+1, "type_parameter")
 	}
-	var typeID basetypes.NodeString
+	var typeID string
 	if classNode != nil {
 		typeID = basetypes.BuildNodeID(em.FilePath, int(classNode.StartPoint().Row)+1, 0, basetypes.KindType, className)
 	}
 	if typeID != "" {
 		em.AddMemberOfEdge(id, typeID, def.StartLine+1)
 	}
-	emitJavaAnnotationEdges(javaCollectAnnotations(def.Node, src), string(id), em.FilePath, em.Result, annotationSeen)
-	emitJavaThrowsEdges(def.Node, src, string(id), em.FilePath, def.StartLine+1, em.Result)
-	emitJavaFunctionShape(string(id), def.Node, src, em.FilePath, def.StartLine+1, em.Result)
+	emitJavaAnnotationEdges(javaCollectAnnotations(def.Node, src), id, em.FilePath, em.Result, annotationSeen)
+	emitJavaThrowsEdges(def.Node, src, id, em.FilePath, def.StartLine+1, em.Result)
+	emitJavaFunctionShape(id, def.Node, src, em.FilePath, def.StartLine+1, em.Result)
 }
 
 func (h *JavaHandler) emitEnumMember(m prequery.QueryResult, em *basetypes.NodeEmitter, src []byte) {
@@ -189,11 +189,11 @@ func (h *JavaHandler) emitField(m prequery.QueryResult, em *basetypes.NodeEmitte
 	if fieldKind == basetypes.KindConstant {
 		if v, ok := javaStaticFinalStringValue(def.Node, src); ok {
 			em.Result.ConstValues = append(em.Result.ConstValues, basetypes.ConstValue{
-				NodeID: string(id), FilePath: em.FilePath, Value: v,
+				NodeID: id, FilePath: em.FilePath, Value: v,
 			})
 		}
 	}
-	var typeID basetypes.NodeString
+	var typeID string
 	if classNode != nil {
 		typeID = basetypes.BuildNodeID(em.FilePath, int(classNode.StartPoint().Row)+1, 0, basetypes.KindType, className)
 	}
@@ -264,7 +264,7 @@ func (h *JavaHandler) emitClass(m prequery.QueryResult, em *basetypes.NodeEmitte
 	}
 	id := em.AddNodeAndDefines(basetypes.KindType, name, def.StartLine+1, def.EndLine+1, meta, nil)
 	if tp := m.Captures["class.type_params"]; tp != nil {
-		langutils2.EmitGenericParams(string(id), tp.Node, src, em, def.StartLine+1, "type_parameter")
+		langutils.EmitGenericParams(id, tp.Node, src, em, def.StartLine+1, "type_parameter")
 	}
 	if parent := extractJavaParentClass(def.Node, src); parent != "" {
 		meta[basetypes.MetaScopeParent] = parent
@@ -278,10 +278,10 @@ func (h *JavaHandler) emitClass(m prequery.QueryResult, em *basetypes.NodeEmitte
 		}
 		em.AddEdge(id, toNode, basetypes.EdgeExtends, def.StartLine+1)
 	}
-	h.extractJavaImplements(def.Node, src, em.FilePath, string(id), importsByName, em.Result)
-	emitJavaAnnotationEdges(javaCollectAnnotations(def.Node, src), string(id), em.FilePath, em.Result, annotationSeen)
-	emitJavaGenericParamNodes(string(id), def.Node, src, em.FilePath, def.StartLine+1, em.Result)
-	emitJavaORMEdges(def.Node, src, string(id), name, em.FilePath, em.Result)
+	h.extractJavaImplements(def.Node, src, em.FilePath, id, importsByName, em.Result)
+	emitJavaAnnotationEdges(javaCollectAnnotations(def.Node, src), id, em.FilePath, em.Result, annotationSeen)
+	emitJavaGenericParamNodes(id, def.Node, src, em.FilePath, def.StartLine+1, em.Result)
+	emitJavaORMEdges(def.Node, src, id, name, em.FilePath, em.Result)
 }
 
 func (h *JavaHandler) emitInterface(m prequery.QueryResult, em *basetypes.NodeEmitter, src []byte, annotationSeen map[string]bool) {
@@ -296,10 +296,10 @@ func (h *JavaHandler) emitInterface(m prequery.QueryResult, em *basetypes.NodeEm
 	}
 	id := em.AddNodeAndDefines(basetypes.KindInterface, name, def.StartLine+1, def.EndLine+1, meta, nil)
 	if tp := m.Captures["iface.type_params"]; tp != nil {
-		langutils2.EmitGenericParams(string(id), tp.Node, src, em, def.StartLine+1, "type_parameter")
+		langutils.EmitGenericParams(id, tp.Node, src, em, def.StartLine+1, "type_parameter")
 	}
-	emitJavaAnnotationEdges(javaCollectAnnotations(def.Node, src), string(id), em.FilePath, em.Result, annotationSeen)
-	emitJavaGenericParamNodes(string(id), def.Node, src, em.FilePath, def.StartLine+1, em.Result)
+	emitJavaAnnotationEdges(javaCollectAnnotations(def.Node, src), id, em.FilePath, em.Result, annotationSeen)
+	emitJavaGenericParamNodes(id, def.Node, src, em.FilePath, def.StartLine+1, em.Result)
 }
 
 func (h *JavaHandler) emitEnum(m prequery.QueryResult, em *basetypes.NodeEmitter, src []byte, annotationSeen map[string]bool) {
@@ -316,5 +316,5 @@ func (h *JavaHandler) emitEnum(m prequery.QueryResult, em *basetypes.NodeEmitter
 		meta[basetypes.MetaDoc] = doc
 	}
 	id := em.AddNodeAndDefines(basetypes.KindType, name, def.StartLine+1, def.EndLine+1, meta, nil)
-	emitJavaAnnotationEdges(javaCollectAnnotations(def.Node, src), string(id), em.FilePath, em.Result, annotationSeen)
+	emitJavaAnnotationEdges(javaCollectAnnotations(def.Node, src), id, em.FilePath, em.Result, annotationSeen)
 }

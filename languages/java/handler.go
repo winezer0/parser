@@ -2,8 +2,8 @@ package java
 
 import (
 	"github.com/winezer0/parser/basetypes"
-	langutils2 "github.com/winezer0/parser/languages/langutils"
-	prequery2 "github.com/winezer0/parser/prequery"
+	"github.com/winezer0/parser/languages/langutils"
+	"github.com/winezer0/parser/prequery"
 	"github.com/winezer0/parser/tsitter"
 	"github.com/winezer0/parser/tsitter/java"
 )
@@ -22,7 +22,7 @@ const javaCtxKey = "javaHandlerContext"
 // JavaHandler Java 语言 NodeHandler 实现
 // 实现 NodeHandler + DataflowProcessor + FrameworkProcessor + ClosureProcessor + CallProcessor
 type JavaHandler struct {
-	qAll               *prequery2.PreparedQuery
+	qAll               *prequery.PreparedQuery
 	javaInvokers       map[string]bool
 	javaInvokerMethods map[string]bool
 }
@@ -30,7 +30,7 @@ type JavaHandler struct {
 // NewJavaHandler 创建 Java 语言 handler，预编译 tree-sitter 查询
 func NewJavaHandler() *JavaHandler {
 	lang := java.GetLanguage()
-	return &JavaHandler{qAll: prequery2.MustPreparedQuery(qJavaAll, lang)}
+	return &JavaHandler{qAll: prequery.MustPreparedQuery(qJavaAll, lang)}
 }
 
 // Language 返回语言名称
@@ -65,7 +65,7 @@ func (h *JavaHandler) ExtractNodes(root *tsitter.Node, src []byte, em *basetypes
 	var varBuf []javaDeferredVar
 	var fieldAccesses []javaDeferredFieldAccess
 
-	prequery2.EachMatch(h.qAll, root, src, func(m prequery2.QueryResult) {
+	prequery.EachMatch(h.qAll, root, src, func(m prequery.QueryResult) {
 		switch {
 		case m.Captures["class.def"] != nil:
 			h.emitClass(m, em, src, annotationSeen, importsByName)
@@ -106,9 +106,9 @@ func (h *JavaHandler) ExtractNodes(root *tsitter.Node, src []byte, em *basetypes
 				receiver:    m.Captures["callm.receiver"].Text,
 				line:        expr.StartLine + 1,
 				isSelector:  true,
-				returnUsage: langutils2.ClassifyReturnUsage(expr.Node, src, langutils2.JavaReturnUsageSpec),
+				returnUsage: langutils.ClassifyReturnUsage(expr.Node, src, langutils.JavaReturnUsageSpec),
 				callNode:    expr.Node,
-				argCount:    langutils2.CountFieldNamedChildren(expr.Node, "arguments"),
+				argCount:    langutils.CountFieldNamedChildren(expr.Node, "arguments"),
 			}
 			if wf := javaTemporalStartWorkflowName(expr.Node, method, src); wf != "" {
 				dc.tempStartWorkflow = wf
@@ -133,9 +133,9 @@ func (h *JavaHandler) ExtractNodes(root *tsitter.Node, src []byte, em *basetypes
 			calls = append(calls, javaDeferredCall{
 				name:        m.Captures["call.name"].Text,
 				line:        expr.StartLine + 1,
-				returnUsage: langutils2.ClassifyReturnUsage(expr.Node, src, langutils2.JavaReturnUsageSpec),
+				returnUsage: langutils.ClassifyReturnUsage(expr.Node, src, langutils.JavaReturnUsageSpec),
 				callNode:    expr.Node,
-				argCount:    langutils2.CountFieldNamedChildren(expr.Node, "arguments"),
+				argCount:    langutils.CountFieldNamedChildren(expr.Node, "arguments"),
 			})
 		}
 	})
@@ -177,7 +177,7 @@ func (h *JavaHandler) ExtractNodes(root *tsitter.Node, src []byte, em *basetypes
 		if v.defNode == nil {
 			continue
 		}
-		langutils2.WalkNodes(v.defNode, func(n *tsitter.Node) {
+		langutils.WalkNodes(v.defNode, func(n *tsitter.Node) {
 			if n.Type() == "object_creation_expression" {
 				typeName := inferTypeFromJavaNewExpr(n, src)
 				if typeName != "" {
@@ -213,8 +213,8 @@ func (h *JavaHandler) ExtractNodes(root *tsitter.Node, src []byte, em *basetypes
 	if pkg != "" {
 		stampScopePkg(em.Result, pkg)
 	}
-	langutils2.CaptureValueRefCandidates(em.Result, root, em.FilePath, src)
-	langutils2.CaptureFnValueCandidates(em.Result, root, em.FilePath, src)
+	langutils.CaptureValueRefCandidates(em.Result, root, em.FilePath, src)
+	langutils.CaptureFnValueCandidates(em.Result, root, em.FilePath, src)
 
 	ctx.Set(javaCtxKey, &javaHandlerContext{
 		calls:         calls,
@@ -253,7 +253,7 @@ func (h *JavaHandler) ProcessClosures(root *tsitter.Node, src []byte, em *basety
 		}
 		body := javaFuncBody(n, root, src)
 		if body != nil {
-			emitJavaClosureNodes(string(n.ID), n.StartLine, body, src, em.FilePath, em.Result)
+			emitJavaClosureNodes(n.ID, n.StartLine, body, src, em.FilePath, em.Result)
 		}
 	}
 }

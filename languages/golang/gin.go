@@ -5,7 +5,7 @@ import (
 	"strings"
 
 	"github.com/winezer0/parser/basetypes"
-	langutils2 "github.com/winezer0/parser/languages/langutils"
+	"github.com/winezer0/parser/languages/langutils"
 	sitter "github.com/winezer0/parser/tsitter"
 )
 
@@ -79,8 +79,8 @@ func emitGoGinRoutes(events []goGinEvent, callerLookup func(line int) string, em
 			IsResolved: true,
 		}
 		routeID := routeToNode.ToNodeID()
-		if _, ok := seen[string(routeID)]; !ok {
-			seen[string(routeID)] = struct{}{}
+		if _, ok := seen[routeID]; !ok {
+			seen[routeID] = struct{}{}
 			em.Result.Nodes = append(em.Result.Nodes, &basetypes.Node{
 				ID: routeID, Kind: basetypes.KindEvent, Name: e.path,
 				FilePath: em.FilePath, Language: basetypes.LanguageGo,
@@ -93,7 +93,7 @@ func emitGoGinRoutes(events []goGinEvent, callerLookup func(line int) string, em
 			})
 		}
 		em.Result.Edges = append(em.Result.Edges, &basetypes.Edge{
-			From: basetypes.NodeString(callerID), To: routeID, Kind: basetypes.EdgeEmits,
+			From: callerID, To: routeID, Kind: basetypes.EdgeEmits,
 			SourceFile: em.FilePath, Line: e.line, Origin: basetypes.OriginASTInferred,
 			Meta: map[string]any{basetypes.MetaMethod: e.method, basetypes.MetaFramework: "gin"},
 		})
@@ -107,16 +107,16 @@ func mineGinMiddleware(src []byte, em *basetypes.NodeEmitter) {
 	if !hasDispatch && !hasRegister {
 		return
 	}
-	funcRanges := langutils2.BuildFuncRanges(em.Result)
+	funcRanges := langutils.BuildFuncRanges(em.Result)
 	nodeByID := map[string]*basetypes.Node{}
 	for _, n := range em.Result.Nodes {
 		if n.Kind == basetypes.KindMethod || n.Kind == basetypes.KindFunction {
-			nodeByID[string(n.ID)] = n
+			nodeByID[n.ID] = n
 		}
 	}
 	if hasDispatch {
 		for _, m := range ginDispatchRe.FindAllIndex(src, -1) {
-			n := nodeByID[langutils2.FindEnclosingFunc(funcRanges, langutils2.LineAt(src, m[0]))]
+			n := nodeByID[langutils.FindEnclosingFunc(funcRanges, langutils.LineAt(src, m[0]))]
 			if n == nil {
 				continue
 			}
@@ -133,7 +133,7 @@ func mineGinMiddleware(src []byte, em *basetypes.NodeEmitter) {
 			if len(names) == 0 {
 				continue
 			}
-			n := nodeByID[langutils2.FindEnclosingFunc(funcRanges, langutils2.LineAt(src, m[0]))]
+			n := nodeByID[langutils.FindEnclosingFunc(funcRanges, langutils.LineAt(src, m[0]))]
 			if n == nil {
 				continue
 			}

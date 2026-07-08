@@ -37,13 +37,13 @@ func emitCppFunctionShapeSubGraph(ownerID string, declNode *sitter.Node, src []b
 		if name == "" {
 			continue
 		}
-		paramID := string(basetypes.MakeToNodePARAM(ownerID, name, pos).ToNodeID())
+		paramID := basetypes.MakeToNodePARAM(ownerID, name, pos).ToNodeID()
 		startLine := int(p.StartPoint().Row) + 1
 		if startLine == 0 {
 			startLine = declLine
 		}
 		result.Nodes = append(result.Nodes, &basetypes.Node{
-			ID:        basetypes.NodeString(paramID),
+			ID:        paramID,
 			Kind:      basetypes.KindParam,
 			Name:      name,
 			FilePath:  filePath,
@@ -53,8 +53,8 @@ func emitCppFunctionShapeSubGraph(ownerID string, declNode *sitter.Node, src []b
 			Meta:      map[string]any{basetypes.MetaPosition: pos},
 		})
 		result.Edges = append(result.Edges, &basetypes.Edge{
-			From:       basetypes.NodeString(paramID),
-			To:         basetypes.NodeString(ownerID),
+			From:       paramID,
+			To:         ownerID,
 			Kind:       basetypes.EdgeParamOf,
 			SourceFile: filePath,
 			Line:       startLine,
@@ -65,7 +65,7 @@ func emitCppFunctionShapeSubGraph(ownerID string, declNode *sitter.Node, src []b
 			typeName := strings.TrimSpace(typeNode.Content(src))
 			if typeName != "" {
 				result.Edges = append(result.Edges, &basetypes.Edge{
-					From:       basetypes.NodeString(paramID),
+					From:       paramID,
 					To:         basetypes.MakeToNodeUNRESOLVED(typeName).ToNodeID(),
 					Kind:       basetypes.EdgeTypedAs,
 					SourceFile: filePath,
@@ -79,7 +79,7 @@ func emitCppFunctionShapeSubGraph(ownerID string, declNode *sitter.Node, src []b
 	// 发射返回类型边
 	if ret := cppReturnType(declNode, src); ret != "" {
 		result.Edges = append(result.Edges, &basetypes.Edge{
-			From:       basetypes.NodeString(ownerID),
+			From:       ownerID,
 			To:         basetypes.MakeToNodeUNRESOLVED(ret).ToNodeID(),
 			Kind:       basetypes.EdgeReturns,
 			SourceFile: filePath,

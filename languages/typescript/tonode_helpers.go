@@ -151,7 +151,7 @@ func splitTSUnionType(t string) []string {
 	t = strings.TrimPrefix(t, ":")
 	t = strings.TrimSpace(t)
 	depth := 0
-	parts := []string{}
+	var parts []string
 	cur := strings.Builder{}
 	flush := func() {
 		if s := strings.TrimSpace(cur.String()); s != "" {

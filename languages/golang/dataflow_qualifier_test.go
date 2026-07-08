@@ -28,10 +28,10 @@ func Handler(input string) string {
 	hasStringsTrimSpace := false
 	hasFmtSprintf := false
 	for _, e := range result.Edges {
-		if strings.Contains(string(e.To), "[TrimSpace]") && strings.Contains(string(e.To), "Package:strings") {
+		if strings.Contains(e.To, "[TrimSpace]") && strings.Contains(e.To, "Package:strings") {
 			hasStringsTrimSpace = true
 		}
-		if strings.Contains(string(e.To), "[Sprintf]") && strings.Contains(string(e.To), "Package:fmt") {
+		if strings.Contains(e.To, "[Sprintf]") && strings.Contains(e.To, "Package:fmt") {
 			hasFmtSprintf = true
 		}
 	}
@@ -45,10 +45,10 @@ func Handler(input string) string {
 
 	// 不应出现 collapsed 形式（无包限定符）
 	for _, e := range result.Edges {
-		if strings.Contains(string(e.To), "[TrimSpace]") && !strings.Contains(string(e.To), "Package:") {
+		if strings.Contains(e.To, "[TrimSpace]") && !strings.Contains(e.To, "Package:") {
 			t.Error("package-qualified TrimSpace should not appear without package qualifier")
 		}
-		if strings.Contains(string(e.To), "[Sprintf]") && !strings.Contains(string(e.To), "Package:") {
+		if strings.Contains(e.To, "[Sprintf]") && !strings.Contains(e.To, "Package:") {
 			t.Error("package-qualified Sprintf should not appear without package qualifier")
 		}
 	}
@@ -75,7 +75,7 @@ func Run(buf *Buffer, data []byte) {
 	// buf 是参数，不是导入，应使用不含 Package: 的 Write 形式
 	seen := false
 	for _, e := range result.Edges {
-		if strings.Contains(string(e.To), "[Write]") && !strings.Contains(string(e.To), "Package:") {
+		if strings.Contains(e.To, "[Write]") && !strings.Contains(e.To, "Package:") {
 			seen = true
 		}
 	}
@@ -102,8 +102,8 @@ func DefaultPerm() any {
 
 	foundProperShape := false
 	for _, e := range result.Edges {
-		if strings.Contains(string(e.From), "QualName:extern") ||
-			strings.Contains(string(e.To), "QualName:extern") {
+		if strings.Contains(e.From, "QualName:extern") ||
+			strings.Contains(e.To, "QualName:extern") {
 			foundProperShape = true
 		}
 	}

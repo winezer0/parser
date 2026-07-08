@@ -2,7 +2,8 @@
 
 ## 概述
 
-`parser` 是**多语言代码解析与语义图提取引擎**，基于 Tree-sitter 语法分析器，支持 100+ 编程语言，将源代码解析为由**节点（Node）** 和**边（Edge）** 构成的语义代码图。
+`parser` 是**多语言代码解析与语义图提取引擎**，基于 Tree-sitter 语法分析器，支持 100+ 编程语言，将源代码解析为由**节点（Node）
+** 和**边（Edge）** 构成的语义代码图。
 
 节点代表代码符号（函数、类型、变量、文件等），边代表符号间的关系（调用、导入、继承等）。
 
@@ -100,9 +101,11 @@ parser/
 
 ### 设计原则
 
-**接口只定义方法名和 I/O 格式，不定义调用流程。** Pipeline 提供基础设施（语法解析、NodeEmitter、HandlerCtx），语言自己控制提取流程（EachMatch / walkNode / 多遍查询均可）。
+**接口只定义方法名和 I/O 格式，不定义调用流程。** Pipeline
+提供基础设施（语法解析、NodeEmitter、HandlerCtx），语言自己控制提取流程（EachMatch / walkNode / 多遍查询均可）。
 
-所有可选接口签名统一为 `(root *sitter.Node, src []byte, em *NodeEmitter, ctx *HandlerCtx)`，保持跨语言一致性。语言按需实现，Pipeline 通过类型断言自动检测调度，未实现的接口自动跳过。
+所有可选接口签名统一为 `(root *sitter.Node, src []byte, em *NodeEmitter, ctx *HandlerCtx)`，保持跨语言一致性。语言按需实现，Pipeline
+通过类型断言自动检测调度，未实现的接口自动跳过。
 
 ---
 
@@ -114,20 +117,21 @@ parser/
 
 **核心类型：**
 
-| 类型 | 说明 |
-|---|---|
-| `Node` | 图节点，代表一个代码符号。字段：`ID`, `Kind`, `Name`, `QualName`, `FilePath`, `StartLine`, `EndLine`, `Language`, `Meta` 等 |
-| `Edge` | 图边，代表两个节点间的关系。字段：`From`, `To`, `Kind`, `FilePath`, `Line`, `Confidence`, `Origin` 等 |
-| `NodeEmitter` | 节点/边发射器，封装了去重、ID 构建等逻辑 |
-| `HandlerCtx` | 处理器上下文，聚合 TypeEnv/Imports/Seen + 语言扩展数据 |
-| `NodeKind` | 节点类型枚举（~40+），如 `KindFile`, `KindFunction`, `KindMethod`, `KindType`, `KindInterface` 等 |
-| `EdgeKind` | 边类型枚举（~60+），如 `EdgeCalls`, `EdgeImports`, `EdgeExtends`, `EdgeImplements` 等 |
-| `ParseTreeHandle` | 语法解析树句柄接口（具体实现由 `pipeline` 包提供） |
-| `EdgeOrigin` | 6 级置信度来源 |
-| `ToNode` | 统一的边目标构造器（resolved + unresolved） |
-| `ExtractionResult` | 提取结果：`Nodes`, `Edges`, `Tree` |
+| 类型                 | 说明                                                                                                         |
+|--------------------|------------------------------------------------------------------------------------------------------------|
+| `Node`             | 图节点，代表一个代码符号。字段：`ID`, `Kind`, `Name`, `QualName`, `FilePath`, `StartLine`, `EndLine`, `Language`, `Meta` 等 |
+| `Edge`             | 图边，代表两个节点间的关系。字段：`From`, `To`, `Kind`, `FilePath`, `Line`, `Confidence`, `Origin` 等                        |
+| `NodeEmitter`      | 节点/边发射器，封装了去重、ID 构建等逻辑                                                                                     |
+| `HandlerCtx`       | 处理器上下文，聚合 TypeEnv/Imports/Seen + 语言扩展数据                                                                    |
+| `NodeKind`         | 节点类型枚举（~40+），如 `KindFile`, `KindFunction`, `KindMethod`, `KindType`, `KindInterface` 等                     |
+| `EdgeKind`         | 边类型枚举（~60+），如 `EdgeCalls`, `EdgeImports`, `EdgeExtends`, `EdgeImplements` 等                                |
+| `ParseTreeHandle`  | 语法解析树句柄接口（具体实现由 `pipeline` 包提供）                                                                            |
+| `EdgeOrigin`       | 6 级置信度来源                                                                                                   |
+| `ToNode`           | 统一的边目标构造器（resolved + unresolved）                                                                           |
+| `ExtractionResult` | 提取结果：`Nodes`, `Edges`, `Tree`                                                                              |
 
 **关键辅助函数：**
+
 - `GetTyped[T](ctx, key)` — 类型安全地从 HandlerCtx 获取语言扩展数据
 - `MakeEdge(from, to, kind, filePath, line)` — 创建边
 - `BuildNodeID(filePath, line, col, kind, name)` — 构建节点 ID
@@ -140,13 +144,14 @@ parser/
 
 **核心类型：**
 
-| 类型 | 说明 |
-|---|---|
-| `NodeHandler` | 语言提取器必须实现的接口，定义 `Language()` / `Extensions()` / `Grammar()` / `ExtractNodes()` |
-| `ExtractPipeline` | 提取流水线，自身实现 `basetypes.Extractor`，可直接注册到 `tsmgr` |
-| `ParseTree` | 引用计数的 tree-sitter 解析树包装器，实现 `basetypes.ParseTreeHandle` |
+| 类型                | 说明                                                                             |
+|-------------------|--------------------------------------------------------------------------------|
+| `NodeHandler`     | 语言提取器必须实现的接口，定义 `Language()` / `Extensions()` / `Grammar()` / `ExtractNodes()` |
+| `ExtractPipeline` | 提取流水线，自身实现 `basetypes.Extractor`，可直接注册到 `tsmgr`                                |
+| `ParseTree`       | 引用计数的 tree-sitter 解析树包装器，实现 `basetypes.ParseTreeHandle`                        |
 
 **使用方式：**
+
 ```go
 // 语言包中创建一个工厂函数（以 Go 为例）
 func NewGoExtractor() *pipeline.ExtractPipeline {
@@ -162,24 +167,25 @@ func NewGoExtractor() *pipeline.ExtractPipeline {
 
 **核心类型：**
 
-| 类型 | 说明 |
-|---|---|
-| `Registry` | 注册表，按语言名/扩展名/文件名映射到 Extractor |
+| 类型              | 说明                                     |
+|-----------------|----------------------------------------|
+| `Registry`      | 注册表，按语言名/扩展名/文件名映射到 Extractor          |
 | `RegisterAll()` | 注册全部内置语言提取器（通过 build tag 控制 full/slim） |
 
 **核心函数：**
 
-| 函数 | 说明 |
-|---|---|
-| `NewRegistry()` | 创建空注册表 |
-| `Registry.Register(e)` | 注册提取器，自动映射扩展名 |
-| `Registry.GetByLanguage(lang)` | 按语言名查找 |
-| `Registry.GetByExtension(ext)` | 按文件扩展名查找 |
-| `Registry.DetectLanguage(filePath)` | 纯文件名检测 |
-| `Registry.DetectLanguageContent(filePath, content)` | 内容感知检测 |
-| `Registry.RegisterAll()` | 注册所有内置语言 |
+| 函数                                                  | 说明            |
+|-----------------------------------------------------|---------------|
+| `NewRegistry()`                                     | 创建空注册表        |
+| `Registry.Register(e)`                              | 注册提取器，自动映射扩展名 |
+| `Registry.GetByLanguage(lang)`                      | 按语言名查找        |
+| `Registry.GetByExtension(ext)`                      | 按文件扩展名查找      |
+| `Registry.DetectLanguage(filePath)`                 | 纯文件名检测        |
+| `Registry.DetectLanguageContent(filePath, content)` | 内容感知检测        |
+| `Registry.RegisterAll()`                            | 注册所有内置语言      |
 
 **使用示例：**
+
 ```go
 reg := tsmgr.NewRegistry()
 reg.RegisterAll()
@@ -195,18 +201,18 @@ result, _ := ext.Extract("main.go", src)
 
 **核心类型：**
 
-| 类型 | 说明 |
-|---|---|
-| `PreparedQuery` | 预编译查询，线程安全 |
-| `QueryResult` | `Captures map[string]*CapturedNode` |
+| 类型              | 说明                                  |
+|-----------------|-------------------------------------|
+| `PreparedQuery` | 预编译查询，线程安全                          |
+| `QueryResult`   | `Captures map[string]*CapturedNode` |
 
 **核心函数：**
 
-| 函数 | 说明 |
-|---|---|
-| `MustPreparedQuery(pattern, lang)` | 编译查询（panic on error） |
-| `EachMatch(pq, node, src, fn)` | **高性能流式迭代** — 通过对象池复用内存 |
-| `ParseFile(src, lang)` | 解析源码字节（5 秒超时），返回 `*sitter.Tree` |
+| 函数                                 | 说明                              |
+|------------------------------------|---------------------------------|
+| `MustPreparedQuery(pattern, lang)` | 编译查询（panic on error）            |
+| `EachMatch(pq, node, src, fn)`     | **高性能流式迭代** — 通过对象池复用内存         |
+| `ParseFile(src, lang)`             | 解析源码字节（5 秒超时），返回 `*sitter.Tree` |
 
 ---
 
@@ -215,6 +221,7 @@ result, _ := ext.Extract("main.go", src)
 兼容层，封装官方 `go-tree-sitter` 库。
 
 **核心类型：**
+
 - `Parser` — 支持 `ParseCtx(ctx, old, src)` 上下文感知解析
 - `Node` — 带缓存的 `Type()` 查找（零 CGO 开销）
 - `Query` / `QueryCursor` — 预缓存捕获名的查询
@@ -227,18 +234,18 @@ result, _ := ext.Extract("main.go", src)
 
 11 种语言的深度语义分析提取器，每语言独立子包。每个语言包包含：
 
-| 文件 | 职责 |
-|---|---|
-| `handler.go` | `NodeHandler` 实现 + P2 接口 |
-| `extractor.go` | 工厂函数 `NewXxxExtractor()`，返回 `*pipeline.ExtractPipeline` |
-| `nodes.go` | 节点生成逻辑（Function, Class, Method, Type 等） |
-| `edges.go` | 边生成逻辑（Calls, Imports, Extends 等） |
-| `closures.go` | 闭包捕获 |
-| `queries.go` | tree-sitter 查询定义 |
-| `helpers.go` | 辅助函数 |
-| `imports.go` | 导入解析 |
-| `function_shape.go` | 函数签名结构化 |
-| 框架文件 | `gin.go`, `laravel.go`, `flask.go` 等 |
+| 文件                  | 职责                                                      |
+|---------------------|---------------------------------------------------------|
+| `handler.go`        | `NodeHandler` 实现 + P2 接口                                |
+| `extractor.go`      | 工厂函数 `NewXxxExtractor()`，返回 `*pipeline.ExtractPipeline` |
+| `nodes.go`          | 节点生成逻辑（Function, Class, Method, Type 等）                 |
+| `edges.go`          | 边生成逻辑（Calls, Imports, Extends 等）                        |
+| `closures.go`       | 闭包捕获                                                    |
+| `queries.go`        | tree-sitter 查询定义                                        |
+| `helpers.go`        | 辅助函数                                                    |
+| `imports.go`        | 导入解析                                                    |
+| `function_shape.go` | 函数签名结构化                                                 |
+| 框架文件                | `gin.go`, `laravel.go`, `flask.go` 等                    |
 
 ---
 
@@ -259,10 +266,10 @@ result, _ := ext.Extract("main.go", src)
 
 ### 9. `detectlang` — 语言检测
 
-| 函数 | 说明 |
-|---|---|
-| `DetectShebang(content)` | 解析 `#!` shebang 行 |
-| `DetectAmbiguousExt(ext, content)` | 内容探测模糊扩展名 |
+| 函数                                 | 说明                |
+|------------------------------------|-------------------|
+| `DetectShebang(content)`           | 解析 `#!` shebang 行 |
+| `DetectAmbiguousExt(ext, content)` | 内容探测模糊扩展名         |
 
 ---
 

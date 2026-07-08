@@ -155,7 +155,7 @@ func TestKotlinDefinesEdge(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	var funcID basetypes.NodeString
+	var funcID string
 	for _, n := range result.Nodes {
 		if n.Kind == basetypes.KindFunction && n.Name == "ping" {
 			funcID = n.ID

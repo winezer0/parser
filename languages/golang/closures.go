@@ -34,7 +34,7 @@ func emitGoClosureNodes(ownerID string, ownerStartLine int, body *sitter.Node, s
 		}
 		idx++
 		em.Result.Nodes = append(em.Result.Nodes, &basetypes.Node{
-			ID:        basetypes.NodeString(closureID),
+			ID:        closureID,
 			Kind:      basetypes.KindClosure,
 			Name:      "closure@" + strconv.Itoa(startLine),
 			FilePath:  em.FilePath,
@@ -44,8 +44,8 @@ func emitGoClosureNodes(ownerID string, ownerStartLine int, body *sitter.Node, s
 			Meta:      map[string]any{basetypes.MetaIsClosure: true},
 		})
 		em.Result.Edges = append(em.Result.Edges, &basetypes.Edge{
-			From:       basetypes.NodeString(closureID),
-			To:         basetypes.NodeString(ownerID),
+			From:       closureID,
+			To:         ownerID,
 			Kind:       basetypes.EdgeMemberOf,
 			SourceFile: em.FilePath,
 			Line:       startLine,
@@ -53,8 +53,8 @@ func emitGoClosureNodes(ownerID string, ownerStartLine int, body *sitter.Node, s
 		})
 		if isGoroutineSpawnedClosure(n) {
 			em.Result.Edges = append(em.Result.Edges, &basetypes.Edge{
-				From:       basetypes.NodeString(ownerID),
-				To:         basetypes.NodeString(closureID),
+				From:       ownerID,
+				To:         closureID,
 				Kind:       basetypes.EdgeSpawns,
 				SourceFile: em.FilePath,
 				Line:       startLine,
@@ -62,14 +62,14 @@ func emitGoClosureNodes(ownerID string, ownerStartLine int, body *sitter.Node, s
 				Meta:       map[string]any{basetypes.MetaMode: "goroutine"},
 			})
 		}
-		emitGoClosureCaptures(basetypes.NodeString(closureID), n, src, em, imports)
+		emitGoClosureCaptures(closureID, n, src, em, imports)
 		return false
 	})
 }
 
 // emitGoClosureCaptures 检测闭包中的自由变量并发射 EdgeCaptures
 // imports 用于过滤包名引用（如 fmt、time 等），避免误报为捕获变量
-func emitGoClosureCaptures(closureID basetypes.NodeString, funcLit *sitter.Node, src []byte, em *basetypes.NodeEmitter, imports map[string]string) {
+func emitGoClosureCaptures(closureID string, funcLit *sitter.Node, src []byte, em *basetypes.NodeEmitter, imports map[string]string) {
 	if funcLit == nil {
 		return
 	}

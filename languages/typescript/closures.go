@@ -33,7 +33,7 @@ func emitTSClosureNodes(ownerID string, ownerStartLine int, body *sitter.Node, s
 		}
 		idx++
 		result.Nodes = append(result.Nodes, &basetypes.Node{
-			ID:        basetypes.NodeString(closureID),
+			ID:        closureID,
 			Kind:      basetypes.KindClosure,
 			Name:      "closure@" + strconv.Itoa(startLine),
 			FilePath:  filePath,
@@ -43,20 +43,20 @@ func emitTSClosureNodes(ownerID string, ownerStartLine int, body *sitter.Node, s
 			Meta:      map[string]any{basetypes.MetaIsClosure: true},
 		})
 		result.Edges = append(result.Edges, &basetypes.Edge{
-			From:       basetypes.NodeString(closureID),
-			To:         basetypes.NodeString(ownerID),
+			From:       closureID,
+			To:         ownerID,
 			Kind:       basetypes.EdgeMemberOf,
 			SourceFile: filePath,
 			Line:       startLine,
 			Origin:     basetypes.OriginASTResolved,
 		})
-		emitTSClosureCaptures(basetypes.NodeString(closureID), n, src, filePath, result)
+		emitTSClosureCaptures(closureID, n, src, filePath, result)
 		return false
 	})
 }
 
 // emitTSClosureCaptures 检测闭包中的自由变量并发射 EdgeCaptures
-func emitTSClosureCaptures(closureID basetypes.NodeString, arrowFn *sitter.Node, src []byte, filePath string, result *basetypes.ExtractionResult) {
+func emitTSClosureCaptures(closureID string, arrowFn *sitter.Node, src []byte, filePath string, result *basetypes.ExtractionResult) {
 	if arrowFn == nil {
 		return
 	}

@@ -24,11 +24,11 @@ func jsParamName(node *sitter.Node, src []byte) string {
 }
 
 func jsParamNodeID(ownerID, name string, pos int) string {
-	return string(basetypes.MakeToNodePARAM(ownerID, name, pos).ToNodeID())
+	return basetypes.MakeToNodePARAM(ownerID, name, pos).ToNodeID()
 }
 
 func jsLocalNodeID(ownerID, name string, line int, ownerStartLine int) string {
-	return string(basetypes.MakeToNodeLOCAL(ownerID, name, line, ownerStartLine).ToNodeID())
+	return basetypes.MakeToNodeLOCAL(ownerID, name, line, ownerStartLine).ToNodeID()
 }
 
 func jsIsPatternNode(node *sitter.Node) bool {
@@ -125,7 +125,7 @@ func jsCallTarget(node *sitter.Node, src []byte) basetypes.ToNode {
 	if name == "" {
 		return basetypes.ToNode{}
 	}
-	return basetypes.ToNode{ID: basetypes.NodeString("[" + name + "]"), Name: name, IsResolved: true}
+	return basetypes.ToNode{ID: "[" + name + "]", Name: name, IsResolved: true}
 }
 
 func dedupeStrings(values []string) []string {

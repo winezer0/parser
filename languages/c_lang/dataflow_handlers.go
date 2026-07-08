@@ -77,7 +77,7 @@ func (w *cFlowWalker) handleCAssignment(node *sitter.Node) {
 		field := strings.TrimSpace(fieldNode.Content(w.src))
 		if receiver != "" && field != "" {
 			w.result.Edges = append(w.result.Edges, &basetypes.Edge{
-				From: basetypes.NodeString(w.ownerID),
+				From: w.ownerID,
 				To:   basetypes.MakeToNodeUNRESOLVED(receiver + "." + field).ToNodeID(),
 				Kind: basetypes.EdgeWrites, SourceFile: w.filePath, Line: line,
 			})
@@ -93,7 +93,7 @@ func (w *cFlowWalker) handleCCall(node *sitter.Node) {
 	if callee == "" {
 		return
 	}
-	calleeTo := string(basetypes.MakeToNodeCALL(callee).ToNodeID())
+	calleeTo := basetypes.MakeToNodeCALL(callee).ToNodeID()
 	args := node.ChildByFieldName("arguments")
 	if args == nil {
 		return
@@ -106,8 +106,8 @@ func (w *cFlowWalker) handleCCall(node *sitter.Node) {
 		}
 		for _, srcID := range w.exprSources(arg) {
 			w.result.Edges = append(w.result.Edges, &basetypes.Edge{
-				From: basetypes.NodeString(srcID),
-				To:   basetypes.NodeString(calleeTo),
+				From: srcID,
+				To:   calleeTo,
 				Kind: basetypes.EdgeArgOf, SourceFile: w.filePath, Line: line,
 				Meta: map[string]any{basetypes.MetaArgIndex: i},
 			})
@@ -136,8 +136,8 @@ func (w *cFlowWalker) handleCReturn(node *sitter.Node) {
 			continue
 		}
 		w.result.Edges = append(w.result.Edges, &basetypes.Edge{
-			From: basetypes.NodeString(srcID),
-			To:   basetypes.NodeString(w.ownerID),
+			From: srcID,
+			To:   w.ownerID,
 			Kind: basetypes.EdgeReturnsTo, SourceFile: w.filePath, Line: line,
 		})
 	}

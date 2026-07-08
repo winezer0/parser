@@ -28,7 +28,7 @@ func emitPyClosureNodes(ownerID string, ownerStartLine int, body *sitter.Node, s
 		}
 		idx++
 		result.Nodes = append(result.Nodes, &basetypes.Node{
-			ID:        basetypes.NodeString(closureID),
+			ID:        closureID,
 			Kind:      basetypes.KindClosure,
 			Name:      "closure@" + strconv.Itoa(startLine),
 			FilePath:  filePath,
@@ -38,8 +38,8 @@ func emitPyClosureNodes(ownerID string, ownerStartLine int, body *sitter.Node, s
 			Meta:      map[string]any{basetypes.MetaIsClosure: true},
 		})
 		result.Edges = append(result.Edges, &basetypes.Edge{
-			From:       basetypes.NodeString(closureID),
-			To:         basetypes.NodeString(ownerID),
+			From:       closureID,
+			To:         ownerID,
 			Kind:       basetypes.EdgeMemberOf,
 			SourceFile: filePath,
 			Line:       startLine,
@@ -101,7 +101,7 @@ func emitPyClosureCaptures(
 	// 遍历函数体收集外部引用
 	captured := collectPyCapturedVars(body, src, excluded)
 	for _, varName := range captured {
-		edge := basetypes.MakeEdge(basetypes.NodeString(ownerID), basetypes.MakeToNodeTYPE("", varName, ""), basetypes.EdgeCaptures, filePath, line)
+		edge := basetypes.MakeEdge(ownerID, basetypes.MakeToNodeTYPE("", varName, ""), basetypes.EdgeCaptures, filePath, line)
 		edge.Origin = basetypes.OriginASTInferred
 		edge.Meta = map[string]any{basetypes.MetaCapturedVar: varName}
 		result.Edges = append(result.Edges, edge)

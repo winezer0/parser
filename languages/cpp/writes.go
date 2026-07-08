@@ -38,7 +38,7 @@ func emitCppWrites(em *basetypes.NodeEmitter, root *sitter.Node, src []byte, nsM
 			return
 		}
 		edge := basetypes.MakeEdge(
-			basetypes.NodeString(callerID),
+			callerID,
 			basetypes.ToNode{ID: field.id, IsResolved: true},
 			basetypes.EdgeWrites,
 			filePath,
@@ -62,7 +62,7 @@ func cppIsWritableMemberAccess(node *sitter.Node) bool {
 }
 
 type cppFieldInfo struct {
-	id        basetypes.NodeString
+	id        string
 	fieldType string
 }
 

@@ -4,7 +4,7 @@ import (
 	"strings"
 
 	"github.com/winezer0/parser/basetypes"
-	langutils2 "github.com/winezer0/parser/languages/langutils"
+	"github.com/winezer0/parser/languages/langutils"
 	sitter "github.com/winezer0/parser/tsitter"
 )
 
@@ -26,9 +26,9 @@ func resolveCallEdges(
 ) {
 	filePath := em.FilePath
 	result := em.Result
-	funcRanges := langutils2.BuildFuncRanges(result)
+	funcRanges := langutils.BuildFuncRanges(result)
 	for _, c := range calls {
-		callerID := langutils2.FindEnclosingFunc(funcRanges, c.line)
+		callerID := langutils.FindEnclosingFunc(funcRanges, c.line)
 		if callerID == "" {
 			continue
 		}
@@ -52,7 +52,7 @@ func resolveDynamicCall(
 ) {
 	toNode := basetypes.MakeToNodeIMPORT("*", "*", "")
 	toNode.ArgCount = c.argCount
-	edge := basetypes.MakeEdge(basetypes.NodeString(callerID), toNode, basetypes.EdgeCalls, filePath, c.line)
+	edge := basetypes.MakeEdge(callerID, toNode, basetypes.EdgeCalls, filePath, c.line)
 	edge.Origin = basetypes.OriginASTInferred
 	edge.Meta = map[string]any{
 		"dyn_shape":    "subscript",
@@ -71,7 +71,7 @@ func resolveAttrCall(
 		toNode := basetypes.MakeToNodeMETH("", "", c.name, importPath)
 		toNode.Name = c.name
 		toNode.ArgCount = c.argCount
-		edge := basetypes.MakeEdge(basetypes.NodeString(callerID), toNode, basetypes.EdgeCalls, filePath, c.line)
+		edge := basetypes.MakeEdge(callerID, toNode, basetypes.EdgeCalls, filePath, c.line)
 		edge.Origin = basetypes.OriginASTResolved
 		stampPyReturnUsage(edge, c.expr, c.src)
 		result.Edges = append(result.Edges, edge)
@@ -80,12 +80,12 @@ func resolveAttrCall(
 	toNode := basetypes.MakeToNodeMETH("", "", c.name, "")
 	toNode.Name = c.name
 	toNode.ArgCount = c.argCount
-	edge := basetypes.MakeEdge(basetypes.NodeString(callerID), toNode, basetypes.EdgeCalls, filePath, c.line)
+	edge := basetypes.MakeEdge(callerID, toNode, basetypes.EdgeCalls, filePath, c.line)
 	edge.Origin = basetypes.OriginASTInferred
 	if recvType, ok := tenv[c.receiver]; ok {
 		edge.Meta = map[string]any{basetypes.MetaReceiverType: recvType}
 	}
-	chainType := langutils2.ResolveChainType(c.receiver, tenv, result)
+	chainType := langutils.ResolveChainType(c.receiver, tenv, result)
 	if chainType != "" {
 		if edge.Meta == nil {
 			edge.Meta = map[string]any{}
@@ -105,7 +105,7 @@ func resolvePlainCall(
 		toNode := basetypes.MakeToNodeMETH("", "", c.name, importPath)
 		toNode.Name = c.name
 		toNode.ArgCount = c.argCount
-		edge := basetypes.MakeEdge(basetypes.NodeString(callerID), toNode, basetypes.EdgeCalls, filePath, c.line)
+		edge := basetypes.MakeEdge(callerID, toNode, basetypes.EdgeCalls, filePath, c.line)
 		edge.Origin = basetypes.OriginASTResolved
 		stampPyReturnUsage(edge, c.expr, c.src)
 		result.Edges = append(result.Edges, edge)
@@ -116,7 +116,7 @@ func resolvePlainCall(
 	}
 	toNode := basetypes.MakeToNodeFUNC("", c.name, "")
 	toNode.ArgCount = c.argCount
-	edge := basetypes.MakeEdge(basetypes.NodeString(callerID), toNode, basetypes.EdgeCalls, filePath, c.line)
+	edge := basetypes.MakeEdge(callerID, toNode, basetypes.EdgeCalls, filePath, c.line)
 	edge.Origin = basetypes.OriginASTInferred
 	stampPyReturnUsage(edge, c.expr, c.src)
 	result.Edges = append(result.Edges, edge)
@@ -138,7 +138,7 @@ func emitFastAPIDependsEdge(
 	}
 	toNode := basetypes.MakeToNodeFUNC("", arg, "")
 	toNode.ArgCount = c.argCount
-	edge := basetypes.MakeEdge(basetypes.NodeString(callerID), toNode, basetypes.EdgeCalls, filePath, c.line)
+	edge := basetypes.MakeEdge(callerID, toNode, basetypes.EdgeCalls, filePath, c.line)
 	edge.Origin = basetypes.OriginASTInferred
 	edge.Meta = map[string]any{"via": "fastapi.Depends"}
 	result.Edges = append(result.Edges, edge)
@@ -176,8 +176,8 @@ func stampPyReturnUsage(edge *basetypes.Edge, callNode *sitter.Node, src []byte)
 	if edge == nil || callNode == nil {
 		return
 	}
-	usage := langutils2.ClassifyReturnUsage(callNode, src, langutils2.PyReturnUsageSpec)
-	langutils2.StampReturnUsage(edge, usage)
+	usage := langutils.ClassifyReturnUsage(callNode, src, langutils.PyReturnUsageSpec)
+	langutils.StampReturnUsage(edge, usage)
 }
 
 func emitPyExtendsEdges(
@@ -208,7 +208,7 @@ func emitPyExtendsEdges(
 		}
 		line := int(classNode.StartPoint().Row) + 1
 		toNode := basetypes.MakeToNodeTYPE("", parentName, "")
-		edge := basetypes.MakeEdge(basetypes.NodeString(classID), toNode, basetypes.EdgeExtends, filePath, line)
+		edge := basetypes.MakeEdge(classID, toNode, basetypes.EdgeExtends, filePath, line)
 		edge.Origin = basetypes.OriginASTResolved
 		result.Edges = append(result.Edges, edge)
 	}
@@ -249,7 +249,7 @@ func emitPyAnnotationEdges(
 		if name == "" {
 			continue
 		}
-		langutils2.EmitAnnotationEdge(
+		langutils.EmitAnnotationEdge(
 			fromID, basetypes.LanguagePython, name, args,
 			filePath, line, result, seen,
 		)
@@ -280,7 +280,7 @@ func pyDecoratorNameAndArgs(dec *sitter.Node, src []byte) (name, args string) {
 	text = strings.TrimPrefix(text, "@")
 	if idx := strings.IndexByte(text, '('); idx >= 0 {
 		name = strings.TrimSpace(text[:idx])
-		args = langutils2.ExtractParenArgs(text[idx:])
+		args = langutils.ExtractParenArgs(text[idx:])
 	} else {
 		name = text
 	}
@@ -317,7 +317,7 @@ func pyWalkRaises(
 			seen[excName] = true
 			line := int(node.StartPoint().Row) + 1
 			toNode := basetypes.MakeToNodeTYPE("", excName, "")
-			result.Edges = append(result.Edges, basetypes.MakeEdge(basetypes.NodeString(callerID), toNode, basetypes.EdgeThrows, filePath, line))
+			result.Edges = append(result.Edges, basetypes.MakeEdge(callerID, toNode, basetypes.EdgeThrows, filePath, line))
 		}
 		return
 	}

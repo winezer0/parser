@@ -4,7 +4,7 @@ import (
 	"strings"
 
 	"github.com/winezer0/parser/basetypes"
-	langutils2 "github.com/winezer0/parser/languages/langutils"
+	"github.com/winezer0/parser/languages/langutils"
 	"github.com/winezer0/parser/prequery"
 	sitter "github.com/winezer0/parser/tsitter"
 )
@@ -19,9 +19,9 @@ func (h *RustHandler) emitFunction(m prequery.QueryResult, em *basetypes.NodeEmi
 	meta := map[string]any{}
 	stampRustFunctionShape(def.Node, src, meta)
 	id := em.AddNodeAndDefines(basetypes.KindFunction, name, def.StartLine+1, def.EndLine+1, meta, rustArgCount(def.Node))
-	emitRustFunctionShapeSubGraph(string(id), def.Node, src, em.FilePath, def.StartLine+1, em.Result)
+	emitRustFunctionShapeSubGraph(id, def.Node, src, em.FilePath, def.StartLine+1, em.Result)
 	if tp := m.Captures["func.type_params"]; tp != nil {
-		langutils2.EmitGenericParams(string(id), tp.Node, src, em, def.StartLine+1, "type_parameter")
+		langutils.EmitGenericParams(id, tp.Node, src, em, def.StartLine+1, "type_parameter")
 	}
 }
 
@@ -53,7 +53,7 @@ func (h *RustHandler) emitStruct(m prequery.QueryResult, em *basetypes.NodeEmitt
 	structID := em.AddNodeAndDefines(basetypes.KindType, name, def.StartLine+1, def.EndLine+1, meta, nil)
 	// Emit generic param nodes
 	if tp := m.Captures["struct.type_params"]; tp != nil {
-		langutils2.EmitGenericParams(string(structID), tp.Node, src, em, def.StartLine+1, "type_parameter")
+		langutils.EmitGenericParams(structID, tp.Node, src, em, def.StartLine+1, "type_parameter")
 	}
 }
 
@@ -74,7 +74,7 @@ func (h *RustHandler) emitTrait(m prequery.QueryResult, em *basetypes.NodeEmitte
 	}
 	traitID := em.AddNodeAndDefines(basetypes.KindInterface, name, def.StartLine+1, def.EndLine+1, nil, nil)
 	if tp := m.Captures["trait.type_params"]; tp != nil {
-		langutils2.EmitGenericParams(string(traitID), tp.Node, src, em, def.StartLine+1, "type_parameter")
+		langutils.EmitGenericParams(traitID, tp.Node, src, em, def.StartLine+1, "type_parameter")
 	}
 	if def.Node == nil {
 		return
@@ -104,7 +104,7 @@ func (h *RustHandler) emitTrait(m prequery.QueryResult, em *basetypes.NodeEmitte
 		stampRustFunctionShape(child, src, meta)
 		em.AddNode(basetypes.KindMethod, methodName, int(child.StartPoint().Row)+1, int(child.EndPoint().Row)+1, meta, rustArgCount(child))
 		em.AddMemberOfEdge(methodID, traitID, int(child.StartPoint().Row)+1)
-		emitRustFunctionShapeSubGraph(string(methodID), child, src, em.FilePath, int(child.StartPoint().Row)+1, em.Result)
+		emitRustFunctionShapeSubGraph(methodID, child, src, em.FilePath, int(child.StartPoint().Row)+1, em.Result)
 	}
 }
 
@@ -124,7 +124,7 @@ func (h *RustHandler) emitImpl(m prequery.QueryResult, em *basetypes.NodeEmitter
 		traitName = normalizeRustTypeName(traitCap.Text)
 	}
 	if traitName != "" {
-		em.AddEdge(ownerID, langutils2.BuildSymbolToNode(traitName, basetypes.LanguageRust, basetypes.KindInterface), basetypes.EdgeImplements, def.StartLine+1)
+		em.AddEdge(ownerID, langutils.BuildSymbolToNode(traitName, basetypes.LanguageRust, basetypes.KindInterface), basetypes.EdgeImplements, def.StartLine+1)
 	}
 	implBody := def.Node.ChildByFieldName("body")
 	if implBody == nil {
@@ -157,7 +157,7 @@ func (h *RustHandler) emitImpl(m prequery.QueryResult, em *basetypes.NodeEmitter
 		stampRustFunctionShape(child, src, meta)
 		em.AddNode(basetypes.KindMethod, name, int(child.StartPoint().Row)+1, int(child.EndPoint().Row)+1, meta, rustArgCount(child))
 		em.AddMemberOfEdge(methodID, ownerID, int(child.StartPoint().Row)+1)
-		emitRustFunctionShapeSubGraph(string(methodID), child, src, em.FilePath, int(child.StartPoint().Row)+1, em.Result)
+		emitRustFunctionShapeSubGraph(methodID, child, src, em.FilePath, int(child.StartPoint().Row)+1, em.Result)
 	}
 }
 
@@ -243,7 +243,7 @@ func (h *RustHandler) emitNamed(m prequery.QueryResult, kind string, em *basetyp
 	if nodeKind == basetypes.KindConstant {
 		if v, ok := rustConstLiteralValue(def.Node, src); ok {
 			em.Result.ConstValues = append(em.Result.ConstValues, basetypes.ConstValue{
-				NodeID: string(id), FilePath: em.FilePath, Value: v,
+				NodeID: id, FilePath: em.FilePath, Value: v,
 			})
 		}
 	}

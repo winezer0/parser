@@ -42,9 +42,9 @@ func mineRNNativeEmits(src []byte, re *regexp.Regexp, callerLookup func(line int
 		if caller == "" {
 			continue
 		}
-		eventID := string(basetypes.MakeToNodeEVENT("rn_native", name).ToNodeID())
+		eventID := basetypes.MakeToNodeEVENT("rn_native", name).ToNodeID()
 		eventNode := &basetypes.Node{
-			ID:       basetypes.NodeString(eventID),
+			ID:       eventID,
 			Kind:     basetypes.KindEvent,
 			Name:     name,
 			FilePath: filePath,
@@ -67,7 +67,7 @@ func mineRNNativeEmits(src []byte, re *regexp.Regexp, callerLookup func(line int
 			result.Nodes = append(result.Nodes, eventNode)
 		}
 		result.Edges = append(result.Edges, &basetypes.Edge{
-			From:       basetypes.NodeString(caller),
+			From:       caller,
 			To:         eventNode.ID,
 			Kind:       basetypes.EdgeListensOn,
 			SourceFile: filePath,

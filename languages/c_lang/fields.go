@@ -41,10 +41,10 @@ func cEmitField(node *sitter.Node, src []byte, filePath, classID, className stri
 			continue
 		}
 		startLine := int(child.StartPoint().Row) + 1
-		id := string(basetypes.ToNode{
+		id := basetypes.ToNode{
 			FilePath: filePath, Name: name, NodeKind: basetypes.KindField,
 			TypeName: className, StartLine: startLine, StartCol: 0, IsResolved: true,
-		}.ToNodeID())
+		}.ToNodeID()
 		if seen[id] {
 			continue
 		}
@@ -54,12 +54,12 @@ func cEmitField(node *sitter.Node, src []byte, filePath, classID, className stri
 			meta[basetypes.MetaFieldType] = fieldType
 		}
 		result.Nodes = append(result.Nodes, &basetypes.Node{
-			ID: basetypes.NodeString(id), Kind: basetypes.KindField, Name: name,
+			ID: id, Kind: basetypes.KindField, Name: name,
 			FilePath: filePath, StartLine: startLine,
 			EndLine: int(child.EndPoint().Row) + 1, Language: basetypes.LanguageC, Meta: meta,
 		})
 		result.Edges = append(result.Edges, &basetypes.Edge{
-			From: basetypes.NodeString(id), To: basetypes.NodeString(classID),
+			From: id, To: classID,
 			Kind: basetypes.EdgeMemberOf, SourceFile: filePath, Line: int(child.StartPoint().Row) + 1,
 		})
 	}

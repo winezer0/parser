@@ -60,7 +60,7 @@ func DetectRNNativeModule(receiver string, varMap map[string]string) string {
 }
 
 func RNNativePlaceholder(module, method string) string {
-	return string(basetypes.ToNode{NodeKind: basetypes.KindFunction, Name: method, Package: module, QualName: "rn", IsResolved: false}.ToNodeID())
+	return basetypes.ToNode{NodeKind: basetypes.KindFunction, Name: method, Package: module, QualName: "rn", IsResolved: false}.ToNodeID()
 }
 
 func rnTrimIdent(s string) string {

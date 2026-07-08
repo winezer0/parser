@@ -48,13 +48,13 @@ func defaultGormTableName(className string) string {
 
 // ormTableNodeID 生成表节点 ID
 func ormTableNodeID(tableName string) string {
-	return string(basetypes.MakeToNodeDB(tableName, "orm").ToNodeID())
+	return basetypes.MakeToNodeDB(tableName, "orm").ToNodeID()
 }
 
 // ormTableNodeAlreadyEmitted 检查表节点是否已发射
 func ormTableNodeAlreadyEmitted(result *basetypes.ExtractionResult, tableID string) bool {
 	for _, n := range result.Nodes {
-		if n.ID == basetypes.NodeString(tableID) {
+		if n.ID == tableID {
 			return true
 		}
 	}
@@ -101,8 +101,8 @@ func detectJavaORMModel(classNode *sitter.Node, src []byte, classID, className, 
 	startLine := int(classNode.StartPoint().Row) + 1
 	out := []*basetypes.Edge{
 		{
-			From:       basetypes.NodeString(classID),
-			To:         basetypes.NodeString(tableID),
+			From:       classID,
+			To:         tableID,
 			Kind:       basetypes.EdgeModelsTable,
 			SourceFile: filePath,
 			Line:       startLine,
@@ -126,7 +126,7 @@ func emitJavaORMEdges(classNode *sitter.Node, src []byte, classID, className, fi
 		if e == nil {
 			continue
 		}
-		if !ormTableNodeAlreadyEmitted(result, string(e.To)) {
+		if !ormTableNodeAlreadyEmitted(result, e.To) {
 			tableName := e.Meta[basetypes.MetaTableName].(string)
 			result.Nodes = append(result.Nodes, &basetypes.Node{
 				ID:       e.To,

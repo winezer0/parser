@@ -40,13 +40,13 @@ func (w *pyFlowWalker) handleAssignment(node *sitter.Node) {
 		if fieldPath != "" {
 			line := int(left.StartPoint().Row) + 1
 			edge := &basetypes.Edge{
-				From: basetypes.NodeString(w.ownerID),
+				From: w.ownerID,
 				To:   basetypes.MakeToNodeUNRESOLVED(fieldPath).ToNodeID(),
 				Kind: basetypes.EdgeWrites, SourceFile: w.filePath, Line: line,
 			}
 			w.result.Edges = append(w.result.Edges, edge)
 			for _, srcID := range w.exprSources(right) {
-				w.emitValueFlow(srcID, string(basetypes.MakeToNodeUNRESOLVED(fieldPath).ToNodeID()), line)
+				w.emitValueFlow(srcID, basetypes.MakeToNodeUNRESOLVED(fieldPath).ToNodeID(), line)
 			}
 		}
 	}
@@ -64,7 +64,7 @@ func (w *pyFlowWalker) handleCall(node *sitter.Node) {
 	if callee == "" {
 		return
 	}
-	calleeTo := string(basetypes.MakeToNodeCALL(callee).ToNodeID())
+	calleeTo := basetypes.MakeToNodeCALL(callee).ToNodeID()
 	argList := node.ChildByFieldName("arguments")
 	if argList == nil {
 		return
@@ -77,8 +77,8 @@ func (w *pyFlowWalker) handleCall(node *sitter.Node) {
 		}
 		for _, srcID := range w.exprSources(arg) {
 			w.result.Edges = append(w.result.Edges, &basetypes.Edge{
-				From: basetypes.NodeString(srcID),
-				To:   basetypes.NodeString(calleeTo),
+				From: srcID,
+				To:   calleeTo,
 				Kind: basetypes.EdgeArgOf, SourceFile: w.filePath, Line: line,
 				Meta: map[string]any{basetypes.MetaArgIndex: i},
 			})
@@ -107,8 +107,8 @@ func (w *pyFlowWalker) handleReturn(node *sitter.Node) {
 			continue
 		}
 		w.result.Edges = append(w.result.Edges, &basetypes.Edge{
-			From: basetypes.NodeString(srcID),
-			To:   basetypes.NodeString(w.ownerID),
+			From: srcID,
+			To:   w.ownerID,
 			Kind: basetypes.EdgeReturnsTo, SourceFile: w.filePath, Line: line,
 		})
 	}

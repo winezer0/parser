@@ -26,7 +26,7 @@ func buildTSFieldInfoIndex(result *basetypes.ExtractionResult) tsFieldInfoIndex 
 
 func findTSOwnerReceiver(result *basetypes.ExtractionResult, ownerID string) string {
 	for _, node := range result.Nodes {
-		if string(node.ID) != ownerID {
+		if node.ID != ownerID {
 			continue
 		}
 		receiver, _ := node.Meta[basetypes.MetaReceiver].(string)
@@ -277,15 +277,15 @@ func tsCallTarget(node *sitter.Node, src []byte) basetypes.ToNode {
 	if name == "" {
 		return basetypes.ToNode{}
 	}
-	return basetypes.ToNode{ID: basetypes.NodeString("[" + name + "]"), Name: name, IsResolved: true}
+	return basetypes.ToNode{ID: "[" + name + "]", Name: name, IsResolved: true}
 }
 
 func tsParamNodeID(ownerID, name string, pos int) string {
-	return string(basetypes.MakeToNodePARAM(ownerID, name, pos).ToNodeID())
+	return basetypes.MakeToNodePARAM(ownerID, name, pos).ToNodeID()
 }
 
 func tsLocalNodeID(ownerID, name string, line int, ownerStartLine int) string {
-	return string(basetypes.MakeToNodeLOCAL(ownerID, name, line, ownerStartLine).ToNodeID())
+	return basetypes.MakeToNodeLOCAL(ownerID, name, line, ownerStartLine).ToNodeID()
 }
 
 func dedupeStrings(values []string) []string {

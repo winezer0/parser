@@ -71,7 +71,7 @@ func TestEnclosingFromID(t *testing.T) {
 	}
 	for _, tc := range cases {
 		t.Run(tc.name, func(t *testing.T) {
-			gotID, gotName := EnclosingFromID(NodeString(tc.id), tc.kind)
+			gotID, gotName := EnclosingFromID(tc.id, tc.kind)
 			if gotID != tc.wantID || gotName != tc.wantName {
 				t.Fatalf("EnclosingFromID(%q, %v) = (%q, %q), want (%q, %q)",
 					tc.id, tc.kind, gotID, gotName, tc.wantID, tc.wantName)

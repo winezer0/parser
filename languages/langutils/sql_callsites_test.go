@@ -11,7 +11,7 @@ func sqlCallTargets(edges []*basetypes.Edge) []string {
 	for _, e := range edges {
 		if e.Kind == basetypes.EdgeCalls && e.Meta != nil {
 			if v, _ := e.Meta["via"].(string); v == SQLCallsiteVia {
-				out = append(out, string(e.To))
+				out = append(out, e.To)
 			}
 		}
 	}
@@ -167,7 +167,7 @@ export default codegenNativeComponent<NativeProps>('RCTMyView');
 	result := &basetypes.ExtractionResult{}
 	fileID := "MyViewNativeComponent.ts"
 	result.Nodes = append(result.Nodes, &basetypes.Node{
-		ID: basetypes.NodeString(fileID), Kind: basetypes.KindFile, Name: fileID,
+		ID: fileID, Kind: basetypes.KindFile, Name: fileID,
 		FilePath: fileID, Language: "typescript",
 	})
 	EmitFabricComponentNodes(src, fileID, "typescript", fileID, result)

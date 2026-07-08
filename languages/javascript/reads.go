@@ -43,7 +43,7 @@ func jsEmitFieldReads(filePath string, result *basetypes.ExtractionResult, exprs
 		receiverType := tenv[expr.objName]
 		edge := &basetypes.Edge{
 			Kind: basetypes.EdgeReads, SourceFile: filePath, Line: expr.line,
-			From: basetypes.NodeString(callerID),
+			From: callerID,
 			To:   basetypes.MakeToNodeUNRESOLVED(receiverType + "." + expr.name).ToNodeID(),
 		}
 		if receiverType != "" {
@@ -66,7 +66,7 @@ func jsEmitFieldWrites(filePath string, result *basetypes.ExtractionResult, expr
 		receiverType := tenv[expr.objName]
 		edge := &basetypes.Edge{
 			Kind: basetypes.EdgeWrites, SourceFile: filePath, Line: expr.line,
-			From: basetypes.NodeString(callerID),
+			From: callerID,
 			To:   basetypes.MakeToNodeUNRESOLVED(receiverType + "." + expr.name).ToNodeID(),
 		}
 		if receiverType != "" {

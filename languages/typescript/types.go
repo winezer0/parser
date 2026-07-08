@@ -1,7 +1,6 @@
 package typescript
 
 import (
-	"github.com/winezer0/parser/basetypes"
 	sitter "github.com/winezer0/parser/tsitter"
 )
 
@@ -31,5 +30,5 @@ type deferredVar struct {
 // classCarry 类携带信息
 type classCarry struct {
 	node *sitter.Node
-	id   basetypes.NodeString
+	id   string
 }

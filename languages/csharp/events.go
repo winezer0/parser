@@ -72,7 +72,7 @@ func emitCSharpEvents(filePath string, result *basetypes.ExtractionResult, event
 		callerID := findEnclosingFunc(funcRanges, ev.line)
 		if callerID != "" {
 			result.Edges = append(result.Edges, &basetypes.Edge{
-				From: basetypes.NodeString(callerID), To: id,
+				From: callerID, To: id,
 				Kind: basetypes.EdgeEmits, SourceFile: filePath, Line: ev.line,
 			})
 		}
@@ -111,7 +111,7 @@ func emitCSharpIndexers(filePath string, result *basetypes.ExtractionResult, ind
 	}
 }
 
-func findContainerIDAtLine(result *basetypes.ExtractionResult, line int) basetypes.NodeString {
+func findContainerIDAtLine(result *basetypes.ExtractionResult, line int) string {
 	for _, n := range result.Nodes {
 		if n.Kind == basetypes.KindType || n.Kind == basetypes.KindInterface {
 			if line >= n.StartLine && line <= n.EndLine {

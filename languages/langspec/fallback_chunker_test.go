@@ -43,23 +43,23 @@ func TestRegisterFallbackChunkersRegistersAndExtracts(t *testing.T) {
 	require.NotNil(t, res)
 	require.Len(t, res.Nodes, 3)
 	assert.Equal(t, basetypes.KindFile, res.Nodes[0].Kind)
-	assert.Equal(t, basetypes.NodeString("prog.pl1"), res.Nodes[0].ID)
+	assert.Equal(t, "prog.pl1", res.Nodes[0].ID)
 	main := res.Nodes[1]
-	assert.Equal(t, basetypes.NodeString("NODE::[function]::[MAIN]::[prog.pl1]::[2]::[0]"), main.ID)
+	assert.Equal(t, "NODE::[function]::[MAIN]::[prog.pl1]::[2]::[0]", main.ID)
 	assert.Equal(t, basetypes.KindFunction, main.Kind)
 	assert.Equal(t, "MAIN", main.Name)
 	assert.Equal(t, 2, main.StartLine)
 	helper := res.Nodes[2]
-	assert.Equal(t, basetypes.NodeString("NODE::[function]::[HELPER]::[prog.pl1]::[6]::[0]"), helper.ID)
+	assert.Equal(t, "NODE::[function]::[HELPER]::[prog.pl1]::[6]::[0]", helper.ID)
 	assert.Equal(t, "HELPER", helper.Name)
 	assert.Equal(t, 6, helper.StartLine)
 	require.Len(t, res.Edges, 2)
 	for _, e := range res.Edges {
-		assert.Equal(t, basetypes.NodeString("prog.pl1"), e.From)
+		assert.Equal(t, "prog.pl1", e.From)
 		assert.Equal(t, basetypes.EdgeDefines, e.Kind)
 	}
-	assert.Equal(t, basetypes.NodeString("NODE::[function]::[MAIN]::[prog.pl1]::[2]::[0]"), res.Edges[0].To)
-	assert.Equal(t, basetypes.NodeString("NODE::[function]::[HELPER]::[prog.pl1]::[6]::[0]"), res.Edges[1].To)
+	assert.Equal(t, "NODE::[function]::[MAIN]::[prog.pl1]::[2]::[0]", res.Edges[0].To)
+	assert.Equal(t, "NODE::[function]::[HELPER]::[prog.pl1]::[6]::[0]", res.Edges[1].To)
 }
 
 func TestRegexChunkerDefaultsNameGroupToOne(t *testing.T) {

@@ -50,7 +50,7 @@ func Handler(x int) int {
 		if n.StartLine <= 0 {
 			t.Errorf("local %q should carry a source line > 0", want)
 		}
-		if !strings.Contains(string(n.ID), "::["+want+"]::[") {
+		if !strings.Contains(n.ID, "::["+want+"]::[") {
 			t.Errorf("local node ID must follow function-relative offset convention, got %q", n.ID)
 		}
 	}
@@ -59,10 +59,10 @@ func Handler(x int) int {
 	memberEdges := edgesOfKind(result.Edges, basetypes.EdgeMemberOf)
 	memberOwners := map[string]string{}
 	for _, e := range memberEdges {
-		memberOwners[string(e.From)] = string(e.To)
+		memberOwners[e.From] = e.To
 	}
 	for _, n := range locals {
-		owner, ok := memberOwners[string(n.ID)]
+		owner, ok := memberOwners[n.ID]
 		if !ok {
 			t.Errorf("local %q must have an EdgeMemberOf edge", n.Name)
 			continue
@@ -90,10 +90,10 @@ func Multi() {
 		t.Fatal(err)
 	}
 
-	ys := []string{}
+	var ys []string
 	for _, n := range nodesOfKind(result.Nodes, basetypes.KindLocal) {
 		if n.Name == "y" {
-			ys = append(ys, string(n.ID))
+			ys = append(ys, n.ID)
 		}
 	}
 	if len(ys) != 1 {

@@ -2,7 +2,7 @@ package cpp
 
 import (
 	"github.com/winezer0/parser/basetypes"
-	prequery2 "github.com/winezer0/parser/prequery"
+	"github.com/winezer0/parser/prequery"
 	"github.com/winezer0/parser/tsitter"
 	"github.com/winezer0/parser/tsitter/cpp"
 )
@@ -18,13 +18,13 @@ const cppCtxKey = "cppHandlerContext"
 // CppHandler C++ 语言 NodeHandler 实现
 // 实现 NodeHandler + DataflowProcessor + FrameworkProcessor + ClosureProcessor + CallProcessor
 type CppHandler struct {
-	qAll *prequery2.PreparedQuery
+	qAll *prequery.PreparedQuery
 }
 
 // NewCppHandler 创建 C++ 语言 handler，预编译 tree-sitter 查询
 func NewCppHandler() *CppHandler {
 	lang := cpp.GetLanguage()
-	return &CppHandler{qAll: prequery2.MustPreparedQuery(qCppAll, lang)}
+	return &CppHandler{qAll: prequery.MustPreparedQuery(qCppAll, lang)}
 }
 
 // Language 返回语言名称
@@ -42,7 +42,7 @@ func (h *CppHandler) Grammar() *tsitter.Language { return cpp.GetLanguage() }
 func (h *CppHandler) ExtractNodes(root *tsitter.Node, src []byte, em *basetypes.NodeEmitter, ctx *basetypes.HandlerCtx) {
 	var calls []cppDeferredCall
 
-	prequery2.EachMatch(h.qAll, root, src, func(m prequery2.QueryResult) {
+	prequery.EachMatch(h.qAll, root, src, func(m prequery.QueryResult) {
 		switch {
 		case m.Captures["ns.def"] != nil:
 			h.emitNamespace(m, em)
@@ -139,7 +139,7 @@ func (h *CppHandler) ProcessClosures(root *tsitter.Node, src []byte, em *basetyp
 		}
 		body := cppFuncBody(n, root, src)
 		if body != nil {
-			emitCppClosureNodes(string(n.ID), n.StartLine, body, src, em.FilePath, em.Result)
+			emitCppClosureNodes(n.ID, n.StartLine, body, src, em.FilePath, em.Result)
 		}
 	}
 }

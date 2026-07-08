@@ -2,7 +2,7 @@ package php
 
 import (
 	"github.com/winezer0/parser/basetypes"
-	prequery2 "github.com/winezer0/parser/prequery"
+	"github.com/winezer0/parser/prequery"
 	"github.com/winezer0/parser/tsitter"
 	"github.com/winezer0/parser/tsitter/php"
 )
@@ -17,13 +17,13 @@ const phpCtxKey = "phpHandlerContext"
 
 // PhpHandler PHP 处理器，实现 NodeHandler + DataflowProcessor + FrameworkProcessor + ClosureProcessor + CallProcessor + RouteProcessor
 type PhpHandler struct {
-	qAll *prequery2.PreparedQuery
+	qAll *prequery.PreparedQuery
 }
 
 // NewPhpHandler 创建新的 PHP 处理器，预编译 tree-sitter 查询
 func NewPhpHandler() *PhpHandler {
 	lang := php.GetLanguage()
-	return &PhpHandler{qAll: prequery2.MustPreparedQuery(qPhpAll, lang)}
+	return &PhpHandler{qAll: prequery.MustPreparedQuery(qPhpAll, lang)}
 }
 
 // Language 返回语言名称
@@ -40,7 +40,7 @@ func (h *PhpHandler) ExtractNodes(root *tsitter.Node, src []byte, em *basetypes.
 	var calls []phpDeferredCall
 	var propExprs []phpDeferredPropExpr
 
-	prequery2.EachMatch(h.qAll, root, src, func(m prequery2.QueryResult) {
+	prequery.EachMatch(h.qAll, root, src, func(m prequery.QueryResult) {
 		switch {
 		case m.Captures["ns.def"] != nil:
 			h.extractNamespace(m.Captures["ns.def"].Node, src, em)
@@ -108,13 +108,13 @@ func (h *PhpHandler) ProcessClosures(root *tsitter.Node, src []byte, em *basetyp
 		}
 		body := phpFuncBody(n, root, src)
 		if body != nil {
-			emitPhpClosureNodes(string(n.ID), n.StartLine, body, src, em.FilePath, em.Result)
+			emitPhpClosureNodes(n.ID, n.StartLine, body, src, em.FilePath, em.Result)
 		}
 	}
 }
 
 // extractClassQuery 使用 query 捕获的结果提取类（替代旧的 walkNode 方式）
-func (h *PhpHandler) extractClassQuery(m prequery2.QueryResult, src []byte, em *basetypes.NodeEmitter) {
+func (h *PhpHandler) extractClassQuery(m prequery.QueryResult, src []byte, em *basetypes.NodeEmitter) {
 	node := m.Captures["class.def"].Node
 	nameNode := node.ChildByFieldName("name")
 	if nameNode == nil {
@@ -156,5 +156,5 @@ func (h *PhpHandler) extractFunctionNode(node *tsitter.Node, src []byte, em *bas
 	emitPHPFunctionShape(node, src, funcNode)
 	emitPHPDocCallableTypeEdges(node, src, em.FilePath, id, em.Result)
 	em.AddDefinesEdge(id, startLine)
-	emitPHPFunctionShapeSubGraph(string(id), node, src, em.FilePath, startLine, em.Result)
+	emitPHPFunctionShapeSubGraph(id, node, src, em.FilePath, startLine, em.Result)
 }

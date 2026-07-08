@@ -154,7 +154,7 @@ func TestJavaDataflow_FlowFromParamToLocal(t *testing.T) {
 	for _, e := range result.Edges {
 		if e.Kind == basetypes.EdgeValueFlow && e.To == localNode.ID {
 			for _, n := range result.Nodes {
-				if string(n.ID) == string(e.From) && n.Kind == basetypes.KindParam {
+				if n.ID == e.From && n.Kind == basetypes.KindParam {
 					fromParam = true
 				}
 			}

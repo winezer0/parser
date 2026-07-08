@@ -2,7 +2,7 @@ package python
 
 import (
 	"github.com/winezer0/parser/basetypes"
-	langutils2 "github.com/winezer0/parser/languages/langutils"
+	"github.com/winezer0/parser/languages/langutils"
 	sitter "github.com/winezer0/parser/tsitter"
 )
 
@@ -20,7 +20,7 @@ func emitFunction(
 	endLine := int(defNode.EndPoint().Row) + 1
 
 	doc := extractPythonDoc(defNode, src)
-	visibility := langutils2.VisibilityByUnderscore(name)
+	visibility := langutils.VisibilityByUnderscore(name)
 
 	className, classLine := pyDirectClassParent(defNode, src)
 	if className != "" {
@@ -55,20 +55,20 @@ func emitMethodNode(
 	}
 	body := defNode.ChildByFieldName("body")
 	if body != nil {
-		cyc, cog, loop := langutils2.BodyComplexityMetrics(body, basetypes.LanguagePython)
+		cyc, cog, loop := langutils.BodyComplexityMetrics(body, basetypes.LanguagePython)
 		if cyc > 1 || cog > 1 || loop > 0 {
-			langutils2.ApplyComplexityMeta(meta, cyc, cog, loop)
+			langutils.ApplyComplexityMeta(meta, cyc, cog, loop)
 		}
 	}
-	id := em.AddNodeAndDefines(basetypes.KindMethod, name, startLine, endLine, meta, langutils2.CountFieldNamedChildren(defNode, "parameters"))
+	id := em.AddNodeAndDefines(basetypes.KindMethod, name, startLine, endLine, meta, langutils.CountFieldNamedChildren(defNode, "parameters"))
 	typeID := basetypes.BuildNodeID(em.FilePath, classLine, 0, basetypes.KindType, className)
 	em.AddMemberOfEdge(id, typeID, startLine)
-	emitPyAnnotationEdges(defNode, string(id), em.FilePath, startLine, src, em.Result, annotationSeen)
-	emitPyFunctionShape(string(id), defNode, src, em.FilePath, startLine, em.Result)
+	emitPyAnnotationEdges(defNode, id, em.FilePath, startLine, src, em.Result, annotationSeen)
+	emitPyFunctionShape(id, defNode, src, em.FilePath, startLine, em.Result)
 	if body != nil {
-		emitPyAsyncSpawns(string(id), body, src, em.FilePath, em.Result)
+		emitPyAsyncSpawns(id, body, src, em.FilePath, em.Result)
 	}
-	return string(id)
+	return id
 }
 
 func emitFunctionNode(
@@ -82,7 +82,7 @@ func emitFunctionNode(
 		return ""
 	}
 	if doc == "" && src != nil {
-		doc = langutils2.ExtractDocAbove(src, int(defNode.StartPoint().Row), langutils2.DocLangHash)
+		doc = langutils.ExtractDocAbove(src, int(defNode.StartPoint().Row), langutils.DocLangHash)
 	}
 	returnType := pyReturnTypeRaw(defNode, src)
 	meta := map[string]any{
@@ -97,18 +97,18 @@ func emitFunctionNode(
 	}
 	body := defNode.ChildByFieldName("body")
 	if body != nil {
-		cyc, cog, loop := langutils2.BodyComplexityMetrics(body, basetypes.LanguagePython)
+		cyc, cog, loop := langutils.BodyComplexityMetrics(body, basetypes.LanguagePython)
 		if cyc > 1 || cog > 1 || loop > 0 {
-			langutils2.ApplyComplexityMeta(meta, cyc, cog, loop)
+			langutils.ApplyComplexityMeta(meta, cyc, cog, loop)
 		}
 	}
-	id := em.AddNodeAndDefines(basetypes.KindFunction, name, startLine, endLine, meta, langutils2.CountFieldNamedChildren(defNode, "parameters"))
-	emitPyAnnotationEdges(defNode, string(id), em.FilePath, startLine, src, em.Result, annotationSeen)
-	emitPyFunctionShape(string(id), defNode, src, em.FilePath, startLine, em.Result)
+	id := em.AddNodeAndDefines(basetypes.KindFunction, name, startLine, endLine, meta, langutils.CountFieldNamedChildren(defNode, "parameters"))
+	emitPyAnnotationEdges(defNode, id, em.FilePath, startLine, src, em.Result, annotationSeen)
+	emitPyFunctionShape(id, defNode, src, em.FilePath, startLine, em.Result)
 	if body != nil {
-		emitPyAsyncSpawns(string(id), body, src, em.FilePath, em.Result)
+		emitPyAsyncSpawns(id, body, src, em.FilePath, em.Result)
 	}
-	return string(id)
+	return id
 }
 
 func emitClass(
@@ -125,18 +125,18 @@ func emitClass(
 	endLine := int(classNode.EndPoint().Row) + 1
 	if !em.TryAdd(em.DupeKey(name)) {
 		id := basetypes.BuildNodeID(em.FilePath, startLine, 0, basetypes.KindType, name)
-		emitPyAnnotationEdges(classNode, string(id), em.FilePath, startLine, src, em.Result, annotationSeen)
+		emitPyAnnotationEdges(classNode, id, em.FilePath, startLine, src, em.Result, annotationSeen)
 		return
 	}
-	meta := map[string]any{basetypes.MetaVisibility: langutils2.VisibilityByUnderscore(name)}
+	meta := map[string]any{basetypes.MetaVisibility: langutils.VisibilityByUnderscore(name)}
 	if doc := extractPythonDoc(classNode, src); doc != "" {
 		meta[basetypes.MetaDoc] = doc
 	}
 	id := em.AddNodeAndDefines(basetypes.KindType, name, startLine, endLine, meta, nil)
-	emitPyExtendsEdges(classNode, src, em.FilePath, string(id), em.Result)
-	emitPyAnnotationEdges(classNode, string(id), em.FilePath, startLine, src, em.Result, annotationSeen)
-	emitPyGenericParamNodes(string(id), classNode, src, em.FilePath, startLine, em.Result)
-	detectPythonORMModel(classNode, src, em.FilePath, string(id), em.Result)
+	emitPyExtendsEdges(classNode, src, em.FilePath, id, em.Result)
+	emitPyAnnotationEdges(classNode, id, em.FilePath, startLine, src, em.Result, annotationSeen)
+	emitPyGenericParamNodes(id, classNode, src, em.FilePath, startLine, em.Result)
+	detectPythonORMModel(classNode, src, em.FilePath, id, em.Result)
 }
 
 func emitTopLevelVar(
@@ -156,7 +156,7 @@ func emitTopLevelVar(
 	if !em.TryAdd(em.DupeKey(name)) {
 		return
 	}
-	meta := map[string]any{basetypes.MetaVisibility: langutils2.VisibilityByUnderscore(name)}
+	meta := map[string]any{basetypes.MetaVisibility: langutils.VisibilityByUnderscore(name)}
 	em.AddNodeAndDefines(basetypes.KindVariable, name, startLine, endLine, meta, nil)
 }
 
@@ -177,7 +177,7 @@ func extractPythonDoc(defNode *sitter.Node, src []byte) string {
 			}
 			innerType := inner.Type()
 			if innerType == "string" || innerType == "concatenated_string" || innerType == "parenthesized_string" {
-				return langutils2.ExtractPyDocstring(inner.Content(src))
+				return langutils.ExtractPyDocstring(inner.Content(src))
 			}
 		}
 	}

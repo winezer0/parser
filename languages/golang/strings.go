@@ -142,13 +142,13 @@ func emitGoStringEvents(events []goStringEvent, callerLookup func(line int) stri
 		if _, ok := seen[strID]; !ok {
 			seen[strID] = struct{}{}
 			em.Result.Nodes = append(em.Result.Nodes, &basetypes.Node{
-				ID: basetypes.NodeString(strID), Kind: basetypes.KindString, Name: e.value,
+				ID: strID, Kind: basetypes.KindString, Name: e.value,
 				FilePath: em.FilePath, Language: basetypes.LanguageGo,
 				Meta: map[string]any{basetypes.MetaContext: string(e.context), basetypes.MetaValue: e.value},
 			})
 		}
 		em.Result.Edges = append(em.Result.Edges, &basetypes.Edge{
-			From: basetypes.NodeString(callerID), To: basetypes.NodeString(strID), Kind: basetypes.EdgeEmits,
+			From: callerID, To: strID, Kind: basetypes.EdgeEmits,
 			SourceFile: em.FilePath, Line: e.line, Origin: basetypes.OriginASTInferred,
 			Meta: map[string]any{basetypes.MetaContext: string(e.context), basetypes.MetaMethod: e.method},
 		})
@@ -159,7 +159,7 @@ func emitGoStringEvents(events []goStringEvent, callerLookup func(line int) stri
 func goStringNodeID(ctx goStringContext, value string) string {
 	if len(value) > 200 {
 		h := sha1.Sum([]byte(value))
-		return string(basetypes.MakeToNodeSTR(string(ctx), "sha1:"+hex.EncodeToString(h[:])[:16]).ToNodeID())
+		return basetypes.MakeToNodeSTR(string(ctx), "sha1:"+hex.EncodeToString(h[:])[:16]).ToNodeID()
 	}
-	return string(basetypes.MakeToNodeSTR(string(ctx), value).ToNodeID())
+	return basetypes.MakeToNodeSTR(string(ctx), value).ToNodeID()
 }

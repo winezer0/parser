@@ -39,10 +39,10 @@ func TestKotlinDataflow_ValueFlowFromParamToLocal(t *testing.T) {
 	var localID string
 	for _, n := range result.Nodes {
 		if n.Kind == basetypes.KindParam && n.Name == "a" {
-			paramID = string(n.ID)
+			paramID = n.ID
 		}
 		if n.Kind == basetypes.KindLocal && n.Name == "x" {
-			localID = string(n.ID)
+			localID = n.ID
 		}
 	}
 	if paramID == "" {
@@ -53,7 +53,7 @@ func TestKotlinDataflow_ValueFlowFromParamToLocal(t *testing.T) {
 	}
 	var foundValueFlow bool
 	for _, edge := range result.Edges {
-		if edge.Kind == basetypes.EdgeValueFlow && string(edge.From) == paramID && string(edge.To) == localID {
+		if edge.Kind == basetypes.EdgeValueFlow && edge.From == paramID && edge.To == localID {
 			foundValueFlow = true
 			break
 		}
@@ -81,7 +81,7 @@ fun caller() {
 			funcNode = n
 		}
 		if n.Kind == basetypes.KindLocal && n.Name == "x" {
-			localID = string(n.ID)
+			localID = n.ID
 		}
 	}
 	if funcNode == nil {
@@ -92,7 +92,7 @@ fun caller() {
 	}
 	var returnsEdge *basetypes.Edge
 	for _, edge := range result.Edges {
-		if edge.Kind == basetypes.EdgeReturnsTo && string(edge.From) == string(funcNode.ID) && string(edge.To) == localID {
+		if edge.Kind == basetypes.EdgeReturnsTo && edge.From == funcNode.ID && edge.To == localID {
 			returnsEdge = edge
 			break
 		}
@@ -142,7 +142,7 @@ fun producer(): Int {
 	var producerID string
 	for _, n := range result.Nodes {
 		if n.Kind == basetypes.KindFunction && n.Name == "producer" {
-			producerID = string(n.ID)
+			producerID = n.ID
 			break
 		}
 	}
@@ -151,7 +151,7 @@ fun producer(): Int {
 	}
 	var returnsEdge *basetypes.Edge
 	for _, edge := range result.Edges {
-		if edge.Kind == basetypes.EdgeReturnsTo && string(edge.From) == producerID {
+		if edge.Kind == basetypes.EdgeReturnsTo && edge.From == producerID {
 			returnsEdge = edge
 			break
 		}
@@ -181,13 +181,13 @@ func TestKotlinDataflow_MultipleParamValueFlow(t *testing.T) {
 	localSum := ""
 	for _, n := range result.Nodes {
 		if n.Kind == basetypes.KindParam && n.Name == "a" {
-			paramA = string(n.ID)
+			paramA = n.ID
 		}
 		if n.Kind == basetypes.KindParam && n.Name == "b" {
-			paramB = string(n.ID)
+			paramB = n.ID
 		}
 		if n.Kind == basetypes.KindLocal && n.Name == "sum" {
-			localSum = string(n.ID)
+			localSum = n.ID
 		}
 	}
 	if paramA == "" || paramB == "" {
@@ -198,10 +198,10 @@ func TestKotlinDataflow_MultipleParamValueFlow(t *testing.T) {
 	}
 	var valueFlowFromA, valueFlowFromB bool
 	for _, edge := range result.Edges {
-		if edge.Kind == basetypes.EdgeValueFlow && string(edge.From) == paramA && string(edge.To) == localSum {
+		if edge.Kind == basetypes.EdgeValueFlow && edge.From == paramA && edge.To == localSum {
 			valueFlowFromA = true
 		}
-		if edge.Kind == basetypes.EdgeValueFlow && string(edge.From) == paramB && string(edge.To) == localSum {
+		if edge.Kind == basetypes.EdgeValueFlow && edge.From == paramB && edge.To == localSum {
 			valueFlowFromB = true
 		}
 	}
@@ -229,7 +229,7 @@ fun readName(u: User) {
 	var hasReadEdge bool
 	for _, e := range result.Edges {
 		if e.Kind == basetypes.EdgeReads {
-			toStr := string(e.To)
+			toStr := e.To
 			if strings.Contains(toStr, "name") {
 				hasReadEdge = true
 				break
@@ -257,7 +257,7 @@ fun setConfig(c: Config) {
 	var hasWriteEdge bool
 	for _, e := range result.Edges {
 		if e.Kind == basetypes.EdgeWrites {
-			toStr := string(e.To)
+			toStr := e.To
 			if strings.Contains(toStr, "value") {
 				hasWriteEdge = true
 				break
@@ -285,7 +285,7 @@ func TestKotlinDataflow_ThisFieldReadUnresolvedFallback(t *testing.T) {
 	var hasReadEdge bool
 	for _, e := range result.Edges {
 		if e.Kind == basetypes.EdgeReads {
-			toStr := string(e.To)
+			toStr := e.To
 			if strings.Contains(toStr, "status") {
 				hasReadEdge = true
 				break

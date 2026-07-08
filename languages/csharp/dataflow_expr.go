@@ -40,12 +40,12 @@ func (w *csFlowWalker) exprSources(node *sitter.Node) []string {
 	case "invocation_expression":
 		callee := csCallTarget(node, w.src)
 		if callee.Name != "" {
-			return []string{string(basetypes.MakeToNodeCALL(callee.Name).ToNodeID())}
+			return []string{basetypes.MakeToNodeCALL(callee.Name).ToNodeID()}
 		}
 	case "object_creation_expression":
 		typeNode := node.ChildByFieldName("type")
 		if typeNode != nil {
-			return []string{string(basetypes.MakeToNodeNEW(normalizeCSharpTypeName(typeNode.Content(w.src))).ToNodeID())}
+			return []string{basetypes.MakeToNodeNEW(normalizeCSharpTypeName(typeNode.Content(w.src))).ToNodeID()}
 		}
 	case "element_access_expression":
 		expr := node.ChildByFieldName("expression")
@@ -93,11 +93,11 @@ func (w *csFlowWalker) exprSources(node *sitter.Node) []string {
 		}
 		return dedupeStrings(sources)
 	case "integer_literal", "real_literal", "string_literal", "character_literal":
-		return []string{string(basetypes.MakeToNodeLITERAL(strings.TrimSpace(node.Content(w.src))).ToNodeID())}
+		return []string{basetypes.MakeToNodeLITERAL(strings.TrimSpace(node.Content(w.src))).ToNodeID()}
 	case "boolean_literal":
-		return []string{string(basetypes.MakeToNodeLITERAL(strings.TrimSpace(node.Content(w.src))).ToNodeID())}
+		return []string{basetypes.MakeToNodeLITERAL(strings.TrimSpace(node.Content(w.src))).ToNodeID()}
 	case "null_literal":
-		return []string{string(basetypes.MakeToNodeLITERAL("null").ToNodeID())}
+		return []string{basetypes.MakeToNodeLITERAL("null").ToNodeID()}
 	case "predefined_type":
 		return nil
 	}
@@ -140,7 +140,7 @@ func (w *csFlowWalker) resolveFieldAccess(node *sitter.Node) (string, string) {
 	}
 	field := w.fieldIndex[receiverType+"::"+name]
 	if field.id != "" {
-		return string(field.id), receiverType
+		return field.id, receiverType
 	}
 	return "", ""
 }
@@ -231,12 +231,12 @@ func (w *csFlowWalker) inferReturnType(node *sitter.Node) string {
 
 func (w *csFlowWalker) ensureParamNode(paramID, name string, line int) {
 	for _, node := range w.result.Nodes {
-		if string(node.ID) == paramID {
+		if node.ID == paramID {
 			return
 		}
 	}
 	w.result.Nodes = append(w.result.Nodes, &basetypes.Node{
-		ID:        basetypes.NodeString(paramID),
+		ID:        paramID,
 		Kind:      basetypes.KindParam,
 		Name:      name,
 		FilePath:  w.filePath,
@@ -244,7 +244,7 @@ func (w *csFlowWalker) ensureParamNode(paramID, name string, line int) {
 		EndLine:   line,
 		Language:  basetypes.LanguageCSharp,
 	})
-	w.result.Edges = append(w.result.Edges, basetypes.MakeEdge(basetypes.NodeString(paramID), basetypes.ToNode{ID: basetypes.NodeString(w.ownerID), IsResolved: true}, basetypes.EdgeMemberOf, w.filePath, line))
+	w.result.Edges = append(w.result.Edges, basetypes.MakeEdge(paramID, basetypes.ToNode{ID: w.ownerID, IsResolved: true}, basetypes.EdgeMemberOf, w.filePath, line))
 }
 
 func (w *csFlowWalker) ensureLocalNode(name string, line int) string {
@@ -254,7 +254,7 @@ func (w *csFlowWalker) ensureLocalNode(name string, line int) string {
 	}
 	w.emittedLocals[id] = struct{}{}
 	w.result.Nodes = append(w.result.Nodes, &basetypes.Node{
-		ID:        basetypes.NodeString(id),
+		ID:        id,
 		Kind:      basetypes.KindLocal,
 		Name:      name,
 		FilePath:  w.filePath,
@@ -262,7 +262,7 @@ func (w *csFlowWalker) ensureLocalNode(name string, line int) string {
 		EndLine:   line,
 		Language:  basetypes.LanguageCSharp,
 	})
-	w.result.Edges = append(w.result.Edges, basetypes.MakeEdge(basetypes.NodeString(id), basetypes.ToNode{ID: basetypes.NodeString(w.ownerID), IsResolved: true}, basetypes.EdgeMemberOf, w.filePath, line))
+	w.result.Edges = append(w.result.Edges, basetypes.MakeEdge(id, basetypes.ToNode{ID: w.ownerID, IsResolved: true}, basetypes.EdgeMemberOf, w.filePath, line))
 	return id
 }
 
@@ -270,11 +270,11 @@ func (w *csFlowWalker) emitValueFlow(fromID, toID string, line int) {
 	if fromID == "" || toID == "" {
 		return
 	}
-	w.result.Edges = append(w.result.Edges, basetypes.MakeEdge(basetypes.NodeString(fromID), basetypes.ToNode{ID: basetypes.NodeString(toID), IsResolved: true}, basetypes.EdgeValueFlow, w.filePath, line))
+	w.result.Edges = append(w.result.Edges, basetypes.MakeEdge(fromID, basetypes.ToNode{ID: toID, IsResolved: true}, basetypes.EdgeValueFlow, w.filePath, line))
 }
 
 func csLocalNodeID(ownerID, name string, line, ownerStartLine int) string {
-	return string(basetypes.MakeToNodeLOCAL(ownerID, name, line, ownerStartLine).ToNodeID())
+	return basetypes.MakeToNodeLOCAL(ownerID, name, line, ownerStartLine).ToNodeID()
 }
 
 func (w *csFlowWalker) handleReturnsToExpr(node *sitter.Node, localID string, line int) {
@@ -288,7 +288,7 @@ func (w *csFlowWalker) handleReturnsToExpr(node *sitter.Node, localID string, li
 	if callee.Name == "" && callee.ID == "" {
 		return
 	}
-	edge := basetypes.MakeEdge(basetypes.NodeString(w.ownerID), basetypes.ToNode{ID: basetypes.NodeString(localID), IsResolved: true}, basetypes.EdgeReturnsTo, w.filePath, line)
+	edge := basetypes.MakeEdge(w.ownerID, basetypes.ToNode{ID: localID, IsResolved: true}, basetypes.EdgeReturnsTo, w.filePath, line)
 	edge.Meta = map[string]any{basetypes.MetaCalleeTarget: callee.Name}
 	w.result.Edges = append(w.result.Edges, edge)
 }

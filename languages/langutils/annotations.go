@@ -14,7 +14,7 @@ const annotationArgsMaxLen = 200
 // AnnotationNodeID 返回规范的合成注解节点 ID
 // 对于（语言, 名称）对，相同的 ID 在每个应用注解的位置都会被重用
 func AnnotationNodeID(lang, name string) string {
-	return string(basetypes.ToNode{NodeKind: basetypes.KindType, Name: name, Language: lang, QualName: "annotation", IsResolved: false}.ToNodeID())
+	return basetypes.ToNode{NodeKind: basetypes.KindType, Name: name, Language: lang, QualName: "annotation", IsResolved: false}.ToNodeID()
 }
 
 // EmitAnnotationEdge 追加一个合成注解节点（按 ID 幂等）以及从 fromID 到该节点的 EdgeAnnotated 边
@@ -34,7 +34,7 @@ func EmitAnnotationEdge(
 	if !seen[annoID] {
 		seen[annoID] = true
 		result.Nodes = append(result.Nodes, &basetypes.Node{
-			ID:        basetypes.NodeString(annoID),
+			ID:        annoID,
 			Kind:      basetypes.KindType,
 			Name:      name,
 			FilePath:  filePath,
@@ -48,8 +48,8 @@ func EmitAnnotationEdge(
 		})
 	}
 	edge := &basetypes.Edge{
-		From:       basetypes.NodeString(fromID),
-		To:         basetypes.NodeString(annoID),
+		From:       fromID,
+		To:         annoID,
 		Kind:       basetypes.EdgeAnnotated,
 		SourceFile: filePath,
 		Line:       line,

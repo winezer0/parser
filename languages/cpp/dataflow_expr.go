@@ -16,12 +16,12 @@ func (w *cppFlowWalker) exprSources(node *sitter.Node) []string {
 	case "field_expression":
 		field, _ := w.resolveFieldAccess(node)
 		if field.id != "" {
-			return []string{string(field.id)}
+			return []string{field.id}
 		}
 	case "subscript_expression":
 		field, _ := w.resolveFieldAccess(node)
 		if field.id != "" {
-			return []string{string(field.id)}
+			return []string{field.id}
 		}
 	case "parenthesized_expression":
 		if node.NamedChildCount() > 0 {
@@ -32,7 +32,7 @@ func (w *cppFlowWalker) exprSources(node *sitter.Node) []string {
 		if functionNode != nil {
 			callee := cppCallTarget(functionNode, w.src)
 			if callee.Name != "" {
-				return []string{string(basetypes.MakeToNodeCALL(callee.Name).ToNodeID())}
+				return []string{basetypes.MakeToNodeCALL(callee.Name).ToNodeID()}
 			}
 		}
 	case "binary_expression":
@@ -117,12 +117,12 @@ func (w *cppFlowWalker) resolveExprType(node *sitter.Node) string {
 
 func (w *cppFlowWalker) ensureParamNode(paramID, name string, line int) {
 	for _, node := range w.result.Nodes {
-		if string(node.ID) == paramID {
+		if node.ID == paramID {
 			return
 		}
 	}
 	w.result.Nodes = append(w.result.Nodes, &basetypes.Node{
-		ID:        basetypes.NodeString(paramID),
+		ID:        paramID,
 		Kind:      basetypes.KindParam,
 		Name:      name,
 		FilePath:  w.filePath,
@@ -130,17 +130,17 @@ func (w *cppFlowWalker) ensureParamNode(paramID, name string, line int) {
 		EndLine:   line,
 		Language:  basetypes.LanguageCpp,
 	})
-	w.result.Edges = append(w.result.Edges, basetypes.MakeEdge(basetypes.NodeString(paramID), basetypes.ToNode{ID: basetypes.NodeString(w.ownerID), IsResolved: true}, basetypes.EdgeMemberOf, w.filePath, line))
+	w.result.Edges = append(w.result.Edges, basetypes.MakeEdge(paramID, basetypes.ToNode{ID: w.ownerID, IsResolved: true}, basetypes.EdgeMemberOf, w.filePath, line))
 }
 
 func (w *cppFlowWalker) ensureLocalNode(name string, line int) string {
-	id := string(basetypes.MakeToNodeLOCAL(w.ownerID, name, line, w.ownerStartLine).ToNodeID())
+	id := basetypes.MakeToNodeLOCAL(w.ownerID, name, line, w.ownerStartLine).ToNodeID()
 	if _, ok := w.emittedLocals[id]; ok {
 		return id
 	}
 	w.emittedLocals[id] = struct{}{}
 	w.result.Nodes = append(w.result.Nodes, &basetypes.Node{
-		ID:        basetypes.NodeString(id),
+		ID:        id,
 		Kind:      basetypes.KindLocal,
 		Name:      name,
 		FilePath:  w.filePath,
@@ -148,7 +148,7 @@ func (w *cppFlowWalker) ensureLocalNode(name string, line int) string {
 		EndLine:   line,
 		Language:  basetypes.LanguageCpp,
 	})
-	w.result.Edges = append(w.result.Edges, basetypes.MakeEdge(basetypes.NodeString(id), basetypes.ToNode{ID: basetypes.NodeString(w.ownerID), IsResolved: true}, basetypes.EdgeMemberOf, w.filePath, line))
+	w.result.Edges = append(w.result.Edges, basetypes.MakeEdge(id, basetypes.ToNode{ID: w.ownerID, IsResolved: true}, basetypes.EdgeMemberOf, w.filePath, line))
 	return id
 }
 
@@ -156,7 +156,7 @@ func (w *cppFlowWalker) emitValueFlow(fromID, toID string, line int) {
 	if fromID == "" || toID == "" {
 		return
 	}
-	w.result.Edges = append(w.result.Edges, basetypes.MakeEdge(basetypes.NodeString(fromID), basetypes.ToNode{ID: basetypes.NodeString(toID), IsResolved: true}, basetypes.EdgeValueFlow, w.filePath, line))
+	w.result.Edges = append(w.result.Edges, basetypes.MakeEdge(fromID, basetypes.ToNode{ID: toID, IsResolved: true}, basetypes.EdgeValueFlow, w.filePath, line))
 }
 
 func (w *cppFlowWalker) emitReturnsToExpr(node *sitter.Node, localID string, line int) {
@@ -176,7 +176,7 @@ func (w *cppFlowWalker) emitReturnsTo(call *sitter.Node, localID string, line in
 	if callee.Name == "" && callee.ID == "" {
 		return
 	}
-	edge := basetypes.MakeEdge(basetypes.NodeString(w.ownerID), basetypes.ToNode{ID: basetypes.NodeString(localID), IsResolved: true}, basetypes.EdgeReturnsTo, w.filePath, line)
+	edge := basetypes.MakeEdge(w.ownerID, basetypes.ToNode{ID: localID, IsResolved: true}, basetypes.EdgeReturnsTo, w.filePath, line)
 	edge.Meta = map[string]any{basetypes.MetaCalleeTarget: callee.Name}
 	w.result.Edges = append(w.result.Edges, edge)
 }
@@ -216,7 +216,7 @@ func cppCallTarget(node *sitter.Node, src []byte) basetypes.ToNode {
 	if name == "" {
 		return basetypes.ToNode{}
 	}
-	return basetypes.ToNode{ID: basetypes.NodeString("[" + name + "]"), Name: name, IsResolved: true}
+	return basetypes.ToNode{ID: "[" + name + "]", Name: name, IsResolved: true}
 }
 
 func dedupeStrings(values []string) []string {

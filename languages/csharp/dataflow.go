@@ -4,20 +4,20 @@ import (
 	"sync"
 
 	"github.com/winezer0/parser/basetypes"
-	prequery2 "github.com/winezer0/parser/prequery"
+	"github.com/winezer0/parser/prequery"
 	sitter "github.com/winezer0/parser/tsitter"
 	"github.com/winezer0/parser/tsitter/csharp"
 )
 
 var (
 	qCSDataflowOnce sync.Once
-	qCSDataflow     *prequery2.PreparedQuery
+	qCSDataflow     *prequery.PreparedQuery
 )
 
 // getCSQDataflow 返回缓存的数据流查询实例
-func getCSQDataflow() *prequery2.PreparedQuery {
+func getCSQDataflow() *prequery.PreparedQuery {
 	qCSDataflowOnce.Do(func() {
-		qCSDataflow = prequery2.MustPreparedQuery(qCSharpDataflow, csharp.GetLanguage())
+		qCSDataflow = prequery.MustPreparedQuery(qCSharpDataflow, csharp.GetLanguage())
 	})
 	return qCSDataflow
 }
@@ -72,7 +72,7 @@ func emitCSDataflow(root *sitter.Node, filePath string, src []byte, result *base
 		walker.seedParams(fn)
 		// 使用预编译查询替代手动 AST 遍历
 		q := getCSQDataflow()
-		prequery2.EachMatch(q, body, src, func(m prequery2.QueryResult) {
+		prequery.EachMatch(q, body, src, func(m prequery.QueryResult) {
 			switch {
 			case m.Captures["flow.decl"] != nil:
 				walker.handleLocalDecl(m.Captures["flow.decl"].Node)
@@ -136,7 +136,7 @@ func (w *csFlowWalker) seedParams(fn *sitter.Node) {
 		if name == "" {
 			continue
 		}
-		paramID := string(basetypes.MakeToNodePARAM(w.ownerID, name, i).ToNodeID())
+		paramID := basetypes.MakeToNodePARAM(w.ownerID, name, i).ToNodeID()
 		w.ensureParamNode(paramID, name, int(p.StartPoint().Row)+1)
 		w.scope.bindings[name] = []string{paramID}
 		typeName := csParamTypeName(p, w.src)

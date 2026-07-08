@@ -4,7 +4,7 @@ import (
 	"strings"
 
 	"github.com/winezer0/parser/basetypes"
-	langutils2 "github.com/winezer0/parser/languages/langutils"
+	"github.com/winezer0/parser/languages/langutils"
 	sitter "github.com/winezer0/parser/tsitter"
 )
 
@@ -27,29 +27,29 @@ func (h *JavaHandler) ProcessCalls(root *sitter.Node, src []byte, em *basetypes.
 		toNode := basetypes.MakeToNodeMETH("", "", c.name, "*")
 		toNode.Name = c.name
 		toNode.ArgCount = c.argCount
-		edge := basetypes.MakeEdge(basetypes.NodeString(callerID), toNode, basetypes.EdgeCalls, em.FilePath, c.line)
+		edge := basetypes.MakeEdge(callerID, toNode, basetypes.EdgeCalls, em.FilePath, c.line)
 		if c.isSelector {
 			if recvType, ok := hc.tenv[c.receiver]; ok {
 				edge.Meta = map[string]any{basetypes.MetaReceiverType: recvType}
 			} else if strings.Contains(c.receiver, ".") || strings.Contains(c.receiver, "(") {
-				if chainType := langutils2.ResolveChainType(c.receiver, hc.tenv, em.Result); chainType != "" {
+				if chainType := langutils.ResolveChainType(c.receiver, hc.tenv, em.Result); chainType != "" {
 					edge.Meta = map[string]any{basetypes.MetaReceiverType: chainType}
 				}
 			}
 		}
-		langutils2.StampReturnUsage(edge, c.returnUsage)
+		langutils.StampReturnUsage(edge, c.returnUsage)
 		em.Result.Edges = append(em.Result.Edges, edge)
 
 		if c.tempStartWorkflow != "" {
 			startToNode := basetypes.MakeToNodeTYPE("", c.tempStartWorkflow, "")
 			startToNode.NodeKind = "workflow"
 			startToNode.ArgCount = c.argCount
-			startEdge := basetypes.MakeEdgeWithMeta(basetypes.NodeString(callerID), startToNode, basetypes.EdgeCalls, em.FilePath, c.line, map[string]any{
+			startEdge := basetypes.MakeEdgeWithMeta(callerID, startToNode, basetypes.EdgeCalls, em.FilePath, c.line, map[string]any{
 				"via":                      "temporal.start",
 				basetypes.MetaTemporalKind: "workflow",
 				basetypes.MetaTemporalName: c.tempStartWorkflow,
 			})
-			langutils2.StampReturnUsage(startEdge, c.returnUsage)
+			langutils.StampReturnUsage(startEdge, c.returnUsage)
 			em.Result.Edges = append(em.Result.Edges, startEdge)
 		}
 		if c.tempSignalKind != "" && hc.tenv[c.receiver] == "WorkflowStub" {
@@ -60,12 +60,12 @@ func (h *JavaHandler) ProcessCalls(root *sitter.Node, src []byte, em *basetypes.
 			signalToNode := basetypes.MakeToNodeMETH("", "", c.name, "*")
 			signalToNode.Name = c.name
 			signalToNode.ArgCount = c.argCount
-			signalEdge := basetypes.MakeEdgeWithMeta(basetypes.NodeString(callerID), signalToNode, basetypes.EdgeCalls, em.FilePath, c.line, map[string]any{
+			signalEdge := basetypes.MakeEdgeWithMeta(callerID, signalToNode, basetypes.EdgeCalls, em.FilePath, c.line, map[string]any{
 				"via":                      via,
 				basetypes.MetaTemporalKind: c.tempSignalKind,
 				basetypes.MetaTemporalName: c.tempSignalName,
 			})
-			langutils2.StampReturnUsage(signalEdge, c.returnUsage)
+			langutils.StampReturnUsage(signalEdge, c.returnUsage)
 			em.Result.Edges = append(em.Result.Edges, signalEdge)
 		}
 	}

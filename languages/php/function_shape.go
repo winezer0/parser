@@ -35,13 +35,13 @@ func emitPHPFunctionShapeSubGraph(ownerID string, declNode *sitter.Node, src []b
 		if name == "" {
 			continue
 		}
-		paramID := string(basetypes.MakeToNodePARAM(ownerID, name, pos).ToNodeID())
+		paramID := basetypes.MakeToNodePARAM(ownerID, name, pos).ToNodeID()
 		startLine := int(param.StartPoint().Row) + 1
 		if startLine == 0 {
 			startLine = declLine
 		}
 		result.Nodes = append(result.Nodes, &basetypes.Node{
-			ID:        basetypes.NodeString(paramID),
+			ID:        paramID,
 			Kind:      basetypes.KindParam,
 			Name:      name,
 			FilePath:  filePath,
@@ -51,8 +51,8 @@ func emitPHPFunctionShapeSubGraph(ownerID string, declNode *sitter.Node, src []b
 			Meta:      map[string]any{basetypes.MetaPosition: pos},
 		})
 		result.Edges = append(result.Edges, &basetypes.Edge{
-			From:       basetypes.NodeString(paramID),
-			To:         basetypes.NodeString(ownerID),
+			From:       paramID,
+			To:         ownerID,
 			Kind:       basetypes.EdgeParamOf,
 			SourceFile: filePath,
 			Line:       startLine,
@@ -63,7 +63,7 @@ func emitPHPFunctionShapeSubGraph(ownerID string, declNode *sitter.Node, src []b
 			typeName := strings.TrimSpace(typeNode.Content(src))
 			if typeName != "" {
 				result.Edges = append(result.Edges, &basetypes.Edge{
-					From:       basetypes.NodeString(paramID),
+					From:       paramID,
 					To:         basetypes.MakeToNodeUNRESOLVED(typeName).ToNodeID(),
 					Kind:       basetypes.EdgeTypedAs,
 					SourceFile: filePath,
@@ -78,7 +78,7 @@ func emitPHPFunctionShapeSubGraph(ownerID string, declNode *sitter.Node, src []b
 	if ret := phpReturnType(declNode, src); ret != "" {
 		line := declLine
 		result.Edges = append(result.Edges, &basetypes.Edge{
-			From:       basetypes.NodeString(ownerID),
+			From:       ownerID,
 			To:         basetypes.MakeToNodeUNRESOLVED(ret).ToNodeID(),
 			Kind:       basetypes.EdgeReturns,
 			SourceFile: filePath,

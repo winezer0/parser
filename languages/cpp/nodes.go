@@ -26,10 +26,10 @@ func (h *CppHandler) emitClass(m prequery.QueryResult, em *basetypes.NodeEmitter
 	className := m.Captures["class.name"].Text
 	def := m.Captures["class.def"]
 	classID := basetypes.BuildNodeID(em.FilePath, def.StartLine+1, 0, basetypes.KindType, className)
-	if em.Seen[string(classID)] {
+	if em.Seen[classID] {
 		return
 	}
-	em.Seen[string(classID)] = true
+	em.Seen[classID] = true
 	em.Result.Nodes = append(em.Result.Nodes, &basetypes.Node{
 		ID: classID, Kind: basetypes.KindType, Name: className,
 		FilePath: em.FilePath, StartLine: def.StartLine + 1, EndLine: def.EndLine + 1,
@@ -38,12 +38,12 @@ func (h *CppHandler) emitClass(m prequery.QueryResult, em *basetypes.NodeEmitter
 	em.Result.Edges = append(em.Result.Edges, &basetypes.Edge{
 		From: em.FileID, To: classID, Kind: basetypes.EdgeDefines, SourceFile: em.FilePath, Line: def.StartLine + 1,
 	})
-	emitCppTemplateParams(def.Node, string(classID), src, em.FilePath, em.Result)
-	h.extractCppInheritance(def.Node, src, em.FilePath, string(classID), em.Result)
-	h.walkClassBody(def.Node, src, em.FilePath, em.FileID, className, string(classID), em.Seen, em.Result)
+	emitCppTemplateParams(def.Node, classID, src, em.FilePath, em.Result)
+	h.extractCppInheritance(def.Node, src, em.FilePath, classID, em.Result)
+	h.walkClassBody(def.Node, src, em.FilePath, em.FileID, className, classID, em.Seen, em.Result)
 }
 
-func (h *CppHandler) walkClassBody(classNode *sitter.Node, src []byte, filePath string, fileID basetypes.NodeString, className, classID string, seen map[string]bool, result *basetypes.ExtractionResult) {
+func (h *CppHandler) walkClassBody(classNode *sitter.Node, src []byte, filePath string, fileID string, className, classID string, seen map[string]bool, result *basetypes.ExtractionResult) {
 	var body *sitter.Node
 	for i := 0; i < int(classNode.NamedChildCount()); i++ {
 		child := classNode.NamedChild(i)
@@ -59,7 +59,7 @@ func (h *CppHandler) walkClassBody(classNode *sitter.Node, src []byte, filePath 
 	h.walkNodeForMethods(body, src, filePath, fileID, className, classID, seen, result)
 }
 
-func (h *CppHandler) walkNodeForMethods(node *sitter.Node, src []byte, filePath string, fileID basetypes.NodeString, className, classID string, seen map[string]bool, result *basetypes.ExtractionResult) {
+func (h *CppHandler) walkNodeForMethods(node *sitter.Node, src []byte, filePath string, fileID string, className, classID string, seen map[string]bool, result *basetypes.ExtractionResult) {
 	if node == nil {
 		return
 	}
@@ -72,14 +72,14 @@ func (h *CppHandler) walkNodeForMethods(node *sitter.Node, src []byte, filePath 
 	}
 }
 
-func (h *CppHandler) addMethodFromNode(funcNode *sitter.Node, src []byte, filePath string, fileID basetypes.NodeString, className, classID string, seen map[string]bool, result *basetypes.ExtractionResult) {
+func (h *CppHandler) addMethodFromNode(funcNode *sitter.Node, src []byte, filePath string, fileID string, className, classID string, seen map[string]bool, result *basetypes.ExtractionResult) {
 	methodName := extractFuncName(funcNode, src)
 	if methodName == "" {
 		return
 	}
 	startLine := int(funcNode.StartPoint().Row) + 1
 	endLine := int(funcNode.EndPoint().Row) + 1
-	id := string(basetypes.BuildNodeID(filePath, startLine, 0, basetypes.KindMethod, methodName))
+	id := basetypes.BuildNodeID(filePath, startLine, 0, basetypes.KindMethod, methodName)
 	if seen[id] {
 		return
 	}
@@ -90,7 +90,7 @@ func (h *CppHandler) addMethodFromNode(funcNode *sitter.Node, src []byte, filePa
 	}
 	emitCppTemplateParams(funcNode, id, src, filePath, result)
 	stampCppFunctionShape(funcNode, src, meta)
-	ns := basetypes.NodeString(id)
+	ns := id
 	result.Nodes = append(result.Nodes, &basetypes.Node{
 		ID: ns, Kind: basetypes.KindMethod, Name: methodName,
 		FilePath: filePath, StartLine: startLine, EndLine: endLine,
@@ -100,7 +100,7 @@ func (h *CppHandler) addMethodFromNode(funcNode *sitter.Node, src []byte, filePa
 		From: fileID, To: ns, Kind: basetypes.EdgeDefines, SourceFile: filePath, Line: startLine,
 	})
 	result.Edges = append(result.Edges, &basetypes.Edge{
-		From: ns, To: basetypes.NodeString(classID), Kind: basetypes.EdgeMemberOf, SourceFile: filePath, Line: startLine,
+		From: ns, To: classID, Kind: basetypes.EdgeMemberOf, SourceFile: filePath, Line: startLine,
 	})
 }
 
@@ -108,10 +108,10 @@ func (h *CppHandler) emitStruct(m prequery.QueryResult, em *basetypes.NodeEmitte
 	name := m.Captures["struct.name"].Text
 	def := m.Captures["struct.def"]
 	id := basetypes.BuildNodeID(em.FilePath, def.StartLine+1, 0, basetypes.KindType, name)
-	if em.Seen[string(id)] {
+	if em.Seen[id] {
 		return
 	}
-	em.Seen[string(id)] = true
+	em.Seen[id] = true
 	em.Result.Nodes = append(em.Result.Nodes, &basetypes.Node{
 		ID: id, Kind: basetypes.KindType, Name: name,
 		FilePath: em.FilePath, StartLine: def.StartLine + 1, EndLine: def.EndLine + 1,
@@ -120,17 +120,17 @@ func (h *CppHandler) emitStruct(m prequery.QueryResult, em *basetypes.NodeEmitte
 	em.Result.Edges = append(em.Result.Edges, &basetypes.Edge{
 		From: em.FileID, To: id, Kind: basetypes.EdgeDefines, SourceFile: em.FilePath, Line: def.StartLine + 1,
 	})
-	emitCppTemplateParams(def.Node, string(id), src, em.FilePath, em.Result)
+	emitCppTemplateParams(def.Node, id, src, em.FilePath, em.Result)
 }
 
 func (h *CppHandler) emitEnum(m prequery.QueryResult, em *basetypes.NodeEmitter) {
 	name := m.Captures["enum.name"].Text
 	def := m.Captures["enum.def"]
 	id := basetypes.BuildNodeID(em.FilePath, def.StartLine+1, 0, basetypes.KindType, name)
-	if em.Seen[string(id)] {
+	if em.Seen[id] {
 		return
 	}
-	em.Seen[string(id)] = true
+	em.Seen[id] = true
 	em.Result.Nodes = append(em.Result.Nodes, &basetypes.Node{
 		ID: id, Kind: basetypes.KindType, Name: name,
 		FilePath: em.FilePath, StartLine: def.StartLine + 1, EndLine: def.EndLine + 1,
@@ -145,10 +145,10 @@ func (h *CppHandler) emitFunction(m prequery.QueryResult, em *basetypes.NodeEmit
 	name := m.Captures["func.name"].Text
 	def := m.Captures["func.def"]
 	id := basetypes.BuildNodeID(em.FilePath, def.StartLine+1, 0, basetypes.KindFunction, name)
-	if em.Seen[string(id)] {
+	if em.Seen[id] {
 		return
 	}
-	em.Seen[string(id)] = true
+	em.Seen[id] = true
 	meta := map[string]any{}
 	stampCppFunctionShape(def.Node, src, meta)
 	em.Result.Nodes = append(em.Result.Nodes, &basetypes.Node{
@@ -159,8 +159,8 @@ func (h *CppHandler) emitFunction(m prequery.QueryResult, em *basetypes.NodeEmit
 	em.Result.Edges = append(em.Result.Edges, &basetypes.Edge{
 		From: em.FileID, To: id, Kind: basetypes.EdgeDefines, SourceFile: em.FilePath, Line: def.StartLine + 1,
 	})
-	emitCppTemplateParams(def.Node, string(id), src, em.FilePath, em.Result)
-	emitCppFunctionShapeSubGraph(string(id), def.Node, src, em.FilePath, def.StartLine+1, em.Result)
+	emitCppTemplateParams(def.Node, id, src, em.FilePath, em.Result)
+	emitCppFunctionShapeSubGraph(id, def.Node, src, em.FilePath, def.StartLine+1, em.Result)
 }
 
 func (h *CppHandler) emitClassMethod(m prequery.QueryResult, em *basetypes.NodeEmitter, src []byte) {
@@ -173,14 +173,14 @@ func (h *CppHandler) emitClassMethod(m prequery.QueryResult, em *basetypes.NodeE
 	if className == "" {
 		return
 	}
-	id := string(basetypes.BuildNodeID(em.FilePath, def.StartLine+1, 0, basetypes.KindMethod, name))
+	id := basetypes.BuildNodeID(em.FilePath, def.StartLine+1, 0, basetypes.KindMethod, name)
 	if em.Seen[id] {
 		return
 	}
 	em.Seen[id] = true
 	meta := map[string]any{basetypes.MetaReceiver: className}
 	stampCppFunctionShape(def.Node, src, meta)
-	ns := basetypes.NodeString(id)
+	ns := id
 	em.Result.Nodes = append(em.Result.Nodes, &basetypes.Node{
 		ID: ns, Kind: basetypes.KindMethod, Name: name,
 		FilePath: em.FilePath, StartLine: def.StartLine + 1, EndLine: def.EndLine + 1,
@@ -229,10 +229,10 @@ func (h *CppHandler) emitMacro(m prequery.QueryResult, em *basetypes.NodeEmitter
 		def = m.Captures["macro.def"]
 	}
 	id := basetypes.BuildNodeID(em.FilePath, def.StartLine+1, 0, basetypes.KindMacro, name)
-	if em.Seen[string(id)] {
+	if em.Seen[id] {
 		return
 	}
-	em.Seen[string(id)] = true
+	em.Seen[id] = true
 	em.Result.Nodes = append(em.Result.Nodes, &basetypes.Node{
 		ID: id, Kind: basetypes.KindMacro, Name: name,
 		FilePath: em.FilePath, StartLine: def.StartLine + 1, EndLine: def.EndLine + 1,
@@ -266,7 +266,7 @@ func (h *CppHandler) extractCppInheritance(classNode *sitter.Node, src []byte, f
 						continue
 					}
 					result.Edges = append(result.Edges, &basetypes.Edge{
-						From: basetypes.NodeString(classID), To: basetypes.MakeToNodeUNRESOLVED(parentName).ToNodeID(),
+						From: classID, To: basetypes.MakeToNodeUNRESOLVED(parentName).ToNodeID(),
 						Kind: basetypes.EdgeExtends, SourceFile: filePath, Line: int(classNode.StartPoint().Row) + 1,
 					})
 				}
@@ -336,10 +336,10 @@ func (h *CppHandler) emitOperator(m prequery.QueryResult, em *basetypes.NodeEmit
 	name := m.Captures["op.name"].Text
 	def := m.Captures["op.def"]
 	id := basetypes.BuildNodeID(em.FilePath, def.StartLine+1, 0, basetypes.KindFunction, name)
-	if em.Seen[string(id)] {
+	if em.Seen[id] {
 		return
 	}
-	em.Seen[string(id)] = true
+	em.Seen[id] = true
 	meta := map[string]any{basetypes.MetaIsOperator: true}
 	stampCppFunctionShape(def.Node, src, meta)
 	em.Result.Nodes = append(em.Result.Nodes, &basetypes.Node{
@@ -350,5 +350,5 @@ func (h *CppHandler) emitOperator(m prequery.QueryResult, em *basetypes.NodeEmit
 	em.Result.Edges = append(em.Result.Edges, &basetypes.Edge{
 		From: em.FileID, To: id, Kind: basetypes.EdgeDefines, SourceFile: em.FilePath, Line: def.StartLine + 1,
 	})
-	emitCppTemplateParams(def.Node, string(id), src, em.FilePath, em.Result)
+	emitCppTemplateParams(def.Node, id, src, em.FilePath, em.Result)
 }

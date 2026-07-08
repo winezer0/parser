@@ -119,13 +119,13 @@ func testForestLanguage(t *testing.T, fl forestLang) {
 		} else if result != nil {
 			for _, n := range result.Nodes {
 				fr.Nodes = append(fr.Nodes, jsonNode{
-					ID: string(n.ID), Kind: string(n.Kind), Name: n.Name,
+					ID: n.ID, Kind: string(n.Kind), Name: n.Name,
 					StartLine: n.StartLine, EndLine: n.EndLine, Meta: n.Meta,
 				})
 			}
 			for _, e := range result.Edges {
 				fr.Edges = append(fr.Edges, jsonEdge{
-					From: string(e.From), To: string(e.To), Kind: string(e.Kind),
+					From: e.From, To: e.To, Kind: string(e.Kind),
 					Line: e.Line, Meta: e.Meta,
 				})
 			}

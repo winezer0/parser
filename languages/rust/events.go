@@ -61,7 +61,7 @@ func emitRustTracingEvents(em *basetypes.NodeEmitter, matches []tracingMatch) {
 				continue
 			}
 			result.Edges = append(result.Edges, &basetypes.Edge{
-				From: basetypes.NodeString(callerID), To: eventID,
+				From: callerID, To: eventID,
 				Kind: basetypes.EdgeEmits, SourceFile: filePath, Line: m.line,
 			})
 		}
@@ -110,13 +110,13 @@ func emitRustChannelEvents(em *basetypes.NodeEmitter, calls []rustDeferredCall) 
 			edgeKind = basetypes.EdgeListensOn
 		}
 		result.Edges = append(result.Edges, &basetypes.Edge{
-			From: basetypes.NodeString(callerID), To: eventID,
+			From: callerID, To: eventID,
 			Kind: edgeKind, SourceFile: filePath, Line: c.line,
 		})
 	}
 }
 
-func findNodeByID(result *basetypes.ExtractionResult, id basetypes.NodeString) (*basetypes.Node, bool) {
+func findNodeByID(result *basetypes.ExtractionResult, id string) (*basetypes.Node, bool) {
 	for _, n := range result.Nodes {
 		if n.ID == id {
 			return n, true

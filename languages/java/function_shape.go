@@ -77,7 +77,7 @@ func emitJavaParamNodes(ownerID string, params *sitter.Node, src []byte, filePat
 		if name == "" || name == "_" {
 			continue
 		}
-		paramID := string(basetypes.MakeToNodePARAM(ownerID, name, pos).ToNodeID())
+		paramID := basetypes.MakeToNodePARAM(ownerID, name, pos).ToNodeID()
 		meta := map[string]any{basetypes.MetaPosition: pos}
 		if isVariadic {
 			meta[basetypes.MetaVariadic] = true
@@ -90,7 +90,7 @@ func emitJavaParamNodes(ownerID string, params *sitter.Node, src []byte, filePat
 			startLine = declLine
 		}
 		result.Nodes = append(result.Nodes, &basetypes.Node{
-			ID:        basetypes.NodeString(paramID),
+			ID:        paramID,
 			Kind:      basetypes.KindParam,
 			Name:      name,
 			FilePath:  filePath,
@@ -100,13 +100,13 @@ func emitJavaParamNodes(ownerID string, params *sitter.Node, src []byte, filePat
 			Meta:      meta,
 		})
 		// EdgeParamOf 边（使用 ToNode）
-		edge := basetypes.MakeEdge(basetypes.NodeString(paramID), basetypes.ToNode{ID: basetypes.NodeString(ownerID), IsResolved: true}, basetypes.EdgeParamOf, filePath, startLine)
+		edge := basetypes.MakeEdge(paramID, basetypes.ToNode{ID: ownerID, IsResolved: true}, basetypes.EdgeParamOf, filePath, startLine)
 		edge.Origin = basetypes.OriginASTResolved
 		result.Edges = append(result.Edges, edge)
 		if canon := canonicalizeJavaTypeRef(typeRaw); canon != "" && !isJavaPrimitive(canon) {
 			// EdgeTypedAs 边（使用 ToNode）
 			toNode := basetypes.MakeToNodeTYPE("", canon, "")
-			edge := basetypes.MakeEdge(basetypes.NodeString(paramID), toNode, basetypes.EdgeTypedAs, filePath, startLine)
+			edge := basetypes.MakeEdge(paramID, toNode, basetypes.EdgeTypedAs, filePath, startLine)
 			edge.Origin = basetypes.OriginASTInferred
 			result.Edges = append(result.Edges, edge)
 		}
@@ -133,7 +133,7 @@ func emitJavaReturnEdges(ownerID, returnText, filePath string, line int, result 
 	}
 	// EdgeReturns 边（使用 ToNode）
 	toNode := basetypes.MakeToNodeTYPE("", t, "")
-	edge := basetypes.MakeEdgeWithMeta(basetypes.NodeString(ownerID), toNode, basetypes.EdgeReturns, filePath, line, map[string]any{basetypes.MetaPosition: 0})
+	edge := basetypes.MakeEdgeWithMeta(ownerID, toNode, basetypes.EdgeReturns, filePath, line, map[string]any{basetypes.MetaPosition: 0})
 	edge.Origin = basetypes.OriginASTInferred
 	result.Edges = append(result.Edges, edge)
 }
@@ -182,7 +182,7 @@ func emitJavaGenericParamNodes(ownerID string, methodNode *sitter.Node, src []by
 			meta[basetypes.MetaBound] = bound
 		}
 		result.Nodes = append(result.Nodes, &basetypes.Node{
-			ID:        basetypes.NodeString(gpID),
+			ID:        gpID,
 			Kind:      basetypes.KindGenericParam,
 			Name:      name,
 			FilePath:  filePath,
@@ -192,7 +192,7 @@ func emitJavaGenericParamNodes(ownerID string, methodNode *sitter.Node, src []by
 			Meta:      meta,
 		})
 		// EdgeMemberOf 边（使用 ToNode）
-		edge := basetypes.MakeEdge(basetypes.NodeString(gpID), basetypes.ToNode{ID: basetypes.NodeString(ownerID), IsResolved: true}, basetypes.EdgeMemberOf, filePath, line)
+		edge := basetypes.MakeEdge(gpID, basetypes.ToNode{ID: ownerID, IsResolved: true}, basetypes.EdgeMemberOf, filePath, line)
 		edge.Origin = basetypes.OriginASTResolved
 		result.Edges = append(result.Edges, edge)
 		if bound != "" {
@@ -200,7 +200,7 @@ func emitJavaGenericParamNodes(ownerID string, methodNode *sitter.Node, src []by
 			if canonical != "" {
 				// EdgeExtends 边（使用 ToNode）
 				toNode := basetypes.MakeToNodeTYPE("", canonical, "")
-				edge := basetypes.MakeEdge(basetypes.NodeString(gpID), toNode, basetypes.EdgeExtends, filePath, line)
+				edge := basetypes.MakeEdge(gpID, toNode, basetypes.EdgeExtends, filePath, line)
 				edge.Origin = basetypes.OriginASTInferred
 				result.Edges = append(result.Edges, edge)
 			}
@@ -216,7 +216,7 @@ func emitJavaGenericParamNodes(ownerID string, methodNode *sitter.Node, src []by
 			}
 		}
 		toNodeTA := basetypes.MakeToNodeTYPE("", typedAsType, "")
-		edgeTA := basetypes.MakeEdge(basetypes.NodeString(gpID), toNodeTA, basetypes.EdgeTypedAs, filePath, line)
+		edgeTA := basetypes.MakeEdge(gpID, toNodeTA, basetypes.EdgeTypedAs, filePath, line)
 		edgeTA.Origin = basetypes.OriginASTInferred
 		result.Edges = append(result.Edges, edgeTA)
 	}

@@ -4,7 +4,7 @@ import (
 	"strings"
 
 	"github.com/winezer0/parser/basetypes"
-	langutils2 "github.com/winezer0/parser/languages/langutils"
+	"github.com/winezer0/parser/languages/langutils"
 	"github.com/winezer0/parser/prequery"
 	sitter "github.com/winezer0/parser/tsitter"
 )
@@ -97,7 +97,7 @@ func (h *KtHandler) emitMethod(m prequery.QueryResult, em *basetypes.NodeEmitter
 		meta[basetypes.MetaReturnType] = ret
 	}
 	id := em.AddNodeAndDefines(basetypes.KindMethod, name, def.StartLine+1, def.EndLine+1, meta, argCount)
-	emitKotlinFunctionShapeSubGraph(string(id), def.Node, src, em.FilePath, def.StartLine+1, em.Result)
+	emitKotlinFunctionShapeSubGraph(id, def.Node, src, em.FilePath, def.StartLine+1, em.Result)
 	h.emitKotlinAnnotationEdges(def.Node, em.FilePath, id, src, em.Result, annotationSeen)
 	ownerKind := basetypes.KindType
 	ownerNode := container
@@ -131,7 +131,7 @@ func (h *KtHandler) emitFunction(m prequery.QueryResult, em *basetypes.NodeEmitt
 		meta[basetypes.MetaReturnType] = ret
 	}
 	id := em.AddNodeAndDefines(basetypes.KindFunction, name, def.StartLine+1, def.EndLine+1, meta, argCount)
-	emitKotlinFunctionShapeSubGraph(string(id), def.Node, src, em.FilePath, def.StartLine+1, em.Result)
+	emitKotlinFunctionShapeSubGraph(id, def.Node, src, em.FilePath, def.StartLine+1, em.Result)
 	h.emitKotlinAnnotationEdges(def.Node, em.FilePath, id, src, em.Result, annotationSeen)
 }
 
@@ -176,7 +176,7 @@ func (h *KtHandler) emitProperty(m prequery.QueryResult, em *basetypes.NodeEmitt
 	if kind == basetypes.KindConstant {
 		if v, ok := kotlinConstLiteralValue(def.Node, src); ok {
 			em.Result.ConstValues = append(em.Result.ConstValues, basetypes.ConstValue{
-				NodeID: string(id), FilePath: em.FilePath, Value: v,
+				NodeID: id, FilePath: em.FilePath, Value: v,
 			})
 		}
 	}
@@ -200,7 +200,7 @@ func (h *KtHandler) emitProperty(m prequery.QueryResult, em *basetypes.NodeEmitt
 }
 
 // emitKotlinTypeRelations 发射 Kotlin 类型的 extends/implements 关系边。
-func (h *KtHandler) emitKotlinTypeRelations(node *sitter.Node, src []byte, filePath string, fromID basetypes.NodeString, result *basetypes.ExtractionResult) {
+func (h *KtHandler) emitKotlinTypeRelations(node *sitter.Node, src []byte, filePath string, fromID string, result *basetypes.ExtractionResult) {
 	if node == nil {
 		return
 	}
@@ -217,7 +217,7 @@ func (h *KtHandler) emitKotlinTypeRelations(node *sitter.Node, src []byte, fileP
 		if isConstructor {
 			kind = basetypes.EdgeExtends
 		}
-		toNode := langutils2.BuildSymbolToNode(typeName, basetypes.LanguageKotlin, basetypes.KindType)
+		toNode := langutils.BuildSymbolToNode(typeName, basetypes.LanguageKotlin, basetypes.KindType)
 		result.Edges = append(result.Edges, basetypes.MakeEdge(fromID, toNode, kind, filePath, int(child.StartPoint().Row)+1))
 	}
 }
@@ -244,7 +244,7 @@ func kotlinDelegationType(node *sitter.Node, src []byte) (string, bool) {
 	return text, isConstructor
 }
 
-func (h *KtHandler) emitKotlinEnumMembers(node *sitter.Node, src []byte, filePath string, ownerID basetypes.NodeString, ownerName string, result *basetypes.ExtractionResult) {
+func (h *KtHandler) emitKotlinEnumMembers(node *sitter.Node, src []byte, filePath string, ownerID string, ownerName string, result *basetypes.ExtractionResult) {
 	enumBody := kotlinFindChild(node, "enum_class_body")
 	if enumBody == nil {
 		return
@@ -273,13 +273,13 @@ func (h *KtHandler) emitKotlinEnumMembers(node *sitter.Node, src []byte, filePat
 	}
 }
 
-func (h *KtHandler) emitKotlinAnnotationEdges(node *sitter.Node, filePath string, fromID basetypes.NodeString, src []byte, result *basetypes.ExtractionResult, annotationSeen map[string]bool) {
+func (h *KtHandler) emitKotlinAnnotationEdges(node *sitter.Node, filePath string, fromID string, src []byte, result *basetypes.ExtractionResult, annotationSeen map[string]bool) {
 	for _, ann := range kotlinCollectAnnotations(node, src) {
-		langutils2.EmitAnnotationEdge(string(fromID), basetypes.LanguageKotlin, ann.name, ann.args, filePath, ann.line, result, annotationSeen)
+		langutils.EmitAnnotationEdge(fromID, basetypes.LanguageKotlin, ann.name, ann.args, filePath, ann.line, result, annotationSeen)
 	}
 }
 
-func (h *KtHandler) emitKotlinTypedAsEdge(fromID basetypes.NodeString, rawType, filePath string, line int, result *basetypes.ExtractionResult) {
+func (h *KtHandler) emitKotlinTypedAsEdge(fromID string, rawType, filePath string, line int, result *basetypes.ExtractionResult) {
 	typeName := normalizeKotlinTypeName(rawType)
 	if typeName == "" {
 		return

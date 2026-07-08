@@ -145,7 +145,7 @@ func emitDbSetProperties(classNode *sitter.Node, src []byte, filePath string, cl
 					"dbcontext":              className,
 				}
 				result.Edges = append(result.Edges, basetypes.MakeEdgeWithMeta(
-					basetypes.NodeString(n.ID),
+					n.ID,
 					basetypes.ToNode{Name: entityType, Language: basetypes.LanguageCSharp, NodeKind: basetypes.KindType, IsResolved: false},
 					basetypes.EdgeConsumes, filePath, line, meta,
 				))

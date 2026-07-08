@@ -145,7 +145,7 @@ func lastTopLevelAS(seg string) int {
 // splitColumnList 解析逗号分隔的字段列表（适用于 INSERT 和 SELECT 查询列），返回纯字段名。
 // 若字段带有别名（col AS alias），会还原为原始字段名；函数调用与表达式会被过滤，不做返回。
 func splitColumnList(list string) []string {
-	out := []string{}
+	var out []string
 	depth := 0
 	cur := strings.Builder{}
 	flush := func() {
@@ -193,7 +193,7 @@ func splitColumnList(list string) []string {
 // splitSetAssignments 解析 UPDATE 语句的 SET 子句（如 `col = ?, col2 = fn(x)`），
 // 返回被写入的字段名。会忽略等号右侧的表达式；形如 `表名.字段名` 的引用，仅保留字段名部分。
 func splitSetAssignments(set string) []string {
-	out := []string{}
+	var out []string
 	depth := 0
 	cur := strings.Builder{}
 	flush := func() {
@@ -337,7 +337,7 @@ func maskDeleteFromForFromPattern(query string) string {
 // 本函数与 splitColumnList 不同：后者会把 `col AS alias` 还原为原始字段名（用于追溯源表读写），
 // 而本场景下，别名本身就是查询输出的字段名。
 func splitProjectionList(list string) []string {
-	out := []string{}
+	var out []string
 	depth := 0
 	cur := strings.Builder{}
 	flush := func() {

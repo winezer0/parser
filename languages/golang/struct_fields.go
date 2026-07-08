@@ -67,7 +67,7 @@ func emitGoStructFields(structNode *sitter.Node, src []byte, ownerID, ownerName,
 					} else {
 						toNode = basetypes.MakeToNodeTYPE("", target, "")
 					}
-					edge := basetypes.MakeEdge(basetypes.NodeString(ownerID), toNode, basetypes.EdgeComposes, em.FilePath, int(typeNode.StartPoint().Row)+1)
+					edge := basetypes.MakeEdge(ownerID, toNode, basetypes.EdgeComposes, em.FilePath, int(typeNode.StartPoint().Row)+1)
 					edge.Origin = basetypes.OriginASTInferred
 					em.Result.Edges = append(em.Result.Edges, edge)
 				}
@@ -97,10 +97,10 @@ func emitGoFieldNode(decl, anchor *sitter.Node, fieldName, fieldType, ownerID, o
 		Language: basetypes.LanguageGo, Meta: meta,
 	})
 	em.Result.Edges = append(em.Result.Edges, &basetypes.Edge{
-		From: basetypes.NodeString(fileID), To: id, Kind: basetypes.EdgeDefines, SourceFile: em.FilePath, Line: startLine,
+		From: fileID, To: id, Kind: basetypes.EdgeDefines, SourceFile: em.FilePath, Line: startLine,
 	})
 	em.Result.Edges = append(em.Result.Edges, &basetypes.Edge{
-		From: id, To: basetypes.NodeString(ownerID), Kind: basetypes.EdgeMemberOf, SourceFile: em.FilePath, Line: startLine,
+		From: id, To: ownerID, Kind: basetypes.EdgeMemberOf, SourceFile: em.FilePath, Line: startLine,
 	})
 }
 

@@ -5,7 +5,7 @@ import (
 	"os"
 
 	"github.com/winezer0/parser/config"
-	langspec2 "github.com/winezer0/parser/languages/langspec"
+	"github.com/winezer0/parser/languages/langspec"
 	"github.com/winezer0/parser/tsmgr"
 )
 
@@ -22,7 +22,7 @@ func registerWorkerGrammars(reg *tsmgr.Registry) {
 	if err := json.Unmarshal([]byte(raw), &specs); err != nil {
 		return
 	}
-	langspec2.RegisterCustomGrammars(reg, specs, nil)
+	langspec.RegisterCustomGrammars(reg, specs, nil)
 }
 
 // registerWorkerExtractorPlugins 加载自定义解析器插件
@@ -38,7 +38,7 @@ func registerWorkerExtractorPlugins(reg *tsmgr.Registry) {
 	if err := json.Unmarshal([]byte(raw), &specs); err != nil {
 		return
 	}
-	langspec2.RegisterExtractorPlugins(reg, specs, nil)
+	langspec.RegisterExtractorPlugins(reg, specs, nil)
 }
 
 // registerWorkerFallbackChunkers 加载正则降级分块器
@@ -54,5 +54,5 @@ func registerWorkerFallbackChunkers(reg *tsmgr.Registry) {
 	if err := json.Unmarshal([]byte(raw), &specs); err != nil {
 		return
 	}
-	langspec2.RegisterFallbackChunkers(reg, specs, nil)
+	langspec.RegisterFallbackChunkers(reg, specs, nil)
 }

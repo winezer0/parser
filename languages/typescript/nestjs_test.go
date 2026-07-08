@@ -31,7 +31,7 @@ export class CatsController {
 	}
 	var dispatchEdge *basetypes.Edge
 	for _, edge := range result.Edges {
-		if edge.Kind == basetypes.EdgeCalls && string(edge.From) == string(methodNode.ID) {
+		if edge.Kind == basetypes.EdgeCalls && edge.From == methodNode.ID {
 			dispatchEdge = edge
 			break
 		}
@@ -39,8 +39,8 @@ export class CatsController {
 	if dispatchEdge == nil {
 		t.Fatal("expected EdgeCalls from findAll method not found")
 	}
-	if !strings.Contains(string(dispatchEdge.To), "canActivate") {
-		t.Fatalf("expected To containing canActivate, got %s", string(dispatchEdge.To))
+	if !strings.Contains(dispatchEdge.To, "canActivate") {
+		t.Fatalf("expected To containing canActivate, got %s", dispatchEdge.To)
 	}
 	if dispatchEdge.ArgCount == nil || *dispatchEdge.ArgCount != 1 {
 		t.Fatalf("expected ArgCount 1, got %#v", dispatchEdge.ArgCount)
@@ -82,10 +82,10 @@ export class CatsController {
 	}
 	dispatchCount := 0
 	for _, edge := range result.Edges {
-		if edge.Kind == basetypes.EdgeCalls && string(edge.From) == string(methodNode.ID) {
+		if edge.Kind == basetypes.EdgeCalls && edge.From == methodNode.ID {
 			dispatchCount++
-			if !strings.Contains(string(edge.To), "canActivate") {
-				t.Fatalf("expected To containing canActivate, got %s", string(edge.To))
+			if !strings.Contains(edge.To, "canActivate") {
+				t.Fatalf("expected To containing canActivate, got %s", edge.To)
 			}
 			if edge.ArgCount == nil || *edge.ArgCount != 1 {
 				t.Fatalf("expected ArgCount 1, got %#v", edge.ArgCount)
@@ -121,7 +121,7 @@ export class CatsController {
 	}
 	var dispatchEdge *basetypes.Edge
 	for _, edge := range result.Edges {
-		if edge.Kind == basetypes.EdgeCalls && string(edge.From) == string(methodNode.ID) {
+		if edge.Kind == basetypes.EdgeCalls && edge.From == methodNode.ID {
 			dispatchEdge = edge
 			break
 		}
@@ -129,8 +129,8 @@ export class CatsController {
 	if dispatchEdge == nil {
 		t.Fatal("expected EdgeCalls from findAll method not found")
 	}
-	if !strings.Contains(string(dispatchEdge.To), "intercept") {
-		t.Fatalf("expected To containing intercept, got %s", string(dispatchEdge.To))
+	if !strings.Contains(dispatchEdge.To, "intercept") {
+		t.Fatalf("expected To containing intercept, got %s", dispatchEdge.To)
 	}
 	if dispatchEdge.ArgCount == nil || *dispatchEdge.ArgCount != 2 {
 		t.Fatalf("expected ArgCount 2, got %#v", dispatchEdge.ArgCount)
@@ -161,7 +161,7 @@ export class CatsController {
 	}
 	var dispatchEdge *basetypes.Edge
 	for _, edge := range result.Edges {
-		if edge.Kind == basetypes.EdgeCalls && string(edge.From) == string(methodNode.ID) {
+		if edge.Kind == basetypes.EdgeCalls && edge.From == methodNode.ID {
 			dispatchEdge = edge
 			break
 		}
@@ -169,8 +169,8 @@ export class CatsController {
 	if dispatchEdge == nil {
 		t.Fatal("expected EdgeCalls from findAll method not found")
 	}
-	if !strings.Contains(string(dispatchEdge.To), "catch") {
-		t.Fatalf("expected To containing catch, got %s", string(dispatchEdge.To))
+	if !strings.Contains(dispatchEdge.To, "catch") {
+		t.Fatalf("expected To containing catch, got %s", dispatchEdge.To)
 	}
 	if dispatchEdge.ArgCount == nil || *dispatchEdge.ArgCount != 2 {
 		t.Fatalf("expected ArgCount 2, got %#v", dispatchEdge.ArgCount)
@@ -201,7 +201,7 @@ export class CatsController {
 	}
 	var dispatchEdge *basetypes.Edge
 	for _, edge := range result.Edges {
-		if edge.Kind == basetypes.EdgeCalls && string(edge.From) == string(methodNode.ID) {
+		if edge.Kind == basetypes.EdgeCalls && edge.From == methodNode.ID {
 			dispatchEdge = edge
 			break
 		}
@@ -209,8 +209,8 @@ export class CatsController {
 	if dispatchEdge == nil {
 		t.Fatal("expected EdgeCalls from findAll method not found")
 	}
-	if !strings.Contains(string(dispatchEdge.To), "transform") {
-		t.Fatalf("expected To containing transform, got %s", string(dispatchEdge.To))
+	if !strings.Contains(dispatchEdge.To, "transform") {
+		t.Fatalf("expected To containing transform, got %s", dispatchEdge.To)
 	}
 	if dispatchEdge.ArgCount == nil || *dispatchEdge.ArgCount != 2 {
 		t.Fatalf("expected ArgCount 2, got %#v", dispatchEdge.ArgCount)
@@ -239,7 +239,7 @@ func TestNestJS_NoDispatchForNonNestDecorator(t *testing.T) {
 		t.Fatal("expected method node 'doSomething' not found")
 	}
 	for _, edge := range result.Edges {
-		if edge.Kind == basetypes.EdgeCalls && string(edge.From) == string(methodNode.ID) {
+		if edge.Kind == basetypes.EdgeCalls && edge.From == methodNode.ID {
 			t.Fatalf("unexpected EdgeCalls from non-NestJS decorated method")
 		}
 	}

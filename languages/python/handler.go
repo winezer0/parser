@@ -4,8 +4,8 @@ import (
 	"unicode"
 
 	"github.com/winezer0/parser/basetypes"
-	langutils2 "github.com/winezer0/parser/languages/langutils"
-	prequery2 "github.com/winezer0/parser/prequery"
+	"github.com/winezer0/parser/languages/langutils"
+	"github.com/winezer0/parser/prequery"
 	"github.com/winezer0/parser/tsitter"
 	"github.com/winezer0/parser/tsitter/python"
 )
@@ -30,13 +30,13 @@ const pyCtxKey = "pyHandlerContext"
 // PyHandler Python 语言 NodeHandler 实现
 // 实现 NodeHandler + DataflowProcessor + CallProcessor + FrameworkProcessor + RouteProcessor + SQLProcessor + ClosureProcessor
 type PyHandler struct {
-	qAll *prequery2.PreparedQuery
+	qAll *prequery.PreparedQuery
 }
 
 // NewPyHandler 创建 Python 语言 handler，预编译 tree-sitter 查询
 func NewPyHandler() *PyHandler {
 	lang := python.GetLanguage()
-	return &PyHandler{qAll: prequery2.MustPreparedQuery(qPyAll, lang)}
+	return &PyHandler{qAll: prequery.MustPreparedQuery(qPyAll, lang)}
 }
 
 // Language 返回语言名称
@@ -60,7 +60,7 @@ func (h *PyHandler) ExtractNodes(root *tsitter.Node, src []byte, em *basetypes.N
 	// 第 0 遍：复用 emitTopLevelVar 模式，确保顶层变量使用新的 emitter 上下文
 	_ = annotationSeen // 供 emitFunction 使用
 
-	prequery2.EachMatch(h.qAll, root, src, func(m prequery2.QueryResult) {
+	prequery.EachMatch(h.qAll, root, src, func(m prequery.QueryResult) {
 		switch {
 		case m.Captures["func.def"] != nil:
 			funcNode := m.Captures["func.def"].Node
@@ -151,9 +151,9 @@ func (h *PyHandler) ProcessDataflow(root *tsitter.Node, src []byte, em *basetype
 	emitPyDataflow(em, root, src)
 	emitPythonReads(em, src, root, hc.tenv)
 	emitPythonWrites(em, src, root, hc.tenv)
-	langutils2.CaptureFnValueCandidates(em.Result, root, em.FilePath, src)
-	langutils2.CaptureValueRefCandidates(em.Result, root, em.FilePath, src)
-	langutils2.MaybeEnrichDatabricks(em.FilePath, em.FilePath, src, em.Result)
+	langutils.CaptureFnValueCandidates(em.Result, root, em.FilePath, src)
+	langutils.CaptureValueRefCandidates(em.Result, root, em.FilePath, src)
+	langutils.MaybeEnrichDatabricks(em.FilePath, em.FilePath, src, em.Result)
 }
 
 // ProcessClosures 遍历函数/方法体发射闭包捕获节点与边
@@ -167,7 +167,7 @@ func (h *PyHandler) ProcessClosures(root *tsitter.Node, src []byte, em *basetype
 		}
 		body := pyFuncBody(n, root, src)
 		if body != nil {
-			emitPyClosureNodes(string(n.ID), n.StartLine, body, src, em.FilePath, em.Result)
+			emitPyClosureNodes(n.ID, n.StartLine, body, src, em.FilePath, em.Result)
 		}
 	}
 }

@@ -4,17 +4,14 @@ import (
 	"time"
 )
 
-// NodeString 节点 ID 或格式字符串的强类型别名
-type NodeString string
-
 type Node struct {
-	ID        NodeString `json:"id"`
-	Kind      NodeKind   `json:"kind"`
-	Name      string     `json:"name"`
-	QualName  string     `json:"qual_name,omitempty"`
-	FilePath  string     `json:"file_path"`
-	StartLine int        `json:"start_line"`
-	StartCol  int        `json:"start_col,omitempty"`
+	ID        string   `json:"id"`
+	Kind      NodeKind `json:"kind"`
+	Name      string   `json:"name"`
+	QualName  string   `json:"qual_name,omitempty"`
+	FilePath  string   `json:"file_path"`
+	StartLine int      `json:"start_line"`
+	StartCol  int      `json:"start_col,omitempty"`
 	// EndLine 为 0 时省略该字段，文件类型节点无代码行范围
 	EndLine  int    `json:"end_line,omitempty"`
 	Language string `json:"language"`

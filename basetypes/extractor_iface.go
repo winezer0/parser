@@ -18,9 +18,9 @@ type Extractor interface {
 // 若后续流程不再依赖语法树，对应语言提取器可将 Tree 置空，并自行在内部关闭语法树；
 // 这类场景下流程会自动降级为正则匹配兜底方案。
 type ExtractionResult struct {
-	Nodes []*Node          // 解析得到的图节点集合
-	Edges []*Edge          // 节点之间的关联边集合
-	Tree  ParseTreeHandle  // 关联的语法解析树句柄（可选，接口类型，具体实现由 pipeline 包提供）
+	Nodes []*Node         // 解析得到的图节点集合
+	Edges []*Edge         // 节点之间的关联边集合
+	Tree  ParseTreeHandle // 关联的语法解析树句柄（可选，接口类型，具体实现由 pipeline 包提供）
 
 	// ConstValues 用于存放所有常量节点（KindConstant）的字面量值，
 	// 仅收录右侧为字符串、数字字面量的常量。索引器会将这些数据持久化到

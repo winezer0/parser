@@ -11,7 +11,7 @@ import (
 // --- ORM 检测逻辑 ---
 
 // detectTypeScriptORMModel 检测 TypeORM 实体模型
-func detectTypeScriptORMModel(classNode *sitter.Node, src []byte, classID basetypes.NodeString, className, filePath string, result *basetypes.ExtractionResult) {
+func detectTypeScriptORMModel(classNode *sitter.Node, src []byte, classID string, className, filePath string, result *basetypes.ExtractionResult) {
 	if classNode == nil {
 		return
 	}
@@ -31,7 +31,7 @@ func detectTypeScriptORMModel(classNode *sitter.Node, src []byte, classID basety
 	tableID := tsOrmTableNodeID(tableName)
 	if !tsOrmTableNodeAlreadyEmitted(result, tableID) {
 		result.Nodes = append(result.Nodes, &basetypes.Node{
-			ID:       basetypes.NodeString(tableID),
+			ID:       tableID,
 			Kind:     basetypes.KindTable,
 			Name:     tableName,
 			FilePath: filePath,
@@ -53,7 +53,7 @@ func detectTypeScriptORMModel(classNode *sitter.Node, src []byte, classID basety
 	if source != "" {
 		meta[basetypes.MetaSourceAttr] = source
 	}
-	edge := basetypes.MakeEdge(classID, basetypes.ToNode{ID: basetypes.NodeString(tableID), IsResolved: true}, basetypes.EdgeModelsTable, filePath, startLine)
+	edge := basetypes.MakeEdge(classID, basetypes.ToNode{ID: tableID, IsResolved: true}, basetypes.EdgeModelsTable, filePath, startLine)
 	edge.Origin = basetypes.OriginASTResolved
 	edge.Meta = meta
 	result.Edges = append(result.Edges, edge)
@@ -155,13 +155,13 @@ func tsDefaultGormTableName(className string) string {
 
 // tsOrmTableNodeID 生成表节点 ID
 func tsOrmTableNodeID(tableName string) string {
-	return string(basetypes.MakeToNodeDB(tableName, "orm").ToNodeID())
+	return basetypes.MakeToNodeDB(tableName, "orm").ToNodeID()
 }
 
 // tsOrmTableNodeAlreadyEmitted 检查表节点是否已发射
 func tsOrmTableNodeAlreadyEmitted(result *basetypes.ExtractionResult, tableID string) bool {
 	for _, n := range result.Nodes {
-		if n.ID == basetypes.NodeString(tableID) {
+		if n.ID == tableID {
 			return true
 		}
 	}

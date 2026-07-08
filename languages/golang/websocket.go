@@ -5,7 +5,7 @@ import (
 	"strings"
 
 	"github.com/winezer0/parser/basetypes"
-	langutils2 "github.com/winezer0/parser/languages/langutils"
+	"github.com/winezer0/parser/languages/langutils"
 	sitter "github.com/winezer0/parser/tsitter"
 )
 
@@ -57,17 +57,17 @@ func emitGoWebSocketEvents(events []goGinEvent, callerLookup func(line int) stri
 		if callerID == "" {
 			continue
 		}
-		wsID := string(basetypes.ToNode{NodeKind: basetypes.KindEvent, Name: e.path, QualName: "route::ws", IsResolved: false}.ToNodeID())
+		wsID := basetypes.ToNode{NodeKind: basetypes.KindEvent, Name: e.path, QualName: "route::ws", IsResolved: false}.ToNodeID()
 		if _, ok := seen[wsID]; !ok {
 			seen[wsID] = struct{}{}
 			em.Result.Nodes = append(em.Result.Nodes, &basetypes.Node{
-				ID: basetypes.NodeString(wsID), Kind: basetypes.KindEvent, Name: e.path,
+				ID: wsID, Kind: basetypes.KindEvent, Name: e.path,
 				FilePath: em.FilePath, Language: basetypes.LanguageGo,
 				Meta: map[string]any{basetypes.MetaEventKind: "websocket", basetypes.MetaPath: e.path},
 			})
 		}
 		em.Result.Edges = append(em.Result.Edges, &basetypes.Edge{
-			From: basetypes.NodeString(callerID), To: basetypes.NodeString(wsID), Kind: basetypes.EdgeEmits,
+			From: callerID, To: wsID, Kind: basetypes.EdgeEmits,
 			SourceFile: em.FilePath, Line: e.line, Origin: basetypes.OriginASTInferred,
 			Meta: map[string]any{basetypes.MetaMethod: e.method, basetypes.MetaFramework: "websocket"},
 		})
@@ -84,11 +84,11 @@ func emitGoWebSocketEdges(src []byte, em *basetypes.NodeEmitter) {
 	if len(locs) == 0 {
 		return
 	}
-	funcRanges := langutils2.BuildFuncRanges(em.Result)
+	funcRanges := langutils.BuildFuncRanges(em.Result)
 	seenNode := map[string]bool{}
 	for _, m := range locs {
-		line := langutils2.LineAt(src, m[0])
-		callerID := langutils2.FindEnclosingFunc(funcRanges, line)
+		line := langutils.LineAt(src, m[0])
+		callerID := langutils.FindEnclosingFunc(funcRanges, line)
 		if callerID == "" {
 			continue
 		}
@@ -96,17 +96,17 @@ func emitGoWebSocketEdges(src []byte, em *basetypes.NodeEmitter) {
 		if i := strings.LastIndexAny(topic, ":./"); i >= 0 {
 			topic = topic[i+1:]
 		}
-		nodeID := string(basetypes.ToNode{NodeKind: basetypes.KindEvent, Name: topic, Language: "pubsub", QualName: transportWebSocket, IsResolved: false}.ToNodeID())
+		nodeID := basetypes.ToNode{NodeKind: basetypes.KindEvent, Name: topic, Language: "pubsub", QualName: transportWebSocket, IsResolved: false}.ToNodeID()
 		if !seenNode[nodeID] {
 			seenNode[nodeID] = true
 			em.Result.Nodes = append(em.Result.Nodes, &basetypes.Node{
-				ID: basetypes.NodeString(nodeID), Kind: basetypes.KindEvent, Name: topic,
+				ID: nodeID, Kind: basetypes.KindEvent, Name: topic,
 				FilePath: em.FilePath, Language: basetypes.LanguageGo,
 				Meta: map[string]any{basetypes.MetaEventKind: "pubsub", basetypes.MetaTransport: transportWebSocket, basetypes.MetaName: topic},
 			})
 		}
 		em.Result.Edges = append(em.Result.Edges, &basetypes.Edge{
-			From: basetypes.NodeString(callerID), To: basetypes.NodeString(nodeID), Kind: basetypes.EdgeListensOn,
+			From: callerID, To: nodeID, Kind: basetypes.EdgeListensOn,
 			SourceFile: em.FilePath, Line: line, Origin: basetypes.OriginASTInferred,
 			Meta: map[string]any{basetypes.MetaMethod: "upgrade", basetypes.MetaTransport: transportWebSocket},
 		})

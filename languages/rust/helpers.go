@@ -13,7 +13,7 @@ type rustFuncRange struct {
 	endLine   int
 }
 
-type rustMethodIndex map[string]basetypes.NodeString
+type rustMethodIndex map[string]string
 
 func normalizeRustTypeName(raw string) string {
 	s := strings.TrimSpace(raw)
@@ -145,7 +145,7 @@ func buildRustFuncRanges(result *basetypes.ExtractionResult) []rustFuncRange {
 	for _, n := range result.Nodes {
 		if n.Kind == basetypes.KindFunction || n.Kind == basetypes.KindMethod {
 			ranges = append(ranges, rustFuncRange{
-				id: string(n.ID), startLine: n.StartLine, endLine: n.EndLine,
+				id: n.ID, startLine: n.StartLine, endLine: n.EndLine,
 			})
 		}
 	}
@@ -193,7 +193,7 @@ func buildRustMethodIndex(result *basetypes.ExtractionResult) rustMethodIndex {
 	return index
 }
 
-func findRustMethodNodeID(index rustMethodIndex, receiverType string, methodName string) basetypes.NodeString {
+func findRustMethodNodeID(index rustMethodIndex, receiverType string, methodName string) string {
 	return index[receiverType+"::"+methodName]
 }
 
@@ -226,7 +226,7 @@ func rustArgCountByName(result *basetypes.ExtractionResult, name string) *int {
 	return nil
 }
 
-func rustMethodArgCount(result *basetypes.ExtractionResult, id basetypes.NodeString) *int {
+func rustMethodArgCount(result *basetypes.ExtractionResult, id string) *int {
 	for _, node := range result.Nodes {
 		if node.ID == id {
 			return node.ArgCount

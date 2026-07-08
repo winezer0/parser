@@ -201,7 +201,7 @@ func TestExtractFieldNodeAndMemberOfEdge(t *testing.T) {
 	}
 
 	classID := basetypes.BuildNodeID("test.js", 1, 0, basetypes.KindType, "Point")
-	typeIDStr := string(classID)
+	typeIDStr := classID
 	fieldNames := map[string]bool{}
 	for _, node := range result.Nodes {
 		if node.Kind == basetypes.KindField {
@@ -219,7 +219,7 @@ func TestExtractFieldNodeAndMemberOfEdge(t *testing.T) {
 	}
 	var memberOfCount int
 	for _, edge := range result.Edges {
-		if edge.Kind == basetypes.EdgeMemberOf && string(edge.To) == typeIDStr {
+		if edge.Kind == basetypes.EdgeMemberOf && edge.To == typeIDStr {
 			memberOfCount++
 		}
 	}
@@ -464,7 +464,7 @@ function run() {
 	for _, edge := range result.Edges {
 		if edge.Kind == basetypes.EdgeCalls && edge.From == callerID {
 			found = true
-			to := string(edge.To)
+			to := edge.To
 			if !containsIgnoreNodeID(to, "User") {
 				t.Fatalf("expected EdgeCalls to User, got %s", to)
 			}
@@ -527,7 +527,7 @@ func TestJSXRenderEdges(t *testing.T) {
 	var hasHeader, hasMain bool
 	for _, e := range result.Edges {
 		if e.Kind == basetypes.EdgeRendersChild {
-			to := string(e.To)
+			to := e.To
 			if strings.Contains(to, "Header") {
 				hasHeader = true
 			}
@@ -557,7 +557,7 @@ func TestJSXRenderSelfClosing(t *testing.T) {
 	var hasUser bool
 	for _, e := range result.Edges {
 		if e.Kind == basetypes.EdgeRendersChild {
-			to := string(e.To)
+			to := e.To
 			if strings.Contains(to, "User") {
 				hasUser = true
 			}
@@ -600,7 +600,7 @@ func TestJSXComponentMethod(t *testing.T) {
 	var hasButton bool
 	for _, e := range result.Edges {
 		if e.Kind == basetypes.EdgeRendersChild {
-			to := string(e.To)
+			to := e.To
 			if strings.Contains(to, "Button") {
 				hasButton = true
 			}

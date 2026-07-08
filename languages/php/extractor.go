@@ -2,7 +2,7 @@ package php
 
 import (
 	"github.com/winezer0/parser/basetypes"
-	langutils2 "github.com/winezer0/parser/languages/langutils"
+	"github.com/winezer0/parser/languages/langutils"
 	"github.com/winezer0/parser/pipeline"
 	sitter "github.com/winezer0/parser/tsitter"
 )
@@ -105,26 +105,26 @@ func phpCaptureNewExpression(node *sitter.Node, src []byte) phpDeferredCall {
 
 // emitPhpCallEdges 发射 PHP 调用边
 func emitPhpCallEdges(result *basetypes.ExtractionResult, calls []phpDeferredCall, filePath string) {
-	funcRanges := langutils2.BuildFuncRanges(result)
+	funcRanges := langutils.BuildFuncRanges(result)
 	for _, c := range calls {
-		callerID := langutils2.FindEnclosingFunc(funcRanges, c.line)
+		callerID := langutils.FindEnclosingFunc(funcRanges, c.line)
 		if callerID == "" {
 			callerID = filePath
 		}
 		var toNode basetypes.ToNode
 		switch {
 		case c.isNew:
-			toNode = langutils2.BuildSymbolToNode(c.name, basetypes.LanguagePHP, basetypes.KindType)
+			toNode = langutils.BuildSymbolToNode(c.name, basetypes.LanguagePHP, basetypes.KindType)
 		case c.isStatic:
-			toNode = langutils2.BuildMemberToNode(c.receiver, c.name, basetypes.LanguagePHP)
+			toNode = langutils.BuildMemberToNode(c.receiver, c.name, basetypes.LanguagePHP)
 		case c.isMember:
-			toNode = langutils2.BuildMemberToNode("*", c.name, basetypes.LanguagePHP)
+			toNode = langutils.BuildMemberToNode("*", c.name, basetypes.LanguagePHP)
 		default:
-			toNode = langutils2.BuildSymbolToNode(c.name, basetypes.LanguagePHP, basetypes.KindFunction)
+			toNode = langutils.BuildSymbolToNode(c.name, basetypes.LanguagePHP, basetypes.KindFunction)
 		}
 		toNode.ArgCount = c.argCount
 		result.Edges = append(result.Edges, basetypes.MakeEdge(
-			basetypes.NodeString(callerID), toNode, basetypes.EdgeCalls, filePath, c.line,
+			callerID, toNode, basetypes.EdgeCalls, filePath, c.line,
 		))
 	}
 }

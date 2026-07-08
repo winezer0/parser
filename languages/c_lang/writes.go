@@ -18,13 +18,13 @@ func cEmitFieldWrites(filePath string, result *basetypes.ExtractionResult, exprs
 		receiverType := cResolveReceiver(expr.argName, callerID, tenv)
 		edge := &basetypes.Edge{
 			Kind: basetypes.EdgeWrites, SourceFile: filePath, Line: expr.line,
-			From: basetypes.NodeString(callerID),
+			From: callerID,
 		}
 		if resolvedID := cResolveFieldID(filePath, receiverType, expr.name, result); resolvedID != "" {
-			edge.To = basetypes.NodeString(resolvedID)
+			edge.To = resolvedID
 		} else {
 			toNode := langutils.BuildSymbolToNode(receiverType+"."+expr.name, "c", basetypes.KindField)
-			edge.To = basetypes.NodeString(toNode.ToString())
+			edge.To = toNode.ToString()
 		}
 		if receiverType != "" {
 			edge.Meta = map[string]any{basetypes.MetaReceiverType: receiverType}
@@ -52,7 +52,7 @@ func cResolveFieldID(filePath, receiverType, fieldName string, result *basetypes
 			continue
 		}
 		if n.Meta[basetypes.MetaReceiver] == receiverType {
-			return string(n.ID)
+			return n.ID
 		}
 	}
 	return ""
@@ -61,7 +61,7 @@ func cResolveFieldID(filePath, receiverType, fieldName string, result *basetypes
 // cFieldExistsInResult 检查字段节点是否存在于结果中
 func cFieldExistsInResult(fieldID string, result *basetypes.ExtractionResult) bool {
 	for _, n := range result.Nodes {
-		if n != nil && string(n.ID) == fieldID {
+		if n != nil && n.ID == fieldID {
 			return true
 		}
 	}

@@ -2,8 +2,8 @@ package javascript
 
 import (
 	"github.com/winezer0/parser/basetypes"
-	langutils2 "github.com/winezer0/parser/languages/langutils"
-	prequery2 "github.com/winezer0/parser/prequery"
+	"github.com/winezer0/parser/languages/langutils"
+	"github.com/winezer0/parser/prequery"
 	"github.com/winezer0/parser/tsitter"
 	"github.com/winezer0/parser/tsitter/javascript"
 )
@@ -23,13 +23,13 @@ const jsCtxKey = "jsHandlerContext"
 // 实现 NodeHandler + DataflowProcessor + ClosureProcessor + CallProcessor + RouteProcessor + SQLProcessor
 // （SQL 检测、Fabric 组件仍在 ProcessDataflow 中）
 type JSHandler struct {
-	qAll *prequery2.PreparedQuery
+	qAll *prequery.PreparedQuery
 }
 
 // NewJSHandler 创建 JavaScript 语言 handler，预编译 tree-sitter 查询
 func NewJSHandler() *JSHandler {
 	lang := javascript.GetLanguage()
-	return &JSHandler{qAll: prequery2.MustPreparedQuery(qJSAll, lang)}
+	return &JSHandler{qAll: prequery.MustPreparedQuery(qJSAll, lang)}
 }
 
 // Language 返回语言名称
@@ -50,7 +50,7 @@ func (h *JSHandler) ExtractNodes(root *tsitter.Node, src []byte, em *basetypes.N
 	var vars []jsDeferredVar
 	var propExprs []jsDeferredPropExpr
 
-	prequery2.EachMatch(h.qAll, root, src, func(m prequery2.QueryResult) {
+	prequery.EachMatch(h.qAll, root, src, func(m prequery.QueryResult) {
 		switch {
 		case m.Captures["func.def"] != nil:
 			h.emitFunction(m, em, src)
@@ -151,7 +151,7 @@ func (h *JSHandler) ExtractNodes(root *tsitter.Node, src []byte, em *basetypes.N
 		em.AddNodeAndDefines(basetypes.KindVariable, v.name, v.line, v.endLine, nil, nil)
 	}
 
-	rnVars := langutils2.RNNativeModuleVars(src)
+	rnVars := langutils.RNNativeModuleVars(src)
 	ctx.Set(jsCtxKey, &jsHandlerContext{
 		calls:      calls,
 		vars:       vars,
@@ -168,7 +168,7 @@ func (h *JSHandler) ProcessDataflow(root *tsitter.Node, src []byte, em *basetype
 		return
 	}
 	tenv := jsBuildTypeEnv(root, src)
-	funcRanges := langutils2.BuildFuncRanges(em.Result)
+	funcRanges := langutils.BuildFuncRanges(em.Result)
 	jsEmitFieldReads(em.FilePath, em.Result, hc.propExprs, funcRanges, tenv)
 	jsEmitFieldWrites(em.FilePath, em.Result, hc.propExprs, funcRanges, tenv)
 
@@ -181,14 +181,14 @@ func (h *JSHandler) ProcessDataflow(root *tsitter.Node, src []byte, em *basetype
 		}
 		body := findJSFuncBody(n, root, src)
 		if body != nil {
-			emitJSXRenderEdges(string(n.ID), body, src, em.FilePath, em.Result)
+			emitJSXRenderEdges(n.ID, body, src, em.FilePath, em.Result)
 		}
 	}
 
 	emitJSDataflow(root, em.FilePath, src, em.Result)
-	langutils2.ApplyFrameworkTemplatePasses(src, em.FilePath, string(em.FileID), basetypes.LanguageJavaScript, em.Result)
+	langutils.ApplyFrameworkTemplatePasses(src, em.FilePath, em.FileID, basetypes.LanguageJavaScript, em.Result)
 
-	langutils2.EmitFabricComponentNodes(src, em.FilePath, basetypes.LanguageJavaScript, string(em.FileID), em.Result)
+	langutils.EmitFabricComponentNodes(src, em.FilePath, basetypes.LanguageJavaScript, em.FileID, em.Result)
 }
 
 // ProcessClosures 遍历函数/方法体发射闭包捕获节点与边
@@ -202,7 +202,7 @@ func (h *JSHandler) ProcessClosures(root *tsitter.Node, src []byte, em *basetype
 		}
 		body := findJSFuncBody(n, root, src)
 		if body != nil {
-			emitJSClosureNodes(string(n.ID), n.StartLine, body, src, em.FilePath, em.Result)
+			emitJSClosureNodes(n.ID, n.StartLine, body, src, em.FilePath, em.Result)
 		}
 	}
 }

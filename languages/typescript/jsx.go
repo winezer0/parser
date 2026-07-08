@@ -4,7 +4,7 @@ import (
 	"strings"
 
 	"github.com/winezer0/parser/basetypes"
-	langutils2 "github.com/winezer0/parser/languages/langutils"
+	"github.com/winezer0/parser/languages/langutils"
 	sitter "github.com/winezer0/parser/tsitter"
 )
 
@@ -18,7 +18,7 @@ func emitJSXRenderEdges(parentID string, body *sitter.Node, src []byte, em *base
 		return
 	}
 	seen := make(map[string]int)
-	langutils2.WalkNodes(body, func(n *sitter.Node) {
+	langutils.WalkNodes(body, func(n *sitter.Node) {
 		if n == nil {
 			return
 		}
@@ -44,7 +44,7 @@ func emitJSXRenderEdges(parentID string, body *sitter.Node, src []byte, em *base
 		if !isJSXComponentName(name) {
 			continue
 		}
-		edge := basetypes.MakeEdge(basetypes.NodeString(parentID), langutils2.BuildSymbolToNode(name, basetypes.LanguageTypeScript, basetypes.KindType), basetypes.EdgeRendersChild, filePath, line)
+		edge := basetypes.MakeEdge(parentID, langutils.BuildSymbolToNode(name, basetypes.LanguageTypeScript, basetypes.KindType), basetypes.EdgeRendersChild, filePath, line)
 		edge.Origin = basetypes.OriginASTInferred
 		edge.Meta = map[string]any{basetypes.MetaChildName: name}
 		result.Edges = append(result.Edges, edge)

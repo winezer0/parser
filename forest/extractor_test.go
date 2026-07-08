@@ -88,7 +88,7 @@ caller x =
 	require.NoError(t, err)
 
 	// 查找 caller 函数的节点 ID（统一 NODE:: 格式）
-	var callerID basetypes.NodeString
+	var callerID string
 	for _, n := range res.Nodes {
 		if n.Name == "caller" && n.Kind == basetypes.KindFunction {
 			callerID = n.ID
@@ -144,7 +144,7 @@ func callEdgeSummary(edges []*basetypes.Edge) []string {
 	var out []string
 	for _, ed := range edges {
 		if ed.Kind == basetypes.EdgeCalls {
-			out = append(out, string(ed.From)+" -> "+string(ed.To))
+			out = append(out, string(ed.From)+" -> "+ed.To)
 		}
 	}
 	return out
@@ -166,7 +166,7 @@ result =
 	require.NoError(t, err)
 
 	// 查找 result 函数节点（统一 NODE:: 格式）
-	var resultID basetypes.NodeString
+	var resultID string
 	for _, n := range res.Nodes {
 		if n.Name == "result" && n.Kind == basetypes.KindFunction {
 			resultID = n.ID

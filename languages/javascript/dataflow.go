@@ -7,7 +7,7 @@ import (
 )
 
 type jsFieldInfo struct {
-	id        basetypes.NodeString
+	id        string
 	fieldType string
 	isStatic  bool
 }
@@ -150,7 +150,7 @@ func buildJSFieldInfoIndex(result *basetypes.ExtractionResult) jsFieldInfoIndex 
 
 func findJSOwnerReceiver(result *basetypes.ExtractionResult, ownerID string) string {
 	for _, node := range result.Nodes {
-		if string(node.ID) != ownerID {
+		if node.ID != ownerID {
 			continue
 		}
 		receiver, _ := node.Meta[basetypes.MetaReceiver].(string)

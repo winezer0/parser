@@ -4,8 +4,8 @@ import (
 	"strings"
 
 	"github.com/winezer0/parser/basetypes"
-	langutils2 "github.com/winezer0/parser/languages/langutils"
-	prequery2 "github.com/winezer0/parser/prequery"
+	"github.com/winezer0/parser/languages/langutils"
+	"github.com/winezer0/parser/prequery"
 	"github.com/winezer0/parser/tsitter"
 	"github.com/winezer0/parser/tsitter/tsx"
 	"github.com/winezer0/parser/tsitter/typescript"
@@ -27,8 +27,8 @@ const tsCtxKey = "tsHandlerContext"
 // TSHandler TypeScript 语言 NodeHandler 实现
 // 实现 NodeHandler + GrammarRouter + DataflowProcessor + ClosureProcessor + CallProcessor + SQLProcessor
 type TSHandler struct {
-	tsQAll  *prequery2.PreparedQuery
-	tsxQAll *prequery2.PreparedQuery
+	tsQAll  *prequery.PreparedQuery
+	tsxQAll *prequery.PreparedQuery
 }
 
 // NewTSHandler 创建 TypeScript 语言 handler，预编译 tree-sitter 查询
@@ -36,8 +36,8 @@ func NewTSHandler() *TSHandler {
 	tsLang := typescript.GetLanguage()
 	tsxLang := tsx.GetLanguage()
 	return &TSHandler{
-		tsQAll:  prequery2.MustPreparedQuery(tsQAll, tsLang),
-		tsxQAll: prequery2.MustPreparedQuery(tsQAll, tsxLang),
+		tsQAll:  prequery.MustPreparedQuery(tsQAll, tsLang),
+		tsxQAll: prequery.MustPreparedQuery(tsQAll, tsxLang),
 	}
 }
 
@@ -76,7 +76,7 @@ func (h *TSHandler) ExtractNodes(root *tsitter.Node, src []byte, em *basetypes.N
 	var vars []deferredVar
 	var classCarries []classCarry
 
-	prequery2.EachMatch(qAll, root, src, func(m prequery2.QueryResult) {
+	prequery.EachMatch(qAll, root, src, func(m prequery.QueryResult) {
 		switch {
 		case m.Captures["func.def"] != nil:
 			h.emitFunction(m, em, src)
@@ -127,7 +127,7 @@ func (h *TSHandler) ExtractNodes(root *tsitter.Node, src []byte, em *basetypes.N
 				name:     m.Captures["call.name"].Text,
 				line:     expr.StartLine + 1,
 				expr:     expr.Node,
-				argCount: langutils2.CountFieldNamedChildren(expr.Node, "arguments"),
+				argCount: langutils.CountFieldNamedChildren(expr.Node, "arguments"),
 			})
 
 		case m.Captures["new.expr"] != nil:
@@ -138,7 +138,7 @@ func (h *TSHandler) ExtractNodes(root *tsitter.Node, src []byte, em *basetypes.N
 				line:     expr.StartLine + 1,
 				isNew:    true,
 				expr:     expr.Node,
-				argCount: langutils2.CountFieldNamedChildren(expr.Node, "arguments"),
+				argCount: langutils.CountFieldNamedChildren(expr.Node, "arguments"),
 			})
 
 		case m.Captures["callm.expr"] != nil:
@@ -149,7 +149,7 @@ func (h *TSHandler) ExtractNodes(root *tsitter.Node, src []byte, em *basetypes.N
 				line:     expr.StartLine + 1,
 				isMember: true,
 				expr:     expr.Node,
-				argCount: langutils2.CountFieldNamedChildren(expr.Node, "arguments"),
+				argCount: langutils.CountFieldNamedChildren(expr.Node, "arguments"),
 			})
 
 		case m.Captures["tvar.def"] != nil:
@@ -209,13 +209,13 @@ func (h *TSHandler) ProcessDataflow(root *tsitter.Node, src []byte, em *basetype
 		}
 		body := tsFuncBody(n, root, src)
 		if body != nil {
-			emitJSXRenderEdges(string(n.ID), body, src, em)
+			emitJSXRenderEdges(n.ID, body, src, em)
 		}
 	}
 
-	langutils2.ApplyFrameworkTemplatePasses(src, em.FilePath, string(em.FileID), basetypes.LanguageTypeScript, em.Result)
+	langutils.ApplyFrameworkTemplatePasses(src, em.FilePath, em.FileID, basetypes.LanguageTypeScript, em.Result)
 
-	langutils2.EmitFabricComponentNodes(src, em.FilePath, basetypes.LanguageTypeScript, string(em.FileID), em.Result)
+	langutils.EmitFabricComponentNodes(src, em.FilePath, basetypes.LanguageTypeScript, em.FileID, em.Result)
 }
 
 // ProcessClosures 遍历函数/方法体发射闭包捕获节点与边
@@ -229,7 +229,7 @@ func (h *TSHandler) ProcessClosures(root *tsitter.Node, src []byte, em *basetype
 		}
 		body := tsFuncBody(n, root, src)
 		if body != nil {
-			emitTSClosureNodes(string(n.ID), n.StartLine, body, src, em)
+			emitTSClosureNodes(n.ID, n.StartLine, body, src, em)
 		}
 	}
 }

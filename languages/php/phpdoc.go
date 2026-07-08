@@ -5,7 +5,7 @@ import (
 	"strings"
 
 	"github.com/winezer0/parser/basetypes"
-	langutils2 "github.com/winezer0/parser/languages/langutils"
+	"github.com/winezer0/parser/languages/langutils"
 	sitter "github.com/winezer0/parser/tsitter"
 )
 
@@ -98,7 +98,7 @@ func extractPHPDocAbove(src []byte, startRow0 int) string {
 			}
 			inBlock = true
 			if len(body) != 0 {
-				collected = append(collected, langutils2.StripBlockStarLineBytes(body))
+				collected = append(collected, langutils.StripBlockStarLineBytes(body))
 			}
 			continue
 		}
@@ -107,11 +107,11 @@ func extractPHPDocAbove(src []byte, startRow0 int) string {
 				body := bytes.TrimPrefix(trimmed, blockStart)
 				body = bytes.TrimSpace(body)
 				if len(body) != 0 {
-					collected = append(collected, langutils2.StripBlockStarLineBytes(body))
+					collected = append(collected, langutils.StripBlockStarLineBytes(body))
 				}
 				goto done
 			}
-			collected = append(collected, langutils2.StripBlockStarLineBytes(trimmed))
+			collected = append(collected, langutils.StripBlockStarLineBytes(trimmed))
 			continue
 		}
 		if len(trimmed) == 0 {
@@ -120,7 +120,7 @@ func extractPHPDocAbove(src []byte, startRow0 int) string {
 			}
 			goto done
 		}
-		if len(collected) == 0 && langutils2.IsDocWrapperLine(trimmed) {
+		if len(collected) == 0 && langutils.IsDocWrapperLine(trimmed) {
 			continue
 		}
 		goto done
@@ -137,7 +137,7 @@ done:
 }
 
 // emitPHPDocCallableTypeEdges 从 PHPDoc 中提取函数/方法的参数和返回类型，生成 TypedAs/References 边
-func emitPHPDocCallableTypeEdges(node *sitter.Node, src []byte, filePath string, ownerID basetypes.NodeString, result *basetypes.ExtractionResult) {
+func emitPHPDocCallableTypeEdges(node *sitter.Node, src []byte, filePath string, ownerID string, result *basetypes.ExtractionResult) {
 	startLine := int(node.StartPoint().Row)
 	doc := extractPHPDocAbove(src, startLine)
 	if doc == "" {
@@ -151,21 +151,21 @@ func emitPHPDocCallableTypeEdges(node *sitter.Node, src []byte, filePath string,
 		}
 		result.Edges = append(result.Edges, basetypes.MakeEdge(
 			ownerID,
-			langutils2.BuildSymbolToNode(p.typ, basetypes.LanguagePHP, basetypes.KindType),
+			langutils.BuildSymbolToNode(p.typ, basetypes.LanguagePHP, basetypes.KindType),
 			basetypes.EdgeTypedAs, filePath, line,
 		))
 	}
 	if pinfo.returnType != "" {
 		result.Edges = append(result.Edges, basetypes.MakeEdge(
 			ownerID,
-			langutils2.BuildSymbolToNode(pinfo.returnType, basetypes.LanguagePHP, basetypes.KindType),
+			langutils.BuildSymbolToNode(pinfo.returnType, basetypes.LanguagePHP, basetypes.KindType),
 			basetypes.EdgeReferences, filePath, line,
 		))
 	}
 }
 
 // emitPHPDocPropertyTypeEdge 从 PHPDoc @var 中提取属性类型，生成 TypedAs 边
-func emitPHPDocPropertyTypeEdge(node *sitter.Node, src []byte, filePath string, ownerID basetypes.NodeString, result *basetypes.ExtractionResult) {
+func emitPHPDocPropertyTypeEdge(node *sitter.Node, src []byte, filePath string, ownerID string, result *basetypes.ExtractionResult) {
 	startLine := int(node.StartPoint().Row)
 	doc := extractPHPDocAbove(src, startLine)
 	if doc == "" {
@@ -175,7 +175,7 @@ func emitPHPDocPropertyTypeEdge(node *sitter.Node, src []byte, filePath string, 
 	if pinfo.varType != "" {
 		result.Edges = append(result.Edges, basetypes.MakeEdge(
 			ownerID,
-			langutils2.BuildSymbolToNode(pinfo.varType, basetypes.LanguagePHP, basetypes.KindType),
+			langutils.BuildSymbolToNode(pinfo.varType, basetypes.LanguagePHP, basetypes.KindType),
 			basetypes.EdgeTypedAs, filePath, startLine+1,
 		))
 	}

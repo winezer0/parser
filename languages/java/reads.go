@@ -71,7 +71,7 @@ func isJavaFieldAccessWritable(node *sitter.Node) bool {
 }
 
 // emitJavaReadWriteEdge resolves field access and emits a read or write edge
-func emitJavaReadWriteEdge(node *sitter.Node, src []byte, filePath string, result *basetypes.ExtractionResult, tenv typeEnv, funcRanges []funcRange, fieldIndex map[string]basetypes.NodeString, kind basetypes.EdgeKind) {
+func emitJavaReadWriteEdge(node *sitter.Node, src []byte, filePath string, result *basetypes.ExtractionResult, tenv typeEnv, funcRanges []funcRange, fieldIndex map[string]string, kind basetypes.EdgeKind) {
 	callerID := findEnclosingFunc(funcRanges, int(node.StartPoint().Row)+1)
 	if callerID == "" {
 		return
@@ -94,7 +94,7 @@ func emitJavaReadWriteEdge(node *sitter.Node, src []byte, filePath string, resul
 		return
 	}
 	toNode := basetypes.ToNode{ID: fieldID, IsResolved: true}
-	edge := basetypes.MakeEdge(basetypes.NodeString(callerID), toNode, kind, filePath, int(node.StartPoint().Row)+1)
+	edge := basetypes.MakeEdge(callerID, toNode, kind, filePath, int(node.StartPoint().Row)+1)
 	edge.Meta = map[string]any{basetypes.MetaReceiverType: recvType}
 	result.Edges = append(result.Edges, edge)
 }

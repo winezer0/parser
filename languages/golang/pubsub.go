@@ -97,11 +97,11 @@ func emitGoPubsubEvents(events []pubsubEvent, callerLookup func(line int) string
 		if callerID == "" {
 			continue
 		}
-		topicID := string(basetypes.ToNode{NodeKind: basetypes.KindEvent, Name: e.topic, Language: "pubsub", IsResolved: false}.ToNodeID())
+		topicID := basetypes.ToNode{NodeKind: basetypes.KindEvent, Name: e.topic, Language: "pubsub", IsResolved: false}.ToNodeID()
 		if _, ok := seen[topicID]; !ok {
 			seen[topicID] = struct{}{}
 			em.Result.Nodes = append(em.Result.Nodes, &basetypes.Node{
-				ID: basetypes.NodeString(topicID), Kind: basetypes.KindEvent, Name: e.topic,
+				ID: topicID, Kind: basetypes.KindEvent, Name: e.topic,
 				FilePath: em.FilePath, Language: basetypes.LanguageGo,
 				Meta: map[string]any{basetypes.MetaEventKind: "pubsub", basetypes.MetaTopic: e.topic, basetypes.MetaRole: e.role},
 			})
@@ -111,7 +111,7 @@ func emitGoPubsubEvents(events []pubsubEvent, callerLookup func(line int) string
 			edgeKind = basetypes.EdgeListensOn
 		}
 		em.Result.Edges = append(em.Result.Edges, &basetypes.Edge{
-			From: basetypes.NodeString(callerID), To: basetypes.NodeString(topicID), Kind: edgeKind,
+			From: callerID, To: topicID, Kind: edgeKind,
 			SourceFile: em.FilePath, Line: e.line, Origin: basetypes.OriginASTInferred,
 			Meta: map[string]any{basetypes.MetaMethod: e.method, basetypes.MetaRole: e.role},
 		})

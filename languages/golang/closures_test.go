@@ -31,8 +31,8 @@ func Outer() {
 	if closureNode == nil {
 		t.Fatal("expected KindClosure node")
 	}
-	if !strings.Contains(string(closureNode.ID), "#closure@+") {
-		t.Fatalf("closure ID should have prefix main.go::Outer#closure@+, got %s", string(closureNode.ID))
+	if !strings.Contains(closureNode.ID, "#closure@+") {
+		t.Fatalf("closure ID should have prefix main.go::Outer#closure@+, got %s", closureNode.ID)
 	}
 	if closureNode.Name != "closure@4" {
 		t.Fatalf("expected closure name 'closure@4', got %s", closureNode.Name)
@@ -57,7 +57,7 @@ func Runner() {
 		t.Fatal(err)
 	}
 
-	var closureID basetypes.NodeString
+	var closureID string
 	for _, n := range result.Nodes {
 		if n.Kind == basetypes.KindClosure {
 			closureID = n.ID
@@ -69,7 +69,7 @@ func Runner() {
 	}
 	var found bool
 	for _, e := range result.Edges {
-		if e.Kind == basetypes.EdgeMemberOf && e.From == closureID && strings.Contains(string(e.To), "Runner") {
+		if e.Kind == basetypes.EdgeMemberOf && e.From == closureID && strings.Contains(e.To, "Runner") {
 			found = true
 			break
 		}
@@ -95,7 +95,7 @@ func Outer() {
 		t.Fatal(err)
 	}
 
-	var closureID basetypes.NodeString
+	var closureID string
 	for _, n := range result.Nodes {
 		if n.Kind == basetypes.KindClosure {
 			closureID = n.ID
@@ -133,7 +133,7 @@ func Outer() {
 		t.Fatal(err)
 	}
 
-	var closureID basetypes.NodeString
+	var closureID string
 	for _, n := range result.Nodes {
 		if n.Kind == basetypes.KindClosure {
 			closureID = n.ID
@@ -170,7 +170,7 @@ func Outer() {
 		t.Fatal(err)
 	}
 
-	var closureID basetypes.NodeString
+	var closureID string
 	for _, n := range result.Nodes {
 		if n.Kind == basetypes.KindClosure {
 			closureID = n.ID
@@ -207,7 +207,7 @@ func Runner() {
 		t.Fatal(err)
 	}
 
-	var closureID basetypes.NodeString
+	var closureID string
 	for _, n := range result.Nodes {
 		if n.Kind == basetypes.KindClosure {
 			closureID = n.ID
@@ -270,7 +270,7 @@ func Runner(cfg Config) {
 		t.Fatal(err)
 	}
 
-	var closureID basetypes.NodeString
+	var closureID string
 	for _, n := range result.Nodes {
 		if n.Kind == basetypes.KindClosure {
 			closureID = n.ID

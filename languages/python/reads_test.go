@@ -23,10 +23,10 @@ func TestPyFieldReadWrite_SimpleAttrAccess(t *testing.T) {
 
 	var readEdge, writeEdge bool
 	for _, e := range result.Edges {
-		if e.Kind == basetypes.EdgeReads && strings.Contains(string(e.To), "name") {
+		if e.Kind == basetypes.EdgeReads && strings.Contains(e.To, "name") {
 			readEdge = true
 		}
-		if e.Kind == basetypes.EdgeWrites && strings.Contains(string(e.To), "name") {
+		if e.Kind == basetypes.EdgeWrites && strings.Contains(e.To, "name") {
 			writeEdge = true
 		}
 	}
@@ -54,10 +54,10 @@ func TestPyFieldReadWrite_ChainedAccess(t *testing.T) {
 
 	var writeEdge, readEdge bool
 	for _, e := range result.Edges {
-		if e.Kind == basetypes.EdgeWrites && strings.Contains(string(e.To), "value") {
+		if e.Kind == basetypes.EdgeWrites && strings.Contains(e.To, "value") {
 			writeEdge = true
 		}
-		if e.Kind == basetypes.EdgeReads && strings.Contains(string(e.To), "value") {
+		if e.Kind == basetypes.EdgeReads && strings.Contains(e.To, "value") {
 			readEdge = true
 		}
 	}
@@ -90,7 +90,7 @@ def process():
 
 	var readCount, writeCount int
 	for _, e := range result.Edges {
-		if strings.Contains(string(e.To), "data") {
+		if strings.Contains(e.To, "data") {
 			if e.Kind == basetypes.EdgeReads {
 				readCount++
 			}

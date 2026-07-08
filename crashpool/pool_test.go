@@ -51,7 +51,7 @@ func (m *mockExtractor) Extract(filePath string, src []byte) (*basetypes.Extract
 	nodes := make([]*basetypes.Node, m.nodes)
 	for i := range nodes {
 		nodes[i] = &basetypes.Node{
-			ID:   basetypes.NodeString(fmt.Sprintf("%s::n%d", filePath, i)),
+			ID:   fmt.Sprintf("%s::n%d", filePath, i),
 			Kind: basetypes.KindFunction,
 			Name: fmt.Sprintf("n%d", i),
 		}

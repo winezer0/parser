@@ -74,7 +74,7 @@ func (w *rsFlowWalker) handleRsCall(node *sitter.Node) {
 	if callee == "" {
 		return
 	}
-	calleeTo := string(basetypes.MakeToNodeCALL(callee).ToNodeID())
+	calleeTo := basetypes.MakeToNodeCALL(callee).ToNodeID()
 	args := node.ChildByFieldName("arguments")
 	if args == nil {
 		return
@@ -87,8 +87,8 @@ func (w *rsFlowWalker) handleRsCall(node *sitter.Node) {
 		}
 		for _, srcID := range w.exprSources(arg) {
 			w.result.Edges = append(w.result.Edges, &basetypes.Edge{
-				From: basetypes.NodeString(srcID),
-				To:   basetypes.NodeString(calleeTo),
+				From: srcID,
+				To:   calleeTo,
 				Kind: basetypes.EdgeArgOf, SourceFile: w.filePath, Line: line,
 				Meta: map[string]any{basetypes.MetaArgIndex: i},
 			})
@@ -117,8 +117,8 @@ func (w *rsFlowWalker) handleRsReturn(node *sitter.Node) {
 			continue
 		}
 		w.result.Edges = append(w.result.Edges, &basetypes.Edge{
-			From: basetypes.NodeString(srcID),
-			To:   basetypes.NodeString(w.ownerID),
+			From: srcID,
+			To:   w.ownerID,
 			Kind: basetypes.EdgeReturnsTo, SourceFile: w.filePath, Line: line,
 		})
 	}
@@ -140,7 +140,7 @@ func (w *rsFlowWalker) handleRsFieldWrite(node *sitter.Node) {
 	}
 	line := int(node.StartPoint().Row) + 1
 	w.result.Edges = append(w.result.Edges, &basetypes.Edge{
-		From: basetypes.NodeString(w.ownerID),
+		From: w.ownerID,
 		To:   basetypes.MakeToNodeUNRESOLVED(receiver + "." + field).ToNodeID(),
 		Kind: basetypes.EdgeWrites, SourceFile: w.filePath, Line: line,
 	})

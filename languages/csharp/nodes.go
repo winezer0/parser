@@ -4,7 +4,7 @@ import (
 	"strings"
 
 	"github.com/winezer0/parser/basetypes"
-	langutils2 "github.com/winezer0/parser/languages/langutils"
+	"github.com/winezer0/parser/languages/langutils"
 	"github.com/winezer0/parser/prequery"
 	sitter "github.com/winezer0/parser/tsitter"
 )
@@ -64,7 +64,7 @@ func (h *CSharpHandler) emitContainer(m prequery.QueryResult, kind string, nodeK
 	})
 	em.AddEdge(em.FileID, basetypes.ToNode{ID: id, IsResolved: true}, basetypes.EdgeDefines, def.StartLine+1)
 	if tp := m.Captures[kind+".type_params"]; tp != nil {
-		langutils2.EmitGenericParams(string(id), tp.Node, src, em, def.StartLine+1, "type_parameter")
+		langutils.EmitGenericParams(id, tp.Node, src, em, def.StartLine+1, "type_parameter")
 	}
 	h.emitContainerTypeRelations(def.Node, src, em.FilePath, id, kind, em.Result)
 }
@@ -89,14 +89,14 @@ func (h *CSharpHandler) emitMethod(m prequery.QueryResult, em *basetypes.NodeEmi
 	em.Result.Nodes = append(em.Result.Nodes, &basetypes.Node{
 		ID: id, Kind: basetypes.KindMethod, Name: name,
 		FilePath: em.FilePath, StartLine: def.StartLine + 1, EndLine: def.EndLine + 1,
-		Language: basetypes.LanguageCSharp, ArgCount: langutils2.CountFieldNamedChildren(def.Node, "parameters"), Meta: meta,
+		Language: basetypes.LanguageCSharp, ArgCount: langutils.CountFieldNamedChildren(def.Node, "parameters"), Meta: meta,
 	})
 	typeID := csharpContainerID(em.FilePath, container, src)
 	em.AddMemberOfEdge(id, typeID, def.StartLine+1)
 	if tp := m.Captures["method.type_params"]; tp != nil {
-		langutils2.EmitGenericParams(string(id), tp.Node, src, em, def.StartLine+1, "type_parameter")
+		langutils.EmitGenericParams(id, tp.Node, src, em, def.StartLine+1, "type_parameter")
 	}
-	emitCSFunctionShapeSubGraph(string(id), def.Node, src, em.FilePath, def.StartLine+1, em.Result)
+	emitCSFunctionShapeSubGraph(id, def.Node, src, em.FilePath, def.StartLine+1, em.Result)
 }
 
 func (h *CSharpHandler) emitConstructor(m prequery.QueryResult, em *basetypes.NodeEmitter, src []byte) {
@@ -119,11 +119,11 @@ func (h *CSharpHandler) emitConstructor(m prequery.QueryResult, em *basetypes.No
 	em.Result.Nodes = append(em.Result.Nodes, &basetypes.Node{
 		ID: id, Kind: basetypes.KindMethod, Name: name,
 		FilePath: em.FilePath, StartLine: def.StartLine + 1, EndLine: def.EndLine + 1,
-		Language: basetypes.LanguageCSharp, ArgCount: langutils2.CountFieldNamedChildren(def.Node, "parameters"), Meta: meta,
+		Language: basetypes.LanguageCSharp, ArgCount: langutils.CountFieldNamedChildren(def.Node, "parameters"), Meta: meta,
 	})
 	typeID := csharpContainerID(em.FilePath, container, src)
 	em.AddMemberOfEdge(id, typeID, def.StartLine+1)
-	emitCSFunctionShapeSubGraph(string(id), def.Node, src, em.FilePath, def.StartLine+1, em.Result)
+	emitCSFunctionShapeSubGraph(id, def.Node, src, em.FilePath, def.StartLine+1, em.Result)
 }
 
 func (h *CSharpHandler) emitField(m prequery.QueryResult, em *basetypes.NodeEmitter, src []byte) {
@@ -224,7 +224,7 @@ func (h *CSharpHandler) emitUsing(m prequery.QueryResult, em *basetypes.NodeEmit
 	em.Result.Edges = append(em.Result.Edges, edge)
 }
 
-func (h *CSharpHandler) emitContainerTypeRelations(node *sitter.Node, src []byte, filePath string, fromID basetypes.NodeString, kind string, result *basetypes.ExtractionResult) {
+func (h *CSharpHandler) emitContainerTypeRelations(node *sitter.Node, src []byte, filePath string, fromID string, kind string, result *basetypes.ExtractionResult) {
 	baseList := node.ChildByFieldName("base_list")
 	if baseList == nil {
 		for index := 0; index < int(node.NamedChildCount()); index++ {
@@ -258,7 +258,7 @@ func (h *CSharpHandler) emitContainerTypeRelations(node *sitter.Node, src []byte
 		if edgeKind == basetypes.EdgeImplements {
 			toKind = basetypes.KindInterface
 		}
-		toNode := langutils2.BuildSymbolToNode(name, basetypes.LanguageCSharp, toKind)
+		toNode := langutils.BuildSymbolToNode(name, basetypes.LanguageCSharp, toKind)
 		result.Edges = append(result.Edges, basetypes.MakeEdge(fromID, toNode, edgeKind, filePath, int(baseList.StartPoint().Row)+1))
 	}
 }

@@ -31,7 +31,7 @@ func buildFuncRanges(result *basetypes.ExtractionResult) []funcRange {
 		switch n.Kind {
 		case basetypes.KindFunction, basetypes.KindMethod:
 			ranges = append(ranges, funcRange{
-				id: string(n.ID), startLine: n.StartLine, endLine: n.EndLine,
+				id: n.ID, startLine: n.StartLine, endLine: n.EndLine,
 			})
 		}
 	}

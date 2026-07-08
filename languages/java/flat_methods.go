@@ -13,6 +13,6 @@ func (h *JavaHandler) emitFlatMethod(m prequery.QueryResult, em *basetypes.NodeE
 	}
 	id := em.AddNodeAndDefines(basetypes.KindMethod, name, startLine1, def.EndLine+1, nil, nil)
 	// 发射注解边、函数形状
-	emitJavaAnnotationEdges(javaCollectAnnotations(def.Node, src), string(id), em.FilePath, em.Result, annotationSeen)
-	emitJavaFunctionShape(string(id), def.Node, src, em.FilePath, startLine1, em.Result)
+	emitJavaAnnotationEdges(javaCollectAnnotations(def.Node, src), id, em.FilePath, em.Result, annotationSeen)
+	emitJavaFunctionShape(id, def.Node, src, em.FilePath, startLine1, em.Result)
 }

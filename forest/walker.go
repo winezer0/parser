@@ -19,8 +19,8 @@ func (e *Extractor) extractByWalker(
 	root *sitter.Node, src []byte, filePath string, fileNode *basetypes.Node, result *basetypes.ExtractionResult,
 ) {
 	seen := make(map[string]bool)
-	var containerStack []basetypes.NodeString
-	var funcStack []basetypes.NodeString
+	var containerStack []string
+	var funcStack []string
 
 	var walk func(n *sitter.Node)
 	walk = func(n *sitter.Node) {
@@ -31,7 +31,7 @@ func (e *Extractor) extractByWalker(
 		// 第一优先级：调用表达式检测（必须在 classifyKind 之前，防止 method_invocation 等被误分类为定义）
 		if isCallLikeNode(n.Type()) {
 			if callName := extractCallName(n, src); callName != "" {
-				callerID := basetypes.NodeString(fileNode.ID)
+				callerID := fileNode.ID
 				if len(funcStack) > 0 {
 					callerID = funcStack[len(funcStack)-1]
 				}
@@ -205,7 +205,7 @@ func emitImportEdgeWalker(filePath string, fileNode *basetypes.Node, importPath 
 func (e *Extractor) emitWalkerNode(
 	filePath string, fileNode *basetypes.Node, kind basetypes.NodeKind, name string,
 	n *sitter.Node, seen map[string]bool, result *basetypes.ExtractionResult,
-) basetypes.NodeString {
+) string {
 	startLine := int(n.StartPoint().Row) + 1
 	endLine := int(n.EndPoint().Row) + 1
 

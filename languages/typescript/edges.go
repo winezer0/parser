@@ -11,7 +11,7 @@ import (
 // --- 边生成逻辑 ---
 
 // emitTSClassHeritage 发射类继承边
-func emitTSClassHeritage(classNode *sitter.Node, src []byte, filePath string, classID basetypes.NodeString, result *basetypes.ExtractionResult) {
+func emitTSClassHeritage(classNode *sitter.Node, src []byte, filePath string, classID string, result *basetypes.ExtractionResult) {
 	if classNode == nil {
 		return
 	}
@@ -28,7 +28,7 @@ func emitTSClassHeritage(classNode *sitter.Node, src []byte, filePath string, cl
 }
 
 // emitTSInterfaceHeritage 发射接口继承边
-func emitTSInterfaceHeritage(interfaceNode *sitter.Node, src []byte, filePath string, interfaceID basetypes.NodeString, result *basetypes.ExtractionResult) {
+func emitTSInterfaceHeritage(interfaceNode *sitter.Node, src []byte, filePath string, interfaceID string, result *basetypes.ExtractionResult) {
 	if interfaceNode == nil {
 		return
 	}
@@ -60,7 +60,7 @@ func emitTSInterfaceHeritage(interfaceNode *sitter.Node, src []byte, filePath st
 }
 
 // emitTSHeritageClause 发射遗产子句边
-func emitTSHeritageClause(heritage *sitter.Node, src []byte, filePath string, fromID basetypes.NodeString, result *basetypes.ExtractionResult) {
+func emitTSHeritageClause(heritage *sitter.Node, src []byte, filePath string, fromID string, result *basetypes.ExtractionResult) {
 	if heritage == nil {
 		return
 	}
@@ -84,7 +84,7 @@ func emitTSHeritageClause(heritage *sitter.Node, src []byte, filePath string, fr
 }
 
 // emitTSClauseTargets 发射子句目标边
-func emitTSClauseTargets(clause string, kind basetypes.EdgeKind, filePath string, fromID basetypes.NodeString, line int, result *basetypes.ExtractionResult) {
+func emitTSClauseTargets(clause string, kind basetypes.EdgeKind, filePath string, fromID string, line int, result *basetypes.ExtractionResult) {
 	clause = strings.TrimSpace(clause)
 	clause = strings.TrimPrefix(clause, "extends ")
 	clause = strings.TrimPrefix(clause, "implements ")
@@ -94,7 +94,7 @@ func emitTSClauseTargets(clause string, kind basetypes.EdgeKind, filePath string
 			continue
 		}
 		to := basetypes.BuildNodeID(filePath, line, 0, basetypes.KindType, name)
-		if !isTSNodeDefined(result, string(to)) {
+		if !isTSNodeDefined(result, to) {
 			result.Edges = append(result.Edges, basetypes.MakeEdge(fromID, langutils.BuildSymbolToNode(name, basetypes.LanguageTypeScript, basetypes.KindType), kind, filePath, line))
 			continue
 		}
@@ -119,7 +119,7 @@ func tsHeritageTargetNameFromText(raw string) string {
 
 // emitTSMethodAnnotationEdges 发射方法级别的装饰器注解边
 // 在 class_body 中查找方法节点前面的 decorator 节点
-func emitTSMethodAnnotationEdges(methodNode *sitter.Node, ownerID basetypes.NodeString, em *basetypes.NodeEmitter, src []byte, seen map[string]bool) {
+func emitTSMethodAnnotationEdges(methodNode *sitter.Node, ownerID string, em *basetypes.NodeEmitter, src []byte, seen map[string]bool) {
 	if methodNode == nil {
 		return
 	}
@@ -172,7 +172,7 @@ func emitTSMethodAnnotationEdges(methodNode *sitter.Node, ownerID basetypes.Node
 }
 
 // emitTSAnnotationEdges 发射注解边
-func emitTSAnnotationEdges(decorators []*sitter.Node, ownerID basetypes.NodeString, em *basetypes.NodeEmitter, src []byte, seen map[string]bool) {
+func emitTSAnnotationEdges(decorators []*sitter.Node, ownerID string, em *basetypes.NodeEmitter, src []byte, seen map[string]bool) {
 	filePath := em.FilePath
 	result := em.Result
 	for _, dec := range decorators {

@@ -33,11 +33,11 @@ func TestProxyNodeID_RoundTrip(t *testing.T) {
 // TestIsProxyNode asserts proxy detection keys on the struct fields, not
 // the id shape, and never confuses a stdlib stub.
 func TestIsProxyNode(t *testing.T) {
-	proxy := &Node{ID: NodeString(ProxyNodeID("r2", "x/y.go::Z")), Origin: "remote:r2", Stub: true, FetchedAt: time.Now()}
+	proxy := &Node{ID: ProxyNodeID("r2", "x/y.go::Z"), Origin: "remote:r2", Stub: true, FetchedAt: time.Now()}
 	if !IsProxyNode(proxy) {
 		t.Error("a Stub+Origin node is a proxy node")
 	}
-	local := &Node{ID: NodeString("x/y.go::Z")}
+	local := &Node{ID: "x/y.go::Z"}
 	if IsProxyNode(local) {
 		t.Error("a local node is not a proxy node")
 	}
@@ -49,7 +49,7 @@ func TestIsProxyNode(t *testing.T) {
 		t.Error("nil is not a proxy node")
 	}
 	// IsStub (the string predicate) must not match a proxy id.
-	if IsStub(string(proxy.ID)) {
+	if IsStub(proxy.ID) {
 		t.Error("IsStub must not recognise a proxy id")
 	}
 }

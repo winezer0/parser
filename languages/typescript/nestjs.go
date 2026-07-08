@@ -27,7 +27,7 @@ var nestDispatchDecorators = map[string]string{
 }
 
 // walkClassMembers 遍历类成员并检测 NestJS DI
-func walkClassMembers(classNode *sitter.Node, src []byte, classID basetypes.NodeString, em *basetypes.NodeEmitter, tenv typeEnv) {
+func walkClassMembers(classNode *sitter.Node, src []byte, classID string, em *basetypes.NodeEmitter, tenv typeEnv) {
 	filePath := em.FilePath
 	result := em.Result
 	seenInject := make(map[string]struct{})
@@ -77,7 +77,7 @@ func walkClassMembers(classNode *sitter.Node, src []byte, classID basetypes.Node
 }
 
 // dispatchConstructorMembers 处理构造函数参数的 @Inject 装饰器
-func dispatchConstructorMembers(method *sitter.Node, src []byte, classID basetypes.NodeString, filePath string, result *basetypes.ExtractionResult, tenv typeEnv, seenInject map[string]struct{}) {
+func dispatchConstructorMembers(method *sitter.Node, src []byte, classID string, filePath string, result *basetypes.ExtractionResult, tenv typeEnv, seenInject map[string]struct{}) {
 	params := method.ChildByFieldName("parameters")
 	if params == nil {
 		return
@@ -114,7 +114,7 @@ func dispatchConstructorMembers(method *sitter.Node, src []byte, classID basetyp
 }
 
 // dispatchClassField 处理类字段的 @Inject 装饰器
-func dispatchClassField(field *sitter.Node, src []byte, classID basetypes.NodeString, filePath string, result *basetypes.ExtractionResult, tenv typeEnv, seenInject map[string]struct{}) {
+func dispatchClassField(field *sitter.Node, src []byte, classID string, filePath string, result *basetypes.ExtractionResult, tenv typeEnv, seenInject map[string]struct{}) {
 	for i := 0; i < int(field.ChildCount()); i++ {
 		c := field.Child(i)
 		if c != nil && c.Type() == "decorator" {
@@ -135,7 +135,7 @@ func dispatchClassField(field *sitter.Node, src []byte, classID basetypes.NodeSt
 }
 
 // emitInjectFromDecorator 发射 @Inject 消费者边
-func emitInjectFromDecorator(dec *sitter.Node, src []byte, classID basetypes.NodeString, filePath string, result *basetypes.ExtractionResult, seenInject map[string]struct{}) {
+func emitInjectFromDecorator(dec *sitter.Node, src []byte, classID string, filePath string, result *basetypes.ExtractionResult, seenInject map[string]struct{}) {
 	tok := injectDecoratorArg(dec, src)
 	if tok == "" {
 		return
@@ -168,7 +168,7 @@ func findReturnedConfigObject(body *sitter.Node) *sitter.Node {
 }
 
 // emitProvidersFromObject 从配置对象发射提供者边
-func emitProvidersFromObject(config *sitter.Node, src []byte, classID basetypes.NodeString, filePath string, result *basetypes.ExtractionResult, originTag string) {
+func emitProvidersFromObject(config *sitter.Node, src []byte, classID string, filePath string, result *basetypes.ExtractionResult, originTag string) {
 	providersNode := objectFieldValue(config, src, "providers")
 	if providersNode == nil || providersNode.Type() != "array" {
 		return
@@ -201,7 +201,7 @@ func emitProvidersFromObject(config *sitter.Node, src []byte, classID basetypes.
 }
 
 // emitDispatchFromDecorator 发射调度装饰器边
-func emitDispatchFromDecorator(dec *sitter.Node, src []byte, methodID basetypes.NodeString, filePath string, result *basetypes.ExtractionResult) {
+func emitDispatchFromDecorator(dec *sitter.Node, src []byte, methodID string, filePath string, result *basetypes.ExtractionResult) {
 	callNode := nestDecoratorCall(dec)
 	if callNode == nil {
 		return

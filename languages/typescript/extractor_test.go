@@ -318,7 +318,7 @@ function run() {
 	found := false
 	for _, e := range result.Edges {
 		if e.Kind == basetypes.EdgeCalls {
-			to := string(e.To)
+			to := e.To
 			if strings.Contains(to, "User") && e.Meta != nil {
 				if isCtor, ok := e.Meta["is_constructor"].(bool); ok && isCtor {
 					found = true
@@ -393,7 +393,7 @@ func TestTSClosureMemberOf(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	var closureID basetypes.NodeString
+	var closureID string
 	for _, n := range result.Nodes {
 		if n.Kind == basetypes.KindClosure {
 			closureID = n.ID
@@ -405,7 +405,7 @@ func TestTSClosureMemberOf(t *testing.T) {
 	}
 	var found bool
 	for _, e := range result.Edges {
-		if e.Kind == basetypes.EdgeMemberOf && e.From == closureID && strings.Contains(string(e.To), "runner") {
+		if e.Kind == basetypes.EdgeMemberOf && e.From == closureID && strings.Contains(e.To, "runner") {
 			found = true
 			break
 		}
@@ -425,7 +425,7 @@ func TestTSClosureCaptures(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	var closureID basetypes.NodeString
+	var closureID string
 	for _, n := range result.Nodes {
 		if n.Kind == basetypes.KindClosure {
 			closureID = n.ID
@@ -457,7 +457,7 @@ func TestTSClosureNoCaptureParams(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	var closureID basetypes.NodeString
+	var closureID string
 	for _, n := range result.Nodes {
 		if n.Kind == basetypes.KindClosure {
 			closureID = n.ID
@@ -488,7 +488,7 @@ func TestTSClosureNoCaptureLocals(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	var closureID basetypes.NodeString
+	var closureID string
 	for _, n := range result.Nodes {
 		if n.Kind == basetypes.KindClosure {
 			closureID = n.ID

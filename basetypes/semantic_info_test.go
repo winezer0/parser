@@ -50,9 +50,9 @@ func TestNodeSemanticInfo(t *testing.T) {
 func TestNodeSemanticInfoCrossLanguageConsistency(t *testing.T) {
 	// 跨语言一致性：NodeSemanticInfo 的字段语义不依赖语言
 	tests := []struct {
-		name     string
-		meta     map[string]any
-		check    func(t *testing.T, info NodeSemanticInfo)
+		name  string
+		meta  map[string]any
+		check func(t *testing.T, info NodeSemanticInfo)
 	}{
 		{
 			name: "receiver字段应为方法/字段所属类型名",

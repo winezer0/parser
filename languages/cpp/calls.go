@@ -9,7 +9,7 @@ import (
 
 // cppMethodInfo 方法索引信息
 type cppMethodInfo struct {
-	id         basetypes.NodeString
+	id         string
 	returnType string
 	arity      int
 }
@@ -55,7 +55,7 @@ func emitCppDeferredCalls(em *basetypes.NodeEmitter, root *sitter.Node, src []by
 		if receiverType != "" {
 			if method := findCppMethodInfo(methodIndex, receiverType, call.name, cppCallArity(call.node)); method.id != "" {
 				edge := basetypes.MakeEdge(
-					basetypes.NodeString(callerID),
+					callerID,
 					basetypes.ToNode{ID: method.id, IsResolved: true, ArgCount: call.argCount},
 					basetypes.EdgeCalls,
 					filePath,
@@ -70,7 +70,7 @@ func emitCppDeferredCalls(em *basetypes.NodeEmitter, root *sitter.Node, src []by
 			Kind:       basetypes.EdgeCalls,
 			SourceFile: filePath,
 			Line:       call.line,
-			From:       basetypes.NodeString(callerID),
+			From:       callerID,
 		}
 		if call.isMember {
 			edge.To = basetypes.MakeToNodeUNRESOLVED("*." + call.name).ToNodeID()
@@ -91,7 +91,7 @@ func emitCppNewCallEdge(filePath string, call cppDeferredCall, callerID string, 
 		Kind:       basetypes.EdgeCalls,
 		SourceFile: filePath,
 		Line:       call.line,
-		From:       basetypes.NodeString(callerID),
+		From:       callerID,
 		ArgCount:   call.argCount,
 	}
 	if typeIndex[call.name] {

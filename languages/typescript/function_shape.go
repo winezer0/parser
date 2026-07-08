@@ -89,7 +89,7 @@ func emitTSParamNodes(ownerID string, params *sitter.Node, src []byte, filePath 
 			startLine = declLine
 		}
 		result.Nodes = append(result.Nodes, &basetypes.Node{
-			ID:        basetypes.NodeString(paramID),
+			ID:        paramID,
 			Kind:      basetypes.KindParam,
 			Name:      name,
 			FilePath:  filePath,
@@ -99,8 +99,8 @@ func emitTSParamNodes(ownerID string, params *sitter.Node, src []byte, filePath 
 			Meta:      meta,
 		})
 		result.Edges = append(result.Edges, &basetypes.Edge{
-			From:       basetypes.NodeString(paramID),
-			To:         basetypes.NodeString(ownerID),
+			From:       paramID,
+			To:         ownerID,
 			Kind:       basetypes.EdgeParamOf,
 			SourceFile: filePath,
 			Line:       startLine,
@@ -109,7 +109,7 @@ func emitTSParamNodes(ownerID string, params *sitter.Node, src []byte, filePath 
 		// ponytail: 对 primitive 类型（string/number 等）也发射 typed_as，与 Go 语言行为一致
 		if canon := canonicalizeTSTypeRef(typeName); canon != "" {
 			result.Edges = append(result.Edges, &basetypes.Edge{
-				From:       basetypes.NodeString(paramID),
+				From:       paramID,
 				To:         basetypes.MakeToNodeUNRESOLVED(canon).ToNodeID(),
 				Kind:       basetypes.EdgeTypedAs,
 				SourceFile: filePath,
@@ -133,7 +133,7 @@ func emitTSReturnEdges(ownerID, returnText, filePath string, line int, result *b
 			continue
 		}
 		result.Edges = append(result.Edges, &basetypes.Edge{
-			From:       basetypes.NodeString(ownerID),
+			From:       ownerID,
 			To:         basetypes.MakeToNodeUNRESOLVED(t).ToNodeID(),
 			Kind:       basetypes.EdgeReturns,
 			SourceFile: filePath,
@@ -166,7 +166,7 @@ func emitTSGenericParamNodes(ownerID string, decl *sitter.Node, src []byte, file
 			meta["default"] = d
 		}
 		result.Nodes = append(result.Nodes, &basetypes.Node{
-			ID:        basetypes.NodeString(gpID),
+			ID:        gpID,
 			Kind:      basetypes.KindGenericParam,
 			Name:      name,
 			FilePath:  filePath,
@@ -176,8 +176,8 @@ func emitTSGenericParamNodes(ownerID string, decl *sitter.Node, src []byte, file
 			Meta:      meta,
 		})
 		result.Edges = append(result.Edges, &basetypes.Edge{
-			From:       basetypes.NodeString(gpID),
-			To:         basetypes.NodeString(ownerID),
+			From:       gpID,
+			To:         ownerID,
 			Kind:       basetypes.EdgeMemberOf,
 			SourceFile: filePath,
 			Line:       line,

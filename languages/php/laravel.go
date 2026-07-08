@@ -121,7 +121,7 @@ func parseLaravelMiddlewareCall(outer *sitter.Node, src []byte) (laravelMiddlewa
 }
 
 // emitLaravelBindings 扫描 service provider 的 register() 方法中的 bind/singleton/instance 调用
-func (h *PhpHandler) emitLaravelBindings(methodNodes map[string]*sitter.Node, src []byte, filePath string, classID basetypes.NodeString, result *basetypes.ExtractionResult) {
+func (h *PhpHandler) emitLaravelBindings(methodNodes map[string]*sitter.Node, src []byte, filePath string, classID string, result *basetypes.ExtractionResult) {
 	register, ok := methodNodes["register"]
 	if !ok {
 		return

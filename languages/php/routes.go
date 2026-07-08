@@ -4,7 +4,7 @@ import (
 	"strings"
 
 	"github.com/winezer0/parser/basetypes"
-	langutils2 "github.com/winezer0/parser/languages/langutils"
+	"github.com/winezer0/parser/languages/langutils"
 	sitter "github.com/winezer0/parser/tsitter"
 )
 
@@ -17,7 +17,7 @@ var laravelRouteVerbs = map[string]struct{}{
 
 // emitLaravelRoutes 扫描源码中的 Laravel 路由定义并发射调用边
 func emitLaravelRoutes(root *sitter.Node, src []byte, filePath string, result *basetypes.ExtractionResult) {
-	funcRanges := langutils2.BuildFuncRanges(result)
+	funcRanges := langutils.BuildFuncRanges(result)
 	var walk func(*sitter.Node)
 	walk = func(node *sitter.Node) {
 		if node == nil {
@@ -85,7 +85,7 @@ func phpIsLaravelRouteScope(scope string) bool {
 }
 
 // phpEmitRouteEdges 解析路由定义中的控制器@方法并发射调用边
-func phpEmitRouteEdges(node *sitter.Node, args *sitter.Node, src []byte, filePath string, line int, result *basetypes.ExtractionResult, funcRanges []langutils2.FuncRange, method string) {
+func phpEmitRouteEdges(node *sitter.Node, args *sitter.Node, src []byte, filePath string, line int, result *basetypes.ExtractionResult, funcRanges []langutils.FuncRange, method string) {
 	if args == nil {
 		return
 	}
@@ -115,19 +115,19 @@ func phpEmitRouteEdges(node *sitter.Node, args *sitter.Node, src []byte, filePat
 	if len(parts) == 2 {
 		action = parts[1]
 	}
-	toNode := langutils2.BuildMemberToNode(controller, action, basetypes.LanguagePHP)
+	toNode := langutils.BuildMemberToNode(controller, action, basetypes.LanguagePHP)
 	toNode.NodeKind = basetypes.KindMethod
-	callerID := langutils2.FindEnclosingFunc(funcRanges, line)
+	callerID := langutils.FindEnclosingFunc(funcRanges, line)
 	routeMethod := method
 	if callerID == "" {
 		callerID = filePath
 	}
 	if routeMethod == "resource" || routeMethod == "apiResource" {
 		for _, resourceAction := range []string{"index", "create", "store", "show", "edit", "update", "destroy"} {
-			actionNode := langutils2.BuildMemberToNode(controller, resourceAction, basetypes.LanguagePHP)
+			actionNode := langutils.BuildMemberToNode(controller, resourceAction, basetypes.LanguagePHP)
 			actionNode.NodeKind = basetypes.KindMethod
 			result.Edges = append(result.Edges, basetypes.MakeEdgeWithMeta(
-				basetypes.NodeString(callerID), actionNode, basetypes.EdgeCalls, filePath, line,
+				callerID, actionNode, basetypes.EdgeCalls, filePath, line,
 				map[string]any{
 					"via":                     "laravel.route",
 					basetypes.MetaRouteMethod: method,
@@ -140,7 +140,7 @@ func phpEmitRouteEdges(node *sitter.Node, args *sitter.Node, src []byte, filePat
 	}
 	if callerID != "" {
 		result.Edges = append(result.Edges, basetypes.MakeEdgeWithMeta(
-			basetypes.NodeString(callerID), toNode, basetypes.EdgeCalls, filePath, line,
+			callerID, toNode, basetypes.EdgeCalls, filePath, line,
 			map[string]any{
 				"via":                     "laravel.route",
 				basetypes.MetaRouteMethod: routeMethod,

@@ -56,14 +56,14 @@ func phpEmitFieldReads(filePath string, result *basetypes.ExtractionResult, prop
 			continue
 		}
 		receiverType := tenv[expr.objName]
-		toTarget := string(basetypes.MakeToNodeUNRESOLVED(expr.objName + "." + expr.name).ToNodeID())
+		toTarget := basetypes.MakeToNodeUNRESOLVED(expr.objName + "." + expr.name).ToNodeID()
 		if receiverType != "" {
-			toTarget = string(basetypes.MakeToNodeUNRESOLVED(receiverType + "." + expr.name).ToNodeID())
+			toTarget = basetypes.MakeToNodeUNRESOLVED(receiverType + "." + expr.name).ToNodeID()
 		}
 		edge := &basetypes.Edge{
 			Kind: basetypes.EdgeReads, SourceFile: filePath, Line: expr.line,
-			From: basetypes.NodeString(callerID),
-			To:   basetypes.NodeString(toTarget),
+			From: callerID,
+			To:   toTarget,
 		}
 		if receiverType != "" {
 			edge.Meta = map[string]any{basetypes.MetaReceiverType: receiverType}
@@ -83,14 +83,14 @@ func phpEmitFieldWrites(filePath string, result *basetypes.ExtractionResult, pro
 			continue
 		}
 		receiverType := tenv[expr.objName]
-		toTarget := string(basetypes.MakeToNodeUNRESOLVED(expr.objName + "." + expr.name).ToNodeID())
+		toTarget := basetypes.MakeToNodeUNRESOLVED(expr.objName + "." + expr.name).ToNodeID()
 		if receiverType != "" {
-			toTarget = string(basetypes.MakeToNodeUNRESOLVED(receiverType + "." + expr.name).ToNodeID())
+			toTarget = basetypes.MakeToNodeUNRESOLVED(receiverType + "." + expr.name).ToNodeID()
 		}
 		edge := &basetypes.Edge{
 			Kind: basetypes.EdgeWrites, SourceFile: filePath, Line: expr.line,
-			From: basetypes.NodeString(callerID),
-			To:   basetypes.NodeString(toTarget),
+			From: callerID,
+			To:   toTarget,
 		}
 		if receiverType != "" {
 			edge.Meta = map[string]any{basetypes.MetaReceiverType: receiverType}

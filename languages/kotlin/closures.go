@@ -26,7 +26,7 @@ func emitKotlinLambdaCaptures(em *basetypes.NodeEmitter, src []byte, root *sitte
 		if n.FilePath != filePath {
 			continue
 		}
-		emitKotlinClosureNodes(string(n.ID), n.StartLine, root, src, filePath, result, funcRanges)
+		emitKotlinClosureNodes(n.ID, n.StartLine, root, src, filePath, result, funcRanges)
 	}
 }
 
@@ -54,7 +54,7 @@ func emitKotlinClosureNodes(ownerID string, ownerStartLine int, root *sitter.Nod
 			}
 			idx++
 			result.Nodes = append(result.Nodes, &basetypes.Node{
-				ID:        basetypes.NodeString(closureID),
+				ID:        closureID,
 				Kind:      basetypes.KindClosure,
 				Name:      "closure@" + strconv.Itoa(startLine),
 				FilePath:  filePath,
@@ -64,14 +64,14 @@ func emitKotlinClosureNodes(ownerID string, ownerStartLine int, root *sitter.Nod
 				Meta:      map[string]any{basetypes.MetaIsClosure: true},
 			})
 			result.Edges = append(result.Edges, &basetypes.Edge{
-				From:       basetypes.NodeString(closureID),
-				To:         basetypes.NodeString(ownerID),
+				From:       closureID,
+				To:         ownerID,
 				Kind:       basetypes.EdgeMemberOf,
 				SourceFile: filePath,
 				Line:       startLine,
 				Origin:     basetypes.OriginASTResolved,
 			})
-			emitKotlinClosureCaptures(basetypes.NodeString(closureID), node, src, filePath, result)
+			emitKotlinClosureCaptures(closureID, node, src, filePath, result)
 			return
 		}
 		for i := 0; i < int(node.NamedChildCount()); i++ {
@@ -82,7 +82,7 @@ func emitKotlinClosureNodes(ownerID string, ownerStartLine int, root *sitter.Nod
 }
 
 // emitKotlinClosureCaptures 检测闭包中的自由变量并发射 EdgeCaptures
-func emitKotlinClosureCaptures(closureID basetypes.NodeString, lambda *sitter.Node, src []byte, filePath string, result *basetypes.ExtractionResult) {
+func emitKotlinClosureCaptures(closureID string, lambda *sitter.Node, src []byte, filePath string, result *basetypes.ExtractionResult) {
 	if lambda == nil {
 		return
 	}

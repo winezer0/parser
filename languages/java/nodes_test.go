@@ -196,7 +196,7 @@ func TestJavaDefinesEdge(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	var classID basetypes.NodeString
+	var classID string
 	for _, n := range result.Nodes {
 		if n.Kind == basetypes.KindType && n.Name == "App" {
 			classID = n.ID

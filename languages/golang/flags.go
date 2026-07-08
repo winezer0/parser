@@ -75,13 +75,13 @@ func emitGoFlagChecks(events []goFlagEvent, callerLookup func(line int) string, 
 		if _, ok := seen[flagID]; !ok {
 			seen[flagID] = struct{}{}
 			em.Result.Nodes = append(em.Result.Nodes, &basetypes.Node{
-				ID: basetypes.NodeString(flagID), Kind: basetypes.KindFlag, Name: e.name,
+				ID: flagID, Kind: basetypes.KindFlag, Name: e.name,
 				FilePath: em.FilePath, Language: basetypes.LanguageGo,
 				Meta: map[string]any{basetypes.MetaProvider: e.provider, basetypes.MetaName: e.name},
 			})
 		}
 		em.Result.Edges = append(em.Result.Edges, &basetypes.Edge{
-			From: basetypes.NodeString(callerID), To: basetypes.NodeString(flagID), Kind: basetypes.EdgeTogglesFlag,
+			From: callerID, To: flagID, Kind: basetypes.EdgeTogglesFlag,
 			SourceFile: em.FilePath, Line: e.line, Origin: basetypes.OriginASTInferred,
 			Meta: map[string]any{basetypes.MetaOp: goFlagOpByMethod(e.method), basetypes.MetaMethod: e.method},
 		})
@@ -93,5 +93,5 @@ func goFlagNodeID(provider, name string) string {
 	if provider == "" {
 		provider = "internal"
 	}
-	return string(basetypes.MakeToNodeFLAG(provider, name).ToNodeID())
+	return basetypes.MakeToNodeFLAG(provider, name).ToNodeID()
 }

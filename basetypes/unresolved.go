@@ -15,7 +15,7 @@ func IsUnresolvedTarget(id string) bool {
 // UnresolvedName 提取未解析目标里的原始符号名称
 func UnresolvedName(id string) string {
 	if strings.HasPrefix(id, UnifiedUnresolvedMarker) {
-		tn := ParseUnifiedNodeID(NodeString(id))
+		tn := ParseUnifiedNodeID(id)
 		return tn.Name
 	}
 	return ""
@@ -24,7 +24,7 @@ func UnresolvedName(id string) string {
 // UnresolvedRepoPrefix 从未解析目标ID中提取对应的仓库前缀
 func UnresolvedRepoPrefix(id string) string {
 	if strings.HasPrefix(id, UnifiedUnresolvedMarker) {
-		tn := ParseUnifiedNodeID(NodeString(id))
+		tn := ParseUnifiedNodeID(id)
 		return tn.RepoPrefix
 	}
 	return ""
@@ -48,5 +48,5 @@ func BuildUnresolvedID(name, qualName, filePath, repoPrefix string) string {
 		FilePath:   filePath,
 		RepoPrefix: repoPrefix,
 	}
-	return string(tn.EncodeToNode())
+	return tn.EncodeToNode()
 }

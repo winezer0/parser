@@ -12,7 +12,7 @@ import (
 	"unsafe"
 
 	"github.com/winezer0/parser/basetypes"
-	prequery2 "github.com/winezer0/parser/prequery"
+	"github.com/winezer0/parser/prequery"
 	sitter "github.com/winezer0/parser/tsitter"
 )
 
@@ -40,7 +40,7 @@ type Extractor struct {
 	once    sync.Once
 	initErr error
 	lang    *sitter.Language
-	tagsQ   *prequery2.PreparedQuery // nil when grammar ships no tags.scm
+	tagsQ   *prequery.PreparedQuery // nil when grammar ships no tags.scm
 }
 
 // New 创建一个基于 forest 的通用解析器实例
@@ -79,7 +79,7 @@ func (e *Extractor) init() error {
 		if e.getQuery != nil {
 			pattern := e.getQuery("tags")
 			if len(pattern) > 0 {
-				q, err := prequery2.NewPreparedQuery(string(pattern), e.lang)
+				q, err := prequery.NewPreparedQuery(string(pattern), e.lang)
 				if err == nil {
 					e.tagsQ = q
 				}
@@ -102,7 +102,7 @@ func (e *Extractor) Extract(filePath string, src []byte) (*basetypes.ExtractionR
 		return nil, err
 	}
 
-	tree, err := prequery2.ParseFile(src, e.lang)
+	tree, err := prequery.ParseFile(src, e.lang)
 	if err != nil {
 		return nil, err
 	}
@@ -112,7 +112,7 @@ func (e *Extractor) Extract(filePath string, src []byte) (*basetypes.ExtractionR
 	result := &basetypes.ExtractionResult{}
 
 	fileNode := &basetypes.Node{
-		ID:        basetypes.NodeString(filePath),
+		ID:        filePath,
 		Kind:      basetypes.KindFile,
 		Name:      filePath,
 		FilePath:  filePath,

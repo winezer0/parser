@@ -33,7 +33,7 @@ add x y = x + y
 	for _, n := range res.Nodes {
 		if n.Kind == basetypes.KindFile {
 			// 文件节点使用 filePath 作为 ID，不是 NODE:: 格式
-			assert.Equal(t, basetypes.NodeString("lib.elm"), n.ID)
+			assert.Equal(t, "lib.elm", n.ID)
 			continue
 		}
 		nodeCount++
@@ -41,7 +41,7 @@ add x y = x + y
 		t.Logf("node: kind=%s name=%s id=%s", n.Kind, n.Name, n.ID)
 
 		// 所有非文件节点的 ID 必须以 NODE:: 开头
-		assert.True(t, strings.HasPrefix(string(n.ID), "NODE::"),
+		assert.True(t, strings.HasPrefix(n.ID, "NODE::"),
 			"node ID %q should start with NODE::", n.ID)
 
 		// ParseToNode 可正确解析统一格式的 ID
@@ -76,7 +76,7 @@ double n = n * 2
 		}
 		t.Logf("node: kind=%s name=%s id=%s", n.Kind, n.Name, n.ID)
 
-		assert.True(t, strings.HasPrefix(string(n.ID), "NODE::"),
+		assert.True(t, strings.HasPrefix(n.ID, "NODE::"),
 			"tags-path node ID %q should start with NODE::", n.ID)
 
 		tn := basetypes.ParseToNode(n.ID)
@@ -103,7 +103,7 @@ add x y = x + y
 			// From 端必须是文件 ID 或容器节点 ID
 			assert.NotEmpty(t, ed.From)
 			// To 端必须是 NODE:: 格式
-			assert.True(t, strings.HasPrefix(string(ed.To), "NODE::"),
+			assert.True(t, strings.HasPrefix(ed.To, "NODE::"),
 				"EdgeDefines.To %q should start with NODE::", ed.To)
 			_ = fileID
 		}
@@ -141,7 +141,7 @@ caller x =
 		for _, ed := range res.Edges {
 			if ed.Kind == basetypes.EdgeCalls {
 				// 调用目标应是 unresolved 格式
-				assert.True(t, strings.HasPrefix(string(ed.To), "UNRS::"),
+				assert.True(t, strings.HasPrefix(ed.To, "UNRS::"),
 					"call target %q should be unresolved", ed.To)
 				// From 可以是文件节点（当函数体未被 classifyKind 识别时）
 				// 也可升级为函数节点（当函数定义被正确识别时）
@@ -176,7 +176,7 @@ func TestWalkerCallWithGotmpl(t *testing.T) {
 			if ed.Kind == basetypes.EdgeCalls {
 				t.Logf("call edge: from=%s to=%s", ed.From, ed.To)
 				// 验证目标为 unresolved 格式
-				assert.True(t, strings.HasPrefix(string(ed.To), "UNRS::"),
+				assert.True(t, strings.HasPrefix(ed.To, "UNRS::"),
 					"call target %q should be unresolved", ed.To)
 			}
 		}
@@ -213,7 +213,7 @@ double n = n * 2
 			continue
 		}
 		t.Logf("walker node: kind=%s name=%s id=%s", n.Kind, n.Name, n.ID)
-		assert.True(t, strings.HasPrefix(string(n.ID), "NODE::"),
+		assert.True(t, strings.HasPrefix(n.ID, "NODE::"),
 			"node ID %q should start with NODE::", n.ID)
 
 		tn := basetypes.ParseToNode(n.ID)
@@ -226,7 +226,7 @@ double n = n * 2
 	// 验证所有 EdgeDefines.To 指向 NODE:: 格式节点
 	for _, ed := range res.Edges {
 		if ed.Kind == basetypes.EdgeDefines {
-			assert.True(t, strings.HasPrefix(string(ed.To), "NODE::"),
+			assert.True(t, strings.HasPrefix(ed.To, "NODE::"),
 				"EdgeDefines.To %q should be NODE:: format", ed.To)
 		}
 	}
@@ -252,7 +252,7 @@ func TestWalkerWithGotmpl(t *testing.T) {
 			continue
 		}
 		t.Logf("gotmpl node: kind=%s name=%s id=%s line=%d", n.Kind, n.Name, n.ID, n.StartLine)
-		assert.True(t, strings.HasPrefix(string(n.ID), "NODE::"),
+		assert.True(t, strings.HasPrefix(n.ID, "NODE::"),
 			"gotmpl node ID %q should start with NODE::", n.ID)
 
 		tn := basetypes.ParseToNode(n.ID)

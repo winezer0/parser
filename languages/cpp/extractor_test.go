@@ -222,8 +222,8 @@ private:
 		t.Fatal("expected generic param node 'T' not found")
 	}
 	expectedID := string(classNode.ID) + "#tparam:T"
-	if string(tparamNode.ID) != expectedID {
-		t.Fatalf("expected param node ID %q, got %q", expectedID, string(tparamNode.ID))
+	if tparamNode.ID != expectedID {
+		t.Fatalf("expected param node ID %q, got %q", expectedID, tparamNode.ID)
 	}
 }
 
@@ -268,11 +268,11 @@ struct Map {
 	}
 	expectedKeyID := string(structNode.ID) + "#tparam:Key"
 	expectedValueID := string(structNode.ID) + "#tparam:Value"
-	if string(params["Key"].ID) != expectedKeyID {
-		t.Fatalf("expected Key param ID %q, got %q", expectedKeyID, string(params["Key"].ID))
+	if params["Key"].ID != expectedKeyID {
+		t.Fatalf("expected Key param ID %q, got %q", expectedKeyID, params["Key"].ID)
 	}
-	if string(params["Value"].ID) != expectedValueID {
-		t.Fatalf("expected Value param ID %q, got %q", expectedValueID, string(params["Value"].ID))
+	if params["Value"].ID != expectedValueID {
+		t.Fatalf("expected Value param ID %q, got %q", expectedValueID, params["Value"].ID)
 	}
 }
 
@@ -313,8 +313,8 @@ T max(T a, T b) {
 		t.Fatal("expected generic param node 'T' for function not found")
 	}
 	expectedID := string(funcNode.ID) + "#tparam:T"
-	if string(tparamNode.ID) != expectedID {
-		t.Fatalf("expected param node ID %q, got %q", expectedID, string(tparamNode.ID))
+	if tparamNode.ID != expectedID {
+		t.Fatalf("expected param node ID %q, got %q", expectedID, tparamNode.ID)
 	}
 }
 

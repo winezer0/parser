@@ -7,7 +7,7 @@ import (
 
 // ktFieldInfo 存储 Kotlin 字段信息（ID 和类型）
 type ktFieldInfo struct {
-	id        basetypes.NodeString
+	id        string
 	fieldType string
 }
 
@@ -104,7 +104,7 @@ func (w *ktFlowWalker) seedKotlinParams(fn *sitter.Node) {
 			pos++
 			continue
 		}
-		paramID := string(basetypes.MakeToNodePARAM(w.ownerID, name, pos).ToNodeID())
+		paramID := basetypes.MakeToNodePARAM(w.ownerID, name, pos).ToNodeID()
 		pos++
 		w.ensureKotlinParamNode(paramID, name, int(param.StartPoint().Row)+1)
 		w.scope.bindings[name] = []string{paramID}
@@ -153,7 +153,7 @@ func findKotlinFunctionBody(node *sitter.Node) *sitter.Node {
 // findKotlinOwnerReceiver 根据 ownerID 查找所属类型的 receiver 名称
 func findKotlinOwnerReceiver(result *basetypes.ExtractionResult, ownerID string) string {
 	for _, node := range result.Nodes {
-		if string(node.ID) != ownerID {
+		if node.ID != ownerID {
 			continue
 		}
 		if r, ok := node.Meta[basetypes.MetaReceiver].(string); ok {

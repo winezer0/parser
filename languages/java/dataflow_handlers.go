@@ -1,7 +1,6 @@
 package java
 
 import (
-	"github.com/winezer0/parser/basetypes"
 	sitter "github.com/winezer0/parser/tsitter"
 )
 
@@ -25,7 +24,7 @@ func (w *javaFlowWalker) handleLocalVarDecl(node *sitter.Node) {
 		}
 		line := int(d.StartPoint().Row) + 1
 		localID := w.javaEnsureLocalNode(name, line, typeName)
-		w.scope.bindings[name] = []string{string(localID)}
+		w.scope.bindings[name] = []string{localID}
 		if typeName != "" {
 			w.scope.types[name] = typeName
 		}
@@ -48,7 +47,7 @@ func (w *javaFlowWalker) handleAssignment(node *sitter.Node) {
 	if left.Type() == "identifier" {
 		name := left.Content(w.src)
 		if ids, ok := w.scope.bindings[name]; ok && len(ids) > 0 {
-			targetID := basetypes.NodeString(ids[0])
+			targetID := ids[0]
 			w.emitJavaValueFlow(sources, targetID, line)
 			for _, s := range sources {
 				if s != "" {

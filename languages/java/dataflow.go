@@ -6,7 +6,7 @@ import (
 )
 
 type javaFieldInfo struct {
-	id        basetypes.NodeString
+	id        string
 	fieldType string
 }
 
@@ -116,7 +116,7 @@ func (w *javaFlowWalker) seedParams(fn *sitter.Node) {
 			pos++
 			continue
 		}
-		paramID := string(basetypes.MakeToNodePARAM(w.ownerID, name, pos).ToNodeID())
+		paramID := basetypes.MakeToNodePARAM(w.ownerID, name, pos).ToNodeID()
 		pos++
 		w.scope.bindings[name] = []string{paramID}
 		typeName := javaParamTypeName(decl, w.src)
@@ -184,7 +184,7 @@ func (w *javaFlowWalker) walk(node *sitter.Node) {
 
 func resolveJavaOwnerReceiver(result *basetypes.ExtractionResult, ownerID string) string {
 	for _, n := range result.Nodes {
-		if string(n.ID) == ownerID {
+		if n.ID == ownerID {
 			if r, ok := n.Meta[basetypes.MetaReceiver].(string); ok {
 				return r
 			}

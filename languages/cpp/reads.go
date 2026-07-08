@@ -40,7 +40,7 @@ func emitCppReads(em *basetypes.NodeEmitter, root *sitter.Node, src []byte, nsMa
 			return
 		}
 		edge := basetypes.MakeEdge(
-			basetypes.NodeString(callerID),
+			callerID,
 			basetypes.ToNode{ID: field.id, IsResolved: true},
 			basetypes.EdgeReads,
 			filePath,

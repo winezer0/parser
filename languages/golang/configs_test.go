@@ -166,7 +166,7 @@ func GetPort() int {
 
 func TestGoConfigs_NodeID(t *testing.T) {
 	result := goConfigNodeID("viper", "server.port")
-	expected := string(basetypes.MakeToNodeCFG("viper", "server.port").ToNodeID())
+	expected := basetypes.MakeToNodeCFG("viper", "server.port").ToNodeID()
 	if result != expected {
 		t.Errorf("goConfigNodeID('viper', 'server.port') = %q, want %q", result, expected)
 	}

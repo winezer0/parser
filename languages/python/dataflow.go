@@ -87,14 +87,14 @@ func (w *pyFlowWalker) seedParams(fn *sitter.Node) {
 		if name == "" || name == "self" || name == "cls" || name == "_" {
 			continue
 		}
-		paramID := string(basetypes.MakeToNodePARAM(w.ownerID, name, 0).ToNodeID())
+		paramID := basetypes.MakeToNodePARAM(w.ownerID, name, 0).ToNodeID()
 		w.scope.bindings[name] = []string{paramID}
 	}
 }
 
 func pyCallerReceiverTypeLookup(callerID string, result *basetypes.ExtractionResult) string {
 	for _, n := range result.Nodes {
-		if string(n.ID) == callerID {
+		if n.ID == callerID {
 			if r, ok := n.Meta[basetypes.MetaReceiver]; ok {
 				if s, ok := r.(string); ok {
 					return s

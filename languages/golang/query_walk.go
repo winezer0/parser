@@ -2,7 +2,7 @@ package golang
 
 import (
 	"github.com/winezer0/parser/basetypes"
-	prequery2 "github.com/winezer0/parser/prequery"
+	"github.com/winezer0/parser/prequery"
 	sitter "github.com/winezer0/parser/tsitter"
 )
 
@@ -27,7 +27,7 @@ type goQueryState struct {
 
 // walkQuery 遍历 tree-sitter 查询结果，分发到对应的发射器
 func (h *GoHandler) walkGoQuery(
-	q *prequery2.PreparedQuery, root *sitter.Node, src []byte,
+	q *prequery.PreparedQuery, root *sitter.Node, src []byte,
 	em *basetypes.NodeEmitter,
 	seenTypeName map[string]bool,
 	paramsByFunc map[string]typeEnv, paramNamesByFunc map[string]map[string]bool,
@@ -35,7 +35,7 @@ func (h *GoHandler) walkGoQuery(
 	tenv typeEnv, wfAlias string,
 	state *goQueryState,
 ) {
-	prequery2.EachMatch(q, root, src, func(m prequery2.QueryResult) {
+	prequery.EachMatch(q, root, src, func(m prequery.QueryResult) {
 		switch {
 		case m.Captures["pkg.name"] != nil:
 			// 包名不作为图节点
@@ -220,7 +220,7 @@ func (h *GoHandler) walkGoQuery(
 
 // emitGoPlainCall 处理普通函数调用查询结果
 func (h *GoHandler) emitGoPlainCall(
-	m prequery2.QueryResult, filePath string, src []byte, state *goQueryState,
+	m prequery.QueryResult, filePath string, src []byte, state *goQueryState,
 ) {
 	expr := m.Captures["call.expr"]
 	callName := m.Captures["call.name"].Text
@@ -239,7 +239,7 @@ func (h *GoHandler) emitGoPlainCall(
 
 // emitGoSelectorCall 处理选择器方法调用查询结果
 func (h *GoHandler) emitGoSelectorCall(
-	m prequery2.QueryResult, filePath string, src []byte,
+	m prequery.QueryResult, filePath string, src []byte,
 	imports map[string]string, wfAlias string, tenv typeEnv,
 	state *goQueryState,
 ) {

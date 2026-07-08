@@ -231,13 +231,13 @@ func MaybeEnrichDatabricks(filePath, fileID string, src []byte, result *basetype
 			kind = basetypes.KindVariable
 		}
 		cellName := fmt.Sprintf("dbx_cell_%d", i)
-		id := string(basetypes.BuildNodeID(filePath, cell.startLine, 0, kind, cellName))
+		id := basetypes.BuildNodeID(filePath, cell.startLine, 0, kind, cellName)
 		endLine := cell.startLine
 		if n := notebookBodyLines(body); n > 0 {
 			endLine = cell.startLine + n - 1
 		}
 		result.Nodes = append(result.Nodes, &basetypes.Node{
-			ID: basetypes.NodeString(id), Kind: kind, Name: fmt.Sprintf("dbx_cell_%d", i),
+			ID: id, Kind: kind, Name: fmt.Sprintf("dbx_cell_%d", i),
 			FilePath: filePath, StartLine: cell.startLine, EndLine: endLine,
 			Language: cellLang,
 			Meta: map[string]any{
@@ -249,7 +249,7 @@ func MaybeEnrichDatabricks(filePath, fileID string, src []byte, result *basetype
 			},
 		})
 		result.Edges = append(result.Edges, &basetypes.Edge{
-			From: basetypes.NodeString(fileID), To: basetypes.NodeString(id), Kind: basetypes.EdgeDefines,
+			From: fileID, To: id, Kind: basetypes.EdgeDefines,
 			SourceFile: filePath, Line: cell.startLine,
 		})
 	}

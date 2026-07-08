@@ -17,13 +17,13 @@ func (w *ktFlowWalker) exprSources(node *sitter.Node) []string {
 	case "navigation_expression":
 		field, _ := w.resolveKotlinFieldAccess(node)
 		if field.id != "" {
-			return []string{string(field.id)}
+			return []string{field.id}
 		}
 	case "call_expression":
 		w.handleKotlinCall(node)
 		target := w.kotlinCallTarget(node)
 		if target.Name != "" {
-			return []string{string(basetypes.MakeToNodeCALL(target.Name).ToNodeID())}
+			return []string{basetypes.MakeToNodeCALL(target.Name).ToNodeID()}
 		}
 	case "parenthesized_expression":
 		if node.NamedChildCount() > 0 {
@@ -135,12 +135,12 @@ func (w *ktFlowWalker) resolveKotlinExprType(node *sitter.Node) string {
 // ensureKotlinParamNode 确保参数节点已存在，若不存在则创建
 func (w *ktFlowWalker) ensureKotlinParamNode(paramID, name string, line int) {
 	for _, node := range w.result.Nodes {
-		if string(node.ID) == paramID {
+		if node.ID == paramID {
 			return
 		}
 	}
 	w.result.Nodes = append(w.result.Nodes, &basetypes.Node{
-		ID:        basetypes.NodeString(paramID),
+		ID:        paramID,
 		Kind:      basetypes.KindParam,
 		Name:      name,
 		FilePath:  w.filePath,
@@ -148,18 +148,18 @@ func (w *ktFlowWalker) ensureKotlinParamNode(paramID, name string, line int) {
 		EndLine:   line,
 		Language:  basetypes.LanguageKotlin,
 	})
-	w.result.Edges = append(w.result.Edges, basetypes.MakeEdge(basetypes.NodeString(paramID), basetypes.ToNode{ID: basetypes.NodeString(w.ownerID), IsResolved: true}, basetypes.EdgeMemberOf, w.filePath, line))
+	w.result.Edges = append(w.result.Edges, basetypes.MakeEdge(paramID, basetypes.ToNode{ID: w.ownerID, IsResolved: true}, basetypes.EdgeMemberOf, w.filePath, line))
 }
 
 // ensureKotlinLocalNode 确保本地变量节点存在，若不存在则创建
 func (w *ktFlowWalker) ensureKotlinLocalNode(name string, line int) string {
-	id := string(basetypes.MakeToNodeLOCAL(w.ownerID, name, line, w.ownerStartLine).ToNodeID())
+	id := basetypes.MakeToNodeLOCAL(w.ownerID, name, line, w.ownerStartLine).ToNodeID()
 	if _, ok := w.emittedLocals[id]; ok {
 		return id
 	}
 	w.emittedLocals[id] = struct{}{}
 	w.result.Nodes = append(w.result.Nodes, &basetypes.Node{
-		ID:        basetypes.NodeString(id),
+		ID:        id,
 		Kind:      basetypes.KindLocal,
 		Name:      name,
 		FilePath:  w.filePath,
@@ -167,7 +167,7 @@ func (w *ktFlowWalker) ensureKotlinLocalNode(name string, line int) string {
 		EndLine:   line,
 		Language:  basetypes.LanguageKotlin,
 	})
-	w.result.Edges = append(w.result.Edges, basetypes.MakeEdge(basetypes.NodeString(id), basetypes.ToNode{ID: basetypes.NodeString(w.ownerID), IsResolved: true}, basetypes.EdgeMemberOf, w.filePath, line))
+	w.result.Edges = append(w.result.Edges, basetypes.MakeEdge(id, basetypes.ToNode{ID: w.ownerID, IsResolved: true}, basetypes.EdgeMemberOf, w.filePath, line))
 	return id
 }
 
@@ -176,7 +176,7 @@ func (w *ktFlowWalker) emitKotlinValueFlow(fromID, toID string, line int) {
 	if fromID == "" || toID == "" {
 		return
 	}
-	w.result.Edges = append(w.result.Edges, basetypes.MakeEdge(basetypes.NodeString(fromID), basetypes.ToNode{ID: basetypes.NodeString(toID), IsResolved: true}, basetypes.EdgeValueFlow, w.filePath, line))
+	w.result.Edges = append(w.result.Edges, basetypes.MakeEdge(fromID, basetypes.ToNode{ID: toID, IsResolved: true}, basetypes.EdgeValueFlow, w.filePath, line))
 }
 
 // emitKotlinReturnsToExpr 若表达式包含调用则发射 EdgeReturnsTo
@@ -197,7 +197,7 @@ func (w *ktFlowWalker) emitKotlinReturnsTo(call *sitter.Node, localID string, li
 	if callee.Name == "" && callee.ID == "" {
 		return
 	}
-	edge := basetypes.MakeEdge(basetypes.NodeString(w.ownerID), basetypes.ToNode{ID: basetypes.NodeString(localID), IsResolved: true}, basetypes.EdgeReturnsTo, w.filePath, line)
+	edge := basetypes.MakeEdge(w.ownerID, basetypes.ToNode{ID: localID, IsResolved: true}, basetypes.EdgeReturnsTo, w.filePath, line)
 	edge.Meta = map[string]any{basetypes.MetaCalleeTarget: callee.Name}
 	w.result.Edges = append(w.result.Edges, edge)
 }
@@ -242,16 +242,16 @@ func (w *ktFlowWalker) kotlinCallTarget(node *sitter.Node) basetypes.ToNode {
 		if receiver != nil {
 			recvType := w.resolveKotlinExprType(receiver)
 			if recvType != "" {
-				return basetypes.ToNode{ID: basetypes.NodeString("[" + recvType + "." + name + "]"), Name: name, IsResolved: true}
+				return basetypes.ToNode{ID: "[" + recvType + "." + name + "]", Name: name, IsResolved: true}
 			}
 		}
-		return basetypes.ToNode{ID: basetypes.NodeString("[" + name + "]"), Name: name, IsResolved: true}
+		return basetypes.ToNode{ID: "[" + name + "]", Name: name, IsResolved: true}
 	}
 	name := fnExpr.Content(w.src)
 	if name == "" {
 		return basetypes.ToNode{}
 	}
-	return basetypes.ToNode{ID: basetypes.NodeString("[" + name + "]"), Name: name, IsResolved: true}
+	return basetypes.ToNode{ID: "[" + name + "]", Name: name, IsResolved: true}
 }
 
 // kotlinNavigationReceiver 获取 navigation_expression 的接收者节点

@@ -29,7 +29,7 @@ class UserController
 	}
 	result := &basetypes.ExtractionResult{}
 	result.Nodes = append(result.Nodes, &basetypes.Node{
-		ID: basetypes.NodeString("UserController.php"), Kind: basetypes.KindFile,
+		ID: "UserController.php", Kind: basetypes.KindFile,
 		Name: "UserController.php", FilePath: "UserController.php",
 	})
 	emitSymfonyRoutes(tree.RootNode(), src, "UserController.php", result)
@@ -62,7 +62,7 @@ class ApiController
 	}
 	result := &basetypes.ExtractionResult{}
 	result.Nodes = append(result.Nodes, &basetypes.Node{
-		ID: basetypes.NodeString("ApiController.php"), Kind: basetypes.KindFile,
+		ID: "ApiController.php", Kind: basetypes.KindFile,
 		Name: "ApiController.php", FilePath: "ApiController.php",
 	})
 	emitSymfonyRoutes(tree.RootNode(), src, "ApiController.php", result)
@@ -96,7 +96,7 @@ class PlainController
 	}
 	result := &basetypes.ExtractionResult{}
 	result.Nodes = append(result.Nodes, &basetypes.Node{
-		ID: basetypes.NodeString("PlainController.php"), Kind: basetypes.KindFile,
+		ID: "PlainController.php", Kind: basetypes.KindFile,
 		Name: "PlainController.php", FilePath: "PlainController.php",
 	})
 	emitSymfonyRoutes(tree.RootNode(), src, "PlainController.php", result)
@@ -123,7 +123,7 @@ class ProductController
 	}
 	result := &basetypes.ExtractionResult{}
 	result.Nodes = append(result.Nodes, &basetypes.Node{
-		ID: basetypes.NodeString("ProductController.php"), Kind: basetypes.KindFile,
+		ID: "ProductController.php", Kind: basetypes.KindFile,
 		Name: "ProductController.php", FilePath: "ProductController.php",
 	})
 	emitSymfonyRoutes(tree.RootNode(), src, "ProductController.php", result)
@@ -159,7 +159,7 @@ class User
 	}
 	result := &basetypes.ExtractionResult{}
 	result.Nodes = append(result.Nodes, &basetypes.Node{
-		ID: basetypes.NodeString("User.php"), Kind: basetypes.KindFile,
+		ID: "User.php", Kind: basetypes.KindFile,
 		Name: "User.php", FilePath: "User.php",
 	})
 	emitSymfonyDoctrineEntities(tree.RootNode(), src, "User.php", result)
@@ -213,7 +213,7 @@ class BlogPost
 	}
 	result := &basetypes.ExtractionResult{}
 	result.Nodes = append(result.Nodes, &basetypes.Node{
-		ID: basetypes.NodeString("BlogPost.php"), Kind: basetypes.KindFile,
+		ID: "BlogPost.php", Kind: basetypes.KindFile,
 		Name: "BlogPost.php", FilePath: "BlogPost.php",
 	})
 	emitSymfonyDoctrineEntities(tree.RootNode(), src, "BlogPost.php", result)
@@ -244,7 +244,7 @@ class NotAnEntity
 	}
 	result := &basetypes.ExtractionResult{}
 	result.Nodes = append(result.Nodes, &basetypes.Node{
-		ID: basetypes.NodeString("NotAnEntity.php"), Kind: basetypes.KindFile,
+		ID: "NotAnEntity.php", Kind: basetypes.KindFile,
 		Name: "NotAnEntity.php", FilePath: "NotAnEntity.php",
 	})
 	emitSymfonyDoctrineEntities(tree.RootNode(), src, "NotAnEntity.php", result)

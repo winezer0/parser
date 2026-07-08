@@ -27,7 +27,7 @@ func (w *goFlowWalker) handleCall(n *sitter.Node, lhsLocals []string) {
 				if src == "" {
 					continue
 				}
-				edge := basetypes.MakeEdge(basetypes.NodeString(src), calleeToNode, basetypes.EdgeArgOf, w.filePath, line)
+				edge := basetypes.MakeEdge(src, calleeToNode, basetypes.EdgeArgOf, w.filePath, line)
 				edge.Origin = basetypes.OriginASTInferred
 				edge.Meta = map[string]any{basetypes.MetaArgPosition: i}
 				w.result.Edges = append(w.result.Edges, edge)
@@ -38,7 +38,7 @@ func (w *goFlowWalker) handleCall(n *sitter.Node, lhsLocals []string) {
 				continue
 			}
 			edge := &basetypes.Edge{
-				From: basetypes.NodeString(w.ownerID), To: basetypes.NodeString(lhs), Kind: basetypes.EdgeReturnsTo,
+				From: w.ownerID, To: lhs, Kind: basetypes.EdgeReturnsTo,
 				SourceFile: w.filePath, Line: line, Origin: basetypes.OriginASTInferred,
 				Meta: map[string]any{
 					"returns_to_call": true, "call_line": line,
@@ -170,10 +170,10 @@ func (w *goFlowWalker) exprSources(n *sitter.Node) []string {
 		operand := n.ChildByFieldName("operand")
 		if operand != nil && operand.Type() == "identifier" {
 			if importPath := w.importPathFor(operand.Content(w.src)); importPath != "" {
-				return []string{string(basetypes.ToNode{NodeKind: basetypes.KindFunction, Name: fieldName, Package: importPath, QualName: "extern", IsResolved: false}.ToNodeID())}
+				return []string{basetypes.ToNode{NodeKind: basetypes.KindFunction, Name: fieldName, Package: importPath, QualName: "extern", IsResolved: false}.ToNodeID()}
 			}
 		}
-		return []string{string(basetypes.ToNode{NodeKind: basetypes.KindFunction, Name: fieldName, QualName: "*", IsResolved: false}.ToNodeID())}
+		return []string{basetypes.ToNode{NodeKind: basetypes.KindFunction, Name: fieldName, QualName: "*", IsResolved: false}.ToNodeID()}
 	case "call_expression":
 		ref := w.calleeRef(n)
 		refText := ref.ToString()
@@ -249,7 +249,7 @@ func (w *goFlowWalker) emitValueFlow(src, dst string, line int) {
 		return
 	}
 	w.result.Edges = append(w.result.Edges, &basetypes.Edge{
-		From: basetypes.NodeString(src), To: basetypes.NodeString(dst), Kind: basetypes.EdgeValueFlow,
+		From: src, To: dst, Kind: basetypes.EdgeValueFlow,
 		SourceFile: w.filePath, Line: line, Origin: basetypes.OriginASTResolved,
 	})
 }

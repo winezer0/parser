@@ -23,10 +23,10 @@ func emitKotlinFunctionShapeSubGraph(ownerID string, declNode *sitter.Node, src 
 	}
 	pos := 0
 	for _, name := range params {
-		paramID := string(basetypes.MakeToNodePARAM(ownerID, name, pos).ToNodeID())
+		paramID := basetypes.MakeToNodePARAM(ownerID, name, pos).ToNodeID()
 		startLine := declLine
 		result.Nodes = append(result.Nodes, &basetypes.Node{
-			ID:        basetypes.NodeString(paramID),
+			ID:        paramID,
 			Kind:      basetypes.KindParam,
 			Name:      name,
 			FilePath:  filePath,
@@ -36,8 +36,8 @@ func emitKotlinFunctionShapeSubGraph(ownerID string, declNode *sitter.Node, src 
 			Meta:      map[string]any{basetypes.MetaPosition: pos},
 		})
 		result.Edges = append(result.Edges, &basetypes.Edge{
-			From:       basetypes.NodeString(paramID),
-			To:         basetypes.NodeString(ownerID),
+			From:       paramID,
+			To:         ownerID,
 			Kind:       basetypes.EdgeParamOf,
 			SourceFile: filePath,
 			Line:       startLine,
@@ -47,7 +47,7 @@ func emitKotlinFunctionShapeSubGraph(ownerID string, declNode *sitter.Node, src 
 		typeName := kotlinParamType(declNode, name, src)
 		if typeName != "" {
 			result.Edges = append(result.Edges, &basetypes.Edge{
-				From:       basetypes.NodeString(paramID),
+				From:       paramID,
 				To:         basetypes.MakeToNodeUNRESOLVED(typeName).ToNodeID(),
 				Kind:       basetypes.EdgeTypedAs,
 				SourceFile: filePath,
@@ -60,7 +60,7 @@ func emitKotlinFunctionShapeSubGraph(ownerID string, declNode *sitter.Node, src 
 	// 发射返回类型边
 	if ret := kotlinReturnType(declNode, src); ret != "" {
 		result.Edges = append(result.Edges, &basetypes.Edge{
-			From:       basetypes.NodeString(ownerID),
+			From:       ownerID,
 			To:         basetypes.MakeToNodeUNRESOLVED(ret).ToNodeID(),
 			Kind:       basetypes.EdgeReturns,
 			SourceFile: filePath,

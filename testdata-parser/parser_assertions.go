@@ -79,7 +79,7 @@ func findEdge(result *basetypes.ExtractionResult, kind basetypes.EdgeKind) []*ba
 func findEdgeFrom(result *basetypes.ExtractionResult, kind basetypes.EdgeKind, fromID string) []*basetypes.Edge {
 	var edges []*basetypes.Edge
 	for _, e := range result.Edges {
-		if e.Kind == kind && string(e.From) == fromID {
+		if e.Kind == kind && e.From == fromID {
 			edges = append(edges, e)
 		}
 	}

@@ -108,7 +108,7 @@ func emitGoConfigKeys(events []goConfigEvent, callerLookup func(line int) string
 		if _, ok := seen[keyID]; !ok {
 			seen[keyID] = struct{}{}
 			em.Result.Nodes = append(em.Result.Nodes, &basetypes.Node{
-				ID: basetypes.NodeString(keyID), Kind: basetypes.KindConfigKey, Name: e.key,
+				ID: keyID, Kind: basetypes.KindConfigKey, Name: e.key,
 				FilePath: em.FilePath, Language: basetypes.LanguageGo,
 				Meta: map[string]any{basetypes.MetaSource: e.source, basetypes.MetaKey: e.key},
 			})
@@ -118,7 +118,7 @@ func emitGoConfigKeys(events []goConfigEvent, callerLookup func(line int) string
 			edgeKind = basetypes.EdgeWritesConfig
 		}
 		em.Result.Edges = append(em.Result.Edges, &basetypes.Edge{
-			From: basetypes.NodeString(callerID), To: basetypes.NodeString(keyID), Kind: edgeKind,
+			From: callerID, To: keyID, Kind: edgeKind,
 			SourceFile: em.FilePath, Line: e.line, Origin: basetypes.OriginASTInferred,
 			Meta: map[string]any{basetypes.MetaOp: e.op, basetypes.MetaMethod: e.method},
 		})
@@ -130,5 +130,5 @@ func goConfigNodeID(source, key string) string {
 	if source == "" {
 		source = "internal"
 	}
-	return string(basetypes.MakeToNodeCFG(source, key).ToNodeID())
+	return basetypes.MakeToNodeCFG(source, key).ToNodeID()
 }

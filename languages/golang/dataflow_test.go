@@ -29,7 +29,7 @@ func Handler(x int) int {
 	// 验证 param x → local y 存在 �?local y 存在
 	found := false
 	for _, e := range flows {
-		if strings.Contains(string(e.From), "::[x]::[") && strings.Contains(string(e.To), "::[y]::[") {
+		if strings.Contains(e.From, "::[x]::[") && strings.Contains(e.To, "::[y]::[") {
 			found = true
 			break
 		}
@@ -65,13 +65,13 @@ func Pipeline(input string) string {
 	hasAToB := false
 	hasBToC := false
 	for _, e := range flows {
-		if strings.Contains(string(e.From), "::[input]::[") && strings.Contains(string(e.To), "::[a]::[") {
+		if strings.Contains(e.From, "::[input]::[") && strings.Contains(e.To, "::[a]::[") {
 			hasInputToA = true
 		}
-		if strings.Contains(string(e.From), "::[a]::[") && strings.Contains(string(e.To), "::[b]::[") {
+		if strings.Contains(e.From, "::[a]::[") && strings.Contains(e.To, "::[b]::[") {
 			hasAToB = true
 		}
-		if strings.Contains(string(e.From), "::[b]::[") && strings.Contains(string(e.To), "::[c]::[") {
+		if strings.Contains(e.From, "::[b]::[") && strings.Contains(e.To, "::[c]::[") {
 			hasBToC = true
 		}
 	}
@@ -109,7 +109,7 @@ func Driver(input string) {
 	// 验证 param input �?unresolved::[local]::[method]::[Sink]
 	found := false
 	for _, e := range args {
-		if strings.Contains(string(e.From), "::[input]::[") && strings.Contains(string(e.To), "[Sink]") {
+		if strings.Contains(e.From, "::[input]::[") && strings.Contains(e.To, "[Sink]") {
 			found = true
 			break
 		}
@@ -142,7 +142,7 @@ func Driver() {
 
 	found := false
 	for _, e := range rets {
-		if strings.Contains(string(e.To), "::[v]::[") {
+		if strings.Contains(e.To, "::[v]::[") {
 			if ct, ok := e.Meta[basetypes.MetaCalleeTarget].(string); ok && strings.Contains(ct, "[Source]") {
 				found = true
 				break
@@ -172,7 +172,7 @@ func Range(items []string) {
 	flows := edgesOfKind(result.Edges, basetypes.EdgeValueFlow)
 	found := false
 	for _, e := range flows {
-		if strings.Contains(string(e.From), "::[items]::[") && strings.Contains(string(e.To), "::[item]::[") {
+		if strings.Contains(e.From, "::[items]::[") && strings.Contains(e.To, "::[item]::[") {
 			found = true
 			break
 		}
@@ -202,7 +202,7 @@ func Driver(s *Sink, payload string) {
 	args := edgesOfKind(result.Edges, basetypes.EdgeArgOf)
 	found := false
 	for _, e := range args {
-		if strings.Contains(string(e.From), "::[payload]::[") && strings.Contains(string(e.To), "[Write]") {
+		if strings.Contains(e.From, "::[payload]::[") && strings.Contains(e.To, "[Write]") {
 			found = true
 			break
 		}
@@ -267,7 +267,7 @@ func Outer(x int) {
 	// 闭包体不应泄漏到外部作用域�?
 	for _, e := range result.Edges {
 		if e.Kind == basetypes.EdgeValueFlow {
-			if strings.Contains(string(e.From), "::[x]::[") && strings.Contains(string(e.To), "::[y]::[") {
+			if strings.Contains(e.From, "::[x]::[") && strings.Contains(e.To, "::[y]::[") {
 				t.Error("closure body leaked to outer scope")
 			}
 		}
@@ -292,7 +292,7 @@ func Driver() {
 	// 字符串字面量不应产生 arg_of �?
 	args := edgesOfKind(result.Edges, basetypes.EdgeArgOf)
 	for _, e := range args {
-		if strings.Contains(string(e.From), `"hello"`) || strings.Contains(string(e.From), "literal") {
+		if strings.Contains(e.From, `"hello"`) || strings.Contains(e.From, "literal") {
 			t.Errorf("unexpected arg_of from literal: %+v", e)
 		}
 	}

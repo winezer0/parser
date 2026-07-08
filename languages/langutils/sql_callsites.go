@@ -14,7 +14,7 @@ var (
 )
 
 func SQLCallPlaceholder(fn string) string {
-	return string(basetypes.ToNode{NodeKind: basetypes.KindFunction, Name: fn, QualName: "sqlfn", IsResolved: false}.ToNodeID())
+	return basetypes.ToNode{NodeKind: basetypes.KindFunction, Name: fn, QualName: "sqlfn", IsResolved: false}.ToNodeID()
 }
 
 func EmitSQLCallsiteEdges(src []byte, language string, callerFor func(line int) string, filePath string, result *basetypes.ExtractionResult) {
@@ -40,7 +40,7 @@ func EmitSQLCallsiteEdges(src []byte, language string, callerFor func(line int) 
 			continue
 		}
 		result.Edges = append(result.Edges, &basetypes.Edge{
-			From: basetypes.NodeString(caller), To: basetypes.NodeString(SQLCallPlaceholder(s.fn)), Kind: basetypes.EdgeCalls,
+			From: caller, To: SQLCallPlaceholder(s.fn), Kind: basetypes.EdgeCalls,
 			SourceFile: filePath, Line: s.line, Origin: basetypes.OriginASTInferred,
 			Meta: map[string]any{"via": SQLCallsiteVia, basetypes.MetaSQLFunction: s.fn},
 		})

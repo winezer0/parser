@@ -120,7 +120,7 @@ func emitSpringRouteEdge(ann *sitter.Node, annName string, src []byte, filePath 
 		mapping = annName + "(" + routePath + ")"
 	}
 	result.Edges = append(result.Edges, basetypes.MakeEdgeWithMeta(
-		basetypes.NodeString(callerID),
+		callerID,
 		basetypes.ToNode{Name: methodName, Language: basetypes.LanguageKotlin, NodeKind: basetypes.KindMethod, IsResolved: false},
 		basetypes.EdgeCalls, filePath, line,
 		map[string]any{
@@ -205,7 +205,7 @@ func emitSpringInjectEdge(ann *sitter.Node, src []byte, filePath string, result 
 		return
 	}
 	result.Edges = append(result.Edges, basetypes.MakeEdgeWithMeta(
-		basetypes.NodeString(callerID),
+		callerID,
 		basetypes.ToNode{Name: fieldName, Language: basetypes.LanguageKotlin, NodeKind: basetypes.KindField, IsResolved: false},
 		basetypes.EdgeConsumes, filePath, line,
 		map[string]any{

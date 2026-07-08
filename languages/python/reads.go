@@ -39,14 +39,14 @@ func emitPyFieldAccess(em *basetypes.NodeEmitter, src []byte, root *sitter.Node,
 			return
 		}
 		receiverType := resolvePyReceiverType(receiver, callerID, tenv, result)
-		toTarget := string(basetypes.MakeToNodeUNRESOLVED(receiver + "." + name).ToNodeID())
+		toTarget := basetypes.MakeToNodeUNRESOLVED(receiver + "." + name).ToNodeID()
 		if receiverType != "" {
-			toTarget = string(basetypes.MakeToNodeUNRESOLVED(receiverType + "." + name).ToNodeID())
+			toTarget = basetypes.MakeToNodeUNRESOLVED(receiverType + "." + name).ToNodeID()
 		}
 		line := int(node.StartPoint().Row) + 1
 		edge := &basetypes.Edge{
-			From:       basetypes.NodeString(callerID),
-			To:         basetypes.NodeString(toTarget),
+			From:       callerID,
+			To:         toTarget,
 			Kind:       basetypes.EdgeReads,
 			SourceFile: filePath,
 			Line:       line,
@@ -114,7 +114,7 @@ func resolvePyReceiverType(receiver string, callerID string, tenv typeEnv, resul
 
 func pyCallerReceiverType(callerID string, result *basetypes.ExtractionResult) string {
 	for _, n := range result.Nodes {
-		if string(n.ID) == callerID {
+		if n.ID == callerID {
 			if r, ok := n.Meta[basetypes.MetaReceiver]; ok {
 				if s, ok := r.(string); ok {
 					return s
@@ -200,16 +200,16 @@ func pyCapturePropExpr(node *sitter.Node, src []byte) pythonDeferredPropExpr {
 // emitPyPropEdge 根据属性表达式和边类型发射读写边
 func emitPyPropEdge(filePath string, result *basetypes.ExtractionResult, callerID string, expr pythonDeferredPropExpr, kind basetypes.EdgeKind, tenv typeEnv) {
 	receiverType := resolvePyReceiverType(expr.objName, callerID, tenv, result)
-	toTarget := string(basetypes.MakeToNodeUNRESOLVED(expr.objName + "." + expr.name).ToNodeID())
+	toTarget := basetypes.MakeToNodeUNRESOLVED(expr.objName + "." + expr.name).ToNodeID()
 	if receiverType != "" {
-		toTarget = string(basetypes.MakeToNodeUNRESOLVED(receiverType + "." + expr.name).ToNodeID())
+		toTarget = basetypes.MakeToNodeUNRESOLVED(receiverType + "." + expr.name).ToNodeID()
 	}
 	edge := &basetypes.Edge{
 		Kind:       kind,
 		SourceFile: filePath,
 		Line:       expr.line,
-		From:       basetypes.NodeString(callerID),
-		To:         basetypes.NodeString(toTarget),
+		From:       callerID,
+		To:         toTarget,
 	}
 	if receiverType != "" {
 		edge.Meta = map[string]any{basetypes.MetaReceiverType: receiverType}
