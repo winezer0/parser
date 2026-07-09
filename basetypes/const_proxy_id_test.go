@@ -49,7 +49,7 @@ func TestIsProxyNode(t *testing.T) {
 		t.Error("nil is not a proxy node")
 	}
 	// IsStub (the string predicate) must not match a proxy id.
-	if IsStub(proxy.ID) {
+	if IsExternalOrigin(proxy.ID) {
 		t.Error("IsStub must not recognise a proxy id")
 	}
 }

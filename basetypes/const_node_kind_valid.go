@@ -35,17 +35,4 @@ func IsReferenceableSymbol(k NodeKind) bool {
 	return false
 }
 
-// IsResolvableRefEdge 判断当前关系边是否为可解析引用边 TODO 暂未使用，需要分析原理并优化
-// 这类边属于符号级引用关系，解析器可将其从未解析占位标识绑定到真实节点；
-// 包含调用、引用、变量读写、类型声明、返回值、类型实例化、继承、实现、组合等关系。
-// 这类边在代码重新索引时会保留为待解析占位，不会直接丢弃。
-// 结构归属边、辅助拓展类边不属于名称解析范畴，不做保留，重复占位无意义。
-func IsResolvableRefEdge(k EdgeKind) bool {
-	switch k {
-	case EdgeCalls, EdgeReferences, EdgeReads, EdgeWrites,
-		EdgeTypedAs, EdgeReturns, EdgeInstantiates,
-		EdgeImplements, EdgeExtends, EdgeComposes:
-		return true
-	}
-	return false
-}
+

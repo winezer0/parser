@@ -98,20 +98,23 @@ func TestEnclosingShortName(t *testing.T) {
 }
 
 func TestNodeBrief_Enclosing(t *testing.T) {
-	// 方法节点：含 Class 字段，Brief 应能提取 enclosing 信息
-	method := &Node{ID: "NODE::[method]::[Parse]::[pkg/d.go]::[10]::[5]::[TypeName:Decoder]", Kind: KindMethod, Name: "Parse", FilePath: "pkg/d.go"}
-	b := method.Brief()
-	if b["enclosing"] != "Decoder" {
-		t.Errorf("method Brief enclosing = %v, want Decoder", b["enclosing"])
+	// 方法节点：含 Class 字段，EnclosingFromID 应能提取 enclosing 信息
+	methodID := "NODE::[method]::[Parse]::[pkg/d.go]::[10]::[5]::[TypeName:Decoder]"
+	gotID, gotName := EnclosingFromID(methodID, KindMethod)
+	if gotName != "Decoder" {
+		t.Errorf("method enclosing name = %v, want Decoder", gotName)
 	}
-	if b["enclosing_id"] != "UNRS::[type]::[Decoder]::[pkg/d.go]::[-1]::[-1]" {
-		t.Errorf("method Brief enclosing_id = %v, want UNRS::[type]::[Decoder]::[pkg/d.go]::[-1]::[-1]", b["enclosing_id"])
+	if gotID != "UNRS::[type]::[Decoder]::[pkg/d.go]::[-1]::[-1]" {
+		t.Errorf("method enclosing_id = %v, want UNRS::[type]::[Decoder]::[pkg/d.go]::[-1]::[-1]", gotID)
 	}
 
 	// 顶层函数：无 Class 字段，不应产出 enclosing
-	fn := &Node{ID: "NODE::[function]::[TopLevel]::[pkg/d.go]::[5]::[0]", Kind: KindFunction, Name: "TopLevel", FilePath: "pkg/d.go"}
-	fb := fn.Brief()
-	if _, ok := fb["enclosing"]; ok {
-		t.Error("top-level function Brief should carry no enclosing key")
+	fnID := "NODE::[function]::[TopLevel]::[pkg/d.go]::[5]::[0]"
+	fnID2, fnName := EnclosingFromID(fnID, KindFunction)
+	if fnName != "" {
+		t.Error("top-level function should have no enclosing name")
+	}
+	if fnID2 != "" {
+		t.Error("top-level function should have no enclosing id")
 	}
 }
