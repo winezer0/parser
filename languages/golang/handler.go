@@ -208,7 +208,7 @@ func emitGoWrites(writes []goDeferredValueSel, funcRanges []langutils.FuncRange,
 		toNode := basetypes.ToNode{
 			Name:     w.field,
 			NodeKind: basetypes.KindField,
-			Origin:   basetypes.PrefixTypeLocal,
+			Origin:   basetypes.OriginLocal,
 		}
 		edge := basetypes.MakeEdgeWithMeta(callerID, toNode, w.kind, filePath, w.line, meta)
 		result.Edges = append(result.Edges, edge)
@@ -302,7 +302,7 @@ func (h *GoHandler) ProcessCalls(root *tsitter.Node, src []byte, em *basetypes.N
 		if svc, ok := goGRPCStubService(c, state.grpcStubVars); ok {
 			toNode := basetypes.ToNode{
 				Name: c.method, Package: svc,
-				NodeKind: basetypes.KindMethod, Origin: basetypes.PrefixTypeExt,
+				NodeKind: basetypes.KindMethod, Origin: basetypes.OriginExt,
 				ArgCount: langutils.CountFieldNamedChildren(c.callNode, "arguments"),
 			}
 			edge := basetypes.MakeEdge(callerID, toNode, basetypes.EdgeCalls, em.FilePath, c.line)

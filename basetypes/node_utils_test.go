@@ -14,56 +14,56 @@ func TestEnclosingFromID(t *testing.T) {
 	}{
 		{
 			name:     "method on type",
-			id:       "pkg/decoder.go::Decoder.Parse",
+			id:       "NODE::[method]::[Parse]::[pkg/decoder.go]::[10]::[5]::[TypeName:Decoder]",
 			kind:     KindMethod,
-			wantID:   "pkg/decoder.go::Decoder",
+			wantID:   "UNRS::[type]::[Decoder]::[pkg/decoder.go]::[-1]::[-1]",
 			wantName: "Decoder",
 		},
 		{
 			name:     "field of struct",
-			id:       "pkg/config.go::Config.Timeout",
+			id:       "NODE::[field]::[Timeout]::[pkg/config.go]::[15]::[3]::[TypeName:Config]",
 			kind:     KindField,
-			wantID:   "pkg/config.go::Config",
+			wantID:   "UNRS::[type]::[Config]::[pkg/config.go]::[-1]::[-1]",
 			wantName: "Config",
 		},
 		{
 			name:     "enum member",
-			id:       "pkg/kind.go::NodeKind.Function",
+			id:       "NODE::[enum_member]::[Function]::[pkg/kind.go]::[20]::[3]::[TypeName:NodeKind]",
 			kind:     KindEnumMember,
-			wantID:   "pkg/kind.go::NodeKind",
+			wantID:   "UNRS::[type]::[NodeKind]::[pkg/kind.go]::[-1]::[-1]",
 			wantName: "NodeKind",
 		},
 		{
 			name:     "closure inside function",
-			id:       "pkg/run.go::Execute#closure@42",
+			id:       "NODE::[closure]::[closure#42]::[pkg/run.go]::[42]::[0]::[TypeName:Execute]",
 			kind:     KindClosure,
-			wantID:   "pkg/run.go::Execute",
+			wantID:   "UNRS::[function]::[Execute]::[pkg/run.go]::[-1]::[-1]",
 			wantName: "Execute",
 		},
 		{
 			name:     "nested type method",
-			id:       "pkg/x.go::Outer.Inner.Do",
+			id:       "NODE::[method]::[Do]::[pkg/x.go]::[25]::[5]::[TypeName:Outer.Inner]",
 			kind:     KindMethod,
-			wantID:   "pkg/x.go::Outer.Inner",
+			wantID:   "UNRS::[type]::[Outer.Inner]::[pkg/x.go]::[-1]::[-1]",
 			wantName: "Inner",
 		},
 		{
 			name:     "top-level function -- no owner",
-			id:       "pkg/x.go::TopLevel",
+			id:       "NODE::[function]::[TopLevel]::[pkg/x.go]::[5]::[0]",
 			kind:     KindFunction,
 			wantID:   "",
 			wantName: "",
 		},
 		{
 			name:     "plain method ID without owner segment",
-			id:       "pkg/x.go::Bare",
+			id:       "NODE::[method]::[Bare]::[pkg/x.go]::[10]::[0]",
 			kind:     KindMethod,
 			wantID:   "",
 			wantName: "",
 		},
 		{
 			name:     "type is never enclosed",
-			id:       "pkg/x.go::SomeType",
+			id:       "NODE::[type]::[SomeType]::[pkg/x.go]::[3]::[0]",
 			kind:     KindType,
 			wantID:   "",
 			wantName: "",
@@ -82,10 +82,13 @@ func TestEnclosingFromID(t *testing.T) {
 
 func TestEnclosingShortName(t *testing.T) {
 	cases := map[string]string{
-		"pkg/x.go::Owner": "Owner",
-		"Outer.Inner":     "Inner",
-		"Plain":           "Plain",
-		"pkg::A.B.C":      "C",
+		// 统一格式下从 Name 字段提取简称
+		"NODE::[type]::[Owner]::[pkg/x.go]::[5]::[0]":            "Owner",
+		"NODE::[type]::[Outer.Inner]::[pkg/x.go]::[3]::[0]":      "Inner",
+		"NODE::[function]::[Plain]::[pkg/x.go]::[1]::[0]":         "Plain",
+		"NODE::[type]::[A.B.C]::[pkg/x.go]::[7]::[0]":             "C",
+		// 非统一格式ID返回空
+		"": "",
 	}
 	for in, want := range cases {
 		if got := EnclosingShortName(in); got != want {
@@ -95,18 +98,18 @@ func TestEnclosingShortName(t *testing.T) {
 }
 
 func TestNodeBrief_Enclosing(t *testing.T) {
-	// A method node surfaces its receiver type in Brief.
-	method := &Node{ID: "pkg/d.go::Decoder.Parse", Kind: KindMethod, Name: "Parse", FilePath: "pkg/d.go"}
+	// 方法节点：含 Class 字段，Brief 应能提取 enclosing 信息
+	method := &Node{ID: "NODE::[method]::[Parse]::[pkg/d.go]::[10]::[5]::[TypeName:Decoder]", Kind: KindMethod, Name: "Parse", FilePath: "pkg/d.go"}
 	b := method.Brief()
 	if b["enclosing"] != "Decoder" {
 		t.Errorf("method Brief enclosing = %v, want Decoder", b["enclosing"])
 	}
-	if b["enclosing_id"] != "pkg/d.go::Decoder" {
-		t.Errorf("method Brief enclosing_id = %v, want pkg/d.go::Decoder", b["enclosing_id"])
+	if b["enclosing_id"] != "UNRS::[type]::[Decoder]::[pkg/d.go]::[-1]::[-1]" {
+		t.Errorf("method Brief enclosing_id = %v, want UNRS::[type]::[Decoder]::[pkg/d.go]::[-1]::[-1]", b["enclosing_id"])
 	}
 
-	// A top-level function has no enclosing key at all.
-	fn := &Node{ID: "pkg/d.go::TopLevel", Kind: KindFunction, Name: "TopLevel", FilePath: "pkg/d.go"}
+	// 顶层函数：无 Class 字段，不应产出 enclosing
+	fn := &Node{ID: "NODE::[function]::[TopLevel]::[pkg/d.go]::[5]::[0]", Kind: KindFunction, Name: "TopLevel", FilePath: "pkg/d.go"}
 	fb := fn.Brief()
 	if _, ok := fb["enclosing"]; ok {
 		t.Error("top-level function Brief should carry no enclosing key")

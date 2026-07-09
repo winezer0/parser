@@ -24,7 +24,7 @@ func NewNodeEmitter(filePath string, fileID string, language string, result *Ext
 // 等价于：
 //
 //	id := BuildNodeID(filePath, startLine, 0, kind, name)
-//	result.Nodes = append(result.Nodes, &Node{
+//	result.AddNode(&Node{
 //	    ID: id, UID: md5(...), Kind: kind, Name: name,
 //	    FilePath: filePath, StartLine: startLine, EndLine: endLine,
 //	    Language: language,
@@ -36,7 +36,7 @@ func (e *NodeEmitter) AddNode(kind NodeKind, name string, startLine, endLine int
 		FilePath: e.FilePath, StartLine: startLine, EndLine: endLine,
 		Language: e.Language, Meta: meta, ArgCount: argCount,
 	}
-	e.Result.Nodes = append(e.Result.Nodes, n)
+	e.Result.AddNode(n)
 	return id
 }
 

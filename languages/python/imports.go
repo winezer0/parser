@@ -302,7 +302,7 @@ func emitImportFromRelative(
 			SourceFile: em.FilePath, Line: line,
 		})
 		toNode := basetypes.MakeToNodeIMPORT(subStem, name, basetypes.ImportTypeModule)
-		toNode.Origin = basetypes.PrefixTypeLocal
+		toNode.Origin = basetypes.OriginLocal
 		toNode.Language = basetypes.LanguagePython
 		toNode.Alias = alias
 		emitImportEdge(toNode, alias)
@@ -320,7 +320,7 @@ func emitImportFromRelative(
 			SourceFile: em.FilePath, Line: line,
 		})
 		toNode := basetypes.MakeToNodeIMPORT(stem, "", basetypes.ImportTypeModule)
-		toNode.Origin = basetypes.PrefixTypeLocal
+		toNode.Origin = basetypes.OriginLocal
 		toNode.Language = basetypes.LanguagePython
 		emitImportEdge(toNode, "")
 	}

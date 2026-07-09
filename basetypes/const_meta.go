@@ -1,6 +1,6 @@
 package basetypes
 
-// Edge元数据统一Key常量，解析器/查询模块统一读写，避免魔法字符串  TODO 需要键名 在HIV决心分类
+// Edge元数据统一Key常量，解析器/查询模块统一读写，避免魔法字符串  TODO 需要键名 将键名常用的允许的值列表也作为固定、常量处理
 const (
 	MetaVia = "via"
 

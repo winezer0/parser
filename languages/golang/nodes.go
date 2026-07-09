@@ -55,9 +55,7 @@ func (h *GoHandler) emitFunction(m prequery.QueryResult, em *basetypes.NodeEmitt
 	scanGoPragmas(src, def.StartLine, node)
 	em.Result.AddNode(node)
 	if v, ok := goFuncSingleReturnLiteral(def.Node, src); ok {
-		em.Result.ConstValues = append(em.Result.ConstValues, basetypes.ConstValue{
-			NodeID: id, FilePath: em.FilePath, Value: v,
-		})
+		em.Result.AddConstValue(&basetypes.ConstValue{NodeID: id, FilePath: em.FilePath, Value: v})
 	}
 	em.Result.AddEdge(&basetypes.Edge{
 		From: em.FileID, To: id, Kind: basetypes.EdgeDefines, SourceFile: em.FilePath, Line: def.StartLine + 1,
@@ -134,9 +132,7 @@ func (h *GoHandler) emitMethod(m prequery.QueryResult, em *basetypes.NodeEmitter
 	scanGoPragmas(src, def.StartLine, node)
 	em.Result.AddNode(node)
 	if v, ok := goFuncSingleReturnLiteral(def.Node, src); ok {
-		em.Result.ConstValues = append(em.Result.ConstValues, basetypes.ConstValue{
-			NodeID: id, FilePath: em.FilePath, Value: v,
-		})
+		em.Result.AddConstValue(&basetypes.ConstValue{NodeID: id, FilePath: em.FilePath, Value: v})
 	}
 	em.Result.AddEdge(&basetypes.Edge{
 		From: em.FileID, To: id, Kind: basetypes.EdgeDefines, SourceFile: em.FilePath, Line: def.StartLine + 1,
@@ -315,17 +311,9 @@ func (h *GoHandler) emitConst(m prequery.QueryResult, em *basetypes.NodeEmitter,
 	})
 	// 提取常量字面量值（字符串、数值）或别名引用
 	if lit, ok := goConstLiteralValue(def.Node, name, src); ok {
-		em.Result.ConstValues = append(em.Result.ConstValues, basetypes.ConstValue{
-			NodeID:   id,
-			FilePath: em.FilePath,
-			Value:    lit,
-		})
+		em.Result.AddConstValue(&basetypes.ConstValue{NodeID: id, FilePath: em.FilePath, Value: lit})
 	} else if ref, ok := goConstRefName(def.Node, name, src); ok {
-		em.Result.ConstValues = append(em.Result.ConstValues, basetypes.ConstValue{
-			NodeID:   id,
-			FilePath: em.FilePath,
-			Value:    ref,
-		})
+		em.Result.AddConstValue(&basetypes.ConstValue{NodeID: id, FilePath: em.FilePath, Value: ref})
 	}
 	// 常量别名链定长点解析：将链式引用解析到最终字面量
 	resolveConstAliasChain(em.Result)

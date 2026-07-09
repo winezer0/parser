@@ -34,7 +34,7 @@ type ExtractionResult struct {
 	// 仅收录右侧为字符串、数字字面量的常量。索引器会将这些数据持久化到
 	// 可查询的常量值附属表中（该数据不存入 gob 格式的元数据块）。
 	// 以常量节点 ID 作为键；若当前语言/文件中不存在字面量常量，则该集合为空。
-	ConstValues []ConstValue
+	ConstValues []*ConstValue
 }
 
 // AddNode 追加单个节点到结果集
@@ -54,7 +54,7 @@ func (r *ExtractionResult) AddEdge(e *Edge) {
 }
 
 // AddConstValue 追加一条常量键值记录
-func (r *ExtractionResult) AddConstValue(c ConstValue) {
+func (r *ExtractionResult) AddConstValue(c *ConstValue) {
 	// 简单校验：节点ID非空才存入，过滤无效数据
 	if c.NodeID == "" {
 		return

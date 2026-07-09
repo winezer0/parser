@@ -120,7 +120,7 @@ func (e *Extractor) Extract(filePath string, src []byte) (*basetypes.ExtractionR
 		EndLine:   int(root.EndPoint().Row) + 1,
 		Language:  e.language,
 	}
-	result.Nodes = append(result.Nodes, fileNode)
+	result.AddNode(fileNode)
 
 	if e.tagsQ != nil {
 		e.extractByTags(root, src, filePath, fileNode, result)

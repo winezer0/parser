@@ -179,9 +179,8 @@ func (h *KtHandler) emitProperty(m prequery.QueryResult, em *basetypes.NodeEmitt
 	// 持久化常量值到 ConstValues
 	if kind == basetypes.KindConstant {
 		if v, ok := kotlinConstLiteralValue(def.Node, src); ok {
-			em.Result.ConstValues = append(em.Result.ConstValues, basetypes.ConstValue{
-				NodeID: id, FilePath: em.FilePath, Value: v,
-			})
+			constValue := &basetypes.ConstValue{NodeID: id, FilePath: em.FilePath, Value: v}
+			em.Result.AddConstValue(constValue)
 		}
 	}
 	if container != nil {

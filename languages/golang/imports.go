@@ -71,9 +71,9 @@ func (h *GoHandler) emitImport(m prequery.QueryResult, em *basetypes.NodeEmitter
 	importToNode := basetypes.MakeToNodeIMPORTWithAlias(importPath, "", basetypes.ImportTypePackage, rawAlias)
 	importToNode.Package = importPath
 	if isExternalGoImport(importPath) {
-		importToNode.Origin = basetypes.PrefixTypeExt
+		importToNode.Origin = basetypes.OriginExt
 	} else {
-		importToNode.Origin = basetypes.PrefixTypeStd
+		importToNode.Origin = basetypes.OriginStd
 	}
 	importEdge := basetypes.MakeEdge(em.FileID, importToNode, basetypes.EdgeImports, em.FilePath, line)
 	importEdge.Alias = rawAlias

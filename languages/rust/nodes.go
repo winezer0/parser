@@ -242,9 +242,7 @@ func (h *RustHandler) emitNamed(m prequery.QueryResult, kind string, em *basetyp
 	// 持久化常量值到 ConstValues
 	if nodeKind == basetypes.KindConstant {
 		if v, ok := rustConstLiteralValue(def.Node, src); ok {
-			em.Result.ConstValues = append(em.Result.ConstValues, basetypes.ConstValue{
-				NodeID: id, FilePath: em.FilePath, Value: v,
-			})
+			em.Result.AddConstValue(&basetypes.ConstValue{NodeID: id, FilePath: em.FilePath, Value: v})
 		}
 	}
 }

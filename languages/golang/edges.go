@@ -288,7 +288,7 @@ func resolveConstAliasChain(result *basetypes.ExtractionResult) {
 	// 构建 NodeID → ConstValue 索引
 	byID := make(map[string]*basetypes.ConstValue, len(result.ConstValues))
 	for i := range result.ConstValues {
-		byID[result.ConstValues[i].NodeID] = &result.ConstValues[i]
+		byID[result.ConstValues[i].NodeID] = result.ConstValues[i]
 	}
 	// 构建 Name → NodeID 索引（同一文件内的常量名查找）
 	nameToID := make(map[string]string)

@@ -237,9 +237,7 @@ func (h *CHandler) emitVar(m prequery.QueryResult, em *basetypes.NodeEmitter, sr
 	// 持久化常量值到 ConstValues
 	if kind == basetypes.KindConstant {
 		if v, ok := cConstLiteralValue(def.Node, src); ok {
-			em.Result.ConstValues = append(em.Result.ConstValues, basetypes.ConstValue{
-				NodeID: id, FilePath: em.FilePath, Value: v,
-			})
+			em.Result.AddConstValue(&basetypes.ConstValue{NodeID: id, FilePath: em.FilePath, Value: v})
 		}
 	}
 }

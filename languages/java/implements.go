@@ -88,7 +88,7 @@ func (h *JavaHandler) emitJavaImplementsEdge(node *sitter.Node, ifaceName, fileP
 	if imp, ok := importsByName[ifaceName]; ok && imp != "" {
 		toNode = basetypes.MakeToNodeIMPORT(imp, "", basetypes.ImportTypeClass)
 		toNode.Package = imp
-		toNode.Origin = basetypes.PrefixTypeExt
+		toNode.Origin = basetypes.OriginExt
 	} else {
 		toNode = basetypes.MakeToNodeTYPE("", ifaceName, "")
 	}

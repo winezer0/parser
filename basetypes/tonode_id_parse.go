@@ -63,7 +63,7 @@ func ParseUnifiedNodeID(id string) ToNode {
 			tn.QualName = valStr
 		case "Package":
 			tn.Package = valStr
-		case "Class":
+		case "TypeName":
 			tn.Class = valStr
 		case "Method":
 			tn.Method = valStr

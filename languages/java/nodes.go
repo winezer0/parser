@@ -188,9 +188,7 @@ func (h *JavaHandler) emitField(m prequery.QueryResult, em *basetypes.NodeEmitte
 	// 持久化常量值到 ConstValues，供索引器查询使用
 	if fieldKind == basetypes.KindConstant {
 		if v, ok := javaStaticFinalStringValue(def.Node, src); ok {
-			em.Result.ConstValues = append(em.Result.ConstValues, basetypes.ConstValue{
-				NodeID: id, FilePath: em.FilePath, Value: v,
-			})
+			em.Result.AddConstValue(&basetypes.ConstValue{NodeID: id, FilePath: em.FilePath, Value: v})
 		}
 	}
 	var typeID string
@@ -224,7 +222,7 @@ func (h *JavaHandler) emitImport(m prequery.QueryResult, em *basetypes.NodeEmitt
 
 	toNode := basetypes.MakeToNodeIMPORT(importPath, "", basetypes.ImportTypePackage)
 	toNode.Package = importPath
-	toNode.Origin = basetypes.PrefixTypeExt
+	toNode.Origin = basetypes.OriginExt
 	em.AddEdge(em.FileID, toNode, basetypes.EdgeImports, line)
 }
 
@@ -278,7 +276,7 @@ func (h *JavaHandler) emitClass(m prequery.QueryResult, em *basetypes.NodeEmitte
 		if imp, ok := importsByName[parent]; ok && imp != "" {
 			toNode = basetypes.MakeToNodeIMPORT(imp, "", basetypes.ImportTypeClass)
 			toNode.Package = imp
-			toNode.Origin = basetypes.PrefixTypeExt
+			toNode.Origin = basetypes.OriginExt
 		} else {
 			toNode = basetypes.MakeToNodeTYPE("", parent, "")
 		}

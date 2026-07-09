@@ -25,6 +25,9 @@ type ToNode struct {
 	Package    string `json:"package,omitempty"`     // 导入包名或完整导入路径
 	Alias      string `json:"alias,omitempty"`       // 绑定级别的本地别名
 
+	// === 节点来源分类 ===
+	Origin string `json:"origin,omitempty"` // 符号来源：local/std/ext/sys/rpc
+
 	// === 参数数量 ===
 	ArgCount *int `json:"arg_count,omitempty"` // 调用实参数量或声明形参数量
 
@@ -45,7 +48,4 @@ type ToNode struct {
 
 	// === 语言标识字段（跨语言调用）===
 	Language string `json:"language,omitempty"` // 目标语言（如 go, python, java）
-
-	// === 节点来源分类 ===
-	Origin string `json:"origin,omitempty"` // 符号来源：local/std/ext/sys/rpc
 }

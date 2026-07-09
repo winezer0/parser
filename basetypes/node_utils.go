@@ -1,67 +1,68 @@
 ﻿package basetypes
 
-import (
-	"strings"
-)
+import "strings"
 
-// EnclosingFromID TODO 需要分析功能原理并进行优化
-// EnclosingFromID 仅通过节点 ID 和类型解析出其所属上级对象，无需访问图谱数据。
-// 该方法适用于 ID 规则中已内嵌所属对象信息的节点类型，对应规则如下：
+// EnclosingFromID 利用统一格式节点ID提取所属上级对象的标识
+// 入参 id 为统一格式（NODE::... 或 UNRS::...）节点标识，通过 ParseUnifiedNodeID 解析
+// 入参 kind 为当前节点的类型标识
 //
-//   - 方法：<文件>::<所属类型>.<方法名> → 上级对象为 <文件>::<所属类型>
-//   - 字段：<文件>::<所属对象>.<字段名> → 上级对象为 <文件>::<所属对象>
-//   - 枚举成员：<文件>::<枚举类型>.<成员名> → 上级对象为 <枚举类型>
-//   - 闭包：<文件>::<上级对象>#closure@N → 上级对象为 <文件>::<上级对象>
+// 对各节点类型的提取策略：
+//   - Method / Field / EnumMember：取 ToNode.Class 作为所属类型名
+//   - Closure：取 ToNode.Class 作为外层函数/类型名
+//   - 其余类型：不适用，两返回值均为空
 //
-// 其余节点类型，或是方法、字段、闭包的 ID 中未包含上级对象片段时，两个返回值均为空。
-// 方法返回的名称为上级对象的简称（路径最后一段名称）。
-//
-// 该接口为独立解析逻辑，供 Node.Brief 方法调用。
-// 若调用方具备图谱查询能力，建议优先使用信息更完整的 EdgeMemberOf 关联边查询，
-// 它可解析出 ID 中未记录的上级对象。
+// 返回 ownerID 为属主对象的统一格式标识（因无属主行/列信息，标记为 UNRS::...）
+// 返回 ownerName 为属主对象的展示用简称（点号分隔路径的最后一段名称）
 func EnclosingFromID(id string, kind NodeKind) (ownerID, ownerName string) {
-	s := id
-	sep := strings.Index(s, "::")
-	if sep < 0 {
-		return "", ""
-	}
-	file, symbol := s[:sep], s[sep+2:]
+	tn := ParseUnifiedNodeID(id)
+
+	// 仅 Method / Field / EnumMember / Closure 具备所属对象
 	switch kind {
-	case KindClosure:
-		// "<enclosing>#closure@<line>" -- the owner is the segment
-		// before the first '#'.
-		if h := strings.IndexByte(symbol, '#'); h > 0 {
-			owner := symbol[:h]
-			return file + "::" + owner, lastIDSegment(owner)
-		}
-		return "", ""
-	case KindMethod, KindField, KindEnumMember:
-		// "<Owner>.<member>" -- the owner is everything before the
-		// last '.'.
-		if dot := strings.LastIndexByte(symbol, '.'); dot > 0 {
-			owner := symbol[:dot]
-			return file + "::" + owner, lastIDSegment(owner)
-		}
-		return "", ""
+	case KindMethod, KindField, KindEnumMember, KindClosure:
 	default:
 		return "", ""
 	}
+
+	if tn.Class == "" {
+		return "", ""
+	}
+
+	// 提取展示用简称（取点号分隔最后一段）
+	ownerName = lastIDSegment(tn.Class)
+
+	// 构造属主节点的统一格式标识
+	// 因不掌握属主的行/列位置，标记为 unresolved
+	ownerTn := ToNode{
+		NodeKind: ownerKindFor(kind),
+		Name:     tn.Class,
+		FilePath: tn.FilePath,
+	}
+	ownerID = ownerTn.EncodeToNode()
+	return
 }
 
-// lastIDSegment 获取标识符中最后一个以点号分隔的片段，也就是对外展示的简称
+// ownerKindFor 根据子节点类型推断属主节点的 NodeKind
+func ownerKindFor(kind NodeKind) NodeKind {
+	if kind == KindClosure {
+		return KindFunction
+	}
+	return KindType
+}
+
+// EnclosingShortName 提取节点ID的展示用简称
+// 通过 ParseUnifiedNodeID 解析统一格式，返回 Name 字段末尾点号后的最后一段
+func EnclosingShortName(id string) string {
+	tn := ParseUnifiedNodeID(id)
+	if tn.Name != "" {
+		return lastIDSegment(tn.Name)
+	}
+	return ""
+}
+
+// lastIDSegment 获取标识符中最后一个以点号分隔的片段，即对外展示的简称
 func lastIDSegment(s string) string {
 	if i := strings.LastIndexByte(s, '.'); i >= 0 {
 		return s[i+1:]
 	}
 	return s
-}
-
-// EnclosingShortName 用于获取所属对象标识或节点ID的展示用简称，
-// 截取内容为以双冒号 `::` 或点号 `.` 分隔的最后一段字符。
-// 适用于仅持有对象ID、未解析出完整节点的场景。
-func EnclosingShortName(s string) string {
-	if i := strings.LastIndex(s, "::"); i >= 0 {
-		s = s[i+2:]
-	}
-	return lastIDSegment(s)
 }

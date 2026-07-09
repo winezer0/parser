@@ -15,17 +15,10 @@ func IsUnresolvedTarget(id string) bool {
 }
 
 // UnresolvedName 提取未解析目标里的原始符号名称
-// 支持两种格式：
-//   - 完整格式：UNRS::[kind]::[name]::[file]::[line]::[col]（通过 ParseUnifiedNodeID）
-//   - 裸格式：UNRS::Name（直接剥离前缀）
+// 通过 ParseUnifiedNodeID 解析统一格式，返回 Name 字段
 func UnresolvedName(id string) string {
 	if strings.HasPrefix(id, UnifiedUnresolvedMarker) {
-		toNode := ParseUnifiedNodeID(id)
-		if toNode.Name != "" {
-			return toNode.Name
-		}
-		// 兜底：裸格式 UNRS::Name，直接剥离前缀 TODO 移除旧版本格式支持
-		return strings.TrimPrefix(id, UnifiedUnresolvedMarker)
+		return ParseUnifiedNodeID(id).Name
 	}
 	return ""
 }
