@@ -180,7 +180,7 @@ func (p *ExtractPipeline) Run(filePath string, src []byte) (*basetypes.Extractio
 		EndLine:   int(root.EndPoint().Row) + 1,
 		Language:  p.handler.Language(),
 	}
-	result.Nodes = append(result.Nodes, fileNode)
+	result.AddNode(fileNode)
 	em := basetypes.NewNodeEmitter(filePath, fileNode.ID, p.handler.Language(), result)
 	ctx := basetypes.NewHandlerCtx()
 
