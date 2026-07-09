@@ -1,4 +1,4 @@
-package java
+﻿package java
 
 import (
 	"strings"
@@ -27,7 +27,7 @@ func (h *JavaHandler) ProcessCalls(root *sitter.Node, src []byte, em *basetypes.
 		toNode := basetypes.MakeToNodeMETH("", "", c.name, "*")
 		toNode.Name = c.name
 		toNode.ArgCount = c.argCount
-		edge := basetypes.MakeEdge(callerID, toNode, basetypes.EdgeCalls, em.FilePath, c.line)
+		edge := basetypes.MakeEdge(callerID, fromUID, toNode, basetypes.EdgeCalls, em.FilePath, c.line)
 		if c.isSelector {
 			if recvType, ok := hc.tenv[c.receiver]; ok {
 				edge.Meta = map[string]any{basetypes.MetaReceiverType: recvType}
@@ -44,7 +44,7 @@ func (h *JavaHandler) ProcessCalls(root *sitter.Node, src []byte, em *basetypes.
 			startToNode := basetypes.MakeToNodeTYPE("", c.tempStartWorkflow, "")
 			startToNode.NodeKind = "workflow"
 			startToNode.ArgCount = c.argCount
-			startEdge := basetypes.MakeEdgeWithMeta(callerID, startToNode, basetypes.EdgeCalls, em.FilePath, c.line, map[string]any{
+			startEdge := basetypes.MakeEdgeWithMeta(callerID, fromUID, startToNode, basetypes.EdgeCalls, em.FilePath, c.line, map[string]any{
 				"via":                      "temporal.start",
 				basetypes.MetaTemporalKind: "workflow",
 				basetypes.MetaTemporalName: c.tempStartWorkflow,
@@ -60,7 +60,7 @@ func (h *JavaHandler) ProcessCalls(root *sitter.Node, src []byte, em *basetypes.
 			signalToNode := basetypes.MakeToNodeMETH("", "", c.name, "*")
 			signalToNode.Name = c.name
 			signalToNode.ArgCount = c.argCount
-			signalEdge := basetypes.MakeEdgeWithMeta(callerID, signalToNode, basetypes.EdgeCalls, em.FilePath, c.line, map[string]any{
+			signalEdge := basetypes.MakeEdgeWithMeta(callerID, fromUID, signalToNode, basetypes.EdgeCalls, em.FilePath, c.line, map[string]any{
 				"via":                      via,
 				basetypes.MetaTemporalKind: c.tempSignalKind,
 				basetypes.MetaTemporalName: c.tempSignalName,

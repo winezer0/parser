@@ -1,4 +1,4 @@
-package rust
+﻿package rust
 
 import (
 	"strings"
@@ -25,13 +25,7 @@ func emitRustDeferredCalls(em *basetypes.NodeEmitter, tenv typeEnv, aliases rust
 			if recvType != "" {
 				methodID := findRustMethodNodeID(methodIndex, recvType, c.name)
 				if methodID != "" {
-					edge := basetypes.MakeEdge(
-						callerID,
-						basetypes.ToNode{ID: methodID, IsResolved: true, ArgCount: rustMethodArgCount(result, methodID)},
-						basetypes.EdgeCalls,
-						filePath,
-						c.line,
-					)
+					edge := basetypes.MakeEdge(callerID, fromUID, basetypes.ToNode{ID: methodID, IsResolved: true, ArgCount: rustMethodArgCount(result, methodID)}, basetypes.EdgeCalls, filePath, c.line)
 					edge.Meta = map[string]any{basetypes.MetaReceiverType: recvType}
 					result.Edges = append(result.Edges, edge)
 					continue
@@ -39,7 +33,7 @@ func emitRustDeferredCalls(em *basetypes.NodeEmitter, tenv typeEnv, aliases rust
 			}
 			toNode := langutils.BuildMemberToNode("*", c.name, basetypes.LanguageRust)
 			toNode.ArgCount = rustArgCountByName(result, c.name)
-			edge := basetypes.MakeEdge(callerID, toNode, basetypes.EdgeCalls, filePath, c.line)
+			edge := basetypes.MakeEdge(callerID, fromUID, toNode, basetypes.EdgeCalls, filePath, c.line)
 			if recvType != "" {
 				edge.Meta = map[string]any{basetypes.MetaReceiverType: recvType}
 			}
@@ -47,13 +41,7 @@ func emitRustDeferredCalls(em *basetypes.NodeEmitter, tenv typeEnv, aliases rust
 			continue
 		}
 		target, meta := buildRustPathCallTarget(result, methodIndex, aliases, c)
-		edge := basetypes.MakeEdge(
-			callerID,
-			target,
-			basetypes.EdgeCalls,
-			filePath,
-			c.line,
-		)
+		edge := basetypes.MakeEdge(callerID, fromUID, target, basetypes.EdgeCalls, filePath, c.line)
 		if len(meta) > 0 {
 			edge.Meta = meta
 		}

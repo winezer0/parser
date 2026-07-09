@@ -1,4 +1,4 @@
-package php
+﻿package php
 
 import (
 	"strings"
@@ -126,29 +126,23 @@ func phpEmitRouteEdges(node *sitter.Node, args *sitter.Node, src []byte, filePat
 		for _, resourceAction := range []string{"index", "create", "store", "show", "edit", "update", "destroy"} {
 			actionNode := langutils.BuildMemberToNode(controller, resourceAction, basetypes.LanguagePHP)
 			actionNode.NodeKind = basetypes.KindMethod
-			result.Edges = append(result.Edges, basetypes.MakeEdgeWithMeta(
-				callerID, actionNode, basetypes.EdgeCalls, filePath, line,
-				map[string]any{
-					"via":                     "laravel.route",
-					basetypes.MetaRouteMethod: method,
-					basetypes.MetaRoutePath:   phpExtractRoutePath(args, src),
-					"controller":              controller,
-				},
-			))
+			result.Edges = append(result.Edges, basetypes.MakeEdgeWithMeta(callerID, fromUID, actionNode, basetypes.EdgeCalls, filePath, line, map[string]any{
+				"via":                     "laravel.route",
+				basetypes.MetaRouteMethod: method,
+				basetypes.MetaRoutePath:   phpExtractRoutePath(args, src),
+				"controller":              controller,
+			}))
 		}
 		return
 	}
 	if callerID != "" {
-		result.Edges = append(result.Edges, basetypes.MakeEdgeWithMeta(
-			callerID, toNode, basetypes.EdgeCalls, filePath, line,
-			map[string]any{
-				"via":                     "laravel.route",
-				basetypes.MetaRouteMethod: routeMethod,
-				basetypes.MetaRoutePath:   phpExtractRoutePath(args, src),
-				"controller":              controller,
-				"action":                  action,
-			},
-		))
+		result.Edges = append(result.Edges, basetypes.MakeEdgeWithMeta(callerID, fromUID, toNode, basetypes.EdgeCalls, filePath, line, map[string]any{
+			"via":                     "laravel.route",
+			basetypes.MetaRouteMethod: routeMethod,
+			basetypes.MetaRoutePath:   phpExtractRoutePath(args, src),
+			"controller":              controller,
+			"action":                  action,
+		}))
 	}
 }
 

@@ -1,4 +1,4 @@
-package rust
+﻿package rust
 
 import (
 	"strings"
@@ -70,9 +70,7 @@ func emitActixRouteAttr(node *sitter.Node, src []byte, filePath string, result *
 	if callerID == "" {
 		return
 	}
-	edge := basetypes.MakeEdge(callerID,
-		basetypes.ToNode{Name: attrName, Language: basetypes.LanguageRust, NodeKind: basetypes.KindMethod, IsResolved: false},
-		basetypes.EdgeCalls, filePath, line)
+	edge := basetypes.MakeEdge(callerID, basetypes.ToNode{Name: attrName, Language: basetypes.LanguageRust, NodeKind: basetypes.KindMethod, IsResolved: false}, basetypes.EdgeCalls, filePath, line, fromUID)
 	edge.Meta = map[string]any{
 		"via":                    "actix.route",
 		basetypes.MetaHTTPMethod: httpMethod,
@@ -95,9 +93,7 @@ func emitActixServerRun(node *sitter.Node, src []byte, filePath string, result *
 	if callerID == "" {
 		return
 	}
-	edge := basetypes.MakeEdge(callerID,
-		basetypes.ToNode{Name: "HttpServer::run", Language: basetypes.LanguageRust, NodeKind: basetypes.KindFunction, IsResolved: false},
-		basetypes.EdgeSpawns, filePath, line)
+	edge := basetypes.MakeEdge(callerID, basetypes.ToNode{Name: "HttpServer::run", Language: basetypes.LanguageRust, NodeKind: basetypes.KindFunction, IsResolved: false}, basetypes.EdgeSpawns, filePath, line, fromUID)
 	edge.Meta = map[string]any{"via": "actix.server"}
 	result.Edges = append(result.Edges, edge)
 }

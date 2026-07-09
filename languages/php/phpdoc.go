@@ -1,4 +1,4 @@
-package php
+﻿package php
 
 import (
 	"bytes"
@@ -149,18 +149,10 @@ func emitPHPDocCallableTypeEdges(node *sitter.Node, src []byte, filePath string,
 		if p.typ == "" {
 			continue
 		}
-		result.Edges = append(result.Edges, basetypes.MakeEdge(
-			ownerID,
-			langutils.BuildSymbolToNode(p.typ, basetypes.LanguagePHP, basetypes.KindType),
-			basetypes.EdgeTypedAs, filePath, line,
-		))
+		result.Edges = append(result.Edges, basetypes.MakeEdge(ownerID, fromUID, langutils.BuildSymbolToNode(p.typ, basetypes.LanguagePHP, basetypes.KindType), basetypes.EdgeTypedAs, filePath, line))
 	}
 	if pinfo.returnType != "" {
-		result.Edges = append(result.Edges, basetypes.MakeEdge(
-			ownerID,
-			langutils.BuildSymbolToNode(pinfo.returnType, basetypes.LanguagePHP, basetypes.KindType),
-			basetypes.EdgeReferences, filePath, line,
-		))
+		result.Edges = append(result.Edges, basetypes.MakeEdge(ownerID, langutils.BuildSymbolToNode(pinfo.returnType, basetypes.LanguagePHP, basetypes.KindType), basetypes.EdgeReferences, filePath, line, fromUID))
 	}
 }
 
@@ -173,10 +165,6 @@ func emitPHPDocPropertyTypeEdge(node *sitter.Node, src []byte, filePath string, 
 	}
 	pinfo := parsePHPDoc(doc)
 	if pinfo.varType != "" {
-		result.Edges = append(result.Edges, basetypes.MakeEdge(
-			ownerID,
-			langutils.BuildSymbolToNode(pinfo.varType, basetypes.LanguagePHP, basetypes.KindType),
-			basetypes.EdgeTypedAs, filePath, startLine+1,
-		))
+		result.Edges = append(result.Edges, basetypes.MakeEdge(ownerID, langutils.BuildSymbolToNode(pinfo.varType, basetypes.LanguagePHP, basetypes.KindType), basetypes.EdgeTypedAs, filePath, startLine+1, fromUID))
 	}
 }

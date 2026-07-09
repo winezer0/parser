@@ -1,4 +1,4 @@
-package rust
+﻿package rust
 
 import (
 	"strings"
@@ -68,9 +68,7 @@ func emitAxumRouteEdge(node *sitter.Node, src []byte, filePath string, result *b
 	if handler != "" {
 		meta[basetypes.MetaHandler] = handler
 	}
-	edge := basetypes.MakeEdge(callerID,
-		basetypes.ToNode{Name: methodName, Language: basetypes.LanguageRust, NodeKind: basetypes.KindMethod, IsResolved: false},
-		basetypes.EdgeCalls, filePath, line)
+	edge := basetypes.MakeEdge(callerID, fromUID, basetypes.ToNode{Name: methodName, Language: basetypes.LanguageRust, NodeKind: basetypes.KindMethod, IsResolved: false}, basetypes.EdgeCalls, filePath, line)
 	edge.Meta = meta
 	result.Edges = append(result.Edges, edge)
 }

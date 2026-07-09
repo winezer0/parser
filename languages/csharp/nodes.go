@@ -1,4 +1,4 @@
-package csharp
+﻿package csharp
 
 import (
 	"strings"
@@ -217,7 +217,7 @@ func (h *CSharpHandler) emitUsing(m prequery.QueryResult, em *basetypes.NodeEmit
 	})
 	em.AddEdge(em.FileID, basetypes.ToNode{ID: importID, IsResolved: true}, basetypes.EdgeContains, line)
 	toNode := buildCSharpImportToNode(info)
-	edge := basetypes.MakeEdge(em.FileID, toNode, basetypes.EdgeImports, em.FilePath, line)
+	edge := basetypes.MakeEdge(em.FileID, fromUID, toNode, basetypes.EdgeImports, em.FilePath, line)
 	if info.alias != "" {
 		edge.Alias = info.alias
 	}
@@ -259,6 +259,6 @@ func (h *CSharpHandler) emitContainerTypeRelations(node *sitter.Node, src []byte
 			toKind = basetypes.KindInterface
 		}
 		toNode := langutils.BuildSymbolToNode(name, basetypes.LanguageCSharp, toKind)
-		result.Edges = append(result.Edges, basetypes.MakeEdge(fromID, toNode, edgeKind, filePath, int(baseList.StartPoint().Row)+1))
+		result.Edges = append(result.Edges, basetypes.MakeEdge(fromID, fromUID, toNode, edgeKind, filePath, int(baseList.StartPoint().Row)+1))
 	}
 }

@@ -1,4 +1,4 @@
-package golang
+﻿package golang
 
 import (
 	"strings"
@@ -189,7 +189,7 @@ func emitGoValueIdents(valueIdents []goDeferredValueIdent, funcRanges []langutil
 				break
 			}
 		}
-		edge := basetypes.MakeEdge(callerID, toNode, basetypes.EdgeReads, filePath, v.line)
+		edge := basetypes.MakeEdge(callerID, toNode, basetypes.EdgeReads, filePath, v.line, fromUID)
 		result.Edges = append(result.Edges, edge)
 	}
 }
@@ -210,7 +210,7 @@ func emitGoWrites(writes []goDeferredValueSel, funcRanges []langutils.FuncRange,
 			NodeKind:   basetypes.KindField,
 			PrefixType: basetypes.PrefixTypeLocal,
 		}
-		edge := basetypes.MakeEdgeWithMeta(callerID, toNode, w.kind, filePath, w.line, meta)
+		edge := basetypes.MakeEdgeWithMeta(callerID, fromUID, toNode, w.kind, filePath, w.line, meta)
 		result.Edges = append(result.Edges, edge)
 	}
 }
@@ -305,7 +305,7 @@ func (h *GoHandler) ProcessCalls(root *tsitter.Node, src []byte, em *basetypes.N
 				NodeKind: basetypes.KindMethod, PrefixType: basetypes.PrefixTypeExt,
 				ArgCount: langutils.CountFieldNamedChildren(c.callNode, "arguments"),
 			}
-			edge := basetypes.MakeEdge(callerID, toNode, basetypes.EdgeCalls, em.FilePath, c.line)
+			edge := basetypes.MakeEdge(callerID, toNode, basetypes.EdgeCalls, em.FilePath, c.line, fromUID)
 			edge.Meta = map[string]any{"via": "grpc.stub", basetypes.MetaGRPCService: svc, basetypes.MetaGRPCMethod: c.method}
 			stampGoReturnUsage(edge, c, callerID, src, paramNamesByFunc)
 			em.Result.Edges = append(em.Result.Edges, edge)

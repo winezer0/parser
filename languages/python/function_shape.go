@@ -1,4 +1,4 @@
-package python
+﻿package python
 
 import (
 	"strings"
@@ -144,7 +144,7 @@ func emitPyParamTypeEdge(paramID string, param *sitter.Node, src []byte, filePat
 		typeName = basetypes.TypeNameAny
 	}
 	toNode := basetypes.MakeToNodeTYPE("", typeName, "")
-	edge := basetypes.MakeEdge(paramID, toNode, basetypes.EdgeTypedAs, filePath, line)
+	edge := basetypes.MakeEdge(paramID, fromUID, toNode, basetypes.EdgeTypedAs, filePath, line)
 	edge.Origin = basetypes.OriginASTInferred
 	result.Edges = append(result.Edges, edge)
 }
@@ -173,7 +173,7 @@ func emitPyReturnEdges(ownerID, returnType, filePath string, line int, result *b
 			return
 		}
 		toNode := basetypes.MakeToNodeTYPE("", rt, "")
-		edge := basetypes.MakeEdge(ownerID, toNode, basetypes.EdgeReturns, filePath, line)
+		edge := basetypes.MakeEdge(ownerID, fromUID, toNode, basetypes.EdgeReturns, filePath, line)
 		edge.Origin = basetypes.OriginASTInferred
 		result.Edges = append(result.Edges, edge)
 		return
@@ -184,7 +184,7 @@ func emitPyReturnEdges(ownerID, returnType, filePath string, line int, result *b
 			continue
 		}
 		toNode := basetypes.MakeToNodeTYPE("", rt, "")
-		edge := basetypes.MakeEdge(ownerID, toNode, basetypes.EdgeReturns, filePath, line)
+		edge := basetypes.MakeEdge(ownerID, fromUID, toNode, basetypes.EdgeReturns, filePath, line)
 		edge.Origin = basetypes.OriginASTInferred
 		edge.Meta = map[string]any{basetypes.MetaPosition: i}
 		result.Edges = append(result.Edges, edge)
@@ -226,7 +226,7 @@ func emitPyGenericParamNodes(ownerID string, funcNode *sitter.Node, src []byte, 
 		// typed_as 边：Python 泛型参数无显式约束语法（PEP-695 仅声明名称），
 		// 统一兜底为 TypeNameAny，保证每个泛型参数都有类型边
 		toNodeGP := basetypes.MakeToNodeTYPE("", basetypes.TypeNameAny, "")
-		edgeGP := basetypes.MakeEdge(gpID, toNodeGP, basetypes.EdgeTypedAs, filePath, line)
+		edgeGP := basetypes.MakeEdge(gpID, fromUID, toNodeGP, basetypes.EdgeTypedAs, filePath, line)
 		edgeGP.Origin = basetypes.OriginASTInferred
 		result.Edges = append(result.Edges, edgeGP)
 	}

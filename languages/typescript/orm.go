@@ -1,4 +1,4 @@
-package typescript
+﻿package typescript
 
 import (
 	"regexp"
@@ -53,7 +53,7 @@ func detectTypeScriptORMModel(classNode *sitter.Node, src []byte, classID string
 	if source != "" {
 		meta[basetypes.MetaSourceAttr] = source
 	}
-	edge := basetypes.MakeEdge(classID, basetypes.ToNode{ID: tableID, IsResolved: true}, basetypes.EdgeModelsTable, filePath, startLine)
+	edge := basetypes.MakeEdge(classID, fromUID, basetypes.ToNode{ID: tableID, IsResolved: true}, basetypes.EdgeModelsTable, filePath, startLine)
 	edge.Origin = basetypes.OriginASTResolved
 	edge.Meta = meta
 	result.Edges = append(result.Edges, edge)

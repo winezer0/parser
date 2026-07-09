@@ -1,4 +1,4 @@
-package c_lang
+﻿package c_lang
 
 import (
 	"strings"
@@ -194,12 +194,9 @@ func (h *CHandler) emitInclude(m prequery.QueryResult, em *basetypes.NodeEmitter
 		FilePath: em.FilePath, StartLine: line, EndLine: line, Language: basetypes.LanguageC,
 		Meta: map[string]any{basetypes.MetaPath: includePath, basetypes.MetaIsExternal: !strings.HasPrefix(includePath, ".")},
 	})
-	em.Result.Edges = append(em.Result.Edges, basetypes.MakeEdge(em.FileID, basetypes.ToNode{ID: importID, IsResolved: true}, basetypes.EdgeContains, em.FilePath, line))
+	em.Result.Edges = append(em.Result.Edges, basetypes.MakeEdge(em.FileID, fromUID, basetypes.ToNode{ID: importID, IsResolved: true}, basetypes.EdgeContains, em.FilePath, line))
 	toNode := langutils.BuildImportToNode(includePath, basetypes.LanguageC, importType)
-	em.Result.Edges = append(em.Result.Edges, basetypes.MakeEdgeWithMeta(
-		em.FileID, toNode, basetypes.EdgeImports, em.FilePath, line,
-		map[string]any{basetypes.MetaIncludeKind: importType},
-	))
+	em.Result.Edges = append(em.Result.Edges, basetypes.MakeEdgeWithMeta(em.FileID, fromUID, toNode, basetypes.EdgeImports, em.FilePath, line, map[string]any{basetypes.MetaIncludeKind: importType}))
 }
 
 // emitMacro 发射宏节点

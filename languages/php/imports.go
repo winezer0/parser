@@ -1,4 +1,4 @@
-package php
+﻿package php
 
 import (
 	"strings"
@@ -77,11 +77,11 @@ func (h *PhpHandler) emitPHPImport(filePath string, fileNode *basetypes.Node, re
 		meta["alias"] = alias
 	}
 	result.Nodes = append(result.Nodes, &basetypes.Node{ID: importID, Kind: basetypes.KindImport, Name: displayName, FilePath: filePath, StartLine: line, EndLine: line, Language: basetypes.LanguagePHP, Meta: meta})
-	result.Edges = append(result.Edges, basetypes.MakeEdge(fileNode.ID, basetypes.ToNode{ID: importID, IsResolved: true}, basetypes.EdgeContains, filePath, line))
+	result.Edges = append(result.Edges, basetypes.MakeEdge(fileNode.ID, fromUID, basetypes.ToNode{ID: importID, IsResolved: true}, basetypes.EdgeContains, filePath, line))
 	importToNode := langutils.BuildImportToNode(fullPath, basetypes.LanguagePHP, importType)
 	importToNode.Name = importedName
 	importToNode.Alias = alias
-	importEdge := basetypes.MakeEdge(fileNode.ID, importToNode, basetypes.EdgeImports, filePath, line)
+	importEdge := basetypes.MakeEdge(fileNode.ID, fromUID, importToNode, basetypes.EdgeImports, filePath, line)
 	importEdge.Alias = alias
 	result.Edges = append(result.Edges, importEdge)
 }
@@ -130,7 +130,7 @@ func (h *PhpHandler) extractRequireInclude(node *sitter.Node, src []byte, em *ba
 		FilePath: em.FilePath, StartLine: line, EndLine: line, Language: basetypes.LanguagePHP,
 		Meta: map[string]any{basetypes.MetaPath: path, basetypes.MetaIsExternal: !strings.HasPrefix(path, ".")},
 	})
-	em.Result.Edges = append(em.Result.Edges, basetypes.MakeEdge(em.FileID, basetypes.ToNode{ID: importID, IsResolved: true}, basetypes.EdgeContains, em.FilePath, line))
+	em.Result.Edges = append(em.Result.Edges, basetypes.MakeEdge(em.FileID, fromUID, basetypes.ToNode{ID: importID, IsResolved: true}, basetypes.EdgeContains, em.FilePath, line))
 	em.Result.Edges = append(em.Result.Edges, &basetypes.Edge{
 		From: em.FileID, To: basetypes.MakeToNodeIMPORT(path, basetypes.LanguagePHP, "include").ToNodeID(),
 		Kind: basetypes.EdgeImports, SourceFile: em.FilePath, Line: line,

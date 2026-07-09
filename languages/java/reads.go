@@ -1,4 +1,4 @@
-package java
+﻿package java
 
 import (
 	"strings"
@@ -94,7 +94,7 @@ func emitJavaReadWriteEdge(node *sitter.Node, src []byte, filePath string, resul
 		return
 	}
 	toNode := basetypes.ToNode{ID: fieldID, IsResolved: true}
-	edge := basetypes.MakeEdge(callerID, toNode, kind, filePath, int(node.StartPoint().Row)+1)
+	edge := basetypes.MakeEdge(callerID, toNode, kind, filePath, int(node.StartPoint().Row)+1, fromUID)
 	edge.Meta = map[string]any{basetypes.MetaReceiverType: recvType}
 	result.Edges = append(result.Edges, edge)
 }

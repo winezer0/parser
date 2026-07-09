@@ -1,4 +1,4 @@
-package golang
+﻿package golang
 
 import (
 	"strings"
@@ -75,7 +75,7 @@ func (h *GoHandler) emitImport(m prequery.QueryResult, em *basetypes.NodeEmitter
 	} else {
 		importToNode.PrefixType = basetypes.PrefixTypeStd
 	}
-	importEdge := basetypes.MakeEdge(em.FileID, importToNode, basetypes.EdgeImports, em.FilePath, line)
+	importEdge := basetypes.MakeEdge(em.FileID, fromUID, importToNode, basetypes.EdgeImports, em.FilePath, line)
 	importEdge.Alias = rawAlias
 	em.Result.Edges = append(em.Result.Edges, importEdge)
 

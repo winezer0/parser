@@ -1,4 +1,4 @@
-package php
+﻿package php
 
 import (
 	"strings"
@@ -32,7 +32,7 @@ func (h *PhpHandler) extractPhpExtends(classNode *sitter.Node, src []byte, fileP
 				if parentName == "" {
 					return
 				}
-				result.Edges = append(result.Edges, basetypes.MakeEdge(classID, langutils.BuildSymbolToNode(parentName, basetypes.LanguagePHP, basetypes.KindType), basetypes.EdgeExtends, filePath, int(classNode.StartPoint().Row)+1))
+				result.Edges = append(result.Edges, basetypes.MakeEdge(classID, fromUID, langutils.BuildSymbolToNode(parentName, basetypes.LanguagePHP, basetypes.KindType), basetypes.EdgeExtends, filePath, int(classNode.StartPoint().Row)+1))
 				return
 			}
 		}
@@ -62,7 +62,7 @@ func (h *PhpHandler) extractPhpImplements(classNode *sitter.Node, src []byte, fi
 				if ifaceName == "" {
 					continue
 				}
-				result.Edges = append(result.Edges, basetypes.MakeEdge(classID, langutils.BuildSymbolToNode(ifaceName, basetypes.LanguagePHP, basetypes.KindInterface), basetypes.EdgeImplements, filePath, int(classNode.StartPoint().Row)+1))
+				result.Edges = append(result.Edges, basetypes.MakeEdge(classID, langutils.BuildSymbolToNode(ifaceName, basetypes.LanguagePHP, basetypes.KindInterface), basetypes.EdgeImplements, filePath, int(classNode.StartPoint().Row)+1, fromUID))
 			}
 		}
 	}

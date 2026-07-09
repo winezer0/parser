@@ -1,4 +1,4 @@
-package kotlin
+﻿package kotlin
 
 import (
 	"strings"
@@ -119,18 +119,13 @@ func emitSpringRouteEdge(ann *sitter.Node, annName string, src []byte, filePath 
 	if routePath != "" {
 		mapping = annName + "(" + routePath + ")"
 	}
-	result.Edges = append(result.Edges, basetypes.MakeEdgeWithMeta(
-		callerID,
-		basetypes.ToNode{Name: methodName, Language: basetypes.LanguageKotlin, NodeKind: basetypes.KindMethod, IsResolved: false},
-		basetypes.EdgeCalls, filePath, line,
-		map[string]any{
-			"via":                    "spring.mvc",
-			basetypes.MetaHTTPMethod: httpMethod,
-			basetypes.MetaRoutePath:  routePath,
-			"mapping":                mapping,
-			basetypes.MetaHandler:    methodName,
-		},
-	))
+	result.Edges = append(result.Edges, basetypes.MakeEdgeWithMeta(callerID, fromUID, basetypes.ToNode{Name: methodName, Language: basetypes.LanguageKotlin, NodeKind: basetypes.KindMethod, IsResolved: false}, basetypes.EdgeCalls, filePath, line, map[string]any{
+		"via":                    "spring.mvc",
+		basetypes.MetaHTTPMethod: httpMethod,
+		basetypes.MetaRoutePath:  routePath,
+		"mapping":                mapping,
+		basetypes.MetaHandler:    methodName,
+	}))
 }
 
 // findSpringAnnotatedMethod 查找注解所属的方法节点
@@ -204,16 +199,11 @@ func emitSpringInjectEdge(ann *sitter.Node, src []byte, filePath string, result 
 	if callerID == "" {
 		return
 	}
-	result.Edges = append(result.Edges, basetypes.MakeEdgeWithMeta(
-		callerID,
-		basetypes.ToNode{Name: fieldName, Language: basetypes.LanguageKotlin, NodeKind: basetypes.KindField, IsResolved: false},
-		basetypes.EdgeConsumes, filePath, line,
-		map[string]any{
-			"via":                 "spring.di",
-			basetypes.MetaDIToken: fieldName,
-			"injection":           "field",
-		},
-	))
+	result.Edges = append(result.Edges, basetypes.MakeEdgeWithMeta(callerID, fromUID, basetypes.ToNode{Name: fieldName, Language: basetypes.LanguageKotlin, NodeKind: basetypes.KindField, IsResolved: false}, basetypes.EdgeConsumes, filePath, line, map[string]any{
+		"via":                 "spring.di",
+		basetypes.MetaDIToken: fieldName,
+		"injection":           "field",
+	}))
 }
 
 // emitSpringEntityMeta 标记 Spring Data 实体

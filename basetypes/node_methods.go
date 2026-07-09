@@ -1,6 +1,6 @@
-package basetypes
+﻿package basetypes
 
-// Brief 方法返回精简版节点数据，仅保留列表展示所需字段。
+// Brief 方法返回精简版节点数据，仅保留列表展示所需字段。 TODO Brief 好像没用 可以移除
 func (n *Node) Brief() map[string]any {
 	b := map[string]any{
 		"id":         n.ID,
@@ -80,13 +80,4 @@ func (n *Node) Brief() map[string]any {
 		b["absolute_file_path"] = n.AbsoluteFilePath
 	}
 	return b
-}
-
-// IsProxyNode 判断当前节点是否为跨服务代理边节点
-// 该判断依据节点结构体字段实现，而非节点ID格式；
-// 与 IsStub（判断标准库/内置/外部模块存根节点）逻辑相互独立。
-// 代理节点归属 remote:<slug>~ 来源命名空间，存根节点识别逻辑无法识别此类节点。
-// 代理节点不参与图统计、BM25检索、社区聚类、各类分析器运算，也不会持久化到持久化存储。
-func (n *Node) IsProxyNode() bool {
-	return n != nil && n.Stub && n.Origin != ""
 }

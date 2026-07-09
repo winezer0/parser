@@ -1,4 +1,4 @@
-package langspec
+﻿package langspec
 
 import (
 	"bytes"
@@ -67,13 +67,7 @@ func (e *RegexChunkerExtractor) Extract(filePath string, src []byte) (*basetypes
 				Language:  e.language,
 			}
 			result.Nodes = append(result.Nodes, node)
-			result.Edges = append(result.Edges, basetypes.MakeEdge(
-				filePath,
-				basetypes.ToNode{ID: id, IsResolved: true},
-				basetypes.EdgeDefines,
-				filePath,
-				startLine,
-			))
+			result.Edges = append(result.Edges, basetypes.MakeEdge(filePath, fromUID, basetypes.ToNode{ID: id, IsResolved: true}, basetypes.EdgeDefines, filePath, startLine))
 		}
 	}
 	return result, nil

@@ -1,4 +1,4 @@
-package java
+﻿package java
 
 import (
 	"github.com/winezer0/parser/basetypes"
@@ -64,7 +64,7 @@ func emitJavaFieldEdges(accesses []javaDeferredFieldAccess, funcRanges []funcRan
 		if fa.isWrite() {
 			kind = basetypes.EdgeWrites
 		}
-		edge := basetypes.MakeEdge(callerID, toNode, kind, filePath, fa.line)
+		edge := basetypes.MakeEdge(callerID, toNode, kind, filePath, fa.line, fromUID)
 		edge.Meta = map[string]any{basetypes.MetaReceiverType: recvType}
 		result.Edges = append(result.Edges, edge)
 	}

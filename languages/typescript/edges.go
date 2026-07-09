@@ -1,4 +1,4 @@
-package typescript
+﻿package typescript
 
 import (
 	"strings"
@@ -95,10 +95,10 @@ func emitTSClauseTargets(clause string, kind basetypes.EdgeKind, filePath string
 		}
 		to := basetypes.BuildNodeID(filePath, line, 0, basetypes.KindType, name)
 		if !isTSNodeDefined(result, to) {
-			result.Edges = append(result.Edges, basetypes.MakeEdge(fromID, langutils.BuildSymbolToNode(name, basetypes.LanguageTypeScript, basetypes.KindType), kind, filePath, line))
+			result.Edges = append(result.Edges, basetypes.MakeEdge(fromID, langutils.BuildSymbolToNode(name, basetypes.LanguageTypeScript, basetypes.KindType), kind, filePath, line, fromUID))
 			continue
 		}
-		result.Edges = append(result.Edges, basetypes.MakeEdge(fromID, basetypes.ToNode{ID: to, IsResolved: true}, kind, filePath, line))
+		result.Edges = append(result.Edges, basetypes.MakeEdge(fromID, basetypes.ToNode{ID: to, IsResolved: true}, kind, filePath, line, fromUID))
 	}
 }
 
@@ -152,7 +152,7 @@ func emitTSMethodAnnotationEdges(methodNode *sitter.Node, ownerID string, em *ba
 							continue
 						}
 						seen[edgeID] = true
-						em.Result.Edges = append(em.Result.Edges, basetypes.MakeEdge(ownerID, langutils.BuildSymbolToNode(name, basetypes.LanguageTypeScript, basetypes.KindType), basetypes.EdgeAnnotated, em.FilePath, int(sub.StartPoint().Row)+1))
+						em.Result.Edges = append(em.Result.Edges, basetypes.MakeEdge(ownerID, langutils.BuildSymbolToNode(name, basetypes.LanguageTypeScript, basetypes.KindType), basetypes.EdgeAnnotated, em.FilePath, int(sub.StartPoint().Row)+1, fromUID))
 					}
 					break
 				}
@@ -164,7 +164,7 @@ func emitTSMethodAnnotationEdges(methodNode *sitter.Node, ownerID string, em *ba
 						continue
 					}
 					seen[edgeID] = true
-					em.Result.Edges = append(em.Result.Edges, basetypes.MakeEdge(ownerID, langutils.BuildSymbolToNode(name, basetypes.LanguageTypeScript, basetypes.KindType), basetypes.EdgeAnnotated, em.FilePath, int(sub.StartPoint().Row)+1))
+					em.Result.Edges = append(em.Result.Edges, basetypes.MakeEdge(ownerID, langutils.BuildSymbolToNode(name, basetypes.LanguageTypeScript, basetypes.KindType), basetypes.EdgeAnnotated, em.FilePath, int(sub.StartPoint().Row)+1, fromUID))
 				}
 			}
 		}
@@ -190,7 +190,7 @@ func emitTSAnnotationEdges(decorators []*sitter.Node, ownerID string, em *basety
 			continue
 		}
 		seen[edgeID] = true
-		result.Edges = append(result.Edges, basetypes.MakeEdge(ownerID, langutils.BuildSymbolToNode(name, basetypes.LanguageTypeScript, basetypes.KindType), basetypes.EdgeAnnotated, filePath, int(dec.StartPoint().Row)+1))
+		result.Edges = append(result.Edges, basetypes.MakeEdge(ownerID, langutils.BuildSymbolToNode(name, basetypes.LanguageTypeScript, basetypes.KindType), basetypes.EdgeAnnotated, filePath, int(dec.StartPoint().Row)+1, fromUID))
 	}
 }
 

@@ -1,4 +1,4 @@
-package typescript
+﻿package typescript
 
 import (
 	"github.com/winezer0/parser/basetypes"
@@ -144,7 +144,7 @@ func emitInjectFromDecorator(dec *sitter.Node, src []byte, classID string, fileP
 		return
 	}
 	seenInject[tok] = struct{}{}
-	edge := basetypes.MakeEdge(classID, langutils.BuildSymbolToNode(tok, basetypes.LanguageTypeScript, basetypes.KindType), basetypes.EdgeConsumes, filePath, int(dec.StartPoint().Row)+1)
+	edge := basetypes.MakeEdge(classID, langutils.BuildSymbolToNode(tok, basetypes.LanguageTypeScript, basetypes.KindType), basetypes.EdgeConsumes, filePath, int(dec.StartPoint().Row)+1, fromUID)
 	edge.Meta = map[string]any{basetypes.MetaDIToken: tok, "via": "@Inject"}
 	result.Edges = append(result.Edges, edge)
 }
@@ -183,7 +183,7 @@ func emitProvidersFromObject(config *sitter.Node, src []byte, classID string, fi
 			continue
 		}
 		if concrete := objectFieldIdentifier(entry, src, "useClass"); concrete != "" {
-			edge := basetypes.MakeEdge(classID, langutils.BuildSymbolToNode(concrete, basetypes.LanguageTypeScript, basetypes.KindType), basetypes.EdgeProvides, filePath, int(entry.StartPoint().Row)+1)
+			edge := basetypes.MakeEdge(classID, langutils.BuildSymbolToNode(concrete, basetypes.LanguageTypeScript, basetypes.KindType), basetypes.EdgeProvides, filePath, int(entry.StartPoint().Row)+1, fromUID)
 			edge.Meta = map[string]any{basetypes.MetaProvidesFor: abstract, basetypes.MetaBinding: "useClass", basetypes.MetaOrigin: originTag}
 			result.Edges = append(result.Edges, edge)
 			continue
@@ -192,7 +192,7 @@ func emitProvidersFromObject(config *sitter.Node, src []byte, classID string, fi
 			if objectFieldValue(entry, src, variant) == nil {
 				continue
 			}
-			edge := basetypes.MakeEdge(classID, langutils.BuildSymbolToNode(abstract, basetypes.LanguageTypeScript, basetypes.KindType), basetypes.EdgeProvides, filePath, int(entry.StartPoint().Row)+1)
+			edge := basetypes.MakeEdge(classID, langutils.BuildSymbolToNode(abstract, basetypes.LanguageTypeScript, basetypes.KindType), basetypes.EdgeProvides, filePath, int(entry.StartPoint().Row)+1, fromUID)
 			edge.Meta = map[string]any{basetypes.MetaDIToken: abstract, basetypes.MetaBinding: variant, basetypes.MetaOrigin: originTag}
 			result.Edges = append(result.Edges, edge)
 			break
@@ -228,7 +228,7 @@ func emitDispatchFromDecorator(dec *sitter.Node, src []byte, methodID string, fi
 		argClass := arg.Content(src)
 		toNode := langutils.BuildMemberToNode("*", entryMethod, basetypes.LanguageTypeScript)
 		toNode.ArgCount = argCount
-		edge := basetypes.MakeEdge(methodID, toNode, basetypes.EdgeCalls, filePath, int(dec.StartPoint().Row)+1)
+		edge := basetypes.MakeEdge(methodID, toNode, basetypes.EdgeCalls, filePath, int(dec.StartPoint().Row)+1, fromUID)
 		edge.Meta = map[string]any{basetypes.MetaReceiverType: argClass, basetypes.MetaDispatchDecorator: decoratorName}
 		result.Edges = append(result.Edges, edge)
 	}

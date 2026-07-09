@@ -1,4 +1,4 @@
-package typescript
+﻿package typescript
 
 import (
 	"github.com/winezer0/parser/basetypes"
@@ -24,7 +24,7 @@ func (h *TSHandler) ProcessCalls(root *sitter.Node, src []byte, em *basetypes.No
 		if c.isNew {
 			toNode := langutils.BuildSymbolToNode(c.name, basetypes.LanguageTypeScript, basetypes.KindType)
 			toNode.ArgCount = c.argCount
-			edge := basetypes.MakeEdge(callerID, toNode, basetypes.EdgeCalls, em.FilePath, c.line)
+			edge := basetypes.MakeEdge(callerID, toNode, basetypes.EdgeCalls, em.FilePath, c.line, fromUID)
 			edge.Meta = map[string]any{basetypes.MetaIsConstructor: true}
 			em.Result.Edges = append(em.Result.Edges, edge)
 			continue
@@ -32,22 +32,22 @@ func (h *TSHandler) ProcessCalls(root *sitter.Node, src []byte, em *basetypes.No
 		if !c.isMember {
 			toNode := langutils.BuildSymbolToNode(c.name, basetypes.LanguageTypeScript, basetypes.KindFunction)
 			toNode.ArgCount = c.argCount
-			em.Result.Edges = append(em.Result.Edges, basetypes.MakeEdge(callerID, toNode, basetypes.EdgeCalls, em.FilePath, c.line))
+			em.Result.Edges = append(em.Result.Edges, basetypes.MakeEdge(callerID, toNode, basetypes.EdgeCalls, em.FilePath, c.line, fromUID))
 			continue
 		}
 		if module := langutils.DetectRNNativeModule(c.receiver, rnVars); module != "" {
-			edge := basetypes.MakeEdge(callerID, basetypes.ToNode{Name: c.method, TypeName: module, Language: basetypes.LanguageTypeScript, NodeKind: basetypes.KindMethod, IsResolved: false, ArgCount: c.argCount, Meta: map[string]any{basetypes.MetaBridge: "rn"}}, basetypes.EdgeCalls, em.FilePath, c.line)
+			edge := basetypes.MakeEdge(callerID, basetypes.ToNode{Name: c.method, TypeName: module, Language: basetypes.LanguageTypeScript, NodeKind: basetypes.KindMethod, IsResolved: false, ArgCount: c.argCount, Meta: map[string]any{basetypes.MetaBridge: "rn"}}, basetypes.EdgeCalls, em.FilePath, c.line, fromUID)
 			edge.Meta = map[string]any{"via": langutils.RNNativeVia, basetypes.MetaRNModule: module, basetypes.MetaRNMethod: c.method}
 			em.Result.Edges = append(em.Result.Edges, edge)
 			continue
 		}
 		if importPath, ok := hc.imports[c.receiver]; ok {
-			em.Result.Edges = append(em.Result.Edges, basetypes.MakeEdge(callerID, basetypes.ToNode{Name: c.method, ImportPath: importPath, ImportType: basetypes.ImportTypeModule, Language: basetypes.LanguageTypeScript, NodeKind: basetypes.KindMethod, IsResolved: false, ArgCount: c.argCount}, basetypes.EdgeCalls, em.FilePath, c.line))
+			em.Result.Edges = append(em.Result.Edges, basetypes.MakeEdge(callerID, basetypes.ToNode{Name: c.method, ImportPath: importPath, ImportType: basetypes.ImportTypeModule, Language: basetypes.LanguageTypeScript, NodeKind: basetypes.KindMethod, IsResolved: false, ArgCount: c.argCount}, basetypes.EdgeCalls, em.FilePath, c.line, fromUID))
 			continue
 		}
 		toNode := langutils.BuildMemberToNode("*", c.method, basetypes.LanguageTypeScript)
 		toNode.ArgCount = c.argCount
-		edge := basetypes.MakeEdge(callerID, toNode, basetypes.EdgeCalls, em.FilePath, c.line)
+		edge := basetypes.MakeEdge(callerID, toNode, basetypes.EdgeCalls, em.FilePath, c.line, fromUID)
 		if recvType, ok := hc.tenv[c.receiver]; ok {
 			edge.Meta = map[string]any{basetypes.MetaReceiverType: recvType}
 		}

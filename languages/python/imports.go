@@ -1,4 +1,4 @@
-package python
+﻿package python
 
 import (
 	"path/filepath"
@@ -43,7 +43,7 @@ func emitImport(
 	})
 	importToNode := langutils.BuildImportToNode(name, basetypes.LanguagePython, basetypes.ImportTypeModule)
 	importToNode.Alias = alias
-	importEdge := basetypes.MakeEdge(em.FileID, importToNode, basetypes.EdgeImports, em.FilePath, line)
+	importEdge := basetypes.MakeEdge(em.FileID, fromUID, importToNode, basetypes.EdgeImports, em.FilePath, line)
 	importEdge.Alias = alias
 	em.Result.Edges = append(em.Result.Edges, importEdge)
 	firstSegment := displayName
@@ -134,12 +134,12 @@ func emitImportFrom(
 		SourceFile: em.FilePath, Line: line,
 	})
 	moduleToNode := langutils.BuildImportToNode(module, basetypes.LanguagePython, basetypes.ImportTypeModule)
-	em.Result.Edges = append(em.Result.Edges, basetypes.MakeEdge(em.FileID, moduleToNode, basetypes.EdgeImports, em.FilePath, line))
+	em.Result.Edges = append(em.Result.Edges, basetypes.MakeEdge(em.FileID, fromUID, moduleToNode, basetypes.EdgeImports, em.FilePath, line))
 	for _, binding := range bindings {
 		bindingToNode := langutils.BuildImportToNode(module, basetypes.LanguagePython, basetypes.ImportTypeModule)
 		bindingToNode.Name = binding.ImportedName
 		bindingToNode.Alias = binding.Alias
-		bindingEdge := basetypes.MakeEdge(em.FileID, bindingToNode, basetypes.EdgeImports, em.FilePath, line)
+		bindingEdge := basetypes.MakeEdge(em.FileID, fromUID, bindingToNode, basetypes.EdgeImports, em.FilePath, line)
 		bindingEdge.Alias = binding.Alias
 		em.Result.Edges = append(em.Result.Edges, bindingEdge)
 	}

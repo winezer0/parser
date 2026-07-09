@@ -1,4 +1,4 @@
-package langutils
+﻿package langutils
 
 import (
 	"github.com/winezer0/parser/basetypes"
@@ -46,7 +46,7 @@ func EmitGenericParams(ownerID string, typeParamsNode *sitter.Node, src []byte, 
 			constraint = basetypes.TypeNameAny
 		}
 		toNode := basetypes.MakeToNodeTYPE("", constraint, "")
-		edge := basetypes.MakeEdge(paramID, toNode, basetypes.EdgeTypedAs, em.FilePath, line)
+		edge := basetypes.MakeEdge(paramID, fromUID, toNode, basetypes.EdgeTypedAs, em.FilePath, line)
 		edge.Origin = basetypes.OriginASTInferred
 		em.Result.Edges = append(em.Result.Edges, edge)
 	}

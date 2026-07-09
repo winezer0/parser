@@ -1,4 +1,4 @@
-package typescript
+﻿package typescript
 
 import (
 	"strings"
@@ -21,6 +21,6 @@ func (h *TSHandler) emitReExport(m prequery.QueryResult, em *basetypes.NodeEmitt
 		FilePath: em.FilePath, StartLine: line, EndLine: line, Language: basetypes.LanguageTypeScript,
 		Meta: map[string]any{basetypes.MetaPath: path, basetypes.MetaIsExternal: !strings.HasPrefix(path, "."), basetypes.MetaIsReexport: true},
 	})
-	em.Result.Edges = append(em.Result.Edges, basetypes.MakeEdge(em.FileID, basetypes.ToNode{ID: reexportNodeID, IsResolved: true}, basetypes.EdgeContains, em.FilePath, line))
-	em.Result.Edges = append(em.Result.Edges, basetypes.MakeEdge(em.FileID, langutils.BuildImportToNode(path, basetypes.LanguageTypeScript, basetypes.ImportTypeModule), basetypes.EdgeImports, em.FilePath, line))
+	em.Result.Edges = append(em.Result.Edges, basetypes.MakeEdge(em.FileID, basetypes.ToNode{ID: reexportNodeID, IsResolved: true}, basetypes.EdgeContains, em.FilePath, line, fromUID))
+	em.Result.Edges = append(em.Result.Edges, basetypes.MakeEdge(em.FileID, langutils.BuildImportToNode(path, basetypes.LanguageTypeScript, basetypes.ImportTypeModule), basetypes.EdgeImports, em.FilePath, line, fromUID))
 }

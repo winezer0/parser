@@ -1,4 +1,4 @@
-package python
+﻿package python
 
 import (
 	"strings"
@@ -35,7 +35,7 @@ func emitPyAsyncSpawns(
 					continue
 				}
 				line := int(n.StartPoint().Row) + 1
-				edge := basetypes.MakeEdge(ownerID, basetypes.MakeToNodeTYPE("", target, ""), basetypes.EdgeSpawns, filePath, line)
+				edge := basetypes.MakeEdge(ownerID, fromUID, basetypes.MakeToNodeTYPE("", target, ""), basetypes.EdgeSpawns, filePath, line)
 				edge.Origin = basetypes.OriginASTInferred
 				edge.Meta = map[string]any{basetypes.MetaMode: "async", basetypes.MetaTarget: target}
 				result.Edges = append(result.Edges, edge)
@@ -47,7 +47,7 @@ func emitPyAsyncSpawns(
 				target := pyCallTargetName(n, src)
 				if target != "" {
 					line := int(n.StartPoint().Row) + 1
-					edge := basetypes.MakeEdge(ownerID, basetypes.MakeToNodeTYPE("", target, ""), basetypes.EdgeSpawns, filePath, line)
+					edge := basetypes.MakeEdge(ownerID, fromUID, basetypes.MakeToNodeTYPE("", target, ""), basetypes.EdgeSpawns, filePath, line)
 					edge.Origin = basetypes.OriginASTInferred
 					edge.Meta = map[string]any{basetypes.MetaMode: "async", basetypes.MetaTarget: target}
 					result.Edges = append(result.Edges, edge)

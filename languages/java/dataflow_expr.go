@@ -1,4 +1,4 @@
-package java
+﻿package java
 
 import (
 	"github.com/winezer0/parser/basetypes"
@@ -167,7 +167,7 @@ func (w *javaFlowWalker) javaEnsureLocalNode(name string, line int, typeName str
 		FilePath: w.filePath, StartLine: line, EndLine: line,
 		Language: basetypes.LanguageJava, Meta: meta,
 	})
-	w.result.Edges = append(w.result.Edges, basetypes.MakeEdge(idStr, basetypes.ToNode{ID: w.ownerID, IsResolved: true}, basetypes.EdgeMemberOf, w.filePath, line))
+	w.result.Edges = append(w.result.Edges, basetypes.MakeEdge(idStr, fromUID, basetypes.ToNode{ID: w.ownerID, IsResolved: true}, basetypes.EdgeMemberOf, w.filePath, line))
 	return idStr
 }
 
@@ -176,7 +176,7 @@ func (w *javaFlowWalker) emitJavaValueFlow(fromNodes []string, toNode string, li
 		if from == "" {
 			continue
 		}
-		w.result.Edges = append(w.result.Edges, basetypes.MakeEdge(from, basetypes.ToNode{ID: toNode, IsResolved: true}, basetypes.EdgeValueFlow, w.filePath, line))
+		w.result.Edges = append(w.result.Edges, basetypes.MakeEdge(from, basetypes.ToNode{ID: toNode, IsResolved: true}, basetypes.EdgeValueFlow, w.filePath, line, fromUID))
 	}
 }
 
@@ -187,7 +187,7 @@ func (w *javaFlowWalker) emitJavaArgOf(argSources []string, callee string, argIn
 		if src == "" {
 			continue
 		}
-		edge := basetypes.MakeEdge(src, calleeNode, basetypes.EdgeArgOf, w.filePath, line)
+		edge := basetypes.MakeEdge(src, calleeNode, basetypes.EdgeArgOf, w.filePath, line, fromUID)
 		edge.Meta = map[string]any{basetypes.MetaArgIndex: argIndex}
 		w.result.Edges = append(w.result.Edges, edge)
 	}
@@ -199,6 +199,6 @@ func (w *javaFlowWalker) emitJavaReturnsTo(fromNodes []string, line int) {
 		if from == "" {
 			continue
 		}
-		w.result.Edges = append(w.result.Edges, basetypes.MakeEdge(from, ownerNode, basetypes.EdgeReturnsTo, w.filePath, line))
+		w.result.Edges = append(w.result.Edges, basetypes.MakeEdge(from, ownerNode, basetypes.EdgeReturnsTo, w.filePath, line, fromUID))
 	}
 }

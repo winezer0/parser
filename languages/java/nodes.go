@@ -1,4 +1,4 @@
-package java
+﻿package java
 
 import (
 	"strings"
@@ -63,7 +63,7 @@ func (h *JavaHandler) emitClassMethod(m prequery.QueryResult, em *basetypes.Node
 	em.AddMemberOfEdge(id, classID, startLine1)
 	if def.Node != nil && javaMethodHasAnnotation(def.Node, src, "Bean") {
 		if rt, ok := meta[basetypes.MetaReturnType].(string); ok && rt != "" {
-			em.Result.Edges = append(em.Result.Edges, basetypes.MakeEdgeWithMeta(classID, basetypes.ToNode{ID: id, IsResolved: true}, basetypes.EdgeProvides, em.FilePath, startLine1, map[string]any{basetypes.MetaProvidesFor: rt, basetypes.MetaBinding: "bean"}))
+			em.Result.Edges = append(em.Result.Edges, basetypes.MakeEdgeWithMeta(classID, fromUID, basetypes.ToNode{ID: id, IsResolved: true}, basetypes.EdgeProvides, em.FilePath, startLine1, map[string]any{basetypes.MetaProvidesFor: rt, basetypes.MetaBinding: "bean"}))
 		}
 	}
 	emitJavaAnnotationEdges(javaCollectAnnotations(def.Node, src), id, em.FilePath, em.Result, annotationSeen)
@@ -215,7 +215,7 @@ func (h *JavaHandler) emitImport(m prequery.QueryResult, em *basetypes.NodeEmitt
 		FilePath: em.FilePath, StartLine: line, EndLine: line, Language: basetypes.LanguageJava,
 		Meta: map[string]any{basetypes.MetaPath: importPath, basetypes.MetaIsExternal: true},
 	})
-	em.Result.Edges = append(em.Result.Edges, basetypes.MakeEdge(em.FileID, basetypes.ToNode{ID: importID, IsResolved: true}, basetypes.EdgeContains, em.FilePath, line))
+	em.Result.Edges = append(em.Result.Edges, basetypes.MakeEdge(em.FileID, basetypes.ToNode{ID: importID, IsResolved: true}, basetypes.EdgeContains, em.FilePath, line, fromUID))
 	toNode := basetypes.MakeToNodeIMPORT(importPath, "", basetypes.ImportTypePackage)
 	toNode.Package = importPath
 	toNode.PrefixType = basetypes.PrefixTypeExt

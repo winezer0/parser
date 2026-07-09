@@ -1,4 +1,4 @@
-package typescript
+﻿package typescript
 
 import (
 	"strings"
@@ -119,7 +119,7 @@ func (w *tsFlowWalker) handleCall(node *sitter.Node) {
 			continue
 		}
 		for _, srcID := range w.exprSources(arg) {
-			edge := basetypes.MakeEdge(srcID, callee, basetypes.EdgeArgOf, w.filePath, line)
+			edge := basetypes.MakeEdge(srcID, callee, basetypes.EdgeArgOf, w.filePath, line, fromUID)
 			edge.Meta = map[string]any{basetypes.MetaArgIndex: i}
 			w.result.Edges = append(w.result.Edges, edge)
 		}
@@ -224,13 +224,7 @@ func (w *tsFlowWalker) emitMemberRead(node *sitter.Node) {
 		return
 	}
 	line := int(node.StartPoint().Row) + 1
-	edge := basetypes.MakeEdge(
-		w.ownerID,
-		basetypes.ToNode{ID: field.id, IsResolved: true},
-		basetypes.EdgeReads,
-		w.filePath,
-		line,
-	)
+	edge := basetypes.MakeEdge(w.ownerID, basetypes.ToNode{ID: field.id, IsResolved: true}, basetypes.EdgeReads, w.filePath, line, fromUID)
 	edge.Meta = map[string]any{basetypes.MetaReceiverType: receiverType}
 	if field.isStatic {
 		edge.Meta[basetypes.MetaIsStaticAccess] = true
@@ -252,7 +246,7 @@ func (w *tsFlowWalker) handleReturnStatement(node *sitter.Node) {
 		if functionNode != nil {
 			callee := tsCallTarget(functionNode, w.src)
 			if callee.Name != "" {
-				edge := basetypes.MakeEdge(w.ownerID, callee, basetypes.EdgeReturnsTo, w.filePath, line)
+				edge := basetypes.MakeEdge(w.ownerID, callee, basetypes.EdgeReturnsTo, w.filePath, line, fromUID)
 				edge.Meta = map[string]any{basetypes.MetaCalleeTarget: callee.Name}
 				w.result.Edges = append(w.result.Edges, edge)
 			}
@@ -261,7 +255,7 @@ func (w *tsFlowWalker) handleReturnStatement(node *sitter.Node) {
 	}
 	// return expr → value_flow 边从表达式源指向 owner
 	for _, srcID := range w.exprSources(expr) {
-		edge := basetypes.MakeEdge(srcID, basetypes.ToNode{ID: w.ownerID, IsResolved: true}, basetypes.EdgeReturnsTo, w.filePath, line)
+		edge := basetypes.MakeEdge(srcID, basetypes.ToNode{ID: w.ownerID, IsResolved: true}, basetypes.EdgeReturnsTo, w.filePath, line, fromUID)
 		w.result.Edges = append(w.result.Edges, edge)
 	}
 }
@@ -272,13 +266,7 @@ func (w *tsFlowWalker) emitMemberWrite(node *sitter.Node) {
 		return
 	}
 	line := int(node.StartPoint().Row) + 1
-	edge := basetypes.MakeEdge(
-		w.ownerID,
-		basetypes.ToNode{ID: field.id, IsResolved: true},
-		basetypes.EdgeWrites,
-		w.filePath,
-		line,
-	)
+	edge := basetypes.MakeEdge(w.ownerID, basetypes.ToNode{ID: field.id, IsResolved: true}, basetypes.EdgeWrites, w.filePath, line, fromUID)
 	edge.Meta = map[string]any{basetypes.MetaReceiverType: receiverType}
 	if field.isStatic {
 		edge.Meta[basetypes.MetaIsStaticAccess] = true

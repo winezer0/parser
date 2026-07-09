@@ -1,4 +1,4 @@
-package csharp
+﻿package csharp
 
 import (
 	"github.com/winezer0/parser/basetypes"
@@ -33,19 +33,17 @@ func (h *CSharpHandler) ProcessCalls(root *sitter.Node, src []byte, em *basetype
 				methodID := findCSharpMethodNodeID(hc.methodIndex, recvType, c.name)
 				if methodID != "" {
 					toNode := basetypes.ToNode{ID: methodID, IsResolved: true, ArgCount: c.argCount}
-					em.Result.Edges = append(em.Result.Edges, basetypes.MakeEdge(
-						callerID, toNode, basetypes.EdgeCalls, em.FilePath, c.line,
-					))
+					em.Result.Edges = append(em.Result.Edges, basetypes.MakeEdge(callerID, fromUID, toNode, basetypes.EdgeCalls, em.FilePath, c.line))
 					continue
 				}
 				toNode := langutils.BuildMemberToNode(recvType, c.name, basetypes.LanguageCSharp)
 				toNode.ArgCount = c.argCount
-				em.Result.Edges = append(em.Result.Edges, basetypes.MakeEdge(callerID, toNode, basetypes.EdgeCalls, em.FilePath, c.line))
+				em.Result.Edges = append(em.Result.Edges, basetypes.MakeEdge(callerID, fromUID, toNode, basetypes.EdgeCalls, em.FilePath, c.line))
 				continue
 			}
 		}
 		toNode := langutils.BuildMemberToNode("*", c.name, basetypes.LanguageCSharp)
 		toNode.ArgCount = c.argCount
-		em.Result.Edges = append(em.Result.Edges, basetypes.MakeEdge(callerID, toNode, basetypes.EdgeCalls, em.FilePath, c.line))
+		em.Result.Edges = append(em.Result.Edges, basetypes.MakeEdge(callerID, fromUID, toNode, basetypes.EdgeCalls, em.FilePath, c.line))
 	}
 }

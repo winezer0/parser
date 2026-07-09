@@ -1,4 +1,4 @@
-package javascript
+﻿package javascript
 
 import (
 	"strings"
@@ -56,7 +56,7 @@ func (h *JSHandler) emitClass(m prequery.QueryResult, em *basetypes.NodeEmitter,
 				if idx := strings.LastIndex(text, "."); idx >= 0 {
 					text = text[idx+1:]
 				}
-				em.Result.Edges = append(em.Result.Edges, basetypes.MakeEdge(id, langutils.BuildSymbolToNode(text, basetypes.LanguageJavaScript, basetypes.KindType), basetypes.EdgeExtends, em.FilePath, def.StartLine+1))
+				em.Result.Edges = append(em.Result.Edges, basetypes.MakeEdge(id, langutils.BuildSymbolToNode(text, basetypes.LanguageJavaScript, basetypes.KindType), basetypes.EdgeExtends, em.FilePath, def.StartLine+1, fromUID))
 			}
 		}
 	}

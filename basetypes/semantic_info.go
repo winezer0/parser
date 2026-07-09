@@ -1,5 +1,6 @@
-package basetypes
+﻿package basetypes
 
+// NodeSemanticInfo todo NodeSemanticInfo EdgeSemanticInfo 没有使用 需要分析原理和用途
 type NodeSemanticInfo struct {
 	Receiver   string
 	ReturnType string

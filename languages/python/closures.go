@@ -1,4 +1,4 @@
-package python
+﻿package python
 
 import (
 	"strconv"
@@ -101,7 +101,7 @@ func emitPyClosureCaptures(
 	// 遍历函数体收集外部引用
 	captured := collectPyCapturedVars(body, src, excluded)
 	for _, varName := range captured {
-		edge := basetypes.MakeEdge(ownerID, basetypes.MakeToNodeTYPE("", varName, ""), basetypes.EdgeCaptures, filePath, line)
+		edge := basetypes.MakeEdge(ownerID, fromUID, basetypes.MakeToNodeTYPE("", varName, ""), basetypes.EdgeCaptures, filePath, line)
 		edge.Origin = basetypes.OriginASTInferred
 		edge.Meta = map[string]any{basetypes.MetaCapturedVar: varName}
 		result.Edges = append(result.Edges, edge)

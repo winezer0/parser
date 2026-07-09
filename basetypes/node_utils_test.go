@@ -1,4 +1,4 @@
-package basetypes
+﻿package basetypes
 
 import (
 	"testing"
@@ -80,6 +80,20 @@ func TestEnclosingFromID(t *testing.T) {
 	}
 }
 
+func TestEnclosingShortName(t *testing.T) {
+	cases := map[string]string{
+		"pkg/x.go::Owner": "Owner",
+		"Outer.Inner":     "Inner",
+		"Plain":           "Plain",
+		"pkg::A.B.C":      "C",
+	}
+	for in, want := range cases {
+		if got := EnclosingShortName(in); got != want {
+			t.Errorf("EnclosingShortName(%q) = %q, want %q", in, got, want)
+		}
+	}
+}
+
 func TestNodeBrief_Enclosing(t *testing.T) {
 	// A method node surfaces its receiver type in Brief.
 	method := &Node{ID: "pkg/d.go::Decoder.Parse", Kind: KindMethod, Name: "Parse", FilePath: "pkg/d.go"}
@@ -96,19 +110,5 @@ func TestNodeBrief_Enclosing(t *testing.T) {
 	fb := fn.Brief()
 	if _, ok := fb["enclosing"]; ok {
 		t.Error("top-level function Brief should carry no enclosing key")
-	}
-}
-
-func TestEnclosingShortName(t *testing.T) {
-	cases := map[string]string{
-		"pkg/x.go::Owner": "Owner",
-		"Outer.Inner":     "Inner",
-		"Plain":           "Plain",
-		"pkg::A.B.C":      "C",
-	}
-	for in, want := range cases {
-		if got := EnclosingShortName(in); got != want {
-			t.Errorf("EnclosingShortName(%q) = %q, want %q", in, got, want)
-		}
 	}
 }

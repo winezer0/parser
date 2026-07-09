@@ -1,9 +1,10 @@
-package basetypes
+﻿package basetypes
 
 import (
 	"strings"
 )
 
+// EnclosingFromID TODO 需要分析功能原理并进行优化
 // EnclosingFromID 仅通过节点 ID 和类型解析出其所属上级对象，无需访问图谱数据。
 // 该方法适用于 ID 规则中已内嵌所属对象信息的节点类型，对应规则如下：
 //

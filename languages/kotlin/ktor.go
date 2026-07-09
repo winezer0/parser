@@ -1,4 +1,4 @@
-package kotlin
+﻿package kotlin
 
 import (
 	"strings"
@@ -76,17 +76,12 @@ func emitKtorRouteCall(node *sitter.Node, src []byte, filePath string, result *b
 	if callerID == "" {
 		return
 	}
-	result.Edges = append(result.Edges, basetypes.MakeEdgeWithMeta(
-		callerID,
-		basetypes.ToNode{Name: methodName, Language: basetypes.LanguageKotlin, NodeKind: basetypes.KindMethod, IsResolved: false},
-		basetypes.EdgeCalls, filePath, line,
-		map[string]any{
-			"via":                    "ktor.route",
-			basetypes.MetaHTTPMethod: httpMethod,
-			basetypes.MetaRoutePath:  routePath,
-			basetypes.MetaHandler:    methodName,
-		},
-	))
+	result.Edges = append(result.Edges, basetypes.MakeEdgeWithMeta(callerID, fromUID, basetypes.ToNode{Name: methodName, Language: basetypes.LanguageKotlin, NodeKind: basetypes.KindMethod, IsResolved: false}, basetypes.EdgeCalls, filePath, line, map[string]any{
+		"via":                    "ktor.route",
+		basetypes.MetaHTTPMethod: httpMethod,
+		basetypes.MetaRoutePath:  routePath,
+		basetypes.MetaHandler:    methodName,
+	}))
 }
 
 // extractKtorRoutePath 从 Ktor 路由调用的参数中提取路径

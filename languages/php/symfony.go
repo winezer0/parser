@@ -1,4 +1,4 @@
-package php
+﻿package php
 
 import (
 	"strings"
@@ -100,9 +100,7 @@ func emitSymfonyRoutes(root *sitter.Node, src []byte, filePath string, result *b
 			if routeName != "" {
 				meta["route_name"] = routeName
 			}
-			result.Edges = append(result.Edges, basetypes.MakeEdgeWithMeta(
-				callerID, toNode, basetypes.EdgeCalls, filePath, line, meta,
-			))
+			result.Edges = append(result.Edges, basetypes.MakeEdgeWithMeta(callerID, fromUID, toNode, basetypes.EdgeCalls, filePath, line, meta))
 		}
 		return true
 	})

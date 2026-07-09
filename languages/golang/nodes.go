@@ -1,4 +1,4 @@
-package golang
+﻿package golang
 
 import (
 	"github.com/winezer0/parser/basetypes"
@@ -203,7 +203,7 @@ func (h *GoHandler) emitTypeDecl(m prequery.QueryResult, em *basetypes.NodeEmitt
 	if isInterface {
 		for _, embed := range extractEmbeddedInterfaceTypes(body.Node, src) {
 			toNode := basetypes.MakeToNodeTYPE("", embed, "")
-			edge := basetypes.MakeEdge(id, toNode, basetypes.EdgeComposes, em.FilePath, def.StartLine+1)
+			edge := basetypes.MakeEdge(id, toNode, basetypes.EdgeComposes, em.FilePath, def.StartLine+1, fromUID)
 			edge.Origin = basetypes.OriginASTInferred
 			em.Result.Edges = append(em.Result.Edges, edge)
 		}
@@ -213,7 +213,7 @@ func (h *GoHandler) emitTypeDecl(m prequery.QueryResult, em *basetypes.NodeEmitt
 		if isExtendsNewtypeBody(body.Node.Type()) {
 			if target := canonicalizeGoTypeRef(body.Text); target != "" {
 				toNode := basetypes.MakeToNodeTYPE("", target, "")
-				edge := basetypes.MakeEdge(id, toNode, basetypes.EdgeExtends, em.FilePath, def.StartLine+1)
+				edge := basetypes.MakeEdge(id, toNode, basetypes.EdgeExtends, em.FilePath, def.StartLine+1, fromUID)
 				edge.Origin = basetypes.OriginASTInferred
 				em.Result.Edges = append(em.Result.Edges, edge)
 			}
@@ -252,7 +252,7 @@ func (h *GoHandler) emitTypeAlias(m prequery.QueryResult, em *basetypes.NodeEmit
 	if aliasType, ok := m.Captures["alias.type"]; ok && aliasType != nil {
 		if target := canonicalizeGoTypeRef(aliasType.Text); target != "" {
 			toNode := basetypes.MakeToNodeTYPE("", target, "")
-			edge := basetypes.MakeEdge(id, toNode, basetypes.EdgeAliases, em.FilePath, def.StartLine+1)
+			edge := basetypes.MakeEdge(id, toNode, basetypes.EdgeAliases, em.FilePath, def.StartLine+1, fromUID)
 			edge.Origin = basetypes.OriginASTInferred
 			em.Result.Edges = append(em.Result.Edges, edge)
 		}

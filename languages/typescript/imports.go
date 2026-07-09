@@ -1,4 +1,4 @@
-package typescript
+﻿package typescript
 
 import (
 	"strings"
@@ -97,21 +97,21 @@ func (h *TSHandler) emitImport(m prequery.QueryResult, em *basetypes.NodeEmitter
 	if len(bindings) > 0 && bindings[0].Alias != "" {
 		em.Result.Nodes[len(em.Result.Nodes)-1].Meta[basetypes.MetaAlias] = bindings[0].Alias
 	}
-	em.Result.Edges = append(em.Result.Edges, basetypes.MakeEdge(em.FileID, basetypes.ToNode{ID: importNodeID, IsResolved: true}, basetypes.EdgeContains, em.FilePath, line))
-	em.Result.Edges = append(em.Result.Edges, basetypes.MakeEdge(em.FileID, langutils.BuildImportToNode(path, basetypes.LanguageTypeScript, basetypes.ImportTypeModule), basetypes.EdgeImports, em.FilePath, line))
+	em.Result.Edges = append(em.Result.Edges, basetypes.MakeEdge(em.FileID, fromUID, basetypes.ToNode{ID: importNodeID, IsResolved: true}, basetypes.EdgeContains, em.FilePath, line))
+	em.Result.Edges = append(em.Result.Edges, basetypes.MakeEdge(em.FileID, fromUID, langutils.BuildImportToNode(path, basetypes.LanguageTypeScript, basetypes.ImportTypeModule), basetypes.EdgeImports, em.FilePath, line))
 	for _, binding := range bindings {
 		if binding.Alias != "" {
 			imports[binding.Alias] = path
 		}
 		if binding.ImportedName == "default" {
-			edge := basetypes.MakeEdge(em.FileID, langutils.BuildImportToNode(path, basetypes.LanguageTypeScript, basetypes.ImportTypeModule), basetypes.EdgeImports, em.FilePath, line)
+			edge := basetypes.MakeEdge(em.FileID, fromUID, langutils.BuildImportToNode(path, basetypes.LanguageTypeScript, basetypes.ImportTypeModule), basetypes.EdgeImports, em.FilePath, line)
 			edge.Alias = binding.Alias
 			em.Result.Edges = append(em.Result.Edges, edge)
 			continue
 		}
 		toNode := langutils.BuildImportToNode(path, basetypes.LanguageTypeScript, basetypes.ImportTypeModule)
 		toNode.Name = binding.ImportedName
-		edge := basetypes.MakeEdge(em.FileID, toNode, basetypes.EdgeImports, em.FilePath, line)
+		edge := basetypes.MakeEdge(em.FileID, toNode, basetypes.EdgeImports, em.FilePath, line, fromUID)
 		if binding.Alias != "" && binding.Alias != binding.ImportedName {
 			edge.Alias = binding.Alias
 		}

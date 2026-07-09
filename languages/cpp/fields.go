@@ -53,7 +53,7 @@ func (h *CppHandler) addFieldFromNode(node *sitter.Node, src []byte, filePath, c
 			Language:  basetypes.LanguageCpp,
 			Meta:      meta,
 		})
-		result.Edges = append(result.Edges, basetypes.MakeEdge(id, basetypes.ToNode{ID: classID, IsResolved: true}, basetypes.EdgeMemberOf, filePath, int(child.StartPoint().Row)+1))
+		result.Edges = append(result.Edges, basetypes.MakeEdge(id, fromUID, basetypes.ToNode{ID: classID, IsResolved: true}, basetypes.EdgeMemberOf, filePath, int(child.StartPoint().Row)+1))
 	}
 }
 

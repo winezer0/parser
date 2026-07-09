@@ -1,4 +1,4 @@
-package csharp
+﻿package csharp
 
 import (
 	"strings"
@@ -129,7 +129,7 @@ func (w *csFlowWalker) handleCall(node *sitter.Node) {
 			continue
 		}
 		for _, srcID := range w.exprSources(arg) {
-			edge := basetypes.MakeEdge(srcID, calleeToNode, basetypes.EdgeArgOf, w.filePath, line)
+			edge := basetypes.MakeEdge(srcID, fromUID, calleeToNode, basetypes.EdgeArgOf, w.filePath, line)
 			edge.Meta = map[string]any{basetypes.MetaArgIndex: i}
 			w.result.Edges = append(w.result.Edges, edge)
 		}
@@ -157,7 +157,7 @@ func (w *csFlowWalker) handleReturn(node *sitter.Node) {
 		if srcID == "" {
 			continue
 		}
-		w.result.Edges = append(w.result.Edges, basetypes.MakeEdge(srcID, ownerNode, basetypes.EdgeReturnsTo, w.filePath, line))
+		w.result.Edges = append(w.result.Edges, basetypes.MakeEdge(srcID, fromUID, ownerNode, basetypes.EdgeReturnsTo, w.filePath, line))
 	}
 }
 
@@ -170,13 +170,7 @@ func (w *csFlowWalker) handleMemberRead(node *sitter.Node) {
 		return
 	}
 	line := int(node.StartPoint().Row) + 1
-	edge := basetypes.MakeEdge(
-		w.ownerID,
-		basetypes.ToNode{ID: fieldID, IsResolved: true},
-		basetypes.EdgeReads,
-		w.filePath,
-		line,
-	)
+	edge := basetypes.MakeEdge(w.ownerID, fromUID, basetypes.ToNode{ID: fieldID, IsResolved: true}, basetypes.EdgeReads, w.filePath, line)
 	edge.Meta = map[string]any{basetypes.MetaReceiverType: receiverType}
 	if f, ok := w.fieldIndex[receiverType+"::"+extractMemberName(node, w.src)]; ok && f.isStatic {
 		edge.Meta[basetypes.MetaIsStaticAccess] = true

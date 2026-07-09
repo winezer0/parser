@@ -1,4 +1,4 @@
-package csharp
+﻿package csharp
 
 import (
 	"github.com/winezer0/parser/basetypes"
@@ -51,7 +51,7 @@ func emitCSharpEvents(filePath string, result *basetypes.ExtractionResult, event
 		id := basetypes.BuildNodeID(filePath, ev.line, 0, basetypes.KindField, ev.name)
 		containerID := findContainerIDAtLine(result, ev.line)
 		if containerID != "" {
-			result.Edges = append(result.Edges, basetypes.MakeEdge(id, basetypes.ToNode{ID: containerID, IsResolved: true}, basetypes.EdgeMemberOf, filePath, ev.line))
+			result.Edges = append(result.Edges, basetypes.MakeEdge(id, fromUID, basetypes.ToNode{ID: containerID, IsResolved: true}, basetypes.EdgeMemberOf, filePath, ev.line))
 		}
 		var existing *basetypes.Node
 		for _, n := range result.Nodes {
@@ -90,7 +90,7 @@ func emitCSharpIndexers(filePath string, result *basetypes.ExtractionResult, ind
 		id := basetypes.BuildNodeID(filePath, idx.line, 0, basetypes.KindMethod, ".indexer")
 		containerID := findContainerIDAtLine(result, idx.line)
 		if containerID != "" {
-			result.Edges = append(result.Edges, basetypes.MakeEdge(id, basetypes.ToNode{ID: containerID, IsResolved: true}, basetypes.EdgeMemberOf, filePath, idx.line))
+			result.Edges = append(result.Edges, basetypes.MakeEdge(id, fromUID, basetypes.ToNode{ID: containerID, IsResolved: true}, basetypes.EdgeMemberOf, filePath, idx.line))
 		}
 		var existing *basetypes.Node
 		for _, n := range result.Nodes {

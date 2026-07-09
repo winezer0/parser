@@ -1,4 +1,4 @@
-package golang
+﻿package golang
 
 import (
 	"regexp"
@@ -185,7 +185,7 @@ func emitGoSQLCallsiteEdges(src []byte, callerLookup func(line int) string, em *
 			continue
 		}
 		toNode := basetypes.ToNode{NodeKind: basetypes.KindFunction, Name: s.fn, QualName: "sqlfn", IsResolved: false}
-		edge := basetypes.MakeEdge(caller, toNode, basetypes.EdgeCalls, em.FilePath, s.line)
+		edge := basetypes.MakeEdge(caller, toNode, basetypes.EdgeCalls, em.FilePath, s.line, fromUID)
 		edge.Origin = basetypes.OriginASTInferred
 		edge.Meta = map[string]any{"via": goSQLCallsiteVia, basetypes.MetaSQLFunction: s.fn}
 		em.Result.Edges = append(em.Result.Edges, edge)

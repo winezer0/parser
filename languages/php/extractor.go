@@ -1,4 +1,4 @@
-package php
+﻿package php
 
 import (
 	"github.com/winezer0/parser/basetypes"
@@ -123,8 +123,6 @@ func emitPhpCallEdges(result *basetypes.ExtractionResult, calls []phpDeferredCal
 			toNode = langutils.BuildSymbolToNode(c.name, basetypes.LanguagePHP, basetypes.KindFunction)
 		}
 		toNode.ArgCount = c.argCount
-		result.Edges = append(result.Edges, basetypes.MakeEdge(
-			callerID, toNode, basetypes.EdgeCalls, filePath, c.line,
-		))
+		result.Edges = append(result.Edges, basetypes.MakeEdge(callerID, toNode, basetypes.EdgeCalls, filePath, c.line, fromUID))
 	}
 }

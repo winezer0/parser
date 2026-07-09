@@ -41,9 +41,9 @@ func (e *NodeEmitter) AddNode(kind NodeKind, name string, startLine, endLine int
 	return id
 }
 
-// nodeUID 根据节点 ID 查找已创建节点的 UID。
+// findNodeUID 根据节点 ID 查找已创建节点的 UID。 TODO 优化为 map 查找
 // 在提取阶段，所有节点在边之前创建，因此边创建时 From 节点的 UID 已可用。
-func (e *NodeEmitter) nodeUID(nodeID string) string {
+func (e *NodeEmitter) findNodeUID(nodeID string) string {
 	for _, n := range e.Result.Nodes {
 		if n.ID == nodeID && n.UID != "" {
 			return n.UID
@@ -54,8 +54,8 @@ func (e *NodeEmitter) nodeUID(nodeID string) string {
 
 // AddDefinesEdge 添加 defines 边，自动填充 FromUID。
 func (e *NodeEmitter) AddDefinesEdge(nodeID string, line int) {
-	e.Result.Edges = append(e.Result.Edges, MakeEdgeWithUID(
-		e.FileID, e.nodeUID(e.FileID),
+	e.Result.Edges = append(e.Result.Edges, MakeEdge(
+		e.FileID, e.findNodeUID(e.FileID),
 		ToNode{ID: nodeID, IsResolved: true}, EdgeDefines, e.FilePath, line,
 	))
 }
@@ -70,16 +70,16 @@ func (e *NodeEmitter) AddNodeAndDefines(kind NodeKind, name string, startLine, e
 
 // AddMemberOfEdge 添加 member_of 边，自动填充 FromUID。
 func (e *NodeEmitter) AddMemberOfEdge(memberID, typeID string, line int) {
-	e.Result.Edges = append(e.Result.Edges, MakeEdgeWithUID(
-		memberID, e.nodeUID(memberID),
+	e.Result.Edges = append(e.Result.Edges, MakeEdge(
+		memberID, e.findNodeUID(memberID),
 		ToNode{ID: typeID, IsResolved: true}, EdgeMemberOf, e.FilePath, line,
 	))
 }
 
 // AddCallResolved 添加已解析的 calls 边，自动填充 FromUID。
 func (e *NodeEmitter) AddCallResolved(callerID, calleeID string, line int, argCount *int) {
-	e.Result.Edges = append(e.Result.Edges, MakeEdgeWithUID(
-		callerID, e.nodeUID(callerID),
+	e.Result.Edges = append(e.Result.Edges, MakeEdge(
+		callerID, e.findNodeUID(callerID),
 		ToNode{ID: calleeID, IsResolved: true, ArgCount: argCount},
 		EdgeCalls, e.FilePath, line,
 	))
@@ -87,14 +87,14 @@ func (e *NodeEmitter) AddCallResolved(callerID, calleeID string, line int, argCo
 
 // AddCallUnresolved 添加未解析的 calls 边，自动填充 FromUID。
 func (e *NodeEmitter) AddCallUnresolved(callerID string, toNode ToNode, line int) {
-	e.Result.Edges = append(e.Result.Edges, MakeEdgeWithUID(
-		callerID, e.nodeUID(callerID), toNode, EdgeCalls, e.FilePath, line,
+	e.Result.Edges = append(e.Result.Edges, MakeEdge(
+		callerID, e.findNodeUID(callerID), toNode, EdgeCalls, e.FilePath, line,
 	))
 }
 
 // AddEdge 添加任意类型边，自动填充 FromUID。
 func (e *NodeEmitter) AddEdge(from string, to ToNode, kind EdgeKind, line int) {
-	e.Result.Edges = append(e.Result.Edges, MakeEdgeWithUID(from, e.nodeUID(from), to, kind, e.FilePath, line))
+	e.Result.Edges = append(e.Result.Edges, MakeEdge(from, e.findNodeUID(from), to, kind, e.FilePath, line))
 }
 
 // AddNodeWithMeta 创建节点并附加元数据（便捷版）
