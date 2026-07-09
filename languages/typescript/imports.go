@@ -1,10 +1,9 @@
-package typescript
+﻿package typescript
 
 import (
 	"strings"
 
 	"github.com/winezer0/parser/basetypes"
-	"github.com/winezer0/parser/languages/langutils"
 	"github.com/winezer0/parser/prequery"
 	sitter "github.com/winezer0/parser/tsitter"
 )
@@ -88,7 +87,7 @@ func (h *TSHandler) emitImport(m prequery.QueryResult, em *basetypes.NodeEmitter
 	path := strings.Trim(pathCap.Text, "\"'`")
 	line := pathCap.StartLine + 1
 	importNodeID := basetypes.BuildNodeID(em.FilePath, line, 0, basetypes.KindImport, path)
-	em.Result.Nodes = append(em.Result.Nodes, &basetypes.Node{
+	em.Result.AddNode(&basetypes.Node{
 		ID: importNodeID, Kind: basetypes.KindImport, Name: path,
 		FilePath: em.FilePath, StartLine: line, EndLine: line, Language: basetypes.LanguageTypeScript,
 		Meta: map[string]any{basetypes.MetaPath: path, basetypes.MetaIsExternal: !strings.HasPrefix(path, ".")},
@@ -97,25 +96,30 @@ func (h *TSHandler) emitImport(m prequery.QueryResult, em *basetypes.NodeEmitter
 	if len(bindings) > 0 && bindings[0].Alias != "" {
 		em.Result.Nodes[len(em.Result.Nodes)-1].Meta[basetypes.MetaAlias] = bindings[0].Alias
 	}
-	em.Result.Edges = append(em.Result.Edges, basetypes.MakeEdge(em.FileID, basetypes.ToNode{ID: importNodeID, IsResolved: true}, basetypes.EdgeContains, em.FilePath, line))
-	em.Result.Edges = append(em.Result.Edges, basetypes.MakeEdge(em.FileID, langutils.BuildImportToNode(path, basetypes.LanguageTypeScript, basetypes.ImportTypeModule), basetypes.EdgeImports, em.FilePath, line))
+	toNode1 := basetypes.ToNode{ID: importNodeID, IsResolved: true}
+	edge1 := basetypes.MakeEdge(em.FileID, toNode1, basetypes.EdgeContains, em.FilePath, line)
+	em.Result.AddEdge(edge1)
+	toNode2 := basetypes.MakeToNodeImport(path, basetypes.LanguageTypeScript, basetypes.ImportTypeModule)
+	edge2 := basetypes.MakeEdge(em.FileID, toNode2, basetypes.EdgeImports, em.FilePath, line)
+	em.Result.AddEdge(edge2)
 	for _, binding := range bindings {
 		if binding.Alias != "" {
 			imports[binding.Alias] = path
 		}
 		if binding.ImportedName == "default" {
-			edge := basetypes.MakeEdge(em.FileID, langutils.BuildImportToNode(path, basetypes.LanguageTypeScript, basetypes.ImportTypeModule), basetypes.EdgeImports, em.FilePath, line)
-			edge.Alias = binding.Alias
-			em.Result.Edges = append(em.Result.Edges, edge)
+			toNode3 := basetypes.MakeToNodeImport(path, basetypes.LanguageTypeScript, basetypes.ImportTypeModule)
+			edge3 := basetypes.MakeEdge(em.FileID, toNode3, basetypes.EdgeImports, em.FilePath, line)
+			edge3.Alias = binding.Alias
+			em.Result.AddEdge(edge3)
 			continue
 		}
-		toNode := langutils.BuildImportToNode(path, basetypes.LanguageTypeScript, basetypes.ImportTypeModule)
-		toNode.Name = binding.ImportedName
+		toNode := basetypes.MakeToNodeImport(path, basetypes.LanguageTypeScript, basetypes.ImportTypeModule)
+		toNode.Name = binding.ImportedName //TODO 检查这个代码为什么要这么做
 		edge := basetypes.MakeEdge(em.FileID, toNode, basetypes.EdgeImports, em.FilePath, line)
 		if binding.Alias != "" && binding.Alias != binding.ImportedName {
 			edge.Alias = binding.Alias
 		}
-		em.Result.Edges = append(em.Result.Edges, edge)
+		em.Result.AddEdge(edge)
 	}
 	if len(bindings) == 0 {
 		displayName := path

@@ -1,4 +1,4 @@
-package typescript
+﻿package typescript
 
 import (
 	"strings"
@@ -183,7 +183,7 @@ func (w *tsFlowWalker) ensureParamNode(paramID, name string, line int) {
 			return
 		}
 	}
-	w.result.Nodes = append(w.result.Nodes, &basetypes.Node{
+	w.result.AddNode(&basetypes.Node{
 		ID:        paramID,
 		Kind:      basetypes.KindParam,
 		Name:      name,
@@ -192,7 +192,9 @@ func (w *tsFlowWalker) ensureParamNode(paramID, name string, line int) {
 		EndLine:   line,
 		Language:  basetypes.LanguageTypeScript,
 	})
-	w.result.Edges = append(w.result.Edges, basetypes.MakeEdge(paramID, basetypes.ToNode{ID: w.ownerID, IsResolved: true}, basetypes.EdgeMemberOf, w.filePath, line))
+	toNode := basetypes.ToNode{ID: w.ownerID, IsResolved: true}
+	edge := basetypes.MakeEdge(paramID, toNode, basetypes.EdgeMemberOf, w.filePath, line)
+	w.result.AddEdge(edge)
 }
 
 func (w *tsFlowWalker) ensureLocalNode(name string, line int) string {
@@ -201,7 +203,7 @@ func (w *tsFlowWalker) ensureLocalNode(name string, line int) string {
 		return id
 	}
 	w.emittedLocals[id] = struct{}{}
-	w.result.Nodes = append(w.result.Nodes, &basetypes.Node{
+	w.result.AddNode(&basetypes.Node{
 		ID:        id,
 		Kind:      basetypes.KindLocal,
 		Name:      name,
@@ -210,7 +212,9 @@ func (w *tsFlowWalker) ensureLocalNode(name string, line int) string {
 		EndLine:   line,
 		Language:  basetypes.LanguageTypeScript,
 	})
-	w.result.Edges = append(w.result.Edges, basetypes.MakeEdge(id, basetypes.ToNode{ID: w.ownerID, IsResolved: true}, basetypes.EdgeMemberOf, w.filePath, line))
+	toNode := basetypes.ToNode{ID: w.ownerID, IsResolved: true}
+	edge := basetypes.MakeEdge(id, toNode, basetypes.EdgeMemberOf, w.filePath, line)
+	w.result.AddEdge(edge)
 	return id
 }
 
@@ -218,7 +222,9 @@ func (w *tsFlowWalker) emitValueFlow(fromID, toID string, line int) {
 	if fromID == "" || toID == "" {
 		return
 	}
-	w.result.Edges = append(w.result.Edges, basetypes.MakeEdge(fromID, basetypes.ToNode{ID: toID, IsResolved: true}, basetypes.EdgeValueFlow, w.filePath, line))
+	toNode := basetypes.ToNode{ID: toID, IsResolved: true}
+	edge := basetypes.MakeEdge(fromID, toNode, basetypes.EdgeValueFlow, w.filePath, line)
+	w.result.AddEdge(edge)
 }
 
 func (w *tsFlowWalker) emitReturnsToExpr(node *sitter.Node, localID string, line int) {
@@ -238,7 +244,8 @@ func (w *tsFlowWalker) emitReturnsTo(call *sitter.Node, localID string, line int
 	if callee.Name == "" && callee.ID == "" {
 		return
 	}
-	edge := basetypes.MakeEdge(w.ownerID, basetypes.ToNode{ID: localID, IsResolved: true}, basetypes.EdgeReturnsTo, w.filePath, line)
+	toNode := basetypes.ToNode{ID: localID, IsResolved: true}
+	edge := basetypes.MakeEdge(w.ownerID, toNode, basetypes.EdgeReturnsTo, w.filePath, line)
 	edge.Meta = map[string]any{basetypes.MetaCalleeTarget: callee.Name}
-	w.result.Edges = append(w.result.Edges, edge)
+	w.result.AddEdge(edge)
 }

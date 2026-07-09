@@ -56,16 +56,6 @@ const (
 	KindLocal NodeKind = "local"
 
 	// KindBuiltin 表示语言内置对象，即属于语言本身自带的函数、类型或常量，
-	//// 并非在任何被索引的源码文件中定义。
-	//// 节点ID 命名规则：内置函数格式为 builtin::<语言>::<名称>，
-	//// 示例：builtin::go::append、builtin::py::len；
-	//// 内置类型格式为 builtin::<语言>::type::<名称>，
-	//// 示例：builtin::go::type::string。
-	//// 元数据 Meta.builtin_kind 的取值范围为 func、type、const。
-	//// 该类型节点不会加入 BM25 检索索引，否则 string、int、append 这类通用内置名称
-	//// 会导致检索结果大量冗余。
-	//// 但它支持常规图查询，例如执行 find_usages(builtin::go::type::float64)
-	//// 可查询代码库中所有 float64 类型的变量。这类查询也是类型偏移分析、数据流分析的核心能力。
 	KindBuiltin NodeKind = "builtin"
 
 	// KindConstant 用于区分常量、iota、顶层不可变绑定以及各语言特有的常量声明，

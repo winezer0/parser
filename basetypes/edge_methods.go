@@ -1,4 +1,4 @@
-package basetypes
+﻿package basetypes
 
 // IdentityHash 计算当前关联边的完整唯一标识哈希（128位）
 // 哈希计算依据：起点节点、终点节点、关联类型、文件路径、行号、解析来源(Origin)
@@ -11,7 +11,7 @@ package basetypes
 // 若需要修改图谱内关联边的 Origin，必须遵循规范流程：废弃旧标识、新建新标识，
 // 仅允许通过 Graph.SetEdgeProvenance 方法完成该变更。
 func (e *Edge) IdentityHash() EdgeHash {
-	return HashEdgeIdentity(KeyOf(e), e.Origin)
+	return HashEdgeIdentity(EdgeKeyOf(e), e.Origin)
 }
 
 // IsSpeculative 判断当前关联边是否为推测型关系
@@ -22,4 +22,16 @@ func (e *Edge) IsSpeculative() bool {
 	}
 	v, _ := e.Meta[MetaSpeculative].(bool)
 	return v
+}
+
+// MetaReturnUsage 获取调用边预设的返回值使用场景标识
+// 非调用边、未标记场景或空实例，统一返回空字符串
+func (e *Edge) MetaReturnUsage() string {
+	// 边实例或元数据为空，直接返回空
+	if e == nil || e.Meta == nil {
+		return ""
+	}
+	// 从元数据中读取返回值使用场景标记
+	s, _ := e.Meta[MetaReturnUsage].(string)
+	return s
 }

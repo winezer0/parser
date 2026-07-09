@@ -1,10 +1,9 @@
-package javascript
+﻿package javascript
 
 import (
 	"strings"
 
 	"github.com/winezer0/parser/basetypes"
-	"github.com/winezer0/parser/languages/langutils"
 	"github.com/winezer0/parser/prequery"
 )
 
@@ -56,7 +55,8 @@ func (h *JSHandler) emitClass(m prequery.QueryResult, em *basetypes.NodeEmitter,
 				if idx := strings.LastIndex(text, "."); idx >= 0 {
 					text = text[idx+1:]
 				}
-				em.Result.Edges = append(em.Result.Edges, basetypes.MakeEdge(id, langutils.BuildSymbolToNode(text, basetypes.LanguageJavaScript, basetypes.KindType), basetypes.EdgeExtends, em.FilePath, def.StartLine+1))
+				toNode := basetypes.MakeToNodeSymbol(text, basetypes.LanguageJavaScript, basetypes.KindType)
+				em.Result.AddEdge(basetypes.MakeEdge(id, toNode, basetypes.EdgeExtends, em.FilePath, def.StartLine+1))
 			}
 		}
 	}

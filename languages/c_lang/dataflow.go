@@ -151,19 +151,19 @@ func (w *cFlowWalker) seedCParams(fn *sitter.Node) {
 		if paramID == "" {
 			paramID = basetypes.MakeToNodePARAM(w.ownerID, name, 0).ToNodeID()
 			startLine := int(p.StartPoint().Row) + 1
-			w.result.Nodes = append(w.result.Nodes, &basetypes.Node{
+			w.result.AddNode(&basetypes.Node{
 				ID: paramID, Kind: basetypes.KindParam, Name: name,
 				FilePath: w.filePath, StartLine: startLine,
 				EndLine: int(p.EndPoint().Row) + 1, Language: basetypes.LanguageC,
 			})
-			w.result.Edges = append(w.result.Edges, &basetypes.Edge{
+			w.result.AddEdge(&basetypes.Edge{
 				From: paramID, To: w.ownerID,
 				Kind: basetypes.EdgeParamOf, SourceFile: w.filePath, Line: startLine,
 			})
 			if typeNode := p.ChildByFieldName("type"); typeNode != nil {
 				typeName := strings.TrimSpace(typeNode.Content(w.src))
 				if typeName != "" {
-					w.result.Edges = append(w.result.Edges, &basetypes.Edge{
+					w.result.AddEdge(&basetypes.Edge{
 						From:       paramID,
 						To:         basetypes.MakeToNodeUNRESOLVED(typeName).ToNodeID(),
 						Kind:       basetypes.EdgeTypedAs,

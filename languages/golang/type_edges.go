@@ -1,4 +1,4 @@
-package golang
+﻿package golang
 
 import (
 	"github.com/winezer0/parser/basetypes"
@@ -17,7 +17,7 @@ func resolveTypeToNode(typeName, pkg, filePath string, result *basetypes.Extract
 	toNode := basetypes.MakeToNodeTYPE("", typeName, "")
 	if pkg != "" {
 		toNode.Package = pkg
-		toNode.PrefixType = basetypes.PrefixTypeExt
+		toNode.Origin = basetypes.OriginExt
 	}
 	return toNode
 }
@@ -27,29 +27,29 @@ func emitTypeRefEdge(callerID, typeName, pkg, filePath string, line int, kind ba
 	toNode := resolveTypeToNode(typeName, pkg, filePath, result)
 	edge := basetypes.MakeEdge(callerID, toNode, kind, filePath, line)
 	edge.Origin = basetypes.OriginASTInferred
-	result.Edges = append(result.Edges, edge)
+	result.AddEdge(edge)
 }
 
 // emitInstantiatesEdge 发射实例化边（使用 ToNode）
 func emitInstantiatesEdge(callerID, typeName, pkg, filePath string, line int, result *basetypes.ExtractionResult) {
 	toNode := resolveTypeToNode(typeName, pkg, filePath, result)
 	edge := basetypes.MakeEdge(callerID, toNode, basetypes.EdgeInstantiates, filePath, line)
-	result.Edges = append(result.Edges, edge)
+	result.AddEdge(edge)
 }
 
 // emitValueRefEdge 发射值引用边（使用 ToNode）
 // meta 为空时自动根据 tenv 填充 receiver_type
 func emitValueRefEdge(callerID, fieldName, filePath string, line int, kind basetypes.EdgeKind, meta map[string]any, tenv typeEnv, result *basetypes.ExtractionResult) {
 	toNode := basetypes.ToNode{
-		Name:       fieldName,
-		NodeKind:   basetypes.KindField,
-		PrefixType: basetypes.PrefixTypeLocal,
+		Name:     fieldName,
+		NodeKind: basetypes.KindField,
+		Origin:   basetypes.OriginLocal,
 	}
 	if meta == nil {
 		meta = map[string]any{}
 	}
 	edge := basetypes.MakeEdgeWithMeta(callerID, toNode, kind, filePath, line, meta)
-	result.Edges = append(result.Edges, edge)
+	result.AddEdge(edge)
 }
 
 // resolveReceiverType 从 tenv 中查找接收器类型

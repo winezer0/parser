@@ -1,4 +1,4 @@
-package basetypes
+﻿package basetypes
 
 // NodeEmitter 节点/边发射辅助器，消除各语言提取器中重复的 Node 构造 + 边创建代码
 // 使用方式：各语言 Extract() 中创建 NodeEmitter 实例，传入所有 emitXxx 函数
@@ -20,12 +20,12 @@ func NewNodeEmitter(filePath string, fileID string, language string, result *Ext
 }
 
 // AddNode 创建并添加一个节点
-// 自动完成：BuildNodeID + 填充 Language/FilePath
+// 自动完成：BuildNodeID + 计算 UID + 填充 Language/FilePath
 // 等价于：
 //
 //	id := BuildNodeID(filePath, startLine, 0, kind, name)
-//	result.Nodes = append(result.Nodes, &Node{
-//	    ID: id, Kind: kind, Name: name,
+//	result.AddNode(&Node{
+//	    ID: id, UID: md5(...), Kind: kind, Name: name,
 //	    FilePath: filePath, StartLine: startLine, EndLine: endLine,
 //	    Language: language,
 //	})
@@ -36,20 +36,15 @@ func (e *NodeEmitter) AddNode(kind NodeKind, name string, startLine, endLine int
 		FilePath: e.FilePath, StartLine: startLine, EndLine: endLine,
 		Language: e.Language, Meta: meta, ArgCount: argCount,
 	}
-	e.Result.Nodes = append(e.Result.Nodes, n)
+	e.Result.AddNode(n)
 	return id
 }
 
-// AddDefinesEdge 添加 defines 边
-// 等价于：
-//
-//	result.Edges = append(result.Edges, MakeEdge(
-//	    fileID, ToNode{ID: id, IsResolved: true}, EdgeDefines, filePath, line,
-//	))
+// AddDefinesEdge 添加 defines 边，自动填充 FromUID。
 func (e *NodeEmitter) AddDefinesEdge(nodeID string, line int) {
-	e.Result.Edges = append(e.Result.Edges, MakeEdge(
-		e.FileID, ToNode{ID: nodeID, IsResolved: true}, EdgeDefines, e.FilePath, line,
-	))
+	toNode := ToNode{ID: nodeID, IsResolved: true}
+	edge := MakeEdge(e.FileID, toNode, EdgeDefines, e.FilePath, line)
+	e.Result.AddEdge(edge)
 }
 
 // AddNodeAndDefines 一步完成 AddNode + AddDefinesEdge（最常见的组合模式）
@@ -60,33 +55,30 @@ func (e *NodeEmitter) AddNodeAndDefines(kind NodeKind, name string, startLine, e
 	return id
 }
 
-// AddMemberOfEdge 添加 member_of 边
-// 适用场景：方法→所属类型、字段→所属类型
+// AddMemberOfEdge 添加 member_of 边，自动填充 FromUID。
 func (e *NodeEmitter) AddMemberOfEdge(memberID, typeID string, line int) {
-	e.Result.Edges = append(e.Result.Edges, MakeEdge(
-		memberID, ToNode{ID: typeID, IsResolved: true}, EdgeMemberOf, e.FilePath, line,
-	))
+	toNode := ToNode{ID: typeID, IsResolved: true}
+	edge := MakeEdge(memberID, toNode, EdgeMemberOf, e.FilePath, line)
+	e.Result.AddEdge(edge)
 }
 
-// AddCallResolved 添加已解析的 calls 边
+// AddCallResolved 添加已解析的 calls 边，自动填充 FromUID。
 func (e *NodeEmitter) AddCallResolved(callerID, calleeID string, line int, argCount *int) {
-	e.Result.Edges = append(e.Result.Edges, MakeEdge(
-		callerID,
-		ToNode{ID: calleeID, IsResolved: true, ArgCount: argCount},
-		EdgeCalls, e.FilePath, line,
-	))
+	toNode := ToNode{ID: calleeID, IsResolved: true, ArgCount: argCount}
+	edge := MakeEdge(callerID, toNode, EdgeCalls, e.FilePath, line)
+	e.Result.AddEdge(edge)
 }
 
-// AddCallUnresolved 添加未解析的 calls 边
+// AddCallUnresolved 添加未解析的 calls 边，自动填充 FromUID。
 func (e *NodeEmitter) AddCallUnresolved(callerID string, toNode ToNode, line int) {
-	e.Result.Edges = append(e.Result.Edges, MakeEdge(
-		callerID, toNode, EdgeCalls, e.FilePath, line,
-	))
+	edge := MakeEdge(callerID, toNode, EdgeCalls, e.FilePath, line)
+	e.Result.AddEdge(edge)
 }
 
-// AddEdge 添加任意类型边
+// AddEdge 添加任意类型边，自动填充 FromUID。
 func (e *NodeEmitter) AddEdge(from string, to ToNode, kind EdgeKind, line int) {
-	e.Result.Edges = append(e.Result.Edges, MakeEdge(from, to, kind, e.FilePath, line))
+	edge := MakeEdge(from, to, kind, e.FilePath, line)
+	e.Result.AddEdge(edge)
 }
 
 // AddNodeWithMeta 创建节点并附加元数据（便捷版）

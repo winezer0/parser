@@ -1,16 +1,12 @@
-package basetypes
+﻿package basetypes
 
 // Edge 代码/基础设施语义图谱 通用关联边结构体
 // 用于描述代码、资源、服务之间所有依赖、调用、关联、挂载等拓扑关系
 type Edge struct {
 	// From 关联边起点节点ID（源节点）
 	From string `json:"from"`
-	// FromUID 起点节点唯一哈希
-	FromUID string `json:"from_uid,omitempty"`
 	// To 关联边终点节点ID（目标节点）或格式字符串
 	To string `json:"to"`
-	// ToUID 终点节点唯一哈希
-	ToUID string `json:"to_uid,omitempty"`
 	// Kind 关联边类型，枚举 EdgeKind（调用、继承、实现、挂载、跨仓库等）
 	Kind EdgeKind `json:"kind"`
 	// SourceFile 关联关系所在文件路径
@@ -47,13 +43,10 @@ type Edge struct {
 	// 基于内部元数据动态解析生成，用于分析返回值是否被实际使用，**不参与去重与唯一标识**
 	ReturnUsage string `json:"return_usage,omitempty"`
 
-	// Via is the human-readable provenance of a synthesized edge — the
-	// framework-dispatch synthesizer that produced it (Swift↔ObjC bridge,
-	// observer channel, React setState, …), derived from Meta["via"]. Empty
-	// on directly-extracted edges; populated on demand by enrichSubGraphEdges
-	// so traversal tools can render a "— via X" suffix. Not part of the edge
-	// identity / dedup key.
-	Via string `json:"via,omitempty"`
+	// Via 是合成边界的可读人类可理解的来源信息——即生成该边界的合成框架（如 Swift↔ObjC 桥接、观察者通道、React 的 setState 等），源自 Meta["via"]。空
+	// 用于直接提取的边；由 enrichSubGraphEdges 按需填充
+	// 以便遍历工具能够渲染“— 经过 X”后缀。不属于边的身份/去重键的一部分
+	Via string `json:"via,omitempty"` // 不再使用 发现经常没有填写，放在Meta中去
 	// Alias is the renamed name carried by a per-binding import or a
 	// re-export edge — the local name for `import { x as alias }` and the
 	// exported name for `export { x as alias } from `. Empty when the binding

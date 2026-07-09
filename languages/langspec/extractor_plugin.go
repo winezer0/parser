@@ -90,7 +90,7 @@ func (e *SubprocessExtractor) fileNode(filePath string, src []byte) *basetypes.N
 func (e *SubprocessExtractor) Extract(filePath string, src []byte) (*basetypes.ExtractionResult, error) {
 	result := &basetypes.ExtractionResult{}
 	fileNode := e.fileNode(filePath, src)
-	result.Nodes = append(result.Nodes, fileNode)
+	result.AddNode(fileNode)
 	if e.command == "" {
 		return result, nil
 	}
@@ -118,13 +118,13 @@ func (e *SubprocessExtractor) Extract(filePath string, src []byte) (*basetypes.E
 	for _, pn := range doc.Nodes {
 		node := e.toNode(filePath, pn)
 		if node != nil {
-			result.Nodes = append(result.Nodes, node)
+			result.AddNode(node)
 		}
 	}
 	for _, pe := range doc.Edges {
 		edge := e.toEdge(filePath, pe)
 		if edge != nil {
-			result.Edges = append(result.Edges, edge)
+			result.AddEdge(edge)
 		}
 	}
 	return result, nil

@@ -60,8 +60,8 @@ func emitPyCeleryTasks(events []celeryTaskEvent, em *basetypes.NodeEmitter) {
 				basetypes.MetaFramework: "celery",
 			},
 		}
-		em.Result.Nodes = append(em.Result.Nodes, taskNode)
-		em.Result.Edges = append(em.Result.Edges, &basetypes.Edge{
+		em.Result.AddNode(taskNode)
+		em.Result.AddEdge(&basetypes.Edge{
 			From:       em.FileID,
 			To:         taskNode.ID,
 			Kind:       basetypes.EdgeDefines,

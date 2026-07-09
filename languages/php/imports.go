@@ -1,10 +1,9 @@
-package php
+﻿package php
 
 import (
 	"strings"
 
 	"github.com/winezer0/parser/basetypes"
-	"github.com/winezer0/parser/languages/langutils"
 	sitter "github.com/winezer0/parser/tsitter"
 )
 
@@ -76,14 +75,16 @@ func (h *PhpHandler) emitPHPImport(filePath string, fileNode *basetypes.Node, re
 	if alias != "" {
 		meta["alias"] = alias
 	}
-	result.Nodes = append(result.Nodes, &basetypes.Node{ID: importID, Kind: basetypes.KindImport, Name: displayName, FilePath: filePath, StartLine: line, EndLine: line, Language: basetypes.LanguagePHP, Meta: meta})
-	result.Edges = append(result.Edges, basetypes.MakeEdge(fileNode.ID, basetypes.ToNode{ID: importID, IsResolved: true}, basetypes.EdgeContains, filePath, line))
-	importToNode := langutils.BuildImportToNode(fullPath, basetypes.LanguagePHP, importType)
+	result.AddNode(&basetypes.Node{ID: importID, Kind: basetypes.KindImport, Name: displayName, FilePath: filePath, StartLine: line, EndLine: line, Language: basetypes.LanguagePHP, Meta: meta})
+	toNode := basetypes.ToNode{ID: importID, IsResolved: true}
+	edge := basetypes.MakeEdge(fileNode.ID, toNode, basetypes.EdgeContains, filePath, line)
+	result.AddEdge(edge)
+	importToNode := basetypes.MakeToNodeImport(fullPath, basetypes.LanguagePHP, importType)
 	importToNode.Name = importedName
 	importToNode.Alias = alias
 	importEdge := basetypes.MakeEdge(fileNode.ID, importToNode, basetypes.EdgeImports, filePath, line)
 	importEdge.Alias = alias
-	result.Edges = append(result.Edges, importEdge)
+	result.AddEdge(importEdge)
 }
 
 func (h *PhpHandler) extractUseImport(node *sitter.Node, src []byte, em *basetypes.NodeEmitter) {
@@ -125,13 +126,15 @@ func (h *PhpHandler) extractRequireInclude(node *sitter.Node, src []byte, em *ba
 	}
 	line := int(node.StartPoint().Row) + 1
 	importID := basetypes.BuildNodeID(em.FilePath, line, 0, basetypes.KindImport, path)
-	em.Result.Nodes = append(em.Result.Nodes, &basetypes.Node{
+	em.Result.AddNode(&basetypes.Node{
 		ID: importID, Kind: basetypes.KindImport, Name: path,
 		FilePath: em.FilePath, StartLine: line, EndLine: line, Language: basetypes.LanguagePHP,
 		Meta: map[string]any{basetypes.MetaPath: path, basetypes.MetaIsExternal: !strings.HasPrefix(path, ".")},
 	})
-	em.Result.Edges = append(em.Result.Edges, basetypes.MakeEdge(em.FileID, basetypes.ToNode{ID: importID, IsResolved: true}, basetypes.EdgeContains, em.FilePath, line))
-	em.Result.Edges = append(em.Result.Edges, &basetypes.Edge{
+	toNode := basetypes.ToNode{ID: importID, IsResolved: true}
+	edge := basetypes.MakeEdge(em.FileID, toNode, basetypes.EdgeContains, em.FilePath, line)
+	em.Result.AddEdge(edge)
+	em.Result.AddEdge(&basetypes.Edge{
 		From: em.FileID, To: basetypes.MakeToNodeIMPORT(path, basetypes.LanguagePHP, "include").ToNodeID(),
 		Kind: basetypes.EdgeImports, SourceFile: em.FilePath, Line: line,
 	})

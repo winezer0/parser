@@ -62,7 +62,7 @@ func emitCSFunctionShapeSubGraph(ownerID string, declNode *sitter.Node, src []by
 	if paramsNode == nil {
 		// 无参数方法，仍可发射返回类型边
 		if ret := csharpReturnType(declNode, src); ret != "" {
-			result.Edges = append(result.Edges, &basetypes.Edge{
+			result.AddEdge(&basetypes.Edge{
 				From:       ownerID,
 				To:         basetypes.MakeToNodeUNRESOLVED(ret).ToNodeID(),
 				Kind:       basetypes.EdgeReturns,
@@ -92,7 +92,7 @@ func emitCSFunctionShapeSubGraph(ownerID string, declNode *sitter.Node, src []by
 		if startLine == 0 {
 			startLine = declLine
 		}
-		result.Nodes = append(result.Nodes, &basetypes.Node{
+		result.AddNode(&basetypes.Node{
 			ID:        paramID,
 			Kind:      basetypes.KindParam,
 			Name:      name,
@@ -102,7 +102,7 @@ func emitCSFunctionShapeSubGraph(ownerID string, declNode *sitter.Node, src []by
 			Language:  basetypes.LanguageCSharp,
 			Meta:      map[string]any{basetypes.MetaPosition: pos},
 		})
-		result.Edges = append(result.Edges, &basetypes.Edge{
+		result.AddEdge(&basetypes.Edge{
 			From:       paramID,
 			To:         ownerID,
 			Kind:       basetypes.EdgeParamOf,
@@ -114,7 +114,7 @@ func emitCSFunctionShapeSubGraph(ownerID string, declNode *sitter.Node, src []by
 		if typeNode := param.ChildByFieldName("type"); typeNode != nil {
 			typeName := normalizeCSharpTypeName(typeNode.Content(src))
 			if typeName != "" {
-				result.Edges = append(result.Edges, &basetypes.Edge{
+				result.AddEdge(&basetypes.Edge{
 					From:       paramID,
 					To:         basetypes.MakeToNodeUNRESOLVED(typeName).ToNodeID(),
 					Kind:       basetypes.EdgeTypedAs,
@@ -128,7 +128,7 @@ func emitCSFunctionShapeSubGraph(ownerID string, declNode *sitter.Node, src []by
 	}
 	// 发射返回类型边
 	if ret := csharpReturnType(declNode, src); ret != "" {
-		result.Edges = append(result.Edges, &basetypes.Edge{
+		result.AddEdge(&basetypes.Edge{
 			From:       ownerID,
 			To:         basetypes.MakeToNodeUNRESOLVED(ret).ToNodeID(),
 			Kind:       basetypes.EdgeReturns,

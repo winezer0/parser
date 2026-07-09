@@ -6,7 +6,6 @@ import (
 )
 
 // TableNodeID 生成表引用的标准唯一标识ID。
-// 该ID沿用 module::、external::、annotation::、event:: 等节点的统一前缀规范，
 // 使用 `db::` 作为前缀，让表的命名空间相互区分。
 //
 // dialect 为 SQL 方言标识，如 postgres、mysql、sqlite、generic。

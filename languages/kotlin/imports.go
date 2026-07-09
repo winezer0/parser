@@ -1,10 +1,9 @@
-package kotlin
+﻿package kotlin
 
 import (
 	"strings"
 
 	"github.com/winezer0/parser/basetypes"
-	"github.com/winezer0/parser/languages/langutils"
 	"github.com/winezer0/parser/prequery"
 )
 
@@ -37,18 +36,21 @@ func (h *KtHandler) emitImport(m prequery.QueryResult, em *basetypes.NodeEmitter
 		meta["alias"] = info.alias
 	}
 	importID := basetypes.BuildNodeID(em.FilePath, line, 0, basetypes.KindImport, info.displayName)
-	em.Result.Nodes = append(em.Result.Nodes, &basetypes.Node{ID: importID, Kind: basetypes.KindImport, Name: info.displayName, FilePath: em.FilePath, StartLine: line, EndLine: line, Language: basetypes.LanguageKotlin, Meta: meta})
-	em.Result.Edges = append(em.Result.Edges, basetypes.MakeEdge(em.FileID, basetypes.ToNode{ID: importID, IsResolved: true}, basetypes.EdgeContains, em.FilePath, line))
+	node := &basetypes.Node{ID: importID, Kind: basetypes.KindImport, Name: info.displayName, FilePath: em.FilePath, StartLine: line, EndLine: line, Language: basetypes.LanguageKotlin, Meta: meta}
+	em.Result.AddNode(node)
+	toNode1 := basetypes.ToNode{ID: importID, IsResolved: true}
+	edge1 := basetypes.MakeEdge(em.FileID, toNode1, basetypes.EdgeContains, em.FilePath, line)
+	em.Result.AddEdge(edge1)
 	toNode := basetypes.MakeToNodeIMPORTWithAlias(info.path, info.importedName, basetypes.ImportTypeModule, info.alias)
 	if info.alias == "" {
-		toNode = langutils.BuildImportToNode(info.path, basetypes.LanguageKotlin, basetypes.ImportTypeModule)
+		toNode = basetypes.MakeToNodeImport(info.path, basetypes.LanguageKotlin, basetypes.ImportTypeModule)
 		toNode.Name = info.importedName
 	}
 	edge := basetypes.MakeEdge(em.FileID, toNode, basetypes.EdgeImports, em.FilePath, line)
 	if info.alias != "" {
 		edge.Alias = info.alias
 	}
-	em.Result.Edges = append(em.Result.Edges, edge)
+	em.Result.AddEdge(edge)
 }
 
 func parseKotlinImport(text string) kotlinImportInfo {

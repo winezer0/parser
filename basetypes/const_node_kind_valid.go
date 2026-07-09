@@ -1,4 +1,4 @@
-package basetypes
+﻿package basetypes
 
 var validNodeKinds = map[NodeKind]bool{
 	KindFile: true, KindPackage: true, KindFunction: true,
@@ -21,3 +21,18 @@ var validNodeKinds = map[NodeKind]bool{
 func ValidNodeKind(k NodeKind) bool {
 	return validNodeKinds[k]
 }
+
+// IsReferenceableSymbol 判断当前节点类型是否可作为跨文件符号引用目标
+// 这类节点支持通过名称反向解析绑定；
+// 排除文件、导入项、包、参数、局部变量、内置对象、泛型参数、统计/基础架构类节点，
+// 以上类型无法通过普通名称从未解析占位标识完成绑定。
+func IsReferenceableSymbol(k NodeKind) bool {
+	switch k {
+	case KindFunction, KindMethod, KindType, KindInterface,
+		KindVariable, KindConstant, KindField, KindEnumMember:
+		return true
+	}
+	return false
+}
+
+

@@ -1,4 +1,4 @@
-package csharp
+﻿package csharp
 
 import (
 	"strings"
@@ -78,7 +78,7 @@ func resolveCSharpTypeReference(raw string, aliases csharpAliasMap) string {
 func buildCSharpImportToNode(info csharpUsingInfo) basetypes.ToNode {
 	toNode := basetypes.MakeToNodeIMPORT(strings.ReplaceAll(info.path, ".", "/"), info.importedName, basetypes.ImportTypePackage)
 	toNode.Package = info.path
-	toNode.PrefixType = basetypes.PrefixTypeExt
+	toNode.Origin = basetypes.OriginExt
 	toNode.Alias = info.alias
 	return toNode
 }

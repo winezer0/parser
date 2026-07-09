@@ -1,4 +1,4 @@
-package rust
+﻿package rust
 
 import (
 	"strings"
@@ -124,7 +124,7 @@ func (h *RustHandler) emitImpl(m prequery.QueryResult, em *basetypes.NodeEmitter
 		traitName = normalizeRustTypeName(traitCap.Text)
 	}
 	if traitName != "" {
-		em.AddEdge(ownerID, langutils.BuildSymbolToNode(traitName, basetypes.LanguageRust, basetypes.KindInterface), basetypes.EdgeImplements, def.StartLine+1)
+		em.AddEdge(ownerID, basetypes.MakeToNodeSymbol(traitName, basetypes.LanguageRust, basetypes.KindInterface), basetypes.EdgeImplements, def.StartLine+1)
 	}
 	implBody := def.Node.ChildByFieldName("body")
 	if implBody == nil {
@@ -242,9 +242,7 @@ func (h *RustHandler) emitNamed(m prequery.QueryResult, kind string, em *basetyp
 	// 持久化常量值到 ConstValues
 	if nodeKind == basetypes.KindConstant {
 		if v, ok := rustConstLiteralValue(def.Node, src); ok {
-			em.Result.ConstValues = append(em.Result.ConstValues, basetypes.ConstValue{
-				NodeID: id, FilePath: em.FilePath, Value: v,
-			})
+			em.Result.AddConstValue(&basetypes.ConstValue{NodeID: id, FilePath: em.FilePath, Value: v})
 		}
 	}
 }
@@ -289,7 +287,7 @@ func (h *RustHandler) emitUse(m prequery.QueryResult, em *basetypes.NodeEmitter,
 	if info.alias != "" {
 		meta["alias"] = info.alias
 	}
-	em.Result.Nodes = append(em.Result.Nodes, &basetypes.Node{
+	em.Result.AddNode(&basetypes.Node{
 		ID: importID, Kind: basetypes.KindImport, Name: info.displayName,
 		FilePath: em.FilePath, StartLine: line, EndLine: line, Language: basetypes.LanguageRust,
 		Meta: meta,
@@ -300,5 +298,5 @@ func (h *RustHandler) emitUse(m prequery.QueryResult, em *basetypes.NodeEmitter,
 	if info.alias != "" {
 		edge.Alias = info.alias
 	}
-	em.Result.Edges = append(em.Result.Edges, edge)
+	em.Result.AddEdge(edge)
 }

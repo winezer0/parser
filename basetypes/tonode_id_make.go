@@ -1,9 +1,4 @@
-package basetypes
-
-// TypeNameAny 类型约束无法精确解析时的兜底类型名
-// 用于所有语言泛型参数的 typed_as 边，当约束无法提取规范名时回退为此值
-// 与 Go 内置类型 "any"（interface{} 的别名）语义一致
-const TypeNameAny = "any"
+﻿package basetypes
 
 // MakeToNodeFUNC 创建已解析的函数类型 ToNode
 func MakeToNodeFUNC(filePath, name, pkg string) ToNode {
@@ -32,12 +27,12 @@ func MakeToNodePARAM(ownerID string, name string, posIndex int) ToNode {
 
 // MakeToNodeIMPORT 创建已解析的导入 ToNode
 func MakeToNodeIMPORT(importPath, name, importType string) ToNode {
-	return ToNode{NodeKind: KindImport, ImportPath: importPath, Name: name, ImportType: importType, IsResolved: true}
+	return ToNode{NodeKind: KindImport, Package: importPath, Name: name, ImportType: importType, IsResolved: true}
 }
 
 // MakeToNodeIMPORTWithAlias 创建已解析的带别名导入 ToNode
 func MakeToNodeIMPORTWithAlias(importPath, name, importType, alias string) ToNode {
-	return ToNode{NodeKind: KindImport, ImportPath: importPath, Name: name, ImportType: importType, Alias: alias, IsResolved: true}
+	return ToNode{NodeKind: KindImport, Package: importPath, Name: name, ImportType: importType, Alias: alias, IsResolved: true}
 }
 
 // MakeToNodeFILE 创建已解析的文件 ToNode
@@ -52,7 +47,7 @@ func MakeToNodeVARI(filePath, name, pkg string) ToNode {
 
 // MakeToNodeBUILTIN 创建内置符号 ToNode
 func MakeToNodeBUILTIN(language, name string) ToNode {
-	return ToNode{NodeKind: KindBuiltin, Language: language, Name: name, PrefixType: PrefixTypeStd, IsResolved: true}
+	return ToNode{NodeKind: KindBuiltin, Language: language, Name: name, Origin: OriginStd, IsResolved: true}
 }
 
 // MakeToNodeLOCAL 创建局部变量 ToNode（数据流）
@@ -72,17 +67,17 @@ func MakeToNodeCLOSURE(filePath, name, typeName string, startLine int) ToNode {
 
 // MakeToNodeGRPC 创建已解析的 gRPC 方法 ToNode
 func MakeToNodeGRPC(service, method, pkg string) ToNode {
-	return ToNode{NodeKind: KindGRPC, Service: service, Method: method, Package: pkg, IsResolved: true}
+	return ToNode{NodeKind: KindGRPC, Name: service, Method: method, Package: pkg, Origin: OriginRpc, IsResolved: true}
 }
 
 // MakeToNodeBASE 创建已解析的基础库 ToNode
 func MakeToNodeBASE(language, name, pkg string) ToNode {
-	return ToNode{Language: language, Name: name, Package: pkg, PrefixType: PrefixTypeStd, IsResolved: true}
+	return ToNode{Language: language, Name: name, Package: pkg, Origin: OriginStd, IsResolved: true}
 }
 
 // MakeToNodeMODULE 创建已解析的外部模块 ToNode
-func MakeToNodeMODULE(language, name, pkg string) ToNode {
-	return ToNode{NodeKind: KindModule, Language: language, Name: name, Package: pkg, PrefixType: PrefixTypeDep, IsResolved: true}
+func MakeToNodeMODULE(language, name, pkg, version string) ToNode {
+	return ToNode{NodeKind: KindModule, Language: language, Name: name, Package: pkg, Version: version, Origin: OriginExt, IsResolved: true}
 }
 
 // MakeToNodeDB 创建已解析的数据库表 ToNode
@@ -213,4 +208,19 @@ func MakeToNodeVALUEREF(name string) ToNode {
 // MakeToNodeTHIS 创建 this 引用 ToNode（unresolved）
 func MakeToNodeTHIS(name string) ToNode {
 	return ToNode{Name: name, IsResolved: false}
+}
+
+// MakeToNodeImport 构建 JS/TS 等语言的未解析导入目标节点。
+func MakeToNodeImport(path string, language string, importType string) ToNode {
+	return ToNode{NodeKind: KindImport, Package: path, Name: path, ImportType: importType, Language: language, IsResolved: false}
+}
+
+// MakeToNodeSymbol 构建未解析的普通符号目标节点。
+func MakeToNodeSymbol(name string, language string, kind NodeKind) ToNode {
+	return ToNode{Name: name, Language: language, NodeKind: kind, IsResolved: false}
+}
+
+// MakeToNodeMember 构建未解析的成员调用目标节点。
+func MakeToNodeMember(typeName, method, language string) ToNode {
+	return ToNode{TypeName: typeName, Method: method, Language: language, NodeKind: KindMethod, IsResolved: false}
 }

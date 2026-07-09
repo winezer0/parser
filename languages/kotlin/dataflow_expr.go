@@ -1,4 +1,4 @@
-package kotlin
+﻿package kotlin
 
 import (
 	"github.com/winezer0/parser/basetypes"
@@ -139,7 +139,7 @@ func (w *ktFlowWalker) ensureKotlinParamNode(paramID, name string, line int) {
 			return
 		}
 	}
-	w.result.Nodes = append(w.result.Nodes, &basetypes.Node{
+	w.result.AddNode(&basetypes.Node{
 		ID:        paramID,
 		Kind:      basetypes.KindParam,
 		Name:      name,
@@ -148,7 +148,8 @@ func (w *ktFlowWalker) ensureKotlinParamNode(paramID, name string, line int) {
 		EndLine:   line,
 		Language:  basetypes.LanguageKotlin,
 	})
-	w.result.Edges = append(w.result.Edges, basetypes.MakeEdge(paramID, basetypes.ToNode{ID: w.ownerID, IsResolved: true}, basetypes.EdgeMemberOf, w.filePath, line))
+	toNode := basetypes.ToNode{ID: w.ownerID, IsResolved: true}
+	w.result.AddEdge(basetypes.MakeEdge(paramID, toNode, basetypes.EdgeMemberOf, w.filePath, line))
 }
 
 // ensureKotlinLocalNode 确保本地变量节点存在，若不存在则创建
@@ -158,7 +159,7 @@ func (w *ktFlowWalker) ensureKotlinLocalNode(name string, line int) string {
 		return id
 	}
 	w.emittedLocals[id] = struct{}{}
-	w.result.Nodes = append(w.result.Nodes, &basetypes.Node{
+	w.result.AddNode(&basetypes.Node{
 		ID:        id,
 		Kind:      basetypes.KindLocal,
 		Name:      name,
@@ -167,7 +168,8 @@ func (w *ktFlowWalker) ensureKotlinLocalNode(name string, line int) string {
 		EndLine:   line,
 		Language:  basetypes.LanguageKotlin,
 	})
-	w.result.Edges = append(w.result.Edges, basetypes.MakeEdge(id, basetypes.ToNode{ID: w.ownerID, IsResolved: true}, basetypes.EdgeMemberOf, w.filePath, line))
+	toNode := basetypes.ToNode{ID: w.ownerID, IsResolved: true}
+	w.result.AddEdge(basetypes.MakeEdge(id, toNode, basetypes.EdgeMemberOf, w.filePath, line))
 	return id
 }
 
@@ -176,7 +178,8 @@ func (w *ktFlowWalker) emitKotlinValueFlow(fromID, toID string, line int) {
 	if fromID == "" || toID == "" {
 		return
 	}
-	w.result.Edges = append(w.result.Edges, basetypes.MakeEdge(fromID, basetypes.ToNode{ID: toID, IsResolved: true}, basetypes.EdgeValueFlow, w.filePath, line))
+	toNode := basetypes.ToNode{ID: toID, IsResolved: true}
+	w.result.AddEdge(basetypes.MakeEdge(fromID, toNode, basetypes.EdgeValueFlow, w.filePath, line))
 }
 
 // emitKotlinReturnsToExpr 若表达式包含调用则发射 EdgeReturnsTo
@@ -197,9 +200,10 @@ func (w *ktFlowWalker) emitKotlinReturnsTo(call *sitter.Node, localID string, li
 	if callee.Name == "" && callee.ID == "" {
 		return
 	}
-	edge := basetypes.MakeEdge(w.ownerID, basetypes.ToNode{ID: localID, IsResolved: true}, basetypes.EdgeReturnsTo, w.filePath, line)
+	toNode := basetypes.ToNode{ID: localID, IsResolved: true}
+	edge := basetypes.MakeEdge(w.ownerID, toNode, basetypes.EdgeReturnsTo, w.filePath, line)
 	edge.Meta = map[string]any{basetypes.MetaCalleeTarget: callee.Name}
-	w.result.Edges = append(w.result.Edges, edge)
+	w.result.AddEdge(edge)
 }
 
 // ktUnderlyingCallExpression 递归获取底层的 call_expression 节点

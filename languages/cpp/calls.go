@@ -1,4 +1,4 @@
-package cpp
+﻿package cpp
 
 import (
 	"strings"
@@ -54,15 +54,10 @@ func emitCppDeferredCalls(em *basetypes.NodeEmitter, root *sitter.Node, src []by
 		receiverType := resolveCppCallReceiverType(call, callerID, src, tenv, typeIndex, methodIndex)
 		if receiverType != "" {
 			if method := findCppMethodInfo(methodIndex, receiverType, call.name, cppCallArity(call.node)); method.id != "" {
-				edge := basetypes.MakeEdge(
-					callerID,
-					basetypes.ToNode{ID: method.id, IsResolved: true, ArgCount: call.argCount},
-					basetypes.EdgeCalls,
-					filePath,
-					call.line,
-				)
+				toNode := basetypes.ToNode{ID: method.id, IsResolved: true, ArgCount: call.argCount}
+				edge := basetypes.MakeEdge(callerID, toNode, basetypes.EdgeCalls, filePath, call.line)
 				edge.Meta = map[string]any{basetypes.MetaReceiverType: receiverType}
-				result.Edges = append(result.Edges, edge)
+				result.AddEdge(edge)
 				continue
 			}
 		}
@@ -81,7 +76,7 @@ func emitCppDeferredCalls(em *basetypes.NodeEmitter, root *sitter.Node, src []by
 		if receiverType != "" {
 			edge.Meta = map[string]any{basetypes.MetaReceiverType: receiverType}
 		}
-		result.Edges = append(result.Edges, edge)
+		result.AddEdge(edge)
 	}
 }
 
@@ -103,7 +98,7 @@ func emitCppNewCallEdge(filePath string, call cppDeferredCall, callerID string, 
 	if typeIndex[receiverType] {
 		edge.Meta = map[string]any{basetypes.MetaReceiverType: receiverType}
 	}
-	result.Edges = append(result.Edges, edge)
+	result.AddEdge(edge)
 }
 
 // buildCppMethodIndex 构建方法索引

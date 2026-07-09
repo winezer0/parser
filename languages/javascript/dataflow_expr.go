@@ -1,4 +1,4 @@
-package javascript
+﻿package javascript
 
 import (
 	"github.com/winezer0/parser/basetypes"
@@ -179,7 +179,8 @@ func (w *jsFlowWalker) ensureParamNode(paramID, name string, line int) {
 			return
 		}
 	}
-	w.result.Nodes = append(w.result.Nodes, &basetypes.Node{
+
+	node := &basetypes.Node{
 		ID:        paramID,
 		Kind:      basetypes.KindParam,
 		Name:      name,
@@ -187,8 +188,11 @@ func (w *jsFlowWalker) ensureParamNode(paramID, name string, line int) {
 		StartLine: line,
 		EndLine:   line,
 		Language:  basetypes.LanguageJavaScript,
-	})
-	w.result.Edges = append(w.result.Edges, basetypes.MakeEdge(paramID, basetypes.ToNode{ID: w.ownerID, IsResolved: true}, basetypes.EdgeMemberOf, w.filePath, line))
+	}
+	w.result.AddNode(node)
+	toNode := basetypes.ToNode{ID: w.ownerID, IsResolved: true}
+	edge := basetypes.MakeEdge(node.ID, toNode, basetypes.EdgeMemberOf, w.filePath, line)
+	w.result.AddEdge(edge)
 }
 
 func (w *jsFlowWalker) ensureLocalNode(name string, line int) string {
@@ -197,7 +201,7 @@ func (w *jsFlowWalker) ensureLocalNode(name string, line int) string {
 		return id
 	}
 	w.emittedLocals[id] = struct{}{}
-	w.result.Nodes = append(w.result.Nodes, &basetypes.Node{
+	node := &basetypes.Node{
 		ID:        id,
 		Kind:      basetypes.KindLocal,
 		Name:      name,
@@ -205,8 +209,11 @@ func (w *jsFlowWalker) ensureLocalNode(name string, line int) string {
 		StartLine: line,
 		EndLine:   line,
 		Language:  basetypes.LanguageJavaScript,
-	})
-	w.result.Edges = append(w.result.Edges, basetypes.MakeEdge(id, basetypes.ToNode{ID: w.ownerID, IsResolved: true}, basetypes.EdgeMemberOf, w.filePath, line))
+	}
+	w.result.AddNode(node)
+	toNode := basetypes.ToNode{ID: w.ownerID, IsResolved: true}
+	edge := basetypes.MakeEdge(node.ID, toNode, basetypes.EdgeMemberOf, w.filePath, line)
+	w.result.AddEdge(edge)
 	return id
 }
 
@@ -214,7 +221,9 @@ func (w *jsFlowWalker) emitValueFlow(fromID, toID string, line int) {
 	if fromID == "" || toID == "" {
 		return
 	}
-	w.result.Edges = append(w.result.Edges, basetypes.MakeEdge(fromID, basetypes.ToNode{ID: toID, IsResolved: true}, basetypes.EdgeValueFlow, w.filePath, line))
+	toNode := basetypes.ToNode{ID: toID, IsResolved: true}
+	edge := basetypes.MakeEdge(fromID, toNode, basetypes.EdgeValueFlow, w.filePath, line)
+	w.result.AddEdge(edge)
 }
 
 func (w *jsFlowWalker) emitReturnsToExpr(node *sitter.Node, localID string, line int) {
@@ -234,7 +243,8 @@ func (w *jsFlowWalker) emitReturnsTo(call *sitter.Node, localID string, line int
 	if callee.Name == "" && callee.ID == "" {
 		return
 	}
-	edge := basetypes.MakeEdge(w.ownerID, basetypes.ToNode{ID: localID, IsResolved: true}, basetypes.EdgeReturnsTo, w.filePath, line)
+	toNode := basetypes.ToNode{ID: localID, IsResolved: true}
+	edge := basetypes.MakeEdge(w.ownerID, toNode, basetypes.EdgeReturnsTo, w.filePath, line)
 	edge.Meta = map[string]any{basetypes.MetaCalleeTarget: callee.Name}
-	w.result.Edges = append(w.result.Edges, edge)
+	w.result.AddEdge(edge)
 }

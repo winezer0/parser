@@ -32,7 +32,7 @@ func emitTSClosureNodes(ownerID string, ownerStartLine int, body *sitter.Node, s
 			closureID += "#" + strconv.Itoa(idx)
 		}
 		idx++
-		result.Nodes = append(result.Nodes, &basetypes.Node{
+		result.AddNode(&basetypes.Node{
 			ID:        closureID,
 			Kind:      basetypes.KindClosure,
 			Name:      "closure@" + strconv.Itoa(startLine),
@@ -42,7 +42,7 @@ func emitTSClosureNodes(ownerID string, ownerStartLine int, body *sitter.Node, s
 			Language:  basetypes.LanguageTypeScript,
 			Meta:      map[string]any{basetypes.MetaIsClosure: true},
 		})
-		result.Edges = append(result.Edges, &basetypes.Edge{
+		result.AddEdge(&basetypes.Edge{
 			From:       closureID,
 			To:         ownerID,
 			Kind:       basetypes.EdgeMemberOf,
@@ -93,7 +93,7 @@ func emitTSClosureCaptures(closureID string, arrowFn *sitter.Node, src []byte, f
 			return true
 		}
 		seen[name] = true
-		result.Edges = append(result.Edges, &basetypes.Edge{
+		result.AddEdge(&basetypes.Edge{
 			From:       closureID,
 			To:         basetypes.MakeToNodeUNRESOLVED(name).ToNodeID(),
 			Kind:       basetypes.EdgeCaptures,

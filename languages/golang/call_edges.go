@@ -1,4 +1,4 @@
-package golang
+﻿package golang
 
 import (
 	"strings"
@@ -23,13 +23,13 @@ func emitGoCallEdge(c goDeferredCall, callerID string, imports map[string]string
 		}
 	}
 
-	em.Result.Edges = append(em.Result.Edges, edge)
+	em.Result.AddEdge(edge)
 
 	if c.spawn {
 		spawnToNode := resolveSpawnTarget(c, em.Result)
 		spawnEdge := basetypes.MakeEdge(callerID, spawnToNode, basetypes.EdgeSpawns, em.FilePath, c.line)
 		spawnEdge.Meta = map[string]any{basetypes.MetaMode: "goroutine"}
-		em.Result.Edges = append(em.Result.Edges, spawnEdge)
+		em.Result.AddEdge(spawnEdge)
 	}
 }
 
@@ -164,7 +164,7 @@ func emitGoCallEdgeWithTempAdvanced(
 					}
 				}
 			}
-			em.Result.Edges = append(em.Result.Edges, wrapperEdge)
+			em.Result.AddEdge(wrapperEdge)
 			return
 		}
 	}
@@ -182,13 +182,13 @@ func emitGoCallEdgeWithTempAdvanced(
 		applyGoTemporalStartMeta(edge, c)
 	}
 
-	em.Result.Edges = append(em.Result.Edges, edge)
+	em.Result.AddEdge(edge)
 
 	if c.spawn {
 		spawnToNode := resolveSpawnTarget(c, em.Result)
 		spawnEdge := basetypes.MakeEdge(callerID, spawnToNode, basetypes.EdgeSpawns, em.FilePath, c.line)
 		spawnEdge.Meta = map[string]any{basetypes.MetaMode: "goroutine"}
-		em.Result.Edges = append(em.Result.Edges, spawnEdge)
+		em.Result.AddEdge(spawnEdge)
 	}
 }
 

@@ -1,4 +1,4 @@
-package golang
+﻿package golang
 
 import (
 	"strings"
@@ -30,7 +30,7 @@ func (w *goFlowWalker) handleCall(n *sitter.Node, lhsLocals []string) {
 				edge := basetypes.MakeEdge(src, calleeToNode, basetypes.EdgeArgOf, w.filePath, line)
 				edge.Origin = basetypes.OriginASTInferred
 				edge.Meta = map[string]any{basetypes.MetaArgPosition: i}
-				w.result.Edges = append(w.result.Edges, edge)
+				w.result.AddEdge(edge)
 			}
 		}
 		for i, lhs := range lhsLocals {
@@ -45,7 +45,7 @@ func (w *goFlowWalker) handleCall(n *sitter.Node, lhsLocals []string) {
 					basetypes.MetaReturnPosition: i, basetypes.MetaCalleeTarget: calleeText,
 				},
 			}
-			w.result.Edges = append(w.result.Edges, edge)
+			w.result.AddEdge(edge)
 		}
 	} else {
 		for _, arg := range args {
@@ -248,7 +248,7 @@ func (w *goFlowWalker) emitValueFlow(src, dst string, line int) {
 	if !strings.Contains(src, "::") && !strings.Contains(src, "#") {
 		return
 	}
-	w.result.Edges = append(w.result.Edges, &basetypes.Edge{
+	w.result.AddEdge(&basetypes.Edge{
 		From: src, To: dst, Kind: basetypes.EdgeValueFlow,
 		SourceFile: w.filePath, Line: line, Origin: basetypes.OriginASTResolved,
 	})

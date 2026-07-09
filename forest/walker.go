@@ -37,7 +37,7 @@ func (e *Extractor) extractByWalker(
 				}
 				// 跳过自调用（递归）
 				if parseNodeName(callerID) != callName {
-					result.Edges = append(result.Edges, &basetypes.Edge{
+					result.AddEdge(&basetypes.Edge{
 						From: callerID, To: basetypes.MakeToNodeUNRESOLVED(callName).ToNodeID(),
 						Kind: basetypes.EdgeCalls, SourceFile: filePath,
 						Line: int(n.StartPoint().Row) + 1,
@@ -66,7 +66,7 @@ func (e *Extractor) extractByWalker(
 					containerStack = append(containerStack, id)
 					defer func() { containerStack = containerStack[:len(containerStack)-1] }()
 				} else if len(containerStack) > 0 && isMemberKindWalker(kind) {
-					result.Edges = append(result.Edges, &basetypes.Edge{
+					result.AddEdge(&basetypes.Edge{
 						From: id, To: containerStack[len(containerStack)-1],
 						Kind: basetypes.EdgeMemberOf, SourceFile: filePath,
 						Line: int(n.StartPoint().Row) + 1,
@@ -187,12 +187,12 @@ func emitImportEdgeWalker(filePath string, fileNode *basetypes.Node, importPath 
 		ID: id, Kind: basetypes.KindImport, Name: importPath,
 		FilePath: filePath, StartLine: startLine, EndLine: endLine,
 	}
-	result.Nodes = append(result.Nodes, importNode)
-	result.Edges = append(result.Edges, &basetypes.Edge{
+	result.AddNode(importNode)
+	result.AddEdge(&basetypes.Edge{
 		From: fileNode.ID, To: id, Kind: basetypes.EdgeImports,
 		SourceFile: filePath, Line: startLine,
 	})
-	result.Edges = append(result.Edges, &basetypes.Edge{
+	result.AddEdge(&basetypes.Edge{
 		From: fileNode.ID, To: id, Kind: basetypes.EdgeContains,
 		SourceFile: filePath, Line: startLine,
 	})
@@ -216,12 +216,12 @@ func (e *Extractor) emitWalkerNode(
 	}
 	seen[seenKey] = true
 
-	result.Nodes = append(result.Nodes, &basetypes.Node{
+	result.AddNode(&basetypes.Node{
 		ID: id, Kind: kind, Name: name,
 		FilePath: filePath, StartLine: startLine, EndLine: endLine,
 		Language: e.language,
 	})
-	result.Edges = append(result.Edges, &basetypes.Edge{
+	result.AddEdge(&basetypes.Edge{
 		From: fileNode.ID, To: id, Kind: basetypes.EdgeDefines,
 		SourceFile: filePath, Line: startLine,
 	})

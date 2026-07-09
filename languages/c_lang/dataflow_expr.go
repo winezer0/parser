@@ -132,11 +132,11 @@ func (w *cFlowWalker) ensureCLocalNode(name string, line int) string {
 		return id
 	}
 	w.emittedLocals[id] = struct{}{}
-	w.result.Nodes = append(w.result.Nodes, &basetypes.Node{
+	w.result.AddNode(&basetypes.Node{
 		ID: id, Kind: basetypes.KindLocal, Name: name,
 		FilePath: w.filePath, StartLine: line, EndLine: line, Language: basetypes.LanguageC,
 	})
-	w.result.Edges = append(w.result.Edges, &basetypes.Edge{
+	w.result.AddEdge(&basetypes.Edge{
 		From: id, To: w.ownerID,
 		Kind: basetypes.EdgeMemberOf, SourceFile: w.filePath, Line: line,
 	})
@@ -147,7 +147,7 @@ func (w *cFlowWalker) emitCValueFlow(fromID, toID string, line int) {
 	if fromID == "" || toID == "" {
 		return
 	}
-	w.result.Edges = append(w.result.Edges, &basetypes.Edge{
+	w.result.AddEdge(&basetypes.Edge{
 		From: fromID, To: toID,
 		Kind: basetypes.EdgeValueFlow, SourceFile: w.filePath, Line: line,
 	})
@@ -161,7 +161,7 @@ func (w *cFlowWalker) handleCReturnsToExpr(node *sitter.Node, localID string, li
 	if callee == "" {
 		return
 	}
-	w.result.Edges = append(w.result.Edges, &basetypes.Edge{
+	w.result.AddEdge(&basetypes.Edge{
 		From: w.ownerID, To: localID,
 		Kind: basetypes.EdgeReturnsTo, SourceFile: w.filePath, Line: line,
 		Meta: map[string]any{basetypes.MetaCalleeTarget: callee},

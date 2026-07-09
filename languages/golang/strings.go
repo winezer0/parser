@@ -141,13 +141,13 @@ func emitGoStringEvents(events []goStringEvent, callerLookup func(line int) stri
 		strID := goStringNodeID(e.context, e.value)
 		if _, ok := seen[strID]; !ok {
 			seen[strID] = struct{}{}
-			em.Result.Nodes = append(em.Result.Nodes, &basetypes.Node{
+			em.Result.AddNode(&basetypes.Node{
 				ID: strID, Kind: basetypes.KindString, Name: e.value,
 				FilePath: em.FilePath, Language: basetypes.LanguageGo,
 				Meta: map[string]any{basetypes.MetaContext: string(e.context), basetypes.MetaValue: e.value},
 			})
 		}
-		em.Result.Edges = append(em.Result.Edges, &basetypes.Edge{
+		em.Result.AddEdge(&basetypes.Edge{
 			From: callerID, To: strID, Kind: basetypes.EdgeEmits,
 			SourceFile: em.FilePath, Line: e.line, Origin: basetypes.OriginASTInferred,
 			Meta: map[string]any{basetypes.MetaContext: string(e.context), basetypes.MetaMethod: e.method},

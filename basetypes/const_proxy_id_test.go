@@ -2,7 +2,6 @@ package basetypes
 
 import (
 	"testing"
-	"time"
 )
 
 // TestProxyNodeID_RoundTrip asserts the origin-namespaced id composes and
@@ -30,27 +29,22 @@ func TestProxyNodeID_RoundTrip(t *testing.T) {
 	}
 }
 
-// TestIsProxyNode asserts proxy detection keys on the struct fields, not
-// the id shape, and never confuses a stdlib stub.
+// TestIsProxyNode asserts proxy detection by node ID prefix.
 func TestIsProxyNode(t *testing.T) {
-	proxy := &Node{ID: ProxyNodeID("r2", "x/y.go::Z"), Origin: "remote:r2", Stub: true, FetchedAt: time.Now()}
+	proxy := &Node{ID: ProxyNodeID("r2", "x/y.go::Z")}
 	if !IsProxyNode(proxy) {
-		t.Error("a Stub+Origin node is a proxy node")
+		t.Error("a node with a proxy ID is a proxy node")
 	}
 	local := &Node{ID: "x/y.go::Z"}
 	if IsProxyNode(local) {
 		t.Error("a local node is not a proxy node")
 	}
-	// Stub without Origin (some other stub convention) is not a proxy.
-	if IsProxyNode(&Node{Stub: true}) {
-		t.Error("Stub alone is not a proxy node")
-	}
 	if IsProxyNode(nil) {
 		t.Error("nil is not a proxy node")
 	}
-	// IsStub (the string predicate) must not match a proxy id.
-	if IsStub(proxy.ID) {
-		t.Error("IsStub must not recognise a proxy id")
+	// IsExternalOrigin must not match a proxy id.
+	if IsExternalOrigin(proxy.ID) {
+		t.Error("IsExternalOrigin must not recognise a proxy id")
 	}
 }
 

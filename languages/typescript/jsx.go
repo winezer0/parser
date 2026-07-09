@@ -1,4 +1,4 @@
-package typescript
+﻿package typescript
 
 import (
 	"strings"
@@ -44,10 +44,11 @@ func emitJSXRenderEdges(parentID string, body *sitter.Node, src []byte, em *base
 		if !isJSXComponentName(name) {
 			continue
 		}
-		edge := basetypes.MakeEdge(parentID, langutils.BuildSymbolToNode(name, basetypes.LanguageTypeScript, basetypes.KindType), basetypes.EdgeRendersChild, filePath, line)
+		toNode := basetypes.MakeToNodeSymbol(name, basetypes.LanguageTypeScript, basetypes.KindType)
+		edge := basetypes.MakeEdge(parentID, toNode, basetypes.EdgeRendersChild, filePath, line)
 		edge.Origin = basetypes.OriginASTInferred
 		edge.Meta = map[string]any{basetypes.MetaChildName: name}
-		result.Edges = append(result.Edges, edge)
+		result.AddEdge(edge)
 	}
 }
 

@@ -3,15 +3,25 @@ package basetypes
 type EdgeKind string
 
 const (
+	// EdgeImports 标记普通导入依赖边，对应代码里的 import 导入语句
+	// 包含默认导入、命名导入、命名空间导入等各类直接引入模块的写法：
+	// import x from "mod" / import { x } from "mod" / import * as ns from "mod"
+	// 依赖流向：文件 → 未解析导入::<模块路径>[::<原始导入名>]
+	// 和 EdgeReExports（重导出边）做区分：
+	// 该边代表当前文件内部实际引用、消费目标模块的内容，并非仅转发导出；
+	// 导入时使用的别名存放于 Edge.Alias 字段。
 	EdgeImports EdgeKind = "imports"
 
-	// EdgeReExports links a file to a binding it forwards from another
-	// module — the barrel-file pattern `export { x } from "mod"` /
-	// `export * from "mod"` / `export * as ns from "mod"`. Direction:
-	// file → unresolved::import::<path>[::<original>]. Distinct from
-	// EdgeImports so a dependency walk can tell "this file re-exports
-	// mod's surface" (a transitive forwarding hop) from "this file
-	// consumes mod". The renamed name rides on Edge.Alias.
+	// EdgeReExports 用于标记：当前文件向外转发导出另一个模块中绑定的变量/类型
+	// 对应前端常见的桶文件写法：`export { x } from "模块路径"`、
+	// `export * from "模块路径"`、`export * as 命名空间 from "模块路径"`。
+	// 依赖边流向规则：
+	// 当前文件 → 未解析导入项::<模块路径>[::<原始导出名>]
+	// 该类型与 EdgeImports（普通导入边）做区分，
+	// 目的是让依赖遍历逻辑能分清两种关系：
+	// 1）当前文件仅转发暴露目标模块的导出接口（属于传递中转节点）；
+	// 2）当前文件真正内部消费、使用目标模块的内容。
+	// 重命名后的导出名称存储在 Edge.Alias 字段中。
 	EdgeReExports EdgeKind = "re_exports"
 
 	// EdgeContains ：文件节点通过该关联边关联其下属非代码符号类子节点。

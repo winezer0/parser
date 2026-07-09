@@ -105,7 +105,7 @@ func (e *Extractor) extractByTags(
 		if callerID == fileNode.ID && isNearDefinition(c.name, c.line, result) {
 			continue
 		}
-		result.Edges = append(result.Edges, &basetypes.Edge{
+		result.AddEdge(&basetypes.Edge{
 			From: callerID, To: basetypes.MakeToNodeUNRESOLVED(c.name).ToNodeID(),
 			Kind: basetypes.EdgeCalls, SourceFile: filePath, Line: c.line,
 		})
@@ -167,7 +167,7 @@ func buildMemberOfFromRanges(result *basetypes.ExtractionResult) {
 		if best == nil {
 			continue
 		}
-		result.Edges = append(result.Edges, &basetypes.Edge{
+		result.AddEdge(&basetypes.Edge{
 			From: n.ID, To: *best,
 			Kind: basetypes.EdgeMemberOf, SourceFile: n.FilePath,
 			Line: n.StartLine,
@@ -261,12 +261,12 @@ func emitDefinition(
 	}
 	seen[id] = true
 
-	result.Nodes = append(result.Nodes, &basetypes.Node{
+	result.AddNode(&basetypes.Node{
 		ID: id, Kind: kind, Name: name,
 		FilePath: filePath, StartLine: startLine, EndLine: endLine,
 		Language: language,
 	})
-	result.Edges = append(result.Edges, &basetypes.Edge{
+	result.AddEdge(&basetypes.Edge{
 		From: fileNode.ID, To: id, Kind: basetypes.EdgeDefines,
 		SourceFile: filePath, Line: startLine,
 	})

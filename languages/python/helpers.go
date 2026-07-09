@@ -86,7 +86,7 @@ func detectPythonORMModel(
 	if pyTableNodeAlreadyEmitted(result, tableID) {
 		return
 	}
-	result.Nodes = append(result.Nodes, &basetypes.Node{
+	result.AddNode(&basetypes.Node{
 		ID: tableID, Kind: basetypes.KindTable, Name: tableName,
 		FilePath: filePath, StartLine: int(classNode.StartPoint().Row) + 1,
 		EndLine:  int(classNode.EndPoint().Row) + 1,
@@ -97,7 +97,7 @@ func detectPythonORMModel(
 	})
 	flavor := pyORMFlavor(bases)
 	line := int(classNode.StartPoint().Row) + 1
-	result.Edges = append(result.Edges, &basetypes.Edge{
+	result.AddEdge(&basetypes.Edge{
 		From: classID, To: tableID,
 		Kind: basetypes.EdgeModelsTable, SourceFile: filePath, Line: line,
 		Origin: basetypes.OriginASTInferred,

@@ -1,4 +1,4 @@
-package java
+﻿package java
 
 import (
 	"github.com/winezer0/parser/basetypes"
@@ -160,23 +160,27 @@ func (w *javaFlowWalker) javaEnsureLocalNode(name string, line int, typeName str
 	w.emittedLocals[key] = struct{}{}
 	meta := map[string]any{}
 	if typeName != "" {
-		meta["type"] = typeName
+		meta["type"] = typeName //todo type硬编码字符串
 	}
-	w.result.Nodes = append(w.result.Nodes, &basetypes.Node{
+	w.result.AddNode(&basetypes.Node{
 		ID: idStr, Kind: basetypes.KindLocal, Name: name,
 		FilePath: w.filePath, StartLine: line, EndLine: line,
 		Language: basetypes.LanguageJava, Meta: meta,
 	})
-	w.result.Edges = append(w.result.Edges, basetypes.MakeEdge(idStr, basetypes.ToNode{ID: w.ownerID, IsResolved: true}, basetypes.EdgeMemberOf, w.filePath, line))
+	toNode := basetypes.ToNode{ID: w.ownerID, IsResolved: true}
+	edge := basetypes.MakeEdge(idStr, toNode, basetypes.EdgeMemberOf, w.filePath, line)
+	w.result.AddEdge(edge)
 	return idStr
 }
 
-func (w *javaFlowWalker) emitJavaValueFlow(fromNodes []string, toNode string, line int) {
+func (w *javaFlowWalker) emitJavaValueFlow(fromNodes []string, toNodeID string, line int) {
 	for _, from := range fromNodes {
 		if from == "" {
 			continue
 		}
-		w.result.Edges = append(w.result.Edges, basetypes.MakeEdge(from, basetypes.ToNode{ID: toNode, IsResolved: true}, basetypes.EdgeValueFlow, w.filePath, line))
+		toNode := basetypes.ToNode{ID: toNodeID, IsResolved: true}
+		edge := basetypes.MakeEdge(from, toNode, basetypes.EdgeValueFlow, w.filePath, line)
+		w.result.AddEdge(edge)
 	}
 }
 
@@ -189,7 +193,7 @@ func (w *javaFlowWalker) emitJavaArgOf(argSources []string, callee string, argIn
 		}
 		edge := basetypes.MakeEdge(src, calleeNode, basetypes.EdgeArgOf, w.filePath, line)
 		edge.Meta = map[string]any{basetypes.MetaArgIndex: argIndex}
-		w.result.Edges = append(w.result.Edges, edge)
+		w.result.AddEdge(edge)
 	}
 }
 
@@ -199,6 +203,6 @@ func (w *javaFlowWalker) emitJavaReturnsTo(fromNodes []string, line int) {
 		if from == "" {
 			continue
 		}
-		w.result.Edges = append(w.result.Edges, basetypes.MakeEdge(from, ownerNode, basetypes.EdgeReturnsTo, w.filePath, line))
+		w.result.AddEdge(basetypes.MakeEdge(from, ownerNode, basetypes.EdgeReturnsTo, w.filePath, line))
 	}
 }

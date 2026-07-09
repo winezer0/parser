@@ -1,9 +1,10 @@
-package basetypes
+﻿package basetypes
 
 import (
 	"strings"
 )
 
+// TODO 理解并优化ProxyID的命名规则，符合统一化命名方案
 // proxyIDPrefix 代理节点ID的来源命名空间前缀标识
 const proxyIDPrefix = "remote:"
 
@@ -53,10 +54,8 @@ func ProxyRemoteID(id string) string {
 }
 
 // IsProxyNode 判断当前节点是否为跨服务代理边节点
-// 该判断依据节点结构体字段实现，而非节点ID格式；
-// 与 IsStub（判断标准库/内置/外部模块存根节点）逻辑相互独立。
-// 代理节点归属 remote:<slug>~ 来源命名空间，存根节点识别逻辑无法识别此类节点。
+// 通过节点 ID 前缀判断（remote:<slug>~...），与 IsExternalOrigin 逻辑相互独立。
 // 代理节点不参与图统计、BM25检索、社区聚类、各类分析器运算，也不会持久化到持久化存储。
 func IsProxyNode(n *Node) bool {
-	return n.IsProxyNode()
+	return n != nil && IsProxyID(n.ID)
 }

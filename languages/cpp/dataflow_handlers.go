@@ -1,4 +1,4 @@
-package cpp
+﻿package cpp
 
 import (
 	"github.com/winezer0/parser/basetypes"
@@ -88,7 +88,7 @@ func (w *cppFlowWalker) handleCall(node *sitter.Node) {
 		for _, srcID := range w.exprSources(arg) {
 			edge := basetypes.MakeEdge(srcID, callee, basetypes.EdgeArgOf, w.filePath, line)
 			edge.Meta = map[string]any{basetypes.MetaArgIndex: i}
-			w.result.Edges = append(w.result.Edges, edge)
+			w.result.AddEdge(edge)
 		}
 	}
 }
@@ -125,9 +125,10 @@ func (w *cppFlowWalker) handleReturnStatement(node *sitter.Node) {
 		if callee.Name == "" && callee.ID == "" {
 			continue
 		}
-		edge := basetypes.MakeEdge(w.ownerID, basetypes.ToNode{NodeKind: basetypes.KindVariable, QualName: "return_of", Name: w.ownerID, IsResolved: false}, basetypes.EdgeReturnsTo, w.filePath, int(node.StartPoint().Row)+1)
+		toNode := basetypes.ToNode{NodeKind: basetypes.KindVariable, QualName: "return_of", Name: w.ownerID, IsResolved: false} //TODO 修复字符串硬编码
+		edge := basetypes.MakeEdge(w.ownerID, toNode, basetypes.EdgeReturnsTo, w.filePath, int(node.StartPoint().Row)+1)
 		edge.Meta = map[string]any{basetypes.MetaCalleeTarget: callee.Name}
-		w.result.Edges = append(w.result.Edges, edge)
+		w.result.AddEdge(edge)
 	}
 }
 
@@ -158,15 +159,10 @@ func (w *cppFlowWalker) emitMemberRead(node *sitter.Node) {
 		return
 	}
 	line := int(node.StartPoint().Row) + 1
-	edge := basetypes.MakeEdge(
-		w.ownerID,
-		basetypes.ToNode{ID: field.id, IsResolved: true},
-		basetypes.EdgeReads,
-		w.filePath,
-		line,
-	)
+	toNode := basetypes.ToNode{ID: field.id, IsResolved: true}
+	edge := basetypes.MakeEdge(w.ownerID, toNode, basetypes.EdgeReads, w.filePath, line)
 	edge.Meta = map[string]any{basetypes.MetaReceiverType: receiverType}
-	w.result.Edges = append(w.result.Edges, edge)
+	w.result.AddEdge(edge)
 }
 
 func (w *cppFlowWalker) emitMemberWrite(node *sitter.Node) {
@@ -175,13 +171,8 @@ func (w *cppFlowWalker) emitMemberWrite(node *sitter.Node) {
 		return
 	}
 	line := int(node.StartPoint().Row) + 1
-	edge := basetypes.MakeEdge(
-		w.ownerID,
-		basetypes.ToNode{ID: field.id, IsResolved: true},
-		basetypes.EdgeWrites,
-		w.filePath,
-		line,
-	)
+	toNode := basetypes.ToNode{ID: field.id, IsResolved: true}
+	edge := basetypes.MakeEdge(w.ownerID, toNode, basetypes.EdgeWrites, w.filePath, line)
 	edge.Meta = map[string]any{basetypes.MetaReceiverType: receiverType}
-	w.result.Edges = append(w.result.Edges, edge)
+	w.result.AddEdge(edge)
 }

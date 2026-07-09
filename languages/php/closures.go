@@ -66,7 +66,7 @@ func emitPhpClosureNodes(ownerID string, ownerStartLine int, body *sitter.Node, 
 			closureID += "#" + strconv.Itoa(idx)
 		}
 		idx++
-		result.Nodes = append(result.Nodes, &basetypes.Node{
+		result.AddNode(&basetypes.Node{
 			ID:        closureID,
 			Kind:      basetypes.KindClosure,
 			Name:      "closure@" + strconv.Itoa(startLine),
@@ -76,7 +76,7 @@ func emitPhpClosureNodes(ownerID string, ownerStartLine int, body *sitter.Node, 
 			Language:  basetypes.LanguagePHP,
 			Meta:      map[string]any{basetypes.MetaIsClosure: true},
 		})
-		result.Edges = append(result.Edges, &basetypes.Edge{
+		result.AddEdge(&basetypes.Edge{
 			From:       closureID,
 			To:         ownerID,
 			Kind:       basetypes.EdgeMemberOf,

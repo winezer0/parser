@@ -1,4 +1,4 @@
-package javascript
+﻿package javascript
 
 import (
 	"github.com/winezer0/parser/basetypes"
@@ -120,7 +120,7 @@ func (w *jsFlowWalker) handleCall(node *sitter.Node) {
 		for _, srcID := range w.exprSources(arg) {
 			edge := basetypes.MakeEdge(srcID, callee, basetypes.EdgeArgOf, w.filePath, line)
 			edge.Meta = map[string]any{basetypes.MetaArgIndex: i}
-			w.result.Edges = append(w.result.Edges, edge)
+			w.result.AddEdge(edge)
 		}
 	}
 }
@@ -146,14 +146,15 @@ func (w *jsFlowWalker) handleReturnStatement(node *sitter.Node) {
 			if callee.Name != "" {
 				edge := basetypes.MakeEdge(w.ownerID, callee, basetypes.EdgeReturnsTo, w.filePath, line)
 				edge.Meta = map[string]any{basetypes.MetaCalleeTarget: callee.Name}
-				w.result.Edges = append(w.result.Edges, edge)
+				w.result.AddEdge(edge)
 			}
 		}
 		return
 	}
 	for _, srcID := range w.exprSources(expr) {
-		edge := basetypes.MakeEdge(srcID, basetypes.ToNode{ID: w.ownerID, IsResolved: true}, basetypes.EdgeReturnsTo, w.filePath, line)
-		w.result.Edges = append(w.result.Edges, edge)
+		toNode := basetypes.ToNode{ID: w.ownerID, IsResolved: true}
+		edge := basetypes.MakeEdge(srcID, toNode, basetypes.EdgeReturnsTo, w.filePath, line)
+		w.result.AddEdge(edge)
 	}
 }
 
@@ -245,12 +246,13 @@ func (w *jsFlowWalker) emitMemberRead(node *sitter.Node) {
 		return
 	}
 	line := int(node.StartPoint().Row) + 1
-	edge := basetypes.MakeEdge(w.ownerID, basetypes.ToNode{ID: field.id, IsResolved: true}, basetypes.EdgeReads, w.filePath, line)
+	toNode := basetypes.ToNode{ID: field.id, IsResolved: true}
+	edge := basetypes.MakeEdge(w.ownerID, toNode, basetypes.EdgeReads, w.filePath, line)
 	edge.Meta = map[string]any{basetypes.MetaReceiverType: receiverType}
 	if field.isStatic {
 		edge.Meta[basetypes.MetaIsStaticAccess] = true
 	}
-	w.result.Edges = append(w.result.Edges, edge)
+	w.result.AddEdge(edge)
 }
 
 func (w *jsFlowWalker) emitMemberWrite(node *sitter.Node) {
@@ -259,10 +261,11 @@ func (w *jsFlowWalker) emitMemberWrite(node *sitter.Node) {
 		return
 	}
 	line := int(node.StartPoint().Row) + 1
-	edge := basetypes.MakeEdge(w.ownerID, basetypes.ToNode{ID: field.id, IsResolved: true}, basetypes.EdgeWrites, w.filePath, line)
+	toNode := basetypes.ToNode{ID: field.id, IsResolved: true}
+	edge := basetypes.MakeEdge(w.ownerID, toNode, basetypes.EdgeWrites, w.filePath, line)
 	edge.Meta = map[string]any{basetypes.MetaReceiverType: receiverType}
 	if field.isStatic {
 		edge.Meta[basetypes.MetaIsStaticAccess] = true
 	}
-	w.result.Edges = append(w.result.Edges, edge)
+	w.result.AddEdge(edge)
 }

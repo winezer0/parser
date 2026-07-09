@@ -1,4 +1,4 @@
-package cpp
+﻿package cpp
 
 import (
 	"regexp"
@@ -75,14 +75,10 @@ func emitQtSignalCalls(src []byte, filePath string, result *basetypes.Extraction
 			Language:   basetypes.LanguageCpp,
 			IsResolved: false,
 		}
-		result.Edges = append(result.Edges, basetypes.MakeEdgeWithMeta(
-			callerID, toNode, basetypes.EdgeEmits,
-			filePath, line,
-			map[string]any{
-				"via":                    "qt.signal",
-				basetypes.MetaSignalName: signalName,
-			},
-		))
+		result.AddEdge(basetypes.MakeEdgeWithMeta(callerID, toNode, basetypes.EdgeEmits, filePath, line, map[string]any{
+			"via":                    "qt.signal",
+			basetypes.MetaSignalName: signalName,
+		}))
 	}
 }
 

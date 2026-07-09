@@ -1,4 +1,4 @@
-package basetypes
+﻿package basetypes
 
 // EdgeKey 关联边逻辑唯一键，用于邻接表去重
 // 具备完全相同键值的多条关联边会被合并为单条记录
@@ -12,8 +12,8 @@ type EdgeKey struct {
 	Line     int      // 关联所在代码行号
 }
 
-// KeyOf 从关联边实例提取逻辑唯一键 edgeKey
+// EdgeKeyOf 从关联边实例提取逻辑唯一键 edgeKey
 // 提取字段：起点、终点、关联类型、文件路径、行号，用于图谱去重与索引匹配
-func KeyOf(e *Edge) EdgeKey {
+func EdgeKeyOf(e *Edge) EdgeKey {
 	return EdgeKey{From: e.From, To: e.To, Kind: e.Kind, FilePath: e.SourceFile, Line: e.Line}
 }

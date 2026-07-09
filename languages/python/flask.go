@@ -66,8 +66,8 @@ func emitPyFlaskRoutes(events []flaskRouteEvent, em *basetypes.NodeEmitter) {
 				basetypes.MetaFramework: "flask",
 			},
 		}
-		em.Result.Nodes = append(em.Result.Nodes, routeNode)
-		em.Result.Edges = append(em.Result.Edges, &basetypes.Edge{
+		em.Result.AddNode(routeNode)
+		em.Result.AddEdge(&basetypes.Edge{
 			From:       em.FileID,
 			To:         routeNode.ID,
 			Kind:       basetypes.EdgeDefines,

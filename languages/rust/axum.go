@@ -1,4 +1,4 @@
-package rust
+﻿package rust
 
 import (
 	"strings"
@@ -68,11 +68,10 @@ func emitAxumRouteEdge(node *sitter.Node, src []byte, filePath string, result *b
 	if handler != "" {
 		meta[basetypes.MetaHandler] = handler
 	}
-	edge := basetypes.MakeEdge(callerID,
-		basetypes.ToNode{Name: methodName, Language: basetypes.LanguageRust, NodeKind: basetypes.KindMethod, IsResolved: false},
-		basetypes.EdgeCalls, filePath, line)
+	toNode := basetypes.ToNode{Name: methodName, Language: basetypes.LanguageRust, NodeKind: basetypes.KindMethod, IsResolved: false}
+	edge := basetypes.MakeEdge(callerID, toNode, basetypes.EdgeCalls, filePath, line)
 	edge.Meta = meta
-	result.Edges = append(result.Edges, edge)
+	result.AddEdge(edge)
 }
 
 // extractRustStringArg 提取 Rust 字符串字面量参数

@@ -1,4 +1,4 @@
-package c_lang
+﻿package c_lang
 
 import (
 	"github.com/winezer0/parser/basetypes"
@@ -53,12 +53,12 @@ func cEmitField(node *sitter.Node, src []byte, filePath, classID, className stri
 		if fieldType != "" {
 			meta[basetypes.MetaFieldType] = fieldType
 		}
-		result.Nodes = append(result.Nodes, &basetypes.Node{
+		result.AddNode(&basetypes.Node{
 			ID: id, Kind: basetypes.KindField, Name: name,
 			FilePath: filePath, StartLine: startLine,
 			EndLine: int(child.EndPoint().Row) + 1, Language: basetypes.LanguageC, Meta: meta,
 		})
-		result.Edges = append(result.Edges, &basetypes.Edge{
+		result.AddEdge(&basetypes.Edge{
 			From: id, To: classID,
 			Kind: basetypes.EdgeMemberOf, SourceFile: filePath, Line: int(child.StartPoint().Row) + 1,
 		})

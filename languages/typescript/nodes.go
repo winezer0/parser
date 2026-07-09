@@ -1,4 +1,4 @@
-package typescript
+﻿package typescript
 
 import (
 	"strings"
@@ -88,12 +88,14 @@ func (h *TSHandler) emitMethod(m prequery.QueryResult, em *basetypes.NodeEmitter
 		return ""
 	}
 	meta := tsMethodMeta(def.Node, src, className)
-	id := em.AddNode(basetypes.KindMethod, name, def.StartLine+1, def.EndLine+1, meta, langutils.CountFieldNamedChildren(def.Node, "parameters"))
+	id := em.AddNode(basetypes.KindMethod, name, def.StartLine+1, def.EndLine+1, meta, langutils.CountFieldNamedChildren(def.Node, "parameters")) //TODO 硬编码字符串类型
 	emitTSFunctionShape(def.Node, src, em.Result.Nodes[len(em.Result.Nodes)-1])
 	emitTSFunctionShapeSubGraph(id, def.Node, src, em.FilePath, def.StartLine+1, em.Result)
 	emitTSGenericParamNodes(id, def.Node, src, em.FilePath, def.StartLine+1, em.Result)
 	typeID := basetypes.BuildNodeID(em.FilePath, def.StartLine+1, 0, basetypes.KindType, className)
-	em.Result.Edges = append(em.Result.Edges, basetypes.MakeEdge(id, basetypes.ToNode{ID: typeID, IsResolved: true}, basetypes.EdgeMemberOf, em.FilePath, def.StartLine+1))
+	toNode := basetypes.ToNode{ID: typeID, IsResolved: true}
+	edge := basetypes.MakeEdge(id, toNode, basetypes.EdgeMemberOf, em.FilePath, def.StartLine+1)
+	em.Result.AddEdge(edge)
 	return id
 }
 
@@ -114,7 +116,9 @@ func (h *TSHandler) emitClassProperty(m prequery.QueryResult, em *basetypes.Node
 	}
 	id := em.AddNode(basetypes.KindField, name, def.StartLine+1, def.EndLine+1, meta, nil)
 	typeID := basetypes.BuildNodeID(em.FilePath, def.StartLine+1, 0, basetypes.KindType, className)
-	em.Result.Edges = append(em.Result.Edges, basetypes.MakeEdge(id, basetypes.ToNode{ID: typeID, IsResolved: true}, basetypes.EdgeMemberOf, em.FilePath, def.StartLine+1))
+	toNode := basetypes.ToNode{ID: typeID, IsResolved: true}
+	edge := basetypes.MakeEdge(id, toNode, basetypes.EdgeMemberOf, em.FilePath, def.StartLine+1)
+	em.Result.AddEdge(edge)
 }
 
 func tsMethodMeta(node *sitter.Node, src []byte, className string) map[string]any {

@@ -1,4 +1,4 @@
-package golang
+﻿package golang
 
 import (
 	"strings"
@@ -69,7 +69,7 @@ func emitGoStructFields(structNode *sitter.Node, src []byte, ownerID, ownerName,
 					}
 					edge := basetypes.MakeEdge(ownerID, toNode, basetypes.EdgeComposes, em.FilePath, int(typeNode.StartPoint().Row)+1)
 					edge.Origin = basetypes.OriginASTInferred
-					em.Result.Edges = append(em.Result.Edges, edge)
+					em.Result.AddEdge(edge)
 				}
 			}
 		}
@@ -91,15 +91,15 @@ func emitGoFieldNode(decl, anchor *sitter.Node, fieldName, fieldType, ownerID, o
 	if doc := ExtractDocAbove(src, int(anchor.StartPoint().Row), DocLangSlashSlash); doc != "" {
 		meta[basetypes.MetaDoc] = doc
 	}
-	em.Result.Nodes = append(em.Result.Nodes, &basetypes.Node{
+	em.Result.AddNode(&basetypes.Node{
 		ID: id, Kind: basetypes.KindField, Name: fieldName,
 		FilePath: em.FilePath, StartLine: startLine, EndLine: endLine,
 		Language: basetypes.LanguageGo, Meta: meta,
 	})
-	em.Result.Edges = append(em.Result.Edges, &basetypes.Edge{
+	em.Result.AddEdge(&basetypes.Edge{
 		From: fileID, To: id, Kind: basetypes.EdgeDefines, SourceFile: em.FilePath, Line: startLine,
 	})
-	em.Result.Edges = append(em.Result.Edges, &basetypes.Edge{
+	em.Result.AddEdge(&basetypes.Edge{
 		From: id, To: ownerID, Kind: basetypes.EdgeMemberOf, SourceFile: em.FilePath, Line: startLine,
 	})
 }

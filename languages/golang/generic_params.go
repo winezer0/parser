@@ -1,4 +1,4 @@
-package golang
+﻿package golang
 
 import (
 	"github.com/winezer0/parser/basetypes"
@@ -42,12 +42,12 @@ func emitGoGenericParamNodes(ownerID string, declNode *sitter.Node, src []byte, 
 		if bound != "" {
 			meta["bound"] = bound
 		}
-		em.Result.Nodes = append(em.Result.Nodes, &basetypes.Node{
+		em.Result.AddNode(&basetypes.Node{
 			ID: paramID, Kind: basetypes.KindGenericParam, Name: name,
 			FilePath: em.FilePath, StartLine: line, EndLine: line,
 			Language: basetypes.LanguageGo, Meta: meta,
 		})
-		em.Result.Edges = append(em.Result.Edges, &basetypes.Edge{
+		em.Result.AddEdge(&basetypes.Edge{
 			From: paramID, To: ownerID,
 			Kind: basetypes.EdgeMemberOf, SourceFile: em.FilePath, Line: line,
 		})
@@ -58,7 +58,7 @@ func emitGoGenericParamNodes(ownerID string, declNode *sitter.Node, src []byte, 
 			toNode := basetypes.MakeToNodeTYPE("", c, "")
 			edge := basetypes.MakeEdge(paramID, toNode, basetypes.EdgeTypedAs, em.FilePath, line)
 			edge.Origin = basetypes.OriginASTInferred
-			em.Result.Edges = append(em.Result.Edges, edge)
+			em.Result.AddEdge(edge)
 		}
 	}
 }

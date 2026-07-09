@@ -1,4 +1,4 @@
-package php
+﻿package php
 
 import (
 	"strings"
@@ -65,7 +65,7 @@ func emitSymfonyRoutes(root *sitter.Node, src []byte, filePath string, result *b
 			}
 		}
 		if !exists {
-			result.Nodes = append(result.Nodes, &basetypes.Node{
+			result.AddNode(&basetypes.Node{
 				ID:        routeID,
 				Kind:      basetypes.KindEvent,
 				Name:      routeMethodStr + " " + routePath,
@@ -80,7 +80,7 @@ func emitSymfonyRoutes(root *sitter.Node, src []byte, filePath string, result *b
 					basetypes.MetaFramework:  "symfony",
 				},
 			})
-			result.Edges = append(result.Edges, &basetypes.Edge{
+			result.AddEdge(&basetypes.Edge{
 				From:       filePath,
 				To:         routeID,
 				Kind:       basetypes.EdgeDefines,
@@ -90,7 +90,7 @@ func emitSymfonyRoutes(root *sitter.Node, src []byte, filePath string, result *b
 			})
 		}
 		if callerID != "" {
-			toNode := langutils.BuildSymbolToNode(handlerName, basetypes.LanguagePHP, basetypes.KindMethod)
+			toNode := basetypes.MakeToNodeSymbol(handlerName, basetypes.LanguagePHP, basetypes.KindMethod)
 			meta := map[string]any{
 				"via":                     "symfony.route",
 				basetypes.MetaRouteMethod: routeMethodStr,
@@ -100,9 +100,7 @@ func emitSymfonyRoutes(root *sitter.Node, src []byte, filePath string, result *b
 			if routeName != "" {
 				meta["route_name"] = routeName
 			}
-			result.Edges = append(result.Edges, basetypes.MakeEdgeWithMeta(
-				callerID, toNode, basetypes.EdgeCalls, filePath, line, meta,
-			))
+			result.AddEdge(basetypes.MakeEdgeWithMeta(callerID, toNode, basetypes.EdgeCalls, filePath, line, meta))
 		}
 		return true
 	})
@@ -171,7 +169,7 @@ func emitSymfonyDoctrineEntities(root *sitter.Node, src []byte, filePath string,
 			}
 		}
 		if !tableExists {
-			result.Nodes = append(result.Nodes, &basetypes.Node{
+			result.AddNode(&basetypes.Node{
 				ID:        tableID,
 				Kind:      basetypes.KindTable,
 				Name:      tableName,
@@ -188,7 +186,7 @@ func emitSymfonyDoctrineEntities(root *sitter.Node, src []byte, filePath string,
 		}
 		classID := basetypes.BuildNodeID(filePath, int(n.StartPoint().Row)+1, 0, basetypes.KindType, className)
 		line := int(n.StartPoint().Row) + 1
-		result.Edges = append(result.Edges, &basetypes.Edge{
+		result.AddEdge(&basetypes.Edge{
 			From:       classID,
 			To:         tableID,
 			Kind:       basetypes.EdgeModelsTable,

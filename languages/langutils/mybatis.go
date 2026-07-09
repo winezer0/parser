@@ -74,7 +74,7 @@ func (e *MyBatisExtractor) Extract(filePath string, src []byte) (*basetypes.Extr
 		FilePath: filePath,
 		Language: "mybatis",
 	}
-	result.Nodes = append(result.Nodes, fileNode)
+	result.AddNode(fileNode)
 
 	if !IsMyBatisMapper(src) {
 		return result, nil
@@ -115,7 +115,7 @@ func (e *MyBatisExtractor) Extract(filePath string, src []byte) (*basetypes.Extr
 			fragNodeID := myBatisNodeID(namespace, fragID, basetypes.KindFunction)
 			if !seenID["sql:"+fragID] {
 				seenID["sql:"+fragID] = true
-				result.Nodes = append(result.Nodes, &basetypes.Node{
+				result.AddNode(&basetypes.Node{
 					ID: fragNodeID, Kind: basetypes.KindFunction, Name: fragID,
 					FilePath:  filePath,
 					StartLine: elemLine, EndLine: elemLine, Language: "mybatis",
@@ -124,7 +124,7 @@ func (e *MyBatisExtractor) Extract(filePath string, src []byte) (*basetypes.Extr
 						"mybatis_fragment":  true,
 					},
 				})
-				result.Edges = append(result.Edges, &basetypes.Edge{
+				result.AddEdge(&basetypes.Edge{
 					From: filePath, To: fragNodeID, Kind: basetypes.EdgeDefines,
 					SourceFile: filePath, Line: elemLine,
 				})
@@ -144,7 +144,7 @@ func (e *MyBatisExtractor) Extract(filePath string, src []byte) (*basetypes.Extr
 				id = refid[i+1:]
 			}
 			target := myBatisNodeID(ns, id, basetypes.KindFunction)
-			result.Edges = append(result.Edges, &basetypes.Edge{
+			result.AddEdge(&basetypes.Edge{
 				From: currentStmt, To: target, Kind: basetypes.EdgeReferences,
 				SourceFile: filePath, Line: elemLine,
 				Meta: map[string]any{"via": "mybatis.include", "refid": refid},
@@ -189,15 +189,15 @@ func (e *MyBatisExtractor) Extract(filePath string, src []byte) (*basetypes.Extr
 		if pt := myBatisAttr(se, "parameterType"); pt != "" {
 			stmt.Meta["mybatis_parameter_type"] = pt
 		}
-		result.Nodes = append(result.Nodes, stmt)
+		result.AddNode(stmt)
 		currentStmt = stmtNodeID
 
-		result.Edges = append(result.Edges, &basetypes.Edge{
+		result.AddEdge(&basetypes.Edge{
 			From: filePath, To: stmtNodeID, Kind: basetypes.EdgeDefines,
 			SourceFile: filePath, Line: startLine,
 		})
 
-		result.Edges = append(result.Edges, &basetypes.Edge{
+		result.AddEdge(&basetypes.Edge{
 			From: stmtNodeID,
 			To:   myBatisUnresolvedRefID(namespace, stmtID),
 			Kind: basetypes.EdgeCalls,

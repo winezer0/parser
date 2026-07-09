@@ -28,7 +28,7 @@ class UserController
 		t.Fatal(err)
 	}
 	result := &basetypes.ExtractionResult{}
-	result.Nodes = append(result.Nodes, &basetypes.Node{
+	result.AddNode(&basetypes.Node{
 		ID: "UserController.php", Kind: basetypes.KindFile,
 		Name: "UserController.php", FilePath: "UserController.php",
 	})
@@ -61,7 +61,7 @@ class ApiController
 		t.Fatal(err)
 	}
 	result := &basetypes.ExtractionResult{}
-	result.Nodes = append(result.Nodes, &basetypes.Node{
+	result.AddNode(&basetypes.Node{
 		ID: "ApiController.php", Kind: basetypes.KindFile,
 		Name: "ApiController.php", FilePath: "ApiController.php",
 	})
@@ -95,7 +95,7 @@ class PlainController
 		t.Fatal(err)
 	}
 	result := &basetypes.ExtractionResult{}
-	result.Nodes = append(result.Nodes, &basetypes.Node{
+	result.AddNode(&basetypes.Node{
 		ID: "PlainController.php", Kind: basetypes.KindFile,
 		Name: "PlainController.php", FilePath: "PlainController.php",
 	})
@@ -122,7 +122,7 @@ class ProductController
 		t.Fatal(err)
 	}
 	result := &basetypes.ExtractionResult{}
-	result.Nodes = append(result.Nodes, &basetypes.Node{
+	result.AddNode(&basetypes.Node{
 		ID: "ProductController.php", Kind: basetypes.KindFile,
 		Name: "ProductController.php", FilePath: "ProductController.php",
 	})
@@ -158,7 +158,7 @@ class User
 		t.Fatal(err)
 	}
 	result := &basetypes.ExtractionResult{}
-	result.Nodes = append(result.Nodes, &basetypes.Node{
+	result.AddNode(&basetypes.Node{
 		ID: "User.php", Kind: basetypes.KindFile,
 		Name: "User.php", FilePath: "User.php",
 	})
@@ -212,7 +212,7 @@ class BlogPost
 		t.Fatal(err)
 	}
 	result := &basetypes.ExtractionResult{}
-	result.Nodes = append(result.Nodes, &basetypes.Node{
+	result.AddNode(&basetypes.Node{
 		ID: "BlogPost.php", Kind: basetypes.KindFile,
 		Name: "BlogPost.php", FilePath: "BlogPost.php",
 	})
@@ -243,7 +243,7 @@ class NotAnEntity
 		t.Fatal(err)
 	}
 	result := &basetypes.ExtractionResult{}
-	result.Nodes = append(result.Nodes, &basetypes.Node{
+	result.AddNode(&basetypes.Node{
 		ID: "NotAnEntity.php", Kind: basetypes.KindFile,
 		Name: "NotAnEntity.php", FilePath: "NotAnEntity.php",
 	})

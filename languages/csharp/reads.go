@@ -1,4 +1,4 @@
-package csharp
+﻿package csharp
 
 import (
 	"strings"
@@ -68,18 +68,13 @@ func emitCSharpReads(filePath string, src []byte, root *sitter.Node, result *bas
 		if field.id == "" {
 			return
 		}
-		edge := basetypes.MakeEdge(
-			callerID,
-			basetypes.ToNode{ID: field.id, IsResolved: true},
-			basetypes.EdgeReads,
-			filePath,
-			int(node.StartPoint().Row)+1,
-		)
+		toNode := basetypes.ToNode{ID: field.id, IsResolved: true}
+		edge := basetypes.MakeEdge(callerID, toNode, basetypes.EdgeReads, filePath, int(node.StartPoint().Row)+1)
 		edge.Meta = map[string]any{basetypes.MetaReceiverType: receiverType}
 		if field.isStatic {
 			edge.Meta[basetypes.MetaIsStaticAccess] = true
 		}
-		result.Edges = append(result.Edges, edge)
+		result.AddEdge(edge)
 	})
 }
 

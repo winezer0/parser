@@ -33,7 +33,7 @@ func EmitAnnotationEdge(
 	annoID := AnnotationNodeID(lang, name)
 	if !seen[annoID] {
 		seen[annoID] = true
-		result.Nodes = append(result.Nodes, &basetypes.Node{
+		result.AddNode(&basetypes.Node{
 			ID:        annoID,
 			Kind:      basetypes.KindType,
 			Name:      name,
@@ -58,7 +58,7 @@ func EmitAnnotationEdge(
 	if trimmed := truncateAnnotationArgs(args); trimmed != "" {
 		edge.Meta = map[string]any{basetypes.MetaArgs: trimmed}
 	}
-	result.Edges = append(result.Edges, edge)
+	result.AddEdge(edge)
 }
 
 // truncateAnnotationArgs 去除空白并限制参数文本长度

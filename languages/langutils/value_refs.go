@@ -49,7 +49,7 @@ func CaptureValueRefCandidates(result *basetypes.ExtractionResult, root *sitter.
 		}
 		seen[key] = true
 		toNode := basetypes.MakeToNodeVALUEREF(name)
-		result.Edges = append(result.Edges, &basetypes.Edge{
+		result.AddEdge(&basetypes.Edge{
 			From: fromID, To: toNode.ToNodeID(), Kind: basetypes.EdgeReads,
 			SourceFile: filePath, Line: line, Origin: basetypes.OriginSpeculative,
 			Meta: map[string]any{"via": basetypes.ViaValueRefCandidate, basetypes.MetaName: name},

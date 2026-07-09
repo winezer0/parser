@@ -266,7 +266,7 @@ func emitDIProvides(result *basetypes.ExtractionResult, fileID, filePath string,
 		return
 	}
 	ifaceShort := DIContainerShortName(ifaceFQCN)
-	result.Edges = append(result.Edges, &basetypes.Edge{
+	result.AddEdge(&basetypes.Edge{
 		From:       fileID,
 		To:         basetypes.MakeToNodeUNRESOLVED(implShort).ToNodeID(),
 		Kind:       basetypes.EdgeProvides,

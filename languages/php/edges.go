@@ -1,10 +1,9 @@
-package php
+﻿package php
 
 import (
 	"strings"
 
 	"github.com/winezer0/parser/basetypes"
-	"github.com/winezer0/parser/languages/langutils"
 	sitter "github.com/winezer0/parser/tsitter"
 )
 
@@ -32,7 +31,9 @@ func (h *PhpHandler) extractPhpExtends(classNode *sitter.Node, src []byte, fileP
 				if parentName == "" {
 					return
 				}
-				result.Edges = append(result.Edges, basetypes.MakeEdge(classID, langutils.BuildSymbolToNode(parentName, basetypes.LanguagePHP, basetypes.KindType), basetypes.EdgeExtends, filePath, int(classNode.StartPoint().Row)+1))
+				toNode := basetypes.MakeToNodeSymbol(parentName, basetypes.LanguagePHP, basetypes.KindType)
+				edge := basetypes.MakeEdge(classID, toNode, basetypes.EdgeExtends, filePath, int(classNode.StartPoint().Row)+1)
+				result.AddEdge(edge)
 				return
 			}
 		}
@@ -62,7 +63,9 @@ func (h *PhpHandler) extractPhpImplements(classNode *sitter.Node, src []byte, fi
 				if ifaceName == "" {
 					continue
 				}
-				result.Edges = append(result.Edges, basetypes.MakeEdge(classID, langutils.BuildSymbolToNode(ifaceName, basetypes.LanguagePHP, basetypes.KindInterface), basetypes.EdgeImplements, filePath, int(classNode.StartPoint().Row)+1))
+				node := basetypes.MakeToNodeSymbol(ifaceName, basetypes.LanguagePHP, basetypes.KindInterface)
+				edge := basetypes.MakeEdge(classID, node, basetypes.EdgeImplements, filePath, int(classNode.StartPoint().Row)+1)
+				result.AddEdge(edge)
 			}
 		}
 	}
@@ -100,7 +103,7 @@ func (h *PhpHandler) extractMethod(node *sitter.Node, src []byte, em *basetypes.
 	methodNode := &basetypes.Node{ID: id, Kind: basetypes.KindMethod, Name: name, FilePath: em.FilePath, StartLine: int(node.StartPoint().Row) + 1, EndLine: int(node.EndPoint().Row) + 1, Language: basetypes.LanguagePHP, Meta: map[string]any{basetypes.MetaReceiver: ownerName}}
 	emitPHPFunctionShape(node, src, methodNode)
 	emitPHPDocCallableTypeEdges(node, src, em.FilePath, id, em.Result)
-	em.Result.Nodes = append(em.Result.Nodes, methodNode)
+	em.Result.AddNode(methodNode)
 	em.AddDefinesEdge(id, int(node.StartPoint().Row)+1)
 	em.AddMemberOfEdge(id, ownerID, int(node.StartPoint().Row)+1)
 	emitPHPFunctionShapeSubGraph(id, node, src, em.FilePath, int(node.StartPoint().Row)+1, em.Result)
@@ -130,7 +133,7 @@ func (h *PhpHandler) extractProperty(node *sitter.Node, src []byte, em *basetype
 		if !em.TryAddID(id) {
 			continue
 		}
-		em.Result.Nodes = append(em.Result.Nodes, &basetypes.Node{ID: id, Kind: basetypes.KindField, Name: name, FilePath: em.FilePath, StartLine: line, EndLine: line, Language: basetypes.LanguagePHP, Meta: map[string]any{basetypes.MetaReceiver: ownerName}})
+		em.Result.AddNode(&basetypes.Node{ID: id, Kind: basetypes.KindField, Name: name, FilePath: em.FilePath, StartLine: line, EndLine: line, Language: basetypes.LanguagePHP, Meta: map[string]any{basetypes.MetaReceiver: ownerName}})
 		em.AddDefinesEdge(id, line)
 		em.AddMemberOfEdge(id, ownerID, line)
 		emitPHPDocPropertyTypeEdge(node, src, em.FilePath, id, em.Result)

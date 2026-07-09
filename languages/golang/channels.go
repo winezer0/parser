@@ -1,4 +1,4 @@
-package golang
+﻿package golang
 
 import (
 	"github.com/winezer0/parser/basetypes"
@@ -30,14 +30,14 @@ func emitGoChannelSend(ownerID string, n *sitter.Node, src []byte, filePath stri
 		return
 	}
 	toNode := basetypes.ToNode{
-		Name:       chanName,
-		NodeKind:   basetypes.KindVariable,
-		PrefixType: basetypes.PrefixTypeLocal,
+		Name:     chanName,
+		NodeKind: basetypes.KindVariable,
+		Origin:   basetypes.OriginLocal,
 	}
 	line := int(n.StartPoint().Row) + 1
 	edge := basetypes.MakeEdge(ownerID, toNode, basetypes.EdgeSends, filePath, line)
 	edge.Origin = basetypes.OriginASTResolved
-	result.Edges = append(result.Edges, edge)
+	result.AddEdge(edge)
 }
 
 // emitGoChannelRecv 发射通道接收边（<-ch）
@@ -55,12 +55,12 @@ func emitGoChannelRecv(ownerID string, n *sitter.Node, src []byte, filePath stri
 		return
 	}
 	toNode := basetypes.ToNode{
-		Name:       chanName,
-		NodeKind:   basetypes.KindVariable,
-		PrefixType: basetypes.PrefixTypeLocal,
+		Name:     chanName,
+		NodeKind: basetypes.KindVariable,
+		Origin:   basetypes.OriginLocal,
 	}
 	line := int(n.StartPoint().Row) + 1
 	edge := basetypes.MakeEdge(ownerID, toNode, basetypes.EdgeRecvs, filePath, line)
 	edge.Origin = basetypes.OriginASTResolved
-	result.Edges = append(result.Edges, edge)
+	result.AddEdge(edge)
 }

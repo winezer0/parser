@@ -1,4 +1,4 @@
-package java
+﻿package java
 
 import (
 	"strings"
@@ -88,11 +88,11 @@ func (h *JavaHandler) emitJavaImplementsEdge(node *sitter.Node, ifaceName, fileP
 	if imp, ok := importsByName[ifaceName]; ok && imp != "" {
 		toNode = basetypes.MakeToNodeIMPORT(imp, "", basetypes.ImportTypeClass)
 		toNode.Package = imp
-		toNode.PrefixType = basetypes.PrefixTypeExt
+		toNode.Origin = basetypes.OriginExt
 	} else {
 		toNode = basetypes.MakeToNodeTYPE("", ifaceName, "")
 	}
-	result.Edges = append(result.Edges, basetypes.MakeEdge(classID, toNode, basetypes.EdgeImplements, filePath, int(node.StartPoint().Row)+1))
+	result.AddEdge(basetypes.MakeEdge(classID, toNode, basetypes.EdgeImplements, filePath, int(node.StartPoint().Row)+1))
 }
 
 // isJavaNodeDefined 检查节点是否已定义

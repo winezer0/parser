@@ -1,4 +1,4 @@
-package basetypes
+﻿package basetypes
 
 // 函数调用返回值使用场景常量（ReturnUsage）
 // 专门标记调用方如何处理被调用函数的返回值
@@ -36,14 +36,4 @@ const (
 	// ReturnUsageCondition 用于条件判断表达式
 	// 调用语句位于 if、for、while、switch 等条件判断语句中
 	ReturnUsageCondition = "condition"
-)
-
-// 旧版置信度分类标签常量（历史兼容使用）
-const (
-	// ConfLabelExtracted 原生结构化提取，可信度最高
-	ConfLabelExtracted = "EXTRACTED"
-	// ConfLabelInferred 算法推断生成，可信度中等
-	ConfLabelInferred = "INFERRED"
-	// ConfLabelAmbiguous 结果存在歧义，可信度较低
-	ConfLabelAmbiguous = "AMBIGUOUS"
 )

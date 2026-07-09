@@ -1,4 +1,4 @@
-package cpp
+﻿package cpp
 
 import (
 	"github.com/winezer0/parser/basetypes"
@@ -37,15 +37,11 @@ func emitCppWrites(em *basetypes.NodeEmitter, root *sitter.Node, src []byte, nsM
 		if field.id == "" {
 			return
 		}
-		edge := basetypes.MakeEdge(
-			callerID,
-			basetypes.ToNode{ID: field.id, IsResolved: true},
-			basetypes.EdgeWrites,
-			filePath,
-			int(node.StartPoint().Row)+1,
-		)
+
+		toNode := basetypes.ToNode{ID: field.id, IsResolved: true}
+		edge := basetypes.MakeEdge(callerID, toNode, basetypes.EdgeWrites, filePath, int(node.StartPoint().Row)+1)
 		edge.Meta = map[string]any{basetypes.MetaReceiverType: receiverType}
-		result.Edges = append(result.Edges, edge)
+		result.AddEdge(edge)
 	})
 }
 

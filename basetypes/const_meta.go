@@ -1,7 +1,9 @@
 package basetypes
 
-// Edge元数据统一Key常量，解析器/查询模块统一读写，避免魔法字符串
+// Edge元数据统一Key常量，解析器/查询模块统一读写，避免魔法字符串  TODO 需要键名 将键名常用的允许的值列表也作为固定、常量处理
 const (
+	MetaVia = "via"
+
 	MetaSemanticSource = "semantic_source"  // 标记边由语义分析引擎生成，值：ast/lsp
 	MetaRefContext     = "ref_context"      // 手动标注引用上下文，优先级高于自动推导，示例：parameter_type
 	MetaReturnUsage    = "return_usage"     // 存储函数返回值使用场景标识，示例：discarded/assigned

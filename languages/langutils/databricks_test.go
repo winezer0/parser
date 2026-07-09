@@ -42,7 +42,7 @@ data.show()
 `)
 	filePath := "etl/job.py"
 	result := &basetypes.ExtractionResult{}
-	result.Nodes = append(result.Nodes, &basetypes.Node{
+	result.AddNode(&basetypes.Node{
 		ID: filePath, Kind: basetypes.KindFile, Name: filePath,
 		FilePath: filePath, StartLine: 1,
 	})
@@ -82,7 +82,7 @@ func TestMaybeEnrichDatabricks_NotADatabricksFile(t *testing.T) {
 x = os.getenv("HOME")
 `)
 	result := &basetypes.ExtractionResult{}
-	result.Nodes = append(result.Nodes, &basetypes.Node{
+	result.AddNode(&basetypes.Node{
 		ID: "lib.py", Kind: basetypes.KindFile, Name: "lib.py",
 		FilePath: "lib.py", StartLine: 1,
 	})
@@ -98,7 +98,7 @@ func TestMaybeEnrichDatabricks_NoSeparators(t *testing.T) {
 data = spark.read.csv("data.csv")
 `)
 	result := &basetypes.ExtractionResult{}
-	result.Nodes = append(result.Nodes, &basetypes.Node{
+	result.AddNode(&basetypes.Node{
 		ID: "etl/job.py", Kind: basetypes.KindFile, Name: "etl/job.py",
 		FilePath: "etl/job.py", StartLine: 1,
 	})
