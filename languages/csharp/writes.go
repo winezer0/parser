@@ -39,7 +39,8 @@ func emitCSharpWrites(filePath string, src []byte, root *sitter.Node, result *ba
 		if field.id == "" {
 			return
 		}
-		edge := basetypes.MakeEdge(callerID, fromUID, basetypes.ToNode{ID: field.id, IsResolved: true}, basetypes.EdgeWrites, filePath, int(node.StartPoint().Row)+1)
+		toNode := basetypes.ToNode{ID: field.id, IsResolved: true}
+		edge := basetypes.MakeEdge(callerID, toNode, basetypes.EdgeWrites, filePath, int(node.StartPoint().Row)+1)
 		edge.Meta = map[string]any{basetypes.MetaReceiverType: receiverType}
 		if field.isStatic {
 			edge.Meta[basetypes.MetaIsStaticAccess] = true

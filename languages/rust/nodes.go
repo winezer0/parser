@@ -124,7 +124,7 @@ func (h *RustHandler) emitImpl(m prequery.QueryResult, em *basetypes.NodeEmitter
 		traitName = normalizeRustTypeName(traitCap.Text)
 	}
 	if traitName != "" {
-		em.AddEdge(ownerID, langutils.BuildSymbolToNode(traitName, basetypes.LanguageRust, basetypes.KindInterface), basetypes.EdgeImplements, def.StartLine+1)
+		em.AddEdge(ownerID, basetypes.MakeToNodeSymbol(traitName, basetypes.LanguageRust, basetypes.KindInterface), basetypes.EdgeImplements, def.StartLine+1)
 	}
 	implBody := def.Node.ChildByFieldName("body")
 	if implBody == nil {
@@ -289,16 +289,16 @@ func (h *RustHandler) emitUse(m prequery.QueryResult, em *basetypes.NodeEmitter,
 	if info.alias != "" {
 		meta["alias"] = info.alias
 	}
-	em.Result.Nodes = append(em.Result.Nodes, &basetypes.Node{
+	em.Result.AddNode(&basetypes.Node{
 		ID: importID, Kind: basetypes.KindImport, Name: info.displayName,
 		FilePath: em.FilePath, StartLine: line, EndLine: line, Language: basetypes.LanguageRust,
 		Meta: meta,
 	})
 	em.AddEdge(em.FileID, basetypes.ToNode{ID: importID, IsResolved: true}, basetypes.EdgeContains, line)
 	toNode := basetypes.MakeToNodeIMPORTWithAlias(info.path, info.importedName, basetypes.ImportTypeModule, info.alias)
-	edge := basetypes.MakeEdge(em.FileID, fromUID, toNode, basetypes.EdgeImports, em.FilePath, line)
+	edge := basetypes.MakeEdge(em.FileID, toNode, basetypes.EdgeImports, em.FilePath, line)
 	if info.alias != "" {
 		edge.Alias = info.alias
 	}
-	em.Result.Edges = append(em.Result.Edges, edge)
+	em.Result.AddEdge(edge)
 }

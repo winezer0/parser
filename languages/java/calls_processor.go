@@ -27,7 +27,7 @@ func (h *JavaHandler) ProcessCalls(root *sitter.Node, src []byte, em *basetypes.
 		toNode := basetypes.MakeToNodeMETH("", "", c.name, "*")
 		toNode.Name = c.name
 		toNode.ArgCount = c.argCount
-		edge := basetypes.MakeEdge(callerID, fromUID, toNode, basetypes.EdgeCalls, em.FilePath, c.line)
+		edge := basetypes.MakeEdge(callerID, toNode, basetypes.EdgeCalls, em.FilePath, c.line)
 		if c.isSelector {
 			if recvType, ok := hc.tenv[c.receiver]; ok {
 				edge.Meta = map[string]any{basetypes.MetaReceiverType: recvType}
@@ -38,19 +38,23 @@ func (h *JavaHandler) ProcessCalls(root *sitter.Node, src []byte, em *basetypes.
 			}
 		}
 		langutils.StampReturnUsage(edge, c.returnUsage)
-		em.Result.Edges = append(em.Result.Edges, edge)
+		em.Result.AddEdge(edge)
 
 		if c.tempStartWorkflow != "" {
 			startToNode := basetypes.MakeToNodeTYPE("", c.tempStartWorkflow, "")
 			startToNode.NodeKind = "workflow"
 			startToNode.ArgCount = c.argCount
-			startEdge := basetypes.MakeEdgeWithMeta(callerID, fromUID, startToNode, basetypes.EdgeCalls, em.FilePath, c.line, map[string]any{
-				"via":                      "temporal.start",
+
+			meta := map[string]any{
+				basetypes.MetaVia:          "temporal.start",
 				basetypes.MetaTemporalKind: "workflow",
 				basetypes.MetaTemporalName: c.tempStartWorkflow,
-			})
+			}
+			startEdge := basetypes.MakeEdge(callerID, startToNode, basetypes.EdgeCalls, em.FilePath, c.line)
+			startEdge.Meta = meta
+
 			langutils.StampReturnUsage(startEdge, c.returnUsage)
-			em.Result.Edges = append(em.Result.Edges, startEdge)
+			em.Result.AddEdge(startEdge)
 		}
 		if c.tempSignalKind != "" && hc.tenv[c.receiver] == "WorkflowStub" {
 			via := "temporal.signal-send"
@@ -60,13 +64,13 @@ func (h *JavaHandler) ProcessCalls(root *sitter.Node, src []byte, em *basetypes.
 			signalToNode := basetypes.MakeToNodeMETH("", "", c.name, "*")
 			signalToNode.Name = c.name
 			signalToNode.ArgCount = c.argCount
-			signalEdge := basetypes.MakeEdgeWithMeta(callerID, fromUID, signalToNode, basetypes.EdgeCalls, em.FilePath, c.line, map[string]any{
+			signalEdge := basetypes.MakeEdgeWithMeta(callerID, signalToNode, basetypes.EdgeCalls, em.FilePath, c.line, map[string]any{
 				"via":                      via,
 				basetypes.MetaTemporalKind: c.tempSignalKind,
 				basetypes.MetaTemporalName: c.tempSignalName,
 			})
 			langutils.StampReturnUsage(signalEdge, c.returnUsage)
-			em.Result.Edges = append(em.Result.Edges, signalEdge)
+			em.Result.AddEdge(signalEdge)
 		}
 	}
 }

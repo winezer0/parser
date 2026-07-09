@@ -4,7 +4,6 @@ import (
 	"strings"
 
 	"github.com/winezer0/parser/basetypes"
-	"github.com/winezer0/parser/languages/langutils"
 	"github.com/winezer0/parser/prequery"
 	"github.com/winezer0/parser/tsitter"
 	"github.com/winezer0/parser/tsitter/c"
@@ -189,14 +188,21 @@ func (h *CHandler) emitInclude(m prequery.QueryResult, em *basetypes.NodeEmitter
 	includePath := strings.Trim(strings.Trim(raw, `"`), "<>")
 	line := pathCap.StartLine + 1
 	importID := basetypes.BuildNodeID(em.FilePath, line, 0, basetypes.KindImport, includePath)
-	em.Result.Nodes = append(em.Result.Nodes, &basetypes.Node{
+
+	node := &basetypes.Node{
 		ID: importID, Kind: basetypes.KindImport, Name: includePath,
 		FilePath: em.FilePath, StartLine: line, EndLine: line, Language: basetypes.LanguageC,
 		Meta: map[string]any{basetypes.MetaPath: includePath, basetypes.MetaIsExternal: !strings.HasPrefix(includePath, ".")},
-	})
-	em.Result.Edges = append(em.Result.Edges, basetypes.MakeEdge(em.FileID, fromUID, basetypes.ToNode{ID: importID, IsResolved: true}, basetypes.EdgeContains, em.FilePath, line))
-	toNode := langutils.BuildImportToNode(includePath, basetypes.LanguageC, importType)
-	em.Result.Edges = append(em.Result.Edges, basetypes.MakeEdgeWithMeta(em.FileID, fromUID, toNode, basetypes.EdgeImports, em.FilePath, line, map[string]any{basetypes.MetaIncludeKind: importType}))
+	}
+	em.Result.AddNode(node)
+
+	toNode1 := basetypes.ToNode{ID: importID, IsResolved: true}
+	edge1 := basetypes.MakeEdge(em.FileID, toNode1, basetypes.EdgeContains, em.FilePath, line)
+	em.Result.AddEdge(edge1)
+
+	toNode2 := basetypes.MakeToNodeImport(includePath, basetypes.LanguageC, importType)
+	edge2 := basetypes.MakeEdgeWithMeta(em.FileID, toNode2, basetypes.EdgeImports, em.FilePath, line, map[string]any{basetypes.MetaIncludeKind: importType})
+	em.Result.AddEdge(edge2)
 }
 
 // emitMacro 发射宏节点

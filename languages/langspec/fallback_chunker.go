@@ -67,7 +67,9 @@ func (e *RegexChunkerExtractor) Extract(filePath string, src []byte) (*basetypes
 				Language:  e.language,
 			}
 			result.Nodes = append(result.Nodes, node)
-			result.Edges = append(result.Edges, basetypes.MakeEdge(filePath, fromUID, basetypes.ToNode{ID: id, IsResolved: true}, basetypes.EdgeDefines, filePath, startLine))
+			toNode := basetypes.ToNode{ID: id, IsResolved: true}
+			edge := basetypes.MakeEdge(filePath, toNode, basetypes.EdgeDefines, filePath, startLine)
+			result.Edges = append(result.Edges, edge)
 		}
 	}
 	return result, nil

@@ -30,12 +30,12 @@ func emitGoChannelSend(ownerID string, n *sitter.Node, src []byte, filePath stri
 		return
 	}
 	toNode := basetypes.ToNode{
-		Name:       chanName,
-		NodeKind:   basetypes.KindVariable,
-		PrefixType: basetypes.PrefixTypeLocal,
+		Name:     chanName,
+		NodeKind: basetypes.KindVariable,
+		Origin:   basetypes.PrefixTypeLocal,
 	}
 	line := int(n.StartPoint().Row) + 1
-	edge := basetypes.MakeEdge(ownerID, toNode, basetypes.EdgeSends, filePath, line, fromUID)
+	edge := basetypes.MakeEdge(ownerID, toNode, basetypes.EdgeSends, filePath, line)
 	edge.Origin = basetypes.OriginASTResolved
 	result.Edges = append(result.Edges, edge)
 }
@@ -55,12 +55,12 @@ func emitGoChannelRecv(ownerID string, n *sitter.Node, src []byte, filePath stri
 		return
 	}
 	toNode := basetypes.ToNode{
-		Name:       chanName,
-		NodeKind:   basetypes.KindVariable,
-		PrefixType: basetypes.PrefixTypeLocal,
+		Name:     chanName,
+		NodeKind: basetypes.KindVariable,
+		Origin:   basetypes.PrefixTypeLocal,
 	}
 	line := int(n.StartPoint().Row) + 1
-	edge := basetypes.MakeEdge(ownerID, toNode, basetypes.EdgeRecvs, filePath, line, fromUID)
+	edge := basetypes.MakeEdge(ownerID, toNode, basetypes.EdgeRecvs, filePath, line)
 	edge.Origin = basetypes.OriginASTResolved
 	result.Edges = append(result.Edges, edge)
 }

@@ -10,6 +10,14 @@ type Extractor interface {
 	Extract(filePath string, src []byte) (*ExtractionResult, error)
 }
 
+// ConstValue 单个常量的持久化字面量数据：包含常量节点ID、所属文件路径（用于按文件维度清理数据）
+// 以及常量的原始字面值文本。
+type ConstValue struct {
+	NodeID   string // 常量节点唯一ID
+	FilePath string // 常量所在文件路径
+	Value    string // 常量字面量文本
+}
+
 // ExtractionResult 单文件提取结果结构体
 // 存放解析得到的图节点、关联边，以及可选的语法解析树句柄
 //
@@ -29,10 +37,27 @@ type ExtractionResult struct {
 	ConstValues []ConstValue
 }
 
-// ConstValue 单个常量的持久化字面量数据：包含常量节点ID、所属文件路径（用于按文件维度清理数据）
-// 以及常量的原始字面值文本。
-type ConstValue struct {
-	NodeID   string // 常量节点唯一ID
-	FilePath string // 常量所在文件路径
-	Value    string // 常量字面量文本
+// AddNode 追加单个节点到结果集
+func (r *ExtractionResult) AddNode(n *Node) {
+	if n == nil {
+		return
+	}
+	r.Nodes = append(r.Nodes, n)
+}
+
+// AddEdge 追加单条边到结果集
+func (r *ExtractionResult) AddEdge(e *Edge) {
+	if e == nil {
+		return
+	}
+	r.Edges = append(r.Edges, e)
+}
+
+// AddConstValue 追加一条常量键值记录
+func (r *ExtractionResult) AddConstValue(c ConstValue) {
+	// 简单校验：节点ID非空才存入，过滤无效数据
+	if c.NodeID == "" {
+		return
+	}
+	r.ConstValues = append(r.ConstValues, c)
 }

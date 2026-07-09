@@ -122,12 +122,12 @@ func emitGoSQLEvents(events []goSQLEvent, dialect string, callerLookup func(line
 				if ref.Schema != "" {
 					meta[basetypes.MetaSchema] = ref.Schema
 				}
-				em.Result.Nodes = append(em.Result.Nodes, &basetypes.Node{
+				em.Result.AddNode(&basetypes.Node{
 					ID: tableID, Kind: basetypes.KindTable, Name: ref.Table,
 					FilePath: em.FilePath, Language: basetypes.LanguageGo, Meta: meta,
 				})
 			}
-			em.Result.Edges = append(em.Result.Edges, &basetypes.Edge{
+			em.Result.AddEdge(&basetypes.Edge{
 				From: callerID, To: tableID, Kind: basetypes.EdgeQueries,
 				SourceFile: em.FilePath, Line: e.line, Origin: basetypes.OriginTextMatched,
 				Meta: map[string]any{basetypes.MetaOp: ref.Op, basetypes.MetaMethod: e.method},
@@ -141,7 +141,7 @@ func emitGoSQLEvents(events []goSQLEvent, dialect string, callerLookup func(line
 				if col.Schema != "" {
 					meta[basetypes.MetaSchema] = col.Schema
 				}
-				em.Result.Nodes = append(em.Result.Nodes, &basetypes.Node{
+				em.Result.AddNode(&basetypes.Node{
 					ID: colID, Kind: basetypes.KindColumn, Name: col.Column,
 					FilePath: em.FilePath, Language: basetypes.LanguageGo, Meta: meta,
 				})
@@ -150,7 +150,7 @@ func emitGoSQLEvents(events []goSQLEvent, dialect string, callerLookup func(line
 			if col.Op == "write" {
 				edgeKind = basetypes.EdgeWritesCol
 			}
-			em.Result.Edges = append(em.Result.Edges, &basetypes.Edge{
+			em.Result.AddEdge(&basetypes.Edge{
 				From: callerID, To: colID, Kind: edgeKind,
 				SourceFile: em.FilePath, Line: e.line, Origin: basetypes.OriginTextMatched,
 				Meta: map[string]any{basetypes.MetaMethod: e.method},
@@ -180,15 +180,15 @@ func emitGoSQLCallsiteEdges(src []byte, callerLookup func(line int) string, em *
 		if s.fn == "" {
 			continue
 		}
-		caller := callerLookup(s.line)
-		if caller == "" {
+		callerID := callerLookup(s.line)
+		if callerID == "" {
 			continue
 		}
 		toNode := basetypes.ToNode{NodeKind: basetypes.KindFunction, Name: s.fn, QualName: "sqlfn", IsResolved: false}
-		edge := basetypes.MakeEdge(caller, toNode, basetypes.EdgeCalls, em.FilePath, s.line, fromUID)
+		edge := basetypes.MakeEdge(callerID, toNode, basetypes.EdgeCalls, em.FilePath, s.line)
 		edge.Origin = basetypes.OriginASTInferred
 		edge.Meta = map[string]any{"via": goSQLCallsiteVia, basetypes.MetaSQLFunction: s.fn}
-		em.Result.Edges = append(em.Result.Edges, edge)
+		em.Result.AddEdge(edge)
 	}
 }
 

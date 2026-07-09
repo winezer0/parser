@@ -189,7 +189,7 @@ func emitGoValueIdents(valueIdents []goDeferredValueIdent, funcRanges []langutil
 				break
 			}
 		}
-		edge := basetypes.MakeEdge(callerID, toNode, basetypes.EdgeReads, filePath, v.line, fromUID)
+		edge := basetypes.MakeEdge(callerID, toNode, basetypes.EdgeReads, filePath, v.line)
 		result.Edges = append(result.Edges, edge)
 	}
 }
@@ -206,11 +206,11 @@ func emitGoWrites(writes []goDeferredValueSel, funcRanges []langutils.FuncRange,
 			meta[basetypes.MetaReceiverType] = recvType
 		}
 		toNode := basetypes.ToNode{
-			Name:       w.field,
-			NodeKind:   basetypes.KindField,
-			PrefixType: basetypes.PrefixTypeLocal,
+			Name:     w.field,
+			NodeKind: basetypes.KindField,
+			Origin:   basetypes.PrefixTypeLocal,
 		}
-		edge := basetypes.MakeEdgeWithMeta(callerID, fromUID, toNode, w.kind, filePath, w.line, meta)
+		edge := basetypes.MakeEdgeWithMeta(callerID, toNode, w.kind, filePath, w.line, meta)
 		result.Edges = append(result.Edges, edge)
 	}
 }
@@ -302,13 +302,13 @@ func (h *GoHandler) ProcessCalls(root *tsitter.Node, src []byte, em *basetypes.N
 		if svc, ok := goGRPCStubService(c, state.grpcStubVars); ok {
 			toNode := basetypes.ToNode{
 				Name: c.method, Package: svc,
-				NodeKind: basetypes.KindMethod, PrefixType: basetypes.PrefixTypeExt,
+				NodeKind: basetypes.KindMethod, Origin: basetypes.PrefixTypeExt,
 				ArgCount: langutils.CountFieldNamedChildren(c.callNode, "arguments"),
 			}
-			edge := basetypes.MakeEdge(callerID, toNode, basetypes.EdgeCalls, em.FilePath, c.line, fromUID)
+			edge := basetypes.MakeEdge(callerID, toNode, basetypes.EdgeCalls, em.FilePath, c.line)
 			edge.Meta = map[string]any{"via": "grpc.stub", basetypes.MetaGRPCService: svc, basetypes.MetaGRPCMethod: c.method}
 			stampGoReturnUsage(edge, c, callerID, src, paramNamesByFunc)
-			em.Result.Edges = append(em.Result.Edges, edge)
+			em.Result.AddEdge(edge)
 			continue
 		}
 		emitGoCallEdgeWithTempAdvanced(c, callerID, imports, tenv, paramsByFunc, src, paramNamesByFunc, recvNameByID, lookupRecvType, em)

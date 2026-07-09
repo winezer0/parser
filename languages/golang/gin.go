@@ -81,7 +81,7 @@ func emitGoGinRoutes(events []goGinEvent, callerLookup func(line int) string, em
 		routeID := routeToNode.ToNodeID()
 		if _, ok := seen[routeID]; !ok {
 			seen[routeID] = struct{}{}
-			em.Result.Nodes = append(em.Result.Nodes, &basetypes.Node{
+			em.Result.AddNode(&basetypes.Node{
 				ID: routeID, Kind: basetypes.KindEvent, Name: e.path,
 				FilePath: em.FilePath, Language: basetypes.LanguageGo,
 				Meta: map[string]any{
@@ -92,7 +92,7 @@ func emitGoGinRoutes(events []goGinEvent, callerLookup func(line int) string, em
 				},
 			})
 		}
-		em.Result.Edges = append(em.Result.Edges, &basetypes.Edge{
+		em.Result.AddEdge(&basetypes.Edge{
 			From: callerID, To: routeID, Kind: basetypes.EdgeEmits,
 			SourceFile: em.FilePath, Line: e.line, Origin: basetypes.OriginASTInferred,
 			Meta: map[string]any{basetypes.MetaMethod: e.method, basetypes.MetaFramework: "gin"},

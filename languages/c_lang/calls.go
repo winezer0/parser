@@ -2,7 +2,6 @@ package c_lang
 
 import (
 	"github.com/winezer0/parser/basetypes"
-	"github.com/winezer0/parser/languages/langutils"
 	sitter "github.com/winezer0/parser/tsitter"
 )
 
@@ -18,7 +17,7 @@ func (h *CHandler) ProcessCalls(root *sitter.Node, src []byte, em *basetypes.Nod
 		if callerID == "" {
 			continue
 		}
-		toNode := langutils.BuildSymbolToNode(cl.name, "c", basetypes.KindFunction)
+		toNode := basetypes.MakeToNodeSymbol(cl.name, "c", basetypes.KindFunction)
 		toNode.ArgCount = cl.argCount
 		em.AddEdge(callerID, toNode, basetypes.EdgeCalls, cl.line)
 	}

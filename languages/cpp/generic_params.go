@@ -39,13 +39,17 @@ func emitCppTemplateParams(declNode *sitter.Node, ownerID string, src []byte, fi
 				FilePath: filePath, StartLine: line, EndLine: line,
 				Language: basetypes.LanguageCpp,
 			})
-			result.Edges = append(result.Edges, basetypes.MakeEdge(gpID, basetypes.ToNode{ID: ownerID, IsResolved: true}, basetypes.EdgeMemberOf, filePath, line, fromUID))
+
+			toNode1 := basetypes.ToNode{ID: ownerID, IsResolved: true}
+			edge1 := basetypes.MakeEdge(gpID, toNode1, basetypes.EdgeMemberOf, filePath, line)
+			result.Edges = append(result.Edges, edge1)
+
 			// typed_as 边：C++ 模板参数无统一约束语法（typename/class/concept 等），
 			// 统一兜底为 TypeNameAny，保证每个模板参数都有类型边
-			toNode := basetypes.MakeToNodeTYPE("", basetypes.TypeNameAny, "")
-			edge := basetypes.MakeEdge(gpID, fromUID, toNode, basetypes.EdgeTypedAs, filePath, line)
-			edge.Origin = basetypes.OriginASTInferred
-			result.Edges = append(result.Edges, edge)
+			toNode2 := basetypes.MakeToNodeTYPE("", basetypes.TypeNameAny, "")
+			edge2 := basetypes.MakeEdge(gpID, toNode2, basetypes.EdgeTypedAs, filePath, line)
+			edge2.Origin = basetypes.OriginASTInferred
+			result.Edges = append(result.Edges, edge2)
 		}
 	}
 }

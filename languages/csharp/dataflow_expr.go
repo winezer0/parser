@@ -244,7 +244,9 @@ func (w *csFlowWalker) ensureParamNode(paramID, name string, line int) {
 		EndLine:   line,
 		Language:  basetypes.LanguageCSharp,
 	})
-	w.result.Edges = append(w.result.Edges, basetypes.MakeEdge(paramID, fromUID, basetypes.ToNode{ID: w.ownerID, IsResolved: true}, basetypes.EdgeMemberOf, w.filePath, line))
+	toNode := basetypes.ToNode{ID: w.ownerID, IsResolved: true}
+	edge := basetypes.MakeEdge(paramID, toNode, basetypes.EdgeMemberOf, w.filePath, line)
+	w.result.Edges = append(w.result.Edges, edge)
 }
 
 func (w *csFlowWalker) ensureLocalNode(name string, line int) string {
@@ -262,7 +264,9 @@ func (w *csFlowWalker) ensureLocalNode(name string, line int) string {
 		EndLine:   line,
 		Language:  basetypes.LanguageCSharp,
 	})
-	w.result.Edges = append(w.result.Edges, basetypes.MakeEdge(id, fromUID, basetypes.ToNode{ID: w.ownerID, IsResolved: true}, basetypes.EdgeMemberOf, w.filePath, line))
+	toNode := basetypes.ToNode{ID: w.ownerID, IsResolved: true}
+	edge := basetypes.MakeEdge(id, toNode, basetypes.EdgeMemberOf, w.filePath, line)
+	w.result.Edges = append(w.result.Edges, edge)
 	return id
 }
 
@@ -270,7 +274,9 @@ func (w *csFlowWalker) emitValueFlow(fromID, toID string, line int) {
 	if fromID == "" || toID == "" {
 		return
 	}
-	w.result.Edges = append(w.result.Edges, basetypes.MakeEdge(fromID, fromUID, basetypes.ToNode{ID: toID, IsResolved: true}, basetypes.EdgeValueFlow, w.filePath, line))
+	toNode := basetypes.ToNode{ID: toID, IsResolved: true}
+	edge := basetypes.MakeEdge(fromID, toNode, basetypes.EdgeValueFlow, w.filePath, line)
+	w.result.Edges = append(w.result.Edges, edge)
 }
 
 func csLocalNodeID(ownerID, name string, line, ownerStartLine int) string {
@@ -288,7 +294,8 @@ func (w *csFlowWalker) handleReturnsToExpr(node *sitter.Node, localID string, li
 	if callee.Name == "" && callee.ID == "" {
 		return
 	}
-	edge := basetypes.MakeEdge(w.ownerID, fromUID, basetypes.ToNode{ID: localID, IsResolved: true}, basetypes.EdgeReturnsTo, w.filePath, line)
+	toNode := basetypes.ToNode{ID: localID, IsResolved: true}
+	edge := basetypes.MakeEdge(w.ownerID, toNode, basetypes.EdgeReturnsTo, w.filePath, line)
 	edge.Meta = map[string]any{basetypes.MetaCalleeTarget: callee.Name}
 	w.result.Edges = append(w.result.Edges, edge)
 }

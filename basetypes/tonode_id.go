@@ -11,7 +11,7 @@ import (
 //   - 源码坐标型：需要 filePath + startLine + name
 //   - 范围内部型：从不完整（param/local，依赖 OwnerID 定位）
 //   - 逻辑标识型：通过 importPath/语言+名称 等逻辑字段标识
-func (t *ToNode) isComplete() bool {
+func (t ToNode) isComplete() bool {
 	switch t.NodeKind {
 	// === 源码坐标型：文件路径 + 行号 + 名称 ===
 	case KindFile:
@@ -29,7 +29,7 @@ func (t *ToNode) isComplete() bool {
 	case KindEnumMember:
 		return t.FilePath != "" && t.Name != ""
 	case KindGenericParam:
-		return t.FilePath != "" && t.TypeName != "" && t.Name != ""
+		return t.FilePath != "" && t.Class != "" && t.Name != ""
 	case KindTodo:
 		return t.FilePath != "" && t.StartLine > 0
 	case KindMacro:
@@ -47,13 +47,13 @@ func (t *ToNode) isComplete() bool {
 		// 1. 有源码坐标（Node 自身视角，通过 BuildNodeID 生成）
 		// 2. 有导入路径+类型（Edge 目标视角，通过 MakeToNodeIMPORT 生成）
 		return (t.FilePath != "" && t.Name != "") ||
-			(t.ImportPath != "" && t.ImportType != "")
+			(t.Package != "" && t.ImportType != "")
 	case KindBuiltin:
-		return t.Language != "" && t.Name != "" && t.PrefixType == PrefixTypeStd
+		return t.Language != "" && t.Name != "" && t.Origin == OriginStd
 	case KindModule:
 		return t.Name != ""
 	case KindGRPC:
-		return t.Service != "" && t.Method != ""
+		return t.Name != "" && t.Method != ""
 	case KindTable, KindColumn, KindConfigKey, KindFlag, KindEvent,
 		KindMigration, KindFixture, KindTeam, KindRelease, KindLicense,
 		KindString, KindResource, KindKustomization, KindImage, KindArtifact,
@@ -68,7 +68,7 @@ func (t *ToNode) isComplete() bool {
 
 // ToString 使用统一格式输出
 // 已解析节点优先返回 t.ID（保持已有节点标识不变）
-func (t *ToNode) ToString() string {
+func (t ToNode) ToString() string {
 	if t.IsResolved && t.ID != "" {
 		return t.ID
 	}
@@ -76,7 +76,7 @@ func (t *ToNode) ToString() string {
 }
 
 // ToNodeID 生成节点标识字符串（统一格式）
-func (t *ToNode) ToNodeID() string {
+func (t ToNode) ToNodeID() string {
 	return t.EncodeToNode()
 }
 
@@ -96,7 +96,7 @@ func (t *ToNode) ToNodeParamID(methodName string, pos int) string {
 // L: 起始行号
 // C: 起始列号
 // Key:value: 命名字段（仅非空输出）
-func (t *ToNode) EncodeToNode() string {
+func (t ToNode) EncodeToNode() string {
 	if t.IsResolved && t.ID != "" {
 		return t.ID
 	}
@@ -128,8 +128,8 @@ func (t *ToNode) EncodeToNode() string {
 	if t.Package != "" {
 		fmt.Fprintf(&b, "::[Package:%s]", t.Package)
 	}
-	if t.TypeName != "" {
-		fmt.Fprintf(&b, "::[TypeName:%s]", t.TypeName)
+	if t.Class != "" {
+		fmt.Fprintf(&b, "::[TypeName:%s]", t.Class)
 	}
 	if t.Method != "" {
 		fmt.Fprintf(&b, "::[Method:%s]", t.Method)
@@ -137,14 +137,8 @@ func (t *ToNode) EncodeToNode() string {
 	if t.OwnerID != "" {
 		fmt.Fprintf(&b, "::[OwnerID:%s]", t.OwnerID)
 	}
-	if t.Service != "" {
-		fmt.Fprintf(&b, "::[Service:%s]", t.Service)
-	}
 	if t.ImportType != "" {
 		fmt.Fprintf(&b, "::[ImportType:%s]", t.ImportType)
-	}
-	if t.ImportPath != "" {
-		fmt.Fprintf(&b, "::[ImportPath:%s]", t.ImportPath)
 	}
 	if t.Language != "" {
 		fmt.Fprintf(&b, "::[Language:%s]", t.Language)
@@ -163,6 +157,9 @@ func (t *ToNode) EncodeToNode() string {
 	}
 	if t.Alias != "" {
 		fmt.Fprintf(&b, "::[Alias:%s]", t.Alias)
+	}
+	if t.Origin != "" {
+		fmt.Fprintf(&b, "::[Origin:%s]", t.Origin)
 	}
 
 	return b.String()

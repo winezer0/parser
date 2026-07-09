@@ -202,7 +202,7 @@ func (h *JavaHandler) ExtractNodes(root *tsitter.Node, src []byte, em *basetypes
 		if len(fm.props) > 0 {
 			meta[basetypes.MetaFabricProps] = fm.props
 		}
-		em.Result.Nodes = append(em.Result.Nodes, &basetypes.Node{
+		em.Result.AddNode(&basetypes.Node{
 			ID: id, Kind: basetypes.KindType, Name: fm.component,
 			FilePath: em.FilePath, StartLine: fm.line, EndLine: fm.line,
 			Language: basetypes.LanguageJava, Meta: meta,

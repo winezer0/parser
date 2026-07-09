@@ -68,7 +68,8 @@ func emitAxumRouteEdge(node *sitter.Node, src []byte, filePath string, result *b
 	if handler != "" {
 		meta[basetypes.MetaHandler] = handler
 	}
-	edge := basetypes.MakeEdge(callerID, fromUID, basetypes.ToNode{Name: methodName, Language: basetypes.LanguageRust, NodeKind: basetypes.KindMethod, IsResolved: false}, basetypes.EdgeCalls, filePath, line)
+	toNode := basetypes.ToNode{Name: methodName, Language: basetypes.LanguageRust, NodeKind: basetypes.KindMethod, IsResolved: false}
+	edge := basetypes.MakeEdge(callerID, toNode, basetypes.EdgeCalls, filePath, line)
 	edge.Meta = meta
 	result.Edges = append(result.Edges, edge)
 }

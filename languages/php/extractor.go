@@ -114,15 +114,16 @@ func emitPhpCallEdges(result *basetypes.ExtractionResult, calls []phpDeferredCal
 		var toNode basetypes.ToNode
 		switch {
 		case c.isNew:
-			toNode = langutils.BuildSymbolToNode(c.name, basetypes.LanguagePHP, basetypes.KindType)
+			toNode = basetypes.MakeToNodeSymbol(c.name, basetypes.LanguagePHP, basetypes.KindType)
 		case c.isStatic:
-			toNode = langutils.BuildMemberToNode(c.receiver, c.name, basetypes.LanguagePHP)
+			toNode = basetypes.MakeToNodeMember(c.receiver, c.name, basetypes.LanguagePHP)
 		case c.isMember:
-			toNode = langutils.BuildMemberToNode("*", c.name, basetypes.LanguagePHP)
+			toNode = basetypes.MakeToNodeMember("*", c.name, basetypes.LanguagePHP)
 		default:
-			toNode = langutils.BuildSymbolToNode(c.name, basetypes.LanguagePHP, basetypes.KindFunction)
+			toNode = basetypes.MakeToNodeSymbol(c.name, basetypes.LanguagePHP, basetypes.KindFunction)
 		}
 		toNode.ArgCount = c.argCount
-		result.Edges = append(result.Edges, basetypes.MakeEdge(callerID, toNode, basetypes.EdgeCalls, filePath, c.line, fromUID))
+		edge := basetypes.MakeEdge(callerID, toNode, basetypes.EdgeCalls, filePath, c.line)
+		result.Edges = append(result.Edges, edge)
 	}
 }

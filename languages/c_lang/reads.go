@@ -2,7 +2,6 @@ package c_lang
 
 import (
 	"github.com/winezer0/parser/basetypes"
-	"github.com/winezer0/parser/languages/langutils"
 	sitter "github.com/winezer0/parser/tsitter"
 )
 
@@ -24,7 +23,7 @@ func cEmitFieldReads(filePath string, result *basetypes.ExtractionResult, exprs 
 		if resolvedID := cResolveFieldID(filePath, receiverType, expr.name, result); resolvedID != "" {
 			edge.To = resolvedID
 		} else {
-			toNode := langutils.BuildSymbolToNode(receiverType+"."+expr.name, "c", basetypes.KindField)
+			toNode := basetypes.MakeToNodeSymbol(receiverType+"."+expr.name, "c", basetypes.KindField)
 			edge.To = toNode.ToString()
 		}
 		if receiverType != "" {

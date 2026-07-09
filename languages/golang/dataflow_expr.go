@@ -27,7 +27,7 @@ func (w *goFlowWalker) handleCall(n *sitter.Node, lhsLocals []string) {
 				if src == "" {
 					continue
 				}
-				edge := basetypes.MakeEdge(src, fromUID, calleeToNode, basetypes.EdgeArgOf, w.filePath, line)
+				edge := basetypes.MakeEdge(src, calleeToNode, basetypes.EdgeArgOf, w.filePath, line)
 				edge.Origin = basetypes.OriginASTInferred
 				edge.Meta = map[string]any{basetypes.MetaArgPosition: i}
 				w.result.Edges = append(w.result.Edges, edge)

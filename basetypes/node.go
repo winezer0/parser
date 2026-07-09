@@ -5,21 +5,12 @@ import (
 )
 
 type Node struct {
-	ID   string   `json:"id"`
-	UID  string   `json:"uid,omitempty"`
-	Kind NodeKind `json:"kind"`
-	Name string   `json:"name"`
-	// ID 与 UID 的区别：
-	//
 	// ID 是节点在图存储中的主键，格式为 NODE::[kind]::[name]::[file]::[line]::[col]...
 	// 包含节点类型（Kind），因此当节点类型重分类时 ID 会变化。
 	// ID 是索引器内部使用的定位标识，跨仓库时通过追加 repoPrefix 前缀保证唯一。
-	//
-	// UID 是基于源码位置的不变哈希：md5(FilePath::StartLine::StartCol::Name)
-	// 不包含 Kind，因此节点类型变化时 UID 保持不变。
-	// 不包含 RepoPrefix，因此同一源码在不同仓库中产生相同 UID，
-	// 可用于跨仓库关联、去重、缓存键和分布式场景。
-	// 需要跨仓库精确唯一时，使用 CalcRepoNodeUID() 或外部拼接 repoPrefix + "::" + UID。
+	ID        string   `json:"id"`
+	Kind      NodeKind `json:"kind"`
+	Name      string   `json:"name"`
 	QualName  string   `json:"qual_name,omitempty"`
 	FilePath  string   `json:"file_path"`
 	StartLine int      `json:"start_line"`
@@ -35,7 +26,7 @@ type Node struct {
 	// RepoPrefix 节点所属的依赖包全路径标识。
 	// 对应 Go module path、npm package name、Cargo crate 等包管理器的规范路径。
 	// 示例：github.com/winezer0/parser、@angular/core、tokio。
-	// 它充当代码坐标系的锚点 —— 引擎节点 ID 和 UID 都依赖它保证全局唯一性；
+	// 它充当代码坐标系的锚点 —— 引擎节点 ID 依赖它保证全局唯一性；
 	// 也是跨仓库关联边的端点标识，标记"调用方在 pkgA，被调用方在 pkgB"。
 	// 每个节点恒有该值，不做隔离语义使用。
 	RepoPrefix string `json:"repo_prefix,omitempty"`

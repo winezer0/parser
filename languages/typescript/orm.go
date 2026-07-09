@@ -53,7 +53,8 @@ func detectTypeScriptORMModel(classNode *sitter.Node, src []byte, classID string
 	if source != "" {
 		meta[basetypes.MetaSourceAttr] = source
 	}
-	edge := basetypes.MakeEdge(classID, fromUID, basetypes.ToNode{ID: tableID, IsResolved: true}, basetypes.EdgeModelsTable, filePath, startLine)
+	toNode := basetypes.ToNode{ID: tableID, IsResolved: true}
+	edge := basetypes.MakeEdge(classID, toNode, basetypes.EdgeModelsTable, filePath, startLine)
 	edge.Origin = basetypes.OriginASTResolved
 	edge.Meta = meta
 	result.Edges = append(result.Edges, edge)

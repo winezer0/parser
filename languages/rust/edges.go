@@ -4,7 +4,6 @@ import (
 	"strings"
 
 	"github.com/winezer0/parser/basetypes"
-	"github.com/winezer0/parser/languages/langutils"
 )
 
 func emitRustDeferredCalls(em *basetypes.NodeEmitter, tenv typeEnv, aliases rustAliasMap, calls []rustDeferredCall) {
@@ -25,15 +24,16 @@ func emitRustDeferredCalls(em *basetypes.NodeEmitter, tenv typeEnv, aliases rust
 			if recvType != "" {
 				methodID := findRustMethodNodeID(methodIndex, recvType, c.name)
 				if methodID != "" {
-					edge := basetypes.MakeEdge(callerID, fromUID, basetypes.ToNode{ID: methodID, IsResolved: true, ArgCount: rustMethodArgCount(result, methodID)}, basetypes.EdgeCalls, filePath, c.line)
+					toNode := basetypes.ToNode{ID: methodID, IsResolved: true, ArgCount: rustMethodArgCount(result, methodID)}
+					edge := basetypes.MakeEdge(callerID, toNode, basetypes.EdgeCalls, filePath, c.line)
 					edge.Meta = map[string]any{basetypes.MetaReceiverType: recvType}
 					result.Edges = append(result.Edges, edge)
 					continue
 				}
 			}
-			toNode := langutils.BuildMemberToNode("*", c.name, basetypes.LanguageRust)
+			toNode := basetypes.MakeToNodeMember("*", c.name, basetypes.LanguageRust)
 			toNode.ArgCount = rustArgCountByName(result, c.name)
-			edge := basetypes.MakeEdge(callerID, fromUID, toNode, basetypes.EdgeCalls, filePath, c.line)
+			edge := basetypes.MakeEdge(callerID, toNode, basetypes.EdgeCalls, filePath, c.line)
 			if recvType != "" {
 				edge.Meta = map[string]any{basetypes.MetaReceiverType: recvType}
 			}
@@ -41,7 +41,7 @@ func emitRustDeferredCalls(em *basetypes.NodeEmitter, tenv typeEnv, aliases rust
 			continue
 		}
 		target, meta := buildRustPathCallTarget(result, methodIndex, aliases, c)
-		edge := basetypes.MakeEdge(callerID, fromUID, target, basetypes.EdgeCalls, filePath, c.line)
+		edge := basetypes.MakeEdge(callerID, target, basetypes.EdgeCalls, filePath, c.line)
 		if len(meta) > 0 {
 			edge.Meta = meta
 		}
@@ -57,11 +57,11 @@ func buildRustPathCallTarget(result *basetypes.ExtractionResult, methodIndex rus
 				return basetypes.ToNode{ID: methodID, IsResolved: true, ArgCount: rustMethodArgCount(result, methodID)}, map[string]any{basetypes.MetaReceiverType: receiverType}
 			}
 		}
-		toNode := langutils.BuildSymbolToNode(call.name, basetypes.LanguageRust, basetypes.KindFunction)
+		toNode := basetypes.MakeToNodeSymbol(call.name, basetypes.LanguageRust, basetypes.KindFunction)
 		toNode.ArgCount = rustArgCountByName(result, call.name)
 		return toNode, map[string]any{basetypes.MetaRustPath: call.path}
 	}
-	toNode := langutils.BuildSymbolToNode(call.name, basetypes.LanguageRust, basetypes.KindFunction)
+	toNode := basetypes.MakeToNodeSymbol(call.name, basetypes.LanguageRust, basetypes.KindFunction)
 	toNode.ArgCount = rustArgCountByName(result, call.name)
 	return toNode, nil
 }

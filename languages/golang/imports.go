@@ -54,7 +54,7 @@ func (h *GoHandler) emitImport(m prequery.QueryResult, em *basetypes.NodeEmitter
 	if rawAlias != "" {
 		importMeta["alias"] = rawAlias
 	}
-	em.Result.Nodes = append(em.Result.Nodes, &basetypes.Node{
+	em.Result.AddNode(&basetypes.Node{
 		ID:        importNodeID,
 		Kind:      basetypes.KindImport,
 		Name:      displayName,
@@ -64,20 +64,20 @@ func (h *GoHandler) emitImport(m prequery.QueryResult, em *basetypes.NodeEmitter
 		Language:  basetypes.LanguageGo,
 		Meta:      importMeta,
 	})
-	em.Result.Edges = append(em.Result.Edges, &basetypes.Edge{
+	em.Result.AddEdge(&basetypes.Edge{
 		From: em.FileID, To: importNodeID,
 		Kind: basetypes.EdgeContains, SourceFile: em.FilePath, Line: line,
 	})
 	importToNode := basetypes.MakeToNodeIMPORTWithAlias(importPath, "", basetypes.ImportTypePackage, rawAlias)
 	importToNode.Package = importPath
 	if isExternalGoImport(importPath) {
-		importToNode.PrefixType = basetypes.PrefixTypeExt
+		importToNode.Origin = basetypes.PrefixTypeExt
 	} else {
-		importToNode.PrefixType = basetypes.PrefixTypeStd
+		importToNode.Origin = basetypes.PrefixTypeStd
 	}
-	importEdge := basetypes.MakeEdge(em.FileID, fromUID, importToNode, basetypes.EdgeImports, em.FilePath, line)
+	importEdge := basetypes.MakeEdge(em.FileID, importToNode, basetypes.EdgeImports, em.FilePath, line)
 	importEdge.Alias = rawAlias
-	em.Result.Edges = append(em.Result.Edges, importEdge)
+	em.Result.AddEdge(importEdge)
 
 	if rawAlias == "_" || rawAlias == "." {
 		return

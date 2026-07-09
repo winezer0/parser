@@ -5,7 +5,6 @@ import (
 	"unicode"
 
 	"github.com/winezer0/parser/basetypes"
-	"github.com/winezer0/parser/languages/langutils"
 )
 
 // emitDeferredCalls 发射延迟收集的调用边。
@@ -19,16 +18,16 @@ func (h *KtHandler) emitDeferredCalls(em *basetypes.NodeEmitter, tenv typeEnv, a
 			continue
 		}
 		if call.isConstructor {
-			toNode := langutils.BuildSymbolToNode(call.name, basetypes.LanguageKotlin, basetypes.KindType)
+			toNode := basetypes.MakeToNodeSymbol(call.name, basetypes.LanguageKotlin, basetypes.KindType)
 			toNode.ArgCount = kotlinArgCountByName(result, callerID, call.name)
-			edge := basetypes.MakeEdge(callerID, toNode, basetypes.EdgeCalls, filePath, call.line, fromUID)
+			edge := basetypes.MakeEdge(callerID, toNode, basetypes.EdgeCalls, filePath, call.line)
 			edge.Meta = map[string]any{basetypes.MetaIsConstructor: true}
 			result.Edges = append(result.Edges, edge)
 			continue
 		}
-		toNode := langutils.BuildMemberToNode("*", call.name, basetypes.LanguageKotlin)
+		toNode := basetypes.MakeToNodeMember("*", call.name, basetypes.LanguageKotlin)
 		toNode.ArgCount = kotlinArgCountByName(result, callerID, call.name)
-		edge := basetypes.MakeEdge(callerID, toNode, basetypes.EdgeCalls, filePath, call.line, fromUID)
+		edge := basetypes.MakeEdge(callerID, toNode, basetypes.EdgeCalls, filePath, call.line)
 		if !call.isMember {
 			result.Edges = append(result.Edges, edge)
 			continue
@@ -56,7 +55,8 @@ func (h *KtHandler) emitDeferredReads(em *basetypes.NodeEmitter, tenv typeEnv, a
 			continue
 		}
 		if recvType, ok := tenv[read.receiver]; ok {
-			edge := basetypes.MakeEdge(callerID, langutils.BuildMemberToNode(recvType, read.name, basetypes.LanguageKotlin), basetypes.EdgeReads, filePath, read.line, fromUID)
+			toNode := basetypes.MakeToNodeMember(recvType, read.name, basetypes.LanguageKotlin)
+			edge := basetypes.MakeEdge(callerID, toNode, basetypes.EdgeReads, filePath, read.line)
 			edge.Meta = map[string]any{basetypes.MetaReceiverType: recvType}
 			result.Edges = append(result.Edges, edge)
 			continue
@@ -65,7 +65,8 @@ func (h *KtHandler) emitDeferredReads(em *basetypes.NodeEmitter, tenv typeEnv, a
 		if !kotlinLooksLikeTypeName(recvType) {
 			continue
 		}
-		edge := basetypes.MakeEdge(callerID, langutils.BuildMemberToNode(recvType, read.name, basetypes.LanguageKotlin), basetypes.EdgeReads, filePath, read.line, fromUID)
+		toNode := basetypes.MakeToNodeMember(recvType, read.name, basetypes.LanguageKotlin)
+		edge := basetypes.MakeEdge(callerID, toNode, basetypes.EdgeReads, filePath, read.line)
 		edge.Meta = map[string]any{basetypes.MetaReceiverType: recvType, basetypes.MetaDispatch: "static"}
 		result.Edges = append(result.Edges, edge)
 	}
@@ -82,7 +83,8 @@ func (h *KtHandler) emitDeferredWrites(em *basetypes.NodeEmitter, tenv typeEnv, 
 			continue
 		}
 		if recvType, ok := tenv[write.receiver]; ok {
-			edge := basetypes.MakeEdge(callerID, langutils.BuildMemberToNode(recvType, write.name, basetypes.LanguageKotlin), basetypes.EdgeWrites, filePath, write.line, fromUID)
+			toNode := basetypes.MakeToNodeMember(recvType, write.name, basetypes.LanguageKotlin)
+			edge := basetypes.MakeEdge(callerID, toNode, basetypes.EdgeWrites, filePath, write.line)
 			edge.Meta = map[string]any{basetypes.MetaReceiverType: recvType}
 			result.Edges = append(result.Edges, edge)
 			continue
@@ -91,8 +93,9 @@ func (h *KtHandler) emitDeferredWrites(em *basetypes.NodeEmitter, tenv typeEnv, 
 		if !kotlinLooksLikeTypeName(recvType) {
 			continue
 		}
-		edge := basetypes.MakeEdge(callerID, langutils.BuildMemberToNode(recvType, write.name, basetypes.LanguageKotlin), basetypes.EdgeWrites, filePath, write.line, fromUID)
-		edge.Meta = map[string]any{basetypes.MetaReceiverType: recvType, basetypes.MetaDispatch: "static"}
+		toNode := basetypes.MakeToNodeMember(recvType, write.name, basetypes.LanguageKotlin)
+		edge := basetypes.MakeEdge(callerID, toNode, basetypes.EdgeWrites, filePath, write.line)
+		edge.Meta = map[string]any{basetypes.MetaReceiverType: recvType, basetypes.MetaDispatch: "static"} // TODO此处使用了硬编码常量
 		result.Edges = append(result.Edges, edge)
 	}
 }

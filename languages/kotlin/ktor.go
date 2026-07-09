@@ -76,7 +76,7 @@ func emitKtorRouteCall(node *sitter.Node, src []byte, filePath string, result *b
 	if callerID == "" {
 		return
 	}
-	result.Edges = append(result.Edges, basetypes.MakeEdgeWithMeta(callerID, fromUID, basetypes.ToNode{Name: methodName, Language: basetypes.LanguageKotlin, NodeKind: basetypes.KindMethod, IsResolved: false}, basetypes.EdgeCalls, filePath, line, map[string]any{
+	result.Edges = append(result.Edges, basetypes.MakeEdgeWithMeta(callerID,  basetypes.ToNode{Name: methodName, Language: basetypes.LanguageKotlin, NodeKind: basetypes.KindMethod, IsResolved: false}, basetypes.EdgeCalls, filePath, line, map[string]any{
 		"via":                    "ktor.route",
 		basetypes.MetaHTTPMethod: httpMethod,
 		basetypes.MetaRoutePath:  routePath,

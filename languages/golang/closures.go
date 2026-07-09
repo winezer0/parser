@@ -33,7 +33,7 @@ func emitGoClosureNodes(ownerID string, ownerStartLine int, body *sitter.Node, s
 			closureID += "#" + strconv.Itoa(idx)
 		}
 		idx++
-		em.Result.Nodes = append(em.Result.Nodes, &basetypes.Node{
+		em.Result.AddNode(&basetypes.Node{
 			ID:        closureID,
 			Kind:      basetypes.KindClosure,
 			Name:      "closure@" + strconv.Itoa(startLine),
@@ -43,7 +43,7 @@ func emitGoClosureNodes(ownerID string, ownerStartLine int, body *sitter.Node, s
 			Language:  basetypes.LanguageGo,
 			Meta:      map[string]any{basetypes.MetaIsClosure: true},
 		})
-		em.Result.Edges = append(em.Result.Edges, &basetypes.Edge{
+		em.Result.AddEdge(&basetypes.Edge{
 			From:       closureID,
 			To:         ownerID,
 			Kind:       basetypes.EdgeMemberOf,
@@ -52,7 +52,7 @@ func emitGoClosureNodes(ownerID string, ownerStartLine int, body *sitter.Node, s
 			Origin:     basetypes.OriginASTResolved,
 		})
 		if isGoroutineSpawnedClosure(n) {
-			em.Result.Edges = append(em.Result.Edges, &basetypes.Edge{
+			em.Result.AddEdge(&basetypes.Edge{
 				From:       ownerID,
 				To:         closureID,
 				Kind:       basetypes.EdgeSpawns,
@@ -105,7 +105,7 @@ func emitGoClosureCaptures(closureID string, funcLit *sitter.Node, src []byte, e
 			return true
 		}
 		seen[name] = true
-		em.Result.Edges = append(em.Result.Edges, &basetypes.Edge{
+		em.Result.AddEdge(&basetypes.Edge{
 			From:       closureID,
 			To:         basetypes.MakeToNodeUNRESOLVED(name).ToNodeID(),
 			Kind:       basetypes.EdgeCaptures,

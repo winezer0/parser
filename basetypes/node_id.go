@@ -7,20 +7,22 @@ func (n *Node) BuildID() string {
 
 // BuildNodeID 构造节点 ID，统一通过 ToNode 方法生成
 func BuildNodeID(filePath string, startLine, startCol int, kind NodeKind, name string) string {
-	return ToNode{
+	tn := ToNode{
 		FilePath: filePath, Name: name, NodeKind: kind,
 		StartLine: startLine, StartCol: startCol,
 		IsResolved: true,
-	}.ToNodeID()
+	}
+	return tn.ToNodeID()
 }
 
 // BuildParamNodeID 参数专用 ID
 func BuildParamNodeID(filePath string, paramLine, paramCol int, paramName, methodName string, pos int) string {
-	return ToNode{
+	tn := ToNode{
 		FilePath: filePath, Name: paramName, NodeKind: KindParam,
 		Method: methodName, StartLine: paramLine, StartCol: paramCol,
 		PosIndex: pos, IsResolved: true,
-	}.ToNodeParamID(methodName, pos)
+	}
+	return tn.ToNodeParamID(methodName, pos)
 }
 
 // ParseNodeID 解析节点 ID，委托给 ParseToNode

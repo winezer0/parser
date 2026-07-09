@@ -54,7 +54,8 @@ func emitCppDeferredCalls(em *basetypes.NodeEmitter, root *sitter.Node, src []by
 		receiverType := resolveCppCallReceiverType(call, callerID, src, tenv, typeIndex, methodIndex)
 		if receiverType != "" {
 			if method := findCppMethodInfo(methodIndex, receiverType, call.name, cppCallArity(call.node)); method.id != "" {
-				edge := basetypes.MakeEdge(callerID, fromUID, basetypes.ToNode{ID: method.id, IsResolved: true, ArgCount: call.argCount}, basetypes.EdgeCalls, filePath, call.line)
+				toNode := basetypes.ToNode{ID: method.id, IsResolved: true, ArgCount: call.argCount}
+				edge := basetypes.MakeEdge(callerID, toNode, basetypes.EdgeCalls, filePath, call.line)
 				edge.Meta = map[string]any{basetypes.MetaReceiverType: receiverType}
 				result.Edges = append(result.Edges, edge)
 				continue

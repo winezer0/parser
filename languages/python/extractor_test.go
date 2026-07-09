@@ -1,4 +1,4 @@
-package python
+﻿package python
 
 import (
 	"testing"
@@ -148,7 +148,7 @@ func TestRelativeImport(t *testing.T) {
 			continue
 		}
 		toNode := basetypes.ParseToNode(e.To)
-		if toNode.ImportPath == "app/utils" && toNode.ImportType == basetypes.ImportTypeModule {
+		if toNode.Package == "app/utils" && toNode.ImportType == basetypes.ImportTypeModule {
 			return
 		}
 	}
@@ -168,7 +168,7 @@ func TestRelativeImportWithModule(t *testing.T) {
 			continue
 		}
 		toNode := basetypes.ParseToNode(e.To)
-		if toNode.ImportPath == "app/sub" && toNode.ImportType == basetypes.ImportTypeModule {
+		if toNode.Package == "app/sub" && toNode.ImportType == basetypes.ImportTypeModule {
 			return
 		}
 	}
@@ -188,7 +188,7 @@ func TestRelativeImportAlias(t *testing.T) {
 			continue
 		}
 		toNode := basetypes.ParseToNode(e.To)
-		if toNode.ImportPath == "app/utils" && toNode.Name == "utils" && e.Alias == "u" {
+		if toNode.Package == "app/utils" && toNode.Name == "utils" && e.Alias == "u" {
 			return
 		}
 	}

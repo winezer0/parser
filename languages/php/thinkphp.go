@@ -92,7 +92,7 @@ func thinkphpEmitRouteEdges(node *sitter.Node, args *sitter.Node, src []byte, fi
 	if len(parts) == 2 {
 		action = parts[1]
 	}
-	toNode := langutils.BuildMemberToNode(controller, action, basetypes.LanguagePHP)
+	toNode := basetypes.MakeToNodeMember(controller, action, basetypes.LanguagePHP)
 	toNode.NodeKind = basetypes.KindMethod
 	callerID := langutils.FindEnclosingFunc(funcRanges, line)
 	if callerID == "" {
@@ -100,9 +100,9 @@ func thinkphpEmitRouteEdges(node *sitter.Node, args *sitter.Node, src []byte, fi
 	}
 	if method == "resource" || method == "rest" {
 		for _, resourceAction := range []string{"index", "create", "store", "show", "edit", "update", "destroy"} {
-			actionNode := langutils.BuildMemberToNode(controller, resourceAction, basetypes.LanguagePHP)
+			actionNode := basetypes.MakeToNodeMember(controller, resourceAction, basetypes.LanguagePHP)
 			actionNode.NodeKind = basetypes.KindMethod
-			result.Edges = append(result.Edges, basetypes.MakeEdgeWithMeta(callerID, fromUID, actionNode, basetypes.EdgeCalls, filePath, line, map[string]any{
+			result.Edges = append(result.Edges, basetypes.MakeEdgeWithMeta(callerID, actionNode, basetypes.EdgeCalls, filePath, line, map[string]any{
 				"via":                     "thinkphp.route",
 				basetypes.MetaRouteMethod: method,
 				basetypes.MetaRoutePath:   phpExtractRoutePath(args, src),
@@ -112,7 +112,7 @@ func thinkphpEmitRouteEdges(node *sitter.Node, args *sitter.Node, src []byte, fi
 		return
 	}
 	if callerID != "" {
-		result.Edges = append(result.Edges, basetypes.MakeEdgeWithMeta(callerID, fromUID, toNode, basetypes.EdgeCalls, filePath, line, map[string]any{
+		result.Edges = append(result.Edges, basetypes.MakeEdgeWithMeta(callerID, toNode, basetypes.EdgeCalls, filePath, line, map[string]any{
 			"via":                     "thinkphp.route",
 			basetypes.MetaRouteMethod: method,
 			basetypes.MetaRoutePath:   phpExtractRoutePath(args, src),

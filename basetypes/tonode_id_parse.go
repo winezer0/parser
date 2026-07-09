@@ -63,18 +63,14 @@ func ParseUnifiedNodeID(id string) ToNode {
 			tn.QualName = valStr
 		case "Package":
 			tn.Package = valStr
-		case "TypeName":
-			tn.TypeName = valStr
+		case "Class":
+			tn.Class = valStr
 		case "Method":
 			tn.Method = valStr
 		case "OwnerID":
 			tn.OwnerID = valStr
-		case "Service":
-			tn.Service = valStr
 		case "ImportType":
 			tn.ImportType = valStr
-		case "ImportPath":
-			tn.ImportPath = valStr
 		case "Language":
 			tn.Language = valStr
 		case "RepoPrefix":
@@ -89,6 +85,8 @@ func ParseUnifiedNodeID(id string) ToNode {
 			}
 		case "Alias":
 			tn.Alias = valStr
+		case "Origin":
+			tn.Origin = valStr
 		}
 	}
 

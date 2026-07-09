@@ -11,7 +11,7 @@ import (
 // tenv 用于查找接收器类型，设置 receiver_type 元数据
 func emitGoCallEdge(c goDeferredCall, callerID string, imports map[string]string, tenv typeEnv, em *basetypes.NodeEmitter) {
 	toNode := buildCallTarget(c, imports)
-	edge := basetypes.MakeEdge(callerID, fromUID, toNode, basetypes.EdgeCalls, em.FilePath, c.line)
+	edge := basetypes.MakeEdge(callerID, toNode, basetypes.EdgeCalls, em.FilePath, c.line)
 
 	// 设置 receiver_type 元数据（类型环境推断）
 	if c.isSelector && tenv != nil {
@@ -23,13 +23,13 @@ func emitGoCallEdge(c goDeferredCall, callerID string, imports map[string]string
 		}
 	}
 
-	em.Result.Edges = append(em.Result.Edges, edge)
+	em.Result.AddEdge(edge)
 
 	if c.spawn {
 		spawnToNode := resolveSpawnTarget(c, em.Result)
-		spawnEdge := basetypes.MakeEdge(callerID, fromUID, spawnToNode, basetypes.EdgeSpawns, em.FilePath, c.line)
+		spawnEdge := basetypes.MakeEdge(callerID, spawnToNode, basetypes.EdgeSpawns, em.FilePath, c.line)
 		spawnEdge.Meta = map[string]any{basetypes.MetaMode: "goroutine"}
-		em.Result.Edges = append(em.Result.Edges, spawnEdge)
+		em.Result.AddEdge(spawnEdge)
 	}
 }
 
@@ -85,7 +85,7 @@ func emitGoCallEdgeWithTempAdvanced(
 	em *basetypes.NodeEmitter,
 ) {
 	toNode := buildCallTarget(c, imports)
-	edge := basetypes.MakeEdge(callerID, toNode, basetypes.EdgeCalls, em.FilePath, c.line, fromUID)
+	edge := basetypes.MakeEdge(callerID, toNode, basetypes.EdgeCalls, em.FilePath, c.line)
 
 	// recv_self/recv_field 归因：判断调用是否作用于当前方法的接收器
 	if recvName := recvNameByID[callerID]; recvName != "" && c.isSelector {
@@ -164,7 +164,7 @@ func emitGoCallEdgeWithTempAdvanced(
 					}
 				}
 			}
-			em.Result.Edges = append(em.Result.Edges, wrapperEdge)
+			em.Result.AddEdge(wrapperEdge)
 			return
 		}
 	}
@@ -182,13 +182,13 @@ func emitGoCallEdgeWithTempAdvanced(
 		applyGoTemporalStartMeta(edge, c)
 	}
 
-	em.Result.Edges = append(em.Result.Edges, edge)
+	em.Result.AddEdge(edge)
 
 	if c.spawn {
 		spawnToNode := resolveSpawnTarget(c, em.Result)
-		spawnEdge := basetypes.MakeEdge(callerID, spawnToNode, basetypes.EdgeSpawns, em.FilePath, c.line, fromUID)
+		spawnEdge := basetypes.MakeEdge(callerID, spawnToNode, basetypes.EdgeSpawns, em.FilePath, c.line)
 		spawnEdge.Meta = map[string]any{basetypes.MetaMode: "goroutine"}
-		em.Result.Edges = append(em.Result.Edges, spawnEdge)
+		em.Result.AddEdge(spawnEdge)
 	}
 }
 
