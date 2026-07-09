@@ -86,12 +86,50 @@ func OriginRank(origin string) int {
 	return 0
 }
 
+// EdgeTierScore 根据关联边的解析来源 Origin 计算 0~1 置信权重分值
+// 若未标记解析来源，则降级依据关联边类型判定分值
+// 该方法为数据流、调用链路置信度排序的统一换算入口，保证 flow_between、taint_paths、trace_path
+// 等不同查询功能的链路可信度计算规则完全一致
+func EdgeTierScore(origin string, kind EdgeKind) float64 {
+	// 优先根据细粒度解析来源匹配置信分值
+	switch origin {
+	case OriginLSPResolved:
+		// LSP 精准解析，置信满分 1.0
+		return 1
+	case OriginLSPDispatch:
+		// LSP 接口派发解析
+		return 0.95
+	case OriginASTResolved:
+		// AST 结构化精准解析
+		return 0.9
+	case OriginASTInferred:
+		// AST 逻辑推断解析
+		return 0.7
+	case OriginTextMatched:
+		// 纯文本名称匹配
+		return 0.4
+	}
+
+	// 无解析来源标记时，按关联边类型兜底计算分值
+	// 函数内数据流关系可信度较高；参数/返回值引用属于跨调用链路，初始分值偏低，后续可由解析器提升
+	switch kind {
+	case EdgeValueFlow:
+		// 过程内数据流关系
+		return 0.85
+	case EdgeArgOf, EdgeReturnsTo:
+		// 函数参数、返回值引用关系
+		return 0.7
+	}
+	// 其余未知类型统一默认分值
+	return 0.5
+}
+
 // MeetsMinTier 校验解析来源是否满足最低置信等级要求
 // 规则：
 // 1. 未指定最低等级(minTier 为空)，直接放行，不做过滤
 // 2. 存在最低等级要求时，对比两者数值排名，当前来源置信度大于等于阈值则通过
 // 3. 来源(origin)为空且存在等级阈值，直接判定不通过
-// 如需兼容旧数据，应先通过 DefaultOriginFor 补全来源信息再校验
+// 如需兼容旧数据，应先通过 OriginByEdge 补全来源信息再校验
 func MeetsMinTier(origin, minTier string) bool {
 	if minTier == "" {
 		// 无最低等级限制，全部通过
@@ -101,10 +139,29 @@ func MeetsMinTier(origin, minTier string) bool {
 	return OriginRank(origin) >= OriginRank(minTier)
 }
 
-// DefaultOriginFor 为未设置解析来源(Origin)的关联边生成默认来源标识
+// OriginToTier 将细粒度解析来源 Origin 归类为三大粗粒度解析等级
+// 输出结果赋值给 Edge.Tier 字段，供前端界面、数据报表、拓扑筛选使用
+// 兼容历史无来源数据，空值/未知来源统一兜底为启发式等级
+func OriginToTier(origin string) string {
+	switch origin {
+	case OriginLSPResolved, OriginLSPDispatch:
+		// LSP 精准解析、接口派发解析 → LSP 等级
+		return TierLSP
+	case OriginASTResolved:
+		// AST 精准结构解析 → AST 等级
+		return TierAST
+	case OriginASTInferred, OriginTextMatched:
+		// AST 推断、纯文本名称匹配 → 启发式等级
+		return TierHeuristic
+	}
+	// 空来源、未知来源、推测型关系，统一兜底为启发式等级
+	return TierHeuristic
+}
+
+// OriginByEdge 为未设置解析来源(Origin)的关联边生成默认来源标识
 // 适配未升级字段的数据源、历史旧索引数据，结合关联类型、置信度、语义来源元数据综合判定
 // 该函数返回结果永远不为空，保证所有边都拥有有效解析等级
-func DefaultOriginFor(kind EdgeKind, confidence float64, semanticSource string) string {
+func OriginByEdge(kind EdgeKind, confidence float64, semanticSource string) string {
 	// 优先判断语义来源元数据，存在则按规则分配 LSP 等级
 	if semanticSource != "" {
 		// 接口实现、方法重写类关系，标记为 LSP 接口派发解析
@@ -167,115 +224,4 @@ func DefaultOriginFor(kind EdgeKind, confidence float64, semanticSource string) 
 	}
 	// 置信度不足，降级为纯文本名称匹配
 	return OriginTextMatched
-}
-
-// ResolvedBy 将细粒度解析来源 Origin 归类为三大粗粒度解析等级
-// 输出结果赋值给 Edge.Tier 字段，供前端界面、数据报表、拓扑筛选使用
-// 兼容历史无来源数据，空值/未知来源统一兜底为启发式等级
-func ResolvedBy(origin string) string {
-	switch origin {
-	case OriginLSPResolved, OriginLSPDispatch:
-		// LSP 精准解析、接口派发解析 → LSP 等级
-		return TierLSP
-	case OriginASTResolved:
-		// AST 精准结构解析 → AST 等级
-		return TierAST
-	case OriginASTInferred, OriginTextMatched:
-		// AST 推断、纯文本名称匹配 → 启发式等级
-		return TierHeuristic
-	}
-	// 空来源、未知来源、推测型关系，统一兜底为启发式等级
-	return TierHeuristic
-}
-
-// EdgeTierScore 根据关联边的解析来源 Origin 计算 0~1 置信权重分值
-// 若未标记解析来源，则降级依据关联边类型判定分值
-// 该方法为数据流、调用链路置信度排序的统一换算入口，保证 flow_between、taint_paths、trace_path
-// 等不同查询功能的链路可信度计算规则完全一致
-func EdgeTierScore(origin string, kind EdgeKind) float64 {
-	// 优先根据细粒度解析来源匹配置信分值
-	switch origin {
-	case OriginLSPResolved:
-		// LSP 精准解析，置信满分 1.0
-		return 1
-	case OriginLSPDispatch:
-		// LSP 接口派发解析
-		return 0.95
-	case OriginASTResolved:
-		// AST 结构化精准解析
-		return 0.9
-	case OriginASTInferred:
-		// AST 逻辑推断解析
-		return 0.7
-	case OriginTextMatched:
-		// 纯文本名称匹配
-		return 0.4
-	}
-
-	// 无解析来源标记时，按关联边类型兜底计算分值
-	// 函数内数据流关系可信度较高；参数/返回值引用属于跨调用链路，初始分值偏低，后续可由解析器提升
-	switch kind {
-	case EdgeValueFlow:
-		// 过程内数据流关系
-		return 0.85
-	case EdgeArgOf, EdgeReturnsTo:
-		// 函数参数、返回值引用关系
-		return 0.7
-	}
-	// 其余未知类型统一默认分值
-	return 0.5
-}
-
-// 图谱中心性算法（HITS / PageRank）与结果重排序专用的解析来源衰减权重
-// 背景说明：LSP 工具会生成大量框架关联、接口派发类边，若全部按满权重计算，
-// 会导致框架/工具类代码中心性虚高，掩盖核心业务代码权重。
-// 因此对高数量的 LSP 层级、低可信度文本匹配层级做权重衰减，
-// 以结构明确的 AST 精准解析作为基准权重，重新平衡代码权重，突出核心业务代码。
-// 权重区间被限定在 Min ~ Max 之间，方便上层统一归一化到 [0,1] 区间使用
-const (
-	// ProvenanceWeightMin 权重最小值：纯文本匹配边，可信度最低，存在误判风险
-	ProvenanceWeightMin = 0.5
-	// ProvenanceWeightMax 权重最大值：AST精准解析边，作为中心性计算的基准权重（最高可信）
-	ProvenanceWeightMax = 1.0
-	// provWeightLSP LSP系列解析边权重：此类边数量庞大，主动做权重衰减，避免中心性虚高
-	provWeightLSP = 0.6
-	// provWeightASTInferred AST推断类边权重：启发式推断结果，小幅降低权重
-	provWeightASTInferred = 0.8
-)
-
-// ProvenanceWeight 根据关联边的解析来源，计算图谱中心性算法专用权重
-// 权重取值区间固定在 [ProvenanceWeightMin, ProvenanceWeightMax]
-// 未设置 Origin 的边会调用 DefaultOriginFor 自动补全来源，保证历史索引数据权重规则统一
-// 边实例为空时，直接使用最高可信基准权重
-func ProvenanceWeight(e *Edge) float64 {
-	// 空边实例，返回基准最高权重
-	if e == nil {
-		return ProvenanceWeightMax
-	}
-
-	origin := e.Origin
-	// 解析来源为空，结合边类型、置信度、语义来源自动补全默认来源
-	if origin == "" {
-		sem, _ := e.Meta[MetaSemanticSource].(string)
-		origin = DefaultOriginFor(e.Kind, e.Confidence, sem)
-	}
-
-	// 按解析来源匹配对应权重
-	switch origin {
-	case OriginLSPResolved, OriginLSPDispatch:
-		// LSP 系列解析边，使用衰减权重
-		return provWeightLSP
-	case OriginASTResolved:
-		// AST 精准结构化解析，使用基准最高权重
-		return ProvenanceWeightMax
-	case OriginASTInferred:
-		// AST 推断解析，使用小幅衰减权重
-		return provWeightASTInferred
-	case OriginTextMatched:
-		// 纯文本名称匹配，使用最低权重
-		return ProvenanceWeightMin
-	}
-
-	// 未知来源统一兜底为 AST 推断权重
-	return provWeightASTInferred
 }

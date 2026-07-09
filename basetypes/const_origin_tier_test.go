@@ -1,4 +1,4 @@
-package basetypes
+﻿package basetypes
 
 import (
 	"testing"
@@ -58,7 +58,7 @@ func TestMeetsMinTier(t *testing.T) {
 func TestDefaultOriginFor_SemanticSource(t *testing.T) {
 	// Any non-empty semantic source means a compiler-grade provider
 	// confirmed the edge — should map to LSP-resolved.
-	got := DefaultOriginFor(EdgeCalls, 1.0, "go-types")
+	got := OriginByEdge(EdgeCalls, 1.0, "go-types")
 	if got != OriginLSPResolved {
 		t.Errorf("got %q, want %q", got, OriginLSPResolved)
 	}
@@ -66,7 +66,7 @@ func TestDefaultOriginFor_SemanticSource(t *testing.T) {
 
 func TestDefaultOriginFor_ImplementsWithSource(t *testing.T) {
 	// Interface → implementation via semantic provider = LSP dispatch.
-	got := DefaultOriginFor(EdgeImplements, 1.0, "lsp")
+	got := OriginByEdge(EdgeImplements, 1.0, "lsp")
 	if got != OriginLSPDispatch {
 		t.Errorf("got %q, want %q", got, OriginLSPDispatch)
 	}
@@ -77,7 +77,7 @@ func TestDefaultOriginFor_StructuralAST(t *testing.T) {
 		EdgeDefines, EdgeImports, EdgeExtends, EdgeMemberOf,
 		EdgeImplements, EdgeProvides, EdgeConsumes,
 	} {
-		got := DefaultOriginFor(kind, 0, "")
+		got := OriginByEdge(kind, 0, "")
 		if got != OriginASTResolved {
 			t.Errorf("kind=%s: got %q, want %q", kind, got, OriginASTResolved)
 		}
@@ -97,7 +97,7 @@ func TestDefaultOriginFor_ConfidenceBuckets(t *testing.T) {
 		{0, OriginTextMatched},
 	}
 	for _, tt := range tests {
-		got := DefaultOriginFor(EdgeCalls, tt.conf, "")
+		got := OriginByEdge(EdgeCalls, tt.conf, "")
 		if got != tt.want {
 			t.Errorf("confidence=%v: got %q, want %q", tt.conf, got, tt.want)
 		}
@@ -141,7 +141,7 @@ func TestEdgeIdentityHash_DiffersOnlyByOrigin(t *testing.T) {
 	// two edges with the same keyOf but different Origin differ.
 	lsp := base(OriginLSPResolved)
 	txt := base(OriginTextMatched)
-	if KeyOf(lsp) != KeyOf(txt) {
+	if EdgeKeyOf(lsp) != EdgeKeyOf(txt) {
 		t.Fatal("test setup: edges should share the logical key")
 	}
 	if lsp.IdentityHash() == txt.IdentityHash() {

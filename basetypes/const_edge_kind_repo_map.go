@@ -1,4 +1,4 @@
-package basetypes
+﻿package basetypes
 
 // CrossRepoKindFor 根据基础关联边类型，查询对应的跨仓库专用关联边类型
 // 仅函数调用、接口实现、类型继承这三类基础关系存在跨仓库变体，其余类型均无对应跨仓库边
@@ -27,8 +27,8 @@ func CrossRepoKindFor(base EdgeKind) (EdgeKind, bool) {
 // BaseKindForCrossRepo 是 CrossRepoKindFor 的反向映射函数
 // 将跨仓库关联边类型还原为对应的原始基础关联边类型
 // 入参为非跨仓库类型时，返回 false 表示匹配失败
-func BaseKindForCrossRepo(cr EdgeKind) (EdgeKind, bool) {
-	switch cr {
+func BaseKindForCrossRepo(kind EdgeKind) (EdgeKind, bool) {
+	switch kind {
 	case EdgeCrossRepoCalls:
 		return EdgeCalls, true
 	case EdgeCrossRepoImplements:

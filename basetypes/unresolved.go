@@ -7,16 +7,26 @@ import (
 // UnifiedUnresolvedMarker 未解析统一格式前缀
 const UnifiedUnresolvedMarker = "UNRS::"
 
+// ResolvedNodePrefix 已解析节点统一格式前缀
+const ResolvedNodePrefix = "NODE::"
+
 // IsUnresolvedTarget 判断当前ID是否为未解析目标标识
 func IsUnresolvedTarget(id string) bool {
 	return strings.HasPrefix(id, UnifiedUnresolvedMarker)
 }
 
 // UnresolvedName 提取未解析目标里的原始符号名称
+// 支持两种格式：
+//   - 完整格式：UNRS::[kind]::[name]::[file]::[line]::[col]（通过 ParseUnifiedNodeID）
+//   - 裸格式：UNRS::Name（直接剥离前缀）
 func UnresolvedName(id string) string {
 	if strings.HasPrefix(id, UnifiedUnresolvedMarker) {
 		tn := ParseUnifiedNodeID(id)
-		return tn.Name
+		if tn.Name != "" {
+			return tn.Name
+		}
+		// 兜底：裸格式 UNRS::Name，直接剥离前缀
+		return strings.TrimPrefix(id, UnifiedUnresolvedMarker)
 	}
 	return ""
 }

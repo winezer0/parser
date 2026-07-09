@@ -1,4 +1,4 @@
-package basetypes
+﻿package basetypes
 
 // Edge 代码/基础设施语义图谱 通用关联边结构体
 // 用于描述代码、资源、服务之间所有依赖、调用、关联、挂载等拓扑关系

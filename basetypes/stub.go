@@ -37,6 +37,15 @@ const (
 	StubKindModule       = "module"        // 外部依赖模块存根，示例：引入第三方开源包但未加载对应源码
 )
 
+// 解析器路由前缀常量（不含 ::，使用时通过 PrefixOf 或手动拼接）
+// 这些是解析器内部路由命名约定，与 StubKind 概念独立。
+// 当前缀值与 StubKind 相同时（如 stdlib），应直接使用 StubKind。
+const (
+	PrefixDep      = "dep"      // Go 依赖模块路由前缀
+	PrefixExternal = "external" // 外部包路由前缀
+	PrefixExtShort = "ext"      // 外部短前缀（SCIP 富化使用）
+)
+
 // StubID 拼接生成标准存根节点 ID，自动携带仓库前缀
 // 若运行在传统单仓库服务、无仓库隔离场景，repoPrefix 传空字符串即可
 func StubID(repoPrefix, kind string, parts ...string) string {

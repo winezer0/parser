@@ -1,37 +1,16 @@
 package basetypes
 
-// MakeEdge 使用 ToNode 创建边。
-// 该函数作为语言解析器包的统一边构造入口，避免各包重复实现。
-func MakeEdge(from string, toNode ToNode, kind EdgeKind, filePath string, line int) *Edge {
-	return &Edge{
-		From:       from,
-		To:         toNode.ToString(),
-		Kind:       kind,
-		SourceFile: filePath,
-		Line:       line,
-		ArgCount:   toNode.ArgCount,
-	}
-}
-
-// MakeEdgeWithMeta 使用 ToNode 创建带元数据的边。
-// 该函数作为语言解析器包的统一边构造入口，避免各包重复实现。
-func MakeEdgeWithMeta(from string, toNode ToNode, kind EdgeKind, filePath string, line int, meta map[string]any) *Edge {
-	edge := MakeEdge(from, toNode, kind, filePath, line)
-	edge.Meta = meta
-	return edge
-}
-
-// GroupEdgesByKey 按 EdgeKey（From/To/Kind/FilePath/Line）对边进行分组。
+// groupEdgesByEdgeKey 按 EdgeKey（From/To/Kind/FilePath/Line）对边进行分组。
 // 返回值包含所有分组（包含仅 1 条边的分组），分组顺序按“首次出现该 Key”的顺序稳定输出。
 // 入参中的 nil 边会被忽略。
-func GroupEdgesByKey(edges []*Edge) [][]*Edge {
+func groupEdgesByEdgeKey(edges []*Edge) [][]*Edge {
 	groups := make([][]*Edge, 0)
 	indexByKey := make(map[EdgeKey]int, len(edges))
 	for _, e := range edges {
 		if e == nil {
 			continue
 		}
-		k := KeyOf(e)
+		k := EdgeKeyOf(e)
 		if idx, ok := indexByKey[k]; ok {
 			groups[idx] = append(groups[idx], e)
 			continue
@@ -43,10 +22,10 @@ func GroupEdgesByKey(edges []*Edge) [][]*Edge {
 }
 
 // SimilarEdgeGroups 返回“基本相同”的边分组：即 Key 完全相同且数量大于 1 的分组。
-// Key 的定义等同于 KeyOf：From/To/Kind/FilePath/Line 相同即视为基本相同。
+// Key 的定义等同于 EdgeKeyOf：From/To/Kind/FilePath/Line 相同即视为基本相同。
 // 入参中的 nil 边会被忽略。
 func SimilarEdgeGroups(edges []*Edge) [][]*Edge {
-	all := GroupEdgesByKey(edges)
+	all := groupEdgesByEdgeKey(edges)
 	out := make([][]*Edge, 0)
 	for _, g := range all {
 		if len(g) > 1 {
@@ -66,7 +45,7 @@ func DedupEdgesKeepHighestConfidence(edges []*Edge) []*Edge {
 		if e == nil {
 			continue
 		}
-		k := KeyOf(e)
+		k := EdgeKeyOf(e)
 		if idx, ok := indexByKey[k]; ok {
 			if out[idx] == nil || e.Confidence > out[idx].Confidence {
 				out[idx] = e

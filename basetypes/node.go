@@ -5,9 +5,21 @@ import (
 )
 
 type Node struct {
-	ID        string   `json:"id"`
-	Kind      NodeKind `json:"kind"`
-	Name      string   `json:"name"`
+	ID   string   `json:"id"`
+	UID  string   `json:"uid,omitempty"`
+	Kind NodeKind `json:"kind"`
+	Name string   `json:"name"`
+	// ID 与 UID 的区别：
+	//
+	// ID 是节点在图存储中的主键，格式为 NODE::[kind]::[name]::[file]::[line]::[col]...
+	// 包含节点类型（Kind），因此当节点类型重分类时 ID 会变化。
+	// ID 是索引器内部使用的定位标识，跨仓库时通过追加 repoPrefix 前缀保证唯一。
+	//
+	// UID 是基于源码位置的不变哈希：md5(FilePath::StartLine::StartCol::Name)
+	// 不包含 Kind，因此节点类型变化时 UID 保持不变。
+	// 不包含 RepoPrefix，因此同一源码在不同仓库中产生相同 UID，
+	// 可用于跨仓库关联、去重、缓存键和分布式场景。
+	// 需要跨仓库精确唯一时，使用 CalcRepoNodeUID() 或外部拼接 repoPrefix + "::" + UID。
 	QualName  string   `json:"qual_name,omitempty"`
 	FilePath  string   `json:"file_path"`
 	StartLine int      `json:"start_line"`
