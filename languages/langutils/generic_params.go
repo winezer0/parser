@@ -33,11 +33,12 @@ func EmitGenericParams(ownerID string, typeParamsNode *sitter.Node, src []byte, 
 		// Try to extract constraint type name
 		constraint := extractFirstTypeName(child, src)
 
-		em.Result.AddNode(&basetypes.Node{
+		paramNode := &basetypes.Node{
 			ID: paramID, Kind: basetypes.KindGenericParam, Name: name,
 			FilePath: em.FilePath, StartLine: line, EndLine: line,
 			Language: em.Language,
-		})
+		}
+		em.Result.AddNode(paramNode)
 		node := &basetypes.Edge{
 			From: paramID, To: ownerID,
 			Kind: basetypes.EdgeMemberOf, SourceFile: em.FilePath, Line: line,

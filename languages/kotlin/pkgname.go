@@ -12,7 +12,7 @@ import (
 func kotlinPackageName(root *sitter.Node, src []byte) string {
 	for i := 0; i < int(root.NamedChildCount()); i++ {
 		child := root.NamedChild(i)
-		if child == nil || child.Type() != "package_declaration" {
+		if child == nil || (child.Type() != "package_declaration" && child.Type() != "package_header") {
 			continue
 		}
 		if nameNode := child.ChildByFieldName("name"); nameNode != nil {

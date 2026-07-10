@@ -42,23 +42,25 @@ func emitGoGenericParamNodes(ownerID string, declNode *sitter.Node, src []byte, 
 		if bound != "" {
 			meta["bound"] = bound
 		}
-		em.Result.AddNode(&basetypes.Node{
+		node := &basetypes.Node{
 			ID: paramID, Kind: basetypes.KindGenericParam, Name: name,
 			FilePath: em.FilePath, StartLine: line, EndLine: line,
 			Language: basetypes.LanguageGo, Meta: meta,
-		})
-		em.Result.AddEdge(&basetypes.Edge{
+		}
+		em.Result.AddNode(node)
+		edge := &basetypes.Edge{
 			From: paramID, To: ownerID,
 			Kind: basetypes.EdgeMemberOf, SourceFile: em.FilePath, Line: line,
-		})
+		}
+		em.Result.AddEdge(edge)
 		if len(constraints) == 0 {
 			constraints = []string{basetypes.TypeNameAny}
 		}
 		for _, c := range constraints {
 			toNode := basetypes.MakeToNodeTYPE("", c, "")
-			edge := basetypes.MakeEdge(paramID, toNode, basetypes.EdgeTypedAs, em.FilePath, line)
-			edge.Origin = basetypes.OriginASTInferred
-			em.Result.AddEdge(edge)
+			typedAsEdge := basetypes.MakeEdge(paramID, toNode, basetypes.EdgeTypedAs, em.FilePath, line)
+			typedAsEdge.Origin = basetypes.OriginASTInferred
+			em.Result.AddEdge(typedAsEdge)
 		}
 	}
 }

@@ -54,7 +54,7 @@ func (h *GoHandler) emitImport(m prequery.QueryResult, em *basetypes.NodeEmitter
 	if rawAlias != "" {
 		importMeta["alias"] = rawAlias
 	}
-	em.Result.AddNode(&basetypes.Node{
+	node := &basetypes.Node{
 		ID:        importNodeID,
 		Kind:      basetypes.KindImport,
 		Name:      displayName,
@@ -63,11 +63,13 @@ func (h *GoHandler) emitImport(m prequery.QueryResult, em *basetypes.NodeEmitter
 		EndLine:   line,
 		Language:  basetypes.LanguageGo,
 		Meta:      importMeta,
-	})
-	em.Result.AddEdge(&basetypes.Edge{
+	}
+	em.Result.AddNode(node)
+	edge := &basetypes.Edge{
 		From: em.FileID, To: importNodeID,
 		Kind: basetypes.EdgeContains, SourceFile: em.FilePath, Line: line,
-	})
+	}
+	em.Result.AddEdge(edge)
 	importToNode := basetypes.MakeToNodeIMPORTWithAlias(importPath, "", basetypes.ImportTypePackage, rawAlias)
 	importToNode.PkgName = importPath
 	if isExternalGoImport(importPath) {

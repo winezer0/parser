@@ -60,17 +60,19 @@ func emitGoWebSocketEvents(events []goGinEvent, callerLookup func(line int) stri
 		wsID := basetypes.ToNode{NodeKind: basetypes.KindEvent, Name: e.path, QualName: "route::ws", IsResolved: false}.ToNodeID()
 		if _, ok := seen[wsID]; !ok {
 			seen[wsID] = struct{}{}
-			em.Result.AddNode(&basetypes.Node{
+			node := &basetypes.Node{
 				ID: wsID, Kind: basetypes.KindEvent, Name: e.path,
 				FilePath: em.FilePath, Language: basetypes.LanguageGo,
 				Meta: map[string]any{basetypes.MetaEventKind: "websocket", basetypes.MetaPath: e.path},
-			})
+			}
+			em.Result.AddNode(node)
 		}
-		em.Result.AddEdge(&basetypes.Edge{
+		edge := &basetypes.Edge{
 			From: callerID, To: wsID, Kind: basetypes.EdgeEmits,
 			SourceFile: em.FilePath, Line: e.line, Origin: basetypes.OriginASTInferred,
 			Meta: map[string]any{basetypes.MetaMethod: e.method, basetypes.MetaFramework: "websocket"},
-		})
+		}
+		em.Result.AddEdge(edge)
 	}
 }
 
@@ -99,16 +101,18 @@ func emitGoWebSocketEdges(src []byte, em *basetypes.NodeEmitter) {
 		nodeID := basetypes.ToNode{NodeKind: basetypes.KindEvent, Name: topic, Language: "pubsub", QualName: transportWebSocket, IsResolved: false}.ToNodeID()
 		if !seenNode[nodeID] {
 			seenNode[nodeID] = true
-			em.Result.AddNode(&basetypes.Node{
+			node := &basetypes.Node{
 				ID: nodeID, Kind: basetypes.KindEvent, Name: topic,
 				FilePath: em.FilePath, Language: basetypes.LanguageGo,
 				Meta: map[string]any{basetypes.MetaEventKind: "pubsub", basetypes.MetaTransport: transportWebSocket, basetypes.MetaName: topic},
-			})
+			}
+			em.Result.AddNode(node)
 		}
-		em.Result.AddEdge(&basetypes.Edge{
+		edge := &basetypes.Edge{
 			From: callerID, To: nodeID, Kind: basetypes.EdgeListensOn,
 			SourceFile: em.FilePath, Line: line, Origin: basetypes.OriginASTInferred,
 			Meta: map[string]any{basetypes.MetaMethod: "upgrade", basetypes.MetaTransport: transportWebSocket},
-		})
+		}
+		em.Result.AddEdge(edge)
 	}
 }

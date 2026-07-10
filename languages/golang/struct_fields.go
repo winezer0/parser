@@ -91,17 +91,20 @@ func emitGoFieldNode(decl, anchor *sitter.Node, fieldName, fieldType, ownerID, o
 	if doc := ExtractDocAbove(src, int(anchor.StartPoint().Row), DocLangSlashSlash); doc != "" {
 		meta[basetypes.MetaDoc] = doc
 	}
-	em.Result.AddNode(&basetypes.Node{
+	node := &basetypes.Node{
 		ID: id, Kind: basetypes.KindField, Name: fieldName,
 		FilePath: em.FilePath, StartLine: startLine, EndLine: endLine,
 		Language: basetypes.LanguageGo, Meta: meta,
-	})
-	em.Result.AddEdge(&basetypes.Edge{
+	}
+	em.Result.AddNode(node)
+	definesEdge := &basetypes.Edge{
 		From: fileID, To: id, Kind: basetypes.EdgeDefines, SourceFile: em.FilePath, Line: startLine,
-	})
-	em.Result.AddEdge(&basetypes.Edge{
+	}
+	em.Result.AddEdge(definesEdge)
+	memberOfEdge := &basetypes.Edge{
 		From: id, To: ownerID, Kind: basetypes.EdgeMemberOf, SourceFile: em.FilePath, Line: startLine,
-	})
+	}
+	em.Result.AddEdge(memberOfEdge)
 }
 
 // embeddedFieldName 返回嵌入字段类型的尾部标识符

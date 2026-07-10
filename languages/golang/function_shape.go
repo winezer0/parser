@@ -52,15 +52,17 @@ func emitSingleParam(ownerID string, decl *sitter.Node, src []byte, em *basetype
 			continue
 		}
 		paramID := basetypes.MakeToNodePARAM(ownerID, name, 0).ToNodeID()
-		em.Result.AddNode(&basetypes.Node{
+		node := &basetypes.Node{
 			ID: paramID, Kind: basetypes.KindParam, Name: name,
 			FilePath: em.FilePath, StartLine: line, EndLine: line,
 			Language: basetypes.LanguageGo, Meta: map[string]any{basetypes.MetaPosition: pos},
-		})
-		em.Result.AddEdge(&basetypes.Edge{
+		}
+		em.Result.AddNode(node)
+		edge := &basetypes.Edge{
 			From: paramID, To: ownerID, Kind: basetypes.EdgeParamOf,
 			SourceFile: em.FilePath, Line: line,
-		})
+		}
+		em.Result.AddEdge(edge)
 		emitParamTypeEdge(paramID, typeNode, src, em, line)
 	}
 }

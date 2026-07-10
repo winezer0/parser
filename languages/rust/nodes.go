@@ -242,7 +242,8 @@ func (h *RustHandler) emitNamed(m prequery.QueryResult, kind string, em *basetyp
 	// 持久化常量值到 ConstValues
 	if nodeKind == basetypes.KindConstant {
 		if v, ok := rustConstLiteralValue(def.Node, src); ok {
-			em.Result.AddConstValue(&basetypes.ConstValue{NodeID: id, FilePath: em.FilePath, Value: v})
+			constValue := &basetypes.ConstValue{NodeID: id, FilePath: em.FilePath, Value: v}
+			em.Result.AddConstValue(constValue)
 		}
 	}
 }
@@ -287,11 +288,12 @@ func (h *RustHandler) emitUse(m prequery.QueryResult, em *basetypes.NodeEmitter,
 	if info.alias != "" {
 		meta["alias"] = info.alias
 	}
-	em.Result.AddNode(&basetypes.Node{
+	node := &basetypes.Node{
 		ID: importID, Kind: basetypes.KindImport, Name: info.displayName,
 		FilePath: em.FilePath, StartLine: line, EndLine: line, Language: basetypes.LanguageRust,
 		Meta: meta, StartCol: def.StartCol, EndCol: def.EndCol,
-	})
+	}
+	em.Result.AddNode(node)
 	em.AddEdge(em.FileID, basetypes.ToNode{ID: importID, IsResolved: true}, basetypes.EdgeContains, line)
 	toNode := basetypes.MakeToNodeIMPORTWithAlias(info.path, info.importedName, basetypes.ImportTypeModule, info.alias)
 	edge := basetypes.MakeEdge(em.FileID, toNode, basetypes.EdgeImports, em.FilePath, line)

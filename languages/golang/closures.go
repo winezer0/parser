@@ -33,7 +33,7 @@ func emitGoClosureNodes(ownerID string, ownerStartLine int, body *sitter.Node, s
 			closureID += "#" + strconv.Itoa(idx)
 		}
 		idx++
-		em.Result.AddNode(&basetypes.Node{
+		node := &basetypes.Node{
 			ID:        closureID,
 			Kind:      basetypes.KindClosure,
 			Name:      "closure@" + strconv.Itoa(startLine),
@@ -42,17 +42,19 @@ func emitGoClosureNodes(ownerID string, ownerStartLine int, body *sitter.Node, s
 			EndLine:   int(n.EndPoint().Row) + 1,
 			Language:  basetypes.LanguageGo,
 			Meta:      map[string]any{basetypes.MetaIsClosure: true},
-		})
-		em.Result.AddEdge(&basetypes.Edge{
+		}
+		em.Result.AddNode(node)
+		memberOfEdge := &basetypes.Edge{
 			From:       closureID,
 			To:         ownerID,
 			Kind:       basetypes.EdgeMemberOf,
 			SourceFile: em.FilePath,
 			Line:       startLine,
 			Origin:     basetypes.OriginASTResolved,
-		})
+		}
+		em.Result.AddEdge(memberOfEdge)
 		if isGoroutineSpawnedClosure(n) {
-			em.Result.AddEdge(&basetypes.Edge{
+			spawnsEdge := &basetypes.Edge{
 				From:       ownerID,
 				To:         closureID,
 				Kind:       basetypes.EdgeSpawns,
@@ -60,7 +62,8 @@ func emitGoClosureNodes(ownerID string, ownerStartLine int, body *sitter.Node, s
 				Line:       startLine,
 				Origin:     basetypes.OriginASTResolved,
 				Meta:       map[string]any{basetypes.MetaMode: "goroutine"},
-			})
+			}
+			em.Result.AddEdge(spawnsEdge)
 		}
 		emitGoClosureCaptures(closureID, n, src, em, imports)
 		return false
@@ -105,7 +108,7 @@ func emitGoClosureCaptures(closureID string, funcLit *sitter.Node, src []byte, e
 			return true
 		}
 		seen[name] = true
-		em.Result.AddEdge(&basetypes.Edge{
+		edge := &basetypes.Edge{
 			From:       closureID,
 			To:         basetypes.MakeToNodeUNRESOLVED(name).ToNodeID(),
 			Kind:       basetypes.EdgeCaptures,
@@ -113,7 +116,8 @@ func emitGoClosureCaptures(closureID string, funcLit *sitter.Node, src []byte, e
 			Line:       int(n.StartPoint().Row) + 1,
 			Origin:     basetypes.OriginASTInferred,
 			Meta:       map[string]any{basetypes.MetaName: name},
-		})
+		}
+		em.Result.AddEdge(edge)
 		return true
 	})
 }

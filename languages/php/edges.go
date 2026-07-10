@@ -100,7 +100,8 @@ func (h *PhpHandler) extractMethod(node *sitter.Node, src []byte, em *basetypes.
 	if !em.TryAddID(id) {
 		return
 	}
-	methodNode := &basetypes.Node{ID: id, Kind: basetypes.KindMethod, Name: name, FilePath: em.FilePath, StartLine: int(node.StartPoint().Row) + 1, EndLine: int(node.EndPoint().Row) + 1, Language: basetypes.LanguagePHP, Meta: map[string]any{basetypes.MetaReceiver: ownerName}}
+	methodNode := &basetypes.Node{ID: id, Kind: basetypes.KindMethod, Name: name, TypeName: ownerName, PkgName: em.PkgName, FilePath: em.FilePath, StartLine: int(node.StartPoint().Row) + 1, EndLine: int(node.EndPoint().Row) + 1, Language: basetypes.LanguagePHP, Meta: map[string]any{basetypes.MetaReceiver: ownerName}}
+	methodNode.UpdateQualName(name, basetypes.KindMethod)
 	emitPHPFunctionShape(node, src, methodNode)
 	emitPHPDocCallableTypeEdges(node, src, em.FilePath, id, em.Result)
 	em.Result.AddNode(methodNode)
@@ -133,7 +134,14 @@ func (h *PhpHandler) extractProperty(node *sitter.Node, src []byte, em *basetype
 		if !em.TryAddID(id) {
 			continue
 		}
-		em.Result.AddNode(&basetypes.Node{ID: id, Kind: basetypes.KindField, Name: name, FilePath: em.FilePath, StartLine: line, EndLine: line, Language: basetypes.LanguagePHP, Meta: map[string]any{basetypes.MetaReceiver: ownerName}})
+		fieldNode := &basetypes.Node{
+			ID: id, Kind: basetypes.KindField, Name: name, TypeName: ownerName,
+			PkgName: em.PkgName, FilePath: em.FilePath,
+			StartLine: line, EndLine: line, Language: basetypes.LanguagePHP,
+			Meta: map[string]any{basetypes.MetaReceiver: ownerName},
+		}
+		fieldNode.UpdateQualName(name, basetypes.KindField)
+		em.Result.AddNode(fieldNode)
 		em.AddDefinesEdge(id, line)
 		em.AddMemberOfEdge(id, ownerID, line)
 		emitPHPDocPropertyTypeEdge(node, src, em.FilePath, id, em.Result)

@@ -87,21 +87,22 @@ func (h *TSHandler) emitImport(m prequery.QueryResult, em *basetypes.NodeEmitter
 	path := strings.Trim(pathCap.Text, "\"'`")
 	line := pathCap.StartLine + 1
 	importNodeID := basetypes.BuildNodeID(em.FilePath, line, 0, basetypes.KindImport, path)
-	em.Result.AddNode(&basetypes.Node{
+	node := &basetypes.Node{
 		ID: importNodeID, Kind: basetypes.KindImport, Name: path,
 		FilePath: em.FilePath, StartLine: line, StartCol: 0, EndLine: line, EndCol: 0, Language: basetypes.LanguageTypeScript,
 		Meta: map[string]any{basetypes.MetaPath: path, basetypes.MetaIsExternal: !strings.HasPrefix(path, ".")},
-	})
+	}
+	em.Result.AddNode(node)
 	bindings := tsImportBindings(m.Captures["import.def"].Node, src)
 	if len(bindings) > 0 && bindings[0].Alias != "" {
 		em.Result.Nodes[len(em.Result.Nodes)-1].Meta[basetypes.MetaAlias] = bindings[0].Alias
 	}
-	toNode1 := basetypes.ToNode{ID: importNodeID, IsResolved: true}
-	edge1 := basetypes.MakeEdge(em.FileID, toNode1, basetypes.EdgeContains, em.FilePath, line)
-	em.Result.AddEdge(edge1)
-	toNode2 := basetypes.MakeToNodeImport(path, basetypes.LanguageTypeScript, basetypes.ImportTypeModule)
-	edge2 := basetypes.MakeEdge(em.FileID, toNode2, basetypes.EdgeImports, em.FilePath, line)
-	em.Result.AddEdge(edge2)
+	containsToNode := basetypes.ToNode{ID: importNodeID, IsResolved: true}
+	containsEdge := basetypes.MakeEdge(em.FileID, containsToNode, basetypes.EdgeContains, em.FilePath, line)
+	em.Result.AddEdge(containsEdge)
+	importToNode := basetypes.MakeToNodeImport(path, basetypes.LanguageTypeScript, basetypes.ImportTypeModule)
+	importEdge := basetypes.MakeEdge(em.FileID, importToNode, basetypes.EdgeImports, em.FilePath, line)
+	em.Result.AddEdge(importEdge)
 	for _, binding := range bindings {
 		if binding.Alias != "" {
 			imports[binding.Alias] = path

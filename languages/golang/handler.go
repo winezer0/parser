@@ -104,6 +104,18 @@ func (h *GoHandler) ExtractNodes(root *tsitter.Node, src []byte, em *basetypes.N
 	ctx.Set(goStateKey, state)
 	ctx.Set(goRecvNameKey, recvNameByID)
 	ctx.Set(goRecvTypeKey, recvTypeByID)
+
+	// 为直接构造的节点补充 PkgName 和 QualName
+	if em.PkgName != "" {
+		for _, n := range em.Result.Nodes {
+			if n.PkgName == "" {
+				n.PkgName = em.PkgName
+			}
+			if n.QualName == "" {
+				n.UpdateQualName(n.Name, n.Kind)
+			}
+		}
+	}
 }
 
 // ProcessDataflow 处理数据流后处理：类型引用、值引用、写入边、数据流分析等

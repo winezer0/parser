@@ -63,17 +63,19 @@ func emitGoObservabilityEvents(events []goObservabilityEvent, callerLookup func(
 		eventID := goEventNodeID(e.name)
 		if _, ok := seen[eventID]; !ok {
 			seen[eventID] = struct{}{}
-			em.Result.AddNode(&basetypes.Node{
+			node := &basetypes.Node{
 				ID: eventID, Kind: basetypes.KindEvent, Name: e.name,
 				FilePath: em.FilePath, Language: basetypes.LanguageGo,
 				Meta: map[string]any{basetypes.MetaEventKind: "log", basetypes.MetaName: e.name},
-			})
+			}
+			em.Result.AddNode(node)
 		}
-		em.Result.AddEdge(&basetypes.Edge{
+		edge := &basetypes.Edge{
 			From: callerID, To: eventID, Kind: basetypes.EdgeEmits,
 			SourceFile: em.FilePath, Line: e.line, Origin: basetypes.OriginASTInferred,
 			Meta: map[string]any{basetypes.MetaMethod: e.method},
-		})
+		}
+		em.Result.AddEdge(edge)
 	}
 }
 

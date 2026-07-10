@@ -75,7 +75,11 @@ func (h *PhpHandler) emitPHPImport(filePath string, fileNode *basetypes.Node, re
 	if alias != "" {
 		meta["alias"] = alias
 	}
-	result.AddNode(&basetypes.Node{ID: importID, Kind: basetypes.KindImport, Name: displayName, FilePath: filePath, StartLine: line, EndLine: line, Language: basetypes.LanguagePHP, Meta: meta})
+	importNode := &basetypes.Node{
+		ID: importID, Kind: basetypes.KindImport, Name: displayName, FilePath: filePath,
+		StartLine: line, EndLine: line, Language: basetypes.LanguagePHP, Meta: meta,
+	}
+	result.AddNode(importNode)
 	toNode := basetypes.ToNode{ID: importID, IsResolved: true}
 	edge := basetypes.MakeEdge(fileNode.ID, toNode, basetypes.EdgeContains, filePath, line)
 	result.AddEdge(edge)
@@ -126,18 +130,21 @@ func (h *PhpHandler) extractRequireInclude(node *sitter.Node, src []byte, em *ba
 	}
 	line := int(node.StartPoint().Row) + 1
 	importID := basetypes.BuildNodeID(em.FilePath, line, 0, basetypes.KindImport, path)
-	em.Result.AddNode(&basetypes.Node{
+	importNode := &basetypes.Node{
 		ID: importID, Kind: basetypes.KindImport, Name: path,
 		FilePath: em.FilePath, StartLine: line, EndLine: line, Language: basetypes.LanguagePHP,
 		Meta: map[string]any{basetypes.MetaPath: path, basetypes.MetaIsExternal: !strings.HasPrefix(path, ".")},
-	})
+	}
+	em.Result.AddNode(importNode)
 	toNode := basetypes.ToNode{ID: importID, IsResolved: true}
 	edge := basetypes.MakeEdge(em.FileID, toNode, basetypes.EdgeContains, em.FilePath, line)
 	em.Result.AddEdge(edge)
-	em.Result.AddEdge(&basetypes.Edge{
+	importsEdge := &basetypes.Edge{
+		//TODO "include" 字符串硬编码修改
 		From: em.FileID, To: basetypes.MakeToNodeIMPORT(path, basetypes.LanguagePHP, "include").ToNodeID(),
 		Kind: basetypes.EdgeImports, SourceFile: em.FilePath, Line: line,
-	})
+	}
+	em.Result.AddEdge(importsEdge)
 }
 
 // phpExtractStringContent 从 AST 节点中递归查找第一个 string_content 节点并返回其文本

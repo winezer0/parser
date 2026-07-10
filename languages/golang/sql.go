@@ -122,39 +122,47 @@ func emitGoSQLEvents(events []goSQLEvent, dialect string, callerLookup func(line
 				if ref.Schema != "" {
 					meta[basetypes.MetaSchema] = ref.Schema
 				}
-				em.Result.AddNode(&basetypes.Node{
+				node := &basetypes.Node{
 					ID: tableID, Kind: basetypes.KindTable, Name: ref.Table,
 					FilePath: em.FilePath, Language: basetypes.LanguageGo, Meta: meta,
-				})
+				}
+				em.Result.AddNode(node)
 			}
-			em.Result.AddEdge(&basetypes.Edge{
+			edge := &basetypes.Edge{
 				From: callerID, To: tableID, Kind: basetypes.EdgeQueries,
 				SourceFile: em.FilePath, Line: e.line, Origin: basetypes.OriginTextMatched,
 				Meta: map[string]any{basetypes.MetaOp: ref.Op, basetypes.MetaMethod: e.method},
-			})
+			}
+			em.Result.AddEdge(edge)
 		}
 		for _, col := range e.columns {
 			colID := sql.ColumnNodeID(dialect, col.Schema, col.Table, col.Column)
 			if _, ok := seenNodes[colID]; !ok {
 				seenNodes[colID] = struct{}{}
-				meta := map[string]any{basetypes.MetaTable: col.Table, basetypes.MetaColumn: col.Column, basetypes.MetaDialect: dialect}
+				meta := map[string]any{
+					basetypes.MetaTable:   col.Table,
+					basetypes.MetaColumn:  col.Column,
+					basetypes.MetaDialect: dialect,
+				}
 				if col.Schema != "" {
 					meta[basetypes.MetaSchema] = col.Schema
 				}
-				em.Result.AddNode(&basetypes.Node{
+				node := &basetypes.Node{
 					ID: colID, Kind: basetypes.KindColumn, Name: col.Column,
 					FilePath: em.FilePath, Language: basetypes.LanguageGo, Meta: meta,
-				})
+				}
+				em.Result.AddNode(node)
 			}
 			edgeKind := basetypes.EdgeReadsCol
 			if col.Op == "write" {
 				edgeKind = basetypes.EdgeWritesCol
 			}
-			em.Result.AddEdge(&basetypes.Edge{
+			edge := &basetypes.Edge{
 				From: callerID, To: colID, Kind: edgeKind,
 				SourceFile: em.FilePath, Line: e.line, Origin: basetypes.OriginTextMatched,
 				Meta: map[string]any{basetypes.MetaMethod: e.method},
-			})
+			}
+			em.Result.AddEdge(edge)
 		}
 	}
 }
