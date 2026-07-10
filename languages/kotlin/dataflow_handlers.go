@@ -277,7 +277,7 @@ func (w *ktFlowWalker) handleKotlinNavigationExpression(node *sitter.Node) {
 	w.emitKotlinMemberRead(node, line)
 }
 
-// handleKotlinJumpExpression 处理 return 语句中的调用返回值
+// handleKotlinJumpExpression 处理 return 语句中的返回值
 func (w *ktFlowWalker) handleKotlinJumpExpression(node *sitter.Node) {
 	if node == nil {
 		return
@@ -291,18 +291,19 @@ func (w *ktFlowWalker) handleKotlinJumpExpression(node *sitter.Node) {
 		if value == nil {
 			continue
 		}
-		call := ktUnderlyingCallExpression(value)
-		if call == nil {
-			continue
+		line := int(node.StartPoint().Row) + 1
+		for _, srcID := range w.exprSources(value) {
+			if srcID == "" {
+				continue
+			}
+			w.result.AddEdge(&basetypes.Edge{
+				From:       srcID,
+				To:         w.ownerID,
+				Kind:       basetypes.EdgeReturnsTo,
+				SourceFile: w.filePath,
+				Line:       line,
+			})
 		}
-		callee := w.kotlinCallTarget(call)
-		if callee.Name == "" && callee.ID == "" {
-			continue
-		}
-		toNode := basetypes.ToNode{NodeKind: basetypes.KindVariable, QualName: "return_of", Name: w.ownerID, IsResolved: false} //TODO 此处使用了硬编码字符
-		edge := basetypes.MakeEdge(w.ownerID, toNode, basetypes.EdgeReturnsTo, w.filePath, int(node.StartPoint().Row)+1)
-		edge.Meta = map[string]any{basetypes.MetaCalleeTarget: callee.Name}
-		w.result.AddEdge(edge)
 	}
 }
 

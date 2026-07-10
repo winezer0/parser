@@ -243,8 +243,9 @@ func (w *jsFlowWalker) emitReturnsTo(call *sitter.Node, localID string, line int
 	if callee.Name == "" && callee.ID == "" {
 		return
 	}
+	callTarget := basetypes.MakeToNodeCALL(callee.Name)
 	toNode := basetypes.ToNode{ID: localID, IsResolved: true}
-	edge := basetypes.MakeEdge(w.ownerID, toNode, basetypes.EdgeReturnsTo, w.filePath, line)
+	edge := basetypes.MakeEdge(callTarget.ToNodeID(), toNode, basetypes.EdgeReturnsTo, w.filePath, line)
 	edge.Meta = map[string]any{basetypes.MetaCalleeTarget: callee.Name}
 	w.result.AddEdge(edge)
 }

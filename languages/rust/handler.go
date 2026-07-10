@@ -134,8 +134,10 @@ func (h *RustHandler) ExtractNodes(root *tsitter.Node, src []byte, em *basetypes
 			if expr.Node != nil && expr.Node.Parent() != nil && expr.Node.Parent().Type() == "assignment_expression" {
 				return
 			}
-			if valueNode := expr.Node.ChildByFieldName("value"); valueNode != nil {
-				if keyNode := expr.Node.ChildByFieldName("index"); keyNode != nil {
+			if expr.Node.NamedChildCount() >= 2 {
+				valueNode := expr.Node.NamedChild(0)
+				keyNode := expr.Node.NamedChild(1)
+				if valueNode != nil && keyNode != nil {
 					hc.indexReads = append(hc.indexReads, rustDeferredRead{
 						receiver: valueNode.Content(src),
 						field:    keyNode.Content(src),
@@ -145,8 +147,10 @@ func (h *RustHandler) ExtractNodes(root *tsitter.Node, src []byte, em *basetypes
 			}
 		case m.Captures["index_write.expr"] != nil:
 			expr := m.Captures["index_write.expr"]
-			if valueNode := expr.Node.ChildByFieldName("value"); valueNode != nil {
-				if keyNode := expr.Node.ChildByFieldName("index"); keyNode != nil {
+			if expr.Node.NamedChildCount() >= 2 {
+				valueNode := expr.Node.NamedChild(0)
+				keyNode := expr.Node.NamedChild(1)
+				if valueNode != nil && keyNode != nil {
 					hc.indexWrites = append(hc.indexWrites, rustDeferredWrite{
 						receiver: valueNode.Content(src),
 						field:    keyNode.Content(src),

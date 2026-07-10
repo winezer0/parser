@@ -113,22 +113,19 @@ func (w *cppFlowWalker) handleReturnStatement(node *sitter.Node) {
 		if value == nil {
 			continue
 		}
-		call := cppUnderlyingCallExpression(value)
-		if call == nil {
-			continue
+		line := int(node.StartPoint().Row) + 1
+		for _, srcID := range w.exprSources(value) {
+			if srcID == "" {
+				continue
+			}
+			w.result.AddEdge(&basetypes.Edge{
+				From:       srcID,
+				To:         w.ownerID,
+				Kind:       basetypes.EdgeReturnsTo,
+				SourceFile: w.filePath,
+				Line:       line,
+			})
 		}
-		functionNode := call.ChildByFieldName("function")
-		if functionNode == nil {
-			continue
-		}
-		callee := cppCallTarget(functionNode, w.src)
-		if callee.Name == "" && callee.ID == "" {
-			continue
-		}
-		toNode := basetypes.ToNode{NodeKind: basetypes.KindVariable, QualName: "return_of", Name: w.ownerID, IsResolved: false} //TODO 修复字符串硬编码
-		edge := basetypes.MakeEdge(w.ownerID, toNode, basetypes.EdgeReturnsTo, w.filePath, int(node.StartPoint().Row)+1)
-		edge.Meta = map[string]any{basetypes.MetaCalleeTarget: callee.Name}
-		w.result.AddEdge(edge)
 	}
 }
 

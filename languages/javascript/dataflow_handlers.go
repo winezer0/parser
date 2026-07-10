@@ -137,24 +137,18 @@ func (w *jsFlowWalker) handleReturnStatement(node *sitter.Node) {
 	if expr == nil {
 		return
 	}
-	call := jsUnderlyingCallExpression(expr)
 	line := int(node.StartPoint().Row) + 1
-	if call != nil {
-		functionNode := call.ChildByFieldName("function")
-		if functionNode != nil {
-			callee := jsCallTarget(functionNode, w.src)
-			if callee.Name != "" {
-				edge := basetypes.MakeEdge(w.ownerID, callee, basetypes.EdgeReturnsTo, w.filePath, line)
-				edge.Meta = map[string]any{basetypes.MetaCalleeTarget: callee.Name}
-				w.result.AddEdge(edge)
-			}
-		}
-		return
-	}
 	for _, srcID := range w.exprSources(expr) {
-		toNode := basetypes.ToNode{ID: w.ownerID, IsResolved: true}
-		edge := basetypes.MakeEdge(srcID, toNode, basetypes.EdgeReturnsTo, w.filePath, line)
-		w.result.AddEdge(edge)
+		if srcID == "" {
+			continue
+		}
+		w.result.AddEdge(&basetypes.Edge{
+			From:       srcID,
+			To:         w.ownerID,
+			Kind:       basetypes.EdgeReturnsTo,
+			SourceFile: w.filePath,
+			Line:       line,
+		})
 	}
 }
 

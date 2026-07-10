@@ -65,25 +65,25 @@ void caller() {
 	if err != nil {
 		t.Fatal(err)
 	}
-	var funcNode *basetypes.Node
+	var localNode *basetypes.Node
 	for _, n := range result.Nodes {
-		if n.Kind == basetypes.KindFunction && n.Name == "caller" {
-			funcNode = n
+		if n.Kind == basetypes.KindLocal && n.Name == "x" {
+			localNode = n
 			break
 		}
 	}
-	if funcNode == nil {
-		t.Fatal("expected function node 'caller'")
+	if localNode == nil {
+		t.Fatal("expected local node 'x'")
 	}
 	var returnsEdge *basetypes.Edge
 	for _, edge := range result.Edges {
-		if edge.Kind == basetypes.EdgeReturnsTo && edge.From == funcNode.ID {
+		if edge.Kind == basetypes.EdgeReturnsTo && edge.To == localNode.ID {
 			returnsEdge = edge
 			break
 		}
 	}
 	if returnsEdge == nil {
-		t.Fatal("expected EdgeReturnsTo from caller for getValue() call")
+		t.Fatal("expected EdgeReturnsTo to local x for getValue() call")
 	}
 	if returnsEdge.Meta == nil {
 		t.Fatal("expected meta on return edge")
@@ -91,6 +91,39 @@ void caller() {
 	target, _ := returnsEdge.Meta["callee_target"].(string)
 	if target != "getValue" {
 		t.Fatalf("expected callee_target getValue, got %s", target)
+	}
+}
+
+func TestCppDataflow_ReturnCallExpression(t *testing.T) {
+	src := []byte(`int getValue() { return 42; }
+int producer() {
+    return getValue();
+}
+`)
+	extractor := NewCppExtractor()
+	result, err := extractor.Extract("test.cpp", src)
+	if err != nil {
+		t.Fatal(err)
+	}
+	var producerID string
+	for _, n := range result.Nodes {
+		if n.Kind == basetypes.KindFunction && n.Name == "producer" {
+			producerID = n.ID
+			break
+		}
+	}
+	if producerID == "" {
+		t.Fatal("expected function node 'producer'")
+	}
+	var returnsToOwner bool
+	for _, edge := range result.Edges {
+		if edge.Kind == basetypes.EdgeReturnsTo && edge.To == producerID {
+			returnsToOwner = true
+			break
+		}
+	}
+	if !returnsToOwner {
+		t.Fatal("expected EdgeReturnsTo to producer from return expression")
 	}
 }
 
