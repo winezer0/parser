@@ -13,20 +13,22 @@ func (w *goFlowWalker) bindLocal(name string, line int) string {
 		return id
 	}
 	w.emittedLocals[id] = struct{}{}
-	w.result.AddNode(&basetypes.Node{
+	node := &basetypes.Node{
 		ID: id, Kind: basetypes.KindLocal, Name: name,
 		FilePath: w.filePath, StartLine: line, EndLine: line, Language: basetypes.LanguageGo,
-	})
-	w.result.AddEdge(&basetypes.Edge{
+	}
+	w.result.AddNode(node)
+	edge := &basetypes.Edge{
 		From: id, To: w.ownerID, Kind: basetypes.EdgeMemberOf,
 		SourceFile: w.filePath, Line: line, Origin: basetypes.OriginASTResolved,
-	})
+	}
+	w.result.AddEdge(edge)
 	return id
 }
 
 // localID 返回本地绑定的合成 ID
 func (w *goFlowWalker) localID(name string, line int) string {
-	return basetypes.MakeToNodeLOCAL(w.ownerID, name, line, w.ownerStartLine).ToNodeID()
+	return basetypes.MakeToNodeLOCAL(name, line, w.filePath).ToNodeID()
 }
 
 // walk 遍历 AST 节点
@@ -56,7 +58,7 @@ func (w *goFlowWalker) walk(n *sitter.Node) {
 		w.handleCall(n, nil)
 		return
 	case "send_statement":
-		emitGoChannelEdges(w.ownerID, n, w.src, w.filePath, w.result)
+		w.handler.emitGoChannelEdges(w.ownerID, n, w.src, w.filePath, w.result)
 		return
 	case "unary_expression":
 		if w.tryHandleRecvExpr(n) {
@@ -279,6 +281,6 @@ func (w *goFlowWalker) tryHandleRecvExpr(n *sitter.Node) bool {
 	if op == nil || op.Content(w.src) != "<-" {
 		return false
 	}
-	emitGoChannelEdges(w.ownerID, n, w.src, w.filePath, w.result)
+	w.handler.emitGoChannelEdges(w.ownerID, n, w.src, w.filePath, w.result)
 	return true
 }

@@ -47,7 +47,7 @@ func detectGoWebSocket(callExpr *sitter.Node, receiver, method string, src []byt
 }
 
 // emitGoWebSocketEvents 发射 WebSocket 事件节点
-func emitGoWebSocketEvents(events []goGinEvent, callerLookup func(line int) string, em *basetypes.NodeEmitter) {
+func (h *GoHandler) emitGoWebSocketEvents(events []goGinEvent, callerLookup func(line int) string, em *basetypes.NodeEmitter) {
 	if len(events) == 0 {
 		return
 	}
@@ -60,22 +60,34 @@ func emitGoWebSocketEvents(events []goGinEvent, callerLookup func(line int) stri
 		wsID := basetypes.ToNode{NodeKind: basetypes.KindEvent, Name: e.path, QualName: "route::ws", IsResolved: false}.ToNodeID()
 		if _, ok := seen[wsID]; !ok {
 			seen[wsID] = struct{}{}
-			em.Result.AddNode(&basetypes.Node{
+			node := &basetypes.Node{
 				ID: wsID, Kind: basetypes.KindEvent, Name: e.path,
 				FilePath: em.FilePath, Language: basetypes.LanguageGo,
 				Meta: map[string]any{basetypes.MetaEventKind: "websocket", basetypes.MetaPath: e.path},
-			})
+			}
+			em.Result.AddNode(node)
 		}
-		em.Result.AddEdge(&basetypes.Edge{
+		edge := &basetypes.Edge{
 			From: callerID, To: wsID, Kind: basetypes.EdgeEmits,
 			SourceFile: em.FilePath, Line: e.line, Origin: basetypes.OriginASTInferred,
 			Meta: map[string]any{basetypes.MetaMethod: e.method, basetypes.MetaFramework: "websocket"},
-		})
+		}
+		em.Result.AddEdge(edge)
 	}
 }
 
+// ProcessWebSocket WebSocket 事件检测 + 升级边扫描
+// 实现 WebSocketProcessor 接口
+func (h *GoHandler) ProcessWebSocket(root *sitter.Node, src []byte, em *basetypes.NodeEmitter, ctx *basetypes.HandlerCtx) {
+	state, _ := basetypes.GetTyped[goQueryState](ctx, goStateKey)
+	funcRanges := langutils.BuildFuncRanges(em.Result)
+	h.emitGoWebSocketEvents(state.wsEvents,
+		func(line int) string { return langutils.FindEnclosingFunc(funcRanges, line) }, em)
+	h.emitGoWebSocketEdges(src, em)
+}
+
 // emitGoWebSocketEdges 扫描源码标记 WebSocket 升级处理器
-func emitGoWebSocketEdges(src []byte, em *basetypes.NodeEmitter) {
+func (h *GoHandler) emitGoWebSocketEdges(src []byte, em *basetypes.NodeEmitter) {
 	s := string(src)
 	if !strings.Contains(s, "websocket") && !strings.Contains(s, "gobwas/ws") {
 		return
@@ -99,16 +111,18 @@ func emitGoWebSocketEdges(src []byte, em *basetypes.NodeEmitter) {
 		nodeID := basetypes.ToNode{NodeKind: basetypes.KindEvent, Name: topic, Language: "pubsub", QualName: transportWebSocket, IsResolved: false}.ToNodeID()
 		if !seenNode[nodeID] {
 			seenNode[nodeID] = true
-			em.Result.AddNode(&basetypes.Node{
+			node := &basetypes.Node{
 				ID: nodeID, Kind: basetypes.KindEvent, Name: topic,
 				FilePath: em.FilePath, Language: basetypes.LanguageGo,
 				Meta: map[string]any{basetypes.MetaEventKind: "pubsub", basetypes.MetaTransport: transportWebSocket, basetypes.MetaName: topic},
-			})
+			}
+			em.Result.AddNode(node)
 		}
-		em.Result.AddEdge(&basetypes.Edge{
+		edge := &basetypes.Edge{
 			From: callerID, To: nodeID, Kind: basetypes.EdgeListensOn,
 			SourceFile: em.FilePath, Line: line, Origin: basetypes.OriginASTInferred,
 			Meta: map[string]any{basetypes.MetaMethod: "upgrade", basetypes.MetaTransport: transportWebSocket},
-		})
+		}
+		em.Result.AddEdge(edge)
 	}
 }

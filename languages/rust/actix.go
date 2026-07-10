@@ -8,10 +8,10 @@ import (
 )
 
 // emitActixEdges 扫描 Rust 源码中的 Actix-web 框架语义
-func emitActixEdges(root *sitter.Node, src []byte, em *basetypes.NodeEmitter) {
+func (h *RustHandler) emitActixEdges(root *sitter.Node, src []byte, em *basetypes.NodeEmitter) {
 	filePath := em.FilePath
 	result := em.Result
-	funcRanges := buildRustFuncRanges(result)
+	funcRanges := h.buildRustFuncRanges(result)
 	hasActixImport := false
 
 	walkRustNodes(root, func(n *sitter.Node) bool {
@@ -29,10 +29,10 @@ func emitActixEdges(root *sitter.Node, src []byte, em *basetypes.NodeEmitter) {
 	}
 	walkRustNodes(root, func(n *sitter.Node) bool {
 		if n.Type() == "attribute_item" {
-			emitActixRouteAttr(n, src, filePath, result, funcRanges)
+			h.emitActixRouteAttr(n, src, filePath, result, funcRanges)
 		}
 		if n.Type() == "call_expression" {
-			emitActixServerRun(n, src, filePath, result, funcRanges)
+			h.emitActixServerRun(n, src, filePath, result, funcRanges)
 		}
 		return true
 	})
@@ -46,7 +46,7 @@ var actixRouteAttrs = map[string]string{
 	"patch":  "PATCH",
 }
 
-func emitActixRouteAttr(node *sitter.Node, src []byte, filePath string, result *basetypes.ExtractionResult, funcRanges []rustFuncRange) {
+func (h *RustHandler) emitActixRouteAttr(node *sitter.Node, src []byte, filePath string, result *basetypes.ExtractionResult, funcRanges []rustFuncRange) {
 	text := node.Content(src)
 	text = strings.TrimPrefix(text, "#[")
 	text = strings.TrimSuffix(text, "]")
@@ -73,14 +73,14 @@ func emitActixRouteAttr(node *sitter.Node, src []byte, filePath string, result *
 	toNode := basetypes.ToNode{Name: attrName, Language: basetypes.LanguageRust, NodeKind: basetypes.KindMethod, IsResolved: false}
 	edge := basetypes.MakeEdge(callerID, toNode, basetypes.EdgeCalls, filePath, line)
 	edge.Meta = map[string]any{
-		"via":                    "actix.route",
+		basetypes.MetaVia:        "actix.route",
 		basetypes.MetaHTTPMethod: httpMethod,
 		basetypes.MetaRoutePath:  routePath,
 	}
 	result.AddEdge(edge)
 }
 
-func emitActixServerRun(node *sitter.Node, src []byte, filePath string, result *basetypes.ExtractionResult, funcRanges []rustFuncRange) {
+func (h *RustHandler) emitActixServerRun(node *sitter.Node, src []byte, filePath string, result *basetypes.ExtractionResult, funcRanges []rustFuncRange) {
 	function := node.ChildByFieldName("function")
 	if function == nil {
 		return
@@ -96,6 +96,6 @@ func emitActixServerRun(node *sitter.Node, src []byte, filePath string, result *
 	}
 	toNode := basetypes.ToNode{Name: "HttpServer::run", Language: basetypes.LanguageRust, NodeKind: basetypes.KindFunction, IsResolved: false} //TODO 使用了硬编码字符串
 	edge := basetypes.MakeEdge(callerID, toNode, basetypes.EdgeSpawns, filePath, line)
-	edge.Meta = map[string]any{"via": "actix.server"}
+	edge.Meta = map[string]any{basetypes.MetaVia: "actix.server"}
 	result.AddEdge(edge)
 }

@@ -170,7 +170,7 @@ func (w *goFlowWalker) exprSources(n *sitter.Node) []string {
 		operand := n.ChildByFieldName("operand")
 		if operand != nil && operand.Type() == "identifier" {
 			if importPath := w.importPathFor(operand.Content(w.src)); importPath != "" {
-				return []string{basetypes.ToNode{NodeKind: basetypes.KindFunction, Name: fieldName, Package: importPath, QualName: "extern", IsResolved: false}.ToNodeID()}
+				return []string{basetypes.ToNode{NodeKind: basetypes.KindFunction, Name: fieldName, PkgName: importPath, QualName: "extern", IsResolved: false}.ToNodeID()}
 			}
 		}
 		return []string{basetypes.ToNode{NodeKind: basetypes.KindFunction, Name: fieldName, QualName: "*", IsResolved: false}.ToNodeID()}
@@ -248,10 +248,11 @@ func (w *goFlowWalker) emitValueFlow(src, dst string, line int) {
 	if !strings.Contains(src, "::") && !strings.Contains(src, "#") {
 		return
 	}
-	w.result.AddEdge(&basetypes.Edge{
+	edge := &basetypes.Edge{
 		From: src, To: dst, Kind: basetypes.EdgeValueFlow,
 		SourceFile: w.filePath, Line: line, Origin: basetypes.OriginASTResolved,
-	})
+	}
+	w.result.AddEdge(edge)
 }
 
 func (w *goFlowWalker) importPathFor(name string) string {

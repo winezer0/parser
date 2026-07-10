@@ -14,7 +14,7 @@ func TestParseNodeName(t *testing.T) {
 		id   string
 		want string
 	}{
-		{"NODE:: format", basetypes.BuildNodeID("foo.rs", 10, 0, basetypes.KindFunction, "add"), "add"},
+		{"NODE:: format", basetypes.BuildNodeID("foo.rs", 10, 0, basetypes.KindFunction, "add", "", "", nil), "add"},
 		{"empty string", "", ""},
 		{"non-NODE format", "justaname", ""},
 	}

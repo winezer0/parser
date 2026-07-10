@@ -128,7 +128,7 @@ func firstStringLiteralArg(callExpr *sitter.Node, src []byte) (string, bool) {
 }
 
 // emitGoStringEvents 发射字符串观察节点和边
-func emitGoStringEvents(events []goStringEvent, callerLookup func(line int) string, em *basetypes.NodeEmitter) {
+func (h *GoHandler) emitGoStringEvents(events []goStringEvent, callerLookup func(line int) string, em *basetypes.NodeEmitter) {
 	if len(events) == 0 {
 		return
 	}
@@ -141,17 +141,19 @@ func emitGoStringEvents(events []goStringEvent, callerLookup func(line int) stri
 		strID := goStringNodeID(e.context, e.value)
 		if _, ok := seen[strID]; !ok {
 			seen[strID] = struct{}{}
-			em.Result.AddNode(&basetypes.Node{
+			n := &basetypes.Node{
 				ID: strID, Kind: basetypes.KindString, Name: e.value,
 				FilePath: em.FilePath, Language: basetypes.LanguageGo,
 				Meta: map[string]any{basetypes.MetaContext: string(e.context), basetypes.MetaValue: e.value},
-			})
+			}
+			em.Result.AddNode(n)
 		}
-		em.Result.AddEdge(&basetypes.Edge{
+		edge := &basetypes.Edge{
 			From: callerID, To: strID, Kind: basetypes.EdgeEmits,
 			SourceFile: em.FilePath, Line: e.line, Origin: basetypes.OriginASTInferred,
 			Meta: map[string]any{basetypes.MetaContext: string(e.context), basetypes.MetaMethod: e.method},
-		})
+		}
+		em.Result.AddEdge(edge)
 	}
 }
 

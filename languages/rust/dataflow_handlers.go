@@ -25,7 +25,7 @@ func (w *rsFlowWalker) handleRsLetDecl(node *sitter.Node) {
 		w.scope.bindings[name] = nil
 		return
 	}
-	localID := w.ensureRsLocalNode(name, line)
+	localID := w.ensureRsLocalNode(name, line, int(pattern.StartPoint().Column))
 	for _, srcID := range w.exprSources(valueNode) {
 		w.emitRsValueFlow(srcID, localID, line)
 	}
@@ -52,7 +52,7 @@ func (w *rsFlowWalker) handleRsAssignment(node *sitter.Node) {
 		if ids, ok := w.scope.bindings[name]; ok && len(ids) > 0 {
 			localID = ids[0]
 		} else {
-			localID = w.ensureRsLocalNode(name, line)
+			localID = w.ensureRsLocalNode(name, line, int(left.StartPoint().Column))
 		}
 		for _, srcID := range w.exprSources(right) {
 			w.emitRsValueFlow(srcID, localID, line)
@@ -86,12 +86,13 @@ func (w *rsFlowWalker) handleRsCall(node *sitter.Node) {
 			continue
 		}
 		for _, srcID := range w.exprSources(arg) {
-			w.result.AddEdge(&basetypes.Edge{
+			edge := &basetypes.Edge{
 				From: srcID,
 				To:   calleeTo,
 				Kind: basetypes.EdgeArgOf, SourceFile: w.filePath, Line: line,
 				Meta: map[string]any{basetypes.MetaArgIndex: i},
-			})
+			}
+			w.result.AddEdge(edge)
 		}
 	}
 }
@@ -116,11 +117,10 @@ func (w *rsFlowWalker) handleRsReturn(node *sitter.Node) {
 		if srcID == "" {
 			continue
 		}
-		w.result.AddEdge(&basetypes.Edge{
-			From: srcID,
-			To:   w.ownerID,
-			Kind: basetypes.EdgeReturnsTo, SourceFile: w.filePath, Line: line,
-		})
+		edge := &basetypes.Edge{
+			From: srcID, To: w.ownerID, Kind: basetypes.EdgeReturnsTo, SourceFile: w.filePath, Line: line,
+		}
+		w.result.AddEdge(edge)
 	}
 }
 
@@ -139,9 +139,10 @@ func (w *rsFlowWalker) handleRsFieldWrite(node *sitter.Node) {
 		return
 	}
 	line := int(node.StartPoint().Row) + 1
-	w.result.AddEdge(&basetypes.Edge{
+	edge := &basetypes.Edge{
 		From: w.ownerID,
 		To:   basetypes.MakeToNodeFIELDWRITE(receiver, field).ToNodeID(),
 		Kind: basetypes.EdgeWrites, SourceFile: w.filePath, Line: line,
-	})
+	}
+	w.result.AddEdge(edge)
 }

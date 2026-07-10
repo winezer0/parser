@@ -29,7 +29,7 @@ func (w *cFlowWalker) handleCDeclaration(node *sitter.Node) {
 			continue
 		}
 		line := int(child.StartPoint().Row) + 1
-		localID := w.ensureCLocalNode(name, line)
+		localID := w.ensureCLocalNode(name, line, int(child.StartPoint().Column))
 		for _, srcID := range w.exprSources(valueNode) {
 			w.emitCValueFlow(srcID, localID, line)
 		}
@@ -57,7 +57,7 @@ func (w *cFlowWalker) handleCAssignment(node *sitter.Node) {
 		if ids, ok := w.scope.bindings[name]; ok && len(ids) > 0 {
 			localID = ids[0]
 		} else {
-			localID = w.ensureCLocalNode(name, line)
+			localID = w.ensureCLocalNode(name, line, int(left.StartPoint().Column))
 		}
 		for _, srcID := range w.exprSources(right) {
 			w.emitCValueFlow(srcID, localID, line)
@@ -76,11 +76,12 @@ func (w *cFlowWalker) handleCAssignment(node *sitter.Node) {
 		receiver := strings.TrimSpace(receiverNode.Content(w.src))
 		field := strings.TrimSpace(fieldNode.Content(w.src))
 		if receiver != "" && field != "" {
-			w.result.AddEdge(&basetypes.Edge{
+			edge := &basetypes.Edge{
 				From: w.ownerID,
 				To:   basetypes.MakeToNodeFIELDWRITE(receiver, field).ToNodeID(),
 				Kind: basetypes.EdgeWrites, SourceFile: w.filePath, Line: line,
-			})
+			}
+			w.result.AddEdge(edge)
 		}
 	}
 }
@@ -105,12 +106,13 @@ func (w *cFlowWalker) handleCCall(node *sitter.Node) {
 			continue
 		}
 		for _, srcID := range w.exprSources(arg) {
-			w.result.AddEdge(&basetypes.Edge{
+			edge := &basetypes.Edge{
 				From: srcID,
 				To:   calleeTo,
 				Kind: basetypes.EdgeArgOf, SourceFile: w.filePath, Line: line,
 				Meta: map[string]any{basetypes.MetaArgIndex: i},
-			})
+			}
+			w.result.AddEdge(edge)
 		}
 	}
 }
@@ -135,10 +137,10 @@ func (w *cFlowWalker) handleCReturn(node *sitter.Node) {
 		if srcID == "" {
 			continue
 		}
-		w.result.AddEdge(&basetypes.Edge{
-			From: srcID,
-			To:   w.ownerID,
+		edge := &basetypes.Edge{
+			From: srcID, To: w.ownerID,
 			Kind: basetypes.EdgeReturnsTo, SourceFile: w.filePath, Line: line,
-		})
+		}
+		w.result.AddEdge(edge)
 	}
 }

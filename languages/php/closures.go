@@ -47,7 +47,7 @@ func phpFuncBody(node *basetypes.Node, root *sitter.Node, src []byte) *sitter.No
 }
 
 // emitPhpClosureNodes 遍历函数/方法体，查找匿名函数与箭头函数并发射闭包节点与边
-func emitPhpClosureNodes(ownerID string, ownerStartLine int, body *sitter.Node, src []byte, filePath string, result *basetypes.ExtractionResult) {
+func (h *PhpHandler) emitPhpClosureNodes(ownerID string, ownerStartLine int, body *sitter.Node, src []byte, filePath string, result *basetypes.ExtractionResult) {
 	if body == nil {
 		return
 	}
@@ -66,7 +66,7 @@ func emitPhpClosureNodes(ownerID string, ownerStartLine int, body *sitter.Node, 
 			closureID += "#" + strconv.Itoa(idx)
 		}
 		idx++
-		result.AddNode(&basetypes.Node{
+		node := &basetypes.Node{
 			ID:        closureID,
 			Kind:      basetypes.KindClosure,
 			Name:      "closure@" + strconv.Itoa(startLine),
@@ -75,15 +75,17 @@ func emitPhpClosureNodes(ownerID string, ownerStartLine int, body *sitter.Node, 
 			EndLine:   int(n.EndPoint().Row) + 1,
 			Language:  basetypes.LanguagePHP,
 			Meta:      map[string]any{basetypes.MetaIsClosure: true},
-		})
-		result.AddEdge(&basetypes.Edge{
+		}
+		result.AddNode(node)
+		edge := &basetypes.Edge{
 			From:       closureID,
 			To:         ownerID,
 			Kind:       basetypes.EdgeMemberOf,
 			SourceFile: filePath,
 			Line:       startLine,
 			Origin:     basetypes.OriginASTResolved,
-		})
+		}
+		result.AddEdge(edge)
 		return false
 	})
 }

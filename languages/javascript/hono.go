@@ -61,7 +61,7 @@ func detectJSHonoRoutes(root *sitter.Node, src []byte) []expressRouteEvent {
 	return events
 }
 
-func emitJSHonoRoutes(events []expressRouteEvent, em *basetypes.NodeEmitter) {
+func (h *JSHandler) emitJSHonoRoutes(events []expressRouteEvent, em *basetypes.NodeEmitter) {
 	if len(events) == 0 {
 		return
 	}
@@ -79,7 +79,9 @@ func emitJSHonoRoutes(events []expressRouteEvent, em *basetypes.NodeEmitter) {
 			FilePath:  em.FilePath,
 			Language:  basetypes.LanguageJavaScript,
 			StartLine: e.line,
+			StartCol:  0,
 			EndLine:   e.line,
+			EndCol:    0,
 			Meta: map[string]any{
 				basetypes.MetaEventKind:  "route",
 				basetypes.MetaPath:       e.path,
@@ -88,18 +90,19 @@ func emitJSHonoRoutes(events []expressRouteEvent, em *basetypes.NodeEmitter) {
 			},
 		}
 		em.Result.AddNode(routeNode)
-		em.Result.AddEdge(&basetypes.Edge{
+		edge := &basetypes.Edge{
 			From:       em.FileID,
 			To:         routeNode.ID,
 			Kind:       basetypes.EdgeDefines,
 			SourceFile: em.FilePath,
 			Line:       e.line,
 			Origin:     basetypes.OriginASTInferred,
-		})
+		}
+		em.Result.AddEdge(edge)
 	}
 }
 
-func mineJSHonoRoutes(root *sitter.Node, src []byte, em *basetypes.NodeEmitter) {
+func (h *JSHandler) mineJSHonoRoutes(root *sitter.Node, src []byte, em *basetypes.NodeEmitter) {
 	events := detectJSHonoRoutes(root, src)
-	emitJSHonoRoutes(events, em)
+	h.emitJSHonoRoutes(events, em)
 }

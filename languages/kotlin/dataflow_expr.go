@@ -133,41 +133,47 @@ func (w *ktFlowWalker) resolveKotlinExprType(node *sitter.Node) string {
 }
 
 // ensureKotlinParamNode 确保参数节点已存在，若不存在则创建
-func (w *ktFlowWalker) ensureKotlinParamNode(paramID, name string, line int) {
+func (w *ktFlowWalker) ensureKotlinParamNode(paramID, name string, line, col int) {
 	for _, node := range w.result.Nodes {
 		if node.ID == paramID {
 			return
 		}
 	}
-	w.result.AddNode(&basetypes.Node{
+	node := &basetypes.Node{
 		ID:        paramID,
 		Kind:      basetypes.KindParam,
 		Name:      name,
 		FilePath:  w.filePath,
 		StartLine: line,
+		StartCol:  col,
 		EndLine:   line,
+		EndCol:    col + len(name),
 		Language:  basetypes.LanguageKotlin,
-	})
+	}
+	w.result.AddNode(node)
 	toNode := basetypes.ToNode{ID: w.ownerID, IsResolved: true}
 	w.result.AddEdge(basetypes.MakeEdge(paramID, toNode, basetypes.EdgeMemberOf, w.filePath, line))
 }
 
 // ensureKotlinLocalNode 确保本地变量节点存在，若不存在则创建
-func (w *ktFlowWalker) ensureKotlinLocalNode(name string, line int) string {
-	id := basetypes.MakeToNodeLOCAL(w.ownerID, name, line, w.ownerStartLine).ToNodeID()
+func (w *ktFlowWalker) ensureKotlinLocalNode(name string, line, col int) string {
+	id := basetypes.MakeToNodeLOCAL(name, line, w.filePath).ToNodeID()
 	if _, ok := w.emittedLocals[id]; ok {
 		return id
 	}
 	w.emittedLocals[id] = struct{}{}
-	w.result.AddNode(&basetypes.Node{
+	node := &basetypes.Node{
 		ID:        id,
 		Kind:      basetypes.KindLocal,
 		Name:      name,
 		FilePath:  w.filePath,
 		StartLine: line,
+		StartCol:  col,
 		EndLine:   line,
+		EndCol:    col + len(name),
 		Language:  basetypes.LanguageKotlin,
-	})
+	}
+	w.result.AddNode(node)
 	toNode := basetypes.ToNode{ID: w.ownerID, IsResolved: true}
 	w.result.AddEdge(basetypes.MakeEdge(id, toNode, basetypes.EdgeMemberOf, w.filePath, line))
 	return id

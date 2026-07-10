@@ -36,7 +36,7 @@ func emitPyParamNodes(ownerID string, paramList *sitter.Node, src []byte, filePa
 		if name == "" || name == "self" || name == "cls" || name == "_" {
 			continue
 		}
-		paramID := basetypes.MakeToNodePARAM(ownerID, name, 0).ToNodeID()
+		paramID := basetypes.MakeToNodePARAM(name, 0, filePath, line).ToNodeID()
 		meta := map[string]any{basetypes.MetaPosition: pos}
 		// variadic 标记：*args / **kwargs
 		if name == "*args" || name == "**kwargs" {
@@ -46,15 +46,17 @@ func emitPyParamNodes(ownerID string, paramList *sitter.Node, src []byte, filePa
 		if typeText := extractPyParamTypeText(param, src); typeText != "" {
 			meta["type"] = canonicalizePyTypeRef(typeText)
 		}
-		result.AddNode(&basetypes.Node{
+		node := &basetypes.Node{
 			ID: paramID, Kind: basetypes.KindParam, Name: name,
 			FilePath: filePath, StartLine: line, EndLine: line,
 			Language: basetypes.LanguagePython, Meta: meta,
-		})
-		result.AddEdge(&basetypes.Edge{
+		}
+		result.AddNode(node)
+		edge := &basetypes.Edge{
 			From: paramID, To: ownerID, Kind: basetypes.EdgeParamOf,
 			SourceFile: filePath, Line: line,
-		})
+		}
+		result.AddEdge(edge)
 		emitPyParamTypeEdge(paramID, param, src, filePath, line, result)
 		pos++
 	}
@@ -213,16 +215,20 @@ func emitPyGenericParamNodes(ownerID string, funcNode *sitter.Node, src []byte, 
 		if name == "" {
 			continue
 		}
-		gpID := ownerID + "#tparam:" + name
-		result.AddNode(&basetypes.Node{
+		tn := basetypes.MakeToNodeTPARAM(filePath, "", name)
+		tn.StartLine = line
+		gpID := tn.ToNodeID()
+		node := &basetypes.Node{
 			ID: gpID, Kind: basetypes.KindGenericParam, Name: name,
 			FilePath: filePath, StartLine: line, EndLine: line,
 			Language: basetypes.LanguagePython,
-		})
-		result.AddEdge(&basetypes.Edge{
+		}
+		result.AddNode(node)
+		edge := &basetypes.Edge{
 			From: gpID, To: ownerID, Kind: basetypes.EdgeMemberOf,
 			SourceFile: filePath, Line: line, Origin: basetypes.OriginASTResolved,
-		})
+		}
+		result.AddEdge(edge)
 		// typed_as 边：Python 泛型参数无显式约束语法（PEP-695 仅声明名称），
 		// 统一兜底为 TypeNameAny，保证每个泛型参数都有类型边
 		toNodeGP := basetypes.MakeToNodeTYPE("", basetypes.TypeNameAny, "")

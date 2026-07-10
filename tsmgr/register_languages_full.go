@@ -3,6 +3,7 @@
 package tsmgr
 
 import (
+	"github.com/winezer0/parser/direct/mybatis"
 	"github.com/winezer0/parser/languages/c_lang"
 	"github.com/winezer0/parser/languages/cpp"
 	"github.com/winezer0/parser/languages/csharp"
@@ -37,6 +38,9 @@ func registerFullLanguages(reg *Registry) {
 	reg.Register(csharp.NewCSharpExtractor())
 	reg.Register(cpp.NewCppExtractor())
 	reg.Register(c_lang.NewCExtractor())
+
+	// MyBatis SQL Mapper
+	reg.Register(mybatis.NewMyBatisExtractor())
 
 	// Forest 长尾语言（510+种）
 	registerForestLanguages(reg)

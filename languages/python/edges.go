@@ -32,9 +32,6 @@ func resolveCallEdges(
 		if callerID == "" {
 			continue
 		}
-		if c.isAttr {
-			detectPyPubsubCall(c.expr, c.name, c.src, filePath, c.line, result, callerID, importPaths(imports))
-		}
 		switch {
 		case c.isDynamic:
 			resolveDynamicCall(callerID, c, filePath, result)
@@ -140,7 +137,7 @@ func emitFastAPIDependsEdge(
 	toNode.ArgCount = c.argCount
 	edge := basetypes.MakeEdge(callerID, toNode, basetypes.EdgeCalls, filePath, c.line)
 	edge.Origin = basetypes.OriginASTInferred
-	edge.Meta = map[string]any{"via": "fastapi.Depends"}
+	edge.Meta = map[string]any{basetypes.MetaVia: "fastapi.Depends"}
 	result.AddEdge(edge)
 }
 

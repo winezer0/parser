@@ -45,7 +45,7 @@ OK_PATTERNS = [
     '//  ',
     # Test data strings (expected values)
     '"route::',
-    '"unresolved::',
+    '"UNRS::',
     '"table::',
     '"db::orm::',
     '"event::',

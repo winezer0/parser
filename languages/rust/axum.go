@@ -8,10 +8,10 @@ import (
 )
 
 // emitAxumEdges 扫描 Rust 源码中的 Axum 框架语义
-func emitAxumEdges(root *sitter.Node, src []byte, em *basetypes.NodeEmitter) {
+func (h *RustHandler) emitAxumEdges(root *sitter.Node, src []byte, em *basetypes.NodeEmitter) {
 	filePath := em.FilePath
 	result := em.Result
-	funcRanges := buildRustFuncRanges(result)
+	funcRanges := h.buildRustFuncRanges(result)
 	hasAxumImport := false
 
 	walkRustNodes(root, func(n *sitter.Node) bool {
@@ -29,14 +29,14 @@ func emitAxumEdges(root *sitter.Node, src []byte, em *basetypes.NodeEmitter) {
 	}
 	walkRustNodes(root, func(n *sitter.Node) bool {
 		if n.Type() == "call_expression" {
-			emitAxumRouteEdge(n, src, filePath, result, funcRanges)
+			h.emitAxumRouteEdge(n, src, filePath, result, funcRanges)
 		}
 		return true
 	})
 }
 
 // emitAxumRouteEdge 检测 `.route("/path", get(handler))` 调用
-func emitAxumRouteEdge(node *sitter.Node, src []byte, filePath string, result *basetypes.ExtractionResult, funcRanges []rustFuncRange) {
+func (h *RustHandler) emitAxumRouteEdge(node *sitter.Node, src []byte, filePath string, result *basetypes.ExtractionResult, funcRanges []rustFuncRange) {
 	methodName := ""
 	if function := node.ChildByFieldName("function"); function != nil {
 		methodName = function.Content(src)
@@ -62,7 +62,7 @@ func emitAxumRouteEdge(node *sitter.Node, src []byte, filePath string, result *b
 		return
 	}
 	meta := map[string]any{
-		"via":                   "axum.route",
+		basetypes.MetaVia:       "axum.route",
 		basetypes.MetaRoutePath: path,
 	}
 	if handler != "" {

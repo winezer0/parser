@@ -80,10 +80,11 @@ func TestExtractSymfonyServicesYAML_Basic(t *testing.T) {
         class: App\ConcreteImpl
 `)
 	result := &basetypes.ExtractionResult{}
-	result.AddNode(&basetypes.Node{
+	node := &basetypes.Node{
 		ID: "services.yaml", Kind: basetypes.KindFile,
 		Name: "services.yaml", FilePath: "services.yaml",
-	})
+	}
+	result.AddNode(node)
 	ExtractSymfonyServicesYAML("services.yaml", "services.yaml", src, result)
 
 	var found bool
@@ -107,10 +108,11 @@ func TestExtractSymfonyServicesYAML_Alias(t *testing.T) {
     App\SomeInterface: '@App\ConcreteImpl'
 `)
 	result := &basetypes.ExtractionResult{}
-	result.AddNode(&basetypes.Node{
+	node := &basetypes.Node{
 		ID: "services.yaml", Kind: basetypes.KindFile,
 		Name: "services.yaml", FilePath: "services.yaml",
-	})
+	}
+	result.AddNode(node)
 	ExtractSymfonyServicesYAML("services.yaml", "services.yaml", src, result)
 
 	var found bool
@@ -170,10 +172,11 @@ func TestParseSpringBeans_RefBased(t *testing.T) {
     </bean>
 </beans>`)
 	result := &basetypes.ExtractionResult{}
-	result.AddNode(&basetypes.Node{
+	node := &basetypes.Node{
 		ID: "context.xml", Kind: basetypes.KindFile,
 		Name: "context.xml", FilePath: "context.xml",
-	})
+	}
+	result.AddNode(node)
 	beans := ParseSpringBeans(src, "context.xml")
 	EmitSpringBeanBindings("context.xml", "context.xml", beans, result)
 

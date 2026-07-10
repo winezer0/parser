@@ -115,42 +115,48 @@ func (w *cppFlowWalker) resolveExprType(node *sitter.Node) string {
 	}
 }
 
-func (w *cppFlowWalker) ensureParamNode(paramID, name string, line int) {
+func (w *cppFlowWalker) ensureParamNode(paramID, name string, line, col int) {
 	for _, node := range w.result.Nodes {
 		if node.ID == paramID {
 			return
 		}
 	}
-	w.result.AddNode(&basetypes.Node{
+	node := &basetypes.Node{
 		ID:        paramID,
 		Kind:      basetypes.KindParam,
 		Name:      name,
 		FilePath:  w.filePath,
 		StartLine: line,
+		StartCol:  col,
 		EndLine:   line,
+		EndCol:    col + len(name),
 		Language:  basetypes.LanguageCpp,
-	})
+	}
+	w.result.AddNode(node)
 
 	toNode := basetypes.ToNode{ID: w.ownerID, IsResolved: true}
 	edge := basetypes.MakeEdge(paramID, toNode, basetypes.EdgeMemberOf, w.filePath, line)
 	w.result.AddEdge(edge)
 }
 
-func (w *cppFlowWalker) ensureLocalNode(name string, line int) string {
-	id := basetypes.MakeToNodeLOCAL(w.ownerID, name, line, w.ownerStartLine).ToNodeID()
+func (w *cppFlowWalker) ensureLocalNode(name string, line, col int) string {
+	id := basetypes.MakeToNodeLOCAL(name, line, w.filePath).ToNodeID()
 	if _, ok := w.emittedLocals[id]; ok {
 		return id
 	}
 	w.emittedLocals[id] = struct{}{}
-	w.result.AddNode(&basetypes.Node{
+	node := &basetypes.Node{
 		ID:        id,
 		Kind:      basetypes.KindLocal,
 		Name:      name,
 		FilePath:  w.filePath,
 		StartLine: line,
+		StartCol:  col,
 		EndLine:   line,
+		EndCol:    col + len(name),
 		Language:  basetypes.LanguageCpp,
-	})
+	}
+	w.result.AddNode(node)
 	toNode := basetypes.ToNode{ID: w.ownerID, IsResolved: true}
 	edge := basetypes.MakeEdge(id, toNode, basetypes.EdgeMemberOf, w.filePath, line)
 	w.result.AddEdge(edge)

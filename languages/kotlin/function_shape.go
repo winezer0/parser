@@ -13,7 +13,7 @@ import (
 //   - EdgeReturns（返回值类型）
 //
 // 与 emitKotlinFunctionShape（元数据填充）独立运行
-func emitKotlinFunctionShapeSubGraph(ownerID string, declNode *sitter.Node, src []byte, filePath string, declLine int, result *basetypes.ExtractionResult) {
+func (h *KtHandler) emitKotlinFunctionShapeSubGraph(ownerID string, declNode *sitter.Node, src []byte, filePath string, declLine int, result *basetypes.ExtractionResult) {
 	if declNode == nil {
 		return
 	}
@@ -23,50 +23,56 @@ func emitKotlinFunctionShapeSubGraph(ownerID string, declNode *sitter.Node, src 
 	}
 	pos := 0
 	for _, name := range params {
-		paramID := basetypes.MakeToNodePARAM(ownerID, name, pos).ToNodeID()
+		paramID := basetypes.MakeToNodePARAM(name, pos, filePath, declLine).ToNodeID()
 		startLine := declLine
-		result.AddNode(&basetypes.Node{
+		paramNode := &basetypes.Node{
 			ID:        paramID,
 			Kind:      basetypes.KindParam,
 			Name:      name,
 			FilePath:  filePath,
 			StartLine: startLine,
+			StartCol:  int(declNode.StartPoint().Column),
 			EndLine:   startLine,
+			EndCol:    int(declNode.StartPoint().Column) + len(name),
 			Language:  basetypes.LanguageKotlin,
 			Meta:      map[string]any{basetypes.MetaPosition: pos},
-		})
-		result.AddEdge(&basetypes.Edge{
+		}
+		result.AddNode(paramNode)
+		edgeParamOf := &basetypes.Edge{
 			From:       paramID,
 			To:         ownerID,
 			Kind:       basetypes.EdgeParamOf,
 			SourceFile: filePath,
 			Line:       startLine,
 			Origin:     basetypes.OriginASTResolved,
-		})
+		}
+		result.AddEdge(edgeParamOf)
 		// 提取参数类型并发射 typed_as 边
 		typeName := kotlinParamType(declNode, name, src)
 		if typeName != "" {
-			result.AddEdge(&basetypes.Edge{
+			edgeTypedAs := &basetypes.Edge{
 				From:       paramID,
 				To:         basetypes.MakeToNodeUNRESOLVED(typeName).ToNodeID(),
 				Kind:       basetypes.EdgeTypedAs,
 				SourceFile: filePath,
 				Line:       startLine,
 				Origin:     basetypes.OriginASTInferred,
-			})
+			}
+			result.AddEdge(edgeTypedAs)
 		}
 		pos++
 	}
 	// 发射返回类型边
 	if ret := kotlinReturnType(declNode, src); ret != "" {
-		result.AddEdge(&basetypes.Edge{
+		edgeReturns := &basetypes.Edge{
 			From:       ownerID,
 			To:         basetypes.MakeToNodeUNRESOLVED(ret).ToNodeID(),
 			Kind:       basetypes.EdgeReturns,
 			SourceFile: filePath,
 			Line:       declLine,
 			Origin:     basetypes.OriginASTInferred,
-		})
+		}
+		result.AddEdge(edgeReturns)
 	}
 }
 
@@ -98,7 +104,7 @@ func kotlinParamType(declNode *sitter.Node, paramName string, src []byte) string
 }
 
 // emitKotlinFunctionShape 提取 Kotlin 函数参数与返回类型元数据。
-func emitKotlinFunctionShape(node *sitter.Node, src []byte, target *basetypes.Node) {
+func (h *KtHandler) emitKotlinFunctionShape(node *sitter.Node, src []byte, target *basetypes.Node) {
 	if node == nil || target == nil {
 		return
 	}

@@ -45,7 +45,7 @@ func phpCapturePropExpr(node *sitter.Node, src []byte) phpDeferredPropExpr {
 	}
 }
 
-func phpEmitFieldReads(filePath string, result *basetypes.ExtractionResult, propExprs []phpDeferredPropExpr, tenv map[string]string) {
+func (h *PhpHandler) phpEmitFieldReads(filePath string, result *basetypes.ExtractionResult, propExprs []phpDeferredPropExpr, tenv map[string]string) {
 	funcRanges := langutils.BuildFuncRanges(result)
 	for _, expr := range propExprs {
 		if expr.isWrite {
@@ -73,7 +73,7 @@ func phpEmitFieldReads(filePath string, result *basetypes.ExtractionResult, prop
 	}
 }
 
-func phpEmitFieldWrites(filePath string, result *basetypes.ExtractionResult, propExprs []phpDeferredPropExpr, tenv map[string]string) {
+func (h *PhpHandler) phpEmitFieldWrites(filePath string, result *basetypes.ExtractionResult, propExprs []phpDeferredPropExpr, tenv map[string]string) {
 	funcRanges := langutils.BuildFuncRanges(result)
 	for _, expr := range propExprs {
 		if !expr.isWrite {

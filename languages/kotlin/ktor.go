@@ -8,13 +8,13 @@ import (
 )
 
 // emitKtorEdges 扫描 Kotlin 源码中的 Ktor 框架语义并发射关联边
-func emitKtorEdges(root *sitter.Node, src []byte, em *basetypes.NodeEmitter) {
+func (h *KtHandler) emitKtorEdges(root *sitter.Node, src []byte, em *basetypes.NodeEmitter) {
 	filePath := em.FilePath
 	result := em.Result
 	funcRanges := buildFuncRanges(result)
 	walkKtorNodes(root, func(node *sitter.Node) bool {
 		if node.Type() == "call_expression" {
-			emitKtorRouteCall(node, src, filePath, result, funcRanges)
+			h.emitKtorRouteCall(node, src, filePath, result, funcRanges)
 		}
 		return true
 	})
@@ -45,7 +45,7 @@ var ktorHTTPMethods = map[string]string{
 }
 
 // emitKtorRouteCall 检测 Ktor 路由调用并发射边
-func emitKtorRouteCall(node *sitter.Node, src []byte, filePath string, result *basetypes.ExtractionResult, funcRanges []funcRange) {
+func (h *KtHandler) emitKtorRouteCall(node *sitter.Node, src []byte, filePath string, result *basetypes.ExtractionResult, funcRanges []funcRange) {
 	if node == nil {
 		return
 	}
@@ -76,12 +76,15 @@ func emitKtorRouteCall(node *sitter.Node, src []byte, filePath string, result *b
 	if callerID == "" {
 		return
 	}
-	result.AddEdge(basetypes.MakeEdgeWithMeta(callerID, basetypes.ToNode{Name: methodName, Language: basetypes.LanguageKotlin, NodeKind: basetypes.KindMethod, IsResolved: false}, basetypes.EdgeCalls, filePath, line, map[string]any{
-		"via":                    "ktor.route",
+	toNode := basetypes.ToNode{Name: methodName, Language: basetypes.LanguageKotlin, NodeKind: basetypes.KindMethod, IsResolved: false}
+	meta := map[string]any{
+		basetypes.MetaVia:        "ktor.route",
 		basetypes.MetaHTTPMethod: httpMethod,
 		basetypes.MetaRoutePath:  routePath,
 		basetypes.MetaHandler:    methodName,
-	}))
+	}
+	edge := basetypes.MakeEdgeWithMeta(callerID, toNode, basetypes.EdgeCalls, filePath, line, meta)
+	result.AddEdge(edge)
 }
 
 // extractKtorRoutePath 从 Ktor 路由调用的参数中提取路径

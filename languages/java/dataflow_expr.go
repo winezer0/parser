@@ -152,7 +152,7 @@ func javaResolveTypeFromResult(result *basetypes.ExtractionResult, nodeID string
 }
 
 func (w *javaFlowWalker) javaEnsureLocalNode(name string, line int, typeName string) string {
-	idStr := basetypes.MakeToNodeLOCAL(w.ownerID, name, line, w.ownerStartLine).ToNodeID()
+	idStr := basetypes.MakeToNodeLOCAL(name, line, w.filePath).ToNodeID()
 	key := idStr
 	if _, ok := w.emittedLocals[key]; ok {
 		return idStr
@@ -162,11 +162,12 @@ func (w *javaFlowWalker) javaEnsureLocalNode(name string, line int, typeName str
 	if typeName != "" {
 		meta["type"] = typeName //todo type硬编码字符串
 	}
-	w.result.AddNode(&basetypes.Node{
+	node := &basetypes.Node{
 		ID: idStr, Kind: basetypes.KindLocal, Name: name,
 		FilePath: w.filePath, StartLine: line, EndLine: line,
 		Language: basetypes.LanguageJava, Meta: meta,
-	})
+	}
+	w.result.AddNode(node)
 	toNode := basetypes.ToNode{ID: w.ownerID, IsResolved: true}
 	edge := basetypes.MakeEdge(idStr, toNode, basetypes.EdgeMemberOf, w.filePath, line)
 	w.result.AddEdge(edge)

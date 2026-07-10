@@ -136,8 +136,8 @@ func (w *csFlowWalker) seedParams(fn *sitter.Node) {
 		if name == "" {
 			continue
 		}
-		paramID := basetypes.MakeToNodePARAM(w.ownerID, name, i).ToNodeID()
-		w.ensureParamNode(paramID, name, int(p.StartPoint().Row)+1)
+		paramID := basetypes.MakeToNodePARAM(name, i, w.filePath, int(p.StartPoint().Row)+1).ToNodeID()
+		w.ensureParamNode(paramID, name, int(p.StartPoint().Row)+1, int(p.StartPoint().Column))
 		w.scope.bindings[name] = []string{paramID}
 		typeName := csParamTypeName(p, w.src)
 		if typeName != "" {

@@ -47,14 +47,14 @@ type cppFlowWalker struct {
 	localTypeEnv   cppTypeEnv
 }
 
-func emitCppDataflow(em *basetypes.NodeEmitter, root *sitter.Node, src []byte, nsMap cppNamespaceMap) {
+func (h *CppHandler) emitCppDataflow(em *basetypes.NodeEmitter, root *sitter.Node, src []byte, nsMap cppNamespaceMap) {
 	filePath := em.FilePath
 	result := em.Result
 	if root == nil {
 		return
 	}
 	funcRanges := buildFuncRanges(result)
-	fieldIndex := buildCppFieldIndex(result)
+	fieldIndex := h.buildCppFieldIndex(result)
 	localTypeEnvs := buildCppLocalTypeEnvs(root, src, funcRanges)
 	walkCppFunctions(root, funcRanges, func(fn *sitter.Node, ownerID string) {
 		body := fn.ChildByFieldName("body")
@@ -64,7 +64,7 @@ func emitCppDataflow(em *basetypes.NodeEmitter, root *sitter.Node, src []byte, n
 		walker := &cppFlowWalker{
 			ownerID:        ownerID,
 			ownerStartLine: int(fn.StartPoint().Row) + 1,
-			ownerReceiver:  findCppOwnerReceiver(result, ownerID),
+			ownerReceiver:  h.findCppOwnerReceiver(result, ownerID),
 			filePath:       filePath,
 			src:            src,
 			scope:          newCppFlowScope(),
@@ -133,9 +133,9 @@ func (w *cppFlowWalker) seedParams(fn *sitter.Node) {
 			pos++
 			continue
 		}
-		paramID := basetypes.MakeToNodePARAM(w.ownerID, name, pos).ToNodeID()
+		paramID := basetypes.MakeToNodePARAM(name, pos, w.filePath, int(param.StartPoint().Row)+1).ToNodeID()
 		pos++
-		w.ensureParamNode(paramID, name, int(param.StartPoint().Row)+1)
+		w.ensureParamNode(paramID, name, int(param.StartPoint().Row)+1, int(param.StartPoint().Column))
 		w.scope.bindings[name] = []string{paramID}
 		if typeName := cppDeclarationTypeName(param, w.src); typeName != "" {
 			w.scope.types[name] = typeName
@@ -143,7 +143,7 @@ func (w *cppFlowWalker) seedParams(fn *sitter.Node) {
 	}
 }
 
-func findCppOwnerReceiver(result *basetypes.ExtractionResult, ownerID string) string {
+func (h *CppHandler) findCppOwnerReceiver(result *basetypes.ExtractionResult, ownerID string) string {
 	for _, node := range result.Nodes {
 		if node.ID != ownerID {
 			continue

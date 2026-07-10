@@ -229,41 +229,47 @@ func (w *csFlowWalker) inferReturnType(node *sitter.Node) string {
 	return ""
 }
 
-func (w *csFlowWalker) ensureParamNode(paramID, name string, line int) {
+func (w *csFlowWalker) ensureParamNode(paramID, name string, line, col int) {
 	for _, node := range w.result.Nodes {
 		if node.ID == paramID {
 			return
 		}
 	}
-	w.result.AddNode(&basetypes.Node{
+	node := &basetypes.Node{
 		ID:        paramID,
 		Kind:      basetypes.KindParam,
 		Name:      name,
 		FilePath:  w.filePath,
 		StartLine: line,
+		StartCol:  col,
 		EndLine:   line,
+		EndCol:    col + len(name),
 		Language:  basetypes.LanguageCSharp,
-	})
+	}
+	w.result.AddNode(node)
 	toNode := basetypes.ToNode{ID: w.ownerID, IsResolved: true}
 	edge := basetypes.MakeEdge(paramID, toNode, basetypes.EdgeMemberOf, w.filePath, line)
 	w.result.AddEdge(edge)
 }
 
-func (w *csFlowWalker) ensureLocalNode(name string, line int) string {
-	id := csLocalNodeID(w.ownerID, name, line, w.ownerStartLine)
+func (w *csFlowWalker) ensureLocalNode(name string, line, col int) string {
+	id := csLocalNodeID(name, line, w.filePath)
 	if _, ok := w.emittedLocals[id]; ok {
 		return id
 	}
 	w.emittedLocals[id] = struct{}{}
-	w.result.AddNode(&basetypes.Node{
+	node := &basetypes.Node{
 		ID:        id,
 		Kind:      basetypes.KindLocal,
 		Name:      name,
 		FilePath:  w.filePath,
 		StartLine: line,
+		StartCol:  col,
 		EndLine:   line,
+		EndCol:    col + len(name),
 		Language:  basetypes.LanguageCSharp,
-	})
+	}
+	w.result.AddNode(node)
 	toNode := basetypes.ToNode{ID: w.ownerID, IsResolved: true}
 	edge := basetypes.MakeEdge(id, toNode, basetypes.EdgeMemberOf, w.filePath, line)
 	w.result.AddEdge(edge)
@@ -279,8 +285,8 @@ func (w *csFlowWalker) emitValueFlow(fromID, toID string, line int) {
 	w.result.AddEdge(edge)
 }
 
-func csLocalNodeID(ownerID, name string, line, ownerStartLine int) string {
-	return basetypes.MakeToNodeLOCAL(ownerID, name, line, ownerStartLine).ToNodeID()
+func csLocalNodeID(name string, line int, filePath string) string {
+	return basetypes.MakeToNodeLOCAL(name, line, filePath).ToNodeID()
 }
 
 func (w *csFlowWalker) handleReturnsToExpr(node *sitter.Node, localID string, line int) {

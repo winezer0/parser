@@ -8,32 +8,32 @@ import (
 )
 
 // emitJavaReads walks the AST for field_access nodes and emits EdgeReads
-func emitJavaReads(root *sitter.Node, src []byte, filePath string, result *basetypes.ExtractionResult, tenv typeEnv) {
+func (h *JavaHandler) emitJavaReads(root *sitter.Node, src []byte, filePath string, result *basetypes.ExtractionResult, tenv typeEnv) {
 	if root == nil {
 		return
 	}
 	funcRanges := buildFuncRanges(result)
-	fieldIndex := buildJavaFieldIndex(result)
+	fieldIndex := h.buildJavaFieldIndex(result)
 	walkJavaFieldAccesses(root, func(node *sitter.Node) {
 		if isJavaFieldAccessWritable(node) {
 			return
 		}
-		emitJavaReadWriteEdge(node, src, filePath, result, tenv, funcRanges, fieldIndex, basetypes.EdgeReads)
+		h.emitJavaReadWriteEdge(node, src, filePath, result, tenv, funcRanges, fieldIndex, basetypes.EdgeReads)
 	})
 }
 
 // emitJavaWrites walks the AST for field_access nodes and emits EdgeWrites
-func emitJavaWrites(root *sitter.Node, src []byte, filePath string, result *basetypes.ExtractionResult, tenv typeEnv) {
+func (h *JavaHandler) emitJavaWrites(root *sitter.Node, src []byte, filePath string, result *basetypes.ExtractionResult, tenv typeEnv) {
 	if root == nil {
 		return
 	}
 	funcRanges := buildFuncRanges(result)
-	fieldIndex := buildJavaFieldIndex(result)
+	fieldIndex := h.buildJavaFieldIndex(result)
 	walkJavaFieldAccesses(root, func(node *sitter.Node) {
 		if !isJavaFieldAccessWritable(node) {
 			return
 		}
-		emitJavaReadWriteEdge(node, src, filePath, result, tenv, funcRanges, fieldIndex, basetypes.EdgeWrites)
+		h.emitJavaReadWriteEdge(node, src, filePath, result, tenv, funcRanges, fieldIndex, basetypes.EdgeWrites)
 	})
 }
 
@@ -71,7 +71,7 @@ func isJavaFieldAccessWritable(node *sitter.Node) bool {
 }
 
 // emitJavaReadWriteEdge resolves field access and emits a read or write edge
-func emitJavaReadWriteEdge(node *sitter.Node, src []byte, filePath string, result *basetypes.ExtractionResult, tenv typeEnv, funcRanges []funcRange, fieldIndex map[string]string, kind basetypes.EdgeKind) {
+func (h *JavaHandler) emitJavaReadWriteEdge(node *sitter.Node, src []byte, filePath string, result *basetypes.ExtractionResult, tenv typeEnv, funcRanges []funcRange, fieldIndex map[string]string, kind basetypes.EdgeKind) {
 	callerID := findEnclosingFunc(funcRanges, int(node.StartPoint().Row)+1)
 	if callerID == "" {
 		return
@@ -84,8 +84,8 @@ func emitJavaReadWriteEdge(node *sitter.Node, src []byte, filePath string, resul
 	if fieldName == "" {
 		return
 	}
-	recvType := resolveJavaFieldAccessReceiver(node, src, tenv, result, callerID)
-	if recvType == "" {
+	recvType := h.resolveJavaFieldAccessReceiver(node, src, tenv, result, callerID)
+		if recvType == "" {
 		return
 	}
 	fieldKey := recvType + "::" + fieldName
@@ -100,7 +100,7 @@ func emitJavaReadWriteEdge(node *sitter.Node, src []byte, filePath string, resul
 }
 
 // resolveJavaFieldAccessReceiver extracts object text from field_access and resolves receiver type
-func resolveJavaFieldAccessReceiver(node *sitter.Node, src []byte, tenv typeEnv, result *basetypes.ExtractionResult, callerID string) string {
+func (h *JavaHandler) resolveJavaFieldAccessReceiver(node *sitter.Node, src []byte, tenv typeEnv, result *basetypes.ExtractionResult, callerID string) string {
 	if node == nil {
 		return ""
 	}
@@ -112,5 +112,5 @@ func resolveJavaFieldAccessReceiver(node *sitter.Node, src []byte, tenv typeEnv,
 	if objText == "" {
 		return ""
 	}
-	return resolveJavaFieldReceiver(objText, tenv, result, callerID)
+	return h.resolveJavaFieldReceiver(objText, tenv, result, callerID)
 }

@@ -58,21 +58,21 @@ func goTemporalNthArgName(callNode *sitter.Node, n int, src []byte) string {
 
 // applyGoTemporalHandlerMeta 在调用边上标记 Temporal handler 元数据
 // via=temporal.handler, temporal_kind=query/signal/update, temporal_name=handler名称
-func applyGoTemporalHandlerMeta(edge *basetypes.Edge, c goDeferredCall) {
+func (h *GoHandler) applyGoTemporalHandlerMeta(edge *basetypes.Edge, c goDeferredCall) {
 	if edge == nil || c.tempHandlerKind == "" || c.tempName == "" {
 		return
 	}
 	if edge.Meta == nil {
 		edge.Meta = make(map[string]any)
 	}
-	edge.Meta["via"] = "temporal.handler"
+	edge.Meta[basetypes.MetaVia] = "temporal.handler"
 	edge.Meta[basetypes.MetaTemporalKind] = c.tempHandlerKind
 	edge.Meta[basetypes.MetaTemporalName] = c.tempName
 }
 
 // applyGoTemporalSignalQueryMeta 在调用边上标记出站信号/查询元数据
 // via=temporal.signal-send 或 temporal.query-call
-func applyGoTemporalSignalQueryMeta(edge *basetypes.Edge, c goDeferredCall) {
+func (h *GoHandler) applyGoTemporalSignalQueryMeta(edge *basetypes.Edge, c goDeferredCall) {
 	if edge == nil || c.tempOutKind == "" || c.tempName == "" {
 		return
 	}
@@ -88,21 +88,21 @@ func applyGoTemporalSignalQueryMeta(edge *basetypes.Edge, c goDeferredCall) {
 	if edge.Meta == nil {
 		edge.Meta = make(map[string]any)
 	}
-	edge.Meta["via"] = via
+	edge.Meta[basetypes.MetaVia] = via
 	edge.Meta[basetypes.MetaTemporalKind] = c.tempOutKind
 	edge.Meta[basetypes.MetaTemporalName] = c.tempName
 }
 
 // applyGoTemporalStartMeta 在调用边上标记工作流启动元数据
 // via=temporal.start, temporal_kind=workflow, temporal_name=启动的工作流名称
-func applyGoTemporalStartMeta(edge *basetypes.Edge, c goDeferredCall) {
+func (h *GoHandler) applyGoTemporalStartMeta(edge *basetypes.Edge, c goDeferredCall) {
 	if edge == nil || c.tempStartName == "" {
 		return
 	}
 	if edge.Meta == nil {
 		edge.Meta = make(map[string]any)
 	}
-	edge.Meta["via"] = "temporal.start"
+	edge.Meta[basetypes.MetaVia] = "temporal.start"
 	edge.Meta[basetypes.MetaTemporalKind] = "workflow"
 	edge.Meta[basetypes.MetaTemporalName] = c.tempStartName
 }
@@ -152,7 +152,7 @@ func goTemporalCallArgNames(callNode *sitter.Node, src []byte, callerParams map[
 }
 
 // attachGoTemporalCallArgNames 附加 arg_names + callee 元数据到调用边
-func attachGoTemporalCallArgNames(edge *basetypes.Edge, c goDeferredCall, callNode *sitter.Node, src []byte, callerParams map[string]bool) {
+func (h *GoHandler) attachGoTemporalCallArgNames(edge *basetypes.Edge, c goDeferredCall, callNode *sitter.Node, src []byte, callerParams map[string]bool) {
 	names, ok := goTemporalCallArgNames(callNode, src, callerParams)
 	if !ok {
 		return

@@ -14,26 +14,18 @@ import (
 //   - EdgeCaptures 捕获的外部变量
 //
 // imports 用于过滤包名，避免将 fmt 等包引用误认为捕获变量
-func emitGoClosureNodes(ownerID string, ownerStartLine int, body *sitter.Node, src []byte, em *basetypes.NodeEmitter, imports map[string]string) {
+func (h *GoHandler) emitGoClosureNodes(ownerID string, ownerName string, ownerStartLine int, body *sitter.Node, src []byte, em *basetypes.NodeEmitter, imports map[string]string) {
 	if body == nil {
 		return
 	}
-	idx := 0
 	walkGoNodes(body, func(n *sitter.Node) bool {
 		if n.Type() != "func_literal" {
 			return true
 		}
 		startLine := int(n.StartPoint().Row) + 1
-		offset := startLine
-		if ownerStartLine > 0 {
-			offset = startLine - ownerStartLine + 1
-		}
-		closureID := string(ownerID) + "#closure@+" + strconv.Itoa(offset)
-		if idx > 0 {
-			closureID += "#" + strconv.Itoa(idx)
-		}
-		idx++
-		em.Result.AddNode(&basetypes.Node{
+		closureName := "closure@" + strconv.Itoa(startLine)
+		closureID := basetypes.MakeToNodeCLOSURE(em.FilePath, closureName, ownerName, startLine).ToNodeID()
+		node := &basetypes.Node{
 			ID:        closureID,
 			Kind:      basetypes.KindClosure,
 			Name:      "closure@" + strconv.Itoa(startLine),
@@ -42,17 +34,19 @@ func emitGoClosureNodes(ownerID string, ownerStartLine int, body *sitter.Node, s
 			EndLine:   int(n.EndPoint().Row) + 1,
 			Language:  basetypes.LanguageGo,
 			Meta:      map[string]any{basetypes.MetaIsClosure: true},
-		})
-		em.Result.AddEdge(&basetypes.Edge{
+		}
+		em.Result.AddNode(node)
+		memberOfEdge := &basetypes.Edge{
 			From:       closureID,
 			To:         ownerID,
 			Kind:       basetypes.EdgeMemberOf,
 			SourceFile: em.FilePath,
 			Line:       startLine,
 			Origin:     basetypes.OriginASTResolved,
-		})
+		}
+		em.Result.AddEdge(memberOfEdge)
 		if isGoroutineSpawnedClosure(n) {
-			em.Result.AddEdge(&basetypes.Edge{
+			spawnsEdge := &basetypes.Edge{
 				From:       ownerID,
 				To:         closureID,
 				Kind:       basetypes.EdgeSpawns,
@@ -60,16 +54,17 @@ func emitGoClosureNodes(ownerID string, ownerStartLine int, body *sitter.Node, s
 				Line:       startLine,
 				Origin:     basetypes.OriginASTResolved,
 				Meta:       map[string]any{basetypes.MetaMode: "goroutine"},
-			})
+			}
+			em.Result.AddEdge(spawnsEdge)
 		}
-		emitGoClosureCaptures(closureID, n, src, em, imports)
+		h.emitGoClosureCaptures(closureID, n, src, em, imports)
 		return false
 	})
 }
 
 // emitGoClosureCaptures 检测闭包中的自由变量并发射 EdgeCaptures
 // imports 用于过滤包名引用（如 fmt、time 等），避免误报为捕获变量
-func emitGoClosureCaptures(closureID string, funcLit *sitter.Node, src []byte, em *basetypes.NodeEmitter, imports map[string]string) {
+func (h *GoHandler) emitGoClosureCaptures(closureID string, funcLit *sitter.Node, src []byte, em *basetypes.NodeEmitter, imports map[string]string) {
 	if funcLit == nil {
 		return
 	}
@@ -105,7 +100,7 @@ func emitGoClosureCaptures(closureID string, funcLit *sitter.Node, src []byte, e
 			return true
 		}
 		seen[name] = true
-		em.Result.AddEdge(&basetypes.Edge{
+		edge := &basetypes.Edge{
 			From:       closureID,
 			To:         basetypes.MakeToNodeUNRESOLVED(name).ToNodeID(),
 			Kind:       basetypes.EdgeCaptures,
@@ -113,7 +108,8 @@ func emitGoClosureCaptures(closureID string, funcLit *sitter.Node, src []byte, e
 			Line:       int(n.StartPoint().Row) + 1,
 			Origin:     basetypes.OriginASTInferred,
 			Meta:       map[string]any{basetypes.MetaName: name},
-		})
+		}
+		em.Result.AddEdge(edge)
 		return true
 	})
 }

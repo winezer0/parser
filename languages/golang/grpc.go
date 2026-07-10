@@ -119,7 +119,7 @@ func goGRPCImplType(node *sitter.Node, src []byte, tenv typeEnv) string {
 }
 
 // applyGoGRPCRegisterMeta 解析 gRPC 服务器注册调用的实现类型
-func applyGoGRPCRegisterMeta(edge *basetypes.Edge, c goDeferredCall, src []byte, tenv typeEnv) {
+func (h *GoHandler) applyGoGRPCRegisterMeta(edge *basetypes.Edge, c goDeferredCall, src []byte, tenv typeEnv) {
 	if edge == nil || c.grpcRegService == "" || c.grpcRegArgNode == nil {
 		return
 	}

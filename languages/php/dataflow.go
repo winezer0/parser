@@ -28,7 +28,7 @@ type phpFlowWalker struct {
 	emittedParams  map[string]struct{}
 }
 
-func emitPhpDataflow(root *sitter.Node, filePath string, src []byte, result *basetypes.ExtractionResult) {
+func (h *PhpHandler) emitPhpDataflow(root *sitter.Node, filePath string, src []byte, result *basetypes.ExtractionResult) {
 	if root == nil {
 		return
 	}
@@ -94,18 +94,20 @@ func (w *phpFlowWalker) seedPhpParams(fn *sitter.Node) {
 		if name == "" {
 			continue
 		}
-		paramID := basetypes.MakeToNodePARAM(w.ownerID, name, 0).ToNodeID()
+		paramID := basetypes.MakeToNodePARAM(name, 0, w.filePath, int(p.StartPoint().Row)+1).ToNodeID()
 		if _, ok := w.emittedParams[paramID]; !ok {
 			w.emittedParams[paramID] = struct{}{}
-			w.result.AddNode(&basetypes.Node{
+			node := &basetypes.Node{
 				ID: paramID, Kind: basetypes.KindParam, Name: name,
 				FilePath: w.filePath, StartLine: int(p.StartPoint().Row) + 1,
 				EndLine: int(p.EndPoint().Row) + 1, Language: basetypes.LanguagePHP,
-			})
-			w.result.AddEdge(&basetypes.Edge{
+			}
+			w.result.AddNode(node)
+			edge := &basetypes.Edge{
 				From: paramID, To: w.ownerID,
 				Kind: basetypes.EdgeMemberOf, SourceFile: w.filePath, Line: int(p.StartPoint().Row) + 1,
-			})
+			}
+			w.result.AddEdge(edge)
 		}
 		w.scope.bindings[name] = []string{paramID}
 	}

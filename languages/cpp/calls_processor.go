@@ -12,5 +12,5 @@ func (h *CppHandler) ProcessCalls(root *sitter.Node, src []byte, em *basetypes.N
 	if !ok {
 		return
 	}
-	emitCppDeferredCalls(em, root, src, hc.calls, hc.nsMap)
+	h.emitCppDeferredCalls(em, root, src, hc.calls, hc.nsMap)
 }

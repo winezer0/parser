@@ -42,10 +42,11 @@ data.show()
 `)
 	filePath := "etl/job.py"
 	result := &basetypes.ExtractionResult{}
-	result.AddNode(&basetypes.Node{
+	node := &basetypes.Node{
 		ID: filePath, Kind: basetypes.KindFile, Name: filePath,
 		FilePath: filePath, StartLine: 1,
-	})
+	}
+	result.AddNode(node)
 	ok := MaybeEnrichDatabricks(filePath, filePath, src, result)
 	if !ok {
 		t.Fatal("expected Databricks enrichment")
@@ -82,10 +83,11 @@ func TestMaybeEnrichDatabricks_NotADatabricksFile(t *testing.T) {
 x = os.getenv("HOME")
 `)
 	result := &basetypes.ExtractionResult{}
-	result.AddNode(&basetypes.Node{
+	node := &basetypes.Node{
 		ID: "lib.py", Kind: basetypes.KindFile, Name: "lib.py",
 		FilePath: "lib.py", StartLine: 1,
-	})
+	}
+	result.AddNode(node)
 	ok := MaybeEnrichDatabricks("lib.py", "lib.py", src, result)
 	if ok {
 		t.Fatal("expected no enrichment for non-Databricks file")
@@ -98,10 +100,11 @@ func TestMaybeEnrichDatabricks_NoSeparators(t *testing.T) {
 data = spark.read.csv("data.csv")
 `)
 	result := &basetypes.ExtractionResult{}
-	result.AddNode(&basetypes.Node{
+	node := &basetypes.Node{
 		ID: "etl/job.py", Kind: basetypes.KindFile, Name: "etl/job.py",
 		FilePath: "etl/job.py", StartLine: 1,
-	})
+	}
+	result.AddNode(node)
 	ok := MaybeEnrichDatabricks("etl/job.py", "etl/job.py", src, result)
 	if !ok {
 		t.Fatal("expected enrichment even without COMMAND separators")

@@ -141,7 +141,7 @@ func ormTableNodeAlreadyEmitted(result *basetypes.ExtractionResult, id string) b
 	return false
 }
 
-func rewireORMTableNameOverrides(root *sitter.Node, src []byte, result *basetypes.ExtractionResult) {
+func (h *GoHandler) rewireORMTableNameOverrides(root *sitter.Node, src []byte, result *basetypes.ExtractionResult) {
 	overrides := collectGoTableNameOverrides(root, src)
 	if len(overrides) == 0 {
 		return
@@ -203,7 +203,7 @@ func collectGoTableNameOverrides(root *sitter.Node, src []byte) map[string]strin
 }
 
 func receiverTypeFromMethodNode(n *sitter.Node, src []byte) string {
-	recv := n.ChildByFieldName("receiver")
+	recv := n.ChildByFieldName(basetypes.MetaReceiver) //TODO 这个是TS固定语法 注意不要替换
 	if recv == nil {
 		return ""
 	}

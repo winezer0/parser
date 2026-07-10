@@ -9,7 +9,7 @@ import (
 // 完整 = 能定位到源码中一个具体符号，不允许信息残缺。
 // 各 NodeKind 的完整条件按其标识方式区分：
 //   - 源码坐标型：需要 filePath + startLine + name
-//   - 范围内部型：从不完整（param/local，依赖 OwnerID 定位）
+//   - 范围内部型：从不完整（param/local）
 //   - 逻辑标识型：通过 importPath/语言+名称 等逻辑字段标识
 func (t ToNode) isComplete() bool {
 	switch t.NodeKind {
@@ -47,11 +47,11 @@ func (t ToNode) isComplete() bool {
 		// 1. 有源码坐标（Node 自身视角，通过 BuildNodeID 生成）
 		// 2. 有导入路径+类型（Edge 目标视角，通过 MakeToNodeIMPORT 生成）
 		return (t.FilePath != "" && t.Name != "") ||
-			(t.Package != "" && t.ImportType != "")
+			(t.PkgName != "" && t.ImportType != "")
 	case KindBuiltin:
 		return t.Language != "" && t.Name != "" && t.Origin == OriginStd
 	case KindModule:
-		return t.Name != "" && t.Language != "" && t.Package != ""
+		return t.Name != "" && t.Language != "" && t.PkgName != ""
 	case KindGRPC:
 		return t.Name != "" && t.Method != ""
 	case KindTable, KindColumn, KindConfigKey, KindFlag, KindEvent,
@@ -103,9 +103,9 @@ func (t ToNode) EncodeToNode() string {
 
 	var b strings.Builder
 	if t.IsResolved && t.isComplete() {
-		b.WriteString("NODE")
+		b.WriteString(ResolvedNodePrefix)
 	} else {
-		b.WriteString("UNRS")
+		b.WriteString(UnresolvedNodePrefix)
 	}
 
 	line := t.StartLine
@@ -118,15 +118,15 @@ func (t ToNode) EncodeToNode() string {
 			col = -1
 		}
 	}
-	fmt.Fprintf(&b, "::[%s]::[%s]::[%s]::[%d]::[%d]",
+	fmt.Fprintf(&b, "[%s]::[%s]::[%s]::[%d]::[%d]",
 		string(t.NodeKind), t.Name,
 		ifElse(t.FilePath, ""), line, col)
 
 	if t.QualName != "" {
 		fmt.Fprintf(&b, "::[QualName:%s]", t.QualName)
 	}
-	if t.Package != "" {
-		fmt.Fprintf(&b, "::[Package:%s]", t.Package)
+	if t.PkgName != "" {
+		fmt.Fprintf(&b, "::[PkgName:%s]", t.PkgName)
 	}
 	if t.TypeName != "" {
 		fmt.Fprintf(&b, "::[TypeName:%s]", t.TypeName)
@@ -134,25 +134,16 @@ func (t ToNode) EncodeToNode() string {
 	if t.Method != "" {
 		fmt.Fprintf(&b, "::[Method:%s]", t.Method)
 	}
-	if t.OwnerID != "" {
-		fmt.Fprintf(&b, "::[OwnerID:%s]", t.OwnerID)
-	}
 	if t.ImportType != "" {
 		fmt.Fprintf(&b, "::[ImportType:%s]", t.ImportType)
 	}
 	if t.Language != "" {
 		fmt.Fprintf(&b, "::[Language:%s]", t.Language)
 	}
-	if t.RepoPrefix != "" {
-		fmt.Fprintf(&b, "::[RepoPrefix:%s]", t.RepoPrefix)
-	}
 	if t.PosIndex > 0 {
 		fmt.Fprintf(&b, "::[PosIndex:%d]", t.PosIndex)
 	}
-	if t.ScopeStart > 0 {
-		fmt.Fprintf(&b, "::[ScopeStart:%d]", t.ScopeStart)
-	}
-	if t.ArgCount != nil {
+if t.ArgCount != nil {
 		fmt.Fprintf(&b, "::[ArgCount:%d]", *t.ArgCount)
 	}
 	if t.Alias != "" {

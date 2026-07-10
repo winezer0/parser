@@ -128,23 +128,6 @@ func extractJavaDoc(node *sitter.Node, src []byte) string {
 	return ""
 }
 
-// javaPackageName 获取文件的 package 声明
-func javaPackageName(root *sitter.Node, src []byte) string {
-	for i := 0; i < int(root.NamedChildCount()); i++ {
-		c := root.NamedChild(i)
-		if c.Type() != "package_declaration" {
-			continue
-		}
-		for j := 0; j < int(c.NamedChildCount()); j++ {
-			id := c.NamedChild(j)
-			if t := id.Type(); t == "scoped_identifier" || t == "identifier" {
-				return strings.TrimSpace(id.Content(src))
-			}
-		}
-	}
-	return ""
-}
-
 // isJavaPrimitive 判断是否为 Java 原始类型
 func isJavaPrimitive(t string) bool {
 	switch t {
@@ -361,12 +344,12 @@ func (h *JavaHandler) emitAnonymousClass(m prequery.QueryResult, em *basetypes.N
 	}
 	line := def.StartLine + 1
 	name := fmt.Sprintf("%s$anon@%d", baseType, line)
-	id := basetypes.BuildNodeID(em.FilePath, line, 0, basetypes.KindType, name)
+	id := basetypes.BuildNodeID(em.FilePath, line, 0, basetypes.KindType, name, em.PkgName, "", nil)
 	if em.Seen[id] {
 		return
 	}
 	em.Seen[id] = true
-	em.AddNodeAndDefines(basetypes.KindType, name, line, def.EndLine+1, map[string]any{basetypes.MetaAnonymous: true, basetypes.MetaScopeParent: baseType}, nil)
+	em.AddNodeAndDefines(basetypes.KindType, name, line, def.StartCol, def.EndLine+1, def.EndCol, "", map[string]any{basetypes.MetaAnonymous: true, basetypes.MetaScopeParent: baseType}, nil)
 	em.Result.Edges = append(em.Result.Edges,
 		&basetypes.Edge{From: id, To: basetypes.MakeToNodeUNRESOLVED(baseType).ToNodeID(), Kind: basetypes.EdgeExtends, SourceFile: em.FilePath, Line: line, Origin: basetypes.OriginASTInferred},
 	)

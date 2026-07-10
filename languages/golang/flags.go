@@ -4,6 +4,7 @@ import (
 	"strings"
 
 	"github.com/winezer0/parser/basetypes"
+	"github.com/winezer0/parser/languages/langutils"
 	sitter "github.com/winezer0/parser/tsitter"
 )
 
@@ -61,7 +62,7 @@ func detectGoFlagCheck(callExpr *sitter.Node, method string, src []byte) (provid
 }
 
 // emitGoFlagChecks 发射功能标志节点和边
-func emitGoFlagChecks(events []goFlagEvent, callerLookup func(line int) string, em *basetypes.NodeEmitter) {
+func (h *GoHandler) emitGoFlagChecks(events []goFlagEvent, callerLookup func(line int) string, em *basetypes.NodeEmitter) {
 	if len(events) == 0 {
 		return
 	}
@@ -74,17 +75,19 @@ func emitGoFlagChecks(events []goFlagEvent, callerLookup func(line int) string, 
 		flagID := goFlagNodeID(e.provider, e.name)
 		if _, ok := seen[flagID]; !ok {
 			seen[flagID] = struct{}{}
-			em.Result.AddNode(&basetypes.Node{
+			node := &basetypes.Node{
 				ID: flagID, Kind: basetypes.KindFlag, Name: e.name,
 				FilePath: em.FilePath, Language: basetypes.LanguageGo,
 				Meta: map[string]any{basetypes.MetaProvider: e.provider, basetypes.MetaName: e.name},
-			})
+			}
+			em.Result.AddNode(node)
 		}
-		em.Result.AddEdge(&basetypes.Edge{
+		edge := &basetypes.Edge{
 			From: callerID, To: flagID, Kind: basetypes.EdgeTogglesFlag,
 			SourceFile: em.FilePath, Line: e.line, Origin: basetypes.OriginASTInferred,
 			Meta: map[string]any{basetypes.MetaOp: goFlagOpByMethod(e.method), basetypes.MetaMethod: e.method},
-		})
+		}
+		em.Result.AddEdge(edge)
 	}
 }
 
@@ -94,4 +97,13 @@ func goFlagNodeID(provider, name string) string {
 		provider = "internal"
 	}
 	return basetypes.MakeToNodeFLAG(provider, name).ToNodeID()
+}
+
+// ProcessFlags 功能标志检测
+// 实现 FlagProcessor 接口
+func (h *GoHandler) ProcessFlags(root *sitter.Node, src []byte, em *basetypes.NodeEmitter, ctx *basetypes.HandlerCtx) {
+	state, _ := basetypes.GetTyped[goQueryState](ctx, goStateKey)
+	funcRanges := langutils.BuildFuncRanges(em.Result)
+	h.emitGoFlagChecks(state.flagEvents,
+		func(line int) string { return langutils.FindEnclosingFunc(funcRanges, line) }, em)
 }

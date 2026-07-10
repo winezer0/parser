@@ -12,7 +12,7 @@ import (
 //   - EdgeReturns（返回值类型）
 //
 // 与 stampCFunctionShape（元数据填充）独立运行，互不干扰
-func emitCFunctionShapeSubGraph(ownerID string, declNode *sitter.Node, src []byte, filePath string, declLine int, result *basetypes.ExtractionResult) {
+func (h *CHandler) emitCFunctionShapeSubGraph(ownerID string, declNode *sitter.Node, src []byte, filePath string, declLine int, result *basetypes.ExtractionResult) {
 	if declNode == nil {
 		return
 	}
@@ -38,12 +38,12 @@ func emitCFunctionShapeSubGraph(ownerID string, declNode *sitter.Node, src []byt
 		if name == "" {
 			continue
 		}
-		paramID := basetypes.MakeToNodePARAM(ownerID, name, pos).ToNodeID()
+		paramID := basetypes.MakeToNodePARAM(name, pos, filePath, declLine).ToNodeID()
 		startLine := int(p.StartPoint().Row) + 1
 		if startLine == 0 {
 			startLine = declLine
 		}
-		result.AddNode(&basetypes.Node{
+		node := &basetypes.Node{
 			ID:        paramID,
 			Kind:      basetypes.KindParam,
 			Name:      name,
@@ -52,41 +52,46 @@ func emitCFunctionShapeSubGraph(ownerID string, declNode *sitter.Node, src []byt
 			EndLine:   int(p.EndPoint().Row) + 1,
 			Language:  basetypes.LanguageC,
 			Meta:      map[string]any{basetypes.MetaPosition: pos},
-		})
-		result.AddEdge(&basetypes.Edge{
+			StartCol:  int(p.StartPoint().Column), EndCol: int(p.EndPoint().Column),
+		}
+		result.AddNode(node)
+		edge := &basetypes.Edge{
 			From:       paramID,
 			To:         ownerID,
 			Kind:       basetypes.EdgeParamOf,
 			SourceFile: filePath,
 			Line:       startLine,
 			Origin:     basetypes.OriginASTResolved,
-		})
+		}
+		result.AddEdge(edge)
 		// 提取参数类型声明并发射 typed_as 边
 		if typeNode := p.ChildByFieldName("type"); typeNode != nil {
 			typeName := strings.TrimSpace(typeNode.Content(src))
 			if typeName != "" {
-				result.AddEdge(&basetypes.Edge{
+				typedAsEdge := &basetypes.Edge{
 					From:       paramID,
 					To:         basetypes.MakeToNodeUNRESOLVED(typeName).ToNodeID(),
 					Kind:       basetypes.EdgeTypedAs,
 					SourceFile: filePath,
 					Line:       startLine,
 					Origin:     basetypes.OriginASTInferred,
-				})
+				}
+				result.AddEdge(typedAsEdge)
 			}
 		}
 		pos++
 	}
 	// 发射返回类型边
 	if ret := cReturnType(declNode, src); ret != "" {
-		result.AddEdge(&basetypes.Edge{
+		edge := &basetypes.Edge{
 			From:       ownerID,
 			To:         basetypes.MakeToNodeUNRESOLVED(ret).ToNodeID(),
 			Kind:       basetypes.EdgeReturns,
 			SourceFile: filePath,
 			Line:       declLine,
 			Origin:     basetypes.OriginASTInferred,
-		})
+		}
+		result.AddEdge(edge)
 	}
 }
 

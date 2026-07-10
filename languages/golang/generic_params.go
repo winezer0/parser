@@ -12,7 +12,7 @@ import (
 //   - meta.bound: raw constraint text (e.g. "~int | ~float64")
 //
 // Union constraints (e.g. [T ~int | ~float64]) emit one typed_as edge per type.
-func emitGoGenericParamNodes(ownerID string, declNode *sitter.Node, src []byte, em *basetypes.NodeEmitter, line int) {
+func (h *GoHandler) emitGoGenericParamNodes(ownerID string, declNode *sitter.Node, src []byte, em *basetypes.NodeEmitter, line int) {
 	if declNode == nil {
 		return
 	}
@@ -33,7 +33,11 @@ func emitGoGenericParamNodes(ownerID string, declNode *sitter.Node, src []byte, 
 		if name == "" {
 			continue
 		}
-		paramID := ownerID + "#tparam:" + name
+		tn := basetypes.MakeToNodeTPARAM(em.FilePath, "", name)
+		tn.StartLine = line
+		paramID := tn.ToNodeID()
+		// TypeName not set — owner tracked via EdgeMemberOf below.
+		// StartLine (function's declaration line) ensures uniqueness.
 
 		constraints := collectGoTypeConstraints(param, src)
 		bound := extractGoTypeParamBound(param, src)
@@ -42,23 +46,25 @@ func emitGoGenericParamNodes(ownerID string, declNode *sitter.Node, src []byte, 
 		if bound != "" {
 			meta["bound"] = bound
 		}
-		em.Result.AddNode(&basetypes.Node{
+		node := &basetypes.Node{
 			ID: paramID, Kind: basetypes.KindGenericParam, Name: name,
 			FilePath: em.FilePath, StartLine: line, EndLine: line,
 			Language: basetypes.LanguageGo, Meta: meta,
-		})
-		em.Result.AddEdge(&basetypes.Edge{
+		}
+		em.Result.AddNode(node)
+		edge := &basetypes.Edge{
 			From: paramID, To: ownerID,
 			Kind: basetypes.EdgeMemberOf, SourceFile: em.FilePath, Line: line,
-		})
+		}
+		em.Result.AddEdge(edge)
 		if len(constraints) == 0 {
 			constraints = []string{basetypes.TypeNameAny}
 		}
 		for _, c := range constraints {
 			toNode := basetypes.MakeToNodeTYPE("", c, "")
-			edge := basetypes.MakeEdge(paramID, toNode, basetypes.EdgeTypedAs, em.FilePath, line)
-			edge.Origin = basetypes.OriginASTInferred
-			em.Result.AddEdge(edge)
+			typedAsEdge := basetypes.MakeEdge(paramID, toNode, basetypes.EdgeTypedAs, em.FilePath, line)
+			typedAsEdge.Origin = basetypes.OriginASTInferred
+			em.Result.AddEdge(typedAsEdge)
 		}
 	}
 }

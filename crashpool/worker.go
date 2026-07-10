@@ -21,9 +21,6 @@ import (
 func RunWorker(r io.Reader, w io.Writer) error {
 	reg := tsmgr.NewRegistry()
 	reg.RegisterAll()
-	registerWorkerGrammars(reg)
-	registerWorkerExtractorPlugins(reg)
-	registerWorkerFallbackChunkers(reg)
 	return serveWorker(reg, r, w)
 }
 

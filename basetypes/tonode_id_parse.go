@@ -13,7 +13,7 @@ func ParseToNode(to string) ToNode {
 		return ToNode{}
 	}
 
-	if strings.HasPrefix(s, ResolvedNodePrefix) || strings.HasPrefix(s, UnifiedUnresolvedMarker) {
+	if strings.HasPrefix(s, ResolvedNodePrefix) || strings.HasPrefix(s, UnresolvedNodePrefix) {
 		tn := ParseUnifiedNodeID(to)
 		if tn.Name != "" || tn.NodeKind != "" || tn.FilePath != "" {
 			return tn
@@ -28,7 +28,7 @@ func ParseUnifiedNodeID(id string) ToNode {
 	s := id
 
 	isResolved := strings.HasPrefix(s, ResolvedNodePrefix)
-	if !isResolved && !strings.HasPrefix(s, UnifiedUnresolvedMarker) {
+	if !isResolved && !strings.HasPrefix(s, UnresolvedNodePrefix) {
 		return ToNode{}
 	}
 
@@ -61,24 +61,18 @@ func ParseUnifiedNodeID(id string) ToNode {
 		switch key {
 		case "QualName":
 			tn.QualName = valStr
-		case "Package":
-			tn.Package = valStr
+		case "PkgName":
+			tn.PkgName = valStr
 		case "TypeName":
 			tn.TypeName = valStr
 		case "Method":
 			tn.Method = valStr
-		case "OwnerID":
-			tn.OwnerID = valStr
 		case "ImportType":
 			tn.ImportType = valStr
 		case "Language":
 			tn.Language = valStr
-		case "RepoPrefix":
-			tn.RepoPrefix = valStr
 		case "PosIndex":
 			tn.PosIndex = intValOrZero(valStr)
-		case "ScopeStart":
-			tn.ScopeStart = intValOrZero(valStr)
 		case "ArgCount":
 			if n := intValOrZero(valStr); valStr != "" {
 				tn.ArgCount = &n

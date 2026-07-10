@@ -43,7 +43,7 @@ PREFIX::[K]::[N]::[F]::[L]::[C]  ( [Key:value] )*
 | `ImportType` | ImportType | string | import |
 | `ImportPath` | ImportPath | string | import |
 | `Language` | Language/CodeLang | string | 跨语言调用 |
-| `RepoPrefix` | RepoPrefix | string | 跨仓库解析 |
+| `PkgName` | PkgName | string | 跨仓库解析 |
 | `PosIndex` | PosIndex | int | param（参数位置） |
 | `ScopeStart` | ScopeStart | int | local/closure（作用域行） |
 | `ArgCount` | ArgCount | int | 函数/方法（参数数量） |
@@ -211,7 +211,7 @@ func ParseUnifiedNodeID(id NodeString) ToNode {
         case "ImportType": tn.ImportType = val
         case "ImportPath": tn.ImportPath = val
         case "Language":   tn.Language = val; tn.CodeLang = val
-        case "RepoPrefix": tn.RepoPrefix = val
+        case "PkgName": tn.PkgName = val
         case "PosIndex":   tn.PosIndex = atoi(val)
         case "ScopeStart": tn.ScopeStart = atoi(val)
         case "ArgCount":
@@ -246,7 +246,7 @@ func (t ToNode) EncodeToNode() NodeString {
     if t.ImportType != "" { fmt.Fprintf(&b, "::[ImportType:%s]", t.ImportType) }
     if t.ImportPath != "" { fmt.Fprintf(&b, "::[ImportPath:%s]", t.ImportPath) }
     if t.Language   != "" { fmt.Fprintf(&b, "::[Language:%s]", t.Language) }
-    if t.RepoPrefix != "" { fmt.Fprintf(&b, "::[RepoPrefix:%s]", t.RepoPrefix) }
+    if t.PkgName != "" { fmt.Fprintf(&b, "::[PkgName:%s]", t.PkgName) }
     if t.PosIndex > 0    { fmt.Fprintf(&b, "::[PosIndex:%d]", t.PosIndex) }
     if t.ScopeStart > 0  { fmt.Fprintf(&b, "::[ScopeStart:%d]", t.ScopeStart) }
     if t.ArgCount != nil  { fmt.Fprintf(&b, "::[ArgCount:%d]", *t.ArgCount) }

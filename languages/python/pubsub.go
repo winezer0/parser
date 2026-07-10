@@ -113,7 +113,7 @@ func detectPyPubsubCall(
 		return
 	}
 	eventID := basetypes.MakeToNodeEVENT("pubsub", topic).ToString()
-	result.AddNode(&basetypes.Node{
+	node := &basetypes.Node{
 		ID: eventID, Kind: basetypes.KindEvent, Name: topic,
 		FilePath: filePath, StartLine: line, EndLine: line,
 		Language: basetypes.LanguagePython,
@@ -122,7 +122,8 @@ func detectPyPubsubCall(
 			basetypes.MetaRole:      info.role,
 			basetypes.MetaMethod:    methodName,
 		},
-	})
+	}
+	result.AddNode(node)
 	edgeKind := basetypes.EdgeEmits
 	if info.role == "subscribe" {
 		edgeKind = basetypes.EdgeListensOn

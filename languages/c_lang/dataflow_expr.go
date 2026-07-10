@@ -126,20 +126,23 @@ func cCastValue(node *sitter.Node) *sitter.Node {
 	return nil
 }
 
-func (w *cFlowWalker) ensureCLocalNode(name string, line int) string {
-	id := basetypes.MakeToNodeLOCAL(w.ownerID, name, line, w.ownerStartLine).ToNodeID()
+func (w *cFlowWalker) ensureCLocalNode(name string, line, col int) string {
+	id := basetypes.MakeToNodeLOCAL(name, line, w.filePath).ToNodeID()
 	if _, ok := w.emittedLocals[id]; ok {
 		return id
 	}
 	w.emittedLocals[id] = struct{}{}
-	w.result.AddNode(&basetypes.Node{
+	node := &basetypes.Node{
 		ID: id, Kind: basetypes.KindLocal, Name: name,
 		FilePath: w.filePath, StartLine: line, EndLine: line, Language: basetypes.LanguageC,
-	})
-	w.result.AddEdge(&basetypes.Edge{
+		StartCol: col, EndCol: col + len(name),
+	}
+	w.result.AddNode(node)
+	edge := &basetypes.Edge{
 		From: id, To: w.ownerID,
 		Kind: basetypes.EdgeMemberOf, SourceFile: w.filePath, Line: line,
-	})
+	}
+	w.result.AddEdge(edge)
 	return id
 }
 
@@ -147,10 +150,11 @@ func (w *cFlowWalker) emitCValueFlow(fromID, toID string, line int) {
 	if fromID == "" || toID == "" {
 		return
 	}
-	w.result.AddEdge(&basetypes.Edge{
+	edge := &basetypes.Edge{
 		From: fromID, To: toID,
 		Kind: basetypes.EdgeValueFlow, SourceFile: w.filePath, Line: line,
-	})
+	}
+	w.result.AddEdge(edge)
 }
 
 func (w *cFlowWalker) handleCReturnsToExpr(node *sitter.Node, localID string, line int) {
@@ -161,11 +165,12 @@ func (w *cFlowWalker) handleCReturnsToExpr(node *sitter.Node, localID string, li
 	if callee == "" {
 		return
 	}
-	w.result.AddEdge(&basetypes.Edge{
+	edge := &basetypes.Edge{
 		From: w.ownerID, To: localID,
 		Kind: basetypes.EdgeReturnsTo, SourceFile: w.filePath, Line: line,
 		Meta: map[string]any{basetypes.MetaCalleeTarget: callee},
-	})
+	}
+	w.result.AddEdge(edge)
 }
 
 func dedupeCStrings(list []string) []string {

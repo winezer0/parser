@@ -30,6 +30,10 @@ func walkClassMembers(classNode *sitter.Node, src []byte, classID string, em *ba
 	filePath := em.FilePath
 	result := em.Result
 	seenInject := make(map[string]struct{})
+	className := ""
+	if nameNode := classNode.ChildByFieldName("name"); nameNode != nil {
+		className = nameNode.Content(src)
+	}
 	walkNodes(classNode, func(n *sitter.Node) {
 		switch n.Type() {
 		case "decorator":
@@ -41,7 +45,12 @@ func walkClassMembers(classNode *sitter.Node, src []byte, classID string, em *ba
 			if nameNode == nil {
 				return
 			}
-			methodID := basetypes.BuildNodeID(filePath, int(methodNode.StartPoint().Row)+1, 0, basetypes.KindMethod, nameNode.Content(src))
+			var ac *int
+			if params := methodNode.ChildByFieldName("parameters"); params != nil {
+				v := int(params.NamedChildCount())
+				ac = &v
+			}
+			methodID := basetypes.BuildNodeID(filePath, int(methodNode.StartPoint().Row)+1, int(methodNode.StartPoint().Column), basetypes.KindMethod, nameNode.Content(src), em.PkgName, className, ac)
 			emitDispatchFromDecorator(n, src, methodID, filePath, result)
 		case "method_definition":
 			nameNode := n.ChildByFieldName("name")
@@ -145,7 +154,7 @@ func emitInjectFromDecorator(dec *sitter.Node, src []byte, classID string, fileP
 	seenInject[tok] = struct{}{}
 	toNode := basetypes.MakeToNodeSymbol(tok, basetypes.LanguageTypeScript, basetypes.KindType)
 	edge := basetypes.MakeEdge(classID, toNode, basetypes.EdgeConsumes, filePath, int(dec.StartPoint().Row)+1)
-	edge.Meta = map[string]any{basetypes.MetaDIToken: tok, "via": "@Inject"}
+	edge.Meta = map[string]any{basetypes.MetaDIToken: tok, basetypes.MetaVia: "@Inject"}
 	result.AddEdge(edge)
 }
 

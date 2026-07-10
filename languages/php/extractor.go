@@ -104,7 +104,7 @@ func phpCaptureNewExpression(node *sitter.Node, src []byte) phpDeferredCall {
 }
 
 // emitPhpCallEdges 发射 PHP 调用边
-func emitPhpCallEdges(result *basetypes.ExtractionResult, calls []phpDeferredCall, filePath string) {
+func (h *PhpHandler) emitPhpCallEdges(result *basetypes.ExtractionResult, calls []phpDeferredCall, filePath string) {
 	funcRanges := langutils.BuildFuncRanges(result)
 	for _, c := range calls {
 		callerID := langutils.FindEnclosingFunc(funcRanges, c.line)

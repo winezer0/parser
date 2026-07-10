@@ -22,7 +22,7 @@ func (w *jsFlowWalker) handleVariableDeclaration(node *sitter.Node) {
 				continue
 			}
 			line := int(nameNode.StartPoint().Row) + 1
-			localID := w.ensureLocalNode(name, line)
+			localID := w.ensureLocalNode(name, line, int(nameNode.StartPoint().Column))
 			for _, srcID := range w.exprSources(valueNode) {
 				w.emitValueFlow(srcID, localID, line)
 			}
@@ -50,7 +50,7 @@ func (w *jsFlowWalker) handleAssignment(node *sitter.Node) {
 		if ids, ok := w.scope.bindings[name]; ok && len(ids) > 0 {
 			localID = ids[0]
 		} else {
-			localID = w.ensureLocalNode(name, line)
+			localID = w.ensureLocalNode(name, line, int(left.StartPoint().Column))
 		}
 		for _, srcID := range w.exprSources(right) {
 			w.emitValueFlow(srcID, localID, line)
@@ -84,7 +84,7 @@ func (w *jsFlowWalker) handleAugmentedAssignment(node *sitter.Node) {
 		if ids, ok := w.scope.bindings[name]; ok && len(ids) > 0 {
 			localID = ids[0]
 		} else {
-			localID = w.ensureLocalNode(name, line)
+			localID = w.ensureLocalNode(name, line, int(left.StartPoint().Column))
 		}
 		for _, srcID := range append(w.exprSources(left), w.exprSources(right)...) {
 			w.emitValueFlow(srcID, localID, line)
@@ -142,13 +142,14 @@ func (w *jsFlowWalker) handleReturnStatement(node *sitter.Node) {
 		if srcID == "" {
 			continue
 		}
-		w.result.AddEdge(&basetypes.Edge{
+		edge := &basetypes.Edge{
 			From:       srcID,
 			To:         w.ownerID,
 			Kind:       basetypes.EdgeReturnsTo,
 			SourceFile: w.filePath,
 			Line:       line,
-		})
+		}
+		w.result.AddEdge(edge)
 	}
 }
 
@@ -175,7 +176,7 @@ func (w *jsFlowWalker) bindPatternSources(patternNode *sitter.Node, sourceIDs []
 		if name == "" {
 			return
 		}
-		localID := w.ensureLocalNode(name, line)
+		localID := w.ensureLocalNode(name, line, int(patternNode.StartPoint().Column))
 		for _, srcID := range sourceIDs {
 			w.emitValueFlow(srcID, localID, line)
 		}
@@ -201,7 +202,7 @@ func (w *jsFlowWalker) emitReturnsToPattern(patternNode, callNode *sitter.Node, 
 		if name == "" {
 			return
 		}
-		localID := w.ensureLocalNode(name, line)
+		localID := w.ensureLocalNode(name, line, int(patternNode.StartPoint().Column))
 		w.scope.bindings[name] = []string{localID}
 		w.emitReturnsTo(callNode, localID, line)
 	case "array_pattern", "object_pattern":

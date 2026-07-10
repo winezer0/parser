@@ -121,7 +121,7 @@ func emitAspNetActionAttr(attrList *sitter.Node, methodNode *sitter.Node, src []
 		}
 
 		meta := map[string]any{
-			"via":                    "aspnet.action",
+			basetypes.MetaVia:        "aspnet.action",
 			basetypes.MetaHTTPMethod: httpMethod,
 			basetypes.MetaHandler:    methodName,
 			"controller":             className,
@@ -130,7 +130,9 @@ func emitAspNetActionAttr(attrList *sitter.Node, methodNode *sitter.Node, src []
 			meta[basetypes.MetaRoutePath] = routePath
 		}
 
-		result.AddEdge(basetypes.MakeEdgeWithMeta(callerID, basetypes.ToNode{Name: methodName, Language: basetypes.LanguageCSharp, NodeKind: basetypes.KindMethod, IsResolved: false}, basetypes.EdgeCalls, filePath, line, meta))
+		toNode := basetypes.ToNode{Name: methodName, Language: basetypes.LanguageCSharp, NodeKind: basetypes.KindMethod, IsResolved: false}
+		edge := basetypes.MakeEdgeWithMeta(callerID, toNode, basetypes.EdgeCalls, filePath, line, meta)
+		result.AddEdge(edge)
 	}
 }
 

@@ -61,14 +61,15 @@ func emitPyCeleryTasks(events []celeryTaskEvent, em *basetypes.NodeEmitter) {
 			},
 		}
 		em.Result.AddNode(taskNode)
-		em.Result.AddEdge(&basetypes.Edge{
+		edge := &basetypes.Edge{
 			From:       em.FileID,
 			To:         taskNode.ID,
 			Kind:       basetypes.EdgeDefines,
 			SourceFile: em.FilePath,
 			Line:       e.line,
 			Origin:     basetypes.OriginASTInferred,
-		})
+		}
+		em.Result.AddEdge(edge)
 	}
 }
 

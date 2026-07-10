@@ -2,37 +2,38 @@
 
 // MakeToNodeFUNC 创建已解析的函数类型 ToNode
 func MakeToNodeFUNC(filePath, name, pkg string) ToNode {
-	return ToNode{NodeKind: KindFunction, FilePath: filePath, Name: name, Package: pkg, IsResolved: true}
+	return ToNode{NodeKind: KindFunction, FilePath: filePath, Name: name, PkgName: pkg, IsResolved: true}
 }
 
 // MakeToNodeTYPE 创建已解析的类型/类 ToNode
 func MakeToNodeTYPE(filePath, name, pkg string) ToNode {
-	return ToNode{NodeKind: KindType, FilePath: filePath, Name: name, Package: pkg, IsResolved: true}
+	return ToNode{NodeKind: KindType, FilePath: filePath, Name: name, PkgName: pkg, IsResolved: true}
 }
 
 // MakeToNodeMETH 创建已解析的方法 ToNode
 func MakeToNodeMETH(filePath, typeName, method, pkg string) ToNode {
-	return ToNode{NodeKind: KindMethod, FilePath: filePath, TypeName: typeName, Method: method, Package: pkg, IsResolved: true}
+	return ToNode{NodeKind: KindMethod, FilePath: filePath, TypeName: typeName, Method: method, PkgName: pkg, IsResolved: true}
 }
 
 // MakeToNodeFIELD 创建已解析的字段 ToNode
 func MakeToNodeFIELD(filePath, typeName, name, pkg string) ToNode {
-	return ToNode{NodeKind: KindField, FilePath: filePath, TypeName: typeName, Name: name, Package: pkg, IsResolved: true}
+	return ToNode{NodeKind: KindField, FilePath: filePath, TypeName: typeName, Name: name, PkgName: pkg, IsResolved: true}
 }
 
-// MakeToNodePARAM 创建参数 ToNode（unresolved，通过 OwnerID 定位）
-func MakeToNodePARAM(ownerID string, name string, posIndex int) ToNode {
-	return ToNode{NodeKind: KindParam, OwnerID: ownerID, Name: name, PosIndex: posIndex, IsResolved: false}
+// MakeToNodePARAM 创建参数 ToNode（unresolved）
+// filePath 和 startLine 用于生成唯一 ID，不改变 isComplete 行为
+func MakeToNodePARAM(name string, posIndex int, filePath string, startLine int) ToNode {
+	return ToNode{NodeKind: KindParam, Name: name, PosIndex: posIndex, FilePath: filePath, StartLine: startLine, IsResolved: false}
 }
 
 // MakeToNodeIMPORT 创建已解析的导入 ToNode
 func MakeToNodeIMPORT(importPath, name, importType string) ToNode {
-	return ToNode{NodeKind: KindImport, Package: importPath, Name: name, ImportType: importType, IsResolved: true}
+	return ToNode{NodeKind: KindImport, PkgName: importPath, Name: name, ImportType: importType, IsResolved: true}
 }
 
 // MakeToNodeIMPORTWithAlias 创建已解析的带别名导入 ToNode
 func MakeToNodeIMPORTWithAlias(importPath, name, importType, alias string) ToNode {
-	return ToNode{NodeKind: KindImport, Package: importPath, Name: name, ImportType: importType, Alias: alias, IsResolved: true}
+	return ToNode{NodeKind: KindImport, PkgName: importPath, Name: name, ImportType: importType, Alias: alias, IsResolved: true}
 }
 
 // MakeToNodeFILE 创建已解析的文件 ToNode
@@ -42,7 +43,7 @@ func MakeToNodeFILE(filePath, name string) ToNode {
 
 // MakeToNodeVARI 创建已解析的变量 ToNode
 func MakeToNodeVARI(filePath, name, pkg string) ToNode {
-	return ToNode{NodeKind: KindVariable, FilePath: filePath, Name: name, Package: pkg, IsResolved: true}
+	return ToNode{NodeKind: KindVariable, FilePath: filePath, Name: name, PkgName: pkg, IsResolved: true}
 }
 
 // MakeToNodeBUILTIN 创建内置符号 ToNode
@@ -51,8 +52,9 @@ func MakeToNodeBUILTIN(language, name string) ToNode {
 }
 
 // MakeToNodeLOCAL 创建局部变量 ToNode（数据流）
-func MakeToNodeLOCAL(ownerID string, name string, startLine, scopeStart int) ToNode {
-	return ToNode{NodeKind: KindLocal, OwnerID: ownerID, Name: name, StartLine: startLine, ScopeStart: scopeStart, IsResolved: false}
+// filePath 用于生成唯一 ID，不改变 isComplete 行为
+func MakeToNodeLOCAL(name string, startLine int, filePath string) ToNode {
+	return ToNode{NodeKind: KindLocal, Name: name, StartLine: startLine, FilePath: filePath, IsResolved: false}
 }
 
 // MakeToNodeTPARAM 创建已解析的泛型参数 ToNode
@@ -67,22 +69,22 @@ func MakeToNodeCLOSURE(filePath, name, typeName string, startLine int) ToNode {
 
 // MakeToNodeGRPC 创建已解析的 gRPC 方法 ToNode
 func MakeToNodeGRPC(service, method, pkg string) ToNode {
-	return ToNode{NodeKind: KindGRPC, Name: service, Method: method, Package: pkg, Origin: OriginRpc, IsResolved: true}
+	return ToNode{NodeKind: KindGRPC, Name: service, Method: method, PkgName: pkg, Origin: OriginRpc, IsResolved: true}
 }
 
-// MakeToNodeBASE 创建已解析的基础库 ToNode
+// MakeToNodeBASE 创建已解析的基础库 ToNode（外部函数/基础类型符号）
 func MakeToNodeBASE(language, name, pkg string) ToNode {
-	return ToNode{Language: language, Name: name, Package: pkg, Origin: OriginStd, IsResolved: true}
+	return ToNode{NodeKind: KindFunction, Language: language, Name: name, PkgName: pkg, Origin: OriginStd, IsResolved: true}
 }
 
 // MakeToNodeMODULE 创建已解析的外部模块 ToNode
 func MakeToNodeMODULE(language, name, pkg, version string) ToNode {
-	return ToNode{NodeKind: KindModule, Language: language, Name: name, Package: pkg, Version: version, Origin: OriginExt, IsResolved: true}
+	return ToNode{NodeKind: KindModule, Language: language, Name: name, PkgName: pkg, Version: version, Origin: OriginExt, IsResolved: true}
 }
 
 // MakeToNodeDB 创建已解析的数据库表 ToNode
 func MakeToNodeDB(name, pkg string) ToNode {
-	return ToNode{NodeKind: KindTable, Name: name, Package: pkg, IsResolved: true}
+	return ToNode{NodeKind: KindTable, Name: name, PkgName: pkg, IsResolved: true}
 }
 
 // MakeToNodeCFG 创建已解析的配置键 ToNode
@@ -107,7 +109,7 @@ func MakeToNodeTODO(filePath string, startLine int) ToNode {
 
 // MakeToNodeK8S 创建已解析的 K8s 资源 ToNode
 func MakeToNodeK8S(language, name, pkg string) ToNode {
-	return ToNode{NodeKind: KindResource, Language: language, Name: name, Package: pkg, IsResolved: true}
+	return ToNode{NodeKind: KindResource, Language: language, Name: name, PkgName: pkg, IsResolved: true}
 }
 
 // MakeToNodeIMAGE 创建已解析的容器镜像 ToNode
@@ -212,7 +214,7 @@ func MakeToNodeTHIS(name string) ToNode {
 
 // MakeToNodeImport 构建 JS/TS 等语言的未解析导入目标节点。
 func MakeToNodeImport(path string, language string, importType string) ToNode {
-	return ToNode{NodeKind: KindImport, Package: path, Name: path, ImportType: importType, Language: language, IsResolved: false}
+	return ToNode{NodeKind: KindImport, PkgName: path, Name: path, ImportType: importType, Language: language, IsResolved: false}
 }
 
 // MakeToNodeSymbol 构建未解析的普通符号目标节点。

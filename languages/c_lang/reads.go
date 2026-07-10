@@ -6,7 +6,7 @@ import (
 )
 
 // cEmitFieldReads 从延迟的字段表达式（读取上下文）中发射读边
-func cEmitFieldReads(filePath string, result *basetypes.ExtractionResult, exprs []cDeferredFieldExpr, funcRanges []funcRange, tenv map[string]map[string]string) {
+func (h *CHandler) cEmitFieldReads(filePath string, result *basetypes.ExtractionResult, exprs []cDeferredFieldExpr, funcRanges []funcRange, tenv map[string]map[string]string) {
 	for _, expr := range exprs {
 		if expr.isWrite {
 			continue
@@ -15,12 +15,12 @@ func cEmitFieldReads(filePath string, result *basetypes.ExtractionResult, exprs 
 		if callerID == "" {
 			continue
 		}
-		receiverType := cResolveReceiver(expr.argName, callerID, tenv)
+		receiverType := h.cResolveReceiver(expr.argName, callerID, tenv)
 		edge := &basetypes.Edge{
 			Kind: basetypes.EdgeReads, SourceFile: filePath, Line: expr.line,
 			From: callerID,
 		}
-		if resolvedID := cResolveFieldID(filePath, receiverType, expr.name, result); resolvedID != "" {
+		if resolvedID := h.cResolveFieldID(filePath, receiverType, expr.name, result); resolvedID != "" {
 			edge.To = resolvedID
 		} else {
 			toNode := basetypes.MakeToNodeSymbol(receiverType+"."+expr.name, "c", basetypes.KindField)

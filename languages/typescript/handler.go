@@ -25,7 +25,7 @@ type tsHandlerContext struct {
 const tsCtxKey = "tsHandlerContext"
 
 // TSHandler TypeScript 语言 NodeHandler 实现
-// 实现 NodeHandler + GrammarRouter + DataflowProcessor + ClosureProcessor + CallProcessor + SQLProcessor
+// 实现 NodeHandler + GrammarRouter + DataflowProcessor + ClosureProcessor + CallProcessor + FrameworkProcessor
 type TSHandler struct {
 	tsQAll  *prequery.PreparedQuery
 	tsxQAll *prequery.PreparedQuery
@@ -67,6 +67,8 @@ func (h *TSHandler) ExtractNodes(root *tsitter.Node, src []byte, em *basetypes.N
 		qAll = h.tsxQAll
 	}
 
+	em.PkgName = langutils.DerivePackageName(em.FilePath, em.Language, root, src)
+
 	imports := make(map[string]string)
 	arrowNames := make(map[string]bool)
 	tenv := make(typeEnv)
@@ -90,10 +92,11 @@ func (h *TSHandler) ExtractNodes(root *tsitter.Node, src []byte, em *basetypes.N
 			h.emitArrowField(m, em, src)
 
 		case m.Captures["class.def"] != nil:
+			className := m.Captures["class.name"].Text
 			classID := h.emitClass(m, em, src)
 			def := m.Captures["class.def"]
 			if def.Node != nil && classID != "" {
-				classCarries = append(classCarries, classCarry{node: def.Node, id: classID})
+				classCarries = append(classCarries, classCarry{node: def.Node, id: classID, name: className})
 				emitTSAnnotationEdges(classDecorators(def.Node), classID, em, src, annotationSeen)
 			}
 
@@ -184,7 +187,7 @@ func (h *TSHandler) ExtractNodes(root *tsitter.Node, src []byte, em *basetypes.N
 	})
 }
 
-// ProcessDataflow 发射数据流边、JSX 组件渲染边及框架模板通道
+// ProcessDataflow 发射数据流边及框架模板通道
 func (h *TSHandler) ProcessDataflow(root *tsitter.Node, src []byte, em *basetypes.NodeEmitter, ctx *basetypes.HandlerCtx) {
 	hc, ok := basetypes.GetTyped[tsHandlerContext](ctx, tsCtxKey)
 	if !ok {
@@ -199,19 +202,6 @@ func (h *TSHandler) ProcessDataflow(root *tsitter.Node, src []byte, em *basetype
 	}
 
 	emitTSDataflow(em, root, src)
-
-	for _, n := range em.Result.Nodes {
-		if n.Kind != basetypes.KindFunction && n.Kind != basetypes.KindMethod {
-			continue
-		}
-		if n.FilePath != em.FilePath {
-			continue
-		}
-		body := tsFuncBody(n, root, src)
-		if body != nil {
-			emitJSXRenderEdges(n.ID, body, src, em)
-		}
-	}
 
 	langutils.ApplyFrameworkTemplatePasses(src, em.FilePath, em.FileID, basetypes.LanguageTypeScript, em.Result)
 
@@ -230,6 +220,34 @@ func (h *TSHandler) ProcessClosures(root *tsitter.Node, src []byte, em *basetype
 		body := tsFuncBody(n, root, src)
 		if body != nil {
 			emitTSClosureNodes(n.ID, n.StartLine, body, src, em)
+		}
+	}
+}
+
+// ProcessFramework P2 框架语义检测：ORM 模型边 + JSX 渲染边
+// 实现 FrameworkProcessor 接口
+func (h *TSHandler) ProcessFramework(root *tsitter.Node, src []byte, em *basetypes.NodeEmitter, ctx *basetypes.HandlerCtx) {
+	hc, ok := basetypes.GetTyped[tsHandlerContext](ctx, tsCtxKey)
+	if !ok {
+		return
+	}
+
+	// ORM 模型检测（从 P0 classCarries 驱动）
+	for _, cc := range hc.classCarries {
+		detectTypeScriptORMModel(cc.node, src, cc.id, cc.name, em.FilePath, em.Result)
+	}
+
+	// JSX 渲染边发射
+	for _, n := range em.Result.Nodes {
+		if n.Kind != basetypes.KindFunction && n.Kind != basetypes.KindMethod {
+			continue
+		}
+		if n.FilePath != em.FilePath {
+			continue
+		}
+		body := tsFuncBody(n, root, src)
+		if body != nil {
+			emitJSXRenderEdges(n.ID, body, src, em)
 		}
 	}
 }

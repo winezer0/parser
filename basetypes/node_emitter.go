@@ -1,11 +1,12 @@
 ﻿package basetypes
 
-// NodeEmitter 节点/边发射辅助器，消除各语言提取器中重复的 Node 构造 + 边创建代码
+// NodeEmitter 节点/边发射辅助器，消除各语言提取器中重复的 Node 构造 + 边创建代码  //需要进一步实现调用
 // 使用方式：各语言 Extract() 中创建 NodeEmitter 实例，传入所有 emitXxx 函数
 type NodeEmitter struct {
 	FilePath string // 当前文件路径
 	FileID   string // 文件节点 ID
 	Language string // 语言标识（"go"/"python"/"csharp"...）
+	PkgName  string // 代码级包名（由语言提取器在 ExtractNodes 中设置）
 	Result   *ExtractionResult
 	Seen     map[string]bool // 文件级去重映射
 }
@@ -20,23 +21,27 @@ func NewNodeEmitter(filePath string, fileID string, language string, result *Ext
 }
 
 // AddNode 创建并添加一个节点
-// 自动完成：BuildNodeID + 计算 UID + 填充 Language/FilePath
-// 等价于：
-//
-//	id := BuildNodeID(filePath, startLine, 0, kind, name)
-//	result.AddNode(&Node{
-//	    ID: id, UID: md5(...), Kind: kind, Name: name,
-//	    FilePath: filePath, StartLine: startLine, EndLine: endLine,
-//	    Language: language,
-//	})
-func (e *NodeEmitter) AddNode(kind NodeKind, name string, startLine, endLine int, meta map[string]any, argCount *int) string {
-	id := BuildNodeID(e.FilePath, startLine, 0, kind, name)
-	n := &Node{
-		ID: id, Kind: kind, Name: name,
-		FilePath: e.FilePath, StartLine: startLine, EndLine: endLine,
-		Language: e.Language, Meta: meta, ArgCount: argCount,
+// 自动完成：BuildNodeID + 填充 PkgName/TypeName/QualName/Language/FilePath/StartCol/EndCol
+func (e *NodeEmitter) AddNode(kind NodeKind, name string, startLine, startCol, endLine, endCol int, typeName string, meta map[string]any, argCount *int) string {
+	id := BuildNodeID(e.FilePath, startLine, startCol, kind, name, e.PkgName, typeName, argCount)
+	node := &Node{
+		ID:        id,
+		Kind:      kind,
+		Name:      name,
+		FilePath:  e.FilePath,
+		StartLine: startLine,
+		StartCol:  startCol,
+		EndLine:   endLine,
+		EndCol:    endCol,
+		Language:  e.Language,
+		Meta:      meta,
+		ArgCount:  argCount,
+		PkgName:   e.PkgName,
+		TypeName:  typeName,
 	}
-	e.Result.AddNode(n)
+	node.UpdateQualName(name, kind)
+
+	e.Result.AddNode(node)
 	return id
 }
 
@@ -49,8 +54,8 @@ func (e *NodeEmitter) AddDefinesEdge(nodeID string, line int) {
 
 // AddNodeAndDefines 一步完成 AddNode + AddDefinesEdge（最常见的组合模式）
 // 适用场景：function/method/type/var/const 等顶层声明的发射
-func (e *NodeEmitter) AddNodeAndDefines(kind NodeKind, name string, startLine, endLine int, meta map[string]any, argCount *int) string {
-	id := e.AddNode(kind, name, startLine, endLine, meta, argCount)
+func (e *NodeEmitter) AddNodeAndDefines(kind NodeKind, name string, startLine, startCol, endLine, endCol int, typeName string, meta map[string]any, argCount *int) string {
+	id := e.AddNode(kind, name, startLine, startCol, endLine, endCol, typeName, meta, argCount)
 	e.AddDefinesEdge(id, startLine)
 	return id
 }
@@ -82,11 +87,11 @@ func (e *NodeEmitter) AddEdge(from string, to ToNode, kind EdgeKind, line int) {
 }
 
 // AddNodeWithMeta 创建节点并附加元数据（便捷版）
-func (e *NodeEmitter) AddNodeWithMeta(kind NodeKind, name string, startLine, endLine int, meta map[string]any) string {
+func (e *NodeEmitter) AddNodeWithMeta(kind NodeKind, name string, startLine, startCol, endLine, endCol int, typeName string, meta map[string]any) string {
 	if meta == nil {
 		meta = make(map[string]any)
 	}
-	return e.AddNode(kind, name, startLine, endLine, meta, nil)
+	return e.AddNode(kind, name, startLine, startCol, endLine, endCol, typeName, meta, nil)
 }
 
 // DupeKey 生成文件级去重键（filePath::name）

@@ -173,7 +173,7 @@ func jsStringLiteralFieldName(node *sitter.Node, src []byte) string {
 	return ""
 }
 
-func (w *jsFlowWalker) ensureParamNode(paramID, name string, line int) {
+func (w *jsFlowWalker) ensureParamNode(paramID, name string, line, col int) {
 	for _, node := range w.result.Nodes {
 		if node.ID == paramID {
 			return
@@ -186,7 +186,9 @@ func (w *jsFlowWalker) ensureParamNode(paramID, name string, line int) {
 		Name:      name,
 		FilePath:  w.filePath,
 		StartLine: line,
+		StartCol:  col,
 		EndLine:   line,
+		EndCol:    col + len(name),
 		Language:  basetypes.LanguageJavaScript,
 	}
 	w.result.AddNode(node)
@@ -195,8 +197,9 @@ func (w *jsFlowWalker) ensureParamNode(paramID, name string, line int) {
 	w.result.AddEdge(edge)
 }
 
-func (w *jsFlowWalker) ensureLocalNode(name string, line int) string {
-	id := jsLocalNodeID(w.ownerID, name, line, w.ownerStartLine)
+//TODO 完善 ensureLocalNode 的列值传递
+func (w *jsFlowWalker) ensureLocalNode(name string, line, col int) string {
+	id := jsLocalNodeID(name, line, w.filePath)
 	if _, ok := w.emittedLocals[id]; ok {
 		return id
 	}
@@ -207,7 +210,9 @@ func (w *jsFlowWalker) ensureLocalNode(name string, line int) string {
 		Name:      name,
 		FilePath:  w.filePath,
 		StartLine: line,
+		StartCol:  col,
 		EndLine:   line,
+		EndCol:    col + len(name),
 		Language:  basetypes.LanguageJavaScript,
 	}
 	w.result.AddNode(node)

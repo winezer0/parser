@@ -16,9 +16,8 @@ import (
 // 无需为每种语言单独编写查询规则，即可完成基础代码签名提取；
 // 若该启发式规则识别效果不佳，可上游补充 tags.scm 脚本，或在内部目录为该语言单独实现定制解析器
 func (e *Extractor) extractByWalker(
-	root *sitter.Node, src []byte, filePath string, fileNode *basetypes.Node, result *basetypes.ExtractionResult,
+	root *sitter.Node, src []byte, em *basetypes.NodeEmitter,
 ) {
-	seen := make(map[string]bool)
 	var containerStack []string
 	var funcStack []string
 
@@ -31,17 +30,13 @@ func (e *Extractor) extractByWalker(
 		// 第一优先级：调用表达式检测（必须在 classifyKind 之前，防止 method_invocation 等被误分类为定义）
 		if isCallLikeNode(n.Type()) {
 			if callName := extractCallName(n, src); callName != "" {
-				callerID := fileNode.ID
+				callerID := em.FileID
 				if len(funcStack) > 0 {
 					callerID = funcStack[len(funcStack)-1]
 				}
 				// 跳过自调用（递归）
 				if parseNodeName(callerID) != callName {
-					result.AddEdge(&basetypes.Edge{
-						From: callerID, To: basetypes.MakeToNodeUNRESOLVED(callName).ToNodeID(),
-						Kind: basetypes.EdgeCalls, SourceFile: filePath,
-						Line: int(n.StartPoint().Row) + 1,
-					})
+					em.AddCallUnresolved(callerID, basetypes.MakeToNodeUNRESOLVED(callName), int(n.StartPoint().Row)+1)
 				}
 			}
 			// 不 return：继续递归子节点以捕获嵌套调用
@@ -52,7 +47,7 @@ func (e *Extractor) extractByWalker(
 			}
 
 			if name := nodeName(n, src); name != "" {
-				id := e.emitWalkerNode(filePath, fileNode, kind, name, n, seen, result)
+				id := e.emitWalkerNode(em, kind, name, n)
 				if id == "" {
 					return
 				}
@@ -66,11 +61,7 @@ func (e *Extractor) extractByWalker(
 					containerStack = append(containerStack, id)
 					defer func() { containerStack = containerStack[:len(containerStack)-1] }()
 				} else if len(containerStack) > 0 && isMemberKindWalker(kind) {
-					result.AddEdge(&basetypes.Edge{
-						From: id, To: containerStack[len(containerStack)-1],
-						Kind: basetypes.EdgeMemberOf, SourceFile: filePath,
-						Line: int(n.StartPoint().Row) + 1,
-					})
+					em.AddMemberOfEdge(id, containerStack[len(containerStack)-1], int(n.StartPoint().Row)+1)
 				}
 			}
 		}
@@ -178,24 +169,13 @@ func extractImportPathWalker(n *sitter.Node, src []byte) string {
 }
 
 // emitImportEdgeWalker 生成导入节点及对应的 EdgeImports + EdgeContains 边
-func emitImportEdgeWalker(filePath string, fileNode *basetypes.Node, importPath string, n *sitter.Node, result *basetypes.ExtractionResult) {
+func emitImportEdgeWalker(em *basetypes.NodeEmitter, importPath string, n *sitter.Node) {
 	startLine := int(n.StartPoint().Row) + 1
 	endLine := int(n.EndPoint().Row) + 1
 
-	id := basetypes.BuildNodeID(filePath, startLine, 0, basetypes.KindImport, importPath)
-	importNode := &basetypes.Node{
-		ID: id, Kind: basetypes.KindImport, Name: importPath,
-		FilePath: filePath, StartLine: startLine, EndLine: endLine,
-	}
-	result.AddNode(importNode)
-	result.AddEdge(&basetypes.Edge{
-		From: fileNode.ID, To: id, Kind: basetypes.EdgeImports,
-		SourceFile: filePath, Line: startLine,
-	})
-	result.AddEdge(&basetypes.Edge{
-		From: fileNode.ID, To: id, Kind: basetypes.EdgeContains,
-		SourceFile: filePath, Line: startLine,
-	})
+	id := em.AddNode(basetypes.KindImport, importPath, startLine, 0, endLine, 0, "", nil, nil)
+	em.AddEdge(em.FileID, basetypes.ToNode{ID: id, IsResolved: true}, basetypes.EdgeImports, startLine)
+	em.AddEdge(em.FileID, basetypes.ToNode{ID: id, IsResolved: true}, basetypes.EdgeContains, startLine)
 }
 
 // emitWalkerNode 是适配语法树遍历模式的节点生成方法
@@ -203,29 +183,17 @@ func emitImportEdgeWalker(filePath string, fileNode *basetypes.Node, importPath 
 // 该方法直接使用原生 sitter.Node 获取位置信息，而非查询捕获节点 CapturedNode
 // 返回生成的节点 ID；节点被去重时返回空字符串
 func (e *Extractor) emitWalkerNode(
-	filePath string, fileNode *basetypes.Node, kind basetypes.NodeKind, name string,
-	n *sitter.Node, seen map[string]bool, result *basetypes.ExtractionResult,
+	em *basetypes.NodeEmitter, kind basetypes.NodeKind, name string,
+	n *sitter.Node,
 ) string {
 	startLine := int(n.StartPoint().Row) + 1
 	endLine := int(n.EndPoint().Row) + 1
 
-	id := basetypes.BuildNodeID(filePath, startLine, 0, kind, name)
-	seenKey := filePath + "::" + name
-	if seen[seenKey] {
+	if !em.TryAdd(em.DupeKey(name)) {
 		return ""
 	}
-	seen[seenKey] = true
 
-	result.AddNode(&basetypes.Node{
-		ID: id, Kind: kind, Name: name,
-		FilePath: filePath, StartLine: startLine, EndLine: endLine,
-		Language: e.language,
-	})
-	result.AddEdge(&basetypes.Edge{
-		From: fileNode.ID, To: id, Kind: basetypes.EdgeDefines,
-		SourceFile: filePath, Line: startLine,
-	})
-	return id
+	return em.AddNodeAndDefines(kind, name, startLine, 0, endLine, 0, "", nil, nil)
 }
 
 // classifyKind 将 Tree-sitter 原生节点类型名，映射为系统标准图节点类型 graph.NodeKind

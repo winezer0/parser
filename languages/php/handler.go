@@ -2,6 +2,7 @@ package php
 
 import (
 	"github.com/winezer0/parser/basetypes"
+	"github.com/winezer0/parser/languages/langutils"
 	"github.com/winezer0/parser/prequery"
 	"github.com/winezer0/parser/tsitter"
 	"github.com/winezer0/parser/tsitter/php"
@@ -37,6 +38,7 @@ func (h *PhpHandler) Grammar() *tsitter.Language { return php.GetLanguage() }
 
 // ExtractNodes 从 PHP AST 中提取节点和边（P0）
 func (h *PhpHandler) ExtractNodes(root *tsitter.Node, src []byte, em *basetypes.NodeEmitter, ctx *basetypes.HandlerCtx) {
+	em.PkgName = langutils.DerivePackageName(em.FilePath, em.Language, root, src)
 	var calls []phpDeferredCall
 	var propExprs []phpDeferredPropExpr
 
@@ -85,16 +87,16 @@ func (h *PhpHandler) ProcessDataflow(root *tsitter.Node, src []byte, em *basetyp
 	if !ok {
 		return
 	}
-	emitPhpDataflow(root, em.FilePath, src, em.Result)
+	h.emitPhpDataflow(root, em.FilePath, src, em.Result)
 
 	tenv := phpBuildTypeEnv(root, src)
-	phpEmitFieldReads(em.FilePath, em.Result, hc.propExprs, tenv)
-	phpEmitFieldWrites(em.FilePath, em.Result, hc.propExprs, tenv)
+	h.phpEmitFieldReads(em.FilePath, em.Result, hc.propExprs, tenv)
+	h.phpEmitFieldWrites(em.FilePath, em.Result, hc.propExprs, tenv)
 }
 
 // ProcessFramework 处理 Symfony Doctrine 实体框架语义
 func (h *PhpHandler) ProcessFramework(root *tsitter.Node, src []byte, em *basetypes.NodeEmitter, ctx *basetypes.HandlerCtx) {
-	emitSymfonyDoctrineEntities(root, src, em.FilePath, em.Result)
+	h.emitSymfonyDoctrineEntities(root, src, em.FilePath, em.Result)
 }
 
 // ProcessClosures 遍历函数/方法体发射闭包捕获节点与边
@@ -108,7 +110,7 @@ func (h *PhpHandler) ProcessClosures(root *tsitter.Node, src []byte, em *basetyp
 		}
 		body := phpFuncBody(n, root, src)
 		if body != nil {
-			emitPhpClosureNodes(n.ID, n.StartLine, body, src, em.FilePath, em.Result)
+			h.emitPhpClosureNodes(n.ID, n.StartLine, body, src, em.FilePath, em.Result)
 		}
 	}
 }
@@ -125,10 +127,10 @@ func (h *PhpHandler) extractClassQuery(m prequery.QueryResult, src []byte, em *b
 		return
 	}
 	meta := map[string]any{basetypes.MetaVisibility: "public", basetypes.MetaKind: "class"}
-	id := em.AddNodeAndDefines(basetypes.KindType, name, int(node.StartPoint().Row)+1, int(node.EndPoint().Row)+1, meta, nil)
+	id := em.AddNodeAndDefines(basetypes.KindType, name, int(node.StartPoint().Row)+1, int(node.StartPoint().Column), int(node.EndPoint().Row)+1, int(node.EndPoint().Column), "", meta, nil)
 	attrs := collectPHPAttributes(node, src)
-	emitPHPAttributeEdges(attrs, id, em.FilePath, em.Result)
-	emitPHPAttributeSemanticEdges(attrs, id, em.FilePath, em.Result)
+	h.emitPHPAttributeEdges(attrs, id, em.FilePath, em.Result)
+	h.emitPHPAttributeSemanticEdges(attrs, id, em.FilePath, em.Result)
 	h.extractPhpExtends(node, src, em.FilePath, id, em.Result)
 	h.extractPhpImplements(node, src, em.FilePath, id, em.Result)
 	var methodNodes map[string]*tsitter.Node
@@ -151,10 +153,10 @@ func (h *PhpHandler) extractFunctionNode(node *tsitter.Node, src []byte, em *bas
 	}
 	startLine := int(node.StartPoint().Row) + 1
 	endLine := int(node.EndPoint().Row) + 1
-	id := em.AddNode(basetypes.KindFunction, name, startLine, endLine, nil, nil)
+	id := em.AddNode(basetypes.KindFunction, name, startLine, int(node.StartPoint().Column), endLine, int(node.EndPoint().Column), "", nil, nil)
 	funcNode := em.Result.Nodes[len(em.Result.Nodes)-1]
-	emitPHPFunctionShape(node, src, funcNode)
-	emitPHPDocCallableTypeEdges(node, src, em.FilePath, id, em.Result)
+	h.emitPHPFunctionShape(node, src, funcNode)
+	h.emitPHPDocCallableTypeEdges(node, src, em.FilePath, id, em.Result)
 	em.AddDefinesEdge(id, startLine)
-	emitPHPFunctionShapeSubGraph(id, node, src, em.FilePath, startLine, em.Result)
+	h.emitPHPFunctionShapeSubGraph(id, node, src, em.FilePath, startLine, em.Result)
 }

@@ -4,6 +4,7 @@ import (
 	"strings"
 
 	"github.com/winezer0/parser/basetypes"
+	"github.com/winezer0/parser/languages/langutils"
 	sitter "github.com/winezer0/parser/tsitter"
 )
 
@@ -50,7 +51,7 @@ func detectGoLogEvent(callExpr *sitter.Node, method string, src []byte) (string,
 }
 
 // emitGoObservabilityEvents 发射日志事件节点和 EdgeEmits 边
-func emitGoObservabilityEvents(events []goObservabilityEvent, callerLookup func(line int) string, em *basetypes.NodeEmitter) {
+func (h *GoHandler) emitGoObservabilityEvents(events []goObservabilityEvent, callerLookup func(line int) string, em *basetypes.NodeEmitter) {
 	if len(events) == 0 {
 		return
 	}
@@ -63,21 +64,32 @@ func emitGoObservabilityEvents(events []goObservabilityEvent, callerLookup func(
 		eventID := goEventNodeID(e.name)
 		if _, ok := seen[eventID]; !ok {
 			seen[eventID] = struct{}{}
-			em.Result.AddNode(&basetypes.Node{
+			node := &basetypes.Node{
 				ID: eventID, Kind: basetypes.KindEvent, Name: e.name,
 				FilePath: em.FilePath, Language: basetypes.LanguageGo,
 				Meta: map[string]any{basetypes.MetaEventKind: "log", basetypes.MetaName: e.name},
-			})
+			}
+			em.Result.AddNode(node)
 		}
-		em.Result.AddEdge(&basetypes.Edge{
+		edge := &basetypes.Edge{
 			From: callerID, To: eventID, Kind: basetypes.EdgeEmits,
 			SourceFile: em.FilePath, Line: e.line, Origin: basetypes.OriginASTInferred,
 			Meta: map[string]any{basetypes.MetaMethod: e.method},
-		})
+		}
+		em.Result.AddEdge(edge)
 	}
 }
 
 // goEventNodeID 返回事件节点的规范 ID
 func goEventNodeID(name string) string {
 	return basetypes.ToNode{NodeKind: basetypes.KindEvent, Name: name, Language: "log", IsResolved: false}.ToNodeID()
+}
+
+// ProcessObservability 可观测性事件检测
+// 实现 ObservabilityProcessor 接口
+func (h *GoHandler) ProcessObservability(root *sitter.Node, src []byte, em *basetypes.NodeEmitter, ctx *basetypes.HandlerCtx) {
+	state, _ := basetypes.GetTyped[goQueryState](ctx, goStateKey)
+	funcRanges := langutils.BuildFuncRanges(em.Result)
+	h.emitGoObservabilityEvents(state.observabilityEvents,
+		func(line int) string { return langutils.FindEnclosingFunc(funcRanges, line) }, em)
 }

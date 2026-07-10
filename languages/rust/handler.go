@@ -2,6 +2,7 @@ package rust
 
 import (
 	"github.com/winezer0/parser/basetypes"
+	"github.com/winezer0/parser/languages/langutils"
 	"github.com/winezer0/parser/prequery"
 	"github.com/winezer0/parser/tsitter"
 	"github.com/winezer0/parser/tsitter/rust"
@@ -22,7 +23,7 @@ type rustHandlerContext struct {
 const rustCtxKey = "rustHandlerContext"
 
 // RustHandler Rust 语言 NodeHandler 实现
-// 实现 NodeHandler + DataflowProcessor + ClosureProcessor + CallProcessor + RouteProcessor
+// 实现 NodeHandler + DataflowProcessor + ClosureProcessor + CallProcessor + RouteProcessor + FrameworkProcessor
 type RustHandler struct {
 	qAll *prequery.PreparedQuery
 }
@@ -45,6 +46,9 @@ func (h *RustHandler) Grammar() *tsitter.Language { return rust.GetLanguage() }
 // ExtractNodes 从 Rust 源文件中提取图节点和边
 // 接收 Pipeline 预创建的 emitter 和 context，自行控制 EachMatch 调度流程
 func (h *RustHandler) ExtractNodes(root *tsitter.Node, src []byte, em *basetypes.NodeEmitter, ctx *basetypes.HandlerCtx) {
+	// TODO 后续从 Cargo.toml 提取 crate 名替代文件路径推导
+	em.PkgName = langutils.DerivePackageName(em.FilePath, em.Language, root, src)
+
 	hc := &rustHandlerContext{
 		tenv:    make(typeEnv),
 		aliases: make(rustAliasMap),
@@ -170,28 +174,38 @@ func (h *RustHandler) ProcessDataflow(root *tsitter.Node, src []byte, em *basety
 	if !ok {
 		return
 	}
-	emitRsDataflow(em, root, src)
-	emitRustTracingEvents(em, hc.tracingMatches)
-	emitRustDeferredReads(em, hc.tenv, hc.reads)
-	emitRustDeferredWrites(em, hc.tenv, hc.writes)
-	emitRustDeferredIndexReads(em, hc.tenv, hc.indexReads)
-	emitRustDeferredIndexWrites(em, hc.tenv, hc.indexWrites)
+	h.emitRsDataflow(em, root, src)
+	h.emitRustTracingEvents(em, hc.tracingMatches)
+	h.emitRustDeferredReads(em, hc.tenv, hc.reads)
+	h.emitRustDeferredWrites(em, hc.tenv, hc.writes)
+	h.emitRustDeferredIndexReads(em, hc.tenv, hc.indexReads)
+	h.emitRustDeferredIndexWrites(em, hc.tenv, hc.indexWrites)
+}
+
+// ProcessFramework 发射 Rust 框架语义边
+// 实现 FrameworkProcessor 接口，在 ProcessRoutes 完成后由 Pipeline 调度
+func (h *RustHandler) ProcessFramework(root *tsitter.Node, src []byte, em *basetypes.NodeEmitter, ctx *basetypes.HandlerCtx) {
+	hc, ok := basetypes.GetTyped[rustHandlerContext](ctx, rustCtxKey)
+	if !ok {
+		return
+	}
+	h.emitRustChannelEvents(em, hc.calls)
 }
 
 // ProcessClosures 发射 Rust 闭包节点（closure_expression → KindClosure）
 func (h *RustHandler) ProcessClosures(root *tsitter.Node, src []byte, em *basetypes.NodeEmitter, ctx *basetypes.HandlerCtx) {
-	funcRanges := buildRustFuncRanges(em.Result)
+	funcRanges := h.buildRustFuncRanges(em.Result)
 	for _, fr := range funcRanges {
-		body := findRustFuncBody(fr.id, em.Result, root)
+		body := h.findRustFuncBody(fr.id, em.Result, root)
 		if body == nil {
 			continue
 		}
-		emitRustClosureNodes(fr.id, fr.startLine, body, src, em)
+		h.emitRustClosureNodes(fr.id, fr.startLine, body, src, em)
 	}
 }
 
 // findRustFuncBody 在语法树中查找函数体，按函数行范围精确匹配
-func findRustFuncBody(funcID string, result *basetypes.ExtractionResult, root *tsitter.Node) *tsitter.Node {
+func (h *RustHandler) findRustFuncBody(funcID string, result *basetypes.ExtractionResult, root *tsitter.Node) *tsitter.Node {
 	if root == nil || funcID == "" {
 		return nil
 	}

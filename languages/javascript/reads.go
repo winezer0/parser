@@ -31,7 +31,7 @@ func jsIsPropExprWrite(node *sitter.Node) bool {
 }
 
 // jsEmitFieldReads 从延迟的属性表达式（读取上下文）中发射读边
-func jsEmitFieldReads(filePath string, result *basetypes.ExtractionResult, exprs []jsDeferredPropExpr, funcRanges []langutils.FuncRange, tenv map[string]string) {
+func (h *JSHandler) jsEmitFieldReads(filePath string, result *basetypes.ExtractionResult, exprs []jsDeferredPropExpr, funcRanges []langutils.FuncRange, tenv map[string]string) {
 	for _, expr := range exprs {
 		if expr.isWrite {
 			continue
@@ -58,7 +58,7 @@ func jsEmitFieldReads(filePath string, result *basetypes.ExtractionResult, exprs
 }
 
 // jsEmitFieldWrites 从延迟的属性表达式（写入上下文）中发射写边
-func jsEmitFieldWrites(filePath string, result *basetypes.ExtractionResult, exprs []jsDeferredPropExpr, funcRanges []langutils.FuncRange, tenv map[string]string) {
+func (h *JSHandler) jsEmitFieldWrites(filePath string, result *basetypes.ExtractionResult, exprs []jsDeferredPropExpr, funcRanges []langutils.FuncRange, tenv map[string]string) {
 	for _, expr := range exprs {
 		if !expr.isWrite {
 			continue

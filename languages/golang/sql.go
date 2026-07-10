@@ -101,7 +101,7 @@ func lastSegmentSlash(s string) int {
 }
 
 // emitGoSQLEvents 将延迟的 SQL 记录转换为 KindTable/KindColumn 节点和边
-func emitGoSQLEvents(events []goSQLEvent, dialect string, callerLookup func(line int) string, em *basetypes.NodeEmitter) {
+func (h *GoHandler) emitGoSQLEvents(events []goSQLEvent, dialect string, callerLookup func(line int) string, em *basetypes.NodeEmitter) {
 	if len(events) == 0 {
 		return
 	}
@@ -122,39 +122,47 @@ func emitGoSQLEvents(events []goSQLEvent, dialect string, callerLookup func(line
 				if ref.Schema != "" {
 					meta[basetypes.MetaSchema] = ref.Schema
 				}
-				em.Result.AddNode(&basetypes.Node{
+				node := &basetypes.Node{
 					ID: tableID, Kind: basetypes.KindTable, Name: ref.Table,
 					FilePath: em.FilePath, Language: basetypes.LanguageGo, Meta: meta,
-				})
+				}
+				em.Result.AddNode(node)
 			}
-			em.Result.AddEdge(&basetypes.Edge{
+			edge := &basetypes.Edge{
 				From: callerID, To: tableID, Kind: basetypes.EdgeQueries,
 				SourceFile: em.FilePath, Line: e.line, Origin: basetypes.OriginTextMatched,
 				Meta: map[string]any{basetypes.MetaOp: ref.Op, basetypes.MetaMethod: e.method},
-			})
+			}
+			em.Result.AddEdge(edge)
 		}
 		for _, col := range e.columns {
 			colID := sql.ColumnNodeID(dialect, col.Schema, col.Table, col.Column)
 			if _, ok := seenNodes[colID]; !ok {
 				seenNodes[colID] = struct{}{}
-				meta := map[string]any{basetypes.MetaTable: col.Table, basetypes.MetaColumn: col.Column, basetypes.MetaDialect: dialect}
+				meta := map[string]any{
+					basetypes.MetaTable:   col.Table,
+					basetypes.MetaColumn:  col.Column,
+					basetypes.MetaDialect: dialect,
+				}
 				if col.Schema != "" {
 					meta[basetypes.MetaSchema] = col.Schema
 				}
-				em.Result.AddNode(&basetypes.Node{
+				node := &basetypes.Node{
 					ID: colID, Kind: basetypes.KindColumn, Name: col.Column,
 					FilePath: em.FilePath, Language: basetypes.LanguageGo, Meta: meta,
-				})
+				}
+				em.Result.AddNode(node)
 			}
 			edgeKind := basetypes.EdgeReadsCol
 			if col.Op == "write" {
 				edgeKind = basetypes.EdgeWritesCol
 			}
-			em.Result.AddEdge(&basetypes.Edge{
+			edge := &basetypes.Edge{
 				From: callerID, To: colID, Kind: edgeKind,
 				SourceFile: em.FilePath, Line: e.line, Origin: basetypes.OriginTextMatched,
 				Meta: map[string]any{basetypes.MetaMethod: e.method},
-			})
+			}
+			em.Result.AddEdge(edge)
 		}
 	}
 }
@@ -167,7 +175,7 @@ const goSQLCallsiteVia = "sql.callsite"
 
 // emitGoSQLCallsiteEdges 扫描源码中的 SQL 函数调用站点（如 client.rpc('fn')），
 // 发射占位 EdgeCalls 到 UNRS::格式的 sqlfn::<name>，供后续索引阶段解析落地到 SQL 函数节点
-func emitGoSQLCallsiteEdges(src []byte, callerLookup func(line int) string, em *basetypes.NodeEmitter) {
+func (h *GoHandler) emitGoSQLCallsiteEdges(src []byte, callerLookup func(line int) string, em *basetypes.NodeEmitter) {
 	type site struct {
 		fn   string
 		line int
@@ -187,7 +195,7 @@ func emitGoSQLCallsiteEdges(src []byte, callerLookup func(line int) string, em *
 		toNode := basetypes.ToNode{NodeKind: basetypes.KindFunction, Name: s.fn, QualName: "sqlfn", IsResolved: false}
 		edge := basetypes.MakeEdge(callerID, toNode, basetypes.EdgeCalls, em.FilePath, s.line)
 		edge.Origin = basetypes.OriginASTInferred
-		edge.Meta = map[string]any{"via": goSQLCallsiteVia, basetypes.MetaSQLFunction: s.fn}
+		edge.Meta = map[string]any{basetypes.MetaVia: goSQLCallsiteVia, basetypes.MetaSQLFunction: s.fn}
 		em.Result.AddEdge(edge)
 	}
 }

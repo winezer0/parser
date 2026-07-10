@@ -73,7 +73,7 @@ func detectJSExpressRoutes(root *sitter.Node, src []byte) []expressRouteEvent {
 	return events
 }
 
-func emitJSExpressRoutes(events []expressRouteEvent, em *basetypes.NodeEmitter) {
+func (h *JSHandler) emitJSExpressRoutes(events []expressRouteEvent, em *basetypes.NodeEmitter) {
 	if len(events) == 0 {
 		return
 	}
@@ -91,7 +91,9 @@ func emitJSExpressRoutes(events []expressRouteEvent, em *basetypes.NodeEmitter) 
 			FilePath:  em.FilePath,
 			Language:  basetypes.LanguageJavaScript,
 			StartLine: e.line,
+			StartCol:  0,
 			EndLine:   e.line,
+			EndCol:    0,
 			Meta: map[string]any{
 				basetypes.MetaEventKind:  "route",
 				basetypes.MetaPath:       e.path,
@@ -100,18 +102,19 @@ func emitJSExpressRoutes(events []expressRouteEvent, em *basetypes.NodeEmitter) 
 			},
 		}
 		em.Result.AddNode(routeNode)
-		em.Result.AddEdge(&basetypes.Edge{
+		edge := &basetypes.Edge{
 			From:       em.FileID,
 			To:         routeNode.ID,
 			Kind:       basetypes.EdgeDefines,
 			SourceFile: em.FilePath,
 			Line:       e.line,
 			Origin:     basetypes.OriginASTInferred,
-		})
+		}
+		em.Result.AddEdge(edge)
 	}
 }
 
-func mineJSExpressRoutes(root *sitter.Node, src []byte, em *basetypes.NodeEmitter) {
+func (h *JSHandler) mineJSExpressRoutes(root *sitter.Node, src []byte, em *basetypes.NodeEmitter) {
 	events := detectJSExpressRoutes(root, src)
-	emitJSExpressRoutes(events, em)
+	h.emitJSExpressRoutes(events, em)
 }

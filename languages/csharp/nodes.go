@@ -9,6 +9,22 @@ import (
 	sitter "github.com/winezer0/parser/tsitter"
 )
 
+// csAddMemberNode 发射成员节点并自动填充 PkgName/TypeName/QualName
+func csAddMemberNode(em *basetypes.NodeEmitter, id, name string, kind basetypes.NodeKind, startLine, endLine int, argCount *int, meta map[string]any, typeName string) {
+	n := &basetypes.Node{
+		ID: id, Kind: kind, Name: name,
+		FilePath: em.FilePath, StartLine: startLine, EndLine: endLine,
+		Language: basetypes.LanguageCSharp, ArgCount: argCount, Meta: meta,
+		PkgName: em.PkgName, TypeName: typeName,
+	}
+	if typeName != "" {
+		n.QualName = em.PkgName + "." + typeName + "." + name
+	} else if em.PkgName != "" {
+		n.QualName = em.PkgName + "." + name
+	}
+	em.Result.AddNode(n)
+}
+
 func (h *CSharpHandler) emitNamespace(m prequery.QueryResult, em *basetypes.NodeEmitter) {
 	nameCap := m.Captures["ns.name"]
 	if nameCap == nil {
@@ -16,15 +32,16 @@ func (h *CSharpHandler) emitNamespace(m prequery.QueryResult, em *basetypes.Node
 	}
 	name := nameCap.Text
 	def := m.Captures["ns.def"]
-	id := basetypes.BuildNodeID(em.FilePath, def.StartLine+1, 0, basetypes.KindPackage, name)
+	id := basetypes.BuildNodeID(em.FilePath, def.StartLine+1, 0, basetypes.KindPackage, name, em.PkgName, "", nil)
 	if !em.TryAddID(id) {
 		return
 	}
-	em.Result.AddNode(&basetypes.Node{
+	node := &basetypes.Node{
 		ID: id, Kind: basetypes.KindPackage, Name: name,
 		FilePath: em.FilePath, StartLine: def.StartLine + 1, EndLine: def.EndLine + 1,
 		Language: basetypes.LanguageCSharp,
-	})
+	}
+	em.Result.AddNode(node)
 	em.AddEdge(em.FileID, basetypes.ToNode{ID: id, IsResolved: true}, basetypes.EdgeDefines, def.StartLine+1)
 }
 
@@ -52,16 +69,18 @@ func (h *CSharpHandler) emitContainer(m prequery.QueryResult, kind string, nodeK
 		return
 	}
 	name := nameCap.Text
-	id := basetypes.BuildNodeID(em.FilePath, def.StartLine+1, 0, nodeKind, name)
+	id := basetypes.BuildNodeID(em.FilePath, def.StartLine+1, 0, nodeKind, name, em.PkgName, "", nil)
 	if !em.TryAddID(id) {
 		return
 	}
 	meta := map[string]any{basetypes.MetaKind: kind}
 	elems := &basetypes.Node{
 		ID: id, Kind: nodeKind, Name: name,
+		PkgName: em.PkgName,
 		FilePath: em.FilePath, StartLine: def.StartLine + 1, EndLine: def.EndLine + 1,
 		Language: basetypes.LanguageCSharp, Meta: meta,
 	}
+	elems.UpdateQualName(name, nodeKind)
 
 	em.Result.AddNode(elems)
 	em.AddEdge(em.FileID, basetypes.ToNode{ID: id, IsResolved: true}, basetypes.EdgeDefines, def.StartLine+1)
@@ -82,17 +101,14 @@ func (h *CSharpHandler) emitMethod(m prequery.QueryResult, em *basetypes.NodeEmi
 	if className == "" {
 		return
 	}
-	id := basetypes.BuildNodeID(em.FilePath, def.StartLine+1, 0, basetypes.KindMethod, name)
+	id := basetypes.BuildNodeID(em.FilePath, def.StartLine+1, 0, basetypes.KindMethod, name, em.PkgName, className, nil)
 	if !em.TryAddID(id) {
 		return
 	}
 	meta := map[string]any{basetypes.MetaReceiver: className}
 	stampCSharpFunctionShape(def.Node, src, meta)
-	em.Result.AddNode(&basetypes.Node{
-		ID: id, Kind: basetypes.KindMethod, Name: name,
-		FilePath: em.FilePath, StartLine: def.StartLine + 1, EndLine: def.EndLine + 1,
-		Language: basetypes.LanguageCSharp, ArgCount: langutils.CountFieldNamedChildren(def.Node, "parameters"), Meta: meta,
-	})
+	csAddMemberNode(em, id, name, basetypes.KindMethod, def.StartLine+1, def.EndLine+1,
+		langutils.CountFieldNamedChildren(def.Node, "parameters"), meta, className)
 	typeID := csharpContainerID(em.FilePath, container, src)
 	em.AddMemberOfEdge(id, typeID, def.StartLine+1)
 	if tp := m.Captures["method.type_params"]; tp != nil {
@@ -112,17 +128,14 @@ func (h *CSharpHandler) emitConstructor(m prequery.QueryResult, em *basetypes.No
 	if className == "" {
 		return
 	}
-	id := basetypes.BuildNodeID(em.FilePath, def.StartLine+1, 0, basetypes.KindMethod, ".ctor")
+	id := basetypes.BuildNodeID(em.FilePath, def.StartLine+1, 0, basetypes.KindMethod, ".ctor", em.PkgName, className, nil)
 	if !em.TryAddID(id) {
 		return
 	}
 	meta := map[string]any{basetypes.MetaReceiver: className, basetypes.MetaIsConstructor: true}
 	stampCSharpFunctionShape(def.Node, src, meta)
-	em.Result.AddNode(&basetypes.Node{
-		ID: id, Kind: basetypes.KindMethod, Name: name,
-		FilePath: em.FilePath, StartLine: def.StartLine + 1, EndLine: def.EndLine + 1,
-		Language: basetypes.LanguageCSharp, ArgCount: langutils.CountFieldNamedChildren(def.Node, "parameters"), Meta: meta,
-	})
+	csAddMemberNode(em, id, name, basetypes.KindMethod, def.StartLine+1, def.EndLine+1,
+		langutils.CountFieldNamedChildren(def.Node, "parameters"), meta, className)
 	typeID := csharpContainerID(em.FilePath, container, src)
 	em.AddMemberOfEdge(id, typeID, def.StartLine+1)
 	emitCSFunctionShapeSubGraph(id, def.Node, src, em.FilePath, def.StartLine+1, em.Result)
@@ -139,7 +152,7 @@ func (h *CSharpHandler) emitField(m prequery.QueryResult, em *basetypes.NodeEmit
 	if className == "" {
 		return
 	}
-	id := basetypes.BuildNodeID(em.FilePath, def.StartLine+1, 0, basetypes.KindField, name)
+	id := basetypes.BuildNodeID(em.FilePath, def.StartLine+1, 0, basetypes.KindField, name, em.PkgName, className, nil)
 	if !em.TryAddID(id) {
 		return
 	}
@@ -152,11 +165,7 @@ func (h *CSharpHandler) emitField(m prequery.QueryResult, em *basetypes.NodeEmit
 			meta[basetypes.MetaFieldType] = typeName
 		}
 	}
-	em.Result.AddNode(&basetypes.Node{
-		ID: id, Kind: basetypes.KindField, Name: name,
-		FilePath: em.FilePath, StartLine: def.StartLine + 1, EndLine: def.EndLine + 1,
-		Language: basetypes.LanguageCSharp, Meta: meta,
-	})
+	csAddMemberNode(em, id, name, basetypes.KindField, def.StartLine+1, def.EndLine+1, nil, meta, className)
 	typeID := csharpContainerID(em.FilePath, container, src)
 	em.AddMemberOfEdge(id, typeID, def.StartLine+1)
 }
@@ -172,7 +181,7 @@ func (h *CSharpHandler) emitProperty(m prequery.QueryResult, em *basetypes.NodeE
 	if className == "" {
 		return
 	}
-	id := basetypes.BuildNodeID(em.FilePath, def.StartLine+1, 0, basetypes.KindField, name)
+	id := basetypes.BuildNodeID(em.FilePath, def.StartLine+1, 0, basetypes.KindField, name, em.PkgName, className, nil)
 	if !em.TryAddID(id) {
 		return
 	}
@@ -185,11 +194,7 @@ func (h *CSharpHandler) emitProperty(m prequery.QueryResult, em *basetypes.NodeE
 			meta[basetypes.MetaFieldType] = typeName
 		}
 	}
-	em.Result.AddNode(&basetypes.Node{
-		ID: id, Kind: basetypes.KindField, Name: name,
-		FilePath: em.FilePath, StartLine: def.StartLine + 1, EndLine: def.EndLine + 1,
-		Language: basetypes.LanguageCSharp, Meta: meta,
-	})
+	csAddMemberNode(em, id, name, basetypes.KindField, def.StartLine+1, def.EndLine+1, nil, meta, className)
 	typeID := csharpContainerID(em.FilePath, container, src)
 	em.AddMemberOfEdge(id, typeID, def.StartLine+1)
 }
@@ -211,12 +216,13 @@ func (h *CSharpHandler) emitUsing(m prequery.QueryResult, em *basetypes.NodeEmit
 	if info.alias != "" {
 		meta[basetypes.MetaAlias] = info.alias
 	}
-	importID := basetypes.BuildNodeID(em.FilePath, line, 0, basetypes.KindImport, info.displayName)
-	em.Result.AddNode(&basetypes.Node{
+	importID := basetypes.BuildNodeID(em.FilePath, line, 0, basetypes.KindImport, info.displayName, em.PkgName, "", nil)
+	node := &basetypes.Node{
 		ID: importID, Kind: basetypes.KindImport, Name: info.displayName,
 		FilePath: em.FilePath, StartLine: line, EndLine: line,
 		Language: basetypes.LanguageCSharp, Meta: meta,
-	})
+	}
+	em.Result.AddNode(node)
 	em.AddEdge(em.FileID, basetypes.ToNode{ID: importID, IsResolved: true}, basetypes.EdgeContains, line)
 	toNode := buildCSharpImportToNode(info)
 	edge := basetypes.MakeEdge(em.FileID, toNode, basetypes.EdgeImports, em.FilePath, line)

@@ -24,7 +24,7 @@ func (h *KtHandler) emitClass(m prequery.QueryResult, em *basetypes.NodeEmitter,
 	if !em.TryAdd(em.DupeKey(name)) {
 		return
 	}
-	id := em.AddNodeAndDefines(kind, name, def.StartLine+1, def.EndLine+1, meta, nil)
+	id := em.AddNodeAndDefines(kind, name, def.StartLine+1, def.StartCol, def.EndLine+1, def.EndCol, "", meta, nil)
 	h.emitKotlinAnnotationEdges(def.Node, em.FilePath, id, src, em.Result, annotationSeen)
 	h.emitKotlinTypeRelations(def.Node, src, em.FilePath, id, em.Result)
 	h.emitKotlinEnumMembers(def.Node, src, em.FilePath, id, name, em.Result)
@@ -51,10 +51,10 @@ func (h *KtHandler) emitObject(m prequery.QueryResult, em *basetypes.NodeEmitter
 	if !em.TryAdd(em.DupeKey(name)) {
 		return
 	}
-	id := em.AddNodeAndDefines(basetypes.KindType, name, def.StartLine+1, def.EndLine+1, meta, nil)
+	id := em.AddNodeAndDefines(basetypes.KindType, name, def.StartLine+1, def.StartCol, def.EndLine+1, def.EndCol, "", meta, nil)
 	h.emitKotlinAnnotationEdges(def.Node, em.FilePath, id, src, em.Result, annotationSeen)
 	if ownerName, ok := meta[basetypes.MetaReceiver].(string); ok && ownerName != "" && owner != nil {
-		ownerID := basetypes.BuildNodeID(em.FilePath, int(owner.StartPoint().Row)+1, 0, basetypes.KindType, ownerName)
+		ownerID := basetypes.BuildNodeID(em.FilePath, int(owner.StartPoint().Row)+1, 0, basetypes.KindType, ownerName, em.PkgName, "", nil)
 		toNode := basetypes.ToNode{ID: ownerID, IsResolved: true}
 		edge := basetypes.MakeEdge(id, toNode, basetypes.EdgeMemberOf, em.FilePath, def.StartLine+1)
 		em.Result.AddEdge(edge)
@@ -98,8 +98,8 @@ func (h *KtHandler) emitMethod(m prequery.QueryResult, em *basetypes.NodeEmitter
 	if ret := kotlinReturnType(def.Node, src); ret != "" {
 		meta[basetypes.MetaReturnType] = ret
 	}
-	id := em.AddNodeAndDefines(basetypes.KindMethod, name, def.StartLine+1, def.EndLine+1, meta, argCount)
-	emitKotlinFunctionShapeSubGraph(id, def.Node, src, em.FilePath, def.StartLine+1, em.Result)
+	id := em.AddNodeAndDefines(basetypes.KindMethod, name, def.StartLine+1, def.StartCol, def.EndLine+1, def.EndCol, containerName, meta, argCount)
+	h.emitKotlinFunctionShapeSubGraph(id, def.Node, src, em.FilePath, def.StartLine+1, em.Result)
 	h.emitKotlinAnnotationEdges(def.Node, em.FilePath, id, src, em.Result, annotationSeen)
 	ownerKind := basetypes.KindType
 	ownerNode := container
@@ -108,7 +108,7 @@ func (h *KtHandler) emitMethod(m prequery.QueryResult, em *basetypes.NodeEmitter
 			ownerNode = owner
 		}
 	}
-	ownerID := basetypes.BuildNodeID(em.FilePath, int(ownerNode.StartPoint().Row)+1, 0, ownerKind, containerName)
+	ownerID := basetypes.BuildNodeID(em.FilePath, int(ownerNode.StartPoint().Row)+1, 0, ownerKind, containerName, em.PkgName, "", nil)
 	toNode := basetypes.ToNode{ID: ownerID, IsResolved: true}
 	edge := basetypes.MakeEdge(id, toNode, basetypes.EdgeMemberOf, em.FilePath, def.StartLine+1)
 	em.Result.AddEdge(edge)
@@ -134,8 +134,8 @@ func (h *KtHandler) emitFunction(m prequery.QueryResult, em *basetypes.NodeEmitt
 		}
 		meta[basetypes.MetaReturnType] = ret
 	}
-	id := em.AddNodeAndDefines(basetypes.KindFunction, name, def.StartLine+1, def.EndLine+1, meta, argCount)
-	emitKotlinFunctionShapeSubGraph(id, def.Node, src, em.FilePath, def.StartLine+1, em.Result)
+	id := em.AddNodeAndDefines(basetypes.KindFunction, name, def.StartLine+1, def.StartCol, def.EndLine+1, def.EndCol, "", meta, argCount)
+	h.emitKotlinFunctionShapeSubGraph(id, def.Node, src, em.FilePath, def.StartLine+1, em.Result)
 	h.emitKotlinAnnotationEdges(def.Node, em.FilePath, id, src, em.Result, annotationSeen)
 }
 
@@ -146,9 +146,11 @@ func (h *KtHandler) emitProperty(m prequery.QueryResult, em *basetypes.NodeEmitt
 	container := findEnclosingKotlinContainer(def.Node)
 	kind := basetypes.KindVariable
 	meta := map[string]any{}
+	typeName := ""
 	if container != nil {
 		kind = basetypes.KindField
-		meta[basetypes.MetaReceiver] = kotlinContainerName(container, src)
+		typeName = kotlinContainerName(container, src)
+		meta[basetypes.MetaReceiver] = typeName
 		if kotlinIsCompanionObject(container, src) {
 			meta["dispatch"] = "static"
 			meta[basetypes.MetaOwnerObject] = kotlinObjectName(container, src)
@@ -175,7 +177,7 @@ func (h *KtHandler) emitProperty(m prequery.QueryResult, em *basetypes.NodeEmitt
 	if !em.TryAdd(em.DupeKey(dedupKey)) {
 		return
 	}
-	id := em.AddNodeAndDefines(kind, name, def.StartLine+1, def.EndLine+1, meta, nil)
+	id := em.AddNodeAndDefines(kind, name, def.StartLine+1, def.StartCol, def.EndLine+1, def.EndCol, typeName, meta, nil)
 	// 持久化常量值到 ConstValues
 	if kind == basetypes.KindConstant {
 		if v, ok := kotlinConstLiteralValue(def.Node, src); ok {
@@ -194,7 +196,7 @@ func (h *KtHandler) emitProperty(m prequery.QueryResult, em *basetypes.NodeEmitt
 				ownerNode = owner
 			}
 		}
-		ownerID := basetypes.BuildNodeID(em.FilePath, int(ownerNode.StartPoint().Row)+1, 0, ownerKind, kotlinContainerName(container, src))
+		ownerID := basetypes.BuildNodeID(em.FilePath, int(ownerNode.StartPoint().Row)+1, 0, ownerKind, kotlinContainerName(container, src), em.PkgName, "", nil)
 		toNode := basetypes.ToNode{ID: ownerID, IsResolved: true}
 		edge := basetypes.MakeEdge(id, toNode, basetypes.EdgeMemberOf, em.FilePath, def.StartLine+1)
 		em.Result.AddEdge(edge)
@@ -263,17 +265,20 @@ func (h *KtHandler) emitKotlinEnumMembers(node *sitter.Node, src []byte, filePat
 		if entryName == "" {
 			continue
 		}
-		entryID := basetypes.BuildNodeID(filePath, int(entry.StartPoint().Row)+1, 0, basetypes.KindEnumMember, entryName)
-		result.AddNode(&basetypes.Node{
+		entryID := basetypes.BuildNodeID(filePath, int(entry.StartPoint().Row)+1, 0, basetypes.KindEnumMember, entryName, "", "", nil)
+		enumMemberNode := &basetypes.Node{
 			ID:        entryID,
 			Kind:      basetypes.KindEnumMember,
 			Name:      entryName,
 			FilePath:  filePath,
 			StartLine: int(entry.StartPoint().Row) + 1,
+			StartCol:  int(entry.StartPoint().Column),
 			EndLine:   int(entry.EndPoint().Row) + 1,
+			EndCol:    int(entry.EndPoint().Column),
 			Language:  basetypes.LanguageKotlin,
 			Meta:      map[string]any{basetypes.MetaReceiver: ownerName},
-		})
+		}
+		result.AddNode(enumMemberNode)
 		toNode := basetypes.ToNode{ID: ownerID, IsResolved: true}
 		edge := basetypes.MakeEdge(entryID, toNode, basetypes.EdgeMemberOf, filePath, int(entry.StartPoint().Row)+1)
 		result.AddEdge(edge)

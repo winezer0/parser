@@ -266,7 +266,7 @@ func emitDIProvides(result *basetypes.ExtractionResult, fileID, filePath string,
 		return
 	}
 	ifaceShort := DIContainerShortName(ifaceFQCN)
-	result.AddEdge(&basetypes.Edge{
+	edge := &basetypes.Edge{
 		From:       fileID,
 		To:         basetypes.MakeToNodeUNRESOLVED(implShort).ToNodeID(),
 		Kind:       basetypes.EdgeProvides,
@@ -280,7 +280,8 @@ func emitDIProvides(result *basetypes.ExtractionResult, fileID, filePath string,
 			"interface_fqcn":          diNormalizeFQCN(ifaceFQCN),
 			"impl_fqcn":               diNormalizeFQCN(implFQCN),
 		},
-	})
+	}
+	result.AddEdge(edge)
 }
 
 func diNormalizeFQCN(fqcn string) string {

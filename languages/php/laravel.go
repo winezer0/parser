@@ -65,13 +65,15 @@ func (h *PhpHandler) emitLaravelMiddleware(methodNodes map[string]*sitter.Node, 
 							if !ok {
 								continue
 							}
-							actionID := basetypes.BuildNodeID(filePath, int(actionNode.StartPoint().Row)+1, 0, basetypes.KindMethod, action)
+							actionID := basetypes.BuildNodeID(filePath, int(actionNode.StartPoint().Row)+1, 0, basetypes.KindMethod, action, "", "", nil)
 							toNode := basetypes.MakeToNodeMember(mw.class, "handle", basetypes.LanguagePHP)
-							result.AddEdge(basetypes.MakeEdgeWithMeta(actionID, toNode, basetypes.EdgeCalls, filePath, int(n.StartPoint().Row)+1, map[string]any{
+							meta := map[string]any{
 								basetypes.MetaReceiverType: mw.class,
 								"dispatch_macro":           "middleware",
 								"laravel_middleware":       mw.class,
-							}))
+							}
+							edge := basetypes.MakeEdgeWithMeta(actionID, toNode, basetypes.EdgeCalls, filePath, int(n.StartPoint().Row)+1, meta)
+							result.AddEdge(edge)
 						}
 					}
 				}
@@ -153,18 +155,23 @@ func (h *PhpHandler) emitLaravelBindings(methodNodes map[string]*sitter.Node, sr
 				line := int(n.StartPoint().Row) + 1
 				if impl != "" && impl != first {
 					toNode := basetypes.MakeToNodeSymbol(impl, basetypes.LanguagePHP, basetypes.KindType)
-					result.AddEdge(basetypes.MakeEdgeWithMeta(classID, toNode, basetypes.EdgeProvides, filePath, line, map[string]any{
+					meta := map[string]any{
 						basetypes.MetaProvidesFor: first,
 						basetypes.MetaBinding:     "useClass",
 						basetypes.MetaOrigin:      method,
-					}))
+					}
+					edge := basetypes.MakeEdgeWithMeta(classID, toNode, basetypes.EdgeProvides, filePath, line, meta)
+					result.AddEdge(edge)
 				}
+
 				toNode := basetypes.MakeToNodeSymbol(first, basetypes.LanguagePHP, basetypes.KindType)
-				result.AddEdge(basetypes.MakeEdgeWithMeta(classID, toNode, basetypes.EdgeProvides, filePath, line, map[string]any{
+				meta := map[string]any{
 					basetypes.MetaDIToken: first,
 					basetypes.MetaBinding: method,
 					basetypes.MetaOrigin:  method,
-				}))
+				}
+				edge := basetypes.MakeEdgeWithMeta(classID, toNode, basetypes.EdgeProvides, filePath, line, meta)
+				result.AddEdge(edge)
 			}
 		}
 		for i := 0; i < int(n.ChildCount()); i++ {

@@ -34,13 +34,13 @@ func extractRustFirstStringArg(node *sitter.Node, src []byte) string {
 	return ""
 }
 
-func emitRustTracingEvents(em *basetypes.NodeEmitter, matches []tracingMatch) {
+func (h *RustHandler) emitRustTracingEvents(em *basetypes.NodeEmitter, matches []tracingMatch) {
 	filePath := em.FilePath
 	result := em.Result
 	if len(matches) == 0 {
 		return
 	}
-	funcRanges := buildRustFuncRanges(result)
+	funcRanges := h.buildRustFuncRanges(result)
 	for _, m := range matches {
 		level, ok := rustTracingLevels[m.macroName]
 		if !ok {
@@ -49,21 +49,24 @@ func emitRustTracingEvents(em *basetypes.NodeEmitter, matches []tracingMatch) {
 		msg := extractRustFirstStringArg(m.argsNode, m.src)
 		name := fmt.Sprintf("log.%s", level)
 		if msg != "" {
-			eventID := basetypes.ToNode{NodeKind: basetypes.KindEvent, Name: msg, QualName: level, Package: "log", IsResolved: true}.ToNodeID()
-			result.AddNode(&basetypes.Node{
+			eventID := basetypes.ToNode{NodeKind: basetypes.KindEvent, Name: msg, QualName: level, PkgName: "log", IsResolved: true}.ToNodeID()
+			node := &basetypes.Node{
 				ID: eventID, Kind: basetypes.KindEvent, Name: name,
 				FilePath: filePath, StartLine: m.line, EndLine: m.line,
 				Language: basetypes.LanguageRust,
 				Meta:     map[string]any{basetypes.MetaLevel: level, basetypes.MetaMessage: msg},
-			})
+				StartCol: 0, EndCol: 0,
+			}
+			result.AddNode(node)
 			callerID := findEnclosingRustFunc(funcRanges, m.line)
 			if callerID == "" {
 				continue
 			}
-			result.AddEdge(&basetypes.Edge{
+			edge := &basetypes.Edge{
 				From: callerID, To: eventID,
 				Kind: basetypes.EdgeEmits, SourceFile: filePath, Line: m.line,
-			})
+			}
+			result.AddEdge(edge)
 		}
 	}
 }
@@ -75,13 +78,13 @@ var rustChannelMethods = map[string]string{
 	"try_recv": "listens",
 }
 
-func emitRustChannelEvents(em *basetypes.NodeEmitter, calls []rustDeferredCall) {
+func (h *RustHandler) emitRustChannelEvents(em *basetypes.NodeEmitter, calls []rustDeferredCall) {
 	filePath := em.FilePath
 	result := em.Result
 	if len(calls) == 0 {
 		return
 	}
-	funcRanges := buildRustFuncRanges(result)
+	funcRanges := h.buildRustFuncRanges(result)
 	for _, c := range calls {
 		role, ok := rustChannelMethods[c.name]
 		if !ok {
@@ -95,28 +98,31 @@ func emitRustChannelEvents(em *basetypes.NodeEmitter, calls []rustDeferredCall) 
 		if channelName == "" {
 			channelName = "unknown"
 		}
-		eventID := basetypes.ToNode{NodeKind: basetypes.KindEvent, Name: c.name, QualName: channelName, Package: "channel", IsResolved: true}.ToNodeID()
+		eventID := basetypes.ToNode{NodeKind: basetypes.KindEvent, Name: c.name, QualName: channelName, PkgName: "channel", IsResolved: true}.ToNodeID()
 		kind := basetypes.KindEvent
-		if _, already := findNodeByID(result, eventID); !already {
-			result.AddNode(&basetypes.Node{
+		if _, already := h.findNodeByID(result, eventID); !already {
+			node := &basetypes.Node{
 				ID: eventID, Kind: kind, Name: fmt.Sprintf("channel.%s", c.name),
 				FilePath: filePath, StartLine: c.line, EndLine: c.line,
 				Language: basetypes.LanguageRust,
 				Meta:     map[string]any{basetypes.MetaChannel: channelName, basetypes.MetaOperation: c.name},
-			})
+				StartCol: 0, EndCol: 0,
+			}
+			result.AddNode(node)
 		}
 		edgeKind := basetypes.EdgeEmits
 		if role == "listens" {
 			edgeKind = basetypes.EdgeListensOn
 		}
-		result.AddEdge(&basetypes.Edge{
+		edge := &basetypes.Edge{
 			From: callerID, To: eventID,
 			Kind: edgeKind, SourceFile: filePath, Line: c.line,
-		})
+		}
+		result.AddEdge(edge)
 	}
 }
 
-func findNodeByID(result *basetypes.ExtractionResult, id string) (*basetypes.Node, bool) {
+func (h *RustHandler) findNodeByID(result *basetypes.ExtractionResult, id string) (*basetypes.Node, bool) {
 	for _, n := range result.Nodes {
 		if n.ID == id {
 			return n, true

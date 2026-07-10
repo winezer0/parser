@@ -80,8 +80,8 @@ func Handler(x int) int {
 		t.Fatal("extractor should emit LOCAL:: edge endpoints")
 	}
 
-	// 提取 UNRS ID 的稳定 key（忽略 OwnerID、ScopeStart、行号、列号）
-	// UNRS::[local]::[name]::[]::[line]::[col]::[OwnerID:...]::[ScopeStart:N] → UNRS::[local]::[name]
+	// 提取 UNRS ID 的稳定 key（忽略 ScopeStart、行号、列号）
+	// UNRS::[local]::[name]::[]::[line]::[col]::[ScopeStart:N] → UNRS::[local]::[name]
 	// NODE ID 不作稳定性验证
 	stableKey := func(id string) string {
 		if !strings.HasPrefix(id, "UNRS::") {

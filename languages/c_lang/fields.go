@@ -6,7 +6,7 @@ import (
 )
 
 // cWalkStructBody 遍历结构体 body 节点，发射字段节点和 member_of 边
-func cWalkStructBody(bodyNode *sitter.Node, src []byte, filePath, classID, className string, seen map[string]bool, result *basetypes.ExtractionResult) {
+func (h *CHandler) cWalkStructBody(bodyNode *sitter.Node, src []byte, filePath, classID, className string, seen map[string]bool, result *basetypes.ExtractionResult) {
 	if bodyNode == nil {
 		return
 	}
@@ -16,13 +16,13 @@ func cWalkStructBody(bodyNode *sitter.Node, src []byte, filePath, classID, class
 			continue
 		}
 		if child.Type() == "field_declaration" {
-			cEmitField(child, src, filePath, classID, className, seen, result)
+			h.cEmitField(child, src, filePath, classID, className, seen, result)
 		}
 	}
 }
 
 // cEmitField 发射单个字段节点
-func cEmitField(node *sitter.Node, src []byte, filePath, classID, className string, seen map[string]bool, result *basetypes.ExtractionResult) {
+func (h *CHandler) cEmitField(node *sitter.Node, src []byte, filePath, classID, className string, seen map[string]bool, result *basetypes.ExtractionResult) {
 	if node == nil {
 		return
 	}
@@ -43,7 +43,7 @@ func cEmitField(node *sitter.Node, src []byte, filePath, classID, className stri
 		startLine := int(child.StartPoint().Row) + 1
 		id := basetypes.ToNode{
 			FilePath: filePath, Name: name, NodeKind: basetypes.KindField,
-			TypeName: className, StartLine: startLine, StartCol: 0, IsResolved: true,
+			TypeName: className, StartLine: startLine, StartCol: int(child.StartPoint().Column), IsResolved: true,
 		}.ToNodeID()
 		if seen[id] {
 			continue
@@ -53,15 +53,18 @@ func cEmitField(node *sitter.Node, src []byte, filePath, classID, className stri
 		if fieldType != "" {
 			meta[basetypes.MetaFieldType] = fieldType
 		}
-		result.AddNode(&basetypes.Node{
+		fieldNode := &basetypes.Node{
 			ID: id, Kind: basetypes.KindField, Name: name,
 			FilePath: filePath, StartLine: startLine,
 			EndLine: int(child.EndPoint().Row) + 1, Language: basetypes.LanguageC, Meta: meta,
-		})
-		result.AddEdge(&basetypes.Edge{
+			StartCol: int(child.StartPoint().Column), EndCol: int(child.EndPoint().Column),
+		}
+		result.AddNode(fieldNode)
+		edge := &basetypes.Edge{
 			From: id, To: classID,
 			Kind: basetypes.EdgeMemberOf, SourceFile: filePath, Line: int(child.StartPoint().Row) + 1,
-		})
+		}
+		result.AddEdge(edge)
 	}
 }
 

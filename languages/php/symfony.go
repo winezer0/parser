@@ -8,7 +8,7 @@ import (
 	sitter "github.com/winezer0/parser/tsitter"
 )
 
-func emitSymfonyRoutes(root *sitter.Node, src []byte, filePath string, result *basetypes.ExtractionResult) {
+func (h *PhpHandler) emitSymfonyRoutes(root *sitter.Node, src []byte, filePath string, result *basetypes.ExtractionResult) {
 	funcRanges := langutils.BuildFuncRanges(result)
 	walkPhpNodes(root, func(n *sitter.Node) bool {
 		if n == nil || (n.Type() != "method_declaration" && n.Type() != "function_definition") {
@@ -65,7 +65,7 @@ func emitSymfonyRoutes(root *sitter.Node, src []byte, filePath string, result *b
 			}
 		}
 		if !exists {
-			result.AddNode(&basetypes.Node{
+			node := &basetypes.Node{
 				ID:        routeID,
 				Kind:      basetypes.KindEvent,
 				Name:      routeMethodStr + " " + routePath,
@@ -79,34 +79,37 @@ func emitSymfonyRoutes(root *sitter.Node, src []byte, filePath string, result *b
 					basetypes.MetaHTTPMethod: routeMethodStr,
 					basetypes.MetaFramework:  "symfony",
 				},
-			})
-			result.AddEdge(&basetypes.Edge{
+			}
+			result.AddNode(node)
+			edge := &basetypes.Edge{
 				From:       filePath,
 				To:         routeID,
 				Kind:       basetypes.EdgeDefines,
 				SourceFile: filePath,
 				Line:       line,
 				Origin:     basetypes.OriginASTInferred,
-			})
+			}
+			result.AddEdge(edge)
 		}
 		if callerID != "" {
 			toNode := basetypes.MakeToNodeSymbol(handlerName, basetypes.LanguagePHP, basetypes.KindMethod)
 			meta := map[string]any{
-				"via":                     "symfony.route",
+				basetypes.MetaVia:         "symfony.route",
 				basetypes.MetaRouteMethod: routeMethodStr,
 				basetypes.MetaRoutePath:   routePath,
 				basetypes.MetaFramework:   "symfony",
 			}
 			if routeName != "" {
-				meta["route_name"] = routeName
+				meta["route_name"] = routeName //TODO 硬编码的Meta
 			}
-			result.AddEdge(basetypes.MakeEdgeWithMeta(callerID, toNode, basetypes.EdgeCalls, filePath, line, meta))
+			edge := basetypes.MakeEdgeWithMeta(callerID, toNode, basetypes.EdgeCalls, filePath, line, meta)
+			result.AddEdge(edge)
 		}
 		return true
 	})
 }
 
-func emitSymfonyDoctrineEntities(root *sitter.Node, src []byte, filePath string, result *basetypes.ExtractionResult) {
+func (h *PhpHandler) emitSymfonyDoctrineEntities(root *sitter.Node, src []byte, filePath string, result *basetypes.ExtractionResult) {
 	walkPhpNodes(root, func(n *sitter.Node) bool {
 		if n == nil || n.Type() != "class_declaration" {
 			return true
@@ -169,7 +172,7 @@ func emitSymfonyDoctrineEntities(root *sitter.Node, src []byte, filePath string,
 			}
 		}
 		if !tableExists {
-			result.AddNode(&basetypes.Node{
+			node := &basetypes.Node{
 				ID:        tableID,
 				Kind:      basetypes.KindTable,
 				Name:      tableName,
@@ -182,11 +185,12 @@ func emitSymfonyDoctrineEntities(root *sitter.Node, src []byte, filePath string,
 					basetypes.MetaSchema:  "",
 					basetypes.MetaSource:  "php-doctrine",
 				},
-			})
+			}
+			result.AddNode(node)
 		}
-		classID := basetypes.BuildNodeID(filePath, int(n.StartPoint().Row)+1, 0, basetypes.KindType, className)
+		classID := basetypes.BuildNodeID(filePath, int(n.StartPoint().Row)+1, 0, basetypes.KindType, className, "", "", nil)
 		line := int(n.StartPoint().Row) + 1
-		result.AddEdge(&basetypes.Edge{
+		edge := &basetypes.Edge{
 			From:       classID,
 			To:         tableID,
 			Kind:       basetypes.EdgeModelsTable,
@@ -199,7 +203,8 @@ func emitSymfonyDoctrineEntities(root *sitter.Node, src []byte, filePath string,
 				basetypes.MetaTableName:  tableName,
 				basetypes.MetaDerivation: "attribute",
 			},
-		})
+		}
+		result.AddEdge(edge)
 		return true
 	})
 }

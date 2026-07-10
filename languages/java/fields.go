@@ -5,7 +5,7 @@ import (
 )
 
 // buildJavaFieldIndex 构建 className::fieldName → fieldNodeID 的索引
-func buildJavaFieldIndex(result *basetypes.ExtractionResult) map[string]string {
+func (h *JavaHandler) buildJavaFieldIndex(result *basetypes.ExtractionResult) map[string]string {
 	index := make(map[string]string)
 	for _, n := range result.Nodes {
 		if n.Kind != basetypes.KindField {
@@ -21,7 +21,7 @@ func buildJavaFieldIndex(result *basetypes.ExtractionResult) map[string]string {
 }
 
 // resolveJavaFieldReceiver 解析字段访问的接收者类型
-func resolveJavaFieldReceiver(receiver string, tenv typeEnv, result *basetypes.ExtractionResult, callerID string) string {
+func (h *JavaHandler) resolveJavaFieldReceiver(receiver string, tenv typeEnv, result *basetypes.ExtractionResult, callerID string) string {
 	if receiver == "this" {
 		for _, n := range result.Nodes {
 			if n.ID == callerID {
@@ -40,17 +40,17 @@ func resolveJavaFieldReceiver(receiver string, tenv typeEnv, result *basetypes.E
 }
 
 // emitJavaFieldEdges 处理所有字段访问事件，发射 reads/writes 边
-func emitJavaFieldEdges(accesses []javaDeferredFieldAccess, funcRanges []funcRange, result *basetypes.ExtractionResult, tenv typeEnv, filePath string) {
+func (h *JavaHandler) emitJavaFieldEdges(accesses []javaDeferredFieldAccess, funcRanges []funcRange, result *basetypes.ExtractionResult, tenv typeEnv, filePath string) {
 	if len(accesses) == 0 {
 		return
 	}
-	fieldIndex := buildJavaFieldIndex(result)
+	fieldIndex := h.buildJavaFieldIndex(result)
 	for _, fa := range accesses {
 		callerID := findEnclosingFunc(funcRanges, fa.line)
 		if callerID == "" {
 			continue
 		}
-		recvType := resolveJavaFieldReceiver(fa.receiver, tenv, result, callerID)
+		recvType := h.resolveJavaFieldReceiver(fa.receiver, tenv, result, callerID)
 		if recvType == "" {
 			continue
 		}

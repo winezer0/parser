@@ -8,7 +8,7 @@ import (
 )
 
 // emitRustClosureNodes 在 body 节点内查找 closure_expression，发射闭包节点和成员边
-func emitRustClosureNodes(ownerID string, ownerStartLine int, body *sitter.Node, src []byte, em *basetypes.NodeEmitter) {
+func (h *RustHandler) emitRustClosureNodes(ownerID string, ownerStartLine int, body *sitter.Node, src []byte, em *basetypes.NodeEmitter) {
 	filePath := em.FilePath
 	result := em.Result
 	if body == nil {
@@ -29,17 +29,20 @@ func emitRustClosureNodes(ownerID string, ownerStartLine int, body *sitter.Node,
 			closureID += "#" + strconv.Itoa(idx)
 		}
 		idx++
-		result.AddNode(&basetypes.Node{
+		node := &basetypes.Node{
 			ID: closureID, Kind: basetypes.KindClosure,
 			Name:     "closure@" + strconv.Itoa(startLine),
 			FilePath: filePath, StartLine: startLine, EndLine: int(n.EndPoint().Row) + 1,
 			Language: basetypes.LanguageRust, Meta: map[string]any{basetypes.MetaIsClosure: true},
-		})
-		result.AddEdge(&basetypes.Edge{
+			StartCol: 0, EndCol: 0,
+		}
+		result.AddNode(node)
+		edge := &basetypes.Edge{
 			From: closureID, To: ownerID,
 			Kind: basetypes.EdgeMemberOf, SourceFile: filePath, Line: startLine,
 			Origin: basetypes.OriginASTResolved,
-		})
+		}
+		result.AddEdge(edge)
 		return false
 	})
 }

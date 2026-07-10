@@ -86,7 +86,7 @@ func detectPythonORMModel(
 	if pyTableNodeAlreadyEmitted(result, tableID) {
 		return
 	}
-	result.AddNode(&basetypes.Node{
+	node := &basetypes.Node{
 		ID: tableID, Kind: basetypes.KindTable, Name: tableName,
 		FilePath: filePath, StartLine: int(classNode.StartPoint().Row) + 1,
 		EndLine:  int(classNode.EndPoint().Row) + 1,
@@ -94,10 +94,11 @@ func detectPythonORMModel(
 		Meta: map[string]any{
 			basetypes.MetaDialect: "orm", basetypes.MetaSchema: "", basetypes.MetaSource: "python-orm",
 		},
-	})
+	}
+	result.AddNode(node)
 	flavor := pyORMFlavor(bases)
 	line := int(classNode.StartPoint().Row) + 1
-	result.AddEdge(&basetypes.Edge{
+	edge := &basetypes.Edge{
 		From: classID, To: tableID,
 		Kind: basetypes.EdgeModelsTable, SourceFile: filePath, Line: line,
 		Origin: basetypes.OriginASTInferred,
@@ -107,7 +108,8 @@ func detectPythonORMModel(
 			basetypes.MetaTableName:  tableName,
 			basetypes.MetaDerivation: derivation,
 		},
-	})
+	}
+	result.AddEdge(edge)
 }
 
 // pyClassBaseNames 提取类的父类名称列表

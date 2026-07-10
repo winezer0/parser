@@ -83,7 +83,7 @@ func EmitFnValueCandidates(result *basetypes.ExtractionResult, cands []FnValueCa
 			continue
 		}
 		toNode := basetypes.MakeToNodeFNVALUE(c.Name)
-		result.AddEdge(&basetypes.Edge{
+		edge := &basetypes.Edge{
 			From:       c.FromID,
 			To:         toNode.ToNodeID(),
 			Kind:       basetypes.EdgeReferences,
@@ -91,9 +91,10 @@ func EmitFnValueCandidates(result *basetypes.ExtractionResult, cands []FnValueCa
 			Line:       c.Line,
 			Origin:     basetypes.OriginSpeculative,
 			Meta: map[string]any{
-				"via":                     basetypes.ViaCallbackCandidate,
+				basetypes.MetaVia:         basetypes.ViaCallbackCandidate,
 				basetypes.MetaFnValueName: c.Name,
 			},
-		})
+		}
+		result.AddEdge(edge)
 	}
 }

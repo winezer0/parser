@@ -12,7 +12,7 @@ import (
 //   - EdgeReturns（函数 → 返回值类型，无显式类型时默认 any）
 //
 // 与 emitJSFunctionShape（元数据填充）独立运行
-func emitJSFunctionShapeSubGraph(ownerID string, declNode *sitter.Node, src []byte, filePath string, declLine int, result *basetypes.ExtractionResult) {
+func (h *JSHandler) emitJSFunctionShapeSubGraph(ownerID string, declNode *sitter.Node, src []byte, filePath string, declLine int, result *basetypes.ExtractionResult) {
 	if declNode == nil {
 		return
 	}
@@ -34,29 +34,33 @@ func emitJSFunctionShapeSubGraph(ownerID string, declNode *sitter.Node, src []by
 		if name == "" {
 			continue
 		}
-		paramID := jsParamNodeID(ownerID, name, pos)
 		startLine := int(param.StartPoint().Row) + 1
 		if startLine == 0 {
 			startLine = declLine
 		}
-		result.AddNode(&basetypes.Node{
+		paramID := jsParamNodeID(name, pos, filePath, startLine)
+		node := &basetypes.Node{
 			ID:        paramID,
 			Kind:      basetypes.KindParam,
 			Name:      name,
 			FilePath:  filePath,
 			StartLine: startLine,
-			EndLine:   startLine,
+			StartCol:  int(param.StartPoint().Column),
+			EndLine:   int(param.EndPoint().Row) + 1,
+			EndCol:    int(param.EndPoint().Column),
 			Language:  "javascript",
 			Meta:      map[string]any{basetypes.MetaPosition: pos},
-		})
-		result.AddEdge(&basetypes.Edge{
+		}
+		result.AddNode(node)
+		edgeParamOf := &basetypes.Edge{
 			From:       paramID,
 			To:         ownerID,
 			Kind:       basetypes.EdgeParamOf,
 			SourceFile: filePath,
 			Line:       startLine,
 			Origin:     basetypes.OriginASTResolved,
-		})
+		}
+		result.AddEdge(edgeParamOf)
 		// 提取参数类型声明并发射 typed_as 边
 		// 无显式类型标注时默认使用 any 类型（JS 动态语言特性）
 		typeName := basetypes.TypeNameAny
@@ -65,14 +69,15 @@ func emitJSFunctionShapeSubGraph(ownerID string, declNode *sitter.Node, src []by
 				typeName = tn
 			}
 		}
-		result.AddEdge(&basetypes.Edge{
+		edgeTypedAs := &basetypes.Edge{
 			From:       paramID,
 			To:         basetypes.MakeToNodeUNRESOLVED(typeName).ToNodeID(),
 			Kind:       basetypes.EdgeTypedAs,
 			SourceFile: filePath,
 			Line:       startLine,
 			Origin:     basetypes.OriginASTInferred,
-		})
+		}
+		result.AddEdge(edgeTypedAs)
 		pos++
 	}
 	// 发射返回类型边
@@ -81,18 +86,19 @@ func emitJSFunctionShapeSubGraph(ownerID string, declNode *sitter.Node, src []by
 	if retType == "" {
 		retType = basetypes.TypeNameAny
 	}
-	result.AddEdge(&basetypes.Edge{
+	edge := &basetypes.Edge{
 		From:       ownerID,
 		To:         basetypes.MakeToNodeUNRESOLVED(retType).ToNodeID(),
 		Kind:       basetypes.EdgeReturns,
 		SourceFile: filePath,
 		Line:       declLine,
 		Origin:     basetypes.OriginASTInferred,
-	})
+	}
+	result.AddEdge(edge)
 }
 
 // emitJSFunctionShape 提取 JS/TS 函数/方法的参数与返回类型元数据。
-func emitJSFunctionShape(node *sitter.Node, src []byte, target *basetypes.Node) {
+func (h *JSHandler) emitJSFunctionShape(node *sitter.Node, src []byte, target *basetypes.Node) {
 	if node == nil || target == nil {
 		return
 	}

@@ -2,6 +2,7 @@ package cpp
 
 import (
 	"github.com/winezer0/parser/basetypes"
+	"github.com/winezer0/parser/languages/langutils"
 	"github.com/winezer0/parser/prequery"
 	"github.com/winezer0/parser/tsitter"
 	"github.com/winezer0/parser/tsitter/cpp"
@@ -40,6 +41,8 @@ func (h *CppHandler) Grammar() *tsitter.Language { return cpp.GetLanguage() }
 
 // ExtractNodes 从 C++ 源文件中提取图节点和边
 func (h *CppHandler) ExtractNodes(root *tsitter.Node, src []byte, em *basetypes.NodeEmitter, ctx *basetypes.HandlerCtx) {
+	em.PkgName = langutils.DerivePackageName(em.FilePath, em.Language, root, src)
+
 	var calls []cppDeferredCall
 
 	prequery.EachMatch(h.qAll, root, src, func(m prequery.QueryResult) {
@@ -110,6 +113,8 @@ func (h *CppHandler) ExtractNodes(root *tsitter.Node, src []byte, em *basetypes.
 
 	nsMap := buildCppNamespaceMap(root, src)
 	ctx.Set(cppCtxKey, &cppHandlerContext{calls: calls, nsMap: nsMap})
+
+	// PkgName/QualName 后处理已统一由 ExtractPipeline.Run() 在 P2 之后执行
 }
 
 // ProcessDataflow 发射调用边、读写边、数据流边
@@ -118,14 +123,14 @@ func (h *CppHandler) ProcessDataflow(root *tsitter.Node, src []byte, em *basetyp
 	if !ok {
 		return
 	}
-	emitCppReads(em, root, src, hc.nsMap)
-	emitCppWrites(em, root, src, hc.nsMap)
-	emitCppDataflow(em, root, src, hc.nsMap)
+	h.emitCppReads(em, root, src, hc.nsMap)
+	h.emitCppWrites(em, root, src, hc.nsMap)
+	h.emitCppDataflow(em, root, src, hc.nsMap)
 }
 
 // ProcessFramework 发射 C++ 框架语义边（Qt 信号/槽等）
 func (h *CppHandler) ProcessFramework(root *tsitter.Node, src []byte, em *basetypes.NodeEmitter, ctx *basetypes.HandlerCtx) {
-	emitCppFrameworkEdges(root, src, em)
+	h.emitCppFrameworkEdges(root, src, em)
 }
 
 // ProcessClosures 遍历函数/方法体发射闭包捕获节点与边
@@ -139,7 +144,7 @@ func (h *CppHandler) ProcessClosures(root *tsitter.Node, src []byte, em *basetyp
 		}
 		body := cppFuncBody(n, root, src)
 		if body != nil {
-			emitCppClosureNodes(n.ID, n.StartLine, body, src, em.FilePath, em.Result)
+			h.emitCppClosureNodes(n.ID, n.StartLine, body, src, em.FilePath, em.Result)
 		}
 	}
 }

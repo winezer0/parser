@@ -28,10 +28,10 @@ func Handler(input string) string {
 	hasStringsTrimSpace := false
 	hasFmtSprintf := false
 	for _, e := range result.Edges {
-		if strings.Contains(e.To, "[TrimSpace]") && strings.Contains(e.To, "Package:strings") {
+		if strings.Contains(e.To, "[TrimSpace]") && strings.Contains(e.To, "PkgName:strings") {
 			hasStringsTrimSpace = true
 		}
-		if strings.Contains(e.To, "[Sprintf]") && strings.Contains(e.To, "Package:fmt") {
+		if strings.Contains(e.To, "[Sprintf]") && strings.Contains(e.To, "PkgName:fmt") {
 			hasFmtSprintf = true
 		}
 	}
@@ -45,10 +45,10 @@ func Handler(input string) string {
 
 	// 不应出现 collapsed 形式（无包限定符）
 	for _, e := range result.Edges {
-		if strings.Contains(e.To, "[TrimSpace]") && !strings.Contains(e.To, "Package:") {
+		if strings.Contains(e.To, "[TrimSpace]") && !strings.Contains(e.To, "PkgName:") {
 			t.Error("package-qualified TrimSpace should not appear without package qualifier")
 		}
-		if strings.Contains(e.To, "[Sprintf]") && !strings.Contains(e.To, "Package:") {
+		if strings.Contains(e.To, "[Sprintf]") && !strings.Contains(e.To, "PkgName:") {
 			t.Error("package-qualified Sprintf should not appear without package qualifier")
 		}
 	}

@@ -31,4 +31,5 @@ type deferredVar struct {
 type classCarry struct {
 	node *sitter.Node
 	id   string
+	name string
 }

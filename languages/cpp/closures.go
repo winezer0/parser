@@ -35,7 +35,7 @@ func cppFuncBody(n *basetypes.Node, root *sitter.Node, src []byte) *sitter.Node 
 // emitCppClosureNodes 遍历函数体中的 lambda_expression，为每个闭包发射：
 //   - KindClosure 节点
 //   - EdgeMemberOf 指向外部函数
-func emitCppClosureNodes(ownerID string, ownerStartLine int, body *sitter.Node, src []byte, filePath string, result *basetypes.ExtractionResult) {
+func (h *CppHandler) emitCppClosureNodes(ownerID string, ownerStartLine int, body *sitter.Node, src []byte, filePath string, result *basetypes.ExtractionResult) {
 	if body == nil {
 		return
 	}
@@ -54,24 +54,27 @@ func emitCppClosureNodes(ownerID string, ownerStartLine int, body *sitter.Node, 
 			closureID += "#" + strconv.Itoa(idx)
 		}
 		idx++
-		result.AddNode(&basetypes.Node{
+		node := &basetypes.Node{
 			ID:        closureID,
 			Kind:      basetypes.KindClosure,
-			Name:      "closure@" + strconv.Itoa(startLine),
+			Name:      "closure@" + strconv.Itoa(startLine), //TODO 闭包命名规范
 			FilePath:  filePath,
 			StartLine: startLine,
 			EndLine:   int(n.EndPoint().Row) + 1,
 			Language:  basetypes.LanguageCpp,
 			Meta:      map[string]any{basetypes.MetaIsClosure: true},
-		})
-		result.AddEdge(&basetypes.Edge{
+			StartCol:  0, EndCol: 0,
+		}
+		result.AddNode(node)
+		edge := &basetypes.Edge{
 			From:       closureID,
 			To:         ownerID,
 			Kind:       basetypes.EdgeMemberOf,
 			SourceFile: filePath,
 			Line:       startLine,
 			Origin:     basetypes.OriginASTResolved,
-		})
+		}
+		result.AddEdge(edge)
 		return false
 	})
 }

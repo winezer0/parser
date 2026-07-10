@@ -11,8 +11,9 @@ const (
 	KindInterface NodeKind = "interface"
 	KindVariable  NodeKind = "variable"
 	KindImport    NodeKind = "import"
-	KindGRPC      NodeKind = "grpc"
 	KindContract  NodeKind = "contract"
+
+	KindGRPC NodeKind = "grpc"
 
 	// KindField 表示结构体字段、类属性或记录字段，
 	// 也就是所有可以通过 `所属对象.字段名` 形式访问的成员。
@@ -150,7 +151,7 @@ const (
 	// 节点ID 格式约定：string::<使用场景>::<字符串内容或哈希值>。
 	// 场景取值包含 metric、error_msg、route、html_class、html_id 等。
 	// EdgeEmits 关联边将所属函数/方法与该字符串节点绑定，逻辑与 KindEvent 保持一致。
-	// 针对多仓库场景：applyRepoPrefix 会为所有节点ID 追加仓库标识前缀，
+	// 针对多仓库场景：applyPkgName 会为所有节点ID 追加仓库标识前缀，
 	// 避免不同仓库中相同字符串造成 ID 冲突。
 	KindString NodeKind = "string"
 

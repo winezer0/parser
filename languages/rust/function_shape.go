@@ -13,7 +13,7 @@ import (
 //   - EdgeReturns（返回值类型）
 //
 // 与 stampRustFunctionShape（元数据填充）独立运行，互不干扰
-func emitRustFunctionShapeSubGraph(ownerID string, declNode *sitter.Node, src []byte, filePath string, declLine int, result *basetypes.ExtractionResult) {
+func (h *RustHandler) emitRustFunctionShapeSubGraph(ownerID string, declNode *sitter.Node, src []byte, filePath string, declLine int, result *basetypes.ExtractionResult) {
 	if declNode == nil {
 		return
 	}
@@ -31,12 +31,12 @@ func emitRustFunctionShapeSubGraph(ownerID string, declNode *sitter.Node, src []
 		if name == "" {
 			continue
 		}
-		paramID := basetypes.MakeToNodePARAM(ownerID, name, pos).ToNodeID()
+		paramID := basetypes.MakeToNodePARAM(name, pos, filePath, declLine).ToNodeID()
 		startLine := int(param.StartPoint().Row) + 1
 		if startLine == 0 {
 			startLine = declLine
 		}
-		result.AddNode(&basetypes.Node{
+		node := &basetypes.Node{
 			ID:        paramID,
 			Kind:      basetypes.KindParam,
 			Name:      name,
@@ -45,45 +45,50 @@ func emitRustFunctionShapeSubGraph(ownerID string, declNode *sitter.Node, src []
 			EndLine:   startLine,
 			Language:  basetypes.LanguageRust,
 			Meta:      map[string]any{basetypes.MetaPosition: pos},
-		})
-		result.AddEdge(&basetypes.Edge{
+			StartCol:  int(param.StartPoint().Column), EndCol: int(param.StartPoint().Column) + len(name),
+		}
+		result.AddNode(node)
+		edge := &basetypes.Edge{
 			From:       paramID,
 			To:         ownerID,
 			Kind:       basetypes.EdgeParamOf,
 			SourceFile: filePath,
 			Line:       startLine,
 			Origin:     basetypes.OriginASTResolved,
-		})
+		}
+		result.AddEdge(edge)
 		// 提取参数类型并发射 typed_as 边
 		if typeNode := param.ChildByFieldName("type"); typeNode != nil {
 			typeName := normalizeRustTypeName(typeNode.Content(src))
 			if typeName != "" {
-				result.AddEdge(&basetypes.Edge{
+				edgeTypedAs := &basetypes.Edge{
 					From:       paramID,
 					To:         basetypes.MakeToNodeUNRESOLVED(typeName).ToNodeID(),
 					Kind:       basetypes.EdgeTypedAs,
 					SourceFile: filePath,
 					Line:       startLine,
 					Origin:     basetypes.OriginASTInferred,
-				})
+				}
+				result.AddEdge(edgeTypedAs)
 			}
 		}
 		pos++
 	}
 	// 发射返回类型边
 	if ret := rustReturnType(declNode, src); ret != "" {
-		result.AddEdge(&basetypes.Edge{
+		edge := &basetypes.Edge{
 			From:       ownerID,
 			To:         basetypes.MakeToNodeUNRESOLVED(ret).ToNodeID(),
 			Kind:       basetypes.EdgeReturns,
 			SourceFile: filePath,
 			Line:       declLine,
 			Origin:     basetypes.OriginASTInferred,
-		})
+		}
+		result.AddEdge(edge)
 	}
 }
 
-func stampRustFunctionShape(node *sitter.Node, src []byte, meta map[string]any) {
+func (h *RustHandler) stampRustFunctionShape(node *sitter.Node, src []byte, meta map[string]any) {
 	if node == nil || meta == nil {
 		return
 	}

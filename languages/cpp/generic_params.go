@@ -7,7 +7,7 @@ import (
 
 // emitCppTemplateParams 从 template_declaration 中提取模板参数并生成 KindGenericParam 节点
 // 通过向上遍历父节点查找包含当前声明的 template_declaration
-func emitCppTemplateParams(declNode *sitter.Node, ownerID string, src []byte, filePath string, result *basetypes.ExtractionResult) {
+func (h *CppHandler) emitCppTemplateParams(declNode *sitter.Node, ownerID string, src []byte, filePath string, result *basetypes.ExtractionResult) {
 	if declNode == nil {
 		return
 	}
@@ -32,13 +32,16 @@ func emitCppTemplateParams(declNode *sitter.Node, ownerID string, src []byte, fi
 			if paramName == "" {
 				continue
 			}
-			gpID := ownerID + "#tparam:" + paramName
 			line := int(param.StartPoint().Row) + 1
-			result.AddNode(&basetypes.Node{
+			tn := basetypes.MakeToNodeTPARAM(filePath, "", paramName)
+			tn.StartLine = line
+			gpID := tn.ToNodeID()
+			paramNode := &basetypes.Node{
 				ID: gpID, Kind: basetypes.KindGenericParam, Name: paramName,
 				FilePath: filePath, StartLine: line, EndLine: line,
-				Language: basetypes.LanguageCpp,
-			})
+				Language: basetypes.LanguageCpp, StartCol: 0, EndCol: 0,
+			}
+			result.AddNode(paramNode)
 
 			toNode1 := basetypes.ToNode{ID: ownerID, IsResolved: true}
 			edge1 := basetypes.MakeEdge(gpID, toNode1, basetypes.EdgeMemberOf, filePath, line)

@@ -120,7 +120,7 @@ func detectJavaORMModel(classNode *sitter.Node, src []byte, classID, className, 
 }
 
 // emitJavaORMEdges 发射 ORM 边和表节点
-func emitJavaORMEdges(classNode *sitter.Node, src []byte, classID, className, filePath string, result *basetypes.ExtractionResult) {
+func (h *JavaHandler) emitJavaORMEdges(classNode *sitter.Node, src []byte, classID, className, filePath string, result *basetypes.ExtractionResult) {
 	edges := detectJavaORMModel(classNode, src, classID, className, filePath)
 	for _, e := range edges {
 		if e == nil {
@@ -128,7 +128,7 @@ func emitJavaORMEdges(classNode *sitter.Node, src []byte, classID, className, fi
 		}
 		if !ormTableNodeAlreadyEmitted(result, e.To) {
 			tableName := e.Meta[basetypes.MetaTableName].(string)
-			result.AddNode(&basetypes.Node{
+			node := &basetypes.Node{
 				ID:       e.To,
 				Kind:     basetypes.KindTable,
 				Name:     tableName,
@@ -139,7 +139,8 @@ func emitJavaORMEdges(classNode *sitter.Node, src []byte, classID, className, fi
 					basetypes.MetaSchema:  "",
 					basetypes.MetaSource:  "java-orm",
 				},
-			})
+			}
+			result.AddNode(node)
 		}
 		result.AddEdge(e)
 	}

@@ -34,7 +34,7 @@ func (h *CppHandler) addFieldFromNode(node *sitter.Node, src []byte, filePath, c
 		if name == "" {
 			continue
 		}
-		id := basetypes.BuildNodeID(filePath, int(child.StartPoint().Row)+1, 0, basetypes.KindField, name)
+		id := basetypes.BuildNodeID(filePath, int(child.StartPoint().Row)+1, int(child.StartPoint().Column), basetypes.KindField, name, "", className, nil)
 		if seen[id] {
 			continue
 		}
@@ -43,16 +43,19 @@ func (h *CppHandler) addFieldFromNode(node *sitter.Node, src []byte, filePath, c
 		if typeName != "" {
 			meta[basetypes.MetaFieldType] = typeName
 		}
-		result.AddNode(&basetypes.Node{
+		fieldNode := &basetypes.Node{
 			ID:        id,
 			Kind:      basetypes.KindField,
 			Name:      name,
+			TypeName:  className,
 			FilePath:  filePath,
 			StartLine: int(child.StartPoint().Row) + 1,
 			EndLine:   int(child.EndPoint().Row) + 1,
 			Language:  basetypes.LanguageCpp,
 			Meta:      meta,
-		})
+			StartCol:  0, EndCol: 0,
+		}
+		result.AddNode(fieldNode)
 		toNode := basetypes.ToNode{ID: classID, IsResolved: true}
 		edge := basetypes.MakeEdge(id, toNode, basetypes.EdgeMemberOf, filePath, int(child.StartPoint().Row)+1)
 		result.AddEdge(edge)

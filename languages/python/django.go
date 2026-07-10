@@ -74,14 +74,15 @@ func emitPyDjangoRoutes(events []djangoRouteEvent, em *basetypes.NodeEmitter) {
 			},
 		}
 		em.Result.AddNode(routeNode)
-		em.Result.AddEdge(&basetypes.Edge{
+		edge := &basetypes.Edge{
 			From:       em.FileID,
 			To:         routeNode.ID,
 			Kind:       basetypes.EdgeDefines,
 			SourceFile: em.FilePath,
 			Line:       e.line,
 			Origin:     basetypes.OriginASTInferred,
-		})
+		}
+		em.Result.AddEdge(edge)
 	}
 }
 

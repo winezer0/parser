@@ -11,16 +11,16 @@ import (
 var qtEmitRe = regexp.MustCompile(`\bemit\s+([A-Za-z_]\w*)\s*\(`)
 
 // emitCppFrameworkEdges 扫描 C++ 框架语义（Qt 信号/槽、emit、Q_OBJECT 等）
-func emitCppFrameworkEdges(root *sitter.Node, src []byte, em *basetypes.NodeEmitter) {
+func (h *CppHandler) emitCppFrameworkEdges(root *sitter.Node, src []byte, em *basetypes.NodeEmitter) {
 	filePath := em.FilePath
 	result := em.Result
 	funcRanges := buildFuncRanges(result)
-	markQtObjectClasses(root, src, result)
-	emitQtSignalCalls(src, filePath, result, funcRanges)
+	h.markQtObjectClasses(root, src, result)
+	h.emitQtSignalCalls(src, filePath, result, funcRanges)
 }
 
 // markQtObjectClasses 扫描类定义，标记包含 Q_OBJECT 的类为 Qt 对象
-func markQtObjectClasses(root *sitter.Node, src []byte, result *basetypes.ExtractionResult) {
+func (h *CppHandler) markQtObjectClasses(root *sitter.Node, src []byte, result *basetypes.ExtractionResult) {
 	var walk func(*sitter.Node)
 	walk = func(node *sitter.Node) {
 		if node == nil {
@@ -53,7 +53,7 @@ func markQtObjectClasses(root *sitter.Node, src []byte, result *basetypes.Extrac
 }
 
 // emitQtSignalCalls 使用正则检测 emit 关键字发起的信号调用
-func emitQtSignalCalls(src []byte, filePath string, result *basetypes.ExtractionResult, funcRanges []funcRange) {
+func (h *CppHandler) emitQtSignalCalls(src []byte, filePath string, result *basetypes.ExtractionResult, funcRanges []funcRange) {
 	for _, m := range qtEmitRe.FindAllSubmatchIndex(src, -1) {
 		signalName := string(src[m[2]:m[3]])
 		if signalName == "" {
@@ -75,10 +75,9 @@ func emitQtSignalCalls(src []byte, filePath string, result *basetypes.Extraction
 			Language:   basetypes.LanguageCpp,
 			IsResolved: false,
 		}
-		result.AddEdge(basetypes.MakeEdgeWithMeta(callerID, toNode, basetypes.EdgeEmits, filePath, line, map[string]any{
-			"via":                    "qt.signal",
-			basetypes.MetaSignalName: signalName,
-		}))
+		edge := basetypes.MakeEdge(callerID, toNode, basetypes.EdgeEmits, filePath, line)
+		edge.Meta = map[string]any{basetypes.MetaVia: "qt.signal", basetypes.MetaSignalName: signalName} //TODO via值的常量需要优化
+		result.AddEdge(edge)
 	}
 }
 

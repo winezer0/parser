@@ -40,11 +40,12 @@ func (w *phpFlowWalker) handlePhpAssignment(node *sitter.Node) {
 		fieldPath := w.phpFieldPath(left)
 		if fieldPath != "" {
 			line := int(left.StartPoint().Row) + 1
-			w.result.AddEdge(&basetypes.Edge{
+			edge := &basetypes.Edge{
 				From: w.ownerID,
 				To:   basetypes.MakeToNodeUNRESOLVED(fieldPath).ToNodeID(),
 				Kind: basetypes.EdgeWrites, SourceFile: w.filePath, Line: line,
-			})
+			}
+			w.result.AddEdge(edge)
 		}
 	}
 }
@@ -66,12 +67,13 @@ func (w *phpFlowWalker) handlePhpCall(node *sitter.Node) {
 			continue
 		}
 		for _, srcID := range w.exprSources(arg) {
-			w.result.AddEdge(&basetypes.Edge{
+			edge := &basetypes.Edge{
 				From: srcID,
 				To:   calleeTo,
 				Kind: basetypes.EdgeArgOf, SourceFile: w.filePath, Line: line,
 				Meta: map[string]any{basetypes.MetaArgIndex: i},
-			})
+			}
+			w.result.AddEdge(edge)
 		}
 	}
 }
@@ -96,11 +98,12 @@ func (w *phpFlowWalker) handlePhpReturn(node *sitter.Node) {
 		if srcID == "" {
 			continue
 		}
-		w.result.AddEdge(&basetypes.Edge{
+		edge := &basetypes.Edge{
 			From: srcID,
 			To:   w.ownerID,
 			Kind: basetypes.EdgeReturnsTo, SourceFile: w.filePath, Line: line,
-		})
+		}
+		w.result.AddEdge(edge)
 	}
 }
 

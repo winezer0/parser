@@ -10,7 +10,7 @@ func sqlCallTargets(edges []*basetypes.Edge) []string {
 	var out []string
 	for _, e := range edges {
 		if e.Kind == basetypes.EdgeCalls && e.Meta != nil {
-			if v, _ := e.Meta["via"].(string); v == SQLCallsiteVia {
+			if v, _ := e.Meta[basetypes.MetaVia].(string); v == SQLCallsiteVia {
 				out = append(out, e.To)
 			}
 		}
@@ -34,7 +34,7 @@ func TestSQLCallsite_SupabaseRPC(t *testing.T) {
 }`)
 	result := &basetypes.ExtractionResult{}
 	em := basetypes.NewNodeEmitter("load.ts", "load.ts", "typescript", result)
-	em.AddNodeAndDefines(basetypes.KindFunction, "load", 1, 4, nil, nil)
+	em.AddNodeAndDefines(basetypes.KindFunction, "load", 1, 0, 4, 0, "", nil, nil)
 
 	funcRanges := BuildFuncRanges(result)
 	callerFor := func(line int) string { return FindEnclosingFunc(funcRanges, line) }
@@ -53,7 +53,7 @@ func TestSQLCallsite_SQLAlchemyFunc(t *testing.T) {
 `)
 	result := &basetypes.ExtractionResult{}
 	em := basetypes.NewNodeEmitter("report.py", "report.py", "python", result)
-	em.AddNodeAndDefines(basetypes.KindFunction, "report", 1, 2, nil, nil)
+	em.AddNodeAndDefines(basetypes.KindFunction, "report", 1, 0, 2, 0, "", nil, nil)
 
 	funcRanges := BuildFuncRanges(result)
 	callerFor := func(line int) string { return FindEnclosingFunc(funcRanges, line) }
@@ -72,7 +72,7 @@ func TestSQLCallsite_NoMatch(t *testing.T) {
 }`)
 	result := &basetypes.ExtractionResult{}
 	em := basetypes.NewNodeEmitter("hello.js", "hello.js", "javascript", result)
-	em.AddNodeAndDefines(basetypes.KindFunction, "hello", 1, 3, nil, nil)
+	em.AddNodeAndDefines(basetypes.KindFunction, "hello", 1, 0, 3, 0, "", nil, nil)
 
 	funcRanges := BuildFuncRanges(result)
 	callerFor := func(line int) string { return FindEnclosingFunc(funcRanges, line) }
@@ -166,10 +166,11 @@ export default codegenNativeComponent<NativeProps>('RCTMyView');
 `)
 	result := &basetypes.ExtractionResult{}
 	fileID := "MyViewNativeComponent.ts"
-	result.AddNode(&basetypes.Node{
+	node := &basetypes.Node{
 		ID: fileID, Kind: basetypes.KindFile, Name: fileID,
 		FilePath: fileID, Language: "typescript",
-	})
+	}
+	result.AddNode(node)
 	EmitFabricComponentNodes(src, fileID, "typescript", fileID, result)
 
 	var found bool

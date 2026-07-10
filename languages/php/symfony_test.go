@@ -28,15 +28,16 @@ class UserController
 		t.Fatal(err)
 	}
 	result := &basetypes.ExtractionResult{}
-	result.AddNode(&basetypes.Node{
+	node := &basetypes.Node{
 		ID: "UserController.php", Kind: basetypes.KindFile,
 		Name: "UserController.php", FilePath: "UserController.php",
-	})
-	emitSymfonyRoutes(tree.RootNode(), src, "UserController.php", result)
+	}
+	result.AddNode(node)
+	NewPhpHandler().emitSymfonyRoutes(tree.RootNode(), src, "UserController.php", result)
 
 	var count int
 	for _, e := range result.Edges {
-		if e.Meta != nil && e.Meta["via"] == "symfony.route" {
+		if e.Meta != nil && e.Meta[basetypes.MetaVia] == "symfony.route" {
 			count++
 		}
 	}
@@ -61,15 +62,16 @@ class ApiController
 		t.Fatal(err)
 	}
 	result := &basetypes.ExtractionResult{}
-	result.AddNode(&basetypes.Node{
+	node := &basetypes.Node{
 		ID: "ApiController.php", Kind: basetypes.KindFile,
 		Name: "ApiController.php", FilePath: "ApiController.php",
-	})
-	emitSymfonyRoutes(tree.RootNode(), src, "ApiController.php", result)
+	}
+	result.AddNode(node)
+	NewPhpHandler().emitSymfonyRoutes(tree.RootNode(), src, "ApiController.php", result)
 
 	var found bool
 	for _, e := range result.Edges {
-		if e.Meta != nil && e.Meta["via"] == "symfony.route" {
+		if e.Meta != nil && e.Meta[basetypes.MetaVia] == "symfony.route" {
 			path, ok := e.Meta[basetypes.MetaRoutePath].(string)
 			if ok && path == "/api/items" {
 				found = true
@@ -95,14 +97,15 @@ class PlainController
 		t.Fatal(err)
 	}
 	result := &basetypes.ExtractionResult{}
-	result.AddNode(&basetypes.Node{
+	node := &basetypes.Node{
 		ID: "PlainController.php", Kind: basetypes.KindFile,
 		Name: "PlainController.php", FilePath: "PlainController.php",
-	})
-	emitSymfonyRoutes(tree.RootNode(), src, "PlainController.php", result)
+	}
+	result.AddNode(node)
+	NewPhpHandler().emitSymfonyRoutes(tree.RootNode(), src, "PlainController.php", result)
 
 	for _, e := range result.Edges {
-		if e.Meta != nil && e.Meta["via"] == "symfony.route" {
+		if e.Meta != nil && e.Meta[basetypes.MetaVia] == "symfony.route" {
 			t.Fatal("no symfony.route edge expected for class without Route attributes")
 		}
 	}
@@ -122,15 +125,16 @@ class ProductController
 		t.Fatal(err)
 	}
 	result := &basetypes.ExtractionResult{}
-	result.AddNode(&basetypes.Node{
+	node := &basetypes.Node{
 		ID: "ProductController.php", Kind: basetypes.KindFile,
 		Name: "ProductController.php", FilePath: "ProductController.php",
-	})
-	emitSymfonyRoutes(tree.RootNode(), src, "ProductController.php", result)
+	}
+	result.AddNode(node)
+	NewPhpHandler().emitSymfonyRoutes(tree.RootNode(), src, "ProductController.php", result)
 
 	var found bool
 	for _, e := range result.Edges {
-		if e.Meta != nil && e.Meta["via"] == "symfony.route" {
+		if e.Meta != nil && e.Meta[basetypes.MetaVia] == "symfony.route" {
 			found = true
 			break
 		}
@@ -158,11 +162,12 @@ class User
 		t.Fatal(err)
 	}
 	result := &basetypes.ExtractionResult{}
-	result.AddNode(&basetypes.Node{
+	node := &basetypes.Node{
 		ID: "User.php", Kind: basetypes.KindFile,
 		Name: "User.php", FilePath: "User.php",
-	})
-	emitSymfonyDoctrineEntities(tree.RootNode(), src, "User.php", result)
+	}
+	result.AddNode(node)
+	NewPhpHandler().emitSymfonyDoctrineEntities(tree.RootNode(), src, "User.php", result)
 
 	t.Logf("result nodes: %d", len(result.Nodes))
 	for _, n := range result.Nodes {
@@ -212,11 +217,12 @@ class BlogPost
 		t.Fatal(err)
 	}
 	result := &basetypes.ExtractionResult{}
-	result.AddNode(&basetypes.Node{
+	node := &basetypes.Node{
 		ID: "BlogPost.php", Kind: basetypes.KindFile,
 		Name: "BlogPost.php", FilePath: "BlogPost.php",
-	})
-	emitSymfonyDoctrineEntities(tree.RootNode(), src, "BlogPost.php", result)
+	}
+	result.AddNode(node)
+	NewPhpHandler().emitSymfonyDoctrineEntities(tree.RootNode(), src, "BlogPost.php", result)
 
 	var found bool
 	for _, n := range result.Nodes {
@@ -243,11 +249,12 @@ class NotAnEntity
 		t.Fatal(err)
 	}
 	result := &basetypes.ExtractionResult{}
-	result.AddNode(&basetypes.Node{
+	node := &basetypes.Node{
 		ID: "NotAnEntity.php", Kind: basetypes.KindFile,
 		Name: "NotAnEntity.php", FilePath: "NotAnEntity.php",
-	})
-	emitSymfonyDoctrineEntities(tree.RootNode(), src, "NotAnEntity.php", result)
+	}
+	result.AddNode(node)
+	NewPhpHandler().emitSymfonyDoctrineEntities(tree.RootNode(), src, "NotAnEntity.php", result)
 
 	for _, n := range result.Nodes {
 		if n.Kind == basetypes.KindTable {

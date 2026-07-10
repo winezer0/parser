@@ -92,7 +92,7 @@ func emitTSClauseTargets(clause string, kind basetypes.EdgeKind, filePath string
 		if name == "" {
 			continue
 		}
-		to := basetypes.BuildNodeID(filePath, line, 0, basetypes.KindType, name)
+		to := basetypes.BuildNodeID(filePath, line, 0, basetypes.KindType, name, "", "", nil)
 		if !isTSNodeDefined(result, to) {
 			toNode := basetypes.MakeToNodeSymbol(name, basetypes.LanguageTypeScript, basetypes.KindType)
 			edge := basetypes.MakeEdge(fromID, toNode, kind, filePath, line)

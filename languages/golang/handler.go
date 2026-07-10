@@ -37,6 +37,7 @@ func NewGoHandler() *GoHandler {
 }
 
 // Init 实现 pipeline.Initializable 接口，通过统一配置入口接收初始化参数
+// 当前无外部调用者（SetConfig 未调用），保留供未来使用。
 // 支持的配置键：
 //   - "env_helpers": []string — 环境变量助手函数名白名单
 func (h *GoHandler) Init(config map[string]any) {
@@ -69,6 +70,8 @@ func (h *GoHandler) Grammar() *tsitter.Language { return golang.GetLanguage() }
 // ExtractNodes 提取 Go 文件的节点（函数/方法/类型/变量/常量等）
 // 实现 NodeHandler 接口，Pipeline 已准备好 AST + Emitter + Ctx
 func (h *GoHandler) ExtractNodes(root *tsitter.Node, src []byte, em *basetypes.NodeEmitter, ctx *basetypes.HandlerCtx) {
+	// 提取包名
+	em.PkgName = langutils.DerivePackageName(em.FilePath, em.Language, root, src)
 	imports := make(map[string]string)
 	wfAlias := goWorkflowReceiverAlias(root, src)
 	tenv := make(typeEnv)
@@ -94,14 +97,16 @@ func (h *GoHandler) ExtractNodes(root *tsitter.Node, src []byte, em *basetypes.N
 		}
 	}
 
-	// 将后处理所需状态存入 ctx
-	ctx.Set(goParamsKey, paramsByFunc)
-	ctx.Set(goParamNamesKey, paramNamesByFunc)
-	ctx.Set(goImportsKey, imports)
-	ctx.Set(goTenvKey, tenv)
-	ctx.Set(goStateKey, state)
-	ctx.Set(goRecvNameKey, recvNameByID)
-	ctx.Set(goRecvTypeKey, recvTypeByID)
+	// 将后处理所需状态存入 ctx（全部以指针形式存储，与 GetTyped 泛型接口兼容）
+	ctx.Set(goParamsKey, &paramsByFunc)
+	ctx.Set(goParamNamesKey, &paramNamesByFunc)
+	ctx.Set(goImportsKey, &imports)
+	ctx.Set(goTenvKey, &tenv)
+	ctx.Set(goStateKey, state) // *goQueryState，已是指针
+	ctx.Set(goRecvNameKey, &recvNameByID)
+	ctx.Set(goRecvTypeKey, &recvTypeByID)
+
+	// PkgName/QualName 后处理已统一由 ExtractPipeline.Run() 在 P2 之后执行
 }
 
 // ProcessDataflow 处理数据流后处理：类型引用、值引用、写入边、数据流分析等
@@ -110,24 +115,25 @@ func (h *GoHandler) ExtractNodes(root *tsitter.Node, src []byte, em *basetypes.N
 // 实现 DataflowProcessor 接口
 func (h *GoHandler) ProcessDataflow(root *tsitter.Node, src []byte, em *basetypes.NodeEmitter, ctx *basetypes.HandlerCtx) {
 	state, _ := basetypes.GetTyped[goQueryState](ctx, goStateKey)
-	tenv := ctx.Get(goTenvKey).(typeEnv)
-	paramsByFunc := ctx.Get(goParamsKey).(map[string]typeEnv)
-	paramNamesByFunc := ctx.Get(goParamNamesKey).(map[string]map[string]bool)
-	imports := ctx.Get(goImportsKey).(map[string]string)
+	tenvPtr, _ := basetypes.GetTyped[typeEnv](ctx, goTenvKey)
+	paramsByFuncPtr, _ := basetypes.GetTyped[map[string]typeEnv](ctx, goParamsKey)
+	paramNamesByFuncPtr, _ := basetypes.GetTyped[map[string]map[string]bool](ctx, goParamNamesKey)
+	importsPtr, _ := basetypes.GetTyped[map[string]string](ctx, goImportsKey)
+	tenv, paramsByFunc, paramNamesByFunc, imports := *tenvPtr, *paramsByFuncPtr, *paramNamesByFuncPtr, *importsPtr
 
 	funcRanges := langutils.BuildFuncRanges(em.Result)
 
-	emitGoInstantiates(state.instantiates, funcRanges, em.FilePath, em.Result)
-	emitGoTypeRefs(state.typeRefs, funcRanges, em.FilePath, em.Result)
-	emitGoValueSels(state.valueSels, funcRanges, tenv, paramsByFunc, em.FilePath, em.Result)
-	emitGoValueIdents(state.valueIdents, funcRanges, em.FilePath, em.Result)
-	emitGoWrites(state.writes, funcRanges, tenv, paramsByFunc, em.FilePath, em.Result)
+	h.emitGoInstantiates(state.instantiates, funcRanges, em.FilePath, em)
+	h.emitGoTypeRefs(state.typeRefs, funcRanges, em.FilePath, em)
+	h.emitGoValueSels(state.valueSels, funcRanges, tenv, paramsByFunc, em.FilePath, em)
+	h.emitGoValueIdents(state.valueIdents, funcRanges, em.FilePath, em)
+	h.emitGoWrites(state.writes, funcRanges, tenv, paramsByFunc, em.FilePath, em)
 
 	// 数据流分析
-	emitGoFuncDataflows(em.Result, root, src, paramNamesByFunc, imports, em)
+	h.emitGoFuncDataflows(em.Result, root, src, paramNamesByFunc, imports, em)
 
 	// 字符串观察检测
-	emitGoStringEvents(state.stringEvents,
+	h.emitGoStringEvents(state.stringEvents,
 		func(line int) string { return langutils.FindEnclosingFunc(funcRanges, line) }, em)
 	// 函数值引用候选扫描
 	langutils.CaptureFnValueCandidates(em.Result, root, em.FilePath, src)
@@ -136,29 +142,29 @@ func (h *GoHandler) ProcessDataflow(root *tsitter.Node, src []byte, em *basetype
 }
 
 // emitGoInstantiates 发射类型实例化边
-func emitGoInstantiates(instantiates []goDeferredTypeRef, funcRanges []langutils.FuncRange, filePath string, result *basetypes.ExtractionResult) {
+func (h *GoHandler) emitGoInstantiates(instantiates []goDeferredTypeRef, funcRanges []langutils.FuncRange, filePath string, em *basetypes.NodeEmitter) {
 	for _, r := range instantiates {
 		callerID := langutils.FindEnclosingFunc(funcRanges, r.line)
 		if callerID == "" {
 			callerID = filePath
 		}
-		emitInstantiatesEdge(callerID, r.typeName, r.pkg, filePath, r.line, result)
+		h.emitInstantiatesEdge(callerID, r.typeName, r.pkg, filePath, r.line, em)
 	}
 }
 
 // emitGoTypeRefs 发射类型引用边
-func emitGoTypeRefs(typeRefs []goDeferredTypeRef, funcRanges []langutils.FuncRange, filePath string, result *basetypes.ExtractionResult) {
+func (h *GoHandler) emitGoTypeRefs(typeRefs []goDeferredTypeRef, funcRanges []langutils.FuncRange, filePath string, em *basetypes.NodeEmitter) {
 	for _, r := range typeRefs {
 		callerID := langutils.FindEnclosingFunc(funcRanges, r.line)
 		if callerID == "" {
 			callerID = filePath
 		}
-		emitTypeRefEdge(callerID, r.typeName, r.pkg, filePath, r.line, r.kind, result)
+		h.emitTypeRefEdge(callerID, r.typeName, r.pkg, filePath, r.line, r.kind, em)
 	}
 }
 
 // emitGoValueSels 发射值选择器引用边
-func emitGoValueSels(valueSels []goDeferredValueSel, funcRanges []langutils.FuncRange, tenv typeEnv, paramsByFunc map[string]typeEnv, filePath string, result *basetypes.ExtractionResult) {
+func (h *GoHandler) emitGoValueSels(valueSels []goDeferredValueSel, funcRanges []langutils.FuncRange, tenv typeEnv, paramsByFunc map[string]typeEnv, filePath string, em *basetypes.NodeEmitter) {
 	for _, v := range valueSels {
 		callerID := langutils.FindEnclosingFunc(funcRanges, v.line)
 		if callerID == "" {
@@ -168,12 +174,12 @@ func emitGoValueSels(valueSels []goDeferredValueSel, funcRanges []langutils.Func
 		if recvType := resolveReceiverTypeWithParams(v.receiver, tenv, paramsByFunc, callerID); recvType != "" {
 			meta[basetypes.MetaReceiverType] = recvType
 		}
-		emitValueRefEdge(callerID, v.field, filePath, v.line, v.kind, meta, tenv, result)
+		h.emitValueRefEdge(callerID, v.field, filePath, v.line, v.kind, meta, tenv, em)
 	}
 }
 
 // emitGoValueIdents 发射值标识符读取边
-func emitGoValueIdents(valueIdents []goDeferredValueIdent, funcRanges []langutils.FuncRange, filePath string, result *basetypes.ExtractionResult) {
+func (h *GoHandler) emitGoValueIdents(valueIdents []goDeferredValueIdent, funcRanges []langutils.FuncRange, filePath string, em *basetypes.NodeEmitter) {
 	for _, v := range valueIdents {
 		if isGoBuiltinOrKeyword(v.name) {
 			continue
@@ -183,19 +189,19 @@ func emitGoValueIdents(valueIdents []goDeferredValueIdent, funcRanges []langutil
 			callerID = filePath
 		}
 		toNode := basetypes.MakeToNodeFUNC("", v.name, "")
-		for _, n := range result.Nodes {
+		for _, n := range em.Result.Nodes {
 			if n.Kind == basetypes.KindFunction && n.Name == v.name && n.FilePath == filePath {
 				toNode = basetypes.ToNode{ID: n.ID, IsResolved: true}
 				break
 			}
 		}
 		edge := basetypes.MakeEdge(callerID, toNode, basetypes.EdgeReads, filePath, v.line)
-		result.AddEdge(edge)
+		em.Result.AddEdge(edge)
 	}
 }
 
 // emitGoWrites 发射字段写入边
-func emitGoWrites(writes []goDeferredValueSel, funcRanges []langutils.FuncRange, tenv typeEnv, paramsByFunc map[string]typeEnv, filePath string, result *basetypes.ExtractionResult) {
+func (h *GoHandler) emitGoWrites(writes []goDeferredValueSel, funcRanges []langutils.FuncRange, tenv typeEnv, paramsByFunc map[string]typeEnv, filePath string, em *basetypes.NodeEmitter) {
 	for _, w := range writes {
 		callerID := langutils.FindEnclosingFunc(funcRanges, w.line)
 		if callerID == "" {
@@ -205,18 +211,14 @@ func emitGoWrites(writes []goDeferredValueSel, funcRanges []langutils.FuncRange,
 		if recvType := resolveReceiverTypeWithParams(w.receiver, tenv, paramsByFunc, callerID); recvType != "" {
 			meta[basetypes.MetaReceiverType] = recvType
 		}
-		toNode := basetypes.ToNode{
-			Name:     w.field,
-			NodeKind: basetypes.KindField,
-			Origin:   basetypes.OriginLocal,
-		}
+		toNode := basetypes.ToNode{Name: w.field, NodeKind: basetypes.KindField, Origin: basetypes.OriginLocal}
 		edge := basetypes.MakeEdgeWithMeta(callerID, toNode, w.kind, filePath, w.line, meta)
-		result.AddEdge(edge)
+		em.Result.AddEdge(edge)
 	}
 }
 
 // emitGoFuncDataflows 遍历函数/方法体执行数据流分析
-func emitGoFuncDataflows(result *basetypes.ExtractionResult, root *tsitter.Node, src []byte, paramNamesByFunc map[string]map[string]bool, imports map[string]string, em *basetypes.NodeEmitter) {
+func (h *GoHandler) emitGoFuncDataflows(result *basetypes.ExtractionResult, root *tsitter.Node, src []byte, paramNamesByFunc map[string]map[string]bool, imports map[string]string, em *basetypes.NodeEmitter) {
 	filePath := em.FilePath
 	topLevelFuncs := make(map[string]struct{})
 	for _, n := range result.Nodes {
@@ -241,14 +243,15 @@ func emitGoFuncDataflows(result *basetypes.ExtractionResult, root *tsitter.Node,
 				paramsByName[name] = ""
 			}
 		}
-		emitGoDataflow(n.ID, n.StartLine, body, paramsByName, imports, topLevelFuncs, src, em)
+		h.emitGoDataflow(n.ID, n.StartLine, body, paramsByName, imports, topLevelFuncs, src, em)
 	}
 }
 
 // ProcessClosures 闭包捕获后处理：发射闭包节点、spawns 边、captures 边，并重写 ORM 表名覆盖
 // 实现 ClosureProcessor 接口
 func (h *GoHandler) ProcessClosures(root *tsitter.Node, src []byte, em *basetypes.NodeEmitter, ctx *basetypes.HandlerCtx) {
-	imports := ctx.Get(goImportsKey).(map[string]string)
+	importsPtr, _ := basetypes.GetTyped[map[string]string](ctx, goImportsKey)
+	imports := *importsPtr
 	for _, n := range em.Result.Nodes {
 		if n.Kind != basetypes.KindFunction && n.Kind != basetypes.KindMethod {
 			continue
@@ -260,27 +263,28 @@ func (h *GoHandler) ProcessClosures(root *tsitter.Node, src []byte, em *basetype
 		if body == nil {
 			continue
 		}
-		emitGoClosureNodes(n.ID, n.StartLine, body, src, em, imports)
+		h.emitGoClosureNodes(n.ID, n.Name, n.StartLine, body, src, em, imports)
 	}
 
-	rewireORMTableNameOverrides(root, src, em.Result)
+	h.rewireORMTableNameOverrides(root, src, em.Result)
 }
 
-// ProcessFramework 框架语义检测：Gin 中间件链
+// ProcessFramework 框架语义检测（P2）：Gin 中间件链
 // 实现 FrameworkProcessor 接口
 func (h *GoHandler) ProcessFramework(root *tsitter.Node, src []byte, em *basetypes.NodeEmitter, ctx *basetypes.HandlerCtx) {
-	mineGinMiddleware(src, em)
+	h.mineGinMiddleware(src, em)
 }
 
 // ProcessCalls 调用边发射：函数调用边、gRPC stubs
 // 实现 CallProcessor 接口
 func (h *GoHandler) ProcessCalls(root *tsitter.Node, src []byte, em *basetypes.NodeEmitter, ctx *basetypes.HandlerCtx) {
 	state, _ := basetypes.GetTyped[goQueryState](ctx, goStateKey)
-	tenv := ctx.Get(goTenvKey).(typeEnv)
-	paramsByFunc := ctx.Get(goParamsKey).(map[string]typeEnv)
-	paramNamesByFunc := ctx.Get(goParamNamesKey).(map[string]map[string]bool)
-	imports := ctx.Get(goImportsKey).(map[string]string)
-	recvNameByID := ctx.Get(goRecvNameKey).(map[string]string)
+	tenvPtr, _ := basetypes.GetTyped[typeEnv](ctx, goTenvKey)
+	paramsByFuncPtr, _ := basetypes.GetTyped[map[string]typeEnv](ctx, goParamsKey)
+	paramNamesByFuncPtr, _ := basetypes.GetTyped[map[string]map[string]bool](ctx, goParamNamesKey)
+	importsPtr, _ := basetypes.GetTyped[map[string]string](ctx, goImportsKey)
+	recvNameByIDPtr, _ := basetypes.GetTyped[map[string]string](ctx, goRecvNameKey)
+	tenv, paramsByFunc, paramNamesByFunc, imports, recvNameByID := *tenvPtr, *paramsByFuncPtr, *paramNamesByFuncPtr, *importsPtr, *recvNameByIDPtr
 
 	funcRanges := langutils.BuildFuncRanges(em.Result)
 	lookupRecvType := func(callerID, name string) (string, bool) {
@@ -301,17 +305,17 @@ func (h *GoHandler) ProcessCalls(root *tsitter.Node, src []byte, em *basetypes.N
 		}
 		if svc, ok := goGRPCStubService(c, state.grpcStubVars); ok {
 			toNode := basetypes.ToNode{
-				Name: c.method, Package: svc,
+				Name: c.method, PkgName: svc,
 				NodeKind: basetypes.KindMethod, Origin: basetypes.OriginExt,
 				ArgCount: langutils.CountFieldNamedChildren(c.callNode, "arguments"),
 			}
 			edge := basetypes.MakeEdge(callerID, toNode, basetypes.EdgeCalls, em.FilePath, c.line)
-			edge.Meta = map[string]any{"via": "grpc.stub", basetypes.MetaGRPCService: svc, basetypes.MetaGRPCMethod: c.method}
-			stampGoReturnUsage(edge, c, callerID, src, paramNamesByFunc)
+			edge.Meta = map[string]any{basetypes.MetaVia: "grpc.stub", basetypes.MetaGRPCService: svc, basetypes.MetaGRPCMethod: c.method}
+			h.stampGoReturnUsage(edge, c, callerID, src, paramNamesByFunc)
 			em.Result.AddEdge(edge)
 			continue
 		}
-		emitGoCallEdgeWithTempAdvanced(c, callerID, imports, tenv, paramsByFunc, src, paramNamesByFunc, recvNameByID, lookupRecvType, em)
+		h.emitGoCallEdgeWithTempAdvanced(c, callerID, imports, tenv, paramsByFunc, src, paramNamesByFunc, recvNameByID, lookupRecvType, em)
 	}
 }
 
@@ -319,48 +323,13 @@ func (h *GoHandler) ProcessCalls(root *tsitter.Node, src []byte, em *basetypes.N
 // 实现 SQLProcessor 接口
 func (h *GoHandler) ProcessSQL(root *tsitter.Node, src []byte, em *basetypes.NodeEmitter, ctx *basetypes.HandlerCtx) {
 	state, _ := basetypes.GetTyped[goQueryState](ctx, goStateKey)
-	imports := ctx.Get(goImportsKey).(map[string]string)
+	importsPtr, _ := basetypes.GetTyped[map[string]string](ctx, goImportsKey)
+	imports := *importsPtr
 	funcRanges := langutils.BuildFuncRanges(em.Result)
 	dialect := inferGoSQLDialect(imports)
-	emitGoSQLEvents(state.sqlEvents, dialect,
+	h.emitGoSQLEvents(state.sqlEvents, dialect,
 		func(line int) string { return langutils.FindEnclosingFunc(funcRanges, line) }, em)
-	emitGoSQLCallsiteEdges(src,
-		func(line int) string { return langutils.FindEnclosingFunc(funcRanges, line) }, em)
-}
-
-// ProcessConfigKeys 配置键引用检测
-// 实现 ConfigProcessor 接口
-func (h *GoHandler) ProcessConfigKeys(root *tsitter.Node, src []byte, em *basetypes.NodeEmitter, ctx *basetypes.HandlerCtx) {
-	state, _ := basetypes.GetTyped[goQueryState](ctx, goStateKey)
-	funcRanges := langutils.BuildFuncRanges(em.Result)
-	emitGoConfigKeys(state.configEvents,
-		func(line int) string { return langutils.FindEnclosingFunc(funcRanges, line) }, em)
-}
-
-// ProcessObservability 可观测性事件检测
-// 实现 ObservabilityProcessor 接口
-func (h *GoHandler) ProcessObservability(root *tsitter.Node, src []byte, em *basetypes.NodeEmitter, ctx *basetypes.HandlerCtx) {
-	state, _ := basetypes.GetTyped[goQueryState](ctx, goStateKey)
-	funcRanges := langutils.BuildFuncRanges(em.Result)
-	emitGoObservabilityEvents(state.observabilityEvents,
-		func(line int) string { return langutils.FindEnclosingFunc(funcRanges, line) }, em)
-}
-
-// ProcessPubSub 消息队列事件检测
-// 实现 PubSubProcessor 接口
-func (h *GoHandler) ProcessPubSub(root *tsitter.Node, src []byte, em *basetypes.NodeEmitter, ctx *basetypes.HandlerCtx) {
-	state, _ := basetypes.GetTyped[goQueryState](ctx, goStateKey)
-	funcRanges := langutils.BuildFuncRanges(em.Result)
-	emitGoPubsubEvents(state.pubsubEvents,
-		func(line int) string { return langutils.FindEnclosingFunc(funcRanges, line) }, em)
-}
-
-// ProcessFlags 功能标志检测
-// 实现 FlagProcessor 接口
-func (h *GoHandler) ProcessFlags(root *tsitter.Node, src []byte, em *basetypes.NodeEmitter, ctx *basetypes.HandlerCtx) {
-	state, _ := basetypes.GetTyped[goQueryState](ctx, goStateKey)
-	funcRanges := langutils.BuildFuncRanges(em.Result)
-	emitGoFlagChecks(state.flagEvents,
+	h.emitGoSQLCallsiteEdges(src,
 		func(line int) string { return langutils.FindEnclosingFunc(funcRanges, line) }, em)
 }
 
@@ -369,16 +338,6 @@ func (h *GoHandler) ProcessFlags(root *tsitter.Node, src []byte, em *basetypes.N
 func (h *GoHandler) ProcessRoutes(root *tsitter.Node, src []byte, em *basetypes.NodeEmitter, ctx *basetypes.HandlerCtx) {
 	state, _ := basetypes.GetTyped[goQueryState](ctx, goStateKey)
 	funcRanges := langutils.BuildFuncRanges(em.Result)
-	emitGoGinRoutes(state.ginEvents,
+	h.emitGoGinRoutes(state.ginEvents,
 		func(line int) string { return langutils.FindEnclosingFunc(funcRanges, line) }, em)
-}
-
-// ProcessWebSocket WebSocket 事件检测 + 升级边扫描
-// 实现 WebSocketProcessor 接口
-func (h *GoHandler) ProcessWebSocket(root *tsitter.Node, src []byte, em *basetypes.NodeEmitter, ctx *basetypes.HandlerCtx) {
-	state, _ := basetypes.GetTyped[goQueryState](ctx, goStateKey)
-	funcRanges := langutils.BuildFuncRanges(em.Result)
-	emitGoWebSocketEvents(state.wsEvents,
-		func(line int) string { return langutils.FindEnclosingFunc(funcRanges, line) }, em)
-	emitGoWebSocketEdges(src, em)
 }

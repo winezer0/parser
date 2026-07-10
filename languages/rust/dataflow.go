@@ -26,7 +26,7 @@ type rsFlowWalker struct {
 	emittedParams  map[string]struct{}
 }
 
-func emitRsDataflow(em *basetypes.NodeEmitter, root *sitter.Node, src []byte) {
+func (h *RustHandler) emitRsDataflow(em *basetypes.NodeEmitter, root *sitter.Node, src []byte) {
 	filePath := em.FilePath
 	result := em.Result
 	if root == nil {
@@ -89,18 +89,21 @@ func (w *rsFlowWalker) seedRsParams(fn *sitter.Node) {
 		if name == "" {
 			continue
 		}
-		paramID := basetypes.MakeToNodePARAM(w.ownerID, name, 0).ToNodeID()
+		paramID := basetypes.MakeToNodePARAM(name, 0, w.filePath, int(p.StartPoint().Row)+1).ToNodeID()
 		if _, ok := w.emittedParams[paramID]; !ok {
 			w.emittedParams[paramID] = struct{}{}
-			w.result.AddNode(&basetypes.Node{
+			node := &basetypes.Node{
 				ID: paramID, Kind: basetypes.KindParam, Name: name,
 				FilePath: w.filePath, StartLine: int(p.StartPoint().Row) + 1,
 				EndLine: int(p.EndPoint().Row) + 1, Language: basetypes.LanguageRust,
-			})
-			w.result.AddEdge(&basetypes.Edge{
+				StartCol: 0, EndCol: 0,
+			}
+			w.result.AddNode(node)
+			edge := &basetypes.Edge{
 				From: paramID, To: w.ownerID,
 				Kind: basetypes.EdgeMemberOf, SourceFile: w.filePath, Line: int(p.StartPoint().Row) + 1,
-			})
+			}
+			w.result.AddEdge(edge)
 		}
 		w.scope.bindings[name] = []string{paramID}
 	}

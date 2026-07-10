@@ -11,8 +11,8 @@ func (h *JavaHandler) emitFlatMethod(m prequery.QueryResult, em *basetypes.NodeE
 	if !em.TryAdd(em.DupeKey(name)) {
 		return
 	}
-	id := em.AddNodeAndDefines(basetypes.KindMethod, name, startLine1, def.EndLine+1, nil, nil)
+	id := em.AddNodeAndDefines(basetypes.KindMethod, name, startLine1, def.StartCol, def.EndLine+1, def.EndCol, "", nil, nil)
 	// 发射注解边、函数形状
-	emitJavaAnnotationEdges(javaCollectAnnotations(def.Node, src), id, em.FilePath, em.Result, annotationSeen)
-	emitJavaFunctionShape(id, def.Node, src, em.FilePath, startLine1, em.Result)
+	h.emitJavaAnnotationEdges(javaCollectAnnotations(def.Node, src), id, em.FilePath, em.Result, annotationSeen)
+	h.emitJavaFunctionShape(id, def.Node, src, em.FilePath, startLine1, em.Result)
 }

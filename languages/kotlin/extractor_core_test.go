@@ -1,0 +1,357 @@
+package kotlin
+
+import (
+	"testing"
+
+	"github.com/winezer0/parser/basetypes"
+)
+
+func TestExtractClass(t *testing.T) {
+	src := []byte(`class User {
+    private var name: String = ""
+    
+    fun getName(): String {
+        return name
+    }
+}
+`)
+	extractor := NewKotlinExtractor()
+	result, err := extractor.Extract("test.kt", src)
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	var classNode *basetypes.Node
+	for _, n := range result.Nodes {
+		if n.Kind == basetypes.KindType && n.Name == "User" {
+			classNode = n
+			break
+		}
+	}
+	if classNode == nil {
+		t.Fatal("expected class node 'User' not found")
+	}
+}
+
+func TestExtractFunction(t *testing.T) {
+	src := []byte(`fun getUser(id: Int): String {
+    return "user"
+}
+`)
+	extractor := NewKotlinExtractor()
+	result, err := extractor.Extract("test.kt", src)
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	var funcNode *basetypes.Node
+	for _, n := range result.Nodes {
+		if n.Kind == basetypes.KindFunction && n.Name == "getUser" {
+			funcNode = n
+			break
+		}
+	}
+	if funcNode == nil {
+		t.Fatal("expected function node 'getUser' not found")
+	}
+}
+
+func TestExtractObject(t *testing.T) {
+	src := []byte(`object Config {
+    const val MAX_SIZE = 1024
+}
+`)
+	extractor := NewKotlinExtractor()
+	result, err := extractor.Extract("test.kt", src)
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	var objNode *basetypes.Node
+	for _, n := range result.Nodes {
+		if n.Kind == basetypes.KindType && n.Name == "Config" {
+			objNode = n
+			break
+		}
+	}
+	if objNode == nil {
+		t.Fatal("expected object node 'Config' not found")
+	}
+}
+
+func TestExtractImport(t *testing.T) {
+	src := []byte(`import java.util.List
+
+fun main() {
+    val list = List<String>()
+}
+`)
+	extractor := NewKotlinExtractor()
+	result, err := extractor.Extract("test.kt", src)
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	var importNode *basetypes.Node
+	for _, n := range result.Nodes {
+		if n.Kind == basetypes.KindImport {
+			importNode = n
+			break
+		}
+	}
+	if importNode == nil {
+		t.Fatal("expected import node not found")
+	}
+}
+
+func TestExtractImportAlias(t *testing.T) {
+	src := []byte(`import pkg.Factory as F
+
+fun main() {
+    F.create()
+}
+`)
+	extractor := NewKotlinExtractor()
+	result, err := extractor.Extract("test.kt", src)
+	if err != nil {
+		t.Fatal(err)
+	}
+	var importNode *basetypes.Node
+	for _, node := range result.Nodes {
+		if node.Kind == basetypes.KindImport && node.Name == "F" {
+			importNode = node
+			break
+		}
+	}
+	if importNode == nil {
+		t.Fatal("expected aliased import node not found")
+	}
+	if importNode.Meta[basetypes.MetaAlias] != "F" {
+		t.Fatalf("expected alias F, got %#v", importNode.Meta[basetypes.MetaAlias])
+	}
+	for _, edge := range result.Edges {
+		if edge.Kind == basetypes.EdgeImports && edge.Alias == "F" {
+			return
+		}
+	}
+	t.Fatal("expected aliased import edge not found")
+}
+
+func TestExtractProperty(t *testing.T) {
+	src := []byte(`val name: String = "test"
+`)
+	extractor := NewKotlinExtractor()
+	result, err := extractor.Extract("test.kt", src)
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	var propNode *basetypes.Node
+	for _, n := range result.Nodes {
+		if n.Kind == basetypes.KindVariable && n.Name == "name" {
+			propNode = n
+			break
+		}
+	}
+	if propNode == nil {
+		t.Fatal("expected property node 'name' not found")
+	}
+}
+
+func TestExtractFunctionShape(t *testing.T) {
+	src := []byte(`fun getUser(id: Int, active: Boolean): String {
+    return "user"
+}
+`)
+	extractor := NewKotlinExtractor()
+	result, err := extractor.Extract("test.kt", src)
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, n := range result.Nodes {
+		if n.Kind == basetypes.KindFunction && n.Name == "getUser" {
+			if n.ArgCount == nil || *n.ArgCount != 2 {
+				t.Fatalf("expected arg count 2, got %#v", n.ArgCount)
+			}
+			params, ok := n.Meta[basetypes.MetaParams].([]string)
+			if !ok || len(params) != 2 || params[0] != "id" || params[1] != "active" {
+				t.Fatalf("unexpected params meta: %#v", n.Meta[basetypes.MetaParams])
+			}
+			if n.Meta[basetypes.MetaReturnType] != "String" {
+				t.Fatalf("expected return_type String, got %#v", n.Meta[basetypes.MetaReturnType])
+			}
+			return
+		}
+	}
+	t.Fatal("expected function node 'getUser' not found")
+}
+
+func TestExtractCallEdge(t *testing.T) {
+	src := []byte(`fun b() {
+}
+
+fun a() {
+    b()
+}
+`)
+	extractor := NewKotlinExtractor()
+	result, err := extractor.Extract("test.kt", src)
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, edge := range result.Edges {
+		if edge.Kind == basetypes.EdgeCalls && string(edge.From) != "" {
+			if edge.ArgCount == nil || *edge.ArgCount != 0 {
+				t.Fatalf("expected call arg count 0, got %#v", edge.ArgCount)
+			}
+			return
+		}
+	}
+	t.Fatal("expected call edge not found")
+}
+
+func TestExtractStaticCallEdge(t *testing.T) {
+	src := []byte(`class Factory {
+    companion object Named {
+        fun create(): Factory {
+            return Factory()
+        }
+    }
+}
+
+fun load(): Factory {
+    return Factory.create()
+}
+`)
+	extractor := NewKotlinExtractor()
+	result, err := extractor.Extract("test.kt", src)
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, edge := range result.Edges {
+		if edge.Kind == basetypes.EdgeCalls && edge.Meta != nil && edge.Meta[basetypes.MetaReceiverType] == "Factory" && edge.Meta["dispatch"] == "static" {
+			return
+		}
+	}
+	t.Fatal("expected static companion call edge not found")
+}
+
+func TestExtractStaticReadEdge(t *testing.T) {
+	src := []byte(`class Factory {
+    companion object Named {
+        const val VERSION: String = "1"
+    }
+}
+
+fun version(): String {
+    return Factory.VERSION
+}
+`)
+	extractor := NewKotlinExtractor()
+	result, err := extractor.Extract("test.kt", src)
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, edge := range result.Edges {
+		if edge.Kind == basetypes.EdgeReads && edge.Meta != nil && edge.Meta[basetypes.MetaReceiverType] == "Factory" && edge.Meta["dispatch"] == "static" {
+			return
+		}
+	}
+	t.Fatal("expected static companion read edge not found")
+}
+
+func TestExtractLambdaCaptureEdge(t *testing.T) {
+	src := []byte(`fun buildGreeting(prefix: String): (String) -> String {
+    return { name ->
+        prefix + name
+    }
+}
+`)
+	extractor := NewKotlinExtractor()
+	result, err := extractor.Extract("test.kt", src)
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, edge := range result.Edges {
+		if edge.Kind == basetypes.EdgeCaptures && edge.Meta != nil && edge.Meta["name"] == "prefix" {
+			return
+		}
+	}
+	t.Fatal("expected lambda capture edge not found")
+}
+
+func TestExtractMethod(t *testing.T) {
+	src := []byte(`class UserService {
+    fun getUser(id: Int): String {
+        return "user"
+    }
+}
+`)
+	extractor := NewKotlinExtractor()
+	result, err := extractor.Extract("test.kt", src)
+	if err != nil {
+		t.Fatal(err)
+	}
+	var methodNode *basetypes.Node
+	for _, n := range result.Nodes {
+		if n.Kind == basetypes.KindMethod && n.Name == "getUser" {
+			methodNode = n
+			break
+		}
+	}
+	if methodNode == nil {
+		t.Fatal("expected method node 'getUser' not found")
+	}
+	if methodNode.ArgCount == nil || *methodNode.ArgCount != 1 {
+		t.Fatalf("expected method arg count 1, got %#v", methodNode.ArgCount)
+	}
+	if methodNode.Meta[basetypes.MetaReceiver] != "UserService" {
+		t.Fatalf("expected receiver UserService, got %#v", methodNode.Meta[basetypes.MetaReceiver])
+	}
+	for _, edge := range result.Edges {
+		if edge.Kind == basetypes.EdgeMemberOf && edge.From == methodNode.ID {
+			return
+		}
+	}
+	t.Fatal("expected member_of edge for method not found")
+}
+
+func TestExtractAliasStaticCallAndRead(t *testing.T) {
+	src := []byte(`import pkg.Factory as F
+
+class Factory {
+    companion object Named {
+        const val VERSION: String = "1"
+        fun create(): Factory {
+            return Factory()
+        }
+    }
+}
+
+fun load(): Factory {
+    val version = F.VERSION
+    return F.create()
+}
+`)
+	extractor := NewKotlinExtractor()
+	result, err := extractor.Extract("test.kt", src)
+	if err != nil {
+		t.Fatal(err)
+	}
+	var foundStaticCall bool
+	var foundStaticRead bool
+	for _, edge := range result.Edges {
+		if edge.Kind == basetypes.EdgeCalls && edge.Meta != nil && edge.Meta[basetypes.MetaReceiverType] == "Factory" && edge.Meta["dispatch"] == "static" {
+			foundStaticCall = true
+		}
+		if edge.Kind == basetypes.EdgeReads && edge.Meta != nil && edge.Meta[basetypes.MetaReceiverType] == "Factory" && edge.Meta["dispatch"] == "static" {
+			foundStaticRead = true
+		}
+	}
+	if !foundStaticCall {
+		t.Fatal("expected alias static call edge not found")
+	}
+	if !foundStaticRead {
+		t.Fatal("expected alias static read edge not found")
+	}
+}

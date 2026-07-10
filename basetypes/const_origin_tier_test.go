@@ -55,36 +55,36 @@ func TestMeetsMinTier(t *testing.T) {
 	}
 }
 
-func TestDefaultOriginFor_SemanticSource(t *testing.T) {
+func TestOriginTierByEdge_SemanticSource(t *testing.T) {
 	// Any non-empty semantic source means a compiler-grade provider
 	// confirmed the edge — should map to LSP-resolved.
-	got := OriginByEdge(EdgeCalls, 1.0, "go-types")
+	got := OriginTierByEdge(EdgeCalls, 1.0, "go-types")
 	if got != OriginLSPResolved {
 		t.Errorf("got %q, want %q", got, OriginLSPResolved)
 	}
 }
 
-func TestDefaultOriginFor_ImplementsWithSource(t *testing.T) {
+func TestOriginTierByEdge_ImplementsWithSource(t *testing.T) {
 	// Interface → implementation via semantic provider = LSP dispatch.
-	got := OriginByEdge(EdgeImplements, 1.0, "lsp")
+	got := OriginTierByEdge(EdgeImplements, 1.0, "lsp")
 	if got != OriginLSPDispatch {
 		t.Errorf("got %q, want %q", got, OriginLSPDispatch)
 	}
 }
 
-func TestDefaultOriginFor_StructuralAST(t *testing.T) {
+func TestOriginTierByEdge_StructuralAST(t *testing.T) {
 	for _, kind := range []EdgeKind{
 		EdgeDefines, EdgeImports, EdgeExtends, EdgeMemberOf,
 		EdgeImplements, EdgeProvides, EdgeConsumes,
 	} {
-		got := OriginByEdge(kind, 0, "")
+		got := OriginTierByEdge(kind, 0, "")
 		if got != OriginASTResolved {
 			t.Errorf("kind=%s: got %q, want %q", kind, got, OriginASTResolved)
 		}
 	}
 }
 
-func TestDefaultOriginFor_ConfidenceBuckets(t *testing.T) {
+func TestOriginTierByEdge_ConfidenceBuckets(t *testing.T) {
 	tests := []struct {
 		conf float64
 		want string
@@ -97,7 +97,7 @@ func TestDefaultOriginFor_ConfidenceBuckets(t *testing.T) {
 		{0, OriginTextMatched},
 	}
 	for _, tt := range tests {
-		got := OriginByEdge(EdgeCalls, tt.conf, "")
+		got := OriginTierByEdge(EdgeCalls, tt.conf, "")
 		if got != tt.want {
 			t.Errorf("confidence=%v: got %q, want %q", tt.conf, got, tt.want)
 		}

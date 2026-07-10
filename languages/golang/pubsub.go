@@ -4,6 +4,7 @@ import (
 	"strings"
 
 	"github.com/winezer0/parser/basetypes"
+	"github.com/winezer0/parser/languages/langutils"
 	sitter "github.com/winezer0/parser/tsitter"
 )
 
@@ -87,7 +88,7 @@ func firstGoStringLiteralArg(callExpr *sitter.Node, src []byte) string {
 }
 
 // emitGoPubsubEvents 发射 pub/sub 事件节点和边
-func emitGoPubsubEvents(events []pubsubEvent, callerLookup func(line int) string, em *basetypes.NodeEmitter) {
+func (h *GoHandler) emitGoPubsubEvents(events []pubsubEvent, callerLookup func(line int) string, em *basetypes.NodeEmitter) {
 	if len(events) == 0 {
 		return
 	}
@@ -100,20 +101,31 @@ func emitGoPubsubEvents(events []pubsubEvent, callerLookup func(line int) string
 		topicID := basetypes.ToNode{NodeKind: basetypes.KindEvent, Name: e.topic, Language: "pubsub", IsResolved: false}.ToNodeID()
 		if _, ok := seen[topicID]; !ok {
 			seen[topicID] = struct{}{}
-			em.Result.AddNode(&basetypes.Node{
+			node := &basetypes.Node{
 				ID: topicID, Kind: basetypes.KindEvent, Name: e.topic,
 				FilePath: em.FilePath, Language: basetypes.LanguageGo,
 				Meta: map[string]any{basetypes.MetaEventKind: "pubsub", basetypes.MetaTopic: e.topic, basetypes.MetaRole: e.role},
-			})
+			}
+			em.Result.AddNode(node)
 		}
 		edgeKind := basetypes.EdgeEmits
 		if e.role == pubsubRoleSubscribe {
 			edgeKind = basetypes.EdgeListensOn
 		}
-		em.Result.AddEdge(&basetypes.Edge{
+		edge := &basetypes.Edge{
 			From: callerID, To: topicID, Kind: edgeKind,
 			SourceFile: em.FilePath, Line: e.line, Origin: basetypes.OriginASTInferred,
 			Meta: map[string]any{basetypes.MetaMethod: e.method, basetypes.MetaRole: e.role},
-		})
+		}
+		em.Result.AddEdge(edge)
 	}
+}
+
+// ProcessPubSub 消息队列事件检测
+// 实现 PubSubProcessor 接口
+func (h *GoHandler) ProcessPubSub(root *sitter.Node, src []byte, em *basetypes.NodeEmitter, ctx *basetypes.HandlerCtx) {
+	state, _ := basetypes.GetTyped[goQueryState](ctx, goStateKey)
+	funcRanges := langutils.BuildFuncRanges(em.Result)
+	h.emitGoPubsubEvents(state.pubsubEvents,
+		func(line int) string { return langutils.FindEnclosingFunc(funcRanges, line) }, em)
 }

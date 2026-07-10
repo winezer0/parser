@@ -22,7 +22,7 @@ func emitImport(
 	if i := strings.LastIndex(name, "."); i >= 0 {
 		displayName = name[i+1:]
 	}
-	importNodeID := basetypes.BuildNodeID(em.FilePath, line, 0, basetypes.KindImport, name)
+	importNodeID := basetypes.BuildNodeID(em.FilePath, line, 0, basetypes.KindImport, name, em.PkgName, "", nil)
 	meta := map[string]any{
 		basetypes.MetaPath:       name,
 		basetypes.MetaIsExternal: isExternalPyImport(name),
@@ -30,16 +30,18 @@ func emitImport(
 	if alias != "" {
 		meta["alias"] = alias
 	}
-	em.Result.AddNode(&basetypes.Node{
+	node := &basetypes.Node{
 		ID: importNodeID, Kind: basetypes.KindImport, Name: displayName,
 		FilePath: em.FilePath, StartLine: line, EndLine: line,
 		Language: basetypes.LanguagePython,
 		Meta:     meta,
-	})
-	em.Result.AddEdge(&basetypes.Edge{
+	}
+	em.Result.AddNode(node)
+	edge := &basetypes.Edge{
 		From: em.FileID, To: importNodeID, Kind: basetypes.EdgeContains,
 		SourceFile: em.FilePath, Line: line,
-	})
+	}
+	em.Result.AddEdge(edge)
 	importToNode := basetypes.MakeToNodeImport(name, basetypes.LanguagePython, basetypes.ImportTypeModule)
 	importToNode.Alias = alias
 	importEdge := basetypes.MakeEdge(em.FileID, importToNode, basetypes.EdgeImports, em.FilePath, line)
@@ -114,7 +116,7 @@ func emitImportFrom(
 		primaryAlias = bindings[0].Alias
 	}
 	line := int(moduleCap.StartPoint().Row) + 1
-	importNodeID := basetypes.BuildNodeID(em.FilePath, line, 0, basetypes.KindImport, module)
+	importNodeID := basetypes.BuildNodeID(em.FilePath, line, 0, basetypes.KindImport, module, em.PkgName, "", nil)
 	meta := map[string]any{
 		basetypes.MetaPath:       module,
 		basetypes.MetaIsExternal: isExternalPyImport(module),
@@ -122,16 +124,18 @@ func emitImportFrom(
 	if primaryAlias != "" {
 		meta["alias"] = primaryAlias
 	}
-	em.Result.AddNode(&basetypes.Node{
+	node := &basetypes.Node{
 		ID: importNodeID, Kind: basetypes.KindImport, Name: module,
 		FilePath: em.FilePath, StartLine: line, EndLine: line,
 		Language: basetypes.LanguagePython,
 		Meta:     meta,
-	})
-	em.Result.AddEdge(&basetypes.Edge{
+	}
+	em.Result.AddNode(node)
+	containsEdge := &basetypes.Edge{
 		From: em.FileID, To: importNodeID, Kind: basetypes.EdgeContains,
 		SourceFile: em.FilePath, Line: line,
-	})
+	}
+	em.Result.AddEdge(containsEdge)
 	moduleToNode := basetypes.MakeToNodeImport(module, basetypes.LanguagePython, basetypes.ImportTypeModule)
 	edge := basetypes.MakeEdge(em.FileID, moduleToNode, basetypes.EdgeImports, em.FilePath, line)
 	em.Result.AddEdge(edge)
@@ -282,7 +286,7 @@ func emitImportFromRelative(
 			return
 		}
 		emittedSub[subStem] = true
-		importNodeID := basetypes.BuildNodeID(em.FilePath, line, 0, basetypes.KindImport, name)
+	importNodeID := basetypes.BuildNodeID(em.FilePath, line, 0, basetypes.KindImport, name, em.PkgName, "", nil)
 
 		meta := map[string]any{
 			basetypes.MetaPath:       name,
@@ -291,16 +295,18 @@ func emitImportFromRelative(
 		if alias != "" {
 			meta["alias"] = alias
 		}
-		em.Result.AddNode(&basetypes.Node{
+		node := &basetypes.Node{
 			ID: importNodeID, Kind: basetypes.KindImport, Name: name,
 			FilePath: em.FilePath, StartLine: line, EndLine: line,
 			Language: basetypes.LanguagePython,
 			Meta:     meta,
-		})
-		em.Result.AddEdge(&basetypes.Edge{
+		}
+		em.Result.AddNode(node)
+		edge := &basetypes.Edge{
 			From: em.FileID, To: importNodeID, Kind: basetypes.EdgeContains,
 			SourceFile: em.FilePath, Line: line,
-		})
+		}
+		em.Result.AddEdge(edge)
 		toNode := basetypes.MakeToNodeIMPORT(subStem, name, basetypes.ImportTypeModule)
 		toNode.Origin = basetypes.OriginLocal
 		toNode.Language = basetypes.LanguagePython
@@ -308,17 +314,19 @@ func emitImportFromRelative(
 		emitImportEdge(toNode, alias)
 	}
 	if modPath != "" {
-		importNodeID := basetypes.BuildNodeID(em.FilePath, line, 0, basetypes.KindImport, relPath)
-		em.Result.AddNode(&basetypes.Node{
+		importNodeID := basetypes.BuildNodeID(em.FilePath, line, 0, basetypes.KindImport, relPath, em.PkgName, "", nil)
+		node := &basetypes.Node{
 			ID: importNodeID, Kind: basetypes.KindImport, Name: relPath,
 			FilePath: em.FilePath, StartLine: line, EndLine: line,
 			Language: basetypes.LanguagePython,
 			Meta:     map[string]any{basetypes.MetaPath: relPath, basetypes.MetaIsExternal: false},
-		})
-		em.Result.AddEdge(&basetypes.Edge{
+		}
+		em.Result.AddNode(node)
+		edge := &basetypes.Edge{
 			From: em.FileID, To: importNodeID, Kind: basetypes.EdgeContains,
 			SourceFile: em.FilePath, Line: line,
-		})
+		}
+		em.Result.AddEdge(edge)
 		toNode := basetypes.MakeToNodeIMPORT(stem, "", basetypes.ImportTypeModule)
 		toNode.Origin = basetypes.OriginLocal
 		toNode.Language = basetypes.LanguagePython

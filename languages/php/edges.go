@@ -96,20 +96,21 @@ func (h *PhpHandler) extractMethod(node *sitter.Node, src []byte, em *basetypes.
 		return
 	}
 	name := nameNode.Content(src)
-	id := basetypes.BuildNodeID(em.FilePath, int(node.StartPoint().Row)+1, 0, basetypes.KindMethod, name)
+	id := basetypes.BuildNodeID(em.FilePath, int(node.StartPoint().Row)+1, 0, basetypes.KindMethod, name, em.PkgName, ownerName, nil)
 	if !em.TryAddID(id) {
 		return
 	}
-	methodNode := &basetypes.Node{ID: id, Kind: basetypes.KindMethod, Name: name, FilePath: em.FilePath, StartLine: int(node.StartPoint().Row) + 1, EndLine: int(node.EndPoint().Row) + 1, Language: basetypes.LanguagePHP, Meta: map[string]any{basetypes.MetaReceiver: ownerName}}
-	emitPHPFunctionShape(node, src, methodNode)
-	emitPHPDocCallableTypeEdges(node, src, em.FilePath, id, em.Result)
+	methodNode := &basetypes.Node{ID: id, Kind: basetypes.KindMethod, Name: name, TypeName: ownerName, PkgName: em.PkgName, FilePath: em.FilePath, StartLine: int(node.StartPoint().Row) + 1, EndLine: int(node.EndPoint().Row) + 1, Language: basetypes.LanguagePHP, Meta: map[string]any{basetypes.MetaReceiver: ownerName}}
+	methodNode.UpdateQualName(name, basetypes.KindMethod)
+	h.emitPHPFunctionShape(node, src, methodNode)
+	h.emitPHPDocCallableTypeEdges(node, src, em.FilePath, id, em.Result)
 	em.Result.AddNode(methodNode)
 	em.AddDefinesEdge(id, int(node.StartPoint().Row)+1)
 	em.AddMemberOfEdge(id, ownerID, int(node.StartPoint().Row)+1)
-	emitPHPFunctionShapeSubGraph(id, node, src, em.FilePath, int(node.StartPoint().Row)+1, em.Result)
+	h.emitPHPFunctionShapeSubGraph(id, node, src, em.FilePath, int(node.StartPoint().Row)+1, em.Result)
 	attrs := collectPHPAttributes(node, src)
-	emitPHPAttributeEdges(attrs, id, em.FilePath, em.Result)
-	emitPHPAttributeSemanticEdges(attrs, id, em.FilePath, em.Result)
+	h.emitPHPAttributeEdges(attrs, id, em.FilePath, em.Result)
+	h.emitPHPAttributeSemanticEdges(attrs, id, em.FilePath, em.Result)
 }
 
 // extractProperty 提取属性
@@ -129,13 +130,20 @@ func (h *PhpHandler) extractProperty(node *sitter.Node, src []byte, em *basetype
 		}
 		name := nameNode.Content(src)
 		line := int(pe.StartPoint().Row) + 1
-		id := basetypes.BuildNodeID(em.FilePath, line, 0, basetypes.KindField, name)
+		id := basetypes.BuildNodeID(em.FilePath, line, 0, basetypes.KindField, name, em.PkgName, ownerName, nil)
 		if !em.TryAddID(id) {
 			continue
 		}
-		em.Result.AddNode(&basetypes.Node{ID: id, Kind: basetypes.KindField, Name: name, FilePath: em.FilePath, StartLine: line, EndLine: line, Language: basetypes.LanguagePHP, Meta: map[string]any{basetypes.MetaReceiver: ownerName}})
+		fieldNode := &basetypes.Node{
+			ID: id, Kind: basetypes.KindField, Name: name, TypeName: ownerName,
+			PkgName: em.PkgName, FilePath: em.FilePath,
+			StartLine: line, EndLine: line, Language: basetypes.LanguagePHP,
+			Meta: map[string]any{basetypes.MetaReceiver: ownerName},
+		}
+		fieldNode.UpdateQualName(name, basetypes.KindField)
+		em.Result.AddNode(fieldNode)
 		em.AddDefinesEdge(id, line)
 		em.AddMemberOfEdge(id, ownerID, line)
-		emitPHPDocPropertyTypeEdge(node, src, em.FilePath, id, em.Result)
+		h.emitPHPDocPropertyTypeEdge(node, src, em.FilePath, id, em.Result)
 	}
 }

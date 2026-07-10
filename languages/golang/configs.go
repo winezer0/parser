@@ -4,6 +4,7 @@ import (
 	"strings"
 
 	"github.com/winezer0/parser/basetypes"
+	"github.com/winezer0/parser/languages/langutils"
 	sitter "github.com/winezer0/parser/tsitter"
 )
 
@@ -94,7 +95,7 @@ func detectGoConfigKey(callExpr *sitter.Node, receiver, method string, src []byt
 }
 
 // emitGoConfigKeys 将延迟的配置记录转换为 KindConfigKey 节点和边
-func emitGoConfigKeys(events []goConfigEvent, callerLookup func(line int) string, em *basetypes.NodeEmitter) {
+func (h *GoHandler) emitGoConfigKeys(events []goConfigEvent, callerLookup func(line int) string, em *basetypes.NodeEmitter) {
 	if len(events) == 0 {
 		return
 	}
@@ -107,21 +108,23 @@ func emitGoConfigKeys(events []goConfigEvent, callerLookup func(line int) string
 		keyID := goConfigNodeID(e.source, e.key)
 		if _, ok := seen[keyID]; !ok {
 			seen[keyID] = struct{}{}
-			em.Result.AddNode(&basetypes.Node{
+			node := &basetypes.Node{
 				ID: keyID, Kind: basetypes.KindConfigKey, Name: e.key,
 				FilePath: em.FilePath, Language: basetypes.LanguageGo,
 				Meta: map[string]any{basetypes.MetaSource: e.source, basetypes.MetaKey: e.key},
-			})
+			}
+			em.Result.AddNode(node)
 		}
 		edgeKind := basetypes.EdgeReadsConfig
 		if e.op == "write" {
 			edgeKind = basetypes.EdgeWritesConfig
 		}
-		em.Result.AddEdge(&basetypes.Edge{
+		edge := &basetypes.Edge{
 			From: callerID, To: keyID, Kind: edgeKind,
 			SourceFile: em.FilePath, Line: e.line, Origin: basetypes.OriginASTInferred,
 			Meta: map[string]any{basetypes.MetaOp: e.op, basetypes.MetaMethod: e.method},
-		})
+		}
+		em.Result.AddEdge(edge)
 	}
 }
 
@@ -131,4 +134,13 @@ func goConfigNodeID(source, key string) string {
 		source = "internal"
 	}
 	return basetypes.MakeToNodeCFG(source, key).ToNodeID()
+}
+
+// ProcessConfigKeys 配置键引用检测
+// 实现 ConfigProcessor 接口
+func (h *GoHandler) ProcessConfigKeys(root *sitter.Node, src []byte, em *basetypes.NodeEmitter, ctx *basetypes.HandlerCtx) {
+	state, _ := basetypes.GetTyped[goQueryState](ctx, goStateKey)
+	funcRanges := langutils.BuildFuncRanges(em.Result)
+	h.emitGoConfigKeys(state.configEvents,
+		func(line int) string { return langutils.FindEnclosingFunc(funcRanges, line) }, em)
 }

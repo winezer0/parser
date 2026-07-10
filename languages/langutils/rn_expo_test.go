@@ -11,12 +11,13 @@ func TestMineRNNativeEmitsObjC(t *testing.T) {
     [self sendEventWithName:@"onProgress" body:@{@"pct": @(pct)}];
 }`)
 	result := &basetypes.ExtractionResult{}
-	result.AddNode(&basetypes.Node{
+	node := &basetypes.Node{
 		ID: "RCTModule.m", Kind: basetypes.KindFile,
 		Name: "RCTModule.m", FilePath: "RCTModule.m",
-	})
+	}
+	result.AddNode(node)
 	em := basetypes.NewNodeEmitter("RCTModule.m", "RCTModule.m", "objc", result)
-	em.AddNodeAndDefines(basetypes.KindMethod, "sendEventWithName:body:", 1, 3, nil, nil)
+	em.AddNodeAndDefines(basetypes.KindMethod, "sendEventWithName:body:", 1, 0, 3, 0, "", nil, nil)
 
 	funcRanges := BuildFuncRanges(result)
 	callerFor := func(line int) string { return FindEnclosingFunc(funcRanges, line) }
@@ -39,12 +40,13 @@ func TestMineRNNativeEmitsSwift(t *testing.T) {
     sendEvent(withName: "onData", body: ["key": value])
 }`)
 	result := &basetypes.ExtractionResult{}
-	result.AddNode(&basetypes.Node{
+	node := &basetypes.Node{
 		ID: "RCTModule.swift", Kind: basetypes.KindFile,
 		Name: "RCTModule.swift", FilePath: "RCTModule.swift",
-	})
+	}
+	result.AddNode(node)
 	em := basetypes.NewNodeEmitter("RCTModule.swift", "RCTModule.swift", "swift", result)
-	em.AddNodeAndDefines(basetypes.KindFunction, "startObserving", 1, 3, nil, nil)
+	em.AddNodeAndDefines(basetypes.KindFunction, "startObserving", 1, 0, 3, 0, "", nil, nil)
 
 	funcRanges := BuildFuncRanges(result)
 	callerFor := func(line int) string { return FindEnclosingFunc(funcRanges, line) }
@@ -112,10 +114,11 @@ func TestEmitExpoModuleNodes(t *testing.T) {
 }`)
 	result := &basetypes.ExtractionResult{}
 	fileID := "MyModule.swift"
-	result.AddNode(&basetypes.Node{
+	node := &basetypes.Node{
 		ID: fileID, Kind: basetypes.KindFile,
 		Name: fileID, FilePath: fileID,
-	})
+	}
+	result.AddNode(node)
 	seen := make(map[string]bool)
 	EmitExpoModuleNodes(src, fileID, "swift", fileID, result, seen)
 
@@ -141,10 +144,11 @@ func TestEmitExpoModuleNodes_Dedup(t *testing.T) {
 }`)
 	result := &basetypes.ExtractionResult{}
 	fileID := "Test.swift"
-	result.AddNode(&basetypes.Node{
+	node := &basetypes.Node{
 		ID: fileID, Kind: basetypes.KindFile,
 		Name: fileID, FilePath: fileID,
-	})
+	}
+	result.AddNode(node)
 	seen := make(map[string]bool)
 	EmitExpoModuleNodes(src, fileID, "swift", fileID, result, seen)
 

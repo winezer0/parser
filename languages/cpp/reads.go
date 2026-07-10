@@ -7,7 +7,7 @@ import (
 	sitter "github.com/winezer0/parser/tsitter"
 )
 
-func emitCppReads(em *basetypes.NodeEmitter, root *sitter.Node, src []byte, nsMap cppNamespaceMap) {
+func (h *CppHandler) emitCppReads(em *basetypes.NodeEmitter, root *sitter.Node, src []byte, nsMap cppNamespaceMap) {
 	filePath := em.FilePath
 	result := em.Result
 	if root == nil {
@@ -15,9 +15,9 @@ func emitCppReads(em *basetypes.NodeEmitter, root *sitter.Node, src []byte, nsMa
 	}
 	funcRanges := buildFuncRanges(result)
 	tenv := buildCppLocalTypeEnvs(root, src, funcRanges)
-	typeIndex := buildCppTypeIndex(result, nsMap)
-	methodIndex := buildCppMethodIndex(result)
-	fieldIndex := buildCppFieldIndex(result)
+	typeIndex := h.buildCppTypeIndex(result, nsMap)
+	methodIndex := h.buildCppMethodIndex(result)
+	fieldIndex := h.buildCppFieldIndex(result)
 	walkCppFieldExpressions(root, func(node *sitter.Node) {
 		if !cppIsReadableMemberAccess(node) {
 			return

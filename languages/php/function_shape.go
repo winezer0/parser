@@ -13,7 +13,7 @@ import (
 //   - EdgeReturns（返回值类型）
 //
 // 与 emitPHPFunctionShape（元数据填充）独立运行，互不干扰
-func emitPHPFunctionShapeSubGraph(ownerID string, declNode *sitter.Node, src []byte, filePath string, declLine int, result *basetypes.ExtractionResult) {
+func (h *PhpHandler) emitPHPFunctionShapeSubGraph(ownerID string, declNode *sitter.Node, src []byte, filePath string, declLine int, result *basetypes.ExtractionResult) {
 	if declNode == nil {
 		return
 	}
@@ -35,12 +35,12 @@ func emitPHPFunctionShapeSubGraph(ownerID string, declNode *sitter.Node, src []b
 		if name == "" {
 			continue
 		}
-		paramID := basetypes.MakeToNodePARAM(ownerID, name, pos).ToNodeID()
+		paramID := basetypes.MakeToNodePARAM(name, pos, filePath, declLine).ToNodeID()
 		startLine := int(param.StartPoint().Row) + 1
 		if startLine == 0 {
 			startLine = declLine
 		}
-		result.AddNode(&basetypes.Node{
+		node := &basetypes.Node{
 			ID:        paramID,
 			Kind:      basetypes.KindParam,
 			Name:      name,
@@ -49,27 +49,30 @@ func emitPHPFunctionShapeSubGraph(ownerID string, declNode *sitter.Node, src []b
 			EndLine:   startLine,
 			Language:  basetypes.LanguagePHP,
 			Meta:      map[string]any{basetypes.MetaPosition: pos},
-		})
-		result.AddEdge(&basetypes.Edge{
+		}
+		result.AddNode(node)
+		edge := &basetypes.Edge{
 			From:       paramID,
 			To:         ownerID,
 			Kind:       basetypes.EdgeParamOf,
 			SourceFile: filePath,
 			Line:       startLine,
 			Origin:     basetypes.OriginASTResolved,
-		})
+		}
+		result.AddEdge(edge)
 		// 提取参数类型声明并发射 typed_as 边
 		if typeNode := param.ChildByFieldName("type"); typeNode != nil {
 			typeName := strings.TrimSpace(typeNode.Content(src))
 			if typeName != "" {
-				result.AddEdge(&basetypes.Edge{
+				edgeTypedAs := &basetypes.Edge{
 					From:       paramID,
 					To:         basetypes.MakeToNodeUNRESOLVED(typeName).ToNodeID(),
 					Kind:       basetypes.EdgeTypedAs,
 					SourceFile: filePath,
 					Line:       startLine,
 					Origin:     basetypes.OriginASTInferred,
-				})
+				}
+				result.AddEdge(edgeTypedAs)
 			}
 		}
 		pos++
@@ -77,19 +80,20 @@ func emitPHPFunctionShapeSubGraph(ownerID string, declNode *sitter.Node, src []b
 	// 发射返回类型边
 	if ret := phpReturnType(declNode, src); ret != "" {
 		line := declLine
-		result.AddEdge(&basetypes.Edge{
+		edge := &basetypes.Edge{
 			From:       ownerID,
 			To:         basetypes.MakeToNodeUNRESOLVED(ret).ToNodeID(),
 			Kind:       basetypes.EdgeReturns,
 			SourceFile: filePath,
 			Line:       line,
 			Origin:     basetypes.OriginASTInferred,
-		})
+		}
+		result.AddEdge(edge)
 	}
 }
 
 // emitPHPFunctionShape 提取 PHP 函数/方法的参数与返回类型元数据。
-func emitPHPFunctionShape(node *sitter.Node, src []byte, target *basetypes.Node) {
+func (h *PhpHandler) emitPHPFunctionShape(node *sitter.Node, src []byte, target *basetypes.Node) {
 	if node == nil || target == nil {
 		return
 	}

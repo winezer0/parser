@@ -42,7 +42,7 @@ type cFlowWalker struct {
 	emittedParams  map[string]struct{}
 }
 
-func emitCDataflow(root *sitter.Node, filePath string, src []byte, result *basetypes.ExtractionResult) {
+func (h *CHandler) emitCDataflow(root *sitter.Node, filePath string, src []byte, result *basetypes.ExtractionResult) {
 	if root == nil {
 		return
 	}
@@ -149,28 +149,32 @@ func (w *cFlowWalker) seedCParams(fn *sitter.Node) {
 		}
 		// 未找到 P0 创建的节点，则在此创建（兜底）
 		if paramID == "" {
-			paramID = basetypes.MakeToNodePARAM(w.ownerID, name, 0).ToNodeID()
+			paramID = basetypes.MakeToNodePARAM(name, 0, w.filePath, int(p.StartPoint().Row)+1).ToNodeID()
 			startLine := int(p.StartPoint().Row) + 1
-			w.result.AddNode(&basetypes.Node{
+			node := &basetypes.Node{
 				ID: paramID, Kind: basetypes.KindParam, Name: name,
 				FilePath: w.filePath, StartLine: startLine,
 				EndLine: int(p.EndPoint().Row) + 1, Language: basetypes.LanguageC,
-			})
-			w.result.AddEdge(&basetypes.Edge{
+				StartCol: 0, EndCol: 0,
+			}
+			w.result.AddNode(node)
+			edge := &basetypes.Edge{
 				From: paramID, To: w.ownerID,
 				Kind: basetypes.EdgeParamOf, SourceFile: w.filePath, Line: startLine,
-			})
+			}
+			w.result.AddEdge(edge)
 			if typeNode := p.ChildByFieldName("type"); typeNode != nil {
 				typeName := strings.TrimSpace(typeNode.Content(w.src))
 				if typeName != "" {
-					w.result.AddEdge(&basetypes.Edge{
+					typeAsEdge := &basetypes.Edge{
 						From:       paramID,
 						To:         basetypes.MakeToNodeUNRESOLVED(typeName).ToNodeID(),
 						Kind:       basetypes.EdgeTypedAs,
 						SourceFile: w.filePath,
 						Line:       startLine,
 						Origin:     basetypes.OriginASTInferred,
-					})
+					}
+					w.result.AddEdge(typeAsEdge)
 				}
 			}
 		}
