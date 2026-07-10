@@ -1,6 +1,6 @@
 package basetypes
 
-// HandlerCtx 处理器上下文，聚合各语言提取器的公共状态
+// HandlerCtx 处理器上下文，聚合各语言提取器的公共状态 TODO 实际没有怎么被调用 需要优化
 // 各语言通过 Get/Set 存取语言扩展数据（如 tenv、aliases、annotationSeen 等）
 type HandlerCtx struct {
 	TypeEnv map[string]string // 类型环境（局部变量→类型名）

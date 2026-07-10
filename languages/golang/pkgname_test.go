@@ -192,9 +192,11 @@ type User struct {
 	if fieldNode.PkgName != "main" {
 		t.Errorf("PkgName = %q, want %q", fieldNode.PkgName, "main")
 	}
-	// emitGoFieldNode does not set TypeName; backfill also doesn't set it
-	if fieldNode.TypeName != "" {
-		t.Errorf("TypeName = %q, want empty (emitGoFieldNode does not set TypeName)", fieldNode.TypeName)
+	if fieldNode.TypeName != "User" {
+		t.Errorf("TypeName = %q, want %q", fieldNode.TypeName, "User")
+	}
+	if fieldNode.QualName != "main.User.Name" {
+		t.Errorf("QualName = %q, want %q", fieldNode.QualName, "main.User.Name")
 	}
 }
 

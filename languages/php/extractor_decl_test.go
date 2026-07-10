@@ -1,0 +1,129 @@
+package php
+
+import (
+	"testing"
+
+	"github.com/winezer0/parser/basetypes"
+)
+
+func TestExtractInterface(t *testing.T) {
+	src := []byte(`<?php
+interface Reader {
+    public function read(): string;
+}
+`)
+	extractor := NewPHPExtractor()
+	result, err := extractor.Extract("test.php", src)
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	var ifaceNode *basetypes.Node
+	for _, n := range result.Nodes {
+		if n.Kind == basetypes.KindInterface && n.Name == "Reader" {
+			ifaceNode = n
+			break
+		}
+	}
+	if ifaceNode == nil {
+		t.Fatal("expected interface node 'Reader' not found")
+	}
+}
+
+func TestExtractTrait(t *testing.T) {
+	src := []byte(`<?php
+trait Loggable {
+    public function log($msg) {
+        echo $msg;
+    }
+}
+`)
+	extractor := NewPHPExtractor()
+	result, err := extractor.Extract("test.php", src)
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	var traitNode *basetypes.Node
+	for _, n := range result.Nodes {
+		if n.Kind == basetypes.KindType && n.Name == "Loggable" {
+			traitNode = n
+			break
+		}
+	}
+	if traitNode == nil {
+		t.Fatal("expected trait node 'Loggable' not found")
+	}
+}
+
+func TestExtractNamespace(t *testing.T) {
+	src := []byte(`<?php
+namespace App\Services;
+
+class UserService {
+    public function find() {}
+}
+`)
+	extractor := NewPHPExtractor()
+	result, err := extractor.Extract("test.php", src)
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	var classNode *basetypes.Node
+	for _, n := range result.Nodes {
+		if n.Kind == basetypes.KindType && n.Name == "UserService" {
+			classNode = n
+			break
+		}
+	}
+	if classNode == nil {
+		t.Fatal("expected class node 'UserService' under namespace not found")
+	}
+}
+
+func TestExtractRequireInclude(t *testing.T) {
+	src := []byte(`<?php
+require_once 'config.php';
+include 'helpers.php';
+`)
+	extractor := NewPHPExtractor()
+	result, err := extractor.Extract("test.php", src)
+	if err != nil {
+		t.Fatal(err)
+	}
+	var importCount int
+	for _, e := range result.Edges {
+		if e.Kind == basetypes.EdgeImports {
+			importCount++
+		}
+	}
+	if importCount < 2 {
+		t.Fatalf("expected at least 2 import edges (require+include), got %d", importCount)
+	}
+}
+
+func TestExtractPhpEnum(t *testing.T) {
+	src := []byte(`<?php
+enum Status {
+    case Active;
+    case Inactive;
+}
+`)
+	extractor := NewPHPExtractor()
+	result, err := extractor.Extract("test.php", src)
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	var enumNode *basetypes.Node
+	for _, n := range result.Nodes {
+		if n.Kind == basetypes.KindType && n.Name == "Status" {
+			enumNode = n
+			break
+		}
+	}
+	if enumNode == nil {
+		t.Fatal("expected enum type node 'Status' not found")
+	}
+}

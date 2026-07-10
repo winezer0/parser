@@ -158,9 +158,11 @@ class User {
 	if fieldNode.PkgName != "ns" {
 		t.Errorf("PkgName = %q, want %q", fieldNode.PkgName, "ns")
 	}
-	// addFieldFromNode sets MetaReceiver=className but not TypeName on the Node struct
-	if fieldNode.TypeName != "" {
-		t.Errorf("TypeName = %q, want empty (addFieldFromNode does not set TypeName)", fieldNode.TypeName)
+	if fieldNode.TypeName != "User" {
+		t.Errorf("TypeName = %q, want %q", fieldNode.TypeName, "User")
+	}
+	if fieldNode.QualName != "ns.User.age" {
+		t.Errorf("QualName = %q, want %q", fieldNode.QualName, "ns.User.age")
 	}
 }
 

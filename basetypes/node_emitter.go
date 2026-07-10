@@ -1,6 +1,6 @@
 ﻿package basetypes
 
-// NodeEmitter 节点/边发射辅助器，消除各语言提取器中重复的 Node 构造 + 边创建代码
+// NodeEmitter 节点/边发射辅助器，消除各语言提取器中重复的 Node 构造 + 边创建代码  //需要进一步实现调用
 // 使用方式：各语言 Extract() 中创建 NodeEmitter 实例，传入所有 emitXxx 函数
 type NodeEmitter struct {
 	FilePath string // 当前文件路径

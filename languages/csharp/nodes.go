@@ -76,9 +76,11 @@ func (h *CSharpHandler) emitContainer(m prequery.QueryResult, kind string, nodeK
 	meta := map[string]any{basetypes.MetaKind: kind}
 	elems := &basetypes.Node{
 		ID: id, Kind: nodeKind, Name: name,
+		PkgName: em.PkgName,
 		FilePath: em.FilePath, StartLine: def.StartLine + 1, EndLine: def.EndLine + 1,
 		Language: basetypes.LanguageCSharp, Meta: meta,
 	}
+	elems.UpdateQualName(name, nodeKind)
 
 	em.Result.AddNode(elems)
 	em.AddEdge(em.FileID, basetypes.ToNode{ID: id, IsResolved: true}, basetypes.EdgeDefines, def.StartLine+1)

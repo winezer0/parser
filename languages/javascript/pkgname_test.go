@@ -86,8 +86,8 @@ func TestPkgName_JSField(t *testing.T) {
 		wantTypeName string
 		wantQualName string
 	}{
-		{"name", "", "", ""},
-		{"age", "", "", ""},
+		{"name", "src", "User", "src.User.name"},
+		{"age", "src", "User", "src.User.age"},
 	}
 	for _, tt := range tests {
 		t.Run(tt.fieldName, func(t *testing.T) {

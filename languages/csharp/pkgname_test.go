@@ -98,15 +98,15 @@ func TestPkgName_Class(t *testing.T) {
 	if typeNode == nil {
 		t.Fatal("expected type node 'User' not found")
 	}
-	// emitContainer creates nodes directly without PkgName/TypeName/QualName
-	if typeNode.PkgName != "" {
-		t.Errorf("PkgName = %q, want %q", typeNode.PkgName, "")
+	// emitContainer now sets PkgName and QualName via UpdateQualName
+	if typeNode.PkgName != "MyApp" {
+		t.Errorf("PkgName = %q, want %q", typeNode.PkgName, "MyApp")
 	}
 	if typeNode.TypeName != "" {
 		t.Errorf("TypeName = %q, want %q", typeNode.TypeName, "")
 	}
-	if typeNode.QualName != "" {
-		t.Errorf("QualName = %q, want %q", typeNode.QualName, "")
+	if typeNode.QualName != "MyApp.User" {
+		t.Errorf("QualName = %q, want %q", typeNode.QualName, "MyApp.User")
 	}
 }
 
@@ -132,14 +132,14 @@ func TestPkgName_Interface(t *testing.T) {
 	if ifaceNode == nil {
 		t.Fatal("expected interface node 'IReader' not found")
 	}
-	// emitContainer creates nodes directly without PkgName/TypeName/QualName
-	if ifaceNode.PkgName != "" {
-		t.Errorf("PkgName = %q, want %q", ifaceNode.PkgName, "")
+	// emitContainer now sets PkgName and QualName via UpdateQualName
+	if ifaceNode.PkgName != "MyApp" {
+		t.Errorf("PkgName = %q, want %q", ifaceNode.PkgName, "MyApp")
 	}
 	if ifaceNode.TypeName != "" {
 		t.Errorf("TypeName = %q, want %q", ifaceNode.TypeName, "")
 	}
-	if ifaceNode.QualName != "" {
-		t.Errorf("QualName = %q, want %q", ifaceNode.QualName, "")
+	if ifaceNode.QualName != "MyApp.IReader" {
+		t.Errorf("QualName = %q, want %q", ifaceNode.QualName, "MyApp.IReader")
 	}
 }

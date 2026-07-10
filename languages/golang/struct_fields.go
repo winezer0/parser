@@ -93,9 +93,11 @@ func emitGoFieldNode(decl, anchor *sitter.Node, fieldName, fieldType, ownerID, o
 	}
 	node := &basetypes.Node{
 		ID: id, Kind: basetypes.KindField, Name: fieldName,
+		TypeName: ownerName, PkgName: em.PkgName,
 		FilePath: em.FilePath, StartLine: startLine, EndLine: endLine,
 		Language: basetypes.LanguageGo, Meta: meta,
 	}
+	node.UpdateQualName(fieldName, basetypes.KindField)
 	em.Result.AddNode(node)
 	definesEdge := &basetypes.Edge{
 		From: fileID, To: id, Kind: basetypes.EdgeDefines, SourceFile: em.FilePath, Line: startLine,

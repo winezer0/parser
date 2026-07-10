@@ -66,7 +66,7 @@ func (h *JSHandler) ExtractNodes(root *tsitter.Node, src []byte, em *basetypes.N
 			for i := 0; i < int(classDef.Node.NamedChildCount()); i++ {
 				child := classDef.Node.NamedChild(i)
 				if child != nil && child.Type() == "class_body" {
-					walkClassBodyForFields(child, src, em.FilePath, classID, m.Captures["class.name"].Text, em.Result)
+					walkClassBodyForFields(child, src, em.FilePath, classID, m.Captures["class.name"].Text, em.PkgName, em.Result)
 					break
 				}
 			}

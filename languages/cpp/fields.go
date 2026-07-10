@@ -47,6 +47,7 @@ func (h *CppHandler) addFieldFromNode(node *sitter.Node, src []byte, filePath, c
 			ID:        id,
 			Kind:      basetypes.KindField,
 			Name:      name,
+			TypeName:  className,
 			FilePath:  filePath,
 			StartLine: int(child.StartPoint().Row) + 1,
 			EndLine:   int(child.EndPoint().Row) + 1,
