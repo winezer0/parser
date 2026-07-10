@@ -44,7 +44,7 @@ func (w *pyFlowWalker) handleAssignment(node *sitter.Node) {
 				To:   basetypes.MakeToNodeUNRESOLVED(fieldPath).ToNodeID(),
 				Kind: basetypes.EdgeWrites, SourceFile: w.filePath, Line: line,
 			}
-			w.result.Edges = append(w.result.Edges, edge)
+			w.result.AddEdge(edge)
 			for _, srcID := range w.exprSources(right) {
 				w.emitValueFlow(srcID, basetypes.MakeToNodeUNRESOLVED(fieldPath).ToNodeID(), line)
 			}
@@ -76,7 +76,7 @@ func (w *pyFlowWalker) handleCall(node *sitter.Node) {
 			continue
 		}
 		for _, srcID := range w.exprSources(arg) {
-			w.result.Edges = append(w.result.Edges, &basetypes.Edge{
+			w.result.AddEdge(&basetypes.Edge{
 				From: srcID,
 				To:   calleeTo,
 				Kind: basetypes.EdgeArgOf, SourceFile: w.filePath, Line: line,
@@ -106,7 +106,7 @@ func (w *pyFlowWalker) handleReturn(node *sitter.Node) {
 		if srcID == "" {
 			continue
 		}
-		w.result.Edges = append(w.result.Edges, &basetypes.Edge{
+		w.result.AddEdge(&basetypes.Edge{
 			From: srcID,
 			To:   w.ownerID,
 			Kind: basetypes.EdgeReturnsTo, SourceFile: w.filePath, Line: line,

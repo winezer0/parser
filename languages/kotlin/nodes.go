@@ -223,7 +223,7 @@ func (h *KtHandler) emitKotlinTypeRelations(node *sitter.Node, src []byte, fileP
 			kind = basetypes.EdgeExtends
 		}
 		toNode := basetypes.MakeToNodeSymbol(typeName, basetypes.LanguageKotlin, basetypes.KindType)
-		result.Edges = append(result.Edges, basetypes.MakeEdge(fromID, toNode, kind, filePath, int(child.StartPoint().Row)+1))
+		result.AddEdge(basetypes.MakeEdge(fromID, toNode, kind, filePath, int(child.StartPoint().Row)+1))
 	}
 }
 
@@ -264,7 +264,7 @@ func (h *KtHandler) emitKotlinEnumMembers(node *sitter.Node, src []byte, filePat
 			continue
 		}
 		entryID := basetypes.BuildNodeID(filePath, int(entry.StartPoint().Row)+1, 0, basetypes.KindEnumMember, entryName)
-		result.Nodes = append(result.Nodes, &basetypes.Node{
+		result.AddNode(&basetypes.Node{
 			ID:        entryID,
 			Kind:      basetypes.KindEnumMember,
 			Name:      entryName,
@@ -276,7 +276,7 @@ func (h *KtHandler) emitKotlinEnumMembers(node *sitter.Node, src []byte, filePat
 		})
 		toNode := basetypes.ToNode{ID: ownerID, IsResolved: true}
 		edge := basetypes.MakeEdge(entryID, toNode, basetypes.EdgeMemberOf, filePath, int(entry.StartPoint().Row)+1)
-		result.Edges = append(result.Edges, edge)
+		result.AddEdge(edge)
 	}
 }
 
@@ -294,7 +294,7 @@ func (h *KtHandler) emitKotlinTypedAsEdge(fromID string, rawType, filePath strin
 	toNode := basetypes.MakeToNodeTYPE("", typeName, "")
 	edge := basetypes.MakeEdge(fromID, toNode, basetypes.EdgeTypedAs, filePath, line)
 	edge.Origin = basetypes.OriginASTInferred
-	result.Edges = append(result.Edges, edge)
+	result.AddEdge(edge)
 }
 
 type kotlinAnnotation struct {

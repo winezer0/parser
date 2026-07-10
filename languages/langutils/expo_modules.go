@@ -78,8 +78,8 @@ func EmitExpoModuleNodes(src []byte, filePath, language, fileID string, result *
 				"expo_async":  ex.Async,
 			},
 		}
-		result.Nodes = append(result.Nodes, node)
-		result.Edges = append(result.Edges, &basetypes.Edge{
+		result.AddNode(node)
+		result.AddEdge(&basetypes.Edge{
 			From:       fileID,
 			To:         node.ID,
 			Kind:       basetypes.EdgeDefines,

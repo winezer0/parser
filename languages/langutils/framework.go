@@ -119,7 +119,7 @@ func MineTemplateHandlers(src []byte, filePath, componentID, lang string, result
 			toNode = basetypes.ToNode{ID: id, IsResolved: true}
 			origin = basetypes.OriginASTResolved
 		}
-		result.Edges = append(result.Edges, &basetypes.Edge{
+		result.AddEdge(&basetypes.Edge{
 			From: componentID, To: toNode.ToNodeID(), Kind: basetypes.EdgeReferences,
 			SourceFile: filePath, Line: 1 + strings.Count(string(tmpl[:m[0]]), "\n"),
 			Origin: origin,

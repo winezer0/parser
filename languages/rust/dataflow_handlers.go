@@ -86,7 +86,7 @@ func (w *rsFlowWalker) handleRsCall(node *sitter.Node) {
 			continue
 		}
 		for _, srcID := range w.exprSources(arg) {
-			w.result.Edges = append(w.result.Edges, &basetypes.Edge{
+			w.result.AddEdge(&basetypes.Edge{
 				From: srcID,
 				To:   calleeTo,
 				Kind: basetypes.EdgeArgOf, SourceFile: w.filePath, Line: line,
@@ -116,7 +116,7 @@ func (w *rsFlowWalker) handleRsReturn(node *sitter.Node) {
 		if srcID == "" {
 			continue
 		}
-		w.result.Edges = append(w.result.Edges, &basetypes.Edge{
+		w.result.AddEdge(&basetypes.Edge{
 			From: srcID,
 			To:   w.ownerID,
 			Kind: basetypes.EdgeReturnsTo, SourceFile: w.filePath, Line: line,
@@ -139,7 +139,7 @@ func (w *rsFlowWalker) handleRsFieldWrite(node *sitter.Node) {
 		return
 	}
 	line := int(node.StartPoint().Row) + 1
-	w.result.Edges = append(w.result.Edges, &basetypes.Edge{
+	w.result.AddEdge(&basetypes.Edge{
 		From: w.ownerID,
 		To:   basetypes.MakeToNodeUNRESOLVED(receiver + "." + field).ToNodeID(),
 		Kind: basetypes.EdgeWrites, SourceFile: w.filePath, Line: line,

@@ -67,7 +67,7 @@ func (h *PhpHandler) emitLaravelMiddleware(methodNodes map[string]*sitter.Node, 
 							}
 							actionID := basetypes.BuildNodeID(filePath, int(actionNode.StartPoint().Row)+1, 0, basetypes.KindMethod, action)
 							toNode := basetypes.MakeToNodeMember(mw.class, "handle", basetypes.LanguagePHP)
-							result.Edges = append(result.Edges, basetypes.MakeEdgeWithMeta(actionID, toNode, basetypes.EdgeCalls, filePath, int(n.StartPoint().Row)+1, map[string]any{
+							result.AddEdge(basetypes.MakeEdgeWithMeta(actionID, toNode, basetypes.EdgeCalls, filePath, int(n.StartPoint().Row)+1, map[string]any{
 								basetypes.MetaReceiverType: mw.class,
 								"dispatch_macro":           "middleware",
 								"laravel_middleware":       mw.class,
@@ -153,14 +153,14 @@ func (h *PhpHandler) emitLaravelBindings(methodNodes map[string]*sitter.Node, sr
 				line := int(n.StartPoint().Row) + 1
 				if impl != "" && impl != first {
 					toNode := basetypes.MakeToNodeSymbol(impl, basetypes.LanguagePHP, basetypes.KindType)
-					result.Edges = append(result.Edges, basetypes.MakeEdgeWithMeta(classID, toNode, basetypes.EdgeProvides, filePath, line, map[string]any{
+					result.AddEdge(basetypes.MakeEdgeWithMeta(classID, toNode, basetypes.EdgeProvides, filePath, line, map[string]any{
 						basetypes.MetaProvidesFor: first,
 						basetypes.MetaBinding:     "useClass",
 						basetypes.MetaOrigin:      method,
 					}))
 				}
 				toNode := basetypes.MakeToNodeSymbol(first, basetypes.LanguagePHP, basetypes.KindType)
-				result.Edges = append(result.Edges, basetypes.MakeEdgeWithMeta(classID, toNode, basetypes.EdgeProvides, filePath, line, map[string]any{
+				result.AddEdge(basetypes.MakeEdgeWithMeta(classID, toNode, basetypes.EdgeProvides, filePath, line, map[string]any{
 					basetypes.MetaDIToken: first,
 					basetypes.MetaBinding: method,
 					basetypes.MetaOrigin:  method,

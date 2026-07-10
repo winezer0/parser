@@ -97,15 +97,15 @@ func (h *CppHandler) addMethodFromNode(funcNode *sitter.Node, src []byte, filePa
 	emitCppTemplateParams(funcNode, id, src, filePath, result)
 	stampCppFunctionShape(funcNode, src, meta)
 	ns := id
-	result.Nodes = append(result.Nodes, &basetypes.Node{
+	result.AddNode(&basetypes.Node{
 		ID: ns, Kind: basetypes.KindMethod, Name: methodName,
 		FilePath: filePath, StartLine: startLine, EndLine: endLine,
 		Language: basetypes.LanguageCpp, ArgCount: cppCallableArgCount(funcNode, src), Meta: meta,
 	})
-	result.Edges = append(result.Edges, &basetypes.Edge{
+	result.AddEdge(&basetypes.Edge{
 		From: fileID, To: ns, Kind: basetypes.EdgeDefines, SourceFile: filePath, Line: startLine,
 	})
-	result.Edges = append(result.Edges, &basetypes.Edge{
+	result.AddEdge(&basetypes.Edge{
 		From: ns, To: classID, Kind: basetypes.EdgeMemberOf, SourceFile: filePath, Line: startLine,
 	})
 }
@@ -271,7 +271,7 @@ func (h *CppHandler) extractCppInheritance(classNode *sitter.Node, src []byte, f
 					if parentName == "" {
 						continue
 					}
-					result.Edges = append(result.Edges, &basetypes.Edge{
+					result.AddEdge(&basetypes.Edge{
 						From: classID, To: basetypes.MakeToNodeUNRESOLVED(parentName).ToNodeID(),
 						Kind: basetypes.EdgeExtends, SourceFile: filePath, Line: int(classNode.StartPoint().Row) + 1,
 					})

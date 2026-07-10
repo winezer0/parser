@@ -64,9 +64,9 @@ func mineRNNativeEmits(src []byte, re *regexp.Regexp, callerLookup func(line int
 			}
 		}
 		if !exists {
-			result.Nodes = append(result.Nodes, eventNode)
+			result.AddNode(eventNode)
 		}
-		result.Edges = append(result.Edges, &basetypes.Edge{
+		result.AddEdge(&basetypes.Edge{
 			From:       caller,
 			To:         eventNode.ID,
 			Kind:       basetypes.EdgeListensOn,

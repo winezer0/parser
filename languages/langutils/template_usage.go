@@ -31,7 +31,7 @@ func MineTemplateComponentUsages(src []byte, filePath, componentID string, resul
 			continue
 		}
 		line := 1 + strings.Count(string(tmpl[:idx[0]]), "\n")
-		result.Edges = append(result.Edges, &basetypes.Edge{
+		result.AddEdge(&basetypes.Edge{
 			From: componentID, To: basetypes.MakeToNodeUNRESOLVED(name).ToNodeID(),
 			Kind: basetypes.EdgeReferences, SourceFile: filePath,
 			Line: line, Origin: basetypes.OriginASTResolved,

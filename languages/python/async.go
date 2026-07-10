@@ -39,7 +39,7 @@ func emitPyAsyncSpawns(
 				edge := basetypes.MakeEdge(ownerID, toNode, basetypes.EdgeSpawns, filePath, line)
 				edge.Origin = basetypes.OriginASTInferred
 				edge.Meta = map[string]any{basetypes.MetaMode: "async", basetypes.MetaTarget: target}
-				result.Edges = append(result.Edges, edge)
+				result.AddEdge(edge)
 			}
 			return false // 不深入 await 的子节点
 		case "call":
@@ -52,7 +52,7 @@ func emitPyAsyncSpawns(
 					edge := basetypes.MakeEdge(ownerID, toNode, basetypes.EdgeSpawns, filePath, line)
 					edge.Origin = basetypes.OriginASTInferred
 					edge.Meta = map[string]any{basetypes.MetaMode: "async", basetypes.MetaTarget: target}
-					result.Edges = append(result.Edges, edge)
+					result.AddEdge(edge)
 				}
 			}
 			return true

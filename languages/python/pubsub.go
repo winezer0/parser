@@ -113,7 +113,7 @@ func detectPyPubsubCall(
 		return
 	}
 	eventID := basetypes.MakeToNodeEVENT("pubsub", topic).ToString()
-	result.Nodes = append(result.Nodes, &basetypes.Node{
+	result.AddNode(&basetypes.Node{
 		ID: eventID, Kind: basetypes.KindEvent, Name: topic,
 		FilePath: filePath, StartLine: line, EndLine: line,
 		Language: basetypes.LanguagePython,
@@ -137,7 +137,7 @@ func detectPyPubsubCall(
 			basetypes.MetaTopic:     topic,
 		},
 	}
-	result.Edges = append(result.Edges, edge)
+	result.AddEdge(edge)
 }
 
 // hasPyPubsubImport 检查文件导入中是否包含已知的发布/订阅库

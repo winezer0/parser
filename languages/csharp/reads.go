@@ -74,7 +74,7 @@ func emitCSharpReads(filePath string, src []byte, root *sitter.Node, result *bas
 		if field.isStatic {
 			edge.Meta[basetypes.MetaIsStaticAccess] = true
 		}
-		result.Edges = append(result.Edges, edge)
+		result.AddEdge(edge)
 	})
 }
 

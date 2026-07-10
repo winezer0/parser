@@ -30,7 +30,7 @@ func detectTypeScriptORMModel(classNode *sitter.Node, src []byte, classID string
 	}
 	tableID := tsOrmTableNodeID(tableName)
 	if !tsOrmTableNodeAlreadyEmitted(result, tableID) {
-		result.Nodes = append(result.Nodes, &basetypes.Node{
+		result.AddNode(&basetypes.Node{
 			ID:       tableID,
 			Kind:     basetypes.KindTable,
 			Name:     tableName,
@@ -57,7 +57,7 @@ func detectTypeScriptORMModel(classNode *sitter.Node, src []byte, classID string
 	edge := basetypes.MakeEdge(classID, toNode, basetypes.EdgeModelsTable, filePath, startLine)
 	edge.Origin = basetypes.OriginASTResolved
 	edge.Meta = meta
-	result.Edges = append(result.Edges, edge)
+	result.AddEdge(edge)
 }
 
 // tsEntityDecoratorTableName 扫描类装饰器获取 @Entity 表名

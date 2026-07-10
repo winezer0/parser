@@ -46,12 +46,12 @@ func emitPyParamNodes(ownerID string, paramList *sitter.Node, src []byte, filePa
 		if typeText := extractPyParamTypeText(param, src); typeText != "" {
 			meta["type"] = canonicalizePyTypeRef(typeText)
 		}
-		result.Nodes = append(result.Nodes, &basetypes.Node{
+		result.AddNode(&basetypes.Node{
 			ID: paramID, Kind: basetypes.KindParam, Name: name,
 			FilePath: filePath, StartLine: line, EndLine: line,
 			Language: basetypes.LanguagePython, Meta: meta,
 		})
-		result.Edges = append(result.Edges, &basetypes.Edge{
+		result.AddEdge(&basetypes.Edge{
 			From: paramID, To: ownerID, Kind: basetypes.EdgeParamOf,
 			SourceFile: filePath, Line: line,
 		})
@@ -146,7 +146,7 @@ func emitPyParamTypeEdge(paramID string, param *sitter.Node, src []byte, filePat
 	toNode := basetypes.MakeToNodeTYPE("", typeName, "")
 	edge := basetypes.MakeEdge(paramID, toNode, basetypes.EdgeTypedAs, filePath, line)
 	edge.Origin = basetypes.OriginASTInferred
-	result.Edges = append(result.Edges, edge)
+	result.AddEdge(edge)
 }
 
 // pyReturnTypeRaw 获取 Python 函数的原始返回类型文本
@@ -175,7 +175,7 @@ func emitPyReturnEdges(ownerID, returnType, filePath string, line int, result *b
 		toNode := basetypes.MakeToNodeTYPE("", rt, "")
 		edge := basetypes.MakeEdge(ownerID, toNode, basetypes.EdgeReturns, filePath, line)
 		edge.Origin = basetypes.OriginASTInferred
-		result.Edges = append(result.Edges, edge)
+		result.AddEdge(edge)
 		return
 	}
 	for i, t := range types {
@@ -187,7 +187,7 @@ func emitPyReturnEdges(ownerID, returnType, filePath string, line int, result *b
 		edge := basetypes.MakeEdge(ownerID, toNode, basetypes.EdgeReturns, filePath, line)
 		edge.Origin = basetypes.OriginASTInferred
 		edge.Meta = map[string]any{basetypes.MetaPosition: i}
-		result.Edges = append(result.Edges, edge)
+		result.AddEdge(edge)
 	}
 }
 
@@ -214,12 +214,12 @@ func emitPyGenericParamNodes(ownerID string, funcNode *sitter.Node, src []byte, 
 			continue
 		}
 		gpID := ownerID + "#tparam:" + name
-		result.Nodes = append(result.Nodes, &basetypes.Node{
+		result.AddNode(&basetypes.Node{
 			ID: gpID, Kind: basetypes.KindGenericParam, Name: name,
 			FilePath: filePath, StartLine: line, EndLine: line,
 			Language: basetypes.LanguagePython,
 		})
-		result.Edges = append(result.Edges, &basetypes.Edge{
+		result.AddEdge(&basetypes.Edge{
 			From: gpID, To: ownerID, Kind: basetypes.EdgeMemberOf,
 			SourceFile: filePath, Line: line, Origin: basetypes.OriginASTResolved,
 		})
@@ -228,6 +228,6 @@ func emitPyGenericParamNodes(ownerID string, funcNode *sitter.Node, src []byte, 
 		toNodeGP := basetypes.MakeToNodeTYPE("", basetypes.TypeNameAny, "")
 		edgeGP := basetypes.MakeEdge(gpID, toNodeGP, basetypes.EdgeTypedAs, filePath, line)
 		edgeGP.Origin = basetypes.OriginASTInferred
-		result.Edges = append(result.Edges, edgeGP)
+		result.AddEdge(edgeGP)
 	}
 }

@@ -225,7 +225,7 @@ func (w *ktFlowWalker) handleKotlinCall(node *sitter.Node) {
 		for _, srcID := range w.exprSources(argExpr) {
 			edge := basetypes.MakeEdge(srcID, callee, basetypes.EdgeArgOf, w.filePath, line)
 			edge.Meta = map[string]any{basetypes.MetaArgIndex: i}
-			w.result.Edges = append(w.result.Edges, edge)
+			w.result.AddEdge(edge)
 		}
 	}
 }
@@ -302,7 +302,7 @@ func (w *ktFlowWalker) handleKotlinJumpExpression(node *sitter.Node) {
 		toNode := basetypes.ToNode{NodeKind: basetypes.KindVariable, QualName: "return_of", Name: w.ownerID, IsResolved: false} //TODO 此处使用了硬编码字符
 		edge := basetypes.MakeEdge(w.ownerID, toNode, basetypes.EdgeReturnsTo, w.filePath, int(node.StartPoint().Row)+1)
 		edge.Meta = map[string]any{basetypes.MetaCalleeTarget: callee.Name}
-		w.result.Edges = append(w.result.Edges, edge)
+		w.result.AddEdge(edge)
 	}
 }
 
@@ -313,7 +313,7 @@ func (w *ktFlowWalker) emitKotlinMemberRead(node *sitter.Node, line int) {
 		toNode := basetypes.ToNode{ID: field.id, IsResolved: true}
 		edge := basetypes.MakeEdge(w.ownerID, toNode, basetypes.EdgeReads, w.filePath, line)
 		edge.Meta = map[string]any{basetypes.MetaReceiverType: receiverType}
-		w.result.Edges = append(w.result.Edges, edge)
+		w.result.AddEdge(edge)
 		return
 	}
 	receiverNode := kotlinNavigationReceiver(node)
@@ -329,7 +329,7 @@ func (w *ktFlowWalker) emitKotlinMemberRead(node *sitter.Node, line int) {
 	if receiverType != "" {
 		refName = receiverType + "." + fieldName
 	}
-	w.result.Edges = append(w.result.Edges, &basetypes.Edge{
+	w.result.AddEdge(&basetypes.Edge{
 		From:       w.ownerID,
 		To:         basetypes.MakeToNodeUNRESOLVED(refName).ToNodeID(),
 		Kind:       basetypes.EdgeReads,
@@ -346,7 +346,7 @@ func (w *ktFlowWalker) emitKotlinMemberWrite(receiver *sitter.Node, fieldName st
 			toNode := basetypes.ToNode{ID: field.id, IsResolved: true}
 			edge := basetypes.MakeEdge(w.ownerID, toNode, basetypes.EdgeWrites, w.filePath, line)
 			edge.Meta = map[string]any{basetypes.MetaReceiverType: receiverType}
-			w.result.Edges = append(w.result.Edges, edge)
+			w.result.AddEdge(edge)
 			return
 		}
 	}
@@ -361,7 +361,7 @@ func (w *ktFlowWalker) emitKotlinMemberWrite(receiver *sitter.Node, fieldName st
 	if receiverType != "" {
 		refName = receiverType + "." + fieldName
 	}
-	w.result.Edges = append(w.result.Edges, &basetypes.Edge{
+	w.result.AddEdge(&basetypes.Edge{
 		From:       w.ownerID,
 		To:         basetypes.MakeToNodeUNRESOLVED(refName).ToNodeID(),
 		Kind:       basetypes.EdgeWrites,

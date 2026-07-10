@@ -27,14 +27,14 @@ func emitTypeRefEdge(callerID, typeName, pkg, filePath string, line int, kind ba
 	toNode := resolveTypeToNode(typeName, pkg, filePath, result)
 	edge := basetypes.MakeEdge(callerID, toNode, kind, filePath, line)
 	edge.Origin = basetypes.OriginASTInferred
-	result.Edges = append(result.Edges, edge)
+	result.AddEdge(edge)
 }
 
 // emitInstantiatesEdge 发射实例化边（使用 ToNode）
 func emitInstantiatesEdge(callerID, typeName, pkg, filePath string, line int, result *basetypes.ExtractionResult) {
 	toNode := resolveTypeToNode(typeName, pkg, filePath, result)
 	edge := basetypes.MakeEdge(callerID, toNode, basetypes.EdgeInstantiates, filePath, line)
-	result.Edges = append(result.Edges, edge)
+	result.AddEdge(edge)
 }
 
 // emitValueRefEdge 发射值引用边（使用 ToNode）
@@ -49,7 +49,7 @@ func emitValueRefEdge(callerID, fieldName, filePath string, line int, kind baset
 		meta = map[string]any{}
 	}
 	edge := basetypes.MakeEdgeWithMeta(callerID, toNode, kind, filePath, line, meta)
-	result.Edges = append(result.Edges, edge)
+	result.AddEdge(edge)
 }
 
 // resolveReceiverType 从 tenv 中查找接收器类型

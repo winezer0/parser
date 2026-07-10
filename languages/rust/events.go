@@ -50,7 +50,7 @@ func emitRustTracingEvents(em *basetypes.NodeEmitter, matches []tracingMatch) {
 		name := fmt.Sprintf("log.%s", level)
 		if msg != "" {
 			eventID := basetypes.ToNode{NodeKind: basetypes.KindEvent, Name: msg, QualName: level, Package: "log", IsResolved: true}.ToNodeID()
-			result.Nodes = append(result.Nodes, &basetypes.Node{
+			result.AddNode(&basetypes.Node{
 				ID: eventID, Kind: basetypes.KindEvent, Name: name,
 				FilePath: filePath, StartLine: m.line, EndLine: m.line,
 				Language: basetypes.LanguageRust,
@@ -60,7 +60,7 @@ func emitRustTracingEvents(em *basetypes.NodeEmitter, matches []tracingMatch) {
 			if callerID == "" {
 				continue
 			}
-			result.Edges = append(result.Edges, &basetypes.Edge{
+			result.AddEdge(&basetypes.Edge{
 				From: callerID, To: eventID,
 				Kind: basetypes.EdgeEmits, SourceFile: filePath, Line: m.line,
 			})
@@ -98,7 +98,7 @@ func emitRustChannelEvents(em *basetypes.NodeEmitter, calls []rustDeferredCall) 
 		eventID := basetypes.ToNode{NodeKind: basetypes.KindEvent, Name: c.name, QualName: channelName, Package: "channel", IsResolved: true}.ToNodeID()
 		kind := basetypes.KindEvent
 		if _, already := findNodeByID(result, eventID); !already {
-			result.Nodes = append(result.Nodes, &basetypes.Node{
+			result.AddNode(&basetypes.Node{
 				ID: eventID, Kind: kind, Name: fmt.Sprintf("channel.%s", c.name),
 				FilePath: filePath, StartLine: c.line, EndLine: c.line,
 				Language: basetypes.LanguageRust,
@@ -109,7 +109,7 @@ func emitRustChannelEvents(em *basetypes.NodeEmitter, calls []rustDeferredCall) 
 		if role == "listens" {
 			edgeKind = basetypes.EdgeListensOn
 		}
-		result.Edges = append(result.Edges, &basetypes.Edge{
+		result.AddEdge(&basetypes.Edge{
 			From: callerID, To: eventID,
 			Kind: edgeKind, SourceFile: filePath, Line: c.line,
 		})

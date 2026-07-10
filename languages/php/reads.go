@@ -68,7 +68,7 @@ func phpEmitFieldReads(filePath string, result *basetypes.ExtractionResult, prop
 		if receiverType != "" {
 			edge.Meta = map[string]any{basetypes.MetaReceiverType: receiverType}
 		}
-		result.Edges = append(result.Edges, edge)
+		result.AddEdge(edge)
 	}
 }
 
@@ -95,6 +95,6 @@ func phpEmitFieldWrites(filePath string, result *basetypes.ExtractionResult, pro
 		if receiverType != "" {
 			edge.Meta = map[string]any{basetypes.MetaReceiverType: receiverType}
 		}
-		result.Edges = append(result.Edges, edge)
+		result.AddEdge(edge)
 	}
 }

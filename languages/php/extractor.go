@@ -124,6 +124,6 @@ func emitPhpCallEdges(result *basetypes.ExtractionResult, calls []phpDeferredCal
 		}
 		toNode.ArgCount = c.argCount
 		edge := basetypes.MakeEdge(callerID, toNode, basetypes.EdgeCalls, filePath, c.line)
-		result.Edges = append(result.Edges, edge)
+		result.AddEdge(edge)
 	}
 }

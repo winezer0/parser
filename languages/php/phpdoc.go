@@ -151,12 +151,12 @@ func emitPHPDocCallableTypeEdges(node *sitter.Node, src []byte, filePath string,
 		}
 		toNode := basetypes.MakeToNodeSymbol(p.typ, basetypes.LanguagePHP, basetypes.KindType)
 		edge := basetypes.MakeEdge(ownerID, toNode, basetypes.EdgeTypedAs, filePath, line)
-		result.Edges = append(result.Edges, edge)
+		result.AddEdge(edge)
 	}
 	if pinfo.returnType != "" {
 		toNode := basetypes.MakeToNodeSymbol(pinfo.returnType, basetypes.LanguagePHP, basetypes.KindType)
 		edge := basetypes.MakeEdge(ownerID, toNode, basetypes.EdgeReferences, filePath, line)
-		result.Edges = append(result.Edges, edge)
+		result.AddEdge(edge)
 	}
 }
 
@@ -171,6 +171,6 @@ func emitPHPDocPropertyTypeEdge(node *sitter.Node, src []byte, filePath string, 
 	if pinfo.varType != "" {
 		toNode := basetypes.MakeToNodeSymbol(pinfo.varType, basetypes.LanguagePHP, basetypes.KindType)
 		edge := basetypes.MakeEdge(ownerID, toNode, basetypes.EdgeTypedAs, filePath, startLine+1)
-		result.Edges = append(result.Edges, edge)
+		result.AddEdge(edge)
 	}
 }

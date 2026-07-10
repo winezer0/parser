@@ -80,7 +80,7 @@ func TestExtractSymfonyServicesYAML_Basic(t *testing.T) {
         class: App\ConcreteImpl
 `)
 	result := &basetypes.ExtractionResult{}
-	result.Nodes = append(result.Nodes, &basetypes.Node{
+	result.AddNode(&basetypes.Node{
 		ID: "services.yaml", Kind: basetypes.KindFile,
 		Name: "services.yaml", FilePath: "services.yaml",
 	})
@@ -107,7 +107,7 @@ func TestExtractSymfonyServicesYAML_Alias(t *testing.T) {
     App\SomeInterface: '@App\ConcreteImpl'
 `)
 	result := &basetypes.ExtractionResult{}
-	result.Nodes = append(result.Nodes, &basetypes.Node{
+	result.AddNode(&basetypes.Node{
 		ID: "services.yaml", Kind: basetypes.KindFile,
 		Name: "services.yaml", FilePath: "services.yaml",
 	})
@@ -170,7 +170,7 @@ func TestParseSpringBeans_RefBased(t *testing.T) {
     </bean>
 </beans>`)
 	result := &basetypes.ExtractionResult{}
-	result.Nodes = append(result.Nodes, &basetypes.Node{
+	result.AddNode(&basetypes.Node{
 		ID: "context.xml", Kind: basetypes.KindFile,
 		Name: "context.xml", FilePath: "context.xml",
 	})

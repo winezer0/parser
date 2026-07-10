@@ -75,16 +75,16 @@ func (h *PhpHandler) emitPHPImport(filePath string, fileNode *basetypes.Node, re
 	if alias != "" {
 		meta["alias"] = alias
 	}
-	result.Nodes = append(result.Nodes, &basetypes.Node{ID: importID, Kind: basetypes.KindImport, Name: displayName, FilePath: filePath, StartLine: line, EndLine: line, Language: basetypes.LanguagePHP, Meta: meta})
+	result.AddNode(&basetypes.Node{ID: importID, Kind: basetypes.KindImport, Name: displayName, FilePath: filePath, StartLine: line, EndLine: line, Language: basetypes.LanguagePHP, Meta: meta})
 	toNode := basetypes.ToNode{ID: importID, IsResolved: true}
 	edge := basetypes.MakeEdge(fileNode.ID, toNode, basetypes.EdgeContains, filePath, line)
-	result.Edges = append(result.Edges, edge)
+	result.AddEdge(edge)
 	importToNode := basetypes.MakeToNodeImport(fullPath, basetypes.LanguagePHP, importType)
 	importToNode.Name = importedName
 	importToNode.Alias = alias
 	importEdge := basetypes.MakeEdge(fileNode.ID, importToNode, basetypes.EdgeImports, filePath, line)
 	importEdge.Alias = alias
-	result.Edges = append(result.Edges, importEdge)
+	result.AddEdge(importEdge)
 }
 
 func (h *PhpHandler) extractUseImport(node *sitter.Node, src []byte, em *basetypes.NodeEmitter) {

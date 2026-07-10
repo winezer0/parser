@@ -96,12 +96,12 @@ func emitTSClauseTargets(clause string, kind basetypes.EdgeKind, filePath string
 		if !isTSNodeDefined(result, to) {
 			toNode := basetypes.MakeToNodeSymbol(name, basetypes.LanguageTypeScript, basetypes.KindType)
 			edge := basetypes.MakeEdge(fromID, toNode, kind, filePath, line)
-			result.Edges = append(result.Edges, edge)
+			result.AddEdge(edge)
 			continue
 		}
 		toNode := basetypes.ToNode{ID: to, IsResolved: true}
 		edge := basetypes.MakeEdge(fromID, toNode, kind, filePath, line)
-		result.Edges = append(result.Edges, edge)
+		result.AddEdge(edge)
 	}
 }
 
@@ -199,7 +199,7 @@ func emitTSAnnotationEdges(decorators []*sitter.Node, ownerID string, em *basety
 		seen[edgeID] = true
 		toNode := basetypes.MakeToNodeSymbol(name, basetypes.LanguageTypeScript, basetypes.KindType)
 		edge := basetypes.MakeEdge(ownerID, toNode, basetypes.EdgeAnnotated, filePath, int(dec.StartPoint().Row)+1)
-		result.Edges = append(result.Edges, edge)
+		result.AddEdge(edge)
 	}
 }
 

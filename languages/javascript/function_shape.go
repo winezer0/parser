@@ -39,7 +39,7 @@ func emitJSFunctionShapeSubGraph(ownerID string, declNode *sitter.Node, src []by
 		if startLine == 0 {
 			startLine = declLine
 		}
-		result.Nodes = append(result.Nodes, &basetypes.Node{
+		result.AddNode(&basetypes.Node{
 			ID:        paramID,
 			Kind:      basetypes.KindParam,
 			Name:      name,
@@ -49,7 +49,7 @@ func emitJSFunctionShapeSubGraph(ownerID string, declNode *sitter.Node, src []by
 			Language:  "javascript",
 			Meta:      map[string]any{basetypes.MetaPosition: pos},
 		})
-		result.Edges = append(result.Edges, &basetypes.Edge{
+		result.AddEdge(&basetypes.Edge{
 			From:       paramID,
 			To:         ownerID,
 			Kind:       basetypes.EdgeParamOf,
@@ -65,7 +65,7 @@ func emitJSFunctionShapeSubGraph(ownerID string, declNode *sitter.Node, src []by
 				typeName = tn
 			}
 		}
-		result.Edges = append(result.Edges, &basetypes.Edge{
+		result.AddEdge(&basetypes.Edge{
 			From:       paramID,
 			To:         basetypes.MakeToNodeUNRESOLVED(typeName).ToNodeID(),
 			Kind:       basetypes.EdgeTypedAs,
@@ -81,7 +81,7 @@ func emitJSFunctionShapeSubGraph(ownerID string, declNode *sitter.Node, src []by
 	if retType == "" {
 		retType = basetypes.TypeNameAny
 	}
-	result.Edges = append(result.Edges, &basetypes.Edge{
+	result.AddEdge(&basetypes.Edge{
 		From:       ownerID,
 		To:         basetypes.MakeToNodeUNRESOLVED(retType).ToNodeID(),
 		Kind:       basetypes.EdgeReturns,

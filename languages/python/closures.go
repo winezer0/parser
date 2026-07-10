@@ -27,7 +27,7 @@ func emitPyClosureNodes(ownerID string, ownerStartLine int, body *sitter.Node, s
 			closureID += "#" + strconv.Itoa(idx)
 		}
 		idx++
-		result.Nodes = append(result.Nodes, &basetypes.Node{
+		result.AddNode(&basetypes.Node{
 			ID:        closureID,
 			Kind:      basetypes.KindClosure,
 			Name:      "closure@" + strconv.Itoa(startLine),
@@ -37,7 +37,7 @@ func emitPyClosureNodes(ownerID string, ownerStartLine int, body *sitter.Node, s
 			Language:  basetypes.LanguagePython,
 			Meta:      map[string]any{basetypes.MetaIsClosure: true},
 		})
-		result.Edges = append(result.Edges, &basetypes.Edge{
+		result.AddEdge(&basetypes.Edge{
 			From:       closureID,
 			To:         ownerID,
 			Kind:       basetypes.EdgeMemberOf,
@@ -105,7 +105,7 @@ func emitPyClosureCaptures(
 		edge := basetypes.MakeEdge(ownerID, toNode, basetypes.EdgeCaptures, filePath, line)
 		edge.Origin = basetypes.OriginASTInferred
 		edge.Meta = map[string]any{basetypes.MetaCapturedVar: varName}
-		result.Edges = append(result.Edges, edge)
+		result.AddEdge(edge)
 	}
 }
 

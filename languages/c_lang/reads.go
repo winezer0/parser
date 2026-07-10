@@ -29,7 +29,7 @@ func cEmitFieldReads(filePath string, result *basetypes.ExtractionResult, exprs 
 		if receiverType != "" {
 			edge.Meta = map[string]any{basetypes.MetaReceiverType: receiverType}
 		}
-		result.Edges = append(result.Edges, edge)
+		result.AddEdge(edge)
 	}
 }
 

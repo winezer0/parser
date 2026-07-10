@@ -38,7 +38,7 @@ func (e *RegexChunkerExtractor) Extract(filePath string, src []byte) (*basetypes
 		EndLine:   bytes.Count(src, []byte("\n")) + 1,
 		Language:  e.language,
 	}
-	result.Nodes = append(result.Nodes, fileNode)
+	result.AddNode(fileNode)
 	seen := map[string]bool{filePath: true}
 	for _, p := range e.patterns {
 		matches := p.re.FindAllSubmatchIndex(src, -1)
@@ -66,10 +66,10 @@ func (e *RegexChunkerExtractor) Extract(filePath string, src []byte) (*basetypes
 				StartLine: startLine,
 				Language:  e.language,
 			}
-			result.Nodes = append(result.Nodes, node)
+			result.AddNode(node)
 			toNode := basetypes.ToNode{ID: id, IsResolved: true}
 			edge := basetypes.MakeEdge(filePath, toNode, basetypes.EdgeDefines, filePath, startLine)
-			result.Edges = append(result.Edges, edge)
+			result.AddEdge(edge)
 		}
 	}
 	return result, nil

@@ -13,11 +13,11 @@ func (w *goFlowWalker) bindLocal(name string, line int) string {
 		return id
 	}
 	w.emittedLocals[id] = struct{}{}
-	w.result.Nodes = append(w.result.Nodes, &basetypes.Node{
+	w.result.AddNode(&basetypes.Node{
 		ID: id, Kind: basetypes.KindLocal, Name: name,
 		FilePath: w.filePath, StartLine: line, EndLine: line, Language: basetypes.LanguageGo,
 	})
-	w.result.Edges = append(w.result.Edges, &basetypes.Edge{
+	w.result.AddEdge(&basetypes.Edge{
 		From: id, To: w.ownerID, Kind: basetypes.EdgeMemberOf,
 		SourceFile: w.filePath, Line: line, Origin: basetypes.OriginASTResolved,
 	})
@@ -240,7 +240,7 @@ func (w *goFlowWalker) handleReturn(n *sitter.Node) {
 				Origin: basetypes.OriginASTResolved,
 				Meta:   map[string]any{basetypes.MetaReturnPosition: i},
 			}
-			w.result.Edges = append(w.result.Edges, edge)
+			w.result.AddEdge(edge)
 		}
 	}
 }

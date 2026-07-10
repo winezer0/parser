@@ -33,7 +33,7 @@ func (h *PhpHandler) extractPhpExtends(classNode *sitter.Node, src []byte, fileP
 				}
 				toNode := basetypes.MakeToNodeSymbol(parentName, basetypes.LanguagePHP, basetypes.KindType)
 				edge := basetypes.MakeEdge(classID, toNode, basetypes.EdgeExtends, filePath, int(classNode.StartPoint().Row)+1)
-				result.Edges = append(result.Edges, edge)
+				result.AddEdge(edge)
 				return
 			}
 		}
@@ -65,7 +65,7 @@ func (h *PhpHandler) extractPhpImplements(classNode *sitter.Node, src []byte, fi
 				}
 				node := basetypes.MakeToNodeSymbol(ifaceName, basetypes.LanguagePHP, basetypes.KindInterface)
 				edge := basetypes.MakeEdge(classID, node, basetypes.EdgeImplements, filePath, int(classNode.StartPoint().Row)+1)
-				result.Edges = append(result.Edges, edge)
+				result.AddEdge(edge)
 			}
 		}
 	}

@@ -135,7 +135,7 @@ func (w *pyFlowWalker) ensureLocalNode(name string, line int) string {
 		return id
 	}
 	w.emittedLocals[id] = struct{}{}
-	w.result.Nodes = append(w.result.Nodes, &basetypes.Node{
+	w.result.AddNode(&basetypes.Node{
 		ID:        id,
 		Kind:      basetypes.KindLocal,
 		Name:      name,
@@ -144,7 +144,7 @@ func (w *pyFlowWalker) ensureLocalNode(name string, line int) string {
 		EndLine:   line,
 		Language:  basetypes.LanguagePython,
 	})
-	w.result.Edges = append(w.result.Edges, &basetypes.Edge{
+	w.result.AddEdge(&basetypes.Edge{
 		From: id,
 		To:   w.ownerID,
 		Kind: basetypes.EdgeMemberOf, SourceFile: w.filePath, Line: line,
@@ -156,7 +156,7 @@ func (w *pyFlowWalker) emitValueFlow(fromID, toID string, line int) {
 	if fromID == "" || toID == "" {
 		return
 	}
-	w.result.Edges = append(w.result.Edges, &basetypes.Edge{
+	w.result.AddEdge(&basetypes.Edge{
 		From: fromID,
 		To:   toID,
 		Kind: basetypes.EdgeValueFlow, SourceFile: w.filePath, Line: line,
@@ -171,7 +171,7 @@ func (w *pyFlowWalker) handleReturnsToExpr(node *sitter.Node, localID string, li
 	if callee == "" {
 		return
 	}
-	w.result.Edges = append(w.result.Edges, &basetypes.Edge{
+	w.result.AddEdge(&basetypes.Edge{
 		From: w.ownerID,
 		To:   localID,
 		Kind: basetypes.EdgeReturnsTo, SourceFile: w.filePath, Line: line,

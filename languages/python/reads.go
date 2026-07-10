@@ -57,7 +57,7 @@ func emitPyFieldAccess(em *basetypes.NodeEmitter, src []byte, root *sitter.Node,
 		if receiverType != "" {
 			edge.Meta = map[string]any{basetypes.MetaReceiverType: receiverType}
 		}
-		result.Edges = append(result.Edges, edge)
+		result.AddEdge(edge)
 	})
 }
 
@@ -214,5 +214,5 @@ func emitPyPropEdge(filePath string, result *basetypes.ExtractionResult, callerI
 	if receiverType != "" {
 		edge.Meta = map[string]any{basetypes.MetaReceiverType: receiverType}
 	}
-	result.Edges = append(result.Edges, edge)
+	result.AddEdge(edge)
 }

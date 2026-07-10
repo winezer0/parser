@@ -235,7 +235,7 @@ func (w *csFlowWalker) ensureParamNode(paramID, name string, line int) {
 			return
 		}
 	}
-	w.result.Nodes = append(w.result.Nodes, &basetypes.Node{
+	w.result.AddNode(&basetypes.Node{
 		ID:        paramID,
 		Kind:      basetypes.KindParam,
 		Name:      name,
@@ -246,7 +246,7 @@ func (w *csFlowWalker) ensureParamNode(paramID, name string, line int) {
 	})
 	toNode := basetypes.ToNode{ID: w.ownerID, IsResolved: true}
 	edge := basetypes.MakeEdge(paramID, toNode, basetypes.EdgeMemberOf, w.filePath, line)
-	w.result.Edges = append(w.result.Edges, edge)
+	w.result.AddEdge(edge)
 }
 
 func (w *csFlowWalker) ensureLocalNode(name string, line int) string {
@@ -255,7 +255,7 @@ func (w *csFlowWalker) ensureLocalNode(name string, line int) string {
 		return id
 	}
 	w.emittedLocals[id] = struct{}{}
-	w.result.Nodes = append(w.result.Nodes, &basetypes.Node{
+	w.result.AddNode(&basetypes.Node{
 		ID:        id,
 		Kind:      basetypes.KindLocal,
 		Name:      name,
@@ -266,7 +266,7 @@ func (w *csFlowWalker) ensureLocalNode(name string, line int) string {
 	})
 	toNode := basetypes.ToNode{ID: w.ownerID, IsResolved: true}
 	edge := basetypes.MakeEdge(id, toNode, basetypes.EdgeMemberOf, w.filePath, line)
-	w.result.Edges = append(w.result.Edges, edge)
+	w.result.AddEdge(edge)
 	return id
 }
 
@@ -276,7 +276,7 @@ func (w *csFlowWalker) emitValueFlow(fromID, toID string, line int) {
 	}
 	toNode := basetypes.ToNode{ID: toID, IsResolved: true}
 	edge := basetypes.MakeEdge(fromID, toNode, basetypes.EdgeValueFlow, w.filePath, line)
-	w.result.Edges = append(w.result.Edges, edge)
+	w.result.AddEdge(edge)
 }
 
 func csLocalNodeID(ownerID, name string, line, ownerStartLine int) string {
@@ -297,7 +297,7 @@ func (w *csFlowWalker) handleReturnsToExpr(node *sitter.Node, localID string, li
 	toNode := basetypes.ToNode{ID: localID, IsResolved: true}
 	edge := basetypes.MakeEdge(w.ownerID, toNode, basetypes.EdgeReturnsTo, w.filePath, line)
 	edge.Meta = map[string]any{basetypes.MetaCalleeTarget: callee.Name}
-	w.result.Edges = append(w.result.Edges, edge)
+	w.result.AddEdge(edge)
 }
 
 func dedupeStrings(list []string) []string {

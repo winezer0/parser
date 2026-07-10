@@ -166,7 +166,7 @@ export default codegenNativeComponent<NativeProps>('RCTMyView');
 `)
 	result := &basetypes.ExtractionResult{}
 	fileID := "MyViewNativeComponent.ts"
-	result.Nodes = append(result.Nodes, &basetypes.Node{
+	result.AddNode(&basetypes.Node{
 		ID: fileID, Kind: basetypes.KindFile, Name: fileID,
 		FilePath: fileID, Language: "typescript",
 	})

@@ -11,7 +11,7 @@ func TestMineRNNativeEmitsObjC(t *testing.T) {
     [self sendEventWithName:@"onProgress" body:@{@"pct": @(pct)}];
 }`)
 	result := &basetypes.ExtractionResult{}
-	result.Nodes = append(result.Nodes, &basetypes.Node{
+	result.AddNode(&basetypes.Node{
 		ID: "RCTModule.m", Kind: basetypes.KindFile,
 		Name: "RCTModule.m", FilePath: "RCTModule.m",
 	})
@@ -39,7 +39,7 @@ func TestMineRNNativeEmitsSwift(t *testing.T) {
     sendEvent(withName: "onData", body: ["key": value])
 }`)
 	result := &basetypes.ExtractionResult{}
-	result.Nodes = append(result.Nodes, &basetypes.Node{
+	result.AddNode(&basetypes.Node{
 		ID: "RCTModule.swift", Kind: basetypes.KindFile,
 		Name: "RCTModule.swift", FilePath: "RCTModule.swift",
 	})
@@ -112,7 +112,7 @@ func TestEmitExpoModuleNodes(t *testing.T) {
 }`)
 	result := &basetypes.ExtractionResult{}
 	fileID := "MyModule.swift"
-	result.Nodes = append(result.Nodes, &basetypes.Node{
+	result.AddNode(&basetypes.Node{
 		ID: fileID, Kind: basetypes.KindFile,
 		Name: fileID, FilePath: fileID,
 	})
@@ -141,7 +141,7 @@ func TestEmitExpoModuleNodes_Dedup(t *testing.T) {
 }`)
 	result := &basetypes.ExtractionResult{}
 	fileID := "Test.swift"
-	result.Nodes = append(result.Nodes, &basetypes.Node{
+	result.AddNode(&basetypes.Node{
 		ID: fileID, Kind: basetypes.KindFile,
 		Name: fileID, FilePath: fileID,
 	})

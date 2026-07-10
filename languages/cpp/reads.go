@@ -43,7 +43,7 @@ func emitCppReads(em *basetypes.NodeEmitter, root *sitter.Node, src []byte, nsMa
 		toNode := basetypes.ToNode{ID: field.id, IsResolved: true}
 		edge := basetypes.MakeEdge(callerID, toNode, basetypes.EdgeReads, filePath, int(node.StartPoint().Row)+1)
 		edge.Meta = map[string]any{basetypes.MetaReceiverType: receiverType}
-		result.Edges = append(result.Edges, edge)
+		result.AddEdge(edge)
 	})
 }
 

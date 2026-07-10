@@ -29,13 +29,13 @@ func emitRustClosureNodes(ownerID string, ownerStartLine int, body *sitter.Node,
 			closureID += "#" + strconv.Itoa(idx)
 		}
 		idx++
-		result.Nodes = append(result.Nodes, &basetypes.Node{
+		result.AddNode(&basetypes.Node{
 			ID: closureID, Kind: basetypes.KindClosure,
 			Name:     "closure@" + strconv.Itoa(startLine),
 			FilePath: filePath, StartLine: startLine, EndLine: int(n.EndPoint().Row) + 1,
 			Language: basetypes.LanguageRust, Meta: map[string]any{basetypes.MetaIsClosure: true},
 		})
-		result.Edges = append(result.Edges, &basetypes.Edge{
+		result.AddEdge(&basetypes.Edge{
 			From: closureID, To: ownerID,
 			Kind: basetypes.EdgeMemberOf, SourceFile: filePath, Line: startLine,
 			Origin: basetypes.OriginASTResolved,

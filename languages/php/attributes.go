@@ -131,7 +131,7 @@ func emitPHPAttributeEdges(attrs []phpAttribute, fromID string, filePath string,
 		}
 		toNode := basetypes.MakeToNodeSymbol(attr.name, basetypes.LanguagePHP, basetypes.KindType)
 		edge := basetypes.MakeEdge(fromID, toNode, basetypes.EdgeAnnotated, filePath, attr.line)
-		result.Edges = append(result.Edges, edge)
+		result.AddEdge(edge)
 		result.Edges[len(result.Edges)-1].Meta = map[string]any{basetypes.MetaAttribute: attr.name, "via": "php8.attribute", basetypes.MetaRaw: attr.raw}
 	}
 }
@@ -150,7 +150,7 @@ func emitPHPAttributeSemanticEdges(attrs []phpAttribute, fromID string, filePath
 			toNode := basetypes.MakeToNodeSymbol(eventClass, basetypes.LanguagePHP, basetypes.KindType)
 			edge := basetypes.MakeEdge(fromID, toNode, basetypes.EdgeConsumes, filePath, attr.line)
 			edge.Meta = map[string]any{basetypes.MetaDispatchAttribute: attr.name, basetypes.MetaSymfonyEvent: eventClass}
-			result.Edges = append(result.Edges, edge)
+			result.AddEdge(edge)
 		case "AsMessageHandler":
 			messageClass := attr.args["handles"]
 			if messageClass == "" {
@@ -162,7 +162,7 @@ func emitPHPAttributeSemanticEdges(attrs []phpAttribute, fromID string, filePath
 			toNode := basetypes.MakeToNodeSymbol(messageClass, basetypes.LanguagePHP, basetypes.KindType)
 			edge := basetypes.MakeEdge(fromID, toNode, basetypes.EdgeConsumes, filePath, attr.line)
 			edge.Meta = map[string]any{basetypes.MetaDispatchAttribute: attr.name, basetypes.MetaSymfonyMessage: messageClass}
-			result.Edges = append(result.Edges, edge)
+			result.AddEdge(edge)
 		case "ObservedBy":
 			observerClass := attr.args[""]
 			if observerClass == "" {
@@ -174,7 +174,7 @@ func emitPHPAttributeSemanticEdges(attrs []phpAttribute, fromID string, filePath
 			toNode := basetypes.MakeToNodeSymbol(observerClass, basetypes.LanguagePHP, basetypes.KindType)
 			edge := basetypes.MakeEdge(fromID, toNode, basetypes.EdgeAnnotated, filePath, attr.line)
 			edge.Meta = map[string]any{basetypes.MetaFrameworkAttribute: attr.name, basetypes.MetaLaravelObserver: observerClass}
-			result.Edges = append(result.Edges, edge)
+			result.AddEdge(edge)
 		}
 	}
 }

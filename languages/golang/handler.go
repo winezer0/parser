@@ -190,7 +190,7 @@ func emitGoValueIdents(valueIdents []goDeferredValueIdent, funcRanges []langutil
 			}
 		}
 		edge := basetypes.MakeEdge(callerID, toNode, basetypes.EdgeReads, filePath, v.line)
-		result.Edges = append(result.Edges, edge)
+		result.AddEdge(edge)
 	}
 }
 
@@ -211,7 +211,7 @@ func emitGoWrites(writes []goDeferredValueSel, funcRanges []langutils.FuncRange,
 			Origin:   basetypes.OriginLocal,
 		}
 		edge := basetypes.MakeEdgeWithMeta(callerID, toNode, w.kind, filePath, w.line, meta)
-		result.Edges = append(result.Edges, edge)
+		result.AddEdge(edge)
 	}
 }
 

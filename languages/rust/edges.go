@@ -27,7 +27,7 @@ func emitRustDeferredCalls(em *basetypes.NodeEmitter, tenv typeEnv, aliases rust
 					toNode := basetypes.ToNode{ID: methodID, IsResolved: true, ArgCount: rustMethodArgCount(result, methodID)}
 					edge := basetypes.MakeEdge(callerID, toNode, basetypes.EdgeCalls, filePath, c.line)
 					edge.Meta = map[string]any{basetypes.MetaReceiverType: recvType}
-					result.Edges = append(result.Edges, edge)
+					result.AddEdge(edge)
 					continue
 				}
 			}
@@ -37,7 +37,7 @@ func emitRustDeferredCalls(em *basetypes.NodeEmitter, tenv typeEnv, aliases rust
 			if recvType != "" {
 				edge.Meta = map[string]any{basetypes.MetaReceiverType: recvType}
 			}
-			result.Edges = append(result.Edges, edge)
+			result.AddEdge(edge)
 			continue
 		}
 		target, meta := buildRustPathCallTarget(result, methodIndex, aliases, c)
@@ -45,7 +45,7 @@ func emitRustDeferredCalls(em *basetypes.NodeEmitter, tenv typeEnv, aliases rust
 		if len(meta) > 0 {
 			edge.Meta = meta
 		}
-		result.Edges = append(result.Edges, edge)
+		result.AddEdge(edge)
 	}
 }
 
@@ -78,7 +78,7 @@ func emitRustDeferredReads(em *basetypes.NodeEmitter, tenv typeEnv, reads []rust
 		recvType := resolveRustRecvType(tenv, result, callerID, r.receiver)
 		fieldID := findRustFieldNodeID(result, recvType, r.field)
 		if fieldID != "" {
-			result.Edges = append(result.Edges, &basetypes.Edge{
+			result.AddEdge(&basetypes.Edge{
 				From:       callerID,
 				To:         fieldID,
 				Kind:       basetypes.EdgeReads,
@@ -102,7 +102,7 @@ func emitRustDeferredReads(em *basetypes.NodeEmitter, tenv typeEnv, reads []rust
 		if recvType != "" {
 			edge.Meta = map[string]any{basetypes.MetaReceiverType: recvType}
 		}
-		result.Edges = append(result.Edges, edge)
+		result.AddEdge(edge)
 	}
 }
 
@@ -118,7 +118,7 @@ func emitRustDeferredWrites(em *basetypes.NodeEmitter, tenv typeEnv, writes []ru
 		recvType := resolveRustRecvType(tenv, result, callerID, w.receiver)
 		fieldID := findRustFieldNodeID(result, recvType, w.field)
 		if fieldID != "" {
-			result.Edges = append(result.Edges, &basetypes.Edge{
+			result.AddEdge(&basetypes.Edge{
 				From:       callerID,
 				To:         fieldID,
 				Kind:       basetypes.EdgeWrites,
@@ -142,7 +142,7 @@ func emitRustDeferredWrites(em *basetypes.NodeEmitter, tenv typeEnv, writes []ru
 		if recvType != "" {
 			edge.Meta = map[string]any{basetypes.MetaReceiverType: recvType}
 		}
-		result.Edges = append(result.Edges, edge)
+		result.AddEdge(edge)
 	}
 }
 
@@ -164,7 +164,7 @@ func emitRustDeferredIndexReads(em *basetypes.NodeEmitter, tenv typeEnv, indexRe
 			From: callerID, To: toTarget,
 			Kind: basetypes.EdgeReads, SourceFile: filePath, Line: r.line,
 		}
-		result.Edges = append(result.Edges, edge)
+		result.AddEdge(edge)
 	}
 }
 
@@ -186,7 +186,7 @@ func emitRustDeferredIndexWrites(em *basetypes.NodeEmitter, tenv typeEnv, indexW
 			From: callerID, To: toTarget,
 			Kind: basetypes.EdgeWrites, SourceFile: filePath, Line: w.line,
 		}
-		result.Edges = append(result.Edges, edge)
+		result.AddEdge(edge)
 	}
 }
 

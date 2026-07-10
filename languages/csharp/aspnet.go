@@ -130,7 +130,7 @@ func emitAspNetActionAttr(attrList *sitter.Node, methodNode *sitter.Node, src []
 			meta[basetypes.MetaRoutePath] = routePath
 		}
 
-		result.Edges = append(result.Edges, basetypes.MakeEdgeWithMeta(callerID,  basetypes.ToNode{Name: methodName, Language: basetypes.LanguageCSharp, NodeKind: basetypes.KindMethod, IsResolved: false}, basetypes.EdgeCalls, filePath, line, meta))
+		result.AddEdge(basetypes.MakeEdgeWithMeta(callerID, basetypes.ToNode{Name: methodName, Language: basetypes.LanguageCSharp, NodeKind: basetypes.KindMethod, IsResolved: false}, basetypes.EdgeCalls, filePath, line, meta))
 	}
 }
 

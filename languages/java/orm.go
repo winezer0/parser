@@ -128,7 +128,7 @@ func emitJavaORMEdges(classNode *sitter.Node, src []byte, classID, className, fi
 		}
 		if !ormTableNodeAlreadyEmitted(result, e.To) {
 			tableName := e.Meta[basetypes.MetaTableName].(string)
-			result.Nodes = append(result.Nodes, &basetypes.Node{
+			result.AddNode(&basetypes.Node{
 				ID:       e.To,
 				Kind:     basetypes.KindTable,
 				Name:     tableName,
@@ -141,6 +141,6 @@ func emitJavaORMEdges(classNode *sitter.Node, src []byte, classID, className, fi
 				},
 			})
 		}
-		result.Edges = append(result.Edges, e)
+		result.AddEdge(e)
 	}
 }

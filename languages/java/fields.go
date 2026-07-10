@@ -66,6 +66,6 @@ func emitJavaFieldEdges(accesses []javaDeferredFieldAccess, funcRanges []funcRan
 		}
 		edge := basetypes.MakeEdge(callerID, toNode, kind, filePath, fa.line)
 		edge.Meta = map[string]any{basetypes.MetaReceiverType: recvType}
-		result.Edges = append(result.Edges, edge)
+		result.AddEdge(edge)
 	}
 }

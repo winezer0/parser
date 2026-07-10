@@ -88,7 +88,7 @@ func emitTSParamNodes(ownerID string, params *sitter.Node, src []byte, filePath 
 		if startLine == 0 {
 			startLine = declLine
 		}
-		result.Nodes = append(result.Nodes, &basetypes.Node{
+		result.AddNode(&basetypes.Node{
 			ID:        paramID,
 			Kind:      basetypes.KindParam,
 			Name:      name,
@@ -98,7 +98,7 @@ func emitTSParamNodes(ownerID string, params *sitter.Node, src []byte, filePath 
 			Language:  "typescript",
 			Meta:      meta,
 		})
-		result.Edges = append(result.Edges, &basetypes.Edge{
+		result.AddEdge(&basetypes.Edge{
 			From:       paramID,
 			To:         ownerID,
 			Kind:       basetypes.EdgeParamOf,
@@ -108,7 +108,7 @@ func emitTSParamNodes(ownerID string, params *sitter.Node, src []byte, filePath 
 		})
 		// ponytail: 对 primitive 类型（string/number 等）也发射 typed_as，与 Go 语言行为一致
 		if canon := canonicalizeTSTypeRef(typeName); canon != "" {
-			result.Edges = append(result.Edges, &basetypes.Edge{
+			result.AddEdge(&basetypes.Edge{
 				From:       paramID,
 				To:         basetypes.MakeToNodeUNRESOLVED(canon).ToNodeID(),
 				Kind:       basetypes.EdgeTypedAs,
@@ -132,7 +132,7 @@ func emitTSReturnEdges(ownerID, returnText, filePath string, line int, result *b
 		if t == "" {
 			continue
 		}
-		result.Edges = append(result.Edges, &basetypes.Edge{
+		result.AddEdge(&basetypes.Edge{
 			From:       ownerID,
 			To:         basetypes.MakeToNodeUNRESOLVED(t).ToNodeID(),
 			Kind:       basetypes.EdgeReturns,
@@ -165,7 +165,7 @@ func emitTSGenericParamNodes(ownerID string, decl *sitter.Node, src []byte, file
 		if d := tp["default"]; d != "" {
 			meta["default"] = d
 		}
-		result.Nodes = append(result.Nodes, &basetypes.Node{
+		result.AddNode(&basetypes.Node{
 			ID:        gpID,
 			Kind:      basetypes.KindGenericParam,
 			Name:      name,
@@ -175,7 +175,7 @@ func emitTSGenericParamNodes(ownerID string, decl *sitter.Node, src []byte, file
 			Language:  "typescript",
 			Meta:      meta,
 		})
-		result.Edges = append(result.Edges, &basetypes.Edge{
+		result.AddEdge(&basetypes.Edge{
 			From:       gpID,
 			To:         ownerID,
 			Kind:       basetypes.EdgeMemberOf,
