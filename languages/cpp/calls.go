@@ -68,7 +68,7 @@ func emitCppDeferredCalls(em *basetypes.NodeEmitter, root *sitter.Node, src []by
 			From:       callerID,
 		}
 		if call.isMember {
-			edge.To = basetypes.MakeToNodeUNRESOLVED("*." + call.name).ToNodeID()
+			edge.To = basetypes.MakeToNodeMember("*", call.name, basetypes.LanguageCpp).ToNodeID()
 		} else {
 			edge.To = basetypes.MakeToNodeUNRESOLVED(call.name).ToNodeID()
 		}

@@ -224,3 +224,25 @@ func MakeToNodeSymbol(name string, language string, kind NodeKind) ToNode {
 func MakeToNodeMember(typeName, method, language string) ToNode {
 	return ToNode{TypeName: typeName, Method: method, Language: language, NodeKind: KindMethod, IsResolved: false}
 }
+
+// MakeToNodeFIELDREAD 构建未解析的字段读取目标（obj.field）。
+// 编码：UNRS::[field]::[fieldName]::[]::[-1]::[-1]::[TypeName:receiver]
+func MakeToNodeFIELDREAD(receiver, field string) ToNode {
+	return ToNode{NodeKind: KindField, Name: field, TypeName: receiver, IsResolved: false}
+}
+
+// MakeToNodeFIELDWRITE 构建未解析的字段写入目标（obj.field = val）。
+func MakeToNodeFIELDWRITE(receiver, field string) ToNode {
+	return ToNode{NodeKind: KindField, Name: field, TypeName: receiver, IsResolved: false}
+}
+
+// MakeToNodeINDEXREAD 构建未解析的索引读取目标（obj[key]）。
+// TypeName 尾部 "[]" 标记区别于字段访问。
+func MakeToNodeINDEXREAD(receiver, key string) ToNode {
+	return ToNode{NodeKind: KindField, Name: key, TypeName: receiver + "[]", IsResolved: false}
+}
+
+// MakeToNodeINDEXWRITE 构建未解析的索引写入目标（obj[key] = val）。
+func MakeToNodeINDEXWRITE(receiver, key string) ToNode {
+	return ToNode{NodeKind: KindField, Name: key, TypeName: receiver + "[]", IsResolved: false}
+}

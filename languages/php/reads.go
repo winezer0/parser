@@ -56,10 +56,11 @@ func phpEmitFieldReads(filePath string, result *basetypes.ExtractionResult, prop
 			continue
 		}
 		receiverType := tenv[expr.objName]
-		toTarget := basetypes.MakeToNodeUNRESOLVED(expr.objName + "." + expr.name).ToNodeID()
+		recv := expr.objName
 		if receiverType != "" {
-			toTarget = basetypes.MakeToNodeUNRESOLVED(receiverType + "." + expr.name).ToNodeID()
+			recv = receiverType
 		}
+		toTarget := basetypes.MakeToNodeFIELDREAD(recv, expr.name).ToNodeID()
 		edge := &basetypes.Edge{
 			Kind: basetypes.EdgeReads, SourceFile: filePath, Line: expr.line,
 			From: callerID,
@@ -83,10 +84,11 @@ func phpEmitFieldWrites(filePath string, result *basetypes.ExtractionResult, pro
 			continue
 		}
 		receiverType := tenv[expr.objName]
-		toTarget := basetypes.MakeToNodeUNRESOLVED(expr.objName + "." + expr.name).ToNodeID()
+		recv := expr.objName
 		if receiverType != "" {
-			toTarget = basetypes.MakeToNodeUNRESOLVED(receiverType + "." + expr.name).ToNodeID()
+			recv = receiverType
 		}
+		toTarget := basetypes.MakeToNodeFIELDREAD(recv, expr.name).ToNodeID()
 		edge := &basetypes.Edge{
 			Kind: basetypes.EdgeWrites, SourceFile: filePath, Line: expr.line,
 			From: callerID,

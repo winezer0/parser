@@ -172,7 +172,7 @@ func (w *goFlowWalker) declareTarget(lhs *sitter.Node, decl bool, line int) (str
 		if fieldName == "" {
 			return "", false
 		}
-		return basetypes.MakeToNodeUNRESOLVED("*." + fieldName).ToNodeID(), true
+		return basetypes.MakeToNodeFIELDREAD("*", fieldName).ToNodeID(), true
 	case "index_expression":
 		operand := lhs.ChildByFieldName("operand")
 		if operand == nil {
