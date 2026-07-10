@@ -11,8 +11,9 @@ const (
 	KindInterface NodeKind = "interface"
 	KindVariable  NodeKind = "variable"
 	KindImport    NodeKind = "import"
-	KindGRPC      NodeKind = "grpc"
 	KindContract  NodeKind = "contract"
+
+	KindGRPC NodeKind = "grpc"
 
 	// KindField 表示结构体字段、类属性或记录字段，
 	// 也就是所有可以通过 `所属对象.字段名` 形式访问的成员。

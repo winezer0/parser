@@ -51,7 +51,7 @@ func TestIsProxyNode(t *testing.T) {
 // TestProxyHelpers_NonProxyInputs asserts the accessors are safe on
 // non-proxy ids.
 func TestProxyHelpers_NonProxyInputs(t *testing.T) {
-	for _, id := range []string{"", "x/y.go::Z", "remote:nosep", "stdlib::fmt"} {
+	for _, id := range []string{"", "x/y.go::Z", "remote:nosep", "std::fmt"} {
 		if IsProxyID(id) {
 			t.Errorf("%q should not be a proxy id", id)
 		}

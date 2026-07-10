@@ -5,11 +5,12 @@ const (
 	MetaVia = "via"
 
 	MetaSemanticSource = "semantic_source" // 标记边由语义分析引擎生成，值：ast/lsp
-	MetaRefContext     = "ref_context"     // 手动标注引用上下文，优先级高于自动推导，示例：parameter_type
-	MetaReturnUsage    = "return_usage"    // 存储函数返回值使用场景标识，示例：discarded/assigned
-	MetaSpeculative    = "speculative"     // 推测型低可信度边，true=默认查询过滤，仅手动开启可见
-	MetaVisibility     = "visibility"      // 符号可见性标记，值：public/private/protected
-	MetaDoc            = "doc"             // 临时存储文档注释字符串
+	
+	MetaRefContext  = "ref_context"  // 手动标注引用上下文，优先级高于自动推导，示例：parameter_type
+	MetaReturnUsage = "return_usage" // 存储函数返回值使用场景标识，示例：discarded/assigned
+	MetaSpeculative = "speculative"  // 推测型低可信度边，true=默认查询过滤，仅手动开启可见
+	MetaVisibility  = "visibility"   // 符号可见性标记，值：public/private/protected
+	MetaDoc         = "doc"          // 临时存储文档注释字符串
 
 	MetaIsTest      = "is_test"      // 是否为测试相关节点/边，true代表测试代码
 	MetaTestRole    = "test_role"    // 测试角色：用例/套件/断言等，示例：test_case

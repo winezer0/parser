@@ -106,7 +106,7 @@ func Driver(input string) {
 		t.Fatal("no arg_of edges found")
 	}
 
-	// 验证 param input �?unresolved::[local]::[method]::[Sink]
+	// 验证 param input UNRS::[local]::[method]::[Sink]
 	found := false
 	for _, e := range args {
 		if strings.Contains(e.From, "::[input]::[") && strings.Contains(e.To, "[Sink]") {
@@ -115,7 +115,7 @@ func Driver(input string) {
 		}
 	}
 	if !found {
-		t.Error("missing arg_of: param input �?unresolved::[local]::[method]::[Sink]")
+		t.Error("missing arg_of: param input UNRS::[local]::[method]::[Sink]")
 	}
 }
 

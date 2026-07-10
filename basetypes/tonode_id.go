@@ -103,9 +103,9 @@ func (t ToNode) EncodeToNode() string {
 
 	var b strings.Builder
 	if t.IsResolved && t.isComplete() {
-		b.WriteString("NODE")
+		b.WriteString(ResolvedNodePrefix)
 	} else {
-		b.WriteString("UNRS")
+		b.WriteString(UnifiedUnresolvedMarker)
 	}
 
 	line := t.StartLine
@@ -118,7 +118,7 @@ func (t ToNode) EncodeToNode() string {
 			col = -1
 		}
 	}
-	fmt.Fprintf(&b, "::[%s]::[%s]::[%s]::[%d]::[%d]",
+	fmt.Fprintf(&b, "[%s]::[%s]::[%s]::[%d]::[%d]",
 		string(t.NodeKind), t.Name,
 		ifElse(t.FilePath, ""), line, col)
 

@@ -576,14 +576,14 @@ function run() {
 		if e.Kind != basetypes.EdgeReads || e.From != runFunc.ID {
 			continue
 		}
-		// $u = new User() 解析后, $u 的类型为 User => 边目标应为 unresolved::User.name
+		// $u = new User() 解析后, $u 的类型为 User => 边目标应为 UNRS::User.name
 		if e.To == basetypes.MakeToNodeFIELDREAD("User", "name").ToNodeID() && e.Meta[basetypes.MetaReceiverType] == "User" {
 			foundRead = true
 			break
 		}
 	}
 	if !foundRead {
-		t.Fatal("expected reads edge from 'run' to 'unresolved::User.name' with receiver_type=User not found")
+		t.Fatal("expected reads edge from 'run' to 'UNRS::User.name' with receiver_type=User not found")
 	}
 }
 
@@ -620,14 +620,14 @@ function run() {
 		if e.Kind != basetypes.EdgeWrites || e.From != runFunc.ID {
 			continue
 		}
-		// $u = new User() 解析后, $u 的类型为 User => 边目标应为 unresolved::User.name
+		// $u = new User() 解析后, $u 的类型为 User => 边目标应为 UNRS::User.name
 		if e.To == basetypes.MakeToNodeFIELDREAD("User", "name").ToNodeID() && e.Meta[basetypes.MetaReceiverType] == "User" {
 			foundWrite = true
 			break
 		}
 	}
 	if !foundWrite {
-		t.Fatal("expected writes edge from 'run' to 'unresolved::User.name' with receiver_type=User not found")
+		t.Fatal("expected writes edge from 'run' to 'UNRS::User.name' with receiver_type=User not found")
 	}
 }
 
@@ -664,14 +664,14 @@ function run() {
 		if e.Kind != basetypes.EdgeReads || e.From != runFunc.ID {
 			continue
 		}
-		// $u = new User() => tenv["$u"] = "User" => 应解析到 unresolved::User.name
+		// $u = new User() => tenv["$u"] = "User" => 应解析到 UNRS::User.name
 		if e.To == basetypes.MakeToNodeFIELDREAD("User", "name").ToNodeID() && e.Meta[basetypes.MetaReceiverType] == "User" {
 			foundRead = true
 			break
 		}
 	}
 	if !foundRead {
-		t.Fatal("expected reads edge from 'run' to 'unresolved::User.name' with receiver_type=User not found")
+		t.Fatal("expected reads edge from 'run' to 'UNRS::User.name' with receiver_type=User not found")
 	}
 }
 
@@ -714,7 +714,7 @@ function run() {
 		}
 	}
 	if !foundWrite {
-		t.Fatal("expected writes edge from 'run' to 'unresolved::User.name' with receiver_type=User not found")
+		t.Fatal("expected writes edge from 'run' to 'UNRS::User.name' with receiver_type=User not found")
 	}
 }
 
@@ -756,7 +756,7 @@ class User {
 		}
 	}
 	if !foundRead {
-		t.Fatalf("expected reads edge from 'getName' to 'unresolved::$this.name'")
+		t.Fatalf("expected reads edge from 'getName' to 'UNRS::$this.name'")
 	}
 }
 

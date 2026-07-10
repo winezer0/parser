@@ -27,9 +27,9 @@ func IsExternalOrigin(id string) bool {
 
 	// 旧格式过渡兼容 //TODO 移除旧的格式支持
 	return strings.HasPrefix(id, "ext::") ||
-		strings.HasPrefix(id, "external::") ||
+		strings.HasPrefix(id, "ext::") ||
 		strings.HasPrefix(id, "dep::") ||
-		strings.HasPrefix(id, "stdlib::")
+		strings.HasPrefix(id, "std::")
 }
 
 // IsStdlibOrigin 判断节点ID是否为标准库存根节点
@@ -53,7 +53,7 @@ func GetPkgName(id string) string {
 		return tn.PkgName
 	}
 	// 旧格式过渡兼容：剥离已知存根前缀 //TODO 移除旧的格式支持
-	for _, prefix := range []string{"stdlib::", "dep::", "ext::", "external::"} {
+	for _, prefix := range []string{"std::", "dep::", "ext::", "ext::"} {
 		if after, ok := strings.CutPrefix(id, prefix); ok {
 			return after
 		}

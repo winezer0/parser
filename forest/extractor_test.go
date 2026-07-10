@@ -109,7 +109,7 @@ caller x =
 		}
 	}
 	assert.True(t, bodyCallToHelper,
-		"expected a call edge from caller to unresolved::helper; got %+v",
+		"expected a call edge from caller to UNRS::helper; got %+v",
 		callEdgeSummary(res.Edges))
 }
 

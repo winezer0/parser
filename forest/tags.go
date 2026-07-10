@@ -17,7 +17,7 @@ import (
 // 调用上一节 buildFuncRanges 收集所有函数行范围；
 // 调用 findEnclosingFunc 逐行匹配，确定调用所在的函数 / 文件；
 // 自动过滤递归自调用，避免环边；
-// 统一生成 EdgeCalls 调用边，目标统一标记为 unresolved::xxx（未做跨文件解析，仅本地引用记录）。
+// 统一生成 EdgeCalls 调用边，目标统一标记为 UNRS::xxx（未做跨文件解析，仅本地引用记录）。
 // 兼容设计
 // 同时识别 reference.call 和 reference.function，适配不同语言语法库的命名差异，兼容性更强。
 
