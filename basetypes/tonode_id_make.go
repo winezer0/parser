@@ -12,12 +12,12 @@ func MakeToNodeTYPE(filePath, name, pkg string) ToNode {
 
 // MakeToNodeMETH 创建已解析的方法 ToNode
 func MakeToNodeMETH(filePath, typeName, method, pkg string) ToNode {
-	return ToNode{NodeKind: KindMethod, FilePath: filePath, Class: typeName, Method: method, Package: pkg, IsResolved: true}
+	return ToNode{NodeKind: KindMethod, FilePath: filePath, TypeName: typeName, Method: method, Package: pkg, IsResolved: true}
 }
 
 // MakeToNodeFIELD 创建已解析的字段 ToNode
 func MakeToNodeFIELD(filePath, typeName, name, pkg string) ToNode {
-	return ToNode{NodeKind: KindField, FilePath: filePath, Class: typeName, Name: name, Package: pkg, IsResolved: true}
+	return ToNode{NodeKind: KindField, FilePath: filePath, TypeName: typeName, Name: name, Package: pkg, IsResolved: true}
 }
 
 // MakeToNodePARAM 创建参数 ToNode（unresolved，通过 OwnerID 定位）
@@ -57,12 +57,12 @@ func MakeToNodeLOCAL(ownerID string, name string, startLine, scopeStart int) ToN
 
 // MakeToNodeTPARAM 创建已解析的泛型参数 ToNode
 func MakeToNodeTPARAM(filePath, typeName, name string) ToNode {
-	return ToNode{NodeKind: KindGenericParam, FilePath: filePath, Class: typeName, Name: name, IsResolved: true}
+	return ToNode{NodeKind: KindGenericParam, FilePath: filePath, TypeName: typeName, Name: name, IsResolved: true}
 }
 
 // MakeToNodeCLOSURE 创建已解析的闭包 ToNode
 func MakeToNodeCLOSURE(filePath, name, typeName string, startLine int) ToNode {
-	return ToNode{NodeKind: KindClosure, FilePath: filePath, Name: name, Class: typeName, StartLine: startLine, IsResolved: true}
+	return ToNode{NodeKind: KindClosure, FilePath: filePath, Name: name, TypeName: typeName, StartLine: startLine, IsResolved: true}
 }
 
 // MakeToNodeGRPC 创建已解析的 gRPC 方法 ToNode
@@ -76,8 +76,8 @@ func MakeToNodeBASE(language, name, pkg string) ToNode {
 }
 
 // MakeToNodeMODULE 创建已解析的外部模块 ToNode
-func MakeToNodeMODULE(language, name, pkg string) ToNode {
-	return ToNode{NodeKind: KindModule, Language: language, Name: name, Package: pkg, Origin: OriginExt, IsResolved: true}
+func MakeToNodeMODULE(language, name, pkg, version string) ToNode {
+	return ToNode{NodeKind: KindModule, Language: language, Name: name, Package: pkg, Version: version, Origin: OriginExt, IsResolved: true}
 }
 
 // MakeToNodeDB 创建已解析的数据库表 ToNode
@@ -182,7 +182,7 @@ func MakeToNodeCALL(name string) ToNode {
 
 // MakeToNodeNEW 创建 new 实例化目标 ToNode（unresolved）
 func MakeToNodeNEW(typeName string) ToNode {
-	return ToNode{NodeKind: KindType, Name: typeName, Class: typeName, IsResolved: false}
+	return ToNode{NodeKind: KindType, Name: typeName, TypeName: typeName, IsResolved: false}
 }
 
 // MakeToNodeLITERAL 创建数据流字面量 ToNode（unresolved）
@@ -222,5 +222,5 @@ func MakeToNodeSymbol(name string, language string, kind NodeKind) ToNode {
 
 // MakeToNodeMember 构建未解析的成员调用目标节点。
 func MakeToNodeMember(typeName, method, language string) ToNode {
-	return ToNode{Class: typeName, Method: method, Language: language, NodeKind: KindMethod, IsResolved: false}
+	return ToNode{TypeName: typeName, Method: method, Language: language, NodeKind: KindMethod, IsResolved: false}
 }

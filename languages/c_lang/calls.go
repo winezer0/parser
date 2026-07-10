@@ -17,7 +17,7 @@ func (h *CHandler) ProcessCalls(root *sitter.Node, src []byte, em *basetypes.Nod
 		if callerID == "" {
 			continue
 		}
-		toNode := basetypes.MakeToNodeSymbol(cl.name, "c", basetypes.KindFunction)
+		toNode := basetypes.MakeToNodeSymbol(cl.name, basetypes.LanguageC, basetypes.KindFunction)
 		toNode.ArgCount = cl.argCount
 		em.AddEdge(callerID, toNode, basetypes.EdgeCalls, cl.line)
 	}

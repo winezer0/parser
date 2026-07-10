@@ -7,8 +7,8 @@ import "strings"
 // 入参 kind 为当前节点的类型标识
 //
 // 对各节点类型的提取策略：
-//   - Method / Field / EnumMember：取 ToNode.Class 作为所属类型名
-//   - Closure：取 ToNode.Class 作为外层函数/类型名
+//   - Method / Field / EnumMember：取 ToNode.TypeName 作为所属类型名
+//   - Closure：取 ToNode.TypeName 作为外层函数/类型名
 //   - 其余类型：不适用，两返回值均为空
 //
 // 返回 ownerID 为属主对象的统一格式标识（因无属主行/列信息，标记为 UNRS::...）
@@ -23,18 +23,18 @@ func EnclosingFromID(id string, kind NodeKind) (ownerID, ownerName string) {
 		return "", ""
 	}
 
-	if tn.Class == "" {
+	if tn.TypeName == "" {
 		return "", ""
 	}
 
 	// 提取展示用简称（取点号分隔最后一段）
-	ownerName = lastIDSegment(tn.Class)
+	ownerName = lastIDSegment(tn.TypeName)
 
 	// 构造属主节点的统一格式标识
 	// 因不掌握属主的行/列位置，标记为 unresolved
 	ownerTn := ToNode{
 		NodeKind: ownerKindFor(kind),
-		Name:     tn.Class,
+		Name:     tn.TypeName,
 		FilePath: tn.FilePath,
 	}
 	ownerID = ownerTn.EncodeToNode()

@@ -160,7 +160,7 @@ func (w *javaFlowWalker) javaEnsureLocalNode(name string, line int, typeName str
 	w.emittedLocals[key] = struct{}{}
 	meta := map[string]any{}
 	if typeName != "" {
-		meta["type"] = typeName
+		meta["type"] = typeName //todo type硬编码字符串
 	}
 	w.result.Nodes = append(w.result.Nodes, &basetypes.Node{
 		ID: idStr, Kind: basetypes.KindLocal, Name: name,

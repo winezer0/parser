@@ -29,7 +29,7 @@ func (t ToNode) isComplete() bool {
 	case KindEnumMember:
 		return t.FilePath != "" && t.Name != ""
 	case KindGenericParam:
-		return t.FilePath != "" && t.Class != "" && t.Name != ""
+		return t.FilePath != "" && t.TypeName != "" && t.Name != ""
 	case KindTodo:
 		return t.FilePath != "" && t.StartLine > 0
 	case KindMacro:
@@ -51,7 +51,7 @@ func (t ToNode) isComplete() bool {
 	case KindBuiltin:
 		return t.Language != "" && t.Name != "" && t.Origin == OriginStd
 	case KindModule:
-		return t.Name != ""
+		return t.Name != "" && t.Language != "" && t.Package != ""
 	case KindGRPC:
 		return t.Name != "" && t.Method != ""
 	case KindTable, KindColumn, KindConfigKey, KindFlag, KindEvent,
@@ -128,8 +128,8 @@ func (t ToNode) EncodeToNode() string {
 	if t.Package != "" {
 		fmt.Fprintf(&b, "::[Package:%s]", t.Package)
 	}
-	if t.Class != "" {
-		fmt.Fprintf(&b, "::[TypeName:%s]", t.Class)
+	if t.TypeName != "" {
+		fmt.Fprintf(&b, "::[TypeName:%s]", t.TypeName)
 	}
 	if t.Method != "" {
 		fmt.Fprintf(&b, "::[Method:%s]", t.Method)
@@ -160,6 +160,9 @@ func (t ToNode) EncodeToNode() string {
 	}
 	if t.Origin != "" {
 		fmt.Fprintf(&b, "::[Origin:%s]", t.Origin)
+	}
+	if t.Version != "" {
+		fmt.Fprintf(&b, "::[Version:%s]", t.Version)
 	}
 
 	return b.String()

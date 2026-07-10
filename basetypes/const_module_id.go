@@ -1,14 +1,47 @@
 ﻿package basetypes
 
-// TODO 理解并优化 ModuleNodeID 的命名规则，符合统一化命名方案
-// ModuleNodeID 生成模块节点的标准唯一标识
-// 统一使用 module:: 作为前缀，专门用于标识公共外部依赖节点。
+import "strings"
+
+// ModuleNodeID 生成模块节点的标准唯一标识，使用 ToNode 统一编码格式
 // 标识中会包含版本信息，例如不同仓库分别依赖 lodash@3 与 lodash@4 时，
 // 会生成两个独立节点，便于后续开展版本差异相关查询分析。
 func ModuleNodeID(ecosystem, path, version string) string {
-	id := "module::" + ecosystem + ":" + path
-	if version != "" {
-		id += "@" + version
+	tn := ToNode{
+		NodeKind:   KindModule,
+		Name:       ShortModuleName(path),
+		Package:    path,
+		Language:   ecosystem,
+		Version:    version,
+		Origin:     OriginExt,
+		IsResolved: true,
 	}
-	return id
+	return tn.ToNodeID()
+}
+
+// ShortModuleName 提取模块路径中最后一段有效名称，用于节点 Name 字段
+// 自动剔除路径末尾的主版本后缀 vN，例如 github.com/foo/bar/v2 最终返回 bar
+func ShortModuleName(path string) string {
+	if path == "" {
+		return ""
+	}
+	parts := strings.Split(path, "/")
+	last := parts[len(parts)-1]
+	if IsMajorVersionSegment(last) && len(parts) >= 2 {
+		return parts[len(parts)-2]
+	}
+	return last
+}
+
+// IsMajorVersionSegment 判断字符串是否为 Go 模块标准主版本后缀（v+数字格式）
+// 规则：首字符必须为 v，后续所有字符均为数字，如 v1、v2、v10 等合法格式
+func IsMajorVersionSegment(s string) bool {
+	if len(s) < 2 || s[0] != 'v' {
+		return false
+	}
+	for i := 1; i < len(s); i++ {
+		if s[i] < '0' || s[i] > '9' {
+			return false
+		}
+	}
+	return true
 }

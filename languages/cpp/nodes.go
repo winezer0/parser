@@ -31,11 +31,16 @@ func (h *CppHandler) emitClass(m prequery.QueryResult, em *basetypes.NodeEmitter
 		return
 	}
 	em.Seen[classID] = true
-	em.Result.AddNode(&basetypes.Node{
-		ID: classID, Kind: basetypes.KindType, Name: className,
-		FilePath: em.FilePath, StartLine: def.StartLine + 1, EndLine: def.EndLine + 1,
-		Language: basetypes.LanguageCpp,
-	})
+	node := &basetypes.Node{
+		ID:        classID,
+		Kind:      basetypes.KindType,
+		Name:      className,
+		FilePath:  em.FilePath,
+		StartLine: def.StartLine + 1,
+		EndLine:   def.EndLine + 1,
+		Language:  basetypes.LanguageCpp,
+	}
+	em.Result.AddNode(node)
 	em.Result.AddEdge(&basetypes.Edge{
 		From: em.FileID, To: classID, Kind: basetypes.EdgeDefines, SourceFile: em.FilePath, Line: def.StartLine + 1,
 	})

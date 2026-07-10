@@ -21,7 +21,7 @@ func (h *JSHandler) ProcessCalls(root *sitter.Node, src []byte, em *basetypes.No
 		}
 		if c.isMember {
 			if module := langutils.DetectRNNativeModule(c.receiver, hc.rnVars); module != "" {
-				toNode := basetypes.ToNode{Name: c.name, Class: module, Language: basetypes.LanguageJavaScript, NodeKind: basetypes.KindMethod, IsResolved: false, ArgCount: c.argCount}
+				toNode := basetypes.ToNode{Name: c.name, TypeName: module, Language: basetypes.LanguageJavaScript, NodeKind: basetypes.KindMethod, IsResolved: false, ArgCount: c.argCount}
 				edge := basetypes.MakeEdge(callerID, toNode, basetypes.EdgeCalls, em.FilePath, c.line)
 				edge.Meta = map[string]any{basetypes.MetaVia: langutils.RNNativeVia, basetypes.MetaRNModule: module, basetypes.MetaRNMethod: c.name, basetypes.MetaBridge: "rn"}
 				em.Result.AddEdge(edge)

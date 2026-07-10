@@ -37,7 +37,7 @@ func (h *TSHandler) ProcessCalls(root *sitter.Node, src []byte, em *basetypes.No
 			continue
 		}
 		if module := langutils.DetectRNNativeModule(c.receiver, rnVars); module != "" {
-			toNode := basetypes.ToNode{Name: c.method, Class: module, Language: basetypes.LanguageTypeScript, NodeKind: basetypes.KindMethod, IsResolved: false, ArgCount: c.argCount}
+			toNode := basetypes.ToNode{Name: c.method, TypeName: module, Language: basetypes.LanguageTypeScript, NodeKind: basetypes.KindMethod, IsResolved: false, ArgCount: c.argCount}
 			edge := basetypes.MakeEdge(callerID, toNode, basetypes.EdgeCalls, em.FilePath, c.line)
 			edge.Meta = map[string]any{"via": langutils.RNNativeVia, basetypes.MetaRNModule: module, basetypes.MetaRNMethod: c.method, basetypes.MetaBridge: "rn"}
 			em.Result.AddEdge(edge)

@@ -1,15 +1,13 @@
 ﻿package basetypes
 
-// BuildID 从 Node 自身字段生成 ID
-func (n *Node) BuildID() string {
-	return BuildNodeID(n.FilePath, n.StartLine, n.StartCol, n.Kind, n.Name)
-}
-
 // BuildNodeID 构造节点 ID，统一通过 ToNode 方法生成
 func BuildNodeID(filePath string, startLine, startCol int, kind NodeKind, name string) string {
 	tn := ToNode{
-		FilePath: filePath, Name: name, NodeKind: kind,
-		StartLine: startLine, StartCol: startCol,
+		FilePath:   filePath,
+		Name:       name,
+		NodeKind:   kind,
+		StartLine:  startLine,
+		StartCol:   startCol,
 		IsResolved: true,
 	}
 	return tn.ToNodeID()

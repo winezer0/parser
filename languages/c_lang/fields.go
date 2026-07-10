@@ -43,7 +43,7 @@ func cEmitField(node *sitter.Node, src []byte, filePath, classID, className stri
 		startLine := int(child.StartPoint().Row) + 1
 		id := basetypes.ToNode{
 			FilePath: filePath, Name: name, NodeKind: basetypes.KindField,
-			Class: className, StartLine: startLine, StartCol: 0, IsResolved: true,
+			TypeName: className, StartLine: startLine, StartCol: 0, IsResolved: true,
 		}.ToNodeID()
 		if seen[id] {
 			continue

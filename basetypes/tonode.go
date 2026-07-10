@@ -17,8 +17,8 @@ type ToNode struct {
 	StartCol  int    `json:"start_col,omitempty"`  // 起始列号。对应 Node.StartCol
 
 	// === 类/方法/字段 通用字段 ===
-	Class  string `json:"class,omitempty"`  // 所属类型名（方法/字段/GRPC服务名）
-	Method string `json:"method,omitempty"` // 方法名（普通方法 / GRPC方法）
+	TypeName string `json:"typename,omitempty"` // 所属类型名（类/方法/字段/GRPC服务名）
+	Method   string `json:"method,omitempty"`   // 方法名（普通方法 / GRPC方法）
 
 	// === 导入关系 ===
 	ImportType string `json:"import_type,omitempty"` // 导入类型：package/file/class/module/function/constant/variable
@@ -48,4 +48,7 @@ type ToNode struct {
 
 	// === 语言标识字段（跨语言调用）===
 	Language string `json:"language,omitempty"` // 目标语言（如 go, python, java）
+
+	// === 版本号字段（模块/包版本）===
+	Version string `json:"version,omitempty"` // 模块或包的版本号，如 v1.0.0、4.17.0
 }
