@@ -183,7 +183,7 @@ func (w *tsFlowWalker) ensureParamNode(paramID, name string, line, col int) {
 			return
 		}
 	}
-	w.result.AddNode(&basetypes.Node{
+	paramNode := &basetypes.Node{
 		ID:        paramID,
 		Kind:      basetypes.KindParam,
 		Name:      name,
@@ -193,20 +193,22 @@ func (w *tsFlowWalker) ensureParamNode(paramID, name string, line, col int) {
 		EndLine:   line,
 		EndCol:    col + len(name),
 		Language:  basetypes.LanguageTypeScript,
-	})
-	toNode := basetypes.ToNode{ID: w.ownerID, IsResolved: true}
+	}
+	w.result.AddNode(paramNode)
+	node := basetypes.ToNode{ID: w.ownerID, IsResolved: true}
+	toNode := node
 	edge := basetypes.MakeEdge(paramID, toNode, basetypes.EdgeMemberOf, w.filePath, line)
 	w.result.AddEdge(edge)
 }
 
-//TODO 完善 ensureLocalNode 的列值传递
+// TODO 完善 ensureLocalNode 的列值传递
 func (w *tsFlowWalker) ensureLocalNode(name string, line, col int) string {
 	id := tsLocalNodeID(w.ownerID, name, line, w.ownerStartLine)
 	if _, ok := w.emittedLocals[id]; ok {
 		return id
 	}
 	w.emittedLocals[id] = struct{}{}
-	w.result.AddNode(&basetypes.Node{
+	node := &basetypes.Node{
 		ID:        id,
 		Kind:      basetypes.KindLocal,
 		Name:      name,
@@ -216,7 +218,8 @@ func (w *tsFlowWalker) ensureLocalNode(name string, line, col int) string {
 		EndLine:   line,
 		EndCol:    col + len(name),
 		Language:  basetypes.LanguageTypeScript,
-	})
+	}
+	w.result.AddNode(node)
 	toNode := basetypes.ToNode{ID: w.ownerID, IsResolved: true}
 	edge := basetypes.MakeEdge(id, toNode, basetypes.EdgeMemberOf, w.filePath, line)
 	w.result.AddEdge(edge)

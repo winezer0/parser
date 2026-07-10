@@ -63,20 +63,22 @@ func emitCSharpEvents(filePath string, result *basetypes.ExtractionResult, event
 			}
 		}
 		if existing == nil {
-			result.AddNode(&basetypes.Node{
+			node := &basetypes.Node{
 				ID: id, Kind: basetypes.KindField, Name: ev.name,
 				FilePath: filePath, StartLine: ev.line, EndLine: ev.line,
 				Language: basetypes.LanguageCSharp, Meta: map[string]any{basetypes.MetaIsEvent: true},
-			})
+			}
+			result.AddNode(node)
 		} else {
 			existing.Meta[basetypes.MetaIsEvent] = true
 		}
 		callerID := findEnclosingFunc(funcRanges, ev.line)
 		if callerID != "" {
-			result.AddEdge(&basetypes.Edge{
+			edge := &basetypes.Edge{
 				From: callerID, To: id,
 				Kind: basetypes.EdgeEmits, SourceFile: filePath, Line: ev.line,
-			})
+			}
+			result.AddEdge(edge)
 		}
 	}
 }
@@ -104,11 +106,12 @@ func emitCSharpIndexers(filePath string, result *basetypes.ExtractionResult, ind
 			}
 		}
 		if existing == nil {
-			result.AddNode(&basetypes.Node{
+			node := &basetypes.Node{
 				ID: id, Kind: basetypes.KindMethod, Name: ".indexer",
 				FilePath: filePath, StartLine: idx.line, EndLine: idx.line,
 				Language: basetypes.LanguageCSharp, Meta: map[string]any{basetypes.MetaReturnType: idx.typeName, basetypes.MetaIsIndexer: true},
-			})
+			}
+			result.AddNode(node)
 		} else {
 			existing.Meta[basetypes.MetaIsIndexer] = true
 		}

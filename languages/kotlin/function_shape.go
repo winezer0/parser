@@ -25,7 +25,7 @@ func emitKotlinFunctionShapeSubGraph(ownerID string, declNode *sitter.Node, src 
 	for _, name := range params {
 		paramID := basetypes.MakeToNodePARAM(ownerID, name, pos).ToNodeID()
 		startLine := declLine
-		result.AddNode(&basetypes.Node{
+		paramNode := &basetypes.Node{
 			ID:        paramID,
 			Kind:      basetypes.KindParam,
 			Name:      name,
@@ -36,39 +36,43 @@ func emitKotlinFunctionShapeSubGraph(ownerID string, declNode *sitter.Node, src 
 			EndCol:    int(declNode.StartPoint().Column) + len(name),
 			Language:  basetypes.LanguageKotlin,
 			Meta:      map[string]any{basetypes.MetaPosition: pos},
-		})
-		result.AddEdge(&basetypes.Edge{
+		}
+		result.AddNode(paramNode)
+		edgeParamOf := &basetypes.Edge{
 			From:       paramID,
 			To:         ownerID,
 			Kind:       basetypes.EdgeParamOf,
 			SourceFile: filePath,
 			Line:       startLine,
 			Origin:     basetypes.OriginASTResolved,
-		})
+		}
+		result.AddEdge(edgeParamOf)
 		// 提取参数类型并发射 typed_as 边
 		typeName := kotlinParamType(declNode, name, src)
 		if typeName != "" {
-			result.AddEdge(&basetypes.Edge{
+			edgeTypedAs := &basetypes.Edge{
 				From:       paramID,
 				To:         basetypes.MakeToNodeUNRESOLVED(typeName).ToNodeID(),
 				Kind:       basetypes.EdgeTypedAs,
 				SourceFile: filePath,
 				Line:       startLine,
 				Origin:     basetypes.OriginASTInferred,
-			})
+			}
+			result.AddEdge(edgeTypedAs)
 		}
 		pos++
 	}
 	// 发射返回类型边
 	if ret := kotlinReturnType(declNode, src); ret != "" {
-		result.AddEdge(&basetypes.Edge{
+		edgeReturns := &basetypes.Edge{
 			From:       ownerID,
 			To:         basetypes.MakeToNodeUNRESOLVED(ret).ToNodeID(),
 			Kind:       basetypes.EdgeReturns,
 			SourceFile: filePath,
 			Line:       declLine,
 			Origin:     basetypes.OriginASTInferred,
-		})
+		}
+		result.AddEdge(edgeReturns)
 	}
 }
 

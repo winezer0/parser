@@ -113,9 +113,9 @@ func (e *MyBatisExtractor) Extract(filePath string, src []byte) (*basetypes.Extr
 				continue
 			}
 			fragNodeID := myBatisNodeID(namespace, fragID, basetypes.KindFunction)
-			if !seenID["sql:"+fragID] {
+			if !seenID["sql:"+fragID] { //TODO 硬编码问题
 				seenID["sql:"+fragID] = true
-				result.AddNode(&basetypes.Node{
+				node := &basetypes.Node{
 					ID: fragNodeID, Kind: basetypes.KindFunction, Name: fragID,
 					FilePath:  filePath,
 					StartLine: elemLine, EndLine: elemLine, Language: "mybatis",
@@ -123,11 +123,13 @@ func (e *MyBatisExtractor) Extract(filePath string, src []byte) (*basetypes.Extr
 						"mybatis_namespace": namespace,
 						"mybatis_fragment":  true,
 					},
-				})
-				result.AddEdge(&basetypes.Edge{
+				}
+				result.AddNode(node)
+				edge := &basetypes.Edge{
 					From: filePath, To: fragNodeID, Kind: basetypes.EdgeDefines,
 					SourceFile: filePath, Line: elemLine,
-				})
+				}
+				result.AddEdge(edge)
 			}
 			currentStmt = fragNodeID
 			continue
@@ -144,11 +146,12 @@ func (e *MyBatisExtractor) Extract(filePath string, src []byte) (*basetypes.Extr
 				id = refid[i+1:]
 			}
 			target := myBatisNodeID(ns, id, basetypes.KindFunction)
-			result.AddEdge(&basetypes.Edge{
+			edge := &basetypes.Edge{
 				From: currentStmt, To: target, Kind: basetypes.EdgeReferences,
 				SourceFile: filePath, Line: elemLine,
 				Meta: map[string]any{basetypes.MetaVia: "mybatis.include", "refid": refid},
-			})
+			}
+			result.AddEdge(edge)
 			continue
 		}
 
@@ -192,12 +195,13 @@ func (e *MyBatisExtractor) Extract(filePath string, src []byte) (*basetypes.Extr
 		result.AddNode(stmt)
 		currentStmt = stmtNodeID
 
-		result.AddEdge(&basetypes.Edge{
+		edge := &basetypes.Edge{
 			From: filePath, To: stmtNodeID, Kind: basetypes.EdgeDefines,
 			SourceFile: filePath, Line: startLine,
-		})
+		}
+		result.AddEdge(edge)
 
-		result.AddEdge(&basetypes.Edge{
+		edgeCalls := &basetypes.Edge{
 			From: stmtNodeID,
 			To:   myBatisUnresolvedRefID(namespace, stmtID),
 			Kind: basetypes.EdgeCalls,
@@ -208,7 +212,8 @@ func (e *MyBatisExtractor) Extract(filePath string, src []byte) (*basetypes.Extr
 			},
 			SourceFile: filePath,
 			Line:       startLine,
-		})
+		}
+		result.AddEdge(edgeCalls)
 	}
 	return result, nil
 }

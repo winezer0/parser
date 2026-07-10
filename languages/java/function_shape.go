@@ -89,7 +89,7 @@ func emitJavaParamNodes(ownerID string, params *sitter.Node, src []byte, filePat
 		if startLine == 0 {
 			startLine = declLine
 		}
-		result.AddNode(&basetypes.Node{
+		node := &basetypes.Node{
 			ID:        paramID,
 			Kind:      basetypes.KindParam,
 			Name:      name,
@@ -98,7 +98,8 @@ func emitJavaParamNodes(ownerID string, params *sitter.Node, src []byte, filePat
 			EndLine:   int(decl.EndPoint().Row) + 1,
 			Language:  basetypes.LanguageJava,
 			Meta:      meta,
-		})
+		}
+		result.AddNode(node)
 		// EdgeParamOf 边（使用 ToNode）
 		toNode1 := basetypes.ToNode{ID: ownerID, IsResolved: true}
 		edge1 := basetypes.MakeEdge(paramID, toNode1, basetypes.EdgeParamOf, filePath, startLine)
@@ -184,7 +185,7 @@ func emitJavaGenericParamNodes(ownerID string, methodNode *sitter.Node, src []by
 		if bound != "" {
 			meta[basetypes.MetaBound] = bound
 		}
-		result.AddNode(&basetypes.Node{
+		node := &basetypes.Node{
 			ID:        gpID,
 			Kind:      basetypes.KindGenericParam,
 			Name:      name,
@@ -193,7 +194,8 @@ func emitJavaGenericParamNodes(ownerID string, methodNode *sitter.Node, src []by
 			EndLine:   line,
 			Language:  basetypes.LanguageJava,
 			Meta:      meta,
-		})
+		}
+		result.AddNode(node)
 		// EdgeMemberOf 边（使用 ToNode）
 		toNode := basetypes.ToNode{ID: ownerID, IsResolved: true}
 		edge := basetypes.MakeEdge(gpID, toNode, basetypes.EdgeMemberOf, filePath, line)

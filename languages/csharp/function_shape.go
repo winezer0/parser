@@ -62,14 +62,15 @@ func emitCSFunctionShapeSubGraph(ownerID string, declNode *sitter.Node, src []by
 	if paramsNode == nil {
 		// 无参数方法，仍可发射返回类型边
 		if ret := csharpReturnType(declNode, src); ret != "" {
-			result.AddEdge(&basetypes.Edge{
+			edge := &basetypes.Edge{
 				From:       ownerID,
 				To:         basetypes.MakeToNodeUNRESOLVED(ret).ToNodeID(),
 				Kind:       basetypes.EdgeReturns,
 				SourceFile: filePath,
 				Line:       declLine,
 				Origin:     basetypes.OriginASTInferred,
-			})
+			}
+			result.AddEdge(edge)
 		}
 		return
 	}
@@ -92,7 +93,7 @@ func emitCSFunctionShapeSubGraph(ownerID string, declNode *sitter.Node, src []by
 		if startLine == 0 {
 			startLine = declLine
 		}
-		result.AddNode(&basetypes.Node{
+		node := &basetypes.Node{
 			ID:        paramID,
 			Kind:      basetypes.KindParam,
 			Name:      name,
@@ -101,40 +102,44 @@ func emitCSFunctionShapeSubGraph(ownerID string, declNode *sitter.Node, src []by
 			EndLine:   int(param.EndPoint().Row) + 1,
 			Language:  basetypes.LanguageCSharp,
 			Meta:      map[string]any{basetypes.MetaPosition: pos},
-		})
-		result.AddEdge(&basetypes.Edge{
+		}
+		result.AddNode(node)
+		edge := &basetypes.Edge{
 			From:       paramID,
 			To:         ownerID,
 			Kind:       basetypes.EdgeParamOf,
 			SourceFile: filePath,
 			Line:       startLine,
 			Origin:     basetypes.OriginASTResolved,
-		})
+		}
+		result.AddEdge(edge)
 		// 提取参数类型声明并发射 typed_as 边
 		if typeNode := param.ChildByFieldName("type"); typeNode != nil {
 			typeName := normalizeCSharpTypeName(typeNode.Content(src))
 			if typeName != "" {
-				result.AddEdge(&basetypes.Edge{
+				edgeTypedAs := &basetypes.Edge{
 					From:       paramID,
 					To:         basetypes.MakeToNodeUNRESOLVED(typeName).ToNodeID(),
 					Kind:       basetypes.EdgeTypedAs,
 					SourceFile: filePath,
 					Line:       startLine,
 					Origin:     basetypes.OriginASTInferred,
-				})
+				}
+				result.AddEdge(edgeTypedAs)
 			}
 		}
 		pos++
 	}
 	// 发射返回类型边
 	if ret := csharpReturnType(declNode, src); ret != "" {
-		result.AddEdge(&basetypes.Edge{
+		edgeReturns := &basetypes.Edge{
 			From:       ownerID,
 			To:         basetypes.MakeToNodeUNRESOLVED(ret).ToNodeID(),
 			Kind:       basetypes.EdgeReturns,
 			SourceFile: filePath,
 			Line:       declLine,
 			Origin:     basetypes.OriginASTInferred,
-		})
+		}
+		result.AddEdge(edgeReturns)
 	}
 }

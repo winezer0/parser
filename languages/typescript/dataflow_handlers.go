@@ -24,7 +24,7 @@ func (w *tsFlowWalker) handleVariableDeclaration(node *sitter.Node) {
 				continue
 			}
 			line := int(nameNode.StartPoint().Row) + 1
-		localID := w.ensureLocalNode(name, line, int(nameNode.StartPoint().Column))
+			localID := w.ensureLocalNode(name, line, int(nameNode.StartPoint().Column))
 			for _, srcID := range w.exprSources(valueNode) {
 				w.emitValueFlow(srcID, localID, line)
 			}
@@ -244,13 +244,14 @@ func (w *tsFlowWalker) handleReturnStatement(node *sitter.Node) {
 		if srcID == "" {
 			continue
 		}
-		w.result.AddEdge(&basetypes.Edge{
+		edge := &basetypes.Edge{
 			From:       srcID,
 			To:         w.ownerID,
 			Kind:       basetypes.EdgeReturnsTo,
 			SourceFile: w.filePath,
 			Line:       line,
-		})
+		}
+		w.result.AddEdge(edge)
 	}
 }
 

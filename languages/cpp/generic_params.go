@@ -34,11 +34,12 @@ func emitCppTemplateParams(declNode *sitter.Node, ownerID string, src []byte, fi
 			}
 			gpID := ownerID + "#tparam:" + paramName
 			line := int(param.StartPoint().Row) + 1
-			result.AddNode(&basetypes.Node{
+			paramNode := &basetypes.Node{
 				ID: gpID, Kind: basetypes.KindGenericParam, Name: paramName,
 				FilePath: filePath, StartLine: line, EndLine: line,
 				Language: basetypes.LanguageCpp, StartCol: 0, EndCol: 0,
-			})
+			}
+			result.AddNode(paramNode)
 
 			toNode1 := basetypes.ToNode{ID: ownerID, IsResolved: true}
 			edge1 := basetypes.MakeEdge(gpID, toNode1, basetypes.EdgeMemberOf, filePath, line)

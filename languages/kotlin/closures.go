@@ -53,7 +53,7 @@ func emitKotlinClosureNodes(ownerID string, ownerStartLine int, root *sitter.Nod
 				closureID += "#" + strconv.Itoa(idx)
 			}
 			idx++
-			result.AddNode(&basetypes.Node{
+			closureNode := &basetypes.Node{
 				ID:        closureID,
 				Kind:      basetypes.KindClosure,
 				Name:      "closure@" + strconv.Itoa(startLine),
@@ -64,15 +64,17 @@ func emitKotlinClosureNodes(ownerID string, ownerStartLine int, root *sitter.Nod
 				EndCol:    int(node.EndPoint().Column),
 				Language:  basetypes.LanguageKotlin,
 				Meta:      map[string]any{basetypes.MetaIsClosure: true},
-			})
-			result.AddEdge(&basetypes.Edge{
+			}
+			result.AddNode(closureNode)
+			edge := &basetypes.Edge{
 				From:       closureID,
 				To:         ownerID,
 				Kind:       basetypes.EdgeMemberOf,
 				SourceFile: filePath,
 				Line:       startLine,
 				Origin:     basetypes.OriginASTResolved,
-			})
+			}
+			result.AddEdge(edge)
 			emitKotlinClosureCaptures(closureID, node, src, filePath, result)
 			return
 		}
@@ -124,7 +126,7 @@ func emitKotlinClosureCaptures(closureID string, lambda *sitter.Node, src []byte
 				return
 			}
 			seen[name] = true
-			result.AddEdge(&basetypes.Edge{
+			edge := &basetypes.Edge{
 				From:       closureID,
 				To:         basetypes.MakeToNodeUNRESOLVED(name).ToNodeID(),
 				Kind:       basetypes.EdgeCaptures,
@@ -132,7 +134,8 @@ func emitKotlinClosureCaptures(closureID string, lambda *sitter.Node, src []byte
 				Line:       int(node.StartPoint().Row) + 1,
 				Origin:     basetypes.OriginASTInferred,
 				Meta:       map[string]any{basetypes.MetaName: name},
-			})
+			}
+			result.AddEdge(edge)
 		}
 		for i := 0; i < int(node.NamedChildCount()); i++ {
 			walk(node.NamedChild(i))

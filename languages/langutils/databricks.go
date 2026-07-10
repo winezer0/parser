@@ -236,22 +236,24 @@ func MaybeEnrichDatabricks(filePath, fileID string, src []byte, result *basetype
 		if n := notebookBodyLines(body); n > 0 {
 			endLine = cell.startLine + n - 1
 		}
-		result.AddNode(&basetypes.Node{
+		node := &basetypes.Node{
 			ID: id, Kind: kind, Name: fmt.Sprintf("dbx_cell_%d", i),
 			FilePath: filePath, StartLine: cell.startLine, EndLine: endLine,
 			Language: cellLang,
 			Meta: map[string]any{
-				"cell_index":               i,
+				"cell_index":               i, //TODO 字符串常量硬编码
 				"cell_kind":                cellKind,
 				"cell_language":            cellLang,
 				basetypes.MetaNotebook:     "databricks",
 				basetypes.MetaHostLanguage: hostLang,
 			},
-		})
-		result.AddEdge(&basetypes.Edge{
+		}
+		result.AddNode(node)
+		edge := &basetypes.Edge{
 			From: fileID, To: id, Kind: basetypes.EdgeDefines,
 			SourceFile: filePath, Line: cell.startLine,
-		})
+		}
+		result.AddEdge(edge)
 	}
 	return len(cells) > 0
 }

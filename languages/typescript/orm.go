@@ -30,7 +30,7 @@ func detectTypeScriptORMModel(classNode *sitter.Node, src []byte, classID string
 	}
 	tableID := tsOrmTableNodeID(tableName)
 	if !tsOrmTableNodeAlreadyEmitted(result, tableID) {
-		result.AddNode(&basetypes.Node{
+		node := &basetypes.Node{
 			ID:        tableID,
 			Kind:      basetypes.KindTable,
 			Name:      tableName,
@@ -45,7 +45,8 @@ func detectTypeScriptORMModel(classNode *sitter.Node, src []byte, classID string
 				basetypes.MetaSchema:  "",
 				basetypes.MetaSource:  "typescript-orm",
 			},
-		})
+		}
+		result.AddNode(node)
 	}
 	startLine := int(classNode.StartPoint().Row) + 1
 	meta := map[string]any{

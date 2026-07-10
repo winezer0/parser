@@ -53,16 +53,18 @@ func cEmitField(node *sitter.Node, src []byte, filePath, classID, className stri
 		if fieldType != "" {
 			meta[basetypes.MetaFieldType] = fieldType
 		}
-		result.AddNode(&basetypes.Node{
+		fieldNode := &basetypes.Node{
 			ID: id, Kind: basetypes.KindField, Name: name,
 			FilePath: filePath, StartLine: startLine,
 			EndLine: int(child.EndPoint().Row) + 1, Language: basetypes.LanguageC, Meta: meta,
 			StartCol: int(child.StartPoint().Column), EndCol: int(child.EndPoint().Column),
-		})
-		result.AddEdge(&basetypes.Edge{
+		}
+		result.AddNode(fieldNode)
+		edge := &basetypes.Edge{
 			From: id, To: classID,
 			Kind: basetypes.EdgeMemberOf, SourceFile: filePath, Line: int(child.StartPoint().Row) + 1,
-		})
+		}
+		result.AddEdge(edge)
 	}
 }
 

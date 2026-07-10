@@ -54,25 +54,27 @@ func emitCppClosureNodes(ownerID string, ownerStartLine int, body *sitter.Node, 
 			closureID += "#" + strconv.Itoa(idx)
 		}
 		idx++
-		result.AddNode(&basetypes.Node{
+		node := &basetypes.Node{
 			ID:        closureID,
 			Kind:      basetypes.KindClosure,
-			Name:      "closure@" + strconv.Itoa(startLine),
+			Name:      "closure@" + strconv.Itoa(startLine), //TODO 闭包命名规范
 			FilePath:  filePath,
 			StartLine: startLine,
 			EndLine:   int(n.EndPoint().Row) + 1,
 			Language:  basetypes.LanguageCpp,
 			Meta:      map[string]any{basetypes.MetaIsClosure: true},
 			StartCol:  0, EndCol: 0,
-		})
-		result.AddEdge(&basetypes.Edge{
+		}
+		result.AddNode(node)
+		edge := &basetypes.Edge{
 			From:       closureID,
 			To:         ownerID,
 			Kind:       basetypes.EdgeMemberOf,
 			SourceFile: filePath,
 			Line:       startLine,
 			Origin:     basetypes.OriginASTResolved,
-		})
+		}
+		result.AddEdge(edge)
 		return false
 	})
 }

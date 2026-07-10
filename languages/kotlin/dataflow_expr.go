@@ -139,7 +139,7 @@ func (w *ktFlowWalker) ensureKotlinParamNode(paramID, name string, line, col int
 			return
 		}
 	}
-	w.result.AddNode(&basetypes.Node{
+	node := &basetypes.Node{
 		ID:        paramID,
 		Kind:      basetypes.KindParam,
 		Name:      name,
@@ -149,7 +149,8 @@ func (w *ktFlowWalker) ensureKotlinParamNode(paramID, name string, line, col int
 		EndLine:   line,
 		EndCol:    col + len(name),
 		Language:  basetypes.LanguageKotlin,
-	})
+	}
+	w.result.AddNode(node)
 	toNode := basetypes.ToNode{ID: w.ownerID, IsResolved: true}
 	w.result.AddEdge(basetypes.MakeEdge(paramID, toNode, basetypes.EdgeMemberOf, w.filePath, line))
 }
@@ -161,7 +162,7 @@ func (w *ktFlowWalker) ensureKotlinLocalNode(name string, line, col int) string 
 		return id
 	}
 	w.emittedLocals[id] = struct{}{}
-	w.result.AddNode(&basetypes.Node{
+	node := &basetypes.Node{
 		ID:        id,
 		Kind:      basetypes.KindLocal,
 		Name:      name,
@@ -171,7 +172,8 @@ func (w *ktFlowWalker) ensureKotlinLocalNode(name string, line, col int) string 
 		EndLine:   line,
 		EndCol:    col + len(name),
 		Language:  basetypes.LanguageKotlin,
-	})
+	}
+	w.result.AddNode(node)
 	toNode := basetypes.ToNode{ID: w.ownerID, IsResolved: true}
 	w.result.AddEdge(basetypes.MakeEdge(id, toNode, basetypes.EdgeMemberOf, w.filePath, line))
 	return id

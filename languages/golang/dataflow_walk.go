@@ -13,14 +13,16 @@ func (w *goFlowWalker) bindLocal(name string, line int) string {
 		return id
 	}
 	w.emittedLocals[id] = struct{}{}
-	w.result.AddNode(&basetypes.Node{
+	node := &basetypes.Node{
 		ID: id, Kind: basetypes.KindLocal, Name: name,
 		FilePath: w.filePath, StartLine: line, EndLine: line, Language: basetypes.LanguageGo,
-	})
-	w.result.AddEdge(&basetypes.Edge{
+	}
+	w.result.AddNode(node)
+	edge := &basetypes.Edge{
 		From: id, To: w.ownerID, Kind: basetypes.EdgeMemberOf,
 		SourceFile: w.filePath, Line: line, Origin: basetypes.OriginASTResolved,
-	})
+	}
+	w.result.AddEdge(edge)
 	return id
 }
 

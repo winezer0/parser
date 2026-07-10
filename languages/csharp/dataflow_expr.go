@@ -235,7 +235,7 @@ func (w *csFlowWalker) ensureParamNode(paramID, name string, line, col int) {
 			return
 		}
 	}
-	w.result.AddNode(&basetypes.Node{
+	node := &basetypes.Node{
 		ID:        paramID,
 		Kind:      basetypes.KindParam,
 		Name:      name,
@@ -245,7 +245,8 @@ func (w *csFlowWalker) ensureParamNode(paramID, name string, line, col int) {
 		EndLine:   line,
 		EndCol:    col + len(name),
 		Language:  basetypes.LanguageCSharp,
-	})
+	}
+	w.result.AddNode(node)
 	toNode := basetypes.ToNode{ID: w.ownerID, IsResolved: true}
 	edge := basetypes.MakeEdge(paramID, toNode, basetypes.EdgeMemberOf, w.filePath, line)
 	w.result.AddEdge(edge)
@@ -257,7 +258,7 @@ func (w *csFlowWalker) ensureLocalNode(name string, line, col int) string {
 		return id
 	}
 	w.emittedLocals[id] = struct{}{}
-	w.result.AddNode(&basetypes.Node{
+	node := &basetypes.Node{
 		ID:        id,
 		Kind:      basetypes.KindLocal,
 		Name:      name,
@@ -267,7 +268,8 @@ func (w *csFlowWalker) ensureLocalNode(name string, line, col int) string {
 		EndLine:   line,
 		EndCol:    col + len(name),
 		Language:  basetypes.LanguageCSharp,
-	})
+	}
+	w.result.AddNode(node)
 	toNode := basetypes.ToNode{ID: w.ownerID, IsResolved: true}
 	edge := basetypes.MakeEdge(id, toNode, basetypes.EdgeMemberOf, w.filePath, line)
 	w.result.AddEdge(edge)

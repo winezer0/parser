@@ -66,7 +66,7 @@ func mineRNNativeEmits(src []byte, re *regexp.Regexp, callerLookup func(line int
 		if !exists {
 			result.AddNode(eventNode)
 		}
-		result.AddEdge(&basetypes.Edge{
+		edge := &basetypes.Edge{
 			From:       caller,
 			To:         eventNode.ID,
 			Kind:       basetypes.EdgeListensOn,
@@ -77,6 +77,7 @@ func mineRNNativeEmits(src []byte, re *regexp.Regexp, callerLookup func(line int
 				basetypes.MetaMethod:    "sendEventWithName",
 				basetypes.MetaTransport: RNNativeEventTransport,
 			},
-		})
+		}
+		result.AddEdge(edge)
 	}
 }

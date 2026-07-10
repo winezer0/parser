@@ -65,7 +65,7 @@ func emitSymfonyRoutes(root *sitter.Node, src []byte, filePath string, result *b
 			}
 		}
 		if !exists {
-			result.AddNode(&basetypes.Node{
+			node := &basetypes.Node{
 				ID:        routeID,
 				Kind:      basetypes.KindEvent,
 				Name:      routeMethodStr + " " + routePath,
@@ -79,15 +79,17 @@ func emitSymfonyRoutes(root *sitter.Node, src []byte, filePath string, result *b
 					basetypes.MetaHTTPMethod: routeMethodStr,
 					basetypes.MetaFramework:  "symfony",
 				},
-			})
-			result.AddEdge(&basetypes.Edge{
+			}
+			result.AddNode(node)
+			edge := &basetypes.Edge{
 				From:       filePath,
 				To:         routeID,
 				Kind:       basetypes.EdgeDefines,
 				SourceFile: filePath,
 				Line:       line,
 				Origin:     basetypes.OriginASTInferred,
-			})
+			}
+			result.AddEdge(edge)
 		}
 		if callerID != "" {
 			toNode := basetypes.MakeToNodeSymbol(handlerName, basetypes.LanguagePHP, basetypes.KindMethod)
@@ -98,7 +100,7 @@ func emitSymfonyRoutes(root *sitter.Node, src []byte, filePath string, result *b
 				basetypes.MetaFramework:   "symfony",
 			}
 			if routeName != "" {
-				meta["route_name"] = routeName
+				meta["route_name"] = routeName //TODO 硬编码的Meta
 			}
 			edge := basetypes.MakeEdgeWithMeta(callerID, toNode, basetypes.EdgeCalls, filePath, line, meta)
 			result.AddEdge(edge)
@@ -170,7 +172,7 @@ func emitSymfonyDoctrineEntities(root *sitter.Node, src []byte, filePath string,
 			}
 		}
 		if !tableExists {
-			result.AddNode(&basetypes.Node{
+			node := &basetypes.Node{
 				ID:        tableID,
 				Kind:      basetypes.KindTable,
 				Name:      tableName,
@@ -183,11 +185,12 @@ func emitSymfonyDoctrineEntities(root *sitter.Node, src []byte, filePath string,
 					basetypes.MetaSchema:  "",
 					basetypes.MetaSource:  "php-doctrine",
 				},
-			})
+			}
+			result.AddNode(node)
 		}
 		classID := basetypes.BuildNodeID(filePath, int(n.StartPoint().Row)+1, 0, basetypes.KindType, className)
 		line := int(n.StartPoint().Row) + 1
-		result.AddEdge(&basetypes.Edge{
+		edge := &basetypes.Edge{
 			From:       classID,
 			To:         tableID,
 			Kind:       basetypes.EdgeModelsTable,
@@ -200,7 +203,8 @@ func emitSymfonyDoctrineEntities(root *sitter.Node, src []byte, filePath string,
 				basetypes.MetaTableName:  tableName,
 				basetypes.MetaDerivation: "attribute",
 			},
-		})
+		}
+		result.AddEdge(edge)
 		return true
 	})
 }

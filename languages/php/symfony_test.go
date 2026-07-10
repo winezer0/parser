@@ -28,10 +28,11 @@ class UserController
 		t.Fatal(err)
 	}
 	result := &basetypes.ExtractionResult{}
-	result.AddNode(&basetypes.Node{
+	node := &basetypes.Node{
 		ID: "UserController.php", Kind: basetypes.KindFile,
 		Name: "UserController.php", FilePath: "UserController.php",
-	})
+	}
+	result.AddNode(node)
 	emitSymfonyRoutes(tree.RootNode(), src, "UserController.php", result)
 
 	var count int
@@ -61,10 +62,11 @@ class ApiController
 		t.Fatal(err)
 	}
 	result := &basetypes.ExtractionResult{}
-	result.AddNode(&basetypes.Node{
+	node := &basetypes.Node{
 		ID: "ApiController.php", Kind: basetypes.KindFile,
 		Name: "ApiController.php", FilePath: "ApiController.php",
-	})
+	}
+	result.AddNode(node)
 	emitSymfonyRoutes(tree.RootNode(), src, "ApiController.php", result)
 
 	var found bool
@@ -95,10 +97,11 @@ class PlainController
 		t.Fatal(err)
 	}
 	result := &basetypes.ExtractionResult{}
-	result.AddNode(&basetypes.Node{
+	node := &basetypes.Node{
 		ID: "PlainController.php", Kind: basetypes.KindFile,
 		Name: "PlainController.php", FilePath: "PlainController.php",
-	})
+	}
+	result.AddNode(node)
 	emitSymfonyRoutes(tree.RootNode(), src, "PlainController.php", result)
 
 	for _, e := range result.Edges {
@@ -122,10 +125,11 @@ class ProductController
 		t.Fatal(err)
 	}
 	result := &basetypes.ExtractionResult{}
-	result.AddNode(&basetypes.Node{
+	node := &basetypes.Node{
 		ID: "ProductController.php", Kind: basetypes.KindFile,
 		Name: "ProductController.php", FilePath: "ProductController.php",
-	})
+	}
+	result.AddNode(node)
 	emitSymfonyRoutes(tree.RootNode(), src, "ProductController.php", result)
 
 	var found bool
@@ -158,10 +162,11 @@ class User
 		t.Fatal(err)
 	}
 	result := &basetypes.ExtractionResult{}
-	result.AddNode(&basetypes.Node{
+	node := &basetypes.Node{
 		ID: "User.php", Kind: basetypes.KindFile,
 		Name: "User.php", FilePath: "User.php",
-	})
+	}
+	result.AddNode(node)
 	emitSymfonyDoctrineEntities(tree.RootNode(), src, "User.php", result)
 
 	t.Logf("result nodes: %d", len(result.Nodes))
@@ -212,10 +217,11 @@ class BlogPost
 		t.Fatal(err)
 	}
 	result := &basetypes.ExtractionResult{}
-	result.AddNode(&basetypes.Node{
+	node := &basetypes.Node{
 		ID: "BlogPost.php", Kind: basetypes.KindFile,
 		Name: "BlogPost.php", FilePath: "BlogPost.php",
-	})
+	}
+	result.AddNode(node)
 	emitSymfonyDoctrineEntities(tree.RootNode(), src, "BlogPost.php", result)
 
 	var found bool
@@ -243,10 +249,11 @@ class NotAnEntity
 		t.Fatal(err)
 	}
 	result := &basetypes.ExtractionResult{}
-	result.AddNode(&basetypes.Node{
+	node := &basetypes.Node{
 		ID: "NotAnEntity.php", Kind: basetypes.KindFile,
 		Name: "NotAnEntity.php", FilePath: "NotAnEntity.php",
-	})
+	}
+	result.AddNode(node)
 	emitSymfonyDoctrineEntities(tree.RootNode(), src, "NotAnEntity.php", result)
 
 	for _, n := range result.Nodes {

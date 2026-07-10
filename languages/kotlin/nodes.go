@@ -266,7 +266,7 @@ func (h *KtHandler) emitKotlinEnumMembers(node *sitter.Node, src []byte, filePat
 			continue
 		}
 		entryID := basetypes.BuildNodeID(filePath, int(entry.StartPoint().Row)+1, 0, basetypes.KindEnumMember, entryName)
-		result.AddNode(&basetypes.Node{
+		enumMemberNode := &basetypes.Node{
 			ID:        entryID,
 			Kind:      basetypes.KindEnumMember,
 			Name:      entryName,
@@ -277,7 +277,8 @@ func (h *KtHandler) emitKotlinEnumMembers(node *sitter.Node, src []byte, filePat
 			EndCol:    int(entry.EndPoint().Column),
 			Language:  basetypes.LanguageKotlin,
 			Meta:      map[string]any{basetypes.MetaReceiver: ownerName},
-		})
+		}
+		result.AddNode(enumMemberNode)
 		toNode := basetypes.ToNode{ID: ownerID, IsResolved: true}
 		edge := basetypes.MakeEdge(entryID, toNode, basetypes.EdgeMemberOf, filePath, int(entry.StartPoint().Row)+1)
 		result.AddEdge(edge)

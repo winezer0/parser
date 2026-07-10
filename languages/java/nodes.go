@@ -192,7 +192,8 @@ func (h *JavaHandler) emitField(m prequery.QueryResult, em *basetypes.NodeEmitte
 	// 持久化常量值到 ConstValues，供索引器查询使用
 	if fieldKind == basetypes.KindConstant {
 		if v, ok := javaStaticFinalStringValue(def.Node, src); ok {
-			em.Result.AddConstValue(&basetypes.ConstValue{NodeID: id, FilePath: em.FilePath, Value: v})
+			value := &basetypes.ConstValue{NodeID: id, FilePath: em.FilePath, Value: v}
+			em.Result.AddConstValue(value)
 		}
 	}
 	var typeID string

@@ -296,13 +296,14 @@ func (w *ktFlowWalker) handleKotlinJumpExpression(node *sitter.Node) {
 			if srcID == "" {
 				continue
 			}
-			w.result.AddEdge(&basetypes.Edge{
+			edge := &basetypes.Edge{
 				From:       srcID,
 				To:         w.ownerID,
 				Kind:       basetypes.EdgeReturnsTo,
 				SourceFile: w.filePath,
 				Line:       line,
-			})
+			}
+			w.result.AddEdge(edge)
 		}
 	}
 }
@@ -330,13 +331,14 @@ func (w *ktFlowWalker) emitKotlinMemberRead(node *sitter.Node, line int) {
 	if receiverType != "" {
 		refName = receiverType + "." + fieldName
 	}
-	w.result.AddEdge(&basetypes.Edge{
+	edge := &basetypes.Edge{
 		From:       w.ownerID,
 		To:         basetypes.MakeToNodeUNRESOLVED(refName).ToNodeID(),
 		Kind:       basetypes.EdgeReads,
 		SourceFile: w.filePath,
 		Line:       line,
-	})
+	}
+	w.result.AddEdge(edge)
 }
 
 // emitKotlinMemberWrite 发射字段写入边，类型解析失败时发射 unresolved 兜底边
@@ -362,11 +364,12 @@ func (w *ktFlowWalker) emitKotlinMemberWrite(receiver *sitter.Node, fieldName st
 	if receiverType != "" {
 		refName = receiverType + "." + fieldName
 	}
-	w.result.AddEdge(&basetypes.Edge{
+	edge := &basetypes.Edge{
 		From:       w.ownerID,
 		To:         basetypes.MakeToNodeUNRESOLVED(refName).ToNodeID(),
 		Kind:       basetypes.EdgeWrites,
 		SourceFile: w.filePath,
 		Line:       line,
-	})
+	}
+	w.result.AddEdge(edge)
 }

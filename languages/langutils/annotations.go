@@ -33,7 +33,7 @@ func EmitAnnotationEdge(
 	annoID := AnnotationNodeID(lang, name)
 	if !seen[annoID] {
 		seen[annoID] = true
-		result.AddNode(&basetypes.Node{
+		node := &basetypes.Node{
 			ID:        annoID,
 			Kind:      basetypes.KindType,
 			Name:      name,
@@ -45,7 +45,8 @@ func EmitAnnotationEdge(
 				basetypes.MetaKind: "annotation",
 				"synthetic":        true,
 			},
-		})
+		}
+		result.AddNode(node)
 	}
 	edge := &basetypes.Edge{
 		From:       fromID,

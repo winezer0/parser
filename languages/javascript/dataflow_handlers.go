@@ -142,13 +142,14 @@ func (w *jsFlowWalker) handleReturnStatement(node *sitter.Node) {
 		if srcID == "" {
 			continue
 		}
-		w.result.AddEdge(&basetypes.Edge{
+		edge := &basetypes.Edge{
 			From:       srcID,
 			To:         w.ownerID,
 			Kind:       basetypes.EdgeReturnsTo,
 			SourceFile: w.filePath,
 			Line:       line,
-		})
+		}
+		w.result.AddEdge(edge)
 	}
 }
 

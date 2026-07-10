@@ -88,7 +88,7 @@ func emitTSParamNodes(ownerID string, params *sitter.Node, src []byte, filePath 
 		if startLine == 0 {
 			startLine = declLine
 		}
-		result.AddNode(&basetypes.Node{
+		node := &basetypes.Node{
 			ID:        paramID,
 			Kind:      basetypes.KindParam,
 			Name:      name,
@@ -99,25 +99,28 @@ func emitTSParamNodes(ownerID string, params *sitter.Node, src []byte, filePath 
 			EndCol:    int(decl.EndPoint().Column),
 			Language:  "typescript",
 			Meta:      meta,
-		})
-		result.AddEdge(&basetypes.Edge{
+		}
+		result.AddNode(node)
+		edge := &basetypes.Edge{
 			From:       paramID,
 			To:         ownerID,
 			Kind:       basetypes.EdgeParamOf,
 			SourceFile: filePath,
 			Line:       startLine,
 			Origin:     basetypes.OriginASTResolved,
-		})
+		}
+		result.AddEdge(edge)
 		// ponytail: 对 primitive 类型（string/number 等）也发射 typed_as，与 Go 语言行为一致
 		if canon := canonicalizeTSTypeRef(typeName); canon != "" {
-			result.AddEdge(&basetypes.Edge{
+			edgeTypedAs := &basetypes.Edge{
 				From:       paramID,
 				To:         basetypes.MakeToNodeUNRESOLVED(canon).ToNodeID(),
 				Kind:       basetypes.EdgeTypedAs,
 				SourceFile: filePath,
 				Line:       startLine,
 				Origin:     basetypes.OriginASTInferred,
-			})
+			}
+			result.AddEdge(edgeTypedAs)
 		}
 		pos++
 	}
@@ -134,7 +137,7 @@ func emitTSReturnEdges(ownerID, returnText, filePath string, line int, result *b
 		if t == "" {
 			continue
 		}
-		result.AddEdge(&basetypes.Edge{
+		edgeReturns := &basetypes.Edge{
 			From:       ownerID,
 			To:         basetypes.MakeToNodeUNRESOLVED(t).ToNodeID(),
 			Kind:       basetypes.EdgeReturns,
@@ -144,7 +147,8 @@ func emitTSReturnEdges(ownerID, returnText, filePath string, line int, result *b
 			Meta: map[string]any{
 				basetypes.MetaPosition: i,
 			},
-		})
+		}
+		result.AddEdge(edgeReturns)
 	}
 }
 
@@ -167,7 +171,7 @@ func emitTSGenericParamNodes(ownerID string, decl *sitter.Node, src []byte, file
 		if d := tp["default"]; d != "" {
 			meta["default"] = d
 		}
-		result.AddNode(&basetypes.Node{
+		node := &basetypes.Node{
 			ID:        gpID,
 			Kind:      basetypes.KindGenericParam,
 			Name:      name,
@@ -178,15 +182,17 @@ func emitTSGenericParamNodes(ownerID string, decl *sitter.Node, src []byte, file
 			EndCol:    int(decl.StartPoint().Column) + len(name),
 			Language:  "typescript",
 			Meta:      meta,
-		})
-		result.AddEdge(&basetypes.Edge{
+		}
+		result.AddNode(node)
+		edge := &basetypes.Edge{
 			From:       gpID,
 			To:         ownerID,
 			Kind:       basetypes.EdgeMemberOf,
 			SourceFile: filePath,
 			Line:       line,
 			Origin:     basetypes.OriginASTResolved,
-		})
+		}
+		result.AddEdge(edge)
 	}
 }
 

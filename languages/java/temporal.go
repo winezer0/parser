@@ -163,7 +163,7 @@ func (h *JavaHandler) emitJavaTemporalInvoker(c javaDeferredCall, callerID strin
 			meta[basetypes.MetaTemporalSignalName] = sn
 		}
 	}
-	result.AddEdge(&basetypes.Edge{
+	edge := &basetypes.Edge{
 		From:       callerID,
 		To:         temporalJavaStubPlaceholder(kind, name),
 		Kind:       basetypes.EdgeCalls,
@@ -171,7 +171,8 @@ func (h *JavaHandler) emitJavaTemporalInvoker(c javaDeferredCall, callerID strin
 		Line:       c.line,
 		Origin:     basetypes.OriginASTResolved,
 		Meta:       meta,
-	})
+	}
+	result.AddEdge(edge)
 	return true
 }
 

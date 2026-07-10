@@ -166,10 +166,11 @@ export default codegenNativeComponent<NativeProps>('RCTMyView');
 `)
 	result := &basetypes.ExtractionResult{}
 	fileID := "MyViewNativeComponent.ts"
-	result.AddNode(&basetypes.Node{
+	node := &basetypes.Node{
 		ID: fileID, Kind: basetypes.KindFile, Name: fileID,
 		FilePath: fileID, Language: "typescript",
-	})
+	}
+	result.AddNode(node)
 	EmitFabricComponentNodes(src, fileID, "typescript", fileID, result)
 
 	var found bool

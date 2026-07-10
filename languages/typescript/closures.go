@@ -32,26 +32,28 @@ func emitTSClosureNodes(ownerID string, ownerStartLine int, body *sitter.Node, s
 			closureID += "#" + strconv.Itoa(idx)
 		}
 		idx++
-	result.AddNode(&basetypes.Node{
-		ID:        closureID,
-		Kind:      basetypes.KindClosure,
-		Name:      "closure@" + strconv.Itoa(startLine),
-		FilePath:  filePath,
-		StartLine: startLine,
-		StartCol:  int(n.StartPoint().Column),
-		EndLine:   int(n.EndPoint().Row) + 1,
-		EndCol:    int(n.EndPoint().Column),
-		Language:  basetypes.LanguageTypeScript,
-		Meta:      map[string]any{basetypes.MetaIsClosure: true},
-	})
-		result.AddEdge(&basetypes.Edge{
+		node := &basetypes.Node{
+			ID:        closureID,
+			Kind:      basetypes.KindClosure,
+			Name:      "closure@" + strconv.Itoa(startLine),
+			FilePath:  filePath,
+			StartLine: startLine,
+			StartCol:  int(n.StartPoint().Column),
+			EndLine:   int(n.EndPoint().Row) + 1,
+			EndCol:    int(n.EndPoint().Column),
+			Language:  basetypes.LanguageTypeScript,
+			Meta:      map[string]any{basetypes.MetaIsClosure: true},
+		}
+		result.AddNode(node)
+		edge := &basetypes.Edge{
 			From:       closureID,
 			To:         ownerID,
 			Kind:       basetypes.EdgeMemberOf,
 			SourceFile: filePath,
 			Line:       startLine,
 			Origin:     basetypes.OriginASTResolved,
-		})
+		}
+		result.AddEdge(edge)
 		emitTSClosureCaptures(closureID, n, src, filePath, result)
 		return false
 	})
@@ -95,7 +97,7 @@ func emitTSClosureCaptures(closureID string, arrowFn *sitter.Node, src []byte, f
 			return true
 		}
 		seen[name] = true
-		result.AddEdge(&basetypes.Edge{
+		edge := &basetypes.Edge{
 			From:       closureID,
 			To:         basetypes.MakeToNodeUNRESOLVED(name).ToNodeID(),
 			Kind:       basetypes.EdgeCaptures,
@@ -103,7 +105,8 @@ func emitTSClosureCaptures(closureID string, arrowFn *sitter.Node, src []byte, f
 			Line:       int(n.StartPoint().Row) + 1,
 			Origin:     basetypes.OriginASTInferred,
 			Meta:       map[string]any{basetypes.MetaName: name},
-		})
+		}
+		result.AddEdge(edge)
 		return true
 	})
 }

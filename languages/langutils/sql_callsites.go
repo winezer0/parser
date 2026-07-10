@@ -26,7 +26,7 @@ func EmitSQLCallsiteEdges(src []byte, language string, callerFor func(line int) 
 	for _, m := range sqlRPCRe.FindAllSubmatchIndex(src, -1) {
 		sites = append(sites, site{fn: string(src[m[2]:m[3]]), line: LineAt(src, m[0])})
 	}
-	if language == "python" {
+	if language == "python" { //TODO此处语言字符串硬编码
 		for _, m := range sqlAlchemyFnRe.FindAllSubmatchIndex(src, -1) {
 			sites = append(sites, site{fn: string(src[m[2]:m[3]]), line: LineAt(src, m[0])})
 		}
@@ -39,10 +39,11 @@ func EmitSQLCallsiteEdges(src []byte, language string, callerFor func(line int) 
 		if caller == "" {
 			continue
 		}
-		result.AddEdge(&basetypes.Edge{
+		edge := &basetypes.Edge{
 			From: caller, To: SQLCallPlaceholder(s.fn), Kind: basetypes.EdgeCalls,
 			SourceFile: filePath, Line: s.line, Origin: basetypes.OriginASTInferred,
 			Meta: map[string]any{basetypes.MetaVia: SQLCallsiteVia, basetypes.MetaSQLFunction: s.fn},
-		})
+		}
+		result.AddEdge(edge)
 	}
 }

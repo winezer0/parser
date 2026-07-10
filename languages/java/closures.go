@@ -40,7 +40,7 @@ func emitJavaClosureNodes(ownerID string, ownerStartLine int, body *sitter.Node,
 			closureID += "#" + strconv.Itoa(idx)
 		}
 		idx++
-		result.AddNode(&basetypes.Node{
+		node := &basetypes.Node{
 			ID:        closureID,
 			Kind:      basetypes.KindClosure,
 			Name:      "closure@" + strconv.Itoa(startLine),
@@ -49,15 +49,17 @@ func emitJavaClosureNodes(ownerID string, ownerStartLine int, body *sitter.Node,
 			EndLine:   int(n.EndPoint().Row) + 1,
 			Language:  basetypes.LanguageJava,
 			Meta:      map[string]any{basetypes.MetaIsClosure: true},
-		})
-		result.AddEdge(&basetypes.Edge{
+		}
+		result.AddNode(node)
+		edge := &basetypes.Edge{
 			From:       closureID,
 			To:         ownerID,
 			Kind:       basetypes.EdgeMemberOf,
 			SourceFile: filePath,
 			Line:       startLine,
 			Origin:     basetypes.OriginASTResolved,
-		})
+		}
+		result.AddEdge(edge)
 		return false
 	})
 }

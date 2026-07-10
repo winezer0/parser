@@ -35,15 +35,17 @@ func emitFieldDefinition(node *sitter.Node, src []byte, filePath string, classID
 		return
 	}
 	id := basetypes.BuildNodeID(filePath, int(propNode.StartPoint().Row)+1, 0, basetypes.KindField, className+"."+name)
-	result.AddNode(&basetypes.Node{
+	fieldNode := &basetypes.Node{
 		ID: id, Kind: basetypes.KindField, Name: name,
 		FilePath: filePath, StartLine: int(propNode.StartPoint().Row) + 1,
 		StartCol: int(propNode.StartPoint().Column),
-		EndLine: int(propNode.EndPoint().Row) + 1, EndCol: int(propNode.EndPoint().Column), Language: basetypes.LanguageJavaScript,
+		EndLine:  int(propNode.EndPoint().Row) + 1, EndCol: int(propNode.EndPoint().Column), Language: basetypes.LanguageJavaScript,
 		Meta: map[string]any{basetypes.MetaReceiver: className},
-	})
-	result.AddEdge(&basetypes.Edge{
+	}
+	result.AddNode(fieldNode)
+	edgeMemberOf := &basetypes.Edge{
 		From: id, To: classID,
 		Kind: basetypes.EdgeMemberOf, SourceFile: filePath, Line: int(propNode.StartPoint().Row) + 1,
-	})
+	}
+	result.AddEdge(edgeMemberOf)
 }
