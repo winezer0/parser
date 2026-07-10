@@ -1,6 +1,6 @@
 package basetypes
 
-// Via 常量，作为边元数据 "via" 键的值，
+// Via 常量，作为边元数据 basetypes.MetaVia 键的值，
 // 标识边的生成来源/推导途径。
 // 各语言提取器统一引用此处常量，避免魔法字符串。
 const (

@@ -64,11 +64,8 @@ func (h *JavaHandler) ProcessCalls(root *sitter.Node, src []byte, em *basetypes.
 			signalToNode := basetypes.MakeToNodeMETH("", "", c.name, "*")
 			signalToNode.Name = c.name
 			signalToNode.ArgCount = c.argCount
-			signalEdge := basetypes.MakeEdgeWithMeta(callerID, signalToNode, basetypes.EdgeCalls, em.FilePath, c.line, map[string]any{
-				"via":                      via,
-				basetypes.MetaTemporalKind: c.tempSignalKind,
-				basetypes.MetaTemporalName: c.tempSignalName,
-			})
+			signalEdge := basetypes.MakeEdge(callerID, signalToNode, basetypes.EdgeCalls, em.FilePath, c.line)
+			signalEdge.Meta = map[string]any{basetypes.MetaVia: via, basetypes.MetaTemporalKind: c.tempSignalKind, basetypes.MetaTemporalName: c.tempSignalName}
 			langutils.StampReturnUsage(signalEdge, c.returnUsage)
 			em.Result.AddEdge(signalEdge)
 		}

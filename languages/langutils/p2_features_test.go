@@ -2,6 +2,8 @@ package langutils
 
 import (
 	"testing"
+
+	"github.com/winezer0/parser/basetypes"
 )
 
 func TestJSStoreFactoryCallNames(t *testing.T) {
@@ -204,7 +206,7 @@ func TestMyBatisExtract_IncludeFragment(t *testing.T) {
 		}
 	}
 	for _, e := range result.Edges {
-		if e.Kind == "references" && e.Meta["via"] == "mybatis.include" {
+		if e.Kind == "references" && e.Meta[basetypes.MetaVia] == "mybatis.include" {
 			refFound = true
 		}
 	}

@@ -75,10 +75,9 @@ func emitQtSignalCalls(src []byte, filePath string, result *basetypes.Extraction
 			Language:   basetypes.LanguageCpp,
 			IsResolved: false,
 		}
-		result.AddEdge(basetypes.MakeEdgeWithMeta(callerID, toNode, basetypes.EdgeEmits, filePath, line, map[string]any{
-			"via":                    "qt.signal",
-			basetypes.MetaSignalName: signalName,
-		}))
+		edge := basetypes.MakeEdge(callerID, toNode, basetypes.EdgeEmits, filePath, line)
+		edge.Meta = map[string]any{basetypes.MetaVia: "qt.signal", basetypes.MetaSignalName: signalName} //TODO via值的常量需要优化
+		result.AddEdge(edge)
 	}
 }
 

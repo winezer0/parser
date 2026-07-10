@@ -65,7 +65,7 @@ func applyGoTemporalHandlerMeta(edge *basetypes.Edge, c goDeferredCall) {
 	if edge.Meta == nil {
 		edge.Meta = make(map[string]any)
 	}
-	edge.Meta["via"] = "temporal.handler"
+	edge.Meta[basetypes.MetaVia] = "temporal.handler"
 	edge.Meta[basetypes.MetaTemporalKind] = c.tempHandlerKind
 	edge.Meta[basetypes.MetaTemporalName] = c.tempName
 }
@@ -88,7 +88,7 @@ func applyGoTemporalSignalQueryMeta(edge *basetypes.Edge, c goDeferredCall) {
 	if edge.Meta == nil {
 		edge.Meta = make(map[string]any)
 	}
-	edge.Meta["via"] = via
+	edge.Meta[basetypes.MetaVia] = via
 	edge.Meta[basetypes.MetaTemporalKind] = c.tempOutKind
 	edge.Meta[basetypes.MetaTemporalName] = c.tempName
 }
@@ -102,7 +102,7 @@ func applyGoTemporalStartMeta(edge *basetypes.Edge, c goDeferredCall) {
 	if edge.Meta == nil {
 		edge.Meta = make(map[string]any)
 	}
-	edge.Meta["via"] = "temporal.start"
+	edge.Meta[basetypes.MetaVia] = "temporal.start"
 	edge.Meta[basetypes.MetaTemporalKind] = "workflow"
 	edge.Meta[basetypes.MetaTemporalName] = c.tempStartName
 }

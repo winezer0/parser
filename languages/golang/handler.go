@@ -205,11 +205,7 @@ func emitGoWrites(writes []goDeferredValueSel, funcRanges []langutils.FuncRange,
 		if recvType := resolveReceiverTypeWithParams(w.receiver, tenv, paramsByFunc, callerID); recvType != "" {
 			meta[basetypes.MetaReceiverType] = recvType
 		}
-		toNode := basetypes.ToNode{
-			Name:     w.field,
-			NodeKind: basetypes.KindField,
-			Origin:   basetypes.OriginLocal,
-		}
+		toNode := basetypes.ToNode{Name: w.field, NodeKind: basetypes.KindField, Origin: basetypes.OriginLocal}
 		edge := basetypes.MakeEdgeWithMeta(callerID, toNode, w.kind, filePath, w.line, meta)
 		result.AddEdge(edge)
 	}
@@ -306,7 +302,7 @@ func (h *GoHandler) ProcessCalls(root *tsitter.Node, src []byte, em *basetypes.N
 				ArgCount: langutils.CountFieldNamedChildren(c.callNode, "arguments"),
 			}
 			edge := basetypes.MakeEdge(callerID, toNode, basetypes.EdgeCalls, em.FilePath, c.line)
-			edge.Meta = map[string]any{"via": "grpc.stub", basetypes.MetaGRPCService: svc, basetypes.MetaGRPCMethod: c.method}
+			edge.Meta = map[string]any{basetypes.MetaVia: "grpc.stub", basetypes.MetaGRPCService: svc, basetypes.MetaGRPCMethod: c.method}
 			stampGoReturnUsage(edge, c, callerID, src, paramNamesByFunc)
 			em.Result.AddEdge(edge)
 			continue

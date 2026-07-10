@@ -141,7 +141,7 @@ func (h *JavaHandler) emitJavaTemporalInvoker(c javaDeferredCall, callerID strin
 	}
 
 	meta := map[string]any{
-		"via":                      "temporal.stub",
+		basetypes.MetaVia:          "temporal.stub",
 		basetypes.MetaTemporalKind: kind,
 		basetypes.MetaTemporalName: name,
 		"cross_language":           true,

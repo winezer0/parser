@@ -145,7 +145,7 @@ func emitInjectFromDecorator(dec *sitter.Node, src []byte, classID string, fileP
 	seenInject[tok] = struct{}{}
 	toNode := basetypes.MakeToNodeSymbol(tok, basetypes.LanguageTypeScript, basetypes.KindType)
 	edge := basetypes.MakeEdge(classID, toNode, basetypes.EdgeConsumes, filePath, int(dec.StartPoint().Row)+1)
-	edge.Meta = map[string]any{basetypes.MetaDIToken: tok, "via": "@Inject"}
+	edge.Meta = map[string]any{basetypes.MetaDIToken: tok, basetypes.MetaVia: "@Inject"}
 	result.AddEdge(edge)
 }
 

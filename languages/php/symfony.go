@@ -92,7 +92,7 @@ func emitSymfonyRoutes(root *sitter.Node, src []byte, filePath string, result *b
 		if callerID != "" {
 			toNode := basetypes.MakeToNodeSymbol(handlerName, basetypes.LanguagePHP, basetypes.KindMethod)
 			meta := map[string]any{
-				"via":                     "symfony.route",
+				basetypes.MetaVia:         "symfony.route",
 				basetypes.MetaRouteMethod: routeMethodStr,
 				basetypes.MetaRoutePath:   routePath,
 				basetypes.MetaFramework:   "symfony",
@@ -100,7 +100,8 @@ func emitSymfonyRoutes(root *sitter.Node, src []byte, filePath string, result *b
 			if routeName != "" {
 				meta["route_name"] = routeName
 			}
-			result.AddEdge(basetypes.MakeEdgeWithMeta(callerID, toNode, basetypes.EdgeCalls, filePath, line, meta))
+			edge := basetypes.MakeEdgeWithMeta(callerID, toNode, basetypes.EdgeCalls, filePath, line, meta)
+			result.AddEdge(edge)
 		}
 		return true
 	})

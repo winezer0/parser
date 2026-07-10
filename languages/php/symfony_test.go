@@ -36,7 +36,7 @@ class UserController
 
 	var count int
 	for _, e := range result.Edges {
-		if e.Meta != nil && e.Meta["via"] == "symfony.route" {
+		if e.Meta != nil && e.Meta[basetypes.MetaVia] == "symfony.route" {
 			count++
 		}
 	}
@@ -69,7 +69,7 @@ class ApiController
 
 	var found bool
 	for _, e := range result.Edges {
-		if e.Meta != nil && e.Meta["via"] == "symfony.route" {
+		if e.Meta != nil && e.Meta[basetypes.MetaVia] == "symfony.route" {
 			path, ok := e.Meta[basetypes.MetaRoutePath].(string)
 			if ok && path == "/api/items" {
 				found = true
@@ -102,7 +102,7 @@ class PlainController
 	emitSymfonyRoutes(tree.RootNode(), src, "PlainController.php", result)
 
 	for _, e := range result.Edges {
-		if e.Meta != nil && e.Meta["via"] == "symfony.route" {
+		if e.Meta != nil && e.Meta[basetypes.MetaVia] == "symfony.route" {
 			t.Fatal("no symfony.route edge expected for class without Route attributes")
 		}
 	}
@@ -130,7 +130,7 @@ class ProductController
 
 	var found bool
 	for _, e := range result.Edges {
-		if e.Meta != nil && e.Meta["via"] == "symfony.route" {
+		if e.Meta != nil && e.Meta[basetypes.MetaVia] == "symfony.route" {
 			found = true
 			break
 		}

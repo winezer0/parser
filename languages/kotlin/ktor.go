@@ -76,12 +76,15 @@ func emitKtorRouteCall(node *sitter.Node, src []byte, filePath string, result *b
 	if callerID == "" {
 		return
 	}
-	result.AddEdge(basetypes.MakeEdgeWithMeta(callerID, basetypes.ToNode{Name: methodName, Language: basetypes.LanguageKotlin, NodeKind: basetypes.KindMethod, IsResolved: false}, basetypes.EdgeCalls, filePath, line, map[string]any{
-		"via":                    "ktor.route",
+	toNode := basetypes.ToNode{Name: methodName, Language: basetypes.LanguageKotlin, NodeKind: basetypes.KindMethod, IsResolved: false}
+	meta := map[string]any{
+		basetypes.MetaVia:        "ktor.route",
 		basetypes.MetaHTTPMethod: httpMethod,
 		basetypes.MetaRoutePath:  routePath,
 		basetypes.MetaHandler:    methodName,
-	}))
+	}
+	edge := basetypes.MakeEdgeWithMeta(callerID, toNode, basetypes.EdgeCalls, filePath, line, meta)
+	result.AddEdge(edge)
 }
 
 // extractKtorRoutePath 从 Ktor 路由调用的参数中提取路径

@@ -510,7 +510,7 @@ public:
 	var found bool
 	for _, e := range result.Edges {
 		if e.Kind == basetypes.EdgeEmits {
-			if e.Meta != nil && e.Meta["via"] == "qt.signal" {
+			if e.Meta != nil && e.Meta[basetypes.MetaVia] == "qt.signal" {
 				found = true
 				break
 			}
@@ -531,7 +531,7 @@ func TestCppQtNoSignal(t *testing.T) {
 		t.Fatal(err)
 	}
 	for _, e := range result.Edges {
-		if e.Kind == basetypes.EdgeEmits && e.Meta != nil && e.Meta["via"] == "qt.signal" {
+		if e.Kind == basetypes.EdgeEmits && e.Meta != nil && e.Meta[basetypes.MetaVia] == "qt.signal" {
 			t.Fatalf("unexpected Qt signal edge for non-emit call: %s", e.To)
 		}
 	}

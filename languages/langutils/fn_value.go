@@ -91,7 +91,7 @@ func EmitFnValueCandidates(result *basetypes.ExtractionResult, cands []FnValueCa
 			Line:       c.Line,
 			Origin:     basetypes.OriginSpeculative,
 			Meta: map[string]any{
-				"via":                     basetypes.ViaCallbackCandidate,
+				basetypes.MetaVia:         basetypes.ViaCallbackCandidate,
 				basetypes.MetaFnValueName: c.Name,
 			},
 		})

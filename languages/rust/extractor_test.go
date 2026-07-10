@@ -415,7 +415,7 @@ async fn main() {
 	}
 	found := false
 	for _, e := range result.Edges {
-		if e.Kind == basetypes.EdgeCalls && e.Meta != nil && e.Meta["via"] == "axum.route" {
+		if e.Kind == basetypes.EdgeCalls && e.Meta != nil && e.Meta[basetypes.MetaVia] == "axum.route" {
 			found = true
 			break
 		}

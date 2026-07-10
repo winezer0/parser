@@ -102,23 +102,27 @@ func thinkphpEmitRouteEdges(node *sitter.Node, args *sitter.Node, src []byte, fi
 		for _, resourceAction := range []string{"index", "create", "store", "show", "edit", "update", "destroy"} {
 			actionNode := basetypes.MakeToNodeMember(controller, resourceAction, basetypes.LanguagePHP)
 			actionNode.NodeKind = basetypes.KindMethod
-			result.AddEdge(basetypes.MakeEdgeWithMeta(callerID, actionNode, basetypes.EdgeCalls, filePath, line, map[string]any{
-				"via":                     "thinkphp.route",
+			meta := map[string]any{
+				basetypes.MetaVia:         "thinkphp.route",
 				basetypes.MetaRouteMethod: method,
 				basetypes.MetaRoutePath:   phpExtractRoutePath(args, src),
 				"controller":              controller,
-			}))
+			}
+			edge := basetypes.MakeEdgeWithMeta(callerID, actionNode, basetypes.EdgeCalls, filePath, line, meta)
+			result.AddEdge(edge)
 		}
 		return
 	}
 	if callerID != "" {
-		result.AddEdge(basetypes.MakeEdgeWithMeta(callerID, toNode, basetypes.EdgeCalls, filePath, line, map[string]any{
-			"via":                     "thinkphp.route",
+		meta := map[string]any{
+			basetypes.MetaVia:         "thinkphp.route",
 			basetypes.MetaRouteMethod: method,
 			basetypes.MetaRoutePath:   phpExtractRoutePath(args, src),
 			"controller":              controller,
 			"action":                  action,
-		}))
+		}
+		edge := basetypes.MakeEdgeWithMeta(callerID, toNode, basetypes.EdgeCalls, filePath, line, meta)
+		result.AddEdge(edge)
 	}
 }
 

@@ -2,14 +2,17 @@ package basetypes
 
 // Edge元数据统一Key常量，解析器/查询模块统一读写，避免魔法字符串  TODO 需要键名 将键名常用的允许的值列表也作为固定、常量处理
 const (
-	MetaVia = "via"
+	// MetaVia via 允许的常量请查看 basetypes/const_via.go
+	MetaVia = "via" //TODO 检查Edge中的VIA变量有没有被赋值
 
 	MetaSemanticSource = "semantic_source" // 标记边由语义分析引擎生成，值：ast/lsp
-	
-	MetaRefContext  = "ref_context"  // 手动标注引用上下文，优先级高于自动推导，示例：parameter_type
+	// MetaVisibility visibility 允许的常量请查看 basetypes/const_visibility.go
+	MetaVisibility = "visibility" // 符号可见性标记，值：public/private/protected
+	//MetaRefContext 允许的常量请查看 basetypes/const_edge_ref_context.go
+	MetaRefContext = "ref_context" // 手动标注引用上下文，优先级高于自动推导，示例：parameter_type
+	//MetaReturnUsage 允许的常量请查看 basetypes/const_return_usage.go
 	MetaReturnUsage = "return_usage" // 存储函数返回值使用场景标识，示例：discarded/assigned
 	MetaSpeculative = "speculative"  // 推测型低可信度边，true=默认查询过滤，仅手动开启可见
-	MetaVisibility  = "visibility"   // 符号可见性标记，值：public/private/protected
 	MetaDoc         = "doc"          // 临时存储文档注释字符串
 
 	MetaIsTest      = "is_test"      // 是否为测试相关节点/边，true代表测试代码

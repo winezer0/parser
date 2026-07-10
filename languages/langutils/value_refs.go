@@ -52,7 +52,7 @@ func CaptureValueRefCandidates(result *basetypes.ExtractionResult, root *sitter.
 		result.AddEdge(&basetypes.Edge{
 			From: fromID, To: toNode.ToNodeID(), Kind: basetypes.EdgeReads,
 			SourceFile: filePath, Line: line, Origin: basetypes.OriginSpeculative,
-			Meta: map[string]any{"via": basetypes.ViaValueRefCandidate, basetypes.MetaName: name},
+			Meta: map[string]any{basetypes.MetaVia: basetypes.ViaValueRefCandidate, basetypes.MetaName: name},
 		})
 	})
 }

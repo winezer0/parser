@@ -192,7 +192,7 @@ func (h *CHandler) emitInclude(m prequery.QueryResult, em *basetypes.NodeEmitter
 	node := &basetypes.Node{
 		ID: importID, Kind: basetypes.KindImport, Name: includePath,
 		FilePath: em.FilePath, StartLine: line, EndLine: line, Language: basetypes.LanguageC,
-		Meta: map[string]any{basetypes.MetaPath: includePath, basetypes.MetaIsExternal: !strings.HasPrefix(includePath, ".")},
+		Meta:     map[string]any{basetypes.MetaPath: includePath, basetypes.MetaIsExternal: !strings.HasPrefix(includePath, ".")},
 		StartCol: pathCap.StartCol, EndCol: pathCap.EndCol,
 	}
 	em.Result.AddNode(node)
@@ -202,7 +202,8 @@ func (h *CHandler) emitInclude(m prequery.QueryResult, em *basetypes.NodeEmitter
 	em.Result.AddEdge(edge1)
 
 	toNode2 := basetypes.MakeToNodeImport(includePath, basetypes.LanguageC, importType)
-	edge2 := basetypes.MakeEdgeWithMeta(em.FileID, toNode2, basetypes.EdgeImports, em.FilePath, line, map[string]any{basetypes.MetaIncludeKind: importType})
+	edge2 := basetypes.MakeEdge(em.FileID, toNode2, basetypes.EdgeImports, em.FilePath, line)
+	edge2.Meta = map[string]any{basetypes.MetaIncludeKind: importType}
 	em.Result.AddEdge(edge2)
 }
 

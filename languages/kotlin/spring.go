@@ -119,13 +119,16 @@ func emitSpringRouteEdge(ann *sitter.Node, annName string, src []byte, filePath 
 	if routePath != "" {
 		mapping = annName + "(" + routePath + ")"
 	}
-	result.AddEdge(basetypes.MakeEdgeWithMeta(callerID, basetypes.ToNode{Name: methodName, Language: basetypes.LanguageKotlin, NodeKind: basetypes.KindMethod, IsResolved: false}, basetypes.EdgeCalls, filePath, line, map[string]any{
-		"via":                    "spring.mvc",
+	meta := map[string]any{
+		basetypes.MetaVia:        "spring.mvc",
 		basetypes.MetaHTTPMethod: httpMethod,
 		basetypes.MetaRoutePath:  routePath,
 		"mapping":                mapping,
 		basetypes.MetaHandler:    methodName,
-	}))
+	}
+	toNode := basetypes.ToNode{Name: methodName, Language: basetypes.LanguageKotlin, NodeKind: basetypes.KindMethod, IsResolved: false}
+	edge := basetypes.MakeEdgeWithMeta(callerID, toNode, basetypes.EdgeCalls, filePath, line, meta)
+	result.AddEdge(edge)
 }
 
 // findSpringAnnotatedMethod 查找注解所属的方法节点
@@ -199,11 +202,14 @@ func emitSpringInjectEdge(ann *sitter.Node, src []byte, filePath string, result 
 	if callerID == "" {
 		return
 	}
-	result.AddEdge(basetypes.MakeEdgeWithMeta(callerID, basetypes.ToNode{Name: fieldName, Language: basetypes.LanguageKotlin, NodeKind: basetypes.KindField, IsResolved: false}, basetypes.EdgeConsumes, filePath, line, map[string]any{
-		"via":                 "spring.di",
+	meta := map[string]any{
+		basetypes.MetaVia:     "spring.di",
 		basetypes.MetaDIToken: fieldName,
 		"injection":           "field",
-	}))
+	}
+	toNode := basetypes.ToNode{Name: fieldName, Language: basetypes.LanguageKotlin, NodeKind: basetypes.KindField, IsResolved: false}
+	edge := basetypes.MakeEdgeWithMeta(callerID, toNode, basetypes.EdgeConsumes, filePath, line, meta)
+	result.AddEdge(edge)
 }
 
 // emitSpringEntityMeta 标记 Spring Data 实体

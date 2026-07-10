@@ -1354,8 +1354,8 @@ func Handler(client *supabase.Client) {
 				if !strings.HasPrefix(to, "UNRS::") {
 					t.Fatalf("expected UNRS:: prefix, got %s", to)
 				}
-				if e.Meta == nil || e.Meta["via"] != goSQLCallsiteVia {
-					t.Fatalf("expected via=sql.callsite, got %v", e.Meta["via"])
+				if e.Meta == nil || e.Meta[basetypes.MetaVia] != goSQLCallsiteVia {
+					t.Fatalf("expected via=sql.callsite, got %v", e.Meta[basetypes.MetaVia])
 				}
 				if e.Meta == nil || e.Meta["sql_function"] != "get_users" {
 					t.Fatalf("expected sql_function=get_users, got %v", e.Meta["sql_function"])

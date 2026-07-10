@@ -147,7 +147,7 @@ func (e *MyBatisExtractor) Extract(filePath string, src []byte) (*basetypes.Extr
 			result.AddEdge(&basetypes.Edge{
 				From: currentStmt, To: target, Kind: basetypes.EdgeReferences,
 				SourceFile: filePath, Line: elemLine,
-				Meta: map[string]any{"via": "mybatis.include", "refid": refid},
+				Meta: map[string]any{basetypes.MetaVia: "mybatis.include", "refid": refid},
 			})
 			continue
 		}
@@ -202,7 +202,7 @@ func (e *MyBatisExtractor) Extract(filePath string, src []byte) (*basetypes.Extr
 			To:   myBatisUnresolvedRefID(namespace, stmtID),
 			Kind: basetypes.EdgeCalls,
 			Meta: map[string]any{
-				"via":               "mybatis.mapper",
+				basetypes.MetaVia:   "mybatis.mapper",
 				"mybatis_namespace": namespace,
 				"mybatis_statement": stmtID,
 			},

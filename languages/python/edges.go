@@ -140,7 +140,7 @@ func emitFastAPIDependsEdge(
 	toNode.ArgCount = c.argCount
 	edge := basetypes.MakeEdge(callerID, toNode, basetypes.EdgeCalls, filePath, c.line)
 	edge.Origin = basetypes.OriginASTInferred
-	edge.Meta = map[string]any{"via": "fastapi.Depends"}
+	edge.Meta = map[string]any{basetypes.MetaVia: "fastapi.Depends"}
 	result.AddEdge(edge)
 }
 

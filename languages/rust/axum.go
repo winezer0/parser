@@ -62,7 +62,7 @@ func emitAxumRouteEdge(node *sitter.Node, src []byte, filePath string, result *b
 		return
 	}
 	meta := map[string]any{
-		"via":                   "axum.route",
+		basetypes.MetaVia:       "axum.route",
 		basetypes.MetaRoutePath: path,
 	}
 	if handler != "" {

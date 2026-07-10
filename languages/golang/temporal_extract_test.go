@@ -52,7 +52,7 @@ func RunWorkflow(ctx interface{}) {
 	calls := edgesOfKind(result.Edges, basetypes.EdgeCalls)
 	t.Logf("total calls: %d", len(calls))
 	for _, e := range calls {
-		t.Logf("  call: via=%v kind=%v name=%v", e.Meta["via"], e.Meta["temporal_kind"], e.Meta["temporal_name"])
+		t.Logf("  call: via=%v kind=%v name=%v", e.Meta[basetypes.MetaVia], e.Meta["temporal_kind"], e.Meta["temporal_name"])
 	}
 	found := false
 	for _, e := range calls {
@@ -83,12 +83,12 @@ func Register(worker interface{}) {
 	calls := edgesOfKind(result.Edges, basetypes.EdgeCalls)
 	t.Logf("total calls: %d", len(calls))
 	for _, e := range calls {
-		t.Logf("  call: via=%v kind=%v", e.Meta["via"], e.Meta["temporal_kind"])
+		t.Logf("  call: via=%v kind=%v", e.Meta[basetypes.MetaVia], e.Meta["temporal_kind"])
 	}
 	found := false
 	for _, e := range calls {
 		if e.Meta != nil {
-			if via, ok := e.Meta["via"].(string); ok && via == "temporal.register" {
+			if via, ok := e.Meta[basetypes.MetaVia].(string); ok && via == "temporal.register" {
 				found = true
 				break
 			}

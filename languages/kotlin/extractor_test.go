@@ -642,7 +642,7 @@ class UserController {
 	}
 	found := false
 	for _, e := range result.Edges {
-		if e.Kind == basetypes.EdgeCalls && e.Meta != nil && e.Meta["via"] == "spring.mvc" {
+		if e.Kind == basetypes.EdgeCalls && e.Meta != nil && e.Meta[basetypes.MetaVia] == "spring.mvc" {
 			if e.Meta["handler"] == "listUsers" && e.Meta["http_method"] == "GET" {
 				found = true
 				break

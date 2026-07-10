@@ -885,7 +885,7 @@ public class UsersController {
 	}
 	found := false
 	for _, e := range result.Edges {
-		if e.Kind == basetypes.EdgeCalls && e.Meta != nil && e.Meta["via"] == "aspnet.action" {
+		if e.Kind == basetypes.EdgeCalls && e.Meta != nil && e.Meta[basetypes.MetaVia] == "aspnet.action" {
 			if e.Meta["handler"] == "ListUsers" && e.Meta["http_method"] == "GET" && e.Meta["route_path"] == "/users" {
 				found = true
 				break
@@ -911,7 +911,7 @@ public class UsersController {
 		t.Fatal(err)
 	}
 	for _, e := range result.Edges {
-		if e.Kind == basetypes.EdgeCalls && e.Meta != nil && e.Meta["via"] == "aspnet.action" {
+		if e.Kind == basetypes.EdgeCalls && e.Meta != nil && e.Meta[basetypes.MetaVia] == "aspnet.action" {
 			t.Fatal("should not emit ASP.NET edges without Microsoft.AspNetCore import")
 		}
 	}
@@ -965,7 +965,7 @@ public class User {
 	}
 	found := false
 	for _, e := range result.Edges {
-		if e.Kind == basetypes.EdgeConsumes && e.Meta != nil && e.Meta["via"] == "efcore.dbset" {
+		if e.Kind == basetypes.EdgeConsumes && e.Meta != nil && e.Meta[basetypes.MetaVia] == "efcore.dbset" {
 			if e.Meta["entity_type"] == "User" {
 				found = true
 				break
