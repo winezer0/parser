@@ -37,6 +37,7 @@ func NewGoHandler() *GoHandler {
 }
 
 // Init 实现 pipeline.Initializable 接口，通过统一配置入口接收初始化参数
+// 当前无外部调用者（SetConfig 未调用），保留供未来使用。
 // 支持的配置键：
 //   - "env_helpers": []string — 环境变量助手函数名白名单
 func (h *GoHandler) Init(config map[string]any) {
@@ -105,8 +106,7 @@ func (h *GoHandler) ExtractNodes(root *tsitter.Node, src []byte, em *basetypes.N
 	ctx.Set(goRecvNameKey, &recvNameByID)
 	ctx.Set(goRecvTypeKey, &recvTypeByID)
 
-	// 为直接构造的节点补充 PkgName 和 QualName
-	langutils.FillPkgNames(em)
+	// PkgName/QualName 后处理已统一由 ExtractPipeline.Run() 在 P2 之后执行
 }
 
 // ProcessDataflow 处理数据流后处理：类型引用、值引用、写入边、数据流分析等

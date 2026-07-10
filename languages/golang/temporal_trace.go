@@ -6,15 +6,6 @@ import (
 	sitter "github.com/winezer0/parser/tsitter"
 )
 
-// goEnvHelperNames 内置的 env-or-default 助手函数名 allow-list
-var goEnvHelperNames = []string{
-	"GetEnvOrDefault",
-	"GetEnvOrDefaultValue",
-	"EnvOr",
-	"GetenvDefault",
-	"GetEnvDefault",
-}
-
 // goEnclosingFuncBody 从 n 向上找最近的函数节点并返回其 body 块
 func goEnclosingFuncBody(n *sitter.Node) *sitter.Node {
 	for cur := n; cur != nil; cur = cur.Parent() {

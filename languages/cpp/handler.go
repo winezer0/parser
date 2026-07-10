@@ -114,8 +114,7 @@ func (h *CppHandler) ExtractNodes(root *tsitter.Node, src []byte, em *basetypes.
 	nsMap := buildCppNamespaceMap(root, src)
 	ctx.Set(cppCtxKey, &cppHandlerContext{calls: calls, nsMap: nsMap})
 
-	// 为直接构造的节点补充 PkgName 和 QualName
-	langutils.FillPkgNames(em)
+	// PkgName/QualName 后处理已统一由 ExtractPipeline.Run() 在 P2 之后执行
 }
 
 // ProcessDataflow 发射调用边、读写边、数据流边
