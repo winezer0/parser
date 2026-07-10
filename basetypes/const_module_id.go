@@ -2,10 +2,10 @@
 
 import "strings"
 
-// ModuleNodeID 生成模块节点的标准唯一标识，使用 ToNode 统一编码格式
+// MakeEcoModuleNodeID 生成模块节点的标准唯一标识，使用 ToNode 统一编码格式
 // 标识中会包含版本信息，例如不同仓库分别依赖 lodash@3 与 lodash@4 时，
 // 会生成两个独立节点，便于后续开展版本差异相关查询分析。
-func ModuleNodeID(ecosystem, path, version string) string {
+func MakeEcoModuleNodeID(ecosystem, path, version string) string {
 	tn := ToNode{
 		NodeKind:   KindModule,
 		Name:       ShortModuleName(path),

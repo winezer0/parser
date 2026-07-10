@@ -13,7 +13,7 @@ func ParseToNode(to string) ToNode {
 		return ToNode{}
 	}
 
-	if strings.HasPrefix(s, ResolvedNodePrefix) || strings.HasPrefix(s, UnifiedUnresolvedMarker) {
+	if strings.HasPrefix(s, ResolvedNodePrefix) || strings.HasPrefix(s, UnresolvedNodePrefix) {
 		tn := ParseUnifiedNodeID(to)
 		if tn.Name != "" || tn.NodeKind != "" || tn.FilePath != "" {
 			return tn
@@ -28,7 +28,7 @@ func ParseUnifiedNodeID(id string) ToNode {
 	s := id
 
 	isResolved := strings.HasPrefix(s, ResolvedNodePrefix)
-	if !isResolved && !strings.HasPrefix(s, UnifiedUnresolvedMarker) {
+	if !isResolved && !strings.HasPrefix(s, UnresolvedNodePrefix) {
 		return ToNode{}
 	}
 

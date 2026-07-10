@@ -129,7 +129,7 @@ func EdgeTierScore(origin string, kind EdgeKind) float64 {
 // 1. 未指定最低等级(minTier 为空)，直接放行，不做过滤
 // 2. 存在最低等级要求时，对比两者数值排名，当前来源置信度大于等于阈值则通过
 // 3. 来源(origin)为空且存在等级阈值，直接判定不通过
-// 如需兼容旧数据，应先通过 OriginByEdge 补全来源信息再校验
+// 如需兼容旧数据，应先通过 OriginTierByEdge 补全来源信息再校验
 func MeetsMinTier(origin, minTier string) bool {
 	if minTier == "" {
 		// 无最低等级限制，全部通过
@@ -158,10 +158,10 @@ func OriginToTier(origin string) string {
 	return TierHeuristic
 }
 
-// OriginByEdge 为未设置解析来源(Origin)的关联边生成默认来源标识
+// OriginTierByEdge 为未设置解析来源(Origin)的关联边生成默认来源标识
 // 适配未升级字段的数据源、历史旧索引数据，结合关联类型、置信度、语义来源元数据综合判定
 // 该函数返回结果永远不为空，保证所有边都拥有有效解析等级
-func OriginByEdge(kind EdgeKind, confidence float64, semanticSource string) string {
+func OriginTierByEdge(kind EdgeKind, confidence float64, semanticSource string) string {
 	// 优先判断语义来源元数据，存在则按规则分配 LSP 等级
 	if semanticSource != "" {
 		// 接口实现、方法重写类关系，标记为 LSP 接口派发解析

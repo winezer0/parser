@@ -141,7 +141,7 @@ caller x =
 		for _, ed := range res.Edges {
 			if ed.Kind == basetypes.EdgeCalls {
 				// 调用目标应是 unresolved 格式
-				assert.True(t, strings.HasPrefix(ed.To, basetypes.UnifiedUnresolvedMarker),
+				assert.True(t, strings.HasPrefix(ed.To, basetypes.UnresolvedNodePrefix),
 					"call target %q should be unresolved", ed.To)
 				// From 可以是文件节点（当函数体未被 classifyKind 识别时）
 				// 也可升级为函数节点（当函数定义被正确识别时）
@@ -176,7 +176,7 @@ func TestWalkerCallWithGotmpl(t *testing.T) {
 			if ed.Kind == basetypes.EdgeCalls {
 				t.Logf("call edge: from=%s to=%s", ed.From, ed.To)
 				// 验证目标为 unresolved 格式
-				assert.True(t, strings.HasPrefix(ed.To, basetypes.UnifiedUnresolvedMarker),
+				assert.True(t, strings.HasPrefix(ed.To, basetypes.UnresolvedNodePrefix),
 					"call target %q should be unresolved", ed.To)
 			}
 		}

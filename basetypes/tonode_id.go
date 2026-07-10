@@ -105,7 +105,7 @@ func (t ToNode) EncodeToNode() string {
 	if t.IsResolved && t.isComplete() {
 		b.WriteString(ResolvedNodePrefix)
 	} else {
-		b.WriteString(UnifiedUnresolvedMarker)
+		b.WriteString(UnresolvedNodePrefix)
 	}
 
 	line := t.StartLine
