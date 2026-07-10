@@ -301,7 +301,7 @@ func (h *GoHandler) ProcessCalls(root *tsitter.Node, src []byte, em *basetypes.N
 		}
 		if svc, ok := goGRPCStubService(c, state.grpcStubVars); ok {
 			toNode := basetypes.ToNode{
-				Name: c.method, Package: svc,
+				Name: c.method, PkgName: svc,
 				NodeKind: basetypes.KindMethod, Origin: basetypes.OriginExt,
 				ArgCount: langutils.CountFieldNamedChildren(c.callNode, "arguments"),
 			}

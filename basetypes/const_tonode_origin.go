@@ -24,9 +24,12 @@ func IsExternalOrigin(id string) bool {
 	if tn := ParseUnifiedNodeID(id); tn.Origin != "" {
 		return tn.Origin != OriginLocal
 	}
-	// 旧格式过渡兼容
-	return strings.HasPrefix(id, "ext::") || strings.HasPrefix(id, "external::") ||
-		strings.HasPrefix(id, "dep::") || strings.HasPrefix(id, "stdlib::")
+
+	// 旧格式过渡兼容 //TODO 移除旧的格式支持
+	return strings.HasPrefix(id, "ext::") ||
+		strings.HasPrefix(id, "external::") ||
+		strings.HasPrefix(id, "dep::") ||
+		strings.HasPrefix(id, "stdlib::")
 }
 
 // IsStdlibOrigin 判断节点ID是否为标准库存根节点
@@ -41,13 +44,13 @@ func IsStdlibOrigin(id string) bool {
 // OriginStubRest 获取存根节点ID的后缀内容
 func OriginStubRest(id string) string {
 	if tn := ParseUnifiedNodeID(id); tn.Origin != "" {
-		if tn.Package != "" && tn.Name != "" {
-			return tn.Package + "::" + tn.Name
+		if tn.PkgName != "" && tn.Name != "" {
+			return tn.PkgName + "::" + tn.Name
 		}
 		if tn.Name != "" {
 			return tn.Name
 		}
-		return tn.Package
+		return tn.PkgName
 	}
 	// 旧格式过渡兼容：剥离已知存根前缀 //TODO 移除旧的格式支持
 	for _, prefix := range []string{"stdlib::", "dep::", "ext::", "external::"} {
@@ -57,12 +60,3 @@ func OriginStubRest(id string) string {
 	}
 	return ""
 }
-
-// IsStub 向后兼容旧版调用，等价于 IsExternalOrigin
-func IsStub(id string) bool { return IsExternalOrigin(id) }
-
-// IsStdlibStub 向后兼容旧版调用，等价于 IsStdlibOrigin
-func IsStdlibStub(id string) bool { return IsStdlibOrigin(id) }
-
-// StubRest 向后兼容旧版调用，等价于 OriginStubRest
-func StubRest(id string) string { return OriginStubRest(id) }

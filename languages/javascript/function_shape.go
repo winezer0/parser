@@ -45,7 +45,9 @@ func emitJSFunctionShapeSubGraph(ownerID string, declNode *sitter.Node, src []by
 			Name:      name,
 			FilePath:  filePath,
 			StartLine: startLine,
-			EndLine:   startLine,
+			StartCol:  int(param.StartPoint().Column),
+			EndLine:   int(param.EndPoint().Row) + 1,
+			EndCol:    int(param.EndPoint().Column),
 			Language:  "javascript",
 			Meta:      map[string]any{basetypes.MetaPosition: pos},
 		})

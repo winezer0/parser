@@ -61,8 +61,8 @@ func ParseUnifiedNodeID(id string) ToNode {
 		switch key {
 		case "QualName":
 			tn.QualName = valStr
-		case "Package":
-			tn.Package = valStr
+		case "PkgName":
+			tn.PkgName = valStr
 		case "TypeName":
 			tn.TypeName = valStr
 		case "Method":
@@ -73,8 +73,6 @@ func ParseUnifiedNodeID(id string) ToNode {
 			tn.ImportType = valStr
 		case "Language":
 			tn.Language = valStr
-		case "RepoPrefix":
-			tn.RepoPrefix = valStr
 		case "PosIndex":
 			tn.PosIndex = intValOrZero(valStr)
 		case "ScopeStart":

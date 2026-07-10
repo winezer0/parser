@@ -91,7 +91,9 @@ func emitJSExpressRoutes(events []expressRouteEvent, em *basetypes.NodeEmitter) 
 			FilePath:  em.FilePath,
 			Language:  basetypes.LanguageJavaScript,
 			StartLine: e.line,
+			StartCol:  0,
 			EndLine:   e.line,
+			EndCol:    0,
 			Meta: map[string]any{
 				basetypes.MetaEventKind:  "route",
 				basetypes.MetaPath:       e.path,

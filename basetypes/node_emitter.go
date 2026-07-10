@@ -20,20 +20,13 @@ func NewNodeEmitter(filePath string, fileID string, language string, result *Ext
 }
 
 // AddNode 创建并添加一个节点
-// 自动完成：BuildNodeID + 计算 UID + 填充 Language/FilePath
-// 等价于：
-//
-//	id := BuildNodeID(filePath, startLine, 0, kind, name)
-//	result.AddNode(&Node{
-//	    ID: id, UID: md5(...), Kind: kind, Name: name,
-//	    FilePath: filePath, StartLine: startLine, EndLine: endLine,
-//	    Language: language,
-//	})
-func (e *NodeEmitter) AddNode(kind NodeKind, name string, startLine, endLine int, meta map[string]any, argCount *int) string {
-	id := BuildNodeID(e.FilePath, startLine, 0, kind, name)
+// 自动完成：BuildNodeID + 填充 Language/FilePath/StartCol/EndCol
+func (e *NodeEmitter) AddNode(kind NodeKind, name string, startLine, startCol, endLine, endCol int, meta map[string]any, argCount *int) string {
+	id := BuildNodeID(e.FilePath, startLine, startCol, kind, name)
 	n := &Node{
 		ID: id, Kind: kind, Name: name,
-		FilePath: e.FilePath, StartLine: startLine, EndLine: endLine,
+		FilePath: e.FilePath, StartLine: startLine, StartCol: startCol,
+		EndLine: endLine, EndCol: endCol,
 		Language: e.Language, Meta: meta, ArgCount: argCount,
 	}
 	e.Result.AddNode(n)
@@ -49,8 +42,8 @@ func (e *NodeEmitter) AddDefinesEdge(nodeID string, line int) {
 
 // AddNodeAndDefines 一步完成 AddNode + AddDefinesEdge（最常见的组合模式）
 // 适用场景：function/method/type/var/const 等顶层声明的发射
-func (e *NodeEmitter) AddNodeAndDefines(kind NodeKind, name string, startLine, endLine int, meta map[string]any, argCount *int) string {
-	id := e.AddNode(kind, name, startLine, endLine, meta, argCount)
+func (e *NodeEmitter) AddNodeAndDefines(kind NodeKind, name string, startLine, startCol, endLine, endCol int, meta map[string]any, argCount *int) string {
+	id := e.AddNode(kind, name, startLine, startCol, endLine, endCol, meta, argCount)
 	e.AddDefinesEdge(id, startLine)
 	return id
 }
@@ -82,11 +75,11 @@ func (e *NodeEmitter) AddEdge(from string, to ToNode, kind EdgeKind, line int) {
 }
 
 // AddNodeWithMeta 创建节点并附加元数据（便捷版）
-func (e *NodeEmitter) AddNodeWithMeta(kind NodeKind, name string, startLine, endLine int, meta map[string]any) string {
+func (e *NodeEmitter) AddNodeWithMeta(kind NodeKind, name string, startLine, startCol, endLine, endCol int, meta map[string]any) string {
 	if meta == nil {
 		meta = make(map[string]any)
 	}
-	return e.AddNode(kind, name, startLine, endLine, meta, nil)
+	return e.AddNode(kind, name, startLine, startCol, endLine, endCol, meta, nil)
 }
 
 // DupeKey 生成文件级去重键（filePath::name）

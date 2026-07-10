@@ -150,7 +150,7 @@ func (h *JSHandler) emitImport(m prequery.QueryResult, em *basetypes.NodeEmitter
 		meta["alias"] = primaryAlias
 	}
 	importNodeID := basetypes.BuildNodeID(em.FilePath, line, 0, basetypes.KindImport, path)
-	em.Result.AddNode(&basetypes.Node{ID: importNodeID, Kind: basetypes.KindImport, Name: path, FilePath: em.FilePath, StartLine: line, EndLine: line, Language: basetypes.LanguageJavaScript, Meta: meta})
+	em.Result.AddNode(&basetypes.Node{ID: importNodeID, Kind: basetypes.KindImport, Name: path, FilePath: em.FilePath, StartLine: line, StartCol: 0, EndLine: line, EndCol: 0, Language: basetypes.LanguageJavaScript, Meta: meta})
 	em.AddEdge(em.FileID, basetypes.ToNode{ID: importNodeID, IsResolved: true}, basetypes.EdgeContains, line)
 	moduleImportToNode := basetypes.MakeToNodeImport(path, basetypes.LanguageJavaScript, basetypes.ImportTypeModule)
 	edge := basetypes.MakeEdge(em.FileID, moduleImportToNode, basetypes.EdgeImports, em.FilePath, line)
@@ -176,7 +176,7 @@ func (h *JSHandler) emitDynamicImport(m prequery.QueryResult, em *basetypes.Node
 	path := strings.Trim(pathCap.Text, "\"'`")
 	line := pathCap.StartLine + 1
 	importNodeID := basetypes.BuildNodeID(em.FilePath, line, 0, basetypes.KindImport, path)
-	em.Result.AddNode(&basetypes.Node{ID: importNodeID, Kind: basetypes.KindImport, Name: path, FilePath: em.FilePath, StartLine: line, EndLine: line, Language: basetypes.LanguageJavaScript, Meta: map[string]any{basetypes.MetaPath: path, basetypes.MetaIsExternal: !strings.HasPrefix(path, ".")}})
+	em.Result.AddNode(&basetypes.Node{ID: importNodeID, Kind: basetypes.KindImport, Name: path, FilePath: em.FilePath, StartLine: line, StartCol: 0, EndLine: line, EndCol: 0, Language: basetypes.LanguageJavaScript, Meta: map[string]any{basetypes.MetaPath: path, basetypes.MetaIsExternal: !strings.HasPrefix(path, ".")}})
 	em.AddEdge(em.FileID, basetypes.ToNode{ID: importNodeID, IsResolved: true}, basetypes.EdgeContains, line)
 
 	toNode := basetypes.MakeToNodeImport(path, basetypes.LanguageJavaScript, basetypes.ImportTypeModule)
@@ -192,7 +192,7 @@ func (h *JSHandler) emitReExport(m prequery.QueryResult, em *basetypes.NodeEmitt
 	path := strings.Trim(pathCap.Text, "\"'`")
 	line := pathCap.StartLine + 1
 	reexportNodeID := basetypes.BuildNodeID(em.FilePath, line, 0, basetypes.KindImport, path)
-	em.Result.AddNode(&basetypes.Node{ID: reexportNodeID, Kind: basetypes.KindImport, Name: path, FilePath: em.FilePath, StartLine: line, EndLine: line, Language: basetypes.LanguageJavaScript, Meta: map[string]any{basetypes.MetaPath: path, basetypes.MetaIsExternal: !strings.HasPrefix(path, "."), basetypes.MetaIsReexport: true}})
+	em.Result.AddNode(&basetypes.Node{ID: reexportNodeID, Kind: basetypes.KindImport, Name: path, FilePath: em.FilePath, StartLine: line, StartCol: 0, EndLine: line, EndCol: 0, Language: basetypes.LanguageJavaScript, Meta: map[string]any{basetypes.MetaPath: path, basetypes.MetaIsExternal: !strings.HasPrefix(path, "."), basetypes.MetaIsReexport: true}})
 	em.AddEdge(em.FileID, basetypes.ToNode{ID: reexportNodeID, IsResolved: true}, basetypes.EdgeContains, line)
 	toNode := basetypes.MakeToNodeImport(path, basetypes.LanguageJavaScript, basetypes.ImportTypeModule)
 	em.Result.AddEdge(basetypes.MakeEdge(em.FileID, toNode, basetypes.EdgeImports, em.FilePath, line))
@@ -211,7 +211,7 @@ func (h *JSHandler) emitRequire(m prequery.QueryResult, em *basetypes.NodeEmitte
 		meta["alias"] = alias
 	}
 	importNodeID := basetypes.BuildNodeID(em.FilePath, line, 0, basetypes.KindImport, path)
-	em.Result.AddNode(&basetypes.Node{ID: importNodeID, Kind: basetypes.KindImport, Name: path, FilePath: em.FilePath, StartLine: line, EndLine: line, Language: basetypes.LanguageJavaScript, Meta: meta})
+	em.Result.AddNode(&basetypes.Node{ID: importNodeID, Kind: basetypes.KindImport, Name: path, FilePath: em.FilePath, StartLine: line, StartCol: 0, EndLine: line, EndCol: 0, Language: basetypes.LanguageJavaScript, Meta: meta})
 	em.AddEdge(em.FileID, basetypes.ToNode{ID: importNodeID, IsResolved: true}, basetypes.EdgeContains, line)
 	importToNode := basetypes.MakeToNodeImport(path, basetypes.LanguageJavaScript, basetypes.ImportTypeModule)
 	importToNode.Alias = alias

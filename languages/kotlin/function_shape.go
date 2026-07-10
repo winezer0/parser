@@ -31,7 +31,9 @@ func emitKotlinFunctionShapeSubGraph(ownerID string, declNode *sitter.Node, src 
 			Name:      name,
 			FilePath:  filePath,
 			StartLine: startLine,
+			StartCol:  int(declNode.StartPoint().Column),
 			EndLine:   startLine,
+			EndCol:    int(declNode.StartPoint().Column) + len(name),
 			Language:  basetypes.LanguageKotlin,
 			Meta:      map[string]any{basetypes.MetaPosition: pos},
 		})

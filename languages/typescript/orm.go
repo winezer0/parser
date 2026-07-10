@@ -31,11 +31,15 @@ func detectTypeScriptORMModel(classNode *sitter.Node, src []byte, classID string
 	tableID := tsOrmTableNodeID(tableName)
 	if !tsOrmTableNodeAlreadyEmitted(result, tableID) {
 		result.AddNode(&basetypes.Node{
-			ID:       tableID,
-			Kind:     basetypes.KindTable,
-			Name:     tableName,
-			FilePath: filePath,
-			Language: basetypes.LanguageTypeScript,
+			ID:        tableID,
+			Kind:      basetypes.KindTable,
+			Name:      tableName,
+			FilePath:  filePath,
+			StartLine: int(classNode.StartPoint().Row) + 1,
+			StartCol:  int(classNode.StartPoint().Column),
+			EndLine:   int(classNode.EndPoint().Row) + 1,
+			EndCol:    int(classNode.EndPoint().Column),
+			Language:  basetypes.LanguageTypeScript,
 			Meta: map[string]any{
 				basetypes.MetaDialect: "orm",
 				basetypes.MetaSchema:  "",

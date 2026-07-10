@@ -106,7 +106,7 @@ func (w *ktFlowWalker) seedKotlinParams(fn *sitter.Node) {
 		}
 		paramID := basetypes.MakeToNodePARAM(w.ownerID, name, pos).ToNodeID()
 		pos++
-		w.ensureKotlinParamNode(paramID, name, int(param.StartPoint().Row)+1)
+		w.ensureKotlinParamNode(paramID, name, int(param.StartPoint().Row)+1, int(param.StartPoint().Column))
 		w.scope.bindings[name] = []string{paramID}
 		if typeName := kotlinParameterTypeName(param, w.src); typeName != "" {
 			w.scope.types[name] = typeName

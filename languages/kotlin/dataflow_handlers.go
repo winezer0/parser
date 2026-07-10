@@ -26,7 +26,7 @@ func (w *ktFlowWalker) handleKotlinPropertyDeclaration(node *sitter.Node) {
 		return
 	}
 	line := int(varDecl.StartPoint().Row) + 1
-	localID := w.ensureKotlinLocalNode(name, line)
+	localID := w.ensureKotlinLocalNode(name, line, int(varDecl.StartPoint().Column))
 	// 查找初始化表达式：在 property_declaration 中查找非 variable_declaration 的表达式子节点
 	initExpr := w.findKotlinPropertyInitExpr(node)
 	for _, srcID := range w.exprSources(initExpr) {
@@ -77,7 +77,7 @@ func (w *ktFlowWalker) handleKotlinAssignment(node *sitter.Node) {
 		if name == "" {
 			return
 		}
-		localID := w.ensureKotlinLocalNode(name, line)
+		localID := w.ensureKotlinLocalNode(name, line, int(left.StartPoint().Column))
 		for _, srcID := range w.exprSources(right) {
 			w.emitKotlinValueFlow(srcID, localID, line)
 		}

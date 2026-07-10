@@ -25,7 +25,7 @@ func (w *rsFlowWalker) handleRsLetDecl(node *sitter.Node) {
 		w.scope.bindings[name] = nil
 		return
 	}
-	localID := w.ensureRsLocalNode(name, line)
+	localID := w.ensureRsLocalNode(name, line, int(pattern.StartPoint().Column))
 	for _, srcID := range w.exprSources(valueNode) {
 		w.emitRsValueFlow(srcID, localID, line)
 	}
@@ -52,7 +52,7 @@ func (w *rsFlowWalker) handleRsAssignment(node *sitter.Node) {
 		if ids, ok := w.scope.bindings[name]; ok && len(ids) > 0 {
 			localID = ids[0]
 		} else {
-			localID = w.ensureRsLocalNode(name, line)
+			localID = w.ensureRsLocalNode(name, line, int(left.StartPoint().Column))
 		}
 		for _, srcID := range w.exprSources(right) {
 			w.emitRsValueFlow(srcID, localID, line)

@@ -4,21 +4,23 @@ package basetypes
 const (
 	MetaVia = "via"
 
-	MetaSemanticSource = "semantic_source"  // 标记边由语义分析引擎生成，值：ast/lsp
-	MetaRefContext     = "ref_context"      // 手动标注引用上下文，优先级高于自动推导，示例：parameter_type
-	MetaReturnUsage    = "return_usage"     // 存储函数返回值使用场景标识，示例：discarded/assigned
-	MetaSpeculative    = "speculative"      // 推测型低可信度边，true=默认查询过滤，仅手动开启可见
-	MetaVisibility     = "visibility"       // 符号可见性标记，值：public/private/protected
-	MetaDoc            = "doc"              // 临时存储文档注释字符串
-	MetaIsTest         = "is_test"          // 是否为测试相关节点/边，true代表测试代码
-	MetaTestRole       = "test_role"        // 测试角色：用例/套件/断言等，示例：test_case
-	MetaTestRunner     = "test_runner"      // 测试运行器标识，示例：go_test/jest
-	MetaIsTestFile     = "is_test_file"     // 是否测试文件，true为xxx_test.go / *.test.ts
-	MetaSectionText    = "section_text"     // 代码分段文本描述，用于代码块归类展示
+	MetaSemanticSource = "semantic_source" // 标记边由语义分析引擎生成，值：ast/lsp
+	MetaRefContext     = "ref_context"     // 手动标注引用上下文，优先级高于自动推导，示例：parameter_type
+	MetaReturnUsage    = "return_usage"    // 存储函数返回值使用场景标识，示例：discarded/assigned
+	MetaSpeculative    = "speculative"     // 推测型低可信度边，true=默认查询过滤，仅手动开启可见
+	MetaVisibility     = "visibility"      // 符号可见性标记，值：public/private/protected
+	MetaDoc            = "doc"             // 临时存储文档注释字符串
+
+	MetaIsTest      = "is_test"      // 是否为测试相关节点/边，true代表测试代码
+	MetaTestRole    = "test_role"    // 测试角色：用例/套件/断言等，示例：test_case
+	MetaTestRunner  = "test_runner"  // 测试运行器标识，示例：go_test/jest
+	MetaIsTestFile  = "is_test_file" // 是否测试文件，true为xxx_test.go / *.test.ts
+	MetaSectionText = "section_text" // 代码分段文本描述，用于代码块归类展示
+
 	MetaMode           = "mode"             // 关系异步/同步执行模式，值：sync/async/goroutine
 	MetaFieldType      = "field_type"       // 字段原始声明类型字符串，示例：[]int、*User
 	MetaScopeParent    = "scope_parent"     // 符号直接父级类型ID，用于追溯结构体/类归属
-	MetaReceiver       = "receiver"         // 方法/字段/属性所属接收者类型名
+	MetaReceiver       = "receiver"         // 方法/字段/属性所属接收者类型名 TODO 接受者好像就是类名 最好换个名字
 	MetaReceiverType   = "receiver_type"    // 边命中的接收者类型名
 	MetaReturnType     = "return_type"      // 方法/函数声明的返回类型字符串
 	MetaParams         = "params"           // 方法/函数参数名列表

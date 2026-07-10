@@ -110,7 +110,7 @@ func (w *tsFlowWalker) seedParams(fn *sitter.Node) {
 		}
 		paramID := tsParamNodeID(w.ownerID, name, pos)
 		pos++
-		w.ensureParamNode(paramID, name, int(param.StartPoint().Row)+1)
+		w.ensureParamNode(paramID, name, int(param.StartPoint().Row)+1, int(param.StartPoint().Column))
 		w.scope.bindings[name] = []string{paramID}
 		typeName := tsParamTypeName(param, w.src)
 		if typeName != "" {
@@ -131,7 +131,7 @@ func (w *tsFlowWalker) seedDestructuredParam(node *sitter.Node, pos *int) {
 		}
 		paramID := tsParamNodeID(w.ownerID, name, *pos)
 		*pos++
-		w.ensureParamNode(paramID, name, int(node.StartPoint().Row)+1)
+		w.ensureParamNode(paramID, name, int(node.StartPoint().Row)+1, int(node.StartPoint().Column))
 		w.scope.bindings[name] = []string{paramID}
 	case "array_pattern", "object_pattern":
 		for i := 0; i < int(node.NamedChildCount()); i++ {

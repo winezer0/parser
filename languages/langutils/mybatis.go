@@ -26,7 +26,7 @@ func myBatisNodeID(namespace, id string, kind basetypes.NodeKind) string {
 	return basetypes.ToNode{
 		NodeKind:   kind,
 		Name:       id,
-		Package:    namespace,
+		PkgName:    namespace,
 		Language:   "mybatis",
 		IsResolved: true,
 	}.ToNodeID()
@@ -37,7 +37,7 @@ func myBatisUnresolvedRefID(namespace, id string) string {
 	return basetypes.ToNode{
 		NodeKind:   basetypes.KindFunction,
 		Name:       id,
-		Package:    namespace,
+		PkgName:    namespace,
 		QualName:   "mybatis",
 		IsResolved: false,
 	}.ToNodeID()

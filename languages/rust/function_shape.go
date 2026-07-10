@@ -45,6 +45,7 @@ func emitRustFunctionShapeSubGraph(ownerID string, declNode *sitter.Node, src []
 			EndLine:   startLine,
 			Language:  basetypes.LanguageRust,
 			Meta:      map[string]any{basetypes.MetaPosition: pos},
+			StartCol:  int(param.StartPoint().Column), EndCol: int(param.StartPoint().Column) + len(name),
 		})
 		result.AddEdge(&basetypes.Edge{
 			From:       paramID,

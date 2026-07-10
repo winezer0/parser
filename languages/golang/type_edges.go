@@ -16,7 +16,7 @@ func resolveTypeToNode(typeName, pkg, filePath string, result *basetypes.Extract
 	}
 	toNode := basetypes.MakeToNodeTYPE("", typeName, "")
 	if pkg != "" {
-		toNode.Package = pkg
+		toNode.PkgName = pkg
 		toNode.Origin = basetypes.OriginExt
 	}
 	return toNode

@@ -125,7 +125,7 @@ func (h *PhpHandler) extractClassQuery(m prequery.QueryResult, src []byte, em *b
 		return
 	}
 	meta := map[string]any{basetypes.MetaVisibility: "public", basetypes.MetaKind: "class"}
-	id := em.AddNodeAndDefines(basetypes.KindType, name, int(node.StartPoint().Row)+1, int(node.EndPoint().Row)+1, meta, nil)
+	id := em.AddNodeAndDefines(basetypes.KindType, name, int(node.StartPoint().Row)+1, int(node.StartPoint().Column), int(node.EndPoint().Row)+1, int(node.EndPoint().Column), meta, nil)
 	attrs := collectPHPAttributes(node, src)
 	emitPHPAttributeEdges(attrs, id, em.FilePath, em.Result)
 	emitPHPAttributeSemanticEdges(attrs, id, em.FilePath, em.Result)
@@ -151,7 +151,7 @@ func (h *PhpHandler) extractFunctionNode(node *tsitter.Node, src []byte, em *bas
 	}
 	startLine := int(node.StartPoint().Row) + 1
 	endLine := int(node.EndPoint().Row) + 1
-	id := em.AddNode(basetypes.KindFunction, name, startLine, endLine, nil, nil)
+	id := em.AddNode(basetypes.KindFunction, name, startLine, int(node.StartPoint().Column), endLine, int(node.EndPoint().Column), nil, nil)
 	funcNode := em.Result.Nodes[len(em.Result.Nodes)-1]
 	emitPHPFunctionShape(node, src, funcNode)
 	emitPHPDocCallableTypeEdges(node, src, em.FilePath, id, em.Result)

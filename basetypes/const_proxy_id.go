@@ -14,7 +14,7 @@ const proxyIDSep = "~"
 // ProxyNodeID 拼接生成带来源命名空间的远端符号代理节点ID
 // 该格式可确保：即便多个服务进程共用相同仓库前缀，远端代理节点ID也绝不会与本地节点ID重名冲突
 // 完整格式示例：remote:<服务标识>~<远端仓库前缀>/<文件路径>::<符号名>
-// repo prefix: "remote:<slug>~<remoteRepoPrefix>/<file>::<sym>".
+// repo prefix: "remote:<slug>~<remotePkgName>/<file>::<sym>".
 func ProxyNodeID(slug, remoteID string) string {
 	return proxyIDPrefix + slug + proxyIDSep + remoteID
 }

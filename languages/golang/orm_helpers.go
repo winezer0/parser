@@ -203,7 +203,7 @@ func collectGoTableNameOverrides(root *sitter.Node, src []byte) map[string]strin
 }
 
 func receiverTypeFromMethodNode(n *sitter.Node, src []byte) string {
-	recv := n.ChildByFieldName("receiver")
+	recv := n.ChildByFieldName("receiver") //TODO 这个是TS固定语法 注意不要替换
 	if recv == nil {
 		return ""
 	}

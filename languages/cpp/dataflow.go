@@ -135,7 +135,7 @@ func (w *cppFlowWalker) seedParams(fn *sitter.Node) {
 		}
 		paramID := basetypes.MakeToNodePARAM(w.ownerID, name, pos).ToNodeID()
 		pos++
-		w.ensureParamNode(paramID, name, int(param.StartPoint().Row)+1)
+		w.ensureParamNode(paramID, name, int(param.StartPoint().Row)+1, int(param.StartPoint().Column))
 		w.scope.bindings[name] = []string{paramID}
 		if typeName := cppDeclarationTypeName(param, w.src); typeName != "" {
 			w.scope.types[name] = typeName

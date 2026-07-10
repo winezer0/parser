@@ -29,7 +29,7 @@ func (w *cFlowWalker) handleCDeclaration(node *sitter.Node) {
 			continue
 		}
 		line := int(child.StartPoint().Row) + 1
-		localID := w.ensureCLocalNode(name, line)
+		localID := w.ensureCLocalNode(name, line, int(child.StartPoint().Column))
 		for _, srcID := range w.exprSources(valueNode) {
 			w.emitCValueFlow(srcID, localID, line)
 		}
@@ -57,7 +57,7 @@ func (w *cFlowWalker) handleCAssignment(node *sitter.Node) {
 		if ids, ok := w.scope.bindings[name]; ok && len(ids) > 0 {
 			localID = ids[0]
 		} else {
-			localID = w.ensureCLocalNode(name, line)
+			localID = w.ensureCLocalNode(name, line, int(left.StartPoint().Column))
 		}
 		for _, srcID := range w.exprSources(right) {
 			w.emitCValueFlow(srcID, localID, line)

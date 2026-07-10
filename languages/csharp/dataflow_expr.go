@@ -229,7 +229,7 @@ func (w *csFlowWalker) inferReturnType(node *sitter.Node) string {
 	return ""
 }
 
-func (w *csFlowWalker) ensureParamNode(paramID, name string, line int) {
+func (w *csFlowWalker) ensureParamNode(paramID, name string, line, col int) {
 	for _, node := range w.result.Nodes {
 		if node.ID == paramID {
 			return
@@ -241,7 +241,9 @@ func (w *csFlowWalker) ensureParamNode(paramID, name string, line int) {
 		Name:      name,
 		FilePath:  w.filePath,
 		StartLine: line,
+		StartCol:  col,
 		EndLine:   line,
+		EndCol:    col + len(name),
 		Language:  basetypes.LanguageCSharp,
 	})
 	toNode := basetypes.ToNode{ID: w.ownerID, IsResolved: true}
@@ -249,7 +251,7 @@ func (w *csFlowWalker) ensureParamNode(paramID, name string, line int) {
 	w.result.AddEdge(edge)
 }
 
-func (w *csFlowWalker) ensureLocalNode(name string, line int) string {
+func (w *csFlowWalker) ensureLocalNode(name string, line, col int) string {
 	id := csLocalNodeID(w.ownerID, name, line, w.ownerStartLine)
 	if _, ok := w.emittedLocals[id]; ok {
 		return id
@@ -261,7 +263,9 @@ func (w *csFlowWalker) ensureLocalNode(name string, line int) string {
 		Name:      name,
 		FilePath:  w.filePath,
 		StartLine: line,
+		StartCol:  col,
 		EndLine:   line,
+		EndCol:    col + len(name),
 		Language:  basetypes.LanguageCSharp,
 	})
 	toNode := basetypes.ToNode{ID: w.ownerID, IsResolved: true}

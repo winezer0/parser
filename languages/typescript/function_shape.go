@@ -94,7 +94,9 @@ func emitTSParamNodes(ownerID string, params *sitter.Node, src []byte, filePath 
 			Name:      name,
 			FilePath:  filePath,
 			StartLine: startLine,
+			StartCol:  int(decl.StartPoint().Column),
 			EndLine:   int(decl.EndPoint().Row) + 1,
+			EndCol:    int(decl.EndPoint().Column),
 			Language:  "typescript",
 			Meta:      meta,
 		})
@@ -171,7 +173,9 @@ func emitTSGenericParamNodes(ownerID string, decl *sitter.Node, src []byte, file
 			Name:      name,
 			FilePath:  filePath,
 			StartLine: line,
+			StartCol:  int(decl.StartPoint().Column),
 			EndLine:   line,
+			EndCol:    int(decl.StartPoint().Column) + len(name),
 			Language:  "typescript",
 			Meta:      meta,
 		})

@@ -17,7 +17,7 @@ func (h *TSHandler) emitReExport(m prequery.QueryResult, em *basetypes.NodeEmitt
 	reexportNodeID := basetypes.BuildNodeID(em.FilePath, line, 0, basetypes.KindImport, path)
 	em.Result.AddNode(&basetypes.Node{
 		ID: reexportNodeID, Kind: basetypes.KindImport, Name: path,
-		FilePath: em.FilePath, StartLine: line, EndLine: line, Language: basetypes.LanguageTypeScript,
+		FilePath: em.FilePath, StartLine: line, StartCol: 0, EndLine: line, EndCol: 0, Language: basetypes.LanguageTypeScript,
 		Meta: map[string]any{basetypes.MetaPath: path, basetypes.MetaIsExternal: !strings.HasPrefix(path, "."), basetypes.MetaIsReexport: true},
 	})
 	toNode1 := basetypes.ToNode{ID: reexportNodeID, IsResolved: true}

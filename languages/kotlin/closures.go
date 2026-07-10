@@ -59,7 +59,9 @@ func emitKotlinClosureNodes(ownerID string, ownerStartLine int, root *sitter.Nod
 				Name:      "closure@" + strconv.Itoa(startLine),
 				FilePath:  filePath,
 				StartLine: startLine,
+				StartCol:  int(node.StartPoint().Column),
 				EndLine:   int(node.EndPoint().Row) + 1,
+				EndCol:    int(node.EndPoint().Column),
 				Language:  basetypes.LanguageKotlin,
 				Meta:      map[string]any{basetypes.MetaIsClosure: true},
 			})

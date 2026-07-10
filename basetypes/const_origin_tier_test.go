@@ -55,7 +55,7 @@ func TestMeetsMinTier(t *testing.T) {
 	}
 }
 
-func TestDefaultOriginFor_SemanticSource(t *testing.T) {
+func TestOriginByEdge_SemanticSource(t *testing.T) {
 	// Any non-empty semantic source means a compiler-grade provider
 	// confirmed the edge — should map to LSP-resolved.
 	got := OriginByEdge(EdgeCalls, 1.0, "go-types")
@@ -64,7 +64,7 @@ func TestDefaultOriginFor_SemanticSource(t *testing.T) {
 	}
 }
 
-func TestDefaultOriginFor_ImplementsWithSource(t *testing.T) {
+func TestOriginByEdge_ImplementsWithSource(t *testing.T) {
 	// Interface → implementation via semantic provider = LSP dispatch.
 	got := OriginByEdge(EdgeImplements, 1.0, "lsp")
 	if got != OriginLSPDispatch {
@@ -72,7 +72,7 @@ func TestDefaultOriginFor_ImplementsWithSource(t *testing.T) {
 	}
 }
 
-func TestDefaultOriginFor_StructuralAST(t *testing.T) {
+func TestOriginByEdge_StructuralAST(t *testing.T) {
 	for _, kind := range []EdgeKind{
 		EdgeDefines, EdgeImports, EdgeExtends, EdgeMemberOf,
 		EdgeImplements, EdgeProvides, EdgeConsumes,
@@ -84,7 +84,7 @@ func TestDefaultOriginFor_StructuralAST(t *testing.T) {
 	}
 }
 
-func TestDefaultOriginFor_ConfidenceBuckets(t *testing.T) {
+func TestOriginByEdge_ConfidenceBuckets(t *testing.T) {
 	tests := []struct {
 		conf float64
 		want string

@@ -115,7 +115,7 @@ func (w *cppFlowWalker) resolveExprType(node *sitter.Node) string {
 	}
 }
 
-func (w *cppFlowWalker) ensureParamNode(paramID, name string, line int) {
+func (w *cppFlowWalker) ensureParamNode(paramID, name string, line, col int) {
 	for _, node := range w.result.Nodes {
 		if node.ID == paramID {
 			return
@@ -127,7 +127,9 @@ func (w *cppFlowWalker) ensureParamNode(paramID, name string, line int) {
 		Name:      name,
 		FilePath:  w.filePath,
 		StartLine: line,
+		StartCol:  col,
 		EndLine:   line,
+		EndCol:    col + len(name),
 		Language:  basetypes.LanguageCpp,
 	})
 
@@ -136,7 +138,7 @@ func (w *cppFlowWalker) ensureParamNode(paramID, name string, line int) {
 	w.result.AddEdge(edge)
 }
 
-func (w *cppFlowWalker) ensureLocalNode(name string, line int) string {
+func (w *cppFlowWalker) ensureLocalNode(name string, line, col int) string {
 	id := basetypes.MakeToNodeLOCAL(w.ownerID, name, line, w.ownerStartLine).ToNodeID()
 	if _, ok := w.emittedLocals[id]; ok {
 		return id
@@ -148,7 +150,9 @@ func (w *cppFlowWalker) ensureLocalNode(name string, line int) string {
 		Name:      name,
 		FilePath:  w.filePath,
 		StartLine: line,
+		StartCol:  col,
 		EndLine:   line,
+		EndCol:    col + len(name),
 		Language:  basetypes.LanguageCpp,
 	})
 	toNode := basetypes.ToNode{ID: w.ownerID, IsResolved: true}

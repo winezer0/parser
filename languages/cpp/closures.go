@@ -63,6 +63,7 @@ func emitCppClosureNodes(ownerID string, ownerStartLine int, body *sitter.Node, 
 			EndLine:   int(n.EndPoint().Row) + 1,
 			Language:  basetypes.LanguageCpp,
 			Meta:      map[string]any{basetypes.MetaIsClosure: true},
+			StartCol:  0, EndCol: 0,
 		})
 		result.AddEdge(&basetypes.Edge{
 			From:       closureID,

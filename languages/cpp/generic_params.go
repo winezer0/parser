@@ -37,7 +37,7 @@ func emitCppTemplateParams(declNode *sitter.Node, ownerID string, src []byte, fi
 			result.AddNode(&basetypes.Node{
 				ID: gpID, Kind: basetypes.KindGenericParam, Name: paramName,
 				FilePath: filePath, StartLine: line, EndLine: line,
-				Language: basetypes.LanguageCpp,
+				Language: basetypes.LanguageCpp, StartCol: 0, EndCol: 0,
 			})
 
 			toNode1 := basetypes.ToNode{ID: ownerID, IsResolved: true}

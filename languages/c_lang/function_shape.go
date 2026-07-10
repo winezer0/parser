@@ -52,6 +52,7 @@ func emitCFunctionShapeSubGraph(ownerID string, declNode *sitter.Node, src []byt
 			EndLine:   int(p.EndPoint().Row) + 1,
 			Language:  basetypes.LanguageC,
 			Meta:      map[string]any{basetypes.MetaPosition: pos},
+			StartCol:  int(p.StartPoint().Column), EndCol: int(p.EndPoint().Column),
 		})
 		result.AddEdge(&basetypes.Edge{
 			From:       paramID,

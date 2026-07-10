@@ -47,11 +47,11 @@ func (t ToNode) isComplete() bool {
 		// 1. 有源码坐标（Node 自身视角，通过 BuildNodeID 生成）
 		// 2. 有导入路径+类型（Edge 目标视角，通过 MakeToNodeIMPORT 生成）
 		return (t.FilePath != "" && t.Name != "") ||
-			(t.Package != "" && t.ImportType != "")
+			(t.PkgName != "" && t.ImportType != "")
 	case KindBuiltin:
 		return t.Language != "" && t.Name != "" && t.Origin == OriginStd
 	case KindModule:
-		return t.Name != "" && t.Language != "" && t.Package != ""
+		return t.Name != "" && t.Language != "" && t.PkgName != ""
 	case KindGRPC:
 		return t.Name != "" && t.Method != ""
 	case KindTable, KindColumn, KindConfigKey, KindFlag, KindEvent,
@@ -125,8 +125,8 @@ func (t ToNode) EncodeToNode() string {
 	if t.QualName != "" {
 		fmt.Fprintf(&b, "::[QualName:%s]", t.QualName)
 	}
-	if t.Package != "" {
-		fmt.Fprintf(&b, "::[Package:%s]", t.Package)
+	if t.PkgName != "" {
+		fmt.Fprintf(&b, "::[PkgName:%s]", t.PkgName)
 	}
 	if t.TypeName != "" {
 		fmt.Fprintf(&b, "::[TypeName:%s]", t.TypeName)
@@ -142,9 +142,6 @@ func (t ToNode) EncodeToNode() string {
 	}
 	if t.Language != "" {
 		fmt.Fprintf(&b, "::[Language:%s]", t.Language)
-	}
-	if t.RepoPrefix != "" {
-		fmt.Fprintf(&b, "::[RepoPrefix:%s]", t.RepoPrefix)
 	}
 	if t.PosIndex > 0 {
 		fmt.Fprintf(&b, "::[PosIndex:%d]", t.PosIndex)

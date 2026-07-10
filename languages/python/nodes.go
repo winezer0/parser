@@ -60,7 +60,7 @@ func emitMethodNode(
 			langutils.ApplyComplexityMeta(meta, cyc, cog, loop)
 		}
 	}
-	id := em.AddNodeAndDefines(basetypes.KindMethod, name, startLine, endLine, meta, langutils.CountFieldNamedChildren(defNode, "parameters"))
+	id := em.AddNodeAndDefines(basetypes.KindMethod, name, startLine, int(defNode.StartPoint().Column), endLine, int(defNode.EndPoint().Column), meta, langutils.CountFieldNamedChildren(defNode, "parameters"))
 	typeID := basetypes.BuildNodeID(em.FilePath, classLine, 0, basetypes.KindType, className)
 	em.AddMemberOfEdge(id, typeID, startLine)
 	emitPyAnnotationEdges(defNode, id, em.FilePath, startLine, src, em.Result, annotationSeen)
@@ -102,7 +102,7 @@ func emitFunctionNode(
 			langutils.ApplyComplexityMeta(meta, cyc, cog, loop)
 		}
 	}
-	id := em.AddNodeAndDefines(basetypes.KindFunction, name, startLine, endLine, meta, langutils.CountFieldNamedChildren(defNode, "parameters"))
+	id := em.AddNodeAndDefines(basetypes.KindFunction, name, startLine, int(defNode.StartPoint().Column), endLine, int(defNode.EndPoint().Column), meta, langutils.CountFieldNamedChildren(defNode, "parameters"))
 	emitPyAnnotationEdges(defNode, id, em.FilePath, startLine, src, em.Result, annotationSeen)
 	emitPyFunctionShape(id, defNode, src, em.FilePath, startLine, em.Result)
 	if body != nil {
@@ -132,7 +132,7 @@ func emitClass(
 	if doc := extractPythonDoc(classNode, src); doc != "" {
 		meta[basetypes.MetaDoc] = doc
 	}
-	id := em.AddNodeAndDefines(basetypes.KindType, name, startLine, endLine, meta, nil)
+	id := em.AddNodeAndDefines(basetypes.KindType, name, startLine, int(classNode.StartPoint().Column), endLine, int(classNode.EndPoint().Column), meta, nil)
 	emitPyExtendsEdges(classNode, src, em.FilePath, id, em.Result)
 	emitPyAnnotationEdges(classNode, id, em.FilePath, startLine, src, em.Result, annotationSeen)
 	emitPyGenericParamNodes(id, classNode, src, em.FilePath, startLine, em.Result)
@@ -157,7 +157,7 @@ func emitTopLevelVar(
 		return
 	}
 	meta := map[string]any{basetypes.MetaVisibility: langutils.VisibilityByUnderscore(name)}
-	em.AddNodeAndDefines(basetypes.KindVariable, name, startLine, endLine, meta, nil)
+	em.AddNodeAndDefines(basetypes.KindVariable, name, startLine, int(varNode.StartPoint().Column), endLine, int(varNode.EndPoint().Column), meta, nil)
 }
 
 func extractPythonDoc(defNode *sitter.Node, src []byte) string {

@@ -17,42 +17,42 @@ func TestModuleNodeID(t *testing.T) {
 			ecosystem: "go",
 			path:      "github.com/foo/bar",
 			version:   "v1.0.0",
-			want:      "NODE::[module]::[bar]::[]::[0]::[0]::[Package:github.com/foo/bar]::[Language:go]::[Origin:ext]::[Version:v1.0.0]",
+			want:      "NODE::[module]::[bar]::[]::[0]::[0]::[PkgName:github.com/foo/bar]::[Language:go]::[Origin:ext]::[Version:v1.0.0]",
 		},
 		{
 			name:      "Go module without version",
 			ecosystem: "go",
 			path:      "github.com/foo/bar",
 			version:   "",
-			want:      "NODE::[module]::[bar]::[]::[0]::[0]::[Package:github.com/foo/bar]::[Language:go]::[Origin:ext]",
+			want:      "NODE::[module]::[bar]::[]::[0]::[0]::[PkgName:github.com/foo/bar]::[Language:go]::[Origin:ext]",
 		},
 		{
 			name:      "npm package with version",
 			ecosystem: "npm",
 			path:      "lodash",
 			version:   "4.17.0",
-			want:      "NODE::[module]::[lodash]::[]::[0]::[0]::[Package:lodash]::[Language:npm]::[Origin:ext]::[Version:4.17.0]",
+			want:      "NODE::[module]::[lodash]::[]::[0]::[0]::[PkgName:lodash]::[Language:npm]::[Origin:ext]::[Version:4.17.0]",
 		},
 		{
 			name:      "pypi package without version",
 			ecosystem: "pypi",
 			path:      "requests",
 			version:   "",
-			want:      "NODE::[module]::[requests]::[]::[0]::[0]::[Package:requests]::[Language:pypi]::[Origin:ext]",
+			want:      "NODE::[module]::[requests]::[]::[0]::[0]::[PkgName:requests]::[Language:pypi]::[Origin:ext]",
 		},
 		{
 			name:      "stdlib module",
 			ecosystem: "go",
 			path:      "stdlib",
 			version:   "",
-			want:      "NODE::[module]::[stdlib]::[]::[0]::[0]::[Package:stdlib]::[Language:go]::[Origin:ext]",
+			want:      "NODE::[module]::[stdlib]::[]::[0]::[0]::[PkgName:stdlib]::[Language:go]::[Origin:ext]",
 		},
 		{
 			name:      "Go module with major version path suffix",
 			ecosystem: "go",
 			path:      "github.com/foo/bar/v2",
 			version:   "v2.0.0",
-			want:      "NODE::[module]::[bar]::[]::[0]::[0]::[Package:github.com/foo/bar/v2]::[Language:go]::[Origin:ext]::[Version:v2.0.0]",
+			want:      "NODE::[module]::[bar]::[]::[0]::[0]::[PkgName:github.com/foo/bar/v2]::[Language:go]::[Origin:ext]::[Version:v2.0.0]",
 		},
 	}
 	for _, tt := range tests {
@@ -66,8 +66,8 @@ func TestModuleNodeID(t *testing.T) {
 			if tn.NodeKind != KindModule {
 				t.Errorf("ParseUnifiedNodeID().NodeKind = %q, want %q", tn.NodeKind, KindModule)
 			}
-			if tn.Package != tt.path {
-				t.Errorf("ParseUnifiedNodeID().Package = %q, want %q", tn.Package, tt.path)
+			if tn.PkgName != tt.path {
+				t.Errorf("ParseUnifiedNodeID().PkgName = %q, want %q", tn.PkgName, tt.path)
 			}
 			if tn.Language != tt.ecosystem {
 				t.Errorf("ParseUnifiedNodeID().Language = %q, want %q", tn.Language, tt.ecosystem)

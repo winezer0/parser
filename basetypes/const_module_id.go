@@ -9,7 +9,7 @@ func ModuleNodeID(ecosystem, path, version string) string {
 	tn := ToNode{
 		NodeKind:   KindModule,
 		Name:       ShortModuleName(path),
-		Package:    path,
+		PkgName:    path,
 		Language:   ecosystem,
 		Version:    version,
 		Origin:     OriginExt,

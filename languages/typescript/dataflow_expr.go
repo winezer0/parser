@@ -177,7 +177,7 @@ func (w *tsFlowWalker) resolveExprType(node *sitter.Node) string {
 	}
 }
 
-func (w *tsFlowWalker) ensureParamNode(paramID, name string, line int) {
+func (w *tsFlowWalker) ensureParamNode(paramID, name string, line, col int) {
 	for _, node := range w.result.Nodes {
 		if node.ID == paramID {
 			return
@@ -189,7 +189,9 @@ func (w *tsFlowWalker) ensureParamNode(paramID, name string, line int) {
 		Name:      name,
 		FilePath:  w.filePath,
 		StartLine: line,
+		StartCol:  col,
 		EndLine:   line,
+		EndCol:    col + len(name),
 		Language:  basetypes.LanguageTypeScript,
 	})
 	toNode := basetypes.ToNode{ID: w.ownerID, IsResolved: true}
@@ -197,7 +199,8 @@ func (w *tsFlowWalker) ensureParamNode(paramID, name string, line int) {
 	w.result.AddEdge(edge)
 }
 
-func (w *tsFlowWalker) ensureLocalNode(name string, line int) string {
+//TODO 完善 ensureLocalNode 的列值传递
+func (w *tsFlowWalker) ensureLocalNode(name string, line, col int) string {
 	id := tsLocalNodeID(w.ownerID, name, line, w.ownerStartLine)
 	if _, ok := w.emittedLocals[id]; ok {
 		return id
@@ -209,7 +212,9 @@ func (w *tsFlowWalker) ensureLocalNode(name string, line int) string {
 		Name:      name,
 		FilePath:  w.filePath,
 		StartLine: line,
+		StartCol:  col,
 		EndLine:   line,
+		EndCol:    col + len(name),
 		Language:  basetypes.LanguageTypeScript,
 	})
 	toNode := basetypes.ToNode{ID: w.ownerID, IsResolved: true}

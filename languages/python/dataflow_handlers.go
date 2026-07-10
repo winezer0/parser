@@ -26,7 +26,7 @@ func (w *pyFlowWalker) handleAssignment(node *sitter.Node) {
 		if ids, ok := w.scope.bindings[name]; ok && len(ids) > 0 {
 			localID = ids[0]
 		} else {
-			localID = w.ensureLocalNode(name, line)
+			localID = w.ensureLocalNode(name, line, int(left.StartPoint().Column))
 		}
 		for _, srcID := range w.exprSources(right) {
 			w.emitValueFlow(srcID, localID, line)

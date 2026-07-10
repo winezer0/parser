@@ -129,7 +129,7 @@ func (w *pyFlowWalker) pyCallExprTarget(node *sitter.Node) string {
 	}
 }
 
-func (w *pyFlowWalker) ensureLocalNode(name string, line int) string {
+func (w *pyFlowWalker) ensureLocalNode(name string, line, col int) string {
 	id := basetypes.MakeToNodeLOCAL(w.ownerID, name, line, w.ownerStartLine).ToNodeID()
 	if _, ok := w.emittedLocals[id]; ok {
 		return id
@@ -141,7 +141,9 @@ func (w *pyFlowWalker) ensureLocalNode(name string, line int) string {
 		Name:      name,
 		FilePath:  w.filePath,
 		StartLine: line,
+		StartCol:  col,
 		EndLine:   line,
+		EndCol:    col + len(name),
 		Language:  basetypes.LanguagePython,
 	})
 	w.result.AddEdge(&basetypes.Edge{

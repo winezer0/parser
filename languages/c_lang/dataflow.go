@@ -155,6 +155,7 @@ func (w *cFlowWalker) seedCParams(fn *sitter.Node) {
 				ID: paramID, Kind: basetypes.KindParam, Name: name,
 				FilePath: w.filePath, StartLine: startLine,
 				EndLine: int(p.EndPoint().Row) + 1, Language: basetypes.LanguageC,
+				StartCol: 0, EndCol: 0,
 			})
 			w.result.AddEdge(&basetypes.Edge{
 				From: paramID, To: w.ownerID,

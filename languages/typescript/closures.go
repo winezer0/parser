@@ -32,16 +32,18 @@ func emitTSClosureNodes(ownerID string, ownerStartLine int, body *sitter.Node, s
 			closureID += "#" + strconv.Itoa(idx)
 		}
 		idx++
-		result.AddNode(&basetypes.Node{
-			ID:        closureID,
-			Kind:      basetypes.KindClosure,
-			Name:      "closure@" + strconv.Itoa(startLine),
-			FilePath:  filePath,
-			StartLine: startLine,
-			EndLine:   int(n.EndPoint().Row) + 1,
-			Language:  basetypes.LanguageTypeScript,
-			Meta:      map[string]any{basetypes.MetaIsClosure: true},
-		})
+	result.AddNode(&basetypes.Node{
+		ID:        closureID,
+		Kind:      basetypes.KindClosure,
+		Name:      "closure@" + strconv.Itoa(startLine),
+		FilePath:  filePath,
+		StartLine: startLine,
+		StartCol:  int(n.StartPoint().Column),
+		EndLine:   int(n.EndPoint().Row) + 1,
+		EndCol:    int(n.EndPoint().Column),
+		Language:  basetypes.LanguageTypeScript,
+		Meta:      map[string]any{basetypes.MetaIsClosure: true},
+	})
 		result.AddEdge(&basetypes.Edge{
 			From:       closureID,
 			To:         ownerID,

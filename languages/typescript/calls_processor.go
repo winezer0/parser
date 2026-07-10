@@ -45,7 +45,7 @@ func (h *TSHandler) ProcessCalls(root *sitter.Node, src []byte, em *basetypes.No
 		}
 		if importPath, ok := hc.imports[c.receiver]; ok {
 			toNode := basetypes.ToNode{Name: c.method,
-				Package:    importPath,
+				PkgName:    importPath,
 				ImportType: basetypes.ImportTypeModule,
 				Language:   basetypes.LanguageTypeScript,
 				NodeKind:   basetypes.KindMethod,
@@ -79,6 +79,6 @@ func (h *TSHandler) ProcessCalls(root *sitter.Node, src []byte, em *basetypes.No
 		if !em.TryAdd(em.DupeKey(v.name)) {
 			continue
 		}
-		em.AddNodeAndDefines(basetypes.KindVariable, v.name, v.startLn+1, v.endLn+1, nil, nil)
+		em.AddNodeAndDefines(basetypes.KindVariable, v.name, v.startLn+1, 0, v.endLn+1, 0, nil, nil)
 	}
 }

@@ -17,12 +17,10 @@ type ToNode struct {
 	StartCol  int    `json:"start_col,omitempty"`  // 起始列号。对应 Node.StartCol
 
 	// === 类/方法/字段 通用字段 ===
-	TypeName string `json:"typename,omitempty"` // 所属类型名（类/方法/字段/GRPC服务名）
-	Method   string `json:"method,omitempty"`   // 方法名（普通方法 / GRPC方法）
-
-	// === 导入关系 ===
 	ImportType string `json:"import_type,omitempty"` // 导入类型：package/file/class/module/function/constant/variable
-	Package    string `json:"package,omitempty"`     // 导入包名或完整导入路径
+	PkgName    string `json:"pkg_name,omitempty"`    // 导入包名或完整导入路径
+	TypeName   string `json:"typename,omitempty"`    // 所属类型名（类/方法/字段/GRPC服务名）
+	Method     string `json:"method,omitempty"`      // 方法名（普通方法 / GRPC方法）
 	Alias      string `json:"alias,omitempty"`       // 绑定级别的本地别名
 
 	// === 节点来源分类 ===
@@ -30,9 +28,6 @@ type ToNode struct {
 
 	// === 参数数量 ===
 	ArgCount *int `json:"arg_count,omitempty"` // 调用实参数量或声明形参数量
-
-	// RepoPrefix 目标节点所属的依赖包全路径标识。
-	RepoPrefix string `json:"repo_prefix,omitempty"`
 
 	// === 所有者 ===
 	OwnerID string `json:"owner_id,omitempty"` // 所有者符号 ID（local/param 的作用域函数）

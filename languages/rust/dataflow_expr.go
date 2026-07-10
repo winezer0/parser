@@ -180,7 +180,7 @@ func rsNodeContent(node *sitter.Node, src []byte) string {
 	return strings.TrimSpace(node.Content(src))
 }
 
-func (w *rsFlowWalker) ensureRsLocalNode(name string, line int) string {
+func (w *rsFlowWalker) ensureRsLocalNode(name string, line, col int) string {
 	id := basetypes.MakeToNodeLOCAL(w.ownerID, name, line, w.ownerStartLine).ToNodeID()
 	if _, ok := w.emittedLocals[id]; ok {
 		return id
@@ -189,6 +189,7 @@ func (w *rsFlowWalker) ensureRsLocalNode(name string, line int) string {
 	w.result.AddNode(&basetypes.Node{
 		ID: id, Kind: basetypes.KindLocal, Name: name,
 		FilePath: w.filePath, StartLine: line, EndLine: line, Language: basetypes.LanguageRust,
+		StartCol: col, EndCol: col + len(name),
 	})
 	w.result.AddEdge(&basetypes.Edge{
 		From: id, To: w.ownerID,

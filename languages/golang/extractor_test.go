@@ -761,7 +761,7 @@ func main() { fmt.Println("hello") }
 		if e.Kind == basetypes.EdgeCalls {
 			// 验证 ToNode 已设置
 			toNode := basetypes.ParseToNode(e.To)
-			if toNode.Name == "" && toNode.Package == "" {
+			if toNode.Name == "" && toNode.PkgName == "" {
 				t.Error("call edge ToNode should have Name or Package set")
 			}
 			// 验证 To 字段由 ToNode.ToString() 生成

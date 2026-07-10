@@ -24,7 +24,7 @@ func (w *cppFlowWalker) handleDeclaration(node *sitter.Node) {
 			continue
 		}
 		line := int(declarator.StartPoint().Row) + 1
-		localID := w.ensureLocalNode(name, line)
+		localID := w.ensureLocalNode(name, line, int(declarator.StartPoint().Column))
 		for _, srcID := range w.exprSources(valueNode) {
 			w.emitValueFlow(srcID, localID, line)
 		}
@@ -50,7 +50,7 @@ func (w *cppFlowWalker) handleAssignment(node *sitter.Node) {
 		if name == "" {
 			return
 		}
-		localID := w.ensureLocalNode(name, line)
+		localID := w.ensureLocalNode(name, line, int(left.StartPoint().Column))
 		for _, srcID := range w.exprSources(right) {
 			w.emitValueFlow(srcID, localID, line)
 		}
@@ -144,7 +144,7 @@ func (w *cppFlowWalker) handleUpdateExpression(node *sitter.Node) {
 		name := argument.Content(w.src)
 		line := int(argument.StartPoint().Row) + 1
 		for _, srcID := range w.exprSources(argument) {
-			localID := w.ensureLocalNode(name, line)
+			localID := w.ensureLocalNode(name, line, int(argument.StartPoint().Column))
 			w.emitValueFlow(srcID, localID, line)
 		}
 	}
