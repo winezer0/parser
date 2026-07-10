@@ -111,14 +111,15 @@ func emitFunctionNode(
 	return id
 }
 
+// emitClass 发射类定义节点，返回类节点 ID；重复或无效时返回空字符串
 func emitClass(
 	classNode *sitter.Node, src []byte,
 	em *basetypes.NodeEmitter,
 	annotationSeen map[string]bool,
-) {
+) string {
 	nameNode := classNode.ChildByFieldName("name")
 	if nameNode == nil {
-		return
+		return ""
 	}
 	name := nameNode.Content(src)
 	startLine := int(classNode.StartPoint().Row) + 1
@@ -126,7 +127,7 @@ func emitClass(
 	if !em.TryAdd(em.DupeKey(name)) {
 		id := basetypes.BuildNodeID(em.FilePath, startLine, 0, basetypes.KindType, name)
 		emitPyAnnotationEdges(classNode, id, em.FilePath, startLine, src, em.Result, annotationSeen)
-		return
+		return ""
 	}
 	meta := map[string]any{basetypes.MetaVisibility: langutils.VisibilityByUnderscore(name)}
 	if doc := extractPythonDoc(classNode, src); doc != "" {
@@ -136,7 +137,7 @@ func emitClass(
 	emitPyExtendsEdges(classNode, src, em.FilePath, id, em.Result)
 	emitPyAnnotationEdges(classNode, id, em.FilePath, startLine, src, em.Result, annotationSeen)
 	emitPyGenericParamNodes(id, classNode, src, em.FilePath, startLine, em.Result)
-	detectPythonORMModel(classNode, src, em.FilePath, id, em.Result)
+	return id
 }
 
 func emitTopLevelVar(

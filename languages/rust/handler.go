@@ -2,6 +2,7 @@ package rust
 
 import (
 	"github.com/winezer0/parser/basetypes"
+	"github.com/winezer0/parser/languages/langutils"
 	"github.com/winezer0/parser/prequery"
 	"github.com/winezer0/parser/tsitter"
 	"github.com/winezer0/parser/tsitter/rust"
@@ -22,7 +23,7 @@ type rustHandlerContext struct {
 const rustCtxKey = "rustHandlerContext"
 
 // RustHandler Rust 语言 NodeHandler 实现
-// 实现 NodeHandler + DataflowProcessor + ClosureProcessor + CallProcessor + RouteProcessor
+// 实现 NodeHandler + DataflowProcessor + ClosureProcessor + CallProcessor + RouteProcessor + FrameworkProcessor
 type RustHandler struct {
 	qAll *prequery.PreparedQuery
 }
@@ -46,7 +47,7 @@ func (h *RustHandler) Grammar() *tsitter.Language { return rust.GetLanguage() }
 // 接收 Pipeline 预创建的 emitter 和 context，自行控制 EachMatch 调度流程
 func (h *RustHandler) ExtractNodes(root *tsitter.Node, src []byte, em *basetypes.NodeEmitter, ctx *basetypes.HandlerCtx) {
 	// TODO 后续从 Cargo.toml 提取 crate 名替代文件路径推导
-	em.PkgName = deriveRustPkgName(em.FilePath)
+	em.PkgName = langutils.DerivePackageName(em.FilePath, em.Language, root, src)
 
 	hc := &rustHandlerContext{
 		tenv:    make(typeEnv),
@@ -179,6 +180,16 @@ func (h *RustHandler) ProcessDataflow(root *tsitter.Node, src []byte, em *basety
 	emitRustDeferredWrites(em, hc.tenv, hc.writes)
 	emitRustDeferredIndexReads(em, hc.tenv, hc.indexReads)
 	emitRustDeferredIndexWrites(em, hc.tenv, hc.indexWrites)
+}
+
+// ProcessFramework 发射 Rust 框架语义边
+// 实现 FrameworkProcessor 接口，在 ProcessRoutes 完成后由 Pipeline 调度
+func (h *RustHandler) ProcessFramework(root *tsitter.Node, src []byte, em *basetypes.NodeEmitter, ctx *basetypes.HandlerCtx) {
+	hc, ok := basetypes.GetTyped[rustHandlerContext](ctx, rustCtxKey)
+	if !ok {
+		return
+	}
+	emitRustChannelEvents(em, hc.calls)
 }
 
 // ProcessClosures 发射 Rust 闭包节点（closure_expression → KindClosure）

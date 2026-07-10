@@ -2,6 +2,7 @@ package cpp
 
 import (
 	"github.com/winezer0/parser/basetypes"
+	"github.com/winezer0/parser/languages/langutils"
 	"github.com/winezer0/parser/prequery"
 	"github.com/winezer0/parser/tsitter"
 	"github.com/winezer0/parser/tsitter/cpp"
@@ -40,7 +41,7 @@ func (h *CppHandler) Grammar() *tsitter.Language { return cpp.GetLanguage() }
 
 // ExtractNodes 从 C++ 源文件中提取图节点和边
 func (h *CppHandler) ExtractNodes(root *tsitter.Node, src []byte, em *basetypes.NodeEmitter, ctx *basetypes.HandlerCtx) {
-	em.PkgName = findOutermostCppNamespace(root, src)
+	em.PkgName = langutils.DerivePackageName(em.FilePath, em.Language, root, src)
 
 	var calls []cppDeferredCall
 
@@ -113,17 +114,8 @@ func (h *CppHandler) ExtractNodes(root *tsitter.Node, src []byte, em *basetypes.
 	nsMap := buildCppNamespaceMap(root, src)
 	ctx.Set(cppCtxKey, &cppHandlerContext{calls: calls, nsMap: nsMap})
 
-	// 为直接构造的节点补充 PkgName 和 QualName（C++ 全部手动构造，不经过 em.AddNode）
-	if em.PkgName != "" {
-		for _, n := range em.Result.Nodes {
-			if n.PkgName == "" {
-				n.PkgName = em.PkgName
-			}
-			if n.QualName == "" {
-				n.UpdateQualName(n.Name, n.Kind)
-			}
-		}
-	}
+	// 为直接构造的节点补充 PkgName 和 QualName
+	langutils.FillPkgNames(em)
 }
 
 // ProcessDataflow 发射调用边、读写边、数据流边

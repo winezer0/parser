@@ -45,7 +45,7 @@ func (h *JSHandler) Grammar() *tsitter.Language { return javascript.GetLanguage(
 
 // ExtractNodes 从 JavaScript 源文件中提取图节点和边
 func (h *JSHandler) ExtractNodes(root *tsitter.Node, src []byte, em *basetypes.NodeEmitter, ctx *basetypes.HandlerCtx) {
-	em.PkgName = deriveJSPkgName(em.FilePath)
+	em.PkgName = langutils.DerivePackageName(em.FilePath, em.Language, root, src)
 
 	arrowNames := make(map[string]bool)
 	var calls []jsDeferredCall

@@ -58,7 +58,7 @@ func (h *CSharpHandler) Grammar() *tsitter.Language { return csharp.GetLanguage(
 // ExtractNodes 从 C# 源文件中提取图节点和边
 // 内部运行两遍 EachMatch：第一遍提取节点，第二遍推断局部变量类型
 func (h *CSharpHandler) ExtractNodes(root *tsitter.Node, src []byte, em *basetypes.NodeEmitter, ctx *basetypes.HandlerCtx) {
-	em.PkgName = csharpNamespaceName(root, src)
+	em.PkgName = langutils.DerivePackageName(em.FilePath, em.Language, root, src)
 
 	seenCalls := make(map[string]bool)
 	tenv := make(typeEnv)

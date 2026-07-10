@@ -2,6 +2,7 @@ package php
 
 import (
 	"github.com/winezer0/parser/basetypes"
+	"github.com/winezer0/parser/languages/langutils"
 	"github.com/winezer0/parser/prequery"
 	"github.com/winezer0/parser/tsitter"
 	"github.com/winezer0/parser/tsitter/php"
@@ -37,7 +38,7 @@ func (h *PhpHandler) Grammar() *tsitter.Language { return php.GetLanguage() }
 
 // ExtractNodes 从 PHP AST 中提取节点和边（P0）
 func (h *PhpHandler) ExtractNodes(root *tsitter.Node, src []byte, em *basetypes.NodeEmitter, ctx *basetypes.HandlerCtx) {
-	em.PkgName = phpPackageName(root, src)
+	em.PkgName = langutils.DerivePackageName(em.FilePath, em.Language, root, src)
 	var calls []phpDeferredCall
 	var propExprs []phpDeferredPropExpr
 

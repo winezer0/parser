@@ -17,12 +17,19 @@ type pythonDeferredPropExpr struct {
 	line    int
 }
 
+// pyDeferredClass 延迟处理的类定义，用于 P2 阶段 ORM 检测
+type pyDeferredClass struct {
+	classNode *tsitter.Node
+	classID   string
+}
+
 // pyHandlerContext 跨方法共享的提取状态
 type pyHandlerContext struct {
 	tenv            typeEnv
 	imports         map[string]string
 	tenvHasExplicit map[string]bool
 	calls           []pyDeferredCall
+	classes         []pyDeferredClass
 }
 
 const pyCtxKey = "pyHandlerContext"
@@ -50,7 +57,7 @@ func (h *PyHandler) Grammar() *tsitter.Language { return python.GetLanguage() }
 
 // ExtractNodes 从 Python 源文件中提取图节点和边
 func (h *PyHandler) ExtractNodes(root *tsitter.Node, src []byte, em *basetypes.NodeEmitter, ctx *basetypes.HandlerCtx) {
-	em.PkgName = pythonPackageName(em.FilePath)
+	em.PkgName = langutils.DerivePackageName(em.FilePath, em.Language, root, src)
 	hc := &pyHandlerContext{
 		tenv:            make(typeEnv),
 		imports:         make(map[string]string),
@@ -71,7 +78,11 @@ func (h *PyHandler) ExtractNodes(root *tsitter.Node, src []byte, em *basetypes.N
 			}
 
 		case m.Captures["class.def"] != nil:
-			emitClass(m.Captures["class.def"].Node, src, em, annotationSeen)
+			classNode := m.Captures["class.def"].Node
+			classID := emitClass(classNode, src, em, annotationSeen)
+			if classID != "" {
+				hc.classes = append(hc.classes, pyDeferredClass{classNode: classNode, classID: classID})
+			}
 
 		case m.Captures["import.def"] != nil:
 			emitImport(m.Captures["import.def"].Node, src, em, hc.imports)
@@ -173,7 +184,33 @@ func (h *PyHandler) ProcessClosures(root *tsitter.Node, src []byte, em *basetype
 	}
 }
 
-// ProcessFramework 框架语义检测：Celery 任务
+// ProcessFramework 框架语义检测：Celery 任务、ORM 模型、PubSub 事件
 func (h *PyHandler) ProcessFramework(root *tsitter.Node, src []byte, em *basetypes.NodeEmitter, ctx *basetypes.HandlerCtx) {
+	hc, ok := basetypes.GetTyped[pyHandlerContext](ctx, pyCtxKey)
+	if !ok {
+		minePyCeleryTasks(root, src, em)
+		return
+	}
+
+	// Celery 任务检测
 	minePyCeleryTasks(root, src, em)
+
+	// ORM 模型检测：遍历 P0 阶段收集的类定义
+	for _, dc := range hc.classes {
+		detectPythonORMModel(dc.classNode, src, em.FilePath, dc.classID, em.Result)
+	}
+
+	// PubSub 检测：遍历 P0 阶段收集的调用表达式
+	funcRanges := langutils.BuildFuncRanges(em.Result)
+	importPaths := importPaths(hc.imports)
+	for _, c := range hc.calls {
+		if !c.isAttr {
+			continue
+		}
+		callerID := langutils.FindEnclosingFunc(funcRanges, c.line)
+		if callerID == "" {
+			continue
+		}
+		detectPyPubsubCall(c.expr, c.name, c.src, em.FilePath, c.line, em.Result, callerID, importPaths)
+	}
 }

@@ -10,7 +10,7 @@ func TestPkgNameFunction(t *testing.T) {
 	src := []byte(`def hello(): return "world"
 `)
 	extractor := NewPythonExtractor()
-	result, err := extractor.Extract("test.py", src)
+	result, err := extractor.Extract("app/test.py", src)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -25,14 +25,14 @@ func TestPkgNameFunction(t *testing.T) {
 	if funcNode == nil {
 		t.Fatal("expected function node 'hello' not found")
 	}
-	if funcNode.PkgName != "test" {
-		t.Fatalf("expected PkgName 'test', got %q", funcNode.PkgName)
+	if funcNode.PkgName != "app" {
+		t.Fatalf("expected PkgName 'app', got %q", funcNode.PkgName)
 	}
 	if funcNode.TypeName != "" {
 		t.Fatalf("expected TypeName empty for top-level function, got %q", funcNode.TypeName)
 	}
-	if funcNode.QualName != "test.hello" {
-		t.Fatalf("expected QualName 'test.hello', got %q", funcNode.QualName)
+	if funcNode.QualName != "app.hello" {
+		t.Fatalf("expected QualName 'app.hello', got %q", funcNode.QualName)
 	}
 }
 
@@ -42,7 +42,7 @@ func TestPkgNameMethod(t *testing.T) {
         return "x"
 `)
 	extractor := NewPythonExtractor()
-	result, err := extractor.Extract("test.py", src)
+	result, err := extractor.Extract("app/test.py", src)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -57,14 +57,14 @@ func TestPkgNameMethod(t *testing.T) {
 	if methodNode == nil {
 		t.Fatal("expected method node 'get_name' not found")
 	}
-	if methodNode.PkgName != "test" {
-		t.Fatalf("expected PkgName 'test', got %q", methodNode.PkgName)
+	if methodNode.PkgName != "app" {
+		t.Fatalf("expected PkgName 'app', got %q", methodNode.PkgName)
 	}
 	if methodNode.TypeName != "User" {
 		t.Fatalf("expected TypeName 'User', got %q", methodNode.TypeName)
 	}
-	if methodNode.QualName != "test.User.get_name" {
-		t.Fatalf("expected QualName 'test.User.get_name', got %q", methodNode.QualName)
+	if methodNode.QualName != "app.User.get_name" {
+		t.Fatalf("expected QualName 'app.User.get_name', got %q", methodNode.QualName)
 	}
 }
 
@@ -73,7 +73,7 @@ func TestPkgNameClass(t *testing.T) {
 	src := []byte(`class User: pass
 `)
 	extractor := NewPythonExtractor()
-	result, err := extractor.Extract("test.py", src)
+	result, err := extractor.Extract("app/test.py", src)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -88,13 +88,13 @@ func TestPkgNameClass(t *testing.T) {
 	if classNode == nil {
 		t.Fatal("expected class node 'User' not found")
 	}
-	if classNode.PkgName != "test" {
-		t.Errorf("expected PkgName 'test', got %q", classNode.PkgName)
+	if classNode.PkgName != "app" {
+		t.Errorf("expected PkgName 'app', got %q", classNode.PkgName)
 	}
 	if classNode.TypeName != "" {
 		t.Errorf("expected TypeName empty for class, got %q", classNode.TypeName)
 	}
-	if classNode.QualName != "test.User" {
-		t.Errorf("expected QualName 'test.User', got %q", classNode.QualName)
+	if classNode.QualName != "app.User" {
+		t.Errorf("expected QualName 'app.User', got %q", classNode.QualName)
 	}
 }

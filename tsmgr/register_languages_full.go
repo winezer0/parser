@@ -10,6 +10,7 @@ import (
 	"github.com/winezer0/parser/languages/java"
 	"github.com/winezer0/parser/languages/javascript"
 	"github.com/winezer0/parser/languages/kotlin"
+	"github.com/winezer0/parser/languages/mybatis"
 	"github.com/winezer0/parser/languages/php"
 	"github.com/winezer0/parser/languages/python"
 	"github.com/winezer0/parser/languages/rust"
@@ -37,6 +38,9 @@ func registerFullLanguages(reg *Registry) {
 	reg.Register(csharp.NewCSharpExtractor())
 	reg.Register(cpp.NewCppExtractor())
 	reg.Register(c_lang.NewCExtractor())
+
+	// MyBatis SQL Mapper
+	reg.Register(mybatis.NewMyBatisExtractor())
 
 	// Forest 长尾语言（510+种）
 	registerForestLanguages(reg)

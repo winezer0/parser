@@ -25,11 +25,12 @@ import (
 // 作用：将 nvim-treesitter 标准捕获语法，转换为 Gortex 内部图节点、关联边
 //
 // 遵循行业通用捕获规则（参考 tree-sitter-tags / nvim-treesitter 规范）：
-// @definition.xxx   代码定义（函数、方法、类、接口、结构体、枚举、模块、常量、变量、字段、宏、类型、参数）
-// @reference.call   函数调用引用
-// @reference.implementation 实现引用
-// @reference.type   类型引用
-// @name             绑定在定义/引用内部的名称节点（提取标识符名称）
+//
+//	@definition.xxx   代码定义（函数、方法、类、接口、结构体、枚举、模块、常量、变量、字段、宏、类型、参数）
+//	@reference.call   函数调用引用
+//	@reference.implementation 实现引用
+//	@reference.type   类型引用
+//	@name             绑定在定义/引用内部的名称节点（提取标识符名称）
 //
 // 解析分为两个阶段：
 //  1. 第一遍遍历：优先解析所有代码定义，生成对应节点并去重
@@ -38,10 +39,8 @@ import (
 //
 // 先产出所有定义、再匹配调用的设计：只需一次遍历收集函数行范围，无需重复解析语法树，提升效率
 func (e *Extractor) extractByTags(
-	root *sitter.Node, src []byte, filePath string, fileNode *basetypes.Node, result *basetypes.ExtractionResult,
+	root *sitter.Node, src []byte, em *basetypes.NodeEmitter,
 ) {
-	seen := make(map[string]bool)
-
 	type pendingCall struct {
 		name string
 		line int
@@ -76,7 +75,7 @@ func (e *Extractor) extractByTags(
 		}
 
 		if defNode != nil && defKind != "" && nameCap != nil {
-			emitDefinition(filePath, fileNode, e.language, defKind, nameCap, defNode, seen, result)
+			emitDefinition(em, defKind, nameCap, defNode)
 			return
 		}
 		if isRefCall && nameCap != nil {
@@ -85,16 +84,16 @@ func (e *Extractor) extractByTags(
 	})
 
 	// member_of 归属处理：根据行号区间匹配方法到所属容器
-	buildMemberOfFromRanges(result)
+	buildMemberOfFromRanges(em)
 
 	if len(calls) == 0 {
 		return
 	}
-	ranges := buildFuncRanges(result)
+	ranges := buildFuncRanges(em.Result)
 	for _, c := range calls {
 		callerID := findEnclosingFunc(ranges, c.line)
 		if callerID == "" {
-			callerID = fileNode.ID
+			callerID = em.FileID
 		}
 		// Skip self-edges (e.g. recursive function calling itself).
 		if parseNodeName(callerID) == c.name {
@@ -102,21 +101,18 @@ func (e *Extractor) extractByTags(
 		}
 		// 启发式过滤：跳过类型签名中的符号引用
 		// 特征：调用无外围函数（归属到文件节点）+ 同一文件内存在同名函数定义且行号接近
-		if callerID == fileNode.ID && isNearDefinition(c.name, c.line, result) {
+		if callerID == em.FileID && isNearDefinition(c.name, c.line, em.Result) {
 			continue
 		}
-		result.AddEdge(&basetypes.Edge{
-			From: callerID, To: basetypes.MakeToNodeUNRESOLVED(c.name).ToNodeID(),
-			Kind: basetypes.EdgeCalls, SourceFile: filePath, Line: c.line,
-		})
+		em.AddCallUnresolved(callerID, basetypes.MakeToNodeUNRESOLVED(c.name), c.line)
 	}
 }
 
 // buildMemberOfFromRanges 根据行号区间为 tags 路径的成员节点建立 EdgeMemberOf 归属
 // 遍历已产出的所有定义节点，对 method/field 类型的成员，查找最近的容器（type/interface/package）建立归属边
 // 原理与 findEnclosingFunc 一致：通过行号区间匹配确定嵌套关系
-func buildMemberOfFromRanges(result *basetypes.ExtractionResult) {
-	if result == nil {
+func buildMemberOfFromRanges(em *basetypes.NodeEmitter) {
+	if em == nil || em.Result == nil {
 		return
 	}
 	// 收集容器节点（type/interface/package）的行号区间
@@ -126,7 +122,7 @@ func buildMemberOfFromRanges(result *basetypes.ExtractionResult) {
 		endLine   int
 	}
 	var containers []containerRange
-	for _, n := range result.Nodes {
+	for _, n := range em.Result.Nodes {
 		if n == nil {
 			continue
 		}
@@ -144,7 +140,7 @@ func buildMemberOfFromRanges(result *basetypes.ExtractionResult) {
 	}
 
 	// 为 method/field 查找最近的容器
-	for _, n := range result.Nodes {
+	for _, n := range em.Result.Nodes {
 		if n == nil {
 			continue
 		}
@@ -167,11 +163,7 @@ func buildMemberOfFromRanges(result *basetypes.ExtractionResult) {
 		if best == nil {
 			continue
 		}
-		result.AddEdge(&basetypes.Edge{
-			From: n.ID, To: *best,
-			Kind: basetypes.EdgeMemberOf, SourceFile: n.FilePath,
-			Line: n.StartLine,
-		})
+		em.AddMemberOfEdge(n.ID, *best, n.StartLine)
 	}
 }
 
@@ -232,14 +224,10 @@ func mapDefinitionKind(capName string) basetypes.NodeKind {
 // 同时被 tags.scm 解析、纯遍历解析共用
 // 能力：过滤空名称、节点去重、生成符号节点 + 文件→符号的定义边
 func emitDefinition(
-	filePath string,
-	fileNode *basetypes.Node,
-	language string,
+	em *basetypes.NodeEmitter,
 	kind basetypes.NodeKind,
 	nameCap *prequery.CapturedNode,
 	bodyCap *prequery.CapturedNode,
-	seen map[string]bool,
-	result *basetypes.ExtractionResult,
 ) {
 	name := strings.TrimSpace(nameCap.Text)
 	if name == "" || kind == "" {
@@ -255,19 +243,10 @@ func emitDefinition(
 		endLine = nameCap.EndLine + 1
 	}
 
-	id := basetypes.BuildNodeID(filePath, startLine, 0, kind, name)
-	if seen[id] {
+	id := basetypes.BuildNodeID(em.FilePath, startLine, 0, kind, name)
+	if !em.TryAddID(id) {
 		return
 	}
-	seen[id] = true
 
-	result.AddNode(&basetypes.Node{
-		ID: id, Kind: kind, Name: name,
-		FilePath: filePath, StartLine: startLine, EndLine: endLine,
-		Language: language,
-	})
-	result.AddEdge(&basetypes.Edge{
-		From: fileNode.ID, To: id, Kind: basetypes.EdgeDefines,
-		SourceFile: filePath, Line: startLine,
-	})
+	em.AddNodeAndDefines(kind, name, startLine, 0, endLine, 0, "", nil, nil)
 }

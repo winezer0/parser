@@ -12,6 +12,7 @@ import (
 	"unsafe"
 
 	"github.com/winezer0/parser/basetypes"
+	"github.com/winezer0/parser/pipeline"
 	"github.com/winezer0/parser/prequery"
 	sitter "github.com/winezer0/parser/tsitter"
 )
@@ -22,10 +23,10 @@ type GetLanguageFn func() unsafe.Pointer
 
 // GetQueryFn 读取语法库内置 .scm 查询脚本的函数类型
 // 说明：
-// 1. forest 语法库通常附带 tags / highlights / locals / folds 等 scm 规则文件
-// 2. 当前仅加载并使用 tags.scm（符号提取规则）
-// 3. opts：forest 内部偏好标识（Nvim优先/原生优先等），可传空
-// 4. 语法库无查询脚本时，该函数可传 nil
+//  1. forest 语法库通常附带 tags / highlights / locals / folds 等 scm 规则文件
+//  2. 当前仅加载并使用 tags.scm（符号提取规则）
+//  3. opts：forest 内部偏好标识（Nvim优先/原生优先等），可传空
+//  4. 语法库无查询脚本时，该函数可传 nil
 type GetQueryFn func(kind string, opts ...byte) []byte
 
 // Extractor 基于 forest 生态的通用解析提取器（单个语言对应一个实例）
@@ -91,54 +92,32 @@ func (e *Extractor) init() error {
 }
 
 // Extract 核心解析方法：解析文件源码并生成图节点、关联边
-// 解析产出：
-// 1. 固定生成 1 个文件根节点
-// 2. 识别定义项：函数、方法、类型、接口、变量、常量、字段、模块 → 生成对应节点
-// 3. 基础边：文件节点 → 所有定义节点（定义关系 EdgeDefines）
-// 4. 有 tags.scm 时：额外提取调用关系 EdgeCalls
-// 5. 导入边：始终扫描 AST 中的导入声明节点生成 EdgeImports + EdgeContains
+// 内部委托给 LightweightPipeline，它负责：
+//   - 语法解析 + 文件节点创建 + NodeEmitter 初始化
+//   - 调用森林的提取回调（tags.scm 或 walker 路径 + 导入扫描）
+//   - FillPkgNames 后处理
 func (e *Extractor) Extract(filePath string, src []byte) (*basetypes.ExtractionResult, error) {
 	if err := e.init(); err != nil {
 		return nil, err
 	}
 
-	tree, err := prequery.ParseFile(src, e.lang)
-	if err != nil {
-		return nil, err
-	}
-	defer tree.Close()
+	lp := pipeline.NewLightweightPipeline(e.language, e.extensions, e.lang, func(root *sitter.Node, src []byte, em *basetypes.NodeEmitter) error {
+		if e.tagsQ != nil {
+			e.extractByTags(root, src, em)
+		} else {
+			e.extractByWalker(root, src, em)
+		}
+		e.extractImports(root, src, em)
+		return nil
+	})
 
-	root := tree.RootNode()
-	result := &basetypes.ExtractionResult{}
-
-	fileNode := &basetypes.Node{
-		ID:        filePath,
-		Kind:      basetypes.KindFile,
-		Name:      filePath,
-		FilePath:  filePath,
-		StartLine: 1,
-		EndLine:   int(root.EndPoint().Row) + 1,
-		Language:  e.language,
-	}
-	result.AddNode(fileNode)
-
-	if e.tagsQ != nil {
-		e.extractByTags(root, src, filePath, fileNode, result)
-	} else {
-		e.extractByWalker(root, src, filePath, fileNode, result)
-	}
-
-	// 补充扫描：查找导入声明（兼容 tags/walker 两条路径）
-	// 即使 tags.scm 未捕获导入，也能确保 EdgeImports + EdgeContains 产出
-	e.extractImports(root, src, filePath, fileNode, result)
-
-	return result, nil
+	return lp.Extract(filePath, src)
 }
 
 // extractImports 补充扫描 AST 中的导入声明，生成 EdgeImports + EdgeContains
 // 独立于 extractByTags/extractByWalker，确保无论哪种路径都能捕获导入关系
 func (e *Extractor) extractImports(
-	root *sitter.Node, src []byte, filePath string, fileNode *basetypes.Node, result *basetypes.ExtractionResult,
+	root *sitter.Node, src []byte, em *basetypes.NodeEmitter,
 ) {
 	var walk func(n *sitter.Node)
 	walk = func(n *sitter.Node) {
@@ -147,7 +126,7 @@ func (e *Extractor) extractImports(
 		}
 		if classifyKind(e.language, n.Type()) == basetypes.KindImport {
 			if importPath := extractImportPathWalker(n, src); importPath != "" {
-				emitImportEdgeWalker(filePath, fileNode, importPath, n, result)
+				emitImportEdgeWalker(em, importPath, n)
 			}
 			return
 		}

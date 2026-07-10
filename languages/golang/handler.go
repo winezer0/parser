@@ -70,7 +70,7 @@ func (h *GoHandler) Grammar() *tsitter.Language { return golang.GetLanguage() }
 // 实现 NodeHandler 接口，Pipeline 已准备好 AST + Emitter + Ctx
 func (h *GoHandler) ExtractNodes(root *tsitter.Node, src []byte, em *basetypes.NodeEmitter, ctx *basetypes.HandlerCtx) {
 	// 提取包名
-	em.PkgName = GetPackageName(root, src)
+	em.PkgName = langutils.DerivePackageName(em.FilePath, em.Language, root, src)
 	imports := make(map[string]string)
 	wfAlias := goWorkflowReceiverAlias(root, src)
 	tenv := make(typeEnv)
@@ -96,26 +96,17 @@ func (h *GoHandler) ExtractNodes(root *tsitter.Node, src []byte, em *basetypes.N
 		}
 	}
 
-	// 将后处理所需状态存入 ctx
-	ctx.Set(goParamsKey, paramsByFunc)
-	ctx.Set(goParamNamesKey, paramNamesByFunc)
-	ctx.Set(goImportsKey, imports)
-	ctx.Set(goTenvKey, tenv)
-	ctx.Set(goStateKey, state)
-	ctx.Set(goRecvNameKey, recvNameByID)
-	ctx.Set(goRecvTypeKey, recvTypeByID)
+	// 将后处理所需状态存入 ctx（全部以指针形式存储，与 GetTyped 泛型接口兼容）
+	ctx.Set(goParamsKey, &paramsByFunc)
+	ctx.Set(goParamNamesKey, &paramNamesByFunc)
+	ctx.Set(goImportsKey, &imports)
+	ctx.Set(goTenvKey, &tenv)
+	ctx.Set(goStateKey, state) // *goQueryState，已是指针
+	ctx.Set(goRecvNameKey, &recvNameByID)
+	ctx.Set(goRecvTypeKey, &recvTypeByID)
 
 	// 为直接构造的节点补充 PkgName 和 QualName
-	if em.PkgName != "" {
-		for _, n := range em.Result.Nodes {
-			if n.PkgName == "" {
-				n.PkgName = em.PkgName
-			}
-			if n.QualName == "" {
-				n.UpdateQualName(n.Name, n.Kind)
-			}
-		}
-	}
+	langutils.FillPkgNames(em)
 }
 
 // ProcessDataflow 处理数据流后处理：类型引用、值引用、写入边、数据流分析等
@@ -124,10 +115,11 @@ func (h *GoHandler) ExtractNodes(root *tsitter.Node, src []byte, em *basetypes.N
 // 实现 DataflowProcessor 接口
 func (h *GoHandler) ProcessDataflow(root *tsitter.Node, src []byte, em *basetypes.NodeEmitter, ctx *basetypes.HandlerCtx) {
 	state, _ := basetypes.GetTyped[goQueryState](ctx, goStateKey)
-	tenv := ctx.Get(goTenvKey).(typeEnv)
-	paramsByFunc := ctx.Get(goParamsKey).(map[string]typeEnv)
-	paramNamesByFunc := ctx.Get(goParamNamesKey).(map[string]map[string]bool)
-	imports := ctx.Get(goImportsKey).(map[string]string)
+	tenvPtr, _ := basetypes.GetTyped[typeEnv](ctx, goTenvKey)
+	paramsByFuncPtr, _ := basetypes.GetTyped[map[string]typeEnv](ctx, goParamsKey)
+	paramNamesByFuncPtr, _ := basetypes.GetTyped[map[string]map[string]bool](ctx, goParamNamesKey)
+	importsPtr, _ := basetypes.GetTyped[map[string]string](ctx, goImportsKey)
+	tenv, paramsByFunc, paramNamesByFunc, imports := *tenvPtr, *paramsByFuncPtr, *paramNamesByFuncPtr, *importsPtr
 
 	funcRanges := langutils.BuildFuncRanges(em.Result)
 
@@ -258,7 +250,8 @@ func emitGoFuncDataflows(result *basetypes.ExtractionResult, root *tsitter.Node,
 // ProcessClosures 闭包捕获后处理：发射闭包节点、spawns 边、captures 边，并重写 ORM 表名覆盖
 // 实现 ClosureProcessor 接口
 func (h *GoHandler) ProcessClosures(root *tsitter.Node, src []byte, em *basetypes.NodeEmitter, ctx *basetypes.HandlerCtx) {
-	imports := ctx.Get(goImportsKey).(map[string]string)
+	importsPtr, _ := basetypes.GetTyped[map[string]string](ctx, goImportsKey)
+	imports := *importsPtr
 	for _, n := range em.Result.Nodes {
 		if n.Kind != basetypes.KindFunction && n.Kind != basetypes.KindMethod {
 			continue
@@ -276,21 +269,42 @@ func (h *GoHandler) ProcessClosures(root *tsitter.Node, src []byte, em *basetype
 	rewireORMTableNameOverrides(root, src, em.Result)
 }
 
-// ProcessFramework 框架语义检测：Gin 中间件链
+// ProcessFramework 统一框架语义检测（P2）
+// 含：Gin 中间件链、PubSub/Observability/Config/Flag/WebSocket 等长尾框架事件
 // 实现 FrameworkProcessor 接口
 func (h *GoHandler) ProcessFramework(root *tsitter.Node, src []byte, em *basetypes.NodeEmitter, ctx *basetypes.HandlerCtx) {
 	mineGinMiddleware(src, em)
+
+	state, _ := basetypes.GetTyped[goQueryState](ctx, goStateKey)
+	funcRanges := langutils.BuildFuncRanges(em.Result)
+	// 消息队列事件
+	emitGoPubsubEvents(state.pubsubEvents,
+		func(line int) string { return langutils.FindEnclosingFunc(funcRanges, line) }, em)
+	// 可观测性事件
+	emitGoObservabilityEvents(state.observabilityEvents,
+		func(line int) string { return langutils.FindEnclosingFunc(funcRanges, line) }, em)
+	// 配置键引用
+	emitGoConfigKeys(state.configEvents,
+		func(line int) string { return langutils.FindEnclosingFunc(funcRanges, line) }, em)
+	// 功能标志
+	emitGoFlagChecks(state.flagEvents,
+		func(line int) string { return langutils.FindEnclosingFunc(funcRanges, line) }, em)
+	// WebSocket 事件 + 升级边
+	emitGoWebSocketEvents(state.wsEvents,
+		func(line int) string { return langutils.FindEnclosingFunc(funcRanges, line) }, em)
+	emitGoWebSocketEdges(src, em)
 }
 
 // ProcessCalls 调用边发射：函数调用边、gRPC stubs
 // 实现 CallProcessor 接口
 func (h *GoHandler) ProcessCalls(root *tsitter.Node, src []byte, em *basetypes.NodeEmitter, ctx *basetypes.HandlerCtx) {
 	state, _ := basetypes.GetTyped[goQueryState](ctx, goStateKey)
-	tenv := ctx.Get(goTenvKey).(typeEnv)
-	paramsByFunc := ctx.Get(goParamsKey).(map[string]typeEnv)
-	paramNamesByFunc := ctx.Get(goParamNamesKey).(map[string]map[string]bool)
-	imports := ctx.Get(goImportsKey).(map[string]string)
-	recvNameByID := ctx.Get(goRecvNameKey).(map[string]string)
+	tenvPtr, _ := basetypes.GetTyped[typeEnv](ctx, goTenvKey)
+	paramsByFuncPtr, _ := basetypes.GetTyped[map[string]typeEnv](ctx, goParamsKey)
+	paramNamesByFuncPtr, _ := basetypes.GetTyped[map[string]map[string]bool](ctx, goParamNamesKey)
+	importsPtr, _ := basetypes.GetTyped[map[string]string](ctx, goImportsKey)
+	recvNameByIDPtr, _ := basetypes.GetTyped[map[string]string](ctx, goRecvNameKey)
+	tenv, paramsByFunc, paramNamesByFunc, imports, recvNameByID := *tenvPtr, *paramsByFuncPtr, *paramNamesByFuncPtr, *importsPtr, *recvNameByIDPtr
 
 	funcRanges := langutils.BuildFuncRanges(em.Result)
 	lookupRecvType := func(callerID, name string) (string, bool) {
@@ -329,48 +343,13 @@ func (h *GoHandler) ProcessCalls(root *tsitter.Node, src []byte, em *basetypes.N
 // 实现 SQLProcessor 接口
 func (h *GoHandler) ProcessSQL(root *tsitter.Node, src []byte, em *basetypes.NodeEmitter, ctx *basetypes.HandlerCtx) {
 	state, _ := basetypes.GetTyped[goQueryState](ctx, goStateKey)
-	imports := ctx.Get(goImportsKey).(map[string]string)
+	importsPtr, _ := basetypes.GetTyped[map[string]string](ctx, goImportsKey)
+	imports := *importsPtr
 	funcRanges := langutils.BuildFuncRanges(em.Result)
 	dialect := inferGoSQLDialect(imports)
 	emitGoSQLEvents(state.sqlEvents, dialect,
 		func(line int) string { return langutils.FindEnclosingFunc(funcRanges, line) }, em)
 	emitGoSQLCallsiteEdges(src,
-		func(line int) string { return langutils.FindEnclosingFunc(funcRanges, line) }, em)
-}
-
-// ProcessConfigKeys 配置键引用检测
-// 实现 ConfigProcessor 接口
-func (h *GoHandler) ProcessConfigKeys(root *tsitter.Node, src []byte, em *basetypes.NodeEmitter, ctx *basetypes.HandlerCtx) {
-	state, _ := basetypes.GetTyped[goQueryState](ctx, goStateKey)
-	funcRanges := langutils.BuildFuncRanges(em.Result)
-	emitGoConfigKeys(state.configEvents,
-		func(line int) string { return langutils.FindEnclosingFunc(funcRanges, line) }, em)
-}
-
-// ProcessObservability 可观测性事件检测
-// 实现 ObservabilityProcessor 接口
-func (h *GoHandler) ProcessObservability(root *tsitter.Node, src []byte, em *basetypes.NodeEmitter, ctx *basetypes.HandlerCtx) {
-	state, _ := basetypes.GetTyped[goQueryState](ctx, goStateKey)
-	funcRanges := langutils.BuildFuncRanges(em.Result)
-	emitGoObservabilityEvents(state.observabilityEvents,
-		func(line int) string { return langutils.FindEnclosingFunc(funcRanges, line) }, em)
-}
-
-// ProcessPubSub 消息队列事件检测
-// 实现 PubSubProcessor 接口
-func (h *GoHandler) ProcessPubSub(root *tsitter.Node, src []byte, em *basetypes.NodeEmitter, ctx *basetypes.HandlerCtx) {
-	state, _ := basetypes.GetTyped[goQueryState](ctx, goStateKey)
-	funcRanges := langutils.BuildFuncRanges(em.Result)
-	emitGoPubsubEvents(state.pubsubEvents,
-		func(line int) string { return langutils.FindEnclosingFunc(funcRanges, line) }, em)
-}
-
-// ProcessFlags 功能标志检测
-// 实现 FlagProcessor 接口
-func (h *GoHandler) ProcessFlags(root *tsitter.Node, src []byte, em *basetypes.NodeEmitter, ctx *basetypes.HandlerCtx) {
-	state, _ := basetypes.GetTyped[goQueryState](ctx, goStateKey)
-	funcRanges := langutils.BuildFuncRanges(em.Result)
-	emitGoFlagChecks(state.flagEvents,
 		func(line int) string { return langutils.FindEnclosingFunc(funcRanges, line) }, em)
 }
 
@@ -381,14 +360,4 @@ func (h *GoHandler) ProcessRoutes(root *tsitter.Node, src []byte, em *basetypes.
 	funcRanges := langutils.BuildFuncRanges(em.Result)
 	emitGoGinRoutes(state.ginEvents,
 		func(line int) string { return langutils.FindEnclosingFunc(funcRanges, line) }, em)
-}
-
-// ProcessWebSocket WebSocket 事件检测 + 升级边扫描
-// 实现 WebSocketProcessor 接口
-func (h *GoHandler) ProcessWebSocket(root *tsitter.Node, src []byte, em *basetypes.NodeEmitter, ctx *basetypes.HandlerCtx) {
-	state, _ := basetypes.GetTyped[goQueryState](ctx, goStateKey)
-	funcRanges := langutils.BuildFuncRanges(em.Result)
-	emitGoWebSocketEvents(state.wsEvents,
-		func(line int) string { return langutils.FindEnclosingFunc(funcRanges, line) }, em)
-	emitGoWebSocketEdges(src, em)
 }

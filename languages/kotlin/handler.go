@@ -5,6 +5,7 @@ import (
 	"unicode"
 
 	"github.com/winezer0/parser/basetypes"
+	"github.com/winezer0/parser/languages/langutils"
 	"github.com/winezer0/parser/prequery"
 	"github.com/winezer0/parser/tsitter"
 	"github.com/winezer0/parser/tsitter/kotlin"
@@ -45,7 +46,7 @@ func (h *KtHandler) Grammar() *tsitter.Language { return kotlin.GetLanguage() }
 
 // ExtractNodes 从 Kotlin 源文件中提取图节点和边
 func (h *KtHandler) ExtractNodes(root *tsitter.Node, src []byte, em *basetypes.NodeEmitter, ctx *basetypes.HandlerCtx) {
-	em.PkgName = kotlinPackageName(root, src)
+	em.PkgName = langutils.DerivePackageName(em.FilePath, em.Language, root, src)
 	annotationSeen := make(map[string]bool)
 	tenv := make(typeEnv)
 	aliases := make(kotlinAliasMap)

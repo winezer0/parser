@@ -4,11 +4,12 @@ import (
 	"testing"
 
 	"github.com/winezer0/parser/basetypes"
+	"github.com/winezer0/parser/languages/langutils"
 	"github.com/winezer0/parser/prequery"
 	"github.com/winezer0/parser/tsitter/golang"
 )
 
-func TestGetPackageName(t *testing.T) {
+func TestDeriveGoPackageName(t *testing.T) {
 	src := []byte(`package main
 func hello() string { return "world" }
 `)
@@ -29,9 +30,9 @@ func hello() string { return "world" }
 			t.Logf("child[%d] type=%s", i, child.Type())
 		}
 	}
-	pkgName := GetPackageName(root, src)
+	pkgName := langutils.DerivePackageName("test.go", basetypes.LanguageGo, root, src)
 	if pkgName != "main" {
-		t.Errorf("GetPackageName = %q, want %q", pkgName, "main")
+		t.Errorf("DerivePackageName = %q, want %q", pkgName, "main")
 	}
 }
 

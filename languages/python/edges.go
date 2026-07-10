@@ -32,9 +32,6 @@ func resolveCallEdges(
 		if callerID == "" {
 			continue
 		}
-		if c.isAttr {
-			detectPyPubsubCall(c.expr, c.name, c.src, filePath, c.line, result, callerID, importPaths(imports))
-		}
 		switch {
 		case c.isDynamic:
 			resolveDynamicCall(callerID, c, filePath, result)

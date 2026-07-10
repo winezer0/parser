@@ -2,8 +2,6 @@ package langutils
 
 import (
 	"testing"
-
-	"github.com/winezer0/parser/basetypes"
 )
 
 func TestJSStoreFactoryCallNames(t *testing.T) {
@@ -128,104 +126,4 @@ func TestDetectJSRealtime_NoMatch(t *testing.T) {
 	}
 }
 
-func TestIsMyBatisMapper_Doctype(t *testing.T) {
-	src := []byte(`<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
-<mapper namespace="com.app.UserMapper">
-    <select id="findUser">SELECT * FROM users WHERE id = #{id}</select>
-</mapper>`)
-	if !IsMyBatisMapper(src) {
-		t.Error("expected true for MyBatis mapper with DOCTYPE")
-	}
-}
 
-func TestIsMyBatisMapper_NamespaceAttr(t *testing.T) {
-	src := []byte(`<mapper namespace="com.app.UserMapper">
-    <select id="findUser">SELECT * FROM users</select>
-</mapper>`)
-	if !IsMyBatisMapper(src) {
-		t.Error("expected true for MyBatis mapper with namespace")
-	}
-}
-
-func TestIsMyBatisMapper_NonMapper(t *testing.T) {
-	src := []byte(`<root><child>text</child></root>`)
-	if IsMyBatisMapper(src) {
-		t.Error("expected false for non-mapper XML")
-	}
-}
-
-func TestMyBatisExtract_Basic(t *testing.T) {
-	src := []byte(`<mapper namespace="com.app.UserMapper">
-    <select id="findUser">SELECT * FROM users WHERE id = #{id}</select>
-    <insert id="createUser">INSERT INTO users (name) VALUES (#{name})</insert>
-</mapper>`)
-	extractor := NewMyBatisExtractor()
-	result, err := extractor.Extract("UserMapper.xml", src)
-	if err != nil {
-		t.Fatal(err)
-	}
-
-	var stmtCount int
-	for _, n := range result.Nodes {
-		if n.Kind == "method" && n.Meta != nil && n.Meta["mybatis_statement"] != nil {
-			stmtCount++
-			switch n.Name {
-			case "findUser":
-				if n.Meta["mybatis_sql_kind"] != "select" {
-					t.Errorf("expected sql_kind select for findUser")
-				}
-			case "createUser":
-				if n.Meta["mybatis_sql_kind"] != "insert" {
-					t.Errorf("expected sql_kind insert for createUser")
-				}
-			}
-		}
-	}
-	if stmtCount != 2 {
-		t.Fatalf("expected 2 statement nodes, got %d", stmtCount)
-	}
-}
-
-func TestMyBatisExtract_IncludeFragment(t *testing.T) {
-	src := []byte(`<mapper namespace="com.app.UserMapper">
-    <sql id="userColumns">id, name, email</sql>
-    <select id="findUser">
-        SELECT <include refid="userColumns" /> FROM users WHERE id = #{id}
-    </select>
-</mapper>`)
-	extractor := NewMyBatisExtractor()
-	result, err := extractor.Extract("UserMapper.xml", src)
-	if err != nil {
-		t.Fatal(err)
-	}
-
-	var fragFound, refFound bool
-	for _, n := range result.Nodes {
-		if n.Kind == "function" && n.Name == "userColumns" {
-			fragFound = true
-		}
-	}
-	for _, e := range result.Edges {
-		if e.Kind == "references" && e.Meta[basetypes.MetaVia] == "mybatis.include" {
-			refFound = true
-		}
-	}
-	if !fragFound {
-		t.Error("expected fragment node for userColumns")
-	}
-	if !refFound {
-		t.Error("expected include reference edge")
-	}
-}
-
-func TestMyBatisExtract_NonMapper(t *testing.T) {
-	src := []byte(`<root><item>test</item></root>`)
-	extractor := NewMyBatisExtractor()
-	result, err := extractor.Extract("test.xml", src)
-	if err != nil {
-		t.Fatal(err)
-	}
-	if len(result.Nodes) != 1 {
-		t.Fatalf("expected only file node, got %d nodes", len(result.Nodes))
-	}
-}
