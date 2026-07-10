@@ -29,9 +29,6 @@ type ToNode struct {
 	// === 参数数量 ===
 	ArgCount *int `json:"arg_count,omitempty"` // 调用实参数量或声明形参数量
 
-	// === 所有者 ===
-	OwnerID string `json:"owner_id,omitempty"` // 所有者符号 ID（local/param 的作用域函数）
-
 	// === 位置下标（参数等用）===
 	PosIndex int `json:"pos_index,omitempty"` // 位置下标（param 节点参数位置）
 

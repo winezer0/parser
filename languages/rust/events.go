@@ -34,13 +34,13 @@ func extractRustFirstStringArg(node *sitter.Node, src []byte) string {
 	return ""
 }
 
-func emitRustTracingEvents(em *basetypes.NodeEmitter, matches []tracingMatch) {
+func (h *RustHandler) emitRustTracingEvents(em *basetypes.NodeEmitter, matches []tracingMatch) {
 	filePath := em.FilePath
 	result := em.Result
 	if len(matches) == 0 {
 		return
 	}
-	funcRanges := buildRustFuncRanges(result)
+	funcRanges := h.buildRustFuncRanges(result)
 	for _, m := range matches {
 		level, ok := rustTracingLevels[m.macroName]
 		if !ok {
@@ -78,13 +78,13 @@ var rustChannelMethods = map[string]string{
 	"try_recv": "listens",
 }
 
-func emitRustChannelEvents(em *basetypes.NodeEmitter, calls []rustDeferredCall) {
+func (h *RustHandler) emitRustChannelEvents(em *basetypes.NodeEmitter, calls []rustDeferredCall) {
 	filePath := em.FilePath
 	result := em.Result
 	if len(calls) == 0 {
 		return
 	}
-	funcRanges := buildRustFuncRanges(result)
+	funcRanges := h.buildRustFuncRanges(result)
 	for _, c := range calls {
 		role, ok := rustChannelMethods[c.name]
 		if !ok {
@@ -100,7 +100,7 @@ func emitRustChannelEvents(em *basetypes.NodeEmitter, calls []rustDeferredCall) 
 		}
 		eventID := basetypes.ToNode{NodeKind: basetypes.KindEvent, Name: c.name, QualName: channelName, PkgName: "channel", IsResolved: true}.ToNodeID()
 		kind := basetypes.KindEvent
-		if _, already := findNodeByID(result, eventID); !already {
+		if _, already := h.findNodeByID(result, eventID); !already {
 			node := &basetypes.Node{
 				ID: eventID, Kind: kind, Name: fmt.Sprintf("channel.%s", c.name),
 				FilePath: filePath, StartLine: c.line, EndLine: c.line,
@@ -122,7 +122,7 @@ func emitRustChannelEvents(em *basetypes.NodeEmitter, calls []rustDeferredCall) 
 	}
 }
 
-func findNodeByID(result *basetypes.ExtractionResult, id string) (*basetypes.Node, bool) {
+func (h *RustHandler) findNodeByID(result *basetypes.ExtractionResult, id string) (*basetypes.Node, bool) {
 	for _, n := range result.Nodes {
 		if n.ID == id {
 			return n, true

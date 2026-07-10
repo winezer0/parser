@@ -95,7 +95,7 @@ func detectGoConfigKey(callExpr *sitter.Node, receiver, method string, src []byt
 }
 
 // emitGoConfigKeys 将延迟的配置记录转换为 KindConfigKey 节点和边
-func emitGoConfigKeys(events []goConfigEvent, callerLookup func(line int) string, em *basetypes.NodeEmitter) {
+func (h *GoHandler) emitGoConfigKeys(events []goConfigEvent, callerLookup func(line int) string, em *basetypes.NodeEmitter) {
 	if len(events) == 0 {
 		return
 	}
@@ -141,6 +141,6 @@ func goConfigNodeID(source, key string) string {
 func (h *GoHandler) ProcessConfigKeys(root *sitter.Node, src []byte, em *basetypes.NodeEmitter, ctx *basetypes.HandlerCtx) {
 	state, _ := basetypes.GetTyped[goQueryState](ctx, goStateKey)
 	funcRanges := langutils.BuildFuncRanges(em.Result)
-	emitGoConfigKeys(state.configEvents,
+	h.emitGoConfigKeys(state.configEvents,
 		func(line int) string { return langutils.FindEnclosingFunc(funcRanges, line) }, em)
 }

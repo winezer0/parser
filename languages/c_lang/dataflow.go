@@ -42,7 +42,7 @@ type cFlowWalker struct {
 	emittedParams  map[string]struct{}
 }
 
-func emitCDataflow(root *sitter.Node, filePath string, src []byte, result *basetypes.ExtractionResult) {
+func (h *CHandler) emitCDataflow(root *sitter.Node, filePath string, src []byte, result *basetypes.ExtractionResult) {
 	if root == nil {
 		return
 	}
@@ -149,7 +149,7 @@ func (w *cFlowWalker) seedCParams(fn *sitter.Node) {
 		}
 		// 未找到 P0 创建的节点，则在此创建（兜底）
 		if paramID == "" {
-			paramID = basetypes.MakeToNodePARAM(w.ownerID, name, 0).ToNodeID()
+			paramID = basetypes.MakeToNodePARAM(name, 0).ToNodeID()
 			startLine := int(p.StartPoint().Row) + 1
 			node := &basetypes.Node{
 				ID: paramID, Kind: basetypes.KindParam, Name: name,

@@ -12,7 +12,7 @@ import (
 //   - meta.bound: raw constraint text (e.g. "~int | ~float64")
 //
 // Union constraints (e.g. [T ~int | ~float64]) emit one typed_as edge per type.
-func emitGoGenericParamNodes(ownerID string, declNode *sitter.Node, src []byte, em *basetypes.NodeEmitter, line int) {
+func (h *GoHandler) emitGoGenericParamNodes(ownerID string, declNode *sitter.Node, src []byte, em *basetypes.NodeEmitter, line int) {
 	if declNode == nil {
 		return
 	}

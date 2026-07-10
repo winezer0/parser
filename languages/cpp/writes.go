@@ -5,7 +5,7 @@ import (
 	sitter "github.com/winezer0/parser/tsitter"
 )
 
-func emitCppWrites(em *basetypes.NodeEmitter, root *sitter.Node, src []byte, nsMap cppNamespaceMap) {
+func (h *CppHandler) emitCppWrites(em *basetypes.NodeEmitter, root *sitter.Node, src []byte, nsMap cppNamespaceMap) {
 	filePath := em.FilePath
 	result := em.Result
 	if root == nil {
@@ -13,9 +13,9 @@ func emitCppWrites(em *basetypes.NodeEmitter, root *sitter.Node, src []byte, nsM
 	}
 	funcRanges := buildFuncRanges(result)
 	tenv := buildCppLocalTypeEnvs(root, src, funcRanges)
-	typeIndex := buildCppTypeIndex(result, nsMap)
-	methodIndex := buildCppMethodIndex(result)
-	fieldIndex := buildCppFieldIndex(result)
+	typeIndex := h.buildCppTypeIndex(result, nsMap)
+	methodIndex := h.buildCppMethodIndex(result)
+	fieldIndex := h.buildCppFieldIndex(result)
 	walkCppFieldExpressions(root, func(node *sitter.Node) {
 		if !cppIsWritableMemberAccess(node) {
 			return
@@ -62,7 +62,7 @@ type cppFieldInfo struct {
 	fieldType string
 }
 
-func buildCppFieldIndex(result *basetypes.ExtractionResult) map[string]cppFieldInfo {
+func (h *CppHandler) buildCppFieldIndex(result *basetypes.ExtractionResult) map[string]cppFieldInfo {
 	index := make(map[string]cppFieldInfo)
 	for _, node := range result.Nodes {
 		if node == nil || node.Kind != basetypes.KindField {

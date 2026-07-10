@@ -21,7 +21,7 @@ func walkJSNodes(node *sitter.Node, fn func(*sitter.Node) bool) {
 }
 
 // emitJSClosureNodes 遍历函数体中的 arrow_function 闭包，发射 KindClosure + EdgeMemberOf
-func emitJSClosureNodes(ownerID string, ownerStartLine int, body *sitter.Node, src []byte, filePath string, result *basetypes.ExtractionResult) {
+func (h *JSHandler) emitJSClosureNodes(ownerID string, ownerStartLine int, body *sitter.Node, src []byte, filePath string, result *basetypes.ExtractionResult) {
 	if body == nil {
 		return
 	}

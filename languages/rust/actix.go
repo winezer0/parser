@@ -8,10 +8,10 @@ import (
 )
 
 // emitActixEdges 扫描 Rust 源码中的 Actix-web 框架语义
-func emitActixEdges(root *sitter.Node, src []byte, em *basetypes.NodeEmitter) {
+func (h *RustHandler) emitActixEdges(root *sitter.Node, src []byte, em *basetypes.NodeEmitter) {
 	filePath := em.FilePath
 	result := em.Result
-	funcRanges := buildRustFuncRanges(result)
+	funcRanges := h.buildRustFuncRanges(result)
 	hasActixImport := false
 
 	walkRustNodes(root, func(n *sitter.Node) bool {
@@ -29,10 +29,10 @@ func emitActixEdges(root *sitter.Node, src []byte, em *basetypes.NodeEmitter) {
 	}
 	walkRustNodes(root, func(n *sitter.Node) bool {
 		if n.Type() == "attribute_item" {
-			emitActixRouteAttr(n, src, filePath, result, funcRanges)
+			h.emitActixRouteAttr(n, src, filePath, result, funcRanges)
 		}
 		if n.Type() == "call_expression" {
-			emitActixServerRun(n, src, filePath, result, funcRanges)
+			h.emitActixServerRun(n, src, filePath, result, funcRanges)
 		}
 		return true
 	})
@@ -46,7 +46,7 @@ var actixRouteAttrs = map[string]string{
 	"patch":  "PATCH",
 }
 
-func emitActixRouteAttr(node *sitter.Node, src []byte, filePath string, result *basetypes.ExtractionResult, funcRanges []rustFuncRange) {
+func (h *RustHandler) emitActixRouteAttr(node *sitter.Node, src []byte, filePath string, result *basetypes.ExtractionResult, funcRanges []rustFuncRange) {
 	text := node.Content(src)
 	text = strings.TrimPrefix(text, "#[")
 	text = strings.TrimSuffix(text, "]")
@@ -80,7 +80,7 @@ func emitActixRouteAttr(node *sitter.Node, src []byte, filePath string, result *
 	result.AddEdge(edge)
 }
 
-func emitActixServerRun(node *sitter.Node, src []byte, filePath string, result *basetypes.ExtractionResult, funcRanges []rustFuncRange) {
+func (h *RustHandler) emitActixServerRun(node *sitter.Node, src []byte, filePath string, result *basetypes.ExtractionResult, funcRanges []rustFuncRange) {
 	function := node.ChildByFieldName("function")
 	if function == nil {
 		return

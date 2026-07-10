@@ -31,8 +31,8 @@ func (h *PhpHandler) extractInterface(node *sitter.Node, src []byte, em *basetyp
 	meta := map[string]any{basetypes.MetaVisibility: "public"}
 	id := em.AddNodeAndDefines(basetypes.KindInterface, name, int(node.StartPoint().Row)+1, int(node.StartPoint().Column), int(node.EndPoint().Row)+1, int(node.EndPoint().Column), "", meta, nil)
 	attrs := collectPHPAttributes(node, src)
-	emitPHPAttributeEdges(attrs, id, em.FilePath, em.Result)
-	emitPHPAttributeSemanticEdges(attrs, id, em.FilePath, em.Result)
+	h.emitPHPAttributeEdges(attrs, id, em.FilePath, em.Result)
+	h.emitPHPAttributeSemanticEdges(attrs, id, em.FilePath, em.Result)
 }
 
 // extractTrait 提取 trait

@@ -9,7 +9,7 @@ import (
 
 // emitGoStructFields 遍历 struct_type 节点的 field_declaration 列表
 // 并为每个声明的字段发射一个 KindField 节点
-func emitGoStructFields(structNode *sitter.Node, src []byte, ownerID, ownerName, fileID string, em *basetypes.NodeEmitter) {
+func (h *GoHandler) emitGoStructFields(structNode *sitter.Node, src []byte, ownerID, ownerName, fileID string, em *basetypes.NodeEmitter) {
 	if structNode == nil {
 		return
 	}
@@ -53,13 +53,13 @@ func emitGoStructFields(structNode *sitter.Node, src []byte, ownerID, ownerName,
 		}
 		if len(nameNodes) > 0 {
 			for _, nm := range nameNodes {
-				emitGoFieldNode(decl, nm, nm.Content(src), fieldType, ownerID, ownerName, fileID, src, em)
+				h.emitGoFieldNode(decl, nm, nm.Content(src), fieldType, ownerID, ownerName, fileID, src, em)
 			}
 			continue
 		}
 		if typeNode != nil {
 			if fieldName := embeddedFieldName(typeNode, src); fieldName != "" {
-				emitGoFieldNode(decl, typeNode, fieldName, fieldType, ownerID, ownerName, fileID, src, em)
+				h.emitGoFieldNode(decl, typeNode, fieldName, fieldType, ownerID, ownerName, fileID, src, em)
 				if target := canonicalizeGoTypeRef(fieldType); target != "" {
 					var toNode basetypes.ToNode
 					if existingID := em.FindNodeID(basetypes.KindType, target); existingID != "" {
@@ -77,7 +77,7 @@ func emitGoStructFields(structNode *sitter.Node, src []byte, ownerID, ownerName,
 }
 
 // emitGoFieldNode 发射单个字段节点
-func emitGoFieldNode(decl, anchor *sitter.Node, fieldName, fieldType, ownerID, ownerName, fileID string, src []byte, em *basetypes.NodeEmitter) {
+func (h *GoHandler) emitGoFieldNode(decl, anchor *sitter.Node, fieldName, fieldType, ownerID, ownerName, fileID string, src []byte, em *basetypes.NodeEmitter) {
 	startLine := int(anchor.StartPoint().Row) + 1
 	endLine := int(decl.EndPoint().Row) + 1
 	id := basetypes.BuildNodeID(em.FilePath, startLine, 0, basetypes.KindField, ownerName+"."+fieldName, em.PkgName, ownerName, nil)

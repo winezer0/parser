@@ -286,7 +286,7 @@ func (w *csFlowWalker) emitValueFlow(fromID, toID string, line int) {
 }
 
 func csLocalNodeID(ownerID, name string, line, ownerStartLine int) string {
-	return basetypes.MakeToNodeLOCAL(ownerID, name, line, ownerStartLine).ToNodeID()
+	return basetypes.MakeToNodeLOCAL(name, line, ownerStartLine).ToNodeID()
 }
 
 func (w *csFlowWalker) handleReturnsToExpr(node *sitter.Node, localID string, line int) {

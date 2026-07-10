@@ -60,7 +60,7 @@ func detectGoGinRoute(callExpr *sitter.Node, receiver, method string, src []byte
 
 // emitGoGinRoutes 发射 Gin 路由事件节点
 // 每个 HTTP 方法+路径组合生成独立节点，节点 ID 使用标准 ToNode 编码格式
-func emitGoGinRoutes(events []goGinEvent, callerLookup func(line int) string, em *basetypes.NodeEmitter) {
+func (h *GoHandler) emitGoGinRoutes(events []goGinEvent, callerLookup func(line int) string, em *basetypes.NodeEmitter) {
 	if len(events) == 0 {
 		return
 	}
@@ -103,7 +103,7 @@ func emitGoGinRoutes(events []goGinEvent, callerLookup func(line int) string, em
 }
 
 // mineGinMiddleware 扫描源码标记 Gin 中间件链分发器和路由注册
-func mineGinMiddleware(src []byte, em *basetypes.NodeEmitter) {
+func (h *GoHandler) mineGinMiddleware(src []byte, em *basetypes.NodeEmitter) {
 	hasDispatch := ginDispatchRe.Match(src)
 	hasRegister := ginRegisterRe.Match(src)
 	if !hasDispatch && !hasRegister {

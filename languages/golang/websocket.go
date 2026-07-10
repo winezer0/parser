@@ -47,7 +47,7 @@ func detectGoWebSocket(callExpr *sitter.Node, receiver, method string, src []byt
 }
 
 // emitGoWebSocketEvents 发射 WebSocket 事件节点
-func emitGoWebSocketEvents(events []goGinEvent, callerLookup func(line int) string, em *basetypes.NodeEmitter) {
+func (h *GoHandler) emitGoWebSocketEvents(events []goGinEvent, callerLookup func(line int) string, em *basetypes.NodeEmitter) {
 	if len(events) == 0 {
 		return
 	}
@@ -81,13 +81,13 @@ func emitGoWebSocketEvents(events []goGinEvent, callerLookup func(line int) stri
 func (h *GoHandler) ProcessWebSocket(root *sitter.Node, src []byte, em *basetypes.NodeEmitter, ctx *basetypes.HandlerCtx) {
 	state, _ := basetypes.GetTyped[goQueryState](ctx, goStateKey)
 	funcRanges := langutils.BuildFuncRanges(em.Result)
-	emitGoWebSocketEvents(state.wsEvents,
+	h.emitGoWebSocketEvents(state.wsEvents,
 		func(line int) string { return langutils.FindEnclosingFunc(funcRanges, line) }, em)
-	emitGoWebSocketEdges(src, em)
+	h.emitGoWebSocketEdges(src, em)
 }
 
 // emitGoWebSocketEdges 扫描源码标记 WebSocket 升级处理器
-func emitGoWebSocketEdges(src []byte, em *basetypes.NodeEmitter) {
+func (h *GoHandler) emitGoWebSocketEdges(src []byte, em *basetypes.NodeEmitter) {
 	s := string(src)
 	if !strings.Contains(s, "websocket") && !strings.Contains(s, "gobwas/ws") {
 		return

@@ -62,7 +62,7 @@ func detectGoFlagCheck(callExpr *sitter.Node, method string, src []byte) (provid
 }
 
 // emitGoFlagChecks 发射功能标志节点和边
-func emitGoFlagChecks(events []goFlagEvent, callerLookup func(line int) string, em *basetypes.NodeEmitter) {
+func (h *GoHandler) emitGoFlagChecks(events []goFlagEvent, callerLookup func(line int) string, em *basetypes.NodeEmitter) {
 	if len(events) == 0 {
 		return
 	}
@@ -104,6 +104,6 @@ func goFlagNodeID(provider, name string) string {
 func (h *GoHandler) ProcessFlags(root *sitter.Node, src []byte, em *basetypes.NodeEmitter, ctx *basetypes.HandlerCtx) {
 	state, _ := basetypes.GetTyped[goQueryState](ctx, goStateKey)
 	funcRanges := langutils.BuildFuncRanges(em.Result)
-	emitGoFlagChecks(state.flagEvents,
+	h.emitGoFlagChecks(state.flagEvents,
 		func(line int) string { return langutils.FindEnclosingFunc(funcRanges, line) }, em)
 }

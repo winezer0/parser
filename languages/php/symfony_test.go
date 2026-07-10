@@ -33,7 +33,7 @@ class UserController
 		Name: "UserController.php", FilePath: "UserController.php",
 	}
 	result.AddNode(node)
-	emitSymfonyRoutes(tree.RootNode(), src, "UserController.php", result)
+	NewPhpHandler().emitSymfonyRoutes(tree.RootNode(), src, "UserController.php", result)
 
 	var count int
 	for _, e := range result.Edges {
@@ -67,7 +67,7 @@ class ApiController
 		Name: "ApiController.php", FilePath: "ApiController.php",
 	}
 	result.AddNode(node)
-	emitSymfonyRoutes(tree.RootNode(), src, "ApiController.php", result)
+	NewPhpHandler().emitSymfonyRoutes(tree.RootNode(), src, "ApiController.php", result)
 
 	var found bool
 	for _, e := range result.Edges {
@@ -102,7 +102,7 @@ class PlainController
 		Name: "PlainController.php", FilePath: "PlainController.php",
 	}
 	result.AddNode(node)
-	emitSymfonyRoutes(tree.RootNode(), src, "PlainController.php", result)
+	NewPhpHandler().emitSymfonyRoutes(tree.RootNode(), src, "PlainController.php", result)
 
 	for _, e := range result.Edges {
 		if e.Meta != nil && e.Meta[basetypes.MetaVia] == "symfony.route" {
@@ -130,7 +130,7 @@ class ProductController
 		Name: "ProductController.php", FilePath: "ProductController.php",
 	}
 	result.AddNode(node)
-	emitSymfonyRoutes(tree.RootNode(), src, "ProductController.php", result)
+	NewPhpHandler().emitSymfonyRoutes(tree.RootNode(), src, "ProductController.php", result)
 
 	var found bool
 	for _, e := range result.Edges {
@@ -167,7 +167,7 @@ class User
 		Name: "User.php", FilePath: "User.php",
 	}
 	result.AddNode(node)
-	emitSymfonyDoctrineEntities(tree.RootNode(), src, "User.php", result)
+	NewPhpHandler().emitSymfonyDoctrineEntities(tree.RootNode(), src, "User.php", result)
 
 	t.Logf("result nodes: %d", len(result.Nodes))
 	for _, n := range result.Nodes {
@@ -222,7 +222,7 @@ class BlogPost
 		Name: "BlogPost.php", FilePath: "BlogPost.php",
 	}
 	result.AddNode(node)
-	emitSymfonyDoctrineEntities(tree.RootNode(), src, "BlogPost.php", result)
+	NewPhpHandler().emitSymfonyDoctrineEntities(tree.RootNode(), src, "BlogPost.php", result)
 
 	var found bool
 	for _, n := range result.Nodes {
@@ -254,7 +254,7 @@ class NotAnEntity
 		Name: "NotAnEntity.php", FilePath: "NotAnEntity.php",
 	}
 	result.AddNode(node)
-	emitSymfonyDoctrineEntities(tree.RootNode(), src, "NotAnEntity.php", result)
+	NewPhpHandler().emitSymfonyDoctrineEntities(tree.RootNode(), src, "NotAnEntity.php", result)
 
 	for _, n := range result.Nodes {
 		if n.Kind == basetypes.KindTable {

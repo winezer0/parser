@@ -65,7 +65,7 @@ func (h *GoHandler) emitFunction(m prequery.QueryResult, em *basetypes.NodeEmitt
 	if tparams := goTypeParamNames(def.Node, src); len(tparams) > 0 {
 		node.Meta[basetypes.MetaTypeParams] = tparams
 	}
-	h.emitGoThrowsEdges(node, m.Captures["func.result"], em.FilePath, em.Result)
+	h.emitGoThrowsEdges(node, m.Captures["func.result"], em.FilePath, em)
 	h.emitGoFunctionShape(id, def.Node, m.Captures["func.params"], m.Captures["func.result"], src, em, def.StartLine+1, imports)
 }
 
@@ -144,7 +144,7 @@ func (h *GoHandler) emitMethod(m prequery.QueryResult, em *basetypes.NodeEmitter
 	if tparams := goTypeParamNames(def.Node, src); len(tparams) > 0 {
 		node.Meta[basetypes.MetaTypeParams] = tparams
 	}
-	h.emitGoThrowsEdges(node, m.Captures["method.result"], em.FilePath, em.Result)
+	h.emitGoThrowsEdges(node, m.Captures["method.result"], em.FilePath, em)
 	h.emitGoFunctionShape(id, def.Node, m.Captures["method.params"], m.Captures["method.result"],
 		src, em, def.StartLine+1, imports)
 }
@@ -188,7 +188,7 @@ func (h *GoHandler) emitTypeDecl(m prequery.QueryResult, em *basetypes.NodeEmitt
 	if typeSpecNode != nil {
 		if tparams := goTypeParamNames(typeSpecNode, src); len(tparams) > 0 {
 			node.Meta[basetypes.MetaTypeParams] = tparams
-			emitGoGenericParamNodes(id, typeSpecNode, src, em, def.StartLine+1)
+			h.emitGoGenericParamNodes(id, typeSpecNode, src, em, def.StartLine+1)
 		}
 	}
 	em.Result.AddNode(node)
@@ -197,8 +197,8 @@ func (h *GoHandler) emitTypeDecl(m prequery.QueryResult, em *basetypes.NodeEmitt
 	}
 	em.Result.AddEdge(edgeDefines)
 	if isStruct {
-		emitGoStructFields(body.Node, src, id, name, em.FileID, em)
-		detectGoORMModel(body.Node, src, id, name, em)
+		h.emitGoStructFields(body.Node, src, id, name, em.FileID, em)
+		h.detectGoORMModel(body.Node, src, id, name, em)
 	}
 	// 接口嵌入边（使用 ToNode）
 	if isInterface {
@@ -243,7 +243,7 @@ func (h *GoHandler) emitTypeAlias(m prequery.QueryResult, em *basetypes.NodeEmit
 	node.Meta[basetypes.MetaVisibility] = VisibilityByCase(name)
 	if tparams := goTypeParamNames(def.Node, src); len(tparams) > 0 {
 		node.Meta[basetypes.MetaTypeParams] = tparams
-		emitGoGenericParamNodes(id, def.Node, src, em, def.StartLine+1)
+		h.emitGoGenericParamNodes(id, def.Node, src, em, def.StartLine+1)
 	}
 	em.Result.AddNode(node)
 	edgeDefines := &basetypes.Edge{

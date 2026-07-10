@@ -128,7 +128,7 @@ func firstStringLiteralArg(callExpr *sitter.Node, src []byte) (string, bool) {
 }
 
 // emitGoStringEvents 发射字符串观察节点和边
-func emitGoStringEvents(events []goStringEvent, callerLookup func(line int) string, em *basetypes.NodeEmitter) {
+func (h *GoHandler) emitGoStringEvents(events []goStringEvent, callerLookup func(line int) string, em *basetypes.NodeEmitter) {
 	if len(events) == 0 {
 		return
 	}

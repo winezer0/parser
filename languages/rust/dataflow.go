@@ -26,7 +26,7 @@ type rsFlowWalker struct {
 	emittedParams  map[string]struct{}
 }
 
-func emitRsDataflow(em *basetypes.NodeEmitter, root *sitter.Node, src []byte) {
+func (h *RustHandler) emitRsDataflow(em *basetypes.NodeEmitter, root *sitter.Node, src []byte) {
 	filePath := em.FilePath
 	result := em.Result
 	if root == nil {
@@ -89,7 +89,7 @@ func (w *rsFlowWalker) seedRsParams(fn *sitter.Node) {
 		if name == "" {
 			continue
 		}
-		paramID := basetypes.MakeToNodePARAM(w.ownerID, name, 0).ToNodeID()
+		paramID := basetypes.MakeToNodePARAM(name, 0).ToNodeID()
 		if _, ok := w.emittedParams[paramID]; !ok {
 			w.emittedParams[paramID] = struct{}{}
 			node := &basetypes.Node{

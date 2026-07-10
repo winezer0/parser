@@ -47,7 +47,7 @@ func phpFuncBody(node *basetypes.Node, root *sitter.Node, src []byte) *sitter.No
 }
 
 // emitPhpClosureNodes 遍历函数/方法体，查找匿名函数与箭头函数并发射闭包节点与边
-func emitPhpClosureNodes(ownerID string, ownerStartLine int, body *sitter.Node, src []byte, filePath string, result *basetypes.ExtractionResult) {
+func (h *PhpHandler) emitPhpClosureNodes(ownerID string, ownerStartLine int, body *sitter.Node, src []byte, filePath string, result *basetypes.ExtractionResult) {
 	if body == nil {
 		return
 	}

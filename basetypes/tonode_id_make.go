@@ -20,9 +20,9 @@ func MakeToNodeFIELD(filePath, typeName, name, pkg string) ToNode {
 	return ToNode{NodeKind: KindField, FilePath: filePath, TypeName: typeName, Name: name, PkgName: pkg, IsResolved: true}
 }
 
-// MakeToNodePARAM 创建参数 ToNode（unresolved，通过 OwnerID 定位）
-func MakeToNodePARAM(ownerID string, name string, posIndex int) ToNode {
-	return ToNode{NodeKind: KindParam, OwnerID: ownerID, Name: name, PosIndex: posIndex, IsResolved: false}
+// MakeToNodePARAM 创建参数 ToNode（unresolved）
+func MakeToNodePARAM(name string, posIndex int) ToNode {
+	return ToNode{NodeKind: KindParam, Name: name, PosIndex: posIndex, IsResolved: false}
 }
 
 // MakeToNodeIMPORT 创建已解析的导入 ToNode
@@ -51,8 +51,8 @@ func MakeToNodeBUILTIN(language, name string) ToNode {
 }
 
 // MakeToNodeLOCAL 创建局部变量 ToNode（数据流）
-func MakeToNodeLOCAL(ownerID string, name string, startLine, scopeStart int) ToNode {
-	return ToNode{NodeKind: KindLocal, OwnerID: ownerID, Name: name, StartLine: startLine, ScopeStart: scopeStart, IsResolved: false}
+func MakeToNodeLOCAL(name string, startLine, scopeStart int) ToNode {
+	return ToNode{NodeKind: KindLocal, Name: name, StartLine: startLine, ScopeStart: scopeStart, IsResolved: false}
 }
 
 // MakeToNodeTPARAM 创建已解析的泛型参数 ToNode

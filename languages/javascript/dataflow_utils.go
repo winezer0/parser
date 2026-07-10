@@ -23,12 +23,12 @@ func jsParamName(node *sitter.Node, src []byte) string {
 	return ""
 }
 
-func jsParamNodeID(ownerID, name string, pos int) string {
-	return basetypes.MakeToNodePARAM(ownerID, name, pos).ToNodeID()
+func jsParamNodeID(name string, pos int) string {
+	return basetypes.MakeToNodePARAM(name, pos).ToNodeID()
 }
 
-func jsLocalNodeID(ownerID, name string, line int, ownerStartLine int) string {
-	return basetypes.MakeToNodeLOCAL(ownerID, name, line, ownerStartLine).ToNodeID()
+func jsLocalNodeID(name string, line int, ownerStartLine int) string {
+	return basetypes.MakeToNodeLOCAL(name, line, ownerStartLine).ToNodeID()
 }
 
 func jsIsPatternNode(node *sitter.Node) bool {

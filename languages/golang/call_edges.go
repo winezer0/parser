@@ -9,7 +9,7 @@ import (
 
 // emitGoCallEdge 发射函数调用边（使用 ToNode）
 // tenv 用于查找接收器类型，设置 receiver_type 元数据
-func emitGoCallEdge(c goDeferredCall, callerID string, imports map[string]string, tenv typeEnv, em *basetypes.NodeEmitter) {
+func (h *GoHandler) emitGoCallEdge(c goDeferredCall, callerID string, imports map[string]string, tenv typeEnv, em *basetypes.NodeEmitter) {
 	toNode := buildCallTarget(c, imports)
 	edge := basetypes.MakeEdge(callerID, toNode, basetypes.EdgeCalls, em.FilePath, c.line)
 
@@ -26,7 +26,7 @@ func emitGoCallEdge(c goDeferredCall, callerID string, imports map[string]string
 	em.Result.AddEdge(edge)
 
 	if c.spawn {
-		spawnToNode := resolveSpawnTarget(c, em.Result)
+		spawnToNode := h.resolveSpawnTarget(c, em.Result)
 		spawnEdge := basetypes.MakeEdge(callerID, spawnToNode, basetypes.EdgeSpawns, em.FilePath, c.line)
 		spawnEdge.Meta = map[string]any{basetypes.MetaMode: "goroutine"}
 		em.Result.AddEdge(spawnEdge)
@@ -35,7 +35,7 @@ func emitGoCallEdge(c goDeferredCall, callerID string, imports map[string]string
 
 // resolveSpawnTarget 查找 goroutine 启动目标函数在图中已注册的真实节点 ID
 // 优先使用已解析的函数/方法节点 ID（统一格式），避免使用调用边风格的 ToNode 编码
-func resolveSpawnTarget(c goDeferredCall, result *basetypes.ExtractionResult) basetypes.ToNode {
+func (h *GoHandler) resolveSpawnTarget(c goDeferredCall, result *basetypes.ExtractionResult) basetypes.ToNode {
 	if !c.isSelector {
 		// 普通调用：go SimpleFunction()
 		for _, n := range result.Nodes {
@@ -75,7 +75,7 @@ func buildCallTarget(c goDeferredCall, imports map[string]string) basetypes.ToNo
 }
 
 // emitGoCallEdgeWithTempAdvanced 发射调用边，应用 recv_self/recv_field、chain-type、return_usage 和 Temporal 元数据
-func emitGoCallEdgeWithTempAdvanced(
+func (h *GoHandler) emitGoCallEdgeWithTempAdvanced(
 	c goDeferredCall, callerID string,
 	imports map[string]string, tenv typeEnv,
 	paramsByFunc map[string]typeEnv, src []byte,
@@ -125,18 +125,18 @@ func emitGoCallEdgeWithTempAdvanced(
 	}
 
 	// 返回值使用分类
-	stampGoReturnUsage(edge, c, callerID, src, paramNamesByFunc)
+	h.stampGoReturnUsage(edge, c, callerID, src, paramNamesByFunc)
 
 	// 调用参数名元数据（用于包装器追踪）
 	callerParams := paramNamesByFunc[callerID]
 	if len(callerParams) > 0 {
-		attachGoTemporalCallArgNames(edge, c, c.callNode, src, callerParams)
+		h.attachGoTemporalCallArgNames(edge, c, c.callNode, src, callerParams)
 	}
 
 	// Temporal wrapper 检测：如果 dispatch name 是当前函数的参数，标记为包装器
 	if (c.tempKind == "activity" || c.tempKind == "workflow") && !c.tempEnvDefault {
 		if names, ok := paramNamesByFunc[callerID]; ok && names[c.tempName] {
-			markGoTemporalWrapper(em, callerID, c.tempKind, c.tempName)
+			h.markGoTemporalWrapper(em, callerID, c.tempKind, c.tempName)
 			// 包装器边：使用参数名作为 temporal_name_param
 			wrapperTarget := basetypes.ToNode{NodeKind: basetypes.KindFunction, Name: c.tempName, QualName: "temporal::" + c.tempKind, IsResolved: false}.ToNodeID()
 			wrapperMeta := map[string]any{
@@ -171,21 +171,21 @@ func emitGoCallEdgeWithTempAdvanced(
 
 	// Temporal 元数据：仅应用匹配的分支
 	if c.tempKind != "" && !strings.HasPrefix(c.tempKind, "register_") {
-		applyGoTemporalDispatchMeta(edge, c)
+		h.applyGoTemporalDispatchMeta(edge, c)
 	} else if c.tempRegisteredName != "" || strings.HasPrefix(c.tempKind, "register_") {
-		applyGoTemporalRegisterMeta(edge, c)
+		h.applyGoTemporalRegisterMeta(edge, c)
 	} else if c.tempHandlerKind != "" {
-		applyGoTemporalHandlerMeta(edge, c)
+		h.applyGoTemporalHandlerMeta(edge, c)
 	} else if c.tempOutKind != "" {
-		applyGoTemporalSignalQueryMeta(edge, c)
+		h.applyGoTemporalSignalQueryMeta(edge, c)
 	} else if c.tempStartName != "" {
-		applyGoTemporalStartMeta(edge, c)
+		h.applyGoTemporalStartMeta(edge, c)
 	}
 
 	em.Result.AddEdge(edge)
 
 	if c.spawn {
-		spawnToNode := resolveSpawnTarget(c, em.Result)
+		spawnToNode := h.resolveSpawnTarget(c, em.Result)
 		spawnEdge := basetypes.MakeEdge(callerID, spawnToNode, basetypes.EdgeSpawns, em.FilePath, c.line)
 		spawnEdge.Meta = map[string]any{basetypes.MetaMode: "goroutine"}
 		em.Result.AddEdge(spawnEdge)
@@ -193,7 +193,7 @@ func emitGoCallEdgeWithTempAdvanced(
 }
 
 // stampGoReturnUsage 在调用边上标记返回值使用分类
-func stampGoReturnUsage(
+func (h *GoHandler) stampGoReturnUsage(
 	edge *basetypes.Edge, c goDeferredCall,
 	callerID string, src []byte,
 	paramNamesByFunc map[string]map[string]bool,
@@ -208,16 +208,16 @@ func stampGoReturnUsage(
 }
 
 // emitGoCallEdgeWithTemp 发射调用边并应用 Temporal 元数据（旧版兼容）
-func emitGoCallEdgeWithTemp(c goDeferredCall, callerID string, imports map[string]string, tenv typeEnv, em *basetypes.NodeEmitter) {
-	emitGoCallEdge(c, callerID, imports, tenv, em)
+func (h *GoHandler) emitGoCallEdgeWithTemp(c goDeferredCall, callerID string, imports map[string]string, tenv typeEnv, em *basetypes.NodeEmitter) {
+	h.emitGoCallEdge(c, callerID, imports, tenv, em)
 	if c.tempKind != "" && len(em.Result.Edges) > 0 {
 		edge := em.Result.Edges[len(em.Result.Edges)-1]
 		if edge.Kind == basetypes.EdgeCalls && edge.From == callerID {
-			applyGoTemporalDispatchMeta(edge, c)
-			applyGoTemporalRegisterMeta(edge, c)
-			applyGoTemporalHandlerMeta(edge, c)
-			applyGoTemporalSignalQueryMeta(edge, c)
-			applyGoTemporalStartMeta(edge, c)
+			h.applyGoTemporalDispatchMeta(edge, c)
+			h.applyGoTemporalRegisterMeta(edge, c)
+			h.applyGoTemporalHandlerMeta(edge, c)
+			h.applyGoTemporalSignalQueryMeta(edge, c)
+			h.applyGoTemporalStartMeta(edge, c)
 		}
 	}
 }

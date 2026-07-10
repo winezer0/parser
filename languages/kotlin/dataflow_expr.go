@@ -157,7 +157,7 @@ func (w *ktFlowWalker) ensureKotlinParamNode(paramID, name string, line, col int
 
 // ensureKotlinLocalNode 确保本地变量节点存在，若不存在则创建
 func (w *ktFlowWalker) ensureKotlinLocalNode(name string, line, col int) string {
-	id := basetypes.MakeToNodeLOCAL(w.ownerID, name, line, w.ownerStartLine).ToNodeID()
+	id := basetypes.MakeToNodeLOCAL(name, line, w.ownerStartLine).ToNodeID()
 	if _, ok := w.emittedLocals[id]; ok {
 		return id
 	}

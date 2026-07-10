@@ -14,9 +14,9 @@ func (h *JSHandler) emitFunction(m prequery.QueryResult, em *basetypes.NodeEmitt
 		return
 	}
 	temp := &basetypes.Node{ArgCount: jsCallableArgCount(def.Node)}
-	emitJSFunctionShape(def.Node, src, temp)
+	h.emitJSFunctionShape(def.Node, src, temp)
 	id := em.AddNodeAndDefines(basetypes.KindFunction, name, def.StartLine+1, def.StartCol, def.EndLine+1, def.EndCol, "", temp.Meta, temp.ArgCount)
-	emitJSFunctionShapeSubGraph(id, def.Node, src, em.FilePath, def.StartLine+1, em.Result)
+	h.emitJSFunctionShapeSubGraph(id, def.Node, src, em.FilePath, def.StartLine+1, em.Result)
 }
 
 func (h *JSHandler) emitArrow(m prequery.QueryResult, em *basetypes.NodeEmitter, src []byte) string {
@@ -26,9 +26,9 @@ func (h *JSHandler) emitArrow(m prequery.QueryResult, em *basetypes.NodeEmitter,
 		return ""
 	}
 	temp := &basetypes.Node{ArgCount: jsCallableArgCount(def.Node)}
-	emitJSFunctionShape(def.Node, src, temp)
+	h.emitJSFunctionShape(def.Node, src, temp)
 	id := em.AddNodeAndDefines(basetypes.KindFunction, name, def.StartLine+1, def.StartCol, def.EndLine+1, def.EndCol, "", temp.Meta, temp.ArgCount)
-	emitJSFunctionShapeSubGraph(id, def.Node, src, em.FilePath, def.StartLine+1, em.Result)
+	h.emitJSFunctionShapeSubGraph(id, def.Node, src, em.FilePath, def.StartLine+1, em.Result)
 	return name
 }
 
@@ -67,9 +67,9 @@ func (h *JSHandler) emitArrowField(m prequery.QueryResult, em *basetypes.NodeEmi
 	name := m.Captures["objfn.name"].Text
 	def := m.Captures["objfn.def"]
 	temp := &basetypes.Node{ArgCount: jsCallableArgCount(def.Node)}
-	emitJSFunctionShape(def.Node, src, temp)
+	h.emitJSFunctionShape(def.Node, src, temp)
 	id := em.AddNodeAndDefines(basetypes.KindFunction, name, def.StartLine+1, def.StartCol, def.EndLine+1, def.EndCol, "", temp.Meta, temp.ArgCount)
-	emitJSFunctionShapeSubGraph(id, def.Node, src, em.FilePath, def.StartLine+1, em.Result)
+	h.emitJSFunctionShapeSubGraph(id, def.Node, src, em.FilePath, def.StartLine+1, em.Result)
 }
 
 func (h *JSHandler) emitMethod(m prequery.QueryResult, em *basetypes.NodeEmitter, src []byte) string {
@@ -86,9 +86,9 @@ func (h *JSHandler) emitMethod(m prequery.QueryResult, em *basetypes.NodeEmitter
 		}
 		temp.Meta[basetypes.MetaReceiver] = className
 	}
-	emitJSFunctionShape(def.Node, src, temp)
+	h.emitJSFunctionShape(def.Node, src, temp)
 	methodID := em.AddNode(basetypes.KindMethod, name, def.StartLine+1, def.StartCol, def.EndLine+1, def.EndCol, className, temp.Meta, temp.ArgCount)
-	emitJSFunctionShapeSubGraph(methodID, def.Node, src, em.FilePath, def.StartLine+1, em.Result)
+	h.emitJSFunctionShapeSubGraph(methodID, def.Node, src, em.FilePath, def.StartLine+1, em.Result)
 	if className != "" {
 		typeID := em.FindNodeID(basetypes.KindType, className)
 		if typeID == "" {
@@ -107,9 +107,9 @@ func (h *JSHandler) emitClassArrowField(m prequery.QueryResult, em *basetypes.No
 		return
 	}
 	temp := &basetypes.Node{ArgCount: jsCallableArgCount(def.Node), Meta: map[string]any{basetypes.MetaReceiver: className}}
-	emitJSFunctionShape(def.Node, src, temp)
+	h.emitJSFunctionShape(def.Node, src, temp)
 	methodID := em.AddNode(basetypes.KindMethod, name, def.StartLine+1, def.StartCol, def.EndLine+1, def.EndCol, className, temp.Meta, temp.ArgCount)
-	emitJSFunctionShapeSubGraph(methodID, def.Node, src, em.FilePath, def.StartLine+1, em.Result)
+	h.emitJSFunctionShapeSubGraph(methodID, def.Node, src, em.FilePath, def.StartLine+1, em.Result)
 	typeID := em.FindNodeID(basetypes.KindType, className)
 	if typeID == "" {
 		typeID = basetypes.BuildNodeID(em.FilePath, def.StartLine+1, 0, basetypes.KindType, className, em.PkgName, "", nil)
@@ -127,9 +127,9 @@ func (h *JSHandler) emitAnonymousArrow(m prequery.QueryResult, em *basetypes.Nod
 		return
 	}
 	temp := &basetypes.Node{ArgCount: jsCallableArgCount(def.Node)}
-	emitJSFunctionShape(def.Node, src, temp)
+	h.emitJSFunctionShape(def.Node, src, temp)
 	funcID := em.AddNodeAndDefines(basetypes.KindFunction, "<anonymous>", def.StartLine+1, def.StartCol, def.EndLine+1, def.EndCol, "", temp.Meta, temp.ArgCount)
-	emitJSFunctionShapeSubGraph(funcID, def.Node, src, em.FilePath, def.StartLine+1, em.Result)
+	h.emitJSFunctionShapeSubGraph(funcID, def.Node, src, em.FilePath, def.StartLine+1, em.Result)
 }
 
 func (h *JSHandler) emitAnonymousArrowPair(m prequery.QueryResult, em *basetypes.NodeEmitter, src []byte) {
@@ -142,9 +142,9 @@ func (h *JSHandler) emitAnonymousArrowPair(m prequery.QueryResult, em *basetypes
 		return
 	}
 	temp := &basetypes.Node{ArgCount: jsCallableArgCount(def.Node)}
-	emitJSFunctionShape(def.Node, src, temp)
+	h.emitJSFunctionShape(def.Node, src, temp)
 	id := em.AddNodeAndDefines(basetypes.KindFunction, key.Text, def.StartLine+1, def.StartCol, def.EndLine+1, def.EndCol, "", temp.Meta, temp.ArgCount)
-	emitJSFunctionShapeSubGraph(id, def.Node, src, em.FilePath, def.StartLine+1, em.Result)
+	h.emitJSFunctionShapeSubGraph(id, def.Node, src, em.FilePath, def.StartLine+1, em.Result)
 }
 
 func (h *JSHandler) emitObjectMethod(m prequery.QueryResult, em *basetypes.NodeEmitter, src []byte) {
@@ -154,7 +154,7 @@ func (h *JSHandler) emitObjectMethod(m prequery.QueryResult, em *basetypes.NodeE
 		return
 	}
 	temp := &basetypes.Node{ArgCount: jsCallableArgCount(def.Node)}
-	emitJSFunctionShape(def.Node, src, temp)
+	h.emitJSFunctionShape(def.Node, src, temp)
 	id := em.AddNodeAndDefines(basetypes.KindFunction, name, def.StartLine+1, def.StartCol, def.EndLine+1, def.EndCol, "", temp.Meta, temp.ArgCount)
-	emitJSFunctionShapeSubGraph(id, def.Node, src, em.FilePath, def.StartLine+1, em.Result)
+	h.emitJSFunctionShapeSubGraph(id, def.Node, src, em.FilePath, def.StartLine+1, em.Result)
 }

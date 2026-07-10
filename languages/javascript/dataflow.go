@@ -39,7 +39,7 @@ type jsFlowWalker struct {
 	seenNodes      map[uintptr]struct{}
 }
 
-func emitJSDataflow(root *sitter.Node, filePath string, src []byte, result *basetypes.ExtractionResult) {
+func (h *JSHandler) emitJSDataflow(root *sitter.Node, filePath string, src []byte, result *basetypes.ExtractionResult) {
 	if root == nil {
 		return
 	}
@@ -99,7 +99,7 @@ func (w *jsFlowWalker) seedParams(fn *sitter.Node) {
 		if name == "" {
 			continue
 		}
-		paramID := jsParamNodeID(w.ownerID, name, pos)
+		paramID := jsParamNodeID(name, pos)
 		pos++
 		w.ensureParamNode(paramID, name, int(param.StartPoint().Row)+1, int(param.StartPoint().Column))
 		w.scope.bindings[name] = []string{paramID}

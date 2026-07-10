@@ -6,7 +6,7 @@ import (
 )
 
 // cWalkStructBody 遍历结构体 body 节点，发射字段节点和 member_of 边
-func cWalkStructBody(bodyNode *sitter.Node, src []byte, filePath, classID, className string, seen map[string]bool, result *basetypes.ExtractionResult) {
+func (h *CHandler) cWalkStructBody(bodyNode *sitter.Node, src []byte, filePath, classID, className string, seen map[string]bool, result *basetypes.ExtractionResult) {
 	if bodyNode == nil {
 		return
 	}
@@ -16,13 +16,13 @@ func cWalkStructBody(bodyNode *sitter.Node, src []byte, filePath, classID, class
 			continue
 		}
 		if child.Type() == "field_declaration" {
-			cEmitField(child, src, filePath, classID, className, seen, result)
+			h.cEmitField(child, src, filePath, classID, className, seen, result)
 		}
 	}
 }
 
 // cEmitField 发射单个字段节点
-func cEmitField(node *sitter.Node, src []byte, filePath, classID, className string, seen map[string]bool, result *basetypes.ExtractionResult) {
+func (h *CHandler) cEmitField(node *sitter.Node, src []byte, filePath, classID, className string, seen map[string]bool, result *basetypes.ExtractionResult) {
 	if node == nil {
 		return
 	}

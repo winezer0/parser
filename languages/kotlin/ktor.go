@@ -8,13 +8,13 @@ import (
 )
 
 // emitKtorEdges 扫描 Kotlin 源码中的 Ktor 框架语义并发射关联边
-func emitKtorEdges(root *sitter.Node, src []byte, em *basetypes.NodeEmitter) {
+func (h *KtHandler) emitKtorEdges(root *sitter.Node, src []byte, em *basetypes.NodeEmitter) {
 	filePath := em.FilePath
 	result := em.Result
 	funcRanges := buildFuncRanges(result)
 	walkKtorNodes(root, func(node *sitter.Node) bool {
 		if node.Type() == "call_expression" {
-			emitKtorRouteCall(node, src, filePath, result, funcRanges)
+			h.emitKtorRouteCall(node, src, filePath, result, funcRanges)
 		}
 		return true
 	})
@@ -45,7 +45,7 @@ var ktorHTTPMethods = map[string]string{
 }
 
 // emitKtorRouteCall 检测 Ktor 路由调用并发射边
-func emitKtorRouteCall(node *sitter.Node, src []byte, filePath string, result *basetypes.ExtractionResult, funcRanges []funcRange) {
+func (h *KtHandler) emitKtorRouteCall(node *sitter.Node, src []byte, filePath string, result *basetypes.ExtractionResult, funcRanges []funcRange) {
 	if node == nil {
 		return
 	}

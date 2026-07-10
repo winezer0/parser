@@ -232,15 +232,15 @@ func (h *JavaHandler) ProcessDataflow(root *tsitter.Node, src []byte, em *basety
 	if !ok {
 		return
 	}
-	emitJavaDataflow(root, em.FilePath, src, em.Result)
-	emitJavaFieldEdges(hc.fieldAccesses, hc.funcRanges, em.Result, hc.tenv, em.FilePath)
-	emitJavaReads(root, src, em.FilePath, em.Result, hc.tenv)
-	emitJavaWrites(root, src, em.FilePath, em.Result, hc.tenv)
+	h.emitJavaDataflow(root, em.FilePath, src, em.Result)
+	h.emitJavaFieldEdges(hc.fieldAccesses, hc.funcRanges, em.Result, hc.tenv, em.FilePath)
+	h.emitJavaReads(root, src, em.FilePath, em.Result, hc.tenv)
+	h.emitJavaWrites(root, src, em.FilePath, em.Result, hc.tenv)
 }
 
 // ProcessFramework 发射 Spring 配置读取检测边
 func (h *JavaHandler) ProcessFramework(root *tsitter.Node, src []byte, em *basetypes.NodeEmitter, ctx *basetypes.HandlerCtx) {
-	mineSpringConfigReads(src, em.Result)
+	h.mineSpringConfigReads(src, em.Result)
 }
 
 // ProcessClosures 遍历函数/方法体发射闭包捕获节点与边
@@ -254,7 +254,7 @@ func (h *JavaHandler) ProcessClosures(root *tsitter.Node, src []byte, em *basety
 		}
 		body := javaFuncBody(n, root, src)
 		if body != nil {
-			emitJavaClosureNodes(n.ID, n.StartLine, body, src, em.FilePath, em.Result)
+			h.emitJavaClosureNodes(n.ID, n.StartLine, body, src, em.FilePath, em.Result)
 		}
 	}
 }

@@ -73,7 +73,7 @@ func detectJSExpressRoutes(root *sitter.Node, src []byte) []expressRouteEvent {
 	return events
 }
 
-func emitJSExpressRoutes(events []expressRouteEvent, em *basetypes.NodeEmitter) {
+func (h *JSHandler) emitJSExpressRoutes(events []expressRouteEvent, em *basetypes.NodeEmitter) {
 	if len(events) == 0 {
 		return
 	}
@@ -114,7 +114,7 @@ func emitJSExpressRoutes(events []expressRouteEvent, em *basetypes.NodeEmitter) 
 	}
 }
 
-func mineJSExpressRoutes(root *sitter.Node, src []byte, em *basetypes.NodeEmitter) {
+func (h *JSHandler) mineJSExpressRoutes(root *sitter.Node, src []byte, em *basetypes.NodeEmitter) {
 	events := detectJSExpressRoutes(root, src)
-	emitJSExpressRoutes(events, em)
+	h.emitJSExpressRoutes(events, em)
 }

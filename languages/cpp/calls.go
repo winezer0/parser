@@ -29,7 +29,7 @@ type cppDeferredCall struct {
 }
 
 // emitCppDeferredCalls 发射延迟调用边
-func emitCppDeferredCalls(em *basetypes.NodeEmitter, root *sitter.Node, src []byte, calls []cppDeferredCall, nsMap cppNamespaceMap) {
+func (h *CppHandler) emitCppDeferredCalls(em *basetypes.NodeEmitter, root *sitter.Node, src []byte, calls []cppDeferredCall, nsMap cppNamespaceMap) {
 	filePath := em.FilePath
 	result := em.Result
 	if root == nil || len(calls) == 0 {
@@ -40,15 +40,15 @@ func emitCppDeferredCalls(em *basetypes.NodeEmitter, root *sitter.Node, src []by
 		return
 	}
 	tenv := buildCppLocalTypeEnvs(root, src, funcRanges)
-	typeIndex := buildCppTypeIndex(result, nsMap)
-	methodIndex := buildCppMethodIndex(result)
+	typeIndex := h.buildCppTypeIndex(result, nsMap)
+	methodIndex := h.buildCppMethodIndex(result)
 	for _, call := range calls {
 		callerID := findEnclosingFunc(funcRanges, call.line)
 		if callerID == "" {
 			continue
 		}
 		if call.isNew {
-			emitCppNewCallEdge(filePath, call, callerID, typeIndex, result)
+			h.emitCppNewCallEdge(filePath, call, callerID, typeIndex, result)
 			continue
 		}
 		receiverType := resolveCppCallReceiverType(call, callerID, src, tenv, typeIndex, methodIndex)
@@ -81,7 +81,7 @@ func emitCppDeferredCalls(em *basetypes.NodeEmitter, root *sitter.Node, src []by
 }
 
 // emitCppNewCallEdge 发射 new 表达式调用边
-func emitCppNewCallEdge(filePath string, call cppDeferredCall, callerID string, typeIndex map[string]bool, result *basetypes.ExtractionResult) {
+func (h *CppHandler) emitCppNewCallEdge(filePath string, call cppDeferredCall, callerID string, typeIndex map[string]bool, result *basetypes.ExtractionResult) {
 	edge := &basetypes.Edge{
 		Kind:       basetypes.EdgeCalls,
 		SourceFile: filePath,
@@ -102,7 +102,7 @@ func emitCppNewCallEdge(filePath string, call cppDeferredCall, callerID string, 
 }
 
 // buildCppMethodIndex 构建方法索引
-func buildCppMethodIndex(result *basetypes.ExtractionResult) cppMethodIndex {
+func (h *CppHandler) buildCppMethodIndex(result *basetypes.ExtractionResult) cppMethodIndex {
 	index := make(cppMethodIndex)
 	for _, node := range result.Nodes {
 		if node == nil || node.Kind != basetypes.KindMethod {

@@ -30,6 +30,7 @@ func newKtFlowScope() *ktFlowScope {
 
 // ktFlowWalker Kotlin 数据流遍历器
 type ktFlowWalker struct {
+	handler        *KtHandler
 	ownerID        string
 	ownerStartLine int
 	ownerReceiver  string
@@ -42,23 +43,24 @@ type ktFlowWalker struct {
 }
 
 // emitKotlinDataflow 为 Kotlin 源代码中的所有函数体生成数据流边
-func emitKotlinDataflow(em *basetypes.NodeEmitter, root *sitter.Node, src []byte) {
+func (h *KtHandler) emitKotlinDataflow(em *basetypes.NodeEmitter, root *sitter.Node, src []byte) {
 	filePath := em.FilePath
 	result := em.Result
 	if root == nil {
 		return
 	}
 	funcRanges := buildFuncRanges(result)
-	fieldIndex := buildKotlinFieldIndex(result)
+	fieldIndex := h.buildKotlinFieldIndex(result)
 	walkKotlinFunctions(root, funcRanges, func(fn *sitter.Node, ownerID string) {
 		body := findKotlinFunctionBody(fn)
 		if body == nil {
 			return
 		}
 		walker := &ktFlowWalker{
+			handler:        h,
 			ownerID:        ownerID,
 			ownerStartLine: int(fn.StartPoint().Row) + 1,
-			ownerReceiver:  findKotlinOwnerReceiver(result, ownerID),
+			ownerReceiver:  h.findKotlinOwnerReceiver(result, ownerID),
 			filePath:       filePath,
 			src:            src,
 			scope:          newKtFlowScope(),
@@ -104,7 +106,7 @@ func (w *ktFlowWalker) seedKotlinParams(fn *sitter.Node) {
 			pos++
 			continue
 		}
-		paramID := basetypes.MakeToNodePARAM(w.ownerID, name, pos).ToNodeID()
+		paramID := basetypes.MakeToNodePARAM(name, pos).ToNodeID()
 		pos++
 		w.ensureKotlinParamNode(paramID, name, int(param.StartPoint().Row)+1, int(param.StartPoint().Column))
 		w.scope.bindings[name] = []string{paramID}
@@ -151,7 +153,7 @@ func findKotlinFunctionBody(node *sitter.Node) *sitter.Node {
 }
 
 // findKotlinOwnerReceiver 根据 ownerID 查找所属类型的 receiver 名称
-func findKotlinOwnerReceiver(result *basetypes.ExtractionResult, ownerID string) string {
+func (h *KtHandler) findKotlinOwnerReceiver(result *basetypes.ExtractionResult, ownerID string) string {
 	for _, node := range result.Nodes {
 		if node.ID != ownerID {
 			continue
@@ -165,7 +167,7 @@ func findKotlinOwnerReceiver(result *basetypes.ExtractionResult, ownerID string)
 }
 
 // buildKotlinFieldIndex 从结果中构建字段索引（receiver::fieldName → ktFieldInfo）
-func buildKotlinFieldIndex(result *basetypes.ExtractionResult) ktFieldIndex {
+func (h *KtHandler) buildKotlinFieldIndex(result *basetypes.ExtractionResult) ktFieldIndex {
 	index := make(ktFieldIndex)
 	for _, node := range result.Nodes {
 		if node.Kind != basetypes.KindField {

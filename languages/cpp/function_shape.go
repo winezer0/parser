@@ -12,7 +12,7 @@ import (
 //   - EdgeReturns（返回值类型）
 //
 // 与 stampCppFunctionShape（元数据填充）独立运行，互不干扰
-func emitCppFunctionShapeSubGraph(ownerID string, declNode *sitter.Node, src []byte, filePath string, declLine int, result *basetypes.ExtractionResult) {
+func (h *CppHandler) emitCppFunctionShapeSubGraph(ownerID string, declNode *sitter.Node, src []byte, filePath string, declLine int, result *basetypes.ExtractionResult) {
 	if declNode == nil {
 		return
 	}
@@ -37,7 +37,7 @@ func emitCppFunctionShapeSubGraph(ownerID string, declNode *sitter.Node, src []b
 		if name == "" {
 			continue
 		}
-		paramID := basetypes.MakeToNodePARAM(ownerID, name, pos).ToNodeID()
+		paramID := basetypes.MakeToNodePARAM(name, pos).ToNodeID()
 		startLine := int(p.StartPoint().Row) + 1
 		if startLine == 0 {
 			startLine = declLine

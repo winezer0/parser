@@ -37,18 +37,18 @@ type javaFlowWalker struct {
 	seenNodes      map[uintptr]struct{}
 }
 
-func emitJavaDataflow(root *sitter.Node, filePath string, src []byte, result *basetypes.ExtractionResult) {
+func (h *JavaHandler) emitJavaDataflow(root *sitter.Node, filePath string, src []byte, result *basetypes.ExtractionResult) {
 	if root == nil {
 		return
 	}
 	funcRanges := buildFuncRanges(result)
-	fieldIndex := buildJavaFieldInfoIndex(result)
+	fieldIndex := h.buildJavaFieldInfoIndex(result)
 	visit := func(fn *sitter.Node, ownerID string, startLine int) {
 		body := fn.ChildByFieldName("body")
 		if body == nil {
 			return
 		}
-		receiver := resolveJavaOwnerReceiver(result, ownerID)
+		receiver := h.resolveJavaOwnerReceiver(result, ownerID)
 		walker := &javaFlowWalker{
 			ownerID:        ownerID,
 			ownerStartLine: startLine,
@@ -116,7 +116,7 @@ func (w *javaFlowWalker) seedParams(fn *sitter.Node) {
 			pos++
 			continue
 		}
-		paramID := basetypes.MakeToNodePARAM(w.ownerID, name, pos).ToNodeID()
+		paramID := basetypes.MakeToNodePARAM(name, pos).ToNodeID()
 		pos++
 		w.scope.bindings[name] = []string{paramID}
 		typeName := javaParamTypeName(decl, w.src)
@@ -182,7 +182,7 @@ func (w *javaFlowWalker) walk(node *sitter.Node) {
 	}
 }
 
-func resolveJavaOwnerReceiver(result *basetypes.ExtractionResult, ownerID string) string {
+func (h *JavaHandler) resolveJavaOwnerReceiver(result *basetypes.ExtractionResult, ownerID string) string {
 	for _, n := range result.Nodes {
 		if n.ID == ownerID {
 			if r, ok := n.Meta[basetypes.MetaReceiver].(string); ok {
@@ -194,7 +194,7 @@ func resolveJavaOwnerReceiver(result *basetypes.ExtractionResult, ownerID string
 	return ""
 }
 
-func buildJavaFieldInfoIndex(result *basetypes.ExtractionResult) javaFieldInfoIndex {
+func (h *JavaHandler) buildJavaFieldInfoIndex(result *basetypes.ExtractionResult) javaFieldInfoIndex {
 	idx := make(javaFieldInfoIndex)
 	for _, n := range result.Nodes {
 		if n.Kind == basetypes.KindField || n.Kind == basetypes.KindConstant {

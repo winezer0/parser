@@ -157,16 +157,16 @@ func (h *KtHandler) ProcessDataflow(root *tsitter.Node, src []byte, em *basetype
 
 	h.emitDeferredReads(em, hc.tenv, hc.aliases, hc.reads)
 	h.emitDeferredWrites(em, hc.tenv, hc.aliases, hc.writes)
-	emitKotlinDataflow(em, root, src)
+	h.emitKotlinDataflow(em, root, src)
 }
 
 // ProcessClosures 发射 Kotlin Lambda 闭包节点与捕获边
 func (h *KtHandler) ProcessClosures(root *tsitter.Node, src []byte, em *basetypes.NodeEmitter, ctx *basetypes.HandlerCtx) {
-	emitKotlinLambdaCaptures(em, src, root)
+	h.emitKotlinLambdaCaptures(em, src, root)
 }
 
 // ProcessFramework 发射 Kotlin 框架语义边（Spring/Ktor）
 func (h *KtHandler) ProcessFramework(root *tsitter.Node, src []byte, em *basetypes.NodeEmitter, ctx *basetypes.HandlerCtx) {
-	emitSpringEdges(root, src, em)
-	emitKtorEdges(root, src, em)
+	h.emitSpringEdges(root, src, em)
+	h.emitKtorEdges(root, src, em)
 }

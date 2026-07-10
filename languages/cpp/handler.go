@@ -123,14 +123,14 @@ func (h *CppHandler) ProcessDataflow(root *tsitter.Node, src []byte, em *basetyp
 	if !ok {
 		return
 	}
-	emitCppReads(em, root, src, hc.nsMap)
-	emitCppWrites(em, root, src, hc.nsMap)
-	emitCppDataflow(em, root, src, hc.nsMap)
+	h.emitCppReads(em, root, src, hc.nsMap)
+	h.emitCppWrites(em, root, src, hc.nsMap)
+	h.emitCppDataflow(em, root, src, hc.nsMap)
 }
 
 // ProcessFramework 发射 C++ 框架语义边（Qt 信号/槽等）
 func (h *CppHandler) ProcessFramework(root *tsitter.Node, src []byte, em *basetypes.NodeEmitter, ctx *basetypes.HandlerCtx) {
-	emitCppFrameworkEdges(root, src, em)
+	h.emitCppFrameworkEdges(root, src, em)
 }
 
 // ProcessClosures 遍历函数/方法体发射闭包捕获节点与边
@@ -144,7 +144,7 @@ func (h *CppHandler) ProcessClosures(root *tsitter.Node, src []byte, em *basetyp
 		}
 		body := cppFuncBody(n, root, src)
 		if body != nil {
-			emitCppClosureNodes(n.ID, n.StartLine, body, src, em.FilePath, em.Result)
+			h.emitCppClosureNodes(n.ID, n.StartLine, body, src, em.FilePath, em.Result)
 		}
 	}
 }

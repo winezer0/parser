@@ -124,7 +124,7 @@ func phpAttributeArgumentValue(node *sitter.Node, src []byte) string {
 	return text
 }
 
-func emitPHPAttributeEdges(attrs []phpAttribute, fromID string, filePath string, result *basetypes.ExtractionResult) {
+func (h *PhpHandler) emitPHPAttributeEdges(attrs []phpAttribute, fromID string, filePath string, result *basetypes.ExtractionResult) {
 	for _, attr := range attrs {
 		if attr.name == "" {
 			continue
@@ -136,7 +136,7 @@ func emitPHPAttributeEdges(attrs []phpAttribute, fromID string, filePath string,
 	}
 }
 
-func emitPHPAttributeSemanticEdges(attrs []phpAttribute, fromID string, filePath string, result *basetypes.ExtractionResult) {
+func (h *PhpHandler) emitPHPAttributeSemanticEdges(attrs []phpAttribute, fromID string, filePath string, result *basetypes.ExtractionResult) {
 	for _, attr := range attrs {
 		switch attr.name {
 		case "AsEventListener":

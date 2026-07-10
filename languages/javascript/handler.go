@@ -66,7 +66,7 @@ func (h *JSHandler) ExtractNodes(root *tsitter.Node, src []byte, em *basetypes.N
 			for i := 0; i < int(classDef.Node.NamedChildCount()); i++ {
 				child := classDef.Node.NamedChild(i)
 				if child != nil && child.Type() == "class_body" {
-					walkClassBodyForFields(child, src, em.FilePath, classID, m.Captures["class.name"].Text, em.PkgName, em.Result)
+					h.walkClassBodyForFields(child, src, em.FilePath, classID, m.Captures["class.name"].Text, em.PkgName, em.Result)
 					break
 				}
 			}
@@ -171,8 +171,8 @@ func (h *JSHandler) ProcessDataflow(root *tsitter.Node, src []byte, em *basetype
 	}
 	tenv := jsBuildTypeEnv(root, src)
 	funcRanges := langutils.BuildFuncRanges(em.Result)
-	jsEmitFieldReads(em.FilePath, em.Result, hc.propExprs, funcRanges, tenv)
-	jsEmitFieldWrites(em.FilePath, em.Result, hc.propExprs, funcRanges, tenv)
+	h.jsEmitFieldReads(em.FilePath, em.Result, hc.propExprs, funcRanges, tenv)
+	h.jsEmitFieldWrites(em.FilePath, em.Result, hc.propExprs, funcRanges, tenv)
 
 	for _, n := range em.Result.Nodes {
 		if n.Kind != basetypes.KindFunction && n.Kind != basetypes.KindMethod {
@@ -183,11 +183,11 @@ func (h *JSHandler) ProcessDataflow(root *tsitter.Node, src []byte, em *basetype
 		}
 		body := findJSFuncBody(n, root, src)
 		if body != nil {
-			emitJSXRenderEdges(n.ID, body, src, em.FilePath, em.Result)
+			h.emitJSXRenderEdges(n.ID, body, src, em.FilePath, em.Result)
 		}
 	}
 
-	emitJSDataflow(root, em.FilePath, src, em.Result)
+	h.emitJSDataflow(root, em.FilePath, src, em.Result)
 	langutils.ApplyFrameworkTemplatePasses(src, em.FilePath, em.FileID, basetypes.LanguageJavaScript, em.Result)
 
 	langutils.EmitFabricComponentNodes(src, em.FilePath, basetypes.LanguageJavaScript, em.FileID, em.Result)
@@ -204,7 +204,7 @@ func (h *JSHandler) ProcessClosures(root *tsitter.Node, src []byte, em *basetype
 		}
 		body := findJSFuncBody(n, root, src)
 		if body != nil {
-			emitJSClosureNodes(n.ID, n.StartLine, body, src, em.FilePath, em.Result)
+			h.emitJSClosureNodes(n.ID, n.StartLine, body, src, em.FilePath, em.Result)
 		}
 	}
 }

@@ -13,7 +13,7 @@ import (
 //   - EdgeReturns（返回值类型）
 //
 // 与 emitKotlinFunctionShape（元数据填充）独立运行
-func emitKotlinFunctionShapeSubGraph(ownerID string, declNode *sitter.Node, src []byte, filePath string, declLine int, result *basetypes.ExtractionResult) {
+func (h *KtHandler) emitKotlinFunctionShapeSubGraph(ownerID string, declNode *sitter.Node, src []byte, filePath string, declLine int, result *basetypes.ExtractionResult) {
 	if declNode == nil {
 		return
 	}
@@ -23,7 +23,7 @@ func emitKotlinFunctionShapeSubGraph(ownerID string, declNode *sitter.Node, src 
 	}
 	pos := 0
 	for _, name := range params {
-		paramID := basetypes.MakeToNodePARAM(ownerID, name, pos).ToNodeID()
+		paramID := basetypes.MakeToNodePARAM(name, pos).ToNodeID()
 		startLine := declLine
 		paramNode := &basetypes.Node{
 			ID:        paramID,
@@ -104,7 +104,7 @@ func kotlinParamType(declNode *sitter.Node, paramName string, src []byte) string
 }
 
 // emitKotlinFunctionShape 提取 Kotlin 函数参数与返回类型元数据。
-func emitKotlinFunctionShape(node *sitter.Node, src []byte, target *basetypes.Node) {
+func (h *KtHandler) emitKotlinFunctionShape(node *sitter.Node, src []byte, target *basetypes.Node) {
 	if node == nil || target == nil {
 		return
 	}

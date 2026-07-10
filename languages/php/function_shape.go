@@ -13,7 +13,7 @@ import (
 //   - EdgeReturns（返回值类型）
 //
 // 与 emitPHPFunctionShape（元数据填充）独立运行，互不干扰
-func emitPHPFunctionShapeSubGraph(ownerID string, declNode *sitter.Node, src []byte, filePath string, declLine int, result *basetypes.ExtractionResult) {
+func (h *PhpHandler) emitPHPFunctionShapeSubGraph(ownerID string, declNode *sitter.Node, src []byte, filePath string, declLine int, result *basetypes.ExtractionResult) {
 	if declNode == nil {
 		return
 	}
@@ -35,7 +35,7 @@ func emitPHPFunctionShapeSubGraph(ownerID string, declNode *sitter.Node, src []b
 		if name == "" {
 			continue
 		}
-		paramID := basetypes.MakeToNodePARAM(ownerID, name, pos).ToNodeID()
+		paramID := basetypes.MakeToNodePARAM(name, pos).ToNodeID()
 		startLine := int(param.StartPoint().Row) + 1
 		if startLine == 0 {
 			startLine = declLine
@@ -93,7 +93,7 @@ func emitPHPFunctionShapeSubGraph(ownerID string, declNode *sitter.Node, src []b
 }
 
 // emitPHPFunctionShape 提取 PHP 函数/方法的参数与返回类型元数据。
-func emitPHPFunctionShape(node *sitter.Node, src []byte, target *basetypes.Node) {
+func (h *PhpHandler) emitPHPFunctionShape(node *sitter.Node, src []byte, target *basetypes.Node) {
 	if node == nil || target == nil {
 		return
 	}

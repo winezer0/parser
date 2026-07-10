@@ -55,7 +55,7 @@ func detectJSNextJSRoute(root *sitter.Node, src []byte, filePath string) []expre
 	return events
 }
 
-func emitJSNextJSRoutes(events []expressRouteEvent, em *basetypes.NodeEmitter) {
+func (h *JSHandler) emitJSNextJSRoutes(events []expressRouteEvent, em *basetypes.NodeEmitter) {
 	if len(events) == 0 {
 		return
 	}
@@ -96,7 +96,7 @@ func emitJSNextJSRoutes(events []expressRouteEvent, em *basetypes.NodeEmitter) {
 	}
 }
 
-func mineJSNextJSRoutes(root *sitter.Node, src []byte, em *basetypes.NodeEmitter) {
+func (h *JSHandler) mineJSNextJSRoutes(root *sitter.Node, src []byte, em *basetypes.NodeEmitter) {
 	events := detectJSNextJSRoute(root, src, em.FilePath)
-	emitJSNextJSRoutes(events, em)
+	h.emitJSNextJSRoutes(events, em)
 }

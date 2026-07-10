@@ -137,7 +137,7 @@ done:
 }
 
 // emitPHPDocCallableTypeEdges 从 PHPDoc 中提取函数/方法的参数和返回类型，生成 TypedAs/References 边
-func emitPHPDocCallableTypeEdges(node *sitter.Node, src []byte, filePath string, ownerID string, result *basetypes.ExtractionResult) {
+func (h *PhpHandler) emitPHPDocCallableTypeEdges(node *sitter.Node, src []byte, filePath string, ownerID string, result *basetypes.ExtractionResult) {
 	startLine := int(node.StartPoint().Row)
 	doc := extractPHPDocAbove(src, startLine)
 	if doc == "" {
@@ -161,7 +161,7 @@ func emitPHPDocCallableTypeEdges(node *sitter.Node, src []byte, filePath string,
 }
 
 // emitPHPDocPropertyTypeEdge 从 PHPDoc @var 中提取属性类型，生成 TypedAs 边
-func emitPHPDocPropertyTypeEdge(node *sitter.Node, src []byte, filePath string, ownerID string, result *basetypes.ExtractionResult) {
+func (h *PhpHandler) emitPHPDocPropertyTypeEdge(node *sitter.Node, src []byte, filePath string, ownerID string, result *basetypes.ExtractionResult) {
 	startLine := int(node.StartPoint().Row)
 	doc := extractPHPDocAbove(src, startLine)
 	if doc == "" {

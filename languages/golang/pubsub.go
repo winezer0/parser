@@ -88,7 +88,7 @@ func firstGoStringLiteralArg(callExpr *sitter.Node, src []byte) string {
 }
 
 // emitGoPubsubEvents 发射 pub/sub 事件节点和边
-func emitGoPubsubEvents(events []pubsubEvent, callerLookup func(line int) string, em *basetypes.NodeEmitter) {
+func (h *GoHandler) emitGoPubsubEvents(events []pubsubEvent, callerLookup func(line int) string, em *basetypes.NodeEmitter) {
 	if len(events) == 0 {
 		return
 	}
@@ -126,6 +126,6 @@ func emitGoPubsubEvents(events []pubsubEvent, callerLookup func(line int) string
 func (h *GoHandler) ProcessPubSub(root *sitter.Node, src []byte, em *basetypes.NodeEmitter, ctx *basetypes.HandlerCtx) {
 	state, _ := basetypes.GetTyped[goQueryState](ctx, goStateKey)
 	funcRanges := langutils.BuildFuncRanges(em.Result)
-	emitGoPubsubEvents(state.pubsubEvents,
+	h.emitGoPubsubEvents(state.pubsubEvents,
 		func(line int) string { return langutils.FindEnclosingFunc(funcRanges, line) }, em)
 }

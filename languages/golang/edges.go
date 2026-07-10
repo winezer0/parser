@@ -93,7 +93,7 @@ func (h *GoHandler) recordShortVarType(m prequery.QueryResult, src []byte, tenv 
 }
 
 // emitGoThrowsEdges 发射 throws 边（使用 ToNode）
-func (h *GoHandler) emitGoThrowsEdges(node *basetypes.Node, resultCap *prequery.CapturedNode, filePath string, result *basetypes.ExtractionResult) {
+func (h *GoHandler) emitGoThrowsEdges(node *basetypes.Node, resultCap *prequery.CapturedNode, filePath string, em *basetypes.NodeEmitter) {
 	if resultCap == nil || resultCap.Text == "" {
 		return
 	}
@@ -108,7 +108,7 @@ func (h *GoHandler) emitGoThrowsEdges(node *basetypes.Node, resultCap *prequery.
 	toNode := basetypes.MakeToNodeTYPE("", errType, "")
 	edge := basetypes.MakeEdge(node.ID, toNode, basetypes.EdgeThrows, filePath, node.StartLine)
 	edge.Origin = basetypes.OriginASTInferred
-	result.AddEdge(edge)
+	em.Result.AddEdge(edge)
 }
 
 // recordGoGRPCStubVar 记录 gRPC 桩变量

@@ -8,7 +8,7 @@ import (
 )
 
 // emitRustClosureNodes 在 body 节点内查找 closure_expression，发射闭包节点和成员边
-func emitRustClosureNodes(ownerID string, ownerStartLine int, body *sitter.Node, src []byte, em *basetypes.NodeEmitter) {
+func (h *RustHandler) emitRustClosureNodes(ownerID string, ownerStartLine int, body *sitter.Node, src []byte, em *basetypes.NodeEmitter) {
 	filePath := em.FilePath
 	result := em.Result
 	if body == nil {

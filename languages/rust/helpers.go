@@ -140,7 +140,7 @@ func rustFindImplBody(node *sitter.Node) *sitter.Node {
 	return nil
 }
 
-func buildRustFuncRanges(result *basetypes.ExtractionResult) []rustFuncRange {
+func (h *RustHandler) buildRustFuncRanges(result *basetypes.ExtractionResult) []rustFuncRange {
 	var ranges []rustFuncRange
 	for _, n := range result.Nodes {
 		if n.Kind == basetypes.KindFunction || n.Kind == basetypes.KindMethod {
@@ -178,7 +178,7 @@ func splitRustPathReceiverAndMethod(path string) (string, string) {
 	return receiver, method
 }
 
-func buildRustMethodIndex(result *basetypes.ExtractionResult) rustMethodIndex {
+func (h *RustHandler) buildRustMethodIndex(result *basetypes.ExtractionResult) rustMethodIndex {
 	index := make(rustMethodIndex)
 	for _, node := range result.Nodes {
 		if node.Kind != basetypes.KindMethod {

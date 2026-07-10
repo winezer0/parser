@@ -8,7 +8,7 @@ import (
 )
 
 // emitSpringEdges 扫描 Kotlin 源码中的 Spring 框架语义并发射关联边
-func emitSpringEdges(root *sitter.Node, src []byte, em *basetypes.NodeEmitter) {
+func (h *KtHandler) emitSpringEdges(root *sitter.Node, src []byte, em *basetypes.NodeEmitter) {
 	filePath := em.FilePath
 	result := em.Result
 	funcRanges := buildFuncRanges(result)
@@ -29,13 +29,13 @@ func emitSpringEdges(root *sitter.Node, src []byte, em *basetypes.NodeEmitter) {
 			}
 			switch text {
 			case "Controller", "RestController", "Service", "Repository", "Component", "SpringBootApplication":
-				emitSpringBeanMeta(node, src, filePath, result)
+				h.emitSpringBeanMeta(node, src, filePath, result)
 			case "GetMapping", "PostMapping", "PutMapping", "DeleteMapping", "PatchMapping", "RequestMapping":
-				emitSpringRouteEdge(node, text, src, filePath, result, funcRanges)
+				h.emitSpringRouteEdge(node, text, src, filePath, result, funcRanges)
 			case "Autowired", "Inject":
-				emitSpringInjectEdge(node, src, filePath, result, funcRanges)
+				h.emitSpringInjectEdge(node, src, filePath, result, funcRanges)
 			case "Entity", "Table":
-				emitSpringEntityMeta(node, text, src, filePath, result)
+				h.emitSpringEntityMeta(node, text, src, filePath, result)
 			}
 		}
 		for i := 0; i < int(node.NamedChildCount()); i++ {
@@ -46,7 +46,7 @@ func emitSpringEdges(root *sitter.Node, src []byte, em *basetypes.NodeEmitter) {
 }
 
 // emitSpringBeanMeta 标记 Spring Bean 类节点
-func emitSpringBeanMeta(ann *sitter.Node, src []byte, filePath string, result *basetypes.ExtractionResult) {
+func (h *KtHandler) emitSpringBeanMeta(ann *sitter.Node, src []byte, filePath string, result *basetypes.ExtractionResult) {
 	parent := ann.Parent()
 	if parent == nil {
 		return
@@ -87,7 +87,7 @@ func findSpringAnnotatedClass(node *sitter.Node) *sitter.Node {
 }
 
 // emitSpringRouteEdge 发射 Spring MVC 路由边
-func emitSpringRouteEdge(ann *sitter.Node, annName string, src []byte, filePath string, result *basetypes.ExtractionResult, funcRanges []funcRange) {
+func (h *KtHandler) emitSpringRouteEdge(ann *sitter.Node, annName string, src []byte, filePath string, result *basetypes.ExtractionResult, funcRanges []funcRange) {
 	parent := ann.Parent()
 	if parent == nil {
 		return
@@ -181,7 +181,7 @@ func springAnnotationToHTTP(ann string) string {
 }
 
 // emitSpringInjectEdge 发射 Spring 依赖注入边
-func emitSpringInjectEdge(ann *sitter.Node, src []byte, filePath string, result *basetypes.ExtractionResult, funcRanges []funcRange) {
+func (h *KtHandler) emitSpringInjectEdge(ann *sitter.Node, src []byte, filePath string, result *basetypes.ExtractionResult, funcRanges []funcRange) {
 	parent := ann.Parent()
 	if parent == nil {
 		return
@@ -213,7 +213,7 @@ func emitSpringInjectEdge(ann *sitter.Node, src []byte, filePath string, result 
 }
 
 // emitSpringEntityMeta 标记 Spring Data 实体
-func emitSpringEntityMeta(ann *sitter.Node, annName string, src []byte, filePath string, result *basetypes.ExtractionResult) {
+func (h *KtHandler) emitSpringEntityMeta(ann *sitter.Node, annName string, src []byte, filePath string, result *basetypes.ExtractionResult) {
 	parent := ann.Parent()
 	if parent == nil {
 		return

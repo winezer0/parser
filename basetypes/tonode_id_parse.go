@@ -67,8 +67,6 @@ func ParseUnifiedNodeID(id string) ToNode {
 			tn.TypeName = valStr
 		case "Method":
 			tn.Method = valStr
-		case "OwnerID":
-			tn.OwnerID = valStr
 		case "ImportType":
 			tn.ImportType = valStr
 		case "Language":

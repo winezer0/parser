@@ -120,7 +120,7 @@ func detectJavaORMModel(classNode *sitter.Node, src []byte, classID, className, 
 }
 
 // emitJavaORMEdges 发射 ORM 边和表节点
-func emitJavaORMEdges(classNode *sitter.Node, src []byte, classID, className, filePath string, result *basetypes.ExtractionResult) {
+func (h *JavaHandler) emitJavaORMEdges(classNode *sitter.Node, src []byte, classID, className, filePath string, result *basetypes.ExtractionResult) {
 	edges := detectJavaORMModel(classNode, src, classID, className, filePath)
 	for _, e := range edges {
 		if e == nil {

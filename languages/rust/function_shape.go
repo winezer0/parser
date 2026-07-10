@@ -13,7 +13,7 @@ import (
 //   - EdgeReturns（返回值类型）
 //
 // 与 stampRustFunctionShape（元数据填充）独立运行，互不干扰
-func emitRustFunctionShapeSubGraph(ownerID string, declNode *sitter.Node, src []byte, filePath string, declLine int, result *basetypes.ExtractionResult) {
+func (h *RustHandler) emitRustFunctionShapeSubGraph(ownerID string, declNode *sitter.Node, src []byte, filePath string, declLine int, result *basetypes.ExtractionResult) {
 	if declNode == nil {
 		return
 	}
@@ -31,7 +31,7 @@ func emitRustFunctionShapeSubGraph(ownerID string, declNode *sitter.Node, src []
 		if name == "" {
 			continue
 		}
-		paramID := basetypes.MakeToNodePARAM(ownerID, name, pos).ToNodeID()
+		paramID := basetypes.MakeToNodePARAM(name, pos).ToNodeID()
 		startLine := int(param.StartPoint().Row) + 1
 		if startLine == 0 {
 			startLine = declLine
@@ -88,7 +88,7 @@ func emitRustFunctionShapeSubGraph(ownerID string, declNode *sitter.Node, src []
 	}
 }
 
-func stampRustFunctionShape(node *sitter.Node, src []byte, meta map[string]any) {
+func (h *RustHandler) stampRustFunctionShape(node *sitter.Node, src []byte, meta map[string]any) {
 	if node == nil || meta == nil {
 		return
 	}

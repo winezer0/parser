@@ -9,7 +9,7 @@ import (
 )
 
 // emitJSXRenderEdges 发射 JSX 渲染边
-func emitJSXRenderEdges(parentID string, body *sitter.Node, src []byte, filePath string, result *basetypes.ExtractionResult) {
+func (h *JSHandler) emitJSXRenderEdges(parentID string, body *sitter.Node, src []byte, filePath string, result *basetypes.ExtractionResult) {
 	if body == nil || parentID == "" {
 		return
 	}

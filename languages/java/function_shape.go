@@ -8,17 +8,17 @@ import (
 )
 
 // emitJavaFunctionShape 发射方法的参数节点、返回类型边和泛型参数节点
-func emitJavaFunctionShape(ownerID string, methodNode *sitter.Node, src []byte, filePath string, declLine int, result *basetypes.ExtractionResult) {
+func (h *JavaHandler) emitJavaFunctionShape(ownerID string, methodNode *sitter.Node, src []byte, filePath string, declLine int, result *basetypes.ExtractionResult) {
 	if methodNode == nil {
 		return
 	}
 	if params := javaFormalParameters(methodNode); params != nil {
-		emitJavaParamNodes(ownerID, params, src, filePath, declLine, result)
+		h.emitJavaParamNodes(ownerID, params, src, filePath, declLine, result)
 	}
 	if rt := javaReturnTypeRaw(methodNode, src); rt != "" {
-		emitJavaReturnEdges(ownerID, rt, filePath, declLine, result)
+		h.emitJavaReturnEdges(ownerID, rt, filePath, declLine, result)
 	}
-	emitJavaGenericParamNodes(ownerID, methodNode, src, filePath, declLine, result)
+	h.emitJavaGenericParamNodes(ownerID, methodNode, src, filePath, declLine, result)
 }
 
 // javaFormalParameters 获取方法的参数列表节点
@@ -36,7 +36,7 @@ func javaFormalParameters(methodNode *sitter.Node) *sitter.Node {
 }
 
 // emitJavaParamNodes 发射参数节点和相关边
-func emitJavaParamNodes(ownerID string, params *sitter.Node, src []byte, filePath string, declLine int, result *basetypes.ExtractionResult) {
+func (h *JavaHandler) emitJavaParamNodes(ownerID string, params *sitter.Node, src []byte, filePath string, declLine int, result *basetypes.ExtractionResult) {
 	pos := 0
 	for i := 0; i < int(params.NamedChildCount()); i++ {
 		decl := params.NamedChild(i)
@@ -77,7 +77,7 @@ func emitJavaParamNodes(ownerID string, params *sitter.Node, src []byte, filePat
 		if name == "" || name == "_" {
 			continue
 		}
-		paramID := basetypes.MakeToNodePARAM(ownerID, name, pos).ToNodeID()
+		paramID := basetypes.MakeToNodePARAM(name, pos).ToNodeID()
 		meta := map[string]any{basetypes.MetaPosition: pos}
 		if isVariadic {
 			meta[basetypes.MetaVariadic] = true
@@ -126,7 +126,7 @@ func javaReturnTypeRaw(methodNode *sitter.Node, src []byte) string {
 }
 
 // emitJavaReturnEdges 发射返回类型边
-func emitJavaReturnEdges(ownerID, returnText, filePath string, line int, result *basetypes.ExtractionResult) {
+func (h *JavaHandler) emitJavaReturnEdges(ownerID, returnText, filePath string, line int, result *basetypes.ExtractionResult) {
 	if returnText == "" {
 		return
 	}
@@ -143,7 +143,7 @@ func emitJavaReturnEdges(ownerID, returnText, filePath string, line int, result 
 }
 
 // emitJavaGenericParamNodes 发射泛型参数节点
-func emitJavaGenericParamNodes(ownerID string, methodNode *sitter.Node, src []byte, filePath string, line int, result *basetypes.ExtractionResult) {
+func (h *JavaHandler) emitJavaGenericParamNodes(ownerID string, methodNode *sitter.Node, src []byte, filePath string, line int, result *basetypes.ExtractionResult) {
 	tparams := methodNode.ChildByFieldName("type_parameters")
 	if tparams == nil {
 		// 查找未命名的 type_parameters 子节点

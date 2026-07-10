@@ -55,7 +55,7 @@ func javaCollectAnnotations(decl *sitter.Node, src []byte) []javaAnnotation {
 }
 
 // emitJavaAnnotationEdges 发射注解边
-func emitJavaAnnotationEdges(annotations []javaAnnotation, ownerID, filePath string, result *basetypes.ExtractionResult, seen map[string]bool) {
+func (h *JavaHandler) emitJavaAnnotationEdges(annotations []javaAnnotation, ownerID, filePath string, result *basetypes.ExtractionResult, seen map[string]bool) {
 	for _, ann := range annotations {
 		edgeID := ownerID + "::ann::" + ann.name
 		if seen[edgeID] {
@@ -69,7 +69,7 @@ func emitJavaAnnotationEdges(annotations []javaAnnotation, ownerID, filePath str
 }
 
 // emitJavaThrowsEdges 发射 throws 边
-func emitJavaThrowsEdges(methodNode *sitter.Node, src []byte, fromID, filePath string, line int, result *basetypes.ExtractionResult) {
+func (h *JavaHandler) emitJavaThrowsEdges(methodNode *sitter.Node, src []byte, fromID, filePath string, line int, result *basetypes.ExtractionResult) {
 	if methodNode == nil {
 		return
 	}

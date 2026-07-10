@@ -5,7 +5,7 @@ import (
 )
 
 // cEmitFieldWrites 从延迟的字段表达式（写入上下文）中发射写边
-func cEmitFieldWrites(filePath string, result *basetypes.ExtractionResult, exprs []cDeferredFieldExpr, funcRanges []funcRange, tenv map[string]map[string]string) {
+func (h *CHandler) cEmitFieldWrites(filePath string, result *basetypes.ExtractionResult, exprs []cDeferredFieldExpr, funcRanges []funcRange, tenv map[string]map[string]string) {
 	for _, expr := range exprs {
 		if !expr.isWrite {
 			continue
@@ -14,12 +14,12 @@ func cEmitFieldWrites(filePath string, result *basetypes.ExtractionResult, exprs
 		if callerID == "" {
 			continue
 		}
-		receiverType := cResolveReceiver(expr.argName, callerID, tenv)
+		receiverType := h.cResolveReceiver(expr.argName, callerID, tenv)
 		edge := &basetypes.Edge{
 			Kind: basetypes.EdgeWrites, SourceFile: filePath, Line: expr.line,
 			From: callerID,
 		}
-		if resolvedID := cResolveFieldID(filePath, receiverType, expr.name, result); resolvedID != "" {
+		if resolvedID := h.cResolveFieldID(filePath, receiverType, expr.name, result); resolvedID != "" {
 			edge.To = resolvedID
 		} else {
 			toNode := basetypes.MakeToNodeSymbol(receiverType+"."+expr.name, "c", basetypes.KindField)
@@ -33,7 +33,7 @@ func cEmitFieldWrites(filePath string, result *basetypes.ExtractionResult, exprs
 }
 
 // cResolveReceiver 从局部变量推断接收者类型，归一化后返回
-func cResolveReceiver(varName, callerID string, tenv map[string]map[string]string) string {
+func (h *CHandler) cResolveReceiver(varName, callerID string, tenv map[string]map[string]string) string {
 	if tenv == nil {
 		return ""
 	}
@@ -45,7 +45,7 @@ func cResolveReceiver(varName, callerID string, tenv map[string]map[string]strin
 }
 
 // cResolveFieldID 通过字段名和接收者类型查找已解析的字段节点 ID
-func cResolveFieldID(filePath, receiverType, fieldName string, result *basetypes.ExtractionResult) string {
+func (h *CHandler) cResolveFieldID(filePath, receiverType, fieldName string, result *basetypes.ExtractionResult) string {
 	for _, n := range result.Nodes {
 		if n == nil || n.Kind != basetypes.KindField || n.Name != fieldName {
 			continue
@@ -58,7 +58,7 @@ func cResolveFieldID(filePath, receiverType, fieldName string, result *basetypes
 }
 
 // cFieldExistsInResult 检查字段节点是否存在于结果中
-func cFieldExistsInResult(fieldID string, result *basetypes.ExtractionResult) bool {
+func (h *CHandler) cFieldExistsInResult(fieldID string, result *basetypes.ExtractionResult) bool {
 	for _, n := range result.Nodes {
 		if n != nil && n.ID == fieldID {
 			return true

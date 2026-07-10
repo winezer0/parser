@@ -72,7 +72,7 @@ func (h *CHandler) ExtractNodes(root *tsitter.Node, src []byte, em *basetypes.No
 			structName := m.Captures["struct.name"].Text
 			typeID := h.emitKindType(m, "struct", em)
 			if bodyNode := m.Captures["struct.body"]; bodyNode != nil {
-				cWalkStructBody(bodyNode.Node, src, em.FilePath, typeID, structName, em.Seen, em.Result)
+				h.cWalkStructBody(bodyNode.Node, src, em.FilePath, typeID, structName, em.Seen, em.Result)
 			}
 		case m.Captures["enum.def"] != nil:
 			h.emitKindType(m, "enum", em)
@@ -123,9 +123,9 @@ func (h *CHandler) ProcessDataflow(root *tsitter.Node, src []byte, em *basetypes
 	if !ok {
 		return
 	}
-	emitCDataflow(root, em.FilePath, src, em.Result)
-	cEmitFieldReads(em.FilePath, em.Result, hc.fieldExprs, hc.funcRanges, hc.tenv)
-	cEmitFieldWrites(em.FilePath, em.Result, hc.fieldExprs, hc.funcRanges, hc.tenv)
+	h.emitCDataflow(root, em.FilePath, src, em.Result)
+	h.cEmitFieldReads(em.FilePath, em.Result, hc.fieldExprs, hc.funcRanges, hc.tenv)
+	h.cEmitFieldWrites(em.FilePath, em.Result, hc.fieldExprs, hc.funcRanges, hc.tenv)
 }
 
 // emitFunction 发射函数节点
@@ -138,7 +138,7 @@ func (h *CHandler) emitFunction(m prequery.QueryResult, em *basetypes.NodeEmitte
 	meta := map[string]any{basetypes.MetaSignature: extractCSignature(def.Node, src)}
 	stampCFunctionShape(def.Node, src, meta)
 	id := em.AddNodeAndDefines(basetypes.KindFunction, name, def.StartLine+1, def.StartCol, def.EndLine+1, def.EndCol, "", meta, cCallableArgCount(def.Node, src))
-	emitCFunctionShapeSubGraph(id, def.Node, src, em.FilePath, def.StartLine+1, em.Result)
+	h.emitCFunctionShapeSubGraph(id, def.Node, src, em.FilePath, def.StartLine+1, em.Result)
 }
 
 // emitPrototype 发射函数原型节点
@@ -153,7 +153,7 @@ func (h *CHandler) emitPrototype(m prequery.QueryResult, em *basetypes.NodeEmitt
 		basetypes.MetaPrototype: true,
 	}
 	id := em.AddNodeAndDefines(basetypes.KindFunction, name, def.StartLine+1, def.StartCol, def.EndLine+1, def.EndCol, "", meta, cCallableArgCount(def.Node, src))
-	emitCFunctionShapeSubGraph(id, def.Node, src, em.FilePath, def.StartLine+1, em.Result)
+	h.emitCFunctionShapeSubGraph(id, def.Node, src, em.FilePath, def.StartLine+1, em.Result)
 }
 
 // emitKindType 发射类型节点，返回类型节点 ID

@@ -101,7 +101,7 @@ func lastSegmentSlash(s string) int {
 }
 
 // emitGoSQLEvents 将延迟的 SQL 记录转换为 KindTable/KindColumn 节点和边
-func emitGoSQLEvents(events []goSQLEvent, dialect string, callerLookup func(line int) string, em *basetypes.NodeEmitter) {
+func (h *GoHandler) emitGoSQLEvents(events []goSQLEvent, dialect string, callerLookup func(line int) string, em *basetypes.NodeEmitter) {
 	if len(events) == 0 {
 		return
 	}
@@ -175,7 +175,7 @@ const goSQLCallsiteVia = "sql.callsite"
 
 // emitGoSQLCallsiteEdges 扫描源码中的 SQL 函数调用站点（如 client.rpc('fn')），
 // 发射占位 EdgeCalls 到 UNRS::格式的 sqlfn::<name>，供后续索引阶段解析落地到 SQL 函数节点
-func emitGoSQLCallsiteEdges(src []byte, callerLookup func(line int) string, em *basetypes.NodeEmitter) {
+func (h *GoHandler) emitGoSQLCallsiteEdges(src []byte, callerLookup func(line int) string, em *basetypes.NodeEmitter) {
 	type site struct {
 		fn   string
 		line int

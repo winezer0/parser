@@ -9,7 +9,7 @@ import (
 // 完整 = 能定位到源码中一个具体符号，不允许信息残缺。
 // 各 NodeKind 的完整条件按其标识方式区分：
 //   - 源码坐标型：需要 filePath + startLine + name
-//   - 范围内部型：从不完整（param/local，依赖 OwnerID 定位）
+//   - 范围内部型：从不完整（param/local）
 //   - 逻辑标识型：通过 importPath/语言+名称 等逻辑字段标识
 func (t ToNode) isComplete() bool {
 	switch t.NodeKind {
@@ -133,9 +133,6 @@ func (t ToNode) EncodeToNode() string {
 	}
 	if t.Method != "" {
 		fmt.Fprintf(&b, "::[Method:%s]", t.Method)
-	}
-	if t.OwnerID != "" {
-		fmt.Fprintf(&b, "::[OwnerID:%s]", t.OwnerID)
 	}
 	if t.ImportType != "" {
 		fmt.Fprintf(&b, "::[ImportType:%s]", t.ImportType)

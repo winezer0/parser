@@ -12,7 +12,7 @@ import (
 //   - KindClosure 节点（含 is_closure meta）
 //   - EdgeMemberOf 指向外部函数
 //   - EdgeCaptures 捕获的外部变量
-func emitKotlinLambdaCaptures(em *basetypes.NodeEmitter, src []byte, root *sitter.Node) {
+func (h *KtHandler) emitKotlinLambdaCaptures(em *basetypes.NodeEmitter, src []byte, root *sitter.Node) {
 	filePath := em.FilePath
 	result := em.Result
 	if root == nil {
@@ -26,12 +26,12 @@ func emitKotlinLambdaCaptures(em *basetypes.NodeEmitter, src []byte, root *sitte
 		if n.FilePath != filePath {
 			continue
 		}
-		emitKotlinClosureNodes(n.ID, n.StartLine, root, src, filePath, result, funcRanges)
+		h.emitKotlinClosureNodes(n.ID, n.StartLine, root, src, filePath, result, funcRanges)
 	}
 }
 
 // emitKotlinClosureNodes 遍历指定函数范围内的 lambda_literal 并发射闭包节点
-func emitKotlinClosureNodes(ownerID string, ownerStartLine int, root *sitter.Node, src []byte, filePath string, result *basetypes.ExtractionResult, funcRanges []funcRange) {
+func (h *KtHandler) emitKotlinClosureNodes(ownerID string, ownerStartLine int, root *sitter.Node, src []byte, filePath string, result *basetypes.ExtractionResult, funcRanges []funcRange) {
 	idx := 0
 	var walk func(*sitter.Node)
 	walk = func(node *sitter.Node) {
@@ -75,7 +75,7 @@ func emitKotlinClosureNodes(ownerID string, ownerStartLine int, root *sitter.Nod
 				Origin:     basetypes.OriginASTResolved,
 			}
 			result.AddEdge(edge)
-			emitKotlinClosureCaptures(closureID, node, src, filePath, result)
+			h.emitKotlinClosureCaptures(closureID, node, src, filePath, result)
 			return
 		}
 		for i := 0; i < int(node.NamedChildCount()); i++ {
@@ -86,7 +86,7 @@ func emitKotlinClosureNodes(ownerID string, ownerStartLine int, root *sitter.Nod
 }
 
 // emitKotlinClosureCaptures 检测闭包中的自由变量并发射 EdgeCaptures
-func emitKotlinClosureCaptures(closureID string, lambda *sitter.Node, src []byte, filePath string, result *basetypes.ExtractionResult) {
+func (h *KtHandler) emitKotlinClosureCaptures(closureID string, lambda *sitter.Node, src []byte, filePath string, result *basetypes.ExtractionResult) {
 	if lambda == nil {
 		return
 	}

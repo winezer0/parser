@@ -123,17 +123,17 @@ func (h *GoHandler) ProcessDataflow(root *tsitter.Node, src []byte, em *basetype
 
 	funcRanges := langutils.BuildFuncRanges(em.Result)
 
-	emitGoInstantiates(state.instantiates, funcRanges, em.FilePath, em.Result)
-	emitGoTypeRefs(state.typeRefs, funcRanges, em.FilePath, em.Result)
-	emitGoValueSels(state.valueSels, funcRanges, tenv, paramsByFunc, em.FilePath, em.Result)
-	emitGoValueIdents(state.valueIdents, funcRanges, em.FilePath, em.Result)
-	emitGoWrites(state.writes, funcRanges, tenv, paramsByFunc, em.FilePath, em.Result)
+	h.emitGoInstantiates(state.instantiates, funcRanges, em.FilePath, em)
+	h.emitGoTypeRefs(state.typeRefs, funcRanges, em.FilePath, em)
+	h.emitGoValueSels(state.valueSels, funcRanges, tenv, paramsByFunc, em.FilePath, em)
+	h.emitGoValueIdents(state.valueIdents, funcRanges, em.FilePath, em)
+	h.emitGoWrites(state.writes, funcRanges, tenv, paramsByFunc, em.FilePath, em)
 
 	// 数据流分析
-	emitGoFuncDataflows(em.Result, root, src, paramNamesByFunc, imports, em)
+	h.emitGoFuncDataflows(em.Result, root, src, paramNamesByFunc, imports, em)
 
 	// 字符串观察检测
-	emitGoStringEvents(state.stringEvents,
+	h.emitGoStringEvents(state.stringEvents,
 		func(line int) string { return langutils.FindEnclosingFunc(funcRanges, line) }, em)
 	// 函数值引用候选扫描
 	langutils.CaptureFnValueCandidates(em.Result, root, em.FilePath, src)
@@ -142,29 +142,29 @@ func (h *GoHandler) ProcessDataflow(root *tsitter.Node, src []byte, em *basetype
 }
 
 // emitGoInstantiates 发射类型实例化边
-func emitGoInstantiates(instantiates []goDeferredTypeRef, funcRanges []langutils.FuncRange, filePath string, result *basetypes.ExtractionResult) {
+func (h *GoHandler) emitGoInstantiates(instantiates []goDeferredTypeRef, funcRanges []langutils.FuncRange, filePath string, em *basetypes.NodeEmitter) {
 	for _, r := range instantiates {
 		callerID := langutils.FindEnclosingFunc(funcRanges, r.line)
 		if callerID == "" {
 			callerID = filePath
 		}
-		emitInstantiatesEdge(callerID, r.typeName, r.pkg, filePath, r.line, result)
+		h.emitInstantiatesEdge(callerID, r.typeName, r.pkg, filePath, r.line, em)
 	}
 }
 
 // emitGoTypeRefs 发射类型引用边
-func emitGoTypeRefs(typeRefs []goDeferredTypeRef, funcRanges []langutils.FuncRange, filePath string, result *basetypes.ExtractionResult) {
+func (h *GoHandler) emitGoTypeRefs(typeRefs []goDeferredTypeRef, funcRanges []langutils.FuncRange, filePath string, em *basetypes.NodeEmitter) {
 	for _, r := range typeRefs {
 		callerID := langutils.FindEnclosingFunc(funcRanges, r.line)
 		if callerID == "" {
 			callerID = filePath
 		}
-		emitTypeRefEdge(callerID, r.typeName, r.pkg, filePath, r.line, r.kind, result)
+		h.emitTypeRefEdge(callerID, r.typeName, r.pkg, filePath, r.line, r.kind, em)
 	}
 }
 
 // emitGoValueSels 发射值选择器引用边
-func emitGoValueSels(valueSels []goDeferredValueSel, funcRanges []langutils.FuncRange, tenv typeEnv, paramsByFunc map[string]typeEnv, filePath string, result *basetypes.ExtractionResult) {
+func (h *GoHandler) emitGoValueSels(valueSels []goDeferredValueSel, funcRanges []langutils.FuncRange, tenv typeEnv, paramsByFunc map[string]typeEnv, filePath string, em *basetypes.NodeEmitter) {
 	for _, v := range valueSels {
 		callerID := langutils.FindEnclosingFunc(funcRanges, v.line)
 		if callerID == "" {
@@ -174,12 +174,12 @@ func emitGoValueSels(valueSels []goDeferredValueSel, funcRanges []langutils.Func
 		if recvType := resolveReceiverTypeWithParams(v.receiver, tenv, paramsByFunc, callerID); recvType != "" {
 			meta[basetypes.MetaReceiverType] = recvType
 		}
-		emitValueRefEdge(callerID, v.field, filePath, v.line, v.kind, meta, tenv, result)
+		h.emitValueRefEdge(callerID, v.field, filePath, v.line, v.kind, meta, tenv, em)
 	}
 }
 
 // emitGoValueIdents 发射值标识符读取边
-func emitGoValueIdents(valueIdents []goDeferredValueIdent, funcRanges []langutils.FuncRange, filePath string, result *basetypes.ExtractionResult) {
+func (h *GoHandler) emitGoValueIdents(valueIdents []goDeferredValueIdent, funcRanges []langutils.FuncRange, filePath string, em *basetypes.NodeEmitter) {
 	for _, v := range valueIdents {
 		if isGoBuiltinOrKeyword(v.name) {
 			continue
@@ -189,19 +189,19 @@ func emitGoValueIdents(valueIdents []goDeferredValueIdent, funcRanges []langutil
 			callerID = filePath
 		}
 		toNode := basetypes.MakeToNodeFUNC("", v.name, "")
-		for _, n := range result.Nodes {
+		for _, n := range em.Result.Nodes {
 			if n.Kind == basetypes.KindFunction && n.Name == v.name && n.FilePath == filePath {
 				toNode = basetypes.ToNode{ID: n.ID, IsResolved: true}
 				break
 			}
 		}
 		edge := basetypes.MakeEdge(callerID, toNode, basetypes.EdgeReads, filePath, v.line)
-		result.AddEdge(edge)
+		em.Result.AddEdge(edge)
 	}
 }
 
 // emitGoWrites 发射字段写入边
-func emitGoWrites(writes []goDeferredValueSel, funcRanges []langutils.FuncRange, tenv typeEnv, paramsByFunc map[string]typeEnv, filePath string, result *basetypes.ExtractionResult) {
+func (h *GoHandler) emitGoWrites(writes []goDeferredValueSel, funcRanges []langutils.FuncRange, tenv typeEnv, paramsByFunc map[string]typeEnv, filePath string, em *basetypes.NodeEmitter) {
 	for _, w := range writes {
 		callerID := langutils.FindEnclosingFunc(funcRanges, w.line)
 		if callerID == "" {
@@ -213,12 +213,12 @@ func emitGoWrites(writes []goDeferredValueSel, funcRanges []langutils.FuncRange,
 		}
 		toNode := basetypes.ToNode{Name: w.field, NodeKind: basetypes.KindField, Origin: basetypes.OriginLocal}
 		edge := basetypes.MakeEdgeWithMeta(callerID, toNode, w.kind, filePath, w.line, meta)
-		result.AddEdge(edge)
+		em.Result.AddEdge(edge)
 	}
 }
 
 // emitGoFuncDataflows 遍历函数/方法体执行数据流分析
-func emitGoFuncDataflows(result *basetypes.ExtractionResult, root *tsitter.Node, src []byte, paramNamesByFunc map[string]map[string]bool, imports map[string]string, em *basetypes.NodeEmitter) {
+func (h *GoHandler) emitGoFuncDataflows(result *basetypes.ExtractionResult, root *tsitter.Node, src []byte, paramNamesByFunc map[string]map[string]bool, imports map[string]string, em *basetypes.NodeEmitter) {
 	filePath := em.FilePath
 	topLevelFuncs := make(map[string]struct{})
 	for _, n := range result.Nodes {
@@ -243,7 +243,7 @@ func emitGoFuncDataflows(result *basetypes.ExtractionResult, root *tsitter.Node,
 				paramsByName[name] = ""
 			}
 		}
-		emitGoDataflow(n.ID, n.StartLine, body, paramsByName, imports, topLevelFuncs, src, em)
+		h.emitGoDataflow(n.ID, n.StartLine, body, paramsByName, imports, topLevelFuncs, src, em)
 	}
 }
 
@@ -263,16 +263,16 @@ func (h *GoHandler) ProcessClosures(root *tsitter.Node, src []byte, em *basetype
 		if body == nil {
 			continue
 		}
-		emitGoClosureNodes(n.ID, n.StartLine, body, src, em, imports)
+		h.emitGoClosureNodes(n.ID, n.StartLine, body, src, em, imports)
 	}
 
-	rewireORMTableNameOverrides(root, src, em.Result)
+	h.rewireORMTableNameOverrides(root, src, em.Result)
 }
 
 // ProcessFramework 框架语义检测（P2）：Gin 中间件链
 // 实现 FrameworkProcessor 接口
 func (h *GoHandler) ProcessFramework(root *tsitter.Node, src []byte, em *basetypes.NodeEmitter, ctx *basetypes.HandlerCtx) {
-	mineGinMiddleware(src, em)
+	h.mineGinMiddleware(src, em)
 }
 
 // ProcessCalls 调用边发射：函数调用边、gRPC stubs
@@ -311,11 +311,11 @@ func (h *GoHandler) ProcessCalls(root *tsitter.Node, src []byte, em *basetypes.N
 			}
 			edge := basetypes.MakeEdge(callerID, toNode, basetypes.EdgeCalls, em.FilePath, c.line)
 			edge.Meta = map[string]any{basetypes.MetaVia: "grpc.stub", basetypes.MetaGRPCService: svc, basetypes.MetaGRPCMethod: c.method}
-			stampGoReturnUsage(edge, c, callerID, src, paramNamesByFunc)
+			h.stampGoReturnUsage(edge, c, callerID, src, paramNamesByFunc)
 			em.Result.AddEdge(edge)
 			continue
 		}
-		emitGoCallEdgeWithTempAdvanced(c, callerID, imports, tenv, paramsByFunc, src, paramNamesByFunc, recvNameByID, lookupRecvType, em)
+		h.emitGoCallEdgeWithTempAdvanced(c, callerID, imports, tenv, paramsByFunc, src, paramNamesByFunc, recvNameByID, lookupRecvType, em)
 	}
 }
 
@@ -327,9 +327,9 @@ func (h *GoHandler) ProcessSQL(root *tsitter.Node, src []byte, em *basetypes.Nod
 	imports := *importsPtr
 	funcRanges := langutils.BuildFuncRanges(em.Result)
 	dialect := inferGoSQLDialect(imports)
-	emitGoSQLEvents(state.sqlEvents, dialect,
+	h.emitGoSQLEvents(state.sqlEvents, dialect,
 		func(line int) string { return langutils.FindEnclosingFunc(funcRanges, line) }, em)
-	emitGoSQLCallsiteEdges(src,
+	h.emitGoSQLCallsiteEdges(src,
 		func(line int) string { return langutils.FindEnclosingFunc(funcRanges, line) }, em)
 }
 
@@ -338,6 +338,6 @@ func (h *GoHandler) ProcessSQL(root *tsitter.Node, src []byte, em *basetypes.Nod
 func (h *GoHandler) ProcessRoutes(root *tsitter.Node, src []byte, em *basetypes.NodeEmitter, ctx *basetypes.HandlerCtx) {
 	state, _ := basetypes.GetTyped[goQueryState](ctx, goStateKey)
 	funcRanges := langutils.BuildFuncRanges(em.Result)
-	emitGoGinRoutes(state.ginEvents,
+	h.emitGoGinRoutes(state.ginEvents,
 		func(line int) string { return langutils.FindEnclosingFunc(funcRanges, line) }, em)
 }

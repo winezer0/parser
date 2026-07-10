@@ -51,7 +51,7 @@ func detectGoLogEvent(callExpr *sitter.Node, method string, src []byte) (string,
 }
 
 // emitGoObservabilityEvents 发射日志事件节点和 EdgeEmits 边
-func emitGoObservabilityEvents(events []goObservabilityEvent, callerLookup func(line int) string, em *basetypes.NodeEmitter) {
+func (h *GoHandler) emitGoObservabilityEvents(events []goObservabilityEvent, callerLookup func(line int) string, em *basetypes.NodeEmitter) {
 	if len(events) == 0 {
 		return
 	}
@@ -90,6 +90,6 @@ func goEventNodeID(name string) string {
 func (h *GoHandler) ProcessObservability(root *sitter.Node, src []byte, em *basetypes.NodeEmitter, ctx *basetypes.HandlerCtx) {
 	state, _ := basetypes.GetTyped[goQueryState](ctx, goStateKey)
 	funcRanges := langutils.BuildFuncRanges(em.Result)
-	emitGoObservabilityEvents(state.observabilityEvents,
+	h.emitGoObservabilityEvents(state.observabilityEvents,
 		func(line int) string { return langutils.FindEnclosingFunc(funcRanges, line) }, em)
 }

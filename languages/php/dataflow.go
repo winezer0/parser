@@ -28,7 +28,7 @@ type phpFlowWalker struct {
 	emittedParams  map[string]struct{}
 }
 
-func emitPhpDataflow(root *sitter.Node, filePath string, src []byte, result *basetypes.ExtractionResult) {
+func (h *PhpHandler) emitPhpDataflow(root *sitter.Node, filePath string, src []byte, result *basetypes.ExtractionResult) {
 	if root == nil {
 		return
 	}
@@ -94,7 +94,7 @@ func (w *phpFlowWalker) seedPhpParams(fn *sitter.Node) {
 		if name == "" {
 			continue
 		}
-		paramID := basetypes.MakeToNodePARAM(w.ownerID, name, 0).ToNodeID()
+		paramID := basetypes.MakeToNodePARAM(name, 0).ToNodeID()
 		if _, ok := w.emittedParams[paramID]; !ok {
 			w.emittedParams[paramID] = struct{}{}
 			node := &basetypes.Node{

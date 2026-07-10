@@ -36,7 +36,7 @@ func emitPyParamNodes(ownerID string, paramList *sitter.Node, src []byte, filePa
 		if name == "" || name == "self" || name == "cls" || name == "_" {
 			continue
 		}
-		paramID := basetypes.MakeToNodePARAM(ownerID, name, 0).ToNodeID()
+		paramID := basetypes.MakeToNodePARAM(name, 0).ToNodeID()
 		meta := map[string]any{basetypes.MetaPosition: pos}
 		// variadic 标记：*args / **kwargs
 		if name == "*args" || name == "**kwargs" {

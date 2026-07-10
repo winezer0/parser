@@ -166,7 +166,7 @@ func goTemporalNameFromExpr(node *sitter.Node, src []byte) string {
 
 // applyGoTemporalRegisterMeta 在调用边上标记 Temporal 注册元数据
 // 从 c.tempKind（"register_activity" / "register_workflow"）派生 kind
-func applyGoTemporalRegisterMeta(edge *basetypes.Edge, c goDeferredCall) {
+func (h *GoHandler) applyGoTemporalRegisterMeta(edge *basetypes.Edge, c goDeferredCall) {
 	if edge == nil || c.tempKind == "" || c.tempName == "" {
 		return
 	}
@@ -194,7 +194,7 @@ func applyGoTemporalRegisterMeta(edge *basetypes.Edge, c goDeferredCall) {
 
 }
 
-func applyGoTemporalDispatchMeta(edge *basetypes.Edge, c goDeferredCall) {
+func (h *GoHandler) applyGoTemporalDispatchMeta(edge *basetypes.Edge, c goDeferredCall) {
 	if edge.Meta == nil {
 		edge.Meta = make(map[string]any)
 	}
@@ -207,7 +207,7 @@ func applyGoTemporalDispatchMeta(edge *basetypes.Edge, c goDeferredCall) {
 	}
 }
 
-func markGoTemporalWrapper(em *basetypes.NodeEmitter, callerID, kind, param string) {
+func (h *GoHandler) markGoTemporalWrapper(em *basetypes.NodeEmitter, callerID, kind, param string) {
 	for _, n := range em.Result.Nodes {
 		if n.ID != callerID {
 			continue

@@ -174,12 +174,12 @@ func (h *RustHandler) ProcessDataflow(root *tsitter.Node, src []byte, em *basety
 	if !ok {
 		return
 	}
-	emitRsDataflow(em, root, src)
-	emitRustTracingEvents(em, hc.tracingMatches)
-	emitRustDeferredReads(em, hc.tenv, hc.reads)
-	emitRustDeferredWrites(em, hc.tenv, hc.writes)
-	emitRustDeferredIndexReads(em, hc.tenv, hc.indexReads)
-	emitRustDeferredIndexWrites(em, hc.tenv, hc.indexWrites)
+	h.emitRsDataflow(em, root, src)
+	h.emitRustTracingEvents(em, hc.tracingMatches)
+	h.emitRustDeferredReads(em, hc.tenv, hc.reads)
+	h.emitRustDeferredWrites(em, hc.tenv, hc.writes)
+	h.emitRustDeferredIndexReads(em, hc.tenv, hc.indexReads)
+	h.emitRustDeferredIndexWrites(em, hc.tenv, hc.indexWrites)
 }
 
 // ProcessFramework 发射 Rust 框架语义边
@@ -189,23 +189,23 @@ func (h *RustHandler) ProcessFramework(root *tsitter.Node, src []byte, em *baset
 	if !ok {
 		return
 	}
-	emitRustChannelEvents(em, hc.calls)
+	h.emitRustChannelEvents(em, hc.calls)
 }
 
 // ProcessClosures 发射 Rust 闭包节点（closure_expression → KindClosure）
 func (h *RustHandler) ProcessClosures(root *tsitter.Node, src []byte, em *basetypes.NodeEmitter, ctx *basetypes.HandlerCtx) {
-	funcRanges := buildRustFuncRanges(em.Result)
+	funcRanges := h.buildRustFuncRanges(em.Result)
 	for _, fr := range funcRanges {
-		body := findRustFuncBody(fr.id, em.Result, root)
+		body := h.findRustFuncBody(fr.id, em.Result, root)
 		if body == nil {
 			continue
 		}
-		emitRustClosureNodes(fr.id, fr.startLine, body, src, em)
+		h.emitRustClosureNodes(fr.id, fr.startLine, body, src, em)
 	}
 }
 
 // findRustFuncBody 在语法树中查找函数体，按函数行范围精确匹配
-func findRustFuncBody(funcID string, result *basetypes.ExtractionResult, root *tsitter.Node) *tsitter.Node {
+func (h *RustHandler) findRustFuncBody(funcID string, result *basetypes.ExtractionResult, root *tsitter.Node) *tsitter.Node {
 	if root == nil || funcID == "" {
 		return nil
 	}

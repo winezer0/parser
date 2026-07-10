@@ -250,7 +250,7 @@ func resolveCppCallReceiverType(call cppDeferredCall, callerID string, src []byt
 }
 
 // buildCppTypeIndex 构建类型名索引,包含 using namespace 展开
-func buildCppTypeIndex(result *basetypes.ExtractionResult, nsMap cppNamespaceMap) map[string]bool {
+func (h *CppHandler) buildCppTypeIndex(result *basetypes.ExtractionResult, nsMap cppNamespaceMap) map[string]bool {
 	index := make(map[string]bool)
 	for _, node := range result.Nodes {
 		if node != nil && node.Kind == basetypes.KindType && node.Name != "" {

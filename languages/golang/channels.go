@@ -7,20 +7,20 @@ import (
 
 // emitGoChannelEdges 发射通道操作边
 // 支持 send_statement（ch <- v）和 unary_expression（<-ch）两种入口
-func emitGoChannelEdges(ownerID string, stmt *sitter.Node, src []byte, filePath string, result *basetypes.ExtractionResult) {
+func (h *GoHandler) emitGoChannelEdges(ownerID string, stmt *sitter.Node, src []byte, filePath string, result *basetypes.ExtractionResult) {
 	if stmt == nil {
 		return
 	}
 	switch stmt.Type() {
 	case "send_statement":
-		emitGoChannelSend(ownerID, stmt, src, filePath, result)
+		h.emitGoChannelSend(ownerID, stmt, src, filePath, result)
 	case "unary_expression":
-		emitGoChannelRecv(ownerID, stmt, src, filePath, result)
+		h.emitGoChannelRecv(ownerID, stmt, src, filePath, result)
 	}
 }
 
 // emitGoChannelSend 发射通道发送边（ch <- value）
-func emitGoChannelSend(ownerID string, n *sitter.Node, src []byte, filePath string, result *basetypes.ExtractionResult) {
+func (h *GoHandler) emitGoChannelSend(ownerID string, n *sitter.Node, src []byte, filePath string, result *basetypes.ExtractionResult) {
 	chanNode := n.ChildByFieldName("channel")
 	if chanNode == nil {
 		return
@@ -41,7 +41,7 @@ func emitGoChannelSend(ownerID string, n *sitter.Node, src []byte, filePath stri
 }
 
 // emitGoChannelRecv 发射通道接收边（<-ch）
-func emitGoChannelRecv(ownerID string, n *sitter.Node, src []byte, filePath string, result *basetypes.ExtractionResult) {
+func (h *GoHandler) emitGoChannelRecv(ownerID string, n *sitter.Node, src []byte, filePath string, result *basetypes.ExtractionResult) {
 	op := n.ChildByFieldName("operator")
 	if op == nil || op.Content(src) != "<-" {
 		return

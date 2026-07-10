@@ -48,7 +48,7 @@ func (h *CppHandler) emitClass(m prequery.QueryResult, em *basetypes.NodeEmitter
 		From: em.FileID, To: classID, Kind: basetypes.EdgeDefines, SourceFile: em.FilePath, Line: def.StartLine + 1,
 	}
 	em.Result.AddEdge(edge)
-	emitCppTemplateParams(def.Node, classID, src, em.FilePath, em.Result)
+	h.emitCppTemplateParams(def.Node, classID, src, em.FilePath, em.Result)
 	h.extractCppInheritance(def.Node, src, em.FilePath, classID, em.Result)
 	h.walkClassBody(def.Node, src, em.FilePath, em.FileID, className, classID, em.Seen, em.Result)
 }
@@ -98,7 +98,7 @@ func (h *CppHandler) addMethodFromNode(funcNode *sitter.Node, src []byte, filePa
 	if isCppStaticMethod(funcNode) {
 		meta[basetypes.MetaIsStatic] = true
 	}
-	emitCppTemplateParams(funcNode, id, src, filePath, result)
+	h.emitCppTemplateParams(funcNode, id, src, filePath, result)
 	stampCppFunctionShape(funcNode, src, meta)
 	ns := id
 	node := &basetypes.Node{
@@ -137,7 +137,7 @@ func (h *CppHandler) emitStruct(m prequery.QueryResult, em *basetypes.NodeEmitte
 		From: em.FileID, To: id, Kind: basetypes.EdgeDefines, SourceFile: em.FilePath, Line: def.StartLine + 1,
 	}
 	em.Result.AddEdge(edge)
-	emitCppTemplateParams(def.Node, id, src, em.FilePath, em.Result)
+	h.emitCppTemplateParams(def.Node, id, src, em.FilePath, em.Result)
 }
 
 func (h *CppHandler) emitEnum(m prequery.QueryResult, em *basetypes.NodeEmitter) {
@@ -182,8 +182,8 @@ func (h *CppHandler) emitFunction(m prequery.QueryResult, em *basetypes.NodeEmit
 		From: em.FileID, To: id, Kind: basetypes.EdgeDefines, SourceFile: em.FilePath, Line: def.StartLine + 1,
 	}
 	em.Result.AddEdge(edge)
-	emitCppTemplateParams(def.Node, id, src, em.FilePath, em.Result)
-	emitCppFunctionShapeSubGraph(id, def.Node, src, em.FilePath, def.StartLine+1, em.Result)
+	h.emitCppTemplateParams(def.Node, id, src, em.FilePath, em.Result)
+	h.emitCppFunctionShapeSubGraph(id, def.Node, src, em.FilePath, def.StartLine+1, em.Result)
 }
 
 func (h *CppHandler) emitClassMethod(m prequery.QueryResult, em *basetypes.NodeEmitter, src []byte) {
@@ -216,7 +216,7 @@ func (h *CppHandler) emitClassMethod(m prequery.QueryResult, em *basetypes.NodeE
 		From: ns, To: typeID, Kind: basetypes.EdgeMemberOf, SourceFile: em.FilePath, Line: def.StartLine + 1,
 	}
 	em.Result.AddEdge(edge)
-	emitCppFunctionShapeSubGraph(id, def.Node, src, em.FilePath, def.StartLine+1, em.Result)
+	h.emitCppFunctionShapeSubGraph(id, def.Node, src, em.FilePath, def.StartLine+1, em.Result)
 }
 
 func (h *CppHandler) emitInclude(m prequery.QueryResult, em *basetypes.NodeEmitter) {
@@ -386,5 +386,5 @@ func (h *CppHandler) emitOperator(m prequery.QueryResult, em *basetypes.NodeEmit
 		From: em.FileID, To: id, Kind: basetypes.EdgeDefines, SourceFile: em.FilePath, Line: def.StartLine + 1,
 	}
 	em.Result.AddEdge(edge)
-	emitCppTemplateParams(def.Node, id, src, em.FilePath, em.Result)
+	h.emitCppTemplateParams(def.Node, id, src, em.FilePath, em.Result)
 }

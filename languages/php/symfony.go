@@ -8,7 +8,7 @@ import (
 	sitter "github.com/winezer0/parser/tsitter"
 )
 
-func emitSymfonyRoutes(root *sitter.Node, src []byte, filePath string, result *basetypes.ExtractionResult) {
+func (h *PhpHandler) emitSymfonyRoutes(root *sitter.Node, src []byte, filePath string, result *basetypes.ExtractionResult) {
 	funcRanges := langutils.BuildFuncRanges(result)
 	walkPhpNodes(root, func(n *sitter.Node) bool {
 		if n == nil || (n.Type() != "method_declaration" && n.Type() != "function_definition") {
@@ -109,7 +109,7 @@ func emitSymfonyRoutes(root *sitter.Node, src []byte, filePath string, result *b
 	})
 }
 
-func emitSymfonyDoctrineEntities(root *sitter.Node, src []byte, filePath string, result *basetypes.ExtractionResult) {
+func (h *PhpHandler) emitSymfonyDoctrineEntities(root *sitter.Node, src []byte, filePath string, result *basetypes.ExtractionResult) {
 	walkPhpNodes(root, func(n *sitter.Node) bool {
 		if n == nil || n.Type() != "class_declaration" {
 			return true

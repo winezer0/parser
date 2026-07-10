@@ -25,7 +25,7 @@ func lineAt(src []byte, offset int) int {
 }
 
 // mineSpringConfigReads 标注 Spring 配置读取
-func mineSpringConfigReads(src []byte, result *basetypes.ExtractionResult) {
+func (h *JavaHandler) mineSpringConfigReads(src []byte, result *basetypes.ExtractionResult) {
 	hasValue := javaValueKeyRe.Match(src)
 	hasProps := javaConfPropsRe.Match(src)
 	if !hasValue && !hasProps {

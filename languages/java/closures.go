@@ -21,7 +21,7 @@ func walkJavaNodes(node *sitter.Node, fn func(*sitter.Node) bool) {
 }
 
 // emitJavaClosureNodes 遍历函数体中的 lambda_expression 闭包，发射 KindClosure + EdgeMemberOf
-func emitJavaClosureNodes(ownerID string, ownerStartLine int, body *sitter.Node, src []byte, filePath string, result *basetypes.ExtractionResult) {
+func (h *JavaHandler) emitJavaClosureNodes(ownerID string, ownerStartLine int, body *sitter.Node, src []byte, filePath string, result *basetypes.ExtractionResult) {
 	if body == nil {
 		return
 	}

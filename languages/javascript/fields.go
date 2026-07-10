@@ -6,7 +6,7 @@ import (
 )
 
 // walkClassBodyForFields 遍历 class_body 节点，发射字段节点和 member_of 边
-func walkClassBodyForFields(bodyNode *sitter.Node, src []byte, filePath string, classID string, className string, pkgName string, result *basetypes.ExtractionResult) {
+func (h *JSHandler) walkClassBodyForFields(bodyNode *sitter.Node, src []byte, filePath string, classID string, className string, pkgName string, result *basetypes.ExtractionResult) {
 	if bodyNode == nil {
 		return
 	}
@@ -16,13 +16,13 @@ func walkClassBodyForFields(bodyNode *sitter.Node, src []byte, filePath string, 
 			continue
 		}
 		if child.Type() == "field_definition" {
-			emitFieldDefinition(child, src, filePath, classID, className, pkgName, result)
+			h.emitFieldDefinition(child, src, filePath, classID, className, pkgName, result)
 		}
 	}
 }
 
 // emitFieldDefinition 发射单个字段定义节点和 member_of 边
-func emitFieldDefinition(node *sitter.Node, src []byte, filePath string, classID string, className string, pkgName string, result *basetypes.ExtractionResult) {
+func (h *JSHandler) emitFieldDefinition(node *sitter.Node, src []byte, filePath string, classID string, className string, pkgName string, result *basetypes.ExtractionResult) {
 	if node == nil {
 		return
 	}

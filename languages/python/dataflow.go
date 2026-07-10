@@ -87,7 +87,7 @@ func (w *pyFlowWalker) seedParams(fn *sitter.Node) {
 		if name == "" || name == "self" || name == "cls" || name == "_" {
 			continue
 		}
-		paramID := basetypes.MakeToNodePARAM(w.ownerID, name, 0).ToNodeID()
+		paramID := basetypes.MakeToNodePARAM(name, 0).ToNodeID()
 		w.scope.bindings[name] = []string{paramID}
 	}
 }

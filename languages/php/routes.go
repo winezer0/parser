@@ -16,7 +16,7 @@ var laravelRouteVerbs = map[string]struct{}{
 }
 
 // emitLaravelRoutes 扫描源码中的 Laravel 路由定义并发射调用边
-func emitLaravelRoutes(root *sitter.Node, src []byte, filePath string, result *basetypes.ExtractionResult) {
+func (h *PhpHandler) emitLaravelRoutes(root *sitter.Node, src []byte, filePath string, result *basetypes.ExtractionResult) {
 	funcRanges := langutils.BuildFuncRanges(result)
 	var walk func(*sitter.Node)
 	walk = func(node *sitter.Node) {

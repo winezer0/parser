@@ -14,7 +14,7 @@ import (
 //   - EdgeCaptures 捕获的外部变量
 //
 // imports 用于过滤包名，避免将 fmt 等包引用误认为捕获变量
-func emitGoClosureNodes(ownerID string, ownerStartLine int, body *sitter.Node, src []byte, em *basetypes.NodeEmitter, imports map[string]string) {
+func (h *GoHandler) emitGoClosureNodes(ownerID string, ownerStartLine int, body *sitter.Node, src []byte, em *basetypes.NodeEmitter, imports map[string]string) {
 	if body == nil {
 		return
 	}
@@ -65,14 +65,14 @@ func emitGoClosureNodes(ownerID string, ownerStartLine int, body *sitter.Node, s
 			}
 			em.Result.AddEdge(spawnsEdge)
 		}
-		emitGoClosureCaptures(closureID, n, src, em, imports)
+		h.emitGoClosureCaptures(closureID, n, src, em, imports)
 		return false
 	})
 }
 
 // emitGoClosureCaptures 检测闭包中的自由变量并发射 EdgeCaptures
 // imports 用于过滤包名引用（如 fmt、time 等），避免误报为捕获变量
-func emitGoClosureCaptures(closureID string, funcLit *sitter.Node, src []byte, em *basetypes.NodeEmitter, imports map[string]string) {
+func (h *GoHandler) emitGoClosureCaptures(closureID string, funcLit *sitter.Node, src []byte, em *basetypes.NodeEmitter, imports map[string]string) {
 	if funcLit == nil {
 		return
 	}

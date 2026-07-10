@@ -76,7 +76,7 @@ func emitTSParamNodes(ownerID string, params *sitter.Node, src []byte, filePath 
 			continue
 		}
 		typeName := tsParamTypeRaw(decl, src)
-		paramID := tsParamNodeID(ownerID, name, pos)
+		paramID := tsParamNodeID(name, pos)
 		meta := map[string]any{basetypes.MetaPosition: pos}
 		if isVariadic {
 			meta["variadic"] = true

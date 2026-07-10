@@ -5,7 +5,7 @@ import (
 	sitter "github.com/winezer0/parser/tsitter"
 )
 
-func detectGoORMModel(structNode *sitter.Node, src []byte, ownerID, ownerName string, em *basetypes.NodeEmitter) {
+func (h *GoHandler) detectGoORMModel(structNode *sitter.Node, src []byte, ownerID, ownerName string, em *basetypes.NodeEmitter) {
 	if structNode == nil {
 		return
 	}

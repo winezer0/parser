@@ -140,7 +140,7 @@ func (w *cppFlowWalker) ensureParamNode(paramID, name string, line, col int) {
 }
 
 func (w *cppFlowWalker) ensureLocalNode(name string, line, col int) string {
-	id := basetypes.MakeToNodeLOCAL(w.ownerID, name, line, w.ownerStartLine).ToNodeID()
+	id := basetypes.MakeToNodeLOCAL(name, line, w.ownerStartLine).ToNodeID()
 	if _, ok := w.emittedLocals[id]; ok {
 		return id
 	}
