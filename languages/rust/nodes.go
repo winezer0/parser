@@ -18,7 +18,7 @@ func (h *RustHandler) emitFunction(m prequery.QueryResult, em *basetypes.NodeEmi
 	}
 	meta := map[string]any{}
 	stampRustFunctionShape(def.Node, src, meta)
-	id := em.AddNodeAndDefines(basetypes.KindFunction, name, def.StartLine+1, def.StartCol, def.EndLine+1, def.EndCol, meta, rustArgCount(def.Node))
+	id := em.AddNodeAndDefines(basetypes.KindFunction, name, def.StartLine+1, def.StartCol, def.EndLine+1, def.EndCol, "", meta, rustArgCount(def.Node))
 	emitRustFunctionShapeSubGraph(id, def.Node, src, em.FilePath, def.StartLine+1, em.Result)
 	if tp := m.Captures["func.type_params"]; tp != nil {
 		langutils.EmitGenericParams(id, tp.Node, src, em, def.StartLine+1, "type_parameter")
@@ -50,7 +50,7 @@ func (h *RustHandler) emitStruct(m prequery.QueryResult, em *basetypes.NodeEmitt
 			meta[basetypes.MetaParams] = genericNames
 		}
 	}
-	structID := em.AddNodeAndDefines(basetypes.KindType, name, def.StartLine+1, def.StartCol, def.EndLine+1, def.EndCol, meta, nil)
+	structID := em.AddNodeAndDefines(basetypes.KindType, name, def.StartLine+1, def.StartCol, def.EndLine+1, def.EndCol, "", meta, nil)
 	// Emit generic param nodes
 	if tp := m.Captures["struct.type_params"]; tp != nil {
 		langutils.EmitGenericParams(structID, tp.Node, src, em, def.StartLine+1, "type_parameter")
@@ -63,7 +63,7 @@ func (h *RustHandler) emitEnum(m prequery.QueryResult, em *basetypes.NodeEmitter
 	if !em.TryAdd(em.DupeKey(name)) {
 		return
 	}
-	em.AddNodeAndDefines(basetypes.KindType, name, def.StartLine+1, def.StartCol, def.EndLine+1, def.EndCol, map[string]any{basetypes.MetaKind: "enum"}, nil)
+	em.AddNodeAndDefines(basetypes.KindType, name, def.StartLine+1, def.StartCol, def.EndLine+1, def.EndCol, "", map[string]any{basetypes.MetaKind: "enum"}, nil)
 }
 
 func (h *RustHandler) emitTrait(m prequery.QueryResult, em *basetypes.NodeEmitter, src []byte) {
@@ -72,7 +72,7 @@ func (h *RustHandler) emitTrait(m prequery.QueryResult, em *basetypes.NodeEmitte
 	if !em.TryAdd(em.DupeKey(name)) {
 		return
 	}
-	traitID := em.AddNodeAndDefines(basetypes.KindInterface, name, def.StartLine+1, def.StartCol, def.EndLine+1, def.EndCol, nil, nil)
+	traitID := em.AddNodeAndDefines(basetypes.KindInterface, name, def.StartLine+1, def.StartCol, def.EndLine+1, def.EndCol, "", nil, nil)
 	if tp := m.Captures["trait.type_params"]; tp != nil {
 		langutils.EmitGenericParams(traitID, tp.Node, src, em, def.StartLine+1, "type_parameter")
 	}
@@ -102,7 +102,7 @@ func (h *RustHandler) emitTrait(m prequery.QueryResult, em *basetypes.NodeEmitte
 		}
 		meta := map[string]any{basetypes.MetaReceiver: name, basetypes.MetaImplTrait: name}
 		stampRustFunctionShape(child, src, meta)
-		em.AddNode(basetypes.KindMethod, methodName, int(child.StartPoint().Row)+1, int(child.StartPoint().Column), int(child.EndPoint().Row)+1, int(child.EndPoint().Column), meta, rustArgCount(child))
+		em.AddNode(basetypes.KindMethod, methodName, int(child.StartPoint().Row)+1, int(child.StartPoint().Column), int(child.EndPoint().Row)+1, int(child.EndPoint().Column), name, meta, rustArgCount(child))
 		em.AddMemberOfEdge(methodID, traitID, int(child.StartPoint().Row)+1)
 		emitRustFunctionShapeSubGraph(methodID, child, src, em.FilePath, int(child.StartPoint().Row)+1, em.Result)
 	}
@@ -155,7 +155,7 @@ func (h *RustHandler) emitImpl(m prequery.QueryResult, em *basetypes.NodeEmitter
 			meta[basetypes.MetaImplTrait] = traitName
 		}
 		stampRustFunctionShape(child, src, meta)
-		em.AddNode(basetypes.KindMethod, name, int(child.StartPoint().Row)+1, int(child.StartPoint().Column), int(child.EndPoint().Row)+1, int(child.EndPoint().Column), meta, rustArgCount(child))
+		em.AddNode(basetypes.KindMethod, name, int(child.StartPoint().Row)+1, int(child.StartPoint().Column), int(child.EndPoint().Row)+1, int(child.EndPoint().Column), typeName, meta, rustArgCount(child))
 		em.AddMemberOfEdge(methodID, ownerID, int(child.StartPoint().Row)+1)
 		emitRustFunctionShapeSubGraph(methodID, child, src, em.FilePath, int(child.StartPoint().Row)+1, em.Result)
 	}
@@ -184,7 +184,7 @@ func (h *RustHandler) emitVariant(m prequery.QueryResult, em *basetypes.NodeEmit
 	}
 	variantID := basetypes.BuildNodeID(em.FilePath, def.StartLine+1, def.StartCol, basetypes.KindEnumMember, name)
 	enumID := basetypes.BuildNodeID(em.FilePath, int(enumNode.StartPoint().Row)+1, int(enumNode.StartPoint().Column), basetypes.KindType, enumName)
-	em.AddNode(basetypes.KindEnumMember, name, def.StartLine+1, def.StartCol, def.EndLine+1, def.EndCol, map[string]any{basetypes.MetaReceiver: enumName}, nil)
+	em.AddNode(basetypes.KindEnumMember, name, def.StartLine+1, def.StartCol, def.EndLine+1, def.EndCol, enumName, map[string]any{basetypes.MetaReceiver: enumName}, nil)
 	em.AddMemberOfEdge(variantID, enumID, def.StartLine+1)
 }
 
@@ -217,7 +217,7 @@ func (h *RustHandler) emitField(m prequery.QueryResult, em *basetypes.NodeEmitte
 			meta[basetypes.MetaFieldType] = typeName
 		}
 	}
-	em.AddNode(basetypes.KindField, name, def.StartLine+1, def.StartCol, def.EndLine+1, def.EndCol, meta, nil)
+	em.AddNode(basetypes.KindField, name, def.StartLine+1, def.StartCol, def.EndLine+1, def.EndCol, structName, meta, nil)
 	em.AddMemberOfEdge(fieldID, structID, def.StartLine+1)
 }
 
@@ -238,7 +238,7 @@ func (h *RustHandler) emitNamed(m prequery.QueryResult, kind string, em *basetyp
 	if kind == "static" {
 		nodeKind = basetypes.KindVariable
 	}
-	id := em.AddNodeAndDefines(nodeKind, name, def.StartLine+1, def.StartCol, def.EndLine+1, def.EndCol, nil, nil)
+	id := em.AddNodeAndDefines(nodeKind, name, def.StartLine+1, def.StartCol, def.EndLine+1, def.EndCol, "", nil, nil)
 	// 持久化常量值到 ConstValues
 	if nodeKind == basetypes.KindConstant {
 		if v, ok := rustConstLiteralValue(def.Node, src); ok {

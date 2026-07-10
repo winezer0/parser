@@ -13,36 +13,7 @@ func BuildNodeID(filePath string, startLine, startCol int, kind NodeKind, name s
 	return tn.ToNodeID()
 }
 
-// BuildParamNodeID 参数专用 ID
-func BuildParamNodeID(filePath string, paramLine, paramCol int, paramName, methodName string, pos int) string {
-	tn := ToNode{
-		FilePath: filePath, Name: paramName, NodeKind: KindParam,
-		Method: methodName, StartLine: paramLine, StartCol: paramCol,
-		PosIndex: pos, IsResolved: true,
-	}
-	return tn.ToNodeParamID(methodName, pos)
-}
-
-// ParseNodeID 解析节点 ID，委托给 ParseToNode
-// 返回 filePath, kind, name, startLine, startCol
-// 仅当 ToNode.IsResolved=true 时有意义
-func ParseNodeID(id string) (filePath, kind, name string, startLine, startCol int) {
-	tn := ParseToNode(id)
-	if !tn.IsResolved {
-		return
-	}
-	filePath = tn.FilePath
-	kind = string(tn.NodeKind)
-	name = tn.Name
-	startLine = tn.StartLine
-	startCol = tn.StartCol
-	return
-}
-
-func (n *Node) UpdateQualName(kind NodeKind, name string, meta map[string]any) {
-	if recv, ok := meta[MetaReceiver].(string); ok && n.TypeName == "" {
-		n.TypeName = recv
-	}
+func (n *Node) UpdateQualName(name string, kind NodeKind) {
 	switch kind {
 	case KindMethod, KindField, KindEnumMember:
 		if n.TypeName != "" {

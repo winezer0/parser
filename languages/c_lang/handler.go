@@ -137,7 +137,7 @@ func (h *CHandler) emitFunction(m prequery.QueryResult, em *basetypes.NodeEmitte
 	}
 	meta := map[string]any{basetypes.MetaSignature: extractCSignature(def.Node, src)}
 	stampCFunctionShape(def.Node, src, meta)
-	id := em.AddNodeAndDefines(basetypes.KindFunction, name, def.StartLine+1, def.StartCol, def.EndLine+1, def.EndCol, meta, cCallableArgCount(def.Node, src))
+	id := em.AddNodeAndDefines(basetypes.KindFunction, name, def.StartLine+1, def.StartCol, def.EndLine+1, def.EndCol, "", meta, cCallableArgCount(def.Node, src))
 	emitCFunctionShapeSubGraph(id, def.Node, src, em.FilePath, def.StartLine+1, em.Result)
 }
 
@@ -152,7 +152,7 @@ func (h *CHandler) emitPrototype(m prequery.QueryResult, em *basetypes.NodeEmitt
 		basetypes.MetaSignature: extractCSignature(def.Node, src),
 		basetypes.MetaPrototype: true,
 	}
-	id := em.AddNodeAndDefines(basetypes.KindFunction, name, def.StartLine+1, def.StartCol, def.EndLine+1, def.EndCol, meta, cCallableArgCount(def.Node, src))
+	id := em.AddNodeAndDefines(basetypes.KindFunction, name, def.StartLine+1, def.StartCol, def.EndLine+1, def.EndCol, "", meta, cCallableArgCount(def.Node, src))
 	emitCFunctionShapeSubGraph(id, def.Node, src, em.FilePath, def.StartLine+1, em.Result)
 }
 
@@ -163,7 +163,7 @@ func (h *CHandler) emitKindType(m prequery.QueryResult, prefix string, em *baset
 	if !em.TryAdd(em.DupeKey(name)) {
 		return em.DupeKey(name)
 	}
-	return em.AddNodeAndDefines(basetypes.KindType, name, def.StartLine+1, def.StartCol, def.EndLine+1, def.EndCol, nil, nil)
+	return em.AddNodeAndDefines(basetypes.KindType, name, def.StartLine+1, def.StartCol, def.EndLine+1, def.EndCol, "", nil, nil)
 }
 
 // emitFuncPtrTypedef 发射函数指针 typedef 节点
@@ -174,7 +174,7 @@ func (h *CHandler) emitFuncPtrTypedef(m prequery.QueryResult, em *basetypes.Node
 		return
 	}
 	meta := map[string]any{basetypes.MetaFunctionPointer: true}
-	em.AddNodeAndDefines(basetypes.KindType, name, def.StartLine+1, def.StartCol, def.EndLine+1, def.EndCol, meta, nil)
+	em.AddNodeAndDefines(basetypes.KindType, name, def.StartLine+1, def.StartCol, def.EndLine+1, def.EndCol, "", meta, nil)
 }
 
 // emitInclude 发射 include 节点和边
@@ -221,7 +221,7 @@ func (h *CHandler) emitMacro(m prequery.QueryResult, em *basetypes.NodeEmitter, 
 	if !em.TryAdd(em.DupeKey(name)) {
 		return
 	}
-	em.AddNodeAndDefines(basetypes.KindMacro, name, def.StartLine+1, def.StartCol, def.EndLine+1, def.EndCol, nil, nil)
+	em.AddNodeAndDefines(basetypes.KindMacro, name, def.StartLine+1, def.StartCol, def.EndLine+1, def.EndCol, "", nil, nil)
 }
 
 // emitVar 发射变量/常量节点（含常量值持久化）
@@ -235,7 +235,7 @@ func (h *CHandler) emitVar(m prequery.QueryResult, em *basetypes.NodeEmitter, sr
 	if !em.TryAdd(em.DupeKey(name)) {
 		return
 	}
-	id := em.AddNodeAndDefines(kind, name, def.StartLine+1, def.StartCol, def.EndLine+1, def.EndCol, nil, nil)
+	id := em.AddNodeAndDefines(kind, name, def.StartLine+1, def.StartCol, def.EndLine+1, def.EndCol, "", nil, nil)
 	// 持久化常量值到 ConstValues
 	if kind == basetypes.KindConstant {
 		if v, ok := cConstLiteralValue(def.Node, src); ok {

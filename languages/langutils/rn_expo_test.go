@@ -16,7 +16,7 @@ func TestMineRNNativeEmitsObjC(t *testing.T) {
 		Name: "RCTModule.m", FilePath: "RCTModule.m",
 	})
 	em := basetypes.NewNodeEmitter("RCTModule.m", "RCTModule.m", "objc", result)
-	em.AddNodeAndDefines(basetypes.KindMethod, "sendEventWithName:body:", 1, 0, 3, 0, nil, nil)
+	em.AddNodeAndDefines(basetypes.KindMethod, "sendEventWithName:body:", 1, 0, 3, 0, "", nil, nil)
 
 	funcRanges := BuildFuncRanges(result)
 	callerFor := func(line int) string { return FindEnclosingFunc(funcRanges, line) }
@@ -44,7 +44,7 @@ func TestMineRNNativeEmitsSwift(t *testing.T) {
 		Name: "RCTModule.swift", FilePath: "RCTModule.swift",
 	})
 	em := basetypes.NewNodeEmitter("RCTModule.swift", "RCTModule.swift", "swift", result)
-	em.AddNodeAndDefines(basetypes.KindFunction, "startObserving", 1, 0, 3, 0, nil, nil)
+	em.AddNodeAndDefines(basetypes.KindFunction, "startObserving", 1, 0, 3, 0, "", nil, nil)
 
 	funcRanges := BuildFuncRanges(result)
 	callerFor := func(line int) string { return FindEnclosingFunc(funcRanges, line) }

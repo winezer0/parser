@@ -79,6 +79,6 @@ func (h *TSHandler) ProcessCalls(root *sitter.Node, src []byte, em *basetypes.No
 		if !em.TryAdd(em.DupeKey(v.name)) {
 			continue
 		}
-		em.AddNodeAndDefines(basetypes.KindVariable, v.name, v.startLn+1, 0, v.endLn+1, 0, nil, nil)
+		em.AddNodeAndDefines(basetypes.KindVariable, v.name, v.startLn+1, 0, v.endLn+1, 0, "", nil, nil)
 	}
 }

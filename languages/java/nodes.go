@@ -47,7 +47,7 @@ func (h *JavaHandler) emitClassMethod(m prequery.QueryResult, em *basetypes.Node
 		meta[basetypes.MetaDoc] = doc
 	}
 	argCount := langutils.CountFieldNamedChildren(def.Node, "parameters")
-	id := em.AddNode(basetypes.KindMethod, name, startLine1, def.StartCol, def.EndLine+1, def.EndCol, meta, argCount)
+	id := em.AddNode(basetypes.KindMethod, name, startLine1, def.StartCol, def.EndLine+1, def.EndCol, className, meta, argCount)
 	if def.Node != nil {
 		if body := def.Node.ChildByFieldName("body"); body != nil {
 			if len(em.Result.Nodes) > 0 {
@@ -99,7 +99,7 @@ func (h *JavaHandler) emitInterfaceMethod(m prequery.QueryResult, em *basetypes.
 		meta[basetypes.MetaDoc] = doc
 	}
 	argCount := langutils.CountFieldNamedChildren(def.Node, "parameters")
-	id := em.AddNodeAndDefines(basetypes.KindMethod, name, startLine1, def.StartCol, def.EndLine+1, def.EndCol, meta, argCount)
+	id := em.AddNodeAndDefines(basetypes.KindMethod, name, startLine1, def.StartCol, def.EndLine+1, def.EndCol, ifaceName, meta, argCount)
 	if tp := m.Captures["method.type_params"]; tp != nil {
 		langutils.EmitGenericParams(id, tp.Node, src, em, startLine1, "type_parameter")
 	}
@@ -127,7 +127,7 @@ func (h *JavaHandler) emitConstructor(m prequery.QueryResult, em *basetypes.Node
 		basetypes.MetaIsConstructor: true,
 	}
 	argCount := langutils.CountFieldNamedChildren(def.Node, "parameters")
-	id := em.AddNodeAndDefines(basetypes.KindMethod, name, def.StartLine+1, def.StartCol, def.EndLine+1, def.EndCol, meta, argCount)
+	id := em.AddNodeAndDefines(basetypes.KindMethod, name, def.StartLine+1, def.StartCol, def.EndLine+1, def.EndCol, className, meta, argCount)
 	if tp := m.Captures["ctor.type_params"]; tp != nil {
 		langutils.EmitGenericParams(id, tp.Node, src, em, def.StartLine+1, "type_parameter")
 	}
@@ -156,7 +156,7 @@ func (h *JavaHandler) emitEnumMember(m prequery.QueryResult, em *basetypes.NodeE
 	}
 	enumID := basetypes.BuildNodeID(em.FilePath, int(enumNode.StartPoint().Row)+1, 0, basetypes.KindType, enumName)
 	meta := map[string]any{basetypes.MetaReceiver: enumName}
-	id := em.AddNode(basetypes.KindEnumMember, name, def.StartLine+1, def.StartCol, def.EndLine+1, def.EndCol, meta, nil)
+	id := em.AddNode(basetypes.KindEnumMember, name, def.StartLine+1, def.StartCol, def.EndLine+1, def.EndCol, enumName, meta, nil)
 	em.AddMemberOfEdge(id, enumID, def.StartLine+1)
 }
 
@@ -188,7 +188,7 @@ func (h *JavaHandler) emitField(m prequery.QueryResult, em *basetypes.NodeEmitte
 	if javaIsStaticFinal(def.Node, src) {
 		fieldKind = basetypes.KindConstant
 	}
-	id := em.AddNodeAndDefines(fieldKind, name, def.StartLine+1, def.StartCol, def.EndLine+1, def.EndCol, meta, nil)
+	id := em.AddNodeAndDefines(fieldKind, name, def.StartLine+1, def.StartCol, def.EndLine+1, def.EndCol, className, meta, nil)
 	// 持久化常量值到 ConstValues，供索引器查询使用
 	if fieldKind == basetypes.KindConstant {
 		if v, ok := javaStaticFinalStringValue(def.Node, src); ok {
@@ -270,7 +270,7 @@ func (h *JavaHandler) emitClass(m prequery.QueryResult, em *basetypes.NodeEmitte
 	if doc := extractJavaDoc(def.Node, src); doc != "" {
 		meta[basetypes.MetaDoc] = doc
 	}
-	id := em.AddNodeAndDefines(basetypes.KindType, name, def.StartLine+1, def.StartCol, def.EndLine+1, def.EndCol, meta, nil)
+	id := em.AddNodeAndDefines(basetypes.KindType, name, def.StartLine+1, def.StartCol, def.EndLine+1, def.EndCol, "", meta, nil)
 	if tp := m.Captures["class.type_params"]; tp != nil {
 		langutils.EmitGenericParams(id, tp.Node, src, em, def.StartLine+1, "type_parameter")
 	}
@@ -302,7 +302,7 @@ func (h *JavaHandler) emitInterface(m prequery.QueryResult, em *basetypes.NodeEm
 	if doc := extractJavaDoc(def.Node, src); doc != "" {
 		meta[basetypes.MetaDoc] = doc
 	}
-	id := em.AddNodeAndDefines(basetypes.KindInterface, name, def.StartLine+1, def.StartCol, def.EndLine+1, def.EndCol, meta, nil)
+	id := em.AddNodeAndDefines(basetypes.KindInterface, name, def.StartLine+1, def.StartCol, def.EndLine+1, def.EndCol, "", meta, nil)
 	if tp := m.Captures["iface.type_params"]; tp != nil {
 		langutils.EmitGenericParams(id, tp.Node, src, em, def.StartLine+1, "type_parameter")
 	}
@@ -323,6 +323,6 @@ func (h *JavaHandler) emitEnum(m prequery.QueryResult, em *basetypes.NodeEmitter
 	if doc := extractJavaDoc(def.Node, src); doc != "" {
 		meta[basetypes.MetaDoc] = doc
 	}
-	id := em.AddNodeAndDefines(basetypes.KindType, name, def.StartLine+1, def.StartCol, def.EndLine+1, def.EndCol, meta, nil)
+	id := em.AddNodeAndDefines(basetypes.KindType, name, def.StartLine+1, def.StartCol, def.EndLine+1, def.EndCol, "", meta, nil)
 	emitJavaAnnotationEdges(javaCollectAnnotations(def.Node, src), id, em.FilePath, em.Result, annotationSeen)
 }

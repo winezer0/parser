@@ -150,7 +150,7 @@ func (h *JSHandler) ExtractNodes(root *tsitter.Node, src []byte, em *basetypes.N
 		if parent == nil || parent.Type() != "program" {
 			continue
 		}
-		em.AddNodeAndDefines(basetypes.KindVariable, v.name, v.line, 0, v.endLine, 0, nil, nil)
+		em.AddNodeAndDefines(basetypes.KindVariable, v.name, v.line, 0, v.endLine, 0, "", nil, nil)
 	}
 
 	rnVars := langutils.RNNativeModuleVars(src)

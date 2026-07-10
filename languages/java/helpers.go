@@ -349,7 +349,7 @@ func (h *JavaHandler) emitAnonymousClass(m prequery.QueryResult, em *basetypes.N
 		return
 	}
 	em.Seen[id] = true
-	em.AddNodeAndDefines(basetypes.KindType, name, line, def.StartCol, def.EndLine+1, def.EndCol, map[string]any{basetypes.MetaAnonymous: true, basetypes.MetaScopeParent: baseType}, nil)
+	em.AddNodeAndDefines(basetypes.KindType, name, line, def.StartCol, def.EndLine+1, def.EndCol, "", map[string]any{basetypes.MetaAnonymous: true, basetypes.MetaScopeParent: baseType}, nil)
 	em.Result.Edges = append(em.Result.Edges,
 		&basetypes.Edge{From: id, To: basetypes.MakeToNodeUNRESOLVED(baseType).ToNodeID(), Kind: basetypes.EdgeExtends, SourceFile: em.FilePath, Line: line, Origin: basetypes.OriginASTInferred},
 	)
