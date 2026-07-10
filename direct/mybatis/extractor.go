@@ -4,13 +4,15 @@ import (
 	"bytes"
 	"encoding/xml"
 	"io"
+	"path"
 	"strings"
 
 	"github.com/winezer0/parser/basetypes"
-	"github.com/winezer0/parser/pipeline"
-	sitter "github.com/winezer0/parser/tsitter"
 )
 
+// MyBatisExtractor 基于 XML 解析的 MyBatis Mapper 提取器
+// 不经过 tree-sitter，直接解析 XML，本地管理文件节点和提取结果。
+// 实现 basetypes.Extractor 接口，通过 tsmgr.RegisterAll() 统一注册。
 type MyBatisExtractor struct{}
 
 func NewMyBatisExtractor() *MyBatisExtractor { return &MyBatisExtractor{} }
@@ -22,7 +24,12 @@ var myBatisStatementElems = map[string]bool{
 	"select": true, "insert": true, "update": true, "delete": true,
 }
 
-// myBatisToNode 构造 MyBatis 实体的 ToNode（通过 MakeEdge 统一创建边）
+// myBatisFragKeyPrefix sql 片段去重 key 前缀
+const myBatisFragKeyPrefix = "sql:"
+
+// myBatisToNode 构造 MyBatis 实体的 ToNode（用于 MakeEdge 的边目标）
+// 不含 FilePath/StartLine，仅供边引用使用。
+// 节点自身的 ID 应使用 myBatisResolvedNodeID（含完整位置信息→RSV 前缀）。
 func myBatisToNode(namespace, id string, kind basetypes.NodeKind) basetypes.ToNode {
 	return basetypes.ToNode{
 		NodeKind:   kind,
@@ -33,9 +40,18 @@ func myBatisToNode(namespace, id string, kind basetypes.NodeKind) basetypes.ToNo
 	}
 }
 
-// myBatisNodeID 生成 MyBatis 节点 ID（用于 Node.ID 字段）
-func myBatisNodeID(namespace, id string, kind basetypes.NodeKind) string {
-	return myBatisToNode(namespace, id, kind).ToNodeID()
+// myBatisResolvedNodeID 生成 MyBatis 已解析节点的 ID（用于 Node.ID）
+// 包含 FilePath+StartLine，确保 isComplete() 返回 true → RSV 前缀
+func myBatisResolvedNodeID(filePath, namespace, id string, kind basetypes.NodeKind, startLine int) string {
+	return basetypes.ToNode{
+		NodeKind:   kind,
+		Name:       id,
+		PkgName:    namespace,
+		Language:   "mybatis",
+		FilePath:   filePath,
+		StartLine:  startLine,
+		IsResolved: true,
+	}.ToNodeID()
 }
 
 // myBatisUnresolvedToNode 构造 MyBatis 未解析引用的 ToNode（通过 MakeEdge 统一创建边）
@@ -47,11 +63,6 @@ func myBatisUnresolvedToNode(namespace, id string) basetypes.ToNode {
 		QualName:   "mybatis",
 		IsResolved: false,
 	}
-}
-
-// myBatisUnresolvedRefID 生成 MyBatis 未解析引用 ID（用于 Node.ID / 比较等场景）
-func myBatisUnresolvedRefID(namespace, id string) string {
-	return myBatisUnresolvedToNode(namespace, id).ToNodeID()
 }
 
 func IsMyBatisMapper(src []byte) bool {
@@ -76,27 +87,27 @@ func IsMyBatisMapper(src []byte) bool {
 	return false
 }
 
-// Extract 内部委托给 LightweightPipeline（grammar=nil，自管理 XML 解析）
+// Extract 直接实现 basetypes.Extractor 接口，自管理 XML 解析和节点/边创建
 func (e *MyBatisExtractor) Extract(filePath string, src []byte) (*basetypes.ExtractionResult, error) {
-	lp := pipeline.NewLightweightPipeline("mybatis", []string{".xml"}, nil, e.doExtract)
-	return lp.Extract(filePath, src)
-}
-
-// doExtract MyBatis 的提取实现，由 LightweightPipeline 在创建好 NodeEmitter 后调用
-func (e *MyBatisExtractor) doExtract(root *sitter.Node, src []byte, em *basetypes.NodeEmitter) error {
-	if !IsMyBatisMapper(src) {
-		return nil
+	result := &basetypes.ExtractionResult{}
+	fileNode := &basetypes.Node{
+		ID:       filePath,
+		Kind:     basetypes.KindFile,
+		Name:     path.Base(filePath),
+		FilePath: filePath,
+		Language: "mybatis",
 	}
+	result.AddNode(fileNode)
 
-	// 查找文件节点以写入 mybatis_namespace 元数据
-	fileNode := em.Result.Nodes[0]
+	if !IsMyBatisMapper(src) {
+		return result, nil
+	}
 
 	dec := xml.NewDecoder(bytes.NewReader(src))
 	dec.Strict = false
 	namespace := ""
 	currentStmt := ""
 	seenID := map[string]bool{}
-	filePath := em.FilePath
 
 	for {
 		tok, err := dec.Token()
@@ -128,9 +139,9 @@ func (e *MyBatisExtractor) doExtract(root *sitter.Node, src []byte, em *basetype
 				continue
 			}
 			fragToNode := myBatisToNode(namespace, fragID, basetypes.KindFunction)
-			fragNodeID := fragToNode.ToNodeID()
-			if !seenID["sql:"+fragID] { //TODO 硬编码问题
-				seenID["sql:"+fragID] = true
+			fragNodeID := myBatisResolvedNodeID(filePath, namespace, fragID, basetypes.KindFunction, elemLine)
+			if !seenID[myBatisFragKeyPrefix+fragID] {
+				seenID[myBatisFragKeyPrefix+fragID] = true
 				node := &basetypes.Node{
 					ID: fragNodeID, Kind: basetypes.KindFunction, Name: fragID,
 					FilePath:  filePath,
@@ -140,8 +151,8 @@ func (e *MyBatisExtractor) doExtract(root *sitter.Node, src []byte, em *basetype
 						"mybatis_fragment":  true,
 					},
 				}
-				em.Result.AddNode(node)
-				em.Result.AddEdge(basetypes.MakeEdge(filePath, fragToNode, basetypes.EdgeDefines, filePath, elemLine))
+				result.AddNode(node)
+				result.AddEdge(basetypes.MakeEdge(filePath, fragToNode, basetypes.EdgeDefines, filePath, elemLine))
 			}
 			currentStmt = fragNodeID
 			continue
@@ -157,7 +168,7 @@ func (e *MyBatisExtractor) doExtract(root *sitter.Node, src []byte, em *basetype
 				ns = refid[:i]
 				id = refid[i+1:]
 			}
-			em.Result.AddEdge(basetypes.MakeEdgeWithMeta(
+			result.AddEdge(basetypes.MakeEdgeWithMeta(
 				currentStmt, myBatisToNode(ns, id, basetypes.KindFunction),
 				basetypes.EdgeReferences, filePath, elemLine,
 				map[string]any{basetypes.MetaVia: "mybatis.include", "refid": refid},
@@ -174,11 +185,12 @@ func (e *MyBatisExtractor) doExtract(root *sitter.Node, src []byte, em *basetype
 		}
 		seenID[stmtID] = true
 
-		startLine := 1 + bytes.Count(src[:myBatisClampOffset(dec.InputOffset(), len(src))], []byte{'\n'})
-		sql := myBatisStatementSQL(src, startLine)
+		stmtOffset := int(myBatisClampOffset(dec.InputOffset(), len(src)))
+		startLine := 1 + bytes.Count(src[:stmtOffset], []byte{'\n'})
+		sql := myBatisStatementSQL(src, stmtOffset)
 
 		stmtToNode := myBatisToNode(namespace, stmtID, basetypes.KindMethod)
-		stmtNodeID := stmtToNode.ToNodeID()
+		stmtNodeID := myBatisResolvedNodeID(filePath, namespace, stmtID, basetypes.KindMethod, startLine)
 		stmt := &basetypes.Node{
 			ID:        stmtNodeID,
 			Kind:      basetypes.KindMethod,
@@ -203,11 +215,11 @@ func (e *MyBatisExtractor) doExtract(root *sitter.Node, src []byte, em *basetype
 		if pt := myBatisAttr(se, "parameterType"); pt != "" {
 			stmt.Meta["mybatis_parameter_type"] = pt
 		}
-		em.Result.AddNode(stmt)
+		result.AddNode(stmt)
 		currentStmt = stmtNodeID
 
-		em.Result.AddEdge(basetypes.MakeEdge(filePath, stmtToNode, basetypes.EdgeDefines, filePath, startLine))
-		em.Result.AddEdge(basetypes.MakeEdgeWithMeta(
+		result.AddEdge(basetypes.MakeEdge(filePath, stmtToNode, basetypes.EdgeDefines, filePath, startLine))
+		result.AddEdge(basetypes.MakeEdgeWithMeta(
 			stmtNodeID, myBatisUnresolvedToNode(namespace, stmtID),
 			basetypes.EdgeCalls, filePath, startLine,
 			map[string]any{
@@ -217,7 +229,7 @@ func (e *MyBatisExtractor) doExtract(root *sitter.Node, src []byte, em *basetype
 			},
 		))
 	}
-	return nil
+	return result, nil
 }
 
 func myBatisAttr(se xml.StartElement, local string) string {
@@ -229,21 +241,11 @@ func myBatisAttr(se xml.StartElement, local string) string {
 	return ""
 }
 
-func myBatisStatementSQL(src []byte, startLine1 int) string {
-	off := 0
-	line := 1
-	for off < len(src) && line < startLine1 {
-		if src[off] == '\n' {
-			line++
-		}
-		off++
-	}
-	gt := bytes.IndexByte(src[off:], '>')
-	if gt < 0 {
+func myBatisStatementSQL(src []byte, elemEndOffset int) string {
+	if elemEndOffset < 0 || elemEndOffset >= len(src) {
 		return ""
 	}
-	bodyStart := off + gt + 1
-	rest := src[bodyStart:]
+	rest := src[elemEndOffset:]
 	endRel := -1
 	for _, ct := range [][]byte{
 		[]byte("</select>"), []byte("</insert>"), []byte("</update>"), []byte("</delete>"),
@@ -286,3 +288,6 @@ func myBatisClampOffset(offset int64, length int) int64 {
 	}
 	return offset
 }
+
+// 编译期校验：确保 MyBatisExtractor 完整实现 basetypes.Extractor 接口
+var _ basetypes.Extractor = (*MyBatisExtractor)(nil)

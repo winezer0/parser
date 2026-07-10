@@ -188,7 +188,7 @@ func emitSymfonyDoctrineEntities(root *sitter.Node, src []byte, filePath string,
 			}
 			result.AddNode(node)
 		}
-		classID := basetypes.BuildNodeID(filePath, int(n.StartPoint().Row)+1, 0, basetypes.KindType, className)
+		classID := basetypes.BuildNodeID(filePath, int(n.StartPoint().Row)+1, 0, basetypes.KindType, className, "", "", nil)
 		line := int(n.StartPoint().Row) + 1
 		edge := &basetypes.Edge{
 			From:       classID,

@@ -80,7 +80,7 @@ func emitGoStructFields(structNode *sitter.Node, src []byte, ownerID, ownerName,
 func emitGoFieldNode(decl, anchor *sitter.Node, fieldName, fieldType, ownerID, ownerName, fileID string, src []byte, em *basetypes.NodeEmitter) {
 	startLine := int(anchor.StartPoint().Row) + 1
 	endLine := int(decl.EndPoint().Row) + 1
-	id := basetypes.BuildNodeID(em.FilePath, startLine, 0, basetypes.KindField, ownerName+"."+fieldName)
+	id := basetypes.BuildNodeID(em.FilePath, startLine, 0, basetypes.KindField, ownerName+"."+fieldName, em.PkgName, ownerName, nil)
 	meta := map[string]any{
 		basetypes.MetaReceiver:   ownerName,
 		basetypes.MetaVisibility: VisibilityByCase(fieldName),

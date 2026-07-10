@@ -12,7 +12,7 @@ import (
 	"unsafe"
 
 	"github.com/winezer0/parser/basetypes"
-	"github.com/winezer0/parser/pipeline"
+	"github.com/winezer0/parser/languages/langutils"
 	"github.com/winezer0/parser/prequery"
 	sitter "github.com/winezer0/parser/tsitter"
 )
@@ -92,27 +92,40 @@ func (e *Extractor) init() error {
 }
 
 // Extract 核心解析方法：解析文件源码并生成图节点、关联边
-// 内部委托给 LightweightPipeline，它负责：
-//   - 语法解析 + 文件节点创建 + NodeEmitter 初始化
-//   - 调用森林的提取回调（tags.scm 或 walker 路径 + 导入扫描）
-//   - FillPkgNames 后处理
 func (e *Extractor) Extract(filePath string, src []byte) (*basetypes.ExtractionResult, error) {
 	if err := e.init(); err != nil {
 		return nil, err
 	}
 
-	extract := func(root *sitter.Node, src []byte, em *basetypes.NodeEmitter) error {
-		if e.tagsQ != nil {
-			e.extractByTags(root, src, em)
-		} else {
-			e.extractByWalker(root, src, em)
-		}
-		e.extractImports(root, src, em)
-		return nil
+	tree, err := prequery.ParseFile(src, e.lang)
+	if err != nil {
+		return nil, err
 	}
-	lp := pipeline.NewLightweightPipeline(e.language, e.extensions, e.lang, extract)
+	defer tree.Close()
 
-	return lp.Extract(filePath, src)
+	root := tree.RootNode()
+	result := &basetypes.ExtractionResult{}
+	fileNode := &basetypes.Node{
+		ID:        filePath,
+		Kind:      basetypes.KindFile,
+		Name:      filePath,
+		FilePath:  filePath,
+		StartLine: 1,
+		EndLine:   int(root.EndPoint().Row) + 1,
+		Language:  e.language,
+	}
+	result.AddNode(fileNode)
+	em := basetypes.NewNodeEmitter(filePath, fileNode.ID, e.language, result)
+
+	if e.tagsQ != nil {
+		e.extractByTags(root, src, &em)
+	} else {
+		e.extractByWalker(root, src, &em)
+	}
+	e.extractImports(root, src, &em)
+
+	langutils.FillPkgNames(&em)
+	return result, nil
 }
 
 // extractImports 补充扫描 AST 中的导入声明，生成 EdgeImports + EdgeContains

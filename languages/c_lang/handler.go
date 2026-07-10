@@ -187,7 +187,7 @@ func (h *CHandler) emitInclude(m prequery.QueryResult, em *basetypes.NodeEmitter
 	}
 	includePath := strings.Trim(strings.Trim(raw, `"`), "<>")
 	line := pathCap.StartLine + 1
-	importID := basetypes.BuildNodeID(em.FilePath, line, pathCap.StartCol, basetypes.KindImport, includePath)
+	importID := basetypes.BuildNodeID(em.FilePath, line, pathCap.StartCol, basetypes.KindImport, includePath, "", "", nil)
 
 	node := &basetypes.Node{
 		ID: importID, Kind: basetypes.KindImport, Name: includePath,

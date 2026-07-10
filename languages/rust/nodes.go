@@ -96,7 +96,7 @@ func (h *RustHandler) emitTrait(m prequery.QueryResult, em *basetypes.NodeEmitte
 		if methodName == "" {
 			continue
 		}
-		methodID := basetypes.BuildNodeID(em.FilePath, int(child.StartPoint().Row)+1, int(child.StartPoint().Column), basetypes.KindMethod, methodName)
+		methodID := basetypes.BuildNodeID(em.FilePath, int(child.StartPoint().Row)+1, int(child.StartPoint().Column), basetypes.KindMethod, methodName, em.PkgName, "", nil)
 		if !em.TryAddID(methodID) {
 			continue
 		}
@@ -117,7 +117,7 @@ func (h *RustHandler) emitImpl(m prequery.QueryResult, em *basetypes.NodeEmitter
 	if typeName == "" {
 		return
 	}
-	ownerID := basetypes.BuildNodeID(em.FilePath, 0, 0, basetypes.KindType, typeName)
+	ownerID := basetypes.BuildNodeID(em.FilePath, 0, 0, basetypes.KindType, typeName, em.PkgName, "", nil)
 	traitCap := m.Captures["impl.trait"]
 	traitName := ""
 	if traitCap != nil {
@@ -146,7 +146,7 @@ func (h *RustHandler) emitImpl(m prequery.QueryResult, em *basetypes.NodeEmitter
 		if name == "" {
 			continue
 		}
-		methodID := basetypes.BuildNodeID(em.FilePath, int(child.StartPoint().Row)+1, int(child.StartPoint().Column), basetypes.KindMethod, name)
+		methodID := basetypes.BuildNodeID(em.FilePath, int(child.StartPoint().Row)+1, int(child.StartPoint().Column), basetypes.KindMethod, name, em.PkgName, "", nil)
 		if !em.TryAddID(methodID) {
 			continue
 		}
@@ -182,8 +182,8 @@ func (h *RustHandler) emitVariant(m prequery.QueryResult, em *basetypes.NodeEmit
 	if enumName == "" {
 		return
 	}
-	variantID := basetypes.BuildNodeID(em.FilePath, def.StartLine+1, def.StartCol, basetypes.KindEnumMember, name)
-	enumID := basetypes.BuildNodeID(em.FilePath, int(enumNode.StartPoint().Row)+1, int(enumNode.StartPoint().Column), basetypes.KindType, enumName)
+	variantID := basetypes.BuildNodeID(em.FilePath, def.StartLine+1, def.StartCol, basetypes.KindEnumMember, name, em.PkgName, enumName, nil)
+	enumID := basetypes.BuildNodeID(em.FilePath, int(enumNode.StartPoint().Row)+1, int(enumNode.StartPoint().Column), basetypes.KindType, enumName, em.PkgName, "", nil)
 	em.AddNode(basetypes.KindEnumMember, name, def.StartLine+1, def.StartCol, def.EndLine+1, def.EndCol, enumName, map[string]any{basetypes.MetaReceiver: enumName}, nil)
 	em.AddMemberOfEdge(variantID, enumID, def.StartLine+1)
 }
@@ -209,8 +209,8 @@ func (h *RustHandler) emitField(m prequery.QueryResult, em *basetypes.NodeEmitte
 	if structName == "" {
 		return
 	}
-	fieldID := basetypes.BuildNodeID(em.FilePath, def.StartLine+1, def.StartCol, basetypes.KindField, name)
-	structID := basetypes.BuildNodeID(em.FilePath, int(structNode.StartPoint().Row)+1, int(structNode.StartPoint().Column), basetypes.KindType, structName)
+	fieldID := basetypes.BuildNodeID(em.FilePath, def.StartLine+1, def.StartCol, basetypes.KindField, name, em.PkgName, structName, nil)
+	structID := basetypes.BuildNodeID(em.FilePath, int(structNode.StartPoint().Row)+1, int(structNode.StartPoint().Column), basetypes.KindType, structName, em.PkgName, "", nil)
 	meta := map[string]any{basetypes.MetaReceiver: structName}
 	if typeNode := def.Node.ChildByFieldName("type"); typeNode != nil {
 		if typeName := normalizeRustTypeName(typeNode.Content(src)); typeName != "" {
@@ -283,7 +283,7 @@ func (h *RustHandler) emitUse(m prequery.QueryResult, em *basetypes.NodeEmitter,
 		aliases[info.alias] = normalizeRustTypeName(info.path)
 	}
 	line := def.StartLine + 1
-	importID := basetypes.BuildNodeID(em.FilePath, line, def.StartCol, basetypes.KindImport, info.path)
+	importID := basetypes.BuildNodeID(em.FilePath, line, def.StartCol, basetypes.KindImport, info.path, em.PkgName, "", nil)
 	meta := map[string]any{basetypes.MetaPath: info.path, basetypes.MetaIsExternal: info.isExternal}
 	if info.alias != "" {
 		meta["alias"] = info.alias

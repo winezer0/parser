@@ -48,7 +48,7 @@ func emitCSharpEvents(filePath string, result *basetypes.ExtractionResult, event
 		if ev.name == "" {
 			continue
 		}
-		id := basetypes.BuildNodeID(filePath, ev.line, 0, basetypes.KindField, ev.name)
+		id := basetypes.BuildNodeID(filePath, ev.line, 0, basetypes.KindField, ev.name, "", "", nil)
 		containerID := findContainerIDAtLine(result, ev.line)
 		if containerID != "" {
 			toNode := basetypes.ToNode{ID: containerID, IsResolved: true}
@@ -91,7 +91,7 @@ func emitCSharpIndexers(filePath string, result *basetypes.ExtractionResult, ind
 		if idx.typeName == "" {
 			continue
 		}
-		id := basetypes.BuildNodeID(filePath, idx.line, 0, basetypes.KindMethod, ".indexer")
+		id := basetypes.BuildNodeID(filePath, idx.line, 0, basetypes.KindMethod, ".indexer", "", "", nil)
 		containerID := findContainerIDAtLine(result, idx.line)
 		if containerID != "" {
 			toNode := basetypes.ToNode{ID: containerID, IsResolved: true}

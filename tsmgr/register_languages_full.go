@@ -3,6 +3,7 @@
 package tsmgr
 
 import (
+	"github.com/winezer0/parser/direct/mybatis"
 	"github.com/winezer0/parser/languages/c_lang"
 	"github.com/winezer0/parser/languages/cpp"
 	"github.com/winezer0/parser/languages/csharp"
@@ -10,7 +11,6 @@ import (
 	"github.com/winezer0/parser/languages/java"
 	"github.com/winezer0/parser/languages/javascript"
 	"github.com/winezer0/parser/languages/kotlin"
-	"github.com/winezer0/parser/languages/mybatis"
 	"github.com/winezer0/parser/languages/php"
 	"github.com/winezer0/parser/languages/python"
 	"github.com/winezer0/parser/languages/rust"

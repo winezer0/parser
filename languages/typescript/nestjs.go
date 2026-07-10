@@ -41,7 +41,7 @@ func walkClassMembers(classNode *sitter.Node, src []byte, classID string, em *ba
 			if nameNode == nil {
 				return
 			}
-			methodID := basetypes.BuildNodeID(filePath, int(methodNode.StartPoint().Row)+1, int(methodNode.StartPoint().Column), basetypes.KindMethod, nameNode.Content(src))
+			methodID := basetypes.BuildNodeID(filePath, int(methodNode.StartPoint().Row)+1, int(methodNode.StartPoint().Column), basetypes.KindMethod, nameNode.Content(src), "", "", nil)
 			emitDispatchFromDecorator(n, src, methodID, filePath, result)
 		case "method_definition":
 			nameNode := n.ChildByFieldName("name")

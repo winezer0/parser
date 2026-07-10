@@ -34,7 +34,7 @@ func emitFieldDefinition(node *sitter.Node, src []byte, filePath string, classID
 	if name == "" {
 		return
 	}
-	id := basetypes.BuildNodeID(filePath, int(propNode.StartPoint().Row)+1, 0, basetypes.KindField, className+"."+name)
+	id := basetypes.BuildNodeID(filePath, int(propNode.StartPoint().Row)+1, 0, basetypes.KindField, className+"."+name, "", "", nil)
 	fieldNode := &basetypes.Node{
 		ID: id, Kind: basetypes.KindField, Name: name,
 		TypeName: className, PkgName: pkgName,

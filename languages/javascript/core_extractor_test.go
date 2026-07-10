@@ -200,7 +200,7 @@ func TestExtractFieldNodeAndMemberOfEdge(t *testing.T) {
 		t.Fatal(err)
 	}
 
-	classID := basetypes.BuildNodeID("test.js", 1, 0, basetypes.KindType, "Point")
+	classID := basetypes.BuildNodeID("test.js", 1, 0, basetypes.KindType, "Point", "", "", nil)
 	typeIDStr := classID
 	fieldNames := map[string]bool{}
 	for _, node := range result.Nodes {
@@ -243,7 +243,7 @@ function run() {
 		t.Fatal(err)
 	}
 
-	callerID := basetypes.BuildNodeID("test.js", 5, 0, basetypes.KindFunction, "run")
+	callerID := basetypes.BuildNodeID("test.js", 5, 0, basetypes.KindFunction, "run", "", "", nil)
 	for _, edge := range result.Edges {
 		if edge.Kind == basetypes.EdgeWrites && edge.From == callerID {
 			if edge.Meta[basetypes.MetaReceiverType] != "Point" {
@@ -270,7 +270,7 @@ function run() {
 		t.Fatal(err)
 	}
 
-	callerID := basetypes.BuildNodeID("test.js", 5, 0, basetypes.KindFunction, "run")
+	callerID := basetypes.BuildNodeID("test.js", 5, 0, basetypes.KindFunction, "run", "", "", nil)
 	for _, edge := range result.Edges {
 		if edge.Kind == basetypes.EdgeReads && edge.From == callerID {
 			if edge.Meta[basetypes.MetaReceiverType] != "Point" {
@@ -296,7 +296,7 @@ function run() {
 		t.Fatal(err)
 	}
 
-	callerID := basetypes.BuildNodeID("test.js", 5, 0, basetypes.KindFunction, "run")
+	callerID := basetypes.BuildNodeID("test.js", 5, 0, basetypes.KindFunction, "run", "", "", nil)
 	t.Logf("callerID: %s", callerID)
 	var found bool
 	for _, edge := range result.Edges {
@@ -332,7 +332,7 @@ function load() {
 		t.Fatal(err)
 	}
 
-	callerID := basetypes.BuildNodeID("test.js", 3, 0, basetypes.KindFunction, "load")
+	callerID := basetypes.BuildNodeID("test.js", 3, 0, basetypes.KindFunction, "load", "", "", nil)
 	var found bool
 	for _, edge := range result.Edges {
 		if edge.Kind == basetypes.EdgeCalls && edge.From == callerID {

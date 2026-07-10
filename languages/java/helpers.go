@@ -344,7 +344,7 @@ func (h *JavaHandler) emitAnonymousClass(m prequery.QueryResult, em *basetypes.N
 	}
 	line := def.StartLine + 1
 	name := fmt.Sprintf("%s$anon@%d", baseType, line)
-	id := basetypes.BuildNodeID(em.FilePath, line, 0, basetypes.KindType, name)
+	id := basetypes.BuildNodeID(em.FilePath, line, 0, basetypes.KindType, name, em.PkgName, "", nil)
 	if em.Seen[id] {
 		return
 	}

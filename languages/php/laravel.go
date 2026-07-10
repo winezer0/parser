@@ -65,7 +65,7 @@ func (h *PhpHandler) emitLaravelMiddleware(methodNodes map[string]*sitter.Node, 
 							if !ok {
 								continue
 							}
-							actionID := basetypes.BuildNodeID(filePath, int(actionNode.StartPoint().Row)+1, 0, basetypes.KindMethod, action)
+							actionID := basetypes.BuildNodeID(filePath, int(actionNode.StartPoint().Row)+1, 0, basetypes.KindMethod, action, "", "", nil)
 							toNode := basetypes.MakeToNodeMember(mw.class, "handle", basetypes.LanguagePHP)
 							meta := map[string]any{
 								basetypes.MetaReceiverType: mw.class,

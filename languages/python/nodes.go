@@ -61,7 +61,7 @@ func emitMethodNode(
 		}
 	}
 	id := em.AddNodeAndDefines(basetypes.KindMethod, name, startLine, int(defNode.StartPoint().Column), endLine, int(defNode.EndPoint().Column), className, meta, langutils.CountFieldNamedChildren(defNode, "parameters"))
-	typeID := basetypes.BuildNodeID(em.FilePath, classLine, 0, basetypes.KindType, className)
+	typeID := basetypes.BuildNodeID(em.FilePath, classLine, 0, basetypes.KindType, className, em.PkgName, "", nil)
 	em.AddMemberOfEdge(id, typeID, startLine)
 	emitPyAnnotationEdges(defNode, id, em.FilePath, startLine, src, em.Result, annotationSeen)
 	emitPyFunctionShape(id, defNode, src, em.FilePath, startLine, em.Result)
@@ -125,7 +125,7 @@ func emitClass(
 	startLine := int(classNode.StartPoint().Row) + 1
 	endLine := int(classNode.EndPoint().Row) + 1
 	if !em.TryAdd(em.DupeKey(name)) {
-		id := basetypes.BuildNodeID(em.FilePath, startLine, 0, basetypes.KindType, name)
+		id := basetypes.BuildNodeID(em.FilePath, startLine, 0, basetypes.KindType, name, em.PkgName, "", nil)
 		emitPyAnnotationEdges(classNode, id, em.FilePath, startLine, src, em.Result, annotationSeen)
 		return ""
 	}

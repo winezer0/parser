@@ -96,7 +96,7 @@ func (h *PhpHandler) extractMethod(node *sitter.Node, src []byte, em *basetypes.
 		return
 	}
 	name := nameNode.Content(src)
-	id := basetypes.BuildNodeID(em.FilePath, int(node.StartPoint().Row)+1, 0, basetypes.KindMethod, name)
+	id := basetypes.BuildNodeID(em.FilePath, int(node.StartPoint().Row)+1, 0, basetypes.KindMethod, name, em.PkgName, ownerName, nil)
 	if !em.TryAddID(id) {
 		return
 	}
@@ -130,7 +130,7 @@ func (h *PhpHandler) extractProperty(node *sitter.Node, src []byte, em *basetype
 		}
 		name := nameNode.Content(src)
 		line := int(pe.StartPoint().Row) + 1
-		id := basetypes.BuildNodeID(em.FilePath, line, 0, basetypes.KindField, name)
+		id := basetypes.BuildNodeID(em.FilePath, line, 0, basetypes.KindField, name, em.PkgName, ownerName, nil)
 		if !em.TryAddID(id) {
 			continue
 		}

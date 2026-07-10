@@ -23,7 +23,7 @@ func NewNodeEmitter(filePath string, fileID string, language string, result *Ext
 // AddNode 创建并添加一个节点
 // 自动完成：BuildNodeID + 填充 PkgName/TypeName/QualName/Language/FilePath/StartCol/EndCol
 func (e *NodeEmitter) AddNode(kind NodeKind, name string, startLine, startCol, endLine, endCol int, typeName string, meta map[string]any, argCount *int) string {
-	id := BuildNodeID(e.FilePath, startLine, startCol, kind, name)
+	id := BuildNodeID(e.FilePath, startLine, startCol, kind, name, e.PkgName, typeName, argCount)
 	node := &Node{
 		ID:        id,
 		Kind:      kind,

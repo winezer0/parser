@@ -22,7 +22,7 @@ func emitImport(
 	if i := strings.LastIndex(name, "."); i >= 0 {
 		displayName = name[i+1:]
 	}
-	importNodeID := basetypes.BuildNodeID(em.FilePath, line, 0, basetypes.KindImport, name)
+	importNodeID := basetypes.BuildNodeID(em.FilePath, line, 0, basetypes.KindImport, name, em.PkgName, "", nil)
 	meta := map[string]any{
 		basetypes.MetaPath:       name,
 		basetypes.MetaIsExternal: isExternalPyImport(name),
@@ -116,7 +116,7 @@ func emitImportFrom(
 		primaryAlias = bindings[0].Alias
 	}
 	line := int(moduleCap.StartPoint().Row) + 1
-	importNodeID := basetypes.BuildNodeID(em.FilePath, line, 0, basetypes.KindImport, module)
+	importNodeID := basetypes.BuildNodeID(em.FilePath, line, 0, basetypes.KindImport, module, em.PkgName, "", nil)
 	meta := map[string]any{
 		basetypes.MetaPath:       module,
 		basetypes.MetaIsExternal: isExternalPyImport(module),
@@ -286,7 +286,7 @@ func emitImportFromRelative(
 			return
 		}
 		emittedSub[subStem] = true
-		importNodeID := basetypes.BuildNodeID(em.FilePath, line, 0, basetypes.KindImport, name)
+	importNodeID := basetypes.BuildNodeID(em.FilePath, line, 0, basetypes.KindImport, name, em.PkgName, "", nil)
 
 		meta := map[string]any{
 			basetypes.MetaPath:       name,
@@ -314,7 +314,7 @@ func emitImportFromRelative(
 		emitImportEdge(toNode, alias)
 	}
 	if modPath != "" {
-		importNodeID := basetypes.BuildNodeID(em.FilePath, line, 0, basetypes.KindImport, relPath)
+		importNodeID := basetypes.BuildNodeID(em.FilePath, line, 0, basetypes.KindImport, relPath, em.PkgName, "", nil)
 		node := &basetypes.Node{
 			ID: importNodeID, Kind: basetypes.KindImport, Name: relPath,
 			FilePath: em.FilePath, StartLine: line, EndLine: line,

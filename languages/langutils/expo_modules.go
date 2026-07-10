@@ -63,7 +63,7 @@ func EmitExpoModuleNodes(src []byte, filePath, language, fileID string, result *
 			continue
 		}
 		seen[dedupKey] = true
-		id := basetypes.BuildNodeID(filePath, line, 0, basetypes.KindMethod, ex.Method)
+		id := basetypes.BuildNodeID(filePath, line, 0, basetypes.KindMethod, ex.Method, "", "", nil)
 		node := &basetypes.Node{
 			ID:        id,
 			Kind:      basetypes.KindMethod,

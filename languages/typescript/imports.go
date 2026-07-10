@@ -86,7 +86,7 @@ func (h *TSHandler) emitImport(m prequery.QueryResult, em *basetypes.NodeEmitter
 	}
 	path := strings.Trim(pathCap.Text, "\"'`")
 	line := pathCap.StartLine + 1
-	importNodeID := basetypes.BuildNodeID(em.FilePath, line, 0, basetypes.KindImport, path)
+	importNodeID := basetypes.BuildNodeID(em.FilePath, line, 0, basetypes.KindImport, path, em.PkgName, "", nil)
 	node := &basetypes.Node{
 		ID: importNodeID, Kind: basetypes.KindImport, Name: path,
 		FilePath: em.FilePath, StartLine: line, StartCol: 0, EndLine: line, EndCol: 0, Language: basetypes.LanguageTypeScript,

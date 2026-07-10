@@ -11,7 +11,7 @@ import (
 func (h *GoHandler) emitFunction(m prequery.QueryResult, em *basetypes.NodeEmitter, src []byte, paramsByFunc map[string]typeEnv, paramNamesByFunc map[string]map[string]bool, imports map[string]string) {
 	name := m.Captures["func.name"].Text
 	def := m.Captures["func.def"]
-	baseID := basetypes.BuildNodeID(em.FilePath, def.StartLine+1, 0, basetypes.KindFunction, name)
+	baseID := basetypes.BuildNodeID(em.FilePath, def.StartLine+1, 0, basetypes.KindFunction, name, em.PkgName, "", nil)
 	id, ok := disambiguateID(em.Seen, baseID, def.StartLine+1)
 	if !ok {
 		return
@@ -82,7 +82,7 @@ func (h *GoHandler) emitMethod(m prequery.QueryResult, em *basetypes.NodeEmitter
 	if isPtr {
 		recvTypeFull = "*" + recvType
 	}
-	baseID := basetypes.BuildNodeID(em.FilePath, def.StartLine+1, 0, basetypes.KindMethod, name)
+	baseID := basetypes.BuildNodeID(em.FilePath, def.StartLine+1, 0, basetypes.KindMethod, name, em.PkgName, recvType, nil)
 	id, ok := disambiguateID(em.Seen, baseID, def.StartLine+1)
 	if !ok {
 		return
@@ -177,7 +177,7 @@ func (h *GoHandler) emitTypeDecl(m prequery.QueryResult, em *basetypes.NodeEmitt
 			isStruct = true
 		}
 	}
-	id := basetypes.BuildNodeID(em.FilePath, def.StartLine+1, 0, node.Kind, name)
+	id := basetypes.BuildNodeID(em.FilePath, def.StartLine+1, 0, node.Kind, name, em.PkgName, "", nil)
 	node.ID = id
 	if doc := ExtractDocAbove(src, def.StartLine, DocLangSlashSlash); doc != "" {
 		node.Meta[basetypes.MetaDoc] = doc
@@ -230,7 +230,7 @@ func (h *GoHandler) emitTypeAlias(m prequery.QueryResult, em *basetypes.NodeEmit
 	}
 	seen[name] = true
 	def := m.Captures["alias.def"]
-	id := basetypes.BuildNodeID(em.FilePath, def.StartLine+1, 0, basetypes.KindType, name)
+	id := basetypes.BuildNodeID(em.FilePath, def.StartLine+1, 0, basetypes.KindType, name, em.PkgName, "", nil)
 	node := &basetypes.Node{
 		ID: id, Kind: basetypes.KindType, Name: name,
 		FilePath: em.FilePath, StartLine: def.StartLine + 1, EndLine: def.EndLine + 1,
@@ -269,7 +269,7 @@ func (h *GoHandler) emitVar(m prequery.QueryResult, em *basetypes.NodeEmitter, t
 		return
 	}
 	name := nameCap.Text
-	id := basetypes.BuildNodeID(em.FilePath, def.StartLine+1, 0, basetypes.KindVariable, name)
+	id := basetypes.BuildNodeID(em.FilePath, def.StartLine+1, 0, basetypes.KindVariable, name, em.PkgName, "", nil)
 	node := &basetypes.Node{
 		ID: id, Kind: basetypes.KindVariable, Name: name,
 		FilePath: em.FilePath, StartLine: def.StartLine + 1, EndLine: def.EndLine + 1,
@@ -306,7 +306,7 @@ func (h *GoHandler) emitConst(m prequery.QueryResult, em *basetypes.NodeEmitter,
 		startLine = int(constSpec.StartPoint().Row) + 1
 		endLine = int(constSpec.EndPoint().Row) + 1
 	}
-	id := basetypes.BuildNodeID(em.FilePath, startLine, 0, kind, name)
+	id := basetypes.BuildNodeID(em.FilePath, startLine, 0, kind, name, em.PkgName, "", nil)
 	meta := map[string]any{basetypes.MetaVisibility: VisibilityByCase(name)}
 	node := &basetypes.Node{
 		ID: id, Kind: kind, Name: name,

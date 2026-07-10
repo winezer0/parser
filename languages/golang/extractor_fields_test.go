@@ -38,7 +38,7 @@ const MaxRetries = 3
 		byID[n.ID] = n
 	}
 
-	hello := byID["NODE::[function]::[Hello]::[main.go]::[5]::[0]"]
+	hello := byID["NODE::[function]::[Hello]::[main.go]::[5]::[0]::[PkgName:main]"]
 	if hello == nil {
 		t.Fatal("expected Hello node")
 	}
@@ -52,7 +52,7 @@ const MaxRetries = 3
 		t.Errorf("expected visibility 'public', got %v", hello.Meta[basetypes.MetaVisibility])
 	}
 
-	server := byID["NODE::[type]::[Server]::[main.go]::[11]::[0]"]
+	server := byID["NODE::[type]::[Server]::[main.go]::[11]::[0]::[PkgName:main]"]
 	if server == nil {
 		t.Fatal("expected Server node")
 	}
@@ -60,7 +60,7 @@ const MaxRetries = 3
 		t.Errorf("expected visibility 'public', got %v", server.Meta[basetypes.MetaVisibility])
 	}
 
-	mr := byID["NODE::[constant]::[MaxRetries]::[main.go]::[17]::[0]"]
+	mr := byID["NODE::[constant]::[MaxRetries]::[main.go]::[17]::[0]::[PkgName:main]"]
 	if mr == nil {
 		t.Fatal("expected MaxRetries node")
 	}
@@ -95,7 +95,7 @@ type Base struct{}
 		byID[n.ID] = n
 	}
 
-	name := byID["NODE::[field]::[User.Name]::[user.go]::[6]::[0]"]
+	name := byID["NODE::[field]::[User.Name]::[user.go]::[6]::[0]::[PkgName:main]::[TypeName:User]"]
 	if name == nil {
 		t.Fatal("expected User.Name field")
 	}
@@ -106,7 +106,7 @@ type Base struct{}
 		t.Errorf("expected visibility 'public', got %v", name.Meta[basetypes.MetaVisibility])
 	}
 
-	age := byID["NODE::[field]::[User.age]::[user.go]::[7]::[0]"]
+	age := byID["NODE::[field]::[User.age]::[user.go]::[7]::[0]::[PkgName:main]::[TypeName:User]"]
 	if age == nil {
 		t.Fatal("expected User.age field")
 	}
@@ -115,13 +115,13 @@ type Base struct{}
 	}
 
 	// 嵌入指针字段
-	base := byID["NODE::[field]::[User.Base]::[user.go]::[8]::[0]"]
+	base := byID["NODE::[field]::[User.Base]::[user.go]::[8]::[0]::[PkgName:main]::[TypeName:User]"]
 	if base == nil {
 		t.Error("expected User.Base embedded field")
 	}
 
 	// 限定名嵌入字段
-	emb := byID["NODE::[field]::[User.Embedded]::[user.go]::[9]::[0]"]
+	emb := byID["NODE::[field]::[User.Embedded]::[user.go]::[9]::[0]::[PkgName:main]::[TypeName:User]"]
 	if emb == nil {
 		t.Error("expected User.Embedded embedded field")
 	}
@@ -130,7 +130,7 @@ type Base struct{}
 	memberOf := edgesOfKind(result.Edges, basetypes.EdgeMemberOf)
 	hasNameToUser := false
 	for _, edge := range memberOf {
-		if string(edge.From) == "NODE::[field]::[User.Name]::[user.go]::[6]::[0]" && string(edge.To) == "NODE::[type]::[User]::[user.go]::[4]::[0]" {
+		if string(edge.From) == "NODE::[field]::[User.Name]::[user.go]::[6]::[0]::[PkgName:main]::[TypeName:User]" && string(edge.To) == "NODE::[type]::[User]::[user.go]::[4]::[0]::[PkgName:main]" {
 			hasNameToUser = true
 		}
 	}

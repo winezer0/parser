@@ -19,7 +19,7 @@ func EmitFabricComponentNodes(src []byte, filePath, language, fileID string, res
 	}
 	component := comp[1]
 	line := LineAt(src, fabricCodegenRe.FindStringIndex(s)[0])
-	id := basetypes.BuildNodeID(filePath, line, 0, basetypes.KindType, component)
+	id := basetypes.BuildNodeID(filePath, line, 0, basetypes.KindType, component, "", "", nil)
 
 	var events []string
 	for _, m := range fabricEventRe.FindAllStringSubmatch(s, -1) {

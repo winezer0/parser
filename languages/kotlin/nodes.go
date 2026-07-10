@@ -54,7 +54,7 @@ func (h *KtHandler) emitObject(m prequery.QueryResult, em *basetypes.NodeEmitter
 	id := em.AddNodeAndDefines(basetypes.KindType, name, def.StartLine+1, def.StartCol, def.EndLine+1, def.EndCol, "", meta, nil)
 	h.emitKotlinAnnotationEdges(def.Node, em.FilePath, id, src, em.Result, annotationSeen)
 	if ownerName, ok := meta[basetypes.MetaReceiver].(string); ok && ownerName != "" && owner != nil {
-		ownerID := basetypes.BuildNodeID(em.FilePath, int(owner.StartPoint().Row)+1, 0, basetypes.KindType, ownerName)
+		ownerID := basetypes.BuildNodeID(em.FilePath, int(owner.StartPoint().Row)+1, 0, basetypes.KindType, ownerName, em.PkgName, "", nil)
 		toNode := basetypes.ToNode{ID: ownerID, IsResolved: true}
 		edge := basetypes.MakeEdge(id, toNode, basetypes.EdgeMemberOf, em.FilePath, def.StartLine+1)
 		em.Result.AddEdge(edge)
@@ -108,7 +108,7 @@ func (h *KtHandler) emitMethod(m prequery.QueryResult, em *basetypes.NodeEmitter
 			ownerNode = owner
 		}
 	}
-	ownerID := basetypes.BuildNodeID(em.FilePath, int(ownerNode.StartPoint().Row)+1, 0, ownerKind, containerName)
+	ownerID := basetypes.BuildNodeID(em.FilePath, int(ownerNode.StartPoint().Row)+1, 0, ownerKind, containerName, em.PkgName, "", nil)
 	toNode := basetypes.ToNode{ID: ownerID, IsResolved: true}
 	edge := basetypes.MakeEdge(id, toNode, basetypes.EdgeMemberOf, em.FilePath, def.StartLine+1)
 	em.Result.AddEdge(edge)
@@ -196,7 +196,7 @@ func (h *KtHandler) emitProperty(m prequery.QueryResult, em *basetypes.NodeEmitt
 				ownerNode = owner
 			}
 		}
-		ownerID := basetypes.BuildNodeID(em.FilePath, int(ownerNode.StartPoint().Row)+1, 0, ownerKind, kotlinContainerName(container, src))
+		ownerID := basetypes.BuildNodeID(em.FilePath, int(ownerNode.StartPoint().Row)+1, 0, ownerKind, kotlinContainerName(container, src), em.PkgName, "", nil)
 		toNode := basetypes.ToNode{ID: ownerID, IsResolved: true}
 		edge := basetypes.MakeEdge(id, toNode, basetypes.EdgeMemberOf, em.FilePath, def.StartLine+1)
 		em.Result.AddEdge(edge)
@@ -265,7 +265,7 @@ func (h *KtHandler) emitKotlinEnumMembers(node *sitter.Node, src []byte, filePat
 		if entryName == "" {
 			continue
 		}
-		entryID := basetypes.BuildNodeID(filePath, int(entry.StartPoint().Row)+1, 0, basetypes.KindEnumMember, entryName)
+		entryID := basetypes.BuildNodeID(filePath, int(entry.StartPoint().Row)+1, 0, basetypes.KindEnumMember, entryName, "", "", nil)
 		enumMemberNode := &basetypes.Node{
 			ID:        entryID,
 			Kind:      basetypes.KindEnumMember,

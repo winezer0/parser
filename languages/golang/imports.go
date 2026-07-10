@@ -46,7 +46,7 @@ func (h *GoHandler) emitImport(m prequery.QueryResult, em *basetypes.NodeEmitter
 		mapAlias = displayName
 	}
 
-	importNodeID := basetypes.BuildNodeID(em.FilePath, line, 0, basetypes.KindImport, importPath)
+	importNodeID := basetypes.BuildNodeID(em.FilePath, line, 0, basetypes.KindImport, importPath, em.PkgName, "", nil)
 	importMeta := map[string]any{
 		basetypes.MetaPath:       importPath,
 		basetypes.MetaIsExternal: isExternalGoImport(importPath),

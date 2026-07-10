@@ -243,7 +243,7 @@ func emitDefinition(
 		endLine = nameCap.EndLine + 1
 	}
 
-	id := basetypes.BuildNodeID(em.FilePath, startLine, 0, kind, name)
+		id := basetypes.BuildNodeID(em.FilePath, startLine, 0, kind, name, em.PkgName, "", nil)
 	if !em.TryAddID(id) {
 		return
 	}

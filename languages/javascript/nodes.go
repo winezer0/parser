@@ -92,7 +92,7 @@ func (h *JSHandler) emitMethod(m prequery.QueryResult, em *basetypes.NodeEmitter
 	if className != "" {
 		typeID := em.FindNodeID(basetypes.KindType, className)
 		if typeID == "" {
-			typeID = basetypes.BuildNodeID(em.FilePath, def.StartLine+1, 0, basetypes.KindType, className)
+	typeID = basetypes.BuildNodeID(em.FilePath, def.StartLine+1, 0, basetypes.KindType, className, em.PkgName, "", nil)
 		}
 		em.AddMemberOfEdge(methodID, typeID, def.StartLine+1)
 	}
@@ -112,7 +112,7 @@ func (h *JSHandler) emitClassArrowField(m prequery.QueryResult, em *basetypes.No
 	emitJSFunctionShapeSubGraph(methodID, def.Node, src, em.FilePath, def.StartLine+1, em.Result)
 	typeID := em.FindNodeID(basetypes.KindType, className)
 	if typeID == "" {
-		typeID = basetypes.BuildNodeID(em.FilePath, def.StartLine+1, 0, basetypes.KindType, className)
+		typeID = basetypes.BuildNodeID(em.FilePath, def.StartLine+1, 0, basetypes.KindType, className, em.PkgName, "", nil)
 	}
 	em.AddMemberOfEdge(methodID, typeID, def.StartLine+1)
 }
@@ -122,7 +122,7 @@ func (h *JSHandler) emitAnonymousArrow(m prequery.QueryResult, em *basetypes.Nod
 	if def == nil {
 		return
 	}
-	id := basetypes.BuildNodeID(em.FilePath, def.StartLine+1, 0, basetypes.KindFunction, "<anonymous>")
+	id := basetypes.BuildNodeID(em.FilePath, def.StartLine+1, 0, basetypes.KindFunction, "<anonymous>", em.PkgName, "", nil)
 	if !em.TryAddID(id) {
 		return
 	}

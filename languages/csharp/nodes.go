@@ -32,7 +32,7 @@ func (h *CSharpHandler) emitNamespace(m prequery.QueryResult, em *basetypes.Node
 	}
 	name := nameCap.Text
 	def := m.Captures["ns.def"]
-	id := basetypes.BuildNodeID(em.FilePath, def.StartLine+1, 0, basetypes.KindPackage, name)
+	id := basetypes.BuildNodeID(em.FilePath, def.StartLine+1, 0, basetypes.KindPackage, name, em.PkgName, "", nil)
 	if !em.TryAddID(id) {
 		return
 	}
@@ -69,7 +69,7 @@ func (h *CSharpHandler) emitContainer(m prequery.QueryResult, kind string, nodeK
 		return
 	}
 	name := nameCap.Text
-	id := basetypes.BuildNodeID(em.FilePath, def.StartLine+1, 0, nodeKind, name)
+	id := basetypes.BuildNodeID(em.FilePath, def.StartLine+1, 0, nodeKind, name, em.PkgName, "", nil)
 	if !em.TryAddID(id) {
 		return
 	}
@@ -101,7 +101,7 @@ func (h *CSharpHandler) emitMethod(m prequery.QueryResult, em *basetypes.NodeEmi
 	if className == "" {
 		return
 	}
-	id := basetypes.BuildNodeID(em.FilePath, def.StartLine+1, 0, basetypes.KindMethod, name)
+	id := basetypes.BuildNodeID(em.FilePath, def.StartLine+1, 0, basetypes.KindMethod, name, em.PkgName, className, nil)
 	if !em.TryAddID(id) {
 		return
 	}
@@ -128,7 +128,7 @@ func (h *CSharpHandler) emitConstructor(m prequery.QueryResult, em *basetypes.No
 	if className == "" {
 		return
 	}
-	id := basetypes.BuildNodeID(em.FilePath, def.StartLine+1, 0, basetypes.KindMethod, ".ctor")
+	id := basetypes.BuildNodeID(em.FilePath, def.StartLine+1, 0, basetypes.KindMethod, ".ctor", em.PkgName, className, nil)
 	if !em.TryAddID(id) {
 		return
 	}
@@ -152,7 +152,7 @@ func (h *CSharpHandler) emitField(m prequery.QueryResult, em *basetypes.NodeEmit
 	if className == "" {
 		return
 	}
-	id := basetypes.BuildNodeID(em.FilePath, def.StartLine+1, 0, basetypes.KindField, name)
+	id := basetypes.BuildNodeID(em.FilePath, def.StartLine+1, 0, basetypes.KindField, name, em.PkgName, className, nil)
 	if !em.TryAddID(id) {
 		return
 	}
@@ -181,7 +181,7 @@ func (h *CSharpHandler) emitProperty(m prequery.QueryResult, em *basetypes.NodeE
 	if className == "" {
 		return
 	}
-	id := basetypes.BuildNodeID(em.FilePath, def.StartLine+1, 0, basetypes.KindField, name)
+	id := basetypes.BuildNodeID(em.FilePath, def.StartLine+1, 0, basetypes.KindField, name, em.PkgName, className, nil)
 	if !em.TryAddID(id) {
 		return
 	}
@@ -216,7 +216,7 @@ func (h *CSharpHandler) emitUsing(m prequery.QueryResult, em *basetypes.NodeEmit
 	if info.alias != "" {
 		meta[basetypes.MetaAlias] = info.alias
 	}
-	importID := basetypes.BuildNodeID(em.FilePath, line, 0, basetypes.KindImport, info.displayName)
+	importID := basetypes.BuildNodeID(em.FilePath, line, 0, basetypes.KindImport, info.displayName, em.PkgName, "", nil)
 	node := &basetypes.Node{
 		ID: importID, Kind: basetypes.KindImport, Name: info.displayName,
 		FilePath: em.FilePath, StartLine: line, EndLine: line,

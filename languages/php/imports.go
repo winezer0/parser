@@ -70,7 +70,7 @@ func (h *PhpHandler) emitPHPImport(filePath string, fileNode *basetypes.Node, re
 	if alias != "" {
 		displayName = alias
 	}
-	importID := basetypes.BuildNodeID(filePath, line, 0, basetypes.KindImport, displayName)
+	importID := basetypes.BuildNodeID(filePath, line, 0, basetypes.KindImport, displayName, "", "", nil)
 	meta := map[string]any{basetypes.MetaPath: fullPath, basetypes.MetaIsExternal: true, basetypes.MetaImportType: importType}
 	if alias != "" {
 		meta["alias"] = alias
@@ -129,7 +129,7 @@ func (h *PhpHandler) extractRequireInclude(node *sitter.Node, src []byte, em *ba
 		return
 	}
 	line := int(node.StartPoint().Row) + 1
-	importID := basetypes.BuildNodeID(em.FilePath, line, 0, basetypes.KindImport, path)
+	importID := basetypes.BuildNodeID(em.FilePath, line, 0, basetypes.KindImport, path, em.PkgName, "", nil)
 	importNode := &basetypes.Node{
 		ID: importID, Kind: basetypes.KindImport, Name: path,
 		FilePath: em.FilePath, StartLine: line, EndLine: line, Language: basetypes.LanguagePHP,
