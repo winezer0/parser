@@ -96,13 +96,14 @@ func (h *RustHandler) emitTrait(m prequery.QueryResult, em *basetypes.NodeEmitte
 		if methodName == "" {
 			continue
 		}
-		methodID := basetypes.BuildNodeID(em.FilePath, int(child.StartPoint().Row)+1, int(child.StartPoint().Column), basetypes.KindMethod, methodName, em.PkgName, "", nil)
+		ac := rustArgCount(child)
+		methodID := basetypes.BuildNodeID(em.FilePath, int(child.StartPoint().Row)+1, int(child.StartPoint().Column), basetypes.KindMethod, methodName, em.PkgName, name, ac)
 		if !em.TryAddID(methodID) {
 			continue
 		}
 		meta := map[string]any{basetypes.MetaReceiver: name, basetypes.MetaImplTrait: name}
 		stampRustFunctionShape(child, src, meta)
-		em.AddNode(basetypes.KindMethod, methodName, int(child.StartPoint().Row)+1, int(child.StartPoint().Column), int(child.EndPoint().Row)+1, int(child.EndPoint().Column), name, meta, rustArgCount(child))
+		em.AddNode(basetypes.KindMethod, methodName, int(child.StartPoint().Row)+1, int(child.StartPoint().Column), int(child.EndPoint().Row)+1, int(child.EndPoint().Column), name, meta, ac)
 		em.AddMemberOfEdge(methodID, traitID, int(child.StartPoint().Row)+1)
 		emitRustFunctionShapeSubGraph(methodID, child, src, em.FilePath, int(child.StartPoint().Row)+1, em.Result)
 	}
@@ -146,7 +147,8 @@ func (h *RustHandler) emitImpl(m prequery.QueryResult, em *basetypes.NodeEmitter
 		if name == "" {
 			continue
 		}
-		methodID := basetypes.BuildNodeID(em.FilePath, int(child.StartPoint().Row)+1, int(child.StartPoint().Column), basetypes.KindMethod, name, em.PkgName, "", nil)
+		ac := rustArgCount(child)
+		methodID := basetypes.BuildNodeID(em.FilePath, int(child.StartPoint().Row)+1, int(child.StartPoint().Column), basetypes.KindMethod, name, em.PkgName, typeName, ac)
 		if !em.TryAddID(methodID) {
 			continue
 		}
@@ -155,7 +157,7 @@ func (h *RustHandler) emitImpl(m prequery.QueryResult, em *basetypes.NodeEmitter
 			meta[basetypes.MetaImplTrait] = traitName
 		}
 		stampRustFunctionShape(child, src, meta)
-		em.AddNode(basetypes.KindMethod, name, int(child.StartPoint().Row)+1, int(child.StartPoint().Column), int(child.EndPoint().Row)+1, int(child.EndPoint().Column), typeName, meta, rustArgCount(child))
+		em.AddNode(basetypes.KindMethod, name, int(child.StartPoint().Row)+1, int(child.StartPoint().Column), int(child.EndPoint().Row)+1, int(child.EndPoint().Column), typeName, meta, ac)
 		em.AddMemberOfEdge(methodID, ownerID, int(child.StartPoint().Row)+1)
 		emitRustFunctionShapeSubGraph(methodID, child, src, em.FilePath, int(child.StartPoint().Row)+1, em.Result)
 	}

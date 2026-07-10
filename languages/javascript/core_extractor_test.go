@@ -7,6 +7,8 @@ import (
 	"github.com/winezer0/parser/basetypes"
 )
 
+var testZero int
+
 func TestExtractFunction(t *testing.T) {
 	src := []byte(`function add(a, b) {
     return a + b;
@@ -243,7 +245,7 @@ function run() {
 		t.Fatal(err)
 	}
 
-	callerID := basetypes.BuildNodeID("test.js", 5, 0, basetypes.KindFunction, "run", "", "", nil)
+	callerID := basetypes.BuildNodeID("test.js", 5, 0, basetypes.KindFunction, "run", "", "", &testZero)
 	for _, edge := range result.Edges {
 		if edge.Kind == basetypes.EdgeWrites && edge.From == callerID {
 			if edge.Meta[basetypes.MetaReceiverType] != "Point" {
@@ -270,7 +272,7 @@ function run() {
 		t.Fatal(err)
 	}
 
-	callerID := basetypes.BuildNodeID("test.js", 5, 0, basetypes.KindFunction, "run", "", "", nil)
+	callerID := basetypes.BuildNodeID("test.js", 5, 0, basetypes.KindFunction, "run", "", "", &testZero)
 	for _, edge := range result.Edges {
 		if edge.Kind == basetypes.EdgeReads && edge.From == callerID {
 			if edge.Meta[basetypes.MetaReceiverType] != "Point" {
@@ -296,7 +298,7 @@ function run() {
 		t.Fatal(err)
 	}
 
-	callerID := basetypes.BuildNodeID("test.js", 5, 0, basetypes.KindFunction, "run", "", "", nil)
+	callerID := basetypes.BuildNodeID("test.js", 5, 0, basetypes.KindFunction, "run", "", "", &testZero)
 	t.Logf("callerID: %s", callerID)
 	var found bool
 	for _, edge := range result.Edges {
@@ -332,7 +334,7 @@ function load() {
 		t.Fatal(err)
 	}
 
-	callerID := basetypes.BuildNodeID("test.js", 3, 0, basetypes.KindFunction, "load", "", "", nil)
+	callerID := basetypes.BuildNodeID("test.js", 3, 0, basetypes.KindFunction, "load", "", "", &testZero)
 	var found bool
 	for _, edge := range result.Edges {
 		if edge.Kind == basetypes.EdgeCalls && edge.From == callerID {

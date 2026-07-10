@@ -52,7 +52,7 @@ func (h *GoHandler) emitFunction(m prequery.QueryResult, em *basetypes.NodeEmitt
 	if body := goFuncBody(def.Node); body != nil {
 		StampFunctionMetrics(node, body, basetypes.LanguageGo)
 	}
-	scanGoPragmas(src, def.StartLine, node)
+	h.scanGoPragmas(src, def.StartLine, node)
 	em.Result.AddNode(node)
 	if v, ok := goFuncSingleReturnLiteral(def.Node, src); ok {
 		constValue := &basetypes.ConstValue{NodeID: id, FilePath: em.FilePath, Value: v}
@@ -65,8 +65,8 @@ func (h *GoHandler) emitFunction(m prequery.QueryResult, em *basetypes.NodeEmitt
 	if tparams := goTypeParamNames(def.Node, src); len(tparams) > 0 {
 		node.Meta[basetypes.MetaTypeParams] = tparams
 	}
-	emitGoThrowsEdges(node, m.Captures["func.result"], em.FilePath, em.Result)
-	emitGoFunctionShape(id, def.Node, m.Captures["func.params"], m.Captures["func.result"], src, em, def.StartLine+1, imports)
+	h.emitGoThrowsEdges(node, m.Captures["func.result"], em.FilePath, em.Result)
+	h.emitGoFunctionShape(id, def.Node, m.Captures["func.params"], m.Captures["func.result"], src, em, def.StartLine+1, imports)
 }
 
 // emitMethod 发射方法节点
@@ -131,7 +131,7 @@ func (h *GoHandler) emitMethod(m prequery.QueryResult, em *basetypes.NodeEmitter
 	if body := goFuncBody(def.Node); body != nil {
 		StampFunctionMetrics(node, body, basetypes.LanguageGo)
 	}
-	scanGoPragmas(src, def.StartLine, node)
+	h.scanGoPragmas(src, def.StartLine, node)
 	em.Result.AddNode(node)
 	if v, ok := goFuncSingleReturnLiteral(def.Node, src); ok {
 		constValue := &basetypes.ConstValue{NodeID: id, FilePath: em.FilePath, Value: v}
@@ -144,8 +144,8 @@ func (h *GoHandler) emitMethod(m prequery.QueryResult, em *basetypes.NodeEmitter
 	if tparams := goTypeParamNames(def.Node, src); len(tparams) > 0 {
 		node.Meta[basetypes.MetaTypeParams] = tparams
 	}
-	emitGoThrowsEdges(node, m.Captures["method.result"], em.FilePath, em.Result)
-	emitGoFunctionShape(id, def.Node, m.Captures["method.params"], m.Captures["method.result"],
+	h.emitGoThrowsEdges(node, m.Captures["method.result"], em.FilePath, em.Result)
+	h.emitGoFunctionShape(id, def.Node, m.Captures["method.params"], m.Captures["method.result"],
 		src, em, def.StartLine+1, imports)
 }
 
@@ -328,7 +328,7 @@ func (h *GoHandler) emitConst(m prequery.QueryResult, em *basetypes.NodeEmitter,
 		em.Result.AddConstValue(constValue)
 	}
 	// 常量别名链定长点解析：将链式引用解析到最终字面量
-	resolveConstAliasChain(em.Result)
+	h.resolveConstAliasChain(em.Result)
 }
 
 // isExtendsNewtypeBody 判断声明体是否应产生 EdgeExtends 边

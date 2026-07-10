@@ -69,7 +69,7 @@ func (h *GoHandler) walkGoQuery(
 
 		case m.Captures["svar.def"] != nil:
 			h.recordShortVarType(m, src, tenv)
-			recordGoGRPCStubVar(m, src, state.grpcStubVars)
+			h.recordGoGRPCStubVar(m, src, state.grpcStubVars)
 
 		case m.Captures["comp.expr"] != nil:
 			expr := m.Captures["comp.expr"]

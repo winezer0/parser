@@ -93,7 +93,7 @@ func (h *GoHandler) recordShortVarType(m prequery.QueryResult, src []byte, tenv 
 }
 
 // emitGoThrowsEdges 发射 throws 边（使用 ToNode）
-func emitGoThrowsEdges(node *basetypes.Node, resultCap *prequery.CapturedNode, filePath string, result *basetypes.ExtractionResult) {
+func (h *GoHandler) emitGoThrowsEdges(node *basetypes.Node, resultCap *prequery.CapturedNode, filePath string, result *basetypes.ExtractionResult) {
 	if resultCap == nil || resultCap.Text == "" {
 		return
 	}
@@ -112,7 +112,7 @@ func emitGoThrowsEdges(node *basetypes.Node, resultCap *prequery.CapturedNode, f
 }
 
 // recordGoGRPCStubVar 记录 gRPC 桩变量
-func recordGoGRPCStubVar(m prequery.QueryResult, src []byte, grpcStubVars map[string]string) {
+func (h *GoHandler) recordGoGRPCStubVar(m prequery.QueryResult, src []byte, grpcStubVars map[string]string) {
 	nameCap := m.Captures["svar.name"]
 	valueCap := m.Captures["svar.value"]
 	if nameCap == nil || valueCap == nil || valueCap.Node == nil {
@@ -241,7 +241,7 @@ func goConstRefName(constSpec *sitter.Node, name string, src []byte) (string, bo
 
 // scanGoPragmas 扫描 Go pragma 注释
 // 在函数/方法定义行之前查找 //go:xxx 指令并记录到 Meta["pragmas"]
-func scanGoPragmas(src []byte, line int, node *basetypes.Node) {
+func (h *GoHandler) scanGoPragmas(src []byte, line int, node *basetypes.Node) {
 	if node.Meta == nil {
 		node.Meta = map[string]any{}
 	}
@@ -281,7 +281,7 @@ func scanGoPragmas(src []byte, line int, node *basetypes.Node) {
 // resolveConstAliasChain 常量别名链定长点解析
 // const X = Y, Y = "literal" → X 的值直接解析为 "literal"
 // 在 emitConst 末尾调用，确保同一文件内常量别名链可解析到最终字面量
-func resolveConstAliasChain(result *basetypes.ExtractionResult) {
+func (h *GoHandler) resolveConstAliasChain(result *basetypes.ExtractionResult) {
 	if len(result.ConstValues) < 2 {
 		return
 	}
