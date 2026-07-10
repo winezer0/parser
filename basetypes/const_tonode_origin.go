@@ -41,8 +41,8 @@ func IsStdlibOrigin(id string) bool {
 	return tn.Origin == OriginStd
 }
 
-// OriginStubRest 获取存根节点ID的后缀内容
-func OriginStubRest(id string) string {
+// GetPkgName 获取存根节点ID的后缀内容
+func GetPkgName(id string) string {
 	if tn := ParseUnifiedNodeID(id); tn.Origin != "" {
 		if tn.PkgName != "" && tn.Name != "" {
 			return tn.PkgName + "::" + tn.Name
