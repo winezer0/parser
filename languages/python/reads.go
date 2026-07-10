@@ -39,10 +39,11 @@ func emitPyFieldAccess(em *basetypes.NodeEmitter, src []byte, root *sitter.Node,
 			return
 		}
 		receiverType := resolvePyReceiverType(receiver, callerID, tenv, result)
-		toTarget := basetypes.MakeToNodeUNRESOLVED(receiver + "." + name).ToNodeID()
+		recv := receiver
 		if receiverType != "" {
-			toTarget = basetypes.MakeToNodeUNRESOLVED(receiverType + "." + name).ToNodeID()
+			recv = receiverType
 		}
+		toTarget := basetypes.MakeToNodeFIELDREAD(recv, name).ToNodeID()
 		line := int(node.StartPoint().Row) + 1
 		edge := &basetypes.Edge{
 			From:       callerID,
@@ -200,10 +201,11 @@ func pyCapturePropExpr(node *sitter.Node, src []byte) pythonDeferredPropExpr {
 // emitPyPropEdge 根据属性表达式和边类型发射读写边
 func emitPyPropEdge(filePath string, result *basetypes.ExtractionResult, callerID string, expr pythonDeferredPropExpr, kind basetypes.EdgeKind, tenv typeEnv) {
 	receiverType := resolvePyReceiverType(expr.objName, callerID, tenv, result)
-	toTarget := basetypes.MakeToNodeUNRESOLVED(expr.objName + "." + expr.name).ToNodeID()
+	recv := expr.objName
 	if receiverType != "" {
-		toTarget = basetypes.MakeToNodeUNRESOLVED(receiverType + "." + expr.name).ToNodeID()
+		recv = receiverType
 	}
+	toTarget := basetypes.MakeToNodeFIELDREAD(recv, expr.name).ToNodeID()
 	edge := &basetypes.Edge{
 		Kind:       kind,
 		SourceFile: filePath,

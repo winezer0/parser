@@ -78,7 +78,7 @@ func (w *cFlowWalker) handleCAssignment(node *sitter.Node) {
 		if receiver != "" && field != "" {
 			w.result.AddEdge(&basetypes.Edge{
 				From: w.ownerID,
-				To:   basetypes.MakeToNodeUNRESOLVED(receiver + "." + field).ToNodeID(),
+				To:   basetypes.MakeToNodeFIELDWRITE(receiver, field).ToNodeID(),
 				Kind: basetypes.EdgeWrites, SourceFile: w.filePath, Line: line,
 			})
 		}

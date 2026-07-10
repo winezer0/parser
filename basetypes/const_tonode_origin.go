@@ -49,7 +49,7 @@ func OriginStubRest(id string) string {
 		}
 		return tn.Package
 	}
-	// 旧格式过渡兼容：剥离已知存根前缀
+	// 旧格式过渡兼容：剥离已知存根前缀 //TODO 移除旧的格式支持
 	for _, prefix := range []string{"stdlib::", "dep::", "ext::", "external::"} {
 		if after, ok := strings.CutPrefix(id, prefix); ok {
 			return after

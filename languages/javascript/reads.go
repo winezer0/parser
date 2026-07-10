@@ -41,10 +41,14 @@ func jsEmitFieldReads(filePath string, result *basetypes.ExtractionResult, exprs
 			continue
 		}
 		receiverType := tenv[expr.objName]
+		recv := expr.objName
+		if receiverType != "" {
+			recv = receiverType
+		}
 		edge := &basetypes.Edge{
 			Kind: basetypes.EdgeReads, SourceFile: filePath, Line: expr.line,
 			From: callerID,
-			To:   basetypes.MakeToNodeUNRESOLVED(receiverType + "." + expr.name).ToNodeID(),
+			To:   basetypes.MakeToNodeFIELDREAD(recv, expr.name).ToNodeID(),
 		}
 		if receiverType != "" {
 			edge.Meta = map[string]any{basetypes.MetaReceiverType: receiverType}
@@ -64,10 +68,14 @@ func jsEmitFieldWrites(filePath string, result *basetypes.ExtractionResult, expr
 			continue
 		}
 		receiverType := tenv[expr.objName]
+		recv := expr.objName
+		if receiverType != "" {
+			recv = receiverType
+		}
 		edge := &basetypes.Edge{
 			Kind: basetypes.EdgeWrites, SourceFile: filePath, Line: expr.line,
 			From: callerID,
-			To:   basetypes.MakeToNodeUNRESOLVED(receiverType + "." + expr.name).ToNodeID(),
+			To:   basetypes.MakeToNodeFIELDWRITE(recv, expr.name).ToNodeID(),
 		}
 		if receiverType != "" {
 			edge.Meta = map[string]any{basetypes.MetaReceiverType: receiverType}

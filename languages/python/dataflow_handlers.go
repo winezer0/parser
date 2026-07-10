@@ -36,17 +36,21 @@ func (w *pyFlowWalker) handleAssignment(node *sitter.Node) {
 		return
 	}
 	if left.Type() == "attribute" {
-		fieldPath := w.pyFieldPath(left)
-		if fieldPath != "" {
-			line := int(left.StartPoint().Row) + 1
-			edge := &basetypes.Edge{
-				From: w.ownerID,
-				To:   basetypes.MakeToNodeUNRESOLVED(fieldPath).ToNodeID(),
-				Kind: basetypes.EdgeWrites, SourceFile: w.filePath, Line: line,
-			}
-			w.result.AddEdge(edge)
-			for _, srcID := range w.exprSources(right) {
-				w.emitValueFlow(srcID, basetypes.MakeToNodeUNRESOLVED(fieldPath).ToNodeID(), line)
+		objNode := left.ChildByFieldName("object")
+		attrNode := left.ChildByFieldName("attribute")
+		if objNode != nil && attrNode != nil {
+			objText := strings.TrimSpace(objNode.Content(w.src))
+			attrText := strings.TrimSpace(attrNode.Content(w.src))
+			if objText != "" && attrText != "" {
+				line := int(left.StartPoint().Row) + 1
+				w.result.AddEdge(&basetypes.Edge{
+					From: w.ownerID,
+					To:   basetypes.MakeToNodeFIELDWRITE(objText, attrText).ToNodeID(),
+					Kind: basetypes.EdgeWrites, SourceFile: w.filePath, Line: line,
+				})
+				for _, srcID := range w.exprSources(right) {
+					w.emitValueFlow(srcID, basetypes.MakeToNodeFIELDREAD(objText, attrText).ToNodeID(), line)
+				}
 			}
 		}
 	}
