@@ -4,6 +4,7 @@ import (
 	"strings"
 
 	"github.com/winezer0/parser/basetypes"
+	"github.com/winezer0/parser/languages/langutils"
 	sitter "github.com/winezer0/parser/tsitter"
 )
 
@@ -82,4 +83,13 @@ func emitGoObservabilityEvents(events []goObservabilityEvent, callerLookup func(
 // goEventNodeID 返回事件节点的规范 ID
 func goEventNodeID(name string) string {
 	return basetypes.ToNode{NodeKind: basetypes.KindEvent, Name: name, Language: "log", IsResolved: false}.ToNodeID()
+}
+
+// ProcessObservability 可观测性事件检测
+// 实现 ObservabilityProcessor 接口
+func (h *GoHandler) ProcessObservability(root *sitter.Node, src []byte, em *basetypes.NodeEmitter, ctx *basetypes.HandlerCtx) {
+	state, _ := basetypes.GetTyped[goQueryState](ctx, goStateKey)
+	funcRanges := langutils.BuildFuncRanges(em.Result)
+	emitGoObservabilityEvents(state.observabilityEvents,
+		func(line int) string { return langutils.FindEnclosingFunc(funcRanges, line) }, em)
 }

@@ -4,6 +4,7 @@ import (
 	"strings"
 
 	"github.com/winezer0/parser/basetypes"
+	"github.com/winezer0/parser/languages/langutils"
 	sitter "github.com/winezer0/parser/tsitter"
 )
 
@@ -118,4 +119,13 @@ func emitGoPubsubEvents(events []pubsubEvent, callerLookup func(line int) string
 		}
 		em.Result.AddEdge(edge)
 	}
+}
+
+// ProcessPubSub 消息队列事件检测
+// 实现 PubSubProcessor 接口
+func (h *GoHandler) ProcessPubSub(root *sitter.Node, src []byte, em *basetypes.NodeEmitter, ctx *basetypes.HandlerCtx) {
+	state, _ := basetypes.GetTyped[goQueryState](ctx, goStateKey)
+	funcRanges := langutils.BuildFuncRanges(em.Result)
+	emitGoPubsubEvents(state.pubsubEvents,
+		func(line int) string { return langutils.FindEnclosingFunc(funcRanges, line) }, em)
 }

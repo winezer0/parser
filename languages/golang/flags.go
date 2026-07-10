@@ -4,6 +4,7 @@ import (
 	"strings"
 
 	"github.com/winezer0/parser/basetypes"
+	"github.com/winezer0/parser/languages/langutils"
 	sitter "github.com/winezer0/parser/tsitter"
 )
 
@@ -96,4 +97,13 @@ func goFlagNodeID(provider, name string) string {
 		provider = "internal"
 	}
 	return basetypes.MakeToNodeFLAG(provider, name).ToNodeID()
+}
+
+// ProcessFlags 功能标志检测
+// 实现 FlagProcessor 接口
+func (h *GoHandler) ProcessFlags(root *sitter.Node, src []byte, em *basetypes.NodeEmitter, ctx *basetypes.HandlerCtx) {
+	state, _ := basetypes.GetTyped[goQueryState](ctx, goStateKey)
+	funcRanges := langutils.BuildFuncRanges(em.Result)
+	emitGoFlagChecks(state.flagEvents,
+		func(line int) string { return langutils.FindEnclosingFunc(funcRanges, line) }, em)
 }

@@ -269,30 +269,10 @@ func (h *GoHandler) ProcessClosures(root *tsitter.Node, src []byte, em *basetype
 	rewireORMTableNameOverrides(root, src, em.Result)
 }
 
-// ProcessFramework 统一框架语义检测（P2）
-// 含：Gin 中间件链、PubSub/Observability/Config/Flag/WebSocket 等长尾框架事件
+// ProcessFramework 框架语义检测（P2）：Gin 中间件链
 // 实现 FrameworkProcessor 接口
 func (h *GoHandler) ProcessFramework(root *tsitter.Node, src []byte, em *basetypes.NodeEmitter, ctx *basetypes.HandlerCtx) {
 	mineGinMiddleware(src, em)
-
-	state, _ := basetypes.GetTyped[goQueryState](ctx, goStateKey)
-	funcRanges := langutils.BuildFuncRanges(em.Result)
-	// 消息队列事件
-	emitGoPubsubEvents(state.pubsubEvents,
-		func(line int) string { return langutils.FindEnclosingFunc(funcRanges, line) }, em)
-	// 可观测性事件
-	emitGoObservabilityEvents(state.observabilityEvents,
-		func(line int) string { return langutils.FindEnclosingFunc(funcRanges, line) }, em)
-	// 配置键引用
-	emitGoConfigKeys(state.configEvents,
-		func(line int) string { return langutils.FindEnclosingFunc(funcRanges, line) }, em)
-	// 功能标志
-	emitGoFlagChecks(state.flagEvents,
-		func(line int) string { return langutils.FindEnclosingFunc(funcRanges, line) }, em)
-	// WebSocket 事件 + 升级边
-	emitGoWebSocketEvents(state.wsEvents,
-		func(line int) string { return langutils.FindEnclosingFunc(funcRanges, line) }, em)
-	emitGoWebSocketEdges(src, em)
 }
 
 // ProcessCalls 调用边发射：函数调用边、gRPC stubs

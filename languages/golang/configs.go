@@ -4,6 +4,7 @@ import (
 	"strings"
 
 	"github.com/winezer0/parser/basetypes"
+	"github.com/winezer0/parser/languages/langutils"
 	sitter "github.com/winezer0/parser/tsitter"
 )
 
@@ -133,4 +134,13 @@ func goConfigNodeID(source, key string) string {
 		source = "internal"
 	}
 	return basetypes.MakeToNodeCFG(source, key).ToNodeID()
+}
+
+// ProcessConfigKeys 配置键引用检测
+// 实现 ConfigProcessor 接口
+func (h *GoHandler) ProcessConfigKeys(root *sitter.Node, src []byte, em *basetypes.NodeEmitter, ctx *basetypes.HandlerCtx) {
+	state, _ := basetypes.GetTyped[goQueryState](ctx, goStateKey)
+	funcRanges := langutils.BuildFuncRanges(em.Result)
+	emitGoConfigKeys(state.configEvents,
+		func(line int) string { return langutils.FindEnclosingFunc(funcRanges, line) }, em)
 }
