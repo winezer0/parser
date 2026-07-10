@@ -6,6 +6,7 @@ type NodeEmitter struct {
 	FilePath string // 当前文件路径
 	FileID   string // 文件节点 ID
 	Language string // 语言标识（"go"/"python"/"csharp"...）
+	PkgName  string // 代码级包名（由语言提取器在 ExtractNodes 中设置）
 	Result   *ExtractionResult
 	Seen     map[string]bool // 文件级去重映射
 }
@@ -20,7 +21,7 @@ func NewNodeEmitter(filePath string, fileID string, language string, result *Ext
 }
 
 // AddNode 创建并添加一个节点
-// 自动完成：BuildNodeID + 填充 Language/FilePath/StartCol/EndCol
+// 自动完成：BuildNodeID + 填充 PkgName/TypeName/QualName/Language/FilePath/StartCol/EndCol
 func (e *NodeEmitter) AddNode(kind NodeKind, name string, startLine, startCol, endLine, endCol int, meta map[string]any, argCount *int) string {
 	id := BuildNodeID(e.FilePath, startLine, startCol, kind, name)
 	n := &Node{
@@ -28,7 +29,10 @@ func (e *NodeEmitter) AddNode(kind NodeKind, name string, startLine, startCol, e
 		FilePath: e.FilePath, StartLine: startLine, StartCol: startCol,
 		EndLine: endLine, EndCol: endCol,
 		Language: e.Language, Meta: meta, ArgCount: argCount,
+		PkgName: e.PkgName,
 	}
+	n.UpdateQualName(kind, name, meta)
+
 	e.Result.AddNode(n)
 	return id
 }

@@ -37,6 +37,7 @@ func (h *PhpHandler) Grammar() *tsitter.Language { return php.GetLanguage() }
 
 // ExtractNodes 从 PHP AST 中提取节点和边（P0）
 func (h *PhpHandler) ExtractNodes(root *tsitter.Node, src []byte, em *basetypes.NodeEmitter, ctx *basetypes.HandlerCtx) {
+	em.PkgName = phpPackageName(root, src)
 	var calls []phpDeferredCall
 	var propExprs []phpDeferredPropExpr
 

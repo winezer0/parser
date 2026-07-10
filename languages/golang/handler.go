@@ -69,6 +69,8 @@ func (h *GoHandler) Grammar() *tsitter.Language { return golang.GetLanguage() }
 // ExtractNodes 提取 Go 文件的节点（函数/方法/类型/变量/常量等）
 // 实现 NodeHandler 接口，Pipeline 已准备好 AST + Emitter + Ctx
 func (h *GoHandler) ExtractNodes(root *tsitter.Node, src []byte, em *basetypes.NodeEmitter, ctx *basetypes.HandlerCtx) {
+	// 提取包名
+	em.PkgName = GetPackageName(root, src)
 	imports := make(map[string]string)
 	wfAlias := goWorkflowReceiverAlias(root, src)
 	tenv := make(typeEnv)

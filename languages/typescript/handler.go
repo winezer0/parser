@@ -67,6 +67,8 @@ func (h *TSHandler) ExtractNodes(root *tsitter.Node, src []byte, em *basetypes.N
 		qAll = h.tsxQAll
 	}
 
+	em.PkgName = deriveTSPkgName(em.FilePath)
+
 	imports := make(map[string]string)
 	arrowNames := make(map[string]bool)
 	tenv := make(typeEnv)

@@ -128,23 +128,6 @@ func extractJavaDoc(node *sitter.Node, src []byte) string {
 	return ""
 }
 
-// javaPackageName 获取文件的 package 声明
-func javaPackageName(root *sitter.Node, src []byte) string {
-	for i := 0; i < int(root.NamedChildCount()); i++ {
-		c := root.NamedChild(i)
-		if c.Type() != "package_declaration" {
-			continue
-		}
-		for j := 0; j < int(c.NamedChildCount()); j++ {
-			id := c.NamedChild(j)
-			if t := id.Type(); t == "scoped_identifier" || t == "identifier" {
-				return strings.TrimSpace(id.Content(src))
-			}
-		}
-	}
-	return ""
-}
-
 // isJavaPrimitive 判断是否为 Java 原始类型
 func isJavaPrimitive(t string) bool {
 	switch t {

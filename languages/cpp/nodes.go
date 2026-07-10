@@ -100,7 +100,7 @@ func (h *CppHandler) addMethodFromNode(funcNode *sitter.Node, src []byte, filePa
 	stampCppFunctionShape(funcNode, src, meta)
 	ns := id
 	result.AddNode(&basetypes.Node{
-		ID: ns, Kind: basetypes.KindMethod, Name: methodName,
+		ID: ns, Kind: basetypes.KindMethod, Name: methodName, TypeName: className,
 		FilePath: filePath, StartLine: startLine, EndLine: endLine,
 		Language: basetypes.LanguageCpp, ArgCount: cppCallableArgCount(funcNode, src), Meta: meta,
 		StartCol: int(funcNode.StartPoint().Column), EndCol: int(funcNode.EndPoint().Column),
@@ -194,7 +194,7 @@ func (h *CppHandler) emitClassMethod(m prequery.QueryResult, em *basetypes.NodeE
 	stampCppFunctionShape(def.Node, src, meta)
 	ns := id
 	em.Result.AddNode(&basetypes.Node{
-		ID: id, Kind: basetypes.KindMethod, Name: name,
+		ID: id, Kind: basetypes.KindMethod, Name: name, TypeName: className,
 		FilePath: em.FilePath, StartLine: def.StartLine + 1, EndLine: def.EndLine + 1,
 		Language: basetypes.LanguageCpp, ArgCount: cppCallableArgCount(def.Node, src), Meta: meta,
 		StartCol: def.StartCol, EndCol: def.EndCol,

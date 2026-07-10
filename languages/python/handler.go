@@ -50,6 +50,7 @@ func (h *PyHandler) Grammar() *tsitter.Language { return python.GetLanguage() }
 
 // ExtractNodes 从 Python 源文件中提取图节点和边
 func (h *PyHandler) ExtractNodes(root *tsitter.Node, src []byte, em *basetypes.NodeEmitter, ctx *basetypes.HandlerCtx) {
+	em.PkgName = pythonPackageName(em.FilePath)
 	hc := &pyHandlerContext{
 		tenv:            make(typeEnv),
 		imports:         make(map[string]string),

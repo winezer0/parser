@@ -45,6 +45,7 @@ func (h *KtHandler) Grammar() *tsitter.Language { return kotlin.GetLanguage() }
 
 // ExtractNodes 从 Kotlin 源文件中提取图节点和边
 func (h *KtHandler) ExtractNodes(root *tsitter.Node, src []byte, em *basetypes.NodeEmitter, ctx *basetypes.HandlerCtx) {
+	em.PkgName = kotlinPackageName(root, src)
 	annotationSeen := make(map[string]bool)
 	tenv := make(typeEnv)
 	aliases := make(kotlinAliasMap)

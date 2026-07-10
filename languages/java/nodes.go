@@ -155,7 +155,8 @@ func (h *JavaHandler) emitEnumMember(m prequery.QueryResult, em *basetypes.NodeE
 		return
 	}
 	enumID := basetypes.BuildNodeID(em.FilePath, int(enumNode.StartPoint().Row)+1, 0, basetypes.KindType, enumName)
-	id := em.AddNode(basetypes.KindEnumMember, name, def.StartLine+1, def.StartCol, def.EndLine+1, def.EndCol, nil, nil)
+	meta := map[string]any{basetypes.MetaReceiver: enumName}
+	id := em.AddNode(basetypes.KindEnumMember, name, def.StartLine+1, def.StartCol, def.EndLine+1, def.EndCol, meta, nil)
 	em.AddMemberOfEdge(id, enumID, def.StartLine+1)
 }
 

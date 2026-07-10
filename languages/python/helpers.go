@@ -298,3 +298,5 @@ func pyTableNodeAlreadyEmitted(result *basetypes.ExtractionResult, tableID strin
 	}
 	return false
 }
+
+

@@ -45,6 +45,9 @@ func (h *RustHandler) Grammar() *tsitter.Language { return rust.GetLanguage() }
 // ExtractNodes 从 Rust 源文件中提取图节点和边
 // 接收 Pipeline 预创建的 emitter 和 context，自行控制 EachMatch 调度流程
 func (h *RustHandler) ExtractNodes(root *tsitter.Node, src []byte, em *basetypes.NodeEmitter, ctx *basetypes.HandlerCtx) {
+	// TODO 后续从 Cargo.toml 提取 crate 名替代文件路径推导
+	em.PkgName = deriveRustPkgName(em.FilePath)
+
 	hc := &rustHandlerContext{
 		tenv:    make(typeEnv),
 		aliases: make(rustAliasMap),

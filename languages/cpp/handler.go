@@ -40,6 +40,8 @@ func (h *CppHandler) Grammar() *tsitter.Language { return cpp.GetLanguage() }
 
 // ExtractNodes 从 C++ 源文件中提取图节点和边
 func (h *CppHandler) ExtractNodes(root *tsitter.Node, src []byte, em *basetypes.NodeEmitter, ctx *basetypes.HandlerCtx) {
+	em.PkgName = findOutermostCppNamespace(root, src)
+
 	var calls []cppDeferredCall
 
 	prequery.EachMatch(h.qAll, root, src, func(m prequery.QueryResult) {

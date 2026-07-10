@@ -7,7 +7,7 @@ type Node struct {
 	ID        string   `json:"id"`
 	Kind      NodeKind `json:"kind"`
 	Name      string   `json:"name"`
-	QualName  string   `json:"qual_name,omitempty"` // TODO 需要填充全类名
+	QualName  string   `json:"qual_name,omitempty"` // 全限定名，格式 dir/pkg.Type.Name 或 dir/pkg.Name
 	FilePath  string   `json:"file_path"`
 	StartLine int      `json:"start_line"`
 	StartCol  int      `json:"start_col,omitempty"`
@@ -24,12 +24,21 @@ type Node struct {
 	ArgCount *int           `json:"arg_count,omitempty"`
 	Meta     map[string]any `json:"meta,omitempty"`
 
-	// PkgName 节点所属的依赖包全路径标识。
-	// 对应 Go module path、npm package name、Cargo crate 等包管理器的规范路径。
-	// 它充当代码坐标系的锚点 —— 引擎节点 ID 依赖它保证全局唯一性；
-	// 也是跨仓库关联边的端点标识。
-	// 每个节点恒有该值，不做隔离语义使用。
-	PkgName string `json:"pkg_name,omitempty"` // TODO 需要写到ID显示中 // TODO 需要补充类名 也要补充到ID显示中
+	// PkgName 节点所属的代码级包名。
+	// 对于 Go: package 声明名
+	// 对于 Java: package 声明路径
+	// 对于 TypeScript: package.json name + 模块路径
+	// 由语言提取器在解析时自动填充到 NodeEmitter，无需手动设置。
+	PkgName string `json:"pkg_name,omitempty"`
+
+	// TypeName 所属类型名。仅对成员类型节点有效：
+	//   KindMethod     → 所属类/接口/trait
+	//   KindField      → 所属结构体/类
+	//   KindEnumMember → 所属枚举
+	// 顶层函数/类型/变量等该字段为空。
+	// 由语言提取器在创建方法/字段节点时设置。
+	TypeName string `json:"type_name,omitempty"`
+
 	// WorkspaceID 图谱一级隔离标识，代表组织/团队/产品线边界。
 	// 不同 WorkspaceID 的节点之间不允许任何语义匹配
 	//（契约、调用、引用均不可穿透）。

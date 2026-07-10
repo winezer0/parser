@@ -55,6 +55,7 @@ func (h *JavaHandler) SetTemporalInvokers(invokers, methods []string) {
 // ExtractNodes 从 Java AST 中提取节点、调用边、字段读写和类型环境
 func (h *JavaHandler) ExtractNodes(root *tsitter.Node, src []byte, em *basetypes.NodeEmitter, ctx *basetypes.HandlerCtx) {
 	pkg := javaPackageName(root, src)
+	em.PkgName = pkg
 
 	annotationSeen := make(map[string]bool)
 	ifaceMethods := make(map[string][]string)

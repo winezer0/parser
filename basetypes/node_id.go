@@ -38,3 +38,18 @@ func ParseNodeID(id string) (filePath, kind, name string, startLine, startCol in
 	startCol = tn.StartCol
 	return
 }
+
+func (n *Node) UpdateQualName(kind NodeKind, name string, meta map[string]any) {
+	if recv, ok := meta[MetaReceiver].(string); ok && n.TypeName == "" {
+		n.TypeName = recv
+	}
+	switch kind {
+	case KindMethod, KindField, KindEnumMember:
+		if n.TypeName != "" {
+			n.QualName = n.PkgName + "." + n.TypeName + "." + name
+		}
+	}
+	if n.QualName == "" && n.PkgName != "" {
+		n.QualName = n.PkgName + "." + name
+	}
+}
