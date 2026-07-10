@@ -73,3 +73,74 @@ class User {
 		t.Fatalf("expected QualName 'App\\Models.User.getName', got %q", methodNode.QualName)
 	}
 }
+
+// TestPkgNameClassInterfaceField 验证class/interface/field节点的PkgName/TypeName/QualName
+func TestPkgNameClassInterfaceField(t *testing.T) {
+	tests := []struct {
+		name          string
+		src           []byte
+		wantKind      basetypes.NodeKind
+		wantName      string
+		wantPkgName   string
+		wantTypeName  string
+		wantQualName  string
+	}{
+		{
+			name:         "class",
+			src:          []byte("<?php\nnamespace App\\Models;\n\nclass User {}\n"),
+			wantKind:     basetypes.KindType,
+			wantName:     "User",
+			wantPkgName:  "App\\Models",
+			wantTypeName: "",
+			wantQualName: "App\\Models.User",
+		},
+		{
+			name:         "interface",
+			src:          []byte("<?php\nnamespace App\\Models;\n\ninterface Reader {}\n"),
+			wantKind:     basetypes.KindInterface,
+			wantName:     "Reader",
+			wantPkgName:  "App\\Models",
+			wantTypeName: "",
+			wantQualName: "App\\Models.Reader",
+		},
+		{
+			name:         "field",
+			src:          []byte("<?php\nnamespace App\\Models;\n\nclass User { private $name; }\n"),
+			wantKind:     basetypes.KindField,
+			wantName:     "name",
+			wantPkgName:  "App\\Models",
+			wantTypeName: "User",
+			wantQualName: "App\\Models.User.name",
+		},
+	}
+
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			extractor := NewPHPExtractor()
+			result, err := extractor.Extract("test.php", tt.src)
+			if err != nil {
+				t.Fatal(err)
+			}
+
+			var node *basetypes.Node
+			for _, n := range result.Nodes {
+				if n.Kind == tt.wantKind && n.Name == tt.wantName {
+					node = n
+					break
+				}
+			}
+			if node == nil {
+				t.Fatalf("expected %s node %q not found", tt.wantKind, tt.wantName)
+			}
+			if node.PkgName != tt.wantPkgName {
+				t.Errorf("expected PkgName %q, got %q", tt.wantPkgName, node.PkgName)
+			}
+			if node.TypeName != tt.wantTypeName {
+				t.Errorf("expected TypeName %q, got %q", tt.wantTypeName, node.TypeName)
+			}
+			if node.QualName != tt.wantQualName {
+				t.Errorf("expected QualName %q, got %q", tt.wantQualName, node.QualName)
+			}
+		})
+	}
+}

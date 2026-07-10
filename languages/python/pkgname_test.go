@@ -67,3 +67,34 @@ func TestPkgNameMethod(t *testing.T) {
 		t.Fatalf("expected QualName 'test.User.get_name', got %q", methodNode.QualName)
 	}
 }
+
+// TestPkgNameClass 验证类节点(class)的PkgName/TypeName/QualName
+func TestPkgNameClass(t *testing.T) {
+	src := []byte(`class User: pass
+`)
+	extractor := NewPythonExtractor()
+	result, err := extractor.Extract("test.py", src)
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	var classNode *basetypes.Node
+	for _, n := range result.Nodes {
+		if n.Kind == basetypes.KindType && n.Name == "User" {
+			classNode = n
+			break
+		}
+	}
+	if classNode == nil {
+		t.Fatal("expected class node 'User' not found")
+	}
+	if classNode.PkgName != "test" {
+		t.Errorf("expected PkgName 'test', got %q", classNode.PkgName)
+	}
+	if classNode.TypeName != "" {
+		t.Errorf("expected TypeName empty for class, got %q", classNode.TypeName)
+	}
+	if classNode.QualName != "test.User" {
+		t.Errorf("expected QualName 'test.User', got %q", classNode.QualName)
+	}
+}

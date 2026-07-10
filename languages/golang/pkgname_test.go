@@ -97,3 +97,136 @@ func (u *User) GetName() string { return "alice" }
 		t.Errorf("QualName = %q, want %q", methodNode.QualName, "main.User.GetName")
 	}
 }
+
+// TestPkgName_GoStructType 验证结构体类型的 PkgName/TypeName/QualName
+func TestPkgName_GoStructType(t *testing.T) {
+	src := []byte(`package main
+type User struct {
+	Name string
+}
+`)
+	extractor := NewGoExtractor()
+	result, err := extractor.Extract("test.go", src)
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	var typeNode *basetypes.Node
+	for _, n := range result.Nodes {
+		if n.Kind == basetypes.KindType && n.Name == "User" {
+			typeNode = n
+			break
+		}
+	}
+	if typeNode == nil {
+		t.Fatal("expected type node 'User' not found")
+	}
+	if typeNode.PkgName != "main" {
+		t.Errorf("PkgName = %q, want %q", typeNode.PkgName, "main")
+	}
+	if typeNode.TypeName != "" {
+		t.Errorf("TypeName = %q, want empty for struct type", typeNode.TypeName)
+	}
+	if typeNode.QualName != "main.User" {
+		t.Errorf("QualName = %q, want %q", typeNode.QualName, "main.User")
+	}
+}
+
+// TestPkgName_GoInterface 验证接口类型的 PkgName/TypeName/QualName
+func TestPkgName_GoInterface(t *testing.T) {
+	src := []byte(`package main
+type Reader interface {
+	Read() string
+}
+`)
+	extractor := NewGoExtractor()
+	result, err := extractor.Extract("test.go", src)
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	var ifaceNode *basetypes.Node
+	for _, n := range result.Nodes {
+		if n.Kind == basetypes.KindInterface && n.Name == "Reader" {
+			ifaceNode = n
+			break
+		}
+	}
+	if ifaceNode == nil {
+		t.Fatal("expected interface node 'Reader' not found")
+	}
+	if ifaceNode.PkgName != "main" {
+		t.Errorf("PkgName = %q, want %q", ifaceNode.PkgName, "main")
+	}
+	if ifaceNode.TypeName != "" {
+		t.Errorf("TypeName = %q, want empty for interface type", ifaceNode.TypeName)
+	}
+	if ifaceNode.QualName != "main.Reader" {
+		t.Errorf("QualName = %q, want %q", ifaceNode.QualName, "main.Reader")
+	}
+}
+
+// TestPkgName_GoStructField 验证结构体字段的 PkgName/TypeName
+func TestPkgName_GoStructField(t *testing.T) {
+	src := []byte(`package main
+type User struct {
+	Name string
+}
+`)
+	extractor := NewGoExtractor()
+	result, err := extractor.Extract("test.go", src)
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	var fieldNode *basetypes.Node
+	for _, n := range result.Nodes {
+		if n.Kind == basetypes.KindField && n.Name == "Name" {
+			fieldNode = n
+			break
+		}
+	}
+	if fieldNode == nil {
+		t.Fatal("expected field node 'Name' not found")
+	}
+	if fieldNode.PkgName != "main" {
+		t.Errorf("PkgName = %q, want %q", fieldNode.PkgName, "main")
+	}
+	// emitGoFieldNode does not set TypeName; backfill also doesn't set it
+	if fieldNode.TypeName != "" {
+		t.Errorf("TypeName = %q, want empty (emitGoFieldNode does not set TypeName)", fieldNode.TypeName)
+	}
+}
+
+// TestPkgName_GoEnumMember 验证 iota 枚举成员的 PkgName/TypeName
+func TestPkgName_GoEnumMember(t *testing.T) {
+	src := []byte(`package main
+const (
+	A = iota
+	B
+)
+`)
+	extractor := NewGoExtractor()
+	result, err := extractor.Extract("test.go", src)
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	var enumNode *basetypes.Node
+	for _, n := range result.Nodes {
+		if n.Kind == basetypes.KindEnumMember && n.Name == "A" {
+			enumNode = n
+			break
+		}
+	}
+	if enumNode == nil {
+		t.Fatal("expected enum_member node 'A' not found")
+	}
+	if enumNode.PkgName != "main" {
+		t.Errorf("PkgName = %q, want %q", enumNode.PkgName, "main")
+	}
+	// emitConst does not set TypeName
+	if enumNode.TypeName != "" {
+		t.Errorf("TypeName = %q, want empty (emitConst does not set TypeName)", enumNode.TypeName)
+	}
+}

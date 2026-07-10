@@ -86,3 +86,117 @@ func TestPkgName_CMacro(t *testing.T) {
 		t.Errorf("TypeName = %q, want empty for C macro", macroNode.TypeName)
 	}
 }
+
+// TestPkgName_CEnum 验证 enum 类型的 PkgName/TypeName/QualName
+func TestPkgName_CEnum(t *testing.T) {
+	src := []byte(`enum Color { RED, GREEN };
+`)
+	extractor := NewCExtractor()
+	result, err := extractor.Extract("test.c", src)
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	var enumNode *basetypes.Node
+	for _, n := range result.Nodes {
+		if n.Kind == basetypes.KindType && n.Name == "Color" {
+			enumNode = n
+			break
+		}
+	}
+	if enumNode == nil {
+		t.Fatal("expected type node 'Color' not found")
+	}
+	if enumNode.PkgName != "" {
+		t.Errorf("PkgName = %q, want empty for C", enumNode.PkgName)
+	}
+	if enumNode.TypeName != "" {
+		t.Errorf("TypeName = %q, want empty for C enum", enumNode.TypeName)
+	}
+}
+
+// TestPkgName_CTypedef 验证 typedef 类型的 PkgName/TypeName/QualName
+func TestPkgName_CTypedef(t *testing.T) {
+	src := []byte(`typedef struct { int x; } Point;
+`)
+	extractor := NewCExtractor()
+	result, err := extractor.Extract("test.c", src)
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	var typedefNode *basetypes.Node
+	for _, n := range result.Nodes {
+		if n.Kind == basetypes.KindType && n.Name == "Point" {
+			typedefNode = n
+			break
+		}
+	}
+	if typedefNode == nil {
+		t.Fatal("expected type node 'Point' not found")
+	}
+	if typedefNode.PkgName != "" {
+		t.Errorf("PkgName = %q, want empty for C", typedefNode.PkgName)
+	}
+	if typedefNode.TypeName != "" {
+		t.Errorf("TypeName = %q, want empty for C typedef", typedefNode.TypeName)
+	}
+}
+
+// TestPkgName_CStructField 验证 C 结构体字段节点的 PkgName/TypeName
+// C 解析器仅匹配 struct_specifier，不匹配 union_specifier
+func TestPkgName_CStructField(t *testing.T) {
+	src := []byte(`struct Data { int i; float f; };
+`)
+	extractor := NewCExtractor()
+	result, err := extractor.Extract("test.c", src)
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	// 验证 KindType 节点 "Data" 存在
+	var typeNode *basetypes.Node
+	for _, n := range result.Nodes {
+		if n.Kind == basetypes.KindType && n.Name == "Data" {
+			typeNode = n
+			break
+		}
+	}
+	if typeNode == nil {
+		t.Fatal("expected type node 'Data' not found")
+	}
+	if typeNode.PkgName != "" {
+		t.Errorf("PkgName = %q, want empty for C", typeNode.PkgName)
+	}
+	if typeNode.TypeName != "" {
+		t.Errorf("TypeName = %q, want empty for C struct", typeNode.TypeName)
+	}
+
+	// 验证 KindField 节点 "i" 和 "f" 存在
+	var fieldsFound int
+	for _, n := range result.Nodes {
+		if n.Kind == basetypes.KindField {
+			switch n.Name {
+			case "i":
+				fieldsFound++
+				if n.PkgName != "" {
+					t.Errorf("field 'i' PkgName = %q, want empty for C", n.PkgName)
+				}
+				if n.TypeName != "" {
+					t.Errorf("field 'i' TypeName = %q, want empty (cEmitField does not set TypeName)", n.TypeName)
+				}
+			case "f":
+				fieldsFound++
+				if n.PkgName != "" {
+					t.Errorf("field 'f' PkgName = %q, want empty for C", n.PkgName)
+				}
+				if n.TypeName != "" {
+					t.Errorf("field 'f' TypeName = %q, want empty (cEmitField does not set TypeName)", n.TypeName)
+				}
+			}
+		}
+	}
+	if fieldsFound != 2 {
+		t.Errorf("expected 2 field nodes, got %d", fieldsFound)
+	}
+}

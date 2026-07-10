@@ -130,3 +130,137 @@ class User {};
 		t.Errorf("QualName = %q, want %q", classNode.QualName, "ns.User")
 	}
 }
+
+// TestPkgName_CppClassField 验证类字段的 PkgName/TypeName
+func TestPkgName_CppClassField(t *testing.T) {
+	src := []byte(`namespace ns {
+class User {
+    int age;
+};
+}
+`)
+	extractor := NewCppExtractor()
+	result, err := extractor.Extract("test.cpp", src)
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	var fieldNode *basetypes.Node
+	for _, n := range result.Nodes {
+		if n.Kind == basetypes.KindField && n.Name == "age" {
+			fieldNode = n
+			break
+		}
+	}
+	if fieldNode == nil {
+		t.Fatal("expected field node 'age' not found")
+	}
+	if fieldNode.PkgName != "ns" {
+		t.Errorf("PkgName = %q, want %q", fieldNode.PkgName, "ns")
+	}
+	// addFieldFromNode sets MetaReceiver=className but not TypeName on the Node struct
+	if fieldNode.TypeName != "" {
+		t.Errorf("TypeName = %q, want empty (addFieldFromNode does not set TypeName)", fieldNode.TypeName)
+	}
+}
+
+// TestPkgName_CppStruct 验证 struct 类型的 PkgName/TypeName/QualName
+func TestPkgName_CppStruct(t *testing.T) {
+	src := []byte(`namespace ns {
+struct Point {
+    int x;
+};
+}
+`)
+	extractor := NewCppExtractor()
+	result, err := extractor.Extract("test.cpp", src)
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	var structNode *basetypes.Node
+	for _, n := range result.Nodes {
+		if n.Kind == basetypes.KindType && n.Name == "Point" {
+			structNode = n
+			break
+		}
+	}
+	if structNode == nil {
+		t.Fatal("expected type node 'Point' not found")
+	}
+	if structNode.PkgName != "ns" {
+		t.Errorf("PkgName = %q, want %q", structNode.PkgName, "ns")
+	}
+	if structNode.TypeName != "" {
+		t.Errorf("TypeName = %q, want empty for struct type", structNode.TypeName)
+	}
+	if structNode.QualName != "ns.Point" {
+		t.Errorf("QualName = %q, want %q", structNode.QualName, "ns.Point")
+	}
+}
+
+// TestPkgName_CppEnum 验证 enum 类型的 PkgName/TypeName/QualName
+func TestPkgName_CppEnum(t *testing.T) {
+	src := []byte(`namespace ns {
+enum Color { RED, GREEN };
+}
+`)
+	extractor := NewCppExtractor()
+	result, err := extractor.Extract("test.cpp", src)
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	var enumNode *basetypes.Node
+	for _, n := range result.Nodes {
+		if n.Kind == basetypes.KindType && n.Name == "Color" {
+			enumNode = n
+			break
+		}
+	}
+	if enumNode == nil {
+		t.Fatal("expected type node 'Color' not found")
+	}
+	if enumNode.PkgName != "ns" {
+		t.Errorf("PkgName = %q, want %q", enumNode.PkgName, "ns")
+	}
+	if enumNode.TypeName != "" {
+		t.Errorf("TypeName = %q, want empty for enum type", enumNode.TypeName)
+	}
+	if enumNode.QualName != "ns.Color" {
+		t.Errorf("QualName = %q, want %q", enumNode.QualName, "ns.Color")
+	}
+}
+
+// TestPkgName_CppQualName 验证全限定名的正确格式
+func TestPkgName_CppQualName(t *testing.T) {
+	src := []byte(`namespace ns {
+class User {
+    void get_name() {}
+};
+}
+`)
+	extractor := NewCppExtractor()
+	result, err := extractor.Extract("test.cpp", src)
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	var methodNode *basetypes.Node
+	for _, n := range result.Nodes {
+		if n.Kind == basetypes.KindMethod && n.Name == "get_name" {
+			methodNode = n
+			break
+		}
+	}
+	if methodNode == nil {
+		t.Fatal("expected method node 'get_name' not found")
+	}
+	if methodNode.QualName != "ns.User.get_name" {
+		t.Errorf("QualName = %q, want %q", methodNode.QualName, "ns.User.get_name")
+	}
+	// Verify TypeName is set on the method
+	if methodNode.TypeName != "User" {
+		t.Errorf("TypeName = %q, want %q", methodNode.TypeName, "User")
+	}
+}

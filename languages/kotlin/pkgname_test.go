@@ -67,3 +67,109 @@ func TestPkgNameMethod(t *testing.T) {
 		t.Fatalf("expected QualName '.User.getName', got %q", methodNode.QualName)
 	}
 }
+
+// TestPkgName_Field 验证类内属性节点的 PkgName/TypeName/QualName
+func TestPkgName_Field(t *testing.T) {
+	src := []byte(`class User {
+    val name: String = "x"
+}
+`)
+	extractor := NewKotlinExtractor()
+	result, err := extractor.Extract("test.kt", src)
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	var fieldNode *basetypes.Node
+	for _, n := range result.Nodes {
+		if n.Kind == basetypes.KindField && n.Name == "name" {
+			fieldNode = n
+			break
+		}
+	}
+	if fieldNode == nil {
+		t.Fatal("expected field node 'name' not found")
+	}
+	if fieldNode.PkgName != "" {
+		t.Errorf("PkgName = %q, want %q", fieldNode.PkgName, "")
+	}
+	if fieldNode.TypeName != "User" {
+		t.Errorf("TypeName = %q, want %q", fieldNode.TypeName, "User")
+	}
+	wantQual := ".User.name"
+	if fieldNode.QualName != wantQual {
+		t.Errorf("QualName = %q, want %q", fieldNode.QualName, wantQual)
+	}
+}
+
+// TestPkgName_Class 验证类节点的 PkgName/TypeName/QualName（无包名）
+func TestPkgName_Class(t *testing.T) {
+	src := []byte(`class User {}
+`)
+	extractor := NewKotlinExtractor()
+	result, err := extractor.Extract("test.kt", src)
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	var typeNode *basetypes.Node
+	for _, n := range result.Nodes {
+		if n.Kind == basetypes.KindType && n.Name == "User" {
+			typeNode = n
+			break
+		}
+	}
+	if typeNode == nil {
+		t.Fatal("expected type node 'User' not found")
+	}
+	if typeNode.PkgName != "" {
+		t.Errorf("PkgName = %q, want %q", typeNode.PkgName, "")
+	}
+	if typeNode.TypeName != "" {
+		t.Errorf("TypeName = %q, want %q", typeNode.TypeName, "")
+	}
+	if typeNode.QualName != "" {
+		t.Errorf("QualName = %q, want %q", typeNode.QualName, "")
+	}
+}
+
+// TestPkgName_EnumMember 验证枚举成员节点的 PkgName/TypeName
+func TestPkgName_EnumMember(t *testing.T) {
+	src := []byte(`enum class Color { RED, GREEN }
+`)
+	extractor := NewKotlinExtractor()
+	result, err := extractor.Extract("test.kt", src)
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	tests := []struct {
+		name     string
+		wantPkg  string
+		wantType string
+	}{
+		{"RED", "", ""},
+		{"GREEN", "", ""},
+	}
+
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			var node *basetypes.Node
+			for _, n := range result.Nodes {
+				if n.Kind == basetypes.KindEnumMember && n.Name == tt.name {
+					node = n
+					break
+				}
+			}
+			if node == nil {
+				t.Fatalf("expected enum member node %q not found", tt.name)
+			}
+			if node.PkgName != tt.wantPkg {
+				t.Errorf("PkgName = %q, want %q", node.PkgName, tt.wantPkg)
+			}
+			if node.TypeName != tt.wantType {
+				t.Errorf("TypeName = %q, want %q", node.TypeName, tt.wantType)
+			}
+		})
+	}
+}
