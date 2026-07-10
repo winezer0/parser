@@ -27,8 +27,14 @@ void hello() {}
 	if funcNode == nil {
 		t.Fatal("expected function node 'hello' not found")
 	}
+	if funcNode.PkgName != "ns" {
+		t.Errorf("PkgName = %q, want %q", funcNode.PkgName, "ns")
+	}
 	if funcNode.TypeName != "" {
 		t.Errorf("TypeName = %q, want empty for top-level function", funcNode.TypeName)
+	}
+	if funcNode.QualName != "ns.hello" {
+		t.Errorf("QualName = %q, want %q", funcNode.QualName, "ns.hello")
 	}
 }
 
@@ -55,8 +61,14 @@ class User {
 	if methodNode == nil {
 		t.Fatal("expected method node 'get_name' not found")
 	}
+	if methodNode.PkgName != "ns" {
+		t.Errorf("PkgName = %q, want %q", methodNode.PkgName, "ns")
+	}
 	if methodNode.TypeName != "User" {
 		t.Errorf("TypeName = %q, want %q", methodNode.TypeName, "User")
+	}
+	if methodNode.QualName != "ns.User.get_name" {
+		t.Errorf("QualName = %q, want %q", methodNode.QualName, "ns.User.get_name")
 	}
 }
 
@@ -78,6 +90,9 @@ func TestPkgName_CppFunctionNoNamespace(t *testing.T) {
 	}
 	if funcNode == nil {
 		t.Fatal("expected function node 'hello' not found")
+	}
+	if funcNode.PkgName != "" {
+		t.Errorf("PkgName = %q, want empty", funcNode.PkgName)
 	}
 	if funcNode.TypeName != "" {
 		t.Errorf("TypeName = %q, want empty for top-level function", funcNode.TypeName)
@@ -105,7 +120,13 @@ class User {};
 	if classNode == nil {
 		t.Fatal("expected type node 'User' not found")
 	}
+	if classNode.PkgName != "ns" {
+		t.Errorf("PkgName = %q, want %q", classNode.PkgName, "ns")
+	}
 	if classNode.TypeName != "" {
 		t.Errorf("TypeName = %q, want empty for class type", classNode.TypeName)
+	}
+	if classNode.QualName != "ns.User" {
+		t.Errorf("QualName = %q, want %q", classNode.QualName, "ns.User")
 	}
 }

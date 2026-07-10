@@ -61,8 +61,8 @@ func hello() string { return "world" }
 	if funcNode.TypeName != "" {
 		t.Errorf("TypeName = %q, want empty for top-level function", funcNode.TypeName)
 	}
-	if funcNode.QualName == "" {
-		t.Error("QualName should not be empty")
+	if funcNode.QualName != "main.hello" {
+		t.Errorf("QualName = %q, want %q", funcNode.QualName, "main.hello")
 	}
 }
 
@@ -93,7 +93,7 @@ func (u *User) GetName() string { return "alice" }
 	if methodNode.PkgName != "main" {
 		t.Errorf("PkgName = %q, want %q", methodNode.PkgName, "main")
 	}
-	if methodNode.QualName == "" {
-		t.Error("QualName should not be empty")
+	if methodNode.QualName != "main.User.GetName" {
+		t.Errorf("QualName = %q, want %q", methodNode.QualName, "main.User.GetName")
 	}
 }
