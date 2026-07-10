@@ -92,13 +92,13 @@ fun caller() {
 	}
 	var returnsEdge *basetypes.Edge
 	for _, edge := range result.Edges {
-		if edge.Kind == basetypes.EdgeReturnsTo && edge.From == funcNode.ID && edge.To == localID {
+		if edge.Kind == basetypes.EdgeReturnsTo && edge.To == localID {
 			returnsEdge = edge
 			break
 		}
 	}
 	if returnsEdge == nil {
-		t.Fatal("expected EdgeReturnsTo from caller to local x")
+		t.Fatal("expected EdgeReturnsTo to local x for getValue() call")
 	}
 	if returnsEdge.Meta == nil {
 		t.Fatal("expected meta on return edge")
@@ -151,17 +151,16 @@ fun producer(): Int {
 	}
 	var returnsEdge *basetypes.Edge
 	for _, edge := range result.Edges {
-		if edge.Kind == basetypes.EdgeReturnsTo && edge.From == producerID {
+		if edge.Kind == basetypes.EdgeReturnsTo && edge.To == producerID {
 			returnsEdge = edge
 			break
 		}
 	}
 	if returnsEdge == nil {
-		t.Fatal("expected EdgeReturnsTo from producer")
+		t.Fatal("expected EdgeReturnsTo to producer from return expression")
 	}
-	target, _ := returnsEdge.Meta["callee_target"].(string)
-	if target != "getValue" {
-		t.Fatalf("expected callee_target getValue, got %s", target)
+	if !strings.Contains(returnsEdge.From, "getValue") {
+		t.Fatalf("expected callee 'getValue' in From field, got %s", returnsEdge.From)
 	}
 }
 

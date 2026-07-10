@@ -354,28 +354,15 @@ func TestExtractIndexRead(t *testing.T) {
 		t.Fatal(err)
 	}
 
-	// 验证读取边存在（tenv 应含 map → HashMap）
 	var foundRead bool
 	for _, e := range result.Edges {
 		if e.Kind == basetypes.EdgeReads {
 			foundRead = true
+			break
 		}
 	}
 	if !foundRead {
-		// 如果 tenv 中没有 map，是已知限制（函数参数/let 类型推断问题）
-		// 至少验证 get 函数存在
-		var funcOK bool
-		for _, n := range result.Nodes {
-			if n.Kind == basetypes.KindFunction && n.Name == "get" {
-				funcOK = true
-				break
-			}
-		}
-		if !funcOK {
-			t.Fatal("get() function not found")
-		}
-		// 无读取边 — 可能 tenv 不完整, 跳过
-		t.Skip("tenv incomplete for map → no index read edge (acceptable)")
+		t.Fatal("expected EdgeReads for map index read")
 	}
 }
 
@@ -395,20 +382,11 @@ func TestExtractIndexWrite(t *testing.T) {
 	for _, e := range result.Edges {
 		if e.Kind == basetypes.EdgeWrites {
 			foundWrite = true
+			break
 		}
 	}
 	if !foundWrite {
-		var funcOK bool
-		for _, n := range result.Nodes {
-			if n.Kind == basetypes.KindFunction && n.Name == "set" {
-				funcOK = true
-				break
-			}
-		}
-		if !funcOK {
-			t.Fatal("set() function not found")
-		}
-		t.Skip("tenv incomplete for map → no index write edge (acceptable)")
+		t.Fatal("expected EdgeWrites for map index write")
 	}
 }
 
