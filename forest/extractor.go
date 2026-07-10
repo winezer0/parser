@@ -101,7 +101,7 @@ func (e *Extractor) Extract(filePath string, src []byte) (*basetypes.ExtractionR
 		return nil, err
 	}
 
-	lp := pipeline.NewLightweightPipeline(e.language, e.extensions, e.lang, func(root *sitter.Node, src []byte, em *basetypes.NodeEmitter) error {
+	extract := func(root *sitter.Node, src []byte, em *basetypes.NodeEmitter) error {
 		if e.tagsQ != nil {
 			e.extractByTags(root, src, em)
 		} else {
@@ -109,7 +109,8 @@ func (e *Extractor) Extract(filePath string, src []byte) (*basetypes.ExtractionR
 		}
 		e.extractImports(root, src, em)
 		return nil
-	})
+	}
+	lp := pipeline.NewLightweightPipeline(e.language, e.extensions, e.lang, extract)
 
 	return lp.Extract(filePath, src)
 }
