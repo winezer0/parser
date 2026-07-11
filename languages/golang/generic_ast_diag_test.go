@@ -134,11 +134,15 @@ type Container[T any] struct {
 	}
 
 	// 验证 typed_as 覆盖：所有 3 个泛型参数都有 typed_as 边
+	// 通过 ParseToNode 判定源节点是否为泛型参数，而非硬编码 #tparam: 格式
 	gpTypedAs := 0
 	for _, e := range result.Edges {
-		if e.Kind == basetypes.EdgeTypedAs && strings.Contains(e.From, "#tparam:") {
-			gpTypedAs++
-			t.Logf("generic_param typed_as: %s → %s", e.From, e.To)
+		if e.Kind == basetypes.EdgeTypedAs {
+			tn := basetypes.ParseToNode(e.From)
+			if tn.NodeKind == basetypes.KindGenericParam {
+				gpTypedAs++
+				t.Logf("generic_param typed_as: %s → %s", e.From, e.To)
+			}
 		}
 	}
 	if gpTypedAs != 4 {
@@ -158,11 +162,14 @@ type Container[T any] struct {
 		t.Error("expected meta.bound to contain '~int | ~float64' for constrained generic param")
 	}
 
-	// 验证普通参数 typed_as 边不受影响
+	// 验证普通参数 typed_as 边不受影响（排除泛型参数）
 	paramTypedAs := 0
 	for _, e := range result.Edges {
-		if e.Kind == basetypes.EdgeTypedAs && !strings.Contains(e.From, "#tparam:") {
-			paramTypedAs++
+		if e.Kind == basetypes.EdgeTypedAs {
+			tn := basetypes.ParseToNode(e.From)
+			if tn.NodeKind != basetypes.KindGenericParam {
+				paramTypedAs++
+			}
 		}
 	}
 	if paramTypedAs < 3 {

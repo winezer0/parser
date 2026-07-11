@@ -31,11 +31,13 @@ func Outer() {
 	if closureNode == nil {
 		t.Fatal("expected KindClosure node")
 	}
-	if !strings.Contains(closureNode.ID, "#closure@+") {
-		t.Fatalf("closure ID should have prefix main.go::Outer#closure@+, got %s", closureNode.ID)
+	// 通过 ParseToNode 解析 ID，验证关键字段而非硬编码格式字符串
+	tn := basetypes.ParseToNode(closureNode.ID)
+	if tn.NodeKind != basetypes.KindClosure {
+		t.Fatalf("closure ID kind mismatch: got %q", tn.NodeKind)
 	}
-	if closureNode.Name != "closure@4" {
-		t.Fatalf("expected closure name 'closure@4', got %s", closureNode.Name)
+	if !strings.HasPrefix(closureNode.Name, "closure@") {
+		t.Fatalf("closure name should start with 'closure@', got %s", closureNode.Name)
 	}
 	if closureNode.Meta == nil || closureNode.Meta[basetypes.MetaIsClosure] != true {
 		t.Fatalf("expected is_closure meta on closure node")

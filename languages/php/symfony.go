@@ -109,7 +109,7 @@ func (h *PhpHandler) emitSymfonyRoutes(root *sitter.Node, src []byte, filePath s
 	})
 }
 
-func (h *PhpHandler) emitSymfonyDoctrineEntities(root *sitter.Node, src []byte, filePath string, result *basetypes.ExtractionResult) {
+func (h *PhpHandler) emitSymfonyDoctrineEntities(root *sitter.Node, src []byte, filePath string, em *basetypes.NodeEmitter) {
 	walkPhpNodes(root, func(n *sitter.Node) bool {
 		if n == nil || n.Type() != "class_declaration" {
 			return true
@@ -165,7 +165,7 @@ func (h *PhpHandler) emitSymfonyDoctrineEntities(root *sitter.Node, src []byte, 
 		}
 		tableID := basetypes.MakeToNodeDB(tableName, "orm").ToNodeID()
 		var tableExists bool
-		for _, existing := range result.Nodes {
+		for _, existing := range em.Result.Nodes {
 			if existing.ID == tableID {
 				tableExists = true
 				break
@@ -186,7 +186,7 @@ func (h *PhpHandler) emitSymfonyDoctrineEntities(root *sitter.Node, src []byte, 
 					basetypes.MetaSource:  "php-doctrine",
 				},
 			}
-			result.AddNode(node)
+			em.AddNodeObj(node)
 		}
 		classID := basetypes.BuildNodeID(filePath, int(n.StartPoint().Row)+1, 0, basetypes.KindType, className, "", "", nil)
 		line := int(n.StartPoint().Row) + 1
@@ -204,7 +204,7 @@ func (h *PhpHandler) emitSymfonyDoctrineEntities(root *sitter.Node, src []byte, 
 				basetypes.MetaDerivation: "attribute",
 			},
 		}
-		result.AddEdge(edge)
+		em.AddEdgeObj(edge)
 		return true
 	})
 }
