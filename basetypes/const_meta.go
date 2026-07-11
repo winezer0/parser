@@ -1,7 +1,7 @@
 package basetypes
 
 // Edge元数据统一Key常量，解析器/查询模块统一读写，避免魔法字符串
-// TODO 需要键名 将键名常用的允许的值列表也作为固定、常量处理
+// TODO 持续补充键名 将键名常用的允许的值列表也作为固定、常量处理
 const (
 	MetaSemanticSource = "semantic_source" // 标记边由语义分析引擎生成，值：ast/lsp
 	// MetaVisibility visibility 允许的常量请查看 basetypes/const_visibility.go
