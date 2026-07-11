@@ -118,6 +118,10 @@ func (h *KtHandler) emitMethod(m prequery.QueryResult, em *basetypes.NodeEmitter
 func (h *KtHandler) emitFunction(m prequery.QueryResult, em *basetypes.NodeEmitter, src []byte, annotationSeen map[string]bool) {
 	name := m.Captures["func.name"].Text
 	def := m.Captures["func.def"]
+	// 跳过 class_body 内部的 function_declaration（已由 emitMethod 以 KindMethod 发射，避免重复）
+	if def.Node != nil && isInsideClassBody(def.Node) {
+		return
+	}
 	if !em.TryAdd(em.DupeKey(name)) {
 		return
 	}
@@ -365,6 +369,25 @@ func kotlinPropertyType(node *sitter.Node, src []byte) string {
 		}
 	}
 	return strings.TrimSpace(tail)
+}
+
+// isInsideClassBody 检查 function_declaration 节点是否嵌套在 class_body 内部。
+// class_body 内部的方法由 emitMethod 以 KindMethod 发射，此函数防止 emitFunction 发射重复的 KindFunction 节点。
+// 与 Rust 的 isInsideImpl 同模式：向上遍历父节点，遇 class_body 返回 true；
+// 遇到另一个 function_declaration（嵌套本地函数）或 source_file 则停止并返回 false。
+func isInsideClassBody(node *sitter.Node) bool {
+	for p := node.Parent(); p != nil; p = p.Parent() {
+		switch p.Type() {
+		case "class_body":
+			return true
+		case "function_declaration":
+			// 嵌套本地函数 — 停止，不是类方法
+			return false
+		case "source_file":
+			return false
+		}
+	}
+	return false
 }
 
 // kotlinConstLiteralValue 从 Kotlin const val 声明中提取字符串或数字字面量值

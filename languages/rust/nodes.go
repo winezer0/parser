@@ -13,6 +13,10 @@ import (
 func (h *RustHandler) emitFunction(m prequery.QueryResult, em *basetypes.NodeEmitter, src []byte) {
 	name := m.Captures["func.name"].Text
 	def := m.Captures["func.def"]
+	// 跳过 impl 块内部的方法定义（由 emitImpl 作为 KindMethod 发射，避免重复）
+	if def.Node != nil && isInsideImpl(def.Node) {
+		return
+	}
 	if !em.TryAdd(em.DupeKey(name)) {
 		return
 	}
@@ -248,6 +252,22 @@ func (h *RustHandler) emitNamed(m prequery.QueryResult, kind string, em *basetyp
 			em.Result.AddConstValue(constValue)
 		}
 	}
+}
+
+// isInsideImpl 检查 function_item 节点是否在 impl_item 内部
+// 仅对直接的 impl 方法返回 true；嵌套函数（方法内定义的函数）返回 false
+func isInsideImpl(node *sitter.Node) bool {
+	for p := node.Parent(); p != nil; p = p.Parent() {
+		switch p.Type() {
+		case "impl_item":
+			return true
+		case "function_item", "closure_expression":
+			return false
+		case "source_file", "mod_item":
+			return false
+		}
+	}
+	return false
 }
 
 // rustConstLiteralValue 从 Rust const_item 中提取字符串或数字字面量值
