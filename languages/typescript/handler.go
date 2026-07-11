@@ -124,6 +124,15 @@ func (h *TSHandler) ExtractNodes(root *tsitter.Node, src []byte, em *basetypes.N
 		case m.Captures["prop.def"] != nil:
 			h.emitClassProperty(m, em, src)
 
+		case m.Captures["idx.def"] != nil:
+			h.emitClassIndexSignature(m, em, src)
+
+		case m.Captures["param_prop.def"] != nil:
+			h.emitConstructorParamProp(m, em, src)
+
+		case m.Captures["iface_field.def"] != nil:
+			h.emitInterfaceProperty(m, em, src)
+
 		case m.Captures["call.expr"] != nil:
 			expr := m.Captures["call.expr"]
 			calls = append(calls, deferredCall{

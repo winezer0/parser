@@ -1,0 +1,42 @@
+package typescript
+
+import (
+	"github.com/winezer0/parser/basetypes"
+	"github.com/winezer0/parser/prequery"
+	sitter "github.com/winezer0/parser/tsitter"
+)
+
+// emitClassIndexSignature 发射类索引签名字段节点
+// 索引签名 [key: string]: any 允许动态属性访问，是潜在的类型安全逃逸点
+// 审计价值：标记反序列化漏洞入口、原型污染风险
+func (h *TSHandler) emitClassIndexSignature(m prequery.QueryResult, em *basetypes.NodeEmitter, src []byte) {
+	name := m.Captures["idx.name"].Text
+	def := m.Captures["idx.def"]
+	if name == "" || def == nil {
+		return
+	}
+	className := findEnclosingTSContainer(def.Node, src)
+	meta := map[string]any{
+		basetypes.MetaReceiver:     className,
+		basetypes.MetaIsIndexSig:   true,
+	}
+	if typeText := extractTSTypeAnnotation(def.Node, src); typeText != "" {
+		meta[basetypes.MetaFieldType] = normalizeTypeName(typeText)
+	}
+	id := em.AddNode(basetypes.KindField, name, def.StartLine+1, def.StartCol, def.EndLine+1, def.EndCol, className, meta, nil)
+	typeID := basetypes.BuildNodeID(em.FilePath, def.StartLine+1, 0, basetypes.KindType, className, em.PkgName, "", nil)
+	toNode := basetypes.ToNode{ID: typeID, IsResolved: true}
+	em.AddEdgeObj(basetypes.MakeEdge(id, toNode, basetypes.EdgeMemberOf, em.FilePath, def.StartLine+1))
+}
+
+// extractTSTypeAnnotation 从节点的 type_annotation 子节点提取类型文本
+func extractTSTypeAnnotation(node *sitter.Node, src []byte) string {
+	if node == nil {
+		return ""
+	}
+	typeNode := node.ChildByFieldName("type")
+	if typeNode == nil {
+		return ""
+	}
+	return typeNode.Content(src)
+}

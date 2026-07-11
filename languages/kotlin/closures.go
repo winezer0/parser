@@ -56,7 +56,7 @@ func (h *KtHandler) emitKotlinClosureNodes(ownerID string, ownerStartLine int, r
 			closureNode := &basetypes.Node{
 				ID:        closureID,
 				Kind:      basetypes.KindClosure,
-				Name:      "closure@" + strconv.Itoa(startLine),
+				Name:      basetypes.MakeClosureName(startLine),
 				FilePath:  filePath,
 				StartLine: startLine,
 				StartCol:  int(node.StartPoint().Column),

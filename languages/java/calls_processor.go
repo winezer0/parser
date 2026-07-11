@@ -57,9 +57,9 @@ func (h *JavaHandler) ProcessCalls(root *sitter.Node, src []byte, em *basetypes.
 			em.AddEdgeObj(startEdge)
 		}
 		if c.tempSignalKind != "" && hc.tenv[c.receiver] == "WorkflowStub" {
-			via := "temporal.signal-send"
+			via := basetypes.ViaTemporalSignalSend
 			if c.tempSignalKind == "query" {
-				via = "temporal.query-call"
+				via = basetypes.ViaTemporalQueryCall
 			}
 			signalToNode := basetypes.MakeToNodeMETH("", "", c.name, "*")
 			signalToNode.Name = c.name

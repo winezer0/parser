@@ -79,9 +79,9 @@ func (h *GoHandler) applyGoTemporalSignalQueryMeta(edge *basetypes.Edge, c goDef
 	var via string
 	switch c.tempOutKind {
 	case "signal":
-		via = "temporal.signal-send"
+		via = basetypes.ViaTemporalSignalSend
 	case "query":
-		via = "temporal.query-call"
+		via = basetypes.ViaTemporalQueryCall
 	default:
 		return
 	}

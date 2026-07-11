@@ -1,8 +1,6 @@
-package golang
+﻿package golang
 
 import (
-	"strconv"
-
 	"github.com/winezer0/parser/basetypes"
 	sitter "github.com/winezer0/parser/tsitter"
 )
@@ -23,12 +21,12 @@ func (h *GoHandler) emitGoClosureNodes(ownerID string, ownerName string, ownerSt
 			return true
 		}
 		startLine := int(n.StartPoint().Row) + 1
-		closureName := "closure@" + strconv.Itoa(startLine)
+		closureName := basetypes.MakeClosureName(startLine)
 		closureID := basetypes.MakeToNodeCLOSURE(em.FilePath, closureName, ownerName, startLine).ToNodeID()
 		node := &basetypes.Node{
 			ID:        closureID,
 			Kind:      basetypes.KindClosure,
-			Name:      "closure@" + strconv.Itoa(startLine),
+			Name:      closureName,
 			FilePath:  em.FilePath,
 			StartLine: startLine,
 			EndLine:   int(n.EndPoint().Row) + 1,
@@ -53,7 +51,7 @@ func (h *GoHandler) emitGoClosureNodes(ownerID string, ownerName string, ownerSt
 				SourceFile: em.FilePath,
 				Line:       startLine,
 				Origin:     basetypes.OriginASTResolved,
-				Meta:       map[string]any{basetypes.MetaMode: "goroutine"},
+				Meta:       map[string]any{basetypes.MetaMode: "goroutine"}, //TODO 改为常量
 			}
 			em.AddEdgeObj(spawnsEdge)
 		}

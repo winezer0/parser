@@ -1,4 +1,4 @@
-package java
+﻿package java
 
 import (
 	"strconv"
@@ -35,7 +35,7 @@ func (h *JavaHandler) emitJavaClosureNodes(ownerID string, ownerStartLine int, b
 		if ownerStartLine > 0 {
 			offset = startLine - ownerStartLine + 1
 		}
-		closureID := string(ownerID) + "#closure@+" + strconv.Itoa(offset)
+		closureID := string(ownerID) + "#closure@+" + strconv.Itoa(offset) //TODO 改为Make Node ClosureID
 		if idx > 0 {
 			closureID += "#" + strconv.Itoa(idx)
 		}
@@ -43,7 +43,7 @@ func (h *JavaHandler) emitJavaClosureNodes(ownerID string, ownerStartLine int, b
 		node := &basetypes.Node{
 			ID:        closureID,
 			Kind:      basetypes.KindClosure,
-			Name:      "closure@" + strconv.Itoa(startLine),
+			Name:      basetypes.MakeClosureName(startLine),
 			FilePath:  filePath,
 			StartLine: startLine,
 			EndLine:   int(n.EndPoint().Row) + 1,

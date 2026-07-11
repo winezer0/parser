@@ -24,7 +24,7 @@ func RunActivity(ctx interface{}) {
 	found := false
 	for _, e := range calls {
 		if e.Meta != nil {
-			if kind, ok := e.Meta["temporal_kind"].(string); ok && kind == "activity" {
+			if kind, ok := e.Meta[basetypes.MetaTemporalKind].(string); ok && kind == "activity" {
 				found = true
 				break
 			}
@@ -52,12 +52,12 @@ func RunWorkflow(ctx interface{}) {
 	calls := edgesOfKind(result.Edges, basetypes.EdgeCalls)
 	t.Logf("total calls: %d", len(calls))
 	for _, e := range calls {
-		t.Logf("  call: via=%v kind=%v name=%v", e.Meta[basetypes.MetaVia], e.Meta["temporal_kind"], e.Meta["temporal_name"])
+		t.Logf("  call: via=%v kind=%v name=%v", e.Meta[basetypes.MetaVia], e.Meta[basetypes.MetaTemporalKind], e.Meta[basetypes.MetaTemporalName])
 	}
 	found := false
 	for _, e := range calls {
 		if e.Meta != nil {
-			if kind, ok := e.Meta["temporal_kind"].(string); ok && kind == "child_workflow" {
+			if kind, ok := e.Meta[basetypes.MetaTemporalKind].(string); ok && kind == "child_workflow" {
 				found = true
 				break
 			}
@@ -83,7 +83,7 @@ func Register(worker interface{}) {
 	calls := edgesOfKind(result.Edges, basetypes.EdgeCalls)
 	t.Logf("total calls: %d", len(calls))
 	for _, e := range calls {
-		t.Logf("  call: via=%v kind=%v", e.Meta[basetypes.MetaVia], e.Meta["temporal_kind"])
+		t.Logf("  call: via=%v kind=%v", e.Meta[basetypes.MetaVia], e.Meta[basetypes.MetaTemporalKind])
 	}
 	found := false
 	for _, e := range calls {
@@ -117,7 +117,7 @@ func RunActivity(ctx interface{}) {
 	var stubEdge *basetypes.Edge
 	for _, e := range calls {
 		if e.Meta != nil {
-			if kind, ok := e.Meta["temporal_kind"].(string); ok && kind == "activity" {
+			if kind, ok := e.Meta[basetypes.MetaTemporalKind].(string); ok && kind == "activity" {
 				stubEdge = e
 				break
 			}
@@ -179,7 +179,7 @@ func StartJob(client interface{}) {
 	calls := edgesOfKind(result.Edges, basetypes.EdgeCalls)
 	for _, e := range calls {
 		if e.Meta != nil {
-			if kind, ok := e.Meta["temporal_kind"].(string); ok && kind == "workflow" {
+			if kind, ok := e.Meta[basetypes.MetaTemporalKind].(string); ok && kind == "workflow" {
 				return
 			}
 		}

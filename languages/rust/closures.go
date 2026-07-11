@@ -31,7 +31,7 @@ func (h *RustHandler) emitRustClosureNodes(ownerID string, ownerStartLine int, b
 		idx++
 		node := &basetypes.Node{
 			ID: closureID, Kind: basetypes.KindClosure,
-			Name:     "closure@" + strconv.Itoa(startLine),
+			Name:     basetypes.MakeClosureName(startLine),
 			FilePath: filePath, StartLine: startLine, EndLine: int(n.EndPoint().Row) + 1,
 			Language: basetypes.LanguageRust, Meta: map[string]any{basetypes.MetaIsClosure: true},
 			StartCol: 0, EndCol: 0,
