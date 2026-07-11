@@ -66,7 +66,7 @@ func (h *PyHandler) emitPyFlaskRoutes(events []flaskRouteEvent, em *basetypes.No
 				basetypes.MetaFramework: "flask",
 			},
 		}
-		em.Result.AddNode(routeNode)
+		em.AddNodeObj(routeNode)
 		edge := &basetypes.Edge{
 			From:       em.FileID,
 			To:         routeNode.ID,
@@ -75,7 +75,7 @@ func (h *PyHandler) emitPyFlaskRoutes(events []flaskRouteEvent, em *basetypes.No
 			Line:       e.line,
 			Origin:     basetypes.OriginASTInferred,
 		}
-		em.Result.AddEdge(edge)
+		em.AddEdgeObj(edge)
 	}
 }
 

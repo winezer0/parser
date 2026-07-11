@@ -23,22 +23,22 @@ type phpFlowWalker struct {
 	filePath       string
 	src            []byte
 	scope          *phpFlowScope
-	result         *basetypes.ExtractionResult
+	em             *basetypes.NodeEmitter
 	emittedLocals  map[string]struct{}
 	emittedParams  map[string]struct{}
 }
 
-func (h *PhpHandler) emitPhpDataflow(root *sitter.Node, filePath string, src []byte, result *basetypes.ExtractionResult) {
+func (h *PhpHandler) emitPhpDataflow(root *sitter.Node, filePath string, src []byte, em *basetypes.NodeEmitter) {
 	if root == nil {
 		return
 	}
-	funcRanges := langutils.BuildFuncRanges(result)
+	funcRanges := langutils.BuildFuncRanges(em.Result)
 	walkPhpFunctions(root, funcRanges, func(fn *sitter.Node, ownerID string, startLine int) {
 		body := fn.ChildByFieldName("body")
 		if body == nil {
 			return
 		}
-		receiver := phpCallerReceiverLookup(ownerID, result)
+		receiver := phpCallerReceiverLookup(ownerID, em.Result)
 		walker := &phpFlowWalker{
 			ownerID:        ownerID,
 			ownerStartLine: startLine,
@@ -46,7 +46,7 @@ func (h *PhpHandler) emitPhpDataflow(root *sitter.Node, filePath string, src []b
 			filePath:       filePath,
 			src:            src,
 			scope:          newPhpFlowScope(),
-			result:         result,
+			em:             em,
 			emittedLocals:  map[string]struct{}{},
 			emittedParams:  map[string]struct{}{},
 		}
@@ -102,12 +102,12 @@ func (w *phpFlowWalker) seedPhpParams(fn *sitter.Node) {
 				FilePath: w.filePath, StartLine: int(p.StartPoint().Row) + 1,
 				EndLine: int(p.EndPoint().Row) + 1, Language: basetypes.LanguagePHP,
 			}
-			w.result.AddNode(node)
+			w.em.AddNodeObj(node)
 			edge := &basetypes.Edge{
 				From: paramID, To: w.ownerID,
 				Kind: basetypes.EdgeMemberOf, SourceFile: w.filePath, Line: int(p.StartPoint().Row) + 1,
 			}
-			w.result.AddEdge(edge)
+			w.em.AddEdgeObj(edge)
 		}
 		w.scope.bindings[name] = []string{paramID}
 	}

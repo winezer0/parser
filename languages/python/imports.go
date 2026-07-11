@@ -36,17 +36,17 @@ func (h *PyHandler) emitImport(
 		Language: basetypes.LanguagePython,
 		Meta:     meta,
 	}
-	em.Result.AddNode(node)
+	em.AddNodeObj(node)
 	edge := &basetypes.Edge{
 		From: em.FileID, To: importNodeID, Kind: basetypes.EdgeContains,
 		SourceFile: em.FilePath, Line: line,
 	}
-	em.Result.AddEdge(edge)
+	em.AddEdgeObj(edge)
 	importToNode := basetypes.MakeToNodeImport(name, basetypes.LanguagePython, basetypes.ImportTypeModule)
 	importToNode.Alias = alias
 	importEdge := basetypes.MakeEdge(em.FileID, importToNode, basetypes.EdgeImports, em.FilePath, line)
 	importEdge.Alias = alias
-	em.Result.AddEdge(importEdge)
+	em.AddEdgeObj(importEdge)
 	firstSegment := displayName
 	if alias != "" {
 		firstSegment = alias
@@ -130,22 +130,22 @@ func (h *PyHandler) emitImportFrom(
 		Language: basetypes.LanguagePython,
 		Meta:     meta,
 	}
-	em.Result.AddNode(node)
+	em.AddNodeObj(node)
 	containsEdge := &basetypes.Edge{
 		From: em.FileID, To: importNodeID, Kind: basetypes.EdgeContains,
 		SourceFile: em.FilePath, Line: line,
 	}
-	em.Result.AddEdge(containsEdge)
+	em.AddEdgeObj(containsEdge)
 	moduleToNode := basetypes.MakeToNodeImport(module, basetypes.LanguagePython, basetypes.ImportTypeModule)
 	edge := basetypes.MakeEdge(em.FileID, moduleToNode, basetypes.EdgeImports, em.FilePath, line)
-	em.Result.AddEdge(edge)
+	em.AddEdgeObj(edge)
 	for _, binding := range bindings {
 		bindingToNode := basetypes.MakeToNodeImport(module, basetypes.LanguagePython, basetypes.ImportTypeModule)
 		bindingToNode.Name = binding.ImportedName
 		bindingToNode.Alias = binding.Alias
 		bindingEdge := basetypes.MakeEdge(em.FileID, bindingToNode, basetypes.EdgeImports, em.FilePath, line)
 		bindingEdge.Alias = binding.Alias
-		em.Result.AddEdge(bindingEdge)
+		em.AddEdgeObj(bindingEdge)
 	}
 	_pyImportFromWalkChildren(stmt, src, module, imports)
 }
@@ -275,7 +275,7 @@ func (h *PyHandler) emitImportFromRelative(
 			Line:       line,
 			Alias:      alias,
 		}
-		em.Result.AddEdge(edge)
+		em.AddEdgeObj(edge)
 	}
 	emitSubmodule := func(name, alias string) {
 		if modPath != "" || name == "" {
@@ -301,12 +301,12 @@ func (h *PyHandler) emitImportFromRelative(
 			Language: basetypes.LanguagePython,
 			Meta:     meta,
 		}
-		em.Result.AddNode(node)
+		em.AddNodeObj(node)
 		edge := &basetypes.Edge{
 			From: em.FileID, To: importNodeID, Kind: basetypes.EdgeContains,
 			SourceFile: em.FilePath, Line: line,
 		}
-		em.Result.AddEdge(edge)
+		em.AddEdgeObj(edge)
 		toNode := basetypes.MakeToNodeIMPORT(subStem, name, basetypes.ImportTypeModule)
 		toNode.Origin = basetypes.OriginLocal
 		toNode.Language = basetypes.LanguagePython
@@ -321,12 +321,12 @@ func (h *PyHandler) emitImportFromRelative(
 			Language: basetypes.LanguagePython,
 			Meta:     map[string]any{basetypes.MetaPath: relPath, basetypes.MetaIsExternal: false},
 		}
-		em.Result.AddNode(node)
+		em.AddNodeObj(node)
 		edge := &basetypes.Edge{
 			From: em.FileID, To: importNodeID, Kind: basetypes.EdgeContains,
 			SourceFile: em.FilePath, Line: line,
 		}
-		em.Result.AddEdge(edge)
+		em.AddEdgeObj(edge)
 		toNode := basetypes.MakeToNodeIMPORT(stem, "", basetypes.ImportTypeModule)
 		toNode.Origin = basetypes.OriginLocal
 		toNode.Language = basetypes.LanguagePython

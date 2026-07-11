@@ -116,7 +116,7 @@ func (w *cppFlowWalker) resolveExprType(node *sitter.Node) string {
 }
 
 func (w *cppFlowWalker) ensureParamNode(paramID, name string, line, col int) {
-	for _, node := range w.result.Nodes {
+	for _, node := range w.em.Result.Nodes {
 		if node.ID == paramID {
 			return
 		}
@@ -132,11 +132,11 @@ func (w *cppFlowWalker) ensureParamNode(paramID, name string, line, col int) {
 		EndCol:    col + len(name),
 		Language:  basetypes.LanguageCpp,
 	}
-	w.result.AddNode(node)
+	w.em.AddNodeObj(node)
 
 	toNode := basetypes.ToNode{ID: w.ownerID, IsResolved: true}
 	edge := basetypes.MakeEdge(paramID, toNode, basetypes.EdgeMemberOf, w.filePath, line)
-	w.result.AddEdge(edge)
+	w.em.AddEdgeObj(edge)
 }
 
 func (w *cppFlowWalker) ensureLocalNode(name string, line, col int) string {
@@ -156,10 +156,10 @@ func (w *cppFlowWalker) ensureLocalNode(name string, line, col int) string {
 		EndCol:    col + len(name),
 		Language:  basetypes.LanguageCpp,
 	}
-	w.result.AddNode(node)
+	w.em.AddNodeObj(node)
 	toNode := basetypes.ToNode{ID: w.ownerID, IsResolved: true}
 	edge := basetypes.MakeEdge(id, toNode, basetypes.EdgeMemberOf, w.filePath, line)
-	w.result.AddEdge(edge)
+	w.em.AddEdgeObj(edge)
 	return id
 }
 
@@ -169,7 +169,7 @@ func (w *cppFlowWalker) emitValueFlow(fromID, toID string, line int) {
 	}
 	toNode := basetypes.ToNode{ID: toID, IsResolved: true}
 	edge := basetypes.MakeEdge(fromID, toNode, basetypes.EdgeValueFlow, w.filePath, line)
-	w.result.AddEdge(edge)
+	w.em.AddEdgeObj(edge)
 }
 
 func (w *cppFlowWalker) emitReturnsToExpr(node *sitter.Node, localID string, line int) {
@@ -194,7 +194,7 @@ func (w *cppFlowWalker) emitReturnsTo(call *sitter.Node, localID string, line in
 	toNode := basetypes.ToNode{ID: localID, IsResolved: true}
 	edge := basetypes.MakeEdge(callTarget.ToNodeID(), toNode, basetypes.EdgeReturnsTo, w.filePath, line)
 	edge.Meta = map[string]any{basetypes.MetaCalleeTarget: callee.Name}
-	w.result.AddEdge(edge)
+	w.em.AddEdgeObj(edge)
 }
 
 func cppStringLiteralFieldName(node *sitter.Node, src []byte) string {

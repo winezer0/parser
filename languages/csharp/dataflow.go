@@ -41,23 +41,23 @@ type csFlowWalker struct {
 	filePath       string
 	src            []byte
 	scope          *csFlowScope
-	result         *basetypes.ExtractionResult
+	em             *basetypes.NodeEmitter
 	fieldIndex     csharpFieldInfoIndex
 	emittedLocals  map[string]struct{}
 }
 
-func (h *CSharpHandler) emitCSDataflow(root *sitter.Node, filePath string, src []byte, result *basetypes.ExtractionResult) {
+func (h *CSharpHandler) emitCSDataflow(root *sitter.Node, filePath string, src []byte, em *basetypes.NodeEmitter) {
 	if root == nil {
 		return
 	}
-	funcRanges := buildFuncRanges(result)
-	fieldIndex := buildCSharpFieldInfoIndex(result)
+	funcRanges := buildFuncRanges(em.Result)
+	fieldIndex := buildCSharpFieldInfoIndex(em.Result)
 	walkCSFunctions(root, funcRanges, func(fn *sitter.Node, ownerID string, startLine int) {
 		body := fn.ChildByFieldName("body")
 		if body == nil {
 			return
 		}
-		receiver := csharpCallerReceiverType(ownerID, result)
+		receiver := csharpCallerReceiverType(ownerID, em.Result)
 		walker := &csFlowWalker{
 			ownerID:        ownerID,
 			ownerStartLine: startLine,
@@ -65,7 +65,7 @@ func (h *CSharpHandler) emitCSDataflow(root *sitter.Node, filePath string, src [
 			filePath:       filePath,
 			src:            src,
 			scope:          newCSFlowScope(),
-			result:         result,
+			em:             em,
 			fieldIndex:     fieldIndex,
 			emittedLocals:  map[string]struct{}{},
 		}

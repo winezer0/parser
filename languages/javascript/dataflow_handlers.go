@@ -120,7 +120,7 @@ func (w *jsFlowWalker) handleCall(node *sitter.Node) {
 		for _, srcID := range w.exprSources(arg) {
 			edge := basetypes.MakeEdge(srcID, callee, basetypes.EdgeArgOf, w.filePath, line)
 			edge.Meta = map[string]any{basetypes.MetaArgIndex: i}
-			w.result.AddEdge(edge)
+			w.em.AddEdgeObj(edge)
 		}
 	}
 }
@@ -149,7 +149,7 @@ func (w *jsFlowWalker) handleReturnStatement(node *sitter.Node) {
 			SourceFile: w.filePath,
 			Line:       line,
 		}
-		w.result.AddEdge(edge)
+		w.em.AddEdgeObj(edge)
 	}
 }
 
@@ -247,7 +247,7 @@ func (w *jsFlowWalker) emitMemberRead(node *sitter.Node) {
 	if field.isStatic {
 		edge.Meta[basetypes.MetaIsStaticAccess] = true
 	}
-	w.result.AddEdge(edge)
+	w.em.AddEdgeObj(edge)
 }
 
 func (w *jsFlowWalker) emitMemberWrite(node *sitter.Node) {
@@ -262,5 +262,5 @@ func (w *jsFlowWalker) emitMemberWrite(node *sitter.Node) {
 	if field.isStatic {
 		edge.Meta[basetypes.MetaIsStaticAccess] = true
 	}
-	w.result.AddEdge(edge)
+	w.em.AddEdgeObj(edge)
 }

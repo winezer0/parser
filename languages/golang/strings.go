@@ -146,14 +146,14 @@ func (h *GoHandler) emitGoStringEvents(events []goStringEvent, callerLookup func
 				FilePath: em.FilePath, Language: basetypes.LanguageGo,
 				Meta: map[string]any{basetypes.MetaContext: string(e.context), basetypes.MetaValue: e.value},
 			}
-			em.Result.AddNode(n)
+			em.AddNodeObj(n)
 		}
 		edge := &basetypes.Edge{
 			From: callerID, To: strID, Kind: basetypes.EdgeEmits,
 			SourceFile: em.FilePath, Line: e.line, Origin: basetypes.OriginASTInferred,
 			Meta: map[string]any{basetypes.MetaContext: string(e.context), basetypes.MetaMethod: e.method},
 		}
-		em.Result.AddEdge(edge)
+		em.AddEdgeObj(edge)
 	}
 }
 

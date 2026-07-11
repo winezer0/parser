@@ -157,7 +157,7 @@ func (h *TSHandler) emitTSMethodAnnotationEdges(methodNode *sitter.Node, ownerID
 						seen[edgeID] = true
 						toNode := basetypes.MakeToNodeSymbol(name, basetypes.LanguageTypeScript, basetypes.KindType)
 						edge := basetypes.MakeEdge(ownerID, toNode, basetypes.EdgeAnnotated, em.FilePath, int(sub.StartPoint().Row)+1)
-						em.Result.AddEdge(edge)
+						em.AddEdgeObj(edge)
 					}
 					break
 				}
@@ -171,7 +171,7 @@ func (h *TSHandler) emitTSMethodAnnotationEdges(methodNode *sitter.Node, ownerID
 					seen[edgeID] = true
 					toNode := basetypes.MakeToNodeSymbol(name, basetypes.LanguageTypeScript, basetypes.KindType)
 					edge := basetypes.MakeEdge(ownerID, toNode, basetypes.EdgeAnnotated, em.FilePath, int(sub.StartPoint().Row)+1)
-					em.Result.AddEdge(edge)
+					em.AddEdgeObj(edge)
 				}
 			}
 		}

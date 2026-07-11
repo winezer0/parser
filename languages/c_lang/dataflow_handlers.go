@@ -81,7 +81,7 @@ func (w *cFlowWalker) handleCAssignment(node *sitter.Node) {
 				To:   basetypes.MakeToNodeFIELDWRITE(receiver, field).ToNodeID(),
 				Kind: basetypes.EdgeWrites, SourceFile: w.filePath, Line: line,
 			}
-			w.result.AddEdge(edge)
+			w.em.AddEdgeObj(edge)
 		}
 	}
 }
@@ -112,7 +112,7 @@ func (w *cFlowWalker) handleCCall(node *sitter.Node) {
 				Kind: basetypes.EdgeArgOf, SourceFile: w.filePath, Line: line,
 				Meta: map[string]any{basetypes.MetaArgIndex: i},
 			}
-			w.result.AddEdge(edge)
+			w.em.AddEdgeObj(edge)
 		}
 	}
 }
@@ -141,6 +141,6 @@ func (w *cFlowWalker) handleCReturn(node *sitter.Node) {
 			From: srcID, To: w.ownerID,
 			Kind: basetypes.EdgeReturnsTo, SourceFile: w.filePath, Line: line,
 		}
-		w.result.AddEdge(edge)
+		w.em.AddEdgeObj(edge)
 	}
 }

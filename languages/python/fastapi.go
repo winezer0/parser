@@ -70,7 +70,7 @@ func (h *PyHandler) emitPyFastAPIRoutes(events []fastapiRouteEvent, em *basetype
 				basetypes.MetaFramework:  "fastapi",
 			},
 		}
-		em.Result.AddNode(routeNode)
+		em.AddNodeObj(routeNode)
 		edge := &basetypes.Edge{
 			From:       em.FileID,
 			To:         routeNode.ID,
@@ -79,7 +79,7 @@ func (h *PyHandler) emitPyFastAPIRoutes(events []fastapiRouteEvent, em *basetype
 			Line:       e.line,
 			Origin:     basetypes.OriginASTInferred,
 		}
-		em.Result.AddEdge(edge)
+		em.AddEdgeObj(edge)
 	}
 }
 

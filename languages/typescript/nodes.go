@@ -95,7 +95,7 @@ func (h *TSHandler) emitMethod(m prequery.QueryResult, em *basetypes.NodeEmitter
 	typeID := basetypes.BuildNodeID(em.FilePath, def.StartLine+1, 0, basetypes.KindType, className, em.PkgName, "", nil)
 	toNode := basetypes.ToNode{ID: typeID, IsResolved: true}
 	edge := basetypes.MakeEdge(id, toNode, basetypes.EdgeMemberOf, em.FilePath, def.StartLine+1)
-	em.Result.AddEdge(edge)
+	em.AddEdgeObj(edge)
 	return id
 }
 
@@ -118,7 +118,7 @@ func (h *TSHandler) emitClassProperty(m prequery.QueryResult, em *basetypes.Node
 	typeID := basetypes.BuildNodeID(em.FilePath, def.StartLine+1, 0, basetypes.KindType, className, em.PkgName, "", nil)
 	toNode := basetypes.ToNode{ID: typeID, IsResolved: true}
 	edge := basetypes.MakeEdge(id, toNode, basetypes.EdgeMemberOf, em.FilePath, def.StartLine+1)
-	em.Result.AddEdge(edge)
+	em.AddEdgeObj(edge)
 }
 
 func tsMethodMeta(node *sitter.Node, src []byte, className string) map[string]any {

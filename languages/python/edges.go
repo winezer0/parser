@@ -288,18 +288,17 @@ func (h *PyHandler) emitPyThrowsEdges(
 	funcNode *sitter.Node, em *basetypes.NodeEmitter, callerID string, src []byte,
 ) {
 	filePath := em.FilePath
-	result := em.Result
 	body := funcNode.ChildByFieldName("body")
 	if body == nil {
 		return
 	}
 	seen := map[string]bool{}
-	pyWalkRaises(body, src, filePath, callerID, seen, result)
+	pyWalkRaises(body, src, filePath, callerID, seen, em)
 }
 
 func pyWalkRaises(
 	node *sitter.Node, src []byte, filePath, callerID string,
-	seen map[string]bool, result *basetypes.ExtractionResult,
+	seen map[string]bool, em *basetypes.NodeEmitter,
 ) {
 	if node == nil {
 		return
@@ -315,12 +314,12 @@ func pyWalkRaises(
 			line := int(node.StartPoint().Row) + 1
 			toNode := basetypes.MakeToNodeTYPE("", excName, "")
 			edge := basetypes.MakeEdge(callerID, toNode, basetypes.EdgeThrows, filePath, line)
-			result.AddEdge(edge)
+			em.AddEdgeObj(edge)
 		}
 		return
 	}
 	for i := 0; i < int(node.NamedChildCount()); i++ {
-		pyWalkRaises(node.NamedChild(i), src, filePath, callerID, seen, result)
+		pyWalkRaises(node.NamedChild(i), src, filePath, callerID, seen, em)
 	}
 }
 

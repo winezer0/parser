@@ -37,16 +37,17 @@ type cFlowWalker struct {
 	filePath       string
 	src            []byte
 	scope          *cFlowScope
-	result         *basetypes.ExtractionResult
+	em             *basetypes.NodeEmitter
 	emittedLocals  map[string]struct{}
 	emittedParams  map[string]struct{}
 }
 
-func (h *CHandler) emitCDataflow(root *sitter.Node, filePath string, src []byte, result *basetypes.ExtractionResult) {
+func (h *CHandler) emitCDataflow(em *basetypes.NodeEmitter, root *sitter.Node, src []byte) {
+	filePath := em.FilePath
 	if root == nil {
 		return
 	}
-	funcRanges := buildFuncRanges(result)
+	funcRanges := buildFuncRanges(em.Result)
 	q := getQDataflow()
 	walkCFunctions(root, funcRanges, func(fn *sitter.Node, ownerID string, startLine int) {
 		body := cFindFunctionBody(fn)
@@ -59,7 +60,7 @@ func (h *CHandler) emitCDataflow(root *sitter.Node, filePath string, src []byte,
 			filePath:       filePath,
 			src:            src,
 			scope:          newCFlowScope(),
-			result:         result,
+			em:             em,
 			emittedLocals:  map[string]struct{}{},
 			emittedParams:  map[string]struct{}{},
 		}
@@ -133,10 +134,10 @@ func (w *cFlowWalker) seedCParams(fn *sitter.Node) {
 		}
 		// 查找已由 P0 emitCFunctionShapeSubGraph 创建的 param 节点
 		var paramID string
-		for _, n := range w.result.Nodes {
+		for _, n := range w.em.Result.Nodes {
 			if n.Kind == basetypes.KindParam && n.Name == name && string(n.ID) != "" {
 				// 按 name+ownerID 匹配：检查 param_of 边是否指向当前 owner
-				for _, e := range w.result.Edges {
+				for _, e := range w.em.Result.Edges {
 					if e.Kind == basetypes.EdgeParamOf && e.From == n.ID && e.To == w.ownerID {
 						paramID = n.ID
 						break
@@ -157,12 +158,12 @@ func (w *cFlowWalker) seedCParams(fn *sitter.Node) {
 				EndLine: int(p.EndPoint().Row) + 1, Language: basetypes.LanguageC,
 				StartCol: 0, EndCol: 0,
 			}
-			w.result.AddNode(node)
+			w.em.AddNodeObj(node)
 			edge := &basetypes.Edge{
 				From: paramID, To: w.ownerID,
 				Kind: basetypes.EdgeParamOf, SourceFile: w.filePath, Line: startLine,
 			}
-			w.result.AddEdge(edge)
+			w.em.AddEdgeObj(edge)
 			if typeNode := p.ChildByFieldName("type"); typeNode != nil {
 				typeName := strings.TrimSpace(typeNode.Content(w.src))
 				if typeName != "" {
@@ -174,7 +175,7 @@ func (w *cFlowWalker) seedCParams(fn *sitter.Node) {
 						Line:       startLine,
 						Origin:     basetypes.OriginASTInferred,
 					}
-					w.result.AddEdge(typeAsEdge)
+					w.em.AddEdgeObj(typeAsEdge)
 				}
 			}
 		}

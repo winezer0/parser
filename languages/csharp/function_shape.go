@@ -54,7 +54,7 @@ func csharpReturnType(node *sitter.Node, src []byte) string {
 //   - EdgeReturns（方法/构造器 → 返回值类型）
 //
 // 与 stampCSharpFunctionShape（元数据填充）独立运行，互不干扰
-func emitCSFunctionShapeSubGraph(ownerID string, declNode *sitter.Node, src []byte, filePath string, declLine int, result *basetypes.ExtractionResult) {
+func (h *CSharpHandler) emitCSFunctionShapeSubGraph(ownerID string, declNode *sitter.Node, src []byte, filePath string, declLine int, em *basetypes.NodeEmitter) {
 	if declNode == nil {
 		return
 	}
@@ -70,7 +70,7 @@ func emitCSFunctionShapeSubGraph(ownerID string, declNode *sitter.Node, src []by
 				Line:       declLine,
 				Origin:     basetypes.OriginASTInferred,
 			}
-			result.AddEdge(edge)
+			em.AddEdgeObj(edge)
 		}
 		return
 	}
@@ -103,7 +103,7 @@ func emitCSFunctionShapeSubGraph(ownerID string, declNode *sitter.Node, src []by
 			Language:  basetypes.LanguageCSharp,
 			Meta:      map[string]any{basetypes.MetaPosition: pos},
 		}
-		result.AddNode(node)
+		em.AddNodeObj(node)
 		edge := &basetypes.Edge{
 			From:       paramID,
 			To:         ownerID,
@@ -112,7 +112,7 @@ func emitCSFunctionShapeSubGraph(ownerID string, declNode *sitter.Node, src []by
 			Line:       startLine,
 			Origin:     basetypes.OriginASTResolved,
 		}
-		result.AddEdge(edge)
+		em.AddEdgeObj(edge)
 		// 提取参数类型声明并发射 typed_as 边
 		if typeNode := param.ChildByFieldName("type"); typeNode != nil {
 			typeName := normalizeCSharpTypeName(typeNode.Content(src))
@@ -125,7 +125,7 @@ func emitCSFunctionShapeSubGraph(ownerID string, declNode *sitter.Node, src []by
 					Line:       startLine,
 					Origin:     basetypes.OriginASTInferred,
 				}
-				result.AddEdge(edgeTypedAs)
+				em.AddEdgeObj(edgeTypedAs)
 			}
 		}
 		pos++
@@ -140,6 +140,6 @@ func emitCSFunctionShapeSubGraph(ownerID string, declNode *sitter.Node, src []by
 			Line:       declLine,
 			Origin:     basetypes.OriginASTInferred,
 		}
-		result.AddEdge(edgeReturns)
+		em.AddEdgeObj(edgeReturns)
 	}
 }

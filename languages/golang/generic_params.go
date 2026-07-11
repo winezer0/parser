@@ -51,12 +51,12 @@ func (h *GoHandler) emitGoGenericParamNodes(ownerID string, declNode *sitter.Nod
 			FilePath: em.FilePath, StartLine: line, EndLine: line,
 			Language: basetypes.LanguageGo, Meta: meta,
 		}
-		em.Result.AddNode(node)
+		em.AddNodeObj(node)
 		edge := &basetypes.Edge{
 			From: paramID, To: ownerID,
 			Kind: basetypes.EdgeMemberOf, SourceFile: em.FilePath, Line: line,
 		}
-		em.Result.AddEdge(edge)
+		em.AddEdgeObj(edge)
 		if len(constraints) == 0 {
 			constraints = []string{basetypes.TypeNameAny}
 		}
@@ -64,7 +64,7 @@ func (h *GoHandler) emitGoGenericParamNodes(ownerID string, declNode *sitter.Nod
 			toNode := basetypes.MakeToNodeTYPE("", c, "")
 			typedAsEdge := basetypes.MakeEdge(paramID, toNode, basetypes.EdgeTypedAs, em.FilePath, line)
 			typedAsEdge.Origin = basetypes.OriginASTInferred
-			em.Result.AddEdge(typedAsEdge)
+			em.AddEdgeObj(typedAsEdge)
 		}
 	}
 }

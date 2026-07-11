@@ -22,7 +22,7 @@ type goFlowWalker struct {
 	filePath       string
 	src            []byte
 	scope          *goFlowScope
-	result         *basetypes.ExtractionResult
+	em             *basetypes.NodeEmitter
 	emittedLocals  map[string]struct{}
 	imports        map[string]string
 	topLevelFuncs  map[string]struct{}
@@ -48,7 +48,7 @@ func (h *GoHandler) emitGoDataflow(ownerID string, ownerStartLine int, body *sit
 		filePath:       em.FilePath,
 		src:            src,
 		scope:          scope,
-		result:         em.Result,
+		em:             em,
 		emittedLocals:  map[string]struct{}{},
 		imports:        imports,
 		topLevelFuncs:  topLevelFuncs,

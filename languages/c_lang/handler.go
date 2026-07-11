@@ -123,7 +123,7 @@ func (h *CHandler) ProcessDataflow(root *tsitter.Node, src []byte, em *basetypes
 	if !ok {
 		return
 	}
-	h.emitCDataflow(root, em.FilePath, src, em.Result)
+	h.emitCDataflow(em, root, src)
 	h.cEmitFieldReads(em.FilePath, em.Result, hc.fieldExprs, hc.funcRanges, hc.tenv)
 	h.cEmitFieldWrites(em.FilePath, em.Result, hc.fieldExprs, hc.funcRanges, hc.tenv)
 }
@@ -195,16 +195,16 @@ func (h *CHandler) emitInclude(m prequery.QueryResult, em *basetypes.NodeEmitter
 		Meta:     map[string]any{basetypes.MetaPath: includePath, basetypes.MetaIsExternal: !strings.HasPrefix(includePath, ".")},
 		StartCol: pathCap.StartCol, EndCol: pathCap.EndCol,
 	}
-	em.Result.AddNode(node)
+	em.AddNodeObj(node)
 
 	toNode1 := basetypes.ToNode{ID: importID, IsResolved: true}
 	edge1 := basetypes.MakeEdge(em.FileID, toNode1, basetypes.EdgeContains, em.FilePath, line)
-	em.Result.AddEdge(edge1)
+	em.AddEdgeObj(edge1)
 
 	toNode2 := basetypes.MakeToNodeImport(includePath, basetypes.LanguageC, importType)
 	edge2 := basetypes.MakeEdge(em.FileID, toNode2, basetypes.EdgeImports, em.FilePath, line)
 	edge2.Meta = map[string]any{basetypes.MetaIncludeKind: importType}
-	em.Result.AddEdge(edge2)
+	em.AddEdgeObj(edge2)
 }
 
 // emitMacro 发射宏节点

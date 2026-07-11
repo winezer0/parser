@@ -69,14 +69,14 @@ func (h *GoHandler) emitGoObservabilityEvents(events []goObservabilityEvent, cal
 				FilePath: em.FilePath, Language: basetypes.LanguageGo,
 				Meta: map[string]any{basetypes.MetaEventKind: "log", basetypes.MetaName: e.name},
 			}
-			em.Result.AddNode(node)
+			em.AddNodeObj(node)
 		}
 		edge := &basetypes.Edge{
 			From: callerID, To: eventID, Kind: basetypes.EdgeEmits,
 			SourceFile: em.FilePath, Line: e.line, Origin: basetypes.OriginASTInferred,
 			Meta: map[string]any{basetypes.MetaMethod: e.method},
 		}
-		em.Result.AddEdge(edge)
+		em.AddEdgeObj(edge)
 	}
 }
 

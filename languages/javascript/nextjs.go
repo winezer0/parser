@@ -83,7 +83,7 @@ func (h *JSHandler) emitJSNextJSRoutes(events []expressRouteEvent, em *basetypes
 				basetypes.MetaFramework:  "nextjs",
 			},
 		}
-		em.Result.AddNode(routeNode)
+		em.AddNodeObj(routeNode)
 		edge := &basetypes.Edge{
 			From:       em.FileID,
 			To:         routeNode.ID,
@@ -92,7 +92,7 @@ func (h *JSHandler) emitJSNextJSRoutes(events []expressRouteEvent, em *basetypes
 			Line:       e.line,
 			Origin:     basetypes.OriginASTInferred,
 		}
-		em.Result.AddEdge(edge)
+		em.AddEdgeObj(edge)
 	}
 }
 

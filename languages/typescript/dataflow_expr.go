@@ -178,7 +178,7 @@ func (w *tsFlowWalker) resolveExprType(node *sitter.Node) string {
 }
 
 func (w *tsFlowWalker) ensureParamNode(paramID, name string, line, col int) {
-	for _, node := range w.result.Nodes {
+	for _, node := range w.em.Result.Nodes {
 		if node.ID == paramID {
 			return
 		}
@@ -194,11 +194,11 @@ func (w *tsFlowWalker) ensureParamNode(paramID, name string, line, col int) {
 		EndCol:    col + len(name),
 		Language:  basetypes.LanguageTypeScript,
 	}
-	w.result.AddNode(paramNode)
+	w.em.AddNodeObj(paramNode)
 	node := basetypes.ToNode{ID: w.ownerID, IsResolved: true}
 	toNode := node
 	edge := basetypes.MakeEdge(paramID, toNode, basetypes.EdgeMemberOf, w.filePath, line)
-	w.result.AddEdge(edge)
+	w.em.AddEdgeObj(edge)
 }
 
 // TODO 完善 ensureLocalNode 的列值传递
@@ -219,10 +219,10 @@ func (w *tsFlowWalker) ensureLocalNode(name string, line, col int) string {
 		EndCol:    col + len(name),
 		Language:  basetypes.LanguageTypeScript,
 	}
-	w.result.AddNode(node)
+	w.em.AddNodeObj(node)
 	toNode := basetypes.ToNode{ID: w.ownerID, IsResolved: true}
 	edge := basetypes.MakeEdge(id, toNode, basetypes.EdgeMemberOf, w.filePath, line)
-	w.result.AddEdge(edge)
+	w.em.AddEdgeObj(edge)
 	return id
 }
 
@@ -232,7 +232,7 @@ func (w *tsFlowWalker) emitValueFlow(fromID, toID string, line int) {
 	}
 	toNode := basetypes.ToNode{ID: toID, IsResolved: true}
 	edge := basetypes.MakeEdge(fromID, toNode, basetypes.EdgeValueFlow, w.filePath, line)
-	w.result.AddEdge(edge)
+	w.em.AddEdgeObj(edge)
 }
 
 func (w *tsFlowWalker) emitReturnsToExpr(node *sitter.Node, localID string, line int) {
@@ -256,5 +256,5 @@ func (w *tsFlowWalker) emitReturnsTo(call *sitter.Node, localID string, line int
 	toNode := basetypes.ToNode{ID: localID, IsResolved: true}
 	edge := basetypes.MakeEdge(callTarget.ToNodeID(), toNode, basetypes.EdgeReturnsTo, w.filePath, line)
 	edge.Meta = map[string]any{basetypes.MetaCalleeTarget: callee.Name}
-	w.result.AddEdge(edge)
+	w.em.AddEdgeObj(edge)
 }

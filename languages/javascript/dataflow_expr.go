@@ -174,7 +174,7 @@ func jsStringLiteralFieldName(node *sitter.Node, src []byte) string {
 }
 
 func (w *jsFlowWalker) ensureParamNode(paramID, name string, line, col int) {
-	for _, node := range w.result.Nodes {
+	for _, node := range w.em.Result.Nodes {
 		if node.ID == paramID {
 			return
 		}
@@ -191,10 +191,10 @@ func (w *jsFlowWalker) ensureParamNode(paramID, name string, line, col int) {
 		EndCol:    col + len(name),
 		Language:  basetypes.LanguageJavaScript,
 	}
-	w.result.AddNode(node)
+	w.em.AddNodeObj(node)
 	toNode := basetypes.ToNode{ID: w.ownerID, IsResolved: true}
 	edge := basetypes.MakeEdge(node.ID, toNode, basetypes.EdgeMemberOf, w.filePath, line)
-	w.result.AddEdge(edge)
+	w.em.AddEdgeObj(edge)
 }
 
 //TODO 完善 ensureLocalNode 的列值传递
@@ -215,10 +215,10 @@ func (w *jsFlowWalker) ensureLocalNode(name string, line, col int) string {
 		EndCol:    col + len(name),
 		Language:  basetypes.LanguageJavaScript,
 	}
-	w.result.AddNode(node)
+	w.em.AddNodeObj(node)
 	toNode := basetypes.ToNode{ID: w.ownerID, IsResolved: true}
 	edge := basetypes.MakeEdge(node.ID, toNode, basetypes.EdgeMemberOf, w.filePath, line)
-	w.result.AddEdge(edge)
+	w.em.AddEdgeObj(edge)
 	return id
 }
 
@@ -228,7 +228,7 @@ func (w *jsFlowWalker) emitValueFlow(fromID, toID string, line int) {
 	}
 	toNode := basetypes.ToNode{ID: toID, IsResolved: true}
 	edge := basetypes.MakeEdge(fromID, toNode, basetypes.EdgeValueFlow, w.filePath, line)
-	w.result.AddEdge(edge)
+	w.em.AddEdgeObj(edge)
 }
 
 func (w *jsFlowWalker) emitReturnsToExpr(node *sitter.Node, localID string, line int) {
@@ -252,5 +252,5 @@ func (w *jsFlowWalker) emitReturnsTo(call *sitter.Node, localID string, line int
 	toNode := basetypes.ToNode{ID: localID, IsResolved: true}
 	edge := basetypes.MakeEdge(callTarget.ToNodeID(), toNode, basetypes.EdgeReturnsTo, w.filePath, line)
 	edge.Meta = map[string]any{basetypes.MetaCalleeTarget: callee.Name}
-	w.result.AddEdge(edge)
+	w.em.AddEdgeObj(edge)
 }

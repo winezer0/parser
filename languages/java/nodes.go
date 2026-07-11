@@ -66,7 +66,7 @@ func (h *JavaHandler) emitClassMethod(m prequery.QueryResult, em *basetypes.Node
 			toNode := basetypes.ToNode{ID: id, IsResolved: true}
 			edge := basetypes.MakeEdge(classID, toNode, basetypes.EdgeProvides, em.FilePath, startLine1)
 			edge.Meta = map[string]any{basetypes.MetaProvidesFor: rt, basetypes.MetaBinding: "bean"}
-			em.Result.AddEdge(edge)
+			em.AddEdgeObj(edge)
 		}
 	}
 	h.emitJavaAnnotationEdges(javaCollectAnnotations(def.Node, src), id, em.FilePath, em.Result, annotationSeen)
@@ -219,11 +219,11 @@ func (h *JavaHandler) emitImport(m prequery.QueryResult, em *basetypes.NodeEmitt
 		FilePath: em.FilePath, StartLine: line, EndLine: line, Language: basetypes.LanguageJava,
 		Meta: map[string]any{basetypes.MetaPath: importPath, basetypes.MetaIsExternal: true},
 	}
-	em.Result.AddNode(node)
+	em.AddNodeObj(node)
 
 	toNode1 := basetypes.ToNode{ID: importID, IsResolved: true}
 	edge := basetypes.MakeEdge(em.FileID, toNode1, basetypes.EdgeContains, em.FilePath, line)
-	em.Result.AddEdge(edge)
+	em.AddEdgeObj(edge)
 
 	toNode := basetypes.MakeToNodeIMPORT(importPath, "", basetypes.ImportTypePackage)
 	toNode.PkgName = importPath

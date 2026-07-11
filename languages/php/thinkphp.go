@@ -13,8 +13,8 @@ var thinkphpRouteVerbs = map[string]struct{}{
 	"any": {}, "rule": {}, "rest": {}, "group": {}, "resource": {},
 }
 
-func (h *PhpHandler) emitThinkPHPRoutes(root *sitter.Node, src []byte, filePath string, result *basetypes.ExtractionResult) {
-	funcRanges := langutils.BuildFuncRanges(result)
+func (h *PhpHandler) emitThinkPHPRoutes(root *sitter.Node, src []byte, filePath string, em *basetypes.NodeEmitter) {
+	funcRanges := langutils.BuildFuncRanges(em.Result)
 	var walk func(*sitter.Node)
 	walk = func(node *sitter.Node) {
 		if node == nil {
@@ -33,7 +33,7 @@ func (h *PhpHandler) emitThinkPHPRoutes(root *sitter.Node, src []byte, filePath 
 			}
 			args := phpCallArgs(node)
 			line := int(node.StartPoint().Row) + 1
-			thinkphpEmitRouteEdges(node, args, src, filePath, line, result, funcRanges, method)
+			h.thinkphpEmitRouteEdges(node, args, src, filePath, line, em, funcRanges, method)
 			return
 		}
 		for i := 0; i < int(node.NamedChildCount()); i++ {
@@ -49,7 +49,7 @@ func phpIsThinkPHPScope(scope string) bool {
 		strings.HasPrefix(s, "think\\")
 }
 
-func thinkphpEmitRouteEdges(node *sitter.Node, args *sitter.Node, src []byte, filePath string, line int, result *basetypes.ExtractionResult, funcRanges []langutils.FuncRange, method string) {
+func (h *PhpHandler) thinkphpEmitRouteEdges(node *sitter.Node, args *sitter.Node, src []byte, filePath string, line int, em *basetypes.NodeEmitter, funcRanges []langutils.FuncRange, method string) {
 	if args == nil {
 		return
 	}
@@ -109,7 +109,7 @@ func thinkphpEmitRouteEdges(node *sitter.Node, args *sitter.Node, src []byte, fi
 				"controller":              controller,
 			}
 			edge := basetypes.MakeEdgeWithMeta(callerID, actionNode, basetypes.EdgeCalls, filePath, line, meta)
-			result.AddEdge(edge)
+			em.AddEdgeObj(edge)
 		}
 		return
 	}
@@ -122,7 +122,7 @@ func thinkphpEmitRouteEdges(node *sitter.Node, args *sitter.Node, src []byte, fi
 			"action":                  action,
 		}
 		edge := basetypes.MakeEdgeWithMeta(callerID, toNode, basetypes.EdgeCalls, filePath, line, meta)
-		result.AddEdge(edge)
+		em.AddEdgeObj(edge)
 	}
 }
 

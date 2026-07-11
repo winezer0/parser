@@ -207,7 +207,7 @@ func (h *JavaHandler) ExtractNodes(root *tsitter.Node, src []byte, em *basetypes
 			FilePath: em.FilePath, StartLine: fm.line, EndLine: fm.line,
 			Language: basetypes.LanguageJava, Meta: meta,
 		}
-		em.Result.AddNode(node)
+		em.AddNodeObj(node)
 		em.AddEdge(em.FileID, basetypes.ToNode{ID: id, IsResolved: true}, basetypes.EdgeDefines, fm.line)
 	}
 
@@ -232,7 +232,7 @@ func (h *JavaHandler) ProcessDataflow(root *tsitter.Node, src []byte, em *basety
 	if !ok {
 		return
 	}
-	h.emitJavaDataflow(root, em.FilePath, src, em.Result)
+		h.emitJavaDataflow(root, em.FilePath, src, em)
 	h.emitJavaFieldEdges(hc.fieldAccesses, hc.funcRanges, em.Result, hc.tenv, em.FilePath)
 	h.emitJavaReads(root, src, em.FilePath, em.Result, hc.tenv)
 	h.emitJavaWrites(root, src, em.FilePath, em.Result, hc.tenv)

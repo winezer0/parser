@@ -37,7 +37,7 @@ type ktFlowWalker struct {
 	filePath       string
 	src            []byte
 	scope          *ktFlowScope
-	result         *basetypes.ExtractionResult
+	em             *basetypes.NodeEmitter
 	fieldIndex     ktFieldIndex
 	emittedLocals  map[string]struct{}
 }
@@ -45,12 +45,11 @@ type ktFlowWalker struct {
 // emitKotlinDataflow 为 Kotlin 源代码中的所有函数体生成数据流边
 func (h *KtHandler) emitKotlinDataflow(em *basetypes.NodeEmitter, root *sitter.Node, src []byte) {
 	filePath := em.FilePath
-	result := em.Result
 	if root == nil {
 		return
 	}
-	funcRanges := buildFuncRanges(result)
-	fieldIndex := h.buildKotlinFieldIndex(result)
+	funcRanges := buildFuncRanges(em.Result)
+	fieldIndex := h.buildKotlinFieldIndex(em.Result)
 	walkKotlinFunctions(root, funcRanges, func(fn *sitter.Node, ownerID string) {
 		body := findKotlinFunctionBody(fn)
 		if body == nil {
@@ -60,11 +59,11 @@ func (h *KtHandler) emitKotlinDataflow(em *basetypes.NodeEmitter, root *sitter.N
 			handler:        h,
 			ownerID:        ownerID,
 			ownerStartLine: int(fn.StartPoint().Row) + 1,
-			ownerReceiver:  h.findKotlinOwnerReceiver(result, ownerID),
+			ownerReceiver:  h.findKotlinOwnerReceiver(em.Result, ownerID),
 			filePath:       filePath,
 			src:            src,
 			scope:          newKtFlowScope(),
-			result:         result,
+			em:             em,
 			fieldIndex:     fieldIndex,
 			emittedLocals:  map[string]struct{}{},
 		}

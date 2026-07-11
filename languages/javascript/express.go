@@ -101,7 +101,7 @@ func (h *JSHandler) emitJSExpressRoutes(events []expressRouteEvent, em *basetype
 				basetypes.MetaFramework:  "express",
 			},
 		}
-		em.Result.AddNode(routeNode)
+		em.AddNodeObj(routeNode)
 		edge := &basetypes.Edge{
 			From:       em.FileID,
 			To:         routeNode.ID,
@@ -110,7 +110,7 @@ func (h *JSHandler) emitJSExpressRoutes(events []expressRouteEvent, em *basetype
 			Line:       e.line,
 			Origin:     basetypes.OriginASTInferred,
 		}
-		em.Result.AddEdge(edge)
+		em.AddEdgeObj(edge)
 	}
 }
 

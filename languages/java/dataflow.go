@@ -31,24 +31,24 @@ type javaFlowWalker struct {
 	filePath       string
 	src            []byte
 	scope          *javaFlowScope
-	result         *basetypes.ExtractionResult
+	em             *basetypes.NodeEmitter
 	fieldIndex     javaFieldInfoIndex
 	emittedLocals  map[string]struct{}
 	seenNodes      map[uintptr]struct{}
 }
 
-func (h *JavaHandler) emitJavaDataflow(root *sitter.Node, filePath string, src []byte, result *basetypes.ExtractionResult) {
+func (h *JavaHandler) emitJavaDataflow(root *sitter.Node, filePath string, src []byte, em *basetypes.NodeEmitter) {
 	if root == nil {
 		return
 	}
-	funcRanges := buildFuncRanges(result)
-	fieldIndex := h.buildJavaFieldInfoIndex(result)
+	funcRanges := buildFuncRanges(em.Result)
+	fieldIndex := h.buildJavaFieldInfoIndex(em.Result)
 	visit := func(fn *sitter.Node, ownerID string, startLine int) {
 		body := fn.ChildByFieldName("body")
 		if body == nil {
 			return
 		}
-		receiver := h.resolveJavaOwnerReceiver(result, ownerID)
+		receiver := h.resolveJavaOwnerReceiver(em.Result, ownerID)
 		walker := &javaFlowWalker{
 			ownerID:        ownerID,
 			ownerStartLine: startLine,
@@ -56,7 +56,7 @@ func (h *JavaHandler) emitJavaDataflow(root *sitter.Node, filePath string, src [
 			filePath:       filePath,
 			src:            src,
 			scope:          newJavaFlowScope(),
-			result:         result,
+			em:             em,
 			fieldIndex:     fieldIndex,
 			emittedLocals:  map[string]struct{}{},
 			seenNodes:      map[uintptr]struct{}{},

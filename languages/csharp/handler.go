@@ -152,7 +152,7 @@ func (h *CSharpHandler) ProcessDataflow(root *tsitter.Node, src []byte, em *base
 	if !ok {
 		return
 	}
-	h.emitCSDataflow(root, em.FilePath, src, em.Result)
+	h.emitCSDataflow(root, em.FilePath, src, em)
 	h.emitCSharpReads(em.FilePath, src, root, em.Result, hc.tenv, hc.aliases)
 	h.emitCSharpWrites(em.FilePath, src, root, em.Result, hc.tenv, hc.aliases)
 	h.emitCSharpEvents(em.FilePath, em.Result, hc.events)

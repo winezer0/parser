@@ -295,12 +295,12 @@ func (h *RustHandler) emitUse(m prequery.QueryResult, em *basetypes.NodeEmitter,
 		FilePath: em.FilePath, StartLine: line, EndLine: line, Language: basetypes.LanguageRust,
 		Meta: meta, StartCol: def.StartCol, EndCol: def.EndCol,
 	}
-	em.Result.AddNode(node)
+	em.AddNodeObj(node)
 	em.AddEdge(em.FileID, basetypes.ToNode{ID: importID, IsResolved: true}, basetypes.EdgeContains, line)
 	toNode := basetypes.MakeToNodeIMPORTWithAlias(info.path, info.importedName, basetypes.ImportTypeModule, info.alias)
 	edge := basetypes.MakeEdge(em.FileID, toNode, basetypes.EdgeImports, em.FilePath, line)
 	if info.alias != "" {
 		edge.Alias = info.alias
 	}
-	em.Result.AddEdge(edge)
+	em.AddEdgeObj(edge)
 }

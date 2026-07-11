@@ -21,7 +21,7 @@ type pyFlowWalker struct {
 	filePath       string
 	src            []byte
 	scope          *pyFlowScope
-	result         *basetypes.ExtractionResult
+	em             *basetypes.NodeEmitter
 	emittedLocals  map[string]struct{}
 }
 
@@ -45,7 +45,7 @@ func (h *PyHandler) emitPyDataflow(em *basetypes.NodeEmitter, root *sitter.Node,
 			filePath:       filePath,
 			src:            src,
 			scope:          newPyFlowScope(),
-			result:         result,
+			em:             em,
 			emittedLocals:  map[string]struct{}{},
 		}
 		walker.seedParams(fn)

@@ -135,16 +135,16 @@ func (h *PhpHandler) extractRequireInclude(node *sitter.Node, src []byte, em *ba
 		FilePath: em.FilePath, StartLine: line, EndLine: line, Language: basetypes.LanguagePHP,
 		Meta: map[string]any{basetypes.MetaPath: path, basetypes.MetaIsExternal: !strings.HasPrefix(path, ".")},
 	}
-	em.Result.AddNode(importNode)
+	em.AddNodeObj(importNode)
 	toNode := basetypes.ToNode{ID: importID, IsResolved: true}
 	edge := basetypes.MakeEdge(em.FileID, toNode, basetypes.EdgeContains, em.FilePath, line)
-	em.Result.AddEdge(edge)
+	em.AddEdgeObj(edge)
 	importsEdge := &basetypes.Edge{
 		//TODO "include" 字符串硬编码修改
 		From: em.FileID, To: basetypes.MakeToNodeIMPORT(path, basetypes.LanguagePHP, "include").ToNodeID(),
 		Kind: basetypes.EdgeImports, SourceFile: em.FilePath, Line: line,
 	}
-	em.Result.AddEdge(importsEdge)
+	em.AddEdgeObj(importsEdge)
 }
 
 // phpExtractStringContent 从 AST 节点中递归查找第一个 string_content 节点并返回其文本

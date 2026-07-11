@@ -131,7 +131,7 @@ func (w *csFlowWalker) handleCall(node *sitter.Node) {
 		for _, srcID := range w.exprSources(arg) {
 			edge := basetypes.MakeEdge(srcID, calleeToNode, basetypes.EdgeArgOf, w.filePath, line)
 			edge.Meta = map[string]any{basetypes.MetaArgIndex: i}
-			w.result.AddEdge(edge)
+			w.em.AddEdgeObj(edge)
 		}
 	}
 }
@@ -157,7 +157,7 @@ func (w *csFlowWalker) handleReturn(node *sitter.Node) {
 		if srcID == "" {
 			continue
 		}
-		w.result.AddEdge(basetypes.MakeEdge(srcID, ownerNode, basetypes.EdgeReturnsTo, w.filePath, line))
+		w.em.AddEdgeObj(basetypes.MakeEdge(srcID, ownerNode, basetypes.EdgeReturnsTo, w.filePath, line))
 	}
 }
 
@@ -176,7 +176,7 @@ func (w *csFlowWalker) handleMemberRead(node *sitter.Node) {
 	if f, ok := w.fieldIndex[receiverType+"::"+extractMemberName(node, w.src)]; ok && f.isStatic {
 		edge.Meta[basetypes.MetaIsStaticAccess] = true
 	}
-	w.result.AddEdge(edge)
+	w.em.AddEdgeObj(edge)
 }
 
 func extractMemberName(node *sitter.Node, src []byte) string {

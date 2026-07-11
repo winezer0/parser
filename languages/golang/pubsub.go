@@ -106,7 +106,7 @@ func (h *GoHandler) emitGoPubsubEvents(events []pubsubEvent, callerLookup func(l
 				FilePath: em.FilePath, Language: basetypes.LanguageGo,
 				Meta: map[string]any{basetypes.MetaEventKind: "pubsub", basetypes.MetaTopic: e.topic, basetypes.MetaRole: e.role},
 			}
-			em.Result.AddNode(node)
+			em.AddNodeObj(node)
 		}
 		edgeKind := basetypes.EdgeEmits
 		if e.role == pubsubRoleSubscribe {
@@ -117,7 +117,7 @@ func (h *GoHandler) emitGoPubsubEvents(events []pubsubEvent, callerLookup func(l
 			SourceFile: em.FilePath, Line: e.line, Origin: basetypes.OriginASTInferred,
 			Meta: map[string]any{basetypes.MetaMethod: e.method, basetypes.MetaRole: e.role},
 		}
-		em.Result.AddEdge(edge)
+		em.AddEdgeObj(edge)
 	}
 }
 

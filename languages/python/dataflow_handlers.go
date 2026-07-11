@@ -48,7 +48,7 @@ func (w *pyFlowWalker) handleAssignment(node *sitter.Node) {
 					To:   basetypes.MakeToNodeFIELDWRITE(objText, attrText).ToNodeID(),
 					Kind: basetypes.EdgeWrites, SourceFile: w.filePath, Line: line,
 				}
-				w.result.AddEdge(edge)
+				w.em.AddEdgeObj(edge)
 				for _, srcID := range w.exprSources(right) {
 					w.emitValueFlow(srcID, basetypes.MakeToNodeFIELDREAD(objText, attrText).ToNodeID(), line)
 				}
@@ -87,7 +87,7 @@ func (w *pyFlowWalker) handleCall(node *sitter.Node) {
 				Kind: basetypes.EdgeArgOf, SourceFile: w.filePath, Line: line,
 				Meta: map[string]any{basetypes.MetaArgIndex: i},
 			}
-			w.result.AddEdge(edge)
+			w.em.AddEdgeObj(edge)
 		}
 	}
 }
@@ -117,7 +117,7 @@ func (w *pyFlowWalker) handleReturn(node *sitter.Node) {
 			To:   w.ownerID,
 			Kind: basetypes.EdgeReturnsTo, SourceFile: w.filePath, Line: line,
 		}
-		w.result.AddEdge(edge)
+		w.em.AddEdgeObj(edge)
 	}
 }
 
