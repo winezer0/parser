@@ -23,13 +23,13 @@ func (h *GoHandler) emitGoCallEdge(c goDeferredCall, callerID string, imports ma
 		}
 	}
 
-	em.Result.AddEdge(edge)
+	em.AddEdgeObj(edge)
 
 	if c.spawn {
 		spawnToNode := h.resolveSpawnTarget(c, em.Result)
 		spawnEdge := basetypes.MakeEdge(callerID, spawnToNode, basetypes.EdgeSpawns, em.FilePath, c.line)
 		spawnEdge.Meta = map[string]any{basetypes.MetaMode: "goroutine"}
-		em.Result.AddEdge(spawnEdge)
+		em.AddEdgeObj(spawnEdge)
 	}
 }
 
@@ -164,7 +164,7 @@ func (h *GoHandler) emitGoCallEdgeWithTempAdvanced(
 					}
 				}
 			}
-			em.Result.AddEdge(wrapperEdge)
+			em.AddEdgeObj(wrapperEdge)
 			return
 		}
 	}
@@ -182,13 +182,13 @@ func (h *GoHandler) emitGoCallEdgeWithTempAdvanced(
 		h.applyGoTemporalStartMeta(edge, c)
 	}
 
-	em.Result.AddEdge(edge)
+	em.AddEdgeObj(edge)
 
 	if c.spawn {
 		spawnToNode := h.resolveSpawnTarget(c, em.Result)
 		spawnEdge := basetypes.MakeEdge(callerID, spawnToNode, basetypes.EdgeSpawns, em.FilePath, c.line)
 		spawnEdge.Meta = map[string]any{basetypes.MetaMode: "goroutine"}
-		em.Result.AddEdge(spawnEdge)
+		em.AddEdgeObj(spawnEdge)
 	}
 }
 

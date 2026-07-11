@@ -91,14 +91,14 @@ func (h *GoHandler) emitGoGinRoutes(events []goGinEvent, callerLookup func(line 
 					basetypes.MetaFramework:  "gin",
 				},
 			}
-			em.Result.AddNode(node)
+			em.AddNodeObj(node)
 		}
 		edge := &basetypes.Edge{
 			From: callerID, To: routeID, Kind: basetypes.EdgeEmits,
 			SourceFile: em.FilePath, Line: e.line, Origin: basetypes.OriginASTInferred,
 			Meta: map[string]any{basetypes.MetaMethod: e.method, basetypes.MetaFramework: "gin"},
 		}
-		em.Result.AddEdge(edge)
+		em.AddEdgeObj(edge)
 	}
 }
 

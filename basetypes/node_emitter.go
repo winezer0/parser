@@ -94,6 +94,45 @@ func (e *NodeEmitter) AddNodeWithMeta(kind NodeKind, name string, startLine, sta
 	return e.AddNode(kind, name, startLine, startCol, endLine, endCol, typeName, meta, nil)
 }
 
+// AddNodeObj 通过 NodeEmitter 统一入口添加预构造的节点
+// 自动填充：PkgName / Language / FilePath（若为空）
+// 返回节点 ID（若 node.ID 为空则自动生成）
+func (e *NodeEmitter) AddNodeObj(node *Node) string {
+	if node == nil {
+		return ""
+	}
+	if node.ID == "" {
+		node.ID = BuildNodeID(e.FilePath, node.StartLine, node.StartCol, node.Kind, node.Name, e.PkgName, node.TypeName, node.ArgCount)
+	}
+	if node.PkgName == "" {
+		node.PkgName = e.PkgName
+	}
+	if node.Language == "" {
+		node.Language = e.Language
+	}
+	if node.FilePath == "" {
+		node.FilePath = e.FilePath
+	}
+	if node.Meta == nil {
+		node.Meta = map[string]any{}
+	}
+	node.UpdateQualName(node.Name, node.Kind)
+	e.Result.AddNode(node)
+	return node.ID
+}
+
+// AddEdgeObj 通过 NodeEmitter 统一入口添加预构造的边
+// 自动填充：SourceFile（若为空）
+func (e *NodeEmitter) AddEdgeObj(edge *Edge) {
+	if edge == nil {
+		return
+	}
+	if edge.SourceFile == "" {
+		edge.SourceFile = e.FilePath
+	}
+	e.Result.AddEdge(edge)
+}
+
 // DupeKey 生成文件级去重键（filePath::name）
 func (e *NodeEmitter) DupeKey(name string) string {
 	return e.FilePath + "::" + name

@@ -21,24 +21,23 @@ type rsFlowWalker struct {
 	filePath       string
 	src            []byte
 	scope          *rsFlowScope
-	result         *basetypes.ExtractionResult
+	em             *basetypes.NodeEmitter
 	emittedLocals  map[string]struct{}
 	emittedParams  map[string]struct{}
 }
 
 func (h *RustHandler) emitRsDataflow(em *basetypes.NodeEmitter, root *sitter.Node, src []byte) {
 	filePath := em.FilePath
-	result := em.Result
 	if root == nil {
 		return
 	}
-	funcRanges := langutils.BuildFuncRanges(result)
+	funcRanges := langutils.BuildFuncRanges(em.Result)
 	walkRsFunctions(root, funcRanges, func(fn *sitter.Node, ownerID string, startLine int) {
 		body := fn.ChildByFieldName("body")
 		if body == nil {
 			return
 		}
-		receiver := rsCallerReceiverLookup(ownerID, result)
+		receiver := rsCallerReceiverLookup(ownerID, em.Result)
 		walker := &rsFlowWalker{
 			ownerID:        ownerID,
 			ownerStartLine: startLine,
@@ -46,7 +45,7 @@ func (h *RustHandler) emitRsDataflow(em *basetypes.NodeEmitter, root *sitter.Nod
 			filePath:       filePath,
 			src:            src,
 			scope:          newRsFlowScope(),
-			result:         result,
+			em:             em,
 			emittedLocals:  map[string]struct{}{},
 			emittedParams:  map[string]struct{}{},
 		}
@@ -98,12 +97,12 @@ func (w *rsFlowWalker) seedRsParams(fn *sitter.Node) {
 				EndLine: int(p.EndPoint().Row) + 1, Language: basetypes.LanguageRust,
 				StartCol: 0, EndCol: 0,
 			}
-			w.result.AddNode(node)
+			w.em.AddNodeObj(node)
 			edge := &basetypes.Edge{
 				From: paramID, To: w.ownerID,
 				Kind: basetypes.EdgeMemberOf, SourceFile: w.filePath, Line: int(p.StartPoint().Row) + 1,
 			}
-			w.result.AddEdge(edge)
+			w.em.AddEdgeObj(edge)
 		}
 		w.scope.bindings[name] = []string{paramID}
 	}

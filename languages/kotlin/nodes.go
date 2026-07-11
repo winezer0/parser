@@ -57,7 +57,7 @@ func (h *KtHandler) emitObject(m prequery.QueryResult, em *basetypes.NodeEmitter
 		ownerID := basetypes.BuildNodeID(em.FilePath, int(owner.StartPoint().Row)+1, 0, basetypes.KindType, ownerName, em.PkgName, "", nil)
 		toNode := basetypes.ToNode{ID: ownerID, IsResolved: true}
 		edge := basetypes.MakeEdge(id, toNode, basetypes.EdgeMemberOf, em.FilePath, def.StartLine+1)
-		em.Result.AddEdge(edge)
+		em.AddEdgeObj(edge)
 	}
 }
 
@@ -111,7 +111,7 @@ func (h *KtHandler) emitMethod(m prequery.QueryResult, em *basetypes.NodeEmitter
 	ownerID := basetypes.BuildNodeID(em.FilePath, int(ownerNode.StartPoint().Row)+1, 0, ownerKind, containerName, em.PkgName, "", nil)
 	toNode := basetypes.ToNode{ID: ownerID, IsResolved: true}
 	edge := basetypes.MakeEdge(id, toNode, basetypes.EdgeMemberOf, em.FilePath, def.StartLine+1)
-	em.Result.AddEdge(edge)
+	em.AddEdgeObj(edge)
 }
 
 // emitFunction 发射函数节点。
@@ -199,7 +199,7 @@ func (h *KtHandler) emitProperty(m prequery.QueryResult, em *basetypes.NodeEmitt
 		ownerID := basetypes.BuildNodeID(em.FilePath, int(ownerNode.StartPoint().Row)+1, 0, ownerKind, kotlinContainerName(container, src), em.PkgName, "", nil)
 		toNode := basetypes.ToNode{ID: ownerID, IsResolved: true}
 		edge := basetypes.MakeEdge(id, toNode, basetypes.EdgeMemberOf, em.FilePath, def.StartLine+1)
-		em.Result.AddEdge(edge)
+		em.AddEdgeObj(edge)
 	}
 	if fieldType, ok := meta[basetypes.MetaFieldType].(string); ok {
 		h.emitKotlinTypedAsEdge(id, fieldType, em.FilePath, def.StartLine+1, em.Result)

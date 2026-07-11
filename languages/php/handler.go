@@ -87,7 +87,7 @@ func (h *PhpHandler) ProcessDataflow(root *tsitter.Node, src []byte, em *basetyp
 	if !ok {
 		return
 	}
-	h.emitPhpDataflow(root, em.FilePath, src, em.Result)
+	h.emitPhpDataflow(root, em.FilePath, src, em)
 
 	tenv := phpBuildTypeEnv(root, src)
 	h.phpEmitFieldReads(em.FilePath, em.Result, hc.propExprs, tenv)

@@ -113,7 +113,7 @@ func (h *GoHandler) emitGoConfigKeys(events []goConfigEvent, callerLookup func(l
 				FilePath: em.FilePath, Language: basetypes.LanguageGo,
 				Meta: map[string]any{basetypes.MetaSource: e.source, basetypes.MetaKey: e.key},
 			}
-			em.Result.AddNode(node)
+			em.AddNodeObj(node)
 		}
 		edgeKind := basetypes.EdgeReadsConfig
 		if e.op == "write" {
@@ -124,7 +124,7 @@ func (h *GoHandler) emitGoConfigKeys(events []goConfigEvent, callerLookup func(l
 			SourceFile: em.FilePath, Line: e.line, Origin: basetypes.OriginASTInferred,
 			Meta: map[string]any{basetypes.MetaOp: e.op, basetypes.MetaMethod: e.method},
 		}
-		em.Result.AddEdge(edge)
+		em.AddEdgeObj(edge)
 	}
 }
 

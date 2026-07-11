@@ -22,7 +22,7 @@ func csAddMemberNode(em *basetypes.NodeEmitter, id, name string, kind basetypes.
 	} else if em.PkgName != "" {
 		n.QualName = em.PkgName + "." + name
 	}
-	em.Result.AddNode(n)
+	em.AddNodeObj(n)
 }
 
 func (h *CSharpHandler) emitNamespace(m prequery.QueryResult, em *basetypes.NodeEmitter) {
@@ -41,7 +41,7 @@ func (h *CSharpHandler) emitNamespace(m prequery.QueryResult, em *basetypes.Node
 		FilePath: em.FilePath, StartLine: def.StartLine + 1, EndLine: def.EndLine + 1,
 		Language: basetypes.LanguageCSharp,
 	}
-	em.Result.AddNode(node)
+	em.AddNodeObj(node)
 	em.AddEdge(em.FileID, basetypes.ToNode{ID: id, IsResolved: true}, basetypes.EdgeDefines, def.StartLine+1)
 }
 
@@ -82,7 +82,7 @@ func (h *CSharpHandler) emitContainer(m prequery.QueryResult, kind string, nodeK
 	}
 	elems.UpdateQualName(name, nodeKind)
 
-	em.Result.AddNode(elems)
+	em.AddNodeObj(elems)
 	em.AddEdge(em.FileID, basetypes.ToNode{ID: id, IsResolved: true}, basetypes.EdgeDefines, def.StartLine+1)
 	if tp := m.Captures[kind+".type_params"]; tp != nil {
 		langutils.EmitGenericParams(id, tp.Node, src, em, def.StartLine+1, "type_parameter")
@@ -114,7 +114,7 @@ func (h *CSharpHandler) emitMethod(m prequery.QueryResult, em *basetypes.NodeEmi
 	if tp := m.Captures["method.type_params"]; tp != nil {
 		langutils.EmitGenericParams(id, tp.Node, src, em, def.StartLine+1, "type_parameter")
 	}
-	emitCSFunctionShapeSubGraph(id, def.Node, src, em.FilePath, def.StartLine+1, em.Result)
+	h.emitCSFunctionShapeSubGraph(id, def.Node, src, em.FilePath, def.StartLine+1, em)
 }
 
 func (h *CSharpHandler) emitConstructor(m prequery.QueryResult, em *basetypes.NodeEmitter, src []byte) {
@@ -138,7 +138,7 @@ func (h *CSharpHandler) emitConstructor(m prequery.QueryResult, em *basetypes.No
 		langutils.CountFieldNamedChildren(def.Node, "parameters"), meta, className)
 	typeID := csharpContainerID(em.FilePath, container, src)
 	em.AddMemberOfEdge(id, typeID, def.StartLine+1)
-	emitCSFunctionShapeSubGraph(id, def.Node, src, em.FilePath, def.StartLine+1, em.Result)
+	h.emitCSFunctionShapeSubGraph(id, def.Node, src, em.FilePath, def.StartLine+1, em)
 }
 
 func (h *CSharpHandler) emitField(m prequery.QueryResult, em *basetypes.NodeEmitter, src []byte) {
@@ -222,14 +222,14 @@ func (h *CSharpHandler) emitUsing(m prequery.QueryResult, em *basetypes.NodeEmit
 		FilePath: em.FilePath, StartLine: line, EndLine: line,
 		Language: basetypes.LanguageCSharp, Meta: meta,
 	}
-	em.Result.AddNode(node)
+	em.AddNodeObj(node)
 	em.AddEdge(em.FileID, basetypes.ToNode{ID: importID, IsResolved: true}, basetypes.EdgeContains, line)
 	toNode := buildCSharpImportToNode(info)
 	edge := basetypes.MakeEdge(em.FileID, toNode, basetypes.EdgeImports, em.FilePath, line)
 	if info.alias != "" {
 		edge.Alias = info.alias
 	}
-	em.Result.AddEdge(edge)
+	em.AddEdgeObj(edge)
 }
 
 func (h *CSharpHandler) emitContainerTypeRelations(node *sitter.Node, src []byte, filePath string, fromID string, kind string, result *basetypes.ExtractionResult) {

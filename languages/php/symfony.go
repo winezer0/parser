@@ -8,8 +8,8 @@ import (
 	sitter "github.com/winezer0/parser/tsitter"
 )
 
-func (h *PhpHandler) emitSymfonyRoutes(root *sitter.Node, src []byte, filePath string, result *basetypes.ExtractionResult) {
-	funcRanges := langutils.BuildFuncRanges(result)
+func (h *PhpHandler) emitSymfonyRoutes(root *sitter.Node, src []byte, filePath string, em *basetypes.NodeEmitter) {
+	funcRanges := langutils.BuildFuncRanges(em.Result)
 	walkPhpNodes(root, func(n *sitter.Node) bool {
 		if n == nil || (n.Type() != "method_declaration" && n.Type() != "function_definition") {
 			return true
@@ -58,7 +58,7 @@ func (h *PhpHandler) emitSymfonyRoutes(root *sitter.Node, src []byte, filePath s
 		}
 		routeID := basetypes.MakeToNodeEVENT("symfony", routePath).ToNodeID()
 		var exists bool
-		for _, existing := range result.Nodes {
+		for _, existing := range em.Result.Nodes {
 			if existing.ID == routeID {
 				exists = true
 				break
@@ -80,7 +80,7 @@ func (h *PhpHandler) emitSymfonyRoutes(root *sitter.Node, src []byte, filePath s
 					basetypes.MetaFramework:  "symfony",
 				},
 			}
-			result.AddNode(node)
+			em.AddNodeObj(node)
 			edge := &basetypes.Edge{
 				From:       filePath,
 				To:         routeID,
@@ -89,7 +89,7 @@ func (h *PhpHandler) emitSymfonyRoutes(root *sitter.Node, src []byte, filePath s
 				Line:       line,
 				Origin:     basetypes.OriginASTInferred,
 			}
-			result.AddEdge(edge)
+			em.AddEdgeObj(edge)
 		}
 		if callerID != "" {
 			toNode := basetypes.MakeToNodeSymbol(handlerName, basetypes.LanguagePHP, basetypes.KindMethod)
@@ -103,7 +103,7 @@ func (h *PhpHandler) emitSymfonyRoutes(root *sitter.Node, src []byte, filePath s
 				meta["route_name"] = routeName //TODO 硬编码的Meta
 			}
 			edge := basetypes.MakeEdgeWithMeta(callerID, toNode, basetypes.EdgeCalls, filePath, line, meta)
-			result.AddEdge(edge)
+			em.AddEdgeObj(edge)
 		}
 		return true
 	})

@@ -41,7 +41,7 @@ type cppFlowWalker struct {
 	filePath       string
 	src            []byte
 	scope          *cppFlowScope
-	result         *basetypes.ExtractionResult
+	em             *basetypes.NodeEmitter
 	fieldIndex     map[string]cppFieldInfo
 	emittedLocals  map[string]struct{}
 	localTypeEnv   cppTypeEnv
@@ -49,12 +49,11 @@ type cppFlowWalker struct {
 
 func (h *CppHandler) emitCppDataflow(em *basetypes.NodeEmitter, root *sitter.Node, src []byte, nsMap cppNamespaceMap) {
 	filePath := em.FilePath
-	result := em.Result
 	if root == nil {
 		return
 	}
-	funcRanges := buildFuncRanges(result)
-	fieldIndex := h.buildCppFieldIndex(result)
+	funcRanges := buildFuncRanges(em.Result)
+	fieldIndex := h.buildCppFieldIndex(em.Result)
 	localTypeEnvs := buildCppLocalTypeEnvs(root, src, funcRanges)
 	walkCppFunctions(root, funcRanges, func(fn *sitter.Node, ownerID string) {
 		body := fn.ChildByFieldName("body")
@@ -64,11 +63,11 @@ func (h *CppHandler) emitCppDataflow(em *basetypes.NodeEmitter, root *sitter.Nod
 		walker := &cppFlowWalker{
 			ownerID:        ownerID,
 			ownerStartLine: int(fn.StartPoint().Row) + 1,
-			ownerReceiver:  h.findCppOwnerReceiver(result, ownerID),
+			ownerReceiver:  h.findCppOwnerReceiver(em.Result, ownerID),
 			filePath:       filePath,
 			src:            src,
 			scope:          newCppFlowScope(),
-			result:         result,
+			em:             em,
 			fieldIndex:     fieldIndex,
 			emittedLocals:  map[string]struct{}{},
 			localTypeEnv:   localTypeEnvs[ownerID],

@@ -187,7 +187,7 @@ func (h *JSHandler) ProcessDataflow(root *tsitter.Node, src []byte, em *basetype
 		}
 	}
 
-	h.emitJSDataflow(root, em.FilePath, src, em.Result)
+	h.emitJSDataflow(em, root, src)
 	langutils.ApplyFrameworkTemplatePasses(src, em.FilePath, em.FileID, basetypes.LanguageJavaScript, em.Result)
 
 	langutils.EmitFabricComponentNodes(src, em.FilePath, basetypes.LanguageJavaScript, em.FileID, em.Result)

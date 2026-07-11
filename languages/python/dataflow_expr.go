@@ -146,13 +146,13 @@ func (w *pyFlowWalker) ensureLocalNode(name string, line, col int) string {
 		EndCol:    col + len(name),
 		Language:  basetypes.LanguagePython,
 	}
-	w.result.AddNode(node)
+	w.em.AddNodeObj(node)
 	edge := &basetypes.Edge{
 		From: id,
 		To:   w.ownerID,
 		Kind: basetypes.EdgeMemberOf, SourceFile: w.filePath, Line: line,
 	}
-	w.result.AddEdge(edge)
+	w.em.AddEdgeObj(edge)
 	return id
 }
 
@@ -165,7 +165,7 @@ func (w *pyFlowWalker) emitValueFlow(fromID, toID string, line int) {
 		To:   toID,
 		Kind: basetypes.EdgeValueFlow, SourceFile: w.filePath, Line: line,
 	}
-	w.result.AddEdge(edge)
+	w.em.AddEdgeObj(edge)
 }
 
 func (w *pyFlowWalker) handleReturnsToExpr(node *sitter.Node, localID string, line int) {
@@ -182,7 +182,7 @@ func (w *pyFlowWalker) handleReturnsToExpr(node *sitter.Node, localID string, li
 		Kind: basetypes.EdgeReturnsTo, SourceFile: w.filePath, Line: line,
 		Meta: map[string]any{basetypes.MetaCalleeTarget: callee},
 	}
-	w.result.AddEdge(edge)
+	w.em.AddEdgeObj(edge)
 }
 
 func itoaPy(i int) string {

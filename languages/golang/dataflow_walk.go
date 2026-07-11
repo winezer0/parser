@@ -17,12 +17,12 @@ func (w *goFlowWalker) bindLocal(name string, line int) string {
 		ID: id, Kind: basetypes.KindLocal, Name: name,
 		FilePath: w.filePath, StartLine: line, EndLine: line, Language: basetypes.LanguageGo,
 	}
-	w.result.AddNode(node)
+	w.em.AddNodeObj(node)
 	edge := &basetypes.Edge{
 		From: id, To: w.ownerID, Kind: basetypes.EdgeMemberOf,
 		SourceFile: w.filePath, Line: line, Origin: basetypes.OriginASTResolved,
 	}
-	w.result.AddEdge(edge)
+	w.em.AddEdgeObj(edge)
 	return id
 }
 
@@ -58,7 +58,7 @@ func (w *goFlowWalker) walk(n *sitter.Node) {
 		w.handleCall(n, nil)
 		return
 	case "send_statement":
-		w.handler.emitGoChannelEdges(w.ownerID, n, w.src, w.filePath, w.result)
+		w.handler.emitGoChannelEdges(w.ownerID, n, w.src, w.filePath, w.em)
 		return
 	case "unary_expression":
 		if w.tryHandleRecvExpr(n) {
@@ -242,7 +242,7 @@ func (w *goFlowWalker) handleReturn(n *sitter.Node) {
 				Origin: basetypes.OriginASTResolved,
 				Meta:   map[string]any{basetypes.MetaReturnPosition: i},
 			}
-			w.result.AddEdge(edge)
+			w.em.AddEdgeObj(edge)
 		}
 	}
 }
@@ -281,6 +281,6 @@ func (w *goFlowWalker) tryHandleRecvExpr(n *sitter.Node) bool {
 	if op == nil || op.Content(w.src) != "<-" {
 		return false
 	}
-	w.handler.emitGoChannelEdges(w.ownerID, n, w.src, w.filePath, w.result)
+	w.handler.emitGoChannelEdges(w.ownerID, n, w.src, w.filePath, w.em)
 	return true
 }

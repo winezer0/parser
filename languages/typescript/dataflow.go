@@ -34,19 +34,18 @@ type tsFlowWalker struct {
 	filePath       string
 	src            []byte
 	scope          *tsFlowScope
-	result         *basetypes.ExtractionResult
+	em             *basetypes.NodeEmitter
 	fieldIndex     tsFieldInfoIndex
 	emittedLocals  map[string]struct{}
 }
 
 func (h *TSHandler) emitTSDataflow(em *basetypes.NodeEmitter, root *sitter.Node, src []byte) {
 	filePath := em.FilePath
-	result := em.Result
 	if root == nil {
 		return
 	}
-	funcRanges := buildFuncRanges(result)
-	fieldIndex := h.buildTSFieldInfoIndex(result)
+	funcRanges := buildFuncRanges(em.Result)
+	fieldIndex := h.buildTSFieldInfoIndex(em.Result)
 	walkTSFunctions(root, funcRanges, func(fn *sitter.Node, ownerID string) {
 		body := fn.ChildByFieldName("body")
 		if body == nil {
@@ -55,11 +54,11 @@ func (h *TSHandler) emitTSDataflow(em *basetypes.NodeEmitter, root *sitter.Node,
 		walker := &tsFlowWalker{
 			ownerID:        ownerID,
 			ownerStartLine: int(fn.StartPoint().Row) + 1,
-			ownerReceiver:  findTSOwnerReceiver(result, ownerID),
+			ownerReceiver:  findTSOwnerReceiver(em.Result, ownerID),
 			filePath:       filePath,
 			src:            src,
 			scope:          newTSFlowScope(),
-			result:         result,
+			em:             em,
 			fieldIndex:     fieldIndex,
 			emittedLocals:  map[string]struct{}{},
 		}

@@ -113,7 +113,7 @@ func (w *ktFlowWalker) resolveKotlinExprType(node *sitter.Node) string {
 			return field.fieldType
 		}
 		if field.id != "" {
-			for _, n := range w.result.Nodes {
+			for _, n := range w.em.Result.Nodes {
 				if n.ID == field.id {
 					if ft, ok := n.Meta[basetypes.MetaFieldType].(string); ok {
 						return ft
@@ -134,7 +134,7 @@ func (w *ktFlowWalker) resolveKotlinExprType(node *sitter.Node) string {
 
 // ensureKotlinParamNode 确保参数节点已存在，若不存在则创建
 func (w *ktFlowWalker) ensureKotlinParamNode(paramID, name string, line, col int) {
-	for _, node := range w.result.Nodes {
+	for _, node := range w.em.Result.Nodes {
 		if node.ID == paramID {
 			return
 		}
@@ -150,9 +150,9 @@ func (w *ktFlowWalker) ensureKotlinParamNode(paramID, name string, line, col int
 		EndCol:    col + len(name),
 		Language:  basetypes.LanguageKotlin,
 	}
-	w.result.AddNode(node)
+	w.em.AddNodeObj(node)
 	toNode := basetypes.ToNode{ID: w.ownerID, IsResolved: true}
-	w.result.AddEdge(basetypes.MakeEdge(paramID, toNode, basetypes.EdgeMemberOf, w.filePath, line))
+	w.em.AddEdgeObj(basetypes.MakeEdge(paramID, toNode, basetypes.EdgeMemberOf, w.filePath, line))
 }
 
 // ensureKotlinLocalNode 确保本地变量节点存在，若不存在则创建
@@ -173,9 +173,9 @@ func (w *ktFlowWalker) ensureKotlinLocalNode(name string, line, col int) string 
 		EndCol:    col + len(name),
 		Language:  basetypes.LanguageKotlin,
 	}
-	w.result.AddNode(node)
+	w.em.AddNodeObj(node)
 	toNode := basetypes.ToNode{ID: w.ownerID, IsResolved: true}
-	w.result.AddEdge(basetypes.MakeEdge(id, toNode, basetypes.EdgeMemberOf, w.filePath, line))
+	w.em.AddEdgeObj(basetypes.MakeEdge(id, toNode, basetypes.EdgeMemberOf, w.filePath, line))
 	return id
 }
 
@@ -185,7 +185,7 @@ func (w *ktFlowWalker) emitKotlinValueFlow(fromID, toID string, line int) {
 		return
 	}
 	toNode := basetypes.ToNode{ID: toID, IsResolved: true}
-	w.result.AddEdge(basetypes.MakeEdge(fromID, toNode, basetypes.EdgeValueFlow, w.filePath, line))
+	w.em.AddEdgeObj(basetypes.MakeEdge(fromID, toNode, basetypes.EdgeValueFlow, w.filePath, line))
 }
 
 // emitKotlinReturnsToExpr 若表达式包含调用则发射 EdgeReturnsTo
@@ -210,7 +210,7 @@ func (w *ktFlowWalker) emitKotlinReturnsTo(call *sitter.Node, localID string, li
 	toNode := basetypes.ToNode{ID: localID, IsResolved: true}
 	edge := basetypes.MakeEdge(callTarget.ToNodeID(), toNode, basetypes.EdgeReturnsTo, w.filePath, line)
 	edge.Meta = map[string]any{basetypes.MetaCalleeTarget: callee.Name}
-	w.result.AddEdge(edge)
+	w.em.AddEdgeObj(edge)
 }
 
 // ktUnderlyingCallExpression 递归获取底层的 call_expression 节点

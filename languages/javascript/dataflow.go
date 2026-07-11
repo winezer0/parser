@@ -33,24 +33,25 @@ type jsFlowWalker struct {
 	filePath       string
 	src            []byte
 	scope          *jsFlowScope
-	result         *basetypes.ExtractionResult
+	em             *basetypes.NodeEmitter
 	fieldIndex     jsFieldInfoIndex
 	emittedLocals  map[string]struct{}
 	seenNodes      map[uintptr]struct{}
 }
 
-func (h *JSHandler) emitJSDataflow(root *sitter.Node, filePath string, src []byte, result *basetypes.ExtractionResult) {
+func (h *JSHandler) emitJSDataflow(em *basetypes.NodeEmitter, root *sitter.Node, src []byte) {
 	if root == nil {
 		return
 	}
-	funcRanges := langutils.BuildFuncRanges(result)
-	fieldIndex := buildJSFieldInfoIndex(result)
+	filePath := em.FilePath
+	funcRanges := langutils.BuildFuncRanges(em.Result)
+	fieldIndex := buildJSFieldInfoIndex(em.Result)
 	walkJSFunctions(root, funcRanges, func(fn *sitter.Node, ownerID string) {
 		body := fn.ChildByFieldName("body")
 		if body == nil {
 			return
 		}
-		receiver := findJSOwnerReceiver(result, ownerID)
+		receiver := findJSOwnerReceiver(em.Result, ownerID)
 		walker := &jsFlowWalker{
 			ownerID:        ownerID,
 			ownerStartLine: int(fn.StartPoint().Row) + 1,
@@ -58,7 +59,7 @@ func (h *JSHandler) emitJSDataflow(root *sitter.Node, filePath string, src []byt
 			filePath:       filePath,
 			src:            src,
 			scope:          newJSFlowScope(),
-			result:         result,
+			em:             em,
 			fieldIndex:     fieldIndex,
 			emittedLocals:  map[string]struct{}{},
 			seenNodes:      map[uintptr]struct{}{},

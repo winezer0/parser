@@ -16,8 +16,8 @@ var laravelRouteVerbs = map[string]struct{}{
 }
 
 // emitLaravelRoutes 扫描源码中的 Laravel 路由定义并发射调用边
-func (h *PhpHandler) emitLaravelRoutes(root *sitter.Node, src []byte, filePath string, result *basetypes.ExtractionResult) {
-	funcRanges := langutils.BuildFuncRanges(result)
+func (h *PhpHandler) emitLaravelRoutes(root *sitter.Node, src []byte, filePath string, em *basetypes.NodeEmitter) {
+	funcRanges := langutils.BuildFuncRanges(em.Result)
 	var walk func(*sitter.Node)
 	walk = func(node *sitter.Node) {
 		if node == nil {
@@ -36,7 +36,7 @@ func (h *PhpHandler) emitLaravelRoutes(root *sitter.Node, src []byte, filePath s
 			}
 			args := phpCallArgs(node)
 			line := int(node.StartPoint().Row) + 1
-			phpEmitRouteEdges(node, args, src, filePath, line, result, funcRanges, method)
+			h.phpEmitRouteEdges(node, args, src, filePath, line, em, funcRanges, method)
 			return
 		}
 		for i := 0; i < int(node.NamedChildCount()); i++ {
@@ -85,7 +85,7 @@ func phpIsLaravelRouteScope(scope string) bool {
 }
 
 // phpEmitRouteEdges 解析路由定义中的控制器@方法并发射调用边
-func phpEmitRouteEdges(node *sitter.Node, args *sitter.Node, src []byte, filePath string, line int, result *basetypes.ExtractionResult, funcRanges []langutils.FuncRange, method string) {
+func (h *PhpHandler) phpEmitRouteEdges(node *sitter.Node, args *sitter.Node, src []byte, filePath string, line int, em *basetypes.NodeEmitter, funcRanges []langutils.FuncRange, method string) {
 	if args == nil {
 		return
 	}
@@ -133,7 +133,7 @@ func phpEmitRouteEdges(node *sitter.Node, args *sitter.Node, src []byte, filePat
 				"controller":              controller,
 			}
 			edge := basetypes.MakeEdgeWithMeta(callerID, actionNode, basetypes.EdgeCalls, filePath, line, meta)
-			result.AddEdge(edge)
+			em.AddEdgeObj(edge)
 		}
 		return
 	}
@@ -146,7 +146,7 @@ func phpEmitRouteEdges(node *sitter.Node, args *sitter.Node, src []byte, filePat
 			"action":                  action,
 		}
 		edge := basetypes.MakeEdgeWithMeta(callerID, toNode, basetypes.EdgeCalls, filePath, line, meta)
-		result.AddEdge(edge)
+		em.AddEdgeObj(edge)
 	}
 }
 

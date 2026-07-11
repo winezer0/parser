@@ -69,7 +69,7 @@ func (h *GoHandler) emitGoStructFields(structNode *sitter.Node, src []byte, owne
 					}
 					edge := basetypes.MakeEdge(ownerID, toNode, basetypes.EdgeComposes, em.FilePath, int(typeNode.StartPoint().Row)+1)
 					edge.Origin = basetypes.OriginASTInferred
-					em.Result.AddEdge(edge)
+					em.AddEdgeObj(edge)
 				}
 			}
 		}
@@ -98,15 +98,15 @@ func (h *GoHandler) emitGoFieldNode(decl, anchor *sitter.Node, fieldName, fieldT
 		Language: basetypes.LanguageGo, Meta: meta,
 	}
 	node.UpdateQualName(fieldName, basetypes.KindField)
-	em.Result.AddNode(node)
+	em.AddNodeObj(node)
 	definesEdge := &basetypes.Edge{
 		From: fileID, To: id, Kind: basetypes.EdgeDefines, SourceFile: em.FilePath, Line: startLine,
 	}
-	em.Result.AddEdge(definesEdge)
+	em.AddEdgeObj(definesEdge)
 	memberOfEdge := &basetypes.Edge{
 		From: id, To: ownerID, Kind: basetypes.EdgeMemberOf, SourceFile: em.FilePath, Line: startLine,
 	}
-	em.Result.AddEdge(memberOfEdge)
+	em.AddEdgeObj(memberOfEdge)
 }
 
 // embeddedFieldName 返回嵌入字段类型的尾部标识符

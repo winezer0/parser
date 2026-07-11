@@ -64,12 +64,12 @@ func (h *GoHandler) emitImport(m prequery.QueryResult, em *basetypes.NodeEmitter
 		Language:  basetypes.LanguageGo,
 		Meta:      importMeta,
 	}
-	em.Result.AddNode(node)
+	em.AddNodeObj(node)
 	edge := &basetypes.Edge{
 		From: em.FileID, To: importNodeID,
 		Kind: basetypes.EdgeContains, SourceFile: em.FilePath, Line: line,
 	}
-	em.Result.AddEdge(edge)
+	em.AddEdgeObj(edge)
 	importToNode := basetypes.MakeToNodeIMPORTWithAlias(importPath, "", basetypes.ImportTypePackage, rawAlias)
 	importToNode.PkgName = importPath
 	if isExternalGoImport(importPath) {
@@ -79,7 +79,7 @@ func (h *GoHandler) emitImport(m prequery.QueryResult, em *basetypes.NodeEmitter
 	}
 	importEdge := basetypes.MakeEdge(em.FileID, importToNode, basetypes.EdgeImports, em.FilePath, line)
 	importEdge.Alias = rawAlias
-	em.Result.AddEdge(importEdge)
+	em.AddEdgeObj(importEdge)
 
 	if rawAlias == "_" || rawAlias == "." {
 		return

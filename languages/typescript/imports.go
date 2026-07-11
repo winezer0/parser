@@ -92,17 +92,17 @@ func (h *TSHandler) emitImport(m prequery.QueryResult, em *basetypes.NodeEmitter
 		FilePath: em.FilePath, StartLine: line, StartCol: 0, EndLine: line, EndCol: 0, Language: basetypes.LanguageTypeScript,
 		Meta: map[string]any{basetypes.MetaPath: path, basetypes.MetaIsExternal: !strings.HasPrefix(path, ".")},
 	}
-	em.Result.AddNode(node)
+	em.AddNodeObj(node)
 	bindings := tsImportBindings(m.Captures["import.def"].Node, src)
 	if len(bindings) > 0 && bindings[0].Alias != "" {
 		em.Result.Nodes[len(em.Result.Nodes)-1].Meta[basetypes.MetaAlias] = bindings[0].Alias
 	}
 	containsToNode := basetypes.ToNode{ID: importNodeID, IsResolved: true}
 	containsEdge := basetypes.MakeEdge(em.FileID, containsToNode, basetypes.EdgeContains, em.FilePath, line)
-	em.Result.AddEdge(containsEdge)
+	em.AddEdgeObj(containsEdge)
 	importToNode := basetypes.MakeToNodeImport(path, basetypes.LanguageTypeScript, basetypes.ImportTypeModule)
 	importEdge := basetypes.MakeEdge(em.FileID, importToNode, basetypes.EdgeImports, em.FilePath, line)
-	em.Result.AddEdge(importEdge)
+	em.AddEdgeObj(importEdge)
 	for _, binding := range bindings {
 		if binding.Alias != "" {
 			imports[binding.Alias] = path
@@ -111,7 +111,7 @@ func (h *TSHandler) emitImport(m prequery.QueryResult, em *basetypes.NodeEmitter
 			toNode3 := basetypes.MakeToNodeImport(path, basetypes.LanguageTypeScript, basetypes.ImportTypeModule)
 			edge3 := basetypes.MakeEdge(em.FileID, toNode3, basetypes.EdgeImports, em.FilePath, line)
 			edge3.Alias = binding.Alias
-			em.Result.AddEdge(edge3)
+			em.AddEdgeObj(edge3)
 			continue
 		}
 		toNode := basetypes.MakeToNodeImport(path, basetypes.LanguageTypeScript, basetypes.ImportTypeModule)
@@ -120,7 +120,7 @@ func (h *TSHandler) emitImport(m prequery.QueryResult, em *basetypes.NodeEmitter
 		if binding.Alias != "" && binding.Alias != binding.ImportedName {
 			edge.Alias = binding.Alias
 		}
-		em.Result.AddEdge(edge)
+		em.AddEdgeObj(edge)
 	}
 	if len(bindings) == 0 {
 		displayName := path

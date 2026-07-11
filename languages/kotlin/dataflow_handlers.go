@@ -225,7 +225,7 @@ func (w *ktFlowWalker) handleKotlinCall(node *sitter.Node) {
 		for _, srcID := range w.exprSources(argExpr) {
 			edge := basetypes.MakeEdge(srcID, callee, basetypes.EdgeArgOf, w.filePath, line)
 			edge.Meta = map[string]any{basetypes.MetaArgIndex: i}
-			w.result.AddEdge(edge)
+			w.em.AddEdgeObj(edge)
 		}
 	}
 }
@@ -303,7 +303,7 @@ func (w *ktFlowWalker) handleKotlinJumpExpression(node *sitter.Node) {
 				SourceFile: w.filePath,
 				Line:       line,
 			}
-			w.result.AddEdge(edge)
+			w.em.AddEdgeObj(edge)
 		}
 	}
 }
@@ -315,7 +315,7 @@ func (w *ktFlowWalker) emitKotlinMemberRead(node *sitter.Node, line int) {
 		toNode := basetypes.ToNode{ID: field.id, IsResolved: true}
 		edge := basetypes.MakeEdge(w.ownerID, toNode, basetypes.EdgeReads, w.filePath, line)
 		edge.Meta = map[string]any{basetypes.MetaReceiverType: receiverType}
-		w.result.AddEdge(edge)
+		w.em.AddEdgeObj(edge)
 		return
 	}
 	receiverNode := kotlinNavigationReceiver(node)
@@ -338,7 +338,7 @@ func (w *ktFlowWalker) emitKotlinMemberRead(node *sitter.Node, line int) {
 		SourceFile: w.filePath,
 		Line:       line,
 	}
-	w.result.AddEdge(edge)
+	w.em.AddEdgeObj(edge)
 }
 
 // emitKotlinMemberWrite 发射字段写入边，类型解析失败时发射 unresolved 兜底边
@@ -349,7 +349,7 @@ func (w *ktFlowWalker) emitKotlinMemberWrite(receiver *sitter.Node, fieldName st
 			toNode := basetypes.ToNode{ID: field.id, IsResolved: true}
 			edge := basetypes.MakeEdge(w.ownerID, toNode, basetypes.EdgeWrites, w.filePath, line)
 			edge.Meta = map[string]any{basetypes.MetaReceiverType: receiverType}
-			w.result.AddEdge(edge)
+			w.em.AddEdgeObj(edge)
 			return
 		}
 	}
@@ -371,5 +371,5 @@ func (w *ktFlowWalker) emitKotlinMemberWrite(receiver *sitter.Node, fieldName st
 		SourceFile: w.filePath,
 		Line:       line,
 	}
-	w.result.AddEdge(edge)
+	w.em.AddEdgeObj(edge)
 }

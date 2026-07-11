@@ -92,7 +92,7 @@ func (w *rsFlowWalker) handleRsCall(node *sitter.Node) {
 				Kind: basetypes.EdgeArgOf, SourceFile: w.filePath, Line: line,
 				Meta: map[string]any{basetypes.MetaArgIndex: i},
 			}
-			w.result.AddEdge(edge)
+			w.em.AddEdgeObj(edge)
 		}
 	}
 }
@@ -120,7 +120,7 @@ func (w *rsFlowWalker) handleRsReturn(node *sitter.Node) {
 		edge := &basetypes.Edge{
 			From: srcID, To: w.ownerID, Kind: basetypes.EdgeReturnsTo, SourceFile: w.filePath, Line: line,
 		}
-		w.result.AddEdge(edge)
+		w.em.AddEdgeObj(edge)
 	}
 }
 
@@ -144,5 +144,5 @@ func (w *rsFlowWalker) handleRsFieldWrite(node *sitter.Node) {
 		To:   basetypes.MakeToNodeFIELDWRITE(receiver, field).ToNodeID(),
 		Kind: basetypes.EdgeWrites, SourceFile: w.filePath, Line: line,
 	}
-	w.result.AddEdge(edge)
+	w.em.AddEdgeObj(edge)
 }

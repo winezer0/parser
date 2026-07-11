@@ -56,7 +56,7 @@ func (h *JSHandler) emitClass(m prequery.QueryResult, em *basetypes.NodeEmitter,
 					text = text[idx+1:]
 				}
 				toNode := basetypes.MakeToNodeSymbol(text, basetypes.LanguageJavaScript, basetypes.KindType)
-				em.Result.AddEdge(basetypes.MakeEdge(id, toNode, basetypes.EdgeExtends, em.FilePath, def.StartLine+1))
+				em.AddEdgeObj(basetypes.MakeEdge(id, toNode, basetypes.EdgeExtends, em.FilePath, def.StartLine+1))
 			}
 		}
 	}

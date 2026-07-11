@@ -104,7 +104,7 @@ func (h *PhpHandler) extractMethod(node *sitter.Node, src []byte, em *basetypes.
 	methodNode.UpdateQualName(name, basetypes.KindMethod)
 	h.emitPHPFunctionShape(node, src, methodNode)
 	h.emitPHPDocCallableTypeEdges(node, src, em.FilePath, id, em.Result)
-	em.Result.AddNode(methodNode)
+	em.AddNodeObj(methodNode)
 	em.AddDefinesEdge(id, int(node.StartPoint().Row)+1)
 	em.AddMemberOfEdge(id, ownerID, int(node.StartPoint().Row)+1)
 	h.emitPHPFunctionShapeSubGraph(id, node, src, em.FilePath, int(node.StartPoint().Row)+1, em.Result)
@@ -141,7 +141,7 @@ func (h *PhpHandler) extractProperty(node *sitter.Node, src []byte, em *basetype
 			Meta: map[string]any{basetypes.MetaReceiver: ownerName},
 		}
 		fieldNode.UpdateQualName(name, basetypes.KindField)
-		em.Result.AddNode(fieldNode)
+		em.AddNodeObj(fieldNode)
 		em.AddDefinesEdge(id, line)
 		em.AddMemberOfEdge(id, ownerID, line)
 		h.emitPHPDocPropertyTypeEdge(node, src, em.FilePath, id, em.Result)

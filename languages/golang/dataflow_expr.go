@@ -30,7 +30,7 @@ func (w *goFlowWalker) handleCall(n *sitter.Node, lhsLocals []string) {
 				edge := basetypes.MakeEdge(src, calleeToNode, basetypes.EdgeArgOf, w.filePath, line)
 				edge.Origin = basetypes.OriginASTInferred
 				edge.Meta = map[string]any{basetypes.MetaArgPosition: i}
-				w.result.AddEdge(edge)
+				w.em.AddEdgeObj(edge)
 			}
 		}
 		for i, lhs := range lhsLocals {
@@ -45,7 +45,7 @@ func (w *goFlowWalker) handleCall(n *sitter.Node, lhsLocals []string) {
 				"returns_to_call": true, "call_line": line,
 				basetypes.MetaReturnPosition: i, basetypes.MetaCalleeTarget: calleeText,
 			}
-			w.result.AddEdge(edge)
+			w.em.AddEdgeObj(edge)
 		}
 	} else {
 		for _, arg := range args {
@@ -252,7 +252,7 @@ func (w *goFlowWalker) emitValueFlow(src, dst string, line int) {
 		From: src, To: dst, Kind: basetypes.EdgeValueFlow,
 		SourceFile: w.filePath, Line: line, Origin: basetypes.OriginASTResolved,
 	}
-	w.result.AddEdge(edge)
+	w.em.AddEdgeObj(edge)
 }
 
 func (w *goFlowWalker) importPathFor(name string) string {
