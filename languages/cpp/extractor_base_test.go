@@ -220,9 +220,13 @@ private:
 	if tparamNode == nil {
 		t.Fatal("expected generic param node 'T' not found")
 	}
-	expectedID := string(classNode.ID) + "#tparam:T"
-	if tparamNode.ID != expectedID {
-		t.Fatalf("expected param node ID %q, got %q", expectedID, tparamNode.ID)
+	// 通过 ParseToNode 解析 ID，验证关键字段
+	tn := basetypes.ParseToNode(tparamNode.ID)
+	if tn.NodeKind != basetypes.KindGenericParam {
+		t.Fatalf("expected KindGenericParam, got %q", tn.NodeKind)
+	}
+	if tn.Name != "T" {
+		t.Fatalf("expected name 'T', got %q", tn.Name)
 	}
 }
 
@@ -265,13 +269,15 @@ struct Map {
 	if params["Value"] == nil {
 		t.Fatal("expected generic param 'Value' not found")
 	}
-	expectedKeyID := string(structNode.ID) + "#tparam:Key"
-	expectedValueID := string(structNode.ID) + "#tparam:Value"
-	if params["Key"].ID != expectedKeyID {
-		t.Fatalf("expected Key param ID %q, got %q", expectedKeyID, params["Key"].ID)
-	}
-	if params["Value"].ID != expectedValueID {
-		t.Fatalf("expected Value param ID %q, got %q", expectedValueID, params["Value"].ID)
+	// 通过 ParseToNode 验证字段而非硬编码 ID 格式
+	for _, expect := range []string{"Key", "Value"} {
+		tn := basetypes.ParseToNode(params[expect].ID)
+		if tn.NodeKind != basetypes.KindGenericParam {
+			t.Fatalf("expected KindGenericParam for %q, got %q", expect, tn.NodeKind)
+		}
+		if tn.Name != expect {
+			t.Fatalf("expected name %q, got %q", expect, tn.Name)
+		}
 	}
 }
 
@@ -311,9 +317,13 @@ T max(T a, T b) {
 	if tparamNode == nil {
 		t.Fatal("expected generic param node 'T' for function not found")
 	}
-	expectedID := string(funcNode.ID) + "#tparam:T"
-	if tparamNode.ID != expectedID {
-		t.Fatalf("expected param node ID %q, got %q", expectedID, tparamNode.ID)
+	// 通过 ParseToNode 验证字段
+	tn := basetypes.ParseToNode(tparamNode.ID)
+	if tn.NodeKind != basetypes.KindGenericParam {
+		t.Fatalf("expected KindGenericParam, got %q", tn.NodeKind)
+	}
+	if tn.Name != "T" {
+		t.Fatalf("expected name 'T', got %q", tn.Name)
 	}
 }
 

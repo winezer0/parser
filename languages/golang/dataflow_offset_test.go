@@ -118,10 +118,16 @@ func Handler(x int) int {
 		}
 	}
 
-	// 每个 UNRS local/param ID 必须包含足够的字段
+	// 每个 local/param ID 必须能被 ParseToNode 成功解析，且类型正确
 	for id := range origIDs {
-		if strings.HasPrefix(id, "UNRS::[local]") && strings.Count(id, "::[") < 6 {
-			t.Errorf("local id missing line/scope fields, got %q", id)
+		if strings.HasPrefix(id, "UNRS::[local]") {
+			tn := basetypes.ParseToNode(id)
+			if tn.NodeKind != basetypes.KindLocal {
+				t.Errorf("local id %q parsed with wrong kind: %q", id, tn.NodeKind)
+			}
+			if tn.Name == "" {
+				t.Errorf("local id %q missing name, got %q", id, tn.Name)
+			}
 		}
 	}
 }

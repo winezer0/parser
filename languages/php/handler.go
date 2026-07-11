@@ -96,7 +96,7 @@ func (h *PhpHandler) ProcessDataflow(root *tsitter.Node, src []byte, em *basetyp
 
 // ProcessFramework 处理 Symfony Doctrine 实体框架语义
 func (h *PhpHandler) ProcessFramework(root *tsitter.Node, src []byte, em *basetypes.NodeEmitter, ctx *basetypes.HandlerCtx) {
-	h.emitSymfonyDoctrineEntities(root, src, em.FilePath, em.Result)
+	h.emitSymfonyDoctrineEntities(root, src, em.FilePath, em)
 }
 
 // ProcessClosures 遍历函数/方法体发射闭包捕获节点与边
