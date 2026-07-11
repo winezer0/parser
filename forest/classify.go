@@ -120,6 +120,12 @@ var languageKindMap = map[string]map[string]basetypes.NodeKind{
 		"struct_def": basetypes.KindType,
 		"method_def": basetypes.KindMethod,
 		"property":   basetypes.KindField,
+		// type_declaration 在 Crystal 语法中表示带类型注解的变量/字段声明
+		// （如 `property name : String` 中的 `name : String`），而非真正的类型定义。
+		// 若不禁用，通用后缀匹配 `*_declaration` 会将其误判为 KindType，
+		// 导致字段标识符 `name` 被错误归类为 type 节点。
+		// 映射为空字符串使 classifyKind 返回 "" → walker 跳过该节点。
+		"type_declaration": "",
 	},
 	"nim": {
 		"proc_declaration": basetypes.KindFunction,

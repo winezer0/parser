@@ -100,6 +100,8 @@ func (h *CSharpHandler) ExtractNodes(root *tsitter.Node, src []byte, em *basetyp
 			}
 		case m.Captures["using.def"] != nil:
 			h.emitUsing(m, em, src, aliases)
+		case m.Captures["lvar.def"] != nil:
+			h.emitLocalVariable(m, em)
 		case m.Captures["call.expr"] != nil:
 			expr := m.Captures["call.expr"]
 			call := buildCSharpDeferredCall(expr.Node, src)

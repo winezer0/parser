@@ -4,6 +4,7 @@ import (
 	"testing"
 	"unsafe"
 
+	"github.com/alexaandru/go-sitter-forest/dotenv"
 	"github.com/alexaandru/go-sitter-forest/elm"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
@@ -202,4 +203,49 @@ func TestExtractor_NilGetLanguage(t *testing.T) {
 	// re-invoking the grammar.
 	_, err2 := e.Extract("b.x", []byte("again"))
 	require.ErrorIs(t, err2, errNilLanguage)
+}
+
+// TestExtractor_DotenvWalker 验证 dotenv 走 walker 路径时能提取 value 到 Meta
+func TestExtractor_DotenvWalker(t *testing.T) {
+	// dotenv 无 tags.scm → 强制走 walker 路径
+	e := New("dotenv", []string{".env"}, dotenv.GetLanguage, nil)
+	require.Equal(t, "dotenv", e.Language())
+
+	src := []byte(`# Database
+DB_HOST=localhost
+DB_PORT=5432
+DB_NAME=mydb
+
+# App
+APP_ENV=development
+APP_DEBUG=true
+`)
+
+	res, err := e.Extract("demo.env", src)
+	require.NoError(t, err)
+	require.NotEmpty(t, res.Nodes)
+
+	expected := map[string]string{
+		"DB_HOST":   "localhost",
+		"DB_PORT":   "5432",
+		"DB_NAME":   "mydb",
+		"APP_ENV":   "development",
+		"APP_DEBUG": "true",
+	}
+
+	for _, n := range res.Nodes {
+		if n.Kind != basetypes.KindVariable {
+			continue
+		}
+		if want, ok := expected[n.Name]; ok {
+			got, _ := n.Meta[basetypes.MetaValue].(string)
+			assert.Equal(t, want, got,
+				"dotenv variable %q Meta[value] should be %q, got %q", n.Name, want, got)
+			delete(expected, n.Name)
+		}
+	}
+
+	for name := range expected {
+		t.Errorf("dotenv variable %q not found in results", name)
+	}
 }

@@ -110,6 +110,10 @@ func TestMethodNode(t *testing.T) {
 	if methodNode.Meta == nil || methodNode.Meta[basetypes.MetaReceiver] != "Runner" {
 		t.Fatalf("expected receiver 'Runner', got %#v", methodNode.Meta)
 	}
+	// self 不计入 ArgCount
+	if methodNode.ArgCount == nil || *methodNode.ArgCount != 1 {
+		t.Fatalf("expected arg count 1 (self excluded), got %#v", methodNode.ArgCount)
+	}
 }
 
 // TestClassInheritance 测试类继承边

@@ -99,6 +99,8 @@ func extractTSInterfaceMethods(ifaceNode *sitter.Node, src []byte) []string {
 }
 
 // tsExtractVisibility 提取方法/属性的可见性修饰符（public/private/protected）
+// 对于 public_field_definition 节点，先检查 accessibility_modifier 子节点
+// 无修饰符时 TypeScript 类字段默认为 public
 func tsExtractVisibility(node *sitter.Node, src []byte) string {
 	if node == nil {
 		return ""
@@ -108,11 +110,13 @@ func tsExtractVisibility(node *sitter.Node, src []byte) string {
 		if child == nil {
 			continue
 		}
-		text := child.Content(src)
-		switch text {
-		case basetypes.VisibilityPublic, basetypes.VisibilityPrivate, basetypes.VisibilityProtected:
-			return text
+		if child.Type() == "accessibility_modifier" {
+			return child.Content(src)
 		}
+	}
+	// public_field_definition 无 accessibility_modifier 时默认为 public
+	if node.Type() == "public_field_definition" {
+		return basetypes.VisibilityPublic
 	}
 	return ""
 }

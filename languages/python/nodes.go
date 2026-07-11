@@ -60,7 +60,7 @@ func (h *PyHandler) emitMethodNode(
 			langutils.ApplyComplexityMeta(meta, cyc, cog, loop)
 		}
 	}
-	id := em.AddNodeAndDefines(basetypes.KindMethod, name, startLine, int(defNode.StartPoint().Column), endLine, int(defNode.EndPoint().Column), className, meta, langutils.CountFieldNamedChildren(defNode, "parameters"))
+	id := em.AddNodeAndDefines(basetypes.KindMethod, name, startLine, int(defNode.StartPoint().Column), endLine, int(defNode.EndPoint().Column), className, meta, countPyMethodArgs(defNode, src))
 	typeID := basetypes.BuildNodeID(em.FilePath, classLine, 0, basetypes.KindType, className, em.PkgName, "", nil)
 	em.AddMemberOfEdge(id, typeID, startLine)
 	h.emitPyAnnotationEdges(defNode, id, em.FilePath, startLine, src, em.Result, annotationSeen)
@@ -218,4 +218,26 @@ func pyClassName(classNode *sitter.Node, src []byte) string {
 		return nameNode.Content(src)
 	}
 	return ""
+}
+
+// countPyMethodArgs 计数排除 self/cls 后的方法参数数量
+// 与 emitPyParamNodes 使用相同的排除逻辑，确保 ArgCount 与 Param 节点一致
+func countPyMethodArgs(defNode *sitter.Node, src []byte) *int {
+	params := defNode.ChildByFieldName("parameters")
+	if params == nil {
+		return nil
+	}
+	count := 0
+	for i := 0; i < int(params.NamedChildCount()); i++ {
+		param := params.NamedChild(i)
+		if param == nil {
+			continue
+		}
+		name := extractPyParamName(param, src)
+		if name == "" || name == "self" || name == "cls" || name == "_" {
+			continue
+		}
+		count++
+	}
+	return langutils.IntPtr(count)
 }
