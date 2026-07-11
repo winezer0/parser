@@ -234,6 +234,7 @@ func (w *tsFlowWalker) emitMemberRead(node *sitter.Node) {
 }
 
 // handleReturnStatement 处理 return 语句，发射 returns_to 边
+// 方向: From=函数(owner) → To=返回值来源，与 Go 实现对齐
 func (w *tsFlowWalker) handleReturnStatement(node *sitter.Node) {
 	expr := node.ChildByFieldName("expression")
 	if expr == nil {
@@ -245,8 +246,8 @@ func (w *tsFlowWalker) handleReturnStatement(node *sitter.Node) {
 			continue
 		}
 		edge := &basetypes.Edge{
-			From:       srcID,
-			To:         w.ownerID,
+			From:       w.ownerID,
+			To:         srcID,
 			Kind:       basetypes.EdgeReturnsTo,
 			SourceFile: w.filePath,
 			Line:       line,

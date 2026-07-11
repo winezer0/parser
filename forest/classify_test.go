@@ -38,6 +38,7 @@ func TestClassifyKind(t *testing.T) {
 		{"haskell class", "haskell", "class", basetypes.KindInterface},
 		{"crystal class_def", "crystal", "class_def", basetypes.KindType},
 		{"crystal method_def", "crystal", "method_def", basetypes.KindMethod},
+		{"crystal type_declaration suppressed", "crystal", "type_declaration", ""},
 		{"solidity contract_declaration", "solidity", "contract_declaration", basetypes.KindType},
 		{"fortran function", "fortran", "function", basetypes.KindFunction},
 		{"objc class_interface", "objc", "class_interface", basetypes.KindType},

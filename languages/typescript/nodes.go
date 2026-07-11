@@ -49,7 +49,11 @@ func (h *TSHandler) emitArrowField(m prequery.QueryResult, em *basetypes.NodeEmi
 func (h *TSHandler) emitClass(m prequery.QueryResult, em *basetypes.NodeEmitter, src []byte) string {
 	name := m.Captures["class.name"].Text
 	def := m.Captures["class.def"]
-	id := em.AddNodeAndDefines(basetypes.KindType, name, def.StartLine+1, def.StartCol, def.EndLine+1, def.EndCol, "", nil, nil)
+	meta := map[string]any{}
+	if isExported(def.Node) {
+		meta[basetypes.MetaVisibility] = basetypes.VisibilityPublic
+	}
+	id := em.AddNodeAndDefines(basetypes.KindType, name, def.StartLine+1, def.StartCol, def.EndLine+1, def.EndCol, "", meta, nil)
 	h.emitTSClassHeritage(def.Node, src, em.FilePath, id, em.Result)
 	h.emitTSGenericParamNodes(id, def.Node, src, em.FilePath, def.StartLine+1, em.Result)
 	return id
@@ -59,7 +63,11 @@ func (h *TSHandler) emitClass(m prequery.QueryResult, em *basetypes.NodeEmitter,
 func (h *TSHandler) emitInterface(m prequery.QueryResult, em *basetypes.NodeEmitter, src []byte) {
 	name := m.Captures["iface.name"].Text
 	def := m.Captures["iface.def"]
-	id := em.AddNodeAndDefines(basetypes.KindInterface, name, def.StartLine+1, def.StartCol, def.EndLine+1, def.EndCol, "", nil, nil)
+	meta := map[string]any{}
+	if isExported(def.Node) {
+		meta[basetypes.MetaVisibility] = basetypes.VisibilityPublic
+	}
+	id := em.AddNodeAndDefines(basetypes.KindInterface, name, def.StartLine+1, def.StartCol, def.EndLine+1, def.EndCol, "", meta, nil)
 	h.emitTSInterfaceHeritage(def.Node, src, em.FilePath, id, em.Result)
 	h.emitTSGenericParamNodes(id, def.Node, src, em.FilePath, def.StartLine+1, em.Result)
 }
@@ -68,7 +76,11 @@ func (h *TSHandler) emitInterface(m prequery.QueryResult, em *basetypes.NodeEmit
 func (h *TSHandler) emitTypeAlias(m prequery.QueryResult, em *basetypes.NodeEmitter, src []byte) {
 	name := m.Captures["type.name"].Text
 	def := m.Captures["type.def"]
-	id := em.AddNodeAndDefines(basetypes.KindType, name, def.StartLine+1, def.StartCol, def.EndLine+1, def.EndCol, "", map[string]any{basetypes.MetaAlias: true}, nil)
+	meta := map[string]any{basetypes.MetaAlias: true}
+	if isExported(def.Node) {
+		meta[basetypes.MetaVisibility] = basetypes.VisibilityPublic
+	}
+	id := em.AddNodeAndDefines(basetypes.KindType, name, def.StartLine+1, def.StartCol, def.EndLine+1, def.EndCol, "", meta, nil)
 	h.emitTSGenericParamNodes(id, def.Node, src, em.FilePath, def.StartLine+1, em.Result)
 }
 
@@ -76,7 +88,30 @@ func (h *TSHandler) emitTypeAlias(m prequery.QueryResult, em *basetypes.NodeEmit
 func (h *TSHandler) emitEnum(m prequery.QueryResult, em *basetypes.NodeEmitter, src []byte) {
 	name := m.Captures["enum.name"].Text
 	def := m.Captures["enum.def"]
-	em.AddNodeAndDefines(basetypes.KindType, name, def.StartLine+1, def.StartCol, def.EndLine+1, def.EndCol, "", map[string]any{basetypes.MetaEnum: true}, nil)
+	meta := map[string]any{basetypes.MetaEnum: true}
+	if isExported(def.Node) {
+		meta[basetypes.MetaVisibility] = basetypes.VisibilityPublic
+	}
+	em.AddNodeAndDefines(basetypes.KindType, name, def.StartLine+1, def.StartCol, def.EndLine+1, def.EndCol, "", meta, nil)
+}
+
+// isExported 检查节点是否在 export_statement 内部
+func isExported(node *sitter.Node) bool {
+	if node == nil {
+		return false
+	}
+	cur := node.Parent()
+	for cur != nil {
+		if cur.Type() == "export_statement" {
+			return true
+		}
+		// 到达模块/源文件层级仍未找到 export → 未导出
+		if cur.Type() == "program" || cur.Type() == "module" {
+			return false
+		}
+		cur = cur.Parent()
+	}
+	return false
 }
 
 // emitMethod 发射方法节点

@@ -61,6 +61,7 @@ func walkTestdata(t *testing.T, relDir string) {
 	}
 
 	report := jsonReport{Language: relDir}
+	allResults := map[string]*basetypes.ExtractionResult{}
 
 	filepath.Walk(root, func(path string, fi os.FileInfo, err error) error {
 		if err != nil {
@@ -116,10 +117,14 @@ func walkTestdata(t *testing.T, relDir string) {
 			}
 			// 精确语义断言：验证节点属性、边类型、元数据等
 			runAssertions(t, relDir, relPath(root, path), result)
+			allResults[relPath(root, path)] = result
 		}
 		report.Files = append(report.Files, fr)
 		return nil
 	})
+
+	// 跨文件断言：验证 UNRS 引用可在组内解析
+	runGroupAssertions(t, relDir, allResults)
 
 	if len(report.Files) == 0 {
 		t.Fatal("no files parsed")

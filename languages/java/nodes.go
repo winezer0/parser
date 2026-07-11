@@ -143,6 +143,22 @@ func (h *JavaHandler) emitConstructor(m prequery.QueryResult, em *basetypes.Node
 	h.emitJavaFunctionShape(id, def.Node, src, em.FilePath, def.StartLine+1, em.Result)
 }
 
+// emitLocalVariable 发射局部变量声明为 KindVariable 节点
+// 参考 Go emitVar：生成 KindVariable 节点 + EdgeDefines（从文件节点）
+// 局部变量不按名称去重（同名变量在不同作用域/行应各自独立）
+func (h *JavaHandler) emitLocalVariable(m prequery.QueryResult, em *basetypes.NodeEmitter) {
+	name := m.Captures["lvar.name"].Text
+	def := m.Captures["lvar.def"]
+	if name == "" || def == nil {
+		return
+	}
+	meta := map[string]any{}
+	if typeCap := m.Captures["lvar.type"]; typeCap != nil && typeCap.Text != "" {
+		meta[basetypes.MetaFieldType] = strings.TrimSpace(typeCap.Text)
+	}
+	em.AddNodeAndDefines(basetypes.KindVariable, name, def.StartLine+1, def.StartCol, def.EndLine+1, def.EndCol, "", meta, nil)
+}
+
 func (h *JavaHandler) emitEnumMember(m prequery.QueryResult, em *basetypes.NodeEmitter, src []byte) {
 	name := m.Captures["enum_member.name"].Text
 	def := m.Captures["enum_member.def"]

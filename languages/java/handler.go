@@ -90,6 +90,7 @@ func (h *JavaHandler) ExtractNodes(root *tsitter.Node, src []byte, em *basetypes
 				isLocal:  false,
 			})
 		case m.Captures["lvar.def"] != nil:
+			h.emitLocalVariable(m, em)
 			varBuf = append(varBuf, javaDeferredVar{
 				name:     m.Captures["lvar.name"].Text,
 				explicit: normalizeJavaTypeName(m.Captures["lvar.type"].Text),

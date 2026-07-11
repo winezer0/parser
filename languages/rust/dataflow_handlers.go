@@ -118,7 +118,7 @@ func (w *rsFlowWalker) handleRsReturn(node *sitter.Node) {
 			continue
 		}
 		edge := &basetypes.Edge{
-			From: srcID, To: w.ownerID, Kind: basetypes.EdgeReturnsTo, SourceFile: w.filePath, Line: line,
+			From: w.ownerID, To: srcID, Kind: basetypes.EdgeReturnsTo, SourceFile: w.filePath, Line: line,
 		}
 		w.em.AddEdgeObj(edge)
 	}

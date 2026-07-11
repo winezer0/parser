@@ -6,8 +6,9 @@ import (
 )
 
 // bindLocal 计算规范的本地绑定 ID，注册到 scope，并在首次见到时发射 KindLocal 节点
-func (w *goFlowWalker) bindLocal(name string, line int) string {
-	id := w.localID(name, line)
+// col 为标识符在源码中的起始列号（0-based），用于生成精确的节点 ID
+func (w *goFlowWalker) bindLocal(name string, line int, col int) string {
+	id := w.localID(name, line, col)
 	w.scope.bindings[name] = []string{id}
 	if _, ok := w.emittedLocals[id]; ok {
 		return id
@@ -26,9 +27,11 @@ func (w *goFlowWalker) bindLocal(name string, line int) string {
 	return id
 }
 
-// localID 返回本地绑定的合成 ID
-func (w *goFlowWalker) localID(name string, line int) string {
-	return basetypes.MakeToNodeLOCAL(name, line, w.filePath).ToNodeID()
+// localID 返回本地绑定的合成 ID，传入列号以生成精确标识
+func (w *goFlowWalker) localID(name string, line int, col int) string {
+	tn := basetypes.MakeToNodeLOCAL(name, line, w.filePath)
+	tn.StartCol = col
+	return tn.ToNodeID()
 }
 
 // walk 遍历 AST 节点
@@ -164,7 +167,7 @@ func (w *goFlowWalker) declareTarget(lhs *sitter.Node, decl bool, line int) (str
 		if name == "" || name == "_" {
 			return "", false
 		}
-		return w.bindLocal(name, line), true
+		return w.bindLocal(name, line, int(lhs.StartPoint().Column)), true
 	case "selector_expression":
 		field := lhs.ChildByFieldName("field")
 		if field == nil {
@@ -264,7 +267,7 @@ func (w *goFlowWalker) handleRangeClause(n *sitter.Node) {
 		if name == "" || name == "_" {
 			continue
 		}
-		id := w.bindLocal(name, line)
+		id := w.bindLocal(name, line, int(lhs.StartPoint().Column))
 		for _, src := range rhsSources {
 			if src == "" || src == id {
 				continue

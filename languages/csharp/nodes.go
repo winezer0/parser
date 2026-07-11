@@ -199,6 +199,22 @@ func (h *CSharpHandler) emitProperty(m prequery.QueryResult, em *basetypes.NodeE
 	em.AddMemberOfEdge(id, typeID, def.StartLine+1)
 }
 
+// emitLocalVariable 发射局部变量声明为 KindVariable 节点
+// 参考 Go emitVar：生成 KindVariable 节点 + EdgeDefines（从文件节点）
+func (h *CSharpHandler) emitLocalVariable(m prequery.QueryResult, em *basetypes.NodeEmitter) {
+	nameCap := m.Captures["lvar.name"]
+	def := m.Captures["lvar.def"]
+	if nameCap == nil || nameCap.Text == "" || def == nil {
+		return
+	}
+	name := nameCap.Text
+	meta := map[string]any{}
+	if typeCap := m.Captures["lvar.type"]; typeCap != nil && typeCap.Text != "" {
+		meta[basetypes.MetaFieldType] = strings.TrimSpace(typeCap.Text)
+	}
+	em.AddNodeAndDefines(basetypes.KindVariable, name, def.StartLine+1, def.StartCol, def.EndLine+1, def.EndCol, "", meta, nil)
+}
+
 func (h *CSharpHandler) emitUsing(m prequery.QueryResult, em *basetypes.NodeEmitter, src []byte, aliases csharpAliasMap) {
 	def := m.Captures["using.def"]
 	if def == nil || def.Node == nil {

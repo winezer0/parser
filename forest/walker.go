@@ -21,14 +21,16 @@ func (e *Extractor) extractByWalker(
 	var containerStack []string
 	var funcStack []string
 
-	var walk func(n *sitter.Node)
-	walk = func(n *sitter.Node) {
+	var walk func(n *sitter.Node, parentType string)
+	walk = func(n *sitter.Node, parentType string) {
 		if n == nil {
 			return
 		}
 
+		nodeType := n.Type()
+
 		// 第一优先级：调用表达式检测（必须在 classifyKind 之前，防止 method_invocation 等被误分类为定义）
-		if isCallLikeNode(n.Type()) {
+		if isCallLikeNode(nodeType) {
 			if callName := extractCallName(n, src); callName != "" {
 				callerID := em.FileID
 				if len(funcStack) > 0 {
@@ -40,17 +42,33 @@ func (e *Extractor) extractByWalker(
 				}
 			}
 			// 不 return：继续递归子节点以捕获嵌套调用
-		} else if kind := classifyKind(e.language, n.Type()); kind != "" {
+		} else if kind := classifyKind(e.language, nodeType); kind != "" {
 			// Import 节点由 extractImports 统一处理（在 Extract() 中执行）
 			if kind == basetypes.KindImport {
 				return
 			}
 
-			if name := nodeName(n, src); name != "" {
-				id := e.emitWalkerNode(em, kind, name, n)
-				if id == "" {
-					return
+			// Haskell 类型构造器过滤：
+			// tree-sitter-haskell 中 _qtype_function（类型级函数应用）与 function（函数定义）
+			// 共享 node type 名称 "function"。当 "function" 节点位于 signature（类型签名）
+			// 内部时，表示该节点是类型构造器（如 Int、Maybe），而非真正的函数定义。
+			// 跳过这些误识别节点，避免类型名被错误归类为 KindFunction。
+			if e.language == "haskell" && kind == basetypes.KindFunction {
+				if parentType == "signature" || strings.HasPrefix(parentType, "type_") {
+					goto walkChildren
 				}
+			}
+
+		if name := nodeName(n, src); name != "" {
+			// 提取节点 value 字段（如 dotenv 变量赋值 = 右侧值）
+			var meta map[string]any
+			if val := extractNodeField(n, "value", src); val != "" {
+				meta = map[string]any{basetypes.MetaValue: val}
+			}
+			id := e.emitWalkerNode(em, kind, name, n, meta)
+			if id == "" {
+				return
+			}
 				// 维护函数栈，用于将调用归属到当前函数
 				if isFuncKindWalker(kind) {
 					funcStack = append(funcStack, id)
@@ -65,11 +83,24 @@ func (e *Extractor) extractByWalker(
 				}
 			}
 		}
+
+	walkChildren:
 		for i := 0; i < int(n.NamedChildCount()); i++ {
-			walk(n.NamedChild(i))
+			walk(n.NamedChild(i), nodeType)
 		}
 	}
-	walk(root)
+	walk(root, "")
+}
+
+// extractNodeField 提取 named node 的指定 field 子节点的文本内容
+// 适用于 tree-sitter 的 field("xxx", ...) 语法定义
+// （例如 dotenv 的 field("value", $.value) 或 field("name", $.identifier)）
+// 无匹配时返回空字符串
+func extractNodeField(n *sitter.Node, fieldName string, src []byte) string {
+	if child := n.ChildByFieldName(fieldName); child != nil {
+		return strings.TrimSpace(child.Content(src))
+	}
+	return ""
 }
 
 // isCallLikeNode 判断节点类型是否为调用表达式
@@ -184,7 +215,7 @@ func emitImportEdgeWalker(em *basetypes.NodeEmitter, importPath string, n *sitte
 // 返回生成的节点 ID；节点被去重时返回空字符串
 func (e *Extractor) emitWalkerNode(
 	em *basetypes.NodeEmitter, kind basetypes.NodeKind, name string,
-	n *sitter.Node,
+	n *sitter.Node, meta map[string]any,
 ) string {
 	startLine := int(n.StartPoint().Row) + 1
 	endLine := int(n.EndPoint().Row) + 1
@@ -193,7 +224,7 @@ func (e *Extractor) emitWalkerNode(
 		return ""
 	}
 
-	return em.AddNodeAndDefines(kind, name, startLine, 0, endLine, 0, "", nil, nil)
+	return em.AddNodeAndDefines(kind, name, startLine, 0, endLine, 0, "", meta, nil)
 }
 
 // classifyKind 将 Tree-sitter 原生节点类型名，映射为系统标准图节点类型 graph.NodeKind

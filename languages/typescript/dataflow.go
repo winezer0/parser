@@ -72,7 +72,7 @@ func walkTSFunctions(node *sitter.Node, ranges []funcRange, visit func(fn *sitte
 		return
 	}
 	switch node.Type() {
-	case "function_declaration", "generator_function_declaration", "method_definition", "arrow_function", "generator_function":
+	case "function_declaration", "generator_function_declaration", "method_definition", "arrow_function", "generator_function", "function_expression":
 		ownerID := findEnclosingFunc(ranges, int(node.StartPoint().Row)+1)
 		if ownerID != "" {
 			visit(node, ownerID)
