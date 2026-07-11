@@ -43,16 +43,18 @@ const (
 	MetaChainType      = "chain_type"       // 链式调用类型传播路径
 
 	// 跨语言通用布尔标记
-	MetaIsClosure          = "is_closure"           // 标记闭包/匿名函数节点
-	MetaIsConstructor      = "is_constructor"       // 标记构造函数
-	MetaIsExternal         = "is_external"          // 标记外部符号（跨文件/跨包引用）
-	MetaIsReexport         = "is_reexport"          // 标记重导出（barrel 文件导出）
-	MetaIsEvent            = "is_event"             // 标记事件（C# event/委托）
-	MetaIsIndexer          = "is_indexer"           // 标记索引器（C# indexer）
-	MetaIsOperator         = "is_operator"          // 标记运算符重载（C++ operator）
+	MetaIsClosure     = "is_closure"     // 标记闭包/匿名函数节点
+	MetaIsConstructor = "is_constructor" // 标记构造函数
+	MetaIsExternal    = "is_external"    // 标记外部符号（跨文件/跨包引用）
+	MetaIsReexport    = "is_reexport"    // 标记重导出（barrel 文件导出）
+	MetaIsEvent       = "is_event"       // 标记事件（C# event/委托）
+	MetaIsIndexer     = "is_indexer"     // 标记索引器（C# indexer）
+	MetaIsOperator    = "is_operator"    // 标记运算符重载（C++ operator）
+	MetaIsInterface   = "is_interface"   // 标记接口成员属性
+
+	// 标记 TypeScript
 	MetaIsIndexSig         = "is_index_sig"         // 标记 TypeScript 索引签名（[key: string]: any）
 	MetaIsConstructorParam = "is_constructor_param" // 标记 TS 构造函数参数属性（constructor(public x: T)）
-	MetaIsInterface        = "is_interface"         // 标记接口成员属性
 
 	// 跨语言通用字符串元数据
 	MetaSignature = "signature" // 函数/方法签名描述
