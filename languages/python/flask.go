@@ -20,7 +20,7 @@ type flaskRouteEvent struct {
 	line int
 }
 
-func detectPyFlaskRoutes(root *sitter.Node, src []byte) []flaskRouteEvent {
+func (h *PyHandler) detectPyFlaskRoutes(root *sitter.Node, src []byte) []flaskRouteEvent {
 	var events []flaskRouteEvent
 	walkPyNodes(root, func(n *sitter.Node) bool {
 		if n.Type() != "decorator" {
@@ -41,7 +41,7 @@ func detectPyFlaskRoutes(root *sitter.Node, src []byte) []flaskRouteEvent {
 	return events
 }
 
-func emitPyFlaskRoutes(events []flaskRouteEvent, em *basetypes.NodeEmitter) {
+func (h *PyHandler) emitPyFlaskRoutes(events []flaskRouteEvent, em *basetypes.NodeEmitter) {
 	if len(events) == 0 {
 		return
 	}
@@ -79,7 +79,7 @@ func emitPyFlaskRoutes(events []flaskRouteEvent, em *basetypes.NodeEmitter) {
 	}
 }
 
-func minePyFlaskRoutes(root *sitter.Node, src []byte, em *basetypes.NodeEmitter) {
-	events := detectPyFlaskRoutes(root, src)
-	emitPyFlaskRoutes(events, em)
+func (h *PyHandler) minePyFlaskRoutes(root *sitter.Node, src []byte, em *basetypes.NodeEmitter) {
+	events := h.detectPyFlaskRoutes(root, src)
+	h.emitPyFlaskRoutes(events, em)
 }

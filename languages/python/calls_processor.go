@@ -12,5 +12,5 @@ func (h *PyHandler) ProcessCalls(root *sitter.Node, src []byte, em *basetypes.No
 	if !ok {
 		return
 	}
-	resolveCallEdges(hc.calls, em, hc.imports, hc.tenv)
+	h.resolveCallEdges(hc.calls, em, hc.imports, hc.tenv)
 }

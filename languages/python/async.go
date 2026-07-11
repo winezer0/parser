@@ -8,7 +8,7 @@ import (
 )
 
 // emitPyAsyncSpawns 检测函数体中的 await 和 asyncio 调用，生成 EdgeSpawns 边
-func emitPyAsyncSpawns(
+func (h *PyHandler) emitPyAsyncSpawns(
 	ownerID string, body *sitter.Node, src []byte,
 	filePath string, result *basetypes.ExtractionResult,
 ) {

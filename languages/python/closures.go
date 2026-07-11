@@ -8,7 +8,7 @@ import (
 )
 
 // emitPyClosureNodes 遍历函数体检测 lambda 和内部函数定义为闭包节点
-func emitPyClosureNodes(ownerID string, ownerStartLine int, body *sitter.Node, src []byte, filePath string, result *basetypes.ExtractionResult) {
+func (h *PyHandler) emitPyClosureNodes(ownerID string, ownerStartLine int, body *sitter.Node, src []byte, filePath string, result *basetypes.ExtractionResult) {
 	if body == nil {
 		return
 	}
@@ -47,7 +47,7 @@ func emitPyClosureNodes(ownerID string, ownerStartLine int, body *sitter.Node, s
 			Origin:     basetypes.OriginASTResolved,
 		}
 		result.AddEdge(edge)
-		emitPyClosureCaptures(closureID, n, src, filePath, startLine, result)
+		h.emitPyClosureCaptures(closureID, n, src, filePath, startLine, result)
 		// 不进入嵌套函数子节点，避免重复检测
 		return n.Type() == "lambda"
 	})
@@ -79,7 +79,7 @@ func pyFuncBody(n *basetypes.Node, root *sitter.Node, src []byte) *sitter.Node {
 }
 
 // emitPyClosureCaptures 检测嵌套函数/lambda 中捕获的外部变量，生成 EdgeCaptures 边
-func emitPyClosureCaptures(
+func (h *PyHandler) emitPyClosureCaptures(
 	ownerID string, funcNode *sitter.Node, src []byte,
 	filePath string, line int,
 	result *basetypes.ExtractionResult,

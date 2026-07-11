@@ -22,7 +22,7 @@ type fastapiRouteEvent struct {
 	line   int
 }
 
-func detectPyFastAPIRoutes(root *sitter.Node, src []byte) []fastapiRouteEvent {
+func (h *PyHandler) detectPyFastAPIRoutes(root *sitter.Node, src []byte) []fastapiRouteEvent {
 	var events []fastapiRouteEvent
 	walkPyNodes(root, func(n *sitter.Node) bool {
 		if n.Type() != "decorator" {
@@ -44,7 +44,7 @@ func detectPyFastAPIRoutes(root *sitter.Node, src []byte) []fastapiRouteEvent {
 	return events
 }
 
-func emitPyFastAPIRoutes(events []fastapiRouteEvent, em *basetypes.NodeEmitter) {
+func (h *PyHandler) emitPyFastAPIRoutes(events []fastapiRouteEvent, em *basetypes.NodeEmitter) {
 	if len(events) == 0 {
 		return
 	}
@@ -83,7 +83,7 @@ func emitPyFastAPIRoutes(events []fastapiRouteEvent, em *basetypes.NodeEmitter) 
 	}
 }
 
-func minePyFastAPIRoutes(root *sitter.Node, src []byte, em *basetypes.NodeEmitter) {
-	events := detectPyFastAPIRoutes(root, src)
-	emitPyFastAPIRoutes(events, em)
+func (h *PyHandler) minePyFastAPIRoutes(root *sitter.Node, src []byte, em *basetypes.NodeEmitter) {
+	events := h.detectPyFastAPIRoutes(root, src)
+	h.emitPyFastAPIRoutes(events, em)
 }

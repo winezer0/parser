@@ -128,7 +128,7 @@ func pyCallerReceiverType(callerID string, result *basetypes.ExtractionResult) s
 }
 
 // emitPythonReads 遍历属性访问节点（读取上下文），发射 EdgeReads 边
-func emitPythonReads(em *basetypes.NodeEmitter, src []byte, root *sitter.Node, tenv typeEnv) {
+func (h *PyHandler) emitPythonReads(em *basetypes.NodeEmitter, src []byte, root *sitter.Node, tenv typeEnv) {
 	filePath := em.FilePath
 	result := em.Result
 	if root == nil {
@@ -150,12 +150,12 @@ func emitPythonReads(em *basetypes.NodeEmitter, src []byte, root *sitter.Node, t
 		if callerID == "" {
 			return
 		}
-		emitPyPropEdge(filePath, result, callerID, expr, basetypes.EdgeReads, tenv)
+		h.emitPyPropEdge(filePath, result, callerID, expr, basetypes.EdgeReads, tenv)
 	})
 }
 
 // emitPythonWrites 遍历属性访问节点（写入上下文），发射 EdgeWrites 边
-func emitPythonWrites(em *basetypes.NodeEmitter, src []byte, root *sitter.Node, tenv typeEnv) {
+func (h *PyHandler) emitPythonWrites(em *basetypes.NodeEmitter, src []byte, root *sitter.Node, tenv typeEnv) {
 	filePath := em.FilePath
 	result := em.Result
 	if root == nil {
@@ -177,7 +177,7 @@ func emitPythonWrites(em *basetypes.NodeEmitter, src []byte, root *sitter.Node, 
 		if callerID == "" {
 			return
 		}
-		emitPyPropEdge(filePath, result, callerID, expr, basetypes.EdgeWrites, tenv)
+		h.emitPyPropEdge(filePath, result, callerID, expr, basetypes.EdgeWrites, tenv)
 	})
 }
 
@@ -199,7 +199,7 @@ func pyCapturePropExpr(node *sitter.Node, src []byte) pythonDeferredPropExpr {
 }
 
 // emitPyPropEdge 根据属性表达式和边类型发射读写边
-func emitPyPropEdge(filePath string, result *basetypes.ExtractionResult, callerID string, expr pythonDeferredPropExpr, kind basetypes.EdgeKind, tenv typeEnv) {
+func (h *PyHandler) emitPyPropEdge(filePath string, result *basetypes.ExtractionResult, callerID string, expr pythonDeferredPropExpr, kind basetypes.EdgeKind, tenv typeEnv) {
 	receiverType := resolvePyReceiverType(expr.objName, callerID, tenv, result)
 	recv := expr.objName
 	if receiverType != "" {

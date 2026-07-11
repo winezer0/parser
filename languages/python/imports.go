@@ -8,7 +8,7 @@ import (
 	sitter "github.com/winezer0/parser/tsitter"
 )
 
-func emitImport(
+func (h *PyHandler) emitImport(
 	stmt *sitter.Node, src []byte,
 	em *basetypes.NodeEmitter,
 	imports map[string]string,
@@ -100,7 +100,7 @@ type pyImportBinding struct {
 	Alias        string
 }
 
-func emitImportFrom(
+func (h *PyHandler) emitImportFrom(
 	stmt *sitter.Node, src []byte,
 	em *basetypes.NodeEmitter,
 	imports map[string]string,
@@ -225,7 +225,7 @@ func _pyImportFromWalkChildren(
 	}
 }
 
-func emitImportFromRelative(
+func (h *PyHandler) emitImportFromRelative(
 	stmt *sitter.Node, relNode *sitter.Node, src []byte,
 	em *basetypes.NodeEmitter,
 	imports map[string]string,

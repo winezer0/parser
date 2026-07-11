@@ -7,7 +7,7 @@ import (
 	sitter "github.com/winezer0/parser/tsitter"
 )
 
-func emitCSharpWrites(filePath string, src []byte, root *sitter.Node, result *basetypes.ExtractionResult, tenv typeEnv, aliases csharpAliasMap) {
+func (h *CSharpHandler) emitCSharpWrites(filePath string, src []byte, root *sitter.Node, result *basetypes.ExtractionResult, tenv typeEnv, aliases csharpAliasMap) {
 	if root == nil {
 		return
 	}

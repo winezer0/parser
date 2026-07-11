@@ -7,7 +7,7 @@ import (
 	sitter "github.com/winezer0/parser/tsitter"
 )
 
-func buildTSFieldInfoIndex(result *basetypes.ExtractionResult) tsFieldInfoIndex {
+func (h *TSHandler) buildTSFieldInfoIndex(result *basetypes.ExtractionResult) tsFieldInfoIndex {
 	index := make(tsFieldInfoIndex)
 	for _, node := range result.Nodes {
 		if node.Kind != basetypes.KindField {

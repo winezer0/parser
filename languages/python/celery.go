@@ -12,7 +12,7 @@ type celeryTaskEvent struct {
 	line int
 }
 
-func detectPyCeleryTasks(root *sitter.Node, src []byte) []celeryTaskEvent {
+func (h *PyHandler) detectPyCeleryTasks(root *sitter.Node, src []byte) []celeryTaskEvent {
 	var events []celeryTaskEvent
 	walkPyNodes(root, func(n *sitter.Node) bool {
 		if n.Type() != "decorator" {
@@ -36,7 +36,7 @@ func detectPyCeleryTasks(root *sitter.Node, src []byte) []celeryTaskEvent {
 	return events
 }
 
-func emitPyCeleryTasks(events []celeryTaskEvent, em *basetypes.NodeEmitter) {
+func (h *PyHandler) emitPyCeleryTasks(events []celeryTaskEvent, em *basetypes.NodeEmitter) {
 	if len(events) == 0 {
 		return
 	}
@@ -73,7 +73,7 @@ func emitPyCeleryTasks(events []celeryTaskEvent, em *basetypes.NodeEmitter) {
 	}
 }
 
-func minePyCeleryTasks(root *sitter.Node, src []byte, em *basetypes.NodeEmitter) {
-	events := detectPyCeleryTasks(root, src)
-	emitPyCeleryTasks(events, em)
+func (h *PyHandler) minePyCeleryTasks(root *sitter.Node, src []byte, em *basetypes.NodeEmitter) {
+	events := h.detectPyCeleryTasks(root, src)
+	h.emitPyCeleryTasks(events, em)
 }

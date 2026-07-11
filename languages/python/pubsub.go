@@ -86,7 +86,7 @@ var pyPubsubLibraries = []struct {
 
 // detectPyPubsubCall 检测 Python 发布/订阅调用
 // importPaths 用于弱方法导入门控
-func detectPyPubsubCall(
+func (h *PyHandler) detectPyPubsubCall(
 	callNode *sitter.Node, methodName string, src []byte,
 	filePath string, line int,
 	result *basetypes.ExtractionResult,

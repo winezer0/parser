@@ -13,7 +13,7 @@ import (
 //   - EdgeReturns（返回值类型）
 //
 // 保持 emitTSFunctionShape（元数据填充）独立运行，互不干扰
-func emitTSFunctionShapeSubGraph(ownerID string, declNode *sitter.Node, src []byte, filePath string, declLine int, result *basetypes.ExtractionResult) {
+func (h *TSHandler) emitTSFunctionShapeSubGraph(ownerID string, declNode *sitter.Node, src []byte, filePath string, declLine int, result *basetypes.ExtractionResult) {
 	if declNode == nil {
 		return
 	}
@@ -23,15 +23,15 @@ func emitTSFunctionShapeSubGraph(ownerID string, declNode *sitter.Node, src []by
 		return
 	}
 	if params := tsParamsList(callable); params != nil {
-		emitTSParamNodes(ownerID, params, src, filePath, declLine, result)
+		h.emitTSParamNodes(ownerID, params, src, filePath, declLine, result)
 	}
 	if rt := tsReturnTypeRaw(callable, src); rt != "" {
-		emitTSReturnEdges(ownerID, rt, filePath, declLine, result)
+		h.emitTSReturnEdges(ownerID, rt, filePath, declLine, result)
 	}
-	emitTSGenericParamNodes(ownerID, callable, src, filePath, declLine, result)
+	h.emitTSGenericParamNodes(ownerID, callable, src, filePath, declLine, result)
 }
 
-func emitTSFunctionShape(node *sitter.Node, src []byte, target *basetypes.Node) {
+func (h *TSHandler) emitTSFunctionShape(node *sitter.Node, src []byte, target *basetypes.Node) {
 	node = tsCallableShapeNode(node)
 	if node == nil || target == nil {
 		return
@@ -50,7 +50,7 @@ func emitTSFunctionShape(node *sitter.Node, src []byte, target *basetypes.Node) 
 }
 
 // emitTSParamNodes 遍历形参列表，为每个参数发射 KindParam 节点 + EdgeParamOf + EdgeTypedAs
-func emitTSParamNodes(ownerID string, params *sitter.Node, src []byte, filePath string, declLine int, result *basetypes.ExtractionResult) {
+func (h *TSHandler) emitTSParamNodes(ownerID string, params *sitter.Node, src []byte, filePath string, declLine int, result *basetypes.ExtractionResult) {
 	if params == nil {
 		return
 	}
@@ -127,7 +127,7 @@ func emitTSParamNodes(ownerID string, params *sitter.Node, src []byte, filePath 
 }
 
 // emitTSReturnEdges 解析返回类型注解，为每个顶层类型发射 EdgeReturns
-func emitTSReturnEdges(ownerID, returnText, filePath string, line int, result *basetypes.ExtractionResult) {
+func (h *TSHandler) emitTSReturnEdges(ownerID, returnText, filePath string, line int, result *basetypes.ExtractionResult) {
 	if returnText == "" {
 		return
 	}
@@ -153,7 +153,7 @@ func emitTSReturnEdges(ownerID, returnText, filePath string, line int, result *b
 }
 
 // emitTSGenericParamNodes 发射泛型参数节点（KindGenericParam）+ EdgeMemberOf + EdgeTypedAs
-func emitTSGenericParamNodes(ownerID string, decl *sitter.Node, src []byte, filePath string, line int, result *basetypes.ExtractionResult) {
+func (h *TSHandler) emitTSGenericParamNodes(ownerID string, decl *sitter.Node, src []byte, filePath string, line int, result *basetypes.ExtractionResult) {
 	tparams := tsTypeParams(decl, src)
 	if len(tparams) == 0 {
 		return

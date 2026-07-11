@@ -23,7 +23,7 @@ func walkCSharpNodes(node *sitter.Node, fn func(*sitter.Node) bool) {
 // emitCSharpClosureNodes 遍历函数体中的 lambda_expression 和 anonymous_function，为每个闭包发射：
 //   - KindClosure 节点
 //   - EdgeMemberOf 指向外部函数
-func emitCSharpClosureNodes(ownerID string, ownerStartLine int, body *sitter.Node, src []byte, em *basetypes.NodeEmitter) {
+func (h *CSharpHandler) emitCSharpClosureNodes(ownerID string, ownerStartLine int, body *sitter.Node, src []byte, em *basetypes.NodeEmitter) {
 	filePath := em.FilePath
 	result := em.Result
 	if body == nil {
