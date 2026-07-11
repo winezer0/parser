@@ -88,7 +88,7 @@ func Register(worker interface{}) {
 	found := false
 	for _, e := range calls {
 		if e.Meta != nil {
-			if via, ok := e.Meta[basetypes.MetaVia].(string); ok && via == "temporal.register" {
+			if via, ok := e.Meta[basetypes.MetaVia].(string); ok && via == basetypes.ViaTemporalRegister {
 				found = true
 				break
 			}

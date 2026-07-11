@@ -171,7 +171,7 @@ func (h *GoHandler) emitGoSQLEvents(events []goSQLEvent, dialect string, callerL
 var goSQLRPCPattern = regexp.MustCompile(`\.rpc\s*\(\s*['"\x60]([A-Za-z_][\w]*)['"\x60]`)
 
 // goSQLCallsiteVia 标记 SQL callsite 来源
-const goSQLCallsiteVia = "sql.callsite"
+const goSQLCallsiteVia = basetypes.ViaSQLCallsite
 
 // emitGoSQLCallsiteEdges 扫描源码中的 SQL 函数调用站点（如 client.rpc('fn')），
 // 发射占位 EdgeCalls 到 UNRS::格式的 sqlfn::<name>，供后续索引阶段解析落地到 SQL 函数节点

@@ -1,5 +1,7 @@
 package basetypes
 
+const MetaVia = "via"
+
 // Via 常量，作为边元数据 basetypes.MetaVia 键的值，
 // 标识边的生成来源/推导途径。
 // 各语言提取器统一引用此处常量，避免魔法字符串。
@@ -9,9 +11,6 @@ const (
 
 	// ViaSQLCallsite SQL 调用点：边由静态 SQL 字符串解析触发
 	ViaSQLCallsite = "sql.callsite"
-
-	// ViaRNNative React Native 原生模块：边由 NativeModules 引用触发
-	ViaRNNative = "rn.native"
 
 	// ViaTemplateHandler 模板事件处理程序：边由 Vue/Svelte 模板事件绑定触发
 	ViaTemplateHandler = "template_handler"
@@ -25,6 +24,8 @@ const (
 	// ViaTemporalStart Temporal 工作流启动：边由 Temporal 工作流启动调用触发
 	ViaTemporalStart = "temporal.start"
 
+	ViaTemporalRegister = "temporal.register"
+
 	// ViaTemporalSignalSend Temporal 信号发送：边由 Temporal 信号发送触发
 	ViaTemporalSignalSend = "temporal.signal-send"
 
@@ -33,4 +34,15 @@ const (
 
 	// ViaGRPCStub gRPC 存根调用：边由 gRPC 客户端存根方法调用触发
 	ViaGRPCStub = "grpc.stub"
+
+	ViaQtSignal = "qt.signal"
+)
+
+const (
+	// ViaRNNative marks the JS→native placeholder call edge the JS/TS
+	// extractor emits (mirrors languages.rnNativeVia, kept as a literal
+	// so the resolver doesn't import the parser package).
+	ViaRNNative = "rn.native"
+	// ViaRNBridge marks a synthesized JS→native-implementation edge.
+	ViaRNBridge = "rn.bridge"
 )

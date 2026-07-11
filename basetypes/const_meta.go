@@ -208,5 +208,6 @@ const (
 	MetaFabricNative    = "fabric_native"    // Fabric原生标记
 
 	// 其他
-	MetaSourceAttr = "source_attr" // 来源属性
+	MetaSourceAttr = "source_attr"     // 来源属性
+	MetaNativeLang = "native_language" // React Native方法名
 )
