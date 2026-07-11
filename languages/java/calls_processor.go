@@ -46,7 +46,7 @@ func (h *JavaHandler) ProcessCalls(root *sitter.Node, src []byte, em *basetypes.
 			startToNode.ArgCount = c.argCount
 
 			meta := map[string]any{
-				basetypes.MetaVia:          "temporal.start",
+				basetypes.MetaVia:          basetypes.ViaTemporalStart,
 				basetypes.MetaTemporalKind: "workflow",
 				basetypes.MetaTemporalName: c.tempStartWorkflow,
 			}

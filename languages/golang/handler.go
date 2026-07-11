@@ -310,7 +310,7 @@ func (h *GoHandler) ProcessCalls(root *tsitter.Node, src []byte, em *basetypes.N
 				ArgCount: langutils.CountFieldNamedChildren(c.callNode, "arguments"),
 			}
 			edge := basetypes.MakeEdge(callerID, toNode, basetypes.EdgeCalls, em.FilePath, c.line)
-			edge.Meta = map[string]any{basetypes.MetaVia: "grpc.stub", basetypes.MetaGRPCService: svc, basetypes.MetaGRPCMethod: c.method}
+			edge.Meta = map[string]any{basetypes.MetaVia: basetypes.ViaGRPCStub, basetypes.MetaGRPCService: svc, basetypes.MetaGRPCMethod: c.method}
 			h.stampGoReturnUsage(edge, c, callerID, src, paramNamesByFunc)
 			em.AddEdgeObj(edge)
 			continue

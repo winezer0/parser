@@ -6,7 +6,7 @@ import (
 	"github.com/winezer0/parser/basetypes"
 )
 
-const SQLCallsiteVia = "sql.callsite"
+const SQLCallsiteVia = basetypes.ViaSQLCallsite
 
 var (
 	sqlRPCRe       = regexp.MustCompile(`\.rpc\s*\(\s*['"` + "`" + `]([A-Za-z_][\w]*)['"` + "`" + `]`)

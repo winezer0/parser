@@ -102,7 +102,7 @@ func (h *GoHandler) applyGoTemporalStartMeta(edge *basetypes.Edge, c goDeferredC
 	if edge.Meta == nil {
 		edge.Meta = make(map[string]any)
 	}
-	edge.Meta[basetypes.MetaVia] = "temporal.start"
+	edge.Meta[basetypes.MetaVia] = basetypes.ViaTemporalStart
 	edge.Meta[basetypes.MetaTemporalKind] = "workflow"
 	edge.Meta[basetypes.MetaTemporalName] = c.tempStartName
 }
