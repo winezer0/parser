@@ -4,6 +4,7 @@ import (
 	"strings"
 
 	"github.com/winezer0/parser/basetypes"
+	"github.com/winezer0/parser/languages/langutils"
 	"github.com/winezer0/parser/prequery"
 	"github.com/winezer0/parser/tsitter"
 	"github.com/winezer0/parser/tsitter/c"
@@ -58,6 +59,7 @@ func (h *CHandler) Grammar() *tsitter.Language { return c.GetLanguage() }
 // ExtractNodes 从 C 源文件中提取图节点和边
 // 接收 Pipeline 预创建的 emitter 和 context，自行控制 EachMatch 调度流程
 func (h *CHandler) ExtractNodes(root *tsitter.Node, src []byte, em *basetypes.NodeEmitter, ctx *basetypes.HandlerCtx) {
+	em.PkgName = langutils.DerivePackageName(em.FilePath, em.Language, root, src)
 	var calls []cDeferredCall
 	var fieldExprs []cDeferredFieldExpr
 

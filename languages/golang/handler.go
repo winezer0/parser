@@ -36,27 +36,21 @@ func NewGoHandler() *GoHandler {
 	}
 }
 
-// Init 实现 pipeline.Initializable 接口，通过统一配置入口接收初始化参数
-// 当前无外部调用者（SetConfig 未调用），保留供未来使用。
-// 支持的配置键：
-//   - "env_helpers": []string — 环境变量助手函数名白名单
-func (h *GoHandler) Init(config map[string]any) {
-	if config == nil {
+// SetEnvHelpers 设置环境变量助手函数名白名单。
+// 替代原先通过 pipeline.Initializable.Init 延迟注入的方式，
+// 直接在构造期完成配置，调用链路清晰。
+func (h *GoHandler) SetEnvHelpers(names []string) {
+	if len(names) == 0 {
+		h.envHelperExtra = nil
 		return
 	}
-	if names, ok := config["env_helpers"].([]string); ok {
-		if len(names) == 0 {
-			h.envHelperExtra = nil
-			return
+	m := make(map[string]bool, len(names))
+	for _, n := range names {
+		if n = strings.TrimSpace(n); n != "" {
+			m[strings.ToLower(n)] = true
 		}
-		m := make(map[string]bool, len(names))
-		for _, n := range names {
-			if n = strings.TrimSpace(n); n != "" {
-				m[strings.ToLower(n)] = true
-			}
-		}
-		h.envHelperExtra = m
 	}
+	h.envHelperExtra = m
 }
 
 func (h *GoHandler) Language() string { return basetypes.LanguageGo }

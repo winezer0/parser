@@ -65,9 +65,6 @@ func (h *PyHandler) ExtractNodes(root *tsitter.Node, src []byte, em *basetypes.N
 	}
 	annotationSeen := make(map[string]bool)
 
-	// 第 0 遍：复用 emitTopLevelVar 模式，确保顶层变量使用新的 emitter 上下文
-	_ = annotationSeen // 供 emitFunction 使用
-
 	prequery.EachMatch(h.qAll, root, src, func(m prequery.QueryResult) {
 		switch {
 		case m.Captures["func.def"] != nil:
