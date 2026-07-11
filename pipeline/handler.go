@@ -118,23 +118,13 @@ type FlagProcessor interface {
 	ProcessFlags(root *tsitter.Node, src []byte, em *basetypes.NodeEmitter, ctx *basetypes.HandlerCtx)
 }
 
-// Initializable 处理器初始化配置接口
-// Pipeline 在 ExtractNodes 前检测并调用 Init，用于传递语言无关的初始化配置
-// 替代各语言提取器上的硬编码 SetXxx 方法，统一配置入口。
-//
-// 当前状态：接口已定义、GoHandler 已实现 Init()，但 SetConfig 暂无外部调用者。
-// 保留供未来使用——当需要从外部注入配置到语言 handler 时（如扩展 env_helpers 白名单），
-// 调用 pipeline.SetConfig(config) 即可，无需为每个 handler 添加单独的 SetXxx 方法。
-type Initializable interface {
-	Init(config map[string]any)
-}
-
 // ExtractPipeline 提取流水线，统一入口
 // 自身实现 basetypes.Extractor 接口，可直接注册到 forest 调度层
+//
+// 各语言 handler 的初始化配置直接在各自的构造函数或 SetXxx 方法中完成，
+// 不走 pipeline 中转，避免配置路径延迟和隐式合约。
 type ExtractPipeline struct {
-	handler       NodeHandler
-	config        map[string]any  // 初始化配置，由 SetConfig 设置，Run 首次执行时传递给 Initializable handler
-	configApplied bool            // 确保 Init 只执行一次（Run 可能被多次调用）
+	handler NodeHandler
 }
 
 // NewExtractPipeline 创建提取流水线
@@ -142,26 +132,8 @@ func NewExtractPipeline(h NodeHandler) *ExtractPipeline {
 	return &ExtractPipeline{handler: h}
 }
 
-// SetConfig 设置初始化配置，在 Run 首次调用前执行。
-// 配置将在第一次 ExtractNodes 之前传递给实现了 Initializable 接口的 handler。
-// 当前无外部调用者，保留供未来扩展使用。
-func (p *ExtractPipeline) SetConfig(config map[string]any) {
-	p.config = config
-	p.configApplied = false
-}
-
 // Run 对单文件执行完整提取流程
 func (p *ExtractPipeline) Run(filePath string, src []byte) (*basetypes.ExtractionResult, error) {
-	// 第 0 步：初始化配置（可选接口，仅首次执行）
-	// 当前 config 始终为 nil（SetConfig 无外部调用者），此块处于休眠状态。
-	// 保留供未来使用：调用 SetConfig(config) 后，此处会将配置传递给实现了 Initializable 的 handler。
-	if !p.configApplied {
-		p.configApplied = true
-		if init, ok := p.handler.(Initializable); ok && p.config != nil {
-			init.Init(p.config)
-		}
-	}
-
 	// 第 1 步：语法解析（支持 GrammarRouter）
 	lang := p.handler.Grammar()
 	if gr, ok := p.handler.(GrammarRouter); ok {
