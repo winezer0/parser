@@ -46,7 +46,7 @@ type csFlowWalker struct {
 	emittedLocals  map[string]struct{}
 }
 
-func emitCSDataflow(root *sitter.Node, filePath string, src []byte, result *basetypes.ExtractionResult) {
+func (h *CSharpHandler) emitCSDataflow(root *sitter.Node, filePath string, src []byte, result *basetypes.ExtractionResult) {
 	if root == nil {
 		return
 	}

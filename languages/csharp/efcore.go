@@ -7,7 +7,7 @@ import (
 	sitter "github.com/winezer0/parser/tsitter"
 )
 
-func emitEFCoreEdges(root *sitter.Node, src []byte, filePath string, result *basetypes.ExtractionResult) {
+func (h *CSharpHandler) emitEFCoreEdges(root *sitter.Node, src []byte, filePath string, result *basetypes.ExtractionResult) {
 	hasEFCore := false
 
 	inspectCSharpNode(root, src, func(n *sitter.Node, _ []byte) {
@@ -31,11 +31,11 @@ func emitEFCoreEdges(root *sitter.Node, src []byte, filePath string, result *bas
 				return
 			}
 			if isDbContextClass(n, src) {
-				markDbContext(n, className, filePath, result)
-				emitDbSetProperties(n, src, filePath, className, result)
+				h.markDbContext(n, className, filePath, result)
+				h.emitDbSetProperties(n, src, filePath, className, result)
 			}
 			if isEntityModel(n, src, dbContextNames) {
-				markEntityModel(n, className, filePath, result)
+				h.markEntityModel(n, className, filePath, result)
 			}
 		}
 	})
@@ -86,7 +86,7 @@ func findBaseList(node *sitter.Node) *sitter.Node {
 	return baseList
 }
 
-func markDbContext(classNode *sitter.Node, className string, filePath string, result *basetypes.ExtractionResult) {
+func (h *CSharpHandler) markDbContext(classNode *sitter.Node, className string, filePath string, result *basetypes.ExtractionResult) {
 	for _, n := range result.Nodes {
 		if n.Name == className && n.Kind == basetypes.KindType {
 			if n.Meta == nil {
@@ -98,7 +98,7 @@ func markDbContext(classNode *sitter.Node, className string, filePath string, re
 	}
 }
 
-func emitDbSetProperties(classNode *sitter.Node, src []byte, filePath string, className string, result *basetypes.ExtractionResult) {
+func (h *CSharpHandler) emitDbSetProperties(classNode *sitter.Node, src []byte, filePath string, className string, result *basetypes.ExtractionResult) {
 	var body *sitter.Node
 	for i := 0; i < int(classNode.NamedChildCount()); i++ {
 		c := classNode.NamedChild(i)
@@ -184,7 +184,7 @@ func isEntityModel(classNode *sitter.Node, src []byte, dbContextNames map[string
 	return false
 }
 
-func markEntityModel(classNode *sitter.Node, className string, filePath string, result *basetypes.ExtractionResult) {
+func (h *CSharpHandler) markEntityModel(classNode *sitter.Node, className string, filePath string, result *basetypes.ExtractionResult) {
 	for _, n := range result.Nodes {
 		if n.Name == className && n.Kind == basetypes.KindType {
 			if n.Meta == nil {

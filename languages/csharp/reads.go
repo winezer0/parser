@@ -36,7 +36,7 @@ func buildCSharpFieldInfoIndex(result *basetypes.ExtractionResult) csharpFieldIn
 	return index
 }
 
-func emitCSharpReads(filePath string, src []byte, root *sitter.Node, result *basetypes.ExtractionResult, tenv typeEnv, aliases csharpAliasMap) {
+func (h *CSharpHandler) emitCSharpReads(filePath string, src []byte, root *sitter.Node, result *basetypes.ExtractionResult, tenv typeEnv, aliases csharpAliasMap) {
 	if root == nil {
 		return
 	}

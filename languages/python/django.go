@@ -16,7 +16,7 @@ type djangoRouteEvent struct {
 	line    int
 }
 
-func detectPyDjangoRoutes(root *sitter.Node, src []byte) []djangoRouteEvent {
+func (h *PyHandler) detectPyDjangoRoutes(root *sitter.Node, src []byte) []djangoRouteEvent {
 	var events []djangoRouteEvent
 	walkPyNodes(root, func(n *sitter.Node) bool {
 		if n.Type() != "call" {
@@ -47,7 +47,7 @@ func detectPyDjangoRoutes(root *sitter.Node, src []byte) []djangoRouteEvent {
 	return events
 }
 
-func emitPyDjangoRoutes(events []djangoRouteEvent, em *basetypes.NodeEmitter) {
+func (h *PyHandler) emitPyDjangoRoutes(events []djangoRouteEvent, em *basetypes.NodeEmitter) {
 	if len(events) == 0 {
 		return
 	}
@@ -86,7 +86,7 @@ func emitPyDjangoRoutes(events []djangoRouteEvent, em *basetypes.NodeEmitter) {
 	}
 }
 
-func minePyDjangoRoutes(root *sitter.Node, src []byte, em *basetypes.NodeEmitter) {
-	events := detectPyDjangoRoutes(root, src)
-	emitPyDjangoRoutes(events, em)
+func (h *PyHandler) minePyDjangoRoutes(root *sitter.Node, src []byte, em *basetypes.NodeEmitter) {
+	events := h.detectPyDjangoRoutes(root, src)
+	h.emitPyDjangoRoutes(events, em)
 }

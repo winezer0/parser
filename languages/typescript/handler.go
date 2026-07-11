@@ -97,7 +97,7 @@ func (h *TSHandler) ExtractNodes(root *tsitter.Node, src []byte, em *basetypes.N
 			def := m.Captures["class.def"]
 			if def.Node != nil && classID != "" {
 				classCarries = append(classCarries, classCarry{node: def.Node, id: classID, name: className})
-				emitTSAnnotationEdges(classDecorators(def.Node), classID, em, src, annotationSeen)
+				h.emitTSAnnotationEdges(classDecorators(def.Node), classID, em, src, annotationSeen)
 			}
 
 		case m.Captures["iface.def"] != nil:
@@ -118,7 +118,7 @@ func (h *TSHandler) ExtractNodes(root *tsitter.Node, src []byte, em *basetypes.N
 		case m.Captures["method.def"] != nil:
 			methodID := h.emitMethod(m, em, src)
 			if methodID != "" && m.Captures["method.def"].Node != nil {
-				emitTSMethodAnnotationEdges(m.Captures["method.def"].Node, methodID, em, src, annotationSeen)
+				h.emitTSMethodAnnotationEdges(m.Captures["method.def"].Node, methodID, em, src, annotationSeen)
 			}
 
 		case m.Captures["prop.def"] != nil:
@@ -173,7 +173,7 @@ func (h *TSHandler) ExtractNodes(root *tsitter.Node, src []byte, em *basetypes.N
 	})
 
 	for _, cc := range classCarries {
-		walkClassMembers(cc.node, src, cc.id, em, tenv)
+		h.walkClassMembers(cc.node, src, cc.id, em, tenv)
 	}
 
 	ctx.Set(tsCtxKey, &tsHandlerContext{
@@ -201,7 +201,7 @@ func (h *TSHandler) ProcessDataflow(root *tsitter.Node, src []byte, em *basetype
 		ctx.Imports[k] = v
 	}
 
-	emitTSDataflow(em, root, src)
+	h.emitTSDataflow(em, root, src)
 
 	langutils.ApplyFrameworkTemplatePasses(src, em.FilePath, em.FileID, basetypes.LanguageTypeScript, em.Result)
 
@@ -219,7 +219,7 @@ func (h *TSHandler) ProcessClosures(root *tsitter.Node, src []byte, em *basetype
 		}
 		body := tsFuncBody(n, root, src)
 		if body != nil {
-			emitTSClosureNodes(n.ID, n.StartLine, body, src, em)
+			h.emitTSClosureNodes(n.ID, n.StartLine, body, src, em)
 		}
 	}
 }
@@ -234,7 +234,7 @@ func (h *TSHandler) ProcessFramework(root *tsitter.Node, src []byte, em *basetyp
 
 	// ORM 模型检测（从 P0 classCarries 驱动）
 	for _, cc := range hc.classCarries {
-		detectTypeScriptORMModel(cc.node, src, cc.id, cc.name, em.FilePath, em.Result)
+		h.detectTypeScriptORMModel(cc.node, src, cc.id, cc.name, em.FilePath, em.Result)
 	}
 
 	// JSX 渲染边发射
@@ -247,7 +247,7 @@ func (h *TSHandler) ProcessFramework(root *tsitter.Node, src []byte, em *basetyp
 		}
 		body := tsFuncBody(n, root, src)
 		if body != nil {
-			emitJSXRenderEdges(n.ID, body, src, em)
+			h.emitJSXRenderEdges(n.ID, body, src, em)
 		}
 	}
 }

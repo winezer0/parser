@@ -17,7 +17,7 @@ var aspnetRouteAttrs = map[string]string{
 	"HttpOptions": "OPTIONS",
 }
 
-func emitAspNetEdges(root *sitter.Node, src []byte, filePath string, result *basetypes.ExtractionResult) {
+func (h *CSharpHandler) emitAspNetEdges(root *sitter.Node, src []byte, filePath string, result *basetypes.ExtractionResult) {
 	hasAspNet := false
 
 	inspectCSharpNode(root, src, func(n *sitter.Node, _ []byte) {
@@ -42,15 +42,15 @@ func emitAspNetEdges(root *sitter.Node, src []byte, filePath string, result *bas
 			}
 			switch parent.Type() {
 			case "class_declaration":
-				emitAspNetControllerAttr(n, parent, src, filePath, result)
+				h.emitAspNetControllerAttr(n, parent, src, filePath, result)
 			case "method_declaration":
-				emitAspNetActionAttr(n, parent, src, filePath, result, funcRanges)
+				h.emitAspNetActionAttr(n, parent, src, filePath, result, funcRanges)
 			}
 		}
 	})
 }
 
-func emitAspNetControllerAttr(attrList *sitter.Node, classNode *sitter.Node, src []byte, filePath string, result *basetypes.ExtractionResult) {
+func (h *CSharpHandler) emitAspNetControllerAttr(attrList *sitter.Node, classNode *sitter.Node, src []byte, filePath string, result *basetypes.ExtractionResult) {
 	className := extractCSharpClassName(classNode, src)
 	if className == "" {
 		return
@@ -84,7 +84,7 @@ func emitAspNetControllerAttr(attrList *sitter.Node, classNode *sitter.Node, src
 	}
 }
 
-func emitAspNetActionAttr(attrList *sitter.Node, methodNode *sitter.Node, src []byte, filePath string, result *basetypes.ExtractionResult, funcRanges []funcRange) {
+func (h *CSharpHandler) emitAspNetActionAttr(attrList *sitter.Node, methodNode *sitter.Node, src []byte, filePath string, result *basetypes.ExtractionResult, funcRanges []funcRange) {
 	methodName := extractCSharpMethodName(methodNode, src)
 	if methodName == "" {
 		return

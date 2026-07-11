@@ -39,7 +39,7 @@ func captureCSharpIndexer(m prequery.QueryResult, src []byte) csharpIndexerDecl 
 	return csharpIndexerDecl{typeName: typeName, line: line}
 }
 
-func emitCSharpEvents(filePath string, result *basetypes.ExtractionResult, events []csharpEventDecl) {
+func (h *CSharpHandler) emitCSharpEvents(filePath string, result *basetypes.ExtractionResult, events []csharpEventDecl) {
 	if len(events) == 0 {
 		return
 	}
@@ -83,7 +83,7 @@ func emitCSharpEvents(filePath string, result *basetypes.ExtractionResult, event
 	}
 }
 
-func emitCSharpIndexers(filePath string, result *basetypes.ExtractionResult, indexers []csharpIndexerDecl) {
+func (h *CSharpHandler) emitCSharpIndexers(filePath string, result *basetypes.ExtractionResult, indexers []csharpIndexerDecl) {
 	if len(indexers) == 0 {
 		return
 	}

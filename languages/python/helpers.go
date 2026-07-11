@@ -60,7 +60,7 @@ func isPythonBuiltin(name string) bool {
 }
 
 // detectPythonORMModel 检测 ORM 模型类并生成 EdgeModelsTable 边
-func detectPythonORMModel(
+func (h *PyHandler) detectPythonORMModel(
 	classNode *sitter.Node, src []byte, filePath, classID string,
 	result *basetypes.ExtractionResult,
 ) {

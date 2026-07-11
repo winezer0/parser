@@ -11,7 +11,7 @@ import (
 // --- ORM 检测逻辑 ---
 
 // detectTypeScriptORMModel 检测 TypeORM 实体模型
-func detectTypeScriptORMModel(classNode *sitter.Node, src []byte, classID string, className, filePath string, result *basetypes.ExtractionResult) {
+func (h *TSHandler) detectTypeScriptORMModel(classNode *sitter.Node, src []byte, classID string, className, filePath string, result *basetypes.ExtractionResult) {
 	if classNode == nil {
 		return
 	}

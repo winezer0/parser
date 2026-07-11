@@ -39,14 +39,14 @@ type tsFlowWalker struct {
 	emittedLocals  map[string]struct{}
 }
 
-func emitTSDataflow(em *basetypes.NodeEmitter, root *sitter.Node, src []byte) {
+func (h *TSHandler) emitTSDataflow(em *basetypes.NodeEmitter, root *sitter.Node, src []byte) {
 	filePath := em.FilePath
 	result := em.Result
 	if root == nil {
 		return
 	}
 	funcRanges := buildFuncRanges(result)
-	fieldIndex := buildTSFieldInfoIndex(result)
+	fieldIndex := h.buildTSFieldInfoIndex(result)
 	walkTSFunctions(root, funcRanges, func(fn *sitter.Node, ownerID string) {
 		body := fn.ChildByFieldName("body")
 		if body == nil {

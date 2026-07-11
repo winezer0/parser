@@ -72,30 +72,30 @@ func (h *PyHandler) ExtractNodes(root *tsitter.Node, src []byte, em *basetypes.N
 		switch {
 		case m.Captures["func.def"] != nil:
 			funcNode := m.Captures["func.def"].Node
-			callerID := emitFunction(funcNode, src, em, annotationSeen)
+			callerID := h.emitFunction(funcNode, src, em, annotationSeen)
 			if callerID != "" {
-				emitPyThrowsEdges(funcNode, em, callerID, src)
+				h.emitPyThrowsEdges(funcNode, em, callerID, src)
 			}
 
 		case m.Captures["class.def"] != nil:
 			classNode := m.Captures["class.def"].Node
-			classID := emitClass(classNode, src, em, annotationSeen)
+			classID := h.emitClass(classNode, src, em, annotationSeen)
 			if classID != "" {
 				hc.classes = append(hc.classes, pyDeferredClass{classNode: classNode, classID: classID})
 			}
 
 		case m.Captures["import.def"] != nil:
-			emitImport(m.Captures["import.def"].Node, src, em, hc.imports)
+			h.emitImport(m.Captures["import.def"].Node, src, em, hc.imports)
 
 		case m.Captures["importfrom.def"] != nil:
-			emitImportFrom(m.Captures["importfrom.def"].Node, src, em, hc.imports)
+			h.emitImportFrom(m.Captures["importfrom.def"].Node, src, em, hc.imports)
 
 		case m.Captures["importfrom_rel.def"] != nil:
 			var relNode *tsitter.Node
 			if relCap := m.Captures["importfrom.rel"]; relCap != nil {
 				relNode = relCap.Node
 			}
-			emitImportFromRelative(m.Captures["importfrom_rel.def"].Node, relNode, src, em, hc.imports)
+			h.emitImportFromRelative(m.Captures["importfrom_rel.def"].Node, relNode, src, em, hc.imports)
 
 		case m.Captures["callattr.expr"] != nil:
 			hc.calls = append(hc.calls, pyDeferredCall{
@@ -147,7 +147,7 @@ func (h *PyHandler) ExtractNodes(root *tsitter.Node, src []byte, em *basetypes.N
 			}
 
 		case m.Captures["var.def"] != nil:
-			emitTopLevelVar(m.Captures["var.def"].Node, src, em)
+			h.emitTopLevelVar(m.Captures["var.def"].Node, src, em)
 		}
 	})
 
@@ -160,9 +160,9 @@ func (h *PyHandler) ProcessDataflow(root *tsitter.Node, src []byte, em *basetype
 	if !ok {
 		return
 	}
-	emitPyDataflow(em, root, src)
-	emitPythonReads(em, src, root, hc.tenv)
-	emitPythonWrites(em, src, root, hc.tenv)
+	h.emitPyDataflow(em, root, src)
+	h.emitPythonReads(em, src, root, hc.tenv)
+	h.emitPythonWrites(em, src, root, hc.tenv)
 	langutils.CaptureFnValueCandidates(em.Result, root, em.FilePath, src)
 	langutils.CaptureValueRefCandidates(em.Result, root, em.FilePath, src)
 	langutils.MaybeEnrichDatabricks(em.FilePath, em.FilePath, src, em.Result)
@@ -179,7 +179,7 @@ func (h *PyHandler) ProcessClosures(root *tsitter.Node, src []byte, em *basetype
 		}
 		body := pyFuncBody(n, root, src)
 		if body != nil {
-			emitPyClosureNodes(n.ID, n.StartLine, body, src, em.FilePath, em.Result)
+			h.emitPyClosureNodes(n.ID, n.StartLine, body, src, em.FilePath, em.Result)
 		}
 	}
 }
@@ -188,16 +188,16 @@ func (h *PyHandler) ProcessClosures(root *tsitter.Node, src []byte, em *basetype
 func (h *PyHandler) ProcessFramework(root *tsitter.Node, src []byte, em *basetypes.NodeEmitter, ctx *basetypes.HandlerCtx) {
 	hc, ok := basetypes.GetTyped[pyHandlerContext](ctx, pyCtxKey)
 	if !ok {
-		minePyCeleryTasks(root, src, em)
+		h.minePyCeleryTasks(root, src, em)
 		return
 	}
 
 	// Celery 任务检测
-	minePyCeleryTasks(root, src, em)
+	h.minePyCeleryTasks(root, src, em)
 
 	// ORM 模型检测：遍历 P0 阶段收集的类定义
 	for _, dc := range hc.classes {
-		detectPythonORMModel(dc.classNode, src, em.FilePath, dc.classID, em.Result)
+		h.detectPythonORMModel(dc.classNode, src, em.FilePath, dc.classID, em.Result)
 	}
 
 	// PubSub 检测：遍历 P0 阶段收集的调用表达式
@@ -211,6 +211,6 @@ func (h *PyHandler) ProcessFramework(root *tsitter.Node, src []byte, em *basetyp
 		if callerID == "" {
 			continue
 		}
-		detectPyPubsubCall(c.expr, c.name, c.src, em.FilePath, c.line, em.Result, callerID, importPaths)
+		h.detectPyPubsubCall(c.expr, c.name, c.src, em.FilePath, c.line, em.Result, callerID, importPaths)
 	}
 }

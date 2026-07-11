@@ -152,17 +152,17 @@ func (h *CSharpHandler) ProcessDataflow(root *tsitter.Node, src []byte, em *base
 	if !ok {
 		return
 	}
-	emitCSDataflow(root, em.FilePath, src, em.Result)
-	emitCSharpReads(em.FilePath, src, root, em.Result, hc.tenv, hc.aliases)
-	emitCSharpWrites(em.FilePath, src, root, em.Result, hc.tenv, hc.aliases)
-	emitCSharpEvents(em.FilePath, em.Result, hc.events)
-	emitCSharpIndexers(em.FilePath, em.Result, hc.indexers)
+	h.emitCSDataflow(root, em.FilePath, src, em.Result)
+	h.emitCSharpReads(em.FilePath, src, root, em.Result, hc.tenv, hc.aliases)
+	h.emitCSharpWrites(em.FilePath, src, root, em.Result, hc.tenv, hc.aliases)
+	h.emitCSharpEvents(em.FilePath, em.Result, hc.events)
+	h.emitCSharpIndexers(em.FilePath, em.Result, hc.indexers)
 }
 
 // ProcessFramework 发射 C# 框架语义边（AspNet/EFCore）
 func (h *CSharpHandler) ProcessFramework(root *tsitter.Node, src []byte, em *basetypes.NodeEmitter, ctx *basetypes.HandlerCtx) {
-	emitAspNetEdges(root, src, em.FilePath, em.Result)
-	emitEFCoreEdges(root, src, em.FilePath, em.Result)
+	h.emitAspNetEdges(root, src, em.FilePath, em.Result)
+	h.emitEFCoreEdges(root, src, em.FilePath, em.Result)
 }
 
 // ProcessClosures 发射 C# 闭包节点（lambda_expression → KindClosure）
@@ -173,7 +173,7 @@ func (h *CSharpHandler) ProcessClosures(root *tsitter.Node, src []byte, em *base
 		if body == nil {
 			continue
 		}
-		emitCSharpClosureNodes(fr.ID, fr.StartLine, body, src, em)
+		h.emitCSharpClosureNodes(fr.ID, fr.StartLine, body, src, em)
 	}
 }
 

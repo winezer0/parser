@@ -6,7 +6,7 @@ import (
 	sitter "github.com/winezer0/parser/tsitter"
 )
 
-func emitFunction(
+func (h *PyHandler) emitFunction(
 	defNode *sitter.Node, src []byte,
 	em *basetypes.NodeEmitter,
 	annotationSeen map[string]bool,
@@ -24,14 +24,14 @@ func emitFunction(
 
 	className, classLine := pyDirectClassParent(defNode, src)
 	if className != "" {
-		return emitMethodNode(name, className, classLine, doc, visibility,
+		return h.emitMethodNode(name, className, classLine, doc, visibility,
 			startLine, endLine, defNode, src, em, annotationSeen)
 	}
-	return emitFunctionNode(name, doc, visibility,
+	return h.emitFunctionNode(name, doc, visibility,
 		startLine, endLine, defNode, src, em, annotationSeen)
 }
 
-func emitMethodNode(
+func (h *PyHandler) emitMethodNode(
 	name, className string, classLine int, doc, visibility string,
 	startLine, endLine int,
 	defNode *sitter.Node, src []byte,
@@ -63,15 +63,15 @@ func emitMethodNode(
 	id := em.AddNodeAndDefines(basetypes.KindMethod, name, startLine, int(defNode.StartPoint().Column), endLine, int(defNode.EndPoint().Column), className, meta, langutils.CountFieldNamedChildren(defNode, "parameters"))
 	typeID := basetypes.BuildNodeID(em.FilePath, classLine, 0, basetypes.KindType, className, em.PkgName, "", nil)
 	em.AddMemberOfEdge(id, typeID, startLine)
-	emitPyAnnotationEdges(defNode, id, em.FilePath, startLine, src, em.Result, annotationSeen)
-	emitPyFunctionShape(id, defNode, src, em.FilePath, startLine, em.Result)
+	h.emitPyAnnotationEdges(defNode, id, em.FilePath, startLine, src, em.Result, annotationSeen)
+	h.emitPyFunctionShape(id, defNode, src, em.FilePath, startLine, em.Result)
 	if body != nil {
-		emitPyAsyncSpawns(id, body, src, em.FilePath, em.Result)
+		h.emitPyAsyncSpawns(id, body, src, em.FilePath, em.Result)
 	}
 	return id
 }
 
-func emitFunctionNode(
+func (h *PyHandler) emitFunctionNode(
 	name, doc, visibility string,
 	startLine, endLine int,
 	defNode *sitter.Node, src []byte,
@@ -103,16 +103,16 @@ func emitFunctionNode(
 		}
 	}
 	id := em.AddNodeAndDefines(basetypes.KindFunction, name, startLine, int(defNode.StartPoint().Column), endLine, int(defNode.EndPoint().Column), "", meta, langutils.CountFieldNamedChildren(defNode, "parameters"))
-	emitPyAnnotationEdges(defNode, id, em.FilePath, startLine, src, em.Result, annotationSeen)
-	emitPyFunctionShape(id, defNode, src, em.FilePath, startLine, em.Result)
+	h.emitPyAnnotationEdges(defNode, id, em.FilePath, startLine, src, em.Result, annotationSeen)
+	h.emitPyFunctionShape(id, defNode, src, em.FilePath, startLine, em.Result)
 	if body != nil {
-		emitPyAsyncSpawns(id, body, src, em.FilePath, em.Result)
+		h.emitPyAsyncSpawns(id, body, src, em.FilePath, em.Result)
 	}
 	return id
 }
 
 // emitClass 发射类定义节点，返回类节点 ID；重复或无效时返回空字符串
-func emitClass(
+func (h *PyHandler) emitClass(
 	classNode *sitter.Node, src []byte,
 	em *basetypes.NodeEmitter,
 	annotationSeen map[string]bool,
@@ -126,7 +126,7 @@ func emitClass(
 	endLine := int(classNode.EndPoint().Row) + 1
 	if !em.TryAdd(em.DupeKey(name)) {
 		id := basetypes.BuildNodeID(em.FilePath, startLine, 0, basetypes.KindType, name, em.PkgName, "", nil)
-		emitPyAnnotationEdges(classNode, id, em.FilePath, startLine, src, em.Result, annotationSeen)
+		h.emitPyAnnotationEdges(classNode, id, em.FilePath, startLine, src, em.Result, annotationSeen)
 		return ""
 	}
 	meta := map[string]any{basetypes.MetaVisibility: langutils.VisibilityByUnderscore(name)}
@@ -134,13 +134,13 @@ func emitClass(
 		meta[basetypes.MetaDoc] = doc
 	}
 	id := em.AddNodeAndDefines(basetypes.KindType, name, startLine, int(classNode.StartPoint().Column), endLine, int(classNode.EndPoint().Column), "", meta, nil)
-	emitPyExtendsEdges(classNode, src, em.FilePath, id, em.Result)
-	emitPyAnnotationEdges(classNode, id, em.FilePath, startLine, src, em.Result, annotationSeen)
-	emitPyGenericParamNodes(id, classNode, src, em.FilePath, startLine, em.Result)
+	h.emitPyExtendsEdges(classNode, src, em.FilePath, id, em.Result)
+	h.emitPyAnnotationEdges(classNode, id, em.FilePath, startLine, src, em.Result, annotationSeen)
+	h.emitPyGenericParamNodes(id, classNode, src, em.FilePath, startLine, em.Result)
 	return id
 }
 
-func emitTopLevelVar(
+func (h *PyHandler) emitTopLevelVar(
 	varNode *sitter.Node, src []byte,
 	em *basetypes.NodeEmitter,
 ) {

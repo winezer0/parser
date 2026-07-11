@@ -10,7 +10,7 @@ import (
 // --- 边生成逻辑 ---
 
 // emitTSClassHeritage 发射类继承边
-func emitTSClassHeritage(classNode *sitter.Node, src []byte, filePath string, classID string, result *basetypes.ExtractionResult) {
+func (h *TSHandler) emitTSClassHeritage(classNode *sitter.Node, src []byte, filePath string, classID string, result *basetypes.ExtractionResult) {
 	if classNode == nil {
 		return
 	}
@@ -21,13 +21,13 @@ func emitTSClassHeritage(classNode *sitter.Node, src []byte, filePath string, cl
 		}
 		switch child.Type() {
 		case "class_heritage", "extends_type_clause", "implements_type_clause":
-			emitTSHeritageClause(child, src, filePath, classID, result)
+			h.emitTSHeritageClause(child, src, filePath, classID, result)
 		}
 	}
 }
 
 // emitTSInterfaceHeritage 发射接口继承边
-func emitTSInterfaceHeritage(interfaceNode *sitter.Node, src []byte, filePath string, interfaceID string, result *basetypes.ExtractionResult) {
+func (h *TSHandler) emitTSInterfaceHeritage(interfaceNode *sitter.Node, src []byte, filePath string, interfaceID string, result *basetypes.ExtractionResult) {
 	if interfaceNode == nil {
 		return
 	}
@@ -38,7 +38,7 @@ func emitTSInterfaceHeritage(interfaceNode *sitter.Node, src []byte, filePath st
 			continue
 		}
 		if child.Type() == "extends_clause" || child.Type() == "extends_type_clause" {
-			emitTSClauseTargets(child.Content(src), basetypes.EdgeExtends, filePath, interfaceID, int(child.StartPoint().Row)+1, result)
+			h.emitTSClauseTargets(child.Content(src), basetypes.EdgeExtends, filePath, interfaceID, int(child.StartPoint().Row)+1, result)
 			return
 		}
 	}
@@ -53,13 +53,13 @@ func emitTSInterfaceHeritage(interfaceNode *sitter.Node, src []byte, filePath st
 		clause = strings.TrimSpace(clause)
 		if clause != "" {
 			line := int(interfaceNode.StartPoint().Row) + 1
-			emitTSClauseTargets(clause, basetypes.EdgeExtends, filePath, interfaceID, line, result)
+			h.emitTSClauseTargets(clause, basetypes.EdgeExtends, filePath, interfaceID, line, result)
 		}
 	}
 }
 
 // emitTSHeritageClause 发射遗产子句边
-func emitTSHeritageClause(heritage *sitter.Node, src []byte, filePath string, fromID string, result *basetypes.ExtractionResult) {
+func (h *TSHandler) emitTSHeritageClause(heritage *sitter.Node, src []byte, filePath string, fromID string, result *basetypes.ExtractionResult) {
 	if heritage == nil {
 		return
 	}
@@ -70,8 +70,8 @@ func emitTSHeritageClause(heritage *sitter.Node, src []byte, filePath string, fr
 	line := int(heritage.StartPoint().Row) + 1
 
 	if idx := strings.Index(text, " implements "); idx >= 0 {
-		emitTSClauseTargets(text[:idx], basetypes.EdgeExtends, filePath, fromID, line, result)
-		emitTSClauseTargets(text[idx+1:], basetypes.EdgeImplements, filePath, fromID, line, result)
+		h.emitTSClauseTargets(text[:idx], basetypes.EdgeExtends, filePath, fromID, line, result)
+		h.emitTSClauseTargets(text[idx+1:], basetypes.EdgeImplements, filePath, fromID, line, result)
 		return
 	}
 
@@ -79,11 +79,11 @@ func emitTSHeritageClause(heritage *sitter.Node, src []byte, filePath string, fr
 	if strings.HasPrefix(text, "implements ") || heritage.Type() == "implements_type_clause" {
 		kind = basetypes.EdgeImplements
 	}
-	emitTSClauseTargets(text, kind, filePath, fromID, line, result)
+	h.emitTSClauseTargets(text, kind, filePath, fromID, line, result)
 }
 
 // emitTSClauseTargets 发射子句目标边
-func emitTSClauseTargets(clause string, kind basetypes.EdgeKind, filePath string, fromID string, line int, result *basetypes.ExtractionResult) {
+func (h *TSHandler) emitTSClauseTargets(clause string, kind basetypes.EdgeKind, filePath string, fromID string, line int, result *basetypes.ExtractionResult) {
 	clause = strings.TrimSpace(clause)
 	clause = strings.TrimPrefix(clause, "extends ")
 	clause = strings.TrimPrefix(clause, "implements ")
@@ -122,7 +122,7 @@ func tsHeritageTargetNameFromText(raw string) string {
 
 // emitTSMethodAnnotationEdges 发射方法级别的装饰器注解边
 // 在 class_body 中查找方法节点前面的 decorator 节点
-func emitTSMethodAnnotationEdges(methodNode *sitter.Node, ownerID string, em *basetypes.NodeEmitter, src []byte, seen map[string]bool) {
+func (h *TSHandler) emitTSMethodAnnotationEdges(methodNode *sitter.Node, ownerID string, em *basetypes.NodeEmitter, src []byte, seen map[string]bool) {
 	if methodNode == nil {
 		return
 	}
@@ -179,7 +179,7 @@ func emitTSMethodAnnotationEdges(methodNode *sitter.Node, ownerID string, em *ba
 }
 
 // emitTSAnnotationEdges 发射注解边
-func emitTSAnnotationEdges(decorators []*sitter.Node, ownerID string, em *basetypes.NodeEmitter, src []byte, seen map[string]bool) {
+func (h *TSHandler) emitTSAnnotationEdges(decorators []*sitter.Node, ownerID string, em *basetypes.NodeEmitter, src []byte, seen map[string]bool) {
 	filePath := em.FilePath
 	result := em.Result
 	for _, dec := range decorators {

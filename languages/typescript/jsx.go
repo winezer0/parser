@@ -11,7 +11,7 @@ import (
 // --- JSX 渲染边逻辑 ---
 
 // emitJSXRenderEdges 发射 JSX 渲染边
-func emitJSXRenderEdges(parentID string, body *sitter.Node, src []byte, em *basetypes.NodeEmitter) {
+func (h *TSHandler) emitJSXRenderEdges(parentID string, body *sitter.Node, src []byte, em *basetypes.NodeEmitter) {
 	filePath := em.FilePath
 	result := em.Result
 	if body == nil || parentID == "" {

@@ -20,7 +20,7 @@ type pyDeferredCall struct {
 	argCount  *int
 }
 
-func resolveCallEdges(
+func (h *PyHandler) resolveCallEdges(
 	calls []pyDeferredCall, em *basetypes.NodeEmitter,
 	imports map[string]string, tenv typeEnv,
 ) {
@@ -34,16 +34,16 @@ func resolveCallEdges(
 		}
 		switch {
 		case c.isDynamic:
-			resolveDynamicCall(callerID, c, filePath, result)
+			h.resolveDynamicCall(callerID, c, filePath, result)
 		case c.isAttr:
-			resolveAttrCall(callerID, c, filePath, imports, tenv, result)
+			h.resolveAttrCall(callerID, c, filePath, imports, tenv, result)
 		default:
-			resolvePlainCall(callerID, c, filePath, imports, result)
+			h.resolvePlainCall(callerID, c, filePath, imports, result)
 		}
 	}
 }
 
-func resolveDynamicCall(
+func (h *PyHandler) resolveDynamicCall(
 	callerID string, c pyDeferredCall, filePath string,
 	result *basetypes.ExtractionResult,
 ) {
@@ -59,7 +59,7 @@ func resolveDynamicCall(
 	result.AddEdge(edge)
 }
 
-func resolveAttrCall(
+func (h *PyHandler) resolveAttrCall(
 	callerID string, c pyDeferredCall, filePath string,
 	imports map[string]string, tenv typeEnv,
 	result *basetypes.ExtractionResult,
@@ -70,7 +70,7 @@ func resolveAttrCall(
 		toNode.ArgCount = c.argCount
 		edge := basetypes.MakeEdge(callerID, toNode, basetypes.EdgeCalls, filePath, c.line)
 		edge.Origin = basetypes.OriginASTResolved
-		stampPyReturnUsage(edge, c.expr, c.src)
+		h.stampPyReturnUsage(edge, c.expr, c.src)
 		result.AddEdge(edge)
 		return
 	}
@@ -89,11 +89,11 @@ func resolveAttrCall(
 		}
 		edge.Meta[basetypes.MetaChainType] = chainType
 	}
-	stampPyReturnUsage(edge, c.expr, c.src)
+	h.stampPyReturnUsage(edge, c.expr, c.src)
 	result.AddEdge(edge)
 }
 
-func resolvePlainCall(
+func (h *PyHandler) resolvePlainCall(
 	callerID string, c pyDeferredCall, filePath string,
 	imports map[string]string,
 	result *basetypes.ExtractionResult,
@@ -104,10 +104,10 @@ func resolvePlainCall(
 		toNode.ArgCount = c.argCount
 		edge := basetypes.MakeEdge(callerID, toNode, basetypes.EdgeCalls, filePath, c.line)
 		edge.Origin = basetypes.OriginASTResolved
-		stampPyReturnUsage(edge, c.expr, c.src)
+		h.stampPyReturnUsage(edge, c.expr, c.src)
 		result.AddEdge(edge)
 		if c.name == "Depends" {
-			emitFastAPIDependsEdge(callerID, c, filePath, result)
+			h.emitFastAPIDependsEdge(callerID, c, filePath, result)
 		}
 		return
 	}
@@ -115,14 +115,14 @@ func resolvePlainCall(
 	toNode.ArgCount = c.argCount
 	edge := basetypes.MakeEdge(callerID, toNode, basetypes.EdgeCalls, filePath, c.line)
 	edge.Origin = basetypes.OriginASTInferred
-	stampPyReturnUsage(edge, c.expr, c.src)
+	h.stampPyReturnUsage(edge, c.expr, c.src)
 	result.AddEdge(edge)
 	if c.name == "Depends" {
-		emitFastAPIDependsEdge(callerID, c, filePath, result)
+		h.emitFastAPIDependsEdge(callerID, c, filePath, result)
 	}
 }
 
-func emitFastAPIDependsEdge(
+func (h *PyHandler) emitFastAPIDependsEdge(
 	callerID string, c pyDeferredCall, filePath string,
 	result *basetypes.ExtractionResult,
 ) {
@@ -169,7 +169,7 @@ func pyFirstIdentifierArg(callNode *sitter.Node, src []byte) string {
 	return ""
 }
 
-func stampPyReturnUsage(edge *basetypes.Edge, callNode *sitter.Node, src []byte) {
+func (h *PyHandler) stampPyReturnUsage(edge *basetypes.Edge, callNode *sitter.Node, src []byte) {
 	if edge == nil || callNode == nil {
 		return
 	}
@@ -177,7 +177,7 @@ func stampPyReturnUsage(edge *basetypes.Edge, callNode *sitter.Node, src []byte)
 	langutils.StampReturnUsage(edge, usage)
 }
 
-func emitPyExtendsEdges(
+func (h *PyHandler) emitPyExtendsEdges(
 	classNode *sitter.Node, src []byte, filePath, classID string,
 	result *basetypes.ExtractionResult,
 ) {
@@ -235,7 +235,7 @@ func extractSuperclassName(child *sitter.Node, src []byte) string {
 	return ""
 }
 
-func emitPyAnnotationEdges(
+func (h *PyHandler) emitPyAnnotationEdges(
 	defNode *sitter.Node, fromID, filePath string, line int,
 	src []byte, result *basetypes.ExtractionResult,
 	seen map[string]bool,
@@ -284,7 +284,7 @@ func pyDecoratorNameAndArgs(dec *sitter.Node, src []byte) (name, args string) {
 	return name, args
 }
 
-func emitPyThrowsEdges(
+func (h *PyHandler) emitPyThrowsEdges(
 	funcNode *sitter.Node, em *basetypes.NodeEmitter, callerID string, src []byte,
 ) {
 	filePath := em.FilePath

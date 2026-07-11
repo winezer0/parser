@@ -11,7 +11,7 @@ import (
 //   - KindClosure 节点（含 is_closure meta）
 //   - EdgeMemberOf 指向外部函数
 //   - EdgeCaptures 捕获的外部变量
-func emitTSClosureNodes(ownerID string, ownerStartLine int, body *sitter.Node, src []byte, em *basetypes.NodeEmitter) {
+func (h *TSHandler) emitTSClosureNodes(ownerID string, ownerStartLine int, body *sitter.Node, src []byte, em *basetypes.NodeEmitter) {
 	filePath := em.FilePath
 	result := em.Result
 	if body == nil {
@@ -54,13 +54,13 @@ func emitTSClosureNodes(ownerID string, ownerStartLine int, body *sitter.Node, s
 			Origin:     basetypes.OriginASTResolved,
 		}
 		result.AddEdge(edge)
-		emitTSClosureCaptures(closureID, n, src, filePath, result)
+		h.emitTSClosureCaptures(closureID, n, src, filePath, result)
 		return false
 	})
 }
 
 // emitTSClosureCaptures 检测闭包中的自由变量并发射 EdgeCaptures
-func emitTSClosureCaptures(closureID string, arrowFn *sitter.Node, src []byte, filePath string, result *basetypes.ExtractionResult) {
+func (h *TSHandler) emitTSClosureCaptures(closureID string, arrowFn *sitter.Node, src []byte, filePath string, result *basetypes.ExtractionResult) {
 	if arrowFn == nil {
 		return
 	}
