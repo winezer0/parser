@@ -23,7 +23,7 @@ func (h *KtHandler) emitKotlinFunctionShapeSubGraph(ownerID string, declNode *si
 	}
 	pos := 0
 	for _, name := range params {
-		paramID := basetypes.MakeToNodePARAM(name, pos).ToNodeID()
+		paramID := basetypes.MakeToNodePARAM(name, pos, filePath, declLine).ToNodeID()
 		startLine := declLine
 		paramNode := &basetypes.Node{
 			ID:        paramID,

@@ -143,10 +143,7 @@ func (t ToNode) EncodeToNode() string {
 	if t.PosIndex > 0 {
 		fmt.Fprintf(&b, "::[PosIndex:%d]", t.PosIndex)
 	}
-	if t.ScopeStart > 0 {
-		fmt.Fprintf(&b, "::[ScopeStart:%d]", t.ScopeStart)
-	}
-	if t.ArgCount != nil {
+if t.ArgCount != nil {
 		fmt.Fprintf(&b, "::[ArgCount:%d]", *t.ArgCount)
 	}
 	if t.Alias != "" {

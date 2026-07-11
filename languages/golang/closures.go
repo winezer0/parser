@@ -14,25 +14,17 @@ import (
 //   - EdgeCaptures 捕获的外部变量
 //
 // imports 用于过滤包名，避免将 fmt 等包引用误认为捕获变量
-func (h *GoHandler) emitGoClosureNodes(ownerID string, ownerStartLine int, body *sitter.Node, src []byte, em *basetypes.NodeEmitter, imports map[string]string) {
+func (h *GoHandler) emitGoClosureNodes(ownerID string, ownerName string, ownerStartLine int, body *sitter.Node, src []byte, em *basetypes.NodeEmitter, imports map[string]string) {
 	if body == nil {
 		return
 	}
-	idx := 0
 	walkGoNodes(body, func(n *sitter.Node) bool {
 		if n.Type() != "func_literal" {
 			return true
 		}
 		startLine := int(n.StartPoint().Row) + 1
-		offset := startLine
-		if ownerStartLine > 0 {
-			offset = startLine - ownerStartLine + 1
-		}
-		closureID := string(ownerID) + "#closure@+" + strconv.Itoa(offset)
-		if idx > 0 {
-			closureID += "#" + strconv.Itoa(idx)
-		}
-		idx++
+		closureName := "closure@" + strconv.Itoa(startLine)
+		closureID := basetypes.MakeToNodeCLOSURE(em.FilePath, closureName, ownerName, startLine).ToNodeID()
 		node := &basetypes.Node{
 			ID:        closureID,
 			Kind:      basetypes.KindClosure,

@@ -73,8 +73,6 @@ func ParseUnifiedNodeID(id string) ToNode {
 			tn.Language = valStr
 		case "PosIndex":
 			tn.PosIndex = intValOrZero(valStr)
-		case "ScopeStart":
-			tn.ScopeStart = intValOrZero(valStr)
 		case "ArgCount":
 			if n := intValOrZero(valStr); valStr != "" {
 				tn.ArgCount = &n

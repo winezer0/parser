@@ -89,7 +89,7 @@ func (w *rsFlowWalker) seedRsParams(fn *sitter.Node) {
 		if name == "" {
 			continue
 		}
-		paramID := basetypes.MakeToNodePARAM(name, 0).ToNodeID()
+		paramID := basetypes.MakeToNodePARAM(name, 0, w.filePath, int(p.StartPoint().Row)+1).ToNodeID()
 		if _, ok := w.emittedParams[paramID]; !ok {
 			w.emittedParams[paramID] = struct{}{}
 			node := &basetypes.Node{

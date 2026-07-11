@@ -149,7 +149,7 @@ func (w *cFlowWalker) seedCParams(fn *sitter.Node) {
 		}
 		// 未找到 P0 创建的节点，则在此创建（兜底）
 		if paramID == "" {
-			paramID = basetypes.MakeToNodePARAM(name, 0).ToNodeID()
+			paramID = basetypes.MakeToNodePARAM(name, 0, w.filePath, int(p.StartPoint().Row)+1).ToNodeID()
 			startLine := int(p.StartPoint().Row) + 1
 			node := &basetypes.Node{
 				ID: paramID, Kind: basetypes.KindParam, Name: name,

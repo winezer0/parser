@@ -1,14 +1,11 @@
 package basetypes
 
-import "strings"
-
 const (
 	OriginLocal = "local" // 本地定义节点
 	OriginStd   = "std"   // 标准库来源
 	OriginExt   = "ext"   // 外部来源（含 dep 和 ext）
 	OriginRpc   = "rpc"   // 远程调用来源（gRPC、REST API 等）
 	OriginSys   = "sys"   // 系统底层
-	OriginDep   = "dep"   // 多余的类型 需要移除
 )
 
 // IsExternalOrigin 判断节点ID是否为存根节点
@@ -21,14 +18,11 @@ const (
 //   - OriginLocal → 本地定义，不是存根
 //   - 无 Origin 字段 → 不是存根
 func IsExternalOrigin(id string) bool {
-	if tn := ParseUnifiedNodeID(id); tn.Origin != "" {
-		return tn.Origin != OriginLocal
+	tn := ParseUnifiedNodeID(id)
+	if tn.Origin == "" {
+		return false
 	}
-
-	// 旧格式过渡兼容 //TODO 移除旧的格式支持
-	return strings.HasPrefix(id, "ext::") ||
-		strings.HasPrefix(id, "dep::") ||
-		strings.HasPrefix(id, "std::")
+	return tn.Origin != OriginLocal
 }
 
 // IsStdlibOrigin 判断节点ID是否为标准库存根节点
@@ -42,20 +36,15 @@ func IsStdlibOrigin(id string) bool {
 
 // GetPkgName 获取存根节点ID的后缀内容
 func GetPkgName(id string) string {
-	if tn := ParseUnifiedNodeID(id); tn.Origin != "" {
-		if tn.PkgName != "" && tn.Name != "" {
-			return tn.PkgName + "::" + tn.Name
-		}
-		if tn.Name != "" {
-			return tn.Name
-		}
-		return tn.PkgName
+	tn := ParseUnifiedNodeID(id)
+	if tn.Origin == "" {
+		return ""
 	}
-	// 旧格式过渡兼容：剥离已知存根前缀 //TODO 移除旧的格式支持
-	for _, prefix := range []string{"std::", "dep::", "ext::"} {
-		if after, ok := strings.CutPrefix(id, prefix); ok {
-			return after
-		}
+	if tn.PkgName != "" && tn.Name != "" {
+		return tn.PkgName + "::" + tn.Name
 	}
-	return ""
+	if tn.Name != "" {
+		return tn.Name
+	}
+	return tn.PkgName
 }

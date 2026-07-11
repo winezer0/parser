@@ -200,6 +200,7 @@ const (
 
 	// 框架特定：Rust
 	MetaRustPath = "rust_path" // Rust模块路径
+	MetaRustRecv = "rust_recv" // Rust接收者(self/Self)
 
 	// 框架特定：Fabric
 	MetaFabricComponent = "fabric_component" // Fabric组件

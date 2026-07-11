@@ -38,7 +38,7 @@ func (h *CHandler) emitCFunctionShapeSubGraph(ownerID string, declNode *sitter.N
 		if name == "" {
 			continue
 		}
-		paramID := basetypes.MakeToNodePARAM(name, pos).ToNodeID()
+		paramID := basetypes.MakeToNodePARAM(name, pos, filePath, declLine).ToNodeID()
 		startLine := int(p.StartPoint().Row) + 1
 		if startLine == 0 {
 			startLine = declLine

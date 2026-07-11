@@ -170,7 +170,7 @@ func (w *phpFlowWalker) phpUnaryArg(node *sitter.Node) *sitter.Node {
 }
 
 func (w *phpFlowWalker) ensurePhpLocalNode(name string, line int) string {
-	id := basetypes.MakeToNodeLOCAL(name, line, w.ownerStartLine).ToNodeID()
+	id := basetypes.MakeToNodeLOCAL(name, line, w.filePath).ToNodeID()
 	if _, ok := w.emittedLocals[id]; ok {
 		return id
 	}

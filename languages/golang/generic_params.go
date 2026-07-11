@@ -33,7 +33,11 @@ func (h *GoHandler) emitGoGenericParamNodes(ownerID string, declNode *sitter.Nod
 		if name == "" {
 			continue
 		}
-		paramID := ownerID + "#tparam:" + name
+		tn := basetypes.MakeToNodeTPARAM(em.FilePath, "", name)
+		tn.StartLine = line
+		paramID := tn.ToNodeID()
+		// TypeName not set — owner tracked via EdgeMemberOf below.
+		// StartLine (function's declaration line) ensures uniqueness.
 
 		constraints := collectGoTypeConstraints(param, src)
 		bound := extractGoTypeParamBound(param, src)

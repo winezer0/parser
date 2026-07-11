@@ -152,7 +152,7 @@ func javaResolveTypeFromResult(result *basetypes.ExtractionResult, nodeID string
 }
 
 func (w *javaFlowWalker) javaEnsureLocalNode(name string, line int, typeName string) string {
-	idStr := basetypes.MakeToNodeLOCAL(name, line, w.ownerStartLine).ToNodeID()
+	idStr := basetypes.MakeToNodeLOCAL(name, line, w.filePath).ToNodeID()
 	key := idStr
 	if _, ok := w.emittedLocals[key]; ok {
 		return idStr

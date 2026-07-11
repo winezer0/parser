@@ -38,7 +38,7 @@ func (h *GoHandler) emitGoDataflow(ownerID string, ownerStartLine int, body *sit
 		if name == "" || name == "_" {
 			continue
 		}
-		paramID := goParamNodeID(name, 0)
+		paramID := goParamNodeID(name, 0, em.FilePath, ownerStartLine)
 		scope.bindings[name] = []string{paramID}
 	}
 	walker := &goFlowWalker{

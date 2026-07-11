@@ -263,7 +263,7 @@ func (h *GoHandler) ProcessClosures(root *tsitter.Node, src []byte, em *basetype
 		if body == nil {
 			continue
 		}
-		h.emitGoClosureNodes(n.ID, n.StartLine, body, src, em, imports)
+		h.emitGoClosureNodes(n.ID, n.Name, n.StartLine, body, src, em, imports)
 	}
 
 	h.rewireORMTableNameOverrides(root, src, em.Result)

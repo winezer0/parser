@@ -88,7 +88,7 @@ func emitCSFunctionShapeSubGraph(ownerID string, declNode *sitter.Node, src []by
 		if name == "" {
 			continue
 		}
-		paramID := basetypes.MakeToNodePARAM(name, pos).ToNodeID()
+		paramID := basetypes.MakeToNodePARAM(name, pos, filePath, declLine).ToNodeID()
 		startLine := int(param.StartPoint().Row) + 1
 		if startLine == 0 {
 			startLine = declLine

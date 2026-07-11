@@ -34,11 +34,11 @@ func (h *JSHandler) emitJSFunctionShapeSubGraph(ownerID string, declNode *sitter
 		if name == "" {
 			continue
 		}
-		paramID := jsParamNodeID(name, pos)
 		startLine := int(param.StartPoint().Row) + 1
 		if startLine == 0 {
 			startLine = declLine
 		}
+		paramID := jsParamNodeID(name, pos, filePath, startLine)
 		node := &basetypes.Node{
 			ID:        paramID,
 			Kind:      basetypes.KindParam,

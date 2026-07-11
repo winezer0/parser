@@ -280,12 +280,12 @@ func tsCallTarget(node *sitter.Node, src []byte) basetypes.ToNode {
 	return basetypes.ToNode{ID: "[" + name + "]", Name: name, IsResolved: true}
 }
 
-func tsParamNodeID(name string, pos int) string {
-	return basetypes.MakeToNodePARAM(name, pos).ToNodeID()
+func tsParamNodeID(name string, pos int, filePath string, line int) string {
+	return basetypes.MakeToNodePARAM(name, pos, filePath, line).ToNodeID()
 }
 
-func tsLocalNodeID(name string, line int, ownerStartLine int) string {
-	return basetypes.MakeToNodeLOCAL(name, line, ownerStartLine).ToNodeID()
+func tsLocalNodeID(name string, line int, filePath string) string {
+	return basetypes.MakeToNodeLOCAL(name, line, filePath).ToNodeID()
 }
 
 func dedupeStrings(values []string) []string {

@@ -36,7 +36,7 @@ func emitPyParamNodes(ownerID string, paramList *sitter.Node, src []byte, filePa
 		if name == "" || name == "self" || name == "cls" || name == "_" {
 			continue
 		}
-		paramID := basetypes.MakeToNodePARAM(name, 0).ToNodeID()
+		paramID := basetypes.MakeToNodePARAM(name, 0, filePath, line).ToNodeID()
 		meta := map[string]any{basetypes.MetaPosition: pos}
 		// variadic 标记：*args / **kwargs
 		if name == "*args" || name == "**kwargs" {
@@ -215,7 +215,9 @@ func emitPyGenericParamNodes(ownerID string, funcNode *sitter.Node, src []byte, 
 		if name == "" {
 			continue
 		}
-		gpID := ownerID + "#tparam:" + name
+		tn := basetypes.MakeToNodeTPARAM(filePath, "", name)
+		tn.StartLine = line
+		gpID := tn.ToNodeID()
 		node := &basetypes.Node{
 			ID: gpID, Kind: basetypes.KindGenericParam, Name: name,
 			FilePath: filePath, StartLine: line, EndLine: line,

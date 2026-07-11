@@ -188,7 +188,13 @@ func (h *RustHandler) buildRustMethodIndex(result *basetypes.ExtractionResult) r
 		if receiver == "" || node.Name == "" {
 			continue
 		}
-		index[receiver+"::"+node.Name] = node.ID
+		key := receiver + "::" + node.Name
+		if existing, ok := index[key]; ok && existing != node.ID {
+			// Ambiguous: two methods with same receiver and name → clear.
+			index[key] = ""
+			continue
+		}
+		index[key] = node.ID
 	}
 	return index
 }

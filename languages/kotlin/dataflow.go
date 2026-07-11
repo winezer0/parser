@@ -106,7 +106,7 @@ func (w *ktFlowWalker) seedKotlinParams(fn *sitter.Node) {
 			pos++
 			continue
 		}
-		paramID := basetypes.MakeToNodePARAM(name, pos).ToNodeID()
+		paramID := basetypes.MakeToNodePARAM(name, pos, w.filePath, int(param.StartPoint().Row)+1).ToNodeID()
 		pos++
 		w.ensureKotlinParamNode(paramID, name, int(param.StartPoint().Row)+1, int(param.StartPoint().Column))
 		w.scope.bindings[name] = []string{paramID}

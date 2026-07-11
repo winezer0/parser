@@ -127,7 +127,7 @@ func cCastValue(node *sitter.Node) *sitter.Node {
 }
 
 func (w *cFlowWalker) ensureCLocalNode(name string, line, col int) string {
-	id := basetypes.MakeToNodeLOCAL(name, line, w.ownerStartLine).ToNodeID()
+	id := basetypes.MakeToNodeLOCAL(name, line, w.filePath).ToNodeID()
 	if _, ok := w.emittedLocals[id]; ok {
 		return id
 	}

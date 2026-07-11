@@ -28,7 +28,7 @@ func (w *goFlowWalker) bindLocal(name string, line int) string {
 
 // localID 返回本地绑定的合成 ID
 func (w *goFlowWalker) localID(name string, line int) string {
-	return basetypes.MakeToNodeLOCAL(name, line, w.ownerStartLine).ToNodeID()
+	return basetypes.MakeToNodeLOCAL(name, line, w.filePath).ToNodeID()
 }
 
 // walk 遍历 AST 节点

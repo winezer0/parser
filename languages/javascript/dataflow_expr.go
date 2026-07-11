@@ -199,7 +199,7 @@ func (w *jsFlowWalker) ensureParamNode(paramID, name string, line, col int) {
 
 //TODO 完善 ensureLocalNode 的列值传递
 func (w *jsFlowWalker) ensureLocalNode(name string, line, col int) string {
-	id := jsLocalNodeID(name, line, w.ownerStartLine)
+	id := jsLocalNodeID(name, line, w.filePath)
 	if _, ok := w.emittedLocals[id]; ok {
 		return id
 	}

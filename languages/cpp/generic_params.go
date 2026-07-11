@@ -32,8 +32,10 @@ func (h *CppHandler) emitCppTemplateParams(declNode *sitter.Node, ownerID string
 			if paramName == "" {
 				continue
 			}
-			gpID := ownerID + "#tparam:" + paramName
 			line := int(param.StartPoint().Row) + 1
+			tn := basetypes.MakeToNodeTPARAM(filePath, "", paramName)
+			tn.StartLine = line
+			gpID := tn.ToNodeID()
 			paramNode := &basetypes.Node{
 				ID: gpID, Kind: basetypes.KindGenericParam, Name: paramName,
 				FilePath: filePath, StartLine: line, EndLine: line,

@@ -51,7 +51,7 @@ func (h *GoHandler) emitSingleParam(ownerID string, decl *sitter.Node, src []byt
 		if name == "" || name == "_" {
 			continue
 		}
-		paramID := basetypes.MakeToNodePARAM(name, 0).ToNodeID()
+		paramID := basetypes.MakeToNodePARAM(name, 0, em.FilePath, line).ToNodeID()
 		node := &basetypes.Node{
 			ID: paramID, Kind: basetypes.KindParam, Name: name,
 			FilePath: em.FilePath, StartLine: line, EndLine: line,

@@ -21,8 +21,9 @@ func MakeToNodeFIELD(filePath, typeName, name, pkg string) ToNode {
 }
 
 // MakeToNodePARAM 创建参数 ToNode（unresolved）
-func MakeToNodePARAM(name string, posIndex int) ToNode {
-	return ToNode{NodeKind: KindParam, Name: name, PosIndex: posIndex, IsResolved: false}
+// filePath 和 startLine 用于生成唯一 ID，不改变 isComplete 行为
+func MakeToNodePARAM(name string, posIndex int, filePath string, startLine int) ToNode {
+	return ToNode{NodeKind: KindParam, Name: name, PosIndex: posIndex, FilePath: filePath, StartLine: startLine, IsResolved: false}
 }
 
 // MakeToNodeIMPORT 创建已解析的导入 ToNode
@@ -51,8 +52,9 @@ func MakeToNodeBUILTIN(language, name string) ToNode {
 }
 
 // MakeToNodeLOCAL 创建局部变量 ToNode（数据流）
-func MakeToNodeLOCAL(name string, startLine, scopeStart int) ToNode {
-	return ToNode{NodeKind: KindLocal, Name: name, StartLine: startLine, ScopeStart: scopeStart, IsResolved: false}
+// filePath 用于生成唯一 ID，不改变 isComplete 行为
+func MakeToNodeLOCAL(name string, startLine int, filePath string) ToNode {
+	return ToNode{NodeKind: KindLocal, Name: name, StartLine: startLine, FilePath: filePath, IsResolved: false}
 }
 
 // MakeToNodeTPARAM 创建已解析的泛型参数 ToNode
@@ -70,9 +72,9 @@ func MakeToNodeGRPC(service, method, pkg string) ToNode {
 	return ToNode{NodeKind: KindGRPC, Name: service, Method: method, PkgName: pkg, Origin: OriginRpc, IsResolved: true}
 }
 
-// MakeToNodeBASE 创建已解析的基础库 ToNode
+// MakeToNodeBASE 创建已解析的基础库 ToNode（外部函数/基础类型符号）
 func MakeToNodeBASE(language, name, pkg string) ToNode {
-	return ToNode{Language: language, Name: name, PkgName: pkg, Origin: OriginStd, IsResolved: true}
+	return ToNode{NodeKind: KindFunction, Language: language, Name: name, PkgName: pkg, Origin: OriginStd, IsResolved: true}
 }
 
 // MakeToNodeMODULE 创建已解析的外部模块 ToNode

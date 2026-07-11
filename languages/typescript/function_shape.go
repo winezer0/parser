@@ -76,7 +76,7 @@ func emitTSParamNodes(ownerID string, params *sitter.Node, src []byte, filePath 
 			continue
 		}
 		typeName := tsParamTypeRaw(decl, src)
-		paramID := tsParamNodeID(name, pos)
+		paramID := tsParamNodeID(name, pos, filePath, declLine)
 		meta := map[string]any{basetypes.MetaPosition: pos}
 		if isVariadic {
 			meta["variadic"] = true
@@ -163,7 +163,9 @@ func emitTSGenericParamNodes(ownerID string, decl *sitter.Node, src []byte, file
 		if name == "" {
 			continue
 		}
-		gpID := ownerID + "#tparam:" + name
+		tn := basetypes.MakeToNodeTPARAM(filePath, "", name)
+		tn.StartLine = line
+		gpID := tn.ToNodeID()
 		meta := map[string]any{}
 		if b := tp["bound"]; b != "" {
 			meta["bound"] = b

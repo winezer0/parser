@@ -34,9 +34,7 @@ func (h *RustHandler) emitRustDeferredCalls(em *basetypes.NodeEmitter, tenv type
 			toNode := basetypes.MakeToNodeMember("*", c.name, basetypes.LanguageRust)
 			toNode.ArgCount = rustArgCountByName(result, c.name)
 			edge := basetypes.MakeEdge(callerID, toNode, basetypes.EdgeCalls, filePath, c.line)
-			if recvType != "" {
-				edge.Meta = map[string]any{basetypes.MetaReceiverType: recvType}
-			}
+			edge.Meta = map[string]any{basetypes.MetaReceiverType: recvType, basetypes.MetaRustRecv: c.receiver}
 			result.AddEdge(edge)
 			continue
 		}
@@ -54,7 +52,7 @@ func (h *RustHandler) buildRustPathCallTarget(result *basetypes.ExtractionResult
 		receiverType, methodName := splitRustPathReceiverAndMethod(resolveRustTypeAlias(call.path, aliases))
 		if receiverType != "" && methodName != "" {
 			if methodID := findRustMethodNodeID(methodIndex, receiverType, methodName); methodID != "" {
-				return basetypes.ToNode{ID: methodID, IsResolved: true, ArgCount: rustMethodArgCount(result, methodID)}, map[string]any{basetypes.MetaReceiverType: receiverType}
+				return basetypes.ToNode{ID: methodID, IsResolved: true, ArgCount: rustMethodArgCount(result, methodID)}, map[string]any{basetypes.MetaReceiverType: receiverType, basetypes.MetaRustPath: call.path}
 			}
 		}
 		toNode := basetypes.MakeToNodeSymbol(call.name, basetypes.LanguageRust, basetypes.KindFunction)

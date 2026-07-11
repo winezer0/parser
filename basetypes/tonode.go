@@ -2,6 +2,7 @@
 
 // ToNode 边的目标节点描述（统一 resolved 和 unresolved）
 // 用于记录边的目标节点完整信息，支持已解析和未解析两种状态
+// 不允许自动修改ToNode Edge Node结构体, 键名现在只做最小通用实现
 type ToNode struct {
 	// === 核心标识字段 ===
 	ID         string `json:"id"`          // 节点ID（resolved 时为真实节点ID，unresolved 时为虚拟ID）
@@ -31,9 +32,6 @@ type ToNode struct {
 
 	// === 位置下标（参数等用）===
 	PosIndex int `json:"pos_index,omitempty"` // 位置下标（param 节点参数位置）
-
-	// === 作用域起始行（local 节点用）===
-	ScopeStart int `json:"scope_start,omitempty"` // 作用域起始行（local 节点的 ownerStartLine）
 
 	// === 节点实体分类（与 Node.Kind 同类型）===
 	NodeKind NodeKind `json:"node_kind,omitempty"` // 目标符号类型

@@ -181,7 +181,7 @@ func rsNodeContent(node *sitter.Node, src []byte) string {
 }
 
 func (w *rsFlowWalker) ensureRsLocalNode(name string, line, col int) string {
-	id := basetypes.MakeToNodeLOCAL(name, line, w.ownerStartLine).ToNodeID()
+	id := basetypes.MakeToNodeLOCAL(name, line, w.filePath).ToNodeID()
 	if _, ok := w.emittedLocals[id]; ok {
 		return id
 	}
