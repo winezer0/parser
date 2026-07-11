@@ -10,67 +10,63 @@ func TestModuleNodeID(t *testing.T) {
 		ecosystem string
 		path      string
 		version   string
-		want      string
 	}{
 		{
 			name:      "Go module with version",
 			ecosystem: "go",
 			path:      "github.com/foo/bar",
 			version:   "v1.0.0",
-			want:      "NODE::[module]::[bar]::[]::[0]::[0]::[PkgName:github.com/foo/bar]::[Language:go]::[Origin:ext]::[Version:v1.0.0]",
 		},
 		{
 			name:      "Go module without version",
 			ecosystem: "go",
 			path:      "github.com/foo/bar",
 			version:   "",
-			want:      "NODE::[module]::[bar]::[]::[0]::[0]::[PkgName:github.com/foo/bar]::[Language:go]::[Origin:ext]",
 		},
 		{
 			name:      "npm package with version",
 			ecosystem: "npm",
 			path:      "lodash",
 			version:   "4.17.0",
-			want:      "NODE::[module]::[lodash]::[]::[0]::[0]::[PkgName:lodash]::[Language:npm]::[Origin:ext]::[Version:4.17.0]",
 		},
 		{
 			name:      "pypi package without version",
 			ecosystem: "pypi",
 			path:      "requests",
 			version:   "",
-			want:      "NODE::[module]::[requests]::[]::[0]::[0]::[PkgName:requests]::[Language:pypi]::[Origin:ext]",
 		},
 		{
 			name:      "stdlib module",
 			ecosystem: "go",
 			path:      "stdlib",
 			version:   "",
-			want:      "NODE::[module]::[stdlib]::[]::[0]::[0]::[PkgName:stdlib]::[Language:go]::[Origin:ext]",
 		},
 		{
 			name:      "Go module with major version path suffix",
 			ecosystem: "go",
 			path:      "github.com/foo/bar/v2",
 			version:   "v2.0.0",
-			want:      "NODE::[module]::[bar]::[]::[0]::[0]::[PkgName:github.com/foo/bar/v2]::[Language:go]::[Origin:ext]::[Version:v2.0.0]",
 		},
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
 			got := MakeEcoModuleNodeID(tt.ecosystem, tt.path, tt.version)
-			if got != tt.want {
-				t.Errorf("ModuleNodeID() = %q, want %q", got, tt.want)
-			}
-			// Verify round-trip: ParseUnifiedNodeID can parse it
+			// ParseUnifiedNodeID 解析回环 -> 字段级验证，不依赖格式字符串顺序
 			tn := ParseUnifiedNodeID(got)
 			if tn.NodeKind != KindModule {
 				t.Errorf("ParseUnifiedNodeID().NodeKind = %q, want %q", tn.NodeKind, KindModule)
+			}
+			if tn.Name != ShortModuleName(tt.path) {
+				t.Errorf("ParseUnifiedNodeID().Name = %q, want %q", tn.Name, ShortModuleName(tt.path))
 			}
 			if tn.PkgName != tt.path {
 				t.Errorf("ParseUnifiedNodeID().PkgName = %q, want %q", tn.PkgName, tt.path)
 			}
 			if tn.Language != tt.ecosystem {
 				t.Errorf("ParseUnifiedNodeID().Language = %q, want %q", tn.Language, tt.ecosystem)
+			}
+			if tn.Origin != OriginExt {
+				t.Errorf("ParseUnifiedNodeID().Origin = %q, want %q", tn.Origin, OriginExt)
 			}
 			if tn.Version != tt.version {
 				t.Errorf("ParseUnifiedNodeID().Version = %q, want %q", tn.Version, tt.version)

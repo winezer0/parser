@@ -6,75 +6,100 @@ import (
 
 func TestEnclosingFromID(t *testing.T) {
 	cases := []struct {
-		name     string
-		id       string
-		kind     NodeKind
-		wantID   string
-		wantName string
+		name          string
+		id            string
+		kind          NodeKind
+		wantOwnerKind NodeKind  // 期望属主节点的 NodeKind
+		wantOwnerName string    // 期望 EnclosingFromID 返回的 ownerName（展示简称）
+		wantNodeName  string    // 期望 ownerID 中 ToNode 的 Name 字段（完整 TypeName，与 ownerName 可能不同）
+		wantFilePath  string    // 期望属主节点的 FilePath
+		wantEmpty     bool      // 期望无属主（空字符串）
 	}{
 		{
-			name:     "method on type",
-			id:       "NODE::[method]::[Parse]::[pkg/decoder.go]::[10]::[5]::[TypeName:Decoder]",
-			kind:     KindMethod,
-			wantID:   "UNRS::[type]::[Decoder]::[pkg/decoder.go]::[-1]::[-1]",
-			wantName: "Decoder",
+			name:          "method on type",
+			id:            "NODE::[method]::[Parse]::[pkg/decoder.go]::[10]::[5]::[TypeName:Decoder]",
+			kind:          KindMethod,
+			wantOwnerKind: KindType,
+			wantOwnerName: "Decoder",
+			wantNodeName:  "Decoder",
+			wantFilePath:  "pkg/decoder.go",
 		},
 		{
-			name:     "field of struct",
-			id:       "NODE::[field]::[Timeout]::[pkg/config.go]::[15]::[3]::[TypeName:Config]",
-			kind:     KindField,
-			wantID:   "UNRS::[type]::[Config]::[pkg/config.go]::[-1]::[-1]",
-			wantName: "Config",
+			name:          "field of struct",
+			id:            "NODE::[field]::[Timeout]::[pkg/config.go]::[15]::[3]::[TypeName:Config]",
+			kind:          KindField,
+			wantOwnerKind: KindType,
+			wantOwnerName: "Config",
+			wantNodeName:  "Config",
+			wantFilePath:  "pkg/config.go",
 		},
 		{
-			name:     "enum member",
-			id:       "NODE::[enum_member]::[Function]::[pkg/kind.go]::[20]::[3]::[TypeName:NodeKind]",
-			kind:     KindEnumMember,
-			wantID:   "UNRS::[type]::[NodeKind]::[pkg/kind.go]::[-1]::[-1]",
-			wantName: "NodeKind",
+			name:          "enum member",
+			id:            "NODE::[enum_member]::[Function]::[pkg/kind.go]::[20]::[3]::[TypeName:NodeKind]",
+			kind:          KindEnumMember,
+			wantOwnerKind: KindType,
+			wantOwnerName: "NodeKind",
+			wantNodeName:  "NodeKind",
+			wantFilePath:  "pkg/kind.go",
 		},
 		{
-			name:     "closure inside function",
-			id:       "NODE::[closure]::[closure#42]::[pkg/run.go]::[42]::[0]::[TypeName:Execute]",
-			kind:     KindClosure,
-			wantID:   "UNRS::[function]::[Execute]::[pkg/run.go]::[-1]::[-1]",
-			wantName: "Execute",
+			name:          "closure inside function",
+			id:            "NODE::[closure]::[closure#42]::[pkg/run.go]::[42]::[0]::[TypeName:Execute]",
+			kind:          KindClosure,
+			wantOwnerKind: KindFunction,
+			wantOwnerName: "Execute",
+			wantNodeName:  "Execute",
+			wantFilePath:  "pkg/run.go",
 		},
 		{
-			name:     "nested type method",
-			id:       "NODE::[method]::[Do]::[pkg/x.go]::[25]::[5]::[TypeName:Outer.Inner]",
-			kind:     KindMethod,
-			wantID:   "UNRS::[type]::[Outer.Inner]::[pkg/x.go]::[-1]::[-1]",
-			wantName: "Inner",
+			name:          "nested type method",
+			id:            "NODE::[method]::[Do]::[pkg/x.go]::[25]::[5]::[TypeName:Outer.Inner]",
+			kind:          KindMethod,
+			wantOwnerKind: KindType,
+			wantOwnerName: "Inner",
+			wantNodeName:  "Outer.Inner",
+			wantFilePath:  "pkg/x.go",
 		},
 		{
-			name:     "top-level function -- no owner",
-			id:       "NODE::[function]::[TopLevel]::[pkg/x.go]::[5]::[0]",
-			kind:     KindFunction,
-			wantID:   "",
-			wantName: "",
+			name:      "top-level function -- no owner",
+			id:        "NODE::[function]::[TopLevel]::[pkg/x.go]::[5]::[0]",
+			kind:      KindFunction,
+			wantEmpty: true,
 		},
 		{
-			name:     "plain method ID without owner segment",
-			id:       "NODE::[method]::[Bare]::[pkg/x.go]::[10]::[0]",
-			kind:     KindMethod,
-			wantID:   "",
-			wantName: "",
+			name:      "plain method ID without owner segment",
+			id:        "NODE::[method]::[Bare]::[pkg/x.go]::[10]::[0]",
+			kind:      KindMethod,
+			wantEmpty: true,
 		},
 		{
-			name:     "type is never enclosed",
-			id:       "NODE::[type]::[SomeType]::[pkg/x.go]::[3]::[0]",
-			kind:     KindType,
-			wantID:   "",
-			wantName: "",
+			name:      "type is never enclosed",
+			id:        "NODE::[type]::[SomeType]::[pkg/x.go]::[3]::[0]",
+			kind:      KindType,
+			wantEmpty: true,
 		},
 	}
 	for _, tc := range cases {
 		t.Run(tc.name, func(t *testing.T) {
 			gotID, gotName := EnclosingFromID(tc.id, tc.kind)
-			if gotID != tc.wantID || gotName != tc.wantName {
-				t.Fatalf("EnclosingFromID(%q, %v) = (%q, %q), want (%q, %q)",
-					tc.id, tc.kind, gotID, gotName, tc.wantID, tc.wantName)
+			if gotName != tc.wantOwnerName {
+				t.Fatalf("EnclosingFromID(%q, %v) ownerName = %q, want %q",
+					tc.id, tc.kind, gotName, tc.wantOwnerName)
+			}
+			if tc.wantEmpty {
+				if gotID != "" {
+					t.Fatalf("EnclosingFromID(%q, %v) ownerID = %q, want empty",
+						tc.id, tc.kind, gotID)
+				}
+				return
+			}
+			// ParseUnifiedNodeID 解析 ownerID 后做字段级断言，不依赖格式字符串顺序
+			tn := ParseUnifiedNodeID(gotID)
+			if tn.NodeKind != tc.wantOwnerKind || tn.Name != tc.wantNodeName || tn.FilePath != tc.wantFilePath {
+				t.Fatalf("EnclosingFromID(%q, %v) ownerID=%q\n  got  ToNode: NodeKind=%q Name=%q FilePath=%q\n  want ToNode: NodeKind=%q Name=%q FilePath=%q",
+					tc.id, tc.kind, gotID,
+					tn.NodeKind, tn.Name, tn.FilePath,
+					tc.wantOwnerKind, tc.wantNodeName, tc.wantFilePath)
 			}
 		})
 	}
@@ -98,17 +123,25 @@ func TestEnclosingShortName(t *testing.T) {
 }
 
 func TestNodeBrief_Enclosing(t *testing.T) {
-	// 方法节点：含 Class 字段，EnclosingFromID 应能提取 enclosing 信息
+	// 方法节点：含 TypeName 字段，EnclosingFromID 应能提取 enclosing 信息
 	methodID := "NODE::[method]::[Parse]::[pkg/d.go]::[10]::[5]::[TypeName:Decoder]"
 	gotID, gotName := EnclosingFromID(methodID, KindMethod)
 	if gotName != "Decoder" {
 		t.Errorf("method enclosing name = %v, want Decoder", gotName)
 	}
-	if gotID != "UNRS::[type]::[Decoder]::[pkg/d.go]::[-1]::[-1]" {
-		t.Errorf("method enclosing_id = %v, want UNRS::[type]::[Decoder]::[pkg/d.go]::[-1]::[-1]", gotID)
+	// ParseUnifiedNodeID 解析 ownerID，字段级验证
+	tn := ParseUnifiedNodeID(gotID)
+	if tn.NodeKind != KindType {
+		t.Errorf("method enclosing NodeKind = %v, want %v", tn.NodeKind, KindType)
+	}
+	if tn.Name != "Decoder" {
+		t.Errorf("method enclosing Name = %v, want Decoder", tn.Name)
+	}
+	if tn.FilePath != "pkg/d.go" {
+		t.Errorf("method enclosing FilePath = %v, want pkg/d.go", tn.FilePath)
 	}
 
-	// 顶层函数：无 Class 字段，不应产出 enclosing
+	// 顶层函数：无 TypeName 字段，不应产出 enclosing
 	fnID := "NODE::[function]::[TopLevel]::[pkg/d.go]::[5]::[0]"
 	fnID2, fnName := EnclosingFromID(fnID, KindFunction)
 	if fnName != "" {
