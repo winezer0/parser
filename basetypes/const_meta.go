@@ -1,10 +1,8 @@
 package basetypes
 
-// Edge元数据统一Key常量，解析器/查询模块统一读写，避免魔法字符串  TODO 需要键名 将键名常用的允许的值列表也作为固定、常量处理
+// Edge元数据统一Key常量，解析器/查询模块统一读写，避免魔法字符串
+// TODO 需要键名 将键名常用的允许的值列表也作为固定、常量处理
 const (
-	// MetaVia via 允许的常量请查看 basetypes/const_via.go
-	MetaVia = "via" //TODO 检查Edge中的VIA变量有没有被赋值
-
 	MetaSemanticSource = "semantic_source" // 标记边由语义分析引擎生成，值：ast/lsp
 	// MetaVisibility visibility 允许的常量请查看 basetypes/const_visibility.go
 	MetaVisibility = "visibility" // 符号可见性标记，值：public/private/protected
@@ -24,7 +22,7 @@ const (
 	MetaMode           = "mode"             // 关系异步/同步执行模式，值：sync/async/goroutine
 	MetaFieldType      = "field_type"       // 字段原始声明类型字符串，示例：[]int、*User
 	MetaScopeParent    = "scope_parent"     // 符号直接父级类型ID，用于追溯结构体/类归属
-	MetaReceiver       = "receiver"         // 方法/字段/属性所属接收者类型名 TODO 接受者好像就是类名 最好换个名字
+	MetaReceiver       = "receiver"         // 方法/字段/属性所属接收者类型名 接受者==Go类名
 	MetaReceiverType   = "receiver_type"    // 边命中的接收者类型名
 	MetaReturnType     = "return_type"      // 方法/函数声明的返回类型字符串
 	MetaParams         = "params"           // 方法/函数参数名列表
@@ -45,13 +43,16 @@ const (
 	MetaChainType      = "chain_type"       // 链式调用类型传播路径
 
 	// 跨语言通用布尔标记
-	MetaIsClosure     = "is_closure"     // 标记闭包/匿名函数节点
-	MetaIsConstructor = "is_constructor" // 标记构造函数
-	MetaIsExternal    = "is_external"    // 标记外部符号（跨文件/跨包引用）
-	MetaIsReexport    = "is_reexport"    // 标记重导出（barrel 文件导出）
-	MetaIsEvent       = "is_event"       // 标记事件（C# event/委托）
-	MetaIsIndexer     = "is_indexer"     // 标记索引器（C# indexer）
-	MetaIsOperator    = "is_operator"    // 标记运算符重载（C++ operator）
+	MetaIsClosure          = "is_closure"           // 标记闭包/匿名函数节点
+	MetaIsConstructor      = "is_constructor"       // 标记构造函数
+	MetaIsExternal         = "is_external"          // 标记外部符号（跨文件/跨包引用）
+	MetaIsReexport         = "is_reexport"          // 标记重导出（barrel 文件导出）
+	MetaIsEvent            = "is_event"             // 标记事件（C# event/委托）
+	MetaIsIndexer          = "is_indexer"           // 标记索引器（C# indexer）
+	MetaIsOperator         = "is_operator"          // 标记运算符重载（C++ operator）
+	MetaIsIndexSig         = "is_index_sig"         // 标记 TypeScript 索引签名（[key: string]: any）
+	MetaIsConstructorParam = "is_constructor_param" // 标记 TS 构造函数参数属性（constructor(public x: T)）
+	MetaIsInterface        = "is_interface"         // 标记接口成员属性
 
 	// 跨语言通用字符串元数据
 	MetaSignature = "signature" // 函数/方法签名描述

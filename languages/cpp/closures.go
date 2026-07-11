@@ -57,7 +57,7 @@ func (h *CppHandler) emitCppClosureNodes(ownerID string, ownerStartLine int, bod
 		node := &basetypes.Node{
 			ID:        closureID,
 			Kind:      basetypes.KindClosure,
-			Name:      "closure@" + strconv.Itoa(startLine), //TODO 闭包命名规范
+			Name:      basetypes.MakeClosureName(startLine),
 			FilePath:  filePath,
 			StartLine: startLine,
 			EndLine:   int(n.EndPoint().Row) + 1,

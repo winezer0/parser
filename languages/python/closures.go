@@ -30,7 +30,7 @@ func (h *PyHandler) emitPyClosureNodes(ownerID string, ownerStartLine int, body 
 		node := &basetypes.Node{
 			ID:        closureID,
 			Kind:      basetypes.KindClosure,
-			Name:      "closure@" + strconv.Itoa(startLine),
+			Name:      basetypes.MakeClosureName(startLine),
 			FilePath:  filePath,
 			StartLine: startLine,
 			EndLine:   int(n.EndPoint().Row) + 1,

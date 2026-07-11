@@ -1,0 +1,29 @@
+package typescript
+
+import (
+	"github.com/winezer0/parser/basetypes"
+	"github.com/winezer0/parser/prequery"
+)
+
+// emitInterfaceProperty 发射接口属性字段节点
+// TypeScript interface { host: string } 定义数据契约
+// 审计价值：API 数据入口建模、配置安全追踪
+func (h *TSHandler) emitInterfaceProperty(m prequery.QueryResult, em *basetypes.NodeEmitter, src []byte) {
+	name := m.Captures["iface_field.name"].Text
+	def := m.Captures["iface_field.def"]
+	if name == "" || def == nil {
+		return
+	}
+	ifaceName := findEnclosingTSContainer(def.Node, src)
+	meta := map[string]any{
+		basetypes.MetaReceiver:     ifaceName,
+		basetypes.MetaIsInterface:  true,
+	}
+	if typeText := extractTSTypeAnnotation(def.Node, src); typeText != "" {
+		meta[basetypes.MetaFieldType] = normalizeTypeName(typeText)
+	}
+	id := em.AddNode(basetypes.KindField, name, def.StartLine+1, def.StartCol, def.EndLine+1, def.EndCol, ifaceName, meta, nil)
+	typeID := basetypes.BuildNodeID(em.FilePath, def.StartLine+1, 0, basetypes.KindInterface, ifaceName, em.PkgName, "", nil)
+	toNode := basetypes.ToNode{ID: typeID, IsResolved: true}
+	em.AddEdgeObj(basetypes.MakeEdge(id, toNode, basetypes.EdgeMemberOf, em.FilePath, def.StartLine+1))
+}

@@ -1,6 +1,15 @@
 ﻿package basetypes
 
-import "strings"
+import (
+	"fmt"
+	"strings"
+)
+
+const closurePrefix = "closure@"
+
+func MakeClosureName(line int) string {
+	return fmt.Sprintf("%s%d", closurePrefix, line)
+}
 
 // EnclosingFromID 利用统一格式节点ID提取所属上级对象的标识
 // 入参 id 为统一格式（NODE::... 或 UNRS::...）节点标识，通过 ParseUnifiedNodeID 解析

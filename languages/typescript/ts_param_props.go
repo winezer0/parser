@@ -1,0 +1,47 @@
+package typescript
+
+import (
+	"strings"
+
+	"github.com/winezer0/parser/basetypes"
+	"github.com/winezer0/parser/prequery"
+	sitter "github.com/winezer0/parser/tsitter"
+)
+
+// emitConstructorParamProp 发射构造函数参数属性字段节点
+// TypeScript constructor(public name: string) 会将参数隐式声明为类字段
+// 审计价值：敏感数据隐式持有、污点传播断链检测
+func (h *TSHandler) emitConstructorParamProp(m prequery.QueryResult, em *basetypes.NodeEmitter, src []byte) {
+	name := m.Captures["param_prop.name"].Text
+	def := m.Captures["param_prop.def"]
+	if name == "" || def == nil {
+		return
+	}
+	className := findEnclosingTSContainer(def.Node, src)
+	meta := map[string]any{
+		basetypes.MetaReceiver:          className,
+		basetypes.MetaIsConstructorParam: true,
+	}
+	if v := tsExtractVisibility(def.Node, src); v != "" {
+		meta[basetypes.MetaVisibility] = v
+	}
+	if typeText := extractTSParamType(def.Node, src); typeText != "" {
+		meta[basetypes.MetaFieldType] = normalizeTypeName(typeText)
+	}
+	id := em.AddNode(basetypes.KindField, name, def.StartLine+1, def.StartCol, def.EndLine+1, def.EndCol, className, meta, nil)
+	typeID := basetypes.BuildNodeID(em.FilePath, def.StartLine+1, 0, basetypes.KindType, className, em.PkgName, "", nil)
+	toNode := basetypes.ToNode{ID: typeID, IsResolved: true}
+	em.AddEdgeObj(basetypes.MakeEdge(id, toNode, basetypes.EdgeMemberOf, em.FilePath, def.StartLine+1))
+}
+
+// extractTSParamType 从 required_parameter 节点提取类型文本
+func extractTSParamType(node *sitter.Node, src []byte) string {
+	if node == nil {
+		return ""
+	}
+	typeNode := node.ChildByFieldName("type")
+	if typeNode == nil {
+		return ""
+	}
+	return strings.TrimSpace(typeNode.Content(src))
+}

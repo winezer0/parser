@@ -70,5 +70,11 @@ const tsQAll = `
 
   (new_expression
     (identifier) @new.name) @new.expr
+
+  (index_signature (identifier) @idx.name) @idx.def
+
+  (required_parameter (accessibility_modifier) (identifier) @param_prop.name) @param_prop.def
+
+  (interface_body (property_signature (property_identifier) @iface_field.name) @iface_field.def)
 ]
 `
