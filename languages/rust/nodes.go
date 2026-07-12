@@ -113,6 +113,17 @@ func (h *RustHandler) emitTrait(m prequery.QueryResult, em *basetypes.NodeEmitte
 	}
 }
 
+// findTypeNodeID 在已发射的节点列表中查找指定名称的类型/接口节点 ID。
+// emitImpl 中构造 ownerID 时无法确定 struct 定义的行列号，需要通过已有节点列表查找。
+func findTypeNodeID(em *basetypes.NodeEmitter, typeName string) string {
+	for _, n := range em.Result.Nodes {
+		if n.Name == typeName && (n.Kind == basetypes.KindType || n.Kind == basetypes.KindInterface) {
+			return n.ID
+		}
+	}
+	return ""
+}
+
 func (h *RustHandler) emitImpl(m prequery.QueryResult, em *basetypes.NodeEmitter, src []byte) {
 	def := m.Captures["impl.def"]
 	if def == nil || def.Node == nil {
@@ -122,7 +133,11 @@ func (h *RustHandler) emitImpl(m prequery.QueryResult, em *basetypes.NodeEmitter
 	if typeName == "" {
 		return
 	}
-	ownerID := basetypes.BuildNodeID(em.FilePath, 0, 0, basetypes.KindType, typeName, em.PkgName, "", nil)
+	// 查找已存在的类型节点 ID，避免使用 (0,0) 构造不匹配的 ID
+	ownerID := findTypeNodeID(em, typeName)
+	if ownerID == "" {
+		return
+	}
 	traitCap := m.Captures["impl.trait"]
 	traitName := ""
 	if traitCap != nil {

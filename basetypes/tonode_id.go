@@ -128,6 +128,9 @@ func (t ToNode) EncodeToNode() string {
 	if t.PkgName != "" {
 		fmt.Fprintf(&b, "::[PkgName:%s]", t.PkgName)
 	}
+	if t.RepoPrefix != "" {
+		fmt.Fprintf(&b, "::[RepoPrefix:%s]", t.RepoPrefix)
+	}
 	if t.TypeName != "" {
 		fmt.Fprintf(&b, "::[TypeName:%s]", t.TypeName)
 	}

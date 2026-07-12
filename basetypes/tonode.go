@@ -20,6 +20,7 @@ type ToNode struct {
 	// === 类/方法/字段 通用字段 ===
 	ImportType string `json:"import_type,omitempty"` // 导入类型：package/file/class/module/function/constant/variable
 	PkgName    string `json:"pkg_name,omitempty"`    // 导入包名或完整导入路径
+	RepoPrefix string `json:"repo_prefix,omitempty"` // 仓库/组织前缀（多仓库隔离标识，单仓库模式留空）
 	TypeName   string `json:"typename,omitempty"`    // 所属类型名（类/方法/字段/GRPC服务名）
 	Method     string `json:"method,omitempty"`      // 方法名（普通方法 / GRPC方法）
 	Alias      string `json:"alias,omitempty"`       // 绑定级别的本地别名

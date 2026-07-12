@@ -76,7 +76,7 @@ func (h *CSharpHandler) emitContainer(m prequery.QueryResult, kind string, nodeK
 	meta := map[string]any{basetypes.MetaKind: kind}
 	elems := &basetypes.Node{
 		ID: id, Kind: nodeKind, Name: name,
-		PkgName: em.PkgName,
+		PkgName:  em.PkgName,
 		FilePath: em.FilePath, StartLine: def.StartLine + 1, EndLine: def.EndLine + 1,
 		Language: basetypes.LanguageCSharp, Meta: meta,
 	}
@@ -109,7 +109,7 @@ func (h *CSharpHandler) emitMethod(m prequery.QueryResult, em *basetypes.NodeEmi
 	stampCSharpFunctionShape(def.Node, src, meta)
 	csAddMemberNode(em, id, name, basetypes.KindMethod, def.StartLine+1, def.EndLine+1,
 		langutils.CountFieldNamedChildren(def.Node, "parameters"), meta, className)
-	typeID := csharpContainerID(em.FilePath, container, src)
+	typeID := csharpContainerID(em.FilePath, container, src, em.PkgName)
 	em.AddMemberOfEdge(id, typeID, def.StartLine+1)
 	if tp := m.Captures["method.type_params"]; tp != nil {
 		langutils.EmitGenericParams(id, tp.Node, src, em, def.StartLine+1, "type_parameter")
@@ -136,7 +136,7 @@ func (h *CSharpHandler) emitConstructor(m prequery.QueryResult, em *basetypes.No
 	stampCSharpFunctionShape(def.Node, src, meta)
 	csAddMemberNode(em, id, name, basetypes.KindMethod, def.StartLine+1, def.EndLine+1,
 		langutils.CountFieldNamedChildren(def.Node, "parameters"), meta, className)
-	typeID := csharpContainerID(em.FilePath, container, src)
+	typeID := csharpContainerID(em.FilePath, container, src, em.PkgName)
 	em.AddMemberOfEdge(id, typeID, def.StartLine+1)
 	h.emitCSFunctionShapeSubGraph(id, def.Node, src, em.FilePath, def.StartLine+1, em)
 }
@@ -166,7 +166,7 @@ func (h *CSharpHandler) emitField(m prequery.QueryResult, em *basetypes.NodeEmit
 		}
 	}
 	csAddMemberNode(em, id, name, basetypes.KindField, def.StartLine+1, def.EndLine+1, nil, meta, className)
-	typeID := csharpContainerID(em.FilePath, container, src)
+	typeID := csharpContainerID(em.FilePath, container, src, em.PkgName)
 	em.AddMemberOfEdge(id, typeID, def.StartLine+1)
 }
 
@@ -195,7 +195,7 @@ func (h *CSharpHandler) emitProperty(m prequery.QueryResult, em *basetypes.NodeE
 		}
 	}
 	csAddMemberNode(em, id, name, basetypes.KindField, def.StartLine+1, def.EndLine+1, nil, meta, className)
-	typeID := csharpContainerID(em.FilePath, container, src)
+	typeID := csharpContainerID(em.FilePath, container, src, em.PkgName)
 	em.AddMemberOfEdge(id, typeID, def.StartLine+1)
 }
 
