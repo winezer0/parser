@@ -76,6 +76,8 @@ const (
 	MetaPosition = "position" // 位置索引（函数参数）
 	MetaLevel    = "level"    // 日志级别
 
+	MetaTypeName = "type_name" // 类信息
+	
 	// 调用/参数相关
 	MetaArgIndex    = "arg_index"    // 实参索引
 	MetaArgPosition = "arg_position" // 实参位置
