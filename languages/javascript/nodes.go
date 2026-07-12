@@ -90,11 +90,16 @@ func (h *JSHandler) emitMethod(m prequery.QueryResult, em *basetypes.NodeEmitter
 	methodID := em.AddNode(basetypes.KindMethod, name, def.StartLine+1, def.StartCol, def.EndLine+1, def.EndCol, className, temp.Meta, temp.ArgCount)
 	h.emitJSFunctionShapeSubGraph(methodID, def.Node, src, em.FilePath, def.StartLine+1, em.Result)
 	if className != "" {
+		// 优先从已发射节点查找，否则通过 AST 查找类型定义节点位置
 		typeID := em.FindNodeID(basetypes.KindType, className)
-		if typeID == "" {
-	typeID = basetypes.BuildNodeID(em.FilePath, def.StartLine+1, 0, basetypes.KindType, className, em.PkgName, "", nil)
+		if typeID == "" && em.Root != nil {
+			if _, line, col, kind := findJSClassNodeInAST(em.Root, className, src); kind != "" {
+				typeID = basetypes.BuildNodeID(em.FilePath, line+1, col, kind, className, em.PkgName, "", nil)
+			}
 		}
-		em.AddMemberOfEdge(methodID, typeID, def.StartLine+1)
+		if typeID != "" {
+			em.AddMemberOfEdge(methodID, typeID, def.StartLine+1)
+		}
 	}
 	return name
 }
@@ -110,11 +115,16 @@ func (h *JSHandler) emitClassArrowField(m prequery.QueryResult, em *basetypes.No
 	h.emitJSFunctionShape(def.Node, src, temp)
 	methodID := em.AddNode(basetypes.KindMethod, name, def.StartLine+1, def.StartCol, def.EndLine+1, def.EndCol, className, temp.Meta, temp.ArgCount)
 	h.emitJSFunctionShapeSubGraph(methodID, def.Node, src, em.FilePath, def.StartLine+1, em.Result)
+	// 优先从已发射节点查找，否则通过 AST 查找类型定义节点位置
 	typeID := em.FindNodeID(basetypes.KindType, className)
-	if typeID == "" {
-		typeID = basetypes.BuildNodeID(em.FilePath, def.StartLine+1, 0, basetypes.KindType, className, em.PkgName, "", nil)
+	if typeID == "" && em.Root != nil {
+		if _, line, col, kind := findJSClassNodeInAST(em.Root, className, src); kind != "" {
+			typeID = basetypes.BuildNodeID(em.FilePath, line+1, col, kind, className, em.PkgName, "", nil)
+		}
 	}
-	em.AddMemberOfEdge(methodID, typeID, def.StartLine+1)
+	if typeID != "" {
+		em.AddMemberOfEdge(methodID, typeID, def.StartLine+1)
+	}
 }
 
 func (h *JSHandler) emitAnonymousArrow(m prequery.QueryResult, em *basetypes.NodeEmitter, src []byte) {

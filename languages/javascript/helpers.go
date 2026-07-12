@@ -1,6 +1,7 @@
 package javascript
 
 import (
+	"github.com/winezer0/parser/basetypes"
 	"github.com/winezer0/parser/prequery"
 	sitter "github.com/winezer0/parser/tsitter"
 )
@@ -20,6 +21,26 @@ type jsDeferredVar struct {
 	defNode *sitter.Node
 	line    int
 	endLine int
+}
+
+
+// findJSClassNodeInAST 从 AST 根节点查找指定名称的 class_declaration 节点。
+// 返回节点指针、起始行（0基）、起始列（0基）、节点种类（KindType）。
+func findJSClassNodeInAST(root *sitter.Node, name string, src []byte) (*sitter.Node, int, int, basetypes.NodeKind) {
+	if root == nil || name == "" {
+		return nil, 0, 0, ""
+	}
+	for i := 0; i < int(root.NamedChildCount()); i++ {
+		child := root.NamedChild(i)
+		if child == nil || child.Type() != "class_declaration" {
+			continue
+		}
+		nameNode := child.ChildByFieldName("name")
+		if nameNode != nil && nameNode.Content(src) == name {
+			return child, int(child.StartPoint().Row), int(child.StartPoint().Column), basetypes.KindType
+		}
+	}
+	return nil, 0, 0, ""
 }
 
 func findEnclosingJSContainer(node *sitter.Node, src []byte) string {

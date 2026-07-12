@@ -127,7 +127,7 @@ func (h *TSHandler) emitMethod(m prequery.QueryResult, em *basetypes.NodeEmitter
 	h.emitTSFunctionShape(def.Node, src, em.Result.Nodes[len(em.Result.Nodes)-1])
 	h.emitTSFunctionShapeSubGraph(id, def.Node, src, em.FilePath, def.StartLine+1, em.Result)
 	h.emitTSGenericParamNodes(id, def.Node, src, em.FilePath, def.StartLine+1, em.Result)
-	// 查找已存在的类型节点 ID，避免使用 (0,0) 构造不匹配的 ID
+	// 查找已发射的类型节点 ID，避免重新构造 ID 导致与实际节点不匹配
 	typeID := findTypeNodeID(em, className)
 	if typeID == "" {
 		return id
@@ -154,10 +154,13 @@ func (h *TSHandler) emitClassProperty(m prequery.QueryResult, em *basetypes.Node
 		meta[basetypes.MetaVisibility] = v
 	}
 	id := em.AddNode(basetypes.KindField, name, def.StartLine+1, def.StartCol, def.EndLine+1, def.EndCol, className, meta, nil)
-	typeID := basetypes.BuildNodeID(em.FilePath, def.StartLine+1, 0, basetypes.KindType, className, em.PkgName, "", nil)
-	toNode := basetypes.ToNode{ID: typeID, IsResolved: true}
-	edge := basetypes.MakeEdge(id, toNode, basetypes.EdgeMemberOf, em.FilePath, def.StartLine+1)
-	em.AddEdgeObj(edge)
+	// 查找已发射的类型节点 ID，避免重新构造 ID 导致与实际节点不匹配
+	typeID := findTypeNodeID(em, className)
+	if typeID != "" {
+		toNode := basetypes.ToNode{ID: typeID, IsResolved: true}
+		edge := basetypes.MakeEdge(id, toNode, basetypes.EdgeMemberOf, em.FilePath, def.StartLine+1)
+		em.AddEdgeObj(edge)
+	}
 }
 
 func tsMethodMeta(node *sitter.Node, src []byte, className string) map[string]any {
