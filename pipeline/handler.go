@@ -41,7 +41,7 @@ type NodeHandler interface {
 	// ExtractNodes 接收已解析的 AST 和基础设施，语言自己控制完整提取流程
 	// 负责 P0 节点提取：Function/Method/Type/Import 等节点的创建和 defines/member_of 边
 	// 不包括：语法解析（Pipeline）、文件节点创建（Pipeline）、P2 后处理（DataflowProcessor 等）
-	ExtractNodes(root *tsitter.Node, src []byte, em *basetypes.NodeEmitter, ctx *basetypes.HandlerCtx)
+	ExtractNodes(src []byte, em *basetypes.NodeEmitter, ctx *basetypes.HandlerCtx)
 }
 
 // GrammarRouter 多语法路由接口
@@ -55,67 +55,67 @@ type GrammarRouter interface {
 // 负责：EdgeValueFlow/EdgeArgOf/EdgeReturnsTo 边的发射、字段读写边、延迟调用边解析
 // Pipeline 在 ExtractNodes 完成后检测并调用
 type DataflowProcessor interface {
-	ProcessDataflow(root *tsitter.Node, src []byte, em *basetypes.NodeEmitter, ctx *basetypes.HandlerCtx)
+	ProcessDataflow(src []byte, em *basetypes.NodeEmitter, ctx *basetypes.HandlerCtx)
 }
 
 // ClosureProcessor P2 闭包捕获接口
 // 负责：KindClosure 节点 + EdgeMemberOf/EdgeCaptures/EdgeSpawns 边的发射
 type ClosureProcessor interface {
-	ProcessClosures(root *tsitter.Node, src []byte, em *basetypes.NodeEmitter, ctx *basetypes.HandlerCtx)
+	ProcessClosures(src []byte, em *basetypes.NodeEmitter, ctx *basetypes.HandlerCtx)
 }
 
 // FrameworkProcessor P2 框架语义检测接口
 // 负责：ORM/PubSub/Temporal/gRPC/SQL/DI/Web/Observability 等框架特定边的发射
 type FrameworkProcessor interface {
-	ProcessFramework(root *tsitter.Node, src []byte, em *basetypes.NodeEmitter, ctx *basetypes.HandlerCtx)
+	ProcessFramework(src []byte, em *basetypes.NodeEmitter, ctx *basetypes.HandlerCtx)
 }
 
 // CallProcessor 调用边发射接口（从 Dataflow 拆分）
 // 负责：函数调用边、方法调用边、构造器调用边的发射
 type CallProcessor interface {
-	ProcessCalls(root *tsitter.Node, src []byte, em *basetypes.NodeEmitter, ctx *basetypes.HandlerCtx)
+	ProcessCalls(src []byte, em *basetypes.NodeEmitter, ctx *basetypes.HandlerCtx)
 }
 
 // SQLProcessor SQL 查询/调用站点检测接口
 // 负责：内联 SQL 语句、Supabase RPC、SQLAlchemy func 调用站的识别
 type SQLProcessor interface {
-	ProcessSQL(root *tsitter.Node, src []byte, em *basetypes.NodeEmitter, ctx *basetypes.HandlerCtx)
+	ProcessSQL(src []byte, em *basetypes.NodeEmitter, ctx *basetypes.HandlerCtx)
 }
 
 // PubSubProcessor 消息队列事件检测接口
 // 负责：Kafka/RabbitMQ 等发布/订阅调用的边发射
 type PubSubProcessor interface {
-	ProcessPubSub(root *tsitter.Node, src []byte, em *basetypes.NodeEmitter, ctx *basetypes.HandlerCtx)
+	ProcessPubSub(src []byte, em *basetypes.NodeEmitter, ctx *basetypes.HandlerCtx)
 }
 
 // ObservabilityProcessor 监控遥测检测接口
 // 负责：Prometheus/OpenTelemetry 等监控调用的边发射
 type ObservabilityProcessor interface {
-	ProcessObservability(root *tsitter.Node, src []byte, em *basetypes.NodeEmitter, ctx *basetypes.HandlerCtx)
+	ProcessObservability(src []byte, em *basetypes.NodeEmitter, ctx *basetypes.HandlerCtx)
 }
 
 // RouteProcessor 路由注册检测接口
 // 负责：Gin/Express/Flask 等框架路由注册的边发射
 type RouteProcessor interface {
-	ProcessRoutes(root *tsitter.Node, src []byte, em *basetypes.NodeEmitter, ctx *basetypes.HandlerCtx)
+	ProcessRoutes(src []byte, em *basetypes.NodeEmitter, ctx *basetypes.HandlerCtx)
 }
 
 // WebSocketProcessor WebSocket 升级检测接口
 // 负责：WebSocket 握手升级调用的边发射
 type WebSocketProcessor interface {
-	ProcessWebSocket(root *tsitter.Node, src []byte, em *basetypes.NodeEmitter, ctx *basetypes.HandlerCtx)
+	ProcessWebSocket(src []byte, em *basetypes.NodeEmitter, ctx *basetypes.HandlerCtx)
 }
 
 // ConfigProcessor 配置键引用检测接口
 // 负责：环境变量、配置键读取的边发射
 type ConfigProcessor interface {
-	ProcessConfigKeys(root *tsitter.Node, src []byte, em *basetypes.NodeEmitter, ctx *basetypes.HandlerCtx)
+	ProcessConfigKeys(src []byte, em *basetypes.NodeEmitter, ctx *basetypes.HandlerCtx)
 }
 
 // FlagProcessor 功能标志检测接口
 // 负责：功能开关、特性标志检测的边发射
 type FlagProcessor interface {
-	ProcessFlags(root *tsitter.Node, src []byte, em *basetypes.NodeEmitter, ctx *basetypes.HandlerCtx)
+	ProcessFlags(src []byte, em *basetypes.NodeEmitter, ctx *basetypes.HandlerCtx)
 }
 
 // ExtractPipeline 提取流水线，统一入口
@@ -161,45 +161,45 @@ func (p *ExtractPipeline) Run(filePath string, src []byte) (*basetypes.Extractio
 		Language:  p.handler.Language(),
 	}
 	result.AddNode(fileNode)
-	em := basetypes.NewNodeEmitter(filePath, fileNode.ID, p.handler.Language(), result)
+	em := basetypes.NewNodeEmitter(root, filePath, fileNode.ID, p.handler.Language(), result)
 	ctx := basetypes.NewHandlerCtx()
 
 	// 第 2 步：P0 节点提取（语言自己控制流程）
-	p.handler.ExtractNodes(root, src, &em, ctx)
+	p.handler.ExtractNodes(src, &em, ctx)
 
 	// 第 3 步：P2 后处理（可选接口，Pipeline 统一调度）
 	if dp, ok := p.handler.(DataflowProcessor); ok {
-		dp.ProcessDataflow(root, src, &em, ctx)
+		dp.ProcessDataflow(src, &em, ctx)
 	}
 	if cp, ok := p.handler.(ClosureProcessor); ok {
-		cp.ProcessClosures(root, src, &em, ctx)
+		cp.ProcessClosures(src, &em, ctx)
 	}
 	if cp, ok := p.handler.(CallProcessor); ok {
-		cp.ProcessCalls(root, src, &em, ctx)
+		cp.ProcessCalls(src, &em, ctx)
 	}
 	if sp, ok := p.handler.(SQLProcessor); ok {
-		sp.ProcessSQL(root, src, &em, ctx)
+		sp.ProcessSQL(src, &em, ctx)
 	}
 	if pp, ok := p.handler.(PubSubProcessor); ok {
-		pp.ProcessPubSub(root, src, &em, ctx)
+		pp.ProcessPubSub(src, &em, ctx)
 	}
 	if op, ok := p.handler.(ObservabilityProcessor); ok {
-		op.ProcessObservability(root, src, &em, ctx)
+		op.ProcessObservability(src, &em, ctx)
 	}
 	if rp, ok := p.handler.(RouteProcessor); ok {
-		rp.ProcessRoutes(root, src, &em, ctx)
+		rp.ProcessRoutes(src, &em, ctx)
 	}
 	if wp, ok := p.handler.(WebSocketProcessor); ok {
-		wp.ProcessWebSocket(root, src, &em, ctx)
+		wp.ProcessWebSocket(src, &em, ctx)
 	}
 	if cfp, ok := p.handler.(ConfigProcessor); ok {
-		cfp.ProcessConfigKeys(root, src, &em, ctx)
+		cfp.ProcessConfigKeys(src, &em, ctx)
 	}
 	if ffp, ok := p.handler.(FlagProcessor); ok {
-		ffp.ProcessFlags(root, src, &em, ctx)
+		ffp.ProcessFlags(src, &em, ctx)
 	}
 	if fp, ok := p.handler.(FrameworkProcessor); ok {
-		fp.ProcessFramework(root, src, &em, ctx)
+		fp.ProcessFramework(src, &em, ctx)
 	}
 
 	// 统一后处理：填充空 PkgName/QualName（与 LightweightPipeline 一致）

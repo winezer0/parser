@@ -43,8 +43,9 @@ type ktFlowWalker struct {
 }
 
 // emitKotlinDataflow 为 Kotlin 源代码中的所有函数体生成数据流边
-func (h *KtHandler) emitKotlinDataflow(em *basetypes.NodeEmitter, root *sitter.Node, src []byte) {
+func (h *KtHandler) emitKotlinDataflow(em *basetypes.NodeEmitter, src []byte) {
 	filePath := em.FilePath
+	root := em.Root
 	if root == nil {
 		return
 	}

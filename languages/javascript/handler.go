@@ -44,15 +44,15 @@ func (h *JSHandler) Extensions() []string {
 func (h *JSHandler) Grammar() *tsitter.Language { return javascript.GetLanguage() }
 
 // ExtractNodes 从 JavaScript 源文件中提取图节点和边
-func (h *JSHandler) ExtractNodes(root *tsitter.Node, src []byte, em *basetypes.NodeEmitter, ctx *basetypes.HandlerCtx) {
-	em.PkgName = langutils.DerivePackageName(em.FilePath, em.Language, root, src)
+func (h *JSHandler) ExtractNodes(src []byte, em *basetypes.NodeEmitter, ctx *basetypes.HandlerCtx) {
+	em.PkgName = langutils.DerivePackageName(em.FilePath, em.Language, em.Root, src)
 
 	arrowNames := make(map[string]bool)
 	var calls []jsDeferredCall
 	var vars []jsDeferredVar
 	var propExprs []jsDeferredPropExpr
 
-	prequery.EachMatch(h.qAll, root, src, func(m prequery.QueryResult) {
+	prequery.EachMatch(h.qAll, em.Root, src, func(m prequery.QueryResult) {
 		switch {
 		case m.Captures["func.def"] != nil:
 			h.emitFunction(m, em, src)
@@ -164,12 +164,12 @@ func (h *JSHandler) ExtractNodes(root *tsitter.Node, src []byte, em *basetypes.N
 }
 
 // ProcessDataflow 发射调用边、字段读写边、数据流边及框架模板
-func (h *JSHandler) ProcessDataflow(root *tsitter.Node, src []byte, em *basetypes.NodeEmitter, ctx *basetypes.HandlerCtx) {
+func (h *JSHandler) ProcessDataflow(src []byte, em *basetypes.NodeEmitter, ctx *basetypes.HandlerCtx) {
 	hc, ok := basetypes.GetTyped[jsHandlerContext](ctx, jsCtxKey)
 	if !ok {
 		return
 	}
-	tenv := jsBuildTypeEnv(root, src)
+	tenv := jsBuildTypeEnv(em.Root, src)
 	funcRanges := langutils.BuildFuncRanges(em.Result)
 	h.jsEmitFieldReads(em.FilePath, em.Result, hc.propExprs, funcRanges, tenv)
 	h.jsEmitFieldWrites(em.FilePath, em.Result, hc.propExprs, funcRanges, tenv)
@@ -181,20 +181,20 @@ func (h *JSHandler) ProcessDataflow(root *tsitter.Node, src []byte, em *basetype
 		if n.FilePath != em.FilePath {
 			continue
 		}
-		body := findJSFuncBody(n, root, src)
+		body := findJSFuncBody(n, em.Root, src)
 		if body != nil {
 			h.emitJSXRenderEdges(n.ID, body, src, em.FilePath, em.Result)
 		}
 	}
 
-	h.emitJSDataflow(em, root, src)
+	h.emitJSDataflow(em, src)
 	langutils.ApplyFrameworkTemplatePasses(src, em.FilePath, em.FileID, basetypes.LanguageJavaScript, em.Result)
 
 	langutils.EmitFabricComponentNodes(src, em.FilePath, basetypes.LanguageJavaScript, em.FileID, em.Result)
 }
 
 // ProcessClosures 遍历函数/方法体发射闭包捕获节点与边
-func (h *JSHandler) ProcessClosures(root *tsitter.Node, src []byte, em *basetypes.NodeEmitter, ctx *basetypes.HandlerCtx) {
+func (h *JSHandler) ProcessClosures(src []byte, em *basetypes.NodeEmitter, ctx *basetypes.HandlerCtx) {
 	for _, n := range em.Result.Nodes {
 		if n.Kind != basetypes.KindFunction && n.Kind != basetypes.KindMethod {
 			continue
@@ -202,7 +202,7 @@ func (h *JSHandler) ProcessClosures(root *tsitter.Node, src []byte, em *basetype
 		if n.FilePath != em.FilePath {
 			continue
 		}
-		body := findJSFuncBody(n, root, src)
+		body := findJSFuncBody(n, em.Root, src)
 		if body != nil {
 			h.emitJSClosureNodes(n.ID, n.StartLine, body, src, em.FilePath, em.Result)
 		}

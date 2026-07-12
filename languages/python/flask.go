@@ -79,7 +79,7 @@ func (h *PyHandler) emitPyFlaskRoutes(events []flaskRouteEvent, em *basetypes.No
 	}
 }
 
-func (h *PyHandler) minePyFlaskRoutes(root *sitter.Node, src []byte, em *basetypes.NodeEmitter) {
-	events := h.detectPyFlaskRoutes(root, src)
+func (h *PyHandler) minePyFlaskRoutes(src []byte, em *basetypes.NodeEmitter) {
+	events := h.detectPyFlaskRoutes(em.Root, src)
 	h.emitPyFlaskRoutes(events, em)
 }

@@ -57,8 +57,8 @@ func (h *CSharpHandler) Grammar() *tsitter.Language { return csharp.GetLanguage(
 
 // ExtractNodes 从 C# 源文件中提取图节点和边
 // 内部运行两遍 EachMatch：第一遍提取节点，第二遍推断局部变量类型
-func (h *CSharpHandler) ExtractNodes(root *tsitter.Node, src []byte, em *basetypes.NodeEmitter, ctx *basetypes.HandlerCtx) {
-	em.PkgName = langutils.DerivePackageName(em.FilePath, em.Language, root, src)
+func (h *CSharpHandler) ExtractNodes(src []byte, em *basetypes.NodeEmitter, ctx *basetypes.HandlerCtx) {
+	em.PkgName = langutils.DerivePackageName(em.FilePath, em.Language, em.Root, src)
 
 	seenCalls := make(map[string]bool)
 	tenv := make(typeEnv)
@@ -68,7 +68,7 @@ func (h *CSharpHandler) ExtractNodes(root *tsitter.Node, src []byte, em *basetyp
 	var indexers []csharpIndexerDecl
 
 	// 第 1 遍：节点提取 + 调用采集
-	prequery.EachMatch(h.qAll, root, src, func(m prequery.QueryResult) {
+	prequery.EachMatch(h.qAll, em.Root, src, func(m prequery.QueryResult) {
 		switch {
 		case m.Captures["ns.def"] != nil:
 			h.emitNamespace(m, em)
@@ -124,7 +124,7 @@ func (h *CSharpHandler) ExtractNodes(root *tsitter.Node, src []byte, em *basetyp
 	funcRanges := buildFuncRanges(em.Result)
 	methodIndex := buildCSharpMethodIndex(em.Result)
 	methodInfoIndex := buildCSharpMethodInfoIndex(em.Result)
-	prequery.EachMatch(h.qAll, root, src, func(m prequery.QueryResult) {
+	prequery.EachMatch(h.qAll, em.Root, src, func(m prequery.QueryResult) {
 		if m.Captures["lvar.def"] == nil {
 			return
 		}
@@ -149,29 +149,29 @@ func (h *CSharpHandler) ExtractNodes(root *tsitter.Node, src []byte, em *basetyp
 }
 
 // ProcessDataflow 发射读写边、数据流边、事件/indexer 边
-func (h *CSharpHandler) ProcessDataflow(root *tsitter.Node, src []byte, em *basetypes.NodeEmitter, ctx *basetypes.HandlerCtx) {
+func (h *CSharpHandler) ProcessDataflow(src []byte, em *basetypes.NodeEmitter, ctx *basetypes.HandlerCtx) {
 	hc, ok := basetypes.GetTyped[csharpHandlerContext](ctx, csharpCtxKey)
 	if !ok {
 		return
 	}
-	h.emitCSDataflow(root, em.FilePath, src, em)
-	h.emitCSharpReads(em.FilePath, src, root, em.Result, hc.tenv, hc.aliases)
-	h.emitCSharpWrites(em.FilePath, src, root, em.Result, hc.tenv, hc.aliases)
+	h.emitCSDataflow(em.FilePath, src, em)
+	h.emitCSharpReads(em.FilePath, src, em.Result, hc.tenv, hc.aliases, em)
+	h.emitCSharpWrites(em.FilePath, src, em.Result, hc.tenv, hc.aliases, em)
 	h.emitCSharpEvents(em.FilePath, em.Result, hc.events)
 	h.emitCSharpIndexers(em.FilePath, em.Result, hc.indexers)
 }
 
 // ProcessFramework 发射 C# 框架语义边（AspNet/EFCore）
-func (h *CSharpHandler) ProcessFramework(root *tsitter.Node, src []byte, em *basetypes.NodeEmitter, ctx *basetypes.HandlerCtx) {
-	h.emitAspNetEdges(root, src, em.FilePath, em.Result)
-	h.emitEFCoreEdges(root, src, em.FilePath, em.Result)
+func (h *CSharpHandler) ProcessFramework(src []byte, em *basetypes.NodeEmitter, ctx *basetypes.HandlerCtx) {
+	h.emitAspNetEdges(em.Root, src, em.FilePath, em.Result)
+	h.emitEFCoreEdges(em.Root, src, em.FilePath, em.Result)
 }
 
 // ProcessClosures 发射 C# 闭包节点（lambda_expression → KindClosure）
-func (h *CSharpHandler) ProcessClosures(root *tsitter.Node, src []byte, em *basetypes.NodeEmitter, ctx *basetypes.HandlerCtx) {
+func (h *CSharpHandler) ProcessClosures(src []byte, em *basetypes.NodeEmitter, ctx *basetypes.HandlerCtx) {
 	funcRanges := buildFuncRanges(em.Result)
 	for _, fr := range funcRanges {
-		body := findCSharpFuncBody(fr.ID, em.Result, root)
+		body := findCSharpFuncBody(fr.ID, em.Result, em.Root)
 		if body == nil {
 			continue
 		}

@@ -39,7 +39,8 @@ type jsFlowWalker struct {
 	seenNodes      map[uintptr]struct{}
 }
 
-func (h *JSHandler) emitJSDataflow(em *basetypes.NodeEmitter, root *sitter.Node, src []byte) {
+func (h *JSHandler) emitJSDataflow(em *basetypes.NodeEmitter, src []byte) {
+	root := em.Root
 	if root == nil {
 		return
 	}

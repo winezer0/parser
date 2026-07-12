@@ -86,7 +86,7 @@ func (h *PyHandler) emitPyDjangoRoutes(events []djangoRouteEvent, em *basetypes.
 	}
 }
 
-func (h *PyHandler) minePyDjangoRoutes(root *sitter.Node, src []byte, em *basetypes.NodeEmitter) {
-	events := h.detectPyDjangoRoutes(root, src)
+func (h *PyHandler) minePyDjangoRoutes(src []byte, em *basetypes.NodeEmitter) {
+	events := h.detectPyDjangoRoutes(em.Root, src)
 	h.emitPyDjangoRoutes(events, em)
 }

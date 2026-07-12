@@ -8,7 +8,8 @@ import (
 )
 
 // emitKtorEdges 扫描 Kotlin 源码中的 Ktor 框架语义并发射关联边
-func (h *KtHandler) emitKtorEdges(root *sitter.Node, src []byte, em *basetypes.NodeEmitter) {
+func (h *KtHandler) emitKtorEdges(src []byte, em *basetypes.NodeEmitter) {
+	root := em.Root
 	filePath := em.FilePath
 	result := em.Result
 	funcRanges := buildFuncRanges(result)

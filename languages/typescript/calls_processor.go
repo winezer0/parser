@@ -3,12 +3,11 @@
 import (
 	"github.com/winezer0/parser/basetypes"
 	"github.com/winezer0/parser/languages/langutils"
-	sitter "github.com/winezer0/parser/tsitter"
 )
 
 // ProcessCalls 发射延迟采集的调用边和顶层变量节点
 // 实现 CallProcessor 接口，在 ExtractNodes 完成后由 Pipeline 调度
-func (h *TSHandler) ProcessCalls(root *sitter.Node, src []byte, em *basetypes.NodeEmitter, ctx *basetypes.HandlerCtx) {
+func (h *TSHandler) ProcessCalls(src []byte, em *basetypes.NodeEmitter, ctx *basetypes.HandlerCtx) {
 	hc, ok := basetypes.GetTyped[tsHandlerContext](ctx, tsCtxKey)
 	if !ok {
 		return

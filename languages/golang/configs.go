@@ -138,7 +138,7 @@ func goConfigNodeID(source, key string) string {
 
 // ProcessConfigKeys 配置键引用检测
 // 实现 ConfigProcessor 接口
-func (h *GoHandler) ProcessConfigKeys(root *sitter.Node, src []byte, em *basetypes.NodeEmitter, ctx *basetypes.HandlerCtx) {
+func (h *GoHandler) ProcessConfigKeys(src []byte, em *basetypes.NodeEmitter, ctx *basetypes.HandlerCtx) {
 	state, _ := basetypes.GetTyped[goQueryState](ctx, goStateKey)
 	funcRanges := langutils.BuildFuncRanges(em.Result)
 	h.emitGoConfigKeys(state.configEvents,

@@ -87,7 +87,7 @@ func goEventNodeID(name string) string {
 
 // ProcessObservability 可观测性事件检测
 // 实现 ObservabilityProcessor 接口
-func (h *GoHandler) ProcessObservability(root *sitter.Node, src []byte, em *basetypes.NodeEmitter, ctx *basetypes.HandlerCtx) {
+func (h *GoHandler) ProcessObservability(src []byte, em *basetypes.NodeEmitter, ctx *basetypes.HandlerCtx) {
 	state, _ := basetypes.GetTyped[goQueryState](ctx, goStateKey)
 	funcRanges := langutils.BuildFuncRanges(em.Result)
 	h.emitGoObservabilityEvents(state.observabilityEvents,

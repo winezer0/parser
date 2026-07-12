@@ -12,9 +12,10 @@ import (
 //   - KindClosure 节点（含 is_closure meta）
 //   - EdgeMemberOf 指向外部函数
 //   - EdgeCaptures 捕获的外部变量
-func (h *KtHandler) emitKotlinLambdaCaptures(em *basetypes.NodeEmitter, src []byte, root *sitter.Node) {
+func (h *KtHandler) emitKotlinLambdaCaptures(em *basetypes.NodeEmitter, src []byte) {
 	filePath := em.FilePath
 	result := em.Result
+	root := em.Root
 	if root == nil {
 		return
 	}

@@ -8,7 +8,8 @@ import (
 )
 
 // emitSpringEdges 扫描 Kotlin 源码中的 Spring 框架语义并发射关联边
-func (h *KtHandler) emitSpringEdges(root *sitter.Node, src []byte, em *basetypes.NodeEmitter) {
+func (h *KtHandler) emitSpringEdges(src []byte, em *basetypes.NodeEmitter) {
+	root := em.Root
 	filePath := em.FilePath
 	result := em.Result
 	funcRanges := buildFuncRanges(result)

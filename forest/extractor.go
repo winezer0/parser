@@ -104,6 +104,7 @@ func (e *Extractor) Extract(filePath string, src []byte) (*basetypes.ExtractionR
 	defer tree.Close()
 
 	root := tree.RootNode()
+
 	result := &basetypes.ExtractionResult{}
 	fileNode := &basetypes.Node{
 		ID:        filePath,
@@ -115,7 +116,8 @@ func (e *Extractor) Extract(filePath string, src []byte) (*basetypes.ExtractionR
 		Language:  e.language,
 	}
 	result.AddNode(fileNode)
-	em := basetypes.NewNodeEmitter(filePath, fileNode.ID, e.language, result)
+
+	em := basetypes.NewNodeEmitter(root, filePath, fileNode.ID, e.language, result)
 
 	if e.tagsQ != nil {
 		e.extractByTags(root, src, &em)

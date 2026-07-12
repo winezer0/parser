@@ -373,3 +373,38 @@ func goFuncBodyForNode(node *basetypes.Node, root *sitter.Node, src []byte) *sit
 	walkFn(root)
 	return result
 }
+
+// findGoTypeNodeInAST 从 AST 根节点查找指定名称的类型定义节点。
+// 在 Go 中，类型定义都在 source_file 顶层的 type_declaration 内。
+// 返回节点指针、起始行（0基）、起始列（0基）、节点种类（KindType/KindInterface）。
+func findGoTypeNodeInAST(root *sitter.Node, name string, src []byte) (*sitter.Node, int, int, basetypes.NodeKind) {
+	if root == nil || name == "" {
+		return nil, 0, 0, ""
+	}
+	for i := 0; i < int(root.NamedChildCount()); i++ {
+		child := root.NamedChild(i)
+		if child == nil || child.Type() != "type_declaration" {
+			continue
+		}
+		for j := 0; j < int(child.NamedChildCount()); j++ {
+			spec := child.NamedChild(j)
+			if spec == nil || spec.Type() != "type_spec" {
+				continue
+			}
+			nameNode := spec.ChildByFieldName("name")
+			if nameNode == nil {
+				continue
+			}
+			if nameNode.Content(src) != name {
+				continue
+			}
+			typeNode := spec.ChildByFieldName("type")
+			kind := basetypes.KindType
+			if typeNode != nil && typeNode.Type() == "interface_type" {
+				kind = basetypes.KindInterface
+			}
+			return spec, int(spec.StartPoint().Row), int(spec.StartPoint().Column), kind
+		}
+	}
+	return nil, 0, 0, ""
+}

@@ -114,7 +114,7 @@ func (h *JSHandler) emitJSExpressRoutes(events []expressRouteEvent, em *basetype
 	}
 }
 
-func (h *JSHandler) mineJSExpressRoutes(root *sitter.Node, src []byte, em *basetypes.NodeEmitter) {
-	events := detectJSExpressRoutes(root, src)
+func (h *JSHandler) mineJSExpressRoutes(src []byte, em *basetypes.NodeEmitter) {
+	events := detectJSExpressRoutes(em.Root, src)
 	h.emitJSExpressRoutes(events, em)
 }

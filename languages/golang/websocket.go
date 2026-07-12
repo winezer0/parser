@@ -78,7 +78,7 @@ func (h *GoHandler) emitGoWebSocketEvents(events []goGinEvent, callerLookup func
 
 // ProcessWebSocket WebSocket 事件检测 + 升级边扫描
 // 实现 WebSocketProcessor 接口
-func (h *GoHandler) ProcessWebSocket(root *sitter.Node, src []byte, em *basetypes.NodeEmitter, ctx *basetypes.HandlerCtx) {
+func (h *GoHandler) ProcessWebSocket(src []byte, em *basetypes.NodeEmitter, ctx *basetypes.HandlerCtx) {
 	state, _ := basetypes.GetTyped[goQueryState](ctx, goStateKey)
 	funcRanges := langutils.BuildFuncRanges(em.Result)
 	h.emitGoWebSocketEvents(state.wsEvents,

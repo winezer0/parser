@@ -96,7 +96,7 @@ func (h *JSHandler) emitJSNextJSRoutes(events []expressRouteEvent, em *basetypes
 	}
 }
 
-func (h *JSHandler) mineJSNextJSRoutes(root *sitter.Node, src []byte, em *basetypes.NodeEmitter) {
-	events := detectJSNextJSRoute(root, src, em.FilePath)
+func (h *JSHandler) mineJSNextJSRoutes(src []byte, em *basetypes.NodeEmitter) {
+	events := detectJSNextJSRoute(em.Root, src, em.FilePath)
 	h.emitJSNextJSRoutes(events, em)
 }

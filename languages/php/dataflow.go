@@ -28,7 +28,8 @@ type phpFlowWalker struct {
 	emittedParams  map[string]struct{}
 }
 
-func (h *PhpHandler) emitPhpDataflow(root *sitter.Node, filePath string, src []byte, em *basetypes.NodeEmitter) {
+func (h *PhpHandler) emitPhpDataflow(filePath string, src []byte, em *basetypes.NodeEmitter) {
+	root := em.Root
 	if root == nil {
 		return
 	}

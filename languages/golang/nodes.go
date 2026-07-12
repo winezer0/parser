@@ -133,6 +133,17 @@ func (h *GoHandler) emitMethod(m prequery.QueryResult, em *basetypes.NodeEmitter
 	}
 	h.scanGoPragmas(src, def.StartLine, node)
 	em.AddNodeObj(node)
+	// 通过 AST 查找类型定义节点，生成 resolved ownerID 并发射 EdgeMemberOf
+	if em.Root != nil && recvType != "" {
+		if _, line, col, kind := findGoTypeNodeInAST(em.Root, recvType, src); kind != "" {
+			resolvedOwnerID := basetypes.BuildNodeID(em.FilePath, line+1, col, kind, recvType, em.PkgName, "", nil)
+			memberOfEdge := &basetypes.Edge{
+				From: id, To: resolvedOwnerID, Kind: basetypes.EdgeMemberOf,
+				SourceFile: em.FilePath, Line: def.StartLine + 1,
+			}
+			em.AddEdgeObj(memberOfEdge)
+		}
+	}
 	if v, ok := goFuncSingleReturnLiteral(def.Node, src); ok {
 		constValue := &basetypes.ConstValue{NodeID: id, FilePath: em.FilePath, Value: v}
 		em.Result.AddConstValue(constValue)

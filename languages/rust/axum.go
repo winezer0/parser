@@ -8,13 +8,13 @@ import (
 )
 
 // emitAxumEdges 扫描 Rust 源码中的 Axum 框架语义
-func (h *RustHandler) emitAxumEdges(root *sitter.Node, src []byte, em *basetypes.NodeEmitter) {
+func (h *RustHandler) emitAxumEdges(src []byte, em *basetypes.NodeEmitter) {
 	filePath := em.FilePath
 	result := em.Result
 	funcRanges := h.buildRustFuncRanges(result)
 	hasAxumImport := false
 
-	walkRustNodes(root, func(n *sitter.Node) bool {
+	walkRustNodes(em.Root, func(n *sitter.Node) bool {
 		if n.Type() == "use_declaration" || n.Type() == "use_as_clause" {
 			text := n.Content(src)
 			if strings.Contains(text, "axum") {
@@ -27,7 +27,7 @@ func (h *RustHandler) emitAxumEdges(root *sitter.Node, src []byte, em *basetypes
 	if !hasAxumImport {
 		return
 	}
-	walkRustNodes(root, func(n *sitter.Node) bool {
+	walkRustNodes(em.Root, func(n *sitter.Node) bool {
 		if n.Type() == "call_expression" {
 			h.emitAxumRouteEdge(n, src, filePath, result, funcRanges)
 		}

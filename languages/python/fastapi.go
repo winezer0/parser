@@ -83,7 +83,7 @@ func (h *PyHandler) emitPyFastAPIRoutes(events []fastapiRouteEvent, em *basetype
 	}
 }
 
-func (h *PyHandler) minePyFastAPIRoutes(root *sitter.Node, src []byte, em *basetypes.NodeEmitter) {
-	events := h.detectPyFastAPIRoutes(root, src)
+func (h *PyHandler) minePyFastAPIRoutes(src []byte, em *basetypes.NodeEmitter) {
+	events := h.detectPyFastAPIRoutes(em.Root, src)
 	h.emitPyFastAPIRoutes(events, em)
 }

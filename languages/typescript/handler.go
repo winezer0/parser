@@ -61,13 +61,13 @@ func (h *TSHandler) GrammarFor(filePath string) *tsitter.Language {
 }
 
 // ExtractNodes 从 TypeScript 源文件中提取图节点和边
-func (h *TSHandler) ExtractNodes(root *tsitter.Node, src []byte, em *basetypes.NodeEmitter, ctx *basetypes.HandlerCtx) {
+func (h *TSHandler) ExtractNodes(src []byte, em *basetypes.NodeEmitter, ctx *basetypes.HandlerCtx) {
 	qAll := h.tsQAll
 	if strings.HasSuffix(strings.ToLower(em.FilePath), ".tsx") {
 		qAll = h.tsxQAll
 	}
 
-	em.PkgName = langutils.DerivePackageName(em.FilePath, em.Language, root, src)
+	em.PkgName = langutils.DerivePackageName(em.FilePath, em.Language, em.Root, src)
 
 	imports := make(map[string]string)
 	arrowNames := make(map[string]bool)
@@ -78,7 +78,7 @@ func (h *TSHandler) ExtractNodes(root *tsitter.Node, src []byte, em *basetypes.N
 	var vars []deferredVar
 	var classCarries []classCarry
 
-	prequery.EachMatch(qAll, root, src, func(m prequery.QueryResult) {
+	prequery.EachMatch(qAll, em.Root, src, func(m prequery.QueryResult) {
 		switch {
 		case m.Captures["func.def"] != nil:
 			h.emitFunction(m, em, src)
@@ -197,7 +197,7 @@ func (h *TSHandler) ExtractNodes(root *tsitter.Node, src []byte, em *basetypes.N
 }
 
 // ProcessDataflow 发射数据流边及框架模板通道
-func (h *TSHandler) ProcessDataflow(root *tsitter.Node, src []byte, em *basetypes.NodeEmitter, ctx *basetypes.HandlerCtx) {
+func (h *TSHandler) ProcessDataflow(src []byte, em *basetypes.NodeEmitter, ctx *basetypes.HandlerCtx) {
 	hc, ok := basetypes.GetTyped[tsHandlerContext](ctx, tsCtxKey)
 	if !ok {
 		return
@@ -210,7 +210,7 @@ func (h *TSHandler) ProcessDataflow(root *tsitter.Node, src []byte, em *basetype
 		ctx.Imports[k] = v
 	}
 
-	h.emitTSDataflow(em, root, src)
+	h.emitTSDataflow(em, src)
 
 	langutils.ApplyFrameworkTemplatePasses(src, em.FilePath, em.FileID, basetypes.LanguageTypeScript, em.Result)
 
@@ -218,7 +218,7 @@ func (h *TSHandler) ProcessDataflow(root *tsitter.Node, src []byte, em *basetype
 }
 
 // ProcessClosures 遍历函数/方法体发射闭包捕获节点与边
-func (h *TSHandler) ProcessClosures(root *tsitter.Node, src []byte, em *basetypes.NodeEmitter, ctx *basetypes.HandlerCtx) {
+func (h *TSHandler) ProcessClosures(src []byte, em *basetypes.NodeEmitter, ctx *basetypes.HandlerCtx) {
 	for _, n := range em.Result.Nodes {
 		if n.Kind != basetypes.KindFunction && n.Kind != basetypes.KindMethod {
 			continue
@@ -226,7 +226,7 @@ func (h *TSHandler) ProcessClosures(root *tsitter.Node, src []byte, em *basetype
 		if n.FilePath != em.FilePath {
 			continue
 		}
-		body := tsFuncBody(n, root, src)
+		body := tsFuncBody(n, em.Root, src)
 		if body != nil {
 			h.emitTSClosureNodes(n.ID, n.StartLine, body, src, em)
 		}
@@ -235,7 +235,7 @@ func (h *TSHandler) ProcessClosures(root *tsitter.Node, src []byte, em *basetype
 
 // ProcessFramework P2 框架语义检测：ORM 模型边 + JSX 渲染边
 // 实现 FrameworkProcessor 接口
-func (h *TSHandler) ProcessFramework(root *tsitter.Node, src []byte, em *basetypes.NodeEmitter, ctx *basetypes.HandlerCtx) {
+func (h *TSHandler) ProcessFramework(src []byte, em *basetypes.NodeEmitter, ctx *basetypes.HandlerCtx) {
 	hc, ok := basetypes.GetTyped[tsHandlerContext](ctx, tsCtxKey)
 	if !ok {
 		return
@@ -254,7 +254,7 @@ func (h *TSHandler) ProcessFramework(root *tsitter.Node, src []byte, em *basetyp
 		if n.FilePath != em.FilePath {
 			continue
 		}
-		body := tsFuncBody(n, root, src)
+		body := tsFuncBody(n, em.Root, src)
 		if body != nil {
 			h.emitJSXRenderEdges(n.ID, body, src, em)
 		}

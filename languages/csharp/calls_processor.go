@@ -7,7 +7,7 @@ import (
 
 // ProcessCalls 发射延迟采集的调用边
 // 实现 CallProcessor 接口，从 ProcessDataflow 拆分而来
-func (h *CSharpHandler) ProcessCalls(root *sitter.Node, src []byte, em *basetypes.NodeEmitter, ctx *basetypes.HandlerCtx) {
+func (h *CSharpHandler) ProcessCalls(src []byte, em *basetypes.NodeEmitter, ctx *basetypes.HandlerCtx) {
 	hc, ok := basetypes.GetTyped[csharpHandlerContext](ctx, csharpCtxKey)
 	if !ok {
 		return
