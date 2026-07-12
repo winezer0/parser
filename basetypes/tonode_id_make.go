@@ -212,6 +212,21 @@ func MakeToNodeTHIS(name string) ToNode {
 	return ToNode{Name: name, IsResolved: false}
 }
 
+// MakeContractID 生成统一格式的契约 ID。
+// 契约是图中的真实节点（KindContract），使用 Resolved 前缀。
+// source 参数使用 Contract* 常量（ContractHTTP、ContractGRPC 等）。
+func MakeContractID(source, name, method, typeName, pkg string) ToNode {
+	return ToNode{
+		NodeKind:   KindContract,
+		Name:       name,
+		Method:     method,
+		TypeName:   typeName,
+		PkgName:    pkg,
+		Source:     source,
+		IsResolved: true,
+	}
+}
+
 // MakeToNodeImport 构建 JS/TS 等语言的未解析导入目标节点。
 func MakeToNodeImport(path string, language string, importType string) ToNode {
 	return ToNode{NodeKind: KindImport, PkgName: path, Name: path, ImportType: importType, Language: language, IsResolved: false}
