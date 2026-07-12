@@ -31,12 +31,6 @@ type Node struct {
 	// 由语言提取器在解析时自动填充到 NodeEmitter，无需手动设置。
 	PkgName string `json:"pkg_name,omitempty"`
 
-	// RepoPrefix 节点所属的仓库/组织前缀（多仓库隔离标识）。
-	// 由 indexer 的 applyPkgName 设置为 idx.pkgName（如 "repoA" 或 "github.com/org/repo"），
-	// 测试中由 prefixNodesEdges 设置。单仓库模式下留空。
-	// 用于多仓库场景下隔离不同仓库的节点 FilePath/ID 可能重复的问题。
-	RepoPrefix string `json:"repo_prefix,omitempty"`
-
 	// TypeName 所属类型名。仅对成员类型节点有效：
 	//   KindMethod     → 所属类/接口/trait
 	//   KindField      → 所属结构体/类
@@ -44,6 +38,12 @@ type Node struct {
 	// 顶层函数/类型/变量等该字段为空。
 	// 由语言提取器在创建方法/字段节点时设置。
 	TypeName string `json:"type_name,omitempty"`
+
+	// RepoPrefix 节点所属的仓库/组织前缀（多仓库隔离标识）。
+	// 由 indexer 的 applyPkgName 设置为 idx.pkgName（如 "repoA" 或 "github.com/org/repo"），
+	// 测试中由 prefixNodesEdges 设置。单仓库模式下留空。
+	// 用于多仓库场景下隔离不同仓库的节点 FilePath/ID 可能重复的问题。
+	RepoPrefix string `json:"repo_prefix,omitempty"`
 
 	// WorkspaceID 图谱一级隔离标识，代表组织/团队/产品线边界。
 	// 不同 WorkspaceID 的节点之间不允许任何语义匹配

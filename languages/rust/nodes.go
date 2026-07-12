@@ -113,18 +113,7 @@ func (h *RustHandler) emitTrait(m prequery.QueryResult, em *basetypes.NodeEmitte
 	}
 }
 
-// findTypeNodeID 在已发射的节点列表中查找指定名称的类型/接口节点 ID。
-// emitImpl 中构造 ownerID 时无法确定 struct 定义的行列号，需要通过已有节点列表查找。
-func findTypeNodeID(em *basetypes.NodeEmitter, typeName string) string {
-	for _, n := range em.Result.Nodes {
-		if n.Name == typeName && (n.Kind == basetypes.KindType || n.Kind == basetypes.KindInterface) {
-			return n.ID
-		}
-	}
-	return ""
-}
-
-func (h *RustHandler) emitImpl(m prequery.QueryResult, em *basetypes.NodeEmitter, src []byte) {
+func (h *RustHandler) emitImpl(m prequery.QueryResult, root *sitter.Node, em *basetypes.NodeEmitter, src []byte) {
 	def := m.Captures["impl.def"]
 	if def == nil || def.Node == nil {
 		return
@@ -133,17 +122,21 @@ func (h *RustHandler) emitImpl(m prequery.QueryResult, em *basetypes.NodeEmitter
 	if typeName == "" {
 		return
 	}
-	// 查找已存在的类型节点 ID，避免使用 (0,0) 构造不匹配的 ID
-	ownerID := findTypeNodeID(em, typeName)
-	if ownerID == "" {
-		return
+	// 从语法树沿路径精确查找类型定义节点，避免短名回退误报
+	ownerID := ""
+	if typeNode, line, col, nodeKind := findTypeNodeInAST(root, typeName, src); typeNode != nil {
+		shortName := typeName
+		if idx := strings.LastIndex(typeName, "::"); idx >= 0 {
+			shortName = typeName[idx+2:]
+		}
+		ownerID = basetypes.BuildNodeID(em.FilePath, line+1, col, nodeKind, shortName, em.PkgName, "", nil)
 	}
 	traitCap := m.Captures["impl.trait"]
 	traitName := ""
 	if traitCap != nil {
 		traitName = normalizeRustTypeName(traitCap.Text)
 	}
-	if traitName != "" {
+	if traitName != "" && ownerID != "" {
 		em.AddEdge(ownerID, basetypes.MakeToNodeSymbol(traitName, basetypes.LanguageRust, basetypes.KindInterface), basetypes.EdgeImplements, def.StartLine+1)
 	}
 	implBody := def.Node.ChildByFieldName("body")
@@ -177,7 +170,9 @@ func (h *RustHandler) emitImpl(m prequery.QueryResult, em *basetypes.NodeEmitter
 		}
 		h.stampRustFunctionShape(child, src, meta)
 		em.AddNode(basetypes.KindMethod, name, int(child.StartPoint().Row)+1, int(child.StartPoint().Column), int(child.EndPoint().Row)+1, int(child.EndPoint().Column), typeName, meta, ac)
-		em.AddMemberOfEdge(methodID, ownerID, int(child.StartPoint().Row)+1)
+		if ownerID != "" {
+			em.AddMemberOfEdge(methodID, ownerID, int(child.StartPoint().Row)+1)
+		}
 		h.emitRustFunctionShapeSubGraph(methodID, child, src, em.FilePath, int(child.StartPoint().Row)+1, em.Result)
 	}
 }

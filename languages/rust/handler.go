@@ -65,7 +65,7 @@ func (h *RustHandler) ExtractNodes(root *tsitter.Node, src []byte, em *basetypes
 		case m.Captures["trait.def"] != nil:
 			h.emitTrait(m, em, src)
 		case m.Captures["impl.def"] != nil:
-			h.emitImpl(m, em, src)
+			h.emitImpl(m, root, em, src)
 		case m.Captures["variant.def"] != nil:
 			h.emitVariant(m, em, src)
 		case m.Captures["field.def"] != nil:
