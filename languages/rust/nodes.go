@@ -123,15 +123,9 @@ func (h *RustHandler) emitImpl(m prequery.QueryResult, em *basetypes.NodeEmitter
 	if typeName == "" {
 		return
 	}
-	// 从语法树沿路径精确查找类型定义节点，避免短名回退误报
-	ownerID := ""
-	if typeNode, line, col, nodeKind := findTypeNodeInAST(root, typeName, src); typeNode != nil {
-		shortName := typeName
-		if idx := strings.LastIndex(typeName, "::"); idx >= 0 {
-			shortName = typeName[idx+2:]
-		}
-		ownerID = basetypes.BuildNodeID(em.FilePath, line+1, col, nodeKind, shortName, em.PkgName, "", nil)
-	}
+	// 联合查找类型节点（优先已发射节点，回退 AST 查找或未解析目标）
+	owner := findRustTypeOwnerID(em, root, typeName, src)
+	ownerID := owner.ID
 	traitCap := m.Captures["impl.trait"]
 	traitName := ""
 	if traitCap != nil {

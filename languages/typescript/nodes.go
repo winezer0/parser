@@ -154,12 +154,14 @@ func (h *TSHandler) emitClassProperty(m prequery.QueryResult, em *basetypes.Node
 		meta[basetypes.MetaVisibility] = v
 	}
 	id := em.AddNode(basetypes.KindField, name, def.StartLine+1, def.StartCol, def.EndLine+1, def.EndCol, className, meta, nil)
-	// 查找已发射的类型节点 ID，避免重新构造 ID 导致与实际节点不匹配
-	typeID := findTypeNodeID(em, className)
-	if typeID != "" {
-		toNode := basetypes.ToNode{ID: typeID, IsResolved: true}
-		edge := basetypes.MakeEdge(id, toNode, basetypes.EdgeMemberOf, em.FilePath, def.StartLine+1)
-		em.AddEdgeObj(edge)
+	// 联合查找类型节点（优先已发射节点，回退未解析目标）
+	if owner := findTSTypeOwnerID(em, em.Root, className, src); owner.ID != "" {
+		if owner.IsResolved {
+			em.AddMemberOfEdge(id, owner.ID, def.StartLine+1)
+		} else {
+			edge := basetypes.MakeEdge(id, owner, basetypes.EdgeMemberOf, em.FilePath, def.StartLine+1)
+			em.AddEdgeObj(edge)
+		}
 	}
 }
 
@@ -227,4 +229,16 @@ func findTypeNodeID(em *basetypes.NodeEmitter, typeName string) string {
 		}
 	}
 	return ""
+}
+// findTSTypeOwnerID 联合查找类型节点：优先从已发射节点查找（支持嵌套类），
+// 失败则创建未解析目标（支持类型后定义）。
+// 返回 ToNode，调用方根据 IsResolved 选择正确的发射方式。
+func findTSTypeOwnerID(em *basetypes.NodeEmitter, root *sitter.Node, className string, src []byte) basetypes.ToNode {
+	// 1. 优先从已发射节点查找（处理嵌套类、泛型等复杂场景）
+	if typeID := findTypeNodeID(em, className); typeID != "" {
+		return basetypes.ToNode{ID: typeID, IsResolved: true}
+	}
+	// 2. 前向引用回退：创建未解析目标，由后续 resolver 延迟解析
+	//    不构造 ID，避免指向不存在的节点产生错误边
+	return basetypes.MakeToNodeUNRESOLVED(className)
 }
