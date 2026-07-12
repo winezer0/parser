@@ -240,3 +240,76 @@ func rustMethodArgCount(result *basetypes.ExtractionResult, id string) *int {
 	}
 	return nil
 }
+
+// findTypeNodeInAST 从语法树根沿路径查找 struct/trait/enum 定义节点。
+// 路径格式：简名 "User" 或路径限定 "crate::model::User"。
+// 返回节点指针、起始行（0基）、起始列（0基）、节点种类（KindType/KindInterface）。
+// 仅在路径限定名时按 mod 逐级下钻，其他情况在根层级查找，
+// 避免短名回退误报（同文件不同作用域同名类型）。
+func findTypeNodeInAST(root *sitter.Node, path string, src []byte) (*sitter.Node, int, int, basetypes.NodeKind) {
+	if root == nil || path == "" {
+		return nil, 0, 0, ""
+	}
+	segments := strings.Split(path, "::")
+	start := 0
+	if len(segments) > 1 && segments[0] == "crate" {
+		start = 1
+	}
+	// 只有简名（无 ::）或跳过 crate 后只剩一段 → 直接在根层级查找
+	if len(segments)-start <= 1 {
+		name := segments[len(segments)-1]
+		return findTypeDefInNode(root, name, src)
+	}
+	// 路径限定：逐级下钻 mod
+	current := root
+	for i := start; i < len(segments)-1; i++ {
+		current = findModBody(current, segments[i], src)
+		if current == nil {
+			return nil, 0, 0, ""
+		}
+	}
+	name := segments[len(segments)-1]
+	return findTypeDefInNode(current, name, src)
+}
+
+// findModBody 在 parent 下查找指定名称的 mod_item，返回其 body 子节点。
+func findModBody(parent *sitter.Node, name string, src []byte) *sitter.Node {
+	for i := 0; i < int(parent.NamedChildCount()); i++ {
+		child := parent.NamedChild(i)
+		if child == nil || child.Type() != "mod_item" {
+			continue
+		}
+		nameNode := child.ChildByFieldName("name")
+		if nameNode != nil && nameNode.Content(src) == name {
+			return child.ChildByFieldName("body")
+		}
+	}
+	return nil
+}
+
+// findTypeDefInNode 在 parent 下查找指定名称的 struct/trait/enum 定义节点。
+// 返回节点指针、起始行（0基）、起始列（0基）、节点种类（KindType/KindInterface）。
+func findTypeDefInNode(parent *sitter.Node, name string, src []byte) (*sitter.Node, int, int, basetypes.NodeKind) {
+	for i := 0; i < int(parent.NamedChildCount()); i++ {
+		child := parent.NamedChild(i)
+		if child == nil {
+			continue
+		}
+		var nameNode *sitter.Node
+		var kind basetypes.NodeKind
+		switch child.Type() {
+		case "struct_item", "enum_item":
+			nameNode = child.ChildByFieldName("name")
+			kind = basetypes.KindType
+		case "trait_item":
+			nameNode = child.ChildByFieldName("name")
+			kind = basetypes.KindInterface
+		default:
+			continue
+		}
+		if nameNode != nil && nameNode.Content(src) == name {
+			return child, int(child.StartPoint().Row), int(child.StartPoint().Column), kind
+		}
+	}
+	return nil, 0, 0, ""
+}
