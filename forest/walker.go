@@ -48,7 +48,7 @@ func (e *Extractor) extractByWalker(
 				return
 			}
 
-			// Haskell 类型构造器过滤：
+			// Haskell 类型构造器过滤：  //TODO 此处代码结构不够优雅，
 			// tree-sitter-haskell 中 _qtype_function（类型级函数应用）与 function（函数定义）
 			// 共享 node type 名称 "function"。当 "function" 节点位于 signature（类型签名）
 			// 内部时，表示该节点是类型构造器（如 Int、Maybe），而非真正的函数定义。
@@ -59,16 +59,34 @@ func (e *Extractor) extractByWalker(
 				}
 			}
 
-		if name := nodeName(n, src); name != "" {
-			// 提取节点 value 字段（如 dotenv 变量赋值 = 右侧值）
-			var meta map[string]any
-			if val := extractNodeField(n, "value", src); val != "" {
-				meta = map[string]any{basetypes.MetaValue: val}
-			}
-			id := e.emitWalkerNode(em, kind, name, n, meta)
-			if id == "" {
-				return
-			}
+			if name := nodeName(n, src); name != "" {
+				// 提取节点 value 字段（如 dotenv 变量赋值 = 右侧值）
+				var meta map[string]any
+				if val := extractNodeField(n, "value", src); val != "" {
+					meta = map[string]any{basetypes.MetaValue: val}
+				} else if e.language == "dotenv" { //TODO 此处代码结构不够优雅，
+					// dotenv 兜底：tree-sitter-dotenv 语法无 field("value") 时，
+					// 从节点源码 KEY=VALUE 中直接提取 = 右侧值
+					if text := n.Content(src); len(text) > 0 {
+						if idx := strings.IndexByte(text, '='); idx >= 0 && idx+1 < len(text) {
+							meta = map[string]any{basetypes.MetaValue: strings.TrimSpace(text[idx+1:])}
+						}
+					}
+				}
+
+				// gotmpl 模板字段引用处理： //TODO 此处代码结构不够优雅，
+				// {{.FieldName}} 是字段引用，非字段定义。跳过定义节点发射，
+				// 改为生成 references 边引用到 define 块中已有的字段声明。
+				if e.language == "gotmpl" && kind == basetypes.KindField {
+					em.AddEdge(em.FileID, basetypes.MakeToNodeUNRESOLVED(name),
+						basetypes.EdgeReferences, int(n.StartPoint().Row)+1)
+					goto walkChildren
+				}
+
+				id := e.emitWalkerNode(em, kind, name, n, meta)
+				if id == "" {
+					return
+				}
 				// 维护函数栈，用于将调用归属到当前函数
 				if isFuncKindWalker(kind) {
 					funcStack = append(funcStack, id)

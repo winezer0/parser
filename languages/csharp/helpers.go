@@ -137,12 +137,12 @@ func csharpContainerKind(node *sitter.Node) basetypes.NodeKind {
 	return basetypes.KindType
 }
 
-func csharpContainerID(filePath string, node *sitter.Node, src []byte) string {
+func csharpContainerID(filePath string, node *sitter.Node, src []byte, pkgName string) string {
 	name := csharpContainerName(node, src)
 	if name == "" {
 		return ""
 	}
-	return basetypes.BuildNodeID(filePath, int(node.StartPoint().Row)+1, 0, csharpContainerKind(node), name, "", "", nil)
+	return basetypes.BuildNodeID(filePath, int(node.StartPoint().Row)+1, 0, csharpContainerKind(node), name, pkgName, "", nil)
 }
 
 // funcRange 函数行范围，使用 langutils.FuncRange 统一实现

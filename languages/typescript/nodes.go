@@ -127,7 +127,11 @@ func (h *TSHandler) emitMethod(m prequery.QueryResult, em *basetypes.NodeEmitter
 	h.emitTSFunctionShape(def.Node, src, em.Result.Nodes[len(em.Result.Nodes)-1])
 	h.emitTSFunctionShapeSubGraph(id, def.Node, src, em.FilePath, def.StartLine+1, em.Result)
 	h.emitTSGenericParamNodes(id, def.Node, src, em.FilePath, def.StartLine+1, em.Result)
-	typeID := basetypes.BuildNodeID(em.FilePath, def.StartLine+1, 0, basetypes.KindType, className, em.PkgName, "", nil)
+	// 查找已存在的类型节点 ID，避免使用 (0,0) 构造不匹配的 ID
+	typeID := findTypeNodeID(em, className)
+	if typeID == "" {
+		return id
+	}
 	toNode := basetypes.ToNode{ID: typeID, IsResolved: true}
 	edge := basetypes.MakeEdge(id, toNode, basetypes.EdgeMemberOf, em.FilePath, def.StartLine+1)
 	em.AddEdgeObj(edge)
@@ -210,4 +214,14 @@ func tsHeritageNames(node *sitter.Node, src []byte, clauseType string) []string 
 		return names
 	}
 	return nil
+}
+
+// findTypeNodeID 在已发射的节点列表中查找指定名称的类型/接口节点 ID。
+func findTypeNodeID(em *basetypes.NodeEmitter, typeName string) string {
+	for _, n := range em.Result.Nodes {
+		if n.Name == typeName && (n.Kind == basetypes.KindType || n.Kind == basetypes.KindInterface) {
+			return n.ID
+		}
+	}
+	return ""
 }
