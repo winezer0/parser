@@ -59,31 +59,31 @@ func ParseUnifiedNodeID(id string) ToNode {
 		valStr := content[idx+1:]
 
 		switch key {
-		case "QualName":
+		case QualNameMark:
 			tn.QualName = valStr
-		case "PkgName":
+		case PkgNameMark:
 			tn.PkgName = valStr
-		case "RepoPrefix":
+		case RepoPrefixMark:
 			tn.RepoPrefix = valStr
-		case "TypeName":
+		case TypeNameMark:
 			tn.TypeName = valStr
-		case "Method":
+		case MethodMark:
 			tn.Method = valStr
-		case "ImportType":
+		case ImportTypeMark:
 			tn.ImportType = valStr
-		case "Language":
+		case LanguageMark:
 			tn.Language = valStr
-		case "PosIndex":
+		case PosIndexMark:
 			tn.PosIndex = intValOrZero(valStr)
-		case "ArgCount":
+		case ArgCountMark:
 			if n := intValOrZero(valStr); valStr != "" {
 				tn.ArgCount = &n
 			}
-		case "Alias":
+		case AliasMark:
 			tn.Alias = valStr
-		case "Origin":
-			tn.Origin = valStr
-		case "Version":
+		case SourceMark:
+			tn.Source = valStr
+		case VersionMark:
 			tn.Version = valStr
 		}
 	}

@@ -26,7 +26,7 @@ type ToNode struct {
 	Alias      string `json:"alias,omitempty"`       // 绑定级别的本地别名
 
 	// === 节点来源分类 ===
-	Origin string `json:"origin,omitempty"` // 符号来源：local/std/ext/sys/rpc
+	Source string `json:"source,omitempty"` // 符号来源：local/std/ext/sys/rpc
 
 	// === 参数数量 ===
 	ArgCount *int `json:"arg_count,omitempty"` // 调用实参数量或声明形参数量

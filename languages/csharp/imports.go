@@ -78,7 +78,7 @@ func resolveCSharpTypeReference(raw string, aliases csharpAliasMap) string {
 func buildCSharpImportToNode(info csharpUsingInfo) basetypes.ToNode {
 	toNode := basetypes.MakeToNodeIMPORT(strings.ReplaceAll(info.path, ".", "/"), info.importedName, basetypes.ImportTypePackage)
 	toNode.PkgName = info.path
-	toNode.Origin = basetypes.OriginExt
+	toNode.Source = basetypes.SourceExt
 	toNode.Alias = info.alias
 	return toNode
 }
