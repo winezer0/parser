@@ -313,3 +313,35 @@ func findTypeDefInNode(parent *sitter.Node, name string, src []byte) (*sitter.No
 	}
 	return nil, 0, 0, ""
 }
+
+// findRustTypeOwnerID 联合查找类型节点：优先从已发射节点查找，回退 AST 查找或创建未解析目标。
+// 返回 ToNode，调用方根据 IsResolved 选择正确的发射方式。
+func findRustTypeOwnerID(em *basetypes.NodeEmitter, root *sitter.Node, typeName string, src []byte) basetypes.ToNode {
+	// 1. 优先从已发射节点查找（精确 ID，避免构造不匹配）
+	if typeID := em.FindNodeID(basetypes.KindType, typeName); typeID != "" {
+		return basetypes.ToNode{ID: typeID, IsResolved: true}
+	}
+	if typeID := em.FindNodeID(basetypes.KindInterface, typeName); typeID != "" {
+		return basetypes.ToNode{ID: typeID, IsResolved: true}
+	}
+	// 2. 回退：AST 搜索获取精确位置
+	if root != nil && typeName != "" {
+		if _, line, col, kind := findTypeNodeInAST(root, typeName, src); kind != "" {
+			shortName := typeName
+			if idx := strings.LastIndex(typeName, "::"); idx >= 0 {
+				shortName = typeName[idx+2:]
+			}
+			return basetypes.ToNode{
+				ID:          basetypes.BuildNodeID(em.FilePath, line+1, col, kind, shortName, em.PkgName, "", nil),
+				Name:        shortName,
+				NodeKind:    kind,
+				FilePath:    em.FilePath,
+				StartLine:   line + 1,
+				StartCol:    col,
+				IsResolved:  true,
+			}
+		}
+	}
+	// 3. 最终回退：创建未解析目标
+	return basetypes.MakeToNodeUNRESOLVED(typeName)
+}

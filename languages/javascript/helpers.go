@@ -43,6 +43,17 @@ func findJSClassNodeInAST(root *sitter.Node, name string, src []byte) (*sitter.N
 	return nil, 0, 0, ""
 }
 
+// findJSClassOwnerID 联合查找类型节点：优先从已发射节点查找，失败则创建未解析目标。
+// 返回 ToNode，调用方根据 IsResolved 选择正确的发射方式。
+func findJSClassOwnerID(em *basetypes.NodeEmitter, root *sitter.Node, className string, src []byte) basetypes.ToNode {
+	// 1. 优先从已发射节点查找（处理嵌套类等复杂场景）
+	if typeID := em.FindNodeID(basetypes.KindType, className); typeID != "" {
+		return basetypes.ToNode{ID: typeID, IsResolved: true}
+	}
+	// 2. 回退：创建未解析目标，由后续 resolver 延迟解析
+	return basetypes.MakeToNodeUNRESOLVED(className)
+}
+
 func findEnclosingJSContainer(node *sitter.Node, src []byte) string {
 	if node == nil {
 		return ""
