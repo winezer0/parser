@@ -37,7 +37,8 @@ type javaFlowWalker struct {
 	seenNodes      map[uintptr]struct{}
 }
 
-func (h *JavaHandler) emitJavaDataflow(root *sitter.Node, filePath string, src []byte, em *basetypes.NodeEmitter) {
+func (h *JavaHandler) emitJavaDataflow(filePath string, src []byte, em *basetypes.NodeEmitter) {
+	root := em.Root
 	if root == nil {
 		return
 	}

@@ -26,8 +26,9 @@ type rsFlowWalker struct {
 	emittedParams  map[string]struct{}
 }
 
-func (h *RustHandler) emitRsDataflow(em *basetypes.NodeEmitter, root *sitter.Node, src []byte) {
+func (h *RustHandler) emitRsDataflow(em *basetypes.NodeEmitter, src []byte) {
 	filePath := em.FilePath
+	root := em.Root
 	if root == nil {
 		return
 	}

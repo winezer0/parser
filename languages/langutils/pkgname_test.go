@@ -245,7 +245,7 @@ func TestFillPkgNames(t *testing.T) {
 	classNode := &basetypes.Node{ID: "cls1", Name: "User", Kind: basetypes.KindType, QualName: "custom.User"}
 	result.AddNode(classNode)
 
-	em := basetypes.NewNodeEmitter("test.py", fileNode.ID, "python", result)
+	em := basetypes.NewNodeEmitter(nil, "test.py", fileNode.ID, "python", result)
 	em.PkgName = "app"
 
 	FillPkgNames(&em)
@@ -271,7 +271,7 @@ func TestFillPkgNames_EmptyPkg(t *testing.T) {
 	funcNode := &basetypes.Node{ID: "fn1", Name: "hello", Kind: basetypes.KindFunction}
 	result.AddNode(funcNode)
 
-	em := basetypes.NewNodeEmitter("test.py", fileNode.ID, "python", result)
+	em := basetypes.NewNodeEmitter(nil, "test.py", fileNode.ID, "python", result)
 	// PkgName 为空 → FillPkgNames 应跳过
 	FillPkgNames(&em)
 

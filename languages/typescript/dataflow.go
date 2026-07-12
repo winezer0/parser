@@ -39,8 +39,9 @@ type tsFlowWalker struct {
 	emittedLocals  map[string]struct{}
 }
 
-func (h *TSHandler) emitTSDataflow(em *basetypes.NodeEmitter, root *sitter.Node, src []byte) {
+func (h *TSHandler) emitTSDataflow(em *basetypes.NodeEmitter, src []byte) {
 	filePath := em.FilePath
+	root := em.Root
 	if root == nil {
 		return
 	}

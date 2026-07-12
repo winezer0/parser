@@ -11,9 +11,10 @@ import (
 var qtEmitRe = regexp.MustCompile(`\bemit\s+([A-Za-z_]\w*)\s*\(`)
 
 // emitCppFrameworkEdges 扫描 C++ 框架语义（Qt 信号/槽、emit、Q_OBJECT 等）
-func (h *CppHandler) emitCppFrameworkEdges(root *sitter.Node, src []byte, em *basetypes.NodeEmitter) {
+func (h *CppHandler) emitCppFrameworkEdges(src []byte, em *basetypes.NodeEmitter) {
 	filePath := em.FilePath
 	result := em.Result
+	root := em.Root
 	funcRanges := buildFuncRanges(result)
 	h.markQtObjectClasses(root, src, result)
 	h.emitQtSignalCalls(src, filePath, result, funcRanges)

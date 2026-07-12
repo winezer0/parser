@@ -29,9 +29,10 @@ type cppDeferredCall struct {
 }
 
 // emitCppDeferredCalls 发射延迟调用边
-func (h *CppHandler) emitCppDeferredCalls(em *basetypes.NodeEmitter, root *sitter.Node, src []byte, calls []cppDeferredCall, nsMap cppNamespaceMap) {
+func (h *CppHandler) emitCppDeferredCalls(em *basetypes.NodeEmitter, src []byte, calls []cppDeferredCall, nsMap cppNamespaceMap) {
 	filePath := em.FilePath
 	result := em.Result
+	root := em.Root
 	if root == nil || len(calls) == 0 {
 		return
 	}

@@ -113,7 +113,8 @@ func (h *RustHandler) emitTrait(m prequery.QueryResult, em *basetypes.NodeEmitte
 	}
 }
 
-func (h *RustHandler) emitImpl(m prequery.QueryResult, root *sitter.Node, em *basetypes.NodeEmitter, src []byte) {
+func (h *RustHandler) emitImpl(m prequery.QueryResult, em *basetypes.NodeEmitter, src []byte) {
+	root := em.Root
 	def := m.Captures["impl.def"]
 	if def == nil || def.Node == nil {
 		return

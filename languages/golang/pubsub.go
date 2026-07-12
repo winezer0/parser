@@ -123,7 +123,7 @@ func (h *GoHandler) emitGoPubsubEvents(events []pubsubEvent, callerLookup func(l
 
 // ProcessPubSub 消息队列事件检测
 // 实现 PubSubProcessor 接口
-func (h *GoHandler) ProcessPubSub(root *sitter.Node, src []byte, em *basetypes.NodeEmitter, ctx *basetypes.HandlerCtx) {
+func (h *GoHandler) ProcessPubSub(src []byte, em *basetypes.NodeEmitter, ctx *basetypes.HandlerCtx) {
 	state, _ := basetypes.GetTyped[goQueryState](ctx, goStateKey)
 	funcRanges := langutils.BuildFuncRanges(em.Result)
 	h.emitGoPubsubEvents(state.pubsubEvents,

@@ -45,16 +45,16 @@ func (h *RustHandler) Grammar() *tsitter.Language { return rust.GetLanguage() }
 
 // ExtractNodes 从 Rust 源文件中提取图节点和边
 // 接收 Pipeline 预创建的 emitter 和 context，自行控制 EachMatch 调度流程
-func (h *RustHandler) ExtractNodes(root *tsitter.Node, src []byte, em *basetypes.NodeEmitter, ctx *basetypes.HandlerCtx) {
+func (h *RustHandler) ExtractNodes(src []byte, em *basetypes.NodeEmitter, ctx *basetypes.HandlerCtx) {
 	// TODO 后续从 Cargo.toml 提取 crate 名替代文件路径推导
-	em.PkgName = langutils.DerivePackageName(em.FilePath, em.Language, root, src)
+	em.PkgName = langutils.DerivePackageName(em.FilePath, em.Language, em.Root, src)
 
 	hc := &rustHandlerContext{
 		tenv:    make(typeEnv),
 		aliases: make(rustAliasMap),
 	}
 
-	prequery.EachMatch(h.qAll, root, src, func(m prequery.QueryResult) {
+	prequery.EachMatch(h.qAll, em.Root, src, func(m prequery.QueryResult) {
 		switch {
 		case m.Captures["func.def"] != nil:
 			h.emitFunction(m, em, src)
@@ -65,7 +65,7 @@ func (h *RustHandler) ExtractNodes(root *tsitter.Node, src []byte, em *basetypes
 		case m.Captures["trait.def"] != nil:
 			h.emitTrait(m, em, src)
 		case m.Captures["impl.def"] != nil:
-			h.emitImpl(m, root, em, src)
+			h.emitImpl(m, em, src)
 		case m.Captures["variant.def"] != nil:
 			h.emitVariant(m, em, src)
 		case m.Captures["field.def"] != nil:
@@ -169,12 +169,12 @@ func (h *RustHandler) ExtractNodes(root *tsitter.Node, src []byte, em *basetypes
 }
 
 // ProcessDataflow 发射数据流边和延迟调用/读写边
-func (h *RustHandler) ProcessDataflow(root *tsitter.Node, src []byte, em *basetypes.NodeEmitter, ctx *basetypes.HandlerCtx) {
+func (h *RustHandler) ProcessDataflow(src []byte, em *basetypes.NodeEmitter, ctx *basetypes.HandlerCtx) {
 	hc, ok := basetypes.GetTyped[rustHandlerContext](ctx, rustCtxKey)
 	if !ok {
 		return
 	}
-	h.emitRsDataflow(em, root, src)
+	h.emitRsDataflow(em, src)
 	h.emitRustTracingEvents(em, hc.tracingMatches)
 	h.emitRustDeferredReads(em, hc.tenv, hc.reads)
 	h.emitRustDeferredWrites(em, hc.tenv, hc.writes)
@@ -184,7 +184,7 @@ func (h *RustHandler) ProcessDataflow(root *tsitter.Node, src []byte, em *basety
 
 // ProcessFramework 发射 Rust 框架语义边
 // 实现 FrameworkProcessor 接口，在 ProcessRoutes 完成后由 Pipeline 调度
-func (h *RustHandler) ProcessFramework(root *tsitter.Node, src []byte, em *basetypes.NodeEmitter, ctx *basetypes.HandlerCtx) {
+func (h *RustHandler) ProcessFramework(src []byte, em *basetypes.NodeEmitter, ctx *basetypes.HandlerCtx) {
 	hc, ok := basetypes.GetTyped[rustHandlerContext](ctx, rustCtxKey)
 	if !ok {
 		return
@@ -193,10 +193,10 @@ func (h *RustHandler) ProcessFramework(root *tsitter.Node, src []byte, em *baset
 }
 
 // ProcessClosures 发射 Rust 闭包节点（closure_expression → KindClosure）
-func (h *RustHandler) ProcessClosures(root *tsitter.Node, src []byte, em *basetypes.NodeEmitter, ctx *basetypes.HandlerCtx) {
+func (h *RustHandler) ProcessClosures(src []byte, em *basetypes.NodeEmitter, ctx *basetypes.HandlerCtx) {
 	funcRanges := h.buildRustFuncRanges(em.Result)
 	for _, fr := range funcRanges {
-		body := h.findRustFuncBody(fr.id, em.Result, root)
+		body := h.findRustFuncBody(fr.id, em.Result, em.Root)
 		if body == nil {
 			continue
 		}

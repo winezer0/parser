@@ -128,9 +128,10 @@ func pyCallerReceiverType(callerID string, result *basetypes.ExtractionResult) s
 }
 
 // emitPythonReads 遍历属性访问节点（读取上下文），发射 EdgeReads 边
-func (h *PyHandler) emitPythonReads(em *basetypes.NodeEmitter, src []byte, root *sitter.Node, tenv typeEnv) {
+func (h *PyHandler) emitPythonReads(em *basetypes.NodeEmitter, src []byte, tenv typeEnv) {
 	filePath := em.FilePath
 	result := em.Result
+	root := em.Root
 	if root == nil {
 		return
 	}
@@ -155,9 +156,10 @@ func (h *PyHandler) emitPythonReads(em *basetypes.NodeEmitter, src []byte, root 
 }
 
 // emitPythonWrites 遍历属性访问节点（写入上下文），发射 EdgeWrites 边
-func (h *PyHandler) emitPythonWrites(em *basetypes.NodeEmitter, src []byte, root *sitter.Node, tenv typeEnv) {
+func (h *PyHandler) emitPythonWrites(em *basetypes.NodeEmitter, src []byte, tenv typeEnv) {
 	filePath := em.FilePath
 	result := em.Result
+	root := em.Root
 	if root == nil {
 		return
 	}

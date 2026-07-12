@@ -3,11 +3,10 @@
 import (
 	"github.com/winezer0/parser/basetypes"
 	"github.com/winezer0/parser/languages/langutils"
-	sitter "github.com/winezer0/parser/tsitter"
 )
 
 // ProcessCalls 发射调用边：成员调用、new 表达式、RN Native 调用、普通函数调用
-func (h *JSHandler) ProcessCalls(root *sitter.Node, src []byte, em *basetypes.NodeEmitter, ctx *basetypes.HandlerCtx) {
+func (h *JSHandler) ProcessCalls(src []byte, em *basetypes.NodeEmitter, ctx *basetypes.HandlerCtx) {
 	hc, ok := basetypes.GetTyped[jsHandlerContext](ctx, jsCtxKey)
 	if !ok {
 		return

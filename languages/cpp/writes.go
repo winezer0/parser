@@ -5,9 +5,10 @@ import (
 	sitter "github.com/winezer0/parser/tsitter"
 )
 
-func (h *CppHandler) emitCppWrites(em *basetypes.NodeEmitter, root *sitter.Node, src []byte, nsMap cppNamespaceMap) {
+func (h *CppHandler) emitCppWrites(em *basetypes.NodeEmitter, src []byte, nsMap cppNamespaceMap) {
 	filePath := em.FilePath
 	result := em.Result
+	root := em.Root
 	if root == nil {
 		return
 	}

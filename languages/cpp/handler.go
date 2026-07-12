@@ -40,12 +40,12 @@ func (h *CppHandler) Extensions() []string {
 func (h *CppHandler) Grammar() *tsitter.Language { return cpp.GetLanguage() }
 
 // ExtractNodes 从 C++ 源文件中提取图节点和边
-func (h *CppHandler) ExtractNodes(root *tsitter.Node, src []byte, em *basetypes.NodeEmitter, ctx *basetypes.HandlerCtx) {
-	em.PkgName = langutils.DerivePackageName(em.FilePath, em.Language, root, src)
+func (h *CppHandler) ExtractNodes(src []byte, em *basetypes.NodeEmitter, ctx *basetypes.HandlerCtx) {
+	em.PkgName = langutils.DerivePackageName(em.FilePath, em.Language, em.Root, src)
 
 	var calls []cppDeferredCall
 
-	prequery.EachMatch(h.qAll, root, src, func(m prequery.QueryResult) {
+	prequery.EachMatch(h.qAll, em.Root, src, func(m prequery.QueryResult) {
 		switch {
 		case m.Captures["ns.def"] != nil:
 			h.emitNamespace(m, em)
@@ -111,30 +111,30 @@ func (h *CppHandler) ExtractNodes(root *tsitter.Node, src []byte, em *basetypes.
 		}
 	})
 
-	nsMap := buildCppNamespaceMap(root, src)
+	nsMap := buildCppNamespaceMap(em.Root, src)
 	ctx.Set(cppCtxKey, &cppHandlerContext{calls: calls, nsMap: nsMap})
 
 	// PkgName/QualName 后处理已统一由 ExtractPipeline.Run() 在 P2 之后执行
 }
 
 // ProcessDataflow 发射调用边、读写边、数据流边
-func (h *CppHandler) ProcessDataflow(root *tsitter.Node, src []byte, em *basetypes.NodeEmitter, ctx *basetypes.HandlerCtx) {
+func (h *CppHandler) ProcessDataflow(src []byte, em *basetypes.NodeEmitter, ctx *basetypes.HandlerCtx) {
 	hc, ok := basetypes.GetTyped[cppHandlerContext](ctx, cppCtxKey)
 	if !ok {
 		return
 	}
-	h.emitCppReads(em, root, src, hc.nsMap)
-	h.emitCppWrites(em, root, src, hc.nsMap)
-	h.emitCppDataflow(em, root, src, hc.nsMap)
+	h.emitCppReads(em, src, hc.nsMap)
+	h.emitCppWrites(em, src, hc.nsMap)
+	h.emitCppDataflow(em, src, hc.nsMap)
 }
 
 // ProcessFramework 发射 C++ 框架语义边（Qt 信号/槽等）
-func (h *CppHandler) ProcessFramework(root *tsitter.Node, src []byte, em *basetypes.NodeEmitter, ctx *basetypes.HandlerCtx) {
-	h.emitCppFrameworkEdges(root, src, em)
+func (h *CppHandler) ProcessFramework(src []byte, em *basetypes.NodeEmitter, ctx *basetypes.HandlerCtx) {
+	h.emitCppFrameworkEdges(src, em)
 }
 
 // ProcessClosures 遍历函数/方法体发射闭包捕获节点与边
-func (h *CppHandler) ProcessClosures(root *tsitter.Node, src []byte, em *basetypes.NodeEmitter, ctx *basetypes.HandlerCtx) {
+func (h *CppHandler) ProcessClosures(src []byte, em *basetypes.NodeEmitter, ctx *basetypes.HandlerCtx) {
 	for _, n := range em.Result.Nodes {
 		if n.Kind != basetypes.KindFunction && n.Kind != basetypes.KindMethod {
 			continue
@@ -142,7 +142,7 @@ func (h *CppHandler) ProcessClosures(root *tsitter.Node, src []byte, em *basetyp
 		if n.FilePath != em.FilePath {
 			continue
 		}
-		body := cppFuncBody(n, root, src)
+		body := cppFuncBody(n, em.Root, src)
 		if body != nil {
 			h.emitCppClosureNodes(n.ID, n.StartLine, body, src, em.FilePath, em.Result)
 		}

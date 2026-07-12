@@ -16,7 +16,7 @@ func TestMineRNNativeEmitsObjC(t *testing.T) {
 		Name: "RCTModule.m", FilePath: "RCTModule.m",
 	}
 	result.AddNode(node)
-	em := basetypes.NewNodeEmitter("RCTModule.m", "RCTModule.m", "objc", result)
+	em := basetypes.NewNodeEmitter(nil, "RCTModule.m", "RCTModule.m", "objc", result)
 	em.AddNodeAndDefines(basetypes.KindMethod, "sendEventWithName:body:", 1, 0, 3, 0, "", nil, nil)
 
 	funcRanges := BuildFuncRanges(result)
@@ -45,7 +45,7 @@ func TestMineRNNativeEmitsSwift(t *testing.T) {
 		Name: "RCTModule.swift", FilePath: "RCTModule.swift",
 	}
 	result.AddNode(node)
-	em := basetypes.NewNodeEmitter("RCTModule.swift", "RCTModule.swift", "swift", result)
+	em := basetypes.NewNodeEmitter(nil, "RCTModule.swift", "RCTModule.swift", "swift", result)
 	em.AddNodeAndDefines(basetypes.KindFunction, "startObserving", 1, 0, 3, 0, "", nil, nil)
 
 	funcRanges := BuildFuncRanges(result)

@@ -3,7 +3,6 @@ package golang
 import (
 	"github.com/winezer0/parser/basetypes"
 	"github.com/winezer0/parser/prequery"
-	sitter "github.com/winezer0/parser/tsitter"
 )
 
 // goQueryState 保存查询遍历期间收集的所有延迟数据
@@ -26,15 +25,8 @@ type goQueryState struct {
 }
 
 // walkQuery 遍历 tree-sitter 查询结果，分发到对应的发射器
-func (h *GoHandler) walkGoQuery(
-	q *prequery.PreparedQuery, root *sitter.Node, src []byte,
-	em *basetypes.NodeEmitter,
-	seenTypeName map[string]bool,
-	paramsByFunc map[string]typeEnv, paramNamesByFunc map[string]map[string]bool,
-	imports map[string]string,
-	tenv typeEnv, wfAlias string,
-	state *goQueryState,
-) {
+func (h *GoHandler) walkGoQuery(q *prequery.PreparedQuery, src []byte, em *basetypes.NodeEmitter, seenTypeName map[string]bool, paramsByFunc map[string]typeEnv, paramNamesByFunc map[string]map[string]bool, imports map[string]string, tenv typeEnv, wfAlias string, state *goQueryState) {
+	root := em.Root
 	prequery.EachMatch(q, root, src, func(m prequery.QueryResult) {
 		switch {
 		case m.Captures["pkg.name"] != nil:

@@ -58,13 +58,13 @@ func (h *CHandler) Grammar() *tsitter.Language { return c.GetLanguage() }
 
 // ExtractNodes 从 C 源文件中提取图节点和边
 // 接收 Pipeline 预创建的 emitter 和 context，自行控制 EachMatch 调度流程
-func (h *CHandler) ExtractNodes(root *tsitter.Node, src []byte, em *basetypes.NodeEmitter, ctx *basetypes.HandlerCtx) {
-	em.PkgName = langutils.DerivePackageName(em.FilePath, em.Language, root, src)
+func (h *CHandler) ExtractNodes(src []byte, em *basetypes.NodeEmitter, ctx *basetypes.HandlerCtx) {
+	em.PkgName = langutils.DerivePackageName(em.FilePath, em.Language, em.Root, src)
 	var calls []cDeferredCall
 	var fieldExprs []cDeferredFieldExpr
 
 	// 第 1 遍：节点提取 + 延迟采集
-	prequery.EachMatch(h.qAll, root, src, func(m prequery.QueryResult) {
+	prequery.EachMatch(h.qAll, em.Root, src, func(m prequery.QueryResult) {
 		switch {
 		case m.Captures["func.def"] != nil:
 			h.emitFunction(m, em, src)
@@ -110,7 +110,7 @@ func (h *CHandler) ExtractNodes(root *tsitter.Node, src []byte, em *basetypes.No
 
 	// 构建类型环境，存入 ctx 供 ProcessDataflow 使用
 	funcRanges := buildFuncRanges(em.Result)
-	tenv := cBuildTypeEnv(root, src, funcRanges)
+	tenv := cBuildTypeEnv(em.Root, src, funcRanges)
 	ctx.Set(cHandlerCtxKey, &cHandlerContext{
 		calls:      calls,
 		funcRanges: funcRanges,
@@ -120,12 +120,12 @@ func (h *CHandler) ExtractNodes(root *tsitter.Node, src []byte, em *basetypes.No
 }
 
 // ProcessDataflow 发射数据流边和字段读写边
-func (h *CHandler) ProcessDataflow(root *tsitter.Node, src []byte, em *basetypes.NodeEmitter, ctx *basetypes.HandlerCtx) {
+func (h *CHandler) ProcessDataflow(src []byte, em *basetypes.NodeEmitter, ctx *basetypes.HandlerCtx) {
 	hc, ok := basetypes.GetTyped[cHandlerContext](ctx, cHandlerCtxKey)
 	if !ok {
 		return
 	}
-	h.emitCDataflow(em, root, src)
+	h.emitCDataflow(em, src)
 	h.cEmitFieldReads(em.FilePath, em.Result, hc.fieldExprs, hc.funcRanges, hc.tenv)
 	h.cEmitFieldWrites(em.FilePath, em.Result, hc.fieldExprs, hc.funcRanges, hc.tenv)
 }

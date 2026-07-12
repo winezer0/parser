@@ -8,13 +8,13 @@ import (
 )
 
 // emitActixEdges 扫描 Rust 源码中的 Actix-web 框架语义
-func (h *RustHandler) emitActixEdges(root *sitter.Node, src []byte, em *basetypes.NodeEmitter) {
+func (h *RustHandler) emitActixEdges(src []byte, em *basetypes.NodeEmitter) {
 	filePath := em.FilePath
 	result := em.Result
 	funcRanges := h.buildRustFuncRanges(result)
 	hasActixImport := false
 
-	walkRustNodes(root, func(n *sitter.Node) bool {
+	walkRustNodes(em.Root, func(n *sitter.Node) bool {
 		if n.Type() == "use_declaration" || n.Type() == "use_as_clause" {
 			text := n.Content(src)
 			if strings.Contains(text, "actix_web") {
@@ -27,7 +27,7 @@ func (h *RustHandler) emitActixEdges(root *sitter.Node, src []byte, em *basetype
 	if !hasActixImport {
 		return
 	}
-	walkRustNodes(root, func(n *sitter.Node) bool {
+	walkRustNodes(em.Root, func(n *sitter.Node) bool {
 		if n.Type() == "attribute_item" {
 			h.emitActixRouteAttr(n, src, filePath, result, funcRanges)
 		}

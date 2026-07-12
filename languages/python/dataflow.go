@@ -25,9 +25,10 @@ type pyFlowWalker struct {
 	emittedLocals  map[string]struct{}
 }
 
-func (h *PyHandler) emitPyDataflow(em *basetypes.NodeEmitter, root *sitter.Node, src []byte) {
+func (h *PyHandler) emitPyDataflow(em *basetypes.NodeEmitter, src []byte) {
 	filePath := em.FilePath
 	result := em.Result
+	root := em.Root
 	if root == nil {
 		return
 	}

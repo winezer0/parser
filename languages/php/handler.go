@@ -37,12 +37,12 @@ func (h *PhpHandler) Extensions() []string { return []string{".php"} }
 func (h *PhpHandler) Grammar() *tsitter.Language { return php.GetLanguage() }
 
 // ExtractNodes 从 PHP AST 中提取节点和边（P0）
-func (h *PhpHandler) ExtractNodes(root *tsitter.Node, src []byte, em *basetypes.NodeEmitter, ctx *basetypes.HandlerCtx) {
-	em.PkgName = langutils.DerivePackageName(em.FilePath, em.Language, root, src)
+func (h *PhpHandler) ExtractNodes(src []byte, em *basetypes.NodeEmitter, ctx *basetypes.HandlerCtx) {
+	em.PkgName = langutils.DerivePackageName(em.FilePath, em.Language, em.Root, src)
 	var calls []phpDeferredCall
 	var propExprs []phpDeferredPropExpr
 
-	prequery.EachMatch(h.qAll, root, src, func(m prequery.QueryResult) {
+	prequery.EachMatch(h.qAll, em.Root, src, func(m prequery.QueryResult) {
 		switch {
 		case m.Captures["ns.def"] != nil:
 			h.extractNamespace(m.Captures["ns.def"].Node, src, em)
@@ -82,25 +82,25 @@ func (h *PhpHandler) ExtractNodes(root *tsitter.Node, src []byte, em *basetypes.
 }
 
 // ProcessDataflow 发射数据流边和字段读写边（P2）
-func (h *PhpHandler) ProcessDataflow(root *tsitter.Node, src []byte, em *basetypes.NodeEmitter, ctx *basetypes.HandlerCtx) {
+func (h *PhpHandler) ProcessDataflow(src []byte, em *basetypes.NodeEmitter, ctx *basetypes.HandlerCtx) {
 	hc, ok := basetypes.GetTyped[phpHandlerContext](ctx, phpCtxKey)
 	if !ok {
 		return
 	}
-	h.emitPhpDataflow(root, em.FilePath, src, em)
+	h.emitPhpDataflow(em.FilePath, src, em)
 
-	tenv := phpBuildTypeEnv(root, src)
+	tenv := phpBuildTypeEnv(em.Root, src)
 	h.phpEmitFieldReads(em.FilePath, em.Result, hc.propExprs, tenv)
 	h.phpEmitFieldWrites(em.FilePath, em.Result, hc.propExprs, tenv)
 }
 
 // ProcessFramework 处理 Symfony Doctrine 实体框架语义
-func (h *PhpHandler) ProcessFramework(root *tsitter.Node, src []byte, em *basetypes.NodeEmitter, ctx *basetypes.HandlerCtx) {
-	h.emitSymfonyDoctrineEntities(root, src, em.FilePath, em)
+func (h *PhpHandler) ProcessFramework(src []byte, em *basetypes.NodeEmitter, ctx *basetypes.HandlerCtx) {
+	h.emitSymfonyDoctrineEntities(em.Root, src, em.FilePath, em)
 }
 
 // ProcessClosures 遍历函数/方法体发射闭包捕获节点与边
-func (h *PhpHandler) ProcessClosures(root *tsitter.Node, src []byte, em *basetypes.NodeEmitter, ctx *basetypes.HandlerCtx) {
+func (h *PhpHandler) ProcessClosures(src []byte, em *basetypes.NodeEmitter, ctx *basetypes.HandlerCtx) {
 	for _, n := range em.Result.Nodes {
 		if n.Kind != basetypes.KindFunction && n.Kind != basetypes.KindMethod {
 			continue
@@ -108,7 +108,7 @@ func (h *PhpHandler) ProcessClosures(root *tsitter.Node, src []byte, em *basetyp
 		if n.FilePath != em.FilePath {
 			continue
 		}
-		body := phpFuncBody(n, root, src)
+		body := phpFuncBody(n, em.Root, src)
 		if body != nil {
 			h.emitPhpClosureNodes(n.ID, n.StartLine, body, src, em.FilePath, em.Result)
 		}

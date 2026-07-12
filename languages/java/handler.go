@@ -53,19 +53,19 @@ func (h *JavaHandler) SetTemporalInvokers(invokers, methods []string) {
 }
 
 // ExtractNodes 从 Java AST 中提取节点、调用边、字段读写和类型环境
-func (h *JavaHandler) ExtractNodes(root *tsitter.Node, src []byte, em *basetypes.NodeEmitter, ctx *basetypes.HandlerCtx) {
-	em.PkgName = langutils.DerivePackageName(em.FilePath, em.Language, root, src)
+func (h *JavaHandler) ExtractNodes(src []byte, em *basetypes.NodeEmitter, ctx *basetypes.HandlerCtx) {
+	em.PkgName = langutils.DerivePackageName(em.FilePath, em.Language, em.Root, src)
 
 	annotationSeen := make(map[string]bool)
 	ifaceMethods := make(map[string][]string)
 	rnModules := extractJavaRNModuleNames(src)
-	importsByName := collectJavaImportMap(root, src)
+	importsByName := collectJavaImportMap(em.Root, src)
 
 	var calls []javaDeferredCall
 	var varBuf []javaDeferredVar
 	var fieldAccesses []javaDeferredFieldAccess
 
-	prequery.EachMatch(h.qAll, root, src, func(m prequery.QueryResult) {
+	prequery.EachMatch(h.qAll, em.Root, src, func(m prequery.QueryResult) {
 		switch {
 		case m.Captures["class.def"] != nil:
 			h.emitClass(m, em, src, annotationSeen, importsByName)
@@ -215,8 +215,8 @@ func (h *JavaHandler) ExtractNodes(root *tsitter.Node, src []byte, em *basetypes
 	if em.PkgName != "" {
 		stampScopePkg(em.Result, em.PkgName)
 	}
-	langutils.CaptureValueRefCandidates(em.Result, root, em.FilePath, src)
-	langutils.CaptureFnValueCandidates(em.Result, root, em.FilePath, src)
+	langutils.CaptureValueRefCandidates(em.Result, em.Root, em.FilePath, src)
+	langutils.CaptureFnValueCandidates(em.Result, em.Root, em.FilePath, src)
 
 	ctx.Set(javaCtxKey, &javaHandlerContext{
 		calls:         calls,
@@ -228,24 +228,24 @@ func (h *JavaHandler) ExtractNodes(root *tsitter.Node, src []byte, em *basetypes
 }
 
 // ProcessDataflow 发射数据流边和字段读写边
-func (h *JavaHandler) ProcessDataflow(root *tsitter.Node, src []byte, em *basetypes.NodeEmitter, ctx *basetypes.HandlerCtx) {
+func (h *JavaHandler) ProcessDataflow(src []byte, em *basetypes.NodeEmitter, ctx *basetypes.HandlerCtx) {
 	hc, ok := basetypes.GetTyped[javaHandlerContext](ctx, javaCtxKey)
 	if !ok {
 		return
 	}
-		h.emitJavaDataflow(root, em.FilePath, src, em)
+	h.emitJavaDataflow(em.FilePath, src, em)
 	h.emitJavaFieldEdges(hc.fieldAccesses, hc.funcRanges, em.Result, hc.tenv, em.FilePath)
-	h.emitJavaReads(root, src, em.FilePath, em.Result, hc.tenv)
-	h.emitJavaWrites(root, src, em.FilePath, em.Result, hc.tenv)
+	h.emitJavaReads(em.Root, src, em.FilePath, em.Result, hc.tenv)
+	h.emitJavaWrites(em.Root, src, em.FilePath, em.Result, hc.tenv)
 }
 
 // ProcessFramework 发射 Spring 配置读取检测边
-func (h *JavaHandler) ProcessFramework(root *tsitter.Node, src []byte, em *basetypes.NodeEmitter, ctx *basetypes.HandlerCtx) {
+func (h *JavaHandler) ProcessFramework(src []byte, em *basetypes.NodeEmitter, ctx *basetypes.HandlerCtx) {
 	h.mineSpringConfigReads(src, em.Result)
 }
 
 // ProcessClosures 遍历函数/方法体发射闭包捕获节点与边
-func (h *JavaHandler) ProcessClosures(root *tsitter.Node, src []byte, em *basetypes.NodeEmitter, ctx *basetypes.HandlerCtx) {
+func (h *JavaHandler) ProcessClosures(src []byte, em *basetypes.NodeEmitter, ctx *basetypes.HandlerCtx) {
 	for _, n := range em.Result.Nodes {
 		if n.Kind != basetypes.KindFunction && n.Kind != basetypes.KindMethod {
 			continue
@@ -253,7 +253,7 @@ func (h *JavaHandler) ProcessClosures(root *tsitter.Node, src []byte, em *basety
 		if n.FilePath != em.FilePath {
 			continue
 		}
-		body := javaFuncBody(n, root, src)
+		body := javaFuncBody(n, em.Root, src)
 		if body != nil {
 			h.emitJavaClosureNodes(n.ID, n.StartLine, body, src, em.FilePath, em.Result)
 		}

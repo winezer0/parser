@@ -5,13 +5,12 @@ import (
 
 	"github.com/winezer0/parser/basetypes"
 	"github.com/winezer0/parser/languages/langutils"
-	sitter "github.com/winezer0/parser/tsitter"
 )
 
 // ProcessCalls 发射延迟采集的调用边
 // 实现 CallProcessor 接口，在 ExtractNodes 完成后由 Pipeline 调度
 // 处理：普通调用边、Temporal invoker 调用、Temporal signal/query 调用
-func (h *JavaHandler) ProcessCalls(root *sitter.Node, src []byte, em *basetypes.NodeEmitter, ctx *basetypes.HandlerCtx) {
+func (h *JavaHandler) ProcessCalls(src []byte, em *basetypes.NodeEmitter, ctx *basetypes.HandlerCtx) {
 	hc, ok := basetypes.GetTyped[javaHandlerContext](ctx, javaCtxKey)
 	if !ok {
 		return

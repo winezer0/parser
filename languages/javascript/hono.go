@@ -102,7 +102,7 @@ func (h *JSHandler) emitJSHonoRoutes(events []expressRouteEvent, em *basetypes.N
 	}
 }
 
-func (h *JSHandler) mineJSHonoRoutes(root *sitter.Node, src []byte, em *basetypes.NodeEmitter) {
-	events := detectJSHonoRoutes(root, src)
+func (h *JSHandler) mineJSHonoRoutes(src []byte, em *basetypes.NodeEmitter) {
+	events := detectJSHonoRoutes(em.Root, src)
 	h.emitJSHonoRoutes(events, em)
 }

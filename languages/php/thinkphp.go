@@ -13,7 +13,8 @@ var thinkphpRouteVerbs = map[string]struct{}{
 	"any": {}, "rule": {}, "rest": {}, "group": {}, "resource": {},
 }
 
-func (h *PhpHandler) emitThinkPHPRoutes(root *sitter.Node, src []byte, filePath string, em *basetypes.NodeEmitter) {
+func (h *PhpHandler) emitThinkPHPRoutes(src []byte, filePath string, em *basetypes.NodeEmitter) {
+	root := em.Root
 	funcRanges := langutils.BuildFuncRanges(em.Result)
 	var walk func(*sitter.Node)
 	walk = func(node *sitter.Node) {

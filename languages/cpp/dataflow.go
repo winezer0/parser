@@ -47,8 +47,9 @@ type cppFlowWalker struct {
 	localTypeEnv   cppTypeEnv
 }
 
-func (h *CppHandler) emitCppDataflow(em *basetypes.NodeEmitter, root *sitter.Node, src []byte, nsMap cppNamespaceMap) {
+func (h *CppHandler) emitCppDataflow(em *basetypes.NodeEmitter, src []byte, nsMap cppNamespaceMap) {
 	filePath := em.FilePath
+	root := em.Root
 	if root == nil {
 		return
 	}

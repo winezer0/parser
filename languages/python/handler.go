@@ -56,8 +56,8 @@ func (h *PyHandler) Extensions() []string { return []string{".py"} }
 func (h *PyHandler) Grammar() *tsitter.Language { return python.GetLanguage() }
 
 // ExtractNodes 从 Python 源文件中提取图节点和边
-func (h *PyHandler) ExtractNodes(root *tsitter.Node, src []byte, em *basetypes.NodeEmitter, ctx *basetypes.HandlerCtx) {
-	em.PkgName = langutils.DerivePackageName(em.FilePath, em.Language, root, src)
+func (h *PyHandler) ExtractNodes(src []byte, em *basetypes.NodeEmitter, ctx *basetypes.HandlerCtx) {
+	em.PkgName = langutils.DerivePackageName(em.FilePath, em.Language, em.Root, src)
 	hc := &pyHandlerContext{
 		tenv:            make(typeEnv),
 		imports:         make(map[string]string),
@@ -65,7 +65,7 @@ func (h *PyHandler) ExtractNodes(root *tsitter.Node, src []byte, em *basetypes.N
 	}
 	annotationSeen := make(map[string]bool)
 
-	prequery.EachMatch(h.qAll, root, src, func(m prequery.QueryResult) {
+	prequery.EachMatch(h.qAll, em.Root, src, func(m prequery.QueryResult) {
 		switch {
 		case m.Captures["func.def"] != nil:
 			funcNode := m.Captures["func.def"].Node
@@ -152,21 +152,21 @@ func (h *PyHandler) ExtractNodes(root *tsitter.Node, src []byte, em *basetypes.N
 }
 
 // ProcessDataflow 发射调用边、数据流边、字段访问边
-func (h *PyHandler) ProcessDataflow(root *tsitter.Node, src []byte, em *basetypes.NodeEmitter, ctx *basetypes.HandlerCtx) {
+func (h *PyHandler) ProcessDataflow(src []byte, em *basetypes.NodeEmitter, ctx *basetypes.HandlerCtx) {
 	hc, ok := basetypes.GetTyped[pyHandlerContext](ctx, pyCtxKey)
 	if !ok {
 		return
 	}
-	h.emitPyDataflow(em, root, src)
-	h.emitPythonReads(em, src, root, hc.tenv)
-	h.emitPythonWrites(em, src, root, hc.tenv)
-	langutils.CaptureFnValueCandidates(em.Result, root, em.FilePath, src)
-	langutils.CaptureValueRefCandidates(em.Result, root, em.FilePath, src)
+	h.emitPyDataflow(em, src)
+	h.emitPythonReads(em, src, hc.tenv)
+	h.emitPythonWrites(em, src, hc.tenv)
+	langutils.CaptureFnValueCandidates(em.Result, em.Root, em.FilePath, src)
+	langutils.CaptureValueRefCandidates(em.Result, em.Root, em.FilePath, src)
 	langutils.MaybeEnrichDatabricks(em.FilePath, em.FilePath, src, em.Result)
 }
 
 // ProcessClosures 遍历函数/方法体发射闭包捕获节点与边
-func (h *PyHandler) ProcessClosures(root *tsitter.Node, src []byte, em *basetypes.NodeEmitter, ctx *basetypes.HandlerCtx) {
+func (h *PyHandler) ProcessClosures(src []byte, em *basetypes.NodeEmitter, ctx *basetypes.HandlerCtx) {
 	for _, n := range em.Result.Nodes {
 		if n.Kind != basetypes.KindFunction && n.Kind != basetypes.KindMethod {
 			continue
@@ -174,7 +174,7 @@ func (h *PyHandler) ProcessClosures(root *tsitter.Node, src []byte, em *basetype
 		if n.FilePath != em.FilePath {
 			continue
 		}
-		body := pyFuncBody(n, root, src)
+		body := pyFuncBody(n, em.Root, src)
 		if body != nil {
 			h.emitPyClosureNodes(n.ID, n.StartLine, body, src, em.FilePath, em.Result)
 		}
@@ -182,15 +182,15 @@ func (h *PyHandler) ProcessClosures(root *tsitter.Node, src []byte, em *basetype
 }
 
 // ProcessFramework 框架语义检测：Celery 任务、ORM 模型、PubSub 事件
-func (h *PyHandler) ProcessFramework(root *tsitter.Node, src []byte, em *basetypes.NodeEmitter, ctx *basetypes.HandlerCtx) {
+func (h *PyHandler) ProcessFramework(src []byte, em *basetypes.NodeEmitter, ctx *basetypes.HandlerCtx) {
 	hc, ok := basetypes.GetTyped[pyHandlerContext](ctx, pyCtxKey)
 	if !ok {
-		h.minePyCeleryTasks(root, src, em)
+		h.minePyCeleryTasks(src, em)
 		return
 	}
 
 	// Celery 任务检测
-	h.minePyCeleryTasks(root, src, em)
+	h.minePyCeleryTasks(src, em)
 
 	// ORM 模型检测：遍历 P0 阶段收集的类定义
 	for _, dc := range hc.classes {

@@ -45,8 +45,9 @@ func (h *KtHandler) Extensions() []string { return []string{".kt", ".kts"} }
 func (h *KtHandler) Grammar() *tsitter.Language { return kotlin.GetLanguage() }
 
 // ExtractNodes 从 Kotlin 源文件中提取图节点和边
-func (h *KtHandler) ExtractNodes(root *tsitter.Node, src []byte, em *basetypes.NodeEmitter, ctx *basetypes.HandlerCtx) {
-	em.PkgName = langutils.DerivePackageName(em.FilePath, em.Language, root, src)
+func (h *KtHandler) ExtractNodes(src []byte, em *basetypes.NodeEmitter, ctx *basetypes.HandlerCtx) {
+	em.PkgName = langutils.DerivePackageName(em.FilePath, em.Language, em.Root, src)
+
 	annotationSeen := make(map[string]bool)
 	tenv := make(typeEnv)
 	aliases := make(kotlinAliasMap)
@@ -55,7 +56,7 @@ func (h *KtHandler) ExtractNodes(root *tsitter.Node, src []byte, em *basetypes.N
 	var reads []kotlinDeferredRead
 	var writes []kotlinDeferredWrite
 
-	prequery.EachMatch(h.qAll, root, src, func(m prequery.QueryResult) {
+	prequery.EachMatch(h.qAll, em.Root, src, func(m prequery.QueryResult) {
 		switch {
 		case m.Captures["class.def"] != nil:
 			h.emitClass(m, em, src, annotationSeen)
@@ -146,27 +147,27 @@ func (h *KtHandler) ExtractNodes(root *tsitter.Node, src []byte, em *basetypes.N
 }
 
 // ProcessDataflow 发射延迟调用边、读写边、数据流
-func (h *KtHandler) ProcessDataflow(root *tsitter.Node, src []byte, em *basetypes.NodeEmitter, ctx *basetypes.HandlerCtx) {
+func (h *KtHandler) ProcessDataflow(src []byte, em *basetypes.NodeEmitter, ctx *basetypes.HandlerCtx) {
 	hc, ok := basetypes.GetTyped[ktHandlerContext](ctx, ktCtxKey)
 	if !ok {
 		return
 	}
-	navWrites, navReadsFromWalk := findKotlinAssignmentTargets(root, src, 1000)
+	navWrites, navReadsFromWalk := findKotlinAssignmentTargets(em.Root, src, 1000)
 	hc.writes = append(hc.writes, navWrites...)
 	hc.reads = append(hc.reads, navReadsFromWalk...)
 
 	h.emitDeferredReads(em, hc.tenv, hc.aliases, hc.reads)
 	h.emitDeferredWrites(em, hc.tenv, hc.aliases, hc.writes)
-	h.emitKotlinDataflow(em, root, src)
+	h.emitKotlinDataflow(em, src)
 }
 
 // ProcessClosures 发射 Kotlin Lambda 闭包节点与捕获边
-func (h *KtHandler) ProcessClosures(root *tsitter.Node, src []byte, em *basetypes.NodeEmitter, ctx *basetypes.HandlerCtx) {
-	h.emitKotlinLambdaCaptures(em, src, root)
+func (h *KtHandler) ProcessClosures(src []byte, em *basetypes.NodeEmitter, ctx *basetypes.HandlerCtx) {
+	h.emitKotlinLambdaCaptures(em, src)
 }
 
 // ProcessFramework 发射 Kotlin 框架语义边（Spring/Ktor）
-func (h *KtHandler) ProcessFramework(root *tsitter.Node, src []byte, em *basetypes.NodeEmitter, ctx *basetypes.HandlerCtx) {
-	h.emitSpringEdges(root, src, em)
-	h.emitKtorEdges(root, src, em)
+func (h *KtHandler) ProcessFramework(src []byte, em *basetypes.NodeEmitter, ctx *basetypes.HandlerCtx) {
+	h.emitSpringEdges(src, em)
+	h.emitKtorEdges(src, em)
 }

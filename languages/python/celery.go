@@ -73,7 +73,7 @@ func (h *PyHandler) emitPyCeleryTasks(events []celeryTaskEvent, em *basetypes.No
 	}
 }
 
-func (h *PyHandler) minePyCeleryTasks(root *sitter.Node, src []byte, em *basetypes.NodeEmitter) {
-	events := h.detectPyCeleryTasks(root, src)
+func (h *PyHandler) minePyCeleryTasks(src []byte, em *basetypes.NodeEmitter) {
+	events := h.detectPyCeleryTasks(em.Root, src)
 	h.emitPyCeleryTasks(events, em)
 }

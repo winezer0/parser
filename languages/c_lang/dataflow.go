@@ -42,8 +42,9 @@ type cFlowWalker struct {
 	emittedParams  map[string]struct{}
 }
 
-func (h *CHandler) emitCDataflow(em *basetypes.NodeEmitter, root *sitter.Node, src []byte) {
+func (h *CHandler) emitCDataflow(em *basetypes.NodeEmitter, src []byte) {
 	filePath := em.FilePath
+	root := em.Root
 	if root == nil {
 		return
 	}
