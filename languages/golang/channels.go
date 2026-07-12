@@ -32,7 +32,7 @@ func (h *GoHandler) emitGoChannelSend(ownerID string, n *sitter.Node, src []byte
 	toNode := basetypes.ToNode{
 		Name:     chanName,
 		NodeKind: basetypes.KindVariable,
-		Origin:   basetypes.OriginLocal,
+		Source:   basetypes.SourceLocal,
 	}
 	line := int(n.StartPoint().Row) + 1
 	edge := basetypes.MakeEdge(ownerID, toNode, basetypes.EdgeSends, filePath, line)
@@ -57,7 +57,7 @@ func (h *GoHandler) emitGoChannelRecv(ownerID string, n *sitter.Node, src []byte
 	toNode := basetypes.ToNode{
 		Name:     chanName,
 		NodeKind: basetypes.KindVariable,
-		Origin:   basetypes.OriginLocal,
+		Source:   basetypes.SourceLocal,
 	}
 	line := int(n.StartPoint().Row) + 1
 	edge := basetypes.MakeEdge(ownerID, toNode, basetypes.EdgeRecvs, filePath, line)

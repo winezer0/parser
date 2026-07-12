@@ -286,7 +286,7 @@ func (h *PyHandler) emitImportFromRelative(
 			return
 		}
 		emittedSub[subStem] = true
-	importNodeID := basetypes.BuildNodeID(em.FilePath, line, 0, basetypes.KindImport, name, em.PkgName, "", nil)
+		importNodeID := basetypes.BuildNodeID(em.FilePath, line, 0, basetypes.KindImport, name, em.PkgName, "", nil)
 
 		meta := map[string]any{
 			basetypes.MetaPath:       name,
@@ -308,7 +308,7 @@ func (h *PyHandler) emitImportFromRelative(
 		}
 		em.AddEdgeObj(edge)
 		toNode := basetypes.MakeToNodeIMPORT(subStem, name, basetypes.ImportTypeModule)
-		toNode.Origin = basetypes.OriginLocal
+		toNode.Source = basetypes.SourceLocal
 		toNode.Language = basetypes.LanguagePython
 		toNode.Alias = alias
 		emitImportEdge(toNode, alias)
@@ -328,7 +328,7 @@ func (h *PyHandler) emitImportFromRelative(
 		}
 		em.AddEdgeObj(edge)
 		toNode := basetypes.MakeToNodeIMPORT(stem, "", basetypes.ImportTypeModule)
-		toNode.Origin = basetypes.OriginLocal
+		toNode.Source = basetypes.SourceLocal
 		toNode.Language = basetypes.LanguagePython
 		emitImportEdge(toNode, "")
 	}

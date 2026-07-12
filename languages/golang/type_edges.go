@@ -17,7 +17,7 @@ func (h *GoHandler) resolveTypeToNode(typeName, pkg, filePath string, em *basety
 	toNode := basetypes.MakeToNodeTYPE("", typeName, "")
 	if pkg != "" {
 		toNode.PkgName = pkg
-		toNode.Origin = basetypes.OriginExt
+		toNode.Source = basetypes.SourceExt
 	}
 	return toNode
 }
@@ -43,7 +43,7 @@ func (h *GoHandler) emitValueRefEdge(callerID, fieldName, filePath string, line 
 	toNode := basetypes.ToNode{
 		Name:     fieldName,
 		NodeKind: basetypes.KindField,
-		Origin:   basetypes.OriginLocal,
+		Source:   basetypes.SourceLocal,
 	}
 	if meta == nil {
 		meta = map[string]any{}

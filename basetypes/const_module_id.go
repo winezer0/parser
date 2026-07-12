@@ -12,7 +12,7 @@ func MakeEcoModuleNodeID(ecosystem, path, version string) string {
 		PkgName:    path,
 		Language:   ecosystem,
 		Version:    version,
-		Origin:     OriginExt,
+		Source:     SourceExt,
 		IsResolved: true,
 	}
 	return tn.ToNodeID()

@@ -48,7 +48,7 @@ func MakeToNodeVARI(filePath, name, pkg string) ToNode {
 
 // MakeToNodeBUILTIN 创建内置符号 ToNode
 func MakeToNodeBUILTIN(language, name string) ToNode {
-	return ToNode{NodeKind: KindBuiltin, Language: language, Name: name, Origin: OriginStd, IsResolved: true}
+	return ToNode{NodeKind: KindBuiltin, Language: language, Name: name, Source: SourceStd, IsResolved: true}
 }
 
 // MakeToNodeLOCAL 创建局部变量 ToNode（数据流）
@@ -69,17 +69,17 @@ func MakeToNodeCLOSURE(filePath, name, typeName string, startLine int) ToNode {
 
 // MakeToNodeGRPC 创建已解析的 gRPC 方法 ToNode
 func MakeToNodeGRPC(service, method, pkg string) ToNode {
-	return ToNode{NodeKind: KindGRPC, Name: service, Method: method, PkgName: pkg, Origin: OriginRpc, IsResolved: true}
+	return ToNode{NodeKind: KindGRPC, Name: service, Method: method, PkgName: pkg, Source: SourceRpc, IsResolved: true}
 }
 
 // MakeToNodeBASE 创建已解析的基础库 ToNode（外部函数/基础类型符号）
 func MakeToNodeBASE(language, name, pkg string) ToNode {
-	return ToNode{NodeKind: KindFunction, Language: language, Name: name, PkgName: pkg, Origin: OriginStd, IsResolved: true}
+	return ToNode{NodeKind: KindFunction, Language: language, Name: name, PkgName: pkg, Source: SourceStd, IsResolved: true}
 }
 
 // MakeToNodeMODULE 创建已解析的外部模块 ToNode
 func MakeToNodeMODULE(language, name, pkg, version string) ToNode {
-	return ToNode{NodeKind: KindModule, Language: language, Name: name, PkgName: pkg, Version: version, Origin: OriginExt, IsResolved: true}
+	return ToNode{NodeKind: KindModule, Language: language, Name: name, PkgName: pkg, Version: version, Source: SourceExt, IsResolved: true}
 }
 
 // MakeToNodeDB 创建已解析的数据库表 ToNode

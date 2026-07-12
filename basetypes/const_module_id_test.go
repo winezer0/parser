@@ -65,8 +65,8 @@ func TestModuleNodeID(t *testing.T) {
 			if tn.Language != tt.ecosystem {
 				t.Errorf("ParseUnifiedNodeID().Language = %q, want %q", tn.Language, tt.ecosystem)
 			}
-			if tn.Origin != OriginExt {
-				t.Errorf("ParseUnifiedNodeID().Origin = %q, want %q", tn.Origin, OriginExt)
+			if tn.Source != SourceExt {
+				t.Errorf("ParseUnifiedNodeID().Origin = %q, want %q", tn.Source, SourceExt)
 			}
 			if tn.Version != tt.version {
 				t.Errorf("ParseUnifiedNodeID().Version = %q, want %q", tn.Version, tt.version)

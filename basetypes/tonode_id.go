@@ -5,6 +5,95 @@ import (
 	"strings"
 )
 
+const (
+	QualNameMark   = "QualName"
+	PkgNameMark    = "PkgName"
+	RepoPrefixMark = "RepoPrefix"
+	TypeNameMark   = "TypeName"
+	MethodMark     = "Method"
+	ImportTypeMark = "ImportType"
+	LanguageMark   = "Language"
+	PosIndexMark   = "PosIndex"
+	ArgCountMark   = "ArgCount"
+	AliasMark      = "Alias"
+	SourceMark     = "Source"
+	VersionMark    = "Version"
+)
+
+// EncodeToNode 将 ToNode 编码为统一格式
+// 格式：PREFIX::[K]::[N]::[F]::[L]::[C]  ( [Key:value] )*
+// PREFIX: NODE（已解析）或 UNRS（未解析）
+// K: 节点类型（function/type/method...）
+// N: 符号名
+// F: 文件路径
+// L: 起始行号
+// C: 起始列号
+// Key:value: 命名字段（仅非空输出）
+func (t ToNode) EncodeToNode() string {
+	if t.IsResolved && t.ID != "" {
+		return t.ID
+	}
+
+	var b strings.Builder
+	if t.IsResolved && t.isComplete() {
+		b.WriteString(ResolvedNodePrefix)
+	} else {
+		b.WriteString(UnresolvedNodePrefix)
+	}
+
+	line := t.StartLine
+	col := t.StartCol
+	if !t.isComplete() {
+		if line == 0 {
+			line = -1
+		}
+		if col == 0 {
+			col = -1
+		}
+	}
+	filepath := ifElse(t.FilePath, "")
+	fmt.Fprintf(&b, "[%v]::[%s]::[%s]::[%d]::[%d]", t.NodeKind, t.Name, filepath, line, col)
+
+	if t.QualName != "" {
+		fmt.Fprintf(&b, "::[%s:%s]", QualNameMark, t.QualName)
+	}
+	if t.PkgName != "" {
+		fmt.Fprintf(&b, "::[%s:%s]", PkgNameMark, t.PkgName)
+	}
+	if t.RepoPrefix != "" {
+		fmt.Fprintf(&b, "::[%s:%s]", RepoPrefixMark, t.RepoPrefix)
+	}
+	if t.TypeName != "" {
+		fmt.Fprintf(&b, "::[%s:%s]", TypeNameMark, t.TypeName)
+	}
+	if t.Method != "" {
+		fmt.Fprintf(&b, "::[%s:%s]", MethodMark, t.Method)
+	}
+	if t.ImportType != "" {
+		fmt.Fprintf(&b, "::[%s:%s]", ImportTypeMark, t.ImportType)
+	}
+	if t.Language != "" {
+		fmt.Fprintf(&b, "::[%s:%s]", LanguageMark, t.Language)
+	}
+	if t.PosIndex > 0 {
+		fmt.Fprintf(&b, "::[%s:%d]", PosIndexMark, t.PosIndex)
+	}
+	if t.ArgCount != nil {
+		fmt.Fprintf(&b, "::[%s:%d]", ArgCountMark, *t.ArgCount)
+	}
+	if t.Alias != "" {
+		fmt.Fprintf(&b, "::[%s:%s]", AliasMark, t.Alias)
+	}
+	if t.Source != "" {
+		fmt.Fprintf(&b, "::[%s:%s]", SourceMark, t.Source)
+	}
+	if t.Version != "" {
+		fmt.Fprintf(&b, "::[%s:%s]", VersionMark, t.Version)
+	}
+
+	return b.String()
+}
+
 // isComplete 判断 ToNode 携带的信息是否足够唯一定位目标符号。
 // 完整 = 能定位到源码中一个具体符号，不允许信息残缺。
 // 各 NodeKind 的完整条件按其标识方式区分：
@@ -49,7 +138,7 @@ func (t ToNode) isComplete() bool {
 		return (t.FilePath != "" && t.Name != "") ||
 			(t.PkgName != "" && t.ImportType != "")
 	case KindBuiltin:
-		return t.Language != "" && t.Name != "" && t.Origin == OriginStd
+		return t.Language != "" && t.Name != "" && t.Source == SourceStd
 	case KindModule:
 		return t.Name != "" && t.Language != "" && t.PkgName != ""
 	case KindGRPC:
@@ -85,81 +174,6 @@ func (t *ToNode) ToNodeParamID(methodName string, pos int) string {
 	t.Method = methodName
 	t.PosIndex = pos
 	return t.EncodeToNode()
-}
-
-// EncodeToNode 将 ToNode 编码为统一格式
-// 格式：PREFIX::[K]::[N]::[F]::[L]::[C]  ( [Key:value] )*
-// PREFIX: NODE（已解析）或 UNRS（未解析）
-// K: 节点类型（function/type/method...）
-// N: 符号名
-// F: 文件路径
-// L: 起始行号
-// C: 起始列号
-// Key:value: 命名字段（仅非空输出）
-func (t ToNode) EncodeToNode() string {
-	if t.IsResolved && t.ID != "" {
-		return t.ID
-	}
-
-	var b strings.Builder
-	if t.IsResolved && t.isComplete() {
-		b.WriteString(ResolvedNodePrefix)
-	} else {
-		b.WriteString(UnresolvedNodePrefix)
-	}
-
-	line := t.StartLine
-	col := t.StartCol
-	if !t.isComplete() {
-		if line == 0 {
-			line = -1
-		}
-		if col == 0 {
-			col = -1
-		}
-	}
-	fmt.Fprintf(&b, "[%s]::[%s]::[%s]::[%d]::[%d]",
-		string(t.NodeKind), t.Name,
-		ifElse(t.FilePath, ""), line, col)
-
-	if t.QualName != "" {
-		fmt.Fprintf(&b, "::[QualName:%s]", t.QualName)
-	}
-	if t.PkgName != "" {
-		fmt.Fprintf(&b, "::[PkgName:%s]", t.PkgName)
-	}
-	if t.RepoPrefix != "" {
-		fmt.Fprintf(&b, "::[RepoPrefix:%s]", t.RepoPrefix)
-	}
-	if t.TypeName != "" {
-		fmt.Fprintf(&b, "::[TypeName:%s]", t.TypeName)
-	}
-	if t.Method != "" {
-		fmt.Fprintf(&b, "::[Method:%s]", t.Method)
-	}
-	if t.ImportType != "" {
-		fmt.Fprintf(&b, "::[ImportType:%s]", t.ImportType)
-	}
-	if t.Language != "" {
-		fmt.Fprintf(&b, "::[Language:%s]", t.Language)
-	}
-	if t.PosIndex > 0 {
-		fmt.Fprintf(&b, "::[PosIndex:%d]", t.PosIndex)
-	}
-if t.ArgCount != nil {
-		fmt.Fprintf(&b, "::[ArgCount:%d]", *t.ArgCount)
-	}
-	if t.Alias != "" {
-		fmt.Fprintf(&b, "::[Alias:%s]", t.Alias)
-	}
-	if t.Origin != "" {
-		fmt.Fprintf(&b, "::[Origin:%s]", t.Origin)
-	}
-	if t.Version != "" {
-		fmt.Fprintf(&b, "::[Version:%s]", t.Version)
-	}
-
-	return b.String()
 }
 
 // ifElse 返回非空字符串，否则返回默认值
