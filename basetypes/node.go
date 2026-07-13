@@ -48,8 +48,14 @@ type Node struct {
 	// WorkspaceID 图谱一级隔离标识，代表组织/团队/产品线边界。
 	// 不同 WorkspaceID 的节点之间不允许任何语义匹配
 	//（契约、调用、引用均不可穿透）。
-	// 必须通过配置显式声明（推荐在 .gortex.yaml 中配置 workspace），
-	// 无配置时留空 —— 不隐式降级为 PkgName。
-	// 预热阶段按配置统一回填；值为空表示未加入任何 workspace 的节点。
+	// 默认自动取仓库目录名（indexer 的 IndexCtx 阶段回填），
+	// 也可通过配置显式覆盖；值为空表示未加入任何 workspace 的节点。
 	WorkspaceID string `json:"workspace_id,omitempty"`
+
+	// ProjectID 图谱二级隔离标识，代表工作空间内的逻辑项目/模块边界。
+	// 工作空间内的契约配对只在同 ProjectID 内进行，跨项目默认不配对。
+	// 默认自动从文件路径向上查找项目配置文件推导
+	//（go.mod / package.json / Cargo.toml / pyproject.toml / composer.json ...），
+	// 也可通过配置显式覆盖。
+	ProjectID string `json:"project_id,omitempty"`
 }
