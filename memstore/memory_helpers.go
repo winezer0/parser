@@ -1,4 +1,4 @@
-package memsotre
+package memstore
 
 import "github.com/winezer0/parser/basetypes"
 

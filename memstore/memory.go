@@ -1,4 +1,4 @@
-package memsotre
+package memstore
 
 import (
 	"iter"
