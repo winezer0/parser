@@ -19,7 +19,6 @@ func (h *TSHandler) emitFunction(m prequery.QueryResult, em *basetypes.NodeEmitt
 	id := em.AddNodeAndDefines(basetypes.KindFunction, name, def.StartLine+1, def.StartCol, def.EndLine+1, def.EndCol, "", nil, langutils.CountFieldNamedChildren(def.Node, "parameters"))
 	h.emitTSFunctionShape(def.Node, src, em.Result.Nodes[len(em.Result.Nodes)-1])
 	h.emitTSFunctionShapeSubGraph(id, def.Node, src, em.FilePath, def.StartLine+1, em.Result)
-	h.emitTSGenericParamNodes(id, def.Node, src, em.FilePath, def.StartLine+1, em.Result)
 }
 
 // emitArrow 发射箭头函数节点
@@ -126,7 +125,6 @@ func (h *TSHandler) emitMethod(m prequery.QueryResult, em *basetypes.NodeEmitter
 	id := em.AddNode(basetypes.KindMethod, name, def.StartLine+1, def.StartCol, def.EndLine+1, def.EndCol, className, meta, langutils.CountFieldNamedChildren(def.Node, "parameters"))
 	h.emitTSFunctionShape(def.Node, src, em.Result.Nodes[len(em.Result.Nodes)-1])
 	h.emitTSFunctionShapeSubGraph(id, def.Node, src, em.FilePath, def.StartLine+1, em.Result)
-	h.emitTSGenericParamNodes(id, def.Node, src, em.FilePath, def.StartLine+1, em.Result)
 	// 查找已发射的类型节点 ID，避免重新构造 ID 导致与实际节点不匹配
 	typeID := findTypeNodeID(em, className)
 	if typeID == "" {

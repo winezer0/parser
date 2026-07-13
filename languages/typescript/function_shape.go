@@ -110,18 +110,20 @@ func (h *TSHandler) emitTSParamNodes(ownerID string, params *sitter.Node, src []
 			Origin:     basetypes.OriginASTResolved,
 		}
 		result.AddEdge(edge)
-		// ponytail: 对 primitive 类型（string/number 等）也发射 typed_as，与 Go 语言行为一致
+		// 无类型注解时用 TypeNameAny 兜底，以便下游 resolver 触发类型推断
+		typedTarget := basetypes.TypeNameAny
 		if canon := canonicalizeTSTypeRef(typeName); canon != "" {
-			edgeTypedAs := &basetypes.Edge{
-				From:       paramID,
-				To:         basetypes.MakeToNodeUNRESOLVED(canon).ToNodeID(),
-				Kind:       basetypes.EdgeTypedAs,
-				SourceFile: filePath,
-				Line:       startLine,
-				Origin:     basetypes.OriginASTInferred,
-			}
-			result.AddEdge(edgeTypedAs)
+			typedTarget = canon
 		}
+		edgeTypedAs := &basetypes.Edge{
+			From:       paramID,
+			To:         basetypes.MakeToNodeUNRESOLVED(typedTarget).ToNodeID(),
+			Kind:       basetypes.EdgeTypedAs,
+			SourceFile: filePath,
+			Line:       startLine,
+			Origin:     basetypes.OriginASTInferred,
+		}
+		result.AddEdge(edgeTypedAs)
 		pos++
 	}
 }
@@ -195,6 +197,20 @@ func (h *TSHandler) emitTSGenericParamNodes(ownerID string, decl *sitter.Node, s
 			Origin:     basetypes.OriginASTResolved,
 		}
 		result.AddEdge(edge)
+		// 泛型约束类型引用：<T extends SomeType> 中 SomeType 作为 typed_as 目标
+		if b := tp["bound"]; b != "" {
+			if canon := canonicalizeTSTypeRef(b); canon != "" {
+				edgeTypedAs := &basetypes.Edge{
+					From:       gpID,
+					To:         basetypes.MakeToNodeUNRESOLVED(canon).ToNodeID(),
+					Kind:       basetypes.EdgeTypedAs,
+					SourceFile: filePath,
+					Line:       line,
+					Origin:     basetypes.OriginASTInferred,
+				}
+				result.AddEdge(edgeTypedAs)
+			}
+		}
 	}
 }
 
