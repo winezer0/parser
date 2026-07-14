@@ -31,11 +31,67 @@ func SetupRouter(gin *gin.Engine) {
 	for _, n := range events {
 		if n.Name == "/users" {
 			found = true
+			// 验证规范路径
+			if path, _ := n.Meta[basetypes.MetaPath].(string); path != "/users" {
+				t.Errorf("Meta path: want /users, got %q", path)
+			}
+			// 验证 contract_id
+			if cid, _ := n.Meta[basetypes.MetaContractID].(string); cid == "" {
+				t.Error("Meta contract_id: expected non-empty")
+			}
 			break
 		}
 	}
 	if !found {
 		t.Error("expected route '/users'")
+	}
+}
+
+func TestGoGin_RouteCanonicalPaths(t *testing.T) {
+	src := []byte(`package foo
+
+func SetupRouter(gin *gin.Engine) {
+	gin.GET("/workspaces/:wid/tags/:tag", h)
+	gin.POST("/users/<int:id>", h)
+	gin.DELETE("/api/{name}", h)
+}
+`)
+	extractor := NewGoExtractor()
+	result, err := extractor.Extract("foo.go", src)
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	events := nodesOfKind(result.Nodes, basetypes.KindEvent)
+	if len(events) < 3 {
+		t.Fatalf("expected >=3 KindEvent nodes, got %d", len(events))
+	}
+
+	cases := map[string]string{
+		"GET":    "/workspaces/{p1}/tags/{p2}",
+		"POST":   "/users/{p1}",
+		"DELETE": "/api/{p1}",
+	}
+	cids := map[string]string{
+		"GET":    "http::GET::/workspaces/{p1}/tags/{p2}",
+		"POST":   "http::POST::/users/{p1}",
+		"DELETE": "http::DELETE::/api/{p1}",
+	}
+
+	for _, n := range events {
+		method, _ := n.Meta[basetypes.MetaHTTPMethod].(string)
+		wantPath, ok := cases[method]
+		if !ok {
+			continue
+		}
+		if gotPath, _ := n.Meta[basetypes.MetaPath].(string); gotPath != wantPath {
+			t.Errorf("%s path: want %q, got %q", method, wantPath, gotPath)
+		}
+		if wantCID, _ := cids[method]; wantCID != "" {
+			if gotCID, _ := n.Meta[basetypes.MetaContractID].(string); gotCID != wantCID {
+				t.Errorf("%s contract_id: want %q, got %q", method, wantCID, gotCID)
+			}
+		}
 	}
 }
 

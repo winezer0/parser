@@ -72,6 +72,13 @@ func (w *javaFlowWalker) handleCall(node *sitter.Node) {
 	if name == "" {
 		return
 	}
+	// 语义分类
+	fn := node.ChildByFieldName("function")
+	if fn == nil {
+		fn = node
+	}
+	cs := classifyJavaCall(fn, w.src)
+	lineNum := int(node.StartPoint().Row) + 1
 	argIndex := 0
 	for i := 0; i < int(args.NamedChildCount()); i++ {
 		arg := args.NamedChild(i)
@@ -79,7 +86,11 @@ func (w *javaFlowWalker) handleCall(node *sitter.Node) {
 			continue
 		}
 		sources := w.javaExprSources(arg)
-		w.emitJavaArgOf(sources, name, argIndex, int(node.StartPoint().Row)+1)
+		if cs.category != "" {
+			w.emitJavaTaggedArgOf(sources, name, argIndex, lineNum, cs.category, cs.helper)
+		} else {
+			w.emitJavaArgOf(sources, name, argIndex, lineNum)
+		}
 		argIndex++
 	}
 }

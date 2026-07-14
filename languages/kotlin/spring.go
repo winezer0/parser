@@ -130,6 +130,39 @@ func (h *KtHandler) emitSpringRouteEdge(ann *sitter.Node, annName string, src []
 	toNode := basetypes.ToNode{Name: methodName, Language: basetypes.LanguageKotlin, NodeKind: basetypes.KindMethod, IsResolved: false}
 	edge := basetypes.MakeEdgeWithMeta(callerID, toNode, basetypes.EdgeCalls, filePath, line, meta)
 	result.AddEdge(edge)
+	// 发射路由事件节点
+	if routePath != "" {
+		emitKotlinRouteEvent(routePath, httpMethod, callerID, line, "spring", filePath, result)
+	}
+}
+
+// emitKotlinRouteEvent 发射 Kotlin 路由事件 KindEvent 节点
+func emitKotlinRouteEvent(rawPath, method, callerID string, line int, framework, filePath string, result *basetypes.ExtractionResult) {
+	canonical, paramNames := basetypes.NormalizeRoutePath(rawPath)
+	contractID := basetypes.BuildContractID("http", method, canonical)
+	eventID := basetypes.ToNode{
+		NodeKind: basetypes.KindEvent, Name: canonical,
+		Method: method, FilePath: filePath, Language: basetypes.LanguageKotlin, IsResolved: true,
+	}.ToNodeID()
+	meta := map[string]any{
+		basetypes.MetaEventKind:  "route",
+		basetypes.MetaPath:       canonical,
+		basetypes.MetaHTTPMethod: method,
+		basetypes.MetaFramework:  framework,
+		basetypes.MetaContractID: contractID,
+	}
+	if len(paramNames) > 0 {
+		meta[basetypes.MetaPathParams] = paramNames
+	}
+	result.AddNode(&basetypes.Node{
+		ID: eventID, Kind: basetypes.KindEvent, Name: canonical,
+		FilePath: filePath, Language: basetypes.LanguageKotlin,
+		StartLine: line, EndLine: line, Meta: meta,
+	})
+	result.AddEdge(&basetypes.Edge{
+		From: callerID, To: eventID, Kind: basetypes.EdgeEmits,
+		SourceFile: filePath, Line: line, Origin: basetypes.OriginASTInferred,
+	})
 }
 
 // findSpringAnnotatedMethod 查找注解所属的方法节点

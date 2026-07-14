@@ -165,6 +165,9 @@ func (h *RustHandler) ExtractNodes(src []byte, em *basetypes.NodeEmitter, ctx *b
 		}
 	})
 
+	// 后处理：从已发射的字段节点聚合 Shape 到类型节点
+	h.buildRustShapes(em)
+
 	ctx.Set(rustCtxKey, hc)
 }
 

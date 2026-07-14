@@ -137,6 +137,17 @@ func (h *PyHandler) emitClass(
 	h.emitPyExtendsEdges(classNode, src, em.FilePath, id, em.Result)
 	h.emitPyAnnotationEdges(classNode, id, em.FilePath, startLine, src, em.Result, annotationSeen)
 	h.emitPyGenericParamNodes(id, classNode, src, em.FilePath, startLine, em.Result)
+
+	// 构建类字段 Shape 并写入类型节点 Meta
+	if shape := buildPyShape(classNode, src); shape != nil {
+		// AddNodeAndDefines 已把节点加入 em.Result.Nodes，取最后一个即当前类型节点
+		typeNode := em.Result.Nodes[len(em.Result.Nodes)-1]
+		if typeNode.Meta == nil {
+			typeNode.Meta = map[string]any{}
+		}
+		typeNode.Meta[basetypes.MetaShape] = shape
+	}
+
 	return id
 }
 

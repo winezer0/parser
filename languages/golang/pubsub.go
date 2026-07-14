@@ -101,10 +101,19 @@ func (h *GoHandler) emitGoPubsubEvents(events []pubsubEvent, callerLookup func(l
 		topicID := basetypes.ToNode{NodeKind: basetypes.KindEvent, Name: e.topic, Language: "pubsub", IsResolved: false}.ToNodeID()
 		if _, ok := seen[topicID]; !ok {
 			seen[topicID] = struct{}{}
+			meta := map[string]any{
+				basetypes.MetaEventKind: "pubsub",
+				basetypes.MetaTopic:     e.topic,
+				basetypes.MetaRole:      e.role,
+				basetypes.MetaMethod:    e.method,
+				basetypes.MetaTransport: detectPubSubTransport(e.method),
+			}
+			contractID := basetypes.BuildContractID("topic", e.method, e.topic)
+			meta[basetypes.MetaContractID] = contractID
 			node := &basetypes.Node{
 				ID: topicID, Kind: basetypes.KindEvent, Name: e.topic,
 				FilePath: em.FilePath, Language: basetypes.LanguageGo,
-				Meta: map[string]any{basetypes.MetaEventKind: "pubsub", basetypes.MetaTopic: e.topic, basetypes.MetaRole: e.role},
+				Meta: meta,
 			}
 			em.AddNodeObj(node)
 		}
@@ -128,4 +137,23 @@ func (h *GoHandler) ProcessPubSub(src []byte, em *basetypes.NodeEmitter, ctx *ba
 	funcRanges := langutils.BuildFuncRanges(em.Result)
 	h.emitGoPubsubEvents(state.pubsubEvents,
 		func(line int) string { return langutils.FindEnclosingFunc(funcRanges, line) }, em)
+}
+
+// detectPubSubTransport 从方法名推断消息中间件类型
+func detectPubSubTransport(method string) string {
+	switch method {
+	case "Publish", "Subscribe", "QueueSubscribe", "SubscribeSync", "ChanSubscribe":
+		return "nats"
+	case "PublishMsg", "PublishRequest":
+		return "nats"
+	case "WriteMessages", "SendMessage", "SendMessages":
+		return "kafka"
+	case "Produce":
+		return "kafka"
+	case "PSubscribe", "psubscribe":
+		return "redis"
+	case "SubscribeTopics":
+		return "rabbitmq"
+	}
+	return "pubsub"
 }

@@ -70,14 +70,23 @@ func (h *RustHandler) emitActixRouteAttr(node *sitter.Node, src []byte, filePath
 	if callerID == "" {
 		return
 	}
+	canonical, paramNames := basetypes.NormalizeRoutePath(routePath)
+	contractID := basetypes.BuildContractID("http", httpMethod, canonical)
 	toNode := basetypes.ToNode{Name: attrName, Language: basetypes.LanguageRust, NodeKind: basetypes.KindMethod, IsResolved: false}
 	edge := basetypes.MakeEdge(callerID, toNode, basetypes.EdgeCalls, filePath, line)
-	edge.Meta = map[string]any{
+	meta := map[string]any{
 		basetypes.MetaVia:        "actix.route",
 		basetypes.MetaHTTPMethod: httpMethod,
-		basetypes.MetaRoutePath:  routePath,
+		basetypes.MetaRoutePath:  canonical,
+		basetypes.MetaContractID: contractID,
 	}
+	if len(paramNames) > 0 {
+		meta[basetypes.MetaPathParams] = paramNames
+	}
+	edge.Meta = meta
 	result.AddEdge(edge)
+	// 发射路由事件节点
+	emitRustRouteEvent(canonical, httpMethod, contractID, callerID, line, "actix", filePath, result)
 }
 
 func (h *RustHandler) emitActixServerRun(node *sitter.Node, src []byte, filePath string, result *basetypes.ExtractionResult, funcRanges []rustFuncRange) {

@@ -108,6 +108,8 @@ func (w *tsFlowWalker) handleCall(node *sitter.Node) {
 	if callee.Name == "" && callee.ID == "" {
 		return
 	}
+	// 语义分类
+	cs := classifyTSCall(functionNode, w.src)
 	args := node.ChildByFieldName("arguments")
 	if args == nil {
 		return
@@ -119,8 +121,13 @@ func (w *tsFlowWalker) handleCall(node *sitter.Node) {
 			continue
 		}
 		for _, srcID := range w.exprSources(arg) {
+			meta := map[string]any{basetypes.MetaArgIndex: i}
+			if cs.category != "" {
+				meta[basetypes.MetaSemanticCategory] = cs.category
+				meta[basetypes.MetaHelper] = cs.helper
+			}
 			edge := basetypes.MakeEdge(srcID, callee, basetypes.EdgeArgOf, w.filePath, line)
-			edge.Meta = map[string]any{basetypes.MetaArgIndex: i}
+			edge.Meta = meta
 			w.em.AddEdgeObj(edge)
 		}
 	}

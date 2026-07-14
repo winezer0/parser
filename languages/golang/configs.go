@@ -108,10 +108,15 @@ func (h *GoHandler) emitGoConfigKeys(events []goConfigEvent, callerLookup func(l
 		keyID := goConfigNodeID(e.source, e.key)
 		if _, ok := seen[keyID]; !ok {
 			seen[keyID] = struct{}{}
+			contractID := basetypes.BuildContractID("env", e.op, e.key)
 			node := &basetypes.Node{
 				ID: keyID, Kind: basetypes.KindConfigKey, Name: e.key,
 				FilePath: em.FilePath, Language: basetypes.LanguageGo,
-				Meta: map[string]any{basetypes.MetaSource: e.source, basetypes.MetaKey: e.key},
+				Meta: map[string]any{
+					basetypes.MetaSource:     e.source,
+					basetypes.MetaKey:        e.key,
+					basetypes.MetaContractID: contractID,
+				},
 			}
 			em.AddNodeObj(node)
 		}

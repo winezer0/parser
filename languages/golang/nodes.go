@@ -208,7 +208,13 @@ func (h *GoHandler) emitTypeDecl(m prequery.QueryResult, em *basetypes.NodeEmitt
 	}
 	em.AddEdgeObj(edgeDefines)
 	if isStruct {
-		h.emitGoStructFields(body.Node, src, id, name, em.FileID, em)
+		shape := h.emitGoStructFields(body.Node, src, id, name, em.FileID, em)
+		if shape != nil {
+			if node.Meta == nil {
+				node.Meta = map[string]any{}
+			}
+			node.Meta[basetypes.MetaShape] = shape
+		}
 		h.detectGoORMModel(body.Node, src, id, name, em)
 	}
 	// 接口嵌入边（使用 ToNode）

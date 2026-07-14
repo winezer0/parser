@@ -137,6 +137,9 @@ func (h *CSharpHandler) ExtractNodes(src []byte, em *basetypes.NodeEmitter, ctx 
 		}
 	})
 
+	// 后处理：从已发射的字段节点聚合 Shape 到类型节点
+	h.buildCSharpShapes(em)
+
 	ctx.Set(csharpCtxKey, &csharpHandlerContext{
 		calls:           calls,
 		events:          events,

@@ -21,6 +21,20 @@ type MemoryStore struct {
 	resolveMu   sync.Mutex
 }
 
+// New 创建一个全新的空内存图谱实例
+func New() *MemoryStore {
+	m := &MemoryStore{
+		nodes:       make(map[string]*basetypes.Node, 0),
+		nodesByFile: make(map[string][]*basetypes.Node),
+		nodesByName: make(map[string][]*basetypes.Node),
+		nodesByRepo: make(map[string][]*basetypes.Node),
+		nodesByQual: make(map[string]*basetypes.Node),
+		outEdges:    make(map[string][]*basetypes.Edge),
+		inEdges:     make(map[string][]*basetypes.Edge),
+	}
+	return m
+}
+
 // NewMemoryStore 从节点与边切片创建内存存储，并建立全部索引。
 func NewMemoryStore(nodes []*basetypes.Node, edges []*basetypes.Edge) *MemoryStore {
 	m := &MemoryStore{

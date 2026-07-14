@@ -375,6 +375,65 @@ func main() {
 
 ---
 
+## 契约与类型提取
+
+除了基础的节点/边提取，parser 还通过 P2 接口和 `basetypes` 工具函数提供以下高级能力：
+
+### 路由规范化 + 契约 ID 构建
+
+`basetypes` 提供了统一的路径规范化和契约 ID 构建函数：
+
+```go
+// NormalizeRoutePath 将各种框架的路径参数统一为 {p1}, {p2}... 形式
+canonical, paramNames := basetypes.NormalizeRoutePath("/users/:id")
+// canonical = "/users/{p1}", paramNames = ["id"]
+
+// BuildContractID 构建契约规范化 ID
+cid := basetypes.BuildContractID("http", "GET", "/api/users/{p1}")
+// cid = "http::GET::/api/users/{p1}"
+```
+
+各语言 RouteProcessor 产出的事件节点 Meta 中包含：
+- `contract_id` — 规范化契约标识
+- `path_params` — 原始参数名列表
+- `path` — 规范化路径
+
+### P2 接口覆盖矩阵
+
+| 接口 \ 语言 | Go | TS | Python | Java | Rust | C# |
+|------------|----|----|--------|------|------|-----|
+| RouteProcessor（路由规范化） | ✅ Gin | ✅ Express/NestJS | ✅ Flask/FastAPI/Django | ✅ Spring | ✅ Axum/Actix | ✅ ASP.NET |
+| DataflowProcessor（数据流边） | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ |
+| 语义分类（Edge Meta） | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ |
+| Shape 提取（类型字段级结构） | ✅ struct | ✅ iface/class/type | ✅ class | ✅ class | ✅ struct | ✅ class |
+
+语义分类标签通过数据流边 `EdgeArgOf.Meta` 传递：
+
+```
+semantic_category = "query_get" | "response_encode" | "request_binding" | "status_write" | ...
+helper           = "request.args.get" | "c.JSON" | "WriteJSON" | ...
+query_key        = "name"（form/query/header 参数名）
+```
+
+Shape 提取产出存入类型节点的 `Meta["shape"]`：
+
+```go
+type Shape struct {
+    Kind   string       // "struct" | "interface" | "class" | "type"
+    Fields []ShapeField
+}
+type ShapeField struct {
+    Name     string  // 字段声明名
+    Type     string  // 类型表达式文本
+    JSONTag  string  // 序列化标签
+    Required bool    // 是否必须
+    Repeated bool    // 是否列表/数组
+    Comment  string  // 文档注释
+}
+```
+
+---
+
 ## 构建选项
 
 ```bash

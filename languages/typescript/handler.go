@@ -185,6 +185,9 @@ func (h *TSHandler) ExtractNodes(src []byte, em *basetypes.NodeEmitter, ctx *bas
 		h.walkClassMembers(cc.node, src, cc.id, em, tenv)
 	}
 
+	// 后处理：从已发射的字段节点聚合 Shape 到类型/接口节点
+	h.buildTSShapes(em)
+
 	ctx.Set(tsCtxKey, &tsHandlerContext{
 		calls:          calls,
 		classCarries:   classCarries,
@@ -233,30 +236,12 @@ func (h *TSHandler) ProcessClosures(src []byte, em *basetypes.NodeEmitter, ctx *
 	}
 }
 
-// ProcessFramework P2 框架语义检测：ORM 模型边 + JSX 渲染边
-// 实现 FrameworkProcessor 接口
-func (h *TSHandler) ProcessFramework(src []byte, em *basetypes.NodeEmitter, ctx *basetypes.HandlerCtx) {
-	hc, ok := basetypes.GetTyped[tsHandlerContext](ctx, tsCtxKey)
-	if !ok {
-		return
-	}
-
-	// ORM 模型检测（从 P0 classCarries 驱动）
-	for _, cc := range hc.classCarries {
-		h.detectTypeScriptORMModel(cc.node, src, cc.id, cc.name, em.FilePath, em.Result)
-	}
-
-	// JSX 渲染边发射
-	for _, n := range em.Result.Nodes {
-		if n.Kind != basetypes.KindFunction && n.Kind != basetypes.KindMethod {
-			continue
-		}
-		if n.FilePath != em.FilePath {
-			continue
-		}
-		body := tsFuncBody(n, em.Root, src)
-		if body != nil {
-			h.emitJSXRenderEdges(n.ID, body, src, em)
-		}
-	}
+// ProcessRoutes P2 路由注册检测：Express + NestJS + Fastify + Hapi
+// 实现 RouteProcessor 接口
+func (h *TSHandler) ProcessRoutes(src []byte, em *basetypes.NodeEmitter, ctx *basetypes.HandlerCtx) {
+	h.emitExpressRoutes(src, em)
+	h.emitNestJSRoutes(em.Root, src, em)
+	h.emitFastifyRoutes(src, em)
+	h.emitHapiRoutes(src, em)
+	h.emitTRPCRoutes(src, em)
 }

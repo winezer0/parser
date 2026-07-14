@@ -115,15 +115,19 @@ func (h *PhpHandler) thinkphpEmitRouteEdges(node *sitter.Node, args *sitter.Node
 		return
 	}
 	if callerID != "" {
+		routePath := phpExtractRoutePath(args, src)
 		meta := map[string]any{
 			basetypes.MetaVia:         "thinkphp.route",
 			basetypes.MetaRouteMethod: method,
-			basetypes.MetaRoutePath:   phpExtractRoutePath(args, src),
+			basetypes.MetaRoutePath:   routePath,
 			"controller":              controller,
 			"action":                  action,
 		}
 		edge := basetypes.MakeEdgeWithMeta(callerID, toNode, basetypes.EdgeCalls, filePath, line, meta)
 		em.AddEdgeObj(edge)
+		if routePath != "" {
+			h.emitPhpRouteEvent(method, routePath, callerID, line, "thinkphp", em)
+		}
 	}
 }
 

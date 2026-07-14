@@ -7,13 +7,10 @@ import (
 )
 
 var (
-	// javaValueKeyRe 匹配 @Value("${key:default}") 注解中的属性键
-	javaValueKeyRe = regexp.MustCompile(`@Value\s*\(\s*["']\$\{\s*([^:}\s]+)\s*(?::[^}]*)?\}`)
-	// javaConfPropsRe 匹配 @ConfigurationProperties(prefix = "p") 中的前缀
+	javaValueKeyRe  = regexp.MustCompile(`@Value\s*\(\s*["']\$\{\s*([^:}\s]+)\s*(?::[^}]*)?\}`)
 	javaConfPropsRe = regexp.MustCompile(`@ConfigurationProperties\s*\(\s*(?:prefix\s*=\s*)?["']([^"']+)["']`)
 )
 
-// lineAt 计算字节偏移对应的行号
 func lineAt(src []byte, offset int) int {
 	line := 1
 	for i := 0; i < offset && i < len(src); i++ {
@@ -24,7 +21,6 @@ func lineAt(src []byte, offset int) int {
 	return line
 }
 
-// mineSpringConfigReads 标注 Spring 配置读取
 func (h *JavaHandler) mineSpringConfigReads(src []byte, result *basetypes.ExtractionResult) {
 	hasValue := javaValueKeyRe.Match(src)
 	hasProps := javaConfPropsRe.Match(src)
@@ -51,7 +47,6 @@ func (h *JavaHandler) mineSpringConfigReads(src []byte, result *basetypes.Extrac
 		nodeByID[n.ID] = n
 	}
 
-	// enclosingType 返回包含给定行号的类型
 	enclosingType := func(line int) string {
 		best, bestStart := "", -1
 		for _, t := range types {
@@ -61,7 +56,6 @@ func (h *JavaHandler) mineSpringConfigReads(src []byte, result *basetypes.Extrac
 		}
 		return best
 	}
-	// nextType 返回在给定行号之后最近的类型
 	nextType := func(line int) string {
 		best, bestStart := "", int(^uint(0)>>1)
 		for _, t := range types {
@@ -71,7 +65,6 @@ func (h *JavaHandler) mineSpringConfigReads(src []byte, result *basetypes.Extrac
 		}
 		return best
 	}
-	// stamp 将配置键标注到类型节点
 	stamp := func(typeID, key string) {
 		if typeID == "" || key == "" {
 			return
@@ -85,11 +78,10 @@ func (h *JavaHandler) mineSpringConfigReads(src []byte, result *basetypes.Extrac
 		}
 		existing, _ := n.Meta[basetypes.MetaSpringConfigKeys].([]string)
 		for _, e := range existing {
-			if e == key {
-				return
-			}
+			if e == key { return }
 		}
 		n.Meta[basetypes.MetaSpringConfigKeys] = append(existing, key)
+		emitSpringConfigKey(typeID, key, result)
 	}
 
 	if hasValue {
@@ -97,9 +89,7 @@ func (h *JavaHandler) mineSpringConfigReads(src []byte, result *basetypes.Extrac
 			line := lineAt(src, m[0])
 			key := string(src[m[2]:m[3]])
 			id := enclosingType(line)
-			if id == "" {
-				id = nextType(line)
-			}
+			if id == "" { id = nextType(line) }
 			stamp(id, key)
 		}
 	}
@@ -108,10 +98,29 @@ func (h *JavaHandler) mineSpringConfigReads(src []byte, result *basetypes.Extrac
 			line := lineAt(src, m[0])
 			prefix := string(src[m[2]:m[3]])
 			id := nextType(line)
-			if id == "" {
-				id = enclosingType(line)
-			}
+			if id == "" { id = enclosingType(line) }
 			stamp(id, prefix+".*")
+		}
+	}
+}
+
+func emitSpringConfigKey(typeID, key string, result *basetypes.ExtractionResult) {
+	contractID := basetypes.BuildContractID("env", "read", key)
+	for _, n := range result.Nodes {
+		if n.ID == typeID {
+			keyID := basetypes.MakeToNodeCFG("spring", key).ToNodeID()
+			result.AddNode(&basetypes.Node{
+				ID: keyID, Kind: basetypes.KindConfigKey, Name: key,
+				FilePath: n.FilePath, Language: basetypes.LanguageJava, StartLine: n.StartLine,
+				Meta: map[string]any{
+					basetypes.MetaSource: "spring", basetypes.MetaKey: key, basetypes.MetaContractID: contractID,
+				},
+			})
+			result.AddEdge(&basetypes.Edge{
+				From: typeID, To: keyID, Kind: basetypes.EdgeReadsConfig,
+				SourceFile: n.FilePath, Line: n.StartLine, Origin: basetypes.OriginASTInferred,
+			})
+			break
 		}
 	}
 }

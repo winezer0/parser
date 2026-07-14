@@ -1,0 +1,64 @@
+// Package typescript Hapi 对象路由检测
+package typescript
+
+import (
+	"regexp"
+	"strings"
+
+	"github.com/winezer0/parser/basetypes"
+)
+
+// Hapi: server.route({ method: 'GET', path: '/users/{id}', handler: fn })
+// method 可以是字符串或数组 ['GET', 'POST']
+
+var hapiMethodRe = regexp.MustCompile(`method\s*:\s*\[?\s*['"]?(\w+)['"]?\s*,?\s*\]?`)
+var hapiPathRe = regexp.MustCompile(`path\s*:\s*['"]([^'"]+)['"]`)
+
+// emitHapiRoutes 从源码扫描 Hapi 对象路由模式
+func (h *TSHandler) emitHapiRoutes(src []byte, em *basetypes.NodeEmitter) {
+	text := string(src)
+	if !strings.Contains(text, "hapi") && !strings.Contains(text, "@hapi") {
+		return
+	}
+	seen := make(map[string]struct{})
+	for _, line := range strings.Split(text, "\n") {
+		trimmed := strings.TrimSpace(line)
+		if !strings.Contains(trimmed, "method") || !strings.Contains(trimmed, "path") {
+			continue
+		}
+		pathM := hapiPathRe.FindStringSubmatch(trimmed)
+		if pathM == nil {
+			continue
+		}
+		path := pathM[1]
+		canonical, paramNames := basetypes.NormalizeRoutePath(path)
+
+		for _, m := range hapiMethodRe.FindAllStringSubmatch(trimmed, -1) {
+			method := strings.ToUpper(m[1])
+			if method == "ALL" {
+				method = "ANY"
+			}
+			contractID := basetypes.BuildContractID("http", method, canonical)
+			routeKey := contractID
+			if _, ok := seen[routeKey]; ok {
+				continue
+			}
+			seen[routeKey] = struct{}{}
+			meta := map[string]any{
+				basetypes.MetaEventKind:   "route",
+				basetypes.MetaPath:        canonical,
+				basetypes.MetaHTTPMethod:  method,
+				basetypes.MetaFramework:   "hapi",
+				basetypes.MetaContractID:  contractID,
+			}
+			if len(paramNames) > 0 {
+				meta[basetypes.MetaPathParams] = paramNames
+			}
+			node := &basetypes.Node{
+				ID: contractID, Kind: basetypes.KindEvent, Name: canonical,
+				FilePath: em.FilePath, Language: basetypes.LanguageTypeScript, Meta: meta,
+			}
+			em.AddNodeObj(node)
+		}
+	}
+}

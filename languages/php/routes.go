@@ -124,30 +124,43 @@ func (h *PhpHandler) phpEmitRouteEdges(node *sitter.Node, args *sitter.Node, src
 		callerID = filePath
 	}
 	if routeMethod == "resource" || routeMethod == "apiResource" {
+		routePath := phpExtractRoutePath(args, src)
 		for _, resourceAction := range []string{"index", "create", "store", "show", "edit", "update", "destroy"} {
 			actionNode := basetypes.MakeToNodeMember(controller, resourceAction, basetypes.LanguagePHP)
 			actionNode.NodeKind = basetypes.KindMethod
 			meta := map[string]any{
 				basetypes.MetaVia:         "laravel.route",
 				basetypes.MetaRouteMethod: method,
-				basetypes.MetaRoutePath:   phpExtractRoutePath(args, src),
+				basetypes.MetaRoutePath:   routePath,
 				"controller":              controller,
 			}
 			edge := basetypes.MakeEdgeWithMeta(callerID, actionNode, basetypes.EdgeCalls, filePath, line, meta)
 			em.AddEdgeObj(edge)
 		}
+		// 发射 resource 路由事件
+		if routePath != "" {
+			for range []string{"index", "create", "store", "show", "edit", "update", "destroy"} {
+				h.emitPhpRouteEvent(routeMethod, routePath, callerID, line, "laravel", em)
+			}
+		}
 		return
 	}
 	if callerID != "" {
+		routePath := phpExtractRoutePath(args, src)
 		meta := map[string]any{
 			basetypes.MetaVia:         "laravel.route",
 			basetypes.MetaRouteMethod: routeMethod,
-			basetypes.MetaRoutePath:   phpExtractRoutePath(args, src),
+			basetypes.MetaRoutePath:   routePath,
 			"controller":              controller,
 			"action":                  action,
 		}
 		edge := basetypes.MakeEdgeWithMeta(callerID, toNode, basetypes.EdgeCalls, filePath, line, meta)
 		em.AddEdgeObj(edge)
+
+		// 发射路由事件节点
+		if routePath != "" {
+			h.emitPhpRouteEvent(routeMethod, routePath, callerID, line, "laravel", em)
+		}
 	}
 }
 
@@ -187,6 +200,36 @@ func phpExtractRouteHandler(arg *sitter.Node, src []byte) string {
 	return ""
 }
 
+// emitPhpRouteEvent 发射 PHP 路由事件节点（KindEvent）
+func (h *PhpHandler) emitPhpRouteEvent(method, rawPath, callerID string, line int, framework string, em *basetypes.NodeEmitter) {
+	canonical, paramNames := basetypes.NormalizeRoutePath(rawPath)
+	contractID := basetypes.BuildContractID("http", strings.ToUpper(method), canonical)
+
+	eventID := basetypes.ToNode{
+		NodeKind: basetypes.KindEvent, Name: canonical,
+		Method: strings.ToUpper(method), FilePath: em.FilePath, Language: basetypes.LanguagePHP, IsResolved: true,
+	}.ToNodeID()
+	meta := map[string]any{
+		basetypes.MetaEventKind:   "route",
+		basetypes.MetaPath:        canonical,
+		basetypes.MetaHTTPMethod:  strings.ToUpper(method),
+		basetypes.MetaFramework:   framework,
+		basetypes.MetaContractID:  contractID,
+	}
+	if len(paramNames) > 0 {
+		meta[basetypes.MetaPathParams] = paramNames
+	}
+	node := &basetypes.Node{
+		ID: eventID, Kind: basetypes.KindEvent, Name: canonical,
+		FilePath: em.FilePath, Language: basetypes.LanguagePHP,
+		StartLine: line, EndLine: line, Meta: meta,
+	}
+	em.AddNodeObj(node)
+	em.AddEdgeObj(&basetypes.Edge{
+		From: callerID, To: eventID, Kind: basetypes.EdgeEmits,
+		SourceFile: em.FilePath, Line: line, Origin: basetypes.OriginASTInferred,
+	})
+}
 // phpExtractRoutePath 从路由调用中提取路径字符串
 func phpExtractRoutePath(args *sitter.Node, src []byte) string {
 	if args == nil {

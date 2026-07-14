@@ -1,0 +1,44 @@
+package csharp
+
+import (
+	"regexp"
+	"strings"
+
+	"github.com/winezer0/parser/basetypes"
+	"github.com/winezer0/parser/languages/langutils"
+)
+
+var csEnvRe = regexp.MustCompile(`Environment\.GetEnvironmentVariable\s*\(\s*"([^"]+)"`)
+
+func (h *CSharpHandler) ProcessConfigKeys(src []byte, em *basetypes.NodeEmitter, ctx *basetypes.HandlerCtx) {
+	funcRanges := buildFuncRanges(em.Result)
+	text := string(src)
+	seen := make(map[string]struct{})
+	for _, m := range csEnvRe.FindAllStringSubmatch(text, -1) {
+		key := m[1]
+		line := langutils.LineAt(src, strings.Index(text, m[0]))
+		callerID := findEnclosingFunc(funcRanges, line)
+		if callerID == "" {
+			continue
+		}
+		keyID := basetypes.MakeToNodeCFG("env", key).ToNodeID()
+		if _, ok := seen[keyID]; ok {
+			continue
+		}
+		seen[keyID] = struct{}{}
+		contractID := basetypes.BuildContractID("env", "read", key)
+		em.AddNodeObj(&basetypes.Node{
+			ID: keyID, Kind: basetypes.KindConfigKey, Name: key,
+			FilePath: em.FilePath, Language: basetypes.LanguageCSharp,
+			Meta: map[string]any{
+				basetypes.MetaSource:     "env",
+				basetypes.MetaKey:        key,
+				basetypes.MetaContractID: contractID,
+			},
+		})
+		em.AddEdgeObj(&basetypes.Edge{
+			From: callerID, To: keyID, Kind: basetypes.EdgeReadsConfig,
+			SourceFile: em.FilePath, Line: line, Origin: basetypes.OriginASTInferred,
+		})
+	}
+}

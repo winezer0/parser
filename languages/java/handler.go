@@ -215,6 +215,8 @@ func (h *JavaHandler) ExtractNodes(src []byte, em *basetypes.NodeEmitter, ctx *b
 	if em.PkgName != "" {
 		stampScopePkg(em.Result, em.PkgName)
 	}
+	// 后处理：从已发射的字段节点聚合 Shape 到类型节点
+	h.buildJavaShapes(em)
 	langutils.CaptureValueRefCandidates(em.Result, em.Root, em.FilePath, src)
 	langutils.CaptureFnValueCandidates(em.Result, em.Root, em.FilePath, src)
 

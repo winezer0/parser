@@ -61,9 +61,15 @@ func (h *RustHandler) emitAxumRouteEdge(node *sitter.Node, src []byte, filePath 
 	if callerID == "" {
 		return
 	}
+	canonical, paramNames := basetypes.NormalizeRoutePath(path)
+	contractID := basetypes.BuildContractID("http", "ANY", canonical)
 	meta := map[string]any{
-		basetypes.MetaVia:       "axum.route",
-		basetypes.MetaRoutePath: path,
+		basetypes.MetaVia:        "axum.route",
+		basetypes.MetaRoutePath:  canonical,
+		basetypes.MetaContractID: contractID,
+	}
+	if len(paramNames) > 0 {
+		meta[basetypes.MetaPathParams] = paramNames
 	}
 	if handler != "" {
 		meta[basetypes.MetaHandler] = handler
@@ -72,6 +78,32 @@ func (h *RustHandler) emitAxumRouteEdge(node *sitter.Node, src []byte, filePath 
 	edge := basetypes.MakeEdge(callerID, toNode, basetypes.EdgeCalls, filePath, line)
 	edge.Meta = meta
 	result.AddEdge(edge)
+	// 发射路由事件节点
+	emitRustRouteEvent(canonical, "ANY", contractID, callerID, line, "axum", filePath, result)
+}
+
+// emitRustRouteEvent 发射 Rust 路由事件 KindEvent 节点
+func emitRustRouteEvent(path, method, contractID, callerID string, line int, framework, filePath string, result *basetypes.ExtractionResult) {
+	eventID := basetypes.ToNode{
+		NodeKind: basetypes.KindEvent, Name: path,
+		Method: method, FilePath: filePath, Language: basetypes.LanguageRust, IsResolved: true,
+	}.ToNodeID()
+	result.AddNode(&basetypes.Node{
+		ID: eventID, Kind: basetypes.KindEvent, Name: path,
+		FilePath: filePath, Language: basetypes.LanguageRust,
+		StartLine: line, EndLine: line,
+		Meta: map[string]any{
+			basetypes.MetaEventKind:   "route",
+			basetypes.MetaPath:        path,
+			basetypes.MetaHTTPMethod:  method,
+			basetypes.MetaFramework:   framework,
+			basetypes.MetaContractID:  contractID,
+		},
+	})
+	result.AddEdge(&basetypes.Edge{
+		From: callerID, To: eventID, Kind: basetypes.EdgeEmits,
+		SourceFile: filePath, Line: line, Origin: basetypes.OriginASTInferred,
+	})
 }
 
 // extractRustStringArg 提取 Rust 字符串字面量参数

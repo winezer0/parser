@@ -50,25 +50,33 @@ func (h *PyHandler) emitPyFastAPIRoutes(events []fastapiRouteEvent, em *basetype
 	}
 	seen := make(map[string]struct{}, len(events))
 	for _, e := range events {
-		routeID := basetypes.MakeToNodeEVENT("fastapi", e.method+":"+e.path).ToNodeID()
+		canonical, paramNames := basetypes.NormalizeRoutePath(e.path)
+		contractID := basetypes.BuildContractID("http", strings.ToUpper(e.method), canonical)
+
+		routeID := basetypes.MakeToNodeEVENT("fastapi", e.method+":"+canonical).ToNodeID()
 		if _, ok := seen[routeID]; ok {
 			continue
 		}
 		seen[routeID] = struct{}{}
+		meta := map[string]any{
+			basetypes.MetaEventKind:   "route",
+			basetypes.MetaPath:        canonical,
+			basetypes.MetaHTTPMethod:  strings.ToUpper(e.method),
+			basetypes.MetaFramework:   "fastapi",
+			basetypes.MetaContractID:  contractID,
+		}
+		if len(paramNames) > 0 {
+			meta[basetypes.MetaPathParams] = paramNames
+		}
 		routeNode := &basetypes.Node{
 			ID:        routeID,
 			Kind:      basetypes.KindEvent,
-			Name:      e.method + " " + e.path,
+			Name:      canonical,
 			FilePath:  em.FilePath,
 			Language:  basetypes.LanguagePython,
 			StartLine: e.line,
 			EndLine:   e.line,
-			Meta: map[string]any{
-				basetypes.MetaEventKind:  "route",
-				basetypes.MetaPath:       e.path,
-				basetypes.MetaHTTPMethod: e.method,
-				basetypes.MetaFramework:  "fastapi",
-			},
+			Meta:      meta,
 		}
 		em.AddNodeObj(routeNode)
 		edge := &basetypes.Edge{
@@ -78,6 +86,7 @@ func (h *PyHandler) emitPyFastAPIRoutes(events []fastapiRouteEvent, em *basetype
 			SourceFile: em.FilePath,
 			Line:       e.line,
 			Origin:     basetypes.OriginASTInferred,
+			Meta:       map[string]any{basetypes.MetaContractID: contractID},
 		}
 		em.AddEdgeObj(edge)
 	}

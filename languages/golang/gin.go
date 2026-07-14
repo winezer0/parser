@@ -60,6 +60,7 @@ func detectGoGinRoute(callExpr *sitter.Node, receiver, method string, src []byte
 
 // emitGoGinRoutes 发射 Gin 路由事件节点
 // 每个 HTTP 方法+路径组合生成独立节点，节点 ID 使用标准 ToNode 编码格式
+// 路径自动规范化为 {p1}, {p2}... 形式，并附带 contract_id
 func (h *GoHandler) emitGoGinRoutes(events []goGinEvent, callerLookup func(line int) string, em *basetypes.NodeEmitter) {
 	if len(events) == 0 {
 		return
@@ -70,10 +71,14 @@ func (h *GoHandler) emitGoGinRoutes(events []goGinEvent, callerLookup func(line 
 		if callerID == "" {
 			continue
 		}
+		// 路径规范化：:id / <int:id> / {id} → {p1}...，保留原始参数名
+		canonical, paramNames := basetypes.NormalizeRoutePath(e.path)
+		contractID := basetypes.BuildContractID("http", e.method, canonical)
+
 		// 使用 ToNode 标准化编码构造节点 ID，Method 字段携带 HTTP 方法
 		routeToNode := basetypes.ToNode{
 			NodeKind:   basetypes.KindEvent,
-			Name:       e.path,
+			Name:       canonical,
 			Method:     e.method,
 			FilePath:   em.FilePath,
 			IsResolved: true,
@@ -81,22 +86,31 @@ func (h *GoHandler) emitGoGinRoutes(events []goGinEvent, callerLookup func(line 
 		routeID := routeToNode.ToNodeID()
 		if _, ok := seen[routeID]; !ok {
 			seen[routeID] = struct{}{}
+			meta := map[string]any{
+				basetypes.MetaEventKind:  "route",
+				basetypes.MetaPath:       canonical,
+				basetypes.MetaHTTPMethod: e.method,
+				basetypes.MetaFramework:  "gin",
+				basetypes.MetaContractID: contractID,
+			}
+			if len(paramNames) > 0 {
+				meta[basetypes.MetaPathParams] = paramNames
+			}
 			node := &basetypes.Node{
-				ID: routeID, Kind: basetypes.KindEvent, Name: e.path,
+				ID: routeID, Kind: basetypes.KindEvent, Name: canonical,
 				FilePath: em.FilePath, Language: basetypes.LanguageGo,
-				Meta: map[string]any{
-					basetypes.MetaEventKind:  "route",
-					basetypes.MetaPath:       e.path,
-					basetypes.MetaHTTPMethod: e.method,
-					basetypes.MetaFramework:  "gin",
-				},
+				Meta: meta,
 			}
 			em.AddNodeObj(node)
 		}
 		edge := &basetypes.Edge{
 			From: callerID, To: routeID, Kind: basetypes.EdgeEmits,
 			SourceFile: em.FilePath, Line: e.line, Origin: basetypes.OriginASTInferred,
-			Meta: map[string]any{basetypes.MetaMethod: e.method, basetypes.MetaFramework: "gin"},
+			Meta: map[string]any{
+				basetypes.MetaMethod:     e.method,
+				basetypes.MetaFramework:  "gin",
+				basetypes.MetaContractID: contractID,
+			},
 		}
 		em.AddEdgeObj(edge)
 	}

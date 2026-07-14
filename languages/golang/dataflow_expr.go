@@ -16,6 +16,16 @@ func (w *goFlowWalker) handleCall(n *sitter.Node, lhsLocals []string) {
 	args := w.callArguments(n)
 	line := int(n.StartPoint().Row) + 1
 
+	// 语义分类：检测 HTTP handler body 相关调用模式
+	fn := n.ChildByFieldName("function")
+	cs := classifyCall(fn, w.src)
+	// 查询参数访问器：提前提取键名（cs 是值类型，需独立变量）
+	queryKey := ""
+	if cs.category == semanticFormValue || cs.category == semanticPathValue ||
+		cs.category == semanticHeaderValue || cs.category == semanticQueryGet {
+		queryKey = firstGoStringLiteralArg(n, w.src)
+	}
+
 	if calleeText != "" {
 		for i, arg := range args {
 			if arg == nil {
@@ -29,7 +39,16 @@ func (w *goFlowWalker) handleCall(n *sitter.Node, lhsLocals []string) {
 				}
 				edge := basetypes.MakeEdge(src, calleeToNode, basetypes.EdgeArgOf, w.filePath, line)
 				edge.Origin = basetypes.OriginASTInferred
-				edge.Meta = map[string]any{basetypes.MetaArgPosition: i}
+				meta := map[string]any{basetypes.MetaArgPosition: i}
+				// 无 LHS 的 HTTP 语义调用也标记 EdgeArgOf
+				if cs.category != "" && len(lhsLocals) == 0 {
+					meta[basetypes.MetaSemanticCategory] = cs.category
+					meta[basetypes.MetaHelper] = cs.helper
+					if queryKey != "" {
+						meta[basetypes.MetaQueryKey] = queryKey
+					}
+				}
+				edge.Meta = meta
 				w.em.AddEdgeObj(edge)
 			}
 		}
@@ -41,10 +60,19 @@ func (w *goFlowWalker) handleCall(n *sitter.Node, lhsLocals []string) {
 			toNode := basetypes.ToNode{ID: lhs, IsResolved: true}
 			edge := basetypes.MakeEdge(callTarget.ToNodeID(), toNode, basetypes.EdgeReturnsTo, w.filePath, line)
 			edge.Origin = basetypes.OriginASTInferred
-			edge.Meta = map[string]any{
+			meta := map[string]any{
 				"returns_to_call": true, "call_line": line,
 				basetypes.MetaReturnPosition: i, basetypes.MetaCalleeTarget: calleeText,
 			}
+			// 附加语义分类标签
+			if cs.category != "" {
+				meta[basetypes.MetaSemanticCategory] = cs.category
+				meta[basetypes.MetaHelper] = cs.helper
+				if queryKey != "" {
+					meta[basetypes.MetaQueryKey] = queryKey
+				}
+			}
+			edge.Meta = meta
 			w.em.AddEdgeObj(edge)
 		}
 	} else {

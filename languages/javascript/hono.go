@@ -67,27 +67,32 @@ func (h *JSHandler) emitJSHonoRoutes(events []expressRouteEvent, em *basetypes.N
 	}
 	seen := make(map[string]struct{}, len(events))
 	for _, e := range events {
-		routeID := basetypes.MakeToNodeEVENT("hono", e.method+":"+e.path).ToNodeID()
+		canonical, paramNames := basetypes.NormalizeRoutePath(e.path)
+		contractID := basetypes.BuildContractID("http", e.method, canonical)
+		routeID := basetypes.MakeToNodeEVENT("hono", e.method+":"+canonical).ToNodeID()
 		if _, ok := seen[routeID]; ok {
 			continue
 		}
 		seen[routeID] = struct{}{}
+		meta := map[string]any{
+			basetypes.MetaEventKind:   "route",
+			basetypes.MetaPath:        canonical,
+			basetypes.MetaHTTPMethod:  e.method,
+			basetypes.MetaFramework:   "hono",
+			basetypes.MetaContractID:  contractID,
+		}
+		if len(paramNames) > 0 {
+			meta[basetypes.MetaPathParams] = paramNames
+		}
 		routeNode := &basetypes.Node{
 			ID:        routeID,
 			Kind:      basetypes.KindEvent,
-			Name:      e.method + " " + e.path,
+			Name:      canonical,
 			FilePath:  em.FilePath,
 			Language:  basetypes.LanguageJavaScript,
 			StartLine: e.line,
-			StartCol:  0,
 			EndLine:   e.line,
-			EndCol:    0,
-			Meta: map[string]any{
-				basetypes.MetaEventKind:  "route",
-				basetypes.MetaPath:       e.path,
-				basetypes.MetaHTTPMethod: e.method,
-				basetypes.MetaFramework:  "hono",
-			},
+			Meta:      meta,
 		}
 		em.AddNodeObj(routeNode)
 		edge := &basetypes.Edge{

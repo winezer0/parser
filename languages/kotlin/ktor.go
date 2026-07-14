@@ -86,6 +86,10 @@ func (h *KtHandler) emitKtorRouteCall(node *sitter.Node, src []byte, filePath st
 	}
 	edge := basetypes.MakeEdgeWithMeta(callerID, toNode, basetypes.EdgeCalls, filePath, line, meta)
 	result.AddEdge(edge)
+	// 发射路由事件节点
+	if routePath != "" {
+		emitKotlinRouteEvent(routePath, httpMethod, callerID, line, "ktor", filePath, result)
+	}
 }
 
 // extractKtorRoutePath 从 Ktor 路由调用的参数中提取路径

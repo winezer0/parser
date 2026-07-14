@@ -74,6 +74,9 @@ func (w *rsFlowWalker) handleRsCall(node *sitter.Node) {
 	if callee == "" {
 		return
 	}
+	// 语义分类
+	fn := node.ChildByFieldName("function")
+	cs := classifyRustCall(fn, w.src)
 	calleeTo := basetypes.MakeToNodeCALL(callee).ToNodeID()
 	args := node.ChildByFieldName("arguments")
 	if args == nil {
@@ -86,11 +89,16 @@ func (w *rsFlowWalker) handleRsCall(node *sitter.Node) {
 			continue
 		}
 		for _, srcID := range w.exprSources(arg) {
+			meta := map[string]any{basetypes.MetaArgIndex: i}
+			if cs.category != "" {
+				meta[basetypes.MetaSemanticCategory] = cs.category
+				meta[basetypes.MetaHelper] = cs.helper
+			}
 			edge := &basetypes.Edge{
 				From: srcID,
 				To:   calleeTo,
 				Kind: basetypes.EdgeArgOf, SourceFile: w.filePath, Line: line,
-				Meta: map[string]any{basetypes.MetaArgIndex: i},
+				Meta: meta,
 			}
 			w.em.AddEdgeObj(edge)
 		}

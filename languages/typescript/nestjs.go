@@ -156,6 +156,8 @@ func (h *TSHandler) emitInjectFromDecorator(dec *sitter.Node, src []byte, classI
 	edge := basetypes.MakeEdge(classID, toNode, basetypes.EdgeConsumes, filePath, int(dec.StartPoint().Row)+1)
 	edge.Meta = map[string]any{basetypes.MetaDIToken: tok, basetypes.MetaVia: "@Inject"}
 	result.AddEdge(edge)
+	// 发射 DI 契约事件（Consumer）
+	h.emitDIContractEvent(tok, "consumer", classID, int(dec.StartPoint().Row)+1, filePath, result)
 }
 
 // findReturnedConfigObject 查找返回的配置对象
@@ -196,6 +198,7 @@ func (h *TSHandler) emitProvidersFromObject(config *sitter.Node, src []byte, cla
 			edge := basetypes.MakeEdge(classID, toNode, basetypes.EdgeProvides, filePath, int(entry.StartPoint().Row)+1)
 			edge.Meta = map[string]any{basetypes.MetaProvidesFor: abstract, basetypes.MetaBinding: "useClass", basetypes.MetaOrigin: originTag}
 			result.AddEdge(edge)
+			h.emitDIContractEvent(abstract, "provider", classID, int(entry.StartPoint().Row)+1, filePath, result)
 			continue
 		}
 		for _, variant := range []string{"useValue", "useFactory", "useExisting"} {
@@ -206,6 +209,7 @@ func (h *TSHandler) emitProvidersFromObject(config *sitter.Node, src []byte, cla
 			edge := basetypes.MakeEdge(classID, toNode, basetypes.EdgeProvides, filePath, int(entry.StartPoint().Row)+1)
 			edge.Meta = map[string]any{basetypes.MetaDIToken: abstract, basetypes.MetaBinding: variant, basetypes.MetaOrigin: originTag}
 			result.AddEdge(edge)
+			h.emitDIContractEvent(abstract, "provider", classID, int(entry.StartPoint().Row)+1, filePath, result)
 			break
 		}
 	}
@@ -258,4 +262,29 @@ func nestDispatchArgCount(decoratorName string) *int {
 		return &v
 	}
 	return nil
+}
+
+// emitDIContractEvent 发射 DI 契约事件节点（供 parser_bridge 生成 ContractDI）
+func (h *TSHandler) emitDIContractEvent(token, role, classID string, line int, filePath string, result *basetypes.ExtractionResult) {
+	contractID := basetypes.BuildContractID("di", role, token)
+	eventID := basetypes.ToNode{
+		NodeKind: basetypes.KindEvent, Name: token,
+		PkgName: "di", Language: basetypes.LanguageTypeScript, IsResolved: false,
+	}.ToNodeID()
+	result.AddNode(&basetypes.Node{
+		ID: eventID, Kind: basetypes.KindEvent, Name: token,
+		FilePath: filePath, Language: basetypes.LanguageTypeScript,
+		StartLine: line, EndLine: line,
+		Meta: map[string]any{
+			basetypes.MetaEventKind:  "di",
+			basetypes.MetaDIToken:    token,
+			basetypes.MetaRole:       role,
+			basetypes.MetaFramework:  "nestjs",
+			basetypes.MetaContractID: contractID,
+		},
+	})
+	result.AddEdge(&basetypes.Edge{
+		From: classID, To: eventID, Kind: basetypes.EdgeEmits,
+		SourceFile: filePath, Line: line, Origin: basetypes.OriginASTInferred,
+	})
 }

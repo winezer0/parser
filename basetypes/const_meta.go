@@ -211,6 +211,22 @@ const (
 	MetaFabricComponent = "fabric_component" // Fabric组件
 	MetaFabricNative    = "fabric_native"    // Fabric原生标记
 
+	// 契约/路由规范
+	MetaContractID  = "contract_id"  // 规范化契约标识（http::GET::/api/users/{p1}）
+	MetaPathParams  = "path_params"  // 路径参数名列表
+	MetaShape       = "shape"        // 类型字段级结构（Shape 结构体）
+	MetaJSONTag     = "json_tag"     // JSON序列化标签
+	MetaWireName    = "wire_name"    // 序列化名称
+	MetaIsRequired  = "is_required"  // 字段是否必须
+	MetaIsRepeated  = "is_repeated"  // 字段是否为数组/切片
+	MetaFieldComment = "field_comment" // 字段级注释
+
+	// 语义分类：标记数据流边的业务语义
+	MetaSemanticCategory = "semantic_category" // 语义分类键
+	MetaQueryKey         = "query_key"         // 查询参数键名
+	MetaBindingVar       = "binding_var"       // 请求绑定目标变量名
+	MetaHelper           = "helper"            // 辅助函数/方法名
+
 	// 其他
 	MetaSourceAttr = "source_attr"     // 来源属性
 	MetaNativeLang = "native_language" // React Native方法名

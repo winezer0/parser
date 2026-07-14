@@ -60,10 +60,15 @@ func (h *GoHandler) emitGoWebSocketEvents(events []goGinEvent, callerLookup func
 		wsID := basetypes.ToNode{NodeKind: basetypes.KindEvent, Name: e.path, QualName: "route::ws", IsResolved: false}.ToNodeID()
 		if _, ok := seen[wsID]; !ok {
 			seen[wsID] = struct{}{}
+			contractID := basetypes.BuildContractID("ws", "", e.path)
 			node := &basetypes.Node{
 				ID: wsID, Kind: basetypes.KindEvent, Name: e.path,
 				FilePath: em.FilePath, Language: basetypes.LanguageGo,
-				Meta: map[string]any{basetypes.MetaEventKind: "websocket", basetypes.MetaPath: e.path},
+				Meta: map[string]any{
+					basetypes.MetaEventKind:  "websocket",
+					basetypes.MetaPath:       e.path,
+					basetypes.MetaContractID: contractID,
+				},
 			}
 			em.AddNodeObj(node)
 		}

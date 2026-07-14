@@ -66,20 +66,22 @@ func (h *PhpHandler) emitSymfonyRoutes(src []byte, filePath string, em *basetype
 			}
 		}
 		if !exists {
+			canonical, paramNames := basetypes.NormalizeRoutePath(routePath)
+			contractID := basetypes.BuildContractID("http", routeMethodStr, canonical)
+			meta := map[string]any{
+				basetypes.MetaEventKind:   "route",
+				basetypes.MetaPath:        canonical,
+				basetypes.MetaHTTPMethod:  routeMethodStr,
+				basetypes.MetaFramework:   "symfony",
+				basetypes.MetaContractID:  contractID,
+			}
+			if len(paramNames) > 0 {
+				meta[basetypes.MetaPathParams] = paramNames
+			}
 			node := &basetypes.Node{
-				ID:        routeID,
-				Kind:      basetypes.KindEvent,
-				Name:      routeMethodStr + " " + routePath,
-				FilePath:  filePath,
-				Language:  basetypes.LanguagePHP,
-				StartLine: line,
-				EndLine:   line,
-				Meta: map[string]any{
-					basetypes.MetaEventKind:  "route",
-					basetypes.MetaPath:       routePath,
-					basetypes.MetaHTTPMethod: routeMethodStr,
-					basetypes.MetaFramework:  "symfony",
-				},
+				ID: routeID, Kind: basetypes.KindEvent, Name: canonical,
+				FilePath: filePath, Language: basetypes.LanguagePHP,
+				StartLine: line, EndLine: line, Meta: meta,
 			}
 			em.AddNodeObj(node)
 			edge := &basetypes.Edge{

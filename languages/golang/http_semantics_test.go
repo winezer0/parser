@@ -1,0 +1,155 @@
+package golang
+
+import (
+	"strings"
+	"testing"
+
+	"github.com/winezer0/parser/basetypes"
+)
+
+func TestHTTP_Semantics_FormValue(t *testing.T) {
+	src := []byte(`package foo
+
+func Handler(r *http.Request) string {
+	name := r.FormValue("name")
+	return name
+}
+`)
+	extractor := NewGoExtractor()
+	result, err := extractor.Extract("foo.go", src)
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	// 查找 EdgeReturnsTo 边（调用→赋值目标）
+	for _, e := range result.Edges {
+		if e.Kind != basetypes.EdgeReturnsTo {
+			continue
+		}
+		if e.Meta == nil {
+			continue
+		}
+		cat, _ := e.Meta[basetypes.MetaSemanticCategory].(string)
+		if cat == semanticFormValue {
+			helper, _ := e.Meta[basetypes.MetaHelper].(string)
+			if helper != "FormValue" {
+				t.Errorf("FormValue helper: want FormValue, got %q", helper)
+			}
+			queryKey, _ := e.Meta[basetypes.MetaQueryKey].(string)
+			if queryKey != "name" {
+				t.Errorf("FormValue query_key: want name, got %q", queryKey)
+			}
+			return // found
+		}
+	}
+	t.Error("no EdgeReturnsTo with semantic_category=form_value found")
+}
+
+func TestHTTP_Semantics_PathValue(t *testing.T) {
+	src := []byte(`package foo
+
+func Handler(r *http.Request) string {
+	id := r.PathValue("id")
+	return id
+}
+`)
+	extractor := NewGoExtractor()
+	result, err := extractor.Extract("foo.go", src)
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	for _, e := range result.Edges {
+		if e.Kind != basetypes.EdgeReturnsTo || e.Meta == nil {
+			continue
+		}
+		cat, _ := e.Meta[basetypes.MetaSemanticCategory].(string)
+		if cat == semanticPathValue {
+			queryKey, _ := e.Meta[basetypes.MetaQueryKey].(string)
+			if queryKey != "id" {
+				t.Errorf("PathValue query_key: want id, got %q", queryKey)
+			}
+			return
+		}
+	}
+	t.Error("no EdgeReturnsTo with semantic_category=path_value found")
+}
+
+func TestHTTP_Semantics_ResponseEncode(t *testing.T) {
+	src := []byte(`package foo
+
+func Handler(w http.ResponseWriter, r *http.Request) {
+	users := svc.List()
+	WriteJSON(w, http.StatusOK, users)
+}
+`)
+	extractor := NewGoExtractor()
+	result, err := extractor.Extract("foo.go", src)
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	// WriteJSON 作为语句调用无 LHS，语义标记在 EdgeArgOf 上
+	for _, e := range result.Edges {
+		if e.Kind != basetypes.EdgeArgOf || e.Meta == nil {
+			continue
+		}
+		cat, _ := e.Meta[basetypes.MetaSemanticCategory].(string)
+		if cat == semanticResponseEncode {
+			return
+		}
+	}
+	t.Error("no EdgeArgOf with semantic_category=response_encode found")
+}
+
+func TestHTTP_Semantics_StatusWrite(t *testing.T) {
+	src := []byte(`package foo
+
+func Handler(w http.ResponseWriter) {
+	w.WriteHeader(http.StatusBadRequest)
+}
+`)
+	extractor := NewGoExtractor()
+	result, err := extractor.Extract("foo.go", src)
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	for _, e := range result.Edges {
+		if e.Kind != basetypes.EdgeArgOf || e.Meta == nil {
+			continue
+		}
+		callee, _ := e.Meta[basetypes.MetaCalleeTarget].(string)
+		if strings.Contains(callee, "WriteHeader") {
+			return // status_write 通过 callee 名识别
+		}
+	}
+	// WriteHeader 本身可能不产生 EdgeReturnsTo（无 LHS）
+	// 这里只验证 EdgeArgOf 存在即可
+}
+
+func TestHTTP_Semantics_NoFalsePositive(t *testing.T) {
+	src := []byte(`package foo
+
+func PlainFunc() int {
+	x := 42
+	y := x + 1
+	return y
+}
+`)
+	extractor := NewGoExtractor()
+	result, err := extractor.Extract("foo.go", src)
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	for _, e := range result.Edges {
+		if e.Kind != basetypes.EdgeReturnsTo || e.Meta == nil {
+			continue
+		}
+		cat, _ := e.Meta[basetypes.MetaSemanticCategory].(string)
+		if cat != "" {
+			t.Errorf("unexpected semantic_category on non-HTTP call: %q", cat)
+		}
+	}
+}

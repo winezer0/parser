@@ -126,14 +126,51 @@ func (h *CSharpHandler) emitAspNetActionAttr(attrList *sitter.Node, methodNode *
 			basetypes.MetaHandler:    methodName,
 			"controller":             className,
 		}
+		var canonical string
+		var contractID string
 		if routePath != "" {
-			meta[basetypes.MetaRoutePath] = routePath
+			var paramNames []string
+			canonical, paramNames = basetypes.NormalizeRoutePath(routePath)
+			meta[basetypes.MetaRoutePath] = canonical
+			contractID = basetypes.BuildContractID("http", httpMethod, canonical)
+			meta[basetypes.MetaContractID] = contractID
+			if len(paramNames) > 0 {
+				meta[basetypes.MetaPathParams] = paramNames
+			}
 		}
 
 		toNode := basetypes.ToNode{Name: methodName, Language: basetypes.LanguageCSharp, NodeKind: basetypes.KindMethod, IsResolved: false}
 		edge := basetypes.MakeEdgeWithMeta(callerID, toNode, basetypes.EdgeCalls, filePath, line, meta)
 		result.AddEdge(edge)
+		// 发射路由事件节点
+		if routePath != "" {
+			emitCSharpRouteEvent(canonical, httpMethod, contractID, callerID, line, "aspnet", filePath, result)
+		}
 	}
+}
+
+// emitCSharpRouteEvent 发射 C# ASP.NET 路由事件 KindEvent 节点
+func emitCSharpRouteEvent(path, method, contractID, callerID string, line int, framework, filePath string, result *basetypes.ExtractionResult) {
+	eventID := basetypes.ToNode{
+		NodeKind: basetypes.KindEvent, Name: path,
+		Method: method, FilePath: filePath, Language: basetypes.LanguageCSharp, IsResolved: true,
+	}.ToNodeID()
+	result.AddNode(&basetypes.Node{
+		ID: eventID, Kind: basetypes.KindEvent, Name: path,
+		FilePath: filePath, Language: basetypes.LanguageCSharp,
+		StartLine: line, EndLine: line,
+		Meta: map[string]any{
+			basetypes.MetaEventKind:  "route",
+			basetypes.MetaPath:       path,
+			basetypes.MetaHTTPMethod: method,
+			basetypes.MetaFramework:  framework,
+			basetypes.MetaContractID: contractID,
+		},
+	})
+	result.AddEdge(&basetypes.Edge{
+		From: callerID, To: eventID, Kind: basetypes.EdgeEmits,
+		SourceFile: filePath, Line: line, Origin: basetypes.OriginASTInferred,
+	})
 }
 
 func extractCSharpAttrName(a *sitter.Node, src []byte) string {

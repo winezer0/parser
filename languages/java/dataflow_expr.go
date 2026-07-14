@@ -198,6 +198,24 @@ func (w *javaFlowWalker) emitJavaArgOf(argSources []string, callee string, argIn
 	}
 }
 
+// emitJavaTaggedArgOf 发射带语义分类标签的 EdgeArgOf 边
+func (w *javaFlowWalker) emitJavaTaggedArgOf(argSources []string, callee string, argIndex int, line int, category, helper string) {
+	calleeNode := basetypes.MakeToNodeFUNC("", callee, "")
+	calleeNode.ArgCount = nil
+	for _, src := range argSources {
+		if src == "" {
+			continue
+		}
+		edge := basetypes.MakeEdge(src, calleeNode, basetypes.EdgeArgOf, w.filePath, line)
+		edge.Meta = map[string]any{
+			basetypes.MetaArgIndex:         argIndex,
+			basetypes.MetaSemanticCategory: category,
+			basetypes.MetaHelper:           helper,
+		}
+		w.em.AddEdgeObj(edge)
+	}
+}
+
 func (w *javaFlowWalker) emitJavaReturnsTo(fromNodes []string, line int) {
 	ownerNode := basetypes.ToNode{ID: w.ownerID, IsResolved: true}
 	for _, from := range fromNodes {

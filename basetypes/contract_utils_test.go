@@ -1,0 +1,151 @@
+package basetypes
+
+import (
+	"testing"
+)
+
+func TestNormalizeRoutePath(t *testing.T) {
+	cases := []struct {
+		name      string
+		rawPath   string
+		wantPath  string
+		wantNames []string
+	}{
+		{
+			name:      "colon style",
+			rawPath:   "/users/:id",
+			wantPath:  "/users/{p1}",
+			wantNames: []string{"id"},
+		},
+		{
+			name:      "django style with type",
+			rawPath:   "/users/<int:id>",
+			wantPath:  "/users/{p1}",
+			wantNames: []string{"id"},
+		},
+		{
+			name:      "braced style already canonical",
+			rawPath:   "/users/{id}",
+			wantPath:  "/users/{p1}",
+			wantNames: []string{"id"},
+		},
+		{
+			name:      "multiple params",
+			rawPath:   "/workspaces/:wid/tags/:id",
+			wantPath:  "/workspaces/{p1}/tags/{p2}",
+			wantNames: []string{"wid", "id"},
+		},
+		{
+			name:      "leading slash ensured",
+			rawPath:   "users/:id",
+			wantPath:  "/users/{p1}",
+			wantNames: []string{"id"},
+		},
+		{
+			name:      "trailing slash removed",
+			rawPath:   "/users/:id/",
+			wantPath:  "/users/{p1}",
+			wantNames: []string{"id"},
+		},
+		{
+			name:      "root path preserved",
+			rawPath:   "/",
+			wantPath:  "/",
+			wantNames: nil,
+		},
+		{
+			name:      "no params",
+			rawPath:   "/api/health",
+			wantPath:  "/api/health",
+			wantNames: nil,
+		},
+		{
+			name:      "scheme plus host stripped",
+			rawPath:   "http://api.example.com/v1/users",
+			wantPath:  "/v1/users",
+			wantNames: nil,
+		},
+		{
+			name:      "template literal prefix stripped",
+			rawPath:   "${API_URL}/users",
+			wantPath:  "/users",
+			wantNames: nil,
+		},
+		{
+			name:      "inline template param",
+			rawPath:   "/users/${id}",
+			wantPath:  "/users/{p1}",
+			wantNames: []string{"id"},
+		},
+		{
+			name:      "dart style param",
+			rawPath:   "/v1/tucks/$id",
+			wantPath:  "/v1/tucks/{p1}",
+			wantNames: []string{"id"},
+		},
+	}
+	for _, tc := range cases {
+		t.Run(tc.name, func(t *testing.T) {
+			gotPath, gotNames := NormalizeRoutePath(tc.rawPath)
+			if gotPath != tc.wantPath {
+				t.Errorf("path: want %q, got %q", tc.wantPath, gotPath)
+			}
+			if len(gotNames) != len(tc.wantNames) {
+				t.Errorf("names: want %v, got %v", tc.wantNames, gotNames)
+				return
+			}
+			for i, w := range tc.wantNames {
+				if gotNames[i] != w {
+					t.Errorf("names[%d]: want %q, got %q", i, w, gotNames[i])
+				}
+			}
+		})
+	}
+}
+
+func TestBuildContractID(t *testing.T) {
+	cases := []struct {
+		name     string
+		typ      string
+		method   string
+		path     string
+		want     string
+	}{
+		{
+			name:   "http get",
+			typ:    "http",
+			method: "GET",
+			path:   "/api/users/{p1}",
+			want:   "http::GET::/api/users/{p1}",
+		},
+		{
+			name:   "http post",
+			typ:    "http",
+			method: "POST",
+			path:   "/api/users",
+			want:   "http::POST::/api/users",
+		},
+		{
+			name:   "no method",
+			typ:    "pubsub",
+			method: "",
+			path:   "orders.created",
+			want:   "pubsub::orders.created",
+		},
+		{
+			name:   "grpc",
+			typ:    "grpc",
+			method: "",
+			path:   "user.UserService.GetUser",
+			want:   "grpc::user.UserService.GetUser",
+		},
+	}
+	for _, tc := range cases {
+		t.Run(tc.name, func(t *testing.T) {
+			got := BuildContractID(tc.typ, tc.method, tc.path)
+			if got != tc.want {
+				t.Errorf("want %q, got %q", tc.want, got)
+			}
+		})
+	}
+}

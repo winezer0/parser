@@ -74,6 +74,17 @@ func (w *pyFlowWalker) handleCall(node *sitter.Node) {
 	if argList == nil {
 		return
 	}
+	// 语义分类
+	cs := classifyPythonCall(fn, w.src)
+	queryKey := cs.queryKey
+	if cs.category != "" && queryKey == "" && argList.NamedChildCount() > 0 {
+		if first := argList.NamedChild(0); first != nil {
+			txt := strings.Trim(first.Content(w.src), `'"`)
+			if txt != "" && first.Type() == "string" {
+				queryKey = txt
+			}
+		}
+	}
 	line := int(node.StartPoint().Row) + 1
 	for i := 0; i < int(argList.NamedChildCount()); i++ {
 		arg := argList.NamedChild(i)
@@ -81,11 +92,19 @@ func (w *pyFlowWalker) handleCall(node *sitter.Node) {
 			continue
 		}
 		for _, srcID := range w.exprSources(arg) {
+			meta := map[string]any{basetypes.MetaArgIndex: i}
+			if cs.category != "" {
+				meta[basetypes.MetaSemanticCategory] = cs.category
+				meta[basetypes.MetaHelper] = cs.helper
+				if queryKey != "" {
+					meta[basetypes.MetaQueryKey] = queryKey
+				}
+			}
 			edge := &basetypes.Edge{
 				From: srcID,
 				To:   calleeTo,
 				Kind: basetypes.EdgeArgOf, SourceFile: w.filePath, Line: line,
-				Meta: map[string]any{basetypes.MetaArgIndex: i},
+				Meta: meta,
 			}
 			w.em.AddEdgeObj(edge)
 		}

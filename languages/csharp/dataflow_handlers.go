@@ -112,6 +112,8 @@ func (w *csFlowWalker) handleCall(node *sitter.Node) {
 	if callee.Name == "" && callee.ID == "" {
 		return
 	}
+	// 语义分类
+	cs := classifyCSharpCall(functionNode, w.src)
 	var calleeToNode basetypes.ToNode
 	if callee.ID != "" {
 		calleeToNode = basetypes.ToNode{ID: callee.ID, IsResolved: true}
@@ -129,8 +131,13 @@ func (w *csFlowWalker) handleCall(node *sitter.Node) {
 			continue
 		}
 		for _, srcID := range w.exprSources(arg) {
+			meta := map[string]any{basetypes.MetaArgIndex: i}
+			if cs.category != "" {
+				meta[basetypes.MetaSemanticCategory] = cs.category
+				meta[basetypes.MetaHelper] = cs.helper
+			}
 			edge := basetypes.MakeEdge(srcID, calleeToNode, basetypes.EdgeArgOf, w.filePath, line)
-			edge.Meta = map[string]any{basetypes.MetaArgIndex: i}
+			edge.Meta = meta
 			w.em.AddEdgeObj(edge)
 		}
 	}
