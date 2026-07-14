@@ -70,14 +70,14 @@ for filepath in go_files:
         total_fixes += fixes_in_file
         
         # 检查是否需要添加 basetypes 导入
-        if 'basetypes.' in content and '"github.com/zzet/gortex/parser/basetypes"' not in content:
+        if 'basetypes.' in content and '"github.com/winezer0/parser/basetypes"' not in content:
             # 在 import 块中添加
-            import_pattern = r'(\t"github\.com/zzet/gortex/parser/[^"]+")'
+            import_pattern = r'(\t"github\.com/winezer0/parser/[^"]+")'
             # 找到最后一个项目内导入
             matches = list(re.finditer(import_pattern, content))
             if matches:
                 last_import = matches[-1]
-                insertion = '\n\t"github.com/zzet/gortex/parser/basetypes"'
+                insertion = '\n\t"github.com/winezer0/parser/basetypes"'
                 # 检查是否已存在
                 if insertion.strip() not in content:
                     content = content[:last_import.end()] + insertion + content[last_import.end():]
