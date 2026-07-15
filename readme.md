@@ -20,7 +20,11 @@ parser/
 ├── tsmgr/           提取器注册中心（Registry）
 ├── prequery/        Tree-sitter 查询引擎（预编译查询、对象池）
 ├── tsitter/         Tree-sitter C 绑定适配层 + 30+ 语言语法包
-├── detectlang/      语言检测（shebang / 模糊扩展名）
+├── langmeta/      语言知识工具包（声明/内置/标准库/文件检测）
+│   ├── decl/          声明行检测
+│   ├── builtin/       内置符号表
+│   ├── stdlib/        标准库路径检测
+│   └── detect/        文件级语言检测（含 DetectFile 统一入口）
 ├── config/          YAML 配置类型
 ├── forest/          通用长尾语言提取器（510+ 语言）
 ├── languages/       11 种手写语言提取器（每语言独立子包）
@@ -264,12 +268,17 @@ result, _ := ext.Extract("main.go", src)
 
 ---
 
-### 9. `detectlang` — 语言检测
+### 9. `langmeta/detect` — 文件级语言检测
 
-| 函数                                 | 说明                |
-|------------------------------------|-------------------|
-| `DetectShebang(content)`           | 解析 `#!` shebang 行 |
-| `DetectAmbiguousExt(ext, content)` | 内容探测模糊扩展名         |
+> 已迁移至 `langmeta/detect` 包，参见 `langmeta/README.md`。
+
+综合文件路径与内容判断编程语言：完整文件名 → 复合后缀 → 静态映射 → shebang → 歧义后缀内容探测。
+
+| 函数 | 说明 |
+|------|------|
+| `DetectFile(filePath, content)` | 统一高层入口 |
+| `DetectShebang(content)` | 解析 `#!` shebang 行 |
+| `DetectAmbiguousExt(ext, content)` | 内容探测模糊扩展名 |
 
 ---
 
@@ -467,9 +476,9 @@ go build -tags slim ./...
   │
   ├── pipeline (ExtractPipeline, NodeHandler, ParseTree)  ← CGO
   ├── basetypes (Node, Edge, NodeEmitter, HandlerCtx)      ← 纯 Go，零 CGO
-  ├── crashpool (崩溃隔离子进程)
-  ├── detectlang (语言检测)
-  └── langutils (跨语言工具)
+├── crashpool (崩溃隔离子进程)
+├── langmeta (语言元数据：decl/builtin/stdlib/detect)
+└── langutils (跨语言工具)
 
 依赖方向：
   pipeline → basetypes (单向)

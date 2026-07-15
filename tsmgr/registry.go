@@ -5,7 +5,7 @@ import (
 	"strings"
 
 	"github.com/winezer0/parser/basetypes"
-	"github.com/winezer0/parser/detectlang"
+	detect "github.com/winezer0/parser/langmeta/detect"
 )
 
 // Registry 注册管理器，维护编程语言、文件后缀、特定文件名与代码提取器之间的映射关系
@@ -93,7 +93,7 @@ func (r *Registry) DetectLanguageContent(filePath string, content []byte) (strin
 	if lang, ok := r.extMap[ext]; ok {
 		// 对存在歧义的后缀，通过文件内容进一步精准识别
 		// 模糊的扩展名（.h、.m）会进行内容探测；只有在存在提取器时，才会使用精炼语言。
-		if refined, refok := detectlang.DetectAmbiguousExt(ext, content); refok {
+		if refined, refok := detect.DetectAmbiguousExt(ext, content); refok {
 			if _, registered := r.extractors[refined]; registered {
 				return refined, true
 			}
@@ -101,7 +101,7 @@ func (r *Registry) DetectLanguageContent(filePath string, content []byte) (strin
 		return lang, true
 	}
 	// 4. 后缀无法识别，尝试解析文件头部 #! 解释器行
-	if lang, ok := detectlang.DetectShebang(content); ok {
+	if lang, ok := detect.DetectShebang(content); ok {
 		if _, registered := r.extractors[lang]; registered {
 			return lang, true
 		}

@@ -1,6 +1,7 @@
-// Package detectlang 提供基于文件内容的编程语言检测功能
+// Package detect 提供基于文件内容和路径的编程语言检测功能。
 //
 // 该包封装了语言识别的核心逻辑，包括：
+//   - 静态扩展名→语言名映射
 //   - Shebang 解释器行解析
 //   - 歧义后缀内容探测（.h, .m, .xml 等）
 //   - 特定语言标记检测（Objective-C, C++, MATLAB 等）
@@ -9,17 +10,114 @@
 //   - 独立于 parser 核心包，避免循环依赖
 //   - 提供纯函数接口，无状态、可并发安全调用
 //   - 支持增量扩展新的语言检测规则
-package detectlang
+//
+// 统一入口：
+//   - DetectFile(filePath, content) — 综合路径与内容判断语言，完整替代各调用方的同类函数
+package detect
 
 import (
 	"bytes"
 	"path"
+	"path/filepath"
 	"strings"
 )
 
 // sniffPrefixCap 内容嗅探读取字节上限
 // 语言识别大多仅依靠文件开头少量内容，设置读取上限可避免扫描大文件全文，保证识别效率
 const sniffPrefixCap = 64 * 1024
+
+// extToLang 文件扩展名（带小数点）到语言名的静态映射。
+// 用于无内容场景下的快速路径检测（如 contracts3 中 Extract 流程的预过滤）。
+var extToLang = map[string]string{
+	".go":      "go",
+	".ts":      "typescript",
+	".tsx":     "typescript",
+	".js":      "javascript",
+	".jsx":     "javascript",
+	".py":      "python",
+	".java":    "java",
+	".kt":      "kotlin",
+	".kts":     "kotlin",
+	".rs":      "rust",
+	".rb":      "ruby",
+	".php":     "php",
+	".cs":      "csharp",
+	".graphql": "graphql",
+	".thrift":  "thrift",
+	".proto":   "protobuf",
+	".yaml":    "yaml",
+	".yml":     "yaml",
+	".mod":     "go",
+	".svelte":  "typescript",
+}
+
+// exactFileNames 完整文件名（非扩展名）到语言名的映射。
+var exactFileNames = map[string]string{
+	"Makefile":                "make",
+	"Dockerfile":              "dockerfile",
+	"CMakeLists.txt":          "cm",
+	"setup.py":                "python",
+	"go.mod":                  "go",
+	"go.sum":                  "go",
+	"Cargo.toml":              "rust",
+	"package.json":            "javascript",
+	"pyproject.toml":          "python",
+	"Gemfile":                 "ruby",
+	"mix.exs":                 "elixir",
+	"Directory.Build.props":   "csharp",
+	"Directory.Build.targets": "csharp",
+	"packages.config":         "csharp",
+	"pom.xml":                 "java",
+	"build.gradle":            "java",
+	"build.gradle.kts":        "kotlin",
+}
+
+// DetectFile 综合文件路径与内容判断编程语言，是本包的统一高层入口。
+//
+// 检测优先级：
+//  1. 完整精确文件名匹配（如 "Makefile"、"Dockerfile"）
+//  2. 复合后缀（如 .blade.php、.html.erb），先于单一后缀尝试
+//  3. 单一文件后缀静态映射（如 .go、.py）；对 .h、.m 三类歧义后缀额外做内容探测
+//  4. 文件首行 #! 解释器行（如 #!/usr/bin/env python3）
+//
+// 参数 filePath 为文件路径；content 为文件内容字节（允许 nil）。
+// 返回 (语言名, true) 或 ("", false)。
+//
+// 注意：DetectFile 使用包内置静态映射（独立于 tsmgr.Registry），
+// 仅检测文件名/扩展名特征与内容特征，不查询外部已注册提取器表。
+func DetectFile(filePath string, content []byte) (string, bool) {
+	base := filepath.Base(filePath)
+	// 1. 精确匹配完整文件名
+	if lang, ok := exactFileNames[base]; ok {
+		return lang, true
+	}
+	// 2. 复合后缀
+	if idx := strings.LastIndex(base, "."); idx > 0 {
+		if prev := strings.LastIndex(base[:idx], "."); prev >= 0 {
+			if lang, ok := extToLang[base[prev:]]; ok {
+				return lang, true
+			}
+		}
+	}
+	// 3. 单一后缀静态映射
+	ext := filepath.Ext(filePath)
+	if lang, ok := extToLang[ext]; ok {
+		if refined, refok := DetectAmbiguousExt(ext, content); refok {
+			return refined, true
+		}
+		return lang, true
+	}
+	if ext != "" {
+		if refined, refok := DetectAmbiguousExt(ext, content); refok {
+			return refined, true
+		}
+	}
+	// 4. 后缀无法识别时，解析 #! 解释器行
+	if lang, ok := DetectShebang(content); ok {
+		return lang, true
+	}
+	return "", false
+}
 
 // shebangInterpreters 解释器名与编程语言映射表
 // 将脚本文件头部 #! 指令里的解释器名称，映射为对应解析器所属语言标识。

@@ -1,4 +1,4 @@
-package detectlang
+package detect
 
 import (
 	"testing"

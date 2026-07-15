@@ -17,4 +17,7 @@ const (
 	LanguageKotlin     = "kotlin"
 	LanguageRuby       = "ruby"
 	LanguageSwift      = "swift"
+	LanguageScala      = "scala"
+	LanguageFSharp     = "fsharp"
+	LanguageDart       = "dart"
 )

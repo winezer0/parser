@@ -1,0 +1,548 @@
+package builtin
+
+import (
+	"sort"
+	"strings"
+	"testing"
+
+	"github.com/winezer0/parser/basetypes"
+)
+
+const (
+	testGoLang      = "go"
+	testPythonLang  = "python"
+	testJSLang      = "javascript"
+	testTSLang      = "typescript"
+	testPHPLang     = "php"
+	testJavaLang    = "java"
+	testCSharpLang  = "csharp"
+	testRubyLang    = "ruby"
+	testUnknownLang = "unknown_lang"
+
+	testGoFunc     = "append"
+	testGoType     = "string"
+	testGoConst    = "nil"
+	testGoUnknown  = "nonexistent"
+
+	testPythonFunc  = "len"
+	testPythonConst = "True"
+
+	testJSFunc      = "eval"
+	testJSType      = "Array"
+	testJSConst     = "undefined"
+
+	testPHPFunc     = "exec"
+	testJavaFunc    = "Runtime.exec"
+	testCSharpFunc  = "Process.Start"
+	testRubyFunc    = "system"
+)
+
+func TestLookup_GoBuiltins(t *testing.T) {
+	tests := []struct {
+		name     string
+		lang     string
+		symbol   string
+		wantKind BuiltinKind
+		wantOk   bool
+	}{
+		{name: "Go内置函数", lang: testGoLang, symbol: testGoFunc, wantKind: BuiltinFunc, wantOk: true},
+		{name: "Go内置类型", lang: testGoLang, symbol: testGoType, wantKind: BuiltinType, wantOk: true},
+		{name: "Go内置常量", lang: testGoLang, symbol: testGoConst, wantKind: BuiltinConst, wantOk: true},
+		{name: "Go未定义符号", lang: testGoLang, symbol: testGoUnknown, wantKind: "", wantOk: false},
+	}
+
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			kind, ok := Lookup(tt.lang, tt.symbol)
+			if ok != tt.wantOk {
+				t.Errorf("Lookup(%q, %q) ok = %v, want %v", tt.lang, tt.symbol, ok, tt.wantOk)
+			}
+			if ok && kind != tt.wantKind {
+				t.Errorf("Lookup(%q, %q) kind = %q, want %q", tt.lang, tt.symbol, kind, tt.wantKind)
+			}
+		})
+	}
+}
+
+func TestLookup_PythonBuiltins(t *testing.T) {
+	tests := []struct {
+		name     string
+		symbol   string
+		wantKind BuiltinKind
+		wantOk   bool
+	}{
+		{name: "Python内置函数", symbol: testPythonFunc, wantKind: BuiltinFunc, wantOk: true},
+		{name: "Python内置常量", symbol: testPythonConst, wantKind: BuiltinConst, wantOk: true},
+	}
+
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			kind, ok := Lookup(testPythonLang, tt.symbol)
+			if ok != tt.wantOk {
+				t.Errorf("Lookup(%q, %q) ok = %v, want %v", testPythonLang, tt.symbol, ok, tt.wantOk)
+			}
+			if ok && kind != tt.wantKind {
+				t.Errorf("Lookup(%q, %q) kind = %q, want %q", testPythonLang, tt.symbol, kind, tt.wantKind)
+			}
+		})
+	}
+}
+
+func TestLookup_JavascriptTypescript(t *testing.T) {
+	tests := []struct {
+		name     string
+		lang     string
+		symbol   string
+		wantKind BuiltinKind
+		wantOk   bool
+	}{
+		{name: "JS内置函数", lang: testJSLang, symbol: testJSFunc, wantKind: BuiltinFunc, wantOk: true},
+		{name: "JS内置类型", lang: testJSLang, symbol: testJSType, wantKind: BuiltinType, wantOk: true},
+		{name: "JS内置常量", lang: testJSLang, symbol: testJSConst, wantKind: BuiltinConst, wantOk: true},
+		{name: "TS内置函数", lang: testTSLang, symbol: testJSFunc, wantKind: BuiltinFunc, wantOk: true},
+		{name: "TS内置类型", lang: testTSLang, symbol: testJSType, wantKind: BuiltinType, wantOk: true},
+	}
+
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			kind, ok := Lookup(tt.lang, tt.symbol)
+			if ok != tt.wantOk {
+				t.Errorf("Lookup(%q, %q) ok = %v, want %v", tt.lang, tt.symbol, ok, tt.wantOk)
+			}
+			if ok && kind != tt.wantKind {
+				t.Errorf("Lookup(%q, %q) kind = %q, want %q", tt.lang, tt.symbol, kind, tt.wantKind)
+			}
+		})
+	}
+}
+
+func TestLookup_PHPBuiltins(t *testing.T) {
+	tests := []struct {
+		name     string
+		symbol   string
+		wantKind BuiltinKind
+		wantOk   bool
+	}{
+		{name: "PHP危险函数", symbol: testPHPFunc, wantKind: BuiltinFunc, wantOk: true},
+		{name: "PHP序列化函数", symbol: "unserialize", wantKind: BuiltinFunc, wantOk: true},
+		{name: "PHP数据库函数", symbol: "mysqli_query", wantKind: BuiltinFunc, wantOk: true},
+	}
+
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			kind, ok := Lookup(testPHPLang, tt.symbol)
+			if ok != tt.wantOk {
+				t.Errorf("Lookup(%q, %q) ok = %v, want %v", testPHPLang, tt.symbol, ok, tt.wantOk)
+			}
+			if ok && kind != tt.wantKind {
+				t.Errorf("Lookup(%q, %q) kind = %q, want %q", testPHPLang, tt.symbol, kind, tt.wantKind)
+			}
+		})
+	}
+}
+
+func TestLookup_JavaBuiltins(t *testing.T) {
+	tests := []struct {
+		name     string
+		symbol   string
+		wantKind BuiltinKind
+		wantOk   bool
+	}{
+		{name: "Java危险函数", symbol: testJavaFunc, wantKind: BuiltinFunc, wantOk: true},
+		{name: "Java反射函数", symbol: "Class.forName", wantKind: BuiltinFunc, wantOk: true},
+		{name: "Java常用类型", symbol: "String", wantKind: BuiltinType, wantOk: true},
+	}
+
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			kind, ok := Lookup(testJavaLang, tt.symbol)
+			if ok != tt.wantOk {
+				t.Errorf("Lookup(%q, %q) ok = %v, want %v", testJavaLang, tt.symbol, ok, tt.wantOk)
+			}
+			if ok && kind != tt.wantKind {
+				t.Errorf("Lookup(%q, %q) kind = %q, want %q", testJavaLang, tt.symbol, kind, tt.wantKind)
+			}
+		})
+	}
+}
+
+func TestLookup_CSharpBuiltins(t *testing.T) {
+	tests := []struct {
+		name     string
+		symbol   string
+		wantKind BuiltinKind
+		wantOk   bool
+	}{
+		{name: "C#危险函数", symbol: testCSharpFunc, wantKind: BuiltinFunc, wantOk: true},
+		{name: "C#反射函数", symbol: "Type.GetType", wantKind: BuiltinFunc, wantOk: true},
+		{name: "C#常用类型", symbol: "String", wantKind: BuiltinType, wantOk: true},
+	}
+
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			kind, ok := Lookup(testCSharpLang, tt.symbol)
+			if ok != tt.wantOk {
+				t.Errorf("Lookup(%q, %q) ok = %v, want %v", testCSharpLang, tt.symbol, ok, tt.wantOk)
+			}
+			if ok && kind != tt.wantKind {
+				t.Errorf("Lookup(%q, %q) kind = %q, want %q", testCSharpLang, tt.symbol, kind, tt.wantKind)
+			}
+		})
+	}
+}
+
+func TestLookup_RubyBuiltins(t *testing.T) {
+	tests := []struct {
+		name     string
+		symbol   string
+		wantKind BuiltinKind
+		wantOk   bool
+	}{
+		{name: "Ruby危险函数", symbol: testRubyFunc, wantKind: BuiltinFunc, wantOk: true},
+		{name: "Ruby序列化", symbol: "Marshal.load", wantKind: BuiltinFunc, wantOk: true},
+		{name: "Ruby常用类型", symbol: "String", wantKind: BuiltinType, wantOk: true},
+	}
+
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			kind, ok := Lookup(testRubyLang, tt.symbol)
+			if ok != tt.wantOk {
+				t.Errorf("Lookup(%q, %q) ok = %v, want %v", testRubyLang, tt.symbol, ok, tt.wantOk)
+			}
+			if ok && kind != tt.wantKind {
+				t.Errorf("Lookup(%q, %q) kind = %q, want %q", testRubyLang, tt.symbol, kind, tt.wantKind)
+			}
+		})
+	}
+}
+
+func TestLookup_UnknownLanguage(t *testing.T) {
+	kind, ok := Lookup(testUnknownLang, "anything")
+	if ok {
+		t.Errorf("Lookup(%q, %q) ok = true, want false", testUnknownLang, "anything")
+	}
+	if kind != "" {
+		t.Errorf("Lookup(%q, %q) kind = %q, want empty", testUnknownLang, "anything", kind)
+	}
+}
+
+func TestIsBuiltin(t *testing.T) {
+	tests := []struct {
+		name   string
+		lang   string
+		symbol string
+		want   bool
+	}{
+		{name: "Go已知符号", lang: testGoLang, symbol: testGoFunc, want: true},
+		{name: "Go未知符号", lang: testGoLang, symbol: testGoUnknown, want: false},
+		{name: "Python已知符号", lang: testPythonLang, symbol: testPythonFunc, want: true},
+		{name: "JS已知符号", lang: testJSLang, symbol: testJSFunc, want: true},
+		{name: "未知语言", lang: testUnknownLang, symbol: "any", want: false},
+	}
+
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			got := IsBuiltin(tt.lang, tt.symbol)
+			if got != tt.want {
+				t.Errorf("IsBuiltin(%q, %q) = %v, want %v", tt.lang, tt.symbol, got, tt.want)
+			}
+		})
+	}
+}
+
+func TestGetLanguageBuiltins(t *testing.T) {
+	tests := []struct {
+		name      string
+		lang      string
+		wantCount int
+		wantNil   bool
+	}{
+		{name: "Go语言", lang: testGoLang, wantCount: 42, wantNil: false},
+		{name: "Python语言", lang: testPythonLang, wantCount: 70, wantNil: false},
+		{name: "JavaScript语言", lang: testJSLang, wantCount: 25, wantNil: false},
+		{name: "未知语言", lang: testUnknownLang, wantCount: 0, wantNil: true},
+	}
+
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			got := GetLanguageBuiltins(tt.lang)
+			if tt.wantNil {
+				if got != nil {
+					t.Errorf("GetLanguageBuiltins(%q) = %v, want nil", tt.lang, got)
+				}
+				return
+			}
+			if got == nil {
+				t.Fatalf("GetLanguageBuiltins(%q) = nil, want non-nil", tt.lang)
+			}
+			if len(got) < tt.wantCount {
+				t.Errorf("GetLanguageBuiltins(%q) len = %d, want >= %d", tt.lang, len(got), tt.wantCount)
+			}
+		})
+	}
+}
+
+func TestGetLanguageBuiltins_ReturnsCopy(t *testing.T) {
+	got := GetLanguageBuiltins(testGoLang)
+	if got == nil {
+		t.Fatal("GetLanguageBuiltins returned nil")
+	}
+	got["fake_symbol"] = BuiltinFunc
+	got2 := GetLanguageBuiltins(testGoLang)
+	if _, ok := got2["fake_symbol"]; ok {
+		t.Error("GetLanguageBuiltins should return a copy, not a reference")
+	}
+}
+
+func TestGetRegisteredLanguages(t *testing.T) {
+	langs := GetRegisteredLanguages()
+	if len(langs) < 7 {
+		t.Errorf("GetRegisteredLanguages len = %d, want >= 7", len(langs))
+	}
+	sort.Strings(langs)
+	want := []string{"csharp", "go", "java", "javascript", "php", "python", "ruby", "typescript"}
+	if len(langs) < len(want) {
+		t.Fatalf("Not enough languages registered: got %v, want at least %v", langs, want)
+	}
+	langSet := make(map[string]bool)
+	for _, l := range langs {
+		langSet[l] = true
+	}
+	for _, w := range want {
+		if !langSet[w] {
+			t.Errorf("Missing language: %q", w)
+		}
+	}
+}
+
+func TestMakeToNode(t *testing.T) {
+	tests := []struct {
+		name         string
+		lang         string
+		symbol       string
+		wantKind     basetypes.NodeKind
+		wantLang     string
+		wantName     string
+		wantSource   string
+		wantResolved bool
+	}{
+		{
+			name:         "Go内置函数",
+			lang:         testGoLang,
+			symbol:       testGoFunc,
+			wantKind:     basetypes.KindBuiltin,
+			wantLang:     testGoLang,
+			wantName:     testGoFunc,
+			wantSource:   basetypes.SourceStd,
+			wantResolved: true,
+		},
+		{
+			name:         "Python内置类型",
+			lang:         testPythonLang,
+			symbol:       "dict",
+			wantKind:     basetypes.KindBuiltin,
+			wantLang:     testPythonLang,
+			wantName:     "dict",
+			wantSource:   basetypes.SourceStd,
+			wantResolved: true,
+		},
+		{
+			name:         "JS内置常量",
+			lang:         testJSLang,
+			symbol:       "undefined",
+			wantKind:     basetypes.KindBuiltin,
+			wantLang:     testJSLang,
+			wantName:     "undefined",
+			wantSource:   basetypes.SourceStd,
+			wantResolved: true,
+		},
+	}
+
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			tn := MakeToNode(tt.lang, tt.symbol)
+			if tn.NodeKind != tt.wantKind {
+				t.Errorf("NodeKind = %q, want %q", tn.NodeKind, tt.wantKind)
+			}
+			if tn.Language != tt.wantLang {
+				t.Errorf("Language = %q, want %q", tn.Language, tt.wantLang)
+			}
+			if tn.Name != tt.wantName {
+				t.Errorf("Name = %q, want %q", tn.Name, tt.wantName)
+			}
+			if tn.Source != tt.wantSource {
+				t.Errorf("Source = %q, want %q", tn.Source, tt.wantSource)
+			}
+			if tn.IsResolved != tt.wantResolved {
+				t.Errorf("IsResolved = %v, want %v", tn.IsResolved, tt.wantResolved)
+			}
+		})
+	}
+}
+
+func TestMakeToNodeID_Format(t *testing.T) {
+	tests := []struct {
+		name       string
+		lang       string
+		symbol     string
+		wantPrefix string
+		wantParts  []string
+	}{
+		{
+			name:       "Go函数节点ID格式",
+			lang:       testGoLang,
+			symbol:     testGoFunc,
+			wantPrefix: basetypes.ResolvedNodePrefix,
+			wantParts:  []string{"builtin", testGoFunc, "Language:go", "Source:std"},
+		},
+		{
+			name:       "Python函数节点ID格式",
+			lang:       testPythonLang,
+			symbol:     testPythonFunc,
+			wantPrefix: basetypes.ResolvedNodePrefix,
+			wantParts:  []string{"builtin", testPythonFunc, "Language:python", "Source:std"},
+		},
+		{
+			name:       "JS类型节点ID格式",
+			lang:       testJSLang,
+			symbol:     testJSType,
+			wantPrefix: basetypes.ResolvedNodePrefix,
+			wantParts:  []string{"builtin", testJSType, "Language:javascript", "Source:std"},
+		},
+	}
+
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			got := MakeToNodeID(tt.lang, tt.symbol)
+			if !strings.HasPrefix(got, tt.wantPrefix) {
+				t.Errorf("MakeToNodeID(%q, %q) prefix = %q, want %q", tt.lang, tt.symbol, got[:len(tt.wantPrefix)], tt.wantPrefix)
+			}
+			for _, part := range tt.wantParts {
+				if !strings.Contains(got, part) {
+					t.Errorf("MakeToNodeID(%q, %q) = %q, missing %q", tt.lang, tt.symbol, got, part)
+				}
+			}
+		})
+	}
+}
+
+func TestMakeToNodeID_IsComplete(t *testing.T) {
+	tests := []struct {
+		name string
+		lang string
+		sym  string
+	}{
+		{name: "Go函数", lang: testGoLang, sym: testGoFunc},
+		{name: "Go类型", lang: testGoLang, sym: testGoType},
+		{name: "Go常量", lang: testGoLang, sym: testGoConst},
+		{name: "Python函数", lang: testPythonLang, sym: testPythonFunc},
+		{name: "JS类型", lang: testJSLang, sym: testJSType},
+		{name: "PHP函数", lang: testPHPLang, sym: testPHPFunc},
+		{name: "Java函数", lang: testJavaLang, sym: testJavaFunc},
+		{name: "C#函数", lang: testCSharpLang, sym: testCSharpFunc},
+		{name: "Ruby函数", lang: testRubyLang, sym: testRubyFunc},
+	}
+
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			tn := MakeToNode(tt.lang, tt.sym)
+			nodeID := tn.ToNodeID()
+			parsed := basetypes.ParseToNode(nodeID)
+			if parsed.Name != tt.sym {
+				t.Errorf("ParseToNode(%q).Name = %q, want %q", nodeID, parsed.Name, tt.sym)
+			}
+			if parsed.Language != tt.lang {
+				t.Errorf("ParseToNode(%q).Language = %q, want %q", nodeID, parsed.Language, tt.lang)
+			}
+		})
+	}
+}
+
+func TestLookupAndMakeToNode(t *testing.T) {
+	tests := []struct {
+		name   string
+		lang   string
+		symbol string
+		wantOk bool
+	}{
+		{name: "已知符号", lang: testGoLang, symbol: testGoFunc, wantOk: true},
+		{name: "未知符号", lang: testGoLang, symbol: testGoUnknown, wantOk: false},
+		{name: "未知语言", lang: testUnknownLang, symbol: "any", wantOk: false},
+	}
+
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			tn, ok := LookupAndMakeToNode(tt.lang, tt.symbol)
+			if ok != tt.wantOk {
+				t.Errorf("LookupAndMakeToNode(%q, %q) ok = %v, want %v", tt.lang, tt.symbol, ok, tt.wantOk)
+			}
+			if ok {
+				if tn.NodeKind != basetypes.KindBuiltin {
+					t.Errorf("NodeKind = %q, want %q", tn.NodeKind, basetypes.KindBuiltin)
+				}
+				parsed := basetypes.ParseToNode(tn.ToNodeID())
+				if parsed.Name != tt.symbol {
+					t.Errorf("roundtrip Name = %q, want %q", parsed.Name, tt.symbol)
+				}
+			}
+		})
+	}
+}
+
+func TestParseToNodeID_RoundTrip(t *testing.T) {
+	tests := []struct {
+		name string
+		lang string
+		sym  string
+	}{
+		{name: "Go函数", lang: testGoLang, sym: testGoFunc},
+		{name: "Go类型", lang: testGoLang, sym: testGoType},
+		{name: "Python函数", lang: testPythonLang, sym: testPythonFunc},
+		{name: "JS常量", lang: testJSLang, sym: testJSConst},
+		{name: "PHP函数", lang: testPHPLang, sym: testPHPFunc},
+		{name: "Java函数", lang: testJavaLang, sym: testJavaFunc},
+		{name: "C#函数", lang: testCSharpLang, sym: testCSharpFunc},
+		{name: "Ruby函数", lang: testRubyLang, sym: testRubyFunc},
+	}
+
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			nodeID := MakeToNodeID(tt.lang, tt.sym)
+			parsed := basetypes.ParseToNode(nodeID)
+
+			if parsed.NodeKind != basetypes.KindBuiltin {
+				t.Errorf("parsed NodeKind = %q, want %q", parsed.NodeKind, basetypes.KindBuiltin)
+			}
+			if parsed.Language != tt.lang {
+				t.Errorf("parsed Language = %q, want %q", parsed.Language, tt.lang)
+			}
+			if parsed.Name != tt.sym {
+				t.Errorf("parsed Name = %q, want %q", parsed.Name, tt.sym)
+			}
+			if parsed.Source != basetypes.SourceStd {
+				t.Errorf("parsed Source = %q, want %q", parsed.Source, basetypes.SourceStd)
+			}
+		})
+	}
+}
+
+func TestConcurrentAccess(t *testing.T) {
+	const goroutines = 100
+	done := make(chan bool, goroutines)
+
+	for i := 0; i < goroutines; i++ {
+		go func() {
+			IsBuiltin(testGoLang, testGoFunc)
+			Lookup(testPythonLang, testPythonFunc)
+			GetLanguageBuiltins(testJSLang)
+			GetRegisteredLanguages()
+			MakeToNode(testGoLang, testGoFunc)
+			MakeToNodeID(testPHPLang, testPHPFunc)
+			done <- true
+		}()
+	}
+
+	for i := 0; i < goroutines; i++ {
+		<-done
+	}
+}
