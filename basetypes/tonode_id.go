@@ -101,6 +101,9 @@ func (t ToNode) EncodeToNode() string {
 //   - 范围内部型：从不完整（param/local）
 //   - 逻辑标识型：通过 importPath/语言+名称 等逻辑字段标识
 func (t ToNode) isComplete() bool {
+	if t.Source == SourceExt {
+		return t.Name != "" && t.PkgName != "" && t.Language != ""
+	}
 	switch t.NodeKind {
 	// === 源码坐标型：文件路径 + 行号 + 名称 ===
 	case KindFile:
