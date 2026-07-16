@@ -49,21 +49,26 @@ func (h *RustHandler) emitRustTracingEvents(em *basetypes.NodeEmitter, matches [
 		msg := extractRustFirstStringArg(m.argsNode, m.src)
 		name := fmt.Sprintf("log.%s", level)
 		if msg != "" {
-			eventID := basetypes.ToNode{NodeKind: basetypes.KindEvent, Name: msg, QualName: level, PkgName: "log", IsResolved: true}.ToNodeID()
 			node := &basetypes.Node{
-				ID: eventID, Kind: basetypes.KindEvent, Name: name,
-				FilePath: filePath, StartLine: m.line, EndLine: m.line,
-				Language: basetypes.LanguageRust,
-				Meta:     map[string]any{basetypes.MetaLevel: level, basetypes.MetaMessage: msg},
-				StartCol: 0, EndCol: 0,
+				Kind:      basetypes.KindEvent,
+				Name:      name,
+				FilePath:  filePath,
+				StartLine: m.line,
+				EndLine:   m.line,
+				Language:  basetypes.LanguageRust,
+				Meta:      map[string]any{basetypes.MetaLevel: level, basetypes.MetaMessage: msg},
+				QualName:  level,
+				PkgName:   "log",
+				StartCol:  0, EndCol: 0,
 			}
+			node.InitID()
 			result.AddNode(node)
 			callerID := findEnclosingRustFunc(funcRanges, m.line)
 			if callerID == "" {
 				continue
 			}
 			edge := &basetypes.Edge{
-				From: callerID, To: eventID,
+				From: callerID, To: node.ID,
 				Kind: basetypes.EdgeEmits, SourceFile: filePath, Line: m.line,
 			}
 			result.AddEdge(edge)
@@ -98,16 +103,21 @@ func (h *RustHandler) emitRustChannelEvents(em *basetypes.NodeEmitter, calls []r
 		if channelName == "" {
 			channelName = "unknown"
 		}
-		eventID := basetypes.ToNode{NodeKind: basetypes.KindEvent, Name: c.name, QualName: channelName, PkgName: "channel", IsResolved: true}.ToNodeID()
 		kind := basetypes.KindEvent
-		if _, already := h.findNodeByID(result, eventID); !already {
-			node := &basetypes.Node{
-				ID: eventID, Kind: kind, Name: fmt.Sprintf("channel.%s", c.name),
-				FilePath: filePath, StartLine: c.line, EndLine: c.line,
-				Language: basetypes.LanguageRust,
-				Meta:     map[string]any{basetypes.MetaChannel: channelName, basetypes.MetaOperation: c.name},
-				StartCol: 0, EndCol: 0,
-			}
+		node := &basetypes.Node{
+			Kind:      kind,
+			Name:      fmt.Sprintf("channel.%s", c.name),
+			FilePath:  filePath,
+			StartLine: c.line,
+			EndLine:   c.line,
+			Language:  basetypes.LanguageRust,
+			Meta:      map[string]any{basetypes.MetaChannel: channelName, basetypes.MetaOperation: c.name},
+			QualName:  channelName,
+			PkgName:   "channel",
+			StartCol:  0, EndCol: 0,
+		}
+		node.InitID()
+		if _, already := h.findNodeByID(result, node.ID); !already {
 			result.AddNode(node)
 		}
 		edgeKind := basetypes.EdgeEmits
@@ -115,7 +125,7 @@ func (h *RustHandler) emitRustChannelEvents(em *basetypes.NodeEmitter, calls []r
 			edgeKind = basetypes.EdgeListensOn
 		}
 		edge := &basetypes.Edge{
-			From: callerID, To: eventID,
+			From: callerID, To: node.ID,
 			Kind: edgeKind, SourceFile: filePath, Line: c.line,
 		}
 		result.AddEdge(edge)

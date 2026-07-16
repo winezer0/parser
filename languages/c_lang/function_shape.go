@@ -38,13 +38,11 @@ func (h *CHandler) emitCFunctionShapeSubGraph(ownerID string, declNode *sitter.N
 		if name == "" {
 			continue
 		}
-		paramID := basetypes.ToNode{NodeKind: basetypes.KindParam, Name: name, PosIndex: pos, FilePath: filePath, StartLine: declLine, IsResolved: false}.ToNodeID()
 		startLine := int(p.StartPoint().Row) + 1
 		if startLine == 0 {
 			startLine = declLine
 		}
 		node := &basetypes.Node{
-			ID:        paramID,
 			Kind:      basetypes.KindParam,
 			Name:      name,
 			FilePath:  filePath,
@@ -54,9 +52,10 @@ func (h *CHandler) emitCFunctionShapeSubGraph(ownerID string, declNode *sitter.N
 			Meta:      map[string]any{basetypes.MetaPosition: pos},
 			StartCol:  int(p.StartPoint().Column), EndCol: int(p.EndPoint().Column),
 		}
+		node.InitID()
 		result.AddNode(node)
 		edge := &basetypes.Edge{
-			From:       paramID,
+			From:       node.ID,
 			To:         ownerID,
 			Kind:       basetypes.EdgeParamOf,
 			SourceFile: filePath,
@@ -69,7 +68,7 @@ func (h *CHandler) emitCFunctionShapeSubGraph(ownerID string, declNode *sitter.N
 			typeName := strings.TrimSpace(typeNode.Content(src))
 			if typeName != "" {
 				typedAsEdge := &basetypes.Edge{
-					From:       paramID,
+					From:       node.ID,
 					To:         basetypes.ToNode{NodeKind: basetypes.KindFunction, Name: typeName, IsResolved: false}.ToNodeID(),
 					Kind:       basetypes.EdgeTypedAs,
 					SourceFile: filePath,

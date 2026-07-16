@@ -11,7 +11,7 @@ func MakeEdge(from string, toNode ToNode, kind EdgeKind, filePath string, line i
 	}
 	return &Edge{
 		From:       from,
-		To:         toNode.ToString(),
+		To:         toNode.ToNodeID(),
 		Kind:       kind,
 		SourceFile: filePath,
 		Line:       line,

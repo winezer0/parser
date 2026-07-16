@@ -198,7 +198,7 @@ func (h *GoHandler) emitTypeDecl(m prequery.QueryResult, em *basetypes.NodeEmitt
 	node := &basetypes.Node{
 		Name:     name,
 		FilePath: em.FilePath, StartLine: def.StartLine + 1, EndLine: def.EndLine + 1,
-		Language: basetypes.LanguageGo,
+		Language: basetypes.LanguageGo, PkgName: em.PkgName,
 	}
 	isStruct := false
 	isInterface := false
@@ -213,16 +213,7 @@ func (h *GoHandler) emitTypeDecl(m prequery.QueryResult, em *basetypes.NodeEmitt
 			isStruct = true
 		}
 	}
-	id := basetypes.ToNode{
-		FilePath:   em.FilePath,
-		Name:       name,
-		NodeKind:   node.Kind,
-		StartLine:  def.StartLine + 1,
-		StartCol:   0,
-		PkgName:    em.PkgName,
-		IsResolved: true,
-	}.ToNodeID()
-	node.ID = id
+	node.InitID()
 	if doc := ExtractDocAbove(src, def.StartLine, DocLangSlashSlash); doc != "" {
 		node.Meta[basetypes.MetaDoc] = doc
 	}
@@ -232,29 +223,29 @@ func (h *GoHandler) emitTypeDecl(m prequery.QueryResult, em *basetypes.NodeEmitt
 	if typeSpecNode != nil {
 		if tparams := goTypeParamNames(typeSpecNode, src); len(tparams) > 0 {
 			node.Meta[basetypes.MetaTypeParams] = tparams
-			h.emitGoGenericParamNodes(id, typeSpecNode, src, em, def.StartLine+1)
+			h.emitGoGenericParamNodes(node.ID, typeSpecNode, src, em, def.StartLine+1)
 		}
 	}
 	em.AddNodeObj(node)
 	edgeDefines := &basetypes.Edge{
-		From: em.FileID, To: id, Kind: basetypes.EdgeDefines, SourceFile: em.FilePath, Line: def.StartLine + 1,
+		From: em.FileID, To: node.ID, Kind: basetypes.EdgeDefines, SourceFile: em.FilePath, Line: def.StartLine + 1,
 	}
 	em.AddEdgeObj(edgeDefines)
 	if isStruct {
-		shape := h.emitGoStructFields(body.Node, src, id, name, em.FileID, em)
+		shape := h.emitGoStructFields(body.Node, src, node.ID, name, em.FileID, em)
 		if shape != nil {
 			if node.Meta == nil {
 				node.Meta = map[string]any{}
 			}
 			node.Meta[basetypes.MetaShape] = shape
 		}
-		h.detectGoORMModel(body.Node, src, id, name, em)
+		h.detectGoORMModel(body.Node, src, node.ID, name, em)
 	}
 	// 接口嵌入边（使用 ToNode）
 	if isInterface {
 		for _, embed := range extractEmbeddedInterfaceTypes(body.Node, src) {
-			toNode := basetypes.ToNode{NodeKind: basetypes.KindType, Name: embed, Source: basetypes.SourceExt, Language: basetypes.LanguageGo, IsResolved: true}
-			edgeComposes := basetypes.MakeEdge(id, toNode, basetypes.EdgeComposes, em.FilePath, def.StartLine+1)
+			toNode := basetypes.ToNode{NodeKind: basetypes.KindType, Name: embed, Source: basetypes.SourceUnknown, Language: basetypes.LanguageGo, IsResolved: false}
+			edgeComposes := basetypes.MakeEdge(node.ID, toNode, basetypes.EdgeComposes, em.FilePath, def.StartLine+1)
 			edgeComposes.Origin = basetypes.OriginASTInferred
 			em.AddEdgeObj(edgeComposes)
 		}
@@ -263,8 +254,8 @@ func (h *GoHandler) emitTypeDecl(m prequery.QueryResult, em *basetypes.NodeEmitt
 	if !isStruct && body != nil && body.Node != nil {
 		if isExtendsNewtypeBody(body.Node.Type()) {
 			if target := canonicalizeGoTypeRef(body.Text); target != "" {
-				toNode := basetypes.ToNode{NodeKind: basetypes.KindType, Name: target, Source: basetypes.SourceExt, Language: basetypes.LanguageGo, IsResolved: true}
-				edge := basetypes.MakeEdge(id, toNode, basetypes.EdgeExtends, em.FilePath, def.StartLine+1)
+				toNode := basetypes.ToNode{NodeKind: basetypes.KindType, Name: target, Source: basetypes.SourceUnknown, Language: basetypes.LanguageGo, IsResolved: false}
+				edge := basetypes.MakeEdge(node.ID, toNode, basetypes.EdgeExtends, em.FilePath, def.StartLine+1)
 				edge.Origin = basetypes.OriginASTInferred
 				em.AddEdgeObj(edge)
 			}
@@ -280,39 +271,32 @@ func (h *GoHandler) emitTypeAlias(m prequery.QueryResult, em *basetypes.NodeEmit
 	}
 	seen[name] = true
 	def := m.Captures["alias.def"]
-	id := basetypes.ToNode{
-		FilePath:   em.FilePath,
-		Name:       name,
-		NodeKind:   basetypes.KindType,
-		StartLine:  def.StartLine + 1,
-		StartCol:   0,
-		PkgName:    em.PkgName,
-		IsResolved: true,
-	}.ToNodeID()
 	node := &basetypes.Node{
-		ID: id, Kind: basetypes.KindType, Name: name,
+		Kind:     basetypes.KindType,
+		Name:     name,
 		FilePath: em.FilePath, StartLine: def.StartLine + 1, EndLine: def.EndLine + 1,
-		Language: basetypes.LanguageGo,
-		Meta:     map[string]any{basetypes.MetaAlias: true},
+		Language: basetypes.LanguageGo, PkgName: em.PkgName,
+		Meta: map[string]any{basetypes.MetaAlias: true},
 	}
+	node.InitID()
 	if doc := ExtractDocAbove(src, def.StartLine, DocLangSlashSlash); doc != "" {
 		node.Meta[basetypes.MetaDoc] = doc
 	}
 	node.Meta[basetypes.MetaVisibility] = VisibilityByCase(name)
 	if tparams := goTypeParamNames(def.Node, src); len(tparams) > 0 {
 		node.Meta[basetypes.MetaTypeParams] = tparams
-		h.emitGoGenericParamNodes(id, def.Node, src, em, def.StartLine+1)
+		h.emitGoGenericParamNodes(node.ID, def.Node, src, em, def.StartLine+1)
 	}
 	em.AddNodeObj(node)
 	edgeDefines := &basetypes.Edge{
-		From: em.FileID, To: id, Kind: basetypes.EdgeDefines, SourceFile: em.FilePath, Line: def.StartLine + 1,
+		From: em.FileID, To: node.ID, Kind: basetypes.EdgeDefines, SourceFile: em.FilePath, Line: def.StartLine + 1,
 	}
 	em.AddEdgeObj(edgeDefines)
 	// 类型别名边（使用 ToNode）
 	if aliasType, ok := m.Captures["alias.type"]; ok && aliasType != nil {
 		if target := canonicalizeGoTypeRef(aliasType.Text); target != "" {
-			toNode := basetypes.ToNode{NodeKind: basetypes.KindType, Name: target, Source: basetypes.SourceExt, Language: basetypes.LanguageGo, IsResolved: true}
-			edge := basetypes.MakeEdge(id, toNode, basetypes.EdgeAliases, em.FilePath, def.StartLine+1)
+			toNode := basetypes.ToNode{NodeKind: basetypes.KindType, Name: target, Source: basetypes.SourceUnknown, Language: basetypes.LanguageGo, IsResolved: false}
+			edge := basetypes.MakeEdge(node.ID, toNode, basetypes.EdgeAliases, em.FilePath, def.StartLine+1)
 			edge.Origin = basetypes.OriginASTInferred
 			em.AddEdgeObj(edge)
 		}
@@ -327,24 +311,17 @@ func (h *GoHandler) emitVar(m prequery.QueryResult, em *basetypes.NodeEmitter, t
 		return
 	}
 	name := nameCap.Text
-	id := basetypes.ToNode{
-		FilePath:   em.FilePath,
-		Name:       name,
-		NodeKind:   basetypes.KindVariable,
-		StartLine:  def.StartLine + 1,
-		StartCol:   0,
-		PkgName:    em.PkgName,
-		IsResolved: true,
-	}.ToNodeID()
 	node := &basetypes.Node{
-		ID: id, Kind: basetypes.KindVariable, Name: name,
+		Kind:     basetypes.KindVariable,
+		Name:     name,
 		FilePath: em.FilePath, StartLine: def.StartLine + 1, EndLine: def.EndLine + 1,
-		Language: basetypes.LanguageGo,
-		Meta:     map[string]any{basetypes.MetaVisibility: VisibilityByCase(name)},
+		Language: basetypes.LanguageGo, PkgName: em.PkgName,
+		Meta: map[string]any{basetypes.MetaVisibility: VisibilityByCase(name)},
 	}
+	node.InitID()
 	em.AddNodeObj(node)
 	edge := &basetypes.Edge{
-		From: em.FileID, To: id, Kind: basetypes.EdgeDefines, SourceFile: em.FilePath, Line: def.StartLine + 1,
+		From: em.FileID, To: node.ID, Kind: basetypes.EdgeDefines, SourceFile: em.FilePath, Line: def.StartLine + 1,
 	}
 	em.AddEdgeObj(edge)
 	if typeCap, ok := m.Captures["var.type"]; ok && typeCap.Text != "" {
@@ -372,33 +349,26 @@ func (h *GoHandler) emitConst(m prequery.QueryResult, em *basetypes.NodeEmitter,
 		startLine = int(constSpec.StartPoint().Row) + 1
 		endLine = int(constSpec.EndPoint().Row) + 1
 	}
-	id := basetypes.ToNode{
-		FilePath:   em.FilePath,
-		Name:       name,
-		NodeKind:   kind,
-		StartLine:  startLine,
-		StartCol:   0,
-		PkgName:    em.PkgName,
-		IsResolved: true,
-	}.ToNodeID()
 	meta := map[string]any{basetypes.MetaVisibility: VisibilityByCase(name)}
 	node := &basetypes.Node{
-		ID: id, Kind: kind, Name: name,
+		Kind:     kind,
+		Name:     name,
 		FilePath: em.FilePath, StartLine: startLine, EndLine: endLine,
-		Language: basetypes.LanguageGo,
-		Meta:     meta,
+		Language: basetypes.LanguageGo, PkgName: em.PkgName,
+		Meta: meta,
 	}
+	node.InitID()
 	em.AddNodeObj(node)
 	edge := &basetypes.Edge{
-		From: em.FileID, To: id, Kind: basetypes.EdgeDefines, SourceFile: em.FilePath, Line: def.StartLine + 1,
+		From: em.FileID, To: node.ID, Kind: basetypes.EdgeDefines, SourceFile: em.FilePath, Line: def.StartLine + 1,
 	}
 	em.AddEdgeObj(edge)
 	// 提取常量字面量值（字符串、数值）或别名引用
 	if lit, ok := goConstLiteralValue(def.Node, name, src); ok {
-		constValue := &basetypes.ConstValue{NodeID: id, FilePath: em.FilePath, Value: lit}
+		constValue := &basetypes.ConstValue{NodeID: node.ID, FilePath: em.FilePath, Value: lit}
 		em.Result.AddConstValue(constValue)
 	} else if ref, ok := goConstRefName(def.Node, name, src); ok {
-		constValue := &basetypes.ConstValue{NodeID: id, FilePath: em.FilePath, Value: ref}
+		constValue := &basetypes.ConstValue{NodeID: node.ID, FilePath: em.FilePath, Value: ref}
 		em.Result.AddConstValue(constValue)
 	}
 	// 常量别名链定长点解析：将链式引用解析到最终字面量

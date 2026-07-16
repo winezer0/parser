@@ -63,19 +63,7 @@ func EmitExpoModuleNodes(src []byte, filePath, language, fileID string, result *
 			continue
 		}
 		seen[dedupKey] = true
-		id := basetypes.ToNode{
-			FilePath:   filePath,
-			Name:       ex.Method,
-			NodeKind:   basetypes.KindMethod,
-			StartLine:  line,
-			StartCol:   0,
-			PkgName:    "",
-			TypeName:   "",
-			ArgCount:   nil,
-			IsResolved: true,
-		}.ToNodeID()
 		node := &basetypes.Node{
-			ID:        id,
 			Kind:      basetypes.KindMethod,
 			Name:      ex.Method,
 			FilePath:  filePath,
@@ -88,6 +76,7 @@ func EmitExpoModuleNodes(src []byte, filePath, language, fileID string, result *
 				"expo_async":  ex.Async,
 			},
 		}
+		node.InitID()
 		result.AddNode(node)
 		edge := &basetypes.Edge{
 			From:       fileID,

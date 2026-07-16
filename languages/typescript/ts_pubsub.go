@@ -65,13 +65,13 @@ func (h *TSHandler) ProcessPubSub(src []byte, em *basetypes.NodeEmitter, ctx *ba
 			continue
 		}
 		transport := detectTSTransport(text, e.line)
-		topicID := basetypes.ToNode{NodeKind: basetypes.KindEvent, Name: e.topic, Language: "pubsub", IsResolved: false}.ToNodeID()
+		topicID := basetypes.ToNode{NodeKind: basetypes.KindEvent, Name: e.topic, Ecosys: "pubsub", IsResolved: false}.ToNodeID()
 		if _, ok := seen[topicID]; !ok {
 			seen[topicID] = struct{}{}
 			contractID := basetypes.BuildContractID("topic", "pub", e.topic)
 			node := &basetypes.Node{
 				ID: topicID, Kind: basetypes.KindEvent, Name: e.topic,
-				FilePath: em.FilePath, Language: basetypes.LanguageTypeScript,
+				FilePath: em.FilePath, Language: basetypes.LanguageTypeScript, Ecosys: "pubsub",
 				Meta: map[string]any{
 					basetypes.MetaEventKind:  "pubsub",
 					basetypes.MetaTopic:      e.topic,

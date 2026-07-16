@@ -19,7 +19,7 @@ func (h *TSHandler) emitConstructorParamProp(m prequery.QueryResult, em *basetyp
 	}
 	className := findEnclosingTSContainer(def.Node, src)
 	meta := map[string]any{
-		basetypes.MetaReceiver:          className,
+		basetypes.MetaReceiver:           className,
 		basetypes.MetaIsConstructorParam: true,
 	}
 	if v := tsExtractVisibility(def.Node, src); v != "" {

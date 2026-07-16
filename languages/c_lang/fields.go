@@ -41,27 +41,28 @@ func (h *CHandler) cEmitField(node *sitter.Node, src []byte, filePath, classID, 
 			continue
 		}
 		startLine := int(child.StartPoint().Row) + 1
-		id := basetypes.ToNode{
-			FilePath: filePath, Name: name, NodeKind: basetypes.KindField,
-			TypeName: className, StartLine: startLine, StartCol: int(child.StartPoint().Column), IsResolved: true,
-		}.ToNodeID()
-		if seen[id] {
-			continue
-		}
-		seen[id] = true
 		meta := map[string]any{basetypes.MetaReceiver: className}
 		if fieldType != "" {
 			meta[basetypes.MetaFieldType] = fieldType
 		}
 		fieldNode := &basetypes.Node{
-			ID: id, Kind: basetypes.KindField, Name: name,
-			FilePath: filePath, StartLine: startLine,
-			EndLine: int(child.EndPoint().Row) + 1, Language: basetypes.LanguageC, Meta: meta,
-			StartCol: int(child.StartPoint().Column), EndCol: int(child.EndPoint().Column),
+			Kind:      basetypes.KindField,
+			Name:      name,
+			FilePath:  filePath,
+			StartLine: startLine,
+			EndLine:   int(child.EndPoint().Row) + 1,
+			Language:  basetypes.LanguageC,
+			Meta:      meta,
+			StartCol:  int(child.StartPoint().Column), EndCol: int(child.EndPoint().Column),
 		}
+		fieldNode.InitID()
+		if seen[fieldNode.ID] {
+			continue
+		}
+		seen[fieldNode.ID] = true
 		result.AddNode(fieldNode)
 		edge := &basetypes.Edge{
-			From: id, To: classID,
+			From: fieldNode.ID, To: classID,
 			Kind: basetypes.EdgeMemberOf, SourceFile: filePath, Line: int(child.StartPoint().Row) + 1,
 		}
 		result.AddEdge(edge)

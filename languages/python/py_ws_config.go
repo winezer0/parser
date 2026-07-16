@@ -22,23 +22,27 @@ func (h *PyHandler) ProcessWebSocket(src []byte, em *basetypes.NodeEmitter, ctx 
 		if callerID == "" {
 			continue
 		}
-		wsID := basetypes.ToNode{NodeKind: basetypes.KindEvent, Name: path, QualName: "route::ws", IsResolved: false}.ToNodeID()
-		if _, ok := seen[wsID]; ok {
-			continue
-		}
-		seen[wsID] = struct{}{}
 		contractID := basetypes.BuildContractID("ws", "", path)
-		em.AddNodeObj(&basetypes.Node{
-			ID: wsID, Kind: basetypes.KindEvent, Name: path,
-			FilePath: em.FilePath, Language: basetypes.LanguagePython,
+		wsNode := &basetypes.Node{
+			Kind:     basetypes.KindEvent,
+			Name:     path,
+			FilePath: em.FilePath,
+			Language: basetypes.LanguagePython,
+			QualName: "route::ws",
 			Meta: map[string]any{
 				basetypes.MetaEventKind:  "websocket",
 				basetypes.MetaPath:       path,
 				basetypes.MetaContractID: contractID,
 			},
-		})
+		}
+		wsNode.InitID()
+		if _, ok := seen[wsNode.ID]; ok {
+			continue
+		}
+		seen[wsNode.ID] = struct{}{}
+		em.AddNodeObj(wsNode)
 		em.AddEdgeObj(&basetypes.Edge{
-			From: callerID, To: wsID, Kind: basetypes.EdgeEmits,
+			From: callerID, To: wsNode.ID, Kind: basetypes.EdgeEmits,
 			SourceFile: em.FilePath, Line: line, Origin: basetypes.OriginASTInferred,
 		})
 	}
@@ -55,23 +59,26 @@ func (h *PyHandler) ProcessConfigKeys(src []byte, em *basetypes.NodeEmitter, ctx
 		if callerID == "" {
 			continue
 		}
-		keyID := basetypes.ToNode{NodeKind: basetypes.KindConfigKey, Language: "env", Name: key, IsResolved: true}.ToNodeID()
-		if _, ok := seen[keyID]; ok {
-			continue
-		}
-		seen[keyID] = struct{}{}
 		contractID := basetypes.BuildContractID("env", "read", key)
-		em.AddNodeObj(&basetypes.Node{
-			ID: keyID, Kind: basetypes.KindConfigKey, Name: key,
-			FilePath: em.FilePath, Language: basetypes.LanguagePython,
+		configNode := &basetypes.Node{
+			Kind:     basetypes.KindConfigKey,
+			Name:     key,
+			FilePath: em.FilePath,
+			Language: basetypes.LanguagePython,
 			Meta: map[string]any{
 				basetypes.MetaSource:     "env",
 				basetypes.MetaKey:        key,
 				basetypes.MetaContractID: contractID,
 			},
-		})
+		}
+		configNode.InitID()
+		if _, ok := seen[configNode.ID]; ok {
+			continue
+		}
+		seen[configNode.ID] = struct{}{}
+		em.AddNodeObj(configNode)
 		em.AddEdgeObj(&basetypes.Edge{
-			From: callerID, To: keyID, Kind: basetypes.EdgeReadsConfig,
+			From: callerID, To: configNode.ID, Kind: basetypes.EdgeReadsConfig,
 			SourceFile: em.FilePath, Line: line, Origin: basetypes.OriginASTInferred,
 		})
 	}

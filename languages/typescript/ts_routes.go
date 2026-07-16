@@ -36,17 +36,17 @@ func (h *TSHandler) emitExpressRoutes(src []byte, em *basetypes.NodeEmitter) {
 		canonical, paramNames := basetypes.NormalizeRoutePath(rawPath)
 		contractID := basetypes.BuildContractID("http", method, canonical)
 
-		routeID := basetypes.ToNode{NodeKind: basetypes.KindEvent, Language: "express", Name: method + ":" + canonical, IsResolved: true}.ToNodeID()
+		routeID := basetypes.ToNode{NodeKind: basetypes.KindEvent, Ecosys: "express", Name: method + ":" + canonical, IsResolved: true}.ToNodeID()
 		if _, ok := seen[routeID]; ok {
 			continue
 		}
 		seen[routeID] = struct{}{}
 		meta := map[string]any{
-			basetypes.MetaEventKind:   "route",
-			basetypes.MetaPath:        canonical,
-			basetypes.MetaHTTPMethod:  method,
-			basetypes.MetaFramework:   "express",
-			basetypes.MetaContractID:  contractID,
+			basetypes.MetaEventKind:  "route",
+			basetypes.MetaPath:       canonical,
+			basetypes.MetaHTTPMethod: method,
+			basetypes.MetaFramework:  "express",
+			basetypes.MetaContractID: contractID,
 		}
 		if len(paramNames) > 0 {
 			meta[basetypes.MetaPathParams] = paramNames
@@ -86,17 +86,17 @@ func (h *TSHandler) emitNestJSRoutes(root *sitter.Node, src []byte, em *basetype
 		canonical, paramNames := basetypes.NormalizeRoutePath(path)
 		contractID := basetypes.BuildContractID("http", e.method, canonical)
 
-		routeID := basetypes.ToNode{NodeKind: basetypes.KindEvent, Language: "nestjs", Name: e.method + ":" + canonical, IsResolved: true}.ToNodeID()
+		routeID := basetypes.ToNode{NodeKind: basetypes.KindEvent, Ecosys: "nestjs", Name: e.method + ":" + canonical, IsResolved: true}.ToNodeID()
 		if _, ok := seen[routeID]; ok {
 			continue
 		}
 		seen[routeID] = struct{}{}
 		meta := map[string]any{
-			basetypes.MetaEventKind:   "route",
-			basetypes.MetaPath:        canonical,
-			basetypes.MetaHTTPMethod:  e.method,
-			basetypes.MetaFramework:   "nestjs",
-			basetypes.MetaContractID:  contractID,
+			basetypes.MetaEventKind:  "route",
+			basetypes.MetaPath:       canonical,
+			basetypes.MetaHTTPMethod: e.method,
+			basetypes.MetaFramework:  "nestjs",
+			basetypes.MetaContractID: contractID,
 		}
 		if len(paramNames) > 0 {
 			meta[basetypes.MetaPathParams] = paramNames

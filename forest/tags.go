@@ -243,7 +243,7 @@ func emitDefinition(
 		endLine = nameCap.EndLine + 1
 	}
 
-		id := basetypes.ToNode{
+	id := basetypes.ToNode{
 		FilePath:   em.FilePath,
 		Name:       name,
 		NodeKind:   kind,

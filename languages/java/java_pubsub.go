@@ -51,25 +51,26 @@ func (h *JavaHandler) ProcessPubSub(src []byte, em *basetypes.NodeEmitter, ctx *
 		if callerID == "" {
 			continue
 		}
-		topicID := basetypes.ToNode{NodeKind: basetypes.KindEvent, Name: e.topic, Language: "pubsub", IsResolved: false}.ToNodeID()
-		if _, ok := seen[topicID]; !ok {
-			seen[topicID] = struct{}{}
-			contractID := basetypes.BuildContractID("topic", "pub", e.topic)
-			transport := detectJavaTransport(text)
-			node := &basetypes.Node{
-				ID: topicID, Kind: basetypes.KindEvent, Name: e.topic,
-				FilePath: em.FilePath, Language: basetypes.LanguageJava,
-				Meta: map[string]any{
-					basetypes.MetaEventKind:  "pubsub",
-					basetypes.MetaTopic:      e.topic,
-					basetypes.MetaTransport:  transport,
-					basetypes.MetaContractID: contractID,
-				},
-			}
+		contractID := basetypes.BuildContractID("topic", "pub", e.topic)
+		transport := detectJavaTransport(text)
+		node := &basetypes.Node{
+			Kind:     basetypes.KindEvent,
+			Name:     e.topic,
+			FilePath: em.FilePath, Language: basetypes.LanguageJava,
+			Meta: map[string]any{
+				basetypes.MetaEventKind:  "pubsub",
+				basetypes.MetaTopic:      e.topic,
+				basetypes.MetaTransport:  transport,
+				basetypes.MetaContractID: contractID,
+			},
+		}
+		node.InitID()
+		if _, ok := seen[node.ID]; !ok {
+			seen[node.ID] = struct{}{}
 			em.AddNodeObj(node)
 		}
 		em.AddEdgeObj(&basetypes.Edge{
-			From: callerID, To: topicID, Kind: basetypes.EdgeEmits,
+			From: callerID, To: node.ID, Kind: basetypes.EdgeEmits,
 			SourceFile: em.FilePath, Line: e.line, Origin: basetypes.OriginASTInferred,
 		})
 	}

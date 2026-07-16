@@ -21,7 +21,7 @@ func (h *CSharpHandler) ProcessConfigKeys(src []byte, em *basetypes.NodeEmitter,
 		if callerID == "" {
 			continue
 		}
-		keyID := basetypes.ToNode{NodeKind: basetypes.KindConfigKey, Language: "env", Name: key, IsResolved: true}.ToNodeID()
+		keyID := basetypes.ToNode{NodeKind: basetypes.KindConfigKey, Ecosys: "env", Name: key, IsResolved: true}.ToNodeID()
 		if _, ok := seen[keyID]; ok {
 			continue
 		}
@@ -29,7 +29,7 @@ func (h *CSharpHandler) ProcessConfigKeys(src []byte, em *basetypes.NodeEmitter,
 		contractID := basetypes.BuildContractID("env", "read", key)
 		em.AddNodeObj(&basetypes.Node{
 			ID: keyID, Kind: basetypes.KindConfigKey, Name: key,
-			FilePath: em.FilePath, Language: basetypes.LanguageCSharp,
+			FilePath: em.FilePath, Language: basetypes.LanguageCSharp, Ecosys: "env",
 			Meta: map[string]any{
 				basetypes.MetaSource:     "env",
 				basetypes.MetaKey:        key,

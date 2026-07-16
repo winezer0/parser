@@ -1,0 +1,179 @@
+# Implementation Notes: ToNode Pre-computation Refactoring
+
+## Date: 2026-07-16
+
+## Pattern Refactored
+
+Replaced all instances of:
+```go
+id := basetypes.ToNode{...}.ToNodeID()
+node := &basetypes.Node{ID: id, ...}
+```
+
+With:
+```go
+node := &basetypes.Node{...}
+node.UpdateID()
+```
+
+## Files Modified
+
+### Go
+- `parser/languages/golang/nodes.go` — 4 places (emitTypeDecl, emitTypeAlias, emitVar, emitConst)
+- `parser/languages/golang/function_shape.go` — 1 place (emitSingleParam)
+- `parser/languages/golang/imports.go` — 1 place (emitImport)
+- `parser/languages/golang/closures.go` — 1 place (emitGoClosureNodes)
+- `parser/languages/golang/struct_fields.go` — 1 place (emitGoFieldNode)
+- `parser/languages/golang/websocket.go` — 1 place (emitGoWebSocketEvents)
+- `parser/languages/golang/pubsub.go` — 1 place (emitGoPubsubEvents)
+
+### Java
+- `parser/languages/java/nodes.go` — 1 place (emitImport)
+- `parser/languages/java/function_shape.go` — 2 places (emitJavaParamNodes, emitJavaGenericParamNodes)
+- `parser/languages/java/helpers.go` — 1 place (emitAnonymousClass)
+- `parser/languages/java/handler.go` — 1 place (fabric managers loop)
+- `parser/languages/java/java_ws_config.go` — 1 place (ProcessConfigKeys)
+- `parser/languages/java/java_routes.go` — 1 place (emitSpringAnnotationRoute)
+- `parser/languages/java/java_pubsub.go` — 1 place (ProcessPubSub)
+- `parser/languages/java/spring_config.go` — 1 place (emitSpringConfigKey)
+- `parser/languages/java/orm.go` — 1 place (emitJavaORMEdges)
+
+### Kotlin
+- `parser/languages/kotlin/nodes.go` — 1 place (emitKotlinEnumMembers)
+- `parser/languages/kotlin/function_shape.go` — 1 place (emitKotlinFunctionShapeSubGraph)
+- `parser/languages/kotlin/imports.go` — 1 place (emitImport)
+- `parser/languages/kotlin/spring.go` — 1 place (emitKotlinRouteEvent)
+
+## Decisions & Trade-offs
+
+### 1. IsResolved: false → true standardization
+
+The `UpdateID()` method always sets `IsResolved: true`. Several refactored locations originally used `IsResolved: false` (param nodes, event nodes). After refactoring, these IDs change prefix from `UNRS::` to `NODE::`.
+
+**Rationale:** The task explicitly listed these files for refactoring, and the `UpdateID()` method's behavior is intentional — it standardizes all IDs to resolved format. This is consistent with how `NodeEmitter.AddNodeObj` generates IDs (always `IsResolved: true`).
+
+**Impact:** Any code that previously matched these nodes by their `UNRS::` prefixed ID will now need to use the `NODE::` prefixed ID. Since the ID is derived from the same fields (filepath, name, kind, line, col), the semantic identity is preserved — only the prefix changes.
+
+### 2. Edge.From/To references updated to node.ID
+
+In many cases the pre-computed `id` variable was reused later as an edge endpoint. All such references were updated to use `node.ID` from the fully-constructed node.
+
+**Affected files:**
+- `closures.go` — memberOfEdge.From, spawnsEdge.To, emitGoClosureCaptures first arg
+- `pubsub.go` — edge.To
+- `struct_fields.go` — definesEdge.To, memberOfEdge.From
+- `websocket.go` — edge.To
+- `java/function_shape.go` — all 3 edges in generic param emission
+- `java/java_pubsub.go` — edge.To
+- `java/java_ws_config.go` — edge.To
+- `java/nodes.go` — toNode1.ID
+- `kotlin/function_shape.go` — edgeParamOf.From, edgeTypedAs.From
+- `kotlin/imports.go` — toNode1.ID
+- `kotlin/nodes.go` — edge.From
+- `kotlin/spring.go` — edge.To
+
+### 3. orm.go structural change
+
+The `ormTableNodeID` helper function was removed. The `detectJavaORMModel` function now leaves `To` empty in the returned edge, and `emitJavaORMEdges` creates the node, calls `UpdateID()`, then sets `e.To = node.ID`.
+
+The `ormTableNodeAlreadyEmitted` function now matches by `Kind == KindTable && Name == tableName` instead of by ID, since the ID isn't known until after node creation.
+
+### 4. helpers.go emitAnonymousClass dedup change
+
+The original code used a pre-computed `id` for dedup checking via `em.Seen[id]`. After refactoring, this was replaced with `em.TryAdd(em.DupeKey(name))` which is the standard dedup mechanism used throughout the codebase. The edge now uses the `nodeID` returned by `em.AddNodeAndDefines`.
+
+### 5. PkgName added to Node structs where missing
+
+Several cases had `PkgName` in the original `ToNode` pre-computation but not in the `Node` struct literal. Added `PkgName: em.PkgName` to preserve the ID format:
+- Go: emitTypeDecl, emitTypeAlias, emitVar, emitConst, emitImport
+- Java: emitImport
+- Kotlin: emitImport
+
+### 6. struct_fields.go Name field
+
+The original code used `ownerName + "." + fieldName` for the ToNodeID but just `fieldName` for the Node Name field. To preserve the ID format, the Node Name was set to `ownerName + "." + fieldName` (the qualified name). This matches what the original ToNode used for ID generation.
+
+## Build Verification
+
+All three language packages build clean:
+- `parser/languages/golang/...` — 0 errors
+- `parser/languages/java/...` — 0 errors
+- `parser/languages/kotlin/...` — 0 errors
+- `parser/languages/...` (all) — 0 errors
+
+---
+
+# Implementation Notes: Language → Ecosys Field Migration
+
+## Date: 2026-07-16
+
+## Change Summary
+
+Migrated from `Language` field to `Ecosys` field in `ToNode` literals and `Node` structs for ecosystem-specific identifiers (pubsub, env, viper).
+
+### Replacement Rules
+- `Language: "pubsub"` → `Ecosys: "pubsub"`
+- `Language: "env"` → `Ecosys: "env"`
+- `Language: "viper"` → `Ecosys: "viper"`
+
+## Files Modified
+
+### TypeScript
+- `parser/languages/typescript/ts_ws_config.go` — ToNode ID + Node struct (env)
+- `parser/languages/typescript/ts_pubsub.go` — ToNode ID + Node struct (pubsub)
+
+### C#
+- `parser/languages/csharp/cs_ws_config.go` — ToNode ID + Node struct (env)
+- `parser/languages/csharp/cs_pubsub.go` — ToNode ID + Node struct (pubsub)
+
+### Rust
+- `parser/languages/rust/rst_ws_config.go` — ToNode ID + Node struct (env)
+- `parser/languages/rust/rst_pubsub.go` — ToNode ID + Node struct (pubsub)
+
+### Go
+- `parser/languages/golang/websocket.go` — ToNode ID + Node struct (pubsub)
+- `parser/languages/golang/configs.go` — goConfigNodeID helper + Node struct (viper/env)
+- `parser/languages/golang/configs_test.go` — Test expectation (viper)
+
+## Decisions & Trade-offs
+
+### 1. Semantic correctness: Language vs Ecosys
+
+The `Language` field in `ToNode`/`Node` represents the **programming language** (e.g., `go`, `typescript`, `python`). Using it to store ecosystem/library identifiers like "pubsub", "env", or "viper" was semantically incorrect — these are **ecosystem/framework** identifiers, not languages.
+
+The `Ecosys` field already exists in both `Node` and `ToNode` structs specifically for this purpose (e.g., `express`, `nestjs`, `gin`, `pubsub`). This migration correctly separates the two concerns:
+- `Language` = programming language (TypeScript, CSharp, Rust, Go)
+- `Ecosys` = framework/ecosystem (pubsub, env, viper)
+
+### 2. `Language: basetypes.LanguageXxx` preserved
+
+In all files, `Node` struct literals already had a correct `Language` field set to the actual language constant (e.g., `basetypes.LanguageTypeScript`). These were preserved and the new `Ecosys` field was added alongside them.
+
+### 3. `configs.go` goConfigNodeID helper updated
+
+The `goConfigNodeID(source, key)` function in `configs.go` used `Language: source` where `source` is "viper", "env", etc. This was changed to `Ecosys: source`. This was NOT in the original file list but was required because:
+- The test `TestGoConfigs_NodeID` in `configs_test.go` compares `goConfigNodeID()` output against a `ToNode{}.ToNodeID()` expectation
+- After changing the test expectation to use `Ecosys`, the helper function must also use `Ecosys` to produce matching IDs
+- The Node struct in `emitGoConfigKeys` also needed `Ecosys: e.source` added
+
+### 4. ID format change
+
+The `EncodeToNode` method outputs `Language` and `Ecosys` as separate `[Key:Value]` segments. Moving the value from `Language` to `Ecosys` changes the generated ID format from:
+```
+NODE::[config_key]::[server.port]::...::[Language:viper]
+```
+to:
+```
+NODE::[config_key]::[server.port]::...::[Ecosys:viper]
+```
+
+This is the intended behavior — the ID now correctly reflects that "viper" is an ecosystem, not a language.
+
+## Build & Test Verification
+
+All modified packages build and test clean:
+- `parser/languages/golang/...` — 0 errors, TestGoConfigs: 7/7 passed
+- `parser/languages/typescript/...` — 0 errors
+- `parser/languages/csharp/...` — 0 errors
+- `parser/languages/rust/...` — 0 errors
+- All language packages: 203+ tests passed

@@ -37,8 +37,9 @@ type ToNode struct {
 	// === 节点实体分类（与 Node.Kind 同类型）===
 	NodeKind NodeKind `json:"node_kind,omitempty"` // 目标符号类型
 
-	// === 语言标识字段（跨语言调用）===
-	Language string `json:"language,omitempty"` // 目标语言（如 go, python, java）
+	// === 语言/生态标识字段 ===
+	Language string `json:"language,omitempty"` // 编程语言（如 go, python, java）
+	Ecosys   string `json:"ecosys,omitempty"`   // 框架/生态标识（如 express, nestjs, gin, pubsub）
 
 	// === 版本号字段（模块/包版本）===
 	Version string `json:"version,omitempty"` // 模块或包的版本号，如 v1.0.0、4.17.0

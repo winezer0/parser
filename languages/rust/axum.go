@@ -84,24 +84,25 @@ func (h *RustHandler) emitAxumRouteEdge(node *sitter.Node, src []byte, filePath 
 
 // emitRustRouteEvent 发射 Rust 路由事件 KindEvent 节点
 func emitRustRouteEvent(path, method, contractID, callerID string, line int, framework, filePath string, result *basetypes.ExtractionResult) {
-	eventID := basetypes.ToNode{
-		NodeKind: basetypes.KindEvent, Name: path,
-		Method: method, FilePath: filePath, Language: basetypes.LanguageRust, IsResolved: true,
-	}.ToNodeID()
-	result.AddNode(&basetypes.Node{
-		ID: eventID, Kind: basetypes.KindEvent, Name: path,
-		FilePath: filePath, Language: basetypes.LanguageRust,
-		StartLine: line, EndLine: line,
+	routeNode := &basetypes.Node{
+		Kind:      basetypes.KindEvent,
+		Name:      path,
+		FilePath:  filePath,
+		Language:  basetypes.LanguageRust,
+		StartLine: line,
+		EndLine:   line,
 		Meta: map[string]any{
-			basetypes.MetaEventKind:   "route",
-			basetypes.MetaPath:        path,
-			basetypes.MetaHTTPMethod:  method,
-			basetypes.MetaFramework:   framework,
-			basetypes.MetaContractID:  contractID,
+			basetypes.MetaEventKind:  "route",
+			basetypes.MetaPath:       path,
+			basetypes.MetaHTTPMethod: method,
+			basetypes.MetaFramework:  framework,
+			basetypes.MetaContractID: contractID,
 		},
-	})
+	}
+	routeNode.InitID()
+	result.AddNode(routeNode)
 	result.AddEdge(&basetypes.Edge{
-		From: callerID, To: eventID, Kind: basetypes.EdgeEmits,
+		From: callerID, To: routeNode.ID, Kind: basetypes.EdgeEmits,
 		SourceFile: filePath, Line: line, Origin: basetypes.OriginASTInferred,
 	})
 }

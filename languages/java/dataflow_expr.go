@@ -186,7 +186,7 @@ func (w *javaFlowWalker) emitJavaValueFlow(fromNodes []string, toNodeID string, 
 }
 
 func (w *javaFlowWalker) emitJavaArgOf(argSources []string, callee string, argIndex int, line int) {
-	calleeNode := basetypes.ToNode{NodeKind: basetypes.KindFunction, Name: callee, Source: basetypes.SourceExt, Language: basetypes.LanguageJava, IsResolved: true}
+	calleeNode := basetypes.ToNode{NodeKind: basetypes.KindFunction, Name: callee, Source: basetypes.SourceUnknown, Language: basetypes.LanguageJava, IsResolved: false}
 	calleeNode.ArgCount = nil
 	for _, src := range argSources {
 		if src == "" {
@@ -200,7 +200,7 @@ func (w *javaFlowWalker) emitJavaArgOf(argSources []string, callee string, argIn
 
 // emitJavaTaggedArgOf 发射带语义分类标签的 EdgeArgOf 边
 func (w *javaFlowWalker) emitJavaTaggedArgOf(argSources []string, callee string, argIndex int, line int, category, helper string) {
-	calleeNode := basetypes.ToNode{NodeKind: basetypes.KindFunction, Name: callee, Source: basetypes.SourceExt, Language: basetypes.LanguageJava, IsResolved: true}
+	calleeNode := basetypes.ToNode{NodeKind: basetypes.KindFunction, Name: callee, Source: basetypes.SourceUnknown, Language: basetypes.LanguageJava, IsResolved: false}
 	calleeNode.ArgCount = nil
 	for _, src := range argSources {
 		if src == "" {

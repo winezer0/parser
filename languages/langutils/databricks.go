@@ -230,26 +230,18 @@ func MaybeEnrichDatabricks(filePath, fileID string, src []byte, result *basetype
 		if cellKind != "code" {
 			kind = basetypes.KindVariable
 		}
-		cellName := fmt.Sprintf("dbx_cell_%d", i)
-		id := basetypes.ToNode{
-			FilePath:   filePath,
-			Name:       cellName,
-			NodeKind:   kind,
-			StartLine:  cell.startLine,
-			StartCol:   0,
-			PkgName:    "",
-			TypeName:   "",
-			ArgCount:   nil,
-			IsResolved: true,
-		}.ToNodeID()
 		endLine := cell.startLine
 		if n := notebookBodyLines(body); n > 0 {
 			endLine = cell.startLine + n - 1
 		}
+		cellName := fmt.Sprintf("dbx_cell_%d", i)
 		node := &basetypes.Node{
-			ID: id, Kind: kind, Name: fmt.Sprintf("dbx_cell_%d", i),
-			FilePath: filePath, StartLine: cell.startLine, EndLine: endLine,
-			Language: cellLang,
+			Kind:      kind,
+			Name:      cellName,
+			FilePath:  filePath,
+			StartLine: cell.startLine,
+			EndLine:   endLine,
+			Language:  cellLang,
 			Meta: map[string]any{
 				"cell_index":               i, //TODO 字符串常量硬编码
 				"cell_kind":                cellKind,
@@ -258,9 +250,10 @@ func MaybeEnrichDatabricks(filePath, fileID string, src []byte, result *basetype
 				basetypes.MetaHostLanguage: hostLang,
 			},
 		}
+		node.InitID()
 		result.AddNode(node)
 		edge := &basetypes.Edge{
-			From: fileID, To: id, Kind: basetypes.EdgeDefines,
+			From: fileID, To: node.ID, Kind: basetypes.EdgeDefines,
 			SourceFile: filePath, Line: cell.startLine,
 		}
 		result.AddEdge(edge)

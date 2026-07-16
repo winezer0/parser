@@ -57,8 +57,8 @@ func main() { fmt.Println("hello") }
 				t.Error("call edge ToNode should have Name or Package set")
 			}
 			// 验证 To 字段由 ToNode.ToString() 生成
-			if e.To != toNode.ToString() {
-				t.Errorf("edge To field mismatch: got %q, expected %q", e.To, toNode.ToString())
+			if e.To != toNode.ToNodeID() {
+				t.Errorf("edge To field mismatch: got %q, expected %q", e.To, toNode.ToNodeID())
 			}
 			break
 		}

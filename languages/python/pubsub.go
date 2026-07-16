@@ -112,24 +112,27 @@ func (h *PyHandler) detectPyPubsubCall(
 	if topic == "" {
 		return
 	}
-	eventID := basetypes.ToNode{NodeKind: basetypes.KindEvent, Language: "pubsub", Name: topic, IsResolved: true}.ToString()
 	node := &basetypes.Node{
-		ID: eventID, Kind: basetypes.KindEvent, Name: topic,
-		FilePath: filePath, StartLine: line, EndLine: line,
-		Language: basetypes.LanguagePython,
+		Kind:      basetypes.KindEvent,
+		Name:      topic,
+		FilePath:  filePath,
+		StartLine: line,
+		EndLine:   line,
+		Language:  basetypes.LanguagePython,
 		Meta: map[string]any{
 			basetypes.MetaTransport: transport,
 			basetypes.MetaRole:      info.role,
 			basetypes.MetaMethod:    methodName,
 		},
 	}
+	node.InitID()
 	result.AddNode(node)
 	edgeKind := basetypes.EdgeEmits
 	if info.role == "subscribe" {
 		edgeKind = basetypes.EdgeListensOn
 	}
 	edge := &basetypes.Edge{
-		From: callerID, To: eventID,
+		From: callerID, To: node.ID,
 		Kind: edgeKind, SourceFile: filePath, Line: line,
 		Origin: basetypes.OriginASTInferred,
 		Meta: map[string]any{

@@ -65,24 +65,24 @@ func (h *PhpHandler) emitLaravelMiddleware(methodNodes map[string]*sitter.Node, 
 							if !ok {
 								continue
 							}
-							actionID := basetypes.ToNode{
-								FilePath:   filePath,
-								Name:       action,
-								NodeKind:   basetypes.KindMethod,
-								StartLine:  int(actionNode.StartPoint().Row) + 1,
-								StartCol:   0,
-								PkgName:    "",
-								TypeName:   "",
-								ArgCount:   nil,
-								IsResolved: true,
-							}.ToNodeID()
+							actionBasenode := &basetypes.Node{
+								Kind:      basetypes.KindMethod,
+								Name:      action,
+								FilePath:  filePath,
+								StartLine: int(actionNode.StartPoint().Row) + 1,
+								StartCol:  0,
+								PkgName:   "",
+								TypeName:  "",
+								ArgCount:  nil,
+							}
+							actionBasenode.InitID()
 							toNode := basetypes.ToNode{TypeName: mw.class, Method: "handle", Language: basetypes.LanguagePHP, NodeKind: basetypes.KindMethod, IsResolved: false}
 							meta := map[string]any{
 								basetypes.MetaReceiverType: mw.class,
 								"dispatch_macro":           "middleware",
 								"laravel_middleware":       mw.class,
 							}
-							edge := basetypes.MakeEdgeWithMeta(actionID, toNode, basetypes.EdgeCalls, filePath, int(n.StartPoint().Row)+1, meta)
+							edge := basetypes.MakeEdgeWithMeta(actionBasenode.ID, toNode, basetypes.EdgeCalls, filePath, int(n.StartPoint().Row)+1, meta)
 							result.AddEdge(edge)
 						}
 					}

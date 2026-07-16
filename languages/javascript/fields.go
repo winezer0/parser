@@ -34,30 +34,29 @@ func (h *JSHandler) emitFieldDefinition(node *sitter.Node, src []byte, filePath 
 	if name == "" {
 		return
 	}
-	id := basetypes.ToNode{
-		FilePath:   filePath,
-		Name:       name,
-		NodeKind:   basetypes.KindField,
-		StartLine:  int(propNode.StartPoint().Row) + 1,
-		StartCol:   0,
-		PkgName:    pkgName,
-		TypeName:   className,
-		ArgCount:   nil,
-		IsResolved: true,
-	}.ToNodeID() //TODO 需要优化为 Node{}.UpdateID().UpdateQualName() 减少冗余代码
+
 	fieldNode := &basetypes.Node{
-		ID: id, Kind: basetypes.KindField, Name: name,
-		TypeName: className, PkgName: pkgName,
-		FilePath: filePath, StartLine: int(propNode.StartPoint().Row) + 1,
-		StartCol: int(propNode.StartPoint().Column),
-		EndLine:  int(propNode.EndPoint().Row) + 1, EndCol: int(propNode.EndPoint().Column), Language: basetypes.LanguageJavaScript,
-		Meta: map[string]any{basetypes.MetaReceiver: className},
+		Kind:      basetypes.KindField,
+		Name:      name,
+		TypeName:  className,
+		PkgName:   pkgName,
+		FilePath:  filePath,
+		StartLine: int(propNode.StartPoint().Row) + 1,
+		StartCol:  int(propNode.StartPoint().Column),
+		EndLine:   int(propNode.EndPoint().Row) + 1,
+		EndCol:    int(propNode.EndPoint().Column),
+		Language:  basetypes.LanguageJavaScript,
+		Meta:      map[string]any{basetypes.MetaReceiver: className},
 	}
+	fieldNode.InitID()
 	fieldNode.UpdateQualName(name, basetypes.KindField)
 	result.AddNode(fieldNode)
-	edgeMemberOf := &basetypes.Edge{
-		From: id, To: classID,
-		Kind: basetypes.EdgeMemberOf, SourceFile: filePath, Line: int(propNode.StartPoint().Row) + 1,
-	}
-	result.AddEdge(edgeMemberOf)
+
+	result.AddEdge(&basetypes.Edge{
+		From:       fieldNode.ID,
+		To:         classID,
+		Kind:       basetypes.EdgeMemberOf,
+		SourceFile: fieldNode.FilePath,
+		Line:       fieldNode.StartLine,
+	})
 }

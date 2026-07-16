@@ -151,14 +151,13 @@ func (h *CSharpHandler) emitAspNetActionAttr(attrList *sitter.Node, methodNode *
 
 // emitCSharpRouteEvent 发射 C# ASP.NET 路由事件 KindEvent 节点
 func emitCSharpRouteEvent(path, method, contractID, callerID string, line int, framework, filePath string, result *basetypes.ExtractionResult) {
-	eventID := basetypes.ToNode{
-		NodeKind: basetypes.KindEvent, Name: path,
-		Method: method, FilePath: filePath, Language: basetypes.LanguageCSharp, IsResolved: true,
-	}.ToNodeID()
-	result.AddNode(&basetypes.Node{
-		ID: eventID, Kind: basetypes.KindEvent, Name: path,
-		FilePath: filePath, Language: basetypes.LanguageCSharp,
-		StartLine: line, EndLine: line,
+	node := &basetypes.Node{
+		Kind:      basetypes.KindEvent,
+		Name:      path,
+		FilePath:  filePath,
+		Language:  basetypes.LanguageCSharp,
+		StartLine: line,
+		EndLine:   line,
 		Meta: map[string]any{
 			basetypes.MetaEventKind:  "route",
 			basetypes.MetaPath:       path,
@@ -166,9 +165,11 @@ func emitCSharpRouteEvent(path, method, contractID, callerID string, line int, f
 			basetypes.MetaFramework:  framework,
 			basetypes.MetaContractID: contractID,
 		},
-	})
+	}
+	node.InitID()
+	result.AddNode(node)
 	result.AddEdge(&basetypes.Edge{
-		From: callerID, To: eventID, Kind: basetypes.EdgeEmits,
+		From: callerID, To: node.ID, Kind: basetypes.EdgeEmits,
 		SourceFile: filePath, Line: line, Origin: basetypes.OriginASTInferred,
 	})
 }

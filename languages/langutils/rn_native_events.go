@@ -42,9 +42,7 @@ func mineRNNativeEmits(src []byte, re *regexp.Regexp, callerLookup func(line int
 		if caller == "" {
 			continue
 		}
-		eventID := basetypes.ToNode{NodeKind: basetypes.KindEvent, Language: "rn_native", Name: name, IsResolved: true}.ToNodeID()
 		eventNode := &basetypes.Node{
-			ID:       eventID,
 			Kind:     basetypes.KindEvent,
 			Name:     name,
 			FilePath: filePath,
@@ -55,6 +53,7 @@ func mineRNNativeEmits(src []byte, re *regexp.Regexp, callerLookup func(line int
 				basetypes.MetaName:      name,
 			},
 		}
+		eventNode.InitID()
 		// Deduplicate event node by ID
 		var exists bool
 		for _, n := range result.Nodes {

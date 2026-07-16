@@ -31,13 +31,11 @@ func (h *RustHandler) emitRustFunctionShapeSubGraph(ownerID string, declNode *si
 		if name == "" {
 			continue
 		}
-		paramID := basetypes.ToNode{NodeKind: basetypes.KindParam, Name: name, PosIndex: pos, FilePath: filePath, StartLine: declLine, IsResolved: false}.ToNodeID()
 		startLine := int(param.StartPoint().Row) + 1
 		if startLine == 0 {
 			startLine = declLine
 		}
 		node := &basetypes.Node{
-			ID:        paramID,
 			Kind:      basetypes.KindParam,
 			Name:      name,
 			FilePath:  filePath,
@@ -47,9 +45,10 @@ func (h *RustHandler) emitRustFunctionShapeSubGraph(ownerID string, declNode *si
 			Meta:      map[string]any{basetypes.MetaPosition: pos},
 			StartCol:  int(param.StartPoint().Column), EndCol: int(param.StartPoint().Column) + len(name),
 		}
+		node.InitID()
 		result.AddNode(node)
 		edge := &basetypes.Edge{
-			From:       paramID,
+			From:       node.ID,
 			To:         ownerID,
 			Kind:       basetypes.EdgeParamOf,
 			SourceFile: filePath,
@@ -62,7 +61,7 @@ func (h *RustHandler) emitRustFunctionShapeSubGraph(ownerID string, declNode *si
 			typeName := normalizeRustTypeName(typeNode.Content(src))
 			if typeName != "" {
 				edgeTypedAs := &basetypes.Edge{
-					From:       paramID,
+					From:       node.ID,
 					To:         (basetypes.ToNode{NodeKind: basetypes.KindFunction, Name: typeName, IsResolved: false}).ToNodeID(),
 					Kind:       basetypes.EdgeTypedAs,
 					SourceFile: filePath,

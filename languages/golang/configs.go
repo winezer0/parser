@@ -111,7 +111,7 @@ func (h *GoHandler) emitGoConfigKeys(events []goConfigEvent, callerLookup func(l
 			contractID := basetypes.BuildContractID("env", e.op, e.key)
 			node := &basetypes.Node{
 				ID: keyID, Kind: basetypes.KindConfigKey, Name: e.key,
-				FilePath: em.FilePath, Language: basetypes.LanguageGo,
+				FilePath: em.FilePath, Language: basetypes.LanguageGo, Ecosys: e.source,
 				Meta: map[string]any{
 					basetypes.MetaSource:     e.source,
 					basetypes.MetaKey:        e.key,
@@ -138,7 +138,7 @@ func goConfigNodeID(source, key string) string {
 	if source == "" {
 		source = "internal"
 	}
-	return basetypes.ToNode{NodeKind: basetypes.KindConfigKey, Language: source, Name: key, IsResolved: true}.ToNodeID()
+	return basetypes.ToNode{NodeKind: basetypes.KindConfigKey, Ecosys: source, Name: key, IsResolved: true}.ToNodeID()
 }
 
 // ProcessConfigKeys 配置键引用检测

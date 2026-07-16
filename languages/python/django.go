@@ -56,11 +56,10 @@ func (h *PyHandler) emitPyDjangoRoutes(events []djangoRouteEvent, em *basetypes.
 		canonical, paramNames := basetypes.NormalizeRoutePath(e.pattern)
 		contractID := basetypes.BuildContractID("http", "ANY", canonical)
 
-		routeID := basetypes.ToNode{NodeKind: basetypes.KindEvent, Language: "django", Name: canonical, IsResolved: true}.ToNodeID()
-		if _, ok := seen[routeID]; ok {
+		if _, ok := seen[canonical]; ok {
 			continue
 		}
-		seen[routeID] = struct{}{}
+		seen[canonical] = struct{}{}
 		meta := map[string]any{
 			basetypes.MetaEventKind:  "route",
 			basetypes.MetaPath:       canonical,
@@ -71,7 +70,6 @@ func (h *PyHandler) emitPyDjangoRoutes(events []djangoRouteEvent, em *basetypes.
 			meta[basetypes.MetaPathParams] = paramNames
 		}
 		routeNode := &basetypes.Node{
-			ID:        routeID,
 			Kind:      basetypes.KindEvent,
 			Name:      canonical,
 			FilePath:  em.FilePath,
@@ -80,6 +78,7 @@ func (h *PyHandler) emitPyDjangoRoutes(events []djangoRouteEvent, em *basetypes.
 			EndLine:   e.line,
 			Meta:      meta,
 		}
+		routeNode.InitID()
 		em.AddNodeObj(routeNode)
 		edge := &basetypes.Edge{
 			From:       em.FileID,

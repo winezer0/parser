@@ -70,27 +70,22 @@ func (h *PhpHandler) emitPHPImport(filePath string, fileNode *basetypes.Node, re
 	if alias != "" {
 		displayName = alias
 	}
-	importID := basetypes.ToNode{
-		FilePath:   filePath,
-		Name:       displayName,
-		NodeKind:   basetypes.KindImport,
-		StartLine:  line,
-		StartCol:   0,
-		PkgName:    "",
-		TypeName:   "",
-		ArgCount:   nil,
-		IsResolved: true,
-	}.ToNodeID()
 	meta := map[string]any{basetypes.MetaPath: fullPath, basetypes.MetaIsExternal: true, basetypes.MetaImportType: importType}
 	if alias != "" {
 		meta["alias"] = alias
 	}
 	importNode := &basetypes.Node{
-		ID: importID, Kind: basetypes.KindImport, Name: displayName, FilePath: filePath,
-		StartLine: line, EndLine: line, Language: basetypes.LanguagePHP, Meta: meta,
+		Kind:      basetypes.KindImport,
+		Name:      displayName,
+		FilePath:  filePath,
+		StartLine: line,
+		EndLine:   line,
+		Language:  basetypes.LanguagePHP,
+		Meta:      meta,
 	}
+	importNode.InitID()
 	result.AddNode(importNode)
-	toNode := basetypes.ToNode{ID: importID, IsResolved: true}
+	toNode := basetypes.ToNode{ID: importNode.ID, IsResolved: true}
 	edge := basetypes.MakeEdge(fileNode.ID, toNode, basetypes.EdgeContains, filePath, line)
 	result.AddEdge(edge)
 	importToNode := basetypes.ToNode{NodeKind: basetypes.KindImport, PkgName: fullPath, Name: importedName, ImportType: importType, Language: basetypes.LanguagePHP, IsResolved: false, Alias: alias}
@@ -137,24 +132,18 @@ func (h *PhpHandler) extractRequireInclude(node *sitter.Node, src []byte, em *ba
 		return
 	}
 	line := int(node.StartPoint().Row) + 1
-	importID := basetypes.ToNode{
-		FilePath:   em.FilePath,
-		Name:       path,
-		NodeKind:   basetypes.KindImport,
-		StartLine:  line,
-		StartCol:   0,
-		PkgName:    em.PkgName,
-		TypeName:   "",
-		ArgCount:   nil,
-		IsResolved: true,
-	}.ToNodeID()
 	importNode := &basetypes.Node{
-		ID: importID, Kind: basetypes.KindImport, Name: path,
-		FilePath: em.FilePath, StartLine: line, EndLine: line, Language: basetypes.LanguagePHP,
-		Meta: map[string]any{basetypes.MetaPath: path, basetypes.MetaIsExternal: !strings.HasPrefix(path, ".")},
+		Kind:      basetypes.KindImport,
+		Name:      path,
+		FilePath:  em.FilePath,
+		StartLine: line,
+		EndLine:   line,
+		Language:  basetypes.LanguagePHP,
+		Meta:      map[string]any{basetypes.MetaPath: path, basetypes.MetaIsExternal: !strings.HasPrefix(path, ".")},
 	}
+	importNode.InitID()
 	em.AddNodeObj(importNode)
-	toNode := basetypes.ToNode{ID: importID, IsResolved: true}
+	toNode := basetypes.ToNode{ID: importNode.ID, IsResolved: true}
 	edge := basetypes.MakeEdge(em.FileID, toNode, basetypes.EdgeContains, em.FilePath, line)
 	em.AddEdgeObj(edge)
 	importsEdge := &basetypes.Edge{

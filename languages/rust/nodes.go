@@ -364,26 +364,24 @@ func (h *RustHandler) emitUse(m prequery.QueryResult, em *basetypes.NodeEmitter,
 		aliases[info.alias] = normalizeRustTypeName(info.path)
 	}
 	line := def.StartLine + 1
-	importID := basetypes.ToNode{
-		FilePath:   em.FilePath,
-		Name:       info.path,
-		NodeKind:   basetypes.KindImport,
-		StartLine:  line,
-		StartCol:   def.StartCol,
-		PkgName:    em.PkgName,
-		IsResolved: true,
-	}.ToNodeID()
 	meta := map[string]any{basetypes.MetaPath: info.path, basetypes.MetaIsExternal: info.isExternal}
 	if info.alias != "" {
 		meta["alias"] = info.alias
 	}
 	node := &basetypes.Node{
-		ID: importID, Kind: basetypes.KindImport, Name: info.displayName,
-		FilePath: em.FilePath, StartLine: line, EndLine: line, Language: basetypes.LanguageRust,
-		Meta: meta, StartCol: def.StartCol, EndCol: def.EndCol,
+		Kind:      basetypes.KindImport,
+		Name:      info.displayName,
+		FilePath:  em.FilePath,
+		StartLine: line,
+		EndLine:   line,
+		Language:  basetypes.LanguageRust,
+		Meta:      meta,
+		StartCol:  def.StartCol,
+		EndCol:    def.EndCol,
 	}
+	node.InitID()
 	em.AddNodeObj(node)
-	em.AddEdge(em.FileID, basetypes.ToNode{ID: importID, IsResolved: true}, basetypes.EdgeContains, line)
+	em.AddEdge(em.FileID, basetypes.ToNode{ID: node.ID, IsResolved: true}, basetypes.EdgeContains, line)
 	toNode := basetypes.ToNode{NodeKind: basetypes.KindImport, PkgName: info.path, Name: info.importedName, ImportType: basetypes.ImportTypeModule, Alias: info.alias, IsResolved: true}
 	edge := basetypes.MakeEdge(em.FileID, toNode, basetypes.EdgeImports, em.FilePath, line)
 	if info.alias != "" {

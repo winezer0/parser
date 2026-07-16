@@ -13,6 +13,7 @@ const (
 	MethodMark     = "Method"
 	ImportTypeMark = "ImportType"
 	LanguageMark   = "Language"
+	EcosysMark     = "Ecosys"
 	PosIndexMark   = "PosIndex"
 	ArgCountMark   = "ArgCount"
 	AliasMark      = "Alias"
@@ -20,7 +21,21 @@ const (
 	VersionMark    = "Version"
 )
 
-// EncodeToNode 将 ToNode 编码为统一格式
+// ToNodeID 将 ToNode 编码为统一格式
+func (t ToNode) ToNodeID() string {
+	if t.IsResolved && t.ID != "" {
+		return t.ID
+	}
+	return t.InitID()
+}
+
+// InitID 将 ToNode 初始化为统一格式
+func (t ToNode) InitID() string {
+	t.ID = t.encodeToNode()
+	return t.ID
+}
+
+// encodeToNode 将 ToNode 编码为统一格式
 // 格式：PREFIX::[K]::[N]::[F]::[L]::[C]  ( [Key:value] )*
 // PREFIX: NODE（已解析）或 UNRS（未解析）
 // K: 节点类型（function/type/method...）
@@ -29,11 +44,7 @@ const (
 // L: 起始行号
 // C: 起始列号
 // Key:value: 命名字段（仅非空输出）
-func (t ToNode) EncodeToNode() string {
-	if t.IsResolved && t.ID != "" {
-		return t.ID
-	}
-
+func (t ToNode) encodeToNode() string {
 	var b strings.Builder
 	if t.IsResolved && t.isComplete() {
 		b.WriteString(ResolvedNodePrefix)
@@ -75,6 +86,9 @@ func (t ToNode) EncodeToNode() string {
 	if t.Language != "" {
 		fmt.Fprintf(&b, "::[%s:%s]", LanguageMark, t.Language)
 	}
+	if t.Ecosys != "" {
+		fmt.Fprintf(&b, "::[%s:%s]", EcosysMark, t.Ecosys)
+	}
 	if t.PosIndex > 0 {
 		fmt.Fprintf(&b, "::[%s:%d]", PosIndexMark, t.PosIndex)
 	}
@@ -101,18 +115,43 @@ func (t ToNode) EncodeToNode() string {
 //   - 范围内部型：从不完整（param/local）
 //   - 逻辑标识型：通过 importPath/语言+名称 等逻辑字段标识
 func (t ToNode) isComplete() bool {
-	// 内置符号优先判定（SourceStd + KindBuiltin），不依赖 PkgName。
+	// 内置符号判定（SourceStd + KindBuiltin），不依赖 PkgName。
 	if t.NodeKind == KindBuiltin && t.Source == SourceStd {
 		return t.Language != "" && t.Name != ""
 	}
 
-	// 外部/标准库符号：通过逻辑字段标识（Source 优先判定）
-	if t.Source != "" && t.Source != SourceLocal {
+	// 已知导入路径的外部依赖判定（SourceImport）。
+	// 仅知道 import 路径,不知道具体定义位置,需要 Resolver 查找。
+	// 与 SourceExt 一致:需要源码坐标才视为完整。
+	if t.Source == SourceImport {
+		if t.FilePath != "" && t.StartLine > 0 {
+			return t.Name != "" || t.Method != ""
+		}
+		return false
+	}
+
+	// 未知来源判定（SourceUnknown）— 本文件未找到定义，待 resolver 匹配。
+	// 完整条件：有语言标识 + 有符号名称（Name 或 Method）。
+	if t.Source == SourceUnknown {
+		return t.Language != "" && (t.Name != "" || t.Method != "")
+	}
+
+	// 标准库来源判定（SourceStd + 非 Builtin）。
+	// 需要 PkgName 定位包路径，仅 Builtin 在顶层分支已处理。
+	if t.Source == SourceStd {
 		baseOk := t.PkgName != "" && t.Language != ""
 		if t.NodeKind == KindMethod {
 			return baseOk && t.Method != ""
 		}
 		return baseOk && t.Name != ""
+	}
+
+	// 本地定义节点（无 Source 或 SourceLocal）— 需要源码坐标。
+	if t.Source == "" || t.Source == SourceLocal {
+		// fall through to switch below
+	} else {
+		// SourceRpc / SourceSys 等其他来源，保守处理
+		return t.Language != "" && (t.Name != "" || t.Method != "")
 	}
 
 	switch t.NodeKind {
@@ -165,20 +204,6 @@ func (t ToNode) isComplete() bool {
 	default:
 		return t.FilePath != "" && t.StartLine > 0
 	}
-}
-
-// ToString 使用统一格式输出
-// 已解析节点优先返回 t.ID（保持已有节点标识不变）
-func (t ToNode) ToString() string {
-	if t.IsResolved && t.ID != "" {
-		return t.ID
-	}
-	return t.EncodeToNode()
-}
-
-// ToNodeID 生成节点标识字符串（统一格式）
-func (t ToNode) ToNodeID() string {
-	return t.EncodeToNode()
 }
 
 // ifElse 返回非空字符串，否则返回默认值

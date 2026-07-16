@@ -57,36 +57,40 @@ func (h *PhpHandler) emitSymfonyRoutes(src []byte, filePath string, em *basetype
 		if callerID == "" {
 			callerID = filePath
 		}
-		routeID := basetypes.ToNode{NodeKind: basetypes.KindEvent, Language: "symfony", Name: routePath, IsResolved: true}.ToNodeID()
+		canonical, paramNames := basetypes.NormalizeRoutePath(routePath)
+		contractID := basetypes.BuildContractID("http", routeMethodStr, canonical)
+		meta := map[string]any{
+			basetypes.MetaEventKind:  "route",
+			basetypes.MetaPath:       canonical,
+			basetypes.MetaHTTPMethod: routeMethodStr,
+			basetypes.MetaFramework:  "symfony",
+			basetypes.MetaContractID: contractID,
+		}
+		if len(paramNames) > 0 {
+			meta[basetypes.MetaPathParams] = paramNames
+		}
+		node := &basetypes.Node{
+			Kind:      basetypes.KindEvent,
+			Name:      canonical,
+			FilePath:  filePath,
+			Language:  basetypes.LanguagePHP,
+			StartLine: line,
+			EndLine:   line,
+			Meta:      meta,
+		}
+		node.InitID()
 		var exists bool
 		for _, existing := range em.Result.Nodes {
-			if existing.ID == routeID {
+			if existing.ID == node.ID {
 				exists = true
 				break
 			}
 		}
 		if !exists {
-			canonical, paramNames := basetypes.NormalizeRoutePath(routePath)
-			contractID := basetypes.BuildContractID("http", routeMethodStr, canonical)
-			meta := map[string]any{
-				basetypes.MetaEventKind:   "route",
-				basetypes.MetaPath:        canonical,
-				basetypes.MetaHTTPMethod:  routeMethodStr,
-				basetypes.MetaFramework:   "symfony",
-				basetypes.MetaContractID:  contractID,
-			}
-			if len(paramNames) > 0 {
-				meta[basetypes.MetaPathParams] = paramNames
-			}
-			node := &basetypes.Node{
-				ID: routeID, Kind: basetypes.KindEvent, Name: canonical,
-				FilePath: filePath, Language: basetypes.LanguagePHP,
-				StartLine: line, EndLine: line, Meta: meta,
-			}
 			em.AddNodeObj(node)
 			edge := &basetypes.Edge{
 				From:       filePath,
-				To:         routeID,
+				To:         node.ID,
 				Kind:       basetypes.EdgeDefines,
 				SourceFile: filePath,
 				Line:       line,
@@ -166,7 +170,7 @@ func (h *PhpHandler) emitSymfonyDoctrineEntities(root *sitter.Node, src []byte, 
 				}
 			}
 		}
-		tableID := 	basetypes.ToNode{NodeKind: basetypes.KindTable, Name: tableName, PkgName: "orm", IsResolved: true}.ToNodeID()
+		tableID := basetypes.ToNode{NodeKind: basetypes.KindTable, Name: tableName, PkgName: "orm", IsResolved: true}.ToNodeID()
 		var tableExists bool
 		for _, existing := range em.Result.Nodes {
 			if existing.ID == tableID {

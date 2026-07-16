@@ -166,7 +166,7 @@ func GetPort() int {
 
 func TestGoConfigs_NodeID(t *testing.T) {
 	result := goConfigNodeID("viper", "server.port")
-	expected := basetypes.ToNode{NodeKind: basetypes.KindConfigKey, Language: "viper", Name: "server.port", IsResolved: true}.ToNodeID()
+	expected := basetypes.ToNode{NodeKind: basetypes.KindConfigKey, Ecosys: "viper", Name: "server.port", IsResolved: true}.ToNodeID()
 	if result != expected {
 		t.Errorf("goConfigNodeID('viper', 'server.port') = %q, want %q", result, expected)
 	}

@@ -96,31 +96,32 @@ func (h *PhpHandler) extractMethod(node *sitter.Node, src []byte, em *basetypes.
 		return
 	}
 	name := nameNode.Content(src)
-	id := basetypes.ToNode{
-		FilePath:   em.FilePath,
-		Name:       name,
-		NodeKind:   basetypes.KindMethod,
-		StartLine:  int(node.StartPoint().Row) + 1,
-		StartCol:   0,
-		PkgName:    em.PkgName,
-		TypeName:   ownerName,
-		ArgCount:   nil,
-		IsResolved: true,
-	}.ToNodeID()
-	if !em.TryAddID(id) {
+	methodNode := &basetypes.Node{
+		Kind:      basetypes.KindMethod,
+		Name:      name,
+		TypeName:  ownerName,
+		PkgName:   em.PkgName,
+		FilePath:  em.FilePath,
+		StartLine: int(node.StartPoint().Row) + 1,
+		EndLine:   int(node.EndPoint().Row) + 1,
+		StartCol:  int(node.StartPoint().Column),
+		Language:  basetypes.LanguagePHP,
+		Meta:      map[string]any{basetypes.MetaReceiver: ownerName},
+	}
+	methodNode.InitID()
+	if !em.TryAddID(methodNode.ID) {
 		return
 	}
-	methodNode := &basetypes.Node{ID: id, Kind: basetypes.KindMethod, Name: name, TypeName: ownerName, PkgName: em.PkgName, FilePath: em.FilePath, StartLine: int(node.StartPoint().Row) + 1, EndLine: int(node.EndPoint().Row) + 1, Language: basetypes.LanguagePHP, Meta: map[string]any{basetypes.MetaReceiver: ownerName}}
 	methodNode.UpdateQualName(name, basetypes.KindMethod)
 	h.emitPHPFunctionShape(node, src, methodNode)
-	h.emitPHPDocCallableTypeEdges(node, src, em.FilePath, id, em.Result)
+	h.emitPHPDocCallableTypeEdges(node, src, em.FilePath, methodNode.ID, em.Result)
 	em.AddNodeObj(methodNode)
-	em.AddDefinesEdge(id, int(node.StartPoint().Row)+1)
-	em.AddMemberOfEdge(id, ownerID, int(node.StartPoint().Row)+1)
-	h.emitPHPFunctionShapeSubGraph(id, node, src, em.FilePath, int(node.StartPoint().Row)+1, em.Result)
+	em.AddDefinesEdge(methodNode.ID, int(node.StartPoint().Row)+1)
+	em.AddMemberOfEdge(methodNode.ID, ownerID, int(node.StartPoint().Row)+1)
+	h.emitPHPFunctionShapeSubGraph(methodNode.ID, node, src, em.FilePath, int(node.StartPoint().Row)+1, em.Result)
 	attrs := collectPHPAttributes(node, src)
-	h.emitPHPAttributeEdges(attrs, id, em.FilePath, em.Result)
-	h.emitPHPAttributeSemanticEdges(attrs, id, em.FilePath, em.Result)
+	h.emitPHPAttributeEdges(attrs, methodNode.ID, em.FilePath, em.Result)
+	h.emitPHPAttributeSemanticEdges(attrs, methodNode.ID, em.FilePath, em.Result)
 }
 
 // extractProperty 提取属性

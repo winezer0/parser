@@ -44,7 +44,7 @@ func (h *GoHandler) resolveSpawnTarget(c goDeferredCall, result *basetypes.Extra
 			}
 		}
 		// 未找到时回退无 ArgCount 的简单 ToNode
-		return basetypes.ToNode{NodeKind: basetypes.KindFunction, Name: c.callName, Source: basetypes.SourceExt, Language: basetypes.LanguageGo, IsResolved: true}
+		return basetypes.ToNode{NodeKind: basetypes.KindFunction, Name: c.callName, Source: basetypes.SourceUnknown, Language: basetypes.LanguageGo, IsResolved: false}
 	}
 	// 选择器调用：go obj.Method()
 	for _, n := range result.Nodes {
@@ -52,23 +52,23 @@ func (h *GoHandler) resolveSpawnTarget(c goDeferredCall, result *basetypes.Extra
 			return basetypes.ToNode{ID: n.ID, IsResolved: true}
 		}
 	}
-	return basetypes.ToNode{NodeKind: basetypes.KindMethod, Method: c.method, Source: basetypes.SourceExt, Language: basetypes.LanguageGo, IsResolved: true}
+	return basetypes.ToNode{NodeKind: basetypes.KindMethod, Method: c.method, Source: basetypes.SourceUnknown, Language: basetypes.LanguageGo, IsResolved: false}
 }
 
 // buildCallTarget 根据调用类型构建目标 ToNode
 func buildCallTarget(c goDeferredCall, imports map[string]string) basetypes.ToNode {
 	if !c.isSelector {
-		toNode := basetypes.ToNode{NodeKind: basetypes.KindFunction, Name: c.callName, Source: basetypes.SourceExt, Language: basetypes.LanguageGo, IsResolved: true}
+		toNode := basetypes.ToNode{NodeKind: basetypes.KindFunction, Name: c.callName, Source: basetypes.SourceUnknown, Language: basetypes.LanguageGo, IsResolved: false}
 		toNode.ArgCount = langutils.CountFieldNamedChildren(c.callNode, "arguments")
 		return toNode
 	}
 	if importPath, ok := imports[c.receiver]; ok {
-		toNode := basetypes.ToNode{NodeKind: basetypes.KindMethod, Method: c.method, PkgName: importPath, Source: basetypes.SourceExt, Language: basetypes.LanguageGo, IsResolved: true}
+		toNode := basetypes.ToNode{NodeKind: basetypes.KindMethod, Method: c.method, PkgName: importPath, Source: basetypes.SourceImport, Language: basetypes.LanguageGo, IsResolved: true}
 		toNode.Name = c.method
 		toNode.ArgCount = langutils.CountFieldNamedChildren(c.callNode, "arguments")
 		return toNode
 	}
-	toNode := basetypes.ToNode{NodeKind: basetypes.KindMethod, Method: c.method, Source: basetypes.SourceExt, Language: basetypes.LanguageGo, IsResolved: true}
+	toNode := basetypes.ToNode{NodeKind: basetypes.KindMethod, Method: c.method, Source: basetypes.SourceUnknown, Language: basetypes.LanguageGo, IsResolved: false}
 	toNode.Name = c.method
 	toNode.ArgCount = langutils.CountFieldNamedChildren(c.callNode, "arguments")
 	return toNode

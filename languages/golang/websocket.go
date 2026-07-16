@@ -57,23 +57,24 @@ func (h *GoHandler) emitGoWebSocketEvents(events []goGinEvent, callerLookup func
 		if callerID == "" {
 			continue
 		}
-		wsID := basetypes.ToNode{NodeKind: basetypes.KindEvent, Name: e.path, QualName: "route::ws", IsResolved: false}.ToNodeID()
-		if _, ok := seen[wsID]; !ok {
-			seen[wsID] = struct{}{}
-			contractID := basetypes.BuildContractID("ws", "", e.path)
-			node := &basetypes.Node{
-				ID: wsID, Kind: basetypes.KindEvent, Name: e.path,
-				FilePath: em.FilePath, Language: basetypes.LanguageGo,
-				Meta: map[string]any{
-					basetypes.MetaEventKind:  "websocket",
-					basetypes.MetaPath:       e.path,
-					basetypes.MetaContractID: contractID,
-				},
-			}
+		contractID := basetypes.BuildContractID("ws", "", e.path)
+		node := &basetypes.Node{
+			Kind:     basetypes.KindEvent,
+			Name:     e.path,
+			FilePath: em.FilePath, Language: basetypes.LanguageGo,
+			Meta: map[string]any{
+				basetypes.MetaEventKind:  "websocket",
+				basetypes.MetaPath:       e.path,
+				basetypes.MetaContractID: contractID,
+			},
+		}
+		node.InitID()
+		if _, ok := seen[node.ID]; !ok {
+			seen[node.ID] = struct{}{}
 			em.AddNodeObj(node)
 		}
 		edge := &basetypes.Edge{
-			From: callerID, To: wsID, Kind: basetypes.EdgeEmits,
+			From: callerID, To: node.ID, Kind: basetypes.EdgeEmits,
 			SourceFile: em.FilePath, Line: e.line, Origin: basetypes.OriginASTInferred,
 			Meta: map[string]any{basetypes.MetaMethod: e.method, basetypes.MetaFramework: "websocket"},
 		}
@@ -113,12 +114,12 @@ func (h *GoHandler) emitGoWebSocketEdges(src []byte, em *basetypes.NodeEmitter) 
 		if i := strings.LastIndexAny(topic, ":./"); i >= 0 {
 			topic = topic[i+1:]
 		}
-		nodeID := basetypes.ToNode{NodeKind: basetypes.KindEvent, Name: topic, Language: "pubsub", QualName: transportWebSocket, IsResolved: false}.ToNodeID()
+		nodeID := basetypes.ToNode{NodeKind: basetypes.KindEvent, Name: topic, Ecosys: "pubsub", QualName: transportWebSocket, IsResolved: false}.ToNodeID()
 		if !seenNode[nodeID] {
 			seenNode[nodeID] = true
 			node := &basetypes.Node{
 				ID: nodeID, Kind: basetypes.KindEvent, Name: topic,
-				FilePath: em.FilePath, Language: basetypes.LanguageGo,
+				FilePath: em.FilePath, Language: basetypes.LanguageGo, Ecosys: "pubsub",
 				Meta: map[string]any{basetypes.MetaEventKind: "pubsub", basetypes.MetaTransport: transportWebSocket, basetypes.MetaName: topic},
 			}
 			em.AddNodeObj(node)

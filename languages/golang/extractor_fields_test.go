@@ -67,6 +67,7 @@ const MaxRetries = 3
 		StartLine:  11,
 		StartCol:   0,
 		PkgName:    "main",
+		Language:   basetypes.LanguageGo,
 		IsResolved: true,
 	}.ToNodeID()]
 	if server == nil {
@@ -83,6 +84,7 @@ const MaxRetries = 3
 		StartLine:  17,
 		StartCol:   0,
 		PkgName:    "main",
+		Language:   basetypes.LanguageGo,
 		IsResolved: true,
 	}.ToNodeID()]
 	if mr == nil {
@@ -121,12 +123,13 @@ type Base struct{}
 
 	name := byID[basetypes.ToNode{
 		FilePath:   "user.go",
-		Name:       "User.Name",
+		Name:       "Name",
 		NodeKind:   basetypes.KindField,
 		StartLine:  6,
 		StartCol:   0,
 		PkgName:    "main",
 		TypeName:   "User",
+		Language:   basetypes.LanguageGo,
 		IsResolved: true,
 	}.ToNodeID()]
 	if name == nil {
@@ -141,12 +144,13 @@ type Base struct{}
 
 	age := byID[basetypes.ToNode{
 		FilePath:   "user.go",
-		Name:       "User.age",
+		Name:       "age",
 		NodeKind:   basetypes.KindField,
 		StartLine:  7,
 		StartCol:   0,
 		PkgName:    "main",
 		TypeName:   "User",
+		Language:   basetypes.LanguageGo,
 		IsResolved: true,
 	}.ToNodeID()]
 	if age == nil {
@@ -159,12 +163,13 @@ type Base struct{}
 	// 嵌入指针字段
 	base := byID[basetypes.ToNode{
 		FilePath:   "user.go",
-		Name:       "User.Base",
+		Name:       "Base",
 		NodeKind:   basetypes.KindField,
 		StartLine:  8,
 		StartCol:   0,
 		PkgName:    "main",
 		TypeName:   "User",
+		Language:   basetypes.LanguageGo,
 		IsResolved: true,
 	}.ToNodeID()]
 	if base == nil {
@@ -174,12 +179,13 @@ type Base struct{}
 	// 限定名嵌入字段
 	emb := byID[basetypes.ToNode{
 		FilePath:   "user.go",
-		Name:       "User.Embedded",
+		Name:       "Embedded",
 		NodeKind:   basetypes.KindField,
 		StartLine:  9,
 		StartCol:   0,
 		PkgName:    "main",
 		TypeName:   "User",
+		Language:   basetypes.LanguageGo,
 		IsResolved: true,
 	}.ToNodeID()]
 	if emb == nil {
@@ -190,12 +196,13 @@ type Base struct{}
 	memberOf := edgesOfKind(result.Edges, basetypes.EdgeMemberOf)
 	nameNodeID := basetypes.ToNode{
 		FilePath:   "user.go",
-		Name:       "User.Name",
+		Name:       "Name",
 		NodeKind:   basetypes.KindField,
 		StartLine:  6,
 		StartCol:   0,
 		PkgName:    "main",
 		TypeName:   "User",
+		Language:   basetypes.LanguageGo,
 		IsResolved: true,
 	}.ToNodeID()
 	userNodeID := basetypes.ToNode{
@@ -205,6 +212,7 @@ type Base struct{}
 		StartLine:  4,
 		StartCol:   0,
 		PkgName:    "main",
+		Language:   basetypes.LanguageGo,
 		IsResolved: true,
 	}.ToNodeID()
 	hasNameToUser := false

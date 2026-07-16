@@ -77,7 +77,6 @@ func (h *JavaHandler) emitJavaParamNodes(ownerID string, params *sitter.Node, sr
 		if name == "" || name == "_" {
 			continue
 		}
-		paramID := basetypes.ToNode{NodeKind: basetypes.KindParam, Name: name, PosIndex: pos, FilePath: filePath, StartLine: declLine, IsResolved: false}.ToNodeID()
 		meta := map[string]any{basetypes.MetaPosition: pos}
 		if isVariadic {
 			meta[basetypes.MetaVariadic] = true
@@ -90,26 +89,27 @@ func (h *JavaHandler) emitJavaParamNodes(ownerID string, params *sitter.Node, sr
 			startLine = declLine
 		}
 		node := &basetypes.Node{
-			ID:        paramID,
 			Kind:      basetypes.KindParam,
 			Name:      name,
 			FilePath:  filePath,
 			StartLine: startLine,
 			EndLine:   int(decl.EndPoint().Row) + 1,
+			StartCol:  int(decl.StartPoint().Column),
 			Language:  basetypes.LanguageJava,
 			Meta:      meta,
 		}
+		node.InitID()
 		result.AddNode(node)
 		// EdgeParamOf 边（使用 ToNode）
 		toNode1 := basetypes.ToNode{ID: ownerID, IsResolved: true}
-		edge1 := basetypes.MakeEdge(paramID, toNode1, basetypes.EdgeParamOf, filePath, startLine)
+		edge1 := basetypes.MakeEdge(node.ID, toNode1, basetypes.EdgeParamOf, filePath, startLine)
 		edge1.Origin = basetypes.OriginASTResolved
 		result.AddEdge(edge1)
 
 		if canon := canonicalizeJavaTypeRef(typeRaw); canon != "" && !isJavaPrimitive(canon) {
 			// EdgeTypedAs 边（使用 ToNode）
-			toNode2 := basetypes.ToNode{NodeKind: basetypes.KindType, Name: canon, Source: basetypes.SourceExt, Language: basetypes.LanguageJava, IsResolved: true}
-			edge2 := basetypes.MakeEdge(paramID, toNode2, basetypes.EdgeTypedAs, filePath, startLine)
+			toNode2 := basetypes.ToNode{NodeKind: basetypes.KindType, Name: canon, Source: basetypes.SourceUnknown, Language: basetypes.LanguageJava, IsResolved: false}
+			edge2 := basetypes.MakeEdge(node.ID, toNode2, basetypes.EdgeTypedAs, filePath, startLine)
 			edge2.Origin = basetypes.OriginASTInferred
 			result.AddEdge(edge2)
 		}
@@ -135,7 +135,7 @@ func (h *JavaHandler) emitJavaReturnEdges(ownerID, returnText, filePath string, 
 		return
 	}
 	// EdgeReturns 边（使用 ToNode）
-	toNode := basetypes.ToNode{NodeKind: basetypes.KindType, Name: t, Source: basetypes.SourceExt, Language: basetypes.LanguageJava, IsResolved: true}
+	toNode := basetypes.ToNode{NodeKind: basetypes.KindType, Name: t, Source: basetypes.SourceUnknown, Language: basetypes.LanguageJava, IsResolved: false}
 	edge := basetypes.MakeEdge(ownerID, toNode, basetypes.EdgeReturns, filePath, line)
 	edge.Meta = map[string]any{basetypes.MetaPosition: 0}
 	edge.Origin = basetypes.OriginASTInferred
@@ -207,7 +207,7 @@ func (h *JavaHandler) emitJavaGenericParamNodes(ownerID string, methodNode *sitt
 			canonical := canonicalizeJavaTypeRef(bound)
 			if canonical != "" {
 				// EdgeExtends 边（使用 ToNode）
-				toNode := basetypes.ToNode{NodeKind: basetypes.KindType, Name: canonical, Source: basetypes.SourceExt, Language: basetypes.LanguageJava, IsResolved: true}
+				toNode := basetypes.ToNode{NodeKind: basetypes.KindType, Name: canonical, Source: basetypes.SourceUnknown, Language: basetypes.LanguageJava, IsResolved: false}
 				edge := basetypes.MakeEdge(gpID, toNode, basetypes.EdgeExtends, filePath, line)
 				edge.Origin = basetypes.OriginASTInferred
 				result.AddEdge(edge)
@@ -223,7 +223,7 @@ func (h *JavaHandler) emitJavaGenericParamNodes(ownerID string, methodNode *sitt
 				typedAsType = basetypes.TypeNameAny
 			}
 		}
-		toNodeTA := basetypes.ToNode{NodeKind: basetypes.KindType, Name: typedAsType, Source: basetypes.SourceExt, Language: basetypes.LanguageJava, IsResolved: true}
+		toNodeTA := basetypes.ToNode{NodeKind: basetypes.KindType, Name: typedAsType, Source: basetypes.SourceUnknown, Language: basetypes.LanguageJava, IsResolved: false}
 		edgeTA := basetypes.MakeEdge(gpID, toNodeTA, basetypes.EdgeTypedAs, filePath, line)
 		edgeTA.Origin = basetypes.OriginASTInferred
 		result.AddEdge(edgeTA)

@@ -101,12 +101,12 @@ func (h *TSHandler) emitTSClauseTargets(clause string, kind basetypes.EdgeKind, 
 			IsResolved: true,
 		}.ToNodeID()
 		if !isTSNodeDefined(result, to) {
-		toNode := basetypes.ToNode{Name: name, Language: basetypes.LanguageTypeScript, NodeKind: basetypes.KindType, IsResolved: false}
-		edge := basetypes.MakeEdge(fromID, toNode, kind, filePath, line)
-		result.AddEdge(edge)
-		continue
-	}
-	toNode := basetypes.ToNode{ID: to, IsResolved: true}
+			toNode := basetypes.ToNode{Name: name, Language: basetypes.LanguageTypeScript, NodeKind: basetypes.KindType, IsResolved: false}
+			edge := basetypes.MakeEdge(fromID, toNode, kind, filePath, line)
+			result.AddEdge(edge)
+			continue
+		}
+		toNode := basetypes.ToNode{ID: to, IsResolved: true}
 		edge := basetypes.MakeEdge(fromID, toNode, kind, filePath, line)
 		result.AddEdge(edge)
 	}

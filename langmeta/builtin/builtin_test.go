@@ -19,22 +19,22 @@ const (
 	testRubyLang    = "ruby"
 	testUnknownLang = "unknown_lang"
 
-	testGoFunc     = "append"
-	testGoType     = "string"
-	testGoConst    = "nil"
-	testGoUnknown  = "nonexistent"
+	testGoFunc    = "append"
+	testGoType    = "string"
+	testGoConst   = "nil"
+	testGoUnknown = "nonexistent"
 
 	testPythonFunc  = "len"
 	testPythonConst = "True"
 
-	testJSFunc      = "eval"
-	testJSType      = "Array"
-	testJSConst     = "undefined"
+	testJSFunc  = "eval"
+	testJSType  = "Array"
+	testJSConst = "undefined"
 
-	testPHPFunc     = "exec"
-	testJavaFunc    = "Runtime.exec"
-	testCSharpFunc  = "Process.Start"
-	testRubyFunc    = "system"
+	testPHPFunc    = "exec"
+	testJavaFunc   = "Runtime.exec"
+	testCSharpFunc = "Process.Start"
+	testRubyFunc   = "system"
 )
 
 func TestLookup_GoBuiltins(t *testing.T) {

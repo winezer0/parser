@@ -60,24 +60,26 @@ func (h *PyHandler) ProcessPubSub(src []byte, em *basetypes.NodeEmitter, ctx *ba
 			continue
 		}
 		transport := detectPyTransport(text, e.line)
-		topicID := basetypes.ToNode{NodeKind: basetypes.KindEvent, Name: e.topic, Language: "pubsub", IsResolved: false}.ToNodeID()
-		if _, ok := seen[topicID]; !ok {
-			seen[topicID] = struct{}{}
-			contractID := basetypes.BuildContractID("topic", "pub", e.topic)
-			node := &basetypes.Node{
-				ID: topicID, Kind: basetypes.KindEvent, Name: e.topic,
-				FilePath: em.FilePath, Language: basetypes.LanguagePython,
-				Meta: map[string]any{
-					basetypes.MetaEventKind:  "pubsub",
-					basetypes.MetaTopic:      e.topic,
-					basetypes.MetaTransport:  transport,
-					basetypes.MetaContractID: contractID,
-				},
-			}
-			em.AddNodeObj(node)
+		contractID := basetypes.BuildContractID("topic", "pub", e.topic)
+		topicNode := &basetypes.Node{
+			Kind:     basetypes.KindEvent,
+			Name:     e.topic,
+			FilePath: em.FilePath,
+			Language: basetypes.LanguagePython,
+			Meta: map[string]any{
+				basetypes.MetaEventKind:  "pubsub",
+				basetypes.MetaTopic:      e.topic,
+				basetypes.MetaTransport:  transport,
+				basetypes.MetaContractID: contractID,
+			},
+		}
+		topicNode.InitID()
+		if _, ok := seen[topicNode.ID]; !ok {
+			seen[topicNode.ID] = struct{}{}
+			em.AddNodeObj(topicNode)
 		}
 		edge := &basetypes.Edge{
-			From: callerID, To: topicID, Kind: basetypes.EdgeEmits,
+			From: callerID, To: topicNode.ID, Kind: basetypes.EdgeEmits,
 			SourceFile: em.FilePath, Line: e.line, Origin: basetypes.OriginASTInferred,
 			Meta: map[string]any{basetypes.MetaTransport: transport},
 		}

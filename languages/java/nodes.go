@@ -303,7 +303,7 @@ func (h *JavaHandler) emitImport(m prequery.QueryResult, em *basetypes.NodeEmitt
 
 	toNode := basetypes.ToNode{NodeKind: basetypes.KindImport, PkgName: importPath, Name: "", ImportType: basetypes.ImportTypePackage, IsResolved: true}
 	toNode.PkgName = importPath
-	toNode.Source = basetypes.SourceExt
+	toNode.Source = basetypes.SourceImport
 	em.AddEdge(em.FileID, toNode, basetypes.EdgeImports, line)
 }
 
@@ -357,9 +357,9 @@ func (h *JavaHandler) emitClass(m prequery.QueryResult, em *basetypes.NodeEmitte
 		if imp, ok := importsByName[parent]; ok && imp != "" {
 			toNode = basetypes.ToNode{NodeKind: basetypes.KindImport, PkgName: imp, Name: "", ImportType: basetypes.ImportTypeClass, IsResolved: true}
 			toNode.PkgName = imp
-			toNode.Source = basetypes.SourceExt
+			toNode.Source = basetypes.SourceImport
 		} else {
-			toNode = basetypes.ToNode{NodeKind: basetypes.KindType, Name: parent, Source: basetypes.SourceExt, Language: basetypes.LanguageJava, IsResolved: true}
+			toNode = basetypes.ToNode{NodeKind: basetypes.KindType, Name: parent, Source: basetypes.SourceUnknown, Language: basetypes.LanguageJava, IsResolved: false}
 		}
 		em.AddEdge(id, toNode, basetypes.EdgeExtends, def.StartLine+1)
 	}

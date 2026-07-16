@@ -23,23 +23,21 @@ func (h *KtHandler) emitKotlinFunctionShapeSubGraph(ownerID string, declNode *si
 	}
 	pos := 0
 	for _, name := range params {
-		paramID := basetypes.ToNode{NodeKind: basetypes.KindParam, Name: name, PosIndex: pos, FilePath: filePath, StartLine: declLine, IsResolved: false}.ToNodeID()
 		startLine := declLine
 		paramNode := &basetypes.Node{
-			ID:        paramID,
-			Kind:      basetypes.KindParam,
-			Name:      name,
-			FilePath:  filePath,
-			StartLine: startLine,
-			StartCol:  int(declNode.StartPoint().Column),
-			EndLine:   startLine,
-			EndCol:    int(declNode.StartPoint().Column) + len(name),
-			Language:  basetypes.LanguageKotlin,
-			Meta:      map[string]any{basetypes.MetaPosition: pos},
+			Kind:     basetypes.KindParam,
+			Name:     name,
+			FilePath: filePath, StartLine: startLine,
+			StartCol: int(declNode.StartPoint().Column),
+			EndLine:  startLine,
+			EndCol:   int(declNode.StartPoint().Column) + len(name),
+			Language: basetypes.LanguageKotlin,
+			Meta:     map[string]any{basetypes.MetaPosition: pos},
 		}
+		paramNode.InitID()
 		result.AddNode(paramNode)
 		edgeParamOf := &basetypes.Edge{
-			From:       paramID,
+			From:       paramNode.ID,
 			To:         ownerID,
 			Kind:       basetypes.EdgeParamOf,
 			SourceFile: filePath,
@@ -51,7 +49,7 @@ func (h *KtHandler) emitKotlinFunctionShapeSubGraph(ownerID string, declNode *si
 		typeName := kotlinParamType(declNode, name, src)
 		if typeName != "" {
 			edgeTypedAs := &basetypes.Edge{
-				From:       paramID,
+				From:       paramNode.ID,
 				To:         basetypes.ToNode{NodeKind: basetypes.KindFunction, Name: typeName, IsResolved: false}.ToNodeID(),
 				Kind:       basetypes.EdgeTypedAs,
 				SourceFile: filePath,

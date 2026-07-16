@@ -181,7 +181,7 @@ func (h *GoHandler) emitGoValueIdents(valueIdents []goDeferredValueIdent, funcRa
 		if callerID == "" {
 			callerID = filePath
 		}
-		toNode := basetypes.ToNode{NodeKind: basetypes.KindFunction, Name: v.name, Source: basetypes.SourceExt, Language: basetypes.LanguageGo, IsResolved: true}
+		toNode := basetypes.ToNode{NodeKind: basetypes.KindType, Name: v.name, Source: basetypes.SourceUnknown, Language: basetypes.LanguageGo, IsResolved: false}
 		for _, n := range em.Result.Nodes {
 			if n.Kind == basetypes.KindFunction && n.Name == v.name && n.FilePath == filePath {
 				toNode = basetypes.ToNode{ID: n.ID, IsResolved: true}
@@ -300,7 +300,7 @@ func (h *GoHandler) ProcessCalls(src []byte, em *basetypes.NodeEmitter, ctx *bas
 		if svc, ok := goGRPCStubService(c, state.grpcStubVars); ok {
 			toNode := basetypes.ToNode{
 				Name: c.method, PkgName: svc,
-				NodeKind: basetypes.KindMethod, Source: basetypes.SourceExt,
+				NodeKind: basetypes.KindMethod, Source: basetypes.SourceImport,
 				ArgCount: langutils.CountFieldNamedChildren(c.callNode, "arguments"),
 			}
 			edge := basetypes.MakeEdge(callerID, toNode, basetypes.EdgeCalls, em.FilePath, c.line)

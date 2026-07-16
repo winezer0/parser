@@ -21,23 +21,25 @@ func (h *JavaHandler) ProcessConfigKeys(src []byte, em *basetypes.NodeEmitter, c
 		if callerID == "" {
 			continue
 		}
-		keyID := basetypes.ToNode{NodeKind: basetypes.KindConfigKey, Language: "env", Name: key, IsResolved: true}.ToNodeID()
-		if _, ok := seen[keyID]; ok {
-			continue
-		}
-		seen[keyID] = struct{}{}
 		contractID := basetypes.BuildContractID("env", "read", key)
-		em.AddNodeObj(&basetypes.Node{
-			ID: keyID, Kind: basetypes.KindConfigKey, Name: key,
+		node := &basetypes.Node{
+			Kind:     basetypes.KindConfigKey,
+			Name:     key,
 			FilePath: em.FilePath, Language: basetypes.LanguageJava,
 			Meta: map[string]any{
 				basetypes.MetaSource:     "env",
 				basetypes.MetaKey:        key,
 				basetypes.MetaContractID: contractID,
 			},
-		})
+		}
+		node.InitID()
+		if _, ok := seen[node.ID]; ok {
+			continue
+		}
+		seen[node.ID] = struct{}{}
+		em.AddNodeObj(node)
 		em.AddEdgeObj(&basetypes.Edge{
-			From: callerID, To: keyID, Kind: basetypes.EdgeReadsConfig,
+			From: callerID, To: node.ID, Kind: basetypes.EdgeReadsConfig,
 			SourceFile: em.FilePath, Line: line, Origin: basetypes.OriginASTInferred,
 		})
 	}

@@ -63,7 +63,7 @@ func (h *JavaHandler) emitJavaAnnotationEdges(annotations []javaAnnotation, owne
 		}
 		seen[edgeID] = true
 		// 注解边（使用 ToNode）
-		toNode := basetypes.ToNode{NodeKind: basetypes.KindType, Name: ann.name, Source: basetypes.SourceExt, Language: basetypes.LanguageJava, IsResolved: true}
+		toNode := basetypes.ToNode{NodeKind: basetypes.KindType, Name: ann.name, Source: basetypes.SourceUnknown, Language: basetypes.LanguageJava, IsResolved: false}
 		result.AddEdge(basetypes.MakeEdge(ownerID, toNode, basetypes.EdgeAnnotated, filePath, ann.line))
 	}
 }
@@ -92,7 +92,7 @@ func (h *JavaHandler) emitJavaThrowsEdges(methodNode *sitter.Node, src []byte, f
 				continue
 			}
 			// throws 边（使用 ToNode）
-			toNode := basetypes.ToNode{NodeKind: basetypes.KindType, Name: exceptionType, Source: basetypes.SourceExt, Language: basetypes.LanguageJava, IsResolved: true}
+			toNode := basetypes.ToNode{NodeKind: basetypes.KindType, Name: exceptionType, Source: basetypes.SourceUnknown, Language: basetypes.LanguageJava, IsResolved: false}
 			edge := basetypes.MakeEdge(fromID, toNode, basetypes.EdgeThrows, filePath, line)
 			result.AddEdge(edge)
 		}

@@ -23,7 +23,7 @@ func (h *JavaHandler) ProcessCalls(src []byte, em *basetypes.NodeEmitter, ctx *b
 		if h.emitJavaTemporalInvoker(c, callerID, hc.tenv, hc.valueFields, em.FilePath, src, em.Result) {
 			continue
 		}
-		toNode := basetypes.ToNode{NodeKind: basetypes.KindMethod, Method: c.name, PkgName: "*", Source: basetypes.SourceExt, Language: basetypes.LanguageJava, IsResolved: true}
+		toNode := basetypes.ToNode{NodeKind: basetypes.KindMethod, Method: c.name, PkgName: "*", Source: basetypes.SourceUnknown, Language: basetypes.LanguageJava, IsResolved: false}
 		toNode.Name = c.name
 		toNode.ArgCount = c.argCount
 		edge := basetypes.MakeEdge(callerID, toNode, basetypes.EdgeCalls, em.FilePath, c.line)
@@ -40,7 +40,7 @@ func (h *JavaHandler) ProcessCalls(src []byte, em *basetypes.NodeEmitter, ctx *b
 		em.AddEdgeObj(edge)
 
 		if c.tempStartWorkflow != "" {
-			startToNode := basetypes.ToNode{NodeKind: basetypes.KindType, Name: c.tempStartWorkflow, Source: basetypes.SourceExt, Language: basetypes.LanguageJava, IsResolved: true}
+			startToNode := basetypes.ToNode{NodeKind: basetypes.KindType, Name: c.tempStartWorkflow, Source: basetypes.SourceUnknown, Language: basetypes.LanguageJava, IsResolved: false}
 			startToNode.NodeKind = "workflow"
 			startToNode.ArgCount = c.argCount
 
@@ -60,7 +60,7 @@ func (h *JavaHandler) ProcessCalls(src []byte, em *basetypes.NodeEmitter, ctx *b
 			if c.tempSignalKind == "query" {
 				via = basetypes.ViaTemporalQueryCall
 			}
-			signalToNode := basetypes.ToNode{NodeKind: basetypes.KindMethod, Method: c.name, PkgName: "*", Source: basetypes.SourceExt, Language: basetypes.LanguageJava, IsResolved: true}
+			signalToNode := basetypes.ToNode{NodeKind: basetypes.KindMethod, Method: c.name, PkgName: "*", Source: basetypes.SourceUnknown, Language: basetypes.LanguageJava, IsResolved: false}
 			signalToNode.Name = c.name
 			signalToNode.ArgCount = c.argCount
 			signalEdge := basetypes.MakeEdge(callerID, signalToNode, basetypes.EdgeCalls, em.FilePath, c.line)

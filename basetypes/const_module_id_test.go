@@ -56,7 +56,7 @@ func TestModuleNodeID(t *testing.T) {
 				PkgName:    tt.path,
 				Language:   tt.ecosystem,
 				Version:    tt.version,
-				Source:     SourceExt,
+				Source:     SourceImport,
 				IsResolved: true,
 			}.ToNodeID()
 			// ParseUnifiedNodeID 解析回环 -> 字段级验证，不依赖格式字符串顺序
@@ -73,8 +73,8 @@ func TestModuleNodeID(t *testing.T) {
 			if tn.Language != tt.ecosystem {
 				t.Errorf("ParseUnifiedNodeID().Language = %q, want %q", tn.Language, tt.ecosystem)
 			}
-			if tn.Source != SourceExt {
-				t.Errorf("ParseUnifiedNodeID().Source = %q, want %q", tn.Source, SourceExt)
+			if tn.Source != SourceImport {
+				t.Errorf("ParseUnifiedNodeID().Source = %q, want %q", tn.Source, SourceImport)
 			}
 			if tn.Version != tt.version {
 				t.Errorf("ParseUnifiedNodeID().Version = %q, want %q", tn.Version, tt.version)

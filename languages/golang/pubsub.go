@@ -98,23 +98,24 @@ func (h *GoHandler) emitGoPubsubEvents(events []pubsubEvent, callerLookup func(l
 		if callerID == "" {
 			continue
 		}
-		topicID := basetypes.ToNode{NodeKind: basetypes.KindEvent, Name: e.topic, Language: "pubsub", IsResolved: false}.ToNodeID()
-		if _, ok := seen[topicID]; !ok {
-			seen[topicID] = struct{}{}
-			meta := map[string]any{
-				basetypes.MetaEventKind: "pubsub",
-				basetypes.MetaTopic:     e.topic,
-				basetypes.MetaRole:      e.role,
-				basetypes.MetaMethod:    e.method,
-				basetypes.MetaTransport: detectPubSubTransport(e.method),
-			}
-			contractID := basetypes.BuildContractID("topic", e.method, e.topic)
-			meta[basetypes.MetaContractID] = contractID
-			node := &basetypes.Node{
-				ID: topicID, Kind: basetypes.KindEvent, Name: e.topic,
-				FilePath: em.FilePath, Language: basetypes.LanguageGo,
-				Meta: meta,
-			}
+		meta := map[string]any{
+			basetypes.MetaEventKind: "pubsub",
+			basetypes.MetaTopic:     e.topic,
+			basetypes.MetaRole:      e.role,
+			basetypes.MetaMethod:    e.method,
+			basetypes.MetaTransport: detectPubSubTransport(e.method),
+		}
+		contractID := basetypes.BuildContractID("topic", e.method, e.topic)
+		meta[basetypes.MetaContractID] = contractID
+		node := &basetypes.Node{
+			Kind:     basetypes.KindEvent,
+			Name:     e.topic,
+			FilePath: em.FilePath, Language: basetypes.LanguageGo,
+			Meta: meta,
+		}
+		node.InitID()
+		if _, ok := seen[node.ID]; !ok {
+			seen[node.ID] = struct{}{}
 			em.AddNodeObj(node)
 		}
 		edgeKind := basetypes.EdgeEmits
@@ -122,7 +123,7 @@ func (h *GoHandler) emitGoPubsubEvents(events []pubsubEvent, callerLookup func(l
 			edgeKind = basetypes.EdgeListensOn
 		}
 		edge := &basetypes.Edge{
-			From: callerID, To: topicID, Kind: edgeKind,
+			From: callerID, To: node.ID, Kind: edgeKind,
 			SourceFile: em.FilePath, Line: e.line, Origin: basetypes.OriginASTInferred,
 			Meta: map[string]any{basetypes.MetaMethod: e.method, basetypes.MetaRole: e.role},
 		}

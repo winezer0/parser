@@ -122,26 +122,27 @@ func (h *JavaHandler) emitSpringAnnotationRoute(n *sitter.Node, src []byte, em *
 		canonical, paramNames := basetypes.NormalizeRoutePath(path)
 		contractID := basetypes.BuildContractID("http", method, canonical)
 
-		routeID := basetypes.ToNode{NodeKind: basetypes.KindEvent, Language: "spring", Name: method + ":" + canonical, IsResolved: true}.ToNodeID()
-		if _, ok := seen[routeID]; ok {
-			return
-		}
-		seen[routeID] = struct{}{}
 		meta := map[string]any{
-			basetypes.MetaEventKind:   "route",
-			basetypes.MetaPath:        canonical,
-			basetypes.MetaHTTPMethod:  method,
-			basetypes.MetaFramework:   "spring",
-			basetypes.MetaContractID:  contractID,
+			basetypes.MetaEventKind:  "route",
+			basetypes.MetaPath:       canonical,
+			basetypes.MetaHTTPMethod: method,
+			basetypes.MetaFramework:  "spring",
+			basetypes.MetaContractID: contractID,
 		}
 		if len(paramNames) > 0 {
 			meta[basetypes.MetaPathParams] = paramNames
 		}
 		node := &basetypes.Node{
-			ID: routeID, Kind: basetypes.KindEvent, Name: canonical,
+			Kind:     basetypes.KindEvent,
+			Name:     canonical,
 			FilePath: em.FilePath, Language: basetypes.LanguageJava,
 			StartLine: line, EndLine: line, Meta: meta,
 		}
+		node.InitID()
+		if _, ok := seen[node.ID]; ok {
+			return
+		}
+		seen[node.ID] = struct{}{}
 		em.AddNodeObj(node)
 		return
 	}

@@ -88,7 +88,7 @@ func (w *pyFlowWalker) seedParams(fn *sitter.Node) {
 		if name == "" || name == "self" || name == "cls" || name == "_" {
 			continue
 		}
-		paramID := basetypes.ToNode{NodeKind: basetypes.KindParam, Name: name, PosIndex: 0, FilePath: w.filePath, StartLine: int(p.StartPoint().Row)+1, IsResolved: false}.ToNodeID()
+		paramID := basetypes.ToNode{NodeKind: basetypes.KindParam, Name: name, PosIndex: 0, FilePath: w.filePath, StartLine: int(p.StartPoint().Row) + 1, StartCol: int(p.StartPoint().Column), Language: basetypes.LanguagePython, IsResolved: false}.ToNodeID()
 		w.scope.bindings[name] = []string{paramID}
 	}
 }

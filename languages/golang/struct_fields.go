@@ -97,7 +97,7 @@ func (h *GoHandler) emitGoStructFields(structNode *sitter.Node, src []byte, owne
 					if existingID := em.FindNodeID(basetypes.KindType, target); existingID != "" {
 						toNode = basetypes.ToNode{ID: existingID, IsResolved: true}
 					} else {
-						toNode = basetypes.ToNode{NodeKind: basetypes.KindType, Name: target, Source: basetypes.SourceExt, Language: basetypes.LanguageGo, IsResolved: true}
+						toNode = basetypes.ToNode{NodeKind: basetypes.KindType, Name: target, Source: basetypes.SourceUnknown, Language: basetypes.LanguageGo, IsResolved: false}
 					}
 					edge := basetypes.MakeEdge(ownerID, toNode, basetypes.EdgeComposes, em.FilePath, int(typeNode.StartPoint().Row)+1)
 					edge.Origin = basetypes.OriginASTInferred
@@ -185,16 +185,6 @@ func truncateFieldComment(s string) string {
 func (h *GoHandler) emitGoFieldNode(decl, anchor *sitter.Node, fieldName, fieldType, ownerID, ownerName, fileID string, src []byte, em *basetypes.NodeEmitter) {
 	startLine := int(anchor.StartPoint().Row) + 1
 	endLine := int(decl.EndPoint().Row) + 1
-	id := basetypes.ToNode{
-		FilePath:   em.FilePath,
-		Name:       ownerName + "." + fieldName,
-		NodeKind:   basetypes.KindField,
-		StartLine:  startLine,
-		StartCol:   0,
-		PkgName:    em.PkgName,
-		TypeName:   ownerName,
-		IsResolved: true,
-	}.ToNodeID()
 	meta := map[string]any{
 		basetypes.MetaReceiver:   ownerName,
 		basetypes.MetaVisibility: VisibilityByCase(fieldName),
@@ -206,19 +196,21 @@ func (h *GoHandler) emitGoFieldNode(decl, anchor *sitter.Node, fieldName, fieldT
 		meta[basetypes.MetaDoc] = doc
 	}
 	node := &basetypes.Node{
-		ID: id, Kind: basetypes.KindField, Name: fieldName,
+		Kind:     basetypes.KindField,
+		Name:     fieldName,
 		TypeName: ownerName, PkgName: em.PkgName,
 		FilePath: em.FilePath, StartLine: startLine, EndLine: endLine,
 		Language: basetypes.LanguageGo, Meta: meta,
 	}
+	node.InitID()
 	node.UpdateQualName(fieldName, basetypes.KindField)
 	em.AddNodeObj(node)
 	definesEdge := &basetypes.Edge{
-		From: fileID, To: id, Kind: basetypes.EdgeDefines, SourceFile: em.FilePath, Line: startLine,
+		From: fileID, To: node.ID, Kind: basetypes.EdgeDefines, SourceFile: em.FilePath, Line: startLine,
 	}
 	em.AddEdgeObj(definesEdge)
 	memberOfEdge := &basetypes.Edge{
-		From: id, To: ownerID, Kind: basetypes.EdgeMemberOf, SourceFile: em.FilePath, Line: startLine,
+		From: node.ID, To: ownerID, Kind: basetypes.EdgeMemberOf, SourceFile: em.FilePath, Line: startLine,
 	}
 	em.AddEdgeObj(memberOfEdge)
 }

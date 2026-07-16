@@ -51,16 +51,16 @@ func (h *TSHandler) walkClassMembers(classNode *sitter.Node, src []byte, classID
 				ac = &v
 			}
 			methodID := basetypes.ToNode{
-			FilePath:   filePath,
-			Name:       nameNode.Content(src),
-			NodeKind:   basetypes.KindMethod,
-			StartLine:  int(methodNode.StartPoint().Row) + 1,
-			StartCol:   int(methodNode.StartPoint().Column),
-			PkgName:    em.PkgName,
-			TypeName:   className,
-			ArgCount:   ac,
-			IsResolved: true,
-		}.ToNodeID()
+				FilePath:   filePath,
+				Name:       nameNode.Content(src),
+				NodeKind:   basetypes.KindMethod,
+				StartLine:  int(methodNode.StartPoint().Row) + 1,
+				StartCol:   int(methodNode.StartPoint().Column),
+				PkgName:    em.PkgName,
+				TypeName:   className,
+				ArgCount:   ac,
+				IsResolved: true,
+			}.ToNodeID()
 			h.emitDispatchFromDecorator(n, src, methodID, filePath, result)
 		case "method_definition":
 			nameNode := n.ChildByFieldName("name")

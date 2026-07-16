@@ -161,7 +161,7 @@ func tsDefaultGormTableName(className string) string {
 
 // tsOrmTableNodeID 生成表节点 ID
 func tsOrmTableNodeID(tableName string) string {
-	return 	basetypes.ToNode{NodeKind: basetypes.KindTable, Name: tableName, PkgName: "orm", IsResolved: true}.ToNodeID()
+	return basetypes.ToNode{NodeKind: basetypes.KindTable, Name: tableName, PkgName: "orm", IsResolved: true}.ToNodeID()
 }
 
 // tsOrmTableNodeAlreadyEmitted 检查表节点是否已发射

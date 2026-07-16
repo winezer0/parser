@@ -293,16 +293,7 @@ func (h *KtHandler) emitKotlinEnumMembers(node *sitter.Node, src []byte, filePat
 		if entryName == "" {
 			continue
 		}
-		entryID := basetypes.ToNode{
-			FilePath:   filePath,
-			Name:       entryName,
-			NodeKind:   basetypes.KindEnumMember,
-			StartLine:  int(entry.StartPoint().Row) + 1,
-			StartCol:   0,
-			IsResolved: true,
-		}.ToNodeID()
 		enumMemberNode := &basetypes.Node{
-			ID:        entryID,
 			Kind:      basetypes.KindEnumMember,
 			Name:      entryName,
 			FilePath:  filePath,
@@ -313,9 +304,10 @@ func (h *KtHandler) emitKotlinEnumMembers(node *sitter.Node, src []byte, filePat
 			Language:  basetypes.LanguageKotlin,
 			Meta:      map[string]any{basetypes.MetaReceiver: ownerName},
 		}
+		enumMemberNode.InitID()
 		result.AddNode(enumMemberNode)
 		toNode := basetypes.ToNode{ID: ownerID, IsResolved: true}
-		edge := basetypes.MakeEdge(entryID, toNode, basetypes.EdgeMemberOf, filePath, int(entry.StartPoint().Row)+1)
+		edge := basetypes.MakeEdge(enumMemberNode.ID, toNode, basetypes.EdgeMemberOf, filePath, int(entry.StartPoint().Row)+1)
 		result.AddEdge(edge)
 	}
 }
@@ -331,7 +323,7 @@ func (h *KtHandler) emitKotlinTypedAsEdge(fromID string, rawType, filePath strin
 	if typeName == "" {
 		return
 	}
-	toNode := basetypes.ToNode{NodeKind: basetypes.KindType, Name: typeName, Source: basetypes.SourceExt, Language: basetypes.LanguageKotlin, IsResolved: true}
+	toNode := basetypes.ToNode{NodeKind: basetypes.KindType, Name: typeName, Source: basetypes.SourceUnknown, Language: basetypes.LanguageKotlin, IsResolved: false}
 	edge := basetypes.MakeEdge(fromID, toNode, basetypes.EdgeTypedAs, filePath, line)
 	edge.Origin = basetypes.OriginASTInferred
 	result.AddEdge(edge)

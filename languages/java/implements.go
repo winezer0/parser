@@ -88,9 +88,9 @@ func (h *JavaHandler) emitJavaImplementsEdge(node *sitter.Node, ifaceName, fileP
 	if imp, ok := importsByName[ifaceName]; ok && imp != "" {
 		toNode = basetypes.ToNode{NodeKind: basetypes.KindImport, PkgName: imp, Name: "", ImportType: basetypes.ImportTypeClass, IsResolved: true}
 		toNode.PkgName = imp
-		toNode.Source = basetypes.SourceExt
+		toNode.Source = basetypes.SourceImport
 	} else {
-		toNode = basetypes.ToNode{NodeKind: basetypes.KindType, Name: ifaceName, Source: basetypes.SourceExt, Language: basetypes.LanguageJava, IsResolved: true}
+		toNode = basetypes.ToNode{NodeKind: basetypes.KindType, Name: ifaceName, Source: basetypes.SourceUnknown, Language: basetypes.LanguageJava, IsResolved: false}
 	}
 	result.AddEdge(basetypes.MakeEdge(classID, toNode, basetypes.EdgeImplements, filePath, int(node.StartPoint().Row)+1))
 }

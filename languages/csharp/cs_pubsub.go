@@ -40,7 +40,7 @@ func (h *CSharpHandler) ProcessPubSub(src []byte, em *basetypes.NodeEmitter, ctx
 		if callerID == "" {
 			continue
 		}
-		topicID := basetypes.ToNode{NodeKind: basetypes.KindEvent, Name: e.topic, Language: "pubsub", IsResolved: false}.ToNodeID()
+		topicID := basetypes.ToNode{NodeKind: basetypes.KindEvent, Name: e.topic, Ecosys: "pubsub", IsResolved: false}.ToNodeID()
 		if _, ok := seen[topicID]; ok {
 			continue
 		}
@@ -49,7 +49,7 @@ func (h *CSharpHandler) ProcessPubSub(src []byte, em *basetypes.NodeEmitter, ctx
 		transport := detectCSTransport(text)
 		node := &basetypes.Node{
 			ID: topicID, Kind: basetypes.KindEvent, Name: e.topic,
-			FilePath: em.FilePath, Language: basetypes.LanguageCSharp,
+			FilePath: em.FilePath, Language: basetypes.LanguageCSharp, Ecosys: "pubsub",
 			Meta: map[string]any{
 				basetypes.MetaEventKind:  "pubsub",
 				basetypes.MetaTopic:      e.topic,

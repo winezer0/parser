@@ -142,17 +142,19 @@ func csharpContainerID(filePath string, node *sitter.Node, src []byte, pkgName s
 	if name == "" {
 		return ""
 	}
-	return basetypes.ToNode{
-		FilePath:   filePath,
-		Name:       name,
-		NodeKind:   csharpContainerKind(node),
-		StartLine:  int(node.StartPoint().Row) + 1,
-		StartCol:   0,
-		PkgName:    pkgName,
-		TypeName:   "",
-		ArgCount:   nil,
-		IsResolved: true,
-	}.ToNodeID()
+	kind := csharpContainerKind(node)
+	startLine := int(node.StartPoint().Row) + 1
+	// 使用 Node 结构体 + UpdateID() 生成 ID，确保与容器节点实际 ID 一致（含 Language）
+	n := &basetypes.Node{
+		Kind:      kind,
+		Name:      name,
+		FilePath:  filePath,
+		StartLine: startLine,
+		PkgName:   pkgName,
+		Language:  basetypes.LanguageCSharp,
+	}
+	n.InitID()
+	return n.ID
 }
 
 // funcRange 函数行范围，使用 langutils.FuncRange 统一实现

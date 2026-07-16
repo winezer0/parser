@@ -81,7 +81,7 @@ func (h *PyHandler) detectPythonORMModel(
 	if tableName == "" {
 		return
 	}
-	tableID := 	basetypes.ToNode{NodeKind: basetypes.KindTable, Name: tableName, PkgName: "orm", IsResolved: true}.ToNodeID()
+	tableID := basetypes.ToNode{NodeKind: basetypes.KindTable, Name: tableName, PkgName: "orm", IsResolved: true}.ToNodeID()
 	// 表节点去重
 	if pyTableNodeAlreadyEmitted(result, tableID) {
 		return

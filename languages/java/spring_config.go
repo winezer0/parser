@@ -78,7 +78,9 @@ func (h *JavaHandler) mineSpringConfigReads(src []byte, result *basetypes.Extrac
 		}
 		existing, _ := n.Meta[basetypes.MetaSpringConfigKeys].([]string)
 		for _, e := range existing {
-			if e == key { return }
+			if e == key {
+				return
+			}
 		}
 		n.Meta[basetypes.MetaSpringConfigKeys] = append(existing, key)
 		emitSpringConfigKey(typeID, key, result)
@@ -89,7 +91,9 @@ func (h *JavaHandler) mineSpringConfigReads(src []byte, result *basetypes.Extrac
 			line := lineAt(src, m[0])
 			key := string(src[m[2]:m[3]])
 			id := enclosingType(line)
-			if id == "" { id = nextType(line) }
+			if id == "" {
+				id = nextType(line)
+			}
 			stamp(id, key)
 		}
 	}
@@ -98,7 +102,9 @@ func (h *JavaHandler) mineSpringConfigReads(src []byte, result *basetypes.Extrac
 			line := lineAt(src, m[0])
 			prefix := string(src[m[2]:m[3]])
 			id := nextType(line)
-			if id == "" { id = enclosingType(line) }
+			if id == "" {
+				id = enclosingType(line)
+			}
 			stamp(id, prefix+".*")
 		}
 	}
@@ -108,16 +114,18 @@ func emitSpringConfigKey(typeID, key string, result *basetypes.ExtractionResult)
 	contractID := basetypes.BuildContractID("env", "read", key)
 	for _, n := range result.Nodes {
 		if n.ID == typeID {
-			keyID := basetypes.ToNode{NodeKind: basetypes.KindConfigKey, Language: "spring", Name: key, IsResolved: true}.ToNodeID()
-			result.AddNode(&basetypes.Node{
-				ID: keyID, Kind: basetypes.KindConfigKey, Name: key,
+			node := &basetypes.Node{
+				Kind:     basetypes.KindConfigKey,
+				Name:     key,
 				FilePath: n.FilePath, Language: basetypes.LanguageJava, StartLine: n.StartLine,
 				Meta: map[string]any{
 					basetypes.MetaSource: "spring", basetypes.MetaKey: key, basetypes.MetaContractID: contractID,
 				},
-			})
+			}
+			node.InitID()
+			result.AddNode(node)
 			result.AddEdge(&basetypes.Edge{
-				From: typeID, To: keyID, Kind: basetypes.EdgeReadsConfig,
+				From: typeID, To: node.ID, Kind: basetypes.EdgeReadsConfig,
 				SourceFile: n.FilePath, Line: n.StartLine, Origin: basetypes.OriginASTInferred,
 			})
 			break

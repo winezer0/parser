@@ -203,31 +203,33 @@ func (h *PhpHandler) emitPhpRouteEvent(method, rawPath, callerID string, line in
 	canonical, paramNames := basetypes.NormalizeRoutePath(rawPath)
 	contractID := basetypes.BuildContractID("http", strings.ToUpper(method), canonical)
 
-	eventID := basetypes.ToNode{
-		NodeKind: basetypes.KindEvent, Name: canonical,
-		Method: strings.ToUpper(method), FilePath: em.FilePath, Language: basetypes.LanguagePHP, IsResolved: true,
-	}.ToNodeID()
 	meta := map[string]any{
-		basetypes.MetaEventKind:   "route",
-		basetypes.MetaPath:        canonical,
-		basetypes.MetaHTTPMethod:  strings.ToUpper(method),
-		basetypes.MetaFramework:   framework,
-		basetypes.MetaContractID:  contractID,
+		basetypes.MetaEventKind:  "route",
+		basetypes.MetaPath:       canonical,
+		basetypes.MetaHTTPMethod: strings.ToUpper(method),
+		basetypes.MetaFramework:  framework,
+		basetypes.MetaContractID: contractID,
 	}
 	if len(paramNames) > 0 {
 		meta[basetypes.MetaPathParams] = paramNames
 	}
 	node := &basetypes.Node{
-		ID: eventID, Kind: basetypes.KindEvent, Name: canonical,
-		FilePath: em.FilePath, Language: basetypes.LanguagePHP,
-		StartLine: line, EndLine: line, Meta: meta,
+		Kind:      basetypes.KindEvent,
+		Name:      canonical,
+		FilePath:  em.FilePath,
+		Language:  basetypes.LanguagePHP,
+		StartLine: line,
+		EndLine:   line,
+		Meta:      meta,
 	}
+	node.InitID()
 	em.AddNodeObj(node)
 	em.AddEdgeObj(&basetypes.Edge{
-		From: callerID, To: eventID, Kind: basetypes.EdgeEmits,
+		From: callerID, To: node.ID, Kind: basetypes.EdgeEmits,
 		SourceFile: em.FilePath, Line: line, Origin: basetypes.OriginASTInferred,
 	})
 }
+
 // phpExtractRoutePath 从路由调用中提取路径字符串
 func phpExtractRoutePath(args *sitter.Node, src []byte) string {
 	if args == nil {

@@ -17,8 +17,8 @@ func (h *TSHandler) emitClassIndexSignature(m prequery.QueryResult, em *basetype
 	}
 	className := findEnclosingTSContainer(def.Node, src)
 	meta := map[string]any{
-		basetypes.MetaReceiver:     className,
-		basetypes.MetaIsIndexSig:   true,
+		basetypes.MetaReceiver:   className,
+		basetypes.MetaIsIndexSig: true,
 	}
 	if typeText := extractTSTypeAnnotation(def.Node, src); typeText != "" {
 		meta[basetypes.MetaFieldType] = normalizeTypeName(typeText)

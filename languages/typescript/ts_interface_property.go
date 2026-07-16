@@ -16,8 +16,8 @@ func (h *TSHandler) emitInterfaceProperty(m prequery.QueryResult, em *basetypes.
 	}
 	ifaceName := findEnclosingTSContainer(def.Node, src)
 	meta := map[string]any{
-		basetypes.MetaReceiver:     ifaceName,
-		basetypes.MetaIsInterface:  true,
+		basetypes.MetaReceiver:    ifaceName,
+		basetypes.MetaIsInterface: true,
 	}
 	if typeText := extractTSTypeAnnotation(def.Node, src); typeText != "" {
 		meta[basetypes.MetaFieldType] = normalizeTypeName(typeText)

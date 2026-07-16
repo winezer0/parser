@@ -14,6 +14,7 @@ type Node struct {
 	EndLine   int      `json:"end_line,omitempty"`
 	EndCol    int      `json:"end_col,omitempty"`
 	Language  string   `json:"language"`
+	Ecosys    string   `json:"ecosys,omitempty"` // 框架/生态标识（如 express, nestjs, gin, pubsub）
 
 	// ArgCount 记录可调用定义节点的形参数量。
 	// 使用 *int（指针）而非 int 的原因：

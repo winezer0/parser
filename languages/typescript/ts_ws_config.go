@@ -22,23 +22,26 @@ func (h *TSHandler) ProcessWebSocket(src []byte, em *basetypes.NodeEmitter, ctx 
 		if callerID == "" {
 			continue
 		}
-		wsID := basetypes.ToNode{NodeKind: basetypes.KindEvent, Name: path, QualName: "route::ws", IsResolved: false}.ToNodeID()
-		if _, ok := seen[wsID]; ok {
-			continue
-		}
-		seen[wsID] = struct{}{}
-		contractID := basetypes.BuildContractID("ws", "", path)
-		em.AddNodeObj(&basetypes.Node{
-			ID: wsID, Kind: basetypes.KindEvent, Name: path,
-			FilePath: em.FilePath, Language: basetypes.LanguageTypeScript,
+		node := &basetypes.Node{
+			Kind:     basetypes.KindEvent,
+			Name:     path,
+			FilePath: em.FilePath,
+			QualName: "route::ws",
+			Language: basetypes.LanguageTypeScript,
 			Meta: map[string]any{
 				basetypes.MetaEventKind:  "websocket",
 				basetypes.MetaPath:       path,
-				basetypes.MetaContractID: contractID,
+				basetypes.MetaContractID: basetypes.BuildContractID("ws", "", path),
 			},
-		})
+		}
+		node.InitID()
+		if _, ok := seen[node.ID]; ok {
+			continue
+		}
+		seen[node.ID] = struct{}{}
+		em.AddNodeObj(node)
 		em.AddEdgeObj(&basetypes.Edge{
-			From: callerID, To: wsID, Kind: basetypes.EdgeEmits,
+			From: callerID, To: node.ID, Kind: basetypes.EdgeEmits,
 			SourceFile: em.FilePath, Line: line, Origin: basetypes.OriginASTInferred,
 		})
 	}
@@ -55,7 +58,7 @@ func (h *TSHandler) ProcessConfigKeys(src []byte, em *basetypes.NodeEmitter, ctx
 		if callerID == "" {
 			continue
 		}
-		keyID := basetypes.ToNode{NodeKind: basetypes.KindConfigKey, Language: "env", Name: key, IsResolved: true}.ToNodeID()
+		keyID := basetypes.ToNode{NodeKind: basetypes.KindConfigKey, Ecosys: "env", Name: key, IsResolved: true}.ToNodeID()
 		if _, ok := seen[keyID]; ok {
 			continue
 		}
@@ -63,7 +66,7 @@ func (h *TSHandler) ProcessConfigKeys(src []byte, em *basetypes.NodeEmitter, ctx
 		contractID := basetypes.BuildContractID("env", "read", key)
 		em.AddNodeObj(&basetypes.Node{
 			ID: keyID, Kind: basetypes.KindConfigKey, Name: key,
-			FilePath: em.FilePath, Language: basetypes.LanguageTypeScript,
+			FilePath: em.FilePath, Language: basetypes.LanguageTypeScript, Ecosys: "env",
 			Meta: map[string]any{
 				basetypes.MetaSource:     "env",
 				basetypes.MetaKey:        key,

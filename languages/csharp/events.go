@@ -48,36 +48,30 @@ func (h *CSharpHandler) emitCSharpEvents(filePath string, result *basetypes.Extr
 		if ev.name == "" {
 			continue
 		}
-		id := basetypes.ToNode{
-			FilePath:   filePath,
-			Name:       ev.name,
-			NodeKind:   basetypes.KindField,
-			StartLine:  ev.line,
-			StartCol:   0,
-			PkgName:    "",
-			TypeName:   "",
-			ArgCount:   nil,
-			IsResolved: true,
-		}.ToNodeID()
+		node := &basetypes.Node{
+			Kind:      basetypes.KindField,
+			Name:      ev.name,
+			FilePath:  filePath,
+			StartLine: ev.line,
+			EndLine:   ev.line,
+			Language:  basetypes.LanguageCSharp,
+			Meta:      map[string]any{basetypes.MetaIsEvent: true},
+		}
+		node.InitID()
 		containerID := findContainerIDAtLine(result, ev.line)
 		if containerID != "" {
 			toNode := basetypes.ToNode{ID: containerID, IsResolved: true}
-			edge := basetypes.MakeEdge(id, toNode, basetypes.EdgeMemberOf, filePath, ev.line)
+			edge := basetypes.MakeEdge(node.ID, toNode, basetypes.EdgeMemberOf, filePath, ev.line)
 			result.AddEdge(edge)
 		}
 		var existing *basetypes.Node
 		for _, n := range result.Nodes {
-			if n.ID == id {
+			if n.ID == node.ID {
 				existing = n
 				break
 			}
 		}
 		if existing == nil {
-			node := &basetypes.Node{
-				ID: id, Kind: basetypes.KindField, Name: ev.name,
-				FilePath: filePath, StartLine: ev.line, EndLine: ev.line,
-				Language: basetypes.LanguageCSharp, Meta: map[string]any{basetypes.MetaIsEvent: true},
-			}
 			result.AddNode(node)
 		} else {
 			existing.Meta[basetypes.MetaIsEvent] = true
@@ -85,7 +79,7 @@ func (h *CSharpHandler) emitCSharpEvents(filePath string, result *basetypes.Extr
 		callerID := findEnclosingFunc(funcRanges, ev.line)
 		if callerID != "" {
 			edge := &basetypes.Edge{
-				From: callerID, To: id,
+				From: callerID, To: node.ID,
 				Kind: basetypes.EdgeEmits, SourceFile: filePath, Line: ev.line,
 			}
 			result.AddEdge(edge)
@@ -101,36 +95,30 @@ func (h *CSharpHandler) emitCSharpIndexers(filePath string, result *basetypes.Ex
 		if idx.typeName == "" {
 			continue
 		}
-		id := basetypes.ToNode{
-			FilePath:   filePath,
-			Name:       ".indexer",
-			NodeKind:   basetypes.KindMethod,
-			StartLine:  idx.line,
-			StartCol:   0,
-			PkgName:    "",
-			TypeName:   "",
-			ArgCount:   nil,
-			IsResolved: true,
-		}.ToNodeID()
+		node := &basetypes.Node{
+			Kind:      basetypes.KindMethod,
+			Name:      ".indexer",
+			FilePath:  filePath,
+			StartLine: idx.line,
+			EndLine:   idx.line,
+			Language:  basetypes.LanguageCSharp,
+			Meta:      map[string]any{basetypes.MetaReturnType: idx.typeName, basetypes.MetaIsIndexer: true},
+		}
+		node.InitID()
 		containerID := findContainerIDAtLine(result, idx.line)
 		if containerID != "" {
 			toNode := basetypes.ToNode{ID: containerID, IsResolved: true}
-			edge := basetypes.MakeEdge(id, toNode, basetypes.EdgeMemberOf, filePath, idx.line)
+			edge := basetypes.MakeEdge(node.ID, toNode, basetypes.EdgeMemberOf, filePath, idx.line)
 			result.AddEdge(edge)
 		}
 		var existing *basetypes.Node
 		for _, n := range result.Nodes {
-			if n.ID == id {
+			if n.ID == node.ID {
 				existing = n
 				break
 			}
 		}
 		if existing == nil {
-			node := &basetypes.Node{
-				ID: id, Kind: basetypes.KindMethod, Name: ".indexer",
-				FilePath: filePath, StartLine: idx.line, EndLine: idx.line,
-				Language: basetypes.LanguageCSharp, Meta: map[string]any{basetypes.MetaReturnType: idx.typeName, basetypes.MetaIsIndexer: true},
-			}
 			result.AddNode(node)
 		} else {
 			existing.Meta[basetypes.MetaIsIndexer] = true

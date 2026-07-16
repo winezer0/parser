@@ -42,13 +42,11 @@ func (h *PyHandler) emitPyCeleryTasks(events []celeryTaskEvent, em *basetypes.No
 	}
 	seen := make(map[string]struct{}, len(events))
 	for _, e := range events {
-		taskID := basetypes.ToNode{NodeKind: basetypes.KindEvent, Language: "celery", Name: "task", IsResolved: true}.ToNodeID()
-		if _, ok := seen[taskID]; ok {
+		if _, ok := seen["task"]; ok {
 			continue
 		}
-		seen[taskID] = struct{}{}
+		seen["task"] = struct{}{}
 		taskNode := &basetypes.Node{
-			ID:        taskID,
 			Kind:      basetypes.KindEvent,
 			Name:      "celery_task",
 			FilePath:  em.FilePath,
@@ -60,6 +58,7 @@ func (h *PyHandler) emitPyCeleryTasks(events []celeryTaskEvent, em *basetypes.No
 				basetypes.MetaFramework: "celery",
 			},
 		}
+		taskNode.InitID()
 		em.AddNodeObj(taskNode)
 		edge := &basetypes.Edge{
 			From:       em.FileID,

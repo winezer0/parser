@@ -22,20 +22,19 @@ func (h *GoHandler) emitGoClosureNodes(ownerID string, ownerName string, ownerSt
 		}
 		startLine := int(n.StartPoint().Row) + 1
 		closureName := basetypes.MakeClosureName(startLine)
-		closureID := basetypes.ToNode{NodeKind: basetypes.KindClosure, FilePath: em.FilePath, Name: closureName, TypeName: ownerName, StartLine: startLine, IsResolved: true}.ToNodeID()
 		node := &basetypes.Node{
-			ID:        closureID,
-			Kind:      basetypes.KindClosure,
-			Name:      closureName,
-			FilePath:  em.FilePath,
-			StartLine: startLine,
-			EndLine:   int(n.EndPoint().Row) + 1,
-			Language:  basetypes.LanguageGo,
-			Meta:      map[string]any{basetypes.MetaIsClosure: true},
+			Kind:     basetypes.KindClosure,
+			Name:     closureName,
+			TypeName: ownerName,
+			FilePath: em.FilePath, StartLine: startLine,
+			EndLine:  int(n.EndPoint().Row) + 1,
+			Language: basetypes.LanguageGo,
+			Meta:     map[string]any{basetypes.MetaIsClosure: true},
 		}
+		node.InitID()
 		em.AddNodeObj(node)
 		memberOfEdge := &basetypes.Edge{
-			From:       closureID,
+			From:       node.ID,
 			To:         ownerID,
 			Kind:       basetypes.EdgeMemberOf,
 			SourceFile: em.FilePath,
@@ -46,7 +45,7 @@ func (h *GoHandler) emitGoClosureNodes(ownerID string, ownerName string, ownerSt
 		if isGoroutineSpawnedClosure(n) {
 			spawnsEdge := &basetypes.Edge{
 				From:       ownerID,
-				To:         closureID,
+				To:         node.ID,
 				Kind:       basetypes.EdgeSpawns,
 				SourceFile: em.FilePath,
 				Line:       startLine,
@@ -55,7 +54,7 @@ func (h *GoHandler) emitGoClosureNodes(ownerID string, ownerName string, ownerSt
 			}
 			em.AddEdgeObj(spawnsEdge)
 		}
-		h.emitGoClosureCaptures(closureID, n, src, em, imports)
+		h.emitGoClosureCaptures(node.ID, n, src, em, imports)
 		return false
 	})
 }

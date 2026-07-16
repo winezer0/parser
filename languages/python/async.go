@@ -37,7 +37,7 @@ func (h *PyHandler) emitPyAsyncSpawns(
 			line := int(n.StartPoint().Row) + 1
 			toNode := basetypes.ToNode{
 				NodeKind: basetypes.KindType, Name: target,
-				Source: basetypes.SourceExt, Language: basetypes.LanguagePython, IsResolved: true,
+				Source: basetypes.SourceUnknown, Language: basetypes.LanguagePython, IsResolved: false,
 			}
 			edge := basetypes.MakeEdge(ownerID, toNode, basetypes.EdgeSpawns, filePath, line)
 			edge.Origin = basetypes.OriginASTInferred
@@ -51,14 +51,14 @@ func (h *PyHandler) emitPyAsyncSpawns(
 			target := pyCallTargetName(n, src)
 			if target != "" {
 				line := int(n.StartPoint().Row) + 1
-				toNode := basetypes.ToNode{
-					NodeKind: basetypes.KindType, Name: target,
-					Source: basetypes.SourceExt, Language: basetypes.LanguagePython, IsResolved: true,
-				}
-					edge := basetypes.MakeEdge(ownerID, toNode, basetypes.EdgeSpawns, filePath, line)
-					edge.Origin = basetypes.OriginASTInferred
-					edge.Meta = map[string]any{basetypes.MetaMode: "async", basetypes.MetaTarget: target}
-					result.AddEdge(edge)
+			toNode := basetypes.ToNode{
+				NodeKind: basetypes.KindType, Name: target,
+				Source: basetypes.SourceUnknown, Language: basetypes.LanguagePython, IsResolved: false,
+			}
+				edge := basetypes.MakeEdge(ownerID, toNode, basetypes.EdgeSpawns, filePath, line)
+				edge.Origin = basetypes.OriginASTInferred
+				edge.Meta = map[string]any{basetypes.MetaMode: "async", basetypes.MetaTarget: target}
+				result.AddEdge(edge)
 				}
 			}
 			return true

@@ -50,11 +50,10 @@ func (h *PyHandler) emitPyFlaskRoutes(events []flaskRouteEvent, em *basetypes.No
 		canonical, paramNames := basetypes.NormalizeRoutePath(e.path)
 		contractID := basetypes.BuildContractID("http", "ANY", canonical)
 
-		routeID := basetypes.ToNode{NodeKind: basetypes.KindEvent, Language: "flask", Name: canonical, IsResolved: true}.ToNodeID()
-		if _, ok := seen[routeID]; ok {
+		if _, ok := seen[canonical]; ok {
 			continue
 		}
-		seen[routeID] = struct{}{}
+		seen[canonical] = struct{}{}
 		meta := map[string]any{
 			basetypes.MetaEventKind:  "route",
 			basetypes.MetaPath:       canonical,
@@ -65,7 +64,6 @@ func (h *PyHandler) emitPyFlaskRoutes(events []flaskRouteEvent, em *basetypes.No
 			meta[basetypes.MetaPathParams] = paramNames
 		}
 		routeNode := &basetypes.Node{
-			ID:        routeID,
 			Kind:      basetypes.KindEvent,
 			Name:      canonical,
 			FilePath:  em.FilePath,
@@ -74,6 +72,7 @@ func (h *PyHandler) emitPyFlaskRoutes(events []flaskRouteEvent, em *basetypes.No
 			EndLine:   e.line,
 			Meta:      meta,
 		}
+		routeNode.InitID()
 		em.AddNodeObj(routeNode)
 		edge := &basetypes.Edge{
 			From:       em.FileID,
