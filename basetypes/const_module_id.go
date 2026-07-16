@@ -2,6 +2,20 @@
 
 import "strings"
 
+// 标准库模块路径及分类常量
+const (
+	// ModulePathStdlib Go 标准库模块统一路径标识
+	ModulePathStdlib = "stdlib"
+	// ModuleKindStdlib 标准库模块类型标签(Meta["module_kind"])
+	ModuleKindStdlib = "stdlib"
+	// ModuleKindMain 主模块类型标签
+	ModuleKindMain = "main"
+	// ModuleKindModuleCache 外部缓存模块类型标签
+	ModuleKindModuleCache = "module_cache"
+	// ModuleKindUnknown 未知模块类型标签
+	ModuleKindUnknown = "unknown"
+)
+
 // MakeEcoModuleNodeID 生成模块节点的标准唯一标识，使用 ToNode 统一编码格式
 // 标识中会包含版本信息，例如不同仓库分别依赖 lodash@3 与 lodash@4 时，
 // 会生成两个独立节点，便于后续开展版本差异相关查询分析。
