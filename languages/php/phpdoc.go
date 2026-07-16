@@ -149,12 +149,12 @@ func (h *PhpHandler) emitPHPDocCallableTypeEdges(node *sitter.Node, src []byte, 
 		if p.typ == "" {
 			continue
 		}
-		toNode := basetypes.MakeToNodeSymbol(p.typ, basetypes.LanguagePHP, basetypes.KindType)
+		toNode := basetypes.ToNode{Name: p.typ, Language: basetypes.LanguagePHP, NodeKind: basetypes.KindType, IsResolved: false}
 		edge := basetypes.MakeEdge(ownerID, toNode, basetypes.EdgeTypedAs, filePath, line)
 		result.AddEdge(edge)
 	}
 	if pinfo.returnType != "" {
-		toNode := basetypes.MakeToNodeSymbol(pinfo.returnType, basetypes.LanguagePHP, basetypes.KindType)
+		toNode := basetypes.ToNode{Name: pinfo.returnType, Language: basetypes.LanguagePHP, NodeKind: basetypes.KindType, IsResolved: false}
 		edge := basetypes.MakeEdge(ownerID, toNode, basetypes.EdgeReferences, filePath, line)
 		result.AddEdge(edge)
 	}
@@ -169,7 +169,7 @@ func (h *PhpHandler) emitPHPDocPropertyTypeEdge(node *sitter.Node, src []byte, f
 	}
 	pinfo := parsePHPDoc(doc)
 	if pinfo.varType != "" {
-		toNode := basetypes.MakeToNodeSymbol(pinfo.varType, basetypes.LanguagePHP, basetypes.KindType)
+		toNode := basetypes.ToNode{Name: pinfo.varType, Language: basetypes.LanguagePHP, NodeKind: basetypes.KindType, IsResolved: false}
 		edge := basetypes.MakeEdge(ownerID, toNode, basetypes.EdgeTypedAs, filePath, startLine+1)
 		result.AddEdge(edge)
 	}

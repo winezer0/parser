@@ -20,21 +20,21 @@ func (w *cFlowWalker) exprSources(node *sitter.Node) []string {
 	case "call_expression":
 		callee := cCallTargetName(node, w.src)
 		if callee != "" {
-			return []string{basetypes.MakeToNodeCALL(callee).ToNodeID()}
+			return []string{basetypes.ToNode{NodeKind: basetypes.KindFunction, Name: callee, IsResolved: false}.ToNodeID()}
 		}
 	case "number_literal":
-		return []string{basetypes.MakeToNodeLITERAL(strings.TrimSpace(node.Content(w.src))).ToNodeID()}
+		return []string{basetypes.ToNode{Name: strings.TrimSpace(node.Content(w.src)), IsResolved: false}.ToNodeID()}
 	case "string_literal":
 		text := node.Content(w.src)
-		return []string{basetypes.MakeToNodeLITERAL(text).ToNodeID()}
+		return []string{basetypes.ToNode{Name: text, IsResolved: false}.ToNodeID()}
 	case "char_literal":
-		return []string{basetypes.MakeToNodeLITERAL(strings.TrimSpace(node.Content(w.src))).ToNodeID()}
+		return []string{basetypes.ToNode{Name: strings.TrimSpace(node.Content(w.src)), IsResolved: false}.ToNodeID()}
 	case "true":
-		return []string{basetypes.MakeToNodeLITERAL("true").ToNodeID()}
+		return []string{basetypes.ToNode{Name: "true", IsResolved: false}.ToNodeID()}
 	case "false":
-		return []string{basetypes.MakeToNodeLITERAL("false").ToNodeID()}
+		return []string{basetypes.ToNode{Name: "false", IsResolved: false}.ToNodeID()}
 	case "null":
-		return []string{basetypes.MakeToNodeLITERAL("null").ToNodeID()}
+		return []string{basetypes.ToNode{Name: "null", IsResolved: false}.ToNodeID()}
 	case "parenthesized_expression":
 		if node.NamedChildCount() > 0 {
 			return w.exprSources(node.NamedChild(0))
@@ -127,7 +127,7 @@ func cCastValue(node *sitter.Node) *sitter.Node {
 }
 
 func (w *cFlowWalker) ensureCLocalNode(name string, line, col int) string {
-	id := basetypes.MakeToNodeLOCAL(name, line, w.filePath).ToNodeID()
+	id := basetypes.ToNode{NodeKind: basetypes.KindLocal, Name: name, StartLine: line, FilePath: w.filePath, IsResolved: false}.ToNodeID()
 	if _, ok := w.emittedLocals[id]; ok {
 		return id
 	}

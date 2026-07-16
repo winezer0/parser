@@ -189,7 +189,14 @@ func (h *CHandler) emitInclude(m prequery.QueryResult, em *basetypes.NodeEmitter
 	}
 	includePath := strings.Trim(strings.Trim(raw, `"`), "<>")
 	line := pathCap.StartLine + 1
-	importID := basetypes.BuildNodeID(em.FilePath, line, pathCap.StartCol, basetypes.KindImport, includePath, "", "", nil)
+	importID := basetypes.ToNode{
+		FilePath:   em.FilePath,
+		Name:       includePath,
+		NodeKind:   basetypes.KindImport,
+		StartLine:  line,
+		StartCol:   pathCap.StartCol,
+		IsResolved: true,
+	}.ToNodeID()
 
 	node := &basetypes.Node{
 		ID: importID, Kind: basetypes.KindImport, Name: includePath,
@@ -203,7 +210,7 @@ func (h *CHandler) emitInclude(m prequery.QueryResult, em *basetypes.NodeEmitter
 	edge1 := basetypes.MakeEdge(em.FileID, toNode1, basetypes.EdgeContains, em.FilePath, line)
 	em.AddEdgeObj(edge1)
 
-	toNode2 := basetypes.MakeToNodeImport(includePath, basetypes.LanguageC, importType)
+	toNode2 := basetypes.ToNode{NodeKind: basetypes.KindImport, PkgName: includePath, Name: includePath, ImportType: importType, Language: basetypes.LanguageC, IsResolved: false}
 	edge2 := basetypes.MakeEdge(em.FileID, toNode2, basetypes.EdgeImports, em.FilePath, line)
 	edge2.Meta = map[string]any{basetypes.MetaIncludeKind: importType}
 	em.AddEdgeObj(edge2)

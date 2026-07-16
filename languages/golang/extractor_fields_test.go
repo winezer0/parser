@@ -38,7 +38,15 @@ const MaxRetries = 3
 		byID[n.ID] = n
 	}
 
-	hello := byID[basetypes.BuildNodeID("main.go", 5, 0, basetypes.KindFunction, "Hello", "main", "", nil)]
+	hello := byID[basetypes.ToNode{
+		FilePath:   "main.go",
+		Name:       "Hello",
+		NodeKind:   basetypes.KindFunction,
+		StartLine:  5,
+		StartCol:   0,
+		PkgName:    "main",
+		IsResolved: true,
+	}.ToNodeID()]
 	if hello == nil {
 		t.Fatal("expected Hello node")
 	}
@@ -52,7 +60,15 @@ const MaxRetries = 3
 		t.Errorf("expected visibility 'public', got %v", hello.Meta[basetypes.MetaVisibility])
 	}
 
-	server := byID[basetypes.BuildNodeID("main.go", 11, 0, basetypes.KindType, "Server", "main", "", nil)]
+	server := byID[basetypes.ToNode{
+		FilePath:   "main.go",
+		Name:       "Server",
+		NodeKind:   basetypes.KindType,
+		StartLine:  11,
+		StartCol:   0,
+		PkgName:    "main",
+		IsResolved: true,
+	}.ToNodeID()]
 	if server == nil {
 		t.Fatal("expected Server node")
 	}
@@ -60,7 +76,15 @@ const MaxRetries = 3
 		t.Errorf("expected visibility 'public', got %v", server.Meta[basetypes.MetaVisibility])
 	}
 
-	mr := byID[basetypes.BuildNodeID("main.go", 17, 0, basetypes.KindConstant, "MaxRetries", "main", "", nil)]
+	mr := byID[basetypes.ToNode{
+		FilePath:   "main.go",
+		Name:       "MaxRetries",
+		NodeKind:   basetypes.KindConstant,
+		StartLine:  17,
+		StartCol:   0,
+		PkgName:    "main",
+		IsResolved: true,
+	}.ToNodeID()]
 	if mr == nil {
 		t.Fatal("expected MaxRetries node")
 	}
@@ -95,7 +119,16 @@ type Base struct{}
 		byID[n.ID] = n
 	}
 
-	name := byID[basetypes.BuildNodeID("user.go", 6, 0, basetypes.KindField, "User.Name", "main", "User", nil)]
+	name := byID[basetypes.ToNode{
+		FilePath:   "user.go",
+		Name:       "User.Name",
+		NodeKind:   basetypes.KindField,
+		StartLine:  6,
+		StartCol:   0,
+		PkgName:    "main",
+		TypeName:   "User",
+		IsResolved: true,
+	}.ToNodeID()]
 	if name == nil {
 		t.Fatal("expected User.Name field")
 	}
@@ -106,7 +139,16 @@ type Base struct{}
 		t.Errorf("expected visibility 'public', got %v", name.Meta[basetypes.MetaVisibility])
 	}
 
-	age := byID[basetypes.BuildNodeID("user.go", 7, 0, basetypes.KindField, "User.age", "main", "User", nil)]
+	age := byID[basetypes.ToNode{
+		FilePath:   "user.go",
+		Name:       "User.age",
+		NodeKind:   basetypes.KindField,
+		StartLine:  7,
+		StartCol:   0,
+		PkgName:    "main",
+		TypeName:   "User",
+		IsResolved: true,
+	}.ToNodeID()]
 	if age == nil {
 		t.Fatal("expected User.age field")
 	}
@@ -115,22 +157,59 @@ type Base struct{}
 	}
 
 	// 嵌入指针字段
-	base := byID[basetypes.BuildNodeID("user.go", 8, 0, basetypes.KindField, "User.Base", "main", "User", nil)]
+	base := byID[basetypes.ToNode{
+		FilePath:   "user.go",
+		Name:       "User.Base",
+		NodeKind:   basetypes.KindField,
+		StartLine:  8,
+		StartCol:   0,
+		PkgName:    "main",
+		TypeName:   "User",
+		IsResolved: true,
+	}.ToNodeID()]
 	if base == nil {
 		t.Error("expected User.Base embedded field")
 	}
 
 	// 限定名嵌入字段
-	emb := byID[basetypes.BuildNodeID("user.go", 9, 0, basetypes.KindField, "User.Embedded", "main", "User", nil)]
+	emb := byID[basetypes.ToNode{
+		FilePath:   "user.go",
+		Name:       "User.Embedded",
+		NodeKind:   basetypes.KindField,
+		StartLine:  9,
+		StartCol:   0,
+		PkgName:    "main",
+		TypeName:   "User",
+		IsResolved: true,
+	}.ToNodeID()]
 	if emb == nil {
 		t.Error("expected User.Embedded embedded field")
 	}
 
 	// MemberOf 边应连接字段 → 所有者类型
 	memberOf := edgesOfKind(result.Edges, basetypes.EdgeMemberOf)
+	nameNodeID := basetypes.ToNode{
+		FilePath:   "user.go",
+		Name:       "User.Name",
+		NodeKind:   basetypes.KindField,
+		StartLine:  6,
+		StartCol:   0,
+		PkgName:    "main",
+		TypeName:   "User",
+		IsResolved: true,
+	}.ToNodeID()
+	userNodeID := basetypes.ToNode{
+		FilePath:   "user.go",
+		Name:       "User",
+		NodeKind:   basetypes.KindType,
+		StartLine:  4,
+		StartCol:   0,
+		PkgName:    "main",
+		IsResolved: true,
+	}.ToNodeID()
 	hasNameToUser := false
 	for _, edge := range memberOf {
-		if string(edge.From) == basetypes.BuildNodeID("user.go", 6, 0, basetypes.KindField, "User.Name", "main", "User", nil) && string(edge.To) == basetypes.BuildNodeID("user.go", 4, 0, basetypes.KindType, "User", "main", "", nil) {
+		if string(edge.From) == nameNodeID && string(edge.To) == userNodeID {
 			hasNameToUser = true
 		}
 	}

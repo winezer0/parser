@@ -113,7 +113,7 @@ func MineTemplateHandlers(src []byte, filePath, componentID, lang string, result
 			continue
 		}
 		seen[handler] = true
-		toNode := basetypes.MakeToNodeUNRESOLVED(handler)
+		toNode := basetypes.ToNode{NodeKind: basetypes.KindFunction, Name: handler, IsResolved: false}
 		origin := basetypes.OriginTextMatched
 		if id, ok := funcByName[handler]; ok {
 			toNode = basetypes.ToNode{ID: id, IsResolved: true}

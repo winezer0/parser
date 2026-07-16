@@ -34,7 +34,15 @@ func (h *CppHandler) addFieldFromNode(node *sitter.Node, src []byte, filePath, c
 		if name == "" {
 			continue
 		}
-		id := basetypes.BuildNodeID(filePath, int(child.StartPoint().Row)+1, int(child.StartPoint().Column), basetypes.KindField, name, "", className, nil)
+		id := basetypes.ToNode{
+			FilePath:   filePath,
+			Name:       name,
+			NodeKind:   basetypes.KindField,
+			StartLine:  int(child.StartPoint().Row) + 1,
+			StartCol:   int(child.StartPoint().Column),
+			TypeName:   className,
+			IsResolved: true,
+		}.ToNodeID()
 		if seen[id] {
 			continue
 		}

@@ -129,7 +129,7 @@ func isVowelByte(b byte) bool {
 }
 
 func ormTableNodeID(tableName string) string {
-	return basetypes.MakeToNodeDB(tableName, "orm").ToNodeID()
+	return 	basetypes.ToNode{NodeKind: basetypes.KindTable, Name: tableName, PkgName: "orm", IsResolved: true}.ToNodeID()
 }
 
 func ormTableNodeAlreadyEmitted(result *basetypes.ExtractionResult, id string) bool {

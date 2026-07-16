@@ -40,12 +40,12 @@ func (w *csFlowWalker) exprSources(node *sitter.Node) []string {
 	case "invocation_expression":
 		callee := csCallTarget(node, w.src)
 		if callee.Name != "" {
-			return []string{basetypes.MakeToNodeCALL(callee.Name).ToNodeID()}
+			return []string{basetypes.ToNode{NodeKind: basetypes.KindFunction, Name: callee.Name, IsResolved: false}.ToNodeID()}
 		}
 	case "object_creation_expression":
 		typeNode := node.ChildByFieldName("type")
 		if typeNode != nil {
-			return []string{basetypes.MakeToNodeNEW(normalizeCSharpTypeName(typeNode.Content(w.src))).ToNodeID()}
+			return []string{basetypes.ToNode{NodeKind: basetypes.KindType, Name: normalizeCSharpTypeName(typeNode.Content(w.src)), TypeName: normalizeCSharpTypeName(typeNode.Content(w.src)), IsResolved: false}.ToNodeID()}
 		}
 	case "element_access_expression":
 		expr := node.ChildByFieldName("expression")
@@ -93,11 +93,11 @@ func (w *csFlowWalker) exprSources(node *sitter.Node) []string {
 		}
 		return dedupeStrings(sources)
 	case "integer_literal", "real_literal", "string_literal", "character_literal":
-		return []string{basetypes.MakeToNodeLITERAL(strings.TrimSpace(node.Content(w.src))).ToNodeID()}
+		return []string{basetypes.ToNode{Name: strings.TrimSpace(node.Content(w.src)), IsResolved: false}.ToNodeID()}
 	case "boolean_literal":
-		return []string{basetypes.MakeToNodeLITERAL(strings.TrimSpace(node.Content(w.src))).ToNodeID()}
+		return []string{basetypes.ToNode{Name: strings.TrimSpace(node.Content(w.src)), IsResolved: false}.ToNodeID()}
 	case "null_literal":
-		return []string{basetypes.MakeToNodeLITERAL("null").ToNodeID()}
+		return []string{basetypes.ToNode{Name: "null", IsResolved: false}.ToNodeID()}
 	case "predefined_type":
 		return nil
 	}
@@ -286,7 +286,7 @@ func (w *csFlowWalker) emitValueFlow(fromID, toID string, line int) {
 }
 
 func csLocalNodeID(name string, line int, filePath string) string {
-	return basetypes.MakeToNodeLOCAL(name, line, filePath).ToNodeID()
+	return basetypes.ToNode{NodeKind: basetypes.KindLocal, Name: name, StartLine: line, FilePath: filePath, IsResolved: false}.ToNodeID()
 }
 
 func (w *csFlowWalker) handleReturnsToExpr(node *sitter.Node, localID string, line int) {

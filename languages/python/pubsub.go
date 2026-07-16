@@ -112,7 +112,7 @@ func (h *PyHandler) detectPyPubsubCall(
 	if topic == "" {
 		return
 	}
-	eventID := basetypes.MakeToNodeEVENT("pubsub", topic).ToString()
+	eventID := basetypes.ToNode{NodeKind: basetypes.KindEvent, Language: "pubsub", Name: topic, IsResolved: true}.ToString()
 	node := &basetypes.Node{
 		ID: eventID, Kind: basetypes.KindEvent, Name: topic,
 		FilePath: filePath, StartLine: line, EndLine: line,

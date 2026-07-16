@@ -50,7 +50,17 @@ func (h *TSHandler) walkClassMembers(classNode *sitter.Node, src []byte, classID
 				v := int(params.NamedChildCount())
 				ac = &v
 			}
-			methodID := basetypes.BuildNodeID(filePath, int(methodNode.StartPoint().Row)+1, int(methodNode.StartPoint().Column), basetypes.KindMethod, nameNode.Content(src), em.PkgName, className, ac)
+			methodID := basetypes.ToNode{
+			FilePath:   filePath,
+			Name:       nameNode.Content(src),
+			NodeKind:   basetypes.KindMethod,
+			StartLine:  int(methodNode.StartPoint().Row) + 1,
+			StartCol:   int(methodNode.StartPoint().Column),
+			PkgName:    em.PkgName,
+			TypeName:   className,
+			ArgCount:   ac,
+			IsResolved: true,
+		}.ToNodeID()
 			h.emitDispatchFromDecorator(n, src, methodID, filePath, result)
 		case "method_definition":
 			nameNode := n.ChildByFieldName("name")
@@ -152,7 +162,7 @@ func (h *TSHandler) emitInjectFromDecorator(dec *sitter.Node, src []byte, classI
 		return
 	}
 	seenInject[tok] = struct{}{}
-	toNode := basetypes.MakeToNodeSymbol(tok, basetypes.LanguageTypeScript, basetypes.KindType)
+	toNode := basetypes.ToNode{Name: tok, Language: basetypes.LanguageTypeScript, NodeKind: basetypes.KindType, IsResolved: false}
 	edge := basetypes.MakeEdge(classID, toNode, basetypes.EdgeConsumes, filePath, int(dec.StartPoint().Row)+1)
 	edge.Meta = map[string]any{basetypes.MetaDIToken: tok, basetypes.MetaVia: "@Inject"}
 	result.AddEdge(edge)
@@ -194,7 +204,7 @@ func (h *TSHandler) emitProvidersFromObject(config *sitter.Node, src []byte, cla
 			continue
 		}
 		if concrete := objectFieldIdentifier(entry, src, "useClass"); concrete != "" {
-			toNode := basetypes.MakeToNodeSymbol(concrete, basetypes.LanguageTypeScript, basetypes.KindType)
+			toNode := basetypes.ToNode{Name: concrete, Language: basetypes.LanguageTypeScript, NodeKind: basetypes.KindType, IsResolved: false}
 			edge := basetypes.MakeEdge(classID, toNode, basetypes.EdgeProvides, filePath, int(entry.StartPoint().Row)+1)
 			edge.Meta = map[string]any{basetypes.MetaProvidesFor: abstract, basetypes.MetaBinding: "useClass", basetypes.MetaOrigin: originTag}
 			result.AddEdge(edge)
@@ -205,7 +215,7 @@ func (h *TSHandler) emitProvidersFromObject(config *sitter.Node, src []byte, cla
 			if objectFieldValue(entry, src, variant) == nil {
 				continue
 			}
-			toNode := basetypes.MakeToNodeSymbol(abstract, basetypes.LanguageTypeScript, basetypes.KindType)
+			toNode := basetypes.ToNode{Name: abstract, Language: basetypes.LanguageTypeScript, NodeKind: basetypes.KindType, IsResolved: false}
 			edge := basetypes.MakeEdge(classID, toNode, basetypes.EdgeProvides, filePath, int(entry.StartPoint().Row)+1)
 			edge.Meta = map[string]any{basetypes.MetaDIToken: abstract, basetypes.MetaBinding: variant, basetypes.MetaOrigin: originTag}
 			result.AddEdge(edge)
@@ -241,7 +251,7 @@ func (h *TSHandler) emitDispatchFromDecorator(dec *sitter.Node, src []byte, meth
 			continue
 		}
 		argClass := arg.Content(src)
-		toNode := basetypes.MakeToNodeMember("*", entryMethod, basetypes.LanguageTypeScript)
+		toNode := basetypes.ToNode{TypeName: "*", Method: entryMethod, Language: basetypes.LanguageTypeScript, NodeKind: basetypes.KindMethod, IsResolved: false}
 		toNode.ArgCount = argCount
 		edge := basetypes.MakeEdge(methodID, toNode, basetypes.EdgeCalls, filePath, int(dec.StartPoint().Row)+1)
 		edge.Meta = map[string]any{basetypes.MetaReceiverType: argClass, basetypes.MetaDispatchDecorator: decoratorName}

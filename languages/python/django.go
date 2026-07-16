@@ -56,7 +56,7 @@ func (h *PyHandler) emitPyDjangoRoutes(events []djangoRouteEvent, em *basetypes.
 		canonical, paramNames := basetypes.NormalizeRoutePath(e.pattern)
 		contractID := basetypes.BuildContractID("http", "ANY", canonical)
 
-		routeID := basetypes.MakeToNodeEVENT("django", canonical).ToNodeID()
+		routeID := basetypes.ToNode{NodeKind: basetypes.KindEvent, Language: "django", Name: canonical, IsResolved: true}.ToNodeID()
 		if _, ok := seen[routeID]; ok {
 			continue
 		}

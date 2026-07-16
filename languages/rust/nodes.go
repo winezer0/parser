@@ -1,4 +1,4 @@
-﻿package rust
+package rust
 
 import (
 	"strings"
@@ -101,7 +101,17 @@ func (h *RustHandler) emitTrait(m prequery.QueryResult, em *basetypes.NodeEmitte
 			continue
 		}
 		ac := rustArgCount(child)
-		methodID := basetypes.BuildNodeID(em.FilePath, int(child.StartPoint().Row)+1, int(child.StartPoint().Column), basetypes.KindMethod, methodName, em.PkgName, name, ac)
+		methodID := basetypes.ToNode{
+			FilePath:   em.FilePath,
+			Name:       methodName,
+			NodeKind:   basetypes.KindMethod,
+			StartLine:  int(child.StartPoint().Row) + 1,
+			StartCol:   int(child.StartPoint().Column),
+			PkgName:    em.PkgName,
+			TypeName:   name,
+			ArgCount:   ac,
+			IsResolved: true,
+		}.ToNodeID()
 		if !em.TryAddID(methodID) {
 			continue
 		}
@@ -132,7 +142,7 @@ func (h *RustHandler) emitImpl(m prequery.QueryResult, em *basetypes.NodeEmitter
 		traitName = normalizeRustTypeName(traitCap.Text)
 	}
 	if traitName != "" && ownerID != "" {
-		em.AddEdge(ownerID, basetypes.MakeToNodeSymbol(traitName, basetypes.LanguageRust, basetypes.KindInterface), basetypes.EdgeImplements, def.StartLine+1)
+		em.AddEdge(ownerID, basetypes.ToNode{Name: traitName, Language: basetypes.LanguageRust, NodeKind: basetypes.KindInterface, IsResolved: false}, basetypes.EdgeImplements, def.StartLine+1)
 	}
 	implBody := def.Node.ChildByFieldName("body")
 	if implBody == nil {
@@ -155,7 +165,17 @@ func (h *RustHandler) emitImpl(m prequery.QueryResult, em *basetypes.NodeEmitter
 			continue
 		}
 		ac := rustArgCount(child)
-		methodID := basetypes.BuildNodeID(em.FilePath, int(child.StartPoint().Row)+1, int(child.StartPoint().Column), basetypes.KindMethod, name, em.PkgName, typeName, ac)
+		methodID := basetypes.ToNode{
+			FilePath:   em.FilePath,
+			Name:       name,
+			NodeKind:   basetypes.KindMethod,
+			StartLine:  int(child.StartPoint().Row) + 1,
+			StartCol:   int(child.StartPoint().Column),
+			PkgName:    em.PkgName,
+			TypeName:   typeName,
+			ArgCount:   ac,
+			IsResolved: true,
+		}.ToNodeID()
 		if !em.TryAddID(methodID) {
 			continue
 		}
@@ -193,8 +213,25 @@ func (h *RustHandler) emitVariant(m prequery.QueryResult, em *basetypes.NodeEmit
 	if enumName == "" {
 		return
 	}
-	variantID := basetypes.BuildNodeID(em.FilePath, def.StartLine+1, def.StartCol, basetypes.KindEnumMember, name, em.PkgName, enumName, nil)
-	enumID := basetypes.BuildNodeID(em.FilePath, int(enumNode.StartPoint().Row)+1, int(enumNode.StartPoint().Column), basetypes.KindType, enumName, em.PkgName, "", nil)
+	variantID := basetypes.ToNode{
+		FilePath:   em.FilePath,
+		Name:       name,
+		NodeKind:   basetypes.KindEnumMember,
+		StartLine:  def.StartLine + 1,
+		StartCol:   def.StartCol,
+		PkgName:    em.PkgName,
+		TypeName:   enumName,
+		IsResolved: true,
+	}.ToNodeID()
+	enumID := basetypes.ToNode{
+		FilePath:   em.FilePath,
+		Name:       enumName,
+		NodeKind:   basetypes.KindType,
+		StartLine:  int(enumNode.StartPoint().Row) + 1,
+		StartCol:   int(enumNode.StartPoint().Column),
+		PkgName:    em.PkgName,
+		IsResolved: true,
+	}.ToNodeID()
 	em.AddNode(basetypes.KindEnumMember, name, def.StartLine+1, def.StartCol, def.EndLine+1, def.EndCol, enumName, map[string]any{basetypes.MetaReceiver: enumName}, nil)
 	em.AddMemberOfEdge(variantID, enumID, def.StartLine+1)
 }
@@ -220,8 +257,25 @@ func (h *RustHandler) emitField(m prequery.QueryResult, em *basetypes.NodeEmitte
 	if structName == "" {
 		return
 	}
-	fieldID := basetypes.BuildNodeID(em.FilePath, def.StartLine+1, def.StartCol, basetypes.KindField, name, em.PkgName, structName, nil)
-	structID := basetypes.BuildNodeID(em.FilePath, int(structNode.StartPoint().Row)+1, int(structNode.StartPoint().Column), basetypes.KindType, structName, em.PkgName, "", nil)
+	fieldID := basetypes.ToNode{
+		FilePath:   em.FilePath,
+		Name:       name,
+		NodeKind:   basetypes.KindField,
+		StartLine:  def.StartLine + 1,
+		StartCol:   def.StartCol,
+		PkgName:    em.PkgName,
+		TypeName:   structName,
+		IsResolved: true,
+	}.ToNodeID()
+	structID := basetypes.ToNode{
+		FilePath:   em.FilePath,
+		Name:       structName,
+		NodeKind:   basetypes.KindType,
+		StartLine:  int(structNode.StartPoint().Row) + 1,
+		StartCol:   int(structNode.StartPoint().Column),
+		PkgName:    em.PkgName,
+		IsResolved: true,
+	}.ToNodeID()
 	meta := map[string]any{basetypes.MetaReceiver: structName}
 	if typeNode := def.Node.ChildByFieldName("type"); typeNode != nil {
 		if typeName := normalizeRustTypeName(typeNode.Content(src)); typeName != "" {
@@ -310,7 +364,15 @@ func (h *RustHandler) emitUse(m prequery.QueryResult, em *basetypes.NodeEmitter,
 		aliases[info.alias] = normalizeRustTypeName(info.path)
 	}
 	line := def.StartLine + 1
-	importID := basetypes.BuildNodeID(em.FilePath, line, def.StartCol, basetypes.KindImport, info.path, em.PkgName, "", nil)
+	importID := basetypes.ToNode{
+		FilePath:   em.FilePath,
+		Name:       info.path,
+		NodeKind:   basetypes.KindImport,
+		StartLine:  line,
+		StartCol:   def.StartCol,
+		PkgName:    em.PkgName,
+		IsResolved: true,
+	}.ToNodeID()
 	meta := map[string]any{basetypes.MetaPath: info.path, basetypes.MetaIsExternal: info.isExternal}
 	if info.alias != "" {
 		meta["alias"] = info.alias
@@ -322,7 +384,7 @@ func (h *RustHandler) emitUse(m prequery.QueryResult, em *basetypes.NodeEmitter,
 	}
 	em.AddNodeObj(node)
 	em.AddEdge(em.FileID, basetypes.ToNode{ID: importID, IsResolved: true}, basetypes.EdgeContains, line)
-	toNode := basetypes.MakeToNodeIMPORTWithAlias(info.path, info.importedName, basetypes.ImportTypeModule, info.alias)
+	toNode := basetypes.ToNode{NodeKind: basetypes.KindImport, PkgName: info.path, Name: info.importedName, ImportType: basetypes.ImportTypeModule, Alias: info.alias, IsResolved: true}
 	edge := basetypes.MakeEdge(em.FileID, toNode, basetypes.EdgeImports, em.FilePath, line)
 	if info.alias != "" {
 		edge.Alias = info.alias

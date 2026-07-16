@@ -104,7 +104,7 @@ func (e *Extractor) extractByTags(
 		if callerID == em.FileID && isNearDefinition(c.name, c.line, em.Result) {
 			continue
 		}
-		em.AddCallUnresolved(callerID, basetypes.MakeToNodeUNRESOLVED(c.name), c.line)
+		em.AddCallUnresolved(callerID, basetypes.ToNode{NodeKind: basetypes.KindFunction, Name: c.name, IsResolved: false}, c.line)
 	}
 }
 
@@ -243,7 +243,17 @@ func emitDefinition(
 		endLine = nameCap.EndLine + 1
 	}
 
-		id := basetypes.BuildNodeID(em.FilePath, startLine, 0, kind, name, em.PkgName, "", nil)
+		id := basetypes.ToNode{
+		FilePath:   em.FilePath,
+		Name:       name,
+		NodeKind:   kind,
+		StartLine:  startLine,
+		StartCol:   0,
+		PkgName:    em.PkgName,
+		TypeName:   "",
+		ArgCount:   nil,
+		IsResolved: true,
+	}.ToNodeID()
 	if !em.TryAddID(id) {
 		return
 	}

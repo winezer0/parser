@@ -45,12 +45,12 @@ func (w *pyFlowWalker) handleAssignment(node *sitter.Node) {
 				line := int(left.StartPoint().Row) + 1
 				edge := &basetypes.Edge{
 					From: w.ownerID,
-					To:   basetypes.MakeToNodeFIELDWRITE(objText, attrText).ToNodeID(),
+					To:   basetypes.ToNode{NodeKind: basetypes.KindField, Name: attrText, TypeName: objText, IsResolved: false}.ToNodeID(),
 					Kind: basetypes.EdgeWrites, SourceFile: w.filePath, Line: line,
 				}
 				w.em.AddEdgeObj(edge)
 				for _, srcID := range w.exprSources(right) {
-					w.emitValueFlow(srcID, basetypes.MakeToNodeFIELDREAD(objText, attrText).ToNodeID(), line)
+					w.emitValueFlow(srcID, basetypes.ToNode{NodeKind: basetypes.KindField, Name: attrText, TypeName: objText, IsResolved: false}.ToNodeID(), line)
 				}
 			}
 		}
@@ -69,7 +69,7 @@ func (w *pyFlowWalker) handleCall(node *sitter.Node) {
 	if callee == "" {
 		return
 	}
-	calleeTo := basetypes.MakeToNodeCALL(callee).ToNodeID()
+	calleeTo := basetypes.ToNode{NodeKind: basetypes.KindFunction, Name: callee, IsResolved: false}.ToNodeID()
 	argList := node.ChildByFieldName("arguments")
 	if argList == nil {
 		return

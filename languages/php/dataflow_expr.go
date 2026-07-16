@@ -23,32 +23,32 @@ func (w *phpFlowWalker) exprSources(node *sitter.Node) []string {
 	case "function_call_expression":
 		callee := w.phpCallTargetName(node)
 		if callee != "" {
-			return []string{basetypes.MakeToNodeCALL(callee).ToNodeID()}
+			return []string{basetypes.ToNode{NodeKind: basetypes.KindFunction, Name: callee, IsResolved: false}.ToNodeID()}
 		}
 	case "member_call_expression":
 		callee := w.phpCallTargetName(node)
 		if callee != "" {
-			return []string{basetypes.MakeToNodeCALL(callee).ToNodeID()}
+			return []string{basetypes.ToNode{NodeKind: basetypes.KindFunction, Name: callee, IsResolved: false}.ToNodeID()}
 		}
 	case "scoped_call_expression":
 		callee := w.phpCallTargetName(node)
 		if callee != "" {
-			return []string{basetypes.MakeToNodeCALL(callee).ToNodeID()}
+			return []string{basetypes.ToNode{NodeKind: basetypes.KindFunction, Name: callee, IsResolved: false}.ToNodeID()}
 		}
 	case "object_creation_expression":
 		name := w.extractNewClassName(node)
 		if name != "" {
-			return []string{basetypes.MakeToNodeNEW(name).ToNodeID()}
+			return []string{basetypes.ToNode{NodeKind: basetypes.KindType, Name: name, TypeName: name, IsResolved: false}.ToNodeID()}
 		}
 	case "integer", "float":
-		return []string{basetypes.MakeToNodeLITERAL(strings.TrimSpace(node.Content(w.src))).ToNodeID()}
+		return []string{basetypes.ToNode{Name: strings.TrimSpace(node.Content(w.src)), IsResolved: false}.ToNodeID()}
 	case "string":
 		text := node.Content(w.src)
-		return []string{basetypes.MakeToNodeLITERAL(text).ToNodeID()}
+		return []string{basetypes.ToNode{Name: text, IsResolved: false}.ToNodeID()}
 	case "boolean":
-		return []string{basetypes.MakeToNodeLITERAL(strings.TrimSpace(node.Content(w.src))).ToNodeID()}
+		return []string{basetypes.ToNode{Name: strings.TrimSpace(node.Content(w.src)), IsResolved: false}.ToNodeID()}
 	case "null":
-		return []string{basetypes.MakeToNodeLITERAL("null").ToNodeID()}
+		return []string{basetypes.ToNode{Name: "null", IsResolved: false}.ToNodeID()}
 	case "parenthesized_expression":
 		if node.NamedChildCount() > 0 {
 			return w.exprSources(node.NamedChild(0))
@@ -170,7 +170,7 @@ func (w *phpFlowWalker) phpUnaryArg(node *sitter.Node) *sitter.Node {
 }
 
 func (w *phpFlowWalker) ensurePhpLocalNode(name string, line int) string {
-	id := basetypes.MakeToNodeLOCAL(name, line, w.filePath).ToNodeID()
+	id := basetypes.ToNode{NodeKind: basetypes.KindLocal, Name: name, StartLine: line, FilePath: w.filePath, IsResolved: false}.ToNodeID()
 	if _, ok := w.emittedLocals[id]; ok {
 		return id
 	}

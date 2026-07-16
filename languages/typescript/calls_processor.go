@@ -21,16 +21,14 @@ func (h *TSHandler) ProcessCalls(src []byte, em *basetypes.NodeEmitter, ctx *bas
 			continue
 		}
 		if c.isNew {
-			toNode := basetypes.MakeToNodeSymbol(c.name, basetypes.LanguageTypeScript, basetypes.KindType)
-			toNode.ArgCount = c.argCount
+			toNode := basetypes.ToNode{Name: c.name, Language: basetypes.LanguageTypeScript, NodeKind: basetypes.KindType, IsResolved: false, ArgCount: c.argCount}
 			edge := basetypes.MakeEdge(callerID, toNode, basetypes.EdgeCalls, em.FilePath, c.line)
 			edge.Meta = map[string]any{basetypes.MetaIsConstructor: true}
 			em.AddEdgeObj(edge)
 			continue
 		}
 		if !c.isMember {
-			toNode := basetypes.MakeToNodeSymbol(c.name, basetypes.LanguageTypeScript, basetypes.KindFunction)
-			toNode.ArgCount = c.argCount
+			toNode := basetypes.ToNode{Name: c.name, Language: basetypes.LanguageTypeScript, NodeKind: basetypes.KindFunction, IsResolved: false, ArgCount: c.argCount}
 			edge := basetypes.MakeEdge(callerID, toNode, basetypes.EdgeCalls, em.FilePath, c.line)
 			em.AddEdgeObj(edge)
 			continue
@@ -55,7 +53,7 @@ func (h *TSHandler) ProcessCalls(src []byte, em *basetypes.NodeEmitter, ctx *bas
 			em.AddEdgeObj(edge)
 			continue
 		}
-		toNode := basetypes.MakeToNodeMember("*", c.method, basetypes.LanguageTypeScript)
+		toNode := basetypes.ToNode{TypeName: "*", Method: c.method, Language: basetypes.LanguageTypeScript, NodeKind: basetypes.KindMethod, IsResolved: false}
 		toNode.ArgCount = c.argCount
 		edge := basetypes.MakeEdge(callerID, toNode, basetypes.EdgeCalls, em.FilePath, c.line)
 		if recvType, ok := hc.tenv[c.receiver]; ok {

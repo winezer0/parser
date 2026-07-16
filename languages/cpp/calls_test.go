@@ -58,7 +58,7 @@ func TestExtractUnresolvedCallEdgeArgCount(t *testing.T) {
 	}
 
 	for _, edge := range result.Edges {
-		if edge.Kind == basetypes.EdgeCalls && edge.From == findCppFuncNodeID(result, "run") && edge.To == basetypes.MakeToNodeUNRESOLVED("ping").ToNodeID() {
+		if edge.Kind == basetypes.EdgeCalls && edge.From == findCppFuncNodeID(result, "run") && edge.To == (basetypes.ToNode{NodeKind: basetypes.KindFunction, Name: "ping", IsResolved: false}.ToNodeID()) {
 			if edge.ArgCount == nil || *edge.ArgCount != 2 {
 				t.Fatalf("expected unresolved edge arg count 2, got %#v", edge.ArgCount)
 			}
@@ -305,7 +305,7 @@ void run() {
 
 	funcID := findCppFuncNodeID(result, "run")
 	for _, edge := range result.Edges {
-		if edge.Kind == basetypes.EdgeCalls && edge.From == funcID && edge.To == basetypes.MakeToNodeNEW("Foo").ToNodeID() {
+		if edge.Kind == basetypes.EdgeCalls && edge.From == funcID && edge.To == (basetypes.ToNode{NodeKind: basetypes.KindType, Name: "Foo", TypeName: "Foo", IsResolved: false}.ToNodeID()) {
 			if edge.ArgCount == nil || *edge.ArgCount != 2 {
 				t.Fatalf("expected new expression arg count 2, got %#v", edge.ArgCount)
 			}
@@ -340,7 +340,7 @@ void run() {
 		if edge.Kind != basetypes.EdgeCalls || edge.From != funcID {
 			continue
 		}
-		if edge.To == basetypes.MakeToNodeNEW("Foo").ToNodeID() {
+		if edge.To == (basetypes.ToNode{NodeKind: basetypes.KindType, Name: "Foo", TypeName: "Foo", IsResolved: false}.ToNodeID()) {
 			if edge.ArgCount != nil && *edge.ArgCount == 0 {
 				foundZeroArg = true
 			}

@@ -33,7 +33,7 @@ func (h *CppHandler) emitCppTemplateParams(declNode *sitter.Node, ownerID string
 				continue
 			}
 			line := int(param.StartPoint().Row) + 1
-			tn := basetypes.MakeToNodeTPARAM(filePath, "", paramName)
+			tn := basetypes.ToNode{NodeKind: basetypes.KindGenericParam, FilePath: filePath, TypeName: "", Name: paramName, IsResolved: true}
 			tn.StartLine = line
 			gpID := tn.ToNodeID()
 			paramNode := &basetypes.Node{
@@ -49,7 +49,7 @@ func (h *CppHandler) emitCppTemplateParams(declNode *sitter.Node, ownerID string
 
 			// typed_as 边：C++ 模板参数无统一约束语法（typename/class/concept 等），
 			// 统一兜底为 TypeNameAny，保证每个模板参数都有类型边
-			toNode2 := basetypes.MakeToNodeTYPE("", basetypes.TypeNameAny, "")
+			toNode2 := basetypes.ToNode{NodeKind: basetypes.KindType, Name: basetypes.TypeNameAny, Source: basetypes.SourceExt, Language: basetypes.LanguageCpp, IsResolved: true}
 			edge2 := basetypes.MakeEdge(gpID, toNode2, basetypes.EdgeTypedAs, filePath, line)
 			edge2.Origin = basetypes.OriginASTInferred
 			result.AddEdge(edge2)

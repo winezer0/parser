@@ -195,7 +195,17 @@ func (h *JavaHandler) ExtractNodes(src []byte, em *basetypes.NodeEmitter, ctx *b
 	}
 
 	for _, fm := range extractJavaFabricManagers(src, rnModules) {
-		id := basetypes.BuildNodeID(em.FilePath, fm.line, 0, basetypes.KindType, "fabric:"+fm.component, em.PkgName, "", nil)
+		id := basetypes.ToNode{
+			FilePath:   em.FilePath,
+			Name:       "fabric:" + fm.component,
+			NodeKind:   basetypes.KindType,
+			StartLine:  fm.line,
+			StartCol:   0,
+			PkgName:    em.PkgName,
+			TypeName:   "",
+			ArgCount:   nil,
+			IsResolved: true,
+		}.ToNodeID()
 		if !em.TryAddID(id) {
 			continue
 		}

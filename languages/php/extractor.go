@@ -114,13 +114,13 @@ func (h *PhpHandler) emitPhpCallEdges(result *basetypes.ExtractionResult, calls 
 		var toNode basetypes.ToNode
 		switch {
 		case c.isNew:
-			toNode = basetypes.MakeToNodeSymbol(c.name, basetypes.LanguagePHP, basetypes.KindType)
+			toNode = basetypes.ToNode{Name: c.name, Language: basetypes.LanguagePHP, NodeKind: basetypes.KindType, IsResolved: false}
 		case c.isStatic:
-			toNode = basetypes.MakeToNodeMember(c.receiver, c.name, basetypes.LanguagePHP)
+			toNode = basetypes.ToNode{TypeName: c.receiver, Method: c.name, Language: basetypes.LanguagePHP, NodeKind: basetypes.KindMethod, IsResolved: false}
 		case c.isMember:
-			toNode = basetypes.MakeToNodeMember("*", c.name, basetypes.LanguagePHP)
+			toNode = basetypes.ToNode{TypeName: "*", Method: c.name, Language: basetypes.LanguagePHP, NodeKind: basetypes.KindMethod, IsResolved: false}
 		default:
-			toNode = basetypes.MakeToNodeSymbol(c.name, basetypes.LanguagePHP, basetypes.KindFunction)
+			toNode = basetypes.ToNode{Name: c.name, Language: basetypes.LanguagePHP, NodeKind: basetypes.KindFunction, IsResolved: false}
 		}
 		toNode.ArgCount = c.argCount
 		edge := basetypes.MakeEdge(callerID, toNode, basetypes.EdgeCalls, filePath, c.line)

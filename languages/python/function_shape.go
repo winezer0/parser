@@ -36,7 +36,7 @@ func (h *PyHandler) emitPyParamNodes(ownerID string, paramList *sitter.Node, src
 		if name == "" || name == "self" || name == "cls" || name == "_" {
 			continue
 		}
-		paramID := basetypes.MakeToNodePARAM(name, 0, filePath, line).ToNodeID()
+		paramID := basetypes.ToNode{NodeKind: basetypes.KindParam, Name: name, PosIndex: 0, FilePath: filePath, StartLine: line, IsResolved: false}.ToNodeID()
 		meta := map[string]any{basetypes.MetaPosition: pos}
 		// variadic 标记：*args / **kwargs
 		if name == "*args" || name == "**kwargs" {
@@ -145,7 +145,10 @@ func (h *PyHandler) emitPyParamTypeEdge(paramID string, param *sitter.Node, src 
 		// 无类型注解或无法解析 → 兜底为 TypeNameAny
 		typeName = basetypes.TypeNameAny
 	}
-	toNode := basetypes.MakeToNodeTYPE("", typeName, "")
+	toNode := basetypes.ToNode{
+		NodeKind: basetypes.KindType, Name: typeName,
+		Source: basetypes.SourceExt, Language: basetypes.LanguagePython, IsResolved: true,
+	}
 	edge := basetypes.MakeEdge(paramID, toNode, basetypes.EdgeTypedAs, filePath, line)
 	edge.Origin = basetypes.OriginASTInferred
 	result.AddEdge(edge)
@@ -174,7 +177,10 @@ func (h *PyHandler) emitPyReturnEdges(ownerID, returnType, filePath string, line
 		if rt == "" {
 			return
 		}
-		toNode := basetypes.MakeToNodeTYPE("", rt, "")
+		toNode := basetypes.ToNode{
+			NodeKind: basetypes.KindType, Name: rt,
+			Source: basetypes.SourceExt, Language: basetypes.LanguagePython, IsResolved: true,
+		}
 		edge := basetypes.MakeEdge(ownerID, toNode, basetypes.EdgeReturns, filePath, line)
 		edge.Origin = basetypes.OriginASTInferred
 		result.AddEdge(edge)
@@ -185,7 +191,10 @@ func (h *PyHandler) emitPyReturnEdges(ownerID, returnType, filePath string, line
 		if rt == "" {
 			continue
 		}
-		toNode := basetypes.MakeToNodeTYPE("", rt, "")
+		toNode := basetypes.ToNode{
+			NodeKind: basetypes.KindType, Name: rt,
+			Source: basetypes.SourceExt, Language: basetypes.LanguagePython, IsResolved: true,
+		}
 		edge := basetypes.MakeEdge(ownerID, toNode, basetypes.EdgeReturns, filePath, line)
 		edge.Origin = basetypes.OriginASTInferred
 		edge.Meta = map[string]any{basetypes.MetaPosition: i}
@@ -215,7 +224,7 @@ func (h *PyHandler) emitPyGenericParamNodes(ownerID string, funcNode *sitter.Nod
 		if name == "" {
 			continue
 		}
-		tn := basetypes.MakeToNodeTPARAM(filePath, "", name)
+		tn := basetypes.ToNode{NodeKind: basetypes.KindGenericParam, FilePath: filePath, TypeName: "", Name: name, IsResolved: true}
 		tn.StartLine = line
 		gpID := tn.ToNodeID()
 		node := &basetypes.Node{
@@ -231,7 +240,10 @@ func (h *PyHandler) emitPyGenericParamNodes(ownerID string, funcNode *sitter.Nod
 		result.AddEdge(edge)
 		// typed_as 边：Python 泛型参数无显式约束语法（PEP-695 仅声明名称），
 		// 统一兜底为 TypeNameAny，保证每个泛型参数都有类型边
-		toNodeGP := basetypes.MakeToNodeTYPE("", basetypes.TypeNameAny, "")
+		toNodeGP := basetypes.ToNode{
+			NodeKind: basetypes.KindType, Name: basetypes.TypeNameAny,
+			Source: basetypes.SourceExt, Language: basetypes.LanguagePython, IsResolved: true,
+		}
 		edgeGP := basetypes.MakeEdge(gpID, toNodeGP, basetypes.EdgeTypedAs, filePath, line)
 		edgeGP.Origin = basetypes.OriginASTInferred
 		result.AddEdge(edgeGP)

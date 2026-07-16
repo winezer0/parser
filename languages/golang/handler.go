@@ -181,7 +181,7 @@ func (h *GoHandler) emitGoValueIdents(valueIdents []goDeferredValueIdent, funcRa
 		if callerID == "" {
 			callerID = filePath
 		}
-		toNode := basetypes.MakeToNodeFUNC("", v.name, "")
+		toNode := basetypes.ToNode{NodeKind: basetypes.KindFunction, Name: v.name, Source: basetypes.SourceExt, Language: basetypes.LanguageGo, IsResolved: true}
 		for _, n := range em.Result.Nodes {
 			if n.Kind == basetypes.KindFunction && n.Name == v.name && n.FilePath == filePath {
 				toNode = basetypes.ToNode{ID: n.ID, IsResolved: true}

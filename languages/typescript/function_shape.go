@@ -117,7 +117,7 @@ func (h *TSHandler) emitTSParamNodes(ownerID string, params *sitter.Node, src []
 		}
 		edgeTypedAs := &basetypes.Edge{
 			From:       paramID,
-			To:         basetypes.MakeToNodeUNRESOLVED(typedTarget).ToNodeID(),
+			To:         (basetypes.ToNode{NodeKind: basetypes.KindFunction, Name: typedTarget, IsResolved: false}).ToNodeID(),
 			Kind:       basetypes.EdgeTypedAs,
 			SourceFile: filePath,
 			Line:       startLine,
@@ -141,7 +141,7 @@ func (h *TSHandler) emitTSReturnEdges(ownerID, returnText, filePath string, line
 		}
 		edgeReturns := &basetypes.Edge{
 			From:       ownerID,
-			To:         basetypes.MakeToNodeUNRESOLVED(t).ToNodeID(),
+			To:         (basetypes.ToNode{NodeKind: basetypes.KindFunction, Name: t, IsResolved: false}).ToNodeID(),
 			Kind:       basetypes.EdgeReturns,
 			SourceFile: filePath,
 			Line:       line,
@@ -165,7 +165,7 @@ func (h *TSHandler) emitTSGenericParamNodes(ownerID string, decl *sitter.Node, s
 		if name == "" {
 			continue
 		}
-		tn := basetypes.MakeToNodeTPARAM(filePath, "", name)
+		tn := basetypes.ToNode{NodeKind: basetypes.KindGenericParam, FilePath: filePath, TypeName: "", Name: name, IsResolved: true}
 		tn.StartLine = line
 		gpID := tn.ToNodeID()
 		meta := map[string]any{}
@@ -202,7 +202,7 @@ func (h *TSHandler) emitTSGenericParamNodes(ownerID string, decl *sitter.Node, s
 			if canon := canonicalizeTSTypeRef(b); canon != "" {
 				edgeTypedAs := &basetypes.Edge{
 					From:       gpID,
-					To:         basetypes.MakeToNodeUNRESOLVED(canon).ToNodeID(),
+					To:         (basetypes.ToNode{NodeKind: basetypes.KindFunction, Name: canon, IsResolved: false}).ToNodeID(),
 					Kind:       basetypes.EdgeTypedAs,
 					SourceFile: filePath,
 					Line:       line,

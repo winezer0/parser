@@ -39,21 +39,21 @@ func (w *javaFlowWalker) javaExprSources(expr *sitter.Node) []string {
 		case "method_invocation":
 			name := javaCallMethodName(n, w.src)
 			if name != "" {
-				out = append(out, basetypes.MakeToNodeCALL(name).ToNodeID())
+				out = append(out, basetypes.ToNode{NodeKind: basetypes.KindFunction, Name: name, IsResolved: false}.ToNodeID())
 			}
 		case "object_creation_expression":
 			typeName := inferTypeFromJavaNewExpr(n, w.src)
 			if typeName != "" {
-				out = append(out, basetypes.MakeToNodeNEW(typeName).ToNodeID())
+				out = append(out, basetypes.ToNode{NodeKind: basetypes.KindType, Name: typeName, TypeName: typeName, IsResolved: false}.ToNodeID())
 			}
 		case "string_literal":
-			out = append(out, basetypes.MakeToNodeLITERAL(javaStringLiteralText(n, w.src)).ToNodeID())
+			out = append(out, basetypes.ToNode{Name: javaStringLiteralText(n, w.src), IsResolved: false}.ToNodeID())
 		case "decimal_integer_literal", "decimal_floating_point_literal", "hex_integer_literal", "octal_integer_literal", "binary_integer_literal":
-			out = append(out, basetypes.MakeToNodeLITERAL(n.Content(w.src)).ToNodeID())
+			out = append(out, basetypes.ToNode{Name: n.Content(w.src), IsResolved: false}.ToNodeID())
 		case "true", "false":
-			out = append(out, basetypes.MakeToNodeLITERAL(n.Content(w.src)).ToNodeID())
+			out = append(out, basetypes.ToNode{Name: n.Content(w.src), IsResolved: false}.ToNodeID())
 		case "null_literal":
-			out = append(out, basetypes.MakeToNodeLITERAL("null").ToNodeID())
+			out = append(out, basetypes.ToNode{Name: "null", IsResolved: false}.ToNodeID())
 		case "parenthesized_expression":
 			inner := n.ChildByFieldName("expression")
 			if inner != nil {
@@ -152,7 +152,7 @@ func javaResolveTypeFromResult(result *basetypes.ExtractionResult, nodeID string
 }
 
 func (w *javaFlowWalker) javaEnsureLocalNode(name string, line int, typeName string) string {
-	idStr := basetypes.MakeToNodeLOCAL(name, line, w.filePath).ToNodeID()
+	idStr := basetypes.ToNode{NodeKind: basetypes.KindLocal, Name: name, StartLine: line, FilePath: w.filePath, IsResolved: false}.ToNodeID()
 	key := idStr
 	if _, ok := w.emittedLocals[key]; ok {
 		return idStr
@@ -186,7 +186,7 @@ func (w *javaFlowWalker) emitJavaValueFlow(fromNodes []string, toNodeID string, 
 }
 
 func (w *javaFlowWalker) emitJavaArgOf(argSources []string, callee string, argIndex int, line int) {
-	calleeNode := basetypes.MakeToNodeFUNC("", callee, "")
+	calleeNode := basetypes.ToNode{NodeKind: basetypes.KindFunction, Name: callee, Source: basetypes.SourceExt, Language: basetypes.LanguageJava, IsResolved: true}
 	calleeNode.ArgCount = nil
 	for _, src := range argSources {
 		if src == "" {
@@ -200,7 +200,7 @@ func (w *javaFlowWalker) emitJavaArgOf(argSources []string, callee string, argIn
 
 // emitJavaTaggedArgOf 发射带语义分类标签的 EdgeArgOf 边
 func (w *javaFlowWalker) emitJavaTaggedArgOf(argSources []string, callee string, argIndex int, line int, category, helper string) {
-	calleeNode := basetypes.MakeToNodeFUNC("", callee, "")
+	calleeNode := basetypes.ToNode{NodeKind: basetypes.KindFunction, Name: callee, Source: basetypes.SourceExt, Language: basetypes.LanguageJava, IsResolved: true}
 	calleeNode.ArgCount = nil
 	for _, src := range argSources {
 		if src == "" {

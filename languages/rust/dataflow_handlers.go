@@ -77,7 +77,7 @@ func (w *rsFlowWalker) handleRsCall(node *sitter.Node) {
 	// 语义分类
 	fn := node.ChildByFieldName("function")
 	cs := classifyRustCall(fn, w.src)
-	calleeTo := basetypes.MakeToNodeCALL(callee).ToNodeID()
+	calleeTo := (basetypes.ToNode{NodeKind: basetypes.KindFunction, Name: callee, IsResolved: false}).ToNodeID()
 	args := node.ChildByFieldName("arguments")
 	if args == nil {
 		return
@@ -149,7 +149,7 @@ func (w *rsFlowWalker) handleRsFieldWrite(node *sitter.Node) {
 	line := int(node.StartPoint().Row) + 1
 	edge := &basetypes.Edge{
 		From: w.ownerID,
-		To:   basetypes.MakeToNodeFIELDWRITE(receiver, field).ToNodeID(),
+		To:   basetypes.ToNode{NodeKind: basetypes.KindField, Name: field, TypeName: receiver, IsResolved: false}.ToNodeID(),
 		Kind: basetypes.EdgeWrites, SourceFile: w.filePath, Line: line,
 	}
 	w.em.AddEdgeObj(edge)

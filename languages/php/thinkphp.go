@@ -93,16 +93,14 @@ func (h *PhpHandler) thinkphpEmitRouteEdges(node *sitter.Node, args *sitter.Node
 	if len(parts) == 2 {
 		action = parts[1]
 	}
-	toNode := basetypes.MakeToNodeMember(controller, action, basetypes.LanguagePHP)
-	toNode.NodeKind = basetypes.KindMethod
+	toNode := basetypes.ToNode{TypeName: controller, Method: action, Language: basetypes.LanguagePHP, NodeKind: basetypes.KindMethod, IsResolved: false}
 	callerID := langutils.FindEnclosingFunc(funcRanges, line)
 	if callerID == "" {
 		callerID = filePath
 	}
 	if method == "resource" || method == "rest" {
 		for _, resourceAction := range []string{"index", "create", "store", "show", "edit", "update", "destroy"} {
-			actionNode := basetypes.MakeToNodeMember(controller, resourceAction, basetypes.LanguagePHP)
-			actionNode.NodeKind = basetypes.KindMethod
+			actionNode := basetypes.ToNode{TypeName: controller, Method: resourceAction, Language: basetypes.LanguagePHP, NodeKind: basetypes.KindMethod, IsResolved: false}
 			meta := map[string]any{
 				basetypes.MetaVia:         "thinkphp.route",
 				basetypes.MetaRouteMethod: method,

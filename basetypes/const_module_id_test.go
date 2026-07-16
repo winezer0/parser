@@ -50,7 +50,15 @@ func TestModuleNodeID(t *testing.T) {
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
-			got := MakeEcoModuleNodeID(tt.ecosystem, tt.path, tt.version)
+			got := ToNode{
+				NodeKind:   KindModule,
+				Name:       ShortModuleName(tt.path),
+				PkgName:    tt.path,
+				Language:   tt.ecosystem,
+				Version:    tt.version,
+				Source:     SourceExt,
+				IsResolved: true,
+			}.ToNodeID()
 			// ParseUnifiedNodeID 解析回环 -> 字段级验证，不依赖格式字符串顺序
 			tn := ParseUnifiedNodeID(got)
 			if tn.NodeKind != KindModule {

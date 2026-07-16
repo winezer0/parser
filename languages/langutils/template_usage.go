@@ -32,7 +32,7 @@ func MineTemplateComponentUsages(src []byte, filePath, componentID string, resul
 		}
 		line := 1 + strings.Count(string(tmpl[:idx[0]]), "\n")
 		edge := &basetypes.Edge{
-			From: componentID, To: basetypes.MakeToNodeUNRESOLVED(name).ToNodeID(),
+			From: componentID, To: basetypes.ToNode{NodeKind: basetypes.KindFunction, Name: name, IsResolved: false}.ToNodeID(),
 			Kind: basetypes.EdgeReferences, SourceFile: filePath,
 			Line: line, Origin: basetypes.OriginASTResolved,
 			Meta: map[string]any{"template": true},

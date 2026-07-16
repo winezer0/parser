@@ -18,14 +18,13 @@ func (h *KtHandler) emitDeferredCalls(em *basetypes.NodeEmitter, tenv typeEnv, a
 			continue
 		}
 		if call.isConstructor {
-			toNode := basetypes.MakeToNodeSymbol(call.name, basetypes.LanguageKotlin, basetypes.KindType)
-			toNode.ArgCount = kotlinArgCountByName(result, callerID, call.name)
+			toNode := basetypes.ToNode{Name: call.name, Language: basetypes.LanguageKotlin, NodeKind: basetypes.KindType, IsResolved: false, ArgCount: kotlinArgCountByName(result, callerID, call.name)}
 			edge := basetypes.MakeEdge(callerID, toNode, basetypes.EdgeCalls, filePath, call.line)
 			edge.Meta = map[string]any{basetypes.MetaIsConstructor: true}
 			result.AddEdge(edge)
 			continue
 		}
-		toNode := basetypes.MakeToNodeMember("*", call.name, basetypes.LanguageKotlin)
+		toNode := basetypes.ToNode{TypeName: "*", Method: call.name, Language: basetypes.LanguageKotlin, NodeKind: basetypes.KindMethod, IsResolved: false}
 		toNode.ArgCount = kotlinArgCountByName(result, callerID, call.name)
 		edge := basetypes.MakeEdge(callerID, toNode, basetypes.EdgeCalls, filePath, call.line)
 		if !call.isMember {
@@ -55,7 +54,7 @@ func (h *KtHandler) emitDeferredReads(em *basetypes.NodeEmitter, tenv typeEnv, a
 			continue
 		}
 		if recvType, ok := tenv[read.receiver]; ok {
-			toNode := basetypes.MakeToNodeMember(recvType, read.name, basetypes.LanguageKotlin)
+			toNode := basetypes.ToNode{TypeName: recvType, Method: read.name, Language: basetypes.LanguageKotlin, NodeKind: basetypes.KindMethod, IsResolved: false}
 			edge := basetypes.MakeEdge(callerID, toNode, basetypes.EdgeReads, filePath, read.line)
 			edge.Meta = map[string]any{basetypes.MetaReceiverType: recvType}
 			result.AddEdge(edge)
@@ -65,7 +64,7 @@ func (h *KtHandler) emitDeferredReads(em *basetypes.NodeEmitter, tenv typeEnv, a
 		if !kotlinLooksLikeTypeName(recvType) {
 			continue
 		}
-		toNode := basetypes.MakeToNodeMember(recvType, read.name, basetypes.LanguageKotlin)
+		toNode := basetypes.ToNode{TypeName: recvType, Method: read.name, Language: basetypes.LanguageKotlin, NodeKind: basetypes.KindMethod, IsResolved: false}
 		edge := basetypes.MakeEdge(callerID, toNode, basetypes.EdgeReads, filePath, read.line)
 		edge.Meta = map[string]any{basetypes.MetaReceiverType: recvType, basetypes.MetaDispatch: "static"}
 		result.AddEdge(edge)
@@ -83,7 +82,7 @@ func (h *KtHandler) emitDeferredWrites(em *basetypes.NodeEmitter, tenv typeEnv, 
 			continue
 		}
 		if recvType, ok := tenv[write.receiver]; ok {
-			toNode := basetypes.MakeToNodeMember(recvType, write.name, basetypes.LanguageKotlin)
+			toNode := basetypes.ToNode{TypeName: recvType, Method: write.name, Language: basetypes.LanguageKotlin, NodeKind: basetypes.KindMethod, IsResolved: false}
 			edge := basetypes.MakeEdge(callerID, toNode, basetypes.EdgeWrites, filePath, write.line)
 			edge.Meta = map[string]any{basetypes.MetaReceiverType: recvType}
 			result.AddEdge(edge)
@@ -93,7 +92,7 @@ func (h *KtHandler) emitDeferredWrites(em *basetypes.NodeEmitter, tenv typeEnv, 
 		if !kotlinLooksLikeTypeName(recvType) {
 			continue
 		}
-		toNode := basetypes.MakeToNodeMember(recvType, write.name, basetypes.LanguageKotlin)
+		toNode := basetypes.ToNode{TypeName: recvType, Method: write.name, Language: basetypes.LanguageKotlin, NodeKind: basetypes.KindMethod, IsResolved: false}
 		edge := basetypes.MakeEdge(callerID, toNode, basetypes.EdgeWrites, filePath, write.line)
 		edge.Meta = map[string]any{basetypes.MetaReceiverType: recvType, basetypes.MetaDispatch: "static"} // TODO此处使用了硬编码常量
 		result.AddEdge(edge)

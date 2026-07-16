@@ -87,7 +87,7 @@ func (w *tsFlowWalker) exprSources(node *sitter.Node) []string {
 		if functionNode != nil {
 			callee := tsCallTarget(functionNode, w.src)
 			if callee.Name != "" {
-				return []string{basetypes.MakeToNodeCALL(callee.Name).ToNodeID()}
+				return []string{(basetypes.ToNode{NodeKind: basetypes.KindFunction, Name: callee.Name, IsResolved: false}).ToNodeID()}
 			}
 		}
 	}
@@ -252,7 +252,7 @@ func (w *tsFlowWalker) emitReturnsTo(call *sitter.Node, localID string, line int
 	if callee.Name == "" && callee.ID == "" {
 		return
 	}
-	callTarget := basetypes.MakeToNodeCALL(callee.Name)
+	callTarget := basetypes.ToNode{NodeKind: basetypes.KindFunction, Name: callee.Name, IsResolved: false}
 	toNode := basetypes.ToNode{ID: localID, IsResolved: true}
 	edge := basetypes.MakeEdge(callTarget.ToNodeID(), toNode, basetypes.EdgeReturnsTo, w.filePath, line)
 	edge.Meta = map[string]any{basetypes.MetaCalleeTarget: callee.Name}

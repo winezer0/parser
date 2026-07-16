@@ -122,7 +122,7 @@ func (h *JavaHandler) emitSpringAnnotationRoute(n *sitter.Node, src []byte, em *
 		canonical, paramNames := basetypes.NormalizeRoutePath(path)
 		contractID := basetypes.BuildContractID("http", method, canonical)
 
-		routeID := basetypes.MakeToNodeEVENT("spring", method+":"+canonical).ToNodeID()
+		routeID := basetypes.ToNode{NodeKind: basetypes.KindEvent, Language: "spring", Name: method + ":" + canonical, IsResolved: true}.ToNodeID()
 		if _, ok := seen[routeID]; ok {
 			return
 		}

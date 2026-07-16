@@ -23,7 +23,7 @@ func (w *ktFlowWalker) exprSources(node *sitter.Node) []string {
 		w.handleKotlinCall(node)
 		target := w.kotlinCallTarget(node)
 		if target.Name != "" {
-			return []string{basetypes.MakeToNodeCALL(target.Name).ToNodeID()}
+			return []string{basetypes.ToNode{NodeKind: basetypes.KindFunction, Name: target.Name, IsResolved: false}.ToNodeID()}
 		}
 	case "parenthesized_expression":
 		if node.NamedChildCount() > 0 {
@@ -157,7 +157,7 @@ func (w *ktFlowWalker) ensureKotlinParamNode(paramID, name string, line, col int
 
 // ensureKotlinLocalNode 确保本地变量节点存在，若不存在则创建
 func (w *ktFlowWalker) ensureKotlinLocalNode(name string, line, col int) string {
-	id := basetypes.MakeToNodeLOCAL(name, line, w.filePath).ToNodeID()
+	id := basetypes.ToNode{NodeKind: basetypes.KindLocal, Name: name, StartLine: line, FilePath: w.filePath, IsResolved: false}.ToNodeID()
 	if _, ok := w.emittedLocals[id]; ok {
 		return id
 	}
@@ -206,7 +206,7 @@ func (w *ktFlowWalker) emitKotlinReturnsTo(call *sitter.Node, localID string, li
 	if callee.Name == "" && callee.ID == "" {
 		return
 	}
-	callTarget := basetypes.MakeToNodeCALL(callee.Name)
+	callTarget := basetypes.ToNode{NodeKind: basetypes.KindFunction, Name: callee.Name, IsResolved: false}
 	toNode := basetypes.ToNode{ID: localID, IsResolved: true}
 	edge := basetypes.MakeEdge(callTarget.ToNodeID(), toNode, basetypes.EdgeReturnsTo, w.filePath, line)
 	edge.Meta = map[string]any{basetypes.MetaCalleeTarget: callee.Name}

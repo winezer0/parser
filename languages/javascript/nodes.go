@@ -55,7 +55,7 @@ func (h *JSHandler) emitClass(m prequery.QueryResult, em *basetypes.NodeEmitter,
 				if idx := strings.LastIndex(text, "."); idx >= 0 {
 					text = text[idx+1:]
 				}
-				toNode := basetypes.MakeToNodeSymbol(text, basetypes.LanguageJavaScript, basetypes.KindType)
+				toNode := basetypes.ToNode{Name: text, Language: basetypes.LanguageJavaScript, NodeKind: basetypes.KindType, IsResolved: false}
 				em.AddEdgeObj(basetypes.MakeEdge(id, toNode, basetypes.EdgeExtends, em.FilePath, def.StartLine+1))
 			}
 		}
@@ -122,7 +122,17 @@ func (h *JSHandler) emitAnonymousArrow(m prequery.QueryResult, em *basetypes.Nod
 	if def == nil {
 		return
 	}
-	id := basetypes.BuildNodeID(em.FilePath, def.StartLine+1, 0, basetypes.KindFunction, "<anonymous>", em.PkgName, "", nil)
+	id := basetypes.ToNode{
+		FilePath:   em.FilePath,
+		Name:       "<anonymous>",
+		NodeKind:   basetypes.KindFunction,
+		StartLine:  def.StartLine + 1,
+		StartCol:   0,
+		PkgName:    em.PkgName,
+		TypeName:   "",
+		ArgCount:   nil,
+		IsResolved: true,
+	}.ToNodeID()
 	if !em.TryAddID(id) {
 		return
 	}

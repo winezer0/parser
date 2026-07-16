@@ -34,21 +34,27 @@ func (h *PyHandler) emitPyAsyncSpawns(
 				if target == "" {
 					continue
 				}
-				line := int(n.StartPoint().Row) + 1
-				toNode := basetypes.MakeToNodeTYPE("", target, "")
-				edge := basetypes.MakeEdge(ownerID, toNode, basetypes.EdgeSpawns, filePath, line)
-				edge.Origin = basetypes.OriginASTInferred
-				edge.Meta = map[string]any{basetypes.MetaMode: "async", basetypes.MetaTarget: target}
-				result.AddEdge(edge)
+			line := int(n.StartPoint().Row) + 1
+			toNode := basetypes.ToNode{
+				NodeKind: basetypes.KindType, Name: target,
+				Source: basetypes.SourceExt, Language: basetypes.LanguagePython, IsResolved: true,
 			}
-			return false // 不深入 await 的子节点
-		case "call":
-			// asyncio.gather / asyncio.create_task / asyncio.ensure_future / asyncio.run
-			if isAsyncioCall(n, src) {
-				target := pyCallTargetName(n, src)
-				if target != "" {
-					line := int(n.StartPoint().Row) + 1
-					toNode := basetypes.MakeToNodeTYPE("", target, "")
+			edge := basetypes.MakeEdge(ownerID, toNode, basetypes.EdgeSpawns, filePath, line)
+			edge.Origin = basetypes.OriginASTInferred
+			edge.Meta = map[string]any{basetypes.MetaMode: "async", basetypes.MetaTarget: target}
+			result.AddEdge(edge)
+		}
+		return false // 不深入 await 的子节点
+	case "call":
+		// asyncio.gather / asyncio.create_task / asyncio.ensure_future / asyncio.run
+		if isAsyncioCall(n, src) {
+			target := pyCallTargetName(n, src)
+			if target != "" {
+				line := int(n.StartPoint().Row) + 1
+				toNode := basetypes.ToNode{
+					NodeKind: basetypes.KindType, Name: target,
+					Source: basetypes.SourceExt, Language: basetypes.LanguagePython, IsResolved: true,
+				}
 					edge := basetypes.MakeEdge(ownerID, toNode, basetypes.EdgeSpawns, filePath, line)
 					edge.Origin = basetypes.OriginASTInferred
 					edge.Meta = map[string]any{basetypes.MetaMode: "async", basetypes.MetaTarget: target}

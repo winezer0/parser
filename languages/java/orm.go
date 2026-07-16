@@ -48,7 +48,7 @@ func defaultGormTableName(className string) string {
 
 // ormTableNodeID 生成表节点 ID
 func ormTableNodeID(tableName string) string {
-	return basetypes.MakeToNodeDB(tableName, "orm").ToNodeID()
+	return 	basetypes.ToNode{NodeKind: basetypes.KindTable, Name: tableName, PkgName: "orm", IsResolved: true}.ToNodeID()
 }
 
 // ormTableNodeAlreadyEmitted 检查表节点是否已发射

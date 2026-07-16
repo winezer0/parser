@@ -53,7 +53,7 @@ func (h *PyHandler) emitPyFastAPIRoutes(events []fastapiRouteEvent, em *basetype
 		canonical, paramNames := basetypes.NormalizeRoutePath(e.path)
 		contractID := basetypes.BuildContractID("http", strings.ToUpper(e.method), canonical)
 
-		routeID := basetypes.MakeToNodeEVENT("fastapi", e.method+":"+canonical).ToNodeID()
+		routeID := basetypes.ToNode{NodeKind: basetypes.KindEvent, Language: "fastapi", Name: e.method + ":" + canonical, IsResolved: true}.ToNodeID()
 		if _, ok := seen[routeID]; ok {
 			continue
 		}

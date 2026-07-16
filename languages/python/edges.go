@@ -47,7 +47,7 @@ func (h *PyHandler) resolveDynamicCall(
 	callerID string, c pyDeferredCall, filePath string,
 	result *basetypes.ExtractionResult,
 ) {
-	toNode := basetypes.MakeToNodeIMPORT("*", "*", "")
+	toNode := basetypes.ToNode{NodeKind: basetypes.KindImport, PkgName: "*", Name: "*", ImportType: "", IsResolved: true}
 	toNode.ArgCount = c.argCount
 	edge := basetypes.MakeEdge(callerID, toNode, basetypes.EdgeCalls, filePath, c.line)
 	edge.Origin = basetypes.OriginASTInferred
@@ -65,8 +65,10 @@ func (h *PyHandler) resolveAttrCall(
 	result *basetypes.ExtractionResult,
 ) {
 	if importPath, ok := lookupPyImport(c.receiver, imports); ok {
-		toNode := basetypes.MakeToNodeMETH("", "", c.name, importPath)
-		toNode.Name = c.name
+		toNode := basetypes.ToNode{
+			NodeKind: basetypes.KindMethod, Name: c.name, PkgName: importPath,
+			Source: basetypes.SourceExt, Language: basetypes.LanguagePython, IsResolved: true,
+		}
 		toNode.ArgCount = c.argCount
 		edge := basetypes.MakeEdge(callerID, toNode, basetypes.EdgeCalls, filePath, c.line)
 		edge.Origin = basetypes.OriginASTResolved
@@ -74,8 +76,10 @@ func (h *PyHandler) resolveAttrCall(
 		result.AddEdge(edge)
 		return
 	}
-	toNode := basetypes.MakeToNodeMETH("", "", c.name, "")
-	toNode.Name = c.name
+	toNode := basetypes.ToNode{
+		NodeKind: basetypes.KindMethod, Name: c.name,
+		Source: basetypes.SourceExt, Language: basetypes.LanguagePython, IsResolved: true,
+	}
 	toNode.ArgCount = c.argCount
 	edge := basetypes.MakeEdge(callerID, toNode, basetypes.EdgeCalls, filePath, c.line)
 	edge.Origin = basetypes.OriginASTInferred
@@ -99,8 +103,10 @@ func (h *PyHandler) resolvePlainCall(
 	result *basetypes.ExtractionResult,
 ) {
 	if importPath, ok := lookupPyImport(c.name, imports); ok {
-		toNode := basetypes.MakeToNodeMETH("", "", c.name, importPath)
-		toNode.Name = c.name
+		toNode := basetypes.ToNode{
+			NodeKind: basetypes.KindMethod, Name: c.name, PkgName: importPath,
+			Source: basetypes.SourceExt, Language: basetypes.LanguagePython, IsResolved: true,
+		}
 		toNode.ArgCount = c.argCount
 		edge := basetypes.MakeEdge(callerID, toNode, basetypes.EdgeCalls, filePath, c.line)
 		edge.Origin = basetypes.OriginASTResolved
@@ -111,7 +117,10 @@ func (h *PyHandler) resolvePlainCall(
 		}
 		return
 	}
-	toNode := basetypes.MakeToNodeFUNC("", c.name, "")
+	toNode := basetypes.ToNode{
+		NodeKind: basetypes.KindFunction, Name: c.name,
+		Source: basetypes.SourceExt, Language: basetypes.LanguagePython, IsResolved: true,
+	}
 	toNode.ArgCount = c.argCount
 	edge := basetypes.MakeEdge(callerID, toNode, basetypes.EdgeCalls, filePath, c.line)
 	edge.Origin = basetypes.OriginASTInferred
@@ -133,7 +142,10 @@ func (h *PyHandler) emitFastAPIDependsEdge(
 	if arg == "" {
 		return
 	}
-	toNode := basetypes.MakeToNodeFUNC("", arg, "")
+	toNode := basetypes.ToNode{
+		NodeKind: basetypes.KindFunction, Name: arg,
+		Source: basetypes.SourceExt, Language: basetypes.LanguagePython, IsResolved: true,
+	}
 	toNode.ArgCount = c.argCount
 	edge := basetypes.MakeEdge(callerID, toNode, basetypes.EdgeCalls, filePath, c.line)
 	edge.Origin = basetypes.OriginASTInferred
@@ -204,7 +216,10 @@ func (h *PyHandler) emitPyExtendsEdges(
 			continue
 		}
 		line := int(classNode.StartPoint().Row) + 1
-		toNode := basetypes.MakeToNodeTYPE("", parentName, "")
+		toNode := basetypes.ToNode{
+			NodeKind: basetypes.KindType, Name: parentName,
+			Source: basetypes.SourceExt, Language: basetypes.LanguagePython, IsResolved: true,
+		}
 		edge := basetypes.MakeEdge(classID, toNode, basetypes.EdgeExtends, filePath, line)
 		edge.Origin = basetypes.OriginASTResolved
 		result.AddEdge(edge)
@@ -312,7 +327,10 @@ func pyWalkRaises(
 		if excName != "" && !seen[excName] {
 			seen[excName] = true
 			line := int(node.StartPoint().Row) + 1
-			toNode := basetypes.MakeToNodeTYPE("", excName, "")
+			toNode := basetypes.ToNode{
+				NodeKind: basetypes.KindType, Name: excName,
+				Source: basetypes.SourceExt, Language: basetypes.LanguagePython, IsResolved: true,
+			}
 			edge := basetypes.MakeEdge(callerID, toNode, basetypes.EdgeThrows, filePath, line)
 			em.AddEdgeObj(edge)
 		}

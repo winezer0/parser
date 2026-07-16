@@ -1,5 +1,5 @@
 // Package builtin 提供语言内置符号检测与 ToNode 生成能力。
-// 所有节点 ID 均通过 MakeToNodeBUILTIN() 在运行时统一生成，无硬编码字符串。
+// 所有节点 ID 均通过 ToNode{...} 直接构造在运行时统一生成，无硬编码字符串。
 //
 // 该包维护每种语言的全局内置符号注册表，由每个 data_<lang>.go 文件的 init() 自动填充。
 // 所有公开 API 均并发安全。
@@ -90,17 +90,17 @@ func GetRegisteredLanguages() []string {
 }
 
 // MakeToNode 为内置符号生成对应的 ToNode。
-// 委托 basetypes.MakeToNodeBUILTIN 实现统一 ID 生成。
+// 委托 basetypes.ToNode{...} 直接构造实现统一 ID 生成。
 // 参数 lang 为语言名，name 为符号名。
 func MakeToNode(lang, name string) basetypes.ToNode {
-	return basetypes.MakeToNodeBUILTIN(lang, name)
+	return basetypes.ToNode{NodeKind: basetypes.KindBuiltin, Language: lang, Name: name, Source: basetypes.SourceStd, IsResolved: true}
 }
 
 // MakeToNodeID 生成内置符号的规范化节点 ID 字符串。
-// 委托 basetypes.MakeToNodeBUILTIN 生成 ToNode 后调用 ToNodeID()。
+// 使用 basetypes.ToNode{...} 直接构造后调用 ToNodeID()。
 // 参数 lang 为语言名，name 为符号名。
 func MakeToNodeID(lang, name string) string {
-	return basetypes.MakeToNodeBUILTIN(lang, name).ToNodeID()
+	return basetypes.ToNode{NodeKind: basetypes.KindBuiltin, Language: lang, Name: name, Source: basetypes.SourceStd, IsResolved: true}.ToNodeID()
 }
 
 // LookupAndMakeToNode 查找内置符号并生成其 ToNode。

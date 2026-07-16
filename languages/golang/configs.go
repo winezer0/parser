@@ -138,7 +138,7 @@ func goConfigNodeID(source, key string) string {
 	if source == "" {
 		source = "internal"
 	}
-	return basetypes.MakeToNodeCFG(source, key).ToNodeID()
+	return basetypes.ToNode{NodeKind: basetypes.KindConfigKey, Language: source, Name: key, IsResolved: true}.ToNodeID()
 }
 
 // ProcessConfigKeys 配置键引用检测

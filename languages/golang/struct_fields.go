@@ -97,7 +97,7 @@ func (h *GoHandler) emitGoStructFields(structNode *sitter.Node, src []byte, owne
 					if existingID := em.FindNodeID(basetypes.KindType, target); existingID != "" {
 						toNode = basetypes.ToNode{ID: existingID, IsResolved: true}
 					} else {
-						toNode = basetypes.MakeToNodeTYPE("", target, "")
+						toNode = basetypes.ToNode{NodeKind: basetypes.KindType, Name: target, Source: basetypes.SourceExt, Language: basetypes.LanguageGo, IsResolved: true}
 					}
 					edge := basetypes.MakeEdge(ownerID, toNode, basetypes.EdgeComposes, em.FilePath, int(typeNode.StartPoint().Row)+1)
 					edge.Origin = basetypes.OriginASTInferred
@@ -185,7 +185,16 @@ func truncateFieldComment(s string) string {
 func (h *GoHandler) emitGoFieldNode(decl, anchor *sitter.Node, fieldName, fieldType, ownerID, ownerName, fileID string, src []byte, em *basetypes.NodeEmitter) {
 	startLine := int(anchor.StartPoint().Row) + 1
 	endLine := int(decl.EndPoint().Row) + 1
-	id := basetypes.BuildNodeID(em.FilePath, startLine, 0, basetypes.KindField, ownerName+"."+fieldName, em.PkgName, ownerName, nil)
+	id := basetypes.ToNode{
+		FilePath:   em.FilePath,
+		Name:       ownerName + "." + fieldName,
+		NodeKind:   basetypes.KindField,
+		StartLine:  startLine,
+		StartCol:   0,
+		PkgName:    em.PkgName,
+		TypeName:   ownerName,
+		IsResolved: true,
+	}.ToNodeID()
 	meta := map[string]any{
 		basetypes.MetaReceiver:   ownerName,
 		basetypes.MetaVisibility: VisibilityByCase(fieldName),

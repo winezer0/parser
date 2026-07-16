@@ -96,7 +96,7 @@ func goFlagNodeID(provider, name string) string {
 	if provider == "" {
 		provider = "internal"
 	}
-	return basetypes.MakeToNodeFLAG(provider, name).ToNodeID()
+	return basetypes.ToNode{NodeKind: basetypes.KindFlag, Language: provider, Name: name, IsResolved: true}.ToNodeID()
 }
 
 // ProcessFlags 功能标志检测

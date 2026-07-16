@@ -11,7 +11,15 @@ import (
 func (h *GoHandler) emitFunction(m prequery.QueryResult, em *basetypes.NodeEmitter, src []byte, paramsByFunc map[string]typeEnv, paramNamesByFunc map[string]map[string]bool, imports map[string]string) {
 	name := m.Captures["func.name"].Text
 	def := m.Captures["func.def"]
-	baseID := basetypes.BuildNodeID(em.FilePath, def.StartLine+1, 0, basetypes.KindFunction, name, em.PkgName, "", nil)
+	baseID := basetypes.ToNode{
+		FilePath:   em.FilePath,
+		Name:       name,
+		NodeKind:   basetypes.KindFunction,
+		StartLine:  def.StartLine + 1,
+		StartCol:   0,
+		PkgName:    em.PkgName,
+		IsResolved: true,
+	}.ToNodeID()
 	id, ok := disambiguateID(em.Seen, baseID, def.StartLine+1)
 	if !ok {
 		return
@@ -82,7 +90,16 @@ func (h *GoHandler) emitMethod(m prequery.QueryResult, em *basetypes.NodeEmitter
 	if isPtr {
 		recvTypeFull = "*" + recvType
 	}
-	baseID := basetypes.BuildNodeID(em.FilePath, def.StartLine+1, 0, basetypes.KindMethod, name, em.PkgName, recvType, nil)
+	baseID := basetypes.ToNode{
+		FilePath:   em.FilePath,
+		Name:       name,
+		NodeKind:   basetypes.KindMethod,
+		StartLine:  def.StartLine + 1,
+		StartCol:   0,
+		PkgName:    em.PkgName,
+		TypeName:   recvType,
+		IsResolved: true,
+	}.ToNodeID()
 	id, ok := disambiguateID(em.Seen, baseID, def.StartLine+1)
 	if !ok {
 		return
@@ -136,7 +153,15 @@ func (h *GoHandler) emitMethod(m prequery.QueryResult, em *basetypes.NodeEmitter
 	// 通过 AST 查找类型定义节点，生成 resolved ownerID 并发射 EdgeMemberOf
 	if em.Root != nil && recvType != "" {
 		if _, line, col, kind := findGoTypeNodeInAST(em.Root, recvType, src); kind != "" {
-			resolvedOwnerID := basetypes.BuildNodeID(em.FilePath, line+1, col, kind, recvType, em.PkgName, "", nil)
+			resolvedOwnerID := basetypes.ToNode{
+				FilePath:   em.FilePath,
+				Name:       recvType,
+				NodeKind:   kind,
+				StartLine:  line + 1,
+				StartCol:   col,
+				PkgName:    em.PkgName,
+				IsResolved: true,
+			}.ToNodeID()
 			memberOfEdge := &basetypes.Edge{
 				From: id, To: resolvedOwnerID, Kind: basetypes.EdgeMemberOf,
 				SourceFile: em.FilePath, Line: def.StartLine + 1,
@@ -188,7 +213,15 @@ func (h *GoHandler) emitTypeDecl(m prequery.QueryResult, em *basetypes.NodeEmitt
 			isStruct = true
 		}
 	}
-	id := basetypes.BuildNodeID(em.FilePath, def.StartLine+1, 0, node.Kind, name, em.PkgName, "", nil)
+	id := basetypes.ToNode{
+		FilePath:   em.FilePath,
+		Name:       name,
+		NodeKind:   node.Kind,
+		StartLine:  def.StartLine + 1,
+		StartCol:   0,
+		PkgName:    em.PkgName,
+		IsResolved: true,
+	}.ToNodeID()
 	node.ID = id
 	if doc := ExtractDocAbove(src, def.StartLine, DocLangSlashSlash); doc != "" {
 		node.Meta[basetypes.MetaDoc] = doc
@@ -220,7 +253,7 @@ func (h *GoHandler) emitTypeDecl(m prequery.QueryResult, em *basetypes.NodeEmitt
 	// 接口嵌入边（使用 ToNode）
 	if isInterface {
 		for _, embed := range extractEmbeddedInterfaceTypes(body.Node, src) {
-			toNode := basetypes.MakeToNodeTYPE("", embed, "")
+			toNode := basetypes.ToNode{NodeKind: basetypes.KindType, Name: embed, Source: basetypes.SourceExt, Language: basetypes.LanguageGo, IsResolved: true}
 			edgeComposes := basetypes.MakeEdge(id, toNode, basetypes.EdgeComposes, em.FilePath, def.StartLine+1)
 			edgeComposes.Origin = basetypes.OriginASTInferred
 			em.AddEdgeObj(edgeComposes)
@@ -230,7 +263,7 @@ func (h *GoHandler) emitTypeDecl(m prequery.QueryResult, em *basetypes.NodeEmitt
 	if !isStruct && body != nil && body.Node != nil {
 		if isExtendsNewtypeBody(body.Node.Type()) {
 			if target := canonicalizeGoTypeRef(body.Text); target != "" {
-				toNode := basetypes.MakeToNodeTYPE("", target, "")
+				toNode := basetypes.ToNode{NodeKind: basetypes.KindType, Name: target, Source: basetypes.SourceExt, Language: basetypes.LanguageGo, IsResolved: true}
 				edge := basetypes.MakeEdge(id, toNode, basetypes.EdgeExtends, em.FilePath, def.StartLine+1)
 				edge.Origin = basetypes.OriginASTInferred
 				em.AddEdgeObj(edge)
@@ -247,7 +280,15 @@ func (h *GoHandler) emitTypeAlias(m prequery.QueryResult, em *basetypes.NodeEmit
 	}
 	seen[name] = true
 	def := m.Captures["alias.def"]
-	id := basetypes.BuildNodeID(em.FilePath, def.StartLine+1, 0, basetypes.KindType, name, em.PkgName, "", nil)
+	id := basetypes.ToNode{
+		FilePath:   em.FilePath,
+		Name:       name,
+		NodeKind:   basetypes.KindType,
+		StartLine:  def.StartLine + 1,
+		StartCol:   0,
+		PkgName:    em.PkgName,
+		IsResolved: true,
+	}.ToNodeID()
 	node := &basetypes.Node{
 		ID: id, Kind: basetypes.KindType, Name: name,
 		FilePath: em.FilePath, StartLine: def.StartLine + 1, EndLine: def.EndLine + 1,
@@ -270,7 +311,7 @@ func (h *GoHandler) emitTypeAlias(m prequery.QueryResult, em *basetypes.NodeEmit
 	// 类型别名边（使用 ToNode）
 	if aliasType, ok := m.Captures["alias.type"]; ok && aliasType != nil {
 		if target := canonicalizeGoTypeRef(aliasType.Text); target != "" {
-			toNode := basetypes.MakeToNodeTYPE("", target, "")
+			toNode := basetypes.ToNode{NodeKind: basetypes.KindType, Name: target, Source: basetypes.SourceExt, Language: basetypes.LanguageGo, IsResolved: true}
 			edge := basetypes.MakeEdge(id, toNode, basetypes.EdgeAliases, em.FilePath, def.StartLine+1)
 			edge.Origin = basetypes.OriginASTInferred
 			em.AddEdgeObj(edge)
@@ -286,7 +327,15 @@ func (h *GoHandler) emitVar(m prequery.QueryResult, em *basetypes.NodeEmitter, t
 		return
 	}
 	name := nameCap.Text
-	id := basetypes.BuildNodeID(em.FilePath, def.StartLine+1, 0, basetypes.KindVariable, name, em.PkgName, "", nil)
+	id := basetypes.ToNode{
+		FilePath:   em.FilePath,
+		Name:       name,
+		NodeKind:   basetypes.KindVariable,
+		StartLine:  def.StartLine + 1,
+		StartCol:   0,
+		PkgName:    em.PkgName,
+		IsResolved: true,
+	}.ToNodeID()
 	node := &basetypes.Node{
 		ID: id, Kind: basetypes.KindVariable, Name: name,
 		FilePath: em.FilePath, StartLine: def.StartLine + 1, EndLine: def.EndLine + 1,
@@ -323,7 +372,15 @@ func (h *GoHandler) emitConst(m prequery.QueryResult, em *basetypes.NodeEmitter,
 		startLine = int(constSpec.StartPoint().Row) + 1
 		endLine = int(constSpec.EndPoint().Row) + 1
 	}
-	id := basetypes.BuildNodeID(em.FilePath, startLine, 0, kind, name, em.PkgName, "", nil)
+	id := basetypes.ToNode{
+		FilePath:   em.FilePath,
+		Name:       name,
+		NodeKind:   kind,
+		StartLine:  startLine,
+		StartCol:   0,
+		PkgName:    em.PkgName,
+		IsResolved: true,
+	}.ToNodeID()
 	meta := map[string]any{basetypes.MetaVisibility: VisibilityByCase(name)}
 	node := &basetypes.Node{
 		ID: id, Kind: kind, Name: name,

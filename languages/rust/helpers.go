@@ -332,16 +332,24 @@ func findRustTypeOwnerID(em *basetypes.NodeEmitter, root *sitter.Node, typeName 
 				shortName = typeName[idx+2:]
 			}
 			return basetypes.ToNode{
-				ID:          basetypes.BuildNodeID(em.FilePath, line+1, col, kind, shortName, em.PkgName, "", nil),
-				Name:        shortName,
-				NodeKind:    kind,
-				FilePath:    em.FilePath,
-				StartLine:   line + 1,
-				StartCol:    col,
-				IsResolved:  true,
+				ID: basetypes.ToNode{
+					FilePath:   em.FilePath,
+					Name:       shortName,
+					NodeKind:   kind,
+					StartLine:  line + 1,
+					StartCol:   col,
+					PkgName:    em.PkgName,
+					IsResolved: true,
+				}.ToNodeID(),
+				Name:       shortName,
+				NodeKind:   kind,
+				FilePath:   em.FilePath,
+				StartLine:  line + 1,
+				StartCol:   col,
+				IsResolved: true,
 			}
 		}
 	}
 	// 3. 最终回退：创建未解析目标
-	return basetypes.MakeToNodeUNRESOLVED(typeName)
+	return basetypes.ToNode{NodeKind: basetypes.KindFunction, Name: typeName, IsResolved: false}
 }

@@ -60,7 +60,7 @@ func (h *PhpHandler) phpEmitFieldReads(filePath string, result *basetypes.Extrac
 		if receiverType != "" {
 			recv = receiverType
 		}
-		toTarget := basetypes.MakeToNodeFIELDREAD(recv, expr.name).ToNodeID()
+		toTarget := basetypes.ToNode{NodeKind: basetypes.KindField, Name: expr.name, TypeName: recv, IsResolved: false}.ToNodeID()
 		edge := &basetypes.Edge{
 			Kind: basetypes.EdgeReads, SourceFile: filePath, Line: expr.line,
 			From: callerID,
@@ -88,7 +88,7 @@ func (h *PhpHandler) phpEmitFieldWrites(filePath string, result *basetypes.Extra
 		if receiverType != "" {
 			recv = receiverType
 		}
-		toTarget := basetypes.MakeToNodeFIELDREAD(recv, expr.name).ToNodeID()
+		toTarget := basetypes.ToNode{NodeKind: basetypes.KindField, Name: expr.name, TypeName: recv, IsResolved: false}.ToNodeID()
 		edge := &basetypes.Edge{
 			Kind: basetypes.EdgeWrites, SourceFile: filePath, Line: expr.line,
 			From: callerID,

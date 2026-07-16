@@ -34,7 +34,17 @@ func (h *JSHandler) emitFieldDefinition(node *sitter.Node, src []byte, filePath 
 	if name == "" {
 		return
 	}
-	id := basetypes.BuildNodeID(filePath, int(propNode.StartPoint().Row)+1, 0, basetypes.KindField, className+"."+name, "", "", nil)
+	id := basetypes.ToNode{
+		FilePath:   filePath,
+		Name:       name,
+		NodeKind:   basetypes.KindField,
+		StartLine:  int(propNode.StartPoint().Row) + 1,
+		StartCol:   0,
+		PkgName:    pkgName,
+		TypeName:   className,
+		ArgCount:   nil,
+		IsResolved: true,
+	}.ToNodeID() //TODO 需要优化为 Node{}.UpdateID().UpdateQualName() 减少冗余代码
 	fieldNode := &basetypes.Node{
 		ID: id, Kind: basetypes.KindField, Name: name,
 		TypeName: className, PkgName: pkgName,

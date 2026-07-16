@@ -31,7 +31,7 @@ func (h *PhpHandler) extractPhpExtends(classNode *sitter.Node, src []byte, fileP
 				if parentName == "" {
 					return
 				}
-				toNode := basetypes.MakeToNodeSymbol(parentName, basetypes.LanguagePHP, basetypes.KindType)
+				toNode := basetypes.ToNode{Name: parentName, Language: basetypes.LanguagePHP, NodeKind: basetypes.KindType, IsResolved: false}
 				edge := basetypes.MakeEdge(classID, toNode, basetypes.EdgeExtends, filePath, int(classNode.StartPoint().Row)+1)
 				result.AddEdge(edge)
 				return
@@ -63,7 +63,7 @@ func (h *PhpHandler) extractPhpImplements(classNode *sitter.Node, src []byte, fi
 				if ifaceName == "" {
 					continue
 				}
-				node := basetypes.MakeToNodeSymbol(ifaceName, basetypes.LanguagePHP, basetypes.KindInterface)
+				node := basetypes.ToNode{Name: ifaceName, Language: basetypes.LanguagePHP, NodeKind: basetypes.KindInterface, IsResolved: false}
 				edge := basetypes.MakeEdge(classID, node, basetypes.EdgeImplements, filePath, int(classNode.StartPoint().Row)+1)
 				result.AddEdge(edge)
 			}
@@ -96,7 +96,17 @@ func (h *PhpHandler) extractMethod(node *sitter.Node, src []byte, em *basetypes.
 		return
 	}
 	name := nameNode.Content(src)
-	id := basetypes.BuildNodeID(em.FilePath, int(node.StartPoint().Row)+1, 0, basetypes.KindMethod, name, em.PkgName, ownerName, nil)
+	id := basetypes.ToNode{
+		FilePath:   em.FilePath,
+		Name:       name,
+		NodeKind:   basetypes.KindMethod,
+		StartLine:  int(node.StartPoint().Row) + 1,
+		StartCol:   0,
+		PkgName:    em.PkgName,
+		TypeName:   ownerName,
+		ArgCount:   nil,
+		IsResolved: true,
+	}.ToNodeID()
 	if !em.TryAddID(id) {
 		return
 	}
@@ -130,7 +140,17 @@ func (h *PhpHandler) extractProperty(node *sitter.Node, src []byte, em *basetype
 		}
 		name := nameNode.Content(src)
 		line := int(pe.StartPoint().Row) + 1
-		id := basetypes.BuildNodeID(em.FilePath, line, 0, basetypes.KindField, name, em.PkgName, ownerName, nil)
+		id := basetypes.ToNode{
+			FilePath:   em.FilePath,
+			Name:       name,
+			NodeKind:   basetypes.KindField,
+			StartLine:  line,
+			StartCol:   0,
+			PkgName:    em.PkgName,
+			TypeName:   ownerName,
+			ArgCount:   nil,
+			IsResolved: true,
+		}.ToNodeID()
 		if !em.TryAddID(id) {
 			continue
 		}

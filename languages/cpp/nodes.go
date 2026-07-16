@@ -12,7 +12,15 @@ func (h *CppHandler) emitNamespace(m prequery.QueryResult, em *basetypes.NodeEmi
 	name := m.Captures["ns.name"].Text
 	def := m.Captures["ns.def"]
 	// BuildNodeID 使用 def.StartCol 替代 0
-	id := basetypes.BuildNodeID(em.FilePath, def.StartLine+1, def.StartCol, basetypes.KindPackage, name, em.PkgName, "", nil)
+	id := basetypes.ToNode{
+		FilePath:   em.FilePath,
+		Name:       name,
+		NodeKind:   basetypes.KindPackage,
+		StartLine:  def.StartLine + 1,
+		StartCol:   def.StartCol,
+		PkgName:    em.PkgName,
+		IsResolved: true,
+	}.ToNodeID()
 	node := &basetypes.Node{
 		ID: id, Kind: basetypes.KindPackage, Name: name,
 		FilePath: em.FilePath, StartLine: def.StartLine + 1, EndLine: def.EndLine + 1,
@@ -28,7 +36,15 @@ func (h *CppHandler) emitNamespace(m prequery.QueryResult, em *basetypes.NodeEmi
 func (h *CppHandler) emitClass(m prequery.QueryResult, em *basetypes.NodeEmitter, src []byte) {
 	className := m.Captures["class.name"].Text
 	def := m.Captures["class.def"]
-	classID := basetypes.BuildNodeID(em.FilePath, def.StartLine+1, def.StartCol, basetypes.KindType, className, em.PkgName, "", nil)
+	classID := basetypes.ToNode{
+		FilePath:   em.FilePath,
+		Name:       className,
+		NodeKind:   basetypes.KindType,
+		StartLine:  def.StartLine + 1,
+		StartCol:   def.StartCol,
+		PkgName:    em.PkgName,
+		IsResolved: true,
+	}.ToNodeID()
 	if em.Seen[classID] {
 		return
 	}
@@ -89,7 +105,15 @@ func (h *CppHandler) addMethodFromNode(funcNode *sitter.Node, src []byte, filePa
 	}
 	startLine := int(funcNode.StartPoint().Row) + 1
 	endLine := int(funcNode.EndPoint().Row) + 1
-	id := basetypes.BuildNodeID(filePath, startLine, int(funcNode.StartPoint().Column), basetypes.KindMethod, methodName, "", className, nil)
+	id := basetypes.ToNode{
+		FilePath:   filePath,
+		Name:       methodName,
+		NodeKind:   basetypes.KindMethod,
+		StartLine:  startLine,
+		StartCol:   int(funcNode.StartPoint().Column),
+		TypeName:   className,
+		IsResolved: true,
+	}.ToNodeID()
 	if seen[id] {
 		return
 	}
@@ -121,7 +145,15 @@ func (h *CppHandler) addMethodFromNode(funcNode *sitter.Node, src []byte, filePa
 func (h *CppHandler) emitStruct(m prequery.QueryResult, em *basetypes.NodeEmitter, src []byte) {
 	name := m.Captures["struct.name"].Text
 	def := m.Captures["struct.def"]
-	id := basetypes.BuildNodeID(em.FilePath, def.StartLine+1, def.StartCol, basetypes.KindType, name, em.PkgName, "", nil)
+	id := basetypes.ToNode{
+		FilePath:   em.FilePath,
+		Name:       name,
+		NodeKind:   basetypes.KindType,
+		StartLine:  def.StartLine + 1,
+		StartCol:   def.StartCol,
+		PkgName:    em.PkgName,
+		IsResolved: true,
+	}.ToNodeID()
 	if em.Seen[id] {
 		return
 	}
@@ -143,7 +175,15 @@ func (h *CppHandler) emitStruct(m prequery.QueryResult, em *basetypes.NodeEmitte
 func (h *CppHandler) emitEnum(m prequery.QueryResult, em *basetypes.NodeEmitter) {
 	name := m.Captures["enum.name"].Text
 	def := m.Captures["enum.def"]
-	id := basetypes.BuildNodeID(em.FilePath, def.StartLine+1, def.StartCol, basetypes.KindType, name, em.PkgName, "", nil)
+	id := basetypes.ToNode{
+		FilePath:   em.FilePath,
+		Name:       name,
+		NodeKind:   basetypes.KindType,
+		StartLine:  def.StartLine + 1,
+		StartCol:   def.StartCol,
+		PkgName:    em.PkgName,
+		IsResolved: true,
+	}.ToNodeID()
 	if em.Seen[id] {
 		return
 	}
@@ -164,7 +204,15 @@ func (h *CppHandler) emitEnum(m prequery.QueryResult, em *basetypes.NodeEmitter)
 func (h *CppHandler) emitFunction(m prequery.QueryResult, em *basetypes.NodeEmitter, src []byte) {
 	name := m.Captures["func.name"].Text
 	def := m.Captures["func.def"]
-	id := basetypes.BuildNodeID(em.FilePath, def.StartLine+1, def.StartCol, basetypes.KindFunction, name, em.PkgName, "", nil)
+	id := basetypes.ToNode{
+		FilePath:   em.FilePath,
+		Name:       name,
+		NodeKind:   basetypes.KindFunction,
+		StartLine:  def.StartLine + 1,
+		StartCol:   def.StartCol,
+		PkgName:    em.PkgName,
+		IsResolved: true,
+	}.ToNodeID()
 	if em.Seen[id] {
 		return
 	}
@@ -196,7 +244,16 @@ func (h *CppHandler) emitClassMethod(m prequery.QueryResult, em *basetypes.NodeE
 	if className == "" {
 		return
 	}
-	id := basetypes.BuildNodeID(em.FilePath, def.StartLine+1, def.StartCol, basetypes.KindMethod, name, em.PkgName, className, nil)
+	id := basetypes.ToNode{
+		FilePath:   em.FilePath,
+		Name:       name,
+		NodeKind:   basetypes.KindMethod,
+		StartLine:  def.StartLine + 1,
+		StartCol:   def.StartCol,
+		PkgName:    em.PkgName,
+		TypeName:   className,
+		IsResolved: true,
+	}.ToNodeID()
 	if em.Seen[id] {
 		return
 	}
@@ -211,7 +268,15 @@ func (h *CppHandler) emitClassMethod(m prequery.QueryResult, em *basetypes.NodeE
 		StartCol: def.StartCol, EndCol: def.EndCol,
 	}
 	em.AddNodeObj(node)
-	typeID := basetypes.BuildNodeID(em.FilePath, def.StartLine+1, def.StartCol, basetypes.KindType, className, em.PkgName, "", nil)
+	typeID := basetypes.ToNode{
+		FilePath:   em.FilePath,
+		Name:       className,
+		NodeKind:   basetypes.KindType,
+		StartLine:  def.StartLine + 1,
+		StartCol:   def.StartCol,
+		PkgName:    em.PkgName,
+		IsResolved: true,
+	}.ToNodeID()
 	edge := &basetypes.Edge{
 		From: ns, To: typeID, Kind: basetypes.EdgeMemberOf, SourceFile: em.FilePath, Line: def.StartLine + 1,
 	}
@@ -230,7 +295,15 @@ func (h *CppHandler) emitInclude(m prequery.QueryResult, em *basetypes.NodeEmitt
 	if i := strings.LastIndex(path, "/"); i >= 0 {
 		displayName = path[i+1:]
 	}
-	importID := basetypes.BuildNodeID(em.FilePath, line, pathCap.StartCol, basetypes.KindImport, path, em.PkgName, "", nil)
+	importID := basetypes.ToNode{
+		FilePath:   em.FilePath,
+		Name:       path,
+		NodeKind:   basetypes.KindImport,
+		StartLine:  line,
+		StartCol:   pathCap.StartCol,
+		PkgName:    em.PkgName,
+		IsResolved: true,
+	}.ToNodeID()
 	node := &basetypes.Node{
 		ID: importID, Kind: basetypes.KindImport, Name: displayName,
 		FilePath: em.FilePath, StartLine: line, EndLine: line, Language: basetypes.LanguageCpp,
@@ -258,7 +331,15 @@ func (h *CppHandler) emitMacro(m prequery.QueryResult, em *basetypes.NodeEmitter
 		name = m.Captures["macro.name"].Text
 		def = m.Captures["macro.def"]
 	}
-	id := basetypes.BuildNodeID(em.FilePath, def.StartLine+1, def.StartCol, basetypes.KindMacro, name, em.PkgName, "", nil)
+	id := basetypes.ToNode{
+		FilePath:   em.FilePath,
+		Name:       name,
+		NodeKind:   basetypes.KindMacro,
+		StartLine:  def.StartLine + 1,
+		StartCol:   def.StartCol,
+		PkgName:    em.PkgName,
+		IsResolved: true,
+	}.ToNodeID()
 	if em.Seen[id] {
 		return
 	}
@@ -298,7 +379,7 @@ func (h *CppHandler) extractCppInheritance(classNode *sitter.Node, src []byte, f
 						continue
 					}
 					edge := &basetypes.Edge{
-						From: classID, To: basetypes.MakeToNodeUNRESOLVED(parentName).ToNodeID(),
+						From: classID, To: basetypes.ToNode{NodeKind: basetypes.KindFunction, Name: parentName, IsResolved: false}.ToNodeID(),
 						Kind: basetypes.EdgeExtends, SourceFile: filePath, Line: int(classNode.StartPoint().Row) + 1,
 					}
 					result.AddEdge(edge)
@@ -368,7 +449,15 @@ func isCppStaticMethod(node *sitter.Node) bool {
 func (h *CppHandler) emitOperator(m prequery.QueryResult, em *basetypes.NodeEmitter, src []byte) {
 	name := m.Captures["op.name"].Text
 	def := m.Captures["op.def"]
-	id := basetypes.BuildNodeID(em.FilePath, def.StartLine+1, def.StartCol, basetypes.KindFunction, name, em.PkgName, "", nil)
+	id := basetypes.ToNode{
+		FilePath:   em.FilePath,
+		Name:       name,
+		NodeKind:   basetypes.KindFunction,
+		StartLine:  def.StartLine + 1,
+		StartCol:   def.StartCol,
+		PkgName:    em.PkgName,
+		IsResolved: true,
+	}.ToNodeID()
 	if em.Seen[id] {
 		return
 	}

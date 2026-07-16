@@ -51,7 +51,7 @@ func findJSClassOwnerID(em *basetypes.NodeEmitter, root *sitter.Node, className 
 		return basetypes.ToNode{ID: typeID, IsResolved: true}
 	}
 	// 2. 回退：创建未解析目标，由后续 resolver 延迟解析
-	return basetypes.MakeToNodeUNRESOLVED(className)
+	return basetypes.ToNode{NodeKind: basetypes.KindFunction, Name: className, IsResolved: false}
 }
 
 func findEnclosingJSContainer(node *sitter.Node, src []byte) string {

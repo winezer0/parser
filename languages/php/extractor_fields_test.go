@@ -40,7 +40,7 @@ function run() {
 			continue
 		}
 		// $u = new User() 解析后, $u 的类型为 User => 边目标应为 UNRS::User.name
-		if e.To == basetypes.MakeToNodeFIELDREAD("User", "name").ToNodeID() && e.Meta[basetypes.MetaReceiverType] == "User" {
+		if e.To == (basetypes.ToNode{NodeKind: basetypes.KindField, Name: "name", TypeName: "User", IsResolved: false}.ToNodeID()) && e.Meta[basetypes.MetaReceiverType] == "User" {
 			foundRead = true
 			break
 		}
@@ -84,7 +84,7 @@ function run() {
 			continue
 		}
 		// $u = new User() 解析后, $u 的类型为 User => 边目标应为 UNRS::User.name
-		if e.To == basetypes.MakeToNodeFIELDREAD("User", "name").ToNodeID() && e.Meta[basetypes.MetaReceiverType] == "User" {
+		if e.To == (basetypes.ToNode{NodeKind: basetypes.KindField, Name: "name", TypeName: "User", IsResolved: false}.ToNodeID()) && e.Meta[basetypes.MetaReceiverType] == "User" {
 			foundWrite = true
 			break
 		}
@@ -128,7 +128,7 @@ function run() {
 			continue
 		}
 		// $u = new User() => tenv["$u"] = "User" => 应解析到 UNRS::User.name
-		if e.To == basetypes.MakeToNodeFIELDREAD("User", "name").ToNodeID() && e.Meta[basetypes.MetaReceiverType] == "User" {
+		if e.To == (basetypes.ToNode{NodeKind: basetypes.KindField, Name: "name", TypeName: "User", IsResolved: false}.ToNodeID()) && e.Meta[basetypes.MetaReceiverType] == "User" {
 			foundRead = true
 			break
 		}
@@ -171,7 +171,7 @@ function run() {
 		if e.Kind != basetypes.EdgeWrites || e.From != runFunc.ID {
 			continue
 		}
-		if e.To == basetypes.MakeToNodeFIELDREAD("User", "name").ToNodeID() && e.Meta[basetypes.MetaReceiverType] == "User" {
+		if e.To == (basetypes.ToNode{NodeKind: basetypes.KindField, Name: "name", TypeName: "User", IsResolved: false}.ToNodeID()) && e.Meta[basetypes.MetaReceiverType] == "User" {
 			foundWrite = true
 			break
 		}
@@ -213,7 +213,7 @@ class User {
 		if e.Kind != basetypes.EdgeReads || e.From != getNameNode.ID {
 			continue
 		}
-		if e.To == basetypes.MakeToNodeFIELDREAD("$this", "name").ToNodeID() {
+		if e.To == (basetypes.ToNode{NodeKind: basetypes.KindField, Name: "name", TypeName: "$this", IsResolved: false}.ToNodeID()) {
 			foundRead = true
 			break
 		}
@@ -257,10 +257,10 @@ function run() {
 		if e.From != runFunc.ID {
 			continue
 		}
-		if e.Kind == basetypes.EdgeWrites && e.To == basetypes.MakeToNodeFIELDWRITE("User", "name").ToNodeID() {
+		if e.Kind == basetypes.EdgeWrites && e.To == (basetypes.ToNode{NodeKind: basetypes.KindField, Name: "name", TypeName: "User", IsResolved: false}.ToNodeID()) {
 			foundWrite = true
 		}
-		if e.Kind == basetypes.EdgeReads && e.To == basetypes.MakeToNodeFIELDREAD("User", "name").ToNodeID() {
+		if e.Kind == basetypes.EdgeReads && e.To == (basetypes.ToNode{NodeKind: basetypes.KindField, Name: "name", TypeName: "User", IsResolved: false}.ToNodeID()) {
 			foundRead = true
 		}
 	}

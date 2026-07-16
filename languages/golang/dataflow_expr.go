@@ -56,7 +56,7 @@ func (w *goFlowWalker) handleCall(n *sitter.Node, lhsLocals []string) {
 			if lhs == "" {
 				continue
 			}
-			callTarget := basetypes.MakeToNodeCALL(calleeText)
+			callTarget := basetypes.ToNode{NodeKind: basetypes.KindFunction, Name: calleeText, IsResolved: false}
 			toNode := basetypes.ToNode{ID: lhs, IsResolved: true}
 			edge := basetypes.MakeEdge(callTarget.ToNodeID(), toNode, basetypes.EdgeReturnsTo, w.filePath, line)
 			edge.Origin = basetypes.OriginASTInferred
@@ -115,7 +115,7 @@ func (w *goFlowWalker) calleeRef(call *sitter.Node) basetypes.ToNode {
 		if name == "" {
 			return basetypes.ToNode{}
 		}
-		return basetypes.MakeToNodeFUNC("", name, "")
+		return basetypes.ToNode{NodeKind: basetypes.KindFunction, Name: name, Source: basetypes.SourceExt, Language: basetypes.LanguageGo, IsResolved: true}
 	case "selector_expression":
 		recv := fn.ChildByFieldName("operand")
 		field := fn.ChildByFieldName("field")
@@ -127,13 +127,13 @@ func (w *goFlowWalker) calleeRef(call *sitter.Node) basetypes.ToNode {
 			return basetypes.ToNode{}
 		}
 		if recv != nil && recv.Type() == "identifier" {
-			if importPath := w.importPathFor(recv.Content(w.src)); importPath != "" {
-				toNode := basetypes.MakeToNodeMETH("", "", method, importPath)
-				toNode.Name = method
+		if importPath := w.importPathFor(recv.Content(w.src)); importPath != "" {
+		toNode := basetypes.ToNode{NodeKind: basetypes.KindMethod, Method: method, PkgName: importPath, Source: basetypes.SourceExt, Language: basetypes.LanguageGo, IsResolved: true}
+			toNode.Name = method
 				return toNode
-			}
 		}
-		toNode := basetypes.MakeToNodeMETH("", "", method, "")
+		}
+		toNode := basetypes.ToNode{NodeKind: basetypes.KindMethod, Method: method, Source: basetypes.SourceExt, Language: basetypes.LanguageGo, IsResolved: true}
 		toNode.Name = method
 		return toNode
 	case "generic_function":
@@ -145,15 +145,15 @@ func (w *goFlowWalker) calleeRef(call *sitter.Node) basetypes.ToNode {
 			if c.Type() == "identifier" {
 				name := c.Content(w.src)
 				if name != "" {
-					return basetypes.MakeToNodeFUNC("", name, "")
+					return basetypes.ToNode{NodeKind: basetypes.KindFunction, Name: name, Source: basetypes.SourceExt, Language: basetypes.LanguageGo, IsResolved: true}
 				}
 			}
 			if c.Type() == "selector_expression" {
 				field := c.ChildByFieldName("field")
 				if field != nil {
 					if name := field.Content(w.src); name != "" {
-						toNode := basetypes.MakeToNodeMETH("", "", name, "")
-						toNode.Name = name
+					toNode := basetypes.ToNode{NodeKind: basetypes.KindMethod, Method: name, Source: basetypes.SourceExt, Language: basetypes.LanguageGo, IsResolved: true}
+					toNode.Name = name
 						return toNode
 					}
 				}
@@ -183,9 +183,9 @@ func (w *goFlowWalker) exprSources(n *sitter.Node) []string {
 			return out
 		}
 		if _, ok := w.topLevelFuncs[name]; ok {
-			return []string{basetypes.MakeToNodeFUNC("", name, "").ToString()}
+			return []string{basetypes.ToNode{NodeKind: basetypes.KindFunction, Name: name, Source: basetypes.SourceExt, Language: basetypes.LanguageGo, IsResolved: true}.ToString()}
 		}
-		return []string{basetypes.MakeToNodeFUNC("", name, "").ToString()}
+		return []string{basetypes.ToNode{NodeKind: basetypes.KindFunction, Name: name, Source: basetypes.SourceExt, Language: basetypes.LanguageGo, IsResolved: true}.ToString()}
 	case "selector_expression":
 		field := n.ChildByFieldName("field")
 		if field == nil {

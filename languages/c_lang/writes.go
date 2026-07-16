@@ -22,7 +22,7 @@ func (h *CHandler) cEmitFieldWrites(filePath string, result *basetypes.Extractio
 		if resolvedID := h.cResolveFieldID(filePath, receiverType, expr.name, result); resolvedID != "" {
 			edge.To = resolvedID
 		} else {
-			toNode := basetypes.MakeToNodeSymbol(receiverType+"."+expr.name, "c", basetypes.KindField)
+			toNode := basetypes.ToNode{Name: receiverType + "." + expr.name, Language: "c", NodeKind: basetypes.KindField, IsResolved: false}
 			edge.To = toNode.ToString()
 		}
 		if receiverType != "" {

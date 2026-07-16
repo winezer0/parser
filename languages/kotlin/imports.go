@@ -1,4 +1,4 @@
-﻿package kotlin
+package kotlin
 
 import (
 	"strings"
@@ -35,16 +35,23 @@ func (h *KtHandler) emitImport(m prequery.QueryResult, em *basetypes.NodeEmitter
 	if info.alias != "" {
 		meta["alias"] = info.alias
 	}
-	importID := basetypes.BuildNodeID(em.FilePath, line, 0, basetypes.KindImport, info.displayName, em.PkgName, "", nil)
+	importID := basetypes.ToNode{
+		FilePath:   em.FilePath,
+		Name:       info.displayName,
+		NodeKind:   basetypes.KindImport,
+		StartLine:  line,
+		StartCol:   0,
+		PkgName:    em.PkgName,
+		IsResolved: true,
+	}.ToNodeID()
 	node := &basetypes.Node{ID: importID, Kind: basetypes.KindImport, Name: info.displayName, FilePath: em.FilePath, StartLine: line, StartCol: def.StartCol, EndLine: line, EndCol: def.EndCol, Language: basetypes.LanguageKotlin, Meta: meta}
 	em.AddNodeObj(node)
 	toNode1 := basetypes.ToNode{ID: importID, IsResolved: true}
 	edge1 := basetypes.MakeEdge(em.FileID, toNode1, basetypes.EdgeContains, em.FilePath, line)
 	em.AddEdgeObj(edge1)
-	toNode := basetypes.MakeToNodeIMPORTWithAlias(info.path, info.importedName, basetypes.ImportTypeModule, info.alias)
+	toNode := basetypes.ToNode{NodeKind: basetypes.KindImport, PkgName: info.path, Name: info.importedName, ImportType: basetypes.ImportTypeModule, Alias: info.alias, IsResolved: true}
 	if info.alias == "" {
-		toNode = basetypes.MakeToNodeImport(info.path, basetypes.LanguageKotlin, basetypes.ImportTypeModule)
-		toNode.Name = info.importedName
+		toNode = basetypes.ToNode{NodeKind: basetypes.KindImport, PkgName: info.path, Name: info.importedName, ImportType: basetypes.ImportTypeModule, Language: basetypes.LanguageKotlin, IsResolved: false}
 	}
 	edge := basetypes.MakeEdge(em.FileID, toNode, basetypes.EdgeImports, em.FilePath, line)
 	if info.alias != "" {

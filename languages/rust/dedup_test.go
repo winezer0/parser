@@ -100,7 +100,14 @@ impl Foo {
 	}
 
 	// 验证 function 节点 ID 使用 BuildNodeID 生成后与 ParseUnifiedNodeID 一致
-	expectedFuncID := basetypes.BuildNodeID("test.rs", funcNode.StartLine, funcNode.StartCol, basetypes.KindFunction, "standalone", "", "", nil)
+	expectedFuncID := basetypes.ToNode{
+		FilePath:   "test.rs",
+		Name:       "standalone",
+		NodeKind:   basetypes.KindFunction,
+		StartLine:  funcNode.StartLine,
+		StartCol:   funcNode.StartCol,
+		IsResolved: true,
+	}.ToNodeID()
 	parsed := basetypes.ParseUnifiedNodeID(expectedFuncID)
 	if parsed.NodeKind != basetypes.KindFunction {
 		t.Errorf("expected KindFunction from BuildNodeID, got %s", parsed.NodeKind)

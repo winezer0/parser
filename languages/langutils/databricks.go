@@ -231,7 +231,17 @@ func MaybeEnrichDatabricks(filePath, fileID string, src []byte, result *basetype
 			kind = basetypes.KindVariable
 		}
 		cellName := fmt.Sprintf("dbx_cell_%d", i)
-		id := basetypes.BuildNodeID(filePath, cell.startLine, 0, kind, cellName, "", "", nil)
+		id := basetypes.ToNode{
+			FilePath:   filePath,
+			Name:       cellName,
+			NodeKind:   kind,
+			StartLine:  cell.startLine,
+			StartCol:   0,
+			PkgName:    "",
+			TypeName:   "",
+			ArgCount:   nil,
+			IsResolved: true,
+		}.ToNodeID()
 		endLine := cell.startLine
 		if n := notebookBodyLines(body); n > 0 {
 			endLine = cell.startLine + n - 1

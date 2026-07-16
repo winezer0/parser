@@ -65,8 +65,18 @@ func (h *PhpHandler) emitLaravelMiddleware(methodNodes map[string]*sitter.Node, 
 							if !ok {
 								continue
 							}
-							actionID := basetypes.BuildNodeID(filePath, int(actionNode.StartPoint().Row)+1, 0, basetypes.KindMethod, action, "", "", nil)
-							toNode := basetypes.MakeToNodeMember(mw.class, "handle", basetypes.LanguagePHP)
+							actionID := basetypes.ToNode{
+								FilePath:   filePath,
+								Name:       action,
+								NodeKind:   basetypes.KindMethod,
+								StartLine:  int(actionNode.StartPoint().Row) + 1,
+								StartCol:   0,
+								PkgName:    "",
+								TypeName:   "",
+								ArgCount:   nil,
+								IsResolved: true,
+							}.ToNodeID()
+							toNode := basetypes.ToNode{TypeName: mw.class, Method: "handle", Language: basetypes.LanguagePHP, NodeKind: basetypes.KindMethod, IsResolved: false}
 							meta := map[string]any{
 								basetypes.MetaReceiverType: mw.class,
 								"dispatch_macro":           "middleware",
@@ -154,7 +164,7 @@ func (h *PhpHandler) emitLaravelBindings(methodNodes map[string]*sitter.Node, sr
 				}
 				line := int(n.StartPoint().Row) + 1
 				if impl != "" && impl != first {
-					toNode := basetypes.MakeToNodeSymbol(impl, basetypes.LanguagePHP, basetypes.KindType)
+					toNode := basetypes.ToNode{Name: impl, Language: basetypes.LanguagePHP, NodeKind: basetypes.KindType, IsResolved: false}
 					meta := map[string]any{
 						basetypes.MetaProvidesFor: first,
 						basetypes.MetaBinding:     "useClass",
@@ -164,7 +174,7 @@ func (h *PhpHandler) emitLaravelBindings(methodNodes map[string]*sitter.Node, sr
 					result.AddEdge(edge)
 				}
 
-				toNode := basetypes.MakeToNodeSymbol(first, basetypes.LanguagePHP, basetypes.KindType)
+				toNode := basetypes.ToNode{Name: first, Language: basetypes.LanguagePHP, NodeKind: basetypes.KindType, IsResolved: false}
 				meta := map[string]any{
 					basetypes.MetaDIToken: first,
 					basetypes.MetaBinding: method,

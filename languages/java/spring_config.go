@@ -108,7 +108,7 @@ func emitSpringConfigKey(typeID, key string, result *basetypes.ExtractionResult)
 	contractID := basetypes.BuildContractID("env", "read", key)
 	for _, n := range result.Nodes {
 		if n.ID == typeID {
-			keyID := basetypes.MakeToNodeCFG("spring", key).ToNodeID()
+			keyID := basetypes.ToNode{NodeKind: basetypes.KindConfigKey, Language: "spring", Name: key, IsResolved: true}.ToNodeID()
 			result.AddNode(&basetypes.Node{
 				ID: keyID, Kind: basetypes.KindConfigKey, Name: key,
 				FilePath: n.FilePath, Language: basetypes.LanguageJava, StartLine: n.StartLine,

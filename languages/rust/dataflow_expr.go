@@ -20,7 +20,7 @@ func (w *rsFlowWalker) exprSources(node *sitter.Node) []string {
 	case "call_expression":
 		callee := rsCallTargetName(node, w.src)
 		if callee != "" {
-			return []string{basetypes.MakeToNodeCALL(callee).ToNodeID()}
+			return []string{(basetypes.ToNode{NodeKind: basetypes.KindFunction, Name: callee, IsResolved: false}).ToNodeID()}
 		}
 	case "scoped_identifier":
 		name := rsScopedIdentifierName(node, w.src)
@@ -33,15 +33,15 @@ func (w *rsFlowWalker) exprSources(node *sitter.Node) []string {
 	case "scoped_type_identifier":
 		return w.exprSourcesNamed(node)
 	case "integer_literal", "float_literal":
-		return []string{basetypes.MakeToNodeLITERAL(strings.TrimSpace(node.Content(w.src))).ToNodeID()}
+		return []string{basetypes.ToNode{Name: strings.TrimSpace(node.Content(w.src)), IsResolved: false}.ToNodeID()}
 	case "string_literal":
 		text := node.Content(w.src)
-		return []string{basetypes.MakeToNodeLITERAL(text).ToNodeID()}
+		return []string{basetypes.ToNode{Name: text, IsResolved: false}.ToNodeID()}
 	case "boolean_literal":
 		text := strings.TrimSpace(node.Content(w.src))
-		return []string{basetypes.MakeToNodeLITERAL(text).ToNodeID()}
+		return []string{basetypes.ToNode{Name: text, IsResolved: false}.ToNodeID()}
 	case "char_literal":
-		return []string{basetypes.MakeToNodeLITERAL(strings.TrimSpace(node.Content(w.src))).ToNodeID()}
+		return []string{basetypes.ToNode{Name: strings.TrimSpace(node.Content(w.src)), IsResolved: false}.ToNodeID()}
 	case "parenthesized_expression":
 		if node.NamedChildCount() > 0 {
 			return w.exprSources(node.NamedChild(0))
@@ -181,7 +181,7 @@ func rsNodeContent(node *sitter.Node, src []byte) string {
 }
 
 func (w *rsFlowWalker) ensureRsLocalNode(name string, line, col int) string {
-	id := basetypes.MakeToNodeLOCAL(name, line, w.filePath).ToNodeID()
+	id := basetypes.ToNode{NodeKind: basetypes.KindLocal, Name: name, StartLine: line, FilePath: w.filePath, IsResolved: false}.ToNodeID()
 	if _, ok := w.emittedLocals[id]; ok {
 		return id
 	}

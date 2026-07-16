@@ -86,11 +86,11 @@ func (h *JavaHandler) emitJavaImplementsEdge(node *sitter.Node, ifaceName, fileP
 	// 使用 ToNode 构建实现边
 	var toNode basetypes.ToNode
 	if imp, ok := importsByName[ifaceName]; ok && imp != "" {
-		toNode = basetypes.MakeToNodeIMPORT(imp, "", basetypes.ImportTypeClass)
+		toNode = basetypes.ToNode{NodeKind: basetypes.KindImport, PkgName: imp, Name: "", ImportType: basetypes.ImportTypeClass, IsResolved: true}
 		toNode.PkgName = imp
 		toNode.Source = basetypes.SourceExt
 	} else {
-		toNode = basetypes.MakeToNodeTYPE("", ifaceName, "")
+		toNode = basetypes.ToNode{NodeKind: basetypes.KindType, Name: ifaceName, Source: basetypes.SourceExt, Language: basetypes.LanguageJava, IsResolved: true}
 	}
 	result.AddEdge(basetypes.MakeEdge(classID, toNode, basetypes.EdgeImplements, filePath, int(node.StartPoint().Row)+1))
 }

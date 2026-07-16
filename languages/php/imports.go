@@ -70,7 +70,17 @@ func (h *PhpHandler) emitPHPImport(filePath string, fileNode *basetypes.Node, re
 	if alias != "" {
 		displayName = alias
 	}
-	importID := basetypes.BuildNodeID(filePath, line, 0, basetypes.KindImport, displayName, "", "", nil)
+	importID := basetypes.ToNode{
+		FilePath:   filePath,
+		Name:       displayName,
+		NodeKind:   basetypes.KindImport,
+		StartLine:  line,
+		StartCol:   0,
+		PkgName:    "",
+		TypeName:   "",
+		ArgCount:   nil,
+		IsResolved: true,
+	}.ToNodeID()
 	meta := map[string]any{basetypes.MetaPath: fullPath, basetypes.MetaIsExternal: true, basetypes.MetaImportType: importType}
 	if alias != "" {
 		meta["alias"] = alias
@@ -83,9 +93,7 @@ func (h *PhpHandler) emitPHPImport(filePath string, fileNode *basetypes.Node, re
 	toNode := basetypes.ToNode{ID: importID, IsResolved: true}
 	edge := basetypes.MakeEdge(fileNode.ID, toNode, basetypes.EdgeContains, filePath, line)
 	result.AddEdge(edge)
-	importToNode := basetypes.MakeToNodeImport(fullPath, basetypes.LanguagePHP, importType)
-	importToNode.Name = importedName
-	importToNode.Alias = alias
+	importToNode := basetypes.ToNode{NodeKind: basetypes.KindImport, PkgName: fullPath, Name: importedName, ImportType: importType, Language: basetypes.LanguagePHP, IsResolved: false, Alias: alias}
 	importEdge := basetypes.MakeEdge(fileNode.ID, importToNode, basetypes.EdgeImports, filePath, line)
 	importEdge.Alias = alias
 	result.AddEdge(importEdge)
@@ -129,7 +137,17 @@ func (h *PhpHandler) extractRequireInclude(node *sitter.Node, src []byte, em *ba
 		return
 	}
 	line := int(node.StartPoint().Row) + 1
-	importID := basetypes.BuildNodeID(em.FilePath, line, 0, basetypes.KindImport, path, em.PkgName, "", nil)
+	importID := basetypes.ToNode{
+		FilePath:   em.FilePath,
+		Name:       path,
+		NodeKind:   basetypes.KindImport,
+		StartLine:  line,
+		StartCol:   0,
+		PkgName:    em.PkgName,
+		TypeName:   "",
+		ArgCount:   nil,
+		IsResolved: true,
+	}.ToNodeID()
 	importNode := &basetypes.Node{
 		ID: importID, Kind: basetypes.KindImport, Name: path,
 		FilePath: em.FilePath, StartLine: line, EndLine: line, Language: basetypes.LanguagePHP,
@@ -141,7 +159,7 @@ func (h *PhpHandler) extractRequireInclude(node *sitter.Node, src []byte, em *ba
 	em.AddEdgeObj(edge)
 	importsEdge := &basetypes.Edge{
 		//TODO "include" 字符串硬编码修改
-		From: em.FileID, To: basetypes.MakeToNodeIMPORT(path, basetypes.LanguagePHP, "include").ToNodeID(),
+		From: em.FileID, To: basetypes.ToNode{NodeKind: basetypes.KindImport, PkgName: path, Name: basetypes.LanguagePHP, ImportType: "include", IsResolved: true}.ToNodeID(),
 		Kind: basetypes.EdgeImports, SourceFile: em.FilePath, Line: line,
 	}
 	em.AddEdgeObj(importsEdge)

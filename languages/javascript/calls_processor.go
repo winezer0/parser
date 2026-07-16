@@ -29,7 +29,7 @@ func (h *JSHandler) ProcessCalls(src []byte, em *basetypes.NodeEmitter, ctx *bas
 		}
 
 		if c.isMember {
-			toNode := basetypes.MakeToNodeMember("*", c.name, basetypes.LanguageJavaScript)
+			toNode := basetypes.ToNode{TypeName: "*", Method: c.name, Language: basetypes.LanguageJavaScript, NodeKind: basetypes.KindMethod, IsResolved: false}
 			toNode.ArgCount = c.argCount
 			edge := basetypes.MakeEdge(callerID, toNode, basetypes.EdgeCalls, em.FilePath, c.line)
 			em.AddEdgeObj(edge)
@@ -37,17 +37,15 @@ func (h *JSHandler) ProcessCalls(src []byte, em *basetypes.NodeEmitter, ctx *bas
 		}
 
 		if c.isNew {
-			toNode := basetypes.MakeToNodeMember("*", c.name, basetypes.LanguageJavaScript)
+			toNode := basetypes.ToNode{TypeName: "*", Method: c.name, Language: basetypes.LanguageJavaScript, NodeKind: basetypes.KindMethod, IsResolved: false}
 			toNode.ArgCount = c.argCount
-			toNode.NodeKind = basetypes.KindMethod
 			edge := basetypes.MakeEdge(callerID, toNode, basetypes.EdgeCalls, em.FilePath, c.line)
 			edge.Meta = map[string]any{basetypes.MetaIsConstructor: true}
 			em.AddEdgeObj(edge)
 			continue
 		}
 
-		toNode := basetypes.MakeToNodeSymbol(c.name, basetypes.LanguageJavaScript, basetypes.KindFunction)
-		toNode.ArgCount = c.argCount
+		toNode := basetypes.ToNode{Name: c.name, Language: basetypes.LanguageJavaScript, NodeKind: basetypes.KindFunction, IsResolved: false, ArgCount: c.argCount}
 		edge := basetypes.MakeEdge(callerID, toNode, basetypes.EdgeCalls, em.FilePath, c.line)
 		em.AddEdgeObj(edge)
 	}

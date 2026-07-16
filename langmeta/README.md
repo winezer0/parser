@@ -97,7 +97,7 @@ Go、Python、JavaScript、PHP、Java、C#、Ruby、Swift
 |------|------|
 | `Lookup(lang, name string) (BuiltinKind, bool)` | 查询单个符号的种类 |
 | `IsBuiltin(lang, name string) bool` | 快速判断是否为内置 |
-| `MakeToNode(lang, name string) basetypes.ToNode` | 生成内置符号的 ToNode（委托给 `basetypes.MakeToNodeBUILTIN`） |
+| `MakeToNode(lang, name string) basetypes.ToNode` | 生成内置符号的 ToNode（使用 `basetypes.ToNode{...}` 直接构造） |
 | `MakeToNodeID(lang, name string) string` | 生成内置符号的规范化节点 ID |
 | `LookupAndMakeToNode(lang, name string) (basetypes.ToNode, bool)` | 查询 + 生成 ToNode 一步完成 |
 | `GetLanguageBuiltins(lang string) map[string]BuiltinKind` | 获取某语言的全部内置符号拷贝 |

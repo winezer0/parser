@@ -28,7 +28,7 @@ func EmitGenericParams(ownerID string, typeParamsNode *sitter.Node, src []byte, 
 		if name == "" {
 			continue
 		}
-		tn := basetypes.MakeToNodeTPARAM(em.FilePath, "", name)
+		tn := basetypes.ToNode{NodeKind: basetypes.KindGenericParam, FilePath: em.FilePath, TypeName: "", Name: name, IsResolved: true}
 		tn.StartLine = line
 		paramID := tn.ToNodeID()
 
@@ -49,7 +49,10 @@ func EmitGenericParams(ownerID string, typeParamsNode *sitter.Node, src []byte, 
 		if constraint == "" {
 			constraint = basetypes.TypeNameAny
 		}
-		toNode := basetypes.MakeToNodeTYPE("", constraint, "")
+		toNode := basetypes.ToNode{
+			NodeKind: basetypes.KindType, Name: constraint,
+			Source: basetypes.SourceExt, Language: em.Language, IsResolved: true,
+		}
 		edge := basetypes.MakeEdge(paramID, toNode, basetypes.EdgeTypedAs, em.FilePath, line)
 		edge.Origin = basetypes.OriginASTInferred
 		em.Result.AddEdge(edge)

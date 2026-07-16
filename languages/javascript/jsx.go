@@ -40,7 +40,7 @@ func (h *JSHandler) emitJSXRenderEdges(parentID string, body *sitter.Node, src [
 		if !isJSXComponentName(name) {
 			continue
 		}
-		toNode := basetypes.MakeToNodeSymbol(name, basetypes.LanguageJavaScript, basetypes.KindType)
+		toNode := basetypes.ToNode{Name: name, Language: basetypes.LanguageJavaScript, NodeKind: basetypes.KindType, IsResolved: false}
 		edge := basetypes.MakeEdge(parentID, toNode, basetypes.EdgeRendersChild, filePath, line)
 		edge.Origin = basetypes.OriginASTInferred
 		edge.Meta = map[string]any{basetypes.MetaChildName: name}

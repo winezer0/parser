@@ -104,7 +104,7 @@ caller x =
 		if ed.Kind != basetypes.EdgeCalls {
 			continue
 		}
-		if ed.To == basetypes.MakeToNodeUNRESOLVED("helper").ToNodeID() && ed.From == callerID {
+		if ed.To == (basetypes.ToNode{NodeKind: basetypes.KindFunction, Name: "helper", IsResolved: false}).ToNodeID() && ed.From == callerID {
 			bodyCallToHelper = true
 			break
 		}

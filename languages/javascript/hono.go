@@ -69,7 +69,7 @@ func (h *JSHandler) emitJSHonoRoutes(events []expressRouteEvent, em *basetypes.N
 	for _, e := range events {
 		canonical, paramNames := basetypes.NormalizeRoutePath(e.path)
 		contractID := basetypes.BuildContractID("http", e.method, canonical)
-		routeID := basetypes.MakeToNodeEVENT("hono", e.method+":"+canonical).ToNodeID()
+		routeID := basetypes.ToNode{NodeKind: basetypes.KindEvent, Language: "hono", Name: e.method + ":" + canonical, IsResolved: true}.ToNodeID()
 		if _, ok := seen[routeID]; ok {
 			continue
 		}

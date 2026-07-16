@@ -14,7 +14,17 @@ func TestParseNodeName(t *testing.T) {
 		id   string
 		want string
 	}{
-		{"NODE:: format", basetypes.BuildNodeID("foo.rs", 10, 0, basetypes.KindFunction, "add", "", "", nil), "add"},
+		{"NODE:: format", basetypes.ToNode{
+			FilePath:   "foo.rs",
+			Name:       "add",
+			NodeKind:   basetypes.KindFunction,
+			StartLine:  10,
+			StartCol:   0,
+			PkgName:    "",
+			TypeName:   "",
+			ArgCount:   nil,
+			IsResolved: true,
+		}.ToNodeID(), "add"},
 		{"empty string", "", ""},
 		{"non-NODE format", "justaname", ""},
 	}

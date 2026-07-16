@@ -344,13 +344,23 @@ func (h *JavaHandler) emitAnonymousClass(m prequery.QueryResult, em *basetypes.N
 	}
 	line := def.StartLine + 1
 	name := fmt.Sprintf("%s$anon@%d", baseType, line)
-	id := basetypes.BuildNodeID(em.FilePath, line, 0, basetypes.KindType, name, em.PkgName, "", nil)
+	id := basetypes.ToNode{
+		FilePath:   em.FilePath,
+		Name:       name,
+		NodeKind:   basetypes.KindType,
+		StartLine:  line,
+		StartCol:   0,
+		PkgName:    em.PkgName,
+		TypeName:   "",
+		ArgCount:   nil,
+		IsResolved: true,
+	}.ToNodeID()
 	if em.Seen[id] {
 		return
 	}
 	em.Seen[id] = true
 	em.AddNodeAndDefines(basetypes.KindType, name, line, def.StartCol, def.EndLine+1, def.EndCol, "", map[string]any{basetypes.MetaAnonymous: true, basetypes.MetaScopeParent: baseType}, nil)
 	em.Result.Edges = append(em.Result.Edges,
-		&basetypes.Edge{From: id, To: basetypes.MakeToNodeUNRESOLVED(baseType).ToNodeID(), Kind: basetypes.EdgeExtends, SourceFile: em.FilePath, Line: line, Origin: basetypes.OriginASTInferred},
+		&basetypes.Edge{From: id, To: basetypes.ToNode{NodeKind: basetypes.KindFunction, Name: baseType, IsResolved: false}.ToNodeID(), Kind: basetypes.EdgeExtends, SourceFile: em.FilePath, Line: line, Origin: basetypes.OriginASTInferred},
 	)
 }

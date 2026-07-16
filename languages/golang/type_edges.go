@@ -14,7 +14,7 @@ func (h *GoHandler) resolveTypeToNode(typeName, pkg, filePath string, em *basety
 			}
 		}
 	}
-	toNode := basetypes.MakeToNodeTYPE("", typeName, "")
+	toNode := basetypes.ToNode{NodeKind: basetypes.KindType, Name: typeName, Source: basetypes.SourceExt, Language: basetypes.LanguageGo, IsResolved: true}
 	if pkg != "" {
 		toNode.PkgName = pkg
 		toNode.Source = basetypes.SourceExt

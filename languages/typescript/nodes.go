@@ -238,5 +238,5 @@ func findTSTypeOwnerID(em *basetypes.NodeEmitter, root *sitter.Node, className s
 	}
 	// 2. 前向引用回退：创建未解析目标，由后续 resolver 延迟解析
 	//    不构造 ID，避免指向不存在的节点产生错误边
-	return basetypes.MakeToNodeUNRESOLVED(className)
+	return basetypes.ToNode{NodeKind: basetypes.KindFunction, Name: className, IsResolved: false}
 }

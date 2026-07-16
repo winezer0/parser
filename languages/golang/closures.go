@@ -22,7 +22,7 @@ func (h *GoHandler) emitGoClosureNodes(ownerID string, ownerName string, ownerSt
 		}
 		startLine := int(n.StartPoint().Row) + 1
 		closureName := basetypes.MakeClosureName(startLine)
-		closureID := basetypes.MakeToNodeCLOSURE(em.FilePath, closureName, ownerName, startLine).ToNodeID()
+		closureID := basetypes.ToNode{NodeKind: basetypes.KindClosure, FilePath: em.FilePath, Name: closureName, TypeName: ownerName, StartLine: startLine, IsResolved: true}.ToNodeID()
 		node := &basetypes.Node{
 			ID:        closureID,
 			Kind:      basetypes.KindClosure,
@@ -100,7 +100,7 @@ func (h *GoHandler) emitGoClosureCaptures(closureID string, funcLit *sitter.Node
 		seen[name] = true
 		edge := &basetypes.Edge{
 			From:       closureID,
-			To:         basetypes.MakeToNodeUNRESOLVED(name).ToNodeID(),
+			To:         basetypes.ToNode{NodeKind: basetypes.KindFunction, Name: name, IsResolved: false}.ToNodeID(),
 			Kind:       basetypes.EdgeCaptures,
 			SourceFile: em.FilePath,
 			Line:       int(n.StartPoint().Row) + 1,

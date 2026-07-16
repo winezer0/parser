@@ -149,7 +149,17 @@ func (h *JSHandler) emitImport(m prequery.QueryResult, em *basetypes.NodeEmitter
 	if primaryAlias != "" {
 		meta["alias"] = primaryAlias
 	}
-	importNodeID := basetypes.BuildNodeID(em.FilePath, line, 0, basetypes.KindImport, path, em.PkgName, "", nil)
+	importNodeID := basetypes.ToNode{
+		FilePath:   em.FilePath,
+		Name:       path,
+		NodeKind:   basetypes.KindImport,
+		StartLine:  line,
+		StartCol:   0,
+		PkgName:    em.PkgName,
+		TypeName:   "",
+		ArgCount:   nil,
+		IsResolved: true,
+	}.ToNodeID()
 	node := &basetypes.Node{
 		ID:        importNodeID,
 		Kind:      basetypes.KindImport,
@@ -164,16 +174,14 @@ func (h *JSHandler) emitImport(m prequery.QueryResult, em *basetypes.NodeEmitter
 	}
 	em.AddNodeObj(node)
 	em.AddEdge(em.FileID, basetypes.ToNode{ID: importNodeID, IsResolved: true}, basetypes.EdgeContains, line)
-	moduleImportToNode := basetypes.MakeToNodeImport(path, basetypes.LanguageJavaScript, basetypes.ImportTypeModule)
+	moduleImportToNode := basetypes.ToNode{NodeKind: basetypes.KindImport, PkgName: path, Name: path, ImportType: basetypes.ImportTypeModule, Language: basetypes.LanguageJavaScript, IsResolved: false}
 	edge := basetypes.MakeEdge(em.FileID, moduleImportToNode, basetypes.EdgeImports, em.FilePath, line)
 	em.AddEdgeObj(edge)
 	for _, binding := range bindings {
 		if binding.Alias == "" {
 			continue
 		}
-		bindingImportToNode := basetypes.MakeToNodeImport(path, basetypes.LanguageJavaScript, basetypes.ImportTypeModule)
-		bindingImportToNode.Name = binding.ImportedName
-		bindingImportToNode.Alias = binding.Alias
+		bindingImportToNode := basetypes.ToNode{NodeKind: basetypes.KindImport, PkgName: path, Name: binding.ImportedName, ImportType: basetypes.ImportTypeModule, Language: basetypes.LanguageJavaScript, IsResolved: false, Alias: binding.Alias}
 		bindingEdge := basetypes.MakeEdge(em.FileID, bindingImportToNode, basetypes.EdgeImports, em.FilePath, line)
 		bindingEdge.Alias = binding.Alias
 		em.AddEdgeObj(bindingEdge)
@@ -187,7 +195,17 @@ func (h *JSHandler) emitDynamicImport(m prequery.QueryResult, em *basetypes.Node
 	}
 	path := strings.Trim(pathCap.Text, "\"'`")
 	line := pathCap.StartLine + 1
-	importNodeID := basetypes.BuildNodeID(em.FilePath, line, 0, basetypes.KindImport, path, em.PkgName, "", nil)
+	importNodeID := basetypes.ToNode{
+		FilePath:   em.FilePath,
+		Name:       path,
+		NodeKind:   basetypes.KindImport,
+		StartLine:  line,
+		StartCol:   0,
+		PkgName:    em.PkgName,
+		TypeName:   "",
+		ArgCount:   nil,
+		IsResolved: true,
+	}.ToNodeID()
 	node := &basetypes.Node{
 		ID: importNodeID, Kind: basetypes.KindImport, Name: path, FilePath: em.FilePath,
 		StartLine: line, StartCol: 0, EndLine: line, EndCol: 0, Language: basetypes.LanguageJavaScript,
@@ -199,7 +217,7 @@ func (h *JSHandler) emitDynamicImport(m prequery.QueryResult, em *basetypes.Node
 	em.AddNodeObj(node)
 	em.AddEdge(em.FileID, basetypes.ToNode{ID: importNodeID, IsResolved: true}, basetypes.EdgeContains, line)
 
-	toNode := basetypes.MakeToNodeImport(path, basetypes.LanguageJavaScript, basetypes.ImportTypeModule)
+	toNode := basetypes.ToNode{NodeKind: basetypes.KindImport, PkgName: path, Name: path, ImportType: basetypes.ImportTypeModule, Language: basetypes.LanguageJavaScript, IsResolved: false}
 	edge := basetypes.MakeEdge(em.FileID, toNode, basetypes.EdgeImports, em.FilePath, line)
 	em.AddEdgeObj(edge)
 }
@@ -211,7 +229,17 @@ func (h *JSHandler) emitReExport(m prequery.QueryResult, em *basetypes.NodeEmitt
 	}
 	path := strings.Trim(pathCap.Text, "\"'`")
 	line := pathCap.StartLine + 1
-	reexportNodeID := basetypes.BuildNodeID(em.FilePath, line, 0, basetypes.KindImport, path, em.PkgName, "", nil)
+	reexportNodeID := basetypes.ToNode{
+		FilePath:   em.FilePath,
+		Name:       path,
+		NodeKind:   basetypes.KindImport,
+		StartLine:  line,
+		StartCol:   0,
+		PkgName:    em.PkgName,
+		TypeName:   "",
+		ArgCount:   nil,
+		IsResolved: true,
+	}.ToNodeID()
 	node := &basetypes.Node{
 		ID: reexportNodeID, Kind: basetypes.KindImport, Name: path, FilePath: em.FilePath,
 		StartLine: line, StartCol: 0, EndLine: line, EndCol: 0, Language: basetypes.LanguageJavaScript,
@@ -223,7 +251,7 @@ func (h *JSHandler) emitReExport(m prequery.QueryResult, em *basetypes.NodeEmitt
 	}
 	em.AddNodeObj(node)
 	em.AddEdge(em.FileID, basetypes.ToNode{ID: reexportNodeID, IsResolved: true}, basetypes.EdgeContains, line)
-	toNode := basetypes.MakeToNodeImport(path, basetypes.LanguageJavaScript, basetypes.ImportTypeModule)
+	toNode := basetypes.ToNode{NodeKind: basetypes.KindImport, PkgName: path, Name: path, ImportType: basetypes.ImportTypeModule, Language: basetypes.LanguageJavaScript, IsResolved: false}
 	em.AddEdgeObj(basetypes.MakeEdge(em.FileID, toNode, basetypes.EdgeImports, em.FilePath, line))
 }
 
@@ -239,15 +267,24 @@ func (h *JSHandler) emitRequire(m prequery.QueryResult, em *basetypes.NodeEmitte
 	if alias != "" {
 		meta["alias"] = alias
 	}
-	importNodeID := basetypes.BuildNodeID(em.FilePath, line, 0, basetypes.KindImport, path, em.PkgName, "", nil)
+	importNodeID := basetypes.ToNode{
+		FilePath:   em.FilePath,
+		Name:       path,
+		NodeKind:   basetypes.KindImport,
+		StartLine:  line,
+		StartCol:   0,
+		PkgName:    em.PkgName,
+		TypeName:   "",
+		ArgCount:   nil,
+		IsResolved: true,
+	}.ToNodeID()
 	node := &basetypes.Node{
 		ID: importNodeID, Kind: basetypes.KindImport, Name: path, FilePath: em.FilePath,
 		StartLine: line, StartCol: 0, EndLine: line, EndCol: 0,
 		Language: basetypes.LanguageJavaScript, Meta: meta}
 	em.AddNodeObj(node)
 	em.AddEdge(em.FileID, basetypes.ToNode{ID: importNodeID, IsResolved: true}, basetypes.EdgeContains, line)
-	importToNode := basetypes.MakeToNodeImport(path, basetypes.LanguageJavaScript, basetypes.ImportTypeModule)
-	importToNode.Alias = alias
+	importToNode := basetypes.ToNode{NodeKind: basetypes.KindImport, PkgName: path, Name: path, ImportType: basetypes.ImportTypeModule, Language: basetypes.LanguageJavaScript, IsResolved: false, Alias: alias}
 	importEdge := basetypes.MakeEdge(em.FileID, importToNode, basetypes.EdgeImports, em.FilePath, line)
 	importEdge.Alias = alias
 	em.AddEdgeObj(importEdge)

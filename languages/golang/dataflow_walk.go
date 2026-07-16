@@ -29,9 +29,7 @@ func (w *goFlowWalker) bindLocal(name string, line int, col int) string {
 
 // localID 返回本地绑定的合成 ID，传入列号以生成精确标识
 func (w *goFlowWalker) localID(name string, line int, col int) string {
-	tn := basetypes.MakeToNodeLOCAL(name, line, w.filePath)
-	tn.StartCol = col
-	return tn.ToNodeID()
+	return basetypes.ToNode{NodeKind: basetypes.KindLocal, Name: name, StartLine: line, FilePath: w.filePath, StartCol: col, IsResolved: false}.ToNodeID()
 }
 
 // walk 遍历 AST 节点
@@ -177,7 +175,7 @@ func (w *goFlowWalker) declareTarget(lhs *sitter.Node, decl bool, line int) (str
 		if fieldName == "" {
 			return "", false
 		}
-		return basetypes.MakeToNodeFIELDREAD("*", fieldName).ToNodeID(), true
+		return basetypes.ToNode{NodeKind: basetypes.KindField, Name: fieldName, TypeName: "*", IsResolved: false}.ToNodeID(), true
 	case "index_expression":
 		operand := lhs.ChildByFieldName("operand")
 		if operand == nil {

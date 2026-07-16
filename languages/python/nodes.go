@@ -61,7 +61,17 @@ func (h *PyHandler) emitMethodNode(
 		}
 	}
 	id := em.AddNodeAndDefines(basetypes.KindMethod, name, startLine, int(defNode.StartPoint().Column), endLine, int(defNode.EndPoint().Column), className, meta, countPyMethodArgs(defNode, src))
-	typeID := basetypes.BuildNodeID(em.FilePath, classLine, 0, basetypes.KindType, className, em.PkgName, "", nil)
+	typeID := basetypes.ToNode{
+		FilePath:   em.FilePath,
+		Name:       className,
+		NodeKind:   basetypes.KindType,
+		StartLine:  classLine,
+		StartCol:   0,
+		PkgName:    em.PkgName,
+		TypeName:   "",
+		ArgCount:   nil,
+		IsResolved: true,
+	}.ToNodeID()
 	em.AddMemberOfEdge(id, typeID, startLine)
 	h.emitPyAnnotationEdges(defNode, id, em.FilePath, startLine, src, em.Result, annotationSeen)
 	h.emitPyFunctionShape(id, defNode, src, em.FilePath, startLine, em.Result)
@@ -125,7 +135,17 @@ func (h *PyHandler) emitClass(
 	startLine := int(classNode.StartPoint().Row) + 1
 	endLine := int(classNode.EndPoint().Row) + 1
 	if !em.TryAdd(em.DupeKey(name)) {
-		id := basetypes.BuildNodeID(em.FilePath, startLine, 0, basetypes.KindType, name, em.PkgName, "", nil)
+		id := basetypes.ToNode{
+			FilePath:   em.FilePath,
+			Name:       name,
+			NodeKind:   basetypes.KindType,
+			StartLine:  startLine,
+			StartCol:   0,
+			PkgName:    em.PkgName,
+			TypeName:   "",
+			ArgCount:   nil,
+			IsResolved: true,
+		}.ToNodeID()
 		h.emitPyAnnotationEdges(classNode, id, em.FilePath, startLine, src, em.Result, annotationSeen)
 		return ""
 	}

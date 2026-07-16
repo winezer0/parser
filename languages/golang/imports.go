@@ -46,7 +46,15 @@ func (h *GoHandler) emitImport(m prequery.QueryResult, em *basetypes.NodeEmitter
 		mapAlias = displayName
 	}
 
-	importNodeID := basetypes.BuildNodeID(em.FilePath, line, 0, basetypes.KindImport, importPath, em.PkgName, "", nil)
+	importNodeID := basetypes.ToNode{
+		FilePath:   em.FilePath,
+		Name:       importPath,
+		NodeKind:   basetypes.KindImport,
+		StartLine:  line,
+		StartCol:   0,
+		PkgName:    em.PkgName,
+		IsResolved: true,
+	}.ToNodeID()
 	importMeta := map[string]any{
 		basetypes.MetaPath:       importPath,
 		basetypes.MetaIsExternal: isExternalGoImport(importPath),
@@ -70,7 +78,7 @@ func (h *GoHandler) emitImport(m prequery.QueryResult, em *basetypes.NodeEmitter
 		Kind: basetypes.EdgeContains, SourceFile: em.FilePath, Line: line,
 	}
 	em.AddEdgeObj(edge)
-	importToNode := basetypes.MakeToNodeIMPORTWithAlias(importPath, "", basetypes.ImportTypePackage, rawAlias)
+	importToNode := basetypes.ToNode{NodeKind: basetypes.KindImport, PkgName: importPath, Name: "", ImportType: basetypes.ImportTypePackage, Alias: rawAlias, IsResolved: true}
 	importToNode.PkgName = importPath
 	if isExternalGoImport(importPath) {
 		importToNode.Source = basetypes.SourceExt

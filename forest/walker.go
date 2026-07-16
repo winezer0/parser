@@ -38,7 +38,7 @@ func (e *Extractor) extractByWalker(
 				}
 				// 跳过自调用（递归）
 				if parseNodeName(callerID) != callName {
-					em.AddCallUnresolved(callerID, basetypes.MakeToNodeUNRESOLVED(callName), int(n.StartPoint().Row)+1)
+					em.AddCallUnresolved(callerID, basetypes.ToNode{NodeKind: basetypes.KindFunction, Name: callName, IsResolved: false}, int(n.StartPoint().Row)+1)
 				}
 			}
 			// 不 return：继续递归子节点以捕获嵌套调用
@@ -78,7 +78,7 @@ func (e *Extractor) extractByWalker(
 				// {{.FieldName}} 是字段引用，非字段定义。跳过定义节点发射，
 				// 改为生成 references 边引用到 define 块中已有的字段声明。
 				if e.language == "gotmpl" && kind == basetypes.KindField {
-					em.AddEdge(em.FileID, basetypes.MakeToNodeUNRESOLVED(name),
+					em.AddEdge(em.FileID, basetypes.ToNode{NodeKind: basetypes.KindFunction, Name: name, IsResolved: false},
 						basetypes.EdgeReferences, int(n.StartPoint().Row)+1)
 					goto walkChildren
 				}

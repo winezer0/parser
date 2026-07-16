@@ -161,7 +161,7 @@ func (h *GoHandler) emitGoStringEvents(events []goStringEvent, callerLookup func
 func goStringNodeID(ctx goStringContext, value string) string {
 	if len(value) > 200 {
 		h := sha1.Sum([]byte(value))
-		return basetypes.MakeToNodeSTR(string(ctx), "sha1:"+hex.EncodeToString(h[:])[:16]).ToNodeID()
+		return basetypes.ToNode{NodeKind: basetypes.KindString, Language: string(ctx), Name: "sha1:" + hex.EncodeToString(h[:])[:16], IsResolved: true}.ToNodeID()
 	}
-	return basetypes.MakeToNodeSTR(string(ctx), value).ToNodeID()
+	return basetypes.ToNode{NodeKind: basetypes.KindString, Language: string(ctx), Name: value, IsResolved: true}.ToNodeID()
 }

@@ -43,7 +43,7 @@ func emitPyFieldAccess(em *basetypes.NodeEmitter, src []byte, root *sitter.Node,
 		if receiverType != "" {
 			recv = receiverType
 		}
-		toTarget := basetypes.MakeToNodeFIELDREAD(recv, name).ToNodeID()
+		toTarget := basetypes.ToNode{NodeKind: basetypes.KindField, Name: name, TypeName: recv, IsResolved: false}.ToNodeID()
 		line := int(node.StartPoint().Row) + 1
 		edge := &basetypes.Edge{
 			From:       callerID,
@@ -207,7 +207,7 @@ func (h *PyHandler) emitPyPropEdge(filePath string, result *basetypes.Extraction
 	if receiverType != "" {
 		recv = receiverType
 	}
-	toTarget := basetypes.MakeToNodeFIELDREAD(recv, expr.name).ToNodeID()
+	toTarget := basetypes.ToNode{NodeKind: basetypes.KindField, Name: expr.name, TypeName: recv, IsResolved: false}.ToNodeID()
 	edge := &basetypes.Edge{
 		Kind:       kind,
 		SourceFile: filePath,

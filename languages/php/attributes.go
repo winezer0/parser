@@ -129,7 +129,7 @@ func (h *PhpHandler) emitPHPAttributeEdges(attrs []phpAttribute, fromID string, 
 		if attr.name == "" {
 			continue
 		}
-		toNode := basetypes.MakeToNodeSymbol(attr.name, basetypes.LanguagePHP, basetypes.KindType)
+		toNode := basetypes.ToNode{Name: attr.name, Language: basetypes.LanguagePHP, NodeKind: basetypes.KindType, IsResolved: false}
 		edge := basetypes.MakeEdge(fromID, toNode, basetypes.EdgeAnnotated, filePath, attr.line)
 		result.AddEdge(edge)
 		result.Edges[len(result.Edges)-1].Meta = map[string]any{basetypes.MetaAttribute: attr.name, basetypes.MetaVia: "php8.attribute", basetypes.MetaRaw: attr.raw}
@@ -147,7 +147,7 @@ func (h *PhpHandler) emitPHPAttributeSemanticEdges(attrs []phpAttribute, fromID 
 			if eventClass == "" {
 				continue
 			}
-			toNode := basetypes.MakeToNodeSymbol(eventClass, basetypes.LanguagePHP, basetypes.KindType)
+			toNode := basetypes.ToNode{Name: eventClass, Language: basetypes.LanguagePHP, NodeKind: basetypes.KindType, IsResolved: false}
 			edge := basetypes.MakeEdge(fromID, toNode, basetypes.EdgeConsumes, filePath, attr.line)
 			edge.Meta = map[string]any{basetypes.MetaDispatchAttribute: attr.name, basetypes.MetaSymfonyEvent: eventClass}
 			result.AddEdge(edge)
@@ -159,7 +159,7 @@ func (h *PhpHandler) emitPHPAttributeSemanticEdges(attrs []phpAttribute, fromID 
 			if messageClass == "" {
 				continue
 			}
-			toNode := basetypes.MakeToNodeSymbol(messageClass, basetypes.LanguagePHP, basetypes.KindType)
+			toNode := basetypes.ToNode{Name: messageClass, Language: basetypes.LanguagePHP, NodeKind: basetypes.KindType, IsResolved: false}
 			edge := basetypes.MakeEdge(fromID, toNode, basetypes.EdgeConsumes, filePath, attr.line)
 			edge.Meta = map[string]any{basetypes.MetaDispatchAttribute: attr.name, basetypes.MetaSymfonyMessage: messageClass}
 			result.AddEdge(edge)
@@ -171,7 +171,7 @@ func (h *PhpHandler) emitPHPAttributeSemanticEdges(attrs []phpAttribute, fromID 
 			if observerClass == "" {
 				continue
 			}
-			toNode := basetypes.MakeToNodeSymbol(observerClass, basetypes.LanguagePHP, basetypes.KindType)
+			toNode := basetypes.ToNode{Name: observerClass, Language: basetypes.LanguagePHP, NodeKind: basetypes.KindType, IsResolved: false}
 			edge := basetypes.MakeEdge(fromID, toNode, basetypes.EdgeAnnotated, filePath, attr.line)
 			edge.Meta = map[string]any{basetypes.MetaFrameworkAttribute: attr.name, basetypes.MetaLaravelObserver: observerClass}
 			result.AddEdge(edge)

@@ -99,7 +99,7 @@ func (h *TSHandler) emitTSClosureCaptures(closureID string, arrowFn *sitter.Node
 		seen[name] = true
 		edge := &basetypes.Edge{
 			From:       closureID,
-			To:         basetypes.MakeToNodeUNRESOLVED(name).ToNodeID(),
+			To:         (basetypes.ToNode{NodeKind: basetypes.KindFunction, Name: name, IsResolved: false}).ToNodeID(),
 			Kind:       basetypes.EdgeCaptures,
 			SourceFile: filePath,
 			Line:       int(n.StartPoint().Row) + 1,

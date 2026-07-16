@@ -23,7 +23,7 @@ func (h *KtHandler) emitKotlinFunctionShapeSubGraph(ownerID string, declNode *si
 	}
 	pos := 0
 	for _, name := range params {
-		paramID := basetypes.MakeToNodePARAM(name, pos, filePath, declLine).ToNodeID()
+		paramID := basetypes.ToNode{NodeKind: basetypes.KindParam, Name: name, PosIndex: pos, FilePath: filePath, StartLine: declLine, IsResolved: false}.ToNodeID()
 		startLine := declLine
 		paramNode := &basetypes.Node{
 			ID:        paramID,
@@ -52,7 +52,7 @@ func (h *KtHandler) emitKotlinFunctionShapeSubGraph(ownerID string, declNode *si
 		if typeName != "" {
 			edgeTypedAs := &basetypes.Edge{
 				From:       paramID,
-				To:         basetypes.MakeToNodeUNRESOLVED(typeName).ToNodeID(),
+				To:         basetypes.ToNode{NodeKind: basetypes.KindFunction, Name: typeName, IsResolved: false}.ToNodeID(),
 				Kind:       basetypes.EdgeTypedAs,
 				SourceFile: filePath,
 				Line:       startLine,
@@ -66,7 +66,7 @@ func (h *KtHandler) emitKotlinFunctionShapeSubGraph(ownerID string, declNode *si
 	if ret := kotlinReturnType(declNode, src); ret != "" {
 		edgeReturns := &basetypes.Edge{
 			From:       ownerID,
-			To:         basetypes.MakeToNodeUNRESOLVED(ret).ToNodeID(),
+			To:         basetypes.ToNode{NodeKind: basetypes.KindFunction, Name: ret, IsResolved: false}.ToNodeID(),
 			Kind:       basetypes.EdgeReturns,
 			SourceFile: filePath,
 			Line:       declLine,

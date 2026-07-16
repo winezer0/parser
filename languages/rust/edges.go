@@ -31,7 +31,7 @@ func (h *RustHandler) emitRustDeferredCalls(em *basetypes.NodeEmitter, tenv type
 					continue
 				}
 			}
-			toNode := basetypes.MakeToNodeMember("*", c.name, basetypes.LanguageRust)
+			toNode := basetypes.ToNode{TypeName: "*", Method: c.name, Language: basetypes.LanguageRust, NodeKind: basetypes.KindMethod, IsResolved: false}
 			toNode.ArgCount = rustArgCountByName(result, c.name)
 			edge := basetypes.MakeEdge(callerID, toNode, basetypes.EdgeCalls, filePath, c.line)
 			edge.Meta = map[string]any{basetypes.MetaReceiverType: recvType, basetypes.MetaRustRecv: c.receiver}
@@ -55,12 +55,10 @@ func (h *RustHandler) buildRustPathCallTarget(result *basetypes.ExtractionResult
 				return basetypes.ToNode{ID: methodID, IsResolved: true, ArgCount: rustMethodArgCount(result, methodID)}, map[string]any{basetypes.MetaReceiverType: receiverType, basetypes.MetaRustPath: call.path}
 			}
 		}
-		toNode := basetypes.MakeToNodeSymbol(call.name, basetypes.LanguageRust, basetypes.KindFunction)
-		toNode.ArgCount = rustArgCountByName(result, call.name)
+		toNode := basetypes.ToNode{Name: call.name, Language: basetypes.LanguageRust, NodeKind: basetypes.KindFunction, IsResolved: false, ArgCount: rustArgCountByName(result, call.name)}
 		return toNode, map[string]any{basetypes.MetaRustPath: call.path}
 	}
-	toNode := basetypes.MakeToNodeSymbol(call.name, basetypes.LanguageRust, basetypes.KindFunction)
-	toNode.ArgCount = rustArgCountByName(result, call.name)
+	toNode := basetypes.ToNode{Name: call.name, Language: basetypes.LanguageRust, NodeKind: basetypes.KindFunction, IsResolved: false, ArgCount: rustArgCountByName(result, call.name)}
 	return toNode, nil
 }
 
@@ -93,7 +91,7 @@ func (h *RustHandler) emitRustDeferredReads(em *basetypes.NodeEmitter, tenv type
 		}
 		edge := &basetypes.Edge{
 			From:       callerID,
-			To:         basetypes.MakeToNodeFIELDREAD(receiver, r.field).ToNodeID(),
+			To:         basetypes.ToNode{NodeKind: basetypes.KindField, Name: r.field, TypeName: receiver, IsResolved: false}.ToNodeID(),
 			Kind:       basetypes.EdgeReads,
 			SourceFile: filePath,
 			Line:       r.line,
@@ -134,7 +132,7 @@ func (h *RustHandler) emitRustDeferredWrites(em *basetypes.NodeEmitter, tenv typ
 		}
 		edge := &basetypes.Edge{
 			From:       callerID,
-			To:         basetypes.MakeToNodeFIELDWRITE(receiver, w.field).ToNodeID(),
+			To:         basetypes.ToNode{NodeKind: basetypes.KindField, Name: w.field, TypeName: receiver, IsResolved: false}.ToNodeID(),
 			Kind:       basetypes.EdgeWrites,
 			SourceFile: filePath,
 			Line:       w.line,
@@ -156,7 +154,7 @@ func (h *RustHandler) emitRustDeferredIndexReads(em *basetypes.NodeEmitter, tenv
 			continue
 		}
 		if recvType, ok := tenv[r.receiver]; ok && recvType != "" {
-			toTarget := basetypes.MakeToNodeINDEXREAD(r.receiver, r.field).ToNodeID()
+			toTarget := (basetypes.ToNode{NodeKind: basetypes.KindField, Name: r.field, TypeName: r.receiver + "[]", IsResolved: false}).ToNodeID()
 			edge := &basetypes.Edge{
 				From: callerID, To: toTarget,
 				Kind: basetypes.EdgeReads, SourceFile: filePath, Line: r.line,
@@ -167,7 +165,7 @@ func (h *RustHandler) emitRustDeferredIndexReads(em *basetypes.NodeEmitter, tenv
 		// unresolved 兜底：tenv 无法解析类型时仍生成读取边
 		edge := &basetypes.Edge{
 			From: callerID,
-			To:   basetypes.MakeToNodeINDEXREAD(r.receiver, r.field).ToNodeID(),
+			To:   (basetypes.ToNode{NodeKind: basetypes.KindField, Name: r.field, TypeName: r.receiver + "[]", IsResolved: false}).ToNodeID(),
 			Kind: basetypes.EdgeReads, SourceFile: filePath, Line: r.line,
 		}
 		result.AddEdge(edge)
@@ -184,7 +182,7 @@ func (h *RustHandler) emitRustDeferredIndexWrites(em *basetypes.NodeEmitter, ten
 			continue
 		}
 		if recvType, ok := tenv[w.receiver]; ok && recvType != "" {
-			toTarget := basetypes.MakeToNodeINDEXWRITE(w.receiver, w.field).ToNodeID()
+			toTarget := (basetypes.ToNode{NodeKind: basetypes.KindField, Name: w.field, TypeName: w.receiver + "[]", IsResolved: false}).ToNodeID()
 			edgeWrites := &basetypes.Edge{
 				From: callerID, To: toTarget,
 				Kind: basetypes.EdgeWrites, SourceFile: filePath, Line: w.line,
@@ -195,7 +193,7 @@ func (h *RustHandler) emitRustDeferredIndexWrites(em *basetypes.NodeEmitter, ten
 		// unresolved 兜底：tenv 无法解析类型时仍生成写入边
 		edgeWrites := &basetypes.Edge{
 			From: callerID,
-			To:   basetypes.MakeToNodeINDEXWRITE(w.receiver, w.field).ToNodeID(),
+			To:   (basetypes.ToNode{NodeKind: basetypes.KindField, Name: w.field, TypeName: w.receiver + "[]", IsResolved: false}).ToNodeID(),
 			Kind: basetypes.EdgeWrites, SourceFile: filePath, Line: w.line,
 		}
 		result.AddEdge(edgeWrites)

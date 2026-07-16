@@ -202,7 +202,17 @@ func TestExtractFieldNodeAndMemberOfEdge(t *testing.T) {
 		t.Fatal(err)
 	}
 
-	classID := basetypes.BuildNodeID("test.js", 1, 0, basetypes.KindType, "Point", "", "", nil)
+	classID := basetypes.ToNode{
+		FilePath:   "test.js",
+		Name:       "Point",
+		NodeKind:   basetypes.KindType,
+		StartLine:  1,
+		StartCol:   0,
+		PkgName:    "",
+		TypeName:   "",
+		ArgCount:   nil,
+		IsResolved: true,
+	}.ToNodeID()
 	typeIDStr := classID
 	fieldNames := map[string]bool{}
 	for _, node := range result.Nodes {
@@ -245,7 +255,17 @@ function run() {
 		t.Fatal(err)
 	}
 
-	callerID := basetypes.BuildNodeID("test.js", 5, 0, basetypes.KindFunction, "run", "", "", &testZero)
+	callerID := basetypes.ToNode{
+		FilePath:   "test.js",
+		Name:       "run",
+		NodeKind:   basetypes.KindFunction,
+		StartLine:  5,
+		StartCol:   0,
+		PkgName:    "",
+		TypeName:   "",
+		ArgCount:   &testZero,
+		IsResolved: true,
+	}.ToNodeID()
 	for _, edge := range result.Edges {
 		if edge.Kind == basetypes.EdgeWrites && edge.From == callerID {
 			if edge.Meta[basetypes.MetaReceiverType] != "Point" {
@@ -272,7 +292,17 @@ function run() {
 		t.Fatal(err)
 	}
 
-	callerID := basetypes.BuildNodeID("test.js", 5, 0, basetypes.KindFunction, "run", "", "", &testZero)
+	callerID := basetypes.ToNode{
+		FilePath:   "test.js",
+		Name:       "run",
+		NodeKind:   basetypes.KindFunction,
+		StartLine:  5,
+		StartCol:   0,
+		PkgName:    "",
+		TypeName:   "",
+		ArgCount:   &testZero,
+		IsResolved: true,
+	}.ToNodeID()
 	for _, edge := range result.Edges {
 		if edge.Kind == basetypes.EdgeReads && edge.From == callerID {
 			if edge.Meta[basetypes.MetaReceiverType] != "Point" {
@@ -298,7 +328,17 @@ function run() {
 		t.Fatal(err)
 	}
 
-	callerID := basetypes.BuildNodeID("test.js", 5, 0, basetypes.KindFunction, "run", "", "", &testZero)
+	callerID := basetypes.ToNode{
+		FilePath:   "test.js",
+		Name:       "run",
+		NodeKind:   basetypes.KindFunction,
+		StartLine:  5,
+		StartCol:   0,
+		PkgName:    "",
+		TypeName:   "",
+		ArgCount:   &testZero,
+		IsResolved: true,
+	}.ToNodeID()
 	t.Logf("callerID: %s", callerID)
 	var found bool
 	for _, edge := range result.Edges {
@@ -334,7 +374,17 @@ function load() {
 		t.Fatal(err)
 	}
 
-	callerID := basetypes.BuildNodeID("test.js", 3, 0, basetypes.KindFunction, "load", "", "", &testZero)
+	callerID := basetypes.ToNode{
+		FilePath:   "test.js",
+		Name:       "load",
+		NodeKind:   basetypes.KindFunction,
+		StartLine:  3,
+		StartCol:   0,
+		PkgName:    "",
+		TypeName:   "",
+		ArgCount:   &testZero,
+		IsResolved: true,
+	}.ToNodeID()
 	var found bool
 	for _, edge := range result.Edges {
 		if edge.Kind == basetypes.EdgeCalls && edge.From == callerID {

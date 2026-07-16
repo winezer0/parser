@@ -1,4 +1,4 @@
-﻿package kotlin
+package kotlin
 
 import (
 	"strings"
@@ -54,7 +54,15 @@ func (h *KtHandler) emitObject(m prequery.QueryResult, em *basetypes.NodeEmitter
 	id := em.AddNodeAndDefines(basetypes.KindType, name, def.StartLine+1, def.StartCol, def.EndLine+1, def.EndCol, "", meta, nil)
 	h.emitKotlinAnnotationEdges(def.Node, em.FilePath, id, src, em.Result, annotationSeen)
 	if ownerName, ok := meta[basetypes.MetaReceiver].(string); ok && ownerName != "" && owner != nil {
-		ownerID := basetypes.BuildNodeID(em.FilePath, int(owner.StartPoint().Row)+1, 0, basetypes.KindType, ownerName, em.PkgName, "", nil)
+		ownerID := basetypes.ToNode{
+			FilePath:   em.FilePath,
+			Name:       ownerName,
+			NodeKind:   basetypes.KindType,
+			StartLine:  int(owner.StartPoint().Row) + 1,
+			StartCol:   0,
+			PkgName:    em.PkgName,
+			IsResolved: true,
+		}.ToNodeID()
 		toNode := basetypes.ToNode{ID: ownerID, IsResolved: true}
 		edge := basetypes.MakeEdge(id, toNode, basetypes.EdgeMemberOf, em.FilePath, def.StartLine+1)
 		em.AddEdgeObj(edge)
@@ -108,7 +116,15 @@ func (h *KtHandler) emitMethod(m prequery.QueryResult, em *basetypes.NodeEmitter
 			ownerNode = owner
 		}
 	}
-	ownerID := basetypes.BuildNodeID(em.FilePath, int(ownerNode.StartPoint().Row)+1, 0, ownerKind, containerName, em.PkgName, "", nil)
+	ownerID := basetypes.ToNode{
+		FilePath:   em.FilePath,
+		Name:       containerName,
+		NodeKind:   ownerKind,
+		StartLine:  int(ownerNode.StartPoint().Row) + 1,
+		StartCol:   0,
+		PkgName:    em.PkgName,
+		IsResolved: true,
+	}.ToNodeID()
 	toNode := basetypes.ToNode{ID: ownerID, IsResolved: true}
 	edge := basetypes.MakeEdge(id, toNode, basetypes.EdgeMemberOf, em.FilePath, def.StartLine+1)
 	em.AddEdgeObj(edge)
@@ -200,7 +216,15 @@ func (h *KtHandler) emitProperty(m prequery.QueryResult, em *basetypes.NodeEmitt
 				ownerNode = owner
 			}
 		}
-		ownerID := basetypes.BuildNodeID(em.FilePath, int(ownerNode.StartPoint().Row)+1, 0, ownerKind, kotlinContainerName(container, src), em.PkgName, "", nil)
+		ownerID := basetypes.ToNode{
+			FilePath:   em.FilePath,
+			Name:       kotlinContainerName(container, src),
+			NodeKind:   ownerKind,
+			StartLine:  int(ownerNode.StartPoint().Row) + 1,
+			StartCol:   0,
+			PkgName:    em.PkgName,
+			IsResolved: true,
+		}.ToNodeID()
 		toNode := basetypes.ToNode{ID: ownerID, IsResolved: true}
 		edge := basetypes.MakeEdge(id, toNode, basetypes.EdgeMemberOf, em.FilePath, def.StartLine+1)
 		em.AddEdgeObj(edge)
@@ -228,7 +252,7 @@ func (h *KtHandler) emitKotlinTypeRelations(node *sitter.Node, src []byte, fileP
 		if isConstructor {
 			kind = basetypes.EdgeExtends
 		}
-		toNode := basetypes.MakeToNodeSymbol(typeName, basetypes.LanguageKotlin, basetypes.KindType)
+		toNode := basetypes.ToNode{Name: typeName, Language: basetypes.LanguageKotlin, NodeKind: basetypes.KindType, IsResolved: false}
 		result.AddEdge(basetypes.MakeEdge(fromID, toNode, kind, filePath, int(child.StartPoint().Row)+1))
 	}
 }
@@ -269,7 +293,14 @@ func (h *KtHandler) emitKotlinEnumMembers(node *sitter.Node, src []byte, filePat
 		if entryName == "" {
 			continue
 		}
-		entryID := basetypes.BuildNodeID(filePath, int(entry.StartPoint().Row)+1, 0, basetypes.KindEnumMember, entryName, "", "", nil)
+		entryID := basetypes.ToNode{
+			FilePath:   filePath,
+			Name:       entryName,
+			NodeKind:   basetypes.KindEnumMember,
+			StartLine:  int(entry.StartPoint().Row) + 1,
+			StartCol:   0,
+			IsResolved: true,
+		}.ToNodeID()
 		enumMemberNode := &basetypes.Node{
 			ID:        entryID,
 			Kind:      basetypes.KindEnumMember,
@@ -300,7 +331,7 @@ func (h *KtHandler) emitKotlinTypedAsEdge(fromID string, rawType, filePath strin
 	if typeName == "" {
 		return
 	}
-	toNode := basetypes.MakeToNodeTYPE("", typeName, "")
+	toNode := basetypes.ToNode{NodeKind: basetypes.KindType, Name: typeName, Source: basetypes.SourceExt, Language: basetypes.LanguageKotlin, IsResolved: true}
 	edge := basetypes.MakeEdge(fromID, toNode, basetypes.EdgeTypedAs, filePath, line)
 	edge.Origin = basetypes.OriginASTInferred
 	result.AddEdge(edge)

@@ -103,7 +103,10 @@ func (h *PyHandler) emitPyClosureCaptures(
 	// 遍历函数体收集外部引用
 	captured := collectPyCapturedVars(body, src, excluded)
 	for _, varName := range captured {
-		toNode := basetypes.MakeToNodeTYPE("", varName, "")
+		toNode := basetypes.ToNode{
+			NodeKind: basetypes.KindType, Name: varName,
+			Source: basetypes.SourceExt, Language: basetypes.LanguagePython, IsResolved: true,
+		}
 		edge := basetypes.MakeEdge(ownerID, toNode, basetypes.EdgeCaptures, filePath, line)
 		edge.Origin = basetypes.OriginASTInferred
 		edge.Meta = map[string]any{basetypes.MetaCapturedVar: varName}

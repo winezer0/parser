@@ -61,17 +61,17 @@ func (w *jsFlowWalker) exprSources(node *sitter.Node) []string {
 		if functionNode != nil {
 			callee := jsCallTarget(functionNode, w.src)
 			if callee.Name != "" {
-				return []string{basetypes.MakeToNodeCALL(callee.Name).ToNodeID()}
+				return []string{basetypes.ToNode{NodeKind: basetypes.KindFunction, Name: callee.Name, IsResolved: false}.ToNodeID()}
 			}
 		}
 	case "number":
-		return []string{basetypes.MakeToNodeLITERAL(node.Content(w.src)).ToNodeID()}
+		return []string{basetypes.ToNode{Name: node.Content(w.src), IsResolved: false}.ToNodeID()}
 	case "string":
-		return []string{basetypes.MakeToNodeLITERAL(node.Content(w.src)).ToNodeID()}
+		return []string{basetypes.ToNode{Name: node.Content(w.src), IsResolved: false}.ToNodeID()}
 	case "true", "false", "null":
-		return []string{basetypes.MakeToNodeLITERAL(node.Content(w.src)).ToNodeID()}
+		return []string{basetypes.ToNode{Name: node.Content(w.src), IsResolved: false}.ToNodeID()}
 	case "this":
-		return []string{basetypes.MakeToNodeTHIS(w.ownerReceiver).ToNodeID()}
+		return []string{basetypes.ToNode{Name: w.ownerReceiver, IsResolved: false}.ToNodeID()}
 	}
 	var sources []string
 	for i := 0; i < int(node.NamedChildCount()); i++ {
@@ -248,7 +248,7 @@ func (w *jsFlowWalker) emitReturnsTo(call *sitter.Node, localID string, line int
 	if callee.Name == "" && callee.ID == "" {
 		return
 	}
-	callTarget := basetypes.MakeToNodeCALL(callee.Name)
+	callTarget := basetypes.ToNode{NodeKind: basetypes.KindFunction, Name: callee.Name, IsResolved: false}
 	toNode := basetypes.ToNode{ID: localID, IsResolved: true}
 	edge := basetypes.MakeEdge(callTarget.ToNodeID(), toNode, basetypes.EdgeReturnsTo, w.filePath, line)
 	edge.Meta = map[string]any{basetypes.MetaCalleeTarget: callee.Name}

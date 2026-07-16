@@ -101,9 +101,20 @@ func (t ToNode) EncodeToNode() string {
 //   - 范围内部型：从不完整（param/local）
 //   - 逻辑标识型：通过 importPath/语言+名称 等逻辑字段标识
 func (t ToNode) isComplete() bool {
-	if t.Source == SourceExt {
-		return t.Name != "" && t.PkgName != "" && t.Language != ""
+	// 内置符号优先判定（SourceStd + KindBuiltin），不依赖 PkgName。
+	if t.NodeKind == KindBuiltin && t.Source == SourceStd {
+		return t.Language != "" && t.Name != ""
 	}
+
+	// 外部/标准库符号：通过逻辑字段标识（Source 优先判定）
+	if t.Source != "" && t.Source != SourceLocal {
+		baseOk := t.PkgName != "" && t.Language != ""
+		if t.NodeKind == KindMethod {
+			return baseOk && t.Method != ""
+		}
+		return baseOk && t.Name != ""
+	}
+
 	switch t.NodeKind {
 	// === 源码坐标型：文件路径 + 行号 + 名称 ===
 	case KindFile:
@@ -136,12 +147,10 @@ func (t ToNode) isComplete() bool {
 	// === 逻辑标识型：通过逻辑字段标识 ===
 	case KindImport:
 		// 两种完成状态都接受：
-		// 1. 有源码坐标（Node 自身视角，通过 BuildNodeID 生成）
-		// 2. 有导入路径+类型（Edge 目标视角，通过 MakeToNodeIMPORT 生成）
+		// 1. 有源码坐标（Node 自身视角，通过 ToNode{...}.ToNodeID() 生成）
+		// 2. 有导入路径+类型（Edge 目标视角，通过 ToNode{KindImport, ...} 生成）
 		return (t.FilePath != "" && t.Name != "") ||
 			(t.PkgName != "" && t.ImportType != "")
-	case KindBuiltin:
-		return t.Language != "" && t.Name != "" && t.Source == SourceStd
 	case KindModule:
 		return t.Name != "" && t.Language != "" && t.PkgName != ""
 	case KindGRPC:
@@ -169,13 +178,6 @@ func (t ToNode) ToString() string {
 
 // ToNodeID 生成节点标识字符串（统一格式）
 func (t ToNode) ToNodeID() string {
-	return t.EncodeToNode()
-}
-
-// ToNodeParamID 生成参数节点标识（统一格式，Method/PosIndex 由 EncodeToNode 编码）
-func (t *ToNode) ToNodeParamID(methodName string, pos int) string {
-	t.Method = methodName
-	t.PosIndex = pos
 	return t.EncodeToNode()
 }
 

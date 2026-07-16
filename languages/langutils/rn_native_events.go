@@ -42,7 +42,7 @@ func mineRNNativeEmits(src []byte, re *regexp.Regexp, callerLookup func(line int
 		if caller == "" {
 			continue
 		}
-		eventID := basetypes.MakeToNodeEVENT("rn_native", name).ToNodeID()
+		eventID := basetypes.ToNode{NodeKind: basetypes.KindEvent, Language: "rn_native", Name: name, IsResolved: true}.ToNodeID()
 		eventNode := &basetypes.Node{
 			ID:       eventID,
 			Kind:     basetypes.KindEvent,

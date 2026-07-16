@@ -42,7 +42,7 @@ func (h *PyHandler) emitPyCeleryTasks(events []celeryTaskEvent, em *basetypes.No
 	}
 	seen := make(map[string]struct{}, len(events))
 	for _, e := range events {
-		taskID := basetypes.MakeToNodeEVENT("celery", "task").ToNodeID()
+		taskID := basetypes.ToNode{NodeKind: basetypes.KindEvent, Language: "celery", Name: "task", IsResolved: true}.ToNodeID()
 		if _, ok := seen[taskID]; ok {
 			continue
 		}

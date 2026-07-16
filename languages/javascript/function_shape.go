@@ -71,7 +71,7 @@ func (h *JSHandler) emitJSFunctionShapeSubGraph(ownerID string, declNode *sitter
 		}
 		edgeTypedAs := &basetypes.Edge{
 			From:       paramID,
-			To:         basetypes.MakeToNodeUNRESOLVED(typeName).ToNodeID(),
+			To:         basetypes.ToNode{NodeKind: basetypes.KindFunction, Name: typeName, IsResolved: false}.ToNodeID(),
 			Kind:       basetypes.EdgeTypedAs,
 			SourceFile: filePath,
 			Line:       startLine,
@@ -88,7 +88,7 @@ func (h *JSHandler) emitJSFunctionShapeSubGraph(ownerID string, declNode *sitter
 	}
 	edge := &basetypes.Edge{
 		From:       ownerID,
-		To:         basetypes.MakeToNodeUNRESOLVED(retType).ToNodeID(),
+		To:         basetypes.ToNode{NodeKind: basetypes.KindFunction, Name: retType, IsResolved: false}.ToNodeID(),
 		Kind:       basetypes.EdgeReturns,
 		SourceFile: filePath,
 		Line:       declLine,

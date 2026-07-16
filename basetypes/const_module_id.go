@@ -16,22 +16,6 @@ const (
 	ModuleKindUnknown = "unknown"
 )
 
-// MakeEcoModuleNodeID 生成模块节点的标准唯一标识，使用 ToNode 统一编码格式
-// 标识中会包含版本信息，例如不同仓库分别依赖 lodash@3 与 lodash@4 时，
-// 会生成两个独立节点，便于后续开展版本差异相关查询分析。
-func MakeEcoModuleNodeID(ecosystem, path, version string) string {
-	tn := ToNode{
-		NodeKind:   KindModule,
-		Name:       ShortModuleName(path),
-		PkgName:    path,
-		Language:   ecosystem,
-		Version:    version,
-		Source:     SourceExt,
-		IsResolved: true,
-	}
-	return tn.ToNodeID()
-}
-
 // ShortModuleName 提取模块路径中最后一段有效名称，用于节点 Name 字段
 // 自动剔除路径末尾的主版本后缀 vN，例如 github.com/foo/bar/v2 最终返回 bar
 func ShortModuleName(path string) string {

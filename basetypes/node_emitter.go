@@ -27,9 +27,19 @@ func NewNodeEmitter(root *sitter.Node, filePath, fileID, language string, result
 }
 
 // AddNode 创建并添加一个节点
-// 自动完成：BuildNodeID + 填充 PkgName/TypeName/QualName/Language/FilePath/StartCol/EndCol
+// 自动完成：ToNode{...}.ToNodeID() + 填充 PkgName/TypeName/QualName/Language/FilePath/StartCol/EndCol
 func (e *NodeEmitter) AddNode(kind NodeKind, name string, startLine, startCol, endLine, endCol int, typeName string, meta map[string]any, argCount *int) string {
-	id := BuildNodeID(e.FilePath, startLine, startCol, kind, name, e.PkgName, typeName, argCount)
+	id := ToNode{
+		FilePath:   e.FilePath,
+		Name:       name,
+		NodeKind:   kind,
+		StartLine:  startLine,
+		StartCol:   startCol,
+		PkgName:    e.PkgName,
+		TypeName:   typeName,
+		ArgCount:   argCount,
+		IsResolved: true,
+	}.ToNodeID()
 	node := &Node{
 		ID:        id,
 		Kind:      kind,
@@ -108,7 +118,17 @@ func (e *NodeEmitter) AddNodeObj(node *Node) string {
 		return ""
 	}
 	if node.ID == "" {
-		node.ID = BuildNodeID(e.FilePath, node.StartLine, node.StartCol, node.Kind, node.Name, e.PkgName, node.TypeName, node.ArgCount)
+		node.ID = ToNode{
+			FilePath:   e.FilePath,
+			Name:       node.Name,
+			NodeKind:   node.Kind,
+			StartLine:  node.StartLine,
+			StartCol:   node.StartCol,
+			PkgName:    e.PkgName,
+			TypeName:   node.TypeName,
+			ArgCount:   node.ArgCount,
+			IsResolved: true,
+		}.ToNodeID()
 	}
 	if node.PkgName == "" {
 		node.PkgName = e.PkgName
