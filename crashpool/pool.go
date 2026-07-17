@@ -46,6 +46,10 @@ type Pool struct {
 
 	spawns  atomic.Int64 // 工作进程创建总次数（含重启），用于监控统计
 	crashes atomic.Int64 // 记录检测到的进程崩溃次数，用于监控统计
+
+	// consecutiveFailures tracks consecutive spawn failures to prevent
+	// infinite retry loops when the environment is broken.
+	consecutiveFailures atomic.Int64
 }
 
 // procWorker wraps one worker subprocess and its gob pipes.
@@ -225,6 +229,17 @@ func (p *Pool) replace(dead *procWorker, reason string) Result {
 	}
 
 	fresh, err := p.spawn()
+	// Circuit breaker: if too many consecutive failures, stop retrying.
+	const maxConsecutiveFailures = 10
+	if p.consecutiveFailures.Load() >= maxConsecutiveFailures {
+		if p.cfg.Logger != nil {
+			p.cfg.Logger.Error("crashpool: too many consecutive failures, not respawning",
+				zap.Int64("consecutiveFailures", p.consecutiveFailures.Load()),
+			)
+		}
+		return Result{Crashed: true, Err: reason + " (circuit breaker: too many consecutive failures)"}
+	}
+
 	if err != nil {
 		if p.cfg.Logger != nil {
 			p.cfg.Logger.Error("crashpool: respawn failed; reusing dead slot", zap.Error(err))
@@ -235,6 +250,9 @@ func (p *Pool) replace(dead *procWorker, reason string) Result {
 		return Result{Crashed: true, Err: reason + " (respawn failed: " + err.Error() + ")"}
 	}
 	p.free <- fresh
+
+	// Success - reset the failure counter.
+	p.consecutiveFailures.Store(0)
 	return Result{Crashed: true, Err: reason}
 }
 
