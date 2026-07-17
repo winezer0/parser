@@ -1,4 +1,4 @@
-﻿package cpp
+package cpp
 
 import (
 	"github.com/winezer0/parser/basetypes"
@@ -49,8 +49,9 @@ func (h *CppHandler) emitCppTemplateParams(declNode *sitter.Node, ownerID string
 
 			// typed_as 边：C++ 模板参数无统一约束语法（typename/class/concept 等），
 			// 统一兜底为 TypeNameAny，保证每个模板参数都有类型边
-			toNode2 := basetypes.ToNode{NodeKind: basetypes.KindType, Name: basetypes.TypeNameAny, Source: basetypes.SourceUnknown, Language: basetypes.LanguageCpp, IsResolved: false}
+			toNode2 := basetypes.ToNode{NodeKind: basetypes.KindType, Name: basetypes.TypeNameAny, Language: basetypes.LanguageCpp, IsResolved: false}
 			edge2 := basetypes.MakeEdge(gpID, toNode2, basetypes.EdgeTypedAs, filePath, line)
+			edge2.Source = basetypes.SourceUnknown
 			edge2.Origin = basetypes.OriginASTInferred
 			result.AddEdge(edge2)
 		}

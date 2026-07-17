@@ -1,4 +1,4 @@
-﻿package golang
+package golang
 
 import (
 	"strings"
@@ -72,12 +72,12 @@ func (h *GoHandler) emitImport(m prequery.QueryResult, em *basetypes.NodeEmitter
 	em.AddEdgeObj(edge)
 	importToNode := basetypes.ToNode{NodeKind: basetypes.KindImport, PkgName: importPath, Name: "", ImportType: basetypes.ImportTypePackage, Alias: rawAlias, IsResolved: true}
 	importToNode.PkgName = importPath
-	if isExternalGoImport(importPath) {
-		importToNode.Source = basetypes.SourceImport
-	} else {
-		importToNode.Source = basetypes.SourceStd
-	}
 	importEdge := basetypes.MakeEdge(em.FileID, importToNode, basetypes.EdgeImports, em.FilePath, line)
+	if isExternalGoImport(importPath) {
+		importEdge.Source = basetypes.SourceImport
+	} else {
+		importEdge.Source = basetypes.SourceStd
+	}
 	importEdge.Alias = rawAlias
 	em.AddEdgeObj(importEdge)
 

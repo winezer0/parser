@@ -93,14 +93,14 @@ func GetRegisteredLanguages() []string {
 // 委托 basetypes.ToNode{...} 直接构造实现统一 ID 生成。
 // 参数 lang 为语言名，name 为符号名。
 func MakeToNode(lang, name string) basetypes.ToNode {
-	return basetypes.ToNode{NodeKind: basetypes.KindBuiltin, Language: lang, Name: name, Source: basetypes.SourceStd, IsResolved: true}
+	return basetypes.ToNode{NodeKind: basetypes.KindBuiltin, Language: lang, Name: name, IsResolved: true}
 }
 
 // MakeToNodeID 生成内置符号的规范化节点 ID 字符串。
 // 使用 basetypes.ToNode{...} 直接构造后调用 ToNodeID()。
 // 参数 lang 为语言名，name 为符号名。
 func MakeToNodeID(lang, name string) string {
-	return basetypes.ToNode{NodeKind: basetypes.KindBuiltin, Language: lang, Name: name, Source: basetypes.SourceStd, IsResolved: true}.ToNodeID()
+	return basetypes.ToNode{NodeKind: basetypes.KindBuiltin, Language: lang, Name: name, IsResolved: true}.ToNodeID()
 }
 
 // LookupAndMakeToNode 查找内置符号并生成其 ToNode。

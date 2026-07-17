@@ -1,4 +1,4 @@
-﻿package basetypes
+package basetypes
 
 // Edge 代码/基础设施语义图谱 通用关联边结构体
 // 用于描述代码、资源、服务之间所有依赖、调用、关联、挂载等拓扑关系
@@ -9,6 +9,8 @@ type Edge struct {
 	To string `json:"to"`
 	// Kind 关联边类型，枚举 EdgeKind（调用、继承、实现、挂载、跨仓库等）
 	Kind EdgeKind `json:"kind"`
+	// Source 边来源分类
+	Source string `json:"source,omitempty"`
 	// SourceFile 关联关系所在文件路径
 	SourceFile string `json:"source_file"`
 	// Line 关联关系所在代码行号

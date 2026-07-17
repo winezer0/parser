@@ -394,3 +394,18 @@ for _, c := range candidates {
 ---
 
 *文档持续维护中。每次决策或发现将追加为新条目。*
+
+---
+
+## 迁移记录 #002：Phase 1 ToNode.Source → Edge.Source（Java/Python/其他分组）
+
+**发现日期**：2026-07-17
+**状态**：进行中
+**影响模块**：`parser/languages/java/*`、`parser/languages/python/*`、`parser/languages/kotlin/nodes.go`、`parser/languages/cpp/generic_params.go`、`parser/langmeta/builtin/builtin.go`、`parser/languages/csharp/imports.go`
+
+### 决策记录
+
+1. 按迁移要求，凡是当前文件内能拿到 `Edge` 对象的场景，统一把 `Source` 从 `ToNode` 挪到 `Edge.Source`。
+2. 对仅用于 `ToNodeID()` 或返回 `ToNode` 的场景（如 `parser/langmeta/builtin/builtin.go`），仅删除 `ToNode` 上的 `Source`，不额外引入无意义的边对象。
+3. `parser/languages/csharp/imports.go` 中的 `buildCSharpImportToNode` 只负责构造 `ToNode`，真正创建 `EdgeImports` 的逻辑在清单外文件 `parser/languages/csharp/nodes.go`。因此本次仅移除 helper 中的 `ToNode.Source`，并记录该文件需由对应 owner 补上 `edge.Source = basetypes.SourceImport`。
+4. `parser/langmeta/builtin/builtin.go` 删除 `SourceStd` 后，会影响清单外测试 `parser/langmeta/builtin/builtin_test.go` 对 `tn.Source` / ID 片段的断言，需要对应 owner 同步调整。

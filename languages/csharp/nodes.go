@@ -251,6 +251,7 @@ func (h *CSharpHandler) emitUsing(m prequery.QueryResult, em *basetypes.NodeEmit
 	em.AddEdge(em.FileID, basetypes.ToNode{ID: node.ID, IsResolved: true}, basetypes.EdgeContains, line)
 	toNode := buildCSharpImportToNode(info)
 	edge := basetypes.MakeEdge(em.FileID, toNode, basetypes.EdgeImports, em.FilePath, line)
+	edge.Source = basetypes.SourceImport
 	if info.alias != "" {
 		edge.Alias = info.alias
 	}

@@ -1,4 +1,4 @@
-﻿package golang
+package golang
 
 import (
 	"strings"
@@ -12,6 +12,7 @@ import (
 func (h *GoHandler) emitGoCallEdge(c goDeferredCall, callerID string, imports map[string]string, tenv typeEnv, em *basetypes.NodeEmitter) {
 	toNode := buildCallTarget(c, imports)
 	edge := basetypes.MakeEdge(callerID, toNode, basetypes.EdgeCalls, em.FilePath, c.line)
+	edge.Source = goCallTargetSource(c, imports)
 
 	// 设置 receiver_type 元数据（类型环境推断）
 	if c.isSelector && tenv != nil {
@@ -28,6 +29,9 @@ func (h *GoHandler) emitGoCallEdge(c goDeferredCall, callerID string, imports ma
 	if c.spawn {
 		spawnToNode := h.resolveSpawnTarget(c, em.Result)
 		spawnEdge := basetypes.MakeEdge(callerID, spawnToNode, basetypes.EdgeSpawns, em.FilePath, c.line)
+		if !spawnToNode.IsResolved {
+			spawnEdge.Source = basetypes.SourceUnknown
+		}
 		spawnEdge.Meta = map[string]any{basetypes.MetaMode: "goroutine"}
 		em.AddEdgeObj(spawnEdge)
 	}
@@ -44,7 +48,7 @@ func (h *GoHandler) resolveSpawnTarget(c goDeferredCall, result *basetypes.Extra
 			}
 		}
 		// 未找到时回退无 ArgCount 的简单 ToNode
-		return basetypes.ToNode{NodeKind: basetypes.KindFunction, Name: c.callName, Source: basetypes.SourceUnknown, Language: basetypes.LanguageGo, IsResolved: false}
+		return basetypes.ToNode{NodeKind: basetypes.KindFunction, Name: c.callName, Language: basetypes.LanguageGo, IsResolved: false}
 	}
 	// 选择器调用：go obj.Method()
 	for _, n := range result.Nodes {
@@ -52,23 +56,23 @@ func (h *GoHandler) resolveSpawnTarget(c goDeferredCall, result *basetypes.Extra
 			return basetypes.ToNode{ID: n.ID, IsResolved: true}
 		}
 	}
-	return basetypes.ToNode{NodeKind: basetypes.KindMethod, Method: c.method, Source: basetypes.SourceUnknown, Language: basetypes.LanguageGo, IsResolved: false}
+	return basetypes.ToNode{NodeKind: basetypes.KindMethod, Method: c.method, Language: basetypes.LanguageGo, IsResolved: false}
 }
 
 // buildCallTarget 根据调用类型构建目标 ToNode
 func buildCallTarget(c goDeferredCall, imports map[string]string) basetypes.ToNode {
 	if !c.isSelector {
-		toNode := basetypes.ToNode{NodeKind: basetypes.KindFunction, Name: c.callName, Source: basetypes.SourceUnknown, Language: basetypes.LanguageGo, IsResolved: false}
+		toNode := basetypes.ToNode{NodeKind: basetypes.KindFunction, Name: c.callName, Language: basetypes.LanguageGo, IsResolved: false}
 		toNode.ArgCount = langutils.CountFieldNamedChildren(c.callNode, "arguments")
 		return toNode
 	}
 	if importPath, ok := imports[c.receiver]; ok {
-		toNode := basetypes.ToNode{NodeKind: basetypes.KindMethod, Method: c.method, PkgName: importPath, Source: basetypes.SourceImport, Language: basetypes.LanguageGo, IsResolved: true}
+		toNode := basetypes.ToNode{NodeKind: basetypes.KindMethod, Method: c.method, PkgName: importPath, Language: basetypes.LanguageGo, IsResolved: true}
 		toNode.Name = c.method
 		toNode.ArgCount = langutils.CountFieldNamedChildren(c.callNode, "arguments")
 		return toNode
 	}
-	toNode := basetypes.ToNode{NodeKind: basetypes.KindMethod, Method: c.method, Source: basetypes.SourceUnknown, Language: basetypes.LanguageGo, IsResolved: false}
+	toNode := basetypes.ToNode{NodeKind: basetypes.KindMethod, Method: c.method, Language: basetypes.LanguageGo, IsResolved: false}
 	toNode.Name = c.method
 	toNode.ArgCount = langutils.CountFieldNamedChildren(c.callNode, "arguments")
 	return toNode
@@ -86,6 +90,7 @@ func (h *GoHandler) emitGoCallEdgeWithTempAdvanced(
 ) {
 	toNode := buildCallTarget(c, imports)
 	edge := basetypes.MakeEdge(callerID, toNode, basetypes.EdgeCalls, em.FilePath, c.line)
+	edge.Source = goCallTargetSource(c, imports)
 
 	// recv_self/recv_field 归因：判断调用是否作用于当前方法的接收器
 	if recvName := recvNameByID[callerID]; recvName != "" && c.isSelector {
@@ -187,6 +192,9 @@ func (h *GoHandler) emitGoCallEdgeWithTempAdvanced(
 	if c.spawn {
 		spawnToNode := h.resolveSpawnTarget(c, em.Result)
 		spawnEdge := basetypes.MakeEdge(callerID, spawnToNode, basetypes.EdgeSpawns, em.FilePath, c.line)
+		if !spawnToNode.IsResolved {
+			spawnEdge.Source = basetypes.SourceUnknown
+		}
 		spawnEdge.Meta = map[string]any{basetypes.MetaMode: "goroutine"}
 		em.AddEdgeObj(spawnEdge)
 	}
@@ -220,4 +228,14 @@ func (h *GoHandler) emitGoCallEdgeWithTemp(c goDeferredCall, callerID string, im
 			h.applyGoTemporalStartMeta(edge, c)
 		}
 	}
+}
+
+func goCallTargetSource(c goDeferredCall, imports map[string]string) string {
+	if !c.isSelector {
+		return basetypes.SourceUnknown
+	}
+	if _, ok := imports[c.receiver]; ok {
+		return basetypes.SourceImport
+	}
+	return basetypes.SourceUnknown
 }

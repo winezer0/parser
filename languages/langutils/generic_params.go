@@ -51,9 +51,10 @@ func EmitGenericParams(ownerID string, typeParamsNode *sitter.Node, src []byte, 
 		}
 		toNode := basetypes.ToNode{
 			NodeKind: basetypes.KindType, Name: constraint,
-			Source: basetypes.SourceUnknown, Language: em.Language, IsResolved: false,
+			Language: em.Language, IsResolved: false,
 		}
 		edge := basetypes.MakeEdge(paramID, toNode, basetypes.EdgeTypedAs, em.FilePath, line)
+		edge.Source = basetypes.SourceUnknown
 		edge.Origin = basetypes.OriginASTInferred
 		em.Result.AddEdge(edge)
 	}

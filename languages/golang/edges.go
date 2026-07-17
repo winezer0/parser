@@ -1,4 +1,4 @@
-﻿package golang
+package golang
 
 import (
 	"bytes"
@@ -105,8 +105,9 @@ func (h *GoHandler) emitGoThrowsEdges(node *basetypes.Node, resultCap *prequery.
 		node.Meta = map[string]any{}
 	}
 	node.Meta[basetypes.MetaThrowsError] = true
-	toNode := basetypes.ToNode{NodeKind: basetypes.KindType, Name: errType, Source: basetypes.SourceUnknown, Language: basetypes.LanguageGo, IsResolved: false}
+	toNode := basetypes.ToNode{NodeKind: basetypes.KindType, Name: errType, Language: basetypes.LanguageGo, IsResolved: false}
 	edge := basetypes.MakeEdge(node.ID, toNode, basetypes.EdgeThrows, filePath, node.StartLine)
+	edge.Source = basetypes.SourceUnknown
 	edge.Origin = basetypes.OriginASTInferred
 	em.AddEdgeObj(edge)
 }

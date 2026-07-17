@@ -1,4 +1,4 @@
-﻿package python
+package python
 
 import (
 	"strconv"
@@ -105,9 +105,10 @@ func (h *PyHandler) emitPyClosureCaptures(
 	for _, varName := range captured {
 		toNode := basetypes.ToNode{
 			NodeKind: basetypes.KindType, Name: varName,
-			Source: basetypes.SourceUnknown, Language: basetypes.LanguagePython, IsResolved: false,
+			Language: basetypes.LanguagePython, IsResolved: false,
 		}
 		edge := basetypes.MakeEdge(ownerID, toNode, basetypes.EdgeCaptures, filePath, line)
+		edge.Source = basetypes.SourceUnknown
 		edge.Origin = basetypes.OriginASTInferred
 		edge.Meta = map[string]any{basetypes.MetaCapturedVar: varName}
 		result.AddEdge(edge)

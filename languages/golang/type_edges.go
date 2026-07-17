@@ -1,4 +1,4 @@
-﻿package golang
+package golang
 
 import (
 	"github.com/winezer0/parser/basetypes"
@@ -14,10 +14,9 @@ func (h *GoHandler) resolveTypeToNode(typeName, pkg, filePath string, em *basety
 			}
 		}
 	}
-	toNode := basetypes.ToNode{NodeKind: basetypes.KindType, Name: typeName, Source: basetypes.SourceUnknown, Language: basetypes.LanguageGo, IsResolved: false}
+	toNode := basetypes.ToNode{NodeKind: basetypes.KindType, Name: typeName, Language: basetypes.LanguageGo, IsResolved: false}
 	if pkg != "" {
 		toNode.PkgName = pkg
-		toNode.Source = basetypes.SourceImport
 	}
 	return toNode
 }
@@ -26,6 +25,7 @@ func (h *GoHandler) resolveTypeToNode(typeName, pkg, filePath string, em *basety
 func (h *GoHandler) emitTypeRefEdge(callerID, typeName, pkg, filePath string, line int, kind basetypes.EdgeKind, em *basetypes.NodeEmitter) {
 	toNode := h.resolveTypeToNode(typeName, pkg, filePath, em)
 	edge := basetypes.MakeEdge(callerID, toNode, kind, filePath, line)
+	edge.Source = goTypeEdgeSource(pkg, toNode)
 	edge.Origin = basetypes.OriginASTInferred
 	em.AddEdgeObj(edge)
 }
@@ -34,6 +34,7 @@ func (h *GoHandler) emitTypeRefEdge(callerID, typeName, pkg, filePath string, li
 func (h *GoHandler) emitInstantiatesEdge(callerID, typeName, pkg, filePath string, line int, em *basetypes.NodeEmitter) {
 	toNode := h.resolveTypeToNode(typeName, pkg, filePath, em)
 	edge := basetypes.MakeEdge(callerID, toNode, basetypes.EdgeInstantiates, filePath, line)
+	edge.Source = goTypeEdgeSource(pkg, toNode)
 	em.AddEdgeObj(edge)
 }
 
@@ -43,12 +44,12 @@ func (h *GoHandler) emitValueRefEdge(callerID, fieldName, filePath string, line 
 	toNode := basetypes.ToNode{
 		Name:     fieldName,
 		NodeKind: basetypes.KindField,
-		Source:   basetypes.SourceLocal,
 	}
 	if meta == nil {
 		meta = map[string]any{}
 	}
 	edge := basetypes.MakeEdgeWithMeta(callerID, toNode, kind, filePath, line, meta)
+	edge.Source = basetypes.SourceLocal
 	em.AddEdgeObj(edge)
 }
 
@@ -79,4 +80,14 @@ func resolveReceiverTypeWithParams(receiver string, tenv typeEnv, paramsByFunc m
 	}
 	// 再查文件级 tenv
 	return resolveReceiverType(receiver, tenv)
+}
+
+func goTypeEdgeSource(pkg string, toNode basetypes.ToNode) string {
+	if toNode.IsResolved {
+		return ""
+	}
+	if pkg != "" {
+		return basetypes.SourceImport
+	}
+	return basetypes.SourceUnknown
 }

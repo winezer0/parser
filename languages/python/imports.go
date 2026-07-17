@@ -1,4 +1,4 @@
-﻿package python
+package python
 
 import (
 	"path/filepath"
@@ -269,11 +269,12 @@ func (h *PyHandler) emitImportFromRelative(
 	relPath := relNode.Content(src)
 	moduleSeen := false
 	emittedSub := map[string]bool{}
-	emitImportEdge := func(toNode basetypes.ToNode, alias string) {
+	emitImportEdge := func(toNode basetypes.ToNode, alias, source string) {
 		edge := &basetypes.Edge{
 			From:       em.FileID,
 			To:         toNode.ToNodeID(),
 			Kind:       basetypes.EdgeImports,
+			Source:     source,
 			SourceFile: em.FilePath,
 			Line:       line,
 			Alias:      alias,
@@ -313,10 +314,9 @@ func (h *PyHandler) emitImportFromRelative(
 		}
 		em.AddEdgeObj(edge)
 		toNode := basetypes.ToNode{NodeKind: basetypes.KindImport, PkgName: subStem, Name: name, ImportType: basetypes.ImportTypeModule, IsResolved: true}
-		toNode.Source = basetypes.SourceLocal
 		toNode.Language = basetypes.LanguagePython
 		toNode.Alias = alias
-		emitImportEdge(toNode, alias)
+		emitImportEdge(toNode, alias, basetypes.SourceLocal)
 	}
 	if modPath != "" {
 		node := &basetypes.Node{
@@ -336,9 +336,8 @@ func (h *PyHandler) emitImportFromRelative(
 		}
 		em.AddEdgeObj(edge)
 		toNode := basetypes.ToNode{NodeKind: basetypes.KindImport, PkgName: stem, Name: "", ImportType: basetypes.ImportTypeModule, IsResolved: true}
-		toNode.Source = basetypes.SourceLocal
 		toNode.Language = basetypes.LanguagePython
-		emitImportEdge(toNode, "")
+		emitImportEdge(toNode, "", basetypes.SourceLocal)
 	}
 	for i := 0; i < int(stmt.NamedChildCount()); i++ {
 		child := stmt.NamedChild(i)

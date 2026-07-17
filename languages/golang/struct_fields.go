@@ -1,4 +1,4 @@
-﻿package golang
+package golang
 
 import (
 	"strings"
@@ -97,9 +97,12 @@ func (h *GoHandler) emitGoStructFields(structNode *sitter.Node, src []byte, owne
 					if existingID := em.FindNodeID(basetypes.KindType, target); existingID != "" {
 						toNode = basetypes.ToNode{ID: existingID, IsResolved: true}
 					} else {
-						toNode = basetypes.ToNode{NodeKind: basetypes.KindType, Name: target, Source: basetypes.SourceUnknown, Language: basetypes.LanguageGo, IsResolved: false}
+						toNode = basetypes.ToNode{NodeKind: basetypes.KindType, Name: target, Language: basetypes.LanguageGo, IsResolved: false}
 					}
 					edge := basetypes.MakeEdge(ownerID, toNode, basetypes.EdgeComposes, em.FilePath, int(typeNode.StartPoint().Row)+1)
+					if !toNode.IsResolved {
+						edge.Source = basetypes.SourceUnknown
+					}
 					edge.Origin = basetypes.OriginASTInferred
 					em.AddEdgeObj(edge)
 				}

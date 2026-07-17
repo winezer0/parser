@@ -1,4 +1,4 @@
-﻿package python
+package python
 
 import (
 	"strings"
@@ -148,9 +148,10 @@ func (h *PyHandler) emitPyParamTypeEdge(paramID string, param *sitter.Node, src 
 	}
 	toNode := basetypes.ToNode{
 		NodeKind: basetypes.KindType, Name: typeName,
-		Source: basetypes.SourceUnknown, Language: basetypes.LanguagePython, IsResolved: false,
+		Language: basetypes.LanguagePython, IsResolved: false,
 	}
 	edge := basetypes.MakeEdge(paramID, toNode, basetypes.EdgeTypedAs, filePath, line)
+	edge.Source = basetypes.SourceUnknown
 	edge.Origin = basetypes.OriginASTInferred
 	result.AddEdge(edge)
 }
@@ -180,9 +181,10 @@ func (h *PyHandler) emitPyReturnEdges(ownerID, returnType, filePath string, line
 		}
 		toNode := basetypes.ToNode{
 			NodeKind: basetypes.KindType, Name: rt,
-			Source: basetypes.SourceUnknown, Language: basetypes.LanguagePython, IsResolved: false,
+			Language: basetypes.LanguagePython, IsResolved: false,
 		}
 		edge := basetypes.MakeEdge(ownerID, toNode, basetypes.EdgeReturns, filePath, line)
+		edge.Source = basetypes.SourceUnknown
 		edge.Origin = basetypes.OriginASTInferred
 		result.AddEdge(edge)
 		return
@@ -194,9 +196,10 @@ func (h *PyHandler) emitPyReturnEdges(ownerID, returnType, filePath string, line
 		}
 		toNode := basetypes.ToNode{
 			NodeKind: basetypes.KindType, Name: rt,
-			Source: basetypes.SourceUnknown, Language: basetypes.LanguagePython, IsResolved: false,
+			Language: basetypes.LanguagePython, IsResolved: false,
 		}
 		edge := basetypes.MakeEdge(ownerID, toNode, basetypes.EdgeReturns, filePath, line)
+		edge.Source = basetypes.SourceUnknown
 		edge.Origin = basetypes.OriginASTInferred
 		edge.Meta = map[string]any{basetypes.MetaPosition: i}
 		result.AddEdge(edge)
@@ -243,9 +246,10 @@ func (h *PyHandler) emitPyGenericParamNodes(ownerID string, funcNode *sitter.Nod
 		// 统一兜底为 TypeNameAny，保证每个泛型参数都有类型边
 		toNodeGP := basetypes.ToNode{
 			NodeKind: basetypes.KindType, Name: basetypes.TypeNameAny,
-			Source: basetypes.SourceUnknown, Language: basetypes.LanguagePython, IsResolved: false,
+			Language: basetypes.LanguagePython, IsResolved: false,
 		}
 		edgeGP := basetypes.MakeEdge(gpID, toNodeGP, basetypes.EdgeTypedAs, filePath, line)
+		edgeGP.Source = basetypes.SourceUnknown
 		edgeGP.Origin = basetypes.OriginASTInferred
 		result.AddEdge(edgeGP)
 	}

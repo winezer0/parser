@@ -1,4 +1,4 @@
-﻿package java
+package java
 
 import (
 	"strings"
@@ -23,10 +23,11 @@ func (h *JavaHandler) ProcessCalls(src []byte, em *basetypes.NodeEmitter, ctx *b
 		if h.emitJavaTemporalInvoker(c, callerID, hc.tenv, hc.valueFields, em.FilePath, src, em.Result) {
 			continue
 		}
-		toNode := basetypes.ToNode{NodeKind: basetypes.KindMethod, Method: c.name, PkgName: "*", Source: basetypes.SourceUnknown, Language: basetypes.LanguageJava, IsResolved: false}
+		toNode := basetypes.ToNode{NodeKind: basetypes.KindMethod, Method: c.name, PkgName: "*", Language: basetypes.LanguageJava, IsResolved: false}
 		toNode.Name = c.name
 		toNode.ArgCount = c.argCount
 		edge := basetypes.MakeEdge(callerID, toNode, basetypes.EdgeCalls, em.FilePath, c.line)
+		edge.Source = basetypes.SourceUnknown
 		if c.isSelector {
 			if recvType, ok := hc.tenv[c.receiver]; ok {
 				edge.Meta = map[string]any{basetypes.MetaReceiverType: recvType}
@@ -40,7 +41,7 @@ func (h *JavaHandler) ProcessCalls(src []byte, em *basetypes.NodeEmitter, ctx *b
 		em.AddEdgeObj(edge)
 
 		if c.tempStartWorkflow != "" {
-			startToNode := basetypes.ToNode{NodeKind: basetypes.KindType, Name: c.tempStartWorkflow, Source: basetypes.SourceUnknown, Language: basetypes.LanguageJava, IsResolved: false}
+			startToNode := basetypes.ToNode{NodeKind: basetypes.KindType, Name: c.tempStartWorkflow, Language: basetypes.LanguageJava, IsResolved: false}
 			startToNode.NodeKind = "workflow"
 			startToNode.ArgCount = c.argCount
 
@@ -50,6 +51,7 @@ func (h *JavaHandler) ProcessCalls(src []byte, em *basetypes.NodeEmitter, ctx *b
 				basetypes.MetaTemporalName: c.tempStartWorkflow,
 			}
 			startEdge := basetypes.MakeEdge(callerID, startToNode, basetypes.EdgeCalls, em.FilePath, c.line)
+			startEdge.Source = basetypes.SourceUnknown
 			startEdge.Meta = meta
 
 			langutils.StampReturnUsage(startEdge, c.returnUsage)
@@ -60,10 +62,11 @@ func (h *JavaHandler) ProcessCalls(src []byte, em *basetypes.NodeEmitter, ctx *b
 			if c.tempSignalKind == "query" {
 				via = basetypes.ViaTemporalQueryCall
 			}
-			signalToNode := basetypes.ToNode{NodeKind: basetypes.KindMethod, Method: c.name, PkgName: "*", Source: basetypes.SourceUnknown, Language: basetypes.LanguageJava, IsResolved: false}
+			signalToNode := basetypes.ToNode{NodeKind: basetypes.KindMethod, Method: c.name, PkgName: "*", Language: basetypes.LanguageJava, IsResolved: false}
 			signalToNode.Name = c.name
 			signalToNode.ArgCount = c.argCount
 			signalEdge := basetypes.MakeEdge(callerID, signalToNode, basetypes.EdgeCalls, em.FilePath, c.line)
+			signalEdge.Source = basetypes.SourceUnknown
 			signalEdge.Meta = map[string]any{basetypes.MetaVia: via, basetypes.MetaTemporalKind: c.tempSignalKind, basetypes.MetaTemporalName: c.tempSignalName}
 			langutils.StampReturnUsage(signalEdge, c.returnUsage)
 			em.AddEdgeObj(signalEdge)

@@ -1,4 +1,4 @@
-﻿package python
+package python
 
 import (
 	"strings"
@@ -34,31 +34,33 @@ func (h *PyHandler) emitPyAsyncSpawns(
 				if target == "" {
 					continue
 				}
-			line := int(n.StartPoint().Row) + 1
-			toNode := basetypes.ToNode{
-				NodeKind: basetypes.KindType, Name: target,
-				Source: basetypes.SourceUnknown, Language: basetypes.LanguagePython, IsResolved: false,
-			}
-			edge := basetypes.MakeEdge(ownerID, toNode, basetypes.EdgeSpawns, filePath, line)
-			edge.Origin = basetypes.OriginASTInferred
-			edge.Meta = map[string]any{basetypes.MetaMode: "async", basetypes.MetaTarget: target}
-			result.AddEdge(edge)
-		}
-		return false // 不深入 await 的子节点
-	case "call":
-		// asyncio.gather / asyncio.create_task / asyncio.ensure_future / asyncio.run
-		if isAsyncioCall(n, src) {
-			target := pyCallTargetName(n, src)
-			if target != "" {
 				line := int(n.StartPoint().Row) + 1
-			toNode := basetypes.ToNode{
-				NodeKind: basetypes.KindType, Name: target,
-				Source: basetypes.SourceUnknown, Language: basetypes.LanguagePython, IsResolved: false,
-			}
+				toNode := basetypes.ToNode{
+					NodeKind: basetypes.KindType, Name: target,
+					Language: basetypes.LanguagePython, IsResolved: false,
+				}
 				edge := basetypes.MakeEdge(ownerID, toNode, basetypes.EdgeSpawns, filePath, line)
+				edge.Source = basetypes.SourceUnknown
 				edge.Origin = basetypes.OriginASTInferred
 				edge.Meta = map[string]any{basetypes.MetaMode: "async", basetypes.MetaTarget: target}
 				result.AddEdge(edge)
+			}
+			return false // 不深入 await 的子节点
+		case "call":
+			// asyncio.gather / asyncio.create_task / asyncio.ensure_future / asyncio.run
+			if isAsyncioCall(n, src) {
+				target := pyCallTargetName(n, src)
+				if target != "" {
+					line := int(n.StartPoint().Row) + 1
+					toNode := basetypes.ToNode{
+						NodeKind: basetypes.KindType, Name: target,
+						Language: basetypes.LanguagePython, IsResolved: false,
+					}
+					edge := basetypes.MakeEdge(ownerID, toNode, basetypes.EdgeSpawns, filePath, line)
+					edge.Source = basetypes.SourceUnknown
+					edge.Origin = basetypes.OriginASTInferred
+					edge.Meta = map[string]any{basetypes.MetaMode: "async", basetypes.MetaTarget: target}
+					result.AddEdge(edge)
 				}
 			}
 			return true

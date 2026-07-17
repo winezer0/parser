@@ -1,4 +1,4 @@
-﻿package java
+package java
 
 import (
 	"strings"
@@ -86,13 +86,19 @@ func (h *JavaHandler) emitJavaImplementsEdge(node *sitter.Node, ifaceName, fileP
 	// 使用 ToNode 构建实现边
 	var toNode basetypes.ToNode
 	if imp, ok := importsByName[ifaceName]; ok && imp != "" {
+		edgeSource := basetypes.SourceImport
 		toNode = basetypes.ToNode{NodeKind: basetypes.KindImport, PkgName: imp, Name: "", ImportType: basetypes.ImportTypeClass, IsResolved: true}
 		toNode.PkgName = imp
-		toNode.Source = basetypes.SourceImport
+		edge := basetypes.MakeEdge(classID, toNode, basetypes.EdgeImplements, filePath, int(node.StartPoint().Row)+1)
+		edge.Source = edgeSource
+		result.AddEdge(edge)
+		return
 	} else {
-		toNode = basetypes.ToNode{NodeKind: basetypes.KindType, Name: ifaceName, Source: basetypes.SourceUnknown, Language: basetypes.LanguageJava, IsResolved: false}
+		toNode = basetypes.ToNode{NodeKind: basetypes.KindType, Name: ifaceName, Language: basetypes.LanguageJava, IsResolved: false}
 	}
-	result.AddEdge(basetypes.MakeEdge(classID, toNode, basetypes.EdgeImplements, filePath, int(node.StartPoint().Row)+1))
+	edge := basetypes.MakeEdge(classID, toNode, basetypes.EdgeImplements, filePath, int(node.StartPoint().Row)+1)
+	edge.Source = basetypes.SourceUnknown
+	result.AddEdge(edge)
 }
 
 // isJavaNodeDefined 检查节点是否已定义

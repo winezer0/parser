@@ -323,7 +323,6 @@ func TestMakeToNode(t *testing.T) {
 		wantKind     basetypes.NodeKind
 		wantLang     string
 		wantName     string
-		wantSource   string
 		wantResolved bool
 	}{
 		{
@@ -333,7 +332,6 @@ func TestMakeToNode(t *testing.T) {
 			wantKind:     basetypes.KindBuiltin,
 			wantLang:     testGoLang,
 			wantName:     testGoFunc,
-			wantSource:   basetypes.SourceStd,
 			wantResolved: true,
 		},
 		{
@@ -343,7 +341,6 @@ func TestMakeToNode(t *testing.T) {
 			wantKind:     basetypes.KindBuiltin,
 			wantLang:     testPythonLang,
 			wantName:     "dict",
-			wantSource:   basetypes.SourceStd,
 			wantResolved: true,
 		},
 		{
@@ -353,7 +350,6 @@ func TestMakeToNode(t *testing.T) {
 			wantKind:     basetypes.KindBuiltin,
 			wantLang:     testJSLang,
 			wantName:     "undefined",
-			wantSource:   basetypes.SourceStd,
 			wantResolved: true,
 		},
 	}
@@ -369,9 +365,6 @@ func TestMakeToNode(t *testing.T) {
 			}
 			if tn.Name != tt.wantName {
 				t.Errorf("Name = %q, want %q", tn.Name, tt.wantName)
-			}
-			if tn.Source != tt.wantSource {
-				t.Errorf("Source = %q, want %q", tn.Source, tt.wantSource)
 			}
 			if tn.IsResolved != tt.wantResolved {
 				t.Errorf("IsResolved = %v, want %v", tn.IsResolved, tt.wantResolved)
@@ -393,21 +386,21 @@ func TestMakeToNodeID_Format(t *testing.T) {
 			lang:       testGoLang,
 			symbol:     testGoFunc,
 			wantPrefix: basetypes.ResolvedNodePrefix,
-			wantParts:  []string{"builtin", testGoFunc, "Language:go", "Source:std"},
+			wantParts:  []string{"builtin", testGoFunc, "Language:go"},
 		},
 		{
 			name:       "Python函数节点ID格式",
 			lang:       testPythonLang,
 			symbol:     testPythonFunc,
 			wantPrefix: basetypes.ResolvedNodePrefix,
-			wantParts:  []string{"builtin", testPythonFunc, "Language:python", "Source:std"},
+			wantParts:  []string{"builtin", testPythonFunc, "Language:python"},
 		},
 		{
 			name:       "JS类型节点ID格式",
 			lang:       testJSLang,
 			symbol:     testJSType,
 			wantPrefix: basetypes.ResolvedNodePrefix,
-			wantParts:  []string{"builtin", testJSType, "Language:javascript", "Source:std"},
+			wantParts:  []string{"builtin", testJSType, "Language:javascript"},
 		},
 	}
 
@@ -519,9 +512,7 @@ func TestParseToNodeID_RoundTrip(t *testing.T) {
 			if parsed.Name != tt.sym {
 				t.Errorf("parsed Name = %q, want %q", parsed.Name, tt.sym)
 			}
-			if parsed.Source != basetypes.SourceStd {
-				t.Errorf("parsed Source = %q, want %q", parsed.Source, basetypes.SourceStd)
-			}
+			// Source is no longer encoded in NodeID; skip assertion
 		})
 	}
 }

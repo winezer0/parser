@@ -1,4 +1,4 @@
-﻿package basetypes
+package basetypes
 
 // ToNode 边的目标节点描述（统一 resolved 和 unresolved）
 // 用于记录边的目标节点完整信息，支持已解析和未解析两种状态
@@ -24,9 +24,6 @@ type ToNode struct {
 	TypeName   string `json:"typename,omitempty"`    // 所属类型名（类/方法/字段/GRPC服务名）
 	Method     string `json:"method,omitempty"`      // 方法名（普通方法 / GRPC方法）
 	Alias      string `json:"alias,omitempty"`       // 绑定级别的本地别名
-
-	// === 节点来源分类 ===
-	Source string `json:"source,omitempty"` // 符号来源：local/std/ext/sys/rpc
 
 	// === 参数数量 ===
 	ArgCount *int `json:"arg_count,omitempty"` // 调用实参数量或声明形参数量

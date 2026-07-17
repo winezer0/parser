@@ -1,4 +1,4 @@
-﻿package java
+package java
 
 import (
 	"github.com/winezer0/parser/basetypes"
@@ -152,7 +152,7 @@ func javaResolveTypeFromResult(result *basetypes.ExtractionResult, nodeID string
 }
 
 func (w *javaFlowWalker) javaEnsureLocalNode(name string, line int, typeName string) string {
-	idStr := basetypes.ToNode{NodeKind: basetypes.KindLocal, Name: name, StartLine: line, FilePath: w.filePath, IsResolved: false}.ToNodeID()
+	idStr := basetypes.ToNode{NodeKind: basetypes.KindLocal, Name: name, StartLine: line, FilePath: w.filePath, IsResolved: true}.ToNodeID()
 	key := idStr
 	if _, ok := w.emittedLocals[key]; ok {
 		return idStr
@@ -186,13 +186,14 @@ func (w *javaFlowWalker) emitJavaValueFlow(fromNodes []string, toNodeID string, 
 }
 
 func (w *javaFlowWalker) emitJavaArgOf(argSources []string, callee string, argIndex int, line int) {
-	calleeNode := basetypes.ToNode{NodeKind: basetypes.KindFunction, Name: callee, Source: basetypes.SourceUnknown, Language: basetypes.LanguageJava, IsResolved: false}
+	calleeNode := basetypes.ToNode{NodeKind: basetypes.KindFunction, Name: callee, Language: basetypes.LanguageJava, IsResolved: false}
 	calleeNode.ArgCount = nil
 	for _, src := range argSources {
 		if src == "" {
 			continue
 		}
 		edge := basetypes.MakeEdge(src, calleeNode, basetypes.EdgeArgOf, w.filePath, line)
+		edge.Source = basetypes.SourceUnknown
 		edge.Meta = map[string]any{basetypes.MetaArgIndex: argIndex}
 		w.em.AddEdgeObj(edge)
 	}
@@ -200,13 +201,14 @@ func (w *javaFlowWalker) emitJavaArgOf(argSources []string, callee string, argIn
 
 // emitJavaTaggedArgOf 发射带语义分类标签的 EdgeArgOf 边
 func (w *javaFlowWalker) emitJavaTaggedArgOf(argSources []string, callee string, argIndex int, line int, category, helper string) {
-	calleeNode := basetypes.ToNode{NodeKind: basetypes.KindFunction, Name: callee, Source: basetypes.SourceUnknown, Language: basetypes.LanguageJava, IsResolved: false}
+	calleeNode := basetypes.ToNode{NodeKind: basetypes.KindFunction, Name: callee, Language: basetypes.LanguageJava, IsResolved: false}
 	calleeNode.ArgCount = nil
 	for _, src := range argSources {
 		if src == "" {
 			continue
 		}
 		edge := basetypes.MakeEdge(src, calleeNode, basetypes.EdgeArgOf, w.filePath, line)
+		edge.Source = basetypes.SourceUnknown
 		edge.Meta = map[string]any{
 			basetypes.MetaArgIndex:         argIndex,
 			basetypes.MetaSemanticCategory: category,

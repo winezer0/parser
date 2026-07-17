@@ -1,4 +1,4 @@
-﻿package golang
+package golang
 
 import (
 	"github.com/winezer0/parser/basetypes"
@@ -61,8 +61,9 @@ func (h *GoHandler) emitGoGenericParamNodes(ownerID string, declNode *sitter.Nod
 			constraints = []string{basetypes.TypeNameAny}
 		}
 		for _, c := range constraints {
-			toNode := basetypes.ToNode{NodeKind: basetypes.KindType, Name: c, Source: basetypes.SourceUnknown, Language: basetypes.LanguageGo, IsResolved: false}
+			toNode := basetypes.ToNode{NodeKind: basetypes.KindType, Name: c, Language: basetypes.LanguageGo, IsResolved: false}
 			typedAsEdge := basetypes.MakeEdge(paramID, toNode, basetypes.EdgeTypedAs, em.FilePath, line)
+			typedAsEdge.Source = basetypes.SourceUnknown
 			typedAsEdge.Origin = basetypes.OriginASTInferred
 			em.AddEdgeObj(typedAsEdge)
 		}

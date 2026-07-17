@@ -323,8 +323,9 @@ func (h *KtHandler) emitKotlinTypedAsEdge(fromID string, rawType, filePath strin
 	if typeName == "" {
 		return
 	}
-	toNode := basetypes.ToNode{NodeKind: basetypes.KindType, Name: typeName, Source: basetypes.SourceUnknown, Language: basetypes.LanguageKotlin, IsResolved: false}
+	toNode := basetypes.ToNode{NodeKind: basetypes.KindType, Name: typeName, Language: basetypes.LanguageKotlin, IsResolved: false}
 	edge := basetypes.MakeEdge(fromID, toNode, basetypes.EdgeTypedAs, filePath, line)
+	edge.Source = basetypes.SourceUnknown
 	edge.Origin = basetypes.OriginASTInferred
 	result.AddEdge(edge)
 }

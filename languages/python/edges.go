@@ -1,4 +1,4 @@
-﻿package python
+package python
 
 import (
 	"strings"
@@ -50,6 +50,7 @@ func (h *PyHandler) resolveDynamicCall(
 	toNode := basetypes.ToNode{NodeKind: basetypes.KindImport, PkgName: "*", Name: "*", ImportType: "", IsResolved: true}
 	toNode.ArgCount = c.argCount
 	edge := basetypes.MakeEdge(callerID, toNode, basetypes.EdgeCalls, filePath, c.line)
+	edge.Source = basetypes.SourceUnknown
 	edge.Origin = basetypes.OriginASTInferred
 	edge.Meta = map[string]any{
 		"dyn_shape":    "subscript",
@@ -67,10 +68,11 @@ func (h *PyHandler) resolveAttrCall(
 	if importPath, ok := lookupPyImport(c.receiver, imports); ok {
 		toNode := basetypes.ToNode{
 			NodeKind: basetypes.KindMethod, Name: c.name, PkgName: importPath,
-			Source: basetypes.SourceImport, Language: basetypes.LanguagePython, IsResolved: true,
+			Language: basetypes.LanguagePython, IsResolved: true,
 		}
 		toNode.ArgCount = c.argCount
 		edge := basetypes.MakeEdge(callerID, toNode, basetypes.EdgeCalls, filePath, c.line)
+		edge.Source = basetypes.SourceImport
 		edge.Origin = basetypes.OriginASTResolved
 		h.stampPyReturnUsage(edge, c.expr, c.src)
 		result.AddEdge(edge)
@@ -78,10 +80,11 @@ func (h *PyHandler) resolveAttrCall(
 	}
 	toNode := basetypes.ToNode{
 		NodeKind: basetypes.KindMethod, Name: c.name,
-		Source: basetypes.SourceUnknown, Language: basetypes.LanguagePython, IsResolved: false,
+		Language: basetypes.LanguagePython, IsResolved: false,
 	}
 	toNode.ArgCount = c.argCount
 	edge := basetypes.MakeEdge(callerID, toNode, basetypes.EdgeCalls, filePath, c.line)
+	edge.Source = basetypes.SourceUnknown
 	edge.Origin = basetypes.OriginASTInferred
 	if recvType, ok := tenv[c.receiver]; ok {
 		edge.Meta = map[string]any{basetypes.MetaReceiverType: recvType}
@@ -105,10 +108,11 @@ func (h *PyHandler) resolvePlainCall(
 	if importPath, ok := lookupPyImport(c.name, imports); ok {
 		toNode := basetypes.ToNode{
 			NodeKind: basetypes.KindMethod, Name: c.name, PkgName: importPath,
-			Source: basetypes.SourceImport, Language: basetypes.LanguagePython, IsResolved: true,
+			Language: basetypes.LanguagePython, IsResolved: true,
 		}
 		toNode.ArgCount = c.argCount
 		edge := basetypes.MakeEdge(callerID, toNode, basetypes.EdgeCalls, filePath, c.line)
+		edge.Source = basetypes.SourceImport
 		edge.Origin = basetypes.OriginASTResolved
 		h.stampPyReturnUsage(edge, c.expr, c.src)
 		result.AddEdge(edge)
@@ -119,10 +123,11 @@ func (h *PyHandler) resolvePlainCall(
 	}
 	toNode := basetypes.ToNode{
 		NodeKind: basetypes.KindFunction, Name: c.name,
-		Source: basetypes.SourceUnknown, Language: basetypes.LanguagePython, IsResolved: false,
+		Language: basetypes.LanguagePython, IsResolved: false,
 	}
 	toNode.ArgCount = c.argCount
 	edge := basetypes.MakeEdge(callerID, toNode, basetypes.EdgeCalls, filePath, c.line)
+	edge.Source = basetypes.SourceUnknown
 	edge.Origin = basetypes.OriginASTInferred
 	h.stampPyReturnUsage(edge, c.expr, c.src)
 	result.AddEdge(edge)
@@ -144,10 +149,11 @@ func (h *PyHandler) emitFastAPIDependsEdge(
 	}
 	toNode := basetypes.ToNode{
 		NodeKind: basetypes.KindFunction, Name: arg,
-		Source: basetypes.SourceUnknown, Language: basetypes.LanguagePython, IsResolved: false,
+		Language: basetypes.LanguagePython, IsResolved: false,
 	}
 	toNode.ArgCount = c.argCount
 	edge := basetypes.MakeEdge(callerID, toNode, basetypes.EdgeCalls, filePath, c.line)
+	edge.Source = basetypes.SourceUnknown
 	edge.Origin = basetypes.OriginASTInferred
 	edge.Meta = map[string]any{basetypes.MetaVia: "fastapi.Depends"}
 	result.AddEdge(edge)
@@ -218,9 +224,10 @@ func (h *PyHandler) emitPyExtendsEdges(
 		line := int(classNode.StartPoint().Row) + 1
 		toNode := basetypes.ToNode{
 			NodeKind: basetypes.KindType, Name: parentName,
-			Source: basetypes.SourceUnknown, Language: basetypes.LanguagePython, IsResolved: false,
+			Language: basetypes.LanguagePython, IsResolved: false,
 		}
 		edge := basetypes.MakeEdge(classID, toNode, basetypes.EdgeExtends, filePath, line)
+		edge.Source = basetypes.SourceUnknown
 		edge.Origin = basetypes.OriginASTResolved
 		result.AddEdge(edge)
 	}
@@ -329,10 +336,11 @@ func pyWalkRaises(
 			line := int(node.StartPoint().Row) + 1
 			toNode := basetypes.ToNode{
 				NodeKind: basetypes.KindType, Name: excName,
-			Source: basetypes.SourceUnknown, Language: basetypes.LanguagePython, IsResolved: false,
-		}
-		edge := basetypes.MakeEdge(callerID, toNode, basetypes.EdgeThrows, filePath, line)
-		em.AddEdgeObj(edge)
+				Language: basetypes.LanguagePython, IsResolved: false,
+			}
+			edge := basetypes.MakeEdge(callerID, toNode, basetypes.EdgeThrows, filePath, line)
+			edge.Source = basetypes.SourceUnknown
+			em.AddEdgeObj(edge)
 		}
 		return
 	}

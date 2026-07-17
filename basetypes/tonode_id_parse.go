@@ -81,8 +81,6 @@ func ParseUnifiedNodeID(id string) ToNode {
 			}
 		case AliasMark:
 			tn.Alias = valStr
-		case SourceMark:
-			tn.Source = valStr
 		case VersionMark:
 			tn.Version = valStr
 		}

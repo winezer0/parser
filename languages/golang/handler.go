@@ -1,4 +1,4 @@
-﻿package golang
+package golang
 
 import (
 	"strings"
@@ -181,7 +181,7 @@ func (h *GoHandler) emitGoValueIdents(valueIdents []goDeferredValueIdent, funcRa
 		if callerID == "" {
 			callerID = filePath
 		}
-		toNode := basetypes.ToNode{NodeKind: basetypes.KindType, Name: v.name, Source: basetypes.SourceUnknown, Language: basetypes.LanguageGo, IsResolved: false}
+		toNode := basetypes.ToNode{NodeKind: basetypes.KindType, Name: v.name, Language: basetypes.LanguageGo, IsResolved: false}
 		for _, n := range em.Result.Nodes {
 			if n.Kind == basetypes.KindFunction && n.Name == v.name && n.FilePath == filePath {
 				toNode = basetypes.ToNode{ID: n.ID, IsResolved: true}
@@ -189,6 +189,7 @@ func (h *GoHandler) emitGoValueIdents(valueIdents []goDeferredValueIdent, funcRa
 			}
 		}
 		edge := basetypes.MakeEdge(callerID, toNode, basetypes.EdgeReads, filePath, v.line)
+		edge.Source = basetypes.SourceUnknown
 		em.AddEdgeObj(edge)
 	}
 }
@@ -204,8 +205,9 @@ func (h *GoHandler) emitGoWrites(writes []goDeferredValueSel, funcRanges []langu
 		if recvType := resolveReceiverTypeWithParams(w.receiver, tenv, paramsByFunc, callerID); recvType != "" {
 			meta[basetypes.MetaReceiverType] = recvType
 		}
-		toNode := basetypes.ToNode{Name: w.field, NodeKind: basetypes.KindField, Source: basetypes.SourceLocal}
+		toNode := basetypes.ToNode{Name: w.field, NodeKind: basetypes.KindField}
 		edge := basetypes.MakeEdgeWithMeta(callerID, toNode, w.kind, filePath, w.line, meta)
+		edge.Source = basetypes.SourceLocal
 		em.AddEdgeObj(edge)
 	}
 }
@@ -300,10 +302,11 @@ func (h *GoHandler) ProcessCalls(src []byte, em *basetypes.NodeEmitter, ctx *bas
 		if svc, ok := goGRPCStubService(c, state.grpcStubVars); ok {
 			toNode := basetypes.ToNode{
 				Name: c.method, PkgName: svc,
-				NodeKind: basetypes.KindMethod, Source: basetypes.SourceImport,
+				NodeKind: basetypes.KindMethod,
 				ArgCount: langutils.CountFieldNamedChildren(c.callNode, "arguments"),
 			}
 			edge := basetypes.MakeEdge(callerID, toNode, basetypes.EdgeCalls, em.FilePath, c.line)
+			edge.Source = basetypes.SourceImport
 			edge.Meta = map[string]any{basetypes.MetaVia: basetypes.ViaGRPCStub, basetypes.MetaGRPCService: svc, basetypes.MetaGRPCMethod: c.method}
 			h.stampGoReturnUsage(edge, c, callerID, src, paramNamesByFunc)
 			em.AddEdgeObj(edge)

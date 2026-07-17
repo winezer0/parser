@@ -1,4 +1,4 @@
-﻿package golang
+package golang
 
 import (
 	"strings"
@@ -38,6 +38,7 @@ func (w *goFlowWalker) handleCall(n *sitter.Node, lhsLocals []string) {
 					continue
 				}
 				edge := basetypes.MakeEdge(src, calleeToNode, basetypes.EdgeArgOf, w.filePath, line)
+				edge.Source = w.calleeRefSource(n)
 				edge.Origin = basetypes.OriginASTInferred
 				meta := map[string]any{basetypes.MetaArgPosition: i}
 				// 无 LHS 的 HTTP 语义调用也标记 EdgeArgOf
@@ -115,7 +116,7 @@ func (w *goFlowWalker) calleeRef(call *sitter.Node) basetypes.ToNode {
 		if name == "" {
 			return basetypes.ToNode{}
 		}
-		return basetypes.ToNode{NodeKind: basetypes.KindFunction, Name: name, Source: basetypes.SourceUnknown, Language: basetypes.LanguageGo, IsResolved: false}
+		return basetypes.ToNode{NodeKind: basetypes.KindFunction, Name: name, Language: basetypes.LanguageGo, IsResolved: false}
 	case "selector_expression":
 		recv := fn.ChildByFieldName("operand")
 		field := fn.ChildByFieldName("field")
@@ -128,12 +129,12 @@ func (w *goFlowWalker) calleeRef(call *sitter.Node) basetypes.ToNode {
 		}
 		if recv != nil && recv.Type() == "identifier" {
 			if importPath := w.importPathFor(recv.Content(w.src)); importPath != "" {
-				toNode := basetypes.ToNode{NodeKind: basetypes.KindMethod, Method: method, PkgName: importPath, Source: basetypes.SourceImport, Language: basetypes.LanguageGo, IsResolved: true}
+				toNode := basetypes.ToNode{NodeKind: basetypes.KindMethod, Method: method, PkgName: importPath, Language: basetypes.LanguageGo, IsResolved: true}
 				toNode.Name = method
 				return toNode
 			}
 		}
-		toNode := basetypes.ToNode{NodeKind: basetypes.KindMethod, Method: method, Source: basetypes.SourceUnknown, Language: basetypes.LanguageGo, IsResolved: false}
+		toNode := basetypes.ToNode{NodeKind: basetypes.KindMethod, Method: method, Language: basetypes.LanguageGo, IsResolved: false}
 		toNode.Name = method
 		return toNode
 	case "generic_function":
@@ -145,14 +146,14 @@ func (w *goFlowWalker) calleeRef(call *sitter.Node) basetypes.ToNode {
 			if c.Type() == "identifier" {
 				name := c.Content(w.src)
 				if name != "" {
-					return basetypes.ToNode{NodeKind: basetypes.KindFunction, Name: name, Source: basetypes.SourceUnknown, Language: basetypes.LanguageGo, IsResolved: false}
+					return basetypes.ToNode{NodeKind: basetypes.KindFunction, Name: name, Language: basetypes.LanguageGo, IsResolved: false}
 				}
 			}
 			if c.Type() == "selector_expression" {
 				field := c.ChildByFieldName("field")
 				if field != nil {
 					if name := field.Content(w.src); name != "" {
-						toNode := basetypes.ToNode{NodeKind: basetypes.KindMethod, Method: name, Source: basetypes.SourceUnknown, Language: basetypes.LanguageGo, IsResolved: false}
+						toNode := basetypes.ToNode{NodeKind: basetypes.KindMethod, Method: name, Language: basetypes.LanguageGo, IsResolved: false}
 						toNode.Name = name
 						return toNode
 					}
@@ -183,9 +184,9 @@ func (w *goFlowWalker) exprSources(n *sitter.Node) []string {
 			return out
 		}
 		if _, ok := w.topLevelFuncs[name]; ok {
-			return []string{basetypes.ToNode{NodeKind: basetypes.KindFunction, Name: name, Source: basetypes.SourceUnknown, Language: basetypes.LanguageGo, IsResolved: false}.ToNodeID()}
+			return []string{basetypes.ToNode{NodeKind: basetypes.KindFunction, Name: name, Language: basetypes.LanguageGo, IsResolved: false}.ToNodeID()}
 		}
-		return []string{basetypes.ToNode{NodeKind: basetypes.KindFunction, Name: name, Source: basetypes.SourceUnknown, Language: basetypes.LanguageGo, IsResolved: false}.ToNodeID()}
+		return []string{basetypes.ToNode{NodeKind: basetypes.KindFunction, Name: name, Language: basetypes.LanguageGo, IsResolved: false}.ToNodeID()}
 	case "selector_expression":
 		field := n.ChildByFieldName("field")
 		if field == nil {
@@ -288,4 +289,27 @@ func (w *goFlowWalker) importPathFor(name string) string {
 		return ""
 	}
 	return w.imports[name]
+}
+
+func (w *goFlowWalker) calleeRefSource(call *sitter.Node) string {
+	if call == nil {
+		return ""
+	}
+	fn := call.ChildByFieldName("function")
+	if fn == nil {
+		return ""
+	}
+	switch fn.Type() {
+	case "identifier", "generic_function":
+		return basetypes.SourceUnknown
+	case "selector_expression":
+		recv := fn.ChildByFieldName("operand")
+		if recv != nil && recv.Type() == "identifier" {
+			if importPath := w.importPathFor(recv.Content(w.src)); importPath != "" {
+				return basetypes.SourceImport
+			}
+		}
+		return basetypes.SourceUnknown
+	}
+	return ""
 }

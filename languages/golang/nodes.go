@@ -1,4 +1,4 @@
-﻿package golang
+package golang
 
 import (
 	"github.com/winezer0/parser/basetypes"
@@ -244,8 +244,9 @@ func (h *GoHandler) emitTypeDecl(m prequery.QueryResult, em *basetypes.NodeEmitt
 	// 接口嵌入边（使用 ToNode）
 	if isInterface {
 		for _, embed := range extractEmbeddedInterfaceTypes(body.Node, src) {
-			toNode := basetypes.ToNode{NodeKind: basetypes.KindType, Name: embed, Source: basetypes.SourceUnknown, Language: basetypes.LanguageGo, IsResolved: false}
+			toNode := basetypes.ToNode{NodeKind: basetypes.KindType, Name: embed, Language: basetypes.LanguageGo, IsResolved: false}
 			edgeComposes := basetypes.MakeEdge(node.ID, toNode, basetypes.EdgeComposes, em.FilePath, def.StartLine+1)
+			edgeComposes.Source = basetypes.SourceUnknown
 			edgeComposes.Origin = basetypes.OriginASTInferred
 			em.AddEdgeObj(edgeComposes)
 		}
@@ -254,8 +255,9 @@ func (h *GoHandler) emitTypeDecl(m prequery.QueryResult, em *basetypes.NodeEmitt
 	if !isStruct && body != nil && body.Node != nil {
 		if isExtendsNewtypeBody(body.Node.Type()) {
 			if target := canonicalizeGoTypeRef(body.Text); target != "" {
-				toNode := basetypes.ToNode{NodeKind: basetypes.KindType, Name: target, Source: basetypes.SourceUnknown, Language: basetypes.LanguageGo, IsResolved: false}
+				toNode := basetypes.ToNode{NodeKind: basetypes.KindType, Name: target, Language: basetypes.LanguageGo, IsResolved: false}
 				edge := basetypes.MakeEdge(node.ID, toNode, basetypes.EdgeExtends, em.FilePath, def.StartLine+1)
+				edge.Source = basetypes.SourceUnknown
 				edge.Origin = basetypes.OriginASTInferred
 				em.AddEdgeObj(edge)
 			}
@@ -295,8 +297,9 @@ func (h *GoHandler) emitTypeAlias(m prequery.QueryResult, em *basetypes.NodeEmit
 	// 类型别名边（使用 ToNode）
 	if aliasType, ok := m.Captures["alias.type"]; ok && aliasType != nil {
 		if target := canonicalizeGoTypeRef(aliasType.Text); target != "" {
-			toNode := basetypes.ToNode{NodeKind: basetypes.KindType, Name: target, Source: basetypes.SourceUnknown, Language: basetypes.LanguageGo, IsResolved: false}
+			toNode := basetypes.ToNode{NodeKind: basetypes.KindType, Name: target, Language: basetypes.LanguageGo, IsResolved: false}
 			edge := basetypes.MakeEdge(node.ID, toNode, basetypes.EdgeAliases, em.FilePath, def.StartLine+1)
+			edge.Source = basetypes.SourceUnknown
 			edge.Origin = basetypes.OriginASTInferred
 			em.AddEdgeObj(edge)
 		}

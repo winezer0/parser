@@ -1,4 +1,4 @@
-﻿package java
+package java
 
 import (
 	"strings"
@@ -303,8 +303,9 @@ func (h *JavaHandler) emitImport(m prequery.QueryResult, em *basetypes.NodeEmitt
 
 	toNode := basetypes.ToNode{NodeKind: basetypes.KindImport, PkgName: importPath, Name: "", ImportType: basetypes.ImportTypePackage, IsResolved: true}
 	toNode.PkgName = importPath
-	toNode.Source = basetypes.SourceImport
-	em.AddEdge(em.FileID, toNode, basetypes.EdgeImports, line)
+	edgeImport := basetypes.MakeEdge(em.FileID, toNode, basetypes.EdgeImports, em.FilePath, line)
+	edgeImport.Source = basetypes.SourceImport
+	em.AddEdgeObj(edgeImport)
 }
 
 func extractJavaParentClass(classNode *sitter.Node, src []byte) string {
@@ -354,14 +355,17 @@ func (h *JavaHandler) emitClass(m prequery.QueryResult, em *basetypes.NodeEmitte
 	if parent := extractJavaParentClass(def.Node, src); parent != "" {
 		meta[basetypes.MetaScopeParent] = parent
 		var toNode basetypes.ToNode
+		edgeSource := basetypes.SourceUnknown
 		if imp, ok := importsByName[parent]; ok && imp != "" {
 			toNode = basetypes.ToNode{NodeKind: basetypes.KindImport, PkgName: imp, Name: "", ImportType: basetypes.ImportTypeClass, IsResolved: true}
 			toNode.PkgName = imp
-			toNode.Source = basetypes.SourceImport
+			edgeSource = basetypes.SourceImport
 		} else {
-			toNode = basetypes.ToNode{NodeKind: basetypes.KindType, Name: parent, Source: basetypes.SourceUnknown, Language: basetypes.LanguageJava, IsResolved: false}
+			toNode = basetypes.ToNode{NodeKind: basetypes.KindType, Name: parent, Language: basetypes.LanguageJava, IsResolved: false}
 		}
-		em.AddEdge(id, toNode, basetypes.EdgeExtends, def.StartLine+1)
+		edge := basetypes.MakeEdge(id, toNode, basetypes.EdgeExtends, em.FilePath, def.StartLine+1)
+		edge.Source = edgeSource
+		em.AddEdgeObj(edge)
 	}
 	h.extractJavaImplements(def.Node, src, em.FilePath, id, importsByName, em.Result)
 	h.emitJavaAnnotationEdges(javaCollectAnnotations(def.Node, src), id, em.FilePath, em.Result, annotationSeen)
