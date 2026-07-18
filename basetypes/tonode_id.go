@@ -6,18 +6,20 @@ import (
 )
 
 const (
-	QualNameMark   = "QualName"
-	PkgNameMark    = "PkgName"
-	RepoPrefixMark = "RepoPrefix"
-	TypeNameMark   = "TypeName"
-	MethodMark     = "Method"
-	ImportTypeMark = "ImportType"
-	LanguageMark   = "Language"
-	EcosysMark     = "Ecosys"
-	PosIndexMark   = "PosIndex"
-	ArgCountMark   = "ArgCount"
-	AliasMark      = "Alias"
-	VersionMark    = "Version"
+	QualNameMark    = "QualName"
+	PkgNameMark     = "PkgName"
+	RepoPrefixMark  = "RepoPrefix"
+	WorkspaceIDMark = "WorkspaceID"
+	ProjectIDMark   = "ProjectID"
+	TypeNameMark    = "TypeName"
+	MethodMark      = "Method"
+	ImportTypeMark  = "ImportType"
+	LanguageMark    = "Language"
+	EcosysMark      = "Ecosys"
+	PosIndexMark    = "PosIndex"
+	ArgCountMark    = "ArgCount"
+	AliasMark       = "Alias"
+	VersionMark     = "Version"
 )
 
 // ToNodeID 将 ToNode 编码为统一格式。
@@ -126,6 +128,12 @@ func (t ToNode) encodeToNode() string {
 	}
 	if t.RepoPrefix != "" {
 		fmt.Fprintf(&b, "::[%s:%s]", RepoPrefixMark, t.RepoPrefix)
+	}
+	if t.WorkspaceID != "" {
+		fmt.Fprintf(&b, "::[%s:%s]", WorkspaceIDMark, t.WorkspaceID)
+	}
+	if t.ProjectID != "" {
+		fmt.Fprintf(&b, "::[%s:%s]", ProjectIDMark, t.ProjectID)
 	}
 	if t.TypeName != "" {
 		fmt.Fprintf(&b, "::[%s:%s]", TypeNameMark, t.TypeName)

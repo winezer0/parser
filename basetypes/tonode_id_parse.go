@@ -65,6 +65,10 @@ func ParseUnifiedNodeID(id string) ToNode {
 			tn.PkgName = valStr
 		case RepoPrefixMark:
 			tn.RepoPrefix = valStr
+		case WorkspaceIDMark:
+			tn.WorkspaceID = valStr
+		case ProjectIDMark:
+			tn.ProjectID = valStr
 		case TypeNameMark:
 			tn.TypeName = valStr
 		case MethodMark:
@@ -123,8 +127,6 @@ func splitBracketAware(s string, n int) []string {
 	parts = append(parts, s[start:])
 	return parts
 }
-
-
 
 // parseInt 解析字符串为 int，支持负数
 // 返回 (值, 是否成功)
