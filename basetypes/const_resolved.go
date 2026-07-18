@@ -12,6 +12,18 @@ const (
 )
 
 // IsUnresolvedTarget 判断当前ID是否为未解析目标标识
+// IsResolvedTarget reports whether id is a canonical resolved ToNode ID.
+func IsResolvedTarget(id string) bool {
+	target := ParseUnifiedNodeID(id)
+	return target.ID != "" && target.IsResolved
+}
+
+// IsCanonicalUnresolvedTarget reports whether id is a canonical unresolved ToNode ID.
+func IsCanonicalUnresolvedTarget(id string) bool {
+	target := ParseUnifiedNodeID(id)
+	return target.ID != "" && !target.IsResolved
+}
+
 func IsUnresolvedTarget(id string) bool {
 	return strings.HasPrefix(id, UnresolvedNodePrefix)
 }
@@ -24,5 +36,3 @@ func UnresolvedName(id string) string {
 	}
 	return ""
 }
-
-
