@@ -31,16 +31,7 @@ add x y = x + y
 
 	var nodeCount int
 	for _, n := range res.Nodes {
-		if n.Kind == basetypes.KindFile {
-			// 文件节点使用 filePath 作为 ID，不是 NODE:: 格式
-			assert.Equal(t, "lib.elm", n.ID)
-			continue
-		}
-		nodeCount++
-
-		t.Logf("node: kind=%s name=%s id=%s", n.Kind, n.Name, n.ID)
-
-		// 所有非文件节点的 ID 必须以 NODE:: 开头
+		// 所有节点（含文件节点）的 ID 必须以 NODE:: 开头
 		assert.True(t, strings.HasPrefix(n.ID, basetypes.ResolvedNodePrefix),
 			"node ID %q should start with NODE::", n.ID)
 
@@ -51,6 +42,12 @@ add x y = x + y
 		assert.Equal(t, n.FilePath, tn.FilePath, "ParseToNode.FilePath mismatch")
 		assert.Equal(t, n.Kind, tn.NodeKind, "ParseToNode.NodeKind mismatch")
 		assert.Equal(t, n.StartLine, tn.StartLine, "ParseToNode.StartLine mismatch")
+
+		if n.Kind == basetypes.KindFile {
+			continue
+		}
+		nodeCount++
+		t.Logf("node: kind=%s name=%s id=%s", n.Kind, n.Name, n.ID)
 	}
 	assert.Greater(t, nodeCount, 0, "should produce at least one definition node")
 }
