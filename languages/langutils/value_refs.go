@@ -92,14 +92,21 @@ func BuildFuncRanges(result *basetypes.ExtractionResult) []FuncRange {
 	return ranges
 }
 
-// FindEnclosingFunc 查找包含给定行号的函数
+// FindEnclosingFunc 查找包含给定行号的函数。
+// 如果有多个函数包含该行（嵌套函数），返回范围最小的那个（最内层函数）。
 func FindEnclosingFunc(ranges []FuncRange, line int) string {
+	var bestID string
+	bestSize := int(^uint(0) >> 1) // MaxInt
 	for _, r := range ranges {
 		if line >= r.StartLine && line <= r.EndLine {
-			return r.ID
+			size := r.EndLine - r.StartLine
+			if size < bestSize {
+				bestSize = size
+				bestID = r.ID
+			}
 		}
 	}
-	return ""
+	return bestID
 }
 
 // WalkNodes 通用前序遍历 tree-sitter 节点

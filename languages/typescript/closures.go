@@ -1,8 +1,6 @@
 ﻿package typescript
 
 import (
-	"strconv"
-
 	"github.com/winezer0/parser/basetypes"
 	sitter "github.com/winezer0/parser/tsitter"
 )
@@ -11,32 +9,22 @@ import (
 //   - KindClosure 节点（含 is_closure meta）
 //   - EdgeMemberOf 指向外部函数
 //   - EdgeCaptures 捕获的外部变量
-func (h *TSHandler) emitTSClosureNodes(ownerID string, ownerStartLine int, body *sitter.Node, src []byte, em *basetypes.NodeEmitter) {
+func (h *TSHandler) emitTSClosureNodes(ownerID string, body *sitter.Node, src []byte, em *basetypes.NodeEmitter) {
 	filePath := em.FilePath
 	result := em.Result
 	if body == nil {
 		return
 	}
-	idx := 0
 	walkTSNodes(body, func(n *sitter.Node) bool {
 		if n.Type() != "arrow_function" {
 			return true
 		}
 		startLine := int(n.StartPoint().Row) + 1
-		offset := startLine
-		if ownerStartLine > 0 {
-			offset = startLine - ownerStartLine + 1
-		}
-		closureID := string(ownerID) + "#closure@+" + strconv.Itoa(offset)
-		if idx > 0 {
-			closureID += "#" + strconv.Itoa(idx)
-		}
-		idx++
+		closureName := basetypes.MakeClosureName(startLine)
 		node := &basetypes.Node{
-			ID:        closureID,
-			Kind:      basetypes.KindClosure,
-			Name:      basetypes.MakeClosureName(startLine),
-			FilePath:  filePath,
+			Kind:     basetypes.KindClosure,
+			Name:     closureName,
+			FilePath: filePath,
 			StartLine: startLine,
 			StartCol:  int(n.StartPoint().Column),
 			EndLine:   int(n.EndPoint().Row) + 1,
@@ -44,6 +32,8 @@ func (h *TSHandler) emitTSClosureNodes(ownerID string, ownerStartLine int, body 
 			Language:  basetypes.LanguageTypeScript,
 			Meta:      map[string]any{basetypes.MetaIsClosure: true},
 		}
+		node.InitID()
+		closureID := node.ID
 		result.AddNode(node)
 		edge := &basetypes.Edge{
 			From:       closureID,

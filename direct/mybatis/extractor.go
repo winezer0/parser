@@ -91,12 +91,12 @@ func IsMyBatisMapper(src []byte) bool {
 func (e *MyBatisExtractor) Extract(filePath string, src []byte) (*basetypes.ExtractionResult, error) {
 	result := &basetypes.ExtractionResult{}
 	fileNode := &basetypes.Node{
-		ID:       filePath,
 		Kind:     basetypes.KindFile,
 		Name:     path.Base(filePath),
 		FilePath: filePath,
 		Language: "mybatis",
 	}
+	fileNode.InitID()
 	result.AddNode(fileNode)
 
 	if !IsMyBatisMapper(src) {

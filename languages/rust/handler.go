@@ -1,4 +1,4 @@
-package rust
+﻿package rust
 
 import (
 	"github.com/winezer0/parser/basetypes"
@@ -8,7 +8,7 @@ import (
 	"github.com/winezer0/parser/tsitter/rust"
 )
 
-// rustHandlerContext 跨方法共享的提取状态
+// rustHandlerContext 璺ㄦ柟娉曞叡浜殑鎻愬彇鐘舵€?
 type rustHandlerContext struct {
 	tenv           typeEnv
 	aliases        rustAliasMap
@@ -22,31 +22,31 @@ type rustHandlerContext struct {
 
 const rustCtxKey = "rustHandlerContext"
 
-// RustHandler Rust 语言 NodeHandler 实现
-// 实现 NodeHandler + DataflowProcessor + ClosureProcessor + CallProcessor + RouteProcessor + FrameworkProcessor
+// RustHandler Rust 璇█ NodeHandler 瀹炵幇
+// 瀹炵幇 NodeHandler + DataflowProcessor + ClosureProcessor + CallProcessor + RouteProcessor + FrameworkProcessor
 type RustHandler struct {
 	qAll *prequery.PreparedQuery
 }
 
-// NewRustHandler 创建 Rust 语言 handler，预编译 tree-sitter 查询
+// NewRustHandler 鍒涘缓 Rust 璇█ handler锛岄缂栬瘧 tree-sitter 鏌ヨ
 func NewRustHandler() *RustHandler {
 	lang := rust.GetLanguage()
 	return &RustHandler{qAll: prequery.MustPreparedQuery(qRustAll, lang)}
 }
 
-// Language 返回语言名称
+// Language 杩斿洖璇█鍚嶇О
 func (h *RustHandler) Language() string { return basetypes.LanguageRust }
 
-// Extensions 返回支持的文件扩展名
+// Extensions 杩斿洖鏀寔鐨勬枃浠舵墿灞曞悕
 func (h *RustHandler) Extensions() []string { return []string{".rs"} }
 
-// Grammar 返回 tree-sitter 语法对象
+// Grammar 杩斿洖 tree-sitter 璇硶瀵硅薄
 func (h *RustHandler) Grammar() *tsitter.Language { return rust.GetLanguage() }
 
-// ExtractNodes 从 Rust 源文件中提取图节点和边
-// 接收 Pipeline 预创建的 emitter 和 context，自行控制 EachMatch 调度流程
+// ExtractNodes 浠?Rust 婧愭枃浠朵腑鎻愬彇鍥捐妭鐐瑰拰杈?
+// 鎺ユ敹 Pipeline 棰勫垱寤虹殑 emitter 鍜?context锛岃嚜琛屾帶鍒?EachMatch 璋冨害娴佺▼
 func (h *RustHandler) ExtractNodes(src []byte, em *basetypes.NodeEmitter, ctx *basetypes.HandlerCtx) {
-	// TODO 后续从 Cargo.toml 提取 crate 名替代文件路径推导
+	// TODO 鍚庣画浠?Cargo.toml 鎻愬彇 crate 鍚嶆浛浠ｆ枃浠惰矾寰勬帹瀵?
 	em.PkgName = langutils.DerivePackageName(em.FilePath, em.Language, em.Root, src)
 
 	hc := &rustHandlerContext{
@@ -165,13 +165,13 @@ func (h *RustHandler) ExtractNodes(src []byte, em *basetypes.NodeEmitter, ctx *b
 		}
 	})
 
-	// 后处理：从已发射的字段节点聚合 Shape 到类型节点
+	// 鍚庡鐞嗭細浠庡凡鍙戝皠鐨勫瓧娈佃妭鐐硅仛鍚?Shape 鍒扮被鍨嬭妭鐐?
 	h.buildRustShapes(em)
 
 	ctx.Set(rustCtxKey, hc)
 }
 
-// ProcessDataflow 发射数据流边和延迟调用/读写边
+// ProcessDataflow 鍙戝皠鏁版嵁娴佽竟鍜屽欢杩熻皟鐢?璇诲啓杈?
 func (h *RustHandler) ProcessDataflow(src []byte, em *basetypes.NodeEmitter, ctx *basetypes.HandlerCtx) {
 	hc, ok := basetypes.GetTyped[rustHandlerContext](ctx, rustCtxKey)
 	if !ok {
@@ -185,8 +185,8 @@ func (h *RustHandler) ProcessDataflow(src []byte, em *basetypes.NodeEmitter, ctx
 	h.emitRustDeferredIndexWrites(em, hc.tenv, hc.indexWrites)
 }
 
-// ProcessFramework 发射 Rust 框架语义边
-// 实现 FrameworkProcessor 接口，在 ProcessRoutes 完成后由 Pipeline 调度
+// ProcessFramework 鍙戝皠 Rust 妗嗘灦璇箟杈?
+// 瀹炵幇 FrameworkProcessor 鎺ュ彛锛屽湪 ProcessRoutes 瀹屾垚鍚庣敱 Pipeline 璋冨害
 func (h *RustHandler) ProcessFramework(src []byte, em *basetypes.NodeEmitter, ctx *basetypes.HandlerCtx) {
 	hc, ok := basetypes.GetTyped[rustHandlerContext](ctx, rustCtxKey)
 	if !ok {
@@ -195,7 +195,7 @@ func (h *RustHandler) ProcessFramework(src []byte, em *basetypes.NodeEmitter, ct
 	h.emitRustChannelEvents(em, hc.calls)
 }
 
-// ProcessClosures 发射 Rust 闭包节点（closure_expression → KindClosure）
+// ProcessClosures 鍙戝皠 Rust 闂寘鑺傜偣锛坈losure_expression 鈫?KindClosure锛?
 func (h *RustHandler) ProcessClosures(src []byte, em *basetypes.NodeEmitter, ctx *basetypes.HandlerCtx) {
 	funcRanges := h.buildRustFuncRanges(em.Result)
 	for _, fr := range funcRanges {
@@ -203,16 +203,16 @@ func (h *RustHandler) ProcessClosures(src []byte, em *basetypes.NodeEmitter, ctx
 		if body == nil {
 			continue
 		}
-		h.emitRustClosureNodes(fr.id, fr.startLine, body, src, em)
+		h.emitRustClosureNodes(fr.id, body, src, em)
 	}
 }
 
-// findRustFuncBody 在语法树中查找函数体，按函数行范围精确匹配
+// findRustFuncBody 鍦ㄨ娉曟爲涓煡鎵惧嚱鏁颁綋锛屾寜鍑芥暟琛岃寖鍥寸簿纭尮閰?
 func (h *RustHandler) findRustFuncBody(funcID string, result *basetypes.ExtractionResult, root *tsitter.Node) *tsitter.Node {
 	if root == nil || funcID == "" {
 		return nil
 	}
-	// 从 result 中查找该 funcID 对应的函数行范围
+	// 浠?result 涓煡鎵捐 funcID 瀵瑰簲鐨勫嚱鏁拌鑼冨洿
 	var targetStartLine, targetEndLine int
 	for _, n := range result.Nodes {
 		if n.ID == funcID && (n.Kind == basetypes.KindFunction || n.Kind == basetypes.KindMethod) {
@@ -243,3 +243,4 @@ func (h *RustHandler) findRustFuncBody(funcID string, result *basetypes.Extracti
 	})
 	return found
 }
+

@@ -231,7 +231,7 @@ func (h *TSHandler) ProcessClosures(src []byte, em *basetypes.NodeEmitter, ctx *
 		}
 		body := tsFuncBody(n, em.Root, src)
 		if body != nil {
-			h.emitTSClosureNodes(n.ID, n.StartLine, body, src, em)
+			h.emitTSClosureNodes(n.ID, body, src, em)
 		}
 	}
 }

@@ -6,3 +6,4 @@
 /bin
 *.exe
 /testdata-forest-results
+/.tmp-gocache

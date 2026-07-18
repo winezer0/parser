@@ -1,4 +1,4 @@
-﻿package golang
+package golang
 
 import (
 	"github.com/winezer0/parser/basetypes"

@@ -1,13 +1,11 @@
 package cpp
 
 import (
-	"strconv"
-
 	"github.com/winezer0/parser/basetypes"
 	sitter "github.com/winezer0/parser/tsitter"
 )
 
-// cppFuncBody 从 AST 根节点查找函数/方法体
+// cppFuncBody 浠?AST 鏍硅妭鐐规煡鎵惧嚱鏁?鏂规硶浣?
 func cppFuncBody(n *basetypes.Node, root *sitter.Node, src []byte) *sitter.Node {
 	var findDecl func(*sitter.Node) *sitter.Node
 	findDecl = func(node *sitter.Node) *sitter.Node {
@@ -32,30 +30,19 @@ func cppFuncBody(n *basetypes.Node, root *sitter.Node, src []byte) *sitter.Node 
 	return findDecl(root)
 }
 
-// emitCppClosureNodes 遍历函数体中的 lambda_expression，为每个闭包发射：
-//   - KindClosure 节点
-//   - EdgeMemberOf 指向外部函数
-func (h *CppHandler) emitCppClosureNodes(ownerID string, ownerStartLine int, body *sitter.Node, src []byte, filePath string, result *basetypes.ExtractionResult) {
+// emitCppClosureNodes 閬嶅巻鍑芥暟浣撲腑鐨?lambda_expression锛屼负姣忎釜闂寘鍙戝皠锛?
+//   - KindClosure 鑺傜偣
+//   - EdgeMemberOf 鎸囧悜澶栭儴鍑芥暟
+func (h *CppHandler) emitCppClosureNodes(ownerID string, body *sitter.Node, src []byte, filePath string, result *basetypes.ExtractionResult) {
 	if body == nil {
 		return
 	}
-	idx := 0
 	walkCppNodes(body, func(n *sitter.Node) bool {
 		if n.Type() != "lambda_expression" {
 			return true
 		}
 		startLine := int(n.StartPoint().Row) + 1
-		offset := startLine
-		if ownerStartLine > 0 {
-			offset = startLine - ownerStartLine + 1
-		}
-		closureID := string(ownerID) + "#closure@+" + strconv.Itoa(offset)
-		if idx > 0 {
-			closureID += "#" + strconv.Itoa(idx)
-		}
-		idx++
 		node := &basetypes.Node{
-			ID:        closureID,
 			Kind:      basetypes.KindClosure,
 			Name:      basetypes.MakeClosureName(startLine),
 			FilePath:  filePath,
@@ -63,11 +50,13 @@ func (h *CppHandler) emitCppClosureNodes(ownerID string, ownerStartLine int, bod
 			EndLine:   int(n.EndPoint().Row) + 1,
 			Language:  basetypes.LanguageCpp,
 			Meta:      map[string]any{basetypes.MetaIsClosure: true},
-			StartCol:  0, EndCol: 0,
+			StartCol:  0,
+			EndCol:    0,
 		}
+		node.InitID()
 		result.AddNode(node)
 		edge := &basetypes.Edge{
-			From:       closureID,
+			From:       node.ID,
 			To:         ownerID,
 			Kind:       basetypes.EdgeMemberOf,
 			SourceFile: filePath,
@@ -79,8 +68,8 @@ func (h *CppHandler) emitCppClosureNodes(ownerID string, ownerStartLine int, bod
 	})
 }
 
-// walkCppNodes 遍历 AST 节点，每个节点调用 visit 回调
-// visit 返回 false 时停止递归该节点的子节点
+// walkCppNodes 閬嶅巻 AST 鑺傜偣锛屾瘡涓妭鐐硅皟鐢?visit 鍥炶皟
+// visit 杩斿洖 false 鏃跺仠姝㈤€掑綊璇ヨ妭鐐圭殑瀛愯妭鐐?
 func walkCppNodes(node *sitter.Node, visit func(*sitter.Node) bool) {
 	if node == nil {
 		return

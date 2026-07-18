@@ -1,8 +1,6 @@
 package php
 
 import (
-	"strconv"
-
 	"github.com/winezer0/parser/basetypes"
 	sitter "github.com/winezer0/parser/tsitter"
 )
@@ -47,27 +45,16 @@ func phpFuncBody(node *basetypes.Node, root *sitter.Node, src []byte) *sitter.No
 }
 
 // emitPhpClosureNodes 遍历函数/方法体，查找匿名函数与箭头函数并发射闭包节点与边
-func (h *PhpHandler) emitPhpClosureNodes(ownerID string, ownerStartLine int, body *sitter.Node, src []byte, filePath string, result *basetypes.ExtractionResult) {
+func (h *PhpHandler) emitPhpClosureNodes(ownerID string, body *sitter.Node, src []byte, filePath string, result *basetypes.ExtractionResult) {
 	if body == nil {
 		return
 	}
-	idx := 0
 	walkPhpNodes(body, func(n *sitter.Node) bool {
 		if n.Type() != "anonymous_function" && n.Type() != "arrow_function" {
 			return true
 		}
 		startLine := int(n.StartPoint().Row) + 1
-		offset := startLine
-		if ownerStartLine > 0 {
-			offset = startLine - ownerStartLine + 1
-		}
-		closureID := string(ownerID) + "#closure@+" + strconv.Itoa(offset)
-		if idx > 0 {
-			closureID += "#" + strconv.Itoa(idx)
-		}
-		idx++
 		node := &basetypes.Node{
-			ID:        closureID,
 			Kind:      basetypes.KindClosure,
 			Name:      basetypes.MakeClosureName(startLine),
 			FilePath:  filePath,
@@ -76,9 +63,10 @@ func (h *PhpHandler) emitPhpClosureNodes(ownerID string, ownerStartLine int, bod
 			Language:  basetypes.LanguagePHP,
 			Meta:      map[string]any{basetypes.MetaIsClosure: true},
 		}
+		node.InitID()
 		result.AddNode(node)
 		edge := &basetypes.Edge{
-			From:       closureID,
+			From:       node.ID,
 			To:         ownerID,
 			Kind:       basetypes.EdgeMemberOf,
 			SourceFile: filePath,

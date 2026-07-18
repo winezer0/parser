@@ -20,31 +20,83 @@ const (
 	VersionMark    = "Version"
 )
 
-// ToNodeID 将 ToNode 编码为统一格式
+// ToNodeID 将 ToNode 编码为统一格式。
 func (t ToNode) ToNodeID() string {
-	if t.IsResolved && t.ID != "" {
+	if t.IsResolved && t.ID != "" && isCanonicalID(t.ID) {
 		return t.ID
 	}
 	return t.InitID()
 }
 
-// InitID 将 ToNode 初始化为统一格式
+// isCanonicalID 严格校验 ID 是否为统一格式。
+func isCanonicalID(id string) bool {
+	if !strings.HasPrefix(id, ResolvedNodePrefix) && !strings.HasPrefix(id, UnresolvedNodePrefix) {
+		return false
+	}
+
+	segments := splitBracketAware(id, 0)
+	if len(segments) < 6 {
+		return false
+	}
+
+	resolvedPrefix := strings.TrimSuffix(ResolvedNodePrefix, "::")
+	unresolvedPrefix := strings.TrimSuffix(UnresolvedNodePrefix, "::")
+	if segments[0] != resolvedPrefix && segments[0] != unresolvedPrefix {
+		return false
+	}
+
+	for i := 1; i <= 5; i++ {
+		if !isBracketField(segments[i]) {
+			return false
+		}
+	}
+	if !isBaseIDField(segments[1], false) || !isBaseIDField(segments[2], false) || !isBaseIDField(segments[3], false) {
+		return false
+	}
+	if !isBaseIDField(segments[4], true) || !isBaseIDField(segments[5], true) {
+		return false
+	}
+
+	for i := 6; i < len(segments); i++ {
+		if !bracketKeyValue(segments[i]) {
+			return false
+		}
+	}
+	return true
+}
+
+func isBracketField(s string) bool {
+	return len(s) >= 2 && s[0] == '[' && s[len(s)-1] == ']'
+}
+
+func isBaseIDField(s string, mustBeInt bool) bool {
+	if !isBracketField(s) {
+		return false
+	}
+	content := extractBracketContent(s)
+	if mustBeInt {
+		_, ok := parseInt(content)
+		return ok
+	}
+	return !strings.Contains(content, "[") && !strings.Contains(content, "]")
+}
+
+// bracketKeyValue 检查字符串是否为 [Key:Value] 格式。
+func bracketKeyValue(s string) bool {
+	if len(s) < 5 || s[0] != '[' || s[len(s)-1] != ']' {
+		return false
+	}
+	inner := s[1 : len(s)-1]
+	return strings.Contains(inner, ":")
+}
+
+// InitID 将 ToNode 初始化为统一格式。
 func (t ToNode) InitID() string {
 	t.ID = t.encodeToNode()
 	return t.ID
 }
 
-// encodeToNode 将 ToNode 编码为统一格式
-// 格式：PREFIX::[K]::[N]::[F]::[L]::[C]  ( [Key:value] )*
-// PREFIX: NODE（已解析）或 UNRS（未解析）
-// K: 节点类型（function/type/method...）
-// N: 符号名
-// F: 文件路径
-// L: 起始行号
-// C: 起始列号
-// Key:value: 命名字段（仅空输出）
-// 注意：前缀仅由 IsResolved 决定，不再使用 isComplete() 判断。
-// 每个 ToNode 创建点应自行判断 IsResolved 是否有完整信息。
+// encodeToNode 将 ToNode 编码为统一格式。
 func (t ToNode) encodeToNode() string {
 	var b strings.Builder
 	if t.IsResolved {
@@ -106,7 +158,7 @@ func (t ToNode) encodeToNode() string {
 	return b.String()
 }
 
-// ifElse 返回非空字符串，否则返回默认值
+// ifElse 返回非空字符串，否则返回默认值。
 func ifElse(s, fallback string) string {
 	if s != "" {
 		return s

@@ -29,8 +29,20 @@ func TestCppClosureNode(t *testing.T) {
 	if closureNode == nil {
 		t.Fatal("expected KindClosure node for lambda expression")
 	}
-	if !strings.Contains(closureNode.ID, "#closure@+") {
-		t.Fatalf("closure ID should contain #closure@+, got %s", closureNode.ID)
+	expectedID := (&basetypes.Node{
+		Kind:      basetypes.KindClosure,
+		Name:      basetypes.MakeClosureName(2),
+		FilePath:  "test.cpp",
+		StartLine: 2,
+		EndLine:   2,
+		Language:  basetypes.LanguageCpp,
+		Meta:      map[string]any{basetypes.MetaIsClosure: true},
+	}).InitID()
+	if closureNode.ID != expectedID {
+		t.Fatalf("closure ID mismatch, got %s want %s", closureNode.ID, expectedID)
+	}
+	if strings.Contains(closureNode.ID, "#closure@+") {
+		t.Fatalf("closure ID should use canonical format, got %s", closureNode.ID)
 	}
 	if closureNode.Meta == nil || closureNode.Meta[basetypes.MetaIsClosure] != true {
 		t.Fatalf("expected is_closure meta on closure node")

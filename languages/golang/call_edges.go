@@ -27,7 +27,7 @@ func (h *GoHandler) emitGoCallEdge(c goDeferredCall, callerID string, imports ma
 	em.AddEdgeObj(edge)
 
 	if c.spawn {
-		spawnToNode := h.resolveSpawnTarget(c, em.Result)
+		spawnToNode := h.resolveSpawnTarget(c, em.Result, tenv)
 		spawnEdge := basetypes.MakeEdge(callerID, spawnToNode, basetypes.EdgeSpawns, em.FilePath, c.line)
 		if !spawnToNode.IsResolved {
 			spawnEdge.Source = basetypes.SourceUnknown
@@ -39,7 +39,8 @@ func (h *GoHandler) emitGoCallEdge(c goDeferredCall, callerID string, imports ma
 
 // resolveSpawnTarget 查找 goroutine 启动目标函数在图中已注册的真实节点 ID
 // 优先使用已解析的函数/方法节点 ID（统一格式），避免使用调用边风格的 ToNode 编码
-func (h *GoHandler) resolveSpawnTarget(c goDeferredCall, result *basetypes.ExtractionResult) basetypes.ToNode {
+// tenv 用于解析 receiver 变量名到类型名
+func (h *GoHandler) resolveSpawnTarget(c goDeferredCall, result *basetypes.ExtractionResult, tenv typeEnv) basetypes.ToNode {
 	if !c.isSelector {
 		// 普通调用：go SimpleFunction()
 		for _, n := range result.Nodes {
@@ -50,12 +51,40 @@ func (h *GoHandler) resolveSpawnTarget(c goDeferredCall, result *basetypes.Extra
 		// 未找到时回退无 ArgCount 的简单 ToNode
 		return basetypes.ToNode{NodeKind: basetypes.KindFunction, Name: c.callName, Language: basetypes.LanguageGo, IsResolved: false}
 	}
-	// 选择器调用：go obj.Method()
-	for _, n := range result.Nodes {
-		if n.Kind == basetypes.KindMethod && n.Name == c.method {
-			return basetypes.ToNode{ID: n.ID, IsResolved: true}
+	// 解析 receiver 类型（如果 type environment 可用）
+	receiverType := c.receiver
+	if tenv != nil && c.receiver != "" {
+		if t, ok := tenv[c.receiver]; ok {
+			receiverType = t
 		}
 	}
+	// 选择器调用：go obj.Method()
+	// BUG-004 修复：按 receiver type + method name 匹配，避免同名方法错误绑定
+	var candidates []*basetypes.Node
+	for _, n := range result.Nodes {
+		if n.Kind != basetypes.KindMethod {
+			continue
+		}
+		if n.Name != c.method {
+			continue
+		}
+		// 如果 receiver 类型信息可用，要求 TypeName 匹配
+		if receiverType != "" && n.TypeName != "" {
+			// 检查 receiver 类型是否匹配（支持指针和非指针类型）
+			if n.TypeName == receiverType || n.TypeName == "*"+receiverType ||
+				strings.TrimPrefix(n.TypeName, "*") == strings.TrimPrefix(receiverType, "*") {
+				candidates = append(candidates, n)
+			}
+		} else {
+			// receiver 信息不可用时，按名称匹配
+			candidates = append(candidates, n)
+		}
+	}
+	// 如果找到唯一匹配，返回已解析节点
+	if len(candidates) == 1 {
+		return basetypes.ToNode{ID: candidates[0].ID, IsResolved: true}
+	}
+	// 多个匹配或无匹配时，返回 unresolved
 	return basetypes.ToNode{NodeKind: basetypes.KindMethod, Method: c.method, Language: basetypes.LanguageGo, IsResolved: false}
 }
 
@@ -190,7 +219,7 @@ func (h *GoHandler) emitGoCallEdgeWithTempAdvanced(
 	em.AddEdgeObj(edge)
 
 	if c.spawn {
-		spawnToNode := h.resolveSpawnTarget(c, em.Result)
+		spawnToNode := h.resolveSpawnTarget(c, em.Result, tenv)
 		spawnEdge := basetypes.MakeEdge(callerID, spawnToNode, basetypes.EdgeSpawns, em.FilePath, c.line)
 		if !spawnToNode.IsResolved {
 			spawnEdge.Source = basetypes.SourceUnknown

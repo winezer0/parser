@@ -23,7 +23,6 @@ fun main() {
 	for _, e := range result.Edges {
 		t.Logf("  %s from=%s to=%s meta=%v", e.Kind, e.From, e.To, e.Meta)
 	}
-	// Also check tenv by looking at prop.def behavior
 	t.Logf("nodes:")
 	for _, n := range result.Nodes {
 		t.Logf("  %s %s", n.Kind, n.Name)
@@ -149,7 +148,7 @@ fun main() {
 	}
 }
 
-// TestKotlinLowercaseCallNotConstructor 测试小写开头的调用不被标记为构造器
+// TestKotlinLowercaseCallNotConstructor 测试小写开头的调用不会被标记为构造器
 func TestKotlinLowercaseCallNotConstructor(t *testing.T) {
 	src := []byte(`fun run() {
     process(data)
@@ -188,6 +187,22 @@ func TestKotlinClosureNode(t *testing.T) {
 	}
 	if closureNode == nil {
 		t.Fatal("expected KindClosure node for lambda")
+	}
+	if strings.Contains(closureNode.ID, "#closure@+") {
+		t.Fatalf("expected canonical closure ID, got %s", closureNode.ID)
+	}
+	toNode := basetypes.ParseToNode(closureNode.ID)
+	if toNode.NodeKind != basetypes.KindClosure {
+		t.Fatalf("closure ID kind mismatch: got %q", toNode.NodeKind)
+	}
+	if toNode.Name != basetypes.MakeClosureName(2) {
+		t.Fatalf("closure ID name mismatch: got %q", toNode.Name)
+	}
+	if toNode.FilePath != "test.kt" {
+		t.Fatalf("closure ID file mismatch: got %q", toNode.FilePath)
+	}
+	if toNode.StartLine != 2 {
+		t.Fatalf("closure ID line mismatch: got %d", toNode.StartLine)
 	}
 	if closureNode.Meta == nil || closureNode.Meta[basetypes.MetaIsClosure] != true {
 		t.Fatalf("expected is_closure meta on closure node")

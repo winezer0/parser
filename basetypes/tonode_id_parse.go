@@ -43,8 +43,8 @@ func ParseUnifiedNodeID(id string) ToNode {
 	tn.NodeKind = NodeKind(extractBracketContent(parts[0]))
 	tn.Name = extractBracketContent(parts[1])
 	tn.FilePath = extractBracketContent(parts[2])
-	tn.StartLine = intValOrZero(extractBracketContent(parts[3]))
-	tn.StartCol = intValOrZero(extractBracketContent(parts[4]))
+	tn.StartLine, _ = parseInt(extractBracketContent(parts[3]))
+	tn.StartCol, _ = parseInt(extractBracketContent(parts[4]))
 
 	for i := 5; i < len(parts); i++ {
 		content := extractBracketContent(parts[i])
@@ -73,10 +73,14 @@ func ParseUnifiedNodeID(id string) ToNode {
 			tn.ImportType = valStr
 		case LanguageMark:
 			tn.Language = valStr
+		case EcosysMark:
+			tn.Ecosys = valStr
 		case PosIndexMark:
-			tn.PosIndex = intValOrZero(valStr)
+			if n, ok := parseInt(valStr); ok {
+				tn.PosIndex = n
+			}
 		case ArgCountMark:
-			if n := intValOrZero(valStr); valStr != "" {
+			if n, ok := parseInt(valStr); ok {
 				tn.ArgCount = &n
 			}
 		case AliasMark:
@@ -120,20 +124,33 @@ func splitBracketAware(s string, n int) []string {
 	return parts
 }
 
-// intValOrZero 解析括号内容为 int，失败返回 0
-func intValOrZero(s string) int {
-	n, _ := parseInt(s)
-	return n
-}
 
-// parseInt 解析字符串为 int
+
+// parseInt 解析字符串为 int，支持负数
+// 返回 (值, 是否成功)
 func parseInt(s string) (int, bool) {
+	if s == "" {
+		return 0, false
+	}
+	negative := false
+	idx := 0
+	if s[0] == '-' {
+		negative = true
+		idx = 1
+		if len(s) == 1 {
+			return 0, false
+		}
+	}
 	var n int
-	for _, c := range s {
+	for ; idx < len(s); idx++ {
+		c := s[idx]
 		if c < '0' || c > '9' {
 			return 0, false
 		}
 		n = n*10 + int(c-'0')
+	}
+	if negative {
+		n = -n
 	}
 	return n, true
 }

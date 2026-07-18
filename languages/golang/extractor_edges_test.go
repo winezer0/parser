@@ -1,6 +1,7 @@
 package golang
 
 import (
+	"strings"
 	"testing"
 
 	"github.com/winezer0/parser/basetypes"
@@ -192,14 +193,20 @@ type ReadWriter interface {
 	}
 }
 
-// TestExtractGoroutineSpawn 测试 goroutine spawn 边
-func TestExtractGoroutineSpawn(t *testing.T) {
+// TestExtractGoroutineSpawnDisambiguate 测试同名方法不会错误绑定（BUG-004）
+func TestExtractGoroutineSpawnDisambiguate(t *testing.T) {
 	src := []byte(`package main
 
+type A struct{}
+type B struct{}
+
+func (a A) Run() {}
+func (b B) Run() {}
+
 func main() {
-	go doWork()
+	b := B{}
+	go b.Run()
 }
-func doWork() {}
 `)
 	extractor := NewGoExtractor()
 	result, err := extractor.Extract("test.go", src)
@@ -207,15 +214,126 @@ func doWork() {}
 		t.Fatal(err)
 	}
 
-	hasSpawnEdge := false
-	for _, e := range result.Edges {
-		if e.Kind == basetypes.EdgeSpawns {
-			hasSpawnEdge = true
+	// Find B.Run() method node
+	var bRunNode *basetypes.Node
+	for _, n := range result.Nodes {
+		if n.Kind == basetypes.KindMethod && n.Name == "Run" && n.TypeName == "B" {
+			bRunNode = n
 			break
 		}
 	}
-	if !hasSpawnEdge {
-		t.Error("expected spawn edge not found")
+	if bRunNode == nil {
+		t.Fatal("expected B.Run() method node not found")
+	}
+
+	// Verify spawn edge points to B.Run() not A.Run()
+	var spawnEdge *basetypes.Edge
+	for i := range result.Edges {
+		e := result.Edges[i]
+		if e.Kind == basetypes.EdgeSpawns {
+			spawnEdge = e
+			break
+		}
+	}
+	if spawnEdge == nil {
+		t.Fatal("expected spawn edge not found")
+	}
+	if spawnEdge.To != bRunNode.ID {
+		t.Errorf("spawn edge should point to B.Run(), got %q (want %q)", spawnEdge.To, bRunNode.ID)
+	}
+}
+
+// TestExtractGoroutineSpawnComprehensive 表驱动测试 goroutine spawn 消歧（BUG-004）
+func TestExtractGoroutineSpawnComprehensive(t *testing.T) {
+	cases := []struct {
+		name     string
+		src      string
+		wantType string // 期望绑定的 receiver type（空表示应 unresolved）
+	}{
+		{
+			name: "same_method_name_different_types",
+			src: `package main
+type A struct{}
+type B struct{}
+func (a A) Run() {}
+func (b B) Run() {}
+func main() { b := B{}; go b.Run() }
+`,
+			wantType: "B",
+		},
+		{
+			name: "pointer_receiver",
+			src: `package main
+type A struct{}
+type B struct{}
+func (a *A) Run() {}
+func (b *B) Run() {}
+func main() { b := &B{}; go b.Run() }
+`,
+			wantType: "B",
+		},
+		{
+			name: "cross_pkg_collision",
+			src: `package main
+import "pkg"
+type Local struct{}
+func (l Local) Invoke() {}
+func main() { l := Local{}; go l.Invoke() }
+`,
+			wantType: "Local",
+		},
+		{
+			name: "unknown_receiver_unresolved",
+			src: `package main
+func main() {
+	var x interface{}
+	go x.Method()
+}
+`,
+			wantType: "",
+		},
+	}
+	for _, tc := range cases {
+		t.Run(tc.name, func(t *testing.T) {
+			extractor := NewGoExtractor()
+			result, err := extractor.Extract("test.go", []byte(tc.src))
+			if err != nil {
+				t.Fatal(err)
+			}
+			var spawnEdge *basetypes.Edge
+			for i := range result.Edges {
+				e := result.Edges[i]
+				if e.Kind == basetypes.EdgeSpawns {
+					spawnEdge = e
+					break
+				}
+			}
+			if tc.wantType == "" {
+				// Expect unresolved (UNRS:: prefix or non-canonical)
+				if spawnEdge != nil && strings.HasPrefix(spawnEdge.To, "NODE::") {
+					t.Errorf("expected unresolved spawn, got resolved: %s", spawnEdge.To)
+				}
+				return
+			}
+			if spawnEdge == nil {
+				t.Fatal("expected spawn edge not found")
+			}
+			// Verify the spawn edge points to a method with the expected receiver type
+			var targetNode *basetypes.Node
+			for i := range result.Nodes {
+				n := result.Nodes[i]
+				if n.ID == spawnEdge.To {
+					targetNode = n
+					break
+				}
+			}
+			if targetNode == nil {
+				t.Fatalf("spawn target node not found for ID %q", spawnEdge.To)
+			}
+			if targetNode.TypeName != tc.wantType {
+				t.Errorf("spawn should bind to %s.%s, got %s", tc.wantType, targetNode.Name, targetNode.TypeName)
+			}
+		})
 	}
 }
 

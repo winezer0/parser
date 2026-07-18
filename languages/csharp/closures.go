@@ -1,8 +1,6 @@
 ﻿package csharp
 
 import (
-	"strconv"
-
 	"github.com/winezer0/parser/basetypes"
 	sitter "github.com/winezer0/parser/tsitter"
 )
@@ -29,31 +27,24 @@ func (h *CSharpHandler) emitCSharpClosureNodes(ownerID string, ownerStartLine in
 	if body == nil {
 		return
 	}
-	idx := 0
 	walkCSharpNodes(body, func(n *sitter.Node) bool {
 		if n.Type() != "lambda_expression" && n.Type() != "anonymous_function" {
 			return true
 		}
 		startLine := int(n.StartPoint().Row) + 1
-		offset := startLine
-		if ownerStartLine > 0 {
-			offset = startLine - ownerStartLine + 1
-		}
-		closureID := string(ownerID) + "#closure@+" + strconv.Itoa(offset)
-		if idx > 0 {
-			closureID += "#" + strconv.Itoa(idx)
-		}
-		idx++
+		closureName := basetypes.MakeClosureName(startLine)
 		node := &basetypes.Node{
-			ID:        closureID,
-			Kind:      basetypes.KindClosure,
-			Name:      basetypes.MakeClosureName(startLine),
-			FilePath:  filePath,
+			Kind:     basetypes.KindClosure,
+			Name:     closureName,
+			TypeName: basetypes.ShortModuleName(ownerID),
+			FilePath: filePath,
 			StartLine: startLine,
 			EndLine:   int(n.EndPoint().Row) + 1,
 			Language:  basetypes.LanguageCSharp,
 			Meta:      map[string]any{basetypes.MetaIsClosure: true},
 		}
+		node.InitID()
+		closureID := node.ID
 		result.AddNode(node)
 		edge := &basetypes.Edge{
 			From:       closureID,

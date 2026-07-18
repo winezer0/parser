@@ -176,7 +176,7 @@ func (h *PyHandler) ProcessClosures(src []byte, em *basetypes.NodeEmitter, ctx *
 		}
 		body := pyFuncBody(n, em.Root, src)
 		if body != nil {
-			h.emitPyClosureNodes(n.ID, n.StartLine, body, src, em.FilePath, em.Result)
+			h.emitPyClosureNodes(n.ID, body, src, em.FilePath, em.Result)
 		}
 	}
 }

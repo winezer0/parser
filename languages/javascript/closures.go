@@ -1,8 +1,6 @@
 ﻿package javascript
 
 import (
-	"strconv"
-
 	"github.com/winezer0/parser/basetypes"
 	sitter "github.com/winezer0/parser/tsitter"
 )
@@ -21,29 +19,19 @@ func walkJSNodes(node *sitter.Node, fn func(*sitter.Node) bool) {
 }
 
 // emitJSClosureNodes 遍历函数体中的 arrow_function 闭包，发射 KindClosure + EdgeMemberOf
-func (h *JSHandler) emitJSClosureNodes(ownerID string, ownerStartLine int, body *sitter.Node, src []byte, filePath string, result *basetypes.ExtractionResult) {
+func (h *JSHandler) emitJSClosureNodes(ownerID string, body *sitter.Node, src []byte, filePath string, result *basetypes.ExtractionResult) {
 	if body == nil {
 		return
 	}
-	idx := 0
 	walkJSNodes(body, func(n *sitter.Node) bool {
 		if n.Type() != "arrow_function" {
 			return true
 		}
 		startLine := int(n.StartPoint().Row) + 1
-		offset := startLine
-		if ownerStartLine > 0 {
-			offset = startLine - ownerStartLine + 1
-		}
-		closureID := string(ownerID) + "#closure@+" + strconv.Itoa(offset)
-		if idx > 0 {
-			closureID += "#" + strconv.Itoa(idx)
-		}
-		idx++
+		closureName := basetypes.MakeClosureName(startLine)
 		node := &basetypes.Node{
-			ID:        closureID,
 			Kind:      basetypes.KindClosure,
-			Name:      basetypes.MakeClosureName(startLine),
+			Name:      closureName,
 			FilePath:  filePath,
 			StartLine: startLine,
 			StartCol:  int(n.StartPoint().Column),
@@ -52,6 +40,8 @@ func (h *JSHandler) emitJSClosureNodes(ownerID string, ownerStartLine int, body 
 			Language:  basetypes.LanguageJavaScript,
 			Meta:      map[string]any{basetypes.MetaIsClosure: true},
 		}
+		node.InitID()
+		closureID := node.ID
 		result.AddNode(node)
 		edge := &basetypes.Edge{
 			From:       closureID,

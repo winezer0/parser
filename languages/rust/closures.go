@@ -1,44 +1,33 @@
-package rust
+﻿package rust
 
 import (
-	"strconv"
-
 	"github.com/winezer0/parser/basetypes"
 	sitter "github.com/winezer0/parser/tsitter"
 )
 
-// emitRustClosureNodes 在 body 节点内查找 closure_expression，发射闭包节点和成员边
-func (h *RustHandler) emitRustClosureNodes(ownerID string, ownerStartLine int, body *sitter.Node, src []byte, em *basetypes.NodeEmitter) {
+// emitRustClosureNodes 鍦?body 鑺傜偣鍐呮煡鎵?closure_expression锛屽彂灏勯棴鍖呰妭鐐瑰拰鎴愬憳杈?
+func (h *RustHandler) emitRustClosureNodes(ownerID string, body *sitter.Node, src []byte, em *basetypes.NodeEmitter) {
 	filePath := em.FilePath
 	result := em.Result
 	if body == nil {
 		return
 	}
-	idx := 0
 	walkRustNodes(body, func(n *sitter.Node) bool {
 		if n.Type() != "closure_expression" {
 			return true
 		}
 		startLine := int(n.StartPoint().Row) + 1
-		offset := startLine
-		if ownerStartLine > 0 {
-			offset = startLine - ownerStartLine + 1
-		}
-		closureID := string(ownerID) + "#closure@+" + strconv.Itoa(offset)
-		if idx > 0 {
-			closureID += "#" + strconv.Itoa(idx)
-		}
-		idx++
 		node := &basetypes.Node{
-			ID: closureID, Kind: basetypes.KindClosure,
+			Kind:     basetypes.KindClosure,
 			Name:     basetypes.MakeClosureName(startLine),
 			FilePath: filePath, StartLine: startLine, EndLine: int(n.EndPoint().Row) + 1,
 			Language: basetypes.LanguageRust, Meta: map[string]any{basetypes.MetaIsClosure: true},
 			StartCol: 0, EndCol: 0,
 		}
+		node.InitID()
 		result.AddNode(node)
 		edge := &basetypes.Edge{
-			From: closureID, To: ownerID,
+			From: node.ID, To: ownerID,
 			Kind: basetypes.EdgeMemberOf, SourceFile: filePath, Line: startLine,
 			Origin: basetypes.OriginASTResolved,
 		}
@@ -47,7 +36,7 @@ func (h *RustHandler) emitRustClosureNodes(ownerID string, ownerStartLine int, b
 	})
 }
 
-// rustFuncBody 在根 AST 中查找与 node 对应的函数/方法定义的 block 体
+// rustFuncBody 鍦ㄦ牴 AST 涓煡鎵句笌 node 瀵瑰簲鐨勫嚱鏁?鏂规硶瀹氫箟鐨?block 浣?
 func rustFuncBody(node *basetypes.Node, root *sitter.Node, src []byte) *sitter.Node {
 	if root == nil || node == nil {
 		return nil

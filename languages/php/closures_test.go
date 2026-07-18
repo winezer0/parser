@@ -7,6 +7,19 @@ import (
 	"github.com/winezer0/parser/basetypes"
 )
 
+func expectedPHPClosureID(filePath string, startLine, endLine int) string {
+	node := &basetypes.Node{
+		Kind:      basetypes.KindClosure,
+		Name:      basetypes.MakeClosureName(startLine),
+		FilePath:  filePath,
+		StartLine: startLine,
+		EndLine:   endLine,
+		Language:  basetypes.LanguagePHP,
+		Meta:      map[string]any{basetypes.MetaIsClosure: true},
+	}
+	return node.InitID()
+}
+
 func TestPhpClosureNode(t *testing.T) {
 	src := []byte(`<?php
 function outer() {
@@ -29,8 +42,9 @@ function outer() {
 	if closureNode == nil {
 		t.Fatal("expected KindClosure node for anonymous function")
 	}
-	if !strings.Contains(closureNode.ID, "#closure@+") {
-		t.Fatalf("closure ID should contain #closure@+, got %s", closureNode.ID)
+	expectedID := expectedPHPClosureID("test.php", 3, 3)
+	if closureNode.ID != expectedID {
+		t.Fatalf("closure ID mismatch, want %s got %s", expectedID, closureNode.ID)
 	}
 	if closureNode.Meta == nil || closureNode.Meta[basetypes.MetaIsClosure] != true {
 		t.Fatalf("expected is_closure meta on closure node")
@@ -95,6 +109,10 @@ function outer() {
 	if closureNode == nil {
 		t.Fatal("expected KindClosure node for arrow function")
 	}
+	expectedID := expectedPHPClosureID("test.php", 3, 3)
+	if closureNode.ID != expectedID {
+		t.Fatalf("closure ID mismatch, want %s got %s", expectedID, closureNode.ID)
+	}
 }
 
 func TestPhpClosureMultipleAnonymous(t *testing.T) {
@@ -111,13 +129,20 @@ function outer() {
 		t.Fatal(err)
 	}
 
-	var count int
+	expectedIDs := map[string]bool{
+		expectedPHPClosureID("test.php", 3, 3): false,
+		expectedPHPClosureID("test.php", 4, 4): false,
+	}
 	for _, n := range result.Nodes {
 		if n.Kind == basetypes.KindClosure {
-			count++
+			if _, ok := expectedIDs[n.ID]; ok {
+				expectedIDs[n.ID] = true
+			}
 		}
 	}
-	if count < 2 {
-		t.Fatalf("expected at least 2 closure nodes, got %d", count)
+	for id, found := range expectedIDs {
+		if !found {
+			t.Fatalf("expected closure ID %s", id)
+		}
 	}
 }

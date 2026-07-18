@@ -28,8 +28,8 @@ func TestTSClosureNodeBasic(t *testing.T) {
 	if closureNode == nil {
 		t.Fatal("expected KindClosure node")
 	}
-	if !strings.Contains(closureNode.ID, "#closure@+") {
-		t.Fatalf("closure ID should contain #closure@+, got %s", closureNode.ID)
+	if !strings.HasPrefix(closureNode.ID, "NODE::") && !strings.HasPrefix(closureNode.ID, "UNRS::") {
+		t.Fatalf("closure ID should be canonical (NODE:: or UNRS:: prefix), got %s", closureNode.ID)
 	}
 	if closureNode.Meta == nil || closureNode.Meta[basetypes.MetaIsClosure] != true {
 		t.Fatal("expected is_closure meta on closure node")

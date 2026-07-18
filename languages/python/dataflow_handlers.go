@@ -43,12 +43,8 @@ func (w *pyFlowWalker) handleAssignment(node *sitter.Node) {
 			attrText := strings.TrimSpace(attrNode.Content(w.src))
 			if objText != "" && attrText != "" {
 				line := int(left.StartPoint().Row) + 1
-				edge := &basetypes.Edge{
-					From: w.ownerID,
-					To:   basetypes.ToNode{NodeKind: basetypes.KindField, Name: attrText, TypeName: objText, IsResolved: false}.ToNodeID(),
-					Kind: basetypes.EdgeWrites, SourceFile: w.filePath, Line: line,
-				}
-				w.em.AddEdgeObj(edge)
+				// EdgeWrites is now emitted by emitPythonWrites in reads.go.
+				// Dataflow only tracks value flow here.
 				for _, srcID := range w.exprSources(right) {
 					w.emitValueFlow(srcID, basetypes.ToNode{NodeKind: basetypes.KindField, Name: attrText, TypeName: objText, IsResolved: false}.ToNodeID(), line)
 				}

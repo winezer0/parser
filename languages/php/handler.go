@@ -110,7 +110,7 @@ func (h *PhpHandler) ProcessClosures(src []byte, em *basetypes.NodeEmitter, ctx 
 		}
 		body := phpFuncBody(n, em.Root, src)
 		if body != nil {
-			h.emitPhpClosureNodes(n.ID, n.StartLine, body, src, em.FilePath, em.Result)
+			h.emitPhpClosureNodes(n.ID, body, src, em.FilePath, em.Result)
 		}
 	}
 }

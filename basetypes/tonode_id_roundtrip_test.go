@@ -1,0 +1,274 @@
+package basetypes
+
+import (
+	"testing"
+)
+
+// TestEcosysRoundTrip verifies that Ecosys field survives ID encode/decode round-trip.
+func TestEcosysRoundTrip(t *testing.T) {
+	cases := []struct {
+		name   string
+		ecosys string
+	}{
+		{"empty", ""},
+		{"gin", "gin"},
+		{"express", "express"},
+		{"nestjs", "nestjs"},
+		{"with-special/chars", "my-framework/v2"},
+	}
+	for _, tc := range cases {
+		t.Run(tc.name, func(t *testing.T) {
+			tn := ToNode{
+				NodeKind:   KindFunction,
+				Name:       "handler",
+				FilePath:   "test.go",
+				StartLine:  10,
+				Language:   LanguageGo,
+				Ecosys:     tc.ecosys,
+				IsResolved: true,
+			}
+			id := tn.ToNodeID()
+			parsed := ParseUnifiedNodeID(id)
+			if parsed.Ecosys != tc.ecosys {
+				t.Errorf("Ecosys round-trip failed: got %q, want %q", parsed.Ecosys, tc.ecosys)
+			}
+		})
+	}
+}
+
+// TestNegativePositionRoundTrip verifies that negative unresolved positions survive round-trip.
+func TestNegativePositionRoundTrip(t *testing.T) {
+	cases := []struct {
+		name     string
+		line     int
+		col      int
+		resolved bool
+		wantLine int
+		wantCol  int
+	}{
+		{"unresolved_both_neg", -1, -1, false, -1, -1},
+		{"unresolved_zero_normalized", 0, 0, false, -1, -1},
+		{"unresolved_mixed", -1, 0, false, -1, -1},
+		{"resolved_one_ten", 10, 5, true, 10, 5},
+		{"resolved_zero", 0, 0, true, 0, 0},
+		{"resolved_neg", -1, -1, true, -1, -1},
+	}
+	for _, tc := range cases {
+		t.Run(tc.name, func(t *testing.T) {
+			tn := ToNode{
+				NodeKind:   KindFunction,
+				Name:       "foo",
+				FilePath:   "test.go",
+				StartLine:  tc.line,
+				StartCol:   tc.col,
+				Language:   LanguageGo,
+				IsResolved: tc.resolved,
+			}
+			id := tn.ToNodeID()
+			parsed := ParseUnifiedNodeID(id)
+			if parsed.StartLine != tc.wantLine {
+				t.Errorf("StartLine round-trip failed: got %d, want %d (id=%s)", parsed.StartLine, tc.wantLine, id)
+			}
+			if parsed.StartCol != tc.wantCol {
+				t.Errorf("StartCol round-trip failed: got %d, want %d (id=%s)", parsed.StartCol, tc.wantCol, id)
+			}
+		})
+	}
+}
+
+// TestArgCountErrorHandling verifies invalid ArgCount values do not decode as zero.
+func TestArgCountErrorHandling(t *testing.T) {
+	cases := []struct {
+		name    string
+		id      string
+		wantNil bool
+		wantVal int
+	}{
+		{"empty_value", "NODE::[function]::[foo]::[]::[0]::[0]::[Language:go]::[ArgCount:]", true, 0},
+		{"invalid_text", "NODE::[function]::[foo]::[]::[0]::[0]::[Language:go]::[ArgCount:invalid]", true, 0},
+		{"negative", "NODE::[function]::[foo]::[]::[0]::[0]::[Language:go]::[ArgCount:-1]", false, -1},
+		{"zero", "NODE::[function]::[foo]::[]::[0]::[0]::[Language:go]::[ArgCount:0]", false, 0},
+		{"positive", "NODE::[function]::[foo]::[]::[0]::[0]::[Language:go]::[ArgCount:3]", false, 3},
+		{"no_argcount", "NODE::[function]::[foo]::[]::[0]::[0]::[Language:go]", true, 0},
+	}
+	for _, tc := range cases {
+		t.Run(tc.name, func(t *testing.T) {
+			tn := ParseUnifiedNodeID(tc.id)
+			if tc.wantNil {
+				if tn.ArgCount != nil {
+					t.Errorf("ArgCount should be nil, got %d", *tn.ArgCount)
+				}
+				return
+			}
+			if tn.ArgCount == nil {
+				t.Errorf("ArgCount should be %d, got nil", tc.wantVal)
+			} else if *tn.ArgCount != tc.wantVal {
+				t.Errorf("ArgCount = %d, want %d", *tn.ArgCount, tc.wantVal)
+			}
+		})
+	}
+}
+
+// TestStrictCanonicalIDValidation verifies strict canonical ID reuse rules.
+func TestStrictCanonicalIDValidation(t *testing.T) {
+	cases := []struct {
+		name       string
+		id         string
+		isResolved bool
+		wantReuse  bool
+	}{
+		{"canonical_resolved", "NODE::[function]::[foo]::[]::[0]::[0]::[Language:go]", true, true},
+		{"canonical_unresolved", "UNRS::[function]::[foo]::[]::[-1]::[-1]::[Language:go]", true, true},
+		{"legacy_format", "legacy:foo", true, false},
+		{"closure_format", "owner#closure@+10", true, false},
+		{"empty_id", "", true, false},
+		{"random_string", "not_an_id", true, false},
+		{"only_prefix", "NODE::", true, false},
+		{"too_few_segments", "NODE::[function]::[foo]", true, false},
+		{"no_brackets", "NODE::function:foo:0:0", true, false},
+		{"bad_extra_segment", "NODE::[function]::[foo]::[]::[0]::[0]::badformat", true, false},
+	}
+	for _, tc := range cases {
+		t.Run(tc.name, func(t *testing.T) {
+			tn := ToNode{
+				ID:         tc.id,
+				NodeKind:   KindFunction,
+				Name:       "foo",
+				FilePath:   "test.go",
+				IsResolved: tc.isResolved,
+			}
+			result := tn.ToNodeID()
+			if tc.wantReuse {
+				if result != tc.id {
+					t.Errorf("expected ID reuse, got %q, want %q", result, tc.id)
+				}
+				return
+			}
+			if result == tc.id && tc.id != "" {
+				t.Errorf("expected ID regeneration, got same ID %q", result)
+			}
+		})
+	}
+}
+
+// TestCanonicalIDValidation keeps legacy non-canonical rejection coverage.
+func TestCanonicalIDValidation(t *testing.T) {
+	cases := []struct {
+		name       string
+		id         string
+		isResolved bool
+		wantReuse  bool
+	}{
+		{"canonical_resolved", "NODE::[function]::[foo]::[]::[0]::[0]::[Language:go]", true, true},
+		{"canonical_unresolved", "UNRS::[function]::[foo]::[]::[-1]::[-1]::[Language:go]", true, true},
+		{"legacy_format", "legacy:foo", true, false},
+		{"closure_format", "owner#closure@+10", true, false},
+		{"empty_id", "", true, false},
+		{"random_string", "not_an_id", true, false},
+	}
+	for _, tc := range cases {
+		t.Run(tc.name, func(t *testing.T) {
+			tn := ToNode{
+				ID:         tc.id,
+				NodeKind:   KindFunction,
+				Name:       "foo",
+				FilePath:   "test.go",
+				IsResolved: tc.isResolved,
+			}
+			result := tn.ToNodeID()
+			if tc.wantReuse {
+				if result != tc.id {
+					t.Errorf("expected ID reuse, got %q, want %q", result, tc.id)
+				}
+				return
+			}
+			if result == tc.id && tc.id != "" {
+				t.Errorf("expected ID regeneration, got same ID %q", result)
+			}
+		})
+	}
+}
+
+// TestStrictCanonicalIDStructureValidation verifies exact unified structure validation.
+func TestStrictCanonicalIDStructureValidation(t *testing.T) {
+	argCount := 2
+	cases := []struct {
+		name              string
+		to                ToNode
+		wantReuse         bool
+		wantEcosys        string
+		wantLine          int
+		wantCol           int
+		wantArgCount      *int
+		wantPosIndexValue int
+	}{
+		{
+			name:      "canonical_with_ecosys_and_argcount",
+			to:        ToNode{ID: "UNRS::[function]::[foo]::[]::[-1]::[-1]::[Language:python]::[Ecosys:pypi]::[ArgCount:2]", IsResolved: true, NodeKind: KindFunction, Name: "foo", FilePath: "test.py"},
+			wantReuse: true,
+		},
+		{
+			name:      "reject_invalid_line",
+			to:        ToNode{ID: "NODE::[function]::[foo]::[]::[x]::[0]::[Language:go]", IsResolved: true, NodeKind: KindFunction, Name: "foo", FilePath: "test.go"},
+			wantReuse: false,
+		},
+		{
+			name:      "reject_invalid_col",
+			to:        ToNode{ID: "NODE::[function]::[foo]::[]::[0]::[x]::[Language:go]", IsResolved: true, NodeKind: KindFunction, Name: "foo", FilePath: "test.go"},
+			wantReuse: false,
+		},
+		{
+			name:      "reject_unbracketed_name",
+			to:        ToNode{ID: "NODE::[function]::foo::[]::[0]::[0]::[Language:go]", IsResolved: true, NodeKind: KindFunction, Name: "foo", FilePath: "test.go"},
+			wantReuse: false,
+		},
+		{
+			name:      "reject_invalid_extra_segment",
+			to:        ToNode{ID: "NODE::[function]::[foo]::[]::[0]::[0]::[Language]", IsResolved: true, NodeKind: KindFunction, Name: "foo", FilePath: "test.go"},
+			wantReuse: false,
+		},
+		{
+			name:              "roundtrip_preserves_optional_fields",
+			to:                ToNode{NodeKind: KindFunction, Name: "foo", FilePath: "test.py", StartLine: -1, StartCol: -1, Language: LanguagePython, Ecosys: "pypi", PosIndex: -3, ArgCount: &argCount, IsResolved: false},
+			wantReuse:         false,
+			wantEcosys:        "pypi",
+			wantLine:          -1,
+			wantCol:           -1,
+			wantArgCount:      &argCount,
+			wantPosIndexValue: 0,
+		},
+	}
+
+	for _, tc := range cases {
+		t.Run(tc.name, func(t *testing.T) {
+			got := tc.to.ToNodeID()
+			if tc.wantReuse {
+				if got != tc.to.ID {
+					t.Fatalf("expected canonical ID reuse, got %q want %q", got, tc.to.ID)
+				}
+			} else if tc.to.ID != "" && got == tc.to.ID {
+				t.Fatalf("expected non-canonical ID regeneration, got same %q", got)
+			}
+
+			if tc.wantEcosys == "" && tc.wantArgCount == nil && tc.wantLine == 0 && tc.wantCol == 0 && tc.wantPosIndexValue == 0 {
+				return
+			}
+
+			parsed := ParseUnifiedNodeID(got)
+			if parsed.Ecosys != tc.wantEcosys {
+				t.Fatalf("Ecosys = %q, want %q", parsed.Ecosys, tc.wantEcosys)
+			}
+			if parsed.StartLine != tc.wantLine || parsed.StartCol != tc.wantCol {
+				t.Fatalf("position = (%d,%d), want (%d,%d)", parsed.StartLine, parsed.StartCol, tc.wantLine, tc.wantCol)
+			}
+			if tc.wantArgCount != nil {
+				if parsed.ArgCount == nil || *parsed.ArgCount != *tc.wantArgCount {
+					t.Fatalf("ArgCount = %v, want %d", parsed.ArgCount, *tc.wantArgCount)
+				}
+			}
+			if parsed.PosIndex != tc.wantPosIndexValue {
+				t.Fatalf("PosIndex = %d, want %d", parsed.PosIndex, tc.wantPosIndexValue)
+			}
+		})
+	}
+}

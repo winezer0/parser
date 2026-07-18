@@ -1,17 +1,16 @@
 package kotlin
 
 import (
-	"strconv"
 	"strings"
 
 	"github.com/winezer0/parser/basetypes"
 	sitter "github.com/winezer0/parser/tsitter"
 )
 
-// emitKotlinLambdaCaptures 扫描函数体中的 lambda_literal 闭包，发射：
-//   - KindClosure 节点（含 is_closure meta）
-//   - EdgeMemberOf 指向外部函数
-//   - EdgeCaptures 捕获的外部变量
+// emitKotlinLambdaCaptures 鎵弿鍑芥暟浣撲腑鐨?lambda_literal 闂寘锛屽彂灏勶細
+//   - KindClosure 鑺傜偣锛堝惈 is_closure meta锛?
+//   - EdgeMemberOf 鎸囧悜澶栭儴鍑芥暟
+//   - EdgeCaptures 鎹曡幏鐨勫閮ㄥ彉閲?
 func (h *KtHandler) emitKotlinLambdaCaptures(em *basetypes.NodeEmitter, src []byte) {
 	filePath := em.FilePath
 	result := em.Result
@@ -27,13 +26,12 @@ func (h *KtHandler) emitKotlinLambdaCaptures(em *basetypes.NodeEmitter, src []by
 		if n.FilePath != filePath {
 			continue
 		}
-		h.emitKotlinClosureNodes(n.ID, n.StartLine, root, src, filePath, result, funcRanges)
+		h.emitKotlinClosureNodes(n.ID, root, src, filePath, result, funcRanges)
 	}
 }
 
-// emitKotlinClosureNodes 遍历指定函数范围内的 lambda_literal 并发射闭包节点
-func (h *KtHandler) emitKotlinClosureNodes(ownerID string, ownerStartLine int, root *sitter.Node, src []byte, filePath string, result *basetypes.ExtractionResult, funcRanges []funcRange) {
-	idx := 0
+// emitKotlinClosureNodes 閬嶅巻鎸囧畾鍑芥暟鑼冨洿鍐呯殑 lambda_literal 骞跺彂灏勯棴鍖呰妭鐐?
+func (h *KtHandler) emitKotlinClosureNodes(ownerID string, root *sitter.Node, src []byte, filePath string, result *basetypes.ExtractionResult, funcRanges []funcRange) {
 	var walk func(*sitter.Node)
 	walk = func(node *sitter.Node) {
 		if node == nil {
@@ -45,17 +43,7 @@ func (h *KtHandler) emitKotlinClosureNodes(ownerID string, ownerStartLine int, r
 				return
 			}
 			startLine := int(node.StartPoint().Row) + 1
-			offset := startLine
-			if ownerStartLine > 0 {
-				offset = startLine - ownerStartLine + 1
-			}
-			closureID := ownerID + "#closure@+" + strconv.Itoa(offset)
-			if idx > 0 {
-				closureID += "#" + strconv.Itoa(idx)
-			}
-			idx++
 			closureNode := &basetypes.Node{
-				ID:        closureID,
 				Kind:      basetypes.KindClosure,
 				Name:      basetypes.MakeClosureName(startLine),
 				FilePath:  filePath,
@@ -66,6 +54,8 @@ func (h *KtHandler) emitKotlinClosureNodes(ownerID string, ownerStartLine int, r
 				Language:  basetypes.LanguageKotlin,
 				Meta:      map[string]any{basetypes.MetaIsClosure: true},
 			}
+			closureNode.InitID()
+			closureID := closureNode.ID
 			result.AddNode(closureNode)
 			edge := &basetypes.Edge{
 				From:       closureID,
@@ -86,7 +76,7 @@ func (h *KtHandler) emitKotlinClosureNodes(ownerID string, ownerStartLine int, r
 	walk(root)
 }
 
-// emitKotlinClosureCaptures 检测闭包中的自由变量并发射 EdgeCaptures
+// emitKotlinClosureCaptures 妫€娴嬮棴鍖呬腑鐨勮嚜鐢卞彉閲忓苟鍙戝皠 EdgeCaptures
 func (h *KtHandler) emitKotlinClosureCaptures(closureID string, lambda *sitter.Node, src []byte, filePath string, result *basetypes.ExtractionResult) {
 	if lambda == nil {
 		return
@@ -145,7 +135,7 @@ func (h *KtHandler) emitKotlinClosureCaptures(closureID string, lambda *sitter.N
 	walk(body)
 }
 
-// collectKotlinLambdaParams 收集 lambda 表达式参数名
+// collectKotlinLambdaParams 鏀堕泦 lambda 琛ㄨ揪寮忓弬鏁板悕
 func collectKotlinLambdaParams(lambda *sitter.Node, src []byte) map[string]bool {
 	excluded := map[string]bool{"it": true}
 	if lambda == nil {

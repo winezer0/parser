@@ -1,34 +1,21 @@
 package python
 
 import (
-	"strconv"
-
 	"github.com/winezer0/parser/basetypes"
 	sitter "github.com/winezer0/parser/tsitter"
 )
 
 // emitPyClosureNodes 遍历函数体检测 lambda 和内部函数定义为闭包节点
-func (h *PyHandler) emitPyClosureNodes(ownerID string, ownerStartLine int, body *sitter.Node, src []byte, filePath string, result *basetypes.ExtractionResult) {
+func (h *PyHandler) emitPyClosureNodes(ownerID string, body *sitter.Node, src []byte, filePath string, result *basetypes.ExtractionResult) {
 	if body == nil {
 		return
 	}
-	idx := 0
 	walkPyNodes(body, func(n *sitter.Node) bool {
 		if n.Type() != "lambda" && n.Type() != "function_definition" {
 			return true
 		}
 		startLine := int(n.StartPoint().Row) + 1
-		offset := startLine
-		if ownerStartLine > 0 {
-			offset = startLine - ownerStartLine + 1
-		}
-		closureID := string(ownerID) + "#closure@+" + strconv.Itoa(offset)
-		if idx > 0 {
-			closureID += "#" + strconv.Itoa(idx)
-		}
-		idx++
 		node := &basetypes.Node{
-			ID:        closureID,
 			Kind:      basetypes.KindClosure,
 			Name:      basetypes.MakeClosureName(startLine),
 			FilePath:  filePath,
@@ -37,6 +24,8 @@ func (h *PyHandler) emitPyClosureNodes(ownerID string, ownerStartLine int, body 
 			Language:  basetypes.LanguagePython,
 			Meta:      map[string]any{basetypes.MetaIsClosure: true},
 		}
+		node.InitID()
+		closureID := node.ID
 		result.AddNode(node)
 		edge := &basetypes.Edge{
 			From:       closureID,

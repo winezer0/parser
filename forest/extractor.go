@@ -107,7 +107,6 @@ func (e *Extractor) Extract(filePath string, src []byte) (*basetypes.ExtractionR
 
 	result := &basetypes.ExtractionResult{}
 	fileNode := &basetypes.Node{
-		ID:        filePath,
 		Kind:      basetypes.KindFile,
 		Name:      filePath,
 		FilePath:  filePath,
@@ -115,6 +114,7 @@ func (e *Extractor) Extract(filePath string, src []byte) (*basetypes.ExtractionR
 		EndLine:   int(root.EndPoint().Row) + 1,
 		Language:  e.language,
 	}
+	fileNode.InitID()
 	result.AddNode(fileNode)
 
 	em := basetypes.NewNodeEmitter(root, filePath, fileNode.ID, e.language, result)

@@ -8,7 +8,7 @@ import (
 	"github.com/winezer0/parser/tsitter/cpp"
 )
 
-// cppHandlerContext 跨方法共享的提取状态
+// cppHandlerContext 璺ㄦ柟娉曞叡浜殑鎻愬彇鐘舵€?
 type cppHandlerContext struct {
 	calls []cppDeferredCall
 	nsMap cppNamespaceMap
@@ -16,30 +16,30 @@ type cppHandlerContext struct {
 
 const cppCtxKey = "cppHandlerContext"
 
-// CppHandler C++ 语言 NodeHandler 实现
-// 实现 NodeHandler + DataflowProcessor + FrameworkProcessor + ClosureProcessor + CallProcessor
+// CppHandler C++ 璇█ NodeHandler 瀹炵幇
+// 瀹炵幇 NodeHandler + DataflowProcessor + FrameworkProcessor + ClosureProcessor + CallProcessor
 type CppHandler struct {
 	qAll *prequery.PreparedQuery
 }
 
-// NewCppHandler 创建 C++ 语言 handler，预编译 tree-sitter 查询
+// NewCppHandler 鍒涘缓 C++ 璇█ handler锛岄缂栬瘧 tree-sitter 鏌ヨ
 func NewCppHandler() *CppHandler {
 	lang := cpp.GetLanguage()
 	return &CppHandler{qAll: prequery.MustPreparedQuery(qCppAll, lang)}
 }
 
-// Language 返回语言名称
+// Language 杩斿洖璇█鍚嶇О
 func (h *CppHandler) Language() string { return basetypes.LanguageCpp }
 
-// Extensions 返回支持的文件扩展名
+// Extensions 杩斿洖鏀寔鐨勬枃浠舵墿灞曞悕
 func (h *CppHandler) Extensions() []string {
 	return []string{".cpp", ".cc", ".cxx", ".hpp", ".hxx"}
 }
 
-// Grammar 返回 tree-sitter 语法对象
+// Grammar 杩斿洖 tree-sitter 璇硶瀵硅薄
 func (h *CppHandler) Grammar() *tsitter.Language { return cpp.GetLanguage() }
 
-// ExtractNodes 从 C++ 源文件中提取图节点和边
+// ExtractNodes 浠?C++ 婧愭枃浠朵腑鎻愬彇鍥捐妭鐐瑰拰杈?
 func (h *CppHandler) ExtractNodes(src []byte, em *basetypes.NodeEmitter, ctx *basetypes.HandlerCtx) {
 	em.PkgName = langutils.DerivePackageName(em.FilePath, em.Language, em.Root, src)
 
@@ -114,10 +114,10 @@ func (h *CppHandler) ExtractNodes(src []byte, em *basetypes.NodeEmitter, ctx *ba
 	nsMap := buildCppNamespaceMap(em.Root, src)
 	ctx.Set(cppCtxKey, &cppHandlerContext{calls: calls, nsMap: nsMap})
 
-	// PkgName/QualName 后处理已统一由 ExtractPipeline.Run() 在 P2 之后执行
+	// PkgName/QualName 鍚庡鐞嗗凡缁熶竴鐢?ExtractPipeline.Run() 鍦?P2 涔嬪悗鎵ц
 }
 
-// ProcessDataflow 发射调用边、读写边、数据流边
+// ProcessDataflow 鍙戝皠璋冪敤杈广€佽鍐欒竟銆佹暟鎹祦杈?
 func (h *CppHandler) ProcessDataflow(src []byte, em *basetypes.NodeEmitter, ctx *basetypes.HandlerCtx) {
 	hc, ok := basetypes.GetTyped[cppHandlerContext](ctx, cppCtxKey)
 	if !ok {
@@ -128,12 +128,12 @@ func (h *CppHandler) ProcessDataflow(src []byte, em *basetypes.NodeEmitter, ctx 
 	h.emitCppDataflow(em, src, hc.nsMap)
 }
 
-// ProcessFramework 发射 C++ 框架语义边（Qt 信号/槽等）
+// ProcessFramework 鍙戝皠 C++ 妗嗘灦璇箟杈癸紙Qt 淇″彿/妲界瓑锛?
 func (h *CppHandler) ProcessFramework(src []byte, em *basetypes.NodeEmitter, ctx *basetypes.HandlerCtx) {
 	h.emitCppFrameworkEdges(src, em)
 }
 
-// ProcessClosures 遍历函数/方法体发射闭包捕获节点与边
+// ProcessClosures 閬嶅巻鍑芥暟/鏂规硶浣撳彂灏勯棴鍖呮崟鑾疯妭鐐逛笌杈?
 func (h *CppHandler) ProcessClosures(src []byte, em *basetypes.NodeEmitter, ctx *basetypes.HandlerCtx) {
 	for _, n := range em.Result.Nodes {
 		if n.Kind != basetypes.KindFunction && n.Kind != basetypes.KindMethod {
@@ -144,7 +144,7 @@ func (h *CppHandler) ProcessClosures(src []byte, em *basetypes.NodeEmitter, ctx 
 		}
 		body := cppFuncBody(n, em.Root, src)
 		if body != nil {
-			h.emitCppClosureNodes(n.ID, n.StartLine, body, src, em.FilePath, em.Result)
+			h.emitCppClosureNodes(n.ID, body, src, em.FilePath, em.Result)
 		}
 	}
 }

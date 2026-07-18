@@ -204,7 +204,7 @@ func (h *JSHandler) ProcessClosures(src []byte, em *basetypes.NodeEmitter, ctx *
 		}
 		body := findJSFuncBody(n, em.Root, src)
 		if body != nil {
-			h.emitJSClosureNodes(n.ID, n.StartLine, body, src, em.FilePath, em.Result)
+			h.emitJSClosureNodes(n.ID, body, src, em.FilePath, em.Result)
 		}
 	}
 }

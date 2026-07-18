@@ -1,4 +1,4 @@
-﻿package golang
+package golang
 
 import (
 	"github.com/winezer0/parser/basetypes"
@@ -97,9 +97,13 @@ func (h *GoHandler) emitGoClosureCaptures(closureID string, funcLit *sitter.Node
 			return true
 		}
 		seen[name] = true
+		// Default to KindVariable for captured symbols.
+		// Parameters, fields, and functions require scope resolution
+		// which may not be available at this point.
+		kind := basetypes.KindVariable
 		edge := &basetypes.Edge{
 			From:       closureID,
-			To:         basetypes.ToNode{NodeKind: basetypes.KindFunction, Name: name, IsResolved: false}.ToNodeID(),
+			To:         basetypes.ToNode{NodeKind: kind, Name: name, IsResolved: false}.ToNodeID(),
 			Kind:       basetypes.EdgeCaptures,
 			SourceFile: em.FilePath,
 			Line:       int(n.StartPoint().Row) + 1,
