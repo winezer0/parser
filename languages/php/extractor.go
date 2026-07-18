@@ -1,6 +1,8 @@
 package php
 
 import (
+	"strings"
+
 	"github.com/winezer0/parser/basetypes"
 	"github.com/winezer0/parser/languages/langutils"
 	"github.com/winezer0/parser/pipeline"
@@ -104,7 +106,7 @@ func phpCaptureNewExpression(node *sitter.Node, src []byte) phpDeferredCall {
 }
 
 // emitPhpCallEdges 发射 PHP 调用边
-func (h *PhpHandler) emitPhpCallEdges(em *basetypes.NodeEmitter, calls []phpDeferredCall) {
+func (h *PhpHandler) emitPhpCallEdges(em *basetypes.NodeEmitter, calls []phpDeferredCall, tenv map[string]string, src []byte) {
 	funcRanges := langutils.BuildFuncRanges(em.Result)
 	for _, c := range calls {
 		callerID := langutils.FindEnclosingFunc(funcRanges, c.line)
@@ -118,7 +120,15 @@ func (h *PhpHandler) emitPhpCallEdges(em *basetypes.NodeEmitter, calls []phpDefe
 		case c.isStatic:
 			toNode = basetypes.ToNode{TypeName: c.receiver, Method: c.name, Language: basetypes.LanguagePHP, NodeKind: basetypes.KindMethod, IsResolved: false}
 		case c.isMember:
-			toNode = basetypes.ToNode{TypeName: "*", Method: c.name, Language: basetypes.LanguagePHP, NodeKind: basetypes.KindMethod, IsResolved: false}
+			receiverType := phpResolveCallReceiverType(c, tenv, src)
+			toNode = basetypes.ToNode{TypeName: phpCallReceiverTarget(receiverType), Method: c.name, Language: basetypes.LanguagePHP, NodeKind: basetypes.KindMethod, IsResolved: false}
+			toNode.ArgCount = c.argCount
+			edge := basetypes.MakeEdge(callerID, toNode, basetypes.EdgeCalls, em.FilePath, c.line)
+			if receiverType != "" {
+				edge.Meta = map[string]any{basetypes.MetaReceiverType: receiverType}
+			}
+			em.AddEdgeObj(edge)
+			continue
 		default:
 			toNode = basetypes.ToNode{Name: c.name, Language: basetypes.LanguagePHP, NodeKind: basetypes.KindFunction, IsResolved: false}
 		}
@@ -126,4 +136,42 @@ func (h *PhpHandler) emitPhpCallEdges(em *basetypes.NodeEmitter, calls []phpDefe
 		edge := basetypes.MakeEdge(callerID, toNode, basetypes.EdgeCalls, em.FilePath, c.line)
 		em.AddEdgeObj(edge)
 	}
+}
+
+func phpCallReceiverTarget(receiverType string) string {
+	if receiverType != "" {
+		return receiverType
+	}
+	return "*"
+}
+
+func phpResolveCallReceiverType(c phpDeferredCall, tenv map[string]string, src []byte) string {
+	if c.node == nil {
+		return ""
+	}
+	objNode := c.node.ChildByFieldName("object")
+	if objNode == nil {
+		return ""
+	}
+	if receiverType := phpReceiverTypeFromNode(objNode, tenv, src); receiverType != "" {
+		return receiverType
+	}
+	return phpNormalizeClassName(tenv[strings.TrimSpace(c.receiver)])
+}
+
+func phpReceiverTypeFromNode(node *sitter.Node, tenv map[string]string, src []byte) string {
+	if node == nil {
+		return ""
+	}
+	switch node.Type() {
+	case "object_creation_expression":
+		return extractPHPNewClassName(node, src)
+	case "variable", "variable_name":
+		return phpNormalizeClassName(tenv[strings.TrimSpace(node.Content(src))])
+	case "parenthesized_expression":
+		if node.NamedChildCount() == 1 {
+			return phpReceiverTypeFromNode(node.NamedChild(0), tenv, src)
+		}
+	}
+	return ""
 }

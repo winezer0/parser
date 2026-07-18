@@ -190,8 +190,14 @@ func assertUnifiedEdgeEndpoints(t *testing.T, result *basetypes.ExtractionResult
 		if !isUnifiedEndpoint(edge.From) {
 			t.Fatalf("%s: edge %s has non-unified from endpoint %q", file, edge.Kind, edge.From)
 		}
+		if hasNestedUnresolvedEndpoint(edge.From) {
+			t.Fatalf("%s: edge %s has nested unresolved from endpoint %q", file, edge.Kind, edge.From)
+		}
 		if !isUnifiedEndpoint(edge.To) {
 			t.Fatalf("%s: edge %s has non-unified to endpoint %q", file, edge.Kind, edge.To)
+		}
+		if hasNestedUnresolvedEndpoint(edge.To) {
+			t.Fatalf("%s: edge %s has nested unresolved to endpoint %q", file, edge.Kind, edge.To)
 		}
 	}
 }
@@ -199,6 +205,10 @@ func assertUnifiedEdgeEndpoints(t *testing.T, result *basetypes.ExtractionResult
 func isUnifiedEndpoint(id string) bool {
 	return strings.HasPrefix(id, basetypes.ResolvedNodePrefix) ||
 		strings.HasPrefix(id, basetypes.UnresolvedNodePrefix)
+}
+
+func hasNestedUnresolvedEndpoint(id string) bool {
+	return strings.Count(id, basetypes.UnresolvedNodePrefix) > 1
 }
 
 func checkParseResult(result *basetypes.ExtractionResult) string {

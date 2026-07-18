@@ -142,8 +142,13 @@ func Driver() {
 
 	found := false
 	for _, e := range rets {
+		assertNoNestedGoUnresolvedEndpoint(t, e.From)
 		if strings.Contains(e.To, "::[v]::[") {
 			if ct, ok := e.Meta[basetypes.MetaCalleeTarget].(string); ok && strings.Contains(ct, "[Source]") {
+				fromNode := basetypes.ParseToNode(e.From)
+				if fromNode.NodeKind != basetypes.KindFunction {
+					t.Fatalf("returns_to source kind = %s, want function", fromNode.NodeKind)
+				}
 				found = true
 				break
 			}
@@ -151,6 +156,13 @@ func Driver() {
 	}
 	if !found {
 		t.Error("missing returns_to placeholder for v := Source()")
+	}
+}
+
+func assertNoNestedGoUnresolvedEndpoint(t *testing.T, endpoint string) {
+	t.Helper()
+	if strings.Count(endpoint, basetypes.UnresolvedNodePrefix) > 1 {
+		t.Fatalf("nested UNRS endpoint: %s", endpoint)
 	}
 }
 

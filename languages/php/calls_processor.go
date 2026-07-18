@@ -11,5 +11,5 @@ func (h *PhpHandler) ProcessCalls(src []byte, em *basetypes.NodeEmitter, ctx *ba
 	if !ok {
 		return
 	}
-	h.emitPhpCallEdges(em, hc.calls)
+	h.emitPhpCallEdges(em, hc.calls, phpBuildTypeEnv(em.Root, src), src)
 }

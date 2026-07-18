@@ -59,11 +59,16 @@ func extractPHPNewClassName(right *sitter.Node, src []byte) string {
 		if t != "name" && t != "qualified_name" {
 			continue
 		}
-		name := strings.TrimSpace(child.Content(src))
-		if idx := strings.LastIndex(name, "\\"); idx >= 0 {
-			name = name[idx+1:]
-		}
-		return name
+		return phpNormalizeClassName(child.Content(src))
 	}
 	return ""
+}
+
+func phpNormalizeClassName(name string) string {
+	name = strings.TrimSpace(name)
+	name = strings.TrimPrefix(name, "\\")
+	if idx := strings.LastIndex(name, "\\"); idx >= 0 {
+		name = name[idx+1:]
+	}
+	return name
 }

@@ -57,9 +57,8 @@ func (w *goFlowWalker) handleCall(n *sitter.Node, lhsLocals []string) {
 			if lhs == "" {
 				continue
 			}
-			callTarget := basetypes.ToNode{NodeKind: basetypes.KindFunction, Name: calleeText, IsResolved: false}
 			toNode := basetypes.ToNode{ID: lhs, IsResolved: true}
-			edge := basetypes.MakeEdge(callTarget.ToNodeID(), toNode, basetypes.EdgeReturnsTo, w.filePath, line)
+			edge := basetypes.MakeEdge(calleeText, toNode, basetypes.EdgeReturnsTo, w.filePath, line)
 			edge.Origin = basetypes.OriginASTInferred
 			meta := map[string]any{
 				"returns_to_call": true, "call_line": line,
