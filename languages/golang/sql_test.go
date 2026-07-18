@@ -40,6 +40,10 @@ func GetUser(db *sql.DB) {
 	if len(queries) == 0 {
 		t.Fatal("expected EdgeQueries edge")
 	}
+	queryTarget := basetypes.ParseToNode(queries[0].To)
+	if queryTarget.NodeKind != basetypes.KindTable || queryTarget.Name != "users" || !queryTarget.IsResolved {
+		t.Fatalf("query target parsed as %+v", queryTarget)
+	}
 }
 
 func TestGoSQL_DialectInference(t *testing.T) {
@@ -160,6 +164,16 @@ func GetUser(db *sql.DB) {
 	}
 	if !foundName {
 		t.Error("expected column 'name'")
+	}
+	readColumns := edgesOfKind(result.Edges, basetypes.EdgeReadsCol)
+	if len(readColumns) == 0 {
+		t.Fatal("expected EdgeReadsCol edges")
+	}
+	for _, edge := range readColumns {
+		toNode := basetypes.ParseToNode(edge.To)
+		if toNode.NodeKind != basetypes.KindColumn || !toNode.IsResolved {
+			t.Fatalf("reads_col target parsed as %+v", toNode)
+		}
 	}
 }
 

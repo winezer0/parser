@@ -67,6 +67,35 @@ func hello() string { return "world" }
 	}
 }
 
+func TestPkgName_GoFileIDIncludesPackage(t *testing.T) {
+	src := []byte(`package main
+func hello() string { return "world" }
+`)
+	extractor := NewGoExtractor()
+	result, err := extractor.Extract("test.go", src)
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	var fileNode *basetypes.Node
+	for _, n := range result.Nodes {
+		if n.Kind == basetypes.KindFile {
+			fileNode = n
+			break
+		}
+	}
+	if fileNode == nil {
+		t.Fatal("expected file node not found")
+	}
+	if fileNode.PkgName != "main" {
+		t.Fatalf("file PkgName = %q, want %q", fileNode.PkgName, "main")
+	}
+	parsed := basetypes.ParseToNode(fileNode.ID)
+	if parsed.PkgName != "main" {
+		t.Fatalf("file ID PkgName = %q, want %q", parsed.PkgName, "main")
+	}
+}
+
 func TestPkgName_GoMethod(t *testing.T) {
 	src := []byte(`package main
 type User struct{}

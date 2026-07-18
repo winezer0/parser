@@ -32,3 +32,148 @@
 - 文件节点 ID 必须具有 canonical `NODE::` 前缀，且不等于原始 `filePath`。
 - 由文件节点发出的边必须使用该 canonical ID 作为 `From`。
 - 所有相关测试使用硬编码源码和完整 ID 字符串断言。
+
+---
+
+## 迁移记录 #002：文件节点 ID 生成前写入 PkgName，Go import source 明确分层
+
+**决策日期**：2026-07-18  
+**状态**：已实施，待测试验证  
+**影响模块**：`pipeline/handler.go`、`languages/golang/imports.go`、`langmeta/stdlib`
+
+### 背景
+
+`ExtractPipeline.Run` 先创建文件节点并调用 `InitID()`，语言 handler 后续才填充 `NodeEmitter.PkgName`。这会导致 file node 的 `Node.PkgName` 被 `FillPkgNames` 补齐，但 `Node.ID` 中没有同步的 package 字段。
+
+Go import source 旧逻辑把首段不含点号的路径都归为 `SourceStd`，会把 `myapp/internal/foo` 这类工作区内部路径误判为标准库。
+
+### 决策
+
+1. Pipeline 在创建 file node 前调用 `langutils.DerivePackageName`，并把结果同时写入 `fileNode.PkgName` 与 `em.PkgName`。
+2. Handler 仍可按语言逻辑覆盖 `em.PkgName`，但 file node 的 ID 已携带首次推导出的包名。
+3. Go 标准库判断改为复用 `langmeta/stdlib` 的标准库表，不再仅靠首段是否含点号。
+4. Go import source 分层为：标准库 `SourceStd`、第三方 dotted path `SourceDep`、其余未判定/工作区路径 `SourceImport`。
+
+### 验证要求
+
+- Go file node 的 `PkgName` 字段和 canonical ID 内的 `PkgName` 字段一致。
+- `fmt`、`net/http` 为 `SourceStd`，`github.com/acme/sdk` 为 `SourceDep`，`myapp/internal/user` 为 `SourceImport`。
+
+---
+
+## 迁移记录 #003：Java Spring route 仅补同文件 handler 关联边
+
+**决策日期**：2026-07-18  
+**状态**：已实施，待测试验证  
+**影响模块**：`languages/java/java_routes.go`
+
+### 背景
+
+Java Spring `@GetMapping("/")` 会生成 `KindEvent` 路由节点，但该节点没有与当前文件内的 handler 方法建立关联，导致 `CmdController.java` 中的 route event 成为孤立节点。
+
+### 决策
+
+1. Parser 阶段只补同文件内的 `EdgeHandlesRoute`：handler method -> route event。
+2. 不在 parser 中解析 route 到跨文件业务实现的调用链；跨文件关联仍由 codeindex resolver/semantic 完成。
+3. route event 节点继续通过 `Node.InitID()` 生成 canonical `NODE::` ID。
+4. `handles_route` 的目标通过 `basetypes.ToNode{ID: routeID, IsResolved: true}` 生成，避免手写 To 字符串。
+
+### 取舍
+
+- 选择复用现有 `EdgeHandlesRoute`，不新增边类型。
+- 通过注解 AST 向上查找所属 `method_declaration`，再匹配已发射的当前文件 method 节点；如果找不到 method，则保留 route event 节点但不猜测跨文件目标。
+
+### 验证要求
+
+- Spring route event 节点 ID 仍为 canonical `NODE::[event]` 格式。
+- 当前文件 handler 方法必须通过 `handles_route` 指向该 route event。
+- Java testdata 中 `cmd_exec/CmdController.java` 的 `event:/` 不应再孤立。
+
+---
+
+## 迁移记录 #004：当前文件 param/local 绑定统一解析为 NODE
+
+**决策日期**：2026-07-18  
+**状态**：已实施，待测试验证  
+**影响模块**：`languages/langutils/local_bindings.go`、`pipeline/handler.go`
+
+### 背景
+
+`testdata-parser` 结果中大量数据流边以 `UNRS::[param]` 或 `UNRS::[local]` 作为 `From` 端点。形参与局部变量是当前文件 AST 中已发射的真实节点，不需要 codeindex 跨文件解析。
+
+### 决策
+
+1. 在 pipeline P2 全部处理完成后，增加当前文件局部绑定收敛步骤。
+2. 仅处理当前文件内已存在的 `KindParam` / `KindLocal` 节点和对应边端点。
+3. 如果节点 ID 仍为 `UNRS::`，解析旧 ToNode 中的 `PosIndex` 等定位字段，改写为 resolved `NODE::` ID。
+4. 建立 oldID -> newID 映射，并同步重写当前文件结果中的边 `From` / `To`。
+5. 不解析 import、跨文件 calls、跨文件 extends/implements；这些仍由 codeindex 处理。
+
+### 取舍
+
+- 选择跨语言后处理，而不是逐个语言修散点数据流代码，避免各语言 param/local ID 规则继续漂移。
+- 只使用当前 `ExtractionResult.Nodes` 建索引，不读取其他文件、不推测跨文件符号。
+- 保留旧 ID 中的 `PosIndex`，避免同一行多参数或解构参数重名时发生碰撞。
+
+### 验证结果
+
+- `testdata-parser` 总边数：2272。
+- `UNRS To`：从 963 降至 888。
+- `UNRS From`：从 506 降至 183。
+- 所有 testdata 中的 `KindParam` / `KindLocal` 节点均已使用 `NODE::` 前缀。
+
+---
+
+## 迁移记录 #005：Go 参数节点使用 identifier 真实列号
+
+**决策日期**：2026-07-18  
+**状态**：已实施并通过测试  
+**影响模块**：`languages/golang/function_shape.go`、`languages/golang/dataflow.go`、`languages/golang/handler.go`
+
+### 背景
+
+Go 参数节点原先使用函数声明行号创建，并未写入参数 identifier 的 `StartCol`，导致真实 param 节点列号退化为默认值 `0`。同时数据流初始化阶段会按函数行号合成 `UNRS::[param]` 端点，进一步产生 `StartCol=-1` 的未解析参数边。
+
+### 决策
+
+1. Go 参数节点改为使用参数名 identifier 的 AST `StartPoint/EndPoint` 填充 `StartLine/StartCol/EndCol`。
+2. `MetaPosition` 按每个参数 identifier 递增，修正 `func Add(a, b int)` 中 `a/b` 共用位置索引的问题。
+3. Go dataflow 初始化不再优先合成参数 `UNRS` ID，而是通过当前文件已发射的 `EdgeParamOf` 反查真实参数节点 ID。
+4. 仅当参数名称存在但真实节点缺失时保留 fallback `UNRS`，作为异常兜底；正常 parser 输出不应再出现 param/local unresolved 端点。
+
+### 验证结果
+
+- `go test ./languages/golang -v -count=1` 通过。
+- `go test ./languages/langutils -run TestResolveFileLocalBindings -v -count=1` 通过。
+- `go test ./testdata-parser -v -count=1 -timeout 15m` 通过。
+- `go test ./...` 通过。
+- `parser/testdata-parser-results` 中未检出 `UNRS::[param]` 或 `UNRS::[local]`。
+
+---
+
+## 迁移记录 #006：非统一边端点统一迁移为 ToNode ID
+
+**决策日期**：2026-07-18  
+**状态**：已实施并通过测试  
+**影响模块**：`languages/golang/handler.go`、`languages/php/extractor.go`、`sql/sql_extract.go`、`basetypes/const_node_kind.go`
+
+### 背景
+
+`testdata-parser` 结果中仍有 34 条边端点不是 `NODE::` 或 `UNRS::` 前缀：Go 顶层 `references.from` 使用原始文件路径，PHP 顶层 `calls.from` 使用原始文件路径，Go SQL 表/列目标使用历史 `db::` / `col::` 短 ID。
+
+### 决策
+
+1. Go 顶层 type/value/write/reference 等后处理找不到 enclosing function 时，caller 使用当前文件节点 `em.FileID`，不再使用原始 `filePath`。
+2. PHP 调用边找不到 enclosing function 时，caller 使用当前文件节点 `em.FileID`。
+3. SQL `TableNodeID` / `ColumnNodeID` 改为通过 `basetypes.ToNode` 生成统一 `NODE::` ID。
+4. 数据库方言写入 `PkgName`，表的 `schema.table` 写入 `QualName`，列的所属表写入 `TypeName`，列完整名写入 `QualName`。
+5. `KindTable` / `KindColumn` 注释同步更新为统一 ToNode ID 规范。
+
+### 验证结果
+
+- `go test ./sql -v -count=1` 通过。
+- `go test ./languages/golang -v -count=1` 通过。
+- `go test ./languages/php -v -count=1` 通过。
+- `go test ./testdata-parser -v -count=1 -timeout 15m` 通过。
+- `go test ./...` 通过。
+- `parser/testdata-parser-results` 中非 `NODE::` / `UNRS::` 边端点从 34 降为 0，且未检出 `db::` / `col::`。

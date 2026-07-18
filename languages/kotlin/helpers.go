@@ -38,6 +38,17 @@ func resolveKotlinTypeName(raw string, aliases kotlinAliasMap) string {
 	return name
 }
 
+func kotlinReceiverRootType(receiver string, aliases kotlinAliasMap) string {
+	receiver = strings.TrimSpace(receiver)
+	if receiver == "" {
+		return ""
+	}
+	if idx := strings.Index(receiver, "."); idx >= 0 {
+		receiver = receiver[:idx]
+	}
+	return resolveKotlinTypeName(receiver, aliases)
+}
+
 func kotlinArgCountByName(result *basetypes.ExtractionResult, callerID string, name string) *int {
 	for _, node := range result.Nodes {
 		if node.Name != name {

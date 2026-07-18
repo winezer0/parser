@@ -29,17 +29,20 @@ type goFlowWalker struct {
 }
 
 // emitGoDataflow 发射 CPG-lite 数据流原语：EdgeValueFlow, EdgeArgOf, EdgeReturnsTo
-func (h *GoHandler) emitGoDataflow(ownerID string, ownerStartLine int, body *sitter.Node, paramsByName map[string]string, imports map[string]string, topLevelFuncs map[string]struct{}, src []byte, em *basetypes.NodeEmitter) {
+func (h *GoHandler) emitGoDataflow(ownerID string, ownerStartLine int, body *sitter.Node, paramsByName map[string][]string, imports map[string]string, topLevelFuncs map[string]struct{}, src []byte, em *basetypes.NodeEmitter) {
 	if body == nil {
 		return
 	}
 	scope := newGoFlowScope()
-	for name := range paramsByName {
+	for name, ids := range paramsByName {
 		if name == "" || name == "_" {
 			continue
 		}
-		paramID := goParamNodeID(name, 0, em.FilePath, ownerStartLine)
-		scope.bindings[name] = []string{paramID}
+		if len(ids) > 0 {
+			scope.bindings[name] = append([]string(nil), ids...)
+			continue
+		}
+		scope.bindings[name] = []string{goFallbackParamNodeID(name, em.FilePath, ownerStartLine)}
 	}
 	walker := &goFlowWalker{
 		handler:        h,
@@ -54,4 +57,38 @@ func (h *GoHandler) emitGoDataflow(ownerID string, ownerStartLine int, body *sit
 		topLevelFuncs:  topLevelFuncs,
 	}
 	walker.walk(body)
+}
+
+func goFallbackParamNodeID(name string, filePath string, line int) string {
+	return basetypes.ToNode{
+		NodeKind: basetypes.KindParam, Name: name, PosIndex: 0,
+		FilePath: filePath, StartLine: line, Language: basetypes.LanguageGo, IsResolved: false,
+	}.ToNodeID()
+}
+
+func buildGoParamIDsByFunc(result *basetypes.ExtractionResult, filePath string) map[string]map[string][]string {
+	out := make(map[string]map[string][]string)
+	nodesByID := make(map[string]*basetypes.Node)
+	if result == nil {
+		return out
+	}
+	for _, node := range result.Nodes {
+		if node != nil && node.Kind == basetypes.KindParam && node.FilePath == filePath {
+			nodesByID[node.ID] = node
+		}
+	}
+	for _, edge := range result.Edges {
+		if edge == nil || edge.Kind != basetypes.EdgeParamOf {
+			continue
+		}
+		node := nodesByID[edge.From]
+		if node == nil || node.Name == "" {
+			continue
+		}
+		if out[edge.To] == nil {
+			out[edge.To] = make(map[string][]string)
+		}
+		out[edge.To][node.Name] = append(out[edge.To][node.Name], node.ID)
+	}
+	return out
 }

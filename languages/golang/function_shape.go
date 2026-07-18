@@ -22,7 +22,7 @@ func (h *GoHandler) emitGoParamNodes(ownerID string, paramList *sitter.Node, src
 	if paramList == nil {
 		return
 	}
-	pos := 0
+	ctx := &goParamEmitCtx{ownerID: ownerID, src: src, em: em, ownerLine: line}
 	for i := 0; i < int(paramList.NamedChildCount()); i++ {
 		decl := paramList.NamedChild(i)
 		if decl == nil {
@@ -31,13 +31,20 @@ func (h *GoHandler) emitGoParamNodes(ownerID string, paramList *sitter.Node, src
 		if t := decl.Type(); t != "parameter_declaration" && t != "variadic_parameter_declaration" {
 			continue
 		}
-		h.emitSingleParam(ownerID, decl, src, em, line, pos)
-		pos++
+		h.emitSingleParam(ctx, decl)
 	}
 }
 
+type goParamEmitCtx struct {
+	ownerID   string
+	src       []byte
+	em        *basetypes.NodeEmitter
+	ownerLine int
+	nextPos   int
+}
+
 // emitSingleParam 发射单个参数节点
-func (h *GoHandler) emitSingleParam(ownerID string, decl *sitter.Node, src []byte, em *basetypes.NodeEmitter, line int, pos int) {
+func (h *GoHandler) emitSingleParam(ctx *goParamEmitCtx, decl *sitter.Node) {
 	typeNode := decl.ChildByFieldName("type")
 	for j := 0; j < int(decl.NamedChildCount()); j++ {
 		c := decl.NamedChild(j)
@@ -47,24 +54,27 @@ func (h *GoHandler) emitSingleParam(ownerID string, decl *sitter.Node, src []byt
 		if c.Type() != "identifier" {
 			continue
 		}
-		name := c.Content(src)
+		name := c.Content(ctx.src)
 		if name == "" || name == "_" {
 			continue
 		}
+		line := int(c.StartPoint().Row) + 1
+		col := int(c.StartPoint().Column)
 		node := &basetypes.Node{
 			Kind:     basetypes.KindParam,
 			Name:     name,
-			FilePath: em.FilePath, StartLine: line, EndLine: line,
-			Language: basetypes.LanguageGo, Meta: map[string]any{basetypes.MetaPosition: pos},
+			FilePath: ctx.em.FilePath, StartLine: line, StartCol: col, EndLine: line, EndCol: int(c.EndPoint().Column),
+			Language: basetypes.LanguageGo, Meta: map[string]any{basetypes.MetaPosition: ctx.nextPos},
 		}
 		node.InitID()
-		em.AddNodeObj(node)
+		ctx.em.AddNodeObj(node)
 		edge := &basetypes.Edge{
-			From: node.ID, To: ownerID, Kind: basetypes.EdgeParamOf,
-			SourceFile: em.FilePath, Line: line,
+			From: node.ID, To: ctx.ownerID, Kind: basetypes.EdgeParamOf,
+			SourceFile: ctx.em.FilePath, Line: ctx.ownerLine,
 		}
-		em.AddEdgeObj(edge)
-		h.emitParamTypeEdge(node.ID, typeNode, src, em, line)
+		ctx.em.AddEdgeObj(edge)
+		h.emitParamTypeEdge(node.ID, typeNode, ctx.src, ctx.em, line)
+		ctx.nextPos++
 	}
 }
 

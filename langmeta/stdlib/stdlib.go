@@ -135,14 +135,7 @@ func isGoStdlib(path string) bool {
 	if path == "" {
 		return false
 	}
-	firstSlash := strings.IndexByte(path, '/')
-	var firstSegment string
-	if firstSlash < 0 {
-		firstSegment = path
-	} else {
-		firstSegment = path[:firstSlash]
-	}
-	return strings.IndexByte(firstSegment, '.') < 0
+	return isStdLibByPrefix(basetypes.LanguageGo, path)
 }
 
 // isRustStdlib 判断 pkgPath 是否为 Rust 标准库 crate。

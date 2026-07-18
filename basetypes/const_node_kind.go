@@ -85,12 +85,12 @@ const (
 	KindModule NodeKind = "module"
 
 	// KindTable 代表数据库表。
-	// 节点ID 格式约定：db::<数据库方言>::<模式名>.<表名>。
+	// 节点ID 使用 ToNode 统一格式，PkgName 记录数据库方言，QualName 记录 schema.table。
 	// 数据源优先级：数据库迁移脚本、ORM 模型、字符串形式的 SQL 语句。
 	KindTable NodeKind = "table"
 
 	// KindColumn 代表数据库表字段。
-	// 节点ID 格式约定：db::<数据库方言>::<模式名>.<表名>.<字段名>。
+	// 节点ID 使用 ToNode 统一格式，PkgName 记录数据库方言，TypeName 记录所属表，QualName 记录 schema.table.column。
 	// EdgeMemberOf 关联边指向其所属的数据表。
 	KindColumn NodeKind = "column"
 

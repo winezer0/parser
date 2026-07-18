@@ -73,6 +73,40 @@ func normalizeJavaTypeName(t string) string {
 	return t
 }
 
+func (h *JavaHandler) resolveJavaCallReceiverType(receiver string, tenv typeEnv, result *basetypes.ExtractionResult) string {
+	if recvType, ok := tenv[receiver]; ok {
+		return recvType
+	}
+	if strings.Contains(receiver, ".") || strings.Contains(receiver, "(") {
+		if chainType := langutils.ResolveChainType(receiver, tenv, result); chainType != "" {
+			return chainType
+		}
+	}
+	return javaReceiverRootType(receiver)
+}
+
+func javaReceiverRootType(receiver string) string {
+	receiver = strings.TrimSpace(receiver)
+	if receiver == "" {
+		return ""
+	}
+	if strings.HasPrefix(receiver, "new ") {
+		return javaNewReceiverType(receiver)
+	}
+	if idx := strings.Index(receiver, "."); idx >= 0 {
+		receiver = receiver[:idx]
+	}
+	return normalizeJavaTypeName(receiver)
+}
+
+func javaNewReceiverType(receiver string) string {
+	receiver = strings.TrimSpace(strings.TrimPrefix(receiver, "new "))
+	if idx := strings.Index(receiver, "("); idx >= 0 {
+		receiver = receiver[:idx]
+	}
+	return normalizeJavaTypeName(receiver)
+}
+
 // javaParamsSource 获取方法或构造函数的参数源码文本
 func javaParamsSource(methodNode *sitter.Node, src []byte) string {
 	if methodNode == nil {

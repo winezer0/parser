@@ -151,6 +151,7 @@ func (p *ExtractPipeline) Run(filePath string, src []byte) (*basetypes.Extractio
 	result := &basetypes.ExtractionResult{
 		Tree: NewParseTree(tree, src, p.handler.Language()),
 	}
+	pkgName := langutils.DerivePackageName(filePath, p.handler.Language(), root, src)
 	fileNode := &basetypes.Node{
 		Kind:      basetypes.KindFile,
 		Name:      filePath,
@@ -158,10 +159,12 @@ func (p *ExtractPipeline) Run(filePath string, src []byte) (*basetypes.Extractio
 		StartLine: 1,
 		EndLine:   int(root.EndPoint().Row) + 1,
 		Language:  p.handler.Language(),
+		PkgName:   pkgName,
 	}
 	fileNode.InitID()
 	result.AddNode(fileNode)
 	em := basetypes.NewNodeEmitter(root, filePath, fileNode.ID, p.handler.Language(), result)
+	em.PkgName = pkgName
 	ctx := basetypes.NewHandlerCtx()
 
 	// 第 2 步：P0 节点提取（语言自己控制流程）
@@ -202,7 +205,8 @@ func (p *ExtractPipeline) Run(filePath string, src []byte) (*basetypes.Extractio
 		fp.ProcessFramework(src, &em, ctx)
 	}
 
-	// 统一后处理：填充空 PkgName/QualName（与 LightweightPipeline 一致）
+	// 统一后处理：先解析当前文件内局部绑定端点，再填充空 PkgName/QualName（与 LightweightPipeline 一致）
+	langutils.ResolveFileLocalBindings(&em)
 	langutils.FillPkgNames(&em)
 	return result, nil
 }

@@ -4,6 +4,7 @@ import (
 	"strings"
 
 	"github.com/winezer0/parser/basetypes"
+	"github.com/winezer0/parser/langmeta/stdlib"
 	"github.com/winezer0/parser/prequery"
 	sitter "github.com/winezer0/parser/tsitter"
 )
@@ -73,11 +74,7 @@ func (h *GoHandler) emitImport(m prequery.QueryResult, em *basetypes.NodeEmitter
 	importToNode := basetypes.ToNode{NodeKind: basetypes.KindImport, PkgName: importPath, Name: "", ImportType: basetypes.ImportTypePackage, Alias: rawAlias, IsResolved: true}
 	importToNode.PkgName = importPath
 	importEdge := basetypes.MakeEdge(em.FileID, importToNode, basetypes.EdgeImports, em.FilePath, line)
-	if isExternalGoImport(importPath) {
-		importEdge.Source = basetypes.SourceImport
-	} else {
-		importEdge.Source = basetypes.SourceStd
-	}
+	importEdge.Source = goImportSource(importPath)
 	importEdge.Alias = rawAlias
 	em.AddEdgeObj(importEdge)
 
@@ -85,6 +82,16 @@ func (h *GoHandler) emitImport(m prequery.QueryResult, em *basetypes.NodeEmitter
 		return
 	}
 	imports[mapAlias] = importPath
+}
+
+func goImportSource(importPath string) string {
+	if stdlib.IsStdLib(basetypes.LanguageGo, importPath) {
+		return basetypes.SourceStd
+	}
+	if isExternalGoImport(importPath) {
+		return basetypes.SourceDep
+	}
+	return basetypes.SourceImport
 }
 
 // goWorkflowReceiverAlias 返回文件内 Temporal workflow 包的本地别名

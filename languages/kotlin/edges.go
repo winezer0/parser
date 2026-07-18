@@ -1,4 +1,4 @@
-﻿package kotlin
+package kotlin
 
 import (
 	"strings"
@@ -36,7 +36,7 @@ func (h *KtHandler) emitDeferredCalls(em *basetypes.NodeEmitter, tenv typeEnv, a
 			result.AddEdge(edge)
 			continue
 		}
-		if recvType := resolveKotlinTypeName(call.receiver, aliases); recvType != "" && kotlinLooksLikeTypeName(recvType) {
+		if recvType := kotlinReceiverRootType(call.receiver, aliases); recvType != "" && kotlinLooksLikeTypeName(recvType) {
 			edge.Meta = map[string]any{basetypes.MetaReceiverType: recvType, basetypes.MetaDispatch: "static"}
 		}
 		result.AddEdge(edge)

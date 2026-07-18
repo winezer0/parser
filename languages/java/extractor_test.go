@@ -279,6 +279,63 @@ public class UserController {
 	}
 }
 
+func TestExtractSpringRouteHandlesRoute(t *testing.T) {
+	src := []byte(`import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.RestController;
+
+@RestController
+public class CmdController {
+    @GetMapping("/")
+    public String exec(String cmd) {
+        return cmd;
+    }
+}
+`)
+	extractor := NewJavaExtractor()
+	result, err := extractor.Extract("test.java", src)
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	methodID := findJavaTestNodeID(result, basetypes.KindMethod, "exec")
+	eventID := findJavaTestNodeID(result, basetypes.KindEvent, "/")
+	if methodID == "" {
+		t.Fatal("expected method node 'exec' not found")
+	}
+	if eventID == "" {
+		t.Fatal("expected event node '/' not found")
+	}
+
+	expectedEventID := basetypes.ToNode{
+		FilePath:   "test.java",
+		Name:       "/",
+		NodeKind:   basetypes.KindEvent,
+		StartLine:  6,
+		StartCol:   0,
+		Language:   basetypes.LanguageJava,
+		IsResolved: true,
+	}.ToNodeID()
+	if eventID != expectedEventID {
+		t.Fatalf("event ID mismatch: want %s, got %s", expectedEventID, eventID)
+	}
+
+	for _, edge := range result.Edges {
+		if edge.Kind == basetypes.EdgeHandlesRoute && edge.From == methodID && edge.To == eventID {
+			return
+		}
+	}
+	t.Fatalf("expected handles_route edge from %s to %s", methodID, eventID)
+}
+
+func findJavaTestNodeID(result *basetypes.ExtractionResult, kind basetypes.NodeKind, name string) string {
+	for _, node := range result.Nodes {
+		if node.Kind == kind && node.Name == name {
+			return node.ID
+		}
+	}
+	return ""
+}
+
 // TestExtractThrows 测试 throws 边提取
 func TestExtractThrows(t *testing.T) {
 	src := []byte(`public class UserService {
@@ -302,4 +359,34 @@ func TestExtractThrows(t *testing.T) {
 	if throwsCount < 1 {
 		t.Error("expected at least one throws edge")
 	}
+}
+
+func TestExtractRuntimeExecReceiverType(t *testing.T) {
+	src := []byte(`public class VulnParent {
+    public String exec(String cmd) {
+        Runtime.getRuntime().exec(cmd);
+        return cmd;
+    }
+}
+`)
+	extractor := NewJavaExtractor()
+	result, err := extractor.Extract("VulnParent.java", src)
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	for _, edge := range result.Edges {
+		if edge.Kind != basetypes.EdgeCalls || edge.Line != 3 {
+			continue
+		}
+		target := basetypes.ParseUnifiedNodeID(edge.To)
+		if target.Method != "exec" {
+			continue
+		}
+		if edge.Meta == nil || edge.Meta[basetypes.MetaReceiverType] != "Runtime" {
+			t.Fatalf("expected Runtime.exec receiver_type=Runtime, got meta=%#v to=%s", edge.Meta, edge.To)
+		}
+		return
+	}
+	t.Fatal("expected Runtime.exec call edge not found")
 }

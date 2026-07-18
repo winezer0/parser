@@ -2,6 +2,8 @@ package sql
 
 import (
 	"testing"
+
+	"github.com/winezer0/parser/basetypes"
 )
 
 func TestExtractTables_BasicSelect(t *testing.T) {
@@ -322,31 +324,41 @@ func TestExtractColumns_JoinSelectReturnsNoColumns(t *testing.T) {
 
 func TestColumnNodeID(t *testing.T) {
 	cases := []struct {
-		dialect, schema, table, column, want string
+		dialect, schema, table, column, wantPkg, wantType, wantQual string
 	}{
-		{"postgres", "public", "users", "email", "col::postgres::public.users.email"},
-		{"", "", "users", "email", "col::generic::users.email"},
+		{"postgres", "public", "users", "email", "postgres", "public.users", "public.users.email"},
+		{"", "", "users", "email", "generic", "users", "users.email"},
 	}
 	for _, c := range cases {
-		if got := ColumnNodeID(c.dialect, c.schema, c.table, c.column); got != c.want {
-			t.Errorf("ColumnNodeID(%q,%q,%q,%q) = %q, want %q",
-				c.dialect, c.schema, c.table, c.column, got, c.want)
+		got := ColumnNodeID(c.dialect, c.schema, c.table, c.column)
+		parsed := basetypes.ParseToNode(got)
+		if parsed.NodeKind != basetypes.KindColumn || parsed.Name != c.column || !parsed.IsResolved {
+			t.Fatalf("ColumnNodeID parsed as %+v", parsed)
+		}
+		if parsed.PkgName != c.wantPkg || parsed.TypeName != c.wantType || parsed.QualName != c.wantQual {
+			t.Errorf("ColumnNodeID fields = pkg:%q type:%q qual:%q, want pkg:%q type:%q qual:%q",
+				parsed.PkgName, parsed.TypeName, parsed.QualName, c.wantPkg, c.wantType, c.wantQual)
 		}
 	}
 }
 
 func TestTableNodeID(t *testing.T) {
 	cases := []struct {
-		dialect, schema, table, want string
+		dialect, schema, table, wantPkg, wantQual string
 	}{
-		{"postgres", "public", "users", "db::postgres::public.users"},
-		{"", "", "users", "db::generic::users"},
-		{"mysql", "", "orders", "db::mysql::orders"},
+		{"postgres", "public", "users", "postgres", "public.users"},
+		{"", "", "users", "generic", "users"},
+		{"mysql", "", "orders", "mysql", "orders"},
 	}
 	for _, c := range cases {
-		if got := TableNodeID(c.dialect, c.schema, c.table); got != c.want {
-			t.Errorf("TableNodeID(%q,%q,%q) = %q, want %q",
-				c.dialect, c.schema, c.table, got, c.want)
+		got := TableNodeID(c.dialect, c.schema, c.table)
+		parsed := basetypes.ParseToNode(got)
+		if parsed.NodeKind != basetypes.KindTable || parsed.Name != c.table || !parsed.IsResolved {
+			t.Fatalf("TableNodeID parsed as %+v", parsed)
+		}
+		if parsed.PkgName != c.wantPkg || parsed.QualName != c.wantQual {
+			t.Errorf("TableNodeID fields = pkg:%q qual:%q, want pkg:%q qual:%q",
+				parsed.PkgName, parsed.QualName, c.wantPkg, c.wantQual)
 		}
 	}
 }

@@ -93,6 +93,7 @@ func walkTestdata(t *testing.T, relDir string) {
 		if xerr != nil {
 			fr.Error = xerr.Error()
 		} else if result != nil {
+			assertUnifiedEdgeEndpoints(t, result, relPath(root, path))
 			for _, n := range result.Nodes {
 				fr.Nodes = append(fr.Nodes, jsonNode{
 					ID:        n.ID,
@@ -178,6 +179,26 @@ func nodeKindSummary2(nodes []jsonNode) string {
 		parts = append(parts, k)
 	}
 	return strings.Join(parts, " ")
+}
+
+func assertUnifiedEdgeEndpoints(t *testing.T, result *basetypes.ExtractionResult, file string) {
+	t.Helper()
+	for _, edge := range result.Edges {
+		if edge == nil {
+			continue
+		}
+		if !isUnifiedEndpoint(edge.From) {
+			t.Fatalf("%s: edge %s has non-unified from endpoint %q", file, edge.Kind, edge.From)
+		}
+		if !isUnifiedEndpoint(edge.To) {
+			t.Fatalf("%s: edge %s has non-unified to endpoint %q", file, edge.Kind, edge.To)
+		}
+	}
+}
+
+func isUnifiedEndpoint(id string) bool {
+	return strings.HasPrefix(id, basetypes.ResolvedNodePrefix) ||
+		strings.HasPrefix(id, basetypes.UnresolvedNodePrefix)
 }
 
 func checkParseResult(result *basetypes.ExtractionResult) string {

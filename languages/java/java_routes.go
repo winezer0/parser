@@ -144,6 +144,51 @@ func (h *JavaHandler) emitSpringAnnotationRoute(n *sitter.Node, src []byte, em *
 		}
 		seen[node.ID] = struct{}{}
 		em.AddNodeObj(node)
+		h.emitSpringRouteHandlerEdge(n, src, em, node.ID)
 		return
 	}
+}
+
+func (h *JavaHandler) emitSpringRouteHandlerEdge(routeNode *sitter.Node, src []byte, em *basetypes.NodeEmitter, routeID string) {
+	methodNode := findSpringRouteMethod(routeNode)
+	if methodNode == nil || routeID == "" {
+		return
+	}
+	methodID := findEmittedJavaMethodID(methodNode, src, em)
+	if methodID == "" {
+		return
+	}
+	line := int(routeNode.StartPoint().Row) + 1
+	toNode := basetypes.ToNode{ID: routeID, IsResolved: true}
+	em.AddEdge(methodID, toNode, basetypes.EdgeHandlesRoute, line)
+}
+
+func findSpringRouteMethod(routeNode *sitter.Node) *sitter.Node {
+	if routeNode == nil {
+		return nil
+	}
+	for p := routeNode.Parent(); p != nil; p = p.Parent() {
+		switch p.Type() {
+		case "method_declaration":
+			return p
+		case "class_declaration", "interface_declaration", "enum_declaration":
+			return nil
+		}
+	}
+	return nil
+}
+
+func findEmittedJavaMethodID(methodNode *sitter.Node, src []byte, em *basetypes.NodeEmitter) string {
+	name := javaIdentifierName(methodNode, src)
+	if name == "" {
+		return ""
+	}
+	startLine := int(methodNode.StartPoint().Row) + 1
+	for _, node := range em.Result.Nodes {
+		if node.Kind == basetypes.KindMethod && node.Name == name &&
+			node.FilePath == em.FilePath && node.StartLine == startLine {
+			return node.ID
+		}
+	}
+	return ""
 }

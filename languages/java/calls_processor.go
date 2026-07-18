@@ -1,8 +1,6 @@
 package java
 
 import (
-	"strings"
-
 	"github.com/winezer0/parser/basetypes"
 	"github.com/winezer0/parser/languages/langutils"
 )
@@ -29,12 +27,8 @@ func (h *JavaHandler) ProcessCalls(src []byte, em *basetypes.NodeEmitter, ctx *b
 		edge := basetypes.MakeEdge(callerID, toNode, basetypes.EdgeCalls, em.FilePath, c.line)
 		edge.Source = basetypes.SourceUnknown
 		if c.isSelector {
-			if recvType, ok := hc.tenv[c.receiver]; ok {
+			if recvType := h.resolveJavaCallReceiverType(c.receiver, hc.tenv, em.Result); recvType != "" {
 				edge.Meta = map[string]any{basetypes.MetaReceiverType: recvType}
-			} else if strings.Contains(c.receiver, ".") || strings.Contains(c.receiver, "(") {
-				if chainType := langutils.ResolveChainType(c.receiver, hc.tenv, em.Result); chainType != "" {
-					edge.Meta = map[string]any{basetypes.MetaReceiverType: chainType}
-				}
 			}
 		}
 		langutils.StampReturnUsage(edge, c.returnUsage)

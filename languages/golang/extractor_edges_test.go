@@ -34,6 +34,26 @@ func main() { fmt.Println("hello") }
 }
 
 // TestExtractField 测试字段提取
+func TestGoImportSource(t *testing.T) {
+	tests := []struct {
+		name       string
+		importPath string
+		want       string
+	}{
+		{name: "stdlib", importPath: "fmt", want: basetypes.SourceStd},
+		{name: "stdlib subpackage", importPath: "net/http", want: basetypes.SourceStd},
+		{name: "third party", importPath: "github.com/acme/sdk", want: basetypes.SourceDep},
+		{name: "workspace internal", importPath: "myapp/internal/user", want: basetypes.SourceImport},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			if got := goImportSource(tt.importPath); got != tt.want {
+				t.Fatalf("goImportSource(%q) = %q, want %q", tt.importPath, got, tt.want)
+			}
+		})
+	}
+}
+
 func TestExtractField(t *testing.T) {
 	src := []byte(`package main
 

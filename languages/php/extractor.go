@@ -1,4 +1,4 @@
-﻿package php
+package php
 
 import (
 	"github.com/winezer0/parser/basetypes"
@@ -104,12 +104,12 @@ func phpCaptureNewExpression(node *sitter.Node, src []byte) phpDeferredCall {
 }
 
 // emitPhpCallEdges 发射 PHP 调用边
-func (h *PhpHandler) emitPhpCallEdges(result *basetypes.ExtractionResult, calls []phpDeferredCall, filePath string) {
-	funcRanges := langutils.BuildFuncRanges(result)
+func (h *PhpHandler) emitPhpCallEdges(em *basetypes.NodeEmitter, calls []phpDeferredCall) {
+	funcRanges := langutils.BuildFuncRanges(em.Result)
 	for _, c := range calls {
 		callerID := langutils.FindEnclosingFunc(funcRanges, c.line)
 		if callerID == "" {
-			callerID = filePath
+			callerID = em.FileID
 		}
 		var toNode basetypes.ToNode
 		switch {
@@ -123,7 +123,7 @@ func (h *PhpHandler) emitPhpCallEdges(result *basetypes.ExtractionResult, calls 
 			toNode = basetypes.ToNode{Name: c.name, Language: basetypes.LanguagePHP, NodeKind: basetypes.KindFunction, IsResolved: false}
 		}
 		toNode.ArgCount = c.argCount
-		edge := basetypes.MakeEdge(callerID, toNode, basetypes.EdgeCalls, filePath, c.line)
-		result.AddEdge(edge)
+		edge := basetypes.MakeEdge(callerID, toNode, basetypes.EdgeCalls, em.FilePath, c.line)
+		em.AddEdgeObj(edge)
 	}
 }

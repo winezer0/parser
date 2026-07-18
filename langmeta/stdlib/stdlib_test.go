@@ -115,6 +115,7 @@ func TestIsGoStdlib(t *testing.T) {
 	}{
 		{"fmt", true},
 		{"net/http", true},
+		{"myapp/internal/user", false},
 		{"github.com/user/repo", false},
 		{"golang.org/x/tools", false},
 		{"", false},

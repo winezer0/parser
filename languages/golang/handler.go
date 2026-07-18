@@ -139,7 +139,7 @@ func (h *GoHandler) emitGoInstantiates(instantiates []goDeferredTypeRef, funcRan
 	for _, r := range instantiates {
 		callerID := langutils.FindEnclosingFunc(funcRanges, r.line)
 		if callerID == "" {
-			callerID = filePath
+			callerID = em.FileID
 		}
 		h.emitInstantiatesEdge(callerID, r.typeName, r.pkg, filePath, r.line, em)
 	}
@@ -150,7 +150,7 @@ func (h *GoHandler) emitGoTypeRefs(typeRefs []goDeferredTypeRef, funcRanges []la
 	for _, r := range typeRefs {
 		callerID := langutils.FindEnclosingFunc(funcRanges, r.line)
 		if callerID == "" {
-			callerID = filePath
+			callerID = em.FileID
 		}
 		h.emitTypeRefEdge(callerID, r.typeName, r.pkg, filePath, r.line, r.kind, em)
 	}
@@ -161,7 +161,7 @@ func (h *GoHandler) emitGoValueSels(valueSels []goDeferredValueSel, funcRanges [
 	for _, v := range valueSels {
 		callerID := langutils.FindEnclosingFunc(funcRanges, v.line)
 		if callerID == "" {
-			callerID = filePath
+			callerID = em.FileID
 		}
 		meta := map[string]any{}
 		if recvType := resolveReceiverTypeWithParams(v.receiver, tenv, paramsByFunc, callerID); recvType != "" {
@@ -179,7 +179,7 @@ func (h *GoHandler) emitGoValueIdents(valueIdents []goDeferredValueIdent, funcRa
 		}
 		callerID := langutils.FindEnclosingFunc(funcRanges, v.line)
 		if callerID == "" {
-			callerID = filePath
+			callerID = em.FileID
 		}
 		toNode := basetypes.ToNode{NodeKind: basetypes.KindType, Name: v.name, Language: basetypes.LanguageGo, IsResolved: false}
 		for _, n := range em.Result.Nodes {
@@ -199,7 +199,7 @@ func (h *GoHandler) emitGoWrites(writes []goDeferredValueSel, funcRanges []langu
 	for _, w := range writes {
 		callerID := langutils.FindEnclosingFunc(funcRanges, w.line)
 		if callerID == "" {
-			callerID = filePath
+			callerID = em.FileID
 		}
 		meta := map[string]any{}
 		if recvType := resolveReceiverTypeWithParams(w.receiver, tenv, paramsByFunc, callerID); recvType != "" {
@@ -217,6 +217,7 @@ func (h *GoHandler) emitGoFuncDataflows(result *basetypes.ExtractionResult, src 
 	filePath := em.FilePath
 	root := em.Root
 	topLevelFuncs := make(map[string]struct{})
+	paramIDsByFunc := buildGoParamIDsByFunc(result, filePath)
 	for _, n := range result.Nodes {
 		if n.Kind == basetypes.KindFunction && n.FilePath == filePath {
 			topLevelFuncs[n.Name] = struct{}{}
@@ -233,10 +234,10 @@ func (h *GoHandler) emitGoFuncDataflows(result *basetypes.ExtractionResult, src 
 		if body == nil {
 			continue
 		}
-		paramsByName := make(map[string]string)
+		paramsByName := make(map[string][]string)
 		if paramNames, ok := paramNamesByFunc[n.ID]; ok {
 			for name := range paramNames {
-				paramsByName[name] = ""
+				paramsByName[name] = paramIDsByFunc[n.ID][name]
 			}
 		}
 		h.emitGoDataflow(n.ID, n.StartLine, body, paramsByName, imports, topLevelFuncs, src, em)

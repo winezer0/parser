@@ -3,10 +3,12 @@ package sql
 import (
 	"sort"
 	"strings"
+
+	"github.com/winezer0/parser/basetypes"
 )
 
 // TableNodeID 生成表引用的标准唯一标识ID。
-// 使用 `db::` 作为前缀，让表的命名空间相互区分。
+// 使用 ToNode 统一格式，让表的命名空间与其他节点 ID 保持一致。
 //
 // dialect 为 SQL 方言标识，如 postgres、mysql、sqlite、generic。
 // 将方言纳入ID，可在同一关系图中区分不同数据库里的同名表；
@@ -15,11 +17,13 @@ func TableNodeID(dialect, schema, table string) string {
 	if dialect == "" {
 		dialect = "generic"
 	}
-	prefix := "db::" + dialect + "::"
-	if schema == "" {
-		return prefix + table
-	}
-	return prefix + schema + "." + table
+	return basetypes.ToNode{
+		NodeKind:   basetypes.KindTable,
+		Name:       table,
+		QualName:   sqlQualifiedName(schema, table),
+		PkgName:    dialect,
+		IsResolved: true,
+	}.ToNodeID()
 }
 
 // ColumnNodeID 生成字段的标准唯一标识 ID。
@@ -27,11 +31,25 @@ func ColumnNodeID(dialect, schema, table, column string) string {
 	if dialect == "" {
 		dialect = "generic"
 	}
-	prefix := "col::" + dialect + "::"
-	if schema == "" {
-		return prefix + table + "." + column
+	tableName := sqlQualifiedName(schema, table)
+	return basetypes.ToNode{
+		NodeKind:   basetypes.KindColumn,
+		Name:       column,
+		QualName:   sqlQualifiedName(tableName, column),
+		PkgName:    dialect,
+		TypeName:   tableName,
+		IsResolved: true,
+	}.ToNodeID()
+}
+
+func sqlQualifiedName(parts ...string) string {
+	out := make([]string, 0, len(parts))
+	for _, part := range parts {
+		if part != "" {
+			out = append(out, part)
+		}
 	}
-	return prefix + schema + "." + table + "." + column
+	return strings.Join(out, ".")
 }
 
 // ExtractTables 遍历 SQL 语句，返回去重后的表引用集合。
