@@ -21,11 +21,16 @@ type jsonNode struct {
 }
 
 type jsonEdge struct {
-	From string         `json:"from"`
-	To   string         `json:"to"`
-	Kind string         `json:"kind"`
-	Line int            `json:"line"`
-	Meta map[string]any `json:"meta,omitempty"`
+	From     string         `json:"from"`
+	To       string         `json:"to"`
+	Kind     string         `json:"kind"`
+	Source   string         `json:"source,omitempty"`
+	Origin   string         `json:"origin,omitempty"`
+	Tier     string         `json:"tier,omitempty"`
+	Alias    string         `json:"alias,omitempty"`
+	ArgCount *int           `json:"arg_count,omitempty"`
+	Line     int            `json:"line"`
+	Meta     map[string]any `json:"meta,omitempty"`
 }
 
 type jsonFileResult struct {
@@ -94,6 +99,10 @@ func walkTestdata(t *testing.T, relDir string) {
 			fr.Error = xerr.Error()
 		} else if result != nil {
 			assertUnifiedEdgeEndpoints(t, result, relPath(root, path))
+			assertNoDuplicateEdges(t, result, relPath(root, path))
+			assertNoEmptyUnresolvedKinds(t, result, relPath(root, path))
+			assertResolverOwnership(t, result, relPath(root, path))
+			assertImportSourceSemantics(t, result, relPath(root, path))
 			for _, n := range result.Nodes {
 				fr.Nodes = append(fr.Nodes, jsonNode{
 					ID:        n.ID,
@@ -106,11 +115,16 @@ func walkTestdata(t *testing.T, relDir string) {
 			}
 			for _, e := range result.Edges {
 				fr.Edges = append(fr.Edges, jsonEdge{
-					From: e.From,
-					To:   e.To,
-					Kind: string(e.Kind),
-					Line: e.Line,
-					Meta: e.Meta,
+					From:     e.From,
+					To:       e.To,
+					Kind:     string(e.Kind),
+					Source:   e.Source,
+					Origin:   e.Origin,
+					Tier:     e.Tier,
+					Alias:    e.Alias,
+					ArgCount: e.ArgCount,
+					Line:     e.Line,
+					Meta:     e.Meta,
 				})
 			}
 			if issue := checkParseResult(result); issue != "" {
@@ -209,6 +223,101 @@ func isUnifiedEndpoint(id string) bool {
 
 func hasNestedUnresolvedEndpoint(id string) bool {
 	return strings.Count(id, basetypes.UnresolvedNodePrefix) > 1
+}
+
+func assertNoEmptyUnresolvedKinds(t *testing.T, result *basetypes.ExtractionResult, file string) {
+	t.Helper()
+	for _, edge := range result.Edges {
+		if edge == nil {
+			continue
+		}
+		assertEndpointKindNotEmpty(t, file, edge.Kind, edge.From)
+		assertEndpointKindNotEmpty(t, file, edge.Kind, edge.To)
+	}
+}
+
+func assertEndpointKindNotEmpty(t *testing.T, file string, kind basetypes.EdgeKind, id string) {
+	t.Helper()
+	if !basetypes.IsUnresolvedTarget(id) {
+		return
+	}
+	tn := basetypes.ParseToNode(id)
+	if tn.NodeKind == "" {
+		t.Fatalf("%s: edge %s has empty unresolved endpoint kind %q", file, kind, id)
+	}
+}
+
+func assertResolverOwnership(t *testing.T, result *basetypes.ExtractionResult, file string) {
+	t.Helper()
+	for _, edge := range result.Edges {
+		if edge == nil || !edgeHasResolverOwnedEndpoint(edge) {
+			continue
+		}
+		if edge.Meta == nil {
+			t.Fatalf("%s: unresolved edge %s missing resolver meta", file, edge.Kind)
+		}
+		if edge.Meta[basetypes.MetaResolverScope] != basetypes.ResolverScopeCodeIndex {
+			t.Fatalf("%s: unresolved edge %s resolver scope = %v", file, edge.Kind, edge.Meta[basetypes.MetaResolverScope])
+		}
+	}
+}
+
+func edgeHasResolverOwnedEndpoint(edge *basetypes.Edge) bool {
+	return endpointIsResolverOwned(edge.From) || endpointIsResolverOwned(edge.To)
+}
+
+func endpointIsResolverOwned(id string) bool {
+	if !basetypes.IsUnresolvedTarget(id) {
+		return false
+	}
+	switch basetypes.ParseToNode(id).NodeKind {
+	case basetypes.KindFunction, basetypes.KindMethod, basetypes.KindType,
+		basetypes.KindInterface, basetypes.KindField, basetypes.KindImport:
+		return true
+	}
+	return false
+}
+
+func assertNoDuplicateEdges(t *testing.T, result *basetypes.ExtractionResult, file string) {
+	t.Helper()
+	seen := map[string]bool{}
+	for _, edge := range result.Edges {
+		key := basetypes.StableEdgeSignature(edge)
+		if seen[key] {
+			t.Fatalf("%s: duplicate edge %s from %q to %q at line %d", file, edge.Kind, edge.From, edge.To, edge.Line)
+		}
+		seen[key] = true
+	}
+}
+
+func assertImportSourceSemantics(t *testing.T, result *basetypes.ExtractionResult, file string) {
+	t.Helper()
+	for _, edge := range result.Edges {
+		if edge == nil || edge.Kind != basetypes.EdgeImports {
+			continue
+		}
+		if edge.Source == "" {
+			t.Fatalf("%s: import edge missing source: from=%q to=%q", file, edge.From, edge.To)
+		}
+		if basetypes.NormalizeImportSource(edge.Source) != edge.Source {
+			t.Fatalf("%s: import edge has invalid source %q", file, edge.Source)
+		}
+		if edge.Origin == "" {
+			t.Fatalf("%s: import edge missing origin: from=%q to=%q", file, edge.From, edge.To)
+		}
+	}
+	for _, node := range result.Nodes {
+		if node == nil || node.Kind != basetypes.KindImport || node.Meta == nil {
+			continue
+		}
+		source, _ := node.Meta[basetypes.MetaSource].(string)
+		if source == "" {
+			t.Fatalf("%s: import node %q missing meta source", file, node.Name)
+		}
+		if basetypes.NormalizeImportSource(source) != source {
+			t.Fatalf("%s: import node %q has invalid meta source %q", file, node.Name, source)
+		}
+	}
 }
 
 func checkParseResult(result *basetypes.ExtractionResult) string {

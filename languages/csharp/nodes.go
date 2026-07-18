@@ -1,4 +1,4 @@
-﻿package csharp
+package csharp
 
 import (
 	"strings"
@@ -232,7 +232,7 @@ func (h *CSharpHandler) emitUsing(m prequery.QueryResult, em *basetypes.NodeEmit
 		aliases[info.alias] = resolveCSharpTypeReference(info.path, nil)
 	}
 	line := def.StartLine + 1
-	meta := map[string]any{basetypes.MetaPath: info.path, basetypes.MetaIsExternal: info.isExternal}
+	meta := basetypes.ApplyImportSourceMeta(map[string]any{basetypes.MetaPath: info.path}, info.source)
 	if info.alias != "" {
 		meta[basetypes.MetaAlias] = info.alias
 	}
@@ -251,7 +251,7 @@ func (h *CSharpHandler) emitUsing(m prequery.QueryResult, em *basetypes.NodeEmit
 	em.AddEdge(em.FileID, basetypes.ToNode{ID: node.ID, IsResolved: true}, basetypes.EdgeContains, line)
 	toNode := buildCSharpImportToNode(info)
 	edge := basetypes.MakeEdge(em.FileID, toNode, basetypes.EdgeImports, em.FilePath, line)
-	edge.Source = basetypes.SourceImport
+	edge.Source = info.source
 	if info.alias != "" {
 		edge.Alias = info.alias
 	}

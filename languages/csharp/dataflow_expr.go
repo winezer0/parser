@@ -1,4 +1,4 @@
-﻿package csharp
+package csharp
 
 import (
 	"strings"
@@ -93,11 +93,11 @@ func (w *csFlowWalker) exprSources(node *sitter.Node) []string {
 		}
 		return dedupeStrings(sources)
 	case "integer_literal", "real_literal", "string_literal", "character_literal":
-		return []string{basetypes.ToNode{Name: strings.TrimSpace(node.Content(w.src)), IsResolved: false}.ToNodeID()}
+		return []string{basetypes.LiteralToNodeID(strings.TrimSpace(node.Content(w.src)), basetypes.LanguageCSharp)}
 	case "boolean_literal":
-		return []string{basetypes.ToNode{Name: strings.TrimSpace(node.Content(w.src)), IsResolved: false}.ToNodeID()}
+		return []string{basetypes.LiteralToNodeID(strings.TrimSpace(node.Content(w.src)), basetypes.LanguageCSharp)}
 	case "null_literal":
-		return []string{basetypes.ToNode{Name: "null", IsResolved: false}.ToNodeID()}
+		return []string{basetypes.LiteralToNodeID("null", basetypes.LanguageCSharp)}
 	case "predefined_type":
 		return nil
 	}

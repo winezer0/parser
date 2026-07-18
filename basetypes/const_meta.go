@@ -41,6 +41,8 @@ const (
 	MetaEventKind      = "event_kind"       // 事件种类（C# event）
 	MetaFabricProps    = "fabric_props"     // Fabric 属性映射
 	MetaChainType      = "chain_type"       // 链式调用类型传播路径
+	MetaResolverScope  = "resolver_scope"   // ???????????????
+	MetaResolverReason = "resolver_reason"  // ?????????????????
 
 	// 跨语言通用布尔标记
 	MetaIsClosure     = "is_closure"     // 标记闭包/匿名函数节点
@@ -77,7 +79,7 @@ const (
 	MetaLevel    = "level"    // 日志级别
 
 	MetaTypeName = "type_name" // 类信息
-	
+
 	// 调用/参数相关
 	MetaArgIndex    = "arg_index"    // 实参索引
 	MetaArgPosition = "arg_position" // 实参位置
@@ -212,13 +214,13 @@ const (
 	MetaFabricNative    = "fabric_native"    // Fabric原生标记
 
 	// 契约/路由规范
-	MetaContractID  = "contract_id"  // 规范化契约标识（http::GET::/api/users/{p1}）
-	MetaPathParams  = "path_params"  // 路径参数名列表
-	MetaShape       = "shape"        // 类型字段级结构（Shape 结构体）
-	MetaJSONTag     = "json_tag"     // JSON序列化标签
-	MetaWireName    = "wire_name"    // 序列化名称
-	MetaIsRequired  = "is_required"  // 字段是否必须
-	MetaIsRepeated  = "is_repeated"  // 字段是否为数组/切片
+	MetaContractID   = "contract_id"   // 规范化契约标识（http::GET::/api/users/{p1}）
+	MetaPathParams   = "path_params"   // 路径参数名列表
+	MetaShape        = "shape"         // 类型字段级结构（Shape 结构体）
+	MetaJSONTag      = "json_tag"      // JSON序列化标签
+	MetaWireName     = "wire_name"     // 序列化名称
+	MetaIsRequired   = "is_required"   // 字段是否必须
+	MetaIsRepeated   = "is_repeated"   // 字段是否为数组/切片
 	MetaFieldComment = "field_comment" // 字段级注释
 
 	// 语义分类：标记数据流边的业务语义
@@ -230,4 +232,11 @@ const (
 	// 其他
 	MetaSourceAttr = "source_attr"     // 来源属性
 	MetaNativeLang = "native_language" // React Native方法名
+)
+
+const (
+	// ResolverScopeCodeIndex ????????????? codeindex/resolver ??????
+	ResolverScopeCodeIndex = "codeindex"
+	// ResolverReasonCrossFileOrDynamic ?? parser ??????????????????
+	ResolverReasonCrossFileOrDynamic = "cross_file_or_dynamic"
 )

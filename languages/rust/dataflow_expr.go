@@ -33,15 +33,15 @@ func (w *rsFlowWalker) exprSources(node *sitter.Node) []string {
 	case "scoped_type_identifier":
 		return w.exprSourcesNamed(node)
 	case "integer_literal", "float_literal":
-		return []string{basetypes.ToNode{Name: strings.TrimSpace(node.Content(w.src)), IsResolved: false}.ToNodeID()}
+		return []string{basetypes.LiteralToNodeID(strings.TrimSpace(node.Content(w.src)), basetypes.LanguageRust)}
 	case "string_literal":
 		text := node.Content(w.src)
-		return []string{basetypes.ToNode{Name: text, IsResolved: false}.ToNodeID()}
+		return []string{basetypes.LiteralToNodeID(text, basetypes.LanguageRust)}
 	case "boolean_literal":
 		text := strings.TrimSpace(node.Content(w.src))
-		return []string{basetypes.ToNode{Name: text, IsResolved: false}.ToNodeID()}
+		return []string{basetypes.LiteralToNodeID(text, basetypes.LanguageRust)}
 	case "char_literal":
-		return []string{basetypes.ToNode{Name: strings.TrimSpace(node.Content(w.src)), IsResolved: false}.ToNodeID()}
+		return []string{basetypes.LiteralToNodeID(strings.TrimSpace(node.Content(w.src)), basetypes.LanguageRust)}
 	case "parenthesized_expression":
 		if node.NamedChildCount() > 0 {
 			return w.exprSources(node.NamedChild(0))

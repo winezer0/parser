@@ -1,4 +1,4 @@
-﻿package javascript
+package javascript
 
 import (
 	"strings"
@@ -140,12 +140,13 @@ func (h *JSHandler) emitImport(m prequery.QueryResult, em *basetypes.NodeEmitter
 	}
 	path := strings.Trim(pathCap.Text, "\"'`")
 	line := pathCap.StartLine + 1
+	importSource := jsImportSource(path)
 	bindings := jsImportBindings(m.Captures["import.def"].Node, src)
 	primaryAlias := ""
 	if len(bindings) > 0 {
 		primaryAlias = bindings[0].Alias
 	}
-	meta := map[string]any{basetypes.MetaPath: path, basetypes.MetaIsExternal: !strings.HasPrefix(path, ".")}
+	meta := basetypes.ApplyImportSourceMeta(map[string]any{basetypes.MetaPath: path}, importSource)
 	if primaryAlias != "" {
 		meta["alias"] = primaryAlias
 	}
@@ -183,6 +184,7 @@ func (h *JSHandler) emitImport(m prequery.QueryResult, em *basetypes.NodeEmitter
 		}
 		bindingImportToNode := basetypes.ToNode{NodeKind: basetypes.KindImport, PkgName: path, Name: binding.ImportedName, ImportType: basetypes.ImportTypeModule, Language: basetypes.LanguageJavaScript, IsResolved: false, Alias: binding.Alias}
 		bindingEdge := basetypes.MakeEdge(em.FileID, bindingImportToNode, basetypes.EdgeImports, em.FilePath, line)
+		bindingEdge.Source = importSource
 		bindingEdge.Alias = binding.Alias
 		em.AddEdgeObj(bindingEdge)
 	}
@@ -195,6 +197,7 @@ func (h *JSHandler) emitDynamicImport(m prequery.QueryResult, em *basetypes.Node
 	}
 	path := strings.Trim(pathCap.Text, "\"'`")
 	line := pathCap.StartLine + 1
+	importSource := jsImportSource(path)
 	importNodeID := basetypes.ToNode{
 		FilePath:   em.FilePath,
 		Name:       path,
@@ -209,16 +212,14 @@ func (h *JSHandler) emitDynamicImport(m prequery.QueryResult, em *basetypes.Node
 	node := &basetypes.Node{
 		ID: importNodeID, Kind: basetypes.KindImport, Name: path, FilePath: em.FilePath,
 		StartLine: line, StartCol: 0, EndLine: line, EndCol: 0, Language: basetypes.LanguageJavaScript,
-		Meta: map[string]any{
-			basetypes.MetaPath:       path,
-			basetypes.MetaIsExternal: !strings.HasPrefix(path, "."),
-		},
+		Meta: basetypes.ApplyImportSourceMeta(map[string]any{basetypes.MetaPath: path}, importSource),
 	}
 	em.AddNodeObj(node)
 	em.AddEdge(em.FileID, basetypes.ToNode{ID: importNodeID, IsResolved: true}, basetypes.EdgeContains, line)
 
 	toNode := basetypes.ToNode{NodeKind: basetypes.KindImport, PkgName: path, Name: path, ImportType: basetypes.ImportTypeModule, Language: basetypes.LanguageJavaScript, IsResolved: false}
 	edge := basetypes.MakeEdge(em.FileID, toNode, basetypes.EdgeImports, em.FilePath, line)
+	edge.Source = importSource
 	em.AddEdgeObj(edge)
 }
 
@@ -229,6 +230,7 @@ func (h *JSHandler) emitReExport(m prequery.QueryResult, em *basetypes.NodeEmitt
 	}
 	path := strings.Trim(pathCap.Text, "\"'`")
 	line := pathCap.StartLine + 1
+	importSource := jsImportSource(path)
 	reexportNodeID := basetypes.ToNode{
 		FilePath:   em.FilePath,
 		Name:       path,
@@ -243,16 +245,17 @@ func (h *JSHandler) emitReExport(m prequery.QueryResult, em *basetypes.NodeEmitt
 	node := &basetypes.Node{
 		ID: reexportNodeID, Kind: basetypes.KindImport, Name: path, FilePath: em.FilePath,
 		StartLine: line, StartCol: 0, EndLine: line, EndCol: 0, Language: basetypes.LanguageJavaScript,
-		Meta: map[string]any{
+		Meta: basetypes.ApplyImportSourceMeta(map[string]any{
 			basetypes.MetaPath:       path,
-			basetypes.MetaIsExternal: !strings.HasPrefix(path, "."),
 			basetypes.MetaIsReexport: true,
-		},
+		}, importSource),
 	}
 	em.AddNodeObj(node)
 	em.AddEdge(em.FileID, basetypes.ToNode{ID: reexportNodeID, IsResolved: true}, basetypes.EdgeContains, line)
 	toNode := basetypes.ToNode{NodeKind: basetypes.KindImport, PkgName: path, Name: path, ImportType: basetypes.ImportTypeModule, Language: basetypes.LanguageJavaScript, IsResolved: false}
-	em.AddEdgeObj(basetypes.MakeEdge(em.FileID, toNode, basetypes.EdgeImports, em.FilePath, line))
+	importEdge := basetypes.MakeEdge(em.FileID, toNode, basetypes.EdgeImports, em.FilePath, line)
+	importEdge.Source = importSource
+	em.AddEdgeObj(importEdge)
 }
 
 func (h *JSHandler) emitRequire(m prequery.QueryResult, em *basetypes.NodeEmitter, src []byte) {
@@ -262,8 +265,9 @@ func (h *JSHandler) emitRequire(m prequery.QueryResult, em *basetypes.NodeEmitte
 	}
 	path := strings.Trim(reqCap.Text, "\"'`")
 	line := reqCap.StartLine + 1
+	importSource := jsImportSource(path)
 	alias := jsRequireAlias(m.Captures["req.def"].Node, src)
-	meta := map[string]any{basetypes.MetaPath: path, basetypes.MetaIsExternal: !strings.HasPrefix(path, ".")}
+	meta := basetypes.ApplyImportSourceMeta(map[string]any{basetypes.MetaPath: path}, importSource)
 	if alias != "" {
 		meta["alias"] = alias
 	}
@@ -286,6 +290,14 @@ func (h *JSHandler) emitRequire(m prequery.QueryResult, em *basetypes.NodeEmitte
 	em.AddEdge(em.FileID, basetypes.ToNode{ID: importNodeID, IsResolved: true}, basetypes.EdgeContains, line)
 	importToNode := basetypes.ToNode{NodeKind: basetypes.KindImport, PkgName: path, Name: path, ImportType: basetypes.ImportTypeModule, Language: basetypes.LanguageJavaScript, IsResolved: false, Alias: alias}
 	importEdge := basetypes.MakeEdge(em.FileID, importToNode, basetypes.EdgeImports, em.FilePath, line)
+	importEdge.Source = importSource
 	importEdge.Alias = alias
 	em.AddEdgeObj(importEdge)
+}
+
+func jsImportSource(path string) string {
+	if strings.HasPrefix(path, ".") || strings.HasPrefix(path, "/") {
+		return basetypes.SourceLocal
+	}
+	return basetypes.SourceDep
 }

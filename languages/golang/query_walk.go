@@ -54,7 +54,7 @@ func (h *GoHandler) walkGoQuery(q *prequery.PreparedQuery, src []byte, em *baset
 			h.emitGoSelectorCall(m, em.FilePath, src, imports, wfAlias, tenv, state)
 
 		case m.Captures["var.def"] != nil:
-			h.emitVar(m, em, tenv)
+			h.emitVar(m, em, tenv, src)
 
 		case m.Captures["const.def"] != nil:
 			h.emitConst(m, em, src)

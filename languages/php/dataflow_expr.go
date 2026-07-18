@@ -41,14 +41,14 @@ func (w *phpFlowWalker) exprSources(node *sitter.Node) []string {
 			return []string{basetypes.ToNode{NodeKind: basetypes.KindType, Name: name, TypeName: name, IsResolved: false}.ToNodeID()}
 		}
 	case "integer", "float":
-		return []string{basetypes.ToNode{Name: strings.TrimSpace(node.Content(w.src)), IsResolved: false}.ToNodeID()}
+		return []string{basetypes.LiteralToNodeID(strings.TrimSpace(node.Content(w.src)), basetypes.LanguagePHP)}
 	case "string":
 		text := node.Content(w.src)
-		return []string{basetypes.ToNode{Name: text, IsResolved: false}.ToNodeID()}
+		return []string{basetypes.LiteralToNodeID(text, basetypes.LanguagePHP)}
 	case "boolean":
-		return []string{basetypes.ToNode{Name: strings.TrimSpace(node.Content(w.src)), IsResolved: false}.ToNodeID()}
+		return []string{basetypes.LiteralToNodeID(strings.TrimSpace(node.Content(w.src)), basetypes.LanguagePHP)}
 	case "null":
-		return []string{basetypes.ToNode{Name: "null", IsResolved: false}.ToNodeID()}
+		return []string{basetypes.LiteralToNodeID("null", basetypes.LanguagePHP)}
 	case "parenthesized_expression":
 		if node.NamedChildCount() > 0 {
 			return w.exprSources(node.NamedChild(0))

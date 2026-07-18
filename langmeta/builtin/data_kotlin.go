@@ -7,6 +7,9 @@ func init() {
 		"Runtime.exec":         BuiltinFunc,
 		"Runtime.getRuntime":   BuiltinFunc,
 		"ProcessBuilder.start": BuiltinFunc,
+		"String.equals":        BuiltinFunc,
+		"*.isNotEmpty":         BuiltinMethod,
+		"String.isNotEmpty":    BuiltinMethod,
 		"String":               BuiltinType,
 		"Int":                  BuiltinType,
 		"Long":                 BuiltinType,
@@ -22,5 +25,6 @@ func init() {
 		"null":                 BuiltinConst,
 		"true":                 BuiltinConst,
 		"false":                BuiltinConst,
+		"Array<String>":        BuiltinType,
 	})
 }

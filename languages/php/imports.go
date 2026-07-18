@@ -1,4 +1,4 @@
-﻿package php
+package php
 
 import (
 	"strings"
@@ -70,7 +70,8 @@ func (h *PhpHandler) emitPHPImport(filePath string, fileNode *basetypes.Node, re
 	if alias != "" {
 		displayName = alias
 	}
-	meta := map[string]any{basetypes.MetaPath: fullPath, basetypes.MetaIsExternal: true, basetypes.MetaImportType: importType}
+	importSource := basetypes.SourceImport
+	meta := basetypes.ApplyImportSourceMeta(map[string]any{basetypes.MetaPath: fullPath, basetypes.MetaImportType: importType}, importSource)
 	if alias != "" {
 		meta["alias"] = alias
 	}
@@ -90,6 +91,7 @@ func (h *PhpHandler) emitPHPImport(filePath string, fileNode *basetypes.Node, re
 	result.AddEdge(edge)
 	importToNode := basetypes.ToNode{NodeKind: basetypes.KindImport, PkgName: fullPath, Name: importedName, ImportType: importType, Language: basetypes.LanguagePHP, IsResolved: false, Alias: alias}
 	importEdge := basetypes.MakeEdge(fileNode.ID, importToNode, basetypes.EdgeImports, filePath, line)
+	importEdge.Source = importSource
 	importEdge.Alias = alias
 	result.AddEdge(importEdge)
 }
@@ -132,6 +134,7 @@ func (h *PhpHandler) extractRequireInclude(node *sitter.Node, src []byte, em *ba
 		return
 	}
 	line := int(node.StartPoint().Row) + 1
+	importSource := phpIncludeSource(path)
 	importNode := &basetypes.Node{
 		Kind:      basetypes.KindImport,
 		Name:      path,
@@ -139,7 +142,7 @@ func (h *PhpHandler) extractRequireInclude(node *sitter.Node, src []byte, em *ba
 		StartLine: line,
 		EndLine:   line,
 		Language:  basetypes.LanguagePHP,
-		Meta:      map[string]any{basetypes.MetaPath: path, basetypes.MetaIsExternal: !strings.HasPrefix(path, ".")},
+		Meta:      basetypes.ApplyImportSourceMeta(map[string]any{basetypes.MetaPath: path}, importSource),
 	}
 	importNode.InitID()
 	em.AddNodeObj(importNode)
@@ -149,7 +152,7 @@ func (h *PhpHandler) extractRequireInclude(node *sitter.Node, src []byte, em *ba
 	importsEdge := &basetypes.Edge{
 		//TODO "include" 字符串硬编码修改
 		From: em.FileID, To: basetypes.ToNode{NodeKind: basetypes.KindImport, PkgName: path, Name: basetypes.LanguagePHP, ImportType: "include", IsResolved: true}.ToNodeID(),
-		Kind: basetypes.EdgeImports, SourceFile: em.FilePath, Line: line,
+		Kind: basetypes.EdgeImports, Source: importSource, SourceFile: em.FilePath, Line: line,
 	}
 	em.AddEdgeObj(importsEdge)
 }
@@ -165,4 +168,11 @@ func phpExtractStringContent(node *sitter.Node, src []byte) string {
 		}
 	}
 	return ""
+}
+
+func phpIncludeSource(path string) string {
+	if strings.HasPrefix(path, ".") || strings.HasPrefix(path, "/") {
+		return basetypes.SourceLocal
+	}
+	return basetypes.SourceImport
 }

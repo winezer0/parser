@@ -55,6 +55,10 @@ func inferTypeFromGoExpr(node *sitter.Node, src []byte) string {
 		return ""
 	}
 	switch node.Type() {
+	case "expression_list":
+		if node.NamedChildCount() == 1 {
+			return inferTypeFromGoExpr(node.NamedChild(0), src)
+		}
 	case "composite_literal":
 		return compositeLiteralType(node, src)
 	case "unary_expression":

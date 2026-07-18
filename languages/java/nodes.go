@@ -278,6 +278,7 @@ func (h *JavaHandler) emitImport(m prequery.QueryResult, em *basetypes.NodeEmitt
 	}
 	importPath := strings.ReplaceAll(pathCap.Text, ".", "/")
 	line := pathCap.StartLine + 1
+	importSource := javaImportSource(pathCap.Text)
 	importID := basetypes.ToNode{
 		FilePath:   em.FilePath,
 		Name:       importPath,
@@ -293,7 +294,7 @@ func (h *JavaHandler) emitImport(m prequery.QueryResult, em *basetypes.NodeEmitt
 	node := &basetypes.Node{
 		ID: importID, Kind: basetypes.KindImport, Name: importPath,
 		FilePath: em.FilePath, StartLine: line, EndLine: line, Language: basetypes.LanguageJava,
-		Meta: map[string]any{basetypes.MetaPath: importPath, basetypes.MetaIsExternal: true},
+		Meta: basetypes.ApplyImportSourceMeta(map[string]any{basetypes.MetaPath: importPath}, importSource),
 	}
 	em.AddNodeObj(node)
 
@@ -304,7 +305,7 @@ func (h *JavaHandler) emitImport(m prequery.QueryResult, em *basetypes.NodeEmitt
 	toNode := basetypes.ToNode{NodeKind: basetypes.KindImport, PkgName: importPath, Name: "", ImportType: basetypes.ImportTypePackage, IsResolved: true}
 	toNode.PkgName = importPath
 	edgeImport := basetypes.MakeEdge(em.FileID, toNode, basetypes.EdgeImports, em.FilePath, line)
-	edgeImport.Source = basetypes.SourceImport
+	edgeImport.Source = importSource
 	em.AddEdgeObj(edgeImport)
 }
 
@@ -406,4 +407,11 @@ func (h *JavaHandler) emitEnum(m prequery.QueryResult, em *basetypes.NodeEmitter
 	}
 	id := em.AddNodeAndDefines(basetypes.KindType, name, def.StartLine+1, def.StartCol, def.EndLine+1, def.EndCol, "", meta, nil)
 	h.emitJavaAnnotationEdges(javaCollectAnnotations(def.Node, src), id, em.FilePath, em.Result, annotationSeen)
+}
+
+func javaImportSource(path string) string {
+	if strings.HasPrefix(path, "java.") || strings.HasPrefix(path, "javax.") {
+		return basetypes.SourceStd
+	}
+	return basetypes.SourceImport
 }

@@ -14,6 +14,7 @@ type csharpUsingInfo struct {
 	importedName string
 	alias        string
 	isExternal   bool
+	source       string
 }
 
 func parseCSharpUsing(nodeText string) csharpUsingInfo {
@@ -24,7 +25,7 @@ func parseCSharpUsing(nodeText string) csharpUsingInfo {
 	if text == "" {
 		return csharpUsingInfo{}
 	}
-	info := csharpUsingInfo{isExternal: true}
+	info := csharpUsingInfo{source: basetypes.SourceImport}
 	if idx := strings.Index(text, "="); idx >= 0 {
 		info.alias = strings.TrimSpace(text[:idx])
 		info.path = strings.TrimSpace(text[idx+1:])
@@ -40,8 +41,9 @@ func parseCSharpUsing(nodeText string) csharpUsingInfo {
 		info.displayName = info.alias
 	}
 	if strings.HasPrefix(info.path, "System") || strings.HasPrefix(info.path, "Microsoft") {
-		info.isExternal = false
+		info.source = basetypes.SourceStd
 	}
+	info.isExternal = basetypes.IsExternalSource(info.source)
 	return info
 }
 

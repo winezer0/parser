@@ -1,4 +1,4 @@
-﻿# Implementation Notes
+# Implementation Notes
 
 本文件记录实现过程中规范未明确说明而必须做出的决策、需修改的内容、权衡取舍以及其他需要了解的信息。
 
@@ -177,3 +177,26 @@ Go 参数节点原先使用函数声明行号创建，并未写入参数 identif
 - `go test ./testdata-parser -v -count=1 -timeout 15m` 通过。
 - `go test ./...` 通过。
 - `parser/testdata-parser-results` 中非 `NODE::` / `UNRS::` 边端点从 34 降为 0，且未检出 `db::` / `col::`。
+
+## 2026-07-18 import source and edge dedup maintenance
+
+- Reused existing `basetypes.Source*` constants for import source classification; did not introduce `origin_tier` to avoid mixing import source with `Edge.Origin` / `Edge.Tier` confidence provenance.
+- `Edge.Source` is the primary import source field. Import nodes that retain classification write `Meta[basetypes.MetaSource]`. `MetaIsExternal` is derived from `basetypes.IsExternalSource(source)` for compatibility only.
+- For Java/Kotlin/C#/Rust/PHP imports without workspace context, non-stdlib imports use `SourceImport` so codeindex/resolver can complete global ownership later. Go, Python, JS/TS mark parser-deterministic stdlib/dependency/local imports directly.
+- Public edge deduplication is implemented in `ExtractionResult`/pipeline post-processing and keeps the first edge for each stable full edge signature.
+
+## 2026-07-18 UNRS tiered cleanup
+
+- Empty-kind unresolved endpoints (`UNRS::[]`) were caused by literal/value sources and callback/reference candidates that created `ToNode` without `NodeKind`.
+- Literal dataflow sources now use `basetypes.LiteralToNodeID`, which encodes them as `KindConstant` instead of an empty kind.
+- Function-value callback candidates now target `KindFunction`; speculative value-reference candidates target `KindVariable`.
+- Added same-file unique symbol endpoint resolution after local/param binding resolution. It resolves only unique current-file symbols and includes `TypeName` in the key to avoid incorrectly rewriting method calls such as `Runtime.exec` to a same-named local method.
+- Remaining unresolved cross-file/dynamic/import endpoints are marked with `MetaResolverScope=codeindex` and `MetaResolverReason=cross_file_or_dynamic`; unresolved constants are not marked as resolver-owned.
+- Added `script/analyze_unrs.py` for repeatable UNRS distribution analysis.
+
+## 2026-07-18 duplicate edge signature refinement
+
+- Edge deduplication now uses a business semantic signature that excludes `Origin` and `Tier`; duplicate edges differing only by provenance are merged.
+- When duplicates merge, the retained edge upgrades to the highest-ranked `Origin` and highest `Confidence` metadata.
+- `testdata-parser` JSON output now includes `origin`, `tier`, `alias`, and `arg_count` so duplicate analysis does not collapse semantically different import bindings such as default-import aliases.
+

@@ -47,13 +47,13 @@ func (w *javaFlowWalker) javaExprSources(expr *sitter.Node) []string {
 				out = append(out, basetypes.ToNode{NodeKind: basetypes.KindType, Name: typeName, TypeName: typeName, IsResolved: false}.ToNodeID())
 			}
 		case "string_literal":
-			out = append(out, basetypes.ToNode{Name: javaStringLiteralText(n, w.src), IsResolved: false}.ToNodeID())
+			out = append(out, basetypes.LiteralToNodeID(javaStringLiteralText(n, w.src), basetypes.LanguageJava))
 		case "decimal_integer_literal", "decimal_floating_point_literal", "hex_integer_literal", "octal_integer_literal", "binary_integer_literal":
-			out = append(out, basetypes.ToNode{Name: n.Content(w.src), IsResolved: false}.ToNodeID())
+			out = append(out, basetypes.LiteralToNodeID(n.Content(w.src), basetypes.LanguageJava))
 		case "true", "false":
-			out = append(out, basetypes.ToNode{Name: n.Content(w.src), IsResolved: false}.ToNodeID())
+			out = append(out, basetypes.LiteralToNodeID(n.Content(w.src), basetypes.LanguageJava))
 		case "null_literal":
-			out = append(out, basetypes.ToNode{Name: "null", IsResolved: false}.ToNodeID())
+			out = append(out, basetypes.LiteralToNodeID("null", basetypes.LanguageJava))
 		case "parenthesized_expression":
 			inner := n.ChildByFieldName("expression")
 			if inner != nil {

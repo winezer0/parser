@@ -1,4 +1,4 @@
-﻿package basetypes
+package basetypes
 
 // Extractor 代码提取器接口，负责从单个源码文件中解析生成图节点与关联边 注意，只需实现供跨文件关联的项，不要猜测关联文件
 type Extractor interface {
@@ -49,6 +49,14 @@ func (r *ExtractionResult) AddNode(n *Node) {
 func (r *ExtractionResult) AddEdge(e *Edge) {
 	if e == nil {
 		return
+	}
+	NormalizeEdge(e)
+	key := StableEdgeSignature(e)
+	for _, existing := range r.Edges {
+		if StableEdgeSignature(existing) == key {
+			mergeDuplicateEdge(existing, e)
+			return
+		}
 	}
 	r.Edges = append(r.Edges, e)
 }

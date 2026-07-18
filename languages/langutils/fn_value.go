@@ -82,7 +82,7 @@ func EmitFnValueCandidates(result *basetypes.ExtractionResult, cands []FnValueCa
 		if c.FromID == "" || c.Name == "" {
 			continue
 		}
-		toNode := basetypes.ToNode{Name: c.Name, IsResolved: false}
+		toNode := basetypes.ToNode{NodeKind: basetypes.KindFunction, Name: c.Name, IsResolved: false}
 		edge := &basetypes.Edge{
 			From:       c.FromID,
 			To:         toNode.ToNodeID(),

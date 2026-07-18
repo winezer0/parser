@@ -307,7 +307,7 @@ func (h *GoHandler) emitTypeAlias(m prequery.QueryResult, em *basetypes.NodeEmit
 }
 
 // emitVar 发射变量节点
-func (h *GoHandler) emitVar(m prequery.QueryResult, em *basetypes.NodeEmitter, tenv typeEnv) {
+func (h *GoHandler) emitVar(m prequery.QueryResult, em *basetypes.NodeEmitter, tenv typeEnv, src []byte) {
 	nameCap := m.Captures["var.name"]
 	def := m.Captures["var.def"]
 	if nameCap == nil || nameCap.Text == "" || nameCap.Text == "_" {
@@ -327,6 +327,12 @@ func (h *GoHandler) emitVar(m prequery.QueryResult, em *basetypes.NodeEmitter, t
 		From: em.FileID, To: node.ID, Kind: basetypes.EdgeDefines, SourceFile: em.FilePath, Line: def.StartLine + 1,
 	}
 	em.AddEdgeObj(edge)
+	if valueCap, ok := m.Captures["var.value"]; ok && valueCap.Node != nil {
+		if typeName := inferTypeFromGoExpr(valueCap.Node, src); typeName != "" {
+			tenv[name] = typeName
+			return
+		}
+	}
 	if typeCap, ok := m.Captures["var.type"]; ok && typeCap.Text != "" {
 		if typeName := normalizeGoTypeName(typeCap.Text); typeName != "" {
 			tenv[name] = typeName

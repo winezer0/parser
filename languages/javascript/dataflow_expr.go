@@ -1,4 +1,4 @@
-﻿package javascript
+package javascript
 
 import (
 	"github.com/winezer0/parser/basetypes"
@@ -65,13 +65,16 @@ func (w *jsFlowWalker) exprSources(node *sitter.Node) []string {
 			}
 		}
 	case "number":
-		return []string{basetypes.ToNode{Name: node.Content(w.src), IsResolved: false}.ToNodeID()}
+		return []string{basetypes.LiteralToNodeID(node.Content(w.src), basetypes.LanguageJavaScript)}
 	case "string":
-		return []string{basetypes.ToNode{Name: node.Content(w.src), IsResolved: false}.ToNodeID()}
+		return []string{basetypes.LiteralToNodeID(node.Content(w.src), basetypes.LanguageJavaScript)}
 	case "true", "false", "null":
-		return []string{basetypes.ToNode{Name: node.Content(w.src), IsResolved: false}.ToNodeID()}
+		return []string{basetypes.LiteralToNodeID(node.Content(w.src), basetypes.LanguageJavaScript)}
 	case "this":
-		return []string{basetypes.ToNode{Name: w.ownerReceiver, IsResolved: false}.ToNodeID()}
+		if w.ownerReceiver == "" {
+			return nil
+		}
+		return []string{basetypes.ToNode{NodeKind: basetypes.KindVariable, Name: w.ownerReceiver, Language: basetypes.LanguageJavaScript, IsResolved: false}.ToNodeID()}
 	}
 	var sources []string
 	for i := 0; i < int(node.NamedChildCount()); i++ {

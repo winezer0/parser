@@ -23,15 +23,15 @@ func (w *pyFlowWalker) exprSources(node *sitter.Node) []string {
 			return []string{basetypes.ToNode{NodeKind: basetypes.KindFunction, Name: callee, IsResolved: false}.ToNodeID()}
 		}
 	case "integer", "float":
-		return []string{basetypes.ToNode{Name: strings.TrimSpace(node.Content(w.src)), IsResolved: false}.ToNodeID()}
+		return []string{basetypes.LiteralToNodeID(strings.TrimSpace(node.Content(w.src)), basetypes.LanguagePython)}
 	case "string", "concatenated_string":
 		return w.pyStringLiteralSources(node)
 	case "true":
-		return []string{basetypes.ToNode{Name: "true", IsResolved: false}.ToNodeID()}
+		return []string{basetypes.LiteralToNodeID("true", basetypes.LanguagePython)}
 	case "false":
-		return []string{basetypes.ToNode{Name: "false", IsResolved: false}.ToNodeID()}
+		return []string{basetypes.LiteralToNodeID("false", basetypes.LanguagePython)}
 	case "none":
-		return []string{basetypes.ToNode{Name: "none", IsResolved: false}.ToNodeID()}
+		return []string{basetypes.LiteralToNodeID("none", basetypes.LanguagePython)}
 	case "parenthesized_expression":
 		if node.NamedChildCount() > 0 {
 			return w.exprSources(node.NamedChild(0))
@@ -107,7 +107,7 @@ func (w *pyFlowWalker) exprSources(node *sitter.Node) []string {
 
 func (w *pyFlowWalker) pyStringLiteralSources(node *sitter.Node) []string {
 	text := node.Content(w.src)
-	return []string{basetypes.ToNode{Name: text, IsResolved: false}.ToNodeID()}
+	return []string{basetypes.LiteralToNodeID(text, basetypes.LanguagePython)}
 }
 
 func (w *pyFlowWalker) pyCallExprTarget(node *sitter.Node) string {

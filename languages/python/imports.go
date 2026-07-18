@@ -22,10 +22,10 @@ func (h *PyHandler) emitImport(
 	if i := strings.LastIndex(name, "."); i >= 0 {
 		displayName = name[i+1:]
 	}
-	meta := map[string]any{
-		basetypes.MetaPath:       name,
-		basetypes.MetaIsExternal: isExternalPyImport(name),
-	}
+	importSource := pyImportSource(name)
+	meta := basetypes.ApplyImportSourceMeta(map[string]any{
+		basetypes.MetaPath: name,
+	}, importSource)
 	if alias != "" {
 		meta["alias"] = alias
 	}
@@ -47,6 +47,7 @@ func (h *PyHandler) emitImport(
 	em.AddEdgeObj(edge)
 	importToNode := basetypes.ToNode{NodeKind: basetypes.KindImport, PkgName: name, Name: name, ImportType: basetypes.ImportTypeModule, Language: basetypes.LanguagePython, IsResolved: false, Alias: alias}
 	importEdge := basetypes.MakeEdge(em.FileID, importToNode, basetypes.EdgeImports, em.FilePath, line)
+	importEdge.Source = importSource
 	importEdge.Alias = alias
 	em.AddEdgeObj(importEdge)
 	firstSegment := displayName
@@ -118,10 +119,10 @@ func (h *PyHandler) emitImportFrom(
 		primaryAlias = bindings[0].Alias
 	}
 	line := int(moduleCap.StartPoint().Row) + 1
-	meta := map[string]any{
-		basetypes.MetaPath:       module,
-		basetypes.MetaIsExternal: isExternalPyImport(module),
-	}
+	importSource := pyImportSource(module)
+	meta := basetypes.ApplyImportSourceMeta(map[string]any{
+		basetypes.MetaPath: module,
+	}, importSource)
 	if primaryAlias != "" {
 		meta["alias"] = primaryAlias
 	}
@@ -143,10 +144,12 @@ func (h *PyHandler) emitImportFrom(
 	em.AddEdgeObj(containsEdge)
 	moduleToNode := basetypes.ToNode{NodeKind: basetypes.KindImport, PkgName: module, Name: module, ImportType: basetypes.ImportTypeModule, Language: basetypes.LanguagePython, IsResolved: false}
 	edge := basetypes.MakeEdge(em.FileID, moduleToNode, basetypes.EdgeImports, em.FilePath, line)
+	edge.Source = importSource
 	em.AddEdgeObj(edge)
 	for _, binding := range bindings {
 		bindingToNode := basetypes.ToNode{NodeKind: basetypes.KindImport, PkgName: module, Name: binding.ImportedName, ImportType: basetypes.ImportTypeModule, Language: basetypes.LanguagePython, IsResolved: false, Alias: binding.Alias}
 		bindingEdge := basetypes.MakeEdge(em.FileID, bindingToNode, basetypes.EdgeImports, em.FilePath, line)
+		bindingEdge.Source = importSource
 		bindingEdge.Alias = binding.Alias
 		em.AddEdgeObj(bindingEdge)
 	}
@@ -290,10 +293,9 @@ func (h *PyHandler) emitImportFromRelative(
 			return
 		}
 		emittedSub[subStem] = true
-		meta := map[string]any{
-			basetypes.MetaPath:       name,
-			basetypes.MetaIsExternal: false,
-		}
+		meta := basetypes.ApplyImportSourceMeta(map[string]any{
+			basetypes.MetaPath: name,
+		}, basetypes.SourceLocal)
 		if alias != "" {
 			meta["alias"] = alias
 		}
@@ -326,7 +328,7 @@ func (h *PyHandler) emitImportFromRelative(
 			StartLine: line,
 			EndLine:   line,
 			Language:  basetypes.LanguagePython,
-			Meta:      map[string]any{basetypes.MetaPath: relPath, basetypes.MetaIsExternal: false},
+			Meta:      basetypes.ApplyImportSourceMeta(map[string]any{basetypes.MetaPath: relPath}, basetypes.SourceLocal),
 		}
 		node.InitID()
 		em.AddNodeObj(node)
@@ -404,4 +406,11 @@ func pyResolveRelativeStem(filePath string, dots int, modPath string) string {
 		}
 	}
 	return stem
+}
+
+func pyImportSource(path string) string {
+	if isExternalPyImport(path) {
+		return basetypes.SourceDep
+	}
+	return basetypes.SourceStd
 }

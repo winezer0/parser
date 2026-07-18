@@ -23,18 +23,18 @@ func (w *cFlowWalker) exprSources(node *sitter.Node) []string {
 			return []string{basetypes.ToNode{NodeKind: basetypes.KindFunction, Name: callee, IsResolved: false}.ToNodeID()}
 		}
 	case "number_literal":
-		return []string{basetypes.ToNode{Name: strings.TrimSpace(node.Content(w.src)), IsResolved: false}.ToNodeID()}
+		return []string{basetypes.LiteralToNodeID(strings.TrimSpace(node.Content(w.src)), basetypes.LanguageC)}
 	case "string_literal":
 		text := node.Content(w.src)
-		return []string{basetypes.ToNode{Name: text, IsResolved: false}.ToNodeID()}
+		return []string{basetypes.LiteralToNodeID(text, basetypes.LanguageC)}
 	case "char_literal":
-		return []string{basetypes.ToNode{Name: strings.TrimSpace(node.Content(w.src)), IsResolved: false}.ToNodeID()}
+		return []string{basetypes.LiteralToNodeID(strings.TrimSpace(node.Content(w.src)), basetypes.LanguageC)}
 	case "true":
-		return []string{basetypes.ToNode{Name: "true", IsResolved: false}.ToNodeID()}
+		return []string{basetypes.LiteralToNodeID("true", basetypes.LanguageC)}
 	case "false":
-		return []string{basetypes.ToNode{Name: "false", IsResolved: false}.ToNodeID()}
+		return []string{basetypes.LiteralToNodeID("false", basetypes.LanguageC)}
 	case "null":
-		return []string{basetypes.ToNode{Name: "null", IsResolved: false}.ToNodeID()}
+		return []string{basetypes.LiteralToNodeID("null", basetypes.LanguageC)}
 	case "parenthesized_expression":
 		if node.NamedChildCount() > 0 {
 			return w.exprSources(node.NamedChild(0))

@@ -1,4 +1,4 @@
-﻿package c_lang
+package c_lang
 
 import (
 	"strings"
@@ -189,6 +189,7 @@ func (h *CHandler) emitInclude(m prequery.QueryResult, em *basetypes.NodeEmitter
 	}
 	includePath := strings.Trim(strings.Trim(raw, `"`), "<>")
 	line := pathCap.StartLine + 1
+	importSource := cIncludeSource(importType)
 	node := &basetypes.Node{
 		Kind:      basetypes.KindImport,
 		Name:      includePath,
@@ -196,7 +197,7 @@ func (h *CHandler) emitInclude(m prequery.QueryResult, em *basetypes.NodeEmitter
 		StartLine: line,
 		EndLine:   line,
 		Language:  basetypes.LanguageC,
-		Meta:      map[string]any{basetypes.MetaPath: includePath, basetypes.MetaIsExternal: !strings.HasPrefix(includePath, ".")},
+		Meta:      basetypes.ApplyImportSourceMeta(map[string]any{basetypes.MetaPath: includePath}, importSource),
 		StartCol:  pathCap.StartCol, EndCol: pathCap.EndCol,
 	}
 	node.InitID()
@@ -208,7 +209,8 @@ func (h *CHandler) emitInclude(m prequery.QueryResult, em *basetypes.NodeEmitter
 
 	toNode2 := basetypes.ToNode{NodeKind: basetypes.KindImport, PkgName: includePath, Name: includePath, ImportType: importType, Language: basetypes.LanguageC, IsResolved: false}
 	edge2 := basetypes.MakeEdge(em.FileID, toNode2, basetypes.EdgeImports, em.FilePath, line)
-	edge2.Meta = map[string]any{basetypes.MetaIncludeKind: importType}
+	edge2.Source = importSource
+	edge2.Meta = basetypes.ApplyImportSourceMeta(map[string]any{basetypes.MetaIncludeKind: importType}, importSource)
 	em.AddEdgeObj(edge2)
 }
 
@@ -272,4 +274,11 @@ func cConstLiteralValue(decl *tsitter.Node, src []byte) (string, bool) {
 		}
 	}
 	return "", false
+}
+
+func cIncludeSource(importType string) string {
+	if importType == "quoted" {
+		return basetypes.SourceLocal
+	}
+	return basetypes.SourceStd
 }

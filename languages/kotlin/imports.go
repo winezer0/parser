@@ -15,6 +15,7 @@ type kotlinImportInfo struct {
 	displayName  string
 	alias        string
 	isExternal   bool
+	source       string
 }
 
 // emitImport 发射导入节点与导入边。
@@ -31,7 +32,7 @@ func (h *KtHandler) emitImport(m prequery.QueryResult, em *basetypes.NodeEmitter
 		aliases[info.alias] = info.importedName
 	}
 	line := def.StartLine + 1
-	meta := map[string]any{basetypes.MetaPath: info.path, basetypes.MetaIsExternal: info.isExternal}
+	meta := basetypes.ApplyImportSourceMeta(map[string]any{basetypes.MetaPath: info.path}, info.source)
 	if info.alias != "" {
 		meta["alias"] = info.alias
 	}
@@ -46,6 +47,7 @@ func (h *KtHandler) emitImport(m prequery.QueryResult, em *basetypes.NodeEmitter
 		toNode = basetypes.ToNode{NodeKind: basetypes.KindImport, PkgName: info.path, Name: info.importedName, ImportType: basetypes.ImportTypeModule, Language: basetypes.LanguageKotlin, IsResolved: false}
 	}
 	edge := basetypes.MakeEdge(em.FileID, toNode, basetypes.EdgeImports, em.FilePath, line)
+	edge.Source = info.source
 	if info.alias != "" {
 		edge.Alias = info.alias
 	}
@@ -57,7 +59,8 @@ func parseKotlinImport(text string) kotlinImportInfo {
 	if raw == "" {
 		return kotlinImportInfo{}
 	}
-	info := kotlinImportInfo{isExternal: !strings.HasPrefix(raw, ".") && !strings.HasPrefix(raw, "kotlin.") && !strings.HasPrefix(raw, "java.")}
+	info := kotlinImportInfo{source: kotlinImportSource(raw)}
+	info.isExternal = basetypes.IsExternalSource(info.source)
 	if idx := strings.LastIndex(raw, " as "); idx >= 0 {
 		info.alias = strings.TrimSpace(raw[idx+4:])
 		raw = strings.TrimSpace(raw[:idx])
@@ -72,4 +75,14 @@ func parseKotlinImport(text string) kotlinImportInfo {
 		info.displayName = info.alias
 	}
 	return info
+}
+
+func kotlinImportSource(path string) string {
+	if strings.HasPrefix(path, ".") {
+		return basetypes.SourceLocal
+	}
+	if strings.HasPrefix(path, "kotlin.") || strings.HasPrefix(path, "java.") || strings.HasPrefix(path, "javax.") {
+		return basetypes.SourceStd
+	}
+	return basetypes.SourceImport
 }

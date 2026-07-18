@@ -1,6 +1,10 @@
 package rust
 
-import "strings"
+import (
+	"strings"
+
+	"github.com/winezer0/parser/basetypes"
+)
 
 type rustAliasMap map[string]string
 
@@ -10,6 +14,7 @@ type rustUseInfo struct {
 	displayName  string
 	alias        string
 	isExternal   bool
+	source       string
 }
 
 func parseRustUse(text string) rustUseInfo {
@@ -17,7 +22,8 @@ func parseRustUse(text string) rustUseInfo {
 	if raw == "" {
 		return rustUseInfo{}
 	}
-	info := rustUseInfo{isExternal: !strings.HasPrefix(raw, "crate::") && !strings.HasPrefix(raw, "super::") && !strings.HasPrefix(raw, "self::")}
+	info := rustUseInfo{source: rustImportSource(raw)}
+	info.isExternal = basetypes.IsExternalSource(info.source)
 	if idx := strings.LastIndex(raw, " as "); idx >= 0 {
 		info.alias = strings.TrimSpace(raw[idx+4:])
 		raw = strings.TrimSpace(raw[:idx])
@@ -32,4 +38,14 @@ func parseRustUse(text string) rustUseInfo {
 		info.displayName = info.alias
 	}
 	return info
+}
+
+func rustImportSource(path string) string {
+	if strings.HasPrefix(path, "crate::") || strings.HasPrefix(path, "super::") || strings.HasPrefix(path, "self::") {
+		return basetypes.SourceLocal
+	}
+	if path == "std" || strings.HasPrefix(path, "std::") || path == "core" || strings.HasPrefix(path, "core::") || path == "alloc" || strings.HasPrefix(path, "alloc::") {
+		return basetypes.SourceStd
+	}
+	return basetypes.SourceImport
 }

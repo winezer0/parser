@@ -1,4 +1,4 @@
-﻿package cpp
+package cpp
 
 import (
 	"strings"
@@ -289,8 +289,10 @@ func (h *CppHandler) emitInclude(m prequery.QueryResult, em *basetypes.NodeEmitt
 	if pathCap == nil {
 		return
 	}
-	path := strings.Trim(pathCap.Text, "\"<>")
+	rawPath := strings.TrimSpace(pathCap.Text)
+	path := strings.Trim(rawPath, "\"<>")
 	line := pathCap.StartLine + 1
+	importSource := cppIncludeSource(rawPath)
 	displayName := path
 	if i := strings.LastIndex(path, "/"); i >= 0 {
 		displayName = path[i+1:]
@@ -307,7 +309,7 @@ func (h *CppHandler) emitInclude(m prequery.QueryResult, em *basetypes.NodeEmitt
 	node := &basetypes.Node{
 		ID: importID, Kind: basetypes.KindImport, Name: displayName,
 		FilePath: em.FilePath, StartLine: line, EndLine: line, Language: basetypes.LanguageCpp,
-		Meta:     map[string]any{basetypes.MetaPath: path, basetypes.MetaIsExternal: !strings.HasPrefix(path, ".")},
+		Meta:     basetypes.ApplyImportSourceMeta(map[string]any{basetypes.MetaPath: path}, importSource),
 		StartCol: pathCap.StartCol, EndCol: pathCap.EndCol,
 	}
 	em.AddNodeObj(node)
@@ -316,7 +318,7 @@ func (h *CppHandler) emitInclude(m prequery.QueryResult, em *basetypes.NodeEmitt
 	}
 	em.AddEdgeObj(containsEdge) //TODO containsEdge 似乎是重复的
 	importsEdge := &basetypes.Edge{
-		From: em.FileID, To: importID, Kind: basetypes.EdgeImports, SourceFile: em.FilePath, Line: line,
+		From: em.FileID, To: importID, Kind: basetypes.EdgeImports, Source: importSource, SourceFile: em.FilePath, Line: line,
 	}
 	em.AddEdgeObj(importsEdge)
 }
@@ -476,4 +478,11 @@ func (h *CppHandler) emitOperator(m prequery.QueryResult, em *basetypes.NodeEmit
 	}
 	em.AddEdgeObj(edge)
 	h.emitCppTemplateParams(def.Node, id, src, em.FilePath, em.Result)
+}
+
+func cppIncludeSource(rawPath string) string {
+	if strings.HasPrefix(strings.TrimSpace(rawPath), "\"") {
+		return basetypes.SourceLocal
+	}
+	return basetypes.SourceStd
 }

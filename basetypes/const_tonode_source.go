@@ -46,3 +46,28 @@ func IsLocalRepoSource(s string) bool {
 	}
 	return false
 }
+
+// NormalizeImportSource ??? import ????????????? SourceImport?
+// ?? source ??????????????? basetypes.Source* ?????
+func NormalizeImportSource(source string) string {
+	if source == "" {
+		return SourceImport
+	}
+	switch source {
+	case SourceLocal, SourcePkg, SourceRepo, SourceDep, SourceStd, SourceImport, SourceMiss, SourceRpc, SourceUnknown:
+		return source
+	}
+	return SourceUnknown
+}
+
+// ApplyImportSourceMeta ? import ????????????? is_external ???
+// ?? meta ????source ???? SourceImport ?????????????
+func ApplyImportSourceMeta(meta map[string]any, source string) map[string]any {
+	if meta == nil {
+		meta = map[string]any{}
+	}
+	source = NormalizeImportSource(source)
+	meta[MetaSource] = source
+	meta[MetaIsExternal] = IsExternalSource(source)
+	return meta
+}

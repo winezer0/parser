@@ -47,10 +47,10 @@ func (h *GoHandler) emitImport(m prequery.QueryResult, em *basetypes.NodeEmitter
 		mapAlias = displayName
 	}
 
-	importMeta := map[string]any{
-		basetypes.MetaPath:       importPath,
-		basetypes.MetaIsExternal: isExternalGoImport(importPath),
-	}
+	importSource := goImportSource(importPath)
+	importMeta := basetypes.ApplyImportSourceMeta(map[string]any{
+		basetypes.MetaPath: importPath,
+	}, importSource)
 	if rawAlias != "" {
 		importMeta["alias"] = rawAlias
 	}
@@ -74,7 +74,7 @@ func (h *GoHandler) emitImport(m prequery.QueryResult, em *basetypes.NodeEmitter
 	importToNode := basetypes.ToNode{NodeKind: basetypes.KindImport, PkgName: importPath, Name: "", ImportType: basetypes.ImportTypePackage, Alias: rawAlias, IsResolved: true}
 	importToNode.PkgName = importPath
 	importEdge := basetypes.MakeEdge(em.FileID, importToNode, basetypes.EdgeImports, em.FilePath, line)
-	importEdge.Source = goImportSource(importPath)
+	importEdge.Source = importSource
 	importEdge.Alias = rawAlias
 	em.AddEdgeObj(importEdge)
 

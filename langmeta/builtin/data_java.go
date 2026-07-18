@@ -7,6 +7,12 @@ func init() {
 		// 危险函数（安全分析重点）
 		"Runtime.exec":         BuiltinFunc,
 		"Runtime.getRuntime":   BuiltinFunc,
+		"String.equals":        BuiltinFunc,
+		"*.equals":             BuiltinMethod,
+		"string":               BuiltinType,
+		"void":                 BuiltinType,
+		"int":                  BuiltinType,
+		"boolean":              BuiltinType,
 		"ProcessBuilder.start": BuiltinFunc,
 
 		// 反射

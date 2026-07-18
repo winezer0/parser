@@ -42,17 +42,22 @@
 
 ## P1：建议优先修复
 
-### 1. 统一 import origin 语义
+### 1. Unify import Source semantics
 
-- 问题：多语言 `import.meta.is_external` 语义不一致。Go、Java、Kotlin、PHP、C、Python、JS/TS、Rust 对标准库、第三方、工作区内部模块的分类口径不统一。
-- 影响：codeindex/resolver 无法稳定判断导入边是 workspace、stdlib、third_party 还是 unknown。
-- 建议方案：
-  - 新增或统一 `origin_tier`：`workspace`、`stdlib`、`third_party`、`unknown`。
-  - 若继续保留 `is_external`，必须明确 boolean 含义，并在所有语言中统一实现。
-  - parser 仅输出单文件或模块上下文可确定的信息；跨文件模块归属仍由 codeindex 补全。
-- 建议测试：
-  - 每个语言至少覆盖标准库、第三方、相对/项目内导入三类硬编码源码。
-  - 完整断言 import edge `Meta`，不要只断言数量。
+- Status: implemented by reusing existing `basetypes.Source*` constants; no new `origin_tier` constants are introduced.
+- Problem: language extractors used inconsistent `import.meta.is_external` semantics, and some import edges did not set `Edge.Source`.
+- Impact: codeindex/resolver could not reliably distinguish local workspace/repo imports, stdlib imports, dependency imports, and imports that still need global resolution.
+- Implemented:
+  - Every import edge must set `Edge.Source` with a `basetypes.Source*` value.
+  - Import nodes that preserve source classification write `Meta[basetypes.MetaSource] = Edge.Source`.
+  - `MetaIsExternal` is compatibility metadata only, derived from `basetypes.IsExternalSource(source)`.
+  - `Edge.Origin` remains the parse-confidence/provenance field and is not used for stdlib/third_party/workspace classification.
+- Follow-up requirements:
+  - New import logic must set both import-edge `Edge.Source` and import-node `MetaSource` when an import node is emitted.
+  - Parser should emit only single-file/module-context facts; cross-file ownership remains codeindex/resolver responsibility.
+- Suggested tests:
+  - Cover stdlib, dependency, and relative/local imports per language with hardcoded source.
+  - Assert import edge `Source` and import node `Meta`; do not assert only counts.
 
 ### 2. 重复边收敛
 

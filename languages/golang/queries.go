@@ -44,7 +44,8 @@ const qGoAll = `
   (var_declaration
     (var_spec
       name: (identifier) @var.name
-      type: (_)? @var.type)) @var.def
+      type: (_)? @var.type
+      value: (expression_list (_)? @var.value)?)) @var.def
 
   (const_declaration
     (const_spec
