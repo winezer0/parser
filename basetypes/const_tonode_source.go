@@ -9,14 +9,13 @@ const (
 	SourceImport  = "import"
 	SourceMiss    = "miss"
 	SourceRpc     = "rpc"
-	SourceSys     = "sys"
 	SourceUnknown = "unknown"
 )
 
 // IsExternalSource 判断是否为外部来源。
 func IsExternalSource(s string) bool {
 	switch s {
-	case SourceDep, SourceStd, SourceSys, SourceRpc, SourceMiss:
+	case SourceDep, SourceStd, SourceRpc, SourceMiss:
 		return true
 	}
 	return false
@@ -28,7 +27,7 @@ func IsStdlibSource(s string) bool { return s == SourceStd }
 // IsKnownExternal 判断是否为已知外部来源。
 func IsKnownExternal(s string) bool {
 	switch s {
-	case SourceDep, SourceStd, SourceSys, SourceRpc:
+	case SourceDep, SourceStd, SourceRpc:
 		return true
 	}
 	return false
