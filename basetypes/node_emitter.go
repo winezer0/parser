@@ -145,15 +145,6 @@ func (e *NodeEmitter) NewEdge(from string, to ToNode, kind EdgeKind, line int) *
 	return edge
 }
 
-// NewNodeWithMeta 创建带元数据节点但不写入结果集。
-// 参数 meta 为空时自动初始化；返回已补齐上下文和 ID 的节点。
-func (e *NodeEmitter) NewNodeWithMeta(kind NodeKind, name string, startLine, startCol, endLine, endCol int, typeName string, meta map[string]any) *Node {
-	if meta == nil {
-		meta = make(map[string]any)
-	}
-	return e.NewNode(kind, name, startLine, startCol, endLine, endCol, typeName, meta, nil)
-}
-
 // PrepareNodeObj 补齐预构造节点的默认字段但不写入结果集。
 // 参数 node 为待补齐节点；返回同一节点指针，nil 输入返回 nil。
 func (e *NodeEmitter) PrepareNodeObj(node *Node) *Node {
