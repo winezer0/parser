@@ -19,7 +19,7 @@ const AppName = "gofulldemo"
 
 // 常量块
 const (
-	StatusOK  = 200
+	StatusOK       = 200
 	StatusNotFound = 404
 )
 

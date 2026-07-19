@@ -41,11 +41,11 @@ func (h *GoHandler) detectGoORMModel(structNode *sitter.Node, src []byte, ownerI
 		FilePath: firstFilePath(em.Result), Language: basetypes.LanguageGo,
 		Meta: map[string]any{basetypes.MetaORM: "gorm", basetypes.MetaTableName: tableName, basetypes.MetaDerivation: binding, basetypes.MetaSource: "go-orm", basetypes.MetaDialect: "orm"},
 	}
-	em.AddNodeObj(node)
+	em.Result.AddPreparedNode(em.PrepareNodeObj(node))
 	edge := &basetypes.Edge{
 		From: ownerID, To: tableID, Kind: basetypes.EdgeModelsTable,
 		SourceFile: em.FilePath, Line: startLine, Origin: basetypes.OriginASTResolved,
 		Meta: map[string]any{basetypes.MetaORM: "gorm", basetypes.MetaBinding: binding, basetypes.MetaTableName: tableName, basetypes.MetaDerivation: "convention", basetypes.MetaDialect: "orm"},
 	}
-	em.AddEdgeObj(edge)
+	em.Result.AddEdge(em.PrepareEdgeObj(edge))
 }

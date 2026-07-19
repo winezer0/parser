@@ -98,12 +98,12 @@ func (w *rsFlowWalker) seedRsParams(fn *sitter.Node) {
 				EndLine: int(p.EndPoint().Row) + 1, Language: basetypes.LanguageRust,
 				StartCol: 0, EndCol: 0,
 			}
-			w.em.AddNodeObj(node)
+			w.em.Result.AddPreparedNode(w.em.PrepareNodeObj(node))
 			edge := &basetypes.Edge{
 				From: paramID, To: w.ownerID,
 				Kind: basetypes.EdgeMemberOf, SourceFile: w.filePath, Line: int(p.StartPoint().Row) + 1,
 			}
-			w.em.AddEdgeObj(edge)
+			w.em.Result.AddEdge(w.em.PrepareEdgeObj(edge))
 		}
 		w.scope.bindings[name] = []string{paramID}
 	}

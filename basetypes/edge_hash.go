@@ -1,4 +1,4 @@
-﻿package basetypes
+package basetypes
 
 // FNV-1a 64位哈希算法标准常量
 // fnvPrime64：64位FNV哈希质数，哈希迭代乘法因子

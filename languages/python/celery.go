@@ -59,7 +59,7 @@ func (h *PyHandler) emitPyCeleryTasks(events []celeryTaskEvent, em *basetypes.No
 			},
 		}
 		em.InitNodeID(taskNode)
-		em.AddNodeObj(taskNode)
+		em.Result.AddPreparedNode(em.PrepareNodeObj(taskNode))
 		edge := &basetypes.Edge{
 			From:       em.FileID,
 			To:         taskNode.ID,
@@ -68,7 +68,7 @@ func (h *PyHandler) emitPyCeleryTasks(events []celeryTaskEvent, em *basetypes.No
 			Line:       e.line,
 			Origin:     basetypes.OriginASTInferred,
 		}
-		em.AddEdgeObj(edge)
+		em.Result.AddEdge(em.PrepareEdgeObj(edge))
 	}
 }
 

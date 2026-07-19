@@ -80,14 +80,14 @@ func (h *GoHandler) emitGoFlagChecks(events []goFlagEvent, callerLookup func(lin
 				FilePath: em.FilePath, Language: basetypes.LanguageGo,
 				Meta: map[string]any{basetypes.MetaProvider: e.provider, basetypes.MetaName: e.name},
 			}
-			em.AddNodeObj(node)
+			em.Result.AddPreparedNode(em.PrepareNodeObj(node))
 		}
 		edge := &basetypes.Edge{
 			From: callerID, To: flagID, Kind: basetypes.EdgeTogglesFlag,
 			SourceFile: em.FilePath, Line: e.line, Origin: basetypes.OriginASTInferred,
 			Meta: map[string]any{basetypes.MetaOp: goFlagOpByMethod(e.method), basetypes.MetaMethod: e.method},
 		}
-		em.AddEdgeObj(edge)
+		em.Result.AddEdge(em.PrepareEdgeObj(edge))
 	}
 }
 

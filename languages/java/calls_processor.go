@@ -32,7 +32,7 @@ func (h *JavaHandler) ProcessCalls(src []byte, em *basetypes.NodeEmitter, ctx *b
 			}
 		}
 		langutils.StampReturnUsage(edge, c.returnUsage)
-		em.AddEdgeObj(edge)
+		em.Result.AddEdge(em.PrepareEdgeObj(edge))
 
 		if c.tempStartWorkflow != "" {
 			startToNode := basetypes.ToNode{NodeKind: basetypes.KindType, Name: c.tempStartWorkflow, Language: basetypes.LanguageJava, IsResolved: false}
@@ -49,7 +49,7 @@ func (h *JavaHandler) ProcessCalls(src []byte, em *basetypes.NodeEmitter, ctx *b
 			startEdge.Meta = meta
 
 			langutils.StampReturnUsage(startEdge, c.returnUsage)
-			em.AddEdgeObj(startEdge)
+			em.Result.AddEdge(em.PrepareEdgeObj(startEdge))
 		}
 		if c.tempSignalKind != "" && hc.tenv[c.receiver] == "WorkflowStub" {
 			via := basetypes.ViaTemporalSignalSend
@@ -64,7 +64,7 @@ func (h *JavaHandler) ProcessCalls(src []byte, em *basetypes.NodeEmitter, ctx *b
 			signalEdge.Via = via
 			signalEdge.Meta = map[string]any{basetypes.MetaTemporalKind: c.tempSignalKind, basetypes.MetaTemporalName: c.tempSignalName}
 			langutils.StampReturnUsage(signalEdge, c.returnUsage)
-			em.AddEdgeObj(signalEdge)
+			em.Result.AddEdge(em.PrepareEdgeObj(signalEdge))
 		}
 	}
 }

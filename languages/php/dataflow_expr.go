@@ -179,12 +179,12 @@ func (w *phpFlowWalker) ensurePhpLocalNode(name string, line int) string {
 		ID: id, Kind: basetypes.KindLocal, Name: name,
 		FilePath: w.filePath, StartLine: line, EndLine: line, Language: basetypes.LanguagePHP,
 	}
-	w.em.AddNodeObj(node)
+	w.em.Result.AddPreparedNode(w.em.PrepareNodeObj(node))
 	edge := &basetypes.Edge{
 		From: id, To: w.ownerID,
 		Kind: basetypes.EdgeMemberOf, SourceFile: w.filePath, Line: line,
 	}
-	w.em.AddEdgeObj(edge)
+	w.em.Result.AddEdge(w.em.PrepareEdgeObj(edge))
 	return id
 }
 
@@ -196,7 +196,7 @@ func (w *phpFlowWalker) emitPhpValueFlow(fromID, toID string, line int) {
 		From: fromID, To: toID,
 		Kind: basetypes.EdgeValueFlow, SourceFile: w.filePath, Line: line,
 	}
-	w.em.AddEdgeObj(edge)
+	w.em.Result.AddEdge(w.em.PrepareEdgeObj(edge))
 }
 
 func (w *phpFlowWalker) handlePhpReturnsToExpr(node *sitter.Node, localID string, line int) {
@@ -212,7 +212,7 @@ func (w *phpFlowWalker) handlePhpReturnsToExpr(node *sitter.Node, localID string
 		Kind: basetypes.EdgeReturnsTo, SourceFile: w.filePath, Line: line,
 		Meta: map[string]any{basetypes.MetaCalleeTarget: callee},
 	}
-	w.em.AddEdgeObj(edge)
+	w.em.Result.AddEdge(w.em.PrepareEdgeObj(edge))
 }
 
 func dedupePhpStrings(list []string) []string {

@@ -1,4 +1,4 @@
-﻿package java
+package java
 
 import (
 	"github.com/winezer0/parser/basetypes"

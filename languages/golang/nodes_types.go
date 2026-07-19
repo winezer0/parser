@@ -47,11 +47,11 @@ func (h *GoHandler) emitTypeDecl(m prequery.QueryResult, em *basetypes.NodeEmitt
 			h.emitGoGenericParamNodes(node.ID, typeSpecNode, src, em, def.StartLine+1)
 		}
 	}
-	em.AddNodeObj(node)
+	em.Result.AddPreparedNode(em.PrepareNodeObj(node))
 	edgeDefines := &basetypes.Edge{
 		From: em.FileID, To: node.ID, Kind: basetypes.EdgeDefines, SourceFile: em.FilePath, Line: def.StartLine + 1,
 	}
-	em.AddEdgeObj(edgeDefines)
+	em.Result.AddEdge(em.PrepareEdgeObj(edgeDefines))
 	if isStruct {
 		shape := h.emitGoStructFields(body.Node, src, node.ID, name, em.FileID, em)
 		if shape != nil {
@@ -69,7 +69,7 @@ func (h *GoHandler) emitTypeDecl(m prequery.QueryResult, em *basetypes.NodeEmitt
 			edgeComposes := basetypes.MakeEdge(node.ID, toNode, basetypes.EdgeComposes, em.FilePath, def.StartLine+1)
 			edgeComposes.Source = basetypes.SourceUnknown
 			edgeComposes.Origin = basetypes.OriginASTInferred
-			em.AddEdgeObj(edgeComposes)
+			em.Result.AddEdge(em.PrepareEdgeObj(edgeComposes))
 		}
 	}
 	// Newtype 继承边（使用 ToNode）
@@ -80,7 +80,7 @@ func (h *GoHandler) emitTypeDecl(m prequery.QueryResult, em *basetypes.NodeEmitt
 				edge := basetypes.MakeEdge(node.ID, toNode, basetypes.EdgeExtends, em.FilePath, def.StartLine+1)
 				edge.Source = basetypes.SourceUnknown
 				edge.Origin = basetypes.OriginASTInferred
-				em.AddEdgeObj(edge)
+				em.Result.AddEdge(em.PrepareEdgeObj(edge))
 			}
 		}
 	}
@@ -111,11 +111,11 @@ func (h *GoHandler) emitTypeAlias(m prequery.QueryResult, em *basetypes.NodeEmit
 		node.Meta[basetypes.MetaTypeParams] = tparams
 		h.emitGoGenericParamNodes(node.ID, def.Node, src, em, def.StartLine+1)
 	}
-	em.AddNodeObj(node)
+	em.Result.AddPreparedNode(em.PrepareNodeObj(node))
 	edgeDefines := &basetypes.Edge{
 		From: em.FileID, To: node.ID, Kind: basetypes.EdgeDefines, SourceFile: em.FilePath, Line: def.StartLine + 1,
 	}
-	em.AddEdgeObj(edgeDefines)
+	em.Result.AddEdge(em.PrepareEdgeObj(edgeDefines))
 	// 类型别名边（使用 ToNode）
 	if aliasType, ok := m.Captures["alias.type"]; ok && aliasType != nil {
 		if target := canonicalizeGoTypeRef(aliasType.Text); target != "" {
@@ -123,7 +123,7 @@ func (h *GoHandler) emitTypeAlias(m prequery.QueryResult, em *basetypes.NodeEmit
 			edge := basetypes.MakeEdge(node.ID, toNode, basetypes.EdgeAliases, em.FilePath, def.StartLine+1)
 			edge.Source = basetypes.SourceUnknown
 			edge.Origin = basetypes.OriginASTInferred
-			em.AddEdgeObj(edge)
+			em.Result.AddEdge(em.PrepareEdgeObj(edge))
 		}
 	}
 }

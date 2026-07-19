@@ -60,7 +60,7 @@ func (h *PyHandler) emitMethodNode(
 			langutils.ApplyComplexityMeta(meta, cyc, cog, loop)
 		}
 	}
-	id := em.AddNodeAndDefines(basetypes.KindMethod, name, startLine, int(defNode.StartPoint().Column), endLine, int(defNode.EndPoint().Column), className, meta, countPyMethodArgs(defNode, src))
+	id := em.Result.AddNodeEdge(em.NewNodeAndDefines(basetypes.KindMethod, name, startLine, int(defNode.StartPoint().Column), endLine, int(defNode.EndPoint().Column), className, meta, countPyMethodArgs(defNode, src)))
 	typeID := em.ToNodeID(basetypes.ToNode{
 		FilePath:   em.FilePath,
 		Name:       className,
@@ -72,7 +72,7 @@ func (h *PyHandler) emitMethodNode(
 		ArgCount:   nil,
 		IsResolved: true,
 	})
-	em.AddMemberOfEdge(id, typeID, startLine)
+	em.Result.AddEdge(em.NewMemberOfEdge(id, typeID, startLine))
 	h.emitPyAnnotationEdges(defNode, id, em.FilePath, startLine, src, em.Result, annotationSeen)
 	h.emitPyFunctionShape(id, defNode, src, em.FilePath, startLine, em.Result)
 	if body != nil {
@@ -112,7 +112,7 @@ func (h *PyHandler) emitFunctionNode(
 			langutils.ApplyComplexityMeta(meta, cyc, cog, loop)
 		}
 	}
-	id := em.AddNodeAndDefines(basetypes.KindFunction, name, startLine, int(defNode.StartPoint().Column), endLine, int(defNode.EndPoint().Column), "", meta, langutils.CountFieldNamedChildren(defNode, "parameters"))
+	id := em.Result.AddNodeEdge(em.NewNodeAndDefines(basetypes.KindFunction, name, startLine, int(defNode.StartPoint().Column), endLine, int(defNode.EndPoint().Column), "", meta, langutils.CountFieldNamedChildren(defNode, "parameters")))
 	h.emitPyAnnotationEdges(defNode, id, em.FilePath, startLine, src, em.Result, annotationSeen)
 	h.emitPyFunctionShape(id, defNode, src, em.FilePath, startLine, em.Result)
 	if body != nil {
@@ -121,7 +121,7 @@ func (h *PyHandler) emitFunctionNode(
 	return id
 }
 
-// emitClass 发射类定义节点，返回类节点 ID；重复或无效时返回空字符串
+// emitClass 发射类定义节点，返回类节点 ID；重复或无效时返回空字符串。
 func (h *PyHandler) emitClass(
 	classNode *sitter.Node, src []byte,
 	em *basetypes.NodeEmitter,
@@ -153,14 +153,14 @@ func (h *PyHandler) emitClass(
 	if doc := extractPythonDoc(classNode, src); doc != "" {
 		meta[basetypes.MetaDoc] = doc
 	}
-	id := em.AddNodeAndDefines(basetypes.KindType, name, startLine, int(classNode.StartPoint().Column), endLine, int(classNode.EndPoint().Column), "", meta, nil)
+	id := em.Result.AddNodeEdge(em.NewNodeAndDefines(basetypes.KindType, name, startLine, int(classNode.StartPoint().Column), endLine, int(classNode.EndPoint().Column), "", meta, nil))
 	h.emitPyExtendsEdges(classNode, src, em.FilePath, id, em.Result)
 	h.emitPyAnnotationEdges(classNode, id, em.FilePath, startLine, src, em.Result, annotationSeen)
 	h.emitPyGenericParamNodes(id, classNode, src, em.FilePath, startLine, em.Result)
 
-	// 构建类字段 Shape 并写入类型节点 Meta
+	// 鏋勫缓绫诲瓧娈?Shape 骞跺啓鍏ョ被鍨嬭妭鐐?Meta
 	if shape := buildPyShape(classNode, src); shape != nil {
-		// AddNodeAndDefines 已把节点加入 em.Result.Nodes，取最后一个即当前类型节点
+		// NewNodeAndDefines 通过 em.Result.AddNodeEdge 写入节点，取最后一个即当前类型节点
 		typeNode := em.Result.Nodes[len(em.Result.Nodes)-1]
 		if typeNode.Meta == nil {
 			typeNode.Meta = map[string]any{}
@@ -189,7 +189,7 @@ func (h *PyHandler) emitTopLevelVar(
 		return
 	}
 	meta := map[string]any{basetypes.MetaVisibility: langutils.VisibilityByUnderscore(name)}
-	em.AddNodeAndDefines(basetypes.KindVariable, name, startLine, int(varNode.StartPoint().Column), endLine, int(varNode.EndPoint().Column), "", meta, nil)
+	em.Result.AddNodeEdge(em.NewNodeAndDefines(basetypes.KindVariable, name, startLine, int(varNode.StartPoint().Column), endLine, int(varNode.EndPoint().Column), "", meta, nil))
 }
 
 func extractPythonDoc(defNode *sitter.Node, src []byte) string {
@@ -251,8 +251,8 @@ func pyClassName(classNode *sitter.Node, src []byte) string {
 	return ""
 }
 
-// countPyMethodArgs 计数排除 self/cls 后的方法参数数量
-// 与 emitPyParamNodes 使用相同的排除逻辑，确保 ArgCount 与 Param 节点一致
+// countPyMethodArgs 璁℃暟鎺掗櫎 self/cls 鍚庣殑鏂规硶鍙傛暟鏁伴噺
+// 与 emitPyParamNodes 使用相同的排除逻辑，确保 ArgCount 与 Param 节点一致。
 func countPyMethodArgs(defNode *sitter.Node, src []byte) *int {
 	params := defNode.ChildByFieldName("parameters")
 	if params == nil {

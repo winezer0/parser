@@ -22,7 +22,7 @@ func (h *KtHandler) emitClass(m prequery.QueryResult, em *basetypes.NodeEmitter,
 	if !em.TryAdd(em.DupeKey(name)) {
 		return
 	}
-	id := em.AddNodeAndDefines(kind, name, def.StartLine+1, def.StartCol, def.EndLine+1, def.EndCol, "", meta, nil)
+	id := em.Result.AddNodeEdge(em.NewNodeAndDefines(kind, name, def.StartLine+1, def.StartCol, def.EndLine+1, def.EndCol, "", meta, nil))
 	h.emitKotlinAnnotationEdges(def.Node, em.FilePath, id, src, em.Result, annotationSeen)
 	h.emitKotlinTypeRelations(def.Node, src, em.FilePath, id, em.Result)
 	h.emitKotlinEnumMembers(def.Node, src, em.FilePath, id, name, em.Result)
@@ -49,7 +49,7 @@ func (h *KtHandler) emitObject(m prequery.QueryResult, em *basetypes.NodeEmitter
 	if !em.TryAdd(em.DupeKey(name)) {
 		return
 	}
-	id := em.AddNodeAndDefines(basetypes.KindType, name, def.StartLine+1, def.StartCol, def.EndLine+1, def.EndCol, "", meta, nil)
+	id := em.Result.AddNodeEdge(em.NewNodeAndDefines(basetypes.KindType, name, def.StartLine+1, def.StartCol, def.EndLine+1, def.EndCol, "", meta, nil))
 	h.emitKotlinAnnotationEdges(def.Node, em.FilePath, id, src, em.Result, annotationSeen)
 	if ownerName, ok := meta[basetypes.MetaReceiver].(string); ok && ownerName != "" && owner != nil {
 		ownerID := em.ToNodeID(basetypes.ToNode{
@@ -63,7 +63,7 @@ func (h *KtHandler) emitObject(m prequery.QueryResult, em *basetypes.NodeEmitter
 		})
 		toNode := basetypes.ToNode{ID: ownerID, IsResolved: true}
 		edge := basetypes.MakeEdge(id, toNode, basetypes.EdgeMemberOf, em.FilePath, def.StartLine+1)
-		em.AddEdgeObj(edge)
+		em.Result.AddEdge(em.PrepareEdgeObj(edge))
 	}
 }
 
@@ -104,7 +104,7 @@ func (h *KtHandler) emitMethod(m prequery.QueryResult, em *basetypes.NodeEmitter
 	if ret := kotlinReturnType(def.Node, src); ret != "" {
 		meta[basetypes.MetaReturnType] = ret
 	}
-	id := em.AddNodeAndDefines(basetypes.KindMethod, name, def.StartLine+1, def.StartCol, def.EndLine+1, def.EndCol, containerName, meta, argCount)
+	id := em.Result.AddNodeEdge(em.NewNodeAndDefines(basetypes.KindMethod, name, def.StartLine+1, def.StartCol, def.EndLine+1, def.EndCol, containerName, meta, argCount))
 	h.emitKotlinFunctionShapeSubGraph(id, def.Node, src, em.FilePath, def.StartLine+1, em.Result)
 	h.emitKotlinAnnotationEdges(def.Node, em.FilePath, id, src, em.Result, annotationSeen)
 	ownerKind := basetypes.KindType
@@ -125,7 +125,7 @@ func (h *KtHandler) emitMethod(m prequery.QueryResult, em *basetypes.NodeEmitter
 	})
 	toNode := basetypes.ToNode{ID: ownerID, IsResolved: true}
 	edge := basetypes.MakeEdge(id, toNode, basetypes.EdgeMemberOf, em.FilePath, def.StartLine+1)
-	em.AddEdgeObj(edge)
+	em.Result.AddEdge(em.PrepareEdgeObj(edge))
 }
 
 // emitFunction 发射函数节点。
@@ -152,7 +152,7 @@ func (h *KtHandler) emitFunction(m prequery.QueryResult, em *basetypes.NodeEmitt
 		}
 		meta[basetypes.MetaReturnType] = ret
 	}
-	id := em.AddNodeAndDefines(basetypes.KindFunction, name, def.StartLine+1, def.StartCol, def.EndLine+1, def.EndCol, "", meta, argCount)
+	id := em.Result.AddNodeEdge(em.NewNodeAndDefines(basetypes.KindFunction, name, def.StartLine+1, def.StartCol, def.EndLine+1, def.EndCol, "", meta, argCount))
 	h.emitKotlinFunctionShapeSubGraph(id, def.Node, src, em.FilePath, def.StartLine+1, em.Result)
 	h.emitKotlinAnnotationEdges(def.Node, em.FilePath, id, src, em.Result, annotationSeen)
 }
@@ -195,7 +195,7 @@ func (h *KtHandler) emitProperty(m prequery.QueryResult, em *basetypes.NodeEmitt
 	if !em.TryAdd(em.DupeKey(dedupKey)) {
 		return
 	}
-	id := em.AddNodeAndDefines(kind, name, def.StartLine+1, def.StartCol, def.EndLine+1, def.EndCol, typeName, meta, nil)
+	id := em.Result.AddNodeEdge(em.NewNodeAndDefines(kind, name, def.StartLine+1, def.StartCol, def.EndLine+1, def.EndCol, typeName, meta, nil))
 	// 持久化常量值到 ConstValues
 	if kind == basetypes.KindConstant {
 		if v, ok := kotlinConstLiteralValue(def.Node, src); ok {
@@ -225,7 +225,7 @@ func (h *KtHandler) emitProperty(m prequery.QueryResult, em *basetypes.NodeEmitt
 		})
 		toNode := basetypes.ToNode{ID: ownerID, IsResolved: true}
 		edge := basetypes.MakeEdge(id, toNode, basetypes.EdgeMemberOf, em.FilePath, def.StartLine+1)
-		em.AddEdgeObj(edge)
+		em.Result.AddEdge(em.PrepareEdgeObj(edge))
 	}
 	if fieldType, ok := meta[basetypes.MetaFieldType].(string); ok {
 		h.emitKotlinTypedAsEdge(id, fieldType, em.FilePath, def.StartLine+1, em.Result)

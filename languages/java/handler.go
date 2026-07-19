@@ -321,8 +321,8 @@ func (h *JavaHandler) emitJavaFabricManager(em *basetypes.NodeEmitter, fm javaFa
 		FilePath: em.FilePath, StartLine: fm.line, EndLine: fm.line,
 		Language: basetypes.LanguageJava, Meta: meta,
 	}
-	em.AddNodeObj(node)
-	em.AddEdge(em.FileID, basetypes.ToNode{ID: id, IsResolved: true}, basetypes.EdgeDefines, fm.line)
+	em.Result.AddPreparedNode(em.PrepareNodeObj(node))
+	em.Result.AddEdge(em.NewEdge(em.FileID, basetypes.ToNode{ID: id, IsResolved: true}, basetypes.EdgeDefines, fm.line))
 }
 
 // ProcessDataflow 发射数据流边和字段读写边

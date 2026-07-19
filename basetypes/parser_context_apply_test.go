@@ -50,13 +50,13 @@ func TestApplyParserContextToToNodeAffectsGeneratedID(t *testing.T) {
 	}
 }
 
-func TestNodeEmitterAddNodeAppliesParserContext(t *testing.T) {
+func TestNodeEmitterNewNodeAppliesParserContext(t *testing.T) {
 	result := &ExtractionResult{}
 	em := NewNodeEmitter(nil, "main.go", "file-id", "go", result)
 	em.Context = parserContextFixture()
 	em.PkgName = "main"
 
-	id := em.AddNode(KindFunction, "Run", 2, 1, 4, 1, "", nil, nil)
+	id := em.Result.AddPreparedNode(em.NewNode(KindFunction, "Run", 2, 1, 4, 1, "", nil, nil))
 
 	if len(result.Nodes) != 1 {
 		t.Fatalf("expected one node, got %d", len(result.Nodes))
@@ -70,13 +70,13 @@ func TestNodeEmitterAddNodeAppliesParserContext(t *testing.T) {
 	}
 }
 
-func TestNodeEmitterAddNodeObjKeepsExistingID(t *testing.T) {
+func TestNodeEmitterPrepareNodeObjKeepsExistingID(t *testing.T) {
 	result := &ExtractionResult{}
 	em := NewNodeEmitter(nil, "main.go", "file-id", "go", result)
 	em.Context = parserContextFixture()
 	node := &Node{ID: "custom-id", Kind: KindFunction, Name: "Run"}
 
-	id := em.AddNodeObj(node)
+	id := em.Result.AddPreparedNode(em.PrepareNodeObj(node))
 
 	if id != "custom-id" || node.ID != "custom-id" {
 		t.Fatalf("expected existing id to be preserved, got %q/%q", id, node.ID)
@@ -115,12 +115,12 @@ func TestNodeEmitterToNodeIDAppliesParserContext(t *testing.T) {
 	}
 }
 
-func TestNodeEmitterAddEdgeAppliesParserContext(t *testing.T) {
+func TestNodeEmitterNewEdgeAppliesParserContext(t *testing.T) {
 	result := &ExtractionResult{}
 	em := NewNodeEmitter(nil, "main.go", "file-id", "go", result)
 	em.Context = parserContextFixture()
 
-	em.AddEdge("from-id", ToNode{Name: "Target", NodeKind: KindFunction, IsResolved: false}, EdgeCalls, 3)
+	em.Result.AddEdge(em.NewEdge("from-id", ToNode{Name: "Target", NodeKind: KindFunction, IsResolved: false}, EdgeCalls, 3))
 
 	if len(result.Edges) != 1 {
 		t.Fatalf("expected one edge, got %d", len(result.Edges))
@@ -131,17 +131,17 @@ func TestNodeEmitterAddEdgeAppliesParserContext(t *testing.T) {
 	}
 }
 
-func TestNodeEmitterAddEdgeObjAppliesContextToUnresolvedTo(t *testing.T) {
+func TestNodeEmitterPrepareEdgeObjAppliesContextToUnresolvedTo(t *testing.T) {
 	result := &ExtractionResult{}
 	em := NewNodeEmitter(nil, "main.go", "file-id", "go", result)
 	em.Context = parserContextFixture()
 	originalTo := ToNode{Name: "Target", NodeKind: KindFunction, IsResolved: false}.ToNodeID()
 	edge := &Edge{From: "from-id", To: originalTo, Kind: EdgeCalls}
 
-	em.AddEdgeObj(edge)
+	em.Result.AddEdge(em.PrepareEdgeObj(edge))
 
 	if edge.To == originalTo {
-		t.Fatalf("expected AddEdgeObj to enrich unresolved To, got unchanged %q", edge.To)
+		t.Fatalf("expected PrepareEdgeObj to enrich unresolved To, got unchanged %q", edge.To)
 	}
 	if !strings.Contains(edge.To, "[RepoPrefix:repo-a]") {
 		t.Fatalf("expected enriched To to contain repo prefix, got %q", edge.To)

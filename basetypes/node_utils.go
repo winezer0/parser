@@ -1,4 +1,4 @@
-﻿package basetypes
+package basetypes
 
 import (
 	"fmt"

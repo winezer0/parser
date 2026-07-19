@@ -73,7 +73,7 @@ func (h *PyHandler) emitPyFlaskRoutes(events []flaskRouteEvent, em *basetypes.No
 			Meta:      meta,
 		}
 		em.InitNodeID(routeNode)
-		em.AddNodeObj(routeNode)
+		em.Result.AddPreparedNode(em.PrepareNodeObj(routeNode))
 		edge := &basetypes.Edge{
 			From:       em.FileID,
 			To:         routeNode.ID,
@@ -83,7 +83,7 @@ func (h *PyHandler) emitPyFlaskRoutes(events []flaskRouteEvent, em *basetypes.No
 			Origin:     basetypes.OriginASTInferred,
 			Meta:       map[string]any{basetypes.MetaContractID: contractID},
 		}
-		em.AddEdgeObj(edge)
+		em.Result.AddEdge(em.PrepareEdgeObj(edge))
 	}
 }
 

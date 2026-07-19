@@ -1,4 +1,4 @@
-﻿package typescript
+package typescript
 
 import (
 	"strings"
@@ -16,7 +16,7 @@ func (h *TSHandler) emitFunction(m prequery.QueryResult, em *basetypes.NodeEmitt
 	if !em.TryAdd(em.DupeKey(name)) {
 		return
 	}
-	id := em.AddNodeAndDefines(basetypes.KindFunction, name, def.StartLine+1, def.StartCol, def.EndLine+1, def.EndCol, "", nil, langutils.CountFieldNamedChildren(def.Node, "parameters"))
+	id := em.Result.AddNodeEdge(em.NewNodeAndDefines(basetypes.KindFunction, name, def.StartLine+1, def.StartCol, def.EndLine+1, def.EndCol, "", nil, langutils.CountFieldNamedChildren(def.Node, "parameters")))
 	h.emitTSFunctionShape(def.Node, src, em.Result.Nodes[len(em.Result.Nodes)-1])
 	h.emitTSFunctionShapeSubGraph(id, def.Node, src, em.FilePath, def.StartLine+1, em.Result)
 }
@@ -28,7 +28,7 @@ func (h *TSHandler) emitArrow(m prequery.QueryResult, em *basetypes.NodeEmitter,
 	if !em.TryAdd(em.DupeKey(name)) {
 		return ""
 	}
-	id := em.AddNodeAndDefines(basetypes.KindFunction, name, def.StartLine+1, def.StartCol, def.EndLine+1, def.EndCol, "", map[string]any{basetypes.MetaFunctionShape: "arrow"}, langutils.CountFieldNamedChildren(def.Node, "parameters"))
+	id := em.Result.AddNodeEdge(em.NewNodeAndDefines(basetypes.KindFunction, name, def.StartLine+1, def.StartCol, def.EndLine+1, def.EndCol, "", map[string]any{basetypes.MetaFunctionShape: "arrow"}, langutils.CountFieldNamedChildren(def.Node, "parameters")))
 	h.emitTSFunctionShape(def.Node, src, em.Result.Nodes[len(em.Result.Nodes)-1])
 	h.emitTSFunctionShapeSubGraph(id, def.Node, src, em.FilePath, def.StartLine+1, em.Result)
 	return name
@@ -39,7 +39,7 @@ func (h *TSHandler) emitArrowField(m prequery.QueryResult, em *basetypes.NodeEmi
 	name := m.Captures["objfn.name"].Text
 	def := m.Captures["objfn.def"]
 	container := findEnclosingTSContainer(def.Node, src)
-	id := em.AddNodeAndDefines(basetypes.KindFunction, name, def.StartLine+1, def.StartCol, def.EndLine+1, def.EndCol, container, map[string]any{basetypes.MetaReceiver: container, basetypes.MetaFunctionShape: "arrow_field"}, langutils.CountFieldNamedChildren(def.Node, "parameters"))
+	id := em.Result.AddNodeEdge(em.NewNodeAndDefines(basetypes.KindFunction, name, def.StartLine+1, def.StartCol, def.EndLine+1, def.EndCol, container, map[string]any{basetypes.MetaReceiver: container, basetypes.MetaFunctionShape: "arrow_field"}, langutils.CountFieldNamedChildren(def.Node, "parameters")))
 	h.emitTSFunctionShape(def.Node, src, em.Result.Nodes[len(em.Result.Nodes)-1])
 	h.emitTSFunctionShapeSubGraph(id, def.Node, src, em.FilePath, def.StartLine+1, em.Result)
 }
@@ -52,7 +52,7 @@ func (h *TSHandler) emitClass(m prequery.QueryResult, em *basetypes.NodeEmitter,
 	if isExported(def.Node) {
 		meta[basetypes.MetaVisibility] = basetypes.VisibilityPublic
 	}
-	id := em.AddNodeAndDefines(basetypes.KindType, name, def.StartLine+1, def.StartCol, def.EndLine+1, def.EndCol, "", meta, nil)
+	id := em.Result.AddNodeEdge(em.NewNodeAndDefines(basetypes.KindType, name, def.StartLine+1, def.StartCol, def.EndLine+1, def.EndCol, "", meta, nil))
 	h.emitTSClassHeritage(def.Node, src, em.FilePath, id, em.Result)
 	h.emitTSGenericParamNodes(id, def.Node, src, em.FilePath, def.StartLine+1, em.Result)
 	return id
@@ -66,7 +66,7 @@ func (h *TSHandler) emitInterface(m prequery.QueryResult, em *basetypes.NodeEmit
 	if isExported(def.Node) {
 		meta[basetypes.MetaVisibility] = basetypes.VisibilityPublic
 	}
-	id := em.AddNodeAndDefines(basetypes.KindInterface, name, def.StartLine+1, def.StartCol, def.EndLine+1, def.EndCol, "", meta, nil)
+	id := em.Result.AddNodeEdge(em.NewNodeAndDefines(basetypes.KindInterface, name, def.StartLine+1, def.StartCol, def.EndLine+1, def.EndCol, "", meta, nil))
 	h.emitTSInterfaceHeritage(def.Node, src, em.FilePath, id, em.Result)
 	h.emitTSGenericParamNodes(id, def.Node, src, em.FilePath, def.StartLine+1, em.Result)
 }
@@ -79,7 +79,7 @@ func (h *TSHandler) emitTypeAlias(m prequery.QueryResult, em *basetypes.NodeEmit
 	if isExported(def.Node) {
 		meta[basetypes.MetaVisibility] = basetypes.VisibilityPublic
 	}
-	id := em.AddNodeAndDefines(basetypes.KindType, name, def.StartLine+1, def.StartCol, def.EndLine+1, def.EndCol, "", meta, nil)
+	id := em.Result.AddNodeEdge(em.NewNodeAndDefines(basetypes.KindType, name, def.StartLine+1, def.StartCol, def.EndLine+1, def.EndCol, "", meta, nil))
 	h.emitTSGenericParamNodes(id, def.Node, src, em.FilePath, def.StartLine+1, em.Result)
 }
 
@@ -91,7 +91,7 @@ func (h *TSHandler) emitEnum(m prequery.QueryResult, em *basetypes.NodeEmitter, 
 	if isExported(def.Node) {
 		meta[basetypes.MetaVisibility] = basetypes.VisibilityPublic
 	}
-	em.AddNodeAndDefines(basetypes.KindType, name, def.StartLine+1, def.StartCol, def.EndLine+1, def.EndCol, "", meta, nil)
+	em.Result.AddNodeEdge(em.NewNodeAndDefines(basetypes.KindType, name, def.StartLine+1, def.StartCol, def.EndLine+1, def.EndCol, "", meta, nil))
 }
 
 // isExported 检查节点是否在 export_statement 内部
@@ -122,7 +122,7 @@ func (h *TSHandler) emitMethod(m prequery.QueryResult, em *basetypes.NodeEmitter
 		return ""
 	}
 	meta := tsMethodMeta(def.Node, src, className)
-	id := em.AddNode(basetypes.KindMethod, name, def.StartLine+1, def.StartCol, def.EndLine+1, def.EndCol, className, meta, langutils.CountFieldNamedChildren(def.Node, "parameters"))
+	id := em.Result.AddPreparedNode(em.NewNode(basetypes.KindMethod, name, def.StartLine+1, def.StartCol, def.EndLine+1, def.EndCol, className, meta, langutils.CountFieldNamedChildren(def.Node, "parameters")))
 	h.emitTSFunctionShape(def.Node, src, em.Result.Nodes[len(em.Result.Nodes)-1])
 	h.emitTSFunctionShapeSubGraph(id, def.Node, src, em.FilePath, def.StartLine+1, em.Result)
 	// 查找已发射的类型节点 ID，避免重新构造 ID 导致与实际节点不匹配
@@ -132,7 +132,7 @@ func (h *TSHandler) emitMethod(m prequery.QueryResult, em *basetypes.NodeEmitter
 	}
 	toNode := basetypes.ToNode{ID: typeID, IsResolved: true}
 	edge := basetypes.MakeEdge(id, toNode, basetypes.EdgeMemberOf, em.FilePath, def.StartLine+1)
-	em.AddEdgeObj(edge)
+	em.Result.AddEdge(em.PrepareEdgeObj(edge))
 	return id
 }
 
@@ -151,14 +151,14 @@ func (h *TSHandler) emitClassProperty(m prequery.QueryResult, em *basetypes.Node
 	if v := tsExtractVisibility(def.Node, src); v != "" {
 		meta[basetypes.MetaVisibility] = v
 	}
-	id := em.AddNode(basetypes.KindField, name, def.StartLine+1, def.StartCol, def.EndLine+1, def.EndCol, className, meta, nil)
+	id := em.Result.AddPreparedNode(em.NewNode(basetypes.KindField, name, def.StartLine+1, def.StartCol, def.EndLine+1, def.EndCol, className, meta, nil))
 	// 联合查找类型节点（优先已发射节点，回退未解析目标）
 	if owner := findTSTypeOwnerID(em, em.Root, className, src); owner.ID != "" {
 		if owner.IsResolved {
-			em.AddMemberOfEdge(id, owner.ID, def.StartLine+1)
+			em.Result.AddEdge(em.NewMemberOfEdge(id, owner.ID, def.StartLine+1))
 		} else {
 			edge := basetypes.MakeEdge(id, owner, basetypes.EdgeMemberOf, em.FilePath, def.StartLine+1)
-			em.AddEdgeObj(edge)
+			em.Result.AddEdge(em.PrepareEdgeObj(edge))
 		}
 	}
 }
@@ -228,6 +228,7 @@ func findTypeNodeID(em *basetypes.NodeEmitter, typeName string) string {
 	}
 	return ""
 }
+
 // findTSTypeOwnerID 联合查找类型节点：优先从已发射节点查找（支持嵌套类），
 // 失败则创建未解析目标（支持类型后定义）。
 // 返回 ToNode，调用方根据 IsResolved 选择正确的发射方式。

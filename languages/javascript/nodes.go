@@ -15,7 +15,7 @@ func (h *JSHandler) emitFunction(m prequery.QueryResult, em *basetypes.NodeEmitt
 	}
 	temp := &basetypes.Node{ArgCount: jsCallableArgCount(def.Node)}
 	h.emitJSFunctionShape(def.Node, src, temp)
-	id := em.AddNodeAndDefines(basetypes.KindFunction, name, def.StartLine+1, def.StartCol, def.EndLine+1, def.EndCol, "", temp.Meta, temp.ArgCount)
+	id := em.Result.AddNodeEdge(em.NewNodeAndDefines(basetypes.KindFunction, name, def.StartLine+1, def.StartCol, def.EndLine+1, def.EndCol, "", temp.Meta, temp.ArgCount))
 	h.emitJSFunctionShapeSubGraph(id, def.Node, src, em.FilePath, def.StartLine+1, em.Result)
 }
 
@@ -27,7 +27,7 @@ func (h *JSHandler) emitArrow(m prequery.QueryResult, em *basetypes.NodeEmitter,
 	}
 	temp := &basetypes.Node{ArgCount: jsCallableArgCount(def.Node)}
 	h.emitJSFunctionShape(def.Node, src, temp)
-	id := em.AddNodeAndDefines(basetypes.KindFunction, name, def.StartLine+1, def.StartCol, def.EndLine+1, def.EndCol, "", temp.Meta, temp.ArgCount)
+	id := em.Result.AddNodeEdge(em.NewNodeAndDefines(basetypes.KindFunction, name, def.StartLine+1, def.StartCol, def.EndLine+1, def.EndCol, "", temp.Meta, temp.ArgCount))
 	h.emitJSFunctionShapeSubGraph(id, def.Node, src, em.FilePath, def.StartLine+1, em.Result)
 	return name
 }
@@ -35,7 +35,7 @@ func (h *JSHandler) emitArrow(m prequery.QueryResult, em *basetypes.NodeEmitter,
 func (h *JSHandler) emitClass(m prequery.QueryResult, em *basetypes.NodeEmitter, src []byte) string {
 	name := m.Captures["class.name"].Text
 	def := m.Captures["class.def"]
-	id := em.AddNodeAndDefines(basetypes.KindType, name, def.StartLine+1, def.StartCol, def.EndLine+1, def.EndCol, "", nil, nil)
+	id := em.Result.AddNodeEdge(em.NewNodeAndDefines(basetypes.KindType, name, def.StartLine+1, def.StartCol, def.EndLine+1, def.EndCol, "", nil, nil))
 	if def.Node != nil {
 		// 检测 extends 父类
 		for i := 0; i < int(def.Node.NamedChildCount()); i++ {
@@ -56,7 +56,7 @@ func (h *JSHandler) emitClass(m prequery.QueryResult, em *basetypes.NodeEmitter,
 					text = text[idx+1:]
 				}
 				toNode := basetypes.ToNode{Name: text, Language: basetypes.LanguageJavaScript, NodeKind: basetypes.KindType, IsResolved: false}
-				em.AddEdgeObj(basetypes.MakeEdge(id, toNode, basetypes.EdgeExtends, em.FilePath, def.StartLine+1))
+				em.Result.AddEdge(em.PrepareEdgeObj(basetypes.MakeEdge(id, toNode, basetypes.EdgeExtends, em.FilePath, def.StartLine+1)))
 			}
 		}
 	}
@@ -68,7 +68,7 @@ func (h *JSHandler) emitArrowField(m prequery.QueryResult, em *basetypes.NodeEmi
 	def := m.Captures["objfn.def"]
 	temp := &basetypes.Node{ArgCount: jsCallableArgCount(def.Node)}
 	h.emitJSFunctionShape(def.Node, src, temp)
-	id := em.AddNodeAndDefines(basetypes.KindFunction, name, def.StartLine+1, def.StartCol, def.EndLine+1, def.EndCol, "", temp.Meta, temp.ArgCount)
+	id := em.Result.AddNodeEdge(em.NewNodeAndDefines(basetypes.KindFunction, name, def.StartLine+1, def.StartCol, def.EndLine+1, def.EndCol, "", temp.Meta, temp.ArgCount))
 	h.emitJSFunctionShapeSubGraph(id, def.Node, src, em.FilePath, def.StartLine+1, em.Result)
 }
 
@@ -87,13 +87,13 @@ func (h *JSHandler) emitMethod(m prequery.QueryResult, em *basetypes.NodeEmitter
 		temp.Meta[basetypes.MetaReceiver] = className
 	}
 	h.emitJSFunctionShape(def.Node, src, temp)
-	methodID := em.AddNode(basetypes.KindMethod, name, def.StartLine+1, def.StartCol, def.EndLine+1, def.EndCol, className, temp.Meta, temp.ArgCount)
+	methodID := em.Result.AddPreparedNode(em.NewNode(basetypes.KindMethod, name, def.StartLine+1, def.StartCol, def.EndLine+1, def.EndCol, className, temp.Meta, temp.ArgCount))
 	h.emitJSFunctionShapeSubGraph(methodID, def.Node, src, em.FilePath, def.StartLine+1, em.Result)
 	if className != "" {
 		// 联合查找类型节点（优先已发射节点，回退未解析目标）
 		if owner := findJSClassOwnerID(em, em.Root, className, src); owner.ID != "" {
 			edge := basetypes.MakeEdge(methodID, owner, basetypes.EdgeMemberOf, em.FilePath, def.StartLine+1)
-			em.AddEdgeObj(edge)
+			em.Result.AddEdge(em.PrepareEdgeObj(edge))
 		}
 	}
 	return name
@@ -108,12 +108,12 @@ func (h *JSHandler) emitClassArrowField(m prequery.QueryResult, em *basetypes.No
 	}
 	temp := &basetypes.Node{ArgCount: jsCallableArgCount(def.Node), Meta: map[string]any{basetypes.MetaReceiver: className}}
 	h.emitJSFunctionShape(def.Node, src, temp)
-	methodID := em.AddNode(basetypes.KindMethod, name, def.StartLine+1, def.StartCol, def.EndLine+1, def.EndCol, className, temp.Meta, temp.ArgCount)
+	methodID := em.Result.AddPreparedNode(em.NewNode(basetypes.KindMethod, name, def.StartLine+1, def.StartCol, def.EndLine+1, def.EndCol, className, temp.Meta, temp.ArgCount))
 	h.emitJSFunctionShapeSubGraph(methodID, def.Node, src, em.FilePath, def.StartLine+1, em.Result)
 	// 联合查找类型节点（优先已发射节点，回退未解析目标）
 	if owner := findJSClassOwnerID(em, em.Root, className, src); owner.ID != "" {
 		edge := basetypes.MakeEdge(methodID, owner, basetypes.EdgeMemberOf, em.FilePath, def.StartLine+1)
-		em.AddEdgeObj(edge)
+		em.Result.AddEdge(em.PrepareEdgeObj(edge))
 	}
 }
 
@@ -138,7 +138,7 @@ func (h *JSHandler) emitAnonymousArrow(m prequery.QueryResult, em *basetypes.Nod
 	}
 	temp := &basetypes.Node{ArgCount: jsCallableArgCount(def.Node)}
 	h.emitJSFunctionShape(def.Node, src, temp)
-	funcID := em.AddNodeAndDefines(basetypes.KindFunction, "<anonymous>", def.StartLine+1, def.StartCol, def.EndLine+1, def.EndCol, "", temp.Meta, temp.ArgCount)
+	funcID := em.Result.AddNodeEdge(em.NewNodeAndDefines(basetypes.KindFunction, "<anonymous>", def.StartLine+1, def.StartCol, def.EndLine+1, def.EndCol, "", temp.Meta, temp.ArgCount))
 	h.emitJSFunctionShapeSubGraph(funcID, def.Node, src, em.FilePath, def.StartLine+1, em.Result)
 }
 
@@ -153,7 +153,7 @@ func (h *JSHandler) emitAnonymousArrowPair(m prequery.QueryResult, em *basetypes
 	}
 	temp := &basetypes.Node{ArgCount: jsCallableArgCount(def.Node)}
 	h.emitJSFunctionShape(def.Node, src, temp)
-	id := em.AddNodeAndDefines(basetypes.KindFunction, key.Text, def.StartLine+1, def.StartCol, def.EndLine+1, def.EndCol, "", temp.Meta, temp.ArgCount)
+	id := em.Result.AddNodeEdge(em.NewNodeAndDefines(basetypes.KindFunction, key.Text, def.StartLine+1, def.StartCol, def.EndLine+1, def.EndCol, "", temp.Meta, temp.ArgCount))
 	h.emitJSFunctionShapeSubGraph(id, def.Node, src, em.FilePath, def.StartLine+1, em.Result)
 }
 
@@ -165,6 +165,6 @@ func (h *JSHandler) emitObjectMethod(m prequery.QueryResult, em *basetypes.NodeE
 	}
 	temp := &basetypes.Node{ArgCount: jsCallableArgCount(def.Node)}
 	h.emitJSFunctionShape(def.Node, src, temp)
-	id := em.AddNodeAndDefines(basetypes.KindFunction, name, def.StartLine+1, def.StartCol, def.EndLine+1, def.EndCol, "", temp.Meta, temp.ArgCount)
+	id := em.Result.AddNodeEdge(em.NewNodeAndDefines(basetypes.KindFunction, name, def.StartLine+1, def.StartCol, def.EndLine+1, def.EndCol, "", temp.Meta, temp.ArgCount))
 	h.emitJSFunctionShapeSubGraph(id, def.Node, src, em.FilePath, def.StartLine+1, em.Result)
 }

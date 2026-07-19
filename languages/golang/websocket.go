@@ -71,14 +71,14 @@ func (h *GoHandler) emitGoWebSocketEvents(events []goGinEvent, callerLookup func
 		em.InitNodeID(node)
 		if _, ok := seen[node.ID]; !ok {
 			seen[node.ID] = struct{}{}
-			em.AddNodeObj(node)
+			em.Result.AddPreparedNode(em.PrepareNodeObj(node))
 		}
 		edge := &basetypes.Edge{
 			From: callerID, To: node.ID, Kind: basetypes.EdgeEmits,
 			SourceFile: em.FilePath, Line: e.line, Origin: basetypes.OriginASTInferred,
 			Meta: map[string]any{basetypes.MetaMethod: e.method, basetypes.MetaFramework: "websocket"},
 		}
-		em.AddEdgeObj(edge)
+		em.Result.AddEdge(em.PrepareEdgeObj(edge))
 	}
 }
 
@@ -122,13 +122,13 @@ func (h *GoHandler) emitGoWebSocketEdges(src []byte, em *basetypes.NodeEmitter) 
 				FilePath: em.FilePath, Language: basetypes.LanguageGo, Ecosys: "pubsub",
 				Meta: map[string]any{basetypes.MetaEventKind: "pubsub", basetypes.MetaTransport: transportWebSocket, basetypes.MetaName: topic},
 			}
-			em.AddNodeObj(node)
+			em.Result.AddPreparedNode(em.PrepareNodeObj(node))
 		}
 		edge := &basetypes.Edge{
 			From: callerID, To: nodeID, Kind: basetypes.EdgeListensOn,
 			SourceFile: em.FilePath, Line: line, Origin: basetypes.OriginASTInferred,
 			Meta: map[string]any{basetypes.MetaMethod: "upgrade", basetypes.MetaTransport: transportWebSocket},
 		}
-		em.AddEdgeObj(edge)
+		em.Result.AddEdge(em.PrepareEdgeObj(edge))
 	}
 }

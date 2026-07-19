@@ -52,7 +52,8 @@ func buildPyShape(classNode *sitter.Node, src []byte) *basetypes.Shape {
 // extractPyTypedField 从带类型注解的赋值/表达式语句中提取字段信息
 // Python 类属性形态: `name: type` 或 `name: type = default`
 // tree-sitter: expression_statement → assignment
-//   assignment: left=identifier, type=type_annotation, right=...
+//
+//	assignment: left=identifier, type=type_annotation, right=...
 func extractPyTypedField(node *sitter.Node, src []byte) basetypes.ShapeField {
 	var sf basetypes.ShapeField
 

@@ -190,7 +190,7 @@ func (h *GoHandler) emitGoValueIdents(valueIdents []goDeferredValueIdent, funcRa
 		}
 		edge := basetypes.MakeEdge(callerID, toNode, basetypes.EdgeReads, filePath, v.line)
 		edge.Source = basetypes.SourceUnknown
-		em.AddEdgeObj(edge)
+		em.Result.AddEdge(em.PrepareEdgeObj(edge))
 	}
 }
 
@@ -208,7 +208,7 @@ func (h *GoHandler) emitGoWrites(writes []goDeferredValueSel, funcRanges []langu
 		toNode := basetypes.ToNode{Name: w.field, NodeKind: basetypes.KindField}
 		edge := basetypes.MakeEdgeWithMeta(callerID, toNode, w.kind, filePath, w.line, meta)
 		edge.Source = basetypes.SourceLocal
-		em.AddEdgeObj(edge)
+		em.Result.AddEdge(em.PrepareEdgeObj(edge))
 	}
 }
 
@@ -311,7 +311,7 @@ func (h *GoHandler) ProcessCalls(src []byte, em *basetypes.NodeEmitter, ctx *bas
 			edge.Via = basetypes.ViaGRPCStub
 			edge.Meta = map[string]any{basetypes.MetaGRPCService: svc, basetypes.MetaGRPCMethod: c.method}
 			h.stampGoReturnUsage(edge, c, callerID, src, paramNamesByFunc)
-			em.AddEdgeObj(edge)
+			em.Result.AddEdge(em.PrepareEdgeObj(edge))
 			continue
 		}
 		h.emitGoCallEdgeWithTempAdvanced(c, callerID, imports, tenv, paramsByFunc, src, paramNamesByFunc, recvNameByID, lookupRecvType, em)

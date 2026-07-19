@@ -23,7 +23,6 @@ type jsDeferredVar struct {
 	endLine int
 }
 
-
 // findJSClassNodeInAST 从 AST 根节点查找指定名称的 class_declaration 节点。
 // 返回节点指针、起始行（0基）、起始列（0基）、节点种类（KindType）。
 func findJSClassNodeInAST(root *sitter.Node, name string, src []byte) (*sitter.Node, int, int, basetypes.NodeKind) {

@@ -45,7 +45,6 @@ func findEnclosingTSContainer(node *sitter.Node, src []byte) string {
 	return ""
 }
 
-
 // findTSTypeNodeInAST 从 AST 根节点查找指定名称的 class/interface 定义节点。
 // 返回节点指针、起始行（0基）、起始列（0基）、节点种类（KindType/KindInterface）。
 func findTSTypeNodeInAST(root *sitter.Node, name string, src []byte) (*sitter.Node, int, int, basetypes.NodeKind) {
@@ -75,6 +74,7 @@ func findTSTypeNodeInAST(root *sitter.Node, name string, src []byte) (*sitter.No
 	}
 	return nil, 0, 0, ""
 }
+
 // funcRange 函数行范围，使用 langutils.FuncRange 统一实现
 type funcRange = langutils.FuncRange
 

@@ -24,7 +24,7 @@ func (h *JSHandler) ProcessCalls(src []byte, em *basetypes.NodeEmitter, ctx *bas
 				edge := basetypes.MakeEdge(callerID, toNode, basetypes.EdgeCalls, em.FilePath, c.line)
 				edge.Via = basetypes.ViaRNNative
 				edge.Meta = map[string]any{basetypes.MetaRNModule: module, basetypes.MetaRNMethod: c.name, basetypes.MetaBridge: "rn"}
-				em.AddEdgeObj(edge)
+				em.Result.AddEdge(em.PrepareEdgeObj(edge))
 				continue
 			}
 		}
@@ -33,7 +33,7 @@ func (h *JSHandler) ProcessCalls(src []byte, em *basetypes.NodeEmitter, ctx *bas
 			toNode := basetypes.ToNode{TypeName: "*", Method: c.name, Language: basetypes.LanguageJavaScript, NodeKind: basetypes.KindMethod, IsResolved: false}
 			toNode.ArgCount = c.argCount
 			edge := basetypes.MakeEdge(callerID, toNode, basetypes.EdgeCalls, em.FilePath, c.line)
-			em.AddEdgeObj(edge)
+			em.Result.AddEdge(em.PrepareEdgeObj(edge))
 			continue
 		}
 
@@ -42,12 +42,12 @@ func (h *JSHandler) ProcessCalls(src []byte, em *basetypes.NodeEmitter, ctx *bas
 			toNode.ArgCount = c.argCount
 			edge := basetypes.MakeEdge(callerID, toNode, basetypes.EdgeCalls, em.FilePath, c.line)
 			edge.Meta = map[string]any{basetypes.MetaIsConstructor: true}
-			em.AddEdgeObj(edge)
+			em.Result.AddEdge(em.PrepareEdgeObj(edge))
 			continue
 		}
 
 		toNode := basetypes.ToNode{Name: c.name, Language: basetypes.LanguageJavaScript, NodeKind: basetypes.KindFunction, IsResolved: false, ArgCount: c.argCount}
 		edge := basetypes.MakeEdge(callerID, toNode, basetypes.EdgeCalls, em.FilePath, c.line)
-		em.AddEdgeObj(edge)
+		em.Result.AddEdge(em.PrepareEdgeObj(edge))
 	}
 }

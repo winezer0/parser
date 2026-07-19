@@ -40,10 +40,14 @@ type ExtractionResult struct {
 	ConstValues []*ConstValue
 }
 
-// AddNode 追加单个节点到结果集
+// NodeEdgePair 表示由构造器一次生成的节点和关联边。
+type NodeEdgePair struct {
+	Node *Node
+	Edge *Edge
+}
 
-// InitNodeID ????? ParserContext ????? ID?
-// ?? n ???????????????? ID?
+// InitNodeID 使用结果级 ParserContext 补齐节点并初始化 ID。
+// 参数 n 为待初始化节点；返回补齐后的节点 ID。
 func (r *ExtractionResult) InitNodeID(n *Node) string {
 	if n == nil {
 		return ""
@@ -70,6 +74,15 @@ func (r *ExtractionResult) AddNode(n *Node) {
 	r.Nodes = append(r.Nodes, n)
 }
 
+// AddPreparedNode 写入已由构造器补齐默认字段的节点，并返回节点 ID。
+func (r *ExtractionResult) AddPreparedNode(n *Node) string {
+	if n == nil {
+		return ""
+	}
+	r.AddNode(n)
+	return n.ID
+}
+
 // AddEdge 追加单条边到结果集
 func (r *ExtractionResult) AddEdge(e *Edge) {
 	if e == nil {
@@ -85,6 +98,16 @@ func (r *ExtractionResult) AddEdge(e *Edge) {
 		}
 	}
 	r.Edges = append(r.Edges, e)
+}
+
+// AddNodeEdge 写入已构造好的节点和关联边，并返回节点 ID。
+func (r *ExtractionResult) AddNodeEdge(pair NodeEdgePair) string {
+	r.AddNode(pair.Node)
+	r.AddEdge(pair.Edge)
+	if pair.Node == nil {
+		return ""
+	}
+	return pair.Node.ID
 }
 
 // AddConstValue 追加一条常量键值记录

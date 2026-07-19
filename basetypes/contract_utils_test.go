@@ -105,11 +105,11 @@ func TestNormalizeRoutePath(t *testing.T) {
 
 func TestBuildContractID(t *testing.T) {
 	cases := []struct {
-		name     string
-		typ      string
-		method   string
-		path     string
-		want     string
+		name   string
+		typ    string
+		method string
+		path   string
+		want   string
 	}{
 		{
 			name:   "http get",

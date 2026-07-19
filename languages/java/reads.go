@@ -1,4 +1,4 @@
-﻿package java
+package java
 
 import (
 	"strings"
@@ -85,7 +85,7 @@ func (h *JavaHandler) emitJavaReadWriteEdge(node *sitter.Node, src []byte, fileP
 		return
 	}
 	recvType := h.resolveJavaFieldAccessReceiver(node, src, tenv, result, callerID)
-		if recvType == "" {
+	if recvType == "" {
 		return
 	}
 	fieldKey := recvType + "::" + fieldName

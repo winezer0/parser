@@ -127,14 +127,14 @@ func (h *PhpHandler) emitPhpCallEdges(em *basetypes.NodeEmitter, calls []phpDefe
 			if receiverType != "" {
 				edge.Meta = map[string]any{basetypes.MetaReceiverType: receiverType}
 			}
-			em.AddEdgeObj(edge)
+			em.Result.AddEdge(em.PrepareEdgeObj(edge))
 			continue
 		default:
 			toNode = basetypes.ToNode{Name: c.name, Language: basetypes.LanguagePHP, NodeKind: basetypes.KindFunction, IsResolved: false}
 		}
 		toNode.ArgCount = c.argCount
 		edge := basetypes.MakeEdge(callerID, toNode, basetypes.EdgeCalls, em.FilePath, c.line)
-		em.AddEdgeObj(edge)
+		em.Result.AddEdge(em.PrepareEdgeObj(edge))
 	}
 }
 

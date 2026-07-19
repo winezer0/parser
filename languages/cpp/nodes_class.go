@@ -32,11 +32,11 @@ func (h *CppHandler) emitClass(m prequery.QueryResult, em *basetypes.NodeEmitter
 		Language:  basetypes.LanguageCpp,
 		StartCol:  def.StartCol, EndCol: def.EndCol,
 	}
-	em.AddNodeObj(node)
+	em.Result.AddPreparedNode(em.PrepareNodeObj(node))
 	edge := &basetypes.Edge{
 		From: em.FileID, To: classID, Kind: basetypes.EdgeDefines, SourceFile: em.FilePath, Line: def.StartLine + 1,
 	}
-	em.AddEdgeObj(edge)
+	em.Result.AddEdge(em.PrepareEdgeObj(edge))
 	h.emitCppTemplateParams(def.Node, classID, src, em.FilePath, em.Result)
 	h.extractCppInheritance(def.Node, src, em.FilePath, classID, em.Result)
 	h.walkClassBody(def.Node, src, em.FilePath, em.FileID, className, classID, em.Seen, em.Result)
@@ -144,7 +144,7 @@ func (h *CppHandler) emitClassMethod(m prequery.QueryResult, em *basetypes.NodeE
 		Language: basetypes.LanguageCpp, ArgCount: cppCallableArgCount(def.Node, src), Meta: meta,
 		StartCol: def.StartCol, EndCol: def.EndCol,
 	}
-	em.AddNodeObj(node)
+	em.Result.AddPreparedNode(em.PrepareNodeObj(node))
 	typeID := em.ToNodeID(basetypes.ToNode{
 		FilePath:   em.FilePath,
 		Name:       className,
@@ -157,7 +157,7 @@ func (h *CppHandler) emitClassMethod(m prequery.QueryResult, em *basetypes.NodeE
 	edge := &basetypes.Edge{
 		From: ns, To: typeID, Kind: basetypes.EdgeMemberOf, SourceFile: em.FilePath, Line: def.StartLine + 1,
 	}
-	em.AddEdgeObj(edge)
+	em.Result.AddEdge(em.PrepareEdgeObj(edge))
 	h.emitCppFunctionShapeSubGraph(id, def.Node, src, em.FilePath, def.StartLine+1, em.Result)
 }
 func (h *CppHandler) isCppClassMethod(m prequery.QueryResult, src []byte) bool {

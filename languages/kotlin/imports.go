@@ -39,10 +39,10 @@ func (h *KtHandler) emitImport(m prequery.QueryResult, em *basetypes.NodeEmitter
 	}
 	node := &basetypes.Node{Kind: basetypes.KindImport, Name: info.displayName, FilePath: em.FilePath, StartLine: line, StartCol: def.StartCol, EndLine: line, EndCol: def.EndCol, Language: basetypes.LanguageKotlin, PkgName: em.PkgName, Meta: meta}
 	em.InitNodeID(node)
-	em.AddNodeObj(node)
+	em.Result.AddPreparedNode(em.PrepareNodeObj(node))
 	toNode1 := basetypes.ToNode{ID: node.ID, IsResolved: true}
 	edge1 := basetypes.MakeEdge(em.FileID, toNode1, basetypes.EdgeContains, em.FilePath, line)
-	em.AddEdgeObj(edge1)
+	em.Result.AddEdge(em.PrepareEdgeObj(edge1))
 	toNode := basetypes.ToNode{NodeKind: basetypes.KindImport, PkgName: info.path, Name: info.importedName, ImportType: basetypes.ImportTypeModule, Alias: info.alias, IsResolved: true}
 	if info.alias == "" {
 		toNode = basetypes.ToNode{NodeKind: basetypes.KindImport, PkgName: info.path, Name: info.importedName, ImportType: basetypes.ImportTypeModule, Language: basetypes.LanguageKotlin, IsResolved: false}
@@ -53,7 +53,7 @@ func (h *KtHandler) emitImport(m prequery.QueryResult, em *basetypes.NodeEmitter
 	if info.alias != "" {
 		edge.Alias = info.alias
 	}
-	em.AddEdgeObj(edge)
+	em.Result.AddEdge(em.PrepareEdgeObj(edge))
 }
 
 func parseKotlinImport(text string) kotlinImportInfo {

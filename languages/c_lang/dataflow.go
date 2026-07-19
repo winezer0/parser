@@ -159,12 +159,12 @@ func (w *cFlowWalker) seedCParams(fn *sitter.Node) {
 				EndLine: int(p.EndPoint().Row) + 1, Language: basetypes.LanguageC,
 				StartCol: 0, EndCol: 0,
 			}
-			w.em.AddNodeObj(node)
+			w.em.Result.AddPreparedNode(w.em.PrepareNodeObj(node))
 			edge := &basetypes.Edge{
 				From: paramID, To: w.ownerID,
 				Kind: basetypes.EdgeParamOf, SourceFile: w.filePath, Line: startLine,
 			}
-			w.em.AddEdgeObj(edge)
+			w.em.Result.AddEdge(w.em.PrepareEdgeObj(edge))
 			if typeNode := p.ChildByFieldName("type"); typeNode != nil {
 				typeName := strings.TrimSpace(typeNode.Content(w.src))
 				if typeName != "" {
@@ -176,7 +176,7 @@ func (w *cFlowWalker) seedCParams(fn *sitter.Node) {
 						Line:       startLine,
 						Origin:     basetypes.OriginASTInferred,
 					}
-					w.em.AddEdgeObj(typeAsEdge)
+					w.em.Result.AddEdge(w.em.PrepareEdgeObj(typeAsEdge))
 				}
 			}
 		}

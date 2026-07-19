@@ -57,11 +57,12 @@ func (h *RustHandler) ProcessPubSub(src []byte, em *basetypes.NodeEmitter, ctx *
 				basetypes.MetaContractID: contractID,
 			},
 		}
-		em.AddNodeObj(node)
-		em.AddEdgeObj(&basetypes.Edge{
+		em.Result.AddPreparedNode(em.PrepareNodeObj(node))
+		edge := &basetypes.Edge{
 			From: callerID, To: topicID, Kind: basetypes.EdgeEmits,
 			SourceFile: em.FilePath, Line: e.line, Origin: basetypes.OriginASTInferred,
-		})
+		}
+		em.Result.AddEdge(em.PrepareEdgeObj(edge))
 	}
 }
 

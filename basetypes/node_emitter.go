@@ -33,7 +33,7 @@ func NewNodeEmitter(root *sitter.Node, filePath, fileID, language string, result
 }
 
 // InitNodeID applies parser context to node before generating its ID.
-// ?? node ???????????????? ID?
+// 参数 node 为待初始化节点；返回补齐上下文后的节点 ID。
 func (e *NodeEmitter) InitNodeID(node *Node) string {
 	if node == nil {
 		return ""
@@ -53,14 +53,14 @@ func (e *NodeEmitter) InitNodeID(node *Node) string {
 }
 
 // ToNodeID applies parser context to ToNode before generating its ID.
-// ?? to ????????? context-aware ????? ID?
+// 参数 to 为待编码目标；返回 context-aware 节点 ID。
 func (e *NodeEmitter) ToNodeID(to ToNode) string {
 	return ToNodeIDWithContext(to, e.Context)
 }
 
-// AddNode 创建并添加一个节点
-// 自动完成：ToNode{...}.ToNodeID() + 填充 PkgName/TypeName/QualName/Language/FilePath/StartCol/EndCol
-func (e *NodeEmitter) AddNode(kind NodeKind, name string, startLine, startCol, endLine, endCol int, typeName string, meta map[string]any, argCount *int) string {
+// NewNode 创建节点对象但不写入结果集。
+// 参数用于描述节点基础信息；返回值为已补齐默认上下文和 ID 的节点。
+func (e *NodeEmitter) NewNode(kind NodeKind, name string, startLine, startCol, endLine, endCol int, typeName string, meta map[string]any, argCount *int) *Node {
 	toNode := ToNode{
 		FilePath:   e.FilePath,
 		Name:       name,
@@ -90,73 +90,75 @@ func (e *NodeEmitter) AddNode(kind NodeKind, name string, startLine, startCol, e
 	}
 	ApplyParserContextToNode(node, e.Context)
 	node.UpdateQualName(name, kind)
-
-	e.Result.AddNode(node)
-	return id
+	return node
 }
 
-// AddDefinesEdge 添加 defines 边，自动填充 FromUID。
-func (e *NodeEmitter) AddDefinesEdge(nodeID string, line int) {
+// NewDefinesEdge 创建 defines 边但不写入结果集。
+// 参数 nodeID 为已构造节点 ID，line 为源码行号；返回已补齐上下文的边。
+func (e *NodeEmitter) NewDefinesEdge(nodeID string, line int) *Edge {
 	toNode := ToNode{ID: nodeID, IsResolved: true}
 	edge := MakeEdge(e.FileID, toNode, EdgeDefines, e.FilePath, line)
 	ApplyParserContextToEdge(edge, e.Context)
-	e.Result.AddEdge(edge)
+	return edge
 }
 
-// AddNodeAndDefines 一步完成 AddNode + AddDefinesEdge（最常见的组合模式）
-// 适用场景：function/method/type/var/const 等顶层声明的发射
-func (e *NodeEmitter) AddNodeAndDefines(kind NodeKind, name string, startLine, startCol, endLine, endCol int, typeName string, meta map[string]any, argCount *int) string {
-	id := e.AddNode(kind, name, startLine, startCol, endLine, endCol, typeName, meta, argCount)
-	e.AddDefinesEdge(id, startLine)
-	return id
+// NewNodeAndDefines 创建节点及其 defines 边但不写入结果集。
+// 返回值包含节点和边，调用方必须通过 ExtractionResult 写入。
+func (e *NodeEmitter) NewNodeAndDefines(kind NodeKind, name string, startLine, startCol, endLine, endCol int, typeName string, meta map[string]any, argCount *int) NodeEdgePair {
+	node := e.NewNode(kind, name, startLine, startCol, endLine, endCol, typeName, meta, argCount)
+	return NodeEdgePair{Node: node, Edge: e.NewDefinesEdge(node.ID, startLine)}
 }
 
-// AddMemberOfEdge 添加 member_of 边，自动填充 FromUID。
-func (e *NodeEmitter) AddMemberOfEdge(memberID, typeID string, line int) {
+// NewMemberOfEdge 创建 member_of 边但不写入结果集。
+// 参数 memberID/typeID 为成员和所属类型 ID；返回已补齐上下文的边。
+func (e *NodeEmitter) NewMemberOfEdge(memberID, typeID string, line int) *Edge {
 	toNode := ToNode{ID: typeID, IsResolved: true}
 	edge := MakeEdge(memberID, toNode, EdgeMemberOf, e.FilePath, line)
 	ApplyParserContextToEdge(edge, e.Context)
-	e.Result.AddEdge(edge)
+	return edge
 }
 
-// AddCallResolved 添加已解析的 calls 边，自动填充 FromUID。
-func (e *NodeEmitter) AddCallResolved(callerID, calleeID string, line int, argCount *int) {
+// NewCallResolved 创建已解析 calls 边但不写入结果集。
+// 参数 callerID/calleeID 为调用方和被调方 ID；返回已补齐上下文的边。
+func (e *NodeEmitter) NewCallResolved(callerID, calleeID string, line int, argCount *int) *Edge {
 	toNode := ToNode{ID: calleeID, IsResolved: true, ArgCount: argCount}
 	edge := MakeEdge(callerID, toNode, EdgeCalls, e.FilePath, line)
 	ApplyParserContextToEdge(edge, e.Context)
-	e.Result.AddEdge(edge)
+	return edge
 }
 
-// AddCallUnresolved 添加未解析的 calls 边，自动填充 FromUID。
-func (e *NodeEmitter) AddCallUnresolved(callerID string, toNode ToNode, line int) {
+// NewCallUnresolved 创建未解析 calls 边但不写入结果集。
+// 参数 callerID 为调用方 ID，toNode 为未解析目标；返回已补齐上下文的边。
+func (e *NodeEmitter) NewCallUnresolved(callerID string, toNode ToNode, line int) *Edge {
 	ApplyParserContextToToNode(&toNode, e.Context)
 	edge := MakeEdge(callerID, toNode, EdgeCalls, e.FilePath, line)
 	ApplyParserContextToEdge(edge, e.Context)
-	e.Result.AddEdge(edge)
+	return edge
 }
 
-// AddEdge 添加任意类型边，自动填充 FromUID。
-func (e *NodeEmitter) AddEdge(from string, to ToNode, kind EdgeKind, line int) {
+// NewEdge 创建任意类型边但不写入结果集。
+// 参数 from/to/kind/line 描述边事实；返回已补齐上下文的边。
+func (e *NodeEmitter) NewEdge(from string, to ToNode, kind EdgeKind, line int) *Edge {
 	ApplyParserContextToToNode(&to, e.Context)
 	edge := MakeEdge(from, to, kind, e.FilePath, line)
 	ApplyParserContextToEdge(edge, e.Context)
-	e.Result.AddEdge(edge)
+	return edge
 }
 
-// AddNodeWithMeta 创建节点并附加元数据（便捷版）
-func (e *NodeEmitter) AddNodeWithMeta(kind NodeKind, name string, startLine, startCol, endLine, endCol int, typeName string, meta map[string]any) string {
+// NewNodeWithMeta 创建带元数据节点但不写入结果集。
+// 参数 meta 为空时自动初始化；返回已补齐上下文和 ID 的节点。
+func (e *NodeEmitter) NewNodeWithMeta(kind NodeKind, name string, startLine, startCol, endLine, endCol int, typeName string, meta map[string]any) *Node {
 	if meta == nil {
 		meta = make(map[string]any)
 	}
-	return e.AddNode(kind, name, startLine, startCol, endLine, endCol, typeName, meta, nil)
+	return e.NewNode(kind, name, startLine, startCol, endLine, endCol, typeName, meta, nil)
 }
 
-// AddNodeObj 通过 NodeEmitter 统一入口添加预构造的节点
-// 自动填充：PkgName / Language / FilePath（若为空）
-// 返回节点 ID（若 node.ID 为空则自动生成）
-func (e *NodeEmitter) AddNodeObj(node *Node) string {
+// PrepareNodeObj 补齐预构造节点的默认字段但不写入结果集。
+// 参数 node 为待补齐节点；返回同一节点指针，nil 输入返回 nil。
+func (e *NodeEmitter) PrepareNodeObj(node *Node) *Node {
 	if node == nil {
-		return ""
+		return nil
 	}
 	if node.PkgName == "" {
 		node.PkgName = e.PkgName
@@ -186,21 +188,20 @@ func (e *NodeEmitter) AddNodeObj(node *Node) string {
 	}
 	ApplyParserContextToNode(node, e.Context)
 	node.UpdateQualName(node.Name, node.Kind)
-	e.Result.AddNode(node)
-	return node.ID
+	return node
 }
 
-// AddEdgeObj 通过 NodeEmitter 统一入口添加预构造的边
-// 自动填充：SourceFile（若为空）
-func (e *NodeEmitter) AddEdgeObj(edge *Edge) {
+// PrepareEdgeObj 补齐预构造边的默认字段但不写入结果集。
+// 参数 edge 为待补齐边；返回同一边指针，nil 输入返回 nil。
+func (e *NodeEmitter) PrepareEdgeObj(edge *Edge) *Edge {
 	if edge == nil {
-		return
+		return nil
 	}
 	if edge.SourceFile == "" {
 		edge.SourceFile = e.FilePath
 	}
 	ApplyParserContextToEdge(edge, e.Context)
-	e.Result.AddEdge(edge)
+	return edge
 }
 
 // DupeKey 生成文件级去重键（filePath::name）

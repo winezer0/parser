@@ -588,3 +588,10 @@ Go 参数节点原先使用函数声明行号创建，并未写入参数 identif
 - Migrated C#, C, Java, JavaScript, PHP, Python, and Rust literal dataflow sources to direct basetypes.ToNode{NodeKind: KindConstant, ...} construction through NodeEmitter.ToNodeID, so parser context is applied before IDs enter Edge.From / dataflow source positions.
 - Kept literal semantics unchanged: constants remain unresolved KindConstant ToNodes with the same language-specific literal text.
 - Added a Python dataflow regression assertion that a literal value-flow source includes parser workspace context.
+## 2026-07-20 NodeEmitter builder-only migration
+
+- Migrated NodeEmitter away from write-side Add methods. Removed NodeEmitter AddNode/AddEdge/AddNodeObj/AddEdgeObj/AddNodeAndDefines/AddDefinesEdge/AddMemberOfEdge/AddCallResolved/AddCallUnresolved style APIs.
+- Added builder/prepare APIs on NodeEmitter: NewNode, NewNodeAndDefines, NewDefinesEdge, NewMemberOfEdge, NewCallResolved, NewCallUnresolved, NewEdge, NewNodeWithMeta, PrepareNodeObj, and PrepareEdgeObj.
+- Kept ExtractionResult as the only result sink. Added AddPreparedNode and AddNodeEdge as result-level write helpers so context fallback, normalization, and dedup remain centralized at the data owner.
+- Migrated parser, forest, and tests to explicit builder + result sink flow: NodeEmitter constructs or prepares facts; ExtractionResult writes them.
+- Verification: go test ./... -count=1, go test ./testdata-parser -count=1 -timeout 15m, python script/analyze_unrs.py, go test ./testdata-forest -count=1, and git diff --check passed.

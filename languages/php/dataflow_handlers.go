@@ -45,7 +45,7 @@ func (w *phpFlowWalker) handlePhpAssignment(node *sitter.Node) {
 				To:   w.em.ToNodeID(basetypes.ToNode{NodeKind: basetypes.KindFunction, Name: fieldPath, IsResolved: false}),
 				Kind: basetypes.EdgeWrites, SourceFile: w.filePath, Line: line,
 			}
-			w.em.AddEdgeObj(edge)
+			w.em.Result.AddEdge(w.em.PrepareEdgeObj(edge))
 		}
 	}
 }
@@ -73,7 +73,7 @@ func (w *phpFlowWalker) handlePhpCall(node *sitter.Node) {
 				Kind: basetypes.EdgeArgOf, SourceFile: w.filePath, Line: line,
 				Meta: map[string]any{basetypes.MetaArgIndex: i},
 			}
-			w.em.AddEdgeObj(edge)
+			w.em.Result.AddEdge(w.em.PrepareEdgeObj(edge))
 		}
 	}
 }
@@ -103,7 +103,7 @@ func (w *phpFlowWalker) handlePhpReturn(node *sitter.Node) {
 			To:   w.ownerID,
 			Kind: basetypes.EdgeReturnsTo, SourceFile: w.filePath, Line: line,
 		}
-		w.em.AddEdgeObj(edge)
+		w.em.Result.AddEdge(w.em.PrepareEdgeObj(edge))
 	}
 }
 

@@ -94,7 +94,7 @@ func (h *JSHandler) emitJSHonoRoutes(events []expressRouteEvent, em *basetypes.N
 			EndLine:   e.line,
 			Meta:      meta,
 		}
-		em.AddNodeObj(routeNode)
+		em.Result.AddPreparedNode(em.PrepareNodeObj(routeNode))
 		edge := &basetypes.Edge{
 			From:       em.FileID,
 			To:         routeNode.ID,
@@ -103,7 +103,7 @@ func (h *JSHandler) emitJSHonoRoutes(events []expressRouteEvent, em *basetypes.N
 			Line:       e.line,
 			Origin:     basetypes.OriginASTInferred,
 		}
-		em.AddEdgeObj(edge)
+		em.Result.AddEdge(em.PrepareEdgeObj(edge))
 	}
 }
 

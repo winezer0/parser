@@ -25,10 +25,10 @@ func GinRouteDemo(r *gin.Engine) {
 	r.DELETE("/api/users/:id", deleteUser)
 }
 
-func listUsers(c *gin.Context)   { c.JSON(200, nil) }
-func createUser(c *gin.Context)  { c.JSON(201, nil) }
-func updateUser(c *gin.Context)  { c.JSON(200, nil) }
-func deleteUser(c *gin.Context)  { c.JSON(204, nil) }
+func listUsers(c *gin.Context)  { c.JSON(200, nil) }
+func createUser(c *gin.Context) { c.JSON(201, nil) }
+func updateUser(c *gin.Context) { c.JSON(200, nil) }
+func deleteUser(c *gin.Context) { c.JSON(204, nil) }
 
 // GinMiddleware gin 中间件
 func GinMiddleware() gin.HandlerFunc {
@@ -38,6 +38,7 @@ func GinMiddleware() gin.HandlerFunc {
 }
 
 // GRPCDemo gRPC 调用
+//
 //nolint:staticcheck
 func GRPCDemo(conn *grpc.ClientConn) {
 	// 模拟 gRPC 桩调用

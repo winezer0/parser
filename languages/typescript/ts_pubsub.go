@@ -79,14 +79,14 @@ func (h *TSHandler) ProcessPubSub(src []byte, em *basetypes.NodeEmitter, ctx *ba
 					basetypes.MetaContractID: contractID,
 				},
 			}
-			em.AddNodeObj(node)
+			em.Result.AddPreparedNode(em.PrepareNodeObj(node))
 		}
 		edge := &basetypes.Edge{
 			From: callerID, To: topicID, Kind: basetypes.EdgeEmits,
 			SourceFile: em.FilePath, Line: e.line, Origin: basetypes.OriginASTInferred,
 			Meta: map[string]any{basetypes.MetaTransport: transport},
 		}
-		em.AddEdgeObj(edge)
+		em.Result.AddEdge(em.PrepareEdgeObj(edge))
 	}
 }
 

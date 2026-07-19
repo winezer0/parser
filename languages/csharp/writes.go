@@ -1,4 +1,4 @@
-﻿package csharp
+package csharp
 
 import (
 	"strings"

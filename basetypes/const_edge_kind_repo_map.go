@@ -1,4 +1,4 @@
-﻿package basetypes
+package basetypes
 
 // CrossRepoKindFor 根据基础关联边类型，查询对应的跨仓库专用关联边类型
 // 仅函数调用、接口实现、类型继承这三类基础关系存在跨仓库变体，其余类型均无对应跨仓库边

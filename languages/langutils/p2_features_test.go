@@ -125,5 +125,3 @@ func TestDetectJSRealtime_NoMatch(t *testing.T) {
 		t.Fatal("expected no realtime events")
 	}
 }
-
-

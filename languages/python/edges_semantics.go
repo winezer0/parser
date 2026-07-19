@@ -153,7 +153,7 @@ func pyWalkRaises(
 			}
 			edge := basetypes.MakeEdge(callerID, toNode, basetypes.EdgeThrows, filePath, line)
 			edge.Source = basetypes.SourceUnknown
-			em.AddEdgeObj(edge)
+			em.Result.AddEdge(em.PrepareEdgeObj(edge))
 		}
 		return
 	}

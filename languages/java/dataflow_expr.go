@@ -167,10 +167,10 @@ func (w *javaFlowWalker) javaEnsureLocalNode(name string, line int, typeName str
 		FilePath: w.filePath, StartLine: line, EndLine: line,
 		Language: basetypes.LanguageJava, Meta: meta,
 	}
-	w.em.AddNodeObj(node)
+	w.em.Result.AddPreparedNode(w.em.PrepareNodeObj(node))
 	toNode := basetypes.ToNode{ID: w.ownerID, IsResolved: true}
 	edge := basetypes.MakeEdge(idStr, toNode, basetypes.EdgeMemberOf, w.filePath, line)
-	w.em.AddEdgeObj(edge)
+	w.em.Result.AddEdge(w.em.PrepareEdgeObj(edge))
 	return idStr
 }
 
@@ -181,7 +181,7 @@ func (w *javaFlowWalker) emitJavaValueFlow(fromNodes []string, toNodeID string, 
 		}
 		toNode := basetypes.ToNode{ID: toNodeID, IsResolved: true}
 		edge := basetypes.MakeEdge(from, toNode, basetypes.EdgeValueFlow, w.filePath, line)
-		w.em.AddEdgeObj(edge)
+		w.em.Result.AddEdge(w.em.PrepareEdgeObj(edge))
 	}
 }
 
@@ -195,7 +195,7 @@ func (w *javaFlowWalker) emitJavaArgOf(argSources []string, callee string, argIn
 		edge := basetypes.MakeEdge(src, calleeNode, basetypes.EdgeArgOf, w.filePath, line)
 		edge.Source = basetypes.SourceUnknown
 		edge.Meta = map[string]any{basetypes.MetaArgIndex: argIndex}
-		w.em.AddEdgeObj(edge)
+		w.em.Result.AddEdge(w.em.PrepareEdgeObj(edge))
 	}
 }
 
@@ -214,7 +214,7 @@ func (w *javaFlowWalker) emitJavaTaggedArgOf(argSources []string, callee string,
 			basetypes.MetaSemanticCategory: category,
 			basetypes.MetaHelper:           helper,
 		}
-		w.em.AddEdgeObj(edge)
+		w.em.Result.AddEdge(w.em.PrepareEdgeObj(edge))
 	}
 }
 
@@ -224,6 +224,6 @@ func (w *javaFlowWalker) emitJavaReturnsTo(fromNodes []string, line int) {
 		if from == "" {
 			continue
 		}
-		w.em.AddEdgeObj(basetypes.MakeEdge(from, ownerNode, basetypes.EdgeReturnsTo, w.filePath, line))
+		w.em.Result.AddEdge(w.em.PrepareEdgeObj(basetypes.MakeEdge(from, ownerNode, basetypes.EdgeReturnsTo, w.filePath, line)))
 	}
 }

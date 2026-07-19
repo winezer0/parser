@@ -45,11 +45,11 @@ func (h *TSHandler) emitHapiRoutes(src []byte, em *basetypes.NodeEmitter) {
 			}
 			seen[routeKey] = struct{}{}
 			meta := map[string]any{
-				basetypes.MetaEventKind:   "route",
-				basetypes.MetaPath:        canonical,
-				basetypes.MetaHTTPMethod:  method,
-				basetypes.MetaFramework:   "hapi",
-				basetypes.MetaContractID:  contractID,
+				basetypes.MetaEventKind:  "route",
+				basetypes.MetaPath:       canonical,
+				basetypes.MetaHTTPMethod: method,
+				basetypes.MetaFramework:  "hapi",
+				basetypes.MetaContractID: contractID,
 			}
 			if len(paramNames) > 0 {
 				meta[basetypes.MetaPathParams] = paramNames
@@ -58,7 +58,7 @@ func (h *TSHandler) emitHapiRoutes(src []byte, em *basetypes.NodeEmitter) {
 				ID: contractID, Kind: basetypes.KindEvent, Name: canonical,
 				FilePath: em.FilePath, Language: basetypes.LanguageTypeScript, Meta: meta,
 			}
-			em.AddNodeObj(node)
+			em.Result.AddPreparedNode(em.PrepareNodeObj(node))
 		}
 	}
 }

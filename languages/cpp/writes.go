@@ -1,4 +1,4 @@
-﻿package cpp
+package cpp
 
 import (
 	"github.com/winezer0/parser/basetypes"

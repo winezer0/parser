@@ -32,7 +32,7 @@ func (h *GoHandler) emitGoClosureNodes(ownerID string, ownerName string, ownerSt
 			Meta:     map[string]any{basetypes.MetaIsClosure: true},
 		}
 		em.InitNodeID(node)
-		em.AddNodeObj(node)
+		em.Result.AddPreparedNode(em.PrepareNodeObj(node))
 		memberOfEdge := &basetypes.Edge{
 			From:       node.ID,
 			To:         ownerID,
@@ -41,7 +41,7 @@ func (h *GoHandler) emitGoClosureNodes(ownerID string, ownerName string, ownerSt
 			Line:       startLine,
 			Origin:     basetypes.OriginASTResolved,
 		}
-		em.AddEdgeObj(memberOfEdge)
+		em.Result.AddEdge(em.PrepareEdgeObj(memberOfEdge))
 		if isGoroutineSpawnedClosure(n) {
 			spawnsEdge := &basetypes.Edge{
 				From:       ownerID,
@@ -52,7 +52,7 @@ func (h *GoHandler) emitGoClosureNodes(ownerID string, ownerName string, ownerSt
 				Origin:     basetypes.OriginASTResolved,
 				Meta:       map[string]any{basetypes.MetaMode: basetypes.MetaModeGoroutine},
 			}
-			em.AddEdgeObj(spawnsEdge)
+			em.Result.AddEdge(em.PrepareEdgeObj(spawnsEdge))
 		}
 		h.emitGoClosureCaptures(node.ID, n, src, em, imports)
 		return false
@@ -110,7 +110,7 @@ func (h *GoHandler) emitGoClosureCaptures(closureID string, funcLit *sitter.Node
 			Origin:     basetypes.OriginASTInferred,
 			Meta:       map[string]any{basetypes.MetaName: name},
 		}
-		em.AddEdgeObj(edge)
+		em.Result.AddEdge(em.PrepareEdgeObj(edge))
 		return true
 	})
 }

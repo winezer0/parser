@@ -1,4 +1,4 @@
-﻿package basetypes
+package basetypes
 
 import (
 	"testing"
@@ -9,11 +9,11 @@ func TestEnclosingFromID(t *testing.T) {
 		name          string
 		id            string
 		kind          NodeKind
-		wantOwnerKind NodeKind  // 期望属主节点的 NodeKind
-		wantOwnerName string    // 期望 EnclosingFromID 返回的 ownerName（展示简称）
-		wantNodeName  string    // 期望 ownerID 中 ToNode 的 Name 字段（完整 TypeName，与 ownerName 可能不同）
-		wantFilePath  string    // 期望属主节点的 FilePath
-		wantEmpty     bool      // 期望无属主（空字符串）
+		wantOwnerKind NodeKind // 期望属主节点的 NodeKind
+		wantOwnerName string   // 期望 EnclosingFromID 返回的 ownerName（展示简称）
+		wantNodeName  string   // 期望 ownerID 中 ToNode 的 Name 字段（完整 TypeName，与 ownerName 可能不同）
+		wantFilePath  string   // 期望属主节点的 FilePath
+		wantEmpty     bool     // 期望无属主（空字符串）
 	}{
 		{
 			name:          "method on type",
@@ -108,10 +108,10 @@ func TestEnclosingFromID(t *testing.T) {
 func TestEnclosingShortName(t *testing.T) {
 	cases := map[string]string{
 		// 统一格式下从 Name 字段提取简称
-		"NODE::[type]::[Owner]::[pkg/x.go]::[5]::[0]":            "Owner",
-		"NODE::[type]::[Outer.Inner]::[pkg/x.go]::[3]::[0]":      "Inner",
-		"NODE::[function]::[Plain]::[pkg/x.go]::[1]::[0]":         "Plain",
-		"NODE::[type]::[A.B.C]::[pkg/x.go]::[7]::[0]":             "C",
+		"NODE::[type]::[Owner]::[pkg/x.go]::[5]::[0]":       "Owner",
+		"NODE::[type]::[Outer.Inner]::[pkg/x.go]::[3]::[0]": "Inner",
+		"NODE::[function]::[Plain]::[pkg/x.go]::[1]::[0]":   "Plain",
+		"NODE::[type]::[A.B.C]::[pkg/x.go]::[7]::[0]":       "C",
 		// 非统一格式ID返回空
 		"": "",
 	}

@@ -137,12 +137,12 @@ func (w *cFlowWalker) ensureCLocalNode(name string, line, col int) string {
 		FilePath: w.filePath, StartLine: line, EndLine: line, Language: basetypes.LanguageC,
 		StartCol: col, EndCol: col + len(name),
 	}
-	w.em.AddNodeObj(node)
+	w.em.Result.AddPreparedNode(w.em.PrepareNodeObj(node))
 	edge := &basetypes.Edge{
 		From: id, To: w.ownerID,
 		Kind: basetypes.EdgeMemberOf, SourceFile: w.filePath, Line: line,
 	}
-	w.em.AddEdgeObj(edge)
+	w.em.Result.AddEdge(w.em.PrepareEdgeObj(edge))
 	return id
 }
 
@@ -154,7 +154,7 @@ func (w *cFlowWalker) emitCValueFlow(fromID, toID string, line int) {
 		From: fromID, To: toID,
 		Kind: basetypes.EdgeValueFlow, SourceFile: w.filePath, Line: line,
 	}
-	w.em.AddEdgeObj(edge)
+	w.em.Result.AddEdge(w.em.PrepareEdgeObj(edge))
 }
 
 func (w *cFlowWalker) handleCReturnsToExpr(node *sitter.Node, localID string, line int) {
@@ -170,7 +170,7 @@ func (w *cFlowWalker) handleCReturnsToExpr(node *sitter.Node, localID string, li
 		Kind: basetypes.EdgeReturnsTo, SourceFile: w.filePath, Line: line,
 		Meta: map[string]any{basetypes.MetaCalleeTarget: callee},
 	}
-	w.em.AddEdgeObj(edge)
+	w.em.Result.AddEdge(w.em.PrepareEdgeObj(edge))
 }
 
 func dedupeCStrings(list []string) []string {

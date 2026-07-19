@@ -104,7 +104,7 @@ func (e *Extractor) extractByTags(
 		if callerID == em.FileID && isNearDefinition(c.name, c.line, em.Result) {
 			continue
 		}
-		em.AddCallUnresolved(callerID, basetypes.ToNode{NodeKind: basetypes.KindFunction, Name: c.name, IsResolved: false}, c.line)
+		em.Result.AddEdge(em.NewCallUnresolved(callerID, basetypes.ToNode{NodeKind: basetypes.KindFunction, Name: c.name, IsResolved: false}, c.line))
 	}
 }
 
@@ -163,7 +163,7 @@ func buildMemberOfFromRanges(em *basetypes.NodeEmitter) {
 		if best == nil {
 			continue
 		}
-		em.AddMemberOfEdge(n.ID, *best, n.StartLine)
+		em.Result.AddEdge(em.NewMemberOfEdge(n.ID, *best, n.StartLine))
 	}
 }
 
@@ -258,5 +258,5 @@ func emitDefinition(
 		return
 	}
 
-	em.AddNodeAndDefines(kind, name, startLine, 0, endLine, 0, "", nil, nil)
+	em.Result.AddNodeEdge(em.NewNodeAndDefines(kind, name, startLine, 0, endLine, 0, "", nil, nil))
 }

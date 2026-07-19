@@ -67,12 +67,12 @@ func (h *GoHandler) emitSingleParam(ctx *goParamEmitCtx, decl *sitter.Node) {
 			Language: basetypes.LanguageGo, Meta: map[string]any{basetypes.MetaPosition: ctx.nextPos},
 		}
 		ctx.em.InitNodeID(node)
-		ctx.em.AddNodeObj(node)
+		ctx.em.Result.AddPreparedNode(ctx.em.PrepareNodeObj(node))
 		edge := &basetypes.Edge{
 			From: node.ID, To: ctx.ownerID, Kind: basetypes.EdgeParamOf,
 			SourceFile: ctx.em.FilePath, Line: ctx.ownerLine,
 		}
-		ctx.em.AddEdgeObj(edge)
+		ctx.em.Result.AddEdge(ctx.em.PrepareEdgeObj(edge))
 		h.emitParamTypeEdge(node.ID, typeNode, ctx.src, ctx.em, line)
 		ctx.nextPos++
 	}
@@ -113,7 +113,7 @@ func (h *GoHandler) emitParamSimpleType(paramID string, typeNode *sitter.Node, s
 	edge := basetypes.MakeEdge(paramID, toNode, basetypes.EdgeTypedAs, em.FilePath, line)
 	edge.Source = basetypes.SourceUnknown
 	edge.Origin = basetypes.OriginASTInferred
-	em.AddEdgeObj(edge)
+	em.Result.AddEdge(em.PrepareEdgeObj(edge))
 }
 
 // emitTypedAsConcept 鍙戝皠鍗曚竴瀛愬厓绱狅紙"element" 瀛楁锛夌殑澶嶅悎绫诲瀷杈?// 閫傜敤浜?slice_type銆乤rray_type
@@ -126,7 +126,7 @@ func (h *GoHandler) emitTypedAsConcept(paramID, concept string, typeNode *sitter
 	edge := basetypes.MakeEdge(paramID, containerNode, basetypes.EdgeTypedAs, em.FilePath, line)
 	edge.Source = basetypes.SourceUnknown
 	edge.Origin = basetypes.OriginASTInferred
-	em.AddEdgeObj(edge)
+	em.Result.AddEdge(em.PrepareEdgeObj(edge))
 	h.emitGoCompositeType(containerNode, child, src, em, line)
 }
 
@@ -139,7 +139,7 @@ func (h *GoHandler) emitTypedAsConceptPtr(paramID, concept string, typeNode *sit
 	edge := basetypes.MakeEdge(paramID, containerNode, basetypes.EdgeTypedAs, em.FilePath, line)
 	edge.Source = basetypes.SourceUnknown
 	edge.Origin = basetypes.OriginASTInferred
-	em.AddEdgeObj(edge)
+	em.Result.AddEdge(em.PrepareEdgeObj(edge))
 	h.emitGoCompositeType(containerNode, typeNode.NamedChild(0), src, em, line)
 }
 
@@ -150,7 +150,7 @@ func (h *GoHandler) emitTypedAsConceptMulti(paramID, concept string, typeNode *s
 	edge := basetypes.MakeEdge(paramID, containerNode, basetypes.EdgeTypedAs, em.FilePath, line)
 	edge.Source = basetypes.SourceUnknown
 	edge.Origin = basetypes.OriginASTInferred
-	em.AddEdgeObj(edge)
+	em.Result.AddEdge(em.PrepareEdgeObj(edge))
 	if key := typeNode.ChildByFieldName("key"); key != nil {
 		h.emitGoCompositeType(containerNode, key, src, em, line)
 	}
@@ -175,14 +175,14 @@ func (h *GoHandler) emitGoCompositeType(parentNode basetypes.ToNode, typeNode *s
 		edge := basetypes.MakeEdge(em.ToNodeID(parentNode), childNode, basetypes.EdgeComposes, em.FilePath, line)
 		edge.Source = basetypes.SourceUnknown
 		edge.Origin = basetypes.OriginASTInferred
-		em.AddEdgeObj(edge)
+		em.Result.AddEdge(em.PrepareEdgeObj(edge))
 
 	case "pointer_type":
 		childNode := basetypes.ToNode{NodeKind: basetypes.KindType, Name: "pointer", Language: basetypes.LanguageGo, IsResolved: false}
 		edge := basetypes.MakeEdge(em.ToNodeID(parentNode), childNode, basetypes.EdgeComposes, em.FilePath, line)
 		edge.Source = basetypes.SourceUnknown
 		edge.Origin = basetypes.OriginASTInferred
-		em.AddEdgeObj(edge)
+		em.Result.AddEdge(em.PrepareEdgeObj(edge))
 		if typeNode.NamedChildCount() > 0 {
 			h.emitGoCompositeType(childNode, typeNode.NamedChild(0), src, em, line)
 		}
@@ -192,7 +192,7 @@ func (h *GoHandler) emitGoCompositeType(parentNode basetypes.ToNode, typeNode *s
 		edge := basetypes.MakeEdge(em.ToNodeID(parentNode), childNode, basetypes.EdgeComposes, em.FilePath, line)
 		edge.Source = basetypes.SourceUnknown
 		edge.Origin = basetypes.OriginASTInferred
-		em.AddEdgeObj(edge)
+		em.Result.AddEdge(em.PrepareEdgeObj(edge))
 		if elem := typeNode.ChildByFieldName("element"); elem != nil {
 			h.emitGoCompositeType(childNode, elem, src, em, line)
 		}
@@ -202,7 +202,7 @@ func (h *GoHandler) emitGoCompositeType(parentNode basetypes.ToNode, typeNode *s
 		edge := basetypes.MakeEdge(em.ToNodeID(parentNode), childNode, basetypes.EdgeComposes, em.FilePath, line)
 		edge.Source = basetypes.SourceUnknown
 		edge.Origin = basetypes.OriginASTInferred
-		em.AddEdgeObj(edge)
+		em.Result.AddEdge(em.PrepareEdgeObj(edge))
 		if elem := typeNode.ChildByFieldName("element"); elem != nil {
 			h.emitGoCompositeType(childNode, elem, src, em, line)
 		}
@@ -212,7 +212,7 @@ func (h *GoHandler) emitGoCompositeType(parentNode basetypes.ToNode, typeNode *s
 		edge := basetypes.MakeEdge(em.ToNodeID(parentNode), childNode, basetypes.EdgeComposes, em.FilePath, line)
 		edge.Source = basetypes.SourceUnknown
 		edge.Origin = basetypes.OriginASTInferred
-		em.AddEdgeObj(edge)
+		em.Result.AddEdge(em.PrepareEdgeObj(edge))
 		if key := typeNode.ChildByFieldName("key"); key != nil {
 			h.emitGoCompositeType(childNode, key, src, em, line)
 		}
@@ -229,7 +229,7 @@ func (h *GoHandler) emitGoCompositeType(parentNode basetypes.ToNode, typeNode *s
 		edge := basetypes.MakeEdge(em.ToNodeID(parentNode), childNode, basetypes.EdgeComposes, em.FilePath, line)
 		edge.Source = basetypes.SourceUnknown
 		edge.Origin = basetypes.OriginASTInferred
-		em.AddEdgeObj(edge)
+		em.Result.AddEdge(em.PrepareEdgeObj(edge))
 	}
 }
 
@@ -254,7 +254,7 @@ func (h *GoHandler) emitGoReturnEdges(ownerID string, resultCap *prequery.Captur
 			}
 			edge.Meta[basetypes.MetaReturnPosition] = i
 		}
-		em.AddEdgeObj(edge)
+		em.Result.AddEdge(em.PrepareEdgeObj(edge))
 	}
 }
 

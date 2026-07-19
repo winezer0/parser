@@ -56,7 +56,7 @@ func (h *TSHandler) emitExpressRoutes(src []byte, em *basetypes.NodeEmitter) {
 			FilePath: em.FilePath, Language: basetypes.LanguageTypeScript,
 			Meta: meta,
 		}
-		em.AddNodeObj(node)
+		em.Result.AddPreparedNode(em.PrepareNodeObj(node))
 	}
 }
 
@@ -106,7 +106,7 @@ func (h *TSHandler) emitNestJSRoutes(root *sitter.Node, src []byte, em *basetype
 			FilePath: em.FilePath, Language: basetypes.LanguageTypeScript,
 			StartLine: e.line, EndLine: e.line, Meta: meta,
 		}
-		em.AddNodeObj(node)
+		em.Result.AddPreparedNode(em.PrepareNodeObj(node))
 	}
 }
 

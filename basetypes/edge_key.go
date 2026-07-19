@@ -1,4 +1,4 @@
-﻿package basetypes
+package basetypes
 
 // EdgeKey 关联边逻辑唯一键，用于邻接表去重
 // 具备完全相同键值的多条关联边会被合并为单条记录

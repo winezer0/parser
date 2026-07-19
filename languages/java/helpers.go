@@ -394,6 +394,6 @@ func (h *JavaHandler) emitAnonymousClass(m prequery.QueryResult, em *basetypes.N
 		return
 	}
 	em.Seen[id] = true
-	id = em.AddNodeAndDefines(basetypes.KindType, name, line, def.StartCol, def.EndLine+1, def.EndCol, "", map[string]any{basetypes.MetaAnonymous: true, basetypes.MetaScopeParent: baseType}, nil)
-	em.AddEdge(id, basetypes.ToNode{NodeKind: basetypes.KindFunction, Name: baseType, IsResolved: false}, basetypes.EdgeExtends, line)
+	id = em.Result.AddNodeEdge(em.NewNodeAndDefines(basetypes.KindType, name, line, def.StartCol, def.EndLine+1, def.EndCol, "", map[string]any{basetypes.MetaAnonymous: true, basetypes.MetaScopeParent: baseType}, nil))
+	em.Result.AddEdge(em.NewEdge(id, basetypes.ToNode{NodeKind: basetypes.KindFunction, Name: baseType, IsResolved: false}, basetypes.EdgeExtends, line))
 }

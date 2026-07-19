@@ -1,4 +1,4 @@
-﻿package basetypes
+package basetypes
 
 // 函数调用返回值使用场景常量（ReturnUsage）
 // 专门标记调用方如何处理被调用函数的返回值

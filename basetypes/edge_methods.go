@@ -1,4 +1,4 @@
-﻿package basetypes
+package basetypes
 
 // IdentityHash 计算当前关联边的完整唯一标识哈希（128位）
 // 哈希计算依据：起点节点、终点节点、关联类型、文件路径、行号、解析来源(Origin)

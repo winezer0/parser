@@ -1,4 +1,4 @@
-﻿package basetypes
+package basetypes
 
 var validNodeKinds = map[NodeKind]bool{
 	KindFile: true, KindPackage: true, KindFunction: true,
@@ -34,5 +34,3 @@ func IsReferenceableSymbol(k NodeKind) bool {
 	}
 	return false
 }
-
-

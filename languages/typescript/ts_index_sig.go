@@ -23,7 +23,7 @@ func (h *TSHandler) emitClassIndexSignature(m prequery.QueryResult, em *basetype
 	if typeText := extractTSTypeAnnotation(def.Node, src); typeText != "" {
 		meta[basetypes.MetaFieldType] = normalizeTypeName(typeText)
 	}
-	id := em.AddNode(basetypes.KindField, name, def.StartLine+1, def.StartCol, def.EndLine+1, def.EndCol, className, meta, nil)
+	id := em.Result.AddPreparedNode(em.NewNode(basetypes.KindField, name, def.StartLine+1, def.StartCol, def.EndLine+1, def.EndCol, className, meta, nil))
 	typeID := em.ToNodeID(basetypes.ToNode{
 		FilePath:   em.FilePath,
 		Name:       className,
@@ -34,7 +34,7 @@ func (h *TSHandler) emitClassIndexSignature(m prequery.QueryResult, em *basetype
 		IsResolved: true,
 	})
 	toNode := basetypes.ToNode{ID: typeID, IsResolved: true}
-	em.AddEdgeObj(basetypes.MakeEdge(id, toNode, basetypes.EdgeMemberOf, em.FilePath, def.StartLine+1))
+	em.Result.AddEdge(em.PrepareEdgeObj(basetypes.MakeEdge(id, toNode, basetypes.EdgeMemberOf, em.FilePath, def.StartLine+1)))
 }
 
 // extractTSTypeAnnotation 从节点的 type_annotation 子节点提取类型文本
