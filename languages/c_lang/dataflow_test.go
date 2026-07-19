@@ -89,7 +89,7 @@ int run() {
 	var argEdge0, argEdge1 bool
 	for _, e := range result.Edges {
 		if e.Kind == basetypes.EdgeArgOf {
-			idx, _ := e.Meta["arg_index"].(int)
+			idx, _ := e.Meta[basetypes.MetaArgIndex].(int)
 			if idx == 0 {
 				argEdge0 = true
 			}

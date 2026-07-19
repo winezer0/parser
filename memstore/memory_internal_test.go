@@ -96,8 +96,8 @@ func TestMemoryStore_CloneWithMeta(t *testing.T) {
 
 	clonedNode := cloned.GetNode(testNodeIDA)
 	require.NotNil(t, clonedNode)
-	clonedNode.Meta["key"] = "mutated"
-	assert.Equal(t, "value", original.GetNode(testNodeIDA).Meta["key"])
+	clonedNode.Meta[basetypes.MetaKey] = "mutated"
+	assert.Equal(t, "value", original.GetNode(testNodeIDA).Meta[basetypes.MetaKey])
 }
 
 // TestMemoryStore_HelperNilBranches 验证内部 helper 在索引含 nil 时行为正确。

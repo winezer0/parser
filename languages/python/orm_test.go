@@ -46,8 +46,8 @@ class User(Base):
 	for _, e := range result.Edges {
 		if e.Kind == basetypes.EdgeModelsTable && strings.Contains(e.From, "User") {
 			modelEdge = true
-			if e.Meta["orm"] != "sqlalchemy" {
-				t.Fatalf("expected orm=sqlalchemy, got %v", e.Meta["orm"])
+			if e.Meta[basetypes.MetaORM] != "sqlalchemy" {
+				t.Fatalf("expected orm=sqlalchemy, got %v", e.Meta[basetypes.MetaORM])
 			}
 			if e.Meta[basetypes.MetaTableName] != "users" {
 				t.Fatalf("expected table_name=users, got %v", e.Meta[basetypes.MetaTableName])
@@ -124,8 +124,8 @@ class Article(models.Model):
 	for _, e := range result.Edges {
 		if e.Kind == basetypes.EdgeModelsTable && strings.Contains(e.From, "Article") {
 			modelEdge = true
-			if e.Meta["orm"] != "django" {
-				t.Fatalf("expected orm=django, got %v", e.Meta["orm"])
+			if e.Meta[basetypes.MetaORM] != "django" {
+				t.Fatalf("expected orm=django, got %v", e.Meta[basetypes.MetaORM])
 			}
 			break
 		}

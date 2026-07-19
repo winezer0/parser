@@ -1,122 +1,224 @@
 # Parser TOFIXLIST
 
-> 更新时间：2026-07-18  
-> 基于 `go test ./testdata-parser -v -count=1 -timeout 15m` 后的 `testdata-parser-results/*.json` 统计。
+> Updated: 2026-07-19
+> Source: latest `go test ./testdata-parser -v -count=1 -timeout 15m` JSON files under `testdata-parser-results/`.
+> Latest full verification: `go test ./...` passed, 2049 passed / 59 packages.
 
-## 当前基线
+## Current baseline
 
-| 指标 | 当前值 | 说明 |
+| Metric | Current | Notes |
 | :--- | ---: | :--- |
-| Nodes | 972 | testdata-parser 当前总节点数 |
-| Edges | 2272 | testdata-parser 当前总边数 |
-| `UNRS To` | 888 | 多数属于跨文件、外部库、动态调用等 parser 单文件阶段不应强行解析的目标 |
-| `UNRS From` | 158 | 已从历史高位下降，当前文件 `param/local` 不应再出现 unresolved 端点 |
-| 非统一端点 | 0 | 边端点均已收敛为 `NODE::` 或 `UNRS::` 前缀 |
-| 嵌套 `UNRS` | 0 | Go `returns_to` 嵌套 `UNRS` 已修复，并已加入全局测试约束 |
-| 完全重复边组 | 20 | 仍需分析是否可在 parser 阶段去重 |
+| Files | 80 | Files parsed by testdata-parser |
+| Nodes | 1169 | Total parser nodes |
+| Edges | 2252 | Total parser edges |
+| `UNRS To` | 353 | Mostly cross-file, imports, dynamic dispatch, or unresolved workspace symbols that parser should not force-resolve in single-file phase |
+| `UNRS From` | 57 | Still concentrated in cross-file/dynamic `returns_to`, `value_flow`, `arg_of`; parser-local constants/std callables/fields are now real nodes where deterministic |
+| Empty-kind endpoints | 0 | Both `UNRS::[]` and `NODE::[]` are rejected by global regression assertions |
+| Non-unified endpoints | 0 | Endpoints use `NODE::` or `UNRS::` prefixes |
+| Nested `UNRS` | 0 | Covered by global regression assertions |
+| Duplicate edge groups | 0 | Common dedup is enabled; signature ignores `Origin/Tier` and keeps highest-confidence provenance |
+| import edge missing `Source` | 0 | import source is unified on `basetypes.Source*` |
+| resolver-marked edges | 407 | Remaining cross-file/dynamic/import unresolved endpoints are marked `resolver_scope=codeindex` |
 
-## P0：已修复但必须保留回归
+### Current import Source distribution
 
-### 1. Go `returns_to` 嵌套 `UNRS`
+| Source | Count | Notes |
+| :--- | ---: | :--- |
+| `local` | 61 | Relative/local include/local module detected by parser |
+| `std` | 40 | Standard library or language builtin library |
+| `import` | 23 | Parser lacks workspace/module context; left for codeindex/resolver |
+| `dep` | 12 | Third-party dependency detected by parser |
 
-- 状态：已修复。
-- 已做处理：Go call 返回值边直接复用 callee 的 `ToNodeID()`，不再把已经格式化的 `UNRS::...` 字符串塞进新的 `ToNode.Name`。
-- 已加约束：`testdata-parser` 全局断言所有 edge endpoint 不允许出现多次 `basetypes.UnresolvedNodePrefix`。
-- 后续要求：任何新增语言或 dataflow 返回值逻辑都不能二次包装已格式化 ID。
-- 建议验证：
-  - `go test ./languages/golang -run "TestGoDataflow_CallReturnsTo|TestGoDataflow_ReturnPosition" -v -count=1`
-  - `go test ./testdata-parser -v -count=1 -timeout 15m`
+### Current UNRS distribution
 
-### 2. 边端点统一格式
+#### By endpoint kind
 
-- 状态：已修复。
-- 已做处理：原始文件路径、`db::`、`col::` 等端点已迁移到统一 `ToNode`/file node ID。
-- 已加约束：`testdata-parser` 全局断言 edge `from/to` 必须以 `NODE::` 或 `UNRS::` 开头。
-- 后续要求：生产代码禁止手写端点字符串，所有目标端点必须通过 `basetypes.ToNode` 或已存在 resolved node ID 生成。
+| Kind | Count | Notes |
+| :--- | ---: | :--- |
+| `function` | 142 | Mostly cross-file calls, callback candidates, and call-return flows; mainly resolver-owned |
+| `type` | 68 | Builtin/std/type-expression items are now materialized as real nodes where parser-local; remaining items are mostly workspace/cross-file/generic types |
+| `method` | 135 | Contains method calls and dynamic dispatch; parser must avoid false local resolution |
+| `import` | 58 | import path to workspace package/file is resolver-owned |
+| `field` | 3 | Remaining field endpoints are external/runtime receiver properties |
+| `interface` | 3 | Mostly cross-file/implementation relation, resolver-owned |
+| `event` | 1 | Needs framework/event semantic confirmation |
 
-### 3. 当前文件 `param/local` unresolved 端点
+#### `UNRS To` by edge kind
 
-- 状态：已修复。
-- 已做处理：pipeline P2 后基于当前文件真实 `KindParam`/`KindLocal` 节点收敛边端点。
-- 后续要求：parser 单文件阶段应解析当前文件确定可知的变量绑定，但不要扩展到跨文件调用链。
+| Edge Kind | Count | Priority |
+| :--- | ---: | :--- |
+| `calls` | 116 | Medium: cross-file/dynamic mostly; parser only resolves unique same-file and std/builtin targets |
+| `arg_of` | 79 | Medium: empty-kind callable placeholders are now explicit unresolved function/method targets; remaining items are cross-file/dynamic call arguments |
+| `imports` | 58 | Low: resolver global import resolution |
+| `typed_as` | 15 | Medium: remaining workspace/generic/custom type resolution |
+| `reads` | 18 | Medium: remaining receiver field/typeEnv local resolution |
+| `returns` | 11 | Medium: remaining workspace/generic/custom return type resolution |
+| Other | 25 | Analyze per edge kind |
 
-## P1：建议优先修复
+#### `UNRS From` by edge kind
 
-### 1. Unify import Source semantics
+| Edge Kind | Count | Notes |
+| :--- | ---: | :--- |
+| `returns_to` | 33 | Medium: mostly cross-file/dynamic call-return targets; parser should only bind same-file deterministic calls |
+| `value_flow` | 16 | Medium: remaining call/method/field value sources need language-specific checks |
+| `arg_of` | 8 | Medium: remaining call-result/function-value arguments are mostly resolver-owned |
 
-- Status: implemented by reusing existing `basetypes.Source*` constants; no new `origin_tier` constants are introduced.
-- Problem: language extractors used inconsistent `import.meta.is_external` semantics, and some import edges did not set `Edge.Source`.
-- Impact: codeindex/resolver could not reliably distinguish local workspace/repo imports, stdlib imports, dependency imports, and imports that still need global resolution.
-- Implemented:
-  - Every import edge must set `Edge.Source` with a `basetypes.Source*` value.
-  - Import nodes that preserve source classification write `Meta[basetypes.MetaSource] = Edge.Source`.
-  - `MetaIsExternal` is compatibility metadata only, derived from `basetypes.IsExternalSource(source)`.
-  - `Edge.Origin` remains the parse-confidence/provenance field and is not used for stdlib/third_party/workspace classification.
-- Follow-up requirements:
-  - New import logic must set both import-edge `Edge.Source` and import-node `MetaSource` when an import node is emitted.
-  - Parser should emit only single-file/module-context facts; cross-file ownership remains codeindex/resolver responsibility.
+### UNRS top files
+
+| File | UNRS endpoints | Focus |
+| :--- | ---: | :--- |
+| `tsfulldemo.ts` | 51 | TypeScript dynamic calls/callbacks/import semantics |
+| `gofulldemo/framework.go` | 41 | Go framework callback/route handler semantics |
+| `go/main.go` | 16 | Go callback/import/call |
+| `kotlin/FuncCall.kt` | 17 | Kotlin cross-file constructors/method dispatch |
+| `pyfulldemo.py` | 16 | Python return/arg/dataflow and exception semantics |
+| `rust/main.rs` | 14 | Rust arg/call/type |
+| `kotlin/main.kt` | 14 | Kotlin dataflow/calls |
+| `javascript/func_call.js` | 12 | JavaScript dynamic receiver calls |
+| `kotlinfulldemo/App.kt` | 12 | Kotlin method/callback/type semantics |
+| `typescript/func_call.ts` | 12 | TypeScript cross-file imports and dispatch |
+| `c_lang/main.c` | 9 | C call-result arg_of |
+
+## P0: fixed, must keep regression coverage
+
+### 1. Go nested `UNRS` in `returns_to`
+
+- Status: fixed.
+- Done: Go call return edges reuse callee `ToNodeID()` and no longer wrap formatted `UNRS::...` again.
+- Guard: `testdata-parser` globally rejects endpoints with repeated `basetypes.UnresolvedNodePrefix`.
+- Requirement: new language/dataflow return logic must not double-wrap formatted IDs.
+
+### 2. Unified edge endpoint format
+
+- Status: fixed.
+- Guard: `testdata-parser` globally requires edge `from/to` to start with `NODE::` or `UNRS::`.
+- Requirement: production parser code must use `basetypes.ToNode` or existing resolved node IDs; do not hand-build endpoint strings.
+
+### 3. Current-file `param/local` unresolved endpoints
+
+- Status: fixed.
+- Done: pipeline post-processing resolves endpoints against real current-file `KindParam` / `KindLocal` nodes.
+- Requirement: parser may resolve single-file deterministic bindings, but must not expand into cross-file call chains.
+
+### 4. Empty-kind endpoints
+
+- Status: fixed.
+- Done: literal/value sources now use `KindConstant`; callback/function value candidates use `KindFunction`; speculative value refs use `KindVariable`; empty `NODE::[]` callable placeholders are normalized back to explicit unresolved callable endpoints.
+- Guard: `testdata-parser` rejects empty-kind endpoints for both `NODE::` and `UNRS::`.
+
+## P1: completed, keep maintaining
+
+### 1. Unified import Source semantics
+
+- Status: completed using existing `basetypes.Source*`; no new `origin_tier` constants.
+- Done:
+  - Every import edge sets `Edge.Source`.
+  - Import nodes that preserve source classification write `Meta[basetypes.MetaSource]`.
+  - `MetaIsExternal` is compatibility metadata derived from `basetypes.IsExternalSource(source)`.
+  - `Edge.Origin` remains parse provenance/confidence only; it is not stdlib/third_party/workspace classification.
+- Requirement: new import emitters must fill both import-edge `Source` and import-node `MetaSource` when an import node is emitted.
+
+### 2. Duplicate edge convergence
+
+- Status: completed; duplicate edge groups are 0.
+- Done:
+  - Common dedup lives in `ExtractionResult` / pipeline post-processing.
+  - Dedup uses business semantic signature and ignores `Origin/Tier` differences.
+  - Duplicate merges preserve higher-ranked `Origin`, `Tier`, and `Confidence`.
+- Requirement: when adding new edge fields, decide whether they affect `StableEdgeSignature`.
+
+### 3. Multi-language import Source tests
+
+- Status: first batch added.
+- Covered: C, C++, Java, JavaScript, Kotlin, PHP, Python, Rust, TypeScript.
+- Requirement: keep adding semantic assertions, not only non-empty checks.
+
+## P1: still worth fixing next
+
+### 1. Further reduce `UNRS From`
+
+- Current: 57.
+- Priority edge kinds: `returns_to`, `value_flow`, `arg_of`.
+- Rationale: edge sources are more likely to be parser-local than edge targets. Remaining `UNRS From` needs per-language dataflow inspection for call target, literal, temp value, local, and param handling.
+- Suggested first files:
+  - `gofulldemo/calls_and_flow.go`
+  - `pyfulldemo.py`
+  - `c_lang/main.c`
+  - `rust/main.rs`
 - Suggested tests:
-  - Cover stdlib, dependency, and relative/local imports per language with hardcoded source.
-  - Assert import edge `Source` and import node `Meta`; do not assert only counts.
+  - Assert no local/param source remains unresolved when a matching current-file node exists.
+  - Real constant nodes are now emitted for literal endpoints; do not send them through resolver.
 
-### 2. 重复边收敛
+### 2. builtin/std type materialization
 
-- 问题：当前仍有 20 组完全重复边，集中在 Java/C# 字段读写、Go/Kotlin 参数流、TypeScript import/call、Go references 等场景。
-- 影响：图规模膨胀，后续路径搜索和风险打分容易被重复证据放大。
-- 建议方案：
-  - 在 `ExtractionResult` 输出前按 `from + to + kind + line + stable(meta)` 做稳定去重。
-  - 对多来源但语义不完全重复的边，将来源写入 `meta.via`、`meta.reason` 或类似字段，而不是输出完全重复边。
-  - 去重逻辑建议放在 pipeline 公共后处理，不分散到各语言 extractor。
-- 建议测试：
-  - 构造硬编码源码触发重复读写、重复 import、重复 references。
-  - 断言完整边字符串和重复数量。
+- Status: implemented for common cross-language builtin/std type endpoints.
+- Current related counts: `typed_as=15`, `returns=11`, `UNRS endpoint kind=type` is 68.
+- Done:
+  - Literal constants are emitted as real `KindConstant` nodes with `MetaSource=SourceInline`.
+  - Builtin/std types are emitted as real `KindType` nodes with `MetaSource=SourceStd` and `resolver_scope=builtin`.
+  - Same-file field endpoints, parser-owned dynamic fields, nearest capture bindings, and nearest value references are resolved when deterministic.
 
-### 3. 扩大专项语义断言覆盖
+- Latest incremental update: package-qualified std symbols are materialized when parser evidence is explicit (for example Go `time.UTC` as a std variable and Go `URL.Query().Get` helper as `net/url.Values.Get`).
+- Remaining: custom workspace/generic types and dynamic framework symbols stay resolver-owned.
 
-- 问题：当前 testdata 专项断言主要覆盖 Go 和 TypeScript；其他语言更多依赖通用非空校验。
-- 影响：测试 PASS 不等价于语义正确。
-- 建议方案：
-  - Java、Python、Kotlin、PHP、C#、C/C++、Rust、JavaScript 分批补专项断言。
-  - 每个语言至少覆盖：节点存在、关键边完整字符串、import origin、ID 前缀合法、无嵌套 `UNRS`、无重复边。
-  - 测试数据必须硬编码，不读取外部文件。
+### 3. UID/RID ADR before changing structs
 
-## P2：需要明确边界后再做
+- Status: completed as `UID_RID_ADR.md`; no struct fields were added in this parser cleanup pass.
+- Problem: current `Node.ID` / `ToNodeID` are current-state IDs and are not enough to model raw reference identity plus later resolved node UID.
+- Current design direction:
+  - `ID`: current readable state ID, may change from `UNRS` to `NODE` after resolver.
+  - `RID`: Raw ID, parser-captured original reference identity, immutable.
+  - `UID`: real Node unique identity, filled when resolver binds an endpoint to a real node.
+- ADR defines:
+  - `Node.ID / Node.UID`
+  - `Edge.From/To`
+  - `Edge.FromRID/ToRID`
+  - `Edge.FromUID/ToUID`
+  - whether `ToNode` stores RID/UID or only exposes helpers.
+- Risk: implementing fields before the lifecycle is defined can create a second inconsistent ID system.
 
-### 1. `UNRS To` 仍偏高
+### 4. More language-specific semantic assertions
 
-- 当前值：888 条。
-- 判断：其中大量属于跨文件函数、方法、类型、外部库、动态分派等目标，按当前边界不应在 parser 阶段强行解析。
-- parser 可继续优化的范围：
-  - 同文件内已发射节点的确定性引用。
-  - 同文件内 route handler、local/param、receiver field 等可由 AST 确定的绑定。
-  - 标准库或内置符号的稳定分类标记。
-- 应留给 codeindex/resolver 的范围：
-  - 跨文件 call、method dispatch、interface implementation、inheritance implementation 关联。
-  - import path 到 workspace package/file 的全局解析。
-  - 动态语言运行时绑定和框架容器注入。
+- Current global invariants are strong, but semantic assertions are still heavier for Go/TypeScript than other languages.
+- Suggested priority: Java, Python, Kotlin, PHP, C#, Rust.
+- Minimum per language: key nodes, key full edge structures, import Source, builtin/std type, no empty-kind UNRS, resolver_scope marking.
 
-### 2. 模块文件辅助解析
+## P2: requires boundary decision
 
-- 问题：`go.mod` 等模块文件当前在 testdata harness 中被跳过。
-- 影响：模块名、依赖版本、workspace import 判定缺少上下文。
-- 建议方案：
-  - 不把模块文件作为普通源码 AST 解析。
-  - 可在 parser 或 codeindex 前置上下文阶段读取 `go.mod`、`package.json`、`tsconfig.json` 等，用于辅助 package/import origin 判定。
-  - 需要先明确该能力属于 parser 输入上下文还是 codeindex workspace context。
+### 1. Remaining `UNRS To`
 
-## 推荐执行顺序
+- Current: 353.
+- Parser may continue optimizing:
+  - unique current-file emitted symbols,
+  - route handlers, local/param, receiver fields/value references that AST can prove,
+  - stdlib/builtin symbol materialization.
+- Leave to codeindex/resolver:
+  - cross-file calls,
+  - method dispatch,
+  - interface/inheritance implementation,
+  - import path to workspace package/file,
+  - dynamic language runtime binding and framework container injection.
 
-1. 保持 P0 全局 invariant 常开，任何回归立即失败。
-2. 先做 import origin 语义统一，因为它会影响 resolver 的输入质量。
-3. 再做公共边去重，降低图噪声。
-4. 并行补齐多语言专项断言，提升后续重构置信度。
-5. 最后评估 `UNRS To` 剩余项，按 parser 单文件边界拆分为“可本地解析”和“必须交给 codeindex”。
+### 2. Module file assisted context
 
-## 常用验证命令
+- Current `SourceImport=23`.
+- Problem: `go.mod`, `package.json`, `tsconfig.json`, `Cargo.toml`, `composer.json`, and similar module files are not parser context inputs.
+- Recommendation: decide whether this belongs to parser input context or codeindex workspace context before implementation.
+
+## Recommended execution order
+
+1. Keep P0 global invariants always on.
+2. Keep reducing `UNRS From` only when single-file AST evidence is deterministic.
+3. Add more language-specific semantic assertions.
+4. Decide module-file context ownership last.
+5. Implement UID/RID fields only after a separate schema migration decision.
+
+## Common verification commands
 
 ```powershell
 $env:GOCACHE = Join-Path (Get-Location) ".gocache"
 go test ./languages/golang -run "TestGoDataflow_CallReturnsTo|TestGoDataflow_ReturnPosition" -v -count=1
 go test ./testdata-parser -v -count=1 -timeout 15m
 go test ./...
+python ./script/analyze_unrs.py
 ```

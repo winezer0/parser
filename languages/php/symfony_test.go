@@ -38,7 +38,7 @@ class UserController
 
 	var count int
 	for _, e := range result.Edges {
-		if e.Meta != nil && e.Meta[basetypes.MetaVia] == "symfony.route" {
+		if e.Via == basetypes.ViaSymfonyRoute {
 			count++
 		}
 	}
@@ -73,7 +73,7 @@ class ApiController
 
 	var found bool
 	for _, e := range result.Edges {
-		if e.Meta != nil && e.Meta[basetypes.MetaVia] == "symfony.route" {
+		if e.Via == basetypes.ViaSymfonyRoute {
 			path, ok := e.Meta[basetypes.MetaRoutePath].(string)
 			if ok && path == "/api/items" {
 				found = true
@@ -108,7 +108,7 @@ class PlainController
 	NewPhpHandler().emitSymfonyRoutes(src, "PlainController.php", &em)
 
 	for _, e := range result.Edges {
-		if e.Meta != nil && e.Meta[basetypes.MetaVia] == "symfony.route" {
+		if e.Via == basetypes.ViaSymfonyRoute {
 			t.Fatal("no symfony.route edge expected for class without Route attributes")
 		}
 	}
@@ -138,7 +138,7 @@ class ProductController
 
 	var found bool
 	for _, e := range result.Edges {
-		if e.Meta != nil && e.Meta[basetypes.MetaVia] == "symfony.route" {
+		if e.Via == basetypes.ViaSymfonyRoute {
 			found = true
 			break
 		}
@@ -195,7 +195,7 @@ class User
 
 	var modelEdge bool
 	for _, e := range result.Edges {
-		if e.Kind == basetypes.EdgeModelsTable && e.Meta["orm"] == "doctrine" {
+		if e.Kind == basetypes.EdgeModelsTable && e.Meta[basetypes.MetaORM] == "doctrine" {
 			modelEdge = true
 			break
 		}

@@ -30,7 +30,7 @@ func TestExtractFunctionShapeParams(t *testing.T) {
 	if funcNode.ArgCount == nil || *funcNode.ArgCount != 2 {
 		t.Fatalf("expected arg count 2, got %#v", funcNode.ArgCount)
 	}
-	params, ok := funcNode.Meta["params"]
+	params, ok := funcNode.Meta[basetypes.MetaParams]
 	if !ok {
 		t.Fatal("expected params in function meta")
 	}
@@ -68,7 +68,7 @@ func TestExtractMethodShapeParams(t *testing.T) {
 	if methodNode.ArgCount == nil || *methodNode.ArgCount != 2 {
 		t.Fatalf("expected method arg count 2, got %#v", methodNode.ArgCount)
 	}
-	params, ok := methodNode.Meta["params"]
+	params, ok := methodNode.Meta[basetypes.MetaParams]
 	if !ok {
 		t.Fatal("expected params in method meta")
 	}
@@ -102,7 +102,7 @@ func TestExtractArrowFunctionShapeParams(t *testing.T) {
 	if funcNode.ArgCount == nil || *funcNode.ArgCount != 2 {
 		t.Fatalf("expected arrow arg count 2, got %#v", funcNode.ArgCount)
 	}
-	params, ok := funcNode.Meta["params"]
+	params, ok := funcNode.Meta[basetypes.MetaParams]
 	if !ok {
 		t.Fatal("expected params in arrow function meta")
 	}
@@ -136,7 +136,7 @@ func TestExtractFunctionShapeReturnType(t *testing.T) {
 		t.Fatal("expected function node 'add' not found")
 	}
 	// JS 函数无静态返回类型注解，所以 return_type 不应存在
-	if _, ok := funcNode.Meta["return_type"]; ok {
+	if _, ok := funcNode.Meta[basetypes.MetaReturnType]; ok {
 		t.Fatal("expected no return_type in JS function meta (no type annotation)")
 	}
 }
@@ -164,7 +164,7 @@ func TestExtractFunctionShapeNoParams(t *testing.T) {
 	if funcNode.ArgCount == nil || *funcNode.ArgCount != 0 {
 		t.Fatalf("expected arg count 0, got %#v", funcNode.ArgCount)
 	}
-	if _, ok := funcNode.Meta["params"]; ok {
+	if _, ok := funcNode.Meta[basetypes.MetaParams]; ok {
 		t.Fatal("expected no params in meta for zero-arg function")
 	}
 }

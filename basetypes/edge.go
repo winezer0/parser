@@ -45,10 +45,9 @@ type Edge struct {
 	// 基于内部元数据动态解析生成，用于分析返回值是否被实际使用，**不参与去重与唯一标识**
 	ReturnUsage string `json:"return_usage,omitempty"`
 
-	// Via 是合成边界的可读人类可理解的来源信息——即生成该边界的合成框架（如 Swift↔ObjC 桥接、观察者通道、React 的 setState 等），源自 Meta[basetypes.MetaVia]。空
-	// 用于直接提取的边；由 enrichSubGraphEdges 按需填充
-	// 以便遍历工具能够渲染“— 经过 X”后缀。不属于边的身份/去重键的一部分
-	Via string `json:"via,omitempty"` // 不再使用 发现经常没有填写，放在Meta中去
+	// Via 是边生成通道的可读来源信息，例如 grpc.stub、sql.callsite、temporal.start。
+	// 用于标识合成/推导边来自哪个框架或规则，不属于边的身份/去重键的一部分。
+	Via string `json:"via,omitempty"`
 	// Alias is the renamed name carried by a per-binding import or a
 	// re-export edge — the local name for `import { x as alias }` and the
 	// exported name for `export { x as alias } from `. Empty when the binding

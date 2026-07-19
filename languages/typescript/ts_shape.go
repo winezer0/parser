@@ -7,7 +7,7 @@ import (
 )
 
 // buildTSShapes 后处理：遍历已发射的 KindField 节点，按类型聚合为 Shape
-// 并将 Shape 写入对应类型/接口节点的 Meta["shape"]
+// 并将 Shape 写入对应类型/接口节点的 Meta[basetypes.MetaShape]
 func (h *TSHandler) buildTSShapes(em *basetypes.NodeEmitter) {
 	// 按 receiver（类型/接口名）聚合字段
 	type fieldInfo struct {

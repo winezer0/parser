@@ -42,7 +42,8 @@ func EmitSQLCallsiteEdges(src []byte, language string, callerFor func(line int) 
 		edge := &basetypes.Edge{
 			From: caller, To: SQLCallPlaceholder(s.fn), Kind: basetypes.EdgeCalls,
 			SourceFile: filePath, Line: s.line, Origin: basetypes.OriginASTInferred,
-			Meta: map[string]any{basetypes.MetaVia: SQLCallsiteVia, basetypes.MetaSQLFunction: s.fn},
+			Via:  SQLCallsiteVia,
+			Meta: map[string]any{basetypes.MetaSQLFunction: s.fn},
 		}
 		result.AddEdge(edge)
 	}

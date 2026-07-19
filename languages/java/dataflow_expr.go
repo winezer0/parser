@@ -142,7 +142,7 @@ func (w *javaFlowWalker) javaFindAllFieldForReceiver(recvType string) []string {
 func javaResolveTypeFromResult(result *basetypes.ExtractionResult, nodeID string) string {
 	for _, n := range result.Nodes {
 		if n.ID == nodeID {
-			if t, ok := n.Meta["type"].(string); ok && t != "" {
+			if t, ok := n.Meta[basetypes.MetaType].(string); ok && t != "" {
 				return normalizeJavaTypeName(t)
 			}
 			return ""
@@ -160,7 +160,7 @@ func (w *javaFlowWalker) javaEnsureLocalNode(name string, line int, typeName str
 	w.emittedLocals[key] = struct{}{}
 	meta := map[string]any{}
 	if typeName != "" {
-		meta["type"] = typeName //todo type硬编码字符串
+		meta[basetypes.MetaType] = typeName //todo type硬编码字符串
 	}
 	node := &basetypes.Node{
 		ID: idStr, Kind: basetypes.KindLocal, Name: name,

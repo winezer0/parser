@@ -42,7 +42,7 @@ func (h *TSHandler) emitTSFunctionShape(node *sitter.Node, src []byte, target *b
 		target.Meta = meta
 	}
 	if params := tsParamNames(node, src); len(params) > 0 {
-		meta["params"] = params
+		meta[basetypes.MetaParams] = params
 	}
 	if ret := tsReturnType(node, src); ret != "" {
 		meta[basetypes.MetaReturnType] = ret
@@ -79,10 +79,10 @@ func (h *TSHandler) emitTSParamNodes(ownerID string, params *sitter.Node, src []
 		paramID := tsParamNodeID(name, pos, filePath, declLine)
 		meta := map[string]any{basetypes.MetaPosition: pos}
 		if isVariadic {
-			meta["variadic"] = true
+			meta[basetypes.MetaVariadic] = true
 		}
 		if typeName != "" {
-			meta["type"] = typeName
+			meta[basetypes.MetaType] = typeName
 		}
 		startLine := int(decl.StartPoint().Row) + 1
 		if startLine == 0 {
@@ -170,10 +170,10 @@ func (h *TSHandler) emitTSGenericParamNodes(ownerID string, decl *sitter.Node, s
 		gpID := tn.ToNodeID()
 		meta := map[string]any{}
 		if b := tp["bound"]; b != "" {
-			meta["bound"] = b
+			meta[basetypes.MetaBound] = b
 		}
 		if d := tp["default"]; d != "" {
-			meta["default"] = d
+			meta[basetypes.MetaDefault] = d
 		}
 		node := &basetypes.Node{
 			ID:        gpID,

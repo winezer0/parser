@@ -141,8 +141,8 @@ func Track(client interface{}) {
 	if strings[0].Meta == nil {
 		t.Fatal("expected Meta on KindString node")
 	}
-	if ctx, ok := strings[0].Meta["context"].(string); !ok || ctx != "metric" {
-		t.Errorf("expected context 'metric', got %v", strings[0].Meta["context"])
+	if ctx, ok := strings[0].Meta[basetypes.MetaContext].(string); !ok || ctx != "metric" {
+		t.Errorf("expected context 'metric', got %v", strings[0].Meta[basetypes.MetaContext])
 	}
 }
 
@@ -167,8 +167,8 @@ func Track(client interface{}) {
 	if emits[0].Meta == nil {
 		t.Fatal("expected Meta on EdgeEmits edge")
 	}
-	if method, ok := emits[0].Meta["method"].(string); !ok || method != "Increment" {
-		t.Errorf("expected method 'Increment', got %v", emits[0].Meta["method"])
+	if method, ok := emits[0].Meta[basetypes.MetaMethod].(string); !ok || method != "Increment" {
+		t.Errorf("expected method 'Increment', got %v", emits[0].Meta[basetypes.MetaMethod])
 	}
 }
 

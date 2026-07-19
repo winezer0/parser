@@ -25,7 +25,7 @@ func TestMineRNNativeEmitsObjC(t *testing.T) {
 
 	var found bool
 	for _, e := range result.Edges {
-		if e.Kind == basetypes.EdgeListensOn && e.Meta["transport"] == RNNativeEventTransport {
+		if e.Kind == basetypes.EdgeListensOn && e.Meta[basetypes.MetaTransport] == RNNativeEventTransport {
 			found = true
 			break
 		}
@@ -54,7 +54,7 @@ func TestMineRNNativeEmitsSwift(t *testing.T) {
 
 	var found bool
 	for _, e := range result.Edges {
-		if e.Kind == basetypes.EdgeListensOn && e.Meta["transport"] == RNNativeEventTransport {
+		if e.Kind == basetypes.EdgeListensOn && e.Meta[basetypes.MetaTransport] == RNNativeEventTransport {
 			found = true
 			break
 		}
@@ -124,7 +124,7 @@ func TestEmitExpoModuleNodes(t *testing.T) {
 
 	var found bool
 	for _, n := range result.Nodes {
-		if n.Meta != nil && n.Meta["expo_module"] == "MyExpoModule" && n.Meta["expo_method"] == "doSomething" {
+		if n.Meta != nil && n.Meta[basetypes.MetaExpoModule] == "MyExpoModule" && n.Meta[basetypes.MetaExpoMethod] == "doSomething" {
 			found = true
 			break
 		}
@@ -154,7 +154,7 @@ func TestEmitExpoModuleNodes_Dedup(t *testing.T) {
 
 	var count int
 	for _, n := range result.Nodes {
-		if n.Meta != nil && n.Meta["expo_module"] == "Test" && n.Meta["expo_method"] == "foo" {
+		if n.Meta != nil && n.Meta[basetypes.MetaExpoModule] == "Test" && n.Meta[basetypes.MetaExpoMethod] == "foo" {
 			count++
 		}
 	}

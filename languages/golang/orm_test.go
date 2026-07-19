@@ -74,8 +74,8 @@ type User struct {
 	if modelEdges[0].Meta == nil {
 		t.Fatal("expected Meta on EdgeModelsTable edge")
 	}
-	if binding, ok := modelEdges[0].Meta["binding"].(string); !ok || binding != "gorm-embed" {
-		t.Errorf("expected binding 'gorm-embed', got %v", modelEdges[0].Meta["binding"])
+	if binding, ok := modelEdges[0].Meta[basetypes.MetaBinding].(string); !ok || binding != "gorm-embed" {
+		t.Errorf("expected binding 'gorm-embed', got %v", modelEdges[0].Meta[basetypes.MetaBinding])
 	}
 }
 
@@ -117,10 +117,10 @@ func (u User) TableName() string {
 	// 验证 derivation 是 convention（提取阶段使用约定表名，override 在索引阶段处理）
 	modelEdges := edgesOfKind(result.Edges, basetypes.EdgeModelsTable)
 	if len(modelEdges) > 0 && modelEdges[0].Meta != nil {
-		if deriv, ok := modelEdges[0].Meta["derivation"].(string); !ok {
+		if deriv, ok := modelEdges[0].Meta[basetypes.MetaDerivation].(string); !ok {
 			t.Errorf("missing derivation meta")
 		} else if deriv != "convention" && deriv != "override" {
-			t.Errorf("expected derivation 'convention' or 'override', got %v", modelEdges[0].Meta["derivation"])
+			t.Errorf("expected derivation 'convention' or 'override', got %v", modelEdges[0].Meta[basetypes.MetaDerivation])
 		}
 	}
 }
@@ -249,7 +249,7 @@ type User struct {
 	if dialect, ok := tables[0].Meta[basetypes.MetaDialect].(string); !ok || dialect != "orm" {
 		t.Errorf("expected dialect 'orm', got %v", tables[0].Meta[basetypes.MetaDialect])
 	}
-	if source, ok := tables[0].Meta["source"].(string); !ok || source != "go-orm" {
-		t.Errorf("expected source 'go-orm', got %v", tables[0].Meta["source"])
+	if source, ok := tables[0].Meta[basetypes.MetaSource].(string); !ok || source != "go-orm" {
+		t.Errorf("expected source 'go-orm', got %v", tables[0].Meta[basetypes.MetaSource])
 	}
 }

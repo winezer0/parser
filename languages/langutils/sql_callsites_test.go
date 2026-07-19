@@ -10,7 +10,7 @@ func sqlCallTargets(edges []*basetypes.Edge) []string {
 	var out []string
 	for _, e := range edges {
 		if e.Kind == basetypes.EdgeCalls && e.Meta != nil {
-			if v, _ := e.Meta[basetypes.MetaVia].(string); v == SQLCallsiteVia {
+			if e.Via == SQLCallsiteVia {
 				out = append(out, e.To)
 			}
 		}
@@ -177,12 +177,12 @@ export default codegenNativeComponent<NativeProps>('RCTMyView');
 	for _, n := range result.Nodes {
 		if n.Kind == basetypes.KindType && n.Name == "RCTMyView" {
 			found = true
-			if n.Meta == nil || n.Meta["fabric_component"] != "RCTMyView" {
+			if n.Meta == nil || n.Meta[basetypes.MetaFabricComponent] != "RCTMyView" {
 				t.Fatal("expected fabric_component meta")
 			}
-			events, ok := n.Meta["fabric_events"].([]string)
+			events, ok := n.Meta[basetypes.MetaFabricEvents].([]string)
 			if !ok || len(events) != 1 || events[0] != "onChange" {
-				t.Fatalf("expected [onChange] fabric events, got %v", n.Meta["fabric_events"])
+				t.Fatalf("expected [onChange] fabric events, got %v", n.Meta[basetypes.MetaFabricEvents])
 			}
 			break
 		}
@@ -198,7 +198,7 @@ func TestEmitFabricComponentNodes_NoMatch(t *testing.T) {
 	EmitFabricComponentNodes(src, "test.ts", "typescript", "test.ts", result)
 
 	for _, n := range result.Nodes {
-		if n.Meta != nil && n.Meta["fabric_component"] != nil {
+		if n.Meta != nil && n.Meta[basetypes.MetaFabricComponent] != nil {
 			t.Fatal("expected no fabric component")
 		}
 	}

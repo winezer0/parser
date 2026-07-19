@@ -39,8 +39,8 @@ function run() {
 		if e.Kind != basetypes.EdgeReads || e.From != runFunc.ID {
 			continue
 		}
-		// $u = new User() 解析后, $u 的类型为 User => 边目标应为 UNRS::User.name
-		if e.To == (basetypes.ToNode{NodeKind: basetypes.KindField, Name: "name", TypeName: "User", IsResolved: false}.ToNodeID()) && e.Meta[basetypes.MetaReceiverType] == "User" {
+		// $u = new User() 解析后, $u 的类型为 User => 字段端点可解析为真实 Field 节点。
+		if phpFieldEndpointMatches(result, e.To, "name", "User") && e.Meta[basetypes.MetaReceiverType] == "User" {
 			foundRead = true
 			break
 		}
@@ -83,8 +83,8 @@ function run() {
 		if e.Kind != basetypes.EdgeWrites || e.From != runFunc.ID {
 			continue
 		}
-		// $u = new User() 解析后, $u 的类型为 User => 边目标应为 UNRS::User.name
-		if e.To == (basetypes.ToNode{NodeKind: basetypes.KindField, Name: "name", TypeName: "User", IsResolved: false}.ToNodeID()) && e.Meta[basetypes.MetaReceiverType] == "User" {
+		// $u = new User() 解析后, $u 的类型为 User => 字段端点可解析为真实 Field 节点。
+		if phpFieldEndpointMatches(result, e.To, "name", "User") && e.Meta[basetypes.MetaReceiverType] == "User" {
 			foundWrite = true
 			break
 		}
@@ -127,8 +127,8 @@ function run() {
 		if e.Kind != basetypes.EdgeReads || e.From != runFunc.ID {
 			continue
 		}
-		// $u = new User() => tenv["$u"] = "User" => 应解析到 UNRS::User.name
-		if e.To == (basetypes.ToNode{NodeKind: basetypes.KindField, Name: "name", TypeName: "User", IsResolved: false}.ToNodeID()) && e.Meta[basetypes.MetaReceiverType] == "User" {
+		// $u = new User() => tenv["$u"] = "User" => 字段端点可解析为真实 Field 节点。
+		if phpFieldEndpointMatches(result, e.To, "name", "User") && e.Meta[basetypes.MetaReceiverType] == "User" {
 			foundRead = true
 			break
 		}
@@ -171,7 +171,7 @@ function run() {
 		if e.Kind != basetypes.EdgeWrites || e.From != runFunc.ID {
 			continue
 		}
-		if e.To == (basetypes.ToNode{NodeKind: basetypes.KindField, Name: "name", TypeName: "User", IsResolved: false}.ToNodeID()) && e.Meta[basetypes.MetaReceiverType] == "User" {
+		if phpFieldEndpointMatches(result, e.To, "name", "User") && e.Meta[basetypes.MetaReceiverType] == "User" {
 			foundWrite = true
 			break
 		}
@@ -213,7 +213,7 @@ class User {
 		if e.Kind != basetypes.EdgeReads || e.From != getNameNode.ID {
 			continue
 		}
-		if e.To == (basetypes.ToNode{NodeKind: basetypes.KindField, Name: "name", TypeName: "$this", IsResolved: false}.ToNodeID()) {
+		if phpFieldEndpointMatches(result, e.To, "name", "$this") {
 			foundRead = true
 			break
 		}
@@ -257,10 +257,10 @@ function run() {
 		if e.From != runFunc.ID {
 			continue
 		}
-		if e.Kind == basetypes.EdgeWrites && e.To == (basetypes.ToNode{NodeKind: basetypes.KindField, Name: "name", TypeName: "User", IsResolved: false}.ToNodeID()) {
+		if e.Kind == basetypes.EdgeWrites && phpFieldEndpointMatches(result, e.To, "name", "User") {
 			foundWrite = true
 		}
-		if e.Kind == basetypes.EdgeReads && e.To == (basetypes.ToNode{NodeKind: basetypes.KindField, Name: "name", TypeName: "User", IsResolved: false}.ToNodeID()) {
+		if e.Kind == basetypes.EdgeReads && phpFieldEndpointMatches(result, e.To, "name", "User") {
 			foundRead = true
 		}
 	}
@@ -270,6 +270,23 @@ function run() {
 	if !foundRead {
 		t.Fatal("expected reads edge not found")
 	}
+}
+
+func phpFieldEndpointMatches(result *basetypes.ExtractionResult, id string, name string, typeName string) bool {
+	oldID := basetypes.ToNode{
+		NodeKind: basetypes.KindField,
+		Name:     name,
+		TypeName: typeName,
+	}.ToNodeID()
+	if id == oldID {
+		return true
+	}
+	for _, node := range result.Nodes {
+		if node != nil && node.ID == id && node.Kind == basetypes.KindField && node.Name == name {
+			return true
+		}
+	}
+	return false
 }
 
 // TestPhpDocPropertyVar 测试属性 @var 类型边

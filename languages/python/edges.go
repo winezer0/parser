@@ -155,7 +155,7 @@ func (h *PyHandler) emitFastAPIDependsEdge(
 	edge := basetypes.MakeEdge(callerID, toNode, basetypes.EdgeCalls, filePath, c.line)
 	edge.Source = basetypes.SourceUnknown
 	edge.Origin = basetypes.OriginASTInferred
-	edge.Meta = map[string]any{basetypes.MetaVia: "fastapi.Depends"}
+	edge.Via = basetypes.ViaFastAPIDepends
 	result.AddEdge(edge)
 }
 

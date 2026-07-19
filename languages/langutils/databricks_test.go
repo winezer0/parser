@@ -55,10 +55,10 @@ data.show()
 	for _, n := range result.Nodes {
 		if strings.Contains(n.ID, "dbx_cell") {
 			cellCount++
-			if n.Meta == nil || n.Meta["notebook"] != "databricks" {
+			if n.Meta == nil || n.Meta[basetypes.MetaNotebook] != "databricks" {
 				t.Errorf("cell missing notebook meta")
 			}
-			if n.Meta == nil || n.Meta["host_language"] != "python" {
+			if n.Meta == nil || n.Meta[basetypes.MetaHostLanguage] != "python" {
 				t.Errorf("cell missing host_language")
 			}
 		}

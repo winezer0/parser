@@ -102,7 +102,7 @@ func (h *PhpHandler) emitPHPFunctionShape(node *sitter.Node, src []byte, target 
 		target.Meta = meta
 	}
 	if params := phpParamNames(node, src); len(params) > 0 {
-		meta["params"] = params
+		meta[basetypes.MetaParams] = params
 	}
 	target.ArgCount = langutils.CountFieldNamedChildren(node, "parameters")
 	if ret := phpReturnType(node, src); ret != "" {

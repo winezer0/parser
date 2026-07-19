@@ -25,7 +25,7 @@ function run() {
 		if e.Kind == basetypes.EdgeCalls {
 			to := e.To
 			if strings.Contains(to, "User") && e.Meta != nil {
-				if isCtor, ok := e.Meta["is_constructor"].(bool); ok && isCtor {
+				if isCtor, ok := e.Meta[basetypes.MetaIsConstructor].(bool); ok && isCtor {
 					found = true
 					break
 				}
@@ -51,7 +51,7 @@ function load() {
 	found := false
 	for _, e := range result.Edges {
 		if e.Kind == basetypes.EdgeCalls && e.Meta != nil {
-			if isCtor, ok := e.Meta["is_constructor"].(bool); ok && isCtor {
+			if isCtor, ok := e.Meta[basetypes.MetaIsConstructor].(bool); ok && isCtor {
 				found = true
 				if e.ArgCount == nil || *e.ArgCount != 0 {
 					t.Fatalf("expected ArgCount 0, got %#v", e.ArgCount)
@@ -143,7 +143,7 @@ func TestTSClosureCaptures(t *testing.T) {
 	var hasCapture bool
 	for _, e := range result.Edges {
 		if e.Kind == basetypes.EdgeCaptures && e.From == closureID {
-			if name, ok := e.Meta["name"].(string); ok && name == "msg" {
+			if name, ok := e.Meta[basetypes.MetaName].(string); ok && name == "msg" {
 				hasCapture = true
 			}
 		}
@@ -174,7 +174,7 @@ func TestTSClosureNoCaptureParams(t *testing.T) {
 	}
 	for _, e := range result.Edges {
 		if e.Kind == basetypes.EdgeCaptures && e.From == closureID {
-			if name, ok := e.Meta["name"].(string); ok && name == "s" {
+			if name, ok := e.Meta[basetypes.MetaName].(string); ok && name == "s" {
 				t.Fatalf("parameter 's' should not be captured")
 			}
 		}
@@ -205,7 +205,7 @@ func TestTSClosureNoCaptureLocals(t *testing.T) {
 	}
 	for _, e := range result.Edges {
 		if e.Kind == basetypes.EdgeCaptures && e.From == closureID {
-			if name, ok := e.Meta["name"].(string); ok && name == "x" {
+			if name, ok := e.Meta[basetypes.MetaName].(string); ok && name == "x" {
 				t.Fatalf("local variable 'x' should not be captured")
 			}
 		}

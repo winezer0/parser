@@ -241,7 +241,7 @@ func goConstRefName(constSpec *sitter.Node, name string, src []byte) (string, bo
 }
 
 // scanGoPragmas 扫描 Go pragma 注释
-// 在函数/方法定义行之前查找 //go:xxx 指令并记录到 Meta["pragmas"]
+// 在函数/方法定义行之前查找 //go:xxx 指令并记录到 Meta[basetypes.MetaPragmas]
 func (h *GoHandler) scanGoPragmas(src []byte, line int, node *basetypes.Node) {
 	if node.Meta == nil {
 		node.Meta = map[string]any{}
@@ -275,7 +275,7 @@ func (h *GoHandler) scanGoPragmas(src []byte, line int, node *basetypes.Node) {
 		for i, j := 0, len(pragmas)-1; i < j; i, j = i+1, j-1 {
 			pragmas[i], pragmas[j] = pragmas[j], pragmas[i]
 		}
-		node.Meta["pragmas"] = pragmas
+		node.Meta[basetypes.MetaPragmas] = pragmas
 	}
 }
 

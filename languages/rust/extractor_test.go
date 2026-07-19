@@ -251,7 +251,7 @@ func TestExtractTracingInfoEvent(t *testing.T) {
 
 	var foundEvent bool
 	for _, n := range result.Nodes {
-		if n.Kind == basetypes.KindEvent && n.Meta["level"] == "info" && n.Meta["message"] == "user logged in" {
+		if n.Kind == basetypes.KindEvent && n.Meta[basetypes.MetaLevel] == "info" && n.Meta[basetypes.MetaMessage] == "user logged in" {
 			foundEvent = true
 			break
 		}
@@ -285,7 +285,7 @@ func TestExtractTracingErrorEvent(t *testing.T) {
 
 	var foundEvent bool
 	for _, n := range result.Nodes {
-		if n.Kind == basetypes.KindEvent && n.Meta["level"] == "error" && n.Name == "log.error" {
+		if n.Kind == basetypes.KindEvent && n.Meta[basetypes.MetaLevel] == "error" && n.Name == "log.error" {
 			foundEvent = true
 			break
 		}
@@ -415,7 +415,7 @@ async fn main() {
 	}
 	found := false
 	for _, e := range result.Edges {
-		if e.Kind == basetypes.EdgeCalls && e.Meta != nil && e.Meta[basetypes.MetaVia] == "axum.route" {
+		if e.Kind == basetypes.EdgeCalls && e.Via == basetypes.ViaAxumRoute {
 			found = true
 			break
 		}

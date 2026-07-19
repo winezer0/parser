@@ -1,4 +1,4 @@
-﻿package rust
+package rust
 
 import (
 	"strings"
@@ -75,11 +75,11 @@ func (h *RustHandler) emitActixRouteAttr(node *sitter.Node, src []byte, filePath
 	toNode := basetypes.ToNode{Name: attrName, Language: basetypes.LanguageRust, NodeKind: basetypes.KindMethod, IsResolved: false}
 	edge := basetypes.MakeEdge(callerID, toNode, basetypes.EdgeCalls, filePath, line)
 	meta := map[string]any{
-		basetypes.MetaVia:        "actix.route",
 		basetypes.MetaHTTPMethod: httpMethod,
 		basetypes.MetaRoutePath:  canonical,
 		basetypes.MetaContractID: contractID,
 	}
+	edge.Via = basetypes.ViaActixRoute
 	if len(paramNames) > 0 {
 		meta[basetypes.MetaPathParams] = paramNames
 	}
@@ -105,6 +105,6 @@ func (h *RustHandler) emitActixServerRun(node *sitter.Node, src []byte, filePath
 	}
 	toNode := basetypes.ToNode{Name: "HttpServer::run", Language: basetypes.LanguageRust, NodeKind: basetypes.KindFunction, IsResolved: false} //TODO 使用了硬编码字符串
 	edge := basetypes.MakeEdge(callerID, toNode, basetypes.EdgeSpawns, filePath, line)
-	edge.Meta = map[string]any{basetypes.MetaVia: "actix.server"}
+	edge.Via = basetypes.ViaActixServer
 	result.AddEdge(edge)
 }

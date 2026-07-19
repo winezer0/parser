@@ -103,7 +103,7 @@ fun main() {
 		if e.Kind == basetypes.EdgeCalls {
 			to := e.To
 			if strings.Contains(to, "User") && e.Meta != nil {
-				if isCtor, ok := e.Meta["is_constructor"].(bool); ok && isCtor {
+				if isCtor, ok := e.Meta[basetypes.MetaIsConstructor].(bool); ok && isCtor {
 					found = true
 					break
 				}
@@ -136,7 +136,7 @@ fun main() {
 		if e.Kind == basetypes.EdgeCalls {
 			to := e.To
 			if strings.Contains(to, "create") && e.Meta != nil {
-				if rcv, ok := e.Meta["receiver_type"].(string); ok && strings.Contains(rcv, "Factory") {
+				if rcv, ok := e.Meta[basetypes.MetaReceiverType].(string); ok && strings.Contains(rcv, "Factory") {
 					found = true
 					break
 				}
@@ -161,7 +161,7 @@ func TestKotlinLowercaseCallNotConstructor(t *testing.T) {
 	for _, e := range result.Edges {
 		if e.Kind == basetypes.EdgeCalls {
 			if e.Meta != nil {
-				if isCtor, ok := e.Meta["is_constructor"].(bool); ok && isCtor {
+				if isCtor, ok := e.Meta[basetypes.MetaIsConstructor].(bool); ok && isCtor {
 					t.Fatalf("unexpected is_constructor on lowercase call: %s", e.To)
 				}
 			}
@@ -261,7 +261,7 @@ func TestKotlinClosureNoCaptureParams(t *testing.T) {
 	}
 	for _, e := range result.Edges {
 		if e.Kind == basetypes.EdgeCaptures && e.From == closureID {
-			if name, ok := e.Meta["name"].(string); ok && name == "s" {
+			if name, ok := e.Meta[basetypes.MetaName].(string); ok && name == "s" {
 				t.Fatalf("parameter 's' should not be captured")
 			}
 		}
@@ -307,8 +307,8 @@ class UserController {
 	}
 	found := false
 	for _, e := range result.Edges {
-		if e.Kind == basetypes.EdgeCalls && e.Meta != nil && e.Meta[basetypes.MetaVia] == "spring.mvc" {
-			if e.Meta["handler"] == "listUsers" && e.Meta["http_method"] == "GET" {
+		if e.Kind == basetypes.EdgeCalls && e.Via == basetypes.ViaSpringMVC {
+			if e.Meta[basetypes.MetaHandler] == "listUsers" && e.Meta[basetypes.MetaHTTPMethod] == "GET" {
 				found = true
 				break
 			}

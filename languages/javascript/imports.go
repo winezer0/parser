@@ -148,7 +148,7 @@ func (h *JSHandler) emitImport(m prequery.QueryResult, em *basetypes.NodeEmitter
 	}
 	meta := basetypes.ApplyImportSourceMeta(map[string]any{basetypes.MetaPath: path}, importSource)
 	if primaryAlias != "" {
-		meta["alias"] = primaryAlias
+		meta[basetypes.MetaAlias] = primaryAlias
 	}
 	importNodeID := basetypes.ToNode{
 		FilePath:   em.FilePath,
@@ -269,7 +269,7 @@ func (h *JSHandler) emitRequire(m prequery.QueryResult, em *basetypes.NodeEmitte
 	alias := jsRequireAlias(m.Captures["req.def"].Node, src)
 	meta := basetypes.ApplyImportSourceMeta(map[string]any{basetypes.MetaPath: path}, importSource)
 	if alias != "" {
-		meta["alias"] = alias
+		meta[basetypes.MetaAlias] = alias
 	}
 	importNodeID := basetypes.ToNode{
 		FilePath:   em.FilePath,

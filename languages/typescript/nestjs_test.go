@@ -48,11 +48,11 @@ export class CatsController {
 	if dispatchEdge.Meta == nil {
 		t.Fatal("expected meta on dispatch edge")
 	}
-	rcv, _ := dispatchEdge.Meta["receiver_type"].(string)
+	rcv, _ := dispatchEdge.Meta[basetypes.MetaReceiverType].(string)
 	if rcv != "AuthGuard" {
 		t.Fatalf("expected receiver_type AuthGuard, got %s", rcv)
 	}
-	dec, _ := dispatchEdge.Meta["dispatch_decorator"].(string)
+	dec, _ := dispatchEdge.Meta[basetypes.MetaDispatchDecorator].(string)
 	if dec != "UseGuards" {
 		t.Fatalf("expected dispatch_decorator UseGuards, got %s", dec)
 	}

@@ -1,0 +1,164 @@
+package langutils
+
+import (
+	"strings"
+
+	"github.com/winezer0/parser/basetypes"
+	"github.com/winezer0/parser/langmeta/stdlib"
+)
+
+func (m *parserOwnedNodeMaterializer) builtinTypeNodeID(tn basetypes.ToNode) string {
+	lang := nonEmptyString(tn.Language, m.em.Language)
+	name := builtinTypeName(lang, tn)
+	id := basetypes.ToNode{
+		NodeKind:   basetypes.KindType,
+		Name:       name,
+		PkgName:    basetypes.SourceStd,
+		Language:   lang,
+		IsResolved: true,
+	}.ToNodeID()
+	if !m.seen[id] {
+		m.addBuiltinTypeNode(id, name, lang)
+	}
+	return id
+}
+
+func (m *parserOwnedNodeMaterializer) addBuiltinTypeNode(id, name, lang string) {
+	node := &basetypes.Node{
+		ID:       id,
+		Kind:     basetypes.KindType,
+		Name:     name,
+		Language: lang,
+		PkgName:  basetypes.SourceStd,
+		Meta: map[string]any{
+			basetypes.MetaSource:        basetypes.SourceStd,
+			basetypes.MetaResolverScope: basetypes.ResolverScopeBuiltin,
+		},
+	}
+	node.UpdateQualName(name, basetypes.KindType)
+	m.em.Result.AddNode(node)
+	m.seen[id] = true
+}
+
+func (m *parserOwnedNodeMaterializer) builtinFunctionNodeID(tn basetypes.ToNode) string {
+	lang := nonEmptyString(tn.Language, m.em.Language)
+	name := builtinFunctionName(nonEmptyString(tn.Method, tn.Name))
+	id := basetypes.ToNode{
+		NodeKind:   basetypes.KindFunction,
+		Name:       name,
+		PkgName:    basetypes.SourceStd,
+		Language:   lang,
+		IsResolved: true,
+	}.ToNodeID()
+	if !m.seen[id] {
+		m.addBuiltinFunctionNode(id, name, lang)
+	}
+	return id
+}
+
+func (m *parserOwnedNodeMaterializer) addBuiltinFunctionNode(id, name, lang string) {
+	node := &basetypes.Node{
+		ID:       id,
+		Kind:     basetypes.KindFunction,
+		Name:     name,
+		Language: lang,
+		PkgName:  basetypes.SourceStd,
+		Meta: map[string]any{
+			basetypes.MetaSource:        basetypes.SourceStd,
+			basetypes.MetaResolverScope: basetypes.ResolverScopeBuiltin,
+		},
+	}
+	node.UpdateQualName(name, basetypes.KindFunction)
+	m.em.Result.AddNode(node)
+	m.seen[id] = true
+}
+
+func isBuiltinTypeEndpoint(edge *basetypes.Edge, tn basetypes.ToNode, fallbackLang string) bool {
+	if edge == nil || tn.Name == "" || !isTypeContextEdge(edge.Kind) {
+		return false
+	}
+	if tn.NodeKind != basetypes.KindType && tn.NodeKind != basetypes.KindFunction {
+		return false
+	}
+	lang := nonEmptyString(tn.Language, fallbackLang)
+	return isBuiltinTypeName(lang, tn.Name) || isStdTypeName(lang, tn)
+}
+
+func isBuiltinFunctionEndpoint(edge *basetypes.Edge, tn basetypes.ToNode, fallbackLang string) bool {
+	if edge == nil || !isCallContextEdge(edge.Kind) {
+		return false
+	}
+	if tn.NodeKind != basetypes.KindFunction && tn.NodeKind != basetypes.KindMethod {
+		return false
+	}
+	lang := nonEmptyString(tn.Language, fallbackLang)
+	name := builtinFunctionName(nonEmptyString(tn.Method, tn.Name))
+	return builtinFunctionNames[lang][name]
+}
+
+func isStdTypeName(lang string, tn basetypes.ToNode) bool {
+	if tn.PkgName != "" && stdlib.IsStdLib(lang, tn.PkgName) {
+		return true
+	}
+	name := strings.TrimPrefix(tn.Name, "*")
+	return stdlib.IsStdLib(lang, name)
+}
+
+func builtinTypeName(lang string, tn basetypes.ToNode) string {
+	if tn.PkgName != "" && tn.Name != "" && !strings.Contains(tn.Name, ".") && !strings.Contains(tn.Name, "::") {
+		return tn.PkgName + "." + tn.Name
+	}
+	name := strings.TrimPrefix(tn.Name, "*")
+	if normalized, ok := normalizedBuiltinTypeName(lang, name); ok {
+		return normalized
+	}
+	return name
+}
+
+func isBuiltinTypeName(lang, name string) bool {
+	values := builtinTypeNames[lang]
+	if values == nil {
+		return false
+	}
+	_, ok := normalizedBuiltinTypeName(lang, name)
+	return ok
+}
+
+func normalizedBuiltinTypeName(lang, name string) (string, bool) {
+	values := builtinTypeNames[lang]
+	if values == nil {
+		return "", false
+	}
+	name = strings.TrimSpace(strings.TrimPrefix(name, "*"))
+	if values[name] {
+		return name, true
+	}
+	if normalized, ok := normalizedSequenceTypeName(values, name); ok {
+		return normalized, true
+	}
+	if idx := strings.LastIndexByte(name, ' '); idx >= 0 {
+		base := strings.TrimSpace(name[idx+1:])
+		if values[base] {
+			return base, true
+		}
+	}
+	if lang == basetypes.LanguageGo && strings.HasPrefix(name, "chan ") {
+		base := strings.TrimSpace(strings.TrimPrefix(name, "chan "))
+		if values[base] {
+			return name, true
+		}
+	}
+	return "", false
+}
+
+func normalizedSequenceTypeName(values map[string]bool, name string) (string, bool) {
+	if strings.HasSuffix(name, "[]") {
+		base := strings.TrimSuffix(name, "[]")
+		return name, values[base]
+	}
+	if strings.HasPrefix(name, "[]") {
+		base := strings.TrimPrefix(name, "[]")
+		return name, values[base]
+	}
+	return "", false
+}

@@ -50,7 +50,7 @@ func (h *GoHandler) emitGoClosureNodes(ownerID string, ownerName string, ownerSt
 				SourceFile: em.FilePath,
 				Line:       startLine,
 				Origin:     basetypes.OriginASTResolved,
-				Meta:       map[string]any{basetypes.MetaMode: "goroutine"}, //TODO 改为常量
+				Meta:       map[string]any{basetypes.MetaMode: basetypes.MetaModeGoroutine},
 			}
 			em.AddEdgeObj(spawnsEdge)
 		}

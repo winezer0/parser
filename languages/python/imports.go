@@ -27,7 +27,7 @@ func (h *PyHandler) emitImport(
 		basetypes.MetaPath: name,
 	}, importSource)
 	if alias != "" {
-		meta["alias"] = alias
+		meta[basetypes.MetaAlias] = alias
 	}
 	node := &basetypes.Node{
 		Kind:      basetypes.KindImport,
@@ -124,7 +124,7 @@ func (h *PyHandler) emitImportFrom(
 		basetypes.MetaPath: module,
 	}, importSource)
 	if primaryAlias != "" {
-		meta["alias"] = primaryAlias
+		meta[basetypes.MetaAlias] = primaryAlias
 	}
 	node := &basetypes.Node{
 		Kind:      basetypes.KindImport,
@@ -297,7 +297,7 @@ func (h *PyHandler) emitImportFromRelative(
 			basetypes.MetaPath: name,
 		}, basetypes.SourceLocal)
 		if alias != "" {
-			meta["alias"] = alias
+			meta[basetypes.MetaAlias] = alias
 		}
 		node := &basetypes.Node{
 			Kind:      basetypes.KindImport,

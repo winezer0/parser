@@ -159,8 +159,8 @@ func GetPort() int {
 	if configKeys[0].Meta == nil {
 		t.Fatal("expected Meta on KindConfigKey node")
 	}
-	if source, ok := configKeys[0].Meta["source"].(string); !ok || source != "viper" {
-		t.Errorf("expected source 'viper', got %v", configKeys[0].Meta["source"])
+	if source, ok := configKeys[0].Meta[basetypes.MetaSource].(string); !ok || source != "viper" {
+		t.Errorf("expected source 'viper', got %v", configKeys[0].Meta[basetypes.MetaSource])
 	}
 }
 

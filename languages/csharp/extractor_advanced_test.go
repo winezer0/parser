@@ -152,7 +152,7 @@ class Publisher {
 
 	var foundEvent bool
 	for _, n := range result.Nodes {
-		if n.Kind == basetypes.KindField && n.Name == "MyEvent" && n.Meta["is_event"] == true {
+		if n.Kind == basetypes.KindField && n.Name == "MyEvent" && n.Meta[basetypes.MetaIsEvent] == true {
 			foundEvent = true
 			break
 		}
@@ -191,7 +191,7 @@ class ListWrapper {
 
 	var foundIndexer bool
 	for _, n := range result.Nodes {
-		if n.Kind == basetypes.KindMethod && n.Name == ".indexer" && n.Meta["is_indexer"] == true {
+		if n.Kind == basetypes.KindMethod && n.Name == ".indexer" && n.Meta[basetypes.MetaIsIndexer] == true {
 			foundIndexer = true
 			break
 		}
@@ -219,7 +219,7 @@ class Publisher {
 
 	var foundEvent bool
 	for _, n := range result.Nodes {
-		if n.Kind == basetypes.KindField && n.Name == "CustomEvent" && n.Meta["is_event"] == true {
+		if n.Kind == basetypes.KindField && n.Name == "CustomEvent" && n.Meta[basetypes.MetaIsEvent] == true {
 			foundEvent = true
 			break
 		}
@@ -273,8 +273,8 @@ public class UsersController {
 	}
 	found := false
 	for _, e := range result.Edges {
-		if e.Kind == basetypes.EdgeCalls && e.Meta != nil && e.Meta[basetypes.MetaVia] == "aspnet.action" {
-			if e.Meta["handler"] == "ListUsers" && e.Meta["http_method"] == "GET" && e.Meta["route_path"] == "/users" {
+		if e.Kind == basetypes.EdgeCalls && e.Via == basetypes.ViaAspnetAction {
+			if e.Meta[basetypes.MetaHandler] == "ListUsers" && e.Meta[basetypes.MetaHTTPMethod] == "GET" && e.Meta[basetypes.MetaRoutePath] == "/users" {
 				found = true
 				break
 			}
@@ -299,7 +299,7 @@ public class UsersController {
 		t.Fatal(err)
 	}
 	for _, e := range result.Edges {
-		if e.Kind == basetypes.EdgeCalls && e.Meta != nil && e.Meta[basetypes.MetaVia] == "aspnet.action" {
+		if e.Kind == basetypes.EdgeCalls && e.Via == basetypes.ViaAspnetAction {
 			t.Fatal("should not emit ASP.NET edges without Microsoft.AspNetCore import")
 		}
 	}
@@ -353,8 +353,8 @@ public class User {
 	}
 	found := false
 	for _, e := range result.Edges {
-		if e.Kind == basetypes.EdgeConsumes && e.Meta != nil && e.Meta[basetypes.MetaVia] == "efcore.dbset" {
-			if e.Meta["entity_type"] == "User" {
+		if e.Kind == basetypes.EdgeConsumes && e.Via == basetypes.ViaEFCoreDbSet {
+			if e.Meta[basetypes.MetaEntityType] == "User" {
 				found = true
 				break
 			}

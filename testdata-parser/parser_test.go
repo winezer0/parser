@@ -238,12 +238,12 @@ func assertNoEmptyUnresolvedKinds(t *testing.T, result *basetypes.ExtractionResu
 
 func assertEndpointKindNotEmpty(t *testing.T, file string, kind basetypes.EdgeKind, id string) {
 	t.Helper()
-	if !basetypes.IsUnresolvedTarget(id) {
+	if !isUnifiedEndpoint(id) {
 		return
 	}
 	tn := basetypes.ParseToNode(id)
 	if tn.NodeKind == "" {
-		t.Fatalf("%s: edge %s has empty unresolved endpoint kind %q", file, kind, id)
+		t.Fatalf("%s: edge %s has empty endpoint kind %q", file, kind, id)
 	}
 }
 

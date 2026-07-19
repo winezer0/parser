@@ -44,7 +44,7 @@ func (h *GoHandler) emitGoGenericParamNodes(ownerID string, declNode *sitter.Nod
 
 		meta := map[string]any{}
 		if bound != "" {
-			meta["bound"] = bound
+			meta[basetypes.MetaBound] = bound
 		}
 		node := &basetypes.Node{
 			ID: paramID, Kind: basetypes.KindGenericParam, Name: name,

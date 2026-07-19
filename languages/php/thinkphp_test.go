@@ -21,7 +21,7 @@ func TestThinkPHPRouteDetection(t *testing.T) {
 
 	var count int
 	for _, e := range result.Edges {
-		if e.Meta != nil && e.Meta[basetypes.MetaVia] == "thinkphp.route" {
+		if e.Via == basetypes.ViaThinkPHPRoute {
 			count++
 		}
 	}
@@ -42,7 +42,7 @@ func TestThinkPHPResourceRoute(t *testing.T) {
 
 	var foundResource bool
 	for _, e := range result.Edges {
-		if e.Meta != nil && e.Meta[basetypes.MetaVia] == "thinkphp.route" {
+		if e.Via == basetypes.ViaThinkPHPRoute {
 			foundResource = true
 			break
 		}
@@ -64,7 +64,7 @@ func TestThinkPHPFullNamespaceRoute(t *testing.T) {
 
 	var found bool
 	for _, e := range result.Edges {
-		if e.Meta != nil && e.Meta[basetypes.MetaVia] == "thinkphp.route" && strings.Contains(e.To, "ArticleController") {
+		if e.Via == basetypes.ViaThinkPHPRoute && strings.Contains(e.To, "ArticleController") {
 			found = true
 			break
 		}
@@ -86,7 +86,7 @@ func TestThinkPHPRoutePath(t *testing.T) {
 
 	var found bool
 	for _, e := range result.Edges {
-		if e.Meta != nil && e.Meta[basetypes.MetaVia] == "thinkphp.route" {
+		if e.Via == basetypes.ViaThinkPHPRoute {
 			path, ok := e.Meta[basetypes.MetaRoutePath].(string)
 			if ok && path == "api/users" {
 				found = true
@@ -111,7 +111,7 @@ func TestThinkPHPRuleRoute(t *testing.T) {
 
 	var found bool
 	for _, e := range result.Edges {
-		if e.Meta != nil && e.Meta[basetypes.MetaVia] == "thinkphp.route" {
+		if e.Via == basetypes.ViaThinkPHPRoute {
 			found = true
 			break
 		}
@@ -133,7 +133,7 @@ Route::get('page', 'PageController@show');
 
 	// Bare Route::get() should be detected as Laravel, not ThinkPHP
 	for _, e := range result.Edges {
-		if e.Meta != nil && e.Meta[basetypes.MetaVia] == "thinkphp.route" {
+		if e.Via == basetypes.ViaThinkPHPRoute {
 			t.Fatal("bare Route::get should not be detected as ThinkPHP")
 		}
 	}

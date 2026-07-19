@@ -366,7 +366,7 @@ func (h *RustHandler) emitUse(m prequery.QueryResult, em *basetypes.NodeEmitter,
 	line := def.StartLine + 1
 	meta := basetypes.ApplyImportSourceMeta(map[string]any{basetypes.MetaPath: info.path}, info.source)
 	if info.alias != "" {
-		meta["alias"] = info.alias
+		meta[basetypes.MetaAlias] = info.alias
 	}
 	node := &basetypes.Node{
 		Kind:      basetypes.KindImport,

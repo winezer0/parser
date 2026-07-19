@@ -143,11 +143,11 @@ Route::get('/users', 'UserController@index');
 			to := e.To
 			if contains(to, "UserController") && contains(to, "index") {
 				found = true
-				if e.Meta == nil || e.Meta[basetypes.MetaVia] != "laravel.route" {
-					t.Fatalf("expected via=laravel.route, got %v", e.Meta[basetypes.MetaVia])
+				if e.Via != basetypes.ViaLaravelRoute {
+					t.Fatalf("expected via=laravel.route, got %v", e.Via)
 				}
-				if e.Meta == nil || e.Meta["route_method"] != "get" {
-					t.Fatalf("expected route_method=get, got %v", e.Meta["route_method"])
+				if e.Meta == nil || e.Meta[basetypes.MetaRouteMethod] != "get" {
+					t.Fatalf("expected route_method=get, got %v", e.Meta[basetypes.MetaRouteMethod])
 				}
 				break
 			}
@@ -221,7 +221,7 @@ $result = Calculator::add(1, 2);
 	}
 	for _, e := range result.Edges {
 		if e.Kind == basetypes.EdgeCalls {
-			if e.Meta != nil && e.Meta[basetypes.MetaVia] == "laravel.route" {
+			if e.Via == basetypes.ViaLaravelRoute {
 				t.Fatalf("unexpected laravel.route edge for non-Route call: %s", e.To)
 			}
 		}

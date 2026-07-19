@@ -1,4 +1,4 @@
-﻿package java
+package java
 
 import (
 	"strings"
@@ -141,7 +141,6 @@ func (h *JavaHandler) emitJavaTemporalInvoker(c javaDeferredCall, callerID strin
 	}
 
 	meta := map[string]any{
-		basetypes.MetaVia:          basetypes.ViaTemporalStub,
 		basetypes.MetaTemporalKind: kind,
 		basetypes.MetaTemporalName: name,
 		"cross_language":           true,
@@ -170,6 +169,7 @@ func (h *JavaHandler) emitJavaTemporalInvoker(c javaDeferredCall, callerID strin
 		SourceFile: filePath,
 		Line:       c.line,
 		Origin:     basetypes.OriginASTResolved,
+		Via:        basetypes.ViaTemporalStub,
 		Meta:       meta,
 	}
 	result.AddEdge(edge)

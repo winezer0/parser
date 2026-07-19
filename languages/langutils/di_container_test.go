@@ -89,8 +89,8 @@ func TestExtractSymfonyServicesYAML_Basic(t *testing.T) {
 
 	var found bool
 	for _, e := range result.Edges {
-		if e.Kind == basetypes.EdgeProvides && e.Meta["di"] == "symfony" {
-			if iface, _ := e.Meta["provides_for"].(string); iface == "SomeInterface" {
+		if e.Kind == basetypes.EdgeProvides && e.Meta[basetypes.MetaDI] == "symfony" {
+			if iface, _ := e.Meta[basetypes.MetaProvidesFor].(string); iface == "SomeInterface" {
 				found = true
 				if strings.Contains(e.To, "ConcreteImpl") {
 					break
@@ -117,8 +117,8 @@ func TestExtractSymfonyServicesYAML_Alias(t *testing.T) {
 
 	var found bool
 	for _, e := range result.Edges {
-		if e.Kind == basetypes.EdgeProvides && e.Meta["di"] == "symfony" {
-			if iface, _ := e.Meta["provides_for"].(string); iface == "SomeInterface" {
+		if e.Kind == basetypes.EdgeProvides && e.Meta[basetypes.MetaDI] == "symfony" {
+			if iface, _ := e.Meta[basetypes.MetaProvidesFor].(string); iface == "SomeInterface" {
 				found = true
 				break
 			}
@@ -182,10 +182,10 @@ func TestParseSpringBeans_RefBased(t *testing.T) {
 
 	var refFound bool
 	for _, e := range result.Edges {
-		if e.Kind != basetypes.EdgeProvides || e.Meta["di"] != "spring" {
+		if e.Kind != basetypes.EdgeProvides || e.Meta[basetypes.MetaDI] != "spring" {
 			continue
 		}
-		if iface, _ := e.Meta["provides_for"].(string); iface == "WorkerInterface" {
+		if iface, _ := e.Meta[basetypes.MetaProvidesFor].(string); iface == "WorkerInterface" {
 			refFound = true
 		}
 	}

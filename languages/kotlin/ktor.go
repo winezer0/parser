@@ -1,4 +1,4 @@
-﻿package kotlin
+package kotlin
 
 import (
 	"strings"
@@ -79,12 +79,12 @@ func (h *KtHandler) emitKtorRouteCall(node *sitter.Node, src []byte, filePath st
 	}
 	toNode := basetypes.ToNode{Name: methodName, Language: basetypes.LanguageKotlin, NodeKind: basetypes.KindMethod, IsResolved: false}
 	meta := map[string]any{
-		basetypes.MetaVia:        "ktor.route",
 		basetypes.MetaHTTPMethod: httpMethod,
 		basetypes.MetaRoutePath:  routePath,
 		basetypes.MetaHandler:    methodName,
 	}
 	edge := basetypes.MakeEdgeWithMeta(callerID, toNode, basetypes.EdgeCalls, filePath, line, meta)
+	edge.Via = basetypes.ViaKtorRoute
 	result.AddEdge(edge)
 	// 发射路由事件节点
 	if routePath != "" {

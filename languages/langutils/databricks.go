@@ -243,9 +243,9 @@ func MaybeEnrichDatabricks(filePath, fileID string, src []byte, result *basetype
 			EndLine:   endLine,
 			Language:  cellLang,
 			Meta: map[string]any{
-				"cell_index":               i, //TODO 字符串常量硬编码
-				"cell_kind":                cellKind,
-				"cell_language":            cellLang,
+				basetypes.MetaCellIndex:    i,
+				basetypes.MetaCellKind:     cellKind,
+				basetypes.MetaCellLanguage: cellLang,
 				basetypes.MetaNotebook:     "databricks",
 				basetypes.MetaHostLanguage: hostLang,
 			},

@@ -1,4 +1,4 @@
-﻿package php
+package php
 
 import (
 	"strings"
@@ -131,8 +131,9 @@ func (h *PhpHandler) emitPHPAttributeEdges(attrs []phpAttribute, fromID string, 
 		}
 		toNode := basetypes.ToNode{Name: attr.name, Language: basetypes.LanguagePHP, NodeKind: basetypes.KindType, IsResolved: false}
 		edge := basetypes.MakeEdge(fromID, toNode, basetypes.EdgeAnnotated, filePath, attr.line)
+		edge.Via = basetypes.ViaPHP8Attribute
 		result.AddEdge(edge)
-		result.Edges[len(result.Edges)-1].Meta = map[string]any{basetypes.MetaAttribute: attr.name, basetypes.MetaVia: "php8.attribute", basetypes.MetaRaw: attr.raw}
+		result.Edges[len(result.Edges)-1].Meta = map[string]any{basetypes.MetaAttribute: attr.name, basetypes.MetaRaw: attr.raw}
 	}
 }
 

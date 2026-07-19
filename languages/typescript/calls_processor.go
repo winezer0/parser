@@ -1,4 +1,4 @@
-﻿package typescript
+package typescript
 
 import (
 	"github.com/winezer0/parser/basetypes"
@@ -36,7 +36,8 @@ func (h *TSHandler) ProcessCalls(src []byte, em *basetypes.NodeEmitter, ctx *bas
 		if module := langutils.DetectRNNativeModule(c.receiver, rnVars); module != "" {
 			toNode := basetypes.ToNode{Name: c.method, TypeName: module, Language: basetypes.LanguageTypeScript, NodeKind: basetypes.KindMethod, IsResolved: false, ArgCount: c.argCount}
 			edge := basetypes.MakeEdge(callerID, toNode, basetypes.EdgeCalls, em.FilePath, c.line)
-			edge.Meta = map[string]any{basetypes.MetaVia: langutils.RNNativeVia, basetypes.MetaRNModule: module, basetypes.MetaRNMethod: c.method, basetypes.MetaBridge: "rn"}
+			edge.Via = basetypes.ViaRNNative
+			edge.Meta = map[string]any{basetypes.MetaRNModule: module, basetypes.MetaRNMethod: c.method, basetypes.MetaBridge: "rn"}
 			em.AddEdgeObj(edge)
 			continue
 		}

@@ -35,7 +35,7 @@ func TestExtractFieldReads(t *testing.T) {
 	var foundRead bool
 	for _, e := range result.Edges {
 		if e.Kind == basetypes.EdgeReads && e.To == fieldNode.ID {
-			if e.Meta != nil && e.Meta["receiver_type"] == "User" {
+			if e.Meta != nil && e.Meta[basetypes.MetaReceiverType] == "User" {
 				foundRead = true
 				break
 			}
@@ -73,7 +73,7 @@ func TestExtractFieldWrites(t *testing.T) {
 	var foundWrite bool
 	for _, e := range result.Edges {
 		if e.Kind == basetypes.EdgeWrites && e.To == fieldNode.ID {
-			if e.Meta != nil && e.Meta["receiver_type"] == "User" {
+			if e.Meta != nil && e.Meta[basetypes.MetaReceiverType] == "User" {
 				foundWrite = true
 				break
 			}
@@ -116,7 +116,7 @@ public class Service {
 	var foundRead bool
 	for _, e := range result.Edges {
 		if e.Kind == basetypes.EdgeReads && e.To == fieldNode.ID {
-			if e.Meta != nil && e.Meta["receiver_type"] == "User" {
+			if e.Meta != nil && e.Meta[basetypes.MetaReceiverType] == "User" {
 				foundRead = true
 				break
 			}
@@ -154,7 +154,7 @@ func TestExtractInterfaceMethods(t *testing.T) {
 		t.Fatal("expected interface meta not found")
 	}
 
-	methods, ok := ifaceNode.Meta["methods"].([]string)
+	methods, ok := ifaceNode.Meta[basetypes.MetaMethods].([]string)
 	if !ok || len(methods) != 3 {
 		t.Errorf("expected 3 methods, got %v", methods)
 	}
@@ -197,7 +197,7 @@ func TestJavaGenericMethod(t *testing.T) {
 		if n.Kind == basetypes.KindGenericParam && n.Name == "T" {
 			foundTParam = true
 			if n.Meta != nil {
-				if bound, ok := n.Meta["bound"].(string); ok && bound != "" {
+				if bound, ok := n.Meta[basetypes.MetaBound].(string); ok && bound != "" {
 					t.Fatalf("expected no bound on T, got %s", bound)
 				}
 			}
@@ -224,7 +224,7 @@ class Repository<T extends Serializable> {
 	for _, n := range result.Nodes {
 		if n.Kind == basetypes.KindGenericParam && n.Name == "T" {
 			if n.Meta != nil {
-				if b, ok := n.Meta["bound"].(string); ok && strings.Contains(b, "Serializable") {
+				if b, ok := n.Meta[basetypes.MetaBound].(string); ok && strings.Contains(b, "Serializable") {
 					foundBound = true
 				}
 			}

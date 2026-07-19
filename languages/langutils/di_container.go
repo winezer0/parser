@@ -274,11 +274,11 @@ func emitDIProvides(result *basetypes.ExtractionResult, fileID, filePath string,
 		Line:       line,
 		Origin:     basetypes.OriginASTInferred,
 		Meta: map[string]any{
-			basetypes.MetaBinding:     "useClass",
-			basetypes.MetaProvidesFor: ifaceShort,
-			"di":                      source,
-			"interface_fqcn":          diNormalizeFQCN(ifaceFQCN),
-			"impl_fqcn":               diNormalizeFQCN(implFQCN),
+			basetypes.MetaBinding:       "useClass",
+			basetypes.MetaProvidesFor:   ifaceShort,
+			basetypes.MetaDI:            source,
+			basetypes.MetaInterfaceFQCN: diNormalizeFQCN(ifaceFQCN),
+			basetypes.MetaImplFQCN:      diNormalizeFQCN(implFQCN),
 		},
 	}
 	result.AddEdge(edge)

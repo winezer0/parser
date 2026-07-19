@@ -1,4 +1,4 @@
-﻿package typescript
+package typescript
 
 import (
 	"github.com/winezer0/parser/basetypes"
@@ -164,7 +164,8 @@ func (h *TSHandler) emitInjectFromDecorator(dec *sitter.Node, src []byte, classI
 	seenInject[tok] = struct{}{}
 	toNode := basetypes.ToNode{Name: tok, Language: basetypes.LanguageTypeScript, NodeKind: basetypes.KindType, IsResolved: false}
 	edge := basetypes.MakeEdge(classID, toNode, basetypes.EdgeConsumes, filePath, int(dec.StartPoint().Row)+1)
-	edge.Meta = map[string]any{basetypes.MetaDIToken: tok, basetypes.MetaVia: "@Inject"}
+	edge.Via = basetypes.ViaInjectDecorator
+	edge.Meta = map[string]any{basetypes.MetaDIToken: tok}
 	result.AddEdge(edge)
 	// 发射 DI 契约事件（Consumer）
 	h.emitDIContractEvent(tok, "consumer", classID, int(dec.StartPoint().Row)+1, filePath, result)

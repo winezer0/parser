@@ -43,7 +43,7 @@ func (h *PyHandler) emitPyParamNodes(ownerID string, paramList *sitter.Node, src
 		}
 		// type meta：参数类型文本
 		if typeText := extractPyParamTypeText(param, src); typeText != "" {
-			meta["type"] = canonicalizePyTypeRef(typeText)
+			meta[basetypes.MetaType] = canonicalizePyTypeRef(typeText)
 		}
 		node := &basetypes.Node{
 			Kind: basetypes.KindParam, Name: name,

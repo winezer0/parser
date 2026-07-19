@@ -353,7 +353,7 @@ func truncateDoc(s string) string {
 	return s[:cut] + "…"
 }
 
-// VisibilityPublic / VisibilityPrivate 等是 Node.Meta["visibility"] 的规范值
+// VisibilityPublic / VisibilityPrivate 等是 Node.Meta[basetypes.MetaVisibility] 的规范值
 // 请使用 basetypes 包中定义的常量：basetypes.VisibilityPublic 等
 const (
 	VisibilityPublic    = basetypes.VisibilityPublic

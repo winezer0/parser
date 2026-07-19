@@ -112,7 +112,7 @@ func (h *KtHandler) emitKotlinFunctionShape(node *sitter.Node, src []byte, targe
 		target.Meta = meta
 	}
 	if params := kotlinParamNames(node, src); len(params) > 0 {
-		meta["params"] = params
+		meta[basetypes.MetaParams] = params
 	}
 	target.ArgCount = kotlinArgCount(node, src)
 	if ret := kotlinReturnType(node, src); ret != "" {

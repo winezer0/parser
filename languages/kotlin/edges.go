@@ -94,7 +94,7 @@ func (h *KtHandler) emitDeferredWrites(em *basetypes.NodeEmitter, tenv typeEnv, 
 		}
 		toNode := basetypes.ToNode{TypeName: recvType, Method: write.name, Language: basetypes.LanguageKotlin, NodeKind: basetypes.KindMethod, IsResolved: false}
 		edge := basetypes.MakeEdge(callerID, toNode, basetypes.EdgeWrites, filePath, write.line)
-		edge.Meta = map[string]any{basetypes.MetaReceiverType: recvType, basetypes.MetaDispatch: "static"} // TODO此处使用了硬编码常量
+		edge.Meta = map[string]any{basetypes.MetaReceiverType: recvType, basetypes.MetaDispatch: basetypes.MetaDispatchStatic}
 		result.AddEdge(edge)
 	}
 }

@@ -33,7 +33,7 @@ func EmitFabricComponentNodes(src []byte, filePath, language, fileID string, res
 		Meta:      map[string]any{basetypes.MetaFabricComponent: component},
 	}
 	if len(events) > 0 {
-		node.Meta["fabric_events"] = events
+		node.Meta[basetypes.MetaFabricEvents] = events
 	}
 	node.InitID()
 	result.AddNode(node)

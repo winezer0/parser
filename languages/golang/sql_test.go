@@ -200,7 +200,7 @@ func GetUser(db *sql.DB) {
 	if tables[0].Meta == nil {
 		t.Fatal("expected Meta on KindTable node")
 	}
-	if dialect, ok := tables[0].Meta["dialect"].(string); !ok || dialect != "mysql" {
-		t.Errorf("expected dialect 'mysql', got %v", tables[0].Meta["dialect"])
+	if dialect, ok := tables[0].Meta[basetypes.MetaDialect].(string); !ok || dialect != "mysql" {
+		t.Errorf("expected dialect 'mysql', got %v", tables[0].Meta[basetypes.MetaDialect])
 	}
 }

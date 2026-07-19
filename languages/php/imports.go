@@ -73,7 +73,7 @@ func (h *PhpHandler) emitPHPImport(filePath string, fileNode *basetypes.Node, re
 	importSource := basetypes.SourceImport
 	meta := basetypes.ApplyImportSourceMeta(map[string]any{basetypes.MetaPath: fullPath, basetypes.MetaImportType: importType}, importSource)
 	if alias != "" {
-		meta["alias"] = alias
+		meta[basetypes.MetaAlias] = alias
 	}
 	importNode := &basetypes.Node{
 		Kind:      basetypes.KindImport,

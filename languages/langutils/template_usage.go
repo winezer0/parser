@@ -35,7 +35,7 @@ func MineTemplateComponentUsages(src []byte, filePath, componentID string, resul
 			From: componentID, To: basetypes.ToNode{NodeKind: basetypes.KindFunction, Name: name, IsResolved: false}.ToNodeID(),
 			Kind: basetypes.EdgeReferences, SourceFile: filePath,
 			Line: line, Origin: basetypes.OriginASTResolved,
-			Meta: map[string]any{"template": true},
+			Meta: map[string]any{basetypes.MetaTemplate: true},
 		}
 		result.AddEdge(edge)
 	}

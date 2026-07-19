@@ -229,7 +229,7 @@ fun load(): Factory {
 		t.Fatal(err)
 	}
 	for _, edge := range result.Edges {
-		if edge.Kind == basetypes.EdgeCalls && edge.Meta != nil && edge.Meta[basetypes.MetaReceiverType] == "Factory" && edge.Meta["dispatch"] == "static" {
+		if edge.Kind == basetypes.EdgeCalls && edge.Meta != nil && edge.Meta[basetypes.MetaReceiverType] == "Factory" && edge.Meta[basetypes.MetaDispatch] == "static" {
 			return
 		}
 	}
@@ -253,7 +253,7 @@ fun version(): String {
 		t.Fatal(err)
 	}
 	for _, edge := range result.Edges {
-		if edge.Kind == basetypes.EdgeReads && edge.Meta != nil && edge.Meta[basetypes.MetaReceiverType] == "Factory" && edge.Meta["dispatch"] == "static" {
+		if edge.Kind == basetypes.EdgeReads && edge.Meta != nil && edge.Meta[basetypes.MetaReceiverType] == "Factory" && edge.Meta[basetypes.MetaDispatch] == "static" {
 			return
 		}
 	}
@@ -273,7 +273,7 @@ func TestExtractLambdaCaptureEdge(t *testing.T) {
 		t.Fatal(err)
 	}
 	for _, edge := range result.Edges {
-		if edge.Kind == basetypes.EdgeCaptures && edge.Meta != nil && edge.Meta["name"] == "prefix" {
+		if edge.Kind == basetypes.EdgeCaptures && edge.Meta != nil && edge.Meta[basetypes.MetaName] == "prefix" {
 			return
 		}
 	}
@@ -341,10 +341,10 @@ fun load(): Factory {
 	var foundStaticCall bool
 	var foundStaticRead bool
 	for _, edge := range result.Edges {
-		if edge.Kind == basetypes.EdgeCalls && edge.Meta != nil && edge.Meta[basetypes.MetaReceiverType] == "Factory" && edge.Meta["dispatch"] == "static" {
+		if edge.Kind == basetypes.EdgeCalls && edge.Meta != nil && edge.Meta[basetypes.MetaReceiverType] == "Factory" && edge.Meta[basetypes.MetaDispatch] == "static" {
 			foundStaticCall = true
 		}
-		if edge.Kind == basetypes.EdgeReads && edge.Meta != nil && edge.Meta[basetypes.MetaReceiverType] == "Factory" && edge.Meta["dispatch"] == "static" {
+		if edge.Kind == basetypes.EdgeReads && edge.Meta != nil && edge.Meta[basetypes.MetaReceiverType] == "Factory" && edge.Meta[basetypes.MetaDispatch] == "static" {
 			foundStaticRead = true
 		}
 	}

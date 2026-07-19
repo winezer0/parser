@@ -1,0 +1,152 @@
+package langutils
+
+import (
+	"testing"
+
+	"github.com/winezer0/parser/basetypes"
+)
+
+func TestResolveFileFieldEndpointsUsesReceiverType(t *testing.T) {
+	result := &basetypes.ExtractionResult{}
+	methodID := basetypes.ToNode{
+		NodeKind: basetypes.KindMethod, Name: "Read", FilePath: "model.go",
+		StartLine: 8, TypeName: "User", Language: basetypes.LanguageGo, IsResolved: true,
+	}.ToNodeID()
+	fieldID := basetypes.ToNode{
+		NodeKind: basetypes.KindField, Name: "Name", FilePath: "model.go",
+		StartLine: 3, TypeName: "User", Language: basetypes.LanguageGo, IsResolved: true,
+	}.ToNodeID()
+	fieldTarget := basetypes.ToNode{
+		NodeKind: basetypes.KindField, Name: "Name", IsResolved: false,
+	}.ToNodeID()
+
+	result.AddNode(&basetypes.Node{
+		ID: fieldID, Kind: basetypes.KindField, Name: "Name",
+		FilePath: "model.go", StartLine: 3, TypeName: "User", Language: basetypes.LanguageGo,
+	})
+	result.AddEdge(&basetypes.Edge{
+		From: methodID, To: fieldTarget, Kind: basetypes.EdgeReads,
+		SourceFile: "model.go", Line: 9,
+		Meta: map[string]any{
+			basetypes.MetaReceiverType: "User",
+		},
+	})
+
+	em := basetypes.NewNodeEmitter(nil, "model.go", "model.go", basetypes.LanguageGo, result)
+	ResolveFileFieldEndpoints(&em)
+
+	if result.Edges[0].To != fieldID {
+		t.Fatalf("field endpoint mismatch: want %s, got %s", fieldID, result.Edges[0].To)
+	}
+}
+
+func TestResolveFileFieldEndpointsRewritesSameLineValueSource(t *testing.T) {
+	result := &basetypes.ExtractionResult{}
+	methodID := basetypes.ToNode{
+		NodeKind: basetypes.KindMethod, Name: "Read", FilePath: "model.go",
+		StartLine: 8, TypeName: "User", Language: basetypes.LanguageGo, IsResolved: true,
+	}.ToNodeID()
+	fieldID := basetypes.ToNode{
+		NodeKind: basetypes.KindField, Name: "Name", FilePath: "model.go",
+		StartLine: 3, TypeName: "User", Language: basetypes.LanguageGo, IsResolved: true,
+	}.ToNodeID()
+	readTarget := basetypes.ToNode{
+		NodeKind: basetypes.KindField, Name: "Name", TypeName: "User", IsResolved: false,
+	}.ToNodeID()
+	valueSource := basetypes.ToNode{
+		NodeKind: basetypes.KindFunction, Name: "Name", QualName: "*", IsResolved: false,
+	}.ToNodeID()
+
+	result.AddNode(&basetypes.Node{
+		ID: fieldID, Kind: basetypes.KindField, Name: "Name",
+		FilePath: "model.go", StartLine: 3, TypeName: "User", Language: basetypes.LanguageGo,
+	})
+	result.AddEdge(&basetypes.Edge{
+		From: methodID, To: readTarget, Kind: basetypes.EdgeReads,
+		SourceFile: "model.go", Line: 9,
+	})
+	result.AddEdge(&basetypes.Edge{
+		From: valueSource, To: methodID, Kind: basetypes.EdgeValueFlow,
+		SourceFile: "model.go", Line: 9,
+	})
+
+	em := basetypes.NewNodeEmitter(nil, "model.go", "model.go", basetypes.LanguageGo, result)
+	ResolveFileFieldEndpoints(&em)
+
+	if result.Edges[1].From != fieldID {
+		t.Fatalf("field value source mismatch: want %s, got %s", fieldID, result.Edges[1].From)
+	}
+}
+
+func TestResolveFileFieldEndpointsUsesSelfReceiverFromMethod(t *testing.T) {
+	result := &basetypes.ExtractionResult{}
+	methodID := basetypes.ToNode{
+		NodeKind: basetypes.KindMethod, Name: "setPort", FilePath: "config.js",
+		StartLine: 8, TypeName: "ServiceConfig", Language: basetypes.LanguageJavaScript, IsResolved: true,
+	}.ToNodeID()
+	fieldID := basetypes.ToNode{
+		NodeKind: basetypes.KindField, Name: "port", FilePath: "config.js",
+		StartLine: 3, TypeName: "ServiceConfig", Language: basetypes.LanguageJavaScript, IsResolved: true,
+	}.ToNodeID()
+	result.AddNode(&basetypes.Node{
+		ID: fieldID, Kind: basetypes.KindField, Name: "port",
+		FilePath: "config.js", StartLine: 3, TypeName: "ServiceConfig", Language: basetypes.LanguageJavaScript,
+	})
+	edge := &basetypes.Edge{
+		From: methodID,
+		To: basetypes.ToNode{
+			NodeKind: basetypes.KindField, Name: "port", TypeName: "this",
+		}.ToNodeID(),
+		Kind:       basetypes.EdgeReads,
+		SourceFile: "config.js",
+		Line:       9,
+	}
+	result.AddEdge(edge)
+
+	em := basetypes.NewNodeEmitter(nil, "config.js", "config.js", basetypes.LanguageJavaScript, result)
+	ResolveFileFieldEndpoints(&em)
+
+	if edge.To != fieldID {
+		t.Fatalf("self field endpoint mismatch: want %s, got %s", fieldID, edge.To)
+	}
+}
+
+func TestResolveFileFieldEndpointsRewritesSameLineValueTarget(t *testing.T) {
+	result := &basetypes.ExtractionResult{}
+	methodID := basetypes.ToNode{
+		NodeKind: basetypes.KindMethod, Name: "__init__", FilePath: "config.py",
+		StartLine: 5, TypeName: "ConfigReader", Language: basetypes.LanguagePython, IsResolved: true,
+	}.ToNodeID()
+	fieldID := basetypes.ToNode{
+		NodeKind: basetypes.KindField, Name: "port", FilePath: "config.py",
+		StartLine: 6, TypeName: "ConfigReader", Language: basetypes.LanguagePython, IsResolved: true,
+	}.ToNodeID()
+	result.AddNode(&basetypes.Node{
+		ID: fieldID, Kind: basetypes.KindField, Name: "port",
+		FilePath: "config.py", StartLine: 6, TypeName: "ConfigReader", Language: basetypes.LanguagePython,
+	})
+	result.AddEdge(&basetypes.Edge{
+		From: methodID, To: fieldID, Kind: basetypes.EdgeWrites,
+		SourceFile: "config.py", Line: 6,
+	})
+	flow := &basetypes.Edge{
+		From: basetypes.ToNode{
+			NodeKind: basetypes.KindConstant, Name: "8080", FilePath: "config.py",
+			StartLine: 6, Language: basetypes.LanguagePython, IsResolved: true,
+		}.ToNodeID(),
+		To: basetypes.ToNode{
+			NodeKind: basetypes.KindField, Name: "port", TypeName: "self",
+		}.ToNodeID(),
+		Kind:       basetypes.EdgeValueFlow,
+		SourceFile: "config.py",
+		Line:       6,
+	}
+	result.AddEdge(flow)
+
+	em := basetypes.NewNodeEmitter(nil, "config.py", "config.py", basetypes.LanguagePython, result)
+	ResolveFileFieldEndpoints(&em)
+
+	if flow.To != fieldID {
+		t.Fatalf("field value target mismatch: want %s, got %s", fieldID, flow.To)
+	}
+}

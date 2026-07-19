@@ -52,7 +52,7 @@ func (h *GoHandler) emitImport(m prequery.QueryResult, em *basetypes.NodeEmitter
 		basetypes.MetaPath: importPath,
 	}, importSource)
 	if rawAlias != "" {
-		importMeta["alias"] = rawAlias
+		importMeta[basetypes.MetaAlias] = rawAlias
 	}
 	node := &basetypes.Node{
 		Kind:      basetypes.KindImport,

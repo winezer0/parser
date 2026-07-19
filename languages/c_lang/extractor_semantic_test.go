@@ -30,7 +30,7 @@ func TestExtractFuncPtrTypedef(t *testing.T) {
 		}
 		t.Fatal("expected type node 'Callback' (function pointer typedef) not found")
 	}
-	if typeNode.Meta == nil || typeNode.Meta["function_pointer"] != true {
+	if typeNode.Meta == nil || typeNode.Meta[basetypes.MetaFunctionPointer] != true {
 		t.Fatal("expected function pointer typedef to have function_pointer meta")
 	}
 }

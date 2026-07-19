@@ -71,9 +71,9 @@ func EmitExpoModuleNodes(src []byte, filePath, language, fileID string, result *
 			EndLine:   line,
 			Language:  language,
 			Meta: map[string]any{
-				"expo_module": ex.Module,
-				"expo_method": ex.Method,
-				"expo_async":  ex.Async,
+				basetypes.MetaExpoModule: ex.Module,
+				basetypes.MetaExpoMethod: ex.Method,
+				basetypes.MetaExpoAsync:  ex.Async,
 			},
 		}
 		node.InitID()

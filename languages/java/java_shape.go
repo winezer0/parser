@@ -7,7 +7,7 @@ import (
 )
 
 // buildJavaShapes 后处理：遍历已发射的 KindField 节点，按类型聚合为 Shape
-// 并将 Shape 写入对应类型节点的 Meta["shape"]
+// 并将 Shape 写入对应类型节点的 Meta[basetypes.MetaShape]
 func (h *JavaHandler) buildJavaShapes(em *basetypes.NodeEmitter) {
 	type fieldInfo struct {
 		name     string

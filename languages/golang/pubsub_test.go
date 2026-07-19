@@ -105,8 +105,8 @@ func Publish(nc interface{}) {
 	if events[0].Meta == nil {
 		t.Fatal("expected Meta on KindEvent node")
 	}
-	if role, ok := events[0].Meta["role"].(string); !ok || role != "publish" {
-		t.Errorf("expected role 'publish', got %v", events[0].Meta["role"])
+	if role, ok := events[0].Meta[basetypes.MetaRole].(string); !ok || role != "publish" {
+		t.Errorf("expected role 'publish', got %v", events[0].Meta[basetypes.MetaRole])
 	}
 }
 
@@ -131,7 +131,7 @@ func Publish(nc interface{}) {
 	if emits[0].Meta == nil {
 		t.Fatal("expected Meta on EdgeEmits edge")
 	}
-	if method, ok := emits[0].Meta["method"].(string); !ok || method != "Publish" {
-		t.Errorf("expected method 'Publish', got %v", emits[0].Meta["method"])
+	if method, ok := emits[0].Meta[basetypes.MetaMethod].(string); !ok || method != "Publish" {
+		t.Errorf("expected method 'Publish', got %v", emits[0].Meta[basetypes.MetaMethod])
 	}
 }

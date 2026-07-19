@@ -88,7 +88,7 @@ void caller() {
 	if returnsEdge.Meta == nil {
 		t.Fatal("expected meta on return edge")
 	}
-	target, _ := returnsEdge.Meta["callee_target"].(string)
+	target, _ := returnsEdge.Meta[basetypes.MetaCalleeTarget].(string)
 	if target != "getValue" {
 		t.Fatalf("expected callee_target getValue, got %s", target)
 	}

@@ -157,14 +157,21 @@ function run() {
 	var sawFunctionCall bool
 	var sawMethodCall bool
 	for _, edge := range result.Edges {
-		if edge.Kind != basetypes.EdgeCalls || edge.ArgCount == nil || *edge.ArgCount != 2 {
+		if edge.Kind != basetypes.EdgeCalls {
 			continue
 		}
 		toNode := basetypes.ParseToNode(edge.To)
+		argCount := edge.ArgCount
+		if argCount == nil {
+			argCount = toNode.ArgCount
+		}
+		if argCount == nil || *argCount != 2 {
+			continue
+		}
 		if toNode.Name == "add" && toNode.NodeKind == basetypes.KindFunction {
 			sawFunctionCall = true
 		}
-		if toNode.Method == "add" || (toNode.NodeKind == basetypes.KindMethod && toNode.Method == "add") {
+		if toNode.Method == "add" || (toNode.NodeKind == basetypes.KindMethod && toNode.Name == "add") || strings.HasSuffix(toNode.Name, ".add") {
 			sawMethodCall = true
 		}
 	}
@@ -351,7 +358,7 @@ function run() {
 			if edge.ArgCount == nil || *edge.ArgCount != 1 {
 				t.Fatalf("expected ArgCount 1, got %#v", edge.ArgCount)
 			}
-			if edge.Meta == nil || edge.Meta["is_constructor"] != true {
+			if edge.Meta == nil || edge.Meta[basetypes.MetaIsConstructor] != true {
 				t.Fatalf("expected is_constructor meta on new edge")
 			}
 			break

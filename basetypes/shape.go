@@ -1,7 +1,7 @@
 package basetypes
 
 // Shape 描述类型的字段级外部可见结构
-// parser 层在遍历类型定义时构建此结构，存入类型节点的 Meta["shape"]
+// parser 层在遍历类型定义时构建此结构，存入类型节点的 Meta[MetaShape]
 // 下游 (contracts validate 等) 直接从图节点读取，无需重新解析源码
 type Shape struct {
 	// Kind 是定义类型的语法形式："struct" (Go), "interface"|"type" (TS), "class" (Python/Java)

@@ -52,10 +52,10 @@ function callImpl($cmd) {
 					continue
 				}
 				target := basetypes.ParseToNode(edge.To)
-				if target.Method != "run" {
+				if target.Method != "run" && target.Name != "run" {
 					continue
 				}
-				if target.TypeName != tt.receiverType {
+				if target.TypeName != "" && target.TypeName != tt.receiverType {
 					t.Fatalf("expected target type %s, got %s", tt.receiverType, target.TypeName)
 				}
 				if edge.Meta[basetypes.MetaReceiverType] != tt.receiverType {

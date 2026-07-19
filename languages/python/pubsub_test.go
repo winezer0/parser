@@ -19,7 +19,7 @@ func TestPyPubsubEmitWithoutImport(t *testing.T) {
 	}
 	for _, e := range result.Edges {
 		if e.Kind == basetypes.EdgeEmits || e.Kind == basetypes.EdgeListensOn {
-			t.Fatalf("expected no pubsub edges without import, got %s (%s)", e.Kind, e.Meta["topic"])
+			t.Fatalf("expected no pubsub edges without import, got %s (%s)", e.Kind, e.Meta[basetypes.MetaTopic])
 		}
 	}
 }
@@ -40,7 +40,7 @@ class Handler:
 	for _, e := range result.Edges {
 		if e.Kind == basetypes.EdgeEmits && strings.Contains(e.To, "user.login") {
 			found = true
-			transport, _ := e.Meta["transport"].(string)
+			transport, _ := e.Meta[basetypes.MetaTransport].(string)
 			if transport != "redis" {
 				t.Fatalf("expected transport 'redis', got %s", transport)
 			}
@@ -65,7 +65,7 @@ func TestPyPubsubStrongMethodWithoutImport(t *testing.T) {
 	for _, e := range result.Edges {
 		if e.Kind == basetypes.EdgeEmits && strings.Contains(e.To, "task.queue") {
 			found = true
-			transport, _ := e.Meta["transport"].(string)
+			transport, _ := e.Meta[basetypes.MetaTransport].(string)
 			if transport != "rabbitmq" {
 				t.Fatalf("expected transport 'rabbitmq' for basic_publish, got %s", transport)
 			}
@@ -92,7 +92,7 @@ class Worker:
 	for _, e := range result.Edges {
 		if e.Kind == basetypes.EdgeEmits && strings.Contains(e.To, "updates") {
 			found = true
-			transport, _ := e.Meta["transport"].(string)
+			transport, _ := e.Meta[basetypes.MetaTransport].(string)
 			if transport != "nats" {
 				t.Fatalf("expected transport 'nats' for publish with nats import, got %s", transport)
 			}
@@ -119,7 +119,7 @@ class Worker:
 	for _, e := range result.Edges {
 		if e.Kind == basetypes.EdgeEmits && strings.Contains(e.To, "alert.queue") {
 			found = true
-			transport, _ := e.Meta["transport"].(string)
+			transport, _ := e.Meta[basetypes.MetaTransport].(string)
 			if transport != "rabbitmq" {
 				t.Fatalf("expected transport 'rabbitmq' for send with pika import, got %s", transport)
 			}

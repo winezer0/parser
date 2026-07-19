@@ -117,8 +117,8 @@ func Handler(ld *lduser.LDClient) bool {
 	if flags[0].Meta == nil {
 		t.Fatal("expected Meta on KindFlag node")
 	}
-	if provider, ok := flags[0].Meta["provider"].(string); !ok || provider != "launchdarkly" {
-		t.Errorf("expected provider 'launchdarkly', got %v", flags[0].Meta["provider"])
+	if provider, ok := flags[0].Meta[basetypes.MetaProvider].(string); !ok || provider != "launchdarkly" {
+		t.Errorf("expected provider 'launchdarkly', got %v", flags[0].Meta[basetypes.MetaProvider])
 	}
 }
 
@@ -145,8 +145,8 @@ func Handler(ld *lduser.LDClient) bool {
 	if toggles[0].Meta == nil {
 		t.Fatal("expected Meta on EdgeTogglesFlag edge")
 	}
-	if method, ok := toggles[0].Meta["method"].(string); !ok || method != "BoolVariation" {
-		t.Errorf("expected method 'BoolVariation', got %v", toggles[0].Meta["method"])
+	if method, ok := toggles[0].Meta[basetypes.MetaMethod].(string); !ok || method != "BoolVariation" {
+		t.Errorf("expected method 'BoolVariation', got %v", toggles[0].Meta[basetypes.MetaMethod])
 	}
 }
 

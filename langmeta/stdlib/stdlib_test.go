@@ -17,6 +17,7 @@ func TestIsStdLib(t *testing.T) {
 
 		// Go
 		{"go", "fmt", true},
+		{"go", "time", true},
 		{"go", "net/http", true},
 		{"go", "errors", true},
 		{"go", "io", true},
@@ -114,6 +115,7 @@ func TestIsGoStdlib(t *testing.T) {
 		expected bool
 	}{
 		{"fmt", true},
+		{"time", true},
 		{"net/http", true},
 		{"myapp/internal/user", false},
 		{"github.com/user/repo", false},

@@ -238,7 +238,7 @@ func (h *JavaHandler) emitField(m prequery.QueryResult, em *basetypes.NodeEmitte
 		meta[basetypes.MetaDoc] = doc
 	}
 	if v, ok := javaStaticFinalStringValue(def.Node, src); ok {
-		meta["value"] = v
+		meta[basetypes.MetaValue] = v
 	}
 	fieldKind := basetypes.KindField
 	if javaIsStaticFinal(def.Node, src) {

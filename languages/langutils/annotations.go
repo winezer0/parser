@@ -42,8 +42,8 @@ func EmitAnnotationEdge(
 			EndLine:   line,
 			Language:  lang,
 			Meta: map[string]any{
-				basetypes.MetaKind: "annotation",
-				"synthetic":        true,
+				basetypes.MetaKind:      "annotation",
+				basetypes.MetaSynthetic: true,
 			},
 		}
 		result.AddNode(node)

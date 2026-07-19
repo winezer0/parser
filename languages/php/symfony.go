@@ -1,4 +1,4 @@
-﻿package php
+package php
 
 import (
 	"strings"
@@ -101,15 +101,15 @@ func (h *PhpHandler) emitSymfonyRoutes(src []byte, filePath string, em *basetype
 		if callerID != "" {
 			toNode := basetypes.ToNode{Name: handlerName, Language: basetypes.LanguagePHP, NodeKind: basetypes.KindMethod, IsResolved: false}
 			meta := map[string]any{
-				basetypes.MetaVia:         "symfony.route",
 				basetypes.MetaRouteMethod: routeMethodStr,
 				basetypes.MetaRoutePath:   routePath,
-				basetypes.MetaFramework:   "symfony",
+				basetypes.MetaFramework:   basetypes.FrameworkSymfony,
 			}
 			if routeName != "" {
-				meta["route_name"] = routeName //TODO 硬编码的Meta
+				meta[basetypes.MetaRouteName] = routeName
 			}
 			edge := basetypes.MakeEdgeWithMeta(callerID, toNode, basetypes.EdgeCalls, filePath, line, meta)
+			edge.Via = basetypes.ViaSymfonyRoute
 			em.AddEdgeObj(edge)
 		}
 		return true

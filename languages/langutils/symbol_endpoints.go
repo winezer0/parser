@@ -9,9 +9,17 @@ type symbolEndpointKey struct {
 	language string
 }
 
+type symbolEndpointLooseKey struct {
+	kind     basetypes.NodeKind
+	name     string
+	language string
+}
+
 type symbolEndpointIndex struct {
-	ids       map[symbolEndpointKey]string
-	ambiguous map[symbolEndpointKey]bool
+	ids            map[symbolEndpointKey]string
+	ambiguous      map[symbolEndpointKey]bool
+	looseIDs       map[symbolEndpointLooseKey]string
+	looseAmbiguous map[symbolEndpointLooseKey]bool
 }
 
 // ResolveFileSymbolEndpoints ??????????????????????? ID?
@@ -25,8 +33,8 @@ func ResolveFileSymbolEndpoints(em *basetypes.NodeEmitter) {
 		if edge == nil {
 			continue
 		}
-		edge.From = resolveSymbolEndpoint(edge.From, index)
-		edge.To = resolveSymbolEndpoint(edge.To, index)
+		edge.From = resolveSymbolEndpoint(edge.From, index, em.Language, edge)
+		edge.To = resolveSymbolEndpoint(edge.To, index, em.Language, edge)
 	}
 }
 
@@ -53,12 +61,18 @@ func MarkResolverOwnedUnresolvedEdges(result *basetypes.ExtractionResult) {
 }
 
 func buildSymbolEndpointIndex(em *basetypes.NodeEmitter) *symbolEndpointIndex {
-	index := &symbolEndpointIndex{ids: map[symbolEndpointKey]string{}, ambiguous: map[symbolEndpointKey]bool{}}
+	index := &symbolEndpointIndex{
+		ids:            map[symbolEndpointKey]string{},
+		ambiguous:      map[symbolEndpointKey]bool{},
+		looseIDs:       map[symbolEndpointLooseKey]string{},
+		looseAmbiguous: map[symbolEndpointLooseKey]bool{},
+	}
 	for _, node := range em.Result.Nodes {
 		if !isCurrentFileSymbol(node, em.FilePath) {
 			continue
 		}
-		key := symbolEndpointKey{kind: node.Kind, name: node.Name, typeName: node.TypeName, language: node.Language}
+		language := nonEmptyString(node.Language, em.Language)
+		key := symbolEndpointKey{kind: node.Kind, name: node.Name, typeName: node.TypeName, language: language}
 		if key.name == "" {
 			continue
 		}
@@ -67,11 +81,22 @@ func buildSymbolEndpointIndex(em *basetypes.NodeEmitter) *symbolEndpointIndex {
 			continue
 		}
 		index.ids[key] = node.ID
+		for _, looseKind := range compatibleEndpointKinds(node.Kind) {
+			index.addLoose(symbolEndpointLooseKey{kind: looseKind, name: node.Name, language: language}, node.ID)
+		}
 	}
 	return index
 }
 
-func resolveSymbolEndpoint(id string, index *symbolEndpointIndex) string {
+func (idx *symbolEndpointIndex) addLoose(key symbolEndpointLooseKey, id string) {
+	if prev, ok := idx.looseIDs[key]; ok && prev != id {
+		idx.looseAmbiguous[key] = true
+		return
+	}
+	idx.looseIDs[key] = id
+}
+
+func resolveSymbolEndpoint(id string, index *symbolEndpointIndex, fallbackLang string, edge *basetypes.Edge) string {
 	if id == "" || index == nil || !basetypes.IsUnresolvedTarget(id) {
 		return id
 	}
@@ -79,14 +104,54 @@ func resolveSymbolEndpoint(id string, index *symbolEndpointIndex) string {
 	if !isResolvableSymbolKind(tn.NodeKind) || tn.Name == "" {
 		return id
 	}
-	key := symbolEndpointKey{kind: tn.NodeKind, name: tn.Name, typeName: tn.TypeName, language: tn.Language}
+	receiverType := symbolReceiverType(edge)
+	key := symbolEndpointKey{
+		kind:     tn.NodeKind,
+		name:     tn.Name,
+		typeName: nonEmptyString(tn.TypeName, receiverType),
+		language: nonEmptyString(tn.Language, fallbackLang),
+	}
 	if index.ambiguous[key] {
 		return id
 	}
 	if next := index.ids[key]; next != "" {
 		return next
 	}
+	if (receiverType != "" || tn.TypeName != "") && isCallableSymbolKind(tn.NodeKind) {
+		return id
+	}
+	looseKey := symbolEndpointLooseKey{kind: tn.NodeKind, name: tn.Name, language: nonEmptyString(tn.Language, fallbackLang)}
+	if index.looseAmbiguous[looseKey] {
+		return id
+	}
+	if next := index.looseIDs[looseKey]; next != "" {
+		return next
+	}
 	return id
+}
+
+func symbolReceiverType(edge *basetypes.Edge) string {
+	if edge == nil || edge.Meta == nil {
+		return ""
+	}
+	receiver, _ := edge.Meta[basetypes.MetaReceiverType].(string)
+	return receiver
+}
+
+func isCallableSymbolKind(kind basetypes.NodeKind) bool {
+	return kind == basetypes.KindFunction || kind == basetypes.KindMethod
+}
+
+func compatibleEndpointKinds(nodeKind basetypes.NodeKind) []basetypes.NodeKind {
+	switch nodeKind {
+	case basetypes.KindFunction, basetypes.KindMethod:
+		return []basetypes.NodeKind{basetypes.KindFunction, basetypes.KindMethod}
+	case basetypes.KindType:
+		return []basetypes.NodeKind{basetypes.KindType}
+	case basetypes.KindInterface, basetypes.KindGenericParam:
+		return []basetypes.NodeKind{basetypes.KindInterface, basetypes.KindType}
+	}
+	return nil
 }
 
 func edgeNeedsResolver(edge *basetypes.Edge) bool {
@@ -115,7 +180,7 @@ func isResolvableSymbolKind(kind basetypes.NodeKind) bool {
 	switch kind {
 	case basetypes.KindFunction, basetypes.KindMethod, basetypes.KindType,
 		basetypes.KindInterface, basetypes.KindField, basetypes.KindVariable,
-		basetypes.KindConstant:
+		basetypes.KindConstant, basetypes.KindGenericParam:
 		return true
 	}
 	return false

@@ -207,7 +207,13 @@ func (p *ExtractPipeline) Run(filePath string, src []byte) (*basetypes.Extractio
 
 	// 统一后处理：先解析当前文件内局部绑定端点，再填充空 PkgName/QualName（与 LightweightPipeline 一致）
 	langutils.ResolveFileLocalBindings(&em)
+	langutils.NormalizeEmptyKindEndpoints(&em)
 	langutils.ResolveFileSymbolEndpoints(&em)
+	langutils.ResolveFileCallableEndpoints(&em)
+	langutils.ResolveFileValueReferenceEndpoints(&em)
+	langutils.ResolveFileFieldEndpoints(&em)
+	langutils.ResolveFileCaptureEndpoints(&em)
+	langutils.MaterializeParserOwnedEndpoints(&em)
 	langutils.FillPkgNames(&em)
 	langutils.MarkResolverOwnedUnresolvedEdges(result)
 	result.DeduplicateEdges()

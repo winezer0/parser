@@ -166,8 +166,8 @@ func Handler() {
 	if emits[0].Meta == nil {
 		t.Fatal("expected Meta on EdgeEmits edge")
 	}
-	if method, ok := emits[0].Meta["method"].(string); !ok || method != "Info" {
-		t.Errorf("expected method 'Info', got %v", emits[0].Meta["method"])
+	if method, ok := emits[0].Meta[basetypes.MetaMethod].(string); !ok || method != "Info" {
+		t.Errorf("expected method 'Info', got %v", emits[0].Meta[basetypes.MetaMethod])
 	}
 }
 

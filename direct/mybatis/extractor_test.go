@@ -45,15 +45,15 @@ func TestMyBatisExtract_Basic(t *testing.T) {
 
 	var stmtCount int
 	for _, n := range result.Nodes {
-		if n.Kind == "method" && n.Meta != nil && n.Meta["mybatis_statement"] != nil {
+		if n.Kind == "method" && n.Meta != nil && n.Meta[basetypes.MetaMybatisStatement] != nil {
 			stmtCount++
 			switch n.Name {
 			case "findUser":
-				if n.Meta["mybatis_sql_kind"] != "select" {
+				if n.Meta[basetypes.MetaMybatisSQLKind] != "select" {
 					t.Errorf("expected sql_kind select for findUser")
 				}
 			case "createUser":
-				if n.Meta["mybatis_sql_kind"] != "insert" {
+				if n.Meta[basetypes.MetaMybatisSQLKind] != "insert" {
 					t.Errorf("expected sql_kind insert for createUser")
 				}
 			}
@@ -84,7 +84,7 @@ func TestMyBatisExtract_IncludeFragment(t *testing.T) {
 		}
 	}
 	for _, e := range result.Edges {
-		if e.Kind == "references" && e.Meta[basetypes.MetaVia] == "mybatis.include" {
+		if e.Kind == "references" && e.Via == basetypes.ViaMybatisInclude {
 			refFound = true
 		}
 	}

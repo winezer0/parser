@@ -1,4 +1,4 @@
-﻿package kotlin
+package kotlin
 
 import (
 	"strings"
@@ -121,7 +121,6 @@ func (h *KtHandler) emitSpringRouteEdge(ann *sitter.Node, annName string, src []
 		mapping = annName + "(" + routePath + ")"
 	}
 	meta := map[string]any{
-		basetypes.MetaVia:        "spring.mvc",
 		basetypes.MetaHTTPMethod: httpMethod,
 		basetypes.MetaRoutePath:  routePath,
 		"mapping":                mapping,
@@ -129,6 +128,7 @@ func (h *KtHandler) emitSpringRouteEdge(ann *sitter.Node, annName string, src []
 	}
 	toNode := basetypes.ToNode{Name: methodName, Language: basetypes.LanguageKotlin, NodeKind: basetypes.KindMethod, IsResolved: false}
 	edge := basetypes.MakeEdgeWithMeta(callerID, toNode, basetypes.EdgeCalls, filePath, line, meta)
+	edge.Via = basetypes.ViaSpringMVC
 	result.AddEdge(edge)
 	// 发射路由事件节点
 	if routePath != "" {
@@ -236,12 +236,12 @@ func (h *KtHandler) emitSpringInjectEdge(ann *sitter.Node, src []byte, filePath 
 		return
 	}
 	meta := map[string]any{
-		basetypes.MetaVia:     "spring.di",
 		basetypes.MetaDIToken: fieldName,
 		"injection":           "field",
 	}
 	toNode := basetypes.ToNode{Name: fieldName, Language: basetypes.LanguageKotlin, NodeKind: basetypes.KindField, IsResolved: false}
 	edge := basetypes.MakeEdgeWithMeta(callerID, toNode, basetypes.EdgeConsumes, filePath, line, meta)
+	edge.Via = basetypes.ViaSpringDI
 	result.AddEdge(edge)
 }
 

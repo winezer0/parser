@@ -1,4 +1,4 @@
-﻿package php
+package php
 
 import (
 	"strings"
@@ -102,12 +102,12 @@ func (h *PhpHandler) thinkphpEmitRouteEdges(node *sitter.Node, args *sitter.Node
 		for _, resourceAction := range []string{"index", "create", "store", "show", "edit", "update", "destroy"} {
 			actionNode := basetypes.ToNode{TypeName: controller, Method: resourceAction, Language: basetypes.LanguagePHP, NodeKind: basetypes.KindMethod, IsResolved: false}
 			meta := map[string]any{
-				basetypes.MetaVia:         "thinkphp.route",
 				basetypes.MetaRouteMethod: method,
 				basetypes.MetaRoutePath:   phpExtractRoutePath(args, src),
 				"controller":              controller,
 			}
 			edge := basetypes.MakeEdgeWithMeta(callerID, actionNode, basetypes.EdgeCalls, filePath, line, meta)
+			edge.Via = basetypes.ViaThinkPHPRoute
 			em.AddEdgeObj(edge)
 		}
 		return
@@ -115,13 +115,13 @@ func (h *PhpHandler) thinkphpEmitRouteEdges(node *sitter.Node, args *sitter.Node
 	if callerID != "" {
 		routePath := phpExtractRoutePath(args, src)
 		meta := map[string]any{
-			basetypes.MetaVia:         "thinkphp.route",
 			basetypes.MetaRouteMethod: method,
 			basetypes.MetaRoutePath:   routePath,
 			"controller":              controller,
 			"action":                  action,
 		}
 		edge := basetypes.MakeEdgeWithMeta(callerID, toNode, basetypes.EdgeCalls, filePath, line, meta)
+		edge.Via = basetypes.ViaThinkPHPRoute
 		em.AddEdgeObj(edge)
 		if routePath != "" {
 			h.emitPhpRouteEvent(method, routePath, callerID, line, "thinkphp", em)

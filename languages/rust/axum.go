@@ -1,4 +1,4 @@
-﻿package rust
+package rust
 
 import (
 	"strings"
@@ -64,7 +64,6 @@ func (h *RustHandler) emitAxumRouteEdge(node *sitter.Node, src []byte, filePath 
 	canonical, paramNames := basetypes.NormalizeRoutePath(path)
 	contractID := basetypes.BuildContractID("http", "ANY", canonical)
 	meta := map[string]any{
-		basetypes.MetaVia:        "axum.route",
 		basetypes.MetaRoutePath:  canonical,
 		basetypes.MetaContractID: contractID,
 	}
@@ -76,6 +75,7 @@ func (h *RustHandler) emitAxumRouteEdge(node *sitter.Node, src []byte, filePath 
 	}
 	toNode := basetypes.ToNode{Name: methodName, Language: basetypes.LanguageRust, NodeKind: basetypes.KindMethod, IsResolved: false}
 	edge := basetypes.MakeEdge(callerID, toNode, basetypes.EdgeCalls, filePath, line)
+	edge.Via = basetypes.ViaAxumRoute
 	edge.Meta = meta
 	result.AddEdge(edge)
 	// 发射路由事件节点

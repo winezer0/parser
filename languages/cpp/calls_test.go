@@ -304,8 +304,9 @@ void run() {
 	}
 
 	funcID := findCppFuncNodeID(result, "run")
+	typeID := findCppTypeNodeID(result, "Foo")
 	for _, edge := range result.Edges {
-		if edge.Kind == basetypes.EdgeCalls && edge.From == funcID && edge.To == (basetypes.ToNode{NodeKind: basetypes.KindType, Name: "Foo", TypeName: "Foo", IsResolved: false}.ToNodeID()) {
+		if edge.Kind == basetypes.EdgeCalls && edge.From == funcID && edge.To == typeID {
 			if edge.ArgCount == nil || *edge.ArgCount != 2 {
 				t.Fatalf("expected new expression arg count 2, got %#v", edge.ArgCount)
 			}
@@ -335,12 +336,13 @@ void run() {
 	}
 
 	funcID := findCppFuncNodeID(result, "run")
+	typeID := findCppTypeNodeID(result, "Foo")
 	var foundZeroArg, foundThreeArg bool
 	for _, edge := range result.Edges {
 		if edge.Kind != basetypes.EdgeCalls || edge.From != funcID {
 			continue
 		}
-		if edge.To == (basetypes.ToNode{NodeKind: basetypes.KindType, Name: "Foo", TypeName: "Foo", IsResolved: false}.ToNodeID()) {
+		if edge.To == typeID {
 			if edge.ArgCount != nil && *edge.ArgCount == 0 {
 				foundZeroArg = true
 			}
@@ -360,6 +362,15 @@ void run() {
 func findCppFuncNodeID(result *basetypes.ExtractionResult, name string) string {
 	for _, n := range result.Nodes {
 		if n != nil && n.Kind == basetypes.KindFunction && n.Name == name {
+			return n.ID
+		}
+	}
+	return ""
+}
+
+func findCppTypeNodeID(result *basetypes.ExtractionResult, name string) string {
+	for _, n := range result.Nodes {
+		if n != nil && n.Kind == basetypes.KindType && n.Name == name {
 			return n.ID
 		}
 	}

@@ -110,7 +110,7 @@ func Outer() {
 	var hasMsgCapture bool
 	for _, e := range result.Edges {
 		if e.Kind == basetypes.EdgeCaptures && e.From == closureID {
-			if name, ok := e.Meta["name"].(string); ok && name == "msg" {
+			if name, ok := e.Meta[basetypes.MetaName].(string); ok && name == "msg" {
 				hasMsgCapture = true
 			}
 		}
@@ -147,7 +147,7 @@ func Outer() {
 	}
 	for _, e := range result.Edges {
 		if e.Kind == basetypes.EdgeCaptures && e.From == closureID {
-			if name, ok := e.Meta["name"].(string); ok && name == "s" {
+			if name, ok := e.Meta[basetypes.MetaName].(string); ok && name == "s" {
 				t.Fatalf("parameter 's' should not be captured")
 			}
 		}
@@ -184,7 +184,7 @@ func Outer() {
 	}
 	for _, e := range result.Edges {
 		if e.Kind == basetypes.EdgeCaptures && e.From == closureID {
-			if name, ok := e.Meta["name"].(string); ok && name == "x" {
+			if name, ok := e.Meta[basetypes.MetaName].(string); ok && name == "x" {
 				t.Fatalf("local variable 'x' should not be captured")
 			}
 		}
@@ -223,7 +223,7 @@ func Runner() {
 	for _, e := range result.Edges {
 		if e.Kind == basetypes.EdgeSpawns && e.To == closureID {
 			hasSpawn = true
-			if mode, ok := e.Meta["mode"].(string); !ok || mode != "goroutine" {
+			if mode, ok := e.Meta[basetypes.MetaMode].(string); !ok || mode != "goroutine" {
 				t.Fatalf("expected spawn mode 'goroutine', got %v", mode)
 			}
 		}
@@ -285,7 +285,7 @@ func Runner(cfg Config) {
 	var hasCfgCapture bool
 	for _, e := range result.Edges {
 		if e.Kind == basetypes.EdgeCaptures && e.From == closureID {
-			if name, ok := e.Meta["name"].(string); ok && name == "cfg" {
+			if name, ok := e.Meta[basetypes.MetaName].(string); ok && name == "cfg" {
 				hasCfgCapture = true
 			}
 		}

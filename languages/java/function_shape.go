@@ -82,7 +82,7 @@ func (h *JavaHandler) emitJavaParamNodes(ownerID string, params *sitter.Node, sr
 			meta[basetypes.MetaVariadic] = true
 		}
 		if typeRaw != "" {
-			meta["type"] = typeRaw
+			meta[basetypes.MetaType] = typeRaw
 		}
 		startLine := int(decl.StartPoint().Row) + 1
 		if startLine == 0 {

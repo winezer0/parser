@@ -19,7 +19,7 @@ func (h *KtHandler) emitClass(m prequery.QueryResult, em *basetypes.NodeEmitter,
 		kind = basetypes.KindInterface
 	}
 	if kotlinNodeHasChildType(def.Node, "enum_class_body") {
-		meta["kind"] = "enum"
+		meta[basetypes.MetaKind] = "enum"
 	}
 	if !em.TryAdd(em.DupeKey(name)) {
 		return
@@ -43,7 +43,7 @@ func (h *KtHandler) emitObject(m prequery.QueryResult, em *basetypes.NodeEmitter
 	meta := map[string]any{basetypes.MetaKind: "object"}
 	owner := findEnclosingKotlinTypeOwner(def.Node)
 	if kotlinIsCompanionObject(def.Node, src) {
-		meta["kind"] = "companion_object"
+		meta[basetypes.MetaKind] = "companion_object"
 		if owner != nil {
 			meta[basetypes.MetaReceiver] = kotlinContainerName(owner, src)
 		}
@@ -95,12 +95,12 @@ func (h *KtHandler) emitMethod(m prequery.QueryResult, em *basetypes.NodeEmitter
 	}
 	meta := map[string]any{basetypes.MetaReceiver: containerName}
 	if kotlinIsCompanionObject(container, src) {
-		meta["dispatch"] = "static"
+		meta[basetypes.MetaDispatch] = "static"
 		meta[basetypes.MetaOwnerObject] = kotlinObjectName(container, src)
 	}
 	params := kotlinParamNames(def.Node, src)
 	if len(params) > 0 {
-		meta["params"] = params
+		meta[basetypes.MetaParams] = params
 	}
 	argCount := kotlinArgCount(def.Node, src)
 	if ret := kotlinReturnType(def.Node, src); ret != "" {
@@ -172,7 +172,7 @@ func (h *KtHandler) emitProperty(m prequery.QueryResult, em *basetypes.NodeEmitt
 		typeName = kotlinContainerName(container, src)
 		meta[basetypes.MetaReceiver] = typeName
 		if kotlinIsCompanionObject(container, src) {
-			meta["dispatch"] = "static"
+			meta[basetypes.MetaDispatch] = "static"
 			meta[basetypes.MetaOwnerObject] = kotlinObjectName(container, src)
 		}
 	}

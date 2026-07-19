@@ -112,7 +112,7 @@ func (h *JSHandler) emitJSFunctionShape(node *sitter.Node, src []byte, target *b
 		target.Meta = meta
 	}
 	if params := jsParamNames(callable, src); len(params) > 0 {
-		meta["params"] = params
+		meta[basetypes.MetaParams] = params
 	}
 	target.ArgCount = langutils.CountFieldNamedChildren(callable, "parameters")
 	if ret := jsReturnType(callable, src); ret != "" {

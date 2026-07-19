@@ -174,7 +174,6 @@ func (h *GoHandler) emitGoCallEdgeWithTempAdvanced(
 			// 包装器边：使用参数名作为 temporal_name_param
 			wrapperTarget := basetypes.ToNode{NodeKind: basetypes.KindFunction, Name: c.tempName, QualName: "temporal::" + c.tempKind, IsResolved: false}.ToNodeID()
 			wrapperMeta := map[string]any{
-				basetypes.MetaVia:          basetypes.ViaTemporalStub,
 				basetypes.MetaTemporalKind: c.tempKind,
 				basetypes.MetaTemporalName: c.tempName,
 				"temporal_name_param":      c.tempName,
@@ -185,12 +184,13 @@ func (h *GoHandler) emitGoCallEdgeWithTempAdvanced(
 			wrapperEdge := &basetypes.Edge{
 				From: callerID, To: wrapperTarget,
 				Kind: basetypes.EdgeCalls, SourceFile: em.FilePath, Line: c.line,
+				Via:  basetypes.ViaTemporalStub,
 				Meta: wrapperMeta,
 			}
 			// 包装器边附加 arg_names 元数据
 			if callerParams, ok := paramNamesByFunc[callerID]; ok && len(callerParams) > 0 {
 				if names, ok := goTemporalCallArgNames(c.callNode, src, callerParams); ok {
-					wrapperEdge.Meta["arg_names"] = names
+					wrapperEdge.Meta[basetypes.MetaArgNames] = names
 					if c.isSelector {
 						wrapperEdge.Meta[basetypes.MetaCallee] = c.method
 					} else if c.callName != "" {

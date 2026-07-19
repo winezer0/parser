@@ -149,7 +149,7 @@ func (h *JavaHandler) ExtractNodes(src []byte, em *basetypes.NodeEmitter, ctx *b
 			if n.Meta == nil {
 				n.Meta = make(map[string]any)
 			}
-			n.Meta["methods"] = methods
+			n.Meta[basetypes.MetaMethods] = methods
 		}
 	}
 

@@ -248,7 +248,7 @@ const (
 
 	// EdgeAuthored 将人员/团队与其最后修改的代码节点建立关联。
 	// 关联边元数据包含提交哈希与时间戳；人员节点使用 KindTeam 类型，
-	// 通过元数据 kind 标记为 person。 Meta["kind"]="person".
+	// 通过元数据 MetaKind 标记为 person。
 	EdgeAuthored EdgeKind = "authored"
 
 	// EdgeCoveredBy 将函数/方法与对应的测试用例建立关联，元数据中记录代码覆盖率。

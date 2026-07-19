@@ -10,6 +10,7 @@ const (
 	SourceMiss    = "miss"
 	SourceRpc     = "rpc"
 	SourceUnknown = "unknown"
+	SourceInline  = "inline"
 )
 
 // IsExternalSource 判断是否为外部来源。

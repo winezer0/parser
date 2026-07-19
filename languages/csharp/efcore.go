@@ -1,4 +1,4 @@
-﻿package csharp
+package csharp
 
 import (
 	"strings"
@@ -139,9 +139,10 @@ func (h *CSharpHandler) emitDbSetProperties(classNode *sitter.Node, src []byte, 
 		for _, n := range result.Nodes {
 			if n.Name == className && n.Kind == basetypes.KindType {
 				line := int(member.StartPoint().Row) + 1
-				meta := map[string]any{basetypes.MetaVia: "efcore.dbset", basetypes.MetaEntityType: entityType, "dbcontext": className} //TODO via dbcontext // 常量优化
+				meta := map[string]any{basetypes.MetaEntityType: entityType, basetypes.MetaDbContext: className}
 				toNode := basetypes.ToNode{Name: entityType, Language: basetypes.LanguageCSharp, NodeKind: basetypes.KindType, IsResolved: false}
 				edge := basetypes.MakeEdgeWithMeta(n.ID, toNode, basetypes.EdgeConsumes, filePath, line, meta)
+				edge.Via = basetypes.ViaEFCoreDbSet
 				result.AddEdge(edge)
 				break
 			}

@@ -1,4 +1,4 @@
-﻿package basetypes
+package basetypes
 
 import "strings"
 
@@ -6,7 +6,7 @@ import "strings"
 const (
 	// ModulePathStdlib Go 标准库模块统一路径标识
 	ModulePathStdlib = "stdlib"
-	// ModuleKindStdlib 标准库模块类型标签(Meta["module_kind"])
+	// ModuleKindStdlib 标准库模块类型标签(Meta[MetaModuleKind])
 	ModuleKindStdlib = "stdlib"
 	// ModuleKindMain 主模块类型标签
 	ModuleKindMain = "main"

@@ -1,4 +1,4 @@
-﻿package cpp
+package cpp
 
 import (
 	"regexp"
@@ -77,7 +77,8 @@ func (h *CppHandler) emitQtSignalCalls(src []byte, filePath string, result *base
 			IsResolved: false,
 		}
 		edge := basetypes.MakeEdge(callerID, toNode, basetypes.EdgeEmits, filePath, line)
-		edge.Meta = map[string]any{basetypes.MetaVia: basetypes.ViaQtSignal, basetypes.MetaSignalName: signalName}
+		edge.Via = basetypes.ViaQtSignal
+		edge.Meta = map[string]any{basetypes.MetaSignalName: signalName}
 		result.AddEdge(edge)
 	}
 }

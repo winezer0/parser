@@ -92,7 +92,7 @@ func (h *RustHandler) stampRustFunctionShape(node *sitter.Node, src []byte, meta
 		return
 	}
 	if params := rustParamNames(node, src); len(params) > 0 {
-		meta["params"] = params
+		meta[basetypes.MetaParams] = params
 	}
 	if ret := rustReturnType(node, src); ret != "" {
 		meta[basetypes.MetaReturnType] = ret

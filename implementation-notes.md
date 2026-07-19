@@ -200,3 +200,106 @@ Go 参数节点原先使用函数声明行号创建，并未写入参数 identif
 - When duplicates merge, the retained edge upgrades to the highest-ranked `Origin` and highest `Confidence` metadata.
 - `testdata-parser` JSON output now includes `origin`, `tier`, `alias`, and `arg_count` so duplicate analysis does not collapse semantically different import bindings such as default-import aliases.
 
+
+
+## 2026-07-18 parser-owned literal/type/field/capture materialization
+
+- User decision: literal constants and builtin/std types should be materialized as real parser nodes, not left as resolver-owned UNRS endpoints.
+- Added langutils.MaterializeParserOwnedEndpoints in pipeline post-processing after same-file symbol resolution. It rewrites UNRS::[constant] endpoints to real KindConstant nodes with MetaSource=SourceInline and records ConstValues.
+- Builtin/std type endpoints in type-context edges are rewritten to real KindType nodes with MetaSource=SourceStd and resolver_scope=builtin. These nodes are classification artifacts and do not enter codeindex cross-file resolver flow.
+- Same-file symbol resolution now uses emitter language as fallback when an unresolved endpoint omitted Language, allowing deterministic same-file functions/types to resolve without changing parser boundaries.
+- Added same-file field endpoint convergence. It resolves receiver fields using MetaReceiverType, TypeName, or member_of ownership, and backfills MetaReceiverType when the real field node identifies the owner type.
+- Added nearest-previous local/param/variable convergence for closure captures. This only binds current-file deterministic captures and leaves false-positive/dynamic captures for language-specific cleanup.
+- Remaining UNRS endpoints are still resolver-owned only when they represent cross-file symbols, imports, method dispatch, dynamic calls, generic/workspace types, or framework runtime binding.
+- Verification: go test ./... passed with 2021 tests in 59 packages. Current testdata-parser baseline: nodes=1101, edges=2252, UNRS To=520, UNRS From=105, resolver-marked edges=608.
+
+## 2026-07-19 same-file endpoint convergence pass
+
+- Added compatible same-file symbol resolution: unresolved function/method endpoints may bind to the unique current-file function/method symbol; unresolved type endpoints may bind to unique current-file type/interface/generic-param symbols. Callable fallback is disabled when edge receiver_type is present and no exact receiver match exists, to avoid resolving external calls such as Runtime.exec to local methods.
+- Added nearest value-reference convergence for reads/sends/recvs and value_flow/arg_of sources. This fixes parser-local refs emitted with speculative kind=type/function when a real current-file local/param/variable binding is available before the use line.
+- Added builtin type normalization for parser-owned type expressions such as C# string[] and Go named return type fragments like result string.
+- Added parser-owned dynamic field materialization for JavaScript/TypeScript/Python writes. These create local field nodes from this/self assignments and allow later same-file reads to reuse that field node.
+- C++ constructor call tests now expect same-file class constructor targets to resolve to the real KindType node instead of remaining UNRS.
+- Verification: go test ./... passed with 2029 tests in 59 packages. Current testdata-parser baseline: nodes=1115, edges=2252, UNRS To=428, UNRS From=95, resolver-marked edges=511.
+
+## 2026-07-19 Go nominal receiver field artifacts
+
+- User accepted parser-owned field artifacts for Go nominal receiver access under strict same-file evidence.
+- Go field materialization now handles reads and writes only when the edge source is a resolved current-file method and the field endpoint/edge metadata provides a concrete receiver type. Function-level selector reads without receiver evidence remain unresolved for resolver/codeindex.
+- Existing declared fields still win through the field index; artifacts are only created when no same-file field node exists for receiver+field.
+- Verification: go test ./... passed with 2031 tests in 59 packages; refreshed testdata-parser baseline is nodes=1121, edges=2252, UNRS To=422, UNRS From=90, resolver-marked edges=502.
+
+## 2026-07-19 callable endpoint and Go builtin materialization
+
+- Added same-file callable endpoint convergence for receiver-qualified calls and call-result sources. It resolves only when the receiver type maps to a unique current-file method. Unknown receiver calls are intentionally not bound to same-name functions to avoid false positives.
+- Kotlin receiver calls now benefit from local typed_as/value-flow type hints, so current-file calls such as App.create/app.transform can resolve without crossing file boundaries.
+- Go builtin/helper call endpoints are materialized as parser-owned std KindFunction nodes with resolver_scope=builtin. Covered examples include make, len, copy, string and other predeclared builtins.
+- Updated JavaScript/PHP tests to accept resolved same-file callable nodes while preserving receiver/arg-count assertions.
+- Verification: go test ./... passed with 2035 tests in 59 packages; refreshed testdata-parser baseline is nodes=1128, edges=2252, UNRS To=409, UNRS From=85, resolver-marked edges=484.
+
+
+## 2026-07-19 parser-owned std callable and empty-kind endpoint convergence
+
+- Added `NormalizeEmptyKindEndpoints` before same-file symbol convergence. It rewrites `NODE::[]` callable placeholders and `UNRS::[method]::[]` method placeholders into explicit `KindFunction` / `KindMethod` endpoints generated through `basetypes.ToNode`.
+- Expanded parser-owned std/builtin callable materialization for C, C++, C#, Java, Kotlin, Python, Rust, JavaScript, TypeScript, and PHP where the function/method name is a well-known language or standard-library artifact. These become real `KindFunction` nodes with `MetaSource=SourceStd` and `resolver_scope=builtin` and do not enter codeindex resolver flow.
+- Added Python lowercase `any`, Go `slice` pseudo type, and exact Go `time` stdlib root handling so parser-owned builtin/std type materialization covers existing type-expression artifacts.
+- Same-line field convergence now handles field value-flow targets using resolved read/write anchors, and `this`/`self` field endpoints can bind through the enclosing method receiver when present.
+- Added global testdata-parser enforcement that all unified edge endpoints, not only unresolved endpoints, must have a non-empty node kind.
+- Wrote `UID_RID_ADR.md` to freeze the ID/RID/UID lifecycle before any future struct changes.
+- Verification: go test ./testdata-parser -count=1 -timeout 15m and go test ./... passed. Current testdata-parser baseline: nodes=1167, edges=2252, UNRS To=353, UNRS From=60, resolver-marked edges=410.
+
+
+## 2026-07-19 parser-owned std package symbol materialization
+
+- Added targeted parser-owned materialization for explicit std package symbols instead of broad dynamic method-name binding.
+- Go `time.UTC` is reclassified from an unresolved function-like argument endpoint to a real std `KindVariable` node.
+- Go `URL.Query().Get` return sources carrying `semantic_category=query_get` are materialized as `net/url.Values.Get` std method nodes. Generic `Get` calls without this parser evidence remain resolver-owned.
+- Verification: `go test ./languages/langutils -count=1`, `go test ./testdata-parser -count=1 -timeout 15m`, and `go test ./...` passed with 2048 tests in 59 packages. Current testdata-parser baseline: nodes=1169, edges=2252, UNRS To=353, UNRS From=57, resolver-marked edges=407.
+
+
+## 2026-07-19 parser-owned materializer structural refactor
+
+- Split parser-owned endpoint materialization by responsibility: entry/state, rule dispatch, constants, builtin/std handling, helpers, and tests. All parser-owned files now stay below the 400-line project guideline.
+- Replaced the central `materialize` if-chain with table-driven `parserOwnedRule` dispatch. Language-specific std cases are rule entries instead of hard-coded branches in the generic materializer.
+- Converted known std symbol classification to a small table keyed by language/package/name. `time.UTC` remains the only parser-owned std variable special case; generic std selector arguments such as `os.ModePerm` remain unresolved unless explicitly whitelisted.
+- Split parser-owned tests into constants, builtin, std, and helpers. Added semantic assertions for std node `MetaSource=std`, `resolver_scope=builtin`, `net/url.Values.Get` qual name, and the negative `os.ModePerm` selector case.
+- Verification: `go test ./languages/langutils -count=1`, `go test ./testdata-parser -count=1 -timeout 15m`, and `go test ./...` passed with 2049 tests in 59 packages. Current UNRS baseline unchanged: UNRS To=353, UNRS From=57.
+
+
+## 2026-07-19 multi-language E2E semantic assertions
+
+- Added independent end-to-end semantic assertions for Java, Python, Kotlin, PHP, and Rust without changing parser/materializer behavior.
+- Assertions cover import Source semantics, std/builtin materialized node metadata, resolver-owned dynamic/cross-file endpoints, current-file field/member relationships, inline constants, route event metadata, and selected value/call/return edges.
+- Kept assertions in `testdata-parser/parser_e2e_semantic_assertions_test.go` instead of expanding the already-large `parser_assertions.go`; new file is 202 lines.
+- Verification: `go test ./testdata-parser -count=1 -timeout 15m`, `go test ./...`, `python script/analyze_unrs.py`, and `git diff --check` passed. UNRS baseline unchanged: UNRS To=353, UNRS From=57.
+
+## 2026-07-19 parser assertion file split
+
+- Split the former large testdata-parser/parser_assertions.go into focused assertion files by registry/helpers, Go full-demo groups, TypeScript full-demo, vuln-scenario groups, and group-level cross-file checks.
+- Extracted small assertion helper functions where split files still had over-100-line assertion bodies.
+- No assertion behavior change intended; imports were adjusted only to keep the split files buildable.
+- Verification: go test ./testdata-parser -count=1 -timeout 15m, go test ./..., python script/analyze_unrs.py, and git diff --check passed. UNRS baseline unchanged: UNRS To=353, UNRS From=57.
+
+## 2026-07-19 all-project meta key constantization
+
+- Constantized remaining hard-coded metadata keys across parser, codeindex, semantic, and mgsast scan scope. Direct `Meta["..."]`, local `meta["..."]`, and `Meta: map[string]any{"...": ...}` forms now use `basetypes.Meta*` constants.
+- Added missing shared keys for module replace metadata, route names, std imports, parser/codeindex JSON meta wire fields, numeric meta fields, and selected C++/dataflow keys.
+- Added shared value constants for common parser-owned meta values: goroutine mode, static dispatch, Symfony framework marker, and EF Core/Symfony `MetaVia` values.
+- Kept dynamic provider names and expected semantic type strings as test values; only metadata keys and stable enum-like values were centralized.
+- Verification: parser/codeindex/semantic/mgsast `go test ./...` passed; `go test ./testdata-parser -count=1 -timeout 15m` passed; `python script/analyze_unrs.py` baseline remains UNRS To=353, UNRS From=57.
+
+## 2026-07-19 constants governance plan
+
+- Added `CONSTANTS_GOVERNANCE.md` to classify constants by semantic domain: structural graph enums, import source, origin/tier provenance, Meta keys, Meta values, Via values, and legacy compatibility.
+- Recorded the current audit result: no remaining hard-coded Meta map keys in parser/codeindex/semantic/mgsast scan scope, about 27 same-value cross-domain constant groups, and about 17 currently-unused/predefined constants.
+- Decision: same string value across different destination fields is not automatically duplication; constants must be separated by semantic domain and assignment target.
+- Decision: `ImportOrigin*` must not be reintroduced; import classification remains `Edge.Source`/`MetaSource` with `Source*`, while `Edge.Origin` remains parse-confidence provenance only.
+- Correction: `Edge.Via` is the intended primary field for via/provenance channel values. Existing `Meta[MetaVia]` writes are historical compatibility and should migrate to `Edge.Via` with optional meta mirroring during transition.
+- Added the Chinese standalone governance document `常量现状治理方案.md`; no Via/Meta migration or code-path change was performed in this step.
+
+## 2026-07-19 Via field migration
+
+- Migrated parser-side Via semantics from legacy `Meta[MetaVia]` writes/assertions to the typed `Edge.Via` field.
+- `basetypes.Via*` constants are now the only accepted values for `Edge.Via` in parser code; `MetaVia` remains only as a deprecated compatibility key.
+- Added codeindex SQLite persistence support for the `edges.via` column so parser-produced Via survives store round-trips.
+- Verification performed in this step: `go test ./...` in parser and targeted codeindex store tests passed.

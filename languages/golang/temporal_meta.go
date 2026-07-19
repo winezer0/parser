@@ -65,7 +65,7 @@ func (h *GoHandler) applyGoTemporalHandlerMeta(edge *basetypes.Edge, c goDeferre
 	if edge.Meta == nil {
 		edge.Meta = make(map[string]any)
 	}
-	edge.Meta[basetypes.MetaVia] = "temporal.handler"
+	edge.Via = basetypes.ViaTemporalHandler
 	edge.Meta[basetypes.MetaTemporalKind] = c.tempHandlerKind
 	edge.Meta[basetypes.MetaTemporalName] = c.tempName
 }
@@ -88,7 +88,7 @@ func (h *GoHandler) applyGoTemporalSignalQueryMeta(edge *basetypes.Edge, c goDef
 	if edge.Meta == nil {
 		edge.Meta = make(map[string]any)
 	}
-	edge.Meta[basetypes.MetaVia] = via
+	edge.Via = via
 	edge.Meta[basetypes.MetaTemporalKind] = c.tempOutKind
 	edge.Meta[basetypes.MetaTemporalName] = c.tempName
 }
@@ -102,7 +102,7 @@ func (h *GoHandler) applyGoTemporalStartMeta(edge *basetypes.Edge, c goDeferredC
 	if edge.Meta == nil {
 		edge.Meta = make(map[string]any)
 	}
-	edge.Meta[basetypes.MetaVia] = basetypes.ViaTemporalStart
+	edge.Via = basetypes.ViaTemporalStart
 	edge.Meta[basetypes.MetaTemporalKind] = "workflow"
 	edge.Meta[basetypes.MetaTemporalName] = c.tempStartName
 }
@@ -160,7 +160,7 @@ func (h *GoHandler) attachGoTemporalCallArgNames(edge *basetypes.Edge, c goDefer
 	if edge.Meta == nil {
 		edge.Meta = make(map[string]any)
 	}
-	edge.Meta["arg_names"] = names
+	edge.Meta[basetypes.MetaArgNames] = names
 	if c.isSelector {
 		edge.Meta[basetypes.MetaCallee] = c.method
 	} else if c.callName != "" {

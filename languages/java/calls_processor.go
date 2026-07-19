@@ -40,12 +40,12 @@ func (h *JavaHandler) ProcessCalls(src []byte, em *basetypes.NodeEmitter, ctx *b
 			startToNode.ArgCount = c.argCount
 
 			meta := map[string]any{
-				basetypes.MetaVia:          basetypes.ViaTemporalStart,
 				basetypes.MetaTemporalKind: "workflow",
 				basetypes.MetaTemporalName: c.tempStartWorkflow,
 			}
 			startEdge := basetypes.MakeEdge(callerID, startToNode, basetypes.EdgeCalls, em.FilePath, c.line)
 			startEdge.Source = basetypes.SourceUnknown
+			startEdge.Via = basetypes.ViaTemporalStart
 			startEdge.Meta = meta
 
 			langutils.StampReturnUsage(startEdge, c.returnUsage)
@@ -61,7 +61,8 @@ func (h *JavaHandler) ProcessCalls(src []byte, em *basetypes.NodeEmitter, ctx *b
 			signalToNode.ArgCount = c.argCount
 			signalEdge := basetypes.MakeEdge(callerID, signalToNode, basetypes.EdgeCalls, em.FilePath, c.line)
 			signalEdge.Source = basetypes.SourceUnknown
-			signalEdge.Meta = map[string]any{basetypes.MetaVia: via, basetypes.MetaTemporalKind: c.tempSignalKind, basetypes.MetaTemporalName: c.tempSignalName}
+			signalEdge.Via = via
+			signalEdge.Meta = map[string]any{basetypes.MetaTemporalKind: c.tempSignalKind, basetypes.MetaTemporalName: c.tempSignalName}
 			langutils.StampReturnUsage(signalEdge, c.returnUsage)
 			em.AddEdgeObj(signalEdge)
 		}

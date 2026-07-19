@@ -1,4 +1,4 @@
-﻿package csharp
+package csharp
 
 import (
 	"strings"
@@ -121,7 +121,6 @@ func (h *CSharpHandler) emitAspNetActionAttr(attrList *sitter.Node, methodNode *
 		}
 
 		meta := map[string]any{
-			basetypes.MetaVia:        "aspnet.action",
 			basetypes.MetaHTTPMethod: httpMethod,
 			basetypes.MetaHandler:    methodName,
 			"controller":             className,
@@ -141,6 +140,7 @@ func (h *CSharpHandler) emitAspNetActionAttr(attrList *sitter.Node, methodNode *
 
 		toNode := basetypes.ToNode{Name: methodName, Language: basetypes.LanguageCSharp, NodeKind: basetypes.KindMethod, IsResolved: false}
 		edge := basetypes.MakeEdgeWithMeta(callerID, toNode, basetypes.EdgeCalls, filePath, line, meta)
+		edge.Via = basetypes.ViaAspnetAction
 		result.AddEdge(edge)
 		// 发射路由事件节点
 		if routePath != "" {

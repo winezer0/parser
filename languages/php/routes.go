@@ -1,4 +1,4 @@
-﻿package php
+package php
 
 import (
 	"strings"
@@ -127,12 +127,12 @@ func (h *PhpHandler) phpEmitRouteEdges(node *sitter.Node, args *sitter.Node, src
 		for _, resourceAction := range []string{"index", "create", "store", "show", "edit", "update", "destroy"} {
 			actionNode := basetypes.ToNode{TypeName: controller, Method: resourceAction, Language: basetypes.LanguagePHP, NodeKind: basetypes.KindMethod, IsResolved: false}
 			meta := map[string]any{
-				basetypes.MetaVia:         "laravel.route",
 				basetypes.MetaRouteMethod: method,
 				basetypes.MetaRoutePath:   routePath,
 				"controller":              controller,
 			}
 			edge := basetypes.MakeEdgeWithMeta(callerID, actionNode, basetypes.EdgeCalls, filePath, line, meta)
+			edge.Via = basetypes.ViaLaravelRoute
 			em.AddEdgeObj(edge)
 		}
 		// 发射 resource 路由事件
@@ -146,13 +146,13 @@ func (h *PhpHandler) phpEmitRouteEdges(node *sitter.Node, args *sitter.Node, src
 	if callerID != "" {
 		routePath := phpExtractRoutePath(args, src)
 		meta := map[string]any{
-			basetypes.MetaVia:         "laravel.route",
 			basetypes.MetaRouteMethod: routeMethod,
 			basetypes.MetaRoutePath:   routePath,
 			"controller":              controller,
 			"action":                  action,
 		}
 		edge := basetypes.MakeEdgeWithMeta(callerID, toNode, basetypes.EdgeCalls, filePath, line, meta)
+		edge.Via = basetypes.ViaLaravelRoute
 		em.AddEdgeObj(edge)
 
 		// 发射路由事件节点

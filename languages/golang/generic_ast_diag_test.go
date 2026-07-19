@@ -152,7 +152,7 @@ type Container[T any] struct {
 	// 验证 meta.bound：~int | ~float64 应保留原始文本
 	foundComplexBound := false
 	for _, n := range gpNodes {
-		bound, _ := n.Meta["bound"].(string)
+		bound, _ := n.Meta[basetypes.MetaBound].(string)
 		t.Logf("generic_param %s bound=%q", n.Name, bound)
 		if n.Name == "T" && strings.Contains(bound, "~int") {
 			foundComplexBound = true

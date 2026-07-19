@@ -19,7 +19,7 @@ var stdlibTable = []stdlibEntry{
 		"flag", "fmt", "go/", "hash/", "html/", "image/", "index/",
 		"io", "log", "math/", "mime/", "net/", "os", "path/",
 		"plugin/", "reflect", "regexp", "runtime/", "sort", "strconv",
-		"strings", "sync", "syscall/", "testing/", "text/", "time/",
+		"strings", "sync", "syscall/", "testing/", "text/", "time", "time/",
 		"unicode/", "unsafe",
 	}},
 	{Language: basetypes.LanguagePython, Prefixes: []string{

@@ -125,7 +125,7 @@ async function driver(input: string) {
 	flows := tsEdgesOfKind(result.Edges, basetypes.EdgeValueFlow)
 	var hasCallToValue bool
 	for _, edge := range flows {
-		if strings.Contains(edge.From, "UNRS::[function]::[source]") && strings.Contains(edge.To, "::[value]::[") {
+		if strings.Contains(edge.From, "::[function]::[source]") && strings.Contains(edge.To, "::[value]::[") {
 			hasCallToValue = true
 			break
 		}
@@ -267,7 +267,7 @@ function driver(input: string) {
 	flows := tsEdgesOfKind(result.Edges, basetypes.EdgeValueFlow)
 	var hasCallToValue bool
 	for _, edge := range flows {
-		if strings.Contains(edge.From, "UNRS::[function]::[source]") && strings.Contains(edge.To, "::[value]::[") {
+		if strings.Contains(edge.From, "::[function]::[source]") && strings.Contains(edge.To, "::[value]::[") {
 			hasCallToValue = true
 			break
 		}

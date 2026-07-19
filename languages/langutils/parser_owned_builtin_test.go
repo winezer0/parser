@@ -1,0 +1,162 @@
+package langutils
+
+import (
+	"testing"
+
+	"github.com/winezer0/parser/basetypes"
+)
+
+func TestMaterializeParserOwnedEndpointsCreatesBuiltinTypeNode(t *testing.T) {
+	result := &basetypes.ExtractionResult{}
+	fnID := basetypes.ToNode{
+		NodeKind: basetypes.KindFunction, Name: "run", FilePath: "main.cpp",
+		StartLine: 5, Language: basetypes.LanguageCpp, IsResolved: true,
+	}.ToNodeID()
+	typeID := basetypes.ToNode{NodeKind: basetypes.KindFunction, Name: "std::string"}.ToNodeID()
+
+	result.AddNode(&basetypes.Node{
+		ID: fnID, Kind: basetypes.KindFunction, Name: "run",
+		FilePath: "main.cpp", StartLine: 5, Language: basetypes.LanguageCpp,
+	})
+	result.AddEdge(&basetypes.Edge{
+		From: fnID, To: typeID, Kind: basetypes.EdgeReturns,
+		SourceFile: "main.cpp", Line: 5,
+	})
+
+	em := basetypes.NewNodeEmitter(nil, "main.cpp", "main.cpp", basetypes.LanguageCpp, result)
+	MaterializeParserOwnedEndpoints(&em)
+
+	wantID := basetypes.ToNode{
+		NodeKind: basetypes.KindType, Name: "std::string",
+		PkgName: basetypes.SourceStd, Language: basetypes.LanguageCpp, IsResolved: true,
+	}.ToNodeID()
+	if result.Edges[0].To != wantID {
+		t.Fatalf("builtin type endpoint mismatch: want %s, got %s", wantID, result.Edges[0].To)
+	}
+	requireStdNode(t, result, wantID, basetypes.KindType)
+}
+
+func TestMaterializeParserOwnedEndpointsCreatesGoBuiltinFunctionNode(t *testing.T) {
+	const filePath = "sample.go"
+	result := &basetypes.ExtractionResult{}
+	em := &basetypes.NodeEmitter{FilePath: filePath, Language: basetypes.LanguageGo, Result: result}
+	toID := basetypes.ToNode{
+		NodeKind: basetypes.KindLocal, Name: "size", FilePath: filePath,
+		StartLine: 2, StartCol: 1, Language: basetypes.LanguageGo, IsResolved: true,
+	}.ToNodeID()
+	result.AddNode(&basetypes.Node{
+		ID: toID, Kind: basetypes.KindLocal, Name: "size",
+		FilePath: filePath, StartLine: 2, StartCol: 1, Language: basetypes.LanguageGo,
+	})
+	edge := &basetypes.Edge{
+		From: basetypes.ToNode{NodeKind: basetypes.KindFunction, Name: "len", Language: basetypes.LanguageGo}.ToNodeID(),
+		To:   toID, Kind: basetypes.EdgeReturnsTo, SourceFile: filePath, Line: 2,
+	}
+	result.AddEdge(edge)
+
+	MaterializeParserOwnedEndpoints(em)
+
+	target := basetypes.ParseToNode(edge.From)
+	if !target.IsResolved || target.NodeKind != basetypes.KindFunction || target.Name != "len" || target.PkgName != basetypes.SourceStd {
+		t.Fatalf("expected resolved Go builtin function endpoint, got %s", edge.From)
+	}
+	requireStdNode(t, result, edge.From, basetypes.KindFunction)
+}
+
+func TestMaterializeParserOwnedEndpointsMaterializesBuiltinCall(t *testing.T) {
+	result := &basetypes.ExtractionResult{}
+	callerID := basetypes.ToNode{
+		NodeKind: basetypes.KindFunction, Name: "main", FilePath: "main.go",
+		StartLine: 3, Language: basetypes.LanguageGo, IsResolved: true,
+	}.ToNodeID()
+	calleeID := basetypes.ToNode{
+		NodeKind: basetypes.KindFunction, Name: "len",
+		Language: basetypes.LanguageGo, IsResolved: false,
+	}.ToNodeID()
+	result.AddEdge(&basetypes.Edge{
+		From: callerID, To: calleeID, Kind: basetypes.EdgeCalls,
+		SourceFile: "main.go", Line: 4,
+	})
+
+	em := basetypes.NewNodeEmitter(nil, "main.go", "main.go", basetypes.LanguageGo, result)
+	MaterializeParserOwnedEndpoints(&em)
+
+	target := basetypes.ParseToNode(result.Edges[0].To)
+	if !target.IsResolved || target.NodeKind != basetypes.KindFunction || target.Name != "len" {
+		t.Fatalf("call endpoint should resolve to builtin function: got %s", result.Edges[0].To)
+	}
+}
+
+func TestMaterializeParserOwnedEndpointsCreatesCrossLanguageBuiltinFunctionNode(t *testing.T) {
+	result := &basetypes.ExtractionResult{}
+	localID := basetypes.ToNode{
+		NodeKind: basetypes.KindLocal, Name: "trimmed", FilePath: "App.kt",
+		StartLine: 8, Language: basetypes.LanguageKotlin, IsResolved: true,
+	}.ToNodeID()
+	result.AddNode(&basetypes.Node{
+		ID: localID, Kind: basetypes.KindLocal, Name: "trimmed",
+		FilePath: "App.kt", StartLine: 8, Language: basetypes.LanguageKotlin,
+	})
+	result.AddEdge(&basetypes.Edge{
+		From: basetypes.ToNode{NodeKind: basetypes.KindFunction, Name: "trim", Language: basetypes.LanguageKotlin}.ToNodeID(),
+		To:   localID, Kind: basetypes.EdgeReturnsTo, SourceFile: "App.kt", Line: 8,
+	})
+
+	em := basetypes.NewNodeEmitter(nil, "App.kt", "App.kt", basetypes.LanguageKotlin, result)
+	MaterializeParserOwnedEndpoints(&em)
+
+	target := basetypes.ParseToNode(result.Edges[0].From)
+	if !target.IsResolved || target.NodeKind != basetypes.KindFunction || target.Name != "trim" || target.PkgName != basetypes.SourceStd {
+		t.Fatalf("expected resolved Kotlin std function endpoint, got %s", result.Edges[0].From)
+	}
+}
+
+func TestMaterializeParserOwnedEndpointsCreatesPythonAnyTypeNode(t *testing.T) {
+	result := &basetypes.ExtractionResult{}
+	localID := basetypes.ToNode{
+		NodeKind: basetypes.KindParam, Name: "value", FilePath: "sample.py",
+		StartLine: 2, Language: basetypes.LanguagePython, IsResolved: true,
+	}.ToNodeID()
+	result.AddNode(&basetypes.Node{
+		ID: localID, Kind: basetypes.KindParam, Name: "value",
+		FilePath: "sample.py", StartLine: 2, Language: basetypes.LanguagePython,
+	})
+	result.AddEdge(&basetypes.Edge{
+		From: localID,
+		To:   basetypes.ToNode{NodeKind: basetypes.KindType, Name: "any", Language: basetypes.LanguagePython}.ToNodeID(),
+		Kind: basetypes.EdgeTypedAs, SourceFile: "sample.py", Line: 2,
+	})
+
+	em := basetypes.NewNodeEmitter(nil, "sample.py", "sample.py", basetypes.LanguagePython, result)
+	MaterializeParserOwnedEndpoints(&em)
+
+	target := basetypes.ParseToNode(result.Edges[0].To)
+	if !target.IsResolved || target.NodeKind != basetypes.KindType || target.Name != "any" || target.PkgName != basetypes.SourceStd {
+		t.Fatalf("expected resolved Python any type endpoint, got %s", result.Edges[0].To)
+	}
+}
+
+func TestMaterializeParserOwnedEndpointsCreatesGoSlicePseudoTypeNode(t *testing.T) {
+	result := &basetypes.ExtractionResult{}
+	localID := basetypes.ToNode{
+		NodeKind: basetypes.KindLocal, Name: "values", FilePath: "sample.go",
+		StartLine: 4, Language: basetypes.LanguageGo, IsResolved: true,
+	}.ToNodeID()
+	result.AddNode(&basetypes.Node{
+		ID: localID, Kind: basetypes.KindLocal, Name: "values",
+		FilePath: "sample.go", StartLine: 4, Language: basetypes.LanguageGo,
+	})
+	result.AddEdge(&basetypes.Edge{
+		From: localID,
+		To:   basetypes.ToNode{NodeKind: basetypes.KindType, Name: "slice", Language: basetypes.LanguageGo}.ToNodeID(),
+		Kind: basetypes.EdgeTypedAs, SourceFile: "sample.go", Line: 4,
+	})
+
+	em := basetypes.NewNodeEmitter(nil, "sample.go", "sample.go", basetypes.LanguageGo, result)
+	MaterializeParserOwnedEndpoints(&em)
+
+	target := basetypes.ParseToNode(result.Edges[0].To)
+	if !target.IsResolved || target.NodeKind != basetypes.KindType || target.Name != "slice" || target.PkgName != basetypes.SourceStd {
+		t.Fatalf("expected resolved Go slice pseudo type endpoint, got %s", result.Edges[0].To)
+	}
+}

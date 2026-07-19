@@ -11,7 +11,7 @@ func stampCSharpFunctionShape(node *sitter.Node, src []byte, meta map[string]any
 	if node == nil || meta == nil {
 		return
 	}
-	meta["params"] = csharpParameterNames(node, src)
+	meta[basetypes.MetaParams] = csharpParameterNames(node, src)
 	if returnType := csharpReturnType(node, src); returnType != "" {
 		meta[basetypes.MetaReturnType] = returnType
 	}
