@@ -10,5 +10,5 @@ import (
 func (h *PyHandler) ProcessSQL(src []byte, em *basetypes.NodeEmitter, ctx *basetypes.HandlerCtx) {
 	funcRanges := langutils.BuildFuncRanges(em.Result)
 	callerFor := func(line int) string { return langutils.FindEnclosingFunc(funcRanges, line) }
-	langutils.EmitSQLCallsiteEdges(src, basetypes.LanguagePython, callerFor, em.FilePath, em.Result, em.Context)
+	langutils.EmitSQLCallsiteEdges(src, callerFor, em)
 }

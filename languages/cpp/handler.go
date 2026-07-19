@@ -144,7 +144,7 @@ func (h *CppHandler) ProcessClosures(src []byte, em *basetypes.NodeEmitter, ctx 
 		}
 		body := cppFuncBody(n, em.Root, src)
 		if body != nil {
-			h.emitCppClosureNodes(n.ID, body, src, em.FilePath, em.Result)
+			h.emitCppClosureNodes(n.ID, body, src, em)
 		}
 	}
 }

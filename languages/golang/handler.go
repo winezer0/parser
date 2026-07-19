@@ -129,9 +129,9 @@ func (h *GoHandler) ProcessDataflow(src []byte, em *basetypes.NodeEmitter, ctx *
 	h.emitGoStringEvents(state.stringEvents,
 		func(line int) string { return langutils.FindEnclosingFunc(funcRanges, line) }, em)
 	// 函数值引用候选扫描
-	langutils.CaptureFnValueCandidates(em.Result, em.Root, em.FilePath, src)
+	langutils.CaptureFnValueCandidates(em.Result, em.Root, em.FilePath, src, em.Context)
 	// 值引用候选扫描
-	langutils.CaptureValueRefCandidates(em.Result, em.Root, em.FilePath, src)
+	langutils.CaptureValueRefCandidates(em.Result, em.Root, em.FilePath, src, em.Context)
 }
 
 // emitGoInstantiates 发射类型实例化边
@@ -263,7 +263,7 @@ func (h *GoHandler) ProcessClosures(src []byte, em *basetypes.NodeEmitter, ctx *
 		h.emitGoClosureNodes(n.ID, n.Name, n.StartLine, body, src, em, imports)
 	}
 
-	h.rewireORMTableNameOverrides(em.Root, src, em.Result, em.Context)
+	h.rewireORMTableNameOverrides(em.Root, src, em)
 }
 
 // ProcessFramework 框架语义检测（P2）：Gin 中间件链

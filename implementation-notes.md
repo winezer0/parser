@@ -608,3 +608,19 @@ Go 参数节点原先使用函数声明行号创建，并未写入参数 identif
 - ? InitNodeID ????????? emitter ????? PrepareNode?Result helper ???????? InitID?
 - ? ToNodeID ????????? emitter ????? basetypes.ToNodeIDWithContext(..., em.Context)???? result ????? nil context???? context ???? Result?
 - ???? ID ???NodeEmitter.Node ?? Language ?? ID?PrepareNode ??? InitNodeID ??????? Language ??? ID?
+
+## 2026-07-20 ParserContext emitter-entry convergence
+
+- Confirmed production parser code has no ToNodeIDWithContext(..., nil), no ExtractionResult.Context, no ExtractionResult/NodeEmitter.ToNodeID, and no InitNodeID helper call residue.
+- Migrated closure, function-shape, framework route/event, ORM/config, and pubsub emission paths across C, C++, C#, Go, Java, JavaScript, Kotlin, PHP, Python, Rust, and TypeScript to prefer NodeEmitter.PrepareNode / PrepareEdge before ExtractionResult.AddNode / AddEdge.
+- Kept ExtractionResult as sink only; context completion remains emitter-side for touched paths.
+- Remaining direct language utility paths are public helper APIs without a NodeEmitter parameter (langutils Databricks/Expo/Fabric/RN-native, annotation and SQL-callsite helpers) plus unused TypeScript ORM helper. These should be handled by an explicit public-helper signature migration, not ad-hoc context fallback.
+- Verification: go test ./... -count=1 under parser passed; go test ./contracts4/... ./indexer3 -count=1 under codeindex passed.
+
+## 2026-07-20 langutils emitter-entry migration
+
+- Migrated langutils public emission helpers for Databricks, Expo modules, Fabric components, RN native events, annotations, and SQL callsites to accept and use NodeEmitter as the single context-aware construction entry.
+- Removed remaining production direct InitID and ApplyParserContextToNode/Edge calls from parser/languages; Result remains a sink-only write target.
+- Adjusted TypeScript ORM helper signature to take NodeEmitter and prepare emitted table nodes/edges through the emitter.
+- Updated langutils tests to construct NodeEmitter explicitly and compare context-aware placeholder IDs where needed.
+- Verification: parser go test ./... -count=1 passed; codeindex go test ./contracts4/... ./indexer3 -count=1 passed; git diff --check passed.

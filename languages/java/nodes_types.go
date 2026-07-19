@@ -73,8 +73,8 @@ func (h *JavaHandler) emitClass(m prequery.QueryResult, em *basetypes.NodeEmitte
 	}
 	h.extractJavaImplements(def.Node, src, em.FilePath, id, importsByName, em.Result)
 	h.emitJavaAnnotationEdges(javaCollectAnnotations(def.Node, src), id, em.FilePath, em.Result, annotationSeen)
-	h.emitJavaGenericParamNodes(id, def.Node, src, em.FilePath, def.StartLine+1, em.Result)
-	h.emitJavaORMEdges(def.Node, src, id, name, em.FilePath, em.Result)
+	h.emitJavaGenericParamNodes(id, def.Node, src, em, def.StartLine+1)
+	h.emitJavaORMEdges(def.Node, src, id, name, em)
 }
 
 func (h *JavaHandler) emitInterface(m prequery.QueryResult, em *basetypes.NodeEmitter, src []byte, annotationSeen map[string]bool) {
@@ -95,7 +95,7 @@ func (h *JavaHandler) emitInterface(m prequery.QueryResult, em *basetypes.NodeEm
 		langutils.EmitGenericParams(id, tp.Node, src, em, def.StartLine+1, "type_parameter")
 	}
 	h.emitJavaAnnotationEdges(javaCollectAnnotations(def.Node, src), id, em.FilePath, em.Result, annotationSeen)
-	h.emitJavaGenericParamNodes(id, def.Node, src, em.FilePath, def.StartLine+1, em.Result)
+	h.emitJavaGenericParamNodes(id, def.Node, src, em, def.StartLine+1)
 }
 
 func (h *JavaHandler) emitEnum(m prequery.QueryResult, em *basetypes.NodeEmitter, src []byte, annotationSeen map[string]bool) {

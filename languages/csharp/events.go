@@ -39,7 +39,9 @@ func captureCSharpIndexer(m prequery.QueryResult, src []byte) csharpIndexerDecl 
 	return csharpIndexerDecl{typeName: typeName, line: line}
 }
 
-func (h *CSharpHandler) emitCSharpEvents(filePath string, result *basetypes.ExtractionResult, events []csharpEventDecl) {
+func (h *CSharpHandler) emitCSharpEvents(em *basetypes.NodeEmitter, events []csharpEventDecl) {
+	filePath := em.FilePath
+	result := em.Result
 	if len(events) == 0 {
 		return
 	}
@@ -57,12 +59,12 @@ func (h *CSharpHandler) emitCSharpEvents(filePath string, result *basetypes.Extr
 			Language:  basetypes.LanguageCSharp,
 			Meta:      map[string]any{basetypes.MetaIsEvent: true},
 		}
-		node.InitID()
+		node = em.PrepareNode(node)
 		containerID := findContainerIDAtLine(result, ev.line)
 		if containerID != "" {
 			toNode := basetypes.ToNode{ID: containerID, IsResolved: true}
 			edge := basetypes.MakeEdge(node.ID, toNode, basetypes.EdgeMemberOf, filePath, ev.line)
-			result.AddEdge(edge)
+			result.AddEdge(em.PrepareEdge(edge))
 		}
 		var existing *basetypes.Node
 		for _, n := range result.Nodes {
@@ -82,12 +84,14 @@ func (h *CSharpHandler) emitCSharpEvents(filePath string, result *basetypes.Extr
 				From: callerID, To: node.ID,
 				Kind: basetypes.EdgeEmits, SourceFile: filePath, Line: ev.line,
 			}
-			result.AddEdge(edge)
+			result.AddEdge(em.PrepareEdge(edge))
 		}
 	}
 }
 
-func (h *CSharpHandler) emitCSharpIndexers(filePath string, result *basetypes.ExtractionResult, indexers []csharpIndexerDecl) {
+func (h *CSharpHandler) emitCSharpIndexers(em *basetypes.NodeEmitter, indexers []csharpIndexerDecl) {
+	filePath := em.FilePath
+	result := em.Result
 	if len(indexers) == 0 {
 		return
 	}
@@ -104,12 +108,12 @@ func (h *CSharpHandler) emitCSharpIndexers(filePath string, result *basetypes.Ex
 			Language:  basetypes.LanguageCSharp,
 			Meta:      map[string]any{basetypes.MetaReturnType: idx.typeName, basetypes.MetaIsIndexer: true},
 		}
-		node.InitID()
+		node = em.PrepareNode(node)
 		containerID := findContainerIDAtLine(result, idx.line)
 		if containerID != "" {
 			toNode := basetypes.ToNode{ID: containerID, IsResolved: true}
 			edge := basetypes.MakeEdge(node.ID, toNode, basetypes.EdgeMemberOf, filePath, idx.line)
-			result.AddEdge(edge)
+			result.AddEdge(em.PrepareEdge(edge))
 		}
 		var existing *basetypes.Node
 		for _, n := range result.Nodes {

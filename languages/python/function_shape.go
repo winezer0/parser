@@ -8,21 +8,23 @@ import (
 )
 
 // emitPyFunctionShape 发射 Python 函数签名结构化边
-func (h *PyHandler) emitPyFunctionShape(ownerID string, funcNode *sitter.Node, src []byte, filePath string, declLine int, result *basetypes.ExtractionResult) {
+func (h *PyHandler) emitPyFunctionShape(ownerID string, funcNode *sitter.Node, src []byte, em *basetypes.NodeEmitter, declLine int) {
 	if funcNode == nil {
 		return
 	}
 	if params := funcNode.ChildByFieldName("parameters"); params != nil {
-		h.emitPyParamNodes(ownerID, params, src, filePath, declLine, result)
+		h.emitPyParamNodes(ownerID, params, src, em, declLine)
 	}
 	if rt := pyReturnTypeRaw(funcNode, src); rt != "" {
-		h.emitPyReturnEdges(ownerID, rt, filePath, declLine, result)
+		h.emitPyReturnEdges(ownerID, rt, declLine, em)
 	}
-	h.emitPyGenericParamNodes(ownerID, funcNode, src, filePath, declLine, result)
+	h.emitPyGenericParamNodes(ownerID, funcNode, src, em, declLine)
 }
 
 // emitPyParamNodes 发射 Python 参数节点
-func (h *PyHandler) emitPyParamNodes(ownerID string, paramList *sitter.Node, src []byte, filePath string, line int, result *basetypes.ExtractionResult) {
+func (h *PyHandler) emitPyParamNodes(ownerID string, paramList *sitter.Node, src []byte, em *basetypes.NodeEmitter, line int) {
+	filePath := em.FilePath
+	result := em.Result
 	if paramList == nil {
 		return
 	}
@@ -51,14 +53,14 @@ func (h *PyHandler) emitPyParamNodes(ownerID string, paramList *sitter.Node, src
 			StartCol: int(param.StartPoint().Column),
 			Language: basetypes.LanguagePython, Meta: meta,
 		}
-		node.InitID()
+		node = em.PrepareNode(node)
 		result.AddNode(node)
 		edge := &basetypes.Edge{
 			From: node.ID, To: ownerID, Kind: basetypes.EdgeParamOf,
 			SourceFile: filePath, Line: line,
 		}
-		result.AddEdge(edge)
-		h.emitPyParamTypeEdge(node.ID, param, src, filePath, line, result)
+		result.AddEdge(em.PrepareEdge(edge))
+		h.emitPyParamTypeEdge(node.ID, param, src, em, line)
 		pos++
 	}
 }
@@ -115,7 +117,9 @@ func extractPyParamName(param *sitter.Node, src []byte) string {
 // 当参数有类型注解时发射 typed_as 边指向该类型；
 // 当参数无类型注解时（如 identifier/default_parameter/list_splat_pattern 等），
 // 使用 TypeNameAny 作为兜底，确保每个参数都有类型边
-func (h *PyHandler) emitPyParamTypeEdge(paramID string, param *sitter.Node, src []byte, filePath string, line int, result *basetypes.ExtractionResult) {
+func (h *PyHandler) emitPyParamTypeEdge(paramID string, param *sitter.Node, src []byte, em *basetypes.NodeEmitter, line int) {
+	filePath := em.FilePath
+	result := em.Result
 	if param == nil {
 		return
 	}
@@ -153,7 +157,7 @@ func (h *PyHandler) emitPyParamTypeEdge(paramID string, param *sitter.Node, src 
 	edge := basetypes.MakeEdge(paramID, toNode, basetypes.EdgeTypedAs, filePath, line)
 	edge.Source = basetypes.SourceUnknown
 	edge.Origin = basetypes.OriginASTInferred
-	result.AddEdge(edge)
+	result.AddEdge(em.PrepareEdge(edge))
 }
 
 // pyReturnTypeRaw 获取 Python 函数的原始返回类型文本
@@ -171,7 +175,9 @@ func pyReturnTypeRaw(funcNode *sitter.Node, src []byte) string {
 }
 
 // emitPyReturnEdges 发射返回值边，支持 PEP-604 联合类型拆分
-func (h *PyHandler) emitPyReturnEdges(ownerID, returnType, filePath string, line int, result *basetypes.ExtractionResult) {
+func (h *PyHandler) emitPyReturnEdges(ownerID, returnType string, line int, em *basetypes.NodeEmitter) {
+	filePath := em.FilePath
+	result := em.Result
 	types := pyResolveUnionType(returnType)
 	if len(types) == 0 {
 		// 回退：单类型处理
@@ -186,7 +192,7 @@ func (h *PyHandler) emitPyReturnEdges(ownerID, returnType, filePath string, line
 		edge := basetypes.MakeEdge(ownerID, toNode, basetypes.EdgeReturns, filePath, line)
 		edge.Source = basetypes.SourceUnknown
 		edge.Origin = basetypes.OriginASTInferred
-		result.AddEdge(edge)
+		result.AddEdge(em.PrepareEdge(edge))
 		return
 	}
 	for i, t := range types {
@@ -202,12 +208,15 @@ func (h *PyHandler) emitPyReturnEdges(ownerID, returnType, filePath string, line
 		edge.Source = basetypes.SourceUnknown
 		edge.Origin = basetypes.OriginASTInferred
 		edge.Meta = map[string]any{basetypes.MetaPosition: i}
-		result.AddEdge(edge)
+		result.AddEdge(em.PrepareEdge(edge))
 	}
 }
 
 // emitPyGenericParamNodes 发射泛型参数节点（PEP-695）
-func (h *PyHandler) emitPyGenericParamNodes(ownerID string, funcNode *sitter.Node, src []byte, filePath string, line int, result *basetypes.ExtractionResult) {
+func (h *PyHandler) emitPyGenericParamNodes(ownerID string, funcNode *sitter.Node, src []byte, em *basetypes.NodeEmitter, line int) {
+	filePath := em.FilePath
+	result := em.Result
+	pc := em.Context
 	if funcNode == nil {
 		return
 	}
@@ -230,7 +239,7 @@ func (h *PyHandler) emitPyGenericParamNodes(ownerID string, funcNode *sitter.Nod
 		}
 		tn := basetypes.ToNode{NodeKind: basetypes.KindGenericParam, FilePath: filePath, TypeName: "", Name: name, IsResolved: true}
 		tn.StartLine = line
-		gpID := basetypes.ToNodeIDWithContext(tn, nil)
+		gpID := basetypes.ToNodeIDWithContext(tn, pc)
 		node := &basetypes.Node{
 			ID: gpID, Kind: basetypes.KindGenericParam, Name: name,
 			FilePath: filePath, StartLine: line, EndLine: line,
@@ -241,7 +250,7 @@ func (h *PyHandler) emitPyGenericParamNodes(ownerID string, funcNode *sitter.Nod
 			From: gpID, To: ownerID, Kind: basetypes.EdgeMemberOf,
 			SourceFile: filePath, Line: line, Origin: basetypes.OriginASTResolved,
 		}
-		result.AddEdge(edge)
+		result.AddEdge(em.PrepareEdge(edge))
 		// typed_as 边：Python 泛型参数无显式约束语法（PEP-695 仅声明名称），
 		// 统一兜底为 TypeNameAny，保证每个泛型参数都有类型边
 		toNodeGP := basetypes.ToNode{

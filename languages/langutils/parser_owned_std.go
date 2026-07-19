@@ -84,8 +84,7 @@ func (m *parserOwnedNodeMaterializer) addStdSymbolNode(id string, sym knownStdSy
 			basetypes.MetaResolverScope: basetypes.ResolverScopeBuiltin,
 		},
 	}
-	basetypes.ApplyParserContextToNode(node, m.em.Context)
-	node.UpdateQualName(sym.Name, sym.Kind)
+	node = m.em.PrepareNode(node)
 	m.em.Result.AddNode(node)
 	m.seen[id] = true
 }

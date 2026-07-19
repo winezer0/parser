@@ -209,7 +209,13 @@ func notebookBodyLines(body string) int {
 
 // MaybeEnrichDatabricks adds Databricks cell-level nodes to result when filePath
 // is a Databricks source-format notebook. Returns true when cells were emitted.
-func MaybeEnrichDatabricks(filePath, fileID string, src []byte, result *basetypes.ExtractionResult) bool {
+func MaybeEnrichDatabricks(src []byte, em *basetypes.NodeEmitter) bool {
+	if em == nil || em.Result == nil {
+		return false
+	}
+	filePath := em.FilePath
+	fileID := em.FileID
+	result := em.Result
 	ext := filepath.Ext(filePath)
 	hostLang := DatabricksLangFromExt(ext)
 	if hostLang == "" {
@@ -250,13 +256,13 @@ func MaybeEnrichDatabricks(filePath, fileID string, src []byte, result *basetype
 				basetypes.MetaHostLanguage: hostLang,
 			},
 		}
-		node.InitID()
+		node = em.PrepareNode(node)
 		result.AddNode(node)
 		edge := &basetypes.Edge{
 			From: fileID, To: node.ID, Kind: basetypes.EdgeDefines,
 			SourceFile: filePath, Line: cell.startLine,
 		}
-		result.AddEdge(edge)
+		result.AddEdge(em.PrepareEdge(edge))
 	}
 	return len(cells) > 0
 }

@@ -26,12 +26,14 @@ func (h *KtHandler) emitKotlinLambdaCaptures(em *basetypes.NodeEmitter, src []by
 		if n.FilePath != filePath {
 			continue
 		}
-		h.emitKotlinClosureNodes(n.ID, root, src, filePath, result, funcRanges)
+		h.emitKotlinClosureNodes(n.ID, root, src, em, funcRanges)
 	}
 }
 
 // emitKotlinClosureNodes 閬嶅巻鎸囧畾鍑芥暟鑼冨洿鍐呯殑 lambda_literal 骞跺彂灏勯棴鍖呰妭鐐?
-func (h *KtHandler) emitKotlinClosureNodes(ownerID string, root *sitter.Node, src []byte, filePath string, result *basetypes.ExtractionResult, funcRanges []funcRange) {
+func (h *KtHandler) emitKotlinClosureNodes(ownerID string, root *sitter.Node, src []byte, em *basetypes.NodeEmitter, funcRanges []funcRange) {
+	filePath := em.FilePath
+	result := em.Result
 	var walk func(*sitter.Node)
 	walk = func(node *sitter.Node) {
 		if node == nil {
@@ -54,7 +56,7 @@ func (h *KtHandler) emitKotlinClosureNodes(ownerID string, root *sitter.Node, sr
 				Language:  basetypes.LanguageKotlin,
 				Meta:      map[string]any{basetypes.MetaIsClosure: true},
 			}
-			closureNode.InitID()
+			closureNode = em.PrepareNode(closureNode)
 			closureID := closureNode.ID
 			result.AddNode(closureNode)
 			edge := &basetypes.Edge{
@@ -65,8 +67,8 @@ func (h *KtHandler) emitKotlinClosureNodes(ownerID string, root *sitter.Node, sr
 				Line:       startLine,
 				Origin:     basetypes.OriginASTResolved,
 			}
-			result.AddEdge(edge)
-			h.emitKotlinClosureCaptures(closureID, node, src, filePath, result)
+			result.AddEdge(em.PrepareEdge(edge))
+			h.emitKotlinClosureCaptures(closureID, node, src, filePath, result, em.Context)
 			return
 		}
 		for i := 0; i < int(node.NamedChildCount()); i++ {
@@ -77,7 +79,7 @@ func (h *KtHandler) emitKotlinClosureNodes(ownerID string, root *sitter.Node, sr
 }
 
 // emitKotlinClosureCaptures 妫€娴嬮棴鍖呬腑鐨勮嚜鐢卞彉閲忓苟鍙戝皠 EdgeCaptures
-func (h *KtHandler) emitKotlinClosureCaptures(closureID string, lambda *sitter.Node, src []byte, filePath string, result *basetypes.ExtractionResult) {
+func (h *KtHandler) emitKotlinClosureCaptures(closureID string, lambda *sitter.Node, src []byte, filePath string, result *basetypes.ExtractionResult, pc *basetypes.ParserContext) {
 	if lambda == nil {
 		return
 	}
@@ -119,7 +121,7 @@ func (h *KtHandler) emitKotlinClosureCaptures(closureID string, lambda *sitter.N
 			seen[name] = true
 			edge := &basetypes.Edge{
 				From:       closureID,
-				To:         basetypes.ToNodeIDWithContext(basetypes.ToNode{NodeKind: basetypes.KindFunction, Name: name, IsResolved: false}, nil),
+				To:         basetypes.ToNodeIDWithContext(basetypes.ToNode{NodeKind: basetypes.KindFunction, Name: name, IsResolved: false}, pc),
 				Kind:       basetypes.EdgeCaptures,
 				SourceFile: filePath,
 				Line:       int(node.StartPoint().Row) + 1,

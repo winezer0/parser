@@ -40,14 +40,13 @@ func EmitGenericParams(ownerID string, typeParamsNode *sitter.Node, src []byte, 
 			FilePath: em.FilePath, StartLine: line, EndLine: line,
 			Language: em.Language,
 		}
-		basetypes.ApplyParserContextToNode(paramNode, em.Context)
+		paramNode = em.PrepareNode(paramNode)
 		em.Result.AddNode(paramNode)
 		node := &basetypes.Edge{
 			From: paramID, To: ownerID,
 			Kind: basetypes.EdgeMemberOf, SourceFile: em.FilePath, Line: line,
 		}
-		basetypes.ApplyParserContextToEdge(node, em.Context)
-		em.Result.AddEdge(node)
+		em.Result.AddEdge(em.PrepareEdge(node))
 		if constraint == "" {
 			constraint = basetypes.TypeNameAny
 		}
@@ -59,8 +58,7 @@ func EmitGenericParams(ownerID string, typeParamsNode *sitter.Node, src []byte, 
 		edge := basetypes.MakeEdge(paramID, toNode, basetypes.EdgeTypedAs, em.FilePath, line)
 		edge.Source = basetypes.SourceUnknown
 		edge.Origin = basetypes.OriginASTInferred
-		basetypes.ApplyParserContextToEdge(edge, em.Context)
-		em.Result.AddEdge(edge)
+		em.Result.AddEdge(em.PrepareEdge(edge))
 	}
 }
 

@@ -21,7 +21,8 @@ func lineAt(src []byte, offset int) int {
 	return line
 }
 
-func (h *JavaHandler) mineSpringConfigReads(src []byte, result *basetypes.ExtractionResult) {
+func (h *JavaHandler) mineSpringConfigReads(src []byte, em *basetypes.NodeEmitter) {
+	result := em.Result
 	hasValue := javaValueKeyRe.Match(src)
 	hasProps := javaConfPropsRe.Match(src)
 	if !hasValue && !hasProps {
@@ -83,7 +84,7 @@ func (h *JavaHandler) mineSpringConfigReads(src []byte, result *basetypes.Extrac
 			}
 		}
 		n.Meta[basetypes.MetaSpringConfigKeys] = append(existing, key)
-		emitSpringConfigKey(typeID, key, result)
+		emitSpringConfigKey(typeID, key, em)
 	}
 
 	if hasValue {
@@ -110,7 +111,8 @@ func (h *JavaHandler) mineSpringConfigReads(src []byte, result *basetypes.Extrac
 	}
 }
 
-func emitSpringConfigKey(typeID, key string, result *basetypes.ExtractionResult) {
+func emitSpringConfigKey(typeID, key string, em *basetypes.NodeEmitter) {
+	result := em.Result
 	contractID := basetypes.BuildContractID("env", "read", key)
 	for _, n := range result.Nodes {
 		if n.ID == typeID {
@@ -122,12 +124,12 @@ func emitSpringConfigKey(typeID, key string, result *basetypes.ExtractionResult)
 					basetypes.MetaSource: "spring", basetypes.MetaKey: key, basetypes.MetaContractID: contractID,
 				},
 			}
-			node.InitID()
+			node = em.PrepareNode(node)
 			result.AddNode(node)
-			result.AddEdge(&basetypes.Edge{
+			result.AddEdge(em.PrepareEdge(&basetypes.Edge{
 				From: typeID, To: node.ID, Kind: basetypes.EdgeReadsConfig,
 				SourceFile: n.FilePath, Line: n.StartLine, Origin: basetypes.OriginASTInferred,
-			})
+			}))
 			break
 		}
 	}

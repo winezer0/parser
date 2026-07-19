@@ -62,7 +62,7 @@ func isPythonBuiltin(name string) bool {
 // detectPythonORMModel 检测 ORM 模型类并生成 EdgeModelsTable 边
 func (h *PyHandler) detectPythonORMModel(
 	classNode *sitter.Node, src []byte, filePath, classID string,
-	result *basetypes.ExtractionResult,
+	result *basetypes.ExtractionResult, pc *basetypes.ParserContext,
 ) {
 	className := pyClassName(classNode, src)
 	// 抽象基类过滤：Base/DeclarativeBase/Model 不生成表节点
@@ -81,7 +81,7 @@ func (h *PyHandler) detectPythonORMModel(
 	if tableName == "" {
 		return
 	}
-	tableID := basetypes.ToNodeIDWithContext(basetypes.ToNode{NodeKind: basetypes.KindTable, Name: tableName, PkgName: "orm", IsResolved: true}, nil)
+	tableID := basetypes.ToNodeIDWithContext(basetypes.ToNode{NodeKind: basetypes.KindTable, Name: tableName, PkgName: "orm", IsResolved: true}, pc)
 	// 表节点去重
 	if pyTableNodeAlreadyEmitted(result, tableID) {
 		return

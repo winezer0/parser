@@ -6,7 +6,7 @@ import (
 )
 
 // CaptureValueRefCandidates 记录值引用候选读取
-func CaptureValueRefCandidates(result *basetypes.ExtractionResult, root *sitter.Node, filePath string, src []byte) {
+func CaptureValueRefCandidates(result *basetypes.ExtractionResult, root *sitter.Node, filePath string, src []byte, pc *basetypes.ParserContext) {
 	if root == nil || result == nil {
 		return
 	}
@@ -50,7 +50,7 @@ func CaptureValueRefCandidates(result *basetypes.ExtractionResult, root *sitter.
 		seen[key] = true
 		toNode := basetypes.ToNode{NodeKind: basetypes.KindVariable, Name: name, IsResolved: false}
 		edge := &basetypes.Edge{
-			From: fromID, To: basetypes.ToNodeIDWithContext(toNode, nil), Kind: basetypes.EdgeReads,
+			From: fromID, To: basetypes.ToNodeIDWithContext(toNode, pc), Kind: basetypes.EdgeReads,
 			SourceFile: filePath, Line: line, Origin: basetypes.OriginSpeculative,
 			Via:  basetypes.ViaValueRefCandidate,
 			Meta: map[string]any{basetypes.MetaName: name},

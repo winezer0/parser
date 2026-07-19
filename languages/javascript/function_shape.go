@@ -12,7 +12,10 @@ import (
 //   - EdgeReturns（函数 → 返回值类型，无显式类型时默认 any）
 //
 // 与 emitJSFunctionShape（元数据填充）独立运行
-func (h *JSHandler) emitJSFunctionShapeSubGraph(ownerID string, declNode *sitter.Node, src []byte, filePath string, declLine int, result *basetypes.ExtractionResult, pc *basetypes.ParserContext) {
+func (h *JSHandler) emitJSFunctionShapeSubGraph(ownerID string, declNode *sitter.Node, src []byte, em *basetypes.NodeEmitter, declLine int) {
+	filePath := em.FilePath
+	result := em.Result
+	pc := em.Context
 	if declNode == nil {
 		return
 	}
@@ -51,7 +54,7 @@ func (h *JSHandler) emitJSFunctionShapeSubGraph(ownerID string, declNode *sitter
 			Language:  "javascript",
 			Meta:      map[string]any{basetypes.MetaPosition: pos},
 		}
-		basetypes.ApplyParserContextToNode(node, pc)
+		node = em.PrepareNode(node)
 		result.AddNode(node)
 		edgeParamOf := &basetypes.Edge{
 			From:       paramID,
@@ -61,8 +64,7 @@ func (h *JSHandler) emitJSFunctionShapeSubGraph(ownerID string, declNode *sitter
 			Line:       startLine,
 			Origin:     basetypes.OriginASTResolved,
 		}
-		basetypes.ApplyParserContextToEdge(edgeParamOf, pc)
-		result.AddEdge(edgeParamOf)
+		result.AddEdge(em.PrepareEdge(edgeParamOf))
 		// 提取参数类型声明并发射 typed_as 边
 		// 无显式类型标注时默认使用 any 类型（JS 动态语言特性）
 		typeName := basetypes.TypeNameAny
@@ -79,8 +81,7 @@ func (h *JSHandler) emitJSFunctionShapeSubGraph(ownerID string, declNode *sitter
 			Line:       startLine,
 			Origin:     basetypes.OriginASTInferred,
 		}
-		basetypes.ApplyParserContextToEdge(edgeTypedAs, pc)
-		result.AddEdge(edgeTypedAs)
+		result.AddEdge(em.PrepareEdge(edgeTypedAs))
 		pos++
 	}
 	// 发射返回类型边
@@ -97,8 +98,7 @@ func (h *JSHandler) emitJSFunctionShapeSubGraph(ownerID string, declNode *sitter
 		Line:       declLine,
 		Origin:     basetypes.OriginASTInferred,
 	}
-	basetypes.ApplyParserContextToEdge(edge, pc)
-	result.AddEdge(edge)
+	result.AddEdge(em.PrepareEdge(edge))
 }
 
 // emitJSFunctionShape 提取 JS/TS 函数/方法的参数与返回类型元数据。

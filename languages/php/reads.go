@@ -45,7 +45,7 @@ func phpCapturePropExpr(node *sitter.Node, src []byte) phpDeferredPropExpr {
 	}
 }
 
-func (h *PhpHandler) phpEmitFieldReads(filePath string, result *basetypes.ExtractionResult, propExprs []phpDeferredPropExpr, tenv map[string]string) {
+func (h *PhpHandler) phpEmitFieldReads(filePath string, result *basetypes.ExtractionResult, propExprs []phpDeferredPropExpr, tenv map[string]string, pc *basetypes.ParserContext) {
 	funcRanges := langutils.BuildFuncRanges(result)
 	for _, expr := range propExprs {
 		if expr.isWrite {
@@ -60,7 +60,7 @@ func (h *PhpHandler) phpEmitFieldReads(filePath string, result *basetypes.Extrac
 		if receiverType != "" {
 			recv = receiverType
 		}
-		toTarget := basetypes.ToNodeIDWithContext(basetypes.ToNode{NodeKind: basetypes.KindField, Name: expr.name, TypeName: recv, IsResolved: false}, nil)
+		toTarget := basetypes.ToNodeIDWithContext(basetypes.ToNode{NodeKind: basetypes.KindField, Name: expr.name, TypeName: recv, IsResolved: false}, pc)
 		edge := &basetypes.Edge{
 			Kind: basetypes.EdgeReads, SourceFile: filePath, Line: expr.line,
 			From: callerID,
@@ -73,7 +73,7 @@ func (h *PhpHandler) phpEmitFieldReads(filePath string, result *basetypes.Extrac
 	}
 }
 
-func (h *PhpHandler) phpEmitFieldWrites(filePath string, result *basetypes.ExtractionResult, propExprs []phpDeferredPropExpr, tenv map[string]string) {
+func (h *PhpHandler) phpEmitFieldWrites(filePath string, result *basetypes.ExtractionResult, propExprs []phpDeferredPropExpr, tenv map[string]string, pc *basetypes.ParserContext) {
 	funcRanges := langutils.BuildFuncRanges(result)
 	for _, expr := range propExprs {
 		if !expr.isWrite {
@@ -88,7 +88,7 @@ func (h *PhpHandler) phpEmitFieldWrites(filePath string, result *basetypes.Extra
 		if receiverType != "" {
 			recv = receiverType
 		}
-		toTarget := basetypes.ToNodeIDWithContext(basetypes.ToNode{NodeKind: basetypes.KindField, Name: expr.name, TypeName: recv, IsResolved: false}, nil)
+		toTarget := basetypes.ToNodeIDWithContext(basetypes.ToNode{NodeKind: basetypes.KindField, Name: expr.name, TypeName: recv, IsResolved: false}, pc)
 		edge := &basetypes.Edge{
 			Kind: basetypes.EdgeWrites, SourceFile: filePath, Line: expr.line,
 			From: callerID,

@@ -88,11 +88,12 @@ var pyPubsubLibraries = []struct {
 // importPaths 用于弱方法导入门控
 func (h *PyHandler) detectPyPubsubCall(
 	callNode *sitter.Node, methodName string, src []byte,
-	filePath string, line int,
-	result *basetypes.ExtractionResult,
+	em *basetypes.NodeEmitter, line int,
 	callerID string,
 	importPaths []string,
 ) {
+	filePath := em.FilePath
+	result := em.Result
 	info, ok := pyPubsubMethods[methodName]
 	if !ok {
 		return
@@ -125,7 +126,7 @@ func (h *PyHandler) detectPyPubsubCall(
 			basetypes.MetaMethod:    methodName,
 		},
 	}
-	node.InitID()
+	node = em.PrepareNode(node)
 	result.AddNode(node)
 	edgeKind := basetypes.EdgeEmits
 	if info.role == "subscribe" {
@@ -141,7 +142,7 @@ func (h *PyHandler) detectPyPubsubCall(
 			basetypes.MetaTopic:     topic,
 		},
 	}
-	result.AddEdge(edge)
+	result.AddEdge(em.PrepareEdge(edge))
 }
 
 // hasPyPubsubImport 检查文件导入中是否包含已知的发布/订阅库

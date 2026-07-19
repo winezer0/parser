@@ -156,7 +156,7 @@ func (h *PyHandler) emitPythonReads(em *basetypes.NodeEmitter, src []byte, tenv 
 
 		}
 
-		h.emitPyPropEdge(filePath, result, callerID, expr, basetypes.EdgeReads, tenv)
+		h.emitPyPropEdge(filePath, result, callerID, expr, basetypes.EdgeReads, tenv, em.Context)
 
 	})
 
@@ -208,7 +208,7 @@ func (h *PyHandler) emitPythonWrites(em *basetypes.NodeEmitter, src []byte, tenv
 
 		}
 
-		h.emitPyPropEdge(filePath, result, callerID, expr, basetypes.EdgeWrites, tenv)
+		h.emitPyPropEdge(filePath, result, callerID, expr, basetypes.EdgeWrites, tenv, em.Context)
 
 	})
 
@@ -246,7 +246,7 @@ func pyCapturePropExpr(node *sitter.Node, src []byte) pythonDeferredPropExpr {
 }
 
 // emitPyPropEdge emits read-write edges based on property expression and edge type
-func (h *PyHandler) emitPyPropEdge(filePath string, result *basetypes.ExtractionResult, callerID string, expr pythonDeferredPropExpr, kind basetypes.EdgeKind, tenv typeEnv) {
+func (h *PyHandler) emitPyPropEdge(filePath string, result *basetypes.ExtractionResult, callerID string, expr pythonDeferredPropExpr, kind basetypes.EdgeKind, tenv typeEnv, pc *basetypes.ParserContext) {
 
 	receiverType := resolvePyReceiverType(expr.objName, callerID, tenv, result)
 
@@ -258,7 +258,7 @@ func (h *PyHandler) emitPyPropEdge(filePath string, result *basetypes.Extraction
 
 	}
 
-	toTarget := basetypes.ToNodeIDWithContext(basetypes.ToNode{NodeKind: basetypes.KindField, Name: expr.name, TypeName: recv, IsResolved: false}, nil)
+	toTarget := basetypes.ToNodeIDWithContext(basetypes.ToNode{NodeKind: basetypes.KindField, Name: expr.name, TypeName: recv, IsResolved: false}, pc)
 
 	edge := &basetypes.Edge{
 

@@ -21,7 +21,7 @@ func (h *TSHandler) emitFunction(m prequery.QueryResult, em *basetypes.NodeEmitt
 	em.Result.AddEdge(em.Edge(basetypes.EdgeSpec{From: em.FileID, To: basetypes.ToNode{ID: nodeAuto19.ID, IsResolved: true}, Kind: basetypes.EdgeDefines, Line: def.StartLine + 1}))
 	id := nodeAuto19.ID
 	h.emitTSFunctionShape(def.Node, src, em.Result.Nodes[len(em.Result.Nodes)-1])
-	h.emitTSFunctionShapeSubGraph(id, def.Node, src, em.FilePath, def.StartLine+1, em.Result, em.Context)
+	h.emitTSFunctionShapeSubGraph(id, def.Node, src, em, def.StartLine+1)
 }
 
 // emitArrow 发射箭头函数节点
@@ -36,7 +36,7 @@ func (h *TSHandler) emitArrow(m prequery.QueryResult, em *basetypes.NodeEmitter,
 	em.Result.AddEdge(em.Edge(basetypes.EdgeSpec{From: em.FileID, To: basetypes.ToNode{ID: nodeAuto31.ID, IsResolved: true}, Kind: basetypes.EdgeDefines, Line: def.StartLine + 1}))
 	id := nodeAuto31.ID
 	h.emitTSFunctionShape(def.Node, src, em.Result.Nodes[len(em.Result.Nodes)-1])
-	h.emitTSFunctionShapeSubGraph(id, def.Node, src, em.FilePath, def.StartLine+1, em.Result, em.Context)
+	h.emitTSFunctionShapeSubGraph(id, def.Node, src, em, def.StartLine+1)
 	return name
 }
 
@@ -50,7 +50,7 @@ func (h *TSHandler) emitArrowField(m prequery.QueryResult, em *basetypes.NodeEmi
 	em.Result.AddEdge(em.Edge(basetypes.EdgeSpec{From: em.FileID, To: basetypes.ToNode{ID: nodeAuto42.ID, IsResolved: true}, Kind: basetypes.EdgeDefines, Line: def.StartLine + 1}))
 	id := nodeAuto42.ID
 	h.emitTSFunctionShape(def.Node, src, em.Result.Nodes[len(em.Result.Nodes)-1])
-	h.emitTSFunctionShapeSubGraph(id, def.Node, src, em.FilePath, def.StartLine+1, em.Result, em.Context)
+	h.emitTSFunctionShapeSubGraph(id, def.Node, src, em, def.StartLine+1)
 }
 
 // emitClass 发射类节点
@@ -66,7 +66,7 @@ func (h *TSHandler) emitClass(m prequery.QueryResult, em *basetypes.NodeEmitter,
 	em.Result.AddEdge(em.Edge(basetypes.EdgeSpec{From: em.FileID, To: basetypes.ToNode{ID: nodeAuto55.ID, IsResolved: true}, Kind: basetypes.EdgeDefines, Line: def.StartLine + 1}))
 	id := nodeAuto55.ID
 	h.emitTSClassHeritage(def.Node, src, em.FilePath, id, em.Result)
-	h.emitTSGenericParamNodes(id, def.Node, src, em.FilePath, def.StartLine+1, em.Result, em.Context)
+	h.emitTSGenericParamNodes(id, def.Node, src, em, def.StartLine+1)
 	return id
 }
 
@@ -83,7 +83,7 @@ func (h *TSHandler) emitInterface(m prequery.QueryResult, em *basetypes.NodeEmit
 	em.Result.AddEdge(em.Edge(basetypes.EdgeSpec{From: em.FileID, To: basetypes.ToNode{ID: nodeAuto69.ID, IsResolved: true}, Kind: basetypes.EdgeDefines, Line: def.StartLine + 1}))
 	id := nodeAuto69.ID
 	h.emitTSInterfaceHeritage(def.Node, src, em.FilePath, id, em.Result)
-	h.emitTSGenericParamNodes(id, def.Node, src, em.FilePath, def.StartLine+1, em.Result, em.Context)
+	h.emitTSGenericParamNodes(id, def.Node, src, em, def.StartLine+1)
 }
 
 // emitTypeAlias 发射类型别名节点
@@ -98,7 +98,7 @@ func (h *TSHandler) emitTypeAlias(m prequery.QueryResult, em *basetypes.NodeEmit
 	em.Result.AddNode(nodeAuto82)
 	em.Result.AddEdge(em.Edge(basetypes.EdgeSpec{From: em.FileID, To: basetypes.ToNode{ID: nodeAuto82.ID, IsResolved: true}, Kind: basetypes.EdgeDefines, Line: def.StartLine + 1}))
 	id := nodeAuto82.ID
-	h.emitTSGenericParamNodes(id, def.Node, src, em.FilePath, def.StartLine+1, em.Result, em.Context)
+	h.emitTSGenericParamNodes(id, def.Node, src, em, def.StartLine+1)
 }
 
 // emitEnum 发射枚举节点
@@ -144,7 +144,7 @@ func (h *TSHandler) emitMethod(m prequery.QueryResult, em *basetypes.NodeEmitter
 	meta := tsMethodMeta(def.Node, src, className)
 	id := em.Result.AddNode(em.Node(basetypes.NodeSpec{Kind: basetypes.KindMethod, Name: name, StartLine: def.StartLine + 1, StartCol: def.StartCol, EndLine: def.EndLine + 1, EndCol: def.EndCol, TypeName: className, Meta: meta, ArgCount: langutils.CountFieldNamedChildren(def.Node, "parameters")}))
 	h.emitTSFunctionShape(def.Node, src, em.Result.Nodes[len(em.Result.Nodes)-1])
-	h.emitTSFunctionShapeSubGraph(id, def.Node, src, em.FilePath, def.StartLine+1, em.Result, em.Context)
+	h.emitTSFunctionShapeSubGraph(id, def.Node, src, em, def.StartLine+1)
 	// 查找已发射的类型节点 ID，避免重新构造 ID 导致与实际节点不匹配
 	typeID := findTypeNodeID(em, className)
 	if typeID == "" {

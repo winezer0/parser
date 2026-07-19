@@ -13,7 +13,10 @@ import (
 //   - EdgeReturns（返回值类型）
 //
 // 与 emitPHPFunctionShape（元数据填充）独立运行，互不干扰
-func (h *PhpHandler) emitPHPFunctionShapeSubGraph(ownerID string, declNode *sitter.Node, src []byte, filePath string, declLine int, result *basetypes.ExtractionResult) {
+func (h *PhpHandler) emitPHPFunctionShapeSubGraph(ownerID string, declNode *sitter.Node, src []byte, em *basetypes.NodeEmitter, declLine int) {
+	filePath := em.FilePath
+	result := em.Result
+	pc := em.Context
 	if declNode == nil {
 		return
 	}
@@ -48,7 +51,7 @@ func (h *PhpHandler) emitPHPFunctionShapeSubGraph(ownerID string, declNode *sitt
 			Language:  basetypes.LanguagePHP,
 			Meta:      map[string]any{basetypes.MetaPosition: pos},
 		}
-		node.InitID()
+		node = em.PrepareNode(node)
 		result.AddNode(node)
 		edge := &basetypes.Edge{
 			From:       node.ID,
@@ -58,20 +61,20 @@ func (h *PhpHandler) emitPHPFunctionShapeSubGraph(ownerID string, declNode *sitt
 			Line:       startLine,
 			Origin:     basetypes.OriginASTResolved,
 		}
-		result.AddEdge(edge)
+		result.AddEdge(em.PrepareEdge(edge))
 		// 提取参数类型声明并发射 typed_as 边
 		if typeNode := param.ChildByFieldName("type"); typeNode != nil {
 			typeName := strings.TrimSpace(typeNode.Content(src))
 			if typeName != "" {
 				edgeTypedAs := &basetypes.Edge{
 					From:       node.ID,
-					To:         basetypes.ToNodeIDWithContext(basetypes.ToNode{NodeKind: basetypes.KindFunction, Name: typeName, IsResolved: false}, nil),
+					To:         basetypes.ToNodeIDWithContext(basetypes.ToNode{NodeKind: basetypes.KindFunction, Name: typeName, IsResolved: false}, pc),
 					Kind:       basetypes.EdgeTypedAs,
 					SourceFile: filePath,
 					Line:       startLine,
 					Origin:     basetypes.OriginASTInferred,
 				}
-				result.AddEdge(edgeTypedAs)
+				result.AddEdge(em.PrepareEdge(edgeTypedAs))
 			}
 		}
 		pos++
@@ -81,13 +84,13 @@ func (h *PhpHandler) emitPHPFunctionShapeSubGraph(ownerID string, declNode *sitt
 		line := declLine
 		edge := &basetypes.Edge{
 			From:       ownerID,
-			To:         basetypes.ToNodeIDWithContext(basetypes.ToNode{NodeKind: basetypes.KindFunction, Name: ret, IsResolved: false}, nil),
+			To:         basetypes.ToNodeIDWithContext(basetypes.ToNode{NodeKind: basetypes.KindFunction, Name: ret, IsResolved: false}, pc),
 			Kind:       basetypes.EdgeReturns,
 			SourceFile: filePath,
 			Line:       line,
 			Origin:     basetypes.OriginASTInferred,
 		}
-		result.AddEdge(edge)
+		result.AddEdge(em.PrepareEdge(edge))
 	}
 }
 

@@ -90,8 +90,8 @@ func (h *PhpHandler) ProcessDataflow(src []byte, em *basetypes.NodeEmitter, ctx 
 	h.emitPhpDataflow(em.FilePath, src, em)
 
 	tenv := phpBuildTypeEnv(em.Root, src)
-	h.phpEmitFieldReads(em.FilePath, em.Result, hc.propExprs, tenv)
-	h.phpEmitFieldWrites(em.FilePath, em.Result, hc.propExprs, tenv)
+	h.phpEmitFieldReads(em.FilePath, em.Result, hc.propExprs, tenv, em.Context)
+	h.phpEmitFieldWrites(em.FilePath, em.Result, hc.propExprs, tenv, em.Context)
 }
 
 // ProcessFramework 处理 Symfony Doctrine 实体框架语义
@@ -110,7 +110,7 @@ func (h *PhpHandler) ProcessClosures(src []byte, em *basetypes.NodeEmitter, ctx 
 		}
 		body := phpFuncBody(n, em.Root, src)
 		if body != nil {
-			h.emitPhpClosureNodes(n.ID, body, src, em.FilePath, em.Result)
+			h.emitPhpClosureNodes(n.ID, body, src, em)
 		}
 	}
 }
@@ -140,7 +140,7 @@ func (h *PhpHandler) extractClassQuery(m prequery.QueryResult, src []byte, em *b
 	if body := h.findChildByType(node, "declaration_list"); body != nil {
 		methodNodes = h.extractPhpMembers(body, src, em, name, id)
 	}
-	h.emitLaravelMiddleware(methodNodes, src, em.FilePath, name, em.Result)
+	h.emitLaravelMiddleware(methodNodes, src, name, em)
 	h.emitLaravelBindings(methodNodes, src, em.FilePath, id, em.Result)
 }
 
@@ -161,5 +161,5 @@ func (h *PhpHandler) extractFunctionNode(node *tsitter.Node, src []byte, em *bas
 	h.emitPHPFunctionShape(node, src, funcNode)
 	h.emitPHPDocCallableTypeEdges(node, src, em.FilePath, id, em.Result)
 	em.Result.AddEdge(em.Edge(basetypes.EdgeSpec{From: em.FileID, To: basetypes.ToNode{ID: id, IsResolved: true}, Kind: basetypes.EdgeDefines, Line: startLine}))
-	h.emitPHPFunctionShapeSubGraph(id, node, src, em.FilePath, startLine, em.Result)
+	h.emitPHPFunctionShapeSubGraph(id, node, src, em, startLine)
 }

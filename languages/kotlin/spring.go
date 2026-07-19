@@ -32,9 +32,9 @@ func (h *KtHandler) emitSpringEdges(src []byte, em *basetypes.NodeEmitter) {
 			case "Controller", "RestController", "Service", "Repository", "Component", "SpringBootApplication":
 				h.emitSpringBeanMeta(node, src, filePath, result)
 			case "GetMapping", "PostMapping", "PutMapping", "DeleteMapping", "PatchMapping", "RequestMapping":
-				h.emitSpringRouteEdge(node, text, src, filePath, result, funcRanges)
+				h.emitSpringRouteEdge(node, text, src, em, funcRanges)
 			case "Autowired", "Inject":
-				h.emitSpringInjectEdge(node, src, filePath, result, funcRanges)
+				h.emitSpringInjectEdge(node, src, em, funcRanges)
 			case "Entity", "Table":
 				h.emitSpringEntityMeta(node, text, src, filePath, result)
 			}
@@ -88,7 +88,9 @@ func findSpringAnnotatedClass(node *sitter.Node) *sitter.Node {
 }
 
 // emitSpringRouteEdge 发射 Spring MVC 路由边
-func (h *KtHandler) emitSpringRouteEdge(ann *sitter.Node, annName string, src []byte, filePath string, result *basetypes.ExtractionResult, funcRanges []funcRange) {
+func (h *KtHandler) emitSpringRouteEdge(ann *sitter.Node, annName string, src []byte, em *basetypes.NodeEmitter, funcRanges []funcRange) {
+	filePath := em.FilePath
+	result := em.Result
 	parent := ann.Parent()
 	if parent == nil {
 		return
@@ -129,15 +131,17 @@ func (h *KtHandler) emitSpringRouteEdge(ann *sitter.Node, annName string, src []
 	toNode := basetypes.ToNode{Name: methodName, Language: basetypes.LanguageKotlin, NodeKind: basetypes.KindMethod, IsResolved: false}
 	edge := basetypes.MakeEdgeWithMeta(callerID, toNode, basetypes.EdgeCalls, filePath, line, meta)
 	edge.Via = basetypes.ViaSpringMVC
-	result.AddEdge(edge)
+	result.AddEdge(em.PrepareEdge(edge))
 	// 发射路由事件节点
 	if routePath != "" {
-		emitKotlinRouteEvent(routePath, httpMethod, callerID, line, "spring", filePath, result)
+		emitKotlinRouteEvent(routePath, httpMethod, callerID, line, "spring", em)
 	}
 }
 
 // emitKotlinRouteEvent 发射 Kotlin 路由事件 KindEvent 节点
-func emitKotlinRouteEvent(rawPath, method, callerID string, line int, framework, filePath string, result *basetypes.ExtractionResult) {
+func emitKotlinRouteEvent(rawPath, method, callerID string, line int, framework string, em *basetypes.NodeEmitter) {
+	filePath := em.FilePath
+	result := em.Result
 	canonical, paramNames := basetypes.NormalizeRoutePath(rawPath)
 	contractID := basetypes.BuildContractID("http", method, canonical)
 	meta := map[string]any{
@@ -156,12 +160,12 @@ func emitKotlinRouteEvent(rawPath, method, callerID string, line int, framework,
 		FilePath: filePath, Language: basetypes.LanguageKotlin,
 		StartLine: line, EndLine: line, Meta: meta,
 	}
-	eventNode.InitID()
+	eventNode = em.PrepareNode(eventNode)
 	result.AddNode(eventNode)
-	result.AddEdge(&basetypes.Edge{
+	result.AddEdge(em.PrepareEdge(&basetypes.Edge{
 		From: callerID, To: eventNode.ID, Kind: basetypes.EdgeEmits,
 		SourceFile: filePath, Line: line, Origin: basetypes.OriginASTInferred,
-	})
+	}))
 }
 
 // findSpringAnnotatedMethod 查找注解所属的方法节点
@@ -214,7 +218,9 @@ func springAnnotationToHTTP(ann string) string {
 }
 
 // emitSpringInjectEdge 发射 Spring 依赖注入边
-func (h *KtHandler) emitSpringInjectEdge(ann *sitter.Node, src []byte, filePath string, result *basetypes.ExtractionResult, funcRanges []funcRange) {
+func (h *KtHandler) emitSpringInjectEdge(ann *sitter.Node, src []byte, em *basetypes.NodeEmitter, funcRanges []funcRange) {
+	filePath := em.FilePath
+	result := em.Result
 	parent := ann.Parent()
 	if parent == nil {
 		return
@@ -242,7 +248,7 @@ func (h *KtHandler) emitSpringInjectEdge(ann *sitter.Node, src []byte, filePath 
 	toNode := basetypes.ToNode{Name: fieldName, Language: basetypes.LanguageKotlin, NodeKind: basetypes.KindField, IsResolved: false}
 	edge := basetypes.MakeEdgeWithMeta(callerID, toNode, basetypes.EdgeConsumes, filePath, line, meta)
 	edge.Via = basetypes.ViaSpringDI
-	result.AddEdge(edge)
+	result.AddEdge(em.PrepareEdge(edge))
 }
 
 // emitSpringEntityMeta 标记 Spring Data 实体

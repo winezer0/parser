@@ -269,9 +269,9 @@ func (h *TSHandler) ProcessDataflow(src []byte, em *basetypes.NodeEmitter, ctx *
 
 	h.emitTSDataflow(em, src)
 
-	langutils.ApplyFrameworkTemplatePasses(src, em.FilePath, em.FileID, basetypes.LanguageTypeScript, em.Result)
+	langutils.ApplyFrameworkTemplatePasses(src, em.FilePath, em.FileID, basetypes.LanguageTypeScript, em.Result, em.Context)
 
-	langutils.EmitFabricComponentNodes(src, em.FilePath, basetypes.LanguageTypeScript, em.FileID, em.Result)
+	langutils.EmitFabricComponentNodes(src, em)
 }
 
 // ProcessClosures 遍历函数/方法体发射闭包捕获节点与边

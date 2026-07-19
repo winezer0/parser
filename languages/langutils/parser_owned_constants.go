@@ -47,8 +47,7 @@ func (m *parserOwnedNodeMaterializer) addConstantNode(id, name string, line, col
 			basetypes.MetaValue:  name,
 		},
 	}
-	basetypes.ApplyParserContextToNode(node, m.em.Context)
-	node.UpdateQualName(name, basetypes.KindConstant)
+	node = m.em.PrepareNode(node)
 	m.em.Result.AddNode(node)
 	m.seen[id] = true
 	if !m.consts[id] {

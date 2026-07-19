@@ -13,7 +13,10 @@ import (
 //   - EdgeReturns（返回值类型）
 //
 // 与 emitKotlinFunctionShape（元数据填充）独立运行
-func (h *KtHandler) emitKotlinFunctionShapeSubGraph(ownerID string, declNode *sitter.Node, src []byte, filePath string, declLine int, result *basetypes.ExtractionResult) {
+func (h *KtHandler) emitKotlinFunctionShapeSubGraph(ownerID string, declNode *sitter.Node, src []byte, em *basetypes.NodeEmitter, declLine int) {
+	filePath := em.FilePath
+	result := em.Result
+	pc := em.Context
 	if declNode == nil {
 		return
 	}
@@ -34,7 +37,7 @@ func (h *KtHandler) emitKotlinFunctionShapeSubGraph(ownerID string, declNode *si
 			Language: basetypes.LanguageKotlin,
 			Meta:     map[string]any{basetypes.MetaPosition: pos},
 		}
-		paramNode.InitID()
+		paramNode = em.PrepareNode(paramNode)
 		result.AddNode(paramNode)
 		edgeParamOf := &basetypes.Edge{
 			From:       paramNode.ID,
@@ -44,19 +47,19 @@ func (h *KtHandler) emitKotlinFunctionShapeSubGraph(ownerID string, declNode *si
 			Line:       startLine,
 			Origin:     basetypes.OriginASTResolved,
 		}
-		result.AddEdge(edgeParamOf)
+		result.AddEdge(em.PrepareEdge(edgeParamOf))
 		// 提取参数类型并发射 typed_as 边
 		typeName := kotlinParamType(declNode, name, src)
 		if typeName != "" {
 			edgeTypedAs := &basetypes.Edge{
 				From:       paramNode.ID,
-				To:         basetypes.ToNodeIDWithContext(basetypes.ToNode{NodeKind: basetypes.KindFunction, Name: typeName, IsResolved: false}, nil),
+				To:         basetypes.ToNodeIDWithContext(basetypes.ToNode{NodeKind: basetypes.KindFunction, Name: typeName, IsResolved: false}, pc),
 				Kind:       basetypes.EdgeTypedAs,
 				SourceFile: filePath,
 				Line:       startLine,
 				Origin:     basetypes.OriginASTInferred,
 			}
-			result.AddEdge(edgeTypedAs)
+			result.AddEdge(em.PrepareEdge(edgeTypedAs))
 		}
 		pos++
 	}
@@ -64,13 +67,13 @@ func (h *KtHandler) emitKotlinFunctionShapeSubGraph(ownerID string, declNode *si
 	if ret := kotlinReturnType(declNode, src); ret != "" {
 		edgeReturns := &basetypes.Edge{
 			From:       ownerID,
-			To:         basetypes.ToNodeIDWithContext(basetypes.ToNode{NodeKind: basetypes.KindType, Name: ret, Language: basetypes.LanguageKotlin, IsResolved: false}, nil),
+			To:         basetypes.ToNodeIDWithContext(basetypes.ToNode{NodeKind: basetypes.KindType, Name: ret, Language: basetypes.LanguageKotlin, IsResolved: false}, pc),
 			Kind:       basetypes.EdgeReturns,
 			SourceFile: filePath,
 			Line:       declLine,
 			Origin:     basetypes.OriginASTInferred,
 		}
-		result.AddEdge(edgeReturns)
+		result.AddEdge(em.PrepareEdge(edgeReturns))
 	}
 }
 

@@ -122,7 +122,7 @@ func (h *JSHandler) emitJSClassMatch(m prequery.QueryResult, em *basetypes.NodeE
 	for i := 0; i < int(classDef.Node.NamedChildCount()); i++ {
 		child := classDef.Node.NamedChild(i)
 		if child != nil && child.Type() == "class_body" {
-			h.walkClassBodyForFields(child, src, em.FilePath, classID, m.Captures["class.name"].Text, em.PkgName, em.Result)
+			h.walkClassBodyForFields(child, src, classID, m.Captures["class.name"].Text, em)
 			break
 		}
 	}
@@ -227,8 +227,8 @@ func (h *JSHandler) ProcessDataflow(src []byte, em *basetypes.NodeEmitter, ctx *
 	}
 	tenv := jsBuildTypeEnv(em.Root, src)
 	funcRanges := langutils.BuildFuncRanges(em.Result)
-	h.jsEmitFieldReads(em.FilePath, em.Result, hc.propExprs, funcRanges, tenv)
-	h.jsEmitFieldWrites(em.FilePath, em.Result, hc.propExprs, funcRanges, tenv)
+	h.jsEmitFieldReads(em.FilePath, em.Result, hc.propExprs, funcRanges, tenv, em.Context)
+	h.jsEmitFieldWrites(em.FilePath, em.Result, hc.propExprs, funcRanges, tenv, em.Context)
 
 	for _, n := range em.Result.Nodes {
 		if n.Kind != basetypes.KindFunction && n.Kind != basetypes.KindMethod {
@@ -244,9 +244,9 @@ func (h *JSHandler) ProcessDataflow(src []byte, em *basetypes.NodeEmitter, ctx *
 	}
 
 	h.emitJSDataflow(em, src)
-	langutils.ApplyFrameworkTemplatePasses(src, em.FilePath, em.FileID, basetypes.LanguageJavaScript, em.Result)
+	langutils.ApplyFrameworkTemplatePasses(src, em.FilePath, em.FileID, basetypes.LanguageJavaScript, em.Result, em.Context)
 
-	langutils.EmitFabricComponentNodes(src, em.FilePath, basetypes.LanguageJavaScript, em.FileID, em.Result)
+	langutils.EmitFabricComponentNodes(src, em)
 }
 
 // ProcessClosures 遍历函数/方法体发射闭包捕获节点与边
@@ -260,7 +260,7 @@ func (h *JSHandler) ProcessClosures(src []byte, em *basetypes.NodeEmitter, ctx *
 		}
 		body := findJSFuncBody(n, em.Root, src)
 		if body != nil {
-			h.emitJSClosureNodes(n.ID, body, src, em.FilePath, em.Result)
+			h.emitJSClosureNodes(n.ID, body, src, em)
 		}
 	}
 }

@@ -13,7 +13,9 @@ type laravelMiddleware struct {
 }
 
 // emitLaravelMiddleware 扫描类的 constructor 体中的 $this->middleware(X) 调用链
-func (h *PhpHandler) emitLaravelMiddleware(methodNodes map[string]*sitter.Node, src []byte, filePath, className string, result *basetypes.ExtractionResult) {
+func (h *PhpHandler) emitLaravelMiddleware(methodNodes map[string]*sitter.Node, src []byte, className string, em *basetypes.NodeEmitter) {
+	filePath := em.FilePath
+	result := em.Result
 	ctor, ok := methodNodes["__construct"]
 	if !ok {
 		return
@@ -75,7 +77,7 @@ func (h *PhpHandler) emitLaravelMiddleware(methodNodes map[string]*sitter.Node, 
 								TypeName:  "",
 								ArgCount:  nil,
 							}
-							actionBasenode.InitID()
+							actionBasenode = em.PrepareNode(actionBasenode)
 							toNode := basetypes.ToNode{TypeName: mw.class, Method: "handle", Language: basetypes.LanguagePHP, NodeKind: basetypes.KindMethod, IsResolved: false}
 							meta := map[string]any{
 								basetypes.MetaReceiverType: mw.class,
@@ -83,7 +85,7 @@ func (h *PhpHandler) emitLaravelMiddleware(methodNodes map[string]*sitter.Node, 
 								"laravel_middleware":       mw.class,
 							}
 							edge := basetypes.MakeEdgeWithMeta(actionBasenode.ID, toNode, basetypes.EdgeCalls, filePath, int(n.StartPoint().Row)+1, meta)
-							result.AddEdge(edge)
+							result.AddEdge(em.PrepareEdge(edge))
 						}
 					}
 				}

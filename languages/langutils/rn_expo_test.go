@@ -23,7 +23,7 @@ func TestMineRNNativeEmitsObjC(t *testing.T) {
 
 	funcRanges := BuildFuncRanges(result)
 	callerFor := func(line int) string { return FindEnclosingFunc(funcRanges, line) }
-	MineRNNativeEmitsObjC(src, callerFor, "RCTModule.m", result)
+	MineRNNativeEmitsObjC(src, callerFor, &em)
 
 	var found bool
 	for _, e := range result.Edges {
@@ -54,7 +54,7 @@ func TestMineRNNativeEmitsSwift(t *testing.T) {
 
 	funcRanges := BuildFuncRanges(result)
 	callerFor := func(line int) string { return FindEnclosingFunc(funcRanges, line) }
-	MineRNNativeEmitsSwift(src, callerFor, "RCTModule.swift", result)
+	MineRNNativeEmitsSwift(src, callerFor, &em)
 
 	var found bool
 	for _, e := range result.Edges {
@@ -71,7 +71,8 @@ func TestMineRNNativeEmitsSwift(t *testing.T) {
 func TestMineRNNativeEmits_NoMatch(t *testing.T) {
 	src := []byte(`func noop() {}`)
 	result := &basetypes.ExtractionResult{}
-	MineRNNativeEmitsObjC(src, nil, "test.m", result)
+	em := basetypes.NewNodeEmitter(nil, "test.m", "test.m", "objc", result)
+	MineRNNativeEmitsObjC(src, nil, &em)
 	if len(result.Edges) != 0 {
 		t.Fatal("expected no edges for non-RN file")
 	}
@@ -124,7 +125,8 @@ func TestEmitExpoModuleNodes(t *testing.T) {
 	}
 	result.AddNode(node)
 	seen := make(map[string]bool)
-	EmitExpoModuleNodes(src, fileID, "swift", fileID, result, seen)
+	em := basetypes.NewNodeEmitter(nil, fileID, fileID, "swift", result)
+	EmitExpoModuleNodes(src, &em, seen)
 
 	var found bool
 	for _, n := range result.Nodes {
@@ -154,7 +156,8 @@ func TestEmitExpoModuleNodes_Dedup(t *testing.T) {
 	}
 	result.AddNode(node)
 	seen := make(map[string]bool)
-	EmitExpoModuleNodes(src, fileID, "swift", fileID, result, seen)
+	em := basetypes.NewNodeEmitter(nil, fileID, fileID, "swift", result)
+	EmitExpoModuleNodes(src, &em, seen)
 
 	var count int
 	for _, n := range result.Nodes {

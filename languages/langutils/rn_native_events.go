@@ -6,6 +6,7 @@ import (
 	"github.com/winezer0/parser/basetypes"
 )
 
+// RNNativeEventTransport 标识 React Native 原生事件传输类型。
 const RNNativeEventTransport = "rn_native_event"
 
 var (
@@ -13,21 +14,29 @@ var (
 	rnSwiftSendEventRe = regexp.MustCompile(`sendEvent\s*\(\s*withName:\s*"([^"]+)"`)
 )
 
+// RNNativeEvent 描述 React Native 原生事件。
 type RNNativeEvent struct {
 	Name     string
 	Line     int
 	Language string
 }
 
-func MineRNNativeEmitsObjC(src []byte, callerLookup func(line int) string, filePath string, result *basetypes.ExtractionResult) {
-	mineRNNativeEmits(src, rnObjCSendEventRe, callerLookup, filePath, "objc", result)
+// MineRNNativeEmitsObjC 从 Objective-C 源码中提取 React Native 原生事件发射。
+func MineRNNativeEmitsObjC(src []byte, callerLookup func(line int) string, em *basetypes.NodeEmitter) {
+	mineRNNativeEmits(src, rnObjCSendEventRe, callerLookup, "objc", em)
 }
 
-func MineRNNativeEmitsSwift(src []byte, callerLookup func(line int) string, filePath string, result *basetypes.ExtractionResult) {
-	mineRNNativeEmits(src, rnSwiftSendEventRe, callerLookup, filePath, "swift", result)
+// MineRNNativeEmitsSwift 从 Swift 源码中提取 React Native 原生事件发射。
+func MineRNNativeEmitsSwift(src []byte, callerLookup func(line int) string, em *basetypes.NodeEmitter) {
+	mineRNNativeEmits(src, rnSwiftSendEventRe, callerLookup, "swift", em)
 }
 
-func mineRNNativeEmits(src []byte, re *regexp.Regexp, callerLookup func(line int) string, filePath, language string, result *basetypes.ExtractionResult) {
+func mineRNNativeEmits(src []byte, re *regexp.Regexp, callerLookup func(line int) string, language string, em *basetypes.NodeEmitter) {
+	if em == nil || em.Result == nil || callerLookup == nil {
+		return
+	}
+	filePath := em.FilePath
+	result := em.Result
 	matches := re.FindAllSubmatchIndex(src, -1)
 	if len(matches) == 0 {
 		return
@@ -53,7 +62,7 @@ func mineRNNativeEmits(src []byte, re *regexp.Regexp, callerLookup func(line int
 				basetypes.MetaName:      name,
 			},
 		}
-		eventNode.InitID()
+		eventNode = em.PrepareNode(eventNode)
 		// Deduplicate event node by ID
 		var exists bool
 		for _, n := range result.Nodes {
@@ -77,6 +86,6 @@ func mineRNNativeEmits(src []byte, re *regexp.Regexp, callerLookup func(line int
 				basetypes.MetaTransport: RNNativeEventTransport,
 			},
 		}
-		result.AddEdge(edge)
+		result.AddEdge(em.PrepareEdge(edge))
 	}
 }

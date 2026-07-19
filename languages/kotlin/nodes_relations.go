@@ -52,7 +52,9 @@ func kotlinDelegationType(node *sitter.Node, src []byte) (string, bool) {
 	return text, isConstructor
 }
 
-func (h *KtHandler) emitKotlinEnumMembers(node *sitter.Node, src []byte, filePath string, ownerID string, ownerName string, result *basetypes.ExtractionResult) {
+func (h *KtHandler) emitKotlinEnumMembers(node *sitter.Node, src []byte, ownerID string, ownerName string, em *basetypes.NodeEmitter) {
+	filePath := em.FilePath
+	result := em.Result
 	enumBody := kotlinFindChild(node, "enum_class_body")
 	if enumBody == nil {
 		return
@@ -77,10 +79,10 @@ func (h *KtHandler) emitKotlinEnumMembers(node *sitter.Node, src []byte, filePat
 			Language:  basetypes.LanguageKotlin,
 			Meta:      map[string]any{basetypes.MetaReceiver: ownerName},
 		}
-		enumMemberNode.InitID()
+		enumMemberNode = em.PrepareNode(enumMemberNode)
 		result.AddNode(enumMemberNode)
 		toNode := basetypes.ToNode{ID: ownerID, IsResolved: true}
 		edge := basetypes.MakeEdge(enumMemberNode.ID, toNode, basetypes.EdgeMemberOf, filePath, int(entry.StartPoint().Row)+1)
-		result.AddEdge(edge)
+		result.AddEdge(em.PrepareEdge(edge))
 	}
 }

@@ -13,7 +13,7 @@ import (
 //   - EdgeReturns（返回值类型）
 //
 // 保持 emitTSFunctionShape（元数据填充）独立运行，互不干扰
-func (h *TSHandler) emitTSFunctionShapeSubGraph(ownerID string, declNode *sitter.Node, src []byte, filePath string, declLine int, result *basetypes.ExtractionResult, pc *basetypes.ParserContext) {
+func (h *TSHandler) emitTSFunctionShapeSubGraph(ownerID string, declNode *sitter.Node, src []byte, em *basetypes.NodeEmitter, declLine int) {
 	if declNode == nil {
 		return
 	}
@@ -23,12 +23,12 @@ func (h *TSHandler) emitTSFunctionShapeSubGraph(ownerID string, declNode *sitter
 		return
 	}
 	if params := tsParamsList(callable); params != nil {
-		h.emitTSParamNodes(ownerID, params, src, filePath, declLine, result, pc)
+		h.emitTSParamNodes(ownerID, params, src, em, declLine)
 	}
 	if rt := tsReturnTypeRaw(callable, src); rt != "" {
-		h.emitTSReturnEdges(ownerID, rt, filePath, declLine, result, pc)
+		h.emitTSReturnEdges(ownerID, rt, declLine, em)
 	}
-	h.emitTSGenericParamNodes(ownerID, callable, src, filePath, declLine, result, pc)
+	h.emitTSGenericParamNodes(ownerID, callable, src, em, declLine)
 }
 
 func (h *TSHandler) emitTSFunctionShape(node *sitter.Node, src []byte, target *basetypes.Node) {
@@ -50,7 +50,10 @@ func (h *TSHandler) emitTSFunctionShape(node *sitter.Node, src []byte, target *b
 }
 
 // emitTSParamNodes 遍历形参列表，为每个参数发射 KindParam 节点 + EdgeParamOf + EdgeTypedAs
-func (h *TSHandler) emitTSParamNodes(ownerID string, params *sitter.Node, src []byte, filePath string, declLine int, result *basetypes.ExtractionResult, pc *basetypes.ParserContext) {
+func (h *TSHandler) emitTSParamNodes(ownerID string, params *sitter.Node, src []byte, em *basetypes.NodeEmitter, declLine int) {
+	filePath := em.FilePath
+	result := em.Result
+	pc := em.Context
 	if params == nil {
 		return
 	}
@@ -100,7 +103,7 @@ func (h *TSHandler) emitTSParamNodes(ownerID string, params *sitter.Node, src []
 			Language:  "typescript",
 			Meta:      meta,
 		}
-		basetypes.ApplyParserContextToNode(node, pc)
+		node = em.PrepareNode(node)
 		result.AddNode(node)
 		edge := &basetypes.Edge{
 			From:       paramID,
@@ -110,8 +113,7 @@ func (h *TSHandler) emitTSParamNodes(ownerID string, params *sitter.Node, src []
 			Line:       startLine,
 			Origin:     basetypes.OriginASTResolved,
 		}
-		basetypes.ApplyParserContextToEdge(edge, pc)
-		result.AddEdge(edge)
+		result.AddEdge(em.PrepareEdge(edge))
 		// 无类型注解时用 TypeNameAny 兜底，以便下游 resolver 触发类型推断
 		typedTarget := basetypes.TypeNameAny
 		if canon := canonicalizeTSTypeRef(typeName); canon != "" {
@@ -125,14 +127,16 @@ func (h *TSHandler) emitTSParamNodes(ownerID string, params *sitter.Node, src []
 			Line:       startLine,
 			Origin:     basetypes.OriginASTInferred,
 		}
-		basetypes.ApplyParserContextToEdge(edgeTypedAs, pc)
-		result.AddEdge(edgeTypedAs)
+		result.AddEdge(em.PrepareEdge(edgeTypedAs))
 		pos++
 	}
 }
 
 // emitTSReturnEdges 解析返回类型注解，为每个顶层类型发射 EdgeReturns
-func (h *TSHandler) emitTSReturnEdges(ownerID, returnText, filePath string, line int, result *basetypes.ExtractionResult, pc *basetypes.ParserContext) {
+func (h *TSHandler) emitTSReturnEdges(ownerID, returnText string, line int, em *basetypes.NodeEmitter) {
+	filePath := em.FilePath
+	result := em.Result
+	pc := em.Context
 	if returnText == "" {
 		return
 	}
@@ -153,13 +157,15 @@ func (h *TSHandler) emitTSReturnEdges(ownerID, returnText, filePath string, line
 				basetypes.MetaPosition: i,
 			},
 		}
-		basetypes.ApplyParserContextToEdge(edgeReturns, pc)
-		result.AddEdge(edgeReturns)
+		result.AddEdge(em.PrepareEdge(edgeReturns))
 	}
 }
 
 // emitTSGenericParamNodes 发射泛型参数节点（KindGenericParam）+ EdgeMemberOf + EdgeTypedAs
-func (h *TSHandler) emitTSGenericParamNodes(ownerID string, decl *sitter.Node, src []byte, filePath string, line int, result *basetypes.ExtractionResult, pc *basetypes.ParserContext) {
+func (h *TSHandler) emitTSGenericParamNodes(ownerID string, decl *sitter.Node, src []byte, em *basetypes.NodeEmitter, line int) {
+	filePath := em.FilePath
+	result := em.Result
+	pc := em.Context
 	tparams := tsTypeParams(decl, src)
 	if len(tparams) == 0 {
 		return
@@ -191,7 +197,7 @@ func (h *TSHandler) emitTSGenericParamNodes(ownerID string, decl *sitter.Node, s
 			Language:  "typescript",
 			Meta:      meta,
 		}
-		basetypes.ApplyParserContextToNode(node, pc)
+		node = em.PrepareNode(node)
 		result.AddNode(node)
 		edge := &basetypes.Edge{
 			From:       gpID,
@@ -201,8 +207,7 @@ func (h *TSHandler) emitTSGenericParamNodes(ownerID string, decl *sitter.Node, s
 			Line:       line,
 			Origin:     basetypes.OriginASTResolved,
 		}
-		basetypes.ApplyParserContextToEdge(edge, pc)
-		result.AddEdge(edge)
+		result.AddEdge(em.PrepareEdge(edge))
 		// 泛型约束类型引用：<T extends SomeType> 中 SomeType 作为 typed_as 目标
 		if b := tp["bound"]; b != "" {
 			if canon := canonicalizeTSTypeRef(b); canon != "" {
@@ -214,8 +219,7 @@ func (h *TSHandler) emitTSGenericParamNodes(ownerID string, decl *sitter.Node, s
 					Line:       line,
 					Origin:     basetypes.OriginASTInferred,
 				}
-				basetypes.ApplyParserContextToEdge(edgeTypedAs, pc)
-				result.AddEdge(edgeTypedAs)
+				result.AddEdge(em.PrepareEdge(edgeTypedAs))
 			}
 		}
 	}

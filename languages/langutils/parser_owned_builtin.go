@@ -36,8 +36,7 @@ func (m *parserOwnedNodeMaterializer) addBuiltinTypeNode(id, name, lang string) 
 			basetypes.MetaResolverScope: basetypes.ResolverScopeBuiltin,
 		},
 	}
-	basetypes.ApplyParserContextToNode(node, m.em.Context)
-	node.UpdateQualName(name, basetypes.KindType)
+	node = m.em.PrepareNode(node)
 	m.em.Result.AddNode(node)
 	m.seen[id] = true
 }
@@ -71,8 +70,7 @@ func (m *parserOwnedNodeMaterializer) addBuiltinFunctionNode(id, name, lang stri
 			basetypes.MetaResolverScope: basetypes.ResolverScopeBuiltin,
 		},
 	}
-	basetypes.ApplyParserContextToNode(node, m.em.Context)
-	node.UpdateQualName(name, basetypes.KindFunction)
+	node = m.em.PrepareNode(node)
 	m.em.Result.AddNode(node)
 	m.seen[id] = true
 }

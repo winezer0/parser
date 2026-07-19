@@ -26,7 +26,7 @@ func (h *RustHandler) emitFunction(m prequery.QueryResult, em *basetypes.NodeEmi
 	em.Result.AddNode(nodeAuto25)
 	em.Result.AddEdge(em.Edge(basetypes.EdgeSpec{From: em.FileID, To: basetypes.ToNode{ID: nodeAuto25.ID, IsResolved: true}, Kind: basetypes.EdgeDefines, Line: def.StartLine + 1}))
 	id := nodeAuto25.ID
-	h.emitRustFunctionShapeSubGraph(id, def.Node, src, em.FilePath, def.StartLine+1, em.Result)
+	h.emitRustFunctionShapeSubGraph(id, def.Node, src, em, def.StartLine+1)
 	if tp := m.Captures["func.type_params"]; tp != nil {
 		langutils.EmitGenericParams(id, tp.Node, src, em, def.StartLine+1, "type_parameter")
 	}
@@ -130,7 +130,7 @@ func (h *RustHandler) emitTrait(m prequery.QueryResult, em *basetypes.NodeEmitte
 		h.stampRustFunctionShape(child, src, meta)
 		em.Result.AddNode(em.Node(basetypes.NodeSpec{Kind: basetypes.KindMethod, Name: methodName, StartLine: int(child.StartPoint().Row) + 1, StartCol: int(child.StartPoint().Column), EndLine: int(child.EndPoint().Row) + 1, EndCol: int(child.EndPoint().Column), TypeName: name, Meta: meta, ArgCount: ac}))
 		em.Result.AddEdge(em.Edge(basetypes.EdgeSpec{From: methodID, To: basetypes.ToNode{ID: traitID, IsResolved: true}, Kind: basetypes.EdgeMemberOf, Line: int(child.StartPoint().Row) + 1}))
-		h.emitRustFunctionShapeSubGraph(methodID, child, src, em.FilePath, int(child.StartPoint().Row)+1, em.Result)
+		h.emitRustFunctionShapeSubGraph(methodID, child, src, em, int(child.StartPoint().Row)+1)
 	}
 }
 
@@ -199,7 +199,7 @@ func (h *RustHandler) emitImpl(m prequery.QueryResult, em *basetypes.NodeEmitter
 		if ownerID != "" {
 			em.Result.AddEdge(em.Edge(basetypes.EdgeSpec{From: methodID, To: basetypes.ToNode{ID: ownerID, IsResolved: true}, Kind: basetypes.EdgeMemberOf, Line: int(child.StartPoint().Row) + 1}))
 		}
-		h.emitRustFunctionShapeSubGraph(methodID, child, src, em.FilePath, int(child.StartPoint().Row)+1, em.Result)
+		h.emitRustFunctionShapeSubGraph(methodID, child, src, em, int(child.StartPoint().Row)+1)
 	}
 }
 

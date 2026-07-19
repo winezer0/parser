@@ -56,7 +56,7 @@ func (h *CppHandler) emitStruct(m prequery.QueryResult, em *basetypes.NodeEmitte
 		From: em.FileID, To: id, Kind: basetypes.EdgeDefines, SourceFile: em.FilePath, Line: def.StartLine + 1,
 	}
 	em.Result.AddEdge(em.PrepareEdge(edge))
-	h.emitCppTemplateParams(def.Node, id, src, em.FilePath, em.Result)
+	h.emitCppTemplateParams(def.Node, id, src, em.FilePath, em.Result, em.Context)
 }
 func (h *CppHandler) emitEnum(m prequery.QueryResult, em *basetypes.NodeEmitter) {
 	name := m.Captures["enum.name"].Text
@@ -115,8 +115,8 @@ func (h *CppHandler) emitFunction(m prequery.QueryResult, em *basetypes.NodeEmit
 		From: em.FileID, To: id, Kind: basetypes.EdgeDefines, SourceFile: em.FilePath, Line: def.StartLine + 1,
 	}
 	em.Result.AddEdge(em.PrepareEdge(edge))
-	h.emitCppTemplateParams(def.Node, id, src, em.FilePath, em.Result)
-	h.emitCppFunctionShapeSubGraph(id, def.Node, src, em.FilePath, def.StartLine+1, em.Result)
+	h.emitCppTemplateParams(def.Node, id, src, em.FilePath, em.Result, em.Context)
+	h.emitCppFunctionShapeSubGraph(id, def.Node, src, em.FilePath, def.StartLine+1, em.Result, em.Context)
 }
 func (h *CppHandler) emitMacro(m prequery.QueryResult, em *basetypes.NodeEmitter, src []byte, isFunc bool) {
 	var name string
@@ -181,5 +181,5 @@ func (h *CppHandler) emitOperator(m prequery.QueryResult, em *basetypes.NodeEmit
 		From: em.FileID, To: id, Kind: basetypes.EdgeDefines, SourceFile: em.FilePath, Line: def.StartLine + 1,
 	}
 	em.Result.AddEdge(em.PrepareEdge(edge))
-	h.emitCppTemplateParams(def.Node, id, src, em.FilePath, em.Result)
+	h.emitCppTemplateParams(def.Node, id, src, em.FilePath, em.Result, em.Context)
 }

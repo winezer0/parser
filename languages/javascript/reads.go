@@ -31,7 +31,7 @@ func jsIsPropExprWrite(node *sitter.Node) bool {
 }
 
 // jsEmitFieldReads 从延迟的属性表达式（读取上下文）中发射读边
-func (h *JSHandler) jsEmitFieldReads(filePath string, result *basetypes.ExtractionResult, exprs []jsDeferredPropExpr, funcRanges []langutils.FuncRange, tenv map[string]string) {
+func (h *JSHandler) jsEmitFieldReads(filePath string, result *basetypes.ExtractionResult, exprs []jsDeferredPropExpr, funcRanges []langutils.FuncRange, tenv map[string]string, pc *basetypes.ParserContext) {
 	for _, expr := range exprs {
 		if expr.isWrite {
 			continue
@@ -48,7 +48,7 @@ func (h *JSHandler) jsEmitFieldReads(filePath string, result *basetypes.Extracti
 		edge := &basetypes.Edge{
 			Kind: basetypes.EdgeReads, SourceFile: filePath, Line: expr.line,
 			From: callerID,
-			To:   basetypes.ToNodeIDWithContext(basetypes.ToNode{NodeKind: basetypes.KindField, Name: expr.name, TypeName: recv, IsResolved: false}, nil),
+			To:   basetypes.ToNodeIDWithContext(basetypes.ToNode{NodeKind: basetypes.KindField, Name: expr.name, TypeName: recv, IsResolved: false}, pc),
 		}
 		if receiverType != "" {
 			edge.Meta = map[string]any{basetypes.MetaReceiverType: receiverType}
@@ -58,7 +58,7 @@ func (h *JSHandler) jsEmitFieldReads(filePath string, result *basetypes.Extracti
 }
 
 // jsEmitFieldWrites 从延迟的属性表达式（写入上下文）中发射写边
-func (h *JSHandler) jsEmitFieldWrites(filePath string, result *basetypes.ExtractionResult, exprs []jsDeferredPropExpr, funcRanges []langutils.FuncRange, tenv map[string]string) {
+func (h *JSHandler) jsEmitFieldWrites(filePath string, result *basetypes.ExtractionResult, exprs []jsDeferredPropExpr, funcRanges []langutils.FuncRange, tenv map[string]string, pc *basetypes.ParserContext) {
 	for _, expr := range exprs {
 		if !expr.isWrite {
 			continue
@@ -75,7 +75,7 @@ func (h *JSHandler) jsEmitFieldWrites(filePath string, result *basetypes.Extract
 		edge := &basetypes.Edge{
 			Kind: basetypes.EdgeWrites, SourceFile: filePath, Line: expr.line,
 			From: callerID,
-			To:   basetypes.ToNodeIDWithContext(basetypes.ToNode{NodeKind: basetypes.KindField, Name: expr.name, TypeName: recv, IsResolved: false}, nil),
+			To:   basetypes.ToNodeIDWithContext(basetypes.ToNode{NodeKind: basetypes.KindField, Name: expr.name, TypeName: recv, IsResolved: false}, pc),
 		}
 		if receiverType != "" {
 			edge.Meta = map[string]any{basetypes.MetaReceiverType: receiverType}

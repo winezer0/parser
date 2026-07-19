@@ -85,7 +85,7 @@ var (
 )
 
 // MineTemplateHandlers 发射模板事件处理程序引用边
-func MineTemplateHandlers(src []byte, filePath, componentID, lang string, result *basetypes.ExtractionResult) {
+func MineTemplateHandlers(src []byte, filePath, componentID, lang string, result *basetypes.ExtractionResult, pc *basetypes.ParserContext) {
 	var re *regexp.Regexp
 	switch lang {
 	case "svelte":
@@ -120,7 +120,7 @@ func MineTemplateHandlers(src []byte, filePath, componentID, lang string, result
 			origin = basetypes.OriginASTResolved
 		}
 		edge := &basetypes.Edge{
-			From: componentID, To: basetypes.ToNodeIDWithContext(toNode, nil), Kind: basetypes.EdgeReferences,
+			From: componentID, To: basetypes.ToNodeIDWithContext(toNode, pc), Kind: basetypes.EdgeReferences,
 			SourceFile: filePath, Line: 1 + strings.Count(string(tmpl[:m[0]]), "\n"),
 			Origin: origin,
 			Via:    basetypes.ViaTemplateHandler,
@@ -143,7 +143,7 @@ func blankPreservingNewlines(b []byte) []byte {
 }
 
 // ApplyFrameworkTemplatePasses 运行框架模板处理通道
-func ApplyFrameworkTemplatePasses(src []byte, filePath, componentID, lang string, result *basetypes.ExtractionResult) {
+func ApplyFrameworkTemplatePasses(src []byte, filePath, componentID, lang string, result *basetypes.ExtractionResult, pc *basetypes.ParserContext) {
 	SuppressFrameworkIdents(result, lang)
-	MineTemplateHandlers(src, filePath, componentID, lang, result)
+	MineTemplateHandlers(src, filePath, componentID, lang, result, pc)
 }

@@ -11,10 +11,12 @@ import (
 // --- ORM 检测逻辑 ---
 
 // detectTypeScriptORMModel 检测 TypeORM 实体模型
-func (h *TSHandler) detectTypeScriptORMModel(classNode *sitter.Node, src []byte, classID string, className, filePath string, result *basetypes.ExtractionResult, pc *basetypes.ParserContext) {
-	if classNode == nil {
+func (h *TSHandler) detectTypeScriptORMModel(classNode *sitter.Node, src []byte, classID, className string, em *basetypes.NodeEmitter) {
+	if classNode == nil || em == nil || em.Result == nil {
 		return
 	}
+	filePath := em.FilePath
+	result := em.Result
 	tableName, source, hasEntity := tsEntityDecoratorTableName(classNode, src)
 	if !hasEntity {
 		return
@@ -28,7 +30,7 @@ func (h *TSHandler) detectTypeScriptORMModel(classNode *sitter.Node, src []byte,
 	if tableName == "" {
 		return
 	}
-	tableID := tsOrmTableNodeID(tableName, pc)
+	tableID := tsOrmTableNodeID(tableName, em.Context)
 	if !tsOrmTableNodeAlreadyEmitted(result, tableID) {
 		node := &basetypes.Node{
 			ID:        tableID,
@@ -46,8 +48,7 @@ func (h *TSHandler) detectTypeScriptORMModel(classNode *sitter.Node, src []byte,
 				basetypes.MetaSource:  "typescript-orm",
 			},
 		}
-		basetypes.ApplyParserContextToNode(node, pc)
-		result.AddNode(node)
+		result.AddNode(em.PrepareNode(node))
 	}
 	startLine := int(classNode.StartPoint().Row) + 1
 	meta := map[string]any{
@@ -63,8 +64,7 @@ func (h *TSHandler) detectTypeScriptORMModel(classNode *sitter.Node, src []byte,
 	edge := basetypes.MakeEdge(classID, toNode, basetypes.EdgeModelsTable, filePath, startLine)
 	edge.Origin = basetypes.OriginASTResolved
 	edge.Meta = meta
-	basetypes.ApplyParserContextToEdge(edge, pc)
-	result.AddEdge(edge)
+	result.AddEdge(em.PrepareEdge(edge))
 }
 
 // tsEntityDecoratorTableName 扫描类装饰器获取 @Entity 表名

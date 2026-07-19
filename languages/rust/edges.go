@@ -91,7 +91,7 @@ func (h *RustHandler) emitRustDeferredReads(em *basetypes.NodeEmitter, tenv type
 		}
 		edge := &basetypes.Edge{
 			From:       callerID,
-			To:         basetypes.ToNodeIDWithContext(basetypes.ToNode{NodeKind: basetypes.KindField, Name: r.field, TypeName: receiver, IsResolved: false}, nil),
+			To:         basetypes.ToNodeIDWithContext(basetypes.ToNode{NodeKind: basetypes.KindField, Name: r.field, TypeName: receiver, IsResolved: false}, em.Context),
 			Kind:       basetypes.EdgeReads,
 			SourceFile: filePath,
 			Line:       r.line,
@@ -132,7 +132,7 @@ func (h *RustHandler) emitRustDeferredWrites(em *basetypes.NodeEmitter, tenv typ
 		}
 		edge := &basetypes.Edge{
 			From:       callerID,
-			To:         basetypes.ToNodeIDWithContext(basetypes.ToNode{NodeKind: basetypes.KindField, Name: w.field, TypeName: receiver, IsResolved: false}, nil),
+			To:         basetypes.ToNodeIDWithContext(basetypes.ToNode{NodeKind: basetypes.KindField, Name: w.field, TypeName: receiver, IsResolved: false}, em.Context),
 			Kind:       basetypes.EdgeWrites,
 			SourceFile: filePath,
 			Line:       w.line,
@@ -154,7 +154,7 @@ func (h *RustHandler) emitRustDeferredIndexReads(em *basetypes.NodeEmitter, tenv
 			continue
 		}
 		if recvType, ok := tenv[r.receiver]; ok && recvType != "" {
-			toTarget := basetypes.ToNodeIDWithContext(basetypes.ToNode{NodeKind: basetypes.KindField, Name: r.field, TypeName: r.receiver + "[]", IsResolved: false}, nil)
+			toTarget := basetypes.ToNodeIDWithContext(basetypes.ToNode{NodeKind: basetypes.KindField, Name: r.field, TypeName: r.receiver + "[]", IsResolved: false}, em.Context)
 			edge := &basetypes.Edge{
 				From: callerID, To: toTarget,
 				Kind: basetypes.EdgeReads, SourceFile: filePath, Line: r.line,
@@ -165,7 +165,7 @@ func (h *RustHandler) emitRustDeferredIndexReads(em *basetypes.NodeEmitter, tenv
 		// unresolved 兜底：tenv 无法解析类型时仍生成读取边
 		edge := &basetypes.Edge{
 			From: callerID,
-			To:   basetypes.ToNodeIDWithContext(basetypes.ToNode{NodeKind: basetypes.KindField, Name: r.field, TypeName: r.receiver + "[]", IsResolved: false}, nil),
+			To:   basetypes.ToNodeIDWithContext(basetypes.ToNode{NodeKind: basetypes.KindField, Name: r.field, TypeName: r.receiver + "[]", IsResolved: false}, em.Context),
 			Kind: basetypes.EdgeReads, SourceFile: filePath, Line: r.line,
 		}
 		result.AddEdge(edge)
@@ -182,7 +182,7 @@ func (h *RustHandler) emitRustDeferredIndexWrites(em *basetypes.NodeEmitter, ten
 			continue
 		}
 		if recvType, ok := tenv[w.receiver]; ok && recvType != "" {
-			toTarget := basetypes.ToNodeIDWithContext(basetypes.ToNode{NodeKind: basetypes.KindField, Name: w.field, TypeName: w.receiver + "[]", IsResolved: false}, nil)
+			toTarget := basetypes.ToNodeIDWithContext(basetypes.ToNode{NodeKind: basetypes.KindField, Name: w.field, TypeName: w.receiver + "[]", IsResolved: false}, em.Context)
 			edgeWrites := &basetypes.Edge{
 				From: callerID, To: toTarget,
 				Kind: basetypes.EdgeWrites, SourceFile: filePath, Line: w.line,
@@ -193,7 +193,7 @@ func (h *RustHandler) emitRustDeferredIndexWrites(em *basetypes.NodeEmitter, ten
 		// unresolved 兜底：tenv 无法解析类型时仍生成写入边
 		edgeWrites := &basetypes.Edge{
 			From: callerID,
-			To:   basetypes.ToNodeIDWithContext(basetypes.ToNode{NodeKind: basetypes.KindField, Name: w.field, TypeName: w.receiver + "[]", IsResolved: false}, nil),
+			To:   basetypes.ToNodeIDWithContext(basetypes.ToNode{NodeKind: basetypes.KindField, Name: w.field, TypeName: w.receiver + "[]", IsResolved: false}, em.Context),
 			Kind: basetypes.EdgeWrites, SourceFile: filePath, Line: w.line,
 		}
 		result.AddEdge(edgeWrites)

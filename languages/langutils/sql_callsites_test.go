@@ -40,10 +40,10 @@ func TestSQLCallsite_SupabaseRPC(t *testing.T) {
 
 	funcRanges := BuildFuncRanges(result)
 	callerFor := func(line int) string { return FindEnclosingFunc(funcRanges, line) }
-	EmitSQLCallsiteEdges(src, "typescript", callerFor, "load.ts", result, nil)
+	EmitSQLCallsiteEdges(src, callerFor, &em)
 
 	targets := sqlCallTargets(result.Edges)
-	want := SQLCallPlaceholder("get_user_stats")
+	want := SQLCallPlaceholderWithContext("get_user_stats", em.Context)
 	if !hasTarget(targets, want) {
 		t.Errorf("supabase.rpc call not captured: got %v, want %s", targets, want)
 	}
@@ -61,10 +61,10 @@ func TestSQLCallsite_SQLAlchemyFunc(t *testing.T) {
 
 	funcRanges := BuildFuncRanges(result)
 	callerFor := func(line int) string { return FindEnclosingFunc(funcRanges, line) }
-	EmitSQLCallsiteEdges(src, "python", callerFor, "report.py", result, nil)
+	EmitSQLCallsiteEdges(src, callerFor, &em)
 
 	targets := sqlCallTargets(result.Edges)
-	want := SQLCallPlaceholder("calc_total")
+	want := SQLCallPlaceholderWithContext("calc_total", em.Context)
 	if !hasTarget(targets, want) {
 		t.Errorf("SQLAlchemy func.calc_total not captured: got %v, want %s", targets, want)
 	}
@@ -82,7 +82,7 @@ func TestSQLCallsite_NoMatch(t *testing.T) {
 
 	funcRanges := BuildFuncRanges(result)
 	callerFor := func(line int) string { return FindEnclosingFunc(funcRanges, line) }
-	EmitSQLCallsiteEdges(src, "javascript", callerFor, "hello.js", result, nil)
+	EmitSQLCallsiteEdges(src, callerFor, &em)
 
 	targets := sqlCallTargets(result.Edges)
 	if len(targets) != 0 {
@@ -177,7 +177,8 @@ export default codegenNativeComponent<NativeProps>('RCTMyView');
 		FilePath: fileID, Language: "typescript",
 	}
 	result.AddNode(node)
-	EmitFabricComponentNodes(src, fileID, "typescript", fileID, result)
+	em := basetypes.NewNodeEmitter(nil, fileID, fileID, "typescript", result)
+	EmitFabricComponentNodes(src, &em)
 
 	var found bool
 	for _, n := range result.Nodes {
@@ -201,7 +202,8 @@ export default codegenNativeComponent<NativeProps>('RCTMyView');
 func TestEmitFabricComponentNodes_NoMatch(t *testing.T) {
 	src := []byte(`const x = 42;`)
 	result := &basetypes.ExtractionResult{}
-	EmitFabricComponentNodes(src, "test.ts", "typescript", "test.ts", result)
+	em := basetypes.NewNodeEmitter(nil, "test.ts", "test.ts", "typescript", result)
+	EmitFabricComponentNodes(src, &em)
 
 	for _, n := range result.Nodes {
 		if n.Meta != nil && n.Meta[basetypes.MetaFabricComponent] != nil {

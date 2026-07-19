@@ -14,7 +14,7 @@ type FnValueCandidate struct {
 }
 
 // CaptureFnValueCandidates 记录函数作为值引用的候选
-func CaptureFnValueCandidates(result *basetypes.ExtractionResult, root *sitter.Node, filePath string, src []byte) {
+func CaptureFnValueCandidates(result *basetypes.ExtractionResult, root *sitter.Node, filePath string, src []byte, pc *basetypes.ParserContext) {
 	if root == nil || result == nil {
 		return
 	}
@@ -59,7 +59,7 @@ func CaptureFnValueCandidates(result *basetypes.ExtractionResult, root *sitter.N
 		seen[key] = true
 		cands = append(cands, FnValueCandidate{FromID: fromID, Name: name, FilePath: filePath, Line: line})
 	})
-	EmitFnValueCandidates(result, cands)
+	EmitFnValueCandidates(result, cands, pc)
 }
 
 func byteAfterIdentStartsCall(src []byte, i int) bool {
@@ -77,7 +77,7 @@ func byteAfterIdentStartsCall(src []byte, i int) bool {
 }
 
 // EmitFnValueCandidates 追加占位引用边
-func EmitFnValueCandidates(result *basetypes.ExtractionResult, cands []FnValueCandidate) {
+func EmitFnValueCandidates(result *basetypes.ExtractionResult, cands []FnValueCandidate, pc *basetypes.ParserContext) {
 	for _, c := range cands {
 		if c.FromID == "" || c.Name == "" {
 			continue
@@ -85,7 +85,7 @@ func EmitFnValueCandidates(result *basetypes.ExtractionResult, cands []FnValueCa
 		toNode := basetypes.ToNode{NodeKind: basetypes.KindFunction, Name: c.Name, IsResolved: false}
 		edge := &basetypes.Edge{
 			From:       c.FromID,
-			To:         basetypes.ToNodeIDWithContext(toNode, nil),
+			To:         basetypes.ToNodeIDWithContext(toNode, pc),
 			Kind:       basetypes.EdgeReferences,
 			SourceFile: c.FilePath,
 			Line:       c.Line,

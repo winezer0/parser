@@ -32,7 +32,7 @@ func (h *TSHandler) emitTSClosureNodes(ownerID string, body *sitter.Node, src []
 			Language:  basetypes.LanguageTypeScript,
 			Meta:      map[string]any{basetypes.MetaIsClosure: true},
 		}
-		node.InitID()
+		node = em.PrepareNode(node)
 		closureID := node.ID
 		result.AddNode(node)
 		edge := &basetypes.Edge{
@@ -43,14 +43,14 @@ func (h *TSHandler) emitTSClosureNodes(ownerID string, body *sitter.Node, src []
 			Line:       startLine,
 			Origin:     basetypes.OriginASTResolved,
 		}
-		result.AddEdge(edge)
-		h.emitTSClosureCaptures(closureID, n, src, filePath, result)
+		result.AddEdge(em.PrepareEdge(edge))
+		h.emitTSClosureCaptures(closureID, n, src, filePath, result, em.Context)
 		return false
 	})
 }
 
 // emitTSClosureCaptures 检测闭包中的自由变量并发射 EdgeCaptures
-func (h *TSHandler) emitTSClosureCaptures(closureID string, arrowFn *sitter.Node, src []byte, filePath string, result *basetypes.ExtractionResult) {
+func (h *TSHandler) emitTSClosureCaptures(closureID string, arrowFn *sitter.Node, src []byte, filePath string, result *basetypes.ExtractionResult, pc *basetypes.ParserContext) {
 	if arrowFn == nil {
 		return
 	}
@@ -89,7 +89,7 @@ func (h *TSHandler) emitTSClosureCaptures(closureID string, arrowFn *sitter.Node
 		seen[name] = true
 		edge := &basetypes.Edge{
 			From:       closureID,
-			To:         basetypes.ToNodeIDWithContext(basetypes.ToNode{NodeKind: basetypes.KindFunction, Name: name, IsResolved: false}, nil),
+			To:         basetypes.ToNodeIDWithContext(basetypes.ToNode{NodeKind: basetypes.KindFunction, Name: name, IsResolved: false}, pc),
 			Kind:       basetypes.EdgeCaptures,
 			SourceFile: filePath,
 			Line:       int(n.StartPoint().Row) + 1,

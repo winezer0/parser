@@ -6,7 +6,7 @@ import (
 )
 
 // cWalkStructBody 遍历结构体 body 节点，发射字段节点和 member_of 边
-func (h *CHandler) cWalkStructBody(bodyNode *sitter.Node, src []byte, filePath, classID, className string, seen map[string]bool, result *basetypes.ExtractionResult) {
+func (h *CHandler) cWalkStructBody(bodyNode *sitter.Node, src []byte, classID, className string, seen map[string]bool, em *basetypes.NodeEmitter) {
 	if bodyNode == nil {
 		return
 	}
@@ -16,13 +16,15 @@ func (h *CHandler) cWalkStructBody(bodyNode *sitter.Node, src []byte, filePath, 
 			continue
 		}
 		if child.Type() == "field_declaration" {
-			h.cEmitField(child, src, filePath, classID, className, seen, result)
+			h.cEmitField(child, src, classID, className, seen, em)
 		}
 	}
 }
 
 // cEmitField 发射单个字段节点
-func (h *CHandler) cEmitField(node *sitter.Node, src []byte, filePath, classID, className string, seen map[string]bool, result *basetypes.ExtractionResult) {
+func (h *CHandler) cEmitField(node *sitter.Node, src []byte, classID, className string, seen map[string]bool, em *basetypes.NodeEmitter) {
+	filePath := em.FilePath
+	result := em.Result
 	if node == nil {
 		return
 	}
@@ -55,7 +57,7 @@ func (h *CHandler) cEmitField(node *sitter.Node, src []byte, filePath, classID, 
 			Meta:      meta,
 			StartCol:  int(child.StartPoint().Column), EndCol: int(child.EndPoint().Column),
 		}
-		fieldNode.InitID()
+		fieldNode = em.PrepareNode(fieldNode)
 		if seen[fieldNode.ID] {
 			continue
 		}
@@ -65,7 +67,7 @@ func (h *CHandler) cEmitField(node *sitter.Node, src []byte, filePath, classID, 
 			From: fieldNode.ID, To: classID,
 			Kind: basetypes.EdgeMemberOf, SourceFile: filePath, Line: int(child.StartPoint().Row) + 1,
 		}
-		result.AddEdge(edge)
+		result.AddEdge(em.PrepareEdge(edge))
 	}
 }
 

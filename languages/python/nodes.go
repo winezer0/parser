@@ -76,8 +76,8 @@ func (h *PyHandler) emitMethodNode(
 		IsResolved: true,
 	}, em.Context)
 	em.Result.AddEdge(em.Edge(basetypes.EdgeSpec{From: id, To: basetypes.ToNode{ID: typeID, IsResolved: true}, Kind: basetypes.EdgeMemberOf, Line: startLine}))
-	h.emitPyAnnotationEdges(defNode, id, em.FilePath, startLine, src, em.Result, em.Context, annotationSeen)
-	h.emitPyFunctionShape(id, defNode, src, em.FilePath, startLine, em.Result)
+	h.emitPyAnnotationEdges(defNode, id, startLine, src, em, annotationSeen)
+	h.emitPyFunctionShape(id, defNode, src, em, startLine)
 	if body != nil {
 		h.emitPyAsyncSpawns(id, body, src, em.FilePath, em.Result)
 	}
@@ -119,8 +119,8 @@ func (h *PyHandler) emitFunctionNode(
 	em.Result.AddNode(nodeAuto115)
 	em.Result.AddEdge(em.Edge(basetypes.EdgeSpec{From: em.FileID, To: basetypes.ToNode{ID: nodeAuto115.ID, IsResolved: true}, Kind: basetypes.EdgeDefines, Line: startLine}))
 	id := nodeAuto115.ID
-	h.emitPyAnnotationEdges(defNode, id, em.FilePath, startLine, src, em.Result, em.Context, annotationSeen)
-	h.emitPyFunctionShape(id, defNode, src, em.FilePath, startLine, em.Result)
+	h.emitPyAnnotationEdges(defNode, id, startLine, src, em, annotationSeen)
+	h.emitPyFunctionShape(id, defNode, src, em, startLine)
 	if body != nil {
 		h.emitPyAsyncSpawns(id, body, src, em.FilePath, em.Result)
 	}
@@ -152,7 +152,7 @@ func (h *PyHandler) emitClass(
 			ArgCount:   nil,
 			IsResolved: true,
 		}, em.Context)
-		h.emitPyAnnotationEdges(classNode, id, em.FilePath, startLine, src, em.Result, em.Context, annotationSeen)
+		h.emitPyAnnotationEdges(classNode, id, startLine, src, em, annotationSeen)
 		return ""
 	}
 	meta := map[string]any{basetypes.MetaVisibility: langutils.VisibilityByUnderscore(name)}
@@ -164,8 +164,8 @@ func (h *PyHandler) emitClass(
 	em.Result.AddEdge(em.Edge(basetypes.EdgeSpec{From: em.FileID, To: basetypes.ToNode{ID: nodeAuto156.ID, IsResolved: true}, Kind: basetypes.EdgeDefines, Line: startLine}))
 	id := nodeAuto156.ID
 	h.emitPyExtendsEdges(classNode, src, em.FilePath, id, em.Result)
-	h.emitPyAnnotationEdges(classNode, id, em.FilePath, startLine, src, em.Result, em.Context, annotationSeen)
-	h.emitPyGenericParamNodes(id, classNode, src, em.FilePath, startLine, em.Result)
+	h.emitPyAnnotationEdges(classNode, id, startLine, src, em, annotationSeen)
+	h.emitPyGenericParamNodes(id, classNode, src, em, startLine)
 
 	// 閺嬪嫬缂撶猾璇茬摟濞?Shape 楠炶泛鍟撻崗銉ц閸ㄥ濡悙?Meta
 	if shape := buildPyShape(classNode, src); shape != nil {

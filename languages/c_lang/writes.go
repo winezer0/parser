@@ -5,7 +5,7 @@ import (
 )
 
 // cEmitFieldWrites 从延迟的字段表达式（写入上下文）中发射写边
-func (h *CHandler) cEmitFieldWrites(filePath string, result *basetypes.ExtractionResult, exprs []cDeferredFieldExpr, funcRanges []funcRange, tenv map[string]map[string]string) {
+func (h *CHandler) cEmitFieldWrites(filePath string, result *basetypes.ExtractionResult, exprs []cDeferredFieldExpr, funcRanges []funcRange, tenv map[string]map[string]string, pc *basetypes.ParserContext) {
 	for _, expr := range exprs {
 		if !expr.isWrite {
 			continue
@@ -23,7 +23,7 @@ func (h *CHandler) cEmitFieldWrites(filePath string, result *basetypes.Extractio
 			edge.To = resolvedID
 		} else {
 			toNode := basetypes.ToNode{Name: receiverType + "." + expr.name, Language: "c", NodeKind: basetypes.KindField, IsResolved: false}
-			edge.To = basetypes.ToNodeIDWithContext(toNode, nil)
+			edge.To = basetypes.ToNodeIDWithContext(toNode, pc)
 		}
 		if receiverType != "" {
 			edge.Meta = map[string]any{basetypes.MetaReceiverType: receiverType}

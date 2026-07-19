@@ -160,9 +160,9 @@ func (h *PyHandler) ProcessDataflow(src []byte, em *basetypes.NodeEmitter, ctx *
 	h.emitPyDataflow(em, src)
 	h.emitPythonReads(em, src, hc.tenv)
 	h.emitPythonWrites(em, src, hc.tenv)
-	langutils.CaptureFnValueCandidates(em.Result, em.Root, em.FilePath, src)
-	langutils.CaptureValueRefCandidates(em.Result, em.Root, em.FilePath, src)
-	langutils.MaybeEnrichDatabricks(em.FilePath, em.FilePath, src, em.Result)
+	langutils.CaptureFnValueCandidates(em.Result, em.Root, em.FilePath, src, em.Context)
+	langutils.CaptureValueRefCandidates(em.Result, em.Root, em.FilePath, src, em.Context)
+	langutils.MaybeEnrichDatabricks(src, em)
 }
 
 // ProcessClosures 遍历函数/方法体发射闭包捕获节点与边
@@ -176,7 +176,7 @@ func (h *PyHandler) ProcessClosures(src []byte, em *basetypes.NodeEmitter, ctx *
 		}
 		body := pyFuncBody(n, em.Root, src)
 		if body != nil {
-			h.emitPyClosureNodes(n.ID, body, src, em.FilePath, em.Result)
+			h.emitPyClosureNodes(n.ID, body, src, em)
 		}
 	}
 }
@@ -194,7 +194,7 @@ func (h *PyHandler) ProcessFramework(src []byte, em *basetypes.NodeEmitter, ctx 
 
 	// ORM 模型检测：遍历 P0 阶段收集的类定义
 	for _, dc := range hc.classes {
-		h.detectPythonORMModel(dc.classNode, src, em.FilePath, dc.classID, em.Result)
+		h.detectPythonORMModel(dc.classNode, src, em.FilePath, dc.classID, em.Result, em.Context)
 	}
 
 	// PubSub 检测：遍历 P0 阶段收集的调用表达式
@@ -208,6 +208,6 @@ func (h *PyHandler) ProcessFramework(src []byte, em *basetypes.NodeEmitter, ctx 
 		if callerID == "" {
 			continue
 		}
-		h.detectPyPubsubCall(c.expr, c.name, c.src, em.FilePath, c.line, em.Result, callerID, importPaths)
+		h.detectPyPubsubCall(c.expr, c.name, c.src, em, c.line, callerID, importPaths)
 	}
 }

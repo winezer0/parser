@@ -119,7 +119,10 @@ func (h *JavaHandler) isInvokerMethod(name string) bool {
 
 // emitJavaTemporalInvoker 识别通过配置的 invoker 进行的 Temporal 分发
 // 返回 true 表示已发射 stub 边（调用方应跳过通用调用边）
-func (h *JavaHandler) emitJavaTemporalInvoker(c javaDeferredCall, callerID string, tenv typeEnv, valueFields map[string]string, filePath string, src []byte, result *basetypes.ExtractionResult, pc *basetypes.ParserContext) bool {
+func (h *JavaHandler) emitJavaTemporalInvoker(c javaDeferredCall, callerID string, tenv typeEnv, valueFields map[string]string, src []byte, em *basetypes.NodeEmitter) bool {
+	filePath := em.FilePath
+	result := em.Result
+	pc := em.Context
 	if len(h.javaInvokers) == 0 || !c.isSelector || c.callNode == nil {
 		return false
 	}
@@ -172,8 +175,7 @@ func (h *JavaHandler) emitJavaTemporalInvoker(c javaDeferredCall, callerID strin
 		Via:        basetypes.ViaTemporalStub,
 		Meta:       meta,
 	}
-	basetypes.ApplyParserContextToEdge(edge, pc)
-	result.AddEdge(edge)
+	result.AddEdge(em.PrepareEdge(edge))
 	return true
 }
 

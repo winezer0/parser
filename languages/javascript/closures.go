@@ -19,7 +19,9 @@ func walkJSNodes(node *sitter.Node, fn func(*sitter.Node) bool) {
 }
 
 // emitJSClosureNodes 遍历函数体中的 arrow_function 闭包，发射 KindClosure + EdgeMemberOf
-func (h *JSHandler) emitJSClosureNodes(ownerID string, body *sitter.Node, src []byte, filePath string, result *basetypes.ExtractionResult) {
+func (h *JSHandler) emitJSClosureNodes(ownerID string, body *sitter.Node, src []byte, em *basetypes.NodeEmitter) {
+	filePath := em.FilePath
+	result := em.Result
 	if body == nil {
 		return
 	}
@@ -40,7 +42,7 @@ func (h *JSHandler) emitJSClosureNodes(ownerID string, body *sitter.Node, src []
 			Language:  basetypes.LanguageJavaScript,
 			Meta:      map[string]any{basetypes.MetaIsClosure: true},
 		}
-		node.InitID()
+		node = em.PrepareNode(node)
 		closureID := node.ID
 		result.AddNode(node)
 		edge := &basetypes.Edge{
@@ -51,7 +53,7 @@ func (h *JSHandler) emitJSClosureNodes(ownerID string, body *sitter.Node, src []
 			Line:       startLine,
 			Origin:     basetypes.OriginASTResolved,
 		}
-		result.AddEdge(edge)
+		result.AddEdge(em.PrepareEdge(edge))
 		return false
 	})
 }

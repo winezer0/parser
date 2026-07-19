@@ -13,10 +13,6 @@ var (
 	sqlAlchemyFnRe = regexp.MustCompile(`\bfunc\.([A-Za-z_]\w*)\s*\(`)
 )
 
-func SQLCallPlaceholder(fn string) string {
-	return SQLCallPlaceholderWithContext(fn, nil)
-}
-
 // SQLCallPlaceholderWithContext 生成带 ParserContext 的 SQL 函数调用占位节点 ID。
 func SQLCallPlaceholderWithContext(fn string, pc *basetypes.ParserContext) string {
 	return basetypes.ToNodeIDWithContext(
@@ -25,7 +21,15 @@ func SQLCallPlaceholderWithContext(fn string, pc *basetypes.ParserContext) strin
 	)
 }
 
-func EmitSQLCallsiteEdges(src []byte, language string, callerFor func(line int) string, filePath string, result *basetypes.ExtractionResult, pc *basetypes.ParserContext) {
+// EmitSQLCallsiteEdges 发射 SQL 调用点边，目标使用 ParserContext 感知的未解析 ToNode。
+func EmitSQLCallsiteEdges(src []byte, callerFor func(line int) string, em *basetypes.NodeEmitter) {
+	if em == nil || em.Result == nil || callerFor == nil {
+		return
+	}
+	language := em.Language
+	filePath := em.FilePath
+	result := em.Result
+	pc := em.Context
 	type site struct {
 		fn   string
 		line int
@@ -53,7 +57,6 @@ func EmitSQLCallsiteEdges(src []byte, language string, callerFor func(line int) 
 			Via:  SQLCallsiteVia,
 			Meta: map[string]any{basetypes.MetaSQLFunction: s.fn},
 		}
-		basetypes.ApplyParserContextToEdge(edge, pc)
-		result.AddEdge(edge)
+		result.AddEdge(em.PrepareEdge(edge))
 	}
 }

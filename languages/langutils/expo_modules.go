@@ -13,6 +13,7 @@ var (
 	expoFunctionRe = regexp.MustCompile(`\b(Async)?Function\s*\(\s*"([^"]+)"`)
 )
 
+// ExpoExport 描述 Expo Module 暴露的方法。
 type ExpoExport struct {
 	Module string
 	Method string
@@ -20,6 +21,7 @@ type ExpoExport struct {
 	Offset int
 }
 
+// ExtractExpoModules 从 Swift 源码中提取 Expo Module 方法暴露信息。
 func ExtractExpoModules(src []byte) []ExpoExport {
 	s := string(src)
 	if !strings.Contains(s, "ModuleDefinition") {
@@ -55,7 +57,18 @@ func ExtractExpoModules(src []byte) []ExpoExport {
 	return out
 }
 
-func EmitExpoModuleNodes(src []byte, filePath, language, fileID string, result *basetypes.ExtractionResult, seen map[string]bool) {
+// EmitExpoModuleNodes 发射 Expo Module 方法节点和文件定义边。
+func EmitExpoModuleNodes(src []byte, em *basetypes.NodeEmitter, seen map[string]bool) {
+	if em == nil || em.Result == nil {
+		return
+	}
+	if seen == nil {
+		seen = make(map[string]bool)
+	}
+	filePath := em.FilePath
+	language := em.Language
+	fileID := em.FileID
+	result := em.Result
 	for _, ex := range ExtractExpoModules(src) {
 		line := LineAt(src, ex.Offset)
 		dedupKey := filePath + "/" + ex.Module + "/" + ex.Method
@@ -76,7 +89,7 @@ func EmitExpoModuleNodes(src []byte, filePath, language, fileID string, result *
 				basetypes.MetaExpoAsync:  ex.Async,
 			},
 		}
-		node.InitID()
+		node = em.PrepareNode(node)
 		result.AddNode(node)
 		edge := &basetypes.Edge{
 			From:       fileID,
@@ -85,6 +98,6 @@ func EmitExpoModuleNodes(src []byte, filePath, language, fileID string, result *
 			SourceFile: filePath,
 			Line:       line,
 		}
-		result.AddEdge(edge)
+		result.AddEdge(em.PrepareEdge(edge))
 	}
 }

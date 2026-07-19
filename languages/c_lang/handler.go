@@ -74,7 +74,7 @@ func (h *CHandler) ExtractNodes(src []byte, em *basetypes.NodeEmitter, ctx *base
 			structName := m.Captures["struct.name"].Text
 			typeID := h.emitKindType(m, "struct", em)
 			if bodyNode := m.Captures["struct.body"]; bodyNode != nil {
-				h.cWalkStructBody(bodyNode.Node, src, em.FilePath, typeID, structName, em.Seen, em.Result)
+				h.cWalkStructBody(bodyNode.Node, src, typeID, structName, em.Seen, em)
 			}
 		case m.Captures["enum.def"] != nil:
 			h.emitKindType(m, "enum", em)
@@ -126,8 +126,8 @@ func (h *CHandler) ProcessDataflow(src []byte, em *basetypes.NodeEmitter, ctx *b
 		return
 	}
 	h.emitCDataflow(em, src)
-	h.cEmitFieldReads(em.FilePath, em.Result, hc.fieldExprs, hc.funcRanges, hc.tenv)
-	h.cEmitFieldWrites(em.FilePath, em.Result, hc.fieldExprs, hc.funcRanges, hc.tenv)
+	h.cEmitFieldReads(em.FilePath, em.Result, hc.fieldExprs, hc.funcRanges, hc.tenv, em.Context)
+	h.cEmitFieldWrites(em.FilePath, em.Result, hc.fieldExprs, hc.funcRanges, hc.tenv, em.Context)
 }
 
 // emitFunction 发射函数节点
@@ -143,7 +143,7 @@ func (h *CHandler) emitFunction(m prequery.QueryResult, em *basetypes.NodeEmitte
 	em.Result.AddNode(nodeAuto142)
 	em.Result.AddEdge(em.Edge(basetypes.EdgeSpec{From: em.FileID, To: basetypes.ToNode{ID: nodeAuto142.ID, IsResolved: true}, Kind: basetypes.EdgeDefines, Line: def.StartLine + 1}))
 	id := nodeAuto142.ID
-	h.emitCFunctionShapeSubGraph(id, def.Node, src, em.FilePath, def.StartLine+1, em.Result)
+	h.emitCFunctionShapeSubGraph(id, def.Node, src, em, def.StartLine+1)
 }
 
 // emitPrototype 发射函数原型节点
@@ -161,7 +161,7 @@ func (h *CHandler) emitPrototype(m prequery.QueryResult, em *basetypes.NodeEmitt
 	em.Result.AddNode(nodeAuto157)
 	em.Result.AddEdge(em.Edge(basetypes.EdgeSpec{From: em.FileID, To: basetypes.ToNode{ID: nodeAuto157.ID, IsResolved: true}, Kind: basetypes.EdgeDefines, Line: def.StartLine + 1}))
 	id := nodeAuto157.ID
-	h.emitCFunctionShapeSubGraph(id, def.Node, src, em.FilePath, def.StartLine+1, em.Result)
+	h.emitCFunctionShapeSubGraph(id, def.Node, src, em, def.StartLine+1)
 }
 
 // emitKindType 发射类型节点，返回类型节点 ID

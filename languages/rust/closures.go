@@ -24,14 +24,14 @@ func (h *RustHandler) emitRustClosureNodes(ownerID string, body *sitter.Node, sr
 			Language: basetypes.LanguageRust, Meta: map[string]any{basetypes.MetaIsClosure: true},
 			StartCol: 0, EndCol: 0,
 		}
-		node.InitID()
+		node = em.PrepareNode(node)
 		result.AddNode(node)
 		edge := &basetypes.Edge{
 			From: node.ID, To: ownerID,
 			Kind: basetypes.EdgeMemberOf, SourceFile: filePath, Line: startLine,
 			Origin: basetypes.OriginASTResolved,
 		}
-		result.AddEdge(edge)
+		result.AddEdge(em.PrepareEdge(edge))
 		return false
 	})
 }

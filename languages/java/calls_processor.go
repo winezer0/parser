@@ -18,7 +18,7 @@ func (h *JavaHandler) ProcessCalls(src []byte, em *basetypes.NodeEmitter, ctx *b
 		if callerID == "" {
 			continue
 		}
-		if h.emitJavaTemporalInvoker(c, callerID, hc.tenv, hc.valueFields, em.FilePath, src, em.Result, em.Context) {
+		if h.emitJavaTemporalInvoker(c, callerID, hc.tenv, hc.valueFields, src, em) {
 			continue
 		}
 		toNode := basetypes.ToNode{NodeKind: basetypes.KindMethod, Method: c.name, PkgName: "*", Language: basetypes.LanguageJava, IsResolved: false}

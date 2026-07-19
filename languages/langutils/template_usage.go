@@ -19,7 +19,7 @@ var templateBuiltins = map[string]bool{
 	"Fragment": true, "Code": true, "Debug": true, "Comment": true,
 }
 
-func MineTemplateComponentUsages(src []byte, filePath, componentID string, result *basetypes.ExtractionResult) {
+func MineTemplateComponentUsages(src []byte, filePath, componentID string, result *basetypes.ExtractionResult, pc *basetypes.ParserContext) {
 	tmpl := templateScriptStyleRe.ReplaceAllFunc(src, blankPreservingNewlines)
 	for _, idx := range templateTagRe.FindAllSubmatchIndex(tmpl, -1) {
 		raw := string(tmpl[idx[2]:idx[3]])
@@ -32,7 +32,7 @@ func MineTemplateComponentUsages(src []byte, filePath, componentID string, resul
 		}
 		line := 1 + strings.Count(string(tmpl[:idx[0]]), "\n")
 		edge := &basetypes.Edge{
-			From: componentID, To: basetypes.ToNodeIDWithContext(basetypes.ToNode{NodeKind: basetypes.KindFunction, Name: name, IsResolved: false}, nil),
+			From: componentID, To: basetypes.ToNodeIDWithContext(basetypes.ToNode{NodeKind: basetypes.KindFunction, Name: name, IsResolved: false}, pc),
 			Kind: basetypes.EdgeReferences, SourceFile: filePath,
 			Line: line, Origin: basetypes.OriginASTResolved,
 			Meta: map[string]any{basetypes.MetaTemplate: true},

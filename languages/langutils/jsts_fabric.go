@@ -11,7 +11,15 @@ var (
 	fabricEventRe   = regexp.MustCompile(`(?m)^\s*(\w+)\??\s*:\s*(?:Direct|Bubbling)EventHandler\s*<`)
 )
 
-func EmitFabricComponentNodes(src []byte, filePath, language, fileID string, result *basetypes.ExtractionResult) {
+// EmitFabricComponentNodes 发射 React Native Fabric 组件节点和定义边。
+func EmitFabricComponentNodes(src []byte, em *basetypes.NodeEmitter) {
+	if em == nil || em.Result == nil {
+		return
+	}
+	filePath := em.FilePath
+	language := em.Language
+	fileID := em.FileID
+	result := em.Result
 	s := string(src)
 	comp := fabricCodegenRe.FindStringSubmatch(s)
 	if comp == nil {
@@ -35,10 +43,10 @@ func EmitFabricComponentNodes(src []byte, filePath, language, fileID string, res
 	if len(events) > 0 {
 		node.Meta[basetypes.MetaFabricEvents] = events
 	}
-	node.InitID()
+	node = em.PrepareNode(node)
 	result.AddNode(node)
 	edge := &basetypes.Edge{
 		From: fileID, To: node.ID, Kind: basetypes.EdgeDefines, SourceFile: filePath, Line: line,
 	}
-	result.AddEdge(edge)
+	result.AddEdge(em.PrepareEdge(edge))
 }

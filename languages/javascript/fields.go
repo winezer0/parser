@@ -6,7 +6,7 @@ import (
 )
 
 // walkClassBodyForFields 遍历 class_body 节点，发射字段节点和 member_of 边
-func (h *JSHandler) walkClassBodyForFields(bodyNode *sitter.Node, src []byte, filePath string, classID string, className string, pkgName string, result *basetypes.ExtractionResult) {
+func (h *JSHandler) walkClassBodyForFields(bodyNode *sitter.Node, src []byte, classID string, className string, em *basetypes.NodeEmitter) {
 	if bodyNode == nil {
 		return
 	}
@@ -16,13 +16,15 @@ func (h *JSHandler) walkClassBodyForFields(bodyNode *sitter.Node, src []byte, fi
 			continue
 		}
 		if child.Type() == "field_definition" {
-			h.emitFieldDefinition(child, src, filePath, classID, className, pkgName, result)
+			h.emitFieldDefinition(child, src, classID, className, em)
 		}
 	}
 }
 
 // emitFieldDefinition 发射单个字段定义节点和 member_of 边
-func (h *JSHandler) emitFieldDefinition(node *sitter.Node, src []byte, filePath string, classID string, className string, pkgName string, result *basetypes.ExtractionResult) {
+func (h *JSHandler) emitFieldDefinition(node *sitter.Node, src []byte, classID string, className string, em *basetypes.NodeEmitter) {
+	filePath := em.FilePath
+	result := em.Result
 	if node == nil {
 		return
 	}
@@ -39,7 +41,7 @@ func (h *JSHandler) emitFieldDefinition(node *sitter.Node, src []byte, filePath 
 		Kind:      basetypes.KindField,
 		Name:      name,
 		TypeName:  className,
-		PkgName:   pkgName,
+		PkgName:   em.PkgName,
 		FilePath:  filePath,
 		StartLine: int(propNode.StartPoint().Row) + 1,
 		StartCol:  int(propNode.StartPoint().Column),
@@ -48,15 +50,14 @@ func (h *JSHandler) emitFieldDefinition(node *sitter.Node, src []byte, filePath 
 		Language:  basetypes.LanguageJavaScript,
 		Meta:      map[string]any{basetypes.MetaReceiver: className},
 	}
-	fieldNode.InitID()
-	fieldNode.UpdateQualName(name, basetypes.KindField)
+	fieldNode = em.PrepareNode(fieldNode)
 	result.AddNode(fieldNode)
 
-	result.AddEdge(&basetypes.Edge{
+	result.AddEdge(em.PrepareEdge(&basetypes.Edge{
 		From:       fieldNode.ID,
 		To:         classID,
 		Kind:       basetypes.EdgeMemberOf,
 		SourceFile: fieldNode.FilePath,
 		Line:       fieldNode.StartLine,
-	})
+	}))
 }

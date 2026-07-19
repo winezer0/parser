@@ -61,7 +61,7 @@ func (h *RustHandler) emitRustTracingEvents(em *basetypes.NodeEmitter, matches [
 				PkgName:   "log",
 				StartCol:  0, EndCol: 0,
 			}
-			node.InitID()
+			node = em.PrepareNode(node)
 			result.AddNode(node)
 			callerID := findEnclosingRustFunc(funcRanges, m.line)
 			if callerID == "" {
@@ -71,7 +71,7 @@ func (h *RustHandler) emitRustTracingEvents(em *basetypes.NodeEmitter, matches [
 				From: callerID, To: node.ID,
 				Kind: basetypes.EdgeEmits, SourceFile: filePath, Line: m.line,
 			}
-			result.AddEdge(edge)
+			result.AddEdge(em.PrepareEdge(edge))
 		}
 	}
 }
@@ -116,7 +116,7 @@ func (h *RustHandler) emitRustChannelEvents(em *basetypes.NodeEmitter, calls []r
 			PkgName:   "channel",
 			StartCol:  0, EndCol: 0,
 		}
-		node.InitID()
+		node = em.PrepareNode(node)
 		if _, already := h.findNodeByID(result, node.ID); !already {
 			result.AddNode(node)
 		}
@@ -128,7 +128,7 @@ func (h *RustHandler) emitRustChannelEvents(em *basetypes.NodeEmitter, calls []r
 			From: callerID, To: node.ID,
 			Kind: edgeKind, SourceFile: filePath, Line: c.line,
 		}
-		result.AddEdge(edge)
+		result.AddEdge(em.PrepareEdge(edge))
 	}
 }
 

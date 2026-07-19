@@ -118,7 +118,7 @@ func (h *PhpHandler) extractMethod(node *sitter.Node, src []byte, em *basetypes.
 	em.Result.AddNode(em.PrepareNode(methodNode))
 	em.Result.AddEdge(em.Edge(basetypes.EdgeSpec{From: em.FileID, To: basetypes.ToNode{ID: methodNode.ID, IsResolved: true}, Kind: basetypes.EdgeDefines, Line: int(node.StartPoint().Row) + 1}))
 	em.Result.AddEdge(em.Edge(basetypes.EdgeSpec{From: methodNode.ID, To: basetypes.ToNode{ID: ownerID, IsResolved: true}, Kind: basetypes.EdgeMemberOf, Line: int(node.StartPoint().Row) + 1}))
-	h.emitPHPFunctionShapeSubGraph(methodNode.ID, node, src, em.FilePath, int(node.StartPoint().Row)+1, em.Result)
+	h.emitPHPFunctionShapeSubGraph(methodNode.ID, node, src, em, int(node.StartPoint().Row)+1)
 	attrs := collectPHPAttributes(node, src)
 	h.emitPHPAttributeEdges(attrs, methodNode.ID, em.FilePath, em.Result)
 	h.emitPHPAttributeSemanticEdges(attrs, methodNode.ID, em.FilePath, em.Result)

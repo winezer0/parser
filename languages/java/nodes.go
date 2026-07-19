@@ -81,7 +81,7 @@ func (h *JavaHandler) emitClassMethod(m prequery.QueryResult, em *basetypes.Node
 	}
 	h.emitJavaAnnotationEdges(javaCollectAnnotations(def.Node, src), id, em.FilePath, em.Result, annotationSeen)
 	h.emitJavaThrowsEdges(def.Node, src, id, em.FilePath, startLine1, em.Result)
-	h.emitJavaFunctionShape(id, def.Node, src, em.FilePath, startLine1, em.Result)
+	h.emitJavaFunctionShape(id, def.Node, src, em, startLine1)
 }
 
 func (h *JavaHandler) emitInterfaceMethod(m prequery.QueryResult, em *basetypes.NodeEmitter, src []byte, annotationSeen map[string]bool, enclosing interface{}, name string, startLine1 int, ifaceMethods map[string][]string) {
@@ -130,7 +130,7 @@ func (h *JavaHandler) emitInterfaceMethod(m prequery.QueryResult, em *basetypes.
 	em.Result.AddEdge(em.Edge(basetypes.EdgeSpec{From: id, To: basetypes.ToNode{ID: ifaceID, IsResolved: true}, Kind: basetypes.EdgeMemberOf, Line: startLine1}))
 	h.emitJavaAnnotationEdges(javaCollectAnnotations(def.Node, src), id, em.FilePath, em.Result, annotationSeen)
 	h.emitJavaThrowsEdges(def.Node, src, id, em.FilePath, startLine1, em.Result)
-	h.emitJavaFunctionShape(id, def.Node, src, em.FilePath, startLine1, em.Result)
+	h.emitJavaFunctionShape(id, def.Node, src, em, startLine1)
 }
 
 func (h *JavaHandler) emitConstructor(m prequery.QueryResult, em *basetypes.NodeEmitter, src []byte, annotationSeen map[string]bool) {
@@ -176,7 +176,7 @@ func (h *JavaHandler) emitConstructor(m prequery.QueryResult, em *basetypes.Node
 	}
 	h.emitJavaAnnotationEdges(javaCollectAnnotations(def.Node, src), id, em.FilePath, em.Result, annotationSeen)
 	h.emitJavaThrowsEdges(def.Node, src, id, em.FilePath, def.StartLine+1, em.Result)
-	h.emitJavaFunctionShape(id, def.Node, src, em.FilePath, def.StartLine+1, em.Result)
+	h.emitJavaFunctionShape(id, def.Node, src, em, def.StartLine+1)
 }
 
 // emitLocalVariable 发射局部变量声明为 KindVariable 节点

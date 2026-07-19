@@ -19,7 +19,9 @@ func walkJavaNodes(node *sitter.Node, fn func(*sitter.Node) bool) {
 }
 
 // emitJavaClosureNodes 遍历函数体中的 lambda_expression 闭包，发射 KindClosure + EdgeMemberOf
-func (h *JavaHandler) emitJavaClosureNodes(ownerID string, ownerStartLine int, body *sitter.Node, src []byte, filePath string, result *basetypes.ExtractionResult) {
+func (h *JavaHandler) emitJavaClosureNodes(ownerID string, ownerStartLine int, body *sitter.Node, src []byte, em *basetypes.NodeEmitter) {
+	filePath := em.FilePath
+	result := em.Result
 	if body == nil {
 		return
 	}
@@ -39,7 +41,7 @@ func (h *JavaHandler) emitJavaClosureNodes(ownerID string, ownerStartLine int, b
 			Language:  basetypes.LanguageJava,
 			Meta:      map[string]any{basetypes.MetaIsClosure: true},
 		}
-		node.InitID()
+		node = em.PrepareNode(node)
 		closureID := node.ID
 		result.AddNode(node)
 		edge := &basetypes.Edge{
@@ -50,7 +52,7 @@ func (h *JavaHandler) emitJavaClosureNodes(ownerID string, ownerStartLine int, b
 			Line:       startLine,
 			Origin:     basetypes.OriginASTResolved,
 		}
-		result.AddEdge(edge)
+		result.AddEdge(em.PrepareEdge(edge))
 		return false
 	})
 }

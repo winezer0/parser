@@ -10,12 +10,11 @@ import (
 // emitKtorEdges 扫描 Kotlin 源码中的 Ktor 框架语义并发射关联边
 func (h *KtHandler) emitKtorEdges(src []byte, em *basetypes.NodeEmitter) {
 	root := em.Root
-	filePath := em.FilePath
 	result := em.Result
 	funcRanges := buildFuncRanges(result)
 	walkKtorNodes(root, func(node *sitter.Node) bool {
 		if node.Type() == "call_expression" {
-			h.emitKtorRouteCall(node, src, filePath, result, funcRanges)
+			h.emitKtorRouteCall(node, src, em, funcRanges)
 		}
 		return true
 	})
@@ -46,7 +45,9 @@ var ktorHTTPMethods = map[string]string{
 }
 
 // emitKtorRouteCall 检测 Ktor 路由调用并发射边
-func (h *KtHandler) emitKtorRouteCall(node *sitter.Node, src []byte, filePath string, result *basetypes.ExtractionResult, funcRanges []funcRange) {
+func (h *KtHandler) emitKtorRouteCall(node *sitter.Node, src []byte, em *basetypes.NodeEmitter, funcRanges []funcRange) {
+	filePath := em.FilePath
+	result := em.Result
 	if node == nil {
 		return
 	}
@@ -85,10 +86,10 @@ func (h *KtHandler) emitKtorRouteCall(node *sitter.Node, src []byte, filePath st
 	}
 	edge := basetypes.MakeEdgeWithMeta(callerID, toNode, basetypes.EdgeCalls, filePath, line, meta)
 	edge.Via = basetypes.ViaKtorRoute
-	result.AddEdge(edge)
+	result.AddEdge(em.PrepareEdge(edge))
 	// 发射路由事件节点
 	if routePath != "" {
-		emitKotlinRouteEvent(routePath, httpMethod, callerID, line, "ktor", filePath, result)
+		emitKotlinRouteEvent(routePath, httpMethod, callerID, line, "ktor", em)
 	}
 }
 

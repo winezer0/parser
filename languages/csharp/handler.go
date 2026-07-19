@@ -160,13 +160,13 @@ func (h *CSharpHandler) ProcessDataflow(src []byte, em *basetypes.NodeEmitter, c
 	h.emitCSDataflow(em.FilePath, src, em)
 	h.emitCSharpReads(em.FilePath, src, em.Result, hc.tenv, hc.aliases, em)
 	h.emitCSharpWrites(em.FilePath, src, em.Result, hc.tenv, hc.aliases, em)
-	h.emitCSharpEvents(em.FilePath, em.Result, hc.events)
-	h.emitCSharpIndexers(em.FilePath, em.Result, hc.indexers)
+	h.emitCSharpEvents(em, hc.events)
+	h.emitCSharpIndexers(em, hc.indexers)
 }
 
 // ProcessFramework 发射 C# 框架语义边（AspNet/EFCore）
 func (h *CSharpHandler) ProcessFramework(src []byte, em *basetypes.NodeEmitter, ctx *basetypes.HandlerCtx) {
-	h.emitAspNetEdges(em.Root, src, em.FilePath, em.Result)
+	h.emitAspNetEdges(em, src)
 	h.emitEFCoreEdges(em.Root, src, em.FilePath, em.Result)
 }
 

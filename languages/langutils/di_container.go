@@ -51,7 +51,7 @@ func IsSymfonyServicesYAML(root *yaml.Node) bool {
 	return false
 }
 
-func ExtractSymfonyServicesYAML(filePath, fileID string, src []byte, result *basetypes.ExtractionResult) bool {
+func ExtractSymfonyServicesYAML(filePath, fileID string, src []byte, result *basetypes.ExtractionResult, pc *basetypes.ParserContext) bool {
 	dec := yaml.NewDecoder(bytes.NewReader(src))
 	recognised := false
 	for {
@@ -65,12 +65,12 @@ func ExtractSymfonyServicesYAML(filePath, fileID string, src []byte, result *bas
 		}
 		recognised = true
 		services := yamlMappingGet(root, "services")
-		emitSymfonyServiceBindings(filePath, fileID, services, result)
+		emitSymfonyServiceBindings(filePath, fileID, services, result, pc)
 	}
 	return recognised
 }
 
-func emitSymfonyServiceBindings(filePath, fileID string, services *yaml.Node, result *basetypes.ExtractionResult) {
+func emitSymfonyServiceBindings(filePath, fileID string, services *yaml.Node, result *basetypes.ExtractionResult, pc *basetypes.ParserContext) {
 	if services == nil || services.Kind != yaml.MappingNode {
 		return
 	}
@@ -102,7 +102,7 @@ func emitSymfonyServiceBindings(filePath, fileID string, services *yaml.Node, re
 		if serviceID == impl {
 			continue
 		}
-		emitDIProvides(result, fileID, filePath, line, serviceID, impl, "symfony")
+		emitDIProvides(result, fileID, filePath, line, serviceID, impl, "symfony", pc)
 	}
 }
 
@@ -217,7 +217,7 @@ func ParseSpringBeans(src []byte, filePath string) []springBean {
 	return beans
 }
 
-func EmitSpringBeanBindings(filePath, fileID string, beans []springBean, result *basetypes.ExtractionResult) {
+func EmitSpringBeanBindings(filePath, fileID string, beans []springBean, result *basetypes.ExtractionResult, pc *basetypes.ParserContext) {
 	byID := make(map[string]springBean, len(beans))
 	for _, b := range beans {
 		if b.id != "" {
@@ -241,7 +241,7 @@ func EmitSpringBeanBindings(filePath, fileID string, beans []springBean, result 
 		if line <= 0 {
 			line = 1
 		}
-		emitDIProvides(result, fileID, filePath, line, iface, impl, "spring")
+		emitDIProvides(result, fileID, filePath, line, iface, impl, "spring", pc)
 	}
 
 	for _, b := range beans {
@@ -260,7 +260,7 @@ func EmitSpringBeanBindings(filePath, fileID string, beans []springBean, result 
 	}
 }
 
-func emitDIProvides(result *basetypes.ExtractionResult, fileID, filePath string, line int, ifaceFQCN, implFQCN, source string) {
+func emitDIProvides(result *basetypes.ExtractionResult, fileID, filePath string, line int, ifaceFQCN, implFQCN, source string, pc *basetypes.ParserContext) {
 	implShort := DIContainerShortName(implFQCN)
 	if implShort == "" {
 		return
@@ -268,7 +268,7 @@ func emitDIProvides(result *basetypes.ExtractionResult, fileID, filePath string,
 	ifaceShort := DIContainerShortName(ifaceFQCN)
 	edge := &basetypes.Edge{
 		From:       fileID,
-		To:         basetypes.ToNodeIDWithContext(basetypes.ToNode{NodeKind: basetypes.KindFunction, Name: implShort, IsResolved: false}, nil),
+		To:         basetypes.ToNodeIDWithContext(basetypes.ToNode{NodeKind: basetypes.KindFunction, Name: implShort, IsResolved: false}, pc),
 		Kind:       basetypes.EdgeProvides,
 		SourceFile: filePath,
 		Line:       line,

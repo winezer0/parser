@@ -26,9 +26,9 @@ func (h *KtHandler) emitClass(m prequery.QueryResult, em *basetypes.NodeEmitter,
 	em.Result.AddNode(nodeAuto25)
 	em.Result.AddEdge(em.Edge(basetypes.EdgeSpec{From: em.FileID, To: basetypes.ToNode{ID: nodeAuto25.ID, IsResolved: true}, Kind: basetypes.EdgeDefines, Line: def.StartLine + 1}))
 	id := nodeAuto25.ID
-	h.emitKotlinAnnotationEdges(def.Node, em.FilePath, id, src, em.Result, em.Context, annotationSeen)
+	h.emitKotlinAnnotationEdges(def.Node, id, src, em, annotationSeen)
 	h.emitKotlinTypeRelations(def.Node, src, em.FilePath, id, em.Result)
-	h.emitKotlinEnumMembers(def.Node, src, em.FilePath, id, name, em.Result)
+	h.emitKotlinEnumMembers(def.Node, src, id, name, em)
 }
 
 // emitObject 鍙戝皠 object 鑺傜偣銆?
@@ -56,7 +56,7 @@ func (h *KtHandler) emitObject(m prequery.QueryResult, em *basetypes.NodeEmitter
 	em.Result.AddNode(nodeAuto52)
 	em.Result.AddEdge(em.Edge(basetypes.EdgeSpec{From: em.FileID, To: basetypes.ToNode{ID: nodeAuto52.ID, IsResolved: true}, Kind: basetypes.EdgeDefines, Line: def.StartLine + 1}))
 	id := nodeAuto52.ID
-	h.emitKotlinAnnotationEdges(def.Node, em.FilePath, id, src, em.Result, em.Context, annotationSeen)
+	h.emitKotlinAnnotationEdges(def.Node, id, src, em, annotationSeen)
 	if ownerName, ok := meta[basetypes.MetaReceiver].(string); ok && ownerName != "" && owner != nil {
 		ownerID := basetypes.ToNodeIDWithContext(basetypes.ToNode{
 			FilePath:   em.FilePath,
@@ -114,8 +114,8 @@ func (h *KtHandler) emitMethod(m prequery.QueryResult, em *basetypes.NodeEmitter
 	em.Result.AddNode(nodeAuto107)
 	em.Result.AddEdge(em.Edge(basetypes.EdgeSpec{From: em.FileID, To: basetypes.ToNode{ID: nodeAuto107.ID, IsResolved: true}, Kind: basetypes.EdgeDefines, Line: def.StartLine + 1}))
 	id := nodeAuto107.ID
-	h.emitKotlinFunctionShapeSubGraph(id, def.Node, src, em.FilePath, def.StartLine+1, em.Result)
-	h.emitKotlinAnnotationEdges(def.Node, em.FilePath, id, src, em.Result, em.Context, annotationSeen)
+	h.emitKotlinFunctionShapeSubGraph(id, def.Node, src, em, def.StartLine+1)
+	h.emitKotlinAnnotationEdges(def.Node, id, src, em, annotationSeen)
 	ownerKind := basetypes.KindType
 	ownerNode := container
 	if kotlinIsCompanionObject(container, src) {
@@ -165,8 +165,8 @@ func (h *KtHandler) emitFunction(m prequery.QueryResult, em *basetypes.NodeEmitt
 	em.Result.AddNode(nodeAuto155)
 	em.Result.AddEdge(em.Edge(basetypes.EdgeSpec{From: em.FileID, To: basetypes.ToNode{ID: nodeAuto155.ID, IsResolved: true}, Kind: basetypes.EdgeDefines, Line: def.StartLine + 1}))
 	id := nodeAuto155.ID
-	h.emitKotlinFunctionShapeSubGraph(id, def.Node, src, em.FilePath, def.StartLine+1, em.Result)
-	h.emitKotlinAnnotationEdges(def.Node, em.FilePath, id, src, em.Result, em.Context, annotationSeen)
+	h.emitKotlinFunctionShapeSubGraph(id, def.Node, src, em, def.StartLine+1)
+	h.emitKotlinAnnotationEdges(def.Node, id, src, em, annotationSeen)
 }
 
 // emitProperty 鍙戝皠灞炴€ц妭鐐广€?

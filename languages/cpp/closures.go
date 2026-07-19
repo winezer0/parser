@@ -33,7 +33,9 @@ func cppFuncBody(n *basetypes.Node, root *sitter.Node, src []byte) *sitter.Node 
 // emitCppClosureNodes 閬嶅巻鍑芥暟浣撲腑鐨?lambda_expression锛屼负姣忎釜闂寘鍙戝皠锛?
 //   - KindClosure 鑺傜偣
 //   - EdgeMemberOf 鎸囧悜澶栭儴鍑芥暟
-func (h *CppHandler) emitCppClosureNodes(ownerID string, body *sitter.Node, src []byte, filePath string, result *basetypes.ExtractionResult) {
+func (h *CppHandler) emitCppClosureNodes(ownerID string, body *sitter.Node, src []byte, em *basetypes.NodeEmitter) {
+	filePath := em.FilePath
+	result := em.Result
 	if body == nil {
 		return
 	}
@@ -53,7 +55,7 @@ func (h *CppHandler) emitCppClosureNodes(ownerID string, body *sitter.Node, src 
 			StartCol:  0,
 			EndCol:    0,
 		}
-		node.InitID()
+		node = em.PrepareNode(node)
 		result.AddNode(node)
 		edge := &basetypes.Edge{
 			From:       node.ID,
@@ -63,7 +65,7 @@ func (h *CppHandler) emitCppClosureNodes(ownerID string, body *sitter.Node, src 
 			Line:       startLine,
 			Origin:     basetypes.OriginASTResolved,
 		}
-		result.AddEdge(edge)
+		result.AddEdge(em.PrepareEdge(edge))
 		return false
 	})
 }

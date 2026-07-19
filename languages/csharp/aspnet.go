@@ -17,7 +17,9 @@ var aspnetRouteAttrs = map[string]string{
 	"HttpOptions": "OPTIONS",
 }
 
-func (h *CSharpHandler) emitAspNetEdges(root *sitter.Node, src []byte, filePath string, result *basetypes.ExtractionResult) {
+func (h *CSharpHandler) emitAspNetEdges(em *basetypes.NodeEmitter, src []byte) {
+	root := em.Root
+	result := em.Result
 	hasAspNet := false
 
 	inspectCSharpNode(root, src, func(n *sitter.Node, _ []byte) {
@@ -42,15 +44,15 @@ func (h *CSharpHandler) emitAspNetEdges(root *sitter.Node, src []byte, filePath 
 			}
 			switch parent.Type() {
 			case "class_declaration":
-				h.emitAspNetControllerAttr(n, parent, src, filePath, result)
+				h.emitAspNetControllerAttr(n, parent, src, result)
 			case "method_declaration":
-				h.emitAspNetActionAttr(n, parent, src, filePath, result, funcRanges)
+				h.emitAspNetActionAttr(n, parent, src, em, funcRanges)
 			}
 		}
 	})
 }
 
-func (h *CSharpHandler) emitAspNetControllerAttr(attrList *sitter.Node, classNode *sitter.Node, src []byte, filePath string, result *basetypes.ExtractionResult) {
+func (h *CSharpHandler) emitAspNetControllerAttr(attrList *sitter.Node, classNode *sitter.Node, src []byte, result *basetypes.ExtractionResult) {
 	className := extractCSharpClassName(classNode, src)
 	if className == "" {
 		return
@@ -84,7 +86,9 @@ func (h *CSharpHandler) emitAspNetControllerAttr(attrList *sitter.Node, classNod
 	}
 }
 
-func (h *CSharpHandler) emitAspNetActionAttr(attrList *sitter.Node, methodNode *sitter.Node, src []byte, filePath string, result *basetypes.ExtractionResult, funcRanges []funcRange) {
+func (h *CSharpHandler) emitAspNetActionAttr(attrList *sitter.Node, methodNode *sitter.Node, src []byte, em *basetypes.NodeEmitter, funcRanges []funcRange) {
+	filePath := em.FilePath
+	result := em.Result
 	methodName := extractCSharpMethodName(methodNode, src)
 	if methodName == "" {
 		return
@@ -141,16 +145,18 @@ func (h *CSharpHandler) emitAspNetActionAttr(attrList *sitter.Node, methodNode *
 		toNode := basetypes.ToNode{Name: methodName, Language: basetypes.LanguageCSharp, NodeKind: basetypes.KindMethod, IsResolved: false}
 		edge := basetypes.MakeEdgeWithMeta(callerID, toNode, basetypes.EdgeCalls, filePath, line, meta)
 		edge.Via = basetypes.ViaAspnetAction
-		result.AddEdge(edge)
+		result.AddEdge(em.PrepareEdge(edge))
 		// 发射路由事件节点
 		if routePath != "" {
-			emitCSharpRouteEvent(canonical, httpMethod, contractID, callerID, line, "aspnet", filePath, result)
+			emitCSharpRouteEvent(canonical, httpMethod, contractID, callerID, line, "aspnet", em)
 		}
 	}
 }
 
 // emitCSharpRouteEvent 发射 C# ASP.NET 路由事件 KindEvent 节点
-func emitCSharpRouteEvent(path, method, contractID, callerID string, line int, framework, filePath string, result *basetypes.ExtractionResult) {
+func emitCSharpRouteEvent(path, method, contractID, callerID string, line int, framework string, em *basetypes.NodeEmitter) {
+	filePath := em.FilePath
+	result := em.Result
 	node := &basetypes.Node{
 		Kind:      basetypes.KindEvent,
 		Name:      path,
@@ -166,12 +172,12 @@ func emitCSharpRouteEvent(path, method, contractID, callerID string, line int, f
 			basetypes.MetaContractID: contractID,
 		},
 	}
-	node.InitID()
+	node = em.PrepareNode(node)
 	result.AddNode(node)
-	result.AddEdge(&basetypes.Edge{
+	result.AddEdge(em.PrepareEdge(&basetypes.Edge{
 		From: callerID, To: node.ID, Kind: basetypes.EdgeEmits,
 		SourceFile: filePath, Line: line, Origin: basetypes.OriginASTInferred,
-	})
+	}))
 }
 
 func extractCSharpAttrName(a *sitter.Node, src []byte) string {

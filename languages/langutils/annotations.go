@@ -13,10 +13,6 @@ const annotationArgsMaxLen = 200
 
 // AnnotationNodeID 返回规范的合成注解节点 ID
 // 对于（语言, 名称）对，相同的 ID 在每个应用注解的位置都会被重用
-func AnnotationNodeID(lang, name string) string {
-	return AnnotationNodeIDWithContext(lang, name, nil)
-}
-
 // AnnotationNodeIDWithContext 返回带 ParserContext 的规范注解节点 ID。
 func AnnotationNodeIDWithContext(lang, name string, pc *basetypes.ParserContext) string {
 	return basetypes.ToNodeIDWithContext(
@@ -30,15 +26,20 @@ func AnnotationNodeIDWithContext(lang, name string, pc *basetypes.ParserContext)
 // args 是原始的内括号文本（例如 @Get("/users/:id") 的 "/users/:id"）——当注解无参数时传入 ""
 // seen 在当前提取传递中对合成节点创建进行去重
 func EmitAnnotationEdge(
-	fromID, lang, name, args, filePath string,
+	fromID, lang, name, args string,
 	line int,
-	result *basetypes.ExtractionResult,
-	pc *basetypes.ParserContext,
+	em *basetypes.NodeEmitter,
 	seen map[string]bool,
 ) {
-	if name == "" || fromID == "" {
+	if name == "" || fromID == "" || em == nil || em.Result == nil {
 		return
 	}
+	if seen == nil {
+		seen = make(map[string]bool)
+	}
+	filePath := em.FilePath
+	result := em.Result
+	pc := em.Context
 	annoID := AnnotationNodeIDWithContext(lang, name, pc)
 	if !seen[annoID] {
 		seen[annoID] = true
@@ -55,7 +56,7 @@ func EmitAnnotationEdge(
 				basetypes.MetaSynthetic: true,
 			},
 		}
-		basetypes.ApplyParserContextToNode(node, pc)
+		node = em.PrepareNode(node)
 		result.AddNode(node)
 	}
 	edge := &basetypes.Edge{
@@ -69,8 +70,7 @@ func EmitAnnotationEdge(
 	if trimmed := truncateAnnotationArgs(args); trimmed != "" {
 		edge.Meta = map[string]any{basetypes.MetaArgs: trimmed}
 	}
-	basetypes.ApplyParserContextToEdge(edge, pc)
-	result.AddEdge(edge)
+	result.AddEdge(em.PrepareEdge(edge))
 }
 
 // truncateAnnotationArgs 去除空白并限制参数文本长度

@@ -85,7 +85,7 @@ func TestExtractSymfonyServicesYAML_Basic(t *testing.T) {
 		Name: "services.yaml", FilePath: "services.yaml",
 	}
 	result.AddNode(node)
-	ExtractSymfonyServicesYAML("services.yaml", "services.yaml", src, result)
+	ExtractSymfonyServicesYAML("services.yaml", "services.yaml", src, result, nil)
 
 	var found bool
 	for _, e := range result.Edges {
@@ -113,7 +113,7 @@ func TestExtractSymfonyServicesYAML_Alias(t *testing.T) {
 		Name: "services.yaml", FilePath: "services.yaml",
 	}
 	result.AddNode(node)
-	ExtractSymfonyServicesYAML("services.yaml", "services.yaml", src, result)
+	ExtractSymfonyServicesYAML("services.yaml", "services.yaml", src, result, nil)
 
 	var found bool
 	for _, e := range result.Edges {
@@ -178,7 +178,7 @@ func TestParseSpringBeans_RefBased(t *testing.T) {
 	}
 	result.AddNode(node)
 	beans := ParseSpringBeans(src, "context.xml")
-	EmitSpringBeanBindings("context.xml", "context.xml", beans, result)
+	EmitSpringBeanBindings("context.xml", "context.xml", beans, result, nil)
 
 	var refFound bool
 	for _, e := range result.Edges {
@@ -199,7 +199,7 @@ func TestDIContainer_NonBoundService(t *testing.T) {
     App\ConcreteImpl: ~
 `)
 	result := &basetypes.ExtractionResult{}
-	ExtractSymfonyServicesYAML("services.yaml", "services.yaml", src, result)
+	ExtractSymfonyServicesYAML("services.yaml", "services.yaml", src, result, nil)
 
 	for _, e := range result.Edges {
 		if e.Kind == basetypes.EdgeProvides {

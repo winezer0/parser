@@ -71,9 +71,8 @@ func extractSuperclassName(child *sitter.Node, src []byte) string {
 }
 
 func (h *PyHandler) emitPyAnnotationEdges(
-	defNode *sitter.Node, fromID, filePath string, line int,
-	src []byte, result *basetypes.ExtractionResult,
-	pc *basetypes.ParserContext,
+	defNode *sitter.Node, fromID string, line int,
+	src []byte, em *basetypes.NodeEmitter,
 	seen map[string]bool,
 ) {
 	decorators := pyCollectDecorators(defNode)
@@ -84,7 +83,7 @@ func (h *PyHandler) emitPyAnnotationEdges(
 		}
 		langutils.EmitAnnotationEdge(
 			fromID, basetypes.LanguagePython, name, args,
-			filePath, line, result, pc, seen,
+			line, em, seen,
 		)
 	}
 }

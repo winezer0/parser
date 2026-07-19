@@ -6,7 +6,9 @@ import (
 )
 
 // emitPyClosureNodes 遍历函数体检测 lambda 和内部函数定义为闭包节点
-func (h *PyHandler) emitPyClosureNodes(ownerID string, body *sitter.Node, src []byte, filePath string, result *basetypes.ExtractionResult) {
+func (h *PyHandler) emitPyClosureNodes(ownerID string, body *sitter.Node, src []byte, em *basetypes.NodeEmitter) {
+	filePath := em.FilePath
+	result := em.Result
 	if body == nil {
 		return
 	}
@@ -24,7 +26,7 @@ func (h *PyHandler) emitPyClosureNodes(ownerID string, body *sitter.Node, src []
 			Language:  basetypes.LanguagePython,
 			Meta:      map[string]any{basetypes.MetaIsClosure: true},
 		}
-		node.InitID()
+		node = em.PrepareNode(node)
 		closureID := node.ID
 		result.AddNode(node)
 		edge := &basetypes.Edge{
@@ -35,7 +37,7 @@ func (h *PyHandler) emitPyClosureNodes(ownerID string, body *sitter.Node, src []
 			Line:       startLine,
 			Origin:     basetypes.OriginASTResolved,
 		}
-		result.AddEdge(edge)
+		result.AddEdge(em.PrepareEdge(edge))
 		h.emitPyClosureCaptures(closureID, n, src, filePath, startLine, result)
 		// 不进入嵌套函数子节点，避免重复检测
 		return n.Type() == "lambda"

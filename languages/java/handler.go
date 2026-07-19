@@ -78,8 +78,8 @@ func (h *JavaHandler) ExtractNodes(src []byte, em *basetypes.NodeEmitter, ctx *b
 	}
 	// 后处理：从已发射的字段节点聚合 Shape 到类型节点
 	h.buildJavaShapes(em)
-	langutils.CaptureValueRefCandidates(em.Result, em.Root, em.FilePath, src)
-	langutils.CaptureFnValueCandidates(em.Result, em.Root, em.FilePath, src)
+	langutils.CaptureValueRefCandidates(em.Result, em.Root, em.FilePath, src, em.Context)
+	langutils.CaptureFnValueCandidates(em.Result, em.Root, em.FilePath, src, em.Context)
 
 	ctx.Set(javaCtxKey, &javaHandlerContext{
 		calls:         st.calls,
@@ -339,7 +339,7 @@ func (h *JavaHandler) ProcessDataflow(src []byte, em *basetypes.NodeEmitter, ctx
 
 // ProcessFramework 发射 Spring 配置读取检测边
 func (h *JavaHandler) ProcessFramework(src []byte, em *basetypes.NodeEmitter, ctx *basetypes.HandlerCtx) {
-	h.mineSpringConfigReads(src, em.Result)
+	h.mineSpringConfigReads(src, em)
 }
 
 // ProcessClosures 遍历函数/方法体发射闭包捕获节点与边
@@ -353,7 +353,7 @@ func (h *JavaHandler) ProcessClosures(src []byte, em *basetypes.NodeEmitter, ctx
 		}
 		body := javaFuncBody(n, em.Root, src)
 		if body != nil {
-			h.emitJavaClosureNodes(n.ID, n.StartLine, body, src, em.FilePath, em.Result)
+			h.emitJavaClosureNodes(n.ID, n.StartLine, body, src, em)
 		}
 	}
 }

@@ -134,7 +134,7 @@ func resolvedLocalBindingID(node *basetypes.Node, parsed basetypes.ToNode) strin
 	tn.WorkspaceID = nonEmpty(node.WorkspaceID, tn.WorkspaceID)
 	tn.ProjectID = nonEmpty(node.ProjectID, tn.ProjectID)
 	tn.ArgCount = node.ArgCount
-	return basetypes.ToNodeIDWithContext(tn, nil)
+	return tn.ToNodeID()
 }
 
 func isCurrentFileLocalBinding(node *basetypes.Node, filePath string) bool {

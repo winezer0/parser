@@ -235,8 +235,7 @@ func addParserOwnedFieldNode(em *basetypes.NodeEmitter, name, receiver string, l
 			basetypes.MetaSource:       basetypes.SourceLocal,
 		},
 	}
-	basetypes.ApplyParserContextToNode(node, em.Context)
-	node.UpdateQualName(name, basetypes.KindField)
+	node = em.PrepareNode(node)
 	em.Result.AddNode(node)
 	return id
 }

@@ -9,7 +9,6 @@ import (
 
 // emitAxumEdges 扫描 Rust 源码中的 Axum 框架语义
 func (h *RustHandler) emitAxumEdges(src []byte, em *basetypes.NodeEmitter) {
-	filePath := em.FilePath
 	result := em.Result
 	funcRanges := h.buildRustFuncRanges(result)
 	hasAxumImport := false
@@ -29,14 +28,16 @@ func (h *RustHandler) emitAxumEdges(src []byte, em *basetypes.NodeEmitter) {
 	}
 	walkRustNodes(em.Root, func(n *sitter.Node) bool {
 		if n.Type() == "call_expression" {
-			h.emitAxumRouteEdge(n, src, filePath, result, funcRanges)
+			h.emitAxumRouteEdge(n, src, em, funcRanges)
 		}
 		return true
 	})
 }
 
 // emitAxumRouteEdge 检测 `.route("/path", get(handler))` 调用
-func (h *RustHandler) emitAxumRouteEdge(node *sitter.Node, src []byte, filePath string, result *basetypes.ExtractionResult, funcRanges []rustFuncRange) {
+func (h *RustHandler) emitAxumRouteEdge(node *sitter.Node, src []byte, em *basetypes.NodeEmitter, funcRanges []rustFuncRange) {
+	filePath := em.FilePath
+	result := em.Result
 	methodName := ""
 	if function := node.ChildByFieldName("function"); function != nil {
 		methodName = function.Content(src)
@@ -77,13 +78,15 @@ func (h *RustHandler) emitAxumRouteEdge(node *sitter.Node, src []byte, filePath 
 	edge := basetypes.MakeEdge(callerID, toNode, basetypes.EdgeCalls, filePath, line)
 	edge.Via = basetypes.ViaAxumRoute
 	edge.Meta = meta
-	result.AddEdge(edge)
+	result.AddEdge(em.PrepareEdge(edge))
 	// 发射路由事件节点
-	emitRustRouteEvent(canonical, "ANY", contractID, callerID, line, "axum", filePath, result)
+	emitRustRouteEvent(canonical, "ANY", contractID, callerID, line, "axum", em)
 }
 
 // emitRustRouteEvent 发射 Rust 路由事件 KindEvent 节点
-func emitRustRouteEvent(path, method, contractID, callerID string, line int, framework, filePath string, result *basetypes.ExtractionResult) {
+func emitRustRouteEvent(path, method, contractID, callerID string, line int, framework string, em *basetypes.NodeEmitter) {
+	filePath := em.FilePath
+	result := em.Result
 	routeNode := &basetypes.Node{
 		Kind:      basetypes.KindEvent,
 		Name:      path,
@@ -99,12 +102,12 @@ func emitRustRouteEvent(path, method, contractID, callerID string, line int, fra
 			basetypes.MetaContractID: contractID,
 		},
 	}
-	routeNode.InitID()
+	routeNode = em.PrepareNode(routeNode)
 	result.AddNode(routeNode)
-	result.AddEdge(&basetypes.Edge{
+	result.AddEdge(em.PrepareEdge(&basetypes.Edge{
 		From: callerID, To: routeNode.ID, Kind: basetypes.EdgeEmits,
 		SourceFile: filePath, Line: line, Origin: basetypes.OriginASTInferred,
-	})
+	}))
 }
 
 // extractRustStringArg 提取 Rust 字符串字面量参数

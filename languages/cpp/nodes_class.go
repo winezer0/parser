@@ -37,11 +37,11 @@ func (h *CppHandler) emitClass(m prequery.QueryResult, em *basetypes.NodeEmitter
 		From: em.FileID, To: classID, Kind: basetypes.EdgeDefines, SourceFile: em.FilePath, Line: def.StartLine + 1,
 	}
 	em.Result.AddEdge(em.PrepareEdge(edge))
-	h.emitCppTemplateParams(def.Node, classID, src, em.FilePath, em.Result)
-	h.extractCppInheritance(def.Node, src, em.FilePath, classID, em.Result)
-	h.walkClassBody(def.Node, src, em.FilePath, em.FileID, className, classID, em.Seen, em.Result)
+	h.emitCppTemplateParams(def.Node, classID, src, em.FilePath, em.Result, em.Context)
+	h.extractCppInheritance(def.Node, src, em.FilePath, classID, em.Result, em.Context)
+	h.walkClassBody(def.Node, src, em.FilePath, em.FileID, className, classID, em.Seen, em.Result, em.Context)
 }
-func (h *CppHandler) walkClassBody(classNode *sitter.Node, src []byte, filePath string, fileID string, className, classID string, seen map[string]bool, result *basetypes.ExtractionResult) {
+func (h *CppHandler) walkClassBody(classNode *sitter.Node, src []byte, filePath string, fileID string, className, classID string, seen map[string]bool, result *basetypes.ExtractionResult, pc *basetypes.ParserContext) {
 	var body *sitter.Node
 	for i := 0; i < int(classNode.NamedChildCount()); i++ {
 		child := classNode.NamedChild(i)
@@ -54,21 +54,21 @@ func (h *CppHandler) walkClassBody(classNode *sitter.Node, src []byte, filePath 
 		return
 	}
 	h.walkNodeForFields(body, src, filePath, classID, className, seen, result)
-	h.walkNodeForMethods(body, src, filePath, fileID, className, classID, seen, result)
+	h.walkNodeForMethods(body, src, filePath, fileID, className, classID, seen, result, pc)
 }
-func (h *CppHandler) walkNodeForMethods(node *sitter.Node, src []byte, filePath string, fileID string, className, classID string, seen map[string]bool, result *basetypes.ExtractionResult) {
+func (h *CppHandler) walkNodeForMethods(node *sitter.Node, src []byte, filePath string, fileID string, className, classID string, seen map[string]bool, result *basetypes.ExtractionResult, pc *basetypes.ParserContext) {
 	if node == nil {
 		return
 	}
 	if node.Type() == "function_definition" {
-		h.addMethodFromNode(node, src, filePath, fileID, className, classID, seen, result)
+		h.addMethodFromNode(node, src, filePath, fileID, className, classID, seen, result, pc)
 		return
 	}
 	for i := 0; i < int(node.NamedChildCount()); i++ {
-		h.walkNodeForMethods(node.NamedChild(i), src, filePath, fileID, className, classID, seen, result)
+		h.walkNodeForMethods(node.NamedChild(i), src, filePath, fileID, className, classID, seen, result, pc)
 	}
 }
-func (h *CppHandler) addMethodFromNode(funcNode *sitter.Node, src []byte, filePath string, fileID string, className, classID string, seen map[string]bool, result *basetypes.ExtractionResult) {
+func (h *CppHandler) addMethodFromNode(funcNode *sitter.Node, src []byte, filePath string, fileID string, className, classID string, seen map[string]bool, result *basetypes.ExtractionResult, pc *basetypes.ParserContext) {
 	methodName := extractFuncName(funcNode, src)
 	if methodName == "" {
 		return
@@ -92,7 +92,7 @@ func (h *CppHandler) addMethodFromNode(funcNode *sitter.Node, src []byte, filePa
 	if isCppStaticMethod(funcNode) {
 		meta[basetypes.MetaIsStatic] = true
 	}
-	h.emitCppTemplateParams(funcNode, id, src, filePath, result)
+	h.emitCppTemplateParams(funcNode, id, src, filePath, result, pc)
 	stampCppFunctionShape(funcNode, src, meta)
 	ns := id
 	node := &basetypes.Node{
@@ -158,7 +158,7 @@ func (h *CppHandler) emitClassMethod(m prequery.QueryResult, em *basetypes.NodeE
 		From: ns, To: typeID, Kind: basetypes.EdgeMemberOf, SourceFile: em.FilePath, Line: def.StartLine + 1,
 	}
 	em.Result.AddEdge(em.PrepareEdge(edge))
-	h.emitCppFunctionShapeSubGraph(id, def.Node, src, em.FilePath, def.StartLine+1, em.Result)
+	h.emitCppFunctionShapeSubGraph(id, def.Node, src, em.FilePath, def.StartLine+1, em.Result, em.Context)
 }
 func (h *CppHandler) isCppClassMethod(m prequery.QueryResult, src []byte) bool {
 	def := m.Captures["func.def"]
@@ -167,7 +167,7 @@ func (h *CppHandler) isCppClassMethod(m prequery.QueryResult, src []byte) bool {
 	}
 	return def.Node.Parent() != nil && def.Node.Parent().Type() == "field_declaration_list"
 }
-func (h *CppHandler) extractCppInheritance(classNode *sitter.Node, src []byte, filePath, classID string, result *basetypes.ExtractionResult) {
+func (h *CppHandler) extractCppInheritance(classNode *sitter.Node, src []byte, filePath, classID string, result *basetypes.ExtractionResult, pc *basetypes.ParserContext) {
 	if classNode == nil {
 		return
 	}
@@ -182,7 +182,7 @@ func (h *CppHandler) extractCppInheritance(classNode *sitter.Node, src []byte, f
 						continue
 					}
 					edge := &basetypes.Edge{
-						From: classID, To: basetypes.ToNodeIDWithContext(basetypes.ToNode{NodeKind: basetypes.KindFunction, Name: parentName, IsResolved: false}, nil),
+						From: classID, To: basetypes.ToNodeIDWithContext(basetypes.ToNode{NodeKind: basetypes.KindFunction, Name: parentName, IsResolved: false}, pc),
 						Kind: basetypes.EdgeExtends, SourceFile: filePath, Line: int(classNode.StartPoint().Row) + 1,
 					}
 					result.AddEdge(edge)

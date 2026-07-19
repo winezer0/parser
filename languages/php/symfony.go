@@ -141,9 +141,7 @@ func (h *PhpHandler) buildSymfonyRouteNode(route phpSymfonyRoute, filePath strin
 		EndLine:   route.line,
 		Meta:      meta,
 	}
-	basetypes.ApplyParserContextToNode(node, em.Context)
-	em.PrepareNode(node)
-	return node
+	return em.PrepareNode(node)
 }
 
 // phpSymfonyRouteCallEdge 构造 Symfony Route handler 调用边
