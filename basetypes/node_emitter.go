@@ -118,15 +118,6 @@ func (e *NodeEmitter) NewMemberOfEdge(memberID, typeID string, line int) *Edge {
 	return edge
 }
 
-// NewCallResolved 创建已解析 calls 边但不写入结果集。
-// 参数 callerID/calleeID 为调用方和被调方 ID；返回已补齐上下文的边。
-func (e *NodeEmitter) NewCallResolved(callerID, calleeID string, line int, argCount *int) *Edge {
-	toNode := ToNode{ID: calleeID, IsResolved: true, ArgCount: argCount}
-	edge := MakeEdge(callerID, toNode, EdgeCalls, e.FilePath, line)
-	ApplyParserContextToEdge(edge, e.Context)
-	return edge
-}
-
 // NewCallUnresolved 创建未解析 calls 边但不写入结果集。
 // 参数 callerID 为调用方 ID，toNode 为未解析目标；返回已补齐上下文的边。
 func (e *NodeEmitter) NewCallUnresolved(callerID string, toNode ToNode, line int) *Edge {
