@@ -37,7 +37,7 @@ func (h *JavaHandler) emitClassMethod(m prequery.QueryResult, em *basetypes.Node
 	}
 	meta := map[string]any{
 		basetypes.MetaReceiver:   className,
-		"scope_class":            className,
+		basetypes.MetaScopeClass: className,
 		basetypes.MetaVisibility: extractJavaVisibility(def.Node, src),
 	}
 	if rt := javaReturnTypeRaw(def.Node, src); rt != "" {
@@ -96,11 +96,11 @@ func (h *JavaHandler) emitInterfaceMethod(m prequery.QueryResult, em *basetypes.
 		return
 	}
 	meta := map[string]any{
-		basetypes.MetaReceiver:   ifaceName,
-		"scope_iface":            ifaceName,
-		basetypes.MetaVisibility: "public",
-		"is_abstract":            true,
-		"is_interface":           true,
+		basetypes.MetaReceiver:    ifaceName,
+		basetypes.MetaScopeIface:  ifaceName,
+		basetypes.MetaVisibility:  "public",
+		basetypes.MetaIsAbstract:  true,
+		basetypes.MetaIsInterface: true,
 	}
 	if rt := javaReturnTypeRaw(def.Node, src); rt != "" {
 		meta[basetypes.MetaReturnType] = rt

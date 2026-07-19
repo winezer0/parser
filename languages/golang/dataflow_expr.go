@@ -61,7 +61,7 @@ func (w *goFlowWalker) handleCall(n *sitter.Node, lhsLocals []string) {
 			edge := basetypes.MakeEdge(calleeText, toNode, basetypes.EdgeReturnsTo, w.filePath, line)
 			edge.Origin = basetypes.OriginASTInferred
 			meta := map[string]any{
-				"returns_to_call": true, "call_line": line,
+				basetypes.MetaReturnsToCall: true, basetypes.MetaCallLine: line,
 				basetypes.MetaReturnPosition: i, basetypes.MetaCalleeTarget: calleeText,
 			}
 			// 附加语义分类标签

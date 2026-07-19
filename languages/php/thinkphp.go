@@ -104,7 +104,7 @@ func (h *PhpHandler) thinkphpEmitRouteEdges(node *sitter.Node, args *sitter.Node
 			meta := map[string]any{
 				basetypes.MetaRouteMethod: method,
 				basetypes.MetaRoutePath:   phpExtractRoutePath(args, src),
-				"controller":              controller,
+				basetypes.MetaController:  controller,
 			}
 			edge := basetypes.MakeEdgeWithMeta(callerID, actionNode, basetypes.EdgeCalls, filePath, line, meta)
 			edge.Via = basetypes.ViaThinkPHPRoute
@@ -117,8 +117,8 @@ func (h *PhpHandler) thinkphpEmitRouteEdges(node *sitter.Node, args *sitter.Node
 		meta := map[string]any{
 			basetypes.MetaRouteMethod: method,
 			basetypes.MetaRoutePath:   routePath,
-			"controller":              controller,
-			"action":                  action,
+			basetypes.MetaController:  controller,
+			basetypes.MetaAction:      action,
 		}
 		edge := basetypes.MakeEdgeWithMeta(callerID, toNode, basetypes.EdgeCalls, filePath, line, meta)
 		edge.Via = basetypes.ViaThinkPHPRoute

@@ -144,9 +144,9 @@ func (h *JavaHandler) emitJavaTemporalInvoker(c javaDeferredCall, callerID strin
 	}
 
 	meta := map[string]any{
-		basetypes.MetaTemporalKind: kind,
-		basetypes.MetaTemporalName: name,
-		"cross_language":           true,
+		basetypes.MetaTemporalKind:  kind,
+		basetypes.MetaTemporalName:  name,
+		basetypes.MetaCrossLanguage: true,
 	}
 	switch source {
 	case "const_ref":

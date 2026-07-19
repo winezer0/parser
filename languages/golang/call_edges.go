@@ -242,9 +242,9 @@ func buildGoTemporalWrapperEdge(c goDeferredCall, ctx goAdvancedCallCtx) *basety
 	// 包装器边：使用参数名作为 temporal_name_param
 	wrapperTarget := basetypes.ToNodeIDWithContext(basetypes.ToNode{NodeKind: basetypes.KindFunction, Name: c.tempName, QualName: "temporal::" + c.tempKind, IsResolved: false}, ctx.em.Context)
 	wrapperMeta := map[string]any{
-		basetypes.MetaTemporalKind: c.tempKind,
-		basetypes.MetaTemporalName: c.tempName,
-		"temporal_name_param":      c.tempName,
+		basetypes.MetaTemporalKind:      c.tempKind,
+		basetypes.MetaTemporalName:      c.tempName,
+		basetypes.MetaTemporalNameParam: c.tempName,
 	}
 	if c.tempLocal {
 		wrapperMeta[basetypes.MetaTemporalLocal] = true

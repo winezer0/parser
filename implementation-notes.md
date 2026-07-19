@@ -624,3 +624,11 @@ Go 参数节点原先使用函数声明行号创建，并未写入参数 identif
 - Adjusted TypeScript ORM helper signature to take NodeEmitter and prepare emitted table nodes/edges through the emitter.
 - Updated langutils tests to construct NodeEmitter explicitly and compare context-aware placeholder IDs where needed.
 - Verification: parser go test ./... -count=1 passed; codeindex go test ./contracts4/... ./indexer3 -count=1 passed; git diff --check passed.
+
+## 2026-07-20 Parser convergence follow-up
+
+- Cleared remaining production file-size violations by moving Rust import emission to languages/rust/imports.go and Java anonymous class emission to languages/java/nodes_anonymous.go.
+- Added TypeScript interface heritage semantic assertion covering same-file resolved interface extends edges.
+- Constantized remaining production meta magic keys by adding parser extra meta constants and replacing raw keys in C#, Go, Java, Kotlin, PHP, and Python parser paths.
+- Clarified parser-owned endpoint materializer boundary: only parser-provable builtin/std/constant endpoints are materialized; cross-file or dynamic unresolved endpoints remain resolver-owned. Added a boundary regression test for this behavior.
+- Verification: parser go test ./... -count=1 passed; codeindex go test ./contracts4/... ./indexer3 -count=1 passed; git diff --check passed; scans report zero >400 production files, zero >100 production functions, zero raw node token IDs, zero ToNodeIDWithContext nil calls, and zero production meta magic string keys.

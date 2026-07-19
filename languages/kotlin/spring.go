@@ -125,7 +125,7 @@ func (h *KtHandler) emitSpringRouteEdge(ann *sitter.Node, annName string, src []
 	meta := map[string]any{
 		basetypes.MetaHTTPMethod: httpMethod,
 		basetypes.MetaRoutePath:  routePath,
-		"mapping":                mapping,
+		basetypes.MetaMapping:    mapping,
 		basetypes.MetaHandler:    methodName,
 	}
 	toNode := basetypes.ToNode{Name: methodName, Language: basetypes.LanguageKotlin, NodeKind: basetypes.KindMethod, IsResolved: false}
@@ -242,8 +242,8 @@ func (h *KtHandler) emitSpringInjectEdge(ann *sitter.Node, src []byte, em *baset
 		return
 	}
 	meta := map[string]any{
-		basetypes.MetaDIToken: fieldName,
-		"injection":           "field",
+		basetypes.MetaDIToken:   fieldName,
+		basetypes.MetaInjection: "field",
 	}
 	toNode := basetypes.ToNode{Name: fieldName, Language: basetypes.LanguageKotlin, NodeKind: basetypes.KindField, IsResolved: false}
 	edge := basetypes.MakeEdgeWithMeta(callerID, toNode, basetypes.EdgeConsumes, filePath, line, meta)

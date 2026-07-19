@@ -127,7 +127,7 @@ func (h *CSharpHandler) emitAspNetActionAttr(attrList *sitter.Node, methodNode *
 		meta := map[string]any{
 			basetypes.MetaHTTPMethod: httpMethod,
 			basetypes.MetaHandler:    methodName,
-			"controller":             className,
+			basetypes.MetaController: className,
 		}
 		var canonical string
 		var contractID string

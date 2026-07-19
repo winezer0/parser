@@ -129,7 +129,7 @@ func (h *PhpHandler) phpEmitRouteEdges(node *sitter.Node, args *sitter.Node, src
 			meta := map[string]any{
 				basetypes.MetaRouteMethod: method,
 				basetypes.MetaRoutePath:   routePath,
-				"controller":              controller,
+				basetypes.MetaController:  controller,
 			}
 			edge := basetypes.MakeEdgeWithMeta(callerID, actionNode, basetypes.EdgeCalls, filePath, line, meta)
 			edge.Via = basetypes.ViaLaravelRoute
@@ -148,8 +148,8 @@ func (h *PhpHandler) phpEmitRouteEdges(node *sitter.Node, args *sitter.Node, src
 		meta := map[string]any{
 			basetypes.MetaRouteMethod: routeMethod,
 			basetypes.MetaRoutePath:   routePath,
-			"controller":              controller,
-			"action":                  action,
+			basetypes.MetaController:  controller,
+			basetypes.MetaAction:      action,
 		}
 		edge := basetypes.MakeEdgeWithMeta(callerID, toNode, basetypes.EdgeCalls, filePath, line, meta)
 		edge.Via = basetypes.ViaLaravelRoute

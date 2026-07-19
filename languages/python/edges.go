@@ -53,9 +53,9 @@ func (h *PyHandler) resolveDynamicCall(
 	edge.Source = basetypes.SourceUnknown
 	edge.Origin = basetypes.OriginASTInferred
 	edge.Meta = map[string]any{
-		"dyn_shape":    "subscript",
-		"dyn_key":      c.key,
-		"dyn_receiver": c.receiver,
+		basetypes.MetaDynShape:    "subscript",
+		basetypes.MetaDynKey:      c.key,
+		basetypes.MetaDynReceiver: c.receiver,
 	}
 	result.AddEdge(edge)
 }
