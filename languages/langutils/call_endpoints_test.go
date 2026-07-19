@@ -103,6 +103,42 @@ func TestResolveFileCallableEndpointsRewritesCallResultSource(t *testing.T) {
 	}
 }
 
+func TestResolveFileCallableEndpointsRewritesCallTargetFromSameLineResult(t *testing.T) {
+	const filePath = "app.kt"
+	methodID := callableMethodID(filePath, "App", "create", 6)
+	localID := callableLocalID(filePath, "app", 10)
+	result := &basetypes.ExtractionResult{}
+	em := &basetypes.NodeEmitter{FilePath: filePath, Language: basetypes.LanguageKotlin, Result: result}
+	result.AddNode(callableMethodNode(methodID, filePath, "App", "create", 6))
+	result.AddNode(callableLocalNode(localID, filePath, "app", 10))
+	result.AddEdge(&basetypes.Edge{
+		From:       methodID,
+		To:         localID,
+		Kind:       basetypes.EdgeReturnsTo,
+		SourceFile: filePath,
+		Line:       10,
+	})
+	callEdge := &basetypes.Edge{
+		From: callableFunctionID(filePath, "main", 9),
+		To: basetypes.ToNode{
+			NodeKind: basetypes.KindMethod,
+			TypeName: "*",
+			Method:   "create",
+			Language: basetypes.LanguageKotlin,
+		}.ToNodeID(),
+		Kind:       basetypes.EdgeCalls,
+		SourceFile: filePath,
+		Line:       10,
+	}
+	result.AddEdge(callEdge)
+
+	ResolveFileCallableEndpoints(em)
+
+	if callEdge.To != methodID {
+		t.Fatalf("expected call target endpoint from same-line result source, got %s", callEdge.To)
+	}
+}
+
 func callableMethodID(filePath, receiver, method string, line int) string {
 	return basetypes.ToNode{
 		NodeKind:   basetypes.KindMethod,

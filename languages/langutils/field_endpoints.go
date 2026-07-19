@@ -207,7 +207,7 @@ func parserOwnedFieldReceiver(edge *basetypes.Edge, tn basetypes.ToNode) string 
 }
 
 func addParserOwnedFieldNode(em *basetypes.NodeEmitter, name, receiver string, line int) string {
-	id := basetypes.ToNode{
+	toNode := basetypes.ToNode{
 		NodeKind:   basetypes.KindField,
 		Name:       name,
 		FilePath:   em.FilePath,
@@ -216,7 +216,9 @@ func addParserOwnedFieldNode(em *basetypes.NodeEmitter, name, receiver string, l
 		TypeName:   receiver,
 		Language:   em.Language,
 		IsResolved: true,
-	}.ToNodeID()
+	}
+	basetypes.ApplyParserContextToToNode(&toNode, em.Context)
+	id := toNode.ToNodeID()
 	if em.HasNode(id) {
 		return id
 	}
@@ -234,6 +236,7 @@ func addParserOwnedFieldNode(em *basetypes.NodeEmitter, name, receiver string, l
 			basetypes.MetaSource:       basetypes.SourceLocal,
 		},
 	}
+	basetypes.ApplyParserContextToNode(node, em.Context)
 	node.UpdateQualName(name, basetypes.KindField)
 	em.Result.AddNode(node)
 	return id

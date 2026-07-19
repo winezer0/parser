@@ -141,6 +141,7 @@ func (h *JSHandler) emitImport(m prequery.QueryResult, em *basetypes.NodeEmitter
 	path := strings.Trim(pathCap.Text, "\"'`")
 	line := pathCap.StartLine + 1
 	importSource := jsImportSource(path)
+	path, importSource = em.ApplyImportContext(path, importSource)
 	bindings := jsImportBindings(m.Captures["import.def"].Node, src)
 	primaryAlias := ""
 	if len(bindings) > 0 {
@@ -177,6 +178,7 @@ func (h *JSHandler) emitImport(m prequery.QueryResult, em *basetypes.NodeEmitter
 	em.AddEdge(em.FileID, basetypes.ToNode{ID: importNodeID, IsResolved: true}, basetypes.EdgeContains, line)
 	moduleImportToNode := basetypes.ToNode{NodeKind: basetypes.KindImport, PkgName: path, Name: path, ImportType: basetypes.ImportTypeModule, Language: basetypes.LanguageJavaScript, IsResolved: false}
 	edge := basetypes.MakeEdge(em.FileID, moduleImportToNode, basetypes.EdgeImports, em.FilePath, line)
+	edge.Source = importSource
 	em.AddEdgeObj(edge)
 	for _, binding := range bindings {
 		if binding.Alias == "" {
@@ -198,6 +200,7 @@ func (h *JSHandler) emitDynamicImport(m prequery.QueryResult, em *basetypes.Node
 	path := strings.Trim(pathCap.Text, "\"'`")
 	line := pathCap.StartLine + 1
 	importSource := jsImportSource(path)
+	path, importSource = em.ApplyImportContext(path, importSource)
 	importNodeID := basetypes.ToNode{
 		FilePath:   em.FilePath,
 		Name:       path,
@@ -231,6 +234,7 @@ func (h *JSHandler) emitReExport(m prequery.QueryResult, em *basetypes.NodeEmitt
 	path := strings.Trim(pathCap.Text, "\"'`")
 	line := pathCap.StartLine + 1
 	importSource := jsImportSource(path)
+	path, importSource = em.ApplyImportContext(path, importSource)
 	reexportNodeID := basetypes.ToNode{
 		FilePath:   em.FilePath,
 		Name:       path,
@@ -266,6 +270,7 @@ func (h *JSHandler) emitRequire(m prequery.QueryResult, em *basetypes.NodeEmitte
 	path := strings.Trim(reqCap.Text, "\"'`")
 	line := reqCap.StartLine + 1
 	importSource := jsImportSource(path)
+	path, importSource = em.ApplyImportContext(path, importSource)
 	alias := jsRequireAlias(m.Captures["req.def"].Node, src)
 	meta := basetypes.ApplyImportSourceMeta(map[string]any{basetypes.MetaPath: path}, importSource)
 	if alias != "" {

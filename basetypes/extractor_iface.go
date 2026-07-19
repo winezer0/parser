@@ -10,6 +10,19 @@ type Extractor interface {
 	Extract(filePath string, src []byte) (*ExtractionResult, error)
 }
 
+// ContextExtractor 是支持 parser 上下文输入的可选提取器接口。
+//
+// 入参说明：
+//   - filePath 是当前文件路径。
+//   - src 是当前文件源码。
+//   - pc 是只读 parser 上下文，可为 nil。
+//
+// 返回值说明：返回单文件提取结果或解析错误。
+type ContextExtractor interface {
+	Extractor
+	ExtractWithContext(filePath string, src []byte, pc *ParserContext) (*ExtractionResult, error)
+}
+
 // ConstValue 单个常量的持久化字面量数据：包含常量节点ID、所属文件路径（用于按文件维度清理数据）
 // 以及常量的原始字面值文本。
 type ConstValue struct {
@@ -29,6 +42,9 @@ type ExtractionResult struct {
 	Nodes []*Node         // 解析得到的图节点集合
 	Edges []*Edge         // 节点之间的关联边集合
 	Tree  ParseTreeHandle // 关联的语法解析树句柄（可选，接口类型，具体实现由 pipeline 包提供）
+	// Context 是 parser 只读上下文的结果级兜底入口。
+	// 该字段不序列化，只用于 AddNode/AddEdge 自动补充上下文字段与元数据。
+	Context *ParserContext `json:"-"`
 
 	// ConstValues 用于存放所有常量节点（KindConstant）的字面量值，
 	// 仅收录右侧为字符串、数字字面量的常量。索引器会将这些数据持久化到
@@ -42,6 +58,7 @@ func (r *ExtractionResult) AddNode(n *Node) {
 	if n == nil {
 		return
 	}
+	ApplyParserContextToNode(n, r.Context)
 	r.Nodes = append(r.Nodes, n)
 }
 
@@ -50,6 +67,7 @@ func (r *ExtractionResult) AddEdge(e *Edge) {
 	if e == nil {
 		return
 	}
+	ApplyParserContextToEdge(e, r.Context)
 	NormalizeEdge(e)
 	key := StableEdgeSignature(e)
 	for _, existing := range r.Edges {

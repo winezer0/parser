@@ -10,13 +10,15 @@ import (
 func (m *parserOwnedNodeMaterializer) builtinTypeNodeID(tn basetypes.ToNode) string {
 	lang := nonEmptyString(tn.Language, m.em.Language)
 	name := builtinTypeName(lang, tn)
-	id := basetypes.ToNode{
+	toNode := basetypes.ToNode{
 		NodeKind:   basetypes.KindType,
 		Name:       name,
 		PkgName:    basetypes.SourceStd,
 		Language:   lang,
 		IsResolved: true,
-	}.ToNodeID()
+	}
+	basetypes.ApplyParserContextToToNode(&toNode, m.em.Context)
+	id := toNode.ToNodeID()
 	if !m.seen[id] {
 		m.addBuiltinTypeNode(id, name, lang)
 	}
@@ -35,6 +37,7 @@ func (m *parserOwnedNodeMaterializer) addBuiltinTypeNode(id, name, lang string) 
 			basetypes.MetaResolverScope: basetypes.ResolverScopeBuiltin,
 		},
 	}
+	basetypes.ApplyParserContextToNode(node, m.em.Context)
 	node.UpdateQualName(name, basetypes.KindType)
 	m.em.Result.AddNode(node)
 	m.seen[id] = true
@@ -43,13 +46,15 @@ func (m *parserOwnedNodeMaterializer) addBuiltinTypeNode(id, name, lang string) 
 func (m *parserOwnedNodeMaterializer) builtinFunctionNodeID(tn basetypes.ToNode) string {
 	lang := nonEmptyString(tn.Language, m.em.Language)
 	name := builtinFunctionName(nonEmptyString(tn.Method, tn.Name))
-	id := basetypes.ToNode{
+	toNode := basetypes.ToNode{
 		NodeKind:   basetypes.KindFunction,
 		Name:       name,
 		PkgName:    basetypes.SourceStd,
 		Language:   lang,
 		IsResolved: true,
-	}.ToNodeID()
+	}
+	basetypes.ApplyParserContextToToNode(&toNode, m.em.Context)
+	id := toNode.ToNodeID()
 	if !m.seen[id] {
 		m.addBuiltinFunctionNode(id, name, lang)
 	}
@@ -68,6 +73,7 @@ func (m *parserOwnedNodeMaterializer) addBuiltinFunctionNode(id, name, lang stri
 			basetypes.MetaResolverScope: basetypes.ResolverScopeBuiltin,
 		},
 	}
+	basetypes.ApplyParserContextToNode(node, m.em.Context)
 	node.UpdateQualName(name, basetypes.KindFunction)
 	m.em.Result.AddNode(node)
 	m.seen[id] = true

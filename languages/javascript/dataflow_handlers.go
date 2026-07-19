@@ -1,6 +1,8 @@
-﻿package javascript
+package javascript
 
 import (
+	"strings"
+
 	"github.com/winezer0/parser/basetypes"
 	sitter "github.com/winezer0/parser/tsitter"
 )
@@ -28,10 +30,50 @@ func (w *jsFlowWalker) handleVariableDeclaration(node *sitter.Node) {
 			}
 			w.emitReturnsToExpr(valueNode, localID, line)
 			w.scope.bindings[name] = []string{localID}
+			if typeName := w.constructorTypeName(valueNode); typeName != "" {
+				w.scope.types[name] = typeName
+				w.emitLocalTypedAs(localID, typeName, line)
+			}
 			continue
 		}
 		w.bindPatternValue(nameNode, valueNode)
 	}
+}
+
+func (w *jsFlowWalker) constructorTypeName(node *sitter.Node) string {
+	if node == nil || node.Type() != "new_expression" {
+		return ""
+	}
+	constructor := node.ChildByFieldName("constructor")
+	if constructor == nil {
+		return ""
+	}
+	return strings.TrimSpace(constructor.Content(w.src))
+}
+
+func (w *jsFlowWalker) emitLocalTypedAs(localID, typeName string, line int) {
+	if localID == "" || typeName == "" {
+		return
+	}
+	if !w.hasCurrentFileType(typeName) {
+		return
+	}
+	toNode := basetypes.ToNode{
+		NodeKind: basetypes.KindType,
+		Name:     typeName,
+		Language: basetypes.LanguageJavaScript,
+	}
+	edge := basetypes.MakeEdge(localID, toNode, basetypes.EdgeTypedAs, w.filePath, line)
+	w.em.AddEdgeObj(edge)
+}
+
+func (w *jsFlowWalker) hasCurrentFileType(typeName string) bool {
+	for _, node := range w.em.Result.Nodes {
+		if node.Kind == basetypes.KindType && node.Name == typeName && node.FilePath == w.filePath {
+			return true
+		}
+	}
+	return false
 }
 
 func (w *jsFlowWalker) handleAssignment(node *sitter.Node) {

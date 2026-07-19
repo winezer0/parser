@@ -169,3 +169,51 @@ func TestJSDataflow_MemberReadFromExplicitField(t *testing.T) {
 		t.Fatal("expected EdgeReads to value field")
 	}
 }
+
+func TestJSDataflow_ConstructorTypeFeedsCallableResolution(t *testing.T) {
+	src := []byte(`class ServiceConfig {
+    getHost() {
+        return "localhost";
+    }
+}
+function useConfig() {
+    const cfg = new ServiceConfig();
+    const h = cfg.getHost();
+    return h;
+}`)
+	extractor := NewJavaScriptExtractor()
+	result, err := extractor.Extract("test.js", src)
+	if err != nil {
+		t.Fatal(err)
+	}
+	cfg := jsFindNode(result, basetypes.KindLocal, "cfg")
+	hostMethod := jsFindNode(result, basetypes.KindMethod, "getHost")
+	serviceType := jsFindNode(result, basetypes.KindType, "ServiceConfig")
+	if cfg == nil || hostMethod == nil || serviceType == nil {
+		t.Fatal("expected cfg local, getHost method and ServiceConfig type")
+	}
+	var hasTypedAs, hasResolvedReturn bool
+	for _, edge := range result.Edges {
+		if edge.Kind == basetypes.EdgeTypedAs && edge.From == cfg.ID && edge.To == serviceType.ID {
+			hasTypedAs = true
+		}
+		if edge.Kind == basetypes.EdgeReturnsTo && edge.From == hostMethod.ID {
+			hasResolvedReturn = true
+		}
+	}
+	if !hasTypedAs {
+		t.Fatal("expected cfg typed_as ServiceConfig")
+	}
+	if !hasResolvedReturn {
+		t.Fatal("expected cfg.getHost returns_to from resolved method")
+	}
+}
+
+func jsFindNode(result *basetypes.ExtractionResult, kind basetypes.NodeKind, name string) *basetypes.Node {
+	for _, node := range result.Nodes {
+		if node.Kind == kind && node.Name == name {
+			return node
+		}
+	}
+	return nil
+}

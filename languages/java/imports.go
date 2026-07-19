@@ -1,0 +1,54 @@
+package java
+
+import (
+	"strings"
+
+	"github.com/winezer0/parser/basetypes"
+	"github.com/winezer0/parser/prequery"
+)
+
+func (h *JavaHandler) emitImport(m prequery.QueryResult, em *basetypes.NodeEmitter) {
+	pathCap := m.Captures["import.path"]
+	if pathCap == nil {
+		return
+	}
+	importPath := strings.ReplaceAll(pathCap.Text, ".", "/")
+	line := pathCap.StartLine + 1
+	importSource := javaImportSource(pathCap.Text)
+	importPath, importSource = em.ApplyImportContext(importPath, importSource)
+	importID := basetypes.ToNode{
+		FilePath:   em.FilePath,
+		Name:       importPath,
+		NodeKind:   basetypes.KindImport,
+		StartLine:  line,
+		StartCol:   0,
+		PkgName:    em.PkgName,
+		TypeName:   "",
+		ArgCount:   nil,
+		IsResolved: true,
+	}.ToNodeID()
+
+	node := &basetypes.Node{
+		ID: importID, Kind: basetypes.KindImport, Name: importPath,
+		FilePath: em.FilePath, StartLine: line, EndLine: line, Language: basetypes.LanguageJava,
+		Meta: basetypes.ApplyImportSourceMeta(map[string]any{basetypes.MetaPath: importPath}, importSource),
+	}
+	em.AddNodeObj(node)
+
+	toNode1 := basetypes.ToNode{ID: importID, IsResolved: true}
+	edge := basetypes.MakeEdge(em.FileID, toNode1, basetypes.EdgeContains, em.FilePath, line)
+	em.AddEdgeObj(edge)
+
+	toNode := basetypes.ToNode{NodeKind: basetypes.KindImport, PkgName: importPath, Name: "", ImportType: basetypes.ImportTypePackage, IsResolved: true}
+	toNode.PkgName = importPath
+	edgeImport := basetypes.MakeEdge(em.FileID, toNode, basetypes.EdgeImports, em.FilePath, line)
+	edgeImport.Source = importSource
+	em.AddEdgeObj(edgeImport)
+}
+
+func javaImportSource(path string) string {
+	if strings.HasPrefix(path, "java.") || strings.HasPrefix(path, "javax.") {
+		return basetypes.SourceStd
+	}
+	return basetypes.SourceImport
+}

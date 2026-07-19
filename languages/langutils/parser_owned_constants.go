@@ -14,7 +14,7 @@ func (m *parserOwnedNodeMaterializer) constantNodeID(edge *basetypes.Edge, tn ba
 	if id := m.created[key]; id != "" {
 		return id
 	}
-	id := basetypes.ToNode{
+	toNode := basetypes.ToNode{
 		NodeKind:   basetypes.KindConstant,
 		Name:       tn.Name,
 		FilePath:   m.em.FilePath,
@@ -23,7 +23,9 @@ func (m *parserOwnedNodeMaterializer) constantNodeID(edge *basetypes.Edge, tn ba
 		PkgName:    basetypes.SourceInline,
 		Language:   lang,
 		IsResolved: true,
-	}.ToNodeID()
+	}
+	basetypes.ApplyParserContextToToNode(&toNode, m.em.Context)
+	id := toNode.ToNodeID()
 	m.created[key] = id
 	if !m.seen[id] {
 		m.addConstantNode(id, tn.Name, line, col, lang)
@@ -46,6 +48,7 @@ func (m *parserOwnedNodeMaterializer) addConstantNode(id, name string, line, col
 			basetypes.MetaValue:  name,
 		},
 	}
+	basetypes.ApplyParserContextToNode(node, m.em.Context)
 	node.UpdateQualName(name, basetypes.KindConstant)
 	m.em.Result.AddNode(node)
 	m.seen[id] = true

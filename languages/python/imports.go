@@ -1,7 +1,6 @@
 package python
 
 import (
-	"path/filepath"
 	"strings"
 
 	"github.com/winezer0/parser/basetypes"
@@ -18,11 +17,12 @@ func (h *PyHandler) emitImport(
 		return
 	}
 	line := int(stmt.StartPoint().Row) + 1
+	importSource := pyImportSource(name)
+	name, importSource = em.ApplyImportContext(name, importSource)
 	displayName := name
 	if i := strings.LastIndex(name, "."); i >= 0 {
 		displayName = name[i+1:]
 	}
-	importSource := pyImportSource(name)
 	meta := basetypes.ApplyImportSourceMeta(map[string]any{
 		basetypes.MetaPath: name,
 	}, importSource)
@@ -120,6 +120,7 @@ func (h *PyHandler) emitImportFrom(
 	}
 	line := int(moduleCap.StartPoint().Row) + 1
 	importSource := pyImportSource(module)
+	module, importSource = em.ApplyImportContext(module, importSource)
 	meta := basetypes.ApplyImportSourceMeta(map[string]any{
 		basetypes.MetaPath: module,
 	}, importSource)
@@ -229,183 +230,6 @@ func _pyImportFromWalkChildren(
 			}
 		}
 	}
-}
-
-func (h *PyHandler) emitImportFromRelative(
-	stmt *sitter.Node, relNode *sitter.Node, src []byte,
-	em *basetypes.NodeEmitter,
-	imports map[string]string,
-) {
-	if relNode == nil {
-		return
-	}
-	dots := 0
-	modPath := ""
-	for i := 0; i < int(relNode.NamedChildCount()); i++ {
-		child := relNode.NamedChild(i)
-		if child == nil {
-			continue
-		}
-		switch child.Type() {
-		case "import_prefix":
-			dots += strings.Count(child.Content(src), ".")
-		case "dotted_name":
-			modPath = child.Content(src)
-		}
-	}
-	if dots == 0 {
-		for i := 0; i < int(relNode.ChildCount()); i++ {
-			child := relNode.Child(i)
-			if child != nil && child.Type() == "." {
-				dots++
-			}
-		}
-	}
-	if dots == 0 {
-		return
-	}
-	stem := pyResolveRelativeStem(em.FilePath, dots, modPath)
-	if stem == "" {
-		return
-	}
-	line := int(relNode.StartPoint().Row) + 1
-	relPath := relNode.Content(src)
-	moduleSeen := false
-	emittedSub := map[string]bool{}
-	emitImportEdge := func(toNode basetypes.ToNode, alias, source string) {
-		edge := &basetypes.Edge{
-			From:       em.FileID,
-			To:         toNode.ToNodeID(),
-			Kind:       basetypes.EdgeImports,
-			Source:     source,
-			SourceFile: em.FilePath,
-			Line:       line,
-			Alias:      alias,
-		}
-		em.AddEdgeObj(edge)
-	}
-	emitSubmodule := func(name, alias string) {
-		if modPath != "" || name == "" {
-			return
-		}
-		subStem := stem + "/" + name
-		if emittedSub[subStem] {
-			return
-		}
-		emittedSub[subStem] = true
-		meta := basetypes.ApplyImportSourceMeta(map[string]any{
-			basetypes.MetaPath: name,
-		}, basetypes.SourceLocal)
-		if alias != "" {
-			meta[basetypes.MetaAlias] = alias
-		}
-		node := &basetypes.Node{
-			Kind:      basetypes.KindImport,
-			Name:      name,
-			FilePath:  em.FilePath,
-			StartLine: line,
-			EndLine:   line,
-			Language:  basetypes.LanguagePython,
-			Meta:      meta,
-		}
-		node.InitID()
-		em.AddNodeObj(node)
-		edge := &basetypes.Edge{
-			From: em.FileID, To: node.ID, Kind: basetypes.EdgeContains,
-			SourceFile: em.FilePath, Line: line,
-		}
-		em.AddEdgeObj(edge)
-		toNode := basetypes.ToNode{NodeKind: basetypes.KindImport, PkgName: subStem, Name: name, ImportType: basetypes.ImportTypeModule, IsResolved: true}
-		toNode.Language = basetypes.LanguagePython
-		toNode.Alias = alias
-		emitImportEdge(toNode, alias, basetypes.SourceLocal)
-	}
-	if modPath != "" {
-		node := &basetypes.Node{
-			Kind:      basetypes.KindImport,
-			Name:      relPath,
-			FilePath:  em.FilePath,
-			StartLine: line,
-			EndLine:   line,
-			Language:  basetypes.LanguagePython,
-			Meta:      basetypes.ApplyImportSourceMeta(map[string]any{basetypes.MetaPath: relPath}, basetypes.SourceLocal),
-		}
-		node.InitID()
-		em.AddNodeObj(node)
-		edge := &basetypes.Edge{
-			From: em.FileID, To: node.ID, Kind: basetypes.EdgeContains,
-			SourceFile: em.FilePath, Line: line,
-		}
-		em.AddEdgeObj(edge)
-		toNode := basetypes.ToNode{NodeKind: basetypes.KindImport, PkgName: stem, Name: "", ImportType: basetypes.ImportTypeModule, IsResolved: true}
-		toNode.Language = basetypes.LanguagePython
-		emitImportEdge(toNode, "", basetypes.SourceLocal)
-	}
-	for i := 0; i < int(stmt.NamedChildCount()); i++ {
-		child := stmt.NamedChild(i)
-		if child == nil {
-			continue
-		}
-		switch child.Type() {
-		case "relative_import":
-			moduleSeen = true
-			continue
-		case "dotted_name":
-			if !moduleSeen {
-				moduleSeen = true
-				continue
-			}
-			name := child.Content(src)
-			if modPath != "" {
-				imports[name] = stem
-			} else if name != "" {
-				imports[name] = stem + "/" + name
-				emitSubmodule(name, "")
-			}
-		case "aliased_import":
-			nameNode := child.ChildByFieldName("name")
-			aliasNode := child.ChildByFieldName("alias")
-			if nameNode != nil && aliasNode != nil {
-				name := nameNode.Content(src)
-				alias := aliasNode.Content(src)
-				if name != "" && alias != "" {
-					if modPath != "" {
-						imports[alias] = stem + "/" + name
-					} else {
-						imports[alias] = stem + "/" + name
-						emitSubmodule(name, alias)
-					}
-				}
-			}
-		}
-	}
-}
-
-func pyResolveRelativeStem(filePath string, dots int, modPath string) string {
-	dir := filepath.Dir(filepath.ToSlash(filePath))
-	if dir == "." {
-		dir = ""
-	}
-	var parts []string
-	if dir != "" {
-		parts = strings.Split(dir, "/")
-	}
-	for i := 1; i < dots; i++ {
-		if len(parts) == 0 {
-			return ""
-		}
-		parts = parts[:len(parts)-1]
-	}
-	stem := strings.Join(parts, "/")
-	if modPath != "" {
-		modPath = strings.ReplaceAll(modPath, ".", "/")
-		if stem == "" {
-			stem = modPath
-		} else {
-			stem = stem + "/" + modPath
-		}
-	}
-	return stem
 }
 
 func pyImportSource(path string) string {

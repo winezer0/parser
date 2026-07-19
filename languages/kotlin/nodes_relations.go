@@ -1,0 +1,86 @@
+package kotlin
+
+import (
+	"strings"
+
+	"github.com/winezer0/parser/basetypes"
+	sitter "github.com/winezer0/parser/tsitter"
+)
+
+// emitKotlinTypeRelations 发射 Kotlin 类型的 extends/implements 关系边。
+func (h *KtHandler) emitKotlinTypeRelations(node *sitter.Node, src []byte, filePath string, fromID string, result *basetypes.ExtractionResult) {
+	if node == nil {
+		return
+	}
+	for index := 0; index < int(node.ChildCount()); index++ {
+		child := node.Child(index)
+		if child == nil || child.Type() != "delegation_specifier" {
+			continue
+		}
+		typeName, isConstructor := kotlinDelegationType(child, src)
+		if typeName == "" {
+			continue
+		}
+		kind := basetypes.EdgeImplements
+		if isConstructor {
+			kind = basetypes.EdgeExtends
+		}
+		toNode := basetypes.ToNode{Name: typeName, Language: basetypes.LanguageKotlin, NodeKind: basetypes.KindType, IsResolved: false}
+		result.AddEdge(basetypes.MakeEdge(fromID, toNode, kind, filePath, int(child.StartPoint().Row)+1))
+	}
+}
+
+func kotlinDelegationType(node *sitter.Node, src []byte) (string, bool) {
+	if node == nil {
+		return "", false
+	}
+	text := strings.TrimSpace(node.Content(src))
+	if text == "" {
+		return "", false
+	}
+	isConstructor := strings.Contains(text, "(")
+	if idx := strings.Index(text, "<"); idx >= 0 {
+		text = text[:idx]
+	}
+	if idx := strings.Index(text, "("); idx >= 0 {
+		text = text[:idx]
+	}
+	text = strings.TrimSpace(text)
+	if idx := strings.LastIndex(text, "."); idx >= 0 {
+		text = text[idx+1:]
+	}
+	return text, isConstructor
+}
+
+func (h *KtHandler) emitKotlinEnumMembers(node *sitter.Node, src []byte, filePath string, ownerID string, ownerName string, result *basetypes.ExtractionResult) {
+	enumBody := kotlinFindChild(node, "enum_class_body")
+	if enumBody == nil {
+		return
+	}
+	for index := 0; index < int(enumBody.ChildCount()); index++ {
+		entry := enumBody.Child(index)
+		if entry == nil || entry.Type() != "enum_entry" {
+			continue
+		}
+		entryName := kotlinContainerName(entry, src)
+		if entryName == "" {
+			continue
+		}
+		enumMemberNode := &basetypes.Node{
+			Kind:      basetypes.KindEnumMember,
+			Name:      entryName,
+			FilePath:  filePath,
+			StartLine: int(entry.StartPoint().Row) + 1,
+			StartCol:  int(entry.StartPoint().Column),
+			EndLine:   int(entry.EndPoint().Row) + 1,
+			EndCol:    int(entry.EndPoint().Column),
+			Language:  basetypes.LanguageKotlin,
+			Meta:      map[string]any{basetypes.MetaReceiver: ownerName},
+		}
+		enumMemberNode.InitID()
+		result.AddNode(enumMemberNode)
+		toNode := basetypes.ToNode{ID: ownerID, IsResolved: true}
+		edge := basetypes.MakeEdge(enumMemberNode.ID, toNode, basetypes.EdgeMemberOf, filePath, int(entry.StartPoint().Row)+1)
+		result.AddEdge(edge)
+	}
+}

@@ -1,4 +1,4 @@
-﻿package langutils
+package langutils
 
 import (
 	"github.com/winezer0/parser/basetypes"
@@ -30,6 +30,7 @@ func EmitGenericParams(ownerID string, typeParamsNode *sitter.Node, src []byte, 
 		}
 		tn := basetypes.ToNode{NodeKind: basetypes.KindGenericParam, FilePath: em.FilePath, TypeName: "", Name: name, IsResolved: true}
 		tn.StartLine = line
+		basetypes.ApplyParserContextToToNode(&tn, em.Context)
 		paramID := tn.ToNodeID()
 
 		// Try to extract constraint type name
@@ -40,11 +41,13 @@ func EmitGenericParams(ownerID string, typeParamsNode *sitter.Node, src []byte, 
 			FilePath: em.FilePath, StartLine: line, EndLine: line,
 			Language: em.Language,
 		}
+		basetypes.ApplyParserContextToNode(paramNode, em.Context)
 		em.Result.AddNode(paramNode)
 		node := &basetypes.Edge{
 			From: paramID, To: ownerID,
 			Kind: basetypes.EdgeMemberOf, SourceFile: em.FilePath, Line: line,
 		}
+		basetypes.ApplyParserContextToEdge(node, em.Context)
 		em.Result.AddEdge(node)
 		if constraint == "" {
 			constraint = basetypes.TypeNameAny
@@ -53,9 +56,11 @@ func EmitGenericParams(ownerID string, typeParamsNode *sitter.Node, src []byte, 
 			NodeKind: basetypes.KindType, Name: constraint,
 			Language: em.Language, IsResolved: false,
 		}
+		basetypes.ApplyParserContextToToNode(&toNode, em.Context)
 		edge := basetypes.MakeEdge(paramID, toNode, basetypes.EdgeTypedAs, em.FilePath, line)
 		edge.Source = basetypes.SourceUnknown
 		edge.Origin = basetypes.OriginASTInferred
+		basetypes.ApplyParserContextToEdge(edge, em.Context)
 		em.Result.AddEdge(edge)
 	}
 }

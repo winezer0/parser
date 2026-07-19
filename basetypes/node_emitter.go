@@ -12,10 +12,15 @@ type NodeEmitter struct {
 	Result   *ExtractionResult
 	Seen     map[string]bool // 文件级去重映射
 	Root     *sitter.Node    // 当前文件 AST 根节点
+	Context  *ParserContext  // parser 外部只读上下文
 }
 
 // NewNodeEmitter 创建发射器并自动添加文件节点到 result
 func NewNodeEmitter(root *sitter.Node, filePath, fileID, language string, result *ExtractionResult) NodeEmitter {
+	var pc *ParserContext
+	if result != nil {
+		pc = result.Context
+	}
 	return NodeEmitter{
 		Root:     root,
 		FilePath: filePath,
@@ -23,13 +28,14 @@ func NewNodeEmitter(root *sitter.Node, filePath, fileID, language string, result
 		Language: language,
 		Result:   result,
 		Seen:     make(map[string]bool),
+		Context:  pc,
 	}
 }
 
 // AddNode 创建并添加一个节点
 // 自动完成：ToNode{...}.ToNodeID() + 填充 PkgName/TypeName/QualName/Language/FilePath/StartCol/EndCol
 func (e *NodeEmitter) AddNode(kind NodeKind, name string, startLine, startCol, endLine, endCol int, typeName string, meta map[string]any, argCount *int) string {
-	id := ToNode{
+	toNode := ToNode{
 		FilePath:   e.FilePath,
 		Name:       name,
 		NodeKind:   kind,
@@ -39,7 +45,9 @@ func (e *NodeEmitter) AddNode(kind NodeKind, name string, startLine, startCol, e
 		TypeName:   typeName,
 		ArgCount:   argCount,
 		IsResolved: true,
-	}.ToNodeID()
+	}
+	ApplyParserContextToToNode(&toNode, e.Context)
+	id := toNode.ToNodeID()
 	node := &Node{
 		ID:        id,
 		Kind:      kind,
@@ -55,6 +63,7 @@ func (e *NodeEmitter) AddNode(kind NodeKind, name string, startLine, startCol, e
 		PkgName:   e.PkgName,
 		TypeName:  typeName,
 	}
+	ApplyParserContextToNode(node, e.Context)
 	node.UpdateQualName(name, kind)
 
 	e.Result.AddNode(node)
@@ -65,6 +74,7 @@ func (e *NodeEmitter) AddNode(kind NodeKind, name string, startLine, startCol, e
 func (e *NodeEmitter) AddDefinesEdge(nodeID string, line int) {
 	toNode := ToNode{ID: nodeID, IsResolved: true}
 	edge := MakeEdge(e.FileID, toNode, EdgeDefines, e.FilePath, line)
+	ApplyParserContextToEdge(edge, e.Context)
 	e.Result.AddEdge(edge)
 }
 
@@ -80,6 +90,7 @@ func (e *NodeEmitter) AddNodeAndDefines(kind NodeKind, name string, startLine, s
 func (e *NodeEmitter) AddMemberOfEdge(memberID, typeID string, line int) {
 	toNode := ToNode{ID: typeID, IsResolved: true}
 	edge := MakeEdge(memberID, toNode, EdgeMemberOf, e.FilePath, line)
+	ApplyParserContextToEdge(edge, e.Context)
 	e.Result.AddEdge(edge)
 }
 
@@ -87,18 +98,23 @@ func (e *NodeEmitter) AddMemberOfEdge(memberID, typeID string, line int) {
 func (e *NodeEmitter) AddCallResolved(callerID, calleeID string, line int, argCount *int) {
 	toNode := ToNode{ID: calleeID, IsResolved: true, ArgCount: argCount}
 	edge := MakeEdge(callerID, toNode, EdgeCalls, e.FilePath, line)
+	ApplyParserContextToEdge(edge, e.Context)
 	e.Result.AddEdge(edge)
 }
 
 // AddCallUnresolved 添加未解析的 calls 边，自动填充 FromUID。
 func (e *NodeEmitter) AddCallUnresolved(callerID string, toNode ToNode, line int) {
+	ApplyParserContextToToNode(&toNode, e.Context)
 	edge := MakeEdge(callerID, toNode, EdgeCalls, e.FilePath, line)
+	ApplyParserContextToEdge(edge, e.Context)
 	e.Result.AddEdge(edge)
 }
 
 // AddEdge 添加任意类型边，自动填充 FromUID。
 func (e *NodeEmitter) AddEdge(from string, to ToNode, kind EdgeKind, line int) {
+	ApplyParserContextToToNode(&to, e.Context)
 	edge := MakeEdge(from, to, kind, e.FilePath, line)
+	ApplyParserContextToEdge(edge, e.Context)
 	e.Result.AddEdge(edge)
 }
 
@@ -117,19 +133,6 @@ func (e *NodeEmitter) AddNodeObj(node *Node) string {
 	if node == nil {
 		return ""
 	}
-	if node.ID == "" {
-		node.ID = ToNode{
-			FilePath:   e.FilePath,
-			Name:       node.Name,
-			NodeKind:   node.Kind,
-			StartLine:  node.StartLine,
-			StartCol:   node.StartCol,
-			PkgName:    e.PkgName,
-			TypeName:   node.TypeName,
-			ArgCount:   node.ArgCount,
-			IsResolved: true,
-		}.ToNodeID()
-	}
 	if node.PkgName == "" {
 		node.PkgName = e.PkgName
 	}
@@ -139,9 +142,25 @@ func (e *NodeEmitter) AddNodeObj(node *Node) string {
 	if node.FilePath == "" {
 		node.FilePath = e.FilePath
 	}
+	if node.ID == "" {
+		toNode := ToNode{
+			FilePath:   e.FilePath,
+			Name:       node.Name,
+			NodeKind:   node.Kind,
+			StartLine:  node.StartLine,
+			StartCol:   node.StartCol,
+			PkgName:    e.PkgName,
+			TypeName:   node.TypeName,
+			ArgCount:   node.ArgCount,
+			IsResolved: true,
+		}
+		ApplyParserContextToToNode(&toNode, e.Context)
+		node.ID = toNode.ToNodeID()
+	}
 	if node.Meta == nil {
 		node.Meta = map[string]any{}
 	}
+	ApplyParserContextToNode(node, e.Context)
 	node.UpdateQualName(node.Name, node.Kind)
 	e.Result.AddNode(node)
 	return node.ID
@@ -156,6 +175,7 @@ func (e *NodeEmitter) AddEdgeObj(edge *Edge) {
 	if edge.SourceFile == "" {
 		edge.SourceFile = e.FilePath
 	}
+	ApplyParserContextToEdge(edge, e.Context)
 	e.Result.AddEdge(edge)
 }
 

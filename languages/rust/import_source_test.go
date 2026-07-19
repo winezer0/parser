@@ -24,3 +24,41 @@ func TestImportSourceClassification(t *testing.T) {
 		})
 	}
 }
+
+func TestRustImportSourceFromParserContext(t *testing.T) {
+	src := []byte(`use serde::Deserialize;
+fn main() {}
+`)
+	pc := &basetypes.ParserContext{
+		Module: &basetypes.ModuleContext{
+			Dependencies: map[string]string{"serde": "1.0.0"},
+		},
+	}
+	result, err := NewRustExtractor().RunWithContext("main.rs", src, pc)
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, edge := range result.Edges {
+		if edge.Kind != basetypes.EdgeImports {
+			continue
+		}
+		if edge.Source != basetypes.SourceDep {
+			t.Fatalf("import edge Source = %q, want %q", edge.Source, basetypes.SourceDep)
+		}
+		foundImportNode := false
+		for _, node := range result.Nodes {
+			if node.Kind != basetypes.KindImport {
+				continue
+			}
+			foundImportNode = true
+			if node.Meta[basetypes.MetaSource] != basetypes.SourceDep {
+				t.Fatalf("import node MetaSource = %v, want %q", node.Meta[basetypes.MetaSource], basetypes.SourceDep)
+			}
+		}
+		if !foundImportNode {
+			t.Fatal("expected import node not found")
+		}
+		return
+	}
+	t.Fatal("expected import edge not found")
+}

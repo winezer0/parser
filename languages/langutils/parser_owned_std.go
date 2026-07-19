@@ -46,14 +46,16 @@ var knownStdSymbols = map[knownStdSymbolKey]knownStdSymbol{
 }
 
 func (m *parserOwnedNodeMaterializer) knownStdSymbolNodeID(sym knownStdSymbol) string {
-	id := basetypes.ToNode{
+	toNode := basetypes.ToNode{
 		NodeKind:   sym.Kind,
 		Name:       sym.Name,
 		PkgName:    sym.Pkg,
 		TypeName:   sym.TypeName,
 		Language:   sym.Lang,
 		IsResolved: true,
-	}.ToNodeID()
+	}
+	basetypes.ApplyParserContextToToNode(&toNode, m.em.Context)
+	id := toNode.ToNodeID()
 	if !m.seen[id] {
 		m.addStdSymbolNode(id, sym)
 	}
@@ -83,6 +85,7 @@ func (m *parserOwnedNodeMaterializer) addStdSymbolNode(id string, sym knownStdSy
 			basetypes.MetaResolverScope: basetypes.ResolverScopeBuiltin,
 		},
 	}
+	basetypes.ApplyParserContextToNode(node, m.em.Context)
 	node.UpdateQualName(sym.Name, sym.Kind)
 	m.em.Result.AddNode(node)
 	m.seen[id] = true

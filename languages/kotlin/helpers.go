@@ -79,7 +79,7 @@ type funcRange = langutils.FuncRange
 func findEnclosingKotlinContainer(node *sitter.Node) *sitter.Node {
 	for current := node; current != nil; current = current.Parent() {
 		switch current.Type() {
-		case "class_declaration", "object_declaration":
+		case "class_declaration", "object_declaration", "companion_object":
 			return current
 		}
 	}
@@ -119,7 +119,7 @@ func findEnclosingKotlinTypeOwner(node *sitter.Node) *sitter.Node {
 }
 
 func kotlinObjectName(node *sitter.Node, src []byte) string {
-	if node == nil || node.Type() != "object_declaration" {
+	if node == nil || (node.Type() != "object_declaration" && node.Type() != "companion_object") {
 		return ""
 	}
 	text := strings.TrimSpace(node.Content(src))
@@ -138,7 +138,13 @@ func kotlinObjectName(node *sitter.Node, src []byte) string {
 }
 
 func kotlinIsCompanionObject(node *sitter.Node, src []byte) bool {
-	if node == nil || node.Type() != "object_declaration" {
+	if node == nil {
+		return false
+	}
+	if node.Type() == "companion_object" {
+		return true
+	}
+	if node.Type() != "object_declaration" {
 		return false
 	}
 	return strings.Contains(node.Content(src), "companion object")

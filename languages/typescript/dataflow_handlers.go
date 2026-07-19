@@ -1,4 +1,4 @@
-﻿package typescript
+package typescript
 
 import (
 	"strings"
@@ -30,6 +30,9 @@ func (w *tsFlowWalker) handleVariableDeclaration(node *sitter.Node) {
 			}
 			w.emitReturnsToExpr(valueNode, localID, line)
 			w.scope.bindings[name] = []string{localID}
+			if ctorType := w.constructorTypeName(valueNode); ctorType != "" {
+				w.emitLocalTypedAs(localID, ctorType, line)
+			}
 			if typeName := tsVariableTypeName(child, w.src); typeName != "" {
 				w.scope.types[name] = typeName
 			} else if receiverType := w.resolveExprType(valueNode); receiverType != "" {
@@ -39,6 +42,43 @@ func (w *tsFlowWalker) handleVariableDeclaration(node *sitter.Node) {
 		}
 		w.bindPatternValue(nameNode, valueNode, tsVariableTypeName(child, w.src))
 	}
+}
+
+func (w *tsFlowWalker) constructorTypeName(node *sitter.Node) string {
+	if node == nil || node.Type() != "new_expression" {
+		return ""
+	}
+	constructor := node.ChildByFieldName("constructor")
+	if constructor == nil {
+		return ""
+	}
+	return normalizeTypeName(strings.TrimSpace(constructor.Content(w.src)))
+}
+
+func (w *tsFlowWalker) emitLocalTypedAs(localID, typeName string, line int) {
+	if localID == "" || typeName == "" {
+		return
+	}
+	if !w.hasCurrentFileType(typeName) {
+		return
+	}
+	toNode := basetypes.ToNode{
+		NodeKind: basetypes.KindType,
+		Name:     typeName,
+		Language: basetypes.LanguageTypeScript,
+	}
+	edge := basetypes.MakeEdge(localID, toNode, basetypes.EdgeTypedAs, w.filePath, line)
+	w.em.AddEdgeObj(edge)
+}
+
+func (w *tsFlowWalker) hasCurrentFileType(typeName string) bool {
+	for _, node := range w.em.Result.Nodes {
+		name := normalizeTypeName(node.Name)
+		if node.Kind == basetypes.KindType && name == typeName && node.FilePath == w.filePath {
+			return true
+		}
+	}
+	return false
 }
 
 func (w *tsFlowWalker) handleAssignment(node *sitter.Node) {

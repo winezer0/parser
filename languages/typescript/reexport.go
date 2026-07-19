@@ -15,6 +15,7 @@ func (h *TSHandler) emitReExport(m prequery.QueryResult, em *basetypes.NodeEmitt
 	path := strings.Trim(pathCap.Text, "\"'`")
 	line := pathCap.StartLine + 1
 	importSource := tsImportSource(path)
+	path, importSource = em.ApplyImportContext(path, importSource)
 	reexportNodeID := basetypes.ToNode{
 		FilePath:   em.FilePath,
 		Name:       path,

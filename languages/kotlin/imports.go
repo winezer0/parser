@@ -32,6 +32,7 @@ func (h *KtHandler) emitImport(m prequery.QueryResult, em *basetypes.NodeEmitter
 		aliases[info.alias] = info.importedName
 	}
 	line := def.StartLine + 1
+	info.path, info.source = em.ApplyImportContext(info.path, info.source)
 	meta := basetypes.ApplyImportSourceMeta(map[string]any{basetypes.MetaPath: info.path}, info.source)
 	if info.alias != "" {
 		meta[basetypes.MetaAlias] = info.alias

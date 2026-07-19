@@ -89,13 +89,26 @@ func IsMyBatisMapper(src []byte) bool {
 
 // Extract 直接实现 basetypes.Extractor 接口，自管理 XML 解析和节点/边创建
 func (e *MyBatisExtractor) Extract(filePath string, src []byte) (*basetypes.ExtractionResult, error) {
-	result := &basetypes.ExtractionResult{}
+	return e.ExtractWithContext(filePath, src, nil)
+}
+
+// ExtractWithContext 使用 parser 上下文解析 MyBatis XML。
+//
+// 入参说明：
+//   - filePath 是待解析 XML 文件路径。
+//   - src 是 XML 源码。
+//   - pc 是只读 parser 上下文，可为 nil。
+//
+// 返回值说明：返回单文件提取结果或解析错误。
+func (e *MyBatisExtractor) ExtractWithContext(filePath string, src []byte, pc *basetypes.ParserContext) (*basetypes.ExtractionResult, error) {
+	result := &basetypes.ExtractionResult{Context: pc}
 	fileNode := &basetypes.Node{
 		Kind:     basetypes.KindFile,
 		Name:     path.Base(filePath),
 		FilePath: filePath,
 		Language: "mybatis",
 	}
+	basetypes.ApplyParserContextToNode(fileNode, pc)
 	fileNode.InitID()
 	result.AddNode(fileNode)
 
@@ -294,3 +307,4 @@ func myBatisClampOffset(offset int64, length int) int64 {
 
 // 编译期校验：确保 MyBatisExtractor 完整实现 basetypes.Extractor 接口
 var _ basetypes.Extractor = (*MyBatisExtractor)(nil)
+var _ basetypes.ContextExtractor = (*MyBatisExtractor)(nil)

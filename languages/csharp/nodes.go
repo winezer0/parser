@@ -228,6 +228,7 @@ func (h *CSharpHandler) emitUsing(m prequery.QueryResult, em *basetypes.NodeEmit
 	if info.path == "" {
 		return
 	}
+	info.path, info.source = em.ApplyImportContext(info.path, info.source)
 	if info.alias != "" {
 		aliases[info.alias] = resolveCSharpTypeReference(info.path, nil)
 	}

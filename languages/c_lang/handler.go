@@ -190,6 +190,7 @@ func (h *CHandler) emitInclude(m prequery.QueryResult, em *basetypes.NodeEmitter
 	includePath := strings.Trim(strings.Trim(raw, `"`), "<>")
 	line := pathCap.StartLine + 1
 	importSource := cIncludeSource(importType)
+	includePath, importSource = em.ApplyImportContext(includePath, importSource)
 	node := &basetypes.Node{
 		Kind:      basetypes.KindImport,
 		Name:      includePath,

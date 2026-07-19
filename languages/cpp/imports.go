@@ -1,0 +1,54 @@
+package cpp
+
+import (
+	"strings"
+
+	"github.com/winezer0/parser/basetypes"
+	"github.com/winezer0/parser/prequery"
+)
+
+func (h *CppHandler) emitInclude(m prequery.QueryResult, em *basetypes.NodeEmitter) {
+	pathCap := m.Captures["include.path"]
+	if pathCap == nil {
+		return
+	}
+	rawPath := strings.TrimSpace(pathCap.Text)
+	path := strings.Trim(rawPath, "\"<>")
+	line := pathCap.StartLine + 1
+	importSource := cppIncludeSource(rawPath)
+	path, importSource = em.ApplyImportContext(path, importSource)
+	displayName := path
+	if i := strings.LastIndex(path, "/"); i >= 0 {
+		displayName = path[i+1:]
+	}
+	importID := basetypes.ToNode{
+		FilePath:   em.FilePath,
+		Name:       path,
+		NodeKind:   basetypes.KindImport,
+		StartLine:  line,
+		StartCol:   pathCap.StartCol,
+		PkgName:    em.PkgName,
+		IsResolved: true,
+	}.ToNodeID()
+	node := &basetypes.Node{
+		ID: importID, Kind: basetypes.KindImport, Name: displayName,
+		FilePath: em.FilePath, StartLine: line, EndLine: line, Language: basetypes.LanguageCpp,
+		Meta:     basetypes.ApplyImportSourceMeta(map[string]any{basetypes.MetaPath: path}, importSource),
+		StartCol: pathCap.StartCol, EndCol: pathCap.EndCol,
+	}
+	em.AddNodeObj(node)
+	containsEdge := &basetypes.Edge{
+		From: em.FileID, To: importID, Kind: basetypes.EdgeContains, SourceFile: em.FilePath, Line: line,
+	}
+	em.AddEdgeObj(containsEdge) //TODO containsEdge 似乎是重复的
+	importsEdge := &basetypes.Edge{
+		From: em.FileID, To: importID, Kind: basetypes.EdgeImports, Source: importSource, SourceFile: em.FilePath, Line: line,
+	}
+	em.AddEdgeObj(importsEdge)
+}
+func cppIncludeSource(rawPath string) string {
+	if strings.HasPrefix(strings.TrimSpace(rawPath), "\"") {
+		return basetypes.SourceLocal
+	}
+	return basetypes.SourceStd
+}

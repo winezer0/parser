@@ -54,6 +54,32 @@ func TestGoImportSource(t *testing.T) {
 	}
 }
 
+func TestGoImportSourceFromParserContext(t *testing.T) {
+	src := []byte(`package main
+
+import "myapp/internal/user"
+`)
+	extractor := NewGoExtractor()
+	pc := &basetypes.ParserContext{
+		Module: &basetypes.ModuleContext{
+			WorkspacePkgs: map[string]bool{"myapp/internal/user": true},
+		},
+	}
+	result, err := extractor.RunWithContext("test.go", src, pc)
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, edge := range result.Edges {
+		if edge.Kind == basetypes.EdgeImports {
+			if edge.Source != basetypes.SourceLocal {
+				t.Fatalf("import edge Source = %q, want %q", edge.Source, basetypes.SourceLocal)
+			}
+			return
+		}
+	}
+	t.Fatal("expected import edge not found")
+}
+
 func TestExtractField(t *testing.T) {
 	src := []byte(`package main
 

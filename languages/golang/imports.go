@@ -26,6 +26,8 @@ func (h *GoHandler) emitImport(m prequery.QueryResult, em *basetypes.NodeEmitter
 			break
 		}
 	}
+	importSource := goImportSource(importPath)
+	importPath, importSource = em.ApplyImportContext(importPath, importSource)
 
 	rawAlias := ""
 	if a, ok := m.Captures["import.alias"]; ok {
@@ -47,7 +49,6 @@ func (h *GoHandler) emitImport(m prequery.QueryResult, em *basetypes.NodeEmitter
 		mapAlias = displayName
 	}
 
-	importSource := goImportSource(importPath)
 	importMeta := basetypes.ApplyImportSourceMeta(map[string]any{
 		basetypes.MetaPath: importPath,
 	}, importSource)

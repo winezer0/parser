@@ -1,0 +1,56 @@
+package typescript
+
+import (
+	"testing"
+
+	"github.com/winezer0/parser/basetypes"
+)
+
+func TestTypeScriptDataflow_ConstructorTypeFeedsCallableResolution(t *testing.T) {
+	src := []byte(`class ServiceConfig {
+  getHost(): string {
+    return "localhost";
+  }
+}
+function useConfig() {
+  const cfg = new ServiceConfig();
+  const h = cfg.getHost();
+  return h;
+}
+`)
+	extractor := NewTypeScriptExtractor()
+	result, err := extractor.Extract("test.ts", src)
+	if err != nil {
+		t.Fatal(err)
+	}
+	cfg := tsFindNode(result, basetypes.KindLocal, "cfg")
+	hostMethod := tsFindNode(result, basetypes.KindMethod, "getHost")
+	serviceType := tsFindNode(result, basetypes.KindType, "ServiceConfig")
+	if cfg == nil || hostMethod == nil || serviceType == nil {
+		t.Fatal("expected cfg local, getHost method and ServiceConfig type")
+	}
+	var hasTypedAs, hasResolvedReturn bool
+	for _, edge := range result.Edges {
+		if edge.Kind == basetypes.EdgeTypedAs && edge.From == cfg.ID && edge.To == serviceType.ID {
+			hasTypedAs = true
+		}
+		if edge.Kind == basetypes.EdgeReturnsTo && edge.From == hostMethod.ID {
+			hasResolvedReturn = true
+		}
+	}
+	if !hasTypedAs {
+		t.Fatal("expected cfg typed_as ServiceConfig")
+	}
+	if !hasResolvedReturn {
+		t.Fatal("expected cfg.getHost returns_to from resolved method")
+	}
+}
+
+func tsFindNode(result *basetypes.ExtractionResult, kind basetypes.NodeKind, name string) *basetypes.Node {
+	for _, node := range result.Nodes {
+		if node.Kind == kind && node.Name == name {
+			return node
+		}
+	}
+	return nil
+}

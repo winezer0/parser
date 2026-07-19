@@ -32,6 +32,8 @@ func ResolveFileCallableEndpoints(em *basetypes.NodeEmitter) {
 		}
 		resolveCallableEdge(edge, index)
 	}
+	lineIndex := buildCallableResultLineIndex(em.Result)
+	resolveCallableCallTargetsFromResultSources(em.Result, lineIndex)
 }
 
 func buildCallableEndpointIndex(em *basetypes.NodeEmitter) *callableEndpointIndex {
@@ -118,6 +120,75 @@ func (idx *callableEndpointIndex) recordLocalType(localID, typeID string) {
 func resolveCallableEdge(edge *basetypes.Edge, index *callableEndpointIndex) {
 	edge.From = resolveCallableEndpoint(edge.From, edge, index)
 	edge.To = resolveCallableEndpoint(edge.To, edge, index)
+}
+
+type callableLineKey struct {
+	file   string
+	line   int
+	method string
+}
+
+func buildCallableResultLineIndex(result *basetypes.ExtractionResult) map[callableLineKey]string {
+	if result == nil {
+		return nil
+	}
+	index := map[callableLineKey]string{}
+	ambiguous := map[callableLineKey]bool{}
+	for _, edge := range result.Edges {
+		recordCallableResultLine(edge, index, ambiguous)
+	}
+	for key := range ambiguous {
+		delete(index, key)
+	}
+	return index
+}
+
+func recordCallableResultLine(edge *basetypes.Edge, index map[callableLineKey]string, ambiguous map[callableLineKey]bool) {
+	if edge == nil || !isCallableResultSourceEdge(edge.Kind) {
+		return
+	}
+	tn := basetypes.ParseToNode(edge.From)
+	if !tn.IsResolved || !isCallableEndpointKind(tn.NodeKind) || tn.Name == "" {
+		return
+	}
+	key := callableLineKey{file: edge.SourceFile, line: edge.Line, method: tn.Name}
+	if prev, ok := index[key]; ok && prev != edge.From {
+		ambiguous[key] = true
+		return
+	}
+	index[key] = edge.From
+}
+
+func resolveCallableCallTargetsFromResultSources(result *basetypes.ExtractionResult, index map[callableLineKey]string) {
+	if result == nil || len(index) == 0 {
+		return
+	}
+	for _, edge := range result.Edges {
+		if edge == nil || edge.Kind != basetypes.EdgeCalls {
+			continue
+		}
+		edge.To = resolveCallableCallTargetFromLine(edge.To, edge, index)
+	}
+}
+
+func resolveCallableCallTargetFromLine(id string, edge *basetypes.Edge, index map[callableLineKey]string) string {
+	if id == "" || !basetypes.IsUnresolvedTarget(id) {
+		return id
+	}
+	tn := basetypes.ParseToNode(id)
+	if !isCallableEndpointKind(tn.NodeKind) {
+		return id
+	}
+	method := nonEmptyString(tn.Method, tn.Name)
+	key := callableLineKey{file: edge.SourceFile, line: edge.Line, method: method}
+	if next := index[key]; next != "" {
+		return next
+	}
+	return id
+}
+
+func isCallableResultSourceEdge(kind basetypes.EdgeKind) bool {
+	return kind == basetypes.EdgeValueFlow || kind == basetypes.EdgeReturnsTo
 }
 
 func resolveCallableEndpoint(id string, edge *basetypes.Edge, index *callableEndpointIndex) string {

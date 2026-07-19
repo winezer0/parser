@@ -24,3 +24,42 @@ func TestImportSourceClassification(t *testing.T) {
 		})
 	}
 }
+
+func TestJavaImportSourceFromParserContext(t *testing.T) {
+	src := []byte(`package demo;
+import com.example.Foo;
+class App {}
+`)
+	pc := &basetypes.ParserContext{
+		Module: &basetypes.ModuleContext{
+			WorkspacePkgs: map[string]bool{"com.example": true},
+		},
+	}
+	result, err := NewJavaExtractor().RunWithContext("App.java", src, pc)
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, edge := range result.Edges {
+		if edge.Kind != basetypes.EdgeImports {
+			continue
+		}
+		if edge.Source != basetypes.SourceLocal {
+			t.Fatalf("import edge Source = %q, want %q", edge.Source, basetypes.SourceLocal)
+		}
+		foundImportNode := false
+		for _, node := range result.Nodes {
+			if node.Kind != basetypes.KindImport {
+				continue
+			}
+			foundImportNode = true
+			if node.Meta[basetypes.MetaSource] != basetypes.SourceLocal {
+				t.Fatalf("import node MetaSource = %v, want %q", node.Meta[basetypes.MetaSource], basetypes.SourceLocal)
+			}
+		}
+		if !foundImportNode {
+			t.Fatal("expected import node not found")
+		}
+		return
+	}
+	t.Fatal("expected import edge not found")
+}

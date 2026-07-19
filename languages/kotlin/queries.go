@@ -21,6 +21,11 @@ const qKotlinAll = `
       (function_declaration
         (simple_identifier) @method.name) @method.def))
 
+  (companion_object
+    (class_body
+      (function_declaration
+        (simple_identifier) @method.name) @method.def))
+
   (function_declaration
     (simple_identifier) @func.name) @func.def
 

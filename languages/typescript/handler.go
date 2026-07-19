@@ -24,6 +24,16 @@ type tsHandlerContext struct {
 
 const tsCtxKey = "tsHandlerContext"
 
+type tsExtractState struct {
+	calls          []deferredCall
+	classCarries   []classCarry
+	vars           []deferredVar
+	tenv           typeEnv
+	imports        map[string]string
+	arrowNames     map[string]bool
+	annotationSeen map[string]bool
+}
+
 // TSHandler TypeScript 语言 NodeHandler 实现
 // 实现 NodeHandler + GrammarRouter + DataflowProcessor + ClosureProcessor + CallProcessor + FrameworkProcessor
 type TSHandler struct {
@@ -62,141 +72,185 @@ func (h *TSHandler) GrammarFor(filePath string) *tsitter.Language {
 
 // ExtractNodes 从 TypeScript 源文件中提取图节点和边
 func (h *TSHandler) ExtractNodes(src []byte, em *basetypes.NodeEmitter, ctx *basetypes.HandlerCtx) {
-	qAll := h.tsQAll
-	if strings.HasSuffix(strings.ToLower(em.FilePath), ".tsx") {
-		qAll = h.tsxQAll
-	}
-
 	em.PkgName = langutils.DerivePackageName(em.FilePath, em.Language, em.Root, src)
 
-	imports := make(map[string]string)
-	arrowNames := make(map[string]bool)
-	tenv := make(typeEnv)
-	annotationSeen := make(map[string]bool)
-
-	var calls []deferredCall
-	var vars []deferredVar
-	var classCarries []classCarry
-
-	prequery.EachMatch(qAll, em.Root, src, func(m prequery.QueryResult) {
-		switch {
-		case m.Captures["func.def"] != nil:
-			h.emitFunction(m, em, src)
-
-		case m.Captures["arrow.def"] != nil:
-			if name := h.emitArrow(m, em, src); name != "" {
-				arrowNames[name] = true
-			}
-
-		case m.Captures["objfn.def"] != nil:
-			h.emitArrowField(m, em, src)
-
-		case m.Captures["class.def"] != nil:
-			className := m.Captures["class.name"].Text
-			classID := h.emitClass(m, em, src)
-			def := m.Captures["class.def"]
-			if def.Node != nil && classID != "" {
-				classCarries = append(classCarries, classCarry{node: def.Node, id: classID, name: className})
-				h.emitTSAnnotationEdges(classDecorators(def.Node), classID, em, src, annotationSeen)
-			}
-
-		case m.Captures["iface.def"] != nil:
-			h.emitInterface(m, em, src)
-
-		case m.Captures["type.def"] != nil:
-			h.emitTypeAlias(m, em, src)
-
-		case m.Captures["enum.def"] != nil:
-			h.emitEnum(m, em, src)
-
-		case m.Captures["import.def"] != nil:
-			h.emitImport(m, em, src, imports)
-
-		case m.Captures["reexport.def"] != nil:
-			h.emitReExport(m, em, src)
-
-		case m.Captures["method.def"] != nil:
-			methodID := h.emitMethod(m, em, src)
-			if methodID != "" && m.Captures["method.def"].Node != nil {
-				h.emitTSMethodAnnotationEdges(m.Captures["method.def"].Node, methodID, em, src, annotationSeen)
-			}
-
-		case m.Captures["prop.def"] != nil:
-			h.emitClassProperty(m, em, src)
-
-		case m.Captures["idx.def"] != nil:
-			h.emitClassIndexSignature(m, em, src)
-
-		case m.Captures["param_prop.def"] != nil:
-			h.emitConstructorParamProp(m, em, src)
-
-		case m.Captures["iface_field.def"] != nil:
-			h.emitInterfaceProperty(m, em, src)
-
-		case m.Captures["call.expr"] != nil:
-			expr := m.Captures["call.expr"]
-			calls = append(calls, deferredCall{
-				name:     m.Captures["call.name"].Text,
-				line:     expr.StartLine + 1,
-				expr:     expr.Node,
-				argCount: langutils.CountFieldNamedChildren(expr.Node, "arguments"),
-			})
-
-		case m.Captures["new.expr"] != nil:
-			expr := m.Captures["new.expr"]
-			className := m.Captures["new.name"].Text
-			calls = append(calls, deferredCall{
-				name:     className,
-				line:     expr.StartLine + 1,
-				isNew:    true,
-				expr:     expr.Node,
-				argCount: langutils.CountFieldNamedChildren(expr.Node, "arguments"),
-			})
-
-		case m.Captures["callm.expr"] != nil:
-			expr := m.Captures["callm.expr"]
-			calls = append(calls, deferredCall{
-				method:   m.Captures["callm.method"].Text,
-				receiver: m.Captures["callm.receiver"].Text,
-				line:     expr.StartLine + 1,
-				isMember: true,
-				expr:     expr.Node,
-				argCount: langutils.CountFieldNamedChildren(expr.Node, "arguments"),
-			})
-
-		case m.Captures["tvar.def"] != nil:
-			name := m.Captures["tvar.name"].Text
-			if tn := normalizeTypeName(m.Captures["tvar.type"].Text); tn != "" {
-				tenv[name] = tn
-			}
-
-		case m.Captures["var.def"] != nil:
-			def := m.Captures["var.def"]
-			vars = append(vars, deferredVar{
-				name:    m.Captures["var.name"].Text,
-				defNode: def.Node,
-				startLn: def.StartLine,
-				endLn:   def.EndLine,
-			})
-		}
-	})
-
-	for _, cc := range classCarries {
-		h.walkClassMembers(cc.node, src, cc.id, em, tenv)
-	}
+	st := newTSExtractState()
+	h.collectTSMatches(h.queryForFile(em.FilePath), src, em, st)
+	h.walkTSClassCarries(src, em, st)
 
 	// 后处理：从已发射的字段节点聚合 Shape 到类型/接口节点
 	h.buildTSShapes(em)
 
 	ctx.Set(tsCtxKey, &tsHandlerContext{
-		calls:          calls,
-		classCarries:   classCarries,
-		vars:           vars,
-		tenv:           tenv,
-		imports:        imports,
-		arrowNames:     arrowNames,
-		annotationSeen: annotationSeen,
+		calls:          st.calls,
+		classCarries:   st.classCarries,
+		vars:           st.vars,
+		tenv:           st.tenv,
+		imports:        st.imports,
+		arrowNames:     st.arrowNames,
+		annotationSeen: st.annotationSeen,
 	})
+}
+
+func newTSExtractState() *tsExtractState {
+	return &tsExtractState{
+		tenv:           make(typeEnv),
+		imports:        make(map[string]string),
+		arrowNames:     make(map[string]bool),
+		annotationSeen: make(map[string]bool),
+	}
+}
+
+func (h *TSHandler) queryForFile(filePath string) *prequery.PreparedQuery {
+	if strings.HasSuffix(strings.ToLower(filePath), ".tsx") {
+		return h.tsxQAll
+	}
+	return h.tsQAll
+}
+
+func (h *TSHandler) collectTSMatches(qAll *prequery.PreparedQuery, src []byte, em *basetypes.NodeEmitter, st *tsExtractState) {
+	prequery.EachMatch(qAll, em.Root, src, func(m prequery.QueryResult) {
+		if h.handleTSTopLevelMatch(m, em, src, st) {
+			return
+		}
+		if h.handleTSImportMatch(m, em, src, st) {
+			return
+		}
+		if h.handleTSMemberMatch(m, em, src, st) {
+			return
+		}
+		if handleTSCallMatch(m, st) {
+			return
+		}
+		handleTSTypeEnvMatch(m, st)
+	})
+}
+
+func (h *TSHandler) handleTSTopLevelMatch(m prequery.QueryResult, em *basetypes.NodeEmitter, src []byte, st *tsExtractState) bool {
+	switch {
+	case m.Captures["func.def"] != nil:
+		h.emitFunction(m, em, src)
+	case m.Captures["arrow.def"] != nil:
+		if name := h.emitArrow(m, em, src); name != "" {
+			st.arrowNames[name] = true
+		}
+	case m.Captures["objfn.def"] != nil:
+		h.emitArrowField(m, em, src)
+	case m.Captures["class.def"] != nil:
+		h.emitTSClassMatch(m, em, src, st)
+	case m.Captures["iface.def"] != nil:
+		h.emitInterface(m, em, src)
+	case m.Captures["type.def"] != nil:
+		h.emitTypeAlias(m, em, src)
+	case m.Captures["enum.def"] != nil:
+		h.emitEnum(m, em, src)
+	default:
+		return false
+	}
+	return true
+}
+
+func (h *TSHandler) emitTSClassMatch(m prequery.QueryResult, em *basetypes.NodeEmitter, src []byte, st *tsExtractState) {
+	className := m.Captures["class.name"].Text
+	classID := h.emitClass(m, em, src)
+	def := m.Captures["class.def"]
+	if def.Node == nil || classID == "" {
+		return
+	}
+	st.classCarries = append(st.classCarries, classCarry{node: def.Node, id: classID, name: className})
+	h.emitTSAnnotationEdges(classDecorators(def.Node), classID, em, src, st.annotationSeen)
+}
+
+func (h *TSHandler) handleTSImportMatch(m prequery.QueryResult, em *basetypes.NodeEmitter, src []byte, st *tsExtractState) bool {
+	switch {
+	case m.Captures["import.def"] != nil:
+		h.emitImport(m, em, src, st.imports)
+	case m.Captures["reexport.def"] != nil:
+		h.emitReExport(m, em, src)
+	default:
+		return false
+	}
+	return true
+}
+
+func (h *TSHandler) handleTSMemberMatch(m prequery.QueryResult, em *basetypes.NodeEmitter, src []byte, st *tsExtractState) bool {
+	switch {
+	case m.Captures["method.def"] != nil:
+		methodID := h.emitMethod(m, em, src)
+		if methodID != "" && m.Captures["method.def"].Node != nil {
+			h.emitTSMethodAnnotationEdges(m.Captures["method.def"].Node, methodID, em, src, st.annotationSeen)
+		}
+	case m.Captures["prop.def"] != nil:
+		h.emitClassProperty(m, em, src)
+	case m.Captures["idx.def"] != nil:
+		h.emitClassIndexSignature(m, em, src)
+	case m.Captures["param_prop.def"] != nil:
+		h.emitConstructorParamProp(m, em, src)
+	case m.Captures["iface_field.def"] != nil:
+		h.emitInterfaceProperty(m, em, src)
+	default:
+		return false
+	}
+	return true
+}
+
+func handleTSCallMatch(m prequery.QueryResult, st *tsExtractState) bool {
+	switch {
+	case m.Captures["call.expr"] != nil:
+		st.calls = append(st.calls, tsDeferredCall(m, "call", false, false))
+	case m.Captures["new.expr"] != nil:
+		st.calls = append(st.calls, tsDeferredCall(m, "new", true, false))
+	case m.Captures["callm.expr"] != nil:
+		st.calls = append(st.calls, tsDeferredCall(m, "callm", false, true))
+	default:
+		return false
+	}
+	return true
+}
+
+func tsDeferredCall(m prequery.QueryResult, prefix string, isNew, isMember bool) deferredCall {
+	expr := m.Captures[prefix+".expr"]
+	dc := deferredCall{
+		line:     expr.StartLine + 1,
+		isNew:    isNew,
+		isMember: isMember,
+		expr:     expr.Node,
+		argCount: langutils.CountFieldNamedChildren(expr.Node, "arguments"),
+	}
+	if isMember {
+		dc.method = m.Captures[prefix+".method"].Text
+		dc.receiver = m.Captures[prefix+".receiver"].Text
+		return dc
+	}
+	dc.name = m.Captures[prefix+".name"].Text
+	return dc
+}
+
+func handleTSTypeEnvMatch(m prequery.QueryResult, st *tsExtractState) bool {
+	switch {
+	case m.Captures["tvar.def"] != nil:
+		name := m.Captures["tvar.name"].Text
+		if tn := normalizeTypeName(m.Captures["tvar.type"].Text); tn != "" {
+			st.tenv[name] = tn
+		}
+	case m.Captures["var.def"] != nil:
+		def := m.Captures["var.def"]
+		st.vars = append(st.vars, deferredVar{
+			name:    m.Captures["var.name"].Text,
+			defNode: def.Node,
+			startLn: def.StartLine,
+			endLn:   def.EndLine,
+		})
+	default:
+		return false
+	}
+	return true
+}
+
+func (h *TSHandler) walkTSClassCarries(src []byte, em *basetypes.NodeEmitter, st *tsExtractState) {
+	for _, cc := range st.classCarries {
+		h.walkClassMembers(cc.node, src, cc.id, em, st.tenv)
+	}
 }
 
 // ProcessDataflow 发射数据流边及框架模板通道

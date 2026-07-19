@@ -163,14 +163,14 @@
 
 当前状态：
 - parser 生产代码已迁移到 `edge.Via = basetypes.Via*`。
-- `Meta[MetaVia]` 不再作为主语义写入；`MetaVia` 仅保留 legacy 兼容。
+- `legacy via meta key` 不再作为主语义写入；`legacy via meta key` 仅保留 legacy 兼容。
 - codeindex SQLite 已持久化 `edges.via`，读写和查询列序已与 `scanEdge` 对齐。
 
 规则：
 - `Via*` 常量只能作为 `Edge.Via` 的值。
 - via 不参与边身份、去重键、`Origin` 或 `Tier` 推导。
 - via 不表达 import 来源分类；stdlib / third_party / workspace 只能使用 `Edge.Source` / `Source*`。
-- 新代码禁止写 `edge.Meta[basetypes.MetaVia]`。
+- 新代码禁止写 `edge.Meta[ via]`。
 
 ## 需要明确的兼容/淘汰关系
 
@@ -181,7 +181,7 @@
 | `ImportOrigin*` | `Edge.Source` + `Source*` | 不再新增 |
 | `MetaIsExternal` 作为来源主判定 | `Edge.Source` / `MetaSource` | 仅兼容 |
 | `MetaOrigin` 表示边解析来源 | `Edge.Origin` | 禁止新用法 |
-| `Meta[MetaVia]` 作为主语义 | `Edge.Via` | 已迁移，禁止新写入 |
+| `legacy via meta key` 作为主语义 | `Edge.Via` | 已迁移，禁止新写入 |
 | 字符串 `"stdlib"` 判断 import 来源 | `SourceStd` | 替换 |
 | 字符串 `"third_party"` 判断 import 来源 | `SourceDep` | 替换 |
 
@@ -279,6 +279,6 @@ const (
 
 1. P0：拆分 `const_meta.go`，不改任何常量名和值。
 2. P1：把 `MetaModeGoroutine`、`MetaDispatchStatic` 改为新 value 常量 + deprecated alias。
-3. P2：把 `MetaIsExternal / MetaOrigin / Meta[MetaVia]` 的兼容语义写入代码注释。
+3. P2：把 `MetaIsExternal / MetaOrigin / legacy via meta key` 的兼容语义写入代码注释。
 4. P3：增加常量化静态测试，阻止新的硬编码 Meta key。
 5. P4：逐步清理未引用常量；如暂不删除，统一移动到 legacy/predefined 区。

@@ -1,4 +1,4 @@
-﻿package forest
+package forest
 
 import (
 	"testing"
@@ -50,6 +50,23 @@ double n = n * 2
 	assert.True(t, gotFile, "missing file node")
 	assert.True(t, gotDouble, "missing `double` function")
 	assert.True(t, gotColor, "missing `Color` type")
+}
+
+func TestExtractorExtractWithContext(t *testing.T) {
+	e := New("elm", []string{".elm"}, elm.GetLanguage, elm.GetQuery)
+	pc := &basetypes.ParserContext{
+		Workspace: &basetypes.WorkspaceContext{RepoPrefix: "repo-a", WorkspaceID: "ws-1", ProjectID: "proj-1"},
+		Module:    &basetypes.ModuleContext{ModuleName: "elm-app", Language: "elm"},
+	}
+	src := []byte("module M exposing (..)\n\ndouble n = n * 2\n")
+
+	res, err := e.ExtractWithContext("M.elm", src, pc)
+	require.NoError(t, err)
+	require.NotEmpty(t, res.Nodes)
+
+	if res.Nodes[0].RepoPrefix != "repo-a" || res.Nodes[0].Meta[basetypes.MetaModuleName] != "elm-app" {
+		t.Fatalf("expected forest file node context, got %#v", res.Nodes[0])
+	}
 }
 
 func TestExtractor_ParseError(t *testing.T) {

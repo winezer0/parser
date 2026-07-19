@@ -65,12 +65,13 @@ func phpGroupUseClauses(node *sitter.Node, src []byte) []string {
 	return clauses
 }
 
-func (h *PhpHandler) emitPHPImport(filePath string, fileNode *basetypes.Node, result *basetypes.ExtractionResult, line int, fullPath, importedName, alias, importType string) {
+func (h *PhpHandler) emitPHPImport(em *basetypes.NodeEmitter, line int, fullPath, importedName, alias, importType string) {
+	importSource := basetypes.SourceImport
+	fullPath, importSource = em.ApplyImportContext(fullPath, importSource)
 	displayName := importedName
 	if alias != "" {
 		displayName = alias
 	}
-	importSource := basetypes.SourceImport
 	meta := basetypes.ApplyImportSourceMeta(map[string]any{basetypes.MetaPath: fullPath, basetypes.MetaImportType: importType}, importSource)
 	if alias != "" {
 		meta[basetypes.MetaAlias] = alias
@@ -78,22 +79,22 @@ func (h *PhpHandler) emitPHPImport(filePath string, fileNode *basetypes.Node, re
 	importNode := &basetypes.Node{
 		Kind:      basetypes.KindImport,
 		Name:      displayName,
-		FilePath:  filePath,
+		FilePath:  em.FilePath,
 		StartLine: line,
 		EndLine:   line,
 		Language:  basetypes.LanguagePHP,
 		Meta:      meta,
 	}
 	importNode.InitID()
-	result.AddNode(importNode)
+	em.AddNodeObj(importNode)
 	toNode := basetypes.ToNode{ID: importNode.ID, IsResolved: true}
-	edge := basetypes.MakeEdge(fileNode.ID, toNode, basetypes.EdgeContains, filePath, line)
-	result.AddEdge(edge)
+	edge := basetypes.MakeEdge(em.FileID, toNode, basetypes.EdgeContains, em.FilePath, line)
+	em.AddEdgeObj(edge)
 	importToNode := basetypes.ToNode{NodeKind: basetypes.KindImport, PkgName: fullPath, Name: importedName, ImportType: importType, Language: basetypes.LanguagePHP, IsResolved: false, Alias: alias}
-	importEdge := basetypes.MakeEdge(fileNode.ID, importToNode, basetypes.EdgeImports, filePath, line)
+	importEdge := basetypes.MakeEdge(em.FileID, importToNode, basetypes.EdgeImports, em.FilePath, line)
 	importEdge.Source = importSource
 	importEdge.Alias = alias
-	result.AddEdge(importEdge)
+	em.AddEdgeObj(importEdge)
 }
 
 func (h *PhpHandler) extractUseImport(node *sitter.Node, src []byte, em *basetypes.NodeEmitter) {
@@ -103,7 +104,7 @@ func (h *PhpHandler) extractUseImport(node *sitter.Node, src []byte, em *basetyp
 	if len(groupClauses) > 0 {
 		for _, clause := range groupClauses {
 			fullPath, importedName, alias := phpUseImportPartsFromText(clause)
-			h.emitPHPImport(em.FilePath, em.Result.Nodes[0], em.Result, line, fullPath, importedName, alias, importType)
+			h.emitPHPImport(em, line, fullPath, importedName, alias, importType)
 		}
 		return
 	}
@@ -111,7 +112,7 @@ func (h *PhpHandler) extractUseImport(node *sitter.Node, src []byte, em *basetyp
 	if fullPath == "" {
 		return
 	}
-	h.emitPHPImport(em.FilePath, em.Result.Nodes[0], em.Result, line, fullPath, importedName, alias, importType)
+	h.emitPHPImport(em, line, fullPath, importedName, alias, importType)
 }
 
 func phpUseImportPartsFromText(text string) (string, string, string) {
@@ -135,6 +136,7 @@ func (h *PhpHandler) extractRequireInclude(node *sitter.Node, src []byte, em *ba
 	}
 	line := int(node.StartPoint().Row) + 1
 	importSource := phpIncludeSource(path)
+	path, importSource = em.ApplyImportContext(path, importSource)
 	importNode := &basetypes.Node{
 		Kind:      basetypes.KindImport,
 		Name:      path,

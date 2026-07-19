@@ -284,7 +284,7 @@ Go 参数节点原先使用函数声明行号创建，并未写入参数 identif
 
 - Constantized remaining hard-coded metadata keys across parser, codeindex, semantic, and mgsast scan scope. Direct `Meta["..."]`, local `meta["..."]`, and `Meta: map[string]any{"...": ...}` forms now use `basetypes.Meta*` constants.
 - Added missing shared keys for module replace metadata, route names, std imports, parser/codeindex JSON meta wire fields, numeric meta fields, and selected C++/dataflow keys.
-- Added shared value constants for common parser-owned meta values: goroutine mode, static dispatch, Symfony framework marker, and EF Core/Symfony `MetaVia` values.
+- Added shared value constants for common parser-owned meta values: goroutine mode, static dispatch, Symfony framework marker, and EF Core/Symfony `legacy via meta key` values.
 - Kept dynamic provider names and expected semantic type strings as test values; only metadata keys and stable enum-like values were centralized.
 - Verification: parser/codeindex/semantic/mgsast `go test ./...` passed; `go test ./testdata-parser -count=1 -timeout 15m` passed; `python script/analyze_unrs.py` baseline remains UNRS To=353, UNRS From=57.
 
@@ -294,12 +294,142 @@ Go 参数节点原先使用函数声明行号创建，并未写入参数 identif
 - Recorded the current audit result: no remaining hard-coded Meta map keys in parser/codeindex/semantic/mgsast scan scope, about 27 same-value cross-domain constant groups, and about 17 currently-unused/predefined constants.
 - Decision: same string value across different destination fields is not automatically duplication; constants must be separated by semantic domain and assignment target.
 - Decision: `ImportOrigin*` must not be reintroduced; import classification remains `Edge.Source`/`MetaSource` with `Source*`, while `Edge.Origin` remains parse-confidence provenance only.
-- Correction: `Edge.Via` is the intended primary field for via/provenance channel values. Existing `Meta[MetaVia]` writes are historical compatibility and should migrate to `Edge.Via` with optional meta mirroring during transition.
+- Correction: `Edge.Via` is the intended primary field for via/provenance channel values. Existing `legacy via meta key` writes are historical compatibility and should migrate to `Edge.Via` with optional meta mirroring during transition.
 - Added the Chinese standalone governance document `常量现状治理方案.md`; no Via/Meta migration or code-path change was performed in this step.
 
 ## 2026-07-19 Via field migration
 
-- Migrated parser-side Via semantics from legacy `Meta[MetaVia]` writes/assertions to the typed `Edge.Via` field.
-- `basetypes.Via*` constants are now the only accepted values for `Edge.Via` in parser code; `MetaVia` remains only as a deprecated compatibility key.
+- Migrated parser-side Via semantics from legacy `legacy via meta key` writes/assertions to the typed `Edge.Via` field.
+- `basetypes.Via*` constants are now the only accepted values for `Edge.Via` in parser code; `legacy via meta key` was removed.
 - Added codeindex SQLite persistence support for the `edges.via` column so parser-produced Via survives store round-trips.
 - Verification performed in this step: `go test ./...` in parser and targeted codeindex store tests passed.
+
+
+## 2026-07-19 constructor-local callable convergence
+
+- Added JS/TS dataflow evidence for const local = new SameFileType() by emitting EdgeTypedAs local -> SameFileType only when the constructor type is already declared in the same file. Imported/cross-file constructors intentionally do not emit new typed_as edges.
+- The common callable endpoint pass now uses resolved same-line value_flow / returns_to call-result sources to backfill matching calls targets, with ambiguity suppression by source file, line, and method name.
+- This resolves deterministic same-file receiver call sources such as cfg.getHost() without broad receiver-name guessing.
+- Verification: targeted JS/TS/langutils tests and go test ./testdata-parser -count=1 -timeout 15m passed. Current baseline: edges=2256, UNRS To=350, UNRS From=55, resolver-marked edges=402.
+
+
+## 2026-07-19 Kotlin companion method convergence
+
+- Added Kotlin companion_object query coverage so companion methods are emitted as KindMethod nodes owned by the enclosing type.
+- Updated Kotlin companion helper handling for container lookup, companion detection, and object-name extraction. Static companion dispatch uses basetypes.MetaDispatchStatic.
+- Kotlin same-file constructor call dataflow sources now use KindType instead of KindFunction when the constructor type is declared in the same file. Kotlin function-shape return type edges now target KindType.
+- Verification: go test ./languages/kotlin -count=1 and go test ./testdata-parser -count=1 -timeout 15m passed. Current baseline: nodes=1175, edges=2271, UNRS To=348, UNRS From=53, resolver-marked edges=398.
+
+
+## 2026-07-19 Kotlin nodes structural split
+
+- Split the oversized Kotlin nodes.go by responsibility without intended semantic changes.
+- Main node emitters remain in nodes.go; type relations and enum members moved to nodes_relations.go; annotation emission/collection moved to nodes_annotations.go; typed_as helper moved to nodes_type_edges.go; property/function declaration helpers moved to nodes_property_helpers.go.
+- Kotlin nodes.go is now 233 lines; all split files are below the 400-line project guideline.
+- Verification: go test ./languages/kotlin -count=1 and go test ./testdata-parser -count=1 -timeout 15m passed. UNRS baseline unchanged: UNRS To=348, UNRS From=53.
+
+## 2026-07-19 C++ nodes structural split
+
+- Split the oversized C++ nodes.go by responsibility without intended semantic changes.
+- Core namespace/type/function/macro/operator emitters remain in nodes.go; class body/method/inheritance helpers moved to nodes_class.go; include/import emission moved to imports.go.
+- C++ nodes.go is now 185 lines; nodes_class.go is 247 lines and imports.go is 53 lines, all below the 400-line project guideline.
+- Verification: go test ./languages/cpp -count=1, go test ./testdata-parser -count=1 -timeout 15m, python script/analyze_unrs.py, go test ./..., and git diff --check passed. UNRS baseline unchanged: UNRS To=348, UNRS From=53.
+
+## 2026-07-19 parser production file structural split sweep
+
+- Continued the file-size governance pass and removed all remaining production Go files above the 400-line guideline.
+- Split basetypes edge kind constants into base and extended constant files without changing constant names or values.
+- Split Go parser type emitters and helper functions into focused files; C++ node class/import logic, Java type/import emitters, Python relative imports and semantic edge helpers, and full forest registration were separated by responsibility.
+- Kept this sweep structural only: no parser semantics, UNRS materialization rules, Source/Via semantics, or resolver boundaries were intentionally changed.
+- Verification: go test ./basetypes ./tsmgr ./languages/golang ./languages/java ./languages/python -count=1, go test ./testdata-parser -count=1 -timeout 15m, python script/analyze_unrs.py, go test ./..., and git diff --check passed. UNRS baseline unchanged: edges=2271, UNRS To=348, UNRS From=53.
+
+## 2026-07-19 Remove legacy via meta key
+
+- Removed the deprecated MetaVia constant and renamed the Via constants file from const_meta_via.go to const_via.go.
+- Via semantics now have only one supported write target: Edge.Via with basetypes.Via* values. The legacy meta key is no longer exported for compatibility writes.
+- Updated governance/spec notes to remove old MetaVia guidance.
+- Verification: rg found no MetaVia / basetypes.MetaVia / const_meta_via references; go test ./basetypes ./... passed.
+
+## 2026-07-19 TOFIXLIST P0 ParserContext planning update
+
+- Promoted the ParserContext / ModuleContext input boundary to P0 in TOFIXLIST.
+- Decision: module/workspace hints should be typed read-only parser input and attached to NodeEmitter, not hidden inside HandlerCtx.extras.
+- Boundary: ParserContext may improve import Source classification, path alias normalization, and resolver-scope marking, but must not perform cross-file call/type/member resolution or replace codeindex/resolver.
+- Reorganized remaining optimization work into P1 deterministic UNRS From reduction, long-function splitting, language-specific semantic assertions, and constant governance follow-up. UID/RID remains P2 pending schema migration approval.
+
+## 2026-07-19 ParserContext first-phase implementation
+
+- Added `basetypes.ParserContext`, `WorkspaceContext`, and `ModuleContext` as typed read-only parser input structures.
+- Added `NodeEmitter.Context` and `ExtractPipeline.RunWithContext`; existing `Run` and `Extract` remain compatibility wrappers with nil context.
+- Added `NodeEmitter.ApplyImportContext` to normalize import paths through `PathAliases` and override language heuristics when `WorkspacePkgs` or `Dependencies` explicitly match an import path.
+- Connected the import context helper in C, C++, C#, Go, Java, JavaScript, Kotlin, PHP, Python, Rust, and TypeScript import emitters. This only affects import path/source hints and does not perform cross-file symbol binding.
+- Added tests for context passthrough, path/source helper behavior, and Go end-to-end import `Source` override through `RunWithContext`.
+- Verification: targeted parser package tests passed; `go test ./...` passed with 2067 tests / 59 packages; `go test ./testdata-parser -count=1 -timeout 15m` passed; UNRS baseline unchanged at To=348, From=53.
+
+## 2026-07-19 ParserContext import assertion expansion
+
+- Extended ParserContext import path matching to treat `/`, `.`, `::`, and `\` as equivalent separators for explicit workspace/dependency hints.
+- Extended path alias normalization so alias suffixes are rewritten into the target path's separator style, for example Java dotted aliases can normalize to slash paths and PHP namespace aliases can keep backslash paths.
+- Added `RunWithContext` end-to-end import Source assertions for Java, Python, TypeScript, Rust, and PHP. These tests assert both `Edge.Source` and import node `MetaSource`.
+- This remains parser-boundary-only behavior: explicit context can classify import paths and aliases, but does not bind imported symbols to cross-file nodes.
+- Verification: related packages passed with 526 tests; `go test ./...` passed with 2077 tests / 59 packages; `go test ./testdata-parser -count=1 -timeout 15m` passed; UNRS baseline unchanged at To=348, From=53.
+
+## 迁移记录 #014：Java ExtractNodes 结构化拆分
+
+- 将 Java ExtractNodes 从大 switch 改为 orchestration + capture dispatch helpers：定义/变量与 import/调用/字段访问分别处理。
+- 提取 javaExtractState、type-env 构建、interface methods 回写、Fabric manager 发射等职责，保持语义不变。
+- 验证：go test ./languages/java -count=1、go test ./testdata-parser -count=1 -timeout 15m、go test ./...、python script\analyze_unrs.py、git diff --check 均通过；UNRS 基线保持 edges=2271, UNRS To=348, UNRS From=53。
+
+## 迁移记录 #015：TypeScript ExtractNodes 结构化拆分
+
+- 将 TypeScript `ExtractNodes` 拆为 orchestration + TS/TSX query 选择 + capture dispatch helpers。
+- 提取 `tsExtractState`，按 top-level/import/member/call/type-env 分组处理 capture，保持原有节点、调用、class carry、annotation、import/type-env 语义不变。
+- 验证：go test ./languages/typescript -count=1、go test ./testdata-parser -count=1 -timeout 15m、go test ./...、python script\analyze_unrs.py、git diff --check 均通过；UNRS 基线保持 edges=2271, UNRS To=348, UNRS From=53。
+
+## 迁移记录 #016：Rust ExtractNodes 结构化拆分
+
+- 将 Rust `ExtractNodes` 从大 switch 改为 orchestration + capture dispatch helpers。
+- 拆出 node/import/type/call/read-write/tracing/index 处理函数，复用 `rustHandlerContext` 承载跨阶段状态，保持原有语义不变。
+- 验证：go test ./languages/rust -count=1、go test ./testdata-parser -count=1 -timeout 15m、go test ./...、python script\analyze_unrs.py、git diff --check 均通过；UNRS 基线保持 edges=2271, UNRS To=348, UNRS From=53。
+
+## 迁移记录 #017：Go walkGoQuery 结构化拆分
+
+- 将 Go `walkGoQuery` 从大 switch 改为 orchestration + `goQueryWalkCtx` + per-capture dispatch helpers。
+- 新增 `query_walk_dispatch.go`，按 declaration/call/var/type-ref/arg-return value/write/field value 分组处理 capture；保持原有 match 优先级，尤其写入 capture 仍在字段值 capture 之前处理。
+- 验证：go test ./languages/golang -count=1、go test ./testdata-parser -count=1 -timeout 15m、go test ./...、python script\analyze_unrs.py、git diff --check 均通过；UNRS 基线保持 edges=2271, UNRS To=348, UNRS From=53。
+
+## 迁移记录 #018：Python relative import 结构化拆分
+
+- 将 Python `emitImportFromRelative` 从长流程改为 orchestration + `pyRelativeImportInfo` + `pyRelativeImportEmitter`。
+- 拆出 relative import 解析、stem 解析、module/submodule 节点发射、contains/import 边发射、dotted/aliased binding 处理；保持 `imports` 映射和 `SourceLocal` 语义不变。
+- 验证：go test ./languages/python -count=1、go test ./testdata-parser -count=1 -timeout 15m、go test ./...、python script\analyze_unrs.py、git diff --check 均通过；UNRS 基线保持 edges=2271, UNRS To=348, UNRS From=53。
+
+## 迁移记录 #019：parser 结构问题重新扫描与 P1/P2 更新
+
+- 重新扫描 parser 生产 Go 文件：超过 400 行的文件为 0；超过 100 行的函数为 17。
+- 已完成原长函数列表中的 Go walk、Java/TypeScript/Rust ExtractNodes、Python relative import 拆分，新的 P1 优先级转向仍在 parser 热路径上的 Go selector call、Go call edge、JavaScript/Kotlin ExtractNodes、PHP Symfony、Go method/struct field 以及共享 dataflow/doc utilities。
+- P2 保留非主解析热路径或数据表型长函数：crashpool main、direct MyBatis extractor、forest classifier helper、Ruby builtin data init。
+- 更新 `TOFIXLIST.md`，明确 P1-A/P1-B/P2 分层和新的推荐执行顺序；本次只更新实施列表，不改生产语义。
+
+## 2026-07-19 ParserContext node/edge propagation
+
+- Added WorkspaceContext.RepoPrefix and parser context apply helpers for Node, ToNode, and Edge.
+- RunWithContext now applies context before file node ID generation; nil context keeps the old ID shape.
+- NodeEmitter now fills RepoPrefix / WorkspaceID / ProjectID into emitted nodes and generated ToNode IDs, and writes workspace/module context to node/edge Meta without overwriting existing values.
+- langutils parser-owned materializers that directly add nodes/edges now also apply ParserContext before ID generation and before storing generated nodes/edges.
+- Resolved ToNode{ID: ..., IsResolved: true} endpoints and AddEdgeObj To strings are not reparsed or rewritten; this remains parser-context enrichment only, not cross-file resolution.
+- Verification: go test ./basetypes ./pipeline -count=1, go test ./languages/langutils -count=1, go test ./testdata-parser -count=1 -timeout 15m, go test ./..., python script\analyze_unrs.py, and git diff --check passed. UNRS baseline unchanged: edges=2271, UNRS To=348, UNRS From=53.
+
+## 2026-07-19 ParserContext result-level fallback
+
+- Added ExtractionResult.Context and made ExtractionResult.AddNode/AddEdge apply ParserContext as a central fallback for direct esult.AddNode/AddEdge parser paths.
+- Added asetypes.ContextExtractor as an optional interface for extractors that accept ParserContext without changing the existing Extractor contract.
+- Implemented context-aware entry points for forest and direct MyBatis extractors. NewNodeEmitter now inherits context from ExtractionResult when present.
+- Boundary remains conservative: result-level fallback fills node fields and node/edge Meta, but does not parse or rewrite existing Edge.From/To strings or recalculate pre-existing node IDs.
+
+## 2026-07-19 ParserContext unresolved To fallback
+
+- Enhanced ApplyParserContextToEdge to enrich only canonical unresolved Edge.To endpoints with RepoPrefix / WorkspaceID / ProjectID.
+- Safety boundary: resolved Edge.To, non-canonical edge targets, and Edge.From remain unchanged to avoid disconnecting existing node IDs.
+- This improves direct AddEdgeObj / ExtractionResult.AddEdge paths without adding cross-file resolution.
+- Verification: go test ./basetypes -count=1, go test ./basetypes ./pipeline ./forest ./direct/mybatis ./languages/langutils -count=1, go test ./testdata-parser -count=1 -timeout 15m, go test ./..., and python script\analyze_unrs.py passed. UNRS baseline unchanged: edges=2271, UNRS To=348, UNRS From=53.

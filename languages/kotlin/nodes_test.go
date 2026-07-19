@@ -223,3 +223,74 @@ func TestKotlinPropertyNode(t *testing.T) {
 		t.Error("expected property 'count' not found")
 	}
 }
+
+func TestKotlinCompanionObjectMethodResolution(t *testing.T) {
+	src := []byte(`class App private constructor(val name: String) {
+    companion object {
+        fun create(name: String): App {
+            return App(name)
+        }
+    }
+
+    fun transform(data: String): String {
+        return data
+    }
+}
+
+fun main() {
+    val app = App.create("demo")
+    val result = app.transform("hello")
+}
+`)
+	extractor := NewKotlinExtractor()
+	result, err := extractor.Extract("test.kt", src)
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	appType := kotlinFindNode(result, basetypes.KindType, "App")
+	createMethod := kotlinFindNode(result, basetypes.KindMethod, "create")
+	appLocal := kotlinFindNode(result, basetypes.KindLocal, "app")
+	if appType == nil || createMethod == nil || appLocal == nil {
+		t.Fatal("expected App type, create method and app local")
+	}
+	if createMethod.TypeName != "App" {
+		t.Fatalf("expected create receiver App, got %s", createMethod.TypeName)
+	}
+	if createMethod.Meta[basetypes.MetaDispatch] != basetypes.MetaDispatchStatic {
+		t.Fatalf("expected static dispatch meta, got %#v", createMethod.Meta)
+	}
+
+	assertKotlinEdge(t, result, basetypes.EdgeMemberOf, createMethod.ID, appType.ID)
+	assertKotlinEdge(t, result, basetypes.EdgeReturns, createMethod.ID, appType.ID)
+	assertKotlinEdge(t, result, basetypes.EdgeReturnsTo, appType.ID, createMethod.ID)
+	assertKotlinEdge(t, result, basetypes.EdgeCalls, "", createMethod.ID)
+	assertKotlinEdge(t, result, basetypes.EdgeValueFlow, createMethod.ID, appLocal.ID)
+	assertKotlinEdge(t, result, basetypes.EdgeReturnsTo, createMethod.ID, appLocal.ID)
+}
+
+func kotlinFindNode(result *basetypes.ExtractionResult, kind basetypes.NodeKind, name string) *basetypes.Node {
+	for _, node := range result.Nodes {
+		if node.Kind == kind && node.Name == name {
+			return node
+		}
+	}
+	return nil
+}
+
+func assertKotlinEdge(t *testing.T, result *basetypes.ExtractionResult, kind basetypes.EdgeKind, from, to string) {
+	t.Helper()
+	for _, edge := range result.Edges {
+		if edge.Kind != kind {
+			continue
+		}
+		if from != "" && edge.From != from {
+			continue
+		}
+		if to != "" && edge.To != to {
+			continue
+		}
+		return
+	}
+	t.Fatalf("expected %s edge from %q to %q", kind, from, to)
+}

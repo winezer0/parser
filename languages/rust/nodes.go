@@ -360,6 +360,7 @@ func (h *RustHandler) emitUse(m prequery.QueryResult, em *basetypes.NodeEmitter,
 	if info.path == "" {
 		return
 	}
+	info.path, info.source = em.ApplyImportContext(info.path, info.source)
 	if info.alias != "" {
 		aliases[info.alias] = normalizeRustTypeName(info.path)
 	}

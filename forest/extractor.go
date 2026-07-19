@@ -93,6 +93,18 @@ func (e *Extractor) init() error {
 
 // Extract 核心解析方法：解析文件源码并生成图节点、关联边
 func (e *Extractor) Extract(filePath string, src []byte) (*basetypes.ExtractionResult, error) {
+	return e.ExtractWithContext(filePath, src, nil)
+}
+
+// ExtractWithContext 使用 parser 上下文解析文件源码并生成图节点、关联边。
+//
+// 入参说明：
+//   - filePath 是待解析文件路径。
+//   - src 是文件源码。
+//   - pc 是只读 parser 上下文，可为 nil。
+//
+// 返回值说明：返回单文件提取结果或解析错误。
+func (e *Extractor) ExtractWithContext(filePath string, src []byte, pc *basetypes.ParserContext) (*basetypes.ExtractionResult, error) {
 	if err := e.init(); err != nil {
 		return nil, err
 	}
@@ -105,7 +117,7 @@ func (e *Extractor) Extract(filePath string, src []byte) (*basetypes.ExtractionR
 
 	root := tree.RootNode()
 
-	result := &basetypes.ExtractionResult{}
+	result := &basetypes.ExtractionResult{Context: pc}
 	fileNode := &basetypes.Node{
 		Kind:      basetypes.KindFile,
 		Name:      filePath,
@@ -114,6 +126,7 @@ func (e *Extractor) Extract(filePath string, src []byte) (*basetypes.ExtractionR
 		EndLine:   int(root.EndPoint().Row) + 1,
 		Language:  e.language,
 	}
+	basetypes.ApplyParserContextToNode(fileNode, pc)
 	fileNode.InitID()
 	result.AddNode(fileNode)
 
@@ -155,3 +168,4 @@ func (e *Extractor) extractImports(
 
 // 编译期校验：确保 Extractor 完整实现 parser.Extractor 接口
 var _ basetypes.Extractor = (*Extractor)(nil)
+var _ basetypes.ContextExtractor = (*Extractor)(nil)

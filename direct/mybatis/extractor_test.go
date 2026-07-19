@@ -64,6 +64,24 @@ func TestMyBatisExtract_Basic(t *testing.T) {
 	}
 }
 
+func TestMyBatisExtractWithContext(t *testing.T) {
+	src := []byte(`<mapper namespace="com.app.UserMapper">
+    <select id="findUser">SELECT * FROM users WHERE id = #{id}</select>
+</mapper>`)
+	pc := &basetypes.ParserContext{
+		Workspace: &basetypes.WorkspaceContext{RepoPrefix: "repo-a", WorkspaceID: "ws-1", ProjectID: "proj-1"},
+		Module:    &basetypes.ModuleContext{ModuleName: "mybatis-app", Language: "mybatis"},
+	}
+
+	result, err := NewMyBatisExtractor().ExtractWithContext("UserMapper.xml", src, pc)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if result.Nodes[0].RepoPrefix != "repo-a" || result.Nodes[0].Meta[basetypes.MetaModuleName] != "mybatis-app" {
+		t.Fatalf("expected mybatis file node context, got %#v", result.Nodes[0])
+	}
+}
+
 func TestMyBatisExtract_IncludeFragment(t *testing.T) {
 	src := []byte(`<mapper namespace="com.app.UserMapper">
     <sql id="userColumns">id, name, email</sql>

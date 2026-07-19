@@ -10,7 +10,6 @@ import (
 	"github.com/alexaandru/go-sitter-forest/svelte"
 	"github.com/alexaandru/go-sitter-forest/vrl"
 	"github.com/alexaandru/go-sitter-forest/vue"
-	"github.com/winezer0/parser/forest"
 	// Phase 1 — frontend / templates / docs / IaC / shaders / functional
 
 	"github.com/alexaandru/go-sitter-forest/agda"
@@ -389,27 +388,4 @@ var forestLanguages = []forestLang{
 	{"dataweave", []string{".dwl"}, dataweave.GetLanguage, dataweave.GetQuery},
 	{"usd", []string{".usd", ".usda"}, usd.GetLanguage, usd.GetQuery},
 	{"wit", []string{".wit"}, wit.GetLanguage, wit.GetQuery},
-}
-
-// registerForestLanguages adds every forest-backed signature-only
-// extractor to the registry, skipping any language whose name OR
-// any declared extension is already claimed by a hand-written
-// extractor. Bespoke depth always wins.
-func registerForestLanguages(reg *Registry) {
-	for _, fl := range forestLanguages {
-		if _, exists := reg.GetByLanguage(fl.name); exists {
-			continue
-		}
-		conflict := false
-		for _, ext := range fl.exts {
-			if _, exists := reg.GetByExtension(ext); exists {
-				conflict = true
-				break
-			}
-		}
-		if conflict {
-			continue
-		}
-		reg.Register(forest.New(fl.name, fl.exts, fl.getLang, fl.getQry))
-	}
 }

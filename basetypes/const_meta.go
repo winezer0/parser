@@ -51,6 +51,13 @@ const (
 	MetaService              = "service"                // 服务名
 	MetaConfidence           = "confidence"             // 置信度元数据
 	MetaModuleKind           = "module_kind"            // 模块分类
+	MetaModuleName           = "module_name"            // parser 上下文中的模块名
+	MetaModuleRoot           = "module_root"            // parser 上下文中的模块根目录
+	MetaModuleLanguage       = "module_language"        // parser 上下文中的模块语言
+	MetaWorkspaceRoot        = "workspace_root"         // parser 上下文中的工作区根目录
+	MetaWorkspaceID          = "workspace_id"           // parser 上下文中的工作区 ID
+	MetaProjectID            = "project_id"             // parser 上下文中的项目 ID
+	MetaRepoPrefix           = "repo_prefix"            // parser 上下文中的仓库前缀
 	MetaEcosystem            = "ecosystem"              // 包生态标识
 	MetaSemanticType         = "semantic_type"          // 语义类型字符串
 	MetaImportPath           = "import_path"            // 导入路径

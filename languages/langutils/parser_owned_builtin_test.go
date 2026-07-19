@@ -36,6 +36,38 @@ func TestMaterializeParserOwnedEndpointsCreatesBuiltinTypeNode(t *testing.T) {
 	requireStdNode(t, result, wantID, basetypes.KindType)
 }
 
+func TestMaterializeParserOwnedEndpointsAppliesParserContext(t *testing.T) {
+	result := &basetypes.ExtractionResult{}
+	callerID := basetypes.ToNode{
+		NodeKind: basetypes.KindFunction, Name: "main", FilePath: "main.go",
+		StartLine: 3, Language: basetypes.LanguageGo, IsResolved: true,
+	}.ToNodeID()
+	result.AddEdge(&basetypes.Edge{
+		From: callerID,
+		To: basetypes.ToNode{
+			NodeKind: basetypes.KindFunction, Name: "len",
+			Language: basetypes.LanguageGo, IsResolved: false,
+		}.ToNodeID(),
+		Kind: basetypes.EdgeCalls, SourceFile: "main.go", Line: 4,
+	})
+
+	em := basetypes.NewNodeEmitter(nil, "main.go", "main.go", basetypes.LanguageGo, result)
+	em.Context = &basetypes.ParserContext{
+		Workspace: &basetypes.WorkspaceContext{RepoPrefix: "repo-a", WorkspaceID: "ws-1", ProjectID: "proj-1"},
+		Module:    &basetypes.ModuleContext{Root: "/workspace/app", Language: basetypes.LanguageGo, ModuleName: "app"},
+	}
+	MaterializeParserOwnedEndpoints(&em)
+
+	target := basetypes.ParseToNode(result.Edges[0].To)
+	if target.RepoPrefix != "repo-a" || target.WorkspaceID != "ws-1" || target.ProjectID != "proj-1" {
+		t.Fatalf("expected context in materialized endpoint, got %s", result.Edges[0].To)
+	}
+	node := findNode(result, result.Edges[0].To, basetypes.KindFunction)
+	if node == nil || node.RepoPrefix != "repo-a" || node.Meta[basetypes.MetaModuleName] != "app" {
+		t.Fatalf("expected context in materialized node, got %#v", node)
+	}
+}
+
 func TestMaterializeParserOwnedEndpointsCreatesGoBuiltinFunctionNode(t *testing.T) {
 	const filePath = "sample.go"
 	result := &basetypes.ExtractionResult{}
