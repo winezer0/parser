@@ -76,7 +76,7 @@ func (h *PyHandler) emitPyFastAPIRoutes(events []fastapiRouteEvent, em *basetype
 			EndLine:   e.line,
 			Meta:      meta,
 		}
-		em.InitNodeID(routeNode)
+		em.PrepareNode(routeNode)
 		em.Result.AddNode(em.PrepareNode(routeNode))
 		edge := &basetypes.Edge{
 			From:       em.FileID,

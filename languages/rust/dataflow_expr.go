@@ -25,7 +25,7 @@ func (w *rsFlowWalker) exprSources(node *sitter.Node) []string {
 	case "integer_literal", "float_literal":
 		return w.rsLiteralSources(node)
 	case "string_literal":
-		return []string{w.em.ToNodeID(basetypes.ToNode{NodeKind: basetypes.KindConstant, Name: node.Content(w.src), Language: basetypes.LanguageRust, IsResolved: false})}
+		return []string{basetypes.ToNodeIDWithContext(basetypes.ToNode{NodeKind: basetypes.KindConstant, Name: node.Content(w.src), Language: basetypes.LanguageRust, IsResolved: false}, w.em.Context)}
 	case "boolean_literal":
 		return w.rsLiteralSources(node)
 	case "char_literal":
@@ -70,7 +70,7 @@ func (w *rsFlowWalker) exprSourcesCall(node *sitter.Node) []string {
 	if callee == "" {
 		return nil
 	}
-	return []string{w.em.ToNodeID(basetypes.ToNode{NodeKind: basetypes.KindFunction, Name: callee, IsResolved: false})}
+	return []string{basetypes.ToNodeIDWithContext(basetypes.ToNode{NodeKind: basetypes.KindFunction, Name: callee, IsResolved: false}, w.em.Context)}
 }
 
 // exprSourcesScopedIdentifier 返回作用域限定标识符来源
@@ -86,7 +86,7 @@ func (w *rsFlowWalker) exprSourcesScopedIdentifier(node *sitter.Node) []string {
 
 // rsLiteralSources 返回 Rust 字面量来源节点
 func (w *rsFlowWalker) rsLiteralSources(node *sitter.Node) []string {
-	return []string{w.em.ToNodeID(basetypes.ToNode{NodeKind: basetypes.KindConstant, Name: strings.TrimSpace(node.Content(w.src)), Language: basetypes.LanguageRust, IsResolved: false})}
+	return []string{basetypes.ToNodeIDWithContext(basetypes.ToNode{NodeKind: basetypes.KindConstant, Name: strings.TrimSpace(node.Content(w.src)), Language: basetypes.LanguageRust, IsResolved: false}, w.em.Context)}
 }
 
 // exprSourcesFirstChild 返回首个 named child 的来源
@@ -208,7 +208,7 @@ func rsNodeContent(node *sitter.Node, src []byte) string {
 }
 
 func (w *rsFlowWalker) ensureRsLocalNode(name string, line, col int) string {
-	id := w.em.ToNodeID(basetypes.ToNode{NodeKind: basetypes.KindLocal, Name: name, StartLine: line, FilePath: w.filePath, IsResolved: false})
+	id := basetypes.ToNodeIDWithContext(basetypes.ToNode{NodeKind: basetypes.KindLocal, Name: name, StartLine: line, FilePath: w.filePath, IsResolved: false}, w.em.Context)
 	if _, ok := w.emittedLocals[id]; ok {
 		return id
 	}

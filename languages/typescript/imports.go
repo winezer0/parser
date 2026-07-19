@@ -88,7 +88,7 @@ func (h *TSHandler) emitImport(m prequery.QueryResult, em *basetypes.NodeEmitter
 	line := pathCap.StartLine + 1
 	importSource := tsImportSource(path)
 	path, importSource = em.ApplyImportContext(path, importSource)
-	importNodeID := em.ToNodeID(basetypes.ToNode{
+	importNodeID := basetypes.ToNodeIDWithContext(basetypes.ToNode{
 		FilePath:   em.FilePath,
 		Name:       path,
 		NodeKind:   basetypes.KindImport,
@@ -96,7 +96,7 @@ func (h *TSHandler) emitImport(m prequery.QueryResult, em *basetypes.NodeEmitter
 		StartCol:   0,
 		PkgName:    em.PkgName,
 		IsResolved: true,
-	})
+	}, em.Context)
 	node := &basetypes.Node{
 		ID: importNodeID, Kind: basetypes.KindImport, Name: path,
 		FilePath: em.FilePath, StartLine: line, StartCol: 0, EndLine: line, EndCol: 0, Language: basetypes.LanguageTypeScript,

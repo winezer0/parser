@@ -48,7 +48,7 @@ func (h *JSHandler) jsEmitFieldReads(filePath string, result *basetypes.Extracti
 		edge := &basetypes.Edge{
 			Kind: basetypes.EdgeReads, SourceFile: filePath, Line: expr.line,
 			From: callerID,
-			To:   result.ToNodeID(basetypes.ToNode{NodeKind: basetypes.KindField, Name: expr.name, TypeName: recv, IsResolved: false}),
+			To:   basetypes.ToNodeIDWithContext(basetypes.ToNode{NodeKind: basetypes.KindField, Name: expr.name, TypeName: recv, IsResolved: false}, nil),
 		}
 		if receiverType != "" {
 			edge.Meta = map[string]any{basetypes.MetaReceiverType: receiverType}
@@ -75,7 +75,7 @@ func (h *JSHandler) jsEmitFieldWrites(filePath string, result *basetypes.Extract
 		edge := &basetypes.Edge{
 			Kind: basetypes.EdgeWrites, SourceFile: filePath, Line: expr.line,
 			From: callerID,
-			To:   result.ToNodeID(basetypes.ToNode{NodeKind: basetypes.KindField, Name: expr.name, TypeName: recv, IsResolved: false}),
+			To:   basetypes.ToNodeIDWithContext(basetypes.ToNode{NodeKind: basetypes.KindField, Name: expr.name, TypeName: recv, IsResolved: false}, nil),
 		}
 		if receiverType != "" {
 			edge.Meta = map[string]any{basetypes.MetaReceiverType: receiverType}

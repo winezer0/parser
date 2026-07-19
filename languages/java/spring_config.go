@@ -122,7 +122,7 @@ func emitSpringConfigKey(typeID, key string, result *basetypes.ExtractionResult)
 					basetypes.MetaSource: "spring", basetypes.MetaKey: key, basetypes.MetaContractID: contractID,
 				},
 			}
-			result.InitNodeID(node)
+			node.InitID()
 			result.AddNode(node)
 			result.AddEdge(&basetypes.Edge{
 				From: typeID, To: node.ID, Kind: basetypes.EdgeReadsConfig,

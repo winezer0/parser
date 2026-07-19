@@ -113,7 +113,7 @@ func (h *GoHandler) emitGoPubsubEvents(events []pubsubEvent, callerLookup func(l
 			FilePath: em.FilePath, Language: basetypes.LanguageGo,
 			Meta: meta,
 		}
-		em.InitNodeID(node)
+		em.PrepareNode(node)
 		if _, ok := seen[node.ID]; !ok {
 			seen[node.ID] = struct{}{}
 			em.Result.AddNode(em.PrepareNode(node))

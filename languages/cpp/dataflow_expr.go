@@ -32,7 +32,7 @@ func (w *cppFlowWalker) exprSources(node *sitter.Node) []string {
 		if functionNode != nil {
 			callee := cppCallTarget(functionNode, w.src)
 			if callee.Name != "" {
-				return []string{w.em.ToNodeID(basetypes.ToNode{NodeKind: basetypes.KindFunction, Name: callee.Name, IsResolved: false})}
+				return []string{basetypes.ToNodeIDWithContext(basetypes.ToNode{NodeKind: basetypes.KindFunction, Name: callee.Name, IsResolved: false}, w.em.Context)}
 			}
 		}
 	case "binary_expression":
@@ -140,7 +140,7 @@ func (w *cppFlowWalker) ensureParamNode(paramID, name string, line, col int) {
 }
 
 func (w *cppFlowWalker) ensureLocalNode(name string, line, col int) string {
-	id := w.em.ToNodeID(basetypes.ToNode{NodeKind: basetypes.KindLocal, Name: name, StartLine: line, FilePath: w.filePath, IsResolved: false})
+	id := basetypes.ToNodeIDWithContext(basetypes.ToNode{NodeKind: basetypes.KindLocal, Name: name, StartLine: line, FilePath: w.filePath, IsResolved: false}, w.em.Context)
 	if _, ok := w.emittedLocals[id]; ok {
 		return id
 	}
@@ -192,7 +192,7 @@ func (w *cppFlowWalker) emitReturnsTo(call *sitter.Node, localID string, line in
 
 	callTarget := basetypes.ToNode{NodeKind: basetypes.KindFunction, Name: callee.Name, IsResolved: false}
 	toNode := basetypes.ToNode{ID: localID, IsResolved: true}
-	edge := basetypes.MakeEdge(w.em.ToNodeID(callTarget), toNode, basetypes.EdgeReturnsTo, w.filePath, line)
+	edge := basetypes.MakeEdge(basetypes.ToNodeIDWithContext(callTarget, w.em.Context), toNode, basetypes.EdgeReturnsTo, w.filePath, line)
 	edge.Meta = map[string]any{basetypes.MetaCalleeTarget: callee.Name}
 	w.em.Result.AddEdge(w.em.PrepareEdge(edge))
 }

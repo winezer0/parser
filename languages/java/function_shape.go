@@ -98,7 +98,7 @@ func (h *JavaHandler) emitJavaParamNodes(ownerID string, params *sitter.Node, sr
 			Language:  basetypes.LanguageJava,
 			Meta:      meta,
 		}
-		result.InitNodeID(node)
+		node.InitID()
 		result.AddNode(node)
 		// EdgeParamOf 边（使用 ToNode）
 		toNode1 := basetypes.ToNode{ID: ownerID, IsResolved: true}
@@ -184,7 +184,7 @@ func (h *JavaHandler) emitJavaGenericParamNodes(ownerID string, methodNode *sitt
 		}
 		tn := basetypes.ToNode{NodeKind: basetypes.KindGenericParam, FilePath: filePath, TypeName: "", Name: name, IsResolved: true}
 		tn.StartLine = line
-		gpID := result.ToNodeID(tn)
+		gpID := basetypes.ToNodeIDWithContext(tn, nil)
 		meta := map[string]any{}
 		if bound != "" {
 			meta[basetypes.MetaBound] = bound

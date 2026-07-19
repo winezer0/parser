@@ -42,7 +42,7 @@ func (w *phpFlowWalker) handlePhpAssignment(node *sitter.Node) {
 			line := int(left.StartPoint().Row) + 1
 			edge := &basetypes.Edge{
 				From: w.ownerID,
-				To:   w.em.ToNodeID(basetypes.ToNode{NodeKind: basetypes.KindFunction, Name: fieldPath, IsResolved: false}),
+				To:   basetypes.ToNodeIDWithContext(basetypes.ToNode{NodeKind: basetypes.KindFunction, Name: fieldPath, IsResolved: false}, w.em.Context),
 				Kind: basetypes.EdgeWrites, SourceFile: w.filePath, Line: line,
 			}
 			w.em.Result.AddEdge(w.em.PrepareEdge(edge))
@@ -55,7 +55,7 @@ func (w *phpFlowWalker) handlePhpCall(node *sitter.Node) {
 	if callee == "" {
 		return
 	}
-	calleeTo := w.em.ToNodeID(basetypes.ToNode{NodeKind: basetypes.KindFunction, Name: callee, IsResolved: false})
+	calleeTo := basetypes.ToNodeIDWithContext(basetypes.ToNode{NodeKind: basetypes.KindFunction, Name: callee, IsResolved: false}, w.em.Context)
 	args := node.ChildByFieldName("arguments")
 	if args == nil {
 		return

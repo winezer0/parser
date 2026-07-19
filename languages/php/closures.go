@@ -63,7 +63,7 @@ func (h *PhpHandler) emitPhpClosureNodes(ownerID string, body *sitter.Node, src 
 			Language:  basetypes.LanguagePHP,
 			Meta:      map[string]any{basetypes.MetaIsClosure: true},
 		}
-		result.InitNodeID(node)
+		node.InitID()
 		result.AddNode(node)
 		edge := &basetypes.Edge{
 			From:       node.ID,

@@ -64,7 +64,7 @@ func (h *CSharpHandler) emitCSFunctionShapeSubGraph(ownerID string, declNode *si
 		if ret := csharpReturnType(declNode, src); ret != "" {
 			edge := &basetypes.Edge{
 				From:       ownerID,
-				To:         em.ToNodeID(basetypes.ToNode{NodeKind: basetypes.KindFunction, Name: ret, IsResolved: false}),
+				To:         basetypes.ToNodeIDWithContext(basetypes.ToNode{NodeKind: basetypes.KindFunction, Name: ret, IsResolved: false}, em.Context),
 				Kind:       basetypes.EdgeReturns,
 				SourceFile: filePath,
 				Line:       declLine,
@@ -88,7 +88,7 @@ func (h *CSharpHandler) emitCSFunctionShapeSubGraph(ownerID string, declNode *si
 		if name == "" {
 			continue
 		}
-		paramID := em.ToNodeID(basetypes.ToNode{NodeKind: basetypes.KindParam, Name: name, PosIndex: pos, FilePath: filePath, StartLine: declLine, IsResolved: false})
+		paramID := basetypes.ToNodeIDWithContext(basetypes.ToNode{NodeKind: basetypes.KindParam, Name: name, PosIndex: pos, FilePath: filePath, StartLine: declLine, IsResolved: false}, em.Context)
 		startLine := int(param.StartPoint().Row) + 1
 		if startLine == 0 {
 			startLine = declLine
@@ -119,7 +119,7 @@ func (h *CSharpHandler) emitCSFunctionShapeSubGraph(ownerID string, declNode *si
 			if typeName != "" {
 				edgeTypedAs := &basetypes.Edge{
 					From:       paramID,
-					To:         em.ToNodeID(basetypes.ToNode{NodeKind: basetypes.KindFunction, Name: typeName, IsResolved: false}),
+					To:         basetypes.ToNodeIDWithContext(basetypes.ToNode{NodeKind: basetypes.KindFunction, Name: typeName, IsResolved: false}, em.Context),
 					Kind:       basetypes.EdgeTypedAs,
 					SourceFile: filePath,
 					Line:       startLine,
@@ -134,7 +134,7 @@ func (h *CSharpHandler) emitCSFunctionShapeSubGraph(ownerID string, declNode *si
 	if ret := csharpReturnType(declNode, src); ret != "" {
 		edgeReturns := &basetypes.Edge{
 			From:       ownerID,
-			To:         em.ToNodeID(basetypes.ToNode{NodeKind: basetypes.KindFunction, Name: ret, IsResolved: false}),
+			To:         basetypes.ToNodeIDWithContext(basetypes.ToNode{NodeKind: basetypes.KindFunction, Name: ret, IsResolved: false}, em.Context),
 			Kind:       basetypes.EdgeReturns,
 			SourceFile: filePath,
 			Line:       declLine,

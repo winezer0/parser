@@ -38,7 +38,7 @@ func (h *KtHandler) emitImport(m prequery.QueryResult, em *basetypes.NodeEmitter
 		meta[basetypes.MetaAlias] = info.alias
 	}
 	node := &basetypes.Node{Kind: basetypes.KindImport, Name: info.displayName, FilePath: em.FilePath, StartLine: line, StartCol: def.StartCol, EndLine: line, EndCol: def.EndCol, Language: basetypes.LanguageKotlin, PkgName: em.PkgName, Meta: meta}
-	em.InitNodeID(node)
+	em.PrepareNode(node)
 	em.Result.AddNode(em.PrepareNode(node))
 	toNode1 := basetypes.ToNode{ID: node.ID, IsResolved: true}
 	edge1 := basetypes.MakeEdge(em.FileID, toNode1, basetypes.EdgeContains, em.FilePath, line)

@@ -36,7 +36,7 @@ func (h *TSHandler) emitExpressRoutes(src []byte, em *basetypes.NodeEmitter) {
 		canonical, paramNames := basetypes.NormalizeRoutePath(rawPath)
 		contractID := basetypes.BuildContractID("http", method, canonical)
 
-		routeID := em.ToNodeID(basetypes.ToNode{NodeKind: basetypes.KindEvent, Ecosys: "express", Name: method + ":" + canonical, IsResolved: true})
+		routeID := basetypes.ToNodeIDWithContext(basetypes.ToNode{NodeKind: basetypes.KindEvent, Ecosys: "express", Name: method + ":" + canonical, IsResolved: true}, em.Context)
 		if _, ok := seen[routeID]; ok {
 			continue
 		}
@@ -86,7 +86,7 @@ func (h *TSHandler) emitNestJSRoutes(root *sitter.Node, src []byte, em *basetype
 		canonical, paramNames := basetypes.NormalizeRoutePath(path)
 		contractID := basetypes.BuildContractID("http", e.method, canonical)
 
-		routeID := em.ToNodeID(basetypes.ToNode{NodeKind: basetypes.KindEvent, Ecosys: "nestjs", Name: e.method + ":" + canonical, IsResolved: true})
+		routeID := basetypes.ToNodeIDWithContext(basetypes.ToNode{NodeKind: basetypes.KindEvent, Ecosys: "nestjs", Name: e.method + ":" + canonical, IsResolved: true}, em.Context)
 		if _, ok := seen[routeID]; ok {
 			continue
 		}

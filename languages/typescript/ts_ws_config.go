@@ -34,7 +34,7 @@ func (h *TSHandler) ProcessWebSocket(src []byte, em *basetypes.NodeEmitter, ctx 
 				basetypes.MetaContractID: basetypes.BuildContractID("ws", "", path),
 			},
 		}
-		em.InitNodeID(node)
+		em.PrepareNode(node)
 		if _, ok := seen[node.ID]; ok {
 			continue
 		}
@@ -59,7 +59,7 @@ func (h *TSHandler) ProcessConfigKeys(src []byte, em *basetypes.NodeEmitter, ctx
 		if callerID == "" {
 			continue
 		}
-		keyID := em.ToNodeID(basetypes.ToNode{NodeKind: basetypes.KindConfigKey, Ecosys: "env", Name: key, IsResolved: true})
+		keyID := basetypes.ToNodeIDWithContext(basetypes.ToNode{NodeKind: basetypes.KindConfigKey, Ecosys: "env", Name: key, IsResolved: true}, em.Context)
 		if _, ok := seen[keyID]; ok {
 			continue
 		}

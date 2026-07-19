@@ -61,7 +61,7 @@ func (h *RustHandler) emitRustTracingEvents(em *basetypes.NodeEmitter, matches [
 				PkgName:   "log",
 				StartCol:  0, EndCol: 0,
 			}
-			result.InitNodeID(node)
+			node.InitID()
 			result.AddNode(node)
 			callerID := findEnclosingRustFunc(funcRanges, m.line)
 			if callerID == "" {
@@ -116,7 +116,7 @@ func (h *RustHandler) emitRustChannelEvents(em *basetypes.NodeEmitter, calls []r
 			PkgName:   "channel",
 			StartCol:  0, EndCol: 0,
 		}
-		result.InitNodeID(node)
+		node.InitID()
 		if _, already := h.findNodeByID(result, node.ID); !already {
 			result.AddNode(node)
 		}

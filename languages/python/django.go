@@ -78,7 +78,7 @@ func (h *PyHandler) emitPyDjangoRoutes(events []djangoRouteEvent, em *basetypes.
 			EndLine:   e.line,
 			Meta:      meta,
 		}
-		em.InitNodeID(routeNode)
+		em.PrepareNode(routeNode)
 		em.Result.AddNode(em.PrepareNode(routeNode))
 		edge := &basetypes.Edge{
 			From:       em.FileID,

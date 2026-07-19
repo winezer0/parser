@@ -32,7 +32,7 @@ func (h *TSHandler) emitTSClosureNodes(ownerID string, body *sitter.Node, src []
 			Language:  basetypes.LanguageTypeScript,
 			Meta:      map[string]any{basetypes.MetaIsClosure: true},
 		}
-		result.InitNodeID(node)
+		node.InitID()
 		closureID := node.ID
 		result.AddNode(node)
 		edge := &basetypes.Edge{
@@ -89,7 +89,7 @@ func (h *TSHandler) emitTSClosureCaptures(closureID string, arrowFn *sitter.Node
 		seen[name] = true
 		edge := &basetypes.Edge{
 			From:       closureID,
-			To:         result.ToNodeID(basetypes.ToNode{NodeKind: basetypes.KindFunction, Name: name, IsResolved: false}),
+			To:         basetypes.ToNodeIDWithContext(basetypes.ToNode{NodeKind: basetypes.KindFunction, Name: name, IsResolved: false}, nil),
 			Kind:       basetypes.EdgeCaptures,
 			SourceFile: filePath,
 			Line:       int(n.StartPoint().Row) + 1,

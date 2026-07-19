@@ -240,7 +240,7 @@ func (h *GoHandler) emitGoTemporalWrapperIfNeeded(c goDeferredCall, ctx goAdvanc
 // buildGoTemporalWrapperEdge 构造 Temporal wrapper 调用边
 func buildGoTemporalWrapperEdge(c goDeferredCall, ctx goAdvancedCallCtx) *basetypes.Edge {
 	// 包装器边：使用参数名作为 temporal_name_param
-	wrapperTarget := ctx.em.ToNodeID(basetypes.ToNode{NodeKind: basetypes.KindFunction, Name: c.tempName, QualName: "temporal::" + c.tempKind, IsResolved: false})
+	wrapperTarget := basetypes.ToNodeIDWithContext(basetypes.ToNode{NodeKind: basetypes.KindFunction, Name: c.tempName, QualName: "temporal::" + c.tempKind, IsResolved: false}, ctx.em.Context)
 	wrapperMeta := map[string]any{
 		basetypes.MetaTemporalKind: c.tempKind,
 		basetypes.MetaTemporalName: c.tempName,

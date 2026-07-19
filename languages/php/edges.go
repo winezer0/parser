@@ -108,7 +108,7 @@ func (h *PhpHandler) extractMethod(node *sitter.Node, src []byte, em *basetypes.
 		Language:  basetypes.LanguagePHP,
 		Meta:      map[string]any{basetypes.MetaReceiver: ownerName},
 	}
-	em.InitNodeID(methodNode)
+	em.PrepareNode(methodNode)
 	if !em.TryAddID(methodNode.ID) {
 		return
 	}
@@ -116,8 +116,8 @@ func (h *PhpHandler) extractMethod(node *sitter.Node, src []byte, em *basetypes.
 	h.emitPHPFunctionShape(node, src, methodNode)
 	h.emitPHPDocCallableTypeEdges(node, src, em.FilePath, methodNode.ID, em.Result)
 	em.Result.AddNode(em.PrepareNode(methodNode))
-	em.Result.AddEdge(em.Edge(basetypes.EdgeSpec{From: em.FileID, To: basetypes.ToNode{ID: methodNode.ID, IsResolved: true}, Kind: basetypes.EdgeDefines, Line: int(node.StartPoint().Row)+1}))
-	em.Result.AddEdge(em.Edge(basetypes.EdgeSpec{From: methodNode.ID, To: basetypes.ToNode{ID: ownerID, IsResolved: true}, Kind: basetypes.EdgeMemberOf, Line: int(node.StartPoint().Row)+1}))
+	em.Result.AddEdge(em.Edge(basetypes.EdgeSpec{From: em.FileID, To: basetypes.ToNode{ID: methodNode.ID, IsResolved: true}, Kind: basetypes.EdgeDefines, Line: int(node.StartPoint().Row) + 1}))
+	em.Result.AddEdge(em.Edge(basetypes.EdgeSpec{From: methodNode.ID, To: basetypes.ToNode{ID: ownerID, IsResolved: true}, Kind: basetypes.EdgeMemberOf, Line: int(node.StartPoint().Row) + 1}))
 	h.emitPHPFunctionShapeSubGraph(methodNode.ID, node, src, em.FilePath, int(node.StartPoint().Row)+1, em.Result)
 	attrs := collectPHPAttributes(node, src)
 	h.emitPHPAttributeEdges(attrs, methodNode.ID, em.FilePath, em.Result)
@@ -141,7 +141,7 @@ func (h *PhpHandler) extractProperty(node *sitter.Node, src []byte, em *basetype
 		}
 		name := nameNode.Content(src)
 		line := int(pe.StartPoint().Row) + 1
-		id := em.ToNodeID(basetypes.ToNode{
+		id := basetypes.ToNodeIDWithContext(basetypes.ToNode{
 			FilePath:   em.FilePath,
 			Name:       name,
 			NodeKind:   basetypes.KindField,
@@ -151,7 +151,7 @@ func (h *PhpHandler) extractProperty(node *sitter.Node, src []byte, em *basetype
 			TypeName:   ownerName,
 			ArgCount:   nil,
 			IsResolved: true,
-		})
+		}, em.Context)
 		if !em.TryAddID(id) {
 			continue
 		}

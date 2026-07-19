@@ -258,7 +258,7 @@ func (h *PyHandler) emitPyPropEdge(filePath string, result *basetypes.Extraction
 
 	}
 
-	toTarget := result.ToNodeID(basetypes.ToNode{NodeKind: basetypes.KindField, Name: expr.name, TypeName: recv, IsResolved: false})
+	toTarget := basetypes.ToNodeIDWithContext(basetypes.ToNode{NodeKind: basetypes.KindField, Name: expr.name, TypeName: recv, IsResolved: false}, nil)
 
 	edge := &basetypes.Edge{
 

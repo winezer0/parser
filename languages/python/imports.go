@@ -38,7 +38,7 @@ func (h *PyHandler) emitImport(
 		Language:  basetypes.LanguagePython,
 		Meta:      meta,
 	}
-	em.InitNodeID(node)
+	em.PrepareNode(node)
 	em.Result.AddNode(em.PrepareNode(node))
 	edge := &basetypes.Edge{
 		From: em.FileID, To: node.ID, Kind: basetypes.EdgeContains,
@@ -136,7 +136,7 @@ func (h *PyHandler) emitImportFrom(
 		Language:  basetypes.LanguagePython,
 		Meta:      meta,
 	}
-	em.InitNodeID(node)
+	em.PrepareNode(node)
 	em.Result.AddNode(em.PrepareNode(node))
 	containsEdge := &basetypes.Edge{
 		From: em.FileID, To: node.ID, Kind: basetypes.EdgeContains,

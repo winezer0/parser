@@ -73,7 +73,7 @@ func (h *PyHandler) ProcessPubSub(src []byte, em *basetypes.NodeEmitter, ctx *ba
 				basetypes.MetaContractID: contractID,
 			},
 		}
-		em.InitNodeID(topicNode)
+		em.PrepareNode(topicNode)
 		if _, ok := seen[topicNode.ID]; !ok {
 			seen[topicNode.ID] = struct{}{}
 			em.Result.AddNode(em.PrepareNode(topicNode))

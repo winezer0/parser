@@ -83,7 +83,7 @@ func (h *GoHandler) emitGoGinRoutes(events []goGinEvent, callerLookup func(line 
 			FilePath:   em.FilePath,
 			IsResolved: true,
 		}
-		routeID := em.ToNodeID(routeToNode)
+		routeID := basetypes.ToNodeIDWithContext(routeToNode, em.Context)
 		if _, ok := seen[routeID]; !ok {
 			seen[routeID] = struct{}{}
 			meta := map[string]any{

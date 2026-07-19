@@ -12,7 +12,7 @@ func (w *goFlowWalker) handleCall(n *sitter.Node, lhsLocals []string) {
 		return
 	}
 	calleeToNode := w.calleeRef(n)
-	calleeText := w.em.ToNodeID(calleeToNode)
+	calleeText := basetypes.ToNodeIDWithContext(calleeToNode, w.em.Context)
 	args := w.callArguments(n)
 	line := int(n.StartPoint().Row) + 1
 
@@ -208,7 +208,7 @@ func (w *goFlowWalker) exprSourcesIdentifier(n *sitter.Node) []string {
 		copy(out, bindings)
 		return out
 	}
-	return []string{w.em.ToNodeID(basetypes.ToNode{NodeKind: basetypes.KindFunction, Name: name, Language: basetypes.LanguageGo, IsResolved: false})}
+	return []string{basetypes.ToNodeIDWithContext(basetypes.ToNode{NodeKind: basetypes.KindFunction, Name: name, Language: basetypes.LanguageGo, IsResolved: false}, w.em.Context)}
 }
 
 // exprSourcesSelector 返回 selector 表达式的数据流来源
@@ -224,16 +224,16 @@ func (w *goFlowWalker) exprSourcesSelector(n *sitter.Node) []string {
 	operand := n.ChildByFieldName("operand")
 	if operand != nil && operand.Type() == "identifier" {
 		if importPath := w.importPathFor(operand.Content(w.src)); importPath != "" {
-			return []string{w.em.ToNodeID(basetypes.ToNode{NodeKind: basetypes.KindFunction, Name: fieldName, PkgName: importPath, QualName: "extern", IsResolved: false})}
+			return []string{basetypes.ToNodeIDWithContext(basetypes.ToNode{NodeKind: basetypes.KindFunction, Name: fieldName, PkgName: importPath, QualName: "extern", IsResolved: false}, w.em.Context)}
 		}
 	}
-	return []string{w.em.ToNodeID(basetypes.ToNode{NodeKind: basetypes.KindFunction, Name: fieldName, QualName: "*", IsResolved: false})}
+	return []string{basetypes.ToNodeIDWithContext(basetypes.ToNode{NodeKind: basetypes.KindFunction, Name: fieldName, QualName: "*", IsResolved: false}, w.em.Context)}
 }
 
 // exprSourcesCall 返回调用表达式的数据流来源，并保持调用边副作用
 func (w *goFlowWalker) exprSourcesCall(n *sitter.Node) []string {
 	ref := w.calleeRef(n)
-	refText := w.em.ToNodeID(ref)
+	refText := basetypes.ToNodeIDWithContext(ref, w.em.Context)
 	if refText == "" {
 		return nil
 	}

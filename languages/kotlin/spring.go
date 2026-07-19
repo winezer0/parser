@@ -156,7 +156,7 @@ func emitKotlinRouteEvent(rawPath, method, callerID string, line int, framework,
 		FilePath: filePath, Language: basetypes.LanguageKotlin,
 		StartLine: line, EndLine: line, Meta: meta,
 	}
-	result.InitNodeID(eventNode)
+	eventNode.InitID()
 	result.AddNode(eventNode)
 	result.AddEdge(&basetypes.Edge{
 		From: callerID, To: eventNode.ID, Kind: basetypes.EdgeEmits,

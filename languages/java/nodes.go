@@ -47,7 +47,7 @@ func (h *JavaHandler) emitClassMethod(m prequery.QueryResult, em *basetypes.Node
 		meta[basetypes.MetaDoc] = doc
 	}
 	argCount := langutils.CountFieldNamedChildren(def.Node, "parameters")
-	id := em.Result.AddNode(em.Node(basetypes.NodeSpec{Kind: basetypes.KindMethod, Name: name, StartLine: startLine1, StartCol: def.StartCol, EndLine: def.EndLine+1, EndCol: def.EndCol, TypeName: className, Meta: meta, ArgCount: argCount}))
+	id := em.Result.AddNode(em.Node(basetypes.NodeSpec{Kind: basetypes.KindMethod, Name: name, StartLine: startLine1, StartCol: def.StartCol, EndLine: def.EndLine + 1, EndCol: def.EndCol, TypeName: className, Meta: meta, ArgCount: argCount}))
 	if def.Node != nil {
 		if body := def.Node.ChildByFieldName("body"); body != nil {
 			if len(em.Result.Nodes) > 0 {
@@ -59,7 +59,7 @@ func (h *JavaHandler) emitClassMethod(m prequery.QueryResult, em *basetypes.Node
 	if tp := m.Captures["method.type_params"]; tp != nil {
 		langutils.EmitGenericParams(id, tp.Node, src, em, startLine1, "type_parameter")
 	}
-	classID := em.ToNodeID(basetypes.ToNode{
+	classID := basetypes.ToNodeIDWithContext(basetypes.ToNode{
 		FilePath:   em.FilePath,
 		Name:       className,
 		NodeKind:   basetypes.KindType,
@@ -69,7 +69,7 @@ func (h *JavaHandler) emitClassMethod(m prequery.QueryResult, em *basetypes.Node
 		TypeName:   "",
 		ArgCount:   nil,
 		IsResolved: true,
-	})
+	}, em.Context)
 	em.Result.AddEdge(em.Edge(basetypes.EdgeSpec{From: id, To: basetypes.ToNode{ID: classID, IsResolved: true}, Kind: basetypes.EdgeMemberOf, Line: startLine1}))
 	if def.Node != nil && javaMethodHasAnnotation(def.Node, src, "Bean") {
 		if rt, ok := meta[basetypes.MetaReturnType].(string); ok && rt != "" {
@@ -109,14 +109,14 @@ func (h *JavaHandler) emitInterfaceMethod(m prequery.QueryResult, em *basetypes.
 		meta[basetypes.MetaDoc] = doc
 	}
 	argCount := langutils.CountFieldNamedChildren(def.Node, "parameters")
-	nodeAuto112 := em.Node(basetypes.NodeSpec{Kind: basetypes.KindMethod, Name: name, StartLine: startLine1, StartCol: def.StartCol, EndLine: def.EndLine+1, EndCol: def.EndCol, TypeName: ifaceName, Meta: meta, ArgCount: argCount})
+	nodeAuto112 := em.Node(basetypes.NodeSpec{Kind: basetypes.KindMethod, Name: name, StartLine: startLine1, StartCol: def.StartCol, EndLine: def.EndLine + 1, EndCol: def.EndCol, TypeName: ifaceName, Meta: meta, ArgCount: argCount})
 	em.Result.AddNode(nodeAuto112)
 	em.Result.AddEdge(em.Edge(basetypes.EdgeSpec{From: em.FileID, To: basetypes.ToNode{ID: nodeAuto112.ID, IsResolved: true}, Kind: basetypes.EdgeDefines, Line: startLine1}))
 	id := nodeAuto112.ID
 	if tp := m.Captures["method.type_params"]; tp != nil {
 		langutils.EmitGenericParams(id, tp.Node, src, em, startLine1, "type_parameter")
 	}
-	ifaceID := em.ToNodeID(basetypes.ToNode{
+	ifaceID := basetypes.ToNodeIDWithContext(basetypes.ToNode{
 		FilePath:   em.FilePath,
 		Name:       ifaceName,
 		NodeKind:   basetypes.KindInterface,
@@ -126,7 +126,7 @@ func (h *JavaHandler) emitInterfaceMethod(m prequery.QueryResult, em *basetypes.
 		TypeName:   "",
 		ArgCount:   nil,
 		IsResolved: true,
-	})
+	}, em.Context)
 	em.Result.AddEdge(em.Edge(basetypes.EdgeSpec{From: id, To: basetypes.ToNode{ID: ifaceID, IsResolved: true}, Kind: basetypes.EdgeMemberOf, Line: startLine1}))
 	h.emitJavaAnnotationEdges(javaCollectAnnotations(def.Node, src), id, em.FilePath, em.Result, annotationSeen)
 	h.emitJavaThrowsEdges(def.Node, src, id, em.FilePath, startLine1, em.Result)
@@ -150,16 +150,16 @@ func (h *JavaHandler) emitConstructor(m prequery.QueryResult, em *basetypes.Node
 		basetypes.MetaIsConstructor: true,
 	}
 	argCount := langutils.CountFieldNamedChildren(def.Node, "parameters")
-	nodeAuto150 := em.Node(basetypes.NodeSpec{Kind: basetypes.KindMethod, Name: name, StartLine: def.StartLine+1, StartCol: def.StartCol, EndLine: def.EndLine+1, EndCol: def.EndCol, TypeName: className, Meta: meta, ArgCount: argCount})
+	nodeAuto150 := em.Node(basetypes.NodeSpec{Kind: basetypes.KindMethod, Name: name, StartLine: def.StartLine + 1, StartCol: def.StartCol, EndLine: def.EndLine + 1, EndCol: def.EndCol, TypeName: className, Meta: meta, ArgCount: argCount})
 	em.Result.AddNode(nodeAuto150)
-	em.Result.AddEdge(em.Edge(basetypes.EdgeSpec{From: em.FileID, To: basetypes.ToNode{ID: nodeAuto150.ID, IsResolved: true}, Kind: basetypes.EdgeDefines, Line: def.StartLine+1}))
+	em.Result.AddEdge(em.Edge(basetypes.EdgeSpec{From: em.FileID, To: basetypes.ToNode{ID: nodeAuto150.ID, IsResolved: true}, Kind: basetypes.EdgeDefines, Line: def.StartLine + 1}))
 	id := nodeAuto150.ID
 	if tp := m.Captures["ctor.type_params"]; tp != nil {
 		langutils.EmitGenericParams(id, tp.Node, src, em, def.StartLine+1, "type_parameter")
 	}
 	var typeID string
 	if classNode != nil {
-		typeID = em.ToNodeID(basetypes.ToNode{
+		typeID = basetypes.ToNodeIDWithContext(basetypes.ToNode{
 			FilePath:   em.FilePath,
 			Name:       className,
 			NodeKind:   basetypes.KindType,
@@ -169,10 +169,10 @@ func (h *JavaHandler) emitConstructor(m prequery.QueryResult, em *basetypes.Node
 			TypeName:   "",
 			ArgCount:   nil,
 			IsResolved: true,
-		})
+		}, em.Context)
 	}
 	if typeID != "" {
-		em.Result.AddEdge(em.Edge(basetypes.EdgeSpec{From: id, To: basetypes.ToNode{ID: typeID, IsResolved: true}, Kind: basetypes.EdgeMemberOf, Line: def.StartLine+1}))
+		em.Result.AddEdge(em.Edge(basetypes.EdgeSpec{From: id, To: basetypes.ToNode{ID: typeID, IsResolved: true}, Kind: basetypes.EdgeMemberOf, Line: def.StartLine + 1}))
 	}
 	h.emitJavaAnnotationEdges(javaCollectAnnotations(def.Node, src), id, em.FilePath, em.Result, annotationSeen)
 	h.emitJavaThrowsEdges(def.Node, src, id, em.FilePath, def.StartLine+1, em.Result)
@@ -193,9 +193,9 @@ func (h *JavaHandler) emitLocalVariable(m prequery.QueryResult, em *basetypes.No
 	if typeCap := m.Captures["lvar.type"]; typeCap != nil && typeCap.Text != "" {
 		meta[basetypes.MetaFieldType] = strings.TrimSpace(typeCap.Text)
 	}
-	nodeAuto190 := em.Node(basetypes.NodeSpec{Kind: basetypes.KindVariable, Name: name, StartLine: def.StartLine+1, StartCol: def.StartCol, EndLine: def.EndLine+1, EndCol: def.EndCol, TypeName: "", Meta: meta, ArgCount: nil})
+	nodeAuto190 := em.Node(basetypes.NodeSpec{Kind: basetypes.KindVariable, Name: name, StartLine: def.StartLine + 1, StartCol: def.StartCol, EndLine: def.EndLine + 1, EndCol: def.EndCol, TypeName: "", Meta: meta, ArgCount: nil})
 	em.Result.AddNode(nodeAuto190)
-	em.Result.AddEdge(em.Edge(basetypes.EdgeSpec{From: em.FileID, To: basetypes.ToNode{ID: nodeAuto190.ID, IsResolved: true}, Kind: basetypes.EdgeDefines, Line: def.StartLine+1}))
+	em.Result.AddEdge(em.Edge(basetypes.EdgeSpec{From: em.FileID, To: basetypes.ToNode{ID: nodeAuto190.ID, IsResolved: true}, Kind: basetypes.EdgeDefines, Line: def.StartLine + 1}))
 }
 
 func (h *JavaHandler) emitEnumMember(m prequery.QueryResult, em *basetypes.NodeEmitter, src []byte) {
@@ -209,7 +209,7 @@ func (h *JavaHandler) emitEnumMember(m prequery.QueryResult, em *basetypes.NodeE
 	if enumName == "" {
 		return
 	}
-	enumID := em.ToNodeID(basetypes.ToNode{
+	enumID := basetypes.ToNodeIDWithContext(basetypes.ToNode{
 		FilePath:   em.FilePath,
 		Name:       enumName,
 		NodeKind:   basetypes.KindType,
@@ -219,10 +219,10 @@ func (h *JavaHandler) emitEnumMember(m prequery.QueryResult, em *basetypes.NodeE
 		TypeName:   "",
 		ArgCount:   nil,
 		IsResolved: true,
-	})
+	}, em.Context)
 	meta := map[string]any{basetypes.MetaReceiver: enumName}
-	id := em.Result.AddNode(em.Node(basetypes.NodeSpec{Kind: basetypes.KindEnumMember, Name: name, StartLine: def.StartLine+1, StartCol: def.StartCol, EndLine: def.EndLine+1, EndCol: def.EndCol, TypeName: enumName, Meta: meta, ArgCount: nil}))
-	em.Result.AddEdge(em.Edge(basetypes.EdgeSpec{From: id, To: basetypes.ToNode{ID: enumID, IsResolved: true}, Kind: basetypes.EdgeMemberOf, Line: def.StartLine+1}))
+	id := em.Result.AddNode(em.Node(basetypes.NodeSpec{Kind: basetypes.KindEnumMember, Name: name, StartLine: def.StartLine + 1, StartCol: def.StartCol, EndLine: def.EndLine + 1, EndCol: def.EndCol, TypeName: enumName, Meta: meta, ArgCount: nil}))
+	em.Result.AddEdge(em.Edge(basetypes.EdgeSpec{From: id, To: basetypes.ToNode{ID: enumID, IsResolved: true}, Kind: basetypes.EdgeMemberOf, Line: def.StartLine + 1}))
 }
 
 func (h *JavaHandler) emitField(m prequery.QueryResult, em *basetypes.NodeEmitter, src []byte) {
@@ -253,9 +253,9 @@ func (h *JavaHandler) emitField(m prequery.QueryResult, em *basetypes.NodeEmitte
 	if javaIsStaticFinal(def.Node, src) {
 		fieldKind = basetypes.KindConstant
 	}
-	nodeAuto248 := em.Node(basetypes.NodeSpec{Kind: fieldKind, Name: name, StartLine: def.StartLine+1, StartCol: def.StartCol, EndLine: def.EndLine+1, EndCol: def.EndCol, TypeName: className, Meta: meta, ArgCount: nil})
+	nodeAuto248 := em.Node(basetypes.NodeSpec{Kind: fieldKind, Name: name, StartLine: def.StartLine + 1, StartCol: def.StartCol, EndLine: def.EndLine + 1, EndCol: def.EndCol, TypeName: className, Meta: meta, ArgCount: nil})
 	em.Result.AddNode(nodeAuto248)
-	em.Result.AddEdge(em.Edge(basetypes.EdgeSpec{From: em.FileID, To: basetypes.ToNode{ID: nodeAuto248.ID, IsResolved: true}, Kind: basetypes.EdgeDefines, Line: def.StartLine+1}))
+	em.Result.AddEdge(em.Edge(basetypes.EdgeSpec{From: em.FileID, To: basetypes.ToNode{ID: nodeAuto248.ID, IsResolved: true}, Kind: basetypes.EdgeDefines, Line: def.StartLine + 1}))
 	id := nodeAuto248.ID
 	// 持久化常量值到 ConstValues，供索引器查询使用
 	if fieldKind == basetypes.KindConstant {
@@ -266,7 +266,7 @@ func (h *JavaHandler) emitField(m prequery.QueryResult, em *basetypes.NodeEmitte
 	}
 	var typeID string
 	if classNode != nil {
-		typeID = em.ToNodeID(basetypes.ToNode{
+		typeID = basetypes.ToNodeIDWithContext(basetypes.ToNode{
 			FilePath:   em.FilePath,
 			Name:       className,
 			NodeKind:   basetypes.KindType,
@@ -276,9 +276,9 @@ func (h *JavaHandler) emitField(m prequery.QueryResult, em *basetypes.NodeEmitte
 			TypeName:   "",
 			ArgCount:   nil,
 			IsResolved: true,
-		})
+		}, em.Context)
 	}
 	if typeID != "" {
-		em.Result.AddEdge(em.Edge(basetypes.EdgeSpec{From: id, To: basetypes.ToNode{ID: typeID, IsResolved: true}, Kind: basetypes.EdgeMemberOf, Line: def.StartLine+1}))
+		em.Result.AddEdge(em.Edge(basetypes.EdgeSpec{From: id, To: basetypes.ToNode{ID: typeID, IsResolved: true}, Kind: basetypes.EdgeMemberOf, Line: def.StartLine + 1}))
 	}
 }

@@ -76,7 +76,7 @@ func EmitExpoModuleNodes(src []byte, filePath, language, fileID string, result *
 				basetypes.MetaExpoAsync:  ex.Async,
 			},
 		}
-		result.InitNodeID(node)
+		node.InitID()
 		result.AddNode(node)
 		edge := &basetypes.Edge{
 			From:       fileID,

@@ -68,7 +68,7 @@ func (h *GoHandler) emitGoWebSocketEvents(events []goGinEvent, callerLookup func
 				basetypes.MetaContractID: contractID,
 			},
 		}
-		em.InitNodeID(node)
+		em.PrepareNode(node)
 		if _, ok := seen[node.ID]; !ok {
 			seen[node.ID] = struct{}{}
 			em.Result.AddNode(em.PrepareNode(node))
@@ -114,7 +114,7 @@ func (h *GoHandler) emitGoWebSocketEdges(src []byte, em *basetypes.NodeEmitter) 
 		if i := strings.LastIndexAny(topic, ":./"); i >= 0 {
 			topic = topic[i+1:]
 		}
-		nodeID := em.ToNodeID(basetypes.ToNode{NodeKind: basetypes.KindEvent, Name: topic, Ecosys: "pubsub", QualName: transportWebSocket, IsResolved: false})
+		nodeID := basetypes.ToNodeIDWithContext(basetypes.ToNode{NodeKind: basetypes.KindEvent, Name: topic, Ecosys: "pubsub", QualName: transportWebSocket, IsResolved: false}, em.Context)
 		if !seenNode[nodeID] {
 			seenNode[nodeID] = true
 			node := &basetypes.Node{

@@ -17,7 +17,7 @@ func (m *parserOwnedNodeMaterializer) builtinTypeNodeID(tn basetypes.ToNode) str
 		Language:   lang,
 		IsResolved: true,
 	}
-	id := m.em.ToNodeID(toNode)
+	id := basetypes.ToNodeIDWithContext(toNode, m.em.Context)
 	if !m.seen[id] {
 		m.addBuiltinTypeNode(id, name, lang)
 	}
@@ -52,7 +52,7 @@ func (m *parserOwnedNodeMaterializer) builtinFunctionNodeID(tn basetypes.ToNode)
 		Language:   lang,
 		IsResolved: true,
 	}
-	id := m.em.ToNodeID(toNode)
+	id := basetypes.ToNodeIDWithContext(toNode, m.em.Context)
 	if !m.seen[id] {
 		m.addBuiltinFunctionNode(id, name, lang)
 	}

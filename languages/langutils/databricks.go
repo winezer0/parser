@@ -250,7 +250,7 @@ func MaybeEnrichDatabricks(filePath, fileID string, src []byte, result *basetype
 				basetypes.MetaHostLanguage: hostLang,
 			},
 		}
-		result.InitNodeID(node)
+		node.InitID()
 		result.AddNode(node)
 		edge := &basetypes.Edge{
 			From: fileID, To: node.ID, Kind: basetypes.EdgeDefines,

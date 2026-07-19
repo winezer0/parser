@@ -22,8 +22,8 @@ func (h *TSHandler) emitInterfaceProperty(m prequery.QueryResult, em *basetypes.
 	if typeText := extractTSTypeAnnotation(def.Node, src); typeText != "" {
 		meta[basetypes.MetaFieldType] = normalizeTypeName(typeText)
 	}
-	id := em.Result.AddNode(em.Node(basetypes.NodeSpec{Kind: basetypes.KindField, Name: name, StartLine: def.StartLine+1, StartCol: def.StartCol, EndLine: def.EndLine+1, EndCol: def.EndCol, TypeName: ifaceName, Meta: meta, ArgCount: nil}))
-	typeID := em.ToNodeID(basetypes.ToNode{
+	id := em.Result.AddNode(em.Node(basetypes.NodeSpec{Kind: basetypes.KindField, Name: name, StartLine: def.StartLine + 1, StartCol: def.StartCol, EndLine: def.EndLine + 1, EndCol: def.EndCol, TypeName: ifaceName, Meta: meta, ArgCount: nil}))
+	typeID := basetypes.ToNodeIDWithContext(basetypes.ToNode{
 		FilePath:   em.FilePath,
 		Name:       ifaceName,
 		NodeKind:   basetypes.KindInterface,
@@ -31,7 +31,7 @@ func (h *TSHandler) emitInterfaceProperty(m prequery.QueryResult, em *basetypes.
 		StartCol:   0,
 		PkgName:    em.PkgName,
 		IsResolved: true,
-	})
+	}, em.Context)
 	toNode := basetypes.ToNode{ID: typeID, IsResolved: true}
 	em.Result.AddEdge(em.PrepareEdge(basetypes.MakeEdge(id, toNode, basetypes.EdgeMemberOf, em.FilePath, def.StartLine+1)))
 }

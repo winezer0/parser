@@ -61,20 +61,20 @@ func (w *jsFlowWalker) exprSources(node *sitter.Node) []string {
 		if functionNode != nil {
 			callee := jsCallTarget(functionNode, w.src)
 			if callee.Name != "" {
-				return []string{w.em.ToNodeID(basetypes.ToNode{NodeKind: basetypes.KindFunction, Name: callee.Name, IsResolved: false})}
+				return []string{basetypes.ToNodeIDWithContext(basetypes.ToNode{NodeKind: basetypes.KindFunction, Name: callee.Name, IsResolved: false}, w.em.Context)}
 			}
 		}
 	case "number":
-		return []string{w.em.ToNodeID(basetypes.ToNode{NodeKind: basetypes.KindConstant, Name: node.Content(w.src), Language: basetypes.LanguageJavaScript, IsResolved: false})}
+		return []string{basetypes.ToNodeIDWithContext(basetypes.ToNode{NodeKind: basetypes.KindConstant, Name: node.Content(w.src), Language: basetypes.LanguageJavaScript, IsResolved: false}, w.em.Context)}
 	case "string":
-		return []string{w.em.ToNodeID(basetypes.ToNode{NodeKind: basetypes.KindConstant, Name: node.Content(w.src), Language: basetypes.LanguageJavaScript, IsResolved: false})}
+		return []string{basetypes.ToNodeIDWithContext(basetypes.ToNode{NodeKind: basetypes.KindConstant, Name: node.Content(w.src), Language: basetypes.LanguageJavaScript, IsResolved: false}, w.em.Context)}
 	case "true", "false", "null":
-		return []string{w.em.ToNodeID(basetypes.ToNode{NodeKind: basetypes.KindConstant, Name: node.Content(w.src), Language: basetypes.LanguageJavaScript, IsResolved: false})}
+		return []string{basetypes.ToNodeIDWithContext(basetypes.ToNode{NodeKind: basetypes.KindConstant, Name: node.Content(w.src), Language: basetypes.LanguageJavaScript, IsResolved: false}, w.em.Context)}
 	case "this":
 		if w.ownerReceiver == "" {
 			return nil
 		}
-		return []string{w.em.ToNodeID(basetypes.ToNode{NodeKind: basetypes.KindVariable, Name: w.ownerReceiver, Language: basetypes.LanguageJavaScript, IsResolved: false})}
+		return []string{basetypes.ToNodeIDWithContext(basetypes.ToNode{NodeKind: basetypes.KindVariable, Name: w.ownerReceiver, Language: basetypes.LanguageJavaScript, IsResolved: false}, w.em.Context)}
 	}
 	var sources []string
 	for i := 0; i < int(node.NamedChildCount()); i++ {
@@ -253,7 +253,7 @@ func (w *jsFlowWalker) emitReturnsTo(call *sitter.Node, localID string, line int
 	}
 	callTarget := basetypes.ToNode{NodeKind: basetypes.KindFunction, Name: callee.Name, IsResolved: false}
 	toNode := basetypes.ToNode{ID: localID, IsResolved: true}
-	edge := basetypes.MakeEdge(w.em.ToNodeID(callTarget), toNode, basetypes.EdgeReturnsTo, w.filePath, line)
+	edge := basetypes.MakeEdge(basetypes.ToNodeIDWithContext(callTarget, w.em.Context), toNode, basetypes.EdgeReturnsTo, w.filePath, line)
 	edge.Meta = map[string]any{basetypes.MetaCalleeTarget: callee.Name}
 	w.em.Result.AddEdge(w.em.PrepareEdge(edge))
 }

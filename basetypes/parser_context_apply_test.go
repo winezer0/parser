@@ -93,7 +93,7 @@ func TestNodeEmitterInitNodeIDAppliesParserContext(t *testing.T) {
 	em.PkgName = "main"
 	node := &Node{Kind: KindImport, Name: "fmt", StartLine: 1}
 
-	id := em.InitNodeID(node)
+	id := em.PrepareNode(node).ID
 
 	if node.ID != id || !strings.Contains(id, "[WorkspaceID:ws-1]") {
 		t.Fatalf("expected context-aware node id, got %q node=%#v", id, node)
@@ -108,7 +108,7 @@ func TestNodeEmitterToNodeIDAppliesParserContext(t *testing.T) {
 	em := NewNodeEmitter(nil, "main.go", "file-id", "go", result)
 	em.Context = parserContextFixture()
 
-	id := em.ToNodeID(ToNode{NodeKind: KindImport, Name: "fmt", IsResolved: false})
+	id := ToNodeIDWithContext(ToNode{NodeKind: KindImport, Name: "fmt", IsResolved: false}, em.Context)
 
 	if !strings.Contains(id, "[RepoPrefix:repo-a]") || !strings.Contains(id, "[ProjectID:proj-1]") {
 		t.Fatalf("expected context-aware ToNode ID, got %q", id)

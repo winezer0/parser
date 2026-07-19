@@ -16,7 +16,7 @@ func (h *TSHandler) emitReExport(m prequery.QueryResult, em *basetypes.NodeEmitt
 	line := pathCap.StartLine + 1
 	importSource := tsImportSource(path)
 	path, importSource = em.ApplyImportContext(path, importSource)
-	reexportNodeID := em.ToNodeID(basetypes.ToNode{
+	reexportNodeID := basetypes.ToNodeIDWithContext(basetypes.ToNode{
 		FilePath:   em.FilePath,
 		Name:       path,
 		NodeKind:   basetypes.KindImport,
@@ -24,7 +24,7 @@ func (h *TSHandler) emitReExport(m prequery.QueryResult, em *basetypes.NodeEmitt
 		StartCol:   0,
 		PkgName:    em.PkgName,
 		IsResolved: true,
-	})
+	}, em.Context)
 	node := &basetypes.Node{
 		ID: reexportNodeID, Kind: basetypes.KindImport, Name: path,
 		FilePath: em.FilePath, StartLine: line, StartCol: 0, EndLine: line, EndCol: 0, Language: basetypes.LanguageTypeScript,

@@ -43,7 +43,7 @@ func (h *CSharpHandler) emitCSharpClosureNodes(ownerID string, ownerStartLine in
 			Language:  basetypes.LanguageCSharp,
 			Meta:      map[string]any{basetypes.MetaIsClosure: true},
 		}
-		result.InitNodeID(node)
+		node.InitID()
 		closureID := node.ID
 		result.AddNode(node)
 		edge := &basetypes.Edge{

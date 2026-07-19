@@ -134,7 +134,7 @@ func (h *JSHandler) emitAnonymousArrow(m prequery.QueryResult, em *basetypes.Nod
 	if def == nil {
 		return
 	}
-	id := em.ToNodeID(basetypes.ToNode{
+	id := basetypes.ToNodeIDWithContext(basetypes.ToNode{
 		FilePath:   em.FilePath,
 		Name:       "<anonymous>",
 		NodeKind:   basetypes.KindFunction,
@@ -144,7 +144,7 @@ func (h *JSHandler) emitAnonymousArrow(m prequery.QueryResult, em *basetypes.Nod
 		TypeName:   "",
 		ArgCount:   nil,
 		IsResolved: true,
-	})
+	}, em.Context)
 	if !em.TryAddID(id) {
 		return
 	}

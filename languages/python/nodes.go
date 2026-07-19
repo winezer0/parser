@@ -64,7 +64,7 @@ func (h *PyHandler) emitMethodNode(
 	em.Result.AddNode(nodeAuto63)
 	em.Result.AddEdge(em.Edge(basetypes.EdgeSpec{From: em.FileID, To: basetypes.ToNode{ID: nodeAuto63.ID, IsResolved: true}, Kind: basetypes.EdgeDefines, Line: startLine}))
 	id := nodeAuto63.ID
-	typeID := em.ToNodeID(basetypes.ToNode{
+	typeID := basetypes.ToNodeIDWithContext(basetypes.ToNode{
 		FilePath:   em.FilePath,
 		Name:       className,
 		NodeKind:   basetypes.KindType,
@@ -74,7 +74,7 @@ func (h *PyHandler) emitMethodNode(
 		TypeName:   "",
 		ArgCount:   nil,
 		IsResolved: true,
-	})
+	}, em.Context)
 	em.Result.AddEdge(em.Edge(basetypes.EdgeSpec{From: id, To: basetypes.ToNode{ID: typeID, IsResolved: true}, Kind: basetypes.EdgeMemberOf, Line: startLine}))
 	h.emitPyAnnotationEdges(defNode, id, em.FilePath, startLine, src, em.Result, em.Context, annotationSeen)
 	h.emitPyFunctionShape(id, defNode, src, em.FilePath, startLine, em.Result)
@@ -141,7 +141,7 @@ func (h *PyHandler) emitClass(
 	startLine := int(classNode.StartPoint().Row) + 1
 	endLine := int(classNode.EndPoint().Row) + 1
 	if !em.TryAdd(em.DupeKey(name)) {
-		id := em.ToNodeID(basetypes.ToNode{
+		id := basetypes.ToNodeIDWithContext(basetypes.ToNode{
 			FilePath:   em.FilePath,
 			Name:       name,
 			NodeKind:   basetypes.KindType,
@@ -151,7 +151,7 @@ func (h *PyHandler) emitClass(
 			TypeName:   "",
 			ArgCount:   nil,
 			IsResolved: true,
-		})
+		}, em.Context)
 		h.emitPyAnnotationEdges(classNode, id, em.FilePath, startLine, src, em.Result, em.Context, annotationSeen)
 		return ""
 	}

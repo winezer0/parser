@@ -69,9 +69,9 @@ func (h *CppHandler) emitCppDeferredCalls(em *basetypes.NodeEmitter, src []byte,
 			From:       callerID,
 		}
 		if call.isMember {
-			edge.To = result.ToNodeID(basetypes.ToNode{TypeName: "*", Method: call.name, Language: basetypes.LanguageCpp, NodeKind: basetypes.KindMethod, IsResolved: false})
+			edge.To = basetypes.ToNodeIDWithContext(basetypes.ToNode{TypeName: "*", Method: call.name, Language: basetypes.LanguageCpp, NodeKind: basetypes.KindMethod, IsResolved: false}, nil)
 		} else {
-			edge.To = result.ToNodeID(basetypes.ToNode{NodeKind: basetypes.KindFunction, Name: call.name, IsResolved: false})
+			edge.To = basetypes.ToNodeIDWithContext(basetypes.ToNode{NodeKind: basetypes.KindFunction, Name: call.name, IsResolved: false}, nil)
 		}
 		edge.ArgCount = call.argCount
 		if receiverType != "" {
@@ -91,9 +91,9 @@ func (h *CppHandler) emitCppNewCallEdge(filePath string, call cppDeferredCall, c
 		ArgCount:   call.argCount,
 	}
 	if typeIndex[call.name] {
-		edge.To = result.ToNodeID(basetypes.ToNode{NodeKind: basetypes.KindType, Name: call.name, TypeName: call.name, IsResolved: false})
+		edge.To = basetypes.ToNodeIDWithContext(basetypes.ToNode{NodeKind: basetypes.KindType, Name: call.name, TypeName: call.name, IsResolved: false}, nil)
 	} else {
-		edge.To = result.ToNodeID(basetypes.ToNode{NodeKind: basetypes.KindFunction, Name: call.name, IsResolved: false})
+		edge.To = basetypes.ToNodeIDWithContext(basetypes.ToNode{NodeKind: basetypes.KindFunction, Name: call.name, IsResolved: false}, nil)
 	}
 	receiverType := cppNormalizeTypeName(call.name)
 	if typeIndex[receiverType] {

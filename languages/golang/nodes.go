@@ -10,7 +10,7 @@ import (
 func (h *GoHandler) emitFunction(m prequery.QueryResult, em *basetypes.NodeEmitter, src []byte, paramsByFunc map[string]typeEnv, paramNamesByFunc map[string]map[string]bool, imports map[string]string) {
 	name := m.Captures["func.name"].Text
 	def := m.Captures["func.def"]
-	baseID := em.ToNodeID(basetypes.ToNode{
+	baseID := basetypes.ToNodeIDWithContext(basetypes.ToNode{
 		FilePath:   em.FilePath,
 		Name:       name,
 		NodeKind:   basetypes.KindFunction,
@@ -18,7 +18,7 @@ func (h *GoHandler) emitFunction(m prequery.QueryResult, em *basetypes.NodeEmitt
 		StartCol:   0,
 		PkgName:    em.PkgName,
 		IsResolved: true,
-	})
+	}, em.Context)
 	id, ok := disambiguateID(em.Seen, baseID, def.StartLine+1)
 	if !ok {
 		return
@@ -133,7 +133,7 @@ func goMethodInfoFromMatch(m prequery.QueryResult, em *basetypes.NodeEmitter, sr
 	if info.recvIsPtr {
 		info.recvTypeFull = "*" + recvType
 	}
-	baseID := em.ToNodeID(basetypes.ToNode{
+	baseID := basetypes.ToNodeIDWithContext(basetypes.ToNode{
 		FilePath:   em.FilePath,
 		Name:       name,
 		NodeKind:   basetypes.KindMethod,
@@ -142,7 +142,7 @@ func goMethodInfoFromMatch(m prequery.QueryResult, em *basetypes.NodeEmitter, sr
 		PkgName:    em.PkgName,
 		TypeName:   recvType,
 		IsResolved: true,
-	})
+	}, em.Context)
 	id, ok := disambiguateID(em.Seen, baseID, def.StartLine+1)
 	if !ok {
 		return goMethodInfo{}, false
@@ -224,7 +224,7 @@ func (h *GoHandler) emitGoMethodMemberOf(info goMethodInfo, em *basetypes.NodeEm
 		return
 	}
 	if _, line, col, kind := findGoTypeNodeInAST(em.Root, info.recvType, src); kind != "" {
-		resolvedOwnerID := em.ToNodeID(basetypes.ToNode{
+		resolvedOwnerID := basetypes.ToNodeIDWithContext(basetypes.ToNode{
 			FilePath:   em.FilePath,
 			Name:       info.recvType,
 			NodeKind:   kind,
@@ -232,7 +232,7 @@ func (h *GoHandler) emitGoMethodMemberOf(info goMethodInfo, em *basetypes.NodeEm
 			StartCol:   col,
 			PkgName:    em.PkgName,
 			IsResolved: true,
-		})
+		}, em.Context)
 		memberOfEdge := &basetypes.Edge{
 			From: info.id, To: resolvedOwnerID, Kind: basetypes.EdgeMemberOf,
 			SourceFile: em.FilePath, Line: info.def.StartLine + 1,
@@ -257,7 +257,7 @@ func (h *GoHandler) emitVar(m prequery.QueryResult, em *basetypes.NodeEmitter, t
 		Language: basetypes.LanguageGo, PkgName: em.PkgName,
 		Meta: map[string]any{basetypes.MetaVisibility: VisibilityByCase(name)},
 	}
-	em.InitNodeID(node)
+	em.PrepareNode(node)
 	em.Result.AddNode(em.PrepareNode(node))
 	edge := &basetypes.Edge{
 		From: em.FileID, To: node.ID, Kind: basetypes.EdgeDefines, SourceFile: em.FilePath, Line: def.StartLine + 1,
@@ -303,7 +303,7 @@ func (h *GoHandler) emitConst(m prequery.QueryResult, em *basetypes.NodeEmitter,
 		Language: basetypes.LanguageGo, PkgName: em.PkgName,
 		Meta: meta,
 	}
-	em.InitNodeID(node)
+	em.PrepareNode(node)
 	em.Result.AddNode(em.PrepareNode(node))
 	edge := &basetypes.Edge{
 		From: em.FileID, To: node.ID, Kind: basetypes.EdgeDefines, SourceFile: em.FilePath, Line: def.StartLine + 1,

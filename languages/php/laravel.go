@@ -75,7 +75,7 @@ func (h *PhpHandler) emitLaravelMiddleware(methodNodes map[string]*sitter.Node, 
 								TypeName:  "",
 								ArgCount:  nil,
 							}
-							result.InitNodeID(actionBasenode)
+							actionBasenode.InitID()
 							toNode := basetypes.ToNode{TypeName: mw.class, Method: "handle", Language: basetypes.LanguagePHP, NodeKind: basetypes.KindMethod, IsResolved: false}
 							meta := map[string]any{
 								basetypes.MetaReceiverType: mw.class,

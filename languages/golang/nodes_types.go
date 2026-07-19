@@ -34,7 +34,7 @@ func (h *GoHandler) emitTypeDecl(m prequery.QueryResult, em *basetypes.NodeEmitt
 			isStruct = true
 		}
 	}
-	em.InitNodeID(node)
+	em.PrepareNode(node)
 	if doc := ExtractDocAbove(src, def.StartLine, DocLangSlashSlash); doc != "" {
 		node.Meta[basetypes.MetaDoc] = doc
 	}
@@ -102,7 +102,7 @@ func (h *GoHandler) emitTypeAlias(m prequery.QueryResult, em *basetypes.NodeEmit
 		Language: basetypes.LanguageGo, PkgName: em.PkgName,
 		Meta: map[string]any{basetypes.MetaAlias: true},
 	}
-	em.InitNodeID(node)
+	em.PrepareNode(node)
 	if doc := ExtractDocAbove(src, def.StartLine, DocLangSlashSlash); doc != "" {
 		node.Meta[basetypes.MetaDoc] = doc
 	}

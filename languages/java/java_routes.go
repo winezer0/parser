@@ -138,7 +138,7 @@ func (h *JavaHandler) emitSpringAnnotationRoute(n *sitter.Node, src []byte, em *
 			FilePath: em.FilePath, Language: basetypes.LanguageJava,
 			StartLine: line, EndLine: line, Meta: meta,
 		}
-		em.InitNodeID(node)
+		em.PrepareNode(node)
 		if _, ok := seen[node.ID]; ok {
 			return
 		}

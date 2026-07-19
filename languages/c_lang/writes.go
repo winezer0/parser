@@ -23,7 +23,7 @@ func (h *CHandler) cEmitFieldWrites(filePath string, result *basetypes.Extractio
 			edge.To = resolvedID
 		} else {
 			toNode := basetypes.ToNode{Name: receiverType + "." + expr.name, Language: "c", NodeKind: basetypes.KindField, IsResolved: false}
-			edge.To = result.ToNodeID(toNode)
+			edge.To = basetypes.ToNodeIDWithContext(toNode, nil)
 		}
 		if receiverType != "" {
 			edge.Meta = map[string]any{basetypes.MetaReceiverType: receiverType}

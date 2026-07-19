@@ -55,7 +55,7 @@ func (h *CHandler) cEmitField(node *sitter.Node, src []byte, filePath, classID, 
 			Meta:      meta,
 			StartCol:  int(child.StartPoint().Column), EndCol: int(child.EndPoint().Column),
 		}
-		result.InitNodeID(fieldNode)
+		fieldNode.InitID()
 		if seen[fieldNode.ID] {
 			continue
 		}

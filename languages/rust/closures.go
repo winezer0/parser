@@ -24,7 +24,7 @@ func (h *RustHandler) emitRustClosureNodes(ownerID string, body *sitter.Node, sr
 			Language: basetypes.LanguageRust, Meta: map[string]any{basetypes.MetaIsClosure: true},
 			StartCol: 0, EndCol: 0,
 		}
-		result.InitNodeID(node)
+		node.InitID()
 		result.AddNode(node)
 		edge := &basetypes.Edge{
 			From: node.ID, To: ownerID,

@@ -37,22 +37,6 @@ type ExtractionResult struct {
 	ConstValues []*ConstValue
 }
 
-// InitNodeID 根据节点自身字段初始化 ID。
-// 参数 n 为待初始化节点；返回补齐后的节点 ID。
-func (r *ExtractionResult) InitNodeID(n *Node) string {
-	if n == nil {
-		return ""
-	}
-	n.InitID()
-	return n.ID
-}
-
-// ToNodeID 根据 ToNode 自身字段生成目标 ID。
-// 参数 to 为待编码目标；返回节点 ID。
-func (r *ExtractionResult) ToNodeID(to ToNode) string {
-	return to.ToNodeID()
-}
-
 // AddNode 追加已准备好的节点到结果集，并返回节点 ID。
 func (r *ExtractionResult) AddNode(n *Node) string {
 	if n == nil {

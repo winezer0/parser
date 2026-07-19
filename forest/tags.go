@@ -243,7 +243,7 @@ func emitDefinition(
 		endLine = nameCap.EndLine + 1
 	}
 
-	id := em.ToNodeID(basetypes.ToNode{
+	id := basetypes.ToNodeIDWithContext(basetypes.ToNode{
 		FilePath:   em.FilePath,
 		Name:       name,
 		NodeKind:   kind,
@@ -253,7 +253,7 @@ func emitDefinition(
 		TypeName:   "",
 		ArgCount:   nil,
 		IsResolved: true,
-	})
+	}, em.Context)
 	if !em.TryAddID(id) {
 		return
 	}

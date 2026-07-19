@@ -78,7 +78,7 @@ func (w *cFlowWalker) handleCAssignment(node *sitter.Node) {
 		if receiver != "" && field != "" {
 			edge := &basetypes.Edge{
 				From: w.ownerID,
-				To:   w.em.ToNodeID(basetypes.ToNode{NodeKind: basetypes.KindField, Name: field, TypeName: receiver, IsResolved: false}),
+				To:   basetypes.ToNodeIDWithContext(basetypes.ToNode{NodeKind: basetypes.KindField, Name: field, TypeName: receiver, IsResolved: false}, w.em.Context),
 				Kind: basetypes.EdgeWrites, SourceFile: w.filePath, Line: line,
 			}
 			w.em.Result.AddEdge(w.em.PrepareEdge(edge))
@@ -94,7 +94,7 @@ func (w *cFlowWalker) handleCCall(node *sitter.Node) {
 	if callee == "" {
 		return
 	}
-	calleeTo := w.em.ToNodeID(basetypes.ToNode{NodeKind: basetypes.KindFunction, Name: callee, IsResolved: false})
+	calleeTo := basetypes.ToNodeIDWithContext(basetypes.ToNode{NodeKind: basetypes.KindFunction, Name: callee, IsResolved: false}, w.em.Context)
 	args := node.ChildByFieldName("arguments")
 	if args == nil {
 		return

@@ -142,7 +142,7 @@ func (h *PhpHandler) buildSymfonyRouteNode(route phpSymfonyRoute, filePath strin
 		Meta:      meta,
 	}
 	basetypes.ApplyParserContextToNode(node, em.Context)
-	em.InitNodeID(node)
+	em.PrepareNode(node)
 	return node
 }
 
@@ -235,7 +235,7 @@ func phpDoctrineTableName(attrs []phpAttribute, tableName, className string) str
 
 // emitDoctrineEntity 发射 Doctrine 表节点和模型映射边
 func (h *PhpHandler) emitDoctrineEntity(entity phpDoctrineEntity, filePath string, em *basetypes.NodeEmitter) {
-	tableID := em.ToNodeID(basetypes.ToNode{NodeKind: basetypes.KindTable, Name: entity.tableName, PkgName: "orm", IsResolved: true})
+	tableID := basetypes.ToNodeIDWithContext(basetypes.ToNode{NodeKind: basetypes.KindTable, Name: entity.tableName, PkgName: "orm", IsResolved: true}, em.Context)
 	if !phpResultHasNode(em.Result, tableID) {
 		em.Result.AddNode(em.PrepareNode(phpDoctrineTableNode(tableID, entity, filePath)))
 	}
@@ -262,7 +262,7 @@ func phpDoctrineTableNode(tableID string, entity phpDoctrineEntity, filePath str
 
 // phpDoctrineModelsEdge 构造 Doctrine 类到表的映射边
 func phpDoctrineModelsEdge(entity phpDoctrineEntity, tableID string, filePath string, em *basetypes.NodeEmitter) *basetypes.Edge {
-	classID := em.ToNodeID(basetypes.ToNode{
+	classID := basetypes.ToNodeIDWithContext(basetypes.ToNode{
 		FilePath:   filePath,
 		Name:       entity.className,
 		NodeKind:   basetypes.KindType,
@@ -272,7 +272,7 @@ func phpDoctrineModelsEdge(entity phpDoctrineEntity, tableID string, filePath st
 		TypeName:   "",
 		ArgCount:   nil,
 		IsResolved: true,
-	})
+	}, em.Context)
 	return &basetypes.Edge{
 		From:       classID,
 		To:         tableID,

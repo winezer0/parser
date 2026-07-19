@@ -85,7 +85,7 @@ func EmitFnValueCandidates(result *basetypes.ExtractionResult, cands []FnValueCa
 		toNode := basetypes.ToNode{NodeKind: basetypes.KindFunction, Name: c.Name, IsResolved: false}
 		edge := &basetypes.Edge{
 			From:       c.FromID,
-			To:         result.ToNodeID(toNode),
+			To:         basetypes.ToNodeIDWithContext(toNode, nil),
 			Kind:       basetypes.EdgeReferences,
 			SourceFile: c.FilePath,
 			Line:       c.Line,

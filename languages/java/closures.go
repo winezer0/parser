@@ -39,7 +39,7 @@ func (h *JavaHandler) emitJavaClosureNodes(ownerID string, ownerStartLine int, b
 			Language:  basetypes.LanguageJava,
 			Meta:      map[string]any{basetypes.MetaIsClosure: true},
 		}
-		result.InitNodeID(node)
+		node.InitID()
 		closureID := node.ID
 		result.AddNode(node)
 		edge := &basetypes.Edge{

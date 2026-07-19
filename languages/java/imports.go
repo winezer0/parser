@@ -16,7 +16,7 @@ func (h *JavaHandler) emitImport(m prequery.QueryResult, em *basetypes.NodeEmitt
 	line := pathCap.StartLine + 1
 	importSource := javaImportSource(pathCap.Text)
 	importPath, importSource = em.ApplyImportContext(importPath, importSource)
-	importID := em.ToNodeID(basetypes.ToNode{
+	importID := basetypes.ToNodeIDWithContext(basetypes.ToNode{
 		FilePath:   em.FilePath,
 		Name:       importPath,
 		NodeKind:   basetypes.KindImport,
@@ -26,7 +26,7 @@ func (h *JavaHandler) emitImport(m prequery.QueryResult, em *basetypes.NodeEmitt
 		TypeName:   "",
 		ArgCount:   nil,
 		IsResolved: true,
-	})
+	}, em.Context)
 
 	node := &basetypes.Node{
 		ID: importID, Kind: basetypes.KindImport, Name: importPath,

@@ -57,7 +57,7 @@ func (h *CSharpHandler) emitCSharpEvents(filePath string, result *basetypes.Extr
 			Language:  basetypes.LanguageCSharp,
 			Meta:      map[string]any{basetypes.MetaIsEvent: true},
 		}
-		result.InitNodeID(node)
+		node.InitID()
 		containerID := findContainerIDAtLine(result, ev.line)
 		if containerID != "" {
 			toNode := basetypes.ToNode{ID: containerID, IsResolved: true}
@@ -104,7 +104,7 @@ func (h *CSharpHandler) emitCSharpIndexers(filePath string, result *basetypes.Ex
 			Language:  basetypes.LanguageCSharp,
 			Meta:      map[string]any{basetypes.MetaReturnType: idx.typeName, basetypes.MetaIsIndexer: true},
 		}
-		result.InitNodeID(node)
+		node.InitID()
 		containerID := findContainerIDAtLine(result, idx.line)
 		if containerID != "" {
 			toNode := basetypes.ToNode{ID: containerID, IsResolved: true}

@@ -51,7 +51,7 @@ func (h *PyHandler) emitPyParamNodes(ownerID string, paramList *sitter.Node, src
 			StartCol: int(param.StartPoint().Column),
 			Language: basetypes.LanguagePython, Meta: meta,
 		}
-		result.InitNodeID(node)
+		node.InitID()
 		result.AddNode(node)
 		edge := &basetypes.Edge{
 			From: node.ID, To: ownerID, Kind: basetypes.EdgeParamOf,
@@ -230,7 +230,7 @@ func (h *PyHandler) emitPyGenericParamNodes(ownerID string, funcNode *sitter.Nod
 		}
 		tn := basetypes.ToNode{NodeKind: basetypes.KindGenericParam, FilePath: filePath, TypeName: "", Name: name, IsResolved: true}
 		tn.StartLine = line
-		gpID := result.ToNodeID(tn)
+		gpID := basetypes.ToNodeIDWithContext(tn, nil)
 		node := &basetypes.Node{
 			ID: gpID, Kind: basetypes.KindGenericParam, Name: name,
 			FilePath: filePath, StartLine: line, EndLine: line,
