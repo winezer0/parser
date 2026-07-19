@@ -78,11 +78,10 @@ func (h *GoHandler) emitSingleParam(ctx *goParamEmitCtx, decl *sitter.Node) {
 	}
 }
 
-// emitParamTypeEdge 发射参数类型边
-// 简单类型（type_identifier/qualified_type）：param --typed_as--> type
-// 复合类型（slice/pointer/map/array）：param --typed_as--> container_concept
+// emitParamTypeEdge 鍙戝皠鍙傛暟绫诲瀷杈?// 绠€鍗曠被鍨嬶紙type_identifier/qualified_type锛夛細param --typed_as--> type
+// 澶嶅悎绫诲瀷锛坰lice/pointer/map/array锛夛細param --typed_as--> container_concept
 //
-//	container --composes--> element(s)（递归展开嵌套）
+//	container --composes--> element(s)锛堥€掑綊灞曞紑宓屽锛?
 func (h *GoHandler) emitParamTypeEdge(paramID string, typeNode *sitter.Node, src []byte, em *basetypes.NodeEmitter, line int) {
 	if typeNode == nil {
 		return
@@ -117,8 +116,7 @@ func (h *GoHandler) emitParamSimpleType(paramID string, typeNode *sitter.Node, s
 	em.AddEdgeObj(edge)
 }
 
-// emitTypedAsConcept 发射单一子元素（"element" 字段）的复合类型边
-// 适用于 slice_type、array_type
+// emitTypedAsConcept 鍙戝皠鍗曚竴瀛愬厓绱狅紙"element" 瀛楁锛夌殑澶嶅悎绫诲瀷杈?// 閫傜敤浜?slice_type銆乤rray_type
 func (h *GoHandler) emitTypedAsConcept(paramID, concept string, typeNode *sitter.Node, src []byte, em *basetypes.NodeEmitter, line int) {
 	child := typeNode.ChildByFieldName("element")
 	if child == nil {
@@ -132,8 +130,7 @@ func (h *GoHandler) emitTypedAsConcept(paramID, concept string, typeNode *sitter
 	h.emitGoCompositeType(containerNode, child, src, em, line)
 }
 
-// emitTypedAsConceptPtr 发射指针类型边
-// tree-sitter-go 中 pointer_type 的子节点没有字段名，通过 NamedChild(0) 获取内部类型
+// emitTypedAsConceptPtr 鍙戝皠鎸囬拡绫诲瀷杈?// tree-sitter-go 涓?pointer_type 鐨勫瓙鑺傜偣娌℃湁瀛楁鍚嶏紝閫氳繃 NamedChild(0) 鑾峰彇鍐呴儴绫诲瀷
 func (h *GoHandler) emitTypedAsConceptPtr(paramID, concept string, typeNode *sitter.Node, src []byte, em *basetypes.NodeEmitter, line int) {
 	if typeNode.NamedChildCount() == 0 {
 		return
