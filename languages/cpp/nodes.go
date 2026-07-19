@@ -23,11 +23,11 @@ func (h *CppHandler) emitNamespace(m prequery.QueryResult, em *basetypes.NodeEmi
 		FilePath: em.FilePath, StartLine: def.StartLine + 1, EndLine: def.EndLine + 1,
 		Language: basetypes.LanguageCpp, StartCol: def.StartCol, EndCol: def.EndCol,
 	}
-	em.Result.AddPreparedNode(em.PrepareNodeObj(node))
+	em.Result.AddNode(em.PrepareNode(node))
 	edge := &basetypes.Edge{
 		From: em.FileID, To: id, Kind: basetypes.EdgeDefines, SourceFile: em.FilePath, Line: def.StartLine + 1,
 	}
-	em.Result.AddEdge(em.PrepareEdgeObj(edge))
+	em.Result.AddEdge(em.PrepareEdge(edge))
 }
 func (h *CppHandler) emitStruct(m prequery.QueryResult, em *basetypes.NodeEmitter, src []byte) {
 	name := m.Captures["struct.name"].Text
@@ -51,11 +51,11 @@ func (h *CppHandler) emitStruct(m prequery.QueryResult, em *basetypes.NodeEmitte
 		Language: basetypes.LanguageCpp, Meta: map[string]any{basetypes.MetaKind: "struct"},
 		StartCol: def.StartCol, EndCol: def.EndCol,
 	}
-	em.Result.AddPreparedNode(em.PrepareNodeObj(node))
+	em.Result.AddNode(em.PrepareNode(node))
 	edge := &basetypes.Edge{
 		From: em.FileID, To: id, Kind: basetypes.EdgeDefines, SourceFile: em.FilePath, Line: def.StartLine + 1,
 	}
-	em.Result.AddEdge(em.PrepareEdgeObj(edge))
+	em.Result.AddEdge(em.PrepareEdge(edge))
 	h.emitCppTemplateParams(def.Node, id, src, em.FilePath, em.Result)
 }
 func (h *CppHandler) emitEnum(m prequery.QueryResult, em *basetypes.NodeEmitter) {
@@ -80,11 +80,11 @@ func (h *CppHandler) emitEnum(m prequery.QueryResult, em *basetypes.NodeEmitter)
 		Language: basetypes.LanguageCpp, Meta: map[string]any{basetypes.MetaKind: "enum"},
 		StartCol: def.StartCol, EndCol: def.EndCol,
 	}
-	em.Result.AddPreparedNode(em.PrepareNodeObj(node))
+	em.Result.AddNode(em.PrepareNode(node))
 	edge := &basetypes.Edge{
 		From: em.FileID, To: id, Kind: basetypes.EdgeDefines, SourceFile: em.FilePath, Line: def.StartLine + 1,
 	}
-	em.Result.AddEdge(em.PrepareEdgeObj(edge))
+	em.Result.AddEdge(em.PrepareEdge(edge))
 }
 func (h *CppHandler) emitFunction(m prequery.QueryResult, em *basetypes.NodeEmitter, src []byte) {
 	name := m.Captures["func.name"].Text
@@ -110,11 +110,11 @@ func (h *CppHandler) emitFunction(m prequery.QueryResult, em *basetypes.NodeEmit
 		Language: basetypes.LanguageCpp, ArgCount: cppCallableArgCount(def.Node, src), Meta: meta,
 		StartCol: def.StartCol, EndCol: def.EndCol,
 	}
-	em.Result.AddPreparedNode(em.PrepareNodeObj(node))
+	em.Result.AddNode(em.PrepareNode(node))
 	edge := &basetypes.Edge{
 		From: em.FileID, To: id, Kind: basetypes.EdgeDefines, SourceFile: em.FilePath, Line: def.StartLine + 1,
 	}
-	em.Result.AddEdge(em.PrepareEdgeObj(edge))
+	em.Result.AddEdge(em.PrepareEdge(edge))
 	h.emitCppTemplateParams(def.Node, id, src, em.FilePath, em.Result)
 	h.emitCppFunctionShapeSubGraph(id, def.Node, src, em.FilePath, def.StartLine+1, em.Result)
 }
@@ -146,11 +146,11 @@ func (h *CppHandler) emitMacro(m prequery.QueryResult, em *basetypes.NodeEmitter
 		FilePath: em.FilePath, StartLine: def.StartLine + 1, EndLine: def.EndLine + 1,
 		Language: basetypes.LanguageCpp, StartCol: def.StartCol, EndCol: def.EndCol,
 	}
-	em.Result.AddPreparedNode(em.PrepareNodeObj(node))
+	em.Result.AddNode(em.PrepareNode(node))
 	edge := &basetypes.Edge{
 		From: em.FileID, To: id, Kind: basetypes.EdgeDefines, SourceFile: em.FilePath, Line: def.StartLine + 1,
 	}
-	em.Result.AddEdge(em.PrepareEdgeObj(edge))
+	em.Result.AddEdge(em.PrepareEdge(edge))
 }
 func (h *CppHandler) emitOperator(m prequery.QueryResult, em *basetypes.NodeEmitter, src []byte) {
 	name := m.Captures["op.name"].Text
@@ -176,10 +176,10 @@ func (h *CppHandler) emitOperator(m prequery.QueryResult, em *basetypes.NodeEmit
 		Language: basetypes.LanguageCpp, ArgCount: cppCallableArgCount(def.Node, src), Meta: meta,
 		StartCol: def.StartCol, EndCol: def.EndCol,
 	}
-	em.Result.AddPreparedNode(em.PrepareNodeObj(node))
+	em.Result.AddNode(em.PrepareNode(node))
 	edge := &basetypes.Edge{
 		From: em.FileID, To: id, Kind: basetypes.EdgeDefines, SourceFile: em.FilePath, Line: def.StartLine + 1,
 	}
-	em.Result.AddEdge(em.PrepareEdgeObj(edge))
+	em.Result.AddEdge(em.PrepareEdge(edge))
 	h.emitCppTemplateParams(def.Node, id, src, em.FilePath, em.Result)
 }

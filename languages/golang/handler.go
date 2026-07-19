@@ -190,7 +190,7 @@ func (h *GoHandler) emitGoValueIdents(valueIdents []goDeferredValueIdent, funcRa
 		}
 		edge := basetypes.MakeEdge(callerID, toNode, basetypes.EdgeReads, filePath, v.line)
 		edge.Source = basetypes.SourceUnknown
-		em.Result.AddEdge(em.PrepareEdgeObj(edge))
+		em.Result.AddEdge(em.PrepareEdge(edge))
 	}
 }
 
@@ -208,7 +208,7 @@ func (h *GoHandler) emitGoWrites(writes []goDeferredValueSel, funcRanges []langu
 		toNode := basetypes.ToNode{Name: w.field, NodeKind: basetypes.KindField}
 		edge := basetypes.MakeEdgeWithMeta(callerID, toNode, w.kind, filePath, w.line, meta)
 		edge.Source = basetypes.SourceLocal
-		em.Result.AddEdge(em.PrepareEdgeObj(edge))
+		em.Result.AddEdge(em.PrepareEdge(edge))
 	}
 }
 
@@ -263,7 +263,7 @@ func (h *GoHandler) ProcessClosures(src []byte, em *basetypes.NodeEmitter, ctx *
 		h.emitGoClosureNodes(n.ID, n.Name, n.StartLine, body, src, em, imports)
 	}
 
-	h.rewireORMTableNameOverrides(em.Root, src, em.Result)
+	h.rewireORMTableNameOverrides(em.Root, src, em.Result, em.Context)
 }
 
 // ProcessFramework 框架语义检测（P2）：Gin 中间件链
@@ -311,7 +311,7 @@ func (h *GoHandler) ProcessCalls(src []byte, em *basetypes.NodeEmitter, ctx *bas
 			edge.Via = basetypes.ViaGRPCStub
 			edge.Meta = map[string]any{basetypes.MetaGRPCService: svc, basetypes.MetaGRPCMethod: c.method}
 			h.stampGoReturnUsage(edge, c, callerID, src, paramNamesByFunc)
-			em.Result.AddEdge(em.PrepareEdgeObj(edge))
+			em.Result.AddEdge(em.PrepareEdge(edge))
 			continue
 		}
 		h.emitGoCallEdgeWithTempAdvanced(c, callerID, imports, tenv, paramsByFunc, src, paramNamesByFunc, recvNameByID, lookupRecvType, em)

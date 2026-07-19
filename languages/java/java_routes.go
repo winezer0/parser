@@ -143,7 +143,7 @@ func (h *JavaHandler) emitSpringAnnotationRoute(n *sitter.Node, src []byte, em *
 			return
 		}
 		seen[node.ID] = struct{}{}
-		em.Result.AddPreparedNode(em.PrepareNodeObj(node))
+		em.Result.AddNode(em.PrepareNode(node))
 		h.emitSpringRouteHandlerEdge(n, src, em, node.ID)
 		return
 	}
@@ -160,7 +160,7 @@ func (h *JavaHandler) emitSpringRouteHandlerEdge(routeNode *sitter.Node, src []b
 	}
 	line := int(routeNode.StartPoint().Row) + 1
 	toNode := basetypes.ToNode{ID: routeID, IsResolved: true}
-	em.Result.AddEdge(em.NewEdge(methodID, toNode, basetypes.EdgeHandlesRoute, line))
+	em.Result.AddEdge(em.Edge(basetypes.EdgeSpec{From: methodID, To: toNode, Kind: basetypes.EdgeHandlesRoute, Line: line}))
 }
 
 func findSpringRouteMethod(routeNode *sitter.Node) *sitter.Node {

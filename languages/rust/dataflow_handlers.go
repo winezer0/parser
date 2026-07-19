@@ -100,7 +100,7 @@ func (w *rsFlowWalker) handleRsCall(node *sitter.Node) {
 				Kind: basetypes.EdgeArgOf, SourceFile: w.filePath, Line: line,
 				Meta: meta,
 			}
-			w.em.Result.AddEdge(w.em.PrepareEdgeObj(edge))
+			w.em.Result.AddEdge(w.em.PrepareEdge(edge))
 		}
 	}
 }
@@ -128,7 +128,7 @@ func (w *rsFlowWalker) handleRsReturn(node *sitter.Node) {
 		edge := &basetypes.Edge{
 			From: w.ownerID, To: srcID, Kind: basetypes.EdgeReturnsTo, SourceFile: w.filePath, Line: line,
 		}
-		w.em.Result.AddEdge(w.em.PrepareEdgeObj(edge))
+		w.em.Result.AddEdge(w.em.PrepareEdge(edge))
 	}
 }
 
@@ -152,5 +152,5 @@ func (w *rsFlowWalker) handleRsFieldWrite(node *sitter.Node) {
 		To:   w.em.ToNodeID(basetypes.ToNode{NodeKind: basetypes.KindField, Name: field, TypeName: receiver, IsResolved: false}),
 		Kind: basetypes.EdgeWrites, SourceFile: w.filePath, Line: line,
 	}
-	w.em.Result.AddEdge(w.em.PrepareEdgeObj(edge))
+	w.em.Result.AddEdge(w.em.PrepareEdge(edge))
 }

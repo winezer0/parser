@@ -109,7 +109,7 @@ func (h *GoHandler) emitGoThrowsEdges(node *basetypes.Node, resultCap *prequery.
 	edge := basetypes.MakeEdge(node.ID, toNode, basetypes.EdgeThrows, filePath, node.StartLine)
 	edge.Source = basetypes.SourceUnknown
 	edge.Origin = basetypes.OriginASTInferred
-	em.Result.AddEdge(em.PrepareEdgeObj(edge))
+	em.Result.AddEdge(em.PrepareEdge(edge))
 }
 
 // recordGoGRPCStubVar 记录 gRPC 桩变量

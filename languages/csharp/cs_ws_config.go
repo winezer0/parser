@@ -36,11 +36,11 @@ func (h *CSharpHandler) ProcessConfigKeys(src []byte, em *basetypes.NodeEmitter,
 				basetypes.MetaContractID: contractID,
 			},
 		}
-		em.Result.AddPreparedNode(em.PrepareNodeObj(node))
+		em.Result.AddNode(em.PrepareNode(node))
 		edge := &basetypes.Edge{
 			From: callerID, To: keyID, Kind: basetypes.EdgeReadsConfig,
 			SourceFile: em.FilePath, Line: line, Origin: basetypes.OriginASTInferred,
 		}
-		em.Result.AddEdge(em.PrepareEdgeObj(edge))
+		em.Result.AddEdge(em.PrepareEdge(edge))
 	}
 }

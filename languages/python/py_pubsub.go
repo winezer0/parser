@@ -76,14 +76,14 @@ func (h *PyHandler) ProcessPubSub(src []byte, em *basetypes.NodeEmitter, ctx *ba
 		em.InitNodeID(topicNode)
 		if _, ok := seen[topicNode.ID]; !ok {
 			seen[topicNode.ID] = struct{}{}
-			em.Result.AddPreparedNode(em.PrepareNodeObj(topicNode))
+			em.Result.AddNode(em.PrepareNode(topicNode))
 		}
 		edge := &basetypes.Edge{
 			From: callerID, To: topicNode.ID, Kind: basetypes.EdgeEmits,
 			SourceFile: em.FilePath, Line: e.line, Origin: basetypes.OriginASTInferred,
 			Meta: map[string]any{basetypes.MetaTransport: transport},
 		}
-		em.Result.AddEdge(em.PrepareEdgeObj(edge))
+		em.Result.AddEdge(em.PrepareEdge(edge))
 	}
 }
 

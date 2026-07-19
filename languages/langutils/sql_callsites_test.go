@@ -34,11 +34,13 @@ func TestSQLCallsite_SupabaseRPC(t *testing.T) {
 }`)
 	result := &basetypes.ExtractionResult{}
 	em := basetypes.NewNodeEmitter(nil, "load.ts", "load.ts", "typescript", result)
-	em.Result.AddNodeEdge(em.NewNodeAndDefines(basetypes.KindFunction, "load", 1, 0, 4, 0, "", nil, nil))
+	nodeAuto37 := em.Node(basetypes.NodeSpec{Kind: basetypes.KindFunction, Name: "load", StartLine: 1, StartCol: 0, EndLine: 4, EndCol: 0, TypeName: "", Meta: nil, ArgCount: nil})
+	em.Result.AddNode(nodeAuto37)
+	em.Result.AddEdge(em.Edge(basetypes.EdgeSpec{From: em.FileID, To: basetypes.ToNode{ID: nodeAuto37.ID, IsResolved: true}, Kind: basetypes.EdgeDefines, Line: 1}))
 
 	funcRanges := BuildFuncRanges(result)
 	callerFor := func(line int) string { return FindEnclosingFunc(funcRanges, line) }
-	EmitSQLCallsiteEdges(src, "typescript", callerFor, "load.ts", result)
+	EmitSQLCallsiteEdges(src, "typescript", callerFor, "load.ts", result, nil)
 
 	targets := sqlCallTargets(result.Edges)
 	want := SQLCallPlaceholder("get_user_stats")
@@ -53,11 +55,13 @@ func TestSQLCallsite_SQLAlchemyFunc(t *testing.T) {
 `)
 	result := &basetypes.ExtractionResult{}
 	em := basetypes.NewNodeEmitter(nil, "report.py", "report.py", "python", result)
-	em.Result.AddNodeEdge(em.NewNodeAndDefines(basetypes.KindFunction, "report", 1, 0, 2, 0, "", nil, nil))
+	nodeAuto56 := em.Node(basetypes.NodeSpec{Kind: basetypes.KindFunction, Name: "report", StartLine: 1, StartCol: 0, EndLine: 2, EndCol: 0, TypeName: "", Meta: nil, ArgCount: nil})
+	em.Result.AddNode(nodeAuto56)
+	em.Result.AddEdge(em.Edge(basetypes.EdgeSpec{From: em.FileID, To: basetypes.ToNode{ID: nodeAuto56.ID, IsResolved: true}, Kind: basetypes.EdgeDefines, Line: 1}))
 
 	funcRanges := BuildFuncRanges(result)
 	callerFor := func(line int) string { return FindEnclosingFunc(funcRanges, line) }
-	EmitSQLCallsiteEdges(src, "python", callerFor, "report.py", result)
+	EmitSQLCallsiteEdges(src, "python", callerFor, "report.py", result, nil)
 
 	targets := sqlCallTargets(result.Edges)
 	want := SQLCallPlaceholder("calc_total")
@@ -72,11 +76,13 @@ func TestSQLCallsite_NoMatch(t *testing.T) {
 }`)
 	result := &basetypes.ExtractionResult{}
 	em := basetypes.NewNodeEmitter(nil, "hello.js", "hello.js", "javascript", result)
-	em.Result.AddNodeEdge(em.NewNodeAndDefines(basetypes.KindFunction, "hello", 1, 0, 3, 0, "", nil, nil))
+	nodeAuto75 := em.Node(basetypes.NodeSpec{Kind: basetypes.KindFunction, Name: "hello", StartLine: 1, StartCol: 0, EndLine: 3, EndCol: 0, TypeName: "", Meta: nil, ArgCount: nil})
+	em.Result.AddNode(nodeAuto75)
+	em.Result.AddEdge(em.Edge(basetypes.EdgeSpec{From: em.FileID, To: basetypes.ToNode{ID: nodeAuto75.ID, IsResolved: true}, Kind: basetypes.EdgeDefines, Line: 1}))
 
 	funcRanges := BuildFuncRanges(result)
 	callerFor := func(line int) string { return FindEnclosingFunc(funcRanges, line) }
-	EmitSQLCallsiteEdges(src, "javascript", callerFor, "hello.js", result)
+	EmitSQLCallsiteEdges(src, "javascript", callerFor, "hello.js", result, nil)
 
 	targets := sqlCallTargets(result.Edges)
 	if len(targets) != 0 {

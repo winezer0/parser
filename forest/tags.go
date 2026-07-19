@@ -104,7 +104,7 @@ func (e *Extractor) extractByTags(
 		if callerID == em.FileID && isNearDefinition(c.name, c.line, em.Result) {
 			continue
 		}
-		em.Result.AddEdge(em.NewCallUnresolved(callerID, basetypes.ToNode{NodeKind: basetypes.KindFunction, Name: c.name, IsResolved: false}, c.line))
+		em.Result.AddEdge(em.Edge(basetypes.EdgeSpec{From: callerID, To: basetypes.ToNode{NodeKind: basetypes.KindFunction, Name: c.name, IsResolved: false}, Kind: basetypes.EdgeCalls, Line: c.line}))
 	}
 }
 
@@ -163,7 +163,7 @@ func buildMemberOfFromRanges(em *basetypes.NodeEmitter) {
 		if best == nil {
 			continue
 		}
-		em.Result.AddEdge(em.NewMemberOfEdge(n.ID, *best, n.StartLine))
+		em.Result.AddEdge(em.Edge(basetypes.EdgeSpec{From: n.ID, To: basetypes.ToNode{ID: *best, IsResolved: true}, Kind: basetypes.EdgeMemberOf, Line: n.StartLine}))
 	}
 }
 
@@ -258,5 +258,7 @@ func emitDefinition(
 		return
 	}
 
-	em.Result.AddNodeEdge(em.NewNodeAndDefines(kind, name, startLine, 0, endLine, 0, "", nil, nil))
+	nodeAuto261 := em.Node(basetypes.NodeSpec{Kind: kind, Name: name, StartLine: startLine, StartCol: 0, EndLine: endLine, EndCol: 0, TypeName: "", Meta: nil, ArgCount: nil})
+	em.Result.AddNode(nodeAuto261)
+	em.Result.AddEdge(em.Edge(basetypes.EdgeSpec{From: em.FileID, To: basetypes.ToNode{ID: nodeAuto261.ID, IsResolved: true}, Kind: basetypes.EdgeDefines, Line: startLine}))
 }

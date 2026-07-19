@@ -150,9 +150,9 @@ func (w *ktFlowWalker) ensureKotlinParamNode(paramID, name string, line, col int
 		EndCol:    col + len(name),
 		Language:  basetypes.LanguageKotlin,
 	}
-	w.em.Result.AddPreparedNode(w.em.PrepareNodeObj(node))
+	w.em.Result.AddNode(w.em.PrepareNode(node))
 	toNode := basetypes.ToNode{ID: w.ownerID, IsResolved: true}
-	w.em.Result.AddEdge(w.em.PrepareEdgeObj(basetypes.MakeEdge(paramID, toNode, basetypes.EdgeMemberOf, w.filePath, line)))
+	w.em.Result.AddEdge(w.em.PrepareEdge(basetypes.MakeEdge(paramID, toNode, basetypes.EdgeMemberOf, w.filePath, line)))
 }
 
 // ensureKotlinLocalNode 确保本地变量节点存在，若不存在则创建
@@ -173,9 +173,9 @@ func (w *ktFlowWalker) ensureKotlinLocalNode(name string, line, col int) string 
 		EndCol:    col + len(name),
 		Language:  basetypes.LanguageKotlin,
 	}
-	w.em.Result.AddPreparedNode(w.em.PrepareNodeObj(node))
+	w.em.Result.AddNode(w.em.PrepareNode(node))
 	toNode := basetypes.ToNode{ID: w.ownerID, IsResolved: true}
-	w.em.Result.AddEdge(w.em.PrepareEdgeObj(basetypes.MakeEdge(id, toNode, basetypes.EdgeMemberOf, w.filePath, line)))
+	w.em.Result.AddEdge(w.em.PrepareEdge(basetypes.MakeEdge(id, toNode, basetypes.EdgeMemberOf, w.filePath, line)))
 	return id
 }
 
@@ -185,7 +185,7 @@ func (w *ktFlowWalker) emitKotlinValueFlow(fromID, toID string, line int) {
 		return
 	}
 	toNode := basetypes.ToNode{ID: toID, IsResolved: true}
-	w.em.Result.AddEdge(w.em.PrepareEdgeObj(basetypes.MakeEdge(fromID, toNode, basetypes.EdgeValueFlow, w.filePath, line)))
+	w.em.Result.AddEdge(w.em.PrepareEdge(basetypes.MakeEdge(fromID, toNode, basetypes.EdgeValueFlow, w.filePath, line)))
 }
 
 // emitKotlinReturnsToExpr 若表达式包含调用则发射 EdgeReturnsTo
@@ -210,7 +210,7 @@ func (w *ktFlowWalker) emitKotlinReturnsTo(call *sitter.Node, localID string, li
 	toNode := basetypes.ToNode{ID: localID, IsResolved: true}
 	edge := basetypes.MakeEdge(w.em.ToNodeID(callTarget), toNode, basetypes.EdgeReturnsTo, w.filePath, line)
 	edge.Meta = map[string]any{basetypes.MetaCalleeTarget: callee.Name}
-	w.em.Result.AddEdge(w.em.PrepareEdgeObj(edge))
+	w.em.Result.AddEdge(w.em.PrepareEdge(edge))
 }
 
 func (w *ktFlowWalker) kotlinCallSourceToNode(name string) basetypes.ToNode {

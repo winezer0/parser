@@ -127,7 +127,10 @@ func (h *PhpHandler) extractClassQuery(m prequery.QueryResult, src []byte, em *b
 		return
 	}
 	meta := map[string]any{basetypes.MetaVisibility: "public", basetypes.MetaKind: "class"}
-	id := em.Result.AddNodeEdge(em.NewNodeAndDefines(basetypes.KindType, name, int(node.StartPoint().Row)+1, int(node.StartPoint().Column), int(node.EndPoint().Row)+1, int(node.EndPoint().Column), "", meta, nil))
+	nodeAuto130 := em.Node(basetypes.NodeSpec{Kind: basetypes.KindType, Name: name, StartLine: int(node.StartPoint().Row)+1, StartCol: int(node.StartPoint().Column), EndLine: int(node.EndPoint().Row)+1, EndCol: int(node.EndPoint().Column), TypeName: "", Meta: meta, ArgCount: nil})
+	em.Result.AddNode(nodeAuto130)
+	em.Result.AddEdge(em.Edge(basetypes.EdgeSpec{From: em.FileID, To: basetypes.ToNode{ID: nodeAuto130.ID, IsResolved: true}, Kind: basetypes.EdgeDefines, Line: int(node.StartPoint().Row)+1}))
+	id := nodeAuto130.ID
 	attrs := collectPHPAttributes(node, src)
 	h.emitPHPAttributeEdges(attrs, id, em.FilePath, em.Result)
 	h.emitPHPAttributeSemanticEdges(attrs, id, em.FilePath, em.Result)
@@ -153,10 +156,10 @@ func (h *PhpHandler) extractFunctionNode(node *tsitter.Node, src []byte, em *bas
 	}
 	startLine := int(node.StartPoint().Row) + 1
 	endLine := int(node.EndPoint().Row) + 1
-	id := em.Result.AddPreparedNode(em.NewNode(basetypes.KindFunction, name, startLine, int(node.StartPoint().Column), endLine, int(node.EndPoint().Column), "", nil, nil))
+	id := em.Result.AddNode(em.Node(basetypes.NodeSpec{Kind: basetypes.KindFunction, Name: name, StartLine: startLine, StartCol: int(node.StartPoint().Column), EndLine: endLine, EndCol: int(node.EndPoint().Column), TypeName: "", Meta: nil, ArgCount: nil}))
 	funcNode := em.Result.Nodes[len(em.Result.Nodes)-1]
 	h.emitPHPFunctionShape(node, src, funcNode)
 	h.emitPHPDocCallableTypeEdges(node, src, em.FilePath, id, em.Result)
-	em.Result.AddEdge(em.NewDefinesEdge(id, startLine))
+	em.Result.AddEdge(em.Edge(basetypes.EdgeSpec{From: em.FileID, To: basetypes.ToNode{ID: id, IsResolved: true}, Kind: basetypes.EdgeDefines, Line: startLine}))
 	h.emitPHPFunctionShapeSubGraph(id, node, src, em.FilePath, startLine, em.Result)
 }

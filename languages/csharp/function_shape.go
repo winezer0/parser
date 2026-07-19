@@ -70,7 +70,7 @@ func (h *CSharpHandler) emitCSFunctionShapeSubGraph(ownerID string, declNode *si
 				Line:       declLine,
 				Origin:     basetypes.OriginASTInferred,
 			}
-			em.Result.AddEdge(em.PrepareEdgeObj(edge))
+			em.Result.AddEdge(em.PrepareEdge(edge))
 		}
 		return
 	}
@@ -103,7 +103,7 @@ func (h *CSharpHandler) emitCSFunctionShapeSubGraph(ownerID string, declNode *si
 			Language:  basetypes.LanguageCSharp,
 			Meta:      map[string]any{basetypes.MetaPosition: pos},
 		}
-		em.Result.AddPreparedNode(em.PrepareNodeObj(node))
+		em.Result.AddNode(em.PrepareNode(node))
 		edge := &basetypes.Edge{
 			From:       paramID,
 			To:         ownerID,
@@ -112,7 +112,7 @@ func (h *CSharpHandler) emitCSFunctionShapeSubGraph(ownerID string, declNode *si
 			Line:       startLine,
 			Origin:     basetypes.OriginASTResolved,
 		}
-		em.Result.AddEdge(em.PrepareEdgeObj(edge))
+		em.Result.AddEdge(em.PrepareEdge(edge))
 		// 提取参数类型声明并发射 typed_as 边
 		if typeNode := param.ChildByFieldName("type"); typeNode != nil {
 			typeName := normalizeCSharpTypeName(typeNode.Content(src))
@@ -125,7 +125,7 @@ func (h *CSharpHandler) emitCSFunctionShapeSubGraph(ownerID string, declNode *si
 					Line:       startLine,
 					Origin:     basetypes.OriginASTInferred,
 				}
-				em.Result.AddEdge(em.PrepareEdgeObj(edgeTypedAs))
+				em.Result.AddEdge(em.PrepareEdge(edgeTypedAs))
 			}
 		}
 		pos++
@@ -140,6 +140,6 @@ func (h *CSharpHandler) emitCSFunctionShapeSubGraph(ownerID string, declNode *si
 			Line:       declLine,
 			Origin:     basetypes.OriginASTInferred,
 		}
-		em.Result.AddEdge(em.PrepareEdgeObj(edgeReturns))
+		em.Result.AddEdge(em.PrepareEdge(edgeReturns))
 	}
 }

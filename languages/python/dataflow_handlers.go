@@ -102,7 +102,7 @@ func (w *pyFlowWalker) handleCall(node *sitter.Node) {
 				Kind: basetypes.EdgeArgOf, SourceFile: w.filePath, Line: line,
 				Meta: meta,
 			}
-			w.em.Result.AddEdge(w.em.PrepareEdgeObj(edge))
+			w.em.Result.AddEdge(w.em.PrepareEdge(edge))
 		}
 	}
 }
@@ -132,7 +132,7 @@ func (w *pyFlowWalker) handleReturn(node *sitter.Node) {
 			To:   w.ownerID,
 			Kind: basetypes.EdgeReturnsTo, SourceFile: w.filePath, Line: line,
 		}
-		w.em.Result.AddEdge(w.em.PrepareEdgeObj(edge))
+		w.em.Result.AddEdge(w.em.PrepareEdge(edge))
 	}
 }
 

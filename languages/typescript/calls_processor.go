@@ -24,13 +24,13 @@ func (h *TSHandler) ProcessCalls(src []byte, em *basetypes.NodeEmitter, ctx *bas
 			toNode := basetypes.ToNode{Name: c.name, Language: basetypes.LanguageTypeScript, NodeKind: basetypes.KindType, IsResolved: false, ArgCount: c.argCount}
 			edge := basetypes.MakeEdge(callerID, toNode, basetypes.EdgeCalls, em.FilePath, c.line)
 			edge.Meta = map[string]any{basetypes.MetaIsConstructor: true}
-			em.Result.AddEdge(em.PrepareEdgeObj(edge))
+			em.Result.AddEdge(em.PrepareEdge(edge))
 			continue
 		}
 		if !c.isMember {
 			toNode := basetypes.ToNode{Name: c.name, Language: basetypes.LanguageTypeScript, NodeKind: basetypes.KindFunction, IsResolved: false, ArgCount: c.argCount}
 			edge := basetypes.MakeEdge(callerID, toNode, basetypes.EdgeCalls, em.FilePath, c.line)
-			em.Result.AddEdge(em.PrepareEdgeObj(edge))
+			em.Result.AddEdge(em.PrepareEdge(edge))
 			continue
 		}
 		if module := langutils.DetectRNNativeModule(c.receiver, rnVars); module != "" {
@@ -38,7 +38,7 @@ func (h *TSHandler) ProcessCalls(src []byte, em *basetypes.NodeEmitter, ctx *bas
 			edge := basetypes.MakeEdge(callerID, toNode, basetypes.EdgeCalls, em.FilePath, c.line)
 			edge.Via = basetypes.ViaRNNative
 			edge.Meta = map[string]any{basetypes.MetaRNModule: module, basetypes.MetaRNMethod: c.method, basetypes.MetaBridge: "rn"}
-			em.Result.AddEdge(em.PrepareEdgeObj(edge))
+			em.Result.AddEdge(em.PrepareEdge(edge))
 			continue
 		}
 		if importPath, ok := hc.imports[c.receiver]; ok {
@@ -51,7 +51,7 @@ func (h *TSHandler) ProcessCalls(src []byte, em *basetypes.NodeEmitter, ctx *bas
 				ArgCount:   c.argCount,
 			}
 			edge := basetypes.MakeEdge(callerID, toNode, basetypes.EdgeCalls, em.FilePath, c.line)
-			em.Result.AddEdge(em.PrepareEdgeObj(edge))
+			em.Result.AddEdge(em.PrepareEdge(edge))
 			continue
 		}
 		toNode := basetypes.ToNode{TypeName: "*", Method: c.method, Language: basetypes.LanguageTypeScript, NodeKind: basetypes.KindMethod, IsResolved: false}
@@ -60,7 +60,7 @@ func (h *TSHandler) ProcessCalls(src []byte, em *basetypes.NodeEmitter, ctx *bas
 		if recvType, ok := hc.tenv[c.receiver]; ok {
 			edge.Meta = map[string]any{basetypes.MetaReceiverType: recvType}
 		}
-		em.Result.AddEdge(em.PrepareEdgeObj(edge))
+		em.Result.AddEdge(em.PrepareEdge(edge))
 	}
 
 	for _, v := range hc.vars {
@@ -77,6 +77,8 @@ func (h *TSHandler) ProcessCalls(src []byte, em *basetypes.NodeEmitter, ctx *bas
 		if !em.TryAdd(em.DupeKey(v.name)) {
 			continue
 		}
-		em.Result.AddNodeEdge(em.NewNodeAndDefines(basetypes.KindVariable, v.name, v.startLn+1, 0, v.endLn+1, 0, "", nil, nil))
+		nodeAuto80 := em.Node(basetypes.NodeSpec{Kind: basetypes.KindVariable, Name: v.name, StartLine: v.startLn+1, StartCol: 0, EndLine: v.endLn+1, EndCol: 0, TypeName: "", Meta: nil, ArgCount: nil})
+		em.Result.AddNode(nodeAuto80)
+		em.Result.AddEdge(em.Edge(basetypes.EdgeSpec{From: em.FileID, To: basetypes.ToNode{ID: nodeAuto80.ID, IsResolved: true}, Kind: basetypes.EdgeDefines, Line: v.startLn+1}))
 	}
 }

@@ -112,7 +112,7 @@ func (e *Extractor) Extract(filePath string, src []byte, pc *basetypes.ParserCon
 
 	root := tree.RootNode()
 
-	result := &basetypes.ExtractionResult{Context: pc}
+	result := &basetypes.ExtractionResult{}
 	fileNode := &basetypes.Node{
 		Kind:      basetypes.KindFile,
 		Name:      filePath,
@@ -126,6 +126,7 @@ func (e *Extractor) Extract(filePath string, src []byte, pc *basetypes.ParserCon
 	result.AddNode(fileNode)
 
 	em := basetypes.NewNodeEmitter(root, filePath, fileNode.ID, e.language, result)
+	em.Context = pc
 
 	if e.tagsQ != nil {
 		e.extractByTags(root, src, &em)

@@ -22,7 +22,7 @@ func csAddMemberNode(em *basetypes.NodeEmitter, name string, kind basetypes.Node
 		return ""
 	}
 	n.UpdateQualName(name, kind)
-	return em.Result.AddPreparedNode(em.PrepareNodeObj(n))
+	return em.Result.AddNode(em.PrepareNode(n))
 }
 
 func (h *CSharpHandler) emitNamespace(m prequery.QueryResult, em *basetypes.NodeEmitter) {
@@ -45,8 +45,8 @@ func (h *CSharpHandler) emitNamespace(m prequery.QueryResult, em *basetypes.Node
 	if !em.TryAddID(node.ID) {
 		return
 	}
-	em.Result.AddPreparedNode(em.PrepareNodeObj(node))
-	em.Result.AddEdge(em.NewEdge(em.FileID, basetypes.ToNode{ID: node.ID, IsResolved: true}, basetypes.EdgeDefines, def.StartLine+1))
+	em.Result.AddNode(em.PrepareNode(node))
+	em.Result.AddEdge(em.Edge(basetypes.EdgeSpec{From: em.FileID, To: basetypes.ToNode{ID: node.ID, IsResolved: true}, Kind: basetypes.EdgeDefines, Line: def.StartLine+1}))
 }
 
 func (h *CSharpHandler) emitContainer(m prequery.QueryResult, kind string, nodeKind basetypes.NodeKind, em *basetypes.NodeEmitter, src []byte) {
@@ -90,8 +90,8 @@ func (h *CSharpHandler) emitContainer(m prequery.QueryResult, kind string, nodeK
 	}
 	elems.UpdateQualName(name, nodeKind)
 
-	em.Result.AddPreparedNode(em.PrepareNodeObj(elems))
-	em.Result.AddEdge(em.NewEdge(em.FileID, basetypes.ToNode{ID: elems.ID, IsResolved: true}, basetypes.EdgeDefines, def.StartLine+1))
+	em.Result.AddNode(em.PrepareNode(elems))
+	em.Result.AddEdge(em.Edge(basetypes.EdgeSpec{From: em.FileID, To: basetypes.ToNode{ID: elems.ID, IsResolved: true}, Kind: basetypes.EdgeDefines, Line: def.StartLine+1}))
 	if tp := m.Captures[kind+".type_params"]; tp != nil {
 		langutils.EmitGenericParams(elems.ID, tp.Node, src, em, def.StartLine+1, "type_parameter")
 	}
@@ -117,7 +117,7 @@ func (h *CSharpHandler) emitMethod(m prequery.QueryResult, em *basetypes.NodeEmi
 		return
 	}
 	typeID := csharpContainerID(em.FilePath, container, src, em.PkgName, em.Context)
-	em.Result.AddEdge(em.NewMemberOfEdge(id, typeID, def.StartLine+1))
+	em.Result.AddEdge(em.Edge(basetypes.EdgeSpec{From: id, To: basetypes.ToNode{ID: typeID, IsResolved: true}, Kind: basetypes.EdgeMemberOf, Line: def.StartLine+1}))
 	if tp := m.Captures["method.type_params"]; tp != nil {
 		langutils.EmitGenericParams(id, tp.Node, src, em, def.StartLine+1, "type_parameter")
 	}
@@ -143,7 +143,7 @@ func (h *CSharpHandler) emitConstructor(m prequery.QueryResult, em *basetypes.No
 		return
 	}
 	typeID := csharpContainerID(em.FilePath, container, src, em.PkgName, em.Context)
-	em.Result.AddEdge(em.NewMemberOfEdge(id, typeID, def.StartLine+1))
+	em.Result.AddEdge(em.Edge(basetypes.EdgeSpec{From: id, To: basetypes.ToNode{ID: typeID, IsResolved: true}, Kind: basetypes.EdgeMemberOf, Line: def.StartLine+1}))
 	h.emitCSFunctionShapeSubGraph(id, def.Node, src, em.FilePath, def.StartLine+1, em)
 }
 
@@ -172,7 +172,7 @@ func (h *CSharpHandler) emitField(m prequery.QueryResult, em *basetypes.NodeEmit
 		return
 	}
 	typeID := csharpContainerID(em.FilePath, container, src, em.PkgName, em.Context)
-	em.Result.AddEdge(em.NewMemberOfEdge(id, typeID, def.StartLine+1))
+	em.Result.AddEdge(em.Edge(basetypes.EdgeSpec{From: id, To: basetypes.ToNode{ID: typeID, IsResolved: true}, Kind: basetypes.EdgeMemberOf, Line: def.StartLine+1}))
 }
 
 func (h *CSharpHandler) emitProperty(m prequery.QueryResult, em *basetypes.NodeEmitter, src []byte) {
@@ -200,7 +200,7 @@ func (h *CSharpHandler) emitProperty(m prequery.QueryResult, em *basetypes.NodeE
 		return
 	}
 	typeID := csharpContainerID(em.FilePath, container, src, em.PkgName, em.Context)
-	em.Result.AddEdge(em.NewMemberOfEdge(id, typeID, def.StartLine+1))
+	em.Result.AddEdge(em.Edge(basetypes.EdgeSpec{From: id, To: basetypes.ToNode{ID: typeID, IsResolved: true}, Kind: basetypes.EdgeMemberOf, Line: def.StartLine+1}))
 }
 
 // emitLocalVariable 发射局部变量声明为 KindVariable 节点
@@ -216,7 +216,9 @@ func (h *CSharpHandler) emitLocalVariable(m prequery.QueryResult, em *basetypes.
 	if typeCap := m.Captures["lvar.type"]; typeCap != nil && typeCap.Text != "" {
 		meta[basetypes.MetaFieldType] = strings.TrimSpace(typeCap.Text)
 	}
-	em.Result.AddNodeEdge(em.NewNodeAndDefines(basetypes.KindVariable, name, def.StartLine+1, def.StartCol, def.EndLine+1, def.EndCol, "", meta, nil))
+	nodeAuto219 := em.Node(basetypes.NodeSpec{Kind: basetypes.KindVariable, Name: name, StartLine: def.StartLine+1, StartCol: def.StartCol, EndLine: def.EndLine+1, EndCol: def.EndCol, TypeName: "", Meta: meta, ArgCount: nil})
+	em.Result.AddNode(nodeAuto219)
+	em.Result.AddEdge(em.Edge(basetypes.EdgeSpec{From: em.FileID, To: basetypes.ToNode{ID: nodeAuto219.ID, IsResolved: true}, Kind: basetypes.EdgeDefines, Line: def.StartLine+1}))
 }
 
 func (h *CSharpHandler) emitUsing(m prequery.QueryResult, em *basetypes.NodeEmitter, src []byte, aliases csharpAliasMap) {
@@ -248,8 +250,8 @@ func (h *CSharpHandler) emitUsing(m prequery.QueryResult, em *basetypes.NodeEmit
 		PkgName:   em.PkgName,
 	}
 	em.InitNodeID(node)
-	em.Result.AddPreparedNode(em.PrepareNodeObj(node))
-	em.Result.AddEdge(em.NewEdge(em.FileID, basetypes.ToNode{ID: node.ID, IsResolved: true}, basetypes.EdgeContains, line))
+	em.Result.AddNode(em.PrepareNode(node))
+	em.Result.AddEdge(em.Edge(basetypes.EdgeSpec{From: em.FileID, To: basetypes.ToNode{ID: node.ID, IsResolved: true}, Kind: basetypes.EdgeContains, Line: line}))
 	toNode := buildCSharpImportToNode(info)
 	basetypes.ApplyParserContextToToNode(&toNode, em.Context)
 	edge := basetypes.MakeEdge(em.FileID, toNode, basetypes.EdgeImports, em.FilePath, line)
@@ -257,7 +259,7 @@ func (h *CSharpHandler) emitUsing(m prequery.QueryResult, em *basetypes.NodeEmit
 	if info.alias != "" {
 		edge.Alias = info.alias
 	}
-	em.Result.AddEdge(em.PrepareEdgeObj(edge))
+	em.Result.AddEdge(em.PrepareEdge(edge))
 }
 
 func (h *CSharpHandler) emitContainerTypeRelations(node *sitter.Node, src []byte, filePath string, fromID string, kind string, result *basetypes.ExtractionResult) {

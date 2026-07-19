@@ -11,7 +11,10 @@ func (h *JavaHandler) emitFlatMethod(m prequery.QueryResult, em *basetypes.NodeE
 	if !em.TryAdd(em.DupeKey(name)) {
 		return
 	}
-	id := em.Result.AddNodeEdge(em.NewNodeAndDefines(basetypes.KindMethod, name, startLine1, def.StartCol, def.EndLine+1, def.EndCol, "", nil, nil))
+	nodeAuto14 := em.Node(basetypes.NodeSpec{Kind: basetypes.KindMethod, Name: name, StartLine: startLine1, StartCol: def.StartCol, EndLine: def.EndLine+1, EndCol: def.EndCol, TypeName: "", Meta: nil, ArgCount: nil})
+	em.Result.AddNode(nodeAuto14)
+	em.Result.AddEdge(em.Edge(basetypes.EdgeSpec{From: em.FileID, To: basetypes.ToNode{ID: nodeAuto14.ID, IsResolved: true}, Kind: basetypes.EdgeDefines, Line: startLine1}))
+	id := nodeAuto14.ID
 	// 发射注解边、函数形状
 	h.emitJavaAnnotationEdges(javaCollectAnnotations(def.Node, src), id, em.FilePath, em.Result, annotationSeen)
 	h.emitJavaFunctionShape(id, def.Node, src, em.FilePath, startLine1, em.Result)

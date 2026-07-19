@@ -33,12 +33,13 @@ func EmitAnnotationEdge(
 	fromID, lang, name, args, filePath string,
 	line int,
 	result *basetypes.ExtractionResult,
+	pc *basetypes.ParserContext,
 	seen map[string]bool,
 ) {
 	if name == "" || fromID == "" {
 		return
 	}
-	annoID := AnnotationNodeIDWithContext(lang, name, result.Context)
+	annoID := AnnotationNodeIDWithContext(lang, name, pc)
 	if !seen[annoID] {
 		seen[annoID] = true
 		node := &basetypes.Node{
@@ -54,6 +55,7 @@ func EmitAnnotationEdge(
 				basetypes.MetaSynthetic: true,
 			},
 		}
+		basetypes.ApplyParserContextToNode(node, pc)
 		result.AddNode(node)
 	}
 	edge := &basetypes.Edge{
@@ -67,6 +69,7 @@ func EmitAnnotationEdge(
 	if trimmed := truncateAnnotationArgs(args); trimmed != "" {
 		edge.Meta = map[string]any{basetypes.MetaArgs: trimmed}
 	}
+	basetypes.ApplyParserContextToEdge(edge, pc)
 	result.AddEdge(edge)
 }
 

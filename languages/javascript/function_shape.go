@@ -12,7 +12,7 @@ import (
 //   - EdgeReturns（函数 → 返回值类型，无显式类型时默认 any）
 //
 // 与 emitJSFunctionShape（元数据填充）独立运行
-func (h *JSHandler) emitJSFunctionShapeSubGraph(ownerID string, declNode *sitter.Node, src []byte, filePath string, declLine int, result *basetypes.ExtractionResult) {
+func (h *JSHandler) emitJSFunctionShapeSubGraph(ownerID string, declNode *sitter.Node, src []byte, filePath string, declLine int, result *basetypes.ExtractionResult, pc *basetypes.ParserContext) {
 	if declNode == nil {
 		return
 	}
@@ -38,7 +38,7 @@ func (h *JSHandler) emitJSFunctionShapeSubGraph(ownerID string, declNode *sitter
 		if startLine == 0 {
 			startLine = declLine
 		}
-		paramID := jsParamNodeID(name, pos, filePath, startLine, result.Context)
+		paramID := jsParamNodeID(name, pos, filePath, startLine, pc)
 		node := &basetypes.Node{
 			ID:        paramID,
 			Kind:      basetypes.KindParam,
@@ -51,6 +51,7 @@ func (h *JSHandler) emitJSFunctionShapeSubGraph(ownerID string, declNode *sitter
 			Language:  "javascript",
 			Meta:      map[string]any{basetypes.MetaPosition: pos},
 		}
+		basetypes.ApplyParserContextToNode(node, pc)
 		result.AddNode(node)
 		edgeParamOf := &basetypes.Edge{
 			From:       paramID,
@@ -60,6 +61,7 @@ func (h *JSHandler) emitJSFunctionShapeSubGraph(ownerID string, declNode *sitter
 			Line:       startLine,
 			Origin:     basetypes.OriginASTResolved,
 		}
+		basetypes.ApplyParserContextToEdge(edgeParamOf, pc)
 		result.AddEdge(edgeParamOf)
 		// 提取参数类型声明并发射 typed_as 边
 		// 无显式类型标注时默认使用 any 类型（JS 动态语言特性）
@@ -71,12 +73,13 @@ func (h *JSHandler) emitJSFunctionShapeSubGraph(ownerID string, declNode *sitter
 		}
 		edgeTypedAs := &basetypes.Edge{
 			From:       paramID,
-			To:         result.ToNodeID(basetypes.ToNode{NodeKind: basetypes.KindFunction, Name: typeName, IsResolved: false}),
+			To:         basetypes.ToNodeIDWithContext(basetypes.ToNode{NodeKind: basetypes.KindFunction, Name: typeName, IsResolved: false}, pc),
 			Kind:       basetypes.EdgeTypedAs,
 			SourceFile: filePath,
 			Line:       startLine,
 			Origin:     basetypes.OriginASTInferred,
 		}
+		basetypes.ApplyParserContextToEdge(edgeTypedAs, pc)
 		result.AddEdge(edgeTypedAs)
 		pos++
 	}
@@ -88,12 +91,13 @@ func (h *JSHandler) emitJSFunctionShapeSubGraph(ownerID string, declNode *sitter
 	}
 	edge := &basetypes.Edge{
 		From:       ownerID,
-		To:         result.ToNodeID(basetypes.ToNode{NodeKind: basetypes.KindFunction, Name: retType, IsResolved: false}),
+		To:         basetypes.ToNodeIDWithContext(basetypes.ToNode{NodeKind: basetypes.KindFunction, Name: retType, IsResolved: false}, pc),
 		Kind:       basetypes.EdgeReturns,
 		SourceFile: filePath,
 		Line:       declLine,
 		Origin:     basetypes.OriginASTInferred,
 	}
+	basetypes.ApplyParserContextToEdge(edge, pc)
 	result.AddEdge(edge)
 }
 

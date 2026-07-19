@@ -144,7 +144,7 @@ func ormTableNodeAlreadyEmitted(result *basetypes.ExtractionResult, id string) b
 	return false
 }
 
-func (h *GoHandler) rewireORMTableNameOverrides(root *sitter.Node, src []byte, result *basetypes.ExtractionResult) {
+func (h *GoHandler) rewireORMTableNameOverrides(root *sitter.Node, src []byte, result *basetypes.ExtractionResult, pc *basetypes.ParserContext) {
 	overrides := collectGoTableNameOverrides(root, src)
 	if len(overrides) == 0 {
 		return
@@ -155,13 +155,14 @@ func (h *GoHandler) rewireORMTableNameOverrides(root *sitter.Node, src []byte, r
 		}
 		if override, ok := overrides[n.Name]; ok {
 			oldID := n.ID
-			newID := ormTableNodeID(override, result.Context)
+			newID := ormTableNodeID(override, pc)
 			n.ID = newID
 			n.Name = override
 			if n.Meta == nil {
 				n.Meta = map[string]any{}
 			}
 			n.Meta[basetypes.MetaDerivation] = "override"
+			basetypes.ApplyParserContextToNode(n, pc)
 			for _, e := range result.Edges {
 				if e.To == oldID {
 					e.To = newID

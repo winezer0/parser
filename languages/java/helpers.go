@@ -394,6 +394,9 @@ func (h *JavaHandler) emitAnonymousClass(m prequery.QueryResult, em *basetypes.N
 		return
 	}
 	em.Seen[id] = true
-	id = em.Result.AddNodeEdge(em.NewNodeAndDefines(basetypes.KindType, name, line, def.StartCol, def.EndLine+1, def.EndCol, "", map[string]any{basetypes.MetaAnonymous: true, basetypes.MetaScopeParent: baseType}, nil))
-	em.Result.AddEdge(em.NewEdge(id, basetypes.ToNode{NodeKind: basetypes.KindFunction, Name: baseType, IsResolved: false}, basetypes.EdgeExtends, line))
+	nodeAuto397 := em.Node(basetypes.NodeSpec{Kind: basetypes.KindType, Name: name, StartLine: line, StartCol: def.StartCol, EndLine: def.EndLine+1, EndCol: def.EndCol, TypeName: "", Meta: map[string]any{basetypes.MetaAnonymous: true, basetypes.MetaScopeParent: baseType}, ArgCount: nil})
+	em.Result.AddNode(nodeAuto397)
+	em.Result.AddEdge(em.Edge(basetypes.EdgeSpec{From: em.FileID, To: basetypes.ToNode{ID: nodeAuto397.ID, IsResolved: true}, Kind: basetypes.EdgeDefines, Line: line}))
+	id = nodeAuto397.ID
+	em.Result.AddEdge(em.Edge(basetypes.EdgeSpec{From: id, To: basetypes.ToNode{NodeKind: basetypes.KindFunction, Name: baseType, IsResolved: false}, Kind: basetypes.EdgeExtends, Line: line}))
 }

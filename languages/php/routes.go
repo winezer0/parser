@@ -133,7 +133,7 @@ func (h *PhpHandler) phpEmitRouteEdges(node *sitter.Node, args *sitter.Node, src
 			}
 			edge := basetypes.MakeEdgeWithMeta(callerID, actionNode, basetypes.EdgeCalls, filePath, line, meta)
 			edge.Via = basetypes.ViaLaravelRoute
-			em.Result.AddEdge(em.PrepareEdgeObj(edge))
+			em.Result.AddEdge(em.PrepareEdge(edge))
 		}
 		// 发射 resource 路由事件
 		if routePath != "" {
@@ -153,7 +153,7 @@ func (h *PhpHandler) phpEmitRouteEdges(node *sitter.Node, args *sitter.Node, src
 		}
 		edge := basetypes.MakeEdgeWithMeta(callerID, toNode, basetypes.EdgeCalls, filePath, line, meta)
 		edge.Via = basetypes.ViaLaravelRoute
-		em.Result.AddEdge(em.PrepareEdgeObj(edge))
+		em.Result.AddEdge(em.PrepareEdge(edge))
 
 		// 发射路由事件节点
 		if routePath != "" {
@@ -223,12 +223,12 @@ func (h *PhpHandler) emitPhpRouteEvent(method, rawPath, callerID string, line in
 		Meta:      meta,
 	}
 	em.InitNodeID(node)
-	em.Result.AddPreparedNode(em.PrepareNodeObj(node))
+	em.Result.AddNode(em.PrepareNode(node))
 	edge := &basetypes.Edge{
 		From: callerID, To: node.ID, Kind: basetypes.EdgeEmits,
 		SourceFile: em.FilePath, Line: line, Origin: basetypes.OriginASTInferred,
 	}
-	em.Result.AddEdge(em.PrepareEdgeObj(edge))
+	em.Result.AddEdge(em.PrepareEdge(edge))
 }
 
 // phpExtractRoutePath 从路由调用中提取路径字符串

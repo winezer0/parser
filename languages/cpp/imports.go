@@ -36,15 +36,15 @@ func (h *CppHandler) emitInclude(m prequery.QueryResult, em *basetypes.NodeEmitt
 		Meta:     basetypes.ApplyImportSourceMeta(map[string]any{basetypes.MetaPath: path}, importSource),
 		StartCol: pathCap.StartCol, EndCol: pathCap.EndCol,
 	}
-	em.Result.AddPreparedNode(em.PrepareNodeObj(node))
+	em.Result.AddNode(em.PrepareNode(node))
 	containsEdge := &basetypes.Edge{
 		From: em.FileID, To: importID, Kind: basetypes.EdgeContains, SourceFile: em.FilePath, Line: line,
 	}
-	em.Result.AddEdge(em.PrepareEdgeObj(containsEdge)) //TODO containsEdge 似乎是重复的
+	em.Result.AddEdge(em.PrepareEdge(containsEdge)) //TODO containsEdge 似乎是重复的
 	importsEdge := &basetypes.Edge{
 		From: em.FileID, To: importID, Kind: basetypes.EdgeImports, Source: importSource, SourceFile: em.FilePath, Line: line,
 	}
-	em.Result.AddEdge(em.PrepareEdgeObj(importsEdge))
+	em.Result.AddEdge(em.PrepareEdge(importsEdge))
 }
 func cppIncludeSource(rawPath string) string {
 	if strings.HasPrefix(strings.TrimSpace(rawPath), "\"") {

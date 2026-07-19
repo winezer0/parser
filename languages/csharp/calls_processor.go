@@ -33,19 +33,19 @@ func (h *CSharpHandler) ProcessCalls(src []byte, em *basetypes.NodeEmitter, ctx 
 				if methodID != "" {
 					toNode := basetypes.ToNode{ID: methodID, IsResolved: true, ArgCount: c.argCount}
 					edge := basetypes.MakeEdge(callerID, toNode, basetypes.EdgeCalls, em.FilePath, c.line)
-					em.Result.AddEdge(em.PrepareEdgeObj(edge))
+					em.Result.AddEdge(em.PrepareEdge(edge))
 					continue
 				}
 				toNode := basetypes.ToNode{TypeName: recvType, Method: c.name, Language: basetypes.LanguageCSharp, NodeKind: basetypes.KindMethod, IsResolved: false}
 				toNode.ArgCount = c.argCount
 				edge := basetypes.MakeEdge(callerID, toNode, basetypes.EdgeCalls, em.FilePath, c.line)
-				em.Result.AddEdge(em.PrepareEdgeObj(edge))
+				em.Result.AddEdge(em.PrepareEdge(edge))
 				continue
 			}
 		}
 		toNode := basetypes.ToNode{TypeName: "*", Method: c.name, Language: basetypes.LanguageCSharp, NodeKind: basetypes.KindMethod, IsResolved: false}
 		toNode.ArgCount = c.argCount
 		edge := basetypes.MakeEdge(callerID, toNode, basetypes.EdgeCalls, em.FilePath, c.line)
-		em.Result.AddEdge(em.PrepareEdgeObj(edge))
+		em.Result.AddEdge(em.PrepareEdge(edge))
 	}
 }

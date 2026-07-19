@@ -60,7 +60,10 @@ func (h *PyHandler) emitMethodNode(
 			langutils.ApplyComplexityMeta(meta, cyc, cog, loop)
 		}
 	}
-	id := em.Result.AddNodeEdge(em.NewNodeAndDefines(basetypes.KindMethod, name, startLine, int(defNode.StartPoint().Column), endLine, int(defNode.EndPoint().Column), className, meta, countPyMethodArgs(defNode, src)))
+	nodeAuto63 := em.Node(basetypes.NodeSpec{Kind: basetypes.KindMethod, Name: name, StartLine: startLine, StartCol: int(defNode.StartPoint().Column), EndLine: endLine, EndCol: int(defNode.EndPoint().Column), TypeName: className, Meta: meta, ArgCount: countPyMethodArgs(defNode, src)})
+	em.Result.AddNode(nodeAuto63)
+	em.Result.AddEdge(em.Edge(basetypes.EdgeSpec{From: em.FileID, To: basetypes.ToNode{ID: nodeAuto63.ID, IsResolved: true}, Kind: basetypes.EdgeDefines, Line: startLine}))
+	id := nodeAuto63.ID
 	typeID := em.ToNodeID(basetypes.ToNode{
 		FilePath:   em.FilePath,
 		Name:       className,
@@ -72,8 +75,8 @@ func (h *PyHandler) emitMethodNode(
 		ArgCount:   nil,
 		IsResolved: true,
 	})
-	em.Result.AddEdge(em.NewMemberOfEdge(id, typeID, startLine))
-	h.emitPyAnnotationEdges(defNode, id, em.FilePath, startLine, src, em.Result, annotationSeen)
+	em.Result.AddEdge(em.Edge(basetypes.EdgeSpec{From: id, To: basetypes.ToNode{ID: typeID, IsResolved: true}, Kind: basetypes.EdgeMemberOf, Line: startLine}))
+	h.emitPyAnnotationEdges(defNode, id, em.FilePath, startLine, src, em.Result, em.Context, annotationSeen)
 	h.emitPyFunctionShape(id, defNode, src, em.FilePath, startLine, em.Result)
 	if body != nil {
 		h.emitPyAsyncSpawns(id, body, src, em.FilePath, em.Result)
@@ -112,8 +115,11 @@ func (h *PyHandler) emitFunctionNode(
 			langutils.ApplyComplexityMeta(meta, cyc, cog, loop)
 		}
 	}
-	id := em.Result.AddNodeEdge(em.NewNodeAndDefines(basetypes.KindFunction, name, startLine, int(defNode.StartPoint().Column), endLine, int(defNode.EndPoint().Column), "", meta, langutils.CountFieldNamedChildren(defNode, "parameters")))
-	h.emitPyAnnotationEdges(defNode, id, em.FilePath, startLine, src, em.Result, annotationSeen)
+	nodeAuto115 := em.Node(basetypes.NodeSpec{Kind: basetypes.KindFunction, Name: name, StartLine: startLine, StartCol: int(defNode.StartPoint().Column), EndLine: endLine, EndCol: int(defNode.EndPoint().Column), TypeName: "", Meta: meta, ArgCount: langutils.CountFieldNamedChildren(defNode, "parameters")})
+	em.Result.AddNode(nodeAuto115)
+	em.Result.AddEdge(em.Edge(basetypes.EdgeSpec{From: em.FileID, To: basetypes.ToNode{ID: nodeAuto115.ID, IsResolved: true}, Kind: basetypes.EdgeDefines, Line: startLine}))
+	id := nodeAuto115.ID
+	h.emitPyAnnotationEdges(defNode, id, em.FilePath, startLine, src, em.Result, em.Context, annotationSeen)
 	h.emitPyFunctionShape(id, defNode, src, em.FilePath, startLine, em.Result)
 	if body != nil {
 		h.emitPyAsyncSpawns(id, body, src, em.FilePath, em.Result)
@@ -121,7 +127,7 @@ func (h *PyHandler) emitFunctionNode(
 	return id
 }
 
-// emitClass 发射类定义节点，返回类节点 ID；重复或无效时返回空字符串。
+// emitClass 鍙戝皠绫诲畾涔夎妭鐐癸紝杩斿洖绫昏妭鐐?ID锛涢噸澶嶆垨鏃犳晥鏃惰繑鍥炵┖瀛楃涓层€?
 func (h *PyHandler) emitClass(
 	classNode *sitter.Node, src []byte,
 	em *basetypes.NodeEmitter,
@@ -146,21 +152,24 @@ func (h *PyHandler) emitClass(
 			ArgCount:   nil,
 			IsResolved: true,
 		})
-		h.emitPyAnnotationEdges(classNode, id, em.FilePath, startLine, src, em.Result, annotationSeen)
+		h.emitPyAnnotationEdges(classNode, id, em.FilePath, startLine, src, em.Result, em.Context, annotationSeen)
 		return ""
 	}
 	meta := map[string]any{basetypes.MetaVisibility: langutils.VisibilityByUnderscore(name)}
 	if doc := extractPythonDoc(classNode, src); doc != "" {
 		meta[basetypes.MetaDoc] = doc
 	}
-	id := em.Result.AddNodeEdge(em.NewNodeAndDefines(basetypes.KindType, name, startLine, int(classNode.StartPoint().Column), endLine, int(classNode.EndPoint().Column), "", meta, nil))
+	nodeAuto156 := em.Node(basetypes.NodeSpec{Kind: basetypes.KindType, Name: name, StartLine: startLine, StartCol: int(classNode.StartPoint().Column), EndLine: endLine, EndCol: int(classNode.EndPoint().Column), TypeName: "", Meta: meta, ArgCount: nil})
+	em.Result.AddNode(nodeAuto156)
+	em.Result.AddEdge(em.Edge(basetypes.EdgeSpec{From: em.FileID, To: basetypes.ToNode{ID: nodeAuto156.ID, IsResolved: true}, Kind: basetypes.EdgeDefines, Line: startLine}))
+	id := nodeAuto156.ID
 	h.emitPyExtendsEdges(classNode, src, em.FilePath, id, em.Result)
-	h.emitPyAnnotationEdges(classNode, id, em.FilePath, startLine, src, em.Result, annotationSeen)
+	h.emitPyAnnotationEdges(classNode, id, em.FilePath, startLine, src, em.Result, em.Context, annotationSeen)
 	h.emitPyGenericParamNodes(id, classNode, src, em.FilePath, startLine, em.Result)
 
-	// 鏋勫缓绫诲瓧娈?Shape 骞跺啓鍏ョ被鍨嬭妭鐐?Meta
+	// 閺嬪嫬缂撶猾璇茬摟濞?Shape 楠炶泛鍟撻崗銉ц閸ㄥ濡悙?Meta
 	if shape := buildPyShape(classNode, src); shape != nil {
-		// NewNodeAndDefines 通过 em.Result.AddNodeEdge 写入节点，取最后一个即当前类型节点
+		// ???????? NodeEmitter ????????????????? shape ???
 		typeNode := em.Result.Nodes[len(em.Result.Nodes)-1]
 		if typeNode.Meta == nil {
 			typeNode.Meta = map[string]any{}
@@ -189,7 +198,9 @@ func (h *PyHandler) emitTopLevelVar(
 		return
 	}
 	meta := map[string]any{basetypes.MetaVisibility: langutils.VisibilityByUnderscore(name)}
-	em.Result.AddNodeEdge(em.NewNodeAndDefines(basetypes.KindVariable, name, startLine, int(varNode.StartPoint().Column), endLine, int(varNode.EndPoint().Column), "", meta, nil))
+	nodeAuto192 := em.Node(basetypes.NodeSpec{Kind: basetypes.KindVariable, Name: name, StartLine: startLine, StartCol: int(varNode.StartPoint().Column), EndLine: endLine, EndCol: int(varNode.EndPoint().Column), TypeName: "", Meta: meta, ArgCount: nil})
+	em.Result.AddNode(nodeAuto192)
+	em.Result.AddEdge(em.Edge(basetypes.EdgeSpec{From: em.FileID, To: basetypes.ToNode{ID: nodeAuto192.ID, IsResolved: true}, Kind: basetypes.EdgeDefines, Line: startLine}))
 }
 
 func extractPythonDoc(defNode *sitter.Node, src []byte) string {
@@ -251,8 +262,8 @@ func pyClassName(classNode *sitter.Node, src []byte) string {
 	return ""
 }
 
-// countPyMethodArgs 璁℃暟鎺掗櫎 self/cls 鍚庣殑鏂规硶鍙傛暟鏁伴噺
-// 与 emitPyParamNodes 使用相同的排除逻辑，确保 ArgCount 与 Param 节点一致。
+// countPyMethodArgs 鐠佲剝鏆熼幒鎺楁珟 self/cls 閸氬海娈戦弬瑙勭《閸欏倹鏆熼弫浼村櫤
+// 涓?emitPyParamNodes 浣跨敤鐩稿悓鐨勬帓闄ら€昏緫锛岀‘淇?ArgCount 涓?Param 鑺傜偣涓€鑷淬€?
 func countPyMethodArgs(defNode *sitter.Node, src []byte) *int {
 	params := defNode.ChildByFieldName("parameters")
 	if params == nil {

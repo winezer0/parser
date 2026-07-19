@@ -110,11 +110,11 @@ func (h *PhpHandler) emitSymfonyRoute(route phpSymfonyRoute, filePath string, fu
 	}
 	node := h.buildSymfonyRouteNode(route, filePath, em)
 	if !phpResultHasNode(em.Result, node.ID) {
-		em.Result.AddPreparedNode(em.PrepareNodeObj(node))
-		em.Result.AddEdge(em.PrepareEdgeObj(phpDefinesEdge(em.FileID, node.ID, filePath, route.line)))
+		em.Result.AddNode(em.PrepareNode(node))
+		em.Result.AddEdge(em.PrepareEdge(phpDefinesEdge(em.FileID, node.ID, filePath, route.line)))
 	}
 	if callerID != "" {
-		em.Result.AddEdge(em.PrepareEdgeObj(phpSymfonyRouteCallEdge(callerID, route, filePath)))
+		em.Result.AddEdge(em.PrepareEdge(phpSymfonyRouteCallEdge(callerID, route, filePath)))
 	}
 }
 
@@ -237,9 +237,9 @@ func phpDoctrineTableName(attrs []phpAttribute, tableName, className string) str
 func (h *PhpHandler) emitDoctrineEntity(entity phpDoctrineEntity, filePath string, em *basetypes.NodeEmitter) {
 	tableID := em.ToNodeID(basetypes.ToNode{NodeKind: basetypes.KindTable, Name: entity.tableName, PkgName: "orm", IsResolved: true})
 	if !phpResultHasNode(em.Result, tableID) {
-		em.Result.AddPreparedNode(em.PrepareNodeObj(phpDoctrineTableNode(tableID, entity, filePath)))
+		em.Result.AddNode(em.PrepareNode(phpDoctrineTableNode(tableID, entity, filePath)))
 	}
-	em.Result.AddEdge(em.PrepareEdgeObj(phpDoctrineModelsEdge(entity, tableID, filePath, em)))
+	em.Result.AddEdge(em.PrepareEdge(phpDoctrineModelsEdge(entity, tableID, filePath, em)))
 }
 
 // phpDoctrineTableNode 构造 Doctrine 表节点

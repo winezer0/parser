@@ -68,7 +68,7 @@ func (w *tsFlowWalker) emitLocalTypedAs(localID, typeName string, line int) {
 		Language: basetypes.LanguageTypeScript,
 	}
 	edge := basetypes.MakeEdge(localID, toNode, basetypes.EdgeTypedAs, w.filePath, line)
-	w.em.Result.AddEdge(w.em.PrepareEdgeObj(edge))
+	w.em.Result.AddEdge(w.em.PrepareEdge(edge))
 }
 
 func (w *tsFlowWalker) hasCurrentFileType(typeName string) bool {
@@ -168,7 +168,7 @@ func (w *tsFlowWalker) handleCall(node *sitter.Node) {
 			}
 			edge := basetypes.MakeEdge(srcID, callee, basetypes.EdgeArgOf, w.filePath, line)
 			edge.Meta = meta
-			w.em.Result.AddEdge(w.em.PrepareEdgeObj(edge))
+			w.em.Result.AddEdge(w.em.PrepareEdge(edge))
 		}
 	}
 }
@@ -277,7 +277,7 @@ func (w *tsFlowWalker) emitMemberRead(node *sitter.Node) {
 	if field.isStatic {
 		edge.Meta[basetypes.MetaIsStaticAccess] = true
 	}
-	w.em.Result.AddEdge(w.em.PrepareEdgeObj(edge))
+	w.em.Result.AddEdge(w.em.PrepareEdge(edge))
 }
 
 // handleReturnStatement 处理 return 语句，发射 returns_to 边
@@ -299,7 +299,7 @@ func (w *tsFlowWalker) handleReturnStatement(node *sitter.Node) {
 			SourceFile: w.filePath,
 			Line:       line,
 		}
-		w.em.Result.AddEdge(w.em.PrepareEdgeObj(edge))
+		w.em.Result.AddEdge(w.em.PrepareEdge(edge))
 	}
 }
 
@@ -315,5 +315,5 @@ func (w *tsFlowWalker) emitMemberWrite(node *sitter.Node) {
 	if field.isStatic {
 		edge.Meta[basetypes.MetaIsStaticAccess] = true
 	}
-	w.em.Result.AddEdge(w.em.PrepareEdgeObj(edge))
+	w.em.Result.AddEdge(w.em.PrepareEdge(edge))
 }

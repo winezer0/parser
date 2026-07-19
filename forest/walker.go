@@ -38,7 +38,7 @@ func (e *Extractor) extractByWalker(
 				}
 				// 跳过自调用（递归）
 				if parseNodeName(callerID) != callName {
-					em.Result.AddEdge(em.NewCallUnresolved(callerID, basetypes.ToNode{NodeKind: basetypes.KindFunction, Name: callName, IsResolved: false}, int(n.StartPoint().Row)+1))
+					em.Result.AddEdge(em.Edge(basetypes.EdgeSpec{From: callerID, To: basetypes.ToNode{NodeKind: basetypes.KindFunction, Name: callName, IsResolved: false}, Kind: basetypes.EdgeCalls, Line: int(n.StartPoint().Row)+1}))
 				}
 			}
 			// 不 return：继续递归子节点以捕获嵌套调用
@@ -78,12 +78,7 @@ func (e *Extractor) extractByWalker(
 				// {{.FieldName}} 是字段引用，非字段定义。跳过定义节点发射，
 				// 改为生成 references 边引用到 define 块中已有的字段声明。
 				if e.language == "gotmpl" && kind == basetypes.KindField {
-					em.Result.AddEdge(em.NewEdge(
-						em.FileID,
-						basetypes.ToNode{NodeKind: basetypes.KindFunction, Name: name, IsResolved: false},
-						basetypes.EdgeReferences,
-						int(n.StartPoint().Row)+1,
-					))
+					em.Result.AddEdge(em.Edge(basetypes.EdgeSpec{From: em.FileID, To: basetypes.ToNode{NodeKind: basetypes.KindFunction, Name: name, IsResolved: false}, Kind: basetypes.EdgeReferences, Line: int(n.StartPoint().Row)+1}))
 					goto walkChildren
 				}
 
@@ -101,7 +96,7 @@ func (e *Extractor) extractByWalker(
 					containerStack = append(containerStack, id)
 					defer func() { containerStack = containerStack[:len(containerStack)-1] }()
 				} else if len(containerStack) > 0 && isMemberKindWalker(kind) {
-					em.Result.AddEdge(em.NewMemberOfEdge(id, containerStack[len(containerStack)-1], int(n.StartPoint().Row)+1))
+					em.Result.AddEdge(em.Edge(basetypes.EdgeSpec{From: id, To: basetypes.ToNode{ID: containerStack[len(containerStack)-1], IsResolved: true}, Kind: basetypes.EdgeMemberOf, Line: int(n.StartPoint().Row)+1}))
 				}
 			}
 		}
@@ -226,9 +221,9 @@ func emitImportEdgeWalker(em *basetypes.NodeEmitter, importPath string, n *sitte
 	startLine := int(n.StartPoint().Row) + 1
 	endLine := int(n.EndPoint().Row) + 1
 
-	id := em.Result.AddPreparedNode(em.NewNode(basetypes.KindImport, importPath, startLine, 0, endLine, 0, "", nil, nil))
-	em.Result.AddEdge(em.NewEdge(em.FileID, basetypes.ToNode{ID: id, IsResolved: true}, basetypes.EdgeImports, startLine))
-	em.Result.AddEdge(em.NewEdge(em.FileID, basetypes.ToNode{ID: id, IsResolved: true}, basetypes.EdgeContains, startLine))
+	id := em.Result.AddNode(em.Node(basetypes.NodeSpec{Kind: basetypes.KindImport, Name: importPath, StartLine: startLine, StartCol: 0, EndLine: endLine, EndCol: 0, TypeName: "", Meta: nil, ArgCount: nil}))
+	em.Result.AddEdge(em.Edge(basetypes.EdgeSpec{From: em.FileID, To: basetypes.ToNode{ID: id, IsResolved: true}, Kind: basetypes.EdgeImports, Line: startLine}))
+	em.Result.AddEdge(em.Edge(basetypes.EdgeSpec{From: em.FileID, To: basetypes.ToNode{ID: id, IsResolved: true}, Kind: basetypes.EdgeContains, Line: startLine}))
 }
 
 // emitWalkerNode 是适配语法树遍历模式的节点生成方法
@@ -246,7 +241,10 @@ func (e *Extractor) emitWalkerNode(
 		return ""
 	}
 
-	return em.Result.AddNodeEdge(em.NewNodeAndDefines(kind, name, startLine, 0, endLine, 0, "", meta, nil))
+	nodeAuto249 := em.Node(basetypes.NodeSpec{Kind: kind, Name: name, StartLine: startLine, StartCol: 0, EndLine: endLine, EndCol: 0, TypeName: "", Meta: meta, ArgCount: nil})
+	em.Result.AddNode(nodeAuto249)
+	em.Result.AddEdge(em.Edge(basetypes.EdgeSpec{From: em.FileID, To: basetypes.ToNode{ID: nodeAuto249.ID, IsResolved: true}, Kind: basetypes.EdgeDefines, Line: startLine}))
+	return nodeAuto249.ID
 }
 
 // classifyKind 将 Tree-sitter 原生节点类型名，映射为系统标准图节点类型 graph.NodeKind

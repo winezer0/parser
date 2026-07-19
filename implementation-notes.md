@@ -595,3 +595,8 @@ Go 参数节点原先使用函数声明行号创建，并未写入参数 identif
 - Kept ExtractionResult as the only result sink. Added AddPreparedNode and AddNodeEdge as result-level write helpers so context fallback, normalization, and dedup remain centralized at the data owner.
 - Migrated parser, forest, and tests to explicit builder + result sink flow: NodeEmitter constructs or prepares facts; ExtractionResult writes them.
 - Verification: go test ./... -count=1, go test ./testdata-parser -count=1 -timeout 15m, python script/analyze_unrs.py, go test ./testdata-forest -count=1, and git diff --check passed.
+## 2026-07-20 ParserContext / Result sink 收敛
+- 移除 ExtractionResult.Context 语义承载，Result.AddNode/AddEdge 只作为最终 sink，不再补 ParserContext。
+- NodeEmitter 构造路径改为 Node/Edge/PrepareNode/PrepareEdge 负责 context-aware 准备；手动构造节点/边的后处理逻辑需显式调用 ApplyParserContextToNode/Edge 或接收 ParserContext。
+- crashpool、indexer3 contract 提取、JS/TS function shape、Go ORM override、Java Temporal invoker 已改为显式传递 ParserContext。
+- codeindex/indexer3 增加 AddBatch 前 scope 校验测试，禁止未准备节点、未准备边 meta、未准备 unresolved target 进入写图阶段。

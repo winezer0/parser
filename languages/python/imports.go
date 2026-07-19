@@ -39,17 +39,17 @@ func (h *PyHandler) emitImport(
 		Meta:      meta,
 	}
 	em.InitNodeID(node)
-	em.Result.AddPreparedNode(em.PrepareNodeObj(node))
+	em.Result.AddNode(em.PrepareNode(node))
 	edge := &basetypes.Edge{
 		From: em.FileID, To: node.ID, Kind: basetypes.EdgeContains,
 		SourceFile: em.FilePath, Line: line,
 	}
-	em.Result.AddEdge(em.PrepareEdgeObj(edge))
+	em.Result.AddEdge(em.PrepareEdge(edge))
 	importToNode := basetypes.ToNode{NodeKind: basetypes.KindImport, PkgName: name, Name: name, ImportType: basetypes.ImportTypeModule, Language: basetypes.LanguagePython, IsResolved: false, Alias: alias}
 	importEdge := basetypes.MakeEdge(em.FileID, importToNode, basetypes.EdgeImports, em.FilePath, line)
 	importEdge.Source = importSource
 	importEdge.Alias = alias
-	em.Result.AddEdge(em.PrepareEdgeObj(importEdge))
+	em.Result.AddEdge(em.PrepareEdge(importEdge))
 	firstSegment := displayName
 	if alias != "" {
 		firstSegment = alias
@@ -137,22 +137,22 @@ func (h *PyHandler) emitImportFrom(
 		Meta:      meta,
 	}
 	em.InitNodeID(node)
-	em.Result.AddPreparedNode(em.PrepareNodeObj(node))
+	em.Result.AddNode(em.PrepareNode(node))
 	containsEdge := &basetypes.Edge{
 		From: em.FileID, To: node.ID, Kind: basetypes.EdgeContains,
 		SourceFile: em.FilePath, Line: line,
 	}
-	em.Result.AddEdge(em.PrepareEdgeObj(containsEdge))
+	em.Result.AddEdge(em.PrepareEdge(containsEdge))
 	moduleToNode := basetypes.ToNode{NodeKind: basetypes.KindImport, PkgName: module, Name: module, ImportType: basetypes.ImportTypeModule, Language: basetypes.LanguagePython, IsResolved: false}
 	edge := basetypes.MakeEdge(em.FileID, moduleToNode, basetypes.EdgeImports, em.FilePath, line)
 	edge.Source = importSource
-	em.Result.AddEdge(em.PrepareEdgeObj(edge))
+	em.Result.AddEdge(em.PrepareEdge(edge))
 	for _, binding := range bindings {
 		bindingToNode := basetypes.ToNode{NodeKind: basetypes.KindImport, PkgName: module, Name: binding.ImportedName, ImportType: basetypes.ImportTypeModule, Language: basetypes.LanguagePython, IsResolved: false, Alias: binding.Alias}
 		bindingEdge := basetypes.MakeEdge(em.FileID, bindingToNode, basetypes.EdgeImports, em.FilePath, line)
 		bindingEdge.Source = importSource
 		bindingEdge.Alias = binding.Alias
-		em.Result.AddEdge(em.PrepareEdgeObj(bindingEdge))
+		em.Result.AddEdge(em.PrepareEdge(bindingEdge))
 	}
 	_pyImportFromWalkChildren(stmt, src, module, imports)
 }

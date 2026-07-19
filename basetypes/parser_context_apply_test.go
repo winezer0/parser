@@ -56,7 +56,7 @@ func TestNodeEmitterNewNodeAppliesParserContext(t *testing.T) {
 	em.Context = parserContextFixture()
 	em.PkgName = "main"
 
-	id := em.Result.AddPreparedNode(em.NewNode(KindFunction, "Run", 2, 1, 4, 1, "", nil, nil))
+	id := em.Result.AddNode(em.Node(NodeSpec{Kind: KindFunction, Name: "Run", StartLine: 2, StartCol: 1, EndLine: 4, EndCol: 1, TypeName: "", Meta: nil, ArgCount: nil}))
 
 	if len(result.Nodes) != 1 {
 		t.Fatalf("expected one node, got %d", len(result.Nodes))
@@ -70,13 +70,13 @@ func TestNodeEmitterNewNodeAppliesParserContext(t *testing.T) {
 	}
 }
 
-func TestNodeEmitterPrepareNodeObjKeepsExistingID(t *testing.T) {
+func TestNodeEmitterPrepareNodeKeepsExistingID(t *testing.T) {
 	result := &ExtractionResult{}
 	em := NewNodeEmitter(nil, "main.go", "file-id", "go", result)
 	em.Context = parserContextFixture()
 	node := &Node{ID: "custom-id", Kind: KindFunction, Name: "Run"}
 
-	id := em.Result.AddPreparedNode(em.PrepareNodeObj(node))
+	id := em.Result.AddNode(em.PrepareNode(node))
 
 	if id != "custom-id" || node.ID != "custom-id" {
 		t.Fatalf("expected existing id to be preserved, got %q/%q", id, node.ID)
@@ -120,7 +120,7 @@ func TestNodeEmitterNewEdgeAppliesParserContext(t *testing.T) {
 	em := NewNodeEmitter(nil, "main.go", "file-id", "go", result)
 	em.Context = parserContextFixture()
 
-	em.Result.AddEdge(em.NewEdge("from-id", ToNode{Name: "Target", NodeKind: KindFunction, IsResolved: false}, EdgeCalls, 3))
+	em.Result.AddEdge(em.Edge(EdgeSpec{From: "from-id", To: ToNode{Name: "Target", NodeKind: KindFunction, IsResolved: false}, Kind: EdgeCalls, Line: 3}))
 
 	if len(result.Edges) != 1 {
 		t.Fatalf("expected one edge, got %d", len(result.Edges))
@@ -131,17 +131,17 @@ func TestNodeEmitterNewEdgeAppliesParserContext(t *testing.T) {
 	}
 }
 
-func TestNodeEmitterPrepareEdgeObjAppliesContextToUnresolvedTo(t *testing.T) {
+func TestNodeEmitterPrepareEdgeAppliesContextToUnresolvedTo(t *testing.T) {
 	result := &ExtractionResult{}
 	em := NewNodeEmitter(nil, "main.go", "file-id", "go", result)
 	em.Context = parserContextFixture()
 	originalTo := ToNode{Name: "Target", NodeKind: KindFunction, IsResolved: false}.ToNodeID()
 	edge := &Edge{From: "from-id", To: originalTo, Kind: EdgeCalls}
 
-	em.Result.AddEdge(em.PrepareEdgeObj(edge))
+	em.Result.AddEdge(em.PrepareEdge(edge))
 
 	if edge.To == originalTo {
-		t.Fatalf("expected PrepareEdgeObj to enrich unresolved To, got unchanged %q", edge.To)
+		t.Fatalf("expected PrepareEdge to enrich unresolved To, got unchanged %q", edge.To)
 	}
 	if !strings.Contains(edge.To, "[RepoPrefix:repo-a]") {
 		t.Fatalf("expected enriched To to contain repo prefix, got %q", edge.To)
@@ -151,22 +151,22 @@ func TestNodeEmitterPrepareEdgeObjAppliesContextToUnresolvedTo(t *testing.T) {
 	}
 }
 
-func TestExtractionResultAppliesParserContextFallback(t *testing.T) {
-	result := &ExtractionResult{Context: parserContextFixture()}
+func TestExtractionResultDoesNotApplyParserContextFallback(t *testing.T) {
+	result := &ExtractionResult{}
 	node := &Node{ID: "stable-id", Kind: KindFunction, Name: "Run"}
 	edge := &Edge{From: "from-id", To: ToNode{Name: "Target", NodeKind: KindFunction, IsResolved: false}.ToNodeID(), Kind: EdgeCalls, SourceFile: "main.go", Line: 1}
 
 	result.AddNode(node)
 	result.AddEdge(edge)
 
-	if node.ID != "stable-id" || node.RepoPrefix != "repo-a" {
-		t.Fatalf("expected AddNode to preserve ID and fill context, got %#v", node)
+	if node.ID != "stable-id" || node.RepoPrefix != "" {
+		t.Fatalf("expected AddNode to only append prepared nodes, got %#v", node)
 	}
-	if !strings.Contains(edge.To, "[WorkspaceID:ws-1]") {
-		t.Fatalf("expected AddEdge to enrich unresolved To, got %q", edge.To)
+	if strings.Contains(edge.To, "[WorkspaceID:ws-1]") {
+		t.Fatalf("expected AddEdge not to enrich unresolved To, got %q", edge.To)
 	}
-	if edge.Meta[MetaWorkspaceID] != "ws-1" || edge.Meta[MetaModuleName] != "example/app" {
-		t.Fatalf("expected AddEdge to fill context meta, got %#v", edge.Meta)
+	if edge.Meta != nil {
+		t.Fatalf("expected AddEdge not to fill context meta, got %#v", edge.Meta)
 	}
 }
 

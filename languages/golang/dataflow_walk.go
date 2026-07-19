@@ -18,12 +18,12 @@ func (w *goFlowWalker) bindLocal(name string, line int, col int) string {
 		ID: id, Kind: basetypes.KindLocal, Name: name,
 		FilePath: w.filePath, StartLine: line, EndLine: line, Language: basetypes.LanguageGo,
 	}
-	w.em.Result.AddPreparedNode(w.em.PrepareNodeObj(node))
+	w.em.Result.AddNode(w.em.PrepareNode(node))
 	edge := &basetypes.Edge{
 		From: id, To: w.ownerID, Kind: basetypes.EdgeMemberOf,
 		SourceFile: w.filePath, Line: line, Origin: basetypes.OriginASTResolved,
 	}
-	w.em.Result.AddEdge(w.em.PrepareEdgeObj(edge))
+	w.em.Result.AddEdge(w.em.PrepareEdge(edge))
 	return id
 }
 
@@ -243,7 +243,7 @@ func (w *goFlowWalker) handleReturn(n *sitter.Node) {
 				Origin: basetypes.OriginASTResolved,
 				Meta:   map[string]any{basetypes.MetaReturnPosition: i},
 			}
-			w.em.Result.AddEdge(w.em.PrepareEdgeObj(edge))
+			w.em.Result.AddEdge(w.em.PrepareEdge(edge))
 		}
 	}
 }

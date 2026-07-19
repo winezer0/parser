@@ -40,12 +40,12 @@ func (h *PyHandler) ProcessWebSocket(src []byte, em *basetypes.NodeEmitter, ctx 
 			continue
 		}
 		seen[wsNode.ID] = struct{}{}
-		em.Result.AddPreparedNode(em.PrepareNodeObj(wsNode))
+		em.Result.AddNode(em.PrepareNode(wsNode))
 		edge := &basetypes.Edge{
 			From: callerID, To: wsNode.ID, Kind: basetypes.EdgeEmits,
 			SourceFile: em.FilePath, Line: line, Origin: basetypes.OriginASTInferred,
 		}
-		em.Result.AddEdge(em.PrepareEdgeObj(edge))
+		em.Result.AddEdge(em.PrepareEdge(edge))
 	}
 }
 
@@ -77,11 +77,11 @@ func (h *PyHandler) ProcessConfigKeys(src []byte, em *basetypes.NodeEmitter, ctx
 			continue
 		}
 		seen[configNode.ID] = struct{}{}
-		em.Result.AddPreparedNode(em.PrepareNodeObj(configNode))
+		em.Result.AddNode(em.PrepareNode(configNode))
 		edge := &basetypes.Edge{
 			From: callerID, To: configNode.ID, Kind: basetypes.EdgeReadsConfig,
 			SourceFile: em.FilePath, Line: line, Origin: basetypes.OriginASTInferred,
 		}
-		em.Result.AddEdge(em.PrepareEdgeObj(edge))
+		em.Result.AddEdge(em.PrepareEdge(edge))
 	}
 }

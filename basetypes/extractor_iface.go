@@ -29,9 +29,6 @@ type ExtractionResult struct {
 	Nodes []*Node         // 解析得到的图节点集合
 	Edges []*Edge         // 节点之间的关联边集合
 	Tree  ParseTreeHandle // 关联的语法解析树句柄（可选，接口类型，具体实现由 pipeline 包提供）
-	// Context 是 parser 只读上下文的结果级兜底入口。
-	// 该字段不序列化，只用于 AddNode/AddEdge 自动补充上下文字段与元数据。
-	Context *ParserContext `json:"-"`
 
 	// ConstValues 用于存放所有常量节点（KindConstant）的字面量值，
 	// 仅收录右侧为字符串、数字字面量的常量。索引器会将这些数据持久化到
@@ -40,46 +37,28 @@ type ExtractionResult struct {
 	ConstValues []*ConstValue
 }
 
-// NodeEdgePair 表示由构造器一次生成的节点和关联边。
-type NodeEdgePair struct {
-	Node *Node
-	Edge *Edge
-}
-
-// InitNodeID 使用结果级 ParserContext 补齐节点并初始化 ID。
+// InitNodeID 根据节点自身字段初始化 ID。
 // 参数 n 为待初始化节点；返回补齐后的节点 ID。
 func (r *ExtractionResult) InitNodeID(n *Node) string {
 	if n == nil {
 		return ""
 	}
-	ApplyParserContextToNode(n, r.Context)
 	n.InitID()
 	return n.ID
 }
 
-// ToNodeID 使用结果级 ParserContext 生成边目标 ID。
-// 参数 to 为待编码目标；返回补充上下文后的节点 ID。
+// ToNodeID 根据 ToNode 自身字段生成目标 ID。
+// 参数 to 为待编码目标；返回节点 ID。
 func (r *ExtractionResult) ToNodeID(to ToNode) string {
-	if r == nil {
-		return to.ToNodeID()
-	}
-	return ToNodeIDWithContext(to, r.Context)
+	return to.ToNodeID()
 }
 
-func (r *ExtractionResult) AddNode(n *Node) {
-	if n == nil {
-		return
-	}
-	ApplyParserContextToNode(n, r.Context)
-	r.Nodes = append(r.Nodes, n)
-}
-
-// AddPreparedNode 写入已由构造器补齐默认字段的节点，并返回节点 ID。
-func (r *ExtractionResult) AddPreparedNode(n *Node) string {
+// AddNode 追加已准备好的节点到结果集，并返回节点 ID。
+func (r *ExtractionResult) AddNode(n *Node) string {
 	if n == nil {
 		return ""
 	}
-	r.AddNode(n)
+	r.Nodes = append(r.Nodes, n)
 	return n.ID
 }
 
@@ -88,7 +67,6 @@ func (r *ExtractionResult) AddEdge(e *Edge) {
 	if e == nil {
 		return
 	}
-	ApplyParserContextToEdge(e, r.Context)
 	NormalizeEdge(e)
 	key := StableEdgeSignature(e)
 	for _, existing := range r.Edges {
@@ -98,16 +76,6 @@ func (r *ExtractionResult) AddEdge(e *Edge) {
 		}
 	}
 	r.Edges = append(r.Edges, e)
-}
-
-// AddNodeEdge 写入已构造好的节点和关联边，并返回节点 ID。
-func (r *ExtractionResult) AddNodeEdge(pair NodeEdgePair) string {
-	r.AddNode(pair.Node)
-	r.AddEdge(pair.Edge)
-	if pair.Node == nil {
-		return ""
-	}
-	return pair.Node.ID
 }
 
 // AddConstValue 追加一条常量键值记录

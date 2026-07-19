@@ -37,7 +37,7 @@ func (h *GoHandler) emitGoChannelSend(ownerID string, n *sitter.Node, src []byte
 	edge := basetypes.MakeEdge(ownerID, toNode, basetypes.EdgeSends, filePath, line)
 	edge.Source = basetypes.SourceLocal
 	edge.Origin = basetypes.OriginASTResolved
-	em.Result.AddEdge(em.PrepareEdgeObj(edge))
+	em.Result.AddEdge(em.PrepareEdge(edge))
 }
 
 // emitGoChannelRecv 发射通道接收边（<-ch）
@@ -62,5 +62,5 @@ func (h *GoHandler) emitGoChannelRecv(ownerID string, n *sitter.Node, src []byte
 	edge := basetypes.MakeEdge(ownerID, toNode, basetypes.EdgeRecvs, filePath, line)
 	edge.Source = basetypes.SourceLocal
 	edge.Origin = basetypes.OriginASTResolved
-	em.Result.AddEdge(em.PrepareEdgeObj(edge))
+	em.Result.AddEdge(em.PrepareEdge(edge))
 }

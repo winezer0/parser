@@ -102,18 +102,18 @@ func (h *TSHandler) emitImport(m prequery.QueryResult, em *basetypes.NodeEmitter
 		FilePath: em.FilePath, StartLine: line, StartCol: 0, EndLine: line, EndCol: 0, Language: basetypes.LanguageTypeScript,
 		Meta: basetypes.ApplyImportSourceMeta(map[string]any{basetypes.MetaPath: path}, importSource),
 	}
-	em.Result.AddPreparedNode(em.PrepareNodeObj(node))
+	em.Result.AddNode(em.PrepareNode(node))
 	bindings := tsImportBindings(m.Captures["import.def"].Node, src)
 	if len(bindings) > 0 && bindings[0].Alias != "" {
 		em.Result.Nodes[len(em.Result.Nodes)-1].Meta[basetypes.MetaAlias] = bindings[0].Alias
 	}
 	containsToNode := basetypes.ToNode{ID: importNodeID, IsResolved: true}
 	containsEdge := basetypes.MakeEdge(em.FileID, containsToNode, basetypes.EdgeContains, em.FilePath, line)
-	em.Result.AddEdge(em.PrepareEdgeObj(containsEdge))
+	em.Result.AddEdge(em.PrepareEdge(containsEdge))
 	importToNode := basetypes.ToNode{NodeKind: basetypes.KindImport, PkgName: path, Name: path, ImportType: basetypes.ImportTypeModule, Language: basetypes.LanguageTypeScript, IsResolved: false}
 	importEdge := basetypes.MakeEdge(em.FileID, importToNode, basetypes.EdgeImports, em.FilePath, line)
 	importEdge.Source = importSource
-	em.Result.AddEdge(em.PrepareEdgeObj(importEdge))
+	em.Result.AddEdge(em.PrepareEdge(importEdge))
 	for _, binding := range bindings {
 		if binding.Alias != "" {
 			imports[binding.Alias] = path
@@ -123,7 +123,7 @@ func (h *TSHandler) emitImport(m prequery.QueryResult, em *basetypes.NodeEmitter
 			edge3 := basetypes.MakeEdge(em.FileID, toNode3, basetypes.EdgeImports, em.FilePath, line)
 			edge3.Source = importSource
 			edge3.Alias = binding.Alias
-			em.Result.AddEdge(em.PrepareEdgeObj(edge3))
+			em.Result.AddEdge(em.PrepareEdge(edge3))
 			continue
 		}
 		toNode := basetypes.ToNode{NodeKind: basetypes.KindImport, PkgName: path, Name: binding.ImportedName, ImportType: basetypes.ImportTypeModule, Language: basetypes.LanguageTypeScript, IsResolved: false}
@@ -132,7 +132,7 @@ func (h *TSHandler) emitImport(m prequery.QueryResult, em *basetypes.NodeEmitter
 		if binding.Alias != "" && binding.Alias != binding.ImportedName {
 			edge.Alias = binding.Alias
 		}
-		em.Result.AddEdge(em.PrepareEdgeObj(edge))
+		em.Result.AddEdge(em.PrepareEdge(edge))
 	}
 	if len(bindings) == 0 {
 		displayName := path

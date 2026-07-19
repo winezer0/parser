@@ -67,13 +67,13 @@ func (h *JavaHandler) ProcessPubSub(src []byte, em *basetypes.NodeEmitter, ctx *
 		em.InitNodeID(node)
 		if _, ok := seen[node.ID]; !ok {
 			seen[node.ID] = struct{}{}
-			em.Result.AddPreparedNode(em.PrepareNodeObj(node))
+			em.Result.AddNode(em.PrepareNode(node))
 		}
 		edge := &basetypes.Edge{
 			From: callerID, To: node.ID, Kind: basetypes.EdgeEmits,
 			SourceFile: em.FilePath, Line: e.line, Origin: basetypes.OriginASTInferred,
 		}
-		em.Result.AddEdge(em.PrepareEdgeObj(edge))
+		em.Result.AddEdge(em.PrepareEdge(edge))
 	}
 }
 

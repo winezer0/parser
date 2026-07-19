@@ -58,7 +58,7 @@ func (h *TSHandler) emitFastifyRoutes(src []byte, em *basetypes.NodeEmitter) {
 				ID: contractID, Kind: basetypes.KindEvent, Name: canonical,
 				FilePath: em.FilePath, Language: basetypes.LanguageTypeScript, Meta: meta,
 			}
-			em.Result.AddPreparedNode(em.PrepareNodeObj(node))
+			em.Result.AddNode(em.PrepareNode(node))
 		}
 	}
 }

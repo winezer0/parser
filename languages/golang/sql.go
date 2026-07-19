@@ -126,14 +126,14 @@ func (h *GoHandler) emitGoSQLEvents(events []goSQLEvent, dialect string, callerL
 					ID: tableID, Kind: basetypes.KindTable, Name: ref.Table,
 					FilePath: em.FilePath, Language: basetypes.LanguageGo, Meta: meta,
 				}
-				em.Result.AddPreparedNode(em.PrepareNodeObj(node))
+				em.Result.AddNode(em.PrepareNode(node))
 			}
 			edge := &basetypes.Edge{
 				From: callerID, To: tableID, Kind: basetypes.EdgeQueries,
 				SourceFile: em.FilePath, Line: e.line, Origin: basetypes.OriginTextMatched,
 				Meta: map[string]any{basetypes.MetaOp: ref.Op, basetypes.MetaMethod: e.method},
 			}
-			em.Result.AddEdge(em.PrepareEdgeObj(edge))
+			em.Result.AddEdge(em.PrepareEdge(edge))
 		}
 		for _, col := range e.columns {
 			colID := sql.ColumnNodeID(dialect, col.Schema, col.Table, col.Column)
@@ -151,7 +151,7 @@ func (h *GoHandler) emitGoSQLEvents(events []goSQLEvent, dialect string, callerL
 					ID: colID, Kind: basetypes.KindColumn, Name: col.Column,
 					FilePath: em.FilePath, Language: basetypes.LanguageGo, Meta: meta,
 				}
-				em.Result.AddPreparedNode(em.PrepareNodeObj(node))
+				em.Result.AddNode(em.PrepareNode(node))
 			}
 			edgeKind := basetypes.EdgeReadsCol
 			if col.Op == "write" {
@@ -162,7 +162,7 @@ func (h *GoHandler) emitGoSQLEvents(events []goSQLEvent, dialect string, callerL
 				SourceFile: em.FilePath, Line: e.line, Origin: basetypes.OriginTextMatched,
 				Meta: map[string]any{basetypes.MetaMethod: e.method},
 			}
-			em.Result.AddEdge(em.PrepareEdgeObj(edge))
+			em.Result.AddEdge(em.PrepareEdge(edge))
 		}
 	}
 }
@@ -197,7 +197,7 @@ func (h *GoHandler) emitGoSQLCallsiteEdges(src []byte, callerLookup func(line in
 		edge.Origin = basetypes.OriginASTInferred
 		edge.Via = goSQLCallsiteVia
 		edge.Meta = map[string]any{basetypes.MetaSQLFunction: s.fn}
-		em.Result.AddEdge(em.PrepareEdgeObj(edge))
+		em.Result.AddEdge(em.PrepareEdge(edge))
 	}
 }
 

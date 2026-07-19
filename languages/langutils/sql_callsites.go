@@ -25,7 +25,7 @@ func SQLCallPlaceholderWithContext(fn string, pc *basetypes.ParserContext) strin
 	)
 }
 
-func EmitSQLCallsiteEdges(src []byte, language string, callerFor func(line int) string, filePath string, result *basetypes.ExtractionResult) {
+func EmitSQLCallsiteEdges(src []byte, language string, callerFor func(line int) string, filePath string, result *basetypes.ExtractionResult, pc *basetypes.ParserContext) {
 	type site struct {
 		fn   string
 		line int
@@ -48,11 +48,12 @@ func EmitSQLCallsiteEdges(src []byte, language string, callerFor func(line int) 
 			continue
 		}
 		edge := &basetypes.Edge{
-			From: caller, To: SQLCallPlaceholderWithContext(s.fn, result.Context), Kind: basetypes.EdgeCalls,
+			From: caller, To: SQLCallPlaceholderWithContext(s.fn, pc), Kind: basetypes.EdgeCalls,
 			SourceFile: filePath, Line: s.line, Origin: basetypes.OriginASTInferred,
 			Via:  SQLCallsiteVia,
 			Meta: map[string]any{basetypes.MetaSQLFunction: s.fn},
 		}
+		basetypes.ApplyParserContextToEdge(edge, pc)
 		result.AddEdge(edge)
 	}
 }

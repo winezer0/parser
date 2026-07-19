@@ -178,7 +178,7 @@ func (h *GoHandler) emitGoEmbeddedComposeEdge(field goStructFieldDecl, ctx goStr
 		edge.Source = basetypes.SourceUnknown
 	}
 	edge.Origin = basetypes.OriginASTInferred
-	ctx.em.Result.AddEdge(ctx.em.PrepareEdgeObj(edge))
+	ctx.em.Result.AddEdge(ctx.em.PrepareEdge(edge))
 }
 
 // parseGoFieldFlags 解析字段类型的指针 / 切片标记
@@ -273,15 +273,15 @@ func (h *GoHandler) emitGoFieldNode(decl, anchor *sitter.Node, fieldName, fieldT
 	}
 	em.InitNodeID(node)
 	node.UpdateQualName(fieldName, basetypes.KindField)
-	em.Result.AddPreparedNode(em.PrepareNodeObj(node))
+	em.Result.AddNode(em.PrepareNode(node))
 	definesEdge := &basetypes.Edge{
 		From: fileID, To: node.ID, Kind: basetypes.EdgeDefines, SourceFile: em.FilePath, Line: startLine,
 	}
-	em.Result.AddEdge(em.PrepareEdgeObj(definesEdge))
+	em.Result.AddEdge(em.PrepareEdge(definesEdge))
 	memberOfEdge := &basetypes.Edge{
 		From: node.ID, To: ownerID, Kind: basetypes.EdgeMemberOf, SourceFile: em.FilePath, Line: startLine,
 	}
-	em.Result.AddEdge(em.PrepareEdgeObj(memberOfEdge))
+	em.Result.AddEdge(em.PrepareEdge(memberOfEdge))
 }
 
 // embeddedFieldName 返回嵌入字段类型的尾部标识符

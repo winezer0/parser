@@ -50,7 +50,7 @@ func emitTRPCProviders(text string, src []byte, em *basetypes.NodeEmitter) {
 				basetypes.MetaContractID: contractID,
 			},
 		}
-		em.Result.AddPreparedNode(em.PrepareNodeObj(node))
+		em.Result.AddNode(em.PrepareNode(node))
 	}
 }
 
@@ -78,7 +78,7 @@ func emitTRPCConsumers(text string, src []byte, em *basetypes.NodeEmitter) {
 				basetypes.MetaContractID: contractID,
 			},
 		}
-		em.Result.AddPreparedNode(em.PrepareNodeObj(node))
+		em.Result.AddNode(em.PrepareNode(node))
 	}
 }
 

@@ -24,7 +24,7 @@ func (h *GoHandler) emitGoCallEdge(c goDeferredCall, callerID string, imports ma
 		}
 	}
 
-	em.Result.AddEdge(em.PrepareEdgeObj(edge))
+	em.Result.AddEdge(em.PrepareEdge(edge))
 
 	if c.spawn {
 		spawnToNode := h.resolveSpawnTarget(c, em.Result, tenv)
@@ -33,7 +33,7 @@ func (h *GoHandler) emitGoCallEdge(c goDeferredCall, callerID string, imports ma
 			spawnEdge.Source = basetypes.SourceUnknown
 		}
 		spawnEdge.Meta = map[string]any{basetypes.MetaMode: "goroutine"}
-		em.Result.AddEdge(em.PrepareEdgeObj(spawnEdge))
+		em.Result.AddEdge(em.PrepareEdge(spawnEdge))
 	}
 }
 
@@ -133,7 +133,7 @@ func (h *GoHandler) emitGoCallEdgeWithTempAdvanced(
 		return
 	}
 	h.applyGoTemporalAdvancedMeta(edge, c)
-	em.Result.AddEdge(em.PrepareEdgeObj(edge))
+	em.Result.AddEdge(em.PrepareEdge(edge))
 	h.emitGoSpawnEdgeIfNeeded(c, ctx)
 }
 
@@ -233,7 +233,7 @@ func (h *GoHandler) emitGoTemporalWrapperIfNeeded(c goDeferredCall, ctx goAdvanc
 		return false
 	}
 	h.markGoTemporalWrapper(ctx.em, ctx.callerID, c.tempKind, c.tempName)
-	ctx.em.Result.AddEdge(ctx.em.PrepareEdgeObj(buildGoTemporalWrapperEdge(c, ctx)))
+	ctx.em.Result.AddEdge(ctx.em.PrepareEdge(buildGoTemporalWrapperEdge(c, ctx)))
 	return true
 }
 
@@ -303,7 +303,7 @@ func (h *GoHandler) emitGoSpawnEdgeIfNeeded(c goDeferredCall, ctx goAdvancedCall
 		spawnEdge.Source = basetypes.SourceUnknown
 	}
 	spawnEdge.Meta = map[string]any{basetypes.MetaMode: "goroutine"}
-	ctx.em.Result.AddEdge(ctx.em.PrepareEdgeObj(spawnEdge))
+	ctx.em.Result.AddEdge(ctx.em.PrepareEdge(spawnEdge))
 }
 
 // ensureGoEdgeMeta 返回可写的边元数据映射

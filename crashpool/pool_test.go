@@ -48,7 +48,7 @@ func (m *mockExtractor) Extract(filePath string, src []byte, pc *basetypes.Parse
 	if m.panics {
 		panic("mock extractor boom")
 	}
-	result := &basetypes.ExtractionResult{Context: pc}
+	result := &basetypes.ExtractionResult{}
 	nodes := make([]*basetypes.Node, m.nodes)
 	for i := range nodes {
 		nodes[i] = &basetypes.Node{
@@ -56,6 +56,7 @@ func (m *mockExtractor) Extract(filePath string, src []byte, pc *basetypes.Parse
 			Kind: basetypes.KindFunction,
 			Name: fmt.Sprintf("n%d", i),
 		}
+		basetypes.ApplyParserContextToNode(nodes[i], pc)
 		result.AddNode(nodes[i])
 	}
 	return result, nil

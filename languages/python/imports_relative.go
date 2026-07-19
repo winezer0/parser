@@ -151,7 +151,7 @@ func (e *pyRelativeImportEmitter) handleAliasedBinding(child *sitter.Node, src [
 
 func (e *pyRelativeImportEmitter) emitModuleImportNode() {
 	node := e.newImportNode(e.info.relPath, e.info.relPath, "")
-	e.em.Result.AddPreparedNode(e.em.PrepareNodeObj(node))
+	e.em.Result.AddNode(e.em.PrepareNode(node))
 	e.emitContainsEdge(node.ID)
 	toNode := basetypes.ToNode{
 		NodeKind:   basetypes.KindImport,
@@ -174,7 +174,7 @@ func (e *pyRelativeImportEmitter) emitSubmodule(name, alias string) {
 	}
 	e.emittedSub[subStem] = true
 	node := e.newImportNode(name, name, alias)
-	e.em.Result.AddPreparedNode(e.em.PrepareNodeObj(node))
+	e.em.Result.AddNode(e.em.PrepareNode(node))
 	e.emitContainsEdge(node.ID)
 	toNode := basetypes.ToNode{
 		NodeKind:   basetypes.KindImport,
@@ -216,7 +216,7 @@ func (e *pyRelativeImportEmitter) emitContainsEdge(nodeID string) {
 		SourceFile: e.em.FilePath,
 		Line:       e.info.line,
 	}
-	e.em.Result.AddEdge(e.em.PrepareEdgeObj(edge))
+	e.em.Result.AddEdge(e.em.PrepareEdge(edge))
 }
 
 func (e *pyRelativeImportEmitter) emitImportEdge(toNode basetypes.ToNode, alias, source string) {
@@ -229,7 +229,7 @@ func (e *pyRelativeImportEmitter) emitImportEdge(toNode basetypes.ToNode, alias,
 		Line:       e.info.line,
 		Alias:      alias,
 	}
-	e.em.Result.AddEdge(e.em.PrepareEdgeObj(edge))
+	e.em.Result.AddEdge(e.em.PrepareEdge(edge))
 }
 
 func pyResolveRelativeStem(filePath string, dots int, modPath string) string {

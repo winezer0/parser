@@ -66,19 +66,19 @@ func (h *GoHandler) emitImport(m prequery.QueryResult, em *basetypes.NodeEmitter
 		Meta:      importMeta,
 	}
 	em.InitNodeID(node)
-	em.Result.AddPreparedNode(em.PrepareNodeObj(node))
+	em.Result.AddNode(em.PrepareNode(node))
 	edge := &basetypes.Edge{
 		From: em.FileID, To: node.ID,
 		Kind: basetypes.EdgeContains, SourceFile: em.FilePath, Line: line,
 	}
-	em.Result.AddEdge(em.PrepareEdgeObj(edge))
+	em.Result.AddEdge(em.PrepareEdge(edge))
 	importToNode := basetypes.ToNode{NodeKind: basetypes.KindImport, PkgName: importPath, Name: "", ImportType: basetypes.ImportTypePackage, Alias: rawAlias, IsResolved: true}
 	importToNode.PkgName = importPath
 	basetypes.ApplyParserContextToToNode(&importToNode, em.Context)
 	importEdge := basetypes.MakeEdge(em.FileID, importToNode, basetypes.EdgeImports, em.FilePath, line)
 	importEdge.Source = importSource
 	importEdge.Alias = rawAlias
-	em.Result.AddEdge(em.PrepareEdgeObj(importEdge))
+	em.Result.AddEdge(em.PrepareEdge(importEdge))
 
 	if rawAlias == "_" || rawAlias == "." {
 		return

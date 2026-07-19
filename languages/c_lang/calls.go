@@ -17,6 +17,6 @@ func (h *CHandler) ProcessCalls(src []byte, em *basetypes.NodeEmitter, ctx *base
 			continue
 		}
 		toNode := basetypes.ToNode{Name: cl.name, Language: basetypes.LanguageC, NodeKind: basetypes.KindFunction, IsResolved: false, ArgCount: cl.argCount}
-		em.Result.AddEdge(em.NewEdge(callerID, toNode, basetypes.EdgeCalls, cl.line))
+		em.Result.AddEdge(em.Edge(basetypes.EdgeSpec{From: callerID, To: toNode, Kind: basetypes.EdgeCalls, Line: cl.line}))
 	}
 }

@@ -156,8 +156,7 @@ func (p *ExtractPipeline) Run(filePath string, src []byte, pc *basetypes.ParserC
 	// 创建文件节点 + emitter
 	// 始终存储 ParseTree，由 indexer 统一释放（不调 tree.Close()）
 	result := &basetypes.ExtractionResult{
-		Tree:    NewParseTree(tree, src, p.handler.Language()),
-		Context: pc,
+		Tree: NewParseTree(tree, src, p.handler.Language()),
 	}
 	pkgName := langutils.DerivePackageName(filePath, p.handler.Language(), root, src)
 	fileNode := &basetypes.Node{

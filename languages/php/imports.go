@@ -86,16 +86,16 @@ func (h *PhpHandler) emitPHPImport(em *basetypes.NodeEmitter, line int, fullPath
 		Meta:      meta,
 	}
 	em.InitNodeID(importNode)
-	em.Result.AddPreparedNode(em.PrepareNodeObj(importNode))
+	em.Result.AddNode(em.PrepareNode(importNode))
 	toNode := basetypes.ToNode{ID: importNode.ID, IsResolved: true}
 	edge := basetypes.MakeEdge(em.FileID, toNode, basetypes.EdgeContains, em.FilePath, line)
-	em.Result.AddEdge(em.PrepareEdgeObj(edge))
+	em.Result.AddEdge(em.PrepareEdge(edge))
 	importToNode := basetypes.ToNode{NodeKind: basetypes.KindImport, PkgName: fullPath, Name: importedName, ImportType: importType, Language: basetypes.LanguagePHP, IsResolved: false, Alias: alias}
 	basetypes.ApplyParserContextToToNode(&importToNode, em.Context)
 	importEdge := basetypes.MakeEdge(em.FileID, importToNode, basetypes.EdgeImports, em.FilePath, line)
 	importEdge.Source = importSource
 	importEdge.Alias = alias
-	em.Result.AddEdge(em.PrepareEdgeObj(importEdge))
+	em.Result.AddEdge(em.PrepareEdge(importEdge))
 }
 
 func (h *PhpHandler) extractUseImport(node *sitter.Node, src []byte, em *basetypes.NodeEmitter) {
@@ -148,16 +148,16 @@ func (h *PhpHandler) extractRequireInclude(node *sitter.Node, src []byte, em *ba
 		Meta:      basetypes.ApplyImportSourceMeta(map[string]any{basetypes.MetaPath: path}, importSource),
 	}
 	em.InitNodeID(importNode)
-	em.Result.AddPreparedNode(em.PrepareNodeObj(importNode))
+	em.Result.AddNode(em.PrepareNode(importNode))
 	toNode := basetypes.ToNode{ID: importNode.ID, IsResolved: true}
 	edge := basetypes.MakeEdge(em.FileID, toNode, basetypes.EdgeContains, em.FilePath, line)
-	em.Result.AddEdge(em.PrepareEdgeObj(edge))
+	em.Result.AddEdge(em.PrepareEdge(edge))
 	importsEdge := &basetypes.Edge{
 		//TODO "include" 字符串硬编码修改
 		From: em.FileID, To: em.ToNodeID(basetypes.ToNode{NodeKind: basetypes.KindImport, PkgName: path, Name: basetypes.LanguagePHP, ImportType: "include", IsResolved: true}),
 		Kind: basetypes.EdgeImports, Source: importSource, SourceFile: em.FilePath, Line: line,
 	}
-	em.Result.AddEdge(em.PrepareEdgeObj(importsEdge))
+	em.Result.AddEdge(em.PrepareEdge(importsEdge))
 }
 
 // phpExtractStringContent 从 AST 节点中递归查找第一个 string_content 节点并返回其文本

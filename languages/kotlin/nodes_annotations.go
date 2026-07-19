@@ -8,9 +8,9 @@ import (
 	sitter "github.com/winezer0/parser/tsitter"
 )
 
-func (h *KtHandler) emitKotlinAnnotationEdges(node *sitter.Node, filePath string, fromID string, src []byte, result *basetypes.ExtractionResult, annotationSeen map[string]bool) {
+func (h *KtHandler) emitKotlinAnnotationEdges(node *sitter.Node, filePath string, fromID string, src []byte, result *basetypes.ExtractionResult, pc *basetypes.ParserContext, annotationSeen map[string]bool) {
 	for _, ann := range kotlinCollectAnnotations(node, src) {
-		langutils.EmitAnnotationEdge(fromID, basetypes.LanguageKotlin, ann.name, ann.args, filePath, ann.line, result, annotationSeen)
+		langutils.EmitAnnotationEdge(fromID, basetypes.LanguageKotlin, ann.name, ann.args, filePath, ann.line, result, pc, annotationSeen)
 	}
 }
 

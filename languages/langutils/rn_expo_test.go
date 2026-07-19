@@ -17,7 +17,9 @@ func TestMineRNNativeEmitsObjC(t *testing.T) {
 	}
 	result.AddNode(node)
 	em := basetypes.NewNodeEmitter(nil, "RCTModule.m", "RCTModule.m", "objc", result)
-	em.Result.AddNodeEdge(em.NewNodeAndDefines(basetypes.KindMethod, "sendEventWithName:body:", 1, 0, 3, 0, "", nil, nil))
+	nodeAuto20 := em.Node(basetypes.NodeSpec{Kind: basetypes.KindMethod, Name: "sendEventWithName:body:", StartLine: 1, StartCol: 0, EndLine: 3, EndCol: 0, TypeName: "", Meta: nil, ArgCount: nil})
+	em.Result.AddNode(nodeAuto20)
+	em.Result.AddEdge(em.Edge(basetypes.EdgeSpec{From: em.FileID, To: basetypes.ToNode{ID: nodeAuto20.ID, IsResolved: true}, Kind: basetypes.EdgeDefines, Line: 1}))
 
 	funcRanges := BuildFuncRanges(result)
 	callerFor := func(line int) string { return FindEnclosingFunc(funcRanges, line) }
@@ -46,7 +48,9 @@ func TestMineRNNativeEmitsSwift(t *testing.T) {
 	}
 	result.AddNode(node)
 	em := basetypes.NewNodeEmitter(nil, "RCTModule.swift", "RCTModule.swift", "swift", result)
-	em.Result.AddNodeEdge(em.NewNodeAndDefines(basetypes.KindFunction, "startObserving", 1, 0, 3, 0, "", nil, nil))
+	nodeAuto49 := em.Node(basetypes.NodeSpec{Kind: basetypes.KindFunction, Name: "startObserving", StartLine: 1, StartCol: 0, EndLine: 3, EndCol: 0, TypeName: "", Meta: nil, ArgCount: nil})
+	em.Result.AddNode(nodeAuto49)
+	em.Result.AddEdge(em.Edge(basetypes.EdgeSpec{From: em.FileID, To: basetypes.ToNode{ID: nodeAuto49.ID, IsResolved: true}, Kind: basetypes.EdgeDefines, Line: 1}))
 
 	funcRanges := BuildFuncRanges(result)
 	callerFor := func(line int) string { return FindEnclosingFunc(funcRanges, line) }

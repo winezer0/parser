@@ -11,7 +11,7 @@ import (
 // --- ORM 检测逻辑 ---
 
 // detectTypeScriptORMModel 检测 TypeORM 实体模型
-func (h *TSHandler) detectTypeScriptORMModel(classNode *sitter.Node, src []byte, classID string, className, filePath string, result *basetypes.ExtractionResult) {
+func (h *TSHandler) detectTypeScriptORMModel(classNode *sitter.Node, src []byte, classID string, className, filePath string, result *basetypes.ExtractionResult, pc *basetypes.ParserContext) {
 	if classNode == nil {
 		return
 	}
@@ -28,7 +28,7 @@ func (h *TSHandler) detectTypeScriptORMModel(classNode *sitter.Node, src []byte,
 	if tableName == "" {
 		return
 	}
-	tableID := tsOrmTableNodeID(tableName, result.Context)
+	tableID := tsOrmTableNodeID(tableName, pc)
 	if !tsOrmTableNodeAlreadyEmitted(result, tableID) {
 		node := &basetypes.Node{
 			ID:        tableID,
@@ -46,6 +46,7 @@ func (h *TSHandler) detectTypeScriptORMModel(classNode *sitter.Node, src []byte,
 				basetypes.MetaSource:  "typescript-orm",
 			},
 		}
+		basetypes.ApplyParserContextToNode(node, pc)
 		result.AddNode(node)
 	}
 	startLine := int(classNode.StartPoint().Row) + 1
@@ -62,6 +63,7 @@ func (h *TSHandler) detectTypeScriptORMModel(classNode *sitter.Node, src []byte,
 	edge := basetypes.MakeEdge(classID, toNode, basetypes.EdgeModelsTable, filePath, startLine)
 	edge.Origin = basetypes.OriginASTResolved
 	edge.Meta = meta
+	basetypes.ApplyParserContextToEdge(edge, pc)
 	result.AddEdge(edge)
 }
 

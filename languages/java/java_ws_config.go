@@ -37,11 +37,11 @@ func (h *JavaHandler) ProcessConfigKeys(src []byte, em *basetypes.NodeEmitter, c
 			continue
 		}
 		seen[node.ID] = struct{}{}
-		em.Result.AddPreparedNode(em.PrepareNodeObj(node))
+		em.Result.AddNode(em.PrepareNode(node))
 		edge := &basetypes.Edge{
 			From: callerID, To: node.ID, Kind: basetypes.EdgeReadsConfig,
 			SourceFile: em.FilePath, Line: line, Origin: basetypes.OriginASTInferred,
 		}
-		em.Result.AddEdge(em.PrepareEdgeObj(edge))
+		em.Result.AddEdge(em.PrepareEdge(edge))
 	}
 }

@@ -139,7 +139,10 @@ func (h *CHandler) emitFunction(m prequery.QueryResult, em *basetypes.NodeEmitte
 	}
 	meta := map[string]any{basetypes.MetaSignature: extractCSignature(def.Node, src)}
 	stampCFunctionShape(def.Node, src, meta)
-	id := em.Result.AddNodeEdge(em.NewNodeAndDefines(basetypes.KindFunction, name, def.StartLine+1, def.StartCol, def.EndLine+1, def.EndCol, "", meta, cCallableArgCount(def.Node, src)))
+	nodeAuto142 := em.Node(basetypes.NodeSpec{Kind: basetypes.KindFunction, Name: name, StartLine: def.StartLine+1, StartCol: def.StartCol, EndLine: def.EndLine+1, EndCol: def.EndCol, TypeName: "", Meta: meta, ArgCount: cCallableArgCount(def.Node, src)})
+	em.Result.AddNode(nodeAuto142)
+	em.Result.AddEdge(em.Edge(basetypes.EdgeSpec{From: em.FileID, To: basetypes.ToNode{ID: nodeAuto142.ID, IsResolved: true}, Kind: basetypes.EdgeDefines, Line: def.StartLine+1}))
+	id := nodeAuto142.ID
 	h.emitCFunctionShapeSubGraph(id, def.Node, src, em.FilePath, def.StartLine+1, em.Result)
 }
 
@@ -154,7 +157,10 @@ func (h *CHandler) emitPrototype(m prequery.QueryResult, em *basetypes.NodeEmitt
 		basetypes.MetaSignature: extractCSignature(def.Node, src),
 		basetypes.MetaPrototype: true,
 	}
-	id := em.Result.AddNodeEdge(em.NewNodeAndDefines(basetypes.KindFunction, name, def.StartLine+1, def.StartCol, def.EndLine+1, def.EndCol, "", meta, cCallableArgCount(def.Node, src)))
+	nodeAuto157 := em.Node(basetypes.NodeSpec{Kind: basetypes.KindFunction, Name: name, StartLine: def.StartLine+1, StartCol: def.StartCol, EndLine: def.EndLine+1, EndCol: def.EndCol, TypeName: "", Meta: meta, ArgCount: cCallableArgCount(def.Node, src)})
+	em.Result.AddNode(nodeAuto157)
+	em.Result.AddEdge(em.Edge(basetypes.EdgeSpec{From: em.FileID, To: basetypes.ToNode{ID: nodeAuto157.ID, IsResolved: true}, Kind: basetypes.EdgeDefines, Line: def.StartLine+1}))
+	id := nodeAuto157.ID
 	h.emitCFunctionShapeSubGraph(id, def.Node, src, em.FilePath, def.StartLine+1, em.Result)
 }
 
@@ -165,7 +171,10 @@ func (h *CHandler) emitKindType(m prequery.QueryResult, prefix string, em *baset
 	if !em.TryAdd(em.DupeKey(name)) {
 		return em.DupeKey(name)
 	}
-	return em.Result.AddNodeEdge(em.NewNodeAndDefines(basetypes.KindType, name, def.StartLine+1, def.StartCol, def.EndLine+1, def.EndCol, "", nil, nil))
+	nodeAuto168 := em.Node(basetypes.NodeSpec{Kind: basetypes.KindType, Name: name, StartLine: def.StartLine+1, StartCol: def.StartCol, EndLine: def.EndLine+1, EndCol: def.EndCol, TypeName: "", Meta: nil, ArgCount: nil})
+	em.Result.AddNode(nodeAuto168)
+	em.Result.AddEdge(em.Edge(basetypes.EdgeSpec{From: em.FileID, To: basetypes.ToNode{ID: nodeAuto168.ID, IsResolved: true}, Kind: basetypes.EdgeDefines, Line: def.StartLine+1}))
+	return nodeAuto168.ID
 }
 
 // emitFuncPtrTypedef 发射函数指针 typedef 节点
@@ -176,7 +185,9 @@ func (h *CHandler) emitFuncPtrTypedef(m prequery.QueryResult, em *basetypes.Node
 		return
 	}
 	meta := map[string]any{basetypes.MetaFunctionPointer: true}
-	em.Result.AddNodeEdge(em.NewNodeAndDefines(basetypes.KindType, name, def.StartLine+1, def.StartCol, def.EndLine+1, def.EndCol, "", meta, nil))
+	nodeAuto179 := em.Node(basetypes.NodeSpec{Kind: basetypes.KindType, Name: name, StartLine: def.StartLine+1, StartCol: def.StartCol, EndLine: def.EndLine+1, EndCol: def.EndCol, TypeName: "", Meta: meta, ArgCount: nil})
+	em.Result.AddNode(nodeAuto179)
+	em.Result.AddEdge(em.Edge(basetypes.EdgeSpec{From: em.FileID, To: basetypes.ToNode{ID: nodeAuto179.ID, IsResolved: true}, Kind: basetypes.EdgeDefines, Line: def.StartLine+1}))
 }
 
 // emitInclude 发射 include 节点和边
@@ -202,17 +213,17 @@ func (h *CHandler) emitInclude(m prequery.QueryResult, em *basetypes.NodeEmitter
 		StartCol:  pathCap.StartCol, EndCol: pathCap.EndCol,
 	}
 	em.InitNodeID(node)
-	em.Result.AddPreparedNode(em.PrepareNodeObj(node))
+	em.Result.AddNode(em.PrepareNode(node))
 
 	toNode1 := basetypes.ToNode{ID: node.ID, IsResolved: true}
 	edge1 := basetypes.MakeEdge(em.FileID, toNode1, basetypes.EdgeContains, em.FilePath, line)
-	em.Result.AddEdge(em.PrepareEdgeObj(edge1))
+	em.Result.AddEdge(em.PrepareEdge(edge1))
 
 	toNode2 := basetypes.ToNode{NodeKind: basetypes.KindImport, PkgName: includePath, Name: includePath, ImportType: importType, Language: basetypes.LanguageC, IsResolved: false}
 	edge2 := basetypes.MakeEdge(em.FileID, toNode2, basetypes.EdgeImports, em.FilePath, line)
 	edge2.Source = importSource
 	edge2.Meta = basetypes.ApplyImportSourceMeta(map[string]any{basetypes.MetaIncludeKind: importType}, importSource)
-	em.Result.AddEdge(em.PrepareEdgeObj(edge2))
+	em.Result.AddEdge(em.PrepareEdge(edge2))
 }
 
 // emitMacro 发射宏节点
@@ -229,7 +240,9 @@ func (h *CHandler) emitMacro(m prequery.QueryResult, em *basetypes.NodeEmitter, 
 	if !em.TryAdd(em.DupeKey(name)) {
 		return
 	}
-	em.Result.AddNodeEdge(em.NewNodeAndDefines(basetypes.KindMacro, name, def.StartLine+1, def.StartCol, def.EndLine+1, def.EndCol, "", nil, nil))
+	nodeAuto232 := em.Node(basetypes.NodeSpec{Kind: basetypes.KindMacro, Name: name, StartLine: def.StartLine+1, StartCol: def.StartCol, EndLine: def.EndLine+1, EndCol: def.EndCol, TypeName: "", Meta: nil, ArgCount: nil})
+	em.Result.AddNode(nodeAuto232)
+	em.Result.AddEdge(em.Edge(basetypes.EdgeSpec{From: em.FileID, To: basetypes.ToNode{ID: nodeAuto232.ID, IsResolved: true}, Kind: basetypes.EdgeDefines, Line: def.StartLine+1}))
 }
 
 // emitVar 发射变量/常量节点（含常量值持久化）
@@ -243,7 +256,10 @@ func (h *CHandler) emitVar(m prequery.QueryResult, em *basetypes.NodeEmitter, sr
 	if !em.TryAdd(em.DupeKey(name)) {
 		return
 	}
-	id := em.Result.AddNodeEdge(em.NewNodeAndDefines(kind, name, def.StartLine+1, def.StartCol, def.EndLine+1, def.EndCol, "", nil, nil))
+	nodeAuto246 := em.Node(basetypes.NodeSpec{Kind: kind, Name: name, StartLine: def.StartLine+1, StartCol: def.StartCol, EndLine: def.EndLine+1, EndCol: def.EndCol, TypeName: "", Meta: nil, ArgCount: nil})
+	em.Result.AddNode(nodeAuto246)
+	em.Result.AddEdge(em.Edge(basetypes.EdgeSpec{From: em.FileID, To: basetypes.ToNode{ID: nodeAuto246.ID, IsResolved: true}, Kind: basetypes.EdgeDefines, Line: def.StartLine+1}))
+	id := nodeAuto246.ID
 	// 持久化常量值到 ConstValues
 	if kind == basetypes.KindConstant {
 		if v, ok := cConstLiteralValue(def.Node, src); ok {

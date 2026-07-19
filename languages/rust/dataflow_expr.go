@@ -218,12 +218,12 @@ func (w *rsFlowWalker) ensureRsLocalNode(name string, line, col int) string {
 		FilePath: w.filePath, StartLine: line, EndLine: line, Language: basetypes.LanguageRust,
 		StartCol: col, EndCol: col + len(name),
 	}
-	w.em.Result.AddPreparedNode(w.em.PrepareNodeObj(node))
+	w.em.Result.AddNode(w.em.PrepareNode(node))
 	edge := &basetypes.Edge{
 		From: id, To: w.ownerID,
 		Kind: basetypes.EdgeMemberOf, SourceFile: w.filePath, Line: line,
 	}
-	w.em.Result.AddEdge(w.em.PrepareEdgeObj(edge))
+	w.em.Result.AddEdge(w.em.PrepareEdge(edge))
 	return id
 }
 
@@ -235,7 +235,7 @@ func (w *rsFlowWalker) emitRsValueFlow(fromID, toID string, line int) {
 		From: fromID, To: toID,
 		Kind: basetypes.EdgeValueFlow, SourceFile: w.filePath, Line: line,
 	}
-	w.em.Result.AddEdge(w.em.PrepareEdgeObj(edge))
+	w.em.Result.AddEdge(w.em.PrepareEdge(edge))
 }
 
 func (w *rsFlowWalker) handleRsReturnsToExpr(node *sitter.Node, localID string, line int) {
@@ -251,7 +251,7 @@ func (w *rsFlowWalker) handleRsReturnsToExpr(node *sitter.Node, localID string, 
 		Kind: basetypes.EdgeReturnsTo, SourceFile: w.filePath, Line: line,
 		Meta: map[string]any{basetypes.MetaCalleeTarget: callee},
 	}
-	w.em.Result.AddEdge(w.em.PrepareEdgeObj(edge))
+	w.em.Result.AddEdge(w.em.PrepareEdge(edge))
 }
 
 func dedupeRsStrings(list []string) []string {
