@@ -76,7 +76,7 @@ func (h *TSHandler) emitTSParamNodes(ownerID string, params *sitter.Node, src []
 			continue
 		}
 		typeName := tsParamTypeRaw(decl, src)
-		paramID := tsParamNodeID(name, pos, filePath, declLine)
+		paramID := tsParamNodeID(name, pos, filePath, declLine, result.Context)
 		meta := map[string]any{basetypes.MetaPosition: pos}
 		if isVariadic {
 			meta[basetypes.MetaVariadic] = true
@@ -117,7 +117,7 @@ func (h *TSHandler) emitTSParamNodes(ownerID string, params *sitter.Node, src []
 		}
 		edgeTypedAs := &basetypes.Edge{
 			From:       paramID,
-			To:         (basetypes.ToNode{NodeKind: basetypes.KindFunction, Name: typedTarget, IsResolved: false}).ToNodeID(),
+			To:         result.ToNodeID(basetypes.ToNode{NodeKind: basetypes.KindFunction, Name: typedTarget, IsResolved: false}),
 			Kind:       basetypes.EdgeTypedAs,
 			SourceFile: filePath,
 			Line:       startLine,
@@ -141,7 +141,7 @@ func (h *TSHandler) emitTSReturnEdges(ownerID, returnText, filePath string, line
 		}
 		edgeReturns := &basetypes.Edge{
 			From:       ownerID,
-			To:         (basetypes.ToNode{NodeKind: basetypes.KindFunction, Name: t, IsResolved: false}).ToNodeID(),
+			To:         result.ToNodeID(basetypes.ToNode{NodeKind: basetypes.KindFunction, Name: t, IsResolved: false}),
 			Kind:       basetypes.EdgeReturns,
 			SourceFile: filePath,
 			Line:       line,
@@ -167,7 +167,7 @@ func (h *TSHandler) emitTSGenericParamNodes(ownerID string, decl *sitter.Node, s
 		}
 		tn := basetypes.ToNode{NodeKind: basetypes.KindGenericParam, FilePath: filePath, TypeName: "", Name: name, IsResolved: true}
 		tn.StartLine = line
-		gpID := tn.ToNodeID()
+		gpID := result.ToNodeID(tn)
 		meta := map[string]any{}
 		if b := tp["bound"]; b != "" {
 			meta[basetypes.MetaBound] = b
@@ -202,7 +202,7 @@ func (h *TSHandler) emitTSGenericParamNodes(ownerID string, decl *sitter.Node, s
 			if canon := canonicalizeTSTypeRef(b); canon != "" {
 				edgeTypedAs := &basetypes.Edge{
 					From:       gpID,
-					To:         (basetypes.ToNode{NodeKind: basetypes.KindFunction, Name: canon, IsResolved: false}).ToNodeID(),
+					To:         result.ToNodeID(basetypes.ToNode{NodeKind: basetypes.KindFunction, Name: canon, IsResolved: false}),
 					Kind:       basetypes.EdgeTypedAs,
 					SourceFile: filePath,
 					Line:       line,

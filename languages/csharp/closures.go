@@ -1,4 +1,4 @@
-﻿package csharp
+package csharp
 
 import (
 	"github.com/winezer0/parser/basetypes"
@@ -34,16 +34,16 @@ func (h *CSharpHandler) emitCSharpClosureNodes(ownerID string, ownerStartLine in
 		startLine := int(n.StartPoint().Row) + 1
 		closureName := basetypes.MakeClosureName(startLine)
 		node := &basetypes.Node{
-			Kind:     basetypes.KindClosure,
-			Name:     closureName,
-			TypeName: basetypes.ShortModuleName(ownerID),
-			FilePath: filePath,
+			Kind:      basetypes.KindClosure,
+			Name:      closureName,
+			TypeName:  basetypes.ShortModuleName(ownerID),
+			FilePath:  filePath,
 			StartLine: startLine,
 			EndLine:   int(n.EndPoint().Row) + 1,
 			Language:  basetypes.LanguageCSharp,
 			Meta:      map[string]any{basetypes.MetaIsClosure: true},
 		}
-		node.InitID()
+		result.InitNodeID(node)
 		closureID := node.ID
 		result.AddNode(node)
 		edge := &basetypes.Edge{

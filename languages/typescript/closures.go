@@ -1,4 +1,4 @@
-﻿package typescript
+package typescript
 
 import (
 	"github.com/winezer0/parser/basetypes"
@@ -22,9 +22,9 @@ func (h *TSHandler) emitTSClosureNodes(ownerID string, body *sitter.Node, src []
 		startLine := int(n.StartPoint().Row) + 1
 		closureName := basetypes.MakeClosureName(startLine)
 		node := &basetypes.Node{
-			Kind:     basetypes.KindClosure,
-			Name:     closureName,
-			FilePath: filePath,
+			Kind:      basetypes.KindClosure,
+			Name:      closureName,
+			FilePath:  filePath,
 			StartLine: startLine,
 			StartCol:  int(n.StartPoint().Column),
 			EndLine:   int(n.EndPoint().Row) + 1,
@@ -32,7 +32,7 @@ func (h *TSHandler) emitTSClosureNodes(ownerID string, body *sitter.Node, src []
 			Language:  basetypes.LanguageTypeScript,
 			Meta:      map[string]any{basetypes.MetaIsClosure: true},
 		}
-		node.InitID()
+		result.InitNodeID(node)
 		closureID := node.ID
 		result.AddNode(node)
 		edge := &basetypes.Edge{
@@ -89,7 +89,7 @@ func (h *TSHandler) emitTSClosureCaptures(closureID string, arrowFn *sitter.Node
 		seen[name] = true
 		edge := &basetypes.Edge{
 			From:       closureID,
-			To:         (basetypes.ToNode{NodeKind: basetypes.KindFunction, Name: name, IsResolved: false}).ToNodeID(),
+			To:         result.ToNodeID(basetypes.ToNode{NodeKind: basetypes.KindFunction, Name: name, IsResolved: false}),
 			Kind:       basetypes.EdgeCaptures,
 			SourceFile: filePath,
 			Line:       int(n.StartPoint().Row) + 1,

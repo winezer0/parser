@@ -11,6 +11,7 @@ import (
 	"sync/atomic"
 	"time"
 
+	"github.com/winezer0/parser/basetypes"
 	"go.uber.org/zap"
 )
 
@@ -158,7 +159,7 @@ func (w *procWorker) roundTrip(req *extractRequest, resp *extractResponse) error
 // 会阻塞等待空闲进程，并在指定超时时间内完成一次请求-响应交互
 // 若进程崩溃或超时卡死，会强制销毁并新建进程，通过 Result.Crashed 标记异常
 // 进程池始终保持配置的进程数量，调用方可持续提交任务
-func (p *Pool) Submit(relPath, language string, content []byte) Result {
+func (p *Pool) Submit(relPath, language string, content []byte, pc *basetypes.ParserContext) Result {
 	p.mu.Lock()
 	closed := p.closed
 	p.mu.Unlock()
@@ -176,6 +177,7 @@ func (p *Pool) Submit(relPath, language string, content []byte) Result {
 		RelPath:  relPath,
 		Language: language,
 		Content:  content,
+		Context:  pc,
 	}
 	var resp extractResponse
 	done := make(chan error, 1)

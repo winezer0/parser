@@ -117,7 +117,7 @@ func (w *javaFlowWalker) seedParams(fn *sitter.Node) {
 			pos++
 			continue
 		}
-		paramID := basetypes.ToNode{NodeKind: basetypes.KindParam, Name: name, PosIndex: pos, FilePath: w.filePath, StartLine: int(decl.StartPoint().Row) + 1, StartCol: int(decl.StartPoint().Column), Language: basetypes.LanguageJava, IsResolved: true}.ToNodeID()
+		paramID := w.em.ToNodeID(basetypes.ToNode{NodeKind: basetypes.KindParam, Name: name, PosIndex: pos, FilePath: w.filePath, StartLine: int(decl.StartPoint().Row) + 1, StartCol: int(decl.StartPoint().Column), Language: basetypes.LanguageJava, IsResolved: true})
 		pos++
 		w.scope.bindings[name] = []string{paramID}
 		typeName := javaParamTypeName(decl, w.src)

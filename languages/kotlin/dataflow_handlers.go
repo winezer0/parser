@@ -1,4 +1,4 @@
-﻿package kotlin
+package kotlin
 
 import (
 	"github.com/winezer0/parser/basetypes"
@@ -333,7 +333,7 @@ func (w *ktFlowWalker) emitKotlinMemberRead(node *sitter.Node, line int) {
 	}
 	edge := &basetypes.Edge{
 		From:       w.ownerID,
-		To:         basetypes.ToNode{NodeKind: basetypes.KindFunction, Name: refName, IsResolved: false}.ToNodeID(),
+		To:         w.em.ToNodeID(basetypes.ToNode{NodeKind: basetypes.KindFunction, Name: refName, IsResolved: false}),
 		Kind:       basetypes.EdgeReads,
 		SourceFile: w.filePath,
 		Line:       line,
@@ -366,7 +366,7 @@ func (w *ktFlowWalker) emitKotlinMemberWrite(receiver *sitter.Node, fieldName st
 	}
 	edge := &basetypes.Edge{
 		From:       w.ownerID,
-		To:         basetypes.ToNode{NodeKind: basetypes.KindFunction, Name: refName, IsResolved: false}.ToNodeID(),
+		To:         w.em.ToNodeID(basetypes.ToNode{NodeKind: basetypes.KindFunction, Name: refName, IsResolved: false}),
 		Kind:       basetypes.EdgeWrites,
 		SourceFile: w.filePath,
 		Line:       line,

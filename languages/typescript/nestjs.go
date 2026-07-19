@@ -50,7 +50,7 @@ func (h *TSHandler) walkClassMembers(classNode *sitter.Node, src []byte, classID
 				v := int(params.NamedChildCount())
 				ac = &v
 			}
-			methodID := basetypes.ToNode{
+			methodID := em.ToNodeID(basetypes.ToNode{
 				FilePath:   filePath,
 				Name:       nameNode.Content(src),
 				NodeKind:   basetypes.KindMethod,
@@ -60,7 +60,7 @@ func (h *TSHandler) walkClassMembers(classNode *sitter.Node, src []byte, classID
 				TypeName:   className,
 				ArgCount:   ac,
 				IsResolved: true,
-			}.ToNodeID()
+			})
 			h.emitDispatchFromDecorator(n, src, methodID, filePath, result)
 		case "method_definition":
 			nameNode := n.ChildByFieldName("name")
@@ -278,10 +278,10 @@ func nestDispatchArgCount(decoratorName string) *int {
 // emitDIContractEvent 发射 DI 契约事件节点（供 parser_bridge 生成 ContractDI）
 func (h *TSHandler) emitDIContractEvent(token, role, classID string, line int, filePath string, result *basetypes.ExtractionResult) {
 	contractID := basetypes.BuildContractID("di", role, token)
-	eventID := basetypes.ToNode{
+	eventID := result.ToNodeID(basetypes.ToNode{
 		NodeKind: basetypes.KindEvent, Name: token,
 		PkgName: "di", Language: basetypes.LanguageTypeScript, IsResolved: false,
-	}.ToNodeID()
+	})
 	result.AddNode(&basetypes.Node{
 		ID: eventID, Kind: basetypes.KindEvent, Name: token,
 		FilePath: filePath, Language: basetypes.LanguageTypeScript,

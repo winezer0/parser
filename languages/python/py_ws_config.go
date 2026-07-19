@@ -35,7 +35,7 @@ func (h *PyHandler) ProcessWebSocket(src []byte, em *basetypes.NodeEmitter, ctx 
 				basetypes.MetaContractID: contractID,
 			},
 		}
-		wsNode.InitID()
+		em.InitNodeID(wsNode)
 		if _, ok := seen[wsNode.ID]; ok {
 			continue
 		}
@@ -71,7 +71,7 @@ func (h *PyHandler) ProcessConfigKeys(src []byte, em *basetypes.NodeEmitter, ctx
 				basetypes.MetaContractID: contractID,
 			},
 		}
-		configNode.InitID()
+		em.InitNodeID(configNode)
 		if _, ok := seen[configNode.ID]; ok {
 			continue
 		}

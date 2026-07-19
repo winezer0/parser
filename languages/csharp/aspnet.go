@@ -166,7 +166,7 @@ func emitCSharpRouteEvent(path, method, contractID, callerID string, line int, f
 			basetypes.MetaContractID: contractID,
 		},
 	}
-	node.InitID()
+	result.InitNodeID(node)
 	result.AddNode(node)
 	result.AddEdge(&basetypes.Edge{
 		From: callerID, To: node.ID, Kind: basetypes.EdgeEmits,

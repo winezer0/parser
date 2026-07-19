@@ -41,6 +41,27 @@ type ExtractionResult struct {
 }
 
 // AddNode 追加单个节点到结果集
+
+// InitNodeID ????? ParserContext ????? ID?
+// ?? n ???????????????? ID?
+func (r *ExtractionResult) InitNodeID(n *Node) string {
+	if n == nil {
+		return ""
+	}
+	ApplyParserContextToNode(n, r.Context)
+	n.InitID()
+	return n.ID
+}
+
+// ToNodeID 使用结果级 ParserContext 生成边目标 ID。
+// 参数 to 为待编码目标；返回补充上下文后的节点 ID。
+func (r *ExtractionResult) ToNodeID(to ToNode) string {
+	if r == nil {
+		return to.ToNodeID()
+	}
+	return ToNodeIDWithContext(to, r.Context)
+}
+
 func (r *ExtractionResult) AddNode(n *Node) {
 	if n == nil {
 		return

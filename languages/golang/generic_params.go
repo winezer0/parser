@@ -35,7 +35,7 @@ func (h *GoHandler) emitGoGenericParamNodes(ownerID string, declNode *sitter.Nod
 		}
 		tn := basetypes.ToNode{NodeKind: basetypes.KindGenericParam, FilePath: em.FilePath, TypeName: "", Name: name, IsResolved: true}
 		tn.StartLine = line
-		paramID := tn.ToNodeID()
+		paramID := em.ToNodeID(tn)
 		// TypeName not set — owner tracked via EdgeMemberOf below.
 		// StartLine (function's declaration line) ensures uniqueness.
 

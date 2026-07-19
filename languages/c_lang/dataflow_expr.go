@@ -20,7 +20,7 @@ func (w *cFlowWalker) exprSources(node *sitter.Node) []string {
 	case "call_expression":
 		callee := cCallTargetName(node, w.src)
 		if callee != "" {
-			return []string{basetypes.ToNode{NodeKind: basetypes.KindFunction, Name: callee, IsResolved: false}.ToNodeID()}
+			return []string{w.em.ToNodeID(basetypes.ToNode{NodeKind: basetypes.KindFunction, Name: callee, IsResolved: false})}
 		}
 	case "number_literal":
 		return []string{basetypes.LiteralToNodeID(strings.TrimSpace(node.Content(w.src)), basetypes.LanguageC)}
@@ -127,7 +127,7 @@ func cCastValue(node *sitter.Node) *sitter.Node {
 }
 
 func (w *cFlowWalker) ensureCLocalNode(name string, line, col int) string {
-	id := basetypes.ToNode{NodeKind: basetypes.KindLocal, Name: name, StartLine: line, FilePath: w.filePath, IsResolved: false}.ToNodeID()
+	id := w.em.ToNodeID(basetypes.ToNode{NodeKind: basetypes.KindLocal, Name: name, StartLine: line, FilePath: w.filePath, IsResolved: false})
 	if _, ok := w.emittedLocals[id]; ok {
 		return id
 	}

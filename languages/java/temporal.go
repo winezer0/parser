@@ -164,7 +164,7 @@ func (h *JavaHandler) emitJavaTemporalInvoker(c javaDeferredCall, callerID strin
 	}
 	edge := &basetypes.Edge{
 		From:       callerID,
-		To:         temporalJavaStubPlaceholder(kind, name),
+		To:         temporalJavaStubPlaceholder(kind, name, result.Context),
 		Kind:       basetypes.EdgeCalls,
 		SourceFile: filePath,
 		Line:       c.line,
@@ -177,8 +177,11 @@ func (h *JavaHandler) emitJavaTemporalInvoker(c javaDeferredCall, callerID strin
 }
 
 // temporalJavaStubPlaceholder 生成 Temporal stub 占位符
-func temporalJavaStubPlaceholder(kind, name string) string {
-	return basetypes.ToNode{NodeKind: basetypes.KindFunction, Name: name, QualName: "temporal::" + kind, IsResolved: false}.ToNodeID()
+func temporalJavaStubPlaceholder(kind, name string, pc *basetypes.ParserContext) string {
+	return basetypes.ToNodeIDWithContext(
+		basetypes.ToNode{NodeKind: basetypes.KindFunction, Name: name, QualName: "temporal::" + kind, IsResolved: false},
+		pc,
+	)
 }
 
 // javaInvokerDispatchName 从 invoker 参数中提取工作流/活动名称

@@ -35,7 +35,7 @@ func (h *CppHandler) emitCppTemplateParams(declNode *sitter.Node, ownerID string
 			line := int(param.StartPoint().Row) + 1
 			tn := basetypes.ToNode{NodeKind: basetypes.KindGenericParam, FilePath: filePath, TypeName: "", Name: paramName, IsResolved: true}
 			tn.StartLine = line
-			gpID := tn.ToNodeID()
+			gpID := result.ToNodeID(tn)
 			paramNode := &basetypes.Node{
 				ID: gpID, Kind: basetypes.KindGenericParam, Name: paramName,
 				FilePath: filePath, StartLine: line, EndLine: line,

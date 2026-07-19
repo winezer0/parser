@@ -1,4 +1,4 @@
-﻿package javascript
+package javascript
 
 import (
 	"github.com/winezer0/parser/basetypes"
@@ -40,7 +40,7 @@ func (h *JSHandler) emitJSClosureNodes(ownerID string, body *sitter.Node, src []
 			Language:  basetypes.LanguageJavaScript,
 			Meta:      map[string]any{basetypes.MetaIsClosure: true},
 		}
-		node.InitID()
+		result.InitNodeID(node)
 		closureID := node.ID
 		result.AddNode(node)
 		edge := &basetypes.Edge{

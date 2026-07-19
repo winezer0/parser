@@ -173,7 +173,7 @@ func Track(client interface{}) {
 }
 
 func TestGoStrings_StringNodeID(t *testing.T) {
-	result := goStringNodeID("metric", "api.calls")
+	result := goStringNodeID("metric", "api.calls", nil)
 	expected := basetypes.ToNode{NodeKind: basetypes.KindString, Language: "metric", Name: "api.calls", IsResolved: true}.ToNodeID()
 	if result != expected {
 		t.Errorf("goStringNodeID('metric', 'api.calls') = %q, want %q", result, expected)
@@ -182,7 +182,7 @@ func TestGoStrings_StringNodeID(t *testing.T) {
 
 func TestGoStrings_LongValueHashed(t *testing.T) {
 	longValue := "this is a very long string that exceeds 200 characters " + strings.Repeat("x", 200)
-	result := goStringNodeID("metric", longValue)
+	result := goStringNodeID("metric", longValue, nil)
 	if len(result) > 120 {
 		t.Errorf("long value ID should be hashed, got length %d", len(result))
 	}

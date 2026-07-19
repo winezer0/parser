@@ -72,7 +72,7 @@ func (h *PyHandler) emitPyFlaskRoutes(events []flaskRouteEvent, em *basetypes.No
 			EndLine:   e.line,
 			Meta:      meta,
 		}
-		routeNode.InitID()
+		em.InitNodeID(routeNode)
 		em.AddNodeObj(routeNode)
 		edge := &basetypes.Edge{
 			From:       em.FileID,

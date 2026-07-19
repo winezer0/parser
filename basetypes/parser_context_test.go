@@ -6,9 +6,11 @@ func TestParserContextNormalizeImportPath(t *testing.T) {
 	pc := &ParserContext{
 		Module: &ModuleContext{
 			PathAliases: map[string]string{
-				"@app": "src/app",
-				"App":  "Src\\App",
-				"com":  "src/java/com",
+				"@":      "src",
+				"@app":   "src/app",
+				"App":    "Src\\App",
+				"com":    "src/java/com",
+				"@scope": "packages/scope",
 			},
 		},
 	}
@@ -20,6 +22,7 @@ func TestParserContextNormalizeImportPath(t *testing.T) {
 	}{
 		{name: "exact alias", input: "@app", expect: "src/app"},
 		{name: "alias prefix", input: "@app/service/user", expect: "src/app/service/user"},
+		{name: "longest alias wins", input: "@scope/core", expect: "packages/scope/core"},
 		{name: "php namespace alias", input: "App\\Service\\User", expect: "Src\\App\\Service\\User"},
 		{name: "java dotted alias", input: "com.example.User", expect: "src/java/com/example/User"},
 		{name: "unknown alias", input: "@lib/service", expect: "@lib/service"},

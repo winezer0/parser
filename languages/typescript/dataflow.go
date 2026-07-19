@@ -108,7 +108,7 @@ func (w *tsFlowWalker) seedParams(fn *sitter.Node) {
 		if name == "" {
 			continue
 		}
-		paramID := tsParamNodeID(name, pos, w.filePath, int(param.StartPoint().Row)+1)
+		paramID := tsParamNodeID(name, pos, w.filePath, int(param.StartPoint().Row)+1, w.em.Context)
 		pos++
 		w.ensureParamNode(paramID, name, int(param.StartPoint().Row)+1, int(param.StartPoint().Column))
 		w.scope.bindings[name] = []string{paramID}
@@ -129,7 +129,7 @@ func (w *tsFlowWalker) seedDestructuredParam(node *sitter.Node, pos *int) {
 		if name == "" {
 			return
 		}
-		paramID := tsParamNodeID(name, *pos, w.filePath, int(node.StartPoint().Row)+1)
+		paramID := tsParamNodeID(name, *pos, w.filePath, int(node.StartPoint().Row)+1, w.em.Context)
 		*pos++
 		w.ensureParamNode(paramID, name, int(node.StartPoint().Row)+1, int(node.StartPoint().Column))
 		w.scope.bindings[name] = []string{paramID}

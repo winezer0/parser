@@ -48,7 +48,7 @@ func (h *PhpHandler) emitPHPFunctionShapeSubGraph(ownerID string, declNode *sitt
 			Language:  basetypes.LanguagePHP,
 			Meta:      map[string]any{basetypes.MetaPosition: pos},
 		}
-		node.InitID()
+		result.InitNodeID(node)
 		result.AddNode(node)
 		edge := &basetypes.Edge{
 			From:       node.ID,
@@ -65,7 +65,7 @@ func (h *PhpHandler) emitPHPFunctionShapeSubGraph(ownerID string, declNode *sitt
 			if typeName != "" {
 				edgeTypedAs := &basetypes.Edge{
 					From:       node.ID,
-					To:         basetypes.ToNode{NodeKind: basetypes.KindFunction, Name: typeName, IsResolved: false}.ToNodeID(),
+					To:         result.ToNodeID(basetypes.ToNode{NodeKind: basetypes.KindFunction, Name: typeName, IsResolved: false}),
 					Kind:       basetypes.EdgeTypedAs,
 					SourceFile: filePath,
 					Line:       startLine,
@@ -81,7 +81,7 @@ func (h *PhpHandler) emitPHPFunctionShapeSubGraph(ownerID string, declNode *sitt
 		line := declLine
 		edge := &basetypes.Edge{
 			From:       ownerID,
-			To:         basetypes.ToNode{NodeKind: basetypes.KindFunction, Name: ret, IsResolved: false}.ToNodeID(),
+			To:         result.ToNodeID(basetypes.ToNode{NodeKind: basetypes.KindFunction, Name: ret, IsResolved: false}),
 			Kind:       basetypes.EdgeReturns,
 			SourceFile: filePath,
 			Line:       line,

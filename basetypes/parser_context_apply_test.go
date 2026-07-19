@@ -86,6 +86,35 @@ func TestNodeEmitterAddNodeObjKeepsExistingID(t *testing.T) {
 	}
 }
 
+func TestNodeEmitterInitNodeIDAppliesParserContext(t *testing.T) {
+	result := &ExtractionResult{}
+	em := NewNodeEmitter(nil, "main.go", "file-id", "go", result)
+	em.Context = parserContextFixture()
+	em.PkgName = "main"
+	node := &Node{Kind: KindImport, Name: "fmt", StartLine: 1}
+
+	id := em.InitNodeID(node)
+
+	if node.ID != id || !strings.Contains(id, "[WorkspaceID:ws-1]") {
+		t.Fatalf("expected context-aware node id, got %q node=%#v", id, node)
+	}
+	if node.RepoPrefix != "repo-a" || node.Meta[MetaProjectID] != "proj-1" {
+		t.Fatalf("expected parser context fields/meta, got %#v", node)
+	}
+}
+
+func TestNodeEmitterToNodeIDAppliesParserContext(t *testing.T) {
+	result := &ExtractionResult{}
+	em := NewNodeEmitter(nil, "main.go", "file-id", "go", result)
+	em.Context = parserContextFixture()
+
+	id := em.ToNodeID(ToNode{NodeKind: KindImport, Name: "fmt", IsResolved: false})
+
+	if !strings.Contains(id, "[RepoPrefix:repo-a]") || !strings.Contains(id, "[ProjectID:proj-1]") {
+		t.Fatalf("expected context-aware ToNode ID, got %q", id)
+	}
+}
+
 func TestNodeEmitterAddEdgeAppliesParserContext(t *testing.T) {
 	result := &ExtractionResult{}
 	em := NewNodeEmitter(nil, "main.go", "file-id", "go", result)

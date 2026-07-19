@@ -1,4 +1,4 @@
-﻿package c_lang
+package c_lang
 
 import (
 	"github.com/winezer0/parser/basetypes"
@@ -55,7 +55,7 @@ func (h *CHandler) cEmitField(node *sitter.Node, src []byte, filePath, classID, 
 			Meta:      meta,
 			StartCol:  int(child.StartPoint().Column), EndCol: int(child.EndPoint().Column),
 		}
-		fieldNode.InitID()
+		result.InitNodeID(fieldNode)
 		if seen[fieldNode.ID] {
 			continue
 		}

@@ -14,32 +14,42 @@ import (
 // 将方言纳入ID，可在同一关系图中区分不同数据库里的同名表；
 // 若调用方无法确定方言，则默认使用 generic。
 func TableNodeID(dialect, schema, table string) string {
+	return TableNodeIDWithContext(dialect, schema, table, nil)
+}
+
+// TableNodeIDWithContext 生成带 ParserContext 的表节点 ID。
+func TableNodeIDWithContext(dialect, schema, table string, pc *basetypes.ParserContext) string {
 	if dialect == "" {
 		dialect = "generic"
 	}
-	return basetypes.ToNode{
+	return basetypes.ToNodeIDWithContext(basetypes.ToNode{
 		NodeKind:   basetypes.KindTable,
 		Name:       table,
 		QualName:   sqlQualifiedName(schema, table),
 		PkgName:    dialect,
 		IsResolved: true,
-	}.ToNodeID()
+	}, pc)
 }
 
 // ColumnNodeID 生成字段的标准唯一标识 ID。
 func ColumnNodeID(dialect, schema, table, column string) string {
+	return ColumnNodeIDWithContext(dialect, schema, table, column, nil)
+}
+
+// ColumnNodeIDWithContext 生成带 ParserContext 的字段节点 ID。
+func ColumnNodeIDWithContext(dialect, schema, table, column string, pc *basetypes.ParserContext) string {
 	if dialect == "" {
 		dialect = "generic"
 	}
 	tableName := sqlQualifiedName(schema, table)
-	return basetypes.ToNode{
+	return basetypes.ToNodeIDWithContext(basetypes.ToNode{
 		NodeKind:   basetypes.KindColumn,
 		Name:       column,
 		QualName:   sqlQualifiedName(tableName, column),
 		PkgName:    dialect,
 		TypeName:   tableName,
 		IsResolved: true,
-	}.ToNodeID()
+	}, pc)
 }
 
 func sqlQualifiedName(parts ...string) string {

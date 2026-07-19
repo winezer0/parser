@@ -42,7 +42,7 @@ func (h *GoHandler) emitGoDataflow(ownerID string, ownerStartLine int, body *sit
 			scope.bindings[name] = append([]string(nil), ids...)
 			continue
 		}
-		scope.bindings[name] = []string{goFallbackParamNodeID(name, em.FilePath, ownerStartLine)}
+		scope.bindings[name] = []string{goFallbackParamNodeID(name, em.FilePath, ownerStartLine, em.Context)}
 	}
 	walker := &goFlowWalker{
 		handler:        h,
@@ -59,11 +59,11 @@ func (h *GoHandler) emitGoDataflow(ownerID string, ownerStartLine int, body *sit
 	walker.walk(body)
 }
 
-func goFallbackParamNodeID(name string, filePath string, line int) string {
-	return basetypes.ToNode{
+func goFallbackParamNodeID(name string, filePath string, line int, pc *basetypes.ParserContext) string {
+	return basetypes.ToNodeIDWithContext(basetypes.ToNode{
 		NodeKind: basetypes.KindParam, Name: name, PosIndex: 0,
 		FilePath: filePath, StartLine: line, Language: basetypes.LanguageGo, IsResolved: false,
-	}.ToNodeID()
+	}, pc)
 }
 
 func buildGoParamIDsByFunc(result *basetypes.ExtractionResult, filePath string) map[string]map[string][]string {

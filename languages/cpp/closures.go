@@ -53,7 +53,7 @@ func (h *CppHandler) emitCppClosureNodes(ownerID string, body *sitter.Node, src 
 			StartCol:  0,
 			EndCol:    0,
 		}
-		node.InitID()
+		result.InitNodeID(node)
 		result.AddNode(node)
 		edge := &basetypes.Edge{
 			From:       node.ID,

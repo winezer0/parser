@@ -1,4 +1,4 @@
-﻿package rust
+package rust
 
 import (
 	"github.com/winezer0/parser/basetypes"
@@ -24,7 +24,7 @@ func (h *RustHandler) emitRustClosureNodes(ownerID string, body *sitter.Node, sr
 			Language: basetypes.LanguageRust, Meta: map[string]any{basetypes.MetaIsClosure: true},
 			StartCol: 0, EndCol: 0,
 		}
-		node.InitID()
+		result.InitNodeID(node)
 		result.AddNode(node)
 		edge := &basetypes.Edge{
 			From: node.ID, To: ownerID,

@@ -204,7 +204,7 @@ func (e *pyRelativeImportEmitter) newImportNode(name, metaPath, alias string) *b
 		Language:  basetypes.LanguagePython,
 		Meta:      meta,
 	}
-	node.InitID()
+	e.em.InitNodeID(node)
 	return node
 }
 
@@ -221,7 +221,7 @@ func (e *pyRelativeImportEmitter) emitContainsEdge(nodeID string) {
 func (e *pyRelativeImportEmitter) emitImportEdge(toNode basetypes.ToNode, alias, source string) {
 	e.em.AddEdgeObj(&basetypes.Edge{
 		From:       e.em.FileID,
-		To:         toNode.ToNodeID(),
+		To:         e.em.ToNodeID(toNode),
 		Kind:       basetypes.EdgeImports,
 		Source:     source,
 		SourceFile: e.em.FilePath,

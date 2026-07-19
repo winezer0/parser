@@ -280,12 +280,12 @@ func tsCallTarget(node *sitter.Node, src []byte) basetypes.ToNode {
 	return basetypes.ToNode{ID: "[" + name + "]", Name: name, IsResolved: true}
 }
 
-func tsParamNodeID(name string, pos int, filePath string, line int) string {
-	return basetypes.ToNode{NodeKind: basetypes.KindParam, Name: name, PosIndex: pos, FilePath: filePath, StartLine: line, IsResolved: false}.ToNodeID()
+func tsParamNodeID(name string, pos int, filePath string, line int, pc *basetypes.ParserContext) string {
+	return basetypes.ToNodeIDWithContext(basetypes.ToNode{NodeKind: basetypes.KindParam, Name: name, PosIndex: pos, FilePath: filePath, StartLine: line, IsResolved: false}, pc)
 }
 
-func tsLocalNodeID(name string, line int, filePath string) string {
-	return basetypes.ToNode{NodeKind: basetypes.KindLocal, Name: name, StartLine: line, FilePath: filePath, IsResolved: false}.ToNodeID()
+func tsLocalNodeID(name string, line int, filePath string, pc *basetypes.ParserContext) string {
+	return basetypes.ToNodeIDWithContext(basetypes.ToNode{NodeKind: basetypes.KindLocal, Name: name, StartLine: line, FilePath: filePath, IsResolved: false}, pc)
 }
 
 func dedupeStrings(values []string) []string {

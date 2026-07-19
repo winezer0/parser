@@ -1,4 +1,4 @@
-﻿package csharp
+package csharp
 
 import (
 	"github.com/winezer0/parser/basetypes"
@@ -57,7 +57,7 @@ func (h *CSharpHandler) emitCSharpEvents(filePath string, result *basetypes.Extr
 			Language:  basetypes.LanguageCSharp,
 			Meta:      map[string]any{basetypes.MetaIsEvent: true},
 		}
-		node.InitID()
+		result.InitNodeID(node)
 		containerID := findContainerIDAtLine(result, ev.line)
 		if containerID != "" {
 			toNode := basetypes.ToNode{ID: containerID, IsResolved: true}
@@ -104,7 +104,7 @@ func (h *CSharpHandler) emitCSharpIndexers(filePath string, result *basetypes.Ex
 			Language:  basetypes.LanguageCSharp,
 			Meta:      map[string]any{basetypes.MetaReturnType: idx.typeName, basetypes.MetaIsIndexer: true},
 		}
-		node.InitID()
+		result.InitNodeID(node)
 		containerID := findContainerIDAtLine(result, idx.line)
 		if containerID != "" {
 			toNode := basetypes.ToNode{ID: containerID, IsResolved: true}

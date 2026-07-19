@@ -127,7 +127,7 @@ func main() {
 			continue
 		}
 
-		res := pool.Submit(f.relPath, f.language, content)
+		res := pool.Submit(f.relPath, f.language, content, nil)
 		fr := fileResult{
 			Path:     f.relPath,
 			Language: f.language,

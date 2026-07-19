@@ -23,22 +23,22 @@ func (w *phpFlowWalker) exprSources(node *sitter.Node) []string {
 	case "function_call_expression":
 		callee := w.phpCallTargetName(node)
 		if callee != "" {
-			return []string{basetypes.ToNode{NodeKind: basetypes.KindFunction, Name: callee, IsResolved: false}.ToNodeID()}
+			return []string{w.em.ToNodeID(basetypes.ToNode{NodeKind: basetypes.KindFunction, Name: callee, IsResolved: false})}
 		}
 	case "member_call_expression":
 		callee := w.phpCallTargetName(node)
 		if callee != "" {
-			return []string{basetypes.ToNode{NodeKind: basetypes.KindFunction, Name: callee, IsResolved: false}.ToNodeID()}
+			return []string{w.em.ToNodeID(basetypes.ToNode{NodeKind: basetypes.KindFunction, Name: callee, IsResolved: false})}
 		}
 	case "scoped_call_expression":
 		callee := w.phpCallTargetName(node)
 		if callee != "" {
-			return []string{basetypes.ToNode{NodeKind: basetypes.KindFunction, Name: callee, IsResolved: false}.ToNodeID()}
+			return []string{w.em.ToNodeID(basetypes.ToNode{NodeKind: basetypes.KindFunction, Name: callee, IsResolved: false})}
 		}
 	case "object_creation_expression":
 		name := w.extractNewClassName(node)
 		if name != "" {
-			return []string{basetypes.ToNode{NodeKind: basetypes.KindType, Name: name, TypeName: name, IsResolved: false}.ToNodeID()}
+			return []string{w.em.ToNodeID(basetypes.ToNode{NodeKind: basetypes.KindType, Name: name, TypeName: name, IsResolved: false})}
 		}
 	case "integer", "float":
 		return []string{basetypes.LiteralToNodeID(strings.TrimSpace(node.Content(w.src)), basetypes.LanguagePHP)}
@@ -170,7 +170,7 @@ func (w *phpFlowWalker) phpUnaryArg(node *sitter.Node) *sitter.Node {
 }
 
 func (w *phpFlowWalker) ensurePhpLocalNode(name string, line int) string {
-	id := basetypes.ToNode{NodeKind: basetypes.KindLocal, Name: name, StartLine: line, FilePath: w.filePath, IsResolved: false}.ToNodeID()
+	id := w.em.ToNodeID(basetypes.ToNode{NodeKind: basetypes.KindLocal, Name: name, StartLine: line, FilePath: w.filePath, IsResolved: false})
 	if _, ok := w.emittedLocals[id]; ok {
 		return id
 	}

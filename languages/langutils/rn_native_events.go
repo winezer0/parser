@@ -53,7 +53,7 @@ func mineRNNativeEmits(src []byte, re *regexp.Regexp, callerLookup func(line int
 				basetypes.MetaName:      name,
 			},
 		}
-		eventNode.InitID()
+		result.InitNodeID(eventNode)
 		// Deduplicate event node by ID
 		var exists bool
 		for _, n := range result.Nodes {

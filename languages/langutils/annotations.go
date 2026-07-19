@@ -14,7 +14,15 @@ const annotationArgsMaxLen = 200
 // AnnotationNodeID 返回规范的合成注解节点 ID
 // 对于（语言, 名称）对，相同的 ID 在每个应用注解的位置都会被重用
 func AnnotationNodeID(lang, name string) string {
-	return basetypes.ToNode{NodeKind: basetypes.KindType, Name: name, Language: lang, QualName: "annotation", IsResolved: false}.ToNodeID()
+	return AnnotationNodeIDWithContext(lang, name, nil)
+}
+
+// AnnotationNodeIDWithContext 返回带 ParserContext 的规范注解节点 ID。
+func AnnotationNodeIDWithContext(lang, name string, pc *basetypes.ParserContext) string {
+	return basetypes.ToNodeIDWithContext(
+		basetypes.ToNode{NodeKind: basetypes.KindType, Name: name, Language: lang, QualName: "annotation", IsResolved: false},
+		pc,
+	)
 }
 
 // EmitAnnotationEdge 追加一个合成注解节点（按 ID 幂等）以及从 fromID 到该节点的 EdgeAnnotated 边
@@ -30,7 +38,7 @@ func EmitAnnotationEdge(
 	if name == "" || fromID == "" {
 		return
 	}
-	annoID := AnnotationNodeID(lang, name)
+	annoID := AnnotationNodeIDWithContext(lang, name, result.Context)
 	if !seen[annoID] {
 		seen[annoID] = true
 		node := &basetypes.Node{

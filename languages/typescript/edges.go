@@ -1,4 +1,4 @@
-﻿package typescript
+package typescript
 
 import (
 	"strings"
@@ -92,14 +92,14 @@ func (h *TSHandler) emitTSClauseTargets(clause string, kind basetypes.EdgeKind, 
 		if name == "" {
 			continue
 		}
-		to := basetypes.ToNode{
+		to := result.ToNodeID(basetypes.ToNode{
 			FilePath:   filePath,
 			Name:       name,
 			NodeKind:   basetypes.KindType,
 			StartLine:  line,
 			StartCol:   0,
 			IsResolved: true,
-		}.ToNodeID()
+		})
 		if !isTSNodeDefined(result, to) {
 			toNode := basetypes.ToNode{Name: name, Language: basetypes.LanguageTypeScript, NodeKind: basetypes.KindType, IsResolved: false}
 			edge := basetypes.MakeEdge(fromID, toNode, kind, filePath, line)

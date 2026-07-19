@@ -61,7 +61,7 @@ func (w *jsFlowWalker) exprSources(node *sitter.Node) []string {
 		if functionNode != nil {
 			callee := jsCallTarget(functionNode, w.src)
 			if callee.Name != "" {
-				return []string{basetypes.ToNode{NodeKind: basetypes.KindFunction, Name: callee.Name, IsResolved: false}.ToNodeID()}
+				return []string{w.em.ToNodeID(basetypes.ToNode{NodeKind: basetypes.KindFunction, Name: callee.Name, IsResolved: false})}
 			}
 		}
 	case "number":
@@ -74,7 +74,7 @@ func (w *jsFlowWalker) exprSources(node *sitter.Node) []string {
 		if w.ownerReceiver == "" {
 			return nil
 		}
-		return []string{basetypes.ToNode{NodeKind: basetypes.KindVariable, Name: w.ownerReceiver, Language: basetypes.LanguageJavaScript, IsResolved: false}.ToNodeID()}
+		return []string{w.em.ToNodeID(basetypes.ToNode{NodeKind: basetypes.KindVariable, Name: w.ownerReceiver, Language: basetypes.LanguageJavaScript, IsResolved: false})}
 	}
 	var sources []string
 	for i := 0; i < int(node.NamedChildCount()); i++ {
@@ -202,7 +202,7 @@ func (w *jsFlowWalker) ensureParamNode(paramID, name string, line, col int) {
 
 // TODO 完善 ensureLocalNode 的列值传递
 func (w *jsFlowWalker) ensureLocalNode(name string, line, col int) string {
-	id := jsLocalNodeID(name, line, w.filePath)
+	id := jsLocalNodeID(name, line, w.filePath, w.em.Context)
 	if _, ok := w.emittedLocals[id]; ok {
 		return id
 	}
@@ -253,7 +253,7 @@ func (w *jsFlowWalker) emitReturnsTo(call *sitter.Node, localID string, line int
 	}
 	callTarget := basetypes.ToNode{NodeKind: basetypes.KindFunction, Name: callee.Name, IsResolved: false}
 	toNode := basetypes.ToNode{ID: localID, IsResolved: true}
-	edge := basetypes.MakeEdge(callTarget.ToNodeID(), toNode, basetypes.EdgeReturnsTo, w.filePath, line)
+	edge := basetypes.MakeEdge(w.em.ToNodeID(callTarget), toNode, basetypes.EdgeReturnsTo, w.filePath, line)
 	edge.Meta = map[string]any{basetypes.MetaCalleeTarget: callee.Name}
 	w.em.AddEdgeObj(edge)
 }

@@ -151,7 +151,7 @@ func (h *JSHandler) emitImport(m prequery.QueryResult, em *basetypes.NodeEmitter
 	if primaryAlias != "" {
 		meta[basetypes.MetaAlias] = primaryAlias
 	}
-	importNodeID := basetypes.ToNode{
+	importNodeID := em.ToNodeID(basetypes.ToNode{
 		FilePath:   em.FilePath,
 		Name:       path,
 		NodeKind:   basetypes.KindImport,
@@ -161,7 +161,7 @@ func (h *JSHandler) emitImport(m prequery.QueryResult, em *basetypes.NodeEmitter
 		TypeName:   "",
 		ArgCount:   nil,
 		IsResolved: true,
-	}.ToNodeID()
+	})
 	node := &basetypes.Node{
 		ID:        importNodeID,
 		Kind:      basetypes.KindImport,
@@ -201,7 +201,7 @@ func (h *JSHandler) emitDynamicImport(m prequery.QueryResult, em *basetypes.Node
 	line := pathCap.StartLine + 1
 	importSource := jsImportSource(path)
 	path, importSource = em.ApplyImportContext(path, importSource)
-	importNodeID := basetypes.ToNode{
+	importNodeID := em.ToNodeID(basetypes.ToNode{
 		FilePath:   em.FilePath,
 		Name:       path,
 		NodeKind:   basetypes.KindImport,
@@ -211,7 +211,7 @@ func (h *JSHandler) emitDynamicImport(m prequery.QueryResult, em *basetypes.Node
 		TypeName:   "",
 		ArgCount:   nil,
 		IsResolved: true,
-	}.ToNodeID()
+	})
 	node := &basetypes.Node{
 		ID: importNodeID, Kind: basetypes.KindImport, Name: path, FilePath: em.FilePath,
 		StartLine: line, StartCol: 0, EndLine: line, EndCol: 0, Language: basetypes.LanguageJavaScript,
@@ -235,7 +235,7 @@ func (h *JSHandler) emitReExport(m prequery.QueryResult, em *basetypes.NodeEmitt
 	line := pathCap.StartLine + 1
 	importSource := jsImportSource(path)
 	path, importSource = em.ApplyImportContext(path, importSource)
-	reexportNodeID := basetypes.ToNode{
+	reexportNodeID := em.ToNodeID(basetypes.ToNode{
 		FilePath:   em.FilePath,
 		Name:       path,
 		NodeKind:   basetypes.KindImport,
@@ -245,7 +245,7 @@ func (h *JSHandler) emitReExport(m prequery.QueryResult, em *basetypes.NodeEmitt
 		TypeName:   "",
 		ArgCount:   nil,
 		IsResolved: true,
-	}.ToNodeID()
+	})
 	node := &basetypes.Node{
 		ID: reexportNodeID, Kind: basetypes.KindImport, Name: path, FilePath: em.FilePath,
 		StartLine: line, StartCol: 0, EndLine: line, EndCol: 0, Language: basetypes.LanguageJavaScript,
@@ -276,7 +276,7 @@ func (h *JSHandler) emitRequire(m prequery.QueryResult, em *basetypes.NodeEmitte
 	if alias != "" {
 		meta[basetypes.MetaAlias] = alias
 	}
-	importNodeID := basetypes.ToNode{
+	importNodeID := em.ToNodeID(basetypes.ToNode{
 		FilePath:   em.FilePath,
 		Name:       path,
 		NodeKind:   basetypes.KindImport,
@@ -286,7 +286,7 @@ func (h *JSHandler) emitRequire(m prequery.QueryResult, em *basetypes.NodeEmitte
 		TypeName:   "",
 		ArgCount:   nil,
 		IsResolved: true,
-	}.ToNodeID()
+	})
 	node := &basetypes.Node{
 		ID: importNodeID, Kind: basetypes.KindImport, Name: path, FilePath: em.FilePath,
 		StartLine: line, StartCol: 0, EndLine: line, EndCol: 0,

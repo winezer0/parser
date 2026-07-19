@@ -21,7 +21,7 @@ func (h *CppHandler) emitInclude(m prequery.QueryResult, em *basetypes.NodeEmitt
 	if i := strings.LastIndex(path, "/"); i >= 0 {
 		displayName = path[i+1:]
 	}
-	importID := basetypes.ToNode{
+	importID := em.ToNodeID(basetypes.ToNode{
 		FilePath:   em.FilePath,
 		Name:       path,
 		NodeKind:   basetypes.KindImport,
@@ -29,7 +29,7 @@ func (h *CppHandler) emitInclude(m prequery.QueryResult, em *basetypes.NodeEmitt
 		StartCol:   pathCap.StartCol,
 		PkgName:    em.PkgName,
 		IsResolved: true,
-	}.ToNodeID()
+	})
 	node := &basetypes.Node{
 		ID: importID, Kind: basetypes.KindImport, Name: displayName,
 		FilePath: em.FilePath, StartLine: line, EndLine: line, Language: basetypes.LanguageCpp,

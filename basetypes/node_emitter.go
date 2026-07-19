@@ -32,6 +32,32 @@ func NewNodeEmitter(root *sitter.Node, filePath, fileID, language string, result
 	}
 }
 
+// InitNodeID applies parser context to node before generating its ID.
+// ?? node ???????????????? ID?
+func (e *NodeEmitter) InitNodeID(node *Node) string {
+	if node == nil {
+		return ""
+	}
+	if node.PkgName == "" {
+		node.PkgName = e.PkgName
+	}
+	if node.Language == "" {
+		node.Language = e.Language
+	}
+	if node.FilePath == "" {
+		node.FilePath = e.FilePath
+	}
+	ApplyParserContextToNode(node, e.Context)
+	node.InitID()
+	return node.ID
+}
+
+// ToNodeID applies parser context to ToNode before generating its ID.
+// ?? to ????????? context-aware ????? ID?
+func (e *NodeEmitter) ToNodeID(to ToNode) string {
+	return ToNodeIDWithContext(to, e.Context)
+}
+
 // AddNode 创建并添加一个节点
 // 自动完成：ToNode{...}.ToNodeID() + 填充 PkgName/TypeName/QualName/Language/FilePath/StartCol/EndCol
 func (e *NodeEmitter) AddNode(kind NodeKind, name string, startLine, startCol, endLine, endCol int, typeName string, meta map[string]any, argCount *int) string {
@@ -46,8 +72,7 @@ func (e *NodeEmitter) AddNode(kind NodeKind, name string, startLine, startCol, e
 		ArgCount:   argCount,
 		IsResolved: true,
 	}
-	ApplyParserContextToToNode(&toNode, e.Context)
-	id := toNode.ToNodeID()
+	id := e.ToNodeID(toNode)
 	node := &Node{
 		ID:        id,
 		Kind:      kind,
@@ -154,8 +179,7 @@ func (e *NodeEmitter) AddNodeObj(node *Node) string {
 			ArgCount:   node.ArgCount,
 			IsResolved: true,
 		}
-		ApplyParserContextToToNode(&toNode, e.Context)
-		node.ID = toNode.ToNodeID()
+		node.ID = e.ToNodeID(toNode)
 	}
 	if node.Meta == nil {
 		node.Meta = map[string]any{}

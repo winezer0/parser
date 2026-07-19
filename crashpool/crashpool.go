@@ -34,6 +34,7 @@ type extractRequest struct {
 	RelPath  string
 	Language string
 	Content  []byte
+	Context  *basetypes.ParserContext
 }
 
 // extractResponse 子工作进程向主进程返回的单条任务响应结果

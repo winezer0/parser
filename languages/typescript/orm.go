@@ -1,4 +1,4 @@
-﻿package typescript
+package typescript
 
 import (
 	"regexp"
@@ -28,7 +28,7 @@ func (h *TSHandler) detectTypeScriptORMModel(classNode *sitter.Node, src []byte,
 	if tableName == "" {
 		return
 	}
-	tableID := tsOrmTableNodeID(tableName)
+	tableID := tsOrmTableNodeID(tableName, result.Context)
 	if !tsOrmTableNodeAlreadyEmitted(result, tableID) {
 		node := &basetypes.Node{
 			ID:        tableID,
@@ -160,8 +160,11 @@ func tsDefaultGormTableName(className string) string {
 }
 
 // tsOrmTableNodeID 生成表节点 ID
-func tsOrmTableNodeID(tableName string) string {
-	return basetypes.ToNode{NodeKind: basetypes.KindTable, Name: tableName, PkgName: "orm", IsResolved: true}.ToNodeID()
+func tsOrmTableNodeID(tableName string, pc *basetypes.ParserContext) string {
+	return basetypes.ToNodeIDWithContext(
+		basetypes.ToNode{NodeKind: basetypes.KindTable, Name: tableName, PkgName: "orm", IsResolved: true},
+		pc,
+	)
 }
 
 // tsOrmTableNodeAlreadyEmitted 检查表节点是否已发射

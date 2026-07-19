@@ -48,6 +48,7 @@ func (m *mockExtractor) Extract(filePath string, src []byte, pc *basetypes.Parse
 	if m.panics {
 		panic("mock extractor boom")
 	}
+	result := &basetypes.ExtractionResult{Context: pc}
 	nodes := make([]*basetypes.Node, m.nodes)
 	for i := range nodes {
 		nodes[i] = &basetypes.Node{
@@ -55,8 +56,9 @@ func (m *mockExtractor) Extract(filePath string, src []byte, pc *basetypes.Parse
 			Kind: basetypes.KindFunction,
 			Name: fmt.Sprintf("n%d", i),
 		}
+		result.AddNode(nodes[i])
 	}
-	return &basetypes.ExtractionResult{Nodes: nodes}, nil
+	return result, nil
 }
 
 func mockRegistry() *tsmgr.Registry {
@@ -138,11 +140,40 @@ func TestServeOne_NoExtractor(t *testing.T) {
 	require.Contains(t, resp.Err, "no extractor")
 }
 
+func TestServeOne_PassesParserContext(t *testing.T) {
+	pc := &basetypes.ParserContext{Workspace: &basetypes.WorkspaceContext{
+		RepoPrefix:  "repo-a",
+		WorkspaceID: "ws-1",
+		ProjectID:   "proj-1",
+	}}
+	resp := serveOne(mockRegistry(), extractRequest{Seq: 2, RelPath: "x.mock", Language: "mock", Context: pc})
+	require.Empty(t, resp.Err)
+	require.Len(t, resp.Nodes, 2)
+	require.Equal(t, "repo-a", resp.Nodes[0].RepoPrefix)
+	require.Equal(t, "ws-1", resp.Nodes[0].WorkspaceID)
+	require.Equal(t, "proj-1", resp.Nodes[0].ProjectID)
+}
+
 func TestPool_NormalExtraction(t *testing.T) {
 	p := newTestPool(t, "real", Config{Workers: 2})
-	res := p.Submit("main.go", "go", []byte("package main\n\nfunc Hello() {}\n"))
+	res := p.Submit("main.go", "go", []byte("package main\n\nfunc Hello() {}\n"), nil)
 	require.False(t, res.Bad(), "unexpected failure: %s", res.Err)
 	require.NotEmpty(t, res.Nodes)
+}
+
+func TestPool_SubmitPassesParserContext(t *testing.T) {
+	p := newTestPool(t, "crash", Config{Workers: 1})
+	pc := &basetypes.ParserContext{Workspace: &basetypes.WorkspaceContext{
+		RepoPrefix:  "repo-a",
+		WorkspaceID: "ws-1",
+		ProjectID:   "proj-1",
+	}}
+	res := p.Submit("a.mock", "mock", []byte("x"), pc)
+	require.False(t, res.Bad(), "unexpected failure: %s", res.Err)
+	require.Len(t, res.Nodes, 2)
+	require.Equal(t, "repo-a", res.Nodes[0].RepoPrefix)
+	require.Equal(t, "ws-1", res.Nodes[0].WorkspaceID)
+	require.Equal(t, "proj-1", res.Nodes[0].ProjectID)
 }
 
 // TestPool_CrashIsolation is the headline guarantee: a worker that dies
@@ -151,17 +182,17 @@ func TestPool_NormalExtraction(t *testing.T) {
 func TestPool_CrashIsolation(t *testing.T) {
 	p := newTestPool(t, "crash", Config{Workers: 2})
 
-	ok := p.Submit("a.mock", "mock", []byte("x"))
+	ok := p.Submit("a.mock", "mock", []byte("x"), nil)
 	require.False(t, ok.Bad())
 	require.Len(t, ok.Nodes, 2)
 
-	bad := p.Submit("dir/BOOM.mock", "mock", []byte("x"))
+	bad := p.Submit("dir/BOOM.mock", "mock", []byte("x"), nil)
 	require.True(t, bad.Crashed)
 	require.True(t, bad.Bad())
 	require.Contains(t, bad.Err, "crashed")
 
 	for i := 0; i < 8; i++ {
-		r := p.Submit(fmt.Sprintf("after%d.mock", i), "mock", []byte("x"))
+		r := p.Submit(fmt.Sprintf("after%d.mock", i), "mock", []byte("x"), nil)
 		require.False(t, r.Bad(), "submit %d after crash failed: %s", i, r.Err)
 		require.Len(t, r.Nodes, 2)
 	}
@@ -174,7 +205,7 @@ func TestPool_CrashIsolation(t *testing.T) {
 func TestPool_PanicSurvivesWorker(t *testing.T) {
 	p := newTestPool(t, "crash", Config{Workers: 1})
 
-	bad := p.Submit("p.mp", "mockpanic", []byte("x"))
+	bad := p.Submit("p.mp", "mockpanic", []byte("x"), nil)
 	require.True(t, bad.Panicked)
 	require.False(t, bad.Crashed)
 }

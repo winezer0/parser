@@ -100,7 +100,15 @@ func MakeToNode(lang, name string) basetypes.ToNode {
 // 使用 basetypes.ToNode{...} 直接构造后调用 ToNodeID()。
 // 参数 lang 为语言名，name 为符号名。
 func MakeToNodeID(lang, name string) string {
-	return basetypes.ToNode{NodeKind: basetypes.KindBuiltin, Language: lang, Name: name, IsResolved: true}.ToNodeID()
+	return MakeToNodeIDWithContext(lang, name, nil)
+}
+
+// MakeToNodeIDWithContext 生成带 ParserContext 的内置符号节点 ID。
+func MakeToNodeIDWithContext(lang, name string, pc *basetypes.ParserContext) string {
+	return basetypes.ToNodeIDWithContext(
+		basetypes.ToNode{NodeKind: basetypes.KindBuiltin, Language: lang, Name: name, IsResolved: true},
+		pc,
+	)
 }
 
 // LookupAndMakeToNode 查找内置符号并生成其 ToNode。

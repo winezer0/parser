@@ -222,7 +222,7 @@ func (h *PhpHandler) emitPhpRouteEvent(method, rawPath, callerID string, line in
 		EndLine:   line,
 		Meta:      meta,
 	}
-	node.InitID()
+	em.InitNodeID(node)
 	em.AddNodeObj(node)
 	em.AddEdgeObj(&basetypes.Edge{
 		From: callerID, To: node.ID, Kind: basetypes.EdgeEmits,

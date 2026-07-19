@@ -1,6 +1,9 @@
 package basetypes
 
-import "strings"
+import (
+	"sort"
+	"strings"
+)
 
 var importPathSeparators = []string{"/", ".", "::", "\\"}
 
@@ -61,7 +64,8 @@ func (c *ParserContext) NormalizeImportPath(importPath string) string {
 	if c == nil || c.Module == nil {
 		return importPath
 	}
-	for alias, target := range c.Module.PathAliases {
+	for _, alias := range sortedAliasKeys(c.Module.PathAliases) {
+		target := c.Module.PathAliases[alias]
 		if importPath == alias {
 			return target
 		}
@@ -75,6 +79,20 @@ func (c *ParserContext) NormalizeImportPath(importPath string) string {
 		}
 	}
 	return importPath
+}
+
+func sortedAliasKeys(aliases map[string]string) []string {
+	keys := make([]string, 0, len(aliases))
+	for alias := range aliases {
+		keys = append(keys, alias)
+	}
+	sort.Slice(keys, func(i, j int) bool {
+		if len(keys[i]) == len(keys[j]) {
+			return keys[i] < keys[j]
+		}
+		return len(keys[i]) > len(keys[j])
+	})
+	return keys
 }
 
 // ClassifyImportSource 基于模块提示分类 import 来源。

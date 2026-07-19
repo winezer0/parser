@@ -31,7 +31,7 @@ func (h *GoHandler) emitGoClosureNodes(ownerID string, ownerName string, ownerSt
 			Language: basetypes.LanguageGo,
 			Meta:     map[string]any{basetypes.MetaIsClosure: true},
 		}
-		node.InitID()
+		em.InitNodeID(node)
 		em.AddNodeObj(node)
 		memberOfEdge := &basetypes.Edge{
 			From:       node.ID,
@@ -103,7 +103,7 @@ func (h *GoHandler) emitGoClosureCaptures(closureID string, funcLit *sitter.Node
 		kind := basetypes.KindVariable
 		edge := &basetypes.Edge{
 			From:       closureID,
-			To:         basetypes.ToNode{NodeKind: kind, Name: name, IsResolved: false}.ToNodeID(),
+			To:         em.ToNodeID(basetypes.ToNode{NodeKind: kind, Name: name, IsResolved: false}),
 			Kind:       basetypes.EdgeCaptures,
 			SourceFile: em.FilePath,
 			Line:       int(n.StartPoint().Row) + 1,

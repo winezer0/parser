@@ -64,7 +64,7 @@ func (h *JavaHandler) ProcessPubSub(src []byte, em *basetypes.NodeEmitter, ctx *
 				basetypes.MetaContractID: contractID,
 			},
 		}
-		node.InitID()
+		em.InitNodeID(node)
 		if _, ok := seen[node.ID]; !ok {
 			seen[node.ID] = struct{}{}
 			em.AddNodeObj(node)

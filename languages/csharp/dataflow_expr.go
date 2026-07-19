@@ -40,12 +40,12 @@ func (w *csFlowWalker) exprSources(node *sitter.Node) []string {
 	case "invocation_expression":
 		callee := csCallTarget(node, w.src)
 		if callee.Name != "" {
-			return []string{basetypes.ToNode{NodeKind: basetypes.KindFunction, Name: callee.Name, IsResolved: false}.ToNodeID()}
+			return []string{w.em.ToNodeID(basetypes.ToNode{NodeKind: basetypes.KindFunction, Name: callee.Name, IsResolved: false})}
 		}
 	case "object_creation_expression":
 		typeNode := node.ChildByFieldName("type")
 		if typeNode != nil {
-			return []string{basetypes.ToNode{NodeKind: basetypes.KindType, Name: normalizeCSharpTypeName(typeNode.Content(w.src)), TypeName: normalizeCSharpTypeName(typeNode.Content(w.src)), IsResolved: false}.ToNodeID()}
+			return []string{w.em.ToNodeID(basetypes.ToNode{NodeKind: basetypes.KindType, Name: normalizeCSharpTypeName(typeNode.Content(w.src)), TypeName: normalizeCSharpTypeName(typeNode.Content(w.src)), IsResolved: false})}
 		}
 	case "element_access_expression":
 		expr := node.ChildByFieldName("expression")
@@ -253,7 +253,7 @@ func (w *csFlowWalker) ensureParamNode(paramID, name string, line, col int) {
 }
 
 func (w *csFlowWalker) ensureLocalNode(name string, line, col int) string {
-	id := csLocalNodeID(name, line, w.filePath)
+	id := csLocalNodeID(name, line, w.filePath, w.em.Context)
 	if _, ok := w.emittedLocals[id]; ok {
 		return id
 	}
@@ -285,8 +285,8 @@ func (w *csFlowWalker) emitValueFlow(fromID, toID string, line int) {
 	w.em.AddEdgeObj(edge)
 }
 
-func csLocalNodeID(name string, line int, filePath string) string {
-	return basetypes.ToNode{NodeKind: basetypes.KindLocal, Name: name, StartLine: line, FilePath: filePath, IsResolved: false}.ToNodeID()
+func csLocalNodeID(name string, line int, filePath string, pc *basetypes.ParserContext) string {
+	return basetypes.ToNodeIDWithContext(basetypes.ToNode{NodeKind: basetypes.KindLocal, Name: name, StartLine: line, FilePath: filePath, IsResolved: false}, pc)
 }
 
 func (w *csFlowWalker) handleReturnsToExpr(node *sitter.Node, localID string, line int) {

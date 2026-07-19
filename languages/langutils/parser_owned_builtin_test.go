@@ -168,6 +168,46 @@ func TestMaterializeParserOwnedEndpointsCreatesPythonAnyTypeNode(t *testing.T) {
 	}
 }
 
+func TestMaterializeParserOwnedEndpointsKeepsBarePythonDynamicMethodsUnresolved(t *testing.T) {
+	tests := []struct {
+		name   string
+		method string
+	}{
+		{name: "dict_get_without_receiver_type", method: "get"},
+		{name: "string_strip_without_receiver_type", method: "strip"},
+	}
+
+	for _, tc := range tests {
+		t.Run(tc.name, func(t *testing.T) {
+			result := &basetypes.ExtractionResult{}
+			localID := basetypes.ToNode{
+				NodeKind: basetypes.KindLocal, Name: "value", FilePath: "sample.py",
+				StartLine: 3, Language: basetypes.LanguagePython, IsResolved: true,
+			}.ToNodeID()
+			result.AddNode(&basetypes.Node{
+				ID: localID, Kind: basetypes.KindLocal, Name: "value",
+				FilePath: "sample.py", StartLine: 3, Language: basetypes.LanguagePython,
+			})
+			edge := &basetypes.Edge{
+				From: basetypes.ToNode{
+					NodeKind: basetypes.KindFunction, Name: tc.method,
+					Language: basetypes.LanguagePython, IsResolved: false,
+				}.ToNodeID(),
+				To: localID, Kind: basetypes.EdgeValueFlow, SourceFile: "sample.py", Line: 3,
+			}
+			result.AddEdge(edge)
+
+			em := basetypes.NewNodeEmitter(nil, "sample.py", "sample.py", basetypes.LanguagePython, result)
+			MaterializeParserOwnedEndpoints(&em)
+
+			target := basetypes.ParseToNode(edge.From)
+			if target.IsResolved {
+				t.Fatalf("bare Python method %q should remain unresolved without receiver proof: %s", tc.method, edge.From)
+			}
+		})
+	}
+}
+
 func TestMaterializeParserOwnedEndpointsCreatesGoSlicePseudoTypeNode(t *testing.T) {
 	result := &basetypes.ExtractionResult{}
 	localID := basetypes.ToNode{

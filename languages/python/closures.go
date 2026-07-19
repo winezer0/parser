@@ -24,7 +24,7 @@ func (h *PyHandler) emitPyClosureNodes(ownerID string, body *sitter.Node, src []
 			Language:  basetypes.LanguagePython,
 			Meta:      map[string]any{basetypes.MetaIsClosure: true},
 		}
-		node.InitID()
+		result.InitNodeID(node)
 		closureID := node.ID
 		result.AddNode(node)
 		edge := &basetypes.Edge{

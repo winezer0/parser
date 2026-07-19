@@ -54,7 +54,7 @@ func (h *KtHandler) emitKotlinClosureNodes(ownerID string, root *sitter.Node, sr
 				Language:  basetypes.LanguageKotlin,
 				Meta:      map[string]any{basetypes.MetaIsClosure: true},
 			}
-			closureNode.InitID()
+			result.InitNodeID(closureNode)
 			closureID := closureNode.ID
 			result.AddNode(closureNode)
 			edge := &basetypes.Edge{
@@ -119,7 +119,7 @@ func (h *KtHandler) emitKotlinClosureCaptures(closureID string, lambda *sitter.N
 			seen[name] = true
 			edge := &basetypes.Edge{
 				From:       closureID,
-				To:         basetypes.ToNode{NodeKind: basetypes.KindFunction, Name: name, IsResolved: false}.ToNodeID(),
+				To:         result.ToNodeID(basetypes.ToNode{NodeKind: basetypes.KindFunction, Name: name, IsResolved: false}),
 				Kind:       basetypes.EdgeCaptures,
 				SourceFile: filePath,
 				Line:       int(node.StartPoint().Row) + 1,

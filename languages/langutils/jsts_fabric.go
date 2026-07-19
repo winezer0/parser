@@ -35,7 +35,7 @@ func EmitFabricComponentNodes(src []byte, filePath, language, fileID string, res
 	if len(events) > 0 {
 		node.Meta[basetypes.MetaFabricEvents] = events
 	}
-	node.InitID()
+	result.InitNodeID(node)
 	result.AddNode(node)
 	edge := &basetypes.Edge{
 		From: fileID, To: node.ID, Kind: basetypes.EdgeDefines, SourceFile: filePath, Line: line,

@@ -300,7 +300,7 @@ func (h *JavaHandler) emitJavaFabricManagers(em *basetypes.NodeEmitter, src []by
 }
 
 func (h *JavaHandler) emitJavaFabricManager(em *basetypes.NodeEmitter, fm javaFabricManager) {
-	id := basetypes.ToNode{
+	id := em.ToNodeID(basetypes.ToNode{
 		FilePath:   em.FilePath,
 		Name:       "fabric:" + fm.component,
 		NodeKind:   basetypes.KindType,
@@ -308,7 +308,7 @@ func (h *JavaHandler) emitJavaFabricManager(em *basetypes.NodeEmitter, fm javaFa
 		StartCol:   0,
 		PkgName:    em.PkgName,
 		IsResolved: true,
-	}.ToNodeID()
+	})
 	if !em.TryAddID(id) {
 		return
 	}

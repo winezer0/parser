@@ -21,7 +21,7 @@ func (h *RustHandler) ProcessConfigKeys(src []byte, em *basetypes.NodeEmitter, c
 		if callerID == "" {
 			continue
 		}
-		keyID := basetypes.ToNode{NodeKind: basetypes.KindConfigKey, Ecosys: "env", Name: key, IsResolved: true}.ToNodeID()
+		keyID := em.ToNodeID(basetypes.ToNode{NodeKind: basetypes.KindConfigKey, Ecosys: "env", Name: key, IsResolved: true})
 		if _, ok := seen[keyID]; ok {
 			continue
 		}

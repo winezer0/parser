@@ -105,7 +105,7 @@ func (h *GoHandler) emitGoConfigKeys(events []goConfigEvent, callerLookup func(l
 		if callerID == "" {
 			continue
 		}
-		keyID := goConfigNodeID(e.source, e.key)
+		keyID := goConfigNodeID(e.source, e.key, em.Context)
 		if _, ok := seen[keyID]; !ok {
 			seen[keyID] = struct{}{}
 			contractID := basetypes.BuildContractID("env", e.op, e.key)
@@ -134,11 +134,14 @@ func (h *GoHandler) emitGoConfigKeys(events []goConfigEvent, callerLookup func(l
 }
 
 // goConfigNodeID 返回配置键节点的规范 ID
-func goConfigNodeID(source, key string) string {
+func goConfigNodeID(source, key string, pc *basetypes.ParserContext) string {
 	if source == "" {
 		source = "internal"
 	}
-	return basetypes.ToNode{NodeKind: basetypes.KindConfigKey, Ecosys: source, Name: key, IsResolved: true}.ToNodeID()
+	return basetypes.ToNodeIDWithContext(
+		basetypes.ToNode{NodeKind: basetypes.KindConfigKey, Ecosys: source, Name: key, IsResolved: true},
+		pc,
+	)
 }
 
 // ProcessConfigKeys 配置键引用检测

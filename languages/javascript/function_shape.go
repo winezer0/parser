@@ -38,7 +38,7 @@ func (h *JSHandler) emitJSFunctionShapeSubGraph(ownerID string, declNode *sitter
 		if startLine == 0 {
 			startLine = declLine
 		}
-		paramID := jsParamNodeID(name, pos, filePath, startLine)
+		paramID := jsParamNodeID(name, pos, filePath, startLine, result.Context)
 		node := &basetypes.Node{
 			ID:        paramID,
 			Kind:      basetypes.KindParam,
@@ -71,7 +71,7 @@ func (h *JSHandler) emitJSFunctionShapeSubGraph(ownerID string, declNode *sitter
 		}
 		edgeTypedAs := &basetypes.Edge{
 			From:       paramID,
-			To:         basetypes.ToNode{NodeKind: basetypes.KindFunction, Name: typeName, IsResolved: false}.ToNodeID(),
+			To:         result.ToNodeID(basetypes.ToNode{NodeKind: basetypes.KindFunction, Name: typeName, IsResolved: false}),
 			Kind:       basetypes.EdgeTypedAs,
 			SourceFile: filePath,
 			Line:       startLine,
@@ -88,7 +88,7 @@ func (h *JSHandler) emitJSFunctionShapeSubGraph(ownerID string, declNode *sitter
 	}
 	edge := &basetypes.Edge{
 		From:       ownerID,
-		To:         basetypes.ToNode{NodeKind: basetypes.KindFunction, Name: retType, IsResolved: false}.ToNodeID(),
+		To:         result.ToNodeID(basetypes.ToNode{NodeKind: basetypes.KindFunction, Name: retType, IsResolved: false}),
 		Kind:       basetypes.EdgeReturns,
 		SourceFile: filePath,
 		Line:       declLine,

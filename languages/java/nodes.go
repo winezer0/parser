@@ -59,7 +59,7 @@ func (h *JavaHandler) emitClassMethod(m prequery.QueryResult, em *basetypes.Node
 	if tp := m.Captures["method.type_params"]; tp != nil {
 		langutils.EmitGenericParams(id, tp.Node, src, em, startLine1, "type_parameter")
 	}
-	classID := basetypes.ToNode{
+	classID := em.ToNodeID(basetypes.ToNode{
 		FilePath:   em.FilePath,
 		Name:       className,
 		NodeKind:   basetypes.KindType,
@@ -69,7 +69,7 @@ func (h *JavaHandler) emitClassMethod(m prequery.QueryResult, em *basetypes.Node
 		TypeName:   "",
 		ArgCount:   nil,
 		IsResolved: true,
-	}.ToNodeID()
+	})
 	em.AddMemberOfEdge(id, classID, startLine1)
 	if def.Node != nil && javaMethodHasAnnotation(def.Node, src, "Bean") {
 		if rt, ok := meta[basetypes.MetaReturnType].(string); ok && rt != "" {
@@ -113,7 +113,7 @@ func (h *JavaHandler) emitInterfaceMethod(m prequery.QueryResult, em *basetypes.
 	if tp := m.Captures["method.type_params"]; tp != nil {
 		langutils.EmitGenericParams(id, tp.Node, src, em, startLine1, "type_parameter")
 	}
-	ifaceID := basetypes.ToNode{
+	ifaceID := em.ToNodeID(basetypes.ToNode{
 		FilePath:   em.FilePath,
 		Name:       ifaceName,
 		NodeKind:   basetypes.KindInterface,
@@ -123,7 +123,7 @@ func (h *JavaHandler) emitInterfaceMethod(m prequery.QueryResult, em *basetypes.
 		TypeName:   "",
 		ArgCount:   nil,
 		IsResolved: true,
-	}.ToNodeID()
+	})
 	em.AddMemberOfEdge(id, ifaceID, startLine1)
 	h.emitJavaAnnotationEdges(javaCollectAnnotations(def.Node, src), id, em.FilePath, em.Result, annotationSeen)
 	h.emitJavaThrowsEdges(def.Node, src, id, em.FilePath, startLine1, em.Result)
@@ -153,7 +153,7 @@ func (h *JavaHandler) emitConstructor(m prequery.QueryResult, em *basetypes.Node
 	}
 	var typeID string
 	if classNode != nil {
-		typeID = basetypes.ToNode{
+		typeID = em.ToNodeID(basetypes.ToNode{
 			FilePath:   em.FilePath,
 			Name:       className,
 			NodeKind:   basetypes.KindType,
@@ -163,7 +163,7 @@ func (h *JavaHandler) emitConstructor(m prequery.QueryResult, em *basetypes.Node
 			TypeName:   "",
 			ArgCount:   nil,
 			IsResolved: true,
-		}.ToNodeID()
+		})
 	}
 	if typeID != "" {
 		em.AddMemberOfEdge(id, typeID, def.StartLine+1)
@@ -201,7 +201,7 @@ func (h *JavaHandler) emitEnumMember(m prequery.QueryResult, em *basetypes.NodeE
 	if enumName == "" {
 		return
 	}
-	enumID := basetypes.ToNode{
+	enumID := em.ToNodeID(basetypes.ToNode{
 		FilePath:   em.FilePath,
 		Name:       enumName,
 		NodeKind:   basetypes.KindType,
@@ -211,7 +211,7 @@ func (h *JavaHandler) emitEnumMember(m prequery.QueryResult, em *basetypes.NodeE
 		TypeName:   "",
 		ArgCount:   nil,
 		IsResolved: true,
-	}.ToNodeID()
+	})
 	meta := map[string]any{basetypes.MetaReceiver: enumName}
 	id := em.AddNode(basetypes.KindEnumMember, name, def.StartLine+1, def.StartCol, def.EndLine+1, def.EndCol, enumName, meta, nil)
 	em.AddMemberOfEdge(id, enumID, def.StartLine+1)
@@ -255,7 +255,7 @@ func (h *JavaHandler) emitField(m prequery.QueryResult, em *basetypes.NodeEmitte
 	}
 	var typeID string
 	if classNode != nil {
-		typeID = basetypes.ToNode{
+		typeID = em.ToNodeID(basetypes.ToNode{
 			FilePath:   em.FilePath,
 			Name:       className,
 			NodeKind:   basetypes.KindType,
@@ -265,7 +265,7 @@ func (h *JavaHandler) emitField(m prequery.QueryResult, em *basetypes.NodeEmitte
 			TypeName:   "",
 			ArgCount:   nil,
 			IsResolved: true,
-		}.ToNodeID()
+		})
 	}
 	if typeID != "" {
 		em.AddMemberOfEdge(id, typeID, def.StartLine+1)

@@ -54,8 +54,7 @@ func (m *parserOwnedNodeMaterializer) knownStdSymbolNodeID(sym knownStdSymbol) s
 		Language:   sym.Lang,
 		IsResolved: true,
 	}
-	basetypes.ApplyParserContextToToNode(&toNode, m.em.Context)
-	id := toNode.ToNodeID()
+	id := m.em.ToNodeID(toNode)
 	if !m.seen[id] {
 		m.addStdSymbolNode(id, sym)
 	}

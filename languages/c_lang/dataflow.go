@@ -151,7 +151,7 @@ func (w *cFlowWalker) seedCParams(fn *sitter.Node) {
 		}
 		// 未找到 P0 创建的节点，则在此创建（兜底）
 		if paramID == "" {
-			paramID = basetypes.ToNode{NodeKind: basetypes.KindParam, Name: name, PosIndex: 0, FilePath: w.filePath, StartLine: int(p.StartPoint().Row) + 1, IsResolved: false}.ToNodeID()
+			paramID = w.em.ToNodeID(basetypes.ToNode{NodeKind: basetypes.KindParam, Name: name, PosIndex: 0, FilePath: w.filePath, StartLine: int(p.StartPoint().Row) + 1, IsResolved: false})
 			startLine := int(p.StartPoint().Row) + 1
 			node := &basetypes.Node{
 				ID: paramID, Kind: basetypes.KindParam, Name: name,
@@ -170,7 +170,7 @@ func (w *cFlowWalker) seedCParams(fn *sitter.Node) {
 				if typeName != "" {
 					typeAsEdge := &basetypes.Edge{
 						From:       paramID,
-						To:         basetypes.ToNode{NodeKind: basetypes.KindFunction, Name: typeName, IsResolved: false}.ToNodeID(),
+						To:         w.em.ToNodeID(basetypes.ToNode{NodeKind: basetypes.KindFunction, Name: typeName, IsResolved: false}),
 						Kind:       basetypes.EdgeTypedAs,
 						SourceFile: w.filePath,
 						Line:       startLine,

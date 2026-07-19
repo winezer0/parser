@@ -24,7 +24,7 @@ func (h *CHandler) cEmitFieldReads(filePath string, result *basetypes.Extraction
 			edge.To = resolvedID
 		} else {
 			toNode := basetypes.ToNode{Name: receiverType + "." + expr.name, Language: "c", NodeKind: basetypes.KindField, IsResolved: false}
-			edge.To = toNode.ToNodeID()
+			edge.To = result.ToNodeID(toNode)
 		}
 		if receiverType != "" {
 			edge.Meta = map[string]any{basetypes.MetaReceiverType: receiverType}

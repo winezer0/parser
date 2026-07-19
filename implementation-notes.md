@@ -6,8 +6,8 @@
 
 ## 迁移记录 #001：文件节点统一使用 canonical Node ID
 
-**决策日期**：2026-07-18  
-**状态**：已实施，待测试验证  
+**决策日期**：2026-07-18
+**状态**：已实施，待测试验证
 **影响模块**：`pipeline/handler.go`、`forest/extractor.go`、`direct/mybatis/extractor.go`
 
 ### 背景
@@ -37,8 +37,8 @@
 
 ## 迁移记录 #002：文件节点 ID 生成前写入 PkgName，Go import source 明确分层
 
-**决策日期**：2026-07-18  
-**状态**：已实施，待测试验证  
+**决策日期**：2026-07-18
+**状态**：已实施，待测试验证
 **影响模块**：`pipeline/handler.go`、`languages/golang/imports.go`、`langmeta/stdlib`
 
 ### 背景
@@ -63,8 +63,8 @@ Go import source 旧逻辑把首段不含点号的路径都归为 `SourceStd`，
 
 ## 迁移记录 #003：Java Spring route 仅补同文件 handler 关联边
 
-**决策日期**：2026-07-18  
-**状态**：已实施，待测试验证  
+**决策日期**：2026-07-18
+**状态**：已实施，待测试验证
 **影响模块**：`languages/java/java_routes.go`
 
 ### 背景
@@ -93,8 +93,8 @@ Java Spring `@GetMapping("/")` 会生成 `KindEvent` 路由节点，但该节点
 
 ## 迁移记录 #004：当前文件 param/local 绑定统一解析为 NODE
 
-**决策日期**：2026-07-18  
-**状态**：已实施，待测试验证  
+**决策日期**：2026-07-18
+**状态**：已实施，待测试验证
 **影响模块**：`languages/langutils/local_bindings.go`、`pipeline/handler.go`
 
 ### 背景
@@ -126,8 +126,8 @@ Java Spring `@GetMapping("/")` 会生成 `KindEvent` 路由节点，但该节点
 
 ## 迁移记录 #005：Go 参数节点使用 identifier 真实列号
 
-**决策日期**：2026-07-18  
-**状态**：已实施并通过测试  
+**决策日期**：2026-07-18
+**状态**：已实施并通过测试
 **影响模块**：`languages/golang/function_shape.go`、`languages/golang/dataflow.go`、`languages/golang/handler.go`
 
 ### 背景
@@ -153,8 +153,8 @@ Go 参数节点原先使用函数声明行号创建，并未写入参数 identif
 
 ## 迁移记录 #006：非统一边端点统一迁移为 ToNode ID
 
-**决策日期**：2026-07-18  
-**状态**：已实施并通过测试  
+**决策日期**：2026-07-18
+**状态**：已实施并通过测试
 **影响模块**：`languages/golang/handler.go`、`languages/php/extractor.go`、`sql/sql_extract.go`、`basetypes/const_node_kind.go`
 
 ### 背景
@@ -422,8 +422,8 @@ Go 参数节点原先使用函数声明行号创建，并未写入参数 identif
 
 ## 2026-07-19 ParserContext result-level fallback
 
-- Added ExtractionResult.Context and made ExtractionResult.AddNode/AddEdge apply ParserContext as a central fallback for direct esult.AddNode/AddEdge parser paths.
-- Added asetypes.ContextExtractor as an optional interface for extractors that accept ParserContext without changing the existing Extractor contract.
+- Added ExtractionResult.Context and made ExtractionResult.AddNode/AddEdge apply ParserContext as a central fallback for direct result.AddNode/AddEdge parser paths.
+- Added basetypes.ContextExtractor as an optional interface for extractors that accept ParserContext without changing the existing Extractor contract.
 - Implemented context-aware entry points for forest and direct MyBatis extractors. NewNodeEmitter now inherits context from ExtractionResult when present.
 - Boundary remains conservative: result-level fallback fills node fields and node/edge Meta, but does not parse or rewrite existing Edge.From/To strings or recalculate pre-existing node IDs.
 
@@ -433,3 +433,70 @@ Go 参数节点原先使用函数声明行号创建，并未写入参数 identif
 - Safety boundary: resolved Edge.To, non-canonical edge targets, and Edge.From remain unchanged to avoid disconnecting existing node IDs.
 - This improves direct AddEdgeObj / ExtractionResult.AddEdge paths without adding cross-file resolution.
 - Verification: go test ./basetypes -count=1, go test ./basetypes ./pipeline ./forest ./direct/mybatis ./languages/langutils -count=1, go test ./testdata-parser -count=1 -timeout 15m, go test ./..., and python script\analyze_unrs.py passed. UNRS baseline unchanged: edges=2271, UNRS To=348, UNRS From=53.
+
+## 2026-07-19 Extractor ParserContext interface convergence
+
+- Unified parser extractor calls on Extract(filePath, src, pc) and removed the transitional ContextExtractor / ExtractWithContext path from active code.
+- Wired codeindex/indexer3.extractFile to build and pass ParserContext from the current repository root, repo prefix, workspace ID, language, and detected project marker.
+- Fixed slim forest registration smoke test to call the new Extract signature and restricted full forest registration tests to non-slim builds.
+- Crash-isolation parsing still relies on indexer-side ApplyIdentityScope after receiving child-process results.
+- Verification: go test -tags slim ./tsmgr, parser go test ./..., and codeindex go test ./... passed.
+
+## 2026-07-19 Crashpool ParserContext propagation
+
+- Crashpool requests now carry ParserContext and worker-side extraction calls use Extract(filePath, src, pc).
+- Indexer3 builds ParserContext once per file and passes the same instance through crashpool or direct extraction; returned results keep Context for later parser-owned additions.
+- Added pre-AddBatch scope validation to catch nodes, edge meta, and canonical unresolved edge targets missing repo/workspace/project context before graph write.
+- Replaced the remaining Java direct edge slice append with NodeEmitter.AddEdge so parser-added post edges remain context-aware.
+- Tightened Edge.From handling for direct MyBatis defines edges and PHP Symfony route event edges so generated edges point at scoped file/node IDs rather than raw file paths.
+
+
+
+## 2026-07-19 ParserContext ID helper and emitter convergence
+
+- Added context-aware ID helpers on NodeEmitter and ExtractionResult so parser-owned manual Node/ToNode construction can apply ParserContext before ID generation.
+- Migrated import emitters and common synthetic/function-shape/closure/framework node paths away from bare InitID/ToNodeID where ParserContext is available.
+- Kept resolved Edge.To rewrite disabled; parser still enriches only safe unresolved targets and does not perform cross-file binding.
+- Made import alias normalization deterministic by matching the longest PathAliases key first.
+- Verification: parser go test ./... -count=1 passed; codeindex go test ./... -count=1 passed.
+
+
+## 2026-07-19 ParserContext dataflow/function-shape ID convergence
+
+- Added basetypes.ToNodeIDWithContext and ExtractionResult.ToNodeID to make context-aware ToNode ID generation reusable outside NodeEmitter-only paths.
+- Migrated dataflow and function_shape ToNodeID call sites to use NodeEmitter/ExtractionResult context-aware helpers where IDs can become Edge.From, resolved Edge.To, parameter IDs, local IDs, or type-shape endpoints.
+- Updated TypeScript/JavaScript dataflow utility ID helpers to receive ParserContext explicitly from walker/result callers.
+- Strengthened codeindex pre-AddBatch scope validation to reject canonical Node.ID values that do not carry expected repo/workspace/project scope even when node fields/meta are already scoped.
+- Verification: parser go test ./... -count=1 passed; codeindex go test ./... -count=1 passed.
+
+## 2026-07-19 ParserContext raw ToNodeID production convergence
+
+- Migrated parser/languages production call sites that generated node IDs or edge endpoints via raw ToNodeID() to NodeEmitter.ToNodeID, ExtractionResult.ToNodeID, or ToNodeIDWithContext.
+- Covered route, pubsub, websocket, config, ORM, DI, Temporal, closure capture, generic parameter, structural member, and langutils parser-owned materialization paths.
+- Kept basetypes raw ToNodeID() usages as the central encoding implementation boundary; public compatibility helpers now delegate to context-aware variants where possible.
+- Boundary unchanged: parser only scopes IDs with ParserContext and does not perform cross-file resolution or resolved Edge.To rewriting.
+- Verification: parser go test ./... -count=1 passed; codeindex go test ./... -count=1 passed.
+
+## 2026-07-19 ParserContext synthetic ID regression assertions
+
+- Added end-to-end ParserContext scope assertions for Go synthetic nodes/edges: config keys, feature flags, observability events, string events, and GORM table nodes.
+- Added TypeScript synthetic scope assertions for Express route, pubsub topic, and environment config key paths.
+- Added JavaScript Express route synthetic scope assertion, including the generated defines edge target.
+- Added direct MyBatis extractor scope assertion for statement nodes and statement define edge targets.
+- Did not add repository source-scan tests because the project test rules prefer hardcoded test data over filesystem-dependent unit tests.
+- Verification: parser go test ./... -count=1 passed; codeindex go test ./... -count=1 passed.
+
+## 2026-07-19 TOFIXLIST and UNRS baseline refresh
+
+- Recreated `script/analyze_unrs.py` as the repeatable baseline tool for generated `testdata-parser-results` JSON.
+- Refreshed `TOFIXLIST.md` to match the current ParserContext architecture: unified `Extract(filePath, src, pc)` is complete, `ContextExtractor` is no longer an active plan item, and P0 is now invariant maintenance.
+- Current generated baseline remains: files=80, nodes=1175, edges=2271, UNRS To=348, UNRS From=53, empty-kind endpoints=0, non-unified endpoints=0, nested UNRS=0, duplicate stable edge groups=0.
+- Next implementation priority is deterministic same-file UNRS reduction, starting with `UNRS From` (`returns_to`, `value_flow`, `arg_of`) and adding language-specific semantic assertions before each change.
+- Verification: go test ./testdata-parser -count=1 -timeout 15m passed; parser go test ./... -count=1 passed with 2105 passed tests / 59 packages; python script/analyze_unrs.py passed.
+
+## 2026-07-19 UNRS From candidate audit
+
+- Extended `script/analyze_unrs.py` to report same-file real-node candidates for unresolved `From` endpoints.
+- Current result: `UNRS From same-file real node candidates=0`; only 2 same-file name matches exist and both are Kotlin import nodes, so parser must not rewrite them as local definitions.
+- Decision: the existing 53 `UNRS From` endpoints are resolver-owned under the current parser evidence. Further reduction requires new language-specific local evidence, not generic name matching.
+- Added a hardcoded langutils regression test that keeps bare Python `get` / `strip` unresolved without receiver proof, preventing unsafe generic builtin materialization.

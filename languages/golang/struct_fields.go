@@ -205,7 +205,7 @@ func (h *GoHandler) emitGoFieldNode(decl, anchor *sitter.Node, fieldName, fieldT
 		FilePath: em.FilePath, StartLine: startLine, EndLine: endLine,
 		Language: basetypes.LanguageGo, Meta: meta,
 	}
-	node.InitID()
+	em.InitNodeID(node)
 	node.UpdateQualName(fieldName, basetypes.KindField)
 	em.AddNodeObj(node)
 	definesEdge := &basetypes.Edge{

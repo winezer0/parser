@@ -32,7 +32,7 @@ func (h *JavaHandler) ProcessConfigKeys(src []byte, em *basetypes.NodeEmitter, c
 				basetypes.MetaContractID: contractID,
 			},
 		}
-		node.InitID()
+		em.InitNodeID(node)
 		if _, ok := seen[node.ID]; ok {
 			continue
 		}

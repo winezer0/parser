@@ -65,7 +65,7 @@ func (h *GoHandler) emitImport(m prequery.QueryResult, em *basetypes.NodeEmitter
 		PkgName:   em.PkgName,
 		Meta:      importMeta,
 	}
-	node.InitID()
+	em.InitNodeID(node)
 	em.AddNodeObj(node)
 	edge := &basetypes.Edge{
 		From: em.FileID, To: node.ID,
@@ -74,6 +74,7 @@ func (h *GoHandler) emitImport(m prequery.QueryResult, em *basetypes.NodeEmitter
 	em.AddEdgeObj(edge)
 	importToNode := basetypes.ToNode{NodeKind: basetypes.KindImport, PkgName: importPath, Name: "", ImportType: basetypes.ImportTypePackage, Alias: rawAlias, IsResolved: true}
 	importToNode.PkgName = importPath
+	basetypes.ApplyParserContextToToNode(&importToNode, em.Context)
 	importEdge := basetypes.MakeEdge(em.FileID, importToNode, basetypes.EdgeImports, em.FilePath, line)
 	importEdge.Source = importSource
 	importEdge.Alias = rawAlias

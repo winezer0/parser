@@ -125,7 +125,7 @@ func (h *PyHandler) detectPyPubsubCall(
 			basetypes.MetaMethod:    methodName,
 		},
 	}
-	node.InitID()
+	result.InitNodeID(node)
 	result.AddNode(node)
 	edgeKind := basetypes.EdgeEmits
 	if info.role == "subscribe" {

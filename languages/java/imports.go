@@ -16,7 +16,7 @@ func (h *JavaHandler) emitImport(m prequery.QueryResult, em *basetypes.NodeEmitt
 	line := pathCap.StartLine + 1
 	importSource := javaImportSource(pathCap.Text)
 	importPath, importSource = em.ApplyImportContext(importPath, importSource)
-	importID := basetypes.ToNode{
+	importID := em.ToNodeID(basetypes.ToNode{
 		FilePath:   em.FilePath,
 		Name:       importPath,
 		NodeKind:   basetypes.KindImport,
@@ -26,7 +26,7 @@ func (h *JavaHandler) emitImport(m prequery.QueryResult, em *basetypes.NodeEmitt
 		TypeName:   "",
 		ArgCount:   nil,
 		IsResolved: true,
-	}.ToNodeID()
+	})
 
 	node := &basetypes.Node{
 		ID: importID, Kind: basetypes.KindImport, Name: importPath,
@@ -41,6 +41,7 @@ func (h *JavaHandler) emitImport(m prequery.QueryResult, em *basetypes.NodeEmitt
 
 	toNode := basetypes.ToNode{NodeKind: basetypes.KindImport, PkgName: importPath, Name: "", ImportType: basetypes.ImportTypePackage, IsResolved: true}
 	toNode.PkgName = importPath
+	basetypes.ApplyParserContextToToNode(&toNode, em.Context)
 	edgeImport := basetypes.MakeEdge(em.FileID, toNode, basetypes.EdgeImports, em.FilePath, line)
 	edgeImport.Source = importSource
 	em.AddEdgeObj(edgeImport)

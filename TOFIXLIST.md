@@ -1,8 +1,8 @@
 # Parser TOFIXLIST
 
 > Updated: 2026-07-19
-> Source: `go test ./...` and `python script/analyze_unrs.py` under `parser/`.
-> Latest full verification: `go test ./...` passed, 2077 passed / 59 packages.
+> Source: `go test ./testdata-parser -count=1 -timeout 15m`, `go test ./... -count=1`, and `python script/analyze_unrs.py` under `parser/`.
+> Latest verification: `go test ./testdata-parser` passed; `go test ./...` passed with 2105 passed tests / 59 packages.
 
 ## Current baseline
 
@@ -11,14 +11,17 @@
 | Files | 80 | Files parsed by testdata-parser |
 | Nodes | 1175 | Total parser nodes |
 | Edges | 2271 | Total parser edges |
-| `UNRS To` | 348 | Mostly cross-file, imports, dynamic dispatch, or unresolved workspace symbols that parser should not force-resolve in single-file phase |
-| `UNRS From` | 53 | Concentrated in `returns_to`, `value_flow`, `arg_of`; only deterministic same-file sources should be further reduced in parser |
-| Empty-kind endpoints | 0 | Both `UNRS::[]` and `NODE::[]` are rejected by global regression assertions |
-| Non-unified endpoints | 0 | Endpoints use `NODE::` or `UNRS::` prefixes |
+| `UNRS To` | 348 | Mostly cross-file, imports, dynamic dispatch, or unresolved workspace symbols that parser must not force-resolve in single-file phase |
+| `UNRS From` | 53 | Concentrated in `returns_to`, `value_flow`, `arg_of`; parser may reduce only deterministic same-file sources |
+| Empty-kind endpoints | 0 | Both `UNRS::[]` and `NODE::[]` stay forbidden |
+| Non-unified endpoints | 0 | Edge endpoints use `NODE::` or `UNRS::` prefixes |
 | Nested `UNRS` | 0 | Covered by global regression assertions |
-| Duplicate edge groups | 0 | Common dedup is enabled; signature ignores `Origin/Tier` and keeps highest-confidence provenance |
-| import edge missing `Source` | 0 | import source is unified on `basetypes.Source*` |
+| Duplicate edge groups | 0 | Stable signature includes `from/to/kind/source_file/line/source/alias/arg_count/meta` and ignores provenance upgrades |
+| import edge missing `Source` | 0 | Import Source uses `basetypes.Source*` |
 | resolver-marked edges | 398 | Remaining cross-file/dynamic/import unresolved endpoints are marked `resolver_scope=codeindex` |
+| `UNRS From` same-file real node candidates | 0 | Current baseline has no safe same-file function/method/type node candidate for `From` replacement |
+| `UNRS From` import-only name matches | 2 | Kotlin constructor names match import nodes only; keep resolver-owned |
+| legacy `MetaVia` writes | 0 | Via semantics are held by `Edge.Via`; `MetaVia` remains removed |
 
 ### Current import Source distribution
 
@@ -26,7 +29,7 @@
 | :--- | ---: | :--- |
 | `local` | 61 | Relative/local include/local module detected by parser |
 | `std` | 40 | Standard library or language builtin library |
-| `import` | 23 | Parser lacks workspace/module context; left for codeindex/resolver |
+| `import` | 23 | Parser lacks enough workspace/module evidence; leave to resolver |
 | `dep` | 12 | Third-party dependency detected by parser |
 
 ### Current UNRS distribution
@@ -35,33 +38,33 @@
 
 | Kind | Count | Notes |
 | :--- | ---: | :--- |
-| `function` | 137 | Mostly cross-file calls, callback candidates, and call-return flows; mainly resolver-owned |
-| `method` | 130 | Method calls and dynamic dispatch; parser must avoid false local resolution |
-| `type` | 69 | Builtin/std/type-expression items are materialized where deterministic; remaining items are workspace/cross-file/generic types |
+| `function` | 137 | Mostly cross-file calls, callback candidates, and call-return flows |
+| `method` | 130 | Method calls and dynamic dispatch; parser must avoid false local binding |
+| `type` | 69 | Builtin/std deterministic types are materialized; remaining are workspace/generic/custom types |
 | `import` | 58 | Import path to workspace package/file is resolver-owned |
-| `interface` | 3 | Cross-file/implementation relation, resolver-owned |
+| `interface` | 3 | Cross-file/implementation relation |
 | `field` | 3 | External/runtime receiver properties |
-| `event` | 1 | Needs framework/event semantic confirmation |
+| `event` | 1 | Framework/event semantic confirmation needed |
 
 #### `UNRS To` by edge kind
 
 | Edge Kind | Count | Priority |
 | :--- | ---: | :--- |
-| `calls` | 112 | Medium: cross-file/dynamic mostly; parser only resolves unique same-file and std/builtin targets |
-| `arg_of` | 80 | Medium: empty-kind callable placeholders are fixed; remaining items are cross-file/dynamic call arguments |
-| `imports` | 58 | Low: resolver global import resolution |
-| `extends` | 18 | Low/Medium: workspace type hierarchy belongs to resolver unless same-file deterministic |
-| `reads` | 16 | Medium: remaining receiver field/typeEnv local resolution |
-| `typed_as` | 15 | Medium: remaining workspace/generic/custom type resolution |
-| `composes` | 13 | Low/Medium: type composition/embedding often needs cross-file type lookup |
-| `returns` | 11 | Medium: remaining workspace/generic/custom return type resolution |
-| Other | 25 | Analyze per edge kind |
+| `calls` | 112 | P1: only unique same-file and parser-owned std/builtin targets |
+| `arg_of` | 80 | P1: same-file call-result/function-value arguments only |
+| `imports` | 58 | Resolver: global import/package binding |
+| `extends` | 18 | Resolver unless same-file deterministic |
+| `reads` | 16 | P1: receiver field/typeEnv local evidence only |
+| `typed_as` | 15 | P1/P2: same-file or builtin/std type evidence only |
+| `composes` | 13 | Resolver unless same-file type embedding is explicit |
+| `returns` | 11 | P1: same-file or builtin/std return type evidence only |
+| Other | 25 | Analyze per edge kind before changing |
 
 #### `UNRS From` by edge kind
 
 | Edge Kind | Count | Notes |
 | :--- | ---: | :--- |
-| `returns_to` | 31 | Mostly cross-file/dynamic call-return targets; parser should only bind same-file deterministic calls |
+| `returns_to` | 31 | Mostly cross-file/dynamic call-return targets; bind only same-file deterministic calls |
 | `value_flow` | 14 | Remaining call/method/field value sources need language-specific checks |
 | `arg_of` | 8 | Remaining call-result/function-value arguments are mostly resolver-owned |
 
@@ -70,233 +73,190 @@
 | File | UNRS endpoints | Focus |
 | :--- | ---: | :--- |
 | `tsfulldemo.ts` | 51 | TypeScript dynamic calls/callbacks/import semantics |
-| `gofulldemo/framework.go` | 41 | Go framework callback/route handler semantics |
-| `kotlin/FuncCall.kt` | 17 | Kotlin cross-file constructors/method dispatch |
-| `go/main.go` | 16 | Go callback/import/call |
+| `framework.go` | 41 | Go framework callback/route handler semantics |
+| `FuncCall.kt` | 17 | Kotlin cross-file constructors/method dispatch |
+| `main.go` | 16 | Go callback/import/call |
 | `pyfulldemo.py` | 16 | Python return/arg/dataflow and exception semantics |
-| `kotlin/main.kt` | 14 | Kotlin dataflow/calls |
-| `typescript/func_call.ts` | 12 | TypeScript cross-file imports and dispatch |
-| `c_lang/main.c` | 9 | C call-result `arg_of` |
-| `javascript/func_call.js` | 9 | JavaScript dynamic receiver calls |
-| `php/FuncCall.php` | 9 | PHP dynamic calls |
+| `main.kt` | 14 | Kotlin dataflow/calls |
+| `func_call.ts` | 12 | TypeScript cross-file imports and dispatch |
+| `cmd_exec\\interface_impl.h` | 9 | C/C++ header declarations and includes |
+| `main.c` | 9 | C call-result `arg_of` |
+| `func_call.js` | 9 | JavaScript dynamic receiver calls |
+| `FuncCall.php` | 9 | PHP dynamic calls |
 
-## P0: planned next
+## P0: invariants and completed architecture
 
-### 1. ParserContext / ModuleContext input boundary
+### 1. ParserContext / ModuleContext boundary is now completed
 
-- Status: context propagation implemented; keep expanding only within parser boundary.
-- Goal: give parser a typed, read-only workspace/module context input instead of passing module hints through `HandlerCtx.extras`.
-- Recommended structs:
+Implemented and should be kept stable:
 
-```go
-type ParserContext struct {
-    Workspace *WorkspaceContext
-    Module    *ModuleContext
-}
+- `basetypes.ParserContext`, `WorkspaceContext`, `ModuleContext`.
+- Unified extractor interface: `Extract(filePath string, src []byte, pc *ParserContext)`; nil context preserves compatibility.
+- `NodeEmitter.Context` and `ExtractionResult.Context` fallback.
+- `ApplyParserContextToNode`, `ApplyParserContextToToNode`, `ApplyParserContextToEdge`.
+- Context propagation through parser/direct/forest/crashpool/indexer paths.
+- Parser-owned manual node/edge additions use context-aware helpers.
+- Import path alias normalization and import `Edge.Source` classification.
+- Node and generated ToNode IDs carry repo/workspace/project scope when `ParserContext` exists.
+- Pre-AddBatch validation catches unscoped parser output before graph writes.
+- Synthetic ParserContext regression assertions exist for Go, TypeScript, JavaScript, and direct MyBatis paths.
 
-type WorkspaceContext struct {
-    Root        string
-    RepoPrefix  string
-    WorkspaceID string
-    ProjectID   string
-}
+Boundary:
 
-type ModuleContext struct {
-    Root          string
-    Language      string
-    ModuleName    string
-    Dependencies  map[string]string
-    WorkspacePkgs map[string]bool
-    PathAliases   map[string]string
-}
-```
-
-- Implemented integration:
-  - Added `basetypes.ParserContext`, `WorkspaceContext`, and `ModuleContext`.
-  - Added `Context *ParserContext` to `NodeEmitter`.
-  - Added `ExtractPipeline.RunWithContext(filePath string, src []byte, pc *basetypes.ParserContext)`.
-  - Kept `ExtractPipeline.Run(filePath string, src []byte)` as compatibility wrapper.
-  - Added `NodeEmitter.ApplyImportContext(importPath, source)` so import emitters can apply path aliases and explicit workspace/dependency source hints.
-  - Connected import context in C, C++, C#, Go, Java, JavaScript, Kotlin, PHP, Python, Rust, and TypeScript import emitters.
-  - Added separator-equivalent matching for `/`, `.`, `::`, and `\` paths, covering Java dotted imports, Rust paths, and PHP namespaces.
-  - Added ParserContext import-source e2e assertions for Go, Java, Python, TypeScript, Rust, and PHP.
-  - Added `WorkspaceContext.RepoPrefix`.
-  - Added `ApplyParserContextToNode`, `ApplyParserContextToToNode`, and `ApplyParserContextToEdge`.
-  - `RunWithContext` now applies context before file node ID generation.
-  - `NodeEmitter` now applies context to emitted nodes, generated `ToNode` endpoint IDs, and edge metadata.
-  - `langutils` parser-owned materializers now apply context before generating IDs and storing directly added nodes/edges.
-  - Added `ExtractionResult.Context` as a result-level fallback so direct `result.AddNode/AddEdge` paths fill context fields/meta.
-  - Added optional `basetypes.ContextExtractor` interface and implemented it for pipeline, forest, and direct MyBatis extractors.
-- Parser-owned uses:
-  - import `Edge.Source` classification,
-  - import node `Meta[basetypes.MetaSource]`,
-  - path alias normalization,
-  - explicit workspace/dependency hints,
-  - node `RepoPrefix` / `WorkspaceID` / `ProjectID` fields,
-  - generated endpoint IDs for parser-emitted unresolved targets when context exists,
-  - module/workspace descriptive metadata on nodes and edges,
-  - resolver-scope marking when parser can classify responsibility.
-- Explicit non-goals:
-  - no cross-file call/type/member binding,
-  - no method dispatch resolution,
-  - no replacement for codeindex/resolver.
+- ParserContext enriches parser-owned IDs and metadata only.
+- Parser must not do cross-file call/type/member binding.
+- Parser must not rewrite already-resolved `Edge.To` into another resolved node.
+- Resolver/codeindex owns cross-file imports, dynamic dispatch, inheritance implementation, DI/framework runtime binding.
 
 ### 2. P0 invariant regression must stay green
 
 - No nested `UNRS`.
-- Unified endpoint prefix: every edge endpoint starts with `NODE::` or `UNRS::`.
 - No empty-kind endpoint: reject both `UNRS::[]` and `NODE::[]`.
+- Every edge endpoint starts with `NODE::` or `UNRS::`.
 - Current-file `param/local` endpoints resolve to real nodes when deterministic.
-- Import `Edge.Source` is always set with `basetypes.Source*`.
+- Import edges always set `Edge.Source` with `basetypes.Source*`.
 - Import node source mirrors to `Meta[basetypes.MetaSource]` when an import node is emitted.
 - `MetaIsExternal` remains compatibility metadata only.
 - `Edge.Origin` remains parse provenance/confidence only.
-- Via semantics use only `Edge.Via` with `basetypes.Via*`; legacy `MetaVia` key has been removed.
+- Via semantics use only `Edge.Via` with `basetypes.Via*`; do not reintroduce `MetaVia`.
+- Raw `.ToNodeID()` production calls outside `basetypes` remain prohibited; use context-aware helpers.
 
-## P1: next optimization work
+## P1: next implementation list
 
-### 1. Further reduce deterministic `UNRS From`
+### 1. Reduce deterministic same-file `UNRS From`
 
-- Current: 53.
-- Priority edge kinds:
-  - `returns_to`: 31
-  - `value_flow`: 14
-  - `arg_of`: 8
-- First target files:
-  - `gofulldemo/framework.go`
-  - `pyfulldemo.py`
-  - `c_lang/main.c`
-  - `rust/main.rs`
-- Boundary:
-  - Fix only same-file AST-proven local/param/constant/call-result sources.
-  - Keep cross-file/dynamic/framework dispatch as resolver-owned.
-- Assertions:
-  - no local/param source remains unresolved when a matching current-file node exists;
-  - literal sources emit or reuse real `KindConstant` nodes;
-  - unresolved call-result/function-value arguments have explicit kind and resolver scope.
+Current target: 53 remaining `UNRS From` endpoints.
 
-### 2. New structural scan: remaining long functions
+Current scan result:
 
-Latest scan status:
+- Same-file real node candidates: 0.
+- Same-file import-only name matches: 2, both remain resolver-owned.
+- Therefore do not blindly reduce the current baseline by name matching.
 
-- Production Go files over 400 lines: 0.
-- Production functions over 100 lines: 17.
-- Previously listed long functions are done:
-  - `languages/golang/query_walk.go: walkGoQuery`
-  - `languages/java/handler.go: ExtractNodes`
-  - `languages/typescript/handler.go: ExtractNodes`
-  - `languages/rust/handler.go: ExtractNodes`
-  - `languages/python/imports_relative.go: emitImportFromRelative`
+Priority:
+
+1. `returns_to` 31
+2. `value_flow` 14
+3. `arg_of` 8
+
+Rules:
+
+- Fix only same-file AST-proven local/param/constant/call-result sources.
+- If matching current-file node is unique, emit/use its resolved `NODE::` ID.
+- If evidence is ambiguous, cross-file, dynamic, framework-driven, or typeEnv-dependent, keep `UNRS` and mark resolver scope.
+- Add language-specific semantic assertions before each reduction.
+
+First files to inspect:
+
+- `framework.go`
+- `pyfulldemo.py`
+- `main.c`
+- `main.rs`
+- `FuncCall.kt`
+
+### 2. Reduce deterministic same-file `UNRS To`
+
+Parser-owned candidates:
+
+- unique same-file emitted functions/types/constants,
+- route handlers where callback symbol is same-file and unambiguous,
+- receiver fields/value references proven by local typeEnv,
+- stdlib/builtin symbols that should be materialized by parser-owned scope.
+
+Resolver-owned and should remain unresolved:
+
+- cross-file calls/import package targets,
+- method dispatch/interface dispatch,
+- inheritance across files,
+- DI/container/framework runtime binding,
+- dynamic language property access without local proof.
+
+### 3. Expand semantic assertions
+
+Priority languages: Java, Python, Kotlin, PHP, C#, Rust.
+
+Minimum per language:
+
+- key node IDs and context scope,
+- complete edge structures, not only counts,
+- import `Source`,
+- builtin/std type materialization,
+- no empty-kind `UNRS`,
+- resolver-scope marking for cross-file/dynamic leftovers.
+
+### 4. Structural cleanup in parser hot paths
+
+Production Go files over 400 lines: 0.
+Production functions over 100 lines: 17.
 
 #### P1-A: parser language handlers and semantic emitters
 
-These are parser hot paths and should be split first with semantic-no-op regression.
-
-| File / Function | Lines | Current issue | Direction |
-| :--- | ---: | :--- | :--- |
-| `languages/golang/query_walk.go: emitGoSelectorCall` | 147 | Temporal/SQL/config/observability/pubsub/route detection mixed in one call emitter | split into `go_selector_call_temporal.go` and framework detector append helpers |
-| `languages/golang/call_edges.go: emitGoCallEdgeWithTempAdvanced` | 122 | call edge emission and Temporal metadata construction mixed | split metadata construction from edge creation |
-| `languages/javascript/handler.go: ExtractNodes` | 120 | large capture switch | apply same orchestration + capture handler pattern used for Java/TS/Rust |
-| `languages/golang/nodes.go: emitMethod` | 109 | method node, receiver, params, type-env, edges in one function | split receiver/shape/meta/edge helpers |
-| `languages/php/symfony.go: emitSymfonyDoctrineEntities` | 110 | entity scan and node/edge emission mixed | split class scan, ORM metadata, relation emission |
-| `languages/php/symfony.go: emitSymfonyRoutes` | 108 | route detection and event emission mixed | split route extraction from event edge emission |
-| `languages/golang/struct_fields.go: emitGoStructFields` | 106 | struct field scan, metadata, edges, typed_as in one function | split field parse and field edge emission |
-| `languages/kotlin/handler.go: ExtractNodes` | 102 | capture switch barely exceeds limit | split property/call/read-write handlers |
+| File / Function | Lines | Direction |
+| :--- | ---: | :--- |
+| `languages/golang/query_walk.go: emitGoSelectorCall` | 147 | split framework detector append helpers |
+| `languages/golang/call_edges.go: emitGoCallEdgeWithTempAdvanced` | 122 | split metadata construction from edge creation |
+| `languages/javascript/handler.go: ExtractNodes` | 120 | apply capture handler pattern used by Java/TS/Rust |
+| `languages/golang/nodes.go: emitMethod` | 109 | split receiver/shape/meta/edge helpers |
+| `languages/php/symfony.go: emitSymfonyDoctrineEntities` | 110 | split class scan, ORM metadata, relation emission |
+| `languages/php/symfony.go: emitSymfonyRoutes` | 108 | split route extraction from event edge emission |
+| `languages/golang/struct_fields.go: emitGoStructFields` | 106 | split field parse and field edge emission |
+| `languages/kotlin/handler.go: ExtractNodes` | 102 | split property/call/read-write handlers |
 
 #### P1-B: shared expression/doc utilities
 
-These functions affect multiple languages; split only after targeted package tests are present/green.
-
-| File / Function | Lines | Current issue | Direction |
-| :--- | ---: | :--- | :--- |
-| `languages/langutils/return_usage.go: kindSet` | 200 | large return-usage spec construction | split by language/spec family or move literal sets to package-level vars |
-| `languages/langutils/doc.go: ExtractDocAbove` | 162 | multi-language doc parsing in one function | split language-specific doc scanners |
-| `languages/rust/dataflow_expr.go: exprSources` | 125 | expression pattern dispatch in one function | split literal/call/member/index/macro source helpers |
-| `languages/csharp/dataflow_expr.go: exprSources` | 106 | expression pattern dispatch in one function | split invocation/member/object creation helpers |
-| `languages/golang/dataflow_expr.go: exprSources` | 105 | expression pattern dispatch in one function | split selector/call/literal/composite helpers |
-
-#### P2: non-hot-path or data/table-heavy long functions
-
-These are lower priority because they are outside the main parser language hot path or mostly data/table construction.
-
-| File / Function | Lines | Reason for P2 |
+| File / Function | Lines | Direction |
 | :--- | ---: | :--- |
-| `cmd/crashpool/main.go: main` | 150 | command/tool entrypoint, not parser extraction core |
+| `languages/langutils/return_usage.go: kindSet` | 200 | split by language/spec family or package-level literal tables |
+| `languages/langutils/doc.go: ExtractDocAbove` | 162 | split language-specific doc scanners |
+| `languages/rust/dataflow_expr.go: exprSources` | 125 | split literal/call/member/index/macro source helpers |
+| `languages/csharp/dataflow_expr.go: exprSources` | 106 | split invocation/member/object creation helpers |
+| `languages/golang/dataflow_expr.go: exprSources` | 105 | split selector/call/literal/composite helpers |
+
+## P2: deferred boundary/schema work
+
+### 1. Non-hot-path long functions
+
+| File / Function | Lines | Reason |
+| :--- | ---: | :--- |
+| `cmd/crashpool/main.go: main` | 150 | command entrypoint, not extraction core |
 | `direct/mybatis/extractor.go: Extract` | 147 | direct extractor path; split when MyBatis work resumes |
 | `forest/classify.go: containsAnyWord` | 147 | classifier helper; likely keyword table refactor |
-| `langmeta/builtin/data_ruby.go: init` | 104 | builtin data registration; table/data split only |
+| `langmeta/builtin/data_ruby.go: init` | 104 | builtin data registration/table split only |
 
-### 3. Expand language-specific semantic assertions
+### 2. UID/RID schema migration
 
-- Priority languages: Java, Python, Kotlin, PHP, C#, Rust.
-- Minimum per language:
-  - key nodes,
-  - complete edge structures,
-  - import `Source`,
-  - builtin/std type materialization,
-  - no empty-kind `UNRS`,
-  - resolver-scope marking.
-- Keep assertions semantic and concrete; avoid only checking counts.
+Status: deferred; ADR exists in `UID_RID_ADR 设计.md`.
 
-### 4. Constant governance follow-up
+Current meaning:
+
+- `ID`: current readable state ID; may change from `UNRS` to `NODE` after resolver.
+- `RID`: raw parser-captured reference identity; immutable.
+- `UID`: real node unique identity; filled when resolver binds endpoint to a real node.
+
+Do not add `Edge.FromRID/ToRID/FromUID/ToUID` or `Node.UID` until resolver/materializer/database migration is designed together.
+
+### 3. Constant governance maintenance
 
 - Keep `basetypes` as the single source of truth for node kind, edge kind, source, via, visibility, dispatch, resolver scope, and meta keys.
-- Continue replacing hardcoded meta/source/via strings across `mg code sec` when found.
-- Do not reintroduce legacy meta keys that have been replaced by typed edge fields.
-
-## P2: resolver/schema boundary work
-
-### 1. Remaining parser-owned optimization after structural split
-
-- Re-run the long-function scan after each structural task.
-- Keep all split work semantic-no-op unless the task explicitly targets UNRS reduction.
-- Add focused tests before touching shared utilities such as `langutils` or dataflow expression walkers.
-
-### 2. Remaining `UNRS To`
-
-- Current: 348.
-- Parser may still optimize:
-  - unique current-file emitted symbols,
-  - route handlers,
-  - local/param references,
-  - receiver fields/value references that AST can prove,
-  - stdlib/builtin symbol materialization.
-- Leave to codeindex/resolver:
-  - cross-file calls,
-  - method dispatch,
-  - interface/inheritance implementation,
-  - import path to workspace package/file,
-  - dynamic runtime binding,
-  - framework container injection.
-
-### 3. UID/RID schema migration
-
-- Status: ADR exists as `UID_RID_ADR.md`; no struct fields should be added until schema/lifecycle is approved.
-- Current meaning:
-  - `ID`: current readable state ID, may change from `UNRS` to `NODE` after resolver.
-  - `RID`: raw parser-captured reference identity, immutable.
-  - `UID`: real node unique identity, filled when resolver binds an endpoint to a real node.
-- Proposed endpoint fields remain deferred:
-  - `Edge.FromRID / Edge.ToRID`
-  - `Edge.FromUID / Edge.ToUID`
-  - optional `Node.UID`
-- Risk: adding fields before resolver/materializer/database migration creates a second inconsistent ID system.
+- Continue replacing hardcoded meta/source/via strings when touching nearby code.
+- Do not reintroduce legacy meta keys replaced by typed fields.
 
 ## Recommended execution order
 
-1. Keep P0 ParserContext/import Source/global endpoint invariants always on.
-2. Continue P1-A structural splits in parser language hot paths.
-3. Reduce `UNRS From` only for deterministic same-file evidence.
-4. Add focused semantic assertions before shared utility/dataflow walker changes.
-5. Continue constant governance when touching nearby code.
-6. Defer UID/RID fields until schema migration is decided.
+1. Keep P0 invariant checks green.
+2. Add semantic assertions for the language/file being changed.
+3. Reduce deterministic same-file `UNRS From` first.
+4. Reduce deterministic same-file `UNRS To` only when proof is local and unique.
+5. Run structural splits as semantic-no-op changes.
+6. Defer UID/RID schema fields until resolver/database migration is approved.
 
 ## Common verification commands
 
 ```powershell
 $env:GOCACHE = Join-Path (Get-Location) ".gocache"
+cd parser
 go test ./testdata-parser -v -count=1 -timeout 15m
-go test ./...
+go test ./... -count=1
 python ./script/analyze_unrs.py
 git diff --check
 ```

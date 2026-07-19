@@ -133,7 +133,7 @@ func (h *JavaHandler) emitJavaORMEdges(classNode *sitter.Node, src []byte, class
 					basetypes.MetaSource:  "java-orm",
 				},
 			}
-			node.InitID()
+			result.InitNodeID(node)
 			e.To = node.ID
 			result.AddNode(node)
 		}

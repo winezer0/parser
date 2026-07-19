@@ -99,7 +99,7 @@ func emitRustRouteEvent(path, method, contractID, callerID string, line int, fra
 			basetypes.MetaContractID: contractID,
 		},
 	}
-	routeNode.InitID()
+	result.InitNodeID(routeNode)
 	result.AddNode(routeNode)
 	result.AddEdge(&basetypes.Edge{
 		From: callerID, To: routeNode.ID, Kind: basetypes.EdgeEmits,

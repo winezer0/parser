@@ -138,7 +138,7 @@ func (h *GoHandler) emitGoStringEvents(events []goStringEvent, callerLookup func
 		if callerID == "" {
 			continue
 		}
-		strID := goStringNodeID(e.context, e.value)
+		strID := goStringNodeID(e.context, e.value, em.Context)
 		if _, ok := seen[strID]; !ok {
 			seen[strID] = struct{}{}
 			n := &basetypes.Node{
@@ -158,10 +158,16 @@ func (h *GoHandler) emitGoStringEvents(events []goStringEvent, callerLookup func
 }
 
 // goStringNodeID 返回字符串节点的规范 ID
-func goStringNodeID(ctx goStringContext, value string) string {
+func goStringNodeID(ctx goStringContext, value string, pc *basetypes.ParserContext) string {
 	if len(value) > 200 {
 		h := sha1.Sum([]byte(value))
-		return basetypes.ToNode{NodeKind: basetypes.KindString, Language: string(ctx), Name: "sha1:" + hex.EncodeToString(h[:])[:16], IsResolved: true}.ToNodeID()
+		return basetypes.ToNodeIDWithContext(
+			basetypes.ToNode{NodeKind: basetypes.KindString, Language: string(ctx), Name: "sha1:" + hex.EncodeToString(h[:])[:16], IsResolved: true},
+			pc,
+		)
 	}
-	return basetypes.ToNode{NodeKind: basetypes.KindString, Language: string(ctx), Name: value, IsResolved: true}.ToNodeID()
+	return basetypes.ToNodeIDWithContext(
+		basetypes.ToNode{NodeKind: basetypes.KindString, Language: string(ctx), Name: value, IsResolved: true},
+		pc,
+	)
 }

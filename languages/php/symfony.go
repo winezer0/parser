@@ -78,7 +78,8 @@ func (h *PhpHandler) emitSymfonyRoutes(src []byte, filePath string, em *basetype
 			EndLine:   line,
 			Meta:      meta,
 		}
-		node.InitID()
+		basetypes.ApplyParserContextToNode(node, em.Context)
+		em.InitNodeID(node)
 		var exists bool
 		for _, existing := range em.Result.Nodes {
 			if existing.ID == node.ID {
@@ -89,7 +90,7 @@ func (h *PhpHandler) emitSymfonyRoutes(src []byte, filePath string, em *basetype
 		if !exists {
 			em.AddNodeObj(node)
 			edge := &basetypes.Edge{
-				From:       filePath,
+				From:       em.FileID,
 				To:         node.ID,
 				Kind:       basetypes.EdgeDefines,
 				SourceFile: filePath,
@@ -170,7 +171,7 @@ func (h *PhpHandler) emitSymfonyDoctrineEntities(root *sitter.Node, src []byte, 
 				}
 			}
 		}
-		tableID := basetypes.ToNode{NodeKind: basetypes.KindTable, Name: tableName, PkgName: "orm", IsResolved: true}.ToNodeID()
+		tableID := em.ToNodeID(basetypes.ToNode{NodeKind: basetypes.KindTable, Name: tableName, PkgName: "orm", IsResolved: true})
 		var tableExists bool
 		for _, existing := range em.Result.Nodes {
 			if existing.ID == tableID {
@@ -195,7 +196,7 @@ func (h *PhpHandler) emitSymfonyDoctrineEntities(root *sitter.Node, src []byte, 
 			}
 			em.AddNodeObj(node)
 		}
-		classID := basetypes.ToNode{
+		classID := em.ToNodeID(basetypes.ToNode{
 			FilePath:   filePath,
 			Name:       className,
 			NodeKind:   basetypes.KindType,
@@ -205,7 +206,7 @@ func (h *PhpHandler) emitSymfonyDoctrineEntities(root *sitter.Node, src []byte, 
 			TypeName:   "",
 			ArgCount:   nil,
 			IsResolved: true,
-		}.ToNodeID()
+		})
 		line := int(n.StartPoint().Row) + 1
 		edge := &basetypes.Edge{
 			From:       classID,

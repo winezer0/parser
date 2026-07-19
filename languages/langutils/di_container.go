@@ -268,7 +268,7 @@ func emitDIProvides(result *basetypes.ExtractionResult, fileID, filePath string,
 	ifaceShort := DIContainerShortName(ifaceFQCN)
 	edge := &basetypes.Edge{
 		From:       fileID,
-		To:         basetypes.ToNode{NodeKind: basetypes.KindFunction, Name: implShort, IsResolved: false}.ToNodeID(),
+		To:         result.ToNodeID(basetypes.ToNode{NodeKind: basetypes.KindFunction, Name: implShort, IsResolved: false}),
 		Kind:       basetypes.EdgeProvides,
 		SourceFile: filePath,
 		Line:       line,

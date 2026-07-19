@@ -1,4 +1,4 @@
-﻿package javascript
+package javascript
 
 import (
 	"strings"
@@ -122,7 +122,7 @@ func (h *JSHandler) emitAnonymousArrow(m prequery.QueryResult, em *basetypes.Nod
 	if def == nil {
 		return
 	}
-	id := basetypes.ToNode{
+	id := em.ToNodeID(basetypes.ToNode{
 		FilePath:   em.FilePath,
 		Name:       "<anonymous>",
 		NodeKind:   basetypes.KindFunction,
@@ -132,7 +132,7 @@ func (h *JSHandler) emitAnonymousArrow(m prequery.QueryResult, em *basetypes.Nod
 		TypeName:   "",
 		ArgCount:   nil,
 		IsResolved: true,
-	}.ToNodeID()
+	})
 	if !em.TryAddID(id) {
 		return
 	}

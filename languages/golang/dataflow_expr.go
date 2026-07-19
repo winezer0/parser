@@ -12,7 +12,7 @@ func (w *goFlowWalker) handleCall(n *sitter.Node, lhsLocals []string) {
 		return
 	}
 	calleeToNode := w.calleeRef(n)
-	calleeText := calleeToNode.ToNodeID()
+	calleeText := w.em.ToNodeID(calleeToNode)
 	args := w.callArguments(n)
 	line := int(n.StartPoint().Row) + 1
 
@@ -183,9 +183,9 @@ func (w *goFlowWalker) exprSources(n *sitter.Node) []string {
 			return out
 		}
 		if _, ok := w.topLevelFuncs[name]; ok {
-			return []string{basetypes.ToNode{NodeKind: basetypes.KindFunction, Name: name, Language: basetypes.LanguageGo, IsResolved: false}.ToNodeID()}
+			return []string{w.em.ToNodeID(basetypes.ToNode{NodeKind: basetypes.KindFunction, Name: name, Language: basetypes.LanguageGo, IsResolved: false})}
 		}
-		return []string{basetypes.ToNode{NodeKind: basetypes.KindFunction, Name: name, Language: basetypes.LanguageGo, IsResolved: false}.ToNodeID()}
+		return []string{w.em.ToNodeID(basetypes.ToNode{NodeKind: basetypes.KindFunction, Name: name, Language: basetypes.LanguageGo, IsResolved: false})}
 	case "selector_expression":
 		field := n.ChildByFieldName("field")
 		if field == nil {
@@ -198,13 +198,13 @@ func (w *goFlowWalker) exprSources(n *sitter.Node) []string {
 		operand := n.ChildByFieldName("operand")
 		if operand != nil && operand.Type() == "identifier" {
 			if importPath := w.importPathFor(operand.Content(w.src)); importPath != "" {
-				return []string{basetypes.ToNode{NodeKind: basetypes.KindFunction, Name: fieldName, PkgName: importPath, QualName: "extern", IsResolved: false}.ToNodeID()}
+				return []string{w.em.ToNodeID(basetypes.ToNode{NodeKind: basetypes.KindFunction, Name: fieldName, PkgName: importPath, QualName: "extern", IsResolved: false})}
 			}
 		}
-		return []string{basetypes.ToNode{NodeKind: basetypes.KindFunction, Name: fieldName, QualName: "*", IsResolved: false}.ToNodeID()}
+		return []string{w.em.ToNodeID(basetypes.ToNode{NodeKind: basetypes.KindFunction, Name: fieldName, QualName: "*", IsResolved: false})}
 	case "call_expression":
 		ref := w.calleeRef(n)
-		refText := ref.ToNodeID()
+		refText := w.em.ToNodeID(ref)
 		if refText == "" {
 			return nil
 		}

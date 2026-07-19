@@ -9,7 +9,7 @@ import (
 func (h *CppHandler) emitClass(m prequery.QueryResult, em *basetypes.NodeEmitter, src []byte) {
 	className := m.Captures["class.name"].Text
 	def := m.Captures["class.def"]
-	classID := basetypes.ToNode{
+	classID := em.ToNodeID(basetypes.ToNode{
 		FilePath:   em.FilePath,
 		Name:       className,
 		NodeKind:   basetypes.KindType,
@@ -17,7 +17,7 @@ func (h *CppHandler) emitClass(m prequery.QueryResult, em *basetypes.NodeEmitter
 		StartCol:   def.StartCol,
 		PkgName:    em.PkgName,
 		IsResolved: true,
-	}.ToNodeID()
+	})
 	if em.Seen[classID] {
 		return
 	}
@@ -75,7 +75,7 @@ func (h *CppHandler) addMethodFromNode(funcNode *sitter.Node, src []byte, filePa
 	}
 	startLine := int(funcNode.StartPoint().Row) + 1
 	endLine := int(funcNode.EndPoint().Row) + 1
-	id := basetypes.ToNode{
+	id := result.ToNodeID(basetypes.ToNode{
 		FilePath:   filePath,
 		Name:       methodName,
 		NodeKind:   basetypes.KindMethod,
@@ -83,7 +83,7 @@ func (h *CppHandler) addMethodFromNode(funcNode *sitter.Node, src []byte, filePa
 		StartCol:   int(funcNode.StartPoint().Column),
 		TypeName:   className,
 		IsResolved: true,
-	}.ToNodeID()
+	})
 	if seen[id] {
 		return
 	}
@@ -121,7 +121,7 @@ func (h *CppHandler) emitClassMethod(m prequery.QueryResult, em *basetypes.NodeE
 	if className == "" {
 		return
 	}
-	id := basetypes.ToNode{
+	id := em.ToNodeID(basetypes.ToNode{
 		FilePath:   em.FilePath,
 		Name:       name,
 		NodeKind:   basetypes.KindMethod,
@@ -130,7 +130,7 @@ func (h *CppHandler) emitClassMethod(m prequery.QueryResult, em *basetypes.NodeE
 		PkgName:    em.PkgName,
 		TypeName:   className,
 		IsResolved: true,
-	}.ToNodeID()
+	})
 	if em.Seen[id] {
 		return
 	}
@@ -145,7 +145,7 @@ func (h *CppHandler) emitClassMethod(m prequery.QueryResult, em *basetypes.NodeE
 		StartCol: def.StartCol, EndCol: def.EndCol,
 	}
 	em.AddNodeObj(node)
-	typeID := basetypes.ToNode{
+	typeID := em.ToNodeID(basetypes.ToNode{
 		FilePath:   em.FilePath,
 		Name:       className,
 		NodeKind:   basetypes.KindType,
@@ -153,7 +153,7 @@ func (h *CppHandler) emitClassMethod(m prequery.QueryResult, em *basetypes.NodeE
 		StartCol:   def.StartCol,
 		PkgName:    em.PkgName,
 		IsResolved: true,
-	}.ToNodeID()
+	})
 	edge := &basetypes.Edge{
 		From: ns, To: typeID, Kind: basetypes.EdgeMemberOf, SourceFile: em.FilePath, Line: def.StartLine + 1,
 	}
@@ -182,7 +182,7 @@ func (h *CppHandler) extractCppInheritance(classNode *sitter.Node, src []byte, f
 						continue
 					}
 					edge := &basetypes.Edge{
-						From: classID, To: basetypes.ToNode{NodeKind: basetypes.KindFunction, Name: parentName, IsResolved: false}.ToNodeID(),
+						From: classID, To: result.ToNodeID(basetypes.ToNode{NodeKind: basetypes.KindFunction, Name: parentName, IsResolved: false}),
 						Kind: basetypes.EdgeExtends, SourceFile: filePath, Line: int(classNode.StartPoint().Row) + 1,
 					}
 					result.AddEdge(edge)

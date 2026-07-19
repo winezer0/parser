@@ -151,7 +151,7 @@ func Handler(ld *lduser.LDClient) bool {
 }
 
 func TestGoFlags_FlagNodeID(t *testing.T) {
-	result := goFlagNodeID("launchdarkly", "new-dashboard")
+	result := goFlagNodeID("launchdarkly", "new-dashboard", nil)
 	expected := basetypes.ToNode{NodeKind: basetypes.KindFlag, Language: "launchdarkly", Name: "new-dashboard", IsResolved: true}.ToNodeID()
 	if result != expected {
 		t.Errorf("goFlagNodeID('launchdarkly', 'new-dashboard') = %q, want %q", result, expected)

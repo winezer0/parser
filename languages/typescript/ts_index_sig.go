@@ -24,7 +24,7 @@ func (h *TSHandler) emitClassIndexSignature(m prequery.QueryResult, em *basetype
 		meta[basetypes.MetaFieldType] = normalizeTypeName(typeText)
 	}
 	id := em.AddNode(basetypes.KindField, name, def.StartLine+1, def.StartCol, def.EndLine+1, def.EndCol, className, meta, nil)
-	typeID := basetypes.ToNode{
+	typeID := em.ToNodeID(basetypes.ToNode{
 		FilePath:   em.FilePath,
 		Name:       className,
 		NodeKind:   basetypes.KindType,
@@ -32,7 +32,7 @@ func (h *TSHandler) emitClassIndexSignature(m prequery.QueryResult, em *basetype
 		StartCol:   0,
 		PkgName:    em.PkgName,
 		IsResolved: true,
-	}.ToNodeID()
+	})
 	toNode := basetypes.ToNode{ID: typeID, IsResolved: true}
 	em.AddEdgeObj(basetypes.MakeEdge(id, toNode, basetypes.EdgeMemberOf, em.FilePath, def.StartLine+1))
 }

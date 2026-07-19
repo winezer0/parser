@@ -48,7 +48,7 @@ func (h *JSHandler) emitFieldDefinition(node *sitter.Node, src []byte, filePath 
 		Language:  basetypes.LanguageJavaScript,
 		Meta:      map[string]any{basetypes.MetaReceiver: className},
 	}
-	fieldNode.InitID()
+	result.InitNodeID(fieldNode)
 	fieldNode.UpdateQualName(name, basetypes.KindField)
 	result.AddNode(fieldNode)
 

@@ -378,7 +378,7 @@ func (h *JavaHandler) emitAnonymousClass(m prequery.QueryResult, em *basetypes.N
 	}
 	line := def.StartLine + 1
 	name := fmt.Sprintf("%s$anon@%d", baseType, line)
-	id := basetypes.ToNode{
+	idNode := basetypes.ToNode{
 		FilePath:   em.FilePath,
 		Name:       name,
 		NodeKind:   basetypes.KindType,
@@ -388,13 +388,12 @@ func (h *JavaHandler) emitAnonymousClass(m prequery.QueryResult, em *basetypes.N
 		TypeName:   "",
 		ArgCount:   nil,
 		IsResolved: true,
-	}.ToNodeID()
+	}
+	id := em.ToNodeID(idNode)
 	if em.Seen[id] {
 		return
 	}
 	em.Seen[id] = true
-	em.AddNodeAndDefines(basetypes.KindType, name, line, def.StartCol, def.EndLine+1, def.EndCol, "", map[string]any{basetypes.MetaAnonymous: true, basetypes.MetaScopeParent: baseType}, nil)
-	em.Result.Edges = append(em.Result.Edges,
-		&basetypes.Edge{From: id, To: basetypes.ToNode{NodeKind: basetypes.KindFunction, Name: baseType, IsResolved: false}.ToNodeID(), Kind: basetypes.EdgeExtends, SourceFile: em.FilePath, Line: line, Origin: basetypes.OriginASTInferred},
-	)
+	id = em.AddNodeAndDefines(basetypes.KindType, name, line, def.StartCol, def.EndLine+1, def.EndCol, "", map[string]any{basetypes.MetaAnonymous: true, basetypes.MetaScopeParent: baseType}, nil)
+	em.AddEdge(id, basetypes.ToNode{NodeKind: basetypes.KindFunction, Name: baseType, IsResolved: false}, basetypes.EdgeExtends, line)
 }

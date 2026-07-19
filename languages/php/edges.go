@@ -1,4 +1,4 @@
-﻿package php
+package php
 
 import (
 	"strings"
@@ -108,7 +108,7 @@ func (h *PhpHandler) extractMethod(node *sitter.Node, src []byte, em *basetypes.
 		Language:  basetypes.LanguagePHP,
 		Meta:      map[string]any{basetypes.MetaReceiver: ownerName},
 	}
-	methodNode.InitID()
+	em.InitNodeID(methodNode)
 	if !em.TryAddID(methodNode.ID) {
 		return
 	}
@@ -141,7 +141,7 @@ func (h *PhpHandler) extractProperty(node *sitter.Node, src []byte, em *basetype
 		}
 		name := nameNode.Content(src)
 		line := int(pe.StartPoint().Row) + 1
-		id := basetypes.ToNode{
+		id := em.ToNodeID(basetypes.ToNode{
 			FilePath:   em.FilePath,
 			Name:       name,
 			NodeKind:   basetypes.KindField,
@@ -151,7 +151,7 @@ func (h *PhpHandler) extractProperty(node *sitter.Node, src []byte, em *basetype
 			TypeName:   ownerName,
 			ArgCount:   nil,
 			IsResolved: true,
-		}.ToNodeID()
+		})
 		if !em.TryAddID(id) {
 			continue
 		}

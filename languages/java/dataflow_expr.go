@@ -39,12 +39,12 @@ func (w *javaFlowWalker) javaExprSources(expr *sitter.Node) []string {
 		case "method_invocation":
 			name := javaCallMethodName(n, w.src)
 			if name != "" {
-				out = append(out, basetypes.ToNode{NodeKind: basetypes.KindFunction, Name: name, IsResolved: false}.ToNodeID())
+				out = append(out, w.em.ToNodeID(basetypes.ToNode{NodeKind: basetypes.KindFunction, Name: name, IsResolved: false}))
 			}
 		case "object_creation_expression":
 			typeName := inferTypeFromJavaNewExpr(n, w.src)
 			if typeName != "" {
-				out = append(out, basetypes.ToNode{NodeKind: basetypes.KindType, Name: typeName, TypeName: typeName, IsResolved: false}.ToNodeID())
+				out = append(out, w.em.ToNodeID(basetypes.ToNode{NodeKind: basetypes.KindType, Name: typeName, TypeName: typeName, IsResolved: false}))
 			}
 		case "string_literal":
 			out = append(out, basetypes.LiteralToNodeID(javaStringLiteralText(n, w.src), basetypes.LanguageJava))
@@ -152,7 +152,7 @@ func javaResolveTypeFromResult(result *basetypes.ExtractionResult, nodeID string
 }
 
 func (w *javaFlowWalker) javaEnsureLocalNode(name string, line int, typeName string) string {
-	idStr := basetypes.ToNode{NodeKind: basetypes.KindLocal, Name: name, StartLine: line, FilePath: w.filePath, IsResolved: true}.ToNodeID()
+	idStr := w.em.ToNodeID(basetypes.ToNode{NodeKind: basetypes.KindLocal, Name: name, StartLine: line, FilePath: w.filePath, IsResolved: true})
 	key := idStr
 	if _, ok := w.emittedLocals[key]; ok {
 		return idStr

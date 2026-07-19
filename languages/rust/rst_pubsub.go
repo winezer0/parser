@@ -40,7 +40,7 @@ func (h *RustHandler) ProcessPubSub(src []byte, em *basetypes.NodeEmitter, ctx *
 		if callerID == "" {
 			continue
 		}
-		topicID := basetypes.ToNode{NodeKind: basetypes.KindEvent, Name: e.topic, Ecosys: "pubsub", IsResolved: false}.ToNodeID()
+		topicID := em.ToNodeID(basetypes.ToNode{NodeKind: basetypes.KindEvent, Name: e.topic, Ecosys: "pubsub", IsResolved: false})
 		if _, ok := seen[topicID]; ok {
 			continue
 		}

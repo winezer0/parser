@@ -60,7 +60,15 @@ func DetectRNNativeModule(receiver string, varMap map[string]string) string {
 }
 
 func RNNativePlaceholder(module, method string) string {
-	return basetypes.ToNode{NodeKind: basetypes.KindFunction, Name: method, PkgName: module, QualName: "rn", IsResolved: false}.ToNodeID()
+	return RNNativePlaceholderWithContext(module, method, nil)
+}
+
+// RNNativePlaceholderWithContext 生成带 ParserContext 的 React Native 原生方法占位节点 ID。
+func RNNativePlaceholderWithContext(module, method string, pc *basetypes.ParserContext) string {
+	return basetypes.ToNodeIDWithContext(
+		basetypes.ToNode{NodeKind: basetypes.KindFunction, Name: method, PkgName: module, QualName: "rn", IsResolved: false},
+		pc,
+	)
 }
 
 func rnTrimIdent(s string) string {

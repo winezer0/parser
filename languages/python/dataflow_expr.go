@@ -20,7 +20,7 @@ func (w *pyFlowWalker) exprSources(node *sitter.Node) []string {
 	case "call":
 		callee := w.pyCallExprTarget(node)
 		if callee != "" {
-			return []string{basetypes.ToNode{NodeKind: basetypes.KindFunction, Name: callee, IsResolved: false}.ToNodeID()}
+			return []string{w.em.ToNodeID(basetypes.ToNode{NodeKind: basetypes.KindFunction, Name: callee, IsResolved: false})}
 		}
 	case "integer", "float":
 		return []string{basetypes.LiteralToNodeID(strings.TrimSpace(node.Content(w.src)), basetypes.LanguagePython)}
@@ -130,7 +130,7 @@ func (w *pyFlowWalker) pyCallExprTarget(node *sitter.Node) string {
 }
 
 func (w *pyFlowWalker) ensureLocalNode(name string, line, col int) string {
-	id := basetypes.ToNode{NodeKind: basetypes.KindLocal, Name: name, StartLine: line, FilePath: w.filePath, IsResolved: true}.ToNodeID()
+	id := w.em.ToNodeID(basetypes.ToNode{NodeKind: basetypes.KindLocal, Name: name, StartLine: line, FilePath: w.filePath, IsResolved: true})
 	if _, ok := w.emittedLocals[id]; ok {
 		return id
 	}

@@ -201,7 +201,7 @@ func (h *CHandler) emitInclude(m prequery.QueryResult, em *basetypes.NodeEmitter
 		Meta:      basetypes.ApplyImportSourceMeta(map[string]any{basetypes.MetaPath: includePath}, importSource),
 		StartCol:  pathCap.StartCol, EndCol: pathCap.EndCol,
 	}
-	node.InitID()
+	em.InitNodeID(node)
 	em.AddNodeObj(node)
 
 	toNode1 := basetypes.ToNode{ID: node.ID, IsResolved: true}

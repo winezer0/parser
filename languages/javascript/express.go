@@ -81,7 +81,7 @@ func (h *JSHandler) emitJSExpressRoutes(events []expressRouteEvent, em *basetype
 	for _, e := range events {
 		canonical, paramNames := basetypes.NormalizeRoutePath(e.path)
 		contractID := basetypes.BuildContractID("http", e.method, canonical)
-		routeID := basetypes.ToNode{NodeKind: basetypes.KindEvent, Ecosys: "express", Name: e.method + ":" + canonical, IsResolved: true}.ToNodeID()
+		routeID := em.ToNodeID(basetypes.ToNode{NodeKind: basetypes.KindEvent, Ecosys: "express", Name: e.method + ":" + canonical, IsResolved: true})
 		if _, ok := seen[routeID]; ok {
 			continue
 		}

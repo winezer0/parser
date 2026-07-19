@@ -30,20 +30,22 @@ const myBatisFragKeyPrefix = "sql:"
 // myBatisToNode 构造 MyBatis 实体的 ToNode（用于 MakeEdge 的边目标）
 // 不含 FilePath/StartLine，仅供边引用使用。
 // 节点自身的 ID 应使用 myBatisResolvedNodeID（含完整位置信息→RSV 前缀）。
-func myBatisToNode(namespace, id string, kind basetypes.NodeKind) basetypes.ToNode {
-	return basetypes.ToNode{
+func myBatisToNode(namespace, id string, kind basetypes.NodeKind, pc *basetypes.ParserContext) basetypes.ToNode {
+	toNode := basetypes.ToNode{
 		NodeKind:   kind,
 		Name:       id,
 		PkgName:    namespace,
 		Language:   "mybatis",
 		IsResolved: true,
 	}
+	basetypes.ApplyParserContextToToNode(&toNode, pc)
+	return toNode
 }
 
 // myBatisResolvedNodeID 生成 MyBatis 已解析节点的 ID（用于 Node.ID）
 // 包含 FilePath+StartLine，确保 isComplete() 返回 true → RSV 前缀
-func myBatisResolvedNodeID(filePath, namespace, id string, kind basetypes.NodeKind, startLine int) string {
-	return basetypes.ToNode{
+func myBatisResolvedNodeID(filePath, namespace, id string, kind basetypes.NodeKind, startLine int, pc *basetypes.ParserContext) string {
+	toNode := basetypes.ToNode{
 		NodeKind:   kind,
 		Name:       id,
 		PkgName:    namespace,
@@ -51,18 +53,21 @@ func myBatisResolvedNodeID(filePath, namespace, id string, kind basetypes.NodeKi
 		FilePath:   filePath,
 		StartLine:  startLine,
 		IsResolved: true,
-	}.ToNodeID()
+	}
+	return basetypes.ToNodeIDWithContext(toNode, pc)
 }
 
 // myBatisUnresolvedToNode 构造 MyBatis 未解析引用的 ToNode（通过 MakeEdge 统一创建边）
-func myBatisUnresolvedToNode(namespace, id string) basetypes.ToNode {
-	return basetypes.ToNode{
+func myBatisUnresolvedToNode(namespace, id string, pc *basetypes.ParserContext) basetypes.ToNode {
+	toNode := basetypes.ToNode{
 		NodeKind:   basetypes.KindFunction,
 		Name:       id,
 		PkgName:    namespace,
 		QualName:   "mybatis",
 		IsResolved: false,
 	}
+	basetypes.ApplyParserContextToToNode(&toNode, pc)
+	return toNode
 }
 
 func IsMyBatisMapper(src []byte) bool {
@@ -146,8 +151,8 @@ func (e *MyBatisExtractor) Extract(filePath string, src []byte, pc *basetypes.Pa
 			if fragID == "" || namespace == "" {
 				continue
 			}
-			fragToNode := myBatisToNode(namespace, fragID, basetypes.KindFunction)
-			fragNodeID := myBatisResolvedNodeID(filePath, namespace, fragID, basetypes.KindFunction, elemLine)
+			fragToNode := myBatisToNode(namespace, fragID, basetypes.KindFunction, pc)
+			fragNodeID := myBatisResolvedNodeID(filePath, namespace, fragID, basetypes.KindFunction, elemLine, pc)
 			if !seenID[myBatisFragKeyPrefix+fragID] {
 				seenID[myBatisFragKeyPrefix+fragID] = true
 				node := &basetypes.Node{
@@ -160,7 +165,7 @@ func (e *MyBatisExtractor) Extract(filePath string, src []byte, pc *basetypes.Pa
 					},
 				}
 				result.AddNode(node)
-				result.AddEdge(basetypes.MakeEdge(filePath, fragToNode, basetypes.EdgeDefines, filePath, elemLine))
+				result.AddEdge(basetypes.MakeEdge(fileNode.ID, fragToNode, basetypes.EdgeDefines, filePath, elemLine))
 			}
 			currentStmt = fragNodeID
 			continue
@@ -177,7 +182,7 @@ func (e *MyBatisExtractor) Extract(filePath string, src []byte, pc *basetypes.Pa
 				id = refid[i+1:]
 			}
 			edge := basetypes.MakeEdgeWithMeta(
-				currentStmt, myBatisToNode(ns, id, basetypes.KindFunction),
+				currentStmt, myBatisToNode(ns, id, basetypes.KindFunction, pc),
 				basetypes.EdgeReferences, filePath, elemLine,
 				map[string]any{"refid": refid},
 			)
@@ -199,8 +204,8 @@ func (e *MyBatisExtractor) Extract(filePath string, src []byte, pc *basetypes.Pa
 		startLine := 1 + bytes.Count(src[:stmtOffset], []byte{'\n'})
 		sql := myBatisStatementSQL(src, stmtOffset)
 
-		stmtToNode := myBatisToNode(namespace, stmtID, basetypes.KindMethod)
-		stmtNodeID := myBatisResolvedNodeID(filePath, namespace, stmtID, basetypes.KindMethod, startLine)
+		stmtToNode := myBatisToNode(namespace, stmtID, basetypes.KindMethod, pc)
+		stmtNodeID := myBatisResolvedNodeID(filePath, namespace, stmtID, basetypes.KindMethod, startLine, pc)
 		stmt := &basetypes.Node{
 			ID:        stmtNodeID,
 			Kind:      basetypes.KindMethod,
@@ -228,9 +233,9 @@ func (e *MyBatisExtractor) Extract(filePath string, src []byte, pc *basetypes.Pa
 		result.AddNode(stmt)
 		currentStmt = stmtNodeID
 
-		result.AddEdge(basetypes.MakeEdge(filePath, stmtToNode, basetypes.EdgeDefines, filePath, startLine))
+		result.AddEdge(basetypes.MakeEdge(fileNode.ID, stmtToNode, basetypes.EdgeDefines, filePath, startLine))
 		edge := basetypes.MakeEdgeWithMeta(
-			stmtNodeID, myBatisUnresolvedToNode(namespace, stmtID),
+			stmtNodeID, myBatisUnresolvedToNode(namespace, stmtID, pc),
 			basetypes.EdgeCalls, filePath, startLine,
 			map[string]any{
 				"mybatis_namespace": namespace,

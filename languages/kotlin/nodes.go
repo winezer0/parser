@@ -52,7 +52,7 @@ func (h *KtHandler) emitObject(m prequery.QueryResult, em *basetypes.NodeEmitter
 	id := em.AddNodeAndDefines(basetypes.KindType, name, def.StartLine+1, def.StartCol, def.EndLine+1, def.EndCol, "", meta, nil)
 	h.emitKotlinAnnotationEdges(def.Node, em.FilePath, id, src, em.Result, annotationSeen)
 	if ownerName, ok := meta[basetypes.MetaReceiver].(string); ok && ownerName != "" && owner != nil {
-		ownerID := basetypes.ToNode{
+		ownerID := em.ToNodeID(basetypes.ToNode{
 			FilePath:   em.FilePath,
 			Name:       ownerName,
 			NodeKind:   basetypes.KindType,
@@ -60,7 +60,7 @@ func (h *KtHandler) emitObject(m prequery.QueryResult, em *basetypes.NodeEmitter
 			StartCol:   0,
 			PkgName:    em.PkgName,
 			IsResolved: true,
-		}.ToNodeID()
+		})
 		toNode := basetypes.ToNode{ID: ownerID, IsResolved: true}
 		edge := basetypes.MakeEdge(id, toNode, basetypes.EdgeMemberOf, em.FilePath, def.StartLine+1)
 		em.AddEdgeObj(edge)
@@ -114,7 +114,7 @@ func (h *KtHandler) emitMethod(m prequery.QueryResult, em *basetypes.NodeEmitter
 			ownerNode = owner
 		}
 	}
-	ownerID := basetypes.ToNode{
+	ownerID := em.ToNodeID(basetypes.ToNode{
 		FilePath:   em.FilePath,
 		Name:       containerName,
 		NodeKind:   ownerKind,
@@ -122,7 +122,7 @@ func (h *KtHandler) emitMethod(m prequery.QueryResult, em *basetypes.NodeEmitter
 		StartCol:   0,
 		PkgName:    em.PkgName,
 		IsResolved: true,
-	}.ToNodeID()
+	})
 	toNode := basetypes.ToNode{ID: ownerID, IsResolved: true}
 	edge := basetypes.MakeEdge(id, toNode, basetypes.EdgeMemberOf, em.FilePath, def.StartLine+1)
 	em.AddEdgeObj(edge)
@@ -214,7 +214,7 @@ func (h *KtHandler) emitProperty(m prequery.QueryResult, em *basetypes.NodeEmitt
 				ownerNode = owner
 			}
 		}
-		ownerID := basetypes.ToNode{
+		ownerID := em.ToNodeID(basetypes.ToNode{
 			FilePath:   em.FilePath,
 			Name:       kotlinContainerName(container, src),
 			NodeKind:   ownerKind,
@@ -222,7 +222,7 @@ func (h *KtHandler) emitProperty(m prequery.QueryResult, em *basetypes.NodeEmitt
 			StartCol:   0,
 			PkgName:    em.PkgName,
 			IsResolved: true,
-		}.ToNodeID()
+		})
 		toNode := basetypes.ToNode{ID: ownerID, IsResolved: true}
 		edge := basetypes.MakeEdge(id, toNode, basetypes.EdgeMemberOf, em.FilePath, def.StartLine+1)
 		em.AddEdgeObj(edge)

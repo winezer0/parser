@@ -1,4 +1,4 @@
-﻿package cpp
+package cpp
 
 import (
 	"strings"
@@ -34,7 +34,7 @@ func (h *CppHandler) addFieldFromNode(node *sitter.Node, src []byte, filePath, c
 		if name == "" {
 			continue
 		}
-		id := basetypes.ToNode{
+		id := result.ToNodeID(basetypes.ToNode{
 			FilePath:   filePath,
 			Name:       name,
 			NodeKind:   basetypes.KindField,
@@ -42,7 +42,7 @@ func (h *CppHandler) addFieldFromNode(node *sitter.Node, src []byte, filePath, c
 			StartCol:   int(child.StartPoint().Column),
 			TypeName:   className,
 			IsResolved: true,
-		}.ToNodeID()
+		})
 		if seen[id] {
 			continue
 		}

@@ -137,7 +137,7 @@ func csharpContainerKind(node *sitter.Node) basetypes.NodeKind {
 	return basetypes.KindType
 }
 
-func csharpContainerID(filePath string, node *sitter.Node, src []byte, pkgName string) string {
+func csharpContainerID(filePath string, node *sitter.Node, src []byte, pkgName string, pc *basetypes.ParserContext) string {
 	name := csharpContainerName(node, src)
 	if name == "" {
 		return ""
@@ -153,6 +153,7 @@ func csharpContainerID(filePath string, node *sitter.Node, src []byte, pkgName s
 		PkgName:   pkgName,
 		Language:  basetypes.LanguageCSharp,
 	}
+	basetypes.ApplyParserContextToNode(n, pc)
 	n.InitID()
 	return n.ID
 }

@@ -61,7 +61,7 @@ func (h *GoHandler) emitGoObservabilityEvents(events []goObservabilityEvent, cal
 		if callerID == "" {
 			continue
 		}
-		eventID := goEventNodeID(e.name)
+		eventID := goEventNodeID(e.name, em.Context)
 		if _, ok := seen[eventID]; !ok {
 			seen[eventID] = struct{}{}
 			node := &basetypes.Node{
@@ -81,8 +81,11 @@ func (h *GoHandler) emitGoObservabilityEvents(events []goObservabilityEvent, cal
 }
 
 // goEventNodeID 返回事件节点的规范 ID
-func goEventNodeID(name string) string {
-	return basetypes.ToNode{NodeKind: basetypes.KindEvent, Name: name, Language: "log", IsResolved: false}.ToNodeID()
+func goEventNodeID(name string, pc *basetypes.ParserContext) string {
+	return basetypes.ToNodeIDWithContext(
+		basetypes.ToNode{NodeKind: basetypes.KindEvent, Name: name, Language: "log", IsResolved: false},
+		pc,
+	)
 }
 
 // ProcessObservability 可观测性事件检测

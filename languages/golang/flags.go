@@ -72,7 +72,7 @@ func (h *GoHandler) emitGoFlagChecks(events []goFlagEvent, callerLookup func(lin
 		if callerID == "" {
 			continue
 		}
-		flagID := goFlagNodeID(e.provider, e.name)
+		flagID := goFlagNodeID(e.provider, e.name, em.Context)
 		if _, ok := seen[flagID]; !ok {
 			seen[flagID] = struct{}{}
 			node := &basetypes.Node{
@@ -92,11 +92,14 @@ func (h *GoHandler) emitGoFlagChecks(events []goFlagEvent, callerLookup func(lin
 }
 
 // goFlagNodeID 返回标志节点的规范 ID
-func goFlagNodeID(provider, name string) string {
+func goFlagNodeID(provider, name string, pc *basetypes.ParserContext) string {
 	if provider == "" {
 		provider = "internal"
 	}
-	return basetypes.ToNode{NodeKind: basetypes.KindFlag, Language: provider, Name: name, IsResolved: true}.ToNodeID()
+	return basetypes.ToNodeIDWithContext(
+		basetypes.ToNode{NodeKind: basetypes.KindFlag, Language: provider, Name: name, IsResolved: true},
+		pc,
+	)
 }
 
 // ProcessFlags 功能标志检测

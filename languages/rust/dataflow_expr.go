@@ -20,7 +20,7 @@ func (w *rsFlowWalker) exprSources(node *sitter.Node) []string {
 	case "call_expression":
 		callee := rsCallTargetName(node, w.src)
 		if callee != "" {
-			return []string{(basetypes.ToNode{NodeKind: basetypes.KindFunction, Name: callee, IsResolved: false}).ToNodeID()}
+			return []string{w.em.ToNodeID(basetypes.ToNode{NodeKind: basetypes.KindFunction, Name: callee, IsResolved: false})}
 		}
 	case "scoped_identifier":
 		name := rsScopedIdentifierName(node, w.src)
@@ -181,7 +181,7 @@ func rsNodeContent(node *sitter.Node, src []byte) string {
 }
 
 func (w *rsFlowWalker) ensureRsLocalNode(name string, line, col int) string {
-	id := basetypes.ToNode{NodeKind: basetypes.KindLocal, Name: name, StartLine: line, FilePath: w.filePath, IsResolved: false}.ToNodeID()
+	id := w.em.ToNodeID(basetypes.ToNode{NodeKind: basetypes.KindLocal, Name: name, StartLine: line, FilePath: w.filePath, IsResolved: false})
 	if _, ok := w.emittedLocals[id]; ok {
 		return id
 	}
