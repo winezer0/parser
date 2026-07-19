@@ -228,6 +228,67 @@ func TestExtractTypeAlias(t *testing.T) {
 	}
 }
 
+func TestExtractInterfaceHeritageResolvesSameFileTargets(t *testing.T) {
+	src := []byte(`interface Base {
+    id: string;
+}
+interface Timestamped {
+    createdAt: string;
+}
+interface Child extends Base, Timestamped, External {
+    name: string;
+}
+`)
+	extractor := NewTypeScriptExtractor()
+	result, err := extractor.Extract("heritage.ts", src, nil)
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	base := findTSNodeForTest(result, basetypes.KindInterface, "Base")
+	timestamped := findTSNodeForTest(result, basetypes.KindInterface, "Timestamped")
+	child := findTSNodeForTest(result, basetypes.KindInterface, "Child")
+	if base == nil || timestamped == nil || child == nil {
+		t.Fatalf("expected Base, Timestamped, and Child interfaces, got %#v", result.Nodes)
+	}
+	requireTSEdgeForTest(t, result, child.ID, base.ID, basetypes.EdgeExtends)
+	requireTSEdgeForTest(t, result, child.ID, timestamped.ID, basetypes.EdgeExtends)
+	requireTSUnresolvedTargetForTest(t, result, child.ID, "External", basetypes.EdgeExtends)
+}
+
+func findTSNodeForTest(result *basetypes.ExtractionResult, kind basetypes.NodeKind, name string) *basetypes.Node {
+	for _, node := range result.Nodes {
+		if node != nil && node.Kind == kind && node.Name == name {
+			return node
+		}
+	}
+	return nil
+}
+
+func requireTSEdgeForTest(t *testing.T, result *basetypes.ExtractionResult, from, to string, kind basetypes.EdgeKind) {
+	t.Helper()
+	for _, edge := range result.Edges {
+		if edge != nil && edge.From == from && edge.To == to && edge.Kind == kind {
+			return
+		}
+	}
+	t.Fatalf("expected edge %s --%s--> %s", from, kind, to)
+}
+
+func requireTSUnresolvedTargetForTest(t *testing.T, result *basetypes.ExtractionResult, from, targetName string, kind basetypes.EdgeKind) {
+	t.Helper()
+	for _, edge := range result.Edges {
+		if edge == nil || edge.From != from || edge.Kind != kind {
+			continue
+		}
+		toNode := basetypes.ParseToNode(edge.To)
+		if !toNode.IsResolved && toNode.Name == targetName {
+			return
+		}
+	}
+	t.Fatalf("expected unresolved edge %s --%s--> %s", from, kind, targetName)
+}
+
 func TestExtractEnum(t *testing.T) {
 	src := []byte(`enum Color {
     Red, Green, Blue

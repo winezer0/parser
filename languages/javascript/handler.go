@@ -17,6 +17,14 @@ type jsHandlerContext struct {
 	rnVars     map[string]string
 }
 
+// jsExtractionState 保存 ExtractNodes 阶段的中间状态
+type jsExtractionState struct {
+	calls      []jsDeferredCall
+	vars       []jsDeferredVar
+	propExprs  []jsDeferredPropExpr
+	arrowNames map[string]bool
+}
+
 const jsCtxKey = "jsHandlerContext"
 
 // JSHandler JavaScript 语言 NodeHandler 实现
@@ -46,101 +54,144 @@ func (h *JSHandler) Grammar() *tsitter.Language { return javascript.GetLanguage(
 // ExtractNodes 从 JavaScript 源文件中提取图节点和边
 func (h *JSHandler) ExtractNodes(src []byte, em *basetypes.NodeEmitter, ctx *basetypes.HandlerCtx) {
 	em.PkgName = langutils.DerivePackageName(em.FilePath, em.Language, em.Root, src)
-
-	arrowNames := make(map[string]bool)
-	var calls []jsDeferredCall
-	var vars []jsDeferredVar
-	var propExprs []jsDeferredPropExpr
-
+	state := newJSExtractionState()
 	prequery.EachMatch(h.qAll, em.Root, src, func(m prequery.QueryResult) {
-		switch {
-		case m.Captures["func.def"] != nil:
-			h.emitFunction(m, em, src)
-		case m.Captures["arrow.def"] != nil:
-			if name := h.emitArrow(m, em, src); name != "" {
-				arrowNames[name] = true
-			}
-		case m.Captures["class.def"] != nil:
-			classDef := m.Captures["class.def"]
-			classID := h.emitClass(m, em, src)
-			for i := 0; i < int(classDef.Node.NamedChildCount()); i++ {
-				child := classDef.Node.NamedChild(i)
-				if child != nil && child.Type() == "class_body" {
-					h.walkClassBodyForFields(child, src, em.FilePath, classID, m.Captures["class.name"].Text, em.PkgName, em.Result)
-					break
-				}
-			}
-		case m.Captures["objfn.def"] != nil:
-			h.emitArrowField(m, em, src)
-		case m.Captures["objmethod.def"] != nil:
-			h.emitObjectMethod(m, em, src)
-			collectCallsInSubtree(m.Captures["objmethod.def"].Node, src, &calls)
-		case m.Captures["method.def"] != nil:
-			h.emitMethod(m, em, src)
-		case m.Captures["classarrow.def"] != nil:
-			h.emitClassArrowField(m, em, src)
-			collectCallsInSubtree(m.Captures["classarrow.def"].Node, src, &calls)
-		case m.Captures["anon_arrow.def"] != nil:
-			h.emitAnonymousArrow(m, em, src)
-			collectCallsInSubtree(m.Captures["anon_arrow.def"].Node, src, &calls)
-		case m.Captures["anon_arrow_pair.def"] != nil:
-			h.emitAnonymousArrowPair(m, em, src)
-			collectCallsInSubtree(m.Captures["anon_arrow_pair.def"].Node, src, &calls)
-		case m.Captures["import.def"] != nil:
-			h.emitImport(m, em, src)
-		case m.Captures["reexport.def"] != nil:
-			h.emitReExport(m, em, src)
-		case m.Captures["req.def"] != nil:
-			h.emitRequire(m, em, src)
-		case m.Captures["callm.expr"] != nil:
-			expr := m.Captures["callm.expr"]
-			calls = append(calls, jsDeferredCall{
-				name:     m.Captures["callm.method"].Text,
-				receiver: m.Captures["callm.receiver"].Text,
-				line:     expr.StartLine + 1,
-				isMember: true,
-				expr:     expr.Node,
-				argCount: jsCallArgCount(expr.Node),
-			})
-		case m.Captures["call.expr"] != nil:
-			expr := m.Captures["call.expr"]
-			calls = append(calls, jsDeferredCall{
-				name:     m.Captures["call.name"].Text,
-				line:     expr.StartLine + 1,
-				argCount: jsCallArgCount(expr.Node),
-			})
-		case m.Captures["new.expr"] != nil:
-			expr := m.Captures["new.expr"]
-			calls = append(calls, jsDeferredCall{
-				name:     m.Captures["new.name"].Text,
-				line:     expr.StartLine + 1,
-				isNew:    true,
-				expr:     expr.Node,
-				argCount: jsCallArgCount(expr.Node),
-			})
-		case m.Captures["prop.expr"] != nil:
-			expr := m.Captures["prop.expr"]
-			if expr.Node.Parent() != nil && expr.Node.Parent().Type() == "call_expression" {
-				break
-			}
-			propExprs = append(propExprs, jsDeferredPropExpr{
-				name:    m.Captures["prop.name"].Text,
-				objName: m.Captures["prop.obj"].Text,
-				line:    expr.StartLine + 1,
-				isWrite: jsIsPropExprWrite(expr.Node),
-			})
-		case m.Captures["var.def"] != nil:
-			def := m.Captures["var.def"]
-			vars = append(vars, jsDeferredVar{name: m.Captures["var.name"].Text, defNode: def.Node, line: def.StartLine + 1, endLine: def.EndLine + 1})
-		case m.Captures["varDecl.def"] != nil:
-			def := m.Captures["varDecl.def"]
-			vars = append(vars, jsDeferredVar{name: m.Captures["varDecl.name"].Text, defNode: def.Node, line: def.StartLine + 1, endLine: def.EndLine + 1})
-		}
+		h.handleJSQueryMatch(m, state, em, src)
 	})
+	h.emitJSTopLevelVars(state, em)
+	h.storeJSHandlerContext(state, src, ctx)
+}
 
-	// 发射非箭头函数的变量节点
-	for _, v := range vars {
-		if arrowNames[v.name] {
+// newJSExtractionState 创建 JavaScript 提取状态
+func newJSExtractionState() *jsExtractionState {
+	return &jsExtractionState{arrowNames: make(map[string]bool)}
+}
+
+// handleJSQueryMatch 分发 JavaScript 查询捕获结果
+func (h *JSHandler) handleJSQueryMatch(m prequery.QueryResult, state *jsExtractionState, em *basetypes.NodeEmitter, src []byte) {
+	switch {
+	case m.Captures["func.def"] != nil:
+		h.emitFunction(m, em, src)
+	case m.Captures["arrow.def"] != nil:
+		if name := h.emitArrow(m, em, src); name != "" {
+			state.arrowNames[name] = true
+		}
+	case m.Captures["class.def"] != nil:
+		h.emitJSClassMatch(m, em, src)
+	case m.Captures["objfn.def"] != nil:
+		h.emitArrowField(m, em, src)
+	case m.Captures["objmethod.def"] != nil:
+		h.emitObjectMethod(m, em, src)
+		collectCallsInSubtree(m.Captures["objmethod.def"].Node, src, &state.calls)
+	case m.Captures["method.def"] != nil:
+		h.emitMethod(m, em, src)
+	case m.Captures["classarrow.def"] != nil:
+		h.emitClassArrowField(m, em, src)
+		collectCallsInSubtree(m.Captures["classarrow.def"].Node, src, &state.calls)
+	case m.Captures["anon_arrow.def"] != nil:
+		h.emitAnonymousArrow(m, em, src)
+		collectCallsInSubtree(m.Captures["anon_arrow.def"].Node, src, &state.calls)
+	case m.Captures["anon_arrow_pair.def"] != nil:
+		h.emitAnonymousArrowPair(m, em, src)
+		collectCallsInSubtree(m.Captures["anon_arrow_pair.def"].Node, src, &state.calls)
+	case m.Captures["import.def"] != nil:
+		h.emitImport(m, em, src)
+	case m.Captures["reexport.def"] != nil:
+		h.emitReExport(m, em, src)
+	case m.Captures["req.def"] != nil:
+		h.emitRequire(m, em, src)
+	case m.Captures["callm.expr"] != nil:
+		state.calls = append(state.calls, jsMemberCallFromMatch(m))
+	case m.Captures["call.expr"] != nil:
+		state.calls = append(state.calls, jsPlainCallFromMatch(m))
+	case m.Captures["new.expr"] != nil:
+		state.calls = append(state.calls, jsNewCallFromMatch(m))
+	case m.Captures["prop.expr"] != nil:
+		appendJSPropExpr(state, m)
+	case m.Captures["var.def"] != nil:
+		state.vars = append(state.vars, jsVarFromMatch(m, "var"))
+	case m.Captures["varDecl.def"] != nil:
+		state.vars = append(state.vars, jsVarFromMatch(m, "varDecl"))
+	}
+}
+
+// emitJSClassMatch 发射类节点并扫描类字段
+func (h *JSHandler) emitJSClassMatch(m prequery.QueryResult, em *basetypes.NodeEmitter, src []byte) {
+	classDef := m.Captures["class.def"]
+	classID := h.emitClass(m, em, src)
+	for i := 0; i < int(classDef.Node.NamedChildCount()); i++ {
+		child := classDef.Node.NamedChild(i)
+		if child != nil && child.Type() == "class_body" {
+			h.walkClassBodyForFields(child, src, em.FilePath, classID, m.Captures["class.name"].Text, em.PkgName, em.Result)
+			break
+		}
+	}
+}
+
+// jsMemberCallFromMatch 构造成员调用延迟项
+func jsMemberCallFromMatch(m prequery.QueryResult) jsDeferredCall {
+	expr := m.Captures["callm.expr"]
+	return jsDeferredCall{
+		name:     m.Captures["callm.method"].Text,
+		receiver: m.Captures["callm.receiver"].Text,
+		line:     expr.StartLine + 1,
+		isMember: true,
+		expr:     expr.Node,
+		argCount: jsCallArgCount(expr.Node),
+	}
+}
+
+// jsPlainCallFromMatch 构造普通调用延迟项
+func jsPlainCallFromMatch(m prequery.QueryResult) jsDeferredCall {
+	expr := m.Captures["call.expr"]
+	return jsDeferredCall{
+		name:     m.Captures["call.name"].Text,
+		line:     expr.StartLine + 1,
+		argCount: jsCallArgCount(expr.Node),
+	}
+}
+
+// jsNewCallFromMatch 构造 new 调用延迟项
+func jsNewCallFromMatch(m prequery.QueryResult) jsDeferredCall {
+	expr := m.Captures["new.expr"]
+	return jsDeferredCall{
+		name:     m.Captures["new.name"].Text,
+		line:     expr.StartLine + 1,
+		isNew:    true,
+		expr:     expr.Node,
+		argCount: jsCallArgCount(expr.Node),
+	}
+}
+
+// appendJSPropExpr 按需收集属性读写表达式
+func appendJSPropExpr(state *jsExtractionState, m prequery.QueryResult) {
+	expr := m.Captures["prop.expr"]
+	if expr.Node.Parent() != nil && expr.Node.Parent().Type() == "call_expression" {
+		return
+	}
+	state.propExprs = append(state.propExprs, jsDeferredPropExpr{
+		name:    m.Captures["prop.name"].Text,
+		objName: m.Captures["prop.obj"].Text,
+		line:    expr.StartLine + 1,
+		isWrite: jsIsPropExprWrite(expr.Node),
+	})
+}
+
+// jsVarFromMatch 构造变量延迟项
+func jsVarFromMatch(m prequery.QueryResult, prefix string) jsDeferredVar {
+	def := m.Captures[prefix+".def"]
+	return jsDeferredVar{
+		name:    m.Captures[prefix+".name"].Text,
+		defNode: def.Node,
+		line:    def.StartLine + 1,
+		endLine: def.EndLine + 1,
+	}
+}
+
+// emitJSTopLevelVars 发射非箭头函数的顶层变量节点
+func (h *JSHandler) emitJSTopLevelVars(state *jsExtractionState, em *basetypes.NodeEmitter) {
+	for _, v := range state.vars {
+		if state.arrowNames[v.name] {
 			continue
 		}
 		parent := v.defNode.Parent()
@@ -152,13 +203,16 @@ func (h *JSHandler) ExtractNodes(src []byte, em *basetypes.NodeEmitter, ctx *bas
 		}
 		em.AddNodeAndDefines(basetypes.KindVariable, v.name, v.line, 0, v.endLine, 0, "", nil, nil)
 	}
+}
 
+// storeJSHandlerContext 保存 JavaScript 后处理阶段需要的上下文
+func (h *JSHandler) storeJSHandlerContext(state *jsExtractionState, src []byte, ctx *basetypes.HandlerCtx) {
 	rnVars := langutils.RNNativeModuleVars(src)
 	ctx.Set(jsCtxKey, &jsHandlerContext{
-		calls:      calls,
-		vars:       vars,
-		propExprs:  propExprs,
-		arrowNames: arrowNames,
+		calls:      state.calls,
+		vars:       state.vars,
+		propExprs:  state.propExprs,
+		arrowNames: state.arrowNames,
 		rnVars:     rnVars,
 	})
 }

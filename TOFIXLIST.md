@@ -187,41 +187,36 @@ Minimum per language:
 ### 4. Structural cleanup in parser hot paths
 
 Production Go files over 400 lines: 0.
-Production functions over 100 lines: 17.
+Production functions over 100 lines: 0.
+
+Scan note:
+
+- Use Go AST positions for function length. Brace-count scans are not reliable because strings such as `"{"` can create false positives.
+- Removed false positives from the structural backlog: `typescript/edges.go: emitTSInterfaceHeritage`, `php/imports.go: phpUseImportType`, `java/react_native.go: extractJavaRNModuleNames`, `kotlin/helpers.go: kotlinObjectName`, and `c_lang/helpers.go: extractCSignature`.
+- `emitTSInterfaceHeritage` was still split as a small semantic cleanup because it owns TypeScript interface heritage behavior.
+- `languages/golang/query_walk.go: emitGoSelectorCall` has been split into selector match extraction, deferred-call construction, Temporal enrichment, and framework-event append helpers.
+- `languages/golang/call_edges.go: emitGoCallEdgeWithTempAdvanced` has been split into edge construction, receiver metadata, Temporal wrapper, Temporal metadata, and spawn-edge helpers.
+- `languages/javascript/handler.go: ExtractNodes` has been split into extraction state, capture dispatch, call/property/variable collectors, and context storage helpers.
+- `languages/php/symfony.go: emitSymfonyRoutes` and `emitSymfonyDoctrineEntities` have been split into route/entity extraction structs and focused node/edge builders.
+- `languages/golang/nodes.go: emitMethod` has been split into method info extraction, node construction, metadata enrichment, param type recording, and member_of emission helpers.
+- `languages/golang/struct_fields.go: emitGoStructFields` has been split into field-list lookup, declaration parsing, named field emission, shape collection, embedded field emission, and compose-edge helpers.
+- `languages/langutils/doc.go: ExtractDocAbove` has been split into scan-end calculation, per-language line dispatch, line-comment scanning, block-comment scanning, and prefix-strip helpers.
+- `languages/rust/dataflow_expr.go: exprSources` has been split into identifier, call, scoped identifier, literal, child, branch, match, struct, and aggregate source helpers.
+- `languages/golang/dataflow_expr.go: exprSources` has been split into identifier, selector, call, field-child, binary, first-non-empty-child, and aggregate child helpers.
 
 #### P1-A: parser language handlers and semantic emitters
 
-| File / Function | Lines | Direction |
-| :--- | ---: | :--- |
-| `languages/golang/query_walk.go: emitGoSelectorCall` | 147 | split framework detector append helpers |
-| `languages/golang/call_edges.go: emitGoCallEdgeWithTempAdvanced` | 122 | split metadata construction from edge creation |
-| `languages/javascript/handler.go: ExtractNodes` | 120 | apply capture handler pattern used by Java/TS/Rust |
-| `languages/golang/nodes.go: emitMethod` | 109 | split receiver/shape/meta/edge helpers |
-| `languages/php/symfony.go: emitSymfonyDoctrineEntities` | 110 | split class scan, ORM metadata, relation emission |
-| `languages/php/symfony.go: emitSymfonyRoutes` | 108 | split route extraction from event edge emission |
-| `languages/golang/struct_fields.go: emitGoStructFields` | 106 | split field parse and field edge emission |
-| `languages/kotlin/handler.go: ExtractNodes` | 102 | split property/call/read-write handlers |
+No current P1-A hot-path parser language handler remains over 100 lines.
 
 #### P1-B: shared expression/doc utilities
 
-| File / Function | Lines | Direction |
-| :--- | ---: | :--- |
-| `languages/langutils/return_usage.go: kindSet` | 200 | split by language/spec family or package-level literal tables |
-| `languages/langutils/doc.go: ExtractDocAbove` | 162 | split language-specific doc scanners |
-| `languages/rust/dataflow_expr.go: exprSources` | 125 | split literal/call/member/index/macro source helpers |
-| `languages/csharp/dataflow_expr.go: exprSources` | 106 | split invocation/member/object creation helpers |
-| `languages/golang/dataflow_expr.go: exprSources` | 105 | split selector/call/literal/composite helpers |
+No current P1-B parser shared expression/doc utility remains over 100 lines.
 
 ## P2: deferred boundary/schema work
 
 ### 1. Non-hot-path long functions
 
-| File / Function | Lines | Reason |
-| :--- | ---: | :--- |
-| `cmd/crashpool/main.go: main` | 150 | command entrypoint, not extraction core |
-| `direct/mybatis/extractor.go: Extract` | 147 | direct extractor path; split when MyBatis work resumes |
-| `forest/classify.go: containsAnyWord` | 147 | classifier helper; likely keyword table refactor |
-| `langmeta/builtin/data_ruby.go: init` | 104 | builtin data registration/table split only |
+No current production function remains over 100 lines by Go AST position scan.
 
 ### 2. UID/RID schema migration
 

@@ -207,7 +207,7 @@ func (h *TSHandler) emitProvidersFromObject(config *sitter.Node, src []byte, cla
 		if concrete := objectFieldIdentifier(entry, src, "useClass"); concrete != "" {
 			toNode := basetypes.ToNode{Name: concrete, Language: basetypes.LanguageTypeScript, NodeKind: basetypes.KindType, IsResolved: false}
 			edge := basetypes.MakeEdge(classID, toNode, basetypes.EdgeProvides, filePath, int(entry.StartPoint().Row)+1)
-			edge.Meta = map[string]any{basetypes.MetaProvidesFor: abstract, basetypes.MetaBinding: "useClass", basetypes.MetaOrigin: originTag}
+			edge.Meta = map[string]any{basetypes.MetaProvidesFor: abstract, basetypes.MetaBinding: "useClass"}
 			result.AddEdge(edge)
 			h.emitDIContractEvent(abstract, "provider", classID, int(entry.StartPoint().Row)+1, filePath, result)
 			continue
@@ -218,7 +218,7 @@ func (h *TSHandler) emitProvidersFromObject(config *sitter.Node, src []byte, cla
 			}
 			toNode := basetypes.ToNode{Name: abstract, Language: basetypes.LanguageTypeScript, NodeKind: basetypes.KindType, IsResolved: false}
 			edge := basetypes.MakeEdge(classID, toNode, basetypes.EdgeProvides, filePath, int(entry.StartPoint().Row)+1)
-			edge.Meta = map[string]any{basetypes.MetaDIToken: abstract, basetypes.MetaBinding: variant, basetypes.MetaOrigin: originTag}
+			edge.Meta = map[string]any{basetypes.MetaDIToken: abstract, basetypes.MetaBinding: variant}
 			result.AddEdge(edge)
 			h.emitDIContractEvent(abstract, "provider", classID, int(entry.StartPoint().Row)+1, filePath, result)
 			break

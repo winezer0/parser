@@ -95,6 +95,7 @@ const (
 	MetaMybatisStatement     = "mybatis_statement"      // MyBatis statement 标记
 	MetaMybatisFragment      = "mybatis_fragment"       // MyBatis SQL fragment 标记
 	MetaMybatisSQL           = "mybatis_sql"            // MyBatis SQL 文本
+	MetaMybatisRefID         = "refid"                  // MyBatis include refid
 	MetaBuiltin              = "builtin"                // 内置符号标记
 	MetaExternal             = "external"               // 外部符号标记
 	MetaCrossRepo            = "cross_repo"             // 跨仓库标记

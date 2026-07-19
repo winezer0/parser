@@ -79,16 +79,59 @@ func (h *GoHandler) emitFunction(m prequery.QueryResult, em *basetypes.NodeEmitt
 // emitMethod 发射方法节点
 // emitMethod 发射方法节点
 func (h *GoHandler) emitMethod(m prequery.QueryResult, em *basetypes.NodeEmitter, src []byte, paramsByFunc map[string]typeEnv, paramNamesByFunc map[string]map[string]bool, imports map[string]string) {
+	info, ok := goMethodInfoFromMatch(m, em, src, paramNamesByFunc)
+	if !ok {
+		return
+	}
+	node := h.buildGoMethodNode(info, m, src, em)
+	recordGoMethodParamTypes(info, m, src, paramsByFunc)
+	em.AddNodeObj(node)
+	h.emitGoMethodMemberOf(info, em, src)
+	if v, ok := goFuncSingleReturnLiteral(info.def.Node, src); ok {
+		constValue := &basetypes.ConstValue{NodeID: info.id, FilePath: em.FilePath, Value: v}
+		em.Result.AddConstValue(constValue)
+	}
+	edge := &basetypes.Edge{
+		From: em.FileID, To: info.id, Kind: basetypes.EdgeDefines, SourceFile: em.FilePath, Line: info.def.StartLine + 1,
+	}
+	em.AddEdgeObj(edge)
+	if tparams := goTypeParamNames(info.def.Node, src); len(tparams) > 0 {
+		node.Meta[basetypes.MetaTypeParams] = tparams
+	}
+	h.emitGoThrowsEdges(node, m.Captures["method.result"], em.FilePath, em)
+	h.emitGoFunctionShape(info.id, info.def.Node, m.Captures["method.params"], m.Captures["method.result"],
+		src, em, info.def.StartLine+1, imports)
+}
+
+// goMethodInfo 保存 Go 方法发射所需的结构化信息
+type goMethodInfo struct {
+	name         string
+	def          *prequery.CapturedNode
+	recvName     string
+	recvType     string
+	recvTypeFull string
+	recvIsPtr    bool
+	id           string
+	argCount     *int
+}
+
+// goMethodInfoFromMatch 从查询匹配结果提取 Go 方法基础信息
+func goMethodInfoFromMatch(m prequery.QueryResult, em *basetypes.NodeEmitter, src []byte, paramNamesByFunc map[string]map[string]bool) (goMethodInfo, bool) {
 	name := m.Captures["method.name"].Text
 	def := m.Captures["method.def"]
 	receiver := captureText(m.Captures["method.receiver"])
-	recvName := extractReceiverName(receiver)
 	recvType := extractReceiverType(receiver)
-	isPtr := receiverIsPtr(receiver)
+	info := goMethodInfo{
+		name:         name,
+		def:          def,
+		recvName:     extractReceiverName(receiver),
+		recvType:     recvType,
+		recvTypeFull: recvType,
+		recvIsPtr:    receiverIsPtr(receiver),
+	}
 	// 构建完整接收器类型（含指针符号），仅用于 signature 展示
-	recvTypeFull := recvType
-	if isPtr {
-		recvTypeFull = "*" + recvType
+	if info.recvIsPtr {
+		info.recvTypeFull = "*" + recvType
 	}
 	baseID := em.ToNodeID(basetypes.ToNode{
 		FilePath:   em.FilePath,
@@ -102,87 +145,100 @@ func (h *GoHandler) emitMethod(m prequery.QueryResult, em *basetypes.NodeEmitter
 	})
 	id, ok := disambiguateID(em.Seen, baseID, def.StartLine+1)
 	if !ok {
-		return
+		return goMethodInfo{}, false
 	}
-	var argCount *int
-	if pc, ok := m.Captures["method.params"]; ok && pc != nil {
-		argCount = langutils.CountNamedChildren(pc.Node)
-		if names := extractGoParamNames(pc.Node, src); len(names) > 0 {
-			paramNamesByFunc[id] = names
-		}
+	info.id = id
+	info.argCount = goMethodArgCount(m, src, id, paramNamesByFunc)
+	return info, true
+}
+
+// goMethodArgCount 提取方法参数数量并记录参数名
+func goMethodArgCount(m prequery.QueryResult, src []byte, id string, paramNamesByFunc map[string]map[string]bool) *int {
+	pc, ok := m.Captures["method.params"]
+	if !ok || pc == nil {
+		return nil
 	}
+	argCount := langutils.CountNamedChildren(pc.Node)
+	if names := extractGoParamNames(pc.Node, src); len(names) > 0 {
+		paramNamesByFunc[id] = names
+	}
+	return argCount
+}
+
+// buildGoMethodNode 构造 Go 方法节点并补充节点级元数据
+func (h *GoHandler) buildGoMethodNode(info goMethodInfo, m prequery.QueryResult, src []byte, em *basetypes.NodeEmitter) *basetypes.Node {
 	node := &basetypes.Node{
-		ID:        id,
+		ID:        info.id,
 		Kind:      basetypes.KindMethod,
-		Name:      name,
-		TypeName:  recvType,
+		Name:      info.name,
+		TypeName:  info.recvType,
 		FilePath:  em.FilePath,
-		StartLine: def.StartLine + 1,
-		EndLine:   def.EndLine + 1,
+		StartLine: info.def.StartLine + 1,
+		EndLine:   info.def.EndLine + 1,
 		Language:  basetypes.LanguageGo,
-		ArgCount:  argCount,
+		ArgCount:  info.argCount,
 		Meta: map[string]any{
-			basetypes.MetaReceiver:   recvType,
-			basetypes.MetaRecvName:   recvName,
-			basetypes.MetaSignature:  buildMethodSignature(recvTypeFull, name, m.Captures["method.params"], m.Captures["method.result"]),
-			basetypes.MetaVisibility: VisibilityByCase(name),
-			basetypes.MetaRecvIsPtr:  isPtr,
+			basetypes.MetaReceiver:   info.recvType,
+			basetypes.MetaRecvName:   info.recvName,
+			basetypes.MetaSignature:  buildMethodSignature(info.recvTypeFull, info.name, m.Captures["method.params"], m.Captures["method.result"]),
+			basetypes.MetaVisibility: VisibilityByCase(info.name),
+			basetypes.MetaRecvIsPtr:  info.recvIsPtr,
 		},
 	}
-	if paramsCap, ok := m.Captures["method.params"]; ok && paramsCap != nil {
-		if scope := extractGoParamTypes(paramsCap.Node, src); len(scope) > 0 {
-			paramsByFunc[id] = scope
-		}
-	}
-	if recvName != "" {
-		paramsByFunc[id] = map[string]string{recvName: recvType}
-	}
+	enrichGoMethodNode(node, info, m, src)
+	h.scanGoPragmas(src, info.def.StartLine, node)
+	return node
+}
+
+// enrichGoMethodNode 补充返回类型、文档和复杂度指标
+func enrichGoMethodNode(node *basetypes.Node, info goMethodInfo, m prequery.QueryResult, src []byte) {
 	if resultCap, ok := m.Captures["method.result"]; ok && resultCap.Text != "" {
 		if rt := normalizeGoTypeName(resultCap.Text); rt != "" {
 			node.Meta[basetypes.MetaReturnType] = rt
 		}
 	}
-	if doc := ExtractDocAbove(src, def.StartLine, DocLangSlashSlash); doc != "" {
+	if doc := ExtractDocAbove(src, info.def.StartLine, DocLangSlashSlash); doc != "" {
 		node.Meta[basetypes.MetaDoc] = doc
 	}
-	if body := goFuncBody(def.Node); body != nil {
+	if body := goFuncBody(info.def.Node); body != nil {
 		StampFunctionMetrics(node, body, basetypes.LanguageGo)
 	}
-	h.scanGoPragmas(src, def.StartLine, node)
-	em.AddNodeObj(node)
-	// 通过 AST 查找类型定义节点，生成 resolved ownerID 并发射 EdgeMemberOf
-	if em.Root != nil && recvType != "" {
-		if _, line, col, kind := findGoTypeNodeInAST(em.Root, recvType, src); kind != "" {
-			resolvedOwnerID := em.ToNodeID(basetypes.ToNode{
-				FilePath:   em.FilePath,
-				Name:       recvType,
-				NodeKind:   kind,
-				StartLine:  line + 1,
-				StartCol:   col,
-				PkgName:    em.PkgName,
-				IsResolved: true,
-			})
-			memberOfEdge := &basetypes.Edge{
-				From: id, To: resolvedOwnerID, Kind: basetypes.EdgeMemberOf,
-				SourceFile: em.FilePath, Line: def.StartLine + 1,
-			}
-			em.AddEdgeObj(memberOfEdge)
+}
+
+// recordGoMethodParamTypes 记录方法参数类型环境，保持原接收器覆盖行为
+func recordGoMethodParamTypes(info goMethodInfo, m prequery.QueryResult, src []byte, paramsByFunc map[string]typeEnv) {
+	if paramsCap, ok := m.Captures["method.params"]; ok && paramsCap != nil {
+		if scope := extractGoParamTypes(paramsCap.Node, src); len(scope) > 0 {
+			paramsByFunc[info.id] = scope
 		}
 	}
-	if v, ok := goFuncSingleReturnLiteral(def.Node, src); ok {
-		constValue := &basetypes.ConstValue{NodeID: id, FilePath: em.FilePath, Value: v}
-		em.Result.AddConstValue(constValue)
+	if info.recvName != "" {
+		paramsByFunc[info.id] = map[string]string{info.recvName: info.recvType}
 	}
-	edge := &basetypes.Edge{
-		From: em.FileID, To: id, Kind: basetypes.EdgeDefines, SourceFile: em.FilePath, Line: def.StartLine + 1,
+}
+
+// emitGoMethodMemberOf 发射方法到接收器类型的 member_of 边
+func (h *GoHandler) emitGoMethodMemberOf(info goMethodInfo, em *basetypes.NodeEmitter, src []byte) {
+	// 通过 AST 查找类型定义节点，生成 resolved ownerID 并发射 EdgeMemberOf
+	if em.Root == nil || info.recvType == "" {
+		return
 	}
-	em.AddEdgeObj(edge)
-	if tparams := goTypeParamNames(def.Node, src); len(tparams) > 0 {
-		node.Meta[basetypes.MetaTypeParams] = tparams
+	if _, line, col, kind := findGoTypeNodeInAST(em.Root, info.recvType, src); kind != "" {
+		resolvedOwnerID := em.ToNodeID(basetypes.ToNode{
+			FilePath:   em.FilePath,
+			Name:       info.recvType,
+			NodeKind:   kind,
+			StartLine:  line + 1,
+			StartCol:   col,
+			PkgName:    em.PkgName,
+			IsResolved: true,
+		})
+		memberOfEdge := &basetypes.Edge{
+			From: info.id, To: resolvedOwnerID, Kind: basetypes.EdgeMemberOf,
+			SourceFile: em.FilePath, Line: info.def.StartLine + 1,
+		}
+		em.AddEdgeObj(memberOfEdge)
 	}
-	h.emitGoThrowsEdges(node, m.Captures["method.result"], em.FilePath, em)
-	h.emitGoFunctionShape(id, def.Node, m.Captures["method.params"], m.Captures["method.result"],
-		src, em, def.StartLine+1, imports)
 }
 
 // emitTypeDecl 处理通用的 type X <body> 形式

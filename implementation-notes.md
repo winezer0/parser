@@ -500,3 +500,85 @@ Go 参数节点原先使用函数声明行号创建，并未写入参数 identif
 - Current result: `UNRS From same-file real node candidates=0`; only 2 same-file name matches exist and both are Kotlin import nodes, so parser must not rewrite them as local definitions.
 - Decision: the existing 53 `UNRS From` endpoints are resolver-owned under the current parser evidence. Further reduction requires new language-specific local evidence, not generic name matching.
 - Added a hardcoded langutils regression test that keeps bare Python `get` / `strip` unresolved without receiver proof, preventing unsafe generic builtin materialization.
+
+## 2026-07-19 TypeScript interface heritage structure and assertion
+
+- Replaced the brace-count structural scan with Go AST position scanning for TOFIXLIST updates. Current production functions over 100 lines: 13; prior `emitTSInterfaceHeritage` / PHP import / Java RN / Kotlin helper / C signature entries were false positives caused by textual brace counting.
+- Split `emitTSInterfaceHeritage` into AST-clause detection, text fallback, and target lookup helpers despite it not being a long function, because it owns TypeScript interface heritage semantics.
+- TypeScript heritage target emission now resolves a unique same-file `KindType` or `KindInterface` target by emitted node ID; ambiguous or missing targets remain unresolved for resolver/codeindex.
+- Added an end-to-end TypeScript assertion for interface heritage: same-file `Base` and `Timestamped` resolve, while missing `External` remains `UNRS`.
+- Verification: go test ./languages/typescript -count=1 and go test ./testdata-parser -count=1 -timeout 15m passed; UNRS baseline unchanged.
+
+## 2026-07-19 Go selector call structural split
+
+- Split `languages/golang/query_walk.go` selector-call handling into structured helpers for match extraction, deferred call construction, Temporal enrichment, and framework event emission.
+- Preserved parser boundary and event ordering: deferred calls are still appended before SQL/config/observability/pubsub/flag/string/route/websocket event detection, and no cross-file resolution was added.
+- Kept framework detectors behavior-only refactored; semantic coverage is provided by existing Go package tests.
+- Verification: go test ./languages/golang -count=1 passed.
+
+## 2026-07-19 Go advanced call edge structural split
+
+- Split `languages/golang/call_edges.go` advanced call edge emission into explicit helpers for edge construction, receiver ownership, receiver type recovery, Temporal wrapper emission, Temporal metadata stamping, and goroutine spawn edges.
+- Kept parser/resolver boundary unchanged: receiver type remains local/type-env based; no cross-file binding was introduced.
+- Preserved event order and wrapper short-circuit behavior from the original function.
+- Verification: go test ./languages/golang -count=1 passed.
+## 2026-07-19 JavaScript ExtractNodes structural split
+
+- Split languages/javascript/handler.go ExtractNodes into a small orchestration method plus extraction state, capture dispatch, class handling, deferred call/property/variable collectors, top-level variable emission, and context storage helpers.
+- Preserved existing ordering inside query handling and kept deferred call/property data for later pipeline passes unchanged.
+- No resolver behavior or cross-file binding was added; this is a structure-only refactor.
+- Verification: go test ./languages/javascript -count=1 passed.
+## 2026-07-19 PHP Symfony structural split
+
+- Split languages/php/symfony.go Symfony route emission into route attribute extraction, event node construction, defines edge construction, and handler call edge construction helpers.
+- Split Doctrine entity emission into entity extraction, table-name derivation, table node construction, and models-table edge construction helpers.
+- Kept parser boundary unchanged: Symfony/Doctrine handling still uses only same-file AST attributes and does not resolve cross-file controller/entity symbols.
+- Verification: go test ./languages/php -count=1 passed.
+## 2026-07-19 Go method node structural split
+
+- Split languages/golang/nodes.go emitMethod into method info extraction, node construction, metadata enrichment, parameter type recording, and member_of edge emission helpers.
+- Preserved the existing receiver-name type-env overwrite behavior to avoid changing call receiver inference during a structure-only refactor.
+- Kept same-file AST owner lookup only; no cross-file receiver/type resolution was added.
+- Verification: go test ./languages/golang -count=1 passed.
+## 2026-07-19 Go struct fields structural split
+
+- Split languages/golang/struct_fields.go emitGoStructFields into focused helpers for field-list lookup, field declaration parsing, named field emission, Shape field collection, embedded field emission, and composes edge emission.
+- Preserved existing behavior for exported-field Shape collection, json tag handling, embedded field nodes, and same-file-only compose target resolution.
+- Renamed the new field-list helper to avoid colliding with the existing ORM helper goStructFieldList.
+- Verification: go test ./languages/golang -count=1 passed.
+## 2026-07-19 Langutils doc scanner structural split
+
+- Split languages/langutils/doc.go ExtractDocAbove into scan-end calculation, per-language line dispatch, generic line-comment scanning, block-comment scanning, and concrete prefix-strip helpers.
+- Preserved the previous scan window behavior, wrapper-line skipping, block-comment parsing, C# XML stripping, and first-paragraph truncation behavior.
+- Package-level byte prefixes replace per-call local prefix allocation; no language parser semantics were changed.
+- Verification: go test ./languages/langutils -count=1 passed.
+## 2026-07-19 Rust dataflow exprSources structural split
+
+- Split languages/rust/dataflow_expr.go exprSources into focused helpers for identifiers, calls, scoped identifiers, literals, wrapper child expressions, binary/if/match/struct expressions, and generic child aggregation.
+- Preserved existing source semantics: field expressions still return nil, calls still emit unresolved function ToNode IDs, and aggregate expressions still dedupe source IDs.
+- No resolver or cross-file binding behavior was added.
+- Verification: go test ./languages/rust -count=1 passed.
+## 2026-07-19 Go dataflow exprSources structural split
+
+- Split languages/golang/dataflow_expr.go exprSources into focused helpers for identifiers, selectors, calls, field child extraction, binary expressions, first non-empty child selection, and aggregate child traversal.
+- Preserved existing dataflow semantics, including call-edge side effects from call expressions and unresolved function ToNode fallback for unknown identifiers.
+- No resolver or cross-file binding behavior was added.
+- Verification: go test ./languages/golang -count=1 passed.
+
+## 2026-07-19 MyBatis direct extractor structure split
+- Split direct/mybatis/extractor.go: Extract into myBatisExtractionState plus mapper, fragment, include, and statement emission helpers.
+- Kept parser behavior single-file only; no cross-file MyBatis namespace resolution was added.
+- Added `basetypes.MetaMybatisRefID` so include reference metadata no longer writes a raw `refid` key.
+
+## 2026-07-19 Crashpool CLI main structural split
+- Split cmd/crashpool/main.go: main into worker-mode dispatch, CLI config parsing, file collection, pool creation, per-file processing, output aggregation, and JSON writing helpers.
+- Kept parser/crashpool behavior unchanged: worker requests still use the existing pool.Submit(..., nil) context path for this standalone CLI.
+- Converted touched CLI log and flag-description strings to English to comply with project output rules.
+- Verification: go test ./cmd/crashpool -count=1 passed.
+
+
+## 2026-07-19 Ruby builtin data registration split
+- Split langmeta/builtin/data_ruby.go: init by extracting the Ruby builtin table into `rubyBuiltins`; init now only registers the table.
+- Kept builtin data unchanged and did not alter lookup or registration semantics.
+- Go AST production function scan now reports zero functions over 100 lines.
+- Verification: go test ./langmeta/builtin -count=1 passed.

@@ -38,41 +38,80 @@ type outputJSON struct {
 	Duration string `json:"duration"`
 }
 
+type fileEntry struct {
+	relPath  string
+	language string
+	absPath  string
+}
+
+type cliConfig struct {
+	dir     string
+	workers int
+	timeout time.Duration
+}
+
 func main() {
-	// __parse-worker 模式：子进程解析器
-	if len(os.Args) >= 2 && os.Args[1] == "__parse-worker" {
-		if err := crashpool.RunWorker(os.Stdin, os.Stdout); err != nil {
-			fmt.Fprintf(os.Stderr, "worker error: %v\n", err)
-			os.Exit(1)
-		}
+	if isWorkerMode(os.Args) {
+		runWorkerMain()
 		return
 	}
 
-	// 解析命令行参数
-	dir := flag.String("dir", "testdata", "待扫描的目录路径（默认 testdata）")
-	workers := flag.Int("workers", 0, "工作进程数（0=使用 CPU 核数）")
-	timeout := flag.Duration("timeout", 45*time.Second, "单次解析超时时间")
-	flag.Parse()
-
-	if *workers <= 0 {
-		*workers = runtime.NumCPU()
+	if err := runCLI(); err != nil {
+		fmt.Fprintf(os.Stderr, "error: %v\n", err)
+		os.Exit(1)
 	}
+}
 
+func isWorkerMode(args []string) bool {
+	return len(args) >= 2 && args[1] == "__parse-worker"
+}
+
+func runWorkerMain() {
+	if err := crashpool.RunWorker(os.Stdin, os.Stdout); err != nil {
+		fmt.Fprintf(os.Stderr, "worker error: %v\n", err)
+		os.Exit(1)
+	}
+}
+
+func runCLI() error {
+	cfg := parseCLIConfig()
 	start := time.Now()
 
-	// 注册所有语言提取器
 	reg := tsmgr.NewRegistry()
 	reg.RegisterAll()
 
-	// 遍历目录，收集可识别语言的文件
-	type fileEntry struct {
-		relPath  string
-		language string
-		absPath  string
+	files, err := collectFiles(cfg.dir, reg)
+	if err != nil {
+		return fmt.Errorf("scan directory: %w", err)
 	}
-	var files []fileEntry
+	fmt.Fprintf(os.Stderr, "found %d recognized source files; starting %d workers...\n", len(files), cfg.workers)
 
-	err := filepath.WalkDir(*dir, func(path string, d os.DirEntry, err error) error {
+	pool, err := newCrashPool(cfg)
+	if err != nil {
+		return fmt.Errorf("create crashpool: %w", err)
+	}
+	defer pool.Close()
+
+	out := buildOutput(processFiles(pool, files), time.Since(start))
+	return writeJSON(out)
+}
+
+func parseCLIConfig() cliConfig {
+	dir := flag.String("dir", "testdata", "directory to scan")
+	workers := flag.Int("workers", 0, "worker process count; 0 uses CPU count")
+	timeout := flag.Duration("timeout", 45*time.Second, "per-file parse timeout")
+	flag.Parse()
+
+	workerCount := *workers
+	if workerCount <= 0 {
+		workerCount = runtime.NumCPU()
+	}
+	return cliConfig{dir: *dir, workers: workerCount, timeout: *timeout}
+}
+
+func collectFiles(dir string, reg *tsmgr.Registry) ([]fileEntry, error) {
+	var files []fileEntry
+	err := filepath.WalkDir(dir, func(path string, d os.DirEntry, err error) error {
 		if err != nil || d.IsDir() {
 			return nil
 		}
@@ -80,111 +119,99 @@ func main() {
 		if !ok {
 			return nil
 		}
-		files = append(files, fileEntry{
-			relPath:  path,
-			language: lang,
-			absPath:  path,
-		})
+		files = append(files, fileEntry{relPath: path, language: lang, absPath: path})
 		return nil
 	})
-	if err != nil {
-		fmt.Fprintf(os.Stderr, "扫描目录失败: %v\n", err)
-		os.Exit(1)
-	}
-
-	// 按文件路径排序，保证输出稳定
 	sort.Slice(files, func(i, j int) bool { return files[i].relPath < files[j].relPath })
+	return files, err
+}
 
-	total := len(files)
-	fmt.Fprintf(os.Stderr, "发现 %d 个可识别语言的文件，启动 %d 个工作进程...\n", total, *workers)
-
-	// 创建 crashpool 进程池
-	exe, _ := os.Executable()
-	pool, err := crashpool.NewPool(crashpool.Config{
-		Argv:           []string{exe, "__parse-worker"},
-		Workers:        *workers,
-		RequestTimeout: *timeout,
-	})
+func newCrashPool(cfg cliConfig) (*crashpool.Pool, error) {
+	exe, err := os.Executable()
 	if err != nil {
-		fmt.Fprintf(os.Stderr, "创建进程池失败: %v\n", err)
-		os.Exit(1)
+		return nil, err
 	}
-	defer pool.Close()
+	return crashpool.NewPool(crashpool.Config{
+		Argv:           []string{exe, "__parse-worker"},
+		Workers:        cfg.workers,
+		RequestTimeout: cfg.timeout,
+	})
+}
 
-	// 提交解析任务
-	results := make([]fileResult, 0, total)
-	var successCount, failCount, totalNodes, totalEdges int
-
+func processFiles(pool *crashpool.Pool, files []fileEntry) []fileResult {
+	results := make([]fileResult, 0, len(files))
 	for _, f := range files {
-		content, err := os.ReadFile(f.absPath)
-		if err != nil {
-			results = append(results, fileResult{
-				Path:     f.relPath,
-				Language: f.language,
-				Error:    fmt.Sprintf("读取文件失败: %v", err),
-			})
-			failCount++
-			continue
-		}
+		fr := processFile(pool, f)
+		results = append(results, fr)
+		logFileResult(fr)
+	}
+	return results
+}
 
-		res := pool.Submit(f.relPath, f.language, content, nil)
-		fr := fileResult{
+func processFile(pool *crashpool.Pool, f fileEntry) fileResult {
+	content, err := os.ReadFile(f.absPath)
+	if err != nil {
+		return fileResult{
 			Path:     f.relPath,
 			Language: f.language,
-			Error:    res.Err,
-			Crashed:  res.Crashed,
-			Panicked: res.Panicked,
+			Error:    fmt.Sprintf("read file: %v", err),
 		}
+	}
 
-		if res.Bad() {
-			failCount++
+	res := pool.Submit(f.relPath, f.language, content, nil)
+	return fileResult{
+		Path:     f.relPath,
+		Language: f.language,
+		Nodes:    rawMessages(res.Nodes),
+		Edges:    rawMessages(res.Edges),
+		Error:    res.Err,
+		Crashed:  res.Crashed,
+		Panicked: res.Panicked,
+	}
+}
+
+func rawMessages[T any](values []T) []json.RawMessage {
+	if len(values) == 0 {
+		return nil
+	}
+	out := make([]json.RawMessage, len(values))
+	for i, value := range values {
+		data, err := json.Marshal(value)
+		if err == nil {
+			out[i] = data
+		}
+	}
+	return out
+}
+
+func logFileResult(fr fileResult) {
+	fmt.Fprintf(os.Stderr, "  %s (%s): %d nodes, %d edges", fr.Path, fr.Language, len(fr.Nodes), len(fr.Edges))
+	if fr.Error != "" || fr.Crashed || fr.Panicked {
+		fmt.Fprintf(os.Stderr, " [FAIL: %s]", fr.Error)
+	}
+	fmt.Fprintln(os.Stderr)
+}
+
+func buildOutput(results []fileResult, duration time.Duration) outputJSON {
+	out := outputJSON{Files: results, Duration: duration.Round(time.Millisecond).String()}
+	out.Summary.TotalFiles = len(results)
+	for _, result := range results {
+		if result.Error != "" || result.Crashed || result.Panicked {
+			out.Summary.Failed++
 		} else {
-			successCount++
+			out.Summary.Success++
 		}
-
-		// 序列化 Nodes 和 Edges 为 RawMessage
-		if len(res.Nodes) > 0 {
-			fr.Nodes = make([]json.RawMessage, len(res.Nodes))
-			for i, n := range res.Nodes {
-				data, _ := json.Marshal(n)
-				fr.Nodes[i] = data
-			}
-			totalNodes += len(res.Nodes)
-		}
-		if len(res.Edges) > 0 {
-			fr.Edges = make([]json.RawMessage, len(res.Edges))
-			for i, e := range res.Edges {
-				data, _ := json.Marshal(e)
-				fr.Edges[i] = data
-			}
-			totalEdges += len(res.Edges)
-		}
-
-		results = append(results, fr)
-		fmt.Fprintf(os.Stderr, "  %s (%s): %d nodes, %d edges", f.relPath, f.language, len(res.Nodes), len(res.Edges))
-		if res.Bad() {
-			fmt.Fprintf(os.Stderr, " [FAIL: %s]", res.Err)
-		}
-		fmt.Fprintln(os.Stderr)
+		out.Summary.TotalNodes += len(result.Nodes)
+		out.Summary.TotalEdges += len(result.Edges)
 	}
+	return out
+}
 
-	duration := time.Since(start)
-
-	// 输出最终 JSON
-	out := outputJSON{
-		Files:    results,
-		Duration: duration.Round(time.Millisecond).String(),
-	}
-	out.Summary.TotalFiles = total
-	out.Summary.Success = successCount
-	out.Summary.Failed = failCount
-	out.Summary.TotalNodes = totalNodes
-	out.Summary.TotalEdges = totalEdges
-
+func writeJSON(out outputJSON) error {
 	enc := json.NewEncoder(os.Stdout)
 	enc.SetIndent("", "  ")
 	if err := enc.Encode(out); err != nil {
-		fmt.Fprintf(os.Stderr, "JSON 输出失败: %v\n", err)
-		os.Exit(1)
+		return fmt.Errorf("write JSON: %w", err)
 	}
+	return nil
 }

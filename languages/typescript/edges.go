@@ -31,31 +31,49 @@ func (h *TSHandler) emitTSInterfaceHeritage(interfaceNode *sitter.Node, src []by
 	if interfaceNode == nil {
 		return
 	}
-	// 优先按 extended_clause 类型查找
+	if clause, line, ok := tsInterfaceExtendsClauseFromAST(interfaceNode, src); ok {
+		h.emitTSClauseTargets(clause, basetypes.EdgeExtends, filePath, interfaceID, line, result)
+		return
+	}
+	if clause, line, ok := tsInterfaceExtendsClauseFromText(interfaceNode, src); ok {
+		h.emitTSClauseTargets(clause, basetypes.EdgeExtends, filePath, interfaceID, line, result)
+	}
+}
+
+func tsInterfaceExtendsClauseFromAST(interfaceNode *sitter.Node, src []byte) (string, int, bool) {
 	for i := 0; i < int(interfaceNode.NamedChildCount()); i++ {
 		child := interfaceNode.NamedChild(i)
 		if child == nil {
 			continue
 		}
-		if child.Type() == "extends_clause" || child.Type() == "extends_type_clause" {
-			h.emitTSClauseTargets(child.Content(src), basetypes.EdgeExtends, filePath, interfaceID, int(child.StartPoint().Row)+1, result)
-			return
+		if isTSInterfaceExtendsClause(child) {
+			return child.Content(src), int(child.StartPoint().Row) + 1, true
 		}
 	}
-	// 兜底：从源码文本中检测 extends 关键字
+	return "", 0, false
+}
+
+func isTSInterfaceExtendsClause(child *sitter.Node) bool {
+	if child == nil {
+		return false
+	}
+	return child.Type() == "extends_clause" || child.Type() == "extends_type_clause"
+}
+
+func tsInterfaceExtendsClauseFromText(interfaceNode *sitter.Node, src []byte) (string, int, bool) {
 	raw := strings.TrimSpace(interfaceNode.Content(src))
 	if idx := strings.Index(raw, "extends "); idx >= 0 {
 		clause := raw[idx:]
-		// 移除后面的接口体
 		if bodyIdx := strings.Index(clause, "{"); bodyIdx >= 0 {
 			clause = clause[:bodyIdx]
 		}
 		clause = strings.TrimSpace(clause)
 		if clause != "" {
 			line := int(interfaceNode.StartPoint().Row) + 1
-			h.emitTSClauseTargets(clause, basetypes.EdgeExtends, filePath, interfaceID, line, result)
+			return clause, line, true
 		}
 	}
+	return "", 0, false
 }
 
 // emitTSHeritageClause 发射遗产子句边
@@ -92,24 +110,40 @@ func (h *TSHandler) emitTSClauseTargets(clause string, kind basetypes.EdgeKind, 
 		if name == "" {
 			continue
 		}
-		to := result.ToNodeID(basetypes.ToNode{
-			FilePath:   filePath,
-			Name:       name,
-			NodeKind:   basetypes.KindType,
-			StartLine:  line,
-			StartCol:   0,
-			IsResolved: true,
-		})
-		if !isTSNodeDefined(result, to) {
-			toNode := basetypes.ToNode{Name: name, Language: basetypes.LanguageTypeScript, NodeKind: basetypes.KindType, IsResolved: false}
+		if targetID := findTSHeritageTargetID(result, filePath, name); targetID != "" {
+			toNode := basetypes.ToNode{ID: targetID, IsResolved: true}
 			edge := basetypes.MakeEdge(fromID, toNode, kind, filePath, line)
 			result.AddEdge(edge)
 			continue
 		}
-		toNode := basetypes.ToNode{ID: to, IsResolved: true}
+		toNode := basetypes.ToNode{Name: name, Language: basetypes.LanguageTypeScript, NodeKind: basetypes.KindType, IsResolved: false}
 		edge := basetypes.MakeEdge(fromID, toNode, kind, filePath, line)
 		result.AddEdge(edge)
 	}
+}
+
+func findTSHeritageTargetID(result *basetypes.ExtractionResult, filePath, name string) string {
+	if result == nil || name == "" {
+		return ""
+	}
+	var match string
+	for _, node := range result.Nodes {
+		if !isTSHeritageTargetNode(node, filePath, name) {
+			continue
+		}
+		if match != "" {
+			return ""
+		}
+		match = node.ID
+	}
+	return match
+}
+
+func isTSHeritageTargetNode(node *basetypes.Node, filePath, name string) bool {
+	if node == nil || node.FilePath != filePath || node.Name != name {
+		return false
+	}
+	return node.Kind == basetypes.KindType || node.Kind == basetypes.KindInterface
 }
 
 // tsHeritageTargetNameFromText 从文本中提取遗产目标名称

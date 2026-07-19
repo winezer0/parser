@@ -168,7 +168,6 @@ func (h *PhpHandler) emitLaravelBindings(methodNodes map[string]*sitter.Node, sr
 					meta := map[string]any{
 						basetypes.MetaProvidesFor: first,
 						basetypes.MetaBinding:     "useClass",
-						basetypes.MetaOrigin:      method,
 					}
 					edge := basetypes.MakeEdgeWithMeta(classID, toNode, basetypes.EdgeProvides, filePath, line, meta)
 					result.AddEdge(edge)
@@ -178,7 +177,6 @@ func (h *PhpHandler) emitLaravelBindings(methodNodes map[string]*sitter.Node, sr
 				meta := map[string]any{
 					basetypes.MetaDIToken: first,
 					basetypes.MetaBinding: method,
-					basetypes.MetaOrigin:  method,
 				}
 				edge := basetypes.MakeEdgeWithMeta(classID, toNode, basetypes.EdgeProvides, filePath, line, meta)
 				result.AddEdge(edge)

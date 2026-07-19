@@ -13,118 +13,145 @@ func (w *rsFlowWalker) exprSources(node *sitter.Node) []string {
 	}
 	switch node.Type() {
 	case "identifier":
-		name := strings.TrimSpace(node.Content(w.src))
-		return append([]string(nil), w.scope.bindings[name]...)
+		return w.exprSourcesIdentifier(node)
 	case "field_expression":
 		return nil
 	case "call_expression":
-		callee := rsCallTargetName(node, w.src)
-		if callee != "" {
-			return []string{w.em.ToNodeID(basetypes.ToNode{NodeKind: basetypes.KindFunction, Name: callee, IsResolved: false})}
-		}
+		return w.exprSourcesCall(node)
 	case "scoped_identifier":
-		name := rsScopedIdentifierName(node, w.src)
-		if name != "" {
-			if ids, ok := w.scope.bindings[name]; ok {
-				return append([]string(nil), ids...)
-			}
-		}
-		return w.exprSourcesNamed(node)
+		return w.exprSourcesScopedIdentifier(node)
 	case "scoped_type_identifier":
 		return w.exprSourcesNamed(node)
 	case "integer_literal", "float_literal":
-		return []string{basetypes.LiteralToNodeID(strings.TrimSpace(node.Content(w.src)), basetypes.LanguageRust)}
+		return rsLiteralSources(node, w.src)
 	case "string_literal":
-		text := node.Content(w.src)
-		return []string{basetypes.LiteralToNodeID(text, basetypes.LanguageRust)}
+		return []string{basetypes.LiteralToNodeID(node.Content(w.src), basetypes.LanguageRust)}
 	case "boolean_literal":
-		text := strings.TrimSpace(node.Content(w.src))
-		return []string{basetypes.LiteralToNodeID(text, basetypes.LanguageRust)}
+		return rsLiteralSources(node, w.src)
 	case "char_literal":
-		return []string{basetypes.LiteralToNodeID(strings.TrimSpace(node.Content(w.src)), basetypes.LanguageRust)}
+		return rsLiteralSources(node, w.src)
 	case "parenthesized_expression":
-		if node.NamedChildCount() > 0 {
-			return w.exprSources(node.NamedChild(0))
-		}
+		return w.exprSourcesFirstChild(node)
 	case "binary_expression":
-		var sources []string
-		left := node.ChildByFieldName("left")
-		right := node.ChildByFieldName("right")
-		sources = append(sources, w.exprSources(left)...)
-		sources = append(sources, w.exprSources(right)...)
-		return dedupeRsStrings(sources)
+		return w.exprSourcesBinary(node)
 	case "unary_expression":
-		arg := node.ChildByFieldName("argument")
-		if arg != nil {
-			return w.exprSources(arg)
-		}
+		return w.exprSourcesField(node, "argument")
 	case "if_expression":
-		var sources []string
-		if con := node.ChildByFieldName("consequence"); con != nil {
-			sources = append(sources, w.exprSources(con)...)
-		}
-		if alt := node.ChildByFieldName("alternative"); alt != nil {
-			sources = append(sources, w.exprSources(alt)...)
-		}
-		return dedupeRsStrings(sources)
+		return w.exprSourcesIf(node)
 	case "match_expression":
-		var sources []string
-		for i := 0; i < int(node.NamedChildCount()); i++ {
-			c := node.NamedChild(i)
-			if c != nil && c.Type() == "match_arm" {
-				val := c.ChildByFieldName("value")
-				if val != nil {
-					sources = append(sources, w.exprSources(val)...)
-				}
-			}
-		}
-		return dedupeRsStrings(sources)
+		return w.exprSourcesMatch(node)
 	case "block":
-		var sources []string
-		for i := 0; i < int(node.NamedChildCount()); i++ {
-			expr := node.NamedChild(i)
-			if expr != nil {
-				sources = append(sources, w.exprSources(expr)...)
-			}
-		}
-		return dedupeRsStrings(sources)
+		return w.exprSourcesChildren(node)
 	case "tuple_expression", "array_expression":
-		var sources []string
-		for i := 0; i < int(node.NamedChildCount()); i++ {
-			sources = append(sources, w.exprSources(node.NamedChild(i))...)
-		}
-		return dedupeRsStrings(sources)
+		return w.exprSourcesChildren(node)
 	case "struct_expression":
-		var sources []string
-		for i := 0; i < int(node.NamedChildCount()); i++ {
-			c := node.NamedChild(i)
-			if c != nil && c.Type() == "field_initializer" {
-				val := c.ChildByFieldName("value")
-				if val != nil {
-					sources = append(sources, w.exprSources(val)...)
-				}
-			}
-		}
-		return dedupeRsStrings(sources)
+		return w.exprSourcesStruct(node)
 	case "await_expression":
-		if node.NamedChildCount() > 0 {
-			return w.exprSources(node.NamedChild(0))
-		}
+		return w.exprSourcesFirstChild(node)
 	case "try_expression":
-		if node.NamedChildCount() > 0 {
-			return w.exprSources(node.NamedChild(0))
-		}
+		return w.exprSourcesFirstChild(node)
 	case "reference_expression":
-		val := node.ChildByFieldName("value")
-		if val != nil {
-			return w.exprSources(val)
-		}
+		return w.exprSourcesField(node, "value")
 	case "deref_expression":
-		val := node.ChildByFieldName("value")
-		if val != nil {
-			return w.exprSources(val)
+		return w.exprSourcesField(node, "value")
+	}
+	return w.exprSourcesChildren(node)
+}
+
+// exprSourcesIdentifier 返回标识符绑定来源
+func (w *rsFlowWalker) exprSourcesIdentifier(node *sitter.Node) []string {
+	name := strings.TrimSpace(node.Content(w.src))
+	return append([]string(nil), w.scope.bindings[name]...)
+}
+
+// exprSourcesCall 返回调用表达式的函数来源节点
+func (w *rsFlowWalker) exprSourcesCall(node *sitter.Node) []string {
+	callee := rsCallTargetName(node, w.src)
+	if callee == "" {
+		return nil
+	}
+	return []string{w.em.ToNodeID(basetypes.ToNode{NodeKind: basetypes.KindFunction, Name: callee, IsResolved: false})}
+}
+
+// exprSourcesScopedIdentifier 返回作用域限定标识符来源
+func (w *rsFlowWalker) exprSourcesScopedIdentifier(node *sitter.Node) []string {
+	name := rsScopedIdentifierName(node, w.src)
+	if name != "" {
+		if ids, ok := w.scope.bindings[name]; ok {
+			return append([]string(nil), ids...)
 		}
 	}
+	return w.exprSourcesNamed(node)
+}
+
+// rsLiteralSources 返回 Rust 字面量来源节点
+func rsLiteralSources(node *sitter.Node, src []byte) []string {
+	return []string{basetypes.LiteralToNodeID(strings.TrimSpace(node.Content(src)), basetypes.LanguageRust)}
+}
+
+// exprSourcesFirstChild 返回首个 named child 的来源
+func (w *rsFlowWalker) exprSourcesFirstChild(node *sitter.Node) []string {
+	if node.NamedChildCount() > 0 {
+		return w.exprSources(node.NamedChild(0))
+	}
+	return nil
+}
+
+// exprSourcesField 返回指定字段子节点的来源
+func (w *rsFlowWalker) exprSourcesField(node *sitter.Node, field string) []string {
+	child := node.ChildByFieldName(field)
+	if child != nil {
+		return w.exprSources(child)
+	}
+	return nil
+}
+
+// exprSourcesBinary 合并二元表达式左右来源
+func (w *rsFlowWalker) exprSourcesBinary(node *sitter.Node) []string {
+	var sources []string
+	sources = append(sources, w.exprSources(node.ChildByFieldName("left"))...)
+	sources = append(sources, w.exprSources(node.ChildByFieldName("right"))...)
+	return dedupeRsStrings(sources)
+}
+
+// exprSourcesIf 合并 if 表达式分支来源
+func (w *rsFlowWalker) exprSourcesIf(node *sitter.Node) []string {
+	var sources []string
+	if con := node.ChildByFieldName("consequence"); con != nil {
+		sources = append(sources, w.exprSources(con)...)
+	}
+	if alt := node.ChildByFieldName("alternative"); alt != nil {
+		sources = append(sources, w.exprSources(alt)...)
+	}
+	return dedupeRsStrings(sources)
+}
+
+// exprSourcesMatch 合并 match arm value 来源
+func (w *rsFlowWalker) exprSourcesMatch(node *sitter.Node) []string {
+	var sources []string
+	for i := 0; i < int(node.NamedChildCount()); i++ {
+		c := node.NamedChild(i)
+		if c != nil && c.Type() == "match_arm" {
+			sources = append(sources, w.exprSourcesField(c, "value")...)
+		}
+	}
+	return dedupeRsStrings(sources)
+}
+
+// exprSourcesStruct 合并 struct field initializer 来源
+func (w *rsFlowWalker) exprSourcesStruct(node *sitter.Node) []string {
+	var sources []string
+	for i := 0; i < int(node.NamedChildCount()); i++ {
+		c := node.NamedChild(i)
+		if c != nil && c.Type() == "field_initializer" {
+			sources = append(sources, w.exprSourcesField(c, "value")...)
+		}
+	}
+	return dedupeRsStrings(sources)
+}
+
+// exprSourcesChildren 合并所有 named child 来源
+func (w *rsFlowWalker) exprSourcesChildren(node *sitter.Node) []string {
 	var sources []string
 	for i := 0; i < int(node.NamedChildCount()); i++ {
 		sources = append(sources, w.exprSources(node.NamedChild(i))...)

@@ -100,7 +100,19 @@ func IsMyBatisMapper(src []byte) bool {
 //   - pc 是只读 parser 上下文，可为 nil。
 //
 // 返回值说明：返回单文件提取结果或解析错误。
-func (e *MyBatisExtractor) Extract(filePath string, src []byte, pc *basetypes.ParserContext) (*basetypes.ExtractionResult, error) {
+type myBatisExtractionState struct {
+	filePath    string
+	src         []byte
+	pc          *basetypes.ParserContext
+	result      *basetypes.ExtractionResult
+	fileNode    *basetypes.Node
+	decoder     *xml.Decoder
+	namespace   string
+	currentStmt string
+	seenID      map[string]bool
+}
+
+func newMyBatisExtractionState(filePath string, src []byte, pc *basetypes.ParserContext) *myBatisExtractionState {
 	result := &basetypes.ExtractionResult{Context: pc}
 	fileNode := &basetypes.Node{
 		Kind:     basetypes.KindFile,
@@ -112,140 +124,202 @@ func (e *MyBatisExtractor) Extract(filePath string, src []byte, pc *basetypes.Pa
 	fileNode.InitID()
 	result.AddNode(fileNode)
 
-	if !IsMyBatisMapper(src) {
-		return result, nil
-	}
-
 	dec := xml.NewDecoder(bytes.NewReader(src))
 	dec.Strict = false
-	namespace := ""
-	currentStmt := ""
-	seenID := map[string]bool{}
+	return &myBatisExtractionState{
+		filePath: filePath,
+		src:      src,
+		pc:       pc,
+		result:   result,
+		fileNode: fileNode,
+		decoder:  dec,
+		seenID:   map[string]bool{},
+	}
+}
 
+// Extract 使用 parser 上下文解析 MyBatis XML。
+//
+// 入参说明：
+//   - filePath 是待解析 XML 文件路径。
+//   - src 是 XML 源码。
+//   - pc 是只读 parser 上下文，可为 nil。
+//
+// 返回值说明：返回单文件提取结果或解析错误。
+func (e *MyBatisExtractor) Extract(filePath string, src []byte, pc *basetypes.ParserContext) (*basetypes.ExtractionResult, error) {
+	state := newMyBatisExtractionState(filePath, src, pc)
+	if !IsMyBatisMapper(src) {
+		return state.result, nil
+	}
+	state.extractMapper()
+	return state.result, nil
+}
+
+func (s *myBatisExtractionState) extractMapper() {
 	for {
-		tok, err := dec.Token()
+		tok, err := s.decoder.Token()
 		if err == io.EOF || err != nil {
-			break
+			return
 		}
 		se, ok := tok.(xml.StartElement)
 		if !ok {
 			continue
 		}
-		local := strings.ToLower(se.Name.Local)
-
-		if local == "mapper" {
-			if ns := myBatisAttr(se, "namespace"); ns != "" {
-				namespace = ns
-				if fileNode.Meta == nil {
-					fileNode.Meta = make(map[string]any)
-				}
-				fileNode.Meta[basetypes.MetaMybatisNamespace] = ns
-			}
-			continue
-		}
-
-		elemLine := 1 + bytes.Count(src[:myBatisClampOffset(dec.InputOffset(), len(src))], []byte{'\n'})
-
-		if local == "sql" {
-			fragID := myBatisAttr(se, "id")
-			if fragID == "" || namespace == "" {
-				continue
-			}
-			fragToNode := myBatisToNode(namespace, fragID, basetypes.KindFunction, pc)
-			fragNodeID := myBatisResolvedNodeID(filePath, namespace, fragID, basetypes.KindFunction, elemLine, pc)
-			if !seenID[myBatisFragKeyPrefix+fragID] {
-				seenID[myBatisFragKeyPrefix+fragID] = true
-				node := &basetypes.Node{
-					ID: fragNodeID, Kind: basetypes.KindFunction, Name: fragID,
-					FilePath:  filePath,
-					StartLine: elemLine, EndLine: elemLine, Language: "mybatis",
-					Meta: map[string]any{
-						basetypes.MetaMybatisNamespace: namespace,
-						basetypes.MetaMybatisFragment:  true,
-					},
-				}
-				result.AddNode(node)
-				result.AddEdge(basetypes.MakeEdge(fileNode.ID, fragToNode, basetypes.EdgeDefines, filePath, elemLine))
-			}
-			currentStmt = fragNodeID
-			continue
-		}
-
-		if local == "include" {
-			refid := myBatisAttr(se, "refid")
-			if refid == "" || currentStmt == "" {
-				continue
-			}
-			ns, id := namespace, refid
-			if i := strings.LastIndexByte(refid, '.'); i >= 0 {
-				ns = refid[:i]
-				id = refid[i+1:]
-			}
-			edge := basetypes.MakeEdgeWithMeta(
-				currentStmt, myBatisToNode(ns, id, basetypes.KindFunction, pc),
-				basetypes.EdgeReferences, filePath, elemLine,
-				map[string]any{"refid": refid},
-			)
-			edge.Via = basetypes.ViaMybatisInclude
-			result.AddEdge(edge)
-			continue
-		}
-
-		if !myBatisStatementElems[local] {
-			continue
-		}
-		stmtID := myBatisAttr(se, "id")
-		if stmtID == "" || namespace == "" || seenID[stmtID] {
-			continue
-		}
-		seenID[stmtID] = true
-
-		stmtOffset := int(myBatisClampOffset(dec.InputOffset(), len(src)))
-		startLine := 1 + bytes.Count(src[:stmtOffset], []byte{'\n'})
-		sql := myBatisStatementSQL(src, stmtOffset)
-
-		stmtToNode := myBatisToNode(namespace, stmtID, basetypes.KindMethod, pc)
-		stmtNodeID := myBatisResolvedNodeID(filePath, namespace, stmtID, basetypes.KindMethod, startLine, pc)
-		stmt := &basetypes.Node{
-			ID:        stmtNodeID,
-			Kind:      basetypes.KindMethod,
-			Name:      stmtID,
-			FilePath:  filePath,
-			StartLine: startLine,
-			EndLine:   startLine,
-			Language:  "mybatis",
-			Meta: map[string]any{
-				basetypes.MetaMybatisNamespace: namespace,
-				basetypes.MetaMybatisStatement: stmtID,
-				basetypes.MetaMybatisSQLKind:   local,
-				basetypes.MetaMybatisSQL:       sql,
-			},
-		}
-		if rt := myBatisAttr(se, "resultType"); rt != "" {
-			stmt.Meta[basetypes.MetaMybatisResultType] = rt
-		}
-		if rm := myBatisAttr(se, "resultMap"); rm != "" {
-			stmt.Meta[basetypes.MetaMybatisResultMap] = rm
-		}
-		if pt := myBatisAttr(se, "parameterType"); pt != "" {
-			stmt.Meta[basetypes.MetaMybatisParameterType] = pt
-		}
-		result.AddNode(stmt)
-		currentStmt = stmtNodeID
-
-		result.AddEdge(basetypes.MakeEdge(fileNode.ID, stmtToNode, basetypes.EdgeDefines, filePath, startLine))
-		edge := basetypes.MakeEdgeWithMeta(
-			stmtNodeID, myBatisUnresolvedToNode(namespace, stmtID, pc),
-			basetypes.EdgeCalls, filePath, startLine,
-			map[string]any{
-				"mybatis_namespace": namespace,
-				"mybatis_statement": stmtID,
-			},
-		)
-		edge.Via = basetypes.ViaMybatisMapper
-		result.AddEdge(edge)
+		s.handleStartElement(se)
 	}
-	return result, nil
+}
+
+func (s *myBatisExtractionState) handleStartElement(se xml.StartElement) {
+	local := strings.ToLower(se.Name.Local)
+	if local == "mapper" {
+		s.handleMapperElement(se)
+		return
+	}
+
+	elemLine := s.currentElementLine()
+	switch {
+	case local == "sql":
+		s.handleSQLFragment(se, elemLine)
+	case local == "include":
+		s.handleInclude(se, elemLine)
+	case myBatisStatementElems[local]:
+		s.handleStatement(se, local)
+	}
+}
+
+func (s *myBatisExtractionState) handleMapperElement(se xml.StartElement) {
+	ns := myBatisAttr(se, "namespace")
+	if ns == "" {
+		return
+	}
+	s.namespace = ns
+	if s.fileNode.Meta == nil {
+		s.fileNode.Meta = make(map[string]any)
+	}
+	s.fileNode.Meta[basetypes.MetaMybatisNamespace] = ns
+}
+
+func (s *myBatisExtractionState) currentElementLine() int {
+	offset := myBatisClampOffset(s.decoder.InputOffset(), len(s.src))
+	return 1 + bytes.Count(s.src[:offset], []byte{'\n'})
+}
+
+func (s *myBatisExtractionState) handleSQLFragment(se xml.StartElement, elemLine int) {
+	fragID := myBatisAttr(se, "id")
+	if fragID == "" || s.namespace == "" {
+		return
+	}
+	fragNodeID := myBatisResolvedNodeID(s.filePath, s.namespace, fragID, basetypes.KindFunction, elemLine, s.pc)
+	if !s.seenID[myBatisFragKeyPrefix+fragID] {
+		s.seenID[myBatisFragKeyPrefix+fragID] = true
+		s.emitSQLFragment(fragID, fragNodeID, elemLine)
+	}
+	s.currentStmt = fragNodeID
+}
+
+func (s *myBatisExtractionState) emitSQLFragment(fragID, fragNodeID string, elemLine int) {
+	node := &basetypes.Node{
+		ID:        fragNodeID,
+		Kind:      basetypes.KindFunction,
+		Name:      fragID,
+		FilePath:  s.filePath,
+		StartLine: elemLine,
+		EndLine:   elemLine,
+		Language:  "mybatis",
+		Meta: map[string]any{
+			basetypes.MetaMybatisNamespace: s.namespace,
+			basetypes.MetaMybatisFragment:  true,
+		},
+	}
+	s.result.AddNode(node)
+	toNode := myBatisToNode(s.namespace, fragID, basetypes.KindFunction, s.pc)
+	s.result.AddEdge(basetypes.MakeEdge(s.fileNode.ID, toNode, basetypes.EdgeDefines, s.filePath, elemLine))
+}
+
+func (s *myBatisExtractionState) handleInclude(se xml.StartElement, elemLine int) {
+	refid := myBatisAttr(se, "refid")
+	if refid == "" || s.currentStmt == "" {
+		return
+	}
+	ns, id := myBatisSplitRefID(s.namespace, refid)
+	edge := basetypes.MakeEdgeWithMeta(
+		s.currentStmt, myBatisToNode(ns, id, basetypes.KindFunction, s.pc),
+		basetypes.EdgeReferences, s.filePath, elemLine,
+		map[string]any{basetypes.MetaMybatisRefID: refid},
+	)
+	edge.Via = basetypes.ViaMybatisInclude
+	s.result.AddEdge(edge)
+}
+
+func myBatisSplitRefID(defaultNamespace, refid string) (string, string) {
+	if i := strings.LastIndexByte(refid, '.'); i >= 0 {
+		return refid[:i], refid[i+1:]
+	}
+	return defaultNamespace, refid
+}
+
+func (s *myBatisExtractionState) handleStatement(se xml.StartElement, local string) {
+	stmtID := myBatisAttr(se, "id")
+	if stmtID == "" || s.namespace == "" || s.seenID[stmtID] {
+		return
+	}
+	s.seenID[stmtID] = true
+
+	stmtOffset := int(myBatisClampOffset(s.decoder.InputOffset(), len(s.src)))
+	startLine := 1 + bytes.Count(s.src[:stmtOffset], []byte{'\n'})
+	sql := myBatisStatementSQL(s.src, stmtOffset)
+	stmtNodeID := myBatisResolvedNodeID(s.filePath, s.namespace, stmtID, basetypes.KindMethod, startLine, s.pc)
+
+	stmt := s.buildStatementNode(se, local, stmtID, stmtNodeID, startLine, sql)
+	s.result.AddNode(stmt)
+	s.currentStmt = stmtNodeID
+	s.emitStatementEdges(stmtID, stmtNodeID, startLine)
+}
+
+func (s *myBatisExtractionState) buildStatementNode(se xml.StartElement, local, stmtID, stmtNodeID string, startLine int, sql string) *basetypes.Node {
+	stmt := &basetypes.Node{
+		ID:        stmtNodeID,
+		Kind:      basetypes.KindMethod,
+		Name:      stmtID,
+		FilePath:  s.filePath,
+		StartLine: startLine,
+		EndLine:   startLine,
+		Language:  "mybatis",
+		Meta: map[string]any{
+			basetypes.MetaMybatisNamespace: s.namespace,
+			basetypes.MetaMybatisStatement: stmtID,
+			basetypes.MetaMybatisSQLKind:   local,
+			basetypes.MetaMybatisSQL:       sql,
+		},
+	}
+	s.enrichStatementMeta(stmt, se)
+	return stmt
+}
+
+func (s *myBatisExtractionState) enrichStatementMeta(stmt *basetypes.Node, se xml.StartElement) {
+	if rt := myBatisAttr(se, "resultType"); rt != "" {
+		stmt.Meta[basetypes.MetaMybatisResultType] = rt
+	}
+	if rm := myBatisAttr(se, "resultMap"); rm != "" {
+		stmt.Meta[basetypes.MetaMybatisResultMap] = rm
+	}
+	if pt := myBatisAttr(se, "parameterType"); pt != "" {
+		stmt.Meta[basetypes.MetaMybatisParameterType] = pt
+	}
+}
+
+func (s *myBatisExtractionState) emitStatementEdges(stmtID, stmtNodeID string, startLine int) {
+	stmtToNode := myBatisToNode(s.namespace, stmtID, basetypes.KindMethod, s.pc)
+	s.result.AddEdge(basetypes.MakeEdge(s.fileNode.ID, stmtToNode, basetypes.EdgeDefines, s.filePath, startLine))
+	edge := basetypes.MakeEdgeWithMeta(
+		stmtNodeID, myBatisUnresolvedToNode(s.namespace, stmtID, s.pc),
+		basetypes.EdgeCalls, s.filePath, startLine,
+		map[string]any{
+			basetypes.MetaMybatisNamespace: s.namespace,
+			basetypes.MetaMybatisStatement: stmtID,
+		},
+	)
+	edge.Via = basetypes.ViaMybatisMapper
+	s.result.AddEdge(edge)
 }
 
 func myBatisAttr(se xml.StartElement, local string) string {

@@ -170,103 +170,114 @@ func (w *goFlowWalker) exprSources(n *sitter.Node) []string {
 	}
 	switch n.Type() {
 	case "identifier":
-		name := n.Content(w.src)
-		if name == "" || name == "_" {
-			return nil
-		}
-		if isGoBuiltinOrKeyword(name) {
-			return nil
-		}
-		if bindings, ok := w.scope.bindings[name]; ok {
-			out := make([]string, len(bindings))
-			copy(out, bindings)
-			return out
-		}
-		if _, ok := w.topLevelFuncs[name]; ok {
-			return []string{w.em.ToNodeID(basetypes.ToNode{NodeKind: basetypes.KindFunction, Name: name, Language: basetypes.LanguageGo, IsResolved: false})}
-		}
-		return []string{w.em.ToNodeID(basetypes.ToNode{NodeKind: basetypes.KindFunction, Name: name, Language: basetypes.LanguageGo, IsResolved: false})}
+		return w.exprSourcesIdentifier(n)
 	case "selector_expression":
-		field := n.ChildByFieldName("field")
-		if field == nil {
-			return nil
-		}
-		fieldName := field.Content(w.src)
-		if fieldName == "" {
-			return nil
-		}
-		operand := n.ChildByFieldName("operand")
-		if operand != nil && operand.Type() == "identifier" {
-			if importPath := w.importPathFor(operand.Content(w.src)); importPath != "" {
-				return []string{w.em.ToNodeID(basetypes.ToNode{NodeKind: basetypes.KindFunction, Name: fieldName, PkgName: importPath, QualName: "extern", IsResolved: false})}
-			}
-		}
-		return []string{w.em.ToNodeID(basetypes.ToNode{NodeKind: basetypes.KindFunction, Name: fieldName, QualName: "*", IsResolved: false})}
+		return w.exprSourcesSelector(n)
 	case "call_expression":
-		ref := w.calleeRef(n)
-		refText := w.em.ToNodeID(ref)
-		if refText == "" {
-			return nil
-		}
-		w.handleCall(n, nil)
-		return []string{refText}
+		return w.exprSourcesCall(n)
 	case "parenthesized_expression":
-		for i := 0; i < int(n.NamedChildCount()); i++ {
-			if r := w.exprSources(n.NamedChild(i)); len(r) > 0 {
-				return r
-			}
-		}
-		return nil
+		return w.exprSourcesFirstNonEmptyChild(n)
 	case "unary_expression":
-		operand := n.ChildByFieldName("operand")
-		if operand == nil {
-			return nil
-		}
-		return w.exprSources(operand)
+		return w.exprSourcesField(n, "operand")
 	case "binary_expression":
-		left := n.ChildByFieldName("left")
-		right := n.ChildByFieldName("right")
-		var out []string
-		out = append(out, w.exprSources(left)...)
-		out = append(out, w.exprSources(right)...)
-		return out
+		return w.exprSourcesBinary(n)
 	case "type_assertion_expression":
-		operand := n.ChildByFieldName("operand")
-		if operand != nil {
-			return w.exprSources(operand)
-		}
+		return w.exprSourcesField(n, "operand")
 	case "type_conversion_expression":
-		operand := n.ChildByFieldName("operand")
-		if operand != nil {
-			return w.exprSources(operand)
-		}
+		return w.exprSourcesField(n, "operand")
 	case "index_expression", "slice_expression":
-		operand := n.ChildByFieldName("operand")
-		if operand != nil {
-			return w.exprSources(operand)
-		}
+		return w.exprSourcesField(n, "operand")
 	case "composite_literal":
-		var out []string
-		for i := 0; i < int(n.NamedChildCount()); i++ {
-			c := n.NamedChild(i)
-			if c != nil {
-				out = append(out, w.exprSources(c)...)
-			}
-		}
-		return out
+		return w.exprSourcesAllChildren(n)
 	case "keyed_element", "literal_element":
-		for i := 0; i < int(n.NamedChildCount()); i++ {
-			c := n.NamedChild(i)
-			if c != nil {
-				if r := w.exprSources(c); len(r) > 0 {
-					return r
-				}
-			}
-		}
+		return w.exprSourcesFirstNonEmptyChild(n)
 	case "func_literal":
 		return nil
 	}
 	return nil
+}
+
+// exprSourcesIdentifier 返回 Go 标识符的数据流来源
+func (w *goFlowWalker) exprSourcesIdentifier(n *sitter.Node) []string {
+	name := n.Content(w.src)
+	if name == "" || name == "_" || isGoBuiltinOrKeyword(name) {
+		return nil
+	}
+	if bindings, ok := w.scope.bindings[name]; ok {
+		out := make([]string, len(bindings))
+		copy(out, bindings)
+		return out
+	}
+	return []string{w.em.ToNodeID(basetypes.ToNode{NodeKind: basetypes.KindFunction, Name: name, Language: basetypes.LanguageGo, IsResolved: false})}
+}
+
+// exprSourcesSelector 返回 selector 表达式的数据流来源
+func (w *goFlowWalker) exprSourcesSelector(n *sitter.Node) []string {
+	field := n.ChildByFieldName("field")
+	if field == nil {
+		return nil
+	}
+	fieldName := field.Content(w.src)
+	if fieldName == "" {
+		return nil
+	}
+	operand := n.ChildByFieldName("operand")
+	if operand != nil && operand.Type() == "identifier" {
+		if importPath := w.importPathFor(operand.Content(w.src)); importPath != "" {
+			return []string{w.em.ToNodeID(basetypes.ToNode{NodeKind: basetypes.KindFunction, Name: fieldName, PkgName: importPath, QualName: "extern", IsResolved: false})}
+		}
+	}
+	return []string{w.em.ToNodeID(basetypes.ToNode{NodeKind: basetypes.KindFunction, Name: fieldName, QualName: "*", IsResolved: false})}
+}
+
+// exprSourcesCall 返回调用表达式的数据流来源，并保持调用边副作用
+func (w *goFlowWalker) exprSourcesCall(n *sitter.Node) []string {
+	ref := w.calleeRef(n)
+	refText := w.em.ToNodeID(ref)
+	if refText == "" {
+		return nil
+	}
+	w.handleCall(n, nil)
+	return []string{refText}
+}
+
+// exprSourcesFirstNonEmptyChild 返回第一个非空子表达式来源
+func (w *goFlowWalker) exprSourcesFirstNonEmptyChild(n *sitter.Node) []string {
+	for i := 0; i < int(n.NamedChildCount()); i++ {
+		if r := w.exprSources(n.NamedChild(i)); len(r) > 0 {
+			return r
+		}
+	}
+	return nil
+}
+
+// exprSourcesField 返回指定字段子节点来源
+func (w *goFlowWalker) exprSourcesField(n *sitter.Node, field string) []string {
+	child := n.ChildByFieldName(field)
+	if child == nil {
+		return nil
+	}
+	return w.exprSources(child)
+}
+
+// exprSourcesBinary 合并二元表达式左右来源
+func (w *goFlowWalker) exprSourcesBinary(n *sitter.Node) []string {
+	var out []string
+	out = append(out, w.exprSources(n.ChildByFieldName("left"))...)
+	out = append(out, w.exprSources(n.ChildByFieldName("right"))...)
+	return out
+}
+
+// exprSourcesAllChildren 合并全部 named child 来源
+func (w *goFlowWalker) exprSourcesAllChildren(n *sitter.Node) []string {
+	var out []string
+	for i := 0; i < int(n.NamedChildCount()); i++ {
+		c := n.NamedChild(i)
+		if c != nil {
+			out = append(out, w.exprSources(c)...)
+		}
+	}
+	return out
 }
 
 func (w *goFlowWalker) emitValueFlow(src, dst string, line int) {

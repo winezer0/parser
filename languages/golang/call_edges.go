@@ -117,92 +117,167 @@ func (h *GoHandler) emitGoCallEdgeWithTempAdvanced(
 	lookupRecvType func(callerID, name string) (string, bool),
 	em *basetypes.NodeEmitter,
 ) {
-	toNode := buildCallTarget(c, imports)
-	edge := basetypes.MakeEdge(callerID, toNode, basetypes.EdgeCalls, em.FilePath, c.line)
-	edge.Source = goCallTargetSource(c, imports)
-
-	// recv_self/recv_field 归因：判断调用是否作用于当前方法的接收器
-	if recvName := recvNameByID[callerID]; recvName != "" && c.isSelector {
-		if c.receiver == recvName {
-			edge.Meta = map[string]any{basetypes.MetaRecvSelf: true}
-		} else if f, ok := ownReceiverField(c.receiver, recvName); ok {
-			edge.Meta = map[string]any{basetypes.MetaRecvField: f}
-		}
+	ctx := goAdvancedCallCtx{
+		callerID:         callerID,
+		imports:          imports,
+		tenv:             tenv,
+		paramsByFunc:     paramsByFunc,
+		src:              src,
+		paramNamesByFunc: paramNamesByFunc,
+		recvNameByID:     recvNameByID,
+		lookupRecvType:   lookupRecvType,
+		em:               em,
 	}
-
-	// receiver_type 解析：先查函数参数作用域，再查文件级 tenv
-	if c.isSelector {
-		if recvType, ok := lookupRecvType(callerID, c.receiver); ok {
-			if edge.Meta == nil {
-				edge.Meta = map[string]any{}
-			}
-			edge.Meta[basetypes.MetaReceiverType] = recvType
-		} else if strings.Contains(c.receiver, ".") || strings.Contains(c.receiver, "(") {
-			// 链式类型解析回退
-			composed := tenv
-			if scope, ok := paramsByFunc[callerID]; ok && len(scope) > 0 {
-				composed = make(typeEnv, len(tenv)+len(scope))
-				for k, v := range tenv {
-					composed[k] = v
-				}
-				for k, v := range scope {
-					composed[k] = v
-				}
-			}
-			if chainType := langutils.ResolveChainType(c.receiver, composed, em.Result); chainType != "" {
-				if edge.Meta == nil {
-					edge.Meta = map[string]any{}
-				}
-				edge.Meta[basetypes.MetaReceiverType] = chainType
-			}
-		}
+	edge := h.buildGoAdvancedCallEdge(c, ctx)
+	if h.emitGoTemporalWrapperIfNeeded(c, ctx) {
+		return
 	}
+	h.applyGoTemporalAdvancedMeta(edge, c)
+	em.AddEdgeObj(edge)
+	h.emitGoSpawnEdgeIfNeeded(c, ctx)
+}
 
+// goAdvancedCallCtx 聚合高级 Go 调用边发射上下文
+type goAdvancedCallCtx struct {
+	callerID         string
+	imports          map[string]string
+	tenv             typeEnv
+	paramsByFunc     map[string]typeEnv
+	src              []byte
+	paramNamesByFunc map[string]map[string]bool
+	recvNameByID     map[string]string
+	lookupRecvType   func(callerID, name string) (string, bool)
+	em               *basetypes.NodeEmitter
+}
+
+// buildGoAdvancedCallEdge 构造高级调用边并补齐非 Temporal-wrapper 元数据
+func (h *GoHandler) buildGoAdvancedCallEdge(c goDeferredCall, ctx goAdvancedCallCtx) *basetypes.Edge {
+	toNode := buildCallTarget(c, ctx.imports)
+	edge := basetypes.MakeEdge(ctx.callerID, toNode, basetypes.EdgeCalls, ctx.em.FilePath, c.line)
+	edge.Source = goCallTargetSource(c, ctx.imports)
+	applyGoReceiverOwnership(edge, c, ctx)
+	applyGoReceiverType(edge, c, ctx)
 	// 返回值使用分类
-	h.stampGoReturnUsage(edge, c, callerID, src, paramNamesByFunc)
+	h.stampGoReturnUsage(edge, c, ctx.callerID, ctx.src, ctx.paramNamesByFunc)
+	attachGoTemporalArgNamesForCaller(h, edge, c, ctx)
+	return edge
+}
 
-	// 调用参数名元数据（用于包装器追踪）
-	callerParams := paramNamesByFunc[callerID]
-	if len(callerParams) > 0 {
-		h.attachGoTemporalCallArgNames(edge, c, c.callNode, src, callerParams)
+// applyGoReceiverOwnership 标记调用是否作用于当前方法接收器或其字段
+func applyGoReceiverOwnership(edge *basetypes.Edge, c goDeferredCall, ctx goAdvancedCallCtx) {
+	// recv_self/recv_field 归因：判断调用是否作用于当前方法的接收器
+	recvName := ctx.recvNameByID[ctx.callerID]
+	if recvName == "" || !c.isSelector {
+		return
 	}
+	if c.receiver == recvName {
+		edge.Meta = map[string]any{basetypes.MetaRecvSelf: true}
+		return
+	}
+	if f, ok := ownReceiverField(c.receiver, recvName); ok {
+		edge.Meta = map[string]any{basetypes.MetaRecvField: f}
+	}
+}
 
+// applyGoReceiverType 补充 selector 调用的 receiver_type 元数据
+func applyGoReceiverType(edge *basetypes.Edge, c goDeferredCall, ctx goAdvancedCallCtx) {
+	if !c.isSelector {
+		return
+	}
+	if recvType, ok := ctx.lookupRecvType(ctx.callerID, c.receiver); ok {
+		ensureGoEdgeMeta(edge)[basetypes.MetaReceiverType] = recvType
+		return
+	}
+	if !strings.Contains(c.receiver, ".") && !strings.Contains(c.receiver, "(") {
+		return
+	}
+	// 链式类型解析回退
+	composed := composeGoCallTypeEnv(ctx.tenv, ctx.paramsByFunc[ctx.callerID])
+	if chainType := langutils.ResolveChainType(c.receiver, composed, ctx.em.Result); chainType != "" {
+		ensureGoEdgeMeta(edge)[basetypes.MetaReceiverType] = chainType
+	}
+}
+
+// composeGoCallTypeEnv 合并文件级与函数级类型环境
+func composeGoCallTypeEnv(base, scope typeEnv) typeEnv {
+	if len(scope) == 0 {
+		return base
+	}
+	composed := make(typeEnv, len(base)+len(scope))
+	for k, v := range base {
+		composed[k] = v
+	}
+	for k, v := range scope {
+		composed[k] = v
+	}
+	return composed
+}
+
+// attachGoTemporalArgNamesForCaller 补充用于 Temporal 包装器追踪的参数名元数据
+func attachGoTemporalArgNamesForCaller(h *GoHandler, edge *basetypes.Edge, c goDeferredCall, ctx goAdvancedCallCtx) {
+	// 调用参数名元数据（用于包装器追踪）
+	callerParams := ctx.paramNamesByFunc[ctx.callerID]
+	if len(callerParams) > 0 {
+		h.attachGoTemporalCallArgNames(edge, c, c.callNode, ctx.src, callerParams)
+	}
+}
+
+// emitGoTemporalWrapperIfNeeded 发射 Temporal wrapper 边；已发射时返回 true
+func (h *GoHandler) emitGoTemporalWrapperIfNeeded(c goDeferredCall, ctx goAdvancedCallCtx) bool {
 	// Temporal wrapper 检测：如果 dispatch name 是当前函数的参数，标记为包装器
-	if (c.tempKind == "activity" || c.tempKind == "workflow") && !c.tempEnvDefault {
-		if names, ok := paramNamesByFunc[callerID]; ok && names[c.tempName] {
-			h.markGoTemporalWrapper(em, callerID, c.tempKind, c.tempName)
-			// 包装器边：使用参数名作为 temporal_name_param
-			wrapperTarget := em.ToNodeID(basetypes.ToNode{NodeKind: basetypes.KindFunction, Name: c.tempName, QualName: "temporal::" + c.tempKind, IsResolved: false})
-			wrapperMeta := map[string]any{
-				basetypes.MetaTemporalKind: c.tempKind,
-				basetypes.MetaTemporalName: c.tempName,
-				"temporal_name_param":      c.tempName,
-			}
-			if c.tempLocal {
-				wrapperMeta[basetypes.MetaTemporalLocal] = true
-			}
-			wrapperEdge := &basetypes.Edge{
-				From: callerID, To: wrapperTarget,
-				Kind: basetypes.EdgeCalls, SourceFile: em.FilePath, Line: c.line,
-				Via:  basetypes.ViaTemporalStub,
-				Meta: wrapperMeta,
-			}
-			// 包装器边附加 arg_names 元数据
-			if callerParams, ok := paramNamesByFunc[callerID]; ok && len(callerParams) > 0 {
-				if names, ok := goTemporalCallArgNames(c.callNode, src, callerParams); ok {
-					wrapperEdge.Meta[basetypes.MetaArgNames] = names
-					if c.isSelector {
-						wrapperEdge.Meta[basetypes.MetaCallee] = c.method
-					} else if c.callName != "" {
-						wrapperEdge.Meta[basetypes.MetaCallee] = c.callName
-					}
-				}
-			}
-			em.AddEdgeObj(wrapperEdge)
-			return
+	if (c.tempKind != "activity" && c.tempKind != "workflow") || c.tempEnvDefault {
+		return false
+	}
+	names, ok := ctx.paramNamesByFunc[ctx.callerID]
+	if !ok || !names[c.tempName] {
+		return false
+	}
+	h.markGoTemporalWrapper(ctx.em, ctx.callerID, c.tempKind, c.tempName)
+	ctx.em.AddEdgeObj(buildGoTemporalWrapperEdge(c, ctx))
+	return true
+}
+
+// buildGoTemporalWrapperEdge 构造 Temporal wrapper 调用边
+func buildGoTemporalWrapperEdge(c goDeferredCall, ctx goAdvancedCallCtx) *basetypes.Edge {
+	// 包装器边：使用参数名作为 temporal_name_param
+	wrapperTarget := ctx.em.ToNodeID(basetypes.ToNode{NodeKind: basetypes.KindFunction, Name: c.tempName, QualName: "temporal::" + c.tempKind, IsResolved: false})
+	wrapperMeta := map[string]any{
+		basetypes.MetaTemporalKind: c.tempKind,
+		basetypes.MetaTemporalName: c.tempName,
+		"temporal_name_param":      c.tempName,
+	}
+	if c.tempLocal {
+		wrapperMeta[basetypes.MetaTemporalLocal] = true
+	}
+	wrapperEdge := &basetypes.Edge{
+		From: ctx.callerID, To: wrapperTarget,
+		Kind: basetypes.EdgeCalls, SourceFile: ctx.em.FilePath, Line: c.line,
+		Via:  basetypes.ViaTemporalStub,
+		Meta: wrapperMeta,
+	}
+	attachGoTemporalWrapperArgNames(wrapperEdge, c, ctx)
+	return wrapperEdge
+}
+
+// attachGoTemporalWrapperArgNames 补充 Temporal wrapper 边的调用参数名
+func attachGoTemporalWrapperArgNames(edge *basetypes.Edge, c goDeferredCall, ctx goAdvancedCallCtx) {
+	// 包装器边附加 arg_names 元数据
+	callerParams, ok := ctx.paramNamesByFunc[ctx.callerID]
+	if !ok || len(callerParams) == 0 {
+		return
+	}
+	if names, ok := goTemporalCallArgNames(c.callNode, ctx.src, callerParams); ok {
+		edge.Meta[basetypes.MetaArgNames] = names
+		if c.isSelector {
+			edge.Meta[basetypes.MetaCallee] = c.method
+		} else if c.callName != "" {
+			edge.Meta[basetypes.MetaCallee] = c.callName
 		}
 	}
+}
 
+// applyGoTemporalAdvancedMeta 按匹配分支补充 Temporal 元数据
+func (h *GoHandler) applyGoTemporalAdvancedMeta(edge *basetypes.Edge, c goDeferredCall) {
 	// Temporal 元数据：仅应用匹配的分支
 	if c.tempKind != "" && !strings.HasPrefix(c.tempKind, "register_") {
 		h.applyGoTemporalDispatchMeta(edge, c)
@@ -215,18 +290,28 @@ func (h *GoHandler) emitGoCallEdgeWithTempAdvanced(
 	} else if c.tempStartName != "" {
 		h.applyGoTemporalStartMeta(edge, c)
 	}
+}
 
-	em.AddEdgeObj(edge)
-
-	if c.spawn {
-		spawnToNode := h.resolveSpawnTarget(c, em.Result, tenv)
-		spawnEdge := basetypes.MakeEdge(callerID, spawnToNode, basetypes.EdgeSpawns, em.FilePath, c.line)
-		if !spawnToNode.IsResolved {
-			spawnEdge.Source = basetypes.SourceUnknown
-		}
-		spawnEdge.Meta = map[string]any{basetypes.MetaMode: "goroutine"}
-		em.AddEdgeObj(spawnEdge)
+// emitGoSpawnEdgeIfNeeded 按需发射 goroutine spawn 边
+func (h *GoHandler) emitGoSpawnEdgeIfNeeded(c goDeferredCall, ctx goAdvancedCallCtx) {
+	if !c.spawn {
+		return
 	}
+	spawnToNode := h.resolveSpawnTarget(c, ctx.em.Result, ctx.tenv)
+	spawnEdge := basetypes.MakeEdge(ctx.callerID, spawnToNode, basetypes.EdgeSpawns, ctx.em.FilePath, c.line)
+	if !spawnToNode.IsResolved {
+		spawnEdge.Source = basetypes.SourceUnknown
+	}
+	spawnEdge.Meta = map[string]any{basetypes.MetaMode: "goroutine"}
+	ctx.em.AddEdgeObj(spawnEdge)
+}
+
+// ensureGoEdgeMeta 返回可写的边元数据映射
+func ensureGoEdgeMeta(edge *basetypes.Edge) map[string]any {
+	if edge.Meta == nil {
+		edge.Meta = map[string]any{}
+	}
+	return edge.Meta
 }
 
 // stampGoReturnUsage 在调用边上标记返回值使用分类

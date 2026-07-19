@@ -24,6 +24,13 @@ type goQueryState struct {
 	grpcStubVars        map[string]string
 }
 
+// goSelectorCallMatch 保存选择器调用匹配结果的结构化字段
+type goSelectorCallMatch struct {
+	expr     *prequery.CapturedNode
+	method   string
+	receiver string
+}
+
 // walkQuery 遍历 tree-sitter 查询结果，分发到对应的发射器
 func (h *GoHandler) walkGoQuery(q *prequery.PreparedQuery, src []byte, em *basetypes.NodeEmitter, seenTypeName map[string]bool, paramsByFunc map[string]typeEnv, paramNamesByFunc map[string]map[string]bool, imports map[string]string, tenv typeEnv, wfAlias string, state *goQueryState) {
 	ctx := &goQueryWalkCtx{
@@ -67,85 +74,164 @@ func (h *GoHandler) emitGoSelectorCall(
 	imports map[string]string, wfAlias string, tenv typeEnv,
 	state *goQueryState,
 ) {
-	expr := m.Captures["callm.expr"]
-	method := m.Captures["callm.method"].Text
-	receiver := m.Captures["callm.receiver"].Text
-	dc := goDeferredCall{
-		method:     method,
-		receiver:   receiver,
-		line:       expr.StartLine + 1,
-		isSelector: true,
-		spawn:      isGoroutineSpawn(expr.Node),
-		callNode:   expr.Node,
+	sel := goSelectorCallFromMatch(m)
+	dc := h.goDeferredSelectorCall(sel, src, wfAlias)
+	state.calls = append(state.calls, dc)
+	appendGoSelectorFrameworkEvents(sel, src, imports, state)
+}
+
+// goSelectorCallFromMatch 从查询匹配结果中提取选择器调用字段
+func goSelectorCallFromMatch(m prequery.QueryResult) goSelectorCallMatch {
+	return goSelectorCallMatch{
+		expr:     m.Captures["callm.expr"],
+		method:   m.Captures["callm.method"].Text,
+		receiver: m.Captures["callm.receiver"].Text,
 	}
-	if svc, argNode, ok := grpcRegisterArgNode(expr.Node, method); ok {
+}
+
+// goDeferredSelectorCall 构造选择器调用延迟边，并补充 gRPC/Temporal 元数据
+func (h *GoHandler) goDeferredSelectorCall(sel goSelectorCallMatch, src []byte, wfAlias string) goDeferredCall {
+	dc := goDeferredCall{
+		method:     sel.method,
+		receiver:   sel.receiver,
+		line:       sel.expr.StartLine + 1,
+		isSelector: true,
+		spawn:      isGoroutineSpawn(sel.expr.Node),
+		callNode:   sel.expr.Node,
+	}
+	if svc, argNode, ok := grpcRegisterArgNode(sel.expr.Node, sel.method); ok {
 		dc.grpcRegService = svc
 		dc.grpcRegArgNode = argNode
 	}
-	canonRecv := goCanonicalWorkflowReceiver(receiver, wfAlias)
-	if kind, _, ok := goTemporalDispatchKind(canonRecv, method); ok {
-		if nameArg := goTemporalDispatchArg(expr.Node); nameArg != nil {
-			dc.tempKind = kind
-			dc.tempName = goTemporalNameFromExpr(nameArg, src)
-			// 当分发名称为标识符（变量）时，尝试 env-default 和 var-trace 追踪
-			if dc.tempName != "" && nameArg.Type() == "identifier" {
-				// 环境变量默认值追踪 (GF-1)
-				if litDef, constName, source, envOK := goTemporalEnvDefaultName(expr.Node, dc.tempName, src, h.envHelperExtra); envOK {
-					dc.tempEnvDefault = true
-					dc.tempEnvSource = source
-					if litDef != "" {
-						dc.tempName = litDef
-					}
-					if constName != "" {
-						dc.tempDefaultConst = constName
-					}
-				} else {
-					// 变量追踪回退 (GF-2)
-					if litDef, constName, varOK := goTemporalVarTrace(expr.Node, dc.tempName, src); varOK {
-						dc.tempVarTrace = true
-						if litDef != "" {
-							dc.tempName = litDef
-						}
-						if constName != "" {
-							dc.tempDefaultConst = constName
-						}
-					}
-				}
-			}
-		}
-	} else if kind, plural, ok := goTemporalRegisterKind(method); ok {
-		if plural {
-			if st := goTemporalRegisterStructType(expr.Node, src); st != "" {
-				dc.tempKind = "register_" + kind
-				dc.tempName = st
-				dc.tempRegisterPlural = true
-			} else if name := goTemporalRegisterName(expr.Node, src); name != "" {
-				dc.tempKind = "register_" + kind
-				dc.tempName = name
-			}
-		} else if name := goTemporalRegisterName(expr.Node, src); name != "" {
-			dc.tempKind = "register_" + kind
-			dc.tempName = name
-			if override := goTemporalRegisterNameOverride(expr.Node, src); override != "" {
-				dc.tempRegisteredName = override
-			}
-		}
-	} else if hkind, ok := goTemporalHandlerKind(canonRecv, method); ok {
-		if name := goTemporalHandlerName(expr.Node, src); name != "" {
-			dc.tempHandlerKind = hkind
-			dc.tempName = name
-		}
-	} else if okind, namePos, ok := goTemporalSignalQueryOutKind(canonRecv, method); ok {
-		if name := goTemporalNthStringLiteralArg(expr.Node, namePos, src); name != "" {
-			dc.tempOutKind = okind
-			dc.tempName = name
-		}
-	} else if wfPos, ok := goTemporalStartKind(method); ok {
-		if name := goTemporalNthArgName(expr.Node, wfPos, src); name != "" {
-			dc.tempStartName = name
-		}
+	return h.enrichGoSelectorTemporal(dc, sel, src, wfAlias)
+}
+
+// enrichGoSelectorTemporal 识别选择器调用中的 Temporal 语义
+func (h *GoHandler) enrichGoSelectorTemporal(dc goDeferredCall, sel goSelectorCallMatch, src []byte, wfAlias string) goDeferredCall {
+	canonRecv := goCanonicalWorkflowReceiver(sel.receiver, wfAlias)
+	if kind, _, ok := goTemporalDispatchKind(canonRecv, sel.method); ok {
+		return h.enrichGoTemporalDispatch(dc, sel, src, kind)
 	}
-	state.calls = append(state.calls, dc)
+	if kind, plural, ok := goTemporalRegisterKind(sel.method); ok {
+		return enrichGoTemporalRegister(dc, sel, src, kind, plural)
+	}
+	if hkind, ok := goTemporalHandlerKind(canonRecv, sel.method); ok {
+		return enrichGoTemporalHandler(dc, sel, src, hkind)
+	}
+	if okind, namePos, ok := goTemporalSignalQueryOutKind(canonRecv, sel.method); ok {
+		return enrichGoTemporalSignalQuery(dc, sel, src, okind, namePos)
+	}
+	if wfPos, ok := goTemporalStartKind(sel.method); ok {
+		return enrichGoTemporalStart(dc, sel, src, wfPos)
+	}
+	return dc
+}
+
+// enrichGoTemporalDispatch 补充分发类 Temporal 调用元数据
+func (h *GoHandler) enrichGoTemporalDispatch(dc goDeferredCall, sel goSelectorCallMatch, src []byte, kind string) goDeferredCall {
+	nameArg := goTemporalDispatchArg(sel.expr.Node)
+	if nameArg == nil {
+		return dc
+	}
+	dc.tempKind = kind
+	dc.tempName = goTemporalNameFromExpr(nameArg, src)
+	// 当分发名称为标识符（变量）时，尝试 env-default 和 var-trace 追踪
+	if dc.tempName != "" && nameArg.Type() == "identifier" {
+		return h.enrichGoTemporalDispatchIdentifier(dc, sel, src)
+	}
+	return dc
+}
+
+// enrichGoTemporalDispatchIdentifier 追踪标识符形式的 Temporal 分发名称
+func (h *GoHandler) enrichGoTemporalDispatchIdentifier(dc goDeferredCall, sel goSelectorCallMatch, src []byte) goDeferredCall {
+	// 环境变量默认值追踪 (GF-1)
+	if litDef, constName, source, envOK := goTemporalEnvDefaultName(sel.expr.Node, dc.tempName, src, h.envHelperExtra); envOK {
+		dc.tempEnvDefault = true
+		dc.tempEnvSource = source
+		applyGoTemporalNameTrace(&dc, litDef, constName)
+		return dc
+	}
+	// 变量追踪回退 (GF-2)
+	if litDef, constName, varOK := goTemporalVarTrace(sel.expr.Node, dc.tempName, src); varOK {
+		dc.tempVarTrace = true
+		applyGoTemporalNameTrace(&dc, litDef, constName)
+	}
+	return dc
+}
+
+// applyGoTemporalNameTrace 应用 Temporal 名称追踪结果
+func applyGoTemporalNameTrace(dc *goDeferredCall, litDef, constName string) {
+	if litDef != "" {
+		dc.tempName = litDef
+	}
+	if constName != "" {
+		dc.tempDefaultConst = constName
+	}
+}
+
+// enrichGoTemporalRegister 补充注册类 Temporal 调用元数据
+func enrichGoTemporalRegister(dc goDeferredCall, sel goSelectorCallMatch, src []byte, kind string, plural bool) goDeferredCall {
+	if plural {
+		return enrichGoTemporalPluralRegister(dc, sel, src, kind)
+	}
+	name := goTemporalRegisterName(sel.expr.Node, src)
+	if name == "" {
+		return dc
+	}
+	dc.tempKind = "register_" + kind
+	dc.tempName = name
+	if override := goTemporalRegisterNameOverride(sel.expr.Node, src); override != "" {
+		dc.tempRegisteredName = override
+	}
+	return dc
+}
+
+// enrichGoTemporalPluralRegister 补充复数注册类 Temporal 调用元数据
+func enrichGoTemporalPluralRegister(dc goDeferredCall, sel goSelectorCallMatch, src []byte, kind string) goDeferredCall {
+	if st := goTemporalRegisterStructType(sel.expr.Node, src); st != "" {
+		dc.tempKind = "register_" + kind
+		dc.tempName = st
+		dc.tempRegisterPlural = true
+		return dc
+	}
+	if name := goTemporalRegisterName(sel.expr.Node, src); name != "" {
+		dc.tempKind = "register_" + kind
+		dc.tempName = name
+	}
+	return dc
+}
+
+// enrichGoTemporalHandler 补充 handler 类 Temporal 调用元数据
+func enrichGoTemporalHandler(dc goDeferredCall, sel goSelectorCallMatch, src []byte, kind string) goDeferredCall {
+	if name := goTemporalHandlerName(sel.expr.Node, src); name != "" {
+		dc.tempHandlerKind = kind
+		dc.tempName = name
+	}
+	return dc
+}
+
+// enrichGoTemporalSignalQuery 补充 signal/query 类 Temporal 输出元数据
+func enrichGoTemporalSignalQuery(dc goDeferredCall, sel goSelectorCallMatch, src []byte, kind string, namePos int) goDeferredCall {
+	if name := goTemporalNthStringLiteralArg(sel.expr.Node, namePos, src); name != "" {
+		dc.tempOutKind = kind
+		dc.tempName = name
+	}
+	return dc
+}
+
+// enrichGoTemporalStart 补充 workflow start 目标名称
+func enrichGoTemporalStart(dc goDeferredCall, sel goSelectorCallMatch, src []byte, wfPos int) goDeferredCall {
+	if name := goTemporalNthArgName(sel.expr.Node, wfPos, src); name != "" {
+		dc.tempStartName = name
+	}
+	return dc
+}
+
+// appendGoSelectorFrameworkEvents 追加选择器调用上的框架与字面量事件
+func appendGoSelectorFrameworkEvents(sel goSelectorCallMatch, src []byte, imports map[string]string, state *goQueryState) {
+	expr := sel.expr
+	method := sel.method
+	receiver := sel.receiver
 	// SQL 调用检测
 	if tables, cols, query, ok := detectGoSQLCall(expr.Node, method, src); ok {
 		state.sqlEvents = append(state.sqlEvents, goSQLEvent{

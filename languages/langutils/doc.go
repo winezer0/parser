@@ -61,161 +61,173 @@ func ExtractDocAbove(src []byte, startRow0 int, lang DocCommentLang) string {
 	if startRow0 <= 0 || len(src) == 0 {
 		return ""
 	}
-	end := -1
-	{
-		row := 0
-		for i := 0; i < len(src); i++ {
-			if src[i] != '\n' {
-				continue
-			}
-			row++
-			end = i
-			if row == startRow0 {
-				break
-			}
-		}
-	}
+	end := docScanEnd(src, startRow0)
 	if end < 0 {
 		return ""
 	}
 
-	var (
-		slashSlash  = []byte("//")
-		hash        = []byte("#")
-		tripleSlash = []byte("///")
-		blockEnd    = []byte("*/")
-		blockStart  = []byte("/**")
-		dashDash    = []byte("--")
-	)
-
-	collected := make([]string, 0, 8)
-	inBlock := false
+	state := docScanState{collected: make([]string, 0, 8)}
 	for end >= 0 {
 		prev := bytes.LastIndexByte(src[:end], '\n')
 		line := bytes.TrimRight(src[prev+1:end], "\r")
 		trimmed := bytes.TrimSpace(line)
 		end = prev
-
-		switch lang {
-		case DocLangSlashSlash:
-			if len(trimmed) == 0 {
-				if len(collected) == 0 {
-					continue
-				}
-				goto done
-			}
-			if bytes.HasPrefix(trimmed, slashSlash) {
-				collected = append(collected, stripLineCommentPrefixBytes(trimmed, slashSlash))
-				continue
-			}
-			if len(collected) == 0 && IsDocWrapperLine(trimmed) {
-				continue
-			}
-			goto done
-
-		case DocLangBlockStar:
-			if !inBlock && bytes.HasSuffix(trimmed, blockEnd) {
-				body := bytes.TrimSuffix(trimmed, blockEnd)
-				body = bytes.TrimSpace(body)
-				if bytes.HasPrefix(trimmed, blockStart) {
-					inner := bytes.TrimPrefix(body, blockStart)
-					inner = bytes.TrimSpace(inner)
-					if len(inner) != 0 {
-						collected = append(collected, string(inner))
-					}
-					goto done
-				}
-				inBlock = true
-				if len(body) != 0 {
-					collected = append(collected, StripBlockStarLineBytes(body))
-				}
-				continue
-			}
-			if inBlock {
-				if bytes.HasPrefix(trimmed, blockStart) {
-					body := bytes.TrimPrefix(trimmed, blockStart)
-					body = bytes.TrimSpace(body)
-					if len(body) != 0 {
-						collected = append(collected, StripBlockStarLineBytes(body))
-					}
-					goto done
-				}
-				collected = append(collected, StripBlockStarLineBytes(trimmed))
-				continue
-			}
-			if len(trimmed) == 0 {
-				if len(collected) == 0 {
-					continue
-				}
-				goto done
-			}
-			if bytes.HasPrefix(trimmed, slashSlash) {
-				collected = append(collected, stripLineCommentPrefixBytes(trimmed, slashSlash))
-				continue
-			}
-			if len(collected) == 0 && IsDocWrapperLine(trimmed) {
-				continue
-			}
-			goto done
-
-		case DocLangHash:
-			if len(trimmed) == 0 {
-				if len(collected) == 0 {
-					continue
-				}
-				goto done
-			}
-			if bytes.HasPrefix(trimmed, hash) {
-				collected = append(collected, stripLineCommentPrefixBytes(trimmed, hash))
-				continue
-			}
-			if len(collected) == 0 && IsDocWrapperLine(trimmed) {
-				continue
-			}
-			goto done
-
-		case DocLangDashDash:
-			if len(trimmed) == 0 {
-				if len(collected) == 0 {
-					continue
-				}
-				goto done
-			}
-			if bytes.HasPrefix(trimmed, dashDash) {
-				collected = append(collected, stripDashCommentBytes(trimmed))
-				continue
-			}
-			if len(collected) == 0 && IsDocWrapperLine(trimmed) {
-				continue
-			}
-			goto done
-
-		case DocLangCSharpXML:
-			if len(trimmed) == 0 {
-				if len(collected) == 0 {
-					continue
-				}
-				goto done
-			}
-			if bytes.HasPrefix(trimmed, tripleSlash) {
-				collected = append(collected, stripCSharpXMLLineBytes(trimmed))
-				continue
-			}
-			if len(collected) == 0 && IsDocWrapperLine(trimmed) {
-				continue
-			}
-			goto done
+		if scanDocLine(trimmed, lang, &state) == docScanDone {
+			break
 		}
 	}
 
-done:
-	if len(collected) == 0 {
+	if len(state.collected) == 0 {
 		return ""
 	}
-	for i, j := 0, len(collected)-1; i < j; i, j = i+1, j-1 {
-		collected[i], collected[j] = collected[j], collected[i]
+	for i, j := 0, len(state.collected)-1; i < j; i, j = i+1, j-1 {
+		state.collected[i], state.collected[j] = state.collected[j], state.collected[i]
 	}
-	return firstParagraph(collected)
+	return firstParagraph(state.collected)
+}
+
+type docScanDecision int
+
+const (
+	docScanContinue docScanDecision = iota
+	docScanDone
+)
+
+var (
+	docSlashSlash  = []byte("//")
+	docHash        = []byte("#")
+	docTripleSlash = []byte("///")
+	docBlockEnd    = []byte("*/")
+	docBlockStart  = []byte("/**")
+	docDashDash    = []byte("--")
+)
+
+// docScanState 保存文档注释向上扫描状态
+type docScanState struct {
+	collected []string
+	inBlock   bool
+}
+
+// docScanEnd 计算 startRow0 上方扫描起点，保持原始行号扫描规则
+func docScanEnd(src []byte, startRow0 int) int {
+	end := -1
+	row := 0
+	for i := 0; i < len(src); i++ {
+		if src[i] != '\n' {
+			continue
+		}
+		row++
+		end = i
+		if row == startRow0 {
+			break
+		}
+	}
+	return end
+}
+
+// scanDocLine 根据语言规则处理一行候选文档注释
+func scanDocLine(trimmed []byte, lang DocCommentLang, state *docScanState) docScanDecision {
+	switch lang {
+	case DocLangSlashSlash:
+		return scanLineCommentDocLine(trimmed, docSlashSlash, stripSlashCommentLine, state)
+	case DocLangBlockStar:
+		return scanBlockStarDocLine(trimmed, state)
+	case DocLangHash:
+		return scanLineCommentDocLine(trimmed, docHash, stripHashCommentLine, state)
+	case DocLangDashDash:
+		return scanLineCommentDocLine(trimmed, docDashDash, stripDashCommentBytes, state)
+	case DocLangCSharpXML:
+		return scanLineCommentDocLine(trimmed, docTripleSlash, stripCSharpXMLLineBytes, state)
+	}
+	return docScanDone
+}
+
+// scanLineCommentDocLine 处理行注释类文档
+func scanLineCommentDocLine(trimmed, prefix []byte, strip func([]byte) string, state *docScanState) docScanDecision {
+	if len(trimmed) == 0 {
+		if len(state.collected) == 0 {
+			return docScanContinue
+		}
+		return docScanDone
+	}
+	if bytes.HasPrefix(trimmed, prefix) {
+		state.collected = append(state.collected, strip(trimmed))
+		return docScanContinue
+	}
+	if len(state.collected) == 0 && IsDocWrapperLine(trimmed) {
+		return docScanContinue
+	}
+	return docScanDone
+}
+
+// scanBlockStarDocLine 处理 /** */ 块文档及其兼容的 // 前缀行
+func scanBlockStarDocLine(trimmed []byte, state *docScanState) docScanDecision {
+	if !state.inBlock && bytes.HasSuffix(trimmed, docBlockEnd) {
+		return scanBlockStarEndLine(trimmed, state)
+	}
+	if state.inBlock {
+		return scanBlockStarBodyLine(trimmed, state)
+	}
+	return scanBlockStarFallbackLine(trimmed, state)
+}
+
+// scanBlockStarEndLine 处理块注释结束行
+func scanBlockStarEndLine(trimmed []byte, state *docScanState) docScanDecision {
+	body := bytes.TrimSuffix(trimmed, docBlockEnd)
+	body = bytes.TrimSpace(body)
+	if bytes.HasPrefix(trimmed, docBlockStart) {
+		inner := bytes.TrimPrefix(body, docBlockStart)
+		inner = bytes.TrimSpace(inner)
+		if len(inner) != 0 {
+			state.collected = append(state.collected, string(inner))
+		}
+		return docScanDone
+	}
+	state.inBlock = true
+	if len(body) != 0 {
+		state.collected = append(state.collected, StripBlockStarLineBytes(body))
+	}
+	return docScanContinue
+}
+
+// scanBlockStarBodyLine 处理块注释内部行
+func scanBlockStarBodyLine(trimmed []byte, state *docScanState) docScanDecision {
+	if bytes.HasPrefix(trimmed, docBlockStart) {
+		body := bytes.TrimPrefix(trimmed, docBlockStart)
+		body = bytes.TrimSpace(body)
+		if len(body) != 0 {
+			state.collected = append(state.collected, StripBlockStarLineBytes(body))
+		}
+		return docScanDone
+	}
+	state.collected = append(state.collected, StripBlockStarLineBytes(trimmed))
+	return docScanContinue
+}
+
+// scanBlockStarFallbackLine 处理块注释模式下的空行、// 行和包装器行
+func scanBlockStarFallbackLine(trimmed []byte, state *docScanState) docScanDecision {
+	if len(trimmed) == 0 {
+		if len(state.collected) == 0 {
+			return docScanContinue
+		}
+		return docScanDone
+	}
+	if bytes.HasPrefix(trimmed, docSlashSlash) {
+		state.collected = append(state.collected, stripSlashCommentLine(trimmed))
+		return docScanContinue
+	}
+	if len(state.collected) == 0 && IsDocWrapperLine(trimmed) {
+		return docScanContinue
+	}
+	return docScanDone
+}
+
+func stripSlashCommentLine(line []byte) string {
+	return stripLineCommentPrefixBytes(line, docSlashSlash)
+}
+
+func stripHashCommentLine(line []byte) string {
+	return stripLineCommentPrefixBytes(line, docHash)
 }
 
 // ExtractPyDocstring 提取 Python docstring
