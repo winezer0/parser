@@ -38,7 +38,7 @@ func (e *Extractor) extractByWalker(
 				}
 				// 跳过自调用（递归）
 				if parseNodeName(callerID) != callName {
-					em.Result.AddEdge(em.Edge(basetypes.EdgeSpec{From: callerID, To: basetypes.ToNode{NodeKind: basetypes.KindFunction, Name: callName, IsResolved: false}, Kind: basetypes.EdgeCalls, Line: int(n.StartPoint().Row)+1}))
+					em.Result.AddEdge(em.Edge(basetypes.EdgeSpec{From: callerID, To: basetypes.ToNode{NodeKind: basetypes.KindFunction, Name: callName, IsResolved: false}, Kind: basetypes.EdgeCalls, Line: int(n.StartPoint().Row) + 1}))
 				}
 			}
 			// 不 return：继续递归子节点以捕获嵌套调用
@@ -78,7 +78,7 @@ func (e *Extractor) extractByWalker(
 				// {{.FieldName}} 是字段引用，非字段定义。跳过定义节点发射，
 				// 改为生成 references 边引用到 define 块中已有的字段声明。
 				if e.language == "gotmpl" && kind == basetypes.KindField {
-					em.Result.AddEdge(em.Edge(basetypes.EdgeSpec{From: em.FileID, To: basetypes.ToNode{NodeKind: basetypes.KindFunction, Name: name, IsResolved: false}, Kind: basetypes.EdgeReferences, Line: int(n.StartPoint().Row)+1}))
+					em.Result.AddEdge(em.Edge(basetypes.EdgeSpec{From: em.FileID, To: basetypes.ToNode{NodeKind: basetypes.KindFunction, Name: name, IsResolved: false}, Kind: basetypes.EdgeReferences, Line: int(n.StartPoint().Row) + 1}))
 					goto walkChildren
 				}
 
@@ -96,7 +96,7 @@ func (e *Extractor) extractByWalker(
 					containerStack = append(containerStack, id)
 					defer func() { containerStack = containerStack[:len(containerStack)-1] }()
 				} else if len(containerStack) > 0 && isMemberKindWalker(kind) {
-					em.Result.AddEdge(em.Edge(basetypes.EdgeSpec{From: id, To: basetypes.ToNode{ID: containerStack[len(containerStack)-1], IsResolved: true}, Kind: basetypes.EdgeMemberOf, Line: int(n.StartPoint().Row)+1}))
+					em.Result.AddEdge(em.Edge(basetypes.EdgeSpec{From: id, To: basetypes.ToNode{ID: containerStack[len(containerStack)-1], IsResolved: true}, Kind: basetypes.EdgeMemberOf, Line: int(n.StartPoint().Row) + 1}))
 				}
 			}
 		}

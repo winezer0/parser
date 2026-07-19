@@ -30,7 +30,7 @@ func splitBracketAwareID(s string) []string {
 }
 
 // TestGoDataflow_LocalIDsAreFunctionRelative 验证本地 ID 使用函数相对偏移而非绝对行号
-	// adding comments above a function does not change local binding IDs
+// adding comments above a function does not change local binding IDs
 func TestGoDataflow_LocalIDsAreFunctionRelative(t *testing.T) {
 	original := `package foo
 

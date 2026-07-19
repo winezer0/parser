@@ -26,7 +26,7 @@ func Handler(x int) int {
 		t.Fatal("no value_flow edges found")
 	}
 
-		// verify param x -> local y flow exists -> local y exists
+	// verify param x -> local y flow exists -> local y exists
 	found := false
 	for _, e := range flows {
 		if strings.Contains(e.From, "::[x]::[") && strings.Contains(e.To, "::[y]::[") {

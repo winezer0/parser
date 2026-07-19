@@ -48,32 +48,6 @@ func NewNodeEmitter(root *sitter.Node, filePath, fileID, language string, result
 	}
 }
 
-// InitNodeID applies parser context to node before generating its ID.
-// 参数 node 为待初始化节点；返回补齐上下文后的节点 ID。
-func (e *NodeEmitter) InitNodeID(node *Node) string {
-	if node == nil {
-		return ""
-	}
-	if node.PkgName == "" {
-		node.PkgName = e.PkgName
-	}
-	if node.Language == "" {
-		node.Language = e.Language
-	}
-	if node.FilePath == "" {
-		node.FilePath = e.FilePath
-	}
-	ApplyParserContextToNode(node, e.Context)
-	node.InitID()
-	return node.ID
-}
-
-// ToNodeID applies parser context to ToNode before generating its ID.
-// 参数 to 为待编码目标；返回 context-aware 节点 ID。
-func (e *NodeEmitter) ToNodeID(to ToNode) string {
-	return ToNodeIDWithContext(to, e.Context)
-}
-
 // Node 创建节点对象但不写入结果集。
 // 参数 spec 描述节点基础信息；返回值为已补齐默认上下文和 ID 的节点。
 func (e *NodeEmitter) Node(spec NodeSpec) *Node {
@@ -88,7 +62,7 @@ func (e *NodeEmitter) Node(spec NodeSpec) *Node {
 		ArgCount:   spec.ArgCount,
 		IsResolved: true,
 	}
-	id := e.ToNodeID(toNode)
+	id := ToNodeIDWithContext(toNode, e.Context)
 	node := &Node{
 		ID:        id,
 		Kind:      spec.Kind,
@@ -143,9 +117,10 @@ func (e *NodeEmitter) PrepareNode(node *Node) *Node {
 			PkgName:    node.PkgName,
 			TypeName:   node.TypeName,
 			ArgCount:   node.ArgCount,
+			Language:   node.Language,
 			IsResolved: true,
 		}
-		node.ID = e.ToNodeID(toNode)
+		node.ID = ToNodeIDWithContext(toNode, e.Context)
 	}
 	if node.Meta == nil {
 		node.Meta = map[string]any{}
