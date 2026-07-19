@@ -109,7 +109,7 @@ func pyCallerReceiverType(callerID string, result *basetypes.ExtractionResult) s
 
 }
 
-// emitPythonReads 遍历属性访问节点（读取上下文），发�?EdgeReads �?
+// emitPythonReads traverses attribute access nodes (read context), emits EdgeReads edges
 func (h *PyHandler) emitPythonReads(em *basetypes.NodeEmitter, src []byte, tenv typeEnv) {
 
 	filePath := em.FilePath
@@ -162,7 +162,7 @@ func (h *PyHandler) emitPythonReads(em *basetypes.NodeEmitter, src []byte, tenv 
 
 }
 
-// emitPythonWrites 遍历属性访问节点（写入上下文），发�?EdgeWrites �?
+// emitPythonWrites traverses attribute access nodes (write context), emits EdgeWrites edges
 func (h *PyHandler) emitPythonWrites(em *basetypes.NodeEmitter, src []byte, tenv typeEnv) {
 
 	filePath := em.FilePath
@@ -189,7 +189,7 @@ func (h *PyHandler) emitPythonWrites(em *basetypes.NodeEmitter, src []byte, tenv
 
 		if isPyCallTarget(node) || !isPyWriteContext(node) {
 
-			return // 跳过调用目标和非写入上下文，仅处理写�?
+			return // skip call targets and non-write contexts, only handle write operations
 		}
 
 		expr := pyCapturePropExpr(node, src)
@@ -245,7 +245,7 @@ func pyCapturePropExpr(node *sitter.Node, src []byte) pythonDeferredPropExpr {
 
 }
 
-// emitPyPropEdge 根据属性表达式和边类型发射读写�?
+// emitPyPropEdge emits read-write edges based on property expression and edge type
 func (h *PyHandler) emitPyPropEdge(filePath string, result *basetypes.ExtractionResult, callerID string, expr pythonDeferredPropExpr, kind basetypes.EdgeKind, tenv typeEnv) {
 
 	receiverType := resolvePyReceiverType(expr.objName, callerID, tenv, result)

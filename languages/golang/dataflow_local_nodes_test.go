@@ -55,7 +55,7 @@ func Handler(x int) int {
 		}
 	}
 
-	// 每个本地节点必须�?EdgeMemberOf 边指向封闭函�?
+	// each local node must have an EdgeMemberOf edge pointing to the enclosing function
 	memberEdges := edgesOfKind(result.Edges, basetypes.EdgeMemberOf)
 	memberOwners := map[string]string{}
 	for _, e := range memberEdges {
@@ -97,11 +97,11 @@ func Multi() {
 		}
 	}
 	if len(ys) != 1 {
-		t.Errorf("exactly one KindLocal row per (function, binding) �?got: %v", ys)
+		t.Errorf("exactly one KindLocal row per (function, binding), got: %v", ys)
 	}
 }
 
-// TestGoDataflow_RangeClauseEmitsKindLocal 验证 range 子句也生�?KindLocal
+// TestGoDataflow_RangeClauseEmitsKindLocal verifies range clauses also emit KindLocal
 func TestGoDataflow_RangeClauseEmitsKindLocal(t *testing.T) {
 	src := []byte(`package foo
 

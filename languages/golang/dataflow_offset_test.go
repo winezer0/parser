@@ -30,7 +30,7 @@ func splitBracketAwareID(s string) []string {
 }
 
 // TestGoDataflow_LocalIDsAreFunctionRelative 验证本地 ID 使用函数相对偏移而非绝对行号
-// 在函数上方添加注释不应改变本地绑�?ID
+	// adding comments above a function does not change local binding IDs
 func TestGoDataflow_LocalIDsAreFunctionRelative(t *testing.T) {
 	original := `package foo
 
@@ -40,7 +40,7 @@ func Handler(x int) int {
 	return z
 }
 `
-	// 同样�?Handler，但在上方添�?5 行注�?
+	// same Handler, but with 5 additional comment lines added above
 	shifted := `package foo
 
 // shimmer
@@ -186,7 +186,7 @@ func Handler(x int) int {
 	}
 }
 
-// TestGoClosureIDsAreFunctionRelative 验证闭包捕获边使用函数相对偏�?
+// TestGoClosureIDsAreFunctionRelative verifies closure capture edges use function-relative offsets
 func TestGoClosureIDsAreFunctionRelative(t *testing.T) {
 	original := `package foo
 
@@ -203,7 +203,7 @@ func Outer() func() int {
 	return func() int { return 42 }
 }
 `
-	// 注意：完整的 KindClosure 节点需�?go_function_shape.go 的闭包发射功�?
+	// note: full KindClosure nodes require the closure emit feature from go_function_shape.go
 	// 当前实现使用 EdgeCaptures 边来捕获闭包变量
 	captureCount := func(t *testing.T, src string) int {
 		t.Helper()
@@ -221,10 +221,10 @@ func Outer() func() int {
 		return count
 	}
 
-	// 验证提取器正常工�?
+	// verify extractor works correctly
 	a := captureCount(t, original)
 	b := captureCount(t, shifted)
-	// 两个版本的捕获边数量应该相同（闭包捕�?42 不涉及外部变量）
+	// both versions should have the same capture edge count (closure captures 42 not involving external vars)
 	if a != b {
 		t.Errorf("capture edge count should be stable, got %d vs %d", a, b)
 	}

@@ -26,7 +26,7 @@ func Handler(x int) int {
 		t.Fatal("no value_flow edges found")
 	}
 
-	// 验证 param x → local y 存在 �?local y 存在
+		// verify param x -> local y flow exists -> local y exists
 	found := false
 	for _, e := range flows {
 		if strings.Contains(e.From, "::[x]::[") && strings.Contains(e.To, "::[y]::[") {
@@ -76,13 +76,13 @@ func Pipeline(input string) string {
 		}
 	}
 	if !hasInputToA {
-		t.Error("missing flow: input �?a")
+		t.Error("missing flow: input -> a")
 	}
 	if !hasAToB {
-		t.Error("missing flow: a �?b")
+		t.Error("missing flow: a -> b")
 	}
 	if !hasBToC {
-		t.Error("missing flow: b �?c")
+		t.Error("missing flow: b -> c")
 	}
 }
 
@@ -190,7 +190,7 @@ func Range(items []string) {
 		}
 	}
 	if !found {
-		t.Error("missing range flow: items �?item")
+		t.Error("missing range flow: items -> item")
 	}
 }
 
@@ -220,7 +220,7 @@ func Driver(s *Sink, payload string) {
 		}
 	}
 	if !found {
-		t.Error("missing arg_of: param:payload �?*.Write")
+		t.Error("missing arg_of: param:payload -> *.Write")
 	}
 }
 
@@ -243,7 +243,7 @@ func Handler(x int) int {
 		t.Fatal("no KindLocal nodes found")
 	}
 
-	// 验证本地节点有正确的 MemberOf �?
+	// verify local nodes have correct MemberOf edges
 	hasMemberOf := false
 	for _, e := range result.Edges {
 		if e.Kind == basetypes.EdgeMemberOf {
@@ -276,7 +276,7 @@ func Outer(x int) {
 		t.Fatal(err)
 	}
 
-	// 闭包体不应泄漏到外部作用域�?
+	// closure body should not leak to outer scope
 	for _, e := range result.Edges {
 		if e.Kind == basetypes.EdgeValueFlow {
 			if strings.Contains(e.From, "::[x]::[") && strings.Contains(e.To, "::[y]::[") {
@@ -301,7 +301,7 @@ func Driver() {
 		t.Fatal(err)
 	}
 
-	// 字符串字面量不应产生 arg_of �?
+	// string literals should not produce arg_of edges
 	args := edgesOfKind(result.Edges, basetypes.EdgeArgOf)
 	for _, e := range args {
 		if strings.Contains(e.From, `"hello"`) || strings.Contains(e.From, "literal") {

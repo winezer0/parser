@@ -190,7 +190,7 @@ def process():
 
 }
 
-// TestPyFieldReadWriteNoDuplicate 测试不会出现重复边（BUG-008�?
+// TestPyFieldReadWriteNoDuplicate verifies no duplicate edges (BUG-008)
 func TestPyFieldReadWriteNoDuplicate(t *testing.T) {
 
 	src := []byte(`class User:

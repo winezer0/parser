@@ -148,7 +148,7 @@ func handleGoFieldValueMatch(m prequery.QueryResult, state *goQueryState) bool {
 	case m.Captures["fieldsel.elem"] != nil:
 		state.valueSels = append(state.valueSels, goValueSelFromCapture(m, "fieldsel", "elem", "receiver", "method", basetypes.EdgeReads))
 	case m.Captures["fieldstr.elem"] != nil:
-		// 字符串字面量字段值不生成�?	default:
+		// string literal field value does not generate edges
 		return false
 	}
 	return true
