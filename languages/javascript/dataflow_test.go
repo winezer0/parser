@@ -12,7 +12,7 @@ func TestJSDataflow_LocalVarValueFlow(t *testing.T) {
     return x;
 }`)
 	extractor := NewJavaScriptExtractor()
-	result, err := extractor.Extract("test.js", src)
+	result, err := extractor.Extract("test.js", src, nil)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -46,7 +46,7 @@ function run() {
     let r = add(10, 20);
 }`)
 	extractor := NewJavaScriptExtractor()
-	result, err := extractor.Extract("test.js", src)
+	result, err := extractor.Extract("test.js", src, nil)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -76,7 +76,7 @@ func TestJSDataflow_ParamToLocalFlow(t *testing.T) {
     return x;
 }`)
 	extractor := NewJavaScriptExtractor()
-	result, err := extractor.Extract("test.js", src)
+	result, err := extractor.Extract("test.js", src, nil)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -111,7 +111,7 @@ func TestJSDataflow_AssignmentFlow(t *testing.T) {
     x = 42;
 }`)
 	extractor := NewJavaScriptExtractor()
-	result, err := extractor.Extract("test.js", src)
+	result, err := extractor.Extract("test.js", src, nil)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -144,7 +144,7 @@ func TestJSDataflow_MemberReadFromExplicitField(t *testing.T) {
     }
 }`)
 	extractor := NewJavaScriptExtractor()
-	result, err := extractor.Extract("test.js", src)
+	result, err := extractor.Extract("test.js", src, nil)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -182,7 +182,7 @@ function useConfig() {
     return h;
 }`)
 	extractor := NewJavaScriptExtractor()
-	result, err := extractor.Extract("test.js", src)
+	result, err := extractor.Extract("test.js", src, nil)
 	if err != nil {
 		t.Fatal(err)
 	}

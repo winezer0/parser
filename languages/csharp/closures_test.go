@@ -17,7 +17,7 @@ func TestCSharpClosureNode(t *testing.T) {
 }
 `)
 	extractor := NewCSharpExtractor()
-	result, err := extractor.Extract("Test.cs", src)
+	result, err := extractor.Extract("test.cs", src, nil)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -50,7 +50,7 @@ func TestCSharpClosureMemberOf(t *testing.T) {
 }
 `)
 	extractor := NewCSharpExtractor()
-	result, err := extractor.Extract("Runner.cs", src)
+	result, err := extractor.Extract("Runner.cs", src, nil)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -88,7 +88,7 @@ func TestCSharpClosureMultipleLambdas(t *testing.T) {
 }
 `)
 	extractor := NewCSharpExtractor()
-	result, err := extractor.Extract("Calc.cs", src)
+	result, err := extractor.Extract("Calc.cs", src, nil)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -114,7 +114,7 @@ func TestCSharpClosureCanonicalID(t *testing.T) {
 }
 `)
 	extractor := NewCSharpExtractor()
-	result, err := extractor.Extract("Demo.cs", src)
+	result, err := extractor.Extract("Demo.cs", src, nil)
 	if err != nil {
 		t.Fatal(err)
 	}

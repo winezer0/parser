@@ -14,7 +14,7 @@ func TestCSharpClassMethod(t *testing.T) {
 }
 `)
 	extractor := NewCSharpExtractor()
-	result, err := extractor.Extract("test.cs", src)
+	result, err := extractor.Extract("test.cs", src, nil)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -43,7 +43,7 @@ func TestCSharpProperty(t *testing.T) {
 }
 `)
 	extractor := NewCSharpExtractor()
-	result, err := extractor.Extract("test.cs", src)
+	result, err := extractor.Extract("test.cs", src, nil)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -71,7 +71,7 @@ func TestCSharpNamespace(t *testing.T) {
 }
 `)
 	extractor := NewCSharpExtractor()
-	result, err := extractor.Extract("test.cs", src)
+	result, err := extractor.Extract("test.cs", src, nil)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -93,7 +93,7 @@ func TestCSharpImport(t *testing.T) {
 using System.Linq;
 `)
 	extractor := NewCSharpExtractor()
-	result, err := extractor.Extract("test.cs", src)
+	result, err := extractor.Extract("test.cs", src, nil)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -121,7 +121,7 @@ class Derived : Base, IRunnable {
 }
 `)
 	extractor := NewCSharpExtractor()
-	result, err := extractor.Extract("test.cs", src)
+	result, err := extractor.Extract("test.cs", src, nil)
 	if err != nil {
 		t.Fatal(err)
 	}

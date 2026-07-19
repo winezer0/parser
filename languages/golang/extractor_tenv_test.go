@@ -16,7 +16,7 @@ import "fmt"
 func main() { fmt.Println("hello") }
 `)
 	extractor := NewGoExtractor()
-	result, err := extractor.Extract("test.go", src)
+	result, err := extractor.Extract("test.go", src, nil)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -44,7 +44,7 @@ import "fmt"
 func main() { fmt.Println("hello") }
 `)
 	extractor := NewGoExtractor()
-	result, err := extractor.Extract("test.go", src)
+	result, err := extractor.Extract("test.go", src, nil)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -79,7 +79,7 @@ func main() {
 }
 `)
 	extractor := NewGoExtractor()
-	result, err := extractor.Extract("main.go", src)
+	result, err := extractor.Extract("main.go", src, nil)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -117,7 +117,7 @@ func main() {
 }
 `)
 	extractor := NewGoExtractor()
-	result, err := extractor.Extract("main.go", src)
+	result, err := extractor.Extract("main.go", src, nil)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -155,7 +155,7 @@ func main() {
 }
 `)
 	extractor := NewGoExtractor()
-	result, err := extractor.Extract("main.go", src)
+	result, err := extractor.Extract("main.go", src, nil)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -195,7 +195,7 @@ func main() {
 }
 `)
 	extractor := NewGoExtractor()
-	result, err := extractor.Extract("main.go", src)
+	result, err := extractor.Extract("main.go", src, nil)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -231,7 +231,7 @@ func main() {
 }
 `)
 	extractor := NewGoExtractor()
-	result, err := extractor.Extract("main.go", src)
+	result, err := extractor.Extract("main.go", src, nil)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -270,7 +270,7 @@ func main() {
 }
 `)
 	extractor := NewGoExtractor()
-	result, err := extractor.Extract("main.go", src)
+	result, err := extractor.Extract("main.go", src, nil)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -305,7 +305,7 @@ func NewUser() *User { return &User{} }
 func (u *User) Name() string { return "" }
 `)
 	extractor := NewGoExtractor()
-	result, err := extractor.Extract("main.go", src)
+	result, err := extractor.Extract("main.go", src, nil)
 	if err != nil {
 		t.Fatal(err)
 	}

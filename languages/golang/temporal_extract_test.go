@@ -16,7 +16,7 @@ func RunActivity(ctx interface{}) {
 }
 `)
 	extractor := NewGoExtractor()
-	result, err := extractor.Extract("foo.go", src)
+	result, err := extractor.Extract("foo.go", src, nil)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -45,7 +45,7 @@ func RunWorkflow(ctx interface{}) {
 }
 `)
 	extractor := NewGoExtractor()
-	result, err := extractor.Extract("foo.go", src)
+	result, err := extractor.Extract("foo.go", src, nil)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -76,7 +76,7 @@ func Register(worker interface{}) {
 }
 `)
 	extractor := NewGoExtractor()
-	result, err := extractor.Extract("foo.go", src)
+	result, err := extractor.Extract("foo.go", src, nil)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -109,7 +109,7 @@ func RunActivity(ctx interface{}) {
 }
 `)
 	extractor := NewGoExtractor()
-	result, err := extractor.Extract("foo.go", src)
+	result, err := extractor.Extract("foo.go", src, nil)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -138,7 +138,7 @@ func MyWorkflow(ctx interface{}) {
 }
 `)
 	extractor := NewGoExtractor()
-	result, err := extractor.Extract("foo.go", src)
+	result, err := extractor.Extract("foo.go", src, nil)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -156,7 +156,7 @@ func MyWorkflow(ctx interface{}) {
 }
 `)
 	extractor := NewGoExtractor()
-	result, err := extractor.Extract("foo.go", src)
+	result, err := extractor.Extract("foo.go", src, nil)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -172,7 +172,7 @@ func StartJob(client interface{}) {
 }
 `)
 	extractor := NewGoExtractor()
-	result, err := extractor.Extract("foo.go", src)
+	result, err := extractor.Extract("foo.go", src, nil)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -197,7 +197,7 @@ func RunActivity(ctx interface{}) {
 }
 `)
 	extractor := NewGoExtractor()
-	result, err := extractor.Extract("foo.go", src)
+	result, err := extractor.Extract("foo.go", src, nil)
 	if err != nil {
 		t.Fatal(err)
 	}

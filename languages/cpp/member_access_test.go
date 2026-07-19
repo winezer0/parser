@@ -13,7 +13,7 @@ public:
 };
 `)
 
-	result, err := NewCppExtractor().Extract("test.cpp", src)
+	result, err := NewCppExtractor().Extract("test.cpp", src, nil)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -60,7 +60,7 @@ void run() {
 }
 `)
 
-	result, err := NewCppExtractor().Extract("test.cpp", src)
+	result, err := NewCppExtractor().Extract("test.cpp", src, nil)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -98,7 +98,7 @@ void run() {
 }
 `)
 
-	result, err := NewCppExtractor().Extract("test.cpp", src)
+	result, err := NewCppExtractor().Extract("test.cpp", src, nil)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -143,7 +143,7 @@ void run() {
 }
 `)
 
-	result, err := NewCppExtractor().Extract("test.cpp", src)
+	result, err := NewCppExtractor().Extract("test.cpp", src, nil)
 	if err != nil {
 		t.Fatal(err)
 	}

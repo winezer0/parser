@@ -11,7 +11,7 @@ func TestPkgName_JavaMethod(t *testing.T) {
 class User { String getName() { return "x"; } }
 `)
 	extractor := NewJavaExtractor()
-	result, err := extractor.Extract("test.java", src)
+	result, err := extractor.Extract("test.java", src, nil)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -44,7 +44,7 @@ func TestPkgName_JavaField(t *testing.T) {
 class User { String name; }
 `)
 	extractor := NewJavaExtractor()
-	result, err := extractor.Extract("test.java", src)
+	result, err := extractor.Extract("test.java", src, nil)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -77,7 +77,7 @@ func TestPkgName_JavaClass(t *testing.T) {
 class User {}
 `)
 	extractor := NewJavaExtractor()
-	result, err := extractor.Extract("test.java", src)
+	result, err := extractor.Extract("test.java", src, nil)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -110,7 +110,7 @@ func TestPkgName_JavaInterface(t *testing.T) {
 interface Reader {}
 `)
 	extractor := NewJavaExtractor()
-	result, err := extractor.Extract("test.java", src)
+	result, err := extractor.Extract("test.java", src, nil)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -143,7 +143,7 @@ func TestPkgName_JavaEnumMember(t *testing.T) {
 enum Color { RED, GREEN }
 `)
 	extractor := NewJavaExtractor()
-	result, err := extractor.Extract("test.java", src)
+	result, err := extractor.Extract("test.java", src, nil)
 	if err != nil {
 		t.Fatal(err)
 	}

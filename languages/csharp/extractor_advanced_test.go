@@ -29,7 +29,7 @@ public class Controller {
 }
 `)
 	extractor := NewCSharpExtractor()
-	result, err := extractor.Extract("test.cs", src)
+	result, err := extractor.Extract("test.cs", src, nil)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -69,7 +69,7 @@ func TestExtractResolvedMethodCallEdgeForThisReceiver(t *testing.T) {
 }
 `)
 	extractor := NewCSharpExtractor()
-	result, err := extractor.Extract("test.cs", src)
+	result, err := extractor.Extract("test.cs", src, nil)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -145,7 +145,7 @@ class Publisher {
 }
 `)
 	extractor := NewCSharpExtractor()
-	result, err := extractor.Extract("test.cs", src)
+	result, err := extractor.Extract("test.cs", src, nil)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -184,7 +184,7 @@ class ListWrapper {
 }
 `)
 	extractor := NewCSharpExtractor()
-	result, err := extractor.Extract("test.cs", src)
+	result, err := extractor.Extract("test.cs", src, nil)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -212,7 +212,7 @@ class Publisher {
 }
 `)
 	extractor := NewCSharpExtractor()
-	result, err := extractor.Extract("test.cs", src)
+	result, err := extractor.Extract("test.cs", src, nil)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -237,7 +237,7 @@ namespace App.Controllers;
 [ApiController]
 public class UsersController { }
 `)
-	result, err := NewCSharpExtractor().Extract("UsersController.cs", src)
+	result, err := NewCSharpExtractor().Extract("UsersController.cs", src, nil)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -267,7 +267,7 @@ public class UsersController {
     }
 }
 `)
-	result, err := NewCSharpExtractor().Extract("UsersController.cs", src)
+	result, err := NewCSharpExtractor().Extract("UsersController.cs", src, nil)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -294,7 +294,7 @@ public class UsersController {
     }
 }
 `)
-	result, err := NewCSharpExtractor().Extract("UsersController.cs", src)
+	result, err := NewCSharpExtractor().Extract("UsersController.cs", src, nil)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -317,7 +317,7 @@ public class User {
     public string Name { get; set; }
 }
 `)
-	result, err := NewCSharpExtractor().Extract("AppDbContext.cs", src)
+	result, err := NewCSharpExtractor().Extract("AppDbContext.cs", src, nil)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -347,7 +347,7 @@ public class User {
     public int Id { get; set; }
 }
 `)
-	result, err := NewCSharpExtractor().Extract("AppDbContext.cs", src)
+	result, err := NewCSharpExtractor().Extract("AppDbContext.cs", src, nil)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -376,7 +376,7 @@ public class User {
     public int Id { get; set; }
 }
 `)
-	result, err := NewCSharpExtractor().Extract("User.cs", src)
+	result, err := NewCSharpExtractor().Extract("User.cs", src, nil)
 	if err != nil {
 		t.Fatal(err)
 	}

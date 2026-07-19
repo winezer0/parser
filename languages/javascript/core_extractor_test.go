@@ -15,7 +15,7 @@ func TestExtractFunction(t *testing.T) {
 }
 `)
 	extractor := NewJavaScriptExtractor()
-	result, err := extractor.Extract("test.js", src)
+	result, err := extractor.Extract("test.js", src, nil)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -39,7 +39,7 @@ func TestExtractRequireAlias(t *testing.T) {
 	src := []byte(`const fs = require("fs");
 `)
 	extractor := NewJavaScriptExtractor()
-	result, err := extractor.Extract("test.js", src)
+	result, err := extractor.Extract("test.js", src, nil)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -68,7 +68,7 @@ func TestExtractNamedImportAlias(t *testing.T) {
 	src := []byte(`import { foo as bar } from "./lib";
 `)
 	extractor := NewJavaScriptExtractor()
-	result, err := extractor.Extract("test.js", src)
+	result, err := extractor.Extract("test.js", src, nil)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -88,7 +88,7 @@ func TestExtractNamespaceImportAlias(t *testing.T) {
 	src := []byte(`import * as ns from "./lib";
 `)
 	extractor := NewJavaScriptExtractor()
-	result, err := extractor.Extract("test.js", src)
+	result, err := extractor.Extract("test.js", src, nil)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -112,7 +112,7 @@ func TestExtractMethod(t *testing.T) {
 }
 `)
 	extractor := NewJavaScriptExtractor()
-	result, err := extractor.Extract("test.js", src)
+	result, err := extractor.Extract("test.js", src, nil)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -150,7 +150,7 @@ function run() {
 }
 `)
 	extractor := NewJavaScriptExtractor()
-	result, err := extractor.Extract("test.js", src)
+	result, err := extractor.Extract("test.js", src, nil)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -204,7 +204,7 @@ func TestExtractFieldNodeAndMemberOfEdge(t *testing.T) {
     y = 0;
 }
 `)
-	result, err := NewJavaScriptExtractor().Extract("test.js", src)
+	result, err := NewJavaScriptExtractor().Extract("test.js", src, nil)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -257,7 +257,7 @@ function run() {
     p.x = 10;
 }
 `)
-	result, err := NewJavaScriptExtractor().Extract("test.js", src)
+	result, err := NewJavaScriptExtractor().Extract("test.js", src, nil)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -294,7 +294,7 @@ function run() {
     const val = p.x;
 }
 `)
-	result, err := NewJavaScriptExtractor().Extract("test.js", src)
+	result, err := NewJavaScriptExtractor().Extract("test.js", src, nil)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -330,7 +330,7 @@ function run() {
     new User("alice");
 }
 `)
-	result, err := NewJavaScriptExtractor().Extract("test.js", src)
+	result, err := NewJavaScriptExtractor().Extract("test.js", src, nil)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -376,7 +376,7 @@ function load() {
     new Config();
 }
 `)
-	result, err := NewJavaScriptExtractor().Extract("test.js", src)
+	result, err := NewJavaScriptExtractor().Extract("test.js", src, nil)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -414,7 +414,7 @@ func containsIgnoreNodeID(s, substr string) bool {
 func TestExtractJSReExport(t *testing.T) {
 	src := []byte(`export { version } from './constants.js';
 `)
-	result, err := NewJavaScriptExtractor().Extract("test.js", src)
+	result, err := NewJavaScriptExtractor().Extract("test.js", src, nil)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -433,7 +433,7 @@ func TestExtractJSReExport(t *testing.T) {
 func TestExtractAnonymousArrowFunction(t *testing.T) {
 	src := []byte(`const result = [1, 2, 3].map(x => x * 2);
 `)
-	result, err := NewJavaScriptExtractor().Extract("test.js", src)
+	result, err := NewJavaScriptExtractor().Extract("test.js", src, nil)
 	if err != nil {
 		t.Fatal(err)
 	}

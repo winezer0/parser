@@ -11,7 +11,7 @@ func TestPyDataflow_LocalVarValueFlow(t *testing.T) {
     x = 42
 `)
 	extractor := NewPythonExtractor()
-	result, err := extractor.Extract("test.py", src)
+	result, err := extractor.Extract("test.py", src, nil)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -43,7 +43,7 @@ func TestPyDataflow_AssignmentReusesLocal(t *testing.T) {
     x = 42
 `)
 	extractor := NewPythonExtractor()
-	result, err := extractor.Extract("test.py", src)
+	result, err := extractor.Extract("test.py", src, nil)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -76,7 +76,7 @@ def run():
     result = add(10, 20)
 `)
 	extractor := NewPythonExtractor()
-	result, err := extractor.Extract("test.py", src)
+	result, err := extractor.Extract("test.py", src, nil)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -105,7 +105,7 @@ func TestPyDataflow_ReturnStatementProducesReturnsTo(t *testing.T) {
     return v
 `)
 	extractor := NewPythonExtractor()
-	result, err := extractor.Extract("test.py", src)
+	result, err := extractor.Extract("test.py", src, nil)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -126,7 +126,7 @@ func TestPyDataflow_FlowFromParamToLocal(t *testing.T) {
     x = input
 `)
 	extractor := NewPythonExtractor()
-	result, err := extractor.Extract("test.py", src)
+	result, err := extractor.Extract("test.py", src, nil)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -163,7 +163,7 @@ def run():
     msg = greet()
 `)
 	extractor := NewPythonExtractor()
-	result, err := extractor.Extract("test.py", src)
+	result, err := extractor.Extract("test.py", src, nil)
 	if err != nil {
 		t.Fatal(err)
 	}

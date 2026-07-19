@@ -16,7 +16,7 @@ private:
 };
 `)
 	extractor := NewCppExtractor()
-	result, err := extractor.Extract("test.cpp", src)
+	result, err := extractor.Extract("test.cpp", src, nil)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -41,7 +41,7 @@ func TestExtractFunction(t *testing.T) {
 }
 `)
 	extractor := NewCppExtractor()
-	result, err := extractor.Extract("test.cpp", src)
+	result, err := extractor.Extract("test.cpp", src, nil)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -70,7 +70,7 @@ func TestExtractStruct(t *testing.T) {
 };
 `)
 	extractor := NewCppExtractor()
-	result, err := extractor.Extract("test.cpp", src)
+	result, err := extractor.Extract("test.cpp", src, nil)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -98,7 +98,7 @@ int main() {
 }
 `)
 	extractor := NewCppExtractor()
-	result, err := extractor.Extract("test.cpp", src)
+	result, err := extractor.Extract("test.cpp", src, nil)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -125,7 +125,7 @@ int main() {
 }
 `)
 	extractor := NewCppExtractor()
-	result, err := extractor.Extract("test.cpp", src)
+	result, err := extractor.Extract("test.cpp", src, nil)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -152,7 +152,7 @@ public:
 int Calc::add(int a, int b) { return a + b; }
 `)
 	extractor := NewCppExtractor()
-	result, err := extractor.Extract("test.cpp", src)
+	result, err := extractor.Extract("test.cpp", src, nil)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -192,7 +192,7 @@ private:
 };
 `)
 	extractor := NewCppExtractor()
-	result, err := extractor.Extract("test.cpp", src)
+	result, err := extractor.Extract("test.cpp", src, nil)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -239,7 +239,7 @@ struct Map {
 };
 `)
 	extractor := NewCppExtractor()
-	result, err := extractor.Extract("test.cpp", src)
+	result, err := extractor.Extract("test.cpp", src, nil)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -289,7 +289,7 @@ T max(T a, T b) {
 }
 `)
 	extractor := NewCppExtractor()
-	result, err := extractor.Extract("test.cpp", src)
+	result, err := extractor.Extract("test.cpp", src, nil)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -346,7 +346,7 @@ int main() {
     return 0;
 }
 `)
-	_, err := NewCppExtractor().Extract("test.cpp", src)
+	_, err := NewCppExtractor().Extract("test.cpp", src, nil)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -364,7 +364,7 @@ int main() {
     return 0;
 }
 `)
-	result, err := NewCppExtractor().Extract("test.cpp", src)
+	result, err := NewCppExtractor().Extract("test.cpp", src, nil)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -384,7 +384,7 @@ int main() {
 func TestCppUsingDeclOnly(t *testing.T) {
 	src := []byte(`using std::string;
 `)
-	_, err := NewCppExtractor().Extract("test.cpp", src)
+	_, err := NewCppExtractor().Extract("test.cpp", src, nil)
 	if err != nil {
 		t.Fatal(err)
 	}

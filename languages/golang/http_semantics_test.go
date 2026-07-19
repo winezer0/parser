@@ -16,7 +16,7 @@ func Handler(r *http.Request) string {
 }
 `)
 	extractor := NewGoExtractor()
-	result, err := extractor.Extract("foo.go", src)
+	result, err := extractor.Extract("foo.go", src, nil)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -54,7 +54,7 @@ func Handler(r *http.Request) string {
 }
 `)
 	extractor := NewGoExtractor()
-	result, err := extractor.Extract("foo.go", src)
+	result, err := extractor.Extract("foo.go", src, nil)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -84,7 +84,7 @@ func Handler(w http.ResponseWriter, r *http.Request) {
 }
 `)
 	extractor := NewGoExtractor()
-	result, err := extractor.Extract("foo.go", src)
+	result, err := extractor.Extract("foo.go", src, nil)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -110,7 +110,7 @@ func Handler(w http.ResponseWriter) {
 }
 `)
 	extractor := NewGoExtractor()
-	result, err := extractor.Extract("foo.go", src)
+	result, err := extractor.Extract("foo.go", src, nil)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -138,7 +138,7 @@ func PlainFunc() int {
 }
 `)
 	extractor := NewGoExtractor()
-	result, err := extractor.Extract("foo.go", src)
+	result, err := extractor.Extract("foo.go", src, nil)
 	if err != nil {
 		t.Fatal(err)
 	}

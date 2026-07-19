@@ -13,7 +13,7 @@ namespace App\Models;
 function hello() { return "world"; }
 `)
 	extractor := NewPHPExtractor()
-	result, err := extractor.Extract("test.php", src)
+	result, err := extractor.Extract("test.php", src, nil)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -48,7 +48,7 @@ class User {
 }
 `)
 	extractor := NewPHPExtractor()
-	result, err := extractor.Extract("test.php", src)
+	result, err := extractor.Extract("test.php", src, nil)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -77,13 +77,13 @@ class User {
 // TestPkgNameClassInterfaceField 验证class/interface/field节点的PkgName/TypeName/QualName
 func TestPkgNameClassInterfaceField(t *testing.T) {
 	tests := []struct {
-		name          string
-		src           []byte
-		wantKind      basetypes.NodeKind
-		wantName      string
-		wantPkgName   string
-		wantTypeName  string
-		wantQualName  string
+		name         string
+		src          []byte
+		wantKind     basetypes.NodeKind
+		wantName     string
+		wantPkgName  string
+		wantTypeName string
+		wantQualName string
 	}{
 		{
 			name:         "class",
@@ -117,7 +117,7 @@ func TestPkgNameClassInterfaceField(t *testing.T) {
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
 			extractor := NewPHPExtractor()
-			result, err := extractor.Extract("test.php", tt.src)
+			result, err := extractor.Extract("test.php", tt.src, nil)
 			if err != nil {
 				t.Fatal(err)
 			}

@@ -13,7 +13,7 @@ func TestExtractFunction(t *testing.T) {
 }
 `)
 	extractor := NewRustExtractor()
-	result, err := extractor.Extract("test.rs", src)
+	result, err := extractor.Extract("test.rs", src, nil)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -48,7 +48,7 @@ func TestExtractStruct(t *testing.T) {
 }
 `)
 	extractor := NewRustExtractor()
-	result, err := extractor.Extract("test.rs", src)
+	result, err := extractor.Extract("test.rs", src, nil)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -92,7 +92,7 @@ func TestExtractEnum(t *testing.T) {
 }
 `)
 	extractor := NewRustExtractor()
-	result, err := extractor.Extract("test.rs", src)
+	result, err := extractor.Extract("test.rs", src, nil)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -131,7 +131,7 @@ func TestExtractTrait(t *testing.T) {
 }
 `)
 	extractor := NewRustExtractor()
-	result, err := extractor.Extract("test.rs", src)
+	result, err := extractor.Extract("test.rs", src, nil)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -157,7 +157,7 @@ fn main() {
 }
 `)
 	extractor := NewRustExtractor()
-	result, err := extractor.Extract("test.rs", src)
+	result, err := extractor.Extract("test.rs", src, nil)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -188,7 +188,7 @@ fn build() {
 }
 `)
 	extractor := NewRustExtractor()
-	result, err := extractor.Extract("test.rs", src)
+	result, err := extractor.Extract("test.rs", src, nil)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -213,7 +213,7 @@ func TestExtractConst(t *testing.T) {
 	src := []byte(`const MAX_SIZE: usize = 1024;
 `)
 	extractor := NewRustExtractor()
-	result, err := extractor.Extract("test.rs", src)
+	result, err := extractor.Extract("test.rs", src, nil)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -244,7 +244,7 @@ func TestExtractTracingInfoEvent(t *testing.T) {
 }
 `)
 	extractor := NewRustExtractor()
-	result, err := extractor.Extract("test.rs", src)
+	result, err := extractor.Extract("test.rs", src, nil)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -278,7 +278,7 @@ func TestExtractTracingErrorEvent(t *testing.T) {
 }
 `)
 	extractor := NewRustExtractor()
-	result, err := extractor.Extract("test.rs", src)
+	result, err := extractor.Extract("test.rs", src, nil)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -301,7 +301,7 @@ func TestExtractChannelSendEvent(t *testing.T) {
 }
 `)
 	extractor := NewRustExtractor()
-	result, err := extractor.Extract("test.rs", src)
+	result, err := extractor.Extract("test.rs", src, nil)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -324,7 +324,7 @@ func TestExtractChannelRecvEvent(t *testing.T) {
 }
 `)
 	extractor := NewRustExtractor()
-	result, err := extractor.Extract("test.rs", src)
+	result, err := extractor.Extract("test.rs", src, nil)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -349,7 +349,7 @@ func TestExtractIndexRead(t *testing.T) {
 }
 `)
 	extractor := NewRustExtractor()
-	result, err := extractor.Extract("test.rs", src)
+	result, err := extractor.Extract("test.rs", src, nil)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -373,7 +373,7 @@ func TestExtractIndexWrite(t *testing.T) {
 }
 `)
 	extractor := NewRustExtractor()
-	result, err := extractor.Extract("test.rs", src)
+	result, err := extractor.Extract("test.rs", src, nil)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -409,7 +409,7 @@ async fn main() {
     let app = Router::new().route("/users", axum::routing::get(handler));
 }
 `)
-	result, err := NewRustExtractor().Extract("main.rs", src)
+	result, err := NewRustExtractor().Extract("main.rs", src, nil)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -430,7 +430,7 @@ func TestRustActixRoute(t *testing.T) {
 
 fn handler() -> &'static str { "hello" }
 `)
-	result, err := NewRustExtractor().Extract("main.rs", src)
+	result, err := NewRustExtractor().Extract("main.rs", src, nil)
 	if err != nil {
 		t.Fatal(err)
 	}

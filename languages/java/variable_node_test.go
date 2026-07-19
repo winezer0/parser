@@ -16,7 +16,7 @@ func TestJavaLocalVariableEmitted(t *testing.T) {
 }
 `)
 	extractor := NewJavaExtractor()
-	result, err := extractor.Extract("Test.java", src)
+	result, err := extractor.Extract("Test.java", src, nil)
 	if err != nil {
 		t.Fatal(err)
 	}

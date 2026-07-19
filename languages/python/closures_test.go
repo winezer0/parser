@@ -13,7 +13,7 @@ func TestPyClosureLambdaNode(t *testing.T) {
     return fn(5)
 `)
 	extractor := NewPythonExtractor()
-	result, err := extractor.Extract("test.py", src)
+	result, err := extractor.Extract("test.py", src, nil)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -43,7 +43,7 @@ func TestPyClosureInnerFuncNode(t *testing.T) {
     return inner()
 `)
 	extractor := NewPythonExtractor()
-	result, err := extractor.Extract("test.py", src)
+	result, err := extractor.Extract("test.py", src, nil)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -65,7 +65,7 @@ func TestPyClosureMemberOf(t *testing.T) {
     return fn()
 `)
 	extractor := NewPythonExtractor()
-	result, err := extractor.Extract("test.py", src)
+	result, err := extractor.Extract("test.py", src, nil)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -100,7 +100,7 @@ func TestPyClosureMultipleLambdas(t *testing.T) {
     return a() + b()
 `)
 	extractor := NewPythonExtractor()
-	result, err := extractor.Extract("test.py", src)
+	result, err := extractor.Extract("test.py", src, nil)
 	if err != nil {
 		t.Fatal(err)
 	}

@@ -19,7 +19,7 @@ def real_func():
     pass
 `)
 	extractor := NewPythonExtractor()
-	result, err := extractor.Extract("test.py", src)
+	result, err := extractor.Extract("test.py", src, nil)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -62,7 +62,7 @@ func TestPythonNegative_StringLiteralNotExtracted(t *testing.T) {
 	return x
 `)
 	extractor := NewPythonExtractor()
-	result, err := extractor.Extract("test.py", src)
+	result, err := extractor.Extract("test.py", src, nil)
 	if err != nil {
 		t.Fatal(err)
 	}

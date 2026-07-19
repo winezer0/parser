@@ -17,7 +17,7 @@ func TestKotlinMethodNotDuplicatedAsFunction(t *testing.T) {
 }
 `)
 	extractor := NewKotlinExtractor()
-	result, err := extractor.Extract("test.kt", src)
+	result, err := extractor.Extract("test.kt", src, nil)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -71,7 +71,7 @@ class Container {
 fun another(arg: Int) {}
 `)
 	extractor := NewKotlinExtractor()
-	result, err := extractor.Extract("test.kt", src)
+	result, err := extractor.Extract("test.kt", src, nil)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -109,7 +109,7 @@ func TestKotlinObjectMethodNotDuplicated(t *testing.T) {
 }
 `)
 	extractor := NewKotlinExtractor()
-	result, err := extractor.Extract("test.kt", src)
+	result, err := extractor.Extract("test.kt", src, nil)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -150,7 +150,7 @@ func TestKotlinNestedFunctionInsideMethod(t *testing.T) {
 }
 `)
 	extractor := NewKotlinExtractor()
-	result, err := extractor.Extract("test.kt", src)
+	result, err := extractor.Extract("test.kt", src, nil)
 	if err != nil {
 		t.Fatal(err)
 	}

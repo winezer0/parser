@@ -16,7 +16,7 @@ import "fmt"
 func main() { fmt.Println("hello") }
 `)
 	extractor := NewGoExtractor()
-	result, err := extractor.Extract("test.go", src)
+	result, err := extractor.Extract("test.go", src, nil)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -89,7 +89,7 @@ type User struct {
 }
 `)
 	extractor := NewGoExtractor()
-	result, err := extractor.Extract("test.go", src)
+	result, err := extractor.Extract("test.go", src, nil)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -112,7 +112,7 @@ func TestExtractFunctionParams(t *testing.T) {
 func Add(a, b int) int { return a + b }
 `)
 	extractor := NewGoExtractor()
-	result, err := extractor.Extract("test.go", src)
+	result, err := extractor.Extract("test.go", src, nil)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -135,7 +135,7 @@ func TestExtractReturnType(t *testing.T) {
 func GetName() string { return "name" }
 `)
 	extractor := NewGoExtractor()
-	result, err := extractor.Extract("test.go", src)
+	result, err := extractor.Extract("test.go", src, nil)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -159,7 +159,7 @@ func TestExtractThrowsEdge(t *testing.T) {
 func DoWork() error { return nil }
 `)
 	extractor := NewGoExtractor()
-	result, err := extractor.Extract("test.go", src)
+	result, err := extractor.Extract("test.go", src, nil)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -183,7 +183,7 @@ func TestExtractTypeAlias(t *testing.T) {
 type MyInt = int
 `)
 	extractor := NewGoExtractor()
-	result, err := extractor.Extract("test.go", src)
+	result, err := extractor.Extract("test.go", src, nil)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -223,7 +223,7 @@ type ReadWriter interface {
 }
 `)
 	extractor := NewGoExtractor()
-	result, err := extractor.Extract("test.go", src)
+	result, err := extractor.Extract("test.go", src, nil)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -255,7 +255,7 @@ func main() {
 }
 `)
 	extractor := NewGoExtractor()
-	result, err := extractor.Extract("test.go", src)
+	result, err := extractor.Extract("test.go", src, nil)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -342,7 +342,7 @@ func main() {
 	for _, tc := range cases {
 		t.Run(tc.name, func(t *testing.T) {
 			extractor := NewGoExtractor()
-			result, err := extractor.Extract("test.go", []byte(tc.src))
+			result, err := extractor.Extract("test.go", []byte(tc.src), nil)
 			if err != nil {
 				t.Fatal(err)
 			}
@@ -390,7 +390,7 @@ func TestExtractNewtype(t *testing.T) {
 type MyString string
 `)
 	extractor := NewGoExtractor()
-	result, err := extractor.Extract("test.go", src)
+	result, err := extractor.Extract("test.go", src, nil)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -414,7 +414,7 @@ func TestExtractParamTypeEdge(t *testing.T) {
 func Process(data []byte) error { return nil }
 `)
 	extractor := NewGoExtractor()
-	result, err := extractor.Extract("test.go", src)
+	result, err := extractor.Extract("test.go", src, nil)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -473,7 +473,7 @@ func TestCompositeParamTypes(t *testing.T) {
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
 			extractor := NewGoExtractor()
-			result, err := extractor.Extract("test.go", []byte(tt.src))
+			result, err := extractor.Extract("test.go", []byte(tt.src), nil)
 			if err != nil {
 				t.Fatal(err)
 			}

@@ -17,7 +17,7 @@ func TestTypeScriptDataflow_ReadsThisField(t *testing.T) {
 }
 `)
 	extractor := NewTypeScriptExtractor()
-	result, err := extractor.Extract("test.ts", src)
+	result, err := extractor.Extract("test.ts", src, nil)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -48,7 +48,7 @@ function rename(user: User) {
 }
 `)
 	extractor := NewTypeScriptExtractor()
-	result, err := extractor.Extract("test.ts", src)
+	result, err := extractor.Extract("test.ts", src, nil)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -80,7 +80,7 @@ function build() {
 }
 `)
 	extractor := NewTypeScriptExtractor()
-	result, err := extractor.Extract("test.ts", src)
+	result, err := extractor.Extract("test.ts", src, nil)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -112,7 +112,7 @@ func TestTypeScriptDataflow_ReadsThisFieldIntoLocalValueFlow(t *testing.T) {
 }
 `)
 	extractor := NewTypeScriptExtractor()
-	result, err := extractor.Extract("test.ts", src)
+	result, err := extractor.Extract("test.ts", src, nil)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -144,7 +144,7 @@ function pick(user: User) {
 }
 `)
 	extractor := NewTypeScriptExtractor()
-	result, err := extractor.Extract("test.ts", src)
+	result, err := extractor.Extract("test.ts", src, nil)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -175,7 +175,7 @@ func TestTypeScriptDataflow_ReadsThisFieldInDirectReturn(t *testing.T) {
 }
 `)
 	extractor := NewTypeScriptExtractor()
-	result, err := extractor.Extract("test.ts", src)
+	result, err := extractor.Extract("test.ts", src, nil)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -206,7 +206,7 @@ function getName(user: User) {
 }
 `)
 	extractor := NewTypeScriptExtractor()
-	result, err := extractor.Extract("test.ts", src)
+	result, err := extractor.Extract("test.ts", src, nil)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -237,7 +237,7 @@ func TestTypeScriptDataflow_ReadsStaticField(t *testing.T) {
 }
 `)
 	extractor := NewTypeScriptExtractor()
-	result, err := extractor.Extract("test.ts", src)
+	result, err := extractor.Extract("test.ts", src, nil)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -267,7 +267,7 @@ function getName(user: User) {
 }
 `)
 	extractor := NewTypeScriptExtractor()
-	result, err := extractor.Extract("test.ts", src)
+	result, err := extractor.Extract("test.ts", src, nil)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -298,7 +298,7 @@ function getName(user: User) {
 }
 `)
 	extractor := NewTypeScriptExtractor()
-	result, err := extractor.Extract("test.ts", src)
+	result, err := extractor.Extract("test.ts", src, nil)
 	if err != nil {
 		t.Fatal(err)
 	}

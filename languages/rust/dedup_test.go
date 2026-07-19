@@ -17,7 +17,7 @@ impl InterfaceImpl {
 }
 `)
 	extractor := NewRustExtractor()
-	result, err := extractor.Extract("test.rs", src)
+	result, err := extractor.Extract("test.rs", src, nil)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -74,7 +74,7 @@ impl Foo {
 }
 `)
 	extractor := NewRustExtractor()
-	result, err := extractor.Extract("test.rs", src)
+	result, err := extractor.Extract("test.rs", src, nil)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -134,7 +134,7 @@ impl Outer {
 }
 `)
 	extractor := NewRustExtractor()
-	result, err := extractor.Extract("test.rs", src)
+	result, err := extractor.Extract("test.rs", src, nil)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -180,7 +180,7 @@ impl Stoppable for Service {
 }
 `)
 	extractor := NewRustExtractor()
-	result, err := extractor.Extract("test.rs", src)
+	result, err := extractor.Extract("test.rs", src, nil)
 	if err != nil {
 		t.Fatal(err)
 	}

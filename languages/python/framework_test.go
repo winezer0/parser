@@ -19,7 +19,7 @@ def get_user(id):
     return "ok"
 `)
 	extractor := NewPythonExtractor()
-	result, err := extractor.Extract("app.py", src)
+	result, err := extractor.Extract("app.py", src, nil)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -48,7 +48,7 @@ def create_item():
     return {}
 `)
 	extractor := NewPythonExtractor()
-	result, err := extractor.Extract("main.py", src)
+	result, err := extractor.Extract("main.py", src, nil)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -74,7 +74,7 @@ urlpatterns = [
 ]
 `)
 	extractor := NewPythonExtractor()
-	result, err := extractor.Extract("urls.py", src)
+	result, err := extractor.Extract("urls.py", src, nil)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -99,7 +99,7 @@ def send_email():
     pass
 `)
 	extractor := NewPythonExtractor()
-	result, err := extractor.Extract("tasks.py", src)
+	result, err := extractor.Extract("tasks.py", src, nil)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -121,7 +121,7 @@ func TestPyNoFramework(t *testing.T) {
     return 42
 `)
 	extractor := NewPythonExtractor()
-	result, err := extractor.Extract("helper.py", src)
+	result, err := extractor.Extract("helper.py", src, nil)
 	if err != nil {
 		t.Fatal(err)
 	}

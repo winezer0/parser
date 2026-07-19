@@ -13,7 +13,7 @@ func TestRustStructWithFields(t *testing.T) {
 }
 `)
 	extractor := NewRustExtractor()
-	result, err := extractor.Extract("test.rs", src)
+	result, err := extractor.Extract("test.rs", src, nil)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -38,7 +38,7 @@ func TestRustEnumWithVariants(t *testing.T) {
 }
 `)
 	extractor := NewRustExtractor()
-	result, err := extractor.Extract("test.rs", src)
+	result, err := extractor.Extract("test.rs", src, nil)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -66,7 +66,7 @@ impl Greeter {
 }
 `)
 	extractor := NewRustExtractor()
-	result, err := extractor.Extract("test.rs", src)
+	result, err := extractor.Extract("test.rs", src, nil)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -92,7 +92,7 @@ func TestRustTrait(t *testing.T) {
 }
 `)
 	extractor := NewRustExtractor()
-	result, err := extractor.Extract("test.rs", src)
+	result, err := extractor.Extract("test.rs", src, nil)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -113,7 +113,7 @@ func TestRustImportEdge(t *testing.T) {
 	src := []byte(`use std::collections::HashMap;
 `)
 	extractor := NewRustExtractor()
-	result, err := extractor.Extract("test.rs", src)
+	result, err := extractor.Extract("test.rs", src, nil)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -136,7 +136,7 @@ func TestRustFunctionWithArgs(t *testing.T) {
 }
 `)
 	extractor := NewRustExtractor()
-	result, err := extractor.Extract("test.rs", src)
+	result, err := extractor.Extract("test.rs", src, nil)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -180,7 +180,7 @@ impl AppConfig {
 }
 `)
 	extractor := NewRustExtractor()
-	result, err := extractor.Extract("test.rs", src)
+	result, err := extractor.Extract("test.rs", src, nil)
 	if err != nil {
 		t.Fatal(err)
 	}

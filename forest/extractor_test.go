@@ -1,4 +1,4 @@
-package forest
+﻿package forest
 
 import (
 	"testing"
@@ -26,7 +26,7 @@ double : Int -> Int
 double n = n * 2
 `)
 
-	res, err := e.Extract("M.elm", src)
+	res, err := e.Extract("M.elm", src, nil)
 	require.NoError(t, err)
 	require.NotEmpty(t, res.Nodes)
 
@@ -74,7 +74,7 @@ func TestExtractor_ParseError(t *testing.T) {
 	// best-effort tree with ERROR nodes), so Extract should succeed
 	// with at least the file node and not panic.
 	e := New("elm", []string{".elm"}, elm.GetLanguage, elm.GetQuery)
-	res, err := e.Extract("bad.elm", []byte("@@@@@@@@@"))
+	res, err := e.Extract("bad.elm", []byte("@@@@@@@@@"), nil)
 	require.NoError(t, err)
 	require.NotEmpty(t, res.Nodes)
 	assert.Equal(t, basetypes.KindFile, res.Nodes[0].Kind)
@@ -102,7 +102,7 @@ caller x =
     helper (helper x)
 `)
 
-	res, err := e.Extract("M.elm", src)
+	res, err := e.Extract("M.elm", src, nil)
 	require.NoError(t, err)
 
 	// 查找 caller 函数的节点 ID（统一 NODE:: 格式）
@@ -180,7 +180,7 @@ import X
 result =
     foo bar
 `)
-	res, err := e.Extract("M.elm", src)
+	res, err := e.Extract("M.elm", src, nil)
 	require.NoError(t, err)
 
 	// 查找 result 函数节点（统一 NODE:: 格式）
@@ -212,13 +212,13 @@ func TestExtractor_NilGetLanguage(t *testing.T) {
 	// without panicking.
 	e := New("broken", []string{".x"}, func() unsafe.Pointer { return nil }, nil)
 
-	_, err := e.Extract("a.x", []byte("anything"))
+	_, err := e.Extract("a.x", []byte("anything"), nil)
 	require.Error(t, err)
 	require.ErrorIs(t, err, errNilLanguage)
 
 	// Sticky cache — second call returns same error without
 	// re-invoking the grammar.
-	_, err2 := e.Extract("b.x", []byte("again"))
+	_, err2 := e.Extract("b.x", []byte("again"), nil)
 	require.ErrorIs(t, err2, errNilLanguage)
 }
 
@@ -238,7 +238,7 @@ APP_ENV=development
 APP_DEBUG=true
 `)
 
-	res, err := e.Extract("demo.env", src)
+	res, err := e.Extract("demo.env", src, nil)
 	require.NoError(t, err)
 	require.NotEmpty(t, res.Nodes)
 

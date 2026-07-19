@@ -10,7 +10,7 @@ func TestPkgNameFunction(t *testing.T) {
 	src := []byte(`fun hello(): String = "world"
 `)
 	extractor := NewKotlinExtractor()
-	result, err := extractor.Extract("test.kt", src)
+	result, err := extractor.Extract("test.kt", src, nil)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -42,7 +42,7 @@ func TestPkgNameMethod(t *testing.T) {
 }
 `)
 	extractor := NewKotlinExtractor()
-	result, err := extractor.Extract("test.kt", src)
+	result, err := extractor.Extract("test.kt", src, nil)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -75,7 +75,7 @@ func TestPkgName_Field(t *testing.T) {
 }
 `)
 	extractor := NewKotlinExtractor()
-	result, err := extractor.Extract("test.kt", src)
+	result, err := extractor.Extract("test.kt", src, nil)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -107,7 +107,7 @@ func TestPkgName_Class(t *testing.T) {
 	src := []byte(`class User {}
 `)
 	extractor := NewKotlinExtractor()
-	result, err := extractor.Extract("test.kt", src)
+	result, err := extractor.Extract("test.kt", src, nil)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -138,7 +138,7 @@ func TestPkgName_EnumMember(t *testing.T) {
 	src := []byte(`enum class Color { RED, GREEN }
 `)
 	extractor := NewKotlinExtractor()
-	result, err := extractor.Extract("test.kt", src)
+	result, err := extractor.Extract("test.kt", src, nil)
 	if err != nil {
 		t.Fatal(err)
 	}

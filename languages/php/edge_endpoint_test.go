@@ -11,7 +11,7 @@ func TestTopLevelCallUsesFileNodeEndpoint(t *testing.T) {
 new FuncCall();
 `)
 	extractor := NewPHPExtractor()
-	result, err := extractor.Extract("index.php", src)
+	result, err := extractor.Extract("index.php", src, nil)
 	if err != nil {
 		t.Fatal(err)
 	}

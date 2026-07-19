@@ -15,7 +15,7 @@ func GetUser(id int) (string, error) {
 }
 `)
 	extractor := NewGoExtractor()
-	result, err := extractor.Extract("test.go", src)
+	result, err := extractor.Extract("test.go", src, nil)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -47,7 +47,7 @@ type Server struct{}
 func (s *Server) Start() error { return nil }
 `)
 	extractor := NewGoExtractor()
-	result, err := extractor.Extract("test.go", src)
+	result, err := extractor.Extract("test.go", src, nil)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -80,7 +80,7 @@ type Config struct {
 }
 `)
 	extractor := NewGoExtractor()
-	result, err := extractor.Extract("test.go", src)
+	result, err := extractor.Extract("test.go", src, nil)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -106,7 +106,7 @@ type Reader interface {
 }
 `)
 	extractor := NewGoExtractor()
-	result, err := extractor.Extract("test.go", src)
+	result, err := extractor.Extract("test.go", src, nil)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -132,7 +132,7 @@ import "fmt"
 func main() { fmt.Println("hello") }
 `)
 	extractor := NewGoExtractor()
-	result, err := extractor.Extract("test.go", src)
+	result, err := extractor.Extract("test.go", src, nil)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -157,7 +157,7 @@ import w "example.com/wechat"
 func main() { _ = w.Client{} }
 `)
 	extractor := NewGoExtractor()
-	result, err := extractor.Extract("test.go", src)
+	result, err := extractor.Extract("test.go", src, nil)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -179,7 +179,7 @@ func TestExtractVariable(t *testing.T) {
 var GlobalVar = "test"
 `)
 	extractor := NewGoExtractor()
-	result, err := extractor.Extract("test.go", src)
+	result, err := extractor.Extract("test.go", src, nil)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -203,7 +203,7 @@ func TestExtractConst(t *testing.T) {
 const MaxRetries = 3
 `)
 	extractor := NewGoExtractor()
-	result, err := extractor.Extract("test.go", src)
+	result, err := extractor.Extract("test.go", src, nil)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -232,7 +232,7 @@ const (
 )
 `)
 	extractor := NewGoExtractor()
-	result, err := extractor.Extract("test.go", src)
+	result, err := extractor.Extract("test.go", src, nil)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -274,7 +274,7 @@ func B() {}
 func C() {}
 `)
 	extractor := NewGoExtractor()
-	result, err := extractor.Extract("test.go", src)
+	result, err := extractor.Extract("test.go", src, nil)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -298,7 +298,7 @@ func PublicFunc() {}
 func privateFunc() {}
 `)
 	extractor := NewGoExtractor()
-	result, err := extractor.Extract("test.go", src)
+	result, err := extractor.Extract("test.go", src, nil)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -332,7 +332,7 @@ func TestDocComment(t *testing.T) {
 func GetUser(id int) string { return "" }
 `)
 	extractor := NewGoExtractor()
-	result, err := extractor.Extract("test.go", src)
+	result, err := extractor.Extract("test.go", src, nil)
 	if err != nil {
 		t.Fatal(err)
 	}

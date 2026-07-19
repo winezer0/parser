@@ -10,7 +10,7 @@ func TestPkgName_RustFunction(t *testing.T) {
 	src := []byte(`fn hello() -> &'static str { "world" }
 `)
 	extractor := NewRustExtractor()
-	result, err := extractor.Extract("src/test.rs", src)
+	result, err := extractor.Extract("src/test.rs", src, nil)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -41,7 +41,7 @@ func TestPkgName_RustMethod(t *testing.T) {
 	src := []byte(`impl User { fn get_name(&self) -> &str { "x" } }
 `)
 	extractor := NewRustExtractor()
-	result, err := extractor.Extract("src/test.rs", src)
+	result, err := extractor.Extract("src/test.rs", src, nil)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -74,7 +74,7 @@ func TestPkgName_RustStruct(t *testing.T) {
 	src := []byte(`struct User {}
 `)
 	extractor := NewRustExtractor()
-	result, err := extractor.Extract("src/test.rs", src)
+	result, err := extractor.Extract("src/test.rs", src, nil)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -107,7 +107,7 @@ func TestPkgName_RustTrait(t *testing.T) {
 	src := []byte(`trait Reader { fn read(&self); }
 `)
 	extractor := NewRustExtractor()
-	result, err := extractor.Extract("src/test.rs", src)
+	result, err := extractor.Extract("src/test.rs", src, nil)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -140,7 +140,7 @@ func TestPkgName_RustEnumVariant(t *testing.T) {
 	src := []byte(`enum Color { Red, Blue }
 `)
 	extractor := NewRustExtractor()
-	result, err := extractor.Extract("src/test.rs", src)
+	result, err := extractor.Extract("src/test.rs", src, nil)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -173,7 +173,7 @@ func TestPkgName_RustStructField(t *testing.T) {
 	src := []byte(`struct User { name: String }
 `)
 	extractor := NewRustExtractor()
-	result, err := extractor.Extract("src/test.rs", src)
+	result, err := extractor.Extract("src/test.rs", src, nil)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -206,7 +206,7 @@ func TestPkgName_RustConst(t *testing.T) {
 	src := []byte(`const MAX: i32 = 100;
 `)
 	extractor := NewRustExtractor()
-	result, err := extractor.Extract("src/test.rs", src)
+	result, err := extractor.Extract("src/test.rs", src, nil)
 	if err != nil {
 		t.Fatal(err)
 	}

@@ -14,7 +14,7 @@ func PublishMessage(nc interface{}) {
 }
 `)
 	extractor := NewGoExtractor()
-	result, err := extractor.Extract("foo.go", src)
+	result, err := extractor.Extract("foo.go", src, nil)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -49,7 +49,7 @@ func SubscribeMessage(nc interface{}) {
 }
 `)
 	extractor := NewGoExtractor()
-	result, err := extractor.Extract("foo.go", src)
+	result, err := extractor.Extract("foo.go", src, nil)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -73,7 +73,7 @@ func Process(data []byte) {
 }
 `)
 	extractor := NewGoExtractor()
-	result, err := extractor.Extract("foo.go", src)
+	result, err := extractor.Extract("foo.go", src, nil)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -92,7 +92,7 @@ func Publish(nc interface{}) {
 }
 `)
 	extractor := NewGoExtractor()
-	result, err := extractor.Extract("foo.go", src)
+	result, err := extractor.Extract("foo.go", src, nil)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -118,7 +118,7 @@ func Publish(nc interface{}) {
 }
 `)
 	extractor := NewGoExtractor()
-	result, err := extractor.Extract("foo.go", src)
+	result, err := extractor.Extract("foo.go", src, nil)
 	if err != nil {
 		t.Fatal(err)
 	}

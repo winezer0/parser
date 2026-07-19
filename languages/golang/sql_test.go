@@ -16,7 +16,7 @@ func GetUser(db *sql.DB) {
 }
 `)
 	extractor := NewGoExtractor()
-	result, err := extractor.Extract("foo.go", src)
+	result, err := extractor.Extract("foo.go", src, nil)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -83,7 +83,7 @@ func DoSomething() {
 }
 `)
 	extractor := NewGoExtractor()
-	result, err := extractor.Extract("foo.go", src)
+	result, err := extractor.Extract("foo.go", src, nil)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -102,7 +102,7 @@ func GetUser(db *sql.DB, query string) {
 }
 `)
 	extractor := NewGoExtractor()
-	result, err := extractor.Extract("foo.go", src)
+	result, err := extractor.Extract("foo.go", src, nil)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -121,7 +121,7 @@ func Join(db *sql.DB) {
 }
 `)
 	extractor := NewGoExtractor()
-	result, err := extractor.Extract("foo.go", src)
+	result, err := extractor.Extract("foo.go", src, nil)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -140,7 +140,7 @@ func GetUser(db *sql.DB) {
 }
 `)
 	extractor := NewGoExtractor()
-	result, err := extractor.Extract("foo.go", src)
+	result, err := extractor.Extract("foo.go", src, nil)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -187,7 +187,7 @@ func GetUser(db *sql.DB) {
 }
 `)
 	extractor := NewGoExtractor()
-	result, err := extractor.Extract("foo.go", src)
+	result, err := extractor.Extract("foo.go", src, nil)
 	if err != nil {
 		t.Fatal(err)
 	}

@@ -117,7 +117,7 @@ type Container[T any] struct {
 }
 `)
 	extractor := NewGoExtractor()
-	result, err := extractor.Extract("test.go", src)
+	result, err := extractor.Extract("test.go", src, nil)
 	if err != nil {
 		t.Fatal(err)
 	}

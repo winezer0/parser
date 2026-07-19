@@ -12,7 +12,7 @@ func TestGoParamNodesUseIdentifierColumns(t *testing.T) {
 func Add(a, b int) int { return a + b }
 `)
 	extractor := NewGoExtractor()
-	result, err := extractor.Extract("test.go", src)
+	result, err := extractor.Extract("test.go", src, nil)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -58,7 +58,7 @@ func Driver(input string) {
 }
 `)
 	extractor := NewGoExtractor()
-	result, err := extractor.Extract("foo.go", src)
+	result, err := extractor.Extract("foo.go", src, nil)
 	if err != nil {
 		t.Fatal(err)
 	}

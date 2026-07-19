@@ -10,7 +10,7 @@ func TestPkgName_TSFunction(t *testing.T) {
 	src := []byte(`function hello(): string { return "world"; }
 `)
 	extractor := NewTypeScriptExtractor()
-	result, err := extractor.Extract("src/test.ts", src)
+	result, err := extractor.Extract("src/test.ts", src, nil)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -41,7 +41,7 @@ func TestPkgName_TSMethod(t *testing.T) {
 	src := []byte(`class User { getName(): string { return "x"; } }
 `)
 	extractor := NewTypeScriptExtractor()
-	result, err := extractor.Extract("src/test.ts", src)
+	result, err := extractor.Extract("src/test.ts", src, nil)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -73,7 +73,7 @@ func TestPkgName_TSField(t *testing.T) {
 	src := []byte(`class User { name: string; age: number; }
 `)
 	extractor := NewTypeScriptExtractor()
-	result, err := extractor.Extract("src/test.ts", src)
+	result, err := extractor.Extract("src/test.ts", src, nil)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -117,7 +117,7 @@ func TestPkgName_TSClass(t *testing.T) {
 	src := []byte(`class User { }
 `)
 	extractor := NewTypeScriptExtractor()
-	result, err := extractor.Extract("src/test.ts", src)
+	result, err := extractor.Extract("src/test.ts", src, nil)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -149,7 +149,7 @@ func TestPkgName_TSInterface(t *testing.T) {
 	src := []byte(`interface Reader { read(): string; }
 `)
 	extractor := NewTypeScriptExtractor()
-	result, err := extractor.Extract("src/test.ts", src)
+	result, err := extractor.Extract("src/test.ts", src, nil)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -182,7 +182,7 @@ func TestPkgName_TSEnum(t *testing.T) {
 	src := []byte(`enum Color { RED, GREEN, BLUE }
 `)
 	extractor := NewTypeScriptExtractor()
-	result, err := extractor.Extract("src/test.ts", src)
+	result, err := extractor.Extract("src/test.ts", src, nil)
 	if err != nil {
 		t.Fatal(err)
 	}

@@ -16,7 +16,7 @@ func TestExtractClass(t *testing.T) {
 }
 `)
 	extractor := NewKotlinExtractor()
-	result, err := extractor.Extract("test.kt", src)
+	result, err := extractor.Extract("test.kt", src, nil)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -39,7 +39,7 @@ func TestExtractFunction(t *testing.T) {
 }
 `)
 	extractor := NewKotlinExtractor()
-	result, err := extractor.Extract("test.kt", src)
+	result, err := extractor.Extract("test.kt", src, nil)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -62,7 +62,7 @@ func TestExtractObject(t *testing.T) {
 }
 `)
 	extractor := NewKotlinExtractor()
-	result, err := extractor.Extract("test.kt", src)
+	result, err := extractor.Extract("test.kt", src, nil)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -87,7 +87,7 @@ fun main() {
 }
 `)
 	extractor := NewKotlinExtractor()
-	result, err := extractor.Extract("test.kt", src)
+	result, err := extractor.Extract("test.kt", src, nil)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -112,7 +112,7 @@ fun main() {
 }
 `)
 	extractor := NewKotlinExtractor()
-	result, err := extractor.Extract("test.kt", src)
+	result, err := extractor.Extract("test.kt", src, nil)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -141,7 +141,7 @@ func TestExtractProperty(t *testing.T) {
 	src := []byte(`val name: String = "test"
 `)
 	extractor := NewKotlinExtractor()
-	result, err := extractor.Extract("test.kt", src)
+	result, err := extractor.Extract("test.kt", src, nil)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -164,7 +164,7 @@ func TestExtractFunctionShape(t *testing.T) {
 }
 `)
 	extractor := NewKotlinExtractor()
-	result, err := extractor.Extract("test.kt", src)
+	result, err := extractor.Extract("test.kt", src, nil)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -195,7 +195,7 @@ fun a() {
 }
 `)
 	extractor := NewKotlinExtractor()
-	result, err := extractor.Extract("test.kt", src)
+	result, err := extractor.Extract("test.kt", src, nil)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -224,7 +224,7 @@ fun load(): Factory {
 }
 `)
 	extractor := NewKotlinExtractor()
-	result, err := extractor.Extract("test.kt", src)
+	result, err := extractor.Extract("test.kt", src, nil)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -248,7 +248,7 @@ fun version(): String {
 }
 `)
 	extractor := NewKotlinExtractor()
-	result, err := extractor.Extract("test.kt", src)
+	result, err := extractor.Extract("test.kt", src, nil)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -268,7 +268,7 @@ func TestExtractLambdaCaptureEdge(t *testing.T) {
 }
 `)
 	extractor := NewKotlinExtractor()
-	result, err := extractor.Extract("test.kt", src)
+	result, err := extractor.Extract("test.kt", src, nil)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -288,7 +288,7 @@ func TestExtractMethod(t *testing.T) {
 }
 `)
 	extractor := NewKotlinExtractor()
-	result, err := extractor.Extract("test.kt", src)
+	result, err := extractor.Extract("test.kt", src, nil)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -334,7 +334,7 @@ fun load(): Factory {
 }
 `)
 	extractor := NewKotlinExtractor()
-	result, err := extractor.Extract("test.kt", src)
+	result, err := extractor.Extract("test.kt", src, nil)
 	if err != nil {
 		t.Fatal(err)
 	}

@@ -90,7 +90,7 @@ func walkTestdata(t *testing.T, relDir string) {
 			t.Logf("  [SKIP] %s: no extractor", relPath(root, path))
 			return nil
 		}
-		result, xerr := extractor.Extract(path, src)
+		result, xerr := extractor.Extract(path, src, nil)
 		fr := jsonFileResult{
 			File: relPath(root, path),
 			Lang: lang,

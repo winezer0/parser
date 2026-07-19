@@ -15,7 +15,7 @@ func TestExtractFunctionShape(t *testing.T) {
 }
 `)
 	extractor := NewJavaExtractor()
-	result, err := extractor.Extract("test.java", src)
+	result, err := extractor.Extract("test.java", src, nil)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -112,7 +112,7 @@ public class User {
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
 			extractor := NewJavaExtractor()
-			result, err := extractor.Extract("test.java", []byte(tt.src))
+			result, err := extractor.Extract("test.java", []byte(tt.src), nil)
 			if err != nil {
 				t.Fatal(err)
 			}
@@ -142,7 +142,7 @@ public class UserService {
     private String appName;
 }`)
 	extractor := NewJavaExtractor()
-	result, err := extractor.Extract("test.java", src)
+	result, err := extractor.Extract("test.java", src, nil)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -177,7 +177,7 @@ func TestExtractAnonymousClass(t *testing.T) {
     }
 }`)
 	extractor := NewJavaExtractor()
-	result, err := extractor.Extract("test.java", src)
+	result, err := extractor.Extract("test.java", src, nil)
 	if err != nil {
 		t.Fatal(err)
 	}

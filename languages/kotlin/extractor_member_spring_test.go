@@ -15,7 +15,7 @@ fun main() {
     u.name = "bob"
 }
 `)
-	result, err := NewKotlinExtractor().Extract("test.kt", src)
+	result, err := NewKotlinExtractor().Extract("test.kt", src, nil)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -47,7 +47,7 @@ fun main() {
     val x = u.name
 }
 `)
-	result, err := NewKotlinExtractor().Extract("test.kt", src)
+	result, err := NewKotlinExtractor().Extract("test.kt", src, nil)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -70,7 +70,7 @@ fun update(cfg: Config) {
     cfg.value = "new"
 }
 `)
-	result, err := NewKotlinExtractor().Extract("test.kt", src)
+	result, err := NewKotlinExtractor().Extract("test.kt", src, nil)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -94,7 +94,7 @@ fun main() {
     val u = User("alice")
 }
 `)
-	result, err := NewKotlinExtractor().Extract("test.kt", src)
+	result, err := NewKotlinExtractor().Extract("test.kt", src, nil)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -127,7 +127,7 @@ fun main() {
     val f = Factory.create()
 }
 `)
-	result, err := NewKotlinExtractor().Extract("test.kt", src)
+	result, err := NewKotlinExtractor().Extract("test.kt", src, nil)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -154,7 +154,7 @@ func TestKotlinLowercaseCallNotConstructor(t *testing.T) {
     process(data)
 }
 `)
-	result, err := NewKotlinExtractor().Extract("test.kt", src)
+	result, err := NewKotlinExtractor().Extract("test.kt", src, nil)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -174,7 +174,7 @@ func TestKotlinClosureNode(t *testing.T) {
     val fn = { 42 }
 }
 `)
-	result, err := NewKotlinExtractor().Extract("test.kt", src)
+	result, err := NewKotlinExtractor().Extract("test.kt", src, nil)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -214,7 +214,7 @@ func TestKotlinClosureMemberOf(t *testing.T) {
     val fn = { 1 }
 }
 `)
-	result, err := NewKotlinExtractor().Extract("test.kt", src)
+	result, err := NewKotlinExtractor().Extract("test.kt", src, nil)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -245,7 +245,7 @@ func TestKotlinClosureNoCaptureParams(t *testing.T) {
     val fn = { s: String -> s }
 }
 `)
-	result, err := NewKotlinExtractor().Extract("test.kt", src)
+	result, err := NewKotlinExtractor().Extract("test.kt", src, nil)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -275,7 +275,7 @@ class UserController {
     fun listUsers(): List<String> = listOf("alice", "bob")
 }
 `)
-	result, err := NewKotlinExtractor().Extract("UserController.kt", src)
+	result, err := NewKotlinExtractor().Extract("UserController.kt", src, nil)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -301,7 +301,7 @@ class UserController {
     fun listUsers(): List<String> = listOf("alice", "bob")
 }
 `)
-	result, err := NewKotlinExtractor().Extract("UserController.kt", src)
+	result, err := NewKotlinExtractor().Extract("UserController.kt", src, nil)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -325,7 +325,7 @@ class UserService {
     fun getUser(id: Long): String = "user"
 }
 `)
-	result, err := NewKotlinExtractor().Extract("UserService.kt", src)
+	result, err := NewKotlinExtractor().Extract("UserService.kt", src, nil)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -351,7 +351,7 @@ fun Application.module() {
     get("/api/users")
 }
 `)
-	result, err := NewKotlinExtractor().Extract("Application.kt", src)
+	result, err := NewKotlinExtractor().Extract("Application.kt", src, nil)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -366,7 +366,7 @@ class User {
     var name: String = ""
 }
 `)
-	result, err := NewKotlinExtractor().Extract("User.kt", src)
+	result, err := NewKotlinExtractor().Extract("User.kt", src, nil)
 	if err != nil {
 		t.Fatal(err)
 	}

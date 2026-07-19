@@ -43,7 +43,7 @@ function callImpl($cmd) {
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
-			result, err := NewPHPExtractor().Extract("test.php", tt.src)
+			result, err := NewPHPExtractor().Extract("test.php", tt.src, nil)
 			if err != nil {
 				t.Fatal(err)
 			}

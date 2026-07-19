@@ -12,7 +12,7 @@ func TestExtractFunctionShapeForFunction(t *testing.T) {
 }
 `)
 	extractor := NewCppExtractor()
-	result, err := extractor.Extract("test.cpp", src)
+	result, err := extractor.Extract("test.cpp", src, nil)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -43,7 +43,7 @@ std::string User::greet(int id, bool active) {
 }
 `)
 	extractor := NewCppExtractor()
-	result, err := extractor.Extract("test.cpp", src)
+	result, err := extractor.Extract("test.cpp", src, nil)
 	if err != nil {
 		t.Fatal(err)
 	}

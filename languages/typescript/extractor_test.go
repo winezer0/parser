@@ -12,7 +12,7 @@ func TestExtractFunction(t *testing.T) {
 }
 `)
 	extractor := NewTypeScriptExtractor()
-	result, err := extractor.Extract("test.ts", src)
+	result, err := extractor.Extract("test.ts", src, nil)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -43,7 +43,7 @@ func TestExtractImportAlias(t *testing.T) {
 	src := []byte(`import User from "./user";
 `)
 	extractor := NewTypeScriptExtractor()
-	result, err := extractor.Extract("test.ts", src)
+	result, err := extractor.Extract("test.ts", src, nil)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -72,7 +72,7 @@ func TestExtractNamedImportAlias(t *testing.T) {
 	src := []byte(`import { foo as bar } from "./lib";
 `)
 	extractor := NewTypeScriptExtractor()
-	result, err := extractor.Extract("test.ts", src)
+	result, err := extractor.Extract("test.ts", src, nil)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -92,7 +92,7 @@ func TestExtractNamespaceImportAlias(t *testing.T) {
 	src := []byte(`import * as ns from "./lib";
 `)
 	extractor := NewTypeScriptExtractor()
-	result, err := extractor.Extract("test.ts", src)
+	result, err := extractor.Extract("test.ts", src, nil)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -116,7 +116,7 @@ func TestExtractMethod(t *testing.T) {
 }
 `)
 	extractor := NewTypeScriptExtractor()
-	result, err := extractor.Extract("test.ts", src)
+	result, err := extractor.Extract("test.ts", src, nil)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -147,7 +147,7 @@ func TestExtractArrowFunctionShape(t *testing.T) {
 	src := []byte(`const add = (left: number, right: number): number => left + right;
 `)
 	extractor := NewTypeScriptExtractor()
-	result, err := extractor.Extract("test.ts", src)
+	result, err := extractor.Extract("test.ts", src, nil)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -178,7 +178,7 @@ func TestExtractStaticMembers(t *testing.T) {
 }
 `)
 	extractor := NewTypeScriptExtractor()
-	result, err := extractor.Extract("test.ts", src)
+	result, err := extractor.Extract("test.ts", src, nil)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -211,7 +211,7 @@ func TestExtractTypeAlias(t *testing.T) {
 	src := []byte(`type ID = string | number;
 `)
 	extractor := NewTypeScriptExtractor()
-	result, err := extractor.Extract("test.ts", src)
+	result, err := extractor.Extract("test.ts", src, nil)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -234,7 +234,7 @@ func TestExtractEnum(t *testing.T) {
 }
 `)
 	extractor := NewTypeScriptExtractor()
-	result, err := extractor.Extract("test.ts", src)
+	result, err := extractor.Extract("test.ts", src, nil)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -259,7 +259,7 @@ func TestExtractComputedPropertyField(t *testing.T) {
 }
 `)
 	extractor := NewTypeScriptExtractor()
-	result, err := extractor.Extract("test.ts", src)
+	result, err := extractor.Extract("test.ts", src, nil)
 	if err != nil {
 		t.Fatal(err)
 	}

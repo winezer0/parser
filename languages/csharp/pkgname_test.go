@@ -14,7 +14,7 @@ func TestPkgNameMethod(t *testing.T) {
 }
 `)
 	extractor := NewCSharpExtractor()
-	result, err := extractor.Extract("test.cs", src)
+	result, err := extractor.Extract("test.cs", src, nil)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -49,7 +49,7 @@ func TestPkgName_Field(t *testing.T) {
 }
 `)
 	extractor := NewCSharpExtractor()
-	result, err := extractor.Extract("test.cs", src)
+	result, err := extractor.Extract("test.cs", src, nil)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -83,7 +83,7 @@ func TestPkgName_Class(t *testing.T) {
 }
 `)
 	extractor := NewCSharpExtractor()
-	result, err := extractor.Extract("test.cs", src)
+	result, err := extractor.Extract("test.cs", src, nil)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -117,7 +117,7 @@ func TestPkgName_Interface(t *testing.T) {
 }
 `)
 	extractor := NewCSharpExtractor()
-	result, err := extractor.Extract("test.cs", src)
+	result, err := extractor.Extract("test.cs", src, nil)
 	if err != nil {
 		t.Fatal(err)
 	}

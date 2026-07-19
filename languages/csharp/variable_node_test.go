@@ -16,7 +16,7 @@ func TestCSharpLocalVariableEmitted(t *testing.T) {
 }
 `)
 	extractor := NewCSharpExtractor()
-	result, err := extractor.Extract("Test.cs", src)
+	result, err := extractor.Extract("Test.cs", src, nil)
 	if err != nil {
 		t.Fatal(err)
 	}

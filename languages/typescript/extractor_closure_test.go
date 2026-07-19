@@ -16,7 +16,7 @@ function run() {
     const u = new User("alice");
 }
 `)
-	result, err := NewTypeScriptExtractor().Extract("test.ts", src)
+	result, err := NewTypeScriptExtractor().Extract("test.ts", src, nil)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -44,7 +44,7 @@ function load() {
     const cfg = new Config();
 }
 `)
-	result, err := NewTypeScriptExtractor().Extract("test.ts", src)
+	result, err := NewTypeScriptExtractor().Extract("test.ts", src, nil)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -70,7 +70,7 @@ func TestTSClosureNode(t *testing.T) {
     const fn = () => 42;
 }
 `)
-	result, err := NewTypeScriptExtractor().Extract("test.ts", src)
+	result, err := NewTypeScriptExtractor().Extract("test.ts", src, nil)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -94,7 +94,7 @@ func TestTSClosureMemberOf(t *testing.T) {
     const fn = () => 1;
 }
 `)
-	result, err := NewTypeScriptExtractor().Extract("test.ts", src)
+	result, err := NewTypeScriptExtractor().Extract("test.ts", src, nil)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -126,7 +126,7 @@ func TestTSClosureCaptures(t *testing.T) {
     const fn = () => msg;
 }
 `)
-	result, err := NewTypeScriptExtractor().Extract("test.ts", src)
+	result, err := NewTypeScriptExtractor().Extract("test.ts", src, nil)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -158,7 +158,7 @@ func TestTSClosureNoCaptureParams(t *testing.T) {
     const fn = (s: string) => s;
 }
 `)
-	result, err := NewTypeScriptExtractor().Extract("test.ts", src)
+	result, err := NewTypeScriptExtractor().Extract("test.ts", src, nil)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -189,7 +189,7 @@ func TestTSClosureNoCaptureLocals(t *testing.T) {
     };
 }
 `)
-	result, err := NewTypeScriptExtractor().Extract("test.ts", src)
+	result, err := NewTypeScriptExtractor().Extract("test.ts", src, nil)
 	if err != nil {
 		t.Fatal(err)
 	}

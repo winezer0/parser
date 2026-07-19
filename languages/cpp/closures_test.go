@@ -14,7 +14,7 @@ func TestCppClosureNode(t *testing.T) {
 }
 `)
 	extractor := NewCppExtractor()
-	result, err := extractor.Extract("test.cpp", src)
+	result, err := extractor.Extract("test.cpp", src, nil)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -56,7 +56,7 @@ func TestCppClosureMemberOf(t *testing.T) {
 }
 `)
 	extractor := NewCppExtractor()
-	result, err := extractor.Extract("test.cpp", src)
+	result, err := extractor.Extract("test.cpp", src, nil)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -92,7 +92,7 @@ func TestCppClosureMultipleLambdas(t *testing.T) {
 }
 `)
 	extractor := NewCppExtractor()
-	result, err := extractor.Extract("test.cpp", src)
+	result, err := extractor.Extract("test.cpp", src, nil)
 	if err != nil {
 		t.Fatal(err)
 	}

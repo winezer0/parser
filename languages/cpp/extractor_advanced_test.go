@@ -18,7 +18,7 @@ S S::operator+(const S& other) {
   return result;
 }
 `)
-	result, err := NewCppExtractor().Extract("test.cpp", src)
+	result, err := NewCppExtractor().Extract("test.cpp", src, nil)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -49,7 +49,7 @@ int main() {
   return r;
 }
 `)
-	result, err := NewCppExtractor().Extract("test.cpp", src)
+	result, err := NewCppExtractor().Extract("test.cpp", src, nil)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -74,7 +74,7 @@ func TestCppOperatorStream(t *testing.T) {
 void operator<<(ostream& os, const S& s) {
 }
 `)
-	result, err := NewCppExtractor().Extract("test.cpp", src)
+	result, err := NewCppExtractor().Extract("test.cpp", src, nil)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -98,7 +98,7 @@ public:
   void doSomething();
 };
 `)
-	result, err := NewCppExtractor().Extract("test.h", src)
+	result, err := NewCppExtractor().Extract("test.h", src, nil)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -129,7 +129,7 @@ public:
   }
 };
 `)
-	result, err := NewCppExtractor().Extract("test.h", src)
+	result, err := NewCppExtractor().Extract("test.h", src, nil)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -152,7 +152,7 @@ func TestCppQtNoSignal(t *testing.T) {
   process(42);
 }
 `)
-	result, err := NewCppExtractor().Extract("test.cpp", src)
+	result, err := NewCppExtractor().Extract("test.cpp", src, nil)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -166,7 +166,7 @@ func TestCppQtNoSignal(t *testing.T) {
 func TestCppFunctionShapeParams(t *testing.T) {
 	src := []byte(`int add(int a, int b) { return a + b; }
 `)
-	result, err := NewCppExtractor().Extract("test.cpp", src)
+	result, err := NewCppExtractor().Extract("test.cpp", src, nil)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -197,7 +197,7 @@ func TestCppFunctionShapeComplexParams(t *testing.T) {
 	src := []byte(`void process(const std::string& name, int* count) {
 }
 `)
-	result, err := NewCppExtractor().Extract("test.cpp", src)
+	result, err := NewCppExtractor().Extract("test.cpp", src, nil)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -225,7 +225,7 @@ func TestCppFunctionShapeReturnType(t *testing.T) {
   return id;
 }
 `)
-	result, err := NewCppExtractor().Extract("test.cpp", src)
+	result, err := NewCppExtractor().Extract("test.cpp", src, nil)
 	if err != nil {
 		t.Fatal(err)
 	}

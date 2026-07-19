@@ -28,7 +28,7 @@ func (s *Server) Start() {}
 const MaxRetries = 3
 `)
 	extractor := NewGoExtractor()
-	result, err := extractor.Extract("main.go", src)
+	result, err := extractor.Extract("main.go", src, nil)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -111,7 +111,7 @@ type User struct {
 type Base struct{}
 `)
 	extractor := NewGoExtractor()
-	result, err := extractor.Extract("user.go", src)
+	result, err := extractor.Extract("user.go", src, nil)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -242,7 +242,7 @@ func (s *Server) SetPort(p int) {
 }
 `)
 	extractor := NewGoExtractor()
-	result, err := extractor.Extract("server.go", src)
+	result, err := extractor.Extract("server.go", src, nil)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -294,7 +294,7 @@ func (s *Server) Snapshot() (int, string) {
 }
 `)
 	extractor := NewGoExtractor()
-	result, err := extractor.Extract("server.go", src)
+	result, err := extractor.Extract("server.go", src, nil)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -340,7 +340,7 @@ func main() {
 }
 `)
 	extractor := NewGoExtractor()
-	result, err := extractor.Extract("main.go", src)
+	result, err := extractor.Extract("main.go", src, nil)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -373,7 +373,7 @@ func Handler(client *supabase.Client) {
 	client.rpc('get_users', map[string]any{})
 }
 `)
-	result, err := NewGoExtractor().Extract("main.go", src)
+	result, err := NewGoExtractor().Extract("main.go", src, nil)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -409,7 +409,7 @@ func Handler() {
 	process("no_rpc_here")
 }
 `)
-	result, err := NewGoExtractor().Extract("main.go", src)
+	result, err := NewGoExtractor().Extract("main.go", src, nil)
 	if err != nil {
 		t.Fatal(err)
 	}

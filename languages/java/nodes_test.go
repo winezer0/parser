@@ -25,7 +25,7 @@ func TestJavaFunctionNode(t *testing.T) {
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
 			extractor := NewJavaExtractor()
-			result, err := extractor.Extract("test.java", []byte(tt.src))
+			result, err := extractor.Extract("test.java", []byte(tt.src), nil)
 			if err != nil {
 				t.Fatal(err)
 			}
@@ -65,7 +65,7 @@ func TestJavaClassNode(t *testing.T) {
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
 			extractor := NewJavaExtractor()
-			result, err := extractor.Extract("test.java", []byte(tt.src))
+			result, err := extractor.Extract("test.java", []byte(tt.src), nil)
 			if err != nil {
 				t.Fatal(err)
 			}
@@ -91,7 +91,7 @@ func TestJavaFieldNode(t *testing.T) {
 }
 `)
 	extractor := NewJavaExtractor()
-	result, err := extractor.Extract("test.java", src)
+	result, err := extractor.Extract("test.java", src, nil)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -116,7 +116,7 @@ func TestJavaInterfaceNode(t *testing.T) {
 }
 `)
 	extractor := NewJavaExtractor()
-	result, err := extractor.Extract("test.java", src)
+	result, err := extractor.Extract("test.java", src, nil)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -143,7 +143,7 @@ class BaseRunner implements Runner {
 }
 `)
 	extractor := NewJavaExtractor()
-	result, err := extractor.Extract("test.java", src)
+	result, err := extractor.Extract("test.java", src, nil)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -169,7 +169,7 @@ class Controller {
 }
 `)
 	extractor := NewJavaExtractor()
-	result, err := extractor.Extract("test.java", src)
+	result, err := extractor.Extract("test.java", src, nil)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -192,7 +192,7 @@ func TestJavaDefinesEdge(t *testing.T) {
 }
 `)
 	extractor := NewJavaExtractor()
-	result, err := extractor.Extract("test.java", src)
+	result, err := extractor.Extract("test.java", src, nil)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -224,7 +224,7 @@ func TestJavaImportEdges(t *testing.T) {
 import java.util.Map;
 `)
 	extractor := NewJavaExtractor()
-	result, err := extractor.Extract("test.java", src)
+	result, err := extractor.Extract("test.java", src, nil)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -248,7 +248,7 @@ func TestJavaVisibility(t *testing.T) {
 }
 `)
 	extractor := NewJavaExtractor()
-	result, err := extractor.Extract("test.java", src)
+	result, err := extractor.Extract("test.java", src, nil)
 	if err != nil {
 		t.Fatal(err)
 	}

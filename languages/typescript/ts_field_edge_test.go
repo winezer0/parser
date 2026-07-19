@@ -13,7 +13,7 @@ func TestTSFieldEdge_IndexSignature(t *testing.T) {
 }
 `)
 	extractor := NewTypeScriptExtractor()
-	result, err := extractor.Extract("test.ts", src)
+	result, err := extractor.Extract("test.ts", src, nil)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -69,7 +69,7 @@ func TestTSFieldEdge_ConstructorParamProps(t *testing.T) {
 }
 `)
 	extractor := NewTypeScriptExtractor()
-	result, err := extractor.Extract("test.ts", src)
+	result, err := extractor.Extract("test.ts", src, nil)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -120,7 +120,7 @@ func TestTSFieldEdge_InterfaceProperty(t *testing.T) {
 }
 `)
 	extractor := NewTypeScriptExtractor()
-	result, err := extractor.Extract("test.ts", src)
+	result, err := extractor.Extract("test.ts", src, nil)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -173,7 +173,7 @@ class ApiService {
 }
 `)
 	extractor := NewTypeScriptExtractor()
-	result, err := extractor.Extract("test.ts", src)
+	result, err := extractor.Extract("test.ts", src, nil)
 	if err != nil {
 		t.Fatal(err)
 	}

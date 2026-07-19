@@ -66,7 +66,7 @@ func serveOne(reg *tsmgr.Registry, req extractRequest) (resp extractResponse) {
 		resp.Err = "crashpool: no extractor for language " + req.Language
 		return resp
 	}
-	result, err := ext.Extract(req.RelPath, req.Content)
+	result, err := ext.Extract(req.RelPath, req.Content, nil)
 	if err != nil {
 		resp.Err = err.Error()
 		return resp

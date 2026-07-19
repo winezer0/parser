@@ -12,7 +12,7 @@ func TestParamOfEdge(t *testing.T) {
     return f"{name} is {age}"
 `)
 	extractor := NewPythonExtractor()
-	result, err := extractor.Extract("test.py", src)
+	result, err := extractor.Extract("test.py", src, nil)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -43,7 +43,7 @@ func TestTypedAsEdge(t *testing.T) {
     return str(a + b)
 `)
 	extractor := NewPythonExtractor()
-	result, err := extractor.Extract("test.py", src)
+	result, err := extractor.Extract("test.py", src, nil)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -66,7 +66,7 @@ def lookup(key: str) -> Dict[str, str]:
     return {}
 `)
 	extractor := NewPythonExtractor()
-	result, err := extractor.Extract("test.py", src)
+	result, err := extractor.Extract("test.py", src, nil)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -101,7 +101,7 @@ class Service:
         return {}
 `)
 	extractor := NewPythonExtractor()
-	result, err := extractor.Extract("test.py", src)
+	result, err := extractor.Extract("test.py", src, nil)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -148,7 +148,7 @@ func TestThrowsEdge(t *testing.T) {
     return a / b
 `)
 	extractor := NewPythonExtractor()
-	result, err := extractor.Extract("test.py", src)
+	result, err := extractor.Extract("test.py", src, nil)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -200,7 +200,7 @@ func TestVisibility(t *testing.T) {
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
 			extractor := NewPythonExtractor()
-			result, err := extractor.Extract("test.py", []byte(tt.src))
+			result, err := extractor.Extract("test.py", []byte(tt.src), nil)
 			if err != nil {
 				t.Fatal(err)
 			}
@@ -236,7 +236,7 @@ def find(key: str) -> Optional[str]:
     return None
 `)
 	extractor := NewPythonExtractor()
-	result, err := extractor.Extract("test.py", src)
+	result, err := extractor.Extract("test.py", src, nil)
 	if err != nil {
 		t.Fatal(err)
 	}

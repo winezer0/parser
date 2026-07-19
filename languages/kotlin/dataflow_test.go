@@ -13,7 +13,7 @@ func TestKotlinDataflow_ValDeclarationCreatesLocal(t *testing.T) {
 }
 `)
 	extractor := NewKotlinExtractor()
-	result, err := extractor.Extract("test.kt", src)
+	result, err := extractor.Extract("test.kt", src, nil)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -31,7 +31,7 @@ func TestKotlinDataflow_ValueFlowFromParamToLocal(t *testing.T) {
 }
 `)
 	extractor := NewKotlinExtractor()
-	result, err := extractor.Extract("test.kt", src)
+	result, err := extractor.Extract("test.kt", src, nil)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -70,7 +70,7 @@ fun caller() {
 }
 `)
 	extractor := NewKotlinExtractor()
-	result, err := extractor.Extract("test.kt", src)
+	result, err := extractor.Extract("test.kt", src, nil)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -116,7 +116,7 @@ func TestKotlinDataflow_AssignmentCreatesLocal(t *testing.T) {
 }
 `)
 	extractor := NewKotlinExtractor()
-	result, err := extractor.Extract("test.kt", src)
+	result, err := extractor.Extract("test.kt", src, nil)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -135,7 +135,7 @@ fun producer(): Int {
 }
 `)
 	extractor := NewKotlinExtractor()
-	result, err := extractor.Extract("test.kt", src)
+	result, err := extractor.Extract("test.kt", src, nil)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -171,7 +171,7 @@ func TestKotlinDataflow_MultipleParamValueFlow(t *testing.T) {
 }
 `)
 	extractor := NewKotlinExtractor()
-	result, err := extractor.Extract("test.kt", src)
+	result, err := extractor.Extract("test.kt", src, nil)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -221,7 +221,7 @@ fun readName(u: User) {
 }
 `)
 	extractor := NewKotlinExtractor()
-	result, err := extractor.Extract("test.kt", src)
+	result, err := extractor.Extract("test.kt", src, nil)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -249,7 +249,7 @@ fun setConfig(c: Config) {
 }
 `)
 	extractor := NewKotlinExtractor()
-	result, err := extractor.Extract("test.kt", src)
+	result, err := extractor.Extract("test.kt", src, nil)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -277,7 +277,7 @@ func TestKotlinDataflow_ThisFieldReadUnresolvedFallback(t *testing.T) {
 }
 `)
 	extractor := NewKotlinExtractor()
-	result, err := extractor.Extract("test.kt", src)
+	result, err := extractor.Extract("test.kt", src, nil)
 	if err != nil {
 		t.Fatal(err)
 	}

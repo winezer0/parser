@@ -242,7 +242,7 @@ func (p *ExtractPipeline) Language() string { return p.handler.Language() }
 func (p *ExtractPipeline) Extensions() []string { return p.handler.Extensions() }
 
 // Extract 实现 basetypes.Extractor 接口，转发到 Run
-func (p *ExtractPipeline) Extract(filePath string, src []byte) (*basetypes.ExtractionResult, error) {
+func (p *ExtractPipeline) Extract(filePath string, src []byte, pc *basetypes.ParserContext) (*basetypes.ExtractionResult, error) {
 	return p.Run(filePath, src)
 }
 

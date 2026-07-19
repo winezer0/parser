@@ -13,7 +13,7 @@ func TestPyPubsubEmitWithoutImport(t *testing.T) {
         self.emit("user.login", data)
 `)
 	extractor := NewPythonExtractor()
-	result, err := extractor.Extract("handler.py", src)
+	result, err := extractor.Extract("handler.py", src, nil)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -32,7 +32,7 @@ class Handler:
         self.emit("user.login", data)
 `)
 	extractor := NewPythonExtractor()
-	result, err := extractor.Extract("handler.py", src)
+	result, err := extractor.Extract("handler.py", src, nil)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -57,7 +57,7 @@ func TestPyPubsubStrongMethodWithoutImport(t *testing.T) {
         self.basic_publish("task.queue", body)
 `)
 	extractor := NewPythonExtractor()
-	result, err := extractor.Extract("worker.py", src)
+	result, err := extractor.Extract("worker.py", src, nil)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -84,7 +84,7 @@ class Worker:
         self.publish("updates")
 `)
 	extractor := NewPythonExtractor()
-	result, err := extractor.Extract("worker.py", src)
+	result, err := extractor.Extract("worker.py", src, nil)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -111,7 +111,7 @@ class Worker:
         self.send("alert.queue", body)
 `)
 	extractor := NewPythonExtractor()
-	result, err := extractor.Extract("worker.py", src)
+	result, err := extractor.Extract("worker.py", src, nil)
 	if err != nil {
 		t.Fatal(err)
 	}

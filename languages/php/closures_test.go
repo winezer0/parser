@@ -27,7 +27,7 @@ function outer() {
 }
 `)
 	extractor := NewPHPExtractor()
-	result, err := extractor.Extract("test.php", src)
+	result, err := extractor.Extract("test.php", src, nil)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -59,7 +59,7 @@ function runner() {
 }
 `)
 	extractor := NewPHPExtractor()
-	result, err := extractor.Extract("test.php", src)
+	result, err := extractor.Extract("test.php", src, nil)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -94,7 +94,7 @@ function outer() {
 }
 `)
 	extractor := NewPHPExtractor()
-	result, err := extractor.Extract("test.php", src)
+	result, err := extractor.Extract("test.php", src, nil)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -124,7 +124,7 @@ function outer() {
 }
 `)
 	extractor := NewPHPExtractor()
-	result, err := extractor.Extract("test.php", src)
+	result, err := extractor.Extract("test.php", src, nil)
 	if err != nil {
 		t.Fatal(err)
 	}

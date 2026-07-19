@@ -13,7 +13,7 @@ func TestCDataflow_LocalVarValueFlow(t *testing.T) {
 }
 `)
 	extractor := NewCExtractor()
-	result, err := extractor.Extract("test.c", src)
+	result, err := extractor.Extract("test.c", src, nil)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -47,7 +47,7 @@ func TestCDataflow_AssignmentReusesLocal(t *testing.T) {
 }
 `)
 	extractor := NewCExtractor()
-	result, err := extractor.Extract("test.c", src)
+	result, err := extractor.Extract("test.c", src, nil)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -82,7 +82,7 @@ int run() {
 }
 `)
 	extractor := NewCExtractor()
-	result, err := extractor.Extract("test.c", src)
+	result, err := extractor.Extract("test.c", src, nil)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -112,7 +112,7 @@ func TestCDataflow_ReturnStatementProducesReturnsTo(t *testing.T) {
 }
 `)
 	extractor := NewCExtractor()
-	result, err := extractor.Extract("test.c", src)
+	result, err := extractor.Extract("test.c", src, nil)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -134,7 +134,7 @@ func TestCDataflow_FlowFromParamToLocal(t *testing.T) {
 }
 `)
 	extractor := NewCExtractor()
-	result, err := extractor.Extract("test.c", src)
+	result, err := extractor.Extract("test.c", src, nil)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -172,7 +172,7 @@ void run() {
 }
 `)
 	extractor := NewCExtractor()
-	result, err := extractor.Extract("test.c", src)
+	result, err := extractor.Extract("test.c", src, nil)
 	if err != nil {
 		t.Fatal(err)
 	}

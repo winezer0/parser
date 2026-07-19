@@ -13,7 +13,7 @@ func TestCSDataflow_LocalVarWithInitValueFlow(t *testing.T) {
     }
 }`)
 	extractor := NewCSharpExtractor()
-	result, err := extractor.Extract("test.cs", src)
+	result, err := extractor.Extract("test.cs", src, nil)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -47,7 +47,7 @@ func TestCSDataflow_AssignmentValueFlow(t *testing.T) {
     }
 }`)
 	extractor := NewCSharpExtractor()
-	result, err := extractor.Extract("test.cs", src)
+	result, err := extractor.Extract("test.cs", src, nil)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -82,7 +82,7 @@ func TestCSDataflow_CallArgEdge(t *testing.T) {
     }
 }`)
 	extractor := NewCSharpExtractor()
-	result, err := extractor.Extract("test.cs", src)
+	result, err := extractor.Extract("test.cs", src, nil)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -113,7 +113,7 @@ func TestCSDataflow_ReturnStatementProducesReturnsTo(t *testing.T) {
     }
 }`)
 	extractor := NewCSharpExtractor()
-	result, err := extractor.Extract("test.cs", src)
+	result, err := extractor.Extract("test.cs", src, nil)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -136,7 +136,7 @@ func TestCSDataflow_FlowFromParamToLocal(t *testing.T) {
     }
 }`)
 	extractor := NewCSharpExtractor()
-	result, err := extractor.Extract("test.cs", src)
+	result, err := extractor.Extract("test.cs", src, nil)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -176,7 +176,7 @@ func TestCSDataflow_ExistingFieldReadWriteStillWorks(t *testing.T) {
     }
 }`)
 	extractor := NewCSharpExtractor()
-	result, err := extractor.Extract("test.cs", src)
+	result, err := extractor.Extract("test.cs", src, nil)
 	if err != nil {
 		t.Fatal(err)
 	}

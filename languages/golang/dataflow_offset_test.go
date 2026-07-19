@@ -58,7 +58,7 @@ func Handler(x int) int {
 	collectLocalIDs := func(t *testing.T, src string) map[string]struct{} {
 		t.Helper()
 		extractor := NewGoExtractor()
-		result, err := extractor.Extract("foo.go", []byte(src))
+		result, err := extractor.Extract("foo.go", []byte(src), nil)
 		if err != nil {
 			t.Fatal(err)
 		}
@@ -152,7 +152,7 @@ func Handler(x int) int {
 	collect := func(t *testing.T, src string) map[string]struct{} {
 		t.Helper()
 		extractor := NewGoExtractor()
-		result, err := extractor.Extract("foo.go", []byte(src))
+		result, err := extractor.Extract("foo.go", []byte(src), nil)
 		if err != nil {
 			t.Fatal(err)
 		}
@@ -208,7 +208,7 @@ func Outer() func() int {
 	captureCount := func(t *testing.T, src string) int {
 		t.Helper()
 		extractor := NewGoExtractor()
-		result, err := extractor.Extract("foo.go", []byte(src))
+		result, err := extractor.Extract("foo.go", []byte(src), nil)
 		if err != nil {
 			t.Fatal(err)
 		}

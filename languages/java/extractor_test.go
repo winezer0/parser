@@ -39,7 +39,7 @@ func TestExtractClass(t *testing.T) {
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
 			extractor := NewJavaExtractor()
-			result, err := extractor.Extract("test.java", []byte(tt.src))
+			result, err := extractor.Extract("test.java", []byte(tt.src), nil)
 			if err != nil {
 				t.Fatal(err)
 			}
@@ -88,7 +88,7 @@ func TestExtractMethod(t *testing.T) {
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
 			extractor := NewJavaExtractor()
-			result, err := extractor.Extract("test.java", []byte(tt.src))
+			result, err := extractor.Extract("test.java", []byte(tt.src), nil)
 			if err != nil {
 				t.Fatal(err)
 			}
@@ -115,7 +115,7 @@ func TestExtractMethodArgCount(t *testing.T) {
 }
 `)
 	extractor := NewJavaExtractor()
-	result, err := extractor.Extract("test.java", src)
+	result, err := extractor.Extract("test.java", src, nil)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -137,7 +137,7 @@ func TestExtractInterface(t *testing.T) {
 }
 `)
 	extractor := NewJavaExtractor()
-	result, err := extractor.Extract("test.java", src)
+	result, err := extractor.Extract("test.java", src, nil)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -163,7 +163,7 @@ public class User {
 }
 `)
 	extractor := NewJavaExtractor()
-	result, err := extractor.Extract("test.java", src)
+	result, err := extractor.Extract("test.java", src, nil)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -187,7 +187,7 @@ func TestExtractEnum(t *testing.T) {
 }
 `)
 	extractor := NewJavaExtractor()
-	result, err := extractor.Extract("test.java", src)
+	result, err := extractor.Extract("test.java", src, nil)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -210,7 +210,7 @@ func TestExtractExtends(t *testing.T) {
 }
 `)
 	extractor := NewJavaExtractor()
-	result, err := extractor.Extract("test.java", src)
+	result, err := extractor.Extract("test.java", src, nil)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -233,7 +233,7 @@ func TestExtractImplements(t *testing.T) {
 }
 `)
 	extractor := NewJavaExtractor()
-	result, err := extractor.Extract("test.java", src)
+	result, err := extractor.Extract("test.java", src, nil)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -262,7 +262,7 @@ public class UserController {
 }
 `)
 	extractor := NewJavaExtractor()
-	result, err := extractor.Extract("test.java", src)
+	result, err := extractor.Extract("test.java", src, nil)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -292,7 +292,7 @@ public class CmdController {
 }
 `)
 	extractor := NewJavaExtractor()
-	result, err := extractor.Extract("test.java", src)
+	result, err := extractor.Extract("test.java", src, nil)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -345,7 +345,7 @@ func TestExtractThrows(t *testing.T) {
 }
 `)
 	extractor := NewJavaExtractor()
-	result, err := extractor.Extract("test.java", src)
+	result, err := extractor.Extract("test.java", src, nil)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -370,7 +370,7 @@ func TestExtractRuntimeExecReceiverType(t *testing.T) {
 }
 `)
 	extractor := NewJavaExtractor()
-	result, err := extractor.Extract("VulnParent.java", src)
+	result, err := extractor.Extract("VulnParent.java", src, nil)
 	if err != nil {
 		t.Fatal(err)
 	}

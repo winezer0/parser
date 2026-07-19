@@ -16,7 +16,7 @@ func Outer() {
 }
 `)
 	extractor := NewGoExtractor()
-	result, err := extractor.Extract("main.go", src)
+	result, err := extractor.Extract("main.go", src, nil)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -54,7 +54,7 @@ func Runner() {
 }
 `)
 	extractor := NewGoExtractor()
-	result, err := extractor.Extract("main.go", src)
+	result, err := extractor.Extract("main.go", src, nil)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -92,7 +92,7 @@ func Outer() {
 }
 `)
 	extractor := NewGoExtractor()
-	result, err := extractor.Extract("main.go", src)
+	result, err := extractor.Extract("main.go", src, nil)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -130,7 +130,7 @@ func Outer() {
 }
 `)
 	extractor := NewGoExtractor()
-	result, err := extractor.Extract("main.go", src)
+	result, err := extractor.Extract("main.go", src, nil)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -167,7 +167,7 @@ func Outer() {
 }
 `)
 	extractor := NewGoExtractor()
-	result, err := extractor.Extract("main.go", src)
+	result, err := extractor.Extract("main.go", src, nil)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -204,7 +204,7 @@ func Runner() {
 }
 `)
 	extractor := NewGoExtractor()
-	result, err := extractor.Extract("main.go", src)
+	result, err := extractor.Extract("main.go", src, nil)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -243,7 +243,7 @@ func Runner() []int {
 }
 `)
 	extractor := NewGoExtractor()
-	result, err := extractor.Extract("main.go", src)
+	result, err := extractor.Extract("main.go", src, nil)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -267,7 +267,7 @@ func Runner(cfg Config) {
 }
 `)
 	extractor := NewGoExtractor()
-	result, err := extractor.Extract("main.go", src)
+	result, err := extractor.Extract("main.go", src, nil)
 	if err != nil {
 		t.Fatal(err)
 	}

@@ -12,7 +12,7 @@ func TestExtractFunctionShapeParams(t *testing.T) {
     return a + b;
 }
 `)
-	result, err := NewJavaScriptExtractor().Extract("test.js", src)
+	result, err := NewJavaScriptExtractor().Extract("test.js", src, nil)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -50,7 +50,7 @@ func TestExtractMethodShapeParams(t *testing.T) {
     }
 }
 `)
-	result, err := NewJavaScriptExtractor().Extract("test.js", src)
+	result, err := NewJavaScriptExtractor().Extract("test.js", src, nil)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -84,7 +84,7 @@ func TestExtractMethodShapeParams(t *testing.T) {
 func TestExtractArrowFunctionShapeParams(t *testing.T) {
 	src := []byte(`const add = (a, b) => a + b;
 `)
-	result, err := NewJavaScriptExtractor().Extract("test.js", src)
+	result, err := NewJavaScriptExtractor().Extract("test.js", src, nil)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -120,7 +120,7 @@ func TestExtractFunctionShapeReturnType(t *testing.T) {
     return a + b;
 }
 `)
-	result, err := NewJavaScriptExtractor().Extract("test.js", src)
+	result, err := NewJavaScriptExtractor().Extract("test.js", src, nil)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -146,7 +146,7 @@ func TestExtractFunctionShapeNoParams(t *testing.T) {
     return 0;
 }
 `)
-	result, err := NewJavaScriptExtractor().Extract("test.js", src)
+	result, err := NewJavaScriptExtractor().Extract("test.js", src, nil)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -175,7 +175,7 @@ func TestJSXRenderEdges(t *testing.T) {
   return <div><Header /><Main /></div>;
 }
 `)
-	result, err := NewJavaScriptExtractor().Extract("test.jsx", src)
+	result, err := NewJavaScriptExtractor().Extract("test.jsx", src, nil)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -205,7 +205,7 @@ func TestJSXRenderSelfClosing(t *testing.T) {
   return <div><User name="alice" /></div>;
 }
 `)
-	result, err := NewJavaScriptExtractor().Extract("test.jsx", src)
+	result, err := NewJavaScriptExtractor().Extract("test.jsx", src, nil)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -229,7 +229,7 @@ func TestJSXNoNativeElements(t *testing.T) {
   return <div><span>hello</span></div>;
 }
 `)
-	result, err := NewJavaScriptExtractor().Extract("test.jsx", src)
+	result, err := NewJavaScriptExtractor().Extract("test.jsx", src, nil)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -248,7 +248,7 @@ func TestJSXComponentMethod(t *testing.T) {
   }
 }
 `)
-	result, err := NewJavaScriptExtractor().Extract("test.jsx", src)
+	result, err := NewJavaScriptExtractor().Extract("test.jsx", src, nil)
 	if err != nil {
 		t.Fatal(err)
 	}

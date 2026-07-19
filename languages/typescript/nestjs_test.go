@@ -15,7 +15,7 @@ export class CatsController {
 }
 `)
 	extractor := NewTypeScriptExtractor()
-	result, err := extractor.Extract("test.ts", src)
+	result, err := extractor.Extract("test.ts", src, nil)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -66,7 +66,7 @@ export class CatsController {
 }
 `)
 	extractor := NewTypeScriptExtractor()
-	result, err := extractor.Extract("test.ts", src)
+	result, err := extractor.Extract("test.ts", src, nil)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -105,7 +105,7 @@ export class CatsController {
 }
 `)
 	extractor := NewTypeScriptExtractor()
-	result, err := extractor.Extract("test.ts", src)
+	result, err := extractor.Extract("test.ts", src, nil)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -145,7 +145,7 @@ export class CatsController {
 }
 `)
 	extractor := NewTypeScriptExtractor()
-	result, err := extractor.Extract("test.ts", src)
+	result, err := extractor.Extract("test.ts", src, nil)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -185,7 +185,7 @@ export class CatsController {
 }
 `)
 	extractor := NewTypeScriptExtractor()
-	result, err := extractor.Extract("test.ts", src)
+	result, err := extractor.Extract("test.ts", src, nil)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -224,7 +224,7 @@ func TestNestJS_NoDispatchForNonNestDecorator(t *testing.T) {
 }
 `)
 	extractor := NewTypeScriptExtractor()
-	result, err := extractor.Extract("test.ts", src)
+	result, err := extractor.Extract("test.ts", src, nil)
 	if err != nil {
 		t.Fatal(err)
 	}

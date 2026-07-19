@@ -13,7 +13,7 @@ app.get('/users', (req, res) => { res.json([]); });
 app.post('/users', (req, res) => { res.json({}); });
 `)
 	extractor := NewJavaScriptExtractor()
-	result, err := extractor.Extract("app.js", src)
+	result, err := extractor.Extract("app.js", src, nil)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -36,7 +36,7 @@ app.get('/api/items', (c) => c.json([]))
 app.post('/api/items', (c) => c.json({}))
 `)
 	extractor := NewJavaScriptExtractor()
-	result, err := extractor.Extract("app.js", src)
+	result, err := extractor.Extract("app.js", src, nil)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -61,7 +61,7 @@ export async function POST(request) {
 }
 `)
 	extractor := NewJavaScriptExtractor()
-	result, err := extractor.Extract("/project/app/api/users/route.ts", src)
+	result, err := extractor.Extract("/project/app/api/users/route.ts", src, nil)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -80,7 +80,7 @@ export async function POST(request) {
 func TestJSNoFramework(t *testing.T) {
 	src := []byte(`function helper() { return 42; }`)
 	extractor := NewJavaScriptExtractor()
-	result, err := extractor.Extract("helper.js", src)
+	result, err := extractor.Extract("helper.js", src, nil)
 	if err != nil {
 		t.Fatal(err)
 	}

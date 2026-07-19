@@ -21,7 +21,7 @@ public class Controller {
 }
 `)
 	extractor := NewCSharpExtractor()
-	result, err := extractor.Extract("test.cs", src)
+	result, err := extractor.Extract("test.cs", src, nil)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -64,7 +64,7 @@ public class Controller {
 }
 `)
 	extractor := NewCSharpExtractor()
-	result, err := extractor.Extract("test.cs", src)
+	result, err := extractor.Extract("test.cs", src, nil)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -114,7 +114,7 @@ public class Controller {
 }
 `)
 	extractor := NewCSharpExtractor()
-	result, err := extractor.Extract("test.cs", src)
+	result, err := extractor.Extract("test.cs", src, nil)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -161,7 +161,7 @@ public class Controller {
 }
 `)
 	extractor := NewCSharpExtractor()
-	result, err := extractor.Extract("test.cs", src)
+	result, err := extractor.Extract("test.cs", src, nil)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -203,7 +203,7 @@ public class Controller {
 }
 `)
 	extractor := NewCSharpExtractor()
-	result, err := extractor.Extract("test.cs", src)
+	result, err := extractor.Extract("test.cs", src, nil)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -252,7 +252,7 @@ public class Controller {
 }
 `)
 	extractor := NewCSharpExtractor()
-	result, err := extractor.Extract("test.cs", src)
+	result, err := extractor.Extract("test.cs", src, nil)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -300,7 +300,7 @@ public class Controller {
 }
 `)
 	extractor := NewCSharpExtractor()
-	result, err := extractor.Extract("test.cs", src)
+	result, err := extractor.Extract("test.cs", src, nil)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -350,7 +350,7 @@ public class Controller {
 }
 `)
 	extractor := NewCSharpExtractor()
-	result, err := extractor.Extract("test.cs", src)
+	result, err := extractor.Extract("test.cs", src, nil)
 	if err != nil {
 		t.Fatal(err)
 	}

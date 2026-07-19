@@ -21,7 +21,7 @@ function calculateTotal($price, $quantity) {
 }
 `)
 	extractor := NewPHPExtractor()
-	result, err := extractor.Extract("test.php", src)
+	result, err := extractor.Extract("test.php", src, nil)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -98,7 +98,7 @@ class Calculator {
 }
 `)
 	extractor := NewPHPExtractor()
-	result, err := extractor.Extract("test.php", src)
+	result, err := extractor.Extract("test.php", src, nil)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -133,7 +133,7 @@ use App\Http\Controllers\UserController;
 
 Route::get('/users', 'UserController@index');
 `)
-	result, err := NewPHPExtractor().Extract("web.php", src)
+	result, err := NewPHPExtractor().Extract("web.php", src, nil)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -166,7 +166,7 @@ use App\Http\Controllers\PostController;
 
 Route::post('/posts', 'PostController@store');
 `)
-	result, err := NewPHPExtractor().Extract("web.php", src)
+	result, err := NewPHPExtractor().Extract("web.php", src, nil)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -190,7 +190,7 @@ use App\Http\Controllers\PhotoController;
 
 Route::resource('/photos', 'PhotoController');
 `)
-	result, err := NewPHPExtractor().Extract("web.php", src)
+	result, err := NewPHPExtractor().Extract("web.php", src, nil)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -215,7 +215,7 @@ func TestLaravelRouteNoMatch(t *testing.T) {
 
 $result = Calculator::add(1, 2);
 `)
-	result, err := NewPHPExtractor().Extract("test.php", src)
+	result, err := NewPHPExtractor().Extract("test.php", src, nil)
 	if err != nil {
 		t.Fatal(err)
 	}

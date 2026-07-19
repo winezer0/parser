@@ -16,7 +16,7 @@ func TestTSFieldExtractionWithVisibility(t *testing.T) {
 }
 `)
 	extractor := NewTypeScriptExtractor()
-	result, err := extractor.Extract("test.ts", src)
+	result, err := extractor.Extract("test.ts", src, nil)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -93,7 +93,7 @@ class Internal {
 }
 `)
 	extractor := NewTypeScriptExtractor()
-	result, err := extractor.Extract("test.ts", src)
+	result, err := extractor.Extract("test.ts", src, nil)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -130,7 +130,7 @@ interface Internal {
 }
 `)
 	extractor := NewTypeScriptExtractor()
-	result, err := extractor.Extract("test.ts", src)
+	result, err := extractor.Extract("test.ts", src, nil)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -151,7 +151,7 @@ func TestTSTypeAliasExportVisibility(t *testing.T) {
 type InternalID = number;
 `)
 	extractor := NewTypeScriptExtractor()
-	result, err := extractor.Extract("test.ts", src)
+	result, err := extractor.Extract("test.ts", src, nil)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -177,7 +177,7 @@ func TestTSFieldWithComplexType(t *testing.T) {
 }
 `)
 	extractor := NewTypeScriptExtractor()
-	result, err := extractor.Extract("test.ts", src)
+	result, err := extractor.Extract("test.ts", src, nil)
 	if err != nil {
 		t.Fatal(err)
 	}

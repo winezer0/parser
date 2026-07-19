@@ -20,7 +20,7 @@ class User(Base):
     name = Column(String)
 `)
 	extractor := NewPythonExtractor()
-	result, err := extractor.Extract("models.py", src)
+	result, err := extractor.Extract("models.py", src, nil)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -71,7 +71,7 @@ class BlogPost(Base):
     title = Column(String)
 `)
 	extractor := NewPythonExtractor()
-	result, err := extractor.Extract("models.py", src)
+	result, err := extractor.Extract("models.py", src, nil)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -101,7 +101,7 @@ class Article(models.Model):
         db_table = "articles"
 `)
 	extractor := NewPythonExtractor()
-	result, err := extractor.Extract("models.py", src)
+	result, err := extractor.Extract("models.py", src, nil)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -141,7 +141,7 @@ func TestPythonNonORMClassNoTable(t *testing.T) {
         return "hello"
 `)
 	extractor := NewPythonExtractor()
-	result, err := extractor.Extract("helper.py", src)
+	result, err := extractor.Extract("helper.py", src, nil)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -160,7 +160,7 @@ class Base(DeclarativeBase):
     pass
 `)
 	extractor := NewPythonExtractor()
-	result, err := extractor.Extract("base.py", src)
+	result, err := extractor.Extract("base.py", src, nil)
 	if err != nil {
 		t.Fatal(err)
 	}

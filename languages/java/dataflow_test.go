@@ -13,7 +13,7 @@ func TestJavaDataflow_LocalVarWithInitValueFlow(t *testing.T) {
     }
 }`)
 	extractor := NewJavaExtractor()
-	result, err := extractor.Extract("test.java", src)
+	result, err := extractor.Extract("test.java", src, nil)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -47,7 +47,7 @@ func TestJavaDataflow_AssignmentValueFlow(t *testing.T) {
     }
 }`)
 	extractor := NewJavaExtractor()
-	result, err := extractor.Extract("test.java", src)
+	result, err := extractor.Extract("test.java", src, nil)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -82,7 +82,7 @@ func TestJavaDataflow_CallArgEdge(t *testing.T) {
     }
 }`)
 	extractor := NewJavaExtractor()
-	result, err := extractor.Extract("test.java", src)
+	result, err := extractor.Extract("test.java", src, nil)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -113,7 +113,7 @@ func TestJavaDataflow_ReturnStatementProducesReturnsTo(t *testing.T) {
     }
 }`)
 	extractor := NewJavaExtractor()
-	result, err := extractor.Extract("test.java", src)
+	result, err := extractor.Extract("test.java", src, nil)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -136,7 +136,7 @@ func TestJavaDataflow_FlowFromParamToLocal(t *testing.T) {
     }
 }`)
 	extractor := NewJavaExtractor()
-	result, err := extractor.Extract("test.java", src)
+	result, err := extractor.Extract("test.java", src, nil)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -176,7 +176,7 @@ func TestJavaDataflow_ExistingFieldReadWriteStillWorks(t *testing.T) {
     }
 }`)
 	extractor := NewJavaExtractor()
-	result, err := extractor.Extract("test.java", src)
+	result, err := extractor.Extract("test.java", src, nil)
 	if err != nil {
 		t.Fatal(err)
 	}

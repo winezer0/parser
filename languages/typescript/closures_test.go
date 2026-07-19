@@ -13,7 +13,7 @@ func TestTSClosureNodeBasic(t *testing.T) {
 }
 `)
 	extractor := NewTypeScriptExtractor()
-	result, err := extractor.Extract("test.tsx", src)
+	result, err := extractor.Extract("test.tsx", src, nil)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -55,7 +55,7 @@ func TestTSClassMethod(t *testing.T) {
 }
 `)
 	extractor := NewTypeScriptExtractor()
-	result, err := extractor.Extract("test.tsx", src)
+	result, err := extractor.Extract("test.tsx", src, nil)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -84,7 +84,7 @@ func TestTSInterfaceMethod(t *testing.T) {
 }
 `)
 	extractor := NewTypeScriptExtractor()
-	result, err := extractor.Extract("test.tsx", src)
+	result, err := extractor.Extract("test.tsx", src, nil)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -106,7 +106,7 @@ func TestTSVariableNode(t *testing.T) {
 let name = "hello";
 `)
 	extractor := NewTypeScriptExtractor()
-	result, err := extractor.Extract("test.tsx", src)
+	result, err := extractor.Extract("test.tsx", src, nil)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -132,7 +132,7 @@ function main() {
 }
 `)
 	extractor := NewTypeScriptExtractor()
-	result, err := extractor.Extract("test.tsx", src)
+	result, err := extractor.Extract("test.tsx", src, nil)
 	if err != nil {
 		t.Fatal(err)
 	}

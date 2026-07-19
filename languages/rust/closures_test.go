@@ -15,7 +15,7 @@ func TestRustClosureNodeUsesCanonicalID(t *testing.T) {
 `)
 
 	extractor := NewRustExtractor()
-	result, err := extractor.Extract("test.rs", src)
+	result, err := extractor.Extract("test.rs", src, nil)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -65,7 +65,7 @@ func TestRustClosureMemberOfUsesCanonicalID(t *testing.T) {
 `)
 
 	extractor := NewRustExtractor()
-	result, err := extractor.Extract("test.rs", src)
+	result, err := extractor.Extract("test.rs", src, nil)
 	if err != nil {
 		t.Fatal(err)
 	}

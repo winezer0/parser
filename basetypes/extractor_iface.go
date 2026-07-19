@@ -7,7 +7,7 @@ type Extractor interface {
 	// Extensions 返回该语言对应的匹配规则（文件后缀/特定文件名）
 	Extensions() []string
 	// Extract 执行文件解析，输出节点、边等提取结果
-	Extract(filePath string, src []byte) (*ExtractionResult, error)
+	Extract(filePath string, src []byte, pc *ParserContext) (*ExtractionResult, error)
 }
 
 // ContextExtractor 是支持 parser 上下文输入的可选提取器接口。
@@ -19,7 +19,13 @@ type Extractor interface {
 //
 // 返回值说明：返回单文件提取结果或解析错误。
 type ContextExtractor interface {
-	Extractor
+	// Language 返回当前提取器对应的编程语言名称
+	Language() string
+	// Extensions 返回该语言对应的匹配规则（文件后缀/特定文件名）
+	Extensions() []string
+	// Extract 执行文件解析，输出节点、边等提取结果
+	Extract(filePath string, src []byte, pc *ParserContext) (*ExtractionResult, error)
+	// Extract 执行文件解析，输出节点、边等提取结果
 	ExtractWithContext(filePath string, src []byte, pc *ParserContext) (*ExtractionResult, error)
 }
 

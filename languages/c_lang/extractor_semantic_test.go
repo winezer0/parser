@@ -10,7 +10,7 @@ import (
 func TestExtractFuncPtrTypedef(t *testing.T) {
 	src := []byte(`typedef int (*Callback)(int, void*);
 `)
-	result, err := NewCExtractor().Extract("test.c", src)
+	result, err := NewCExtractor().Extract("test.c", src, nil)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -39,7 +39,7 @@ func TestExtractFuncPtrTypedefCombined(t *testing.T) {
 	src := []byte(`typedef int (*Callback)(int, void*);
 typedef struct { int x; } Point;
 `)
-	result, err := NewCExtractor().Extract("test.c", src)
+	result, err := NewCExtractor().Extract("test.c", src, nil)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -64,7 +64,7 @@ typedef struct { int x; } Point;
 func TestCFunctionShapeParams(t *testing.T) {
 	src := []byte(`int add(int a, int b) { return a + b; }
 `)
-	result, err := NewCExtractor().Extract("test.c", src)
+	result, err := NewCExtractor().Extract("test.c", src, nil)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -90,7 +90,7 @@ func TestCFunctionShapeParams(t *testing.T) {
 func TestCFunctionShapePtrParam(t *testing.T) {
 	src := []byte(`void process(const char* name, int* count) {}
 `)
-	result, err := NewCExtractor().Extract("test.c", src)
+	result, err := NewCExtractor().Extract("test.c", src, nil)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -120,7 +120,7 @@ func TestExtractEnum(t *testing.T) {
 };
 `)
 	extractor := NewCExtractor()
-	result, err := extractor.Extract("test.c", src)
+	result, err := extractor.Extract("test.c", src, nil)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -144,7 +144,7 @@ func TestExtractTypedef(t *testing.T) {
 	src := []byte(`typedef int my_int;
 `)
 	extractor := NewCExtractor()
-	result, err := extractor.Extract("test.c", src)
+	result, err := extractor.Extract("test.c", src, nil)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -165,7 +165,7 @@ func TestExtractConstVariable(t *testing.T) {
 	src := []byte(`const int MAX_COUNT = 100;
 `)
 	extractor := NewCExtractor()
-	result, err := extractor.Extract("test.c", src)
+	result, err := extractor.Extract("test.c", src, nil)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -189,7 +189,7 @@ func TestExtractMacroFunc(t *testing.T) {
 	src := []byte(`#define SQUARE(x) ((x) * (x))
 `)
 	extractor := NewCExtractor()
-	result, err := extractor.Extract("test.c", src)
+	result, err := extractor.Extract("test.c", src, nil)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -209,7 +209,7 @@ func TestExtractGlobalVariable(t *testing.T) {
 	src := []byte(`int global_counter = 0;
 `)
 	extractor := NewCExtractor()
-	result, err := extractor.Extract("test.c", src)
+	result, err := extractor.Extract("test.c", src, nil)
 	if err != nil {
 		t.Fatal(err)
 	}

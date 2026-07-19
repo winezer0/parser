@@ -21,7 +21,7 @@ fn read_name() -> String {
 }
 `)
 	extractor := NewRustExtractor()
-	result, err := extractor.Extract("test.rs", src)
+	result, err := extractor.Extract("test.rs", src, nil)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -66,7 +66,7 @@ fn read_name() -> String {
 }
 `)
 	extractor := NewRustExtractor()
-	result, err := extractor.Extract("test.rs", src)
+	result, err := extractor.Extract("test.rs", src, nil)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -111,7 +111,7 @@ fn build_user() {
 }
 `)
 	extractor := NewRustExtractor()
-	result, err := extractor.Extract("test.rs", src)
+	result, err := extractor.Extract("test.rs", src, nil)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -161,7 +161,7 @@ fn build_user() {
 }
 `)
 	extractor := NewRustExtractor()
-	result, err := extractor.Extract("test.rs", src)
+	result, err := extractor.Extract("test.rs", src, nil)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -216,7 +216,7 @@ fn build_user() {
 }
 `)
 	extractor := NewRustExtractor()
-	result, err := extractor.Extract("test.rs", src)
+	result, err := extractor.Extract("test.rs", src, nil)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -255,7 +255,7 @@ fn read_name() -> String {
 }
 `)
 	extractor := NewRustExtractor()
-	result, err := extractor.Extract("test.rs", src)
+	result, err := extractor.Extract("test.rs", src, nil)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -297,7 +297,7 @@ fn write_name() {
 }
 `)
 	extractor := NewRustExtractor()
-	result, err := extractor.Extract("test.rs", src)
+	result, err := extractor.Extract("test.rs", src, nil)
 	if err != nil {
 		t.Fatal(err)
 	}

@@ -18,7 +18,7 @@ func TestExtractFieldReads(t *testing.T) {
 }
 `)
 	extractor := NewJavaExtractor()
-	result, err := extractor.Extract("test.java", src)
+	result, err := extractor.Extract("test.java", src, nil)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -56,7 +56,7 @@ func TestExtractFieldWrites(t *testing.T) {
 }
 `)
 	extractor := NewJavaExtractor()
-	result, err := extractor.Extract("test.java", src)
+	result, err := extractor.Extract("test.java", src, nil)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -97,7 +97,7 @@ public class Service {
 }
 `)
 	extractor := NewJavaExtractor()
-	result, err := extractor.Extract("test.java", src)
+	result, err := extractor.Extract("test.java", src, nil)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -134,7 +134,7 @@ func TestExtractInterfaceMethods(t *testing.T) {
     void deleteUser(Long id);
 }`)
 	extractor := NewJavaExtractor()
-	result, err := extractor.Extract("test.java", src)
+	result, err := extractor.Extract("test.java", src, nil)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -167,7 +167,7 @@ func TestJavaGenericClass(t *testing.T) {
     public void setValue(T v) { this.value = v; }
 }
 `)
-	result, err := NewJavaExtractor().Extract("Box.java", src)
+	result, err := NewJavaExtractor().Extract("Box.java", src, nil)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -188,7 +188,7 @@ func TestJavaGenericMethod(t *testing.T) {
     public static <T> T identity(T value) { return value; }
 }
 `)
-	result, err := NewJavaExtractor().Extract("Utils.java", src)
+	result, err := NewJavaExtractor().Extract("Utils.java", src, nil)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -216,7 +216,7 @@ class Repository<T extends Serializable> {
     private T data;
 }
 `)
-	result, err := NewJavaExtractor().Extract("Repo.java", src)
+	result, err := NewJavaExtractor().Extract("Repo.java", src, nil)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -242,7 +242,7 @@ func TestJavaGenericMultipleParams(t *testing.T) {
     private V value;
 }
 `)
-	result, err := NewJavaExtractor().Extract("Pair.java", src)
+	result, err := NewJavaExtractor().Extract("Pair.java", src, nil)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -270,7 +270,7 @@ func TestExtractConstructor(t *testing.T) {
     private String name;
 }
 `)
-	result, err := NewJavaExtractor().Extract("App.java", src)
+	result, err := NewJavaExtractor().Extract("App.java", src, nil)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -286,7 +286,7 @@ func TestExtractStaticMethod(t *testing.T) {
     }
 }
 `)
-	result, err := NewJavaExtractor().Extract("Util.java", src)
+	result, err := NewJavaExtractor().Extract("Util.java", src, nil)
 	if err != nil {
 		t.Fatal(err)
 	}

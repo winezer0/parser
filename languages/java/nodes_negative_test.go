@@ -15,7 +15,7 @@ func TestJavaNegative_CommentNotExtracted(t *testing.T) {
 }
 `)
 	extractor := NewJavaExtractor()
-	result, err := extractor.Extract("Test.java", src)
+	result, err := extractor.Extract("Test.java", src, nil)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -53,7 +53,7 @@ func TestJavaNegative_StringLiteralNotExtracted(t *testing.T) {
 }
 `)
 	extractor := NewJavaExtractor()
-	result, err := extractor.Extract("Test.java", src)
+	result, err := extractor.Extract("Test.java", src, nil)
 	if err != nil {
 		t.Fatal(err)
 	}

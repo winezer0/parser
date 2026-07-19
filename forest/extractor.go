@@ -92,7 +92,7 @@ func (e *Extractor) init() error {
 }
 
 // Extract 核心解析方法：解析文件源码并生成图节点、关联边
-func (e *Extractor) Extract(filePath string, src []byte) (*basetypes.ExtractionResult, error) {
+func (e *Extractor) Extract(filePath string, src []byte, pc *basetypes.ParserContext) (*basetypes.ExtractionResult, error) {
 	return e.ExtractWithContext(filePath, src, nil)
 }
 

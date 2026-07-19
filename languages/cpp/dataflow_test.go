@@ -13,7 +13,7 @@ func TestCppDataflow_VariableDeclarationValueFlow(t *testing.T) {
 }
 `)
 	extractor := NewCppExtractor()
-	result, err := extractor.Extract("test.cpp", src)
+	result, err := extractor.Extract("test.cpp", src, nil)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -61,7 +61,7 @@ void caller() {
 }
 `)
 	extractor := NewCppExtractor()
-	result, err := extractor.Extract("test.cpp", src)
+	result, err := extractor.Extract("test.cpp", src, nil)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -101,7 +101,7 @@ int producer() {
 }
 `)
 	extractor := NewCppExtractor()
-	result, err := extractor.Extract("test.cpp", src)
+	result, err := extractor.Extract("test.cpp", src, nil)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -134,7 +134,7 @@ func TestCppDataflow_AssignmentExpressionCreatesLocal(t *testing.T) {
 }
 `)
 	extractor := NewCppExtractor()
-	result, err := extractor.Extract("test.cpp", src)
+	result, err := extractor.Extract("test.cpp", src, nil)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -157,7 +157,7 @@ void run() {
 }
 `)
 	extractor := NewCppExtractor()
-	result, err := extractor.Extract("test.cpp", src)
+	result, err := extractor.Extract("test.cpp", src, nil)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -203,7 +203,7 @@ void move(Point* p) {
 }
 `)
 	extractor := NewCppExtractor()
-	result, err := extractor.Extract("test.cpp", src)
+	result, err := extractor.Extract("test.cpp", src, nil)
 	if err != nil {
 		t.Fatal(err)
 	}

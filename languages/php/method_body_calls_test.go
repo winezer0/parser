@@ -23,7 +23,7 @@ function trim($str) {
 }
 `)
 	extractor := NewPHPExtractor()
-	result, err := extractor.Extract("test.php", src)
+	result, err := extractor.Extract("test.php", src, nil)
 	if err != nil {
 		t.Fatal(err)
 	}

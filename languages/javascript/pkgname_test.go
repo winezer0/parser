@@ -10,7 +10,7 @@ func TestPkgName_JSFunction(t *testing.T) {
 	src := []byte(`function hello() { return "world"; }
 `)
 	extractor := NewJavaScriptExtractor()
-	result, err := extractor.Extract("src/test.js", src)
+	result, err := extractor.Extract("src/test.js", src, nil)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -41,7 +41,7 @@ func TestPkgName_JSMethod(t *testing.T) {
 	src := []byte(`class User { getName() { return "x"; } }
 `)
 	extractor := NewJavaScriptExtractor()
-	result, err := extractor.Extract("src/test.js", src)
+	result, err := extractor.Extract("src/test.js", src, nil)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -75,7 +75,7 @@ func TestPkgName_JSField(t *testing.T) {
 	src := []byte(`class User { name = "x"; age = 18; }
 `)
 	extractor := NewJavaScriptExtractor()
-	result, err := extractor.Extract("src/test.js", src)
+	result, err := extractor.Extract("src/test.js", src, nil)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -119,7 +119,7 @@ func TestPkgName_JSClass(t *testing.T) {
 	src := []byte(`class User { }
 `)
 	extractor := NewJavaScriptExtractor()
-	result, err := extractor.Extract("src/test.js", src)
+	result, err := extractor.Extract("src/test.js", src, nil)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -151,7 +151,7 @@ func TestPkgName_JSVariable(t *testing.T) {
 	src := []byte(`const x = 1;
 `)
 	extractor := NewJavaScriptExtractor()
-	result, err := extractor.Extract("src/test.js", src)
+	result, err := extractor.Extract("src/test.js", src, nil)
 	if err != nil {
 		t.Fatal(err)
 	}

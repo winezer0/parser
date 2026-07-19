@@ -14,7 +14,7 @@ func TestThinkPHPRouteDetection(t *testing.T) {
 \think\facade\Route::put('users/:id', 'UserController@update');
 `)
 	extractor := NewPHPExtractor()
-	result, err := extractor.Extract("route.php", src)
+	result, err := extractor.Extract("route.php", src, nil)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -35,7 +35,7 @@ func TestThinkPHPResourceRoute(t *testing.T) {
 \think\facade\Route::resource('users', 'UserController');
 `)
 	extractor := NewPHPExtractor()
-	result, err := extractor.Extract("route.php", src)
+	result, err := extractor.Extract("route.php", src, nil)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -57,7 +57,7 @@ func TestThinkPHPFullNamespaceRoute(t *testing.T) {
 \think\facade\Route::get('articles', 'ArticleController@index');
 `)
 	extractor := NewPHPExtractor()
-	result, err := extractor.Extract("route.php", src)
+	result, err := extractor.Extract("route.php", src, nil)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -79,7 +79,7 @@ func TestThinkPHPRoutePath(t *testing.T) {
 \think\Route::get('api/users', 'ApiController@list');
 `)
 	extractor := NewPHPExtractor()
-	result, err := extractor.Extract("route.php", src)
+	result, err := extractor.Extract("route.php", src, nil)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -104,7 +104,7 @@ func TestThinkPHPRuleRoute(t *testing.T) {
 \think\facade\Route::rule('items', 'ItemController@list', 'GET|POST');
 `)
 	extractor := NewPHPExtractor()
-	result, err := extractor.Extract("route.php", src)
+	result, err := extractor.Extract("route.php", src, nil)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -126,7 +126,7 @@ func TestThinkPHPLaravelNotConfused(t *testing.T) {
 Route::get('page', 'PageController@show');
 `)
 	extractor := NewPHPExtractor()
-	result, err := extractor.Extract("web.php", src)
+	result, err := extractor.Extract("web.php", src, nil)
 	if err != nil {
 		t.Fatal(err)
 	}

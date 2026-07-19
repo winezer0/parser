@@ -33,7 +33,7 @@ func foo() {
 `)
 	handler := NewGoHandler()
 	extractor := pipeline.NewExtractPipeline(handler)
-	result, err := extractor.Extract("test.go", src)
+	result, err := extractor.Extract("test.go", src, nil)
 	if err != nil {
 		t.Fatalf("Extract failed: %v", err)
 	}

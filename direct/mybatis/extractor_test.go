@@ -38,7 +38,7 @@ func TestMyBatisExtract_Basic(t *testing.T) {
     <insert id="createUser">INSERT INTO users (name) VALUES (#{name})</insert>
 </mapper>`)
 	extractor := NewMyBatisExtractor()
-	result, err := extractor.Extract("UserMapper.xml", src)
+	result, err := extractor.Extract("UserMapper.xml", src, nil)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -90,7 +90,7 @@ func TestMyBatisExtract_IncludeFragment(t *testing.T) {
     </select>
 </mapper>`)
 	extractor := NewMyBatisExtractor()
-	result, err := extractor.Extract("UserMapper.xml", src)
+	result, err := extractor.Extract("UserMapper.xml", src, nil)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -117,7 +117,7 @@ func TestMyBatisExtract_IncludeFragment(t *testing.T) {
 func TestMyBatisExtract_NonMapper(t *testing.T) {
 	src := []byte(`<root><item>test</item></root>`)
 	extractor := NewMyBatisExtractor()
-	result, err := extractor.Extract("test.xml", src)
+	result, err := extractor.Extract("test.xml", src, nil)
 	if err != nil {
 		t.Fatal(err)
 	}

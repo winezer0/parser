@@ -26,7 +26,7 @@ func TestExtractUseImports(t *testing.T) {
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
 			extractor := NewPHPExtractor()
-			result, err := extractor.Extract("test.php", tt.src)
+			result, err := extractor.Extract("test.php", tt.src, nil)
 			if err != nil {
 				t.Fatal(err)
 			}
@@ -70,7 +70,7 @@ class User {
 }
 `)
 	extractor := NewPHPExtractor()
-	result, err := extractor.Extract("test.php", src)
+	result, err := extractor.Extract("test.php", src, nil)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -96,7 +96,7 @@ class User {
 }
 `)
 	extractor := NewPHPExtractor()
-	result, err := extractor.Extract("test.php", src)
+	result, err := extractor.Extract("test.php", src, nil)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -123,7 +123,7 @@ function loadUser($id, $active) {
 }
 `)
 	extractor := NewPHPExtractor()
-	result, err := extractor.Extract("test.php", src)
+	result, err := extractor.Extract("test.php", src, nil)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -149,7 +149,7 @@ function run() {
 }
 `)
 	extractor := NewPHPExtractor()
-	result, err := extractor.Extract("test.php", src)
+	result, err := extractor.Extract("test.php", src, nil)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -206,7 +206,7 @@ function run() {
 }
 `)
 	extractor := NewPHPExtractor()
-	result, err := extractor.Extract("test.php", src)
+	result, err := extractor.Extract("test.php", src, nil)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -267,7 +267,7 @@ function run() {
 }
 `)
 	extractor := NewPHPExtractor()
-	result, err := extractor.Extract("test.php", src)
+	result, err := extractor.Extract("test.php", src, nil)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -314,7 +314,7 @@ function run() {
 }
 `)
 	extractor := NewPHPExtractor()
-	result, err := extractor.Extract("test.php", src)
+	result, err := extractor.Extract("test.php", src, nil)
 	if err != nil {
 		t.Fatal(err)
 	}

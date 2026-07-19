@@ -12,7 +12,7 @@ void hello() {}
 }
 `)
 	extractor := NewCppExtractor()
-	result, err := extractor.Extract("test.cpp", src)
+	result, err := extractor.Extract("test.cpp", src, nil)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -46,7 +46,7 @@ class User {
 }
 `)
 	extractor := NewCppExtractor()
-	result, err := extractor.Extract("test.cpp", src)
+	result, err := extractor.Extract("test.cpp", src, nil)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -76,7 +76,7 @@ func TestPkgName_CppFunctionNoNamespace(t *testing.T) {
 	src := []byte(`void hello() {}
 `)
 	extractor := NewCppExtractor()
-	result, err := extractor.Extract("test.cpp", src)
+	result, err := extractor.Extract("test.cpp", src, nil)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -105,7 +105,7 @@ class User {};
 }
 `)
 	extractor := NewCppExtractor()
-	result, err := extractor.Extract("test.cpp", src)
+	result, err := extractor.Extract("test.cpp", src, nil)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -140,7 +140,7 @@ class User {
 }
 `)
 	extractor := NewCppExtractor()
-	result, err := extractor.Extract("test.cpp", src)
+	result, err := extractor.Extract("test.cpp", src, nil)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -175,7 +175,7 @@ struct Point {
 }
 `)
 	extractor := NewCppExtractor()
-	result, err := extractor.Extract("test.cpp", src)
+	result, err := extractor.Extract("test.cpp", src, nil)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -208,7 +208,7 @@ enum Color { RED, GREEN };
 }
 `)
 	extractor := NewCppExtractor()
-	result, err := extractor.Extract("test.cpp", src)
+	result, err := extractor.Extract("test.cpp", src, nil)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -243,7 +243,7 @@ class User {
 }
 `)
 	extractor := NewCppExtractor()
-	result, err := extractor.Extract("test.cpp", src)
+	result, err := extractor.Extract("test.cpp", src, nil)
 	if err != nil {
 		t.Fatal(err)
 	}

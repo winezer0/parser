@@ -113,7 +113,7 @@ func testForestLanguage(t *testing.T, fl forestLang) {
 			return nil
 		}
 		fr := jsonFileResult{File: fi.Name(), Lang: fl.name}
-		result, xerr := ext.Extract(path, src)
+		result, xerr := ext.Extract(path, src, nil)
 		if xerr != nil {
 			fr.Error = xerr.Error()
 		} else if result != nil {

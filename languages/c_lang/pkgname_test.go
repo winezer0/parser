@@ -10,7 +10,7 @@ func TestPkgName_CFunction(t *testing.T) {
 	src := []byte(`void hello() {}
 `)
 	extractor := NewCExtractor()
-	result, err := extractor.Extract("test.c", src)
+	result, err := extractor.Extract("test.c", src, nil)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -37,7 +37,7 @@ func TestPkgName_CStruct(t *testing.T) {
 	src := []byte(`struct Point { int x; int y; };
 `)
 	extractor := NewCExtractor()
-	result, err := extractor.Extract("test.c", src)
+	result, err := extractor.Extract("test.c", src, nil)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -64,7 +64,7 @@ func TestPkgName_CMacro(t *testing.T) {
 	src := []byte(`#define MAX 100
 `)
 	extractor := NewCExtractor()
-	result, err := extractor.Extract("test.c", src)
+	result, err := extractor.Extract("test.c", src, nil)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -92,7 +92,7 @@ func TestPkgName_CEnum(t *testing.T) {
 	src := []byte(`enum Color { RED, GREEN };
 `)
 	extractor := NewCExtractor()
-	result, err := extractor.Extract("test.c", src)
+	result, err := extractor.Extract("test.c", src, nil)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -120,7 +120,7 @@ func TestPkgName_CTypedef(t *testing.T) {
 	src := []byte(`typedef struct { int x; } Point;
 `)
 	extractor := NewCExtractor()
-	result, err := extractor.Extract("test.c", src)
+	result, err := extractor.Extract("test.c", src, nil)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -149,7 +149,7 @@ func TestPkgName_CStructField(t *testing.T) {
 	src := []byte(`struct Data { int i; float f; };
 `)
 	extractor := NewCExtractor()
-	result, err := extractor.Extract("test.c", src)
+	result, err := extractor.Extract("test.c", src, nil)
 	if err != nil {
 		t.Fatal(err)
 	}

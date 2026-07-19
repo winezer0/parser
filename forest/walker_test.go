@@ -26,7 +26,7 @@ add : Int -> Int -> Int
 add x y = x + y
 `)
 
-	res, err := e.Extract("lib.elm", src)
+	res, err := e.Extract("lib.elm", src, nil)
 	require.NoError(t, err)
 
 	var nodeCount int
@@ -64,7 +64,7 @@ double : Int -> Int
 double n = n * 2
 `)
 
-	res, err := e.Extract("M.elm", src)
+	res, err := e.Extract("M.elm", src, nil)
 	require.NoError(t, err)
 
 	for _, n := range res.Nodes {
@@ -91,7 +91,7 @@ add : Int -> Int -> Int
 add x y = x + y
 `)
 
-	res, err := e.Extract("M.elm", src)
+	res, err := e.Extract("M.elm", src, nil)
 	require.NoError(t, err)
 
 	fileID := res.Nodes[0].ID
@@ -121,7 +121,7 @@ caller x =
     add x 1
 `)
 
-	res, err := e.Extract("lib.elm", src)
+	res, err := e.Extract("lib.elm", src, nil)
 	require.NoError(t, err)
 
 	t.Logf("edges: %d", len(res.Edges))
@@ -157,7 +157,7 @@ func TestWalkerCallWithGotmpl(t *testing.T) {
 {{ define "header" }}<head><title>{{.Title}}</title></head>{{ end }}
 `)
 
-	res, err := e.Extract("tpl.gotmpl", src)
+	res, err := e.Extract("tpl.gotmpl", src, nil)
 	require.NoError(t, err)
 
 	t.Logf("nodes: %d, edges: %d", len(res.Nodes), len(res.Edges))
@@ -197,7 +197,7 @@ double : Int -> Int
 double n = n * 2
 `)
 
-	res, err := e.Extract("lib.elm", src)
+	res, err := e.Extract("lib.elm", src, nil)
 	require.NoError(t, err)
 
 	// 验证文件节点
@@ -237,7 +237,7 @@ func TestWalkerWithGotmpl(t *testing.T) {
 {{ define "footer" }}<footer>&copy; {{.Year}}</footer>{{ end }}
 `)
 
-	res, err := e.Extract("tpl.gotmpl", src)
+	res, err := e.Extract("tpl.gotmpl", src, nil)
 	require.NoError(t, err)
 
 	// 文件节点始终存在

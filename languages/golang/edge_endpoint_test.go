@@ -16,7 +16,7 @@ type Child struct {
 }
 `)
 	extractor := NewGoExtractor()
-	result, err := extractor.Extract("types.go", src)
+	result, err := extractor.Extract("types.go", src, nil)
 	if err != nil {
 		t.Fatal(err)
 	}

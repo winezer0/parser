@@ -28,7 +28,7 @@ func TestKotlinClassNode(t *testing.T) {
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
 			extractor := NewKotlinExtractor()
-			result, err := extractor.Extract("test.kt", []byte(tt.src))
+			result, err := extractor.Extract("test.kt", []byte(tt.src), nil)
 			if err != nil {
 				t.Fatal(err)
 			}
@@ -53,7 +53,7 @@ func TestKotlinFunctionNode(t *testing.T) {
 }
 `)
 	extractor := NewKotlinExtractor()
-	result, err := extractor.Extract("test.kt", src)
+	result, err := extractor.Extract("test.kt", src, nil)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -81,7 +81,7 @@ func TestKotlinMethodNode(t *testing.T) {
 }
 `)
 	extractor := NewKotlinExtractor()
-	result, err := extractor.Extract("test.kt", src)
+	result, err := extractor.Extract("test.kt", src, nil)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -107,7 +107,7 @@ func TestKotlinObjectNode(t *testing.T) {
 }
 `)
 	extractor := NewKotlinExtractor()
-	result, err := extractor.Extract("test.kt", src)
+	result, err := extractor.Extract("test.kt", src, nil)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -130,7 +130,7 @@ func TestKotlinInterfaceNode(t *testing.T) {
 }
 `)
 	extractor := NewKotlinExtractor()
-	result, err := extractor.Extract("test.kt", src)
+	result, err := extractor.Extract("test.kt", src, nil)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -151,7 +151,7 @@ func TestKotlinDefinesEdge(t *testing.T) {
 	src := []byte(`fun ping(): String = "pong"
 `)
 	extractor := NewKotlinExtractor()
-	result, err := extractor.Extract("test.kt", src)
+	result, err := extractor.Extract("test.kt", src, nil)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -183,7 +183,7 @@ func TestKotlinImportEdges(t *testing.T) {
 import java.util.Map
 `)
 	extractor := NewKotlinExtractor()
-	result, err := extractor.Extract("test.kt", src)
+	result, err := extractor.Extract("test.kt", src, nil)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -206,7 +206,7 @@ func TestKotlinPropertyNode(t *testing.T) {
 }
 `)
 	extractor := NewKotlinExtractor()
-	result, err := extractor.Extract("test.kt", src)
+	result, err := extractor.Extract("test.kt", src, nil)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -243,7 +243,7 @@ fun main() {
 }
 `)
 	extractor := NewKotlinExtractor()
-	result, err := extractor.Extract("test.kt", src)
+	result, err := extractor.Extract("test.kt", src, nil)
 	if err != nil {
 		t.Fatal(err)
 	}

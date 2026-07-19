@@ -88,7 +88,7 @@ func IsMyBatisMapper(src []byte) bool {
 }
 
 // Extract 直接实现 basetypes.Extractor 接口，自管理 XML 解析和节点/边创建
-func (e *MyBatisExtractor) Extract(filePath string, src []byte) (*basetypes.ExtractionResult, error) {
+func (e *MyBatisExtractor) Extract(filePath string, src []byte, pc *basetypes.ParserContext) (*basetypes.ExtractionResult, error) {
 	return e.ExtractWithContext(filePath, src, nil)
 }
 

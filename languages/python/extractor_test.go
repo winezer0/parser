@@ -11,7 +11,7 @@ func TestExtractFunction(t *testing.T) {
     return a + b
 `)
 	extractor := NewPythonExtractor()
-	result, err := extractor.Extract("test.py", src)
+	result, err := extractor.Extract("test.py", src, nil)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -34,7 +34,7 @@ func TestExtractImportAlias(t *testing.T) {
 	src := []byte(`import numpy as np
 `)
 	extractor := NewPythonExtractor()
-	result, err := extractor.Extract("test.py", src)
+	result, err := extractor.Extract("test.py", src, nil)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -53,7 +53,7 @@ func TestPlainImportNode(t *testing.T) {
 	src := []byte(`import pandas
 `)
 	extractor := NewPythonExtractor()
-	result, err := extractor.Extract("test.py", src)
+	result, err := extractor.Extract("test.py", src, nil)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -72,7 +72,7 @@ func TestImportAliasBinding(t *testing.T) {
 	src := []byte(`from os import path as p
 `)
 	extractor := NewPythonExtractor()
-	result, err := extractor.Extract("test.py", src)
+	result, err := extractor.Extract("test.py", src, nil)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -92,7 +92,7 @@ func TestImportFromMultipleBindings(t *testing.T) {
 	src := []byte(`from collections import OrderedDict, defaultdict
 `)
 	extractor := NewPythonExtractor()
-	result, err := extractor.Extract("test.py", src)
+	result, err := extractor.Extract("test.py", src, nil)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -119,7 +119,7 @@ func TestImportFromDotted(t *testing.T) {
 	src := []byte(`from collections import OrderedDict, defaultdict
 `)
 	extractor := NewPythonExtractor()
-	result, err := extractor.Extract("test.py", src)
+	result, err := extractor.Extract("test.py", src, nil)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -139,7 +139,7 @@ func TestRelativeImport(t *testing.T) {
 	src := []byte(`from . import utils
 `)
 	extractor := NewPythonExtractor()
-	result, err := extractor.Extract("app/module.py", src)
+	result, err := extractor.Extract("app/module.py", src, nil)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -159,7 +159,7 @@ func TestRelativeImportWithModule(t *testing.T) {
 	src := []byte(`from .sub import helper
 `)
 	extractor := NewPythonExtractor()
-	result, err := extractor.Extract("app/module.py", src)
+	result, err := extractor.Extract("app/module.py", src, nil)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -179,7 +179,7 @@ func TestRelativeImportAlias(t *testing.T) {
 	src := []byte(`from . import utils as u
 `)
 	extractor := NewPythonExtractor()
-	result, err := extractor.Extract("app/module.py", src)
+	result, err := extractor.Extract("app/module.py", src, nil)
 	if err != nil {
 		t.Fatal(err)
 	}

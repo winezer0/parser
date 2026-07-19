@@ -44,7 +44,7 @@ func TestForestRegistrationsFull_Smoke(t *testing.T) {
 		fl := fl
 		t.Run(fl.name, func(t *testing.T) {
 			ext, _ := reg.GetByLanguage(fl.name)
-			res, err := ext.Extract("smoke"+fl.exts[0], []byte(""))
+			res, err := ext.Extract("smoke"+fl.exts[0], []byte(""), nil)
 			require.NoError(t, err, "%s extract on empty input", fl.name)
 			require.NotEmpty(t, res.Nodes, "%s missing file node", fl.name)
 		})

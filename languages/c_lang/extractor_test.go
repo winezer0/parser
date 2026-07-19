@@ -13,7 +13,7 @@ func TestExtractFunction(t *testing.T) {
 }
 `)
 	extractor := NewCExtractor()
-	result, err := extractor.Extract("test.c", src)
+	result, err := extractor.Extract("test.c", src, nil)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -44,7 +44,7 @@ func TestExtractStruct(t *testing.T) {
 };
 `)
 	extractor := NewCExtractor()
-	result, err := extractor.Extract("test.c", src)
+	result, err := extractor.Extract("test.c", src, nil)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -71,7 +71,7 @@ int main() {
 }
 `)
 	extractor := NewCExtractor()
-	result, err := extractor.Extract("test.c", src)
+	result, err := extractor.Extract("test.c", src, nil)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -97,7 +97,7 @@ int main() {
 }
 `)
 	extractor := NewCExtractor()
-	result, err := extractor.Extract("test.c", src)
+	result, err := extractor.Extract("test.c", src, nil)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -122,7 +122,7 @@ int add(int a, int b) {
 }
 `)
 	extractor := NewCExtractor()
-	result, err := extractor.Extract("test.c", src)
+	result, err := extractor.Extract("test.c", src, nil)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -153,7 +153,7 @@ func TestExtractCallEdgeArgCount(t *testing.T) {
 }
 `)
 	extractor := NewCExtractor()
-	result, err := extractor.Extract("test.c", src)
+	result, err := extractor.Extract("test.c", src, nil)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -197,7 +197,7 @@ func TestExtractFieldNodeAndMemberOfEdge(t *testing.T) {
     double y;
 };
 `)
-	result, err := NewCExtractor().Extract("test.c", src)
+	result, err := NewCExtractor().Extract("test.c", src, nil)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -277,7 +277,7 @@ void run() {
     p.x = 1;
 }
 `)
-	result, err := NewCExtractor().Extract("test.c", src)
+	result, err := NewCExtractor().Extract("test.c", src, nil)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -327,7 +327,7 @@ void run() {
     int val = p.x;
 }
 `)
-	result, err := NewCExtractor().Extract("test.c", src)
+	result, err := NewCExtractor().Extract("test.c", src, nil)
 	if err != nil {
 		t.Fatal(err)
 	}

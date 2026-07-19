@@ -16,7 +16,7 @@ func TestJavaClosureNode(t *testing.T) {
 }
 `)
 	extractor := NewJavaExtractor()
-	result, err := extractor.Extract("Test.java", src)
+	result, err := extractor.Extract("Test.java", src, nil)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -48,7 +48,7 @@ func TestJavaClosureMemberOf(t *testing.T) {
 }
 `)
 	extractor := NewJavaExtractor()
-	result, err := extractor.Extract("Runner.java", src)
+	result, err := extractor.Extract("Runner.java", src, nil)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -85,7 +85,7 @@ func TestJavaClosureMultipleLambdas(t *testing.T) {
 }
 `)
 	extractor := NewJavaExtractor()
-	result, err := extractor.Extract("Calc.java", src)
+	result, err := extractor.Extract("Calc.java", src, nil)
 	if err != nil {
 		t.Fatal(err)
 	}

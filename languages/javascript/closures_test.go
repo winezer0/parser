@@ -13,7 +13,7 @@ func TestJSClosureNode(t *testing.T) {
 }
 `)
 	extractor := NewJavaScriptExtractor()
-	result, err := extractor.Extract("test.js", src)
+	result, err := extractor.Extract("test.js", src, nil)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -43,7 +43,7 @@ func TestJSClosureMemberOf(t *testing.T) {
 }
 `)
 	extractor := NewJavaScriptExtractor()
-	result, err := extractor.Extract("test.js", src)
+	result, err := extractor.Extract("test.js", src, nil)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -79,7 +79,7 @@ func TestJSClosureMultipleArrows(t *testing.T) {
 }
 `)
 	extractor := NewJavaScriptExtractor()
-	result, err := extractor.Extract("test.js", src)
+	result, err := extractor.Extract("test.js", src, nil)
 	if err != nil {
 		t.Fatal(err)
 	}

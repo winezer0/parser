@@ -10,7 +10,7 @@ func TestPkgNameFunction(t *testing.T) {
 	src := []byte(`def hello(): return "world"
 `)
 	extractor := NewPythonExtractor()
-	result, err := extractor.Extract("app/test.py", src)
+	result, err := extractor.Extract("app/test.py", src, nil)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -42,7 +42,7 @@ func TestPkgNameMethod(t *testing.T) {
         return "x"
 `)
 	extractor := NewPythonExtractor()
-	result, err := extractor.Extract("app/test.py", src)
+	result, err := extractor.Extract("app/test.py", src, nil)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -73,7 +73,7 @@ func TestPkgNameClass(t *testing.T) {
 	src := []byte(`class User: pass
 `)
 	extractor := NewPythonExtractor()
-	result, err := extractor.Extract("app/test.py", src)
+	result, err := extractor.Extract("app/test.py", src, nil)
 	if err != nil {
 		t.Fatal(err)
 	}
