@@ -47,13 +47,13 @@ func (w *javaFlowWalker) javaExprSources(expr *sitter.Node) []string {
 				out = append(out, w.em.ToNodeID(basetypes.ToNode{NodeKind: basetypes.KindType, Name: typeName, TypeName: typeName, IsResolved: false}))
 			}
 		case "string_literal":
-			out = append(out, basetypes.LiteralToNodeID(javaStringLiteralText(n, w.src), basetypes.LanguageJava))
+			out = append(out, w.em.ToNodeID(basetypes.ToNode{NodeKind: basetypes.KindConstant, Name: javaStringLiteralText(n, w.src), Language: basetypes.LanguageJava, IsResolved: false}))
 		case "decimal_integer_literal", "decimal_floating_point_literal", "hex_integer_literal", "octal_integer_literal", "binary_integer_literal":
-			out = append(out, basetypes.LiteralToNodeID(n.Content(w.src), basetypes.LanguageJava))
+			out = append(out, w.em.ToNodeID(basetypes.ToNode{NodeKind: basetypes.KindConstant, Name: n.Content(w.src), Language: basetypes.LanguageJava, IsResolved: false}))
 		case "true", "false":
-			out = append(out, basetypes.LiteralToNodeID(n.Content(w.src), basetypes.LanguageJava))
+			out = append(out, w.em.ToNodeID(basetypes.ToNode{NodeKind: basetypes.KindConstant, Name: n.Content(w.src), Language: basetypes.LanguageJava, IsResolved: false}))
 		case "null_literal":
-			out = append(out, basetypes.LiteralToNodeID("null", basetypes.LanguageJava))
+			out = append(out, w.em.ToNodeID(basetypes.ToNode{NodeKind: basetypes.KindConstant, Name: "null", Language: basetypes.LanguageJava, IsResolved: false}))
 		case "parenthesized_expression":
 			inner := n.ChildByFieldName("expression")
 			if inner != nil {

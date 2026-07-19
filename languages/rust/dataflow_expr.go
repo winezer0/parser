@@ -23,13 +23,13 @@ func (w *rsFlowWalker) exprSources(node *sitter.Node) []string {
 	case "scoped_type_identifier":
 		return w.exprSourcesNamed(node)
 	case "integer_literal", "float_literal":
-		return rsLiteralSources(node, w.src)
+		return w.rsLiteralSources(node)
 	case "string_literal":
-		return []string{basetypes.LiteralToNodeID(node.Content(w.src), basetypes.LanguageRust)}
+		return []string{w.em.ToNodeID(basetypes.ToNode{NodeKind: basetypes.KindConstant, Name: node.Content(w.src), Language: basetypes.LanguageRust, IsResolved: false})}
 	case "boolean_literal":
-		return rsLiteralSources(node, w.src)
+		return w.rsLiteralSources(node)
 	case "char_literal":
-		return rsLiteralSources(node, w.src)
+		return w.rsLiteralSources(node)
 	case "parenthesized_expression":
 		return w.exprSourcesFirstChild(node)
 	case "binary_expression":
@@ -85,8 +85,8 @@ func (w *rsFlowWalker) exprSourcesScopedIdentifier(node *sitter.Node) []string {
 }
 
 // rsLiteralSources 返回 Rust 字面量来源节点
-func rsLiteralSources(node *sitter.Node, src []byte) []string {
-	return []string{basetypes.LiteralToNodeID(strings.TrimSpace(node.Content(src)), basetypes.LanguageRust)}
+func (w *rsFlowWalker) rsLiteralSources(node *sitter.Node) []string {
+	return []string{w.em.ToNodeID(basetypes.ToNode{NodeKind: basetypes.KindConstant, Name: strings.TrimSpace(node.Content(w.src)), Language: basetypes.LanguageRust, IsResolved: false})}
 }
 
 // exprSourcesFirstChild 返回首个 named child 的来源

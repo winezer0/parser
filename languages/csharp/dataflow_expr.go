@@ -93,11 +93,11 @@ func (w *csFlowWalker) exprSources(node *sitter.Node) []string {
 		}
 		return dedupeStrings(sources)
 	case "integer_literal", "real_literal", "string_literal", "character_literal":
-		return []string{basetypes.LiteralToNodeID(strings.TrimSpace(node.Content(w.src)), basetypes.LanguageCSharp)}
+		return []string{w.em.ToNodeID(basetypes.ToNode{NodeKind: basetypes.KindConstant, Name: strings.TrimSpace(node.Content(w.src)), Language: basetypes.LanguageCSharp, IsResolved: false})}
 	case "boolean_literal":
-		return []string{basetypes.LiteralToNodeID(strings.TrimSpace(node.Content(w.src)), basetypes.LanguageCSharp)}
+		return []string{w.em.ToNodeID(basetypes.ToNode{NodeKind: basetypes.KindConstant, Name: strings.TrimSpace(node.Content(w.src)), Language: basetypes.LanguageCSharp, IsResolved: false})}
 	case "null_literal":
-		return []string{basetypes.LiteralToNodeID("null", basetypes.LanguageCSharp)}
+		return []string{w.em.ToNodeID(basetypes.ToNode{NodeKind: basetypes.KindConstant, Name: "null", Language: basetypes.LanguageCSharp, IsResolved: false})}
 	case "predefined_type":
 		return nil
 	}

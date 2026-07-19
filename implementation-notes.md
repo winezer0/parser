@@ -582,3 +582,9 @@ Go 参数节点原先使用函数声明行号创建，并未写入参数 identif
 - Kept builtin data unchanged and did not alter lookup or registration semantics.
 - Go AST production function scan now reports zero functions over 100 lines.
 - Verification: go test ./langmeta/builtin -count=1 passed.
+## 2026-07-19 Literal ToNode context migration
+
+- Removed the basetypes.LiteralToNodeID compatibility helper instead of adding a context-aware variant.
+- Migrated C#, C, Java, JavaScript, PHP, Python, and Rust literal dataflow sources to direct basetypes.ToNode{NodeKind: KindConstant, ...} construction through NodeEmitter.ToNodeID, so parser context is applied before IDs enter Edge.From / dataflow source positions.
+- Kept literal semantics unchanged: constants remain unresolved KindConstant ToNodes with the same language-specific literal text.
+- Added a Python dataflow regression assertion that a literal value-flow source includes parser workspace context.

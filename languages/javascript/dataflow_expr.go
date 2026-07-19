@@ -65,11 +65,11 @@ func (w *jsFlowWalker) exprSources(node *sitter.Node) []string {
 			}
 		}
 	case "number":
-		return []string{basetypes.LiteralToNodeID(node.Content(w.src), basetypes.LanguageJavaScript)}
+		return []string{w.em.ToNodeID(basetypes.ToNode{NodeKind: basetypes.KindConstant, Name: node.Content(w.src), Language: basetypes.LanguageJavaScript, IsResolved: false})}
 	case "string":
-		return []string{basetypes.LiteralToNodeID(node.Content(w.src), basetypes.LanguageJavaScript)}
+		return []string{w.em.ToNodeID(basetypes.ToNode{NodeKind: basetypes.KindConstant, Name: node.Content(w.src), Language: basetypes.LanguageJavaScript, IsResolved: false})}
 	case "true", "false", "null":
-		return []string{basetypes.LiteralToNodeID(node.Content(w.src), basetypes.LanguageJavaScript)}
+		return []string{w.em.ToNodeID(basetypes.ToNode{NodeKind: basetypes.KindConstant, Name: node.Content(w.src), Language: basetypes.LanguageJavaScript, IsResolved: false})}
 	case "this":
 		if w.ownerReceiver == "" {
 			return nil

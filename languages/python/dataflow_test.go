@@ -1,6 +1,7 @@
 package python
 
 import (
+	"strings"
 	"testing"
 
 	"github.com/winezer0/parser/basetypes"
@@ -35,6 +36,46 @@ func TestPyDataflow_LocalVarValueFlow(t *testing.T) {
 	if !valueFlow {
 		t.Fatal("expected EdgeValueFlow from literal to local x")
 	}
+}
+
+func TestPyDataflow_LiteralSourceUsesParserContext(t *testing.T) {
+	src := []byte(`def run():
+    x = 42
+`)
+	pc := &basetypes.ParserContext{
+		Workspace: &basetypes.WorkspaceContext{
+			RepoPrefix:  "repo-a",
+			WorkspaceID: "ws-1",
+			ProjectID:   "proj-1",
+		},
+	}
+	result, err := NewPythonExtractor().Extract("test.py", src, pc)
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	var localNode *basetypes.Node
+	for _, n := range result.Nodes {
+		if n.Kind == basetypes.KindLocal && n.Name == "x" {
+			localNode = n
+			break
+		}
+	}
+	if localNode == nil {
+		t.Fatal("expected local node 'x' not found")
+	}
+
+	for _, e := range result.Edges {
+		if e.Kind != basetypes.EdgeValueFlow || e.To != localNode.ID {
+			continue
+		}
+		if strings.Contains(e.From, "RepoPrefix:repo-a") &&
+			strings.Contains(e.From, "WorkspaceID:ws-1") &&
+			strings.Contains(e.From, "ProjectID:proj-1") {
+			return
+		}
+	}
+	t.Fatalf("expected context-aware literal EdgeValueFlow to %q", localNode.ID)
 }
 
 func TestPyDataflow_AssignmentReusesLocal(t *testing.T) {
