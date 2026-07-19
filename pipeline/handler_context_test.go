@@ -36,7 +36,7 @@ func TestRunWithContextPassesParserContextToEmitter(t *testing.T) {
 		},
 	}
 
-	result, err := pipeline.RunWithContext("main.go", []byte("package main\n"), pc)
+	result, err := pipeline.Run("main.go", []byte("package main\n"), pc)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -62,7 +62,7 @@ func TestRunKeepsNilParserContext(t *testing.T) {
 	handler := &contextProbeHandler{}
 	pipeline := NewExtractPipeline(handler)
 
-	result, err := pipeline.Run("main.go", []byte("package main\n"))
+	result, err := pipeline.Run("main.go", []byte("package main\n"), nil)
 	if err != nil {
 		t.Fatal(err)
 	}

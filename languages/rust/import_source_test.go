@@ -34,7 +34,7 @@ fn main() {}
 			Dependencies: map[string]string{"serde": "1.0.0"},
 		},
 	}
-	result, err := NewRustExtractor().RunWithContext("main.rs", src, pc)
+	result, err := NewRustExtractor().Run("main.rs", src, pc)
 	if err != nil {
 		t.Fatal(err)
 	}

@@ -35,7 +35,7 @@ class App {}
 			WorkspacePkgs: map[string]bool{"com.example": true},
 		},
 	}
-	result, err := NewJavaExtractor().RunWithContext("App.java", src, pc)
+	result, err := NewJavaExtractor().Run("App.java", src, pc)
 	if err != nil {
 		t.Fatal(err)
 	}

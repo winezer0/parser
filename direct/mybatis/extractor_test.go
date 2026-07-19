@@ -73,7 +73,7 @@ func TestMyBatisExtractWithContext(t *testing.T) {
 		Module:    &basetypes.ModuleContext{ModuleName: "mybatis-app", Language: "mybatis"},
 	}
 
-	result, err := NewMyBatisExtractor().ExtractWithContext("UserMapper.xml", src, pc)
+	result, err := NewMyBatisExtractor().Extract("UserMapper.xml", src, pc)
 	if err != nil {
 		t.Fatal(err)
 	}

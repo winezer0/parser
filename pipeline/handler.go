@@ -132,12 +132,7 @@ func NewExtractPipeline(h NodeHandler) *ExtractPipeline {
 	return &ExtractPipeline{handler: h}
 }
 
-// Run 对单文件执行完整提取流程
-func (p *ExtractPipeline) Run(filePath string, src []byte) (*basetypes.ExtractionResult, error) {
-	return p.RunWithContext(filePath, src, nil)
-}
-
-// RunWithContext 对单文件执行完整提取流程，并注入只读 parser 上下文。
+// Run 对单文件执行完整提取流程，并注入只读 parser 上下文。
 //
 // 入参说明：
 //   - filePath 是当前文件路径。
@@ -145,7 +140,7 @@ func (p *ExtractPipeline) Run(filePath string, src []byte) (*basetypes.Extractio
 //   - pc 是调用方提供的工作区/模块上下文，可为 nil。
 //
 // 返回值说明：返回单文件提取结果或解析错误。
-func (p *ExtractPipeline) RunWithContext(filePath string, src []byte, pc *basetypes.ParserContext) (*basetypes.ExtractionResult, error) {
+func (p *ExtractPipeline) Run(filePath string, src []byte, pc *basetypes.ParserContext) (*basetypes.ExtractionResult, error) {
 	// 第 1 步：语法解析（支持 GrammarRouter）
 	lang := p.handler.Grammar()
 	if gr, ok := p.handler.(GrammarRouter); ok {
@@ -241,12 +236,7 @@ func (p *ExtractPipeline) Language() string { return p.handler.Language() }
 // Extensions 实现 basetypes.Extractor 接口
 func (p *ExtractPipeline) Extensions() []string { return p.handler.Extensions() }
 
-// Extract 实现 basetypes.Extractor 接口，转发到 Run
-func (p *ExtractPipeline) Extract(filePath string, src []byte, pc *basetypes.ParserContext) (*basetypes.ExtractionResult, error) {
-	return p.Run(filePath, src)
-}
-
-// ExtractWithContext 实现 basetypes.ContextExtractor 接口，转发到 RunWithContext。
+// ExtractWithContext 实现 basetypes.Extractor 接口，转发到 Run。
 //
 // 入参说明：
 //   - filePath 是当前文件路径。
@@ -254,10 +244,9 @@ func (p *ExtractPipeline) Extract(filePath string, src []byte, pc *basetypes.Par
 //   - pc 是只读 parser 上下文，可为 nil。
 //
 // 返回值说明：返回单文件提取结果或解析错误。
-func (p *ExtractPipeline) ExtractWithContext(filePath string, src []byte, pc *basetypes.ParserContext) (*basetypes.ExtractionResult, error) {
-	return p.RunWithContext(filePath, src, pc)
+func (p *ExtractPipeline) Extract(filePath string, src []byte, pc *basetypes.ParserContext) (*basetypes.ExtractionResult, error) {
+	return p.Run(filePath, src, pc)
 }
 
 // 编译期校验：确保 ExtractPipeline 完整实现 basetypes.Extractor 接口
 var _ basetypes.Extractor = (*ExtractPipeline)(nil)
-var _ basetypes.ContextExtractor = (*ExtractPipeline)(nil)

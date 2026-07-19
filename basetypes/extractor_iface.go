@@ -10,25 +10,6 @@ type Extractor interface {
 	Extract(filePath string, src []byte, pc *ParserContext) (*ExtractionResult, error)
 }
 
-// ContextExtractor 是支持 parser 上下文输入的可选提取器接口。
-//
-// 入参说明：
-//   - filePath 是当前文件路径。
-//   - src 是当前文件源码。
-//   - pc 是只读 parser 上下文，可为 nil。
-//
-// 返回值说明：返回单文件提取结果或解析错误。
-type ContextExtractor interface {
-	// Language 返回当前提取器对应的编程语言名称
-	Language() string
-	// Extensions 返回该语言对应的匹配规则（文件后缀/特定文件名）
-	Extensions() []string
-	// Extract 执行文件解析，输出节点、边等提取结果
-	Extract(filePath string, src []byte, pc *ParserContext) (*ExtractionResult, error)
-	// Extract 执行文件解析，输出节点、边等提取结果
-	ExtractWithContext(filePath string, src []byte, pc *ParserContext) (*ExtractionResult, error)
-}
-
 // ConstValue 单个常量的持久化字面量数据：包含常量节点ID、所属文件路径（用于按文件维度清理数据）
 // 以及常量的原始字面值文本。
 type ConstValue struct {

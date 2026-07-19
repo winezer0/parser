@@ -65,7 +65,7 @@ import "myapp/internal/user"
 			WorkspacePkgs: map[string]bool{"myapp/internal/user": true},
 		},
 	}
-	result, err := extractor.RunWithContext("test.go", src, pc)
+	result, err := extractor.Run("test.go", src, pc)
 	if err != nil {
 		t.Fatal(err)
 	}

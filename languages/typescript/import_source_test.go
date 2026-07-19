@@ -34,7 +34,7 @@ const value = User;
 			PathAliases:   map[string]string{"@app": "src/app"},
 		},
 	}
-	result, err := NewTypeScriptExtractor().RunWithContext("app.ts", src, pc)
+	result, err := NewTypeScriptExtractor().Run("app.ts", src, pc)
 	if err != nil {
 		t.Fatal(err)
 	}

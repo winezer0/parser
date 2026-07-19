@@ -34,7 +34,7 @@ use App\Service\Foo;
 			WorkspacePkgs: map[string]bool{"App\\Service": true},
 		},
 	}
-	result, err := NewPHPExtractor().RunWithContext("app.php", src, pc)
+	result, err := NewPHPExtractor().Run("app.php", src, pc)
 	if err != nil {
 		t.Fatal(err)
 	}

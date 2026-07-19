@@ -60,7 +60,7 @@ func TestExtractorExtractWithContext(t *testing.T) {
 	}
 	src := []byte("module M exposing (..)\n\ndouble n = n * 2\n")
 
-	res, err := e.ExtractWithContext("M.elm", src, pc)
+	res, err := e.Extract("M.elm", src, pc)
 	require.NoError(t, err)
 	require.NotEmpty(t, res.Nodes)
 

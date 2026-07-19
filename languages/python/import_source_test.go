@@ -31,7 +31,7 @@ func TestPythonImportSourceFromParserContext(t *testing.T) {
 			WorkspacePkgs: map[string]bool{"localpkg": true},
 		},
 	}
-	result, err := NewPythonExtractor().RunWithContext("app.py", src, pc)
+	result, err := NewPythonExtractor().Run("app.py", src, pc)
 	if err != nil {
 		t.Fatal(err)
 	}
