@@ -87,7 +87,7 @@ func IsMyBatisMapper(src []byte) bool {
 	return false
 }
 
-// ExtractWithContext 使用 parser 上下文解析 MyBatis XML。
+// Extract 使用 parser 上下文解析 MyBatis XML。
 //
 // 入参说明：
 //   - filePath 是待解析 XML 文件路径。

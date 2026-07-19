@@ -91,7 +91,7 @@ func (e *Extractor) init() error {
 	return e.initErr
 }
 
-// ExtractWithContext 使用 parser 上下文解析文件源码并生成图节点、关联边。
+// Extract 使用 parser 上下文解析文件源码并生成图节点、关联边。
 //
 // 入参说明：
 //   - filePath 是待解析文件路径。

@@ -64,7 +64,7 @@ func TestMyBatisExtract_Basic(t *testing.T) {
 	}
 }
 
-func TestMyBatisExtractWithContext(t *testing.T) {
+func TestMyBatisExtractWithParserContext(t *testing.T) {
 	src := []byte(`<mapper namespace="com.app.UserMapper">
     <select id="findUser">SELECT * FROM users WHERE id = #{id}</select>
 </mapper>`)

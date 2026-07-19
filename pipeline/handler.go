@@ -236,7 +236,7 @@ func (p *ExtractPipeline) Language() string { return p.handler.Language() }
 // Extensions 实现 basetypes.Extractor 接口
 func (p *ExtractPipeline) Extensions() []string { return p.handler.Extensions() }
 
-// ExtractWithContext 实现 basetypes.Extractor 接口，转发到 Run。
+// Extract 实现 basetypes.Extractor 接口，转发到 Run。
 //
 // 入参说明：
 //   - filePath 是当前文件路径。

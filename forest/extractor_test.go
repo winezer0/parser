@@ -52,7 +52,7 @@ double n = n * 2
 	assert.True(t, gotColor, "missing `Color` type")
 }
 
-func TestExtractorExtractWithContext(t *testing.T) {
+func TestExtractorExtractWithParserContext(t *testing.T) {
 	e := New("elm", []string{".elm"}, elm.GetLanguage, elm.GetQuery)
 	pc := &basetypes.ParserContext{
 		Workspace: &basetypes.WorkspaceContext{RepoPrefix: "repo-a", WorkspaceID: "ws-1", ProjectID: "proj-1"},
