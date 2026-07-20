@@ -131,6 +131,36 @@ func TestDetectAmbiguousExt_NilContent(t *testing.T) {
 	assert.Empty(t, lang)
 }
 
+func TestDetectFile_ExtensionCoverage(t *testing.T) {
+	cases := []struct {
+		name string
+		path string
+		want string
+	}{
+		{name: "javascript module", path: "src/main.mjs", want: "javascript"},
+		{name: "typescript module", path: "src/main.mts", want: "typescript"},
+		{name: "python windows", path: "tool.pyw", want: "python"},
+		{name: "ruby windows", path: "tool.rbw", want: "ruby"},
+		{name: "c source", path: "main.c", want: "c"},
+		{name: "c header default", path: "include/api.h", want: "c"},
+		{name: "cpp header", path: "include/api.hpp", want: "cpp"},
+		{name: "dart", path: "lib/main.dart", want: "dart"},
+		{name: "scala script", path: "build.sc", want: "scala"},
+		{name: "groovy", path: "Jenkinsfile.groovy", want: "groovy"},
+		{name: "swift", path: "App.swift", want: "swift"},
+		{name: "zig", path: "main.zig", want: "zig"},
+		{name: "objc default", path: "View.m", want: "objc"},
+		{name: "generic xml", path: "pom.xml", want: "java"},
+	}
+	for _, tc := range cases {
+		t.Run(tc.name, func(t *testing.T) {
+			lang, ok := DetectFile(tc.path, nil)
+			assert.True(t, ok)
+			assert.Equal(t, tc.want, lang)
+		})
+	}
+}
+
 func TestHasCppMarkers(t *testing.T) {
 	cases := []struct {
 		content string

@@ -116,6 +116,30 @@ func TestLookup_JavascriptTypescript(t *testing.T) {
 	}
 }
 
+func TestLookup_InstanceBuiltinMethods(t *testing.T) {
+	tests := []struct {
+		name   string
+		lang   string
+		symbol string
+	}{
+		{name: "JS array method", lang: testJSLang, symbol: "Array.push"},
+		{name: "TS promise method", lang: testTSLang, symbol: "Promise.then"},
+		{name: "Python list method", lang: testPythonLang, symbol: "list.append"},
+		{name: "Python dict method", lang: testPythonLang, symbol: "dict.keys"},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			kind, ok := Lookup(tt.lang, tt.symbol)
+			if !ok {
+				t.Fatalf("Lookup(%q, %q) ok = false, want true", tt.lang, tt.symbol)
+			}
+			if kind != BuiltinMethod {
+				t.Fatalf("Lookup(%q, %q) kind = %q, want %q", tt.lang, tt.symbol, kind, BuiltinMethod)
+			}
+		})
+	}
+}
+
 func TestLookup_PHPBuiltins(t *testing.T) {
 	tests := []struct {
 		name     string

@@ -15,6 +15,14 @@ const (
 	MetaController = "controller"
 	// MetaAction 标记框架路由动作名称。
 	MetaAction = "action"
+	// MetaWrapper 标记包装函数或内联包装来源。
+	MetaWrapper = "wrapper"
+	// MetaFilePattern 标记文件路径模式来源。
+	MetaFilePattern = "file_pattern"
+	// MetaRouteType 标记路由来源类型。
+	MetaRouteType = "route_type"
+	// MetaContractNodeID 标记契约事实对应的实际图节点 ID。
+	MetaContractNodeID = "contract_node_id"
 	// MetaMapping 标记框架映射类型。
 	MetaMapping = "mapping"
 	// MetaInjection 标记依赖注入形式。

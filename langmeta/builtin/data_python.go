@@ -93,5 +93,28 @@ func init() {
 		"None":           BuiltinConst,
 		"Ellipsis":       BuiltinConst,
 		"NotImplemented": BuiltinConst,
+
+		// 常见内置容器/字符串方法，用于接收者类型已知时生成内置方法节点。
+		"list.append":    BuiltinMethod,
+		"list.extend":    BuiltinMethod,
+		"list.pop":       BuiltinMethod,
+		"list.remove":    BuiltinMethod,
+		"list.sort":      BuiltinMethod,
+		"list.reverse":   BuiltinMethod,
+		"str.split":      BuiltinMethod,
+		"str.strip":      BuiltinMethod,
+		"str.join":       BuiltinMethod,
+		"str.replace":    BuiltinMethod,
+		"str.upper":      BuiltinMethod,
+		"str.lower":      BuiltinMethod,
+		"str.startswith": BuiltinMethod,
+		"str.endswith":   BuiltinMethod,
+		"dict.keys":      BuiltinMethod,
+		"dict.values":    BuiltinMethod,
+		"dict.items":     BuiltinMethod,
+		"dict.get":       BuiltinMethod,
+		"set.add":        BuiltinMethod,
+		"set.discard":    BuiltinMethod,
+		"set.union":      BuiltinMethod,
 	})
 }
