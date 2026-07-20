@@ -437,7 +437,7 @@ Go 参数节点原先使用函数声明行号创建，并未写入参数 identif
 ## 2026-07-19 Extractor ParserContext interface convergence
 
 - Unified parser extractor calls on Extract(filePath, src, pc) and removed the transitional ContextExtractor / ExtractWithContext path from active code.
-- Wired codeindex/indexer3.extractFile to build and pass ParserContext from the current repository root, repo prefix, workspace ID, language, and detected project marker.
+- Wired codeindex/indexer.extractFile to build and pass ParserContext from the current repository root, repo prefix, workspace ID, language, and detected project marker.
 - Fixed slim forest registration smoke test to call the new Extract signature and restricted full forest registration tests to non-slim builds.
 - Crash-isolation parsing still relies on indexer-side ApplyIdentityScope after receiving child-process results.
 - Verification: go test -tags slim ./tsmgr, parser go test ./..., and codeindex go test ./... passed.
@@ -445,7 +445,7 @@ Go 参数节点原先使用函数声明行号创建，并未写入参数 identif
 ## 2026-07-19 Crashpool ParserContext propagation
 
 - Crashpool requests now carry ParserContext and worker-side extraction calls use Extract(filePath, src, pc).
-- Indexer3 builds ParserContext once per file and passes the same instance through crashpool or direct extraction; returned results keep Context for later parser-owned additions.
+- indexer builds ParserContext once per file and passes the same instance through crashpool or direct extraction; returned results keep Context for later parser-owned additions.
 - Added pre-AddBatch scope validation to catch nodes, edge meta, and canonical unresolved edge targets missing repo/workspace/project context before graph write.
 - Replaced the remaining Java direct edge slice append with NodeEmitter.AddEdge so parser-added post edges remain context-aware.
 - Tightened Edge.From handling for direct MyBatis defines edges and PHP Symfony route event edges so generated edges point at scoped file/node IDs rather than raw file paths.
@@ -598,8 +598,8 @@ Go 参数节点原先使用函数声明行号创建，并未写入参数 identif
 ## 2026-07-20 ParserContext / Result sink 收敛
 - 移除 ExtractionResult.Context 语义承载，Result.AddNode/AddEdge 只作为最终 sink，不再补 ParserContext。
 - NodeEmitter 构造路径改为 Node/Edge/PrepareNode/PrepareEdge 负责 context-aware 准备；手动构造节点/边的后处理逻辑需显式调用 ApplyParserContextToNode/Edge 或接收 ParserContext。
-- crashpool、indexer3 contract 提取、JS/TS function shape、Go ORM override、Java Temporal invoker 已改为显式传递 ParserContext。
-- codeindex/indexer3 增加 AddBatch 前 scope 校验测试，禁止未准备节点、未准备边 meta、未准备 unresolved target 进入写图阶段。
+- crashpool、indexer contract 提取、JS/TS function shape、Go ORM override、Java Temporal invoker 已改为显式传递 ParserContext。
+- codeindex/indexer 增加 AddBatch 前 scope 校验测试，禁止未准备节点、未准备边 meta、未准备 unresolved target 进入写图阶段。
 
 ## 2026-07-20 Result / ID helper ????
 - ?? NodeSpec / EdgeSpec ??? NodeEmitter ?? DTO????????????? ID/context???????? Node/Edge ???
@@ -615,7 +615,7 @@ Go 参数节点原先使用函数声明行号创建，并未写入参数 identif
 - Migrated closure, function-shape, framework route/event, ORM/config, and pubsub emission paths across C, C++, C#, Go, Java, JavaScript, Kotlin, PHP, Python, Rust, and TypeScript to prefer NodeEmitter.PrepareNode / PrepareEdge before ExtractionResult.AddNode / AddEdge.
 - Kept ExtractionResult as sink only; context completion remains emitter-side for touched paths.
 - Remaining direct language utility paths are public helper APIs without a NodeEmitter parameter (langutils Databricks/Expo/Fabric/RN-native, annotation and SQL-callsite helpers) plus unused TypeScript ORM helper. These should be handled by an explicit public-helper signature migration, not ad-hoc context fallback.
-- Verification: go test ./... -count=1 under parser passed; go test ./contracts4/... ./indexer3 -count=1 under codeindex passed.
+- Verification: go test ./... -count=1 under parser passed; go test ./contracts4/... ./indexer -count=1 under codeindex passed.
 
 ## 2026-07-20 langutils emitter-entry migration
 
@@ -623,7 +623,7 @@ Go 参数节点原先使用函数声明行号创建，并未写入参数 identif
 - Removed remaining production direct InitID and ApplyParserContextToNode/Edge calls from parser/languages; Result remains a sink-only write target.
 - Adjusted TypeScript ORM helper signature to take NodeEmitter and prepare emitted table nodes/edges through the emitter.
 - Updated langutils tests to construct NodeEmitter explicitly and compare context-aware placeholder IDs where needed.
-- Verification: parser go test ./... -count=1 passed; codeindex go test ./contracts4/... ./indexer3 -count=1 passed; git diff --check passed.
+- Verification: parser go test ./... -count=1 passed; codeindex go test ./contracts4/... ./indexer -count=1 passed; git diff --check passed.
 
 ## 2026-07-20 Parser convergence follow-up
 
@@ -631,7 +631,7 @@ Go 参数节点原先使用函数声明行号创建，并未写入参数 identif
 - Added TypeScript interface heritage semantic assertion covering same-file resolved interface extends edges.
 - Constantized remaining production meta magic keys by adding parser extra meta constants and replacing raw keys in C#, Go, Java, Kotlin, PHP, and Python parser paths.
 - Clarified parser-owned endpoint materializer boundary: only parser-provable builtin/std/constant endpoints are materialized; cross-file or dynamic unresolved endpoints remain resolver-owned. Added a boundary regression test for this behavior.
-- Verification: parser go test ./... -count=1 passed; codeindex go test ./contracts4/... ./indexer3 -count=1 passed; git diff --check passed; scans report zero >400 production files, zero >100 production functions, zero raw node token IDs, zero ToNodeIDWithContext nil calls, and zero production meta magic string keys.
+- Verification: parser go test ./... -count=1 passed; codeindex go test ./contracts4/... ./indexer -count=1 passed; git diff --check passed; scans report zero >400 production files, zero >100 production functions, zero raw node token IDs, zero ToNodeIDWithContext nil calls, and zero production meta magic string keys.
 
 ## 2026-07-20 Semantic assertion refresh
 
