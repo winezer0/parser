@@ -101,6 +101,8 @@ const (
 	MetaExternal             = "external"               // 外部符号标记
 	MetaCrossRepo            = "cross_repo"             // 跨仓库标记
 	MetaCandidateCount       = "candidate_count"        // 候选数量
+	MetaCandidateIDs         = "candidate_ids"          // 候选节点ID列表
+	MetaCandidateSource      = "candidate_source"       // 候选来源说明
 	MetaConsumerCount        = "consumer_count"         // consumer 数量
 	MetaProviderCount        = "provider_count"         // provider 数量
 	MetaContractType         = "contract_type"          // 契约类型
@@ -351,6 +353,8 @@ const (
 	ResolverScopeBuiltin = "builtin"
 	// ResolverReasonCrossFileOrDynamic 表示 parser 无法确定跨文件或动态目标。
 	ResolverReasonCrossFileOrDynamic = "cross_file_or_dynamic"
+	// ResolverReasonAmbiguousFallback 表示 resolver 在多候选降级场景中选取了一个 fallback 目标。
+	ResolverReasonAmbiguousFallback = "ambiguous_fallback"
 	// RelationSubtypeInterfaceImpl 表示显式接口实现关系。
 	RelationSubtypeInterfaceImpl = "interface_impl"
 	// RelationSubtypeInferredMethodSet 表示基于方法集推断出的接口实现关系。
