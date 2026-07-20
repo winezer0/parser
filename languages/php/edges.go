@@ -65,6 +65,7 @@ func (h *PhpHandler) extractPhpImplements(classNode *sitter.Node, src []byte, fi
 				}
 				node := basetypes.ToNode{Name: ifaceName, Language: basetypes.LanguagePHP, NodeKind: basetypes.KindInterface, IsResolved: false}
 				edge := basetypes.MakeEdge(classID, node, basetypes.EdgeImplements, filePath, int(classNode.StartPoint().Row)+1)
+				basetypes.SetRelationSubtype(edge, basetypes.RelationSubtypeInterfaceImpl)
 				result.AddEdge(edge)
 			}
 		}

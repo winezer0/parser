@@ -390,3 +390,35 @@ func TestExtractRuntimeExecReceiverType(t *testing.T) {
 	}
 	t.Fatal("expected Runtime.exec call edge not found")
 }
+
+// TestExtractStaticMethodReceiverType 验证静态方法调用会记录接收者类型。
+func TestExtractStaticMethodReceiverType(t *testing.T) {
+	src := []byte(`import org.springframework.boot.SpringApplication;
+
+public class Application {
+    public static void main(String[] args) {
+        SpringApplication.run(Application.class, args);
+    }
+}
+`)
+	extractor := NewJavaExtractor()
+	result, err := extractor.Extract("Application.java", src, nil)
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	for _, edge := range result.Edges {
+		if edge.Kind != basetypes.EdgeCalls || edge.Line != 5 {
+			continue
+		}
+		target := basetypes.ParseUnifiedNodeID(edge.To)
+		if target.Method != "run" {
+			continue
+		}
+		if edge.Meta == nil || edge.Meta[basetypes.MetaReceiverType] != "SpringApplication" {
+			t.Fatalf("expected SpringApplication.run receiver_type=SpringApplication, got meta=%#v to=%s", edge.Meta, edge.To)
+		}
+		return
+	}
+	t.Fatal("expected SpringApplication.run call edge not found")
+}

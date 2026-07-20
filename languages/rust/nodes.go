@@ -153,7 +153,9 @@ func (h *RustHandler) emitImpl(m prequery.QueryResult, em *basetypes.NodeEmitter
 		traitName = normalizeRustTypeName(traitCap.Text)
 	}
 	if traitName != "" && ownerID != "" {
-		em.Result.AddEdge(em.Edge(basetypes.EdgeSpec{From: ownerID, To: basetypes.ToNode{Name: traitName, Language: basetypes.LanguageRust, NodeKind: basetypes.KindInterface, IsResolved: false}, Kind: basetypes.EdgeImplements, Line: def.StartLine + 1}))
+		edge := em.Edge(basetypes.EdgeSpec{From: ownerID, To: basetypes.ToNode{Name: traitName, Language: basetypes.LanguageRust, NodeKind: basetypes.KindInterface, IsResolved: false}, Kind: basetypes.EdgeImplements, Line: def.StartLine + 1})
+		basetypes.SetRelationSubtype(edge, basetypes.RelationSubtypeInterfaceImpl)
+		em.Result.AddEdge(edge)
 	}
 	implBody := def.Node.ChildByFieldName("body")
 	if implBody == nil {

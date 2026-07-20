@@ -91,6 +91,7 @@ func (h *JavaHandler) emitJavaImplementsEdge(node *sitter.Node, ifaceName, fileP
 		toNode.PkgName = imp
 		edge := basetypes.MakeEdge(classID, toNode, basetypes.EdgeImplements, filePath, int(node.StartPoint().Row)+1)
 		edge.Source = edgeSource
+		basetypes.SetRelationSubtype(edge, basetypes.RelationSubtypeInterfaceImpl)
 		result.AddEdge(edge)
 		return
 	} else {
@@ -98,6 +99,7 @@ func (h *JavaHandler) emitJavaImplementsEdge(node *sitter.Node, ifaceName, fileP
 	}
 	edge := basetypes.MakeEdge(classID, toNode, basetypes.EdgeImplements, filePath, int(node.StartPoint().Row)+1)
 	edge.Source = basetypes.SourceUnknown
+	basetypes.SetRelationSubtype(edge, basetypes.RelationSubtypeInterfaceImpl)
 	result.AddEdge(edge)
 }
 

@@ -43,6 +43,7 @@ const (
 	MetaChainType            = "chain_type"             // 链式调用类型传播路径
 	MetaResolverScope        = "resolver_scope"         // ???????????????
 	MetaResolverReason       = "resolver_reason"        // ?????????????????
+	MetaRelationSubtype      = "relation_subtype"       // 关系子类型，示例：interface_impl/inferred_method_set
 	MetaArgNames             = "arg_names"              // 实参名称列表
 	MetaContractMeta         = "contract_meta"          // 契约补充元数据
 	MetaLine                 = "line"                   // 源码行号元数据
@@ -350,4 +351,8 @@ const (
 	ResolverScopeBuiltin = "builtin"
 	// ResolverReasonCrossFileOrDynamic 表示 parser 无法确定跨文件或动态目标。
 	ResolverReasonCrossFileOrDynamic = "cross_file_or_dynamic"
+	// RelationSubtypeInterfaceImpl 表示显式接口实现关系。
+	RelationSubtypeInterfaceImpl = "interface_impl"
+	// RelationSubtypeInferredMethodSet 表示基于方法集推断出的接口实现关系。
+	RelationSubtypeInferredMethodSet = "inferred_method_set"
 )

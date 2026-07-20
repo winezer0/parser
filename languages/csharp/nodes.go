@@ -298,6 +298,9 @@ func (h *CSharpHandler) emitContainerTypeRelations(node *sitter.Node, src []byte
 		}
 		toNode := basetypes.ToNode{Name: name, Language: basetypes.LanguageCSharp, NodeKind: toKind, IsResolved: false}
 		edge := basetypes.MakeEdge(fromID, toNode, edgeKind, filePath, int(baseList.StartPoint().Row)+1)
+		if edgeKind == basetypes.EdgeImplements {
+			basetypes.SetRelationSubtype(edge, basetypes.RelationSubtypeInterfaceImpl)
+		}
 		result.AddEdge(edge)
 	}
 }

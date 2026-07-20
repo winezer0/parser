@@ -692,3 +692,9 @@ Go 参数节点原先使用函数声明行号创建，并未写入参数 identif
 - Added a hardcoded TypeScript regression test covering `EdgeConsumes`, `EdgeProvides`, `EdgeCalls`, and `EdgeEmits` context propagation for NestJS DI/dynamic-module dispatch facts.
 - This remains single-file parser fact emission only; provider/consumer matching and DI contract resolution stay outside parser.
 - Verification: `go test ./languages/typescript -count=1`, `go test ./testdata-parser ./testdata-forest -count=1 -timeout 15m`, `go test ./... -count=1`, `python ./script/analyze_unrs.py`, and `git diff --check` passed. Current generated baseline is unchanged: nodes=1183, edges=2268, `UNRS To`=322, `UNRS From`=53.
+# 2026-07-20
+
+- Added relation subtype metadata support for `implements` edges via `MetaRelationSubtype`, `RelationSubtypeInterfaceImpl`, and `RelationSubtypeInferredMethodSet`.
+- Parser-emitted explicit implements edges in Java, TypeScript, Kotlin, PHP, Rust, and C# now set `relation_subtype=interface_impl`. This keeps the existing `EdgeImplements` kind stable while making reports distinguish explicit interface/trait implementation from resolver method-set inference.
+- Added `RelationSubtypeMeta` and `SetRelationSubtype` helper functions in `basetypes` so language packages do not hardcode meta keys or values.
+- Added a Java parser regression test for static method receivers (`SpringApplication.run`). The parser already emitted `receiver_type=SpringApplication`; the remaining false positive was in resolver fallback behavior, so no Java parser production code change was required.

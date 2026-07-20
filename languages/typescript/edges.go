@@ -114,12 +114,20 @@ func (h *TSHandler) emitTSClauseTargets(clause string, kind basetypes.EdgeKind, 
 		if targetID := findTSHeritageTargetID(result, filePath, name); targetID != "" {
 			toNode := basetypes.ToNode{ID: targetID, IsResolved: true}
 			edge := basetypes.MakeEdge(fromID, toNode, kind, filePath, line)
+			setTSHeritageRelationSubtype(edge, kind)
 			result.AddEdge(edge)
 			continue
 		}
 		toNode := basetypes.ToNode{Name: name, Language: basetypes.LanguageTypeScript, NodeKind: basetypes.KindType, IsResolved: false}
 		edge := basetypes.MakeEdge(fromID, toNode, kind, filePath, line)
+		setTSHeritageRelationSubtype(edge, kind)
 		result.AddEdge(edge)
+	}
+}
+
+func setTSHeritageRelationSubtype(edge *basetypes.Edge, kind basetypes.EdgeKind) {
+	if kind == basetypes.EdgeImplements {
+		basetypes.SetRelationSubtype(edge, basetypes.RelationSubtypeInterfaceImpl)
 	}
 }
 

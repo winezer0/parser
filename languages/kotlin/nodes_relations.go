@@ -26,7 +26,11 @@ func (h *KtHandler) emitKotlinTypeRelations(node *sitter.Node, src []byte, fileP
 			kind = basetypes.EdgeExtends
 		}
 		toNode := basetypes.ToNode{Name: typeName, Language: basetypes.LanguageKotlin, NodeKind: basetypes.KindType, IsResolved: false}
-		result.AddEdge(basetypes.MakeEdge(fromID, toNode, kind, filePath, int(child.StartPoint().Row)+1))
+		edge := basetypes.MakeEdge(fromID, toNode, kind, filePath, int(child.StartPoint().Row)+1)
+		if kind == basetypes.EdgeImplements {
+			basetypes.SetRelationSubtype(edge, basetypes.RelationSubtypeInterfaceImpl)
+		}
+		result.AddEdge(edge)
 	}
 }
 
