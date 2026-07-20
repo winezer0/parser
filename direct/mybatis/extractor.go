@@ -114,14 +114,11 @@ type myBatisExtractionState struct {
 
 func newMyBatisExtractionState(filePath string, src []byte, pc *basetypes.ParserContext) *myBatisExtractionState {
 	result := &basetypes.ExtractionResult{}
-	fileNode := &basetypes.Node{
-		Kind:     basetypes.KindFile,
+	fileNode := basetypes.PrepareFileNode(basetypes.FileNodeSpec{
 		Name:     path.Base(filePath),
 		FilePath: filePath,
 		Language: "mybatis",
-	}
-	basetypes.ApplyParserContextToNode(fileNode, pc)
-	fileNode.InitID()
+	}, pc)
 	result.AddNode(fileNode)
 
 	dec := xml.NewDecoder(bytes.NewReader(src))

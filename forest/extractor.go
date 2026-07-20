@@ -113,16 +113,12 @@ func (e *Extractor) Extract(filePath string, src []byte, pc *basetypes.ParserCon
 	root := tree.RootNode()
 
 	result := &basetypes.ExtractionResult{}
-	fileNode := &basetypes.Node{
-		Kind:      basetypes.KindFile,
-		Name:      filePath,
-		FilePath:  filePath,
-		StartLine: 1,
-		EndLine:   int(root.EndPoint().Row) + 1,
-		Language:  e.language,
-	}
-	basetypes.ApplyParserContextToNode(fileNode, pc)
-	fileNode.InitID()
+	fileNode := basetypes.PrepareFileNode(basetypes.FileNodeSpec{
+		Name:     filePath,
+		FilePath: filePath,
+		EndLine:  int(root.EndPoint().Row) + 1,
+		Language: e.language,
+	}, pc)
 	result.AddNode(fileNode)
 
 	em := basetypes.NewNodeEmitter(root, filePath, fileNode.ID, e.language, result)

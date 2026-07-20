@@ -4,6 +4,7 @@ import (
 	"strings"
 
 	"github.com/winezer0/parser/basetypes"
+	"github.com/winezer0/parser/langmeta/stdlib"
 	"github.com/winezer0/parser/prequery"
 	sitter "github.com/winezer0/parser/tsitter"
 )
@@ -13,7 +14,7 @@ func (h *GoHandler) emitGoFunctionShape(ownerID string, declNode *sitter.Node, p
 	if paramsCap != nil && paramsCap.Node != nil {
 		h.emitGoParamNodes(ownerID, paramsCap.Node, src, em, line)
 	}
-	h.emitGoReturnEdges(ownerID, resultCap, src, em, line)
+	h.emitGoReturnEdges(ownerID, resultCap, src, em, line, imports)
 	h.emitGoGenericParamNodes(ownerID, declNode, src, em, line)
 }
 
@@ -234,19 +235,18 @@ func (h *GoHandler) emitGoCompositeType(parentNode basetypes.ToNode, typeNode *s
 }
 
 // emitGoReturnEdges 发射返回值边（支持多返回值）
-func (h *GoHandler) emitGoReturnEdges(ownerID string, resultCap *prequery.CapturedNode, src []byte, em *basetypes.NodeEmitter, line int) {
+func (h *GoHandler) emitGoReturnEdges(ownerID string, resultCap *prequery.CapturedNode, src []byte, em *basetypes.NodeEmitter, line int, imports map[string]string) {
 	if resultCap == nil || resultCap.Text == "" {
 		return
 	}
 	types := splitGoReturnTypes(resultCap.Text)
 	for i, t := range types {
-		rt := canonicalizeGoTypeRef(t)
-		if rt == "" {
+		toNode, source := goReturnTypeToNode(t, imports)
+		if toNode.Name == "" {
 			continue
 		}
-		toNode := basetypes.ToNode{NodeKind: basetypes.KindType, Name: rt, Language: basetypes.LanguageGo, IsResolved: false}
 		edge := basetypes.MakeEdge(ownerID, toNode, basetypes.EdgeReturns, em.FilePath, line)
-		edge.Source = basetypes.SourceUnknown
+		edge.Source = source
 		edge.Origin = basetypes.OriginASTInferred
 		if len(types) > 1 {
 			if edge.Meta == nil {
@@ -256,6 +256,44 @@ func (h *GoHandler) emitGoReturnEdges(ownerID string, resultCap *prequery.Captur
 		}
 		em.Result.AddEdge(em.PrepareEdge(edge))
 	}
+}
+
+func goReturnTypeToNode(raw string, imports map[string]string) (basetypes.ToNode, string) {
+	typeName := canonicalizeGoTypeRef(raw)
+	if typeName == "" {
+		return basetypes.ToNode{}, basetypes.SourceUnknown
+	}
+	toNode := basetypes.ToNode{
+		NodeKind:   basetypes.KindType,
+		Name:       typeName,
+		Language:   basetypes.LanguageGo,
+		IsResolved: false,
+	}
+	alias, name := splitGoQualifiedType(raw)
+	if alias == "" || name == "" {
+		return toNode, basetypes.SourceUnknown
+	}
+	importPath := imports[alias]
+	if !stdlib.IsStdLib(basetypes.LanguageGo, importPath) {
+		return toNode, basetypes.SourceUnknown
+	}
+	toNode.Name = name
+	toNode.PkgName = importPath
+	return toNode, basetypes.SourceStd
+}
+
+func splitGoQualifiedType(raw string) (string, string) {
+	s := strings.TrimSpace(raw)
+	s = strings.TrimPrefix(s, "*")
+	s = strings.TrimPrefix(s, "[]")
+	if idx := strings.IndexByte(s, '['); idx >= 0 {
+		s = s[:idx]
+	}
+	parts := strings.Split(s, ".")
+	if len(parts) != 2 {
+		return "", ""
+	}
+	return strings.TrimSpace(parts[0]), strings.TrimSpace(parts[1])
 }
 
 // splitGoReturnTypes 分割多返回值类型字符串

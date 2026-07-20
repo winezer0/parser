@@ -2,23 +2,23 @@
 
 > Updated: 2026-07-20
 > Source: `go test ./... -count=1`, `go test ./testdata-parser -count=1 -timeout 15m`, `go test ./testdata-forest -count=1 -timeout 15m`, `python ./script/analyze_unrs.py`, structural scans, and targeted semantic assertions under `parser/`.
-> Latest verification: `go test ./languages/langutils -count=1`, `go test ./... -count=1`, `go test ./testdata-parser -count=1 -timeout 15m`, `go test ./testdata-forest -count=1 -timeout 15m`, and `python ./script/analyze_unrs.py` passed.
+> Latest verification: `go test ./basetypes ./pipeline ./forest ./direct/mybatis -count=1`, `go test ./languages/golang ./languages/langutils -count=1`, `go test ./... -count=1`, `go test ./testdata-parser -count=1 -timeout 15m`, `go test ./testdata-forest -count=1 -timeout 15m`, and `python ./script/analyze_unrs.py` passed.
 
 ## Current baseline
 
 | Metric | Current | Notes |
 | :--- | ---: | :--- |
 | Files | 80 | Files parsed by testdata-parser |
-| Nodes | 1182 | Total parser nodes |
+| Nodes | 1183 | Total parser nodes |
 | Edges | 2268 | Total parser edges |
-| `UNRS To` | 323 | Mostly cross-file, imports, dynamic dispatch, or unresolved workspace symbols that parser must not force-resolve in single-file phase |
+| `UNRS To` | 322 | Mostly cross-file, imports, dynamic dispatch, or unresolved workspace symbols that parser must not force-resolve in single-file phase |
 | `UNRS From` | 53 | Concentrated in `returns_to`, `value_flow`, `arg_of`; parser may reduce only deterministic same-file sources |
 | Empty-kind endpoints | 0 | Both `UNRS::[]` and `NODE::[]` stay forbidden |
 | Non-unified endpoints | 0 | Edge endpoints use `NODE::` or `UNRS::` prefixes |
 | Nested `UNRS` | 0 | Covered by global regression assertions |
 | Duplicate edge groups | 0 | Stable signature includes `from/to/kind/source_file/line/source/alias/arg_count/meta` and ignores provenance upgrades |
 | import edge missing `Source` | 0 | Import Source uses `basetypes.Source*` |
-| resolver-marked edges | 374 | Remaining cross-file/dynamic/import unresolved endpoints are marked `resolver_scope=codeindex` |
+| resolver-marked edges | 373 | Remaining cross-file/dynamic/import unresolved endpoints are marked `resolver_scope=codeindex` |
 | `UNRS From` same-file real node candidates | 0 | Current baseline has no safe same-file function/method/type node candidate for `From` replacement |
 | `UNRS From` import-only name matches | 2 | Kotlin constructor names match import nodes only; keep resolver-owned |
 | legacy `MetaVia` writes | 0 | Via semantics are held by `Edge.Via`; `MetaVia` remains removed |
@@ -40,7 +40,7 @@
 | :--- | ---: | :--- |
 | `function` | 112 | Mostly cross-file calls, callback candidates, and call-return flows |
 | `method` | 130 | Method calls and dynamic dispatch; parser must avoid false local binding |
-| `type` | 70 | Builtin/std deterministic types are materialized; remaining are workspace/generic/custom types |
+| `type` | 69 | Builtin/std deterministic types are materialized; remaining are workspace/generic/custom types |
 | `import` | 58 | Import path to workspace package/file is resolver-owned |
 | `interface` | 3 | Cross-file/implementation relation |
 | `field` | 3 | External/runtime receiver properties |
@@ -56,7 +56,7 @@
 | `reads` | 16 | P1: receiver field/typeEnv local evidence only |
 | `typed_as` | 7 | P1/P2: same-file or builtin/std type evidence only |
 | `composes` | 13 | Resolver unless same-file type embedding is explicit |
-| `returns` | 8 | P1: same-file or builtin/std return type evidence only |
+| `returns` | 7 | P1: same-file or builtin/std return type evidence only |
 | Other | 15 | Analyze per edge kind before changing; current baseline has no unresolved `captures` endpoints |
 
 #### `UNRS From` by edge kind
@@ -72,7 +72,7 @@
 | File | UNRS endpoints | Focus |
 | :--- | ---: | :--- |
 | `tsfulldemo.ts` | 37 | TypeScript dynamic calls/callbacks/import semantics |
-| `framework.go` | 40 | Go framework callback/route handler semantics |
+| `framework.go` | 39 | Go framework callback/route handler semantics |
 | `FuncCall.kt` | 17 | Kotlin cross-file constructors/method dispatch |
 | `main.go` | 16 | Go callback/import/call |
 | `pyfulldemo.py` | 13 | Python return/arg/dataflow and exception semantics |
@@ -92,6 +92,7 @@ Implemented and should be kept stable:
 - `basetypes.ParserContext`, `WorkspaceContext`, `ModuleContext`.
 - Unified extractor interface: `Extract(filePath string, src []byte, pc *ParserContext)`; nil context preserves compatibility.
 - `NodeEmitter.Context`; `ExtractionResult` remains sink-only and must not carry parser context.
+- `basetypes.PrepareFileNode` is the unified file-node preparation entry for pipeline, forest, and direct extractors.
 - `ApplyParserContextToNode`, `ApplyParserContextToToNode`, `ApplyParserContextToEdge`.
 - Context propagation through parser/direct/forest/crashpool/indexer paths.
 - Parser-owned manual node/edge additions use context-aware helpers.

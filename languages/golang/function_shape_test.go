@@ -80,6 +80,40 @@ func Driver(input string) {
 	t.Fatal("resolved arg_of from input to Sink not found")
 }
 
+func TestGoReturnStdQualifiedTypeMaterialized(t *testing.T) {
+	src := []byte(`package foo
+
+import "time"
+
+func Now() time.Time {
+	return time.Now()
+}
+`)
+	extractor := NewGoExtractor()
+	result, err := extractor.Extract("foo.go", src, nil)
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	var found bool
+	for _, edge := range result.Edges {
+		if edge == nil || edge.Kind != basetypes.EdgeReturns {
+			continue
+		}
+		to := basetypes.ParseToNode(edge.To)
+		if to.IsResolved && to.NodeKind == basetypes.KindType && to.Name == "time.Time" && to.PkgName == basetypes.SourceStd {
+			found = true
+			if edge.Source != basetypes.SourceStd {
+				t.Fatalf("expected std source for time.Time return edge, got %q", edge.Source)
+			}
+			break
+		}
+	}
+	if !found {
+		t.Fatal("expected resolved std time.Time return type")
+	}
+}
+
 func findGoParamNode(nodes []*basetypes.Node, name string) *basetypes.Node {
 	for _, node := range nodes {
 		if node != nil && node.Kind == basetypes.KindParam && node.Name == name {

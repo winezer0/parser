@@ -159,17 +159,13 @@ func (p *ExtractPipeline) Run(filePath string, src []byte, pc *basetypes.ParserC
 		Tree: NewParseTree(tree, src, p.handler.Language()),
 	}
 	pkgName := langutils.DerivePackageName(filePath, p.handler.Language(), root, src)
-	fileNode := &basetypes.Node{
-		Kind:      basetypes.KindFile,
-		Name:      filePath,
-		FilePath:  filePath,
-		StartLine: 1,
-		EndLine:   int(root.EndPoint().Row) + 1,
-		Language:  p.handler.Language(),
-		PkgName:   pkgName,
-	}
-	basetypes.ApplyParserContextToNode(fileNode, pc)
-	fileNode.InitID()
+	fileNode := basetypes.PrepareFileNode(basetypes.FileNodeSpec{
+		Name:     filePath,
+		FilePath: filePath,
+		EndLine:  int(root.EndPoint().Row) + 1,
+		Language: p.handler.Language(),
+		PkgName:  pkgName,
+	}, pc)
 	result.AddNode(fileNode)
 	em := basetypes.NewNodeEmitter(root, filePath, fileNode.ID, p.handler.Language(), result)
 	em.PkgName = pkgName

@@ -675,3 +675,11 @@ Go 参数节点原先使用函数声明行号创建，并未写入参数 identif
 - Added langutils unit tests and testdata-parser semantic assertions for TypeScript std type/call endpoints and Python `ValueError` throw/call endpoints.
 - Deliberately did not materialize bare dynamic Python methods such as `get`, `strip`, or `upper`; without explicit receiver/helper metadata those remain resolver-owned.
 - Verification: `go test ./languages/langutils -count=1`, `go test ./testdata-parser -count=1 -timeout 15m`, `go test ./testdata-forest -count=1 -timeout 15m`, `python ./script/analyze_unrs.py`, `go test ./... -count=1`, and `git diff --check` passed. Current generated baseline: nodes=1182, edges=2268, `UNRS To`=323, `UNRS From`=53, resolver-marked edges=374.
+
+## 2026-07-20 File node preparation convergence and Go std return type
+
+- Added `basetypes.PrepareFileNode` as the single File node preparation helper. It applies ParserContext before context-aware ID generation and preserves file metadata such as EndLine.
+- Replaced the remaining manual File node `ApplyParserContextToNode + InitID` sequences in `pipeline`, `forest`, and direct MyBatis extraction paths.
+- Added File node helper tests covering context fields, context metadata, ID scope, and default StartLine.
+- Go function return type emission now preserves std-qualified return types when the qualifier is an imported standard-library package. This resolves `time.Time` to a parser-owned std `KindType` while leaving non-stdlib/workspace qualified types unresolved.
+- Verification: `go test ./basetypes ./pipeline ./forest ./direct/mybatis -count=1`, `go test ./languages/golang ./languages/langutils ./testdata-parser ./testdata-forest -count=1 -timeout 15m`, `python ./script/analyze_unrs.py`, `go test ./... -count=1`, and `git diff --check` passed. Current generated baseline: nodes=1183, edges=2268, `UNRS To`=322, `UNRS From`=53, resolver-marked edges=373.
