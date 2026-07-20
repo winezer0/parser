@@ -666,3 +666,12 @@ Go 参数节点原先使用函数声明行号创建，并未写入参数 identif
 - Added a hardcoded TypeScript regression test proving `item` is not captured while a real outer variable such as `suffix` still emits a capture edge.
 - This is single-file scope hygiene only; it does not resolve cross-file symbols, dynamic dispatch, or framework callback targets.
 - Verification: `go test ./languages/typescript -count=1`, `go test ./testdata-parser -count=1 -timeout 15m`, `go test ./testdata-forest -count=1 -timeout 15m`, `python ./script/analyze_unrs.py`, `go test ./... -count=1`, and `git diff --check` passed. Current generated baseline: nodes=1180, edges=2268, `UNRS To`=330, `UNRS From`=53, unresolved `captures` endpoints=0.
+
+## 2026-07-20 parser-owned builtin/std endpoint convergence
+
+- Extended parser-owned builtin type materialization with deterministic TypeScript and Python runtime/builtin types: TypeScript `Date`, `Generator<...>`, `PropertyDescriptor`, `Error`, and Python builtin exception classes such as `ValueError`.
+- Added generic builtin type normalization for names like `Promise<string>` and `Generator<number>` only when the generic base is already in the language builtin type catalog; the full generic spelling is preserved as the node name.
+- Added a constructor-like builtin rule so `new Date()` and `ValueError(...)` resolve to parser-owned std `KindType` nodes instead of unresolved function/type endpoints.
+- Added langutils unit tests and testdata-parser semantic assertions for TypeScript std type/call endpoints and Python `ValueError` throw/call endpoints.
+- Deliberately did not materialize bare dynamic Python methods such as `get`, `strip`, or `upper`; without explicit receiver/helper metadata those remain resolver-owned.
+- Verification: `go test ./languages/langutils -count=1`, `go test ./testdata-parser -count=1 -timeout 15m`, `go test ./testdata-forest -count=1 -timeout 15m`, `python ./script/analyze_unrs.py`, `go test ./... -count=1`, and `git diff --check` passed. Current generated baseline: nodes=1182, edges=2268, `UNRS To`=323, `UNRS From`=53, resolver-marked edges=374.

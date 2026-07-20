@@ -26,6 +26,14 @@ var parserOwnedRules = []parserOwnedRule{
 		},
 	},
 	{
+		name:  "builtin_constructor",
+		match: isBuiltinConstructorEndpoint,
+		build: func(m *parserOwnedNodeMaterializer, _ *basetypes.Edge, tn basetypes.ToNode) string {
+			tn.NodeKind = basetypes.KindType
+			return m.builtinTypeNodeID(tn)
+		},
+	},
+	{
 		name:  "builtin_function",
 		match: isBuiltinFunctionEndpoint,
 		build: func(m *parserOwnedNodeMaterializer, _ *basetypes.Edge, tn basetypes.ToNode) string {

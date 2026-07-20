@@ -41,6 +41,9 @@ var builtinTypeNames = map[string]map[string]bool{
 		"str": true, "int": true, "float": true, "bool": true, "bytes": true,
 		"None": true, "Any": true, "List": true, "Dict": true, "Tuple": true,
 		"Set": true, "Optional": true, "any": true,
+		"BaseException": true, "Exception": true, "ValueError": true,
+		"TypeError": true, "KeyError": true, "IndexError": true,
+		"RuntimeError": true, "OSError": true, "IOError": true, "StopIteration": true,
 	},
 	basetypes.LanguageRust: {
 		"bool": true, "char": true, "str": true, "String": true, "usize": true,
@@ -57,7 +60,8 @@ var builtinTypeNames = map[string]map[string]bool{
 		"string": true, "number": true, "boolean": true, "void": true,
 		"any": true, "unknown": true, "never": true, "undefined": true,
 		"null": true, "object": true, "Array": true, "Promise": true,
-		"Record": true, "Map": true, "Set": true,
+		"Record": true, "Map": true, "Set": true, "Date": true,
+		"Generator": true, "PropertyDescriptor": true, "Error": true,
 	},
 	basetypes.LanguagePHP: {
 		"string": true, "int": true, "float": true, "bool": true, "array": true,

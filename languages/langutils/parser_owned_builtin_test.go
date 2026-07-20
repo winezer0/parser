@@ -168,6 +168,107 @@ func TestMaterializeParserOwnedEndpointsCreatesPythonAnyTypeNode(t *testing.T) {
 	}
 }
 
+func TestMaterializeParserOwnedEndpointsCreatesPythonBuiltinExceptionTypeNode(t *testing.T) {
+	result := &basetypes.ExtractionResult{}
+	funcID := basetypes.ToNode{
+		NodeKind: basetypes.KindFunction, Name: "divide", FilePath: "sample.py",
+		StartLine: 2, Language: basetypes.LanguagePython, IsResolved: true,
+	}.ToNodeID()
+	result.AddNode(&basetypes.Node{
+		ID: funcID, Kind: basetypes.KindFunction, Name: "divide",
+		FilePath: "sample.py", StartLine: 2, Language: basetypes.LanguagePython,
+	})
+	result.AddEdge(&basetypes.Edge{
+		From: funcID,
+		To: basetypes.ToNode{
+			NodeKind: basetypes.KindType, Name: "ValueError",
+			Language: basetypes.LanguagePython, IsResolved: false,
+		}.ToNodeID(),
+		Kind: basetypes.EdgeThrows, SourceFile: "sample.py", Line: 4,
+	})
+
+	em := basetypes.NewNodeEmitter(nil, "sample.py", "sample.py", basetypes.LanguagePython, result)
+	MaterializeParserOwnedEndpoints(&em)
+
+	target := basetypes.ParseToNode(result.Edges[0].To)
+	if !target.IsResolved || target.NodeKind != basetypes.KindType || target.Name != "ValueError" || target.PkgName != basetypes.SourceStd {
+		t.Fatalf("expected resolved Python builtin exception type endpoint, got %s", result.Edges[0].To)
+	}
+	requireStdNode(t, result, result.Edges[0].To, basetypes.KindType)
+}
+
+func TestMaterializeParserOwnedEndpointsCreatesTypeScriptGenericBuiltinTypeNode(t *testing.T) {
+	result := &basetypes.ExtractionResult{}
+	funcID := basetypes.ToNode{
+		NodeKind: basetypes.KindFunction, Name: "load", FilePath: "sample.ts",
+		StartLine: 2, Language: basetypes.LanguageTypeScript, IsResolved: true,
+	}.ToNodeID()
+	result.AddNode(&basetypes.Node{
+		ID: funcID, Kind: basetypes.KindFunction, Name: "load",
+		FilePath: "sample.ts", StartLine: 2, Language: basetypes.LanguageTypeScript,
+	})
+	result.AddEdge(&basetypes.Edge{
+		From: funcID,
+		To: basetypes.ToNode{
+			NodeKind: basetypes.KindType, Name: "Promise<string>",
+			Language: basetypes.LanguageTypeScript, IsResolved: false,
+		}.ToNodeID(),
+		Kind: basetypes.EdgeReturns, SourceFile: "sample.ts", Line: 2,
+	})
+
+	em := basetypes.NewNodeEmitter(nil, "sample.ts", "sample.ts", basetypes.LanguageTypeScript, result)
+	MaterializeParserOwnedEndpoints(&em)
+
+	target := basetypes.ParseToNode(result.Edges[0].To)
+	if !target.IsResolved || target.NodeKind != basetypes.KindType || target.Name != "Promise<string>" || target.PkgName != basetypes.SourceStd {
+		t.Fatalf("expected resolved TypeScript generic builtin type endpoint, got %s", result.Edges[0].To)
+	}
+	requireStdNode(t, result, result.Edges[0].To, basetypes.KindType)
+}
+
+func TestMaterializeParserOwnedEndpointsCreatesBuiltinConstructorTypeNode(t *testing.T) {
+	tests := []struct {
+		name     string
+		lang     string
+		typeName string
+		kind     basetypes.NodeKind
+	}{
+		{name: "typescript_date_type_call", lang: basetypes.LanguageTypeScript, typeName: "Date", kind: basetypes.KindType},
+		{name: "python_value_error_function_call", lang: basetypes.LanguagePython, typeName: "ValueError", kind: basetypes.KindFunction},
+	}
+
+	for _, tc := range tests {
+		t.Run(tc.name, func(t *testing.T) {
+			result := &basetypes.ExtractionResult{}
+			funcID := basetypes.ToNode{
+				NodeKind: basetypes.KindFunction, Name: "run", FilePath: "sample",
+				StartLine: 1, Language: tc.lang, IsResolved: true,
+			}.ToNodeID()
+			result.AddNode(&basetypes.Node{
+				ID: funcID, Kind: basetypes.KindFunction, Name: "run",
+				FilePath: "sample", StartLine: 1, Language: tc.lang,
+			})
+			result.AddEdge(&basetypes.Edge{
+				From: funcID,
+				To: basetypes.ToNode{
+					NodeKind: tc.kind, Name: tc.typeName,
+					Language: tc.lang, IsResolved: false,
+				}.ToNodeID(),
+				Kind: basetypes.EdgeCalls, SourceFile: "sample", Line: 2,
+			})
+
+			em := basetypes.NewNodeEmitter(nil, "sample", "sample", tc.lang, result)
+			MaterializeParserOwnedEndpoints(&em)
+
+			target := basetypes.ParseToNode(result.Edges[0].To)
+			if !target.IsResolved || target.NodeKind != basetypes.KindType || target.Name != tc.typeName || target.PkgName != basetypes.SourceStd {
+				t.Fatalf("expected resolved builtin constructor type endpoint, got %s", result.Edges[0].To)
+			}
+			requireStdNode(t, result, result.Edges[0].To, basetypes.KindType)
+		})
+	}
+}
+
 func TestMaterializeParserOwnedEndpointsKeepsBarePythonDynamicMethodsUnresolved(t *testing.T) {
 	tests := []struct {
 		name   string

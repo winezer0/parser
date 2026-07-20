@@ -50,6 +50,11 @@ func assertTSCoverageTypes(t *testing.T, result *basetypes.ExtractionResult) {
 			t.Errorf("missing method: %s", name)
 		}
 	}
+
+	for _, name := range []string{"Date", "Generator<number>", "PropertyDescriptor"} {
+		e2eRequireStdNode(t, result, basetypes.KindType, name)
+	}
+	e2eRequireEdgeToName(t, result, basetypes.EdgeCalls, "", basetypes.KindType, "Date")
 }
 
 func assertTSCoverageFunctions(t *testing.T, result *basetypes.ExtractionResult) {

@@ -12,6 +12,7 @@ func init() {
 	assertionRegistry["java/cmd_exec\\CmdController.java"] = assertJavaCmdControllerE2E
 	assertionRegistry["python/func_call.py"] = assertPythonFuncCallE2E
 	assertionRegistry["python/main.py"] = assertPythonMainE2E
+	assertionRegistry["pyfulldemo/pyfulldemo.py"] = assertPythonFullDemoE2E
 	assertionRegistry["kotlin/FuncCall.kt"] = assertKotlinFuncCallE2E
 	assertionRegistry["kotlin/main.kt"] = assertKotlinMainE2E
 	assertionRegistry["php/FuncCall.php"] = assertPHPFuncCallE2E
@@ -55,6 +56,13 @@ func assertPythonMainE2E(t *testing.T, result *basetypes.ExtractionResult) {
 	e2eRequireImportSource(t, result, "sys", basetypes.SourceStd)
 	e2eRequireImportSource(t, result, "func_call", basetypes.SourceDep)
 	e2eRequireResolverEdgeTo(t, result, basetypes.EdgeImports, basetypes.KindImport, "run_by_child")
+}
+
+func assertPythonFullDemoE2E(t *testing.T, result *basetypes.ExtractionResult) {
+	e2eRequireStdNode(t, result, basetypes.KindType, "ValueError")
+	e2eRequireEdgeToName(t, result, basetypes.EdgeThrows, "", basetypes.KindType, "ValueError")
+	e2eRequireEdgeToName(t, result, basetypes.EdgeCalls, "", basetypes.KindType, "ValueError")
+	e2eRequireResolverEdgeTo(t, result, basetypes.EdgeCalls, basetypes.KindMethod, "get")
 }
 
 func assertKotlinFuncCallE2E(t *testing.T, result *basetypes.ExtractionResult) {

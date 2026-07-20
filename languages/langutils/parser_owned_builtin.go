@@ -98,6 +98,17 @@ func isBuiltinFunctionEndpoint(edge *basetypes.Edge, tn basetypes.ToNode, fallba
 	return builtinFunctionNames[lang][name]
 }
 
+func isBuiltinConstructorEndpoint(edge *basetypes.Edge, tn basetypes.ToNode, fallbackLang string) bool {
+	if edge == nil || !isCallContextEdge(edge.Kind) {
+		return false
+	}
+	if tn.NodeKind != basetypes.KindType && tn.NodeKind != basetypes.KindFunction {
+		return false
+	}
+	lang := nonEmptyString(tn.Language, fallbackLang)
+	return isBuiltinTypeName(lang, tn.Name)
+}
+
 func isStdTypeName(lang string, tn basetypes.ToNode) bool {
 	if tn.PkgName != "" && stdlib.IsStdLib(lang, tn.PkgName) {
 		return true
@@ -138,6 +149,9 @@ func normalizedBuiltinTypeName(lang, name string) (string, bool) {
 	if normalized, ok := normalizedSequenceTypeName(values, name); ok {
 		return normalized, true
 	}
+	if normalized, ok := normalizedGenericTypeName(values, name); ok {
+		return normalized, true
+	}
 	if idx := strings.LastIndexByte(name, ' '); idx >= 0 {
 		base := strings.TrimSpace(name[idx+1:])
 		if values[base] {
@@ -149,6 +163,18 @@ func normalizedBuiltinTypeName(lang, name string) (string, bool) {
 		if values[base] {
 			return name, true
 		}
+	}
+	return "", false
+}
+
+func normalizedGenericTypeName(values map[string]bool, name string) (string, bool) {
+	idx := strings.IndexByte(name, '<')
+	if idx <= 0 || !strings.HasSuffix(name, ">") {
+		return "", false
+	}
+	base := strings.TrimSpace(name[:idx])
+	if values[base] {
+		return name, true
 	}
 	return "", false
 }
