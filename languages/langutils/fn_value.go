@@ -89,7 +89,7 @@ func EmitFnValueCandidates(result *basetypes.ExtractionResult, cands []FnValueCa
 			Kind:       basetypes.EdgeReferences,
 			SourceFile: c.FilePath,
 			Line:       c.Line,
-			Origin:     basetypes.OriginSpeculative,
+			Origin:     basetypes.OriginASTInferred,
 			Via:        basetypes.ViaCallbackCandidate,
 			Meta: map[string]any{
 				basetypes.MetaFnValueName: c.Name,

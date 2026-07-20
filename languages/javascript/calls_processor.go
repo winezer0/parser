@@ -33,6 +33,7 @@ func (h *JSHandler) ProcessCalls(src []byte, em *basetypes.NodeEmitter, ctx *bas
 			toNode := basetypes.ToNode{TypeName: "*", Method: c.name, Language: basetypes.LanguageJavaScript, NodeKind: basetypes.KindMethod, IsResolved: false}
 			toNode.ArgCount = c.argCount
 			edge := basetypes.MakeEdge(callerID, toNode, basetypes.EdgeCalls, em.FilePath, c.line)
+			edge.Meta = map[string]any{basetypes.MetaReceiver: c.receiver}
 			em.Result.AddEdge(em.PrepareEdge(edge))
 			continue
 		}

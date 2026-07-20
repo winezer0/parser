@@ -4,6 +4,7 @@ import (
 	"strings"
 
 	"github.com/winezer0/parser/basetypes"
+	"github.com/winezer0/parser/langmeta/stdlib"
 	"github.com/winezer0/parser/languages/langutils"
 )
 
@@ -157,10 +158,48 @@ func (h *GoHandler) buildGoAdvancedCallEdge(c goDeferredCall, ctx goAdvancedCall
 	edge.Source = goCallTargetSource(c, ctx.imports)
 	applyGoReceiverOwnership(edge, c, ctx)
 	applyGoReceiverType(edge, c, ctx)
+	applyGoStdlibReceiverTarget(edge, c, ctx)
 	// 返回值使用分类
 	h.stampGoReturnUsage(edge, c, ctx.callerID, ctx.src, ctx.paramNamesByFunc)
 	attachGoTemporalArgNamesForCaller(h, edge, c, ctx)
 	return edge
+}
+
+// applyGoStdlibReceiverTarget 将标准库 receiver 方法调用升级为已解析目标。
+func applyGoStdlibReceiverTarget(edge *basetypes.Edge, c goDeferredCall, ctx goAdvancedCallCtx) {
+	if edge == nil || !c.isSelector || c.method == "" {
+		return
+	}
+	recvType, _ := ensureGoEdgeMeta(edge)[basetypes.MetaReceiverType].(string)
+	toNode, ok := goStdlibReceiverMethodToNode(recvType, c, ctx.imports)
+	if !ok {
+		return
+	}
+	edge.To = basetypes.ToNodeIDWithContext(toNode, ctx.em.Context)
+	edge.Source = basetypes.SourceStd
+	edge.Origin = basetypes.OriginASTResolved
+}
+
+// goStdlibReceiverMethodToNode 构造标准库 receiver 方法目标节点。
+func goStdlibReceiverMethodToNode(recvType string, c goDeferredCall, imports map[string]string) (basetypes.ToNode, bool) {
+	alias, typeName := splitGoQualifiedType(recvType)
+	if alias == "" || typeName == "" {
+		return basetypes.ToNode{}, false
+	}
+	importPath := imports[alias]
+	if !stdlib.IsStdLib(basetypes.LanguageGo, importPath) {
+		return basetypes.ToNode{}, false
+	}
+	return basetypes.ToNode{
+		NodeKind:   basetypes.KindMethod,
+		Name:       c.method,
+		Method:     c.method,
+		PkgName:    importPath,
+		TypeName:   typeName,
+		Language:   basetypes.LanguageGo,
+		ArgCount:   langutils.CountFieldNamedChildren(c.callNode, "arguments"),
+		IsResolved: true,
+	}, true
 }
 
 // applyGoReceiverOwnership 标记调用是否作用于当前方法接收器或其字段

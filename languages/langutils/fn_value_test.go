@@ -1,0 +1,37 @@
+package langutils
+
+import (
+	"testing"
+
+	"github.com/winezer0/parser/basetypes"
+)
+
+// TestEmitFnValueCandidates_UsesASTInferredOrigin 验证函数值引用候选使用结构化 AST 来源。
+func TestEmitFnValueCandidates_UsesASTInferredOrigin(t *testing.T) {
+	result := &basetypes.ExtractionResult{}
+	cands := []FnValueCandidate{{
+		FromID:   "caller",
+		Name:     "handler",
+		FilePath: "router.go",
+		Line:     8,
+	}}
+
+	EmitFnValueCandidates(result, cands, nil)
+
+	if len(result.Edges) != 1 {
+		t.Fatalf("expected 1 edge, got %d", len(result.Edges))
+	}
+	edge := result.Edges[0]
+	if edge.Kind != basetypes.EdgeReferences {
+		t.Fatalf("expected references edge, got %s", edge.Kind)
+	}
+	if edge.Origin != basetypes.OriginASTInferred {
+		t.Fatalf("expected ast_inferred origin, got %s", edge.Origin)
+	}
+	if edge.Via != basetypes.ViaCallbackCandidate {
+		t.Fatalf("expected callback candidate via, got %s", edge.Via)
+	}
+	if edge.Meta[basetypes.MetaFnValueName] != "handler" {
+		t.Fatalf("expected fn value meta, got %v", edge.Meta[basetypes.MetaFnValueName])
+	}
+}

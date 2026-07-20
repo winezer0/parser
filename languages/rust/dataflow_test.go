@@ -194,3 +194,75 @@ fn run() {
 		t.Fatal("expected EdgeReturnsTo from greet() to local msg")
 	}
 }
+
+func TestRsDataflow_SelfFieldReadResolvedOrigin(t *testing.T) {
+	src := []byte(`struct VulnParent {}
+
+impl VulnParent {
+    fn exec(&self, cmd: &str) {}
+}
+
+struct VulnChild {
+    parent: VulnParent,
+}
+
+struct InterfaceImpl {
+    child: VulnChild,
+}
+
+impl InterfaceImpl {
+    fn run(&self, cmd: &str) {
+        self.child.parent.exec(cmd);
+    }
+}
+`)
+	extractor := NewRustExtractor()
+	result, err := extractor.Extract("test.rs", src, nil)
+	if err != nil {
+		t.Fatal(err)
+	}
+	methodNode := findRustTestNode(result, basetypes.KindMethod, "run")
+	fieldNode := findRustTestField(result, "InterfaceImpl", "child")
+	if methodNode == nil {
+		t.Fatal("expected method node 'run' not found")
+	}
+	if fieldNode == nil {
+		t.Fatal("expected field node 'InterfaceImpl.child' not found")
+	}
+	for _, edge := range result.Edges {
+		if edge.Kind != basetypes.EdgeReads || edge.From != methodNode.ID || edge.To != fieldNode.ID {
+			continue
+		}
+		if edge.Origin != basetypes.OriginASTResolved {
+			t.Fatalf("expected ast_resolved origin, got %q", edge.Origin)
+		}
+		if edge.Meta[basetypes.MetaReceiverType] != "InterfaceImpl" {
+			t.Fatalf("expected receiver_type InterfaceImpl, got %#v", edge.Meta[basetypes.MetaReceiverType])
+		}
+		return
+	}
+	t.Fatal("expected reads edge from run to InterfaceImpl.child not found")
+}
+
+// findRustTestNode 查找测试结果中的指定节点。
+func findRustTestNode(result *basetypes.ExtractionResult, kind basetypes.NodeKind, name string) *basetypes.Node {
+	for _, node := range result.Nodes {
+		if node.Kind == kind && node.Name == name {
+			return node
+		}
+	}
+	return nil
+}
+
+// findRustTestField 查找测试结果中的指定字段节点。
+func findRustTestField(result *basetypes.ExtractionResult, receiver string, name string) *basetypes.Node {
+	for _, node := range result.Nodes {
+		if node.Kind != basetypes.KindField || node.Name != name {
+			continue
+		}
+		if node.Meta[basetypes.MetaReceiver] == receiver {
+			return node
+		}
+	}
+	return nil
+}

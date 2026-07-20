@@ -174,23 +174,58 @@ func (h *CppHandler) extractCppInheritance(classNode *sitter.Node, src []byte, f
 	for i := 0; i < int(classNode.NamedChildCount()); i++ {
 		child := classNode.NamedChild(i)
 		if child.Type() == "base_class_clause" {
-			for j := 0; j < int(child.NamedChildCount()); j++ {
-				base := child.NamedChild(j)
-				if base != nil && base.Type() == "type_identifier" {
-					parentName := base.Content(src)
-					if parentName == "" {
-						continue
-					}
-					edge := &basetypes.Edge{
-						From: classID, To: basetypes.ToNodeIDWithContext(basetypes.ToNode{NodeKind: basetypes.KindType, Name: parentName, IsResolved: false}, pc),
-						Kind: basetypes.EdgeExtends, SourceFile: filePath, Line: int(classNode.StartPoint().Row) + 1,
-					}
-					result.AddEdge(edge)
+			for _, parentName := range cppBaseTypeNames(child, src) {
+				edge := &basetypes.Edge{
+					From: classID, To: basetypes.ToNodeIDWithContext(basetypes.ToNode{NodeKind: basetypes.KindType, Name: parentName, IsResolved: false}, pc),
+					Kind: basetypes.EdgeExtends, SourceFile: filePath, Line: int(classNode.StartPoint().Row) + 1,
 				}
+				result.AddEdge(edge)
 			}
 		}
 	}
 }
+
+// cppBaseTypeNames 提取 C++ base_class_clause 中的父类型短名。
+func cppBaseTypeNames(node *sitter.Node, src []byte) []string {
+	seen := map[string]bool{}
+	var names []string
+	var walk func(*sitter.Node)
+	walk = func(cur *sitter.Node) {
+		if cur == nil {
+			return
+		}
+		name := cppBaseTypeName(cur, src)
+		if name != "" && !seen[name] {
+			seen[name] = true
+			names = append(names, name)
+			return
+		}
+		for i := 0; i < int(cur.NamedChildCount()); i++ {
+			walk(cur.NamedChild(i))
+		}
+	}
+	walk(node)
+	return names
+}
+
+// cppBaseTypeName 从单个 AST 节点提取父类型短名。
+func cppBaseTypeName(node *sitter.Node, src []byte) string {
+	if node == nil {
+		return ""
+	}
+	if node.Type() == "type_identifier" {
+		return node.Content(src)
+	}
+	if node.Type() != "qualified_identifier" {
+		return ""
+	}
+	nameNode := node.ChildByFieldName("name")
+	if nameNode == nil {
+		return ""
+	}
+	return nameNode.Content(src)
+}
+
 func extractFuncName(node *sitter.Node, src []byte) string {
 	if node == nil {
 		return ""

@@ -65,7 +65,7 @@ func extractGoParamTypes(paramList *sitter.Node, src []byte) map[string]string {
 		if typeNode == nil {
 			continue
 		}
-		typeName := normalizeGoTypeName(typeNode.Content(src))
+		typeName := normalizeGoParamTypeName(typeNode.Content(src))
 		if typeName == "" {
 			continue
 		}
@@ -84,6 +84,16 @@ func extractGoParamTypes(paramList *sitter.Node, src []byte) map[string]string {
 		}
 	}
 	return out
+}
+
+// normalizeGoParamTypeName 规范化参数类型并保留限定类型的包别名。
+func normalizeGoParamTypeName(raw string) string {
+	typeName := normalizeGoTypeName(raw)
+	alias, name := splitGoQualifiedType(raw)
+	if alias == "" || name == "" {
+		return typeName
+	}
+	return alias + "." + name
 }
 
 // extractGoParamNames 返回参数列表中声明的所有参数名称集合

@@ -57,8 +57,9 @@ func (h *TSHandler) ProcessCalls(src []byte, em *basetypes.NodeEmitter, ctx *bas
 		toNode := basetypes.ToNode{TypeName: "*", Method: c.method, Language: basetypes.LanguageTypeScript, NodeKind: basetypes.KindMethod, IsResolved: false}
 		toNode.ArgCount = c.argCount
 		edge := basetypes.MakeEdge(callerID, toNode, basetypes.EdgeCalls, em.FilePath, c.line)
+		edge.Meta = map[string]any{basetypes.MetaReceiver: c.receiver}
 		if recvType, ok := hc.tenv[c.receiver]; ok {
-			edge.Meta = map[string]any{basetypes.MetaReceiverType: recvType}
+			edge.Meta[basetypes.MetaReceiverType] = recvType
 		}
 		em.Result.AddEdge(em.PrepareEdge(edge))
 	}

@@ -46,6 +46,31 @@ function useConfig() {
 	}
 }
 
+func TestTypeScriptCalls_MemberCallCarriesReceiverMeta(t *testing.T) {
+	src := []byte(`class Service {
+  run(cmd: string): void {}
+}
+function main(cmd: string): void {
+  const svc = new Service();
+  svc.run(cmd);
+}
+`)
+	extractor := NewTypeScriptExtractor()
+	result, err := extractor.Extract("test.ts", src, nil)
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, edge := range result.Edges {
+		if edge.Kind != basetypes.EdgeCalls || edge.Line != 6 {
+			continue
+		}
+		if edge.Meta[basetypes.MetaReceiver] == "svc" {
+			return
+		}
+	}
+	t.Fatal("expected member call receiver meta")
+}
+
 func tsFindNode(result *basetypes.ExtractionResult, kind basetypes.NodeKind, name string) *basetypes.Node {
 	for _, node := range result.Nodes {
 		if node.Kind == kind && node.Name == name {

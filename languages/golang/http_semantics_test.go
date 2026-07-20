@@ -128,6 +128,41 @@ func Handler(w http.ResponseWriter) {
 	// 这里只验证 EdgeArgOf 存在即可
 }
 
+// TestHTTP_ResponseWriterWrite_ResolvesStdlibReceiver 验证标准库响应写入调用使用 receiver 类型解析。
+func TestHTTP_ResponseWriterWrite_ResolvesStdlibReceiver(t *testing.T) {
+	src := []byte(`package foo
+
+import "net/http"
+
+func Handler(w http.ResponseWriter) {
+	_, _ = w.Write([]byte("ok"))
+}
+`)
+	extractor := NewGoExtractor()
+	result, err := extractor.Extract("foo.go", src, nil)
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	for _, edge := range result.Edges {
+		if edge.Kind != basetypes.EdgeCalls || !strings.Contains(edge.To, "Write") {
+			continue
+		}
+		toNode := basetypes.ParseToNode(edge.To)
+		if toNode.PkgName != "net/http" || toNode.TypeName != "ResponseWriter" {
+			t.Fatalf("expected net/http ResponseWriter.Write, got %+v", toNode)
+		}
+		if edge.Source != basetypes.SourceStd {
+			t.Fatalf("expected std source, got %s", edge.Source)
+		}
+		if edge.Origin != basetypes.OriginASTResolved {
+			t.Fatalf("expected ast_resolved origin, got %s", edge.Origin)
+		}
+		return
+	}
+	t.Fatal("expected ResponseWriter.Write call edge")
+}
+
 func TestHTTP_Semantics_NoFalsePositive(t *testing.T) {
 	src := []byte(`package foo
 
