@@ -53,7 +53,7 @@ func (h *KtHandler) emitKotlinFunctionShapeSubGraph(ownerID string, declNode *si
 		if typeName != "" {
 			edgeTypedAs := &basetypes.Edge{
 				From:       paramNode.ID,
-				To:         basetypes.ToNodeIDWithContext(basetypes.ToNode{NodeKind: basetypes.KindFunction, Name: typeName, IsResolved: false}, pc),
+				To:         basetypes.ToNodeIDWithContext(basetypes.ToNode{NodeKind: basetypes.KindType, Name: typeName, Language: basetypes.LanguageKotlin, IsResolved: false}, pc),
 				Kind:       basetypes.EdgeTypedAs,
 				SourceFile: filePath,
 				Line:       startLine,

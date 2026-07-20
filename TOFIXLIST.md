@@ -1,24 +1,24 @@
 # Parser TOFIXLIST
 
-> Updated: 2026-07-19
-> Source: `go test ./testdata-parser -count=1 -timeout 15m`, `go test ./... -count=1`, and `python script/analyze_unrs.py` under `parser/`.
-> Latest verification: `go test ./testdata-parser` passed; `go test ./...` passed with 2105 passed tests / 59 packages.
+> Updated: 2026-07-20
+> Source: `go test ./... -count=1`, `go test ./testdata-parser -count=1 -timeout 15m`, `go test ./testdata-forest -count=1 -timeout 15m`, `python ./script/analyze_unrs.py`, structural scans, and targeted semantic assertions under `parser/`.
+> Latest verification: `go test ./languages/typescript -count=1`, `go test ./... -count=1`, `go test ./testdata-parser -count=1 -timeout 15m`, `go test ./testdata-forest -count=1 -timeout 15m`, and `python ./script/analyze_unrs.py` passed.
 
 ## Current baseline
 
 | Metric | Current | Notes |
 | :--- | ---: | :--- |
 | Files | 80 | Files parsed by testdata-parser |
-| Nodes | 1175 | Total parser nodes |
-| Edges | 2271 | Total parser edges |
-| `UNRS To` | 348 | Mostly cross-file, imports, dynamic dispatch, or unresolved workspace symbols that parser must not force-resolve in single-file phase |
+| Nodes | 1180 | Total parser nodes |
+| Edges | 2268 | Total parser edges |
+| `UNRS To` | 330 | Mostly cross-file, imports, dynamic dispatch, or unresolved workspace symbols that parser must not force-resolve in single-file phase |
 | `UNRS From` | 53 | Concentrated in `returns_to`, `value_flow`, `arg_of`; parser may reduce only deterministic same-file sources |
 | Empty-kind endpoints | 0 | Both `UNRS::[]` and `NODE::[]` stay forbidden |
 | Non-unified endpoints | 0 | Edge endpoints use `NODE::` or `UNRS::` prefixes |
 | Nested `UNRS` | 0 | Covered by global regression assertions |
 | Duplicate edge groups | 0 | Stable signature includes `from/to/kind/source_file/line/source/alias/arg_count/meta` and ignores provenance upgrades |
 | import edge missing `Source` | 0 | Import Source uses `basetypes.Source*` |
-| resolver-marked edges | 398 | Remaining cross-file/dynamic/import unresolved endpoints are marked `resolver_scope=codeindex` |
+| resolver-marked edges | 381 | Remaining cross-file/dynamic/import unresolved endpoints are marked `resolver_scope=codeindex` |
 | `UNRS From` same-file real node candidates | 0 | Current baseline has no safe same-file function/method/type node candidate for `From` replacement |
 | `UNRS From` import-only name matches | 2 | Kotlin constructor names match import nodes only; keep resolver-owned |
 | legacy `MetaVia` writes | 0 | Via semantics are held by `Edge.Via`; `MetaVia` remains removed |
@@ -38,13 +38,12 @@
 
 | Kind | Count | Notes |
 | :--- | ---: | :--- |
-| `function` | 137 | Mostly cross-file calls, callback candidates, and call-return flows |
+| `function` | 114 | Mostly cross-file calls, callback candidates, and call-return flows |
 | `method` | 130 | Method calls and dynamic dispatch; parser must avoid false local binding |
-| `type` | 69 | Builtin/std deterministic types are materialized; remaining are workspace/generic/custom types |
+| `type` | 75 | Builtin/std deterministic types are materialized; remaining are workspace/generic/custom types |
 | `import` | 58 | Import path to workspace package/file is resolver-owned |
 | `interface` | 3 | Cross-file/implementation relation |
 | `field` | 3 | External/runtime receiver properties |
-| `event` | 1 | Framework/event semantic confirmation needed |
 
 #### `UNRS To` by edge kind
 
@@ -55,10 +54,10 @@
 | `imports` | 58 | Resolver: global import/package binding |
 | `extends` | 18 | Resolver unless same-file deterministic |
 | `reads` | 16 | P1: receiver field/typeEnv local evidence only |
-| `typed_as` | 15 | P1/P2: same-file or builtin/std type evidence only |
+| `typed_as` | 9 | P1/P2: same-file or builtin/std type evidence only |
 | `composes` | 13 | Resolver unless same-file type embedding is explicit |
-| `returns` | 11 | P1: same-file or builtin/std return type evidence only |
-| Other | 25 | Analyze per edge kind before changing |
+| `returns` | 9 | P1: same-file or builtin/std return type evidence only |
+| Other | 15 | Analyze per edge kind before changing; current baseline has no unresolved `captures` endpoints |
 
 #### `UNRS From` by edge kind
 
@@ -72,8 +71,8 @@
 
 | File | UNRS endpoints | Focus |
 | :--- | ---: | :--- |
-| `tsfulldemo.ts` | 51 | TypeScript dynamic calls/callbacks/import semantics |
-| `framework.go` | 41 | Go framework callback/route handler semantics |
+| `tsfulldemo.ts` | 41 | TypeScript dynamic calls/callbacks/import semantics |
+| `framework.go` | 40 | Go framework callback/route handler semantics |
 | `FuncCall.kt` | 17 | Kotlin cross-file constructors/method dispatch |
 | `main.go` | 16 | Go callback/import/call |
 | `pyfulldemo.py` | 16 | Python return/arg/dataflow and exception semantics |
@@ -92,7 +91,7 @@ Implemented and should be kept stable:
 
 - `basetypes.ParserContext`, `WorkspaceContext`, `ModuleContext`.
 - Unified extractor interface: `Extract(filePath string, src []byte, pc *ParserContext)`; nil context preserves compatibility.
-- `NodeEmitter.Context` and `ExtractionResult.Context` fallback.
+- `NodeEmitter.Context`; `ExtractionResult` remains sink-only and must not carry parser context.
 - `ApplyParserContextToNode`, `ApplyParserContextToToNode`, `ApplyParserContextToEdge`.
 - Context propagation through parser/direct/forest/crashpool/indexer paths.
 - Parser-owned manual node/edge additions use context-aware helpers.
@@ -120,6 +119,7 @@ Boundary:
 - `Edge.Origin` remains parse provenance/confidence only.
 - Via semantics use only `Edge.Via` with `basetypes.Via*`; do not reintroduce `MetaVia`.
 - Raw `.ToNodeID()` production calls outside `basetypes` remain prohibited; use context-aware helpers.
+- Parser-owned materializer may only create constant/builtin/std endpoints; cross-file, first-party unresolved, and dynamic receiver targets stay resolver-owned.
 
 ## P1: next implementation list
 
@@ -173,7 +173,16 @@ Resolver-owned and should remain unresolved:
 
 ### 3. Expand semantic assertions
 
-Priority languages: Java, Python, Kotlin, PHP, C#, Rust.
+Current status:
+
+- TypeScript interface heritage: covered by `languages/typescript/interface_heritage_test.go`.
+- PHP `use` import type, grouped function import, grouped const import, alias handling: covered by `languages/php/extractor_basic_test.go`.
+- Java React Native module name priority and Fabric props: covered by `languages/java/react_native_test.go`.
+- Kotlin object and companion dispatch/read behavior: covered by `languages/kotlin/nodes_test.go`, `extractor_core_test.go`, and `extractor_member_spring_test.go`.
+- C function signature params/return and function pointer typedef: covered by `languages/c_lang/extractor_semantic_test.go`.
+- Rust impl method membership and trait implementation edges: covered by `languages/rust/semantic_impl_test.go`.
+
+Remaining priority languages for stronger end-to-end assertions: Python, C#, JavaScript/TypeScript testdata output quality.
 
 Minimum per language:
 
@@ -188,10 +197,16 @@ Minimum per language:
 
 Production Go files over 400 lines: 0.
 Production functions over 100 lines: 0.
+Production raw `NODE::`/`FUNC::`/`UNRS::` formatted string writes outside `basetypes`: 0.
+Production raw `.ToNodeID()` calls under `parser/languages`: 0.
+Production `ToNodeIDWithContext(..., nil)` calls: 0.
+Production raw meta string keys in `Meta[...]` and `map[string]any{...}`: 0.
 
 Scan note:
 
 - Use Go AST positions for function length. Brace-count scans are not reliable because strings such as `"{"` can create false positives.
+- Remaining raw `NODE::`/`UNRS::` mentions outside `basetypes` are comments only, not ID construction.
+- `langmeta/builtin.MakeToNodeID` remains a context-free compatibility API and is not a parser/languages emit path.
 - Removed false positives from the structural backlog: `typescript/edges.go: emitTSInterfaceHeritage`, `php/imports.go: phpUseImportType`, `java/react_native.go: extractJavaRNModuleNames`, `kotlin/helpers.go: kotlinObjectName`, and `c_lang/helpers.go: extractCSignature`.
 - `emitTSInterfaceHeritage` was still split as a small semantic cleanup because it owns TypeScript interface heritage behavior.
 - `languages/golang/query_walk.go: emitGoSelectorCall` has been split into selector match extraction, deferred-call construction, Temporal enrichment, and framework-event append helpers.

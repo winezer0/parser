@@ -72,7 +72,7 @@ func (h *JavaHandler) emitClass(m prequery.QueryResult, em *basetypes.NodeEmitte
 		em.Result.AddEdge(em.PrepareEdge(edge))
 	}
 	h.extractJavaImplements(def.Node, src, em.FilePath, id, importsByName, em.Result)
-	h.emitJavaAnnotationEdges(javaCollectAnnotations(def.Node, src), id, em.FilePath, em.Result, annotationSeen)
+	h.emitJavaAnnotationEdges(javaCollectAnnotations(def.Node, src), id, em, annotationSeen)
 	h.emitJavaGenericParamNodes(id, def.Node, src, em, def.StartLine+1)
 	h.emitJavaORMEdges(def.Node, src, id, name, em)
 }
@@ -94,7 +94,7 @@ func (h *JavaHandler) emitInterface(m prequery.QueryResult, em *basetypes.NodeEm
 	if tp := m.Captures["iface.type_params"]; tp != nil {
 		langutils.EmitGenericParams(id, tp.Node, src, em, def.StartLine+1, "type_parameter")
 	}
-	h.emitJavaAnnotationEdges(javaCollectAnnotations(def.Node, src), id, em.FilePath, em.Result, annotationSeen)
+	h.emitJavaAnnotationEdges(javaCollectAnnotations(def.Node, src), id, em, annotationSeen)
 	h.emitJavaGenericParamNodes(id, def.Node, src, em, def.StartLine+1)
 }
 
@@ -115,5 +115,5 @@ func (h *JavaHandler) emitEnum(m prequery.QueryResult, em *basetypes.NodeEmitter
 	em.Result.AddNode(nodeAuto108)
 	em.Result.AddEdge(em.Edge(basetypes.EdgeSpec{From: em.FileID, To: basetypes.ToNode{ID: nodeAuto108.ID, IsResolved: true}, Kind: basetypes.EdgeDefines, Line: def.StartLine + 1}))
 	id := nodeAuto108.ID
-	h.emitJavaAnnotationEdges(javaCollectAnnotations(def.Node, src), id, em.FilePath, em.Result, annotationSeen)
+	h.emitJavaAnnotationEdges(javaCollectAnnotations(def.Node, src), id, em, annotationSeen)
 }

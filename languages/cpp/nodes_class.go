@@ -182,7 +182,7 @@ func (h *CppHandler) extractCppInheritance(classNode *sitter.Node, src []byte, f
 						continue
 					}
 					edge := &basetypes.Edge{
-						From: classID, To: basetypes.ToNodeIDWithContext(basetypes.ToNode{NodeKind: basetypes.KindFunction, Name: parentName, IsResolved: false}, pc),
+						From: classID, To: basetypes.ToNodeIDWithContext(basetypes.ToNode{NodeKind: basetypes.KindType, Name: parentName, IsResolved: false}, pc),
 						Kind: basetypes.EdgeExtends, SourceFile: filePath, Line: int(classNode.StartPoint().Row) + 1,
 					}
 					result.AddEdge(edge)

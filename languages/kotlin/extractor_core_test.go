@@ -1,6 +1,7 @@
 package kotlin
 
 import (
+	"strings"
 	"testing"
 
 	"github.com/winezer0/parser/basetypes"
@@ -168,8 +169,10 @@ func TestExtractFunctionShape(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
+	var funcID string
 	for _, n := range result.Nodes {
 		if n.Kind == basetypes.KindFunction && n.Name == "getUser" {
+			funcID = n.ID
 			if n.ArgCount == nil || *n.ArgCount != 2 {
 				t.Fatalf("expected arg count 2, got %#v", n.ArgCount)
 			}
@@ -180,10 +183,33 @@ func TestExtractFunctionShape(t *testing.T) {
 			if n.Meta[basetypes.MetaReturnType] != "String" {
 				t.Fatalf("expected return_type String, got %#v", n.Meta[basetypes.MetaReturnType])
 			}
-			return
+			break
 		}
 	}
-	t.Fatal("expected function node 'getUser' not found")
+	if funcID == "" {
+		t.Fatal("expected function node 'getUser' not found")
+	}
+	assertKotlinTypeShapeTargetKind(t, result.Edges, funcID, basetypes.EdgeReturns, "String")
+	assertKotlinTypeShapeTargetKind(t, result.Edges, "", basetypes.EdgeTypedAs, "Int")
+}
+
+func assertKotlinTypeShapeTargetKind(t *testing.T, edges []*basetypes.Edge, from string, kind basetypes.EdgeKind, name string) {
+	t.Helper()
+	for _, edge := range edges {
+		if edge == nil || edge.Kind != kind {
+			continue
+		}
+		if from != "" && edge.From != from {
+			continue
+		}
+		if strings.Contains(edge.To, "::[type]::["+name+"]") {
+			return
+		}
+		if strings.Contains(edge.To, "::[function]::["+name+"]") {
+			t.Fatalf("%s target %q must use KindType, not KindFunction", kind, edge.To)
+		}
+	}
+	t.Fatalf("expected %s target type %q", kind, name)
 }
 
 func TestExtractCallEdge(t *testing.T) {

@@ -4,6 +4,7 @@ import (
 	"strings"
 
 	"github.com/winezer0/parser/basetypes"
+	"github.com/winezer0/parser/languages/langutils"
 	sitter "github.com/winezer0/parser/tsitter"
 )
 
@@ -191,28 +192,15 @@ func (h *TSHandler) emitTSMethodAnnotationEdges(methodNode *sitter.Node, ownerID
 					fn := sub.ChildByFieldName("function")
 					if fn != nil {
 						name := fn.Content(src)
-						edgeID := string(ownerID) + "::ann::" + name
-						if seen[edgeID] {
-							continue
-						}
-						seen[edgeID] = true
-						toNode := basetypes.ToNode{Name: name, Language: basetypes.LanguageTypeScript, NodeKind: basetypes.KindType, IsResolved: false}
-						edge := basetypes.MakeEdge(ownerID, toNode, basetypes.EdgeAnnotated, em.FilePath, int(sub.StartPoint().Row)+1)
-						em.Result.AddEdge(em.PrepareEdge(edge))
+						args := langutils.ExtractParenArgs(sub.Content(src))
+						emitTSAnnotationEdge(ownerID, name, args, int(sub.StartPoint().Row)+1, em, seen)
 					}
 					break
 				}
 				// 简单装饰器 @name 无参数
 				if sub.Type() == "identifier" {
 					name := sub.Content(src)
-					edgeID := string(ownerID) + "::ann::" + name
-					if seen[edgeID] {
-						continue
-					}
-					seen[edgeID] = true
-					toNode := basetypes.ToNode{Name: name, Language: basetypes.LanguageTypeScript, NodeKind: basetypes.KindType, IsResolved: false}
-					edge := basetypes.MakeEdge(ownerID, toNode, basetypes.EdgeAnnotated, em.FilePath, int(sub.StartPoint().Row)+1)
-					em.Result.AddEdge(em.PrepareEdge(edge))
+					emitTSAnnotationEdge(ownerID, name, "", int(sub.StartPoint().Row)+1, em, seen)
 				}
 			}
 		}
@@ -221,8 +209,6 @@ func (h *TSHandler) emitTSMethodAnnotationEdges(methodNode *sitter.Node, ownerID
 
 // emitTSAnnotationEdges 发射注解边
 func (h *TSHandler) emitTSAnnotationEdges(decorators []*sitter.Node, ownerID string, em *basetypes.NodeEmitter, src []byte, seen map[string]bool) {
-	filePath := em.FilePath
-	result := em.Result
 	for _, dec := range decorators {
 		call := nestDecoratorCall(dec)
 		if call == nil {
@@ -233,15 +219,18 @@ func (h *TSHandler) emitTSAnnotationEdges(decorators []*sitter.Node, ownerID str
 			continue
 		}
 		name := fn.Content(src)
-		edgeID := string(ownerID) + "::ann::" + name
-		if seen[edgeID] {
-			continue
-		}
-		seen[edgeID] = true
-		toNode := basetypes.ToNode{Name: name, Language: basetypes.LanguageTypeScript, NodeKind: basetypes.KindType, IsResolved: false}
-		edge := basetypes.MakeEdge(ownerID, toNode, basetypes.EdgeAnnotated, filePath, int(dec.StartPoint().Row)+1)
-		result.AddEdge(edge)
+		args := langutils.ExtractParenArgs(call.Content(src))
+		emitTSAnnotationEdge(ownerID, name, args, int(dec.StartPoint().Row)+1, em, seen)
 	}
+}
+
+func emitTSAnnotationEdge(ownerID, name, args string, line int, em *basetypes.NodeEmitter, seen map[string]bool) {
+	edgeID := ownerID + "::ann::" + name
+	if seen[edgeID] {
+		return
+	}
+	seen[edgeID] = true
+	langutils.EmitAnnotationEdge(ownerID, basetypes.LanguageTypeScript, name, args, line, em, seen)
 }
 
 // classDecorators 获取类装饰器列表

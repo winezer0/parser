@@ -65,7 +65,7 @@ func (h *RustHandler) emitRustFunctionShapeSubGraph(ownerID string, declNode *si
 			if typeName != "" {
 				edgeTypedAs := &basetypes.Edge{
 					From:       node.ID,
-					To:         basetypes.ToNodeIDWithContext(basetypes.ToNode{NodeKind: basetypes.KindFunction, Name: typeName, IsResolved: false}, pc),
+					To:         basetypes.ToNodeIDWithContext(basetypes.ToNode{NodeKind: basetypes.KindType, Name: typeName, Language: basetypes.LanguageRust, IsResolved: false}, pc),
 					Kind:       basetypes.EdgeTypedAs,
 					SourceFile: filePath,
 					Line:       startLine,
@@ -80,7 +80,7 @@ func (h *RustHandler) emitRustFunctionShapeSubGraph(ownerID string, declNode *si
 	if ret := rustReturnType(declNode, src); ret != "" {
 		edge := &basetypes.Edge{
 			From:       ownerID,
-			To:         basetypes.ToNodeIDWithContext(basetypes.ToNode{NodeKind: basetypes.KindFunction, Name: ret, IsResolved: false}, pc),
+			To:         basetypes.ToNodeIDWithContext(basetypes.ToNode{NodeKind: basetypes.KindType, Name: ret, Language: basetypes.LanguageRust, IsResolved: false}, pc),
 			Kind:       basetypes.EdgeReturns,
 			SourceFile: filePath,
 			Line:       declLine,

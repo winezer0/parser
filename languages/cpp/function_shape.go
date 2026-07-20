@@ -7,11 +7,11 @@ import (
 	sitter "github.com/winezer0/parser/tsitter"
 )
 
-// emitCppFunctionShapeSubGraph 发射 C++ 函数签名的子图节点和边：
-//   - KindParam 节点 + EdgeParamOf + EdgeTypedAs（形参）
-//   - EdgeReturns（返回值类型）
+// emitCppFunctionShapeSubGraph 鍙戝皠 C++ 鍑芥暟绛惧悕鐨勫瓙鍥捐妭鐐瑰拰杈癸細
+//   - KindParam 鑺傜偣 + EdgeParamOf + EdgeTypedAs锛堝舰鍙傦級
+//   - EdgeReturns锛堣繑鍥炲€肩被鍨嬶級
 //
-// 与 stampCppFunctionShape（元数据填充）独立运行，互不干扰
+// 涓?stampCppFunctionShape锛堝厓鏁版嵁濉厖锛夌嫭绔嬭繍琛岋紝浜掍笉骞叉壈
 func (h *CppHandler) emitCppFunctionShapeSubGraph(ownerID string, declNode *sitter.Node, src []byte, filePath string, declLine int, result *basetypes.ExtractionResult, pc *basetypes.ParserContext) {
 	if declNode == nil {
 		return
@@ -63,13 +63,13 @@ func (h *CppHandler) emitCppFunctionShapeSubGraph(ownerID string, declNode *sitt
 			Origin:     basetypes.OriginASTResolved,
 		}
 		result.AddEdge(edge)
-		// 提取参数类型声明并发射 typed_as 边
+		// 鎻愬彇鍙傛暟绫诲瀷澹版槑骞跺彂灏?typed_as 杈?
 		if typeNode := p.ChildByFieldName("type"); typeNode != nil {
-			typeName := strings.TrimSpace(typeNode.Content(src))
+			typeName := cppNormalizeTypeName(typeNode.Content(src))
 			if typeName != "" {
 				typedAsEdge := &basetypes.Edge{
 					From:       paramID,
-					To:         basetypes.ToNodeIDWithContext(basetypes.ToNode{NodeKind: basetypes.KindFunction, Name: typeName, IsResolved: false}, pc),
+					To:         basetypes.ToNodeIDWithContext(basetypes.ToNode{NodeKind: basetypes.KindType, Name: typeName, IsResolved: false}, pc),
 					Kind:       basetypes.EdgeTypedAs,
 					SourceFile: filePath,
 					Line:       startLine,
@@ -80,11 +80,11 @@ func (h *CppHandler) emitCppFunctionShapeSubGraph(ownerID string, declNode *sitt
 		}
 		pos++
 	}
-	// 发射返回类型边
+	// 鍙戝皠杩斿洖绫诲瀷杈?
 	if ret := cppReturnType(declNode, src); ret != "" {
 		edgeReturns := &basetypes.Edge{
 			From:       ownerID,
-			To:         basetypes.ToNodeIDWithContext(basetypes.ToNode{NodeKind: basetypes.KindFunction, Name: ret, IsResolved: false}, pc),
+			To:         basetypes.ToNodeIDWithContext(basetypes.ToNode{NodeKind: basetypes.KindType, Name: cppNormalizeTypeName(ret), IsResolved: false}, pc),
 			Kind:       basetypes.EdgeReturns,
 			SourceFile: filePath,
 			Line:       declLine,
@@ -94,8 +94,7 @@ func (h *CppHandler) emitCppFunctionShapeSubGraph(ownerID string, declNode *sitt
 	}
 }
 
-// stampCppFunctionShape 提取函数签名结构并写入 meta。
-// 写入字段：MetaParams（参数名列表）、MetaReturnType（返回类型字符串）
+// stampCppFunctionShape 鎻愬彇鍑芥暟绛惧悕缁撴瀯骞跺啓鍏?meta銆?// 鍐欏叆瀛楁锛歁etaParams锛堝弬鏁板悕鍒楄〃锛夈€丮etaReturnType锛堣繑鍥炵被鍨嬪瓧绗︿覆锛?
 func stampCppFunctionShape(node *sitter.Node, src []byte, meta map[string]any) {
 	if node == nil || meta == nil {
 		return
@@ -108,7 +107,7 @@ func stampCppFunctionShape(node *sitter.Node, src []byte, meta map[string]any) {
 	}
 }
 
-// cppCallableArgCount 统计函数声明中的形参个数
+// cppCallableArgCount 缁熻鍑芥暟澹版槑涓殑褰㈠弬涓暟
 func cppCallableArgCount(node *sitter.Node, src []byte) *int {
 	paramsNode := cppFindParametersNode(node.ChildByFieldName("declarator"))
 	if paramsNode == nil {
@@ -128,7 +127,7 @@ func cppCallableArgCount(node *sitter.Node, src []byte) *int {
 	return &count
 }
 
-// cppCallArgCount 获取调用表达式的实参个数
+// cppCallArgCount 鑾峰彇璋冪敤琛ㄨ揪寮忕殑瀹炲弬涓暟
 func cppCallArgCount(node *sitter.Node) *int {
 	count := cppCallArity(node)
 	if count < 0 {
@@ -137,7 +136,7 @@ func cppCallArgCount(node *sitter.Node) *int {
 	return &count
 }
 
-// cppParameterNames 提取函数声明的参数名列表（无名参数用空字符串占位）
+// cppParameterNames 鎻愬彇鍑芥暟澹版槑鐨勫弬鏁板悕鍒楄〃锛堟棤鍚嶅弬鏁扮敤绌哄瓧绗︿覆鍗犱綅锛?
 func cppParameterNames(node *sitter.Node, src []byte) []string {
 	declarator := node.ChildByFieldName("declarator")
 	if declarator == nil {
@@ -166,7 +165,7 @@ func cppParameterNames(node *sitter.Node, src []byte) []string {
 	return params
 }
 
-// cppParameterIsVoid 判断参数声明是否为 void（C 风格空参数）
+// cppParameterIsVoid 鍒ゆ柇鍙傛暟澹版槑鏄惁涓?void锛圕 椋庢牸绌哄弬鏁帮級
 func cppParameterIsVoid(node *sitter.Node, src []byte) bool {
 	if node == nil {
 		return false
@@ -183,7 +182,7 @@ func cppParameterIsVoid(node *sitter.Node, src []byte) bool {
 		strings.TrimSpace(node.NamedChild(0).Content(src)) == "void"
 }
 
-// cppFindParametersNode 递归查找 parameter_list 节点
+// cppFindParametersNode 閫掑綊鏌ユ壘 parameter_list 鑺傜偣
 func cppFindParametersNode(node *sitter.Node) *sitter.Node {
 	if node == nil {
 		return nil
@@ -203,7 +202,7 @@ func cppFindParametersNode(node *sitter.Node) *sitter.Node {
 	return nil
 }
 
-// cppParameterName 提取单个参数的名称，优先使用 declarator 子节点
+// cppParameterName 鎻愬彇鍗曚釜鍙傛暟鐨勫悕绉帮紝浼樺厛浣跨敤 declarator 瀛愯妭鐐?
 func cppParameterName(node *sitter.Node, src []byte) string {
 	declarator := node.ChildByFieldName("declarator")
 	if declarator != nil {
@@ -223,20 +222,20 @@ func cppParameterName(node *sitter.Node, src []byte) string {
 	if len(parts) == 0 {
 		return ""
 	}
-	// 取最后一个字段作为参数名
+	// 鍙栨渶鍚庝竴涓瓧娈典綔涓哄弬鏁板悕
 	name := parts[len(parts)-1]
 	name = strings.TrimLeft(name, "*&")
 	if name == "" {
 		return ""
 	}
-	// 排除 C++ 关键字和类型名
+	// 鎺掗櫎 C++ 鍏抽敭瀛楀拰绫诲瀷鍚?
 	if name == "const" || name == "volatile" || name == "auto" {
 		return ""
 	}
 	return strings.TrimSpace(name)
 }
 
-// cppExtractDeclaratorName 从 declarator 子树中提取参数名
+// cppExtractDeclaratorName 浠?declarator 瀛愭爲涓彁鍙栧弬鏁板悕
 func cppExtractDeclaratorName(node *sitter.Node, src []byte) string {
 	if node == nil {
 		return ""
@@ -257,7 +256,7 @@ func cppExtractDeclaratorName(node *sitter.Node, src []byte) string {
 	return ""
 }
 
-// cppReturnType 提取函数声明的返回类型字符串
+// cppReturnType 鎻愬彇鍑芥暟澹版槑鐨勮繑鍥炵被鍨嬪瓧绗︿覆
 func cppReturnType(node *sitter.Node, src []byte) string {
 	typeNode := node.ChildByFieldName("type")
 	if typeNode == nil {
@@ -279,7 +278,7 @@ func cppReturnType(node *sitter.Node, src []byte) string {
 	return strings.Join(filtered, " ")
 }
 
-// cppQualifiedReceiverName 从 qualified_identifier 中提取接收者类型名
+// cppQualifiedReceiverName 浠?qualified_identifier 涓彁鍙栨帴鏀惰€呯被鍨嬪悕
 func cppQualifiedReceiverName(node *sitter.Node, src []byte) string {
 	declarator := node.ChildByFieldName("declarator")
 	if declarator == nil {
@@ -305,7 +304,7 @@ func cppQualifiedReceiverName(node *sitter.Node, src []byte) string {
 	return ""
 }
 
-// cppFindQualifiedIdentifier 递归查找 qualified_identifier 节点
+// cppFindQualifiedIdentifier 閫掑綊鏌ユ壘 qualified_identifier 鑺傜偣
 func cppFindQualifiedIdentifier(node *sitter.Node) *sitter.Node {
 	if node == nil {
 		return nil

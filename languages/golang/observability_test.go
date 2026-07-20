@@ -173,7 +173,7 @@ func Handler() {
 
 func TestGoObservability_EventNodeID(t *testing.T) {
 	result := goEventNodeID("user.signup", nil)
-	expected := basetypes.ToNode{NodeKind: basetypes.KindEvent, Name: "user.signup", Language: "log", IsResolved: false}.ToNodeID()
+	expected := basetypes.ToNode{NodeKind: basetypes.KindEvent, Name: "user.signup", Language: "log", IsResolved: true}.ToNodeID()
 	if result != expected {
 		t.Errorf("goEventNodeID('user.signup') = %q, want %q", result, expected)
 	}

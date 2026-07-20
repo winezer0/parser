@@ -44,7 +44,7 @@ func normalizeLocalBindingNodes(em *basetypes.NodeEmitter) map[string]string {
 		if tn.IsResolved {
 			continue
 		}
-		newID := resolvedLocalBindingID(node, tn)
+		newID := resolvedLocalBindingID(node, tn, em.Context)
 		if newID == "" || newID == node.ID {
 			continue
 		}
@@ -117,7 +117,7 @@ func (key localBindingKey) withoutColumn() localBindingKey {
 	return key
 }
 
-func resolvedLocalBindingID(node *basetypes.Node, parsed basetypes.ToNode) string {
+func resolvedLocalBindingID(node *basetypes.Node, parsed basetypes.ToNode, pc *basetypes.ParserContext) string {
 	tn := parsed
 	tn.ID = ""
 	tn.IsResolved = true
@@ -134,7 +134,7 @@ func resolvedLocalBindingID(node *basetypes.Node, parsed basetypes.ToNode) strin
 	tn.WorkspaceID = nonEmpty(node.WorkspaceID, tn.WorkspaceID)
 	tn.ProjectID = nonEmpty(node.ProjectID, tn.ProjectID)
 	tn.ArgCount = node.ArgCount
-	return tn.ToNodeID()
+	return basetypes.ToNodeIDWithContext(tn, pc)
 }
 
 func isCurrentFileLocalBinding(node *basetypes.Node, filePath string) bool {

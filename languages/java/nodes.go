@@ -79,7 +79,7 @@ func (h *JavaHandler) emitClassMethod(m prequery.QueryResult, em *basetypes.Node
 			em.Result.AddEdge(em.PrepareEdge(edge))
 		}
 	}
-	h.emitJavaAnnotationEdges(javaCollectAnnotations(def.Node, src), id, em.FilePath, em.Result, annotationSeen)
+	h.emitJavaAnnotationEdges(javaCollectAnnotations(def.Node, src), id, em, annotationSeen)
 	h.emitJavaThrowsEdges(def.Node, src, id, em.FilePath, startLine1, em.Result)
 	h.emitJavaFunctionShape(id, def.Node, src, em, startLine1)
 }
@@ -128,7 +128,7 @@ func (h *JavaHandler) emitInterfaceMethod(m prequery.QueryResult, em *basetypes.
 		IsResolved: true,
 	}, em.Context)
 	em.Result.AddEdge(em.Edge(basetypes.EdgeSpec{From: id, To: basetypes.ToNode{ID: ifaceID, IsResolved: true}, Kind: basetypes.EdgeMemberOf, Line: startLine1}))
-	h.emitJavaAnnotationEdges(javaCollectAnnotations(def.Node, src), id, em.FilePath, em.Result, annotationSeen)
+	h.emitJavaAnnotationEdges(javaCollectAnnotations(def.Node, src), id, em, annotationSeen)
 	h.emitJavaThrowsEdges(def.Node, src, id, em.FilePath, startLine1, em.Result)
 	h.emitJavaFunctionShape(id, def.Node, src, em, startLine1)
 }
@@ -174,7 +174,7 @@ func (h *JavaHandler) emitConstructor(m prequery.QueryResult, em *basetypes.Node
 	if typeID != "" {
 		em.Result.AddEdge(em.Edge(basetypes.EdgeSpec{From: id, To: basetypes.ToNode{ID: typeID, IsResolved: true}, Kind: basetypes.EdgeMemberOf, Line: def.StartLine + 1}))
 	}
-	h.emitJavaAnnotationEdges(javaCollectAnnotations(def.Node, src), id, em.FilePath, em.Result, annotationSeen)
+	h.emitJavaAnnotationEdges(javaCollectAnnotations(def.Node, src), id, em, annotationSeen)
 	h.emitJavaThrowsEdges(def.Node, src, id, em.FilePath, def.StartLine+1, em.Result)
 	h.emitJavaFunctionShape(id, def.Node, src, em, def.StartLine+1)
 }

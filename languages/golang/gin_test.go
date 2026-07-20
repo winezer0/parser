@@ -143,3 +143,27 @@ func SetupWS() {
 		t.Error("expected WebSocket route '/ws'")
 	}
 }
+
+func TestGoWebSocket_UpgradeEventUsesResolvedID(t *testing.T) {
+	src := []byte(`package foo
+
+import "nhooyr.io/websocket"
+
+func ServeWS() {
+	websocket.Accept(nil, nil, nil)
+}
+`)
+	extractor := NewGoExtractor()
+	result, err := extractor.Extract("foo.go", src, nil)
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	listens := edgesOfKind(result.Edges, basetypes.EdgeListensOn)
+	if len(listens) == 0 {
+		t.Fatal("expected EdgeListensOn edge")
+	}
+	if len(listens[0].To) >= len("UNRS::") && listens[0].To[:len("UNRS::")] == "UNRS::" {
+		t.Fatalf("expected resolved WebSocket event target, got %q", listens[0].To)
+	}
+}

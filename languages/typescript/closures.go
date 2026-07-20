@@ -123,20 +123,10 @@ func collectTSClosureLocals(arrowFn *sitter.Node, src []byte, locals map[string]
 	// 参数名
 	if params := arrowFn.ChildByFieldName("parameters"); params != nil {
 		for i := 0; i < int(params.NamedChildCount()); i++ {
-			p := params.NamedChild(i)
-			if p == nil {
-				continue
-			}
-			if p.Type() == "required_parameter" || p.Type() == "optional_parameter" {
-				if pat := p.ChildByFieldName("pattern"); pat != nil && pat.Type() == "identifier" {
-					locals[pat.Content(src)] = true
-				}
-			}
-			if p.Type() == "identifier" {
-				locals[p.Content(src)] = true
-			}
+			collectTSClosureParamLocal(params.NamedChild(i), src, locals)
 		}
 	}
+	collectTSClosureParamLocal(arrowFn.ChildByFieldName("parameter"), src, locals)
 	// 函数体内局部声明
 	body := arrowFn.ChildByFieldName("body")
 	if body == nil {
@@ -164,6 +154,34 @@ func collectTSClosureLocals(arrowFn *sitter.Node, src []byte, locals map[string]
 					locals[child.Content(src)] = true
 				}
 			}
+		}
+		return true
+	})
+}
+
+func collectTSClosureParamLocal(param *sitter.Node, src []byte, locals map[string]bool) {
+	if param == nil {
+		return
+	}
+	switch param.Type() {
+	case "identifier":
+		locals[param.Content(src)] = true
+	case "required_parameter", "optional_parameter":
+		if pat := param.ChildByFieldName("pattern"); pat != nil {
+			collectTSClosureBindingPattern(pat, src, locals)
+		}
+	case "rest_pattern":
+		collectTSClosureBindingPattern(param, src, locals)
+	}
+}
+
+func collectTSClosureBindingPattern(pattern *sitter.Node, src []byte, locals map[string]bool) {
+	if pattern == nil {
+		return
+	}
+	walkTSNodes(pattern, func(n *sitter.Node) bool {
+		if n.Type() == "identifier" {
+			locals[n.Content(src)] = true
 		}
 		return true
 	})

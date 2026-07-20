@@ -243,4 +243,20 @@ func TestNestJS_NoDispatchForNonNestDecorator(t *testing.T) {
 			t.Fatalf("unexpected EdgeCalls from non-NestJS decorated method")
 		}
 	}
+	var annotated *basetypes.Edge
+	for _, edge := range result.Edges {
+		if edge.Kind == basetypes.EdgeAnnotated && edge.From == methodNode.ID {
+			annotated = edge
+			break
+		}
+	}
+	if annotated == nil {
+		t.Fatal("expected EdgeAnnotated for custom decorator")
+	}
+	if strings.HasPrefix(annotated.To, "UNRS::") {
+		t.Fatalf("expected resolved annotation target, got %q", annotated.To)
+	}
+	if !strings.Contains(annotated.To, "[CustomDecorator]") {
+		t.Fatalf("expected CustomDecorator annotation target, got %q", annotated.To)
+	}
 }

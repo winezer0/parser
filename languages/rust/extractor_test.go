@@ -1,6 +1,7 @@
 package rust
 
 import (
+	"strings"
 	"testing"
 
 	"github.com/winezer0/parser/basetypes"
@@ -38,6 +39,27 @@ func TestExtractFunction(t *testing.T) {
 	if funcNode.Meta[basetypes.MetaReturnType] != "String" {
 		t.Fatalf("expected return_type String, got %#v", funcNode.Meta[basetypes.MetaReturnType])
 	}
+	assertRustTypeShapeTargetKind(t, result.Edges, funcNode.ID, basetypes.EdgeReturns, "String")
+	assertRustTypeShapeTargetKind(t, result.Edges, "", basetypes.EdgeTypedAs, "i32")
+}
+
+func assertRustTypeShapeTargetKind(t *testing.T, edges []*basetypes.Edge, from string, kind basetypes.EdgeKind, name string) {
+	t.Helper()
+	for _, edge := range edges {
+		if edge == nil || edge.Kind != kind {
+			continue
+		}
+		if from != "" && edge.From != from {
+			continue
+		}
+		if strings.Contains(edge.To, "::[type]::["+name+"]") {
+			return
+		}
+		if strings.Contains(edge.To, "::[function]::["+name+"]") {
+			t.Fatalf("%s target %q must use KindType, not KindFunction", kind, edge.To)
+		}
+	}
+	t.Fatalf("expected %s target type %q", kind, name)
 }
 
 // TestExtractStruct 测试结构体提取

@@ -632,3 +632,37 @@ Go 参数节点原先使用函数声明行号创建，并未写入参数 identif
 - Constantized remaining production meta magic keys by adding parser extra meta constants and replacing raw keys in C#, Go, Java, Kotlin, PHP, and Python parser paths.
 - Clarified parser-owned endpoint materializer boundary: only parser-provable builtin/std/constant endpoints are materialized; cross-file or dynamic unresolved endpoints remain resolver-owned. Added a boundary regression test for this behavior.
 - Verification: parser go test ./... -count=1 passed; codeindex go test ./contracts4/... ./indexer3 -count=1 passed; git diff --check passed; scans report zero >400 production files, zero >100 production functions, zero raw node token IDs, zero ToNodeIDWithContext nil calls, and zero production meta magic string keys.
+
+## 2026-07-20 Semantic assertion refresh
+
+- Audited current semantic assertion coverage for PHP import types, Kotlin companion/object behavior, C signatures, and Rust impl/trait edges; these areas already have targeted hardcoded tests.
+- Added Java React Native tests for module-name priority and Fabric manager prop extraction, covering `@ReactModule(name=...)`, class-name fallback, and `@ReactProp` prop collection.
+- Refreshed TOFIXLIST.md to reflect current convergence status: structural violations, raw ToNode IDs, nil parser-context ID calls, and raw production meta keys are all zero.
+- Verification: parser go test ./... -count=1 passed; git diff --check passed.
+
+## 2026-07-20 Parser-owned materializer boundary audit and testdata report
+
+- Expanded parser-owned materializer negative coverage: cross-file functions, first-party unresolved inherited types, and dynamic receiver methods remain unresolved and do not create parser-owned nodes.
+- Migrated languages/langutils/local_bindings.go from direct ToNodeID() to ToNodeIDWithContext(..., em.Context) so local binding rewrites stay on the ParserContext-aware path.
+- Re-ran structural scans: parser/languages raw ToNodeID() calls are zero, ToNodeIDWithContext(..., nil) is zero, and production language meta magic keys remain zero. Remaining raw NODE::/UNRS:: mentions are comments only.
+- Re-ran testdata-parser and testdata-forest, then summarized generated result JSON into a dated analysis report.
+- Boundary decision remains unchanged: parser-owned materialization is limited to constants, builtin symbols, and standard-library symbols that are provable without cross-file analysis; the rest is resolver/codeindex responsibility.
+- Verification: go test ./testdata-parser -v -count=1 -timeout 15m, go test ./testdata-forest -v -count=1 -timeout 15m, go test ./... -count=1, and git diff --check passed.
+
+## 2026-07-20 Same-file/provable UNRS convergence
+
+- Fixed parser-owned Go observability log events plus Go WebSocket upgrade, TypeScript pubsub, C# pubsub, and Rust pubsub synthetic events to use resolved `KindEvent` node IDs. These nodes are emitted by the parser itself, so keeping `UNRS` was not a resolver boundary.
+- Added semantic assertions that parser-owned synthetic event targets are resolved for Go, TypeScript, C#, and Rust.
+- Migrated Java and TypeScript annotation/decorator edges to emit parser-owned synthetic annotation nodes through the shared langutils emitter instead of unresolved type placeholders.
+- Corrected TypeScript, Kotlin, and Rust function-shape type endpoints so `typed_as` / `returns` point to `KindType` instead of `KindFunction`; this changes endpoint semantics only and does not force cross-file binding.
+- Kept cross-file imports, method dispatch, framework callbacks, and dynamic receiver calls unresolved; no name-only binding was added.
+- Refreshed `TOFIXLIST.md` after running `testdata-parser`: `UNRS To` is now 333, `UNRS From` remains 53, and unresolved `annotated` endpoints are 0.
+- Verification: `go test ./... -count=1`, `go test ./testdata-parser -count=1 -timeout 15m`, `go test ./testdata-forest -count=1 -timeout 15m`, and `python ./script/analyze_unrs.py` passed.
+
+## 2026-07-20 TypeScript captures item audit
+
+- Audited the remaining TypeScript `captures item` endpoints in `tsfulldemo.ts`; they came from single-parameter arrow callbacks such as `item => item.trim()`, where `item` is closure-local and must not be emitted as `EdgeCaptures`.
+- Updated TypeScript closure local collection to handle both `parameters` and singular `parameter` arrow-function fields, including required/optional/rest parameters and binding patterns.
+- Added a hardcoded TypeScript regression test proving `item` is not captured while a real outer variable such as `suffix` still emits a capture edge.
+- This is single-file scope hygiene only; it does not resolve cross-file symbols, dynamic dispatch, or framework callback targets.
+- Verification: `go test ./languages/typescript -count=1`, `go test ./testdata-parser -count=1 -timeout 15m`, `go test ./testdata-forest -count=1 -timeout 15m`, `python ./script/analyze_unrs.py`, `go test ./... -count=1`, and `git diff --check` passed. Current generated baseline: nodes=1180, edges=2268, `UNRS To`=330, `UNRS From`=53, unresolved `captures` endpoints=0.

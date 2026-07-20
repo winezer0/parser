@@ -112,6 +112,9 @@ func findTSSyntheticEdgeTo(edges []*basetypes.Edge, kind basetypes.EdgeKind, to 
 
 func assertTSSyntheticScopedID(t *testing.T, id string) {
 	t.Helper()
+	if strings.HasPrefix(id, "UNRS::") {
+		t.Fatalf("synthetic ID must be resolved, got %q", id)
+	}
 	for _, marker := range []string{
 		"[RepoPrefix:repo-ts]",
 		"[WorkspaceID:ws-ts]",

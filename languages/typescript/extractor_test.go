@@ -1,6 +1,7 @@
 package typescript
 
 import (
+	"strings"
 	"testing"
 
 	"github.com/winezer0/parser/basetypes"
@@ -37,6 +38,8 @@ func TestExtractFunction(t *testing.T) {
 	if funcNode.Meta[basetypes.MetaReturnType] != "number" {
 		t.Fatalf("expected return_type number, got %#v", funcNode.Meta[basetypes.MetaReturnType])
 	}
+	assertTSTypeShapeTargetKind(t, result.Edges, funcNode.ID, basetypes.EdgeReturns, "number")
+	assertTSTypeShapeTargetKind(t, result.Edges, "", basetypes.EdgeTypedAs, "number")
 }
 
 func TestExtractImportAlias(t *testing.T) {
@@ -152,10 +155,12 @@ func TestExtractArrowFunctionShape(t *testing.T) {
 		t.Fatal(err)
 	}
 
+	var funcID string
 	for _, n := range result.Nodes {
 		if n.Kind != basetypes.KindFunction || n.Name != "add" {
 			continue
 		}
+		funcID = n.ID
 		params, _ := n.Meta[basetypes.MetaParams].([]string)
 		if len(params) != 2 || params[0] != "left" || params[1] != "right" {
 			t.Fatalf("expected params [left right], got %#v", n.Meta[basetypes.MetaParams])
@@ -163,10 +168,31 @@ func TestExtractArrowFunctionShape(t *testing.T) {
 		if n.Meta[basetypes.MetaReturnType] != "number" {
 			t.Fatalf("expected return_type number, got %#v", n.Meta[basetypes.MetaReturnType])
 		}
-		return
+		break
 	}
 
-	t.Fatal("expected arrow function node 'add' not found")
+	if funcID == "" {
+		t.Fatal("expected arrow function node 'add' not found")
+	}
+}
+
+func assertTSTypeShapeTargetKind(t *testing.T, edges []*basetypes.Edge, from string, kind basetypes.EdgeKind, name string) {
+	t.Helper()
+	for _, edge := range edges {
+		if edge == nil || edge.Kind != kind {
+			continue
+		}
+		if from != "" && edge.From != from {
+			continue
+		}
+		if strings.Contains(edge.To, "::[type]::["+name+"]") {
+			return
+		}
+		if strings.Contains(edge.To, "::[function]::["+name+"]") {
+			t.Fatalf("%s target %q must use KindType, not KindFunction", kind, edge.To)
+		}
+	}
+	t.Fatalf("expected %s target type %q", kind, name)
 }
 
 func TestExtractStaticMembers(t *testing.T) {

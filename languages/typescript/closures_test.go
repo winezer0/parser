@@ -148,3 +148,32 @@ function main() {
 		t.Error("expected at least 1 EdgeCalls")
 	}
 }
+
+func TestTSClosureSingleArrowParamIsLocalNotCapture(t *testing.T) {
+	src := []byte(`function process(items: string[], suffix: string): string[] {
+    return items.map(item => item.trim() + suffix);
+}
+`)
+	extractor := NewTypeScriptExtractor()
+	result, err := extractor.Extract("test.ts", src, nil)
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	var hasSuffixCapture bool
+	for _, edge := range result.Edges {
+		if edge.Kind != basetypes.EdgeCaptures {
+			continue
+		}
+		name, _ := edge.Meta[basetypes.MetaName].(string)
+		if name == "item" {
+			t.Fatalf("arrow parameter item must not be captured: %#v", edge)
+		}
+		if name == "suffix" {
+			hasSuffixCapture = true
+		}
+	}
+	if !hasSuffixCapture {
+		t.Fatal("expected outer suffix to be captured")
+	}
+}

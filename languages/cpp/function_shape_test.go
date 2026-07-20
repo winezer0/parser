@@ -65,3 +65,39 @@ std::string User::greet(int id, bool active) {
 	}
 	t.Fatal("expected method node greet not found")
 }
+
+func TestExtractFunctionShapeUsesTypeEndpoints(t *testing.T) {
+	src := []byte(`class AppConfig {};
+
+AppConfig make_config(const AppConfig& cfg) {
+    return cfg;
+}
+`)
+	extractor := NewCppExtractor()
+	result, err := extractor.Extract("test.cpp", src, nil)
+	if err != nil {
+		t.Fatal(err)
+	}
+	var typedAsOK, returnsOK bool
+	for _, edge := range result.Edges {
+		if edge.Kind != basetypes.EdgeTypedAs && edge.Kind != basetypes.EdgeReturns {
+			continue
+		}
+		to := basetypes.ParseToNode(edge.To)
+		if to.Name != "AppConfig" {
+			continue
+		}
+		if to.NodeKind != basetypes.KindType {
+			t.Fatalf("expected AppConfig endpoint kind type, got %s in edge %#v", to.NodeKind, edge)
+		}
+		if edge.Kind == basetypes.EdgeTypedAs {
+			typedAsOK = true
+		}
+		if edge.Kind == basetypes.EdgeReturns {
+			returnsOK = true
+		}
+	}
+	if !typedAsOK || !returnsOK {
+		t.Fatalf("expected typed_as and returns AppConfig type endpoints, got typed_as=%v returns=%v", typedAsOK, returnsOK)
+	}
+}

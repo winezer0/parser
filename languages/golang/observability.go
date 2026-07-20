@@ -83,7 +83,7 @@ func (h *GoHandler) emitGoObservabilityEvents(events []goObservabilityEvent, cal
 // goEventNodeID 返回事件节点的规范 ID
 func goEventNodeID(name string, pc *basetypes.ParserContext) string {
 	return basetypes.ToNodeIDWithContext(
-		basetypes.ToNode{NodeKind: basetypes.KindEvent, Name: name, Language: "log", IsResolved: false},
+		basetypes.ToNode{NodeKind: basetypes.KindEvent, Name: name, Language: "log", IsResolved: true},
 		pc,
 	)
 }

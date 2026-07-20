@@ -1,6 +1,7 @@
 package java
 
 import (
+	"strings"
 	"testing"
 
 	"github.com/winezer0/parser/basetypes"
@@ -177,12 +178,27 @@ class Controller {
 	for _, e := range result.Edges {
 		if e.Kind == basetypes.EdgeAnnotated {
 			hasAnnotated = true
+			if strings.HasPrefix(e.To, "UNRS::") {
+				t.Fatalf("expected resolved annotation target, got %q", e.To)
+			}
+			if !javaTestHasNodeID(result.Nodes, e.To) {
+				t.Fatalf("expected annotation node for target %q", e.To)
+			}
 			break
 		}
 	}
 	if !hasAnnotated {
 		t.Error("expected annotated edge for @GetMapping")
 	}
+}
+
+func javaTestHasNodeID(nodes []*basetypes.Node, id string) bool {
+	for _, node := range nodes {
+		if node != nil && node.ID == id {
+			return true
+		}
+	}
+	return false
 }
 
 // TestJavaDefinesEdge 测试 defines 边

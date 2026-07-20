@@ -98,7 +98,7 @@ func assertRustFuncCallE2E(t *testing.T, result *basetypes.ExtractionResult) {
 	e2eRequireMeta(t, host.Meta, basetypes.MetaFieldType, "String")
 	e2eRequireEdgeToName(t, result, basetypes.EdgeReads, "", basetypes.KindField, "host")
 	e2eRequireEdgeToName(t, result, basetypes.EdgeWrites, "", basetypes.KindField, "port")
-	e2eRequireResolverEdgeTo(t, result, basetypes.EdgeReturns, basetypes.KindFunction, "Self")
+	e2eRequireResolverEdgeTo(t, result, basetypes.EdgeReturns, basetypes.KindType, "Self")
 }
 
 func assertRustMainE2E(t *testing.T, result *basetypes.ExtractionResult) {

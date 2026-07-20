@@ -16,6 +16,6 @@ func (h *JavaHandler) emitFlatMethod(m prequery.QueryResult, em *basetypes.NodeE
 	em.Result.AddEdge(em.Edge(basetypes.EdgeSpec{From: em.FileID, To: basetypes.ToNode{ID: nodeAuto14.ID, IsResolved: true}, Kind: basetypes.EdgeDefines, Line: startLine1}))
 	id := nodeAuto14.ID
 	// 发射注解边、函数形状
-	h.emitJavaAnnotationEdges(javaCollectAnnotations(def.Node, src), id, em.FilePath, em.Result, annotationSeen)
+	h.emitJavaAnnotationEdges(javaCollectAnnotations(def.Node, src), id, em, annotationSeen)
 	h.emitJavaFunctionShape(id, def.Node, src, em, startLine1)
 }

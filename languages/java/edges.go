@@ -4,6 +4,7 @@ import (
 	"strings"
 
 	"github.com/winezer0/parser/basetypes"
+	"github.com/winezer0/parser/languages/langutils"
 	sitter "github.com/winezer0/parser/tsitter"
 )
 
@@ -55,18 +56,14 @@ func javaCollectAnnotations(decl *sitter.Node, src []byte) []javaAnnotation {
 }
 
 // emitJavaAnnotationEdges 发射注解边
-func (h *JavaHandler) emitJavaAnnotationEdges(annotations []javaAnnotation, ownerID, filePath string, result *basetypes.ExtractionResult, seen map[string]bool) {
+func (h *JavaHandler) emitJavaAnnotationEdges(annotations []javaAnnotation, ownerID string, em *basetypes.NodeEmitter, seen map[string]bool) {
 	for _, ann := range annotations {
 		edgeID := ownerID + "::ann::" + ann.name
 		if seen[edgeID] {
 			continue
 		}
 		seen[edgeID] = true
-		// 注解边（使用 ToNode）
-		toNode := basetypes.ToNode{NodeKind: basetypes.KindType, Name: ann.name, Language: basetypes.LanguageJava, IsResolved: false}
-		edge := basetypes.MakeEdge(ownerID, toNode, basetypes.EdgeAnnotated, filePath, ann.line)
-		edge.Source = basetypes.SourceUnknown
-		result.AddEdge(edge)
+		langutils.EmitAnnotationEdge(ownerID, basetypes.LanguageJava, ann.name, ann.args, ann.line, em, seen)
 	}
 }
 
