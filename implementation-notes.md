@@ -683,3 +683,12 @@ Go 参数节点原先使用函数声明行号创建，并未写入参数 identif
 - Added File node helper tests covering context fields, context metadata, ID scope, and default StartLine.
 - Go function return type emission now preserves std-qualified return types when the qualifier is an imported standard-library package. This resolves `time.Time` to a parser-owned std `KindType` while leaving non-stdlib/workspace qualified types unresolved.
 - Verification: `go test ./basetypes ./pipeline ./forest ./direct/mybatis -count=1`, `go test ./languages/golang ./languages/langutils ./testdata-parser ./testdata-forest -count=1 -timeout 15m`, `python ./script/analyze_unrs.py`, `go test ./... -count=1`, and `git diff --check` passed. Current generated baseline: nodes=1183, edges=2268, `UNRS To`=322, `UNRS From`=53, resolver-marked edges=373.
+
+
+## 2026-07-20 TypeScript NestJS context-aware emit convergence
+
+- Migrated NestJS DI and dispatch emission to carry `NodeEmitter` through the local helper chain instead of passing only `filePath` and `ExtractionResult`.
+- Replaced direct `basetypes.MakeEdge`/raw `AddNode` event emission with `em.Edge`, `em.PrepareEdge`, and `em.PrepareNode` so unresolved targets, synthetic DI event nodes, and edge metadata receive ParserContext fields; DI event targets are resolved parser-owned `KindEvent` nodes.
+- Added a hardcoded TypeScript regression test covering `EdgeConsumes`, `EdgeProvides`, `EdgeCalls`, and `EdgeEmits` context propagation for NestJS DI/dynamic-module dispatch facts.
+- This remains single-file parser fact emission only; provider/consumer matching and DI contract resolution stay outside parser.
+- Verification: `go test ./languages/typescript -count=1`, `go test ./testdata-parser ./testdata-forest -count=1 -timeout 15m`, `go test ./... -count=1`, `python ./script/analyze_unrs.py`, and `git diff --check` passed. Current generated baseline is unchanged: nodes=1183, edges=2268, `UNRS To`=322, `UNRS From`=53.

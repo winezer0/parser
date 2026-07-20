@@ -28,7 +28,6 @@ var nestDispatchDecorators = map[string]string{
 // walkClassMembers 遍历类成员并检测 NestJS DI
 func (h *TSHandler) walkClassMembers(classNode *sitter.Node, src []byte, classID string, em *basetypes.NodeEmitter, tenv typeEnv) {
 	filePath := em.FilePath
-	result := em.Result
 	seenInject := make(map[string]struct{})
 	className := ""
 	if nameNode := classNode.ChildByFieldName("name"); nameNode != nil {
@@ -61,7 +60,7 @@ func (h *TSHandler) walkClassMembers(classNode *sitter.Node, src []byte, classID
 				ArgCount:   ac,
 				IsResolved: true,
 			}, em.Context)
-			h.emitDispatchFromDecorator(n, src, methodID, filePath, result)
+			h.emitDispatchFromDecorator(n, src, methodID, em)
 		case "method_definition":
 			nameNode := n.ChildByFieldName("name")
 			if nameNode == nil {
@@ -69,7 +68,7 @@ func (h *TSHandler) walkClassMembers(classNode *sitter.Node, src []byte, classID
 			}
 			methodName := nameNode.Content(src)
 			if methodName == "constructor" {
-				h.dispatchConstructorMembers(n, src, classID, filePath, result, tenv, seenInject)
+				h.dispatchConstructorMembers(n, src, classID, em, tenv, seenInject)
 				return
 			}
 			// NestJS DynamicModule 工厂方法检测
@@ -87,15 +86,15 @@ func (h *TSHandler) walkClassMembers(classNode *sitter.Node, src []byte, classID
 			if cfg == nil {
 				return
 			}
-			h.emitProvidersFromObject(cfg, src, classID, filePath, result, methodName)
+			h.emitProvidersFromObject(cfg, src, classID, em, methodName)
 		case "public_field_definition":
-			h.dispatchClassField(n, src, classID, filePath, result, tenv, seenInject)
+			h.dispatchClassField(n, src, classID, em, tenv, seenInject)
 		}
 	})
 }
 
 // dispatchConstructorMembers 处理构造函数参数的 @Inject 装饰器
-func (h *TSHandler) dispatchConstructorMembers(method *sitter.Node, src []byte, classID string, filePath string, result *basetypes.ExtractionResult, tenv typeEnv, seenInject map[string]struct{}) {
+func (h *TSHandler) dispatchConstructorMembers(method *sitter.Node, src []byte, classID string, em *basetypes.NodeEmitter, tenv typeEnv, seenInject map[string]struct{}) {
 	params := method.ChildByFieldName("parameters")
 	if params == nil {
 		return
@@ -109,7 +108,7 @@ func (h *TSHandler) dispatchConstructorMembers(method *sitter.Node, src []byte, 
 		for j := 0; j < int(p.ChildCount()); j++ {
 			c := p.Child(j)
 			if c != nil && c.Type() == "decorator" {
-				h.emitInjectFromDecorator(c, src, classID, filePath, result, seenInject)
+				h.emitInjectFromDecorator(c, src, classID, em, seenInject)
 			}
 		}
 		// 参数属性简写 → tenv["this.<name>"]
@@ -132,11 +131,11 @@ func (h *TSHandler) dispatchConstructorMembers(method *sitter.Node, src []byte, 
 }
 
 // dispatchClassField 处理类字段的 @Inject 装饰器
-func (h *TSHandler) dispatchClassField(field *sitter.Node, src []byte, classID string, filePath string, result *basetypes.ExtractionResult, tenv typeEnv, seenInject map[string]struct{}) {
+func (h *TSHandler) dispatchClassField(field *sitter.Node, src []byte, classID string, em *basetypes.NodeEmitter, tenv typeEnv, seenInject map[string]struct{}) {
 	for i := 0; i < int(field.ChildCount()); i++ {
 		c := field.Child(i)
 		if c != nil && c.Type() == "decorator" {
-			h.emitInjectFromDecorator(c, src, classID, filePath, result, seenInject)
+			h.emitInjectFromDecorator(c, src, classID, em, seenInject)
 		}
 	}
 	name := classFieldName(field, src)
@@ -153,7 +152,7 @@ func (h *TSHandler) dispatchClassField(field *sitter.Node, src []byte, classID s
 }
 
 // emitInjectFromDecorator 发射 @Inject 消费者边
-func (h *TSHandler) emitInjectFromDecorator(dec *sitter.Node, src []byte, classID string, filePath string, result *basetypes.ExtractionResult, seenInject map[string]struct{}) {
+func (h *TSHandler) emitInjectFromDecorator(dec *sitter.Node, src []byte, classID string, em *basetypes.NodeEmitter, seenInject map[string]struct{}) {
 	tok := injectDecoratorArg(dec, src)
 	if tok == "" {
 		return
@@ -163,12 +162,12 @@ func (h *TSHandler) emitInjectFromDecorator(dec *sitter.Node, src []byte, classI
 	}
 	seenInject[tok] = struct{}{}
 	toNode := basetypes.ToNode{Name: tok, Language: basetypes.LanguageTypeScript, NodeKind: basetypes.KindType, IsResolved: false}
-	edge := basetypes.MakeEdge(classID, toNode, basetypes.EdgeConsumes, filePath, int(dec.StartPoint().Row)+1)
+	edge := em.Edge(basetypes.EdgeSpec{From: classID, To: toNode, Kind: basetypes.EdgeConsumes, Line: int(dec.StartPoint().Row) + 1})
 	edge.Via = basetypes.ViaInjectDecorator
 	edge.Meta = map[string]any{basetypes.MetaDIToken: tok}
-	result.AddEdge(edge)
+	em.Result.AddEdge(em.PrepareEdge(edge))
 	// 发射 DI 契约事件（Consumer）
-	h.emitDIContractEvent(tok, "consumer", classID, int(dec.StartPoint().Row)+1, filePath, result)
+	h.emitDIContractEvent(tok, "consumer", classID, int(dec.StartPoint().Row)+1, em)
 }
 
 // findReturnedConfigObject 查找返回的配置对象
@@ -190,7 +189,7 @@ func findReturnedConfigObject(body *sitter.Node) *sitter.Node {
 }
 
 // emitProvidersFromObject 从配置对象发射提供者边
-func (h *TSHandler) emitProvidersFromObject(config *sitter.Node, src []byte, classID string, filePath string, result *basetypes.ExtractionResult, originTag string) {
+func (h *TSHandler) emitProvidersFromObject(config *sitter.Node, src []byte, classID string, em *basetypes.NodeEmitter, originTag string) {
 	providersNode := objectFieldValue(config, src, "providers")
 	if providersNode == nil || providersNode.Type() != "array" {
 		return
@@ -206,10 +205,10 @@ func (h *TSHandler) emitProvidersFromObject(config *sitter.Node, src []byte, cla
 		}
 		if concrete := objectFieldIdentifier(entry, src, "useClass"); concrete != "" {
 			toNode := basetypes.ToNode{Name: concrete, Language: basetypes.LanguageTypeScript, NodeKind: basetypes.KindType, IsResolved: false}
-			edge := basetypes.MakeEdge(classID, toNode, basetypes.EdgeProvides, filePath, int(entry.StartPoint().Row)+1)
+			edge := em.Edge(basetypes.EdgeSpec{From: classID, To: toNode, Kind: basetypes.EdgeProvides, Line: int(entry.StartPoint().Row) + 1})
 			edge.Meta = map[string]any{basetypes.MetaProvidesFor: abstract, basetypes.MetaBinding: "useClass"}
-			result.AddEdge(edge)
-			h.emitDIContractEvent(abstract, "provider", classID, int(entry.StartPoint().Row)+1, filePath, result)
+			em.Result.AddEdge(em.PrepareEdge(edge))
+			h.emitDIContractEvent(abstract, "provider", classID, int(entry.StartPoint().Row)+1, em)
 			continue
 		}
 		for _, variant := range []string{"useValue", "useFactory", "useExisting"} {
@@ -217,17 +216,17 @@ func (h *TSHandler) emitProvidersFromObject(config *sitter.Node, src []byte, cla
 				continue
 			}
 			toNode := basetypes.ToNode{Name: abstract, Language: basetypes.LanguageTypeScript, NodeKind: basetypes.KindType, IsResolved: false}
-			edge := basetypes.MakeEdge(classID, toNode, basetypes.EdgeProvides, filePath, int(entry.StartPoint().Row)+1)
+			edge := em.Edge(basetypes.EdgeSpec{From: classID, To: toNode, Kind: basetypes.EdgeProvides, Line: int(entry.StartPoint().Row) + 1})
 			edge.Meta = map[string]any{basetypes.MetaDIToken: abstract, basetypes.MetaBinding: variant}
-			result.AddEdge(edge)
-			h.emitDIContractEvent(abstract, "provider", classID, int(entry.StartPoint().Row)+1, filePath, result)
+			em.Result.AddEdge(em.PrepareEdge(edge))
+			h.emitDIContractEvent(abstract, "provider", classID, int(entry.StartPoint().Row)+1, em)
 			break
 		}
 	}
 }
 
 // emitDispatchFromDecorator 发射调度装饰器边
-func (h *TSHandler) emitDispatchFromDecorator(dec *sitter.Node, src []byte, methodID string, filePath string, result *basetypes.ExtractionResult) {
+func (h *TSHandler) emitDispatchFromDecorator(dec *sitter.Node, src []byte, methodID string, em *basetypes.NodeEmitter) {
 	callNode := nestDecoratorCall(dec)
 	if callNode == nil {
 		return
@@ -254,9 +253,9 @@ func (h *TSHandler) emitDispatchFromDecorator(dec *sitter.Node, src []byte, meth
 		argClass := arg.Content(src)
 		toNode := basetypes.ToNode{TypeName: "*", Method: entryMethod, Language: basetypes.LanguageTypeScript, NodeKind: basetypes.KindMethod, IsResolved: false}
 		toNode.ArgCount = argCount
-		edge := basetypes.MakeEdge(methodID, toNode, basetypes.EdgeCalls, filePath, int(dec.StartPoint().Row)+1)
+		edge := em.Edge(basetypes.EdgeSpec{From: methodID, To: toNode, Kind: basetypes.EdgeCalls, Line: int(dec.StartPoint().Row) + 1})
 		edge.Meta = map[string]any{basetypes.MetaReceiverType: argClass, basetypes.MetaDispatchDecorator: decoratorName}
-		result.AddEdge(edge)
+		em.Result.AddEdge(em.PrepareEdge(edge))
 	}
 }
 
@@ -276,15 +275,21 @@ func nestDispatchArgCount(decoratorName string) *int {
 }
 
 // emitDIContractEvent 发射 DI 契约事件节点（供 parser_bridge 生成 ContractDI）
-func (h *TSHandler) emitDIContractEvent(token, role, classID string, line int, filePath string, result *basetypes.ExtractionResult) {
+func (h *TSHandler) emitDIContractEvent(token, role, classID string, line int, em *basetypes.NodeEmitter) {
 	contractID := basetypes.BuildContractID("di", role, token)
-	eventID := basetypes.ToNodeIDWithContext(basetypes.ToNode{
-		NodeKind: basetypes.KindEvent, Name: token,
-		PkgName: "di", Language: basetypes.LanguageTypeScript, IsResolved: false,
-	}, nil)
-	result.AddNode(&basetypes.Node{
+	eventTo := basetypes.ToNode{
+		FilePath:   em.FilePath,
+		NodeKind:   basetypes.KindEvent,
+		Name:       token,
+		StartLine:  line,
+		PkgName:    "di",
+		Language:   basetypes.LanguageTypeScript,
+		IsResolved: true,
+	}
+	eventID := basetypes.ToNodeIDWithContext(eventTo, em.Context)
+	em.Result.AddNode(em.PrepareNode(&basetypes.Node{
 		ID: eventID, Kind: basetypes.KindEvent, Name: token,
-		FilePath: filePath, Language: basetypes.LanguageTypeScript,
+		FilePath: em.FilePath, Language: basetypes.LanguageTypeScript,
 		StartLine: line, EndLine: line,
 		Meta: map[string]any{
 			basetypes.MetaEventKind:  "di",
@@ -293,9 +298,7 @@ func (h *TSHandler) emitDIContractEvent(token, role, classID string, line int, f
 			basetypes.MetaFramework:  "nestjs",
 			basetypes.MetaContractID: contractID,
 		},
-	})
-	result.AddEdge(&basetypes.Edge{
-		From: classID, To: eventID, Kind: basetypes.EdgeEmits,
-		SourceFile: filePath, Line: line, Origin: basetypes.OriginASTInferred,
-	})
+	}))
+	edge := em.Edge(basetypes.EdgeSpec{From: classID, To: eventTo, Kind: basetypes.EdgeEmits, Line: line})
+	em.Result.AddEdge(em.PrepareEdge(edge))
 }

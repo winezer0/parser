@@ -260,3 +260,88 @@ func TestNestJS_NoDispatchForNonNestDecorator(t *testing.T) {
 		t.Fatalf("expected CustomDecorator annotation target, got %q", annotated.To)
 	}
 }
+
+func TestNestJS_ContextAwareDIAndDispatchEdges(t *testing.T) {
+	src := []byte(`import { Controller, Inject, Injectable, UseGuards } from "@nestjs/common";
+
+@Injectable()
+class CatsService {}
+
+class AuthGuard {
+  canActivate(context: unknown) { return true; }
+}
+
+@Controller("cats")
+class CatsController {
+  @Inject("CAT_SERVICE")
+  private readonly svc: CatsService;
+
+  @UseGuards(AuthGuard)
+  findAll() {}
+}
+
+class CatsModule {
+  static forRoot() {
+    return { providers: [{ provide: "CAT_SERVICE", useClass: CatsService }] };
+  }
+}
+`)
+	pc := &basetypes.ParserContext{
+		Workspace: &basetypes.WorkspaceContext{
+			Root:        "/workspace",
+			RepoPrefix:  "repo-a",
+			WorkspaceID: "ws-a",
+			ProjectID:   "proj-a",
+		},
+		Module: &basetypes.ModuleContext{
+			Root:       "/workspace/app",
+			Language:   basetypes.LanguageTypeScript,
+			ModuleName: "app",
+		},
+	}
+	extractor := NewTypeScriptExtractor()
+	result, err := extractor.Extract("src/cats.ts", src, pc)
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	assertContextEdge := func(kind basetypes.EdgeKind, name string) *basetypes.Edge {
+		t.Helper()
+		for _, edge := range result.Edges {
+			if edge.Kind != kind || !strings.Contains(edge.To, name) {
+				continue
+			}
+			if !strings.Contains(edge.To, "[RepoPrefix:repo-a]") {
+				t.Fatalf("expected context-aware To for %s, got %s", kind, edge.To)
+			}
+			if edge.Meta[basetypes.MetaRepoPrefix] != "repo-a" {
+				t.Fatalf("expected edge meta repo-a for %s, got %#v", kind, edge.Meta)
+			}
+			return edge
+		}
+		t.Fatalf("expected %s edge containing %s", kind, name)
+		return nil
+	}
+
+	assertContextEdge(basetypes.EdgeConsumes, "CAT_SERVICE")
+	assertContextEdge(basetypes.EdgeProvides, "CatsService")
+	assertContextEdge(basetypes.EdgeCalls, "canActivate")
+	emits := assertContextEdge(basetypes.EdgeEmits, "CAT_SERVICE")
+	if strings.HasPrefix(emits.To, basetypes.UnresolvedNodePrefix) {
+		t.Fatalf("expected resolved DI event target, got %s", emits.To)
+	}
+
+	for _, node := range result.Nodes {
+		if node.Kind != basetypes.KindEvent || node.Name != "CAT_SERVICE" {
+			continue
+		}
+		if node.RepoPrefix != "repo-a" || node.WorkspaceID != "ws-a" || node.ProjectID != "proj-a" {
+			t.Fatalf("expected context-aware DI event node, got %#v", node)
+		}
+		if node.Meta[basetypes.MetaModuleName] != "app" {
+			t.Fatalf("expected module meta on DI event node, got %#v", node.Meta)
+		}
+		return
+	}
+	t.Fatal("expected DI event node")
+}

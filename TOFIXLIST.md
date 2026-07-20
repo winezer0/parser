@@ -2,7 +2,7 @@
 
 > Updated: 2026-07-20
 > Source: `go test ./... -count=1`, `go test ./testdata-parser -count=1 -timeout 15m`, `go test ./testdata-forest -count=1 -timeout 15m`, `python ./script/analyze_unrs.py`, structural scans, and targeted semantic assertions under `parser/`.
-> Latest verification: `go test ./basetypes ./pipeline ./forest ./direct/mybatis -count=1`, `go test ./languages/golang ./languages/langutils -count=1`, `go test ./... -count=1`, `go test ./testdata-parser -count=1 -timeout 15m`, `go test ./testdata-forest -count=1 -timeout 15m`, and `python ./script/analyze_unrs.py` passed.
+> Latest verification: `go test ./languages/typescript -count=1`, `go test ./testdata-parser ./testdata-forest -count=1 -timeout 15m`, `go test ./... -count=1`, `python ./script/analyze_unrs.py`, structural scans, and `git diff --check` passed.
 
 ## Current baseline
 
@@ -208,6 +208,7 @@ Scan note:
 - Use Go AST positions for function length. Brace-count scans are not reliable because strings such as `"{"` can create false positives.
 - Remaining raw `NODE::`/`UNRS::` mentions outside `basetypes` are comments only, not ID construction.
 - `langmeta/builtin.MakeToNodeID` remains a context-free compatibility API and is not a parser/languages emit path.
+- TypeScript NestJS DI/dispatch emit helpers now pass `NodeEmitter` through local helper calls; `EdgeConsumes`, `EdgeProvides`, `EdgeCalls`, `EdgeEmits`, and synthetic DI event nodes are context-aware resolved parser-owned events.
 - Removed false positives from the structural backlog: `typescript/edges.go: emitTSInterfaceHeritage`, `php/imports.go: phpUseImportType`, `java/react_native.go: extractJavaRNModuleNames`, `kotlin/helpers.go: kotlinObjectName`, and `c_lang/helpers.go: extractCSignature`.
 - `emitTSInterfaceHeritage` was still split as a small semantic cleanup because it owns TypeScript interface heritage behavior.
 - `languages/golang/query_walk.go: emitGoSelectorCall` has been split into selector match extraction, deferred-call construction, Temporal enrichment, and framework-event append helpers.
