@@ -187,7 +187,7 @@ func OriginTierByEdge(kind EdgeKind, confidence float64, semanticSource string) 
 		// 每个都由一个提取器实现，该提取器已经证明了相关性
 		//（通过合约管道从处理器到路由，通过ORM检测器从模型到表，通过JSX遍历从父节点到子节点），
 		// 因此它们在ast_resolved上运行。
-		EdgeHandlesRoute, EdgeProducesTopic, EdgeConsumesTopic,
+		EdgeFrameworkEntry, EdgeHandlesRoute, EdgeProducesTopic, EdgeConsumesTopic,
 		EdgeModelsTable, EdgeRendersChild,
 
 		// 数据流关系：变量流向、参数、返回值链路

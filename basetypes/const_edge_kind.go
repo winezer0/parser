@@ -108,6 +108,11 @@ const (
 	// 该方式基于经验规则识别，存在少量误判，以此换取不依赖外部组件的轻量化解析能力。
 	EdgeTests EdgeKind = "tests"
 
+	// EdgeFrameworkEntry ：框架运行时触发代码入口点的关联边。
+	// 方向：合成运行时节点 → 被框架调用的文件、函数、方法或类型节点。
+	// 该边用于代码审计和可达性分析，避免仅由框架隐式调用的入口点被误判为无引用代码。
+	EdgeFrameworkEntry EdgeKind = "framework_entry"
+
 	// EdgeReads / EdgeWrites：细分变量、字段的读写引用关系，替代笼统的引用关联。
 	// 赋值、自增、复合赋值等左侧操作生成 EdgeWrites；
 	// 其余标识符读取操作生成 EdgeReads。
