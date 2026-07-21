@@ -154,7 +154,6 @@ func promoteImportNodeSource(node *Node) {
 		node.Source = NormalizeImportSource(source)
 	}
 	delete(node.Meta, MetaSource)
-	delete(node.Meta, MetaIsExternal)
 }
 
 // clearImportEdgeSourceMeta 清除 import 边的来源镜像元数据。
@@ -163,7 +162,6 @@ func clearImportEdgeSourceMeta(edge *Edge) {
 		return
 	}
 	delete(edge.Meta, MetaSource)
-	delete(edge.Meta, MetaIsExternal)
 }
 
 // DupeKey 生成文件级去重键（filePath::name）

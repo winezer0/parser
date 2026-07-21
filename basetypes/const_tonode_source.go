@@ -67,6 +67,5 @@ func ApplyImportSourceMeta(meta map[string]any, source string) map[string]any {
 		meta = map[string]any{}
 	}
 	meta[MetaSource] = NormalizeImportSource(source)
-	delete(meta, MetaIsExternal)
 	return meta
 }

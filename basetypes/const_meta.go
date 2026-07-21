@@ -125,7 +125,6 @@ const (
 	// 跨语言通用布尔标记
 	MetaIsClosure     = "is_closure"     // 标记闭包/匿名函数节点
 	MetaIsConstructor = "is_constructor" // 标记构造函数
-	MetaIsExternal    = "is_external"    // 标记外部符号（跨文件/跨包引用）
 	MetaIsReexport    = "is_reexport"    // 标记重导出（barrel 文件导出）
 	MetaIsEvent       = "is_event"       // 标记事件（C# event/委托）
 	MetaIsIndexer     = "is_indexer"     // 标记索引器（C# indexer）
