@@ -13,9 +13,7 @@ func NormalizeEdge(edge *Edge) {
 	}
 	if edge.Kind == EdgeImports {
 		edge.Source = NormalizeImportSource(edge.Source)
-		if edge.Meta != nil {
-			edge.Meta = ApplyImportSourceMeta(edge.Meta, edge.Source)
-		}
+		clearImportEdgeSourceMeta(edge)
 	}
 	if edge.Origin == "" {
 		edge.Origin = OriginTierByEdge(edge.Kind, edge.Confidence, "")

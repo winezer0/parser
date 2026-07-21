@@ -79,6 +79,7 @@ func (m *parserOwnedNodeMaterializer) addStdSymbolNode(id string, sym knownStdSy
 		Language: sym.Lang,
 		PkgName:  sym.Pkg,
 		TypeName: sym.TypeName,
+		Source:   basetypes.SourceStd,
 		Meta: map[string]any{
 			basetypes.MetaSource:        basetypes.SourceStd,
 			basetypes.MetaResolverScope: basetypes.ResolverScopeBuiltin,

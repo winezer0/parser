@@ -15,6 +15,8 @@ type Node struct {
 	EndCol    int      `json:"end_col,omitempty"`
 	Language  string   `json:"language"`
 	Ecosys    string   `json:"ecosys,omitempty"` // 框架/生态标识（如 express, nestjs, gin, pubsub）
+	// Source 节点来源分类，external 判断必须通过 IsExternalSource 使用该字段。
+	Source string `json:"source,omitempty"`
 
 	// ArgCount 记录可调用定义节点的形参数量。
 	// 使用 *int（指针）而非 int 的原因：

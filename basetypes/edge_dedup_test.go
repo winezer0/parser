@@ -62,4 +62,10 @@ func TestAddEdge_MergesDuplicateOrigin(t *testing.T) {
 	if result.Edges[0].Origin != OriginASTResolved {
 		t.Fatalf("origin = %q, want %q", result.Edges[0].Origin, OriginASTResolved)
 	}
+	if _, ok := result.Edges[0].Meta[MetaSource]; ok {
+		t.Fatal("import edge must not mirror Source in MetaSource")
+	}
+	if _, ok := result.Edges[0].Meta[MetaIsExternal]; ok {
+		t.Fatal("import edge must not persist derived MetaIsExternal")
+	}
 }

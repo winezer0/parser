@@ -310,12 +310,15 @@ func assertImportSourceSemantics(t *testing.T, result *basetypes.ExtractionResul
 		if node == nil || node.Kind != basetypes.KindImport || node.Meta == nil {
 			continue
 		}
-		source, _ := node.Meta[basetypes.MetaSource].(string)
+		source := node.Source
 		if source == "" {
-			t.Fatalf("%s: import node %q missing meta source", file, node.Name)
+			t.Fatalf("%s: import node %q missing structured source", file, node.Name)
 		}
 		if basetypes.NormalizeImportSource(source) != source {
-			t.Fatalf("%s: import node %q has invalid meta source %q", file, node.Name, source)
+			t.Fatalf("%s: import node %q has invalid structured source %q", file, node.Name, source)
+		}
+		if _, ok := node.Meta[basetypes.MetaSource]; ok {
+			t.Fatalf("%s: import node %q must not mirror source in meta", file, node.Name)
 		}
 	}
 }

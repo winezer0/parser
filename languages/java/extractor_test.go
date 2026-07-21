@@ -290,6 +290,7 @@ public class CmdController {
         return cmd;
     }
 }
+
 `)
 	extractor := NewJavaExtractor()
 	result, err := extractor.Extract("test.java", src, nil)
@@ -325,6 +326,35 @@ public class CmdController {
 		}
 	}
 	t.Fatalf("expected handles_route edge from %s to %s", methodID, eventID)
+}
+
+// TestExtractSpringRoutePathForms 验证 Spring 路由注解的位置和命名路径。
+func TestExtractSpringRoutePathForms(t *testing.T) {
+	tests := []struct {
+		name       string
+		annotation string
+		wantPath   string
+	}{
+		{name: "positional", annotation: `@GetMapping("/exec")`, wantPath: "/exec"},
+		{name: "named value", annotation: `@GetMapping(value = "/users")`, wantPath: "/users"},
+		{name: "named path", annotation: `@GetMapping(path = "/health")`, wantPath: "/health"},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			src := []byte("import org.springframework.web.bind.annotation.GetMapping;\n" +
+				"class Controller {\n" + tt.annotation + "\nString handle() { return \"ok\"; }\n}\n")
+			result, err := NewJavaExtractor().Extract("test.java", src, nil)
+			if err != nil {
+				t.Fatal(err)
+			}
+			if got := findJavaTestNodeID(result, basetypes.KindEvent, tt.wantPath); got == "" {
+				t.Fatalf("expected route event %q", tt.wantPath)
+			}
+			if tt.wantPath != "/" && findJavaTestNodeID(result, basetypes.KindEvent, "/") != "" {
+				t.Fatal("unexpected fallback route event '/' present")
+			}
+		})
+	}
 }
 
 func findJavaTestNodeID(result *basetypes.ExtractionResult, kind basetypes.NodeKind, name string) string {

@@ -31,6 +31,7 @@ func (m *parserOwnedNodeMaterializer) addBuiltinTypeNode(id, name, lang string) 
 		Name:     name,
 		Language: lang,
 		PkgName:  basetypes.SourceStd,
+		Source:   basetypes.SourceStd,
 		Meta: map[string]any{
 			basetypes.MetaSource:        basetypes.SourceStd,
 			basetypes.MetaResolverScope: basetypes.ResolverScopeBuiltin,
@@ -65,6 +66,7 @@ func (m *parserOwnedNodeMaterializer) addBuiltinFunctionNode(id, name, lang stri
 		Name:     name,
 		Language: lang,
 		PkgName:  basetypes.SourceStd,
+		Source:   basetypes.SourceStd,
 		Meta: map[string]any{
 			basetypes.MetaSource:        basetypes.SourceStd,
 			basetypes.MetaResolverScope: basetypes.ResolverScopeBuiltin,

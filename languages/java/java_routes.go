@@ -30,7 +30,19 @@ var jaxrsRouteMethods = map[string]string{
 }
 
 // springRouteRe 匹配 @XxxMapping(value="/path", ...) 中的路径
-var springPathRe = regexp.MustCompile(`(?:value|path)\s*=\s*"([^"]+)"`)
+var springNamedPathRe = regexp.MustCompile(`(?:value|path)\s*=\s*"([^"]+)"`)
+var springPositionalPathRe = regexp.MustCompile(`@\w+\s*\(\s*"([^"]+)"`)
+
+// springAnnotationPath 读取 Spring 路由注解的命名或位置路径。
+func springAnnotationPath(text string) (string, bool) {
+	for _, pattern := range []*regexp.Regexp{springNamedPathRe, springPositionalPathRe} {
+		match := pattern.FindStringSubmatch(text)
+		if len(match) > 1 {
+			return strings.TrimSpace(match[1]), true
+		}
+	}
+	return "", false
+}
 
 // ProcessRoutes 发射 Java 框架路由事件节点（Spring Boot + JAX-RS）
 // 实现 RouteProcessor 接口
@@ -72,9 +84,7 @@ func detectSpringClassPrefixes(root *sitter.Node, src []byte) map[int]string {
 				}
 				text := a.Content(src)
 				if strings.Contains(text, "@RequestMapping") || strings.Contains(text, "@RestController") {
-					m := springPathRe.FindStringSubmatch(text)
-					if m != nil {
-						prefix := strings.TrimSpace(m[1])
+					if prefix, ok := springAnnotationPath(text); ok {
 						if !strings.HasPrefix(prefix, "/") {
 							prefix = "/" + prefix
 						}
@@ -99,16 +109,12 @@ func (h *JavaHandler) emitSpringAnnotationRoute(n *sitter.Node, src []byte, em *
 		if !strings.Contains(text, "@"+anno) {
 			continue
 		}
-		m := springPathRe.FindStringSubmatch(text)
-		if m == nil {
+		path, hasPath := springAnnotationPath(text)
+		if !hasPath {
 			if anno == "RequestMapping" {
 				continue
 			}
 			// 无显式路径 → 用默认
-		}
-		path := ""
-		if m != nil {
-			path = strings.TrimSpace(m[1])
 		}
 		line := int(n.StartPoint().Row) + 1
 

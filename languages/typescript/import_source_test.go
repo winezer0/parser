@@ -52,8 +52,8 @@ const value = User;
 				continue
 			}
 			foundImportNode = true
-			if node.Meta[basetypes.MetaSource] != basetypes.SourceLocal {
-				t.Fatalf("import node MetaSource = %v, want %q", node.Meta[basetypes.MetaSource], basetypes.SourceLocal)
+			if node.Source != basetypes.SourceLocal {
+				t.Fatalf("import node Source = %v, want %q", node.Source, basetypes.SourceLocal)
 			}
 		}
 		if !foundImportNode {

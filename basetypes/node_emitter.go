@@ -125,6 +125,7 @@ func (e *NodeEmitter) PrepareNode(node *Node) *Node {
 	if node.Meta == nil {
 		node.Meta = map[string]any{}
 	}
+	promoteImportNodeSource(node)
 	ApplyParserContextToNode(node, e.Context)
 	node.UpdateQualName(node.Name, node.Kind)
 	return node
@@ -140,7 +141,29 @@ func (e *NodeEmitter) PrepareEdge(edge *Edge) *Edge {
 		edge.SourceFile = e.FilePath
 	}
 	ApplyParserContextToEdge(edge, e.Context)
+	clearImportEdgeSourceMeta(edge)
 	return edge
+}
+
+// promoteImportNodeSource 将 import 临时元数据提升到 Node.Source。
+func promoteImportNodeSource(node *Node) {
+	if node == nil || node.Kind != KindImport || node.Meta == nil {
+		return
+	}
+	if source, ok := node.Meta[MetaSource].(string); ok {
+		node.Source = NormalizeImportSource(source)
+	}
+	delete(node.Meta, MetaSource)
+	delete(node.Meta, MetaIsExternal)
+}
+
+// clearImportEdgeSourceMeta 清除 import 边的来源镜像元数据。
+func clearImportEdgeSourceMeta(edge *Edge) {
+	if edge == nil || edge.Kind != EdgeImports || edge.Meta == nil {
+		return
+	}
+	delete(edge.Meta, MetaSource)
+	delete(edge.Meta, MetaIsExternal)
 }
 
 // DupeKey 生成文件级去重键（filePath::name）

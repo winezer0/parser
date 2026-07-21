@@ -61,14 +61,12 @@ func NormalizeImportSource(source string) string {
 	return SourceUnknown
 }
 
-// ApplyImportSourceMeta ? import ????????????? is_external ???
-// ?? meta ????source ???? SourceImport ?????????????
+// ApplyImportSourceMeta 暂存 import 来源，由 NodeEmitter 提升为结构化字段并清除。
 func ApplyImportSourceMeta(meta map[string]any, source string) map[string]any {
 	if meta == nil {
 		meta = map[string]any{}
 	}
-	source = NormalizeImportSource(source)
-	meta[MetaSource] = source
-	meta[MetaIsExternal] = IsExternalSource(source)
+	meta[MetaSource] = NormalizeImportSource(source)
+	delete(meta, MetaIsExternal)
 	return meta
 }

@@ -51,8 +51,8 @@ fn main() {}
 				continue
 			}
 			foundImportNode = true
-			if node.Meta[basetypes.MetaSource] != basetypes.SourceDep {
-				t.Fatalf("import node MetaSource = %v, want %q", node.Meta[basetypes.MetaSource], basetypes.SourceDep)
+			if node.Source != basetypes.SourceDep {
+				t.Fatalf("import node Source = %v, want %q", node.Source, basetypes.SourceDep)
 			}
 		}
 		if !foundImportNode {

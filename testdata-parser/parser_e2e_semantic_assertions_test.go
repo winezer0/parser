@@ -31,7 +31,7 @@ func assertJavaFuncCallE2E(t *testing.T, result *basetypes.ExtractionResult) {
 }
 
 func assertJavaCmdControllerE2E(t *testing.T, result *basetypes.ExtractionResult) {
-	event := e2eRequireNode(t, result, basetypes.KindEvent, "/")
+	event := e2eRequireNode(t, result, basetypes.KindEvent, "/exec")
 	e2eRequireMeta(t, event.Meta, basetypes.MetaFramework, "spring")
 	e2eRequireMeta(t, event.Meta, basetypes.MetaHTTPMethod, "GET")
 	e2eRequireStdNode(t, result, basetypes.KindFunction, "equals")
@@ -130,6 +130,9 @@ func e2eRequireNode(t *testing.T, result *basetypes.ExtractionResult, kind baset
 func e2eRequireStdNode(t *testing.T, result *basetypes.ExtractionResult, kind basetypes.NodeKind, name string) {
 	t.Helper()
 	node := e2eRequireNode(t, result, kind, name)
+	if node.Source != basetypes.SourceStd {
+		t.Fatalf("structured source mismatch: want %s, got %s", basetypes.SourceStd, node.Source)
+	}
 	e2eRequireMeta(t, node.Meta, basetypes.MetaSource, basetypes.SourceStd)
 	e2eRequireMeta(t, node.Meta, basetypes.MetaResolverScope, basetypes.ResolverScopeBuiltin)
 }
@@ -144,7 +147,12 @@ func e2eRequireInlineConst(t *testing.T, result *basetypes.ExtractionResult, val
 func e2eRequireImportSource(t *testing.T, result *basetypes.ExtractionResult, name string, source string) {
 	t.Helper()
 	node := e2eRequireNode(t, result, basetypes.KindImport, name)
-	e2eRequireMeta(t, node.Meta, basetypes.MetaSource, source)
+	if node.Source != source {
+		t.Fatalf("structured source mismatch: want %s, got %s", source, node.Source)
+	}
+	if _, ok := node.Meta[basetypes.MetaSource]; ok {
+		t.Fatal("ordinary import node must not mirror source in MetaSource")
+	}
 	for _, edge := range result.Edges {
 		if edge == nil || edge.Kind != basetypes.EdgeImports || edge.Source != source {
 			continue
