@@ -181,7 +181,6 @@ Go 参数节点原先使用函数声明行号创建，并未写入参数 identif
 ## 2026-07-18 import source and edge dedup maintenance
 
 - Reused existing `basetypes.Source*` constants for import source classification; did not introduce `origin_tier` to avoid mixing import source with `Edge.Origin` / `Edge.Tier` confidence provenance.
-- `Edge.Source` is the primary import source field. Import nodes that retain classification write `Meta[basetypes.MetaSource]`. `MetaIsExternal` is derived from `basetypes.IsExternalSource(source)` for compatibility only.
 - For Java/Kotlin/C#/Rust/PHP imports without workspace context, non-stdlib imports use `SourceImport` so codeindex/resolver can complete global ownership later. Go, Python, JS/TS mark parser-deterministic stdlib/dependency/local imports directly.
 - Public edge deduplication is implemented in `ExtractionResult`/pipeline post-processing and keeps the first edge for each stable full edge signature.
 

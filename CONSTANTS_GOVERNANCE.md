@@ -57,7 +57,6 @@
 | --- | --- | --- |
 | `Edge.Source` | import / 外部目标来源分类 | 主字段 |
 | `Meta[MetaSource]` | 节点或 import 边来源镜像 | 与 `Edge.Source` 保持一致 |
-| `Meta[MetaIsExternal]` | 兼容布尔字段 | 只保留兼容，不作为主判定 |
 | `Edge.Origin` | 解析置信来源 | 不参与 std/third_party/workspace 分类 |
 
 主常量：
@@ -77,7 +76,6 @@
 
 - 不再新增 `ImportOriginWorkspace / ImportOriginStdlib / ImportOriginThirdParty / ImportOriginUnknown` 这类 origin 常量。
 - workspace / stdlib / third_party 分类必须收敛到 `Source*`，其中 third_party 对应 `SourceDep`。
-- `MetaIsExternal` 只用于兼容旧查询和索引，不作为新逻辑入口。
 
 ### 3. 解析置信来源：`Origin*` 与 `Tier*`
 
@@ -114,7 +112,6 @@
 | `const_meta_contract.go` | contract/HTTP/shape key：`MetaContractID / MetaPathParams / MetaShape / MetaStatusCodes` |
 | `const_meta_framework.go` | 框架 key：Spring/Gin/Temporal/gRPC/RN/Fabric/Symfony 等 |
 | `const_meta_metrics.go` | 指标 key：complexity/coverage/churn/score/count |
-| `const_meta_legacy.go` | 兼容或待淘汰 key：`MetaIsExternal / MetaOrigin / MetaExternal` 等 |
 
 命名规则：
 
@@ -179,7 +176,6 @@
 | 旧格式/旧方向 | 新格式 | 处理 |
 | --- | --- | --- |
 | `ImportOrigin*` | `Edge.Source` + `Source*` | 不再新增 |
-| `MetaIsExternal` 作为来源主判定 | `Edge.Source` / `MetaSource` | 仅兼容 |
 | `MetaOrigin` 表示边解析来源 | `Edge.Origin` | 禁止新用法 |
 | `legacy via meta key` 作为主语义 | `Edge.Via` | 已迁移，禁止新写入 |
 | 字符串 `"stdlib"` 判断 import 来源 | `SourceStd` | 替换 |
@@ -237,7 +233,6 @@ const (
 
 建议新增 `const_deprecated.go` 或 `const_meta_legacy.go`：
 
-- `MetaIsExternal`
 - `MetaOrigin`
 - `MetaExternal`
 - 未使用的 `ImportTypeFile / ImportTypeFunction / ImportTypeConstant / ImportTypeVariable`
@@ -279,6 +274,5 @@ const (
 
 1. P0：拆分 `const_meta.go`，不改任何常量名和值。
 2. P1：把 `MetaModeGoroutine`、`MetaDispatchStatic` 改为新 value 常量 + deprecated alias。
-3. P2：把 `MetaIsExternal / MetaOrigin / legacy via meta key` 的兼容语义写入代码注释。
 4. P3：增加常量化静态测试，阻止新的硬编码 Meta key。
 5. P4：逐步清理未引用常量；如暂不删除，统一移动到 legacy/predefined 区。

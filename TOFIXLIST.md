@@ -116,7 +116,6 @@ Boundary:
 - Current-file `param/local` endpoints resolve to real nodes when deterministic.
 - Import edges always set `Edge.Source` with `basetypes.Source*`.
 - Import node source mirrors to `Meta[basetypes.MetaSource]` when an import node is emitted.
-- `MetaIsExternal` remains compatibility metadata only.
 - `Edge.Origin` remains parse provenance/confidence only.
 - Via semantics use only `Edge.Via` with `basetypes.Via*`; do not reintroduce `MetaVia`.
 - Raw `.ToNodeID()` production calls outside `basetypes` remain prohibited; use context-aware helpers.
