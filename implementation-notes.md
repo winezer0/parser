@@ -698,3 +698,8 @@ Go 参数节点原先使用函数声明行号创建，并未写入参数 identif
 - Parser-emitted explicit implements edges in Java, TypeScript, Kotlin, PHP, Rust, and C# now set `relation_subtype=interface_impl`. This keeps the existing `EdgeImplements` kind stable while making reports distinguish explicit interface/trait implementation from resolver method-set inference.
 - Added `RelationSubtypeMeta` and `SetRelationSubtype` helper functions in `basetypes` so language packages do not hardcode meta keys or values.
 - Added a Java parser regression test for static method receivers (`SpringApplication.run`). The parser already emitted `receiver_type=SpringApplication`; the remaining false positive was in resolver fallback behavior, so no Java parser production code change was required.
+- 2026-07-21: TypeScript named import aliases persist the original exported symbol in `MetaImportedName`; this survives import-edge target rewriting and lets Code Index resolve aliased calls precisely.
+- 2026-07-21: JavaScript ESM named import aliases use the same `MetaImportedName` contract as TypeScript.
+- 2026-07-21: Databricks separator/header regexp caches use `sync.Map`; parallel indexer extraction previously exposed concurrent writes to package-level maps.
+- 2026-07-21: TypeScript and JavaScript main import edges retain `MetaImportBindings` (`alias -> imported name`) plus `MetaImportPath`. This survives import-edge target convergence. It is binding metadata only; external classification remains exclusively `Edge.Source`.
+- 2026-07-21: Kotlin aliased imports and Python `from ... import ... as ...` bindings now retain imported symbol name and module path in supplemental Meta fields. These fields support alias matching only and do not determine external status; structured `Source` remains authoritative.

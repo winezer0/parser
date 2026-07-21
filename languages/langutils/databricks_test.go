@@ -2,10 +2,28 @@ package langutils
 
 import (
 	"strings"
+	"sync"
 	"testing"
 
 	"github.com/winezer0/parser/basetypes"
 )
+
+// TestDatabricksRegexCacheConcurrent 验证并行解析安全复用正则缓存。
+func TestDatabricksRegexCacheConcurrent(t *testing.T) {
+	const workers = 32
+	var group sync.WaitGroup
+	group.Add(workers)
+	for i := 0; i < workers; i++ {
+		go func() {
+			defer group.Done()
+			if !IsDatabricksSourceFile("job.py", []byte("# Databricks notebook source\nprint(1)\n")) {
+				t.Error("expected Databricks source")
+			}
+			_ = databricksSep("#")
+		}()
+	}
+	group.Wait()
+}
 
 func TestIsDatabricksSourceFile(t *testing.T) {
 	tests := []struct {

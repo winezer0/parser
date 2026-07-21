@@ -82,6 +82,9 @@ func TestImportAliasBinding(t *testing.T) {
 		}
 		toNode := basetypes.ParseToNode(e.To)
 		if toNode.Name == "path" && toNode.ImportType == basetypes.ImportTypeModule {
+			if e.Meta[basetypes.MetaImportedName] != "path" || e.Meta[basetypes.MetaImportPath] != "os" {
+				t.Fatalf("unexpected alias binding meta: %#v", e.Meta)
+			}
 			return
 		}
 	}

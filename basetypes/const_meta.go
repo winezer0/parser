@@ -29,6 +29,8 @@ const (
 	MetaIsStatic             = "is_static"              // 节点是否为静态成员
 	MetaIsStaticAccess       = "is_static_access"       // 边是否命中静态成员访问
 	MetaAlias                = "alias"                  // 导入别名，示例：np
+	MetaImportedName         = "imported_name"          // 导入别名对应的原始符号名
+	MetaImportBindings       = "import_bindings"        // 导入别名到原始符号名的结构化映射
 	MetaPath                 = "path"                   // 导入路径/模块路径，示例：numpy
 	MetaCalleeTarget         = "callee_target"          // 调用目标的符号名/路径，用于数据流追踪
 	MetaReturnPosition       = "return_position"        // 返回值在调用结果中的位置索引（int）

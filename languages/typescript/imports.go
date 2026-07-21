@@ -113,6 +113,7 @@ func (h *TSHandler) emitImport(m prequery.QueryResult, em *basetypes.NodeEmitter
 	importToNode := basetypes.ToNode{NodeKind: basetypes.KindImport, PkgName: path, Name: path, ImportType: basetypes.ImportTypeModule, Language: basetypes.LanguageTypeScript, IsResolved: false}
 	importEdge := basetypes.MakeEdge(em.FileID, importToNode, basetypes.EdgeImports, em.FilePath, line)
 	importEdge.Source = importSource
+	importEdge.Meta = tsImportBindingMeta(path, bindings)
 	em.Result.AddEdge(em.PrepareEdge(importEdge))
 	for _, binding := range bindings {
 		if binding.Alias != "" {
@@ -131,6 +132,11 @@ func (h *TSHandler) emitImport(m prequery.QueryResult, em *basetypes.NodeEmitter
 		edge.Source = importSource
 		if binding.Alias != "" && binding.Alias != binding.ImportedName {
 			edge.Alias = binding.Alias
+			if edge.Meta == nil {
+				edge.Meta = map[string]any{}
+			}
+			edge.Meta[basetypes.MetaImportedName] = binding.ImportedName
+			edge.Meta[basetypes.MetaImportPath] = path
 		}
 		em.Result.AddEdge(em.PrepareEdge(edge))
 	}
@@ -140,6 +146,23 @@ func (h *TSHandler) emitImport(m prequery.QueryResult, em *basetypes.NodeEmitter
 			displayName = path[i+1:]
 		}
 		imports[displayName] = path
+	}
+}
+
+// tsImportBindingMeta 构造主 import 边的结构化 binding 元数据。
+func tsImportBindingMeta(path string, bindings []tsImportBinding) map[string]any {
+	aliases := make(map[string]string)
+	for _, binding := range bindings {
+		if binding.Alias != "" && binding.ImportedName != "" && binding.Alias != binding.ImportedName {
+			aliases[binding.Alias] = binding.ImportedName
+		}
+	}
+	if len(aliases) == 0 {
+		return nil
+	}
+	return map[string]any{
+		basetypes.MetaImportPath:     path,
+		basetypes.MetaImportBindings: aliases,
 	}
 }
 

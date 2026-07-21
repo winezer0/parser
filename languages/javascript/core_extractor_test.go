@@ -72,16 +72,35 @@ func TestExtractNamedImportAlias(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
+	assertJSImportBindingMeta(t, result.Edges, "./lib", "bar", "foo")
 	for _, e := range result.Edges {
 		if e.Kind == basetypes.EdgeImports && e.Alias == "bar" {
 			toNode := basetypes.ParseToNode(e.To)
 			if toNode.Name != "foo" {
 				t.Fatalf("expected imported name foo, got %q", toNode.Name)
 			}
+			if e.Meta[basetypes.MetaImportedName] != "foo" {
+				t.Fatalf("expected imported_name foo, got %#v", e.Meta[basetypes.MetaImportedName])
+			}
 			return
 		}
 	}
 	t.Fatal("expected named import alias edge 'bar' not found")
+}
+
+// assertJSImportBindingMeta 验证主 import 边保存完整 binding 映射。
+func assertJSImportBindingMeta(t *testing.T, edges []*basetypes.Edge, path, alias, imported string) {
+	t.Helper()
+	for _, edge := range edges {
+		if edge.Kind != basetypes.EdgeImports || edge.Alias != "" || edge.Meta == nil {
+			continue
+		}
+		bindings, _ := edge.Meta[basetypes.MetaImportBindings].(map[string]string)
+		if edge.Meta[basetypes.MetaImportPath] == path && bindings[alias] == imported {
+			return
+		}
+	}
+	t.Fatalf("expected import binding %s -> %s for %s", alias, imported, path)
 }
 
 func TestExtractNamespaceImportAlias(t *testing.T) {

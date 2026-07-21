@@ -113,6 +113,20 @@ int main() {
 	if includeCount < 2 {
 		t.Errorf("expected at least 2 include nodes, got %d", includeCount)
 	}
+	imports := make(map[string]basetypes.ToNode)
+	for _, edge := range result.Edges {
+		if edge.Kind != basetypes.EdgeImports {
+			continue
+		}
+		toNode := basetypes.ParseToNode(edge.To)
+		imports[toNode.PkgName] = toNode
+	}
+	if imports["iostream"].ImportType != basetypes.ImportTypeFile {
+		t.Fatalf("expected iostream import target, got %#v", imports)
+	}
+	if imports["header.h"].Name != "header.h" {
+		t.Fatalf("expected header.h import target, got %#v", imports)
+	}
 }
 
 // TestExtractMacro 测试宏提取

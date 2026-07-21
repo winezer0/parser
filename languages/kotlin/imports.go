@@ -52,8 +52,21 @@ func (h *KtHandler) emitImport(m prequery.QueryResult, em *basetypes.NodeEmitter
 	edge.Source = info.source
 	if info.alias != "" {
 		edge.Alias = info.alias
+		edge.Meta = map[string]any{
+			basetypes.MetaImportedName: info.importedName,
+			basetypes.MetaImportPath:   kotlinImportModulePath(info.path, info.importedName),
+		}
 	}
 	em.Result.AddEdge(em.PrepareEdge(edge))
+}
+
+// kotlinImportModulePath 返回去除导入符号后的模块路径。
+func kotlinImportModulePath(path, importedName string) string {
+	suffix := "." + importedName
+	if importedName != "" && strings.HasSuffix(path, suffix) {
+		return strings.TrimSuffix(path, suffix)
+	}
+	return path
 }
 
 func parseKotlinImport(text string) kotlinImportInfo {

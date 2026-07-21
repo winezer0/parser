@@ -6,6 +6,7 @@ import (
 	"path/filepath"
 	"regexp"
 	"strings"
+	"sync"
 
 	"github.com/winezer0/parser/basetypes"
 )
@@ -13,26 +14,26 @@ import (
 // Databricks source-format notebook cell enrichment.
 
 var (
-	databricksSepRe  = map[string]*regexp.Regexp{}
-	databricksHeader = map[string]*regexp.Regexp{}
+	databricksSepRe  sync.Map
+	databricksHeader sync.Map
 )
 
 func databricksSep(marker string) *regexp.Regexp {
-	if re, ok := databricksSepRe[marker]; ok {
-		return re
+	if cached, ok := databricksSepRe.Load(marker); ok {
+		return cached.(*regexp.Regexp)
 	}
 	re := regexp.MustCompile(`(?m)^\s*` + regexp.QuoteMeta(marker) + `\s*COMMAND\s*-+\s*$`)
-	databricksSepRe[marker] = re
-	return re
+	actual, _ := databricksSepRe.LoadOrStore(marker, re)
+	return actual.(*regexp.Regexp)
 }
 
 func databricksMagicHeader(marker string) *regexp.Regexp {
-	if re, ok := databricksHeader[marker]; ok {
-		return re
+	if cached, ok := databricksHeader.Load(marker); ok {
+		return cached.(*regexp.Regexp)
 	}
 	re := regexp.MustCompile(`(?i)^\s*` + regexp.QuoteMeta(marker) + `\s*Databricks notebook source`)
-	databricksHeader[marker] = re
-	return re
+	actual, _ := databricksHeader.LoadOrStore(marker, re)
+	return actual.(*regexp.Regexp)
 }
 
 // DatabricksLangFromExt maps a Databricks source-format extension to its host language.

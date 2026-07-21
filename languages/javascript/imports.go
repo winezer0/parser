@@ -179,6 +179,7 @@ func (h *JSHandler) emitImport(m prequery.QueryResult, em *basetypes.NodeEmitter
 	moduleImportToNode := basetypes.ToNode{NodeKind: basetypes.KindImport, PkgName: path, Name: path, ImportType: basetypes.ImportTypeModule, Language: basetypes.LanguageJavaScript, IsResolved: false}
 	edge := basetypes.MakeEdge(em.FileID, moduleImportToNode, basetypes.EdgeImports, em.FilePath, line)
 	edge.Source = importSource
+	edge.Meta = jsImportBindingMeta(path, bindings)
 	em.Result.AddEdge(em.PrepareEdge(edge))
 	for _, binding := range bindings {
 		if binding.Alias == "" {
@@ -188,7 +189,31 @@ func (h *JSHandler) emitImport(m prequery.QueryResult, em *basetypes.NodeEmitter
 		bindingEdge := basetypes.MakeEdge(em.FileID, bindingImportToNode, basetypes.EdgeImports, em.FilePath, line)
 		bindingEdge.Source = importSource
 		bindingEdge.Alias = binding.Alias
+		if binding.ImportedName != "" && binding.ImportedName != binding.Alias {
+			if bindingEdge.Meta == nil {
+				bindingEdge.Meta = map[string]any{}
+			}
+			bindingEdge.Meta[basetypes.MetaImportedName] = binding.ImportedName
+			bindingEdge.Meta[basetypes.MetaImportPath] = path
+		}
 		em.Result.AddEdge(em.PrepareEdge(bindingEdge))
+	}
+}
+
+// jsImportBindingMeta 构造主 import 边的结构化 binding 元数据。
+func jsImportBindingMeta(path string, bindings []jsImportBinding) map[string]any {
+	aliases := make(map[string]string)
+	for _, binding := range bindings {
+		if binding.Alias != "" && binding.ImportedName != "" && binding.Alias != binding.ImportedName {
+			aliases[binding.Alias] = binding.ImportedName
+		}
+	}
+	if len(aliases) == 0 {
+		return nil
+	}
+	return map[string]any{
+		basetypes.MetaImportPath:     path,
+		basetypes.MetaImportBindings: aliases,
 	}
 }
 

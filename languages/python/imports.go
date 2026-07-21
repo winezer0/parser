@@ -146,15 +146,39 @@ func (h *PyHandler) emitImportFrom(
 	moduleToNode := basetypes.ToNode{NodeKind: basetypes.KindImport, PkgName: module, Name: module, ImportType: basetypes.ImportTypeModule, Language: basetypes.LanguagePython, IsResolved: false}
 	edge := basetypes.MakeEdge(em.FileID, moduleToNode, basetypes.EdgeImports, em.FilePath, line)
 	edge.Source = importSource
+	edge.Meta = pyImportBindingMeta(module, bindings)
 	em.Result.AddEdge(em.PrepareEdge(edge))
 	for _, binding := range bindings {
 		bindingToNode := basetypes.ToNode{NodeKind: basetypes.KindImport, PkgName: module, Name: binding.ImportedName, ImportType: basetypes.ImportTypeModule, Language: basetypes.LanguagePython, IsResolved: false, Alias: binding.Alias}
 		bindingEdge := basetypes.MakeEdge(em.FileID, bindingToNode, basetypes.EdgeImports, em.FilePath, line)
 		bindingEdge.Source = importSource
 		bindingEdge.Alias = binding.Alias
+		if binding.Alias != "" && binding.Alias != binding.ImportedName {
+			bindingEdge.Meta = map[string]any{
+				basetypes.MetaImportedName: binding.ImportedName,
+				basetypes.MetaImportPath:   module,
+			}
+		}
 		em.Result.AddEdge(em.PrepareEdge(bindingEdge))
 	}
 	_pyImportFromWalkChildren(stmt, src, module, imports)
+}
+
+// pyImportBindingMeta 构造主 from-import 边的结构化 alias 映射。
+func pyImportBindingMeta(module string, bindings []pyImportBinding) map[string]any {
+	aliases := make(map[string]string)
+	for _, binding := range bindings {
+		if binding.Alias != "" && binding.ImportedName != "" && binding.Alias != binding.ImportedName {
+			aliases[binding.Alias] = binding.ImportedName
+		}
+	}
+	if len(aliases) == 0 {
+		return nil
+	}
+	return map[string]any{
+		basetypes.MetaImportPath:     module,
+		basetypes.MetaImportBindings: aliases,
+	}
 }
 
 func pyImportFromBindings(stmt *sitter.Node, src []byte) []pyImportBinding {

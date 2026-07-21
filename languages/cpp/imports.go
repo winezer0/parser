@@ -27,12 +27,14 @@ func (h *CppHandler) emitInclude(m prequery.QueryResult, em *basetypes.NodeEmitt
 		NodeKind:   basetypes.KindImport,
 		StartLine:  line,
 		StartCol:   pathCap.StartCol,
-		PkgName:    em.PkgName,
+		PkgName:    path,
+		ImportType: basetypes.ImportTypeFile,
+		Language:   basetypes.LanguageCpp,
 		IsResolved: true,
 	}, em.Context)
 	node := &basetypes.Node{
 		ID: importID, Kind: basetypes.KindImport, Name: displayName,
-		FilePath: em.FilePath, StartLine: line, EndLine: line, Language: basetypes.LanguageCpp,
+		FilePath: em.FilePath, StartLine: line, EndLine: line, Language: basetypes.LanguageCpp, PkgName: path,
 		Meta:     basetypes.ApplyImportSourceMeta(map[string]any{basetypes.MetaPath: path}, importSource),
 		StartCol: pathCap.StartCol, EndCol: pathCap.EndCol,
 	}

@@ -132,6 +132,9 @@ fun main() {
 	}
 	for _, edge := range result.Edges {
 		if edge.Kind == basetypes.EdgeImports && edge.Alias == "F" {
+			if edge.Meta[basetypes.MetaImportedName] != "Factory" || edge.Meta[basetypes.MetaImportPath] != "pkg" {
+				t.Fatalf("unexpected alias binding meta: %#v", edge.Meta)
+			}
 			return
 		}
 	}
