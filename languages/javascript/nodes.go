@@ -46,7 +46,7 @@ func (h *JSHandler) emitClass(m prequery.QueryResult, em *basetypes.NodeEmitter,
 	em.Result.AddEdge(em.Edge(basetypes.EdgeSpec{From: em.FileID, To: basetypes.ToNode{ID: nodeAuto38.ID, IsResolved: true}, Kind: basetypes.EdgeDefines, Line: def.StartLine + 1}))
 	id := nodeAuto38.ID
 	if def.Node != nil {
-		// 妫€娴?extends 鐖剁被
+		// Gui€Xian?extends Chop quilt
 		for i := 0; i < int(def.Node.NamedChildCount()); i++ {
 			child := def.Node.NamedChild(i)
 			if child == nil || child.Type() != "class_heritage" {
@@ -102,7 +102,7 @@ func (h *JSHandler) emitMethod(m prequery.QueryResult, em *basetypes.NodeEmitter
 	methodID := em.Result.AddNode(em.Node(basetypes.NodeSpec{Kind: basetypes.KindMethod, Name: name, StartLine: def.StartLine + 1, StartCol: def.StartCol, EndLine: def.EndLine + 1, EndCol: def.EndCol, TypeName: className, Meta: temp.Meta, ArgCount: temp.ArgCount}))
 	h.emitJSFunctionShapeSubGraph(methodID, def.Node, src, em, def.StartLine+1)
 	if className != "" {
-		// 鑱斿悎鏌ユ壘绫诲瀷鑺傜偣锛堜紭鍏堝凡鍙戝皠鑺傜偣锛屽洖閫€鏈В鏋愮洰鏍囷級
+		// Where is the level
 		if owner := findJSClassOwnerID(em, em.Root, className, src); owner.ID != "" {
 			edge := basetypes.MakeEdge(methodID, owner, basetypes.EdgeMemberOf, em.FilePath, def.StartLine+1)
 			em.Result.AddEdge(em.PrepareEdge(edge))
@@ -122,7 +122,7 @@ func (h *JSHandler) emitClassArrowField(m prequery.QueryResult, em *basetypes.No
 	h.emitJSFunctionShape(def.Node, src, temp)
 	methodID := em.Result.AddNode(em.Node(basetypes.NodeSpec{Kind: basetypes.KindMethod, Name: name, StartLine: def.StartLine + 1, StartCol: def.StartCol, EndLine: def.EndLine + 1, EndCol: def.EndCol, TypeName: className, Meta: temp.Meta, ArgCount: temp.ArgCount}))
 	h.emitJSFunctionShapeSubGraph(methodID, def.Node, src, em, def.StartLine+1)
-	// 鑱斿悎鏌ユ壘绫诲瀷鑺傜偣锛堜紭鍏堝凡鍙戝皠鑺傜偣锛屽洖閫€鏈В鏋愮洰鏍囷級
+	// Where is the level
 	if owner := findJSClassOwnerID(em, em.Root, className, src); owner.ID != "" {
 		edge := basetypes.MakeEdge(methodID, owner, basetypes.EdgeMemberOf, em.FilePath, def.StartLine+1)
 		em.Result.AddEdge(em.PrepareEdge(edge))

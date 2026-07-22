@@ -1,4 +1,4 @@
-package java
+﻿package java
 
 import (
 	"strings"
@@ -7,8 +7,8 @@ import (
 	"github.com/winezer0/parser/basetypes"
 )
 
-// TestExtractInterfaceMethods 测试接口方法列表
-// TestExtractFieldReads 测试字段读取边
+// TestExtractInterfaceMethods tests interface method listing
+// TestExtractFieldReads tests field read edges
 func TestExtractFieldReads(t *testing.T) {
 	src := []byte(`public class User {
     private String name;
@@ -46,7 +46,7 @@ func TestExtractFieldReads(t *testing.T) {
 	}
 }
 
-// TestExtractFieldWrites 测试字段写入边
+// TestExtractFieldWrites tests field write edges
 func TestExtractFieldWrites(t *testing.T) {
 	src := []byte(`public class User {
     private String name;
@@ -84,7 +84,7 @@ func TestExtractFieldWrites(t *testing.T) {
 	}
 }
 
-// TestExtractFieldAccessOnLocalVar 测试局部变量的字段读取
+// TestExtractFieldAccessOnLocalVar tests field read on local variables
 func TestExtractFieldAccessOnLocalVar(t *testing.T) {
 	src := []byte(`public class User {
     public String name;

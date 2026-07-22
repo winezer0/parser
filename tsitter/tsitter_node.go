@@ -7,47 +7,51 @@ import (
 	ts "github.com/tree-sitter/go-tree-sitter"
 )
 
-// Node 对底层 *ts.Node 进行封装，对外提供兼容旧版 smacker 风格的方法名
-// 节点生命周期与所属语法树保持一致；该结构体基于单个 C 结构体字段实现，值拷贝开销极低
+// Node wraps the underlying *ts.Node, exposing method names compatible with the legacy smacker style.
+// The node's lifetime matches its owning syntax tree. The struct is backed by a single C struct field,
+// so value-copy overhead is minimal.
 type Node struct {
-	// 底层原生 Tree-sitter 节点实例
+	// Underlying native Tree-sitter node instance.
 	inner ts.Node
 
-	// 标记节点是否为有效实例，区分零值与真实节点
+	// Marks whether this node is a valid instance, distinguishing zero-value from real nodes.
 	valid bool
 
-	// langKey：当前节点所属语言的稳定 C 指针标识
-	// 从根节点开始逐层向下传递，让 Type() 方法可通过语言对照表解析节点类型
-	// 全程无需调用 CGO、也不产生内存分配，提升性能
-	// 该字段为空表示未标记语言，此时 Type() 会自动推导语言（性能略低，但结果正常）
+	// langKey: stable C-pointer identifier for the language this node belongs to.
+	// Propagated downward from the root node so that Type() can resolve the node type
+	// via the language lookup table without any CGO calls or memory allocation.
+	// An empty value means the language is not tagged; Type() will then derive the
+	// language automatically (slightly slower, but still correct).
 	langKey unsafe.Pointer
 }
 
-// WrapNode 将新版 API 的原生节点封装为当前适配层 Node 对象
-// 提前解析并绑定语言标识，保证后续节点遍历操作全程无内存分配
+// WrapNode wraps a native node from the new API into the current adapter-layer Node object.
+// The language identifier is resolved and bound in advance, ensuring zero memory allocation
+// during subsequent node traversal.
 func WrapNode(n ts.Node) *Node {
 	return &Node{inner: n, valid: true, langKey: unsafe.Pointer(n.Language().Inner)}
 }
 
-// WrapVal 封装从当前节点延伸出的原生 ts.Node（如查询捕获节点）
-// 继承源节点的语言标识，确保新节点及其子节点调用 Type() 时
-// 无需 CGO 调用，也不会产生内存分配
+// WrapVal wraps a native ts.Node derived from the current node (e.g. a query capture node).
+// Inherits the source node's language identifier so that Type() calls on the new node and its
+// children require no CGO and produce no memory allocation.
 func (n *Node) WrapVal(c ts.Node) *Node {
 	return &Node{inner: c, valid: true, langKey: n.langKey}
 }
 
-// SetInner 覆盖当前对象内部封装的原生 ts.Node，并将节点标记为有效状态
-// 支持从对象池/底层切片复用已有 Node 实例，避免每次查询匹配都新建对象分配内存
-// 参考实现：parser/treesitter_node.go 中的 EachMatch 方法
-// 注意：该方法要求调用方保证当前实例已存在，**不可在空指针上调用**
+// SetInner overwrites the native ts.Node wrapped by this object and marks the node as valid.
+// Supports reusing an existing Node instance from an object pool or underlying slice, avoiding
+// a new allocation on every query match.
+// Reference implementation: the EachMatch method in parser/treesitter_node.go.
+// Note: the caller must ensure the instance already exists; **must not be called on a nil pointer**.
 func (n *Node) SetInner(inner ts.Node) {
 	n.inner = inner
 	n.valid = true
 }
 
-// wrap 封装由当前节点遍历得到的可空原生 *ts.Node，继承当前节点的语言标识
-// 保证整棵语法树遍历过程中，调用 Type() 无内存分配
-// 输入为空时直接返回 nil
+// wrap wraps a nullable native *ts.Node obtained by traversing from the current node,
+// inheriting the current node's language identifier. Guarantees zero memory allocation
+// during Type() calls across the entire syntax tree traversal. Returns nil for nil input.
 func (n *Node) wrap(c *ts.Node) *Node {
 	if c == nil {
 		return nil
@@ -55,8 +59,7 @@ func (n *Node) wrap(c *ts.Node) *Node {
 	return &Node{inner: *c, valid: true, langKey: n.langKey}
 }
 
-// Inner 返回底层原生 ts.Node 指针
-// 仅供 parser 包内部查询执行逻辑使用
+// Inner returns the underlying native ts.Node pointer. For internal query execution logic only.
 func (n *Node) Inner() *ts.Node {
 	if n == nil || !n.valid {
 		return nil
@@ -64,31 +67,33 @@ func (n *Node) Inner() *ts.Node {
 	return &n.inner
 }
 
-// Type 返回节点类型名称（如 identifier、function_declaration 等）
+// Type returns the node type name (e.g. identifier, function_declaration, etc.).
 func (n *Node) Type() string { return internedKind(n.inner, n.langKey) }
 
-// Content 获取节点对应的 UTF-8 文本内容，基于原始源码切片取值
+// Content returns the UTF-8 text content corresponding to the node, sourced from the original
+// source byte slice.
 func (n *Node) Content(src []byte) string { return n.inner.Utf8Text(src) }
 
-// StartPoint 返回节点起始行列位置
+// StartPoint returns the node's start row and column position.
 func (n *Node) StartPoint() Point { return fromTSPoint(n.inner.StartPosition()) }
 
-// EndPoint 返回节点结束位置（指向节点内容的下一个字符位置）
+// EndPoint returns the node's end position (pointing to the character after the node content).
 func (n *Node) EndPoint() Point { return fromTSPoint(n.inner.EndPosition()) }
 
-// StartByte 返回节点在源码中的起始字节偏移量
+// StartByte returns the node's start byte offset in the source.
 func (n *Node) StartByte() uint32 { return uint32(n.inner.StartByte()) }
 
-// EndByte 返回节点在源码中的结束字节偏移量（指向内容下一字节）
+// EndByte returns the node's end byte offset in the source (pointing to the byte after the content).
 func (n *Node) EndByte() uint32 { return uint32(n.inner.EndByte()) }
 
-// ChildCount 返回子节点总数（包含命名节点与匿名节点）
+// ChildCount returns the total number of children (both named and anonymous).
 func (n *Node) ChildCount() uint32 { return uint32(n.inner.ChildCount()) }
 
-// NamedChildCount 返回命名子节点数量
+// NamedChildCount returns the number of named child nodes.
 func (n *Node) NamedChildCount() uint32 { return uint32(n.inner.NamedChildCount()) }
 
-// Child 获取指定索引位置的子节点（包含命名、匿名节点），索引非法则返回 nil
+// Child returns the child node at the given index (both named and anonymous). Returns nil for
+// an out-of-range index.
 func (n *Node) Child(i int) *Node {
 	if i < 0 {
 		return nil
@@ -96,7 +101,7 @@ func (n *Node) Child(i int) *Node {
 	return n.wrap(n.inner.Child(uint(i)))
 }
 
-// NamedChild 获取指定索引位置的**命名子节点**，索引非法则返回 nil
+// NamedChild returns the **named** child node at the given index. Returns nil for an out-of-range index.
 func (n *Node) NamedChild(i int) *Node {
 	if i < 0 {
 		return nil
@@ -104,12 +109,13 @@ func (n *Node) NamedChild(i int) *Node {
 	return n.wrap(n.inner.NamedChild(uint(i)))
 }
 
-// ChildByFieldName 根据字段名查找对应子节点，无匹配则返回 nil
+// ChildByFieldName finds the child node for the given field name. Returns nil if no match.
 func (n *Node) ChildByFieldName(name string) *Node {
 	return n.wrap(n.inner.ChildByFieldName(name))
 }
 
-// FieldNameForChild 获取指定索引子节点对应的字段名，无字段则返回空字符串
+// FieldNameForChild returns the field name for the child node at the given index.
+// Returns an empty string when the child has no field name.
 func (n *Node) FieldNameForChild(i int) string {
 	if i < 0 {
 		return ""
@@ -117,39 +123,40 @@ func (n *Node) FieldNameForChild(i int) string {
 	return n.inner.FieldNameForChild(uint32(i))
 }
 
-// Parent 获取当前节点的父节点，根节点无父节点则返回 nil
+// Parent returns the parent node of the current node, or nil if the node is the root.
 func (n *Node) Parent() *Node { return n.wrap(n.inner.Parent()) }
 
-// NextSibling 获取下一个同级节点（包含命名、匿名节点），无则返回 nil
+// NextSibling returns the next sibling node (both named and anonymous), or nil if none.
 func (n *Node) NextSibling() *Node { return n.wrap(n.inner.NextSibling()) }
 
-// PrevSibling 获取上一个同级节点（包含命名、匿名节点），无则返回 nil
+// PrevSibling returns the previous sibling node (both named and anonymous), or nil if none.
 func (n *Node) PrevSibling() *Node { return n.wrap(n.inner.PrevSibling()) }
 
-// NextNamedSibling 获取下一个**命名**同级节点，无则返回 nil
+// NextNamedSibling returns the next **named** sibling node, or nil if none.
 func (n *Node) NextNamedSibling() *Node { return n.wrap(n.inner.NextNamedSibling()) }
 
-// PrevNamedSibling 获取上一个**命名**同级节点，无则返回 nil
+// PrevNamedSibling returns the previous **named** sibling node, or nil if none.
 func (n *Node) PrevNamedSibling() *Node { return n.wrap(n.inner.PrevNamedSibling()) }
 
-// IsNamed 判断当前节点是否为语法规则里的命名节点
+// IsNamed reports whether this node is a named node in the grammar rules.
 func (n *Node) IsNamed() bool { return n.inner.IsNamed() }
 
-// IsMissing 判断该节点是否为解析器为修复语法错误而自动补入的缺失节点
+// IsMissing reports whether this node is a MISSING node auto-inserted by the parser to fix syntax errors.
 func (n *Node) IsMissing() bool { return n.inner.IsMissing() }
 
-// IsError 判断当前节点是否为语法错误生成的专用 ERROR 节点
+// IsError reports whether this node is a dedicated ERROR node produced by a syntax error.
 func (n *Node) IsError() bool { return n.inner.IsError() }
 
-// HasError 判断当前节点的子树中是否包含语法错误节点
+// HasError reports whether the subtree rooted at this node contains any syntax error nodes.
 func (n *Node) HasError() bool { return n.inner.HasError() }
 
-// String 返回节点对应的 S 表达式字符串，用于直观查看语法树结构
+// String returns the S-expression string representing the node, useful for visualizing the syntax tree.
 func (n *Node) String() string { return n.inner.ToSexp() }
 
-// Id 获取底层节点稳定数值标识
-// 可安全作为 map 键使用；同一原生节点多次封装后，该值始终保持一致
-// 补充说明：当前适配层每次遍历都会新建 *Node 实例，因此不能依靠指针判断唯一性，改用该ID做唯一标识
+// Id returns a stable numeric identifier for the underlying node.
+// Safe to use as a map key; the value remains consistent across multiple wraps of the same native node.
+// Note: the current adapter layer creates a new *Node instance on every traversal, so pointer identity
+// cannot be relied upon for uniqueness — this ID is used instead.
 func (n *Node) Id() uintptr {
 	if n == nil {
 		return 0
@@ -157,8 +164,9 @@ func (n *Node) Id() uintptr {
 	return n.inner.Id()
 }
 
-// Equal 判断两个封装节点是否对应底层同一个 Tree-sitter 原生节点
-// 不建议直接使用指针 == 对比：节点遍历过程中会频繁新建封装实例，指针地址不具备参考意义
+// Equal reports whether two wrapped nodes correspond to the same underlying Tree-sitter native node.
+// Pointer == comparison is not recommended: node traversal frequently creates new wrapper instances,
+// so pointer addresses are not meaningful.
 func (n *Node) Equal(other *Node) bool {
 	if n == nil || other == nil {
 		return n == other
@@ -166,25 +174,29 @@ func (n *Node) Equal(other *Node) bool {
 	return n.inner.Equals(other.inner)
 }
 
-// kindTables 节点类型名全局缓存表：按语言维度缓存所有节点类型名称
-// 背景与优化说明：
-// Tree-sitter 每种语言的节点类型总数固定且数量少（通常不足300个）。
-// 原生接口 ts.Node.Kind() 每次调用都会触发 CGO 跨层调用，同时新建 Go 字符串，
-// 在海量节点遍历场景下，该字符串转换逻辑曾占整体内存分配量的约22%，属于显著性能瓶颈。
-// 优化方案：每种语言仅一次性构建完整类型名称对照表，后续查询直接通过数组索引取值，
-// 实现 **零 CGO 调用、零内存分配**。
+// kindTables is a global cache of node-type names, keyed by language.
+// Background and optimization:
+// Tree-sitter fixes the total number of node types per language to a small count (typically < 300).
+// The native ts.Node.Kind() triggers a CGO call and allocates a new Go string on every invocation.
+// In high-volume node traversal, this string conversion once accounted for ~22% of total memory
+// allocation — a significant performance bottleneck.
+// Optimization: each language builds its complete type-name lookup table exactly once; subsequent
+// lookups read directly from the array by index, achieving **zero CGO calls and zero allocation**.
 //
-// 存储键：底层 C 语言层 TSLanguage 指针（同一份语法库指针永久唯一、稳定不变）
-// 选用 sync.Map：项目支持多语言、多协程并发解析，原生并发安全字典适配高并发读写场景
-var kindTables sync.Map // 键：unsafe.Pointer(*C.TSLanguage)  值：[]string
+// Storage key: the underlying C-layer TSLanguage pointer (a given grammar's pointer is permanently
+// unique and stable). sync.Map is chosen because the project supports multi-language, multi-goroutine
+// concurrent parsing, and the native concurrent-safe map suits high-concurrency read/write scenarios.
+var kindTables sync.Map // key: unsafe.Pointer(*C.TSLanguage)  value: []string
 
-// internedKind 从当前语言的节点类型缓存表中读取节点名称
-// 首次使用该语言时自动全量构建缓存，功能等价于原生 ts.Node.Kind()
-// 原理：底层 ts_node_type 本质就是通过语言实例+符号ID 查找名称
-// 兜底逻辑：符号ID越界时，降级使用原生 Kind() 方法（标准语法库不会出现该情况）
+// internedKind reads the node type name from the current language's type cache.
+// The cache is built in full on first use for the language; functionally equivalent to the
+// native ts.Node.Kind(). Principle: the underlying ts_node_type works by looking up the name
+// from the language instance + symbol ID. Fallback: when the symbol ID is out of range, the
+// native Kind() method is used (this does not occur with standard grammars).
 func internedKind(n ts.Node, key unsafe.Pointer) string {
-	// key 是节点的语言标识，会在包装时被标记。
-	//如果 key 为 nil，则表示该节点是在未标记路径上构建的需要以较慢的方式推导，以确保 Type() 还能返回正确的结果。
+	// key is the node's language identifier, set during wrapping.
+	// If key is nil, the node was constructed on an untagged path and requires a slower derivation
+	// to ensure Type() still returns the correct result.
 	if key == nil {
 		key = unsafe.Pointer(n.Language().Inner)
 	}

@@ -68,7 +68,7 @@ func (h *PhpHandler) thinkphpEmitRouteEdges(node *sitter.Node, args *sitter.Node
 			break
 		}
 	}
-	// 对于裸类名（无 @action）的资源路由，尝试从标识符参数提取控制器名
+	// For resource routes with a bare class name (without @action), try to extract the controller name from the identifier argument.
 	if handler == "" {
 		for i := 0; i < int(args.NamedChildCount()); i++ {
 			arg := args.NamedChild(i)

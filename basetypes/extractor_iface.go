@@ -1,43 +1,44 @@
 package basetypes
 
-// Extractor 代码提取器接口，负责从单个源码文件中解析生成图节点与关联边 注意，只需实现供跨文件关联的项，不要猜测关联文件
+// Extractor defines the code extractor interface for parsing a single source file into graph nodes and related edges.
+// Only implement facts that support cross-file linking. Do not guess cross-file relationships.
 type Extractor interface {
-	// Language 返回当前提取器对应的编程语言名称
+	// Language returns the programming language handled by the current extractor.
 	Language() string
-	// Extensions 返回该语言对应的匹配规则（文件后缀/特定文件名）
+	// Extensions returns the matching rules for the language, such as file suffixes or specific file names.
 	Extensions() []string
-	// Extract 执行文件解析，输出节点、边等提取结果
+	// Extract parses a file and returns extracted nodes, edges, and related results.
 	Extract(filePath string, src []byte, pc *ParserContext) (*ExtractionResult, error)
 }
 
-// ConstValue 单个常量的持久化字面量数据：包含常量节点ID、所属文件路径（用于按文件维度清理数据）
-// 以及常量的原始字面值文本。
+// ConstValue stores the persisted literal value data for a single constant.
+// It includes the constant node ID, the owning file path used for file-level cleanup, and the raw literal text.
 type ConstValue struct {
-	NodeID   string // 常量节点唯一ID
-	FilePath string // 常量所在文件路径
-	Value    string // 常量字面量文本
+	NodeID   string // Unique constant node ID.
+	FilePath string // File path that contains the constant.
+	Value    string // Constant literal text.
 }
 
-// ExtractionResult 单文件提取结果结构体
-// 存放解析得到的图节点、关联边，以及可选的语法解析树句柄
+// ExtractionResult is the single-file extraction result container.
+// It stores parsed graph nodes, relationship edges, and an optional parse tree handle.
 //
-// 规则说明：
-// 当 Tree 字段不为空时，索引器需在该文件所有后续处理流程执行完毕后统一释放解析树资源。
-// 若后续流程不再依赖语法树，对应语言提取器可将 Tree 置空，并自行在内部关闭语法树；
-// 这类场景下流程会自动降级为正则匹配兜底方案。
+// Rule notes:
+// When Tree is not nil, the indexer must release the parse tree resource only after all later processing for the file completes.
+// If later processing no longer depends on the syntax tree, the extractor may leave Tree nil and close the tree internally.
+// In that case, the flow automatically falls back to the regex-based compatibility path.
 type ExtractionResult struct {
-	Nodes []*Node         // 解析得到的图节点集合
-	Edges []*Edge         // 节点之间的关联边集合
-	Tree  ParseTreeHandle // 关联的语法解析树句柄（可选，接口类型，具体实现由 pipeline 包提供）
+	Nodes []*Node         // Parsed graph nodes.
+	Edges []*Edge         // Relationship edges between nodes.
+	Tree  ParseTreeHandle // Associated parse tree handle. Optional interface type with the concrete implementation provided by the pipeline package.
 
-	// ConstValues 用于存放所有常量节点（KindConstant）的字面量值，
-	// 仅收录右侧为字符串、数字字面量的常量。索引器会将这些数据持久化到
-	// 可查询的常量值附属表中（该数据不存入 gob 格式的元数据块）。
-	// 以常量节点 ID 作为键；若当前语言/文件中不存在字面量常量，则该集合为空。
+	// ConstValues stores the literal values of all constant nodes with KindConstant.
+	// It only records constants whose right-hand side is a string or numeric literal.
+	// The indexer persists these entries into a queryable constant-value side table rather than the gob metadata block.
+	// The key is the constant node ID. If the current language or file has no literal constants, this slice is empty.
 	ConstValues []*ConstValue
 }
 
-// AddNode 追加已准备好的节点到结果集，并返回节点 ID。
+// AddNode appends a prepared node to the result set and returns the node ID.
 func (r *ExtractionResult) AddNode(n *Node) string {
 	if n == nil {
 		return ""
@@ -46,7 +47,7 @@ func (r *ExtractionResult) AddNode(n *Node) string {
 	return n.ID
 }
 
-// AddEdge 追加单条边到结果集
+// AddEdge appends one edge to the result set.
 func (r *ExtractionResult) AddEdge(e *Edge) {
 	if e == nil {
 		return
@@ -62,9 +63,9 @@ func (r *ExtractionResult) AddEdge(e *Edge) {
 	r.Edges = append(r.Edges, e)
 }
 
-// AddConstValue 追加一条常量键值记录
+// AddConstValue appends one constant-value record.
 func (r *ExtractionResult) AddConstValue(c *ConstValue) {
-	// 简单校验：节点ID非空才存入，过滤无效数据
+	// Keep only records with a non-empty node ID and filter invalid data.
 	if c.NodeID == "" {
 		return
 	}

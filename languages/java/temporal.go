@@ -1,4 +1,4 @@
-package java
+﻿package java
 
 import (
 	"strings"
@@ -8,8 +8,8 @@ import (
 	sitter "github.com/winezer0/parser/tsitter"
 )
 
-// javaTemporalStartWorkflowName 检测 Temporal 工作流启动调用
-// 识别两种 stub 工厂模式：
+// javaTemporalStartWorkflowName detects Temporal workflow start invocation
+// Recognizes two stub factory patterns:
 //   - client.newWorkflowStub(OrderWorkflow.class, options)   → "OrderWorkflow"
 //   - client.newUntypedWorkflowStub("OrderWorkflow")         → "OrderWorkflow"
 func javaTemporalStartWorkflowName(callNode *sitter.Node, method string, src []byte) string {
@@ -40,15 +40,15 @@ func javaTemporalStartWorkflowName(callNode *sitter.Node, method string, src []b
 	if strings.HasSuffix(text, ".class") {
 		return javaSimpleTypeName(strings.TrimSuffix(text, ".class"))
 	}
-	// `"OrderWorkflow"` — 无类型 stub 使用字符串命名
+	// `"OrderWorkflow"` — untyped stub uses string naming
 	if first.Type() == "string_literal" {
 		return strings.Trim(text, `"`)
 	}
 	return ""
 }
 
-// javaSimpleTypeName 提取限定类型名的简单名
-// 例如：com.example.Foo → Foo
+// javaSimpleTypeName extracts the simple name from a qualified type name
+// e.g.: com.example.Foo → Foo
 func javaSimpleTypeName(name string) string {
 	if i := strings.LastIndex(name, "."); i >= 0 {
 		return name[i+1:]
@@ -56,8 +56,8 @@ func javaSimpleTypeName(name string) string {
 	return name
 }
 
-// javaTemporalSignalQuery 检测 Temporal 信号/查询调用
-// 识别两种模式：
+// javaTemporalSignalQuery detects Temporal signal/query calls
+// Recognizes two patterns:
 //   - stub.signal("signalName", arg)
 //   - stub.query("queryType", ResultClass, arg)
 func javaTemporalSignalQuery(callNode *sitter.Node, method string, src []byte) (kind, name string) {
@@ -89,16 +89,16 @@ func javaTemporalSignalQuery(callNode *sitter.Node, method string, src []byte) (
 	return kind, strings.Trim(first.Content(src), `"`)
 }
 
-// --- Temporal Invoker 检测系统 ---
+// --- Temporal Invoker Detection System ---
 
-// javaInvokerDefaultMethods 内置的 invoker 分发方法集合
+// javaInvokerDefaultMethods built-in invoker dispatch method set
 var javaInvokerDefaultMethods = map[string]bool{
 	"invokeAsync":     true,
 	"invokeSync":      true,
 	"signalWithStart": true,
 }
 
-// javaInvokerKind 将已知的 invoker 方法映射到分发类型和参数位置
+// javaInvokerKind maps known invoker methods to dispatch type and parameter positions
 func javaInvokerKind(method string) (kind string, namePos int, signalNamePos int, ok bool) {
 	switch method {
 	case "invokeAsync", "invokeSync":
@@ -109,7 +109,7 @@ func javaInvokerKind(method string) (kind string, namePos int, signalNamePos int
 	return "", 0, -1, false
 }
 
-// isInvokerMethod 判断方法名是否为配置的 invoker 分发方法
+// isInvokerMethod checks if the method name is a configured invoker dispatch method
 func (h *JavaHandler) isInvokerMethod(name string) bool {
 	if h.javaInvokerMethods != nil {
 		return h.javaInvokerMethods[name]
@@ -117,8 +117,8 @@ func (h *JavaHandler) isInvokerMethod(name string) bool {
 	return javaInvokerDefaultMethods[name]
 }
 
-// emitJavaTemporalInvoker 识别通过配置的 invoker 进行的 Temporal 分发
-// 返回 true 表示已发射 stub 边（调用方应跳过通用调用边）
+// emitJavaTemporalInvoker identifies Temporal dispatch via configured invokers
+// Returns true if stub edge was emitted (caller should skip generic call edge)
 func (h *JavaHandler) emitJavaTemporalInvoker(c javaDeferredCall, callerID string, tenv typeEnv, valueFields map[string]string, src []byte, em *basetypes.NodeEmitter) bool {
 	filePath := em.FilePath
 	result := em.Result
@@ -179,7 +179,7 @@ func (h *JavaHandler) emitJavaTemporalInvoker(c javaDeferredCall, callerID strin
 	return true
 }
 
-// temporalJavaStubPlaceholder 生成 Temporal stub 占位符
+// temporalJavaStubPlaceholder generates a Temporal stub placeholder
 func temporalJavaStubPlaceholder(kind, name string, pc *basetypes.ParserContext) string {
 	return basetypes.ToNodeIDWithContext(
 		basetypes.ToNode{NodeKind: basetypes.KindFunction, Name: name, QualName: "temporal::" + kind, IsResolved: false},
@@ -187,8 +187,8 @@ func temporalJavaStubPlaceholder(kind, name string, pc *basetypes.ParserContext)
 	)
 }
 
-// javaInvokerDispatchName 从 invoker 参数中提取工作流/活动名称
-// 按优先级：字符串字面量（exact）→ 常量引用（const_ref）→ 变量（variable）
+// javaInvokerDispatchName extracts workflow/activity name from invoker parameters
+// Priority: string literal (exact) → constant reference (const_ref) → variable
 func javaInvokerDispatchName(arg *sitter.Node, valueFields map[string]string, src []byte) (name, source, envKey string, ok bool) {
 	if arg == nil {
 		return "", "", "", false
@@ -217,7 +217,7 @@ func javaInvokerDispatchName(arg *sitter.Node, valueFields map[string]string, sr
 	return "", "", "", false
 }
 
-// javaCollectValueFields 扫描缓冲的字段声明，收集 @Value("${key:Default}") 的默认值
+// javaCollectValueFields scans buffered field declarations to collect @Value("${key:Default}") defaults
 func javaCollectValueFields(varBuf []javaDeferredVar, src []byte) map[string]string {
 	out := map[string]string{}
 	for _, v := range varBuf {
@@ -234,7 +234,7 @@ func javaCollectValueFields(varBuf []javaDeferredVar, src []byte) map[string]str
 	return out
 }
 
-// javaFieldValueDefault 返回字段声明上 @Value("${…:Default}") 的默认值
+// javaFieldValueDefault returns the default value from @Value("${...:Default}") on a field declaration
 func javaFieldValueDefault(fieldDecl *sitter.Node, src []byte) (string, bool) {
 	var def string
 	var found bool
@@ -261,7 +261,7 @@ func javaFieldValueDefault(fieldDecl *sitter.Node, src []byte) (string, bool) {
 	return def, found
 }
 
-// javaSpelDefault 从 Spring SpEL 表达式 ${prop.name:Default} 中提取默认值
+// javaSpelDefault extracts the default value from a Spring SpEL expression ${prop.name:Default}
 func javaSpelDefault(spel string) (string, bool) {
 	s := strings.TrimSpace(spel)
 	if !strings.HasPrefix(s, "${") || !strings.HasSuffix(s, "}") {
@@ -276,7 +276,7 @@ func javaSpelDefault(spel string) (string, bool) {
 	return "", false
 }
 
-// javaEnvPropertyName 识别 env/config 读取调用并返回默认值
+// javaEnvPropertyName identifies env/config read calls and returns the default value
 func javaEnvPropertyName(call *sitter.Node, src []byte) (name, source, envKey string, ok bool) {
 	mname := ""
 	if nf := call.ChildByFieldName("name"); nf != nil {
@@ -299,7 +299,7 @@ func javaEnvPropertyName(call *sitter.Node, src []byte) (name, source, envKey st
 	return "", "", "", false
 }
 
-// javaArgAt 返回参数列表中指定位置的参数节点
+// javaArgAt returns the parameter node at the specified position in the argument list
 func javaArgAt(args *sitter.Node, pos int) *sitter.Node {
 	if args == nil || pos < 0 || pos >= int(args.NamedChildCount()) {
 		return nil
@@ -307,7 +307,7 @@ func javaArgAt(args *sitter.Node, pos int) *sitter.Node {
 	return args.NamedChild(pos)
 }
 
-// javaStringArgAt 返回指定位置参数的字符串字面量值
+// javaStringArgAt returns the string literal value of the parameter at the specified position
 func javaStringArgAt(args *sitter.Node, pos int, src []byte) string {
 	a := javaArgAt(args, pos)
 	if a == nil || a.Type() != "string_literal" {
@@ -316,7 +316,7 @@ func javaStringArgAt(args *sitter.Node, pos int, src []byte) string {
 	return javaStringLiteralText(a, src)
 }
 
-// isJavaConstName 判断标识符是否遵循 Java 全大写常量命名约定
+// isJavaConstName checks if an identifier follows Java ALL_CAPS constant naming convention
 func isJavaConstName(s string) bool {
 	if s == "" {
 		return false
@@ -334,8 +334,8 @@ func isJavaConstName(s string) bool {
 	return hasLetter
 }
 
-// simpleJavaTypeName 将（可能限定/泛型的）类型名简化为简单类名
-// 例如：com.x.Invoker<T> → Invoker
+// simpleJavaTypeName simplifies a (possibly qualified/generic) type name to a simple class name
+// e.g.: com.x.Invoker<T> → Invoker
 func simpleJavaTypeName(t string) string {
 	if i := strings.IndexByte(t, '<'); i >= 0 {
 		t = t[:i]

@@ -1,11 +1,11 @@
-package rust
+﻿package rust
 
 import (
 	"github.com/winezer0/parser/basetypes"
 	sitter "github.com/winezer0/parser/tsitter"
 )
 
-// emitRustClosureNodes 鍦?body 鑺傜偣鍐呮煡鎵?closure_expression锛屽彂灏勯棴鍖呰妭鐐瑰拰鎴愬憳杈?
+// emitRustClosureNodes Searches for closure_expression within the body node, emits closure nodes and member edges
 func (h *RustHandler) emitRustClosureNodes(ownerID string, body *sitter.Node, src []byte, em *basetypes.NodeEmitter) {
 	filePath := em.FilePath
 	result := em.Result
@@ -36,7 +36,7 @@ func (h *RustHandler) emitRustClosureNodes(ownerID string, body *sitter.Node, sr
 	})
 }
 
-// rustFuncBody 鍦ㄦ牴 AST 涓煡鎵句笌 node 瀵瑰簲鐨勫嚱鏁?鏂规硶瀹氫箟鐨?block 浣?
+// rustFuncBody Finds the block body of the function/method definition corresponding to the node in the root AST
 func rustFuncBody(node *basetypes.Node, root *sitter.Node, src []byte) *sitter.Node {
 	if root == nil || node == nil {
 		return nil

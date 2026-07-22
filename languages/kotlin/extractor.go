@@ -4,7 +4,7 @@ import (
 	"github.com/winezer0/parser/pipeline"
 )
 
-// kotlinDeferredCall 延迟处理的函数调用
+// kotlinDeferredCall deferred function call processing
 type kotlinDeferredCall struct {
 	name          string
 	receiver      string
@@ -13,24 +13,24 @@ type kotlinDeferredCall struct {
 	isConstructor bool
 }
 
-// kotlinDeferredRead 延迟处理的字段读取
+// kotlinDeferredRead deferred processing of field reading
 type kotlinDeferredRead struct {
 	name     string
 	receiver string
 	line     int
 }
 
-// kotlinDeferredWrite 延迟处理的字段写入
+// kotlinDeferredWrite deferred processing of field writing
 type kotlinDeferredWrite struct {
 	name     string
 	receiver string
 	line     int
 }
 
-// typeEnv 类型环境
+// typeEnv type environment
 type typeEnv = map[string]string
 
-// NewKotlinExtractor 创建新的 Kotlin 提取器
+// NewKotlinExtractor creates a new Kotlin extractor
 func NewKotlinExtractor() *pipeline.ExtractPipeline {
 	return pipeline.NewExtractPipeline(NewKtHandler())
 }

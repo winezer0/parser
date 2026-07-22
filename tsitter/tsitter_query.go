@@ -6,15 +6,16 @@ import (
 	ts "github.com/tree-sitter/go-tree-sitter"
 )
 
-// Query 封装编译后的 Tree-sitter 查询规则
-// 提前缓存捕获名称，实现通过ID查名称为O(1)复杂度，且无需调用CGO
+// Query wraps a compiled Tree-sitter query rule.
+// Capture names are pre-cached so that looking up a name by ID is O(1) and requires no CGO.
 type Query struct {
-	inner *ts.Query // 底层原生查询实例
-	names []string  // 预缓存的捕获名称列表
+	inner *ts.Query // underlying native query instance
+	names []string  // pre-cached list of capture names
 }
 
-// NewQuery 根据查询语句与目标语言编译生成查询对象
-// 参数顺序对齐旧版接口（查询文本、语言实例），适配各语言适配子包调用习惯
+// NewQuery compiles a query object from a pattern and target language.
+// Parameter order matches the legacy interface (query text, language instance) to accommodate
+// the calling convention of each language adapter subpackage.
 func NewQuery(pattern []byte, lang *Language) (*Query, error) {
 	q, qerr := ts.NewQuery(lang, string(pattern))
 	if qerr != nil {
@@ -23,10 +24,10 @@ func NewQuery(pattern []byte, lang *Language) (*Query, error) {
 	return &Query{inner: q, names: q.CaptureNames()}, nil
 }
 
-// Inner 返回底层原生查询对象指针，仅供内部查询执行逻辑使用
+// Inner returns the underlying native query object pointer. For internal query execution only.
 func (q *Query) Inner() *ts.Query { return q.inner }
 
-// Close 释放查询对象占用的底层 C 资源
+// Close releases the underlying C resources held by the query object.
 func (q *Query) Close() {
 	if q != nil && q.inner != nil {
 		q.inner.Close()
@@ -34,7 +35,7 @@ func (q *Query) Close() {
 	}
 }
 
-// CaptureNameForId 根据捕获ID快速获取对应名称
+// CaptureNameForId returns the capture name for a given capture ID in constant time.
 func (q *Query) CaptureNameForId(id uint32) string {
 	if int(id) >= len(q.names) {
 		return ""

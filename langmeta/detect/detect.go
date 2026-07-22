@@ -1,18 +1,19 @@
-// Package detect 提供基于文件内容和路径的编程语言检测功能。
+// Package detect provides programming-language detection based on file content and path.
 //
-// 该包封装了语言识别的核心逻辑，包括：
-//   - 静态扩展名→语言名映射
-//   - Shebang 解释器行解析
-//   - 歧义后缀内容探测（.h, .m, .xml 等）
-//   - 特定语言标记检测（Objective-C, C++, MATLAB 等）
+// This package encapsulates the core language-identification logic, including:
+//   - static extension-to-language mapping
+//   - shebang interpreter-line parsing
+//   - ambiguous-extension content probing (.h, .m, .xml, etc.)
+//   - language-specific marker detection (Objective-C, C++, MATLAB, etc.)
 //
-// 设计目标：
-//   - 独立于 parser 核心包，避免循环依赖
-//   - 提供纯函数接口，无状态、可并发安全调用
-//   - 支持增量扩展新的语言检测规则
+// Design goals:
+//   - independent of the parser core package to avoid circular dependencies
+//   - pure-function interface, stateless and concurrency-safe
+//   - supports incremental extension of new language-detection rules
 //
-// 统一入口：
-//   - DetectFile(filePath, content) — 综合路径与内容判断语言，完整替代各调用方的同类函数
+// Unified entry point:
+//   - DetectFile(filePath, content) — determines language from path + content, fully replacing
+//     equivalent functions in various callers.
 package detect
 
 import (
@@ -22,12 +23,13 @@ import (
 	"strings"
 )
 
-// sniffPrefixCap 内容嗅探读取字节上限
-// 语言识别大多仅依靠文件开头少量内容，设置读取上限可避免扫描大文件全文，保证识别效率
+// sniffPrefixCap is the maximum number of bytes read for content sniffing.
+// Language identification usually relies only on the first few bytes of a file; setting an upper
+// limit avoids scanning the entire large file, preserving identification efficiency.
 const sniffPrefixCap = 64 * 1024
 
-// extToLang 文件扩展名（带小数点）到语言名的静态映射。
-// 用于无内容场景下的快速路径检测（如 contracts3 中 Extract 流程的预过滤）。
+// extToLang is the static mapping from file extension (with leading dot) to language name.
+// Used for fast-path detection in no-content scenarios (e.g. pre-filtering in Extract flows).
 var extToLang = map[string]string{
 	".go":      "go",
 	".ts":      "typescript",
@@ -84,7 +86,7 @@ var extToLang = map[string]string{
 	".svelte":  "typescript",
 }
 
-// exactFileNames 完整文件名（非扩展名）到语言名的映射。
+// exactFileNames maps complete file names (not extensions) to language names.
 var exactFileNames = map[string]string{
 	"Makefile":                "make",
 	"Dockerfile":              "dockerfile",
@@ -105,26 +107,29 @@ var exactFileNames = map[string]string{
 	"build.gradle.kts":        "kotlin",
 }
 
-// DetectFile 综合文件路径与内容判断编程语言，是本包的统一高层入口。
+// DetectFile determines the programming language from both file path and content. It is the
+// package's unified high-level entry point.
 //
-// 检测优先级：
-//  1. 完整精确文件名匹配（如 "Makefile"、"Dockerfile"）
-//  2. 复合后缀（如 .blade.php、.html.erb），先于单一后缀尝试
-//  3. 单一文件后缀静态映射（如 .go、.py）；对 .h、.m 三类歧义后缀额外做内容探测
-//  4. 文件首行 #! 解释器行（如 #!/usr/bin/env python3）
+// Detection priority:
+//  1. Exact full file name match (e.g. "Makefile", "Dockerfile")
+//  2. Compound extension (e.g. .blade.php, .html.erb), tried before single extension
+//  3. Single file extension static mapping (e.g. .go, .py); for the three ambiguous extensions
+//     .h, .m, additional content probing is performed
+//  4. First-line #! interpreter line (e.g. #!/usr/bin/env python3)
 //
-// 参数 filePath 为文件路径；content 为文件内容字节（允许 nil）。
-// 返回 (语言名, true) 或 ("", false)。
+// Parameter filePath is the file path; content is the file content bytes (nil allowed).
+// Returns (language name, true) or ("", false).
 //
-// 注意：DetectFile 使用包内置静态映射（独立于 tsmgr.Registry），
-// 仅检测文件名/扩展名特征与内容特征，不查询外部已注册提取器表。
+// Note: DetectFile uses the package's built-in static mappings (independent of tsmgr.Registry).
+// It only inspects file-name/extension features and content features; it does not query the
+// externally registered extractor table.
 func DetectFile(filePath string, content []byte) (string, bool) {
 	base := filepath.Base(filePath)
-	// 1. 精确匹配完整文件名
+	// 1. Exact full file name match.
 	if lang, ok := exactFileNames[base]; ok {
 		return lang, true
 	}
-	// 2. 复合后缀
+	// 2. Compound extension.
 	if idx := strings.LastIndex(base, "."); idx > 0 {
 		if prev := strings.LastIndex(base[:idx], "."); prev >= 0 {
 			if lang, ok := extToLang[base[prev:]]; ok {
@@ -132,7 +137,7 @@ func DetectFile(filePath string, content []byte) (string, bool) {
 			}
 		}
 	}
-	// 3. 单一后缀静态映射
+	// 3. Single extension static mapping.
 	ext := filepath.Ext(filePath)
 	if lang, ok := extToLang[ext]; ok {
 		if refined, refok := DetectAmbiguousExt(ext, content); refok {
@@ -145,15 +150,16 @@ func DetectFile(filePath string, content []byte) (string, bool) {
 			return refined, true
 		}
 	}
-	// 4. 后缀无法识别时，解析 #! 解释器行
+	// 4. Extension unrecognized; parse the #! interpreter line.
 	if lang, ok := DetectShebang(content); ok {
 		return lang, true
 	}
 	return "", false
 }
 
-// shebangInterpreters 解释器名与编程语言映射表
-// 将脚本文件头部 #! 指令里的解释器名称，映射为对应解析器所属语言标识。
+// shebangInterpreters maps interpreter names to programming languages.
+// Maps the interpreter name from the #! directive at the start of a script file to the
+// language identifier handled by the corresponding parser.
 var shebangInterpreters = map[string]string{
 	"sh":         "bash",
 	"bash":       "bash",
@@ -182,14 +188,16 @@ var shebangInterpreters = map[string]string{
 	"rscript":    "r",
 }
 
-// DetectShebang 解析文件头部 #! 脚本解释器行，根据解释器名称匹配对应编程语言
+// DetectShebang parses the #! script-interpreter line at the head of a file and matches the
+// corresponding programming language by interpreter name.
 //
-// 支持多种常见写法：
-//  1. 直接指定解释器路径（如 #!/bin/bash）
-//  2. 通过 env 间接调用（如 #!/usr/bin/env python3），兼容 env -S、环境变量赋值等参数格式
-//  3. 识别带版本号的解释器名称（如 python3.11）
+// Supports several common formats:
+//  1. Direct interpreter path (e.g. #!/bin/bash)
+//  2. Indirect invocation via env (e.g. #!/usr/bin/env python3), compatible with env -S,
+//     environment-variable assignment, and other parameter formats
+//  3. Recognizes versioned interpreter names (e.g. python3.11)
 //
-// 无解释器行、无法识别解释器时，返回空字符串与 false
+// Returns ("", false) when no interpreter line is present or the interpreter is unrecognized.
 func DetectShebang(content []byte) (string, bool) {
 	b := bytes.TrimPrefix(content, []byte{0xEF, 0xBB, 0xBF}) // UTF-8 BOM
 	if len(b) < 2 || b[0] != '#' || b[1] != '!' {
@@ -221,25 +229,27 @@ func DetectShebang(content []byte) (string, bool) {
 		}
 	}
 
-	// 优先精准匹配解释器名
+	// Prefer exact interpreter-name match.
 	if lang, ok := shebangInterpreters[interp]; ok {
 		return lang, true
 	}
 
-	// 去除版本后缀后再次匹配（兼容 python3.11、perl5 这类带版本的名称）
+	// Strip the version suffix and match again (compatible with versioned names like python3.11, perl5).
 	if lang, ok := shebangInterpreters[trimInterpVersion(interp)]; ok {
 		return lang, true
 	}
 	return "", false
 }
 
-// DetectAmbiguousExt 对存在歧义的文件后缀做内容探测，精准区分具体语言
+// DetectAmbiguousExt performs content probing on ambiguous file extensions to precisely
+// distinguish the specific language.
 //
-// 参数 ext 为带小数点的文件后缀；
-// 探测成功并确定具体语言则返回（语言名，true）；
-// 后缀无歧义、内容无法判定时返回（空字符串，false），调用方应沿用后缀默认映射语言
+// Parameter ext is the file extension with leading dot.
+// Returns (language name, true) when probing succeeds and a specific language is determined.
+// Returns ("", false) when the extension is unambiguous or content is inconclusive; the caller
+// should fall back to the extension's default mapped language.
 //
-// 当前支持的歧义后缀：
+// Currently supported ambiguous extensions:
 //   - .h  → C / C++ / Objective-C header
 //   - .m  → Objective-C / MATLAB / Mathematica source
 //   - .xml → MyBatis mapper / Spring beans XML
@@ -284,20 +294,20 @@ func DetectAmbiguousExt(ext string, content []byte) (string, bool) {
 	return "", false
 }
 
-// hasMyBatisMapperMarkers 判断当前 XML 内容是否为 MyBatis 映射文件
-// 判定依据：包含 <mapper 根标签，或声明了 MyBatis Mapper 对应的 DTD 文档类型定义
+// hasMyBatisMapperMarkers reports whether the XML content is a MyBatis mapper file.
+// Detection basis: contains the <mapper root tag, or declares the MyBatis Mapper DTD doctype.
 func hasMyBatisMapperMarkers(b []byte) bool {
 	return bytes.Contains(b, []byte("<mapper")) || bytes.Contains(b, []byte("mybatis.org//DTD Mapper"))
 }
 
-// hasSpringBeansMarkers 判断内容是否为 Spring 容器配置 XML 文件
-// 识别依据：包含 Spring Beans 命名空间地址，或是同时存在 <beans>、<bean> 标签
+// hasSpringBeansMarkers reports whether the content is a Spring container-configuration XML file.
+// Detection basis: contains the Spring Beans namespace URI, or has both <beans> and <bean> tags.
 func hasSpringBeansMarkers(b []byte) bool {
 	return bytes.Contains(b, []byte("springframework.org/schema/beans")) ||
 		(bytes.Contains(b, []byte("<beans")) && bytes.Contains(b, []byte("<bean")))
 }
 
-// hasObjCMarkers 检测内容中是否包含 Objective-C 专属语法标识
+// hasObjCMarkers detects Objective-C-specific syntax markers in the content.
 func hasObjCMarkers(b []byte) bool {
 	for _, m := range []string{
 		"@interface", "@implementation", "@protocol", "@property", "#import ",
@@ -309,7 +319,8 @@ func hasObjCMarkers(b []byte) bool {
 	return false
 }
 
-// hasCppMarkers 检测内容中是否包含 C++ 独有语法，用于区分 .h 头文件是 C 还是 C++
+// hasCppMarkers detects C++-unique syntax in the content, used to distinguish whether a .h
+// header is C or C++.
 func hasCppMarkers(b []byte) bool {
 	for _, m := range []string{
 		"::", "namespace ", "template<", "template <",
@@ -323,8 +334,9 @@ func hasCppMarkers(b []byte) bool {
 	return false
 }
 
-// hasMatlabMarkers 检测内容是否为 MATLAB 代码
-// 判定依据：包含 classdef 类定义，或以 function 开头的函数定义行
+// hasMatlabMarkers detects whether the content is MATLAB code.
+// Detection basis: contains a classdef class definition, or a function definition line
+// starting with "function".
 func hasMatlabMarkers(b []byte) bool {
 	if bytes.Contains(b, []byte("classdef ")) {
 		return true
@@ -338,17 +350,17 @@ func hasMatlabMarkers(b []byte) bool {
 	return false
 }
 
-// hasMathematicaMarkers 检测内容是否为 Mathematica（Wolfram 语言）代码/包文件
-// 采用保守匹配规则：识别 BeginPackage[ 指令或 (* :: 格式的单元格标记
-// 可避免误判 C 语言里 (*ptr) 这类指针写法
+// hasMathematicaMarkers detects whether the content is Mathematica (Wolfram Language) code/package.
+// Uses conservative matching: recognizes the BeginPackage[ directive or (* :: -style cell markers,
+// which avoids false positives from C-style pointer notation like (*ptr).
 func hasMathematicaMarkers(b []byte) bool {
 	return bytes.Contains(b, []byte("BeginPackage[")) ||
 		bytes.Contains(b, []byte("(* ::")) ||
 		bytes.Contains(b, []byte("(*::"))
 }
 
-// trimInterpVersion 剔除解释器名称末尾的版本号后缀
-// 示例：python3.11 → python、ruby2 → ruby
+// trimInterpVersion strips trailing version-number suffixes from an interpreter name.
+// Example: python3.11 → python, ruby2 → ruby.
 func trimInterpVersion(interp string) string {
 	end := len(interp)
 	for end > 0 {

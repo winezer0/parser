@@ -185,7 +185,7 @@ func (h *CppHandler) extractCppInheritance(classNode *sitter.Node, src []byte, f
 	}
 }
 
-// cppBaseTypeNames 提取 C++ base_class_clause 中的父类型短名。
+// cppBaseTypeNames extracts parent type short names from C++ base_class_clause.  C++ base_class_clause 
 func cppBaseTypeNames(node *sitter.Node, src []byte) []string {
 	seen := map[string]bool{}
 	var names []string
@@ -208,7 +208,7 @@ func cppBaseTypeNames(node *sitter.Node, src []byte) []string {
 	return names
 }
 
-// cppBaseTypeName 从单个 AST 节点提取父类型短名。
+// cppBaseTypeName extracts the parent type short name from a single AST node.  AST 
 func cppBaseTypeName(node *sitter.Node, src []byte) string {
 	if node == nil {
 		return ""

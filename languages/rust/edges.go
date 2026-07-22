@@ -1,4 +1,4 @@
-package rust
+﻿package rust
 
 import (
 	"strings"
@@ -138,7 +138,7 @@ func (h *RustHandler) emitRustDeferredIndexReads(em *basetypes.NodeEmitter, tenv
 			result.AddEdge(edge)
 			continue
 		}
-		// unresolved 兜底：tenv 无法解析类型时仍生成读取边
+		// unresolved fallback: emit reads edge even when tenv cannot resolve the type
 		edge := &basetypes.Edge{
 			From: callerID,
 			To:   basetypes.ToNodeIDWithContext(basetypes.ToNode{NodeKind: basetypes.KindField, Name: r.field, TypeName: r.receiver + "[]", IsResolved: false}, em.Context),
@@ -166,7 +166,7 @@ func (h *RustHandler) emitRustDeferredIndexWrites(em *basetypes.NodeEmitter, ten
 			result.AddEdge(edgeWrites)
 			continue
 		}
-		// unresolved 兜底：tenv 无法解析类型时仍生成写入边
+		// unresolved fallback: emit writes edge even when tenv cannot resolve the type
 		edgeWrites := &basetypes.Edge{
 			From: callerID,
 			To:   basetypes.ToNodeIDWithContext(basetypes.ToNode{NodeKind: basetypes.KindField, Name: w.field, TypeName: w.receiver + "[]", IsResolved: false}, em.Context),
@@ -176,7 +176,7 @@ func (h *RustHandler) emitRustDeferredIndexWrites(em *basetypes.NodeEmitter, ten
 	}
 }
 
-// resolveRustRecvType 解析接收者类型：优先 tenv，其次 self 解析
+// resolveRustRecvType Resolves receiver type: prefers tenv, falls back to self resolution
 func (h *RustHandler) resolveRustRecvType(tenv typeEnv, result *basetypes.ExtractionResult, callerID string, receiver string) string {
 	if recvType, ok := tenv[receiver]; ok && recvType != "" {
 		return recvType
@@ -208,7 +208,7 @@ func (h *RustHandler) findRustFieldNodeID(result *basetypes.ExtractionResult, re
 	return ""
 }
 
-// rustUnresolvedFieldToNode 构造未解析字段目标节点。
+// rustUnresolvedFieldToNode Constructs an unresolved field target node.
 func rustUnresolvedFieldToNode(fieldName string, receiver string) basetypes.ToNode {
 	return basetypes.ToNode{
 		NodeKind:   basetypes.KindField,

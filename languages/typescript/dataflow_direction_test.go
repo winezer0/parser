@@ -6,7 +6,7 @@ import (
 	"github.com/winezer0/parser/basetypes"
 )
 
-// TestTSReturnsToDirection 验证 returns_to 边的方向正确（From=函数, To=返回值来源）
+// TestTSReturnsToDirection verifies returns_to edge direction is correct (From=function, To=return value source)
 func TestTSReturnsToDirection(t *testing.T) {
 	src := []byte(`function getValue(): string {
     const result = compute();
@@ -28,7 +28,7 @@ function compute(): string {
 		if e.Kind == basetypes.EdgeReturnsTo {
 			fromParsed := basetypes.ParseToNode(e.From)
 			toParsed := basetypes.ParseToNode(e.To)
-			// From 应该是函数，To 应该是返回值来源
+			// From should be the function, To should be the return value source
 			if fromParsed.NodeKind == basetypes.KindFunction && toParsed.NodeKind != "" {
 				foundCorrectDirection = true
 			}
@@ -39,7 +39,7 @@ function compute(): string {
 	}
 }
 
-// TestTSFunctionExpressionDataFlow 验证 function_expression 也被数据流分析覆盖
+// TestTSFunctionExpressionDataFlow verifies function_expression is also covered by dataflow analysis
 func TestTSFunctionExpressionDataFlow(t *testing.T) {
 	src := []byte(`const handler = function(): string {
     const value = fetch();
@@ -52,7 +52,7 @@ func TestTSFunctionExpressionDataFlow(t *testing.T) {
 		t.Fatal(err)
 	}
 
-	// 验证 const handler 被提取为 variable
+	// verify const handler is extracted as a variable
 	foundHandler := false
 	for _, n := range result.Nodes {
 		if n.Name == "handler" && n.Kind == basetypes.KindVariable {

@@ -6,7 +6,7 @@ import (
 	"github.com/winezer0/parser/prequery"
 )
 
-// emitFunction 发射函数节点
+// emitFunction emit function node
 func (h *GoHandler) emitFunction(m prequery.QueryResult, em *basetypes.NodeEmitter, src []byte, paramsByFunc map[string]typeEnv, paramNamesByFunc map[string]map[string]bool, imports map[string]string) {
 	name := m.Captures["func.name"].Text
 	def := m.Captures["func.def"]
@@ -76,8 +76,8 @@ func (h *GoHandler) emitFunction(m prequery.QueryResult, em *basetypes.NodeEmitt
 	h.emitGoFunctionShape(id, def.Node, m.Captures["func.params"], m.Captures["func.result"], src, em, def.StartLine+1, imports)
 }
 
-// emitMethod 发射方法节点
-// emitMethod 发射方法节点
+// emitMethod emit method node
+// emitMethod emit method node
 func (h *GoHandler) emitMethod(m prequery.QueryResult, em *basetypes.NodeEmitter, src []byte, paramsByFunc map[string]typeEnv, paramNamesByFunc map[string]map[string]bool, imports map[string]string) {
 	info, ok := goMethodInfoFromMatch(m, em, src, paramNamesByFunc)
 	if !ok {
@@ -103,7 +103,7 @@ func (h *GoHandler) emitMethod(m prequery.QueryResult, em *basetypes.NodeEmitter
 		src, em, info.def.StartLine+1, imports)
 }
 
-// goMethodInfo 保存 Go 方法发射所需的结构化信息
+// goMethodInfo holds structured information required for Go method emission
 type goMethodInfo struct {
 	name         string
 	def          *prequery.CapturedNode
@@ -115,7 +115,7 @@ type goMethodInfo struct {
 	argCount     *int
 }
 
-// goMethodInfoFromMatch 从查询匹配结果提取 Go 方法基础信息
+// goMethodInfoFromMatch extracts Go method basic information from query matching results
 func goMethodInfoFromMatch(m prequery.QueryResult, em *basetypes.NodeEmitter, src []byte, paramNamesByFunc map[string]map[string]bool) (goMethodInfo, bool) {
 	name := m.Captures["method.name"].Text
 	def := m.Captures["method.def"]
@@ -129,7 +129,7 @@ func goMethodInfoFromMatch(m prequery.QueryResult, em *basetypes.NodeEmitter, sr
 		recvTypeFull: recvType,
 		recvIsPtr:    receiverIsPtr(receiver),
 	}
-	// 构建完整接收器类型（含指针符号），仅用于 signature 展示
+	// Construct a complete receiver type (including pointer notation), only for signature display
 	if info.recvIsPtr {
 		info.recvTypeFull = "*" + recvType
 	}
@@ -152,7 +152,7 @@ func goMethodInfoFromMatch(m prequery.QueryResult, em *basetypes.NodeEmitter, sr
 	return info, true
 }
 
-// goMethodArgCount 提取方法参数数量并记录参数名
+// goMethodArgCount extracts the number of method parameters and records the parameter names
 func goMethodArgCount(m prequery.QueryResult, src []byte, id string, paramNamesByFunc map[string]map[string]bool) *int {
 	pc, ok := m.Captures["method.params"]
 	if !ok || pc == nil {
@@ -165,7 +165,7 @@ func goMethodArgCount(m prequery.QueryResult, src []byte, id string, paramNamesB
 	return argCount
 }
 
-// buildGoMethodNode 构造 Go 方法节点并补充节点级元数据
+// buildGoMethodNode constructs a Go method node and supplements node-level metadata
 func (h *GoHandler) buildGoMethodNode(info goMethodInfo, m prequery.QueryResult, src []byte, em *basetypes.NodeEmitter) *basetypes.Node {
 	node := &basetypes.Node{
 		ID:        info.id,
@@ -190,7 +190,7 @@ func (h *GoHandler) buildGoMethodNode(info goMethodInfo, m prequery.QueryResult,
 	return node
 }
 
-// enrichGoMethodNode 补充返回类型、文档和复杂度指标
+// enrichGoMethodNode enriches return types, documentation and complexity metrics
 func enrichGoMethodNode(node *basetypes.Node, info goMethodInfo, m prequery.QueryResult, src []byte) {
 	if resultCap, ok := m.Captures["method.result"]; ok && resultCap.Text != "" {
 		if rt := normalizeGoTypeName(resultCap.Text); rt != "" {
@@ -205,7 +205,7 @@ func enrichGoMethodNode(node *basetypes.Node, info goMethodInfo, m prequery.Quer
 	}
 }
 
-// recordGoMethodParamTypes 记录方法参数类型环境，保持原接收器覆盖行为
+// recordGoMethodParamTypes records the method parameter type environment and maintains the original receiver override behavior
 func recordGoMethodParamTypes(info goMethodInfo, m prequery.QueryResult, src []byte, paramsByFunc map[string]typeEnv) {
 	if paramsCap, ok := m.Captures["method.params"]; ok && paramsCap != nil {
 		if scope := extractGoParamTypes(paramsCap.Node, src); len(scope) > 0 {
@@ -217,9 +217,9 @@ func recordGoMethodParamTypes(info goMethodInfo, m prequery.QueryResult, src []b
 	}
 }
 
-// emitGoMethodMemberOf 发射方法到接收器类型的 member_of 边
+// emitGoMethodMemberOf emits a method to the member_of side of the receiver type
 func (h *GoHandler) emitGoMethodMemberOf(info goMethodInfo, em *basetypes.NodeEmitter, src []byte) {
-	// 通过 AST 查找类型定义节点，生成 resolved ownerID 并发射 EdgeMemberOf
+	// Find the type definition node through AST, generate resolved ownerID and emit EdgeMemberOf
 	if em.Root == nil || info.recvType == "" {
 		return
 	}
@@ -241,8 +241,8 @@ func (h *GoHandler) emitGoMethodMemberOf(info goMethodInfo, em *basetypes.NodeEm
 	}
 }
 
-// emitTypeDecl 处理通用的 type X <body> 形式
-// emitVar 发射变量节点
+// emitTypeDecl handles the generic type X <body> form
+// emitVar emit variable node
 func (h *GoHandler) emitVar(m prequery.QueryResult, em *basetypes.NodeEmitter, tenv typeEnv, src []byte) {
 	nameCap := m.Captures["var.name"]
 	def := m.Captures["var.def"]
@@ -276,8 +276,8 @@ func (h *GoHandler) emitVar(m prequery.QueryResult, em *basetypes.NodeEmitter, t
 	}
 }
 
-// emitConst 发射常量节点
-// emitConst 发射常量节点
+// emitConst emits constant nodes
+// emitConst emits constant nodes
 func (h *GoHandler) emitConst(m prequery.QueryResult, em *basetypes.NodeEmitter, src []byte) {
 	nameCap := m.Captures["const.name"]
 	def := m.Captures["const.def"]
@@ -289,7 +289,7 @@ func (h *GoHandler) emitConst(m prequery.QueryResult, em *basetypes.NodeEmitter,
 	if def != nil && def.Node != nil && containsGoIotaBlock(def.Text) {
 		kind = basetypes.KindEnumMember
 	}
-	// 使用 const_spec 节点的精确行号（替代 const_declaration 块的整体范围）
+	// Use the exact line number of the const_spec node (instead of the entire scope of the const_declaration block)
 	startLine, endLine := def.StartLine+1, def.EndLine+1
 	if constSpec := nameCap.Node.Parent(); constSpec != nil && constSpec.Type() == "const_spec" {
 		startLine = int(constSpec.StartPoint().Row) + 1
@@ -309,7 +309,7 @@ func (h *GoHandler) emitConst(m prequery.QueryResult, em *basetypes.NodeEmitter,
 		From: em.FileID, To: node.ID, Kind: basetypes.EdgeDefines, SourceFile: em.FilePath, Line: def.StartLine + 1,
 	}
 	em.Result.AddEdge(em.PrepareEdge(edge))
-	// 提取常量字面量值（字符串、数值）或别名引用
+	// Extract a constant literal value (string, numeric value) or alias reference
 	if lit, ok := goConstLiteralValue(def.Node, name, src); ok {
 		constValue := &basetypes.ConstValue{NodeID: node.ID, FilePath: em.FilePath, Value: lit}
 		em.Result.AddConstValue(constValue)
@@ -317,12 +317,12 @@ func (h *GoHandler) emitConst(m prequery.QueryResult, em *basetypes.NodeEmitter,
 		constValue := &basetypes.ConstValue{NodeID: node.ID, FilePath: em.FilePath, Value: ref}
 		em.Result.AddConstValue(constValue)
 	}
-	// 常量别名链定长点解析：将链式引用解析到最终字面量
+	// Constant alias chain fixed-length point resolution: resolve the chain reference to the final literal
 	h.resolveConstAliasChain(em.Result)
 }
 
-// isExtendsNewtypeBody 判断声明体是否应产生 EdgeExtends 边
-// buildMethodSignature 构造方法签名字符串
+// isExtendsNewtypeBody determines whether the declaration body should generate EdgeExtends edges
+// buildMethodSignature constructor method signature string
 func buildMethodSignature(recvType, name string, params, result *prequery.CapturedNode) string {
 	sig := "func (" + recvType + ") " + name
 	if params != nil {
@@ -334,8 +334,8 @@ func buildMethodSignature(recvType, name string, params, result *prequery.Captur
 	return sig
 }
 
-// captureText 提取捕获节点的文本
-// captureText 提取捕获节点的文本
+// captureText extracts the text of the captured node
+// captureText extracts the text of the captured node
 func captureText(c *prequery.CapturedNode) string {
 	if c == nil {
 		return "()"
@@ -343,5 +343,5 @@ func captureText(c *prequery.CapturedNode) string {
 	return c.Text
 }
 
-// findGoTypeSpec 从 type_declaration 节点中找到 type_spec 子节点
-// type_parameters 字段位于 type_spec 上，而不是 type_declaration 上
+// findGoTypeSpec finds the type_spec child node from the type_declaration node
+// The type_parameters field is on type_spec, not type_declaration

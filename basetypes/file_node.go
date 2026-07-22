@@ -1,6 +1,6 @@
 package basetypes
 
-// FileNodeSpec 描述文件节点构造输入。
+// FileNodeSpec describes the inputs used to build a file node.
 type FileNodeSpec struct {
 	Name      string
 	FilePath  string
@@ -12,8 +12,9 @@ type FileNodeSpec struct {
 	PkgName   string
 }
 
-// PrepareFileNode 构造并补齐文件节点。
-// 入参 spec 描述文件节点基础字段，pc 为只读解析上下文；返回已带 ID 和上下文字段的文件节点。
+// PrepareFileNode builds a file node and fills in derived fields.
+// The spec parameter provides the base file node fields, and pc is an optional
+// read-only parser context. It returns a file node with ID and context fields populated.
 func PrepareFileNode(spec FileNodeSpec, pc *ParserContext) *Node {
 	node := &Node{
 		Kind:      KindFile,

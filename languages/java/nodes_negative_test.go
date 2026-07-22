@@ -1,4 +1,4 @@
-package java
+﻿package java
 
 import (
 	"testing"
@@ -6,7 +6,7 @@ import (
 	"github.com/winezer0/parser/basetypes"
 )
 
-// TestJavaNegative_CommentNotExtracted 验证 Java 注释中的代码不会被提取
+// TestJavaNegative_CommentNotExtracted verifies that code in Java comments is not extracted
 func TestJavaNegative_CommentNotExtracted(t *testing.T) {
 	src := []byte(`class App {
 	// public void hidden() { System.out.println("invisible"); }
@@ -20,7 +20,7 @@ func TestJavaNegative_CommentNotExtracted(t *testing.T) {
 		t.Fatal(err)
 	}
 
-	// 注释中的方法/类不应被提取
+	// Methods/classes in comments should not be extracted
 	for _, n := range result.Nodes {
 		if n.Kind == basetypes.KindMethod && n.Name == "hidden" {
 			t.Fatal("method 'hidden' from comment should NOT be extracted")
@@ -30,7 +30,7 @@ func TestJavaNegative_CommentNotExtracted(t *testing.T) {
 		}
 	}
 
-	// 正向验证：visible 应存在
+	// Positive verification: visible should exist
 	found := false
 	for _, n := range result.Nodes {
 		if n.Kind == basetypes.KindMethod && n.Name == "visible" {
@@ -43,7 +43,7 @@ func TestJavaNegative_CommentNotExtracted(t *testing.T) {
 	}
 }
 
-// TestJavaNegative_StringLiteralNotExtracted 验证 Java 字符串中的代码不会被提取
+// TestJavaNegative_StringLiteralNotExtracted verifies that code in Java string literals is not extracted
 func TestJavaNegative_StringLiteralNotExtracted(t *testing.T) {
 	src := []byte(`class App {
 	void run() {

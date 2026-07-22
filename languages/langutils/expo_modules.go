@@ -13,7 +13,7 @@ var (
 	expoFunctionRe = regexp.MustCompile(`\b(Async)?Function\s*\(\s*"([^"]+)"`)
 )
 
-// ExpoExport 描述 Expo Module 暴露的方法。
+// ExpoExport describes the methods exposed by the Expo Module.
 type ExpoExport struct {
 	Module string
 	Method string
@@ -21,7 +21,7 @@ type ExpoExport struct {
 	Offset int
 }
 
-// ExtractExpoModules 从 Swift 源码中提取 Expo Module 方法暴露信息。
+// ExtractExpoModules extracts Expo Module method exposure information from Swift source code.
 func ExtractExpoModules(src []byte) []ExpoExport {
 	s := string(src)
 	if !strings.Contains(s, "ModuleDefinition") {
@@ -57,7 +57,7 @@ func ExtractExpoModules(src []byte) []ExpoExport {
 	return out
 }
 
-// EmitExpoModuleNodes 发射 Expo Module 方法节点和文件定义边。
+// EmitExpoModuleNodes emits Expo Module method nodes and file definition edges.
 func EmitExpoModuleNodes(src []byte, em *basetypes.NodeEmitter, seen map[string]bool) {
 	if em == nil || em.Result == nil {
 		return

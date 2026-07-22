@@ -1,4 +1,4 @@
-package java
+﻿package java
 
 import (
 	"strings"
@@ -7,7 +7,7 @@ import (
 	sitter "github.com/winezer0/parser/tsitter"
 )
 
-// extractJavaImplements 提取实现边
+// extractJavaImplements extracts implements edges
 func (h *JavaHandler) extractJavaImplements(classNode *sitter.Node, src []byte, filePath, classID string, importsByName map[string]string, result *basetypes.ExtractionResult) {
 	if classNode == nil {
 		return
@@ -16,7 +16,7 @@ func (h *JavaHandler) extractJavaImplements(classNode *sitter.Node, src []byte, 
 	if interfaces == nil {
 		return
 	}
-	// 查找 type_list 子节点
+	// Look for type_list child node
 	var typeList *sitter.Node
 	for i := 0; i < int(interfaces.NamedChildCount()); i++ {
 		child := interfaces.NamedChild(i)
@@ -32,7 +32,7 @@ func (h *JavaHandler) extractJavaImplements(classNode *sitter.Node, src []byte, 
 	h.extractJavaImplementsFromTypeList(typeList, src, filePath, classID, importsByName, result)
 }
 
-// extractJavaImplementsFromChildren 从 interfaces 的子节点提取实现边
+// extractJavaImplementsFromChildren extracts implements edges from children of interfaces
 func (h *JavaHandler) extractJavaImplementsFromChildren(interfaces *sitter.Node, src []byte, filePath, classID string, importsByName map[string]string, result *basetypes.ExtractionResult) {
 	for i := 0; i < int(interfaces.NamedChildCount()); i++ {
 		child := interfaces.NamedChild(i)
@@ -47,7 +47,7 @@ func (h *JavaHandler) extractJavaImplementsFromChildren(interfaces *sitter.Node,
 	}
 }
 
-// extractJavaImplementsFromTypeList 从 type_list 节点提取实现边
+// extractJavaImplementsFromTypeList extracts implements edges from type_list nodes
 func (h *JavaHandler) extractJavaImplementsFromTypeList(typeList *sitter.Node, src []byte, filePath, classID string, importsByName map[string]string, result *basetypes.ExtractionResult) {
 	for i := 0; i < int(typeList.NamedChildCount()); i++ {
 		child := typeList.NamedChild(i)
@@ -62,7 +62,7 @@ func (h *JavaHandler) extractJavaImplementsFromTypeList(typeList *sitter.Node, s
 	}
 }
 
-// extractJavaInterfaceName 从类型节点提取接口名称
+// extractJavaInterfaceName extracts interface name from type node
 func extractJavaInterfaceName(node *sitter.Node, src []byte) string {
 	switch node.Type() {
 	case "type_identifier":
@@ -81,9 +81,9 @@ func extractJavaInterfaceName(node *sitter.Node, src []byte) string {
 	return ""
 }
 
-// emitJavaImplementsEdge 发射实现边
+// emitJavaImplementsEdge emits implements edge
 func (h *JavaHandler) emitJavaImplementsEdge(node *sitter.Node, ifaceName, filePath, classID string, importsByName map[string]string, result *basetypes.ExtractionResult) {
-	// 使用 ToNode 构建实现边
+	// Build implements edge using ToNode
 	var toNode basetypes.ToNode
 	if imp, ok := importsByName[ifaceName]; ok && imp != "" {
 		edgeSource := basetypes.SourceImport
@@ -103,7 +103,7 @@ func (h *JavaHandler) emitJavaImplementsEdge(node *sitter.Node, ifaceName, fileP
 	result.AddEdge(edge)
 }
 
-// isJavaNodeDefined 检查节点是否已定义
+// isJavaNodeDefined checks if a node is already defined
 func isJavaNodeDefined(result *basetypes.ExtractionResult, nodeID string) bool {
 	for _, n := range result.Nodes {
 		if n.ID == nodeID {

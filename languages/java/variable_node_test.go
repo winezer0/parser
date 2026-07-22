@@ -1,4 +1,4 @@
-package java
+﻿package java
 
 import (
 	"testing"
@@ -6,7 +6,7 @@ import (
 	"github.com/winezer0/parser/basetypes"
 )
 
-// TestJavaLocalVariableEmitted 验证局部变量声明生成 KindVariable 节点
+// TestJavaLocalVariableEmitted verifies local variable declaration generates KindVariable node
 func TestJavaLocalVariableEmitted(t *testing.T) {
 	src := []byte(`class App {
     void run() {
@@ -25,7 +25,7 @@ func TestJavaLocalVariableEmitted(t *testing.T) {
 	for _, n := range result.Nodes {
 		if n.Kind == basetypes.KindVariable && n.Name == "cmd" {
 			foundVar = true
-			// 验证 ID 格式正确
+			// Verify ID format is correct
 			parsed := basetypes.ParseUnifiedNodeID(n.ID)
 			if parsed.NodeKind != basetypes.KindVariable {
 				t.Errorf("expected KindVariable, got %s", parsed.NodeKind)

@@ -32,17 +32,17 @@ func kotlinPropertyType(node *sitter.Node, src []byte) string {
 	return strings.TrimSpace(tail)
 }
 
-// isInsideClassBody 检查 function_declaration 节点是否嵌套在 class_body 内部。
-// class_body 内部的方法由 emitMethod 以 KindMethod 发射，此函数防止 emitFunction 发射重复的 KindFunction 节点。
-// 与 Rust 的 isInsideImpl 同模式：向上遍历父节点，遇 class_body 返回 true；
-// 遇到另一个 function_declaration（嵌套本地函数）或 source_file 则停止并返回 false。
+// isInsideClassBody checks whether the function_declaration node is nested inside class_body.
+// Methods inside class_body are emitted as KindMethod by emitMethod. This function prevents emitFunction from emitting duplicate KindFunction nodes.
+// The same mode as Rust's isInsideImpl: traverse the parent node upwards and return true when encountering class_body;
+// Stops and returns false when encountering another function_declaration (nested local function) or source_file.
 func isInsideClassBody(node *sitter.Node) bool {
 	for p := node.Parent(); p != nil; p = p.Parent() {
 		switch p.Type() {
 		case "class_body":
 			return true
 		case "function_declaration":
-			// 嵌套本地函数 — 停止，不是类方法
+			// Nested local function - stop, not class method
 			return false
 		case "source_file":
 			return false
@@ -51,7 +51,7 @@ func isInsideClassBody(node *sitter.Node) bool {
 	return false
 }
 
-// kotlinConstLiteralValue 从 Kotlin const val 声明中提取字符串或数字字面量值
+// kotlinConstLiteralValue extracts a string or numeric literal value from a Kotlin const val declaration
 func kotlinConstLiteralValue(decl *sitter.Node, src []byte) (string, bool) {
 	if decl == nil {
 		return "", false
@@ -65,7 +65,7 @@ func kotlinConstLiteralValue(decl *sitter.Node, src []byte) (string, bool) {
 		case "variable_declaration", "modifiers", "binding_pattern_kind", "type_parameters", "getter", "setter", "type_constraints":
 			continue
 		}
-		// 跳过等号（非命名节点），取第一个表达式子节点
+		// Skip the equal sign (non-named node) and take the first expression child node
 		switch child.Type() {
 		case "string_literal":
 			return child.Content(src), true

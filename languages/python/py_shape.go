@@ -7,8 +7,8 @@ import (
 	sitter "github.com/winezer0/parser/tsitter"
 )
 
-// buildPyShape 遍历 class_definition 的 body 节点，提取带类型注解的类属性为 Shape
-// 返回 nil 表示类定义无效或无带类型注解的属性
+// buildPyShape walks the body node of a class_definition and extracts typed class attributes into a Shape.
+// It returns nil when the class definition is invalid or has no typed attributes.
 func buildPyShape(classNode *sitter.Node, src []byte) *basetypes.Shape {
 	if classNode == nil {
 		return nil
@@ -24,16 +24,16 @@ func buildPyShape(classNode *sitter.Node, src []byte) *basetypes.Shape {
 		if child == nil {
 			continue
 		}
-		// expression_statement: x: int = 10 或 x: int
-		// decorated_definition: 被装饰的方法，跳过
+		// expression_statement: x: int = 10 or x: int
+		// decorated_definition: decorated method, skip it.
 		if child.Type() == "decorated_definition" {
 			continue
 		}
-		// function_definition: def xxx(...)，跳过
+		// function_definition: def xxx(...), skip it.
 		if child.Type() == "function_definition" {
 			continue
 		}
-		// 看 expression_statement / assignment
+		// Only handle expression_statement or assignment.
 		if child.Type() != "expression_statement" && child.Type() != "assignment" {
 			continue
 		}
@@ -49,15 +49,15 @@ func buildPyShape(classNode *sitter.Node, src []byte) *basetypes.Shape {
 	return &basetypes.Shape{Kind: "class", Fields: fields}
 }
 
-// extractPyTypedField 从带类型注解的赋值/表达式语句中提取字段信息
-// Python 类属性形态: `name: type` 或 `name: type = default`
+// extractPyTypedField extracts field information from typed assignment or expression statements.
+// Python class attribute forms: `name: type` or `name: type = default`.
 // tree-sitter: expression_statement → assignment
 //
 //	assignment: left=identifier, type=type_annotation, right=...
 func extractPyTypedField(node *sitter.Node, src []byte) basetypes.ShapeField {
 	var sf basetypes.ShapeField
 
-	// 找 assignment 子节点
+	// Find the assignment child node.
 	var assign *sitter.Node
 	if node.Type() == "assignment" {
 		assign = node
@@ -74,7 +74,7 @@ func extractPyTypedField(node *sitter.Node, src []byte) basetypes.ShapeField {
 		return sf
 	}
 
-	// 提取 name
+	// Extract the name.
 	left := assign.ChildByFieldName("left")
 	if left == nil || left.Type() != "identifier" {
 		return sf
@@ -85,18 +85,18 @@ func extractPyTypedField(node *sitter.Node, src []byte) basetypes.ShapeField {
 	}
 	sf.Name = rawName
 
-	// 提取类型注解
+	// Extract the type annotation.
 	annot := assign.ChildByFieldName("type")
 	if annot != nil {
 		typeText := strings.TrimSpace(annot.Content(src))
 		sf.Type = strings.TrimSpace(strings.TrimPrefix(typeText, ":"))
 	}
 
-	// 提取默认值：有默认值 → 非必须
+	// Default value handling: a default means the field is not required.
 	right := assign.ChildByFieldName("right")
 	sf.Required = (right == nil)
 
-	// 检测 repeated: List[X] 或 Optional[List[X]]
+	// Detect repeated fields: List[X] or Optional[List[X]].
 	if strings.HasPrefix(sf.Type, "List[") || strings.HasPrefix(sf.Type, "list[") ||
 		strings.HasPrefix(sf.Type, "Sequence[") || strings.HasPrefix(sf.Type, "Optional[List[") {
 		sf.Repeated = true
@@ -104,7 +104,7 @@ func extractPyTypedField(node *sitter.Node, src []byte) basetypes.ShapeField {
 		sf.Type = unwrapPyGenericArg(sf.Type)
 	}
 
-	// 检测 Optional[X] → X, marked optional
+	// Detect Optional[X] -> X and mark the field optional.
 	if strings.HasPrefix(sf.Type, "Optional[") {
 		sf.Required = false
 		sf.Type = unwrapPyGenericArg(sf.Type)
@@ -117,7 +117,7 @@ func extractPyTypedField(node *sitter.Node, src []byte) basetypes.ShapeField {
 	return sf
 }
 
-// unwrapPyGenericArg 去除泛型包装：List[X] → X, Optional[X] → X
+// unwrapPyGenericArg removes generic wrappers: List[X] -> X, Optional[X] -> X.
 func unwrapPyGenericArg(typ string) string {
 	bracket := strings.IndexByte(typ, '[')
 	if bracket < 0 {
@@ -128,7 +128,7 @@ func unwrapPyGenericArg(typ string) string {
 		return typ
 	}
 	inner := strings.TrimSpace(typ[bracket+1 : lastBracket])
-	// 处理 Optional[List[X]]：递归展开最外层 Optional
+	// Handle Optional[List[X]] by recursively unwrapping the outer Optional.
 	if strings.HasPrefix(inner, "List[") {
 		return unwrapPyGenericArg(inner)
 	}

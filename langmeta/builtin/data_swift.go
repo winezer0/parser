@@ -4,7 +4,7 @@ import "github.com/winezer0/parser/basetypes"
 
 func init() {
 	Register(basetypes.LanguageSwift, map[string]BuiltinKind{
-		// 内置函数
+		// Built-in functions.
 		"print":        BuiltinFunc,
 		"println":      BuiltinFunc,
 		"readLine":     BuiltinFunc,
@@ -17,7 +17,7 @@ func init() {
 		"precondition": BuiltinFunc,
 		"fatalError":   BuiltinFunc,
 
-		// 内置类型
+		// Built-in types.
 		"String":     BuiltinType,
 		"Int":        BuiltinType,
 		"Double":     BuiltinType,
@@ -33,7 +33,7 @@ func init() {
 		"Range":      BuiltinType,
 		"Void":       BuiltinType,
 
-		// 常量
+		// Constants.
 		"nil":   BuiltinConst,
 		"true":  BuiltinConst,
 		"false": BuiltinConst,

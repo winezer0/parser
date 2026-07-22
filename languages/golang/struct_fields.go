@@ -7,9 +7,9 @@ import (
 	sitter "github.com/winezer0/parser/tsitter"
 )
 
-// emitGoStructFields 遍历 struct_type 节点的 field_declaration 列表
-// 并为每个声明的字段发射一个 KindField 节点，同时收集字段级 Shape 信息
-// 返回值: 类型的外部可见字段结构，nil 表示无法提取
+// emitGoStructFields traverses the field_declaration list of struct_type nodes
+// And emit a KindField node for each declared field, while collecting field-level Shape information
+// Return value: the externally visible field structure of the type, nil means it cannot be extracted
 func (h *GoHandler) emitGoStructFields(structNode *sitter.Node, src []byte, ownerID, ownerName, fileID string, em *basetypes.NodeEmitter) *basetypes.Shape {
 	fieldList := goStructDeclarationFieldList(structNode)
 	if fieldList == nil {
@@ -32,7 +32,7 @@ func (h *GoHandler) emitGoStructFields(structNode *sitter.Node, src []byte, owne
 	return shape
 }
 
-// goStructFieldEmitCtx 聚合结构体字段发射上下文
+// goStructFieldEmitCtx aggregate structure field emission context
 type goStructFieldEmitCtx struct {
 	src       []byte
 	ownerID   string
@@ -41,7 +41,7 @@ type goStructFieldEmitCtx struct {
 	em        *basetypes.NodeEmitter
 }
 
-// goStructFieldDecl 保存单个 field_declaration 的解析结果
+// goStructFieldDecl saves the parsing result of a single field_declaration
 type goStructFieldDecl struct {
 	decl      *sitter.Node
 	nameNodes []*sitter.Node
@@ -52,7 +52,7 @@ type goStructFieldDecl struct {
 	repeated  bool
 }
 
-// goStructDeclarationFieldList 查找 struct_type 下的 field_declaration_list
+// goStructDeclarationFieldList finds field_declaration_list under struct_type
 func goStructDeclarationFieldList(structNode *sitter.Node) *sitter.Node {
 	if structNode == nil {
 		return nil
@@ -66,7 +66,7 @@ func goStructDeclarationFieldList(structNode *sitter.Node) *sitter.Node {
 	return nil
 }
 
-// emitGoStructFieldDecl 处理单个 Go struct 字段声明
+// emitGoStructFieldDecl handles a single Go struct field declaration
 func (h *GoHandler) emitGoStructFieldDecl(decl *sitter.Node, ctx goStructFieldEmitCtx, shape *basetypes.Shape) {
 	field := parseGoStructFieldDecl(decl, ctx.src)
 	if field.decl == nil {
@@ -79,7 +79,7 @@ func (h *GoHandler) emitGoStructFieldDecl(decl *sitter.Node, ctx goStructFieldEm
 	h.emitEmbeddedGoStructField(field, ctx)
 }
 
-// parseGoStructFieldDecl 解析 Go struct 字段声明
+// parseGoStructFieldDecl parses Go struct field declaration
 func parseGoStructFieldDecl(decl *sitter.Node, src []byte) goStructFieldDecl {
 	if decl == nil || decl.Type() != "field_declaration" {
 		return goStructFieldDecl{}
@@ -99,7 +99,7 @@ func parseGoStructFieldDecl(decl *sitter.Node, src []byte) goStructFieldDecl {
 	return field
 }
 
-// collectGoStructFieldChild 收集字段声明中的名称、类型和 tag 节点
+// collectGoStructFieldChild collects the name, type, and tag nodes in the field declaration
 func collectGoStructFieldChild(c *sitter.Node, src []byte, field *goStructFieldDecl, tagNode **sitter.Node) {
 	if c == nil {
 		return
@@ -120,9 +120,9 @@ func collectGoStructFieldChild(c *sitter.Node, src []byte, field *goStructFieldD
 	}
 }
 
-// emitNamedGoStructFields 发射具名字段节点并收集 Shape
+// emitNamedGoStructFields emits named field nodes and collects Shape
 func (h *GoHandler) emitNamedGoStructFields(field goStructFieldDecl, ctx goStructFieldEmitCtx, shape *basetypes.Shape) {
-	// 导出字段才加入 Shape（小写字段不出现在序列化输出中）
+	// Export fields are added to the Shape only (lowercase fields do not appear in the serialized output)
 	for _, nm := range field.nameNodes {
 		fieldName := nm.Content(ctx.src)
 		h.emitGoFieldNode(field.decl, nm, fieldName, field.fieldType, ctx.ownerID, ctx.ownerName, ctx.fileID, ctx.src, ctx.em)
@@ -132,7 +132,7 @@ func (h *GoHandler) emitNamedGoStructFields(field goStructFieldDecl, ctx goStruc
 	}
 }
 
-// appendGoStructShapeField 追加结构体 Shape 字段信息
+// appendGoStructShapeField appends structure Shape field information
 func appendGoStructShapeField(shape *basetypes.Shape, field goStructFieldDecl, fieldName string, nameNode *sitter.Node, src []byte) {
 	wireName := field.jsonTag
 	if wireName == "" {
@@ -147,10 +147,10 @@ func appendGoStructShapeField(shape *basetypes.Shape, field goStructFieldDecl, f
 		Repeated: field.repeated,
 		Comment:  truncateFieldComment(comment),
 	})
-	_ = wireName // 保留语意，后续可用 MetaWireName
+	_ = wireName // Preserve the semantic value for potential future MetaWireName usage
 }
 
-// emitEmbeddedGoStructField 发射嵌入字段和组合关系
+// emitEmbeddedGoStructField emits embedded fields and combination relationships
 func (h *GoHandler) emitEmbeddedGoStructField(field goStructFieldDecl, ctx goStructFieldEmitCtx) {
 	if field.typeNode == nil {
 		return
@@ -163,7 +163,7 @@ func (h *GoHandler) emitEmbeddedGoStructField(field goStructFieldDecl, ctx goStr
 	h.emitGoEmbeddedComposeEdge(field, ctx)
 }
 
-// emitGoEmbeddedComposeEdge 发射嵌入字段的 composes 边
+// emitGoEmbeddedComposeEdge emits the composes edge of the embedded field
 func (h *GoHandler) emitGoEmbeddedComposeEdge(field goStructFieldDecl, ctx goStructFieldEmitCtx) {
 	target := canonicalizeGoTypeRef(field.fieldType)
 	if target == "" {
@@ -181,12 +181,12 @@ func (h *GoHandler) emitGoEmbeddedComposeEdge(field goStructFieldDecl, ctx goStr
 	ctx.em.Result.AddEdge(ctx.em.PrepareEdge(edge))
 }
 
-// parseGoFieldFlags 解析字段类型的指针 / 切片标记
+// parseGoFieldFlags parses pointer/slice flags of field types
 func parseGoFieldFlags(typeNode *sitter.Node) (isPointer, isRepeated bool) {
 	cur := typeNode
 	if cur.Type() == "pointer_type" {
 		isPointer = true
-		// 继续查看底层
+		// Continue to look at the bottom layer
 		for i := 0; i < int(cur.NamedChildCount()); i++ {
 			c := cur.NamedChild(i)
 			if c != nil && c.Type() != "type_identifier" {
@@ -202,7 +202,7 @@ func parseGoFieldFlags(typeNode *sitter.Node) (isPointer, isRepeated bool) {
 	return
 }
 
-// parseGoJSONTag 解析 json:"name,omitempty" 格式的标签，返回 json 名称和是否必须
+// parseGoJSONTag parses tags in json:"name,omitempty" format and returns the json name and whether it is required
 func parseGoJSONTag(rawTag string) (name string, required bool) {
 	idx := strings.Index(rawTag, "json:\"")
 	if idx < 0 {
@@ -217,7 +217,7 @@ func parseGoJSONTag(rawTag string) (name string, required bool) {
 	if len(parts) > 0 && parts[0] != "" {
 		name = parts[0]
 	}
-	// Go 默认要求字段存在，除非有 omitempty 且非指针
+	// Go requires fields to exist by default unless there is omitempty and it is not a pointer
 	hasOmitempty := false
 	for _, p := range parts[1:] {
 		if strings.TrimSpace(p) == "omitempty" {
@@ -228,7 +228,7 @@ func parseGoJSONTag(rawTag string) (name string, required bool) {
 	return
 }
 
-// isExportedGoName 判断 Go 标识符是否导出（首字母大写）
+// isExportedGoName determines whether the Go identifier is exported (the first letter is capitalized)
 func isExportedGoName(name string) bool {
 	if len(name) == 0 {
 		return false
@@ -236,12 +236,12 @@ func isExportedGoName(name string) bool {
 	return name[0] >= 'A' && name[0] <= 'Z'
 }
 
-// stripPointerPrefix 去除类型表达式的前导 * 用于 Shape.Type
+// stripPointerPrefix removes the leading * from type expressions for Shape.Type
 func stripPointerPrefix(typ string) string {
 	return strings.TrimLeft(typ, "*")
 }
 
-// truncateFieldComment 截断字段注释到合理长度
+// truncateFieldComment truncates field comments to a reasonable length
 func truncateFieldComment(s string) string {
 	s = strings.TrimSpace(s)
 	if len(s) > 120 {
@@ -250,7 +250,7 @@ func truncateFieldComment(s string) string {
 	return s
 }
 
-// emitGoFieldNode 发射单个字段节点
+// emitGoFieldNode emits a single field node
 func (h *GoHandler) emitGoFieldNode(decl, anchor *sitter.Node, fieldName, fieldType, ownerID, ownerName, fileID string, src []byte, em *basetypes.NodeEmitter) {
 	startLine := int(anchor.StartPoint().Row) + 1
 	endLine := int(decl.EndPoint().Row) + 1
@@ -284,7 +284,7 @@ func (h *GoHandler) emitGoFieldNode(decl, anchor *sitter.Node, fieldName, fieldT
 	em.Result.AddEdge(em.PrepareEdge(memberOfEdge))
 }
 
-// embeddedFieldName 返回嵌入字段类型的尾部标识符
+// embeddedFieldName returns the trailing identifier of the embedded field type
 func embeddedFieldName(typeNode *sitter.Node, src []byte) string {
 	if typeNode == nil {
 		return ""

@@ -8,14 +8,14 @@ import (
 	"github.com/winezer0/parser/languages/langutils"
 )
 
-// emitGoCallEdge 发射函数调用边（使用 ToNode）
-// tenv 用于查找接收器类型，设置 receiver_type 元数据
+// emitGoCallEdge emits a function call edge (using ToNode)
+// tenv is used to look up the receiver type and set receiver_type metadata
 func (h *GoHandler) emitGoCallEdge(c goDeferredCall, callerID string, imports map[string]string, tenv typeEnv, em *basetypes.NodeEmitter) {
 	toNode := buildCallTarget(c, imports)
 	edge := basetypes.MakeEdge(callerID, toNode, basetypes.EdgeCalls, em.FilePath, c.line)
 	edge.Source = goCallTargetSource(c, imports)
 
-	// 设置 receiver_type 元数据（类型环境推断）
+	// Set receiver_type metadata (type environment inference)
 	if c.isSelector && tenv != nil {
 		if recvType, ok := tenv[c.receiver]; ok {
 			if edge.Meta == nil {
@@ -38,29 +38,29 @@ func (h *GoHandler) emitGoCallEdge(c goDeferredCall, callerID string, imports ma
 	}
 }
 
-// resolveSpawnTarget 查找 goroutine 启动目标函数在图中已注册的真实节点 ID
-// 优先使用已解析的函数/方法节点 ID（统一格式），避免使用调用边风格的 ToNode 编码
-// tenv 用于解析 receiver 变量名到类型名
+// resolveSpawnTarget finds the real node ID registered in the graph for the goroutine spawn target function
+// Prefers resolved function/method node IDs (unified format), avoids call-edge-style ToNode encoding
+// tenv is used to resolve receiver variable name to type name
 func (h *GoHandler) resolveSpawnTarget(c goDeferredCall, result *basetypes.ExtractionResult, tenv typeEnv) basetypes.ToNode {
 	if !c.isSelector {
-		// 普通调用：go SimpleFunction()
+		// Plain call: go SimpleFunction()
 		for _, n := range result.Nodes {
 			if n.Kind == basetypes.KindFunction && n.Name == c.callName {
 				return basetypes.ToNode{ID: n.ID, IsResolved: true}
 			}
 		}
-		// 未找到时回退无 ArgCount 的简单 ToNode
+		// Fallback to simple ToNode without ArgCount when not found
 		return basetypes.ToNode{NodeKind: basetypes.KindFunction, Name: c.callName, Language: basetypes.LanguageGo, IsResolved: false}
 	}
-	// 解析 receiver 类型（如果 type environment 可用）
+	// Resolve receiver type (if type environment is available)
 	receiverType := c.receiver
 	if tenv != nil && c.receiver != "" {
 		if t, ok := tenv[c.receiver]; ok {
 			receiverType = t
 		}
 	}
-	// 选择器调用：go obj.Method()
-	// BUG-004 修复：按 receiver type + method name 匹配，避免同名方法错误绑定
+	// Selector call: go obj.Method()
+	// BUG-004 fix: match by receiver type + method name to avoid incorrect binding of methods with the same name
 	var candidates []*basetypes.Node
 	for _, n := range result.Nodes {
 		if n.Kind != basetypes.KindMethod {
@@ -69,27 +69,27 @@ func (h *GoHandler) resolveSpawnTarget(c goDeferredCall, result *basetypes.Extra
 		if n.Name != c.method {
 			continue
 		}
-		// 如果 receiver 类型信息可用，要求 TypeName 匹配
+		// If receiver type info is available, require TypeName match
 		if receiverType != "" && n.TypeName != "" {
-			// 检查 receiver 类型是否匹配（支持指针和非指针类型）
+			// Check if receiver type matches (supports pointer and non-pointer types)
 			if n.TypeName == receiverType || n.TypeName == "*"+receiverType ||
 				strings.TrimPrefix(n.TypeName, "*") == strings.TrimPrefix(receiverType, "*") {
 				candidates = append(candidates, n)
 			}
 		} else {
-			// receiver 信息不可用时，按名称匹配
+			// When receiver info is unavailable, match by name
 			candidates = append(candidates, n)
 		}
 	}
-	// 如果找到唯一匹配，返回已解析节点
+	// If a unique match is found, return the resolved node
 	if len(candidates) == 1 {
 		return basetypes.ToNode{ID: candidates[0].ID, IsResolved: true}
 	}
-	// 多个匹配或无匹配时，返回 unresolved
+	// When multiple matches or no match, return unresolved
 	return basetypes.ToNode{NodeKind: basetypes.KindMethod, Method: c.method, Language: basetypes.LanguageGo, IsResolved: false}
 }
 
-// buildCallTarget 根据调用类型构建目标 ToNode
+// buildCallTarget builds a target ToNode based on the call type
 func buildCallTarget(c goDeferredCall, imports map[string]string) basetypes.ToNode {
 	if !c.isSelector {
 		toNode := basetypes.ToNode{NodeKind: basetypes.KindFunction, Name: c.callName, Language: basetypes.LanguageGo, IsResolved: false}
@@ -108,7 +108,7 @@ func buildCallTarget(c goDeferredCall, imports map[string]string) basetypes.ToNo
 	return toNode
 }
 
-// emitGoCallEdgeWithTempAdvanced 发射调用边，应用 recv_self/recv_field、chain-type、return_usage 和 Temporal 元数据
+// emitGoCallEdgeWithTempAdvanced emits a call edge, applying recv_self/recv_field, chain-type, return_usage, and Temporal metadata
 func (h *GoHandler) emitGoCallEdgeWithTempAdvanced(
 	c goDeferredCall, callerID string,
 	imports map[string]string, tenv typeEnv,
@@ -138,7 +138,7 @@ func (h *GoHandler) emitGoCallEdgeWithTempAdvanced(
 	h.emitGoSpawnEdgeIfNeeded(c, ctx)
 }
 
-// goAdvancedCallCtx 聚合高级 Go 调用边发射上下文
+// goAdvancedCallCtx aggregates the advanced Go call edge emission context
 type goAdvancedCallCtx struct {
 	callerID         string
 	imports          map[string]string
@@ -151,7 +151,7 @@ type goAdvancedCallCtx struct {
 	em               *basetypes.NodeEmitter
 }
 
-// buildGoAdvancedCallEdge 构造高级调用边并补齐非 Temporal-wrapper 元数据
+// buildGoAdvancedCallEdge constructs an advanced call edge and fills in non-Temporal-wrapper metadata
 func (h *GoHandler) buildGoAdvancedCallEdge(c goDeferredCall, ctx goAdvancedCallCtx) *basetypes.Edge {
 	toNode := buildCallTarget(c, ctx.imports)
 	edge := basetypes.MakeEdge(ctx.callerID, toNode, basetypes.EdgeCalls, ctx.em.FilePath, c.line)
@@ -159,13 +159,13 @@ func (h *GoHandler) buildGoAdvancedCallEdge(c goDeferredCall, ctx goAdvancedCall
 	applyGoReceiverOwnership(edge, c, ctx)
 	applyGoReceiverType(edge, c, ctx)
 	applyGoStdlibReceiverTarget(edge, c, ctx)
-	// 返回值使用分类
+	// Return value usage classification
 	h.stampGoReturnUsage(edge, c, ctx.callerID, ctx.src, ctx.paramNamesByFunc)
 	attachGoTemporalArgNamesForCaller(h, edge, c, ctx)
 	return edge
 }
 
-// applyGoStdlibReceiverTarget 将标准库 receiver 方法调用升级为已解析目标。
+// applyGoStdlibReceiverTarget upgrades a stdlib receiver method call to a resolved target.
 func applyGoStdlibReceiverTarget(edge *basetypes.Edge, c goDeferredCall, ctx goAdvancedCallCtx) {
 	if edge == nil || !c.isSelector || c.method == "" {
 		return
@@ -180,7 +180,7 @@ func applyGoStdlibReceiverTarget(edge *basetypes.Edge, c goDeferredCall, ctx goA
 	edge.Origin = basetypes.OriginASTResolved
 }
 
-// goStdlibReceiverMethodToNode 构造标准库 receiver 方法目标节点。
+// goStdlibReceiverMethodToNode constructs a stdlib receiver method target node.
 func goStdlibReceiverMethodToNode(recvType string, c goDeferredCall, imports map[string]string) (basetypes.ToNode, bool) {
 	alias, typeName := splitGoQualifiedType(recvType)
 	if alias == "" || typeName == "" {
@@ -202,9 +202,9 @@ func goStdlibReceiverMethodToNode(recvType string, c goDeferredCall, imports map
 	}, true
 }
 
-// applyGoReceiverOwnership 标记调用是否作用于当前方法接收器或其字段
+// applyGoReceiverOwnership marks whether the call acts on the current method receiver or its fields
 func applyGoReceiverOwnership(edge *basetypes.Edge, c goDeferredCall, ctx goAdvancedCallCtx) {
-	// recv_self/recv_field 归因：判断调用是否作用于当前方法的接收器
+	// recv_self/recv_field attribution: determine if the call acts on the current method receiver
 	recvName := ctx.recvNameByID[ctx.callerID]
 	if recvName == "" || !c.isSelector {
 		return
@@ -218,7 +218,7 @@ func applyGoReceiverOwnership(edge *basetypes.Edge, c goDeferredCall, ctx goAdva
 	}
 }
 
-// applyGoReceiverType 补充 selector 调用的 receiver_type 元数据
+// applyGoReceiverType supplements receiver_type metadata for selector calls
 func applyGoReceiverType(edge *basetypes.Edge, c goDeferredCall, ctx goAdvancedCallCtx) {
 	if !c.isSelector {
 		return
@@ -230,14 +230,14 @@ func applyGoReceiverType(edge *basetypes.Edge, c goDeferredCall, ctx goAdvancedC
 	if !strings.Contains(c.receiver, ".") && !strings.Contains(c.receiver, "(") {
 		return
 	}
-	// 链式类型解析回退
+	// Chain type resolution fallback
 	composed := composeGoCallTypeEnv(ctx.tenv, ctx.paramsByFunc[ctx.callerID])
 	if chainType := langutils.ResolveChainType(c.receiver, composed, ctx.em.Result); chainType != "" {
 		ensureGoEdgeMeta(edge)[basetypes.MetaReceiverType] = chainType
 	}
 }
 
-// composeGoCallTypeEnv 合并文件级与函数级类型环境
+// composeGoCallTypeEnv merges file-level and function-level type environments
 func composeGoCallTypeEnv(base, scope typeEnv) typeEnv {
 	if len(scope) == 0 {
 		return base
@@ -252,18 +252,18 @@ func composeGoCallTypeEnv(base, scope typeEnv) typeEnv {
 	return composed
 }
 
-// attachGoTemporalArgNamesForCaller 补充用于 Temporal 包装器追踪的参数名元数据
+// attachGoTemporalArgNamesForCaller supplements argument name metadata for Temporal wrapper tracking
 func attachGoTemporalArgNamesForCaller(h *GoHandler, edge *basetypes.Edge, c goDeferredCall, ctx goAdvancedCallCtx) {
-	// 调用参数名元数据（用于包装器追踪）
+	// Call argument name metadata (for wrapper tracking)
 	callerParams := ctx.paramNamesByFunc[ctx.callerID]
 	if len(callerParams) > 0 {
 		h.attachGoTemporalCallArgNames(edge, c, c.callNode, ctx.src, callerParams)
 	}
 }
 
-// emitGoTemporalWrapperIfNeeded 发射 Temporal wrapper 边；已发射时返回 true
+// emitGoTemporalWrapperIfNeeded emits a Temporal wrapper edge; returns true if already emitted
 func (h *GoHandler) emitGoTemporalWrapperIfNeeded(c goDeferredCall, ctx goAdvancedCallCtx) bool {
-	// Temporal wrapper 检测：如果 dispatch name 是当前函数的参数，标记为包装器
+	// Temporal wrapper detection: if the dispatch name is a parameter of the current function, mark it as a wrapper
 	if (c.tempKind != "activity" && c.tempKind != "workflow") || c.tempEnvDefault {
 		return false
 	}
@@ -276,9 +276,9 @@ func (h *GoHandler) emitGoTemporalWrapperIfNeeded(c goDeferredCall, ctx goAdvanc
 	return true
 }
 
-// buildGoTemporalWrapperEdge 构造 Temporal wrapper 调用边
+// buildGoTemporalWrapperEdge constructs a Temporal wrapper call edge
 func buildGoTemporalWrapperEdge(c goDeferredCall, ctx goAdvancedCallCtx) *basetypes.Edge {
-	// 包装器边：使用参数名作为 temporal_name_param
+	// Wrapper edge: use the parameter name as temporal_name_param
 	wrapperTarget := basetypes.ToNodeIDWithContext(basetypes.ToNode{NodeKind: basetypes.KindFunction, Name: c.tempName, QualName: "temporal::" + c.tempKind, IsResolved: false}, ctx.em.Context)
 	wrapperMeta := map[string]any{
 		basetypes.MetaTemporalKind:      c.tempKind,
@@ -298,9 +298,9 @@ func buildGoTemporalWrapperEdge(c goDeferredCall, ctx goAdvancedCallCtx) *basety
 	return wrapperEdge
 }
 
-// attachGoTemporalWrapperArgNames 补充 Temporal wrapper 边的调用参数名
+// attachGoTemporalWrapperArgNames supplements the call argument names on the Temporal wrapper edge
 func attachGoTemporalWrapperArgNames(edge *basetypes.Edge, c goDeferredCall, ctx goAdvancedCallCtx) {
-	// 包装器边附加 arg_names 元数据
+	// Attach arg_names metadata to the wrapper edge
 	callerParams, ok := ctx.paramNamesByFunc[ctx.callerID]
 	if !ok || len(callerParams) == 0 {
 		return
@@ -315,9 +315,9 @@ func attachGoTemporalWrapperArgNames(edge *basetypes.Edge, c goDeferredCall, ctx
 	}
 }
 
-// applyGoTemporalAdvancedMeta 按匹配分支补充 Temporal 元数据
+// applyGoTemporalAdvancedMeta supplements Temporal metadata based on the matching branch
 func (h *GoHandler) applyGoTemporalAdvancedMeta(edge *basetypes.Edge, c goDeferredCall) {
-	// Temporal 元数据：仅应用匹配的分支
+	// Temporal metadata: only apply the matching branch
 	if c.tempKind != "" && !strings.HasPrefix(c.tempKind, "register_") {
 		h.applyGoTemporalDispatchMeta(edge, c)
 	} else if c.tempRegisteredName != "" || strings.HasPrefix(c.tempKind, "register_") {
@@ -331,7 +331,7 @@ func (h *GoHandler) applyGoTemporalAdvancedMeta(edge *basetypes.Edge, c goDeferr
 	}
 }
 
-// emitGoSpawnEdgeIfNeeded 按需发射 goroutine spawn 边
+// emitGoSpawnEdgeIfNeeded emits a goroutine spawn edge on demand
 func (h *GoHandler) emitGoSpawnEdgeIfNeeded(c goDeferredCall, ctx goAdvancedCallCtx) {
 	if !c.spawn {
 		return
@@ -345,7 +345,7 @@ func (h *GoHandler) emitGoSpawnEdgeIfNeeded(c goDeferredCall, ctx goAdvancedCall
 	ctx.em.Result.AddEdge(ctx.em.PrepareEdge(spawnEdge))
 }
 
-// ensureGoEdgeMeta 返回可写的边元数据映射
+// ensureGoEdgeMeta returns a writable edge metadata map
 func ensureGoEdgeMeta(edge *basetypes.Edge) map[string]any {
 	if edge.Meta == nil {
 		edge.Meta = map[string]any{}
@@ -353,7 +353,7 @@ func ensureGoEdgeMeta(edge *basetypes.Edge) map[string]any {
 	return edge.Meta
 }
 
-// stampGoReturnUsage 在调用边上标记返回值使用分类
+// stampGoReturnUsage stamps the return value usage classification on the call edge
 func (h *GoHandler) stampGoReturnUsage(
 	edge *basetypes.Edge, c goDeferredCall,
 	callerID string, src []byte,
@@ -368,7 +368,7 @@ func (h *GoHandler) stampGoReturnUsage(
 	_ = paramNamesByFunc
 }
 
-// emitGoCallEdgeWithTemp 发射调用边并应用 Temporal 元数据（旧版兼容）
+// emitGoCallEdgeWithTemp emits a call edge and applies Temporal metadata (legacy compatibility)
 func (h *GoHandler) emitGoCallEdgeWithTemp(c goDeferredCall, callerID string, imports map[string]string, tenv typeEnv, em *basetypes.NodeEmitter) {
 	h.emitGoCallEdge(c, callerID, imports, tenv, em)
 	if c.tempKind != "" && len(em.Result.Edges) > 0 {

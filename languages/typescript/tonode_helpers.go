@@ -6,8 +6,8 @@ import (
 	sitter "github.com/winezer0/parser/tsitter"
 )
 
-// tsTypeParams 读取声明节点的 type_parameters 子节点，
-// 返回每个泛型参数的 {name, bound, default} 映射
+// tsTypeParams reads the type_parameters child of a declaration node,
+// returns a {name, bound, default} map for each generic parameter
 func tsTypeParams(decl *sitter.Node, src []byte) []map[string]string {
 	if decl == nil {
 		return nil
@@ -49,7 +49,7 @@ func tsTypeParams(decl *sitter.Node, src []byte) []map[string]string {
 	return out
 }
 
-// tsParamsList 返回函数/方法/箭头节点的参数列表子节点
+// tsParamsList returns the parameters child node of a function/method/arrow node
 func tsParamsList(decl *sitter.Node) *sitter.Node {
 	if decl == nil {
 		return nil
@@ -66,7 +66,7 @@ func tsParamsList(decl *sitter.Node) *sitter.Node {
 	return nil
 }
 
-// tsReturnTypeRaw 返回函数/方法的返回类型原始文本（不含规范化）
+// tsReturnTypeRaw returns the raw return type text of a function/method (without normalization)
 func tsReturnTypeRaw(decl *sitter.Node, src []byte) string {
 	if decl == nil {
 		return ""
@@ -86,7 +86,7 @@ func tsReturnTypeRaw(decl *sitter.Node, src []byte) string {
 	return ""
 }
 
-// tsParamTypeRaw 返回参数的类型注解原始文本
+// tsParamTypeRaw returns the raw type annotation text of a parameter
 func tsParamTypeRaw(p *sitter.Node, src []byte) string {
 	if p == nil {
 		return ""
@@ -114,7 +114,7 @@ func tsParamTypeRaw(p *sitter.Node, src []byte) string {
 	return ""
 }
 
-// canonicalizeTSTypeRef 规范化 TS 类型引用，剥离泛型包装和修饰符
+// canonicalizeTSTypeRef normalizes a TS type reference, stripping generic wrappers and modifiers
 func canonicalizeTSTypeRef(t string) string {
 	t = strings.TrimSpace(t)
 	if t == "" {
@@ -139,10 +139,10 @@ func canonicalizeTSTypeRef(t string) string {
 	return t
 }
 
-// maxTSUnionMembers 限制联合类型拆分最大分支数
+// maxTSUnionMembers limits the maximum number of branches when splitting union types
 const maxTSUnionMembers = 16
 
-// splitTSUnionType 在顶层 | 和 & 边界处拆分 TS 类型字符串
+// splitTSUnionType splits a TS type string at top-level | and & boundaries
 func splitTSUnionType(t string) []string {
 	t = strings.TrimSpace(t)
 	if t == "" {
@@ -186,7 +186,7 @@ func splitTSUnionType(t string) []string {
 	return parts
 }
 
-// isTSPrimitive 检查类型名是否为 TS 内置基本类型
+// isTSPrimitive checks if the type name is a TS built-in primitive type
 func isTSPrimitive(t string) bool {
 	switch t {
 	case "", "void", "any", "unknown", "never", "null", "undefined",
@@ -197,7 +197,7 @@ func isTSPrimitive(t string) bool {
 	return false
 }
 
-// tsCallableNode 提取可调用的函数形体节点（含 parameters 字段）
+// tsCallableNode extracts the callable function shape node (with parameters field)
 func tsCallableNode(node *sitter.Node) *sitter.Node {
 	if node == nil {
 		return nil

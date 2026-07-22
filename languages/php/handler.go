@@ -8,7 +8,7 @@ import (
 	"github.com/winezer0/parser/tsitter/php"
 )
 
-// phpHandlerContext 跨方法共享的提取状态
+// phpHandlerContext stores extraction state shared across methods.
 type phpHandlerContext struct {
 	calls     []phpDeferredCall
 	propExprs []phpDeferredPropExpr
@@ -16,27 +16,27 @@ type phpHandlerContext struct {
 
 const phpCtxKey = "phpHandlerContext"
 
-// PhpHandler PHP 处理器，实现 NodeHandler + DataflowProcessor + FrameworkProcessor + ClosureProcessor + CallProcessor + RouteProcessor
+// PhpHandler is the PHP handler implementing NodeHandler + DataflowProcessor + FrameworkProcessor + ClosureProcessor + CallProcessor + RouteProcessor.
 type PhpHandler struct {
 	qAll *prequery.PreparedQuery
 }
 
-// NewPhpHandler 创建新的 PHP 处理器，预编译 tree-sitter 查询
+// NewPhpHandler creates a new PHP handler and precompiles the tree-sitter query.
 func NewPhpHandler() *PhpHandler {
 	lang := php.GetLanguage()
 	return &PhpHandler{qAll: prequery.MustPreparedQuery(qPhpAll, lang)}
 }
 
-// Language 返回语言名称
+// Language returns the language name.
 func (h *PhpHandler) Language() string { return basetypes.LanguagePHP }
 
-// Extensions 返回支持的文件扩展名
+// Extensions returns the supported file extensions.
 func (h *PhpHandler) Extensions() []string { return []string{".php"} }
 
-// Grammar 返回 tree-sitter 语法对象
+// Grammar returns the tree-sitter grammar object.
 func (h *PhpHandler) Grammar() *tsitter.Language { return php.GetLanguage() }
 
-// ExtractNodes 从 PHP AST 中提取节点和边（P0）
+// ExtractNodes extracts nodes and edges from the PHP AST (P0).
 func (h *PhpHandler) ExtractNodes(src []byte, em *basetypes.NodeEmitter, ctx *basetypes.HandlerCtx) {
 	em.PkgName = langutils.DerivePackageName(em.FilePath, em.Language, em.Root, src)
 	var calls []phpDeferredCall
@@ -81,7 +81,7 @@ func (h *PhpHandler) ExtractNodes(src []byte, em *basetypes.NodeEmitter, ctx *ba
 	ctx.Set(phpCtxKey, &phpHandlerContext{calls: calls, propExprs: propExprs})
 }
 
-// ProcessDataflow 发射数据流边和字段读写边（P2）
+// ProcessDataflow emits dataflow edges and field read/write edges (P2).
 func (h *PhpHandler) ProcessDataflow(src []byte, em *basetypes.NodeEmitter, ctx *basetypes.HandlerCtx) {
 	hc, ok := basetypes.GetTyped[phpHandlerContext](ctx, phpCtxKey)
 	if !ok {
@@ -94,12 +94,12 @@ func (h *PhpHandler) ProcessDataflow(src []byte, em *basetypes.NodeEmitter, ctx 
 	h.phpEmitFieldWrites(em.FilePath, em.Result, hc.propExprs, tenv, em.Context)
 }
 
-// ProcessFramework 处理 Symfony Doctrine 实体框架语义
+// ProcessFramework handles Symfony Doctrine entity framework semantics.
 func (h *PhpHandler) ProcessFramework(src []byte, em *basetypes.NodeEmitter, ctx *basetypes.HandlerCtx) {
 	h.emitSymfonyDoctrineEntities(em.Root, src, em.FilePath, em)
 }
 
-// ProcessClosures 遍历函数/方法体发射闭包捕获节点与边
+// ProcessClosures walks function and method bodies to emit closure capture nodes and edges.
 func (h *PhpHandler) ProcessClosures(src []byte, em *basetypes.NodeEmitter, ctx *basetypes.HandlerCtx) {
 	for _, n := range em.Result.Nodes {
 		if n.Kind != basetypes.KindFunction && n.Kind != basetypes.KindMethod {
@@ -115,7 +115,7 @@ func (h *PhpHandler) ProcessClosures(src []byte, em *basetypes.NodeEmitter, ctx 
 	}
 }
 
-// extractClassQuery 使用 query 捕获的结果提取类（替代旧的 walkNode 方式）
+// extractClassQuery extracts classes using query captures instead of the old walkNode approach.
 func (h *PhpHandler) extractClassQuery(m prequery.QueryResult, src []byte, em *basetypes.NodeEmitter) {
 	node := m.Captures["class.def"].Node
 	nameNode := node.ChildByFieldName("name")
@@ -144,7 +144,7 @@ func (h *PhpHandler) extractClassQuery(m prequery.QueryResult, src []byte, em *b
 	h.emitLaravelBindings(methodNodes, src, em.FilePath, id, em.Result)
 }
 
-// extractFunctionNode 使用 query 捕获的结果提取函数（替代旧的 walkNode 方式）
+// extractFunctionNode extracts functions using query captures instead of the old walkNode approach.
 func (h *PhpHandler) extractFunctionNode(node *tsitter.Node, src []byte, em *basetypes.NodeEmitter) {
 	nameNode := node.ChildByFieldName("name")
 	if nameNode == nil {

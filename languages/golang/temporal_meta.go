@@ -5,8 +5,8 @@ import (
 	sitter "github.com/winezer0/parser/tsitter"
 )
 
-// goTemporalNthStringLiteralArg 返回第 n 个（1-based）位置参数的字符串字面量值
-// 只接受 interpreted_string_literal / raw_string_literal，不接受 identifier
+// goTemporalNthStringLiteralArg returns the string literal value of the nth (1-based) positional argument
+// Only interpreted_string_literal / raw_string_literal is accepted, identifier is not accepted
 func goTemporalNthStringLiteralArg(callNode *sitter.Node, n int, src []byte) string {
 	if callNode == nil || callNode.Type() != "call_expression" {
 		return ""
@@ -32,8 +32,8 @@ func goTemporalNthStringLiteralArg(callNode *sitter.Node, n int, src []byte) str
 	return ""
 }
 
-// goTemporalNthArgName 将第 n 个（1-based）位置参数归约为尾部标识符名称
-// 接受 func 引用、selector、字符串类型名，通过 goTemporalNameFromExpr 归约
+// goTemporalNthArgName reduces the nth (1-based) positional argument to the trailing identifier name
+// Accept func reference, selector, string type name, reduce by goTemporalNameFromExpr
 func goTemporalNthArgName(callNode *sitter.Node, n int, src []byte) string {
 	if callNode == nil || callNode.Type() != "call_expression" {
 		return ""
@@ -56,8 +56,8 @@ func goTemporalNthArgName(callNode *sitter.Node, n int, src []byte) string {
 	return ""
 }
 
-// applyGoTemporalHandlerMeta 在调用边上标记 Temporal handler 元数据
-// via=temporal.handler, temporal_kind=query/signal/update, temporal_name=handler名称
+// applyGoTemporalHandlerMeta marks the Temporal handler metadata on the call side
+// via=temporal.handler, temporal_kind=query/signal/update, temporal_name=handler name
 func (h *GoHandler) applyGoTemporalHandlerMeta(edge *basetypes.Edge, c goDeferredCall) {
 	if edge == nil || c.tempHandlerKind == "" || c.tempName == "" {
 		return
@@ -70,8 +70,8 @@ func (h *GoHandler) applyGoTemporalHandlerMeta(edge *basetypes.Edge, c goDeferre
 	edge.Meta[basetypes.MetaTemporalName] = c.tempName
 }
 
-// applyGoTemporalSignalQueryMeta 在调用边上标记出站信号/查询元数据
-// via=temporal.signal-send 或 temporal.query-call
+// applyGoTemporalSignalQueryMeta marks outbound signal/query metadata on the call side
+// via=temporal.signal-send or temporal.query-call
 func (h *GoHandler) applyGoTemporalSignalQueryMeta(edge *basetypes.Edge, c goDeferredCall) {
 	if edge == nil || c.tempOutKind == "" || c.tempName == "" {
 		return
@@ -93,8 +93,8 @@ func (h *GoHandler) applyGoTemporalSignalQueryMeta(edge *basetypes.Edge, c goDef
 	edge.Meta[basetypes.MetaTemporalName] = c.tempName
 }
 
-// applyGoTemporalStartMeta 在调用边上标记工作流启动元数据
-// via=temporal.start, temporal_kind=workflow, temporal_name=启动的工作流名称
+// applyGoTemporalStartMeta marks the workflow start metadata on the call side
+// via=temporal.start, temporal_kind=workflow, temporal_name=Started workflow name
 func (h *GoHandler) applyGoTemporalStartMeta(edge *basetypes.Edge, c goDeferredCall) {
 	if edge == nil || c.tempStartName == "" {
 		return
@@ -107,8 +107,8 @@ func (h *GoHandler) applyGoTemporalStartMeta(edge *basetypes.Edge, c goDeferredC
 	edge.Meta[basetypes.MetaTemporalName] = c.tempStartName
 }
 
-// goTemporalCallArgNames 提取调用参数名列表，用于 wrapper-following
-// 合格参数：string literal、selector、大写开头的 identifier，或调用者参数（forwarded-param）
+// goTemporalCallArgNames extracts the call parameter name list for wrapper-following
+// Qualified parameters: string literal, selector, identifier starting with uppercase, or caller parameter (forwarded-param)
 func goTemporalCallArgNames(callNode *sitter.Node, src []byte, callerParams map[string]bool) ([]string, bool) {
 	if callNode == nil || callNode.Type() != "call_expression" {
 		return nil, false
@@ -151,7 +151,7 @@ func goTemporalCallArgNames(callNode *sitter.Node, src []byte, callerParams map[
 	return out, true
 }
 
-// attachGoTemporalCallArgNames 附加 arg_names + callee 元数据到调用边
+// attachGoTemporalCallArgNames attaches arg_names + callee metadata to the call side
 func (h *GoHandler) attachGoTemporalCallArgNames(edge *basetypes.Edge, c goDeferredCall, callNode *sitter.Node, src []byte, callerParams map[string]bool) {
 	names, ok := goTemporalCallArgNames(callNode, src, callerParams)
 	if !ok {

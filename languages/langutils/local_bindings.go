@@ -17,8 +17,8 @@ type localBindingIndex struct {
 	ambiguous map[localBindingKey]bool
 }
 
-// ResolveFileLocalBindings 将当前文件内已发射的形参与局部变量端点解析为真实节点 ID。
-// 参数：em 为当前文件的 NodeEmitter；返回值为空，直接原地更新 result 中的节点和边。
+// ResolveFileLocalBindings Resolve emitted shape participation local variable endpoints in the current file into real node IDs.
+// Parameters: em is the NodeEmitter of the current file; the return value is empty, and the nodes and edges in result are directly updated in place.
 func ResolveFileLocalBindings(em *basetypes.NodeEmitter) {
 	if em == nil || em.Result == nil {
 		return

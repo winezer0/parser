@@ -10,7 +10,7 @@ func TestIsStdLib(t *testing.T) {
 		pkgPath  string
 		expected bool
 	}{
-		// 边界条件
+		// Boundary conditions.
 		{"", "fmt", false},
 		{"unknown", "fmt", false},
 		{"go", "", false},

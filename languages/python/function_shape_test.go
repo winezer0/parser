@@ -6,7 +6,7 @@ import (
 	"github.com/winezer0/parser/basetypes"
 )
 
-// TestParamOfEdge 测试参数 param_of 边
+// TestParamOfEdge tests the param_of edge for parameters.
 func TestParamOfEdge(t *testing.T) {
 	src := []byte(`def greet(name: str, age: int) -> str:
     return f"{name} is {age}"
@@ -37,7 +37,7 @@ func TestParamOfEdge(t *testing.T) {
 	}
 }
 
-// TestTypedAsEdge 测试参数类型标注 typed_as 边
+// TestTypedAsEdge tests the typed_as edge for parameter type annotations.
 func TestTypedAsEdge(t *testing.T) {
 	src := []byte(`def add(a: int, b: float) -> str:
     return str(a + b)
@@ -58,7 +58,7 @@ func TestTypedAsEdge(t *testing.T) {
 	}
 }
 
-// TestReturnsEdge 测试返回值类型 returns 边
+// TestReturnsEdge tests the returns edge for return value types.
 func TestReturnsEdge(t *testing.T) {
 	src := []byte(`from typing import Dict
 
@@ -92,7 +92,7 @@ def lookup(key: str) -> Dict[str, str]:
 	}
 }
 
-// TestMethodParamEdges 测试方法参数和返回类型边
+// TestMethodParamEdges tests method parameter and return type edges.
 func TestMethodParamEdges(t *testing.T) {
 	src := []byte(`from typing import Dict
 
@@ -140,7 +140,7 @@ class Service:
 	}
 }
 
-// TestThrowsEdge 测试异常抛出边
+// TestThrowsEdge tests exception throw edges.
 func TestThrowsEdge(t *testing.T) {
 	src := []byte(`def divide(a: int, b: int) -> float:
     if b == 0:
@@ -177,7 +177,7 @@ func TestThrowsEdge(t *testing.T) {
 	}
 }
 
-// TestVisibility 测试可见性推断
+// TestVisibility tests visibility inference.
 func TestVisibility(t *testing.T) {
 	tests := []struct {
 		name     string
@@ -228,7 +228,7 @@ func TestVisibility(t *testing.T) {
 	}
 }
 
-// TestMultiReturnType 测试联合返回类型
+// TestMultiReturnType tests union return types.
 func TestMultiReturnType(t *testing.T) {
 	src := []byte(`from typing import Optional
 

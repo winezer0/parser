@@ -6,8 +6,8 @@ import (
 	"github.com/stretchr/testify/assert"
 )
 
-// ambiguityRegistry 会构建一个注册表，
-// 其扩展映射用于处理歧义扩展（如 .h -> c，.m -> objc），并记录内容探测器可解析到的每种语言。
+// ambiguityRegistry builds a registry whose extension mapping handles ambiguous extensions
+// (e.g. .h -> c, .m -> objc) and registers each language the content probe can resolve.
 func ambiguityRegistry() *Registry {
 	r := NewRegistry()
 	r.Register(&mockExtractor{lang: "c", exts: []string{".c", ".h"}})

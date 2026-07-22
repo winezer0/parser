@@ -9,7 +9,7 @@ import (
 	sitter "github.com/winezer0/parser/tsitter"
 )
 
-// goSQLExecMethods 是 Go 数据库驱动方法名集合，其第一个字符串参数被视为 SQL
+// goSQLExecMethods is a collection of Go database driver method names, and its first string parameter is treated as SQL
 var goSQLExecMethods = map[string]struct{}{
 	"Query": {}, "QueryContext": {}, "QueryRow": {}, "QueryRowContext": {},
 	"Exec": {}, "ExecContext": {}, "Prepare": {}, "PrepareContext": {},
@@ -18,7 +18,7 @@ var goSQLExecMethods = map[string]struct{}{
 	"QueryRowContextScan": {},
 }
 
-// goSQLEvent 延迟记录一个检测到的 SQL 调用点
+// goSQLEvent Lazy logging of a detected SQL call site
 type goSQLEvent struct {
 	method  string
 	tables  []sql.TableRef
@@ -27,7 +27,7 @@ type goSQLEvent struct {
 	line    int
 }
 
-// goSQLDriverDialects 将 Go SQL 驱动导入路径映射到方言标签
+// goSQLDriverDialects maps Go SQL driver import paths to dialect tags
 var goSQLDriverDialects = map[string]string{
 	"github.com/lib/pq": "postgres", "github.com/jackc/pgx": "postgres",
 	"github.com/jackc/pgx/v4": "postgres", "github.com/jackc/pgx/v5": "postgres",
@@ -38,7 +38,7 @@ var goSQLDriverDialects = map[string]string{
 	"github.com/microsoft/go-mssqldb": "mssql", "github.com/denisenkom/go-mssqldb": "mssql",
 }
 
-// detectGoSQLCall 从调用表达式中检测 SQL 调用
+// detectGoSQLCall detects SQL calls from call expressions
 func detectGoSQLCall(callExpr *sitter.Node, method string, src []byte) ([]sql.TableRef, []sql.ColumnRef, string, bool) {
 	if callExpr == nil {
 		return nil, nil, "", false
@@ -70,7 +70,7 @@ func detectGoSQLCall(callExpr *sitter.Node, method string, src []byte) ([]sql.Ta
 	return nil, nil, "", false
 }
 
-// inferGoSQLDialect 根据导入路径推断 SQL 方言
+// inferGoSQLDialect infers the SQL dialect based on the import path
 func inferGoSQLDialect(imports map[string]string) string {
 	for _, path := range imports {
 		if dialect, ok := goSQLDriverDialects[path]; ok {
@@ -100,7 +100,7 @@ func lastSegmentSlash(s string) int {
 	return -1
 }
 
-// emitGoSQLEvents 将延迟的 SQL 记录转换为 KindTable/KindColumn 节点和边
+// emitGoSQLEvents Convert deferred SQL records to KindTable/KindColumn nodes and edges
 func (h *GoHandler) emitGoSQLEvents(events []goSQLEvent, dialect string, callerLookup func(line int) string, em *basetypes.NodeEmitter) {
 	if len(events) == 0 {
 		return
@@ -167,14 +167,14 @@ func (h *GoHandler) emitGoSQLEvents(events []goSQLEvent, dialect string, callerL
 	}
 }
 
-// goSQLRPCPattern 匹配 client.rpc('fn_name', ...) 的 SQL 函数调用
+// goSQLRPCPattern matches SQL function calls of client.rpc('fn_name', ...)
 var goSQLRPCPattern = regexp.MustCompile(`\.rpc\s*\(\s*['"\x60]([A-Za-z_][\w]*)['"\x60]`)
 
-// goSQLCallsiteVia 标记 SQL callsite 来源
+// goSQLCallsiteVia tag SQL callsite source
 const goSQLCallsiteVia = basetypes.ViaSQLCallsite
 
-// emitGoSQLCallsiteEdges 扫描源码中的 SQL 函数调用站点（如 client.rpc('fn')），
-// 发射占位 EdgeCalls 到 UNRS::格式的 sqlfn::<name>，供后续索引阶段解析落地到 SQL 函数节点
+// emitGoSQLCallsiteEdges scans the SQL function call site (such as client.rpc('fn')) in the source code,
+// Emit placeholder EdgeCalls to sqlfn::<name> in UNRS::format for subsequent indexing stages to parse and land on the SQL function node
 func (h *GoHandler) emitGoSQLCallsiteEdges(src []byte, callerLookup func(line int) string, em *basetypes.NodeEmitter) {
 	type site struct {
 		fn   string
@@ -201,7 +201,7 @@ func (h *GoHandler) emitGoSQLCallsiteEdges(src []byte, callerLookup func(line in
 	}
 }
 
-// goLineAt 计算字节偏移量所在的行号（1-based）
+// goLineAt calculates the line number where the byte offset is located (1-based)
 func goLineAt(src []byte, offset int) int {
 	line := 1
 	for i := 0; i < offset && i < len(src); i++ {

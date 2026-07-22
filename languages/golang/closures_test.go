@@ -7,7 +7,7 @@ import (
 	"github.com/winezer0/parser/basetypes"
 )
 
-// TestGoClosureNode 验证闭包节点发射与 ID 格式
+// TestGoClosureNode validates closure node emission with ID format
 func TestGoClosureNode(t *testing.T) {
 	src := []byte(`package main
 
@@ -31,7 +31,7 @@ func Outer() {
 	if closureNode == nil {
 		t.Fatal("expected KindClosure node")
 	}
-	// 通过 ParseToNode 解析 ID，验证关键字段而非硬编码格式字符串
+	// Parse IDs via ParseToNode, validating key fields instead of hard-coded format strings
 	tn := basetypes.ParseToNode(closureNode.ID)
 	if tn.NodeKind != basetypes.KindClosure {
 		t.Fatalf("closure ID kind mismatch: got %q", tn.NodeKind)
@@ -44,7 +44,7 @@ func Outer() {
 	}
 }
 
-// TestGoClosureMemberOf 验证 EdgeMemberOf 指向外部函数
+// TestGoClosureMemberOf verifies that EdgeMemberOf points to an external function
 func TestGoClosureMemberOf(t *testing.T) {
 	src := []byte(`package main
 
@@ -81,7 +81,7 @@ func Runner() {
 	}
 }
 
-// TestGoClosureCaptures 验证闭包捕获外部变量
+// TestGoClosureCaptures verifies that closures capture external variables
 func TestGoClosureCaptures(t *testing.T) {
 	src := []byte(`package main
 
@@ -120,7 +120,7 @@ func Outer() {
 	}
 }
 
-// TestGoClosureNoCaptureParams 验证参数不被误捕获
+// TestGoClosureNoCaptureParams verifies that parameters are not accidentally captured
 func TestGoClosureNoCaptureParams(t *testing.T) {
 	src := []byte(`package main
 
@@ -154,7 +154,7 @@ func Outer() {
 	}
 }
 
-// TestGoClosureNoCaptureLocals 验证闭包内局部变量不被捕获
+// TestGoClosureNoCaptureLocals verifies that local variables within the closure are not captured
 func TestGoClosureNoCaptureLocals(t *testing.T) {
 	src := []byte(`package main
 
@@ -191,7 +191,7 @@ func Outer() {
 	}
 }
 
-// TestGoClosureGoroutineSpawn 验证 go func() {...}() 发射 EdgeSpawns
+// TestGoClosureGoroutineSpawn Verify go func() {...}() Emit EdgeSpawns
 func TestGoClosureGoroutineSpawn(t *testing.T) {
 	src := []byte(`package main
 
@@ -233,7 +233,7 @@ func Runner() {
 	}
 }
 
-// TestGoClosureNonSpawnNoEdge 验证非 go 启动的闭包不产生 EdgeSpawns
+// TestGoClosureNonSpawnNoEdge verifies that non-go-initiated closures do not generate EdgeSpawns
 func TestGoClosureNonSpawnNoEdge(t *testing.T) {
 	src := []byte(`package main
 
@@ -255,7 +255,7 @@ func Runner() []int {
 	}
 }
 
-// TestGoClosureCapturesSelector 验证选择器表达式只捕获左操作数
+// TestGoClosureCapturesSelector verifies that the selector expression only captures the left operand
 func TestGoClosureCapturesSelector(t *testing.T) {
 	src := []byte(`package main
 

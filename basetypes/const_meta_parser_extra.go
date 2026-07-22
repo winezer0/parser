@@ -1,36 +1,36 @@
 package basetypes
 
 const (
-	// MetaScopeClass 标记 Java 类作用域名称。
+	// MetaScopeClass marks the Java class scope name.
 	MetaScopeClass = "scope_class"
-	// MetaScopeIface 标记 Java 接口作用域名称。
+	// MetaScopeIface marks the Java interface scope name.
 	MetaScopeIface = "scope_iface"
-	// MetaIsAbstract 标记抽象类型或抽象成员。
+	// MetaIsAbstract marks an abstract type or abstract member.
 	MetaIsAbstract = "is_abstract"
-	// MetaCrossLanguage 标记跨语言语义边。
+	// MetaCrossLanguage marks a cross-language semantic edge.
 	MetaCrossLanguage = "cross_language"
-	// MetaTemporalNameParam 标记 Temporal 名称参数来源。
+	// MetaTemporalNameParam marks the source of a Temporal name parameter.
 	MetaTemporalNameParam = "temporal_name_param"
-	// MetaController 标记框架路由控制器名称。
+	// MetaController marks the framework route controller name.
 	MetaController = "controller"
-	// MetaAction 标记框架路由动作名称。
+	// MetaAction marks the framework route action name.
 	MetaAction = "action"
-	// MetaWrapper 标记包装函数或内联包装来源。
+	// MetaWrapper marks a wrapper function or inline wrapper source.
 	MetaWrapper = "wrapper"
-	// MetaFilePattern 标记文件路径模式来源。
+	// MetaFilePattern marks the file path pattern source.
 	MetaFilePattern = "file_pattern"
-	// MetaRouteType 标记路由来源类型。
+	// MetaRouteType marks the route source type.
 	MetaRouteType = "route_type"
-	// MetaContractNodeID 标记契约事实对应的实际图节点 ID。
+	// MetaContractNodeID marks the actual graph node ID for a contract fact.
 	MetaContractNodeID = "contract_node_id"
-	// MetaMapping 标记框架映射类型。
+	// MetaMapping marks the framework mapping type.
 	MetaMapping = "mapping"
-	// MetaInjection 标记依赖注入形式。
+	// MetaInjection marks the dependency injection form.
 	MetaInjection = "injection"
-	// MetaDispatchMacro 标记框架调度宏。
+	// MetaDispatchMacro marks the framework dispatch macro.
 	MetaDispatchMacro = "dispatch_macro"
-	// MetaLaravelMiddleware 标记 Laravel middleware 类名。
+	// MetaLaravelMiddleware marks the Laravel middleware class name.
 	MetaLaravelMiddleware = "laravel_middleware"
-	// MetaDynReceiver 标记动态访问接收者。
+	// MetaDynReceiver marks a dynamic access receiver.
 	MetaDynReceiver = "dyn_receiver"
 )

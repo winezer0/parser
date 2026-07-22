@@ -5,22 +5,22 @@ import (
 	sitter "github.com/winezer0/parser/tsitter"
 )
 
-// ktFieldInfo 存储 Kotlin 字段信息（ID 和类型）
+// ktFieldInfo stores Kotlin field information (ID and type)
 type ktFieldInfo struct {
 	id        string
 	fieldType string
 }
 
-// ktFieldIndex 字段索引类型，key 为 "receiver::fieldName"
+// ktFieldIndex field index type, key is "receiver::fieldName"
 type ktFieldIndex map[string]ktFieldInfo
 
-// ktFlowScope 数据流作用域，记录变量绑定与类型信息
+// ktFlowScope data flow scope, records variable binding and type information
 type ktFlowScope struct {
 	bindings map[string][]string
 	types    map[string]string
 }
 
-// newKtFlowScope 创建新的数据流作用域
+// newKtFlowScope creates a new data flow scope
 func newKtFlowScope() *ktFlowScope {
 	return &ktFlowScope{
 		bindings: map[string][]string{},
@@ -28,7 +28,7 @@ func newKtFlowScope() *ktFlowScope {
 	}
 }
 
-// ktFlowWalker Kotlin 数据流遍历器
+// ktFlowWalker Kotlin data flow walker
 type ktFlowWalker struct {
 	handler        *KtHandler
 	ownerID        string
@@ -42,7 +42,7 @@ type ktFlowWalker struct {
 	emittedLocals  map[string]struct{}
 }
 
-// emitKotlinDataflow 为 Kotlin 源代码中的所有函数体生成数据流边
+// emitKotlinDataflow generates dataflow edges for all function bodies in Kotlin source code
 func (h *KtHandler) emitKotlinDataflow(em *basetypes.NodeEmitter, src []byte) {
 	filePath := em.FilePath
 	root := em.Root
@@ -73,7 +73,7 @@ func (h *KtHandler) emitKotlinDataflow(em *basetypes.NodeEmitter, src []byte) {
 	})
 }
 
-// walkKotlinFunctions 递归遍历所有 function_declaration 节点
+// walkKotlinFunctions recursively traverses all function_declaration nodes
 func walkKotlinFunctions(node *sitter.Node, ranges []funcRange, visit func(fn *sitter.Node, ownerID string)) {
 	if node == nil {
 		return
@@ -89,7 +89,7 @@ func walkKotlinFunctions(node *sitter.Node, ranges []funcRange, visit func(fn *s
 	}
 }
 
-// seedKotlinParams 从 function_value_parameters 提取参数并注册到作用域
+// seedKotlinParams extracts parameters from function_value_parameters and registers them in the scope
 func (w *ktFlowWalker) seedKotlinParams(fn *sitter.Node) {
 	params := kotlinFindChild(fn, "function_value_parameters")
 	if params == nil {
@@ -116,7 +116,7 @@ func (w *ktFlowWalker) seedKotlinParams(fn *sitter.Node) {
 	}
 }
 
-// walkKotlinBody 遍历函数体内的 AST 节点，按类型分发处理
+// walkKotlinBody traverses the AST nodes in the function body and distributes processing by type
 func (w *ktFlowWalker) walkKotlinBody(node *sitter.Node) {
 	if node == nil {
 		return
@@ -138,7 +138,7 @@ func (w *ktFlowWalker) walkKotlinBody(node *sitter.Node) {
 	}
 }
 
-// findKotlinFunctionBody 查找 function_declaration 的 function_body 子节点
+// findKotlinFunctionBody finds the function_body child node of function_declaration
 func findKotlinFunctionBody(node *sitter.Node) *sitter.Node {
 	if node == nil {
 		return nil
@@ -152,7 +152,7 @@ func findKotlinFunctionBody(node *sitter.Node) *sitter.Node {
 	return nil
 }
 
-// findKotlinOwnerReceiver 根据 ownerID 查找所属类型的 receiver 名称
+// findKotlinOwnerReceiver finds the receiver name of the type based on ownerID
 func (h *KtHandler) findKotlinOwnerReceiver(result *basetypes.ExtractionResult, ownerID string) string {
 	for _, node := range result.Nodes {
 		if node.ID != ownerID {
@@ -166,7 +166,7 @@ func (h *KtHandler) findKotlinOwnerReceiver(result *basetypes.ExtractionResult, 
 	return ""
 }
 
-// buildKotlinFieldIndex 从结果中构建字段索引（receiver::fieldName → ktFieldInfo）
+// buildKotlinFieldIndex Build the field index from the results (receiver::fieldName → ktFieldInfo)
 func (h *KtHandler) buildKotlinFieldIndex(result *basetypes.ExtractionResult) ktFieldIndex {
 	index := make(ktFieldIndex)
 	for _, node := range result.Nodes {
@@ -187,7 +187,7 @@ func (h *KtHandler) buildKotlinFieldIndex(result *basetypes.ExtractionResult) kt
 	return index
 }
 
-// kotlinParameterName 获取 parameter 节点的参数名称
+// kotlinParameterName gets the parameter name of the parameter node
 func kotlinParameterName(node *sitter.Node, src []byte) string {
 	if node == nil {
 		return ""
@@ -201,7 +201,7 @@ func kotlinParameterName(node *sitter.Node, src []byte) string {
 	return ""
 }
 
-// kotlinParameterTypeName 获取 parameter 节点的参数类型名称
+// kotlinParameterTypeName gets the parameter type name of the parameter node
 func kotlinParameterTypeName(node *sitter.Node, src []byte) string {
 	if node == nil {
 		return ""

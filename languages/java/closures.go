@@ -1,11 +1,11 @@
-package java
+﻿package java
 
 import (
 	"github.com/winezer0/parser/basetypes"
 	sitter "github.com/winezer0/parser/tsitter"
 )
 
-// walkJavaNodes 遍历 AST 节点，fn 返回 false 时不进入子节点
+// walkJavaNodes traverses AST nodes, does not enter children when fn returns false
 func walkJavaNodes(node *sitter.Node, fn func(*sitter.Node) bool) {
 	if node == nil {
 		return
@@ -18,7 +18,7 @@ func walkJavaNodes(node *sitter.Node, fn func(*sitter.Node) bool) {
 	}
 }
 
-// emitJavaClosureNodes 遍历函数体中的 lambda_expression 闭包，发射 KindClosure + EdgeMemberOf
+// emitJavaClosureNodes traverses lambda_expression closures in function body, emits KindClosure + EdgeMemberOf
 func (h *JavaHandler) emitJavaClosureNodes(ownerID string, ownerStartLine int, body *sitter.Node, src []byte, em *basetypes.NodeEmitter) {
 	filePath := em.FilePath
 	result := em.Result
@@ -57,7 +57,7 @@ func (h *JavaHandler) emitJavaClosureNodes(ownerID string, ownerStartLine int, b
 	})
 }
 
-// javaFuncBody 从 AST 根节点查找函数/方法体节点
+// javaFuncBody finds the function/method body node from the AST root
 func javaFuncBody(n *basetypes.Node, root *sitter.Node, src []byte) *sitter.Node {
 	var findDecl func(*sitter.Node) *sitter.Node
 	findDecl = func(node *sitter.Node) *sitter.Node {

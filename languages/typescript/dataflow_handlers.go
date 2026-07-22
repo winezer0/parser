@@ -148,7 +148,7 @@ func (w *tsFlowWalker) handleCall(node *sitter.Node) {
 	if callee.Name == "" && callee.ID == "" {
 		return
 	}
-	// 语义分类
+	// semantic classification
 	cs := classifyTSCall(functionNode, w.src)
 	args := node.ChildByFieldName("arguments")
 	if args == nil {
@@ -280,8 +280,8 @@ func (w *tsFlowWalker) emitMemberRead(node *sitter.Node) {
 	w.em.Result.AddEdge(w.em.PrepareEdge(edge))
 }
 
-// handleReturnStatement 处理 return 语句，发射 returns_to 边
-// 方向: From=函数(owner) → To=返回值来源，与 Go 实现对齐
+// handleReturnStatement processes return statements, emits returns_to edges
+// Direction: From=function(owner) -> To=return value source, aligned with Go implementation
 func (w *tsFlowWalker) handleReturnStatement(node *sitter.Node) {
 	expr := node.ChildByFieldName("expression")
 	if expr == nil {

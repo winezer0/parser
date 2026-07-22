@@ -5,8 +5,8 @@ import (
 	sitter "github.com/winezer0/parser/tsitter"
 )
 
-// walkPhpNodes 递归遍历 AST 节点，每个节点调用 fn 回调
-// fn 返回 false 时停止递归该节点的子节点
+// walkPhpNodes recursively walks AST nodes and invokes fn for each node.
+// When fn returns false, recursion stops for that node's children.
 func walkPhpNodes(node *sitter.Node, fn func(*sitter.Node) bool) {
 	if node == nil {
 		return
@@ -19,7 +19,7 @@ func walkPhpNodes(node *sitter.Node, fn func(*sitter.Node) bool) {
 	}
 }
 
-// phpFuncBody 从 AST 根节点中根据起始行查找函数/方法定义体
+// phpFuncBody finds the function or method body from the AST root by start line.
 func phpFuncBody(node *basetypes.Node, root *sitter.Node, src []byte) *sitter.Node {
 	if root == nil || node == nil {
 		return nil
@@ -44,7 +44,7 @@ func phpFuncBody(node *basetypes.Node, root *sitter.Node, src []byte) *sitter.No
 	return result
 }
 
-// emitPhpClosureNodes 遍历函数/方法体，查找匿名函数与箭头函数并发射闭包节点与边
+// emitPhpClosureNodes walks function or method bodies, finds anonymous and arrow functions, and emits closure nodes and edges.
 func (h *PhpHandler) emitPhpClosureNodes(ownerID string, body *sitter.Node, src []byte, em *basetypes.NodeEmitter) {
 	filePath := em.FilePath
 	result := em.Result

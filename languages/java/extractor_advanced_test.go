@@ -1,4 +1,4 @@
-package java
+﻿package java
 
 import (
 	"testing"
@@ -6,7 +6,7 @@ import (
 	"github.com/winezer0/parser/basetypes"
 )
 
-// TestExtractFunctionShape 测试函数形状提取（参数、返回类型、泛型）
+// TestExtractFunctionShape tests function shape extraction (parameters, return type, generics)
 func TestExtractFunctionShape(t *testing.T) {
 	src := []byte(`public class GenericService<T> {
     public <E> List<E> process(List<E> input, String name) {
@@ -20,7 +20,7 @@ func TestExtractFunctionShape(t *testing.T) {
 		t.Fatal(err)
 	}
 
-	// 检查参数节点
+	// Check parameter nodes
 	hasParam := false
 	for _, n := range result.Nodes {
 		if n.Kind == basetypes.KindParam {
@@ -32,7 +32,7 @@ func TestExtractFunctionShape(t *testing.T) {
 		t.Error("expected param node not found")
 	}
 
-	// 检查泛型参数节点
+	// Check generic parameter nodes
 	hasGenericParam := false
 	for _, n := range result.Nodes {
 		if n.Kind == basetypes.KindGenericParam {
@@ -44,7 +44,7 @@ func TestExtractFunctionShape(t *testing.T) {
 		t.Error("expected generic param node not found")
 	}
 
-	// 检查返回类型边
+	// Check return type edges
 	hasReturnEdge := false
 	for _, e := range result.Edges {
 		if e.Kind == basetypes.EdgeReturns {
@@ -57,7 +57,7 @@ func TestExtractFunctionShape(t *testing.T) {
 	}
 }
 
-// TestLanguage 测试语言名称
+// TestLanguage tests language name
 func TestLanguage(t *testing.T) {
 	extractor := NewJavaExtractor()
 	if extractor.Language() != "java" {
@@ -65,7 +65,7 @@ func TestLanguage(t *testing.T) {
 	}
 }
 
-// TestExtensions 测试文件扩展名
+// TestExtensions tests file extensions
 func TestExtensions(t *testing.T) {
 	extractor := NewJavaExtractor()
 	exts := extractor.Extensions()
@@ -74,7 +74,7 @@ func TestExtensions(t *testing.T) {
 	}
 }
 
-// TestExtractORM 测试 ORM 检测（@Entity/@Table）
+// TestExtractORM tests ORM detection (@Entity/@Table)
 func TestExtractORM(t *testing.T) {
 	tests := []struct {
 		name      string
@@ -82,7 +82,7 @@ func TestExtractORM(t *testing.T) {
 		expectORM bool
 	}{
 		{
-			name: "带 @Entity 注解的类",
+			name: "class with @Entity annotation",
 			src: `@Entity
 public class User {
     @Id
@@ -91,7 +91,7 @@ public class User {
 			expectORM: true,
 		},
 		{
-			name: "带 @Entity 和 @Table 注解的类",
+			name: "class with @Entity and @Table annotations",
 			src: `@Entity
 @Table(name = "users")
 public class User {
@@ -101,7 +101,7 @@ public class User {
 			expectORM: true,
 		},
 		{
-			name: "普通类（无 ORM 注解）",
+			name: "regular class (no ORM annotation)",
 			src: `public class User {
     private String name;
 }`,
@@ -131,7 +131,7 @@ public class User {
 	}
 }
 
-// TestExtractSpringConfig 测试 Spring 配置检测
+// TestExtractSpringConfig tests Spring configuration detection
 func TestExtractSpringConfig(t *testing.T) {
 	src := []byte(`@Service
 public class UserService {
@@ -147,7 +147,7 @@ public class UserService {
 		t.Fatal(err)
 	}
 
-	// 检查是否有类型节点带有 spring_config_keys
+	// Check if there is a type node with spring_config_keys
 	hasSpringConfig := false
 	for _, n := range result.Nodes {
 		if n.Kind == basetypes.KindType {
@@ -164,7 +164,7 @@ public class UserService {
 	}
 }
 
-// TestExtractAnonymousClass 测试匿名类提取
+// TestExtractAnonymousClass tests anonymous class extraction
 func TestExtractAnonymousClass(t *testing.T) {
 	src := []byte(`public class UserService {
     public void process() {

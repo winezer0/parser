@@ -14,7 +14,7 @@ import (
 	"github.com/winezer0/parser/tsmgr"
 )
 
-// fileResult 单文件解析结果 JSON 结构
+// fileResult represents a single file parse result JSON structure
 type fileResult struct {
 	Path     string            `json:"path"`
 	Language string            `json:"language"`
@@ -25,7 +25,7 @@ type fileResult struct {
 	Panicked bool              `json:"panicked"`
 }
 
-// outputJSON 整体输出结构
+// outputJSON represents the overall output structure
 type outputJSON struct {
 	Files   []fileResult `json:"files"`
 	Summary struct {

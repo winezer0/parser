@@ -19,7 +19,7 @@ type csCallSemantics struct {
 	helper   string
 }
 
-// classifyCSharpCall 分析 C# call 节点，返回 HTTP handler body 语义分类
+// classifyCSharpCall analyzes C# call nodes and returns HTTP handler body semantic classification
 func classifyCSharpCall(fn *sitter.Node, src []byte) csCallSemantics {
 	if fn == nil {
 		return csCallSemantics{}

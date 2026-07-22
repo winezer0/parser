@@ -4,7 +4,7 @@ import "github.com/winezer0/parser/basetypes"
 
 func init() {
 	Register(basetypes.LanguagePHP, map[string]BuiltinKind{
-		// 危险函数（安全分析重点）
+		// Dangerous functions (security-analysis focus).
 		"exec":         BuiltinFunc,
 		"system":       BuiltinFunc,
 		"passthru":     BuiltinFunc,
@@ -20,7 +20,7 @@ func init() {
 		"require":      BuiltinFunc,
 		"require_once": BuiltinFunc,
 
-		// 文件操作
+		// File operations.
 		"file_get_contents": BuiltinFunc,
 		"file_put_contents": BuiltinFunc,
 		"fopen":             BuiltinFunc,
@@ -29,18 +29,18 @@ func init() {
 		"fclose":            BuiltinFunc,
 		"file":              BuiltinFunc,
 
-		// 数据库
+		// Database.
 		"mysqli_query":   BuiltinFunc,
 		"mysqli_connect": BuiltinFunc,
 		"PDO::query":     BuiltinFunc,
 		"PDO::exec":      BuiltinFunc,
 
-		// 网络
+		// Networking.
 		"curl_exec":              BuiltinFunc,
 		"curl_init":              BuiltinFunc,
 		"file_get_contents_http": BuiltinFunc,
 
-		// 常用函数
+		// Common functions.
 		"strlen":           BuiltinFunc,
 		"substr":           BuiltinFunc,
 		"str_replace":      BuiltinFunc,
@@ -55,14 +55,14 @@ func init() {
 		"in_array":         BuiltinFunc,
 		"array_key_exists": BuiltinFunc,
 
-		// 类型
+		// Types.
 		"stdClass":  BuiltinType,
 		"DateTime":  BuiltinType,
 		"Exception": BuiltinType,
 		"PDO":       BuiltinType,
 		"mysqli":    BuiltinType,
 
-		// 常量
+		// Constants.
 		"null":        BuiltinConst,
 		"true":        BuiltinConst,
 		"false":       BuiltinConst,

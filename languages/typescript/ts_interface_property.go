@@ -5,9 +5,9 @@ import (
 	"github.com/winezer0/parser/prequery"
 )
 
-// emitInterfaceProperty 发射接口属性字段节点
-// TypeScript interface { host: string } 定义数据契约
-// 审计价值：API 数据入口建模、配置安全追踪
+// emitInterfaceProperty emits an interface property field node
+// TypeScript interface { host: string } defines a data contract
+// audit value: API data entry modeling, configuration security tracking
 func (h *TSHandler) emitInterfaceProperty(m prequery.QueryResult, em *basetypes.NodeEmitter, src []byte) {
 	name := m.Captures["iface_field.name"].Text
 	def := m.Captures["iface_field.def"]

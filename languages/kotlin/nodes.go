@@ -7,7 +7,7 @@ import (
 	"github.com/winezer0/parser/prequery"
 )
 
-// emitClass 鍙戝皠绫昏妭鐐广€?
+// emitClass
 func (h *KtHandler) emitClass(m prequery.QueryResult, em *basetypes.NodeEmitter, src []byte, annotationSeen map[string]bool) {
 	name := m.Captures["class.name"].Text
 	def := m.Captures["class.def"]
@@ -31,7 +31,7 @@ func (h *KtHandler) emitClass(m prequery.QueryResult, em *basetypes.NodeEmitter,
 	h.emitKotlinEnumMembers(def.Node, src, id, name, em)
 }
 
-// emitObject 鍙戝皠 object 鑺傜偣銆?
+// emitObject emits object nodes.
 func (h *KtHandler) emitObject(m prequery.QueryResult, em *basetypes.NodeEmitter, src []byte, annotationSeen map[string]bool) {
 	def := m.Captures["obj.def"]
 	name := m.Captures["obj.name"].Text
@@ -73,7 +73,7 @@ func (h *KtHandler) emitObject(m prequery.QueryResult, em *basetypes.NodeEmitter
 	}
 }
 
-// emitMethod 鍙戝皠绫绘垨 object 鍐呯殑鏂规硶鑺傜偣銆?
+// emitMethod object
 func (h *KtHandler) emitMethod(m prequery.QueryResult, em *basetypes.NodeEmitter, src []byte, annotationSeen map[string]bool) {
 	def := m.Captures["method.def"]
 	container := findEnclosingKotlinContainer(def.Node)
@@ -82,7 +82,7 @@ func (h *KtHandler) emitMethod(m prequery.QueryResult, em *basetypes.NodeEmitter
 	}
 	containerName := kotlinContainerName(container, src)
 	if containerName == "" {
-		// 浼寸敓瀵硅薄娌℃湁鍚嶇О鏃讹紝浣跨敤鐖剁骇绫诲悕
+		// Companion objects may not have a direct container name.
 		if kotlinIsCompanionObject(container, src) {
 			if owner := findEnclosingKotlinTypeOwner(container); owner != nil {
 				containerName = kotlinContainerName(owner, src)
@@ -137,11 +137,11 @@ func (h *KtHandler) emitMethod(m prequery.QueryResult, em *basetypes.NodeEmitter
 	em.Result.AddEdge(em.PrepareEdge(edge))
 }
 
-// emitFunction 鍙戝皠鍑芥暟鑺傜偣銆?
+// emitFunction?
 func (h *KtHandler) emitFunction(m prequery.QueryResult, em *basetypes.NodeEmitter, src []byte, annotationSeen map[string]bool) {
 	name := m.Captures["func.name"].Text
 	def := m.Captures["func.def"]
-	// 璺宠繃 class_body 鍐呴儴鐨?function_declaration锛堝凡鐢?emitMethod 浠?KindMethod 鍙戝皠锛岄伩鍏嶉噸澶嶏級
+	// class_body class_body function_declaration emitMethod KindMethod
 	if def.Node != nil && isInsideClassBody(def.Node) {
 		return
 	}
@@ -169,7 +169,7 @@ func (h *KtHandler) emitFunction(m prequery.QueryResult, em *basetypes.NodeEmitt
 	h.emitKotlinAnnotationEdges(def.Node, id, src, em, annotationSeen)
 }
 
-// emitProperty 鍙戝皠灞炴€ц妭鐐广€?
+// emitProperty Error?
 func (h *KtHandler) emitProperty(m prequery.QueryResult, em *basetypes.NodeEmitter, src []byte) {
 	name := m.Captures["prop.name"].Text
 	def := m.Captures["prop.def"]
@@ -211,7 +211,7 @@ func (h *KtHandler) emitProperty(m prequery.QueryResult, em *basetypes.NodeEmitt
 	em.Result.AddNode(nodeAuto198)
 	em.Result.AddEdge(em.Edge(basetypes.EdgeSpec{From: em.FileID, To: basetypes.ToNode{ID: nodeAuto198.ID, IsResolved: true}, Kind: basetypes.EdgeDefines, Line: def.StartLine + 1}))
 	id := nodeAuto198.ID
-	// 鎸佷箙鍖栧父閲忓€煎埌 ConstValues
+	// ConstValues
 	if kind == basetypes.KindConstant {
 		if v, ok := kotlinConstLiteralValue(def.Node, src); ok {
 			constValue := &basetypes.ConstValue{NodeID: id, FilePath: em.FilePath, Value: v}

@@ -51,7 +51,7 @@ func walkTestdata(t *testing.T, relDir string) {
 	reg := tsmgr.NewRegistry()
 	reg.RegisterAll()
 
-	// 根据目录名自动选择子目录：fulldemo 进入 testdata/fulldemo/，其余进入 testdata/basedemo/
+	// Auto-select subdirectory based on directory name: "fulldemo" uses testdata/fulldemo/, others use testdata/basedemo/.
 	subDir := "basedemo"
 	if strings.Contains(strings.ToLower(relDir), "fulldemo") {
 		subDir = "fulldemo"
@@ -130,7 +130,7 @@ func walkTestdata(t *testing.T, relDir string) {
 			if issue := checkParseResult(result); issue != "" {
 				fr.Error = issue
 			}
-			// 精确语义断言：验证节点属性、边类型、元数据等
+			// Precise semantic assertions: verify node attributes, edge types, metadata, etc.
 			runAssertions(t, relDir, relPath(root, path), result)
 			allResults[relPath(root, path)] = result
 		}
@@ -138,7 +138,7 @@ func walkTestdata(t *testing.T, relDir string) {
 		return nil
 	})
 
-	// 跨文件断言：验证 UNRS 引用可在组内解析
+	// Cross-file assertions: verify UNRS references can be resolved within the group.
 	runGroupAssertions(t, relDir, allResults)
 
 	if len(report.Files) == 0 {
@@ -153,14 +153,14 @@ func walkTestdata(t *testing.T, relDir string) {
 		}
 	}
 
-	// 输出 JSON 到文件
+	// Write JSON to file.
 	jsonDir := filepath.Join("..", "testdata-parser-results")
 	os.MkdirAll(jsonDir, 0755)
 	jsonPath := filepath.Join(jsonDir, relDir+".json")
 	jdata, _ := json.MarshalIndent(report, "", "  ")
 	os.WriteFile(jsonPath, jdata, 0644)
 
-	// 打印摘要
+	// Print summary.
 	t.Logf("=== %s (%d files) JSON: %s ===", relDir, len(report.Files), jsonPath)
 	var failed int
 	for _, f := range report.Files {

@@ -13,7 +13,7 @@ const (
 	SourceInline  = "inline"
 )
 
-// IsExternalSource 判断是否为外部来源。
+// IsExternalSource reports whether the source is external.
 func IsExternalSource(s string) bool {
 	switch s {
 	case SourceDep, SourceStd, SourceRpc, SourceMiss:
@@ -22,10 +22,10 @@ func IsExternalSource(s string) bool {
 	return false
 }
 
-// IsStdlibSource 判断是否为标准库来源。
+// IsStdlibSource reports whether the source is the standard library.
 func IsStdlibSource(s string) bool { return s == SourceStd }
 
-// IsKnownExternal 判断是否为已知外部来源。
+// IsKnownExternal reports whether the source is a known external source.
 func IsKnownExternal(s string) bool {
 	switch s {
 	case SourceDep, SourceStd, SourceRpc:
@@ -34,12 +34,12 @@ func IsKnownExternal(s string) bool {
 	return false
 }
 
-// IsTransientSource 判断是否为过渡态来源。
+// IsTransientSource reports whether the source is transient.
 func IsTransientSource(s string) bool {
 	return s == SourceImport || s == SourceUnknown
 }
 
-// IsLocalRepoSource 判断是否为本地仓库来源。
+// IsLocalRepoSource reports whether the source belongs to the local repository.
 func IsLocalRepoSource(s string) bool {
 	switch s {
 	case SourceLocal, SourcePkg, SourceRepo:
@@ -48,8 +48,8 @@ func IsLocalRepoSource(s string) bool {
 	return false
 }
 
-// NormalizeImportSource ??? import ????????????? SourceImport?
-// ?? source ??????????????? basetypes.Source* ?????
+// NormalizeImportSource normalizes import-source metadata and defaults empty values to SourceImport.
+// Unknown source values are coerced into the defined basetypes.Source* constants.
 func NormalizeImportSource(source string) string {
 	if source == "" {
 		return SourceImport
@@ -61,7 +61,7 @@ func NormalizeImportSource(source string) string {
 	return SourceUnknown
 }
 
-// ApplyImportSourceMeta 暂存 import 来源，由 NodeEmitter 提升为结构化字段并清除。
+// ApplyImportSourceMeta stores import source metadata temporarily for NodeEmitter to promote into structured fields and then clear.
 func ApplyImportSourceMeta(meta map[string]any, source string) map[string]any {
 	if meta == nil {
 		meta = map[string]any{}

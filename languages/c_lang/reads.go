@@ -5,7 +5,7 @@ import (
 	sitter "github.com/winezer0/parser/tsitter"
 )
 
-// cEmitFieldReads 从延迟的字段表达式（读取上下文）中发射读边
+// cEmitFieldReads emits a read edge from a deferred field expression (read context)
 func (h *CHandler) cEmitFieldReads(filePath string, result *basetypes.ExtractionResult, exprs []cDeferredFieldExpr, funcRanges []funcRange, tenv map[string]map[string]string, pc *basetypes.ParserContext) {
 	for _, expr := range exprs {
 		if expr.isWrite {
@@ -33,7 +33,7 @@ func (h *CHandler) cEmitFieldReads(filePath string, result *basetypes.Extraction
 	}
 }
 
-// cIsFieldExprWrite 判断字段表达式是否为写入上下文（赋值语句左侧）
+// cIsFieldExprWrite determines whether the field expression is a write context (left side of the assignment statement)
 func cIsFieldExprWrite(node *sitter.Node) bool {
 	if node == nil {
 		return false

@@ -6,16 +6,16 @@ import (
 	"github.com/winezer0/parser/basetypes"
 )
 
-// ===================== TypeScript VulnScenarios 断言 =====================
+// ===================== TypeScript VulnScenarios Assertions =====================
 
-// assertTSVulnRunner 验证 iface/vuln_runner.ts
+// assertTSVulnRunner verifies iface/vuln_runner.ts.
 func assertTSVulnRunner(t *testing.T, result *basetypes.ExtractionResult) {
 	if n := findNode(result, basetypes.KindInterface, "VulnRunner"); n == nil {
 		t.Error("ts: missing interface VulnRunner")
 	}
 }
 
-// assertTSCmdExecInterfaceImpl 验证 cmd_exec/interface_impl.ts
+// assertTSCmdExecInterfaceImpl verifies cmd_exec/interface_impl.ts.
 func assertTSCmdExecInterfaceImpl(t *testing.T, result *basetypes.ExtractionResult) {
 	if n := findNode(result, basetypes.KindType, "InterfaceImpl"); n == nil {
 		t.Error("ts: missing type InterfaceImpl")
@@ -27,7 +27,7 @@ func assertTSCmdExecInterfaceImpl(t *testing.T, result *basetypes.ExtractionResu
 			t.Errorf("run receiver: want InterfaceImpl, got %v", n.Meta[basetypes.MetaReceiver])
 		}
 	}
-	// 验证 extends 和 implements 边
+	// Verify extends and implements edges.
 	extends := findEdge(result, basetypes.EdgeExtends)
 	implements := findEdge(result, basetypes.EdgeImplements)
 	if len(extends) == 0 {
@@ -38,7 +38,7 @@ func assertTSCmdExecInterfaceImpl(t *testing.T, result *basetypes.ExtractionResu
 	}
 }
 
-// assertTSVulnChild 验证 common/vuln_child.ts
+// assertTSVulnChild verifies common/vuln_child.ts.
 func assertTSVulnChild(t *testing.T, result *basetypes.ExtractionResult) {
 	if n := findNode(result, basetypes.KindType, "VulnChild"); n == nil {
 		t.Error("ts: missing type VulnChild")
@@ -46,14 +46,14 @@ func assertTSVulnChild(t *testing.T, result *basetypes.ExtractionResult) {
 	if n := findNode(result, basetypes.KindMethod, "run"); n == nil {
 		t.Error("ts: missing method run in vuln_child.ts")
 	}
-	// 验证 extends 边
+	// Verify extends edges.
 	extends := findEdge(result, basetypes.EdgeExtends)
 	if len(extends) == 0 {
 		t.Error("ts: vuln_child.ts: no extends edges")
 	}
 }
 
-// assertTSVulnParent 验证 common/vuln_parent.ts
+// assertTSVulnParent verifies common/vuln_parent.ts.
 func assertTSVulnParent(t *testing.T, result *basetypes.ExtractionResult) {
 	if n := findNode(result, basetypes.KindType, "VulnParent"); n == nil {
 		t.Error("ts: missing type VulnParent")
@@ -63,14 +63,14 @@ func assertTSVulnParent(t *testing.T, result *basetypes.ExtractionResult) {
 	}
 }
 
-// assertTSFuncCall 验证 func_call.ts
+// assertTSFuncCall verifies func_call.ts.
 func assertTSFuncCall(t *testing.T, result *basetypes.ExtractionResult) {
 	for _, name := range []string{"runByChild", "runByInterface"} {
 		if n := findNode(result, basetypes.KindFunction, name); n == nil {
 			t.Errorf("ts: missing function %s", name)
 		}
 	}
-	// 验证构造函数调用
+	// Verify constructor calls.
 	calls := findEdge(result, basetypes.EdgeCalls)
 	if len(calls) == 0 {
 		t.Error("ts: func_call.ts: no calls edges")
@@ -89,7 +89,7 @@ func assertTSFuncCall(t *testing.T, result *basetypes.ExtractionResult) {
 	}
 }
 
-// assertTSMain 验证 main.ts
+// assertTSMain verifies main.ts.
 func assertTSMain(t *testing.T, result *basetypes.ExtractionResult) {
 	for _, name := range []string{"cmd", "mode"} {
 		if n := findNode(result, basetypes.KindVariable, name); n == nil {

@@ -8,7 +8,7 @@ import (
 	sitter "github.com/winezer0/parser/tsitter"
 )
 
-// normalizeKotlinTypeName 规范化 Kotlin 类型名称。
+// normalizeKotlinTypeName Normalizes Kotlin type names.
 func normalizeKotlinTypeName(raw string) string {
 	s := strings.TrimSpace(raw)
 	if s == "" {
@@ -62,20 +62,20 @@ func kotlinArgCountByName(result *basetypes.ExtractionResult, callerID string, n
 	return nil
 }
 
-// buildFuncRanges 构建函数行范围列表，委托给 langutils
+// buildFuncRanges builds a list of function line ranges, delegated to langutils
 func buildFuncRanges(result *basetypes.ExtractionResult) []funcRange {
 	return langutils.BuildFuncRanges(result)
 }
 
-// findEnclosingFunc 查找包含给定行号的函数，委托给 langutils
+// findEnclosingFunc finds the function containing the given line number, delegated to langutils
 func findEnclosingFunc(ranges []funcRange, line int) string {
 	return langutils.FindEnclosingFunc(ranges, line)
 }
 
-// funcRange 函数行范围，使用 langutils.FuncRange 统一实现
+// funcRange function line range, unified implementation using langutils.FuncRange
 type funcRange = langutils.FuncRange
 
-// findEnclosingKotlinContainer 查找函数所在的类、object 或 companion object 容器。
+// findEnclosingKotlinContainer Finds the class, object, or companion object container in which a function is located.
 func findEnclosingKotlinContainer(node *sitter.Node) *sitter.Node {
 	for current := node; current != nil; current = current.Parent() {
 		switch current.Type() {
@@ -86,7 +86,7 @@ func findEnclosingKotlinContainer(node *sitter.Node) *sitter.Node {
 	return nil
 }
 
-// kotlinContainerName 读取类或 object 容器名称。
+// kotlinContainerName reads the class or object container name.
 func kotlinContainerName(node *sitter.Node, src []byte) string {
 	if node == nil {
 		return ""
@@ -150,7 +150,7 @@ func kotlinIsCompanionObject(node *sitter.Node, src []byte) bool {
 	return strings.Contains(node.Content(src), "companion object")
 }
 
-// kotlinNodeHasChildType 判断节点是否包含某种直接子节点类型。
+// kotlinNodeHasChildType determines whether the node contains a certain direct child node type.
 func kotlinNodeHasChildType(node *sitter.Node, typ string) bool {
 	if node == nil {
 		return false
@@ -164,7 +164,7 @@ func kotlinNodeHasChildType(node *sitter.Node, typ string) bool {
 	return false
 }
 
-// kotlinFindChild 查找第一个匹配类型的直接子节点。
+// kotlinFindChild finds the first direct child of a matching type.
 func kotlinFindChild(node *sitter.Node, typ string) *sitter.Node {
 	if node == nil {
 		return nil
@@ -178,7 +178,7 @@ func kotlinFindChild(node *sitter.Node, typ string) *sitter.Node {
 	return nil
 }
 
-// findKotlinAssignmentTargets 扫描 AST 中形如 x.prop = value 的赋值表达式和读取表达式
+// findKotlinAssignmentTargets scans the AST for assignment expressions and read expressions of the form x.prop = value
 func findKotlinAssignmentTargets(root *sitter.Node, src []byte, _ int) ([]kotlinDeferredWrite, []kotlinDeferredRead) {
 	var writes []kotlinDeferredWrite
 	var reads []kotlinDeferredRead

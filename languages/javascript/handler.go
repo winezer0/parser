@@ -8,7 +8,7 @@ import (
 	"github.com/winezer0/parser/tsitter/javascript"
 )
 
-// jsHandlerContext 跨方法共享的提取状态
+// jsHandlerContext Fetch state shared across methods
 type jsHandlerContext struct {
 	calls      []jsDeferredCall
 	vars       []jsDeferredVar
@@ -17,7 +17,7 @@ type jsHandlerContext struct {
 	rnVars     map[string]string
 }
 
-// jsExtractionState 保存 ExtractNodes 阶段的中间状态
+// jsExtractionState saves the intermediate state of the ExtractNodes stage
 type jsExtractionState struct {
 	calls      []jsDeferredCall
 	vars       []jsDeferredVar
@@ -27,31 +27,31 @@ type jsExtractionState struct {
 
 const jsCtxKey = "jsHandlerContext"
 
-// JSHandler JavaScript 语言 NodeHandler 实现
-// 实现 NodeHandler + DataflowProcessor + ClosureProcessor + CallProcessor + RouteProcessor + SQLProcessor
-// （SQL 检测、Fabric 组件仍在 ProcessDataflow 中）
+// JSHandler JavaScript language NodeHandler implementation
+// Implement NodeHandler + DataflowProcessor + ClosureProcessor + CallProcessor + RouteProcessor + SQLProcessor
+// (SQL instrumentation, Fabric components are still in ProcessDataflow)
 type JSHandler struct {
 	qAll *prequery.PreparedQuery
 }
 
-// NewJSHandler 创建 JavaScript 语言 handler，预编译 tree-sitter 查询
+// NewJSHandler creates JavaScript language handler and pre-compiles tree-sitter query
 func NewJSHandler() *JSHandler {
 	lang := javascript.GetLanguage()
 	return &JSHandler{qAll: prequery.MustPreparedQuery(qJSAll, lang)}
 }
 
-// Language 返回语言名称
+// Language returns the language name
 func (h *JSHandler) Language() string { return basetypes.LanguageJavaScript }
 
-// Extensions 返回支持的文件扩展名
+// Extensions returns supported file extensions
 func (h *JSHandler) Extensions() []string {
 	return []string{".js", ".jsx", ".mjs", ".cjs", ".xsjs", ".xsjslib"}
 }
 
-// Grammar 返回 tree-sitter 语法对象
+// Grammar returns the tree-sitter grammar object
 func (h *JSHandler) Grammar() *tsitter.Language { return javascript.GetLanguage() }
 
-// ExtractNodes 从 JavaScript 源文件中提取图节点和边
+// ExtractNodes extracts graph nodes and edges from JavaScript source files
 func (h *JSHandler) ExtractNodes(src []byte, em *basetypes.NodeEmitter, ctx *basetypes.HandlerCtx) {
 	em.PkgName = langutils.DerivePackageName(em.FilePath, em.Language, em.Root, src)
 	state := newJSExtractionState()
@@ -62,12 +62,12 @@ func (h *JSHandler) ExtractNodes(src []byte, em *basetypes.NodeEmitter, ctx *bas
 	h.storeJSHandlerContext(state, src, ctx)
 }
 
-// newJSExtractionState 创建 JavaScript 提取状态
+// newJSExtractionState creates JavaScript extraction state
 func newJSExtractionState() *jsExtractionState {
 	return &jsExtractionState{arrowNames: make(map[string]bool)}
 }
 
-// handleJSQueryMatch 分发 JavaScript 查询捕获结果
+// handleJSQueryMatch dispatches JavaScript query capture results
 func (h *JSHandler) handleJSQueryMatch(m prequery.QueryResult, state *jsExtractionState, em *basetypes.NodeEmitter, src []byte) {
 	switch {
 	case m.Captures["func.def"] != nil:
@@ -115,7 +115,7 @@ func (h *JSHandler) handleJSQueryMatch(m prequery.QueryResult, state *jsExtracti
 	}
 }
 
-// emitJSClassMatch 发射类节点并扫描类字段
+// emitJSClassMatch emits class nodes and scans class fields
 func (h *JSHandler) emitJSClassMatch(m prequery.QueryResult, em *basetypes.NodeEmitter, src []byte) {
 	classDef := m.Captures["class.def"]
 	classID := h.emitClass(m, em, src)
@@ -128,7 +128,7 @@ func (h *JSHandler) emitJSClassMatch(m prequery.QueryResult, em *basetypes.NodeE
 	}
 }
 
-// jsMemberCallFromMatch 构造成员调用延迟项
+// jsMemberCallFromMatch constructs member call delayed items
 func jsMemberCallFromMatch(m prequery.QueryResult) jsDeferredCall {
 	expr := m.Captures["callm.expr"]
 	return jsDeferredCall{
@@ -141,7 +141,7 @@ func jsMemberCallFromMatch(m prequery.QueryResult) jsDeferredCall {
 	}
 }
 
-// jsPlainCallFromMatch 构造普通调用延迟项
+// jsPlainCallFromMatch constructs ordinary call delay items
 func jsPlainCallFromMatch(m prequery.QueryResult) jsDeferredCall {
 	expr := m.Captures["call.expr"]
 	return jsDeferredCall{
@@ -151,7 +151,7 @@ func jsPlainCallFromMatch(m prequery.QueryResult) jsDeferredCall {
 	}
 }
 
-// jsNewCallFromMatch 构造 new 调用延迟项
+// jsNewCallFromMatch constructs new call delay item
 func jsNewCallFromMatch(m prequery.QueryResult) jsDeferredCall {
 	expr := m.Captures["new.expr"]
 	return jsDeferredCall{
@@ -163,7 +163,7 @@ func jsNewCallFromMatch(m prequery.QueryResult) jsDeferredCall {
 	}
 }
 
-// appendJSPropExpr 按需收集属性读写表达式
+// appendJSPropExpr collects attribute reading and writing expressions on demand
 func appendJSPropExpr(state *jsExtractionState, m prequery.QueryResult) {
 	expr := m.Captures["prop.expr"]
 	if expr.Node.Parent() != nil && expr.Node.Parent().Type() == "call_expression" {
@@ -177,7 +177,7 @@ func appendJSPropExpr(state *jsExtractionState, m prequery.QueryResult) {
 	})
 }
 
-// jsVarFromMatch 构造变量延迟项
+// jsVarFromMatch constructs variable delay items
 func jsVarFromMatch(m prequery.QueryResult, prefix string) jsDeferredVar {
 	def := m.Captures[prefix+".def"]
 	return jsDeferredVar{
@@ -188,7 +188,7 @@ func jsVarFromMatch(m prequery.QueryResult, prefix string) jsDeferredVar {
 	}
 }
 
-// emitJSTopLevelVars 发射非箭头函数的顶层变量节点
+// emitJSTopLevelVars emits top-level variable nodes of non-arrow functions
 func (h *JSHandler) emitJSTopLevelVars(state *jsExtractionState, em *basetypes.NodeEmitter) {
 	for _, v := range state.vars {
 		if state.arrowNames[v.name] {
@@ -207,7 +207,7 @@ func (h *JSHandler) emitJSTopLevelVars(state *jsExtractionState, em *basetypes.N
 	}
 }
 
-// storeJSHandlerContext 保存 JavaScript 后处理阶段需要的上下文
+// storeJSHandlerContext saves the context needed for the JavaScript post-processing phase
 func (h *JSHandler) storeJSHandlerContext(state *jsExtractionState, src []byte, ctx *basetypes.HandlerCtx) {
 	rnVars := langutils.RNNativeModuleVars(src)
 	ctx.Set(jsCtxKey, &jsHandlerContext{
@@ -219,7 +219,7 @@ func (h *JSHandler) storeJSHandlerContext(state *jsExtractionState, src []byte, 
 	})
 }
 
-// ProcessDataflow 发射调用边、字段读写边、数据流边及框架模板
+// ProcessDataflow emits call edges, field read and write edges, data flow edges and framework templates
 func (h *JSHandler) ProcessDataflow(src []byte, em *basetypes.NodeEmitter, ctx *basetypes.HandlerCtx) {
 	hc, ok := basetypes.GetTyped[jsHandlerContext](ctx, jsCtxKey)
 	if !ok {
@@ -249,7 +249,7 @@ func (h *JSHandler) ProcessDataflow(src []byte, em *basetypes.NodeEmitter, ctx *
 	langutils.EmitFabricComponentNodes(src, em)
 }
 
-// ProcessClosures 遍历函数/方法体发射闭包捕获节点与边
+// ProcessClosures traverses the function/method body and emits closures to capture nodes and edges.
 func (h *JSHandler) ProcessClosures(src []byte, em *basetypes.NodeEmitter, ctx *basetypes.HandlerCtx) {
 	for _, n := range em.Result.Nodes {
 		if n.Kind != basetypes.KindFunction && n.Kind != basetypes.KindMethod {

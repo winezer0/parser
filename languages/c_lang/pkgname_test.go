@@ -87,7 +87,7 @@ func TestPkgName_CMacro(t *testing.T) {
 	}
 }
 
-// TestPkgName_CEnum 验证 enum 类型的 PkgName/TypeName/QualName
+// TestPkgName_CEnum verifies PkgName/TypeName/QualName of enum type
 func TestPkgName_CEnum(t *testing.T) {
 	src := []byte(`enum Color { RED, GREEN };
 `)
@@ -115,7 +115,7 @@ func TestPkgName_CEnum(t *testing.T) {
 	}
 }
 
-// TestPkgName_CTypedef 验证 typedef 类型的 PkgName/TypeName/QualName
+// TestPkgName_CTypedef Verifies typedef type PkgName/TypeName/QualName
 func TestPkgName_CTypedef(t *testing.T) {
 	src := []byte(`typedef struct { int x; } Point;
 `)
@@ -143,8 +143,8 @@ func TestPkgName_CTypedef(t *testing.T) {
 	}
 }
 
-// TestPkgName_CStructField 验证 C 结构体字段节点的 PkgName/TypeName
-// C 解析器仅匹配 struct_specifier，不匹配 union_specifier
+// TestPkgName_CStructField verifies the PkgName/TypeName of the C structure field node
+// C parser only matches struct_specifier, not union_specifier
 func TestPkgName_CStructField(t *testing.T) {
 	src := []byte(`struct Data { int i; float f; };
 `)
@@ -154,7 +154,7 @@ func TestPkgName_CStructField(t *testing.T) {
 		t.Fatal(err)
 	}
 
-	// 验证 KindType 节点 "Data" 存在
+	// Verify that KindType node "Data" exists
 	var typeNode *basetypes.Node
 	for _, n := range result.Nodes {
 		if n.Kind == basetypes.KindType && n.Name == "Data" {
@@ -172,7 +172,7 @@ func TestPkgName_CStructField(t *testing.T) {
 		t.Errorf("TypeName = %q, want empty for C struct", typeNode.TypeName)
 	}
 
-	// 验证 KindField 节点 "i" 和 "f" 存在
+	// Verify KindField nodes "i" and "f" exist
 	var fieldsFound int
 	for _, n := range result.Nodes {
 		if n.Kind == basetypes.KindField {

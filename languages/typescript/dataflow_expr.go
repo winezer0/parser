@@ -201,7 +201,7 @@ func (w *tsFlowWalker) ensureParamNode(paramID, name string, line, col int) {
 	w.em.Result.AddEdge(w.em.PrepareEdge(edge))
 }
 
-// TODO 完善 ensureLocalNode 的列值传递
+// TODO improve column value passing in ensureLocalNode
 func (w *tsFlowWalker) ensureLocalNode(name string, line, col int) string {
 	id := tsLocalNodeID(name, line, w.filePath, w.em.Context)
 	if _, ok := w.emittedLocals[id]; ok {

@@ -6,19 +6,21 @@ import (
 	ts "github.com/tree-sitter/go-tree-sitter"
 )
 
-// Tree 对底层 *ts.Tree 语法树对象进行封装
+// Tree wraps the underlying *ts.Tree syntax tree object.
 type Tree struct {
 	inner *ts.Tree
 }
 
-// WrapTree 将底层原生语法树封装为当前适配层 Tree 对象，仅供 parser 包内部使用
+// WrapTree wraps the native syntax tree into the current adapter-layer Tree object.
+// For internal use by the parser package only.
 func WrapTree(t *ts.Tree) *Tree { return &Tree{inner: t} }
 
-// Inner 返回底层原生 *ts.Tree 指针，仅限内部逻辑调用
+// Inner returns the underlying native *ts.Tree pointer. For internal logic only.
 func (t *Tree) Inner() *ts.Tree { return t.inner }
 
-// RootNode 获取语法树根节点
-// 提前绑定语言标识，整棵树遍历查询节点类型时无需 CGO 调用
+// RootNode returns the root node of the syntax tree.
+// The language identifier is bound in advance so that traversing the entire tree and querying
+// node types requires no CGO calls.
 func (t *Tree) RootNode() *Node {
 	root := t.inner.RootNode()
 	if root == nil {
@@ -31,7 +33,7 @@ func (t *Tree) RootNode() *Node {
 	}
 }
 
-// Close 释放语法树占用的 C 层资源，避免内存泄漏
+// Close releases the C-layer resources held by the syntax tree to avoid memory leaks.
 func (t *Tree) Close() {
 	if t != nil && t.inner != nil {
 		t.inner.Close()

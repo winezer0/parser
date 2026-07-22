@@ -7,7 +7,7 @@ import (
 	"github.com/winezer0/parser/basetypes"
 )
 
-// TestCppOperatorOverload 测试运算符重载函数节点
+// TestCppOperatorOverload tests operator overload function node 
 func TestCppOperatorOverload(t *testing.T) {
 	src := []byte(`struct S {
   S operator+(const S& other);
@@ -37,7 +37,7 @@ S S::operator+(const S& other) {
 	}
 }
 
-// TestCppOperatorCallOperator 测试 operator() 调用
+// TestCppOperatorCallOperator tests operator() call  operator() 
 func TestCppOperatorCallOperator(t *testing.T) {
 	src := []byte(`struct F {
   int operator()(int x) { return x * 2; }
@@ -65,7 +65,7 @@ int main() {
 	}
 }
 
-// TestCppOperatorStream 测试 operator<< 流运算符
+// TestCppOperatorStream tests operator<< stream operator  operator<< 
 func TestCppOperatorStream(t *testing.T) {
 	src := []byte(`struct S {
   int value;
@@ -90,7 +90,7 @@ void operator<<(ostream& os, const S& s) {
 	}
 }
 
-// TestCppQtObject 测试 Qt Q_OBJECT 类标记
+// TestCppQtObject tests Qt Q_OBJECT class marker  Qt Q_OBJECT 
 func TestCppQtObject(t *testing.T) {
 	src := []byte(`class MyWidget {
   Q_OBJECT
@@ -117,7 +117,7 @@ public:
 	}
 }
 
-// TestCppQtSignal 测试 Qt emit 信号调用检测
+// TestCppQtSignal tests Qt emit signal call detection  Qt emit 
 func TestCppQtSignal(t *testing.T) {
 	src := []byte(`class Emitter : public QObject {
   Q_OBJECT
@@ -192,7 +192,7 @@ func TestCppFunctionShapeParams(t *testing.T) {
 	t.Fatal("expected function node 'add'")
 }
 
-// TestCppFunctionShapeComplexParams 测试复杂参数类型签名
+// TestCppFunctionShapeComplexParams tests complex parameter type signatures 
 func TestCppFunctionShapeComplexParams(t *testing.T) {
 	src := []byte(`void process(const std::string& name, int* count) {
 }
@@ -219,7 +219,7 @@ func TestCppFunctionShapeComplexParams(t *testing.T) {
 	t.Fatal("expected function node for process")
 }
 
-// TestCppFunctionShapeReturnType 测试返回类型提取
+// TestCppFunctionShapeReturnType tests return type extraction 
 func TestCppFunctionShapeReturnType(t *testing.T) {
 	src := []byte(`int getName(int id) {
   return id;

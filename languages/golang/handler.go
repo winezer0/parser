@@ -20,25 +20,25 @@ const (
 	goRecvTypeKey   = "goRecvTypeByID"
 )
 
-// GoHandler 实现 NodeHandler + DataflowProcessor + ClosureProcessor + CallProcessor
+// GoHandler implements NodeHandler + DataflowProcessor + ClosureProcessor + CallProcessor
 // + SQLProcessor + ConfigProcessor + ObservabilityProcessor + PubSubProcessor
 // + FlagProcessor + RouteProcessor + WebSocketProcessor + FrameworkProcessor
-// 封装 Go 语言的完整节点/边提取流水线
+// Encapsulates the complete node/edge extraction pipeline of Go language
 type GoHandler struct {
 	qAll           *prequery.PreparedQuery
 	envHelperExtra map[string]bool
 }
 
-// NewGoHandler 创建新的 Go 处理器
+// NewGoHandler creates a new Go handler
 func NewGoHandler() *GoHandler {
 	return &GoHandler{
 		qAll: prequery.MustPreparedQuery(qGoAll, golang.GetLanguage()),
 	}
 }
 
-// SetEnvHelpers 设置环境变量助手函数名白名单。
-// 替代原先通过 pipeline.Initializable.Init 延迟注入的方式，
-// 直接在构造期完成配置，调用链路清晰。
+// SetEnvHelpers sets a whitelist of environment variable helper function names.
+// Instead of the original delayed injection method through pipeline.Initializable.Init,
+// The configuration is completed directly during the construction period, and the calling link is clear.
 func (h *GoHandler) SetEnvHelpers(names []string) {
 	if len(names) == 0 {
 		h.envHelperExtra = nil
@@ -55,16 +55,16 @@ func (h *GoHandler) SetEnvHelpers(names []string) {
 
 func (h *GoHandler) Language() string { return basetypes.LanguageGo }
 
-// Extensions 返回支持的文件扩展名（实现 NodeHandler 接口）
+// Extensions returns supported file extensions (implements NodeHandler interface)
 func (h *GoHandler) Extensions() []string { return []string{".go"} }
 
-// Grammar 返回 tree-sitter 语法对象（实现 NodeHandler 接口）
+// Grammar returns the tree-sitter grammar object (implements the NodeHandler interface)
 func (h *GoHandler) Grammar() *tsitter.Language { return golang.GetLanguage() }
 
-// ExtractNodes 提取 Go 文件的节点（函数/方法/类型/变量/常量等）
-// 实现 NodeHandler 接口，Pipeline 已准备好 AST + Emitter + Ctx
+// ExtractNodes extracts the nodes of Go files (functions/methods/types/variables/constants, etc.)
+// Implement NodeHandler interface, Pipeline is ready AST + Emitter + Ctx
 func (h *GoHandler) ExtractNodes(src []byte, em *basetypes.NodeEmitter, ctx *basetypes.HandlerCtx) {
-	// 提取包名
+	// Extract package name
 	em.PkgName = langutils.DerivePackageName(em.FilePath, em.Language, em.Root, src)
 	imports := make(map[string]string)
 	wfAlias := goWorkflowReceiverAlias(em.Root, src)
@@ -76,7 +76,7 @@ func (h *GoHandler) ExtractNodes(src []byte, em *basetypes.NodeEmitter, ctx *bas
 	state := &goQueryState{grpcStubVars: make(map[string]string)}
 	h.walkGoQuery(h.qAll, src, em, seenTypeName, paramsByFunc, paramNamesByFunc, imports, tenv, wfAlias, state)
 
-	// 构建 recvNameByID：方法节点 ID -> 接收器变量名
+	// Build recvNameByID: method node ID -> receiver variable name
 	recvNameByID := map[string]string{}
 	recvTypeByID := map[string]string{}
 	for _, n := range em.Result.Nodes {
@@ -90,22 +90,22 @@ func (h *GoHandler) ExtractNodes(src []byte, em *basetypes.NodeEmitter, ctx *bas
 		}
 	}
 
-	// 将后处理所需状态存入 ctx（全部以指针形式存储，与 GetTyped 泛型接口兼容）
+	// Store the required state for post-processing into ctx (all stored in pointer form, compatible with the GetTyped generic interface)
 	ctx.Set(goParamsKey, &paramsByFunc)
 	ctx.Set(goParamNamesKey, &paramNamesByFunc)
 	ctx.Set(goImportsKey, &imports)
 	ctx.Set(goTenvKey, &tenv)
-	ctx.Set(goStateKey, state) // *goQueryState，已是指针
+	ctx.Set(goStateKey, state) // *goQueryState is already a pointer
 	ctx.Set(goRecvNameKey, &recvNameByID)
 	ctx.Set(goRecvTypeKey, &recvTypeByID)
 
-	// PkgName/QualName 后处理已统一由 ExtractPipeline.Run() 在 P2 之后执行
+	// PkgName/QualName post-processing has been unified by ExtractPipeline.Run() to be executed after P2
 }
 
-// ProcessDataflow 处理数据流后处理：类型引用、值引用、写入边、数据流分析等
-// 实现 DataflowProcessor 接口
-// ProcessDataflow P2 数据流处理：发射类型引用、值引用、写入边、数据流边及候选扫描
-// 实现 DataflowProcessor 接口
+// ProcessDataflow processes data flow post-processing: type reference, value reference, writing edges, data flow analysis, etc.
+// Implement the DataflowProcessor interface
+// ProcessDataflow P2 data flow processing: emit type reference, value reference, write edge, data flow edge and candidate scan
+// Implement the DataflowProcessor interface
 func (h *GoHandler) ProcessDataflow(src []byte, em *basetypes.NodeEmitter, ctx *basetypes.HandlerCtx) {
 	state, _ := basetypes.GetTyped[goQueryState](ctx, goStateKey)
 	tenvPtr, _ := basetypes.GetTyped[typeEnv](ctx, goTenvKey)
@@ -122,19 +122,19 @@ func (h *GoHandler) ProcessDataflow(src []byte, em *basetypes.NodeEmitter, ctx *
 	h.emitGoValueIdents(state.valueIdents, funcRanges, em.FilePath, em)
 	h.emitGoWrites(state.writes, funcRanges, tenv, paramsByFunc, em.FilePath, em)
 
-	// 数据流分析
+	// data flow analysis
 	h.emitGoFuncDataflows(em.Result, src, paramNamesByFunc, imports, em)
 
-	// 字符串观察检测
+	// String observation detection
 	h.emitGoStringEvents(state.stringEvents,
 		func(line int) string { return langutils.FindEnclosingFunc(funcRanges, line) }, em)
-	// 函数值引用候选扫描
+	// Function value reference candidate scan
 	langutils.CaptureFnValueCandidates(em.Result, em.Root, em.FilePath, src, em.Context)
-	// 值引用候选扫描
+	// value reference candidate scan
 	langutils.CaptureValueRefCandidates(em.Result, em.Root, em.FilePath, src, em.Context)
 }
 
-// emitGoInstantiates 发射类型实例化边
+// emitGoInstantiates emit type instantiated edge
 func (h *GoHandler) emitGoInstantiates(instantiates []goDeferredTypeRef, funcRanges []langutils.FuncRange, filePath string, em *basetypes.NodeEmitter) {
 	for _, r := range instantiates {
 		callerID := langutils.FindEnclosingFunc(funcRanges, r.line)
@@ -145,7 +145,7 @@ func (h *GoHandler) emitGoInstantiates(instantiates []goDeferredTypeRef, funcRan
 	}
 }
 
-// emitGoTypeRefs 发射类型引用边
+// emitGoTypeRefs emit type reference edge
 func (h *GoHandler) emitGoTypeRefs(typeRefs []goDeferredTypeRef, funcRanges []langutils.FuncRange, filePath string, em *basetypes.NodeEmitter) {
 	for _, r := range typeRefs {
 		callerID := langutils.FindEnclosingFunc(funcRanges, r.line)
@@ -156,7 +156,7 @@ func (h *GoHandler) emitGoTypeRefs(typeRefs []goDeferredTypeRef, funcRanges []la
 	}
 }
 
-// emitGoValueSels 发射值选择器引用边
+// emitGoValueSels emit value selector reference edge
 func (h *GoHandler) emitGoValueSels(valueSels []goDeferredValueSel, funcRanges []langutils.FuncRange, tenv typeEnv, paramsByFunc map[string]typeEnv, filePath string, em *basetypes.NodeEmitter) {
 	for _, v := range valueSels {
 		callerID := langutils.FindEnclosingFunc(funcRanges, v.line)
@@ -171,7 +171,7 @@ func (h *GoHandler) emitGoValueSels(valueSels []goDeferredValueSel, funcRanges [
 	}
 }
 
-// emitGoValueIdents 发射值标识符读取边
+// emitGoValueIdents emit value identifier read edge
 func (h *GoHandler) emitGoValueIdents(valueIdents []goDeferredValueIdent, funcRanges []langutils.FuncRange, filePath string, em *basetypes.NodeEmitter) {
 	for _, v := range valueIdents {
 		if isGoBuiltinOrKeyword(v.name) {
@@ -194,7 +194,7 @@ func (h *GoHandler) emitGoValueIdents(valueIdents []goDeferredValueIdent, funcRa
 	}
 }
 
-// emitGoWrites 发射字段写入边
+// emitGoWrites emit field write edge
 func (h *GoHandler) emitGoWrites(writes []goDeferredValueSel, funcRanges []langutils.FuncRange, tenv typeEnv, paramsByFunc map[string]typeEnv, filePath string, em *basetypes.NodeEmitter) {
 	for _, w := range writes {
 		callerID := langutils.FindEnclosingFunc(funcRanges, w.line)
@@ -212,7 +212,7 @@ func (h *GoHandler) emitGoWrites(writes []goDeferredValueSel, funcRanges []langu
 	}
 }
 
-// emitGoFuncDataflows 遍历函数/方法体执行数据流分析
+// emitGoFuncDataflows traverses the function/method body to perform data flow analysis
 func (h *GoHandler) emitGoFuncDataflows(result *basetypes.ExtractionResult, src []byte, paramNamesByFunc map[string]map[string]bool, imports map[string]string, em *basetypes.NodeEmitter) {
 	filePath := em.FilePath
 	root := em.Root
@@ -244,8 +244,8 @@ func (h *GoHandler) emitGoFuncDataflows(result *basetypes.ExtractionResult, src 
 	}
 }
 
-// ProcessClosures 闭包捕获后处理：发射闭包节点、spawns 边、captures 边，并重写 ORM 表名覆盖
-// 实现 ClosureProcessor 接口
+// ProcessClosures closure capture post-processing: emit closure nodes, spawns edges, captures edges, and rewrite ORM table name coverage
+// Implement the ClosureProcessor interface
 func (h *GoHandler) ProcessClosures(src []byte, em *basetypes.NodeEmitter, ctx *basetypes.HandlerCtx) {
 	importsPtr, _ := basetypes.GetTyped[map[string]string](ctx, goImportsKey)
 	imports := *importsPtr
@@ -266,14 +266,14 @@ func (h *GoHandler) ProcessClosures(src []byte, em *basetypes.NodeEmitter, ctx *
 	h.rewireORMTableNameOverrides(em.Root, src, em)
 }
 
-// ProcessFramework 框架语义检测（P2）：Gin 中间件链
-// 实现 FrameworkProcessor 接口
+// ProcessFramework framework semantic detection (P2): Gin middleware chain
+// Implement the FrameworkProcessor interface
 func (h *GoHandler) ProcessFramework(src []byte, em *basetypes.NodeEmitter, ctx *basetypes.HandlerCtx) {
 	h.mineGinMiddleware(src, em)
 }
 
-// ProcessCalls 调用边发射：函数调用边、gRPC stubs
-// 实现 CallProcessor 接口
+// ProcessCalls call side emission: function call side, gRPC stubs
+// Implement the CallProcessor interface
 func (h *GoHandler) ProcessCalls(src []byte, em *basetypes.NodeEmitter, ctx *basetypes.HandlerCtx) {
 	state, _ := basetypes.GetTyped[goQueryState](ctx, goStateKey)
 	tenvPtr, _ := basetypes.GetTyped[typeEnv](ctx, goTenvKey)
@@ -318,8 +318,8 @@ func (h *GoHandler) ProcessCalls(src []byte, em *basetypes.NodeEmitter, ctx *bas
 	}
 }
 
-// ProcessSQL SQL 查询检测 + SQL 调用站点
-// 实现 SQLProcessor 接口
+// ProcessSQL SQL Query Detection + SQL Call Site
+// Implement the SQLProcessor interface
 func (h *GoHandler) ProcessSQL(src []byte, em *basetypes.NodeEmitter, ctx *basetypes.HandlerCtx) {
 	state, _ := basetypes.GetTyped[goQueryState](ctx, goStateKey)
 	importsPtr, _ := basetypes.GetTyped[map[string]string](ctx, goImportsKey)
@@ -332,8 +332,8 @@ func (h *GoHandler) ProcessSQL(src []byte, em *basetypes.NodeEmitter, ctx *baset
 		func(line int) string { return langutils.FindEnclosingFunc(funcRanges, line) }, em)
 }
 
-// ProcessRoutes Gin 路由注册检测
-// 实现 RouteProcessor 接口
+// ProcessRoutes Gin route registration detection
+// Implement the RouteProcessor interface
 func (h *GoHandler) ProcessRoutes(src []byte, em *basetypes.NodeEmitter, ctx *basetypes.HandlerCtx) {
 	state, _ := basetypes.GetTyped[goQueryState](ctx, goStateKey)
 	funcRanges := langutils.BuildFuncRanges(em.Result)

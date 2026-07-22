@@ -4,8 +4,8 @@ import (
 	"github.com/winezer0/parser/basetypes"
 )
 
-// ProcessRoutes 发射 Python 框架路由边
-// 实现 RouteProcessor 接口，在 ProcessDataflow 完成后由 Pipeline 调度
+// ProcessRoutes emits Python framework route edges.
+// It implements the RouteProcessor interface and is scheduled by the pipeline after ProcessDataflow completes.
 func (h *PyHandler) ProcessRoutes(src []byte, em *basetypes.NodeEmitter, ctx *basetypes.HandlerCtx) {
 	h.minePyFlaskRoutes(src, em)
 	h.minePyFastAPIRoutes(src, em)

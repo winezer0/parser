@@ -7,7 +7,7 @@ import (
 	"github.com/winezer0/parser/basetypes"
 )
 
-// 框架提供的标识符抑制和模板处理程序挖掘
+// Framework-provided identifier suppression and template handler mining
 
 func frameworkIdentSet(names ...string) map[string]bool {
 	m := make(map[string]bool, len(names))
@@ -39,7 +39,7 @@ var frameworkImportPrefixes = map[string][]string{
 	"astro":  {"astro:", "#imports"},
 }
 
-// SuppressFrameworkIdents 删除框架宏/自动导入边
+// SuppressFrameworkIdents delete frame macro/automatically import edges
 func SuppressFrameworkIdents(result *basetypes.ExtractionResult, lang string) {
 	set := frameworkSuppressionSets[lang]
 	prefixes := frameworkImportPrefixes[lang]
@@ -84,7 +84,7 @@ var (
 	templateBlockRe = regexp.MustCompile(`(?s)<template[^>]*>(.*?)</template>`)
 )
 
-// MineTemplateHandlers 发射模板事件处理程序引用边
+// MineTemplateHandlers emit template event handlers referencing edges
 func MineTemplateHandlers(src []byte, filePath, componentID, lang string, result *basetypes.ExtractionResult, pc *basetypes.ParserContext) {
 	var re *regexp.Regexp
 	switch lang {
@@ -142,7 +142,7 @@ func blankPreservingNewlines(b []byte) []byte {
 	return out
 }
 
-// ApplyFrameworkTemplatePasses 运行框架模板处理通道
+// ApplyFrameworkTemplatePasses runs the framework template processing pass
 func ApplyFrameworkTemplatePasses(src []byte, filePath, componentID, lang string, result *basetypes.ExtractionResult, pc *basetypes.ParserContext) {
 	SuppressFrameworkIdents(result, lang)
 	MineTemplateHandlers(src, filePath, componentID, lang, result, pc)

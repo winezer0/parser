@@ -6,35 +6,35 @@ import (
 	sitter "github.com/winezer0/parser/tsitter"
 )
 
-// typeEnv 映射变量名到推断的类型名，在文件级别维护
+// typeEnv maps variable names to inferred type names, maintained at the file level
 type typeEnv map[string]string
 
-// normalizeGoTypeName 规范化 Go 类型名称
+// normalizeGoTypeName normalizes Go type name
 // "*pkg.Foo" → "Foo", "[]*Foo" → "Foo", "map[K]V" → ""
 func normalizeGoTypeName(t string) string {
 	t = strings.TrimSpace(t)
-	// 去除数组/切片前缀
+	// Remove array/slice prefix
 	t = strings.TrimPrefix(t, "[]")
 	if strings.HasPrefix(t, "[") {
 		if end := strings.Index(t, "]"); end >= 0 {
 			t = t[end+1:]
 		}
 	}
-	// 跳过 map/chan/func 类型
+	// Skip map/chan/func types
 	if strings.HasPrefix(t, "map[") || strings.HasPrefix(t, "chan ") || strings.HasPrefix(t, "func(") {
 		return ""
 	}
-	// 去除指针前缀
+	// Remove pointer prefix
 	t = strings.TrimPrefix(t, "*")
-	// 保留包限定名的最后一段
+	// Preserve the last segment of the package qualified name
 	if i := strings.LastIndex(t, "."); i >= 0 {
 		t = t[i+1:]
 	}
-	// 去除泛型参数
+	// Remove generic parameters
 	if i := strings.Index(t, "["); i >= 0 {
 		t = t[:i]
 	}
-	// 跳过 Go 基本类型
+	// Skip Go basic types
 	switch t {
 	case "string", "int", "int8", "int16", "int32", "int64",
 		"uint", "uint8", "uint16", "uint32", "uint64",
@@ -48,8 +48,8 @@ func normalizeGoTypeName(t string) string {
 	return t
 }
 
-// inferTypeFromGoExpr 从短变量声明的 RHS 推断类型
-// 支持复合字面量、指针复合字面量、限定复合字面量和构造函数惯例
+// inferTypeFromGoExpr infers type from RHS of short variable declaration
+// Supports compound literals, pointer compound literals, qualified compound literals, and constructor conventions
 func inferTypeFromGoExpr(node *sitter.Node, src []byte) string {
 	if node == nil {
 		return ""
@@ -62,7 +62,7 @@ func inferTypeFromGoExpr(node *sitter.Node, src []byte) string {
 	case "composite_literal":
 		return compositeLiteralType(node, src)
 	case "unary_expression":
-		// &Foo{...} — 操作符是 "&"（第一个子节点），操作数是复合字面量
+		// &Foo{...} — The operator is "&" (the first child) and the operand is a compound literal
 		for i := 0; i < int(node.NamedChildCount()); i++ {
 			c := node.NamedChild(i)
 			if c != nil && c.Type() == "composite_literal" {
@@ -70,7 +70,7 @@ func inferTypeFromGoExpr(node *sitter.Node, src []byte) string {
 			}
 		}
 	case "call_expression":
-		// 构造函数惯例：NewFoo(...) → Foo
+		// Constructor convention: NewFoo(...) → Foo
 		fn := node.ChildByFieldName("function")
 		if fn == nil {
 			return ""
@@ -92,7 +92,7 @@ func inferTypeFromGoExpr(node *sitter.Node, src []byte) string {
 	return ""
 }
 
-// compositeLiteralType 返回复合字面量的类型名称
+// compositeLiteralType returns the type name of the composite literal
 func compositeLiteralType(lit *sitter.Node, src []byte) string {
 	t := lit.ChildByFieldName("type")
 	if t == nil {

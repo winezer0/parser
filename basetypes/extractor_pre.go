@@ -1,20 +1,22 @@
 package basetypes
 
-// PreParser 提取器可选扩展能力：tree-sitter语法解析前执行源码改写钩子
-// 用于抹平干扰语法解析的特殊语法结构（例如C系预编译条件指令会割裂外层声明），且不会丢弃任何源码内容
+// PreParser is an optional extractor extension that rewrites source code before tree-sitter parsing.
+// It smooths out special syntax structures that interfere with parsing, such as C-family preprocessor conditionals splitting outer declarations, without dropping any source content.
 //
-// 实现强制约束：必须严格保持字节偏移与行数完全不变
-// 返回的字节切片长度与入参完全一致、所有换行符位置不变，保证后续提取的节点区间、行号、定位逻辑字节级精准；
-// 返回nil代表无需改写源码。
+// Required constraints for implementations:
+// The byte offsets and line count must remain exactly unchanged.
+// The returned byte slice must have the same length as the input, and all newline positions must stay unchanged so later node ranges, line numbers, and location logic remain byte-accurate.
+// Returning nil means no source rewrite is needed.
 //
-// 该钩子作为独立、语言无关通用接口，而非各语言内部私有逻辑：
-// 任意提取器只需实现该接口即可启用，统一的偏移无损改写逻辑可跨语言复用。
+// This hook is an independent, language-agnostic interface rather than private logic inside each language.
+// Any extractor can enable it by implementing the interface, and the unified offset-preserving rewrite logic can be reused across languages.
 type PreParser interface {
 	PreParse(src []byte) []byte
 }
 
-// ApplyPreParse 执行前置改写：若提取器实现PreParser接口且钩子返回非nil改写内容，则返回改写后源码；否则原样返回原始源码
-// 默认无改写逻辑，提取器按需实现接口即可开启，未实现的提取器行为无任何变更
+// ApplyPreParse runs the pre-parse rewrite.
+// If the extractor implements PreParser and the hook returns a non-nil rewritten buffer, it returns the rewritten source; otherwise it returns the original source unchanged.
+// The default behavior is no rewrite. Extractors enable it only when needed by implementing the interface.
 func ApplyPreParse(e Extractor, src []byte) []byte {
 	if parser, ok := e.(PreParser); ok {
 		if rewritten := parser.PreParse(src); rewritten != nil {

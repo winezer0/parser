@@ -39,7 +39,7 @@ function run() {
 		if e.Kind != basetypes.EdgeReads || e.From != runFunc.ID {
 			continue
 		}
-		// $u = new User() 解析后, $u 的类型为 User => 字段端点可解析为真实 Field 节点。
+		// After parsing $u = new User(), the type of $u is User, so the field endpoint can resolve to a real Field node.
 		if phpFieldEndpointMatches(result, e.To, "name", "User") && e.Meta[basetypes.MetaReceiverType] == "User" {
 			foundRead = true
 			break
@@ -83,7 +83,7 @@ function run() {
 		if e.Kind != basetypes.EdgeWrites || e.From != runFunc.ID {
 			continue
 		}
-		// $u = new User() 解析后, $u 的类型为 User => 字段端点可解析为真实 Field 节点。
+		// After parsing $u = new User(), the type of $u is User, so the field endpoint can resolve to a real Field node.
 		if phpFieldEndpointMatches(result, e.To, "name", "User") && e.Meta[basetypes.MetaReceiverType] == "User" {
 			foundWrite = true
 			break
@@ -127,7 +127,7 @@ function run() {
 		if e.Kind != basetypes.EdgeReads || e.From != runFunc.ID {
 			continue
 		}
-		// $u = new User() => tenv["$u"] = "User" => 字段端点可解析为真实 Field 节点。
+		// $u = new User() => tenv["$u"] = "User" => the field endpoint can resolve to a real Field node.
 		if phpFieldEndpointMatches(result, e.To, "name", "User") && e.Meta[basetypes.MetaReceiverType] == "User" {
 			foundRead = true
 			break
@@ -289,7 +289,7 @@ func phpFieldEndpointMatches(result *basetypes.ExtractionResult, id string, name
 	return false
 }
 
-// TestPhpDocPropertyVar 测试属性 @var 类型边
+// TestPhpDocPropertyVar tests property @var type edges.
 func TestPhpDocPropertyVar(t *testing.T) {
 	src := []byte(`<?php
 class User {

@@ -10,15 +10,15 @@ import (
 
 const parseTimeout = 5 * time.Second
 
-// ParseFile 根据指定语言解析源码字节流，返回解析后的语法树
-// 调用方使用完毕后，必须主动调用 tree.Close() 释放资源
+// ParseFile parses the given source bytes using the specified language and returns
+// the resulting syntax tree. The caller must call tree.Close() when done to release resources.
 func ParseFile(src []byte, lang *tsitter.Language) (*tsitter.Tree, error) {
-	// 从对象池获取解析器，并绑定目标语言
+	// Get a parser from the pool and set its target language.
 	parser := getParser(lang)
-	// 仅解析完全成功时，才将解析器放回对象池
-	// 解析失败、被取消、超时等场景，底层C解析器的 canceled_balancing 标记无法通过重置清除，
-	// 若继续复用会导致下一次解析直接异常终止。
-	// 延迟函数兜底：解析未成功回收时，直接关闭解析器释放资源
+	// Only return the parser to the pool when parsing fully succeeds.
+	// On failure, cancellation, or timeout, the underlying C parser's canceled_balancing
+	// flag cannot be cleared by Reset, and reusing it would cause the next parse to abort.
+	// The deferred function ensures the parser is closed if it was not successfully pooled.
 	pooled := false
 	defer func() {
 		if !pooled {

@@ -1,13 +1,13 @@
-package java
+﻿package java
 
 import (
 	"regexp"
 	"strings"
 )
 
-// React Native JVM native-module 支持
-// Java native module 是一个类，其 @ReactMethod 注解的方法可以从 JS 调用
-// JS 模块名是 getName() 返回的字符串（或 @ReactModule(name=...) 覆盖）
+// React Native JVM native-module support
+// A Java native module is a class whose @ReactMethod-annotated methods can be called from JS
+// The JS module name is the string returned by getName() (or overridden by @ReactModule(name=...))
 
 var (
 	javaClassDeclRe     = regexp.MustCompile(`\bclass\s+([A-Za-z_]\w*)`)
@@ -15,8 +15,8 @@ var (
 	javaReactModuleNmRe = regexp.MustCompile(`@ReactModule\s*\(\s*name\s*=\s*"([^"]+)"`)
 )
 
-// extractJavaRNModuleNames 将每个类名映射到其暴露给 React Native 的 JS 模块名
-// 解析优先级（后者覆盖）：类名 → getName() 字符串返回 → @ReactModule(name=...)
+// extractJavaRNModuleNames maps each class name to its JS module name exposed to React Native
+// Resolution priority (later overrides): class name → getName() string return → @ReactModule(name=...)
 func extractJavaRNModuleNames(src []byte) map[string]string {
 	s := string(src)
 	out := map[string]string{}
@@ -25,7 +25,7 @@ func extractJavaRNModuleNames(src []byte) map[string]string {
 		className := s[loc[2]:loc[3]]
 		module := className
 
-		// 类体范围（平衡括号）用于 getName() 检查
+		// Class body range (balanced braces) used for getName() check
 		bodyOpen := strings.IndexByte(s[loc[1]:], '{')
 		bodyEnd := len(s)
 		if bodyOpen >= 0 {
@@ -38,7 +38,7 @@ func extractJavaRNModuleNames(src []byte) map[string]string {
 			}
 		}
 
-		// @ReactModule(name=...) 位于类关键字之前的注解带中
+		// @ReactModule(name=...) is in the annotation band before the class keyword
 		bandStart := min(prevEnd, loc[0])
 		if m := javaReactModuleNmRe.FindStringSubmatch(s[bandStart:loc[0]]); m != nil {
 			module = m[1]
@@ -50,7 +50,7 @@ func extractJavaRNModuleNames(src []byte) map[string]string {
 	return out
 }
 
-// javaMatchBrace 返回与 openIdx 处 '{' 匹配的 '}' 之后的索引
+// javaMatchBrace returns the index after the matching '}' for the '{' at openIdx
 func javaMatchBrace(s string, openIdx int) int {
 	if openIdx < 0 || openIdx >= len(s) || s[openIdx] != '{' {
 		return -1
@@ -70,7 +70,7 @@ func javaMatchBrace(s string, openIdx int) int {
 	return -1
 }
 
-// javaHasReactMethod 判断是否有 @ReactMethod 注解
+// javaHasReactMethod checks if there is a @ReactMethod annotation
 func javaHasReactMethod(annos []javaAnnotation) bool {
 	for _, a := range annos {
 		if a.name == "ReactMethod" {
@@ -80,17 +80,17 @@ func javaHasReactMethod(annos []javaAnnotation) bool {
 	return false
 }
 
-// javaReactPropRe 匹配 @ReactProp(name = "x")
+// javaReactPropRe matches @ReactProp(name = "x")
 var javaReactPropRe = regexp.MustCompile(`@ReactProp\s*\(\s*name\s*=\s*"([^"]+)"`)
 
-// javaFabricManager 发现的原生视图管理器
+// javaFabricManager discovered native view manager
 type javaFabricManager struct {
 	component string
 	props     []string
 	line      int
 }
 
-// extractJavaFabricManagers 查找带有 @ReactProp 方法的类（React Native 视图管理器）
+// extractJavaFabricManagers finds classes with @ReactProp methods (React Native view managers)
 func extractJavaFabricManagers(src []byte, rnModules map[string]string) []javaFabricManager {
 	s := string(src)
 	propLocs := javaReactPropRe.FindAllStringSubmatchIndex(s, -1)

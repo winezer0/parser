@@ -4,8 +4,8 @@ import (
 	"github.com/winezer0/parser/basetypes"
 )
 
-// ProcessRoutes 发射 JavaScript 框架路由边
-// 实现 RouteProcessor 接口，在 ProcessDataflow 完成后由 Pipeline 调度
+// ProcessRoutes emits JavaScript framework routing edges
+// Implement the RouteProcessor interface, which will be dispatched by Pipeline after ProcessDataflow is completed.
 func (h *JSHandler) ProcessRoutes(src []byte, em *basetypes.NodeEmitter, ctx *basetypes.HandlerCtx) {
 	h.mineJSExpressRoutes(src, em)
 	h.mineJSHonoRoutes(src, em)

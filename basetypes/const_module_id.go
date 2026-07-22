@@ -2,22 +2,22 @@ package basetypes
 
 import "strings"
 
-// 标准库模块路径及分类常量
+// Standard library module path and classification constants.
 const (
-	// ModulePathStdlib Go 标准库模块统一路径标识
+	// ModulePathStdlib is the canonical path marker for the Go standard library module.
 	ModulePathStdlib = "stdlib"
-	// ModuleKindStdlib 标准库模块类型标签(Meta[MetaModuleKind])
+	// ModuleKindStdlib is the module kind label for the standard library.
 	ModuleKindStdlib = "stdlib"
-	// ModuleKindMain 主模块类型标签
+	// ModuleKindMain is the module kind label for the main module.
 	ModuleKindMain = "main"
-	// ModuleKindModuleCache 外部缓存模块类型标签
+	// ModuleKindModuleCache is the module kind label for externally cached modules.
 	ModuleKindModuleCache = "module_cache"
-	// ModuleKindUnknown 未知模块类型标签
+	// ModuleKindUnknown is the module kind label for unknown modules.
 	ModuleKindUnknown = "unknown"
 )
 
-// ShortModuleName 提取模块路径中最后一段有效名称，用于节点 Name 字段
-// 自动剔除路径末尾的主版本后缀 vN，例如 github.com/foo/bar/v2 最终返回 bar
+// ShortModuleName extracts the last effective segment from a module path for the node Name field.
+// It automatically strips a trailing major-version suffix like vN, for example github.com/foo/bar/v2 becomes bar.
 func ShortModuleName(path string) string {
 	if path == "" {
 		return ""
@@ -30,8 +30,8 @@ func ShortModuleName(path string) string {
 	return last
 }
 
-// IsMajorVersionSegment 判断字符串是否为 Go 模块标准主版本后缀（v+数字格式）
-// 规则：首字符必须为 v，后续所有字符均为数字，如 v1、v2、v10 等合法格式
+// IsMajorVersionSegment reports whether a string is a Go module major-version suffix in v+digits form.
+// The first character must be v, and all remaining characters must be digits, such as v1, v2, or v10.
 func IsMajorVersionSegment(s string) bool {
 	if len(s) < 2 || s[0] != 'v' {
 		return false

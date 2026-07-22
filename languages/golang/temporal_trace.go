@@ -6,7 +6,7 @@ import (
 	sitter "github.com/winezer0/parser/tsitter"
 )
 
-// goEnclosingFuncBody 从 n 向上找最近的函数节点并返回其 body 块
+// goEnclosingFuncBody finds the nearest function node from n upwards and returns its body block
 func goEnclosingFuncBody(n *sitter.Node) *sitter.Node {
 	for cur := n; cur != nil; cur = cur.Parent() {
 		switch cur.Type() {
@@ -17,7 +17,7 @@ func goEnclosingFuncBody(n *sitter.Node) *sitter.Node {
 	return nil
 }
 
-// goAssignHasTarget 检查 assignment_statement / short_var_declaration 左侧是否有指定名称
+// goAssignHasTarget checks whether there is a specified name on the left side of assignment_statement / short_var_declaration
 func goAssignHasTarget(assign *sitter.Node, name string, src []byte) bool {
 	left := assign.ChildByFieldName("left")
 	if left == nil {
@@ -32,7 +32,7 @@ func goAssignHasTarget(assign *sitter.Node, name string, src []byte) bool {
 	return false
 }
 
-// goAssignRHSExpr 返回赋值语句右侧对应 name 的表达式
+// goAssignRHSExpr returns the expression corresponding to name on the right side of the assignment statement
 func goAssignRHSExpr(assign *sitter.Node, name string, src []byte) *sitter.Node {
 	left := assign.ChildByFieldName("left")
 	right := assign.ChildByFieldName("right")
@@ -59,7 +59,7 @@ func goAssignRHSExpr(assign *sitter.Node, name string, src []byte) *sitter.Node 
 	return nil
 }
 
-// goIsEnvRead 检测 call_expression 是否为 os.Getenv / os.LookupEnv
+// goIsEnvRead detects whether call_expression is os.Getenv / os.LookupEnv
 func goIsEnvRead(call *sitter.Node, src []byte) bool {
 	fn := call.ChildByFieldName("function")
 	if fn == nil || fn.Type() != "selector_expression" {
@@ -77,7 +77,7 @@ func goIsEnvRead(call *sitter.Node, src []byte) bool {
 	return false
 }
 
-// goIsCmpOr 检测 call_expression 是否为 cmp.Or
+// goIsCmpOr checks whether call_expression is cmp.Or
 func goIsCmpOr(call *sitter.Node, src []byte) bool {
 	fn := call.ChildByFieldName("function")
 	if fn == nil || fn.Type() != "selector_expression" {
@@ -89,7 +89,7 @@ func goIsCmpOr(call *sitter.Node, src []byte) bool {
 		op.Content(src) == "cmp" && field.Content(src) == "Or"
 }
 
-// goStringLiteralValue 返回字符串字面量的值，非字面量返回 false
+// goStringLiteralValue returns the value of a string literal, non-literal returns false
 func goStringLiteralValue(n *sitter.Node, src []byte) (string, bool) {
 	if n == nil {
 		return "", false
@@ -101,7 +101,7 @@ func goStringLiteralValue(n *sitter.Node, src []byte) (string, bool) {
 	return "", false
 }
 
-// goArgDefaultValue 将表达式规约为默认值——string literal（isConst=false）或常量引用（isConst=true）
+// goArgDefaultValue Reduce expression to default value - string literal (isConst=false) or constant reference (isConst=true)
 func goArgDefaultValue(node *sitter.Node, src []byte) (val string, isConst bool, ok bool) {
 	if node == nil {
 		return "", false, false
@@ -120,7 +120,7 @@ func goArgDefaultValue(node *sitter.Node, src []byte) (val string, isConst bool,
 	return "", false, false
 }
 
-// goCallEnvDefaultLiteral 解析 cmp.Or(os.Getenv("KEY"), "Default") 模式
+// goCallEnvDefaultLiteral parses cmp.Or(os.Getenv("KEY"), "Default") pattern
 func goCallEnvDefaultLiteral(call *sitter.Node, src []byte) (val string, isConst bool, ok bool) {
 	if !goIsCmpOr(call, src) {
 		return "", false, false
@@ -152,7 +152,7 @@ func goCallEnvDefaultLiteral(call *sitter.Node, src []byte) (val string, isConst
 	return "", false, false
 }
 
-// goEnvHelperDefaultLiteral 识别 allow-list 中的 env-or-default 助手函数
+// goEnvHelperDefaultLiteral recognizes env-or-default helper functions in allow-list
 func goEnvHelperDefaultLiteral(call *sitter.Node, src []byte, extra map[string]bool) (val string, isConst bool, ok bool) {
 	fn := call.ChildByFieldName("function")
 	if fn == nil {
@@ -190,7 +190,7 @@ func goEnvHelperDefaultLiteral(call *sitter.Node, src []byte, extra map[string]b
 	return goArgDefaultValue(args.NamedChild(1), src)
 }
 
-// goEnvHelperHeuristicDefault 启发式识别名称含 "env" 的助手函数
+// goEnvHelperHeuristicDefault heuristic identifies helper functions with names containing "env"
 func goEnvHelperHeuristicDefault(call *sitter.Node, src []byte) (val string, isConst bool, ok bool) {
 	fn := call.ChildByFieldName("function")
 	if fn == nil {
@@ -215,7 +215,7 @@ func goEnvHelperHeuristicDefault(call *sitter.Node, src []byte) (val string, isC
 	return goArgDefaultValue(args.NamedChild(1), src)
 }
 
-// goIdentIsFileConst 检查 ident 是否为同文件的包级常量名
+// goIdentIsFileConst checks whether ident is a package-level constant name of the same file
 func goIdentIsFileConst(fromNode *sitter.Node, ident string, src []byte) bool {
 	root := fromNode
 	for root.Parent() != nil {
@@ -237,8 +237,8 @@ func goIdentIsFileConst(fromNode *sitter.Node, ident string, src []byte) bool {
 	return found
 }
 
-// goTemporalEnvDefaultName 解析 bare-identifier dispatch name 的 env-default 赋值链
-// 支持 cmp.Or(os.Getenv, "lit") / os.Getenv + if-empty 赋值 / allow-list / heuristic
+// goTemporalEnvDefaultName resolves the env-default assignment chain of bare-identifier dispatch name
+// Support cmp.Or(os.Getenv, "lit") / os.Getenv + if-empty assignment / allow-list / heuristic
 func goTemporalEnvDefaultName(callNode *sitter.Node, name string, src []byte, extra map[string]bool) (litDef string, constName string, source string, ok bool) {
 	body := goEnclosingFuncBody(callNode)
 	if body == nil {
@@ -314,8 +314,8 @@ func goTemporalEnvDefaultName(callNode *sitter.Node, name string, src []byte, ex
 	return resLit, resConst, resolvedSource, resolvedOK
 }
 
-// goTemporalVarTrace 追踪 bare-identifier dispatch name 的变量赋值
-// 返回最后一条赋值给 name 的 literal/const/func-return-name
+// goTemporalVarTrace traces the variable assignment of bare-identifier dispatch name
+// Returns the last literal/const/func-return-name assigned to name
 func goTemporalVarTrace(callNode *sitter.Node, name string, src []byte) (litDef, constName string, ok bool) {
 	body := goEnclosingFuncBody(callNode)
 	if body == nil {

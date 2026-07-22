@@ -8,7 +8,7 @@ import (
 	"github.com/winezer0/parser/tsitter/cpp"
 )
 
-// cppHandlerContext 璺ㄦ柟娉曞叡浜殑鎻愬彇鐘舵€?
+// cppHandlerContext is cross-method shared extraction state
 type cppHandlerContext struct {
 	calls []cppDeferredCall
 	nsMap cppNamespaceMap
@@ -16,30 +16,30 @@ type cppHandlerContext struct {
 
 const cppCtxKey = "cppHandlerContext"
 
-// CppHandler C++ 璇█ NodeHandler 瀹炵幇
-// 瀹炵幇 NodeHandler + DataflowProcessor + FrameworkProcessor + ClosureProcessor + CallProcessor
+// CppHandler is the C++ language NodeHandler implementation
+// Implements NodeHandler + DataflowProcessor + FrameworkProcessor + ClosureProcessor + CallProcessor
 type CppHandler struct {
 	qAll *prequery.PreparedQuery
 }
 
-// NewCppHandler 鍒涘缓 C++ 璇█ handler锛岄缂栬瘧 tree-sitter 鏌ヨ
+// NewCppHandler creates a C++ language handler, precompiles tree-sitter queries
 func NewCppHandler() *CppHandler {
 	lang := cpp.GetLanguage()
 	return &CppHandler{qAll: prequery.MustPreparedQuery(qCppAll, lang)}
 }
 
-// Language 杩斿洖璇█鍚嶇О
+// Language returns the language name
 func (h *CppHandler) Language() string { return basetypes.LanguageCpp }
 
-// Extensions 杩斿洖鏀寔鐨勬枃浠舵墿灞曞悕
+// Extensions returns the supported file extensions
 func (h *CppHandler) Extensions() []string {
 	return []string{".cpp", ".cc", ".cxx", ".hpp", ".hxx"}
 }
 
-// Grammar 杩斿洖 tree-sitter 璇硶瀵硅薄
+// Grammar returns the tree-sitter grammar object
 func (h *CppHandler) Grammar() *tsitter.Language { return cpp.GetLanguage() }
 
-// ExtractNodes 浠?C++ 婧愭枃浠朵腑鎻愬彇鍥捐妭鐐瑰拰杈?
+// ExtractNodes extracts graph nodes and edges from C++ source files
 func (h *CppHandler) ExtractNodes(src []byte, em *basetypes.NodeEmitter, ctx *basetypes.HandlerCtx) {
 	em.PkgName = langutils.DerivePackageName(em.FilePath, em.Language, em.Root, src)
 
@@ -114,10 +114,10 @@ func (h *CppHandler) ExtractNodes(src []byte, em *basetypes.NodeEmitter, ctx *ba
 	nsMap := buildCppNamespaceMap(em.Root, src)
 	ctx.Set(cppCtxKey, &cppHandlerContext{calls: calls, nsMap: nsMap})
 
-	// PkgName/QualName 鍚庡鐞嗗凡缁熶竴鐢?ExtractPipeline.Run() 鍦?P2 涔嬪悗鎵ц
+	// PkgName/QualName post-processing is unified by ExtractPipeline.Run() executed after P2
 }
 
-// ProcessDataflow 鍙戝皠璋冪敤杈广€佽鍐欒竟銆佹暟鎹祦杈?
+// ProcessDataflow emits call edges, read/write edges, and dataflow edges
 func (h *CppHandler) ProcessDataflow(src []byte, em *basetypes.NodeEmitter, ctx *basetypes.HandlerCtx) {
 	hc, ok := basetypes.GetTyped[cppHandlerContext](ctx, cppCtxKey)
 	if !ok {
@@ -128,12 +128,12 @@ func (h *CppHandler) ProcessDataflow(src []byte, em *basetypes.NodeEmitter, ctx 
 	h.emitCppDataflow(em, src, hc.nsMap)
 }
 
-// ProcessFramework 鍙戝皠 C++ 妗嗘灦璇箟杈癸紙Qt 淇″彿/妲界瓑锛?
+// ProcessFramework emits C++ framework semantic edges (Qt signals/slots, etc.)
 func (h *CppHandler) ProcessFramework(src []byte, em *basetypes.NodeEmitter, ctx *basetypes.HandlerCtx) {
 	h.emitCppFrameworkEdges(src, em)
 }
 
-// ProcessClosures 閬嶅巻鍑芥暟/鏂规硶浣撳彂灏勯棴鍖呮崟鑾疯妭鐐逛笌杈?
+// ProcessClosures traverses function/method bodies to emit closure capture nodes and edges
 func (h *CppHandler) ProcessClosures(src []byte, em *basetypes.NodeEmitter, ctx *basetypes.HandlerCtx) {
 	for _, n := range em.Result.Nodes {
 		if n.Kind != basetypes.KindFunction && n.Kind != basetypes.KindMethod {

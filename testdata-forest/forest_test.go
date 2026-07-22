@@ -1,5 +1,6 @@
-// Package foresttest 对 testdata/forest/ 下各语言 demo 文件执行解析验证
-// 验证 forest 通用提取器在小众语言上的节点/边产出
+// Package foresttest runs parsing verification against the demo files under
+// testdata/forest/ for each language, validating the node/edge output of the
+// forest universal extractor on niche languages.
 package foresttest
 
 import (
@@ -21,7 +22,7 @@ import (
 	"github.com/winezer0/parser/forest"
 )
 
-// forestLang 描述一个 forest 测试语言
+// forestLang describes a forest test language.
 type forestLang struct {
 	name       string
 	extensions []string
@@ -29,13 +30,13 @@ type forestLang struct {
 	getQuery   forest.GetQueryFn
 }
 
-// demoFile 返回该语言在 testdata/forest/<name>/ 下的 demo 文件名
+// demoFile returns the demo file name for this language under testdata/forest/<name>/.
 func (fl forestLang) demoFile() string {
 	ext := fl.extensions[0]
 	return "demo" + ext
 }
 
-// testLanguages 所有参与测试的 forest 语言
+// testLanguages lists all forest languages participating in the test.
 var testLanguages = []forestLang{
 	{"elm", []string{".elm"}, elm.GetLanguage, elm.GetQuery},
 	{"gotmpl", []string{".gotmpl"}, gotmpl.GetLanguage, gotmpl.GetQuery},
@@ -77,7 +78,8 @@ type jsonReport struct {
 	Pass     bool             `json:"pass"`
 }
 
-// TestForestAllLanguages 遍历所有 forest 测试语言，解析 demo 文件并生成 JSON 报告
+// TestForestAllLanguages iterates over all forest test languages, parses their demo
+// files, and generates a JSON report.
 func TestForestAllLanguages(t *testing.T) {
 	for _, fl := range testLanguages {
 		t.Run(fl.name, func(t *testing.T) {
@@ -96,7 +98,7 @@ func testForestLanguage(t *testing.T, fl forestLang) {
 		t.Fatalf("%s is not a directory", root)
 	}
 
-	// 构造 forest 提取器（独立于 Registry，兼容 slim/full 模式）
+	// Construct a forest extractor (independent of Registry, compatible with slim/full modes).
 	ext := forest.New(fl.name, fl.extensions, fl.getLang, fl.getQuery)
 	report := jsonReport{Language: fl.name}
 
@@ -149,14 +151,14 @@ func testForestLanguage(t *testing.T, fl forestLang) {
 		}
 	}
 
-	// 输出 JSON 结果到 testdata-forest-results/
+		// Write JSON results to testdata-forest-results/.
 	jsonDir := filepath.Join("..", "testdata-forest-results")
 	os.MkdirAll(jsonDir, 0755)
 	jsonPath := filepath.Join(jsonDir, fl.name+".json")
 	jdata, _ := json.MarshalIndent(report, "", "  ")
 	os.WriteFile(jsonPath, jdata, 0644)
 
-	// 打印摘要
+		// Print summary.
 	t.Logf("=== %s (%d files) ===", fl.name, len(report.Files))
 	var failed int
 	for _, f := range report.Files {

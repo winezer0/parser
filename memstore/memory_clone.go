@@ -6,7 +6,7 @@ import (
 	"github.com/winezer0/parser/basetypes"
 )
 
-// Snapshot 返回当前节点与边的拷贝，便于测试与外部序列化。
+// Snapshot returns a copy of all current nodes and edges, useful for testing and external serialization.
 func (m *MemoryStore) Snapshot() ([]*basetypes.Node, []*basetypes.Edge) {
 	m.mu.RLock()
 	defer m.mu.RUnlock()
@@ -33,7 +33,7 @@ func (m *MemoryStore) Snapshot() ([]*basetypes.Node, []*basetypes.Edge) {
 	return nodes, edges
 }
 
-// Clone 深拷贝当前 MemoryStore。
+// Clone creates a deep copy of the MemoryStore.
 func (m *MemoryStore) Clone() *MemoryStore {
 	nodes, edges := m.Snapshot()
 	nodeCopies := make([]*basetypes.Node, len(nodes))
@@ -47,7 +47,7 @@ func (m *MemoryStore) Clone() *MemoryStore {
 	return NewMemoryStore(nodeCopies, edgeCopies)
 }
 
-// cloneNode 创建节点的深拷贝。
+// cloneNode creates a deep copy of a node.
 func cloneNode(n *basetypes.Node) *basetypes.Node {
 	if n == nil {
 		return nil
@@ -59,7 +59,7 @@ func cloneNode(n *basetypes.Node) *basetypes.Node {
 	return &c
 }
 
-// cloneEdge 创建边的深拷贝。
+// cloneEdge creates a deep copy of an edge.
 func cloneEdge(e *basetypes.Edge) *basetypes.Edge {
 	if e == nil {
 		return nil

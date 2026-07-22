@@ -1,6 +1,6 @@
 package typescript
 
-// tsQAll 是单个 tree-sitter 查询，包含 TypeScript 提取器需要的所有模式
+// tsQAll is a single tree-sitter query containing all patterns needed by the TypeScript extractor
 const tsQAll = `
 [
   (function_declaration

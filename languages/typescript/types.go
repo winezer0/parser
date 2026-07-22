@@ -4,10 +4,10 @@ import (
 	sitter "github.com/winezer0/parser/tsitter"
 )
 
-// typeEnv 类型环境
+// typeEnv type environment
 type typeEnv = map[string]string
 
-// deferredCall 延迟处理的函数调用
+// deferredCall a function call deferred for processing
 type deferredCall struct {
 	name     string
 	method   string
@@ -19,7 +19,7 @@ type deferredCall struct {
 	argCount *int
 }
 
-// deferredVar 延迟处理的变量声明
+// deferredVar a variable declaration deferred for processing
 type deferredVar struct {
 	name    string
 	defNode *sitter.Node
@@ -27,7 +27,7 @@ type deferredVar struct {
 	endLn   int
 }
 
-// classCarry 类携带信息
+// classCarry class carrying information
 type classCarry struct {
 	node *sitter.Node
 	id   string

@@ -10,14 +10,14 @@ import (
 	"github.com/winezer0/parser/tsitter/c"
 )
 
-// cDeferredCall 延迟处理的函数调用
+// cDeferredCall deferred function call processing
 type cDeferredCall struct {
 	name     string
 	line     int
 	argCount *int
 }
 
-// cDeferredFieldExpr 延迟处理的字段表达式
+// cDeferredFieldExpr deferred processing field expression
 type cDeferredFieldExpr struct {
 	name    string
 	argName string
@@ -25,7 +25,7 @@ type cDeferredFieldExpr struct {
 	isWrite bool
 }
 
-// cHandlerContext 跨方法共享的提取状态（ExtractNodes → ProcessDataflow）
+// cHandlerContext shared extraction state across methods (ExtractNodes → ProcessDataflow)
 type cHandlerContext struct {
 	calls      []cDeferredCall
 	funcRanges []funcRange
@@ -35,35 +35,35 @@ type cHandlerContext struct {
 
 const cHandlerCtxKey = "cHandlerContext"
 
-// CHandler C 语言 NodeHandler 实现
-// 实现 NodeHandler + DataflowProcessor + CallProcessor
+// CHandler C language NodeHandler implementation
+// Implement NodeHandler + DataflowProcessor + CallProcessor
 type CHandler struct {
-	qAll *prequery.PreparedQuery // 预编译查询
+	qAll *prequery.PreparedQuery // Precompiled query
 }
 
-// NewCHandler 创建 C 语言 handler，预编译 tree-sitter 查询
+// NewCHandler creates C language handler and pre-compiles tree-sitter query
 func NewCHandler() *CHandler {
 	lang := c.GetLanguage()
 	return &CHandler{qAll: prequery.MustPreparedQuery(qCAll, lang)}
 }
 
-// Language 返回语言名称
+// Language returns the language name
 func (h *CHandler) Language() string { return basetypes.LanguageC }
 
-// Extensions 返回支持的文件扩展名
+// Extensions returns supported file extensions
 func (h *CHandler) Extensions() []string { return []string{".c", ".h"} }
 
-// Grammar 返回 tree-sitter 语法对象
+// Grammar returns the tree-sitter grammar object
 func (h *CHandler) Grammar() *tsitter.Language { return c.GetLanguage() }
 
-// ExtractNodes 从 C 源文件中提取图节点和边
-// 接收 Pipeline 预创建的 emitter 和 context，自行控制 EachMatch 调度流程
+// ExtractNodes extracts graph nodes and edges from a C source file
+// Receive the emitter and context pre-created by Pipeline and control the EachMatch scheduling process by yourself
 func (h *CHandler) ExtractNodes(src []byte, em *basetypes.NodeEmitter, ctx *basetypes.HandlerCtx) {
 	em.PkgName = langutils.DerivePackageName(em.FilePath, em.Language, em.Root, src)
 	var calls []cDeferredCall
 	var fieldExprs []cDeferredFieldExpr
 
-	// 第 1 遍：节点提取 + 延迟采集
+	// Pass 1: Node extraction + delayed acquisition
 	prequery.EachMatch(h.qAll, em.Root, src, func(m prequery.QueryResult) {
 		switch {
 		case m.Captures["func.def"] != nil:
@@ -108,7 +108,7 @@ func (h *CHandler) ExtractNodes(src []byte, em *basetypes.NodeEmitter, ctx *base
 		}
 	})
 
-	// 构建类型环境，存入 ctx 供 ProcessDataflow 使用
+	// Build a type environment and store it in ctx for use by ProcessDataflow
 	funcRanges := buildFuncRanges(em.Result)
 	tenv := cBuildTypeEnv(em.Root, src, funcRanges)
 	ctx.Set(cHandlerCtxKey, &cHandlerContext{
@@ -119,7 +119,7 @@ func (h *CHandler) ExtractNodes(src []byte, em *basetypes.NodeEmitter, ctx *base
 	})
 }
 
-// ProcessDataflow 发射数据流边和字段读写边
+// ProcessDataflow emits data flow edges and field read and write edges
 func (h *CHandler) ProcessDataflow(src []byte, em *basetypes.NodeEmitter, ctx *basetypes.HandlerCtx) {
 	hc, ok := basetypes.GetTyped[cHandlerContext](ctx, cHandlerCtxKey)
 	if !ok {
@@ -130,7 +130,7 @@ func (h *CHandler) ProcessDataflow(src []byte, em *basetypes.NodeEmitter, ctx *b
 	h.cEmitFieldWrites(em.FilePath, em.Result, hc.fieldExprs, hc.funcRanges, hc.tenv, em.Context)
 }
 
-// emitFunction 发射函数节点
+// emitFunction emit function node
 func (h *CHandler) emitFunction(m prequery.QueryResult, em *basetypes.NodeEmitter, src []byte) {
 	name := m.Captures["func.name"].Text
 	def := m.Captures["func.def"]
@@ -146,7 +146,7 @@ func (h *CHandler) emitFunction(m prequery.QueryResult, em *basetypes.NodeEmitte
 	h.emitCFunctionShapeSubGraph(id, def.Node, src, em, def.StartLine+1)
 }
 
-// emitPrototype 发射函数原型节点
+// emitPrototype emit function prototype node
 func (h *CHandler) emitPrototype(m prequery.QueryResult, em *basetypes.NodeEmitter, src []byte) {
 	name := m.Captures["proto.name"].Text
 	def := m.Captures["proto.def"]
@@ -164,7 +164,7 @@ func (h *CHandler) emitPrototype(m prequery.QueryResult, em *basetypes.NodeEmitt
 	h.emitCFunctionShapeSubGraph(id, def.Node, src, em, def.StartLine+1)
 }
 
-// emitKindType 发射类型节点，返回类型节点 ID
+// emitKindType emit type node, return type node ID
 func (h *CHandler) emitKindType(m prequery.QueryResult, prefix string, em *basetypes.NodeEmitter) string {
 	name := m.Captures[prefix+".name"].Text
 	def := m.Captures[prefix+".def"]
@@ -177,7 +177,7 @@ func (h *CHandler) emitKindType(m prequery.QueryResult, prefix string, em *baset
 	return nodeAuto168.ID
 }
 
-// emitFuncPtrTypedef 发射函数指针 typedef 节点
+// emitFuncPtrTypedef emit function pointer typedef node
 func (h *CHandler) emitFuncPtrTypedef(m prequery.QueryResult, em *basetypes.NodeEmitter) {
 	name := m.Captures["fptypedef.name"].Text
 	def := m.Captures["fptypedef.def"]
@@ -190,7 +190,7 @@ func (h *CHandler) emitFuncPtrTypedef(m prequery.QueryResult, em *basetypes.Node
 	em.Result.AddEdge(em.Edge(basetypes.EdgeSpec{From: em.FileID, To: basetypes.ToNode{ID: nodeAuto179.ID, IsResolved: true}, Kind: basetypes.EdgeDefines, Line: def.StartLine + 1}))
 }
 
-// emitInclude 发射 include 节点和边
+// emitInclude emits include nodes and edges
 func (h *CHandler) emitInclude(m prequery.QueryResult, em *basetypes.NodeEmitter) {
 	pathCap := m.Captures["include.path"]
 	raw := strings.TrimSpace(pathCap.Text)
@@ -226,7 +226,7 @@ func (h *CHandler) emitInclude(m prequery.QueryResult, em *basetypes.NodeEmitter
 	em.Result.AddEdge(em.PrepareEdge(edge2))
 }
 
-// emitMacro 发射宏节点
+// emitMacro emits a macro node
 func (h *CHandler) emitMacro(m prequery.QueryResult, em *basetypes.NodeEmitter, isFunc bool) {
 	var name string
 	var def *prequery.CapturedNode
@@ -245,7 +245,7 @@ func (h *CHandler) emitMacro(m prequery.QueryResult, em *basetypes.NodeEmitter, 
 	em.Result.AddEdge(em.Edge(basetypes.EdgeSpec{From: em.FileID, To: basetypes.ToNode{ID: nodeAuto232.ID, IsResolved: true}, Kind: basetypes.EdgeDefines, Line: def.StartLine + 1}))
 }
 
-// emitVar 发射变量/常量节点（含常量值持久化）
+// emitVar emits variable/constant nodes (including constant value persistence)
 func (h *CHandler) emitVar(m prequery.QueryResult, em *basetypes.NodeEmitter, src []byte) {
 	name := m.Captures["var.name"].Text
 	def := m.Captures["var.def"]
@@ -260,7 +260,7 @@ func (h *CHandler) emitVar(m prequery.QueryResult, em *basetypes.NodeEmitter, sr
 	em.Result.AddNode(nodeAuto246)
 	em.Result.AddEdge(em.Edge(basetypes.EdgeSpec{From: em.FileID, To: basetypes.ToNode{ID: nodeAuto246.ID, IsResolved: true}, Kind: basetypes.EdgeDefines, Line: def.StartLine + 1}))
 	id := nodeAuto246.ID
-	// 持久化常量值到 ConstValues
+	// Persist constant values ​​to ConstValues
 	if kind == basetypes.KindConstant {
 		if v, ok := cConstLiteralValue(def.Node, src); ok {
 			constValue := &basetypes.ConstValue{NodeID: id, FilePath: em.FilePath, Value: v}
@@ -269,7 +269,7 @@ func (h *CHandler) emitVar(m prequery.QueryResult, em *basetypes.NodeEmitter, sr
 	}
 }
 
-// cConstLiteralValue 从 C const 声明中提取字符串或数字字面量值
+// cConstLiteralValue extracts a string or numeric literal value from a C const declaration
 func cConstLiteralValue(decl *tsitter.Node, src []byte) (string, bool) {
 	if decl == nil {
 		return "", false

@@ -8,9 +8,9 @@ import (
 	sitter "github.com/winezer0/parser/tsitter"
 )
 
-// --- ORM 检测逻辑 ---
+// --- ORM detection logic ---
 
-// detectTypeScriptORMModel 检测 TypeORM 实体模型
+// detectTypeScriptORMModel detects TypeORM entity models
 func (h *TSHandler) detectTypeScriptORMModel(classNode *sitter.Node, src []byte, classID, className string, em *basetypes.NodeEmitter) {
 	if classNode == nil || em == nil || em.Result == nil {
 		return
@@ -67,7 +67,7 @@ func (h *TSHandler) detectTypeScriptORMModel(classNode *sitter.Node, src []byte,
 	result.AddEdge(em.PrepareEdge(edge))
 }
 
-// tsEntityDecoratorTableName 扫描类装饰器获取 @Entity 表名
+// tsEntityDecoratorTableName scans class decorators to get the @Entity table name
 func tsEntityDecoratorTableName(classNode *sitter.Node, src []byte) (string, string, bool) {
 	for _, dec := range classDecorators(classNode) {
 		call := nestDecoratorCall(dec)
@@ -102,7 +102,7 @@ func tsEntityDecoratorTableName(classNode *sitter.Node, src []byte) (string, str
 	return "", "", false
 }
 
-// tsEntityStringArg 获取字符串字面量内容
+// tsEntityStringArg gets the string literal content
 func tsEntityStringArg(node *sitter.Node, src []byte) string {
 	for i := 0; i < int(node.NamedChildCount()); i++ {
 		c := node.NamedChild(i)
@@ -114,7 +114,7 @@ func tsEntityStringArg(node *sitter.Node, src []byte) string {
 	return strings.Trim(raw, "\"'`")
 }
 
-// tsObjectStringField 获取对象字面量中的字符串字段值
+// tsObjectStringField gets the string field value from an object literal
 func tsObjectStringField(obj *sitter.Node, src []byte, key string) string {
 	keyRE := regexp.MustCompile(`^\s*` + regexp.QuoteMeta(key) + `\s*:\s*$`)
 	for i := 0; i < int(obj.NamedChildCount()); i++ {
@@ -138,7 +138,7 @@ func tsObjectStringField(obj *sitter.Node, src []byte, key string) string {
 	return ""
 }
 
-// tsDefaultGormTableName 生成默认表名（蛇形 + 复数）
+// tsDefaultGormTableName generates the default table name (snake_case + plural)
 func tsDefaultGormTableName(className string) string {
 	if className == "" {
 		return ""
@@ -161,7 +161,7 @@ func tsDefaultGormTableName(className string) string {
 	return name
 }
 
-// tsOrmTableNodeID 生成表节点 ID
+// tsOrmTableNodeID generates the table node ID
 func tsOrmTableNodeID(tableName string, pc *basetypes.ParserContext) string {
 	return basetypes.ToNodeIDWithContext(
 		basetypes.ToNode{NodeKind: basetypes.KindTable, Name: tableName, PkgName: "orm", IsResolved: true},
@@ -169,7 +169,7 @@ func tsOrmTableNodeID(tableName string, pc *basetypes.ParserContext) string {
 	)
 }
 
-// tsOrmTableNodeAlreadyEmitted 检查表节点是否已发射
+// tsOrmTableNodeAlreadyEmitted checks if the table node has already been emitted
 func tsOrmTableNodeAlreadyEmitted(result *basetypes.ExtractionResult, tableID string) bool {
 	for _, n := range result.Nodes {
 		if n.ID == tableID {

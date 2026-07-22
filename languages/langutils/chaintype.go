@@ -6,10 +6,10 @@ import (
 	"github.com/winezer0/parser/basetypes"
 )
 
-// typeEnv 类型环境
+// typeEnv type environment
 type typeEnv = map[string]string
 
-// ResolveChainType 解析链式调用的接收器类型
+// ResolveChainType resolves the receiver type of the chain call
 func ResolveChainType(expr string, tenv typeEnv, result *basetypes.ExtractionResult) string {
 	cleaned := stripCallArgs(expr)
 	cleaned = strings.ReplaceAll(cleaned, "::", ".")

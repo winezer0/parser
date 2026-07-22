@@ -131,7 +131,7 @@ class User {};
 	}
 }
 
-// TestPkgName_CppClassField 验证类字段的 PkgName/TypeName
+// TestPkgName_CppClassField verifies PkgName/TypeName of class fields  PkgName/TypeName
 func TestPkgName_CppClassField(t *testing.T) {
 	src := []byte(`namespace ns {
 class User {
@@ -166,7 +166,7 @@ class User {
 	}
 }
 
-// TestPkgName_CppStruct 验证 struct 类型的 PkgName/TypeName/QualName
+// TestPkgName_CppStruct verifies PkgName/TypeName/QualName of struct types  struct  PkgName/TypeName/QualName
 func TestPkgName_CppStruct(t *testing.T) {
 	src := []byte(`namespace ns {
 struct Point {
@@ -201,7 +201,7 @@ struct Point {
 	}
 }
 
-// TestPkgName_CppEnum 验证 enum 类型的 PkgName/TypeName/QualName
+// TestPkgName_CppEnum verifies PkgName/TypeName/QualName of enum types  enum  PkgName/TypeName/QualName
 func TestPkgName_CppEnum(t *testing.T) {
 	src := []byte(`namespace ns {
 enum Color { RED, GREEN };
@@ -234,7 +234,7 @@ enum Color { RED, GREEN };
 	}
 }
 
-// TestPkgName_CppQualName 验证全限定名的正确格式
+// TestPkgName_CppQualName verifies the correct format of fully qualified names 
 func TestPkgName_CppQualName(t *testing.T) {
 	src := []byte(`namespace ns {
 class User {

@@ -1,4 +1,4 @@
-package rust
+﻿package rust
 
 import (
 	"strings"
@@ -9,11 +9,11 @@ import (
 	sitter "github.com/winezer0/parser/tsitter"
 )
 
-// emitFunction 发射 Rust 顶层函数节点
+// emitFunction Emits Rust top-level function nodes
 func (h *RustHandler) emitFunction(m prequery.QueryResult, em *basetypes.NodeEmitter, src []byte) {
 	name := m.Captures["func.name"].Text
 	def := m.Captures["func.def"]
-	// 跳过 impl 块内部的方法定义（由 emitImpl 作为 KindMethod 发射，避免重复）
+	// Skip method definitions inside impl blocks (emitted by emitImpl as KindMethod to avoid duplication)
 	if def.Node != nil && isInsideImpl(def.Node) {
 		return
 	}
@@ -144,7 +144,7 @@ func (h *RustHandler) emitImpl(m prequery.QueryResult, em *basetypes.NodeEmitter
 	if typeName == "" {
 		return
 	}
-	// 联合查找类型节点（优先已发射节点，回退 AST 查找或未解析目标）
+	// Joint lookup for type node (prefers emitted nodes, falls back to AST search or unresolved target)
 	owner := findRustTypeOwnerID(em, root, typeName, src)
 	ownerID := owner.ID
 	traitCap := m.Captures["impl.trait"]
@@ -320,7 +320,7 @@ func (h *RustHandler) emitNamed(m prequery.QueryResult, kind string, em *basetyp
 	em.Result.AddNode(nodeAuto306)
 	em.Result.AddEdge(em.Edge(basetypes.EdgeSpec{From: em.FileID, To: basetypes.ToNode{ID: nodeAuto306.ID, IsResolved: true}, Kind: basetypes.EdgeDefines, Line: def.StartLine + 1}))
 	id := nodeAuto306.ID
-	// 持久化常量值到 ConstValues
+	// Persist constant value to ConstValues
 	if nodeKind == basetypes.KindConstant {
 		if v, ok := rustConstLiteralValue(def.Node, src); ok {
 			constValue := &basetypes.ConstValue{NodeID: id, FilePath: em.FilePath, Value: v}
@@ -329,8 +329,8 @@ func (h *RustHandler) emitNamed(m prequery.QueryResult, kind string, em *basetyp
 	}
 }
 
-// isInsideImpl 检查 function_item 节点是否在 impl_item 内部
-// 仅对直接的 impl 方法返回 true；嵌套函数（方法内定义的函数）返回 false
+// isInsideImpl Checks if a function_item node is inside an impl_item
+// Returns true only for direct impl methods; nested functions (defined inside methods) return false
 func isInsideImpl(node *sitter.Node) bool {
 	for p := node.Parent(); p != nil; p = p.Parent() {
 		switch p.Type() {
@@ -345,7 +345,7 @@ func isInsideImpl(node *sitter.Node) bool {
 	return false
 }
 
-// rustConstLiteralValue 从 Rust const_item 中提取字符串或数字字面量值
+// rustConstLiteralValue Extracts string or numeric literal values from a Rust const_item
 func rustConstLiteralValue(constItem *sitter.Node, src []byte) (string, bool) {
 	if constItem == nil {
 		return "", false

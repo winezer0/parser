@@ -228,7 +228,7 @@ function run() {
 			continue
 		}
 		toNode := basetypes.ParseToNode(e.To)
-		// 成员方法调用的方法名在 Method 字段中
+		// The method name of a member method call is stored in the Method field.
 		methodName := toNode.Method
 		if methodName == "" {
 			methodName = toNode.Name

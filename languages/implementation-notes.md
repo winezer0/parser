@@ -186,3 +186,11 @@ All modified packages build and test clean:
 - Helper-only cases: when a `ToNode` was used only for `ToNodeID()` generation or return values (for example `dataflow_expr.go` expression source IDs), `Source` was removed without changing the surrounding logic.
 - Out-of-list fix required by code search: `parser/languages/golang/imports.go` had `importToNode.Source = ...`; this migration now stamps `EdgeImports.Source` with `import` / `std` instead.
 - Small local helpers were added only where necessary (`call_edges.go`, `dataflow_expr.go`, `type_edges.go`) to preserve previous source classification without reintroducing `ToNode.Source`.
+
+## Date: 2026-07-22
+
+## langutils comment translation
+
+- Scope: `parser/languages/langutils/*.go`
+- Decision: translate only Chinese text that appears in Go comments (`//` comments), leaving code, identifiers, string literals, and struct field string values unchanged.
+- Verification rule: after patching, rerun `rg -n "[\x{4e00}-\x{9fff}]" -g "*.go" parser/languages/langutils/` and treat any remaining matches as non-comment content unless proven otherwise.

@@ -1,26 +1,32 @@
 package basetypes
 
-// FNV-1a 64位哈希算法标准常量
-// fnvPrime64：64位FNV哈希质数，哈希迭代乘法因子
+// Standard constants for the 64-bit FNV-1a hash algorithm.
+// fnvPrime64 is the 64-bit FNV prime used in each multiplication step.
 const fnvPrime64 = 1099511628211
 
-// fnvOffset64：64位FNV哈希初始偏移量，哈希计算初始种子值
+// fnvOffset64 is the 64-bit FNV offset basis used as the initial hash seed.
 const fnvOffset64 = 1469598103934665603
 
-// EdgeHash 关联边逻辑标识的哈希存储形态
-// 原始 edgeKey 由多段字符串+整型组成，作为映射键占用72字节内存；
-// 转为 128 位哈希后，可将出入边索引表、附属键列表内存占用压缩约4.5倍，大幅降低冷启动常驻内存开销。
-// 采用高低两个 64 位无符号整型组合实现128位哈希，在常规业务图谱规模下，哈希碰撞概率极低（千万级边量下碰撞概率约 1e-25）。
-// 可安全替代原 edgeKey 作为唯一索引键，去重、列表交换等底层逻辑无需改动，仅变更键类型即可。
+// EdgeHash is the hashed storage form of an edge logical identity.
+// The original EdgeKey is composed of multiple strings plus an integer and costs
+// about 72 bytes when used directly as a map key.
+// Converting it to a 128-bit hash significantly reduces memory usage in edge
+// index maps and auxiliary key lists, which helps lower steady-state memory cost.
+// Two independent 64-bit unsigned integers are combined to form the 128-bit hash.
+// At typical graph sizes, the collision probability is negligibly small.
+// It can safely replace EdgeKey as the internal unique index key for deduplication
+// and list exchange without changing higher-level logic.
 type EdgeHash struct{ lo, hi uint64 }
 
-// HashEdgeIdentity 计算携带解析来源的关联边完整身份哈希
-// 基于基础逻辑键 edgeKey 结合 Origin 字段共同生成哈希值
-// 复用 FNV 哈希计算逻辑：将 Origin 作为第六个参与哈希的字段混入结果
-// 内部采用 0xff 分隔符做 FNV-1a 迭代计算，并保持逆序解相关处理规则
-// 本函数与仅计算逻辑键哈希的 HashEdgeKey 做了明确区分：
-// 图谱去重索引仍使用不含 Origin 的纯逻辑键，解析来源升级时可原地更新原有边，不生成重复数据；
-// 而本身份哈希纳入 Origin，只要解析来源发生变更，就会生成全新哈希，以此精准识别关联边的来源变更。
+// HashEdgeIdentity computes the full identity hash of an edge, including origin.
+// It builds on the base logical key EdgeKey and mixes in the Origin field as an
+// additional identity dimension.
+// The implementation reuses the FNV hashing flow and treats Origin as a sixth field.
+// A 0xff separator is preserved between fields to avoid ambiguous concatenation.
+// This is intentionally different from HashEdgeKey:
+// deduplication indexes still use the pure logical key without Origin so an existing
+// edge can be upgraded in place when the parse source improves, while the identity
+// hash includes Origin so source changes produce a different identity value.
 func HashEdgeIdentity(k EdgeKey, origin string) EdgeHash {
 	return EdgeHash{
 		lo: mixOriginInto(fnv1aEdge(fnvOffset64, k, false), origin),
@@ -28,8 +34,9 @@ func HashEdgeIdentity(k EdgeKey, origin string) EdgeHash {
 	}
 }
 
-// mixOriginInto 将解析来源字符串 Origin 混入已生成的 FNV-1a 哈希值
-// 沿用与 EdgeKey 字段一致的 0xff 分隔规则，使 Origin 成为身份哈希的原生组成字段，而非额外拼接内容
+// mixOriginInto mixes the Origin string into an existing FNV-1a hash value.
+// It uses the same 0xff field-separator rule as EdgeKey fields so Origin becomes
+// a native part of the identity hash rather than an ad hoc suffix.
 func mixOriginInto(h uint64, origin string) uint64 {
 	for i := 0; i < len(origin); i++ {
 		h ^= uint64(origin[i])
@@ -40,9 +47,12 @@ func mixOriginInto(h uint64, origin string) uint64 {
 	return h
 }
 
-// fnv1aEdge 基于 FNV-1a 算法，将 EdgeKey 所有字段聚合计算为单个 64 位哈希值
-// 每个字符串字段计算完成后追加 0xff 分隔符，避免 "ab"+"c" 与 "a"+"bc" 这类拼接歧义导致哈希碰撞
-// reversed 控制字符串字段遍历顺序：true 逆序、false 正序，用于构造两组独立哈希组成 128 位结果
+// fnv1aEdge aggregates all EdgeKey fields into a single 64-bit hash using FNV-1a.
+// A 0xff separator is appended after each string field to avoid collisions such as
+// "ab"+"c" and "a"+"bc" producing the same concatenated byte stream.
+// reversed controls the traversal order of string fields:
+// true uses reverse order and false uses forward order to construct two independent
+// hash halves for the combined 128-bit result.
 func fnv1aEdge(seed uint64, k EdgeKey, reversed bool) uint64 {
 	h := seed
 	mix := func(s string) {
@@ -69,13 +79,13 @@ func fnv1aEdge(seed uint64, k EdgeKey, reversed bool) uint64 {
 	return h
 }
 
-// HashEdgeKey 计算关联边主键的 128 位唯一哈希值
-// 采用两组独立 FNV-1a 算法分别计算高低 64 位哈希：
-// 使用不同哈希种子 + 反转字段遍历顺序做解耦，
-// 使高低位完全独立，整体等效为标准 128 位哈希，而非两份重复的 64 位哈希
+// HashEdgeKey computes a unique 128-bit hash for the edge logical key.
+// It uses two independent FNV-1a passes to produce the low and high 64-bit halves:
+// different seeds and opposite field traversal orders make the two halves independent,
+// so the pair behaves like a proper 128-bit hash rather than two copies of one hash.
 func HashEdgeKey(k EdgeKey) EdgeHash {
 	return EdgeHash{
-		lo: fnv1aEdge(fnvOffset64, k, false),       // 低64位哈希
-		hi: fnv1aEdge(0x9e3779b97f4a7c15, k, true), // 高64位哈希（反转字段顺序计算）
+		lo: fnv1aEdge(fnvOffset64, k, false),       // Low 64-bit hash.
+		hi: fnv1aEdge(0x9e3779b97f4a7c15, k, true), // High 64-bit hash with reversed field order.
 	}
 }

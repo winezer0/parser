@@ -1,26 +1,33 @@
 // Package tsitter
-// 高性能旁路修复说明：
-// 上游 tree-sitter/go-tree-sitter(v0.25.0) 会在包初始化时注册一套 Go 中转分配器：
-// 通过 ts_set_allocator 绑定自定义内存函数，底层 C 申请内存时会先回调到 Go 层，再由 Go 调用 C 标准库接口。
-// 这就形成了 C → Go → C 的多层跳转链路。
-// 在大规模代码仓库索引场景下，该中转逻辑成为严重 CPU 瓶颈：
-// 性能采样显示 `_cgoexp_…go_malloc` 占用整体 CPU 约 35%，实际索引速度相比旧版基准下降至原来的 1/3。
+// High-performance bypass fix explanation:
+// The upstream tree-sitter/go-tree-sitter (v0.25.0) registers a Go relay allocator at package init:
+// it binds custom memory functions via ts_set_allocator so that when the underlying C layer
+// allocates memory it first calls back into Go, which then calls the C standard library.
+// This creates a C → Go → C multi-hop chain.
+// In large-scale code-repository indexing scenarios, this relay logic becomes a severe CPU bottleneck:
+// profiling shows `_cgoexp_…go_malloc` consuming ~35% of total CPU, with actual indexing speed
+// dropping to about 1/3 of the legacy baseline.
 //
-// 本包通过自定义初始化逻辑修复：
-// 在当前包 init 阶段重新调用 ts_set_allocator 并传入空指针，
-// 告知底层 C 库**直接使用系统标准 libc 内存分配接口**，移除 Go 中转层。
+// This package fixes the issue via custom initialization:
+// during this package's init, it re-calls ts_set_allocator with a nil pointer, instructing the
+// underlying C library to use the system's standard libc memory allocation directly and removing
+// the Go relay layer.
 //
-// 符号与链接说明：
-// ts_set_allocator 由上游包的 CGO 归档文件对外暴露，此处通过 extern 声明并复用同一链接目标。
+// Symbol and linkage notes:
+// ts_setAllocator is exposed by the upstream package's CGO archive; here it is declared via
+// extern and linked against the same target.
 //
-// 初始化顺序保障：
-// Go 按导入依赖顺序执行 init 函数。当前 tsitter 包依赖上游 tree_sitter 包，
-// 因此上游先完成初始化、注册中转分配器，本包后执行并重置分配器，最终以本次设置生效。
+// Init ordering guarantee:
+// Go executes init functions in import-dependency order. The current tsitter package depends on
+// the upstream tree_sitter package, so the upstream initializes first (registering the relay
+// allocator), and this package runs afterward and resets the allocator — the last setting wins.
 //
-// 安全说明：
-// Tree-sitter 官方提示：已创建对象后切换分配器存在风险，要求新旧分配器内存状态兼容。
-// 此处两套分配器底层最终都调用标准 C malloc/free，内存状态完全一致，
-// 因此可以安全移除中转层，不会引发内存错乱、泄漏或野指针问题。
+// Safety notes:
+// Tree-sitter officially warns that switching allocators after objects have been created is
+// risky and requires the old and new allocators' memory states to be compatible. In this case,
+// both allocators ultimately call the standard C malloc/free, so their memory states are fully
+// consistent. The relay layer can therefore be safely removed without risking memory corruption,
+// leaks, or dangling pointers.
 package tsitter
 
 /*
@@ -37,7 +44,7 @@ static void gortex_use_libc_allocator(void) {
 */
 import "C"
 
-// 包初始化：统一替换全局内存分配器，消除 C/Go 多层跳转开销
+// Package init: replace the global memory allocator to eliminate the C/Go multi-hop overhead.
 func init() {
 	C.gortex_use_libc_allocator()
 }

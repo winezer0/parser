@@ -4,7 +4,7 @@ import (
 	"github.com/winezer0/parser/pipeline"
 )
 
-// NewCppExtractor 创建新的 C++ 提取器
+// NewCppExtractor creates a new C++ extractor  C++ 
 func NewCppExtractor() *pipeline.ExtractPipeline {
 	return pipeline.NewExtractPipeline(NewCppHandler())
 }

@@ -11,34 +11,34 @@ import (
 // typical first paragraph (~80 tokens) without bloating GCX1 responses.
 const docMaxLen = 400
 
-// DocCommentLang 控制辅助函数应用的前缀剥离规则
+// DocCommentLang controls the prefix stripping rules applied by helper functions
 type DocCommentLang int
 
 const (
-	// DocLangSlashSlash 剥离前导 "//"（和可选空格）
-	// 适用于 Go, JavaScript, TypeScript, Rust (///, //!), C/C++,
-	// C#, Swift, Dart, Kotlin, Scala 行注释
+	// DocLangSlashSlash strips leading "//" (and optional whitespace)
+	// Available for Go, JavaScript, TypeScript, Rust (///, //!), C/C++,
+	// C#, Swift, Dart, Kotlin, Scala line comments
 	DocLangSlashSlash DocCommentLang = iota
-	// DocLangBlockStar 处理 JSDoc/Javadoc/PHPDoc 风格的 /** ... */ 块
+	// DocLangBlockStar handles JSDoc/Javadoc/PHPDoc style /** ... */ blocks
 	DocLangBlockStar
-	// DocLangHash 剥离前导 "#"（和可选空格）
-	// 适用于 Python, Ruby, Bash, R, Makefile
+	// DocLangHash strips leading "#" (and optional whitespace)
+	// Available for Python, Ruby, Bash, R, Makefile
 	DocLangHash
-	// DocLangCSharpXML 剥离 C# XML 文档标记
+	// DocLangCSharpXML strips C# XML document markup
 	DocLangCSharpXML
-	// DocLangDashDash 剥离前导 "--"
-	// 适用于 Lua, SQL, Haskell, Ada
+	// DocLangDashDash strips leading "--"
+	// Available for Lua, SQL, Haskell, Ada
 	DocLangDashDash
 )
 
-// docWrapperKeywords 是文档注释和实际声明之间的"包装器"行的前导标记
+// docWrapperKeywords is the leading tag for the "wrapper" line between the documentation comment and the actual declaration
 var docWrapperKeywords = []string{
 	"export", "export default", "default",
 	"public", "private", "protected", "internal", "pub",
 	"module.exports", "abstract", "final",
 }
 
-// IsDocWrapperLine 判断非注释行是否为声明包装器
+// IsDocWrapperLine determines whether the non-comment line is a declaration wrapper
 func IsDocWrapperLine(trimmed []byte) bool {
 	if len(trimmed) == 0 {
 		return false
@@ -55,8 +55,8 @@ func IsDocWrapperLine(trimmed []byte) bool {
 	return false
 }
 
-// ExtractDocAbove 从 startRow0 向上遍历收集连续的注释行，
-// 并将第一段作为单行返回，截断到 docMaxLen
+// ExtractDocAbove traverses upward from startRow0 to collect consecutive comment lines,
+// and returns the first paragraph as a single line, truncated to docMaxLen
 func ExtractDocAbove(src []byte, startRow0 int, lang DocCommentLang) string {
 	if startRow0 <= 0 || len(src) == 0 {
 		return ""
@@ -102,13 +102,13 @@ var (
 	docDashDash    = []byte("--")
 )
 
-// docScanState 保存文档注释向上扫描状态
+// docScanState saves document comment upward scan state
 type docScanState struct {
 	collected []string
 	inBlock   bool
 }
 
-// docScanEnd 计算 startRow0 上方扫描起点，保持原始行号扫描规则
+// docScanEnd calculates the scanning starting point above startRow0 and maintains the original row number scanning rules
 func docScanEnd(src []byte, startRow0 int) int {
 	end := -1
 	row := 0
@@ -125,7 +125,7 @@ func docScanEnd(src []byte, startRow0 int) int {
 	return end
 }
 
-// scanDocLine 根据语言规则处理一行候选文档注释
+// scanDocLine processes a line of candidate document comments according to language rules
 func scanDocLine(trimmed []byte, lang DocCommentLang, state *docScanState) docScanDecision {
 	switch lang {
 	case DocLangSlashSlash:
@@ -142,7 +142,7 @@ func scanDocLine(trimmed []byte, lang DocCommentLang, state *docScanState) docSc
 	return docScanDone
 }
 
-// scanLineCommentDocLine 处理行注释类文档
+// scanLineCommentDocLine processes line comment documents
 func scanLineCommentDocLine(trimmed, prefix []byte, strip func([]byte) string, state *docScanState) docScanDecision {
 	if len(trimmed) == 0 {
 		if len(state.collected) == 0 {
@@ -160,7 +160,7 @@ func scanLineCommentDocLine(trimmed, prefix []byte, strip func([]byte) string, s
 	return docScanDone
 }
 
-// scanBlockStarDocLine 处理 /** */ 块文档及其兼容的 // 前缀行
+// scanBlockStarDocLine handles /** */ block documents and their compatible // prefix lines
 func scanBlockStarDocLine(trimmed []byte, state *docScanState) docScanDecision {
 	if !state.inBlock && bytes.HasSuffix(trimmed, docBlockEnd) {
 		return scanBlockStarEndLine(trimmed, state)
@@ -171,7 +171,7 @@ func scanBlockStarDocLine(trimmed []byte, state *docScanState) docScanDecision {
 	return scanBlockStarFallbackLine(trimmed, state)
 }
 
-// scanBlockStarEndLine 处理块注释结束行
+// scanBlockStarEndLine handles the block comment end line
 func scanBlockStarEndLine(trimmed []byte, state *docScanState) docScanDecision {
 	body := bytes.TrimSuffix(trimmed, docBlockEnd)
 	body = bytes.TrimSpace(body)
@@ -190,7 +190,7 @@ func scanBlockStarEndLine(trimmed []byte, state *docScanState) docScanDecision {
 	return docScanContinue
 }
 
-// scanBlockStarBodyLine 处理块注释内部行
+// scanBlockStarBodyLine handles block comment inner lines
 func scanBlockStarBodyLine(trimmed []byte, state *docScanState) docScanDecision {
 	if bytes.HasPrefix(trimmed, docBlockStart) {
 		body := bytes.TrimPrefix(trimmed, docBlockStart)
@@ -204,7 +204,7 @@ func scanBlockStarBodyLine(trimmed []byte, state *docScanState) docScanDecision 
 	return docScanContinue
 }
 
-// scanBlockStarFallbackLine 处理块注释模式下的空行、// 行和包装器行
+// scanBlockStarFallbackLine handles empty lines, // lines, and wrapper lines in block comment mode
 func scanBlockStarFallbackLine(trimmed []byte, state *docScanState) docScanDecision {
 	if len(trimmed) == 0 {
 		if len(state.collected) == 0 {
@@ -230,7 +230,7 @@ func stripHashCommentLine(line []byte) string {
 	return stripLineCommentPrefixBytes(line, docHash)
 }
 
-// ExtractPyDocstring 提取 Python docstring
+// ExtractPyDocstring extract Python docstring
 func ExtractPyDocstring(bodyText string) string {
 	s := strings.TrimLeft(bodyText, " \t\r\n")
 	if s == "" {
@@ -365,8 +365,8 @@ func truncateDoc(s string) string {
 	return s[:cut] + "…"
 }
 
-// VisibilityPublic / VisibilityPrivate 等是 Node.Meta[basetypes.MetaVisibility] 的规范值
-// 请使用 basetypes 包中定义的常量：basetypes.VisibilityPublic 等
+// VisibilityPublic / VisibilityPrivate etc. are the canonical values ​​of Node.Meta[basetypes.MetaVisibility]
+// Please use constants defined in the basetypes package: basetypes.VisibilityPublic etc.
 const (
 	VisibilityPublic    = basetypes.VisibilityPublic
 	VisibilityPrivate   = basetypes.VisibilityPrivate

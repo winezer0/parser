@@ -6,7 +6,7 @@ import (
 	sitter "github.com/winezer0/parser/tsitter"
 )
 
-// TypeScript HTTP handler body 语义分类常量
+// TypeScript HTTP handler body semantic classification constants
 const (
 	tsSemanticQueryGet       = "query_get"
 	tsSemanticHeaderValue    = "header_value"
@@ -16,13 +16,13 @@ const (
 	tsSemanticHTTPClient     = "http_client"
 )
 
-// tsCallSemantics 保存 TS 调用语义分类
+// tsCallSemantics holds TS call semantic classification
 type tsCallSemantics struct {
 	category string
 	helper   string
 }
 
-// classifyTSCall 分析 TypeScript call 节点
+// classifyTSCall analyzes a TypeScript call node
 func classifyTSCall(fn *sitter.Node, src []byte) tsCallSemantics {
 	if fn == nil {
 		return tsCallSemantics{}

@@ -1,23 +1,28 @@
 package forest
 
-//该部分是 forest 通用解析器的辅助定位工具，配合 tags.scm 规则实现代码调用关系归属绑定，
-// 核心作用是：识别某一行代码位于哪个函数 / 方法内部，进而把函数调用、符号引用等关联边挂载到对应的外层函数节点上。
+// This file contains auxiliary positioning utilities for the forest generic parser.
+// Working with the tags.scm rules, it binds code call-relationship attribution.
+// Core role: identify which function/method a given line of code belongs to, then attach
+// function-call and symbol-reference edges to the corresponding outer function node.
 
 import (
 	"github.com/winezer0/parser/basetypes"
 )
 
-// funcRange 记录单个函数/方法的代码行范围
-// 用途：定位函数内部的调用语句，将引用关系归属到其所在的外层函数
+// funcRange records the source line range of a single function/method.
+// Used to locate call statements inside a function and attribute reference relationships
+// to their enclosing outer function.
 type funcRange struct {
 	id        string
 	startLine int
 	endLine   int
 }
 
-// buildFuncRanges 遍历已生成的所有节点，提取全部函数、方法的行区间信息
-// 实现说明：采用线性遍历，文件内定义节点数量通常仅有数百个，遍历开销很低；
-// 后续按行匹配所属函数同样基于该列表线性查找，整体性能可满足常规文件解析需求
+// buildFuncRanges iterates over all generated nodes and extracts the line-range information
+// of every function and method. Implementation: uses linear traversal — a typical file
+// contains only hundreds of definition nodes, so traversal cost is very low. Subsequent
+// line-based function lookup also uses this list linearly; overall performance meets the
+// needs of regular file parsing.
 func buildFuncRanges(result *basetypes.ExtractionResult) []funcRange {
 	if result == nil {
 		return nil
@@ -38,12 +43,13 @@ func buildFuncRanges(result *basetypes.ExtractionResult) []funcRange {
 	return ranges
 }
 
-// findEnclosingFunc 根据行号查找当前代码所在的**最内层**函数/方法
-// 参数：ranges 函数行范围列表，line 待匹配的代码行号（1起始）
-// 返回：所属函数节点ID；无匹配则返回空字符串
-// 规则：
-// 1. 行号不在任意函数区间内 → 返回空
-// 2. 存在多层嵌套函数（如闭包、内部函数）→ 优先选择范围最小的内层函数
+// findEnclosingFunc finds the **innermost** function/method that contains the given line number.
+// Parameters: ranges — list of function line ranges; line — the 1-based source line to match.
+// Returns: the enclosing function node ID, or an empty string if no match.
+// Rules:
+// 1. If the line falls outside every function range → return empty.
+// 2. If multiple nested functions exist (e.g. closures, inner functions) → prefer
+//    the innermost one (smallest span).
 func findEnclosingFunc(ranges []funcRange, line int) string {
 	bestID := ""
 	bestSpan := 0

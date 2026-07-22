@@ -1,6 +1,6 @@
 package csharp
 
-// qCSharpAll 是单个 tree-sitter 查询，包含 C# 提取器需要的所有模式
+// qCSharpAll is a single tree-sitter query that contains all patterns required by the C# extractor
 const qCSharpAll = `
 [
   (namespace_declaration
@@ -66,7 +66,7 @@ const qCSharpAll = `
 ]
 `
 
-// qCSharpDataflow 是数据流分析查询，在函数体范围内匹配数据流相关节点
+// qCSharpDataflow is a data flow analysis query that matches data flow related nodes within the scope of the function body.
 const qCSharpDataflow = `
 [
   (local_declaration_statement) @flow.decl

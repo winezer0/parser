@@ -9,8 +9,8 @@ type parserOwnedNodeMaterializer struct {
 	created map[string]string
 }
 
-// MaterializeParserOwnedEndpoints 实体化 parser 可证明拥有的 unresolved 端点。
-// 仅处理内建类型/函数、标准库符号、字面量常量等单文件可确定事实；跨文件和动态目标必须保持 unresolved，交给 resolver。
+// MaterializeParserOwnedEndpoints Materializes the unresolved endpoints that the parser can provably own.
+// Only single-file determinable facts such as built-in types/functions, standard library symbols, and literal constants are processed; cross-file and dynamic targets must remain unresolved and handed over to the resolver.
 func MaterializeParserOwnedEndpoints(em *basetypes.NodeEmitter) {
 	if em == nil || em.Result == nil {
 		return

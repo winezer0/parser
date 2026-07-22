@@ -7,7 +7,7 @@ func init() {
 }
 
 var rubyBuiltins = map[string]BuiltinKind{
-	// 危险函数（安全分析重点）
+	// Dangerous functions (security-analysis focus).
 	"system":                  BuiltinFunc,
 	"exec":                    BuiltinFunc,
 	"`%x":                     BuiltinFunc,
@@ -29,14 +29,14 @@ var rubyBuiltins = map[string]BuiltinKind{
 	"Open3.popen2":            BuiltinFunc,
 	"Open3.popen2e":           BuiltinFunc,
 
-	// 文件
+	// File operations.
 	"File.read":  BuiltinFunc,
 	"File.write": BuiltinFunc,
 	"File.open":  BuiltinFunc,
 	"IO.read":    BuiltinFunc,
 	"IO.write":   BuiltinFunc,
 
-	// 常用方法（通过 Object/Kernel）
+	// Common methods (via Object/Kernel).
 	"puts":          BuiltinFunc,
 	"print":         BuiltinFunc,
 	"gets":          BuiltinFunc,
@@ -71,7 +71,7 @@ var rubyBuiltins = map[string]BuiltinKind{
 	"to_sym":        BuiltinFunc,
 	"to_proc":       BuiltinFunc,
 
-	// 类型
+	// Types.
 	"Object":        BuiltinType,
 	"String":        BuiltinType,
 	"Integer":       BuiltinType,
@@ -99,7 +99,7 @@ var rubyBuiltins = map[string]BuiltinKind{
 	"TrueClass":     BuiltinType,
 	"FalseClass":    BuiltinType,
 
-	// 常量
+	// Constants.
 	"nil":      BuiltinConst,
 	"true":     BuiltinConst,
 	"false":    BuiltinConst,

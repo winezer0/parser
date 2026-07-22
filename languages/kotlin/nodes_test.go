@@ -6,7 +6,7 @@ import (
 	"github.com/winezer0/parser/basetypes"
 )
 
-// TestKotlinClassNode 测试类节点提取
+// TestKotlinClassNode test class node extraction
 func TestKotlinClassNode(t *testing.T) {
 	tests := []struct {
 		name      string
@@ -46,7 +46,7 @@ func TestKotlinClassNode(t *testing.T) {
 	}
 }
 
-// TestKotlinFunctionNode 测试顶层函数节点
+// TestKotlinFunctionNode tests the top-level function node
 func TestKotlinFunctionNode(t *testing.T) {
 	src := []byte(`fun greet(name: String): String {
     return "Hello, $name!"
@@ -72,7 +72,7 @@ func TestKotlinFunctionNode(t *testing.T) {
 	}
 }
 
-// TestKotlinMethodNode 测试方法节点
+// TestKotlinMethodNode test method node
 func TestKotlinMethodNode(t *testing.T) {
 	src := []byte(`class Service {
     fun run(cmd: String): String {
@@ -100,7 +100,7 @@ func TestKotlinMethodNode(t *testing.T) {
 	}
 }
 
-// TestKotlinObjectNode 测试 object 声明
+// TestKotlinObjectNode test object declaration
 func TestKotlinObjectNode(t *testing.T) {
 	src := []byte(`object Config {
     val MAX_SIZE = 1024
@@ -123,7 +123,7 @@ func TestKotlinObjectNode(t *testing.T) {
 	}
 }
 
-// TestKotlinInterfaceNode 测试接口节点
+// TestKotlinInterfaceNode test interface node
 func TestKotlinInterfaceNode(t *testing.T) {
 	src := []byte(`interface Runner {
     fun run(cmd: String): String
@@ -146,7 +146,7 @@ func TestKotlinInterfaceNode(t *testing.T) {
 	}
 }
 
-// TestKotlinDefinesEdge 测试 defines 边
+// TestKotlinDefinesEdge test defines edges
 func TestKotlinDefinesEdge(t *testing.T) {
 	src := []byte(`fun ping(): String = "pong"
 `)
@@ -177,7 +177,7 @@ func TestKotlinDefinesEdge(t *testing.T) {
 	}
 }
 
-// TestKotlinImportEdges 测试导入边
+// TestKotlinImportEdges test import edges
 func TestKotlinImportEdges(t *testing.T) {
 	src := []byte(`import java.util.List
 import java.util.Map
@@ -198,7 +198,7 @@ import java.util.Map
 	}
 }
 
-// TestKotlinPropertyNode 测试属性节点
+// TestKotlinPropertyNode test property node
 func TestKotlinPropertyNode(t *testing.T) {
 	src := []byte(`class Config {
     val name: String = "default"

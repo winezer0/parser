@@ -7,14 +7,16 @@ import (
 	sitter "github.com/winezer0/parser/tsitter"
 )
 
-// extractByWalker 当语法库未提供 tags.scm 查询脚本时的降级解析方案
-// 原理：递归遍历语法树中所有具名节点，通过**节点名称前缀/后缀规则**做启发式匹配
-// 适配 Tree-sitter 社区通用命名规范：
-// 节点名以 _definition / _declaration / _specifier 结尾，代表各类代码定义节点
+// extractByWalker is the fallback parsing strategy when the grammar does not provide a tags.scm query script.
+// Principle: recursively traverse all named nodes in the syntax tree and perform heuristic matching
+// via node name prefix/suffix rules.
+// Adapts to the Tree-sitter community naming convention:
+// node names ending in _definition / _declaration / _specifier represent various code definition nodes.
 //
-// 设计思路：采用简易通用逻辑，专门服务于大量无专属查询脚本的长尾语法（约440种）
-// 无需为每种语言单独编写查询规则，即可完成基础代码签名提取；
-// 若该启发式规则识别效果不佳，可上游补充 tags.scm 脚本，或在内部目录为该语言单独实现定制解析器
+// Design intent: uses simple, general-purpose logic to serve the large number of long-tail grammars
+// that lack dedicated query scripts (~440 languages). Performs basic code-signature extraction without
+// writing per-language query rules. If the heuristic gives poor results, upstream can supply a tags.scm
+// script, or a custom per-language parser can be implemented in an internal subdirectory.
 func (e *Extractor) extractByWalker(
 	root *sitter.Node, src []byte, em *basetypes.NodeEmitter,
 ) {
@@ -29,30 +31,33 @@ func (e *Extractor) extractByWalker(
 
 		nodeType := n.Type()
 
-		// 第一优先级：调用表达式检测（必须在 classifyKind 之前，防止 method_invocation 等被误分类为定义）
+		// First priority: call-expression detection (must run before classifyKind to prevent
+		// method_invocation etc. from being misclassified as definitions)
 		if isCallLikeNode(nodeType) {
 			if callName := extractCallName(n, src); callName != "" {
 				callerID := em.FileID
 				if len(funcStack) > 0 {
 					callerID = funcStack[len(funcStack)-1]
 				}
-				// 跳过自调用（递归）
+				// Skip self-calls (recursion)
 				if parseNodeName(callerID) != callName {
 					em.Result.AddEdge(em.Edge(basetypes.EdgeSpec{From: callerID, To: basetypes.ToNode{NodeKind: basetypes.KindFunction, Name: callName, IsResolved: false}, Kind: basetypes.EdgeCalls, Line: int(n.StartPoint().Row) + 1}))
 				}
 			}
-			// 不 return：继续递归子节点以捕获嵌套调用
+			// Do not return: continue recursing into children to capture nested calls
 		} else if kind := classifyKind(e.language, nodeType); kind != "" {
-			// Import 节点由 extractImports 统一处理（在 Extract() 中执行）
+			// Import nodes are handled uniformly by extractImports (executed inside Extract())
 			if kind == basetypes.KindImport {
 				return
 			}
 
-			// Haskell 类型构造器过滤：  //TODO 此处代码结构不够优雅，
-			// tree-sitter-haskell 中 _qtype_function（类型级函数应用）与 function（函数定义）
-			// 共享 node type 名称 "function"。当 "function" 节点位于 signature（类型签名）
-			// 内部时，表示该节点是类型构造器（如 Int、Maybe），而非真正的函数定义。
-			// 跳过这些误识别节点，避免类型名被错误归类为 KindFunction。
+			// Haskell type constructor filter: //TODO code structure here is not elegant.
+			// In tree-sitter-haskell, _qtype_function (type-level function application) and
+			// function (function definition) share the node type name "function". When a
+			// "function" node appears inside a signature (type signature), it represents a
+			// type constructor (e.g. Int, Maybe), not a real function definition.
+			// Skip these misidentified nodes to prevent type names from being incorrectly
+			// classified as KindFunction.
 			if e.language == "haskell" && kind == basetypes.KindFunction {
 				if parentType == "signature" || strings.HasPrefix(parentType, "type_") {
 					goto walkChildren
@@ -60,13 +65,13 @@ func (e *Extractor) extractByWalker(
 			}
 
 			if name := nodeName(n, src); name != "" {
-				// 提取节点 value 字段（如 dotenv 变量赋值 = 右侧值）
+				// Extract the node's value field (e.g. the right-side value after = in a dotenv assignment)
 				var meta map[string]any
 				if val := extractNodeField(n, "value", src); val != "" {
 					meta = map[string]any{basetypes.MetaValue: val}
-				} else if e.language == "dotenv" { //TODO 此处代码结构不够优雅，
-					// dotenv 兜底：tree-sitter-dotenv 语法无 field("value") 时，
-					// 从节点源码 KEY=VALUE 中直接提取 = 右侧值
+			} else if e.language == "dotenv" { //TODO code structure here is not elegant.
+				// dotenv fallback: when tree-sitter-dotenv grammar has no field("value"),
+				// directly extract the value after = from the node source KEY=VALUE
 					if text := n.Content(src); len(text) > 0 {
 						if idx := strings.IndexByte(text, '='); idx >= 0 && idx+1 < len(text) {
 							meta = map[string]any{basetypes.MetaValue: strings.TrimSpace(text[idx+1:])}
@@ -74,9 +79,10 @@ func (e *Extractor) extractByWalker(
 					}
 				}
 
-				// gotmpl 模板字段引用处理： //TODO 此处代码结构不够优雅，
-				// {{.FieldName}} 是字段引用，非字段定义。跳过定义节点发射，
-				// 改为生成 references 边引用到 define 块中已有的字段声明。
+			// gotmpl template field reference handling: //TODO code structure here is not elegant.
+			// {{.FieldName}} is a field reference, not a field definition. Skip emitting a
+			// definition node and instead generate a references edge pointing to the existing
+			// field declaration inside the define block.
 				if e.language == "gotmpl" && kind == basetypes.KindField {
 					em.Result.AddEdge(em.Edge(basetypes.EdgeSpec{From: em.FileID, To: basetypes.ToNode{NodeKind: basetypes.KindFunction, Name: name, IsResolved: false}, Kind: basetypes.EdgeReferences, Line: int(n.StartPoint().Row) + 1}))
 					goto walkChildren
@@ -86,12 +92,12 @@ func (e *Extractor) extractByWalker(
 				if id == "" {
 					return
 				}
-				// 维护函数栈，用于将调用归属到当前函数
+				// Maintain function stack for attributing calls to the current function
 				if isFuncKindWalker(kind) {
 					funcStack = append(funcStack, id)
 					defer func() { funcStack = funcStack[:len(funcStack)-1] }()
 				}
-				// 维护容器栈（class/struct/interface），用于生成 EdgeMemberOf 归属边
+				// Maintain container stack (class/struct/interface) for generating EdgeMemberOf membership edges
 				if isContainerKindWalker(kind) {
 					containerStack = append(containerStack, id)
 					defer func() { containerStack = containerStack[:len(containerStack)-1] }()
@@ -109,10 +115,10 @@ func (e *Extractor) extractByWalker(
 	walk(root, "")
 }
 
-// extractNodeField 提取 named node 的指定 field 子节点的文本内容
-// 适用于 tree-sitter 的 field("xxx", ...) 语法定义
-// （例如 dotenv 的 field("value", $.value) 或 field("name", $.identifier)）
-// 无匹配时返回空字符串
+// extractNodeField extracts the text content of a named child node for the given field.
+// Works with tree-sitter's field("xxx", ...) syntax definitions
+// (e.g. dotenv's field("value", $.value) or field("name", $.identifier)).
+// Returns an empty string when no matching field is found.
 func extractNodeField(n *sitter.Node, fieldName string, src []byte) string {
 	if child := n.ChildByFieldName(fieldName); child != nil {
 		return strings.TrimSpace(child.Content(src))
@@ -120,9 +126,10 @@ func extractNodeField(n *sitter.Node, fieldName string, src []byte) string {
 	return ""
 }
 
-// isCallLikeNode 判断节点类型是否为调用表达式
-// 覆盖 Tree-sitter 生态中通用的调用节点命名模式
-// 必须在 classifyKind 之前检查，防止 method_invocation/function_call 被误分类为定义
+// isCallLikeNode checks whether a node type is a call expression.
+// Covers common call-node naming patterns across the Tree-sitter ecosystem.
+// Must be checked before classifyKind to prevent method_invocation/function_call
+// from being misclassified as definitions.
 func isCallLikeNode(typeName string) bool {
 	lower := strings.ToLower(typeName)
 	switch {
@@ -137,11 +144,12 @@ func isCallLikeNode(typeName string) bool {
 	return false
 }
 
-// extractCallName 从调用表达式节点提取被调用目标名称
-// 优先使用 function 字段（标准 call_expression 结构），兜底取第一个命名子节点
-// 对 Solidity emit_statement，从子 call_expression 的 function 字段提取事件名
+// extractCallName extracts the called target name from a call-expression node.
+// Prefers the function field (standard call_expression structure), falling back to
+// the first named child node. For Solidity emit_statement, extracts the event name
+// from the function field of the child call_expression.
 func extractCallName(n *sitter.Node, src []byte) string {
-	// Solidity emit_statement: 从子节点 call_expression 中提取 function
+	// Solidity emit_statement: extract function from child call_expression node
 	if strings.Contains(strings.ToLower(n.Type()), "emit_statement") && n.NamedChildCount() > 0 {
 		if callExpr := n.NamedChild(0); callExpr != nil {
 			if fn := callExpr.ChildByFieldName("function"); fn != nil {
@@ -160,26 +168,26 @@ func extractCallName(n *sitter.Node, src []byte) string {
 	return ""
 }
 
-// isContainerKindWalker 判断节点类型是否为可包含成员的容器
-// 容器类型包括：类型（class/struct/enum/union）、接口、包/模块
+// isContainerKindWalker checks whether a node type is a container that can hold members.
+// Container types include: types (class/struct/enum/union), interfaces, and packages/modules.
 func isContainerKindWalker(kind basetypes.NodeKind) bool {
 	return kind == basetypes.KindType || kind == basetypes.KindInterface || kind == basetypes.KindPackage
 }
 
-// isMemberKindWalker 判断节点类型是否为可归属于容器的成员
-// 成员类型包括：方法、字段
+// isMemberKindWalker checks whether a node type is a member that can belong to a container.
+// Member types include: methods and fields.
 func isMemberKindWalker(kind basetypes.NodeKind) bool {
 	return kind == basetypes.KindMethod || kind == basetypes.KindField
 }
 
-// isFuncKindWalker 判断节点类型是否为函数/方法定义
-// 用于函数调用归属追踪
+// isFuncKindWalker checks whether a node type is a function/method definition.
+// Used for function-call attribution tracking.
 func isFuncKindWalker(kind basetypes.NodeKind) bool {
 	return kind == basetypes.KindFunction || kind == basetypes.KindMethod
 }
 
-// extractImportPathWalker 从导入声明节点中提取导入路径
-// 在子节点中查找字符串字面量或标识符作为路径
+// extractImportPathWalker extracts the import path from an import declaration node.
+// Searches child nodes for a string literal or identifier to use as the path.
 func extractImportPathWalker(n *sitter.Node, src []byte) string {
 	for i := 0; i < int(n.NamedChildCount()); i++ {
 		c := n.NamedChild(i)
@@ -195,8 +203,8 @@ func extractImportPathWalker(n *sitter.Node, src []byte) string {
 			return strings.TrimSpace(c.Content(src))
 		}
 	}
-	// 兜底：从节点全文提取 import/use/include 后的路径
-	// 适用场景：导入路径为匿名节点（如 Solidity string_literal）
+	// Fallback: extract the path following import/use/include from the full node text.
+	// Applicable when the import path is an anonymous node (e.g. Solidity string_literal).
 	text := strings.TrimSpace(n.Content(src))
 	for _, kw := range []string{"import", "use", "include"} {
 		if idx := strings.Index(text, kw); idx >= 0 {
@@ -216,7 +224,7 @@ func extractImportPathWalker(n *sitter.Node, src []byte) string {
 	return ""
 }
 
-// emitImportEdgeWalker 生成导入节点及对应的 EdgeImports + EdgeContains 边
+// emitImportEdgeWalker generates an import node along with its EdgeImports and EdgeContains edges.
 func emitImportEdgeWalker(em *basetypes.NodeEmitter, importPath string, n *sitter.Node) {
 	startLine := int(n.StartPoint().Row) + 1
 	endLine := int(n.EndPoint().Row) + 1
@@ -226,10 +234,10 @@ func emitImportEdgeWalker(em *basetypes.NodeEmitter, importPath string, n *sitte
 	em.Result.AddEdge(em.Edge(basetypes.EdgeSpec{From: em.FileID, To: basetypes.ToNode{ID: id, IsResolved: true}, Kind: basetypes.EdgeContains, Line: startLine}))
 }
 
-// emitWalkerNode 是适配语法树遍历模式的节点生成方法
-// 功能与 emitDefinition 保持一致，区别在于：
-// 该方法直接使用原生 sitter.Node 获取位置信息，而非查询捕获节点 CapturedNode
-// 返回生成的节点 ID；节点被去重时返回空字符串
+// emitWalkerNode is a node-emission method adapted for syntax-tree traversal.
+// Functionally equivalent to emitDefinition; the difference is that this method obtains
+// position information directly from the native sitter.Node instead of a query-captured
+// CapturedNode. Returns the generated node ID, or an empty string if the node was deduplicated.
 func (e *Extractor) emitWalkerNode(
 	em *basetypes.NodeEmitter, kind basetypes.NodeKind, name string,
 	n *sitter.Node, meta map[string]any,
@@ -247,18 +255,20 @@ func (e *Extractor) emitWalkerNode(
 	return nodeAuto249.ID
 }
 
-// classifyKind 将 Tree-sitter 原生节点类型名，映射为系统标准图节点类型 graph.NodeKind
-// 映射逻辑分为两层优先级处理：
+// classifyKind maps a Tree-sitter native node type name to the system's standard
+// graph.NodeKind. The mapping logic is processed in two priority layers:
 //
-//  1. 语言专属映射（优先级最高）
-//     通过 languageKindMap[语言名][节点类型名] 实现单独适配，专门处理命名不通用的语法库：
-//     例：Erlang 使用 fun_decl / function_clause、Haskell 使用 function / signature、
-//     Crystal 使用 class_def / method_def 等非标准后缀命名。
-//     这类特殊映射通过 dump_kinds_test 工具提前分析语法规则并配置。
+//  1. Language-specific mapping (highest priority)
+//     Implemented via languageKindMap[language][nodeType] for per-language adaptation,
+//     specifically handling grammars with non-standard naming conventions:
+//     e.g. Erlang uses fun_decl / function_clause, Haskell uses function / signature,
+//     Crystal uses class_def / method_def, etc.
+//     These special mappings are pre-analyzed and configured via the dump_kinds_test tool.
 //
-//  2. 通用后缀匹配（兜底方案）
-//     面向绝大多数遵循社区通用命名规范的长尾语法库，
-//     匹配 *_definition、*_declaration、*_specifier 这类标准后缀。
+//  2. Generic suffix matching (fallback)
+//     Targets the majority of long-treesitter grammars that follow the community naming
+//     convention, matching standard suffixes like *_definition, *_declaration, *_specifier.
 //
-// 后缀匹配注意顺序：**长规则/更具体的规则优先判断**
-// 例如优先匹配 function_declaration，再通用匹配 _declaration，避免短规则误拦截长规则。
+// Suffix matching order matters: **longer / more specific rules take priority**.
+// For example, function_declaration is matched before the generic _declaration rule
+// to prevent short rules from incorrectly intercepting longer ones.

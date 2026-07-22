@@ -2,7 +2,8 @@ package basetypes
 
 import "testing"
 
-// TestNodeIDConsistency 验证相同结构化节点生成稳定且可由 ToNode 重建的 ID。
+// TestNodeIDConsistency verifies that identical structured nodes generate stable IDs
+// and that the ID can be reconstructed through ToNode.
 func TestNodeIDConsistency(t *testing.T) {
 	argCount := 2
 	first := &Node{Kind: KindMethod, Name: "Run", QualName: "pkg.Worker.Run", FilePath: "pkg/worker.go", StartLine: 7, StartCol: 3, Language: LanguageGo, PkgName: "pkg", TypeName: "Worker", RepoPrefix: "repo", WorkspaceID: "ws", ProjectID: "project", ArgCount: &argCount}
@@ -18,7 +19,7 @@ func TestNodeIDConsistency(t *testing.T) {
 	}
 }
 
-// TestNodeIDCollisionDimensions 验证关键身份维度变化不会产生 ID 碰撞。
+// TestNodeIDCollisionDimensions verifies that changes in key identity dimensions do not cause ID collisions.
 func TestNodeIDCollisionDimensions(t *testing.T) {
 	tests := []struct {
 		name string

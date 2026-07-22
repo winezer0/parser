@@ -8,7 +8,7 @@ import (
 	"github.com/winezer0/parser/basetypes"
 )
 
-// TestDatabricksRegexCacheConcurrent 验证并行解析安全复用正则缓存。
+// TestDatabricksRegexCacheConcurrent verifies that parallel parsing safely reuses the regular cache.
 func TestDatabricksRegexCacheConcurrent(t *testing.T) {
 	const workers = 32
 	var group sync.WaitGroup

@@ -1,4 +1,4 @@
-package java
+﻿package java
 
 import (
 	"strings"
@@ -179,9 +179,9 @@ func (h *JavaHandler) emitConstructor(m prequery.QueryResult, em *basetypes.Node
 	h.emitJavaFunctionShape(id, def.Node, src, em, def.StartLine+1)
 }
 
-// emitLocalVariable 发射局部变量声明为 KindVariable 节点
-// 参考 Go emitVar：生成 KindVariable 节点 + EdgeDefines（从文件节点）
-// 局部变量不按名称去重（同名变量在不同作用域/行应各自独立）
+// emitLocalVariable emits a local variable declaration as a KindVariable node
+// Reference Go emitVar: generates KindVariable node + EdgeDefines (from file node)
+// Local variables are not deduplicated by name (same name in different scopes/lines should be independent)
 
 func (h *JavaHandler) emitLocalVariable(m prequery.QueryResult, em *basetypes.NodeEmitter) {
 	name := m.Captures["lvar.name"].Text
@@ -257,7 +257,7 @@ func (h *JavaHandler) emitField(m prequery.QueryResult, em *basetypes.NodeEmitte
 	em.Result.AddNode(nodeAuto248)
 	em.Result.AddEdge(em.Edge(basetypes.EdgeSpec{From: em.FileID, To: basetypes.ToNode{ID: nodeAuto248.ID, IsResolved: true}, Kind: basetypes.EdgeDefines, Line: def.StartLine + 1}))
 	id := nodeAuto248.ID
-	// 持久化常量值到 ConstValues，供索引器查询使用
+	// Persist constant value to ConstValues for indexer queries
 	if fieldKind == basetypes.KindConstant {
 		if v, ok := javaStaticFinalStringValue(def.Node, src); ok {
 			value := &basetypes.ConstValue{NodeID: id, FilePath: em.FilePath, Value: v}

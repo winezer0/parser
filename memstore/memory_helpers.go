@@ -2,7 +2,7 @@ package memstore
 
 import "github.com/winezer0/parser/basetypes"
 
-// removeNodeFromSlice 从节点切片中移除指定 ID 的节点。
+// removeNodeFromSlice removes the node with the given ID from the slice.
 func removeNodeFromSlice(nodes []*basetypes.Node, id string) []*basetypes.Node {
 	out := nodes[:0]
 	for _, n := range nodes {
@@ -13,7 +13,8 @@ func removeNodeFromSlice(nodes []*basetypes.Node, id string) []*basetypes.Node {
 	return out
 }
 
-// upsertEdgeByTarget 在出边切片中按（To, Kind）查找并覆盖，不存在则追加。
+// upsertEdgeByTarget looks up an edge by (To, Kind) in the outgoing edge slice
+// and overwrites it; if not found, appends the new edge.
 func upsertEdgeByTarget(edges []*basetypes.Edge, e *basetypes.Edge) []*basetypes.Edge {
 	for i, cur := range edges {
 		if cur != nil && cur.To == e.To && cur.Kind == e.Kind {
@@ -24,7 +25,8 @@ func upsertEdgeByTarget(edges []*basetypes.Edge, e *basetypes.Edge) []*basetypes
 	return append(edges, e)
 }
 
-// upsertEdgeBySource 在入边切片中按（From, Kind）查找并覆盖，不存在则追加。
+// upsertEdgeBySource looks up an edge by (From, Kind) in the incoming edge slice
+// and overwrites it; if not found, appends the new edge.
 func upsertEdgeBySource(edges []*basetypes.Edge, e *basetypes.Edge) []*basetypes.Edge {
 	for i, cur := range edges {
 		if cur != nil && cur.From == e.From && cur.Kind == e.Kind {
@@ -35,8 +37,8 @@ func upsertEdgeBySource(edges []*basetypes.Edge, e *basetypes.Edge) []*basetypes
 	return append(edges, e)
 }
 
-// removeEdgeFromSlice 从边切片中删除匹配项。
-// fromOrTo 为 true 表示匹配 To，否则匹配 From。
+// removeEdgeFromSlice deletes a matching edge from the slice.
+// fromOrTo: true matches on To, false matches on From.
 func removeEdgeFromSlice(edges []*basetypes.Edge, id string, kind basetypes.EdgeKind, fromOrTo bool) (bool, []*basetypes.Edge) {
 	for i, e := range edges {
 		if e == nil || e.Kind != kind {
@@ -53,7 +55,7 @@ func removeEdgeFromSlice(edges []*basetypes.Edge, id string, kind basetypes.Edge
 	return false, edges
 }
 
-// removeEdgeFromSliceBySourceKind 从入边切片中删除指定来源和类型的边。
+// removeEdgeFromSliceBySourceKind removes edges with the given source and kind from the incoming edge slice.
 func removeEdgeFromSliceBySourceKind(edges []*basetypes.Edge, from string, kind basetypes.EdgeKind) []*basetypes.Edge {
 	out := edges[:0]
 	for _, e := range edges {
@@ -64,7 +66,7 @@ func removeEdgeFromSliceBySourceKind(edges []*basetypes.Edge, from string, kind 
 	return out
 }
 
-// copyEdges 返回边切片的浅拷贝，避免外部修改内部状态。
+// copyEdges returns a shallow copy of the edge slice to prevent external code from mutating internal state.
 func copyEdges(edges []*basetypes.Edge) []*basetypes.Edge {
 	if len(edges) == 0 {
 		return nil
@@ -74,7 +76,7 @@ func copyEdges(edges []*basetypes.Edge) []*basetypes.Edge {
 	return out
 }
 
-// copyNodes 返回节点切片的浅拷贝。
+// copyNodes returns a shallow copy of the node slice.
 func copyNodes(nodes []*basetypes.Node) []*basetypes.Node {
 	if len(nodes) == 0 {
 		return nil

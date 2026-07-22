@@ -7,7 +7,7 @@ import (
 	sitter "github.com/winezer0/parser/tsitter"
 )
 
-// grpcServiceFromClientCtor 将 New<Service>Client 映射到 <Service>
+// grpcServiceFromClientCtor maps New<Service>Client to <Service>
 func grpcServiceFromClientCtor(name string) (string, bool) {
 	const pfx, sfx = "New", "Client"
 	if len(name) <= len(pfx)+len(sfx) {
@@ -19,7 +19,7 @@ func grpcServiceFromClientCtor(name string) (string, bool) {
 	return name[len(pfx) : len(name)-len(sfx)], true
 }
 
-// grpcServiceFromRegister 将 Register<Service>Server 映射到 <Service>
+// grpcServiceFromRegister maps Register<Service>Server to <Service>
 func grpcServiceFromRegister(name string) (string, bool) {
 	const pfx, sfx = "Register", "Server"
 	if len(name) <= len(pfx)+len(sfx) {
@@ -31,7 +31,7 @@ func grpcServiceFromRegister(name string) (string, bool) {
 	return name[len(pfx) : len(name)-len(sfx)], true
 }
 
-// goGRPCServiceFromConstructor 从构造函数调用中提取 gRPC 服务名
+// goGRPCServiceFromConstructor extracts the gRPC service name from the constructor call
 func goGRPCServiceFromConstructor(node *sitter.Node, src []byte) (string, bool) {
 	if node == nil || node.Type() != "call_expression" {
 		return "", false
@@ -52,7 +52,7 @@ func goGRPCServiceFromConstructor(node *sitter.Node, src []byte) (string, bool) 
 	return grpcServiceFromClientCtor(name)
 }
 
-// grpcServiceFromInlineChain 匹配内联链式接收器文本
+// grpcServiceFromInlineChain matches inline chain receiver text
 func grpcServiceFromInlineChain(receiver string) (string, bool) {
 	open := strings.IndexByte(receiver, '(')
 	if open < 0 || !strings.HasSuffix(receiver, ")") {
@@ -77,7 +77,7 @@ func grpcServiceFromInlineChain(receiver string) (string, bool) {
 	return grpcServiceFromClientCtor(head)
 }
 
-// grpcRegisterArgNode 识别 gRPC 服务器注册调用
+// grpcRegisterArgNode identifies gRPC server registration calls
 func grpcRegisterArgNode(callNode *sitter.Node, funcName string) (service string, argNode *sitter.Node, ok bool) {
 	service, ok = grpcServiceFromRegister(funcName)
 	if !ok {
@@ -104,7 +104,7 @@ func grpcRegisterArgNode(callNode *sitter.Node, funcName string) (service string
 	return "", nil, false
 }
 
-// goGRPCImplType 从 gRPC 服务器注册的第二个参数中提取类型名
+// goGRPCImplType extracts the type name from the second parameter registered with the gRPC server
 func goGRPCImplType(node *sitter.Node, src []byte, tenv typeEnv) string {
 	if node == nil {
 		return ""
@@ -118,7 +118,7 @@ func goGRPCImplType(node *sitter.Node, src []byte, tenv typeEnv) string {
 	return ""
 }
 
-// applyGoGRPCRegisterMeta 解析 gRPC 服务器注册调用的实现类型
+// applyGoGRPCRegisterMeta resolves the implementation type of the gRPC server registration call
 func (h *GoHandler) applyGoGRPCRegisterMeta(edge *basetypes.Edge, c goDeferredCall, src []byte, tenv typeEnv) {
 	if edge == nil || c.grpcRegService == "" || c.grpcRegArgNode == nil {
 		return

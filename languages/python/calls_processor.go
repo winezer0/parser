@@ -4,8 +4,8 @@ import (
 	"github.com/winezer0/parser/basetypes"
 )
 
-// ProcessCalls 发射调用边（CallProcessor 接口实现）
-// 从 PyHandlerContext 读取延迟调用列表并解析为 EdgeCalls 边
+// ProcessCalls emits call edges as the CallProcessor implementation.
+// It reads the deferred call list from PyHandlerContext and resolves it into EdgeCalls edges.
 func (h *PyHandler) ProcessCalls(src []byte, em *basetypes.NodeEmitter, ctx *basetypes.HandlerCtx) {
 	hc, ok := basetypes.GetTyped[pyHandlerContext](ctx, pyCtxKey)
 	if !ok {

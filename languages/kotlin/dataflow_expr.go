@@ -5,7 +5,7 @@ import (
 	sitter "github.com/winezer0/parser/tsitter"
 )
 
-// exprSources 返回表达式的来源节点 ID 列表
+// exprSources returns a list of source node IDs for expressions
 func (w *ktFlowWalker) exprSources(node *sitter.Node) []string {
 	if node == nil {
 		return nil
@@ -54,7 +54,7 @@ func (w *ktFlowWalker) exprSources(node *sitter.Node) []string {
 	return dedupeStrings(sources)
 }
 
-// kotlinWhenSources 处理 when_expression 的分支来源
+// kotlinWhenSources handles the branch sources of when_expression
 func (w *ktFlowWalker) kotlinWhenSources(node *sitter.Node) []string {
 	if node == nil {
 		return nil
@@ -71,7 +71,7 @@ func (w *ktFlowWalker) kotlinWhenSources(node *sitter.Node) []string {
 	return dedupeStrings(sources)
 }
 
-// resolveKotlinFieldAccess 解析字段访问表达式的字段信息和 receiver 类型
+// resolveKotlinFieldAccess resolves the field information and receiver type of the field access expression
 func (w *ktFlowWalker) resolveKotlinFieldAccess(node *sitter.Node) (ktFieldInfo, string) {
 	if node == nil || node.Type() != "navigation_expression" {
 		return ktFieldInfo{}, ""
@@ -92,7 +92,7 @@ func (w *ktFlowWalker) resolveKotlinFieldAccess(node *sitter.Node) (ktFieldInfo,
 	return ktFieldInfo{}, ""
 }
 
-// resolveKotlinExprType 解析表达式节点的类型
+// resolveKotlinExprType resolves the type of expression node
 func (w *ktFlowWalker) resolveKotlinExprType(node *sitter.Node) string {
 	if node == nil {
 		return ""
@@ -132,7 +132,7 @@ func (w *ktFlowWalker) resolveKotlinExprType(node *sitter.Node) string {
 	}
 }
 
-// ensureKotlinParamNode 确保参数节点已存在，若不存在则创建
+// ensureKotlinParamNode ensures that the parameter node exists, if it does not exist, create it
 func (w *ktFlowWalker) ensureKotlinParamNode(paramID, name string, line, col int) {
 	for _, node := range w.em.Result.Nodes {
 		if node.ID == paramID {
@@ -155,7 +155,7 @@ func (w *ktFlowWalker) ensureKotlinParamNode(paramID, name string, line, col int
 	w.em.Result.AddEdge(w.em.PrepareEdge(basetypes.MakeEdge(paramID, toNode, basetypes.EdgeMemberOf, w.filePath, line)))
 }
 
-// ensureKotlinLocalNode 确保本地变量节点存在，若不存在则创建
+// ensureKotlinLocalNode ensures that the local variable node exists, if it does not exist, create it
 func (w *ktFlowWalker) ensureKotlinLocalNode(name string, line, col int) string {
 	id := basetypes.ToNodeIDWithContext(basetypes.ToNode{NodeKind: basetypes.KindLocal, Name: name, StartLine: line, FilePath: w.filePath, IsResolved: false}, w.em.Context)
 	if _, ok := w.emittedLocals[id]; ok {
@@ -179,7 +179,7 @@ func (w *ktFlowWalker) ensureKotlinLocalNode(name string, line, col int) string 
 	return id
 }
 
-// emitKotlinValueFlow 发射数据流边
+// emitKotlinValueFlow emit data flow edge
 func (w *ktFlowWalker) emitKotlinValueFlow(fromID, toID string, line int) {
 	if fromID == "" || toID == "" {
 		return
@@ -188,7 +188,7 @@ func (w *ktFlowWalker) emitKotlinValueFlow(fromID, toID string, line int) {
 	w.em.Result.AddEdge(w.em.PrepareEdge(basetypes.MakeEdge(fromID, toNode, basetypes.EdgeValueFlow, w.filePath, line)))
 }
 
-// emitKotlinReturnsToExpr 若表达式包含调用则发射 EdgeReturnsTo
+// emitKotlinReturnsToExpr Emits if the expression contains a call to EdgeReturnsTo
 func (w *ktFlowWalker) emitKotlinReturnsToExpr(node *sitter.Node, localID string, line int) {
 	call := ktUnderlyingCallExpression(node)
 	if call == nil {
@@ -197,7 +197,7 @@ func (w *ktFlowWalker) emitKotlinReturnsToExpr(node *sitter.Node, localID string
 	w.emitKotlinReturnsTo(call, localID, line)
 }
 
-// emitKotlinReturnsTo 发射 EdgeReturnsTo 边
+// emitKotlinReturnsTo emits EdgeReturnsTo edge
 func (w *ktFlowWalker) emitKotlinReturnsTo(call *sitter.Node, localID string, line int) {
 	if call == nil {
 		return
@@ -234,7 +234,7 @@ func (w *ktFlowWalker) isCurrentFileKotlinType(name string) bool {
 	return false
 }
 
-// ktUnderlyingCallExpression 递归获取底层的 call_expression 节点
+// ktUnderlyingCallExpression recursively obtains the underlying call_expression node
 func ktUnderlyingCallExpression(node *sitter.Node) *sitter.Node {
 	if node == nil {
 		return nil
@@ -256,7 +256,7 @@ func ktUnderlyingCallExpression(node *sitter.Node) *sitter.Node {
 	return nil
 }
 
-// kotlinCallTarget 从 call_expression 提取调用目标
+// kotlinCallTarget extracts the call target from call_expression
 func (w *ktFlowWalker) kotlinCallTarget(node *sitter.Node) basetypes.ToNode {
 	if node == nil || node.Type() != "call_expression" {
 		return basetypes.ToNode{}
@@ -286,7 +286,7 @@ func (w *ktFlowWalker) kotlinCallTarget(node *sitter.Node) basetypes.ToNode {
 	return basetypes.ToNode{ID: "[" + name + "]", Name: name, IsResolved: true}
 }
 
-// kotlinNavigationReceiver 获取 navigation_expression 的接收者节点
+// kotlinNavigationReceiver gets the receiver node of navigation_expression
 func kotlinNavigationReceiver(node *sitter.Node) *sitter.Node {
 	if node == nil || node.Type() != "navigation_expression" {
 		return nil
@@ -294,7 +294,7 @@ func kotlinNavigationReceiver(node *sitter.Node) *sitter.Node {
 	return node.NamedChild(0)
 }
 
-// kotlinNavigationFieldName 获取 navigation_expression 的字段名称
+// kotlinNavigationFieldName gets the field name of navigation_expression
 func kotlinNavigationFieldName(node *sitter.Node, src []byte) string {
 	if node == nil || node.Type() != "navigation_expression" {
 		return ""
@@ -314,8 +314,8 @@ func kotlinNavigationFieldName(node *sitter.Node, src []byte) string {
 	return ""
 }
 
-// kotlinFindValueArguments 从 call_expression 查找 value_arguments 节点
-// 优先通过 call_suffix 查找，兜底直接查找 value_arguments 子节点
+// kotlinFindValueArguments finds the value_arguments node from call_expression
+// First search through call_suffix, and directly search for value_arguments sub-nodes.
 func kotlinFindValueArguments(node *sitter.Node) *sitter.Node {
 	if node == nil || node.Type() != "call_expression" {
 		return nil
@@ -324,11 +324,11 @@ func kotlinFindValueArguments(node *sitter.Node) *sitter.Node {
 	if callSuffix != nil {
 		return kotlinFindChild(callSuffix, "value_arguments")
 	}
-	// 兜底：部分语法结构中 value_arguments 可能是 call_expression 的直接子节点
+	// Bottom line: value_arguments in some syntax structures may be direct child nodes of call_expression
 	return kotlinFindChild(node, "value_arguments")
 }
 
-// dedupeStrings 字符串去重
+// dedupeStrings string deduplication
 func dedupeStrings(values []string) []string {
 	if len(values) < 2 {
 		return values

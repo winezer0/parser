@@ -8,7 +8,7 @@ import (
 	sitter "github.com/winezer0/parser/tsitter"
 )
 
-// goFlagMethods 标志检查方法名映射
+// goFlagMethods flag check method name mapping
 var goFlagMethods = map[string]string{
 	"BoolVariation": "launchdarkly", "StringVariation": "launchdarkly",
 	"IntVariation": "launchdarkly", "FloatVariation": "launchdarkly",
@@ -17,13 +17,13 @@ var goFlagMethods = map[string]string{
 	"IsEnabled": "unleash",
 }
 
-// goFlagOpByMethod 返回操作类型
+// goFlagOpByMethod returns the operation type
 func goFlagOpByMethod(method string) string {
 	_ = method
 	return "read"
 }
 
-// goFlagEvent 延迟记录的标志检查事件
+// goFlagEvent Delayed logged flag check event
 type goFlagEvent struct {
 	provider string
 	method   string
@@ -31,7 +31,7 @@ type goFlagEvent struct {
 	line     int
 }
 
-// detectGoFlagCheck 检测功能标志调用
+// detectGoFlagCheck detects function flag calls
 func detectGoFlagCheck(callExpr *sitter.Node, method string, src []byte) (provider, name string, ok bool) {
 	if callExpr == nil {
 		return "", "", false
@@ -61,7 +61,7 @@ func detectGoFlagCheck(callExpr *sitter.Node, method string, src []byte) (provid
 	return "", "", false
 }
 
-// emitGoFlagChecks 发射功能标志节点和边
+// emitGoFlagChecks emit function flags nodes and edges
 func (h *GoHandler) emitGoFlagChecks(events []goFlagEvent, callerLookup func(line int) string, em *basetypes.NodeEmitter) {
 	if len(events) == 0 {
 		return
@@ -91,7 +91,7 @@ func (h *GoHandler) emitGoFlagChecks(events []goFlagEvent, callerLookup func(lin
 	}
 }
 
-// goFlagNodeID 返回标志节点的规范 ID
+// goFlagNodeID returns the canonical ID of the flag node
 func goFlagNodeID(provider, name string, pc *basetypes.ParserContext) string {
 	if provider == "" {
 		provider = "internal"
@@ -102,8 +102,8 @@ func goFlagNodeID(provider, name string, pc *basetypes.ParserContext) string {
 	)
 }
 
-// ProcessFlags 功能标志检测
-// 实现 FlagProcessor 接口
+// ProcessFlags feature flag detection
+// Implement FlagProcessor interface
 func (h *GoHandler) ProcessFlags(src []byte, em *basetypes.NodeEmitter, ctx *basetypes.HandlerCtx) {
 	state, _ := basetypes.GetTyped[goQueryState](ctx, goStateKey)
 	funcRanges := langutils.BuildFuncRanges(em.Result)

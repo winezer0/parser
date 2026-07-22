@@ -8,7 +8,7 @@ import (
 	sitter "github.com/winezer0/parser/tsitter"
 )
 
-// phpSymfonyRoute 保存 Symfony Route 属性解析结果
+// phpSymfonyRoute stores parsed Symfony Route attribute results.
 type phpSymfonyRoute struct {
 	path    string
 	name    string
@@ -17,7 +17,7 @@ type phpSymfonyRoute struct {
 	line    int
 }
 
-// phpDoctrineEntity 保存 Doctrine Entity 属性解析结果
+// phpDoctrineEntity stores parsed Doctrine Entity attribute results.
 type phpDoctrineEntity struct {
 	className string
 	tableName string
@@ -38,7 +38,7 @@ func (h *PhpHandler) emitSymfonyRoutes(src []byte, filePath string, em *basetype
 	})
 }
 
-// phpSymfonyRouteFromNode 从函数/方法节点提取 Symfony Route 信息
+// phpSymfonyRouteFromNode extracts Symfony Route information from a function or method node.
 func phpSymfonyRouteFromNode(n *sitter.Node, src []byte) (phpSymfonyRoute, bool) {
 	if n == nil || (n.Type() != "method_declaration" && n.Type() != "function_definition") {
 		return phpSymfonyRoute{}, false
@@ -57,7 +57,7 @@ func phpSymfonyRouteFromNode(n *sitter.Node, src []byte) (phpSymfonyRoute, bool)
 	}, true
 }
 
-// phpSymfonyRouteAttrs 提取 Route 属性中的路径、名称和方法
+// phpSymfonyRouteAttrs extracts the path, name, and methods from a Route attribute.
 func phpSymfonyRouteAttrs(attrs []phpAttribute) (string, string, string) {
 	var routePath string
 	var routeName string
@@ -77,13 +77,13 @@ func phpSymfonyRouteAttrs(attrs []phpAttribute) (string, string, string) {
 	return routePath, routeName, routeMethods
 }
 
-// isSymfonyRouteAttribute 判断属性是否为 Symfony Route
+// isSymfonyRouteAttribute checks whether an attribute is a Symfony Route.
 func isSymfonyRouteAttribute(name string) bool {
 	rawName := phpTrimLeadingSlash(name)
 	return rawName == "Route" || rawName == "Symfony\\Component\\Routing\\Annotation\\Route"
 }
 
-// phpSymfonyRoutePath 提取 Route 路径
+// phpSymfonyRoutePath extracts the Route path.
 func phpSymfonyRoutePath(attr phpAttribute) string {
 	if p, ok := attr.args["path"]; ok && p != "" {
 		return p
@@ -94,7 +94,7 @@ func phpSymfonyRoutePath(attr phpAttribute) string {
 	return phpExtractFirstAttributeValue(attr.raw)
 }
 
-// phpSymfonyRouteMethods 规范化 Route HTTP 方法
+// phpSymfonyRouteMethods normalizes Route HTTP methods.
 func phpSymfonyRouteMethods(methods string) string {
 	if methods == "" {
 		return "ANY"
@@ -102,7 +102,7 @@ func phpSymfonyRouteMethods(methods string) string {
 	return methods
 }
 
-// emitSymfonyRoute 发射 Symfony Route 事件节点和 handler 调用边
+// emitSymfonyRoute emits Symfony Route event nodes and handler call edges.
 func (h *PhpHandler) emitSymfonyRoute(route phpSymfonyRoute, filePath string, funcRanges []langutils.FuncRange, em *basetypes.NodeEmitter) {
 	callerID := langutils.FindEnclosingFunc(funcRanges, route.line)
 	if callerID == "" {
@@ -118,7 +118,7 @@ func (h *PhpHandler) emitSymfonyRoute(route phpSymfonyRoute, filePath string, fu
 	}
 }
 
-// buildSymfonyRouteNode 构造 Symfony Route 事件节点
+// buildSymfonyRouteNode builds a Symfony Route event node.
 func (h *PhpHandler) buildSymfonyRouteNode(route phpSymfonyRoute, filePath string, em *basetypes.NodeEmitter) *basetypes.Node {
 	canonical, paramNames := basetypes.NormalizeRoutePath(route.path)
 	contractID := basetypes.BuildContractID("http", route.methods, canonical)
@@ -144,7 +144,7 @@ func (h *PhpHandler) buildSymfonyRouteNode(route phpSymfonyRoute, filePath strin
 	return em.PrepareNode(node)
 }
 
-// phpSymfonyRouteCallEdge 构造 Symfony Route handler 调用边
+// phpSymfonyRouteCallEdge builds a Symfony Route handler call edge.
 func phpSymfonyRouteCallEdge(callerID string, route phpSymfonyRoute, filePath string) *basetypes.Edge {
 	toNode := basetypes.ToNode{Name: route.handler, Language: basetypes.LanguagePHP, NodeKind: basetypes.KindMethod, IsResolved: false}
 	meta := map[string]any{
@@ -170,7 +170,7 @@ func (h *PhpHandler) emitSymfonyDoctrineEntities(root *sitter.Node, src []byte, 
 	})
 }
 
-// phpDoctrineEntityFromNode 从类声明中提取 Doctrine Entity 信息
+// phpDoctrineEntityFromNode extracts Doctrine Entity information from a class declaration.
 func phpDoctrineEntityFromNode(n *sitter.Node, src []byte) (phpDoctrineEntity, bool) {
 	if n == nil || n.Type() != "class_declaration" {
 		return phpDoctrineEntity{}, false
@@ -194,7 +194,7 @@ func phpDoctrineEntityFromNode(n *sitter.Node, src []byte) (phpDoctrineEntity, b
 	}, true
 }
 
-// phpDoctrineEntityAttrs 提取 Entity/Table 属性基础信息
+// phpDoctrineEntityAttrs extracts basic information from Entity/Table attributes.
 func phpDoctrineEntityAttrs(attrs []phpAttribute) (bool, string) {
 	var isEntity bool
 	var tableName string
@@ -212,7 +212,7 @@ func phpDoctrineEntityAttrs(attrs []phpAttribute) (bool, string) {
 	return isEntity, tableName
 }
 
-// phpDoctrineTableName 计算 Doctrine 表名，优先使用属性显式值
+// phpDoctrineTableName computes the Doctrine table name, preferring an explicit attribute value.
 func phpDoctrineTableName(attrs []phpAttribute, tableName, className string) string {
 	if tableName == "" {
 		tableName = phpDefaultTableName(className)
@@ -231,7 +231,7 @@ func phpDoctrineTableName(attrs []phpAttribute, tableName, className string) str
 	return tableName
 }
 
-// emitDoctrineEntity 发射 Doctrine 表节点和模型映射边
+// emitDoctrineEntity emits Doctrine table nodes and model mapping edges.
 func (h *PhpHandler) emitDoctrineEntity(entity phpDoctrineEntity, filePath string, em *basetypes.NodeEmitter) {
 	tableID := basetypes.ToNodeIDWithContext(basetypes.ToNode{NodeKind: basetypes.KindTable, Name: entity.tableName, PkgName: "orm", IsResolved: true}, em.Context)
 	if !phpResultHasNode(em.Result, tableID) {
@@ -240,7 +240,7 @@ func (h *PhpHandler) emitDoctrineEntity(entity phpDoctrineEntity, filePath strin
 	em.Result.AddEdge(em.PrepareEdge(phpDoctrineModelsEdge(entity, tableID, filePath, em)))
 }
 
-// phpDoctrineTableNode 构造 Doctrine 表节点
+// phpDoctrineTableNode builds a Doctrine table node.
 func phpDoctrineTableNode(tableID string, entity phpDoctrineEntity, filePath string) *basetypes.Node {
 	return &basetypes.Node{
 		ID:        tableID,
@@ -258,7 +258,7 @@ func phpDoctrineTableNode(tableID string, entity phpDoctrineEntity, filePath str
 	}
 }
 
-// phpDoctrineModelsEdge 构造 Doctrine 类到表的映射边
+// phpDoctrineModelsEdge builds the mapping edge from a Doctrine class to its table.
 func phpDoctrineModelsEdge(entity phpDoctrineEntity, tableID string, filePath string, em *basetypes.NodeEmitter) *basetypes.Edge {
 	classID := basetypes.ToNodeIDWithContext(basetypes.ToNode{
 		FilePath:   filePath,
@@ -287,7 +287,7 @@ func phpDoctrineModelsEdge(entity phpDoctrineEntity, tableID string, filePath st
 	}
 }
 
-// phpNodeName 返回节点 name 字段文本
+// phpNodeName returns the text of the node's name field.
 func phpNodeName(n *sitter.Node, src []byte) string {
 	nameNode := n.ChildByFieldName("name")
 	if nameNode == nil {
@@ -296,17 +296,17 @@ func phpNodeName(n *sitter.Node, src []byte) string {
 	return nameNode.Content(src)
 }
 
-// phpTrimLeadingSlash 去掉 PHP 全限定名称前导反斜杠
+// phpTrimLeadingSlash removes the leading backslash from a fully qualified PHP name.
 func phpTrimLeadingSlash(name string) string {
 	return strings.TrimPrefix(name, "\\")
 }
 
-// isDoctrineTableAttribute 判断属性是否为 Doctrine Table
+// isDoctrineTableAttribute checks whether an attribute is a Doctrine Table.
 func isDoctrineTableAttribute(name string) bool {
 	return name == "Table" || name == "Doctrine\\ORM\\Mapping\\Table" || name == "ORM\\Table"
 }
 
-// phpDefinesEdge 构造文件 defines 边
+// phpDefinesEdge builds a file defines edge.
 func phpDefinesEdge(fromID, toID, filePath string, line int) *basetypes.Edge {
 	return &basetypes.Edge{
 		From:       fromID,
@@ -318,7 +318,7 @@ func phpDefinesEdge(fromID, toID, filePath string, line int) *basetypes.Edge {
 	}
 }
 
-// phpResultHasNode 判断结果集中是否已存在节点
+// phpResultHasNode checks whether a node already exists in the result set.
 func phpResultHasNode(result *basetypes.ExtractionResult, id string) bool {
 	for _, existing := range result.Nodes {
 		if existing.ID == id {

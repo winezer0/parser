@@ -1,10 +1,13 @@
-// Package forest 长尾编程语言通用解析适配器
-// 基于 go-sitter-forest 生态（支持510+种语言）封装成 Gortex 标准解析器
-// 解析粒度：仅提取代码签名（函数/方法/类型/接口/变量/常量），生成文件到符号的定义关联边
-// 若语法库自带 tags.scm 规则，会额外尽力解析函数调用、导入引用关系
+// Package forest is a generic parsing adapter for long-tail programming languages.
+// Built on the go-sitter-forest ecosystem (510+ languages), it wraps into the Gortex standard parser.
+// Extraction granularity: only extracts code signatures (functions/methods/types/interfaces/variables/
+// constants) and generates file-to-symbol definition edges.
+// If the grammar ships a tags.scm rule, it additionally resolves function-call and import-reference
+// relationships best-effort.
 //
-// 主流语言（Go、TS、Python、Rust 等）使用专属定制解析器，可生成数据流、ORM、契约等深度关联；
-// 本包专门处理其余所有小众、长尾编程语言。
+// Mainstream languages (Go, TS, Python, Rust, etc.) use dedicated custom parsers that can produce
+// deep associations such as data-flow, ORM, and contracts. This package handles all remaining niche
+// and long-tail programming languages.
 package forest
 
 import (
@@ -17,20 +20,21 @@ import (
 	sitter "github.com/winezer0/parser/tsitter"
 )
 
-// GetLanguageFn 获取原生 C 语言 TSLanguage 指针的函数类型
-// 所有基于 forest 的语言模块，都会向外暴露同名方法：forestpkg.GetLanguage
+// GetLanguageFn is the function type that obtains a raw C TSLanguage pointer.
+// Every forest-based language module exposes a same-named method: forestpkg.GetLanguage.
 type GetLanguageFn func() unsafe.Pointer
 
-// GetQueryFn 读取语法库内置 .scm 查询脚本的函数类型
-// 说明：
-//  1. forest 语法库通常附带 tags / highlights / locals / folds 等 scm 规则文件
-//  2. 当前仅加载并使用 tags.scm（符号提取规则）
-//  3. opts：forest 内部偏好标识（Nvim优先/原生优先等），可传空
-//  4. 语法库无查询脚本时，该函数可传 nil
+// GetQueryFn is the function type that reads a grammar's built-in .scm query script.
+// Notes:
+//  1. Forest grammar packages typically ship scm rule files such as tags, highlights, locals, and folds.
+//  2. Currently only tags.scm (symbol extraction rules) is loaded and used.
+//  3. opts: forest-internal preference flags (Nvim-first / native-first, etc.); may be left empty.
+//  4. When a grammar has no query script, this function can be nil.
 type GetQueryFn func(kind string, opts ...byte) []byte
 
-// Extractor 基于 forest 生态的通用解析提取器（单个语言对应一个实例）
-// 使用方式：通过 New() 构造实例，再注册到全局解析器注册表，和内置解析器用法完全一致
+// Extractor is a generic parser based on the forest ecosystem (one instance per language).
+// Usage: construct via New(), then register in the global parser registry — identical usage
+// to the built-in parsers.
 type Extractor struct {
 	language   string
 	extensions []string
@@ -44,9 +48,10 @@ type Extractor struct {
 	tagsQ   *prequery.PreparedQuery // nil when grammar ships no tags.scm
 }
 
-// New 创建一个基于 forest 的通用解析器实例
-// 参数说明：
-// getQuery 可传 nil：代表该语法库无 scm 查询脚本，解析会降级为通用遍历器
+// New creates a forest-based generic parser instance.
+// Parameter notes:
+// getQuery may be nil, meaning the grammar has no scm query script and parsing falls back
+// to the generic tree walker.
 func New(language string, extensions []string, getLang GetLanguageFn, getQuery GetQueryFn) *Extractor {
 	return &Extractor{
 		language:   language,
@@ -56,18 +61,19 @@ func New(language string, extensions []string, getLang GetLanguageFn, getQuery G
 	}
 }
 
-// Language 实现解析器接口：返回当前解析器对应的语言名
+// Language implements the parser interface: returns the language name for this extractor.
 func (e *Extractor) Language() string { return e.language }
 
-// Extensions 实现解析器接口：返回当前解析器绑定的文件后缀
+// Extensions implements the parser interface: returns the file extensions bound to this extractor.
 func (e *Extractor) Extensions() []string { return e.extensions }
 
-// init 懒加载初始化：仅执行一次
-// 1. 加载底层语言指针
-// 2. 预编译 tags.scm 查询脚本
-// 容错规则：
-// 初始化失败会永久缓存错误，后续所有解析请求直接返回错误，
-// 避免每次解析都重复执行 CGO 初始化（损坏语法库会严重拖慢索引速度）
+// init performs lazy one-time initialization:
+// 1. Loads the underlying language pointer.
+// 2. Pre-compiles the tags.scm query script.
+// Fault-tolerance rule:
+// Initialization failure caches the error permanently; all subsequent parse requests return
+// the cached error immediately, avoiding repeated CGO initialization on every parse
+// (a damaged grammar would severely slow down indexing).
 func (e *Extractor) init() error {
 	e.once.Do(func() {
 		ptr := e.getLang()
@@ -91,14 +97,14 @@ func (e *Extractor) init() error {
 	return e.initErr
 }
 
-// Extract 使用 parser 上下文解析文件源码并生成图节点、关联边。
+// Parse the file source using parser context and generate graph nodes and associated edges.
 //
-// 入参说明：
-//   - filePath 是待解析文件路径。
-//   - src 是文件源码。
-//   - pc 是只读 parser 上下文，可为 nil。
+// Parameters:
+//   - filePath is the path to the file to parse.
+//   - src is the file source code.
+//   - pc is the read-only parser context, may be nil.
 //
-// 返回值说明：返回单文件提取结果或解析错误。
+// Returns: the single-file extraction result, or a parse error.
 func (e *Extractor) Extract(filePath string, src []byte, pc *basetypes.ParserContext) (*basetypes.ExtractionResult, error) {
 	if err := e.init(); err != nil {
 		return nil, err
@@ -135,8 +141,9 @@ func (e *Extractor) Extract(filePath string, src []byte, pc *basetypes.ParserCon
 	return result, nil
 }
 
-// extractImports 补充扫描 AST 中的导入声明，生成 EdgeImports + EdgeContains
-// 独立于 extractByTags/extractByWalker，确保无论哪种路径都能捕获导入关系
+// extractImports performs a supplementary scan of import declarations in the AST to generate
+// EdgeImports and EdgeContains. Independent of extractByTags/extractByWalker, ensuring that
+// import relationships are captured regardless of which path is taken.
 func (e *Extractor) extractImports(
 	root *sitter.Node, src []byte, em *basetypes.NodeEmitter,
 ) {
@@ -158,5 +165,5 @@ func (e *Extractor) extractImports(
 	walk(root)
 }
 
-// 编译期校验：确保 Extractor 完整实现 parser.Extractor 接口
+// Compile-time check: ensures Extractor fully implements the basetypes.Extractor interface.
 var _ basetypes.Extractor = (*Extractor)(nil)

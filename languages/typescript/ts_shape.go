@@ -6,10 +6,10 @@ import (
 	"github.com/winezer0/parser/basetypes"
 )
 
-// buildTSShapes 后处理：遍历已发射的 KindField 节点，按类型聚合为 Shape
-// 并将 Shape 写入对应类型/接口节点的 Meta[basetypes.MetaShape]
+// buildTSShapes post-processing: iterate emitted KindField nodes, aggregate by type into Shape
+// and write the Shape into the corresponding type/interface node Meta[basetypes.MetaShape]
 func (h *TSHandler) buildTSShapes(em *basetypes.NodeEmitter) {
-	// 按 receiver（类型/接口名）聚合字段
+	// aggregate fields by receiver (type/interface name)
 	type fieldInfo struct {
 		name     string
 		typ      string
@@ -29,11 +29,11 @@ func (h *TSHandler) buildTSShapes(em *basetypes.NodeEmitter) {
 		isInterface, _ := n.Meta[basetypes.MetaIsInterface].(bool)
 		_ = isInterface
 
-		// 判断 required：TS 字段名以 ? 结尾表示可选
+		// determine required: TS field names ending with ? indicate optional
 		required := !strings.HasSuffix(n.Name, "?")
 		name := strings.TrimSuffix(n.Name, "?")
 
-		// 判断 repeated：Array<X> 或 X[]
+		// determine repeated: Array<X> or X[]
 		repeated := false
 		if strings.HasPrefix(fieldType, "Array<") || strings.HasSuffix(fieldType, "[]") {
 			repeated = true
@@ -52,7 +52,7 @@ func (h *TSHandler) buildTSShapes(em *basetypes.NodeEmitter) {
 		})
 	}
 
-	// 为每个有字段的类型构建 Shape 并写入类型节点 Meta
+	// build Shape for each type with fields and write to the type node Meta
 	for typeName, fields := range byType {
 		shape := &basetypes.Shape{
 			Kind:   detectTSShapeKind(em, typeName),
@@ -65,7 +65,7 @@ func (h *TSHandler) buildTSShapes(em *basetypes.NodeEmitter) {
 				Required: f.required,
 			})
 		}
-		// 找到类型节点并写入
+		// find the type node and write
 		for _, n := range em.Result.Nodes {
 			if (n.Kind == basetypes.KindType || n.Kind == basetypes.KindInterface) &&
 				n.Name == typeName && n.FilePath == em.FilePath {
@@ -79,7 +79,7 @@ func (h *TSHandler) buildTSShapes(em *basetypes.NodeEmitter) {
 	}
 }
 
-// detectTSShapeKind 从已发射的节点推断 Shape 类型
+// detectTSShapeKind infers the Shape type from emitted nodes
 func detectTSShapeKind(em *basetypes.NodeEmitter, typeName string) string {
 	for _, n := range em.Result.Nodes {
 		if n.Name != typeName || n.FilePath != em.FilePath {

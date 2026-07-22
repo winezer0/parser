@@ -127,7 +127,7 @@ func (h *PyHandler) emitFunctionNode(
 	return id
 }
 
-// emitClass 鍙戝皠绫诲畾涔夎妭鐐癸紝杩斿洖绫昏妭鐐?ID锛涢噸澶嶆垨鏃犳晥鏃惰繑鍥炵┖瀛楃涓层€?
+// emitClass emits a class definition node and returns the class node ID; it returns an empty string for duplicates or invalid input.
 func (h *PyHandler) emitClass(
 	classNode *sitter.Node, src []byte,
 	em *basetypes.NodeEmitter,
@@ -167,9 +167,9 @@ func (h *PyHandler) emitClass(
 	h.emitPyAnnotationEdges(classNode, id, startLine, src, em, annotationSeen)
 	h.emitPyGenericParamNodes(id, classNode, src, em, startLine)
 
-	// 閺嬪嫬缂撶猾璇茬摟濞?Shape 楠炶泛鍟撻崗銉ц閸ㄥ濡悙?Meta
+	// Attach extracted Shape metadata to the emitted type node.
 	if shape := buildPyShape(classNode, src); shape != nil {
-		// ???????? NodeEmitter ????????????????? shape ???
+		// The last emitted node is the current type node; attach shape metadata there.
 		typeNode := em.Result.Nodes[len(em.Result.Nodes)-1]
 		if typeNode.Meta == nil {
 			typeNode.Meta = map[string]any{}
@@ -262,8 +262,8 @@ func pyClassName(classNode *sitter.Node, src []byte) string {
 	return ""
 }
 
-// countPyMethodArgs 鐠佲剝鏆熼幒鎺楁珟 self/cls 閸氬海娈戦弬瑙勭《閸欏倹鏆熼弫浼村櫤
-// 涓?emitPyParamNodes 浣跨敤鐩稿悓鐨勬帓闄ら€昏緫锛岀‘淇?ArgCount 涓?Param 鑺傜偣涓€鑷淬€?
+// countPyMethodArgs counts method parameters while excluding self and cls.
+// It follows the same filtering logic as emitPyParamNodes so ArgCount stays aligned with emitted Param nodes.
 func countPyMethodArgs(defNode *sitter.Node, src []byte) *int {
 	params := defNode.ChildByFieldName("parameters")
 	if params == nil {

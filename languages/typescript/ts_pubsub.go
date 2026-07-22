@@ -8,17 +8,17 @@ import (
 	"github.com/winezer0/parser/languages/langutils"
 )
 
-// pubsubMethods TS 消息队列方法/函数名
+// pubsubMethods TS message queue method/function names
 var tsPubSubMethods = map[string]bool{
 	"publish": true, "subscribe": true, "emit": true, "on": true,
 	"send": true, "produce": true, "consume": true,
 	"pub": true, "sub": true, "push": true,
 }
 
-// 消息队列库/对象前缀
+// message queue library/object prefixes
 var tsPubSubPrefixes = []string{"redis", "kafka", "nats", "amqp", "rabbit", "mqtt", "pubsub", "eventEmitter", "ee.", "emitter."}
 
-// tsPubSubEvent TS pub/sub 事件
+// tsPubSubEvent TS pub/sub event
 type tsPubSubEvent struct {
 	topic string
 	line  int
@@ -26,7 +26,7 @@ type tsPubSubEvent struct {
 
 var tsTopicStrRe = regexp.MustCompile(`['"\x60]([^'"\x60]+)['"\x60]`)
 
-// ProcessPubSub 消息队列事件检测
+// ProcessPubSub message queue event detection
 func (h *TSHandler) ProcessPubSub(src []byte, em *basetypes.NodeEmitter, ctx *basetypes.HandlerCtx) {
 	funcRanges := langutils.BuildFuncRanges(em.Result)
 	var events []tsPubSubEvent
@@ -43,7 +43,7 @@ func (h *TSHandler) ProcessPubSub(src []byte, em *basetypes.NodeEmitter, ctx *ba
 		if !hasPrefix {
 			continue
 		}
-		// 检查是否调用了 pub/sub 方法
+		// check if a pub/sub method is called
 		for method := range tsPubSubMethods {
 			if strings.Contains(trimmed, "."+method+"(") {
 				if m := tsTopicStrRe.FindStringSubmatch(trimmed); m != nil {

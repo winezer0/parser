@@ -1,4 +1,4 @@
-package rust
+﻿package rust
 
 import (
 	"strings"
@@ -7,7 +7,7 @@ import (
 	sitter "github.com/winezer0/parser/tsitter"
 )
 
-// emitActixEdges 扫描 Rust 源码中的 Actix-web 框架语义
+// emitActixEdges Scans Rust source code for Actix-web framework semantics
 func (h *RustHandler) emitActixEdges(src []byte, em *basetypes.NodeEmitter) {
 	result := em.Result
 	funcRanges := h.buildRustFuncRanges(result)
@@ -86,7 +86,7 @@ func (h *RustHandler) emitActixRouteAttr(node *sitter.Node, src []byte, em *base
 	}
 	edge.Meta = meta
 	result.AddEdge(em.PrepareEdge(edge))
-	// 发射路由事件节点
+	// Emit route event node
 	emitRustRouteEvent(canonical, httpMethod, contractID, callerID, line, "actix", em)
 }
 
@@ -106,7 +106,7 @@ func (h *RustHandler) emitActixServerRun(node *sitter.Node, src []byte, em *base
 	if callerID == "" {
 		return
 	}
-	toNode := basetypes.ToNode{Name: "HttpServer::run", Language: basetypes.LanguageRust, NodeKind: basetypes.KindFunction, IsResolved: false} //TODO 使用了硬编码字符串
+	toNode := basetypes.ToNode{Name: "HttpServer::run", Language: basetypes.LanguageRust, NodeKind: basetypes.KindFunction, IsResolved: false} //TODO uses hardcoded string
 	edge := basetypes.MakeEdge(callerID, toNode, basetypes.EdgeSpawns, filePath, line)
 	edge.Via = basetypes.ViaActixServer
 	result.AddEdge(em.PrepareEdge(edge))

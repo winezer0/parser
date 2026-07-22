@@ -1,33 +1,35 @@
 package basetypes
 
-// ParseTreeHandle 语法解析树句柄的抽象接口
-// 具体实现由 pipeline 包基于 tree-sitter CGO 提供，basetypes 仅定义行为契约。
+// ParseTreeHandle is the abstract handle for a syntax parse tree.
+// Concrete implementations are provided by the pipeline package through tree-sitter CGO,
+// while basetypes only defines the behavioral contract.
 //
-// 设计目的：
-//   - basetypes 作为核心类型包，不应引入 CGO 依赖；
-//   - 索引器等外部模块仅需通过此接口获取解析错误信息、管控句柄生命周期；
-//   - 无需感知底层 tree-sitter 语法树的实现细节。
+// Design intent:
+//   - basetypes is a core types package and should not introduce a CGO dependency.
+//   - external modules such as indexers only need this interface to read parse errors
+//     and manage parse tree lifecycle.
+//   - callers do not need awareness of the underlying tree-sitter tree details.
 type ParseTreeHandle interface {
-	// Source 返回解析树对应的原始源码字节数组
+	// Source returns the raw source bytes associated with the parse tree.
 	Source() []byte
 
-	// Lang 返回当前解析树对应的语言标识（如 go、typescript 等）
+	// Lang returns the language identifier for the current parse tree, such as go or typescript.
 	Lang() string
 
-	// HasParseErrors 判断语法树中是否存在解析错误节点
-	// 若句柄为 nil 则返回 false
+	// HasParseErrors reports whether the syntax tree contains parse error nodes.
+	// It returns false when the handle is nil.
 	HasParseErrors() bool
 
-	// CountParseErrors 统计语法树内所有 ERROR、MISSING 类型错误节点总数
-	// 句柄为 nil 时返回 0
+	// CountParseErrors counts ERROR and MISSING nodes in the syntax tree.
+	// It returns 0 when the handle is nil.
 	CountParseErrors() int
 
-	// Acquire 引用计数加一，每次 Acquire 必须配对 Release
+	// Acquire increments the reference count. Every Acquire must be paired with Release.
 	Acquire()
 
-	// Release 引用计数减一，归零时自动释放底层资源
+	// Release decrements the reference count and frees underlying resources when it reaches zero.
 	Release()
 
-	// Close 是 Release 的别名，适配 io.Closer 接口
+	// Close is an alias for Release for io.Closer compatibility.
 	Close()
 }

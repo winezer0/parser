@@ -8,7 +8,7 @@ import (
 	sitter "github.com/winezer0/parser/tsitter"
 )
 
-// goViperReadMethods 是 viper 读取方法名集合
+// goViperReadMethods is a collection of viper reading method names
 var goViperReadMethods = map[string]struct{}{
 	"Get": {}, "GetBool": {}, "GetDuration": {}, "GetFloat32": {}, "GetFloat64": {},
 	"GetInt": {}, "GetInt32": {}, "GetInt64": {}, "GetIntSlice": {},
@@ -18,7 +18,7 @@ var goViperReadMethods = map[string]struct{}{
 	"IsSet": {},
 }
 
-// goConfigEvent 延迟记录配置访问事件
+// goConfigEvent Delayed recording of configuration access events
 type goConfigEvent struct {
 	source string
 	op     string
@@ -27,7 +27,7 @@ type goConfigEvent struct {
 	line   int
 }
 
-// goConfigMethod 返回配置访问方法的分类
+// goConfigMethod returns the classification of the configuration access method
 func goConfigMethod(receiver, method string) (source, op string, ok bool) {
 	if receiver == "os" {
 		switch method {
@@ -49,7 +49,7 @@ func goConfigMethod(receiver, method string) (source, op string, ok bool) {
 	return "", "", false
 }
 
-// goConfigSourceImported 检查文件是否导入了配置源包
+// goConfigSourceImported checks whether the file imports the configuration source package
 func goConfigSourceImported(source string, imports map[string]string) bool {
 	switch source {
 	case "viper":
@@ -64,7 +64,7 @@ func goConfigSourceImported(source string, imports map[string]string) bool {
 	}
 }
 
-// detectGoConfigKey 从调用表达式中检测配置键
+// detectGoConfigKey detects the configuration key from the calling expression
 func detectGoConfigKey(callExpr *sitter.Node, receiver, method string, src []byte) (source, op, key string, ok bool) {
 	if callExpr == nil {
 		return "", "", "", false
@@ -94,7 +94,7 @@ func detectGoConfigKey(callExpr *sitter.Node, receiver, method string, src []byt
 	return "", "", "", false
 }
 
-// emitGoConfigKeys 将延迟的配置记录转换为 KindConfigKey 节点和边
+// emitGoConfigKeys convert deferred configuration records into KindConfigKey nodes and edges
 func (h *GoHandler) emitGoConfigKeys(events []goConfigEvent, callerLookup func(line int) string, em *basetypes.NodeEmitter) {
 	if len(events) == 0 {
 		return
@@ -133,7 +133,7 @@ func (h *GoHandler) emitGoConfigKeys(events []goConfigEvent, callerLookup func(l
 	}
 }
 
-// goConfigNodeID 返回配置键节点的规范 ID
+// goConfigNodeID returns the canonical ID of the configuration key node
 func goConfigNodeID(source, key string, pc *basetypes.ParserContext) string {
 	if source == "" {
 		source = "internal"
@@ -144,8 +144,8 @@ func goConfigNodeID(source, key string, pc *basetypes.ParserContext) string {
 	)
 }
 
-// ProcessConfigKeys 配置键引用检测
-// 实现 ConfigProcessor 接口
+// ProcessConfigKeys configuration key reference detection
+// Implement the ConfigProcessor interface
 func (h *GoHandler) ProcessConfigKeys(src []byte, em *basetypes.NodeEmitter, ctx *basetypes.HandlerCtx) {
 	state, _ := basetypes.GetTyped[goQueryState](ctx, goStateKey)
 	funcRanges := langutils.BuildFuncRanges(em.Result)

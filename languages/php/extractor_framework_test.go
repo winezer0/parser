@@ -6,7 +6,7 @@ import (
 	"github.com/winezer0/parser/basetypes"
 )
 
-// TestPhpDocFunctionTypeEdges 测试 PHPDoc @param 和 @return 类型边
+// TestPhpDocFunctionTypeEdges tests PHPDoc @param and @return type edges.
 func TestPhpDocFunctionTypeEdges(t *testing.T) {
 	src := []byte(`<?php
 /**
@@ -37,7 +37,7 @@ function calculateTotal($price, $quantity) {
 		t.Fatal("expected function node 'calculateTotal' not found")
 	}
 
-	// 查找从函数发出的 TypedAs 边（指向 float 和 int）
+	// Find TypedAs edges emitted from the function (pointing to float and int).
 	var typedAsEdges []*basetypes.Edge
 	for _, e := range result.Edges {
 		if e.Kind == basetypes.EdgeTypedAs && e.From == funcNode.ID {
@@ -47,7 +47,7 @@ function calculateTotal($price, $quantity) {
 	if len(typedAsEdges) < 2 {
 		t.Fatalf("expected at least 2 TypedAs edges from function, got %d", len(typedAsEdges))
 	}
-	// 验证 @param float
+	// Verify @param float.
 	var foundFloat, foundInt bool
 	for _, e := range typedAsEdges {
 		toNode := basetypes.ParseToNode(e.To)
@@ -65,7 +65,7 @@ function calculateTotal($price, $quantity) {
 		t.Fatal("expected TypedAs edge to 'int' (from @param int $quantity)")
 	}
 
-	// 查找从函数发出的 References 边（指向 @return 类型）
+	// Find References edges emitted from the function (pointing to the @return type).
 	var foundReturnRef bool
 	for _, e := range result.Edges {
 		if e.Kind == basetypes.EdgeReferences && e.From == funcNode.ID {
@@ -81,7 +81,7 @@ function calculateTotal($price, $quantity) {
 	}
 }
 
-// TestPhpDocMethodTypeEdges 测试方法 PHPDoc 类型边
+// TestPhpDocMethodTypeEdges tests method PHPDoc type edges.
 func TestPhpDocMethodTypeEdges(t *testing.T) {
 	src := []byte(`<?php
 class Calculator {
@@ -125,7 +125,7 @@ class Calculator {
 	}
 }
 
-// TestLaravelRouteGet 测试 Laravel Route::get 路由检测
+// TestLaravelRouteGet tests Laravel Route::get route detection.
 func TestLaravelRouteGet(t *testing.T) {
 	src := []byte(`<?php
 
@@ -158,7 +158,7 @@ Route::get('/users', 'UserController@index');
 	}
 }
 
-// TestLaravelRoutePost 测试 Laravel Route::post 路由检测
+// TestLaravelRoutePost tests Laravel Route::post route detection.
 func TestLaravelRoutePost(t *testing.T) {
 	src := []byte(`<?php
 
@@ -182,7 +182,7 @@ Route::post('/posts', 'PostController@store');
 	}
 }
 
-// TestLaravelRouteResource 测试 Laravel Route::resource 路由检测
+// TestLaravelRouteResource tests Laravel Route::resource route detection.
 func TestLaravelRouteResource(t *testing.T) {
 	src := []byte(`<?php
 
@@ -209,7 +209,7 @@ Route::resource('/photos', 'PhotoController');
 	}
 }
 
-// TestLaravelRouteNoMatch 测试非路由调用不误报
+// TestLaravelRouteNoMatch tests that non-route calls are not reported as false positives.
 func TestLaravelRouteNoMatch(t *testing.T) {
 	src := []byte(`<?php
 

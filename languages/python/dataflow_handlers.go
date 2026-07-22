@@ -70,7 +70,7 @@ func (w *pyFlowWalker) handleCall(node *sitter.Node) {
 	if argList == nil {
 		return
 	}
-	// 语义分类
+	// Semantic classification.
 	cs := classifyPythonCall(fn, w.src)
 	queryKey := cs.queryKey
 	if cs.category != "" && queryKey == "" && argList.NamedChildCount() > 0 {

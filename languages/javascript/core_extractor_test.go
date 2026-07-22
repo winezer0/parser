@@ -88,7 +88,7 @@ func TestExtractNamedImportAlias(t *testing.T) {
 	t.Fatal("expected named import alias edge 'bar' not found")
 }
 
-// assertJSImportBindingMeta 验证主 import 边保存完整 binding 映射。
+// assertJSImportBindingMeta Verifies that the main import side holds the complete binding map.
 func assertJSImportBindingMeta(t *testing.T, edges []*basetypes.Edge, path, alias, imported string) {
 	t.Helper()
 	for _, edge := range edges {

@@ -5,7 +5,7 @@ import (
 	sitter "github.com/winezer0/parser/tsitter"
 )
 
-// cWalkStructBody 遍历结构体 body 节点，发射字段节点和 member_of 边
+// cWalkStructBody traverses the structure body node, emits field nodes and member_of edges
 func (h *CHandler) cWalkStructBody(bodyNode *sitter.Node, src []byte, classID, className string, seen map[string]bool, em *basetypes.NodeEmitter) {
 	if bodyNode == nil {
 		return
@@ -21,7 +21,7 @@ func (h *CHandler) cWalkStructBody(bodyNode *sitter.Node, src []byte, classID, c
 	}
 }
 
-// cEmitField 发射单个字段节点
+// cEmitField emits a single field node
 func (h *CHandler) cEmitField(node *sitter.Node, src []byte, classID, className string, seen map[string]bool, em *basetypes.NodeEmitter) {
 	filePath := em.FilePath
 	result := em.Result
@@ -71,7 +71,7 @@ func (h *CHandler) cEmitField(node *sitter.Node, src []byte, classID, className 
 	}
 }
 
-// cFieldDeclaratorName 从字段声明子节点中提取字段名
+// cFieldDeclaratorName extracts the field name from the field declaration child node
 func cFieldDeclaratorName(node *sitter.Node, src []byte) string {
 	if node == nil {
 		return ""

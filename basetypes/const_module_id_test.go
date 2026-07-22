@@ -58,7 +58,7 @@ func TestModuleNodeID(t *testing.T) {
 				Version:    tt.version,
 				IsResolved: true,
 			}.ToNodeID()
-			// ParseUnifiedNodeID 解析回环 -> 字段级验证，不依赖格式字符串顺序
+			// ParseUnifiedNodeID validates fields after a round trip without depending on string field order.
 			tn := ParseUnifiedNodeID(got)
 			if tn.NodeKind != KindModule {
 				t.Errorf("ParseUnifiedNodeID().NodeKind = %q, want %q", tn.NodeKind, KindModule)

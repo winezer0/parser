@@ -26,7 +26,7 @@ func TestCppDataflow_VariableDeclarationValueFlow(t *testing.T) {
 	if _, ok := localNodes["c"]; !ok {
 		t.Fatal("expected local node 'c' not found")
 	}
-	// 验证 EdgeValueFlow 边存在（参数 a → 本地变量 c）
+	// Verify EdgeValueFlow exists (parameter a -> local variable c) a   c
 	var valueFlowEdges int
 	for _, edge := range result.Edges {
 		if edge.Kind == basetypes.EdgeValueFlow {
@@ -39,7 +39,7 @@ func TestCppDataflow_VariableDeclarationValueFlow(t *testing.T) {
 	if valueFlowEdges < 1 {
 		t.Fatalf("expected at least 1 EdgeValueFlow, got %d", valueFlowEdges)
 	}
-	// 验证存在参数节点 a, b
+	// Verify parameter nodes a, b exist a, b
 	paramA, paramB := false, false
 	for _, n := range result.Nodes {
 		if n.Kind == basetypes.KindParam && n.Name == "a" {
@@ -161,7 +161,7 @@ void run() {
 	if err != nil {
 		t.Fatal(err)
 	}
-	// 验证 EdgeValueFlow 从 call::triple 流到本地变量 a
+	// Verify EdgeValueFlow from call::triple flows to local variable a call::triple  a
 	var valueFlowToLocal bool
 	for _, edge := range result.Edges {
 		if edge.Kind == basetypes.EdgeValueFlow {
@@ -175,7 +175,7 @@ void run() {
 	if !valueFlowToLocal {
 		t.Fatal("expected EdgeValueFlow from call triple() to local a")
 	}
-	// 验证 EdgeReturnsTo 从 run → local a
+	// Verify EdgeReturnsTo from run -> local a run  local a
 	var returnsToLocal bool
 	for _, edge := range result.Edges {
 		if edge.Kind == basetypes.EdgeReturnsTo {

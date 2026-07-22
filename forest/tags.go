@@ -8,36 +8,45 @@ import (
 	sitter "github.com/winezer0/parser/tsitter"
 )
 
-// 主入口：extractByTags 基于 SCM 规则解析
-// 整体流程（两阶段解析）
-// 第一阶段：遍历语法匹配结果
-// 识别 @definition.*：调用 emitDefinition 生成代码定义节点，通过 seen 字典全局去重；
-// 识别 @reference.call/@reference.function：暂存调用名称 + 行号，不立即生成边。
-// 第二阶段：批量处理调用关系
-// 调用上一节 buildFuncRanges 收集所有函数行范围；
-// 调用 findEnclosingFunc 逐行匹配，确定调用所在的函数 / 文件；
-// 自动过滤递归自调用，避免环边；
-// 统一生成 EdgeCalls 调用边，目标统一标记为 UNRS::xxx（未做跨文件解析，仅本地引用记录）。
-// 兼容设计
-// 同时识别 reference.call 和 reference.function，适配不同语言语法库的命名差异，兼容性更强。
+// Main entry point: extractByTags performs parsing based on SCM rules.
+// Overall flow (two-phase parsing):
+// Phase 1: Iterate over syntax match results.
+//   - Recognize @definition.*: call emitDefinition to generate code definition nodes,
+//     deduplicated globally via a seen map.
+//   - Recognize @reference.call / @reference.function: store the call name + line number
+//     without immediately emitting an edge.
+// Phase 2: Batch-process call relationships.
+//   - Call buildFuncRanges (from the previous section) to collect all function line ranges.
+//   - Call findEnclosingFunc to match line-by-line and determine which function/file
+//     each call belongs to.
+//   - Automatically filter out recursive self-cycles to avoid circular edges.
+//   - Uniformly generate EdgeCalls edges, with targets marked as UNRS::xxx
+//     (no cross-file resolution; only local reference recording).
+// Compatibility design:
+//   Recognizes both reference.call and reference.function to accommodate naming differences
+//   across language grammars, providing stronger compatibility.
 
-// extractByTags 基于语法库内置 tags.scm 规则执行解析
-// 作用：将 nvim-treesitter 标准捕获语法，转换为 Gortex 内部图节点、关联边
+// extractByTags performs parsing based on the grammar's built-in tags.scm rules.
+// Purpose: converts nvim-treesitter standard capture syntax into Gortex internal
+// graph nodes and their associated edges.
 //
-// 遵循行业通用捕获规则（参考 tree-sitter-tags / nvim-treesitter 规范）：
+// Follows industry-standard capture rules (referencing tree-sitter-tags / nvim-treesitter specs):
 //
-//	@definition.xxx   代码定义（函数、方法、类、接口、结构体、枚举、模块、常量、变量、字段、宏、类型、参数）
-//	@reference.call   函数调用引用
-//	@reference.implementation 实现引用
-//	@reference.type   类型引用
-//	@name             绑定在定义/引用内部的名称节点（提取标识符名称）
+//	@definition.xxx    code definitions (functions, methods, classes, interfaces, structs,
+//	                   enums, modules, constants, variables, fields, macros, types, parameters)
+//	@reference.call    function call references
+//	@reference.implementation  implementation references
+//	@reference.type    type references
+//	@name              the name node bound inside a definition/reference (extracts identifier names)
 //
-// 解析分为两个阶段：
-//  1. 第一遍遍历：优先解析所有代码定义，生成对应节点并去重
-//  2. 第二遍处理调用引用：根据行号匹配调用所在的函数；
-//     调用位于模块顶层时，归属到文件根节点
+// Parsing is divided into two phases:
+//  1. First pass: prioritize parsing all code definitions, generating corresponding nodes
+//     and deduplicating them.
+//  2. Second pass: process call references by matching line numbers to determine which
+//     function each call belongs to; calls at module top-level are attributed to the file root node.
 //
-// 先产出所有定义、再匹配调用的设计：只需一次遍历收集函数行范围，无需重复解析语法树，提升效率
+// The design of emitting all definitions first, then matching calls, requires only a single
+// traversal to collect function line ranges — no need to re-parse the syntax tree, improving efficiency.
 func (e *Extractor) extractByTags(
 	root *sitter.Node, src []byte, em *basetypes.NodeEmitter,
 ) {
@@ -83,7 +92,7 @@ func (e *Extractor) extractByTags(
 		}
 	})
 
-	// member_of 归属处理：根据行号区间匹配方法到所属容器
+	// member_of attribution: match methods to their owning container by line range
 	buildMemberOfFromRanges(em)
 
 	if len(calls) == 0 {
@@ -99,8 +108,9 @@ func (e *Extractor) extractByTags(
 		if parseNodeName(callerID) == c.name {
 			continue
 		}
-		// 启发式过滤：跳过类型签名中的符号引用
-		// 特征：调用无外围函数（归属到文件节点）+ 同一文件内存在同名函数定义且行号接近
+		// Heuristic filter: skip symbol references inside type signatures.
+		// Characteristic: the call has no enclosing function (attributed to the file node)
+		// AND a same-named function definition exists in the same file with a nearby line number.
 		if callerID == em.FileID && isNearDefinition(c.name, c.line, em.Result) {
 			continue
 		}
@@ -108,14 +118,15 @@ func (e *Extractor) extractByTags(
 	}
 }
 
-// buildMemberOfFromRanges 根据行号区间为 tags 路径的成员节点建立 EdgeMemberOf 归属
-// 遍历已产出的所有定义节点，对 method/field 类型的成员，查找最近的容器（type/interface/package）建立归属边
-// 原理与 findEnclosingFunc 一致：通过行号区间匹配确定嵌套关系
+// buildMemberOfFromRanges establishes EdgeMemberOf membership for member nodes along the
+// tags path based on line ranges. Iterates over all emitted definition nodes; for method/field
+// members, finds the nearest container (type/interface/package) and creates a membership edge.
+// Same principle as findEnclosingFunc: determines nesting relationships via line-range matching.
 func buildMemberOfFromRanges(em *basetypes.NodeEmitter) {
 	if em == nil || em.Result == nil {
 		return
 	}
-	// 收集容器节点（type/interface/package）的行号区间
+	// Collect line ranges of container nodes (type/interface/package)
 	type containerRange struct {
 		id        string
 		startLine int
@@ -139,7 +150,7 @@ func buildMemberOfFromRanges(em *basetypes.NodeEmitter) {
 		return
 	}
 
-	// 为 method/field 查找最近的容器
+	// Find the nearest container for each method/field
 	for _, n := range em.Result.Nodes {
 		if n == nil {
 			continue
@@ -147,7 +158,7 @@ func buildMemberOfFromRanges(em *basetypes.NodeEmitter) {
 		if n.Kind != basetypes.KindMethod && n.Kind != basetypes.KindField {
 			continue
 		}
-		// 选择行号区间包含该成员的最内层容器
+		// Select the innermost container whose line range contains this member
 		var best *string
 		bestSpan := 0
 		for _, c := range containers {
@@ -159,7 +170,7 @@ func buildMemberOfFromRanges(em *basetypes.NodeEmitter) {
 				}
 			}
 		}
-		// 如果成员在文件级（无容器），则跳过
+		// If the member is at file level (no container), skip it
 		if best == nil {
 			continue
 		}
@@ -167,15 +178,16 @@ func buildMemberOfFromRanges(em *basetypes.NodeEmitter) {
 	}
 }
 
-// parseNodeName 从统一格式节点 ID 中提取符号名称
-// 统一格式示例：NODE::[function]::[add]::[foo.rs]::[10]::[0]
+// parseNodeName extracts the symbol name from a unified-format node ID.
+// Unified format example: NODE::[function]::[add]::[foo.rs]::[10]::[0]
 func parseNodeName(id string) string {
 	tn := basetypes.ParseToNode(id)
 	return tn.Name
 }
 
-// isNearDefinition 检查调用点是否在符号定义附近（行号差 ≤1）
-// 用于 tags 路径过滤类型签名中的符号引用（特征：引用行与定义行紧邻）
+// isNearDefinition checks whether a call site is near a symbol definition (line diff ≤ 1).
+// Used in the tags path to filter out symbol references in type signatures
+// (characteristic: the reference line is immediately adjacent to the definition line).
 func isNearDefinition(name string, callLine int, result *basetypes.ExtractionResult) bool {
 	for _, n := range result.Nodes {
 		if n.Name == name {
@@ -191,9 +203,9 @@ func isNearDefinition(name string, callLine int, result *basetypes.ExtractionRes
 	return false
 }
 
-// mapDefinitionKind
-// 将 nvim-treesitter 标准定义标识 映射为 Gortex 内部统一的图节点类型
-// 未知类型默认降级为普通函数类型（最通用的符号类型）
+// mapDefinitionKind maps nvim-treesitter standard definition identifiers to Gortex's
+// internal unified graph node types. Unknown types default to the generic function type
+// (the most universal symbol kind).
 func mapDefinitionKind(capName string) basetypes.NodeKind {
 	switch strings.TrimPrefix(capName, "definition.") {
 	case "function", "macro":
@@ -213,16 +225,18 @@ func mapDefinitionKind(capName string) basetypes.NodeKind {
 	case "module", "namespace":
 		return basetypes.KindPackage
 	case "parameter":
-		// 仅做粗粒度签名解析，跳过函数参数（避免节点数量爆炸）
+		// Only perform coarse-grained signature parsing; skip function parameters
+		// (to avoid an explosion in node count)
 		return ""
 	default:
 		return basetypes.KindFunction
 	}
 }
 
-// emitDefinition 通用定义节点生成函数
-// 同时被 tags.scm 解析、纯遍历解析共用
-// 能力：过滤空名称、节点去重、生成符号节点 + 文件→符号的定义边
+// emitDefinition is a general-purpose definition-node generation function.
+// Shared by both tags.scm parsing and plain traversal parsing.
+// Capabilities: filters empty names, deduplicates nodes, and emits a symbol node plus
+// a file→symbol defines edge.
 func emitDefinition(
 	em *basetypes.NodeEmitter,
 	kind basetypes.NodeKind,

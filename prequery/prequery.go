@@ -6,52 +6,57 @@ import (
 	"github.com/winezer0/parser/tsitter"
 )
 
-// PreparedQuery 预编译的 tree-sitter 查询对象，可在多次解析调用中重复使用
-// 建议在提取器初始化阶段一次性编译并长期持有。
-// 该查询对象只读场景下线程安全，能避免大规模仓库索引时，每次调用都执行 CGO 编译带来的性能损耗。
+// PreparedQuery is a precompiled tree-sitter query object that can be reused
+// across multiple parse calls. It is recommended to compile it once during
+// extractor initialization and hold it for the lifetime of the process.
+// The query object is read-only and thread-safe, avoiding the performance cost
+// of recompiling via CGO on every call during large-repository indexing.
 type PreparedQuery struct {
 	q *tsitter.Query
-	// names 缓存映射：将捕获项索引对应到名称，编译阶段一次性生成
-	// 原生 ts.Query.CaptureNameForId 会跨 CGO 调用，且每次都会新建字符串；
-	// 单个文件内查询会触发成千上万次调用，会产生大量内存分配，因此提前缓存优化性能。
+	// names is a cached mapping from capture index to capture name, built once at compile time.
+	// The native ts.Query.CaptureNameForId crosses the CGO boundary and allocates a new string
+	// each time. A single file can trigger tens of thousands of such calls, producing significant
+	// allocations, so the names are pre-cached for performance.
 	names []string
 }
 
-// CapturedNode 存储单个被捕获的 tree-sitter 语法节点信息
+// CapturedNode stores information about a single captured tree-sitter syntax node.
 type CapturedNode struct {
-	Text      string        // 节点对应的原始文本内容
-	StartLine int           // 起始行号，tree-sitter 原生规则：从 0 开始计数
-	EndLine   int           // 结束行号，从 0 开始计数
-	StartCol  int           // 起始列号
-	EndCol    int           // 结束列号
-	Node      *tsitter.Node // 指向原始 tree-sitter 节点对象
+	Text      string        // Raw text content of the node.
+	StartLine int           // Start line, 0-based per tree-sitter convention.
+	EndLine   int           // End line, 0-based.
+	StartCol  int           // Start column.
+	EndCol    int           // End column.
+	Node      *tsitter.Node // Pointer to the underlying tree-sitter node.
 }
 
-// NodeText 从源码字节数据中提取 tree-sitter 节点对应的文本内容
+// NodeText extracts the text content of a tree-sitter node from the source bytes.
 func NodeText(node *tsitter.Node, src []byte) string {
 	return node.Content(src)
 }
 
-// QueryResult 表示 tree-sitter 查询命中的单条匹配结果
+// QueryResult represents a single match from a tree-sitter query.
 type QueryResult struct {
-	Captures map[string]*CapturedNode // 捕获项集合：key为捕获名称，value为对应捕获的语法节点信息
+	Captures map[string]*CapturedNode // Map of capture name to captured node information.
 }
 
-// NewPreparedQuery 根据指定语言编译 tree-sitter 查询规则
-// 返回的 PreparedQuery 可配合池化查询游标，在多个协程中并发安全使用
+// NewPreparedQuery compiles a tree-sitter query pattern for the given language.
+// The returned PreparedQuery is safe for concurrent use across multiple goroutines
+// when combined with the pooled query cursor.
 func NewPreparedQuery(pattern string, lang *tsitter.Language) (*PreparedQuery, error) {
 	q, err := tsitter.NewQuery([]byte(pattern), lang)
 	if err != nil {
 		return nil, fmt.Errorf("tree-sitter query compile: %w", err)
 	}
-	// 编译查询并提前缓存所有捕获项名称，优化后续查询性能
+	// Compile the query and pre-cache all capture names for faster subsequent queries.
 	return &PreparedQuery{q: q, names: q.Inner().CaptureNames()}, nil
 }
 
-// MustPreparedQuery 是 NewPreparedQuery 的断言版本
-// 编译出错时直接触发 panic 终止程序。
-// 适用于提取器内部硬编码的固定查询规则：这类内容属于代码常量，
-// 编译失败代表提取器本身存在缺陷，而非运行时数据问题，因此在初始化阶段直接报错退出。
+// MustPreparedQuery is the asserted version of NewPreparedQuery.
+// It panics if compilation fails. Suitable for hard-coded query patterns inside
+// extractors: these are compile-time constants, so a compile error indicates a
+// defect in the extractor itself rather than a runtime data problem, and the
+// process should fail fast during initialization.
 func MustPreparedQuery(pattern string, lang *tsitter.Language) *PreparedQuery {
 	q, err := NewPreparedQuery(pattern, lang)
 	if err != nil {
@@ -60,8 +65,10 @@ func MustPreparedQuery(pattern string, lang *tsitter.Language) *PreparedQuery {
 	return q
 }
 
-// captureName 根据捕获项索引获取对应的名称
-// 优先从本地缓存切片中读取；仅当索引超出缓存范围（如未正常生成缓存的查询实例）时，才降级调用原生CGO接口获取
+// captureName returns the name for a given capture index.
+// It reads from the local cache slice first; only when the index is out of range
+// (e.g. a query instance whose cache was not properly built) does it fall back
+// to the native CGO call.
 func (pq *PreparedQuery) captureName(id uint32) string {
 	if int(id) < len(pq.names) {
 		return pq.names[id]
@@ -78,9 +85,10 @@ func (pq *PreparedQuery) Close() {
 	}
 }
 
-// runQuery 核心查询迭代逻辑（高频执行路径）
-// 驱动查询游标完成遍历，在游标迭代前先拷贝捕获节点数据（避免复用缓冲区导致数据被覆盖）
-// 最终组装为提取器所需的标准化查询结果集
+// runQuery is the core query iteration logic (high-frequency hot path).
+// It drives the query cursor through all matches, copying captured node data before
+// advancing (to avoid the reused buffer being overwritten), then assembles the
+// standardized query result set required by extractors.
 func runQuery(pq *PreparedQuery, node *tsitter.Node, src []byte) []QueryResult {
 	if node == nil || node.Inner() == nil {
 		return nil
@@ -102,8 +110,8 @@ func runQuery(pq *PreparedQuery, node *tsitter.Node, src []byte) []QueryResult {
 		for _, c := range match.Captures {
 			// c.Node is a value; copying it detaches from the cursor's
 			// per-match buffer so the pointer stays valid after Next().
-			// c.Node 属于值类型，进行拷贝操作后会与游标内部单次匹配缓冲区解除绑定
-			// 确保游标执行 Next() 切换下一条结果后，当前节点指针依然有效可用
+			// c.Node is a value type; copying it detaches from the cursor's
+			// per-match buffer so the pointer stays valid after Next().
 			nodeCopy := c.Node
 			name := pq.captureName(c.Index)
 			sp := nodeCopy.StartPosition()
@@ -122,19 +130,21 @@ func runQuery(pq *PreparedQuery, node *tsitter.Node, src []byte) []QueryResult {
 	return results
 }
 
-// RunQuery 执行 tree-sitter S 表达式查询，针对指定语法节点进行匹配并返回所有结果及捕获内容
-// 注意：该方法每次调用都会重新编译查询规则。高频调用场景请改用 RunPrepared + 预编译查询对象，提升性能
+// RunQuery executes a tree-sitter S-expression query against the given syntax node,
+// returning all matches and their captures. Note: this method recompiles the query
+// on every call. For high-frequency use, prefer RunPrepared with a precompiled query.
 func RunQuery(pattern string, lang *tsitter.Language, node *tsitter.Node, src []byte) ([]QueryResult, error) {
 	q, err := tsitter.NewQuery([]byte(pattern), lang)
 	if err != nil {
 		return nil, fmt.Errorf("tree-sitter query compile: %w", err)
 	}
 	defer q.Close()
-	// 封装为预编译查询结构，统一调用底层查询逻辑
+	// Wrap in a PreparedQuery struct and delegate to the core query logic.
 	return runQuery(&PreparedQuery{q: q, names: q.Inner().CaptureNames()}, node, src), nil
 }
 
-// RunPrepared 基于预编译查询对象执行语法节点匹配查询，返回所有匹配结果及捕获内容
+// RunPrepared executes a match query against the given syntax node using a precompiled
+// query object, returning all matches and their captures.
 func RunPrepared(pq *PreparedQuery, node *tsitter.Node, src []byte) []QueryResult {
 	if pq == nil || pq.q == nil {
 		return nil

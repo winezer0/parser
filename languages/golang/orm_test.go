@@ -20,13 +20,13 @@ type User struct {
 		t.Fatal(err)
 	}
 
-	// 验证 KindTable 节点已生成
+	// Verify that the KindTable node has been generated
 	tables := nodesOfKind(result.Nodes, basetypes.KindTable)
 	if len(tables) == 0 {
 		t.Fatal("expected at least one KindTable node")
 	}
 
-	// 验证表名是 snake_case + 复数
+	// Verify that the table name is snake_case + plural
 	found := false
 	var tableNames []string
 	for _, n := range tables {
@@ -39,7 +39,7 @@ type User struct {
 		t.Errorf("expected table name 'users', got: %v", tableNames)
 	}
 
-	// 验证 EdgeModelsTable 边
+	// Validate EdgeModelsTable edges
 	modelEdges := edgesOfKind(result.Edges, basetypes.EdgeModelsTable)
 	if len(modelEdges) == 0 {
 		t.Fatal("expected EdgeModelsTable edge")
@@ -70,7 +70,7 @@ type User struct {
 		t.Fatal("expected EdgeModelsTable edge")
 	}
 
-	// 验证 binding 是 gorm-embed
+	// Verify binding is gorm-embed
 	if modelEdges[0].Meta == nil {
 		t.Fatal("expected Meta on EdgeModelsTable edge")
 	}
@@ -101,8 +101,8 @@ func (u User) TableName() string {
 	for _, n := range tables {
 		tableNames = append(tableNames, n.Name)
 	}
-	// TableName override 在索引阶段由 ResolveORMTableNameOverrides 处理，
-	// 提取阶段直接使用约定表名
+	// TableName override is handled by ResolveORMTableNameOverrides during the indexing phase,
+	// In the extraction phase, the agreed table name is used directly.
 	found := false
 	for _, n := range tables {
 		if n.Name == "users" {
@@ -114,7 +114,7 @@ func (u User) TableName() string {
 		t.Errorf("expected table name 'users' (convention), got: %v", tableNames)
 	}
 
-	// 验证 derivation 是 convention（提取阶段使用约定表名，override 在索引阶段处理）
+	// Verify that derivation is convention (conventional table names are used in the extraction phase, and override is handled in the indexing phase)
 	modelEdges := edgesOfKind(result.Edges, basetypes.EdgeModelsTable)
 	if len(modelEdges) > 0 && modelEdges[0].Meta != nil {
 		if deriv, ok := modelEdges[0].Meta[basetypes.MetaDerivation].(string); !ok {

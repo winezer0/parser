@@ -6,10 +6,10 @@ import (
 	"github.com/winezer0/parser/basetypes"
 )
 
-// annotationArgsMaxLen 限制注解参数元数据长度，避免大响应膨胀。
+// annotationArgsMaxLen limits the length of annotation parameter metadata to avoid large response expansion.
 const annotationArgsMaxLen = 200
 
-// AnnotationNodeIDWithContext 返回带 ParserContext 的规范注解节点 ID。
+// AnnotationNodeIDWithContext Returns the canonical annotation node ID with ParserContext.
 func AnnotationNodeIDWithContext(lang, name string, pc *basetypes.ParserContext) string {
 	return basetypes.ToNodeIDWithContext(
 		basetypes.ToNode{
@@ -23,7 +23,7 @@ func AnnotationNodeIDWithContext(lang, name string, pc *basetypes.ParserContext)
 	)
 }
 
-// EmitAnnotationEdge 追加合成注解节点和 fromID 到注解节点的 annotated 边。
+// EmitAnnotationEdge Appends the synthetic annotation node and fromID to the annotated edge of the annotation node.
 func EmitAnnotationEdge(
 	fromID, lang, name, args string,
 	line int,
@@ -83,7 +83,7 @@ func truncateAnnotationArgs(s string) string {
 	return s[:cut] + "..."
 }
 
-// ExtractParenArgs 返回最外层平衡括号之间的子字符串。
+// ExtractParenArgs Returns the substring between the outermost balancing brackets.
 func ExtractParenArgs(s string) string {
 	open := strings.IndexByte(s, '(')
 	if open < 0 {

@@ -60,7 +60,7 @@ func Pipeline(input string) string {
 		t.Fatalf("expected at least 3 value_flow edges, got %d", len(flows))
 	}
 
-	// 验证链式赋值流
+	// Verify chained assignment flow
 	hasInputToA := false
 	hasAToB := false
 	hasBToC := false
@@ -106,7 +106,7 @@ func Driver(input string) {
 		t.Fatal("no arg_of edges found")
 	}
 
-	// 验证 param input UNRS::[local]::[method]::[Sink]
+	// Verify param input UNRS::[local]::[method]::[Sink]
 	found := false
 	for _, e := range args {
 		if strings.Contains(e.From, "::[input]::[") && strings.Contains(e.To, "[Sink]") {

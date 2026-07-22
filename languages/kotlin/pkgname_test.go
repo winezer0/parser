@@ -68,7 +68,7 @@ func TestPkgNameMethod(t *testing.T) {
 	}
 }
 
-// TestPkgName_Field 验证类内属性节点的 PkgName/TypeName/QualName
+// TestPkgName_Field verifies the PkgName/TypeName/QualName of the attribute node within the class
 func TestPkgName_Field(t *testing.T) {
 	src := []byte(`class User {
     val name: String = "x"
@@ -102,7 +102,7 @@ func TestPkgName_Field(t *testing.T) {
 	}
 }
 
-// TestPkgName_Class 验证类节点的 PkgName/TypeName/QualName（无包名）
+// TestPkgName_Class verifies the PkgName/TypeName/QualName of the class node (no package name)
 func TestPkgName_Class(t *testing.T) {
 	src := []byte(`class User {}
 `)
@@ -133,7 +133,7 @@ func TestPkgName_Class(t *testing.T) {
 	}
 }
 
-// TestPkgName_EnumMember 验证枚举成员节点的 PkgName/TypeName
+// TestPkgName_EnumMember verifies the PkgName/TypeName of the enumeration member node
 func TestPkgName_EnumMember(t *testing.T) {
 	src := []byte(`enum class Color { RED, GREEN }
 `)

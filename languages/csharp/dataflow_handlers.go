@@ -112,7 +112,7 @@ func (w *csFlowWalker) handleCall(node *sitter.Node) {
 	if callee.Name == "" && callee.ID == "" {
 		return
 	}
-	// 语义分类
+	// semantic classification
 	cs := classifyCSharpCall(functionNode, w.src)
 	var calleeToNode basetypes.ToNode
 	if callee.ID != "" {

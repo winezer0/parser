@@ -5,10 +5,10 @@ import (
 	sitter "github.com/winezer0/parser/tsitter"
 )
 
-// emitTSClosureNodes 遍历函数体中的 arrow_function 闭包，发射：
-//   - KindClosure 节点（含 is_closure meta）
-//   - EdgeMemberOf 指向外部函数
-//   - EdgeCaptures 捕获的外部变量
+// emitTSClosureNodes traverses arrow_function closures in the function body, emitting:
+//   - KindClosure node (with is_closure meta)
+//   - EdgeMemberOf pointing to the outer function
+//   - EdgeCaptures for captured outer variables
 func (h *TSHandler) emitTSClosureNodes(ownerID string, body *sitter.Node, src []byte, em *basetypes.NodeEmitter) {
 	filePath := em.FilePath
 	result := em.Result
@@ -49,7 +49,7 @@ func (h *TSHandler) emitTSClosureNodes(ownerID string, body *sitter.Node, src []
 	})
 }
 
-// emitTSClosureCaptures 检测闭包中的自由变量并发射 EdgeCaptures
+// emitTSClosureCaptures detects free variables in closures and emits EdgeCaptures
 func (h *TSHandler) emitTSClosureCaptures(closureID string, arrowFn *sitter.Node, src []byte, filePath string, result *basetypes.ExtractionResult, pc *basetypes.ParserContext) {
 	if arrowFn == nil {
 		return
@@ -76,7 +76,7 @@ func (h *TSHandler) emitTSClosureCaptures(closureID string, arrowFn *sitter.Node
 		if name == "" || name == "_" || isTSBuiltinOrKeyword(name) {
 			return true
 		}
-		// 跳过函数/方法定义名
+		// skip function/method definition names
 		if isTSFuncDeclName(n) {
 			return true
 		}
@@ -101,7 +101,7 @@ func (h *TSHandler) emitTSClosureCaptures(closureID string, arrowFn *sitter.Node
 	})
 }
 
-// collectTSClosureLocals 收集闭包内部声明的所有变量名
+// collectTSClosureLocals collects all variable names declared inside the closure
 func collectTSClosureLocals(arrowFn *sitter.Node, src []byte, locals map[string]bool) {
 	if arrowFn == nil {
 		return
@@ -120,14 +120,14 @@ func collectTSClosureLocals(arrowFn *sitter.Node, src []byte, locals map[string]
 			return true
 		})
 	}
-	// 参数名
+	// parameter names
 	if params := arrowFn.ChildByFieldName("parameters"); params != nil {
 		for i := 0; i < int(params.NamedChildCount()); i++ {
 			collectTSClosureParamLocal(params.NamedChild(i), src, locals)
 		}
 	}
 	collectTSClosureParamLocal(arrowFn.ChildByFieldName("parameter"), src, locals)
-	// 函数体内局部声明
+	// local declarations inside the function body
 	body := arrowFn.ChildByFieldName("body")
 	if body == nil {
 		return
@@ -187,7 +187,7 @@ func collectTSClosureBindingPattern(pattern *sitter.Node, src []byte, locals map
 	})
 }
 
-// isTSClosureCapture 判断标识符是否应该被捕获
+// isTSClosureCapture determines whether an identifier should be captured
 func isTSClosureCapture(n *sitter.Node) bool {
 	if n == nil {
 		return false
@@ -217,7 +217,7 @@ func isTSClosureCapture(n *sitter.Node) bool {
 	return true
 }
 
-// isTSFuncDeclName 检查是否是函数/方法声明中的名称
+// isTSFuncDeclName checks if this is a name in a function/method declaration
 func isTSFuncDeclName(n *sitter.Node) bool {
 	if n == nil {
 		return false
@@ -235,7 +235,7 @@ func isTSFuncDeclName(n *sitter.Node) bool {
 	return false
 }
 
-// isTSBuiltinOrKeyword 判断是否为 TypeScript/JS 内置标识符或关键字
+// isTSBuiltinOrKeyword checks if the name is a TypeScript/JS built-in identifier or keyword
 func isTSBuiltinOrKeyword(name string) bool {
 	switch name {
 	case "undefined", "null", "true", "false", "this", "super",
@@ -263,7 +263,7 @@ func isTSBuiltinOrKeyword(name string) bool {
 	return false
 }
 
-// walkTSNodes 遍历 AST 节点
+// walkTSNodes traverses AST nodes
 func walkTSNodes(node *sitter.Node, visit func(*sitter.Node) bool) {
 	if node == nil {
 		return
@@ -276,7 +276,7 @@ func walkTSNodes(node *sitter.Node, visit func(*sitter.Node) bool) {
 	}
 }
 
-// tsFuncBody 从根节点查找函数/方法体
+// tsFuncBody finds the function/method body from the root node
 func tsFuncBody(n *basetypes.Node, root *sitter.Node, src []byte) *sitter.Node {
 	var findDecl func(*sitter.Node) *sitter.Node
 	findDecl = func(node *sitter.Node) *sitter.Node {

@@ -22,16 +22,16 @@ func registerLanguages(reg *Registry) {
 	registerSlimLanguages(reg)
 }
 
-// registerSlimLanguages 注册精简模式的语言提取器
+// registerSlimLanguages registers the slim-mode language extractors.
 func registerSlimLanguages(reg *Registry) {
-	// 第一优先级：常用语言
+	// First priority: commonly used languages.
 	reg.Register(golang.NewGoExtractor())
 	reg.Register(python.NewPythonExtractor())
 	reg.Register(java.NewJavaExtractor())
 	reg.Register(typescript.NewTypeScriptExtractor())
 	reg.Register(javascript.NewJavaScriptExtractor())
 
-	// 第二优先级：主流语言
+	// Second priority: mainstream languages.
 	reg.Register(php.NewPHPExtractor())
 	reg.Register(rust.NewRustExtractor())
 	reg.Register(kotlin.NewKotlinExtractor())
@@ -42,6 +42,6 @@ func registerSlimLanguages(reg *Registry) {
 	// MyBatis SQL Mapper
 	reg.Register(mybatis.NewMyBatisExtractor())
 
-	// Forest 长尾语言（精简版：vue/svelte/graphql/prisma）
+	// Forest long-tail languages (slim version: vue/svelte/graphql/prisma).
 	registerSlimForestLanguages(reg)
 }

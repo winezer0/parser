@@ -1,6 +1,6 @@
 package decl
 
-// allDeclPrefixes 所有语言声明前缀的合集。
+// allDeclPrefixes is the union of declaration prefixes across all languages.
 var allDeclPrefixes = []string{
 	// Go
 	"func ", "type ", "var ", "const ",
@@ -16,12 +16,12 @@ var allDeclPrefixes = []string{
 	"protocol ", "extension ",
 }
 
-// nonDeclKeywords 含 '(' 但不是声明的控制流关键字。
+// nonDeclKeywords are control-flow keywords that contain '(' but are not declarations.
 var nonDeclKeywords = []string{
 	"if ", "for ", "switch ", "while ", "return ", "catch ", "else if ",
 }
 
-// ProjectConfigFiles 返回已知的项目根目录标记文件列表。
+// ProjectConfigFiles returns the list of known project-root marker files.
 func ProjectConfigFiles() []string {
 	return []string{
 		"go.mod",                  // Go

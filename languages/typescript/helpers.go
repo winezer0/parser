@@ -8,9 +8,9 @@ import (
 	sitter "github.com/winezer0/parser/tsitter"
 )
 
-// --- 辅助函数 ---
+// --- Helper functions ---
 
-// normalizeTypeName 规范化类型名称
+// normalizeTypeName normalizes a type name
 func normalizeTypeName(raw string) string {
 	s := strings.TrimSpace(raw)
 	if s == "" {
@@ -26,7 +26,7 @@ func normalizeTypeName(raw string) string {
 	return strings.TrimSpace(s)
 }
 
-// findEnclosingTSContainer 查找最近的外层容器（类/接口）
+// findEnclosingTSContainer finds the nearest enclosing container (class/interface)
 func findEnclosingTSContainer(node *sitter.Node, src []byte) string {
 	if node == nil {
 		return ""
@@ -45,8 +45,8 @@ func findEnclosingTSContainer(node *sitter.Node, src []byte) string {
 	return ""
 }
 
-// findTSTypeNodeInAST 从 AST 根节点查找指定名称的 class/interface 定义节点。
-// 返回节点指针、起始行（0基）、起始列（0基）、节点种类（KindType/KindInterface）。
+// findTSTypeNodeInAST finds a class/interface definition node by name from the AST root.
+// Returns the node pointer, start line (0-based), start column (0-based), and node kind (KindType/KindInterface).
 func findTSTypeNodeInAST(root *sitter.Node, name string, src []byte) (*sitter.Node, int, int, basetypes.NodeKind) {
 	if root == nil || name == "" {
 		return nil, 0, 0, ""
@@ -75,20 +75,20 @@ func findTSTypeNodeInAST(root *sitter.Node, name string, src []byte) (*sitter.No
 	return nil, 0, 0, ""
 }
 
-// funcRange 函数行范围，使用 langutils.FuncRange 统一实现
+// funcRange function line range, unified implementation using langutils.FuncRange
 type funcRange = langutils.FuncRange
 
-// buildFuncRanges 构建函数行范围列表，委托给 langutils
+// buildFuncRanges builds a list of function line ranges, delegated to langutils
 func buildFuncRanges(result *basetypes.ExtractionResult) []funcRange {
 	return langutils.BuildFuncRanges(result)
 }
 
-// findEnclosingFunc 查找包含给定行号的函数，委托给 langutils
+// findEnclosingFunc finds the function containing the given line number, delegated to langutils
 func findEnclosingFunc(ranges []funcRange, line int) string {
 	return langutils.FindEnclosingFunc(ranges, line)
 }
 
-// isTSNodeDefined 检查节点是否已定义
+// isTSNodeDefined checks if a node is already defined
 func isTSNodeDefined(result *basetypes.ExtractionResult, nodeID string) bool {
 	for _, node := range result.Nodes {
 		if node.ID == nodeID {
@@ -98,7 +98,7 @@ func isTSNodeDefined(result *basetypes.ExtractionResult, nodeID string) bool {
 	return false
 }
 
-// extractTSInterfaceMethods 提取接口方法列表
+// extractTSInterfaceMethods extracts the list of interface methods
 func extractTSInterfaceMethods(ifaceNode *sitter.Node, src []byte) []string {
 	var methods []string
 	var body *sitter.Node
@@ -128,9 +128,9 @@ func extractTSInterfaceMethods(ifaceNode *sitter.Node, src []byte) []string {
 	return methods
 }
 
-// tsExtractVisibility 提取方法/属性的可见性修饰符（public/private/protected）
-// 对于 public_field_definition 节点，先检查 accessibility_modifier 子节点
-// 无修饰符时 TypeScript 类字段默认为 public
+// tsExtractVisibility extracts the visibility modifier (public/private/protected) of a method/property
+// for public_field_definition nodes, first check the accessibility_modifier child
+// TypeScript class fields default to public when no modifier is present
 func tsExtractVisibility(node *sitter.Node, src []byte) string {
 	if node == nil {
 		return ""
@@ -144,7 +144,7 @@ func tsExtractVisibility(node *sitter.Node, src []byte) string {
 			return child.Content(src)
 		}
 	}
-	// public_field_definition 无 accessibility_modifier 时默认为 public
+	// public_field_definition defaults to public when no accessibility_modifier is present
 	if node.Type() == "public_field_definition" {
 		return basetypes.VisibilityPublic
 	}

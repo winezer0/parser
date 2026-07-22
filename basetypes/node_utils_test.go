@@ -9,11 +9,11 @@ func TestEnclosingFromID(t *testing.T) {
 		name          string
 		id            string
 		kind          NodeKind
-		wantOwnerKind NodeKind // 期望属主节点的 NodeKind
-		wantOwnerName string   // 期望 EnclosingFromID 返回的 ownerName（展示简称）
-		wantNodeName  string   // 期望 ownerID 中 ToNode 的 Name 字段（完整 TypeName，与 ownerName 可能不同）
-		wantFilePath  string   // 期望属主节点的 FilePath
-		wantEmpty     bool     // 期望无属主（空字符串）
+		wantOwnerKind NodeKind // Expected NodeKind of the owner node.
+		wantOwnerName string   // Expected ownerName returned by EnclosingFromID for display.
+		wantNodeName  string   // Expected ToNode.Name in ownerID, usually the full TypeName.
+		wantFilePath  string   // Expected FilePath of the owner node.
+		wantEmpty     bool     // Whether no owner is expected.
 	}{
 		{
 			name:          "method on type",
@@ -93,7 +93,7 @@ func TestEnclosingFromID(t *testing.T) {
 				}
 				return
 			}
-			// ParseUnifiedNodeID 解析 ownerID 后做字段级断言，不依赖格式字符串顺序
+			// Parse ownerID and assert by fields instead of depending on string layout order.
 			tn := ParseUnifiedNodeID(gotID)
 			if tn.NodeKind != tc.wantOwnerKind || tn.Name != tc.wantNodeName || tn.FilePath != tc.wantFilePath {
 				t.Fatalf("EnclosingFromID(%q, %v) ownerID=%q\n  got  ToNode: NodeKind=%q Name=%q FilePath=%q\n  want ToNode: NodeKind=%q Name=%q FilePath=%q",
@@ -107,12 +107,12 @@ func TestEnclosingFromID(t *testing.T) {
 
 func TestEnclosingShortName(t *testing.T) {
 	cases := map[string]string{
-		// 统一格式下从 Name 字段提取简称
+		// Extract the short name from the Name field in unified IDs.
 		"NODE::[type]::[Owner]::[pkg/x.go]::[5]::[0]":       "Owner",
 		"NODE::[type]::[Outer.Inner]::[pkg/x.go]::[3]::[0]": "Inner",
 		"NODE::[function]::[Plain]::[pkg/x.go]::[1]::[0]":   "Plain",
 		"NODE::[type]::[A.B.C]::[pkg/x.go]::[7]::[0]":       "C",
-		// 非统一格式ID返回空
+		// Non-unified IDs return empty.
 		"": "",
 	}
 	for in, want := range cases {
@@ -123,13 +123,13 @@ func TestEnclosingShortName(t *testing.T) {
 }
 
 func TestNodeBrief_Enclosing(t *testing.T) {
-	// 方法节点：含 TypeName 字段，EnclosingFromID 应能提取 enclosing 信息
+	// Method nodes include TypeName, so EnclosingFromID should extract enclosing information.
 	methodID := "NODE::[method]::[Parse]::[pkg/d.go]::[10]::[5]::[TypeName:Decoder]"
 	gotID, gotName := EnclosingFromID(methodID, KindMethod)
 	if gotName != "Decoder" {
 		t.Errorf("method enclosing name = %v, want Decoder", gotName)
 	}
-	// ParseUnifiedNodeID 解析 ownerID，字段级验证
+	// Parse ownerID and validate fields.
 	tn := ParseUnifiedNodeID(gotID)
 	if tn.NodeKind != KindType {
 		t.Errorf("method enclosing NodeKind = %v, want %v", tn.NodeKind, KindType)
@@ -141,7 +141,7 @@ func TestNodeBrief_Enclosing(t *testing.T) {
 		t.Errorf("method enclosing FilePath = %v, want pkg/d.go", tn.FilePath)
 	}
 
-	// 顶层函数：无 TypeName 字段，不应产出 enclosing
+	// Top-level functions have no TypeName and should not produce enclosing information.
 	fnID := "NODE::[function]::[TopLevel]::[pkg/d.go]::[5]::[0]"
 	fnID2, fnName := EnclosingFromID(fnID, KindFunction)
 	if fnName != "" {

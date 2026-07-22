@@ -24,14 +24,14 @@ func registerLanguages(reg *Registry) {
 }
 
 func registerFullLanguages(reg *Registry) {
-	// 第一优先级：常用语言（已迁移到独立包）
+	// First priority: commonly used languages (migrated to standalone packages).
 	reg.Register(golang.NewGoExtractor())
 	reg.Register(python.NewPythonExtractor())
 	reg.Register(java.NewJavaExtractor())
 	reg.Register(typescript.NewTypeScriptExtractor())
 	reg.Register(javascript.NewJavaScriptExtractor())
 
-	// 第二优先级：主流语言（已迁移到独立包）
+	// Second priority: mainstream languages (migrated to standalone packages).
 	reg.Register(php.NewPHPExtractor())
 	reg.Register(rust.NewRustExtractor())
 	reg.Register(kotlin.NewKotlinExtractor())
@@ -42,6 +42,6 @@ func registerFullLanguages(reg *Registry) {
 	// MyBatis SQL Mapper
 	reg.Register(mybatis.NewMyBatisExtractor())
 
-	// Forest 长尾语言（510+种）
+	// Forest long-tail languages (510+ languages).
 	registerForestLanguages(reg)
 }

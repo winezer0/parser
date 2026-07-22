@@ -8,11 +8,11 @@ import (
 	sitter "github.com/winezer0/parser/tsitter"
 )
 
-// emitKotlinFunctionShapeSubGraph 发射 Kotlin 函数签名的子图节点和边：
-//   - KindParam 节点 + EdgeParamOf + EdgeTypedAs（形参）
-//   - EdgeReturns（返回值类型）
+// emitKotlinFunctionShapeSubGraph emits subgraph nodes and edges of a Kotlin function signature:
+// - KindParam node + EdgeParamOf + EdgeTypedAs (formal parameter)
+// - EdgeReturns (return value type)
 //
-// 与 emitKotlinFunctionShape（元数据填充）独立运行
+// Runs independently from emitKotlinFunctionShape (metadata population)
 func (h *KtHandler) emitKotlinFunctionShapeSubGraph(ownerID string, declNode *sitter.Node, src []byte, em *basetypes.NodeEmitter, declLine int) {
 	filePath := em.FilePath
 	result := em.Result
@@ -48,7 +48,7 @@ func (h *KtHandler) emitKotlinFunctionShapeSubGraph(ownerID string, declNode *si
 			Origin:     basetypes.OriginASTResolved,
 		}
 		result.AddEdge(em.PrepareEdge(edgeParamOf))
-		// 提取参数类型并发射 typed_as 边
+		// Extract the parameter type and emit the typed_as edge
 		typeName := kotlinParamType(declNode, name, src)
 		if typeName != "" {
 			edgeTypedAs := &basetypes.Edge{
@@ -63,7 +63,7 @@ func (h *KtHandler) emitKotlinFunctionShapeSubGraph(ownerID string, declNode *si
 		}
 		pos++
 	}
-	// 发射返回类型边
+	// Emit return type edge
 	if ret := kotlinReturnType(declNode, src); ret != "" {
 		edgeReturns := &basetypes.Edge{
 			From:       ownerID,
@@ -77,7 +77,7 @@ func (h *KtHandler) emitKotlinFunctionShapeSubGraph(ownerID string, declNode *si
 	}
 }
 
-// kotlinParamType 提取指定参数名的类型
+// kotlinParamType extracts the type of the specified parameter name
 func kotlinParamType(declNode *sitter.Node, paramName string, src []byte) string {
 	text := strings.TrimSpace(declNode.Content(src))
 	start := strings.Index(text, "(")
@@ -104,7 +104,7 @@ func kotlinParamType(declNode *sitter.Node, paramName string, src []byte) string
 	return ""
 }
 
-// emitKotlinFunctionShape 提取 Kotlin 函数参数与返回类型元数据。
+// emitKotlinFunctionShape extracts Kotlin function parameter and return type metadata.
 func (h *KtHandler) emitKotlinFunctionShape(node *sitter.Node, src []byte, target *basetypes.Node) {
 	if node == nil || target == nil {
 		return

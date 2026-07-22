@@ -6,7 +6,7 @@ import (
 	"github.com/winezer0/parser/basetypes"
 )
 
-// TestKotlinMethodNotDuplicatedAsFunction 验证 class 内部的方法不会被重复发射为 function 节点
+// TestKotlinMethodNotDuplicatedAsFunction verifies that methods inside the class will not be repeatedly emitted as function nodes
 func TestKotlinMethodNotDuplicatedAsFunction(t *testing.T) {
 	src := []byte(`class UserService {
     fun getUser(id: Int): String {
@@ -33,7 +33,7 @@ func TestKotlinMethodNotDuplicatedAsFunction(t *testing.T) {
 		}
 	}
 
-	// 验证方法只以 KindMethod 发射，不以 KindFunction 重复
+	// Validation methods are only emitted as KindMethod and are not repeated as KindFunction
 	for _, name := range []string{"getUser", "save"} {
 		if methodCount[name] != 1 {
 			t.Errorf("expected 1 method node %q, got %d", name, methodCount[name])
@@ -43,7 +43,7 @@ func TestKotlinMethodNotDuplicatedAsFunction(t *testing.T) {
 		}
 	}
 
-	// 验证 method 节点 ID 可解析
+	// Verification method node ID resolvable
 	for _, n := range result.Nodes {
 		if n.Name == "getUser" && n.Kind == basetypes.KindMethod {
 			parsed := basetypes.ParseUnifiedNodeID(n.ID)
@@ -58,7 +58,7 @@ func TestKotlinMethodNotDuplicatedAsFunction(t *testing.T) {
 	}
 }
 
-// TestKotlinTopLevelFunctionStillEmitted 验证顶层函数不受去重影响
+// TestKotlinTopLevelFunctionStillEmitted verifies that the top-level function is not affected by deduplication
 func TestKotlinTopLevelFunctionStillEmitted(t *testing.T) {
 	src := []byte(`fun topLevel(arg: String): Boolean {
     return true
@@ -100,7 +100,7 @@ fun another(arg: Int) {}
 	}
 }
 
-// TestKotlinObjectMethodNotDuplicated 验证 object 内部方法无重复
+// TestKotlinObjectMethodNotDuplicated verifies that the internal methods of object are not duplicated
 func TestKotlinObjectMethodNotDuplicated(t *testing.T) {
 	src := []byte(`object Singleton {
     fun instance(): Singleton {
@@ -134,13 +134,13 @@ func TestKotlinObjectMethodNotDuplicated(t *testing.T) {
 		t.Errorf("expected 0 function nodes for object method, got %d", funcCount)
 	}
 
-	// 验证 receiver 元数据正确
+	// Verify receiver metadata is correct
 	if methodNode.Meta[basetypes.MetaReceiver] != "Singleton" {
 		t.Errorf("expected receiver Singleton, got %#v", methodNode.Meta[basetypes.MetaReceiver])
 	}
 }
 
-// TestKotlinNestedFunctionInsideMethod 验证方法内部嵌套的本地函数正常发射
+// TestKotlinNestedFunctionInsideMethod verifies that the local function nested inside the method is emitted normally
 func TestKotlinNestedFunctionInsideMethod(t *testing.T) {
 	src := []byte(`class Outer {
     fun process(): Int {

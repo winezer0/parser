@@ -149,7 +149,7 @@ func (h *TSHandler) emitImport(m prequery.QueryResult, em *basetypes.NodeEmitter
 	}
 }
 
-// tsImportBindingMeta 构造主 import 边的结构化 binding 元数据。
+// tsImportBindingMeta constructs the structured binding metadata for the main import edge.
 func tsImportBindingMeta(path string, bindings []tsImportBinding) map[string]any {
 	aliases := make(map[string]string)
 	for _, binding := range bindings {

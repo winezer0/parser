@@ -4,7 +4,7 @@ import (
 	"github.com/winezer0/parser/basetypes"
 )
 
-// nodesOfKind 按节点类型过滤节点列表
+// nodesOfKind filters the node list by node type
 func nodesOfKind(nodes []*basetypes.Node, kind basetypes.NodeKind) []*basetypes.Node {
 	var out []*basetypes.Node
 	for _, n := range nodes {
@@ -15,7 +15,7 @@ func nodesOfKind(nodes []*basetypes.Node, kind basetypes.NodeKind) []*basetypes.
 	return out
 }
 
-// edgesOfKind 按边类型过滤边列表
+// edgesOfKind filters the edge list by edge type
 func edgesOfKind(edges []*basetypes.Edge, kind basetypes.EdgeKind) []*basetypes.Edge {
 	var out []*basetypes.Edge
 	for _, e := range edges {

@@ -12,50 +12,56 @@ import (
 	"math/rand"
 )
 
-// 此文件属于 crashpool 包下的文件隔离 / 故障黑名单持久化模块，配合 crashpool 子进程解析工作池共同使用，
-// 核心用于管控解析异常的问题文件，防止重复触发解析器崩溃、卡死、程序 panic，保障代码索引服务稳定运行。
+// This file implements the file isolation / fault blacklist persistence module
+// for the crashpool package, working with the crashpool subprocess parsing worker pool.
+// Its core purpose is to manage problematic files that cause parsing failures, preventing
+// repeated triggering of parser crashes, hangs, or panics, ensuring stable indexing service.
 
-// isRetryableRenameError 判断文件重命名失败是否为**临时可重试错误**
-// Windows 下文件常因占用/锁定导致临时失败，默认允许重试
-// 类 Unix 系统仅权限错误允许重试
+// isRetryableRenameError determines whether a file rename failure is a temporary
+// retryable error. On Windows, files often fail temporarily due to locking/sharing
+// violations, so retries are allowed by default. On Unix-like systems, only permission
+// errors are retried.
 func isRetryableRenameError(err error) bool {
 	if err == nil {
 		return false
 	}
-	//在 Windows 上，文件锁定和共享违规通常会导致临时重命名失败。默认情况下，请重试这些操作。
+	// On Windows, file locks and sharing violations often cause temporary rename failures.
+	// By default, retry these operations.
 	if runtime.GOOS == "windows" {
 		return true
 	}
-	//在 Unix Unix 系统上，仅重试明显的权限错误。
+	// On Unix systems, only retry obvious permission errors.
 	return os.IsPermission(err)
 }
 
-// QuarantineEntry 单个解析失败文件的隔离记录
+// QuarantineEntry records the isolation state of a single file that failed parsing.
 type QuarantineEntry struct {
 	RelPath string `json:"rel_path"`
 	Reason  string `json:"reason"`
-	// MtimeNano：文件最后修改时间(纳秒级)
-	// 用于判断文件是否被修改：文件变了则解除隔离，允许重试
+	// MtimeNano: last modification time of the file (nanoseconds).
+	// Used to determine if the file has changed: if modified, quarantine is lifted and a retry is allowed.
 	MtimeNano int64  `json:"mtime_nano"`
 	FirstSeen string `json:"first_seen"`
 	LastSeen  string `json:"last_seen"`
 	Attempts  int    `json:"attempts"`
 }
 
-// Quarantine 解析异常文件持久化隔离池（JSON 文件存储）
-// 作用：进程重启后依然保留黑名单，避免重复解析问题文件
-// 零值不可直接使用，必须通过 LoadQuarantine 初始化
-// 支持 nil 安全调用：nil 实例所有方法均为空操作（相当于不启用隔离）
+// Quarantine is a persistent isolation pool for files that caused parsing failures
+// (backed by a JSON file). Purpose: the blacklist survives process restarts, avoiding
+// repeated parsing of problematic files. The zero value is not directly usable; it must
+// be initialized via LoadQuarantine. Supports nil-safe calls: all methods on a nil
+// instance are no-ops (equivalent to isolation being disabled).
 type Quarantine struct {
 	mu      sync.Mutex
 	path    string
 	entries map[string]*QuarantineEntry
 }
 
-// LoadQuarantine 读取本地隔离记录文件，初始化隔离管理器
-// 特性：
-// 1. 文件不存在/格式损坏/解析失败，均视为空隔离列表，不报错
-// 2. 传入空路径：仅内存模式，Save 无实际落盘操作
+// LoadQuarantine reads the local quarantine record file and initializes the manager.
+// Features:
+// 1. If the file does not exist, is corrupted, or fails to parse, it is treated as an
+//    empty quarantine list without returning an error.
+// 2. Passing an empty path enables memory-only mode; Save performs no disk I/O.
 func LoadQuarantine(path string) *Quarantine {
 	q := &Quarantine{path: path, entries: map[string]*QuarantineEntry{}}
 	if path == "" {
@@ -77,11 +83,12 @@ func LoadQuarantine(path string) *Quarantine {
 	return q
 }
 
-// IsQuarantined 判断指定文件是否需要跳过解析
-// 规则：
-// 1. 文件在隔离列表中 + 当前文件修改时间 == 记录中的时间（文件未变更）→ 隔离，跳过解析
-// 2. 文件被修改（mtime 不一致）→ 自动解除隔离，允许重试一次
-// 3. q 为 nil → 不启用隔离，直接返回 false
+// IsQuarantined determines whether a file should be skipped during parsing.
+// Rules:
+// 1. File is in the quarantine list AND its current mtime matches the recorded mtime
+//    (file unchanged) → quarantined, skip parsing.
+// 2. File has been modified (mtime differs) → automatically un-quarantined, one retry allowed.
+// 3. q is nil → isolation disabled, returns false directly.
 func (q *Quarantine) IsQuarantined(relPath string, mtimeNano int64) bool {
 	if q == nil {
 		return false
@@ -92,8 +99,9 @@ func (q *Quarantine) IsQuarantined(relPath string, mtimeNano int64) bool {
 	return ok && e.MtimeNano == mtimeNano
 }
 
-// Add 将文件加入隔离列表（解析失败时调用）
-// 重复添加：更新失败原因、文件时间、最后异常时间、累加失败次数
+// Add puts a file into the quarantine list (called when parsing fails).
+// If the file already exists in the list, updates the reason, file mtime, last-seen
+// timestamp, and increments the attempt counter.
 func (q *Quarantine) Add(relPath, reason string, mtimeNano int64) {
 	if q == nil || relPath == "" {
 		return
@@ -118,8 +126,8 @@ func (q *Quarantine) Add(relPath, reason string, mtimeNano int64) {
 	}
 }
 
-// Forget 从隔离列表中删除指定文件
-// 场景：文件修改后重试解析成功，解除隔离
+// Forget removes a file from the quarantine list.
+// Scenario: the file was modified and re-parsed successfully, so isolation is lifted.
 func (q *Quarantine) Forget(relPath string) {
 	if q == nil {
 		return
@@ -129,8 +137,8 @@ func (q *Quarantine) Forget(relPath string) {
 	delete(q.entries, relPath)
 }
 
-// Entries 返回**按文件路径升序排序**的隔离文件快照
-// 用于查看、导出、日志、管理界面展示
+// Entries returns a snapshot of quarantined files sorted by file path in ascending order.
+// Used for viewing, exporting, logging, and admin UI display.
 func (q *Quarantine) Entries() []QuarantineEntry {
 	if q == nil {
 		return nil
@@ -145,7 +153,7 @@ func (q *Quarantine) Entries() []QuarantineEntry {
 	return out
 }
 
-// Len 返回当前被隔离的文件数量
+// Len returns the number of currently quarantined files.
 func (q *Quarantine) Len() int {
 	if q == nil {
 		return 0
@@ -155,11 +163,12 @@ func (q *Quarantine) Len() int {
 	return len(q.entries)
 }
 
-// Save 将内存中的隔离记录持久化到 JSON 文件
-// 核心优化：
-// 1. 先写临时文件，再原子重命名，避免并发写入覆盖、文件损坏
-// 2. Windows 文件锁定/权限临时错误自动重试（最多10次）
-// 3. 随机抖动退避，防止并发重试造成惊群效应
+// Save persists the in-memory quarantine records to a JSON file.
+// Core optimizations:
+// 1. Write to a temporary file first, then atomically rename, avoiding concurrent
+//    write corruption and file damage.
+// 2. Auto-retry on Windows file-locking/permission temporary errors (up to 10 times).
+// 3. Random jitter backoff to prevent thundering-herd retries.
 func (q *Quarantine) Save() error {
 	if q == nil || q.path == "" {
 		return nil
@@ -172,8 +181,9 @@ func (q *Quarantine) Save() error {
 	if err := os.MkdirAll(filepath.Dir(q.path), 0o755); err != nil {
 		return err
 	}
-	// 唯一的临时名称，用于并发保存
-	// 索引器通过一个共享的隔离区并行重新索引文件，在重命名前不会互相覆盖彼此正在进行的写入操作。
+	// Unique temporary name for concurrent saves.
+	// The indexer re-indexes files in parallel through a shared quarantine area;
+	// writes do not overwrite each other before the rename completes.
 	f, err := os.CreateTemp(filepath.Dir(q.path), ".quarantine-*.tmp")
 	if err != nil {
 		return err
@@ -188,8 +198,8 @@ func (q *Quarantine) Save() error {
 		_ = os.Remove(tmp)
 		return err
 	}
-	// 在 Windows 上，由于文件锁定，重命名可能会因临时权限错误而失败。
-	// 请尝试几次，并随机间隔时间重试。
+	// On Windows, renames may fail with temporary permission errors due to file locking.
+	// Retry a few times with random intervals between attempts.
 	const maxRetries = 10
 	var lastErr error
 	for i := 0; i < maxRetries; i++ {
@@ -201,7 +211,7 @@ func (q *Quarantine) Save() error {
 			_ = os.Remove(tmp)
 			return lastErr
 		}
-		// 添加随机抖动，避免重试时出现密集请求
+		// Add random jitter to avoid thundering-herd retries.
 		jitter := time.Duration(5+rand.Intn(20)) * time.Millisecond
 		time.Sleep(jitter)
 	}

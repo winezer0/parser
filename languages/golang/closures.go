@@ -5,13 +5,13 @@ import (
 	sitter "github.com/winezer0/parser/tsitter"
 )
 
-// emitGoClosureNodes 遍历函数体中的 func_literal，为每个闭包发射：
-//   - KindClosure 节点（含 is_closure meta）
-//   - EdgeMemberOf 指向外部函数
-//   - EdgeSpawns 当闭包被 go func() {...}() 启动时
-//   - EdgeCaptures 捕获的外部变量
+// emitGoClosureNodes traverses func_literals in the function body and emits for each closure:
+//   - KindClosure node (with is_closure meta)
+//   - EdgeMemberOf pointing to the outer function
+//   - EdgeSpawns when the closure is launched via go func() {...}()
+//   - EdgeCaptures for captured external variables
 //
-// imports 用于过滤包名，避免将 fmt 等包引用误认为捕获变量
+// imports is used to filter package names, avoiding false positives like fmt as captured variables
 func (h *GoHandler) emitGoClosureNodes(ownerID string, ownerName string, ownerStartLine int, body *sitter.Node, src []byte, em *basetypes.NodeEmitter, imports map[string]string) {
 	if body == nil {
 		return
@@ -59,8 +59,8 @@ func (h *GoHandler) emitGoClosureNodes(ownerID string, ownerName string, ownerSt
 	})
 }
 
-// emitGoClosureCaptures 检测闭包中的自由变量并发射 EdgeCaptures
-// imports 用于过滤包名引用（如 fmt、time 等），避免误报为捕获变量
+// emitGoClosureCaptures detects free variables in closures and emits EdgeCaptures
+// imports is used to filter package name references (e.g. fmt, time), avoiding false positives as captured variables
 func (h *GoHandler) emitGoClosureCaptures(closureID string, funcLit *sitter.Node, src []byte, em *basetypes.NodeEmitter, imports map[string]string) {
 	if funcLit == nil {
 		return
@@ -72,7 +72,7 @@ func (h *GoHandler) emitGoClosureCaptures(closureID string, funcLit *sitter.Node
 	locals := map[string]bool{}
 	collectGoClosureLocals(funcLit, src, locals)
 
-	// 构建包名集合（import 别名或路径最后一段）
+	// Build package name set (import alias or last segment of path)
 	pkgNames := make(map[string]bool, len(imports))
 	for aliasOrPath := range imports {
 		pkgNames[aliasOrPath] = true
@@ -115,7 +115,7 @@ func (h *GoHandler) emitGoClosureCaptures(closureID string, funcLit *sitter.Node
 	})
 }
 
-// collectGoClosureLocals 收集闭包内部声明的所有变量名
+// collectGoClosureLocals collects all variable names declared inside the closure
 func collectGoClosureLocals(funcLit *sitter.Node, src []byte, locals map[string]bool) {
 	if funcLit == nil {
 		return
@@ -190,7 +190,7 @@ func collectGoClosureLocals(funcLit *sitter.Node, src []byte, locals map[string]
 	})
 }
 
-// isGoClosureValueRef 判断标识符是否为值引用而非绑定声明
+// isGoClosureValueRef determines if an identifier is a value reference rather than a binding declaration
 func isGoClosureValueRef(n *sitter.Node) bool {
 	parent := n.Parent()
 	if parent == nil {
@@ -265,7 +265,7 @@ func isGoClosureValueRef(n *sitter.Node) bool {
 	return true
 }
 
-// isGoroutineSpawnedClosure 判断 func_literal 是否为 go func() {...}() 模式
+// isGoroutineSpawnedClosure determines if a func_literal follows the go func() {...}() pattern
 func isGoroutineSpawnedClosure(funcLit *sitter.Node) bool {
 	if funcLit == nil {
 		return false
@@ -281,8 +281,8 @@ func isGoroutineSpawnedClosure(funcLit *sitter.Node) bool {
 	return true
 }
 
-// walkGoNodes 遍历 AST 节点，每个节点调用 visit 回调
-// visit 返回 false 时停止递归该节点的子节点
+// walkGoNodes traverses AST nodes, calling the visit callback for each node
+// Returns false from visit to stop recursing into the node children
 func walkGoNodes(node *sitter.Node, visit func(*sitter.Node) bool) {
 	if node == nil {
 		return

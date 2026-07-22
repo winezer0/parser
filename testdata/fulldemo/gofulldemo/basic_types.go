@@ -8,22 +8,22 @@ import (
 	alias_http "net/http"
 )
 
-// 包级变量声明
+// Package-level variable declarations
 var GlobalVersion = "1.0.0"
 
-// 包级带类型变量
+// Package-level typed variable
 var MaxItems int = 100
 
-// 包级常量
+// Package-level constant
 const AppName = "gofulldemo"
 
-// 常量块
+// Constant block
 const (
 	StatusOK       = 200
 	StatusNotFound = 404
 )
 
-// iota 枚举
+// iota enumeration
 type Level int
 
 const (
@@ -33,63 +33,63 @@ const (
 	Error
 )
 
-// 结构体类型定义
+// Struct type definition
 type User struct {
 	ID        int
 	Name      string
-	email     string // 私有字段
+	email     string // Private field
 	CreatedAt time.Time
 }
 
-// 嵌入字段
+// Embedded field
 type AdminUser struct {
 	User
 	Role string
 }
 
-// 内嵌指针
+// Embedded pointer
 type SuperAdmin struct {
 	*User
 	Permissions []string
 }
 
-// 类型别名
+// Type alias
 type MyInt = int
 
-// Newtype 新类型
+// Newtype definition
 type Score int
 
-// 指针类型新类型
+// Pointer newtype
 type ScorePtr *Score
 
-// 切片类型新类型
+// Slice newtype
 type Scores []Score
 
-// 泛型类型
+// Generic type
 type Container[T any] struct {
 	Value T
 }
 
-// 接口定义
+// Interface definition
 type Reader interface {
 	Read(p []byte) (int, error)
 }
 
-// 嵌入接口
+// Embedded interface
 type ReadWriter interface {
 	Reader
 	Write(p []byte) (int, error)
 }
 
-// 带泛型的接口
+// Generic interface
 type Comparer[T any] interface {
 	Compare(other T) int
 }
 
-// 函数类型定义
+// Function type definition
 type HandlerFunc func(w alias_http.ResponseWriter, r *alias_http.Request)
 
-// 私有类型
+// Private type
 type internalConfig struct {
 	apiKey string
 }

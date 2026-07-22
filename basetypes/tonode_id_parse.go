@@ -2,11 +2,11 @@ package basetypes
 
 import "strings"
 
-// ParseToNode 从字符串解析 ToNode（统一格式）
-// 解析规则：
-//   - 空字符串 → 空 ToNode
-//   - NODE:: / UNRS:: 开头 → 统一格式解析
-//   - 其余 → 空 ToNode（非统一格式，已不再产生）
+// ParseToNode parses a ToNode from a string in unified format.
+// Parsing rules:
+//   - Empty string -> empty ToNode
+//   - Starts with NODE:: or UNRS:: -> parse as unified format
+//   - Anything else -> empty ToNode because non-unified formats are no longer produced
 func ParseToNode(to string) ToNode {
 	s := to
 	if s == "" {
@@ -22,8 +22,8 @@ func ParseToNode(to string) ToNode {
 	return ToNode{}
 }
 
-// ParseUnifiedNodeID 从统一格式解析 ToNode
-// 先尝试解析为统一格式，失败返回空 ToNode（调用方可回退到旧格式解析）
+// ParseUnifiedNodeID parses a ToNode from the unified format.
+// It first attempts unified-format parsing and returns an empty ToNode on failure.
 func ParseUnifiedNodeID(id string) ToNode {
 	s := id
 
@@ -97,8 +97,8 @@ func ParseUnifiedNodeID(id string) ToNode {
 	return tn
 }
 
-// extractBracketContent 提取 [] 包裹的内容
-// 例如："[function]" -> "function", "[dep::std::hash::pedersen]" -> "dep::std::hash::pedersen"
+// extractBracketContent extracts the content wrapped by [].
+// For example, "[function]" -> "function" and "[dep::std::hash::pedersen]" -> "dep::std::hash::pedersen".
 func extractBracketContent(part string) string {
 	if strings.HasPrefix(part, "[") && strings.HasSuffix(part, "]") {
 		return part[1 : len(part)-1]
@@ -106,7 +106,7 @@ func extractBracketContent(part string) string {
 	return part
 }
 
-// splitBracketAware 按 :: 分割字符串，但忽略 [] 内的 ::
+// splitBracketAware splits a string on :: while ignoring :: inside [].
 func splitBracketAware(s string, n int) []string {
 	var parts []string
 	depth := 0
@@ -128,8 +128,8 @@ func splitBracketAware(s string, n int) []string {
 	return parts
 }
 
-// parseInt 解析字符串为 int，支持负数
-// 返回 (值, 是否成功)
+// parseInt parses a string into an int and supports negative values.
+// It returns (value, success).
 func parseInt(s string) (int, bool) {
 	if s == "" {
 		return 0, false

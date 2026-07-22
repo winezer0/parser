@@ -86,7 +86,7 @@ fun update(cfg: Config) {
 	}
 }
 
-// TestKotlinConstructorCall 测试构造器调用检测
+// TestKotlinConstructorCall test constructor call detection
 func TestKotlinConstructorCall(t *testing.T) {
 	src := []byte(`class User(val name: String)
 
@@ -115,7 +115,7 @@ fun main() {
 	}
 }
 
-// TestKotlinStaticDispatchCall 测试静态分发调用（companion object 方法）
+// TestKotlinStaticDispatchCall tests static distribution call (companion object method)
 func TestKotlinStaticDispatchCall(t *testing.T) {
 	src := []byte(`class Factory {
     companion object {
@@ -148,7 +148,7 @@ fun main() {
 	}
 }
 
-// TestKotlinLowercaseCallNotConstructor 测试小写开头的调用不会被标记为构造器
+// TestKotlinLowercaseCallNotConstructor tests that calls starting with lowercase will not be marked as constructors
 func TestKotlinLowercaseCallNotConstructor(t *testing.T) {
 	src := []byte(`fun run() {
     process(data)

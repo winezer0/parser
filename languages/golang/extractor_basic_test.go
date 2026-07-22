@@ -6,7 +6,7 @@ import (
 	"github.com/winezer0/parser/basetypes"
 )
 
-// TestExtractFunction 测试函数提取
+// TestExtractFunction test function extraction
 func TestExtractFunction(t *testing.T) {
 	src := []byte(`package main
 
@@ -38,7 +38,7 @@ func GetUser(id int) (string, error) {
 	}
 }
 
-// TestExtractMethod 测试方法提取
+// TestExtractMethod test method extraction
 func TestExtractMethod(t *testing.T) {
 	src := []byte(`package main
 
@@ -70,7 +70,7 @@ func (s *Server) Start() error { return nil }
 	}
 }
 
-// TestExtractType 测试类型提取
+// TestExtractType test type extraction
 func TestExtractType(t *testing.T) {
 	src := []byte(`package main
 
@@ -97,7 +97,7 @@ type Config struct {
 	}
 }
 
-// TestExtractInterface 测试接口提取
+// TestExtractInterface test interface extraction
 func TestExtractInterface(t *testing.T) {
 	src := []byte(`package main
 
@@ -123,7 +123,7 @@ type Reader interface {
 	}
 }
 
-// TestExtractImport 测试导入提取
+// TestExtractImport test import extraction
 func TestExtractImport(t *testing.T) {
 	src := []byte(`package main
 
@@ -172,7 +172,7 @@ func main() { _ = w.Client{} }
 	t.Fatal("expected import edge not found")
 }
 
-// TestExtractVariable 测试变量提取
+// TestExtractVariable test variable extraction
 func TestExtractVariable(t *testing.T) {
 	src := []byte(`package main
 
@@ -196,7 +196,7 @@ var GlobalVar = "test"
 	}
 }
 
-// TestExtractConst 测试常量提取
+// TestExtractConst test constant extraction
 func TestExtractConst(t *testing.T) {
 	src := []byte(`package main
 
@@ -220,7 +220,7 @@ const MaxRetries = 3
 	}
 }
 
-// TestExtractEnum 测试枚举提取（iota）
+// TestExtractEnum test enumeration extraction (iota)
 func TestExtractEnum(t *testing.T) {
 	src := []byte(`package main
 
@@ -248,7 +248,7 @@ const (
 	}
 }
 
-// TestLanguage 测试语言名称
+// TestLanguage test language name
 func TestLanguage(t *testing.T) {
 	extractor := NewGoExtractor()
 	if extractor.Language() != "go" {
@@ -256,7 +256,7 @@ func TestLanguage(t *testing.T) {
 	}
 }
 
-// TestExtensions 测试文件扩展名
+// TestExtensions test file extensions
 func TestExtensions(t *testing.T) {
 	extractor := NewGoExtractor()
 	exts := extractor.Extensions()
@@ -265,7 +265,7 @@ func TestExtensions(t *testing.T) {
 	}
 }
 
-// TestMultipleFunctions 测试多个函数提取
+// TestMultipleFunctions tests multiple function extractions
 func TestMultipleFunctions(t *testing.T) {
 	src := []byte(`package main
 
@@ -290,7 +290,7 @@ func C() {}
 	}
 }
 
-// TestVisibilityPublic 测试公开函数可见性
+// TestVisibilityPublic tests public function visibility
 func TestVisibilityPublic(t *testing.T) {
 	src := []byte(`package main
 
@@ -303,7 +303,7 @@ func privateFunc() {}
 		t.Fatal(err)
 	}
 
-	// 验证两个函数都被提取
+	// Verify that both functions are extracted
 	funcCount := 0
 	for _, n := range result.Nodes {
 		if n.Kind == basetypes.KindFunction {
@@ -314,7 +314,7 @@ func privateFunc() {}
 		t.Errorf("expected at least 2 functions, got %d", funcCount)
 	}
 
-	// 验证公开函数可见性
+	// Verify public function visibility
 	for _, n := range result.Nodes {
 		if n.Kind == basetypes.KindFunction && n.Name == "PublicFunc" {
 			if vis, ok := n.Meta[basetypes.MetaVisibility].(string); !ok || vis != "public" {
@@ -324,7 +324,7 @@ func privateFunc() {}
 	}
 }
 
-// TestDocComment 提取文档注释
+// TestDocComment extracts documentation comments
 func TestDocComment(t *testing.T) {
 	src := []byte(`package main
 

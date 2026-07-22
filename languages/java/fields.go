@@ -1,10 +1,10 @@
-package java
+﻿package java
 
 import (
 	"github.com/winezer0/parser/basetypes"
 )
 
-// buildJavaFieldIndex 构建 className::fieldName → fieldNodeID 的索引
+// buildJavaFieldIndex builds an index of className::fieldName → fieldNodeID
 func (h *JavaHandler) buildJavaFieldIndex(result *basetypes.ExtractionResult) map[string]string {
 	index := make(map[string]string)
 	for _, n := range result.Nodes {
@@ -20,7 +20,7 @@ func (h *JavaHandler) buildJavaFieldIndex(result *basetypes.ExtractionResult) ma
 	return index
 }
 
-// resolveJavaFieldReceiver 解析字段访问的接收者类型
+// resolveJavaFieldReceiver resolves the receiver type for field access
 func (h *JavaHandler) resolveJavaFieldReceiver(receiver string, tenv typeEnv, result *basetypes.ExtractionResult, callerID string) string {
 	if receiver == "this" {
 		for _, n := range result.Nodes {
@@ -39,7 +39,7 @@ func (h *JavaHandler) resolveJavaFieldReceiver(receiver string, tenv typeEnv, re
 	return ""
 }
 
-// emitJavaFieldEdges 处理所有字段访问事件，发射 reads/writes 边
+// emitJavaFieldEdges processes all field access events and emits reads/writes edges
 func (h *JavaHandler) emitJavaFieldEdges(accesses []javaDeferredFieldAccess, funcRanges []funcRange, result *basetypes.ExtractionResult, tenv typeEnv, filePath string) {
 	if len(accesses) == 0 {
 		return

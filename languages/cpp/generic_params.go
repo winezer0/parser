@@ -5,8 +5,8 @@ import (
 	sitter "github.com/winezer0/parser/tsitter"
 )
 
-// emitCppTemplateParams 从 template_declaration 中提取模板参数并生成 KindGenericParam 节点
-// 通过向上遍历父节点查找包含当前声明的 template_declaration
+// emitCppTemplateParams extracts template parameters from template_declaration and generates KindGenericParam nodes  template_declaration  KindGenericParam 
+// Traverses upward through parent nodes to find the template_declaration containing the current declaration
 func (h *CppHandler) emitCppTemplateParams(declNode *sitter.Node, ownerID string, src []byte, filePath string, result *basetypes.ExtractionResult, pc *basetypes.ParserContext) {
 	if declNode == nil {
 		return
@@ -47,8 +47,8 @@ func (h *CppHandler) emitCppTemplateParams(declNode *sitter.Node, ownerID string
 			edge1 := basetypes.MakeEdge(gpID, toNode1, basetypes.EdgeMemberOf, filePath, line)
 			result.AddEdge(edge1)
 
-			// typed_as 边：C++ 模板参数无统一约束语法（typename/class/concept 等），
-			// 统一兜底为 TypeNameAny，保证每个模板参数都有类型边
+			// typed_as edge: C++ template parameters have no unified constraint syntax (typename/class/concept, etc.),C++ typename/class/concept 
+			// Falls back to TypeNameAny uniformly to ensure every template parameter has a type edge
 			toNode2 := basetypes.ToNode{NodeKind: basetypes.KindType, Name: basetypes.TypeNameAny, Language: basetypes.LanguageCpp, IsResolved: false}
 			edge2 := basetypes.MakeEdge(gpID, toNode2, basetypes.EdgeTypedAs, filePath, line)
 			edge2.Source = basetypes.SourceUnknown
@@ -58,9 +58,9 @@ func (h *CppHandler) emitCppTemplateParams(declNode *sitter.Node, ownerID string
 	}
 }
 
-// cppTemplateParamName 提取单个模板参数的名称
-// 支持 type_parameter_declaration（typename T）、parameter_declaration（int N）
-// 注意：tree-sitter-cpp 的 type_parameter_declaration 没有 name 字段，type_identifier 是第一个命名子节点
+// cppTemplateParamName extracts the name of a single template parameter 
+// Supports type_parameter_declaration (typename T) and parameter_declaration (int N)typename Tparameter_declarationint N
+// Note: tree-sitter-cpp's type_parameter_declaration has no name field; type_identifier is the first named child node  type_parameter_declaration  name type_identifier 
 func cppTemplateParamName(param *sitter.Node, src []byte) string {
 	switch param.Type() {
 	case "type_parameter_declaration":

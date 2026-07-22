@@ -8,20 +8,20 @@ import (
 	sitter "github.com/winezer0/parser/tsitter"
 )
 
-// goLogMethods 日志方法名映射
+// goLogMethods log method name mapping
 var goLogMethods = map[string]string{
 	"Debug": "log", "Info": "log", "Warn": "log", "Warning": "log",
 	"Error": "log", "Fatal": "log", "Panic": "log", "Trace": "log",
 }
 
-// goObservabilityEvent 延迟记录日志调用事件
+// goObservabilityEvent Delayed recording of log call events
 type goObservabilityEvent struct {
 	method string
 	name   string
 	line   int
 }
 
-// detectGoLogEvent 检测日志调用事件
+// detectGoLogEvent detects log call events
 func detectGoLogEvent(callExpr *sitter.Node, method string, src []byte) (string, bool) {
 	if callExpr == nil {
 		return "", false
@@ -50,7 +50,7 @@ func detectGoLogEvent(callExpr *sitter.Node, method string, src []byte) (string,
 	return "", false
 }
 
-// emitGoObservabilityEvents 发射日志事件节点和 EdgeEmits 边
+// emitGoObservabilityEvents emits log event nodes and EdgeEmits edges
 func (h *GoHandler) emitGoObservabilityEvents(events []goObservabilityEvent, callerLookup func(line int) string, em *basetypes.NodeEmitter) {
 	if len(events) == 0 {
 		return
@@ -80,7 +80,7 @@ func (h *GoHandler) emitGoObservabilityEvents(events []goObservabilityEvent, cal
 	}
 }
 
-// goEventNodeID 返回事件节点的规范 ID
+// goEventNodeID returns the canonical ID of the event node
 func goEventNodeID(name string, pc *basetypes.ParserContext) string {
 	return basetypes.ToNodeIDWithContext(
 		basetypes.ToNode{NodeKind: basetypes.KindEvent, Name: name, Language: "log", IsResolved: true},
@@ -88,8 +88,8 @@ func goEventNodeID(name string, pc *basetypes.ParserContext) string {
 	)
 }
 
-// ProcessObservability 可观测性事件检测
-// 实现 ObservabilityProcessor 接口
+// ProcessObservability Observability event detection
+// Implement the ObservabilityProcessor interface
 func (h *GoHandler) ProcessObservability(src []byte, em *basetypes.NodeEmitter, ctx *basetypes.HandlerCtx) {
 	state, _ := basetypes.GetTyped[goQueryState](ctx, goStateKey)
 	funcRanges := langutils.BuildFuncRanges(em.Result)

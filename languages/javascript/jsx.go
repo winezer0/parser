@@ -8,7 +8,7 @@ import (
 	sitter "github.com/winezer0/parser/tsitter"
 )
 
-// emitJSXRenderEdges 发射 JSX 渲染边
+// emitJSXRenderEdges emits JSX render edges
 func (h *JSHandler) emitJSXRenderEdges(parentID string, body *sitter.Node, src []byte, filePath string, result *basetypes.ExtractionResult) {
 	if body == nil || parentID == "" {
 		return
@@ -85,7 +85,7 @@ func isJSXComponentName(name string) bool {
 	return first >= 'A' && first <= 'Z'
 }
 
-// findJSFuncBody 根据节点获取函数体
+// findJSFuncBody gets the function body based on the node
 func findJSFuncBody(n *basetypes.Node, root *sitter.Node, src []byte) *sitter.Node {
 	var walk func(*sitter.Node) *sitter.Node
 	walk = func(node *sitter.Node) *sitter.Node {
@@ -105,7 +105,7 @@ func findJSFuncBody(n *basetypes.Node, root *sitter.Node, src []byte) *sitter.No
 		}
 		return nil
 	}
-	// 从根节点查找匹配行范围的函数定义
+	// Find function definitions matching row ranges from the root node
 	var findDecl func(*sitter.Node) *sitter.Node
 	findDecl = func(node *sitter.Node) *sitter.Node {
 		if node == nil {

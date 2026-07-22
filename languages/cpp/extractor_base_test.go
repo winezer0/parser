@@ -6,7 +6,7 @@ import (
 	"github.com/winezer0/parser/basetypes"
 )
 
-// TestExtractClass 测试类提取
+// TestExtractClass tests class extraction 
 func TestExtractClass(t *testing.T) {
 	src := []byte(`class User {
 public:
@@ -21,7 +21,7 @@ private:
 		t.Fatal(err)
 	}
 
-	// 查找类节点
+	// Find the class node
 	var classNode *basetypes.Node
 	for _, n := range result.Nodes {
 		if n.Kind == basetypes.KindType && n.Name == "User" {
@@ -34,7 +34,7 @@ private:
 	}
 }
 
-// TestExtractFunction 测试函数提取
+// TestExtractFunction tests function extraction 
 func TestExtractFunction(t *testing.T) {
 	src := []byte(`int sum(int left, int right) {
     return left + right;
@@ -46,7 +46,7 @@ func TestExtractFunction(t *testing.T) {
 		t.Fatal(err)
 	}
 
-	// 查找函数节点
+	// Find the function node
 	var funcNode *basetypes.Node
 	for _, n := range result.Nodes {
 		if n.Kind == basetypes.KindFunction && n.Name == "sum" {
@@ -62,7 +62,7 @@ func TestExtractFunction(t *testing.T) {
 	}
 }
 
-// TestExtractStruct 测试结构体提取
+// TestExtractStruct tests struct extraction 
 func TestExtractStruct(t *testing.T) {
 	src := []byte(`struct Point {
     double x;
@@ -75,7 +75,7 @@ func TestExtractStruct(t *testing.T) {
 		t.Fatal(err)
 	}
 
-	// 查找结构体节点
+	// Find the struct node
 	var structNode *basetypes.Node
 	for _, n := range result.Nodes {
 		if n.Kind == basetypes.KindType && n.Name == "Point" {
@@ -88,7 +88,7 @@ func TestExtractStruct(t *testing.T) {
 	}
 }
 
-// TestExtractInclude 测试 include 提取
+// TestExtractInclude tests include extraction  include 
 func TestExtractInclude(t *testing.T) {
 	src := []byte(`#include <iostream>
 #include "header.h"
@@ -103,7 +103,7 @@ int main() {
 		t.Fatal(err)
 	}
 
-	// 查找 include 节点
+	// Find include nodes
 	var includeCount int
 	for _, n := range result.Nodes {
 		if n.Kind == basetypes.KindImport {
@@ -129,7 +129,7 @@ int main() {
 	}
 }
 
-// TestExtractMacro 测试宏提取
+// TestExtractMacro tests macro extraction 
 func TestExtractMacro(t *testing.T) {
 	src := []byte(`#define MAX_SIZE 1024
 #define SQUARE(x) ((x) * (x))
@@ -144,7 +144,7 @@ int main() {
 		t.Fatal(err)
 	}
 
-	// 查找宏节点
+	// Find macro nodes
 	var macroCount int
 	for _, n := range result.Nodes {
 		if n.Kind == basetypes.KindMacro {
@@ -156,7 +156,7 @@ int main() {
 	}
 }
 
-// TestExtractMethod 测试方法提取（简化测试）
+// TestExtractMethod tests method extraction (simplified test) 
 func TestExtractMethod(t *testing.T) {
 	src := []byte(`class Calc {
 public:
@@ -171,7 +171,7 @@ int Calc::add(int a, int b) { return a + b; }
 		t.Fatal(err)
 	}
 
-	// 查找函数节点
+	// Find the function node
 	var funcNode *basetypes.Node
 	for _, n := range result.Nodes {
 		if n.Kind == basetypes.KindMethod && n.Name == "add" {
@@ -187,7 +187,7 @@ int Calc::add(int a, int b) { return a + b; }
 	}
 }
 
-// TestLanguage 测试语言名称
+// TestLanguage tests language name 
 func TestLanguage(t *testing.T) {
 	extractor := NewCppExtractor()
 	if extractor.Language() != "cpp" {
@@ -195,7 +195,7 @@ func TestLanguage(t *testing.T) {
 	}
 }
 
-// TestExtractTemplateClass 测试模板类参数提取
+// TestExtractTemplateClass tests template class parameter extraction 
 func TestExtractTemplateClass(t *testing.T) {
 	src := []byte(`template<typename T>
 class Container {
@@ -211,7 +211,7 @@ private:
 		t.Fatal(err)
 	}
 
-	// 查找类节点
+	// Find the class node
 	var classNode *basetypes.Node
 	for _, n := range result.Nodes {
 		if n.Kind == basetypes.KindType && n.Name == "Container" {
@@ -223,7 +223,7 @@ private:
 		t.Fatal("expected class node 'Container' not found")
 	}
 
-	// 查找模板参数节点
+	// Find the template parameter node
 	var tparamNode *basetypes.Node
 	for _, n := range result.Nodes {
 		if n.Kind == basetypes.KindGenericParam && n.Name == "T" {
@@ -234,7 +234,7 @@ private:
 	if tparamNode == nil {
 		t.Fatal("expected generic param node 'T' not found")
 	}
-	// 通过 ParseToNode 解析 ID，验证关键字段
+	// Parse ID via ParseToNode to verify key fields ID
 	tn := basetypes.ParseToNode(tparamNode.ID)
 	if tn.NodeKind != basetypes.KindGenericParam {
 		t.Fatalf("expected KindGenericParam, got %q", tn.NodeKind)
@@ -244,7 +244,7 @@ private:
 	}
 }
 
-// TestExtractTemplateStruct 测试模板结构体多参数提取
+// TestExtractTemplateStruct tests template struct multi-parameter extraction 
 func TestExtractTemplateStruct(t *testing.T) {
 	src := []byte(`template<typename Key, typename Value>
 struct Map {
@@ -258,7 +258,7 @@ struct Map {
 		t.Fatal(err)
 	}
 
-	// 查找结构体节点
+	// Find the struct node
 	var structNode *basetypes.Node
 	for _, n := range result.Nodes {
 		if n.Kind == basetypes.KindType && n.Name == "Map" {
@@ -270,7 +270,7 @@ struct Map {
 		t.Fatal("expected struct node 'Map' not found")
 	}
 
-	// 查找两个模板参数
+	// Find two template parameters
 	params := make(map[string]*basetypes.Node)
 	for _, n := range result.Nodes {
 		if n.Kind == basetypes.KindGenericParam {
@@ -283,7 +283,7 @@ struct Map {
 	if params["Value"] == nil {
 		t.Fatal("expected generic param 'Value' not found")
 	}
-	// 通过 ParseToNode 验证字段而非硬编码 ID 格式
+	// Verify fields via ParseToNode instead of hardcoded ID format ID 
 	for _, expect := range []string{"Key", "Value"} {
 		tn := basetypes.ParseToNode(params[expect].ID)
 		if tn.NodeKind != basetypes.KindGenericParam {
@@ -295,7 +295,7 @@ struct Map {
 	}
 }
 
-// TestExtractTemplateFunction 测试模板函数参数提取
+// TestExtractTemplateFunction tests template function parameter extraction 
 func TestExtractTemplateFunction(t *testing.T) {
 	src := []byte(`template<typename T>
 T max(T a, T b) {
@@ -308,7 +308,7 @@ T max(T a, T b) {
 		t.Fatal(err)
 	}
 
-	// 查找函数节点
+	// Find the function node
 	var funcNode *basetypes.Node
 	for _, n := range result.Nodes {
 		if n.Kind == basetypes.KindFunction && n.Name == "max" {
@@ -320,7 +320,7 @@ T max(T a, T b) {
 		t.Fatal("expected function node 'max' not found")
 	}
 
-	// 查找模板参数
+	// Find the template parameter
 	var tparamNode *basetypes.Node
 	for _, n := range result.Nodes {
 		if n.Kind == basetypes.KindGenericParam && n.Name == "T" {
@@ -331,7 +331,7 @@ T max(T a, T b) {
 	if tparamNode == nil {
 		t.Fatal("expected generic param node 'T' for function not found")
 	}
-	// 通过 ParseToNode 验证字段
+	// Verify fields via ParseToNode instead of hardcoded ID format
 	tn := basetypes.ParseToNode(tparamNode.ID)
 	if tn.NodeKind != basetypes.KindGenericParam {
 		t.Fatalf("expected KindGenericParam, got %q", tn.NodeKind)
@@ -341,7 +341,7 @@ T max(T a, T b) {
 	}
 }
 
-// TestExtensions 测试文件扩展名
+// TestExtensions tests file extensions 
 func TestExtensions(t *testing.T) {
 	extractor := NewCppExtractor()
 	exts := extractor.Extensions()
@@ -350,7 +350,7 @@ func TestExtensions(t *testing.T) {
 	}
 }
 
-// TestCppUsingNamespace 测试 using namespace 展开使类型可解析
+// TestCppUsingNamespace tests using namespace expansion to make types resolvable  using namespace 
 func TestCppUsingNamespace(t *testing.T) {
 	src := []byte(`#include <string>
 using namespace std;
@@ -382,7 +382,7 @@ int main() {
 	if err != nil {
 		t.Fatal(err)
 	}
-	// 验证 struct Data 节点存在（名称可能不包含命名空间前缀）
+	// Verify struct Data node exists (name may not include namespace prefix) 
 	var hasData bool
 	for _, n := range result.Nodes {
 		if n.Kind == basetypes.KindType && (n.Name == "Data" || n.Name == "ns::Data") {

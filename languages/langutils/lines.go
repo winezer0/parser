@@ -1,6 +1,6 @@
 package langutils
 
-// LineAt 返回字节偏移 pos 的 1-based 行号
+// LineAt returns the 1-based line number at byte offset pos
 func LineAt(src []byte, pos int) int {
 	line := 1
 	for i := 0; i < pos && i < len(src); i++ {
@@ -11,7 +11,7 @@ func LineAt(src []byte, pos int) int {
 	return line
 }
 
-// FindBlockEnd 查找以 startLine 开头的大括号分隔块的大致结束行
+// FindBlockEnd Finds the approximate end line of a brace-delimited block starting with startLine
 func FindBlockEnd(lines []string, startLine int) int {
 	depth := 0
 	for i := startLine - 1; i < len(lines); i++ {

@@ -1,12 +1,13 @@
 package basetypes
 
-// ApplyParserContextToNode 将 parser 上下文补充到节点字段与元数据。
+// ApplyParserContextToNode fills node fields and metadata from parser context.
 //
-// 入参说明：
-//   - n 是待补充的节点，可为 nil。
-//   - pc 是只读 parser 上下文，可为 nil。
+// Parameter notes:
+//   - n is the node to enrich and may be nil.
+//   - pc is the read-only parser context and may be nil.
 //
-// 返回值说明：无；函数只填充空字段与缺失元数据，不重算既有 ID。
+// Return notes: this function only fills empty fields and missing metadata.
+// It does not recompute an existing ID.
 func ApplyParserContextToNode(n *Node, pc *ParserContext) {
 	if n == nil || pc == nil {
 		return
@@ -17,13 +18,14 @@ func ApplyParserContextToNode(n *Node, pc *ParserContext) {
 	applyParserContextMeta(&n.Meta, pc)
 }
 
-// ApplyParserContextToToNode 将 parser 上下文补充到 ToNode 结构字段。
+// ApplyParserContextToToNode fills ToNode fields from parser context.
 //
-// 入参说明：
-//   - t 是待补充的边目标结构，可为 nil。
-//   - pc 是只读 parser 上下文，可为 nil。
+// Parameter notes:
+//   - t is the target structure to enrich and may be nil.
+//   - pc is the read-only parser context and may be nil.
 //
-// 返回值说明：无；函数只填充空字段，不修改已存在的目标 ID。
+// Return notes: this function only fills empty fields and does not modify an
+// existing target ID.
 func ApplyParserContextToToNode(t *ToNode, pc *ParserContext) {
 	if t == nil || pc == nil || pc.Workspace == nil {
 		return
@@ -39,13 +41,14 @@ func ApplyParserContextToToNode(t *ToNode, pc *ParserContext) {
 	}
 }
 
-// ApplyParserContextToEdge 将 parser 上下文补充到边元数据与未解析目标。
+// ApplyParserContextToEdge fills edge metadata and unresolved targets from parser context.
 //
-// 入参说明：
-//   - e 是待补充的边，可为 nil。
-//   - pc 是只读 parser 上下文，可为 nil。
+// Parameter notes:
+//   - e is the edge to enrich and may be nil.
+//   - pc is the read-only parser context and may be nil.
 //
-// 返回值说明：无；函数只重写可安全反序列化的 unresolved To，不修改 From 与 resolved To。
+// Return notes: this function only rewrites unresolved To values that can be
+// safely reserialized. It does not modify From or resolved To values.
 func ApplyParserContextToEdge(e *Edge, pc *ParserContext) {
 	if e == nil || pc == nil {
 		return

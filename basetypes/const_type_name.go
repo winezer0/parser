@@ -1,6 +1,7 @@
 package basetypes
 
-// TypeNameAny 类型约束无法精确解析时的兜底类型名
-// 用于所有语言泛型参数的 typed_as 边，当约束无法提取规范名时回退为此值
-// 与 Go 内置类型 "any"（interface{} 的别名）语义一致
+// TypeNameAny is the fallback type name when a type constraint cannot be
+// resolved precisely. It is used for `typed_as` edges on generic parameters
+// across languages when no canonical constraint name can be extracted. Its
+// meaning is aligned with Go's built-in `any` type (`interface{}` alias).
 const TypeNameAny = "any"

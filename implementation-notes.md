@@ -702,3 +702,22 @@ Go 参数节点原先使用函数声明行号创建，并未写入参数 identif
 - 2026-07-21: Databricks separator/header regexp caches use `sync.Map`; parallel indexer extraction previously exposed concurrent writes to package-level maps.
 - 2026-07-21: TypeScript and JavaScript main import edges retain `MetaImportBindings` (`alias -> imported name`) plus `MetaImportPath`. This survives import-edge target convergence. It is binding metadata only; external classification remains exclusively `Edge.Source`.
 - 2026-07-21: Kotlin aliased imports and Python `from ... import ... as ...` bindings now retain imported symbol name and module path in supplemental Meta fields. These fields support alias matching only and do not determine external status; structured `Source` remains authoritative.
+
+## 2026-07-22 basetypes comment translation
+
+- Translated Chinese comments to English in `parser/basetypes/const_contract.go`, `const_confidence_label.go`, `const_edge_kind.go`, `const_edge_kind_repo_map.go`, `const_edge_kind_extended.go`, `const_edge_ref_context.go`, `const_meta.go`, and `const_meta_parser_extra.go`.
+- Kept identifiers, code logic, and string literals unchanged; only comment text was updated.
+- Verified each target file with `rg -n "[\x{4e00}-\x{9fff}]" ...`; exit code `1` confirmed no remaining Chinese characters in those files.
+
+## 2026-07-22 basetypes parser comment translation follow-up
+
+- Translated Chinese comments to English in `parser/basetypes/tonode.go`, `tonode_id.go`, `tonode_id_parse.go`, `extractor_iface.go`, `extractor_handler_ctx.go`, `extractor_pre.go`, and `contract_utils.go`.
+- Left `tonode_scope_test.go`, `tonode_id_roundtrip_test.go`, `contract_utils_test.go`, and `contract_utils_bench_test.go` unchanged because their comments were already English and their string literals are test data, not comments.
+- Some original comment text in the source view appeared as mojibake in one read path, so the replacement English wording follows current code intent rather than reconstructing the exact original bytes.
+- Kept code logic, identifiers, and string literals unchanged. Verification is done per target file with `rg -n "[\x{4e00}-\x{9fff}]" ...`.
+
+## 2026-07-22 language parser comment translation
+
+- Translated comment-only Chinese text to English in `parser/languages/golang`, `parser/languages/kotlin`, and `parser/languages/c_lang` for the `.go` files flagged by `rg -n "[\x{4e00}-\x{9fff}]" -g "*.go"`.
+- Left all code, identifiers, and string literals unchanged, including any non-comment Chinese that would appear inside quoted values.
+- Two Kotlin comments were already mojibake in source reads, so they were rewritten to concise English comments based on surrounding code intent rather than attempting byte reconstruction.

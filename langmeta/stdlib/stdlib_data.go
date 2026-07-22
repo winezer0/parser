@@ -2,16 +2,16 @@ package stdlib
 
 import "github.com/winezer0/parser/basetypes"
 
-// stdlibEntry 单语言标准库前缀匹配规则。
+// stdlibEntry defines a single language's standard-library prefix matching rules.
 type stdlibEntry struct {
 	Language string
 	Prefixes []string
 }
 
-// stdlibSeparators 命名空间分隔符，用于限定精确匹配边界。
+// stdlibSeparators are namespace separators used to bound exact-match comparisons.
 var stdlibSeparators = []string{"/", ":", ".", "\\"}
 
-// stdlibTable 所有语言的标准库前缀匹配规则表。
+// stdlibTable is the standard-library prefix matching rules table for all languages.
 var stdlibTable = []stdlibEntry{
 	{Language: basetypes.LanguageGo, Prefixes: []string{
 		"archive/", "bufio/", "bytes/", "compress/", "container/", "context/",

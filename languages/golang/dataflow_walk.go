@@ -5,8 +5,8 @@ import (
 	sitter "github.com/winezer0/parser/tsitter"
 )
 
-// bindLocal 计算规范的本地绑定 ID，注册到 scope，并在首次见到时发射 KindLocal 节点
-// col 为标识符在源码中的起始列号（0-based），用于生成精确的节点 ID
+// bindLocal computes the canonical local binding ID, registers it with the scope, and emits the KindLocal node when first seen
+// col is the starting column number (0-based) of the identifier in the source code, used to generate accurate node IDs
 func (w *goFlowWalker) bindLocal(name string, line int, col int) string {
 	id := w.localID(name, line, col)
 	w.scope.bindings[name] = []string{id}
@@ -27,12 +27,12 @@ func (w *goFlowWalker) bindLocal(name string, line int, col int) string {
 	return id
 }
 
-// localID 返回本地绑定的合成 ID，传入列号以生成精确标识
+// localID returns the locally bound synthetic ID, passing in the column number to generate a precise ID
 func (w *goFlowWalker) localID(name string, line int, col int) string {
 	return basetypes.ToNodeIDWithContext(basetypes.ToNode{NodeKind: basetypes.KindLocal, Name: name, StartLine: line, FilePath: w.filePath, StartCol: col, IsResolved: false}, w.em.Context)
 }
 
-// walk 遍历 AST 节点
+// walk traverses AST nodes
 func (w *goFlowWalker) walk(n *sitter.Node) {
 	if n == nil {
 		return
@@ -65,17 +65,17 @@ func (w *goFlowWalker) walk(n *sitter.Node) {
 		if w.tryHandleRecvExpr(n) {
 			return
 		}
-		// 非接收表达式，遍历子节点
+		// Non-receiving expression, traverse child nodes
 	case "communication_case":
-		// select 语句中的 communication_case 需要显式处理其通信操作
-		// 包含 send_statement（ch <- v）或 receive_statement（v := <-ch / <-ch）
+		// communication_case in the select statement needs to explicitly handle its communication operations
+		// Contains send_statement (ch <- v) or receive_statement (v := <-ch / <-ch)
 		comm := n.ChildByFieldName("communication")
 		if comm != nil {
 			w.walk(comm)
 		}
-		// 遍历其他命名子节点（如 statement_list 函数体）以继续数据流追踪
-		// 注意：ChildByFieldName 和 NamedChild 返回不同的 *Node 包装实例，
-		// 必须用 Equal() 而非 != 来避免重复遍历
+		// Traverse other named child nodes (such as the statement_list function body) to continue data flow tracing
+		// Note: ChildByFieldName and NamedChild return different *Node wrapped instances,
+		// Equal() must be used instead of != to avoid repeated traversal
 		for i := 0; i < int(n.NamedChildCount()); i++ {
 			child := n.NamedChild(i)
 			if comm == nil || !child.Equal(comm) {
@@ -116,7 +116,7 @@ func (w *goFlowWalker) handleVarSpec(n *sitter.Node) {
 	w.bindAssignment(nameNode, value, true, int(n.StartPoint().Row)+1)
 }
 
-// bindAssignment 是 short_var、var_spec 和普通赋值的共享 LHS↔RHS 处理器
+// bindAssignment is a shared LHS↔RHS handler for short_var, var_spec, and normal assignments
 func (w *goFlowWalker) bindAssignment(left, right *sitter.Node, decl bool, line int) {
 	leftItems := w.expressionList(left)
 	rightItems := w.expressionList(right)
@@ -154,7 +154,7 @@ func (w *goFlowWalker) bindAssignment(left, right *sitter.Node, decl bool, line 
 	}
 }
 
-// declareTarget 解释单个 LHS 项
+// declareTarget interprets a single LHS item
 func (w *goFlowWalker) declareTarget(lhs *sitter.Node, decl bool, line int) (string, bool) {
 	if lhs == nil {
 		return "", false
@@ -275,8 +275,8 @@ func (w *goFlowWalker) handleRangeClause(n *sitter.Node) {
 	}
 }
 
-// tryHandleRecvExpr 检测 unary_expression 是否为通道接收（<-ch）
-// 是则发射 EdgeRecvs 边并返回 true，否则返回 false
+// tryHandleRecvExpr checks whether unary_expression is channel reception (<-ch)
+// If so, emit EdgeRecvs edges and return true, otherwise return false
 func (w *goFlowWalker) tryHandleRecvExpr(n *sitter.Node) bool {
 	op := n.ChildByFieldName("operator")
 	if op == nil || op.Content(w.src) != "<-" {

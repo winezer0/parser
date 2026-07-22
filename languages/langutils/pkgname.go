@@ -8,15 +8,15 @@ import (
 	sitter "github.com/winezer0/parser/tsitter"
 )
 
-// DerivePackageName 统一包名推导
-// 根据语言特性选择策略：
-//   - 有 AST package/namespace 声明的（Go/PHP/Java/Kotlin/C#/C++）：从 AST 提取
-//   - 无包声明的（TypeScript/JavaScript/Rust/Python）：从文件路径推导目录层级
-//   - 无包概念的（C）：返回空字符串
+// DerivePackageName unified package name derivation
+// Choose a strategy based on language features:
+// - With AST package/namespace declaration (Go/PHP/Java/Kotlin/C#/C++): extract from AST
+// - Without package declaration (TypeScript/JavaScript/Rust/Python): infer directory hierarchy from file path
+// - Without package concept (C): return empty string
 //
-// 所有语言统一调用此函数，消除各语言各自实现的重复逻辑。
-// Python 的特殊处理：__init__.py 返回所在目录名，非 __init__.py 仅用目录路径（不含文件名），
-// 与其他 file-path 推导语言保持一致。
+// All languages ​​call this function uniformly to eliminate duplicate logic implemented by each language.
+// Python’s special processing: __init__.py returns the directory name, non-__init__.py only uses the directory path (without file name),
+// Consistent with other file-path deduction languages.
 func DerivePackageName(filePath string, language string, root *sitter.Node, src []byte) string {
 	switch language {
 	case basetypes.LanguageGo:
@@ -38,13 +38,13 @@ func DerivePackageName(filePath string, language string, root *sitter.Node, src 
 		basetypes.LanguageRust:
 		return derivePackageFromPath(filePath)
 	default:
-		// C / Ruby / Swift / 其他：无包概念或暂不处理
+		// C/Ruby/Swift/Others: No package concept or not dealt with yet
 		return ""
 	}
 }
 
-// FillPkgNames 为提取结果中所有空 PkgName/QualName 的节点补充包名
-// 替代 Go 和 C++ handler.go 中重复的后处理循环。
+// FillPkgNames is the node supplementary package name of all empty PkgName/QualName in the extraction results.
+// Replaces duplicate post-processing loops in Go and C++ handler.go.
 func FillPkgNames(em *basetypes.NodeEmitter) {
 	if em.PkgName == "" {
 		return
@@ -59,8 +59,8 @@ func FillPkgNames(em *basetypes.NodeEmitter) {
 	}
 }
 
-// deriveGoPackage 从 Go AST 的 package_clause 提取包名
-// package_clause: 'package' identifier （标识符是第一个命名子节点）
+// deriveGoPackage extracts the package name from the Go AST's package_clause
+// package_clause: 'package' identifier (the identifier is the first named child node)
 func deriveGoPackage(root *sitter.Node, src []byte) string {
 	n := int(root.NamedChildCount())
 	for i := 0; i < n; i++ {
@@ -72,7 +72,7 @@ func deriveGoPackage(root *sitter.Node, src []byte) string {
 	return ""
 }
 
-// derivePHPPackage 从 PHP AST 的 namespace_definition 提取命名空间
+// derivePHPPackage extracts the namespace from the PHP AST's namespace_definition
 func derivePHPPackage(root *sitter.Node, src []byte) string {
 	n := int(root.NamedChildCount())
 	for i := 0; i < n; i++ {
@@ -86,8 +86,8 @@ func derivePHPPackage(root *sitter.Node, src []byte) string {
 	return ""
 }
 
-// deriveJavaPackage 从 Java AST 的 package_declaration 提取包名
-// Java 包名使用 scoped_identifier（com.example）或 identifier（简单情况）
+// deriveJavaPackage extracts the package name from the Java AST's package_declaration
+// Java package names use scoped_identifier (com.example) or identifier (simple case)
 func deriveJavaPackage(root *sitter.Node, src []byte) string {
 	n := int(root.NamedChildCount())
 	for i := 0; i < n; i++ {
@@ -106,15 +106,15 @@ func deriveJavaPackage(root *sitter.Node, src []byte) string {
 	return ""
 }
 
-// deriveKotlinPackage 从 Kotlin AST 的 package_header 提取包名
-// tree-sitter-kotlin 语法中 package 声明对应 package_header 节点，
-// 包名在其 identifier 子节点中。
+// deriveKotlinPackage extracts the package name from the Kotlin AST's package_header
+// In the tree-sitter-kotlin syntax, the package statement corresponds to the package_header node.
+// The package name is in its identifier child node.
 func deriveKotlinPackage(root *sitter.Node, src []byte) string {
 	n := int(root.NamedChildCount())
 	for i := 0; i < n; i++ {
 		child := root.NamedChild(i)
 		if child.Type() == "package_header" {
-			// package_header → identifier 是第一个命名子节点
+			// package_header → identifier is the first named child node
 			if child.NamedChildCount() > 0 {
 				return strings.TrimSpace(child.NamedChild(0).Content(src))
 			}
@@ -123,7 +123,7 @@ func deriveKotlinPackage(root *sitter.Node, src []byte) string {
 	return ""
 }
 
-// deriveCSharpPackage 从 C# AST 的 namespace_declaration 提取命名空间
+// deriveCSharpPackage extracts the namespace from the namespace_declaration of the C# AST
 func deriveCSharpPackage(root *sitter.Node, src []byte) string {
 	n := int(root.NamedChildCount())
 	for i := 0; i < n; i++ {
@@ -137,7 +137,7 @@ func deriveCSharpPackage(root *sitter.Node, src []byte) string {
 	return ""
 }
 
-// deriveCppPackage 从 C++ AST 的 namespace_definition 提取最外层命名空间
+// deriveCppPackage extracts the outermost namespace from the namespace_definition of the C++ AST
 func deriveCppPackage(root *sitter.Node, src []byte) string {
 	n := int(root.NamedChildCount())
 	for i := 0; i < n; i++ {
@@ -151,9 +151,9 @@ func deriveCppPackage(root *sitter.Node, src []byte) string {
 	return ""
 }
 
-// derivePythonPackage 从文件路径推导 Python 包名
-// Python 无包声明，包路径由文件目录结构决定。
-// __init__.py 返回所在目录的包路径，非 __init__.py 仅用目录路径（不含文件名）。
+// derivePythonPackage derives the Python package name from the file path
+// Python has no package declaration, and the package path is determined by the file directory structure.
+// __init__.py returns the package path of the directory where it is located. Non-__init__.py only uses the directory path (without the file name).
 func derivePythonPackage(filePath string) string {
 	base := filepath.Base(filePath)
 	if base == "__init__.py" {
@@ -162,24 +162,24 @@ func derivePythonPackage(filePath string) string {
 	return derivePackageFromPath(filePath)
 }
 
-// dirToPackage 将目录路径转换为点号分隔的包名
-// 统一处理 Unix（/）和 Windows（\）路径分隔符。
+// dirToPackage Converts a directory path to a dot-separated package name
+// Uniform handling of Unix (/) and Windows (\) path separators.
 func dirToPackage(dir string) string {
 	if dir == "." || dir == "" {
 		return ""
 	}
-	// 去掉前导 ./、/、\（跨平台）
+	// Remove leading ./, /, \ (cross-platform)
 	dir = strings.TrimPrefix(dir, "./")
 	dir = strings.TrimLeft(dir, "/")
 	dir = strings.TrimLeft(dir, "\\")
-	// 统一替换分隔符为 .
+	// Uniformly replace the delimiter with .
 	dir = strings.ReplaceAll(dir, "/", ".")
 	dir = strings.ReplaceAll(dir, "\\", ".")
 	return dir
 }
 
-// derivePackageFromPath 从文件路径推导包名（目录 → 点号分隔）
-// 供 TypeScript/JavaScript/Rust/Python 使用，统一使用 filepath.Dir。
+// derivePackageFromPath derives package names from file paths (directory → dot-separated)
+// For use by TypeScript/JavaScript/Rust/Python, filepath.Dir is used uniformly.
 func derivePackageFromPath(filePath string) string {
 	return dirToPackage(filepath.Dir(filePath))
 }

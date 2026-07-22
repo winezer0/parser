@@ -5,14 +5,14 @@ import (
 	sitter "github.com/winezer0/parser/tsitter"
 )
 
-// laravelMiddleware 中间件调用信息
+// laravelMiddleware stores middleware call information.
 type laravelMiddleware struct {
 	class  string
 	only   map[string]struct{}
 	except map[string]struct{}
 }
 
-// emitLaravelMiddleware 扫描类的 constructor 体中的 $this->middleware(X) 调用链
+// emitLaravelMiddleware scans the $this->middleware(X) call chain in a class constructor body.
 func (h *PhpHandler) emitLaravelMiddleware(methodNodes map[string]*sitter.Node, src []byte, className string, em *basetypes.NodeEmitter) {
 	filePath := em.FilePath
 	result := em.Result
@@ -98,7 +98,7 @@ func (h *PhpHandler) emitLaravelMiddleware(methodNodes map[string]*sitter.Node, 
 	walk(body)
 }
 
-// parseLaravelMiddlewareCall 解析 $this->middleware(X)->only([...]) 调用链
+// parseLaravelMiddlewareCall parses the $this->middleware(X)->only([...]) call chain.
 func parseLaravelMiddlewareCall(outer *sitter.Node, src []byte) (laravelMiddleware, []*sitter.Node) {
 	var out laravelMiddleware
 	var chain []*sitter.Node
@@ -133,7 +133,7 @@ func parseLaravelMiddlewareCall(outer *sitter.Node, src []byte) (laravelMiddlewa
 	return laravelMiddleware{}, chain
 }
 
-// emitLaravelBindings 扫描 service provider 的 register() 方法中的 bind/singleton/instance 调用
+// emitLaravelBindings scans bind/singleton/instance calls in the register() method of a service provider.
 func (h *PhpHandler) emitLaravelBindings(methodNodes map[string]*sitter.Node, src []byte, filePath string, classID string, result *basetypes.ExtractionResult) {
 	register, ok := methodNodes["register"]
 	if !ok {
@@ -191,7 +191,7 @@ func (h *PhpHandler) emitLaravelBindings(methodNodes map[string]*sitter.Node, sr
 	walk(body)
 }
 
-// phpMethodName 获取成员调用表达式的方法名
+// phpMethodName gets the method name from a member call expression.
 func phpMethodName(call *sitter.Node, src []byte) string {
 	nameNode := call.ChildByFieldName("name")
 	if nameNode != nil {
@@ -200,12 +200,12 @@ func phpMethodName(call *sitter.Node, src []byte) string {
 	return ""
 }
 
-// phpCallArgs 获取成员调用表达式的参数节点
+// phpCallArgs gets the argument node from a member call expression.
 func phpCallArgs(call *sitter.Node) *sitter.Node {
 	return call.ChildByFieldName("arguments")
 }
 
-// phpExtractClassRef 从参数节点中提取类名
+// phpExtractClassRef extracts a class name from an argument node.
 func phpExtractClassRef(arg *sitter.Node, src []byte) string {
 	if arg == nil {
 		return ""
@@ -233,7 +233,7 @@ func phpExtractClassRef(arg *sitter.Node, src []byte) string {
 	return ""
 }
 
-// phpExtractStringArray 从 array 表达式中提取字符串值集合
+// phpExtractStringArray extracts the set of string values from an array expression.
 func phpExtractStringArray(arg *sitter.Node, src []byte) map[string]struct{} {
 	out := make(map[string]struct{})
 	if arg == nil {

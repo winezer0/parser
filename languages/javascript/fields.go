@@ -5,7 +5,7 @@ import (
 	sitter "github.com/winezer0/parser/tsitter"
 )
 
-// walkClassBodyForFields 遍历 class_body 节点，发射字段节点和 member_of 边
+// walkClassBodyForFields traverses class_body nodes, emits field nodes and member_of edges
 func (h *JSHandler) walkClassBodyForFields(bodyNode *sitter.Node, src []byte, classID string, className string, em *basetypes.NodeEmitter) {
 	if bodyNode == nil {
 		return
@@ -21,7 +21,7 @@ func (h *JSHandler) walkClassBodyForFields(bodyNode *sitter.Node, src []byte, cl
 	}
 }
 
-// emitFieldDefinition 发射单个字段定义节点和 member_of 边
+// emitFieldDefinition emits a single field definition node and member_of edge
 func (h *JSHandler) emitFieldDefinition(node *sitter.Node, src []byte, classID string, className string, em *basetypes.NodeEmitter) {
 	filePath := em.FilePath
 	result := em.Result

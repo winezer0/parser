@@ -4,7 +4,7 @@ import "github.com/winezer0/parser/basetypes"
 
 func init() {
 	Register(basetypes.LanguageJava, map[string]BuiltinKind{
-		// 危险函数（安全分析重点）
+		// Dangerous functions (security-analysis focus).
 		"Runtime.exec":         BuiltinFunc,
 		"Runtime.getRuntime":   BuiltinFunc,
 		"String.equals":        BuiltinFunc,
@@ -15,24 +15,24 @@ func init() {
 		"boolean":              BuiltinType,
 		"ProcessBuilder.start": BuiltinFunc,
 
-		// 反射
+		// Reflection.
 		"Class.forName": BuiltinFunc,
 		"Method.invoke": BuiltinFunc,
 
-		// 序列化
+		// Serialization.
 		"ObjectInputStream.readObject": BuiltinFunc,
 
-		// 文件
+		// File operations.
 		"FileInputStream":    BuiltinFunc,
 		"FileOutputStream":   BuiltinFunc,
 		"Files.readAllBytes": BuiltinFunc,
 		"Files.write":        BuiltinFunc,
 
-		// 网络
+		// Networking.
 		"URL.openConnection": BuiltinFunc,
 		"HttpURLConnection":  BuiltinFunc,
 
-		// 常用类型
+		// Commonly used types.
 		"String":    BuiltinType,
 		"Integer":   BuiltinType,
 		"Long":      BuiltinType,
@@ -50,7 +50,7 @@ func init() {
 		"Thread":    BuiltinType,
 		"System":    BuiltinType,
 
-		// 常量
+		// Constants.
 		"null":    BuiltinConst,
 		"true":    BuiltinConst,
 		"false":   BuiltinConst,

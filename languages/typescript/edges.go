@@ -8,9 +8,9 @@ import (
 	sitter "github.com/winezer0/parser/tsitter"
 )
 
-// --- 边生成逻辑 ---
+// --- Edge generation logic ---
 
-// emitTSClassHeritage 发射类继承边
+// emitTSClassHeritage emits class inheritance edges
 func (h *TSHandler) emitTSClassHeritage(classNode *sitter.Node, src []byte, filePath string, classID string, result *basetypes.ExtractionResult) {
 	if classNode == nil {
 		return
@@ -27,7 +27,7 @@ func (h *TSHandler) emitTSClassHeritage(classNode *sitter.Node, src []byte, file
 	}
 }
 
-// emitTSInterfaceHeritage 发射接口继承边
+// emitTSInterfaceHeritage emits interface inheritance edges
 func (h *TSHandler) emitTSInterfaceHeritage(interfaceNode *sitter.Node, src []byte, filePath string, interfaceID string, result *basetypes.ExtractionResult) {
 	if interfaceNode == nil {
 		return
@@ -77,7 +77,7 @@ func tsInterfaceExtendsClauseFromText(interfaceNode *sitter.Node, src []byte) (s
 	return "", 0, false
 }
 
-// emitTSHeritageClause 发射遗产子句边
+// emitTSHeritageClause emits heritage clause edges
 func (h *TSHandler) emitTSHeritageClause(heritage *sitter.Node, src []byte, filePath string, fromID string, result *basetypes.ExtractionResult) {
 	if heritage == nil {
 		return
@@ -101,7 +101,7 @@ func (h *TSHandler) emitTSHeritageClause(heritage *sitter.Node, src []byte, file
 	h.emitTSClauseTargets(text, kind, filePath, fromID, line, result)
 }
 
-// emitTSClauseTargets 发射子句目标边
+// emitTSClauseTargets emits clause target edges
 func (h *TSHandler) emitTSClauseTargets(clause string, kind basetypes.EdgeKind, filePath string, fromID string, line int, result *basetypes.ExtractionResult) {
 	clause = strings.TrimSpace(clause)
 	clause = strings.TrimPrefix(clause, "extends ")
@@ -155,7 +155,7 @@ func isTSHeritageTargetNode(node *basetypes.Node, filePath, name string) bool {
 	return node.Kind == basetypes.KindType || node.Kind == basetypes.KindInterface
 }
 
-// tsHeritageTargetNameFromText 从文本中提取遗产目标名称
+// tsHeritageTargetNameFromText extracts the heritage target name from text
 func tsHeritageTargetNameFromText(raw string) string {
 	raw = strings.TrimSpace(raw)
 	if raw == "" {
@@ -170,8 +170,8 @@ func tsHeritageTargetNameFromText(raw string) string {
 	return strings.TrimSpace(raw)
 }
 
-// emitTSMethodAnnotationEdges 发射方法级别的装饰器注解边
-// 在 class_body 中查找方法节点前面的 decorator 节点
+// emitTSMethodAnnotationEdges emits method-level decorator annotation edges
+// find decorator nodes preceding method nodes in class_body
 func (h *TSHandler) emitTSMethodAnnotationEdges(methodNode *sitter.Node, ownerID string, em *basetypes.NodeEmitter, src []byte, seen map[string]bool) {
 	if methodNode == nil {
 		return
@@ -180,17 +180,17 @@ func (h *TSHandler) emitTSMethodAnnotationEdges(methodNode *sitter.Node, ownerID
 	if parent == nil {
 		return
 	}
-	// 在 class_body 中查找 method 前面的 decorator 节点
+	// find decorator nodes preceding method in class_body
 	methodStart := int(methodNode.StartPoint().Row)
 	for i := 0; i < int(parent.NamedChildCount()); i++ {
 		child := parent.NamedChild(i)
 		if child == nil || child.Type() != "decorator" {
 			continue
 		}
-		// decorator 必须在 method 之前（同一行或紧邻上行）
+		// decorator must precede the method (same line or immediately above)
 		decEnd := int(child.EndPoint().Row)
 		if decEnd < methodStart || (decEnd == methodStart && child.EndPoint().Row <= methodNode.StartPoint().Row) {
-			// 收集 decorator 内部调用的函数名
+			// collect function names called inside the decorator
 			for j := 0; j < int(child.NamedChildCount()); j++ {
 				sub := child.NamedChild(j)
 				if sub == nil {
@@ -205,7 +205,7 @@ func (h *TSHandler) emitTSMethodAnnotationEdges(methodNode *sitter.Node, ownerID
 					}
 					break
 				}
-				// 简单装饰器 @name 无参数
+				// simple decorator @name without arguments
 				if sub.Type() == "identifier" {
 					name := sub.Content(src)
 					emitTSAnnotationEdge(ownerID, name, "", int(sub.StartPoint().Row)+1, em, seen)
@@ -215,7 +215,7 @@ func (h *TSHandler) emitTSMethodAnnotationEdges(methodNode *sitter.Node, ownerID
 	}
 }
 
-// emitTSAnnotationEdges 发射注解边
+// emitTSAnnotationEdges emits annotation edges
 func (h *TSHandler) emitTSAnnotationEdges(decorators []*sitter.Node, ownerID string, em *basetypes.NodeEmitter, src []byte, seen map[string]bool) {
 	for _, dec := range decorators {
 		call := nestDecoratorCall(dec)
@@ -241,7 +241,7 @@ func emitTSAnnotationEdge(ownerID, name, args string, line int, em *basetypes.No
 	langutils.EmitAnnotationEdge(ownerID, basetypes.LanguageTypeScript, name, args, line, em, seen)
 }
 
-// classDecorators 获取类装饰器列表
+// classDecorators gets the list of class decorators
 func classDecorators(classNode *sitter.Node) []*sitter.Node {
 	if classNode == nil {
 		return nil
@@ -256,7 +256,7 @@ func classDecorators(classNode *sitter.Node) []*sitter.Node {
 	return decorators
 }
 
-// nestDecoratorCall 获取装饰器嵌套调用
+// nestDecoratorCall gets the nested decorator call
 func nestDecoratorCall(dec *sitter.Node) *sitter.Node {
 	if dec == nil {
 		return nil

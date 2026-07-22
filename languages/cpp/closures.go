@@ -1,11 +1,11 @@
-package cpp
+﻿package cpp
 
 import (
 	"github.com/winezer0/parser/basetypes"
 	sitter "github.com/winezer0/parser/tsitter"
 )
 
-// cppFuncBody 浠?AST 鏍硅妭鐐规煡鎵惧嚱鏁?鏂规硶浣?
+// cppFuncBody finds function/method body from the AST root node
 func cppFuncBody(n *basetypes.Node, root *sitter.Node, src []byte) *sitter.Node {
 	var findDecl func(*sitter.Node) *sitter.Node
 	findDecl = func(node *sitter.Node) *sitter.Node {
@@ -30,15 +30,12 @@ func cppFuncBody(n *basetypes.Node, root *sitter.Node, src []byte) *sitter.Node 
 	return findDecl(root)
 }
 
-// emitCppClosureNodes 閬嶅巻鍑芥暟浣撲腑鐨?lambda_expression锛屼负姣忎釜闂寘鍙戝皠锛?
-//   - KindClosure 鑺傜偣
-//   - EdgeMemberOf 鎸囧悜澶栭儴鍑芥暟
+// emitCppClosureNodes traverses lambda_expression in function body, emits for each closure:
+//   - KindClosure node
+//   - EdgeMemberOf pointing to the outer function
 func (h *CppHandler) emitCppClosureNodes(ownerID string, body *sitter.Node, src []byte, em *basetypes.NodeEmitter) {
 	filePath := em.FilePath
 	result := em.Result
-	if body == nil {
-		return
-	}
 	walkCppNodes(body, func(n *sitter.Node) bool {
 		if n.Type() != "lambda_expression" {
 			return true
@@ -70,8 +67,7 @@ func (h *CppHandler) emitCppClosureNodes(ownerID string, body *sitter.Node, src 
 	})
 }
 
-// walkCppNodes 閬嶅巻 AST 鑺傜偣锛屾瘡涓妭鐐硅皟鐢?visit 鍥炶皟
-// visit 杩斿洖 false 鏃跺仠姝㈤€掑綊璇ヨ妭鐐圭殑瀛愯妭鐐?
+// walkCppNodes traverses AST nodes, calls visit callback for each node
 func walkCppNodes(node *sitter.Node, visit func(*sitter.Node) bool) {
 	if node == nil {
 		return

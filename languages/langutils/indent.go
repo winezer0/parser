@@ -2,7 +2,7 @@ package langutils
 
 import "strings"
 
-// FindIndentedBlockEnd 查找缩进块的结束行
+// FindIndentedBlockEnd Finds the end line of an indented block
 func FindIndentedBlockEnd(lines []string, startLine int) int {
 	if startLine < 1 || startLine > len(lines) {
 		return startLine
@@ -20,7 +20,7 @@ func FindIndentedBlockEnd(lines []string, startLine int) int {
 	return len(lines)
 }
 
-// leadingIndent 返回行首的缩进空格数
+// leadingIndent returns the number of indent spaces at the beginning of the line
 func leadingIndent(s string) int {
 	count := 0
 	for _, ch := range s {
@@ -33,7 +33,7 @@ func leadingIndent(s string) int {
 	return count
 }
 
-// FindKeywordBlockEnd 查找以关键字开头的块的结束行
+// FindKeywordBlockEnd Finds the end line of a block starting with a keyword
 func FindKeywordBlockEnd(lines []string, startLine int, endKeywords ...string) int {
 	if startLine < 1 || startLine > len(lines) {
 		return startLine

@@ -7,17 +7,17 @@ import (
 	sitter "github.com/winezer0/parser/tsitter"
 )
 
-// cppMethodInfo 方法索引信息
+// cppMethodInfo is method index info 
 type cppMethodInfo struct {
 	id         string
 	returnType string
 	arity      int
 }
 
-// cppMethodIndex 方法索引：receiverType::methodName → []cppMethodInfo
+// cppMethodIndex is the method index: receiverType::methodName -> []cppMethodInfo receiverType::methodName  []cppMethodInfo
 type cppMethodIndex map[string][]cppMethodInfo
 
-// cppDeferredCall 延迟处理的调用
+// cppDeferredCall is a deferred call 
 type cppDeferredCall struct {
 	name     string
 	receiver string
@@ -28,7 +28,7 @@ type cppDeferredCall struct {
 	argCount *int
 }
 
-// emitCppDeferredCalls 发射延迟调用边
+// emitCppDeferredCalls emits deferred call edges 
 func (h *CppHandler) emitCppDeferredCalls(em *basetypes.NodeEmitter, src []byte, calls []cppDeferredCall, nsMap cppNamespaceMap) {
 	filePath := em.FilePath
 	result := em.Result
@@ -81,7 +81,7 @@ func (h *CppHandler) emitCppDeferredCalls(em *basetypes.NodeEmitter, src []byte,
 	}
 }
 
-// emitCppNewCallEdge 发射 new 表达式调用边
+// emitCppNewCallEdge emits new expression call edge  new 
 func (h *CppHandler) emitCppNewCallEdge(em *basetypes.NodeEmitter, call cppDeferredCall, callerID string, typeIndex map[string]bool) {
 	filePath := em.FilePath
 	result := em.Result
@@ -104,7 +104,7 @@ func (h *CppHandler) emitCppNewCallEdge(em *basetypes.NodeEmitter, call cppDefer
 	result.AddEdge(edge)
 }
 
-// buildCppMethodIndex 构建方法索引
+// buildCppMethodIndex builds the method index 
 func (h *CppHandler) buildCppMethodIndex(result *basetypes.ExtractionResult) cppMethodIndex {
 	index := make(cppMethodIndex)
 	for _, node := range result.Nodes {
@@ -127,7 +127,7 @@ func (h *CppHandler) buildCppMethodIndex(result *basetypes.ExtractionResult) cpp
 	return index
 }
 
-// findCppMethodInfo 查找匹配的方法信息（按参数个数优先）
+// findCppMethodInfo finds matching method info (prefer by argument count) 
 func findCppMethodInfo(index cppMethodIndex, receiverType, methodName string, arity int) cppMethodInfo {
 	candidates := index[receiverType+"::"+methodName]
 	if len(candidates) == 0 {
@@ -143,7 +143,7 @@ func findCppMethodInfo(index cppMethodIndex, receiverType, methodName string, ar
 	return candidates[0]
 }
 
-// cppNewArgCount 获取 new 表达式的参数个数
+// cppNewArgCount gets the argument count of a new expression  new 
 func cppNewArgCount(node *sitter.Node) *int {
 	if node == nil || node.Type() != "new_expression" {
 		return nil
@@ -163,7 +163,7 @@ func cppNewArgCount(node *sitter.Node) *int {
 	return nil
 }
 
-// cppCallArity 获取调用表达式中的参数个数（不含 receiver）
+// cppCallArity gets the argument count in a call expression (excluding receiver)  receiver
 func cppCallArity(node *sitter.Node) int {
 	if node == nil || node.Type() != "call_expression" {
 		return -1
@@ -191,7 +191,7 @@ func cppCallArity(node *sitter.Node) int {
 	return count
 }
 
-// cppCallName 获取调用表达式中的函数/方法名
+// cppCallName gets the function/method name from a call expression /
 func cppCallName(node *sitter.Node, src []byte) string {
 	if node == nil {
 		return ""
@@ -215,7 +215,7 @@ func cppCallName(node *sitter.Node, src []byte) string {
 	return ""
 }
 
-// cppCallReceiverText 获取调用表达式中的接收者文本
+// cppCallReceiverText gets the receiver text from a call expression 
 func cppCallReceiverText(node *sitter.Node, src []byte) string {
 	if node == nil {
 		return ""
@@ -235,7 +235,7 @@ func cppCallReceiverText(node *sitter.Node, src []byte) string {
 	return ""
 }
 
-// cppIsMemberCallNode 判断是否为成员调用
+// cppIsMemberCallNode checks if the node is a member call 
 func cppIsMemberCallNode(node *sitter.Node) bool {
 	if node == nil {
 		return false
@@ -247,7 +247,7 @@ func cppIsMemberCallNode(node *sitter.Node) bool {
 	return function.Type() == "field_expression" || function.Type() == "qualified_identifier"
 }
 
-// cppFieldExpressionReceiverNode 获取 field_expression 的接收者节点
+// cppFieldExpressionReceiverNode gets the receiver node of a field_expression  field_expression 
 func cppFieldExpressionReceiverNode(node *sitter.Node) *sitter.Node {
 	if node == nil || node.Type() != "field_expression" {
 		return nil
@@ -268,7 +268,7 @@ func cppFieldExpressionReceiverNode(node *sitter.Node) *sitter.Node {
 	return nil
 }
 
-// cppMemberCallReceiverText 获取成员调用的接收者文本
+// cppMemberCallReceiverText gets the receiver text of a member call 
 func cppMemberCallReceiverText(callNode *sitter.Node, src []byte) string {
 	if callNode == nil {
 		return ""
@@ -283,7 +283,7 @@ func cppMemberCallReceiverText(callNode *sitter.Node, src []byte) string {
 	return ""
 }
 
-// cppQualifiedCallReceiverText 获取限定名调用的接收者文本
+// cppQualifiedCallReceiverText gets the receiver text of a qualified call 
 func cppQualifiedCallReceiverText(callNode *sitter.Node, src []byte) string {
 	if callNode == nil {
 		return ""
@@ -295,7 +295,7 @@ func cppQualifiedCallReceiverText(callNode *sitter.Node, src []byte) string {
 	return cppQualifiedIdentifierScope(function, src)
 }
 
-// cppQualifiedIdentifierScope 获取限定标识符的作用域
+// cppQualifiedIdentifierScope gets the scope of a qualified identifier 
 func cppQualifiedIdentifierScope(node *sitter.Node, src []byte) string {
 	if node == nil {
 		return ""

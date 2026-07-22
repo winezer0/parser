@@ -1,4 +1,4 @@
-package rust
+﻿package rust
 
 import (
 	"strings"
@@ -8,11 +8,11 @@ import (
 	sitter "github.com/winezer0/parser/tsitter"
 )
 
-// emitRustFunctionShapeSubGraph 发射 Rust 函数签名的子图节点和边：
-//   - KindParam 节点 + EdgeParamOf + EdgeTypedAs（形参）
-//   - EdgeReturns（返回值类型）
+// emitRustFunctionShapeSubGraph Emits sub-graph nodes and edges for Rust function signatures:
+//   - KindParam nodes + EdgeParamOf + EdgeTypedAs (parameters)
+//   - EdgeReturns (return type)
 //
-// 与 stampRustFunctionShape（元数据填充）独立运行，互不干扰
+// Runs independently from stampRustFunctionShape (metadata filling), non-interfering.
 func (h *RustHandler) emitRustFunctionShapeSubGraph(ownerID string, declNode *sitter.Node, src []byte, em *basetypes.NodeEmitter, declLine int) {
 	filePath := em.FilePath
 	result := em.Result
@@ -59,7 +59,7 @@ func (h *RustHandler) emitRustFunctionShapeSubGraph(ownerID string, declNode *si
 			Origin:     basetypes.OriginASTResolved,
 		}
 		result.AddEdge(em.PrepareEdge(edge))
-		// 提取参数类型并发射 typed_as 边
+		// Extract parameter type and emit typed_as edge
 		if typeNode := param.ChildByFieldName("type"); typeNode != nil {
 			typeName := normalizeRustTypeName(typeNode.Content(src))
 			if typeName != "" {
@@ -76,7 +76,7 @@ func (h *RustHandler) emitRustFunctionShapeSubGraph(ownerID string, declNode *si
 		}
 		pos++
 	}
-	// 发射返回类型边
+	// Emit return type edge
 	if ret := rustReturnType(declNode, src); ret != "" {
 		edge := &basetypes.Edge{
 			From:       ownerID,

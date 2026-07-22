@@ -7,11 +7,11 @@ import (
 	"github.com/winezer0/parser/basetypes"
 )
 
-// 断言函数签名：对单个文件的解析结果进行精确语义验证
+// fileAssertion is the signature for precise semantic validation of a single file's parse result.
 type fileAssertion func(t *testing.T, result *basetypes.ExtractionResult)
 
-// assertionRegistry 注册表，键为 "testGroup/relativeFilePath"
-// 在 walkTestdata 中每个文件解析完成后自动调用对应的断言函数
+// assertionRegistry maps "testGroup/relativeFilePath" to assertion functions.
+// After each file is parsed in walkTestdata, the matching assertion is invoked automatically.
 var assertionRegistry = map[string]fileAssertion{
 	// ====== Go FullDemo ======
 	"gofulldemo/basic_types.go":    assertGoBasicTypes,
@@ -43,9 +43,9 @@ var assertionRegistry = map[string]fileAssertion{
 	"go/negative_test.go": assertGoNegativeTest,
 }
 
-// ===================== 通用断言辅助 =====================
+// ===================== Generic assertion helpers =====================
 
-// runAssertions 在 walkTestdata 中调用，根据 testGroup 和 filePath 执行断言
+// runAssertions is called from walkTestdata; executes assertions based on testGroup and filePath.
 func runAssertions(t *testing.T, group string, filePath string, result *basetypes.ExtractionResult) {
 	key := fmt.Sprintf("%s/%s", group, filePath)
 	af, ok := assertionRegistry[key]

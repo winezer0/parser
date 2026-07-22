@@ -6,7 +6,7 @@ import (
 	"github.com/winezer0/parser/basetypes"
 )
 
-// TestGoNegative_StringLiteralNotExtracted 验证字符串中的代码不会被提取为符号节点
+// TestGoNegative_StringLiteralNotExtracted Verifies that the code in the string is not extracted as symbol nodes
 func TestGoNegative_StringLiteralNotExtracted(t *testing.T) {
 	src := []byte(`package main
 
@@ -23,27 +23,27 @@ func main() {
 		t.Fatal(err)
 	}
 
-	// 验证字符串中的 function 签名不会被提取为 KindFunction 节点
+	// Verify that function signatures in strings are not extracted as KindFunction nodes
 	for _, n := range result.Nodes {
 		if n.Kind == basetypes.KindFunction && n.Name == "fakeHandler" {
 			t.Fatal("string literal 'fakeHandler' should NOT be extracted as a function node")
 		}
 	}
 
-	// 验证字符串中的类型不会被提取
+	// Verify that the types in the string are not extracted
 	for _, n := range result.Nodes {
 		if n.Name == "ResponseWriter" || n.Name == "Request" {
 			t.Fatalf("type %q from string literal should NOT be extracted", n.Name)
 		}
 	}
 
-	// 正向验证：main 函数应该正常存在
+	// Forward verification: main function should exist normally
 	if n := findGoNodeResult(result, basetypes.KindFunction, "main"); n == nil {
 		t.Fatal("expected function 'main' to be extracted")
 	}
 }
 
-// TestGoNegative_CommentNotExtracted 验证注释中的代码不会被提取为符号节点
+// TestGoNegative_CommentNotExtracted Verifies that code in comments is not extracted as symbol nodes
 func TestGoNegative_CommentNotExtracted(t *testing.T) {
 	src := []byte(`package main
 
@@ -61,27 +61,27 @@ func realFunc() string {
 		t.Fatal(err)
 	}
 
-	// 验证注释中的 function 不会被提取
+	// Verify that functions in comments are not extracted
 	for _, n := range result.Nodes {
 		if n.Name == "hello" || n.Name == "embeddedInBlock" {
 			t.Fatalf("function %q from a comment should NOT be extracted", n.Name)
 		}
 	}
 
-	// 验证注释中的 type 不会被提取
+	// Verify that type in comments will not be extracted
 	for _, n := range result.Nodes {
 		if n.Name == "User" && n.Kind == basetypes.KindType {
 			t.Fatal("type 'User' from a comment should NOT be extracted")
 		}
 	}
 
-	// 正向验证：realFunc 应该正常存在
+	// Forward verification: realFunc should exist normally
 	if n := findGoNodeResult(result, basetypes.KindFunction, "realFunc"); n == nil {
 		t.Fatal("expected function 'realFunc' to be extracted")
 	}
 }
 
-// TestGoNegative_PrivateVisibility 验证私有函数的 visibility 元数据正确
+// TestGoNegative_PrivateVisibility verifies that the visibility metadata of private functions is correct
 func TestGoNegative_PrivateVisibility(t *testing.T) {
 	src := []byte(`package main
 
@@ -110,7 +110,7 @@ func PublicFunc() string { return privateHelper() }
 	}
 }
 
-// findGoNodeResult 在结果中查找指定类型和名称的节点
+// findGoNodeResult finds a node of the specified type and name in the results
 func findGoNodeResult(result *basetypes.ExtractionResult, kind basetypes.NodeKind, name string) *basetypes.Node {
 	for _, n := range result.Nodes {
 		if n.Kind == kind && n.Name == name {

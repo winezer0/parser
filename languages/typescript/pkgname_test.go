@@ -68,7 +68,7 @@ func TestPkgName_TSMethod(t *testing.T) {
 	}
 }
 
-// TestPkgName_TSField 验证类属性（字段）节点的 PkgName/TypeName/QualName
+// TestPkgName_TSField verifies PkgName/TypeName/QualName for class property (field) nodes
 func TestPkgName_TSField(t *testing.T) {
 	src := []byte(`class User { name: string; age: number; }
 `)
@@ -112,7 +112,7 @@ func TestPkgName_TSField(t *testing.T) {
 	}
 }
 
-// TestPkgName_TSClass 验证类类型节点的 PkgName/TypeName/QualName
+// TestPkgName_TSClass verifies PkgName/TypeName/QualName for class type nodes
 func TestPkgName_TSClass(t *testing.T) {
 	src := []byte(`class User { }
 `)
@@ -144,7 +144,7 @@ func TestPkgName_TSClass(t *testing.T) {
 	}
 }
 
-// TestPkgName_TSInterface 验证接口节点的 PkgName/TypeName/QualName
+// TestPkgName_TSInterface verifies PkgName/TypeName/QualName for interface nodes
 func TestPkgName_TSInterface(t *testing.T) {
 	src := []byte(`interface Reader { read(): string; }
 `)
@@ -176,8 +176,8 @@ func TestPkgName_TSInterface(t *testing.T) {
 	}
 }
 
-// TestPkgName_TSEnum 验证枚举类型节点的 PkgName/TypeName/QualName
-// TS 枚举通过 KindType + MetaEnum 表示，不单独生成 KindEnumMember 节点
+// TestPkgName_TSEnum verifies PkgName/TypeName/QualName for enum type nodes
+// TS enums are represented via KindType + MetaEnum, no separate KindEnumMember nodes are generated
 func TestPkgName_TSEnum(t *testing.T) {
 	src := []byte(`enum Color { RED, GREEN, BLUE }
 `)

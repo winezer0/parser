@@ -1,4 +1,4 @@
-package java
+﻿package java
 
 import (
 	"github.com/winezer0/parser/basetypes"
@@ -160,7 +160,7 @@ func (w *javaFlowWalker) javaEnsureLocalNode(name string, line int, typeName str
 	w.emittedLocals[key] = struct{}{}
 	meta := map[string]any{}
 	if typeName != "" {
-		meta[basetypes.MetaType] = typeName //todo type硬编码字符串
+		meta[basetypes.MetaType] = typeName //todo hardcoded type string
 	}
 	node := &basetypes.Node{
 		ID: idStr, Kind: basetypes.KindLocal, Name: name,
@@ -199,7 +199,7 @@ func (w *javaFlowWalker) emitJavaArgOf(argSources []string, callee string, argIn
 	}
 }
 
-// emitJavaTaggedArgOf 发射带语义分类标签的 EdgeArgOf 边
+// emitJavaTaggedArgOf emits EdgeArgOf edges with semantic category labels
 func (w *javaFlowWalker) emitJavaTaggedArgOf(argSources []string, callee string, argIndex int, line int, category, helper string) {
 	calleeNode := basetypes.ToNode{NodeKind: basetypes.KindFunction, Name: callee, Language: basetypes.LanguageJava, IsResolved: false}
 	calleeNode.ArgCount = nil

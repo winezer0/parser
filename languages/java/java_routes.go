@@ -1,4 +1,4 @@
-package java
+﻿package java
 
 import (
 	"regexp"
@@ -8,7 +8,7 @@ import (
 	sitter "github.com/winezer0/parser/tsitter"
 )
 
-// Spring MVC 注解 → HTTP method
+// Spring MVC annotation → HTTP method
 var springRouteMethods = map[string]string{
 	"GetMapping":     "GET",
 	"PostMapping":    "POST",
@@ -18,7 +18,7 @@ var springRouteMethods = map[string]string{
 	"RequestMapping": "ANY",
 }
 
-// JAX-RS 注解 → HTTP method
+// JAX-RS annotation → HTTP method
 var jaxrsRouteMethods = map[string]string{
 	"GET":     "GET",
 	"POST":    "POST",
@@ -29,11 +29,11 @@ var jaxrsRouteMethods = map[string]string{
 	"HEAD":    "HEAD",
 }
 
-// springRouteRe 匹配 @XxxMapping(value="/path", ...) 中的路径
+// springNamedPathRe matches the path in @XxxMapping(value="/path", ...)
 var springNamedPathRe = regexp.MustCompile(`(?:value|path)\s*=\s*"([^"]+)"`)
 var springPositionalPathRe = regexp.MustCompile(`@\w+\s*\(\s*"([^"]+)"`)
 
-// springAnnotationPath 读取 Spring 路由注解的命名或位置路径。
+// springAnnotationPath reads the named or positional path from a Spring route annotation.
 func springAnnotationPath(text string) (string, bool) {
 	for _, pattern := range []*regexp.Regexp{springNamedPathRe, springPositionalPathRe} {
 		match := pattern.FindStringSubmatch(text)
@@ -44,8 +44,8 @@ func springAnnotationPath(text string) (string, bool) {
 	return "", false
 }
 
-// ProcessRoutes 发射 Java 框架路由事件节点（Spring Boot + JAX-RS）
-// 实现 RouteProcessor 接口
+// ProcessRoutes emits Java framework route event nodes (Spring Boot + JAX-RS)
+// Implements RouteProcessor interface
 func (h *JavaHandler) ProcessRoutes(src []byte, em *basetypes.NodeEmitter, ctx *basetypes.HandlerCtx) {
 	h.emitSpringRoutes(em.Root, src, em)
 }
@@ -71,7 +71,7 @@ func detectSpringClassPrefixes(root *sitter.Node, src []byte) map[int]string {
 		if body == nil {
 			return true
 		}
-		// 查找类上的 @RequestMapping
+		// Look for @RequestMapping on the class
 		for i := 0; i < int(n.NamedChildCount()); i++ {
 			mod := n.NamedChild(i)
 			if mod == nil || mod.Type() != "modifiers" {
@@ -104,7 +104,7 @@ func detectSpringClassPrefixes(root *sitter.Node, src []byte) map[int]string {
 
 func (h *JavaHandler) emitSpringAnnotationRoute(n *sitter.Node, src []byte, em *basetypes.NodeEmitter, classPrefixes map[int]string, seen map[string]struct{}) {
 	text := n.Content(src)
-	// 检测 Spring MVC 注解
+	// Detect Spring MVC annotations
 	for anno, method := range springRouteMethods {
 		if !strings.Contains(text, "@"+anno) {
 			continue
@@ -114,11 +114,11 @@ func (h *JavaHandler) emitSpringAnnotationRoute(n *sitter.Node, src []byte, em *
 			if anno == "RequestMapping" {
 				continue
 			}
-			// 无显式路径 → 用默认
+			// No explicit path → use default
 		}
 		line := int(n.StartPoint().Row) + 1
 
-		// 拼接类级前缀
+		// Prepend class-level prefix
 		if prefix, ok := classPrefixes[line]; ok {
 			path = prefix + path
 		}

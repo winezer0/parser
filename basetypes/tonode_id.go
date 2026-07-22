@@ -22,7 +22,7 @@ const (
 	VersionMark     = "Version"
 )
 
-// ToNodeID 将 ToNode 编码为统一格式。
+// ToNodeID encodes a ToNode into the unified format.
 func (t ToNode) ToNodeID() string {
 	if t.IsResolved && t.ID != "" && isCanonicalID(t.ID) {
 		return t.ID
@@ -30,7 +30,7 @@ func (t ToNode) ToNodeID() string {
 	return t.InitID()
 }
 
-// isCanonicalID 严格校验 ID 是否为统一格式。
+// isCanonicalID strictly validates whether an ID uses the unified format.
 func isCanonicalID(id string) bool {
 	if !strings.HasPrefix(id, ResolvedNodePrefix) && !strings.HasPrefix(id, UnresolvedNodePrefix) {
 		return false
@@ -83,7 +83,7 @@ func isBaseIDField(s string, mustBeInt bool) bool {
 	return !strings.Contains(content, "[") && !strings.Contains(content, "]")
 }
 
-// bracketKeyValue 检查字符串是否为 [Key:Value] 格式。
+// bracketKeyValue checks whether a string uses the [Key:Value] format.
 func bracketKeyValue(s string) bool {
 	if len(s) < 5 || s[0] != '[' || s[len(s)-1] != ']' {
 		return false
@@ -92,13 +92,13 @@ func bracketKeyValue(s string) bool {
 	return strings.Contains(inner, ":")
 }
 
-// InitID 将 ToNode 初始化为统一格式。
+// InitID initializes a ToNode as a unified-format ID.
 func (t ToNode) InitID() string {
 	t.ID = t.encodeToNode()
 	return t.ID
 }
 
-// encodeToNode 将 ToNode 编码为统一格式。
+// encodeToNode encodes a ToNode into the unified format.
 func (t ToNode) encodeToNode() string {
 	var b strings.Builder
 	if t.IsResolved {
@@ -166,7 +166,7 @@ func (t ToNode) encodeToNode() string {
 	return b.String()
 }
 
-// ifElse 返回非空字符串，否则返回默认值。
+// ifElse returns the non-empty string, or the fallback value otherwise.
 func ifElse(s, fallback string) string {
 	if s != "" {
 		return s

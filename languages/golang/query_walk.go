@@ -5,7 +5,7 @@ import (
 	"github.com/winezer0/parser/prequery"
 )
 
-// goQueryState 保存查询遍历期间收集的所有延迟数据
+// goQueryState holds all latency data collected during query traversal
 type goQueryState struct {
 	calls               []goDeferredCall
 	instantiates        []goDeferredTypeRef
@@ -24,14 +24,14 @@ type goQueryState struct {
 	grpcStubVars        map[string]string
 }
 
-// goSelectorCallMatch 保存选择器调用匹配结果的结构化字段
+// goSelectorCallMatch A structured field that holds selector call matching results
 type goSelectorCallMatch struct {
 	expr     *prequery.CapturedNode
 	method   string
 	receiver string
 }
 
-// walkQuery 遍历 tree-sitter 查询结果，分发到对应的发射器
+// walkQuery traverses the tree-sitter query results and distributes them to the corresponding emitters
 func (h *GoHandler) walkGoQuery(q *prequery.PreparedQuery, src []byte, em *basetypes.NodeEmitter, seenTypeName map[string]bool, paramsByFunc map[string]typeEnv, paramNamesByFunc map[string]map[string]bool, imports map[string]string, tenv typeEnv, wfAlias string, state *goQueryState) {
 	ctx := &goQueryWalkCtx{
 		src:              src,
@@ -49,7 +49,7 @@ func (h *GoHandler) walkGoQuery(q *prequery.PreparedQuery, src []byte, em *baset
 	})
 }
 
-// emitGoPlainCall 处理普通函数调用查询结果
+// emitGoPlainCall processes ordinary function call query results
 func (h *GoHandler) emitGoPlainCall(
 	m prequery.QueryResult, filePath string, src []byte, state *goQueryState,
 ) {
@@ -68,7 +68,7 @@ func (h *GoHandler) emitGoPlainCall(
 	}
 }
 
-// emitGoSelectorCall 处理选择器方法调用查询结果
+// emitGoSelectorCall handles selector method call query results
 func (h *GoHandler) emitGoSelectorCall(
 	m prequery.QueryResult, filePath string, src []byte,
 	imports map[string]string, wfAlias string, tenv typeEnv,
@@ -80,7 +80,7 @@ func (h *GoHandler) emitGoSelectorCall(
 	appendGoSelectorFrameworkEvents(sel, src, imports, state)
 }
 
-// goSelectorCallFromMatch 从查询匹配结果中提取选择器调用字段
+// goSelectorCallFromMatch extracts selector call fields from query match results
 func goSelectorCallFromMatch(m prequery.QueryResult) goSelectorCallMatch {
 	return goSelectorCallMatch{
 		expr:     m.Captures["callm.expr"],
@@ -89,7 +89,7 @@ func goSelectorCallFromMatch(m prequery.QueryResult) goSelectorCallMatch {
 	}
 }
 
-// goDeferredSelectorCall 构造选择器调用延迟边，并补充 gRPC/Temporal 元数据
+// goDeferredSelectorCall constructs a selector to call the delayed edge and supplements gRPC/Temporal metadata
 func (h *GoHandler) goDeferredSelectorCall(sel goSelectorCallMatch, src []byte, wfAlias string) goDeferredCall {
 	dc := goDeferredCall{
 		method:     sel.method,
@@ -106,7 +106,7 @@ func (h *GoHandler) goDeferredSelectorCall(sel goSelectorCallMatch, src []byte, 
 	return h.enrichGoSelectorTemporal(dc, sel, src, wfAlias)
 }
 
-// enrichGoSelectorTemporal 识别选择器调用中的 Temporal 语义
+// enrichGoSelectorTemporal recognizes Temporal semantics in selector calls
 func (h *GoHandler) enrichGoSelectorTemporal(dc goDeferredCall, sel goSelectorCallMatch, src []byte, wfAlias string) goDeferredCall {
 	canonRecv := goCanonicalWorkflowReceiver(sel.receiver, wfAlias)
 	if kind, _, ok := goTemporalDispatchKind(canonRecv, sel.method); ok {
@@ -127,7 +127,7 @@ func (h *GoHandler) enrichGoSelectorTemporal(dc goDeferredCall, sel goSelectorCa
 	return dc
 }
 
-// enrichGoTemporalDispatch 补充分发类 Temporal 调用元数据
+// enrichGoTemporalDispatch supplement distribution class Temporal call metadata
 func (h *GoHandler) enrichGoTemporalDispatch(dc goDeferredCall, sel goSelectorCallMatch, src []byte, kind string) goDeferredCall {
 	nameArg := goTemporalDispatchArg(sel.expr.Node)
 	if nameArg == nil {
@@ -135,23 +135,23 @@ func (h *GoHandler) enrichGoTemporalDispatch(dc goDeferredCall, sel goSelectorCa
 	}
 	dc.tempKind = kind
 	dc.tempName = goTemporalNameFromExpr(nameArg, src)
-	// 当分发名称为标识符（变量）时，尝试 env-default 和 var-trace 追踪
+	// When the distribution name is an identifier (variable), try env-default and var-trace tracing
 	if dc.tempName != "" && nameArg.Type() == "identifier" {
 		return h.enrichGoTemporalDispatchIdentifier(dc, sel, src)
 	}
 	return dc
 }
 
-// enrichGoTemporalDispatchIdentifier 追踪标识符形式的 Temporal 分发名称
+// enrichGoTemporalDispatchIdentifier Temporal distribution name as tracking identifier
 func (h *GoHandler) enrichGoTemporalDispatchIdentifier(dc goDeferredCall, sel goSelectorCallMatch, src []byte) goDeferredCall {
-	// 环境变量默认值追踪 (GF-1)
+	// Environment variable default value tracking (GF-1)
 	if litDef, constName, source, envOK := goTemporalEnvDefaultName(sel.expr.Node, dc.tempName, src, h.envHelperExtra); envOK {
 		dc.tempEnvDefault = true
 		dc.tempEnvSource = source
 		applyGoTemporalNameTrace(&dc, litDef, constName)
 		return dc
 	}
-	// 变量追踪回退 (GF-2)
+	// Variable tracking fallback (GF-2)
 	if litDef, constName, varOK := goTemporalVarTrace(sel.expr.Node, dc.tempName, src); varOK {
 		dc.tempVarTrace = true
 		applyGoTemporalNameTrace(&dc, litDef, constName)
@@ -159,7 +159,7 @@ func (h *GoHandler) enrichGoTemporalDispatchIdentifier(dc goDeferredCall, sel go
 	return dc
 }
 
-// applyGoTemporalNameTrace 应用 Temporal 名称追踪结果
+// applyGoTemporalNameTrace applies Temporal name trace results
 func applyGoTemporalNameTrace(dc *goDeferredCall, litDef, constName string) {
 	if litDef != "" {
 		dc.tempName = litDef
@@ -169,7 +169,7 @@ func applyGoTemporalNameTrace(dc *goDeferredCall, litDef, constName string) {
 	}
 }
 
-// enrichGoTemporalRegister 补充注册类 Temporal 调用元数据
+// enrichGoTemporalRegister Supplementary registration class Temporal call metadata
 func enrichGoTemporalRegister(dc goDeferredCall, sel goSelectorCallMatch, src []byte, kind string, plural bool) goDeferredCall {
 	if plural {
 		return enrichGoTemporalPluralRegister(dc, sel, src, kind)
@@ -186,7 +186,7 @@ func enrichGoTemporalRegister(dc goDeferredCall, sel goSelectorCallMatch, src []
 	return dc
 }
 
-// enrichGoTemporalPluralRegister 补充复数注册类 Temporal 调用元数据
+// enrichGoTemporalPluralRegister supplements the plural registration class Temporal call metadata
 func enrichGoTemporalPluralRegister(dc goDeferredCall, sel goSelectorCallMatch, src []byte, kind string) goDeferredCall {
 	if st := goTemporalRegisterStructType(sel.expr.Node, src); st != "" {
 		dc.tempKind = "register_" + kind
@@ -201,7 +201,7 @@ func enrichGoTemporalPluralRegister(dc goDeferredCall, sel goSelectorCallMatch, 
 	return dc
 }
 
-// enrichGoTemporalHandler 补充 handler 类 Temporal 调用元数据
+// enrichGoTemporalHandler supplements handler class Temporal calling metadata
 func enrichGoTemporalHandler(dc goDeferredCall, sel goSelectorCallMatch, src []byte, kind string) goDeferredCall {
 	if name := goTemporalHandlerName(sel.expr.Node, src); name != "" {
 		dc.tempHandlerKind = kind
@@ -210,7 +210,7 @@ func enrichGoTemporalHandler(dc goDeferredCall, sel goSelectorCallMatch, src []b
 	return dc
 }
 
-// enrichGoTemporalSignalQuery 补充 signal/query 类 Temporal 输出元数据
+// enrichGoTemporalSignalQuery complements the signal/query class Temporal output metadata
 func enrichGoTemporalSignalQuery(dc goDeferredCall, sel goSelectorCallMatch, src []byte, kind string, namePos int) goDeferredCall {
 	if name := goTemporalNthStringLiteralArg(sel.expr.Node, namePos, src); name != "" {
 		dc.tempOutKind = kind
@@ -219,7 +219,7 @@ func enrichGoTemporalSignalQuery(dc goDeferredCall, sel goSelectorCallMatch, src
 	return dc
 }
 
-// enrichGoTemporalStart 补充 workflow start 目标名称
+// enrichGoTemporalStart enrich workflow start target name
 func enrichGoTemporalStart(dc goDeferredCall, sel goSelectorCallMatch, src []byte, wfPos int) goDeferredCall {
 	if name := goTemporalNthArgName(sel.expr.Node, wfPos, src); name != "" {
 		dc.tempStartName = name
@@ -227,19 +227,19 @@ func enrichGoTemporalStart(dc goDeferredCall, sel goSelectorCallMatch, src []byt
 	return dc
 }
 
-// appendGoSelectorFrameworkEvents 追加选择器调用上的框架与字面量事件
+// appendGoSelectorFrameworkEvents appends frame and literal events on selector calls
 func appendGoSelectorFrameworkEvents(sel goSelectorCallMatch, src []byte, imports map[string]string, state *goQueryState) {
 	expr := sel.expr
 	method := sel.method
 	receiver := sel.receiver
-	// SQL 调用检测
+	// SQL call detection
 	if tables, cols, query, ok := detectGoSQLCall(expr.Node, method, src); ok {
 		state.sqlEvents = append(state.sqlEvents, goSQLEvent{
 			method: method, tables: tables, columns: cols,
 			query: query, line: expr.StartLine + 1,
 		})
 	}
-	// 配置键检测
+	// Configuration key detection
 	if source, op, key, ok := detectGoConfigKey(expr.Node, receiver, method, src); ok {
 		if goConfigSourceImported(source, imports) {
 			state.configEvents = append(state.configEvents, goConfigEvent{
@@ -248,47 +248,47 @@ func appendGoSelectorFrameworkEvents(sel goSelectorCallMatch, src []byte, import
 			})
 		}
 	}
-	// 可观测性事件检测
+	// Observability event detection
 	if name, ok := detectGoLogEvent(expr.Node, method, src); ok {
 		state.observabilityEvents = append(state.observabilityEvents, goObservabilityEvent{
 			method: method, name: name, line: expr.StartLine + 1,
 		})
 	}
-	// Pub/Sub 检测
+	// Pub/Sub detection
 	if ev, ok := detectGoPubsubCall(expr.Node, method, src); ok {
 		state.pubsubEvents = append(state.pubsubEvents, ev)
 	}
-	// 功能标志检测
+	// Function flag detection
 	if provider, name, ok := detectGoFlagCheck(expr.Node, method, src); ok {
 		state.flagEvents = append(state.flagEvents, goFlagEvent{
 			provider: provider, method: method, name: name, line: expr.StartLine + 1,
 		})
 	}
-	// 指标字符串检测
+	// Indicator string detection
 	if name, ok := detectGoMetric(expr.Node, method, src); ok {
 		state.stringEvents = append(state.stringEvents, goStringEvent{
 			context: stringCtxMetric, method: method, value: name, line: expr.StartLine + 1,
 		})
 	}
-	// 错误消息检测
+	// Error message detection
 	if msg, ok := detectGoErrorMessage(expr.Node, receiver, method, src); ok {
 		state.stringEvents = append(state.stringEvents, goStringEvent{
 			context: stringCtxErrorMsg, method: receiver + "." + method, value: msg, line: expr.StartLine + 1,
 		})
 	}
-	// 路由检测
+	// Route detection
 	if route, ok := detectGoRoute(expr.Node, method, src); ok {
 		state.stringEvents = append(state.stringEvents, goStringEvent{
 			context: stringCtxRoute, method: method, value: route, line: expr.StartLine + 1,
 		})
 	}
-	// Gin 路由检测
+	// Gin route detection
 	if path, ok := detectGoGinRoute(expr.Node, receiver, method, src); ok {
 		state.ginEvents = append(state.ginEvents, goGinEvent{
 			method: method, path: path, line: expr.StartLine + 1,
 		})
 	}
-	// WebSocket 检测
+	// WebSocket detection
 	if path, ok := detectGoWebSocket(expr.Node, receiver, method, src); ok {
 		state.wsEvents = append(state.wsEvents, goGinEvent{
 			method: method, path: path, line: expr.StartLine + 1,

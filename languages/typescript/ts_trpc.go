@@ -1,4 +1,4 @@
-// Package typescript tRPC 路由检测（Provider + Consumer）
+// Package typescript tRPC route detection (Provider + Consumer)
 package typescript
 
 import (
@@ -13,7 +13,7 @@ var trpcProcRe = regexp.MustCompile(`\.(query|mutation|subscription)\s*\(\s*(?:a
 var trpcRouterRe = regexp.MustCompile(`createTRPCRouter\s*\(\s*{`)
 var trpcConsumerRe = regexp.MustCompile(`trpc\.(\w+)\.(\w+)\.(useQuery|useMutation|useSubscription)\s*\(`)
 
-// emitTRPCRoutes 检测 tRPC 路由契约
+// emitTRPCRoutes detects tRPC route contracts
 func (h *TSHandler) emitTRPCRoutes(src []byte, em *basetypes.NodeEmitter) {
 	text := string(src)
 	if !strings.Contains(text, "createTRPCRouter") && !strings.Contains(text, "trpc.") {

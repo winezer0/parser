@@ -1,4 +1,4 @@
-// Package typescript Fastify 对象路由检测
+// Package typescript Fastify object route detection
 package typescript
 
 import (
@@ -9,12 +9,12 @@ import (
 )
 
 // Fastify: server.route({ method: 'GET', url: '/path', handler: fn })
-// 或: fastify.get('/path', fn), fastify.post('/path', fn) — 已由 Express regex 覆盖
+// or: fastify.get("/path", fn), fastify.post("/path", fn) - already covered by Express regex
 
 var fastifyMethodRe = regexp.MustCompile(`method\s*:\s*\[?\s*['"]?(\w+)['"]?\s*,?\s*\]?`)
 var fastifyURLRe = regexp.MustCompile(`url\s*:\s*['"]([^'"]+)['"]`)
 
-// emitFastifyRoutes 从源码扫描 Fastify 对象路由模式
+// emitFastifyRoutes scans source code for Fastify object route patterns
 func (h *TSHandler) emitFastifyRoutes(src []byte, em *basetypes.NodeEmitter) {
 	text := string(src)
 	if !strings.Contains(text, "fastify") {

@@ -1,4 +1,4 @@
-package java
+﻿package java
 
 import (
 	"regexp"
@@ -8,7 +8,7 @@ import (
 	sitter "github.com/winezer0/parser/tsitter"
 )
 
-// javaAnnotationStringArg 解析注解参数中的 key = "value" 对
+// javaAnnotationStringArg parses key = "value" pairs in annotation arguments
 func javaAnnotationStringArg(args, key string) string {
 	if args == "" || key == "" {
 		return ""
@@ -21,12 +21,12 @@ func javaAnnotationStringArg(args, key string) string {
 	return strings.TrimSpace(m[1])
 }
 
-// defaultGormTableName 生成默认的表名（蛇形 + 复数）
+// defaultGormTableName generates a default table name (snake_case + plural)
 func defaultGormTableName(className string) string {
 	if className == "" {
 		return ""
 	}
-	// 简单的蛇形转换：大写字母前加下划线，转小写
+	// Simple snake_case conversion: add underscore before uppercase, convert to lowercase
 	var result strings.Builder
 	for i, r := range className {
 		if i > 0 && r >= 'A' && r <= 'Z' {
@@ -35,7 +35,7 @@ func defaultGormTableName(className string) string {
 		result.WriteRune(r)
 	}
 	name := strings.ToLower(result.String())
-	// 添加复数后缀
+	// Add plural suffix
 	if strings.HasSuffix(name, "s") {
 		name += "es"
 	} else if strings.HasSuffix(name, "y") {
@@ -46,7 +46,7 @@ func defaultGormTableName(className string) string {
 	return name
 }
 
-// ormTableNodeAlreadyEmitted 检查表节点是否已发射
+// ormTableNodeAlreadyEmitted checks if a table node has already been emitted
 func ormTableNodeAlreadyEmitted(result *basetypes.ExtractionResult, tableName string) bool {
 	for _, n := range result.Nodes {
 		if n.Kind == basetypes.KindTable && n.Name == tableName {
@@ -56,7 +56,7 @@ func ormTableNodeAlreadyEmitted(result *basetypes.ExtractionResult, tableName st
 	return false
 }
 
-// detectJavaORMModel 检测 JPA 实体模型
+// detectJavaORMModel detects JPA entity models
 func detectJavaORMModel(classNode *sitter.Node, src []byte, classID, className, filePath string) []*basetypes.Edge {
 	if classNode == nil {
 		return nil
@@ -113,7 +113,7 @@ func detectJavaORMModel(classNode *sitter.Node, src []byte, classID, className, 
 	return out
 }
 
-// emitJavaORMEdges 发射 ORM 边和表节点
+// emitJavaORMEdges emits ORM edges and table nodes
 func (h *JavaHandler) emitJavaORMEdges(classNode *sitter.Node, src []byte, classID, className string, em *basetypes.NodeEmitter) {
 	filePath := em.FilePath
 	result := em.Result

@@ -7,11 +7,11 @@ import (
 	sitter "github.com/winezer0/parser/tsitter"
 )
 
-// emitCFunctionShapeSubGraph 发射 C 函数签名的子图节点和边：
-//   - KindParam 节点 + EdgeParamOf + EdgeTypedAs（形参）
-//   - EdgeReturns（返回值类型）
+// emitCFunctionShapeSubGraph emits subgraph nodes and edges of a C function signature:
+// - KindParam node + EdgeParamOf + EdgeTypedAs (formal parameter)
+// - EdgeReturns (return value type)
 //
-// 与 stampCFunctionShape（元数据填充）独立运行，互不干扰
+// Runs independently with stampCFunctionShape (metadata filling) without interfering with each other
 func (h *CHandler) emitCFunctionShapeSubGraph(ownerID string, declNode *sitter.Node, src []byte, em *basetypes.NodeEmitter, declLine int) {
 	filePath := em.FilePath
 	result := em.Result
@@ -19,7 +19,7 @@ func (h *CHandler) emitCFunctionShapeSubGraph(ownerID string, declNode *sitter.N
 	if declNode == nil {
 		return
 	}
-	// 参数列表位于 declarator → function_declarator → parameter_list
+	// The parameter list is located in declarator → function_declarator → parameter_list
 	declarator := declNode.ChildByFieldName("declarator")
 	if declarator == nil {
 		return
@@ -66,7 +66,7 @@ func (h *CHandler) emitCFunctionShapeSubGraph(ownerID string, declNode *sitter.N
 			Origin:     basetypes.OriginASTResolved,
 		}
 		result.AddEdge(em.PrepareEdge(edge))
-		// 提取参数类型声明并发射 typed_as 边
+		// Extract parameter type declarations and emit the typed_as edge
 		if typeNode := p.ChildByFieldName("type"); typeNode != nil {
 			typeName := strings.TrimSpace(typeNode.Content(src))
 			if typeName != "" {
@@ -83,7 +83,7 @@ func (h *CHandler) emitCFunctionShapeSubGraph(ownerID string, declNode *sitter.N
 		}
 		pos++
 	}
-	// 发射返回类型边
+	// Emit return type edge
 	if ret := cReturnType(declNode, src); ret != "" {
 		edge := &basetypes.Edge{
 			From:       ownerID,
@@ -97,7 +97,7 @@ func (h *CHandler) emitCFunctionShapeSubGraph(ownerID string, declNode *sitter.N
 	}
 }
 
-// stampCFunctionShape 提取 C 函数签名结构并写入 meta
+// stampCFunctionShape extracts the C function signature structure and writes it into meta
 func stampCFunctionShape(node *sitter.Node, src []byte, meta map[string]any) {
 	if node == nil || meta == nil {
 		return
@@ -110,7 +110,7 @@ func stampCFunctionShape(node *sitter.Node, src []byte, meta map[string]any) {
 	}
 }
 
-// cParameterNames 提取函数声明的参数名列表
+// cParameterNames extracts the parameter name list of the function declaration
 func cParameterNames(node *sitter.Node, src []byte) []string {
 	declarator := node.ChildByFieldName("declarator")
 	if declarator == nil {
@@ -132,7 +132,7 @@ func cParameterNames(node *sitter.Node, src []byte) []string {
 	return params
 }
 
-// findCParameterList 递归查找 parameter_list 节点
+// findCParameterList recursively searches parameter_list nodes
 func findCParameterList(node *sitter.Node) *sitter.Node {
 	if node == nil {
 		return nil
@@ -148,7 +148,7 @@ func findCParameterList(node *sitter.Node) *sitter.Node {
 	return nil
 }
 
-// cExtractParamName 提取单个参数名称
+// cExtractParamName extracts a single parameter name
 func cExtractFuncParamName(node *sitter.Node, src []byte) string {
 	if node == nil {
 		return ""
@@ -187,7 +187,7 @@ func cDeclaratorName(node *sitter.Node, src []byte) string {
 	return ""
 }
 
-// cReturnType 提取函数声明的返回类型字符串
+// cReturnType extracts the return type string of the function declaration
 func cReturnType(node *sitter.Node, src []byte) string {
 	typeNode := node.ChildByFieldName("type")
 	if typeNode == nil {
@@ -196,7 +196,7 @@ func cReturnType(node *sitter.Node, src []byte) string {
 	return strings.TrimSpace(typeNode.Content(src))
 }
 
-// cIsVoidParam 判断参数是否为 void
+// cIsVoidParam determines whether the parameter is void
 func cIsVoidParam(node *sitter.Node, src []byte) bool {
 	if node == nil {
 		return false

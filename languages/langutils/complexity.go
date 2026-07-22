@@ -5,7 +5,7 @@ import (
 	sitter "github.com/winezer0/parser/tsitter"
 )
 
-// CyclomaticComplexity 返回函数体的 McCabe 圈复杂度
+// CyclomaticComplexity returns the McCabe cyclomatic complexity of the function body
 func CyclomaticComplexity(body *sitter.Node, decisionTypes map[string]bool, skipDescent map[string]bool) int {
 	score := 1
 	if body == nil || len(decisionTypes) == 0 {
@@ -31,7 +31,7 @@ func walkComplexity(n *sitter.Node, decisionTypes, skipDescent map[string]bool, 
 	}
 }
 
-// 跨语言决策点表
+// Cross-language decision point table
 var goComplexityNodes = map[string]bool{
 	"if_statement": true, "for_statement": true,
 	"expression_switch_statement": true, "type_switch_statement": true,
@@ -91,7 +91,7 @@ var javaComplexitySkip = map[string]bool{
 	"lambda_expression": true, "class_declaration": true,
 }
 
-// 便捷包装器
+// Convenience wrapper
 func GoComplexity(body *sitter.Node) int {
 	return CyclomaticComplexity(body, goComplexityNodes, goComplexitySkip)
 }
@@ -112,7 +112,7 @@ func JavaComplexity(body *sitter.Node) int {
 	return CyclomaticComplexity(body, javaComplexityNodes, javaComplexitySkip)
 }
 
-// --- 认知复杂度和循环深度 ---
+// --- Cognitive complexity and loop depth ---
 
 var goNestingTypes = map[string]bool{
 	"if_statement": true, "for_statement": true,
@@ -160,7 +160,7 @@ var javaLoopTypes = map[string]bool{
 	"while_statement": true, "do_statement": true,
 }
 
-// CognitiveComplexity 返回嵌套加权复杂度分数
+// CognitiveComplexity returns the nested weighted complexity score
 func CognitiveComplexity(body *sitter.Node, decisionTypes, nestingTypes, skipDescent map[string]bool) int {
 	score := 0
 	if body == nil || len(decisionTypes) == 0 {
@@ -190,7 +190,7 @@ func CognitiveComplexity(body *sitter.Node, decisionTypes, nestingTypes, skipDes
 	return score
 }
 
-// MaxLoopDepth 返回函数体中循环的最大语法嵌套深度
+// MaxLoopDepth returns the maximum syntax nesting depth of loops in the function body
 func MaxLoopDepth(body *sitter.Node, loopTypes, skipDescent map[string]bool) int {
 	maxDepth := 0
 	if body == nil || len(loopTypes) == 0 {
@@ -238,7 +238,7 @@ var langComplexityTables = map[string]complexityTables{
 	"java":       {javaComplexityNodes, javaNestingTypes, javaLoopTypes, javaComplexitySkip},
 }
 
-// StampFunctionMetrics 计算圈复杂度、认知复杂度和最大循环深度并标记到节点 Meta
+// StampFunctionMetrics calculates the cyclomatic complexity, cognitive complexity, and maximum loop depth and tags them to the node Meta
 func StampFunctionMetrics(node *basetypes.Node, body *sitter.Node, lang string) {
 	if node == nil || body == nil {
 		return
@@ -259,7 +259,7 @@ func StampFunctionMetrics(node *basetypes.Node, body *sitter.Node, lang string) 
 	ApplyComplexityMeta(node.Meta, cyc, cog, loop)
 }
 
-// BodyComplexityMetrics 返回函数体的复杂度指标
+// BodyComplexityMetrics returns the complexity metrics of the function body
 func BodyComplexityMetrics(body *sitter.Node, lang string) (cyc, cognitive, loopDepth int) {
 	tbl, ok := langComplexityTables[lang]
 	if !ok || body == nil {
@@ -270,7 +270,7 @@ func BodyComplexityMetrics(body *sitter.Node, lang string) (cyc, cognitive, loop
 		MaxLoopDepth(body, tbl.loop, tbl.skip)
 }
 
-// ApplyComplexityMeta 将三个指标标记到 Meta 映射
+// ApplyComplexityMeta tags three indicators to Meta mapping
 func ApplyComplexityMeta(meta map[string]any, cyc, cognitive, loopDepth int) {
 	if meta == nil {
 		return

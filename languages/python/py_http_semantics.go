@@ -6,7 +6,7 @@ import (
 	sitter "github.com/winezer0/parser/tsitter"
 )
 
-// Python HTTP handler body 语义分类常量（与 Go http_semantics.go 保持一致）
+// Semantic classification constants for Python HTTP handler bodies, kept consistent with Go http_semantics.go.
 const (
 	pySemanticFormValue      = "form_value"
 	pySemanticPathValue      = "path_value"
@@ -18,14 +18,14 @@ const (
 	pySemanticHTTPClient     = "http_client"
 )
 
-// pyCallSemantics 保存 Python 调用的语义分类结果
+// pyCallSemantics stores the semantic classification result of a Python call.
 type pyCallSemantics struct {
 	category string
 	helper   string
 	queryKey string
 }
 
-// classifyPythonCall 分析 Python call 节点，返回 HTTP handler body 语义分类
+// classifyPythonCall analyzes a Python call node and returns the HTTP handler body semantic classification.
 func classifyPythonCall(fn *sitter.Node, src []byte) pyCallSemantics {
 	if fn == nil {
 		return pyCallSemantics{}

@@ -6,7 +6,7 @@ import (
 	"github.com/winezer0/parser/basetypes"
 )
 
-// TestGoLocalID_HasValidColumn 验证 local 节点 ID 列号不为 -1
+// TestGoLocalID_HasValidColumn verifies that the local node ID column number is not -1
 func TestGoLocalID_HasValidColumn(t *testing.T) {
 	src := []byte(`package foo
 
@@ -28,7 +28,7 @@ func Handler(cmd string) {
 				t.Errorf("local node %q has column=%d, expected >= 0", n.Name, parsed.StartCol)
 			}
 			if parsed.StartCol == 0 && n.Name != "" {
-				// col 0 可能是默认值，对于 let/short-var 应有明确列号
+				// col 0 may be the default value, there should be an explicit column number for let/short-var
 				t.Logf("warn: local %q col=0, might be default", n.Name)
 			}
 		}

@@ -1,4 +1,4 @@
-package rust
+﻿package rust
 
 import (
 	"strings"
@@ -7,7 +7,7 @@ import (
 	"github.com/winezer0/parser/basetypes"
 )
 
-// TestExtractFunction 测试函数提取
+// TestExtractFunction Tests function extraction
 func TestExtractFunction(t *testing.T) {
 	src := []byte(`fn get_user(id: i32) -> String {
     String::from("user")
@@ -62,7 +62,7 @@ func assertRustTypeShapeTargetKind(t *testing.T, edges []*basetypes.Edge, from s
 	t.Fatalf("expected %s target type %q", kind, name)
 }
 
-// TestExtractStruct 测试结构体提取
+// TestExtractStruct Tests struct extraction
 func TestExtractStruct(t *testing.T) {
 	src := []byte(`struct User {
     name: String,
@@ -105,7 +105,7 @@ func TestExtractStruct(t *testing.T) {
 	t.Fatal("expected member_of edge for field not found")
 }
 
-// TestExtractEnum 测试枚举提取
+// TestExtractEnum Tests enum extraction
 func TestExtractEnum(t *testing.T) {
 	src := []byte(`enum Color {
     Red,
@@ -146,7 +146,7 @@ func TestExtractEnum(t *testing.T) {
 	t.Fatal("expected member_of edge for variant not found")
 }
 
-// TestExtractTrait 测试 trait 提取
+// TestExtractTrait Tests trait extraction
 func TestExtractTrait(t *testing.T) {
 	src := []byte(`trait Readable {
     fn read(&self) -> String;
@@ -170,7 +170,7 @@ func TestExtractTrait(t *testing.T) {
 	}
 }
 
-// TestExtractUse 测试 use 导入提取
+// TestExtractUse Tests use import extraction
 func TestExtractUse(t *testing.T) {
 	src := []byte(`use std::collections::HashMap;
 
@@ -230,7 +230,7 @@ fn build() {
 	t.Fatal("expected aliased use node not found")
 }
 
-// TestExtractConst 测试常量提取
+// TestExtractConst Tests constant extraction
 func TestExtractConst(t *testing.T) {
 	src := []byte(`const MAX_SIZE: usize = 1024;
 `)
@@ -252,7 +252,7 @@ func TestExtractConst(t *testing.T) {
 	}
 }
 
-// TestLanguage 测试语言名称
+// TestLanguage Tests language name
 func TestLanguage(t *testing.T) {
 	extractor := NewRustExtractor()
 	if extractor.Language() != "rust" {
@@ -412,7 +412,7 @@ func TestExtractIndexWrite(t *testing.T) {
 	}
 }
 
-// TestExtensions 测试文件扩展名
+// TestExtensions Tests file extensions
 func TestExtensions(t *testing.T) {
 	extractor := NewRustExtractor()
 	exts := extractor.Extensions()

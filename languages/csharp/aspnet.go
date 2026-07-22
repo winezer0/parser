@@ -146,14 +146,14 @@ func (h *CSharpHandler) emitAspNetActionAttr(attrList *sitter.Node, methodNode *
 		edge := basetypes.MakeEdgeWithMeta(callerID, toNode, basetypes.EdgeCalls, filePath, line, meta)
 		edge.Via = basetypes.ViaAspnetAction
 		result.AddEdge(em.PrepareEdge(edge))
-		// 发射路由事件节点
+		// Emit routing event node
 		if routePath != "" {
 			emitCSharpRouteEvent(canonical, httpMethod, contractID, callerID, line, "aspnet", em)
 		}
 	}
 }
 
-// emitCSharpRouteEvent 发射 C# ASP.NET 路由事件 KindEvent 节点
+// emitCSharpRouteEvent emits a C# ASP.NET routing event KindEvent node
 func emitCSharpRouteEvent(path, method, contractID, callerID string, line int, framework string, em *basetypes.NodeEmitter) {
 	filePath := em.FilePath
 	result := em.Result

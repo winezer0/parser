@@ -6,7 +6,7 @@ import (
 	sitter "github.com/winezer0/parser/tsitter"
 )
 
-// semanticCategory 定义调用语义分类常量，对应 BodyFacts 中的 BindingKind
+// semanticCategory defines calling semantic classification constants, corresponding to BindingKind in BodyFacts
 const (
 	semanticFormValue      = "form_value"
 	semanticPathValue      = "path_value"
@@ -18,16 +18,16 @@ const (
 	semanticHTTPClient     = "http_client" // consumer-side HTTP calls
 )
 
-// callSemantics 保存单个调用表达式的语义分类结果
+// callSemantics saves the semantic classification results of a single call expression
 type callSemantics struct {
-	category string // semantic 分类常量，空表示非 HTTP 语义调用
-	helper   string // 辅助函数/方法名
-	queryKey string // 查询参数键（FormValue("key") → "key"）
-	bindVar  string // 请求绑定目标变量名
+	category string // Semantic classification constant; empty means non-HTTP semantic call
+	helper   string // Helper function or method name
+	queryKey string // Query parameter key (FormValue("key") -> "key")
+	bindVar  string // Request binding target variable name
 }
 
-// classifyCall 分析 call_expression 的函数节点，返回 HTTP handler body 的语义分类
-// 传入 fn 节点（call_expression 的 "function" 子节点）和源码
+// classifyCall analyzes the function node of call_expression and returns the semantic classification of HTTP handler body
+// Pass in the fn node (the "function" sub-node of call_expression) and source code
 func classifyCall(fn *sitter.Node, src []byte) callSemantics {
 	if fn == nil {
 		return callSemantics{}
@@ -41,7 +41,7 @@ func classifyCall(fn *sitter.Node, src []byte) callSemantics {
 	return callSemantics{}
 }
 
-// classifySelectorCall 分析 x.Method(...) 形式的调用
+// classifySelectorCall analyzes calls of the form x.Method(...)
 func classifySelectorCall(fn *sitter.Node, src []byte) callSemantics {
 	field := fn.ChildByFieldName("field")
 	if field == nil {

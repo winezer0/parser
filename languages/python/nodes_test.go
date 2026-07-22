@@ -6,7 +6,7 @@ import (
 	"github.com/winezer0/parser/basetypes"
 )
 
-// TestFunctionNode 测试函数节点提取
+// TestFunctionNode tests function node extraction.
 func TestFunctionNode(t *testing.T) {
 	tests := []struct {
 		name     string
@@ -64,7 +64,7 @@ func TestFunctionNode(t *testing.T) {
 	}
 }
 
-// TestClassNode 测试类节点提取
+// TestClassNode tests class node extraction.
 func TestClassNode(t *testing.T) {
 	src := []byte(`class MyClass:
     pass
@@ -86,7 +86,7 @@ func TestClassNode(t *testing.T) {
 	}
 }
 
-// TestMethodNode 测试方法节点提取
+// TestMethodNode tests method node extraction.
 func TestMethodNode(t *testing.T) {
 	src := []byte(`class Runner:
     def run(self, cmd: str) -> str:
@@ -110,13 +110,13 @@ func TestMethodNode(t *testing.T) {
 	if methodNode.Meta == nil || methodNode.Meta[basetypes.MetaReceiver] != "Runner" {
 		t.Fatalf("expected receiver 'Runner', got %#v", methodNode.Meta)
 	}
-	// self 不计入 ArgCount
+	// self is not counted in ArgCount.
 	if methodNode.ArgCount == nil || *methodNode.ArgCount != 1 {
 		t.Fatalf("expected arg count 1 (self excluded), got %#v", methodNode.ArgCount)
 	}
 }
 
-// TestClassInheritance 测试类继承边
+// TestClassInheritance tests class inheritance edges.
 func TestClassInheritance(t *testing.T) {
 	src := []byte(`from .base import Base
 
@@ -143,7 +143,7 @@ class Child(Base):
 	}
 }
 
-// TestVariableNode 测试顶层变量声明节点
+// TestVariableNode tests top-level variable declaration nodes.
 func TestVariableNode(t *testing.T) {
 	tests := []struct {
 		name string
@@ -183,7 +183,7 @@ func TestVariableNode(t *testing.T) {
 	}
 }
 
-// TestDefinesEdge 测试函数定义的 defines 边
+// TestDefinesEdge tests defines edges for function definitions.
 func TestDefinesEdge(t *testing.T) {
 	src := []byte(`def foo():
     pass
@@ -215,7 +215,7 @@ func TestDefinesEdge(t *testing.T) {
 	}
 }
 
-// TestMemberOfEdge 测试方法 member_of 边
+// TestMemberOfEdge tests member_of edges for methods.
 func TestMemberOfEdge(t *testing.T) {
 	src := []byte(`class Calc:
     def add(self, a: int, b: int) -> int:
@@ -251,7 +251,7 @@ func TestMemberOfEdge(t *testing.T) {
 	}
 }
 
-// TestLambda 测试 lambda 表达式
+// TestLambda tests lambda expressions.
 func TestLambda(t *testing.T) {
 	src := []byte(`def maker():
     fn = lambda x: x * 2
@@ -273,7 +273,7 @@ func TestLambda(t *testing.T) {
 	}
 }
 
-// TestDocstring 测试文档提取
+// TestDocstring tests doc extraction.
 func TestDocstring(t *testing.T) {
 	src := []byte(`def documented():
     """This function has a docstring."""

@@ -5,7 +5,7 @@ import (
 	sitter "github.com/winezer0/parser/tsitter"
 )
 
-// FnValueCandidate 函数值引用候选
+// FnValueCandidate function value reference candidate
 type FnValueCandidate struct {
 	FromID   string
 	Name     string
@@ -13,7 +13,7 @@ type FnValueCandidate struct {
 	Line     int
 }
 
-// CaptureFnValueCandidates 记录函数作为值引用的候选
+// CaptureFnValueCandidates records functions as candidates for value references
 func CaptureFnValueCandidates(result *basetypes.ExtractionResult, root *sitter.Node, filePath string, src []byte, pc *basetypes.ParserContext) {
 	if root == nil || result == nil {
 		return
@@ -76,7 +76,7 @@ func byteAfterIdentStartsCall(src []byte, i int) bool {
 	return false
 }
 
-// EmitFnValueCandidates 追加占位引用边
+// EmitFnValueCandidates appends placeholder reference edges
 func EmitFnValueCandidates(result *basetypes.ExtractionResult, cands []FnValueCandidate, pc *basetypes.ParserContext) {
 	for _, c := range cands {
 		if c.FromID == "" || c.Name == "" {

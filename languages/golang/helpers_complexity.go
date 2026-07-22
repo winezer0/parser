@@ -5,7 +5,7 @@ import (
 	sitter "github.com/winezer0/parser/tsitter"
 )
 
-// StampFunctionMetrics 为函数节点添加复杂度指标
+// StampFunctionMetrics adds complexity metrics to function nodes
 func StampFunctionMetrics(node *basetypes.Node, body *sitter.Node, lang string) {
 	if node == nil || body == nil {
 		return
@@ -21,7 +21,7 @@ func StampFunctionMetrics(node *basetypes.Node, body *sitter.Node, lang string) 
 	node.Meta[basetypes.MetaLinesOfCode] = lines
 }
 
-// GoComplexity 计算 Go 函数的圈复杂度
+// GoComplexity calculates the cyclomatic complexity of a Go function
 func GoComplexity(body *sitter.Node) int {
 	if body == nil {
 		return 0
@@ -31,16 +31,16 @@ func GoComplexity(body *sitter.Node) int {
 	return score
 }
 
-// GoCognitiveComplexity 计算 Go 函数的认知复杂度
+// GoCognitiveComplexity calculates the cognitive complexity of a Go function
 func GoCognitiveComplexity(body *sitter.Node) int {
 	if body == nil {
 		return 0
 	}
-	return GoComplexity(body) // 简化实现
+	return GoComplexity(body) // Simplified implementation
 }
 
-// walkGoComplexity 遍历 AST 计算圈复杂度
-// 注意：不检查 binary_expression 运算符（需要 src 参数），仅计算控制流分支
+// walkGoComplexity traverses AST to calculate cyclomatic complexity
+// Note: binary_expression operator (requires src argument) is not checked, only control flow branches are evaluated
 func walkGoComplexity(n *sitter.Node, score *int) {
 	if n == nil {
 		return

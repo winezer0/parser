@@ -5,7 +5,7 @@ import (
 	sitter "github.com/winezer0/parser/tsitter"
 )
 
-// emitPyClosureNodes 遍历函数体检测 lambda 和内部函数定义为闭包节点
+// emitPyClosureNodes walks a function body and emits lambda and nested function definitions as closure nodes.
 func (h *PyHandler) emitPyClosureNodes(ownerID string, body *sitter.Node, src []byte, em *basetypes.NodeEmitter) {
 	filePath := em.FilePath
 	result := em.Result
@@ -39,12 +39,12 @@ func (h *PyHandler) emitPyClosureNodes(ownerID string, body *sitter.Node, src []
 		}
 		result.AddEdge(em.PrepareEdge(edge))
 		h.emitPyClosureCaptures(closureID, n, src, filePath, startLine, result)
-		// 不进入嵌套函数子节点，避免重复检测
+		// Do not enter nested function children to avoid duplicate detection.
 		return n.Type() == "lambda"
 	})
 }
 
-// pyFuncBody 从结果节点查找函数体 AST 节点
+// pyFuncBody finds the function body AST node from a result node.
 func pyFuncBody(n *basetypes.Node, root *sitter.Node, src []byte) *sitter.Node {
 	var findDecl func(*sitter.Node) *sitter.Node
 	findDecl = func(node *sitter.Node) *sitter.Node {
@@ -69,7 +69,7 @@ func pyFuncBody(n *basetypes.Node, root *sitter.Node, src []byte) *sitter.Node {
 	return findDecl(root)
 }
 
-// emitPyClosureCaptures 检测嵌套函数/lambda 中捕获的外部变量，生成 EdgeCaptures 边
+// emitPyClosureCaptures detects outer variables captured by nested functions or lambdas and emits EdgeCaptures edges.
 func (h *PyHandler) emitPyClosureCaptures(
 	ownerID string, funcNode *sitter.Node, src []byte,
 	filePath string, line int,
@@ -79,11 +79,11 @@ func (h *PyHandler) emitPyClosureCaptures(
 	if body == nil {
 		return
 	}
-	// 收集函数参数名
+	// Collect function parameter names.
 	params := collectPyParamNames(funcNode, src)
-	// 收集函数体中赋值的局部变量名
+	// Collect local variable names assigned in the function body.
 	locals := collectPyLocalAssigns(body, src)
-	// 合并排除列表
+	// Merge the exclusion set.
 	excluded := make(map[string]bool)
 	for _, p := range params {
 		excluded[p] = true
@@ -91,7 +91,7 @@ func (h *PyHandler) emitPyClosureCaptures(
 	for _, l := range locals {
 		excluded[l] = true
 	}
-	// 遍历函数体收集外部引用
+	// Walk the function body and collect outer references.
 	captured := collectPyCapturedVars(body, src, excluded)
 	for _, varName := range captured {
 		toNode := basetypes.ToNode{
@@ -106,7 +106,7 @@ func (h *PyHandler) emitPyClosureCaptures(
 	}
 }
 
-// collectPyParamNames 收集函数参数名
+// collectPyParamNames collects function parameter names.
 func collectPyParamNames(funcNode *sitter.Node, src []byte) []string {
 	params := funcNode.ChildByFieldName("parameters")
 	if params == nil {
@@ -126,7 +126,7 @@ func collectPyParamNames(funcNode *sitter.Node, src []byte) []string {
 	return names
 }
 
-// collectPyLocalAssigns 收集函数体中赋值的局部变量名
+// collectPyLocalAssigns collects local variable names assigned in the function body.
 func collectPyLocalAssigns(body *sitter.Node, src []byte) []string {
 	locals := make(map[string]bool)
 	var walk func(n *sitter.Node)
@@ -135,7 +135,7 @@ func collectPyLocalAssigns(body *sitter.Node, src []byte) []string {
 			return
 		}
 		t := n.Type()
-		// 跳过嵌套函数/类
+		// Skip nested functions and classes.
 		if t == "function_definition" || t == "class_definition" || t == "lambda" {
 			return
 		}
@@ -157,7 +157,7 @@ func collectPyLocalAssigns(body *sitter.Node, src []byte) []string {
 	return result
 }
 
-// collectPyCapturedVars 收集函数体中引用的外部变量
+// collectPyCapturedVars collects outer variables referenced in the function body.
 func collectPyCapturedVars(body *sitter.Node, src []byte, excluded map[string]bool) []string {
 	captured := make(map[string]bool)
 	var walk func(n *sitter.Node)
@@ -166,7 +166,7 @@ func collectPyCapturedVars(body *sitter.Node, src []byte, excluded map[string]bo
 			return
 		}
 		t := n.Type()
-		// 跳过嵌套函数/类/lambda
+		// Skip nested functions, classes, and lambdas.
 		if t == "function_definition" || t == "class_definition" || t == "lambda" {
 			return
 		}
@@ -176,14 +176,14 @@ func collectPyCapturedVars(body *sitter.Node, src []byte, excluded map[string]bo
 				excluded[name] || isPythonBuiltin(name) || captured[name] {
 				return
 			}
-			// 跳过作为调用目标的标识符：VulnChild()、func_name()
+			// Skip identifiers used as call targets: VulnChild(), func_name().
 			if parent := n.Parent(); parent != nil {
 				if parent.Type() == "call" {
 					if fn := parent.ChildByFieldName("function"); fn != nil && fn.Equal(n) {
 						return
 					}
 				}
-				// 跳过属性访问中的方法名：child.run 中的 run
+				// Skip method names in attribute access: run in child.run.
 				if parent.Type() == "attribute" {
 					if attr := parent.ChildByFieldName("attribute"); attr != nil && attr.Equal(n) {
 						return

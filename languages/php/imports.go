@@ -153,14 +153,14 @@ func (h *PhpHandler) extractRequireInclude(node *sitter.Node, src []byte, em *ba
 	edge := basetypes.MakeEdge(em.FileID, toNode, basetypes.EdgeContains, em.FilePath, line)
 	em.Result.AddEdge(em.PrepareEdge(edge))
 	importsEdge := &basetypes.Edge{
-		//TODO "include" 字符串硬编码修改
+		// TODO: replace the hardcoded "include" string.
 		From: em.FileID, To: basetypes.ToNodeIDWithContext(basetypes.ToNode{NodeKind: basetypes.KindImport, PkgName: path, Name: basetypes.LanguagePHP, ImportType: "include", IsResolved: true}, em.Context),
 		Kind: basetypes.EdgeImports, Source: importSource, SourceFile: em.FilePath, Line: line,
 	}
 	em.Result.AddEdge(em.PrepareEdge(importsEdge))
 }
 
-// phpExtractStringContent 从 AST 节点中递归查找第一个 string_content 节点并返回其文本
+// phpExtractStringContent recursively finds the first string_content node in the AST node and returns its text.
 func phpExtractStringContent(node *sitter.Node, src []byte) string {
 	if node.Type() == "string_content" {
 		return node.Content(src)

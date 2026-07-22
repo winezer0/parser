@@ -200,7 +200,7 @@ func (h *JSHandler) emitImport(m prequery.QueryResult, em *basetypes.NodeEmitter
 	}
 }
 
-// jsImportBindingMeta 构造主 import 边的结构化 binding 元数据。
+// jsImportBindingMeta Constructs structured binding metadata for the main import edge.
 func jsImportBindingMeta(path string, bindings []jsImportBinding) map[string]any {
 	aliases := make(map[string]string)
 	for _, binding := range bindings {

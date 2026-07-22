@@ -1,13 +1,13 @@
-package java
+﻿package java
 
 import (
 	"github.com/winezer0/parser/basetypes"
 	"github.com/winezer0/parser/languages/langutils"
 )
 
-// ProcessCalls 发射延迟采集的调用边
-// 实现 CallProcessor 接口，在 ExtractNodes 完成后由 Pipeline 调度
-// 处理：普通调用边、Temporal invoker 调用、Temporal signal/query 调用
+// ProcessCalls emits deferred call edges
+// Implements CallProcessor interface, scheduled by Pipeline after ExtractNodes completes
+// Handles: regular call edges, Temporal invoker calls, Temporal signal/query calls
 func (h *JavaHandler) ProcessCalls(src []byte, em *basetypes.NodeEmitter, ctx *basetypes.HandlerCtx) {
 	hc, ok := basetypes.GetTyped[javaHandlerContext](ctx, javaCtxKey)
 	if !ok {

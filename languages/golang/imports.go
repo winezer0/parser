@@ -9,14 +9,14 @@ import (
 	sitter "github.com/winezer0/parser/tsitter"
 )
 
-// emitImport 记录导入边并填充 alias→path 映射
-// 在分类选择器调用时使用
+// emitImport records the imported edges and populates the alias→path mapping
+// Used when calling the category selector
 func (h *GoHandler) emitImport(m prequery.QueryResult, em *basetypes.NodeEmitter, imports map[string]string) {
 	pathCap := m.Captures["import.path"]
 	importPath := strings.Trim(pathCap.Text, `"`)
 	line := pathCap.StartLine + 1
 
-	// 标记文件是否使用 cgo
+	// Mark file whether to use cgo
 	for _, n := range em.Result.Nodes {
 		if n.ID == em.FileID && importPath == "C" {
 			if n.Meta == nil {
@@ -96,10 +96,10 @@ func goImportSource(importPath string) string {
 	return basetypes.SourceImport
 }
 
-// goWorkflowReceiverAlias 返回文件内 Temporal workflow 包的本地别名
-// 处理显式别名（import wf "go.temporal.io/sdk/workflow" → "wf"）
-// 处理无别名导入（import "go.temporal.io/sdk/workflow" → "workflow"）
-// 未导入时返回 ""
+// goWorkflowReceiverAlias ​​returns the local alias of the Temporal workflow package within the file
+// Handling explicit aliases (import wf "go.temporal.io/sdk/workflow" → "wf")
+// Handling alias-less imports (import "go.temporal.io/sdk/workflow" → "workflow")
+// Returns "" when not imported
 func goWorkflowReceiverAlias(root *sitter.Node, src []byte) string {
 	if root == nil {
 		return ""
@@ -131,7 +131,7 @@ func goWorkflowReceiverAlias(root *sitter.Node, src []byte) string {
 	return found
 }
 
-// goCanonicalWorkflowReceiver 将别名化的 workflow 接收器规范化
+// goCanonicalWorkflowReceiver Canonicalizes an aliased workflow receiver
 func goCanonicalWorkflowReceiver(receiver, wfAlias string) string {
 	if wfAlias != "" && receiver == wfAlias {
 		return "workflow"

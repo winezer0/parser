@@ -1,55 +1,65 @@
 package basetypes
 
-// Edge 代码/基础设施语义图谱 通用关联边结构体
-// 用于描述代码、资源、服务之间所有依赖、调用、关联、挂载等拓扑关系
+// Edge is the general relation-edge structure for the code and infrastructure
+// semantic graph. It describes dependency, call, association, mount, and other
+// topological relations among code, resources, and services.
 type Edge struct {
-	// From 关联边起点节点ID（源节点）
+	// From is the source node ID of the relation edge.
 	From string `json:"from"`
-	// To 关联边终点节点ID（目标节点）或格式字符串
+	// To is the destination node ID of the relation edge, or a formatted string target.
 	To string `json:"to"`
-	// Kind 关联边类型，枚举 EdgeKind（调用、继承、实现、挂载、跨仓库等）
+	// Kind is the edge type, using EdgeKind values such as call, inherit,
+	// implement, mount, or cross-repository relation.
 	Kind EdgeKind `json:"kind"`
-	// Source 边来源分类
+	// Source classifies the edge source.
 	Source string `json:"source,omitempty"`
-	// SourceFile 关联关系所在文件路径
+	// SourceFile is the file path where the relation is defined.
 	SourceFile string `json:"source_file"`
-	// Line 关联关系所在代码行号
+	// Line is the source code line number where the relation appears.
 	Line int `json:"line"`
 
-	// ArgCount 记录调用边对应的实参数量
+	// ArgCount records the number of arguments for a call edge.
 	ArgCount *int `json:"arg_count,omitempty"`
 
-	// Confidence 置信度分值，取值 0~1，用于内部过滤、阈值判断
-	// JSON 序列化忽略该字段，减少大数据量响应体积
+	// Confidence is a 0~1 confidence score used for internal filtering and
+	// threshold decisions. It is excluded from JSON to reduce payload size.
 	Confidence float64 `json:"-"`
-	// ConfidenceLabel 置信度文本标签，对外展示使用
+	// ConfidenceLabel is the display label for the confidence level.
 	ConfidenceLabel string `json:"confidence_label,omitempty"`
-	// Origin 原始解析来源：ast_resolved / lsp_resolved / ast_inferred 等
+	// Origin is the original resolution source, such as ast_resolved,
+	// lsp_resolved, or ast_inferred.
 	Origin string `json:"origin,omitempty"`
-	// Tier 解析等级分类，由 Origin 归纳得出：ast / lsp / heuristic(启发式)
-	// 供前端界面、检索筛选、数据对比展示使用，默认空值，由后置流程填充
+	// Tier groups resolution quality derived from Origin, such as ast, lsp, or
+	// heuristic. It is primarily used for UI display, filtering, and comparison,
+	// and is typically filled by a later pipeline stage.
 	Tier string `json:"tier,omitempty"`
-	// CrossRepo 标记是否为跨仓库关联边
+	// CrossRepo marks whether the edge links across repositories.
 	CrossRepo bool `json:"cross_repo,omitempty"`
-	// Context Context 表示一个用法相对于目标符号所扮演的参考角色
-	// 参数类型可选值：parameter_type、return_type、field、value、type、attribute、generic_arg、call
-	// 存储边上的值为空；当 RefContextOf 在 find_usages 中对用法进行分类时，会按需填充，以便代理能够根据用法如何使用该符号来过滤引用
-	//（如 `find_usages context:"parameter_type"`）。
-	// Context 引用上下文类型，描述当前引用对目标符号的使用角色
-	// 存储时为空，仅在查询引用关系时动态填充，**不参与去重与唯一标识**
-	//此字段不属于边的身份/去重键的一部分。
+	// Context describes the reference role this usage plays relative to the
+	// target symbol. Expected values include parameter_type, return_type, field,
+	// value, type, attribute, generic_arg, and call.
+	// The stored value is usually empty and is populated on demand when
+	// RefContextOf classifies usages in `find_usages`, for example
+	// `find_usages context:"parameter_type"`.
+	// It is query-time context only and is not part of edge identity or the
+	// deduplication key.
 	Context string `json:"context,omitempty"`
 
-	// ReturnUsage 调用方对函数返回值的使用方式
-	// 可选值：discarded、assigned、partially_ignored、returned、goroutine、deferred、argument、condition
-	// 基于内部元数据动态解析生成，用于分析返回值是否被实际使用，**不参与去重与唯一标识**
+	// ReturnUsage records how the caller uses a function's return value.
+	// Expected values include discarded, assigned, partially_ignored, returned,
+	// goroutine, deferred, argument, and condition.
+	// It is derived from internal metadata analysis and is used to determine
+	// whether the return value is actually consumed. It is not part of edge
+	// identity or deduplication.
 	ReturnUsage string `json:"return_usage,omitempty"`
 
-	// Via 是边生成通道的可读来源信息，例如 grpc.stub、sql.callsite、temporal.start。
-	// 用于标识合成/推导边来自哪个框架或规则，不属于边的身份/去重键的一部分。
+	// Via is a readable provenance channel for synthesized or inferred edges,
+	// for example grpc.stub, sql.callsite, or temporal.start. It identifies the
+	// framework or rule that produced the edge and is not part of edge identity
+	// or deduplication.
 	Via string `json:"via,omitempty"`
 	// Alias is the renamed name carried by a per-binding import or a
-	// re-export edge — the local name for `import { x as alias }` and the
+	// re-export edge - the local name for `import { x as alias }` and the
 	// exported name for `export { x as alias } from `. Empty when the binding
 	// is not renamed (the local/exported name equals the upstream name) and
 	// on every non-import edge. The edge's To still targets the upstream
@@ -57,7 +67,8 @@ type Edge struct {
 	// is recorded. Not part of the edge identity / dedup key.
 	Alias string `json:"alias,omitempty"`
 
-	// Meta 内部私有元数据字典，仅系统内部逻辑读写
-	// 存放语义来源、资源提示、临时标记等内部数据，对外JSON应该完全隐藏，开发测试阶段不需要隐藏
+	// Meta stores private internal metadata for system logic.
+	// It may contain semantic provenance, resource hints, and temporary markers.
+	// In production JSON it should ideally be hidden from external consumers.
 	Meta map[string]any `json:"meta,omitempty"`
 }

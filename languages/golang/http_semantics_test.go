@@ -21,7 +21,7 @@ func Handler(r *http.Request) string {
 		t.Fatal(err)
 	}
 
-	// 查找 EdgeReturnsTo 边（调用→赋值目标）
+	// Find the EdgeReturnsTo edge (call→assignment target)
 	for _, e := range result.Edges {
 		if e.Kind != basetypes.EdgeReturnsTo {
 			continue
@@ -89,7 +89,7 @@ func Handler(w http.ResponseWriter, r *http.Request) {
 		t.Fatal(err)
 	}
 
-	// WriteJSON 作为语句调用无 LHS，语义标记在 EdgeArgOf 上
+	// WriteJSON as statement call without LHS, semantic markup on EdgeArgOf
 	for _, e := range result.Edges {
 		if e.Kind != basetypes.EdgeArgOf || e.Meta == nil {
 			continue
@@ -121,14 +121,14 @@ func Handler(w http.ResponseWriter) {
 		}
 		callee, _ := e.Meta[basetypes.MetaCalleeTarget].(string)
 		if strings.Contains(callee, "WriteHeader") {
-			return // status_write 通过 callee 名识别
+			return // status_write is identified by the callee name
 		}
 	}
-	// WriteHeader 本身可能不产生 EdgeReturnsTo（无 LHS）
-	// 这里只验证 EdgeArgOf 存在即可
+	// WriteHeader itself may not produce EdgeReturnsTo (no LHS)
+	// Here you only need to verify that EdgeArgOf exists.
 }
 
-// TestHTTP_ResponseWriterWrite_ResolvesStdlibReceiver 验证标准库响应写入调用使用 receiver 类型解析。
+// TestHTTP_ResponseWriterWrite_ResolvesStdlibReceiver Verifies that standard library response write calls are resolved using the receiver type.
 func TestHTTP_ResponseWriterWrite_ResolvesStdlibReceiver(t *testing.T) {
 	src := []byte(`package foo
 

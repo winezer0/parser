@@ -1,4 +1,4 @@
-package rust
+﻿package rust
 
 import (
 	"testing"
@@ -68,8 +68,8 @@ func TestPkgName_RustMethod(t *testing.T) {
 	}
 }
 
-// TestPkgName_RustStruct 验证 struct 节点的 PkgName/TypeName/QualName
-// struct User {} → KindType "User", PkgName="src", TypeName="", QualName="src.User"
+// TestPkgName_RustStruct Verifies PkgName/TypeName/QualName for struct nodes
+// struct User {} -> KindType "User", PkgName="src", TypeName="", QualName="src.User"
 func TestPkgName_RustStruct(t *testing.T) {
 	src := []byte(`struct User {}
 `)
@@ -101,8 +101,8 @@ func TestPkgName_RustStruct(t *testing.T) {
 	}
 }
 
-// TestPkgName_RustTrait 验证 trait 节点的 PkgName/TypeName/QualName
-// trait Reader { fn read(&self); } → KindInterface "Reader", PkgName="src", TypeName="", QualName="src.Reader"
+// TestPkgName_RustTrait Verifies PkgName/TypeName/QualName for trait nodes
+// trait Reader { fn read(&self); } -> KindInterface "Reader", PkgName="src", TypeName="", QualName="src.Reader"
 func TestPkgName_RustTrait(t *testing.T) {
 	src := []byte(`trait Reader { fn read(&self); }
 `)
@@ -134,8 +134,8 @@ func TestPkgName_RustTrait(t *testing.T) {
 	}
 }
 
-// TestPkgName_RustEnumVariant 验证 enum variant 节点的 PkgName/TypeName/QualName
-// enum Color { Red, Blue } → KindEnumMember "Red", PkgName="src", TypeName="Color", QualName="src.Color.Red"
+// TestPkgName_RustEnumVariant Verifies PkgName/TypeName/QualName for enum variant nodes
+// enum Color { Red, Blue } -> KindEnumMember "Red", PkgName="src", TypeName="Color", QualName="src.Color.Red"
 func TestPkgName_RustEnumVariant(t *testing.T) {
 	src := []byte(`enum Color { Red, Blue }
 `)
@@ -167,8 +167,8 @@ func TestPkgName_RustEnumVariant(t *testing.T) {
 	}
 }
 
-// TestPkgName_RustStructField 验证 struct field 节点的 PkgName/TypeName/QualName
-// struct User { name: String } → KindField "name", PkgName="src", TypeName="User", QualName="src.User.name"
+// TestPkgName_RustStructField Verifies PkgName/TypeName/QualName for struct field nodes
+// struct User { name: String } -> KindField "name", PkgName="src", TypeName="User", QualName="src.User.name"
 func TestPkgName_RustStructField(t *testing.T) {
 	src := []byte(`struct User { name: String }
 `)
@@ -200,8 +200,8 @@ func TestPkgName_RustStructField(t *testing.T) {
 	}
 }
 
-// TestPkgName_RustConst 验证顶层 const 节点的 PkgName/TypeName/QualName
-// const MAX: i32 = 100; → KindConstant "MAX", PkgName="src", TypeName="", QualName="src.MAX"
+// TestPkgName_RustConst Verifies PkgName/TypeName/QualName for top-level const nodes
+// const MAX: i32 = 100; -> KindConstant "MAX", PkgName="src", TypeName="", QualName="src.MAX"
 func TestPkgName_RustConst(t *testing.T) {
 	src := []byte(`const MAX: i32 = 100;
 `)

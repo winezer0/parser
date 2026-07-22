@@ -1,4 +1,4 @@
-package java
+﻿package java
 
 import (
 	"strings"
@@ -6,7 +6,7 @@ import (
 	sitter "github.com/winezer0/parser/tsitter"
 )
 
-// Java HTTP handler body 语义分类常量
+// Java HTTP handler body semantic category constants
 const (
 	javaSemanticQueryGet       = "query_get"
 	javaSemanticPathValue      = "path_value"
@@ -16,13 +16,13 @@ const (
 	javaSemanticHTTPClient     = "http_client"
 )
 
-// javaCallSemantics 保存 Java 调用语义分类
+// javaCallSemantics holds Java call semantic classification
 type javaCallSemantics struct {
 	category string
 	helper   string
 }
 
-// classifyJavaCall 分析 Java call 节点
+// classifyJavaCall analyzes a Java call node
 func classifyJavaCall(fn *sitter.Node, src []byte) javaCallSemantics {
 	if fn == nil {
 		return javaCallSemantics{}

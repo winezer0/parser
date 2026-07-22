@@ -1,6 +1,6 @@
-package rust
+﻿package rust
 
-// qRustAll 是单个 tree-sitter 查询，包含 Rust 提取器需要的所有模式
+// qRustAll is a single tree-sitter query containing all patterns needed by the Rust extractor
 const qRustAll = `
 [
   (function_item

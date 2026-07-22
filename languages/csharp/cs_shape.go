@@ -4,7 +4,7 @@ import (
 	"github.com/winezer0/parser/basetypes"
 )
 
-// buildCSharpShapes 后处理：从已发射的 KindField 节点聚合 Shape 到类型节点
+// buildCSharpShapes post-processing: aggregating Shapes from emitted KindField nodes to type nodes
 func (h *CSharpHandler) buildCSharpShapes(em *basetypes.NodeEmitter) {
 	type fieldInfo struct{ name, typ string }
 	byType := map[string][]fieldInfo{}

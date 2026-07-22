@@ -4,8 +4,8 @@ import (
 	sitter "github.com/winezer0/parser/tsitter"
 )
 
-// goTemporalFuncReturnName 解析无参函数/方法调用的返回值
-// 在同文件内定位函数声明，提取唯一的 return 表达式（string literal / const reference / selector）
+// goTemporalFuncReturnName parses the return value of a parameterless function/method call
+// Locate the function declaration in the same file and extract the unique return expression (string literal / const reference / selector)
 func goTemporalFuncReturnName(call, fromNode *sitter.Node, src []byte) (litDef, constName string, ok bool) {
 	fn := call.ChildByFieldName("function")
 	if fn == nil || fn.Type() != "identifier" {
@@ -84,8 +84,8 @@ func goTemporalFuncReturnName(call, fromNode *sitter.Node, src []byte) (litDef, 
 	return "", "", false
 }
 
-// goTemporalRegisterStructType 从 RegisterActivities(&MyStruct{}) 中提取结构体类型名
-// 处理 &T{}（unary_expression + composite_literal）、T{}（composite_literal）、*T（pointer_type）
+// goTemporalRegisterStructType extracts the structure type name from RegisterActivities(&MyStruct{})
+// Processing &T{}(unary_expression + composite_literal), T{}(composite_literal), *T(pointer_type)
 func goTemporalRegisterStructType(callNode *sitter.Node, src []byte) string {
 	if callNode == nil || callNode.Type() != "call_expression" {
 		return ""
@@ -132,8 +132,8 @@ func goTemporalRegisterStructType(callNode *sitter.Node, src []byte) string {
 	return ""
 }
 
-// goTemporalRegisterNameOverride 从 RegisterActivityWithOptions/RegisterWorkflowWithOptions 的
-// 第 2 个参数（RegisterOptions{Name: "..."}）中提取 Name 字段的字面量值
+// goTemporalRegisterNameOverride from RegisterActivityWithOptions/RegisterWorkflowWithOptions
+// Extract the literal value of the Name field from the second parameter (RegisterOptions{Name: "..."})
 func goTemporalRegisterNameOverride(callNode *sitter.Node, src []byte) string {
 	if callNode == nil || callNode.Type() != "call_expression" {
 		return ""

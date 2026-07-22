@@ -23,7 +23,7 @@ func TestExtractFuncPtrTypedef(t *testing.T) {
 		}
 	}
 	if typeNode == nil {
-		// 打印所有节点以便调试
+		// Print all nodes for debugging
 		t.Log("extracted nodes:")
 		for _, n := range result.Nodes {
 			t.Logf("  Kind=%s Name=%s ID=%s", n.Kind, n.Name, n.ID)

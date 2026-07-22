@@ -16,10 +16,10 @@ func (w *goFlowWalker) handleCall(n *sitter.Node, lhsLocals []string) {
 	args := w.callArguments(n)
 	line := int(n.StartPoint().Row) + 1
 
-	// 语义分类：检测 HTTP handler body 相关调用模式
+	// Semantic classification: detecting HTTP handler body related calling patterns
 	fn := n.ChildByFieldName("function")
 	cs := classifyCall(fn, w.src)
-	// 查询参数访问器：提前提取键名（cs 是值类型，需独立变量）
+	// Query parameter accessor: extract key names in advance (cs is a value type and requires independent variables)
 	queryKey := ""
 	if cs.category == semanticFormValue || cs.category == semanticPathValue ||
 		cs.category == semanticHeaderValue || cs.category == semanticQueryGet {
@@ -41,7 +41,7 @@ func (w *goFlowWalker) handleCall(n *sitter.Node, lhsLocals []string) {
 				edge.Source = w.calleeRefSource(n)
 				edge.Origin = basetypes.OriginASTInferred
 				meta := map[string]any{basetypes.MetaArgPosition: i}
-				// 无 LHS 的 HTTP 语义调用也标记 EdgeArgOf
+				// HTTP semantic calls without LHS are also marked with EdgeArgOf
 				if cs.category != "" && len(lhsLocals) == 0 {
 					meta[basetypes.MetaSemanticCategory] = cs.category
 					meta[basetypes.MetaHelper] = cs.helper
@@ -64,7 +64,7 @@ func (w *goFlowWalker) handleCall(n *sitter.Node, lhsLocals []string) {
 				basetypes.MetaReturnsToCall: true, basetypes.MetaCallLine: line,
 				basetypes.MetaReturnPosition: i, basetypes.MetaCalleeTarget: calleeText,
 			}
-			// 附加语义分类标签
+			// Additional semantic classification tags
 			if cs.category != "" {
 				meta[basetypes.MetaSemanticCategory] = cs.category
 				meta[basetypes.MetaHelper] = cs.helper
@@ -100,7 +100,7 @@ func (w *goFlowWalker) callArguments(call *sitter.Node) []*sitter.Node {
 	return out
 }
 
-// calleeRef 返回调用目标的 ToNode 表示
+// calleeRef returns the ToNode representation of the call target
 func (w *goFlowWalker) calleeRef(call *sitter.Node) basetypes.ToNode {
 	if call == nil {
 		return basetypes.ToNode{}
@@ -163,7 +163,7 @@ func (w *goFlowWalker) calleeRef(call *sitter.Node) basetypes.ToNode {
 	return basetypes.ToNode{}
 }
 
-// exprSources 计算表达式的数据流源 ID
+// exprSources Data flow source IDs for evaluation expressions
 func (w *goFlowWalker) exprSources(n *sitter.Node) []string {
 	if n == nil {
 		return nil
@@ -197,7 +197,7 @@ func (w *goFlowWalker) exprSources(n *sitter.Node) []string {
 	return nil
 }
 
-// exprSourcesIdentifier 返回 Go 标识符的数据流来源
+// exprSourcesIdentifier returns the data stream sources of Go identifiers
 func (w *goFlowWalker) exprSourcesIdentifier(n *sitter.Node) []string {
 	name := n.Content(w.src)
 	if name == "" || name == "_" || isGoBuiltinOrKeyword(name) {
@@ -211,7 +211,7 @@ func (w *goFlowWalker) exprSourcesIdentifier(n *sitter.Node) []string {
 	return []string{basetypes.ToNodeIDWithContext(basetypes.ToNode{NodeKind: basetypes.KindFunction, Name: name, Language: basetypes.LanguageGo, IsResolved: false}, w.em.Context)}
 }
 
-// exprSourcesSelector 返回 selector 表达式的数据流来源
+// exprSourcesSelector returns the data flow source of the selector expression
 func (w *goFlowWalker) exprSourcesSelector(n *sitter.Node) []string {
 	field := n.ChildByFieldName("field")
 	if field == nil {
@@ -230,7 +230,7 @@ func (w *goFlowWalker) exprSourcesSelector(n *sitter.Node) []string {
 	return []string{basetypes.ToNodeIDWithContext(basetypes.ToNode{NodeKind: basetypes.KindFunction, Name: fieldName, QualName: "*", IsResolved: false}, w.em.Context)}
 }
 
-// exprSourcesCall 返回调用表达式的数据流来源，并保持调用边副作用
+// exprSourcesCall returns the data flow sources of the calling expression, preserving call-side side effects
 func (w *goFlowWalker) exprSourcesCall(n *sitter.Node) []string {
 	ref := w.calleeRef(n)
 	refText := basetypes.ToNodeIDWithContext(ref, w.em.Context)
@@ -241,7 +241,7 @@ func (w *goFlowWalker) exprSourcesCall(n *sitter.Node) []string {
 	return []string{refText}
 }
 
-// exprSourcesFirstNonEmptyChild 返回第一个非空子表达式来源
+// exprSourcesFirstNonEmptyChild returns the first non-empty subexpression source
 func (w *goFlowWalker) exprSourcesFirstNonEmptyChild(n *sitter.Node) []string {
 	for i := 0; i < int(n.NamedChildCount()); i++ {
 		if r := w.exprSources(n.NamedChild(i)); len(r) > 0 {
@@ -251,7 +251,7 @@ func (w *goFlowWalker) exprSourcesFirstNonEmptyChild(n *sitter.Node) []string {
 	return nil
 }
 
-// exprSourcesField 返回指定字段子节点来源
+// exprSourcesField returns the source of the child node of the specified field
 func (w *goFlowWalker) exprSourcesField(n *sitter.Node, field string) []string {
 	child := n.ChildByFieldName(field)
 	if child == nil {
@@ -260,7 +260,7 @@ func (w *goFlowWalker) exprSourcesField(n *sitter.Node, field string) []string {
 	return w.exprSources(child)
 }
 
-// exprSourcesBinary 合并二元表达式左右来源
+// exprSourcesBinary combines left and right sources of binary expressions
 func (w *goFlowWalker) exprSourcesBinary(n *sitter.Node) []string {
 	var out []string
 	out = append(out, w.exprSources(n.ChildByFieldName("left"))...)
@@ -268,7 +268,7 @@ func (w *goFlowWalker) exprSourcesBinary(n *sitter.Node) []string {
 	return out
 }
 
-// exprSourcesAllChildren 合并全部 named child 来源
+// exprSourcesAllChildren merges all named child sources
 func (w *goFlowWalker) exprSourcesAllChildren(n *sitter.Node) []string {
 	var out []string
 	for i := 0; i < int(n.NamedChildCount()); i++ {

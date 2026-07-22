@@ -8,7 +8,7 @@ import (
 	sitter "github.com/winezer0/parser/tsitter"
 )
 
-// extractCSignature 提取 C 函数签名
+// extractCSignature extracts C function signature
 func extractCSignature(node *sitter.Node, src []byte) string {
 	fullText := node.Content(src)
 	idx := strings.Index(fullText, "{")
@@ -97,7 +97,7 @@ func cParameterIsVoid(node *sitter.Node, src []byte) bool {
 	return node.NamedChildCount() == 1 && node.NamedChild(0) != nil && node.NamedChild(0).Type() == "primitive_type" && strings.TrimSpace(node.NamedChild(0).Content(src)) == "void"
 }
 
-// cDeclIsConst 检查声明是否为 const
+// cDeclIsConst checks whether the declaration is const
 func cDeclIsConst(decl *sitter.Node, src []byte) bool {
 	if decl == nil {
 		return false
@@ -111,15 +111,15 @@ func cDeclIsConst(decl *sitter.Node, src []byte) bool {
 	return false
 }
 
-// funcRange 函数行范围，使用 langutils.FuncRange 统一实现
+// funcRange function line range, unified implementation using langutils.FuncRange
 type funcRange = langutils.FuncRange
 
-// buildFuncRanges 构建函数行范围列表，委托给 langutils
+// buildFuncRanges builds a list of function line ranges, delegated to langutils
 func buildFuncRanges(result *basetypes.ExtractionResult) []funcRange {
 	return langutils.BuildFuncRanges(result)
 }
 
-// findEnclosingFunc 查找包含给定行号的函数，委托给 langutils
+// findEnclosingFunc finds the function containing the given line number, delegated to langutils
 func findEnclosingFunc(ranges []funcRange, line int) string {
 	return langutils.FindEnclosingFunc(ranges, line)
 }

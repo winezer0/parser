@@ -8,7 +8,7 @@ import (
 	"github.com/winezer0/parser/tsitter/csharp"
 )
 
-// csharpDeferredCall 延迟处理的函数调用
+// csharpDeferredCall Delayed function call processing
 type csharpDeferredCall struct {
 	name     string
 	receiver string
@@ -18,10 +18,10 @@ type csharpDeferredCall struct {
 	argCount *int
 }
 
-// typeEnv 类型环境
+// typeEnv type environment
 type typeEnv = map[string]string
 
-// csharpHandlerContext 跨方法共享的提取状态
+// csharpHandlerContext Fetch state shared across methods
 type csharpHandlerContext struct {
 	calls           []csharpDeferredCall
 	events          []csharpEventDecl
@@ -34,29 +34,29 @@ type csharpHandlerContext struct {
 
 const csharpCtxKey = "csharpHandlerContext"
 
-// CSharpHandler C# 语言 NodeHandler 实现
-// 实现 NodeHandler + DataflowProcessor + FrameworkProcessor + ClosureProcessor + CallProcessor
+// CSharpHandler C# language NodeHandler implementation
+// Implement NodeHandler + DataflowProcessor + FrameworkProcessor + ClosureProcessor + CallProcessor
 type CSharpHandler struct {
 	qAll *prequery.PreparedQuery
 }
 
-// NewCSharpHandler 创建 C# 语言 handler，预编译 tree-sitter 查询
+// NewCSharpHandler creates C# language handler and pre-compiles tree-sitter query
 func NewCSharpHandler() *CSharpHandler {
 	lang := csharp.GetLanguage()
 	return &CSharpHandler{qAll: prequery.MustPreparedQuery(qCSharpAll, lang)}
 }
 
-// Language 返回语言名称
+// Language returns the language name
 func (h *CSharpHandler) Language() string { return basetypes.LanguageCSharp }
 
-// Extensions 返回支持的文件扩展名
+// Extensions returns supported file extensions
 func (h *CSharpHandler) Extensions() []string { return []string{".cs"} }
 
-// Grammar 返回 tree-sitter 语法对象
+// Grammar returns the tree-sitter grammar object
 func (h *CSharpHandler) Grammar() *tsitter.Language { return csharp.GetLanguage() }
 
-// ExtractNodes 从 C# 源文件中提取图节点和边
-// 内部运行两遍 EachMatch：第一遍提取节点，第二遍推断局部变量类型
+// ExtractNodes extracts graph nodes and edges from C# source files
+// EachMatch is run internally twice: the first pass extracts nodes, and the second pass infers local variable types.
 func (h *CSharpHandler) ExtractNodes(src []byte, em *basetypes.NodeEmitter, ctx *basetypes.HandlerCtx) {
 	em.PkgName = langutils.DerivePackageName(em.FilePath, em.Language, em.Root, src)
 
@@ -67,7 +67,7 @@ func (h *CSharpHandler) ExtractNodes(src []byte, em *basetypes.NodeEmitter, ctx 
 	var events []csharpEventDecl
 	var indexers []csharpIndexerDecl
 
-	// 第 1 遍：节点提取 + 调用采集
+	// Pass 1: Node extraction + call acquisition
 	prequery.EachMatch(h.qAll, em.Root, src, func(m prequery.QueryResult) {
 		switch {
 		case m.Captures["ns.def"] != nil:
@@ -120,7 +120,7 @@ func (h *CSharpHandler) ExtractNodes(src []byte, em *basetypes.NodeEmitter, ctx 
 		}
 	})
 
-	// 第 2 遍：局部变量类型推断
+	// Pass 2: Local variable type inference
 	funcRanges := buildFuncRanges(em.Result)
 	methodIndex := buildCSharpMethodIndex(em.Result)
 	methodInfoIndex := buildCSharpMethodInfoIndex(em.Result)
@@ -137,7 +137,7 @@ func (h *CSharpHandler) ExtractNodes(src []byte, em *basetypes.NodeEmitter, ctx 
 		}
 	})
 
-	// 后处理：从已发射的字段节点聚合 Shape 到类型节点
+	// Post-processing: Aggregate Shapes from emitted field nodes to type nodes
 	h.buildCSharpShapes(em)
 
 	ctx.Set(csharpCtxKey, &csharpHandlerContext{
@@ -151,7 +151,7 @@ func (h *CSharpHandler) ExtractNodes(src []byte, em *basetypes.NodeEmitter, ctx 
 	})
 }
 
-// ProcessDataflow 发射读写边、数据流边、事件/indexer 边
+// ProcessDataflow emits read and write edges, data flow edges, event/indexer edges
 func (h *CSharpHandler) ProcessDataflow(src []byte, em *basetypes.NodeEmitter, ctx *basetypes.HandlerCtx) {
 	hc, ok := basetypes.GetTyped[csharpHandlerContext](ctx, csharpCtxKey)
 	if !ok {
@@ -164,13 +164,13 @@ func (h *CSharpHandler) ProcessDataflow(src []byte, em *basetypes.NodeEmitter, c
 	h.emitCSharpIndexers(em, hc.indexers)
 }
 
-// ProcessFramework 发射 C# 框架语义边（AspNet/EFCore）
+// ProcessFramework emits C# framework semantic edges (AspNet/EFCore)
 func (h *CSharpHandler) ProcessFramework(src []byte, em *basetypes.NodeEmitter, ctx *basetypes.HandlerCtx) {
 	h.emitAspNetEdges(em, src)
 	h.emitEFCoreEdges(em.Root, src, em.FilePath, em.Result)
 }
 
-// ProcessClosures 发射 C# 闭包节点（lambda_expression → KindClosure）
+// ProcessClosures emits C# closure nodes (lambda_expression → KindClosure)
 func (h *CSharpHandler) ProcessClosures(src []byte, em *basetypes.NodeEmitter, ctx *basetypes.HandlerCtx) {
 	funcRanges := buildFuncRanges(em.Result)
 	for _, fr := range funcRanges {
@@ -182,7 +182,7 @@ func (h *CSharpHandler) ProcessClosures(src []byte, em *basetypes.NodeEmitter, c
 	}
 }
 
-// findCSharpFuncBody 在语法树中查找函数体，按函数行范围精确匹配
+// findCSharpFuncBody searches the function body in the syntax tree and matches it exactly according to the function line range.
 func findCSharpFuncBody(funcID string, result *basetypes.ExtractionResult, root *tsitter.Node) *tsitter.Node {
 	if root == nil || funcID == "" {
 		return nil

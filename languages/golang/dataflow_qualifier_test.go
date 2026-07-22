@@ -5,7 +5,7 @@ import (
 	"testing"
 )
 
-// TestGoDataflow_SelectorCallPreservesPackageQualifier 验证包限定调用保留限定符
+// TestGoDataflow_SelectorCallPreservesPackageQualifier verifies the package qualification call preservation qualifier
 func TestGoDataflow_SelectorCallPreservesPackageQualifier(t *testing.T) {
 	src := []byte(`package foo
 
@@ -43,7 +43,7 @@ func Handler(input string) string {
 		t.Error("dataflow walker must preserve the `fmt` qualifier on Sprintf calls")
 	}
 
-	// 不应出现 collapsed 形式（无包限定符）
+	// The collapsed form should not appear (no package qualifier)
 	for _, e := range result.Edges {
 		if strings.Contains(e.To, "[TrimSpace]") && !strings.Contains(e.To, "PkgName:") {
 			t.Error("package-qualified TrimSpace should not appear without package qualifier")
@@ -54,7 +54,7 @@ func Handler(input string) string {
 	}
 }
 
-// TestGoDataflow_NonImportedReceiverFallsBack 验证非导入接收器使用 *.<method> 形式
+// TestGoDataflow_NonImportedReceiverFallsBack validates non-imported receivers using the *.<method> form
 func TestGoDataflow_NonImportedReceiverFallsBack(t *testing.T) {
 	src := []byte(`package foo
 
@@ -72,7 +72,7 @@ func Run(buf *Buffer, data []byte) {
 		t.Fatal(err)
 	}
 
-	// buf 是参数，不是导入，应使用不含 Package: 的 Write 形式
+	// buf is a parameter, not an import, you should use the Write form without Package:
 	seen := false
 	for _, e := range result.Edges {
 		if strings.Contains(e.To, "[Write]") && !strings.Contains(e.To, "Package:") {
@@ -84,7 +84,7 @@ func Run(buf *Buffer, data []byte) {
 	}
 }
 
-// TestGoDataflow_SelectorValuePreservesQualifier 验证选择器值访问保留限定符
+// TestGoDataflow_SelectorValuePreservesQualifier validates selector value access preservation qualifiers
 func TestGoDataflow_SelectorValuePreservesQualifier(t *testing.T) {
 	src := []byte(`package foo
 

@@ -8,7 +8,7 @@ import (
 	"github.com/winezer0/parser/basetypes"
 )
 
-// TestMemoryStore_SnapshotAndClone 验证快照与深拷贝的正确性。
+// TestMemoryStore_SnapshotAndClone verifies the correctness of snapshot and deep clone operations.
 func TestMemoryStore_SnapshotAndClone(t *testing.T) {
 	original := NewMemoryStore(
 		[]*basetypes.Node{testNodeA()},
@@ -38,7 +38,7 @@ func TestMemoryStore_SnapshotAndClone(t *testing.T) {
 	})
 }
 
-// TestMemoryStore_NodesByKindEarlyTermination 验证 NodesByKind 迭代器提前终止。
+// TestMemoryStore_NodesByKindEarlyTermination verifies that the NodesByKind iterator can be terminated early.
 func TestMemoryStore_NodesByKindEarlyTermination(t *testing.T) {
 	m := NewMemoryStore([]*basetypes.Node{testNodeA(), testNodeB()}, nil)
 	count := 0
@@ -50,7 +50,7 @@ func TestMemoryStore_NodesByKindEarlyTermination(t *testing.T) {
 	assert.Equal(t, 1, count)
 }
 
-// TestMemoryStore_EdgesByKindEarlyTermination 验证 EdgesByKind 迭代器提前终止。
+// TestMemoryStore_EdgesByKindEarlyTermination verifies that the EdgesByKind iterator can be terminated early.
 func TestMemoryStore_EdgesByKindEarlyTermination(t *testing.T) {
 	m := NewMemoryStore(
 		[]*basetypes.Node{testNodeA(), testNodeB()},
@@ -65,7 +65,7 @@ func TestMemoryStore_EdgesByKindEarlyTermination(t *testing.T) {
 	assert.Equal(t, 1, count)
 }
 
-// TestMemoryStore_AllEdgesSkipsNil 验证 AllEdges 过滤 nil 边。
+// TestMemoryStore_AllEdgesSkipsNil verifies that AllEdges skips nil edges.
 func TestMemoryStore_AllEdgesSkipsNil(t *testing.T) {
 	m := NewMemoryStore([]*basetypes.Node{testNodeA(), testNodeB()}, nil)
 	m.mu.Lock()
@@ -74,7 +74,7 @@ func TestMemoryStore_AllEdgesSkipsNil(t *testing.T) {
 	assert.Len(t, m.AllEdges(), 0)
 }
 
-// TestMemoryStore_SnapshotSkipsNilEdge 验证 Snapshot 过滤 nil 边。
+// TestMemoryStore_SnapshotSkipsNilEdge verifies that Snapshot skips nil edges.
 func TestMemoryStore_SnapshotSkipsNilEdge(t *testing.T) {
 	m := NewMemoryStore([]*basetypes.Node{testNodeA()}, nil)
 	m.mu.Lock()
@@ -85,7 +85,7 @@ func TestMemoryStore_SnapshotSkipsNilEdge(t *testing.T) {
 	assert.Len(t, edges, 0)
 }
 
-// TestMemoryStore_CloneWithMeta 验证 Meta 字段在深拷贝中独立。
+// TestMemoryStore_CloneWithMeta verifies that Meta fields are independent after a deep clone.
 func TestMemoryStore_CloneWithMeta(t *testing.T) {
 	node := testNodeA()
 	node.Meta = map[string]any{"key": "value"}
@@ -100,11 +100,11 @@ func TestMemoryStore_CloneWithMeta(t *testing.T) {
 	assert.Equal(t, "value", original.GetNode(testNodeIDA).Meta[basetypes.MetaKey])
 }
 
-// TestMemoryStore_HelperNilBranches 验证内部 helper 在索引含 nil 时行为正确。
+// TestMemoryStore_HelperNilBranches verifies that internal helpers behave correctly when indexes contain nil entries.
 func TestMemoryStore_HelperNilBranches(t *testing.T) {
 	m := NewMemoryStore([]*basetypes.Node{testNodeA()}, nil)
 
-	// Force a nil node into the by-name index to exercise removeNodeFromSlice nil branch.
+		// Force a nil node into the by-name index to exercise the nil branch of removeNodeFromSlice.
 	m.mu.Lock()
 	m.nodesByName["A"] = append(m.nodesByName["A"], nil)
 	m.mu.Unlock()
@@ -115,7 +115,7 @@ func TestMemoryStore_HelperNilBranches(t *testing.T) {
 	assert.Len(t, m.FindNodesByName("A2"), 1)
 }
 
-// TestMemoryStore_HelperSliceRemoval 直接调用内部 helper 函数验证切片删除逻辑。
+// TestMemoryStore_HelperSliceRemoval directly calls internal helper functions to verify slice removal logic.
 func TestMemoryStore_HelperSliceRemoval(t *testing.T) {
 	a, b := testNodeA(), testNodeB()
 	nodes := []*basetypes.Node{a, nil, b}
@@ -135,7 +135,7 @@ func TestMemoryStore_HelperSliceRemoval(t *testing.T) {
 	assert.Len(t, kept, 1)
 	assert.Equal(t, edge.From, kept[0].From)
 
-	// Exercise fromOrTo=false branch in removeEdgeFromSlice.
+		// Exercise the fromOrTo=false branch in removeEdgeFromSlice.
 	edgesForFrom := []*basetypes.Edge{edge, nil}
 	removed, rest = removeEdgeFromSlice(edgesForFrom, edge.From, edge.Kind, false)
 	assert.True(t, removed)

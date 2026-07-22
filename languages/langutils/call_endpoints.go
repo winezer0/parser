@@ -19,8 +19,8 @@ type methodEndpointKey struct {
 	method   string
 }
 
-// ResolveFileCallableEndpoints 将当前文件内可确定的调用/返回值端点解析为真实函数或方法节点。
-// 参数：em 为当前文件发射器；返回值为空，直接原地更新调用、返回、参数和值流边端点。
+// ResolveFileCallableEndpoints Resolve determinable call/return value endpoints within the current file into real function or method nodes.
+// Parameters: em is the current file emitter; the return value is empty, directly update the call, return, parameters and value stream endpoint in place.
 func ResolveFileCallableEndpoints(em *basetypes.NodeEmitter) {
 	if em == nil || em.Result == nil {
 		return

@@ -6,8 +6,8 @@ import (
 	sitter "github.com/winezer0/parser/tsitter"
 )
 
-// extractReceiverName 从 Go 接收器参数列表中提取接收器名称
-// 例如: "(s *Server)" -> "s", "(Server)" -> "" (无名)
+// extractReceiverName Extracts the receiver name from the Go receiver parameter list
+// For example: "(s *Server)" -> "s", "(Server)" -> "" (unnamed)
 func extractReceiverName(receiver string) string {
 	receiver = strings.Trim(receiver, "()")
 	parts := strings.Fields(receiver)
@@ -21,8 +21,8 @@ func extractReceiverName(receiver string) string {
 	return name
 }
 
-// extractReceiverType 从 Go 接收器参数列表中提取类型名称（去除指针前缀）
-// 例如: "(s *Server)" -> "Server", "(s Server)" -> "Server"
+// extractReceiverType Extracts the type name from the Go receiver parameter list (removing the pointer prefix)
+// For example: "(s *Server)" -> "Server", "(s Server)" -> "Server"
 func extractReceiverType(receiver string) string {
 	receiver = strings.Trim(receiver, "()")
 	parts := strings.Fields(receiver)
@@ -34,8 +34,8 @@ func extractReceiverType(receiver string) string {
 	return typePart
 }
 
-// receiverIsPtr 判断接收器是否为指针类型
-// 例如: "(s *Server)" -> true, "(s Server)" -> false
+// receiverIsPtr determines whether the receiver is a pointer type
+// For example: "(s *Server)" -> true, "(s Server)" -> false
 func receiverIsPtr(receiver string) bool {
 	receiver = strings.Trim(receiver, "()")
 	parts := strings.Fields(receiver)
@@ -45,8 +45,8 @@ func receiverIsPtr(receiver string) bool {
 	return strings.HasPrefix(parts[len(parts)-1], "*")
 }
 
-// extractGoParamTypes 遍历 parameter_list AST 节点并返回
-// 参数名称到其声明类型的映射
+// extractGoParamTypes traverses parameter_list AST nodes and returns
+// Mapping of parameter names to their declared types
 func extractGoParamTypes(paramList *sitter.Node, src []byte) map[string]string {
 	if paramList == nil {
 		return nil
@@ -86,7 +86,7 @@ func extractGoParamTypes(paramList *sitter.Node, src []byte) map[string]string {
 	return out
 }
 
-// normalizeGoParamTypeName 规范化参数类型并保留限定类型的包别名。
+// normalizeGoParamTypeName Normalizes a parameter type and preserves the package alias of the qualified type.
 func normalizeGoParamTypeName(raw string) string {
 	typeName := normalizeGoTypeName(raw)
 	alias, name := splitGoQualifiedType(raw)
@@ -96,7 +96,7 @@ func normalizeGoParamTypeName(raw string) string {
 	return alias + "." + name
 }
 
-// extractGoParamNames 返回参数列表中声明的所有参数名称集合
+// extractGoParamNames returns a collection of all parameter names declared in the parameter list
 func extractGoParamNames(paramList *sitter.Node, src []byte) map[string]bool {
 	if paramList == nil {
 		return nil
@@ -124,8 +124,8 @@ func extractGoParamNames(paramList *sitter.Node, src []byte) map[string]bool {
 	return out
 }
 
-// extractInterfaceMethods 遍历 interface_type 节点的子节点
-// 并返回所有 method_spec / method_elem 条目的名称
+// extractInterfaceMethods traverses the child nodes of the interface_type node
+// and returns the names of all method_spec / method_elem entries
 func extractInterfaceMethods(ifaceNode *sitter.Node, src []byte) []string {
 	var methods []string
 	for i := 0; i < int(ifaceNode.NamedChildCount()); i++ {
@@ -143,8 +143,8 @@ func extractInterfaceMethods(ifaceNode *sitter.Node, src []byte) []string {
 	return methods
 }
 
-// extractEmbeddedInterfaceTypes 遍历 interface_type 节点并返回
-// 嵌入接口引用的规范化名称列表
+// extractEmbeddedInterfaceTypes traverses interface_type nodes and returns
+// A list of canonicalized names for embedded interface references
 func extractEmbeddedInterfaceTypes(ifaceNode *sitter.Node, src []byte) []string {
 	var out []string
 	visit := func(n *sitter.Node) {
@@ -175,7 +175,7 @@ func extractEmbeddedInterfaceTypes(ifaceNode *sitter.Node, src []byte) []string 
 	return out
 }
 
-// canonicalizeGoTypeRef 规范化 Go 类型引用，用于边的目标解析
+// canonicalizeGoTypeRef canonicalizes Go type references for edge target resolution
 func canonicalizeGoTypeRef(raw string) string {
 	s := strings.TrimSpace(raw)
 	if s == "" {
@@ -192,7 +192,7 @@ func canonicalizeGoTypeRef(raw string) string {
 	return strings.TrimSpace(s)
 }
 
-// isExternalGoImport 判断导入路径是否为外部包（非标准库）
+// isExternalGoImport determines whether the import path is an external package (non-standard library)
 func isExternalGoImport(path string) bool {
 	if path == "" {
 		return false
@@ -204,8 +204,8 @@ func isExternalGoImport(path string) bool {
 	return strings.Contains(first, ".")
 }
 
-// parseLastReturnTypeForError 从 Go 返回类型表达式中提取最后一个标识符
-// 当它看起来像 error 类型时返回
+// parseLastReturnTypeForError Extract last identifier from Go return type expression
+// Returns when it looks like an error type
 func parseLastReturnTypeForError(result string) string {
 	s := strings.TrimSpace(result)
 	if s == "" {
@@ -236,7 +236,7 @@ func parseLastReturnTypeForError(result string) string {
 	return ""
 }
 
-// containsGoIotaBlock 检查 const_declaration 的源文本是否包含 iota 标识符
+// containsGoIotaBlock checks whether the source text of the const_declaration contains the iota identifier
 func containsGoIotaBlock(text string) bool {
 	if text == "" {
 		return false
@@ -260,12 +260,12 @@ func containsGoIotaBlock(text string) bool {
 	return false
 }
 
-// isGoIdentByte 判断字节是否为 Go 标识符字符
+// isGoIdentByte determines whether the byte is a Go identifier character
 func isGoIdentByte(b byte) bool {
 	return (b >= 'a' && b <= 'z') || (b >= 'A' && b <= 'Z') || (b >= '0' && b <= '9') || b == '_'
 }
 
-// isGoBuiltinOrKeyword 判断名称是否为 Go 内置标识符或关键字
+// isGoBuiltinOrKeyword determines whether the name is a Go built-in identifier or keyword
 func isGoBuiltinOrKeyword(name string) bool {
 	switch name {
 	case "true", "false", "nil", "iota",
@@ -285,7 +285,7 @@ func isGoBuiltinOrKeyword(name string) bool {
 	return false
 }
 
-// disambiguateID 通过 ID 去重来避免重复（标准 NODE 格式已编码 StartLine，冲突几乎不会发生）
+// disambiguateID to avoid duplication by ID deduplication (standard NODE format has encoded StartLine, conflicts almost never occur)
 func disambiguateID(seen map[string]bool, baseID string, _ int) (string, bool) {
 	if !seen[baseID] {
 		seen[baseID] = true
@@ -294,4 +294,4 @@ func disambiguateID(seen map[string]bool, baseID string, _ int) (string, bool) {
 	return "", false
 }
 
-// isGoroutineSpawn 检查调用表达式是否为 goroutine 启动
+// isGoroutineSpawn checks whether the calling expression is a goroutine startup

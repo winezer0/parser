@@ -9,27 +9,27 @@ import (
 
 type pubsubClassification struct {
 	role string // publish, subscribe
-	weak bool   // 弱方法需要导入门控
-	hint string // 传输层提示，空时从导入推断
+	weak bool   // Weak methods require import gating.
+	hint string // Transport hint; infer it from imports when empty.
 }
 
-// pubsubEvent 描述一个检测到的发布/订阅事件
+// pubsubEvent describes a detected publish or subscribe event.
 type pubsubEvent struct {
 	transport string // nats, kafka, rabbitmq, redis, generic
 	role      string // publish, subscribe
-	topic     string // 主题/队列名
-	method    string // 原始方法名
+	topic     string // Topic or queue name.
+	method    string // Original method name.
 }
 
-// pyPubsubKeywordKeys 是携带主题名的关键字参数名（按优先级排列）
+// pyPubsubKeywordKeys lists keyword argument names that may carry the topic name, ordered by priority.
 var pyPubsubKeywordKeys = []string{
 	"routing_key", "queue", "subject", "topic", "event",
 	"channel", "exchange",
 }
 
-// pyPubsubMethods 映射方法名到发布/订阅分类
+// pyPubsubMethods maps method names to publish or subscribe classifications.
 var pyPubsubMethods = map[string]pubsubClassification{
-	// 通用 EventDispatcher — 弱方法，需要导入门控
+	// Generic EventDispatcher methods: weak methods requiring import gating.
 	"emit":                 {"publish", true, ""},
 	"on":                   {"subscribe", true, ""},
 	"once":                 {"subscribe", true, ""},
@@ -66,7 +66,7 @@ var pyPubsubMethods = map[string]pubsubClassification{
 	"xread":      {"subscribe", false, "redis"},
 }
 
-// pyPubsubLibraries Python 发布/订阅库的导入路径子串 → 传输层映射
+// pyPubsubLibraries maps Python PubSub library import path substrings to transport types.
 var pyPubsubLibraries = []struct {
 	substr    string
 	transport string
@@ -84,8 +84,8 @@ var pyPubsubLibraries = []struct {
 	{"aioredis", "redis"},
 }
 
-// detectPyPubsubCall 检测 Python 发布/订阅调用
-// importPaths 用于弱方法导入门控
+// detectPyPubsubCall detects Python publish and subscribe calls.
+// importPaths is used for weak-method import gating.
 func (h *PyHandler) detectPyPubsubCall(
 	callNode *sitter.Node, methodName string, src []byte,
 	em *basetypes.NodeEmitter, line int,
@@ -145,13 +145,13 @@ func (h *PyHandler) detectPyPubsubCall(
 	result.AddEdge(em.PrepareEdge(edge))
 }
 
-// hasPyPubsubImport 检查文件导入中是否包含已知的发布/订阅库
+// hasPyPubsubImport checks whether the file imports include a known publish or subscribe library.
 func hasPyPubsubImport(importPaths []string) bool {
 	_, ok := inferPyPubsubTransport(importPaths)
 	return ok
 }
 
-// inferPyPubsubTransport 从导入路径推断传输层
+// inferPyPubsubTransport infers the transport type from import paths.
 func inferPyPubsubTransport(importPaths []string) (string, bool) {
 	for _, path := range importPaths {
 		lp := strings.ToLower(strings.TrimSpace(path))
@@ -164,7 +164,7 @@ func inferPyPubsubTransport(importPaths []string) (string, bool) {
 	return "", false
 }
 
-// firstPyPubsubTopicArg 从调用参数中提取第一个主题/队列名
+// firstPyPubsubTopicArg extracts the first topic or queue name from call arguments.
 func firstPyPubsubTopicArg(callNode *sitter.Node, src []byte) string {
 	argList := callNode.ChildByFieldName("arguments")
 	if argList == nil {
@@ -196,7 +196,7 @@ func firstPyPubsubTopicArg(callNode *sitter.Node, src []byte) string {
 	return ""
 }
 
-// pyStringLiteralContent 从 Python 字符串节点中提取内容
+// pyStringLiteralContent extracts content from a Python string node.
 func pyStringLiteralContent(node *sitter.Node, src []byte) string {
 	if node == nil {
 		return ""

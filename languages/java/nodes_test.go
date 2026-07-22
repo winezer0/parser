@@ -1,4 +1,4 @@
-package java
+﻿package java
 
 import (
 	"strings"
@@ -7,7 +7,7 @@ import (
 	"github.com/winezer0/parser/basetypes"
 )
 
-// TestFunctionNode 测试函数节点提取
+// TestFunctionNode tests function node extraction
 func TestJavaFunctionNode(t *testing.T) {
 	tests := []struct {
 		name     string
@@ -44,7 +44,7 @@ func TestJavaFunctionNode(t *testing.T) {
 	}
 }
 
-// TestJavaClassNode 测试类节点提取
+// TestJavaClassNode tests class node extraction
 func TestJavaClassNode(t *testing.T) {
 	tests := []struct {
 		name      string
@@ -84,7 +84,7 @@ func TestJavaClassNode(t *testing.T) {
 	}
 }
 
-// TestJavaFieldNode 测试字段节点提取
+// TestJavaFieldNode tests field node extraction
 func TestJavaFieldNode(t *testing.T) {
 	src := []byte(`public class User {
     private String name;
@@ -110,7 +110,7 @@ func TestJavaFieldNode(t *testing.T) {
 	}
 }
 
-// TestJavaInterfaceNode 测试接口节点提取
+// TestJavaInterfaceNode tests interface node extraction
 func TestJavaInterfaceNode(t *testing.T) {
 	src := []byte(`public interface Runner {
     String run(String cmd);
@@ -133,7 +133,7 @@ func TestJavaInterfaceNode(t *testing.T) {
 	}
 }
 
-// TestJavaExtendsImplements 测试继承和实现边
+// TestJavaExtendsImplements tests extends and implements edges
 func TestJavaExtendsImplements(t *testing.T) {
 	src := []byte(`interface Runner {
     String run(String cmd);
@@ -160,7 +160,7 @@ class BaseRunner implements Runner {
 	}
 }
 
-// TestJavaAnnotationEdges 测试注解边
+// TestJavaAnnotationEdges tests annotation edges
 func TestJavaAnnotationEdges(t *testing.T) {
 	src := []byte(`import org.springframework.web.bind.annotation.GetMapping;
 
@@ -201,7 +201,7 @@ func javaTestHasNodeID(nodes []*basetypes.Node, id string) bool {
 	return false
 }
 
-// TestJavaDefinesEdge 测试 defines 边
+// TestJavaDefinesEdge tests defines edge
 func TestJavaDefinesEdge(t *testing.T) {
 	src := []byte(`public class App {
     public void run() {}
@@ -234,7 +234,7 @@ func TestJavaDefinesEdge(t *testing.T) {
 	}
 }
 
-// TestJavaImportEdges 测试导入边
+// TestJavaImportEdges tests import edges
 func TestJavaImportEdges(t *testing.T) {
 	src := []byte(`import java.util.List;
 import java.util.Map;
@@ -255,7 +255,7 @@ import java.util.Map;
 	}
 }
 
-// TestJavaVisibility 测试可见性提取
+// TestJavaVisibility tests visibility extraction
 func TestJavaVisibility(t *testing.T) {
 	src := []byte(`public class App {
     private String secret;

@@ -19,7 +19,7 @@ func collectPHPAttributes(node *sitter.Node, src []byte) []phpAttribute {
 	if node == nil {
 		return out
 	}
-	// 检查 named 子节点中的 attribute_list
+	// Check attribute_list in named child nodes.
 	for i := 0; i < int(node.NamedChildCount()); i++ {
 		child := node.NamedChild(i)
 		if child == nil || child.Type() != "attribute_list" {
@@ -27,13 +27,13 @@ func collectPHPAttributes(node *sitter.Node, src []byte) []phpAttribute {
 		}
 		out = append(out, parseAttributeGroup(child, src)...)
 	}
-	// 也检查 unnamed 子节点（PHP 方法属性的 attribute_list 可能是 unnamed）
+	// Also check unnamed child nodes (attribute_list on PHP methods may be unnamed).
 	for i := 0; i < int(node.ChildCount()); i++ {
 		child := node.Child(i)
 		if child == nil || child.Type() != "attribute_list" {
 			continue
 		}
-		// 避免重复解析（已在 named 循环中处理过的）
+		// Avoid duplicate parsing for nodes already handled in the named loop.
 		already := false
 		for j := 0; j < int(node.NamedChildCount()); j++ {
 			if node.NamedChild(j) == child {

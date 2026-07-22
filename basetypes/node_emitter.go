@@ -2,20 +2,21 @@ package basetypes
 
 import sitter "github.com/winezer0/parser/tsitter"
 
-// NodeEmitter 节点/边发射辅助器，消除各语言提取器中重复的 Node 构造 + 边创建代码  //需要进一步实现调用
-// 使用方式：各语言 Extract() 中创建 NodeEmitter 实例，传入所有 emitXxx 函数
+// NodeEmitter is a helper for emitting nodes and edges, removing duplicated node
+// construction and edge creation code from language extractors.
+// Usage: create a NodeEmitter in each language Extract() flow and pass it to emitXxx helpers.
 type NodeEmitter struct {
-	FilePath string // 当前文件路径
-	FileID   string // 文件节点 ID
-	Language string // 语言标识（"go"/"python"/"csharp"...）
-	PkgName  string // 代码级包名（由语言提取器在 ExtractNodes 中设置）
+	FilePath string // Current file path.
+	FileID   string // File node ID.
+	Language string // Language identifier, such as "go", "python", or "csharp".
+	PkgName  string // Code-level package name, set by the language extractor in ExtractNodes.
 	Result   *ExtractionResult
-	Seen     map[string]bool // 文件级去重映射
-	Root     *sitter.Node    // 当前文件 AST 根节点
-	Context  *ParserContext  // parser 外部只读上下文
+	Seen     map[string]bool // File-local deduplication set.
+	Root     *sitter.Node    // Root AST node of the current file.
+	Context  *ParserContext  // Read-only parser context from the caller.
 }
 
-// NodeSpec 描述待构造节点的结构化输入。
+// NodeSpec describes the structured input used to construct a node.
 type NodeSpec struct {
 	Kind      NodeKind
 	Name      string
@@ -28,7 +29,7 @@ type NodeSpec struct {
 	ArgCount  *int
 }
 
-// EdgeSpec 描述待构造边的结构化输入。
+// EdgeSpec describes the structured input used to construct an edge.
 type EdgeSpec struct {
 	From string
 	To   ToNode
@@ -36,7 +37,7 @@ type EdgeSpec struct {
 	Line int
 }
 
-// NewNodeEmitter 创建发射器并自动添加文件节点到 result
+// NewNodeEmitter creates an emitter and automatically prepares file-level emission state.
 func NewNodeEmitter(root *sitter.Node, filePath, fileID, language string, result *ExtractionResult) NodeEmitter {
 	return NodeEmitter{
 		Root:     root,
@@ -48,8 +49,8 @@ func NewNodeEmitter(root *sitter.Node, filePath, fileID, language string, result
 	}
 }
 
-// Node 创建节点对象但不写入结果集。
-// 参数 spec 描述节点基础信息；返回值为已补齐默认上下文和 ID 的节点。
+// Node constructs a node object but does not append it to the result set.
+// spec provides the node input fields, and the returned node includes default context and ID values.
 func (e *NodeEmitter) Node(spec NodeSpec) *Node {
 	toNode := ToNode{
 		FilePath:   e.FilePath,
@@ -83,8 +84,8 @@ func (e *NodeEmitter) Node(spec NodeSpec) *Node {
 	return node
 }
 
-// Edge 创建任意类型边但不写入结果集。
-// 参数 spec 描述边事实；返回已补齐上下文的边。
+// Edge constructs an edge of any kind but does not append it to the result set.
+// spec describes the edge fact, and the returned edge includes the applied parser context.
 func (e *NodeEmitter) Edge(spec EdgeSpec) *Edge {
 	ApplyParserContextToToNode(&spec.To, e.Context)
 	edge := MakeEdge(spec.From, spec.To, spec.Kind, e.FilePath, spec.Line)
@@ -92,8 +93,8 @@ func (e *NodeEmitter) Edge(spec EdgeSpec) *Edge {
 	return edge
 }
 
-// PrepareNode 补齐预构造节点的默认字段但不写入结果集。
-// 参数 node 为待补齐节点；返回同一节点指针，nil 输入返回 nil。
+// PrepareNode fills default fields on a prebuilt node without appending it to the result set.
+// node is updated in place and returned. Nil input returns nil.
 func (e *NodeEmitter) PrepareNode(node *Node) *Node {
 	if node == nil {
 		return nil
@@ -131,8 +132,8 @@ func (e *NodeEmitter) PrepareNode(node *Node) *Node {
 	return node
 }
 
-// PrepareEdge 补齐预构造边的默认字段但不写入结果集。
-// 参数 edge 为待补齐边；返回同一边指针，nil 输入返回 nil。
+// PrepareEdge fills default fields on a prebuilt edge without appending it to the result set.
+// edge is updated in place and returned. Nil input returns nil.
 func (e *NodeEmitter) PrepareEdge(edge *Edge) *Edge {
 	if edge == nil {
 		return nil
@@ -145,7 +146,7 @@ func (e *NodeEmitter) PrepareEdge(edge *Edge) *Edge {
 	return edge
 }
 
-// promoteImportNodeSource 将 import 临时元数据提升到 Node.Source。
+// promoteImportNodeSource promotes temporary import metadata into Node.Source.
 func promoteImportNodeSource(node *Node) {
 	if node == nil || node.Kind != KindImport || node.Meta == nil {
 		return
@@ -156,7 +157,7 @@ func promoteImportNodeSource(node *Node) {
 	delete(node.Meta, MetaSource)
 }
 
-// clearImportEdgeSourceMeta 清除 import 边的来源镜像元数据。
+// clearImportEdgeSourceMeta removes mirrored source metadata from import edges.
 func clearImportEdgeSourceMeta(edge *Edge) {
 	if edge == nil || edge.Kind != EdgeImports || edge.Meta == nil {
 		return
@@ -164,13 +165,13 @@ func clearImportEdgeSourceMeta(edge *Edge) {
 	delete(edge.Meta, MetaSource)
 }
 
-// DupeKey 生成文件级去重键（filePath::name）
+// DupeKey builds a file-local deduplication key in the form filePath::name.
 func (e *NodeEmitter) DupeKey(name string) string {
 	return e.FilePath + "::" + name
 }
 
-// TryAdd 尝试加入去重表，已存在返回 false
-// 使用方式：
+// TryAdd attempts to add a key to the dedup set and returns false if it already exists.
+// Usage:
 //
 //	if !em.TryAdd(em.DupeKey(name)) { return }
 func (e *NodeEmitter) TryAdd(key string) bool {
@@ -181,7 +182,7 @@ func (e *NodeEmitter) TryAdd(key string) bool {
 	return true
 }
 
-// TryAddID 用 string 去重
+// TryAddID deduplicates by string ID.
 func (e *NodeEmitter) TryAddID(id string) bool {
 	key := id
 	if e.Seen[key] {
@@ -191,7 +192,7 @@ func (e *NodeEmitter) TryAddID(id string) bool {
 	return true
 }
 
-// FindNodeID 在已有节点中查找匹配的节点 ID
+// FindNodeID looks up a matching node ID from nodes already emitted for the current file.
 func (e *NodeEmitter) FindNodeID(kind NodeKind, name string) string {
 	for _, n := range e.Result.Nodes {
 		if n.Kind == kind && n.Name == name && n.FilePath == e.FilePath {
@@ -201,7 +202,7 @@ func (e *NodeEmitter) FindNodeID(kind NodeKind, name string) string {
 	return ""
 }
 
-// HasNode 判断节点是否已存在
+// HasNode reports whether a node with the given ID already exists.
 func (e *NodeEmitter) HasNode(id string) bool {
 	for _, n := range e.Result.Nodes {
 		if n.ID == id {

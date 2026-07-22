@@ -68,7 +68,7 @@ func TestPkgNameMethod(t *testing.T) {
 	}
 }
 
-// TestPkgNameClass 验证类节点(class)的PkgName/TypeName/QualName
+// TestPkgNameClass verifies the PkgName, TypeName, and QualName of class nodes.
 func TestPkgNameClass(t *testing.T) {
 	src := []byte(`class User: pass
 `)

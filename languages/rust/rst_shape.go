@@ -1,10 +1,10 @@
-package rust
+﻿package rust
 
 import (
 	"github.com/winezer0/parser/basetypes"
 )
 
-// buildRustShapes 后处理：从已发射的 KindField 节点聚合 Shape 到类型节点
+// buildRustShapes Post-processing: aggregates Shape from emitted KindField nodes to type nodes
 func (h *RustHandler) buildRustShapes(em *basetypes.NodeEmitter) {
 	type fieldInfo struct{ name, typ string }
 	byType := map[string][]fieldInfo{}

@@ -1,7 +1,7 @@
 package php
 
-// qPhpAll 是单个 tree-sitter 查询，包含 PHP 提取器需要的所有模式
-// 替代旧的 walkNode 手动 AST 遍历，提升性能并统一架构
+// qPhpAll is a single tree-sitter query containing all patterns required by the PHP extractor.
+// It replaces the old manual AST traversal via walkNode to improve performance and unify the architecture.
 const qPhpAll = `
 [
   (namespace_definition

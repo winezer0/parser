@@ -128,7 +128,7 @@ func (u *User) GetName() string { return "alice" }
 	}
 }
 
-// TestPkgName_GoStructType 验证结构体类型的 PkgName/TypeName/QualName
+// TestPkgName_GoStructType Verifies the PkgName/TypeName/QualName of the structure type
 func TestPkgName_GoStructType(t *testing.T) {
 	src := []byte(`package main
 type User struct {
@@ -162,7 +162,7 @@ type User struct {
 	}
 }
 
-// TestPkgName_GoInterface 验证接口类型的 PkgName/TypeName/QualName
+// TestPkgName_GoInterface Verifies the PkgName/TypeName/QualName of the interface type
 func TestPkgName_GoInterface(t *testing.T) {
 	src := []byte(`package main
 type Reader interface {
@@ -196,7 +196,7 @@ type Reader interface {
 	}
 }
 
-// TestPkgName_GoStructField 验证结构体字段的 PkgName/TypeName
+// TestPkgName_GoStructField validates the PkgName/TypeName of the structure field
 func TestPkgName_GoStructField(t *testing.T) {
 	src := []byte(`package main
 type User struct {
@@ -230,7 +230,7 @@ type User struct {
 	}
 }
 
-// TestPkgName_GoEnumMember 验证 iota 枚举成员的 PkgName/TypeName
+// TestPkgName_GoEnumMember Verifies PkgName/TypeName of iota enumeration member
 func TestPkgName_GoEnumMember(t *testing.T) {
 	src := []byte(`package main
 const (

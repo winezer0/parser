@@ -5,18 +5,18 @@ import (
 	"fmt"
 )
 
-// SimpleFunction 简单函数
+// SimpleFunction is a simple function
 func SimpleFunction() {
 	fmt.Println("hello")
 }
 
-// FunctionWithParams 带参数的函数
+// FunctionWithParams demonstrates a function with parameters
 func FunctionWithParams(name string, age int) string {
 	result := fmt.Sprintf("%s is %d years old", name, age)
 	return result
 }
 
-// FunctionWithVariadic 变参函数
+// FunctionWithVariadic demonstrates a variadic function
 func FunctionWithVariadic(items ...int) int {
 	sum := 0
 	for _, v := range items {
@@ -25,24 +25,24 @@ func FunctionWithVariadic(items ...int) int {
 	return sum
 }
 
-// FunctionWithMultiReturn 多返回值函数
+// FunctionWithMultiReturn demonstrates a multi-return function
 func FunctionWithMultiReturn() (int, error) {
 	return 42, nil
 }
 
-// FunctionReturningError 返回 error 的函数
+// FunctionReturningError demonstrates a function returning an error
 func FunctionReturningError() error {
 	return errors.New("something went wrong")
 }
 
-// FunctionWithNamedReturns 命名返回值
+// FunctionWithNamedReturns demonstrates named return values
 func FunctionWithNamedReturns() (result string, err error) {
 	result = "ok"
 	err = nil
 	return
 }
 
-// FunctionWithDocComment 带文档注释的函数
+// FunctionWithDocComment demonstrates a function with doc comment
 // Divide performs integer division of a by b.
 // Returns an error when b is zero.
 func Divide(a, b int) (int, error) {
@@ -52,12 +52,12 @@ func Divide(a, b int) (int, error) {
 	return a / b, nil
 }
 
-// 私有函数
+// Private function
 func internalHelper() {
 	_ = "internal"
 }
 
-// GenericFunction 泛型函数
+// GenericFunction demonstrates a generic function
 func GenericFunction[T any](items []T) T {
 	var zero T
 	if len(items) > 0 {
@@ -66,7 +66,7 @@ func GenericFunction[T any](items []T) T {
 	return zero
 }
 
-// GenericFunctionWithConstraint 带约束的泛型函数
+// GenericFunctionWithConstraint demonstrates a constrained generic function
 func GenericFunctionWithConstraint[T ~int | ~float64](a, b T) T {
 	return a + b
 }

@@ -4,17 +4,17 @@ import (
 	"fmt"
 )
 
-// 值接收器方法
+// Value receiver method
 func (u User) Greeting() string {
 	return fmt.Sprintf("Hello, %s", u.Name)
 }
 
-// 指针接收器方法
+// Pointer receiver method
 func (u *User) SetName(name string) {
 	u.Name = name
 }
 
-// 方法返回 error
+// Method returning error
 func (u *User) Validate() error {
 	if u.Name == "" {
 		return fmt.Errorf("name cannot be empty")
@@ -22,28 +22,28 @@ func (u *User) Validate() error {
 	return nil
 }
 
-// 带泛型接收器的方法
+// Method with generic receiver
 func (c Container[T]) GetValue() T {
 	return c.Value
 }
 
-// 接口方法实现
+// Interface method implementation
 func (u User) Read(p []byte) (int, error) {
 	copy(p, u.Name)
 	return len(u.Name), nil
 }
 
-// 嵌入结构体的提升方法
+// Promoted method from embedded struct
 func (a AdminUser) DisplayRole() string {
 	return fmt.Sprintf("Admin role: %s", a.Role)
 }
 
-// 私有方法
+// Private method
 func (u *User) encryptPassword() {
 	_ = "encrypted"
 }
 
-// 方法调用其他方法
+// Method calling other methods
 func (u *User) FullGreeting() string {
 	greeting := u.Greeting()
 	if err := u.Validate(); err != nil {

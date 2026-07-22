@@ -7,11 +7,11 @@ import (
 	sitter "github.com/winezer0/parser/tsitter"
 )
 
-// emitCppFunctionShapeSubGraph 鍙戝皠 C++ 鍑芥暟绛惧悕鐨勫瓙鍥捐妭鐐瑰拰杈癸細
-//   - KindParam 鑺傜偣 + EdgeParamOf + EdgeTypedAs锛堝舰鍙傦級
-//   - EdgeReturns锛堣繑鍥炲€肩被鍨嬶級
+// emitCppFunctionShapeSubGraph emits C++ function signature sub-graph nodes and edges:
+//   - KindParam node + EdgeParamOf + EdgeTypedAs (formal parameters)
+//   - EdgeReturns (return type)
 //
-// 涓?stampCppFunctionShape锛堝厓鏁版嵁濉厖锛夌嫭绔嬭繍琛岋紝浜掍笉骞叉壈
+// Runs independently from stampCppFunctionShape (metadata filling), non-interfering
 func (h *CppHandler) emitCppFunctionShapeSubGraph(ownerID string, declNode *sitter.Node, src []byte, filePath string, declLine int, result *basetypes.ExtractionResult, pc *basetypes.ParserContext) {
 	if declNode == nil {
 		return
@@ -63,7 +63,7 @@ func (h *CppHandler) emitCppFunctionShapeSubGraph(ownerID string, declNode *sitt
 			Origin:     basetypes.OriginASTResolved,
 		}
 		result.AddEdge(edge)
-		// 鎻愬彇鍙傛暟绫诲瀷澹版槑骞跺彂灏?typed_as 杈?
+		// Extract parameter type declaration and emit typed_as edge
 		if typeNode := p.ChildByFieldName("type"); typeNode != nil {
 			typeName := cppNormalizeTypeName(typeNode.Content(src))
 			if typeName != "" {
@@ -80,7 +80,7 @@ func (h *CppHandler) emitCppFunctionShapeSubGraph(ownerID string, declNode *sitt
 		}
 		pos++
 	}
-	// 鍙戝皠杩斿洖绫诲瀷杈?
+	// Emit return type edge
 	if ret := cppReturnType(declNode, src); ret != "" {
 		edgeReturns := &basetypes.Edge{
 			From:       ownerID,
@@ -94,7 +94,7 @@ func (h *CppHandler) emitCppFunctionShapeSubGraph(ownerID string, declNode *sitt
 	}
 }
 
-// stampCppFunctionShape 鎻愬彇鍑芥暟绛惧悕缁撴瀯骞跺啓鍏?meta銆?// 鍐欏叆瀛楁锛歁etaParams锛堝弬鏁板悕鍒楄〃锛夈€丮etaReturnType锛堣繑鍥炵被鍨嬪瓧绗︿覆锛?
+// stampCppFunctionShape extracts the function signature structure and writes to meta.
 func stampCppFunctionShape(node *sitter.Node, src []byte, meta map[string]any) {
 	if node == nil || meta == nil {
 		return
@@ -107,7 +107,7 @@ func stampCppFunctionShape(node *sitter.Node, src []byte, meta map[string]any) {
 	}
 }
 
-// cppCallableArgCount 缁熻鍑芥暟澹版槑涓殑褰㈠弬涓暟
+// cppCallableArgCount counts the number of formal parameters in a function declaration 
 func cppCallableArgCount(node *sitter.Node, src []byte) *int {
 	paramsNode := cppFindParametersNode(node.ChildByFieldName("declarator"))
 	if paramsNode == nil {
@@ -127,7 +127,7 @@ func cppCallableArgCount(node *sitter.Node, src []byte) *int {
 	return &count
 }
 
-// cppCallArgCount 鑾峰彇璋冪敤琛ㄨ揪寮忕殑瀹炲弬涓暟
+// cppCallArgCount gets the number of actual arguments in a call expression 
 func cppCallArgCount(node *sitter.Node) *int {
 	count := cppCallArity(node)
 	if count < 0 {
@@ -136,7 +136,7 @@ func cppCallArgCount(node *sitter.Node) *int {
 	return &count
 }
 
-// cppParameterNames 鎻愬彇鍑芥暟澹版槑鐨勫弬鏁板悕鍒楄〃锛堟棤鍚嶅弬鏁扮敤绌哄瓧绗︿覆鍗犱綅锛?
+// cppParameterNames extracts the parameter name list of a function declaration (unnamed params use empty string placeholder)
 func cppParameterNames(node *sitter.Node, src []byte) []string {
 	declarator := node.ChildByFieldName("declarator")
 	if declarator == nil {
@@ -165,7 +165,7 @@ func cppParameterNames(node *sitter.Node, src []byte) []string {
 	return params
 }
 
-// cppParameterIsVoid 鍒ゆ柇鍙傛暟澹版槑鏄惁涓?void锛圕 椋庢牸绌哄弬鏁帮級
+// cppParameterIsVoid checks if the parameter declaration is void (C-style empty parameter)
 func cppParameterIsVoid(node *sitter.Node, src []byte) bool {
 	if node == nil {
 		return false
@@ -182,7 +182,7 @@ func cppParameterIsVoid(node *sitter.Node, src []byte) bool {
 		strings.TrimSpace(node.NamedChild(0).Content(src)) == "void"
 }
 
-// cppFindParametersNode 閫掑綊鏌ユ壘 parameter_list 鑺傜偣
+// cppFindParametersNode recursively finds the parameter_list node
 func cppFindParametersNode(node *sitter.Node) *sitter.Node {
 	if node == nil {
 		return nil
@@ -202,7 +202,7 @@ func cppFindParametersNode(node *sitter.Node) *sitter.Node {
 	return nil
 }
 
-// cppParameterName 鎻愬彇鍗曚釜鍙傛暟鐨勫悕绉帮紝浼樺厛浣跨敤 declarator 瀛愯妭鐐?
+// cppParameterName extracts the name of a single parameter, preferring the declarator child node
 func cppParameterName(node *sitter.Node, src []byte) string {
 	declarator := node.ChildByFieldName("declarator")
 	if declarator != nil {
@@ -222,20 +222,20 @@ func cppParameterName(node *sitter.Node, src []byte) string {
 	if len(parts) == 0 {
 		return ""
 	}
-	// 鍙栨渶鍚庝竴涓瓧娈典綔涓哄弬鏁板悕
+	// Take the last field as the parameter name
 	name := parts[len(parts)-1]
 	name = strings.TrimLeft(name, "*&")
 	if name == "" {
 		return ""
 	}
-	// 鎺掗櫎 C++ 鍏抽敭瀛楀拰绫诲瀷鍚?
+	// Exclude C++ keywords and type names
 	if name == "const" || name == "volatile" || name == "auto" {
 		return ""
 	}
 	return strings.TrimSpace(name)
 }
 
-// cppExtractDeclaratorName 浠?declarator 瀛愭爲涓彁鍙栧弬鏁板悕
+// cppExtractDeclaratorName extracts the parameter name from the declarator subtree
 func cppExtractDeclaratorName(node *sitter.Node, src []byte) string {
 	if node == nil {
 		return ""
@@ -256,7 +256,7 @@ func cppExtractDeclaratorName(node *sitter.Node, src []byte) string {
 	return ""
 }
 
-// cppReturnType 鎻愬彇鍑芥暟澹版槑鐨勮繑鍥炵被鍨嬪瓧绗︿覆
+// cppReturnType extracts the return type string of a function declaration 
 func cppReturnType(node *sitter.Node, src []byte) string {
 	typeNode := node.ChildByFieldName("type")
 	if typeNode == nil {
@@ -278,7 +278,7 @@ func cppReturnType(node *sitter.Node, src []byte) string {
 	return strings.Join(filtered, " ")
 }
 
-// cppQualifiedReceiverName 浠?qualified_identifier 涓彁鍙栨帴鏀惰€呯被鍨嬪悕
+// cppQualifiedReceiverName extracts the receiver type name from a qualified_identifier
 func cppQualifiedReceiverName(node *sitter.Node, src []byte) string {
 	declarator := node.ChildByFieldName("declarator")
 	if declarator == nil {
@@ -304,7 +304,7 @@ func cppQualifiedReceiverName(node *sitter.Node, src []byte) string {
 	return ""
 }
 
-// cppFindQualifiedIdentifier 閫掑綊鏌ユ壘 qualified_identifier 鑺傜偣
+// cppFindQualifiedIdentifier recursively finds the qualified_identifier node
 func cppFindQualifiedIdentifier(node *sitter.Node) *sitter.Node {
 	if node == nil {
 		return nil

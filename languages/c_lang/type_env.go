@@ -6,7 +6,7 @@ import (
 	sitter "github.com/winezer0/parser/tsitter"
 )
 
-// cBuildTypeEnv 构建局部变量→类型映射：从函数体内的声明中提取
+// cBuildTypeEnv builds local variables → type mapping: extracted from the declaration in the function body
 func cBuildTypeEnv(root *sitter.Node, src []byte, funcRanges []funcRange) map[string]map[string]string {
 	if root == nil {
 		return nil
@@ -22,7 +22,7 @@ func cBuildTypeEnv(root *sitter.Node, src []byte, funcRanges []funcRange) map[st
 	return tenv
 }
 
-// cCollectLocalVars 在指定行范围内收集局部变量声明
+// cCollectLocalVars collects local variable declarations within the specified row range
 func cCollectLocalVars(node *sitter.Node, src []byte, startLine, endLine int, scope map[string]string) {
 	if node == nil {
 		return
@@ -53,7 +53,7 @@ func cCollectLocalVars(node *sitter.Node, src []byte, startLine, endLine int, sc
 	}
 }
 
-// cExtractDeclType 提取声明的类型名称
+// cExtractDeclType extracts the declared type name
 func cExtractDeclType(node *sitter.Node, src []byte) string {
 	if node == nil || node.Type() != "declaration" {
 		return ""
@@ -86,7 +86,7 @@ func cExtractDeclType(node *sitter.Node, src []byte) string {
 	}
 }
 
-// cExtractDeclaratorName 从声明器的子节点中提取变量名
+// cExtractDeclaratorName Extracts the variable name from the declarator's child node
 func cExtractDeclaratorName(node *sitter.Node, src []byte) string {
 	if node == nil {
 		return ""
@@ -125,7 +125,7 @@ func cExtractDeclaratorName(node *sitter.Node, src []byte) string {
 		}
 		return ""
 	}
-	// 回退：搜索 identifier 子节点
+	// Fallback: Search identifier child node
 	for index := 0; index < int(node.NamedChildCount()); index++ {
 		child := node.NamedChild(index)
 		if child != nil && child.Type() == "identifier" {
@@ -135,7 +135,7 @@ func cExtractDeclaratorName(node *sitter.Node, src []byte) string {
 	return ""
 }
 
-// cNormalizeTypeName 归一化类型名：去掉 struct/union/enum 前缀
+// cNormalizeTypeName normalized type name: remove struct/union/enum prefix
 func cNormalizeTypeName(raw string) string {
 	raw = strings.TrimSpace(raw)
 	for _, prefix := range []string{"struct ", "union ", "enum "} {

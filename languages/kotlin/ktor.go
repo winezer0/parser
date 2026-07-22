@@ -7,7 +7,7 @@ import (
 	sitter "github.com/winezer0/parser/tsitter"
 )
 
-// emitKtorEdges 扫描 Kotlin 源码中的 Ktor 框架语义并发射关联边
+// emitKtorEdges scans the Ktor framework semantics in Kotlin source code and emits associated edges
 func (h *KtHandler) emitKtorEdges(src []byte, em *basetypes.NodeEmitter) {
 	root := em.Root
 	result := em.Result
@@ -20,7 +20,7 @@ func (h *KtHandler) emitKtorEdges(src []byte, em *basetypes.NodeEmitter) {
 	})
 }
 
-// walkKtorNodes 遍历 AST 所有子节点（含未命名节点，以覆盖 Kotlin function_body）
+// walkKtorNodes traverses all child nodes of the AST (including unnamed nodes to override the Kotlin function_body)
 func walkKtorNodes(node *sitter.Node, visit func(*sitter.Node) bool) {
 	if node == nil {
 		return
@@ -33,7 +33,7 @@ func walkKtorNodes(node *sitter.Node, visit func(*sitter.Node) bool) {
 	}
 }
 
-// ktorHTTPMethods 是 Ktor 支持的 HTTP 方法名列表
+// ktorHTTPMethods is a list of HTTP method names supported by Ktor
 var ktorHTTPMethods = map[string]string{
 	"get":     "GET",
 	"post":    "POST",
@@ -44,7 +44,7 @@ var ktorHTTPMethods = map[string]string{
 	"options": "OPTIONS",
 }
 
-// emitKtorRouteCall 检测 Ktor 路由调用并发射边
+// emitKtorRouteCall detects Ktor route calls and emits edges
 func (h *KtHandler) emitKtorRouteCall(node *sitter.Node, src []byte, em *basetypes.NodeEmitter, funcRanges []funcRange) {
 	filePath := em.FilePath
 	result := em.Result
@@ -87,13 +87,13 @@ func (h *KtHandler) emitKtorRouteCall(node *sitter.Node, src []byte, em *basetyp
 	edge := basetypes.MakeEdgeWithMeta(callerID, toNode, basetypes.EdgeCalls, filePath, line, meta)
 	edge.Via = basetypes.ViaKtorRoute
 	result.AddEdge(em.PrepareEdge(edge))
-	// 发射路由事件节点
+	// Emit routing event node
 	if routePath != "" {
 		emitKotlinRouteEvent(routePath, httpMethod, callerID, line, "ktor", em)
 	}
 }
 
-// extractKtorRoutePath 从 Ktor 路由调用的参数中提取路径
+// extractKtorRoutePath extracts the path from the parameters of the Ktor route call
 func extractKtorRoutePath(args *sitter.Node, src []byte) string {
 	for i := 0; i < int(args.NamedChildCount()); i++ {
 		arg := args.NamedChild(i)

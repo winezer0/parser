@@ -5,7 +5,7 @@ import (
 	sitter "github.com/winezer0/parser/tsitter"
 )
 
-// extractNamespace 提取命名空间
+// extractNamespace extracts the namespace.
 func (h *PhpHandler) extractNamespace(node *sitter.Node, src []byte, em *basetypes.NodeEmitter) {
 	nameNode := node.ChildByFieldName("name")
 	if nameNode == nil {
@@ -20,7 +20,7 @@ func (h *PhpHandler) extractNamespace(node *sitter.Node, src []byte, em *basetyp
 	em.Result.AddEdge(em.Edge(basetypes.EdgeSpec{From: em.FileID, To: basetypes.ToNode{ID: nodeAuto18.ID, IsResolved: true}, Kind: basetypes.EdgeDefines, Line: int(node.StartPoint().Row) + 1}))
 }
 
-// extractInterface 提取接口
+// extractInterface extracts an interface.
 func (h *PhpHandler) extractInterface(node *sitter.Node, src []byte, em *basetypes.NodeEmitter) {
 	nameNode := node.ChildByFieldName("name")
 	if nameNode == nil {
@@ -40,7 +40,7 @@ func (h *PhpHandler) extractInterface(node *sitter.Node, src []byte, em *basetyp
 	h.emitPHPAttributeSemanticEdges(attrs, id, em.FilePath, em.Result)
 }
 
-// extractTrait 提取 trait
+// extractTrait extracts a trait.
 func (h *PhpHandler) extractTrait(node *sitter.Node, src []byte, em *basetypes.NodeEmitter) {
 	nameNode := node.ChildByFieldName("name")
 	if nameNode == nil {
@@ -56,7 +56,7 @@ func (h *PhpHandler) extractTrait(node *sitter.Node, src []byte, em *basetypes.N
 	em.Result.AddEdge(em.Edge(basetypes.EdgeSpec{From: em.FileID, To: basetypes.ToNode{ID: nodeAuto49.ID, IsResolved: true}, Kind: basetypes.EdgeDefines, Line: int(node.StartPoint().Row) + 1}))
 }
 
-// extractEnum 提取枚举
+// extractEnum extracts an enum.
 func (h *PhpHandler) extractEnum(node *sitter.Node, src []byte, em *basetypes.NodeEmitter) {
 	nameNode := node.ChildByFieldName("name")
 	if nameNode == nil {

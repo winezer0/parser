@@ -4,7 +4,7 @@ import (
 	"github.com/winezer0/parser/basetypes"
 )
 
-// cEmitFieldWrites 从延迟的字段表达式（写入上下文）中发射写边
+// cEmitFieldWrites emits write edges from a deferred field expression (write context)
 func (h *CHandler) cEmitFieldWrites(filePath string, result *basetypes.ExtractionResult, exprs []cDeferredFieldExpr, funcRanges []funcRange, tenv map[string]map[string]string, pc *basetypes.ParserContext) {
 	for _, expr := range exprs {
 		if !expr.isWrite {
@@ -32,7 +32,7 @@ func (h *CHandler) cEmitFieldWrites(filePath string, result *basetypes.Extractio
 	}
 }
 
-// cResolveReceiver 从局部变量推断接收者类型，归一化后返回
+// cResolveReceiver infers the receiver type from local variables and returns after normalization
 func (h *CHandler) cResolveReceiver(varName, callerID string, tenv map[string]map[string]string) string {
 	if tenv == nil {
 		return ""
@@ -44,7 +44,7 @@ func (h *CHandler) cResolveReceiver(varName, callerID string, tenv map[string]ma
 	return cNormalizeTypeName(scope[varName])
 }
 
-// cResolveFieldID 通过字段名和接收者类型查找已解析的字段节点 ID
+// cResolveFieldID Finds the resolved field node ID by field name and receiver type
 func (h *CHandler) cResolveFieldID(filePath, receiverType, fieldName string, result *basetypes.ExtractionResult) string {
 	for _, n := range result.Nodes {
 		if n == nil || n.Kind != basetypes.KindField || n.Name != fieldName {
@@ -57,7 +57,7 @@ func (h *CHandler) cResolveFieldID(filePath, receiverType, fieldName string, res
 	return ""
 }
 
-// cFieldExistsInResult 检查字段节点是否存在于结果中
+// cFieldExistsInResult checks whether the field node exists in the result
 func (h *CHandler) cFieldExistsInResult(fieldID string, result *basetypes.ExtractionResult) bool {
 	for _, n := range result.Nodes {
 		if n != nil && n.ID == fieldID {

@@ -23,8 +23,8 @@ type jsDeferredVar struct {
 	endLine int
 }
 
-// findJSClassNodeInAST 从 AST 根节点查找指定名称的 class_declaration 节点。
-// 返回节点指针、起始行（0基）、起始列（0基）、节点种类（KindType）。
+// findJSClassNodeInAST Finds a class_declaration node with the specified name from the AST root node.
+// Returns the node pointer, starting row (0 base), starting column (0 base), and node type (KindType).
 func findJSClassNodeInAST(root *sitter.Node, name string, src []byte) (*sitter.Node, int, int, basetypes.NodeKind) {
 	if root == nil || name == "" {
 		return nil, 0, 0, ""
@@ -42,14 +42,14 @@ func findJSClassNodeInAST(root *sitter.Node, name string, src []byte) (*sitter.N
 	return nil, 0, 0, ""
 }
 
-// findJSClassOwnerID 联合查找类型节点：优先从已发射节点查找，失败则创建未解析目标。
-// 返回 ToNode，调用方根据 IsResolved 选择正确的发射方式。
+// findJSClassOwnerID joint search type node: first search from the launched node, if failed, create an unresolved target.
+// Returning ToNode, the caller selects the correct emission method based on IsResolved.
 func findJSClassOwnerID(em *basetypes.NodeEmitter, root *sitter.Node, className string, src []byte) basetypes.ToNode {
-	// 1. 优先从已发射节点查找（处理嵌套类等复杂场景）
+	// 1. Prioritize search from launched nodes (handling complex scenarios such as nested classes)
 	if typeID := em.FindNodeID(basetypes.KindType, className); typeID != "" {
 		return basetypes.ToNode{ID: typeID, IsResolved: true}
 	}
-	// 2. 回退：创建未解析目标，由后续 resolver 延迟解析
+	// 2. Fallback: Create an unresolved target and delay resolution by subsequent resolver
 	return basetypes.ToNode{NodeKind: basetypes.KindFunction, Name: className, IsResolved: false}
 }
 

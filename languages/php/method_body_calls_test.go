@@ -28,7 +28,7 @@ function trim($str) {
 		t.Fatal(err)
 	}
 
-	// getName 方法体内部有 $this->format("user") 调用
+	// The getName method body contains a $this->format("user") call.
 	var getNameNode *basetypes.Node
 	for _, n := range result.Nodes {
 		if n.Kind == basetypes.KindMethod && n.Name == "getName" {

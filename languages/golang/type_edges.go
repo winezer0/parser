@@ -4,8 +4,8 @@ import (
 	"github.com/winezer0/parser/basetypes"
 )
 
-// resolveTypeToNode 构造类型引用 ToNode，优先匹配当前文件已解析节点。
-// 同文件引用时尽量使用精确节点 ID（含完整文件位置），跨文件/未知类型回退到构造器。
+// resolveTypeToNode constructs a type reference ToNode, giving priority to matching the resolved node of the current file.
+// When referring to the same file, try to use the exact node ID (including the complete file location), and fall back to the constructor for cross-file/unknown types.
 func (h *GoHandler) resolveTypeToNode(typeName, pkg, filePath string, em *basetypes.NodeEmitter) basetypes.ToNode {
 	if filePath != "" {
 		for _, n := range em.Result.Nodes {
@@ -21,7 +21,7 @@ func (h *GoHandler) resolveTypeToNode(typeName, pkg, filePath string, em *basety
 	return toNode
 }
 
-// emitTypeRefEdge 发射类型引用边（使用 ToNode）
+// emitTypeRefEdge emit type reference edge (using ToNode)
 func (h *GoHandler) emitTypeRefEdge(callerID, typeName, pkg, filePath string, line int, kind basetypes.EdgeKind, em *basetypes.NodeEmitter) {
 	toNode := h.resolveTypeToNode(typeName, pkg, filePath, em)
 	edge := basetypes.MakeEdge(callerID, toNode, kind, filePath, line)
@@ -30,7 +30,7 @@ func (h *GoHandler) emitTypeRefEdge(callerID, typeName, pkg, filePath string, li
 	em.Result.AddEdge(em.PrepareEdge(edge))
 }
 
-// emitInstantiatesEdge 发射实例化边（使用 ToNode）
+// emitInstantiatesEdge emits instantiated edges (using ToNode)
 func (h *GoHandler) emitInstantiatesEdge(callerID, typeName, pkg, filePath string, line int, em *basetypes.NodeEmitter) {
 	toNode := h.resolveTypeToNode(typeName, pkg, filePath, em)
 	edge := basetypes.MakeEdge(callerID, toNode, basetypes.EdgeInstantiates, filePath, line)
@@ -38,8 +38,8 @@ func (h *GoHandler) emitInstantiatesEdge(callerID, typeName, pkg, filePath strin
 	em.Result.AddEdge(em.PrepareEdge(edge))
 }
 
-// emitValueRefEdge 发射值引用边（使用 ToNode）
-// meta 为空时自动根据 tenv 填充 receiver_type
+// emitValueRefEdge emit value reference edge (using ToNode)
+// Automatically fill in receiver_type based on tenv when meta is empty
 func (h *GoHandler) emitValueRefEdge(callerID, fieldName, filePath string, line int, kind basetypes.EdgeKind, meta map[string]any, tenv typeEnv, em *basetypes.NodeEmitter) {
 	toNode := basetypes.ToNode{
 		Name:     fieldName,
@@ -53,7 +53,7 @@ func (h *GoHandler) emitValueRefEdge(callerID, fieldName, filePath string, line 
 	em.Result.AddEdge(em.PrepareEdge(edge))
 }
 
-// resolveReceiverType 从 tenv 中查找接收器类型
+// resolveReceiverType Find receiver type from tenv
 func resolveReceiverType(receiver string, tenv typeEnv) string {
 	if tenv == nil || receiver == "" {
 		return ""
@@ -64,13 +64,13 @@ func resolveReceiverType(receiver string, tenv typeEnv) string {
 	return ""
 }
 
-// resolveReceiverTypeWithParams 先从 paramsByFunc（方法参数/接收器）查找，
-// 再从 tenv（文件级变量）查找
+// resolveReceiverTypeWithParams first searches from paramsByFunc (method parameters/receiver),
+// Then search from tenv (file-level variable)
 func resolveReceiverTypeWithParams(receiver string, tenv typeEnv, paramsByFunc map[string]typeEnv, callerID string) string {
 	if receiver == "" {
 		return ""
 	}
-	// 先查方法参数/接收器
+	// Check method parameters/receiver first
 	if callerID != "" {
 		if scope, ok := paramsByFunc[callerID]; ok {
 			if t, ok := scope[receiver]; ok {
@@ -78,7 +78,7 @@ func resolveReceiverTypeWithParams(receiver string, tenv typeEnv, paramsByFunc m
 			}
 		}
 	}
-	// 再查文件级 tenv
+	// Check file-level tenv again
 	return resolveReceiverType(receiver, tenv)
 }
 

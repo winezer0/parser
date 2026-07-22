@@ -1,7 +1,8 @@
 package basetypes
 
-// ToNodeIDWithContext 使用 ParserContext 补充 ToNode 后生成 ID。
-// 参数 to 为待编码目标，pc 为只读解析上下文；返回 context-aware 节点 ID。
+// ToNodeIDWithContext applies ParserContext to a ToNode and then generates its ID.
+// The to parameter is the target to encode, pc is an optional read-only parser context,
+// and the function returns a context-aware node ID.
 func ToNodeIDWithContext(to ToNode, pc *ParserContext) string {
 	ApplyParserContextToToNode(&to, pc)
 	return to.ToNodeID()

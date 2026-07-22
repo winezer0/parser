@@ -8,14 +8,14 @@ import (
 	sitter "github.com/winezer0/parser/tsitter"
 )
 
-// laravelRouteVerbs 是 Laravel 支持的 HTTP 方法名列表
+// laravelRouteVerbs is the list of HTTP method names supported by Laravel.
 var laravelRouteVerbs = map[string]struct{}{
 	"get": {}, "post": {}, "put": {}, "patch": {}, "delete": {}, "options": {},
 	"any": {}, "match": {}, "resource": {}, "apiResource": {},
 	"group": {}, "redirect": {}, "permanentRedirect": {}, "view": {},
 }
 
-// emitLaravelRoutes 扫描源码中的 Laravel 路由定义并发射调用边
+// emitLaravelRoutes scans Laravel route definitions in source code and emits call edges.
 func (h *PhpHandler) emitLaravelRoutes(src []byte, filePath string, em *basetypes.NodeEmitter) {
 	root := em.Root
 	funcRanges := langutils.BuildFuncRanges(em.Result)
@@ -47,7 +47,7 @@ func (h *PhpHandler) emitLaravelRoutes(src []byte, filePath string, em *basetype
 	walk(root)
 }
 
-// phpParseScopedCall 解析 Route::get(...) 返回 (scope, method)
+// phpParseScopedCall parses Route::get(...) and returns (scope, method).
 func phpParseScopedCall(node *sitter.Node, src []byte) (scope, method string) {
 	if node == nil {
 		return "", ""
@@ -80,12 +80,12 @@ func phpParseScopedCall(node *sitter.Node, src []byte) (scope, method string) {
 	return
 }
 
-// phpIsLaravelRouteScope 判断作用域是否为 Laravel 路由相关
+// phpIsLaravelRouteScope checks whether the scope is related to Laravel routes.
 func phpIsLaravelRouteScope(scope string) bool {
 	return strings.TrimLeft(scope, "\\") == "Route"
 }
 
-// phpEmitRouteEdges 解析路由定义中的控制器@方法并发射调用边
+// phpEmitRouteEdges parses controller@method from route definitions and emits call edges.
 func (h *PhpHandler) phpEmitRouteEdges(node *sitter.Node, args *sitter.Node, src []byte, filePath string, line int, em *basetypes.NodeEmitter, funcRanges []langutils.FuncRange, method string) {
 	if args == nil {
 		return
@@ -135,7 +135,7 @@ func (h *PhpHandler) phpEmitRouteEdges(node *sitter.Node, args *sitter.Node, src
 			edge.Via = basetypes.ViaLaravelRoute
 			em.Result.AddEdge(em.PrepareEdge(edge))
 		}
-		// 发射 resource 路由事件
+		// Emit resource route events.
 		if routePath != "" {
 			for range []string{"index", "create", "store", "show", "edit", "update", "destroy"} {
 				h.emitPhpRouteEvent(routeMethod, routePath, callerID, line, "laravel", em)
@@ -155,14 +155,14 @@ func (h *PhpHandler) phpEmitRouteEdges(node *sitter.Node, args *sitter.Node, src
 		edge.Via = basetypes.ViaLaravelRoute
 		em.Result.AddEdge(em.PrepareEdge(edge))
 
-		// 发射路由事件节点
+		// Emit route event nodes.
 		if routePath != "" {
 			h.emitPhpRouteEvent(routeMethod, routePath, callerID, line, "laravel", em)
 		}
 	}
 }
 
-// phpExtractRouteHandler 从参数中提取控制器@方法字符串
+// phpExtractRouteHandler extracts the controller@method string from arguments.
 func phpExtractRouteHandler(arg *sitter.Node, src []byte) string {
 	if arg == nil {
 		return ""
@@ -198,7 +198,7 @@ func phpExtractRouteHandler(arg *sitter.Node, src []byte) string {
 	return ""
 }
 
-// emitPhpRouteEvent 发射 PHP 路由事件节点（KindEvent）
+// emitPhpRouteEvent emits a PHP route event node (KindEvent).
 func (h *PhpHandler) emitPhpRouteEvent(method, rawPath, callerID string, line int, framework string, em *basetypes.NodeEmitter) {
 	canonical, paramNames := basetypes.NormalizeRoutePath(rawPath)
 	contractID := basetypes.BuildContractID("http", strings.ToUpper(method), canonical)
@@ -231,7 +231,7 @@ func (h *PhpHandler) emitPhpRouteEvent(method, rawPath, callerID string, line in
 	em.Result.AddEdge(em.PrepareEdge(edge))
 }
 
-// phpExtractRoutePath 从路由调用中提取路径字符串
+// phpExtractRoutePath extracts the path string from a route call.
 func phpExtractRoutePath(args *sitter.Node, src []byte) string {
 	if args == nil {
 		return ""

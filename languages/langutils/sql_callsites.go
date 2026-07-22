@@ -13,7 +13,7 @@ var (
 	sqlAlchemyFnRe = regexp.MustCompile(`\bfunc\.([A-Za-z_]\w*)\s*\(`)
 )
 
-// SQLCallPlaceholderWithContext 生成带 ParserContext 的 SQL 函数调用占位节点 ID。
+// SQLCallPlaceholderWithContext generates a placeholder node ID for an SQL function call with ParserContext.
 func SQLCallPlaceholderWithContext(fn string, pc *basetypes.ParserContext) string {
 	return basetypes.ToNodeIDWithContext(
 		basetypes.ToNode{NodeKind: basetypes.KindFunction, Name: fn, QualName: "sqlfn", IsResolved: false},
@@ -21,7 +21,7 @@ func SQLCallPlaceholderWithContext(fn string, pc *basetypes.ParserContext) strin
 	)
 }
 
-// EmitSQLCallsiteEdges 发射 SQL 调用点边，目标使用 ParserContext 感知的未解析 ToNode。
+// EmitSQLCallsiteEdges emits SQL callsite edges whose targets use ParserContext-aware unresolved ToNode values.
 func EmitSQLCallsiteEdges(src []byte, callerFor func(line int) string, em *basetypes.NodeEmitter) {
 	if em == nil || em.Result == nil || callerFor == nil {
 		return
@@ -38,7 +38,7 @@ func EmitSQLCallsiteEdges(src []byte, callerFor func(line int) string, em *baset
 	for _, m := range sqlRPCRe.FindAllSubmatchIndex(src, -1) {
 		sites = append(sites, site{fn: string(src[m[2]:m[3]]), line: LineAt(src, m[0])})
 	}
-	if language == "python" { //TODO此处语言字符串硬编码
+	if language == "python" { // TODO: the language string is hardcoded here.
 		for _, m := range sqlAlchemyFnRe.FindAllSubmatchIndex(src, -1) {
 			sites = append(sites, site{fn: string(src[m[2]:m[3]]), line: LineAt(src, m[0])})
 		}

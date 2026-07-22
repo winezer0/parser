@@ -1,7 +1,7 @@
 package langutils
 
-// BlankConditionalDirectives 将 C 系条件编译指令行替换为空格
-// 保留每个字节偏移和换行符
+// BlankConditionalDirectives replaces C-family conditional compilation directive lines with spaces.
+// It preserves every byte offset and newline character.
 func BlankConditionalDirectives(src []byte) []byte {
 	out := make([]byte, len(src))
 	copy(out, src)

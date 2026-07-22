@@ -7,22 +7,22 @@ import (
 	"github.com/winezer0/parser/pipeline"
 )
 
-// TestSelectChannelEdges 验证 select 语句中通道接收和发送操作
-// 能正确生成 EdgeRecvs 和 EdgeSends 边
+// TestSelectChannelEdges verifies channel receive and send operations in select statements
+// EdgeRecvs and EdgeSends edges can be generated correctly
 func TestSelectChannelEdges(t *testing.T) {
 	src := []byte(`package p
 func foo() {
 	ch := make(chan int)
 	ch2 := make(chan string)
 
-	// 短变量声明 + 接收
+	// Short variable declaration + receive
 	val := <-ch
 	_ = val
 
-	// 裸接收
+	// naked reception
 	<-ch
 
-	// select 中的接收和发送
+	// Receive and send in select
 	select {
 	case v := <-ch:
 		_ = v
@@ -48,8 +48,8 @@ func foo() {
 		}
 	}
 
-	// 期望：裸接收 <-ch（1条），select 中 ->-ch（1条）共=2条
-	// send: ch2 <- "done" 在 select 中 = 1条
+	// Expectation: naked reception <-ch (1 item), select ->-ch (1 item) total = 2 items
+	// send: ch2 <- "done" in select = 1 item
 	if recvEdges < 2 {
 		t.Errorf("expected >=2 recv edges (standalone <-ch, select v:=<-ch), got %d", recvEdges)
 	}

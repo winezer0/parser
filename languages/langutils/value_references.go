@@ -8,8 +8,8 @@ type valueBinding struct {
 	startLine int
 }
 
-// ResolveFileValueReferenceEndpoints 将当前文件内确定的值引用端点解析为真实绑定节点。
-// 参数：em 为当前文件发射器；返回值为空，直接原地更新读写/数据流相关边端点。
+// ResolveFileValueReferenceEndpoints resolves definite value-reference endpoints within the current file to real binding nodes.
+// Parameter: em is the emitter for the current file; it returns nothing and updates read/write/data-flow edge endpoints in place.
 func ResolveFileValueReferenceEndpoints(em *basetypes.NodeEmitter) {
 	if em == nil || em.Result == nil {
 		return

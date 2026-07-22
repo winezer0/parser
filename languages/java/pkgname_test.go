@@ -1,4 +1,4 @@
-package java
+﻿package java
 
 import (
 	"testing"
@@ -38,7 +38,7 @@ class User { String getName() { return "x"; } }
 	}
 }
 
-// TestPkgName_JavaField 验证字段节点的 PkgName/TypeName/QualName
+// TestPkgName_JavaField verifies field node PkgName/TypeName/QualName
 func TestPkgName_JavaField(t *testing.T) {
 	src := []byte(`package com.example;
 class User { String name; }
@@ -71,7 +71,7 @@ class User { String name; }
 	}
 }
 
-// TestPkgName_JavaClass 验证类节点的 PkgName/TypeName/QualName
+// TestPkgName_JavaClass verifies class node PkgName/TypeName/QualName
 func TestPkgName_JavaClass(t *testing.T) {
 	src := []byte(`package com.example;
 class User {}
@@ -104,7 +104,7 @@ class User {}
 	}
 }
 
-// TestPkgName_JavaInterface 验证接口节点的 PkgName/TypeName/QualName
+// TestPkgName_JavaInterface verifies interface node PkgName/TypeName/QualName
 func TestPkgName_JavaInterface(t *testing.T) {
 	src := []byte(`package com.example;
 interface Reader {}
@@ -137,7 +137,7 @@ interface Reader {}
 	}
 }
 
-// TestPkgName_JavaEnumMember 验证枚举成员节点的 PkgName/TypeName
+// TestPkgName_JavaEnumMember verifies enum member node PkgName/TypeName
 func TestPkgName_JavaEnumMember(t *testing.T) {
 	src := []byte(`package com.example;
 enum Color { RED, GREEN }

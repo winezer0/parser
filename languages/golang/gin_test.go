@@ -31,11 +31,11 @@ func SetupRouter(gin *gin.Engine) {
 	for _, n := range events {
 		if n.Name == "/users" {
 			found = true
-			// 验证规范路径
+			// Verify canonical path
 			if path, _ := n.Meta[basetypes.MetaPath].(string); path != "/users" {
 				t.Errorf("Meta path: want /users, got %q", path)
 			}
-			// 验证 contract_id
+			// Verify contract_id
 			if cid, _ := n.Meta[basetypes.MetaContractID].(string); cid == "" {
 				t.Error("Meta contract_id: expected non-empty")
 			}

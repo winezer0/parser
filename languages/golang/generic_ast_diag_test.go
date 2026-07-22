@@ -97,9 +97,9 @@ type Container[T any] struct {
 	_ = os.WriteFile("C:\\Users\\windows\\AppData\\Local\\Temp\\generic_ast_dump.txt", []byte(buf), 0644)
 }
 
-// TestGenericParamConstraintEdge 验证泛型参数双层方案：
-// 1. typed_as 边必须全覆盖（复杂约束兜底 "any"）
-// 2. meta.bound 包含原始约束文本
+// TestGenericParamConstraintEdge verifies the two-layer scheme of generic parameters:
+// 1. Typed_as edges must be fully covered (complex constraints cover "any")
+// 2. meta.bound contains the original constraint text
 func TestGenericParamConstraintEdge(t *testing.T) {
 	src := []byte(`package main
 
@@ -122,7 +122,7 @@ type Container[T any] struct {
 		t.Fatal(err)
 	}
 
-	// 收集泛型参数节点
+	// Collect generic parameter nodes
 	var gpNodes []*basetypes.Node
 	for _, n := range result.Nodes {
 		if n.Kind == basetypes.KindGenericParam {
@@ -133,8 +133,8 @@ type Container[T any] struct {
 		t.Fatalf("expected 3 generic_param nodes, got %d", len(gpNodes))
 	}
 
-	// 验证 typed_as 覆盖：所有 3 个泛型参数都有 typed_as 边
-	// 通过 ParseToNode 判定源节点是否为泛型参数，而非硬编码 #tparam: 格式
+	// Verify typed_as coverage: all 3 generic parameters have typed_as edges
+	// Use ParseToNode to determine whether the source node is a generic parameter instead of hardcoding #tparam: format
 	gpTypedAs := 0
 	for _, e := range result.Edges {
 		if e.Kind == basetypes.EdgeTypedAs {
@@ -149,7 +149,7 @@ type Container[T any] struct {
 		t.Errorf("expected 4 generic_param typed_as edges (T:any + T:int + T:float64 + T:any), got %d", gpTypedAs)
 	}
 
-	// 验证 meta.bound：~int | ~float64 应保留原始文本
+	// Validate meta.bound: ~int | ~float64 should preserve original text
 	foundComplexBound := false
 	for _, n := range gpNodes {
 		bound, _ := n.Meta[basetypes.MetaBound].(string)
@@ -162,7 +162,7 @@ type Container[T any] struct {
 		t.Error("expected meta.bound to contain '~int | ~float64' for constrained generic param")
 	}
 
-	// 验证普通参数 typed_as 边不受影响（排除泛型参数）
+	// Verify that normal parameter typed_as edges are not affected (excluding generic parameters)
 	paramTypedAs := 0
 	for _, e := range result.Edges {
 		if e.Kind == basetypes.EdgeTypedAs {

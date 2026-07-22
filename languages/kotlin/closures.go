@@ -7,10 +7,10 @@ import (
 	sitter "github.com/winezer0/parser/tsitter"
 )
 
-// emitKotlinLambdaCaptures 鎵弿鍑芥暟浣撲腑鐨?lambda_literal 闂寘锛屽彂灏勶細
-//   - KindClosure 鑺傜偣锛堝惈 is_closure meta锛?
-//   - EdgeMemberOf 鎸囧悜澶栭儴鍑芥暟
-//   - EdgeCaptures 鎹曡幏鐨勫閮ㄥ彉閲?
+// emitKotlinLambdaCaptures
+// - KindClosure node with is_closure metadata
+// - EdgeMemberOf
+// - EdgeCaptures
 func (h *KtHandler) emitKotlinLambdaCaptures(em *basetypes.NodeEmitter, src []byte) {
 	filePath := em.FilePath
 	result := em.Result
@@ -30,7 +30,7 @@ func (h *KtHandler) emitKotlinLambdaCaptures(em *basetypes.NodeEmitter, src []by
 	}
 }
 
-// emitKotlinClosureNodes 閬嶅巻鎸囧畾鍑芥暟鑼冨洿鍐呯殑 lambda_literal 骞跺彂灏勯棴鍖呰妭鐐?
+// emitKotlinCloseNodes
 func (h *KtHandler) emitKotlinClosureNodes(ownerID string, root *sitter.Node, src []byte, em *basetypes.NodeEmitter, funcRanges []funcRange) {
 	filePath := em.FilePath
 	result := em.Result
@@ -78,7 +78,7 @@ func (h *KtHandler) emitKotlinClosureNodes(ownerID string, root *sitter.Node, sr
 	walk(root)
 }
 
-// emitKotlinClosureCaptures 妫€娴嬮棴鍖呬腑鐨勮嚜鐢卞彉閲忓苟鍙戝皠 EdgeCaptures
+// emitKotlinClosureCaptures EdgeCaptures
 func (h *KtHandler) emitKotlinClosureCaptures(closureID string, lambda *sitter.Node, src []byte, filePath string, result *basetypes.ExtractionResult, pc *basetypes.ParserContext) {
 	if lambda == nil {
 		return
@@ -137,7 +137,7 @@ func (h *KtHandler) emitKotlinClosureCaptures(closureID string, lambda *sitter.N
 	walk(body)
 }
 
-// collectKotlinLambdaParams 鏀堕泦 lambda 琛ㄨ揪寮忓弬鏁板悕
+// collectKotlinLambdaParams lambda lambda
 func collectKotlinLambdaParams(lambda *sitter.Node, src []byte) map[string]bool {
 	excluded := map[string]bool{"it": true}
 	if lambda == nil {

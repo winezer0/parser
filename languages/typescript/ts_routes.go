@@ -8,7 +8,7 @@ import (
 	sitter "github.com/winezer0/parser/tsitter"
 )
 
-// NestJS HTTP 方法装饰器名 → HTTP method
+// NestJS HTTP method decorator name -> HTTP method
 var nestRouteMethods = map[string]string{
 	"Get":     "GET",
 	"Post":    "POST",
@@ -23,7 +23,7 @@ var nestRouteMethods = map[string]string{
 // Express route pattern: app.get('/path', ...) or router.post('/path', ...)
 var expressRouteRe = regexp.MustCompile(`\.(get|post|put|delete|patch|options|head|all)\s*\(\s*['"\x60](/[^'"\x60]*)['"\x60]`)
 
-// emitExpressRoutes 检测 Express 路由（由 ProcessRoutes 调用）
+// emitExpressRoutes detects Express routes (called by ProcessRoutes)
 
 func (h *TSHandler) emitExpressRoutes(src []byte, em *basetypes.NodeEmitter) {
 	seen := make(map[string]struct{})
@@ -69,7 +69,7 @@ type nestRouteEvent struct {
 }
 
 func (h *TSHandler) emitNestJSRoutes(root *sitter.Node, src []byte, em *basetypes.NodeEmitter) {
-	// 收集 controller 前缀
+	// collect controller prefixes
 	controllerPrefixes := detectNestControllerPrefixes(root, src)
 
 	events := detectNestRouteDecorators(root, src)
@@ -79,7 +79,7 @@ func (h *TSHandler) emitNestJSRoutes(root *sitter.Node, src []byte, em *basetype
 	seen := make(map[string]struct{}, len(events))
 	for _, e := range events {
 		path := e.path
-		// 拼接 controller 前缀（如果有）
+		// append controller prefix (if any)
 		if prefix, ok := controllerPrefixes[e.line]; ok && prefix != "" {
 			path = prefix + path
 		}
@@ -110,7 +110,7 @@ func (h *TSHandler) emitNestJSRoutes(root *sitter.Node, src []byte, em *basetype
 	}
 }
 
-// detectNestControllerPrefixes 扫描 @Controller('prefix') 装饰器
+// detectNestControllerPrefixes scans @Controller('prefix') decorators
 func detectNestControllerPrefixes(root *sitter.Node, src []byte) map[int]string {
 	prefixes := make(map[int]string)
 	walkNodes(root, func(n *sitter.Node) {
@@ -121,13 +121,13 @@ func detectNestControllerPrefixes(root *sitter.Node, src []byte) map[int]string 
 		if !strings.HasPrefix(text, "@Controller") {
 			return
 		}
-		// 查找 Controller 后第一个类定义
+		// find the first class definition after Controller
 		sibling := n.NextNamedSibling()
 		if sibling == nil || sibling.Type() != "class_declaration" {
 			return
 		}
 		classLine := int(sibling.StartPoint().Row) + 1
-		// 提取路径参数
+		// extract path arguments
 		args := decoratorArgs(text, "Controller")
 		if args != "" {
 			args = strings.Trim(args, `'"\x60`)
@@ -135,7 +135,7 @@ func detectNestControllerPrefixes(root *sitter.Node, src []byte) map[int]string 
 				args = "/" + args
 			}
 		}
-		// 将 prefix 关联到该类定义之后的所有装饰器行号
+		// associate the prefix with all decorator line numbers after this class definition
 		endLine := int(sibling.EndPoint().Row) + 1
 		for i := classLine; i <= endLine+50; i++ {
 			prefixes[i] = args
@@ -144,7 +144,7 @@ func detectNestControllerPrefixes(root *sitter.Node, src []byte) map[int]string 
 	return prefixes
 }
 
-// detectNestRouteDecorators 扫描 @Get('/path'), @Post('/path') 等装饰器
+// detectNestRouteDecorators scans @Get('/path'), @Post('/path') and similar decorators
 func detectNestRouteDecorators(root *sitter.Node, src []byte) []nestRouteEvent {
 	var events []nestRouteEvent
 	walkNodes(root, func(n *sitter.Node) {
@@ -155,7 +155,7 @@ func detectNestRouteDecorators(root *sitter.Node, src []byte) []nestRouteEvent {
 		if !strings.HasPrefix(text, "@") {
 			return
 		}
-		// 跳过 @Controller, @Module, @Injectable 等非路由装饰器
+		// skip non-route decorators like @Controller, @Module, @Injectable
 		paren := strings.IndexByte(text, '(')
 		decoratorName := text[1:]
 		if paren > 0 {
@@ -179,7 +179,7 @@ func detectNestRouteDecorators(root *sitter.Node, src []byte) []nestRouteEvent {
 	return events
 }
 
-// decoratorArgs 提取 @Name(args) 中的 args 部分
+// decoratorArgs extracts the args part from @Name(args)
 func decoratorArgs(text, name string) string {
 	prefix := "@" + name + "("
 	idx := strings.Index(text, prefix)

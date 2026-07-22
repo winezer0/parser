@@ -5,9 +5,9 @@ import (
 	sitter "github.com/winezer0/parser/tsitter"
 )
 
-// --- NestJS DI 检测逻辑 ---
+// --- NestJS DI detection logic ---
 
-// dynamicModuleMethods NestJS 动态模块工厂方法
+// dynamicModuleMethods NestJS dynamic module factory methods
 var dynamicModuleMethods = map[string]struct{}{
 	"forRoot":         {},
 	"forRootAsync":    {},
@@ -17,7 +17,7 @@ var dynamicModuleMethods = map[string]struct{}{
 	"registerAsync":   {},
 }
 
-// nestDispatchDecorators NestJS 调度装饰器映射
+// nestDispatchDecorators NestJS dispatch decorator mapping
 var nestDispatchDecorators = map[string]string{
 	"UseGuards":       "canActivate",
 	"UseInterceptors": "intercept",
@@ -25,7 +25,7 @@ var nestDispatchDecorators = map[string]string{
 	"UsePipes":        "transform",
 }
 
-// walkClassMembers 遍历类成员并检测 NestJS DI
+// walkClassMembers traverses class members and detects NestJS DI
 func (h *TSHandler) walkClassMembers(classNode *sitter.Node, src []byte, classID string, em *basetypes.NodeEmitter, tenv typeEnv) {
 	filePath := em.FilePath
 	seenInject := make(map[string]struct{})
@@ -71,7 +71,7 @@ func (h *TSHandler) walkClassMembers(classNode *sitter.Node, src []byte, classID
 				h.dispatchConstructorMembers(n, src, classID, em, tenv, seenInject)
 				return
 			}
-			// NestJS DynamicModule 工厂方法检测
+			// NestJS DynamicModule factory method detection
 			if _, ok := dynamicModuleMethods[methodName]; !ok {
 				return
 			}
@@ -93,7 +93,7 @@ func (h *TSHandler) walkClassMembers(classNode *sitter.Node, src []byte, classID
 	})
 }
 
-// dispatchConstructorMembers 处理构造函数参数的 @Inject 装饰器
+// dispatchConstructorMembers processes @Inject decorators on constructor parameters
 func (h *TSHandler) dispatchConstructorMembers(method *sitter.Node, src []byte, classID string, em *basetypes.NodeEmitter, tenv typeEnv, seenInject map[string]struct{}) {
 	params := method.ChildByFieldName("parameters")
 	if params == nil {
@@ -104,14 +104,14 @@ func (h *TSHandler) dispatchConstructorMembers(method *sitter.Node, src []byte, 
 		if p == nil {
 			continue
 		}
-		// @Inject 装饰器处理
+		// @Inject decorator processing
 		for j := 0; j < int(p.ChildCount()); j++ {
 			c := p.Child(j)
 			if c != nil && c.Type() == "decorator" {
 				h.emitInjectFromDecorator(c, src, classID, em, seenInject)
 			}
 		}
-		// 参数属性简写 → tenv["this.<name>"]
+		// parameter property shorthand -> tenv["this.<name>"]
 		if p.Type() != "required_parameter" && p.Type() != "optional_parameter" {
 			continue
 		}
@@ -130,7 +130,7 @@ func (h *TSHandler) dispatchConstructorMembers(method *sitter.Node, src []byte, 
 	}
 }
 
-// dispatchClassField 处理类字段的 @Inject 装饰器
+// dispatchClassField processes @Inject decorators on class fields
 func (h *TSHandler) dispatchClassField(field *sitter.Node, src []byte, classID string, em *basetypes.NodeEmitter, tenv typeEnv, seenInject map[string]struct{}) {
 	for i := 0; i < int(field.ChildCount()); i++ {
 		c := field.Child(i)
@@ -151,7 +151,7 @@ func (h *TSHandler) dispatchClassField(field *sitter.Node, src []byte, classID s
 	}
 }
 
-// emitInjectFromDecorator 发射 @Inject 消费者边
+// emitInjectFromDecorator emits @Inject consumer edges
 func (h *TSHandler) emitInjectFromDecorator(dec *sitter.Node, src []byte, classID string, em *basetypes.NodeEmitter, seenInject map[string]struct{}) {
 	tok := injectDecoratorArg(dec, src)
 	if tok == "" {
@@ -166,11 +166,11 @@ func (h *TSHandler) emitInjectFromDecorator(dec *sitter.Node, src []byte, classI
 	edge.Via = basetypes.ViaInjectDecorator
 	edge.Meta = map[string]any{basetypes.MetaDIToken: tok}
 	em.Result.AddEdge(em.PrepareEdge(edge))
-	// 发射 DI 契约事件（Consumer）
+	// emit DI contract event (Consumer)
 	h.emitDIContractEvent(tok, "consumer", classID, int(dec.StartPoint().Row)+1, em)
 }
 
-// findReturnedConfigObject 查找返回的配置对象
+// findReturnedConfigObject finds the returned configuration object
 func findReturnedConfigObject(body *sitter.Node) *sitter.Node {
 	var cfg *sitter.Node
 	walkNodes(body, func(m *sitter.Node) {
@@ -188,7 +188,7 @@ func findReturnedConfigObject(body *sitter.Node) *sitter.Node {
 	return cfg
 }
 
-// emitProvidersFromObject 从配置对象发射提供者边
+// emitProvidersFromObject emits provider edges from the configuration object
 func (h *TSHandler) emitProvidersFromObject(config *sitter.Node, src []byte, classID string, em *basetypes.NodeEmitter, originTag string) {
 	providersNode := objectFieldValue(config, src, "providers")
 	if providersNode == nil || providersNode.Type() != "array" {
@@ -225,7 +225,7 @@ func (h *TSHandler) emitProvidersFromObject(config *sitter.Node, src []byte, cla
 	}
 }
 
-// emitDispatchFromDecorator 发射调度装饰器边
+// emitDispatchFromDecorator emits dispatch decorator edges
 func (h *TSHandler) emitDispatchFromDecorator(dec *sitter.Node, src []byte, methodID string, em *basetypes.NodeEmitter) {
 	callNode := nestDecoratorCall(dec)
 	if callNode == nil {
@@ -259,7 +259,7 @@ func (h *TSHandler) emitDispatchFromDecorator(dec *sitter.Node, src []byte, meth
 	}
 }
 
-// nestDispatchArgCount 返回每个 NestJS 调度装饰器对应的入口方法参数个数
+// nestDispatchArgCount returns the number of entry method arguments for each NestJS dispatch decorator
 func nestDispatchArgCount(decoratorName string) *int {
 	counts := map[string]int{
 		"UseGuards":       1, // canActivate(context)
@@ -274,7 +274,7 @@ func nestDispatchArgCount(decoratorName string) *int {
 	return nil
 }
 
-// emitDIContractEvent 发射 DI 契约事件节点（供 parser_bridge 生成 ContractDI）
+// emitDIContractEvent emits a DI contract event node (for parser_bridge to generate ContractDI)
 func (h *TSHandler) emitDIContractEvent(token, role, classID string, line int, em *basetypes.NodeEmitter) {
 	contractID := basetypes.BuildContractID("di", role, token)
 	eventTo := basetypes.ToNode{

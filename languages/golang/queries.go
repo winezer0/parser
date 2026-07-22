@@ -1,9 +1,9 @@
 package golang
 
-// qGoAll 是单个 tree-sitter 查询，包含 Go 提取器需要的所有模式。
-// 每个文件只需一次树遍历，替代了之前设计中每个 Extract 调用
-// 多达 20+ 次的 RunQuery 调用（每次都需要重新编译查询并运行独立游标）。
-// 捕获名称在各模式间不相交，因此 Extract 中的分派可以按设置的名称分支。
+// qGoAll is a single tree-sitter query containing all patterns required by the Go extractor.
+// Only one tree traversal per file is required, replacing each Extract call in the previous design
+// Up to 20+ RunQuery calls (requiring recompiling the query and running a standalone cursor each time).
+// Capture names are disjoint across schemas, so dispatch in Extract can branch by the set name.
 const qGoAll = `
 [
   (package_clause (package_identifier) @pkg.name)

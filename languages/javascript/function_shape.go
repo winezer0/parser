@@ -6,12 +6,12 @@ import (
 	sitter "github.com/winezer0/parser/tsitter"
 )
 
-// emitJSFunctionShapeSubGraph 发射 JavaScript 函数签名的子图节点和边：
-//   - KindParam 节点 + EdgeParamOf（形参）
-//   - EdgeTypedAs（形参 → 类型标注，无显式类型时默认 any）
-//   - EdgeReturns（函数 → 返回值类型，无显式类型时默认 any）
+// emitJSFunctionShapeSubGraph emits subgraph nodes and edges with a JavaScript function signature:
+// - KindParam node + EdgeParamOf (formal parameter)
+// - EdgeTypedAs (formal parameter → type annotation, defaults to any when there is no explicit type)
+// - EdgeReturns (function → return value type, defaults to any if there is no explicit type)
 //
-// 与 emitJSFunctionShape（元数据填充）独立运行
+// Runs standalone with emitJSFunctionShape (metadata population)
 func (h *JSHandler) emitJSFunctionShapeSubGraph(ownerID string, declNode *sitter.Node, src []byte, em *basetypes.NodeEmitter, declLine int) {
 	filePath := em.FilePath
 	result := em.Result
@@ -65,8 +65,8 @@ func (h *JSHandler) emitJSFunctionShapeSubGraph(ownerID string, declNode *sitter
 			Origin:     basetypes.OriginASTResolved,
 		}
 		result.AddEdge(em.PrepareEdge(edgeParamOf))
-		// 提取参数类型声明并发射 typed_as 边
-		// 无显式类型标注时默认使用 any 类型（JS 动态语言特性）
+		// Extract parameter type declarations and emit the typed_as edge
+		// The any type is used by default when there is no explicit type annotation (JS dynamic language feature)
 		typeName := basetypes.TypeNameAny
 		if typeNode := param.ChildByFieldName("type"); typeNode != nil {
 			if tn := typeNode.Content(src); tn != "" {
@@ -84,8 +84,8 @@ func (h *JSHandler) emitJSFunctionShapeSubGraph(ownerID string, declNode *sitter
 		result.AddEdge(em.PrepareEdge(edgeTypedAs))
 		pos++
 	}
-	// 发射返回类型边
-	// 无显式返回类型标注时默认使用 any 类型
+	// Emit return type edge
+	// The any type is used by default when there is no explicit return type annotation.
 	retType := jsReturnType(callable, src)
 	if retType == "" {
 		retType = basetypes.TypeNameAny
@@ -101,7 +101,7 @@ func (h *JSHandler) emitJSFunctionShapeSubGraph(ownerID string, declNode *sitter
 	result.AddEdge(em.PrepareEdge(edge))
 }
 
-// emitJSFunctionShape 提取 JS/TS 函数/方法的参数与返回类型元数据。
+// emitJSFunctionShape extracts parameter and return type metadata of JS/TS functions/methods.
 func (h *JSHandler) emitJSFunctionShape(node *sitter.Node, src []byte, target *basetypes.Node) {
 	if node == nil || target == nil {
 		return

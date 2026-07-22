@@ -1,4 +1,4 @@
-package rust
+﻿package rust
 
 import (
 	"testing"
@@ -244,7 +244,7 @@ impl InterfaceImpl {
 	t.Fatal("expected reads edge from run to InterfaceImpl.child not found")
 }
 
-// findRustTestNode 查找测试结果中的指定节点。
+// findRustTestNode Finds a specified node in test results.
 func findRustTestNode(result *basetypes.ExtractionResult, kind basetypes.NodeKind, name string) *basetypes.Node {
 	for _, node := range result.Nodes {
 		if node.Kind == kind && node.Name == name {
@@ -254,7 +254,7 @@ func findRustTestNode(result *basetypes.ExtractionResult, kind basetypes.NodeKin
 	return nil
 }
 
-// findRustTestField 查找测试结果中的指定字段节点。
+// findRustTestField Finds a specified field node in test results.
 func findRustTestField(result *basetypes.ExtractionResult, receiver string, name string) *basetypes.Node {
 	for _, node := range result.Nodes {
 		if node.Kind != basetypes.KindField || node.Name != name {

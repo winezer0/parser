@@ -1,32 +1,32 @@
 package basetypes
 
-// CrossRepoKindFor 根据基础关联边类型，查询对应的跨仓库专用关联边类型
-// 仅函数调用、接口实现、类型继承这三类基础关系存在跨仓库变体，其余类型均无对应跨仓库边
-// 该映射为全局唯一标准，同时供解析器跨仓库检测逻辑、跨仓库架构分析功能统一使用
-// 参数：base - 原始基础关联边类型
-// 返回值：
+// CrossRepoKindFor looks up the dedicated cross-repository edge kind for a base edge kind.
+// Only function calls, interface implementations, and type inheritance have cross-repository variants.
+// This mapping is the global canonical standard used by both parser cross-repository detection and architecture analysis.
+// Parameter: base - the original base edge kind.
+// Returns:
 //
-//	EdgeKind - 匹配到的跨仓库关联边类型
-//	bool - 是否存在对应跨仓库变体（true=存在，false=不存在）
+//	EdgeKind - the matching cross-repository edge kind
+//	bool - whether a corresponding cross-repository variant exists (true=yes, false=no)
 func CrossRepoKindFor(base EdgeKind) (EdgeKind, bool) {
 	switch base {
 	case EdgeCalls:
-		// 函数调用 → 跨仓库调用
+		// Function call -> cross-repository call
 		return EdgeCrossRepoCalls, true
 	case EdgeImplements:
-		// 接口实现 → 跨仓库实现
+		// Interface implementation -> cross-repository implementation
 		return EdgeCrossRepoImplements, true
 	case EdgeExtends:
-		// 类型继承/扩展 → 跨仓库继承
+		// Type inheritance or extension -> cross-repository inheritance
 		return EdgeCrossRepoExtends, true
 	}
-	// 其余关联边无对应跨仓库类型，返回空值 + 不存在标识
+	// Other edge kinds do not have a cross-repository variant; return the zero value and a missing flag.
 	return "", false
 }
 
-// BaseKindForCrossRepo 是 CrossRepoKindFor 的反向映射函数
-// 将跨仓库关联边类型还原为对应的原始基础关联边类型
-// 入参为非跨仓库类型时，返回 false 表示匹配失败
+// BaseKindForCrossRepo is the reverse mapping of CrossRepoKindFor.
+// It converts a cross-repository edge kind back to its original base edge kind.
+// If the input is not a cross-repository kind, false indicates no match.
 func BaseKindForCrossRepo(kind EdgeKind) (EdgeKind, bool) {
 	switch kind {
 	case EdgeCrossRepoCalls:
@@ -39,9 +39,9 @@ func BaseKindForCrossRepo(kind EdgeKind) (EdgeKind, bool) {
 	return "", false
 }
 
-// BaseKindsForCrossRepo 返回所有拥有对应跨仓库变体的基础关联边类型集合
-// 作为全局唯一标准列表，供跨仓库关系检测、候选数据存储等模块直接使用
-// 无需遍历匹配函数即可快速获取目标类型清单，提升执行效率
+// BaseKindsForCrossRepo returns all base edge kinds that have cross-repository variants.
+// It is the global canonical list used directly by cross-repository detection and candidate storage modules.
+// This avoids repeated mapping checks and improves execution efficiency.
 func BaseKindsForCrossRepo() []EdgeKind {
 	return []EdgeKind{EdgeCalls, EdgeImplements, EdgeExtends}
 }

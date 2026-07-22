@@ -105,7 +105,7 @@ caller x =
 	res, err := e.Extract("M.elm", src, nil)
 	require.NoError(t, err)
 
-	// 查找 caller 函数的节点 ID（统一 NODE:: 格式）
+	// Find the caller function's node ID (unified NODE:: format).
 	var callerID string
 	for _, n := range res.Nodes {
 		if n.Name == "caller" && n.Kind == basetypes.KindFunction {
@@ -132,7 +132,7 @@ caller x =
 }
 
 // ----------------------------------------
-// 辅助函数
+// Helper functions.
 // ----------------------------------------
 
 func countNodesByKind(nodes []*basetypes.Node, kind basetypes.NodeKind) int {
@@ -183,7 +183,7 @@ result =
 	res, err := e.Extract("M.elm", src, nil)
 	require.NoError(t, err)
 
-	// 查找 result 函数节点（统一 NODE:: 格式）
+	// Find the result function node (unified NODE:: format).
 	var resultID string
 	for _, n := range res.Nodes {
 		if n.Name == "result" && n.Kind == basetypes.KindFunction {
@@ -222,9 +222,10 @@ func TestExtractor_NilGetLanguage(t *testing.T) {
 	require.ErrorIs(t, err2, errNilLanguage)
 }
 
-// TestExtractor_DotenvWalker 验证 dotenv 走 walker 路径时能提取 value 到 Meta
+// TestExtractor_DotenvWalker verifies that dotenv variables going through the walker path
+// have their values extracted into Meta.
 func TestExtractor_DotenvWalker(t *testing.T) {
-	// dotenv 无 tags.scm → 强制走 walker 路径
+	// dotenv has no tags.scm → forced to use the walker path.
 	e := New("dotenv", []string{".env"}, dotenv.GetLanguage, nil)
 	require.Equal(t, "dotenv", e.Language())
 

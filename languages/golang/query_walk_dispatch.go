@@ -42,7 +42,7 @@ func (h *GoHandler) handleGoQueryMatch(m prequery.QueryResult, ctx *goQueryWalkC
 func (h *GoHandler) handleGoDeclMatch(m prequery.QueryResult, ctx *goQueryWalkCtx) bool {
 	switch {
 	case m.Captures["pkg.name"] != nil:
-		// 包名不作为图节点
+		// Package name is not emitted as a graph node
 	case m.Captures["func.def"] != nil:
 		h.emitFunction(m, ctx.em, ctx.src, ctx.paramsByFunc, ctx.paramNamesByFunc, ctx.imports)
 	case m.Captures["method.def"] != nil:

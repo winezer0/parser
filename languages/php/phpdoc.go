@@ -9,20 +9,20 @@ import (
 	sitter "github.com/winezer0/parser/tsitter"
 )
 
-// phpDocParam 表示单个 @param 注解
+// phpDocParam represents a single @param annotation.
 type phpDocParam struct {
 	name string
 	typ  string
 }
 
-// phpDocInfo 保存解析后的 PHPDoc 数据
+// phpDocInfo stores parsed PHPDoc data.
 type phpDocInfo struct {
 	params     []phpDocParam
 	returnType string
 	varType    string
 }
 
-// parsePHPDoc 解析 PHPDoc 注释块，提取 @param/@return/@var 的类型信息
+// parsePHPDoc parses a PHPDoc comment block and extracts type information from @param/@return/@var.
 func parsePHPDoc(doc string) phpDocInfo {
 	var info phpDocInfo
 	lines := strings.Split(doc, "\n")
@@ -52,8 +52,8 @@ func parsePHPDoc(doc string) phpDocInfo {
 	return info
 }
 
-// extractPHPDocAbove 提取节点上方的完整 PHPDoc 注释（包含所有注解行），
-// 与 langutils.ExtractDocAbove 不同，它保留 @param/@return/@var 等行
+// extractPHPDocAbove extracts the full PHPDoc comment above a node, including all annotation lines.
+// Unlike langutils.ExtractDocAbove, it preserves lines such as @param, @return, and @var.
 func extractPHPDocAbove(src []byte, startRow0 int) string {
 	if startRow0 <= 0 || len(src) == 0 {
 		return ""
@@ -136,7 +136,7 @@ done:
 	return strings.Join(collected, "\n")
 }
 
-// emitPHPDocCallableTypeEdges 从 PHPDoc 中提取函数/方法的参数和返回类型，生成 TypedAs/References 边
+// emitPHPDocCallableTypeEdges extracts parameter and return types for functions and methods from PHPDoc and generates TypedAs/References edges.
 func (h *PhpHandler) emitPHPDocCallableTypeEdges(node *sitter.Node, src []byte, filePath string, ownerID string, result *basetypes.ExtractionResult) {
 	startLine := int(node.StartPoint().Row)
 	doc := extractPHPDocAbove(src, startLine)
@@ -160,7 +160,7 @@ func (h *PhpHandler) emitPHPDocCallableTypeEdges(node *sitter.Node, src []byte, 
 	}
 }
 
-// emitPHPDocPropertyTypeEdge 从 PHPDoc @var 中提取属性类型，生成 TypedAs 边
+// emitPHPDocPropertyTypeEdge extracts property types from PHPDoc @var and generates TypedAs edges.
 func (h *PhpHandler) emitPHPDocPropertyTypeEdge(node *sitter.Node, src []byte, filePath string, ownerID string, result *basetypes.ExtractionResult) {
 	startLine := int(node.StartPoint().Row)
 	doc := extractPHPDocAbove(src, startLine)

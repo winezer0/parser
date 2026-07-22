@@ -15,38 +15,39 @@ import (
 	"go.uber.org/zap"
 )
 
-// defaultRequestTimeout 单次解析请求的默认超时时间
-// 超时则判定工作进程卡死，会强制终止并重启，处理逻辑同进程崩溃
-// 取值预留充足余量：内置解析限时为5秒，冷启动进程还需额外加载注册表耗时
+// defaultRequestTimeout is the default timeout for a single parsing request.
+// On timeout the worker is considered hung, forcibly terminated and restarted,
+// with the same handling as a process crash. The value includes ample headroom:
+// the built-in parse limit is 5 seconds, plus cold-start registry loading time.
 const defaultRequestTimeout = 45 * time.Second
 
-// Config 用于配置解析任务进程池
+// Config configures the parsing task process pool.
 type Config struct {
-	// Argv 启动子工作进程的命令行参数
-	// 生产环境一般为：主程序路径 + "__parse-worker" 标识
+	// Argv is the command-line arguments for launching the worker subprocess.
+	// In production, typically: main program path + "__parse-worker" identifier.
 	Argv []string
-	// Env 额外环境变量，会追加到每个子进程的继承环境中
+	// Env is additional environment variables appended to each worker's inherited environment.
 	Env []string
-	// Workers 子工作进程数量，最终取值会保证至少为 1
+	// Workers is the number of worker subprocesses; the final value is guaranteed to be at least 1.
 	Workers int
-	// RequestTimeout 单次解析请求的超时时长
-	// 设为 0 时，使用默认超时值 defaultRequestTimeout
+	// RequestTimeout is the timeout for a single parsing request.
+	// When set to 0, the default value defaultRequestTimeout is used.
 	RequestTimeout time.Duration
-	// Logger 日志实例，用于输出进程崩溃、重启等诊断日志，允许为空
+	// Logger is the diagnostic logger for process crashes, restarts, etc. May be nil.
 	Logger *zap.Logger
 }
 
-// Pool 管理一组固定数量的解析子工作进程，负责分发解析任务
-// 支持并发调用，可在多个协程中同时执行 Submit 提交任务
+// Pool manages a fixed set of parsing worker subprocesses and dispatches parsing tasks.
+// It supports concurrent use: Submit can be called from multiple goroutines simultaneously.
 type Pool struct {
-	cfg    Config           // 进程池配置
-	free   chan *procWorker // 空闲工作进程通道
-	mu     sync.Mutex       // 互斥锁，保护关闭状态等临界操作
-	closed bool             // 标记进程池是否已关闭
-	seq    atomic.Uint64    // 自增请求序列号，用于匹配请求与响应
+	cfg    Config           // Pool configuration.
+	free   chan *procWorker // Channel of idle workers.
+	mu     sync.Mutex       // Mutex protecting close state and other critical sections.
+	closed bool             // Whether the pool has been closed.
+	seq    atomic.Uint64    // Monotonically increasing request sequence number for matching requests to responses.
 
-	spawns  atomic.Int64 // 工作进程创建总次数（含重启），用于监控统计
-	crashes atomic.Int64 // 记录检测到的进程崩溃次数，用于监控统计
+	spawns  atomic.Int64 // Total number of worker spawns (including restarts), for monitoring.
+	crashes atomic.Int64 // Number of detected worker crashes, for monitoring.
 
 	// consecutiveFailures tracks consecutive spawn failures to prevent
 	// infinite retry loops when the environment is broken.
@@ -61,8 +62,9 @@ type procWorker struct {
 	stdin io.Closer
 }
 
-// NewPool 根据配置创建并启动指定数量的解析工作子进程，返回就绪的进程池实例
-// 若所有工作进程均创建失败，会自动执行资源清理，不会造成资源泄漏
+// NewPool creates and starts the configured number of parsing worker subprocesses,
+// returning a ready pool instance. If all worker spawns fail, resources are cleaned
+// up automatically with no resource leaks.
 func NewPool(cfg Config) (*Pool, error) {
 	if cfg.Workers < 1 {
 		cfg.Workers = 1
@@ -82,10 +84,10 @@ func NewPool(cfg Config) (*Pool, error) {
 	return p, nil
 }
 
-// Workers 返回已配置的工作者数量。
+// Workers returns the configured number of workers.
 func (p *Pool) Workers() int { return p.cfg.Workers }
 
-// reqTimeout 每次请求的有效截止时间。
+// reqTimeout returns the effective deadline for each request.
 func (p *Pool) reqTimeout() time.Duration {
 	if p.cfg.RequestTimeout > 0 {
 		return p.cfg.RequestTimeout
@@ -93,13 +95,14 @@ func (p *Pool) reqTimeout() time.Duration {
 	return defaultRequestTimeout
 }
 
-// Stats 获取进程池运行统计数据
-// 返回值：进程累计创建次数(含初始创建、异常重启)、进程累计崩溃次数
+// Stats returns pool runtime statistics.
+// Returns: total spawn count (including initial creation and crash restarts),
+// and total crash count.
 func (p *Pool) Stats() (spawns, crashes int64) {
 	return p.spawns.Load(), p.crashes.Load()
 }
 
-// spawn 启动单个解析工作子进程并返回进程实例
+// spawn starts a single parsing worker subprocess and returns the worker instance.
 func (p *Pool) spawn() (*procWorker, error) {
 	p.spawns.Add(1)
 	cmd := exec.Command(p.cfg.Argv[0], p.cfg.Argv[1:]...) //nolint:gosec // argv is internal, not user-derived
@@ -128,7 +131,7 @@ func (p *Pool) spawn() (*procWorker, error) {
 	}, nil
 }
 
-// kill 强制终止工作子进程并回收资源，避免产生僵尸进程
+// kill forcibly terminates a worker subprocess and reaps resources to avoid zombies.
 func (w *procWorker) kill() {
 	if w == nil || w.cmd == nil {
 		return
@@ -140,8 +143,8 @@ func (w *procWorker) kill() {
 	_ = w.cmd.Wait()
 }
 
-// roundTrip 发送解析请求并读取对应响应
-// 管道读写出现异常，即判定子进程已异常退出
+// roundTrip sends a parsing request and reads the matching response.
+// Any pipe I/O error is treated as an abnormal subprocess exit.
 func (w *procWorker) roundTrip(req *extractRequest, resp *extractResponse) error {
 	if err := w.enc.Encode(req); err != nil {
 		return err
@@ -155,10 +158,11 @@ func (w *procWorker) roundTrip(req *extractRequest, resp *extractResponse) error
 	return nil
 }
 
-// Submit 提交单个文件解析任务至子工作进程执行
-// 会阻塞等待空闲进程，并在指定超时时间内完成一次请求-响应交互
-// 若进程崩溃或超时卡死，会强制销毁并新建进程，通过 Result.Crashed 标记异常
-// 进程池始终保持配置的进程数量，调用方可持续提交任务
+// Submit dispatches a single file parsing task to a worker subprocess.
+// It blocks waiting for an idle worker and completes one request-response exchange
+// within the configured timeout. If the worker crashes or times out, it is destroyed
+// and replaced; the Result.Crashed flag marks the failure. The pool always maintains
+// the configured number of workers, so callers can submit tasks continuously.
 func (p *Pool) Submit(relPath, language string, content []byte, pc *basetypes.ParserContext) Result {
 	p.mu.Lock()
 	closed := p.closed
@@ -204,16 +208,18 @@ func (p *Pool) Submit(relPath, language string, content []byte, pc *basetypes.Pa
 			Err:         resp.Err,
 		}
 	case <-timer.C:
-		// 工作进程已超时卡死，执行强制终止
-		// 关闭/杀死进程后，原执行读写交互的协程会因解码失败退出，解除阻塞并将结果写入完成通道
+		// Worker has timed out and is considered hung; forcibly terminate it.
+		// After killing the process, the goroutine doing the read/write exchange exits
+		// due to decode failure, unblocking and writing the result to the done channel.
 		return p.replace(w, fmt.Sprintf("parser worker timed out after %s on %s", timeout, relPath))
 	}
 }
 
-// replace 处理异常工作进程：终止已崩溃/卡死的旧进程，新建替代进程，
-// 将新进程放回空闲队列并记录崩溃事件。
-// 空闲通道始终维持指定进程数量，保证提交任务不会死锁；
-// 若新建进程失败，则暂放回原有异常进程，等待下次使用时再次尝试重建。
+// replace handles a failed worker: terminates the crashed/hung old process, spawns
+// a replacement, puts it back into the idle channel, and records the crash event.
+// The idle channel always maintains the configured worker count so Submit never deadlocks.
+// If spawning a replacement fails, the dead worker is temporarily returned to the channel
+// so the next Submit attempt triggers another rebuild.
 func (p *Pool) replace(dead *procWorker, reason string) Result {
 	p.crashes.Add(1)
 	dead.kill()
@@ -246,8 +252,8 @@ func (p *Pool) replace(dead *procWorker, reason string) Result {
 		if p.cfg.Logger != nil {
 			p.cfg.Logger.Error("crashpool: respawn failed; reusing dead slot", zap.Error(err))
 		}
-		// 将异常进程放回通道，保证通道数量平衡
-		// 该进程下次执行任务时会直接快速失败，触发新一轮重建逻辑
+		// Put the dead process back to maintain channel balance.
+		// It will fail fast on the next task, triggering another rebuild.
 		p.free <- dead
 		return Result{Crashed: true, Err: reason + " (respawn failed: " + err.Error() + ")"}
 	}
@@ -258,8 +264,8 @@ func (p *Pool) replace(dead *procWorker, reason string) Result {
 	return Result{Crashed: true, Err: reason}
 }
 
-// Close 关闭整个进程池，终止所有子工作进程
-// 该方法支持重复调用，多次执行不会产生副作用
+// Close shuts down the pool and terminates all worker subprocesses.
+// Safe to call multiple times; repeated calls have no side effects.
 func (p *Pool) Close() {
 	p.mu.Lock()
 	if p.closed {
@@ -269,9 +275,10 @@ func (p *Pool) Close() {
 	p.closed = true
 	p.mu.Unlock()
 
-	// 逐个清理空闲通道内的所有工作进程
-	// 正在处理任务的进程会在任务结束后回归空闲队列，最终随程序退出由系统回收
-	// 常规场景下，会在所有解析任务全部执行完毕后再调用 Close
+	// Clean up all workers in the idle channel one by one.
+	// Workers currently processing tasks return to the idle queue when done, and are
+	// eventually reaped by the system on program exit.
+	// In normal usage, Close is called only after all parsing tasks have completed.
 	for i := 0; i < p.cfg.Workers; i++ {
 		select {
 		case w := <-p.free:

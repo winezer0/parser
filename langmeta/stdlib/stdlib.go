@@ -1,12 +1,12 @@
-// Package stdlib 提供多语言标准库导入路径检测。
-// 回答核心问题：「某个包路径是否属于该语言的标准库？」
+// Package stdlib provides multi-language standard-library import-path detection.
+// It answers the core question: "Does this package path belong to the language's standard library?"
 //
-// 检测策略因语言而异：
-//   - Go：启发式 — 第一个路径段不含点号即为标准库
-//   - Python / Rust / JavaScript：语言专属处理函数 + 查表
-//   - 其他语言：静态前缀表匹配
+// Detection strategy varies by language:
+//   - Go: heuristic — the first path segment without a dot indicates stdlib
+//   - Python / Rust / JavaScript: language-specific handler functions + table lookup
+//   - Other languages: static prefix-table matching
 //
-// 所有函数均为纯函数（无副作用），并发安全。
+// All functions are pure (no side effects) and concurrency-safe.
 package stdlib
 
 import (
@@ -15,14 +15,14 @@ import (
 	"github.com/winezer0/parser/basetypes"
 )
 
-// IsStdLib 判断 pkgPath 是否属于 lang 的标准库。
-// 参数 lang 为语言名，pkgPath 为导入路径。
+// IsStdLib reports whether pkgPath belongs to the standard library of lang.
+// Parameter lang is the language name; pkgPath is the import path.
 func IsStdLib(lang, pkgPath string) bool {
 	if pkgPath == "" {
 		return false
 	}
 
-	// 有专属处理函数的语言直接返回，不再穿透。
+	// Languages with a dedicated handler function return immediately without falling through.
 	switch lang {
 	case basetypes.LanguageGo:
 		return isGoStdlib(pkgPath)
@@ -34,11 +34,11 @@ func IsStdLib(lang, pkgPath string) bool {
 		return isRustStdlib(pkgPath)
 	}
 
-	// 其余语言走前缀表匹配。
+	// Remaining languages use prefix-table matching.
 	return isStdLibByPrefix(lang, pkgPath)
 }
 
-// isStdLibByPrefix 检查 pkgPath 是否匹配 stdlibTable 中某项前缀。
+// isStdLibByPrefix checks whether pkgPath matches any prefix in stdlibTable for the given language.
 func isStdLibByPrefix(lang, pkgPath string) bool {
 	for _, entry := range stdlibTable {
 		if entry.Language != lang {
@@ -65,7 +65,7 @@ func isStdLibByPrefix(lang, pkgPath string) bool {
 	return false
 }
 
-// isInStdlibTable 检查 name 是否精确等于 lang 的某个前缀。
+// isInStdlibTable checks whether name exactly equals any prefix registered for the given language.
 func isInStdlibTable(lang, name string) bool {
 	for _, entry := range stdlibTable {
 		if entry.Language != lang {
@@ -80,7 +80,7 @@ func isInStdlibTable(lang, name string) bool {
 	return false
 }
 
-// hasSepSuffix 判断 s 是否以命名空间分隔符结尾。
+// hasSepSuffix reports whether s ends with a namespace separator character.
 func hasSepSuffix(s string) bool {
 	for _, sep := range stdlibSeparators {
 		if strings.HasSuffix(s, sep) {
@@ -90,8 +90,8 @@ func hasSepSuffix(s string) bool {
 	return false
 }
 
-// hasDottedPrefix 判断 importPath 是否等于某个根或以「根.」开头。
-// 供需要点号命名空间匹配的外部调用方使用。
+// hasDottedPrefix reports whether importPath equals a given root or starts with "root.".
+// Provided for external callers that require dotted namespace matching.
 func hasDottedPrefix(importPath string, roots ...string) bool {
 	for _, r := range roots {
 		if importPath == r || strings.HasPrefix(importPath, r+".") {
@@ -101,7 +101,7 @@ func hasDottedPrefix(importPath string, roots ...string) bool {
 	return false
 }
 
-// pyTopLevelModule 返回 Python 导入路径的顶层模块名。
+// pyTopLevelModule returns the top-level module name from a Python import path.
 func pyTopLevelModule(importPath string) string {
 	if i := strings.IndexByte(importPath, '.'); i >= 0 {
 		return importPath[:i]
@@ -109,7 +109,7 @@ func pyTopLevelModule(importPath string) string {
 	return importPath
 }
 
-// rustRootModule 返回 Rust 路径的根模块名。
+// rustRootModule returns the root module name from a Rust path.
 func rustRootModule(path string) string {
 	if i := strings.IndexAny(path, ":/"); i >= 0 {
 		return path[:i]
@@ -117,8 +117,9 @@ func rustRootModule(path string) string {
 	return path
 }
 
-// isNodeCoreModule 判断 spec 是否为 Node.js 内置核心模块。
-// 同时检查 JavaScript 和 TypeScript 表，因为 TypeScript 是 JS 的超集且也解析到 @types/node。
+// isNodeCoreModule reports whether spec is a Node.js built-in core module.
+// Checks both the JavaScript and TypeScript tables because TypeScript is a superset of JS
+// and also resolves to @types/node.
 func isNodeCoreModule(spec string) bool {
 	s := strings.TrimPrefix(spec, "node:")
 	if i := strings.IndexByte(s, '/'); i >= 0 {
@@ -130,7 +131,7 @@ func isNodeCoreModule(spec string) bool {
 	return isInStdlibTable(basetypes.LanguageTypeScript, s)
 }
 
-// isGoStdlib 判断 path 是否为 Go 标准库包。
+// isGoStdlib reports whether path is a Go standard-library package.
 func isGoStdlib(path string) bool {
 	if path == "" {
 		return false
@@ -138,13 +139,13 @@ func isGoStdlib(path string) bool {
 	return isStdLibByPrefix(basetypes.LanguageGo, path)
 }
 
-// isRustStdlib 判断 pkgPath 是否为 Rust 标准库 crate。
+// isRustStdlib reports whether pkgPath is a Rust standard-library crate.
 func isRustStdlib(pkgPath string) bool {
 	pkgPath = rustRootModule(pkgPath)
 	return isInStdlibTable(basetypes.LanguageRust, pkgPath)
 }
 
-// isPythonStdlib 判断 pkgPath 是否为 Python 标准库模块。
+// isPythonStdlib reports whether pkgPath is a Python standard-library module.
 func isPythonStdlib(pkgPath string) bool {
 	return isInStdlibTable(basetypes.LanguagePython, pyTopLevelModule(pkgPath))
 }

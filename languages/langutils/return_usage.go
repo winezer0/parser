@@ -7,7 +7,7 @@ import (
 	sitter "github.com/winezer0/parser/tsitter"
 )
 
-// returnUsageSpec 驱动每种语言的 classifyReturnUsage
+// returnUsageSpec drives classifyReturnUsage for each language.
 type returnUsageSpec struct {
 	goroutine             map[string]bool
 	deferred              map[string]bool
@@ -28,7 +28,7 @@ type returnUsageSpec struct {
 
 const returnUsageMaxHops = 32
 
-// ClassifyReturnUsage 从调用节点向上遍历并返回返回值使用标签
+// ClassifyReturnUsage walks upward from a call node and returns the return-value usage label.
 func ClassifyReturnUsage(call *sitter.Node, src []byte, spec *returnUsageSpec) string {
 	if call == nil || spec == nil {
 		return ""
@@ -181,7 +181,7 @@ func isLastNamedChild(parent, child *sitter.Node) bool {
 	return last != nil && sameSpan(last, child)
 }
 
-// StampReturnUsage 在调用边的 Meta 上记录返回值使用标签
+// StampReturnUsage records the return-value usage label on the call edge Meta.
 func StampReturnUsage(e *basetypes.Edge, usage string) {
 	if e == nil || usage == "" {
 		return
@@ -200,7 +200,7 @@ func kindSet(kinds ...string) map[string]bool {
 	return m
 }
 
-// --- 每种语言的表 --------------------------------------------
+// --- Per-language tables --------------------------------------------
 
 var GoReturnUsageSpec = &returnUsageSpec{
 	goroutine: kindSet("go_statement"),

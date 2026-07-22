@@ -2,8 +2,8 @@ package langutils
 
 import "testing"
 
-// TestFindEnclosingFuncNested 测试嵌套函数场景（HIST-001 回归测试）。
-// 确保 FindEnclosingFunc 返回最内层（范围最小）的函数。
+// TestFindEnclosingFuncNested tests nested function scenarios (HIST-001 regression testing).
+// Make sure FindEnclosingFunc returns the innermost (smallest scope) function.
 func TestFindEnclosingFuncNested(t *testing.T) {
 	ranges := []FuncRange{
 		{ID: "outer", StartLine: 1, EndLine: 20},
@@ -32,7 +32,7 @@ func TestFindEnclosingFuncNested(t *testing.T) {
 	}
 }
 
-// TestFindEnclosingFuncEqualSpan 测试相同范围时返回先出现的。
+// TestFindEnclosingFuncEqualSpan Returns the first occurrence when testing the same range.
 func TestFindEnclosingFuncEqualSpan(t *testing.T) {
 	ranges := []FuncRange{
 		{ID: "first", StartLine: 1, EndLine: 10},
@@ -44,7 +44,7 @@ func TestFindEnclosingFuncEqualSpan(t *testing.T) {
 	}
 }
 
-// TestFindEnclosingFuncEmpty 测试空范围。
+// TestFindEnclosingFuncEmpty tests for empty scope.
 func TestFindEnclosingFuncEmpty(t *testing.T) {
 	if got := FindEnclosingFunc(nil, 5); got != "" {
 		t.Errorf("expected empty string for nil ranges, got %q", got)

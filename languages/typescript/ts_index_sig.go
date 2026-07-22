@@ -6,9 +6,9 @@ import (
 	sitter "github.com/winezer0/parser/tsitter"
 )
 
-// emitClassIndexSignature 发射类索引签名字段节点
-// 索引签名 [key: string]: any 允许动态属性访问，是潜在的类型安全逃逸点
-// 审计价值：标记反序列化漏洞入口、原型污染风险
+// emitClassIndexSignature emits a class index signature field node
+// index signature [key: string]: any allows dynamic property access, a potential type-safety escape point
+// audit value: marks deserialization vulnerability entry points, prototype pollution risks
 func (h *TSHandler) emitClassIndexSignature(m prequery.QueryResult, em *basetypes.NodeEmitter, src []byte) {
 	name := m.Captures["idx.name"].Text
 	def := m.Captures["idx.def"]
@@ -37,7 +37,7 @@ func (h *TSHandler) emitClassIndexSignature(m prequery.QueryResult, em *basetype
 	em.Result.AddEdge(em.PrepareEdge(basetypes.MakeEdge(id, toNode, basetypes.EdgeMemberOf, em.FilePath, def.StartLine+1)))
 }
 
-// extractTSTypeAnnotation 从节点的 type_annotation 子节点提取类型文本
+// extractTSTypeAnnotation extracts type text from a node type_annotation child
 func extractTSTypeAnnotation(node *sitter.Node, src []byte) string {
 	if node == nil {
 		return ""

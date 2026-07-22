@@ -7,10 +7,10 @@ import (
 	sitter "github.com/winezer0/parser/tsitter"
 )
 
-// typeEnv 类型环境
+// typeEnv is the type environment.
 type typeEnv = map[string]string
 
-// normalizePyTypeName 规范化 Python 类型名称，过滤内置类型
+// normalizePyTypeName normalizes a Python type name and filters built-in types.
 func normalizePyTypeName(raw string) string {
 	s := strings.TrimSpace(raw)
 	if s == "" {
@@ -24,14 +24,14 @@ func normalizePyTypeName(raw string) string {
 		s = s[i+1:]
 	}
 	s = strings.TrimSpace(s)
-	// 过滤 Python 内置类型
+	// Filter Python built-in types.
 	if isPythonBuiltin(s) {
 		return ""
 	}
 	return s
 }
 
-// isPythonBuiltin 判断名称是否为 Python 内置类型或函数
+// isPythonBuiltin reports whether a name is a Python built-in type or function.
 func isPythonBuiltin(name string) bool {
 	builtins := map[string]bool{
 		"": true, "None": true, "Any": true, "Never": true,
@@ -59,13 +59,13 @@ func isPythonBuiltin(name string) bool {
 	return builtins[name]
 }
 
-// detectPythonORMModel 检测 ORM 模型类并生成 EdgeModelsTable 边
+// detectPythonORMModel detects an ORM model class and emits an EdgeModelsTable edge.
 func (h *PyHandler) detectPythonORMModel(
 	classNode *sitter.Node, src []byte, filePath, classID string,
 	result *basetypes.ExtractionResult, pc *basetypes.ParserContext,
 ) {
 	className := pyClassName(classNode, src)
-	// 抽象基类过滤：Base/DeclarativeBase/Model 不生成表节点
+	// Filter abstract base classes: Base, DeclarativeBase, and Model do not emit table nodes.
 	if pyClassLooksLikeAbstractBase(className) {
 		return
 	}
@@ -82,7 +82,7 @@ func (h *PyHandler) detectPythonORMModel(
 		return
 	}
 	tableID := basetypes.ToNodeIDWithContext(basetypes.ToNode{NodeKind: basetypes.KindTable, Name: tableName, PkgName: "orm", IsResolved: true}, pc)
-	// 表节点去重
+	// Deduplicate table nodes.
 	if pyTableNodeAlreadyEmitted(result, tableID) {
 		return
 	}
@@ -112,7 +112,7 @@ func (h *PyHandler) detectPythonORMModel(
 	result.AddEdge(edge)
 }
 
-// pyClassBaseNames 提取类的父类名称列表
+// pyClassBaseNames extracts the list of base class names.
 func pyClassBaseNames(classNode *sitter.Node, src []byte) []string {
 	superclasses := classNode.ChildByFieldName("superclasses")
 	if superclasses == nil {
@@ -128,11 +128,11 @@ func pyClassBaseNames(classNode *sitter.Node, src []byte) []string {
 		if name == "" {
 			continue
 		}
-		// 去除泛型参数
+		// Remove generic parameters.
 		if idx := strings.IndexByte(name, '['); idx > 0 {
 			name = name[:idx]
 		}
-		// 去除调用参数
+		// Remove call arguments.
 		if idx := strings.IndexByte(name, '('); idx > 0 {
 			name = name[:idx]
 		}
@@ -141,7 +141,7 @@ func pyClassBaseNames(classNode *sitter.Node, src []byte) []string {
 	return bases
 }
 
-// pyClassLooksLikeORM 判断父类列表是否包含 ORM 基类
+// pyClassLooksLikeORM reports whether the base class list contains an ORM base class.
 func pyClassLooksLikeORM(bases []string) bool {
 	ormBases := map[string]bool{
 		"Base": true, "DeclarativeBase": true, "Model": true,
@@ -155,7 +155,7 @@ func pyClassLooksLikeORM(bases []string) bool {
 	return false
 }
 
-// pyORMFlavor 判断 ORM 框架类型
+// pyORMFlavor determines the ORM framework flavor.
 func pyORMFlavor(bases []string) string {
 	for _, b := range bases {
 		if b == "models.Model" || b == "Model" {
@@ -165,7 +165,7 @@ func pyORMFlavor(bases []string) string {
 	return "sqlalchemy"
 }
 
-// pyClassExplicitTableName 从类体中提取显式表名
+// pyClassExplicitTableName extracts an explicit table name from the class body.
 func pyClassExplicitTableName(classNode *sitter.Node, src []byte) (tableName, derivation string) {
 	body := classNode.ChildByFieldName("body")
 	if body == nil {
@@ -176,11 +176,11 @@ func pyClassExplicitTableName(classNode *sitter.Node, src []byte) (tableName, de
 		if stmt == nil {
 			continue
 		}
-		// 检查 __tablename__ = "..."
+		// Check __tablename__ = "...".
 		if name, val := pyCheckAssignment(stmt, "__tablename__", src); name != "" {
 			return val, "__tablename__"
 		}
-		// 检查 class Meta: db_table = "..."
+		// Check class Meta: db_table = "...".
 		if stmt.Type() == "class_definition" {
 			metaName := stmt.ChildByFieldName("name")
 			if metaName != nil && metaName.Content(src) == "Meta" {
@@ -202,7 +202,7 @@ func pyClassExplicitTableName(classNode *sitter.Node, src []byte) (tableName, de
 	return "", ""
 }
 
-// pyCheckAssignment 检查语句是否为指定名称的赋值
+// pyCheckAssignment checks whether a statement assigns to the specified name.
 func pyCheckAssignment(stmt *sitter.Node, want string, src []byte) (name, value string) {
 	if stmt == nil {
 		return "", ""
@@ -232,7 +232,7 @@ func pyCheckAssignment(stmt *sitter.Node, want string, src []byte) (name, value 
 	return leftName, val
 }
 
-// extractStringLiteral 从节点中提取字符串字面量值
+// extractStringLiteral extracts a string literal value from a node.
 func extractStringLiteral(node *sitter.Node, src []byte) string {
 	if node == nil {
 		return ""
@@ -241,7 +241,7 @@ func extractStringLiteral(node *sitter.Node, src []byte) string {
 	if t == "string" || t == "concatenated_string" || t == "parenthesized_string" {
 		text := node.Content(src)
 		text = strings.TrimSpace(text)
-		// 去除引号
+		// Remove surrounding quotes.
 		for _, q := range []string{`"""`, `'''`, `"`, `'`} {
 			if strings.HasPrefix(text, q) && strings.HasSuffix(text, q) && len(text) > len(q)*2 {
 				return text[len(q) : len(text)-len(q)]
@@ -251,7 +251,7 @@ func extractStringLiteral(node *sitter.Node, src []byte) string {
 	return ""
 }
 
-// pyDefaultTableName 根据类名生成默认表名（snake_case + 复数）
+// pyDefaultTableName generates a default table name from a class name using snake_case plus pluralization.
 func pyDefaultTableName(className string) string {
 	if className == "" {
 		return ""
@@ -268,7 +268,7 @@ func pyDefaultTableName(className string) string {
 		}
 	}
 	name := b.String()
-	// 简单复数化
+	// Simple pluralization.
 	if strings.HasSuffix(name, "y") && len(name) > 1 {
 		prev := name[len(name)-2]
 		if prev != 'a' && prev != 'e' && prev != 'i' && prev != 'o' && prev != 'u' {
@@ -282,7 +282,7 @@ func pyDefaultTableName(className string) string {
 	return name + "s"
 }
 
-// pyClassLooksLikeAbstractBase 判断类名是否为 ORM 抽象基类
+// pyClassLooksLikeAbstractBase reports whether the class name is an ORM abstract base class.
 func pyClassLooksLikeAbstractBase(name string) bool {
 	bases := map[string]bool{
 		"Base": true, "DeclarativeBase": true, "Model": true,
@@ -291,7 +291,7 @@ func pyClassLooksLikeAbstractBase(name string) bool {
 	return bases[name]
 }
 
-// pyTableNodeAlreadyEmitted 检查表节点是否已存在
+// pyTableNodeAlreadyEmitted checks whether the table node already exists.
 func pyTableNodeAlreadyEmitted(result *basetypes.ExtractionResult, tableID string) bool {
 	for _, n := range result.Nodes {
 		if n.ID == tableID {

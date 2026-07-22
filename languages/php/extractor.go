@@ -9,12 +9,12 @@ import (
 	sitter "github.com/winezer0/parser/tsitter"
 )
 
-// NewPHPExtractor 创建新的 PHP 提取器
+// NewPHPExtractor creates a new PHP extractor.
 func NewPHPExtractor() *pipeline.ExtractPipeline {
 	return pipeline.NewExtractPipeline(NewPhpHandler())
 }
 
-// phpCountArguments 统计调用参数的 named child 数量
+// phpCountArguments counts the named children in call arguments.
 func phpCountArguments(argsNode *sitter.Node) *int {
 	if argsNode == nil {
 		return nil
@@ -23,7 +23,7 @@ func phpCountArguments(argsNode *sitter.Node) *int {
 	return &n
 }
 
-// phpCaptureFunctionCall 捕获函数调用表达式 greet($name)
+// phpCaptureFunctionCall captures a function call expression such as greet($name).
 func phpCaptureFunctionCall(node *sitter.Node, src []byte) phpDeferredCall {
 	name := ""
 	if fnNode := node.ChildByFieldName("function"); fnNode != nil {
@@ -38,7 +38,7 @@ func phpCaptureFunctionCall(node *sitter.Node, src []byte) phpDeferredCall {
 	}
 }
 
-// phpCaptureMemberCall 捕获成员方法调用表达式 $obj->method(...)
+// phpCaptureMemberCall captures a member method call expression such as $obj->method(...).
 func phpCaptureMemberCall(node *sitter.Node, src []byte) phpDeferredCall {
 	receiver := ""
 	if objNode := node.ChildByFieldName("object"); objNode != nil {
@@ -59,7 +59,7 @@ func phpCaptureMemberCall(node *sitter.Node, src []byte) phpDeferredCall {
 	}
 }
 
-// phpCaptureScopedCall 捕获静态调用表达式 ClassName::method(...)
+// phpCaptureScopedCall captures a static call expression such as ClassName::method(...).
 func phpCaptureScopedCall(node *sitter.Node, src []byte) phpDeferredCall {
 	className := ""
 	if scopeNode := node.ChildByFieldName("scope"); scopeNode != nil {
@@ -81,7 +81,7 @@ func phpCaptureScopedCall(node *sitter.Node, src []byte) phpDeferredCall {
 	}
 }
 
-// phpCaptureNewExpression 捕获 new 构造表达式 new ClassName(...)
+// phpCaptureNewExpression captures a constructor expression such as new ClassName(...).
 func phpCaptureNewExpression(node *sitter.Node, src []byte) phpDeferredCall {
 	className := ""
 	var argCount *int
@@ -105,7 +105,7 @@ func phpCaptureNewExpression(node *sitter.Node, src []byte) phpDeferredCall {
 	}
 }
 
-// emitPhpCallEdges 发射 PHP 调用边
+// emitPhpCallEdges emits PHP call edges.
 func (h *PhpHandler) emitPhpCallEdges(em *basetypes.NodeEmitter, calls []phpDeferredCall, tenv map[string]string, src []byte) {
 	funcRanges := langutils.BuildFuncRanges(em.Result)
 	for _, c := range calls {

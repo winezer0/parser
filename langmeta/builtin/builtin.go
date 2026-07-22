@@ -1,8 +1,9 @@
-// Package builtin 提供语言内置符号检测与 ToNode 生成能力。
-// 所有节点 ID 均通过 ToNode{...} 直接构造在运行时统一生成，无硬编码字符串。
+// Package builtin provides language built-in symbol detection and ToNode generation.
+// All node IDs are generated uniformly at runtime via direct ToNode{...} construction — no
+// hardcoded strings.
 //
-// 该包维护每种语言的全局内置符号注册表，由每个 data_<lang>.go 文件的 init() 自动填充。
-// 所有公开 API 均并发安全。
+// This package maintains a global built-in symbol registry per language, auto-populated by each
+// data_<lang>.go file's init(). All public APIs are concurrency-safe.
 package builtin
 
 import (
@@ -11,30 +12,30 @@ import (
 	"github.com/winezer0/parser/basetypes"
 )
 
-// BuiltinKind 内置符号分类。
+// BuiltinKind classifies a built-in symbol.
 type BuiltinKind string
 
 const (
-	BuiltinFunc   BuiltinKind = "func"   // 内置函数（如 append, len）
-	BuiltinType   BuiltinKind = "type"   // 内置类型（如 bool, int）
-	BuiltinConst  BuiltinKind = "const"  // 内置常量（如 nil, true）
-	BuiltinMethod BuiltinKind = "method" // 内置方法（如 slice.append）
+	BuiltinFunc   BuiltinKind = "func"   // built-in function (e.g. append, len)
+	BuiltinType   BuiltinKind = "type"   // built-in type (e.g. bool, int)
+	BuiltinConst  BuiltinKind = "const"  // built-in constant (e.g. nil, true)
+	BuiltinMethod BuiltinKind = "method" // built-in method (e.g. slice.append)
 )
 
-// langBuiltins 单语言完整内置符号表。
+// langBuiltins is the complete built-in symbol table for a single language.
 type langBuiltins struct {
 	Language string
 	Entries  map[string]BuiltinKind // name → kind
 }
 
-// registry 全局注册表，按语言名索引。
+// registry is the global registry indexed by language name.
 var (
 	registry   = map[string]*langBuiltins{}
 	registryMu sync.RWMutex
 )
 
-// Register 注册某语言的内置符号表（由 init() 调用）。
-// 参数 entries 为符号名到种类的映射，注册后不可变。
+// Register registers a language's built-in symbol table (called from init()).
+// Parameter entries maps symbol names to kinds; the table is immutable after registration.
 func Register(lang string, entries map[string]BuiltinKind) {
 	registryMu.Lock()
 	defer registryMu.Unlock()
@@ -44,8 +45,8 @@ func Register(lang string, entries map[string]BuiltinKind) {
 	}
 }
 
-// Lookup 查找内置符号，返回其种类及是否找到。
-// 参数 lang 为语言名，name 为符号名。
+// Lookup finds a built-in symbol and returns its kind and whether it was found.
+// Parameter lang is the language name; name is the symbol name.
 func Lookup(lang, name string) (BuiltinKind, bool) {
 	registryMu.RLock()
 	defer registryMu.RUnlock()
@@ -56,15 +57,15 @@ func Lookup(lang, name string) (BuiltinKind, bool) {
 	return "", false
 }
 
-// IsBuiltin 判断某符号是否为指定语言的内置符号。
-// 参数 lang 为语言名，name 为符号名。
+// IsBuiltin reports whether a symbol is a built-in of the given language.
+// Parameter lang is the language name; name is the symbol name.
 func IsBuiltin(lang, name string) bool {
 	_, ok := Lookup(lang, name)
 	return ok
 }
 
-// GetLanguageBuiltins 返回某语言全部内置符号表的副本。
-// 参数 lang 为语言名，返回 nil 表示该语言未注册。
+// GetLanguageBuiltins returns a copy of the full built-in symbol table for a language.
+// Parameter lang is the language name; returns nil if the language is not registered.
 func GetLanguageBuiltins(lang string) map[string]BuiltinKind {
 	registryMu.RLock()
 	defer registryMu.RUnlock()
@@ -78,7 +79,7 @@ func GetLanguageBuiltins(lang string) map[string]BuiltinKind {
 	return nil
 }
 
-// GetRegisteredLanguages 返回已注册的语言列表。
+// GetRegisteredLanguages returns the list of registered languages.
 func GetRegisteredLanguages() []string {
 	registryMu.RLock()
 	defer registryMu.RUnlock()
@@ -89,21 +90,21 @@ func GetRegisteredLanguages() []string {
 	return langs
 }
 
-// MakeToNode 为内置符号生成对应的 ToNode。
-// 委托 basetypes.ToNode{...} 直接构造实现统一 ID 生成。
-// 参数 lang 为语言名，name 为符号名。
+// MakeToNode generates the corresponding ToNode for a built-in symbol.
+// Delegates to basetypes.ToNode{...} for unified ID generation.
+// Parameter lang is the language name; name is the symbol name.
 func MakeToNode(lang, name string) basetypes.ToNode {
 	return basetypes.ToNode{NodeKind: basetypes.KindBuiltin, Language: lang, Name: name, IsResolved: true}
 }
 
-// MakeToNodeID 生成内置符号的规范化节点 ID 字符串。
-// 使用 basetypes.ToNode{...} 直接构造后调用 ToNodeID()。
-// 参数 lang 为语言名，name 为符号名。
+// MakeToNodeID generates the canonical node ID string for a built-in symbol.
+// Constructs via basetypes.ToNode{...} and calls ToNodeID().
+// Parameter lang is the language name; name is the symbol name.
 func MakeToNodeID(lang, name string) string {
 	return MakeToNode(lang, name).ToNodeID()
 }
 
-// MakeToNodeIDWithContext 生成带 ParserContext 的内置符号节点 ID。
+// MakeToNodeIDWithContext generates a built-in symbol node ID with ParserContext.
 func MakeToNodeIDWithContext(lang, name string, pc *basetypes.ParserContext) string {
 	return basetypes.ToNodeIDWithContext(
 		basetypes.ToNode{NodeKind: basetypes.KindBuiltin, Language: lang, Name: name, IsResolved: true},
@@ -111,9 +112,9 @@ func MakeToNodeIDWithContext(lang, name string, pc *basetypes.ParserContext) str
 	)
 }
 
-// LookupAndMakeToNode 查找内置符号并生成其 ToNode。
-// 参数 lang 为语言名，name 为符号名。
-// 返回 ToNode 及是否找到；未找到时返回零值 ToNode 和 false。
+// LookupAndMakeToNode finds a built-in symbol and generates its ToNode.
+// Parameter lang is the language name; name is the symbol name.
+// Returns the ToNode and whether it was found; when not found returns a zero-value ToNode and false.
 func LookupAndMakeToNode(lang, name string) (basetypes.ToNode, bool) {
 	if _, ok := Lookup(lang, name); ok {
 		return MakeToNode(lang, name), true

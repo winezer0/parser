@@ -1,11 +1,11 @@
 package basetypes
 
-// 可见性常量，作为 Node.Meta[MetaVisibility] 的规范值。
-// 所有语言提取器统一引用此处常量，避免魔法字符串。
+// Visibility constants used as canonical values for Node.Meta[MetaVisibility].
+// All language extractors should reference these constants to avoid magic strings.
 const (
-	VisibilityPublic    = "public"    // 公开可见
-	VisibilityPrivate   = "private"   // 私有可见
-	VisibilityProtected = "protected" // 受保护可见
-	VisibilityInternal  = "internal"  // 包/模块内部可见
-	VisibilityPackage   = "package"   // 包级可见（Go 风格）
+	VisibilityPublic    = "public"    // Publicly visible
+	VisibilityPrivate   = "private"   // Privately visible
+	VisibilityProtected = "protected" // Protected visibility
+	VisibilityInternal  = "internal"  // Visible within the package or module
+	VisibilityPackage   = "package"   // Package-level visibility (Go style)
 )

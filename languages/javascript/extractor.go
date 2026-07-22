@@ -4,7 +4,7 @@ import (
 	"github.com/winezer0/parser/pipeline"
 )
 
-// NewJavaScriptExtractor 创建新的 JavaScript 提取器
+// NewJavaScriptExtractor creates a new JavaScript extractor
 func NewJavaScriptExtractor() *pipeline.ExtractPipeline {
 	return pipeline.NewExtractPipeline(NewJSHandler())
 }

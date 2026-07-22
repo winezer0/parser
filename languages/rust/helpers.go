@@ -1,4 +1,4 @@
-package rust
+﻿package rust
 
 import (
 	"strings"
@@ -190,7 +190,7 @@ func (h *RustHandler) buildRustMethodIndex(result *basetypes.ExtractionResult) r
 		}
 		key := receiver + "::" + node.Name
 		if existing, ok := index[key]; ok && existing != node.ID {
-			// Ambiguous: two methods with same receiver and name → clear.
+			// Ambiguous: two methods with same receiver and name -> clear.
 			index[key] = ""
 			continue
 		}
@@ -241,11 +241,11 @@ func rustMethodArgCount(result *basetypes.ExtractionResult, id string) *int {
 	return nil
 }
 
-// findTypeNodeInAST 从语法树根沿路径查找 struct/trait/enum 定义节点。
-// 路径格式：简名 "User" 或路径限定 "crate::model::User"。
-// 返回节点指针、起始行（0基）、起始列（0基）、节点种类（KindType/KindInterface）。
-// 仅在路径限定名时按 mod 逐级下钻，其他情况在根层级查找，
-// 避免短名回退误报（同文件不同作用域同名类型）。
+// findTypeNodeInAST Finds struct/trait/enum definition nodes from the syntax tree root by path.
+// Path format: simple name "User" or qualified path "crate::model::User".
+// Returns node pointer, start line (0-based), start column (0-based), node kind (KindType/KindInterface).
+// Only drills down by mod for qualified paths; otherwise searches at root level,
+// avoiding false positives from short name fallback (same name in different scopes within the same file).
 func findTypeNodeInAST(root *sitter.Node, path string, src []byte) (*sitter.Node, int, int, basetypes.NodeKind) {
 	if root == nil || path == "" {
 		return nil, 0, 0, ""
@@ -255,12 +255,12 @@ func findTypeNodeInAST(root *sitter.Node, path string, src []byte) (*sitter.Node
 	if len(segments) > 1 && segments[0] == "crate" {
 		start = 1
 	}
-	// 只有简名（无 ::）或跳过 crate 后只剩一段 → 直接在根层级查找
+	// Only simple name (no ::) or only one segment after skipping crate -> search directly at root level
 	if len(segments)-start <= 1 {
 		name := segments[len(segments)-1]
 		return findTypeDefInNode(root, name, src)
 	}
-	// 路径限定：逐级下钻 mod
+	// Qualified path: drill down by mod level
 	current := root
 	for i := start; i < len(segments)-1; i++ {
 		current = findModBody(current, segments[i], src)
@@ -272,7 +272,7 @@ func findTypeNodeInAST(root *sitter.Node, path string, src []byte) (*sitter.Node
 	return findTypeDefInNode(current, name, src)
 }
 
-// findModBody 在 parent 下查找指定名称的 mod_item，返回其 body 子节点。
+// findModBody Finds a mod_item with the specified name under parent, returns its body child node.
 func findModBody(parent *sitter.Node, name string, src []byte) *sitter.Node {
 	for i := 0; i < int(parent.NamedChildCount()); i++ {
 		child := parent.NamedChild(i)
@@ -287,8 +287,7 @@ func findModBody(parent *sitter.Node, name string, src []byte) *sitter.Node {
 	return nil
 }
 
-// findTypeDefInNode 在 parent 下查找指定名称的 struct/trait/enum 定义节点。
-// 返回节点指针、起始行（0基）、起始列（0基）、节点种类（KindType/KindInterface）。
+// findTypeDefInNode Finds a struct/trait/enum definition node with the specified name under parent.
 func findTypeDefInNode(parent *sitter.Node, name string, src []byte) (*sitter.Node, int, int, basetypes.NodeKind) {
 	for i := 0; i < int(parent.NamedChildCount()); i++ {
 		child := parent.NamedChild(i)
@@ -314,17 +313,16 @@ func findTypeDefInNode(parent *sitter.Node, name string, src []byte) (*sitter.No
 	return nil, 0, 0, ""
 }
 
-// findRustTypeOwnerID 联合查找类型节点：优先从已发射节点查找，回退 AST 查找或创建未解析目标。
-// 返回 ToNode，调用方根据 IsResolved 选择正确的发射方式。
+// findRustTypeOwnerID Joint lookup for type nodes: prefers emitted nodes, falls back to AST search or creates unresolved target.
 func findRustTypeOwnerID(em *basetypes.NodeEmitter, root *sitter.Node, typeName string, src []byte) basetypes.ToNode {
-	// 1. 优先从已发射节点查找（精确 ID，避免构造不匹配）
+	// 1. Prefer lookup from emitted nodes (exact ID, avoids construction mismatch)
 	if typeID := em.FindNodeID(basetypes.KindType, typeName); typeID != "" {
 		return basetypes.ToNode{ID: typeID, IsResolved: true}
 	}
 	if typeID := em.FindNodeID(basetypes.KindInterface, typeName); typeID != "" {
 		return basetypes.ToNode{ID: typeID, IsResolved: true}
 	}
-	// 2. 回退：AST 搜索获取精确位置
+	// 2. Fallback: AST search for exact position
 	if root != nil && typeName != "" {
 		if _, line, col, kind := findTypeNodeInAST(root, typeName, src); kind != "" {
 			shortName := typeName
@@ -350,6 +348,6 @@ func findRustTypeOwnerID(em *basetypes.NodeEmitter, root *sitter.Node, typeName 
 			}
 		}
 	}
-	// 3. 最终回退：创建未解析目标
+	// 3. Final fallback: create unresolved target
 	return basetypes.ToNode{NodeKind: basetypes.KindFunction, Name: typeName, IsResolved: false}
 }

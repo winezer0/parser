@@ -42,7 +42,7 @@ func (h *CppHandler) emitInclude(m prequery.QueryResult, em *basetypes.NodeEmitt
 	containsEdge := &basetypes.Edge{
 		From: em.FileID, To: importID, Kind: basetypes.EdgeContains, SourceFile: em.FilePath, Line: line,
 	}
-	em.Result.AddEdge(em.PrepareEdge(containsEdge)) //TODO containsEdge 似乎是重复的
+	em.Result.AddEdge(em.PrepareEdge(containsEdge)) //TODO containsEdge seems to be duplicated 
 	importsEdge := &basetypes.Edge{
 		From: em.FileID, To: importID, Kind: basetypes.EdgeImports, Source: importSource, SourceFile: em.FilePath, Line: line,
 	}

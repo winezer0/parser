@@ -1,12 +1,13 @@
 package basetypes
 
-// ApplyImportContext 将 parser 上下文应用到 import 路径与来源。
+// ApplyImportContext applies parser context to an import path and source.
 //
-// 入参说明：
-//   - importPath 是语言解析器提取出的 import 路径。
-//   - source 是语言启发式得到的 basetypes.Source*。
+// Parameter notes:
+//   - importPath is the import path extracted by the language parser.
+//   - source is the basetypes.Source* value inferred by language heuristics.
 //
-// 返回值说明：返回规范化后的 import 路径和最终 Source。显式上下文命中优先于语言启发式。
+// Return notes: it returns the normalized import path and final Source value.
+// Explicit parser context matches take priority over language heuristics.
 func (e *NodeEmitter) ApplyImportContext(importPath, source string) (string, string) {
 	source = NormalizeImportSource(source)
 	if e == nil || e.Context == nil {

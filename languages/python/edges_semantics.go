@@ -217,7 +217,7 @@ func isExternalPyImport(path string) bool {
 	return !pythonStdlib[base]
 }
 
-// importPaths 将 imports map 转换为路径切片
+// importPaths converts the imports map into a path slice.
 
 func importPaths(imports map[string]string) []string {
 	out := make([]string, 0, len(imports))

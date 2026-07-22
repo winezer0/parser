@@ -135,7 +135,7 @@ func TestExtractFunctionShapeReturnType(t *testing.T) {
 	if funcNode == nil {
 		t.Fatal("expected function node 'add' not found")
 	}
-	// JS 函数无静态返回类型注解，所以 return_type 不应存在
+	// JS functions do not have static return type annotations, so return_type should not exist
 	if _, ok := funcNode.Meta[basetypes.MetaReturnType]; ok {
 		t.Fatal("expected no return_type in JS function meta (no type annotation)")
 	}
@@ -169,7 +169,7 @@ func TestExtractFunctionShapeNoParams(t *testing.T) {
 	}
 }
 
-// TestJSXRenderEdges 测试 JSX 渲染边
+// TestJSXRenderEdges tests JSX render edges
 func TestJSXRenderEdges(t *testing.T) {
 	src := []byte(`function App() {
   return <div><Header /><Main /></div>;
@@ -199,7 +199,7 @@ func TestJSXRenderEdges(t *testing.T) {
 	}
 }
 
-// TestJSXRenderSelfClosing 测试自闭合 JSX 组件渲染
+// TestJSXRenderSelfClosing tests self-closing JSX component rendering
 func TestJSXRenderSelfClosing(t *testing.T) {
 	src := []byte(`function Page() {
   return <div><User name="alice" /></div>;
@@ -223,7 +223,7 @@ func TestJSXRenderSelfClosing(t *testing.T) {
 	}
 }
 
-// TestJSXNoNativeElements 测试原生 HTML 元素不生成渲染边
+// TestJSXNoNativeElements tests that native HTML elements do not generate rendering edges
 func TestJSXNoNativeElements(t *testing.T) {
 	src := []byte(`function App() {
   return <div><span>hello</span></div>;
@@ -240,7 +240,7 @@ func TestJSXNoNativeElements(t *testing.T) {
 	}
 }
 
-// TestJSXComponentMethod 测试类方法中的 JSX 渲染
+// TestJSXComponentMethod Tests JSX rendering in class methods
 func TestJSXComponentMethod(t *testing.T) {
 	src := []byte(`class App {
   render() {

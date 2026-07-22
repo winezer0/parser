@@ -200,7 +200,7 @@ func (w *jsFlowWalker) ensureParamNode(paramID, name string, line, col int) {
 	w.em.Result.AddEdge(w.em.PrepareEdge(edge))
 }
 
-// TODO 完善 ensureLocalNode 的列值传递
+// TODO Improve the column value passing of ensureLocalNode
 func (w *jsFlowWalker) ensureLocalNode(name string, line, col int) string {
 	id := jsLocalNodeID(name, line, w.filePath, w.em.Context)
 	if _, ok := w.emittedLocals[id]; ok {

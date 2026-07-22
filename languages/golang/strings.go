@@ -9,7 +9,7 @@ import (
 	sitter "github.com/winezer0/parser/tsitter"
 )
 
-// goStringContext 字符串上下文类型
+// goStringContext string context type
 type goStringContext string
 
 const (
@@ -18,20 +18,20 @@ const (
 	stringCtxRoute    goStringContext = "route"
 )
 
-// goMetricMethods 指标方法名集合
+// goMetricMethods indicator method name collection
 var goMetricMethods = map[string]bool{
 	"Increment": true, "Decrement": true, "Count": true,
 	"Gauge": true, "Histogram": true, "Distribution": true,
 	"Timing": true, "TimeInMilliseconds": true, "Event": true, "ServiceCheck": true,
 }
 
-// goErrorMessageCalls 错误消息调用映射
+// goErrorMessageCalls error message call mapping
 var goErrorMessageCalls = map[[2]string]bool{
 	{"errors", "New"}: true, {"fmt", "Errorf"}: true,
 	{"xerrors", "New"}: true, {"xerrors", "Errorf"}: true,
 }
 
-// goRouteMethods 路由方法名集合
+// goRouteMethods routing method name collection
 var goRouteMethods = map[string]bool{
 	"Handle": true, "HandleFunc": true,
 	"Get": true, "Post": true, "Put": true, "Delete": true,
@@ -40,7 +40,7 @@ var goRouteMethods = map[string]bool{
 	"OPTIONS": true, "HEAD": true, "CONNECT": true, "TRACE": true,
 }
 
-// goStringEvent 延迟记录的字符串观察事件
+// goStringEvent Delayed logging of string observation events
 type goStringEvent struct {
 	context goStringContext
 	method  string
@@ -48,7 +48,7 @@ type goStringEvent struct {
 	line    int
 }
 
-// detectGoMetric 检测指标调用
+// detectGoMetric detection indicator call
 func detectGoMetric(callExpr *sitter.Node, method string, src []byte) (string, bool) {
 	if callExpr == nil {
 		return "", false
@@ -59,7 +59,7 @@ func detectGoMetric(callExpr *sitter.Node, method string, src []byte) (string, b
 	return firstStringLiteralArg(callExpr, src)
 }
 
-// detectGoErrorMessage 检测错误消息调用
+// detectGoErrorMessage detect error message call
 func detectGoErrorMessage(callExpr *sitter.Node, receiver, method string, src []byte) (string, bool) {
 	if callExpr == nil {
 		return "", false
@@ -70,7 +70,7 @@ func detectGoErrorMessage(callExpr *sitter.Node, receiver, method string, src []
 	return firstStringLiteralArg(callExpr, src)
 }
 
-// detectGoRoute 检测路由注册调用
+// detectGoRoute detects route registration calls
 func detectGoRoute(callExpr *sitter.Node, method string, src []byte) (string, bool) {
 	if callExpr == nil {
 		return "", false
@@ -88,7 +88,7 @@ func detectGoRoute(callExpr *sitter.Node, method string, src []byte) (string, bo
 	return value, true
 }
 
-// looksLikeRoute 检查字符串是否像路由路径
+// looksLikeRoute checks if a string looks like a route path
 func looksLikeRoute(s string) bool {
 	if s == "" {
 		return false
@@ -104,7 +104,7 @@ func looksLikeRoute(s string) bool {
 	return false
 }
 
-// firstStringLiteralArg 获取调用的第一个字符串字面量参数
+// firstStringLiteralArg gets the first string literal parameter of the call
 func firstStringLiteralArg(callExpr *sitter.Node, src []byte) (string, bool) {
 	args := callExpr.ChildByFieldName("arguments")
 	if args == nil {
@@ -127,7 +127,7 @@ func firstStringLiteralArg(callExpr *sitter.Node, src []byte) (string, bool) {
 	return "", false
 }
 
-// emitGoStringEvents 发射字符串观察节点和边
+// emitGoStringEvents emits strings to observe nodes and edges
 func (h *GoHandler) emitGoStringEvents(events []goStringEvent, callerLookup func(line int) string, em *basetypes.NodeEmitter) {
 	if len(events) == 0 {
 		return
@@ -157,7 +157,7 @@ func (h *GoHandler) emitGoStringEvents(events []goStringEvent, callerLookup func
 	}
 }
 
-// goStringNodeID 返回字符串节点的规范 ID
+// goStringNodeID returns the canonical ID of a string node
 func goStringNodeID(ctx goStringContext, value string, pc *basetypes.ParserContext) string {
 	if len(value) > 200 {
 		h := sha1.Sum([]byte(value))

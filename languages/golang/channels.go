@@ -5,8 +5,8 @@ import (
 	sitter "github.com/winezer0/parser/tsitter"
 )
 
-// emitGoChannelEdges 发射通道操作边
-// 支持 send_statement（ch <- v）和 unary_expression（<-ch）两种入口
+// emitGoChannelEdges emits channel operation edges
+// Supports send_statement (ch <- v) and unary_expression (<-ch) entry points
 func (h *GoHandler) emitGoChannelEdges(ownerID string, stmt *sitter.Node, src []byte, filePath string, em *basetypes.NodeEmitter) {
 	if stmt == nil {
 		return
@@ -19,7 +19,7 @@ func (h *GoHandler) emitGoChannelEdges(ownerID string, stmt *sitter.Node, src []
 	}
 }
 
-// emitGoChannelSend 发射通道发送边（ch <- value）
+// emitGoChannelSend emits a channel send edge (ch <- value)
 func (h *GoHandler) emitGoChannelSend(ownerID string, n *sitter.Node, src []byte, filePath string, em *basetypes.NodeEmitter) {
 	chanNode := n.ChildByFieldName("channel")
 	if chanNode == nil {
@@ -40,7 +40,7 @@ func (h *GoHandler) emitGoChannelSend(ownerID string, n *sitter.Node, src []byte
 	em.Result.AddEdge(em.PrepareEdge(edge))
 }
 
-// emitGoChannelRecv 发射通道接收边（<-ch）
+// emitGoChannelRecv emits a channel receive edge (<-ch)
 func (h *GoHandler) emitGoChannelRecv(ownerID string, n *sitter.Node, src []byte, filePath string, em *basetypes.NodeEmitter) {
 	op := n.ChildByFieldName("operator")
 	if op == nil || op.Content(src) != "<-" {

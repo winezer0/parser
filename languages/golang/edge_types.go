@@ -5,9 +5,9 @@ import (
 	sitter "github.com/winezer0/parser/tsitter"
 )
 
-// --- 延迟处理缓冲类型 ---
+// --- Deferred processing buffer types ---
 
-// goDeferredTypeRef 延迟处理的类型引用
+// goDeferredTypeRef is a deferred type reference
 type goDeferredTypeRef struct {
 	typeName string
 	pkg      string
@@ -15,7 +15,7 @@ type goDeferredTypeRef struct {
 	kind     basetypes.EdgeKind
 }
 
-// goDeferredValueSel 延迟处理的选择器值引用
+// goDeferredValueSel is a deferred selector value reference
 type goDeferredValueSel struct {
 	field    string
 	receiver string
@@ -23,13 +23,13 @@ type goDeferredValueSel struct {
 	kind     basetypes.EdgeKind
 }
 
-// goDeferredValueIdent 延迟处理的标识符值引用
+// goDeferredValueIdent is a deferred identifier value reference
 type goDeferredValueIdent struct {
 	name string
 	line int
 }
 
-// goDeferredCall 延迟处理的函数调用
+// goDeferredCall is a deferred function call
 type goDeferredCall struct {
 	callName    string
 	method      string
@@ -39,10 +39,10 @@ type goDeferredCall struct {
 	spawn       bool
 	returnUsage string
 	callNode    *sitter.Node
-	// gRPC 字段
+	// gRPC fields
 	grpcRegService string
 	grpcRegArgNode *sitter.Node
-	// Temporal 字段
+	// Temporal fields
 	tempKind           string
 	tempName           string
 	tempLocal          bool

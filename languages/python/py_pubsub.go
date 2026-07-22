@@ -22,7 +22,7 @@ type pyPubSubEvent struct {
 	line  int
 }
 
-// ProcessPubSub Python 消息队列事件检测
+// ProcessPubSub detects Python message queue events.
 func (h *PyHandler) ProcessPubSub(src []byte, em *basetypes.NodeEmitter, ctx *basetypes.HandlerCtx) {
 	funcRanges := langutils.BuildFuncRanges(em.Result)
 	var events []pyPubSubEvent

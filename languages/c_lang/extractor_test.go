@@ -6,7 +6,7 @@ import (
 	"github.com/winezer0/parser/basetypes"
 )
 
-// TestExtractFunction 测试函数提取
+// TestExtractFunction test function extraction
 func TestExtractFunction(t *testing.T) {
 	src := []byte(`int add(int left, int right) {
     return left + right;
@@ -36,7 +36,7 @@ func TestExtractFunction(t *testing.T) {
 	}
 }
 
-// TestExtractStruct 测试结构体提取
+// TestExtractStruct test structure extraction
 func TestExtractStruct(t *testing.T) {
 	src := []byte(`struct Point {
     double x;
@@ -61,7 +61,7 @@ func TestExtractStruct(t *testing.T) {
 	}
 }
 
-// TestExtractInclude 测试 include 提取
+// TestExtractInclude test include extraction
 func TestExtractInclude(t *testing.T) {
 	src := []byte(`#include <stdio.h>
 #include "header.h"
@@ -87,7 +87,7 @@ int main() {
 	}
 }
 
-// TestExtractMacro 测试宏提取
+// TestExtractMacro test macro extraction
 func TestExtractMacro(t *testing.T) {
 	src := []byte(`#define MAX_SIZE 1024
 #define SQUARE(x) ((x) * (x))
@@ -113,7 +113,7 @@ int main() {
 	}
 }
 
-// TestExtractPrototype 测试函数原型提取
+// TestExtractPrototype test function prototype extraction
 func TestExtractPrototype(t *testing.T) {
 	src := []byte(`int add(int a, int b);
 
@@ -140,8 +140,8 @@ int add(int a, int b) {
 	if funcNode.ArgCount == nil || *funcNode.ArgCount != 2 {
 		t.Fatalf("expected function/prototype arg count 2, got %#v", funcNode.ArgCount)
 	}
-	// 函数定义（第3行）应该覆盖原型（第1行），只产生一个节点
-	// 更精确地说，原型先出现并生成节点，函数定义被去重
+	// The function definition (line 3) should override the prototype (line 1) and only produce a node
+	// More precisely, the prototype comes first and generates nodes, and the function definition is deduplicated
 	if funcNode.StartLine != 1 {
 		t.Fatalf("expected start line 1 (prototype), got %d", funcNode.StartLine)
 	}
@@ -174,7 +174,7 @@ func TestExtractCallEdgeArgCount(t *testing.T) {
 	t.Fatal("expected unresolved call edge to ping")
 }
 
-// TestLanguage 测试语言名称
+// TestLanguage test language name
 func TestLanguage(t *testing.T) {
 	extractor := NewCExtractor()
 	if extractor.Language() != "c" {
@@ -182,7 +182,7 @@ func TestLanguage(t *testing.T) {
 	}
 }
 
-// TestExtensions 测试文件扩展名
+// TestExtensions test file extensions
 func TestExtensions(t *testing.T) {
 	extractor := NewCExtractor()
 	exts := extractor.Extensions()
@@ -228,7 +228,7 @@ func TestExtractFieldNodeAndMemberOfEdge(t *testing.T) {
 		t.Fatal("expected Point type node not found")
 	}
 
-	// 验证字段 node 的 ID 格式
+	// Verify the ID format of the field node
 	var xID, yID string
 	for _, node := range result.Nodes {
 		if node.Kind == basetypes.KindField {
@@ -282,7 +282,7 @@ void run() {
 		t.Fatal(err)
 	}
 
-	// 查找 run 函数的 ID
+	// Find the ID of the run function
 	var callerID string
 	for _, n := range result.Nodes {
 		if n.Kind == basetypes.KindFunction && n.Name == "run" {
@@ -294,7 +294,7 @@ void run() {
 		t.Fatal("expected function 'run' not found")
 	}
 
-	// 查找 Point.x 字段的 ID
+	// Find the ID of the Point.x field
 	var fieldID string
 	for _, n := range result.Nodes {
 		if n.Kind == basetypes.KindField && n.Name == "x" {

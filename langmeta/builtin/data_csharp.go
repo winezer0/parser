@@ -4,30 +4,30 @@ import "github.com/winezer0/parser/basetypes"
 
 func init() {
 	Register(basetypes.LanguageCSharp, map[string]BuiltinKind{
-		// 危险函数（安全分析重点）
+		// Dangerous functions (security-analysis focus).
 		"Process.Start":    BuiltinFunc,
 		"ProcessStartInfo": BuiltinFunc,
 
-		// 反射
+		// Reflection.
 		"Type.GetType":      BuiltinFunc,
 		"MethodInfo.Invoke": BuiltinFunc,
 
-		// 序列化
+		// Serialization.
 		"BinaryFormatter.Deserialize":   BuiltinFunc,
 		"JsonConvert.DeserializeObject": BuiltinFunc,
 
-		// 文件
+		// File operations.
 		"File.ReadAllBytes":      BuiltinFunc,
 		"File.WriteAllBytes":     BuiltinFunc,
 		"File.ReadAllText":       BuiltinFunc,
 		"File.WriteAllText":      BuiltinFunc,
 		"StreamReader.ReadToEnd": BuiltinFunc,
 
-		// 数据库
+		// Database.
 		"SqlCommand.ExecuteNonQuery": BuiltinFunc,
 		"SqlConnection.Open":         BuiltinFunc,
 
-		// 常用类型
+		// Commonly used types.
 		"String":        BuiltinType,
 		"Int32":         BuiltinType,
 		"Int64":         BuiltinType,
@@ -45,7 +45,7 @@ func init() {
 		"Guid":          BuiltinType,
 		"DateTime":      BuiltinType,
 
-		// 常量
+		// Constants.
 		"null":     BuiltinConst,
 		"true":     BuiltinConst,
 		"false":    BuiltinConst,

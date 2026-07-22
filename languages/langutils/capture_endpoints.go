@@ -8,8 +8,8 @@ type captureBinding struct {
 	startLine int
 }
 
-// ResolveFileCaptureEndpoints 将闭包捕获端点收敛到当前文件内最近的局部绑定节点。
-// 参数：em 为当前文件发射器；返回值为空，直接原地更新 captures 边。
+// ResolveFileCaptureEndpoints Resolve closure capture endpoints to the nearest local binding node within the current file.
+// Parameters: em is the current file emitter; the return value is empty, and the captures edge is directly updated in place.
 func ResolveFileCaptureEndpoints(em *basetypes.NodeEmitter) {
 	if em == nil || em.Result == nil {
 		return

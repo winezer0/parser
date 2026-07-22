@@ -5,7 +5,7 @@ import (
 	sitter "github.com/winezer0/parser/tsitter"
 )
 
-// goWorkflowPkgPath Temporal SDK workflow 包路径
+// goWorkflowPkgPath Temporal SDK workflow package path
 const goWorkflowPkgPath = "go.temporal.io/sdk/workflow"
 
 func goTemporalDispatchKind(receiver, method string) (kind string, local bool, ok bool) {
@@ -33,7 +33,7 @@ func goTemporalDispatchKind(receiver, method string) (kind string, local bool, o
 	return "", false, false
 }
 
-// goTemporalRegisterKind 判断方法是否为 Temporal 注册辅助函数，返回注册类型和是否复数
+// goTemporalRegisterKind determines whether the method is a Temporal registration auxiliary function and returns the registration type and whether it is plural.
 func goTemporalRegisterKind(method string) (kind string, plural bool, ok bool) {
 	switch method {
 	case "RegisterActivity", "RegisterActivityWithOptions":
@@ -46,8 +46,8 @@ func goTemporalRegisterKind(method string) (kind string, plural bool, ok bool) {
 	return "", false, false
 }
 
-// goTemporalHandlerKind 判断方法是否为 Temporal 工作流内 handler 声明辅助函数
-// 匹配 SetQueryHandler/GetSignalChannel/SetUpdateHandler 及其 WithOptions 变体
+// goTemporalHandlerKind determines whether the method is Temporal. The handler declares an auxiliary function in the workflow.
+// Matches SetQueryHandler/GetSignalChannel/SetUpdateHandler and their WithOptions variants
 func goTemporalHandlerKind(receiver, method string) (kind string, ok bool) {
 	if receiver != "workflow" {
 		return "", false
@@ -63,7 +63,7 @@ func goTemporalHandlerKind(receiver, method string) (kind string, ok bool) {
 	return "", false
 }
 
-// goTemporalHandlerName 提取 handler 声明的名称 — 第 2 个位置参数（ctx 之后的第一个字符串字面量）
+// goTemporalHandlerName extracts the name of the handler declaration - the 2nd positional parameter (the first string literal after ctx)
 func goTemporalHandlerName(callNode *sitter.Node, src []byte) string {
 	if callNode == nil || callNode.Type() != "call_expression" {
 		return ""
@@ -89,7 +89,7 @@ func goTemporalHandlerName(callNode *sitter.Node, src []byte) string {
 	return ""
 }
 
-// goTemporalDispatchArg 返回调度调用的第 2 个位置参数节点（workflow.ExecuteActivity(ctx, X, ...) → X）
+// goTemporalDispatchArg returns the second positional parameter node of the dispatch call (workflow.ExecuteActivity(ctx, X, ...) → X)
 func goTemporalDispatchArg(callNode *sitter.Node) *sitter.Node {
 	if callNode == nil || callNode.Type() != "call_expression" {
 		return nil
@@ -132,9 +132,9 @@ func goTemporalRegisterName(callNode *sitter.Node, src []byte) string {
 	return ""
 }
 
-// goTemporalNameFromExpr 从表达式节点提取尾部标识符名称
-// 处理 string literal、identifier、selector_expression（返回 field）、
-// unary_expression（递归取 operand）、call_expression（递归取 function）
+// goTemporalNameFromExpr extracts the tail identifier name from the expression node
+// Process string literal, identifier, selector_expression (return field),
+// unary_expression (recursively takes operand), call_expression (recursively takes function)
 func goTemporalNameFromExpr(node *sitter.Node, src []byte) string {
 	if node == nil {
 		return ""
@@ -164,8 +164,8 @@ func goTemporalNameFromExpr(node *sitter.Node, src []byte) string {
 	return ""
 }
 
-// applyGoTemporalRegisterMeta 在调用边上标记 Temporal 注册元数据
-// 从 c.tempKind（"register_activity" / "register_workflow"）派生 kind
+// applyGoTemporalRegisterMeta marks the Temporal registration metadata on the call side
+// Derive kind from c.tempKind("register_activity" / "register_workflow")
 func (h *GoHandler) applyGoTemporalRegisterMeta(edge *basetypes.Edge, c goDeferredCall) {
 	if edge == nil || c.tempKind == "" || c.tempName == "" {
 		return
@@ -220,10 +220,10 @@ func (h *GoHandler) markGoTemporalWrapper(em *basetypes.NodeEmitter, callerID, k
 	}
 }
 
-// goTemporalSignalQueryOutKind 判断是否为出站信号/查询调用
-// SignalExternalWorkflow 需要 receiver=="workflow"（工作流内跨工作流信号）
-// SignalWorkflow/QueryWorkflow 是 client 方法，按方法名匹配
-// namePos 对应第 4 个位置参数（ctx, wfID, runID, name）
+// goTemporalSignalQueryOutKind determines whether it is an outbound signal/query call
+// SignalExternalWorkflow requires receiver=="workflow" (cross-workflow signal within workflow)
+// SignalWorkflow/QueryWorkflow is a client method, matched by method name
+// namePos corresponds to the fourth positional parameter (ctx, wfID, runID, name)
 func goTemporalSignalQueryOutKind(receiver, method string) (kind string, namePos int, ok bool) {
 	switch method {
 	case "SignalExternalWorkflow":
@@ -238,7 +238,7 @@ func goTemporalSignalQueryOutKind(receiver, method string) (kind string, namePos
 	return "", 0, false
 }
 
-// goTemporalStartKind 判断是否为工作流启动方法，返回工作流名称参数的位置（1-based）
+// goTemporalStartKind determines whether it is a workflow startup method and returns the position of the workflow name parameter (1-based)
 // client.ExecuteWorkflow(ctx, opts, workflow, args...) → workflow @ 3
 // client.SignalWithStartWorkflow(ctx, wfID, sig, arg, opts, workflow, args...) → workflow @ 6
 func goTemporalStartKind(method string) (wfPos int, ok bool) {

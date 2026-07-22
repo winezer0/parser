@@ -8,7 +8,7 @@ import (
 	sitter "github.com/winezer0/parser/tsitter"
 )
 
-// isGoroutineSpawn 检查调用表达式是否为 goroutine 启动
+// isGoroutineSpawn checks whether the calling expression is a goroutine startup
 func isGoroutineSpawn(callNode *sitter.Node) bool {
 	if callNode == nil {
 		return false
@@ -17,11 +17,11 @@ func isGoroutineSpawn(callNode *sitter.Node) bool {
 	if parent == nil {
 		return false
 	}
-	// go_statement 包含调用表达式
+	// go_statement contains the calling expression
 	return parent.Type() == "go_statement"
 }
 
-// buildFuncSignature 构建函数签名字符串
+// buildFuncSignature builds the function signature string
 func buildFuncSignature(name string, params, result *prequery.CapturedNode) string {
 	sig := "func " + name
 	if params != nil {
@@ -33,7 +33,7 @@ func buildFuncSignature(name string, params, result *prequery.CapturedNode) stri
 	return sig
 }
 
-// stripNewlines 去除字符串中的换行符并压缩空白
+// stripNewlines removes newlines from a string and compresses whitespace
 func stripNewlines(s string) string {
 	s = strings.ReplaceAll(s, "\n", " ")
 	s = strings.ReplaceAll(s, "\t", " ")
@@ -43,7 +43,7 @@ func stripNewlines(s string) string {
 	return strings.TrimSpace(s)
 }
 
-// importPathValues 从别名→路径映射中提取所有路径值
+// importPathValues ​​extracts all path values ​​from alias → path map
 func importPathValues(imports map[string]string) []string {
 	var paths []string
 	for _, p := range imports {
@@ -52,7 +52,7 @@ func importPathValues(imports map[string]string) []string {
 	return paths
 }
 
-// disambiguateIDSimple 简单的 ID 去重版本
+// disambiguateIDSimple Simple ID deduplication version
 func disambiguateIDSimple(seen map[string]bool, baseID string, _ int) (string, bool) {
 	if !seen[baseID] {
 		seen[baseID] = true
@@ -61,7 +61,7 @@ func disambiguateIDSimple(seen map[string]bool, baseID string, _ int) (string, b
 	return "", false
 }
 
-// goParamNodeID 返回 Go 参数节点的规范 ID
+// goParamNodeID returns the canonical ID of the Go parameter node
 func goParamNodeID(name string, _ int, filePath string, line int) string {
 	return basetypes.ToNodeIDWithContext(
 		basetypes.ToNode{NodeKind: basetypes.KindParam, Name: name, PosIndex: 0, FilePath: filePath, StartLine: line, IsResolved: false},
@@ -69,12 +69,12 @@ func goParamNodeID(name string, _ int, filePath string, line int) string {
 	)
 }
 
-// goFuncBodyForNode 从 AST 根节点中查找函数体
+// goFuncBodyForNode finds the function body from the AST root node
 func goFuncBodyForNode(node *basetypes.Node, root *sitter.Node, src []byte) *sitter.Node {
 	if root == nil || node == nil {
 		return nil
 	}
-	// 根据节点的起始行在 AST 中找到对应的函数/方法声明
+	// Find the corresponding function/method declaration in the AST based on the starting line of the node
 	var result *sitter.Node
 	var walkFn func(n *sitter.Node)
 	walkFn = func(n *sitter.Node) {
@@ -99,12 +99,12 @@ func goFuncBodyForNode(node *basetypes.Node, root *sitter.Node, src []byte) *sit
 	return result
 }
 
-// findGoTypeNodeInAST 从 AST 根节点查找指定名称的类型定义节点。
-// 在 Go 中，类型定义都在 source_file 顶层的 type_declaration 内。
-// 返回节点指针、起始行（0基）、起始列（0基）、节点种类（KindType/KindInterface）。
-// findGoTypeNodeInAST 从 AST 根节点查找指定名称的类型定义节点。
-// 在 Go 中，类型定义都在 source_file 顶层的 type_declaration 内。
-// 返回节点指针、起始行（0基）、起始列（0基）、节点种类（KindType/KindInterface）。
+// findGoTypeNodeInAST Finds a type definition node with the specified name from the AST root node.
+// In Go, type definitions are in type_declaration at the top level of source_file.
+// Returns the node pointer, starting row (0 base), starting column (0 base), and node type (KindType/KindInterface).
+// findGoTypeNodeInAST Finds a type definition node with the specified name from the AST root node.
+// In Go, type definitions are in type_declaration at the top level of source_file.
+// Returns the node pointer, starting row (0 base), starting column (0 base), and node type (KindType/KindInterface).
 func findGoTypeNodeInAST(root *sitter.Node, name string, src []byte) (*sitter.Node, int, int, basetypes.NodeKind) {
 	if root == nil || name == "" {
 		return nil, 0, 0, ""

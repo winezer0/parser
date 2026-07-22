@@ -7,9 +7,9 @@ import (
 	"github.com/winezer0/parser/basetypes"
 )
 
-// assertGoMethods 验证 methods.go 的解析结果
+// assertGoMethods verifies the parse result of methods.go.
 func assertGoMethods(t *testing.T, result *basetypes.ExtractionResult) {
-	// 验证值接收器方法
+	// Verify value-receiver methods.
 	greeting := findNode(result, basetypes.KindMethod, "Greeting")
 	if greeting == nil {
 		t.Error("missing method: Greeting")
@@ -17,14 +17,14 @@ func assertGoMethods(t *testing.T, result *basetypes.ExtractionResult) {
 		if metaStr(t, greeting, basetypes.MetaReceiver) != "User" {
 			t.Errorf("Greeting receiver: want User, got %v", greeting.Meta[basetypes.MetaReceiver])
 		}
-		// Go 方法返回类型编码在 signature 中
+		// Go method return types are encoded in the signature.
 		sig := metaStr(t, greeting, "signature")
 		if sig != "" && !strings.Contains(sig, ") string") {
 			t.Errorf("Greeting signature should contain return type string, got %q", sig)
 		}
 	}
 
-	// 验证指针接收器方法
+	// Verify pointer-receiver methods.
 	setName := findNode(result, basetypes.KindMethod, "SetName")
 	if setName == nil {
 		t.Error("missing method: SetName")
@@ -37,7 +37,7 @@ func assertGoMethods(t *testing.T, result *basetypes.ExtractionResult) {
 		}
 	}
 
-	// 验证返回 error 的方法
+	// Verify methods returning error.
 	validate := findNode(result, basetypes.KindMethod, "Validate")
 	if validate == nil {
 		t.Error("missing method: Validate")
@@ -47,7 +47,7 @@ func assertGoMethods(t *testing.T, result *basetypes.ExtractionResult) {
 		}
 	}
 
-	// 验证带泛型接收器的方法
+	// Verify methods with generic receivers.
 	getValue := findNode(result, basetypes.KindMethod, "GetValue")
 	if getValue == nil {
 		t.Error("missing method: GetValue")
@@ -58,7 +58,7 @@ func assertGoMethods(t *testing.T, result *basetypes.ExtractionResult) {
 		}
 	}
 
-	// 验证接口实现方法
+	// Verify interface-implementing methods.
 	read := findNode(result, basetypes.KindMethod, "Read")
 	if read == nil {
 		t.Error("missing method: Read")
@@ -68,7 +68,7 @@ func assertGoMethods(t *testing.T, result *basetypes.ExtractionResult) {
 		}
 	}
 
-	// 验证提升方法
+	// Verify promoted methods.
 	displayRole := findNode(result, basetypes.KindMethod, "DisplayRole")
 	if displayRole == nil {
 		t.Error("missing method: DisplayRole")
@@ -78,7 +78,7 @@ func assertGoMethods(t *testing.T, result *basetypes.ExtractionResult) {
 		}
 	}
 
-	// 验证私有方法
+	// Verify private methods.
 	encrypt := findNode(result, basetypes.KindMethod, "encryptPassword")
 	if encrypt == nil {
 		t.Error("missing method: encryptPassword")
@@ -88,13 +88,13 @@ func assertGoMethods(t *testing.T, result *basetypes.ExtractionResult) {
 		}
 	}
 
-	// 验证方法调用其他方法
+	// Verify methods calling other methods.
 	fullGreeting := findNode(result, basetypes.KindMethod, "FullGreeting")
 	if fullGreeting == nil {
 		t.Error("missing method: FullGreeting")
 	}
 
-	// 验证 member_of 边：方法应属于类型
+	// Verify member_of edges: methods should belong to a type.
 	memberOf := findEdge(result, basetypes.EdgeMemberOf)
 	if len(memberOf) == 0 {
 		t.Error("methods.go: no member_of edges")

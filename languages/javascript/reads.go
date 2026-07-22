@@ -6,7 +6,7 @@ import (
 	sitter "github.com/winezer0/parser/tsitter"
 )
 
-// jsDeferredPropExpr 延迟处理的属性表达式
+// jsDeferredPropExpr deferred processing property expression
 type jsDeferredPropExpr struct {
 	name    string
 	objName string
@@ -14,7 +14,7 @@ type jsDeferredPropExpr struct {
 	isWrite bool
 }
 
-// jsIsPropExprWrite 判断属性表达式是否为写入上下文（赋值语句左侧）
+// jsIsPropExprWrite determines whether the property expression is a write context (left side of the assignment statement)
 func jsIsPropExprWrite(node *sitter.Node) bool {
 	if node == nil {
 		return false
@@ -30,7 +30,7 @@ func jsIsPropExprWrite(node *sitter.Node) bool {
 	return node.Equal(left)
 }
 
-// jsEmitFieldReads 从延迟的属性表达式（读取上下文）中发射读边
+// jsEmitFieldReads emits a read edge from a deferred property expression (read context)
 func (h *JSHandler) jsEmitFieldReads(filePath string, result *basetypes.ExtractionResult, exprs []jsDeferredPropExpr, funcRanges []langutils.FuncRange, tenv map[string]string, pc *basetypes.ParserContext) {
 	for _, expr := range exprs {
 		if expr.isWrite {
@@ -57,7 +57,7 @@ func (h *JSHandler) jsEmitFieldReads(filePath string, result *basetypes.Extracti
 	}
 }
 
-// jsEmitFieldWrites 从延迟的属性表达式（写入上下文）中发射写边
+// jsEmitFieldWrites emits write edges from a deferred property expression (write context)
 func (h *JSHandler) jsEmitFieldWrites(filePath string, result *basetypes.ExtractionResult, exprs []jsDeferredPropExpr, funcRanges []langutils.FuncRange, tenv map[string]string, pc *basetypes.ParserContext) {
 	for _, expr := range exprs {
 		if !expr.isWrite {

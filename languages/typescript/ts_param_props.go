@@ -8,9 +8,9 @@ import (
 	sitter "github.com/winezer0/parser/tsitter"
 )
 
-// emitConstructorParamProp 发射构造函数参数属性字段节点
-// TypeScript constructor(public name: string) 会将参数隐式声明为类字段
-// 审计价值：敏感数据隐式持有、污点传播断链检测
+// emitConstructorParamProp emits a constructor parameter property field node
+// TypeScript constructor(public name: string) implicitly declares the parameter as a class field
+// audit value: sensitive data implicit holding, taint propagation chain break detection
 func (h *TSHandler) emitConstructorParamProp(m prequery.QueryResult, em *basetypes.NodeEmitter, src []byte) {
 	name := m.Captures["param_prop.name"].Text
 	def := m.Captures["param_prop.def"]
@@ -42,7 +42,7 @@ func (h *TSHandler) emitConstructorParamProp(m prequery.QueryResult, em *basetyp
 	em.Result.AddEdge(em.PrepareEdge(basetypes.MakeEdge(id, toNode, basetypes.EdgeMemberOf, em.FilePath, def.StartLine+1)))
 }
 
-// extractTSParamType 从 required_parameter 节点提取类型文本
+// extractTSParamType extracts type text from a required_parameter node
 func extractTSParamType(node *sitter.Node, src []byte) string {
 	if node == nil {
 		return ""

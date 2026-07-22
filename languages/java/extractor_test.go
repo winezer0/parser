@@ -1,4 +1,4 @@
-package java
+﻿package java
 
 import (
 	"testing"
@@ -6,7 +6,7 @@ import (
 	"github.com/winezer0/parser/basetypes"
 )
 
-// TestExtractClass 测试类提取
+// TestExtractClass tests class extraction
 func TestExtractClass(t *testing.T) {
 	tests := []struct {
 		name        string
@@ -15,7 +15,7 @@ func TestExtractClass(t *testing.T) {
 		expectKind  string
 	}{
 		{
-			name: "简单类",
+			name: "simple class",
 			src: `public class User {
     private String name;
     
@@ -27,7 +27,7 @@ func TestExtractClass(t *testing.T) {
 			expectKind:  string(basetypes.KindType),
 		},
 		{
-			name: "带泛型的类",
+			name: "generic class",
 			src: `public class Container<T> {
     private T value;
 }`,
@@ -58,7 +58,7 @@ func TestExtractClass(t *testing.T) {
 	}
 }
 
-// TestExtractMethod 测试方法提取
+// TestExtractMethod tests method extraction
 func TestExtractMethod(t *testing.T) {
 	tests := []struct {
 		name         string
@@ -66,7 +66,7 @@ func TestExtractMethod(t *testing.T) {
 		expectMethod string
 	}{
 		{
-			name: "简单方法",
+			name: "simple method",
 			src: `public class User {
     public String getName() {
         return "user";
@@ -75,7 +75,7 @@ func TestExtractMethod(t *testing.T) {
 			expectMethod: "getName",
 		},
 		{
-			name: "带参数的方法",
+			name: "method with parameters",
 			src: `public class Calculator {
     public int add(int a, int b) {
         return a + b;
@@ -130,7 +130,7 @@ func TestExtractMethodArgCount(t *testing.T) {
 	t.Fatal("expected method node 'add' not found")
 }
 
-// TestExtractInterface 测试接口提取
+// TestExtractInterface tests interface extraction
 func TestExtractInterface(t *testing.T) {
 	src := []byte(`public interface Reader {
     void read(byte[] buffer);
@@ -154,7 +154,7 @@ func TestExtractInterface(t *testing.T) {
 	}
 }
 
-// TestExtractImport 测试导入提取
+// TestExtractImport tests import extraction
 func TestExtractImport(t *testing.T) {
 	src := []byte(`import java.util.List;
 
@@ -180,7 +180,7 @@ public class User {
 	}
 }
 
-// TestExtractEnum 测试枚举提取
+// TestExtractEnum tests enum extraction
 func TestExtractEnum(t *testing.T) {
 	src := []byte(`public enum Color {
     RED, GREEN, BLUE
@@ -204,7 +204,7 @@ func TestExtractEnum(t *testing.T) {
 	}
 }
 
-// TestExtractExtends 测试继承边提取
+// TestExtractExtends tests extends edge extraction
 func TestExtractExtends(t *testing.T) {
 	src := []byte(`public class Child extends Parent {
 }
@@ -227,7 +227,7 @@ func TestExtractExtends(t *testing.T) {
 	}
 }
 
-// TestExtractImplements 测试实现边提取
+// TestExtractImplements tests implements edge extraction
 func TestExtractImplements(t *testing.T) {
 	src := []byte(`public class User implements Serializable {
 }
@@ -250,7 +250,7 @@ func TestExtractImplements(t *testing.T) {
 	}
 }
 
-// TestExtractAnnotations 测试注解边提取
+// TestExtractAnnotations tests annotation edge extraction
 func TestExtractAnnotations(t *testing.T) {
 	src := []byte(`@RestController
 public class UserController {
@@ -328,7 +328,7 @@ public class CmdController {
 	t.Fatalf("expected handles_route edge from %s to %s", methodID, eventID)
 }
 
-// TestExtractSpringRoutePathForms 验证 Spring 路由注解的位置和命名路径。
+// TestExtractSpringRoutePathForms verifies positional and named path forms in Spring route annotations.
 func TestExtractSpringRoutePathForms(t *testing.T) {
 	tests := []struct {
 		name       string
@@ -366,7 +366,7 @@ func findJavaTestNodeID(result *basetypes.ExtractionResult, kind basetypes.NodeK
 	return ""
 }
 
-// TestExtractThrows 测试 throws 边提取
+// TestExtractThrows tests throws edge extraction
 func TestExtractThrows(t *testing.T) {
 	src := []byte(`public class UserService {
     public void saveUser() throws IOException, SQLException {
@@ -421,7 +421,7 @@ func TestExtractRuntimeExecReceiverType(t *testing.T) {
 	t.Fatal("expected Runtime.exec call edge not found")
 }
 
-// TestExtractStaticMethodReceiverType 验证静态方法调用会记录接收者类型。
+// TestExtractStaticMethodReceiverType verifies that static method calls record the receiver type.
 func TestExtractStaticMethodReceiverType(t *testing.T) {
 	src := []byte(`import org.springframework.boot.SpringApplication;
 

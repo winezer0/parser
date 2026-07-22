@@ -11,21 +11,23 @@ func MakeClosureName(line int) string {
 	return fmt.Sprintf("%s%d", closurePrefix, line)
 }
 
-// EnclosingFromID 利用统一格式节点ID提取所属上级对象的标识
-// 入参 id 为统一格式（NODE::... 或 UNRS::...）节点标识，通过 ParseUnifiedNodeID 解析
-// 入参 kind 为当前节点的类型标识
+// EnclosingFromID extracts the enclosing owner identifier from a unified node ID.
+// The id argument must be a unified node identifier such as NODE::... or UNRS::...
+// and is parsed through ParseUnifiedNodeID.
+// The kind argument is the kind of the current node.
 //
-// 对各节点类型的提取策略：
-//   - Method / Field / EnumMember：取 ToNode.TypeName 作为所属类型名
-//   - Closure：取 ToNode.TypeName 作为外层函数/类型名
-//   - 其余类型：不适用，两返回值均为空
+// Extraction rules by node kind:
+//   - Method / Field / EnumMember: use ToNode.TypeName as the owning type name
+//   - Closure: use ToNode.TypeName as the enclosing function or type name
+//   - Other kinds: not applicable, both return values are empty
 //
-// 返回 ownerID 为属主对象的统一格式标识（因无属主行/列信息，标记为 UNRS::...）
-// 返回 ownerName 为属主对象的展示用简称（点号分隔路径的最后一段名称）
+// ownerID is returned as the unified identifier of the owner object. Because no owner
+// line or column is available, it is emitted as an unresolved-style ID.
+// ownerName is the display short name of the owner, taken as the last dot-separated segment.
 func EnclosingFromID(id string, kind NodeKind) (ownerID, ownerName string) {
 	tn := ParseUnifiedNodeID(id)
 
-	// 仅 Method / Field / EnumMember / Closure 具备所属对象
+	// Only Method, Field, EnumMember, and Closure can have enclosing owners.
 	switch kind {
 	case KindMethod, KindField, KindEnumMember, KindClosure:
 	default:
@@ -36,11 +38,11 @@ func EnclosingFromID(id string, kind NodeKind) (ownerID, ownerName string) {
 		return "", ""
 	}
 
-	// 提取展示用简称（取点号分隔最后一段）
+	// Extract the short display name as the last dot-separated segment.
 	ownerName = lastIDSegment(tn.TypeName)
 
-	// 构造属主节点的统一格式标识
-	// 因不掌握属主的行/列位置，标记为 unresolved
+	// Build the unified identifier for the owner node.
+	// Because the owner line and column are unknown, it is marked as unresolved.
 	ownerTn := ToNode{
 		NodeKind: ownerKindFor(kind),
 		Name:     tn.TypeName,
@@ -50,7 +52,7 @@ func EnclosingFromID(id string, kind NodeKind) (ownerID, ownerName string) {
 	return
 }
 
-// ownerKindFor 根据子节点类型推断属主节点的 NodeKind
+// ownerKindFor infers the owner NodeKind from the child node kind.
 func ownerKindFor(kind NodeKind) NodeKind {
 	if kind == KindClosure {
 		return KindFunction
@@ -58,8 +60,8 @@ func ownerKindFor(kind NodeKind) NodeKind {
 	return KindType
 }
 
-// EnclosingShortName 提取节点ID的展示用简称
-// 通过 ParseUnifiedNodeID 解析统一格式，返回 Name 字段末尾点号后的最后一段
+// EnclosingShortName extracts the display short name from a node ID.
+// It parses the unified format and returns the last dot-separated segment of the Name field.
 func EnclosingShortName(id string) string {
 	tn := ParseUnifiedNodeID(id)
 	if tn.Name != "" {
@@ -68,7 +70,7 @@ func EnclosingShortName(id string) string {
 	return ""
 }
 
-// lastIDSegment 获取标识符中最后一个以点号分隔的片段，即对外展示的简称
+// lastIDSegment returns the last dot-separated segment used as the display short name.
 func lastIDSegment(s string) string {
 	if i := strings.LastIndexByte(s, '.'); i >= 0 {
 		return s[i+1:]

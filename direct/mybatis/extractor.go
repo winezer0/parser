@@ -10,9 +10,10 @@ import (
 	"github.com/winezer0/parser/basetypes"
 )
 
-// MyBatisExtractor 基于 XML 解析的 MyBatis Mapper 提取器
-// 不经过 tree-sitter，直接解析 XML，本地管理文件节点和提取结果。
-// 实现 basetypes.Extractor 接口，通过 tsmgr.RegisterAll() 统一注册。
+// MyBatisExtractor is a MyBatis Mapper extractor based on XML parsing.
+// It does not go through tree-sitter; instead it parses XML directly and manages file nodes
+// and extraction results locally. Implements the basetypes.Extractor interface and is
+// registered uniformly via tsmgr.RegisterAll().
 type MyBatisExtractor struct{}
 
 func NewMyBatisExtractor() *MyBatisExtractor { return &MyBatisExtractor{} }
@@ -24,12 +25,12 @@ var myBatisStatementElems = map[string]bool{
 	"select": true, "insert": true, "update": true, "delete": true,
 }
 
-// myBatisFragKeyPrefix sql 片段去重 key 前缀
+// myBatisFragKeyPrefix is the deduplication key prefix for SQL fragments.
 const myBatisFragKeyPrefix = "sql:"
 
-// myBatisToNode 构造 MyBatis 实体的 ToNode（用于 MakeEdge 的边目标）
-// 不含 FilePath/StartLine，仅供边引用使用。
-// 节点自身的 ID 应使用 myBatisResolvedNodeID（含完整位置信息→RSV 前缀）。
+// myBatisToNode constructs a ToNode for a MyBatis entity (used as the edge target in MakeEdge).
+// Does not include FilePath/StartLine; intended for edge references only.
+// A node's own ID should use myBatisResolvedNodeID (includes full position info → RSV prefix).
 func myBatisToNode(namespace, id string, kind basetypes.NodeKind, pc *basetypes.ParserContext) basetypes.ToNode {
 	toNode := basetypes.ToNode{
 		NodeKind:   kind,
@@ -42,8 +43,8 @@ func myBatisToNode(namespace, id string, kind basetypes.NodeKind, pc *basetypes.
 	return toNode
 }
 
-// myBatisResolvedNodeID 生成 MyBatis 已解析节点的 ID（用于 Node.ID）
-// 包含 FilePath+StartLine，确保 isComplete() 返回 true → RSV 前缀
+// myBatisResolvedNodeID generates the ID for a resolved MyBatis node (used as Node.ID).
+// Includes FilePath + StartLine, ensuring isComplete() returns true → RSV prefix.
 func myBatisResolvedNodeID(filePath, namespace, id string, kind basetypes.NodeKind, startLine int, pc *basetypes.ParserContext) string {
 	toNode := basetypes.ToNode{
 		NodeKind:   kind,
@@ -57,7 +58,8 @@ func myBatisResolvedNodeID(filePath, namespace, id string, kind basetypes.NodeKi
 	return basetypes.ToNodeIDWithContext(toNode, pc)
 }
 
-// myBatisUnresolvedToNode 构造 MyBatis 未解析引用的 ToNode（通过 MakeEdge 统一创建边）
+// myBatisUnresolvedToNode constructs a ToNode for an unresolved MyBatis reference
+// (creates edges uniformly via MakeEdge).
 func myBatisUnresolvedToNode(namespace, id string, pc *basetypes.ParserContext) basetypes.ToNode {
 	toNode := basetypes.ToNode{
 		NodeKind:   basetypes.KindFunction,
@@ -92,14 +94,14 @@ func IsMyBatisMapper(src []byte) bool {
 	return false
 }
 
-// Extract 使用 parser 上下文解析 MyBatis XML。
+// Extract parses MyBatis XML using the parser context.
 //
-// 入参说明：
-//   - filePath 是待解析 XML 文件路径。
-//   - src 是 XML 源码。
-//   - pc 是只读 parser 上下文，可为 nil。
+// Parameters:
+//   - filePath is the path to the XML file to parse.
+//   - src is the XML source code.
+//   - pc is the read-only parser context; may be nil.
 //
-// 返回值说明：返回单文件提取结果或解析错误。
+// Returns: the single-file extraction result, or a parse error.
 type myBatisExtractionState struct {
 	filePath    string
 	src         []byte
@@ -134,14 +136,14 @@ func newMyBatisExtractionState(filePath string, src []byte, pc *basetypes.Parser
 	}
 }
 
-// Extract 使用 parser 上下文解析 MyBatis XML。
+// Extract parses MyBatis XML using the parser context.
 //
-// 入参说明：
-//   - filePath 是待解析 XML 文件路径。
-//   - src 是 XML 源码。
-//   - pc 是只读 parser 上下文，可为 nil。
+// Parameters:
+//   - filePath is the path to the XML file to parse.
+//   - src is the XML source code.
+//   - pc is the read-only parser context; may be nil.
 //
-// 返回值说明：返回单文件提取结果或解析错误。
+// Returns: the single-file extraction result, or a parse error.
 func (e *MyBatisExtractor) Extract(filePath string, src []byte, pc *basetypes.ParserContext) (*basetypes.ExtractionResult, error) {
 	state := newMyBatisExtractionState(filePath, src, pc)
 	if !IsMyBatisMapper(src) {
@@ -384,5 +386,5 @@ func myBatisClampOffset(offset int64, length int) int64 {
 	return offset
 }
 
-// 编译期校验：确保 MyBatisExtractor 完整实现 basetypes.Extractor 接口
+// Compile-time check: ensures MyBatisExtractor fully implements the basetypes.Extractor interface.
 var _ basetypes.Extractor = (*MyBatisExtractor)(nil)

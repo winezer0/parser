@@ -1,6 +1,6 @@
 package basetypes
 
-// RelationSubtypeMeta 构造关系子类型元数据。
+// RelationSubtypeMeta constructs relation-subtype metadata.
 func RelationSubtypeMeta(subtype string) map[string]any {
 	if subtype == "" {
 		return nil
@@ -8,7 +8,7 @@ func RelationSubtypeMeta(subtype string) map[string]any {
 	return map[string]any{MetaRelationSubtype: subtype}
 }
 
-// SetRelationSubtype 在边上写入关系子类型元数据。
+// SetRelationSubtype writes relation-subtype metadata onto an edge.
 func SetRelationSubtype(edge *Edge, subtype string) {
 	if edge == nil || subtype == "" {
 		return

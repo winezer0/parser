@@ -1,8 +1,8 @@
 package basetypes
 
-// === 常量定义 ===
+// === Constant definitions ===
 
-// Language 跨语言图谱统一语言标识常量
+// Language defines canonical language identifiers used across the graph.
 const (
 	LanguageGo         = "go"
 	LanguagePython     = "python"

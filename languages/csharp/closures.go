@@ -5,7 +5,7 @@ import (
 	sitter "github.com/winezer0/parser/tsitter"
 )
 
-// walkCSharpNodes 遍历 AST 节点，fn 返回 false 时不进入子节点
+// walkCSharpNodes traverses AST nodes, and does not enter child nodes when fn returns false
 func walkCSharpNodes(node *sitter.Node, fn func(*sitter.Node) bool) {
 	if node == nil {
 		return
@@ -18,9 +18,9 @@ func walkCSharpNodes(node *sitter.Node, fn func(*sitter.Node) bool) {
 	}
 }
 
-// emitCSharpClosureNodes 遍历函数体中的 lambda_expression 和 anonymous_function，为每个闭包发射：
-//   - KindClosure 节点
-//   - EdgeMemberOf 指向外部函数
+// emitCSharpClosureNodes iterates over lambda_expression and anonymous_function in the function body, emitting for each closure:
+// - KindClosure node
+// - EdgeMemberOf points to an external function
 func (h *CSharpHandler) emitCSharpClosureNodes(ownerID string, ownerStartLine int, body *sitter.Node, src []byte, em *basetypes.NodeEmitter) {
 	filePath := em.FilePath
 	result := em.Result
@@ -59,7 +59,7 @@ func (h *CSharpHandler) emitCSharpClosureNodes(ownerID string, ownerStartLine in
 	})
 }
 
-// csharpFuncBody 从 AST 根节点查找函数/方法体
+// csharpFuncBody finds the function/method body from the AST root node
 func csharpFuncBody(n *basetypes.Node, root *sitter.Node, src []byte) *sitter.Node {
 	var findDecl func(*sitter.Node) *sitter.Node
 	findDecl = func(node *sitter.Node) *sitter.Node {

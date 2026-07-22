@@ -1,4 +1,4 @@
-package java
+﻿package java
 
 import (
 	"strings"
@@ -8,9 +8,9 @@ import (
 	sitter "github.com/winezer0/parser/tsitter"
 )
 
-// --- 辅助函数 ---
+// --- Helper functions ---
 
-// findEnclosingJavaContainer 查找最近的外层容器（类/接口/枚举）
+// findEnclosingJavaContainer finds the nearest enclosing container (class/interface/enum)
 func findEnclosingJavaContainer(node *sitter.Node, containerType string) *sitter.Node {
 	if node == nil {
 		return nil
@@ -23,7 +23,7 @@ func findEnclosingJavaContainer(node *sitter.Node, containerType string) *sitter
 	return nil
 }
 
-// findEnclosingJavaContainerAny 查找最近的外层容器（匹配任意类型）
+// findEnclosingJavaContainerAny finds the nearest enclosing container matching any type
 func findEnclosingJavaContainerAny(n *sitter.Node, types ...string) *sitter.Node {
 	if n == nil {
 		return nil
@@ -39,7 +39,7 @@ func findEnclosingJavaContainerAny(n *sitter.Node, types ...string) *sitter.Node
 	return nil
 }
 
-// javaIdentifierName 获取节点的 name 字段内容
+// javaIdentifierName gets the name field content of a node
 func javaIdentifierName(declNode *sitter.Node, src []byte) string {
 	if declNode == nil {
 		return ""
@@ -51,22 +51,22 @@ func javaIdentifierName(declNode *sitter.Node, src []byte) string {
 	return nameNode.Content(src)
 }
 
-// normalizeJavaTypeName 标准化 Java 类型名称，去除泛型和数组标记
+// normalizeJavaTypeName normalizes Java type names by removing generics and array markers
 func normalizeJavaTypeName(t string) string {
 	t = strings.TrimSpace(t)
-	// 移除数组后缀
+	// Remove array suffix
 	t = strings.TrimSuffix(t, "[]")
-	// 移除泛型
+	// Remove generics
 	if idx := strings.Index(t, "<"); idx > 0 {
 		t = t[:idx]
 	}
-	// 跳过 Java 原始类型和常见非类类型
+	// Skip Java primitive types and common non-class types
 	switch t {
 	case "int", "long", "short", "byte", "float", "double", "boolean", "char", "void", "var", "String":
 		return ""
 	}
 	if t == "" || (t[0] >= 'a' && t[0] <= 'z') {
-		return "" // 跳过小写类型名（原始类型）
+		return "" // Skip lowercase type names (primitives)
 	}
 	return t
 }
@@ -105,7 +105,7 @@ func javaNewReceiverType(receiver string) string {
 	return normalizeJavaTypeName(receiver)
 }
 
-// javaParamsSource 获取方法或构造函数的参数源码文本
+// javaParamsSource gets the source text of method or constructor parameters
 func javaParamsSource(methodNode *sitter.Node, src []byte) string {
 	if methodNode == nil {
 		return ""
@@ -119,7 +119,7 @@ func javaParamsSource(methodNode *sitter.Node, src []byte) string {
 	return ""
 }
 
-// extractJavaVisibility 提取 Java 访问修饰符
+// extractJavaVisibility extracts Java access modifiers
 func extractJavaVisibility(node *sitter.Node, src []byte) string {
 	if node == nil {
 		return "package"
@@ -147,12 +147,12 @@ func extractJavaVisibility(node *sitter.Node, src []byte) string {
 	return "package"
 }
 
-// extractJavaDoc 提取 Java 文档注释
+// extractJavaDoc extracts Java documentation comments
 func extractJavaDoc(node *sitter.Node, src []byte) string {
 	if node == nil {
 		return ""
 	}
-	// 查找前一个兄弟节点是否为注释
+	// Check if the previous sibling node is a comment
 	prev := node.PrevSibling()
 	if prev != nil && prev.Type() == "comment" {
 		return prev.Content(src)
@@ -160,7 +160,7 @@ func extractJavaDoc(node *sitter.Node, src []byte) string {
 	return ""
 }
 
-// isJavaPrimitive 判断是否为 Java 原始类型
+// isJavaPrimitive checks if a type is a Java primitive type
 func isJavaPrimitive(t string) bool {
 	switch t {
 	case "int", "long", "short", "byte", "float", "double", "boolean", "char", "void":
@@ -169,26 +169,26 @@ func isJavaPrimitive(t string) bool {
 	return false
 }
 
-// canonicalizeJavaTypeRef 标准化 Java 类型引用
+// canonicalizeJavaTypeRef normalizes a Java type reference
 func canonicalizeJavaTypeRef(raw string) string {
 	raw = strings.TrimSpace(raw)
 	if raw == "" {
 		return ""
 	}
-	// 移除泛型参数
+	// Remove generic parameters
 	if idx := strings.Index(raw, "<"); idx > 0 {
 		raw = raw[:idx]
 	}
-	// 移除数组标记
+	// Remove array markers
 	raw = strings.TrimSuffix(raw, "[]")
-	// 提取简单类名（去掉包前缀）
+	// Extract simple class name (remove package prefix)
 	if idx := strings.LastIndex(raw, "."); idx > 0 {
 		raw = raw[idx+1:]
 	}
 	return raw
 }
 
-// toLowerableSet 创建一个可选小写的字符串集合
+// toLowerableSet creates a string set with optional lowercase conversion
 func toLowerableSet(in []string, lower bool) map[string]bool {
 	if len(in) == 0 {
 		return nil
@@ -208,12 +208,12 @@ func toLowerableSet(in []string, lower bool) map[string]bool {
 	return m
 }
 
-// inferTypeFromJavaNewExpr 从 new 表达式推断类型
+// inferTypeFromJavaNewExpr infers type from a new expression
 func inferTypeFromJavaNewExpr(node *sitter.Node, src []byte) string {
 	if node == nil {
 		return ""
 	}
-	// 查找 type 子节点
+	// Look for type child node
 	for i := 0; i < int(node.NamedChildCount()); i++ {
 		c := node.NamedChild(i)
 		if c == nil {
@@ -231,20 +231,20 @@ func inferTypeFromJavaNewExpr(node *sitter.Node, src []byte) string {
 	return ""
 }
 
-// javaStringLiteralText 获取字符串字面量的文本内容
+// javaStringLiteralText gets the text content of a string literal
 func javaStringLiteralText(node *sitter.Node, src []byte) string {
 	if node == nil {
 		return ""
 	}
 	text := node.Content(src)
-	// 移除引号
+	// Remove quotes
 	if len(text) >= 2 && text[0] == '"' && text[len(text)-1] == '"' {
 		return text[1 : len(text)-1]
 	}
 	return text
 }
 
-// javaIsStaticFinal 判断字段是否为 static final
+// javaIsStaticFinal checks if a field is static final
 func javaIsStaticFinal(decl *sitter.Node, src []byte) bool {
 	if decl == nil {
 		return false
@@ -267,7 +267,7 @@ func javaIsStaticFinal(decl *sitter.Node, src []byte) bool {
 	return hasStatic && hasFinal
 }
 
-// javaStaticFinalStringValue 提取 static final String 字段的字符串值
+// javaStaticFinalStringValue extracts the string value of a static final String field
 func javaStaticFinalStringValue(decl *sitter.Node, src []byte) (string, bool) {
 	if decl == nil {
 		return "", false
@@ -287,7 +287,7 @@ func javaStaticFinalStringValue(decl *sitter.Node, src []byte) (string, bool) {
 	return "", false
 }
 
-// javaMethodHasAnnotation 判断方法是否带有指定注解
+// javaMethodHasAnnotation checks if a method has a specific annotation
 func javaMethodHasAnnotation(methodNode *sitter.Node, src []byte, name string) bool {
 	for i := 0; i < int(methodNode.NamedChildCount()); i++ {
 		c := methodNode.NamedChild(i)

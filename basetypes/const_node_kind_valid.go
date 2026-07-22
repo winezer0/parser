@@ -5,7 +5,7 @@ var validNodeKinds = map[NodeKind]bool{
 	KindMethod: true, KindType: true, KindInterface: true,
 	KindVariable: true, KindImport: true, KindGRPC: true, KindContract: true,
 	KindField: true,
-	// Coverage kinds — see Kind* doc comments above for usage notes.
+	// Coverage kinds - see Kind* doc comments above for usage notes.
 	KindParam: true, KindClosure: true, KindConstant: true,
 	KindEnumMember: true, KindGenericParam: true, KindModule: true,
 	KindTable: true, KindColumn: true, KindConfigKey: true,
@@ -17,15 +17,14 @@ var validNodeKinds = map[NodeKind]bool{
 	KindMacro: true, KindAgent: true, KindContractBridge: true,
 }
 
-// ValidNodeKind 节点类型合法性校验，在代码解析、信息提取、图谱构建等流程中，过滤掉未知 / 不支持的节点类型，避免非法数据进入后续逻辑。
+// ValidNodeKind validates whether a node kind is supported so parsing, extraction, and graph-building flows can reject unknown kinds.
 func ValidNodeKind(k NodeKind) bool {
 	return validNodeKinds[k]
 }
 
-// IsReferenceableSymbol 判断当前节点类型是否可作为跨文件符号引用目标
-// 这类节点支持通过名称反向解析绑定；
-// 排除文件、导入项、包、参数、局部变量、内置对象、泛型参数、统计/基础架构类节点，
-// 以上类型无法通过普通名称从未解析占位标识完成绑定。
+// IsReferenceableSymbol reports whether a node kind can be used as a cross-file symbol reference target.
+// These kinds support reverse binding through name-based resolution.
+// File, import, package, parameter, local variable, builtin, generic parameter, and infrastructure-only kinds are excluded because they cannot be bound reliably from unresolved placeholders by name alone.
 func IsReferenceableSymbol(k NodeKind) bool {
 	switch k {
 	case KindFunction, KindMethod, KindType, KindInterface,

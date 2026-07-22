@@ -1,6 +1,6 @@
 package cpp
 
-// qCppAll 是单个 tree-sitter 查询，包含 C++ 提取器需要的所有模式
+// qCppAll is a single tree-sitter query containing all patterns needed by the C++ extractor  tree-sitter  C++ 
 const qCppAll = `
 [
   (namespace_definition
@@ -61,7 +61,7 @@ const qCppAll = `
 ]
 `
 
-// qCppDataflow 是数据流分析查询，在函数体范围内匹配数据流相关节点
+// qCppDataflow is a dataflow analysis query that matches dataflow-related nodes within function body scope 
 const qCppDataflow = `
 [
   (declaration) @flow.decl

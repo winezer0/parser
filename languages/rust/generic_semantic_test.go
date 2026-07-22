@@ -1,4 +1,4 @@
-package rust
+﻿package rust
 
 import (
 	"testing"
@@ -291,7 +291,7 @@ fn run() {
 	if methodNode.Meta[basetypes.MetaImplTrait] != "Processor" {
 		t.Fatalf("expected impl_trait Processor, got %#v", methodNode.Meta[basetypes.MetaImplTrait])
 	}
-	// 验证通过 impl Trait 变量的方法调用可以解析到 trait 方法
+	// Verify that method calls on impl Trait variables resolve to the trait method
 	var foundCall bool
 	for _, edge := range result.Edges {
 		if edge.Kind == basetypes.EdgeCalls && edge.From == funcNode.ID && edge.To == methodNode.ID {

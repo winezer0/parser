@@ -5,7 +5,7 @@ import (
 	sitter "github.com/winezer0/parser/tsitter"
 )
 
-// walkJSNodes 遍历 AST 节点，fn 返回 false 时不进入子节点
+// walkJSNodes traverses AST nodes, and does not enter child nodes when fn returns false
 func walkJSNodes(node *sitter.Node, fn func(*sitter.Node) bool) {
 	if node == nil {
 		return
@@ -18,7 +18,7 @@ func walkJSNodes(node *sitter.Node, fn func(*sitter.Node) bool) {
 	}
 }
 
-// emitJSClosureNodes 遍历函数体中的 arrow_function 闭包，发射 KindClosure + EdgeMemberOf
+// emitJSClosureNodes traverses the arrow_function closure in the function body and emits KindClosure + EdgeMemberOf
 func (h *JSHandler) emitJSClosureNodes(ownerID string, body *sitter.Node, src []byte, em *basetypes.NodeEmitter) {
 	filePath := em.FilePath
 	result := em.Result

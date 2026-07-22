@@ -45,10 +45,10 @@ func TestLookup_GoBuiltins(t *testing.T) {
 		wantKind BuiltinKind
 		wantOk   bool
 	}{
-		{name: "Go内置函数", lang: testGoLang, symbol: testGoFunc, wantKind: BuiltinFunc, wantOk: true},
-		{name: "Go内置类型", lang: testGoLang, symbol: testGoType, wantKind: BuiltinType, wantOk: true},
-		{name: "Go内置常量", lang: testGoLang, symbol: testGoConst, wantKind: BuiltinConst, wantOk: true},
-		{name: "Go未定义符号", lang: testGoLang, symbol: testGoUnknown, wantKind: "", wantOk: false},
+		{name: "Go builtin func", lang: testGoLang, symbol: testGoFunc, wantKind: BuiltinFunc, wantOk: true},
+		{name: "Go builtin type", lang: testGoLang, symbol: testGoType, wantKind: BuiltinType, wantOk: true},
+		{name: "Go builtin const", lang: testGoLang, symbol: testGoConst, wantKind: BuiltinConst, wantOk: true},
+		{name: "Go unknown symbol", lang: testGoLang, symbol: testGoUnknown, wantKind: "", wantOk: false},
 	}
 
 	for _, tt := range tests {
@@ -71,8 +71,8 @@ func TestLookup_PythonBuiltins(t *testing.T) {
 		wantKind BuiltinKind
 		wantOk   bool
 	}{
-		{name: "Python内置函数", symbol: testPythonFunc, wantKind: BuiltinFunc, wantOk: true},
-		{name: "Python内置常量", symbol: testPythonConst, wantKind: BuiltinConst, wantOk: true},
+		{name: "Python builtin func", symbol: testPythonFunc, wantKind: BuiltinFunc, wantOk: true},
+		{name: "Python builtin const", symbol: testPythonConst, wantKind: BuiltinConst, wantOk: true},
 	}
 
 	for _, tt := range tests {
@@ -96,11 +96,11 @@ func TestLookup_JavascriptTypescript(t *testing.T) {
 		wantKind BuiltinKind
 		wantOk   bool
 	}{
-		{name: "JS内置函数", lang: testJSLang, symbol: testJSFunc, wantKind: BuiltinFunc, wantOk: true},
-		{name: "JS内置类型", lang: testJSLang, symbol: testJSType, wantKind: BuiltinType, wantOk: true},
-		{name: "JS内置常量", lang: testJSLang, symbol: testJSConst, wantKind: BuiltinConst, wantOk: true},
-		{name: "TS内置函数", lang: testTSLang, symbol: testJSFunc, wantKind: BuiltinFunc, wantOk: true},
-		{name: "TS内置类型", lang: testTSLang, symbol: testJSType, wantKind: BuiltinType, wantOk: true},
+		{name: "JS builtin func", lang: testJSLang, symbol: testJSFunc, wantKind: BuiltinFunc, wantOk: true},
+		{name: "JS builtin type", lang: testJSLang, symbol: testJSType, wantKind: BuiltinType, wantOk: true},
+		{name: "JS builtin const", lang: testJSLang, symbol: testJSConst, wantKind: BuiltinConst, wantOk: true},
+		{name: "TS builtin func", lang: testTSLang, symbol: testJSFunc, wantKind: BuiltinFunc, wantOk: true},
+		{name: "TS builtin type", lang: testTSLang, symbol: testJSType, wantKind: BuiltinType, wantOk: true},
 	}
 
 	for _, tt := range tests {
@@ -147,9 +147,9 @@ func TestLookup_PHPBuiltins(t *testing.T) {
 		wantKind BuiltinKind
 		wantOk   bool
 	}{
-		{name: "PHP危险函数", symbol: testPHPFunc, wantKind: BuiltinFunc, wantOk: true},
-		{name: "PHP序列化函数", symbol: "unserialize", wantKind: BuiltinFunc, wantOk: true},
-		{name: "PHP数据库函数", symbol: "mysqli_query", wantKind: BuiltinFunc, wantOk: true},
+		{name: "PHP dangerous func", symbol: testPHPFunc, wantKind: BuiltinFunc, wantOk: true},
+		{name: "PHP serialize func", symbol: "unserialize", wantKind: BuiltinFunc, wantOk: true},
+		{name: "PHP database func", symbol: "mysqli_query", wantKind: BuiltinFunc, wantOk: true},
 	}
 
 	for _, tt := range tests {
@@ -172,9 +172,9 @@ func TestLookup_JavaBuiltins(t *testing.T) {
 		wantKind BuiltinKind
 		wantOk   bool
 	}{
-		{name: "Java危险函数", symbol: testJavaFunc, wantKind: BuiltinFunc, wantOk: true},
-		{name: "Java反射函数", symbol: "Class.forName", wantKind: BuiltinFunc, wantOk: true},
-		{name: "Java常用类型", symbol: "String", wantKind: BuiltinType, wantOk: true},
+		{name: "Java dangerous func", symbol: testJavaFunc, wantKind: BuiltinFunc, wantOk: true},
+		{name: "Java reflection func", symbol: "Class.forName", wantKind: BuiltinFunc, wantOk: true},
+		{name: "Java common type", symbol: "String", wantKind: BuiltinType, wantOk: true},
 	}
 
 	for _, tt := range tests {
@@ -197,9 +197,9 @@ func TestLookup_CSharpBuiltins(t *testing.T) {
 		wantKind BuiltinKind
 		wantOk   bool
 	}{
-		{name: "C#危险函数", symbol: testCSharpFunc, wantKind: BuiltinFunc, wantOk: true},
-		{name: "C#反射函数", symbol: "Type.GetType", wantKind: BuiltinFunc, wantOk: true},
-		{name: "C#常用类型", symbol: "String", wantKind: BuiltinType, wantOk: true},
+		{name: "C# dangerous func", symbol: testCSharpFunc, wantKind: BuiltinFunc, wantOk: true},
+		{name: "C# reflection func", symbol: "Type.GetType", wantKind: BuiltinFunc, wantOk: true},
+		{name: "C# common type", symbol: "String", wantKind: BuiltinType, wantOk: true},
 	}
 
 	for _, tt := range tests {
@@ -222,9 +222,9 @@ func TestLookup_RubyBuiltins(t *testing.T) {
 		wantKind BuiltinKind
 		wantOk   bool
 	}{
-		{name: "Ruby危险函数", symbol: testRubyFunc, wantKind: BuiltinFunc, wantOk: true},
-		{name: "Ruby序列化", symbol: "Marshal.load", wantKind: BuiltinFunc, wantOk: true},
-		{name: "Ruby常用类型", symbol: "String", wantKind: BuiltinType, wantOk: true},
+		{name: "Ruby dangerous func", symbol: testRubyFunc, wantKind: BuiltinFunc, wantOk: true},
+		{name: "Ruby serialize", symbol: "Marshal.load", wantKind: BuiltinFunc, wantOk: true},
+		{name: "Ruby common type", symbol: "String", wantKind: BuiltinType, wantOk: true},
 	}
 
 	for _, tt := range tests {
@@ -257,11 +257,11 @@ func TestIsBuiltin(t *testing.T) {
 		symbol string
 		want   bool
 	}{
-		{name: "Go已知符号", lang: testGoLang, symbol: testGoFunc, want: true},
-		{name: "Go未知符号", lang: testGoLang, symbol: testGoUnknown, want: false},
-		{name: "Python已知符号", lang: testPythonLang, symbol: testPythonFunc, want: true},
-		{name: "JS已知符号", lang: testJSLang, symbol: testJSFunc, want: true},
-		{name: "未知语言", lang: testUnknownLang, symbol: "any", want: false},
+		{name: "Go known symbol", lang: testGoLang, symbol: testGoFunc, want: true},
+		{name: "Go unknown symbol", lang: testGoLang, symbol: testGoUnknown, want: false},
+		{name: "Python known symbol", lang: testPythonLang, symbol: testPythonFunc, want: true},
+		{name: "JS known symbol", lang: testJSLang, symbol: testJSFunc, want: true},
+		{name: "unknown language", lang: testUnknownLang, symbol: "any", want: false},
 	}
 
 	for _, tt := range tests {
@@ -281,10 +281,10 @@ func TestGetLanguageBuiltins(t *testing.T) {
 		wantCount int
 		wantNil   bool
 	}{
-		{name: "Go语言", lang: testGoLang, wantCount: 42, wantNil: false},
-		{name: "Python语言", lang: testPythonLang, wantCount: 70, wantNil: false},
-		{name: "JavaScript语言", lang: testJSLang, wantCount: 25, wantNil: false},
-		{name: "未知语言", lang: testUnknownLang, wantCount: 0, wantNil: true},
+		{name: "Go language", lang: testGoLang, wantCount: 42, wantNil: false},
+		{name: "Python language", lang: testPythonLang, wantCount: 70, wantNil: false},
+		{name: "JavaScript language", lang: testJSLang, wantCount: 25, wantNil: false},
+		{name: "unknown language", lang: testUnknownLang, wantCount: 0, wantNil: true},
 	}
 
 	for _, tt := range tests {
@@ -350,7 +350,7 @@ func TestMakeToNode(t *testing.T) {
 		wantResolved bool
 	}{
 		{
-			name:         "Go内置函数",
+			name:         "Go builtin func",
 			lang:         testGoLang,
 			symbol:       testGoFunc,
 			wantKind:     basetypes.KindBuiltin,
@@ -359,7 +359,7 @@ func TestMakeToNode(t *testing.T) {
 			wantResolved: true,
 		},
 		{
-			name:         "Python内置类型",
+			name:         "Python builtin type",
 			lang:         testPythonLang,
 			symbol:       "dict",
 			wantKind:     basetypes.KindBuiltin,
@@ -368,7 +368,7 @@ func TestMakeToNode(t *testing.T) {
 			wantResolved: true,
 		},
 		{
-			name:         "JS内置常量",
+			name:         "JS builtin const",
 			lang:         testJSLang,
 			symbol:       "undefined",
 			wantKind:     basetypes.KindBuiltin,
@@ -406,21 +406,21 @@ func TestMakeToNodeID_Format(t *testing.T) {
 		wantParts  []string
 	}{
 		{
-			name:       "Go函数节点ID格式",
+			name:       "Go func node ID format",
 			lang:       testGoLang,
 			symbol:     testGoFunc,
 			wantPrefix: basetypes.ResolvedNodePrefix,
 			wantParts:  []string{"builtin", testGoFunc, "Language:go"},
 		},
 		{
-			name:       "Python函数节点ID格式",
+			name:       "Python func node ID format",
 			lang:       testPythonLang,
 			symbol:     testPythonFunc,
 			wantPrefix: basetypes.ResolvedNodePrefix,
 			wantParts:  []string{"builtin", testPythonFunc, "Language:python"},
 		},
 		{
-			name:       "JS类型节点ID格式",
+			name:       "JS type node ID format",
 			lang:       testJSLang,
 			symbol:     testJSType,
 			wantPrefix: basetypes.ResolvedNodePrefix,
@@ -449,20 +449,20 @@ func TestMakeToNodeID_IsComplete(t *testing.T) {
 		lang string
 		sym  string
 	}{
-		{name: "Go函数", lang: testGoLang, sym: testGoFunc},
-		{name: "Go类型", lang: testGoLang, sym: testGoType},
-		{name: "Go常量", lang: testGoLang, sym: testGoConst},
-		{name: "Python函数", lang: testPythonLang, sym: testPythonFunc},
-		{name: "JS类型", lang: testJSLang, sym: testJSType},
-		{name: "PHP函数", lang: testPHPLang, sym: testPHPFunc},
-		{name: "Java函数", lang: testJavaLang, sym: testJavaFunc},
-		{name: "C#函数", lang: testCSharpLang, sym: testCSharpFunc},
-		{name: "Ruby函数", lang: testRubyLang, sym: testRubyFunc},
+		{name: "Go func", lang: testGoLang, sym: testGoFunc},
+		{name: "Go type", lang: testGoLang, sym: testGoType},
+		{name: "Go const", lang: testGoLang, sym: testGoConst},
+		{name: "Python func", lang: testPythonLang, sym: testPythonFunc},
+		{name: "JS type", lang: testJSLang, sym: testJSType},
+		{name: "PHP func", lang: testPHPLang, sym: testPHPFunc},
+		{name: "Java func", lang: testJavaLang, sym: testJavaFunc},
+		{name: "C# func", lang: testCSharpLang, sym: testCSharpFunc},
+		{name: "Ruby func", lang: testRubyLang, sym: testRubyFunc},
 	}
-
-	for _, tt := range tests {
-		t.Run(tt.name, func(t *testing.T) {
-			tn := MakeToNode(tt.lang, tt.sym)
+ 
+ 	for _, tt := range tests {
+ 		t.Run(tt.name, func(t *testing.T) {
+ 			tn := MakeToNode(tt.lang, tt.sym)
 			nodeID := tn.ToNodeID()
 			parsed := basetypes.ParseToNode(nodeID)
 			if parsed.Name != tt.sym {
@@ -482,13 +482,13 @@ func TestLookupAndMakeToNode(t *testing.T) {
 		symbol string
 		wantOk bool
 	}{
-		{name: "已知符号", lang: testGoLang, symbol: testGoFunc, wantOk: true},
-		{name: "未知符号", lang: testGoLang, symbol: testGoUnknown, wantOk: false},
-		{name: "未知语言", lang: testUnknownLang, symbol: "any", wantOk: false},
+		{name: "known symbol", lang: testGoLang, symbol: testGoFunc, wantOk: true},
+		{name: "unknown symbol", lang: testGoLang, symbol: testGoUnknown, wantOk: false},
+		{name: "unknown language", lang: testUnknownLang, symbol: "any", wantOk: false},
 	}
-
-	for _, tt := range tests {
-		t.Run(tt.name, func(t *testing.T) {
+ 
+ 	for _, tt := range tests {
+ 		t.Run(tt.name, func(t *testing.T) {
 			tn, ok := LookupAndMakeToNode(tt.lang, tt.symbol)
 			if ok != tt.wantOk {
 				t.Errorf("LookupAndMakeToNode(%q, %q) ok = %v, want %v", tt.lang, tt.symbol, ok, tt.wantOk)
@@ -512,14 +512,14 @@ func TestParseToNodeID_RoundTrip(t *testing.T) {
 		lang string
 		sym  string
 	}{
-		{name: "Go函数", lang: testGoLang, sym: testGoFunc},
-		{name: "Go类型", lang: testGoLang, sym: testGoType},
-		{name: "Python函数", lang: testPythonLang, sym: testPythonFunc},
-		{name: "JS常量", lang: testJSLang, sym: testJSConst},
-		{name: "PHP函数", lang: testPHPLang, sym: testPHPFunc},
-		{name: "Java函数", lang: testJavaLang, sym: testJavaFunc},
-		{name: "C#函数", lang: testCSharpLang, sym: testCSharpFunc},
-		{name: "Ruby函数", lang: testRubyLang, sym: testRubyFunc},
+		{name: "Go func", lang: testGoLang, sym: testGoFunc},
+		{name: "Go type", lang: testGoLang, sym: testGoType},
+		{name: "Python func", lang: testPythonLang, sym: testPythonFunc},
+		{name: "JS const", lang: testJSLang, sym: testJSConst},
+		{name: "PHP func", lang: testPHPLang, sym: testPHPFunc},
+		{name: "Java func", lang: testJavaLang, sym: testJavaFunc},
+		{name: "C# func", lang: testCSharpLang, sym: testCSharpFunc},
+		{name: "Ruby func", lang: testRubyLang, sym: testRubyFunc},
 	}
 
 	for _, tt := range tests {

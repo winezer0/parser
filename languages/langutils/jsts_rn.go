@@ -7,7 +7,7 @@ import (
 	"github.com/winezer0/parser/basetypes"
 )
 
-// RNNativeVia 兼容别名，新代码请直接使用 basetypes.ViaRNNative
+// RNNativeVia is compatible with aliases. For new codes, please use basetypes.ViaRNNative directly.
 const RNNativeVia = basetypes.ViaRNNative
 
 var (
@@ -63,7 +63,7 @@ func RNNativePlaceholder(module, method string) string {
 	return RNNativePlaceholderWithContext(module, method, nil)
 }
 
-// RNNativePlaceholderWithContext 生成带 ParserContext 的 React Native 原生方法占位节点 ID。
+// RNNativePlaceholderWithContext generates the React Native native method placeholder node ID with ParserContext.
 func RNNativePlaceholderWithContext(module, method string, pc *basetypes.ParserContext) string {
 	return basetypes.ToNodeIDWithContext(
 		basetypes.ToNode{NodeKind: basetypes.KindFunction, Name: method, PkgName: module, QualName: "rn", IsResolved: false},

@@ -6,9 +6,9 @@ import (
 	"github.com/winezer0/parser/basetypes"
 )
 
-// assertGoFramework 验证 framework.go 的解析结果
+// assertGoFramework verifies the parse result of framework.go.
 func assertGoFramework(t *testing.T, result *basetypes.ExtractionResult) {
-	// 验证函数
+	// Verify functions.
 	for _, name := range []string{"GinRouteDemo", "GRPCDemo", "SQLDemo", "SQLDatabaseSQL",
 		"PubSubNats", "ConfigKeyDemo", "ObservabilityDemo", "ObservabilityWithReturn",
 		"StringMetricDemo", "WebsocketUpgrade", "FlagsOrFeatureCheck",
@@ -19,7 +19,7 @@ func assertGoFramework(t *testing.T, result *basetypes.ExtractionResult) {
 		}
 	}
 
-	// 验证类型
+	// Verify types.
 	for _, name := range []string{"UserServiceClient", "GetUserRequest", "GetUserResponse",
 		"StatusInfo", "ExtraInfo", "Product"} {
 		if n := findNode(result, basetypes.KindType, name); n == nil {
@@ -27,50 +27,50 @@ func assertGoFramework(t *testing.T, result *basetypes.ExtractionResult) {
 		}
 	}
 
-	// 验证方法
+	// Verify methods.
 	for _, name := range []string{"GetUser", "TableName"} {
 		if n := findNode(result, basetypes.KindMethod, name); n == nil {
 			t.Errorf("missing method: %s", name)
 		}
 	}
 
-	// 验证 config_key 节点（环境变量读取）
+	// Verify config_key nodes (environment variable reads).
 	configKeys := findNodeKind(result, basetypes.KindConfigKey)
 	if len(configKeys) == 0 {
 		t.Error("framework.go: no config_key nodes (env var reads)")
 	}
 
-	// 验证 table 节点（ORM 模型）
+	// Verify table nodes (ORM models).
 	tables := findNodeKind(result, basetypes.KindTable)
 	if len(tables) == 0 {
 		t.Error("framework.go: no table nodes (ORM model)")
 	}
 
-	// 验证 column 节点
+	// Verify column nodes.
 	columns := findNodeKind(result, basetypes.KindColumn)
 	if len(columns) == 0 {
 		t.Error("framework.go: no column nodes")
 	}
 
-	// 验证 event 节点（日志/观测）
+	// Verify event nodes (logging/observability).
 	events := findNodeKind(result, basetypes.KindEvent)
 	if len(events) == 0 {
 		t.Error("framework.go: no event nodes")
 	}
 
-	// 验证 calls 边
+	// Verify calls edges.
 	calls := findEdge(result, basetypes.EdgeCalls)
 	if len(calls) == 0 {
 		t.Error("framework.go: no calls edges")
 	}
 
-	// 验证 reads_config 边
+	// Verify reads_config edges.
 	readsConfig := findEdge(result, basetypes.EdgeReadsConfig)
 	if len(readsConfig) == 0 {
 		t.Error("framework.go: no reads_config edges")
 	}
 
-	// 验证 emits 边
+	// Verify emits edges.
 	emits := findEdge(result, basetypes.EdgeEmits)
 	if len(emits) == 0 {
 		t.Error("framework.go: no emits edges")

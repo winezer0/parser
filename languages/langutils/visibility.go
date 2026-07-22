@@ -2,7 +2,7 @@ package langutils
 
 import "strings"
 
-// VisibilityByCase 返回 "public"（Go 风格标识符，首字母大写）或 "package"
+// VisibilityByCase returns "public" (Go-style identifier with an uppercase first letter) or "package".
 func VisibilityByCase(name string) string {
 	if name == "" {
 		return ""
@@ -14,7 +14,7 @@ func VisibilityByCase(name string) string {
 	return VisibilityPackage
 }
 
-// VisibilityByUnderscore 返回 "private"（下划线开头）或 "public"
+// VisibilityByUnderscore returns "private" (leading underscore) or "public".
 func VisibilityByUnderscore(name string) string {
 	if name == "" {
 		return ""
@@ -25,7 +25,7 @@ func VisibilityByUnderscore(name string) string {
 	return VisibilityPublic
 }
 
-// VisibilityFromModifiers 从修饰符列表中选择最强的已知修饰符
+// VisibilityFromModifiers selects the strongest known modifier from the modifier list.
 func VisibilityFromModifiers(modifiers []string, defaultVis string) string {
 	for _, m := range modifiers {
 		switch strings.TrimSpace(m) {

@@ -1,6 +1,6 @@
 package c_lang
 
-// qCAll 是单个 tree-sitter 查询，包含 C 提取器需要的所有模式
+// qCAll is a single tree-sitter query containing all patterns required by the C extractor
 const qCAll = `
 [
   (function_definition
@@ -60,7 +60,7 @@ const qCAll = `
 ]
 `
 
-// qCDataflow 是数据流分析查询，在函数体范围内匹配声明、赋值、调用和返回语句
+// qCDataflow is a data flow analysis query that matches declarations, assignments, calls, and return statements within the function body.
 const qCDataflow = `
 [
   (declaration) @flow.decl

@@ -1,6 +1,6 @@
 package python
 
-// qPyAll 是单个 tree-sitter 查询，包含 Python 提取器需要的所有模式
+// qPyAll is a single tree-sitter query containing all patterns required by the Python extractor.
 const qPyAll = `
 [
   (function_definition

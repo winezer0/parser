@@ -1,4 +1,4 @@
-package java
+﻿package java
 
 import (
 	"github.com/winezer0/parser/basetypes"
@@ -8,7 +8,7 @@ import (
 	"github.com/winezer0/parser/tsitter/java"
 )
 
-// javaHandlerContext 跨方法共享的提取状态，P0 阶段生成，P2 阶段消费
+// javaHandlerContext holds extraction state shared across methods, generated in P0 phase, consumed in P2 phase
 type javaHandlerContext struct {
 	calls         []javaDeferredCall
 	fieldAccesses []javaDeferredFieldAccess
@@ -29,30 +29,30 @@ type javaExtractState struct {
 	fieldAccesses  []javaDeferredFieldAccess
 }
 
-// JavaHandler Java 语言 NodeHandler 实现
-// 实现 NodeHandler + DataflowProcessor + FrameworkProcessor + ClosureProcessor + CallProcessor
+// JavaHandler implements NodeHandler for Java language
+// Implements NodeHandler + DataflowProcessor + FrameworkProcessor + ClosureProcessor + CallProcessor
 type JavaHandler struct {
 	qAll               *prequery.PreparedQuery
 	javaInvokers       map[string]bool
 	javaInvokerMethods map[string]bool
 }
 
-// NewJavaHandler 创建 Java 语言 handler，预编译 tree-sitter 查询
+// NewJavaHandler creates a Java language handler with precompiled tree-sitter queries
 func NewJavaHandler() *JavaHandler {
 	lang := java.GetLanguage()
 	return &JavaHandler{qAll: prequery.MustPreparedQuery(qJavaAll, lang)}
 }
 
-// Language 返回语言名称
+// Language returns the language name
 func (h *JavaHandler) Language() string { return basetypes.LanguageJava }
 
-// Extensions 返回支持的文件扩展名
+// Extensions returns the supported file extensions
 func (h *JavaHandler) Extensions() []string { return []string{".java"} }
 
-// Grammar 返回 tree-sitter 语法对象
+// Grammar returns the tree-sitter grammar object
 func (h *JavaHandler) Grammar() *tsitter.Language { return java.GetLanguage() }
 
-// SetTemporalInvokers 设置 Temporal invoker 配置
+// SetTemporalInvokers sets Temporal invoker configuration
 func (h *JavaHandler) SetTemporalInvokers(invokers, methods []string) {
 	h.javaInvokers = toLowerableSet(invokers, false)
 	if len(methods) == 0 {
@@ -62,7 +62,7 @@ func (h *JavaHandler) SetTemporalInvokers(invokers, methods []string) {
 	}
 }
 
-// ExtractNodes 从 Java AST 中提取节点、调用边、字段读写和类型环境
+// ExtractNodes extracts nodes, call edges, field reads/writes, and type environment from Java AST
 func (h *JavaHandler) ExtractNodes(src []byte, em *basetypes.NodeEmitter, ctx *basetypes.HandlerCtx) {
 	em.PkgName = langutils.DerivePackageName(em.FilePath, em.Language, em.Root, src)
 
@@ -76,7 +76,7 @@ func (h *JavaHandler) ExtractNodes(src []byte, em *basetypes.NodeEmitter, ctx *b
 	if em.PkgName != "" {
 		stampScopePkg(em.Result, em.PkgName)
 	}
-	// 后处理：从已发射的字段节点聚合 Shape 到类型节点
+	// Post-processing: aggregate Shape from emitted field nodes to type nodes
 	h.buildJavaShapes(em)
 	langutils.CaptureValueRefCandidates(em.Result, em.Root, em.FilePath, src, em.Context)
 	langutils.CaptureFnValueCandidates(em.Result, em.Root, em.FilePath, src, em.Context)
@@ -325,7 +325,7 @@ func (h *JavaHandler) emitJavaFabricManager(em *basetypes.NodeEmitter, fm javaFa
 	em.Result.AddEdge(em.Edge(basetypes.EdgeSpec{From: em.FileID, To: basetypes.ToNode{ID: id, IsResolved: true}, Kind: basetypes.EdgeDefines, Line: fm.line}))
 }
 
-// ProcessDataflow 发射数据流边和字段读写边
+// ProcessDataflow emits dataflow edges and field read/write edges
 func (h *JavaHandler) ProcessDataflow(src []byte, em *basetypes.NodeEmitter, ctx *basetypes.HandlerCtx) {
 	hc, ok := basetypes.GetTyped[javaHandlerContext](ctx, javaCtxKey)
 	if !ok {
@@ -337,12 +337,12 @@ func (h *JavaHandler) ProcessDataflow(src []byte, em *basetypes.NodeEmitter, ctx
 	h.emitJavaWrites(em.Root, src, em.FilePath, em.Result, hc.tenv)
 }
 
-// ProcessFramework 发射 Spring 配置读取检测边
+// ProcessFramework emits Spring configuration read detection edges
 func (h *JavaHandler) ProcessFramework(src []byte, em *basetypes.NodeEmitter, ctx *basetypes.HandlerCtx) {
 	h.mineSpringConfigReads(src, em)
 }
 
-// ProcessClosures 遍历函数/方法体发射闭包捕获节点与边
+// ProcessClosures traverses function/method bodies to emit closure capture nodes and edges
 func (h *JavaHandler) ProcessClosures(src []byte, em *basetypes.NodeEmitter, ctx *basetypes.HandlerCtx) {
 	for _, n := range em.Result.Nodes {
 		if n.Kind != basetypes.KindFunction && n.Kind != basetypes.KindMethod {

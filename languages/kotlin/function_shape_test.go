@@ -6,8 +6,8 @@ import (
 	"github.com/winezer0/parser/basetypes"
 )
 
-// TestKotlinParamsAndReturns 测试参数节点和返回类型元数据
-// 注意：Kotlin 当前将参数信息存储在 Meta 中，尚未发射 param_of/typed_as/returns 边
+// TestKotlinParamsAndReturns test parameter node and return type metadata
+// Note: Kotlin currently stores parameter information in Meta and has not yet emitted the param_of/typed_as/returns edge
 func TestKotlinParamsAndReturns(t *testing.T) {
 	src := []byte(`fun greet(name: String): String {
     return "Hello, $name!"
@@ -28,7 +28,7 @@ func TestKotlinParamsAndReturns(t *testing.T) {
 	if funcNode == nil {
 		t.Fatal("expected function node 'greet' not found")
 	}
-	// 参数元数据存储在 meta 中
+	// Parameter metadata is stored in meta
 	if funcNode.Meta == nil {
 		t.Fatal("expected meta on function node")
 	}
@@ -42,7 +42,7 @@ func TestKotlinParamsAndReturns(t *testing.T) {
 	}
 }
 
-// TestKotlinInheritance 测试继承和实现边
+// TestKotlinInheritance tests inheritance and implementation edges
 func TestKotlinInheritance(t *testing.T) {
 	src := []byte(`open class Base
 class Derived : Base()
@@ -64,7 +64,7 @@ class Derived : Base()
 	}
 }
 
-// TestKotlinParamNodes 测试参数节点存在
+// TestKotlinParamNodes test parameter node exists
 func TestKotlinParamNodes(t *testing.T) {
 	src := []byte(`fun add(a: Int, b: Int): Int {
     return a + b
@@ -86,7 +86,7 @@ func TestKotlinParamNodes(t *testing.T) {
 	}
 }
 
-// TestKotlinClosureLambda 测试 lambda 闭包节点
+// TestKotlinClosureLambda tests the lambda closure node
 func TestKotlinClosureLambda(t *testing.T) {
 	src := []byte(`fun makeMultiplier(factor: Int): (Int) -> Int {
     return { x -> x * factor }

@@ -9,7 +9,7 @@ import (
 	sitter "github.com/winezer0/parser/tsitter"
 )
 
-// goFuncBody 获取函数体节点
+// goFuncBody gets the function body node
 func goFuncBody(declNode *sitter.Node) *sitter.Node {
 	if declNode == nil {
 		return nil
@@ -17,7 +17,7 @@ func goFuncBody(declNode *sitter.Node) *sitter.Node {
 	return declNode.ChildByFieldName("body")
 }
 
-// goFuncSingleReturnLiteral 检查函数体是否为单个返回字符串字面量
+// goFuncSingleReturnLiteral checks whether the function body is a single return string literal
 func goFuncSingleReturnLiteral(declNode *sitter.Node, src []byte) (string, bool) {
 	if declNode == nil {
 		return "", false
@@ -76,7 +76,7 @@ func goFuncSingleReturnLiteral(declNode *sitter.Node, src []byte) (string, bool)
 	return "", false
 }
 
-// recordShortVarType 记录短变量声明的类型推断
+// recordShortVarType records type inference of short variable declarations
 func (h *GoHandler) recordShortVarType(m prequery.QueryResult, src []byte, tenv typeEnv) {
 	nameCap := m.Captures["svar.name"]
 	if nameCap == nil || nameCap.Text == "" || nameCap.Text == "_" {
@@ -92,7 +92,7 @@ func (h *GoHandler) recordShortVarType(m prequery.QueryResult, src []byte, tenv 
 	}
 }
 
-// emitGoThrowsEdges 发射 throws 边（使用 ToNode）
+// emitGoThrowsEdges emits throws edges (using ToNode)
 func (h *GoHandler) emitGoThrowsEdges(node *basetypes.Node, resultCap *prequery.CapturedNode, filePath string, em *basetypes.NodeEmitter) {
 	if resultCap == nil || resultCap.Text == "" {
 		return
@@ -112,7 +112,7 @@ func (h *GoHandler) emitGoThrowsEdges(node *basetypes.Node, resultCap *prequery.
 	em.Result.AddEdge(em.PrepareEdge(edge))
 }
 
-// recordGoGRPCStubVar 记录 gRPC 桩变量
+// recordGoGRPCStubVar records gRPC stub variables
 func (h *GoHandler) recordGoGRPCStubVar(m prequery.QueryResult, src []byte, grpcStubVars map[string]string) {
 	nameCap := m.Captures["svar.name"]
 	valueCap := m.Captures["svar.value"]
@@ -135,7 +135,7 @@ func (h *GoHandler) recordGoGRPCStubVar(m prequery.QueryResult, src []byte, grpc
 	}
 }
 
-// goGRPCStubService 检查选择器调用是否为 gRPC 桩调用
+// goGRPCStubService checks whether the selector call is a gRPC stub call
 func goGRPCStubService(c goDeferredCall, grpcStubVars map[string]string) (string, bool) {
 	if !c.isSelector {
 		return "", false
@@ -147,7 +147,7 @@ func goGRPCStubService(c goDeferredCall, grpcStubVars map[string]string) (string
 	return svc, true
 }
 
-// ownReceiverField 检查接收器是否为自身字段的引用
+// ownReceiverField checks whether the receiver is a reference to its own field
 func ownReceiverField(receiver, recvName string) (string, bool) {
 	if !strings.HasPrefix(receiver, recvName+".") {
 		return "", false
@@ -159,7 +159,7 @@ func ownReceiverField(receiver, recvName string) (string, bool) {
 	return field, true
 }
 
-// goConstLiteralValue 从 const_spec 提取字符串或数值字面量值
+// goConstLiteralValue extracts a string or numeric literal value from a const_spec
 func goConstLiteralValue(constSpec *sitter.Node, name string, src []byte) (string, bool) {
 	if constSpec == nil {
 		return "", false
@@ -206,7 +206,7 @@ func goConstLiteralValue(constSpec *sitter.Node, name string, src []byte) (strin
 	return "", false
 }
 
-// goConstRefName 提取常量别名的目标常量名
+// goConstRefName extracts the target constant name of the constant alias
 func goConstRefName(constSpec *sitter.Node, name string, src []byte) (string, bool) {
 	if constSpec == nil {
 		return "", false
@@ -240,15 +240,15 @@ func goConstRefName(constSpec *sitter.Node, name string, src []byte) (string, bo
 	return "", false
 }
 
-// scanGoPragmas 扫描 Go pragma 注释
-// 在函数/方法定义行之前查找 //go:xxx 指令并记录到 Meta[basetypes.MetaPragmas]
+// scanGoPragmas Scan Go pragma comments
+// Look for //go:xxx directives before function/method definition lines and log to Meta[basetypes.MetaPragmas]
 func (h *GoHandler) scanGoPragmas(src []byte, line int, node *basetypes.Node) {
 	if node.Meta == nil {
 		node.Meta = map[string]any{}
 	}
 	lines := bytes.Split(src, []byte("\n"))
-	// 从 line-1 行开始向上扫描，收集连续的 //go: 注释
-	// line 是 0-based，函数定义所在行
+	// Scan upward starting from line-1 and collect consecutive //go: comments
+	// line is 0-based, the line where the function is defined
 	var pragmas []string
 	for i := line - 1; i >= 0; i-- {
 		if i >= len(lines) {
@@ -279,26 +279,26 @@ func (h *GoHandler) scanGoPragmas(src []byte, line int, node *basetypes.Node) {
 	}
 }
 
-// resolveConstAliasChain 常量别名链定长点解析
-// const X = Y, Y = "literal" → X 的值直接解析为 "literal"
-// 在 emitConst 末尾调用，确保同一文件内常量别名链可解析到最终字面量
+// resolveConstAliasChain constant alias chain fixed-length point resolution
+// const X = Y, Y = "literal" → the value of X is directly parsed to "literal"
+// Called at the end of emitConst to ensure that the constant alias chain in the same file can be resolved to the final literal
 func (h *GoHandler) resolveConstAliasChain(result *basetypes.ExtractionResult) {
 	if len(result.ConstValues) < 2 {
 		return
 	}
-	// 构建 NodeID → ConstValue 索引
+	// Build NodeID → ConstValue index
 	byID := make(map[string]*basetypes.ConstValue, len(result.ConstValues))
 	for i := range result.ConstValues {
 		byID[result.ConstValues[i].NodeID] = result.ConstValues[i]
 	}
-	// 构建 Name → NodeID 索引（同一文件内的常量名查找）
+	// Build Name → NodeID index (constant name search within the same file)
 	nameToID := make(map[string]string)
 	for _, n := range result.Nodes {
 		if n.Kind == basetypes.KindConstant {
 			nameToID[n.Name] = n.ID
 		}
 	}
-	// 定长点迭代，最多 10 轮防止循环引用死循环
+	// Fixed-length point iteration, up to 10 rounds to prevent endless loops of circular references
 	for iter := 0; iter < 10; iter++ {
 		changed := false
 		for _, cv := range result.ConstValues {
@@ -322,7 +322,7 @@ func (h *GoHandler) resolveConstAliasChain(result *basetypes.ExtractionResult) {
 	}
 }
 
-// isConstRefName 判断值是否为常量引用名（非字面量值）
+// isConstRefName determines whether the value is a constant reference name (non-literal value)
 func isConstRefName(v string) bool {
 	if len(v) == 0 {
 		return false

@@ -1,6 +1,6 @@
 package basetypes
 
-// InitID 根据节点自身字段生成 ID，消除外部 ToNode 预计算的冗余
+// InitID generates ID from the node's own fields to avoid relying on externally precomputed ToNode values.
 func (n *Node) InitID() string {
 	toNode := ToNode{
 		ID:          n.ID,
@@ -24,7 +24,7 @@ func (n *Node) InitID() string {
 	return n.ID
 }
 
-// NodeID 根据节点自身字段重新生成 ID，消除外部 ToNode 预计算的冗余
+// NodeID regenerates ID from the node's own fields to avoid relying on externally precomputed ToNode values.
 func (n *Node) NodeID() string {
 	toNode := ToNode{
 		ID:          n.ID,

@@ -7,7 +7,7 @@ import (
 	sitter "github.com/winezer0/parser/tsitter"
 )
 
-// extractPhpExtends 提取继承边
+// extractPhpExtends extracts extends edges.
 func (h *PhpHandler) extractPhpExtends(classNode *sitter.Node, src []byte, filePath string, classID string, result *basetypes.ExtractionResult) {
 	if classNode == nil {
 		return
@@ -17,7 +17,7 @@ func (h *PhpHandler) extractPhpExtends(classNode *sitter.Node, src []byte, fileP
 		if child == nil || child.Type() != "base_clause" {
 			continue
 		}
-		// 在 base_clause 中查找 name/qualified_name 子节点
+		// Look for name/qualified_name child nodes in base_clause.
 		for j := 0; j < int(child.NamedChildCount()); j++ {
 			sub := child.NamedChild(j)
 			if sub == nil {
@@ -40,7 +40,7 @@ func (h *PhpHandler) extractPhpExtends(classNode *sitter.Node, src []byte, fileP
 	}
 }
 
-// extractPhpImplements 提取实现边
+// extractPhpImplements extracts implements edges.
 func (h *PhpHandler) extractPhpImplements(classNode *sitter.Node, src []byte, filePath string, classID string, result *basetypes.ExtractionResult) {
 	if classNode == nil {
 		return
@@ -72,7 +72,7 @@ func (h *PhpHandler) extractPhpImplements(classNode *sitter.Node, src []byte, fi
 	}
 }
 
-// extractPhpMembers 提取类成员，返回方法名到 AST 节点的映射
+// extractPhpMembers extracts class members and returns a map from method name to AST node.
 func (h *PhpHandler) extractPhpMembers(body *sitter.Node, src []byte, em *basetypes.NodeEmitter, ownerName string, ownerID string) map[string]*sitter.Node {
 	methodNodes := make(map[string]*sitter.Node)
 	for i := 0; i < int(body.NamedChildCount()); i++ {
@@ -90,7 +90,7 @@ func (h *PhpHandler) extractPhpMembers(body *sitter.Node, src []byte, em *basety
 	return methodNodes
 }
 
-// extractMethod 提取方法
+// extractMethod extracts a method.
 func (h *PhpHandler) extractMethod(node *sitter.Node, src []byte, em *basetypes.NodeEmitter, ownerName string, ownerID string) {
 	nameNode := node.ChildByFieldName("name")
 	if nameNode == nil {
@@ -125,7 +125,7 @@ func (h *PhpHandler) extractMethod(node *sitter.Node, src []byte, em *basetypes.
 	h.emitPHPAttributeSemanticEdges(attrs, methodNode.ID, em.FilePath, em.Result)
 }
 
-// extractProperty 提取属性
+// extractProperty extracts a property.
 func (h *PhpHandler) extractProperty(node *sitter.Node, src []byte, em *basetypes.NodeEmitter, ownerName string, ownerID string) {
 	for i := 0; i < int(node.NamedChildCount()); i++ {
 		pe := node.NamedChild(i)

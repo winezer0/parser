@@ -74,7 +74,7 @@ class User {
 	}
 }
 
-// TestPkgNameClassInterfaceField 验证class/interface/field节点的PkgName/TypeName/QualName
+// TestPkgNameClassInterfaceField verifies PkgName, TypeName, and QualName for class/interface/field nodes.
 func TestPkgNameClassInterfaceField(t *testing.T) {
 	tests := []struct {
 		name         string

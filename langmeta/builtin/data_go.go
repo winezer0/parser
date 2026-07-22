@@ -4,7 +4,7 @@ import "github.com/winezer0/parser/basetypes"
 
 func init() {
 	Register(basetypes.LanguageGo, map[string]BuiltinKind{
-		// 内置函数
+		// Built-in functions.
 		"append":           BuiltinFunc,
 		"cap":              BuiltinFunc,
 		"clear":            BuiltinFunc,
@@ -28,7 +28,7 @@ func init() {
 		"*.Write":          BuiltinMethod,
 		"*.CombinedOutput": BuiltinMethod,
 
-		// 内置类型
+		// Built-in types.
 		"bool":       BuiltinType,
 		"byte":       BuiltinType,
 		"complex64":  BuiltinType,
@@ -50,7 +50,7 @@ func init() {
 		"uint64":     BuiltinType,
 		"uintptr":    BuiltinType,
 
-		// 内置常量
+		// Built-in constants.
 		"true":           BuiltinConst,
 		"false":          BuiltinConst,
 		"nil":            BuiltinConst,

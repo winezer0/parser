@@ -6,7 +6,7 @@ import (
 	"github.com/winezer0/parser/basetypes"
 )
 
-// TestEmitFnValueCandidates_UsesASTInferredOrigin 验证函数值引用候选使用结构化 AST 来源。
+// TestEmitFnValueCandidates_UsesASTInferredOrigin Verifies that function value reference candidates use a structured AST origin.
 func TestEmitFnValueCandidates_UsesASTInferredOrigin(t *testing.T) {
 	result := &basetypes.ExtractionResult{}
 	cands := []FnValueCandidate{{

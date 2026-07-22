@@ -7,7 +7,7 @@ import (
 	sitter "github.com/winezer0/parser/tsitter"
 )
 
-// emitPyFunctionShape 发射 Python 函数签名结构化边
+// emitPyFunctionShape emits structured edges for a Python function signature.
 func (h *PyHandler) emitPyFunctionShape(ownerID string, funcNode *sitter.Node, src []byte, em *basetypes.NodeEmitter, declLine int) {
 	if funcNode == nil {
 		return
@@ -21,7 +21,7 @@ func (h *PyHandler) emitPyFunctionShape(ownerID string, funcNode *sitter.Node, s
 	h.emitPyGenericParamNodes(ownerID, funcNode, src, em, declLine)
 }
 
-// emitPyParamNodes 发射 Python 参数节点
+// emitPyParamNodes emits Python parameter nodes.
 func (h *PyHandler) emitPyParamNodes(ownerID string, paramList *sitter.Node, src []byte, em *basetypes.NodeEmitter, line int) {
 	filePath := em.FilePath
 	result := em.Result
@@ -39,11 +39,11 @@ func (h *PyHandler) emitPyParamNodes(ownerID string, paramList *sitter.Node, src
 			continue
 		}
 		meta := map[string]any{basetypes.MetaPosition: pos}
-		// variadic 标记：*args / **kwargs
+		// Variadic marker: *args / **kwargs.
 		if name == "*args" || name == "**kwargs" {
 			meta[basetypes.MetaVariadic] = true
 		}
-		// type meta：参数类型文本
+		// Type metadata: parameter type text.
 		if typeText := extractPyParamTypeText(param, src); typeText != "" {
 			meta[basetypes.MetaType] = canonicalizePyTypeRef(typeText)
 		}
@@ -65,21 +65,21 @@ func (h *PyHandler) emitPyParamNodes(ownerID string, paramList *sitter.Node, src
 	}
 }
 
-// extractPyParamTypeText 提取参数的类型注解文本
+// extractPyParamTypeText extracts the parameter type annotation text.
 func extractPyParamTypeText(param *sitter.Node, src []byte) string {
 	if param == nil {
 		return ""
 	}
 	switch param.Type() {
 	case "typed_parameter", "typed_default_parameter":
-		// 尝试 NamedChild 查找 type 子节点
+		// Try NamedChild first to find the type child node.
 		for i := 0; i < int(param.NamedChildCount()); i++ {
 			child := param.NamedChild(i)
 			if child != nil && child.Type() == "type" {
 				return child.Content(src)
 			}
 		}
-		// 回退：遍历所有子节点
+		// Fallback: scan all child nodes.
 		for i := 0; i < int(param.ChildCount()); i++ {
 			child := param.Child(i)
 			if child != nil && child.Type() == "type" {
@@ -90,7 +90,7 @@ func extractPyParamTypeText(param *sitter.Node, src []byte) string {
 	return ""
 }
 
-// extractPyParamName 提取参数名
+// extractPyParamName extracts the parameter name.
 func extractPyParamName(param *sitter.Node, src []byte) string {
 	if param == nil {
 		return ""
@@ -113,10 +113,10 @@ func extractPyParamName(param *sitter.Node, src []byte) string {
 	return ""
 }
 
-// emitPyParamTypeEdge 发射参数类型边
-// 当参数有类型注解时发射 typed_as 边指向该类型；
-// 当参数无类型注解时（如 identifier/default_parameter/list_splat_pattern 等），
-// 使用 TypeNameAny 作为兜底，确保每个参数都有类型边
+// emitPyParamTypeEdge emits a parameter type edge.
+// When a parameter has a type annotation, it emits a typed_as edge to that type.
+// When a parameter has no type annotation, such as identifier/default_parameter/list_splat_pattern,
+// it falls back to TypeNameAny so every parameter still has a type edge.
 func (h *PyHandler) emitPyParamTypeEdge(paramID string, param *sitter.Node, src []byte, em *basetypes.NodeEmitter, line int) {
 	filePath := em.FilePath
 	result := em.Result
@@ -147,7 +147,7 @@ func (h *PyHandler) emitPyParamTypeEdge(paramID string, param *sitter.Node, src 
 		typeName = normalizePyTypeName(typeNode.Content(src))
 	}
 	if typeName == "" {
-		// 无类型注解或无法解析 → 兜底为 TypeNameAny
+		// No type annotation or not resolvable: fall back to TypeNameAny.
 		typeName = basetypes.TypeNameAny
 	}
 	toNode := basetypes.ToNode{
@@ -160,7 +160,7 @@ func (h *PyHandler) emitPyParamTypeEdge(paramID string, param *sitter.Node, src 
 	result.AddEdge(em.PrepareEdge(edge))
 }
 
-// pyReturnTypeRaw 获取 Python 函数的原始返回类型文本
+// pyReturnTypeRaw gets the raw return type text of a Python function.
 func pyReturnTypeRaw(funcNode *sitter.Node, src []byte) string {
 	if funcNode == nil {
 		return ""
@@ -174,13 +174,13 @@ func pyReturnTypeRaw(funcNode *sitter.Node, src []byte) string {
 	return ""
 }
 
-// emitPyReturnEdges 发射返回值边，支持 PEP-604 联合类型拆分
+// emitPyReturnEdges emits return edges and supports PEP-604 union splitting.
 func (h *PyHandler) emitPyReturnEdges(ownerID, returnType string, line int, em *basetypes.NodeEmitter) {
 	filePath := em.FilePath
 	result := em.Result
 	types := pyResolveUnionType(returnType)
 	if len(types) == 0 {
-		// 回退：单类型处理
+		// Fallback: handle it as a single type.
 		rt := canonicalizePyTypeRef(returnType)
 		if rt == "" {
 			return
@@ -212,7 +212,7 @@ func (h *PyHandler) emitPyReturnEdges(ownerID, returnType string, line int, em *
 	}
 }
 
-// emitPyGenericParamNodes 发射泛型参数节点（PEP-695）
+// emitPyGenericParamNodes emits generic parameter nodes (PEP-695).
 func (h *PyHandler) emitPyGenericParamNodes(ownerID string, funcNode *sitter.Node, src []byte, em *basetypes.NodeEmitter, line int) {
 	filePath := em.FilePath
 	result := em.Result
@@ -251,8 +251,8 @@ func (h *PyHandler) emitPyGenericParamNodes(ownerID string, funcNode *sitter.Nod
 			SourceFile: filePath, Line: line, Origin: basetypes.OriginASTResolved,
 		}
 		result.AddEdge(em.PrepareEdge(edge))
-		// typed_as 边：Python 泛型参数无显式约束语法（PEP-695 仅声明名称），
-		// 统一兜底为 TypeNameAny，保证每个泛型参数都有类型边
+		// typed_as edge: Python generic parameters have no explicit constraint syntax in PEP-695,
+		// so they consistently fall back to TypeNameAny to ensure every generic parameter has a type edge.
 		toNodeGP := basetypes.ToNode{
 			NodeKind: basetypes.KindType, Name: basetypes.TypeNameAny,
 			Language: basetypes.LanguagePython, IsResolved: false,

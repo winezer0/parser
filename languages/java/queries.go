@@ -1,6 +1,6 @@
-package java
+﻿package java
 
-// qJavaAll 是单个 tree-sitter 查询，包含 Java 提取器需要的所有模式
+// qJavaAll is a single tree-sitter query containing all patterns needed by the Java extractor
 const qJavaAll = `
 [
   (class_declaration

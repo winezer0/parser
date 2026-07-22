@@ -4,8 +4,8 @@ import (
 	"github.com/winezer0/parser/basetypes"
 )
 
-// ProcessCalls 发射延迟采集的调用边
-// 实现 CallProcessor 接口，在 ExtractNodes 完成后由 Pipeline 调度
+// ProcessCalls emits call edges for delayed collection
+// Implement the CallProcessor interface, which is dispatched by Pipeline after ExtractNodes is completed.
 func (h *CHandler) ProcessCalls(src []byte, em *basetypes.NodeEmitter, ctx *basetypes.HandlerCtx) {
 	hc, ok := basetypes.GetTyped[cHandlerContext](ctx, cHandlerCtxKey)
 	if !ok {

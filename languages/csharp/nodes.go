@@ -9,7 +9,7 @@ import (
 	sitter "github.com/winezer0/parser/tsitter"
 )
 
-// csAddMemberNode 发射成员节点并自动填充 PkgName/TypeName/QualName
+// csAddMemberNode emits member nodes and automatically fills in PkgName/TypeName/QualName
 func csAddMemberNode(em *basetypes.NodeEmitter, name string, kind basetypes.NodeKind, startLine, endLine int, argCount *int, meta map[string]any, typeName string) string {
 	n := &basetypes.Node{
 		Kind: kind, Name: name,
@@ -203,8 +203,8 @@ func (h *CSharpHandler) emitProperty(m prequery.QueryResult, em *basetypes.NodeE
 	em.Result.AddEdge(em.Edge(basetypes.EdgeSpec{From: id, To: basetypes.ToNode{ID: typeID, IsResolved: true}, Kind: basetypes.EdgeMemberOf, Line: def.StartLine + 1}))
 }
 
-// emitLocalVariable 发射局部变量声明为 KindVariable 节点
-// 参考 Go emitVar：生成 KindVariable 节点 + EdgeDefines（从文件节点）
+// emitLocalVariable emits local variables declared as KindVariable nodes
+// Reference Go emitVar: Generating KindVariable nodes + EdgeDefines (from file nodes)
 func (h *CSharpHandler) emitLocalVariable(m prequery.QueryResult, em *basetypes.NodeEmitter) {
 	nameCap := m.Captures["lvar.name"]
 	def := m.Captures["lvar.def"]

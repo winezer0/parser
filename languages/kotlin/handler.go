@@ -11,7 +11,7 @@ import (
 	"github.com/winezer0/parser/tsitter/kotlin"
 )
 
-// ktHandlerContext 跨方法共享的提取状态
+// ktHandlerContext Fetch state shared across methods
 type ktHandlerContext struct {
 	annotationSeen map[string]bool
 	tenv           typeEnv
@@ -23,28 +23,28 @@ type ktHandlerContext struct {
 
 const ktCtxKey = "ktHandlerContext"
 
-// KtHandler Kotlin 语言 NodeHandler 实现
-// 实现 NodeHandler + DataflowProcessor + CallProcessor + FrameworkProcessor + ClosureProcessor
+// KtHandler Kotlin language NodeHandler implementation
+// Implement NodeHandler + DataflowProcessor + CallProcessor + FrameworkProcessor + ClosureProcessor
 type KtHandler struct {
 	qAll *prequery.PreparedQuery
 }
 
-// NewKtHandler 创建 Kotlin 语言 handler，预编译 tree-sitter 查询
+// NewKtHandler creates a Kotlin language handler and precompiles tree-sitter queries
 func NewKtHandler() *KtHandler {
 	lang := kotlin.GetLanguage()
 	return &KtHandler{qAll: prequery.MustPreparedQuery(qKotlinAll, lang)}
 }
 
-// Language 返回语言名称
+// Language returns the language name
 func (h *KtHandler) Language() string { return basetypes.LanguageKotlin }
 
-// Extensions 返回支持的文件扩展名
+// Extensions returns supported file extensions
 func (h *KtHandler) Extensions() []string { return []string{".kt", ".kts"} }
 
-// Grammar 返回 tree-sitter 语法对象
+// Grammar returns the tree-sitter grammar object
 func (h *KtHandler) Grammar() *tsitter.Language { return kotlin.GetLanguage() }
 
-// ExtractNodes 从 Kotlin 源文件中提取图节点和边
+// ExtractNodes extracts graph nodes and edges from Kotlin source files
 func (h *KtHandler) ExtractNodes(src []byte, em *basetypes.NodeEmitter, ctx *basetypes.HandlerCtx) {
 	em.PkgName = langutils.DerivePackageName(em.FilePath, em.Language, em.Root, src)
 
@@ -146,7 +146,7 @@ func (h *KtHandler) ExtractNodes(src []byte, em *basetypes.NodeEmitter, ctx *bas
 	})
 }
 
-// ProcessDataflow 发射延迟调用边、读写边、数据流
+// ProcessDataflow emits delayed call edges, read and write edges, and data streams
 func (h *KtHandler) ProcessDataflow(src []byte, em *basetypes.NodeEmitter, ctx *basetypes.HandlerCtx) {
 	hc, ok := basetypes.GetTyped[ktHandlerContext](ctx, ktCtxKey)
 	if !ok {
@@ -161,12 +161,12 @@ func (h *KtHandler) ProcessDataflow(src []byte, em *basetypes.NodeEmitter, ctx *
 	h.emitKotlinDataflow(em, src)
 }
 
-// ProcessClosures 发射 Kotlin Lambda 闭包节点与捕获边
+// ProcessClosures emit Kotlin Lambda closure nodes and capture edges
 func (h *KtHandler) ProcessClosures(src []byte, em *basetypes.NodeEmitter, ctx *basetypes.HandlerCtx) {
 	h.emitKotlinLambdaCaptures(em, src)
 }
 
-// ProcessFramework 发射 Kotlin 框架语义边（Spring/Ktor）
+// ProcessFramework emits Kotlin framework semantic edges (Spring/Ktor)
 func (h *KtHandler) ProcessFramework(src []byte, em *basetypes.NodeEmitter, ctx *basetypes.HandlerCtx) {
 	h.emitSpringEdges(src, em)
 	h.emitKtorEdges(src, em)

@@ -5,7 +5,7 @@ import (
 	sitter "github.com/winezer0/parser/tsitter"
 )
 
-// goFlowScope 跟踪函数体内每个命名绑定的最新源 ID
+// goFlowScope tracks the latest source ID for each named binding within a function body
 type goFlowScope struct {
 	bindings map[string][]string
 }
@@ -14,7 +14,7 @@ func newGoFlowScope() *goFlowScope {
 	return &goFlowScope{bindings: map[string][]string{}}
 }
 
-// goFlowWalker 携带每个函数的数据流发射所需状态
+// goFlowWalker carries the state needed for dataflow emission per function
 type goFlowWalker struct {
 	handler        *GoHandler
 	ownerID        string
@@ -28,7 +28,7 @@ type goFlowWalker struct {
 	topLevelFuncs  map[string]struct{}
 }
 
-// emitGoDataflow 发射 CPG-lite 数据流原语：EdgeValueFlow, EdgeArgOf, EdgeReturnsTo
+// emitGoDataflow emits CPG-lite dataflow primitives: EdgeValueFlow, EdgeArgOf, EdgeReturnsTo
 func (h *GoHandler) emitGoDataflow(ownerID string, ownerStartLine int, body *sitter.Node, paramsByName map[string][]string, imports map[string]string, topLevelFuncs map[string]struct{}, src []byte, em *basetypes.NodeEmitter) {
 	if body == nil {
 		return

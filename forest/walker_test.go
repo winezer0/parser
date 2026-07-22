@@ -11,7 +11,7 @@ import (
 	"github.com/winezer0/parser/basetypes"
 )
 
-// TestWalkerNodeIDFormat 验证 walker 路径生成 NODE:: 统一格式节点 ID
+// TestWalkerNodeIDFormat verifies that the walker path generates unified-format NODE:: node IDs.
 func TestWalkerNodeIDFormat(t *testing.T) {
 	e := New("elm", []string{".elm"}, elm.GetLanguage, nil)
 
@@ -31,11 +31,11 @@ add x y = x + y
 
 	var nodeCount int
 	for _, n := range res.Nodes {
-		// 所有节点（含文件节点）的 ID 必须以 NODE:: 开头
+		// All nodes (including file nodes) must have IDs starting with NODE::
 		assert.True(t, strings.HasPrefix(n.ID, basetypes.ResolvedNodePrefix),
 			"node ID %q should start with NODE::", n.ID)
 
-		// ParseToNode 可正确解析统一格式的 ID
+		// ParseToNode can correctly parse unified-format IDs
 		tn := basetypes.ParseToNode(n.ID)
 		assert.True(t, tn.IsResolved, "ParseToNode should be resolved for %s", n.ID)
 		assert.Equal(t, n.Name, tn.Name, "ParseToNode.Name mismatch")
@@ -52,7 +52,7 @@ add x y = x + y
 	assert.Greater(t, nodeCount, 0, "should produce at least one definition node")
 }
 
-// TestTagsNodeIDFormat 验证 tags 路径生成 NODE:: 统一格式节点 ID
+// TestTagsNodeIDFormat verifies that the tags path generates unified-format NODE:: node IDs.
 func TestTagsNodeIDFormat(t *testing.T) {
 	e := New("elm", []string{".elm"}, elm.GetLanguage, elm.GetQuery)
 
@@ -81,7 +81,7 @@ double n = n * 2
 	}
 }
 
-// TestDefinitionEdgeIDFormat 验证 EdgeDefines 边两端节点 ID 格式一致
+// TestDefinitionEdgeIDFormat verifies that both endpoints of an EdgeDefines edge share a consistent ID format.
 func TestDefinitionEdgeIDFormat(t *testing.T) {
 	e := New("elm", []string{".elm"}, elm.GetLanguage, elm.GetQuery)
 
@@ -97,9 +97,9 @@ add x y = x + y
 	fileID := res.Nodes[0].ID
 	for _, ed := range res.Edges {
 		if ed.Kind == basetypes.EdgeDefines {
-			// From 端必须是文件 ID 或容器节点 ID
+			// The From endpoint must be a file ID or container node ID.
 			assert.NotEmpty(t, ed.From)
-			// To 端必须是 NODE:: 格式
+			// The To endpoint must be in NODE:: format.
 			assert.True(t, strings.HasPrefix(ed.To, basetypes.ResolvedNodePrefix),
 				"EdgeDefines.To %q should start with NODE::", ed.To)
 			_ = fileID
@@ -110,7 +110,7 @@ add x y = x + y
 func TestWalkerCallDetection(t *testing.T) {
 	e := New("elm", []string{".elm"}, elm.GetLanguage, nil)
 
-	// Elm 源码中的 call_expression 节点
+	// Elm source with a call_expression node.
 	src := []byte(`module M exposing (..)
 
 add : Int -> Int -> Int
@@ -129,30 +129,30 @@ caller x =
 		t.Logf("edge: %s -> %s (%s) line=%d", ed.From, ed.To, ed.Kind, ed.Line)
 	}
 
-	// walker 路径应识别出 call_expression 并生成 EdgeCalls
+	// The walker path should detect call_expression and generate EdgeCalls edges.
 	callEdges := countEdgesByKind(res.Edges, basetypes.EdgeCalls)
 	t.Logf("EdgeCalls count: %d", callEdges)
 
-	// 验证生成了调用边（至少有一条）
+		// Verify that at least one call edge was generated.
 	if callEdges > 0 {
 		for _, ed := range res.Edges {
 			if ed.Kind == basetypes.EdgeCalls {
-				// 调用目标应是 unresolved 格式
+				// The call target should be in unresolved format.
 				assert.True(t, strings.HasPrefix(ed.To, basetypes.UnresolvedNodePrefix),
 					"call target %q should be unresolved", ed.To)
-				// From 可以是文件节点（当函数体未被 classifyKind 识别时）
-				// 也可升级为函数节点（当函数定义被正确识别时）
+			// From can be a file node (when the function body is not recognized by classifyKind),
+			// or upgraded to a function node (when the function definition is recognized correctly).
 				t.Logf("call edge parent: %s", ed.From)
 			}
 		}
 	}
 }
 
-// TestWalkerCallWithGotmpl 使用 gotmpl 语法验证 walker 路径调用边
+// TestWalkerCallWithGotmpl verifies walker-path call edges using the gotmpl grammar.
 func TestWalkerCallWithGotmpl(t *testing.T) {
 	e := New("gotmpl", []string{".gotmpl"}, gotmpl.GetLanguage, gotmpl.GetQuery)
 
-	// Go 模板中 template 函数调用
+	// Go template calling the template function.
 	src := []byte(`{{ define "base" }}<html>{{ template "header" . }}</html>{{ end }}
 {{ define "header" }}<head><title>{{.Title}}</title></head>{{ end }}
 `)
@@ -165,14 +165,14 @@ func TestWalkerCallWithGotmpl(t *testing.T) {
 		t.Logf("edge: %s -> %s (%s) line=%d", ed.From, ed.To, ed.Kind, ed.Line)
 	}
 
-	// gotmpl 语法应检测到 call 表达式（template 函数调用）
+	// The gotmpl grammar should detect call expressions (template function calls).
 	callEdges := countEdgesByKind(res.Edges, basetypes.EdgeCalls)
 	t.Logf("EdgeCalls count: %d", callEdges)
 	if callEdges > 0 {
 		for _, ed := range res.Edges {
 			if ed.Kind == basetypes.EdgeCalls {
 				t.Logf("call edge: from=%s to=%s", ed.From, ed.To)
-				// 验证目标为 unresolved 格式
+				// Verify the target is in unresolved format.
 				assert.True(t, strings.HasPrefix(ed.To, basetypes.UnresolvedNodePrefix),
 					"call target %q should be unresolved", ed.To)
 			}
@@ -181,11 +181,11 @@ func TestWalkerCallWithGotmpl(t *testing.T) {
 }
 
 // ----------------------------------------
-// 集成测试：walker 路径完整解析
+// Integration test: walker-path full parsing.
 // ----------------------------------------
 
-// TestWalkerNodeIDRoundtrip 验证 walker 路径所有节点 ID 的 ParseToNode 往返一致性：
-// BuildNodeID → ID → ParseToNode → 字段匹配
+// TestWalkerNodeIDRoundtrip verifies ParseToNode round-trip consistency for all walker-path node IDs:
+// BuildNodeID → ID → ParseToNode → field matching.
 func TestWalkerNodeIDRoundtrip(t *testing.T) {
 	e := New("elm", []string{".elm"}, elm.GetLanguage, nil)
 
@@ -200,11 +200,11 @@ double n = n * 2
 	res, err := e.Extract("lib.elm", src, nil)
 	require.NoError(t, err)
 
-	// 验证文件节点
+	// Verify the file node.
 	assert.Equal(t, 1, countNodesByKind(res.Nodes, basetypes.KindFile))
 
-	// walker 路径可能识别不出所有节点（取决于语法），
-	// 但只要能识别出节点，它们的 ID 必须是 NODE:: 格式且可被 ParseToNode 解析
+	// The walker path may not recognize all nodes (depends on the grammar),
+	// but any recognized node must have a NODE:: format ID that ParseToNode can parse.
 	for _, n := range res.Nodes {
 		if n.Kind == basetypes.KindFile {
 			continue
@@ -220,7 +220,7 @@ double n = n * 2
 		assert.Equal(t, n.Kind, tn.NodeKind)
 	}
 
-	// 验证所有 EdgeDefines.To 指向 NODE:: 格式节点
+	// Verify all EdgeDefines.To point to NODE:: format nodes.
 	for _, ed := range res.Edges {
 		if ed.Kind == basetypes.EdgeDefines {
 			assert.True(t, strings.HasPrefix(ed.To, basetypes.ResolvedNodePrefix),
@@ -229,7 +229,7 @@ double n = n * 2
 	}
 }
 
-// TestWalkerWithGotmpl 使用 gotmpl 语法测试 walker 路径解析
+// TestWalkerWithGotmpl tests walker-path parsing using the gotmpl grammar.
 func TestWalkerWithGotmpl(t *testing.T) {
 	e := New("gotmpl", []string{".gotmpl"}, gotmpl.GetLanguage, gotmpl.GetQuery)
 
@@ -240,10 +240,10 @@ func TestWalkerWithGotmpl(t *testing.T) {
 	res, err := e.Extract("tpl.gotmpl", src, nil)
 	require.NoError(t, err)
 
-	// 文件节点始终存在
+	// The file node always exists.
 	require.Equal(t, 1, countNodesByKind(res.Nodes, basetypes.KindFile))
 
-	// 验证所有非文件节点 ID 格式
+	// Verify the ID format of all non-file nodes.
 	for _, n := range res.Nodes {
 		if n.Kind == basetypes.KindFile {
 			continue

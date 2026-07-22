@@ -7,7 +7,7 @@ import (
 	"github.com/winezer0/parser/basetypes"
 )
 
-// emitDeferredCalls 发射延迟收集的调用边。
+// emitDeferredCalls emits deferred collection of call edges.
 func (h *KtHandler) emitDeferredCalls(em *basetypes.NodeEmitter, tenv typeEnv, aliases kotlinAliasMap, calls []kotlinDeferredCall) {
 	filePath := em.FilePath
 	result := em.Result
@@ -43,7 +43,7 @@ func (h *KtHandler) emitDeferredCalls(em *basetypes.NodeEmitter, tenv typeEnv, a
 	}
 }
 
-// emitDeferredReads 发射延迟收集的字段读取边。
+// emitDeferredReads emits deferred collection of field read edges.
 func (h *KtHandler) emitDeferredReads(em *basetypes.NodeEmitter, tenv typeEnv, aliases kotlinAliasMap, reads []kotlinDeferredRead) {
 	filePath := em.FilePath
 	result := em.Result
@@ -71,7 +71,7 @@ func (h *KtHandler) emitDeferredReads(em *basetypes.NodeEmitter, tenv typeEnv, a
 	}
 }
 
-// emitDeferredWrites 发射延迟收集的字段写入边。
+// emitDeferredWrites emits deferred collection of field write edges.
 func (h *KtHandler) emitDeferredWrites(em *basetypes.NodeEmitter, tenv typeEnv, aliases kotlinAliasMap, writes []kotlinDeferredWrite) {
 	filePath := em.FilePath
 	result := em.Result

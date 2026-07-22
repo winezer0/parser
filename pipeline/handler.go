@@ -7,141 +7,152 @@ import (
 	"github.com/winezer0/parser/tsitter"
 )
 
-// NodeHandler 核心接口，各语言实现后通过 ExtractPipeline 统一驱动
+// NodeHandler is the core interface. Each language implements it and is driven uniformly
+// through ExtractPipeline.
 //
-// 设计原则：
-//   - Pipeline 提供：已解析的 AST + NodeEmitter + HandlerCtx
-//   - 语言自己决定：用 EachMatch 还是 walkNode，跑几遍，怎么 switch
-//   - 方法名是约定：各语言内部代码组织仍遵循 emitFunction/emitType/emitImport 命名
+// Design principles:
+//   - Pipeline provides: parsed AST + NodeEmitter + HandlerCtx
+//   - Language decides: use EachMatch or walkNode, how many passes, how to switch
+//   - Method names are by convention: per-language internal code still follows the
+//     emitFunction / emitType / emitImport naming pattern
 //
-// 语义边界约定：
+// Semantic boundary conventions:
 //
-//	ExtractNodes = P0 节点提取（Function/Method/Type/Import 节点 + defines/member_of 边 + 调用采集）
-//	DataflowProcessor = P2 数据流（EdgeValueFlow/EdgeArgOf/EdgeReturnsTo + 字段读写 + 调用边发射）
-//	ClosureProcessor = P2 闭包捕获（KindClosure 节点 + EdgeMemberOf/EdgeCaptures/EdgeSpawns）
-//	CallProcessor = P2 调用边（从 Dataflow 拆分，EdgeCalls 发射）
-//	SQLProcessor = P2 SQL 检测（内联 SQL、RPC 调用站点）
-//	PubSubProcessor = P2 消息队列（Kafka/RabbitMQ 发布/订阅）
-//	ObservabilityProcessor = P2 监控遥测（Prometheus/OpenTelemetry）
-//	RouteProcessor = P2 路由注册（Gin/Express/Flask 等）
-//	WebSocketProcessor = P2 WebSocket 升级检测
-//	ConfigProcessor = P2 配置键引用检测
-//	FlagProcessor = P2 功能标志检测
-//	FrameworkProcessor = P2 框架语义（ORM/PubSub/Temporal/gRPC/DI/Web/Observability）
-//	ExtractNodes 内应完成 P0 项，P2 后处理放入对应的可选接口
+//	ExtractNodes = P0 node extraction (Function/Method/Type/Import nodes + defines/member_of edges + call collection)
+//	DataflowProcessor = P2 data flow (EdgeValueFlow/EdgeArgOf/EdgeReturnsTo + field reads/writes + call edge emission)
+//	ClosureProcessor = P2 closure capture (KindClosure nodes + EdgeMemberOf/EdgeCaptures/EdgeSpawns)
+//	CallProcessor = P2 call edges (split from Dataflow, EdgeCalls emission)
+//	SQLProcessor = P2 SQL detection (inline SQL, RPC call sites)
+//	PubSubProcessor = P2 message queue (Kafka/RabbitMQ pub/sub)
+//	ObservabilityProcessor = P2 monitoring & telemetry (Prometheus/OpenTelemetry)
+//	RouteProcessor = P2 route registration (Gin/Express/Flask, etc.)
+//	WebSocketProcessor = P2 WebSocket upgrade detection
+//	ConfigProcessor = P2 config key reference detection
+//	FlagProcessor = P2 feature flag detection
+//	FrameworkProcessor = P2 framework semantics (ORM/PubSub/Temporal/gRPC/DI/Web/Observability)
+//
+// ExtractNodes should complete all P0 items; P2 post-processing goes into the corresponding
+// optional interfaces.
 type NodeHandler interface {
-	// Language 返回语言名称
+	// Language returns the language name.
 	Language() string
-	// Extensions 返回文件后缀列表
+	// Extensions returns the list of file extensions.
 	Extensions() []string
-	// Grammar 返回 tree-sitter 语法对象
-	// 多语法语言额外实现 GrammarRouter 可选接口
+	// Grammar returns the tree-sitter grammar object.
+	// Multi-grammar languages additionally implement the GrammarRouter optional interface.
 	Grammar() *tsitter.Language
 
-	// ExtractNodes 接收已解析的 AST 和基础设施，语言自己控制完整提取流程
-	// 负责 P0 节点提取：Function/Method/Type/Import 等节点的创建和 defines/member_of 边
-	// 不包括：语法解析（Pipeline）、文件节点创建（Pipeline）、P2 后处理（DataflowProcessor 等）
+	// ExtractNodes receives the parsed AST and infrastructure; the language controls the
+	// full extraction flow. Responsible for P0 node extraction: creating Function/Method/
+	// Type/Import nodes and their defines/member_of edges.
+	// Does NOT include: syntax parsing (handled by Pipeline), file node creation (handled
+	// by Pipeline), or P2 post-processing (handled by DataflowProcessor etc.).
 	ExtractNodes(src []byte, em *basetypes.NodeEmitter, ctx *basetypes.HandlerCtx)
 }
 
-// GrammarRouter 多语法路由接口
-// TypeScript 等双语法语言实现此接口，Pipeline 在解析前检测并替换默认语法
-// handler 内部用 em.FilePath 自行选择预编译查询
+// GrammarRouter is the multi-grammar routing interface.
+// Languages like TypeScript (with dual grammars) implement this interface. Pipeline detects it
+// before parsing and replaces the default grammar. The handler uses em.FilePath to select
+// pre-compiled queries internally.
 type GrammarRouter interface {
 	GrammarFor(filePath string) *tsitter.Language
 }
 
-// DataflowProcessor P2 数据流分析接口
-// 负责：EdgeValueFlow/EdgeArgOf/EdgeReturnsTo 边的发射、字段读写边、延迟调用边解析
-// Pipeline 在 ExtractNodes 完成后检测并调用
+// DataflowProcessor is the P2 data-flow analysis interface.
+// Responsible for emitting EdgeValueFlow/EdgeArgOf/EdgeReturnsTo edges, field read/write edges,
+// and deferred call edges. Pipeline detects and calls this after ExtractNodes completes.
 type DataflowProcessor interface {
 	ProcessDataflow(src []byte, em *basetypes.NodeEmitter, ctx *basetypes.HandlerCtx)
 }
 
-// ClosureProcessor P2 闭包捕获接口
-// 负责：KindClosure 节点 + EdgeMemberOf/EdgeCaptures/EdgeSpawns 边的发射
+// ClosureProcessor is the P2 closure capture interface.
+// Responsible for emitting KindClosure nodes and EdgeMemberOf/EdgeCaptures/EdgeSpawns edges.
 type ClosureProcessor interface {
 	ProcessClosures(src []byte, em *basetypes.NodeEmitter, ctx *basetypes.HandlerCtx)
 }
 
-// FrameworkProcessor P2 框架语义检测接口
-// 负责：ORM/PubSub/Temporal/gRPC/SQL/DI/Web/Observability 等框架特定边的发射
+// FrameworkProcessor is the P2 framework-semantics detection interface.
+// Responsible for emitting framework-specific edges for ORM/PubSub/Temporal/gRPC/SQL/DI/Web/Observability.
 type FrameworkProcessor interface {
 	ProcessFramework(src []byte, em *basetypes.NodeEmitter, ctx *basetypes.HandlerCtx)
 }
 
-// CallProcessor 调用边发射接口（从 Dataflow 拆分）
-// 负责：函数调用边、方法调用边、构造器调用边的发射
+// CallProcessor is the call-edge emission interface (split from Dataflow).
+// Responsible for emitting function call edges, method call edges, and constructor call edges.
 type CallProcessor interface {
 	ProcessCalls(src []byte, em *basetypes.NodeEmitter, ctx *basetypes.HandlerCtx)
 }
 
-// SQLProcessor SQL 查询/调用站点检测接口
-// 负责：内联 SQL 语句、Supabase RPC、SQLAlchemy func 调用站的识别
+// SQLProcessor is the SQL query / call-site detection interface.
+// Responsible for identifying inline SQL statements, Supabase RPC calls, and SQLAlchemy func call sites.
 type SQLProcessor interface {
 	ProcessSQL(src []byte, em *basetypes.NodeEmitter, ctx *basetypes.HandlerCtx)
 }
 
-// PubSubProcessor 消息队列事件检测接口
-// 负责：Kafka/RabbitMQ 等发布/订阅调用的边发射
+// PubSubProcessor is the message-queue event detection interface.
+// Responsible for emitting edges for Kafka/RabbitMQ pub/sub calls.
 type PubSubProcessor interface {
 	ProcessPubSub(src []byte, em *basetypes.NodeEmitter, ctx *basetypes.HandlerCtx)
 }
 
-// ObservabilityProcessor 监控遥测检测接口
-// 负责：Prometheus/OpenTelemetry 等监控调用的边发射
+// ObservabilityProcessor is the monitoring and telemetry detection interface.
+// Responsible for emitting edges for Prometheus/OpenTelemetry monitoring calls.
 type ObservabilityProcessor interface {
 	ProcessObservability(src []byte, em *basetypes.NodeEmitter, ctx *basetypes.HandlerCtx)
 }
 
-// RouteProcessor 路由注册检测接口
-// 负责：Gin/Express/Flask 等框架路由注册的边发射
+// RouteProcessor is the route registration detection interface.
+// Responsible for emitting edges for framework route registrations (Gin/Express/Flask, etc.).
 type RouteProcessor interface {
 	ProcessRoutes(src []byte, em *basetypes.NodeEmitter, ctx *basetypes.HandlerCtx)
 }
 
-// WebSocketProcessor WebSocket 升级检测接口
-// 负责：WebSocket 握手升级调用的边发射
+// WebSocketProcessor is the WebSocket upgrade detection interface.
+// Responsible for emitting edges for WebSocket handshake upgrade calls.
 type WebSocketProcessor interface {
 	ProcessWebSocket(src []byte, em *basetypes.NodeEmitter, ctx *basetypes.HandlerCtx)
 }
 
-// ConfigProcessor 配置键引用检测接口
-// 负责：环境变量、配置键读取的边发射
+// ConfigProcessor is the config key reference detection interface.
+// Responsible for emitting edges for environment variable and config key reads.
 type ConfigProcessor interface {
 	ProcessConfigKeys(src []byte, em *basetypes.NodeEmitter, ctx *basetypes.HandlerCtx)
 }
 
-// FlagProcessor 功能标志检测接口
-// 负责：功能开关、特性标志检测的边发射
+// FlagProcessor is the feature flag detection interface.
+// Responsible for emitting edges for feature toggle and feature flag detection.
 type FlagProcessor interface {
 	ProcessFlags(src []byte, em *basetypes.NodeEmitter, ctx *basetypes.HandlerCtx)
 }
 
-// ExtractPipeline 提取流水线，统一入口
-// 自身实现 basetypes.Extractor 接口，可直接注册到 forest 调度层
+// ExtractPipeline is the extraction pipeline and unified entry point.
+// It implements the basetypes.Extractor interface and can be registered directly into the
+// forest dispatch layer.
 //
-// 各语言 handler 的初始化配置直接在各自的构造函数或 SetXxx 方法中完成，
-// 不走 pipeline 中转，避免配置路径延迟和隐式合约。
+// Per-language handler initialization is done directly in each handler's constructor or
+// SetXxx methods — it does not flow through the pipeline, avoiding configuration-path
+// delays and implicit contracts.
 type ExtractPipeline struct {
 	handler NodeHandler
 }
 
-// NewExtractPipeline 创建提取流水线
+// NewExtractPipeline creates an extraction pipeline.
 func NewExtractPipeline(h NodeHandler) *ExtractPipeline {
 	return &ExtractPipeline{handler: h}
 }
 
-// Run 对单文件执行完整提取流程，并注入只读 parser 上下文。
+// Run executes the full extraction flow for a single file, injecting the read-only parser context.
 //
-// 入参说明：
-//   - filePath 是当前文件路径。
-//   - src 是当前文件源码。
-//   - pc 是调用方提供的工作区/模块上下文，可为 nil。
+// Parameters:
+//   - filePath is the current file path.
+//   - src is the current file source code.
+//   - pc is the caller-provided workspace/module context; may be nil.
 //
-// 返回值说明：返回单文件提取结果或解析错误。
+// Returns: the single-file extraction result, or a parse error.
+//
+// Step 1: syntax parsing (supports GrammarRouter).
+
 func (p *ExtractPipeline) Run(filePath string, src []byte, pc *basetypes.ParserContext) (*basetypes.ExtractionResult, error) {
-	// 第 1 步：语法解析（支持 GrammarRouter）
 	lang := p.handler.Grammar()
 	if gr, ok := p.handler.(GrammarRouter); ok {
 		lang = gr.GrammarFor(filePath)
@@ -153,8 +164,8 @@ func (p *ExtractPipeline) Run(filePath string, src []byte, pc *basetypes.ParserC
 
 	root := tree.RootNode()
 
-	// 创建文件节点 + emitter
-	// 始终存储 ParseTree，由 indexer 统一释放（不调 tree.Close()）
+	// Create file node + emitter.
+	// Always store the ParseTree; the indexer releases it (do not call tree.Close()).
 	result := &basetypes.ExtractionResult{
 		Tree: NewParseTree(tree, src, p.handler.Language()),
 	}
@@ -172,10 +183,10 @@ func (p *ExtractPipeline) Run(filePath string, src []byte, pc *basetypes.ParserC
 	em.Context = pc
 	ctx := basetypes.NewHandlerCtx()
 
-	// 第 2 步：P0 节点提取（语言自己控制流程）
+	// Step 2: P0 node extraction (language controls the flow).
 	p.handler.ExtractNodes(src, &em, ctx)
 
-	// 第 3 步：P2 后处理（可选接口，Pipeline 统一调度）
+	// Step 3: P2 post-processing (optional interfaces, dispatched by Pipeline).
 	if dp, ok := p.handler.(DataflowProcessor); ok {
 		dp.ProcessDataflow(src, &em, ctx)
 	}
@@ -210,7 +221,8 @@ func (p *ExtractPipeline) Run(filePath string, src []byte, pc *basetypes.ParserC
 		fp.ProcessFramework(src, &em, ctx)
 	}
 
-	// 统一后处理：先解析当前文件内局部绑定端点，再填充空 PkgName/QualName（与 LightweightPipeline 一致）
+	// Unified post-processing: first resolve in-file local binding endpoints, then fill empty
+	// PkgName/QualName (consistent with LightweightPipeline).
 	langutils.ResolveFileLocalBindings(&em)
 	langutils.NormalizeEmptyKindEndpoints(&em)
 	langutils.ResolveFileSymbolEndpoints(&em)
@@ -225,23 +237,23 @@ func (p *ExtractPipeline) Run(filePath string, src []byte, pc *basetypes.ParserC
 	return result, nil
 }
 
-// Language 实现 basetypes.Extractor 接口
+// Language implements the basetypes.Extractor interface.
 func (p *ExtractPipeline) Language() string { return p.handler.Language() }
 
-// Extensions 实现 basetypes.Extractor 接口
+// Extensions implements the basetypes.Extractor interface.
 func (p *ExtractPipeline) Extensions() []string { return p.handler.Extensions() }
 
-// Extract 实现 basetypes.Extractor 接口，转发到 Run。
+// Extract implements the basetypes.Extractor interface, forwarding to Run.
 //
-// 入参说明：
-//   - filePath 是当前文件路径。
-//   - src 是当前文件源码。
-//   - pc 是只读 parser 上下文，可为 nil。
+// Parameters:
+//   - filePath is the current file path.
+//   - src is the current file source code.
+//   - pc is the read-only parser context; may be nil.
 //
-// 返回值说明：返回单文件提取结果或解析错误。
+// Returns: the single-file extraction result, or a parse error.
 func (p *ExtractPipeline) Extract(filePath string, src []byte, pc *basetypes.ParserContext) (*basetypes.ExtractionResult, error) {
 	return p.Run(filePath, src, pc)
 }
 
-// 编译期校验：确保 ExtractPipeline 完整实现 basetypes.Extractor 接口
+// Compile-time check: ensures ExtractPipeline fully implements the basetypes.Extractor interface.
 var _ basetypes.Extractor = (*ExtractPipeline)(nil)

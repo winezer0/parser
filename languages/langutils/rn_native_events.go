@@ -6,7 +6,7 @@ import (
 	"github.com/winezer0/parser/basetypes"
 )
 
-// RNNativeEventTransport 标识 React Native 原生事件传输类型。
+// RNNativeEventTransport identifies the React Native native event transport type.
 const RNNativeEventTransport = "rn_native_event"
 
 var (
@@ -14,19 +14,19 @@ var (
 	rnSwiftSendEventRe = regexp.MustCompile(`sendEvent\s*\(\s*withName:\s*"([^"]+)"`)
 )
 
-// RNNativeEvent 描述 React Native 原生事件。
+// RNNativeEvent describes a React Native native event.
 type RNNativeEvent struct {
 	Name     string
 	Line     int
 	Language string
 }
 
-// MineRNNativeEmitsObjC 从 Objective-C 源码中提取 React Native 原生事件发射。
+// MineRNNativeEmitsObjC extracts React Native native event emissions from Objective-C source code.
 func MineRNNativeEmitsObjC(src []byte, callerLookup func(line int) string, em *basetypes.NodeEmitter) {
 	mineRNNativeEmits(src, rnObjCSendEventRe, callerLookup, "objc", em)
 }
 
-// MineRNNativeEmitsSwift 从 Swift 源码中提取 React Native 原生事件发射。
+// MineRNNativeEmitsSwift extracts React Native native event emissions from Swift source code.
 func MineRNNativeEmitsSwift(src []byte, callerLookup func(line int) string, em *basetypes.NodeEmitter) {
 	mineRNNativeEmits(src, rnSwiftSendEventRe, callerLookup, "swift", em)
 }

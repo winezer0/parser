@@ -14,7 +14,7 @@ var (
 	qCSDataflow     *prequery.PreparedQuery
 )
 
-// getCSQDataflow 返回缓存的数据流查询实例
+// getCSQDataflow returns the cached data flow query instance
 func getCSQDataflow() *prequery.PreparedQuery {
 	qCSDataflowOnce.Do(func() {
 		qCSDataflow = prequery.MustPreparedQuery(qCSharpDataflow, csharp.GetLanguage())
@@ -71,7 +71,7 @@ func (h *CSharpHandler) emitCSDataflow(filePath string, src []byte, em *basetype
 			emittedLocals:  map[string]struct{}{},
 		}
 		walker.seedParams(fn)
-		// 使用预编译查询替代手动 AST 遍历
+		// Use precompiled queries instead of manual AST traversal
 		q := getCSQDataflow()
 		prequery.EachMatch(q, body, src, func(m prequery.QueryResult) {
 			switch {

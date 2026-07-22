@@ -17,7 +17,7 @@ import (
 	"google.golang.org/grpc"
 )
 
-// GinRouteDemo Gin 路由注册
+// GinRouteDemo demonstrates Gin route registration
 func GinRouteDemo(r *gin.Engine) {
 	r.GET("/api/users", listUsers)
 	r.POST("/api/users", createUser)
@@ -30,19 +30,19 @@ func createUser(c *gin.Context) { c.JSON(201, nil) }
 func updateUser(c *gin.Context) { c.JSON(200, nil) }
 func deleteUser(c *gin.Context) { c.JSON(204, nil) }
 
-// GinMiddleware gin 中间件
+// GinMiddleware demonstrates Gin middleware
 func GinMiddleware() gin.HandlerFunc {
 	return func(c *gin.Context) {
 		c.Next()
 	}
 }
 
-// GRPCDemo gRPC 调用
+// GRPCDemo demonstrates gRPC calls
 //
 //nolint:staticcheck
 func GRPCDemo(conn *grpc.ClientConn) {
-	// 模拟 gRPC 桩调用
-	// 实际场景使用 protoc 生成的桩代码
+	// Simulate gRPC stub calls
+	// In real scenarios, use protoc-generated stub code
 	client := NewUserServiceClient(conn)
 	user, err := client.GetUser(context.Background(), &GetUserRequest{Id: 1})
 	if err != nil {
@@ -51,7 +51,7 @@ func GRPCDemo(conn *grpc.ClientConn) {
 	_ = user
 }
 
-// UserServiceClient gRPC 桩类型
+// UserServiceClient is a gRPC stub type
 type UserServiceClient struct{}
 
 func NewUserServiceClient(cc *grpc.ClientConn) *UserServiceClient {
@@ -69,48 +69,48 @@ type GetUserResponse struct {
 	Name string
 }
 
-// SQLDemo SQL 调用（Supabase RPC）
+// SQLDemo demonstrates SQL calls (Supabase RPC)
 func SQLDemo(client *supabase.Client) {
 	client.rpc("get_users", map[string]any{})
 	client.rpc("get_user_by_id", map[string]any{"id": 1})
 }
 
-// SQLDatabaseSQL 使用 database/sql
+// SQLDatabaseSQL demonstrates database/sql usage
 func SQLDatabaseSQL() {
 	db, _ := sql.Open("postgres", "")
 	rows, _ := db.Query("SELECT id, name FROM users WHERE active = $1", true)
 	_ = rows
 }
 
-// PubSubNats NATS 发布订阅
+// PubSubNats demonstrates NATS publish/subscribe
 func PubSubNats(nc *nats.Conn) {
-	// 发布
+	// Publish
 	nc.Publish("orders.created", []byte(`{"id":1}`))
 
-	// 订阅
+	// Subscribe
 	nc.Subscribe("orders.created", func(msg *nats.Msg) {
 		fmt.Println("received:", string(msg.Data))
 	})
 }
 
-// ConfigKeyDemo 配置键读取
+// ConfigKeyDemo demonstrates configuration key reading
 func ConfigKeyDemo() {
-	// 环境变量
+	// Environment variables
 	dbHost := os.Getenv("DB_HOST")
 	dbPort := os.Getenv("DB_PORT")
 
-	// 使用 viper 风格获取配置
+	// Viper-style config retrieval
 	_ = dbHost
 	_ = dbPort
 }
 
-// ObservabilityDemo 可观测性
+// ObservabilityDemo demonstrates observability
 func ObservabilityDemo() {
-	// 日志
+	// Logging
 	log.Println("server starting")
 	log.Printf("user %s logged in", "admin")
 
-	// zap 日志
+	// Zap logging
 	logger, _ := zap.NewProduction()
 	logger.Info("user_action",
 		zap.String("action", "login"),
@@ -119,41 +119,41 @@ func ObservabilityDemo() {
 	_ = logger
 }
 
-// ObservabilityWithReturn 带返回值的观测
+// ObservabilityWithReturn demonstrates observability with return value
 func ObservabilityWithReturn() error {
 	log.Printf("processing request")
 	return errors.New("processing failed")
 }
 
-// StringMetricDemo 指标字符串
+// StringMetricDemo demonstrates metric strings
 func StringMetricDemo() {
 	_ = "http_requests_total"
 	_ = "db_query_duration_seconds"
 }
 
-// WebsocketUpgrade WebSocket 升级
+// WebsocketUpgrade demonstrates WebSocket upgrade
 func WebsocketUpgrade(w http.ResponseWriter, r *http.Request) {
-	// 模拟 WebSocket 升级
+	// Simulate WebSocket upgrade
 	// hijacker := w.(http.Hijacker)
 	_ = w
 	_ = r
 }
 
-// FlagsOrFeatureCheck 功能标志检测
+// FlagsOrFeatureCheck demonstrates feature flag detection
 func FlagsOrFeatureCheck() {
-	// 模拟特性开关检查
+	// Simulate feature toggle check
 	if os.Getenv("FEATURE_NEW_UI") == "true" {
 		fmt.Println("new UI enabled")
 	}
 }
 
-// KeyedElementStruct 键值元素结构体字面量
+// KeyedElementStruct demonstrates keyed element struct literal
 type StatusInfo struct {
 	Code    int
 	Message string
 }
 
-// KeyedElementRef 键值元素引用
+// KeyedElementRef demonstrates keyed element reference
 func KeyedElementRef(si StatusInfo) StatusInfo {
 	return StatusInfo{
 		Code:    si.Code,
@@ -161,7 +161,7 @@ func KeyedElementRef(si StatusInfo) StatusInfo {
 	}
 }
 
-// KeyedElementString 键值元素字符串
+// KeyedElementString demonstrates keyed element string
 func KeyedElementString() StatusInfo {
 	return StatusInfo{
 		Code:    200,
@@ -169,7 +169,7 @@ func KeyedElementString() StatusInfo {
 	}
 }
 
-// KeyedElementSelector 键值元素选择器
+// KeyedElementSelector demonstrates keyed element selector
 type ExtraInfo struct {
 	StatusCode int
 	StatusText string
@@ -182,29 +182,29 @@ func KeyedElementSelector(ei ExtraInfo) StatusInfo {
 	}
 }
 
-// ORMModel ORM 模型
+// ORMModel demonstrates an ORM model
 type Product struct {
 	ID    int64  `gorm:"primaryKey"`
 	Name  string `gorm:"column:product_name"`
 	Price float64
 }
 
-// TableName ORM 自定义表名
+// TableName demonstrates ORM custom table name
 func (Product) TableName() string {
 	return "shop_products"
 }
 
-// TimeValue time.Time 字面量
+// TimeValue demonstrates time.Time literal
 func TimeValue() time.Time {
 	return time.Date(2024, 1, 1, 0, 0, 0, 0, time.UTC)
 }
 
-// ChanType 通道类型引用
+// ChanType demonstrates channel type reference
 func ChanType() chan int {
 	return make(chan int, 5)
 }
 
-// GoGeneratePragma go:generate 指令
+// GoGeneratePragma demonstrates go:generate directive
 //go:generate echo "generated"
 
 func GoGenerateDemo() {}

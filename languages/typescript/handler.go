@@ -11,7 +11,7 @@ import (
 	"github.com/winezer0/parser/tsitter/typescript"
 )
 
-// tsHandlerContext 跨方法共享的提取状态
+// tsHandlerContext extraction state shared across methods
 type tsHandlerContext struct {
 	calls          []deferredCall
 	classCarries   []classCarry
@@ -34,14 +34,14 @@ type tsExtractState struct {
 	annotationSeen map[string]bool
 }
 
-// TSHandler TypeScript 语言 NodeHandler 实现
-// 实现 NodeHandler + GrammarRouter + DataflowProcessor + ClosureProcessor + CallProcessor + FrameworkProcessor
+// TSHandler TypeScript language NodeHandler implementation
+// Implements NodeHandler + GrammarRouter + DataflowProcessor + ClosureProcessor + CallProcessor + FrameworkProcessor
 type TSHandler struct {
 	tsQAll  *prequery.PreparedQuery
 	tsxQAll *prequery.PreparedQuery
 }
 
-// NewTSHandler 创建 TypeScript 语言 handler，预编译 tree-sitter 查询
+// NewTSHandler creates a TypeScript language handler with precompiled tree-sitter queries
 func NewTSHandler() *TSHandler {
 	tsLang := typescript.GetLanguage()
 	tsxLang := tsx.GetLanguage()
@@ -51,18 +51,18 @@ func NewTSHandler() *TSHandler {
 	}
 }
 
-// Language 返回语言名称
+// Language returns the language name
 func (h *TSHandler) Language() string { return basetypes.LanguageTypeScript }
 
-// Extensions 返回支持的文件扩展名
+// Extensions returns supported file extensions
 func (h *TSHandler) Extensions() []string {
 	return []string{".ts", ".tsx", ".mts", ".cts"}
 }
 
-// Grammar 返回 tree-sitter 语法对象
+// Grammar returns the tree-sitter grammar object
 func (h *TSHandler) Grammar() *tsitter.Language { return typescript.GetLanguage() }
 
-// GrammarFor 多语法路由：.tsx 文件使用 TSX 语法，其它使用 TypeScript 语法
+// GrammarFor multi-grammar routing: .tsx files use TSX grammar, others use TypeScript grammar
 func (h *TSHandler) GrammarFor(filePath string) *tsitter.Language {
 	if strings.HasSuffix(strings.ToLower(filePath), ".tsx") {
 		return tsx.GetLanguage()
@@ -70,7 +70,7 @@ func (h *TSHandler) GrammarFor(filePath string) *tsitter.Language {
 	return typescript.GetLanguage()
 }
 
-// ExtractNodes 从 TypeScript 源文件中提取图节点和边
+// ExtractNodes extracts graph nodes and edges from TypeScript source files
 func (h *TSHandler) ExtractNodes(src []byte, em *basetypes.NodeEmitter, ctx *basetypes.HandlerCtx) {
 	em.PkgName = langutils.DerivePackageName(em.FilePath, em.Language, em.Root, src)
 
@@ -78,7 +78,7 @@ func (h *TSHandler) ExtractNodes(src []byte, em *basetypes.NodeEmitter, ctx *bas
 	h.collectTSMatches(h.queryForFile(em.FilePath), src, em, st)
 	h.walkTSClassCarries(src, em, st)
 
-	// 后处理：从已发射的字段节点聚合 Shape 到类型/接口节点
+	// post-processing: aggregate Shapes from emitted field nodes to type/interface nodes
 	h.buildTSShapes(em)
 
 	ctx.Set(tsCtxKey, &tsHandlerContext{
@@ -253,7 +253,7 @@ func (h *TSHandler) walkTSClassCarries(src []byte, em *basetypes.NodeEmitter, st
 	}
 }
 
-// ProcessDataflow 发射数据流边及框架模板通道
+// ProcessDataflow emits dataflow edges and framework template channels
 func (h *TSHandler) ProcessDataflow(src []byte, em *basetypes.NodeEmitter, ctx *basetypes.HandlerCtx) {
 	hc, ok := basetypes.GetTyped[tsHandlerContext](ctx, tsCtxKey)
 	if !ok {
@@ -274,7 +274,7 @@ func (h *TSHandler) ProcessDataflow(src []byte, em *basetypes.NodeEmitter, ctx *
 	langutils.EmitFabricComponentNodes(src, em)
 }
 
-// ProcessClosures 遍历函数/方法体发射闭包捕获节点与边
+// ProcessClosures traverses function/method bodies to emit closure capture nodes and edges
 func (h *TSHandler) ProcessClosures(src []byte, em *basetypes.NodeEmitter, ctx *basetypes.HandlerCtx) {
 	for _, n := range em.Result.Nodes {
 		if n.Kind != basetypes.KindFunction && n.Kind != basetypes.KindMethod {
@@ -290,8 +290,8 @@ func (h *TSHandler) ProcessClosures(src []byte, em *basetypes.NodeEmitter, ctx *
 	}
 }
 
-// ProcessRoutes P2 路由注册检测：Express + NestJS + Fastify + Hapi
-// 实现 RouteProcessor 接口
+// ProcessRoutes P2 route registration detection: Express + NestJS + Fastify + Hapi
+// Implements RouteProcessor interface
 func (h *TSHandler) ProcessRoutes(src []byte, em *basetypes.NodeEmitter, ctx *basetypes.HandlerCtx) {
 	h.emitExpressRoutes(src, em)
 	h.emitNestJSRoutes(em.Root, src, em)

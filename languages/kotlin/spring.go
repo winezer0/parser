@@ -7,7 +7,7 @@ import (
 	sitter "github.com/winezer0/parser/tsitter"
 )
 
-// emitSpringEdges 扫描 Kotlin 源码中的 Spring 框架语义并发射关联边
+// emitSpringEdges scans the Spring framework semantics in Kotlin source code and emits associated edges
 func (h *KtHandler) emitSpringEdges(src []byte, em *basetypes.NodeEmitter) {
 	root := em.Root
 	filePath := em.FilePath
@@ -46,7 +46,7 @@ func (h *KtHandler) emitSpringEdges(src []byte, em *basetypes.NodeEmitter) {
 	walk(root)
 }
 
-// emitSpringBeanMeta 标记 Spring Bean 类节点
+// emitSpringBeanMeta marks the Spring Bean class node
 func (h *KtHandler) emitSpringBeanMeta(ann *sitter.Node, src []byte, filePath string, result *basetypes.ExtractionResult) {
 	parent := ann.Parent()
 	if parent == nil {
@@ -77,7 +77,7 @@ func (h *KtHandler) emitSpringBeanMeta(ann *sitter.Node, src []byte, filePath st
 	}
 }
 
-// findSpringAnnotatedClass 查找注解所属的类节点
+// findSpringAnnotatedClass finds the class node to which the annotation belongs
 func findSpringAnnotatedClass(node *sitter.Node) *sitter.Node {
 	for current := node; current != nil; current = current.Parent() {
 		if current.Type() == "class_declaration" {
@@ -87,7 +87,7 @@ func findSpringAnnotatedClass(node *sitter.Node) *sitter.Node {
 	return nil
 }
 
-// emitSpringRouteEdge 发射 Spring MVC 路由边
+// emitSpringRouteEdge emits Spring MVC routing edge
 func (h *KtHandler) emitSpringRouteEdge(ann *sitter.Node, annName string, src []byte, em *basetypes.NodeEmitter, funcRanges []funcRange) {
 	filePath := em.FilePath
 	result := em.Result
@@ -132,13 +132,13 @@ func (h *KtHandler) emitSpringRouteEdge(ann *sitter.Node, annName string, src []
 	edge := basetypes.MakeEdgeWithMeta(callerID, toNode, basetypes.EdgeCalls, filePath, line, meta)
 	edge.Via = basetypes.ViaSpringMVC
 	result.AddEdge(em.PrepareEdge(edge))
-	// 发射路由事件节点
+	// Emit routing event node
 	if routePath != "" {
 		emitKotlinRouteEvent(routePath, httpMethod, callerID, line, "spring", em)
 	}
 }
 
-// emitKotlinRouteEvent 发射 Kotlin 路由事件 KindEvent 节点
+// emitKotlinRouteEvent emits a Kotlin routing event KindEvent node
 func emitKotlinRouteEvent(rawPath, method, callerID string, line int, framework string, em *basetypes.NodeEmitter) {
 	filePath := em.FilePath
 	result := em.Result
@@ -168,7 +168,7 @@ func emitKotlinRouteEvent(rawPath, method, callerID string, line int, framework 
 	}))
 }
 
-// findSpringAnnotatedMethod 查找注解所属的方法节点
+// findSpringAnnotatedMethod finds the method node to which the annotation belongs
 func findSpringAnnotatedMethod(node *sitter.Node) *sitter.Node {
 	for current := node; current != nil; current = current.Parent() {
 		if current.Type() == "function_declaration" {
@@ -178,7 +178,7 @@ func findSpringAnnotatedMethod(node *sitter.Node) *sitter.Node {
 	return nil
 }
 
-// extractSpringRoutePath 从 Spring 注解文本中提取路径
+// extractSpringRoutePath extracts paths from Spring annotation text
 func extractSpringRoutePath(annotationText string) string {
 	start := strings.Index(annotationText, "(")
 	if start < 0 {
@@ -198,7 +198,7 @@ func extractSpringRoutePath(annotationText string) string {
 	return path
 }
 
-// springAnnotationToHTTP 将 Spring 注解名映射为 HTTP 方法
+// springAnnotationToHTTP maps Spring annotation names to HTTP methods
 func springAnnotationToHTTP(ann string) string {
 	switch ann {
 	case "GetMapping":
@@ -217,7 +217,7 @@ func springAnnotationToHTTP(ann string) string {
 	return "GET"
 }
 
-// emitSpringInjectEdge 发射 Spring 依赖注入边
+// emitSpringInjectEdge emits Spring dependency injection edge
 func (h *KtHandler) emitSpringInjectEdge(ann *sitter.Node, src []byte, em *basetypes.NodeEmitter, funcRanges []funcRange) {
 	filePath := em.FilePath
 	result := em.Result
@@ -251,7 +251,7 @@ func (h *KtHandler) emitSpringInjectEdge(ann *sitter.Node, src []byte, em *baset
 	result.AddEdge(em.PrepareEdge(edge))
 }
 
-// emitSpringEntityMeta 标记 Spring Data 实体
+// emitSpringEntityMeta tags Spring Data entities
 func (h *KtHandler) emitSpringEntityMeta(ann *sitter.Node, annName string, src []byte, filePath string, result *basetypes.ExtractionResult) {
 	parent := ann.Parent()
 	if parent == nil {

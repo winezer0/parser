@@ -40,7 +40,7 @@ func TestPkgNameMethod(t *testing.T) {
 	}
 }
 
-// TestPkgName_Field 验证字段节点的 PkgName/TypeName/QualName
+// TestPkgName_Field validates the PkgName/TypeName/QualName of the field node
 func TestPkgName_Field(t *testing.T) {
 	src := []byte(`namespace MyApp {
     class User {
@@ -76,7 +76,7 @@ func TestPkgName_Field(t *testing.T) {
 	}
 }
 
-// TestPkgName_Class 验证类节点的 PkgName/TypeName/QualName（emitContainer 直接构造，不走 emitter）
+// TestPkgName_Class verifies the PkgName/TypeName/QualName of the class node (directly constructed by emitContainer without using emitter)
 func TestPkgName_Class(t *testing.T) {
 	src := []byte(`namespace MyApp {
     class User {}
@@ -110,7 +110,7 @@ func TestPkgName_Class(t *testing.T) {
 	}
 }
 
-// TestPkgName_Interface 验证接口节点的 PkgName/TypeName/QualName（emitContainer 直接构造，不走 emitter）
+// TestPkgName_Interface verifies the PkgName/TypeName/QualName of the interface node (directly constructed by emitContainer without using emitter)
 func TestPkgName_Interface(t *testing.T) {
 	src := []byte(`namespace MyApp {
     interface IReader {}

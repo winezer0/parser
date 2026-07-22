@@ -1,325 +1,334 @@
 package basetypes
 
 const (
-	// EdgeCaptures ：闭包节点关联至其捕获的外部变量/标识符。
+	// EdgeCaptures links a closure node to an external variable or identifier it captures.
 	EdgeCaptures EdgeKind = "captures"
 
-	// EdgeSpawns ：函数异步拉起任务时生成的关联边，
-	// 适用于协程、异步函数、Promise、任务池等场景。
-	// 在 EdgeCalls 之外单独生成，方便按调用类型做查询过滤。
-	// 元数据 mode 取值：goroutine、async、promise、worker_pool。
+	// EdgeSpawns marks an edge generated when a function starts an asynchronous task.
+	// It applies to goroutines, async functions, promises, worker pools, and similar patterns.
+	// It is generated separately from EdgeCalls so queries can filter by call type.
+	// Metadata mode values include goroutine, async, promise, and worker_pool.
 	EdgeSpawns EdgeKind = "spawns"
 
-	// EdgeSends / EdgeRecvs ：代码与管道类型变量的收发关联。
-	// 管道实际类型可通过变量的 EdgeTypedAs 关联边查询。
+	// EdgeSends and EdgeRecvs represent send and receive relations between code and channel-like variables.
+	// The actual channel type can be queried through the variable's EdgeTypedAs edge.
 	EdgeSends EdgeKind = "sends"
 	EdgeRecvs EdgeKind = "recvs"
 
-	// EdgeQueries ：代码关联至其执行的数据库表。
-	// 解析优先级：字符串 SQL 字面量（基础文本匹配）→ ORM 模型（结构化解析）。
+	// EdgeQueries links code to the database table it queries.
+	// Parsing priority: string SQL literals using basic text matching, then ORM models using structured parsing.
 	EdgeQueries EdgeKind = "queries"
 
-	// EdgeReadsCol / EdgeWritesCol：精确到数据库字段级别的读写关联。
-	// 若无法解析具体字段，则降级使用表级别关联 EdgeQueries。
+	// EdgeReadsCol and EdgeWritesCol capture reads and writes at the database column level.
+	// If a concrete column cannot be parsed, the relation falls back to the table-level EdgeQueries edge.
 	EdgeReadsCol  EdgeKind = "reads_col"
 	EdgeWritesCol EdgeKind = "writes_col"
 
-	// EdgeReadsConfig / EdgeWritesConfig：代码与配置项的读写关联，
-	// 包含环境变量、Viper 配置、K8s 配置字典、密钥、结构体标签配置等。
+	// EdgeReadsConfig and EdgeWritesConfig capture read and write relations between code and configuration items.
+	// This includes environment variables, Viper config, K8s config maps, secrets, and struct-tag-based configuration.
 	EdgeReadsConfig  EdgeKind = "reads_config"
 	EdgeWritesConfig EdgeKind = "writes_config"
 
-	// Capability edges  能力型关联边：由已有关联边二次合成，统一抽象业务能力，
-	// 无需针对各语言单独适配，可直接按能力维度查询。
+	// Capability edges are higher-level semantic edges synthesized from existing relations to model business capabilities uniformly.
+	// They do not require per-language adaptation and can be queried directly by capability dimension.
 
-	// EdgeReadsEnv 用于关联函数/方法与其读取的环境变量。
-	// 目标节点为标准环境变量节点（类型 KindConfigKey，节点 ID 格式：cfg::env::<变量名>），
-	// 该节点同时被基础设施侧的 EdgeUsesEnv 关联边引用。
-	// 只需反向遍历此关联边，即可快速查询读取指定环境变量的所有代码。
-	// 凡是目标为环境变量类型的 EdgeReadsConfig 关联边，都会同步生成该边。
+	// EdgeReadsEnv links a function or method to the environment variables it reads.
+	// The target node is a standard environment variable node of type KindConfigKey with ID `cfg::env::<name>`.
+	// That same node is also referenced by infrastructure-side EdgeUsesEnv edges.
+	// Reverse traversal of this edge quickly finds all code that reads a given environment variable.
+	// Any EdgeReadsConfig edge targeting an environment variable node also generates this edge.
 	EdgeReadsEnv EdgeKind = "reads_env"
 
-	// EdgeExecutesProcess 用于关联函数/方法与其拉起的外部进程。
-	// 涵盖 os/exec、subprocess、Runtime.exec 等各类进程调用接口。
-	// 关联目标为进程类型节点（类型 KindString，ID 格式：string::process::<调用方式>），
-	// 可借此审计所有执行外部命令的代码。该关联边由进程调用类 EdgeCalls 自动合成。
+	// EdgeExecutesProcess links a function or method to the external process it launches.
+	// It covers os/exec, subprocess, Runtime.exec, and similar process APIs.
+	// The target is a process-style node of type KindString with ID `string::process::<call kind>`.
+	// This supports auditing all code paths that execute external commands.
+	// The edge is synthesized automatically from process-call EdgeCalls relations.
 	EdgeExecutesProcess EdgeKind = "executes_process"
 
-	// EdgeAccessesField 用于关联函数/方法与其读写的结构体字段、类成员属性。
-	// 该关联边由目标为字段节点的 EdgeReads、EdgeWrites 合并生成，统一封装字段读写能力，便于图谱遍历查询。
-	// 元数据 access 取值为 read 或 write，区分操作类型。
+	// EdgeAccessesField links a function or method to the struct fields or class properties it reads or writes.
+	// It is synthesized by merging EdgeReads and EdgeWrites whose targets are field nodes, providing a unified field-access capability.
+	// Metadata access is either read or write to distinguish the operation.
 	EdgeAccessesField EdgeKind = "accesses_field"
 
-	// EdgeTogglesFlag 关联函数与其读取、变更或注册的功能开关。
-	// 元数据 op 取值：read（读取）、write（修改）、register（注册）
+	// EdgeTogglesFlag links a function to the feature flags it reads, modifies, or registers.
+	// Metadata op values are read, write, and register.
 	EdgeTogglesFlag EdgeKind = "toggles_flag"
 
-	// EdgeEmits 用于关联函数与其向外发送的日志、监控指标、链路追踪事件。
-	// 元数据记录日志级别、指标单位与标签键。
+	// EdgeEmits links a function to logs, metrics, or tracing events it emits externally.
+	// Metadata records log level, metric units, and label keys.
 	//
-	// 该关联边同时承担发布订阅场景的消息发布能力：
-	// 当函数向 NATS、Kafka、RabbitMQ、Redis 等消息中间件，
-	//或是进程内 EventEmitter、Socket.IO 通道推送消息时，
-	// 此边会指向类型为 KindEvent、且元数据 event_kind 取值为 pubsub 的节点。
-	// 消息订阅监听则由 EdgeListensOn 实现。
-	// 关联边元数据包含通信组件类型与原始调用方法名，
-	// 执行 pubsub 类型分析时，可直接按中间件维度分组统计，无需二次解析。
+	// This edge also represents message publishing in pub/sub scenarios.
+	// When a function publishes to NATS, Kafka, RabbitMQ, Redis, or in-process channels such as EventEmitter or Socket.IO,
+	// the edge points to a KindEvent node whose metadata event_kind is pubsub.
+	// Subscription listeners are represented by EdgeListensOn.
+	// Edge metadata includes the communication component type and original method name,
+	// so pub/sub analysis can group directly by middleware type without another parsing pass.
 	EdgeEmits EdgeKind = "emits"
 
-	// EdgeListensOn 将订订阅者/消费者函数与所监听的事件主题节点（KindEvent）建立关联，
-	// 对应事件发布订阅层的消息消费端，与负责消息发布的 EdgeEmits 成对使用。
-	// 适用于消息中间件订阅（NATS、Kafka、RabbitMQ、Redis 订阅接口）、
-	// 以及进程内监听器注册（EventEmitter.on、Socket.IO 监听接口）场景。
-	// 目标节点的元数据 event_kind 固定为 pubsub；
-	// 该关联边自身会记录通信组件类型与调用方法名。
-	// 该关系基于方法名、字符串形式的主题名做启发式识别，属于语法推断结果，
-	// 并非严格的类型校验结论，和 EdgeEmits 统一采用可观测数据解析的置信层级。
+	// EdgeListensOn links a subscriber or consumer function to the event or topic node (KindEvent) it listens on.
+	// It is the consumption-side pair of EdgeEmits in the event publish-subscribe layer.
+	// It applies to middleware subscriptions such as NATS, Kafka, RabbitMQ, and Redis,
+	// as well as in-process listener registration such as EventEmitter.on and Socket.IO listener APIs.
+	// The target node metadata event_kind is fixed to pubsub.
+	// The edge itself records the communication component type and method name.
+	// This relation is identified heuristically from method names and string topic names,
+	// so it is a syntactic inference rather than a strict type-checked conclusion.
+	// It uses the same observable-data confidence tier as EdgeEmits.
 	EdgeListensOn EdgeKind = "listens_on"
 
-	// EdgeGeneratedBy 用于关联自动生成文件与其对应的原始定义文件，
-	// 支持 proto、GraphQL、OpenAPI 等类型的契约文件。
-	// 识别依据包含代码生成专用注释、目录归属规则、Go 语言 go:generate 编译指令。
+	// EdgeGeneratedBy links a generated file to its source definition file.
+	// Supported contract-source types include proto, GraphQL, and OpenAPI.
+	// Detection uses code-generation comments, directory ownership rules, and Go `go:generate` directives.
 	EdgeGeneratedBy EdgeKind = "generated_by"
 
-	// EdgeDependsOnModule 用于关联文件、代码包或导入语句与对应的模块节点。
-	// 每条导入语句都会生成一条该关联边，支持按代码包维度聚合统计。
+	// EdgeDependsOnModule links a file, package, or import statement to its module node.
+	// Each import statement generates one such edge, enabling aggregation by package dimension.
 	EdgeDependsOnModule EdgeKind = "depends_on_module"
 
-	// EdgePackageWorkspaceMember 用于关联包管理工具的工作空间根节点与其下属子包。
-	// 包管理工作空间指通过根配置文件统一管理多个子包的工程形态：
-	// npm/yarn 根目录 package.json 配置 workspaces 数组、
-	// pnpm 配置 pnpm-workspace.yaml 的 packages 列表、
-	// Cargo 根目录 Cargo.toml 配置 [workspace] members 均属于此类场景。
-	// 关联起点为虚拟的工作空间根节点，格式：pkgws::<包生态>::<根目录>；
-	// 关联终点为子包的配置清单文件节点。
-	// 索引阶段会解析通配符路径（如 packages/*）并遍历磁盘目录，为每一个实际子目录单独生成一条关联边。
+	// EdgePackageWorkspaceMember links a package-manager workspace root node to each child package beneath it.
+	// A package workspace is a project layout where one root config manages multiple child packages:
+	// npm or yarn workspaces in root package.json,
+	// pnpm package lists in pnpm-workspace.yaml,
+	// and Cargo [workspace] members in root Cargo.toml all belong to this category.
+	// The source node is a virtual workspace root node in the format `pkgws::<ecosystem>::<root dir>`.
+	// The target node is the child package manifest file node.
+	// During indexing, wildcard paths such as packages/* are expanded against the filesystem,
+	// and a separate edge is generated for each actual child directory.
 	//
-	// 该工作空间是包管理工具自身的概念，与 Gortex 图谱用于隔离全仓库数据的 Node.WorkspaceID 相互独立。
-	// 此关联关系由解析配置文件静态得出，置信等级为 ast_resolved。
+	// This workspace concept belongs to the package manager itself and is independent of the graph-level Node.WorkspaceID.
+	// The relation is derived statically from config files with confidence ast_resolved.
 	EdgePackageWorkspaceMember EdgeKind = "package_workspace_member"
 
-	// EdgeOwns 将团队与对应的文件、目录建立关联，数据取自 CODEOWNERS 配置。
-	// 目录级配置会自动拆解为多条文件级关联记录。
+	// EdgeOwns links a team to the files or directories it owns, based on CODEOWNERS data.
+	// Directory-level ownership is automatically expanded into per-file relations.
 	EdgeOwns EdgeKind = "owns"
 
-	// EdgeAuthored 将人员/团队与其最后修改的代码节点建立关联。
-	// 关联边元数据包含提交哈希与时间戳；人员节点使用 KindTeam 类型，
-	// 通过元数据 MetaKind 标记为 person。
+	// EdgeAuthored links a person or team to the code node they last modified.
+	// Edge metadata includes the commit hash and timestamp.
+	// Person nodes use KindTeam and are marked as person via metadata MetaKind.
 	EdgeAuthored EdgeKind = "authored"
 
-	// EdgeCoveredBy 将函数/方法与对应的测试用例建立关联，元数据中记录代码覆盖率。
-	// 该关联边是 EdgeTests 的反向关系，依靠覆盖率指标做区分。
+	// EdgeCoveredBy links a function or method to its corresponding test case, with coverage recorded in metadata.
+	// This is the reverse relation of EdgeTests and is distinguished by coverage metrics.
 	EdgeCoveredBy EdgeKind = "covered_by"
 
-	// EdgeAliases 用于关联类型别名与其原始基础类型。
-	// 该关系区别于 EdgeExtends 表示的新类型/继承关系，
-	// 工具可通过关联边类型精准计算代码影响范围。
+	// EdgeAliases links a type alias to its original base type.
+	// It is different from EdgeExtends, which represents new types or inheritance.
+	// Tools can use this distinction to calculate impact precisely.
 	EdgeAliases EdgeKind = "aliases"
 
-	// EdgeComposes 用于关联类型与其内嵌、组合或混入的其他类型。
-	// 适用场景：Go 结构体内嵌、Rust 特征约束、Python 多继承等。
-	// 该关联边与表示新类型定义、类继承、接口扩展的 EdgeExtends 语义相互独立。
+	// EdgeComposes links a type to other types it embeds, composes, or mixes in.
+	// Examples include Go struct embedding, Rust trait constraints, and Python multiple inheritance.
+	// Its semantics are independent from EdgeExtends, which represents new-type definitions, class inheritance, or interface extension.
 	EdgeComposes EdgeKind = "composes"
 
-	// EdgeOverrides 将子类/实现类的方法与被重写的父类/接口方法建立关联。
-	// 它属于**方法级**关系，区别于接口实现（EdgeImplements）和类继承层级（EdgeExtends），
-	// 后两者均为类型层面关系。当子类声明了与父类签名一致的方法时，
-	// 会在生成 EdgeExtends、EdgeImplements 的同时额外生成该关联边。
-	// 关系可信度分级：
-	// lsp_resolved：由语言服务（LSP）确认重写关系；
-	// ast_resolved：父类与子类位于同一编译单元，可通过静态解析判定；
-	// ast_inferred：仅依据方法名做经验推断，无法确定父类信息。
+	// EdgeOverrides links a subclass or implementation method to the parent or interface method it overrides.
+	// This is a **method-level** relation, distinct from interface implementation (EdgeImplements)
+	// and type-level inheritance hierarchy (EdgeExtends).
+	// When a subclass declares a method with the same signature as its parent,
+	// this edge is generated alongside EdgeExtends or EdgeImplements.
+	// Confidence tiers:
+	// lsp_resolved: confirmed by the language server;
+	// ast_resolved: parent and child are in the same compilation unit and can be resolved statically;
+	// ast_inferred: inferred only from method names without confirmed parent information.
 	EdgeOverrides EdgeKind = "overrides"
 
-	// EdgeLicensedAs 用于关联文件与其对应的SPDX开源许可证。
-	// 优先读取文件头部的许可证标识，若无则沿用仓库根目录的LICENSE文件声明。
+	// EdgeLicensedAs links a file to its corresponding SPDX open-source license.
+	// It first reads license markers from the file header and otherwise falls back to the repository root LICENSE declaration.
 	EdgeLicensedAs EdgeKind = "licensed_as"
 
-	// 轻量级代码属性图（CPG）数据流基础关系。
-	// 该组关联边在调用图之上构建数据依赖层，
-	// agent可直接通过图谱遍历追踪数据流向，无需人工逐行分析源码。
+	// Lightweight code property graph data-flow base relations.
+	// These edges build a data dependency layer on top of the call graph,
+	// allowing agents to trace data flow through graph traversal without line-by-line source inspection.
 	//
-	// 局部变量ID 规则说明：解析器生成数据流关系时，不会为每个局部变量单独创建节点，
-	// 而是使用虚拟ID作为关联目标，格式如下：
+	// Local variable ID rules:
+	// data-flow extraction does not create a standalone graph node for every local variable.
+	// Instead, it uses a virtual target ID with the format:
 	//
 	//   <ownerID>#local:<name>@+<offsetFromOwnerStartLine>
-	//   <所属对象ID>#local:<变量名>@+<相对行偏移量>
-	// 其中所属对象ID 为当前变量所在函数、方法或闭包的节点ID；
-	// 偏移量 = 局部变量行号（从1开始）− 所属代码对象的起始行号，前缀 `+` 代表相对偏移。
-	// 基于偏移量的设计，能保证函数整体上下移动时，局部变量ID 依然稳定；
-	// 仅当函数内部、变量定义行上方代码发生改动时，该变量ID 才会变化。
+	//   <owning object ID>#local:<variable name>@+<relative line offset>
 	//
-	// 系统同时会为这类虚拟ID 生成对应的局部变量节点（KindLocal），
-	// 并通过 （EdgeMemberOf） 关联至所属代码对象。
-	// 检索索引会过滤局部变量节点，避免干扰常规名称查询。
-	// 这类虚拟ID 可作为合法的关联边端点，支持广度优先遍历（BFS），
-	// 但不会额外生成冗余节点，防止函数内临时变量污染整体图谱与检索结果。
+	// The owning object ID is the node ID of the function, method, or closure containing the variable.
+	// Offset = local variable line number (1-based) - owning code object's start line number, and `+` marks relative offset.
+	// This keeps local variable IDs stable when the whole function moves as a block.
+	// The ID changes only when edits occur above the variable definition line inside the function body.
+	//
+	// The system also generates a KindLocal node for each such virtual ID,
+	// and links it to the owning code object with EdgeMemberOf.
+	// Search indexing filters local nodes to avoid polluting normal name queries.
+	// These virtual IDs are valid edge endpoints and support BFS traversal,
+	// while avoiding redundant extra nodes for temporary function-local variables.
 
-	// EdgeHandlesRoute 用于关联请求处理函数与对应的路由契约节点。
-	// 当契约类型为 HTTP、gRPC、WebSocket、GraphQL、消息主题时，该关联边会与 EdgeProvides 同步生成，
-	// 专门用于查询「哪个代码实现了 /v1/users/:id 路由」这类问题。
-	// 作为路由专用关联类型，执行路由分析时仅遍历该边即可，无需加载范围更广的 EdgeProvides 图谱
-	//（EdgeProvides 还包含环境变量、OpenAPI 规范、数据迁移脚本、依赖注入标识等关系）。
-	// 该关联边的置信等级跟随底层解析器，默认采用静态结构化解析等级 ast_resolved。
+	// EdgeHandlesRoute links a request handler to the corresponding route contract node.
+	// For HTTP, gRPC, WebSocket, GraphQL, and message-topic contracts, this edge is generated alongside EdgeProvides.
+	// It specifically supports queries such as "which code implements route /v1/users/:id".
+	// As a route-specific edge type, route analysis can traverse only this relation
+	// without loading the broader EdgeProvides graph, which also includes env vars, OpenAPI specs, migration scripts, and DI markers.
+	// The confidence follows the underlying parser and typically uses ast_resolved.
 	EdgeHandlesRoute EdgeKind = "handles_route"
 
-	// EdgeProducesTopic 用于关联消息发送函数与目标消息主题节点（KindTopic）。
-	// 该关联边对应消息中间件场景，作用类似于 HTTP 路由场景下的 EdgeHandlesRoute。
-	// 在契约匹配流程中，若 Kafka、RabbitMQ、NATS、Redis 等消息主题契约在当前工作空间内匹配到至少一个消费方，就会生成此关联边；
-	// 仅存在发送方、无对应消费方的主题契约，会保留为孤立记录。
-	// 作为细分专用关联边，在分析消息发送方、梳理架构链路时，可单独遍历该关系，
-	// 无需加载范围更广的 EdgeProvides 图谱。
-	// 目标主题节点会记录消息中间件类型与主题名称，图谱遍历过程中无需二次解析虚拟节点 ID。
-	// 该关系由契约匹配结果静态生成，置信等级为 ast_resolved。
+	// EdgeProducesTopic links a message producer function to the target topic node (KindTopic).
+	// It is the messaging counterpart of EdgeHandlesRoute in middleware scenarios.
+	// During contract matching, if a Kafka, RabbitMQ, NATS, or Redis topic contract matches at least one consumer in the current workspace,
+	// this edge is generated; topics with only producers and no consumers remain isolated records.
+	// As a specialized edge, architecture analysis can traverse it directly without loading the broader EdgeProvides graph.
+	// The target topic node records middleware type and topic name, so graph traversal does not need to parse virtual node IDs again.
+	// The relation is generated statically from contract matching with confidence ast_resolved.
 	EdgeProducesTopic EdgeKind = "produces_topic"
 
-	// EdgeConsumesTopic 对应 EdgeProducesTopic 的消息消费端，
-	// 用于将消费函数/方法与其订阅的主题节点（KindTopic）建立关联。
-	// 支持的消息中间件类型、契约匹配生成流程、静态解析等级（ast_resolved）均与前者保持一致。
-	// 多消费方的广播分发场景可自然适配：同一个主题下存在1个发送方、N个消费方时，
-	// 会生成 1 条 EdgeProducesTopic 关联边与 N 条 EdgeConsumesTopic 关联边，
-	// 所有关联边均指向同一个主题节点。
+	// EdgeConsumesTopic is the consumption-side counterpart of EdgeProducesTopic.
+	// It links a consumer function or method to the topic node (KindTopic) it subscribes to.
+	// Supported middleware kinds, contract matching flow, and static confidence level ast_resolved all match EdgeProducesTopic.
+	// Broadcast fan-out is handled naturally: if one topic has one producer and N consumers,
+	// the graph contains one EdgeProducesTopic edge and N EdgeConsumesTopic edges,
+	// all pointing to the same topic node.
 	EdgeConsumesTopic EdgeKind = "consumes_topic"
 
-	// EdgeModelsTable 用于将 ORM 模型类型/类与其持久化存储的数据表节点（KindTable）建立关联。
-	// 各语言识别规则如下：
-	// Go：带有 gorm 标签、或定义 TableName() 方法的结构体
-	// Python：配置 __tablename__ / class Meta: db_table 的 SQLAlchemy、Django 模型类
-	// Ruby：继承 ApplicationRecord / ActiveRecord::Base 的类，支持自定义表名
-	// Java：标注 @Entity 注解的实体类，支持 @Table 注解指定表名
-	// TypeScript：TypeORM 中使用 @Entity 并指定表名的实体类
+	// EdgeModelsTable links an ORM model type or class to the persistent table node (KindTable) it maps to.
+	// Language-specific recognition rules:
+	// Go: structs with gorm tags or a TableName() method
+	// Python: SQLAlchemy or Django models with __tablename__ or class Meta: db_table
+	// Ruby: classes extending ApplicationRecord or ActiveRecord::Base, including custom table names
+	// Java: entity classes annotated with @Entity, including @Table table names
+	// TypeScript: TypeORM entity classes using @Entity with an explicit table name
 	//
-	// 借助该关联边，可直接通过一次图谱查询，快速定位模型对应的数据表、以及数据表所属的模型类，
-	// 无需再通过数据迁移脚本、原生SQL做间接关联查询。
+	// This edge enables direct graph queries between models and their tables
+	// without indirect inference through migrations or raw SQL.
 	EdgeModelsTable EdgeKind = "models_table"
 
-	// EdgeRendersChild 用于关联父组件与其模板中渲染的子组件，
-	//支持 JSX、TSX、Vue、Svelte 等前端模板语法。
-	// 该关联边可梳理组件依赖树，无需全局检索组件名称，
-	// 就能快速查询「哪些地方使用了目标组件」「当前页面引用了哪些子组件」。
+	// EdgeRendersChild links a parent component to the child component rendered in its template.
+	// It supports frontend template syntaxes such as JSX, TSX, Vue, and Svelte.
+	// This edge can reconstruct the component dependency tree without a global component-name search,
+	// enabling quick queries such as "where is this component used" and "which child components does this page render".
 	//
-	// 识别采用启发式规则：JSX 语法中首字母大写的标签会被判定为自定义组件，并结合命名解析完成关联；
-	// 小写标签统一视为原生 HTML/SVG 基础标签，不生成此关联边，避免图谱产生冗余无效数据。
+	// Detection is heuristic: in JSX-like syntax, capitalized tags are treated as custom components and resolved by name.
+	// Lowercase tags are treated as native HTML or SVG tags and do not generate this edge, avoiding redundant noise.
 	EdgeRendersChild EdgeKind = "renders_child"
 
-	// EdgeValueFlow  将一个产生值的位置与同一函数/方法/闭包体内的消费值位置关联起来。
-	//它捕获了程序内部的数据依赖关系：
-	// 赋值的左操作数↔右操作数、范围源↔归纳变量、返回值↔函数符号。
-	//由于两端都位于同一封闭函数内，因此该边界的依赖关系在提取时已完全解决。
-	//来源：由构造方式确定为 ast_resolved。
+	// EdgeValueFlow links a value-producing location to a value-consuming location inside the same function, method, or closure.
+	// It captures internal program data dependencies such as:
+	// assignment left-hand sides versus right-hand sides, range sources versus induction variables, and return values versus function symbols.
+	// Because both endpoints are inside the same enclosing function, this dependency is fully resolved during extraction.
+	// Source classification is ast_resolved by construction.
 	EdgeValueFlow EdgeKind = "value_flow"
 
-	// EdgeArgOf 用于关联函数调用处的实参表达式与目标函数的形参。
-	// 该关联边用于刻画跨函数的参数绑定关系，数据流向为：调用方实参 → 被调用方形参。
-	// 解析逻辑与 EdgeCalls 保持一致，初期先关联至目标函数；
-	// 后续索引阶段会根据元数据 arg_position 记录的位置，
-	// 将关联终点从函数ID改写为对应形参节点ID。
+	// EdgeArgOf links an argument expression at a call site to the corresponding parameter of the target function.
+	// It models cross-function parameter binding, with data flowing from caller argument to callee parameter.
+	// The initial parsing logic matches EdgeCalls and first points to the target function.
+	// In a later indexing phase, metadata arg_position is used to rewrite the destination
+	// from the function ID to the concrete parameter node ID.
 	EdgeArgOf EdgeKind = "arg_of"
 
-	// EdgeReturnsTo 用于关联被调用函数与调用点接收返回值的变量。
-	// 示例代码 `x := f(...)` 会生成该关联关系，数据流向：被调用函数 → 赋值语句左值变量。
-	// 解析阶段先记录所属调用方ID，并通过元数据 returns_to_call、call_line 占位标记调用位置；
-	// 后续索引阶段会结合同调用方、同行号的 EdgeCalls 关联边，将起点修正为解析完成的被调用函数ID。
+	// EdgeReturnsTo links a called function to the variable that receives its return value at the call site.
+	// For example, `x := f(...)` generates data flow from the called function to the left-hand variable of the assignment.
+	// The parser first stores the owning caller ID and placeholders in metadata such as returns_to_call and call_line.
+	// A later indexing phase combines this with same-caller, same-line EdgeCalls edges to rewrite the source
+	// to the resolved called-function ID.
 	EdgeReturnsTo EdgeKind = "returns_to"
 
-	// Infrastructure-graph edges 基础设施图谱关联边，
-	// 由 Kubernetes 配置清单、Kustomize、Dockerfile 解析器生成。
+	// Infrastructure-graph edges are generated by Kubernetes manifest, Kustomize, and Dockerfile parsers.
 
-	// EdgeConfigures 用于关联工作负载资源与其引用的配置字典（ConfigMap）或密钥（Secret）。
-	// 当 Pod、Deployment、StatefulSet、DaemonSet、Job、CronJob 等
-	// 工作负载通过 envFrom、  valueFrom 引用配置字典/密钥时，会生成该关联边。
-	// 关联方向：使用方（工作负载）→ 提供方（ConfigMap/Secret）。
-	// 该关系由配置文件静态解析得出，置信等级为 ast_resolved。
+	// EdgeConfigures links a workload resource to a referenced ConfigMap or Secret.
+	// When a Pod, Deployment, StatefulSet, DaemonSet, Job, or CronJob references config through envFrom or valueFrom,
+	// this edge is generated.
+	// Direction: consumer workload -> provider ConfigMap or Secret.
+	// The relation is derived statically from config files with confidence ast_resolved.
 	EdgeConfigures EdgeKind = "configures"
 
-	// EdgeMounts 用于关联K8s工作负载资源与挂载卷来源，
-	// 卷来源包括配置字典、密钥、持久卷声明，关联依据为配置中的 spec.volumes 字段。
-	// 关联方向：工作负载 → 存储卷资源。
-	// 该关系区别于环境变量引用场景的 EdgeConfigures，它代表文件系统层面的挂载关联。
-	// 该关系由配置文件静态解析得出，置信等级为 ast_resolved。
+	// EdgeMounts links a K8s workload resource to the backing source of a mounted volume.
+	// Volume sources include ConfigMaps, Secrets, and PersistentVolumeClaims, inferred from spec.volumes.
+	// Direction: workload -> storage volume resource.
+	// Unlike EdgeConfigures, this edge models filesystem-level mount relations rather than environment-variable usage.
+	// The relation is derived statically from config files with confidence ast_resolved.
 	EdgeMounts EdgeKind = "mounts"
 
-	// EdgeExposes 用于关联资源或容器镜像与其对外暴露的端口。
-	// 解析来源包括：
-	// K8s Service 的 spec.ports 配置、
-	// Deployment/Pod 的 containerPorts 配置、
-	// Ingress 路由规则、Dockerfile 的 EXPOSE 指令。
-	// 关联终点为虚拟端口节点，
-	// ID 格式：port::<协议>::<端口号>，
-	// 协议支持 tcp、udp、http、https、grpc。
-	// 该关系由配置文件静态解析得出，置信等级为 ast_resolved。
+	// EdgeExposes links a resource or container image to a port it exposes externally.
+	// Parsed sources include:
+	// K8s Service spec.ports,
+	// Deployment or Pod containerPorts,
+	// Ingress routing rules, and Dockerfile EXPOSE instructions.
+	// The target is a virtual port node with ID:
+	// port::<protocol>::<port number>
+	// Supported protocols are tcp, udp, http, https, and grpc.
+	// The relation is derived statically from config files with confidence ast_resolved.
 	EdgeExposes EdgeKind = "exposes"
 
-	// EdgeDependsOn 用于记录基础设施实体之间的运行时、编译构建依赖关系。
-	// 适用场景：Ingress 关联后端 Service、Service 通过标签选择器关联 Pod、Kustomize 子配置关联基础配置、
-	// Dockerfile 多阶段构建关联上游阶段/外部基础镜像、各类资源关联容器镜像。
-	// 关联方向：依赖方 → 被依赖方，关系由配置静态解析得出，置信等级为 ast_resolved。
+	// EdgeDependsOn records runtime and build-time dependency relations among infrastructure entities.
+	// Examples include Ingress -> backend Service, Service -> selected Pod by labels,
+	// Kustomize child config -> base config, Docker multi-stage builds -> parent stages or external base images,
+	// and resources -> container images.
+	// Direction: dependent -> dependency. The relation is derived statically from configuration with confidence ast_resolved.
 	//
-	// 该关联边同时用于 dbt、SQLMesh 数据转换图谱，描述数据模型溯源关系：
-	// dbt 模型通过 ref() 引用其他模型/基础数据/快照、通过 source() 引用数据源；
-	// SQLMesh 模型通过 FROM、JOIN 语句读取其他模型，均会生成此关联。
-	// 关联方向统一为：依赖方 → 被依赖方。
-	// 可通过遍历该边统一分析基础设施与数据转换有向无环图（DAG），快速查询「当前模型变更会影响哪些下游节点」。
-	// 依靠元数据 link 字段区分依赖类型：ref、source、from。
+	// This edge is also used by dbt and SQLMesh transformation graphs to represent data-model lineage:
+	// dbt models may reference other models, base data, or snapshots through ref(), and data sources through source();
+	// SQLMesh models may read other models via FROM and JOIN clauses.
+	// Direction remains dependent -> dependency in both cases.
+	// Traversing this edge supports unified DAG analysis across infrastructure and data transformation graphs.
+	// Metadata link distinguishes dependency types such as ref, source, and from.
 	EdgeDependsOn EdgeKind = "depends_on"
 
-	// EdgeUsesEnv 用于关联K8s工作负载资源或Docker镜像构建阶段，与其运行时依赖的环境变量配置键节点（KindConfigKey）。
-	// 关联方向：容器实例 → 环境变量配置键。
-	// 环境变量节点ID 固定格式：`cfg::env::<变量名>`，该规则与 Go、Python、Node 等语言解析器读取环境变量（如 os.Getenv）生成的节点ID 保持一致。
-	// 依托统一节点ID，可自动打通**基础设施侧变量声明**与**代码侧变量读取**的关联。
-	// 该关系由配置文件静态解析得出，置信等级为 ast_resolved。
+	// EdgeUsesEnv links a K8s workload resource or Docker build stage to the environment variable config key nodes it depends on at runtime.
+	// Direction: container instance -> environment variable config key.
+	// Environment variable node IDs always use `cfg::env::<variable name>`,
+	// matching the IDs generated by language parsers in Go, Python, Node, and others when reading environment variables.
+	// This shared node ID automatically connects infrastructure-side declaration to code-side reads.
+	// The relation is derived statically from config files with confidence ast_resolved.
 	EdgeUsesEnv EdgeKind = "uses_env"
 
-	// EdgeSimilarTo 用于关联内容高度相似的两个函数/方法节点，标识代码克隆/重复代码。
-	// 该关联边由全局代码克隆检测流程生成：
-	// 索引阶段会为每个函数体生成 64 位 MinHash 特征签名并存入节点元数据 clone_sig；
-	// 再通过局部敏感哈希（LSH）筛选候选相似代码对，最后结合雅卡尔相似度阈值过滤，保留真正的重复代码。
+	// EdgeSimilarTo links two function or method nodes whose content is highly similar, marking clone or duplicated code.
+	// The edge is generated by the global clone-detection pipeline:
+	// each function body receives a 64-bit MinHash signature stored in node metadata clone_sig,
+	// LSH is then used to screen candidate pairs, and a final Jaccard threshold keeps only true duplicates.
 	//
-	// 该关联为双向对称关系，会同时生成 fA→fB 与 fB→fA 两条记录，
-	// 只需遍历单侧出边即可查询目标代码的所有相似副本。
-	// 元数据 similarity 存储雅卡尔相似度分值（取值范围 0~1），置信度与该分值保持一致。
+	// This is a bidirectional symmetric relation, so both fA->fB and fB->fA are generated.
+	// Traversing one side is sufficient to find all similar copies of a target node.
+	// Metadata similarity stores the Jaccard similarity score in the range 0..1, and confidence follows that value.
 	//
-	// 此关系基于标准化代码词元做统计推断得出，置信等级为 ast_inferred，并非代码结构层面的客观事实。
-	// 可结合死代码分析，识别「有效代码的冗余副本」：即本身无任何调用方、但与正常业务函数高度相似的重复代码。
+	// The relation is ast_inferred because it is based on normalized code-token statistics rather than structural facts.
+	// Combined with dead-code analysis, it can identify redundant clones of active business logic.
 	EdgeSimilarTo EdgeKind = "similar_to"
 
-	// EdgeSemanticallyRelated 用于关联语义上存在关联的函数/方法节点，二者并非近似重复的克隆代码。
-	// EdgeSimilarTo 仅识别代码词元高度重合的重复代码，而本关联边在克隆检测完成后，通过**图谱扩散平滑**算法生成：
-	// 遍历相似代码图谱，若节点 A、C 存在共同相似节点 B，则结合 similarity(A,B) 与 similarity(B,C) 计算扩散相似度。
-	// 该关系用于挖掘传递关联：A 与 B 相似、B 与 C 相似，则判定 A 与 C 存在语义关联；
-	// 可找出直接雅卡尔相似度未达到克隆阈值、但具备间接关联的代码对。
-	// 该关联为双向对称关系，会同时生成 fA→fB、fB→fA 两条记录，仅遍历单侧出边即可查询所有关联节点。
-	// 元数据 similarity 存储扩散后的相似度分值（取值 0~1），置信度与分值保持一致。
-	// 置信等级为 ast_inferred：该关系基于标准化代码词元做统计推算，并经过相似图谱平滑处理，并非代码原生结构关系。
-	// 若两个节点已存在直接的 EdgeSimilarTo 关联，则不会重复生成本关联边，两类关联边界定清晰、互不重叠。
+	// EdgeSemanticallyRelated links functions or methods that are semantically related but not near-duplicate clones.
+	// EdgeSimilarTo detects direct token overlap, while this edge is generated afterward by graph diffusion smoothing:
+	// if nodes A and C share a similar node B, the system combines similarity(A,B) and similarity(B,C)
+	// to compute a propagated similarity.
+	// This relation captures transitive semantic links such as A~B and B~C implying A~C,
+	// even when the direct Jaccard score between A and C is below the clone threshold.
+	// It is also symmetric and generates both fA->fB and fB->fA.
+	// Metadata similarity stores the propagated similarity score in the range 0..1, and confidence follows that value.
+	// Confidence is ast_inferred because the relation is statistical and smoothed over the similarity graph rather than native code structure.
+	// If two nodes already have a direct EdgeSimilarTo relation, this edge is not generated again.
 	EdgeSemanticallyRelated EdgeKind = "semantically_related"
 
-	// EdgeCoChange 用于关联存在**逻辑耦合**的文件节点（KindFile），
-	// 依据 Git 提交历史判定：多个文件频繁在同一次提交中被修改。
-	// 该关联可以发现代码导入图无法识别的隐性关联：
-	// 接口处理器与对应测试代码、数据结构体与配套序列化器、数据表结构与迁移脚本等，
-	// 即便代码之间没有互相导入依赖，也能识别出彼此的耦合关系。
-	// 由代码协同变更补充分析流程生成，支持主动执行命令或工具按需延迟分析：
-	// 系统解析 `git log --name-only` 提交日志，统计文件同提交出现的频次，结合余弦关联算法计算关联强度。
-	// 该关联为双向对称关系，会同时生成 fA→fB、fB→fA 两条记录，仅遍历单侧出边即可查询所有协同变更文件。
-	// 元数据说明：count 字段记录两个文件共同被修改的提交次数；score 字段（及置信度）存储关联强度，取值范围 0~1。
-	// 置信等级为 ast_inferred：该关系基于 Git 历史数据统计推断得出，并非代码本身的结构化固有关系。
+	// EdgeCoChange links file nodes (KindFile) that show logical coupling in Git history.
+	// The relation is inferred when files are frequently modified together in the same commit.
+	// It can reveal hidden couplings that are not visible in the import graph,
+	// such as handlers and tests, structs and serializers, or table definitions and migration scripts.
+	// Even without direct code imports, these files can still be identified as coupled.
+	// The edge is generated by the co-change analysis flow, either proactively or on demand:
+	// the system parses `git log --name-only`, counts co-occurrence frequencies, and computes coupling strength with a cosine-style metric.
+	// This is a bidirectional symmetric relation, so both fA->fB and fB->fA are generated.
+	// Metadata count stores how many commits modified both files; score and confidence store the coupling strength in the range 0..1.
+	// Confidence is ast_inferred because the relation is based on Git history statistics rather than source-code structure.
 	EdgeCoChange EdgeKind = "co_change"
 
-	// EdgeCrossRepoCalls 跨代码仓库专用关联边，由解析器的跨仓库关系检测流程生成。
-	// 当调用、实现、继承这类基础关联边的两端节点分属不同代码仓库时，
-	// 系统会在保留原基础关联边的同时，额外生成对应跨仓库类型的平行关联边，
-	// 并将原基础边的 CrossRepo 标记置为开启。
-	// 该细分类型可单独遍历跨仓库调用、类继承拓扑，无需逐个判断节点所属仓库前缀来区分边界。
-	// 关联边的起止节点、文件路径、行号、解析来源、置信度等属性均与原基础边保持一致，
-	// 解析等级同步继承：LSP 确认的调用关系沿用 lsp_resolved，代码结构层面的实现/继承沿用 ast_resolved。
-	// 该生成逻辑具备幂等性：新增关联边时会根据标识自动去重；同时支持增量索引，
-	// 清理文件时会双向移除对应节点的所有关联边，确保两端文件重新索引后，不会残留无效的跨仓库关联数据。
+	// EdgeCrossRepoCalls is a cross-repository specialized edge generated by the parser's cross-repository relation detection flow.
+	// When the two endpoints of a base edge such as call, implementation, or inheritance belong to different repositories,
+	// the system keeps the original base edge and also generates a parallel cross-repository edge of the corresponding specialized type,
+	// while enabling the original edge's CrossRepo marker.
+	// This specialized type supports direct traversal of cross-repository calls and inheritance topology
+	// without inspecting repository prefixes on each endpoint.
+	// Start and end nodes, file path, line numbers, parse source, confidence, and other attributes remain aligned with the base edge.
+	// Resolution tier is inherited as well: LSP-confirmed calls keep lsp_resolved, and structure-level implementations or inheritance keep ast_resolved.
+	// The generation logic is idempotent, de-duplicating new edges by identity.
+	// It also supports incremental indexing, removing all corresponding edges from both endpoint nodes when a file is cleaned,
+	// ensuring no stale cross-repository edge data remains after re-indexing.
 	EdgeCrossRepoCalls EdgeKind = "cross_repo_calls"
 
-	// EdgeCrossRepoImplements  跨仓库实现关联边
+	// EdgeCrossRepoImplements is the cross-repository implementation edge.
 	EdgeCrossRepoImplements EdgeKind = "cross_repo_implements"
 
-	// EdgeCrossRepoExtends     跨仓库继承关联边
+	// EdgeCrossRepoExtends is the cross-repository inheritance edge.
 	EdgeCrossRepoExtends EdgeKind = "cross_repo_extends"
 )

@@ -6,19 +6,19 @@ import (
 	"github.com/winezer0/parser/basetypes"
 )
 
-// ===================== Go VulnScenarios 断言 =====================
+// ===================== Go VulnScenarios Assertions =====================
 
-// assertGoCmdExecInterfaceImpl 验证 cmd_exec/interface_impl.go
+// assertGoCmdExecInterfaceImpl verifies cmd_exec/interface_impl.go.
 func assertGoCmdExecInterfaceImpl(t *testing.T, result *basetypes.ExtractionResult) {
-	// 验证类型
+	// Verify types.
 	if n := findNode(result, basetypes.KindType, "InterfaceImpl"); n == nil {
 		t.Error("go: missing type InterfaceImpl")
 	}
-	// 验证字段
+	// Verify fields.
 	if n := findNode(result, basetypes.KindField, "InterfaceImpl.VulnChild"); n == nil {
 		t.Error("go: missing field InterfaceImpl.VulnChild")
 	}
-	// 验证方法
+	// Verify methods.
 	if n := findNode(result, basetypes.KindMethod, "Run"); n == nil {
 		t.Error("go: missing method Run in interface_impl.go")
 	} else {
@@ -30,26 +30,26 @@ func assertGoCmdExecInterfaceImpl(t *testing.T, result *basetypes.ExtractionResu
 		}
 	}
 
-	// 验证参数
+	// Verify parameters.
 	params := findNodeKind(result, basetypes.KindParam)
 	if len(params) == 0 {
 		t.Error("go: interface_impl.go: no param nodes")
 	}
 
-	// 验证调用边
+	// Verify call edges.
 	calls := findEdge(result, basetypes.EdgeCalls)
 	if len(calls) == 0 {
-		t.Error("go: interface_impl.go: no calls edges")
+		t.Error("go: vuln_child.go: no calls edges")
 	}
 
-	// 验证 composes 边（结构体嵌入）
+	// Verify composes edges (struct embedding).
 	composes := findEdge(result, basetypes.EdgeComposes)
 	if len(composes) == 0 {
 		t.Error("go: interface_impl.go: no composes edges")
 	}
 }
 
-// assertGoVulnChild 验证 common/vuln_child.go
+// assertGoVulnChild verifies common/vuln_child.go.
 func assertGoVulnChild(t *testing.T, result *basetypes.ExtractionResult) {
 	for _, name := range []string{"VulnChild"} {
 		if n := findNode(result, basetypes.KindType, name); n == nil {
@@ -69,7 +69,7 @@ func assertGoVulnChild(t *testing.T, result *basetypes.ExtractionResult) {
 	}
 }
 
-// assertGoVulnParent 验证 common/vuln_parent.go
+// assertGoVulnParent verifies common/vuln_parent.go.
 func assertGoVulnParent(t *testing.T, result *basetypes.ExtractionResult) {
 	if n := findNode(result, basetypes.KindType, "VulnParent"); n == nil {
 		t.Error("go: missing type VulnParent")
@@ -90,7 +90,7 @@ func assertGoVulnParent(t *testing.T, result *basetypes.ExtractionResult) {
 	}
 }
 
-// assertGoFuncCall 验证 func_call.go
+// assertGoFuncCall verifies func_call.go.
 func assertGoFuncCall(t *testing.T, result *basetypes.ExtractionResult) {
 	for _, name := range []string{"RunByChild", "RunByInterface"} {
 		if n := findNode(result, basetypes.KindFunction, name); n == nil {
@@ -100,26 +100,26 @@ func assertGoFuncCall(t *testing.T, result *basetypes.ExtractionResult) {
 	if n := findNode(result, basetypes.KindVariable, "runner"); n == nil {
 		t.Error("go: missing variable runner in func_call.go")
 	}
-	// 验证导入
+	// Verify imports.
 	imports := findNodeKind(result, basetypes.KindImport)
 	if len(imports) == 0 {
 		t.Error("go: func_call.go: no import nodes")
 	}
-	// 验证调用边
+	// Verify call edges.
 	calls := findEdge(result, basetypes.EdgeCalls)
 	if len(calls) == 0 {
 		t.Error("go: func_call.go: no calls edges")
 	}
-	// 验证实例化边
+	// Verify instantiates edges.
 	instantiates := findEdge(result, basetypes.EdgeInstantiates)
 	if len(instantiates) == 0 {
 		t.Error("go: func_call.go: no instantiates edges")
 	}
-	// 验证跨文件调用边使用 UNRS 格式
+	// Verify cross-file call edges use UNRS format.
 	assertUNRSFormat(t, result, basetypes.EdgeCalls, 1)
 }
 
-// assertGoVulnRunner 验证 iface/vuln_runner.go
+// assertGoVulnRunner verifies iface/vuln_runner.go.
 func assertGoVulnRunner(t *testing.T, result *basetypes.ExtractionResult) {
 	if n := findNode(result, basetypes.KindInterface, "VulnRunner"); n == nil {
 		t.Error("go: missing interface VulnRunner")
@@ -131,7 +131,7 @@ func assertGoVulnRunner(t *testing.T, result *basetypes.ExtractionResult) {
 	}
 }
 
-// assertGoMain 验证 main.go
+// assertGoMain verifies main.go.
 func assertGoMain(t *testing.T, result *basetypes.ExtractionResult) {
 	for _, name := range []string{"main", "execHandler"} {
 		if n := findNode(result, basetypes.KindFunction, name); n == nil {
@@ -154,9 +154,9 @@ func assertGoMain(t *testing.T, result *basetypes.ExtractionResult) {
 
 // ===================== Negative Test Assertions =====================
 
-// assertGoNegativeTest 验证 Go 解析器不提取字符串/注释中的代码
+// assertGoNegativeTest verifies that the Go parser does not extract code from strings or comments.
 func assertGoNegativeTest(t *testing.T, result *basetypes.ExtractionResult) {
-	// 字符串中的 function 不应被提取
+	// Functions inside strings should not be extracted.
 	for _, n := range result.Nodes {
 		if n.Kind == basetypes.KindFunction && n.Name == "hiddenFunc" {
 			t.Fatal("hiddenFunc from string literal should NOT be extracted")
@@ -169,7 +169,7 @@ func assertGoNegativeTest(t *testing.T, result *basetypes.ExtractionResult) {
 		}
 	}
 
-	// 正向验证：realFunc 应该正常存在
+	// Positive verification: realFunc should be present.
 	found := false
 	for _, n := range result.Nodes {
 		if n.Kind == basetypes.KindFunction && n.Name == "realFunc" {

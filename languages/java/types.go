@@ -1,4 +1,4 @@
-package java
+﻿package java
 
 import (
 	"github.com/winezer0/parser/languages/langutils"
@@ -53,5 +53,5 @@ type javaDeferredVar struct {
 
 type typeEnv = map[string]string
 
-// funcRange 函数行范围，使用 langutils.FuncRange 统一实现
+// funcRange function line range, implemented via langutils.FuncRange
 type funcRange = langutils.FuncRange

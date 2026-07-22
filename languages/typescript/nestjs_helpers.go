@@ -4,9 +4,9 @@ import (
 	sitter "github.com/winezer0/parser/tsitter"
 )
 
-// --- NestJS DI 辅助函数 ---
+// --- NestJS DI helper functions ---
 
-// methodIsStatic 判断方法是否为静态方法
+// methodIsStatic determines if a method is static
 func methodIsStatic(m *sitter.Node) bool {
 	for i := 0; i < int(m.ChildCount()); i++ {
 		c := m.Child(i)
@@ -17,7 +17,7 @@ func methodIsStatic(m *sitter.Node) bool {
 	return false
 }
 
-// objectFieldValue 获取对象字段值
+// objectFieldValue gets the value of an object field
 func objectFieldValue(objNode *sitter.Node, src []byte, name string) *sitter.Node {
 	for i := 0; i < int(objNode.NamedChildCount()); i++ {
 		p := objNode.NamedChild(i)
@@ -36,7 +36,7 @@ func objectFieldValue(objNode *sitter.Node, src []byte, name string) *sitter.Nod
 	return nil
 }
 
-// objectFieldIdentifier 获取对象字段标识符
+// objectFieldIdentifier gets the identifier of an object field
 func objectFieldIdentifier(objNode *sitter.Node, src []byte, name string) string {
 	v := objectFieldValue(objNode, src, name)
 	if v == nil || v.Type() != "identifier" {
@@ -45,7 +45,7 @@ func objectFieldIdentifier(objNode *sitter.Node, src []byte, name string) string
 	return v.Content(src)
 }
 
-// objectFieldToken 获取对象字段令牌
+// objectFieldToken gets the token of an object field
 func objectFieldToken(objNode *sitter.Node, src []byte, name string) string {
 	v := objectFieldValue(objNode, src, name)
 	if v == nil {
@@ -63,7 +63,7 @@ func objectFieldToken(objNode *sitter.Node, src []byte, name string) string {
 	return ""
 }
 
-// injectDecoratorArg 获取 @Inject 装饰器参数
+// injectDecoratorArg gets the argument of @Inject decorator
 func injectDecoratorArg(dec *sitter.Node, src []byte) string {
 	call := nestDecoratorCall(dec)
 	if call == nil {
@@ -95,7 +95,7 @@ func injectDecoratorArg(dec *sitter.Node, src []byte) string {
 	return ""
 }
 
-// classFieldName 获取类字段名
+// classFieldName gets the class field name
 func classFieldName(field *sitter.Node, src []byte) string {
 	nameNode := field.ChildByFieldName("name")
 	if nameNode == nil || nameNode.Type() != "property_identifier" {
@@ -104,7 +104,7 @@ func classFieldName(field *sitter.Node, src []byte) string {
 	return nameNode.Content(src)
 }
 
-// classFieldTypeAnnotation 获取类字段类型注解
+// classFieldTypeAnnotation gets the class field type annotation
 func classFieldTypeAnnotation(field *sitter.Node, src []byte) string {
 	for i := 0; i < int(field.NamedChildCount()); i++ {
 		c := field.NamedChild(i)
@@ -122,7 +122,7 @@ func classFieldTypeAnnotation(field *sitter.Node, src []byte) string {
 	return ""
 }
 
-// injectInitializerType 获取 inject() 初始化器类型
+// injectInitializerType gets the inject() initializer type
 func injectInitializerType(field *sitter.Node, src []byte) string {
 	value := field.ChildByFieldName("value")
 	if value == nil || value.Type() != "call_expression" {
@@ -149,7 +149,7 @@ func injectInitializerType(field *sitter.Node, src []byte) string {
 	return ""
 }
 
-// hasParameterPropertyModifier 检查参数是否有属性修饰符
+// hasParameterPropertyModifier checks if a parameter has a property modifier
 func hasParameterPropertyModifier(p *sitter.Node) bool {
 	for i := 0; i < int(p.ChildCount()); i++ {
 		c := p.Child(i)
@@ -160,13 +160,13 @@ func hasParameterPropertyModifier(p *sitter.Node) bool {
 		case "accessibility_modifier", "readonly":
 			return true
 		case "override_modifier":
-			// override 可以伴随可见性修饰符，继续扫描
+			// override can be accompanied by visibility modifiers, continue scanning
 		}
 	}
 	return false
 }
 
-// paramIdentifier 获取参数标识符
+// paramIdentifier gets the parameter identifier
 func paramIdentifier(p *sitter.Node, src []byte) string {
 	pattern := p.ChildByFieldName("pattern")
 	if pattern != nil && pattern.Type() == "identifier" {
@@ -181,7 +181,7 @@ func paramIdentifier(p *sitter.Node, src []byte) string {
 	return ""
 }
 
-// paramTypeAnnotation 获取参数类型注解
+// paramTypeAnnotation gets the parameter type annotation
 func paramTypeAnnotation(p *sitter.Node, src []byte) string {
 	ta := p.ChildByFieldName("type")
 	if ta == nil {
@@ -206,7 +206,7 @@ func paramTypeAnnotation(p *sitter.Node, src []byte) string {
 	return ""
 }
 
-// walkNodes 遍历 AST 节点
+// walkNodes traverses AST nodes
 func walkNodes(node *sitter.Node, visit func(*sitter.Node)) {
 	if node == nil {
 		return

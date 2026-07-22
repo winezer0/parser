@@ -11,7 +11,7 @@ var (
 	fabricEventRe   = regexp.MustCompile(`(?m)^\s*(\w+)\??\s*:\s*(?:Direct|Bubbling)EventHandler\s*<`)
 )
 
-// EmitFabricComponentNodes 发射 React Native Fabric 组件节点和定义边。
+// EmitFabricComponentNodes emits React Native Fabric component nodes and defined edges.
 func EmitFabricComponentNodes(src []byte, em *basetypes.NodeEmitter) {
 	if em == nil || em.Result == nil {
 		return

@@ -1,15 +1,16 @@
 package basetypes
 
-// HandlerCtx 处理器上下文，聚合各语言提取器的公共状态 TODO 实际没有怎么被调用 需要优化
-// 各语言通过 Get/Set 存取语言扩展数据（如 tenv、aliases、annotationSeen 等）
+// HandlerCtx is the shared handler context that aggregates common state across language extractors.
+// TODO: it is not used very effectively yet and still needs refinement.
+// Each language can access extension data through Get and Set, such as tenv, aliases, or annotationSeen.
 type HandlerCtx struct {
-	TypeEnv map[string]string // 类型环境（局部变量→类型名）
-	Imports map[string]string // 导入映射（别名→导入路径）
-	Seen    map[string]bool   // 全局去重
-	extras  map[string]any    // 语言扩展数据
+	TypeEnv map[string]string // Type environment that maps local variables to type names.
+	Imports map[string]string // Import mapping from alias to import path.
+	Seen    map[string]bool   // Global deduplication set.
+	extras  map[string]any    // Language-specific extension data.
 }
 
-// NewHandlerCtx 创建处理器上下文
+// NewHandlerCtx creates a handler context.
 func NewHandlerCtx() *HandlerCtx {
 	return &HandlerCtx{
 		TypeEnv: make(map[string]string),
@@ -19,14 +20,14 @@ func NewHandlerCtx() *HandlerCtx {
 	}
 }
 
-// Get 获取语言扩展数据
+// Get returns language-specific extension data.
 func (c *HandlerCtx) Get(key string) any { return c.extras[key] }
 
-// Set 设置语言扩展数据
+// Set stores language-specific extension data.
 func (c *HandlerCtx) Set(key string, val any) { c.extras[key] = val }
 
-// GetTyped 类型安全地从 HandlerCtx 获取值
-// 用法：hc, ok := GetTyped[rustHandlerContext](ctx, "key")
+// GetTyped retrieves a typed value from HandlerCtx safely.
+// Usage: hc, ok := GetTyped[rustHandlerContext](ctx, "key")
 func GetTyped[T any](ctx *HandlerCtx, key string) (*T, bool) {
 	v := ctx.Get(key)
 	if v == nil {

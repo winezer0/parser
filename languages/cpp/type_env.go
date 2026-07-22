@@ -7,10 +7,10 @@ import (
 	sitter "github.com/winezer0/parser/tsitter"
 )
 
-// cppTypeEnv 映射变量名到推断的类型名，在函数级别维护
+// cppTypeEnv maps variable names to inferred type names, maintained at function level 
 type cppTypeEnv map[string]string
 
-// buildCppLocalTypeEnvs 构建局部类型环境
+// buildCppLocalTypeEnvs builds local type environments 
 func buildCppLocalTypeEnvs(root *sitter.Node, src []byte, funcRanges []funcRange) map[string]cppTypeEnv {
 	envs := make(map[string]cppTypeEnv)
 	var walk func(*sitter.Node)
@@ -45,7 +45,7 @@ func buildCppLocalTypeEnvs(root *sitter.Node, src []byte, funcRanges []funcRange
 	return envs
 }
 
-// cppDeclarationTypeName 获取声明中的类型名
+// cppDeclarationTypeName gets the type name from a declaration 
 func cppDeclarationTypeName(node *sitter.Node, src []byte) string {
 	if node == nil {
 		return ""
@@ -74,7 +74,7 @@ func cppDeclarationTypeName(node *sitter.Node, src []byte) string {
 	return ""
 }
 
-// cppIsDeclarationTypeNode 判断节点是否为声明中的类型节点
+// cppIsDeclarationTypeNode checks if the node is a type node in a declaration 
 func cppIsDeclarationTypeNode(node *sitter.Node) bool {
 	if node == nil {
 		return false
@@ -87,7 +87,7 @@ func cppIsDeclarationTypeNode(node *sitter.Node) bool {
 	}
 }
 
-// cppNormalizeTypeName 规范化 C++ 类型名称
+// cppNormalizeTypeName normalizes C++ type names  C++ 
 func cppNormalizeTypeName(typeName string) string {
 	typeName = strings.TrimSpace(typeName)
 	for _, prefix := range []string{"const ", "struct ", "class ", "typename ", "volatile "} {
@@ -100,7 +100,7 @@ func cppNormalizeTypeName(typeName string) string {
 	return typeName
 }
 
-// cppDeclarationNames 获取声明中的变量名列表
+// cppDeclarationNames gets the list of variable names from a declaration 
 func cppDeclarationNames(node *sitter.Node, src []byte) []string {
 	var names []string
 	for index := 0; index < int(node.NamedChildCount()); index++ {
@@ -119,7 +119,7 @@ func cppDeclarationNames(node *sitter.Node, src []byte) []string {
 	return names
 }
 
-// cppDeclarationName 提取声明中的变量名
+// cppDeclarationName extracts the variable name from a declaration 
 func cppDeclarationName(node *sitter.Node, src []byte) string {
 	if node == nil {
 		return ""
@@ -138,7 +138,7 @@ func cppDeclarationName(node *sitter.Node, src []byte) string {
 	return ""
 }
 
-// resolveCppReceiverTypeFromNode 从调用节点解析接收者类型
+// resolveCppReceiverTypeFromNode resolves the receiver type from a call node 
 func resolveCppReceiverTypeFromNode(callNode *sitter.Node, src []byte, callerID string, tenv map[string]cppTypeEnv, types map[string]bool, methods cppMethodIndex) string {
 	if callNode == nil {
 		return ""
@@ -159,7 +159,7 @@ func resolveCppReceiverTypeFromNode(callNode *sitter.Node, src []byte, callerID 
 	return ""
 }
 
-// resolveCppValueTypeFromNode 从 AST 节点解析值的类型
+// resolveCppValueTypeFromNode resolves the value type from an AST node  AST 
 func resolveCppValueTypeFromNode(node *sitter.Node, src []byte, callerID string, tenv map[string]cppTypeEnv, types map[string]bool, methods cppMethodIndex) string {
 	if node == nil {
 		return ""
@@ -204,7 +204,7 @@ func resolveCppValueTypeFromNode(node *sitter.Node, src []byte, callerID string,
 	return ""
 }
 
-// inferCppInvocationReturnType 推断函数/方法调用的返回类型
+// inferCppInvocationReturnType infers the return type of a function/method call /
 func inferCppInvocationReturnType(node *sitter.Node, src []byte, callerID string, tenv map[string]cppTypeEnv, types map[string]bool, methods cppMethodIndex) string {
 	if node == nil || node.Type() != "call_expression" {
 		return ""
@@ -226,7 +226,7 @@ func inferCppInvocationReturnType(node *sitter.Node, src []byte, callerID string
 	return cppNormalizeTypeName(method.returnType)
 }
 
-// resolveCppCallReceiverType 从 deferred 调用结构体解析接收者类型
+// resolveCppCallReceiverType resolves the receiver type from a deferred call struct  deferred 
 func resolveCppCallReceiverType(call cppDeferredCall, callerID string, src []byte, tenv map[string]cppTypeEnv, types map[string]bool, methods cppMethodIndex) string {
 	if !call.isMember {
 		return ""
@@ -249,13 +249,13 @@ func resolveCppCallReceiverType(call cppDeferredCall, callerID string, src []byt
 	return ""
 }
 
-// buildCppTypeIndex 构建类型名索引,包含 using namespace 展开
+// buildCppTypeIndex builds a type name index, including using namespace expansion , using namespace 
 func (h *CppHandler) buildCppTypeIndex(result *basetypes.ExtractionResult, nsMap cppNamespaceMap) map[string]bool {
 	index := make(map[string]bool)
 	for _, node := range result.Nodes {
 		if node != nil && node.Kind == basetypes.KindType && node.Name != "" {
 			index[node.Name] = true
-			// 如果类型名包含 ::,提取最后一段作为未限定名
+			// If the type name contains ::, extract the last segment as an unqualified name ::,
 			if i := strings.LastIndex(node.Name, "::"); i > 0 {
 				shortName := node.Name[i+2:]
 				index[shortName] = true

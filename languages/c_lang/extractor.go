@@ -4,7 +4,7 @@ import (
 	"github.com/winezer0/parser/pipeline"
 )
 
-// NewCExtractor 创建新的 C 提取器
+// NewCExtractor creates a new C extractor
 func NewCExtractor() *pipeline.ExtractPipeline {
 	return pipeline.NewExtractPipeline(NewCHandler())
 }

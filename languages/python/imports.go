@@ -164,7 +164,7 @@ func (h *PyHandler) emitImportFrom(
 	_pyImportFromWalkChildren(stmt, src, module, imports)
 }
 
-// pyImportBindingMeta 构造主 from-import 边的结构化 alias 映射。
+// pyImportBindingMeta builds the structured alias mapping for the primary from-import edge.
 func pyImportBindingMeta(module string, bindings []pyImportBinding) map[string]any {
 	aliases := make(map[string]string)
 	for _, binding := range bindings {

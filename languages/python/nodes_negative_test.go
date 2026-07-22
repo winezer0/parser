@@ -6,7 +6,7 @@ import (
 	"github.com/winezer0/parser/basetypes"
 )
 
-// TestPythonNegative_CommentNotExtracted 验证 Python 注释中的代码不会被提取
+// TestPythonNegative_CommentNotExtracted verifies that code inside Python comments is not extracted.
 func TestPythonNegative_CommentNotExtracted(t *testing.T) {
 	src := []byte(`# def hidden_func(): pass
 # class Secret:
@@ -24,7 +24,7 @@ def real_func():
 		t.Fatal(err)
 	}
 
-	// 注释中的 function/class 不应被提取
+	// Functions and classes inside comments should not be extracted.
 	for _, n := range result.Nodes {
 		if n.Kind == basetypes.KindFunction && n.Name == "hidden_func" {
 			t.Fatal("function 'hidden_func' from comment should NOT be extracted")
@@ -32,13 +32,13 @@ def real_func():
 		if n.Kind == basetypes.KindType && n.Name == "Secret" {
 			t.Fatal("class 'Secret' from comment should NOT be extracted")
 		}
-		// docstring 中的 function 不应被提取
+		// Functions inside docstrings should not be extracted.
 		if n.Kind == basetypes.KindFunction && n.Name == "docstring_fake" {
 			t.Fatal("function 'docstring_fake' from docstring should NOT be extracted")
 		}
 	}
 
-	// 正向验证：real_func 应存在
+	// Positive check: real_func should exist.
 	found := false
 	for _, n := range result.Nodes {
 		if n.Kind == basetypes.KindFunction && n.Name == "real_func" {
@@ -51,7 +51,7 @@ def real_func():
 	}
 }
 
-// TestPythonNegative_StringLiteralNotExtracted 验证 Python 字符串中的代码不会被提取
+// TestPythonNegative_StringLiteralNotExtracted verifies that code inside Python string literals is not extracted.
 func TestPythonNegative_StringLiteralNotExtracted(t *testing.T) {
 	src := []byte(`def real():
 	x = """

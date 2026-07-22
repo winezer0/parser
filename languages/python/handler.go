@@ -10,20 +10,20 @@ import (
 	"github.com/winezer0/parser/tsitter/python"
 )
 
-// pythonDeferredPropExpr 延迟处理的属性表达式，用于字段读写边发射
+// pythonDeferredPropExpr is a deferred attribute expression used to emit field read/write edges.
 type pythonDeferredPropExpr struct {
 	name    string
 	objName string
 	line    int
 }
 
-// pyDeferredClass 延迟处理的类定义，用于 P2 阶段 ORM 检测
+// pyDeferredClass is a deferred class definition used for P2 ORM detection.
 type pyDeferredClass struct {
 	classNode *tsitter.Node
 	classID   string
 }
 
-// pyHandlerContext 跨方法共享的提取状态
+// pyHandlerContext stores extraction state shared across methods.
 type pyHandlerContext struct {
 	tenv            typeEnv
 	imports         map[string]string
@@ -34,28 +34,28 @@ type pyHandlerContext struct {
 
 const pyCtxKey = "pyHandlerContext"
 
-// PyHandler Python 语言 NodeHandler 实现
-// 实现 NodeHandler + DataflowProcessor + CallProcessor + FrameworkProcessor + RouteProcessor + SQLProcessor + ClosureProcessor
+// PyHandler is the Python NodeHandler implementation.
+// It implements NodeHandler, DataflowProcessor, CallProcessor, FrameworkProcessor, RouteProcessor, SQLProcessor, and ClosureProcessor.
 type PyHandler struct {
 	qAll *prequery.PreparedQuery
 }
 
-// NewPyHandler 创建 Python 语言 handler，预编译 tree-sitter 查询
+// NewPyHandler creates the Python handler and precompiles the tree-sitter query.
 func NewPyHandler() *PyHandler {
 	lang := python.GetLanguage()
 	return &PyHandler{qAll: prequery.MustPreparedQuery(qPyAll, lang)}
 }
 
-// Language 返回语言名称
+// Language returns the language name.
 func (h *PyHandler) Language() string { return basetypes.LanguagePython }
 
-// Extensions 返回支持的文件扩展名
+// Extensions returns the supported file extensions.
 func (h *PyHandler) Extensions() []string { return []string{".py"} }
 
-// Grammar 返回 tree-sitter 语法对象
+// Grammar returns the tree-sitter grammar object.
 func (h *PyHandler) Grammar() *tsitter.Language { return python.GetLanguage() }
 
-// ExtractNodes 从 Python 源文件中提取图节点和边
+// ExtractNodes extracts graph nodes and edges from a Python source file.
 func (h *PyHandler) ExtractNodes(src []byte, em *basetypes.NodeEmitter, ctx *basetypes.HandlerCtx) {
 	em.PkgName = langutils.DerivePackageName(em.FilePath, em.Language, em.Root, src)
 	hc := &pyHandlerContext{
@@ -151,7 +151,7 @@ func (h *PyHandler) ExtractNodes(src []byte, em *basetypes.NodeEmitter, ctx *bas
 	ctx.Set(pyCtxKey, hc)
 }
 
-// ProcessDataflow 发射调用边、数据流边、字段访问边
+// ProcessDataflow emits call, dataflow, and field access edges.
 func (h *PyHandler) ProcessDataflow(src []byte, em *basetypes.NodeEmitter, ctx *basetypes.HandlerCtx) {
 	hc, ok := basetypes.GetTyped[pyHandlerContext](ctx, pyCtxKey)
 	if !ok {
@@ -165,7 +165,7 @@ func (h *PyHandler) ProcessDataflow(src []byte, em *basetypes.NodeEmitter, ctx *
 	langutils.MaybeEnrichDatabricks(src, em)
 }
 
-// ProcessClosures 遍历函数/方法体发射闭包捕获节点与边
+// ProcessClosures walks function and method bodies and emits closure capture nodes and edges.
 func (h *PyHandler) ProcessClosures(src []byte, em *basetypes.NodeEmitter, ctx *basetypes.HandlerCtx) {
 	for _, n := range em.Result.Nodes {
 		if n.Kind != basetypes.KindFunction && n.Kind != basetypes.KindMethod {
@@ -181,7 +181,7 @@ func (h *PyHandler) ProcessClosures(src []byte, em *basetypes.NodeEmitter, ctx *
 	}
 }
 
-// ProcessFramework 框架语义检测：Celery 任务、ORM 模型、PubSub 事件
+// ProcessFramework detects framework semantics such as Celery tasks, ORM models, and PubSub events.
 func (h *PyHandler) ProcessFramework(src []byte, em *basetypes.NodeEmitter, ctx *basetypes.HandlerCtx) {
 	hc, ok := basetypes.GetTyped[pyHandlerContext](ctx, pyCtxKey)
 	if !ok {
@@ -189,15 +189,15 @@ func (h *PyHandler) ProcessFramework(src []byte, em *basetypes.NodeEmitter, ctx 
 		return
 	}
 
-	// Celery 任务检测
+	// Detect Celery tasks.
 	h.minePyCeleryTasks(src, em)
 
-	// ORM 模型检测：遍历 P0 阶段收集的类定义
+	// Detect ORM models by walking class definitions collected in phase P0.
 	for _, dc := range hc.classes {
 		h.detectPythonORMModel(dc.classNode, src, em.FilePath, dc.classID, em.Result, em.Context)
 	}
 
-	// PubSub 检测：遍历 P0 阶段收集的调用表达式
+	// Detect PubSub usage by walking call expressions collected in phase P0.
 	funcRanges := langutils.BuildFuncRanges(em.Result)
 	importPaths := importPaths(hc.imports)
 	for _, c := range hc.calls {

@@ -48,19 +48,19 @@ func csharpReturnType(node *sitter.Node, src []byte) string {
 	return normalizeCSharpTypeName(typeNode.Content(src))
 }
 
-// emitCSFunctionShapeSubGraph 发射 C# 方法签名的子图节点和边：
-//   - KindParam 节点 + EdgeParamOf（形参 → 方法/构造器）
-//   - EdgeTypedAs（形参 → 参数类型）
-//   - EdgeReturns（方法/构造器 → 返回值类型）
+// emitCSFunctionShapeSubGraph emits subgraph nodes and edges with the C# method signature:
+// - KindParam node + EdgeParamOf (parameter → method/constructor)
+// - EdgeTypedAs(parameter → parameter type)
+// - EdgeReturns(method/constructor → return type)
 //
-// 与 stampCSharpFunctionShape（元数据填充）独立运行，互不干扰
+// Runs independently with stampCSharpFunctionShape (metadata filling) without interfering with each other
 func (h *CSharpHandler) emitCSFunctionShapeSubGraph(ownerID string, declNode *sitter.Node, src []byte, filePath string, declLine int, em *basetypes.NodeEmitter) {
 	if declNode == nil {
 		return
 	}
 	paramsNode := declNode.ChildByFieldName("parameters")
 	if paramsNode == nil {
-		// 无参数方法，仍可发射返回类型边
+		// Parameterless methods that can still emit return type edges
 		if ret := csharpReturnType(declNode, src); ret != "" {
 			edge := &basetypes.Edge{
 				From:       ownerID,
@@ -113,7 +113,7 @@ func (h *CSharpHandler) emitCSFunctionShapeSubGraph(ownerID string, declNode *si
 			Origin:     basetypes.OriginASTResolved,
 		}
 		em.Result.AddEdge(em.PrepareEdge(edge))
-		// 提取参数类型声明并发射 typed_as 边
+		// Extract parameter type declarations and emit the typed_as edge
 		if typeNode := param.ChildByFieldName("type"); typeNode != nil {
 			typeName := normalizeCSharpTypeName(typeNode.Content(src))
 			if typeName != "" {
@@ -130,7 +130,7 @@ func (h *CSharpHandler) emitCSFunctionShapeSubGraph(ownerID string, declNode *si
 		}
 		pos++
 	}
-	// 发射返回类型边
+	// Emit return type edge
 	if ret := csharpReturnType(declNode, src); ret != "" {
 		edgeReturns := &basetypes.Edge{
 			From:       ownerID,

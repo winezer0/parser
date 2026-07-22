@@ -5,8 +5,8 @@ import (
 	sitter "github.com/winezer0/parser/tsitter"
 )
 
-// ProcessCalls 发射延迟采集的调用边
-// 实现 CallProcessor 接口，从 ProcessDataflow 拆分而来
+// ProcessCalls emits call edges for delayed collection
+// Implement the CallProcessor interface, split from ProcessDataflow
 func (h *CSharpHandler) ProcessCalls(src []byte, em *basetypes.NodeEmitter, ctx *basetypes.HandlerCtx) {
 	hc, ok := basetypes.GetTyped[csharpHandlerContext](ctx, csharpCtxKey)
 	if !ok {

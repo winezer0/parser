@@ -5,8 +5,8 @@ import (
 	"github.com/winezer0/parser/languages/langutils"
 )
 
-// ProcessCalls 发射延迟采集的调用边和顶层变量节点
-// 实现 CallProcessor 接口，在 ExtractNodes 完成后由 Pipeline 调度
+// ProcessCalls emits deferred call edges and top-level variable nodes
+// Implements the CallProcessor interface, dispatched by Pipeline after ExtractNodes completes
 func (h *TSHandler) ProcessCalls(src []byte, em *basetypes.NodeEmitter, ctx *basetypes.HandlerCtx) {
 	hc, ok := basetypes.GetTyped[tsHandlerContext](ctx, tsCtxKey)
 	if !ok {

@@ -18,7 +18,7 @@ type kotlinImportInfo struct {
 	source       string
 }
 
-// emitImport 发射导入节点与导入边。
+// emitImport emits import nodes and import edges.
 func (h *KtHandler) emitImport(m prequery.QueryResult, em *basetypes.NodeEmitter, src []byte, aliases kotlinAliasMap) {
 	def := m.Captures["import.def"]
 	if def == nil || def.Node == nil {
@@ -60,7 +60,7 @@ func (h *KtHandler) emitImport(m prequery.QueryResult, em *basetypes.NodeEmitter
 	em.Result.AddEdge(em.PrepareEdge(edge))
 }
 
-// kotlinImportModulePath 返回去除导入符号后的模块路径。
+// kotlinImportModulePath returns the module path after removing imported symbols.
 func kotlinImportModulePath(path, importedName string) string {
 	suffix := "." + importedName
 	if importedName != "" && strings.HasSuffix(path, suffix) {

@@ -7,7 +7,7 @@ import (
 	"github.com/winezer0/parser/basetypes"
 )
 
-// TestGoDataflow_LocalsMaterialiseAsKindLocal 验证短变量声明绑定生成 KindLocal 节点
+// TestGoDataflow_LocalsMaterialiseAsKindLocal Verifies that short variable declaration binding generates KindLocal node
 func TestGoDataflow_LocalsMaterialiseAsKindLocal(t *testing.T) {
 	src := []byte(`package foo
 
@@ -73,7 +73,7 @@ func Handler(x int) int {
 	}
 }
 
-// TestGoDataflow_LocalsDedupedAcrossWalks 验证同一绑定不会重复生成 KindLocal
+// TestGoDataflow_LocalsDedupedAcrossWalks Verifies that the same binding does not generate KindLocal repeatedly
 func TestGoDataflow_LocalsDedupedAcrossWalks(t *testing.T) {
 	src := []byte(`package foo
 

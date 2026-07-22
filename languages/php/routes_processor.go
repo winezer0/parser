@@ -4,8 +4,8 @@ import (
 	"github.com/winezer0/parser/basetypes"
 )
 
-// ProcessRoutes 发射 PHP 框架路由边
-// 实现 RouteProcessor 接口，在 ProcessDataflow 完成后由 Pipeline 调度
+// ProcessRoutes emits PHP framework route edges.
+// It implements the RouteProcessor interface and is scheduled by the Pipeline after ProcessDataflow completes.
 func (h *PhpHandler) ProcessRoutes(src []byte, em *basetypes.NodeEmitter, ctx *basetypes.HandlerCtx) {
 	h.emitLaravelRoutes(src, em.FilePath, em)
 	h.emitThinkPHPRoutes(src, em.FilePath, em)

@@ -1,4 +1,4 @@
-package rust
+﻿package rust
 
 import (
 	"strings"
@@ -58,13 +58,13 @@ func (w *rsFlowWalker) exprSources(node *sitter.Node) []string {
 	return w.exprSourcesChildren(node)
 }
 
-// exprSourcesIdentifier 返回标识符绑定来源
+// exprSourcesIdentifier Returns identifier binding sources
 func (w *rsFlowWalker) exprSourcesIdentifier(node *sitter.Node) []string {
 	name := strings.TrimSpace(node.Content(w.src))
 	return append([]string(nil), w.scope.bindings[name]...)
 }
 
-// exprSourcesCall 返回调用表达式的函数来源节点
+// exprSourcesCall Returns function source nodes for call expressions
 func (w *rsFlowWalker) exprSourcesCall(node *sitter.Node) []string {
 	callee := rsCallTargetName(node, w.src)
 	if callee == "" {
@@ -73,7 +73,7 @@ func (w *rsFlowWalker) exprSourcesCall(node *sitter.Node) []string {
 	return []string{basetypes.ToNodeIDWithContext(basetypes.ToNode{NodeKind: basetypes.KindFunction, Name: callee, IsResolved: false}, w.em.Context)}
 }
 
-// exprSourcesScopedIdentifier 返回作用域限定标识符来源
+// exprSourcesScopedIdentifier Returns scoped identifier sources
 func (w *rsFlowWalker) exprSourcesScopedIdentifier(node *sitter.Node) []string {
 	name := rsScopedIdentifierName(node, w.src)
 	if name != "" {
@@ -84,12 +84,12 @@ func (w *rsFlowWalker) exprSourcesScopedIdentifier(node *sitter.Node) []string {
 	return w.exprSourcesNamed(node)
 }
 
-// rsLiteralSources 返回 Rust 字面量来源节点
+// rsLiteralSources Returns Rust literal source nodes
 func (w *rsFlowWalker) rsLiteralSources(node *sitter.Node) []string {
 	return []string{basetypes.ToNodeIDWithContext(basetypes.ToNode{NodeKind: basetypes.KindConstant, Name: strings.TrimSpace(node.Content(w.src)), Language: basetypes.LanguageRust, IsResolved: false}, w.em.Context)}
 }
 
-// exprSourcesFirstChild 返回首个 named child 的来源
+// exprSourcesFirstChild Returns the source of the first named child
 func (w *rsFlowWalker) exprSourcesFirstChild(node *sitter.Node) []string {
 	if node.NamedChildCount() > 0 {
 		return w.exprSources(node.NamedChild(0))
@@ -97,7 +97,7 @@ func (w *rsFlowWalker) exprSourcesFirstChild(node *sitter.Node) []string {
 	return nil
 }
 
-// exprSourcesField 返回指定字段子节点的来源
+// exprSourcesField Returns the source of a specified field child node
 func (w *rsFlowWalker) exprSourcesField(node *sitter.Node, field string) []string {
 	child := node.ChildByFieldName(field)
 	if child != nil {
@@ -106,7 +106,7 @@ func (w *rsFlowWalker) exprSourcesField(node *sitter.Node, field string) []strin
 	return nil
 }
 
-// exprSourcesBinary 合并二元表达式左右来源
+// exprSourcesBinary Merges left and right sources of a binary expression
 func (w *rsFlowWalker) exprSourcesBinary(node *sitter.Node) []string {
 	var sources []string
 	sources = append(sources, w.exprSources(node.ChildByFieldName("left"))...)
@@ -114,7 +114,7 @@ func (w *rsFlowWalker) exprSourcesBinary(node *sitter.Node) []string {
 	return dedupeRsStrings(sources)
 }
 
-// exprSourcesIf 合并 if 表达式分支来源
+// exprSourcesIf Merges branch sources of an if expression
 func (w *rsFlowWalker) exprSourcesIf(node *sitter.Node) []string {
 	var sources []string
 	if con := node.ChildByFieldName("consequence"); con != nil {
@@ -126,7 +126,7 @@ func (w *rsFlowWalker) exprSourcesIf(node *sitter.Node) []string {
 	return dedupeRsStrings(sources)
 }
 
-// exprSourcesMatch 合并 match arm value 来源
+// exprSourcesMatch Merges match arm value sources
 func (w *rsFlowWalker) exprSourcesMatch(node *sitter.Node) []string {
 	var sources []string
 	for i := 0; i < int(node.NamedChildCount()); i++ {
@@ -138,7 +138,7 @@ func (w *rsFlowWalker) exprSourcesMatch(node *sitter.Node) []string {
 	return dedupeRsStrings(sources)
 }
 
-// exprSourcesStruct 合并 struct field initializer 来源
+// exprSourcesStruct Merges struct field initializer sources
 func (w *rsFlowWalker) exprSourcesStruct(node *sitter.Node) []string {
 	var sources []string
 	for i := 0; i < int(node.NamedChildCount()); i++ {
@@ -150,7 +150,7 @@ func (w *rsFlowWalker) exprSourcesStruct(node *sitter.Node) []string {
 	return dedupeRsStrings(sources)
 }
 
-// exprSourcesChildren 合并所有 named child 来源
+// exprSourcesChildren Merges all named child sources
 func (w *rsFlowWalker) exprSourcesChildren(node *sitter.Node) []string {
 	var sources []string
 	for i := 0; i < int(node.NamedChildCount()); i++ {

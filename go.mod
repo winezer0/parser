@@ -258,9 +258,9 @@ require (
 	gopkg.in/check.v1 v1.0.0-20201130134442-10cb98267c6c // indirect
 )
 
-// 内置分片实现，可直接替换 github.com/mattn/go-pointer。
-// 原项目使用单张映射表搭配一把全局读写锁；
-// tree-sitter 的 Parser.ParseWithOptions 每次执行解析都会触发锁竞争，
-// 导致同一时间仅能有一个协程执行解析，限制了解析吞吐量。
-// 具体实现见 internal/repalce/go-pointer 目录。
+// Built-in shard implementation, replaces github.com/mattn/go-pointer directly.
+// The original project uses a single map with one global RWMutex;
+// tree-sitter's Parser.ParseWithOptions triggers lock contention on every parse,
+// allowing only one goroutine to parse at a time, limiting throughput.
+// See internal/replace/go-pointer for the implementation.
 replace github.com/mattn/go-pointer => ./go-pointer

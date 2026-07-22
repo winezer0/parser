@@ -7,7 +7,7 @@ import (
 	"github.com/winezer0/parser/basetypes"
 )
 
-// TestExtractCallEdges 测试调用边提取
+// TestExtractCallEdges test call edge extraction
 func TestExtractCallEdges(t *testing.T) {
 	src := []byte(`package main
 
@@ -33,7 +33,7 @@ func main() { fmt.Println("hello") }
 	}
 }
 
-// TestExtractField 测试字段提取
+// TestExtractField test field extraction
 func TestGoImportSource(t *testing.T) {
 	tests := []struct {
 		name       string
@@ -105,7 +105,7 @@ type User struct {
 	}
 }
 
-// TestExtractFunctionParams 测试函数参数节点生成
+// TestExtractFunctionParams test function parameter node generation
 func TestExtractFunctionParams(t *testing.T) {
 	src := []byte(`package main
 
@@ -128,7 +128,7 @@ func Add(a, b int) int { return a + b }
 	}
 }
 
-// TestExtractReturnType 测试返回值边生成
+// TestExtractReturnType test return value edge generation
 func TestExtractReturnType(t *testing.T) {
 	src := []byte(`package main
 
@@ -152,7 +152,7 @@ func GetName() string { return "name" }
 	}
 }
 
-// TestExtractThrowsEdge 测试 throws 边生成（error 返回）
+// TestExtractThrowsEdge test throws edge generation (error returned)
 func TestExtractThrowsEdge(t *testing.T) {
 	src := []byte(`package main
 
@@ -176,7 +176,7 @@ func DoWork() error { return nil }
 	}
 }
 
-// TestExtractTypeAlias 测试类型别名提取
+// TestExtractTypeAlias ​​test type alias extraction
 func TestExtractTypeAlias(t *testing.T) {
 	src := []byte(`package main
 
@@ -211,7 +211,7 @@ type MyInt = int
 	}
 }
 
-// TestExtractEmbeddedInterface 测试嵌入接口边
+// TestExtractEmbeddedInterface tests the embedded interface edge
 func TestExtractEmbeddedInterface(t *testing.T) {
 	src := []byte(`package main
 
@@ -239,7 +239,7 @@ type ReadWriter interface {
 	}
 }
 
-// TestExtractGoroutineSpawnDisambiguate 测试同名方法不会错误绑定（BUG-004）
+// TestExtractGoroutineSpawnDisambiguate tests the method with the same name and will not bind it incorrectly (BUG-004)
 func TestExtractGoroutineSpawnDisambiguate(t *testing.T) {
 	src := []byte(`package main
 
@@ -289,12 +289,12 @@ func main() {
 	}
 }
 
-// TestExtractGoroutineSpawnComprehensive 表驱动测试 goroutine spawn 消歧（BUG-004）
+// TestExtractGoroutineSpawnComprehensive table-driven test goroutine spawn disambiguation (BUG-004)
 func TestExtractGoroutineSpawnComprehensive(t *testing.T) {
 	cases := []struct {
 		name     string
 		src      string
-		wantType string // 期望绑定的 receiver type（空表示应 unresolved）
+		wantType string // Expected bound receiver type (empty means it should remain unresolved)
 	}{
 		{
 			name: "same_method_name_different_types",
@@ -383,7 +383,7 @@ func main() {
 	}
 }
 
-// TestExtractNewtype 测试 newtype 继承边
+// TestExtractNewtype tests newtype inheritance edge
 func TestExtractNewtype(t *testing.T) {
 	src := []byte(`package main
 
@@ -407,7 +407,7 @@ type MyString string
 	}
 }
 
-// TestExtractParamTypeEdge 测试参数类型边（使用 ToNode）
+// TestExtractParamTypeEdge test parameter type edge (using ToNode)
 func TestExtractParamTypeEdge(t *testing.T) {
 	src := []byte(`package main
 
@@ -431,13 +431,13 @@ func Process(data []byte) error { return nil }
 	}
 }
 
-// TestCompositeParamTypes 测试复合参数类型的 typed_as + composes 边
+// TestCompositeParamTypes tests the typed_as + composes side of composite parameter types
 func TestCompositeParamTypes(t *testing.T) {
 	tests := []struct {
 		name         string
 		src          string
-		wantTyped    string   // 期望 typed_as 的目标类型名
-		wantComposes []string // 期望 composes 边的目标类型名（无序）
+		wantTyped    string   // Expected target type name of typed_as
+		wantComposes []string // Expected target type names of composes edges (unordered)
 	}{
 		{
 			name:         "slice_of_byte",
@@ -478,7 +478,7 @@ func TestCompositeParamTypes(t *testing.T) {
 				t.Fatal(err)
 			}
 
-			// 收集 typed_as 和 composes 边
+			// Collect typed_as and composes edges
 			var typedAsTargets []string
 			var composesTargets []string
 			for _, e := range result.Edges {
@@ -492,7 +492,7 @@ func TestCompositeParamTypes(t *testing.T) {
 				}
 			}
 
-			// 验证 typed_as
+			// Verify typed_as
 			found := false
 			for _, target := range typedAsTargets {
 				if target == tt.wantTyped {
@@ -504,7 +504,7 @@ func TestCompositeParamTypes(t *testing.T) {
 				t.Errorf("typed_as to %q not found, got %v", tt.wantTyped, typedAsTargets)
 			}
 
-			// 验证 composes
+			// Verify composes
 			if tt.wantComposes != nil {
 				for _, want := range tt.wantComposes {
 					found = false
@@ -518,12 +518,12 @@ func TestCompositeParamTypes(t *testing.T) {
 						t.Errorf("composes to %q not found, got %v", want, composesTargets)
 					}
 				}
-				// 验证 composes 数量一致
+				// Verify that the number of composes is consistent
 				if len(composesTargets) != len(tt.wantComposes) {
 					t.Errorf("expected %d composes edges, got %d: %v", len(tt.wantComposes), len(composesTargets), composesTargets)
 				}
 			} else {
-				// 简单类型不应有 composes 边
+				// Simple types should not have composes edges
 				for _, e := range result.Edges {
 					if e.Kind == basetypes.EdgeComposes {
 						t.Errorf("unexpected composes edge for simple type: %v -> %v", e.From, e.To)

@@ -5,47 +5,47 @@ import (
 	"time"
 )
 
-// FieldReadWriteDemo 字段读写演示
+// FieldReadWriteDemo demonstrates field read/write operations
 type FieldReadWriteDemo struct {
 	Counter int
 	Label   string
 	Data    map[string]string
 }
 
-// FieldReadWrite 字段读写操作
+// FieldReadWrite performs field read/write operations
 func (d *FieldReadWriteDemo) FieldReadWrite(value int) (int, string) {
-	// 写操作：赋值
+	// Write operation: assignment
 	d.Counter = value
 	d.Label = "updated"
 
-	// 复合赋值写
+	// Compound assignment write
 	d.Counter += 1
 
-	// 自增写
+	// Increment write
 	d.Counter++
 
-	// 返回值读
+	// Return value read
 	return d.Counter, d.Label
 }
 
-// ReadFieldsInReturn 返回值中的字段读取
+// ReadFieldsInReturn reads fields in return values
 func (d *FieldReadWriteDemo) ReadFieldsInReturn() (int, string) {
 	return d.Counter, d.Label
 }
 
-// ReadFieldsInArg 参数中的字段读取
+// ReadFieldsInArg reads fields in arguments
 func (d *FieldReadWriteDemo) ReadFieldsInArg() {
 	PrintValues(d.Counter, d.Label)
 }
 
-// PrintValues 参数打印演示函数
+// PrintValues demonstrates variadic argument printing
 func PrintValues(vals ...any) {
 	for _, v := range vals {
 		fmt.Println(v)
 	}
 }
 
-// CompositeLiteralDemo 复合字面量
+// CompositeLiteralDemo demonstrates composite literals
 func CompositeLiteralDemo() User {
 	u := User{
 		ID:   1,
@@ -54,12 +54,12 @@ func CompositeLiteralDemo() User {
 	return u
 }
 
-// CompositeLiteralQualified 限定名复合字面量
+// CompositeLiteralQualified demonstrates qualified composite literals
 func CompositeLiteralQualified() {
 	_ = time.Time{}
 }
 
-// ClosureDemo 闭包捕获
+// ClosureDemo demonstrates closure capture
 func ClosureDemo() func() int {
 	count := 0
 	return func() int {
@@ -68,7 +68,7 @@ func ClosureDemo() func() int {
 	}
 }
 
-// GoroutineSpawn 协程启动
+// GoroutineSpawn demonstrates goroutine spawning
 func GoroutineSpawn() {
 	go func() {
 		fmt.Println("background work")
@@ -76,22 +76,22 @@ func GoroutineSpawn() {
 	go SimpleFunction()
 }
 
-// ChannelDemo 通道操作
+// ChannelDemo demonstrates channel operations
 func ChannelDemo() {
 	ch := make(chan int, 1)
 	ch2 := make(chan string)
 
-	// 发送
+	// Send
 	ch <- 42
 
-	// 接收
+	// Receive
 	val := <-ch
 	_ = val
 
-	// 裸接收（standalone receive expression）
+	// Standalone receive expression
 	<-ch
 
-	// select 中的接收
+	// Receive in select
 	select {
 	case v := <-ch:
 		_ = v
@@ -100,7 +100,7 @@ func ChannelDemo() {
 	}
 }
 
-// TypeAssertionDemo 类型断言
+// TypeAssertionDemo demonstrates type assertions
 func TypeAssertionDemo(v any) {
 	if s, ok := v.(string); ok {
 		_ = s
@@ -110,7 +110,7 @@ func TypeAssertionDemo(v any) {
 	}
 }
 
-// TypeSwitchDemo 类型 switch
+// TypeSwitchDemo demonstrates type switch
 func TypeSwitchDemo(v any) {
 	switch x := v.(type) {
 	case int:
@@ -122,7 +122,7 @@ func TypeSwitchDemo(v any) {
 	}
 }
 
-// DeferClosure defer 闭包
+// DeferClosure demonstrates defer with closure
 func DeferClosure() {
 	x := 10
 	defer func() {
@@ -130,7 +130,7 @@ func DeferClosure() {
 	}()
 }
 
-// VarDeclBlock 变量声明块
+// VarDeclBlock demonstrates variable declaration block
 func VarDeclBlock() {
 	var (
 		a int    = 1
@@ -139,7 +139,7 @@ func VarDeclBlock() {
 	_, _ = a, b
 }
 
-// ShortVar 短变量声明
+// ShortVar demonstrates short variable declaration
 func ShortVar() {
 	msg := "hello"
 	count := 5

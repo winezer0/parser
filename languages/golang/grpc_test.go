@@ -22,7 +22,7 @@ func Connect(conn *grpc.ClientConn) {
 		t.Fatal(err)
 	}
 
-	// 验证 gRPC 桩调用边生成
+	// Verify gRPC stub call edge generation
 	calls := edgesOfKind(result.Edges, basetypes.EdgeCalls)
 	found := false
 	for _, e := range calls {
@@ -39,7 +39,7 @@ func Connect(conn *grpc.ClientConn) {
 }
 
 func TestGoGRPC_ServiceNameExtraction(t *testing.T) {
-	// 测试 grpcServiceFromClientCtor
+	// Test grpcServiceFromClientCtor
 	tests := []struct {
 		input    string
 		expected string
@@ -117,7 +117,7 @@ func Handler(conn interface{}) {
 	for _, e := range calls {
 		if e.Meta != nil {
 			if e.Via == basetypes.ViaGRPCStub {
-				// 验证 grpc_service 和 grpc_method 元数据
+				// Verify grpc_service and grpc_method metadata
 				if _, ok := e.Meta[basetypes.MetaGRPCService]; !ok {
 					t.Error("expected grpc_service meta on gRPC stub edge")
 				}

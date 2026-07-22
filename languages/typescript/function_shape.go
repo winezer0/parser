@@ -7,17 +7,17 @@ import (
 	sitter "github.com/winezer0/parser/tsitter"
 )
 
-// emitTSFunctionShapeSubGraph 发射 TypeScript 函数签名的子图节点和边：
-//   - KindGenericParam 节点 + EdgeMemberOf（泛型参数）
-//   - KindParam 节点 + EdgeParamOf + EdgeTypedAs（形参）
-//   - EdgeReturns（返回值类型）
+// emitTSFunctionShapeSubGraph emits subgraph nodes and edges for TypeScript function signatures:
+//   - KindGenericParam node + EdgeMemberOf (generic parameters)
+//   - KindParam node + EdgeParamOf + EdgeTypedAs (parameters)
+//   - EdgeReturns (return type)
 //
-// 保持 emitTSFunctionShape（元数据填充）独立运行，互不干扰
+// keep emitTSFunctionShape (metadata filling) running independently, without interference
 func (h *TSHandler) emitTSFunctionShapeSubGraph(ownerID string, declNode *sitter.Node, src []byte, em *basetypes.NodeEmitter, declLine int) {
 	if declNode == nil {
 		return
 	}
-	// 定位到实际的函数形体节点（含 parameters）
+	// locate the actual function shape node (with parameters)
 	callable := tsCallableNode(declNode)
 	if callable == nil {
 		return
@@ -49,7 +49,7 @@ func (h *TSHandler) emitTSFunctionShape(node *sitter.Node, src []byte, target *b
 	}
 }
 
-// emitTSParamNodes 遍历形参列表，为每个参数发射 KindParam 节点 + EdgeParamOf + EdgeTypedAs
+// emitTSParamNodes iterates the parameter list, emitting KindParam node + EdgeParamOf + EdgeTypedAs for each parameter
 func (h *TSHandler) emitTSParamNodes(ownerID string, params *sitter.Node, src []byte, em *basetypes.NodeEmitter, declLine int) {
 	filePath := em.FilePath
 	result := em.Result
@@ -114,7 +114,7 @@ func (h *TSHandler) emitTSParamNodes(ownerID string, params *sitter.Node, src []
 			Origin:     basetypes.OriginASTResolved,
 		}
 		result.AddEdge(em.PrepareEdge(edge))
-		// 无类型注解时用 TypeNameAny 兜底，以便下游 resolver 触发类型推断
+		// use TypeNameAny as fallback when no type annotation exists, so downstream resolver triggers type inference
 		typedTarget := basetypes.TypeNameAny
 		if canon := canonicalizeTSTypeRef(typeName); canon != "" {
 			typedTarget = canon
@@ -132,7 +132,7 @@ func (h *TSHandler) emitTSParamNodes(ownerID string, params *sitter.Node, src []
 	}
 }
 
-// emitTSReturnEdges 解析返回类型注解，为每个顶层类型发射 EdgeReturns
+// emitTSReturnEdges parses return type annotations, emitting EdgeReturns for each top-level type
 func (h *TSHandler) emitTSReturnEdges(ownerID, returnText string, line int, em *basetypes.NodeEmitter) {
 	filePath := em.FilePath
 	result := em.Result
@@ -140,7 +140,7 @@ func (h *TSHandler) emitTSReturnEdges(ownerID, returnText string, line int, em *
 	if returnText == "" {
 		return
 	}
-	// ponytail: 移除 isTSPrimitive 过滤，所有类型均发射 returns 边
+	// ponytail: removed isTSPrimitive filter, all types now emit returns edges
 	for i, raw := range splitTSUnionType(returnText) {
 		t := canonicalizeTSTypeRef(raw)
 		if t == "" {
@@ -161,7 +161,7 @@ func (h *TSHandler) emitTSReturnEdges(ownerID, returnText string, line int, em *
 	}
 }
 
-// emitTSGenericParamNodes 发射泛型参数节点（KindGenericParam）+ EdgeMemberOf + EdgeTypedAs
+// emitTSGenericParamNodes emits generic parameter nodes (KindGenericParam) + EdgeMemberOf + EdgeTypedAs
 func (h *TSHandler) emitTSGenericParamNodes(ownerID string, decl *sitter.Node, src []byte, em *basetypes.NodeEmitter, line int) {
 	filePath := em.FilePath
 	result := em.Result
@@ -208,7 +208,7 @@ func (h *TSHandler) emitTSGenericParamNodes(ownerID string, decl *sitter.Node, s
 			Origin:     basetypes.OriginASTResolved,
 		}
 		result.AddEdge(em.PrepareEdge(edge))
-		// 泛型约束类型引用：<T extends SomeType> 中 SomeType 作为 typed_as 目标
+		// generic constraint type reference: <T extends SomeType> where SomeType is the typed_as target
 		if b := tp["bound"]; b != "" {
 			if canon := canonicalizeTSTypeRef(b); canon != "" {
 				edgeTypedAs := &basetypes.Edge{

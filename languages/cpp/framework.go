@@ -10,7 +10,7 @@ import (
 
 var qtEmitRe = regexp.MustCompile(`\bemit\s+([A-Za-z_]\w*)\s*\(`)
 
-// emitCppFrameworkEdges 扫描 C++ 框架语义（Qt 信号/槽、emit、Q_OBJECT 等）
+// emitCppFrameworkEdges scans C++ framework semantics (Qt signals/slots, emit, Q_OBJECT, etc.)  C++ Qt /emitQ_OBJECT 
 func (h *CppHandler) emitCppFrameworkEdges(src []byte, em *basetypes.NodeEmitter) {
 	filePath := em.FilePath
 	result := em.Result
@@ -20,7 +20,7 @@ func (h *CppHandler) emitCppFrameworkEdges(src []byte, em *basetypes.NodeEmitter
 	h.emitQtSignalCalls(src, filePath, result, funcRanges)
 }
 
-// markQtObjectClasses 扫描类定义，标记包含 Q_OBJECT 的类为 Qt 对象
+// markQtObjectClasses scans class definitions, marks classes containing Q_OBJECT as Qt objects  Q_OBJECT  Qt 
 func (h *CppHandler) markQtObjectClasses(root *sitter.Node, src []byte, result *basetypes.ExtractionResult) {
 	var walk func(*sitter.Node)
 	walk = func(node *sitter.Node) {
@@ -53,7 +53,7 @@ func (h *CppHandler) markQtObjectClasses(root *sitter.Node, src []byte, result *
 	walk(root)
 }
 
-// emitQtSignalCalls 使用正则检测 emit 关键字发起的信号调用
+// emitQtSignalCalls uses regex to detect signal calls initiated by the emit keyword  emit 
 func (h *CppHandler) emitQtSignalCalls(src []byte, filePath string, result *basetypes.ExtractionResult, funcRanges []funcRange) {
 	for _, m := range qtEmitRe.FindAllSubmatchIndex(src, -1) {
 		signalName := string(src[m[2]:m[3]])
@@ -83,7 +83,7 @@ func (h *CppHandler) emitQtSignalCalls(src []byte, filePath string, result *base
 	}
 }
 
-// cppFrameworkSuppressionIdents 返回 C++ 框架抑制标识符集
+// cppFrameworkSuppressionIdents returns the C++ framework suppression identifier set  C++ 
 func cppFrameworkSuppressionIdents() map[string]map[string]bool {
 	return map[string]map[string]bool{
 		"qt": {

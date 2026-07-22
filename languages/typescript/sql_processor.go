@@ -5,8 +5,8 @@ import (
 	"github.com/winezer0/parser/languages/langutils"
 )
 
-// ProcessSQL 发射 SQL 调用站点边
-// 实现 SQLProcessor 接口，在 ExtractNodes 完成后由 Pipeline 调度
+// ProcessSQL emits SQL call-site edges
+// Implements the SQLProcessor interface, dispatched by Pipeline after ExtractNodes completes
 func (h *TSHandler) ProcessSQL(src []byte, em *basetypes.NodeEmitter, ctx *basetypes.HandlerCtx) {
 	funcRanges := langutils.BuildFuncRanges(em.Result)
 	callerFor := func(line int) string { return langutils.FindEnclosingFunc(funcRanges, line) }

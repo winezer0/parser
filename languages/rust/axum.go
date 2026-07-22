@@ -1,4 +1,4 @@
-package rust
+﻿package rust
 
 import (
 	"strings"
@@ -7,7 +7,7 @@ import (
 	sitter "github.com/winezer0/parser/tsitter"
 )
 
-// emitAxumEdges 扫描 Rust 源码中的 Axum 框架语义
+// emitAxumEdges Scans Rust source code for Axum framework semantics
 func (h *RustHandler) emitAxumEdges(src []byte, em *basetypes.NodeEmitter) {
 	result := em.Result
 	funcRanges := h.buildRustFuncRanges(result)
@@ -34,7 +34,7 @@ func (h *RustHandler) emitAxumEdges(src []byte, em *basetypes.NodeEmitter) {
 	})
 }
 
-// emitAxumRouteEdge 检测 `.route("/path", get(handler))` 调用
+// emitAxumRouteEdge Detects `.route("/path", get(handler))` calls
 func (h *RustHandler) emitAxumRouteEdge(node *sitter.Node, src []byte, em *basetypes.NodeEmitter, funcRanges []rustFuncRange) {
 	filePath := em.FilePath
 	result := em.Result
@@ -79,11 +79,11 @@ func (h *RustHandler) emitAxumRouteEdge(node *sitter.Node, src []byte, em *baset
 	edge.Via = basetypes.ViaAxumRoute
 	edge.Meta = meta
 	result.AddEdge(em.PrepareEdge(edge))
-	// 发射路由事件节点
+	// Emit route event node
 	emitRustRouteEvent(canonical, "ANY", contractID, callerID, line, "axum", em)
 }
 
-// emitRustRouteEvent 发射 Rust 路由事件 KindEvent 节点
+// emitRustRouteEvent Emits a Rust route event KindEvent node
 func emitRustRouteEvent(path, method, contractID, callerID string, line int, framework string, em *basetypes.NodeEmitter) {
 	filePath := em.FilePath
 	result := em.Result
@@ -110,7 +110,7 @@ func emitRustRouteEvent(path, method, contractID, callerID string, line int, fra
 	}))
 }
 
-// extractRustStringArg 提取 Rust 字符串字面量参数
+// extractRustStringArg Extracts a Rust string literal argument
 func extractRustStringArg(node *sitter.Node, src []byte) string {
 	if node == nil {
 		return ""
@@ -123,7 +123,6 @@ func extractRustStringArg(node *sitter.Node, src []byte) string {
 	return ""
 }
 
-// extractRustHandlerArg 提取 handler 参数名
 func extractRustHandlerArg(node *sitter.Node, src []byte) string {
 	if node == nil {
 		return ""
@@ -137,7 +136,7 @@ func extractRustHandlerArg(node *sitter.Node, src []byte) string {
 	return node.Content(src)
 }
 
-// walkRustNodes 遍历 AST 所有子节点
+// walkRustNodes Walks all child nodes of the AST
 func walkRustNodes(node *sitter.Node, visit func(*sitter.Node) bool) {
 	if node == nil {
 		return

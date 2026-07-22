@@ -9,10 +9,10 @@ import (
 
 // ===================== UNRS Cross-File Edge Assertions =====================
 
-// assertUNRSFormat 验证 UNRS 边的格式正确性
-// prefix: 期望的 UNRS 前缀（如 "UNRS"）
-// kind: 期望的节点类型（如 basetypes.EdgeCalls 调用边的目标类型）
-// minCount: 期望的最少 UNRS 边数量
+// assertUNRSFormat verifies the correct format of UNRS edges.
+// prefix: expected UNRS prefix (e.g. "UNRS").
+// kind: expected node kind (e.g. basetypes.EdgeCalls target type).
+// minCount: minimum expected number of UNRS edges.
 func assertUNRSFormat(t *testing.T, result *basetypes.ExtractionResult,
 	edgeKind basetypes.EdgeKind, minCount int,
 ) {
@@ -38,18 +38,18 @@ func assertUNRSFormat(t *testing.T, result *basetypes.ExtractionResult,
 
 // ===================== Group-Level Cross-File Assertions =====================
 
-// groupAssertionFunc 跨文件组级断言函数签名
+// groupAssertionFunc is the signature for cross-file group-level assertions.
 type groupAssertionFunc func(t *testing.T, results map[string]*basetypes.ExtractionResult)
 
-// groupAssertionRegistry 跨文件断言注册表
+// groupAssertionRegistry maps group names to cross-file assertion functions.
 var groupAssertionRegistry = map[string]groupAssertionFunc{
 	"go": assertGoCrossFileResolution,
 }
 
-// runGroupAssertions 执行跨文件组级断言
+// runGroupAssertions executes cross-file group-level assertions.
 func runGroupAssertions(t *testing.T, group string, results map[string]*basetypes.ExtractionResult) {
 	if len(results) < 2 {
-		return // 单文件组无需跨文件断言
+		return // Single-file groups have no cross-file assertions to run.
 	}
 	gaf, ok := groupAssertionRegistry[group]
 	if !ok {
@@ -59,9 +59,9 @@ func runGroupAssertions(t *testing.T, group string, results map[string]*basetype
 	gaf(t, results)
 }
 
-// assertGoCrossFileResolution 验证 Go 跨文件 UNRS 引用在组内可解析
+// assertGoCrossFileResolution verifies that Go cross-file UNRS references are resolvable within the group.
 func assertGoCrossFileResolution(t *testing.T, results map[string]*basetypes.ExtractionResult) {
-	// 收集组内所有符号（名称 → 文件路径）
+	// Collect all symbols in the group (name → file paths).
 	symbolIndex := map[string][]string{}
 	for filePath, result := range results {
 		if result == nil {
@@ -75,7 +75,7 @@ func assertGoCrossFileResolution(t *testing.T, results map[string]*basetypes.Ext
 		}
 	}
 
-	// 验证跨文件 UNRS 边引用的目标存在于组内
+	// Verify that cross-file UNRS edge targets exist within the group.
 	for filePath, result := range results {
 		if result == nil {
 			continue
@@ -88,9 +88,9 @@ func assertGoCrossFileResolution(t *testing.T, results map[string]*basetypes.Ext
 			if parsed.Name == "" {
 				continue
 			}
-			// 检查目标名称是否存在于组内其他文件
+			// Check whether the target name exists in other files within the group.
 			if files, ok := symbolIndex[parsed.Name]; ok {
-				// 验证是否真正跨文件（目标不在同一文件中）
+				// Verify it is truly cross-file (target is not in the same file).
 				foundCrossFile := false
 				for _, f := range files {
 					if f != filePath {
@@ -106,7 +106,7 @@ func assertGoCrossFileResolution(t *testing.T, results map[string]*basetypes.Ext
 		}
 	}
 
-	// 验证已知跨文件调用：RunByChild 应调用 VulnChild/Run
+	// Verify known cross-file calls: RunByChild should call VulnChild/Run.
 	verifyCrossFileCall(t, results,
 		"func_call.go", "RunByChild",
 		"vuln_child.go", "Run",
@@ -117,7 +117,7 @@ func assertGoCrossFileResolution(t *testing.T, results map[string]*basetypes.Ext
 	)
 }
 
-// verifyCrossFileCall 验证已知的跨文件调用关系
+// verifyCrossFileCall verifies a known cross-file call relationship.
 func verifyCrossFileCall(t *testing.T, results map[string]*basetypes.ExtractionResult,
 	fromFile, fromFunc, toFile, toFunc string,
 ) {
@@ -139,7 +139,7 @@ func verifyCrossFileCall(t *testing.T, results map[string]*basetypes.ExtractionR
 		return
 	}
 
-	// 查找从 fromFunc 出发的 Call 边
+	// Find Call edges originating from fromFunc.
 	found := false
 	for _, result := range results {
 		for _, e := range result.Edges {

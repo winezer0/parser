@@ -15,7 +15,7 @@ var (
 	qDataflow     *prequery.PreparedQuery
 )
 
-// getQDataflow 返回缓存的数据流查询实例，延迟初始化
+// getQDataflow returns the cached data flow query instance, delayed initialization
 func getQDataflow() *prequery.PreparedQuery {
 	qDataflowOnce.Do(func() {
 		qDataflow = prequery.MustPreparedQuery(qCDataflow, c.GetLanguage())
@@ -66,7 +66,7 @@ func (h *CHandler) emitCDataflow(em *basetypes.NodeEmitter, src []byte) {
 			emittedParams:  map[string]struct{}{},
 		}
 		walker.seedCParams(fn)
-		// 使用预编译查询替代手动 AST 遍历
+		// Use precompiled queries instead of manual AST traversal
 		prequery.EachMatch(q, body, src, func(m prequery.QueryResult) {
 			switch {
 			case m.Captures["flow.decl"] != nil:
@@ -133,11 +133,11 @@ func (w *cFlowWalker) seedCParams(fn *sitter.Node) {
 		if name == "" || name == "void" {
 			continue
 		}
-		// 查找已由 P0 emitCFunctionShapeSubGraph 创建的 param 节点
+		// Find the param node that has been created by P0 emitCFunctionShapeSubGraph
 		var paramID string
 		for _, n := range w.em.Result.Nodes {
 			if n.Kind == basetypes.KindParam && n.Name == name && string(n.ID) != "" {
-				// 按 name+ownerID 匹配：检查 param_of 边是否指向当前 owner
+				// Match by name+ownerID: check if the param_of edge points to the current owner
 				for _, e := range w.em.Result.Edges {
 					if e.Kind == basetypes.EdgeParamOf && e.From == n.ID && e.To == w.ownerID {
 						paramID = n.ID
@@ -149,7 +149,7 @@ func (w *cFlowWalker) seedCParams(fn *sitter.Node) {
 				}
 			}
 		}
-		// 未找到 P0 创建的节点，则在此创建（兜底）
+		// If the node created by P0 is not found, create it here (cover the bottom line)
 		if paramID == "" {
 			paramID = basetypes.ToNodeIDWithContext(basetypes.ToNode{NodeKind: basetypes.KindParam, Name: name, PosIndex: 0, FilePath: w.filePath, StartLine: int(p.StartPoint().Row) + 1, IsResolved: false}, w.em.Context)
 			startLine := int(p.StartPoint().Row) + 1

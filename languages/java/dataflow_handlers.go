@@ -1,4 +1,4 @@
-package java
+﻿package java
 
 import (
 	sitter "github.com/winezer0/parser/tsitter"
@@ -72,7 +72,7 @@ func (w *javaFlowWalker) handleCall(node *sitter.Node) {
 	if name == "" {
 		return
 	}
-	// 语义分类
+	// semantic classification
 	fn := node.ChildByFieldName("function")
 	if fn == nil {
 		fn = node

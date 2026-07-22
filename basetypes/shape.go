@@ -1,26 +1,30 @@
 package basetypes
 
-// Shape 描述类型的字段级外部可见结构
-// parser 层在遍历类型定义时构建此结构，存入类型节点的 Meta[MetaShape]
-// 下游 (contracts validate 等) 直接从图节点读取，无需重新解析源码
+// Shape describes the externally visible field-level structure of a type.
+// The parser layer builds this structure while walking type definitions and
+// stores it in the type node's Meta[MetaShape].
+// Downstream consumers such as contract validation can read it directly from graph nodes
+// without reparsing the source code.
 type Shape struct {
-	// Kind 是定义类型的语法形式："struct" (Go), "interface"|"type" (TS), "class" (Python/Java)
+	// Kind is the syntax form used to define the type, such as "struct" (Go),
+	// "interface" or "type" (TS), or "class" (Python/Java).
 	Kind   string       `json:"kind"`
 	Fields []ShapeField `json:"fields"`
 }
 
-// ShapeField 描述类型中的一个字段/属性
+// ShapeField describes a single field or property in a type.
 type ShapeField struct {
-	// Name 是字段声明名（Go struct field name, TS property name）
+	// Name is the declared field name, such as a Go struct field or a TS property name.
 	Name string `json:"name"`
-	// Type 是字段类型表达式文本 ("string", "int64", "[]User", "Profile")
+	// Type is the field type expression text, such as "string", "int64", "[]User", or "Profile".
 	Type string `json:"type"`
-	// JSONTag 是序列化名 (Go json:"..." tag, Java @JsonProperty, proto json_name)
+	// JSONTag is the serialized name, such as a Go `json:"..."` tag,
+	// Java `@JsonProperty`, or proto `json_name`.
 	JSONTag string `json:"json_tag,omitempty"`
-	// Required 为 true 时字段必须在序列化输出中出现
+	// Required is true when the field must appear in serialized output.
 	Required bool `json:"required"`
-	// Repeated 为 true 时字段是列表/数组/切片类型
+	// Repeated is true when the field is a list, array, or slice type.
 	Repeated bool `json:"repeated,omitempty"`
-	// Comment 是字段的行内文档注释（最多 120 字符）
+	// Comment is the inline documentation comment for the field, capped at 120 characters.
 	Comment string `json:"comment,omitempty"`
 }

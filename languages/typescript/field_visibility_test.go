@@ -6,7 +6,7 @@ import (
 	"github.com/winezer0/parser/basetypes"
 )
 
-// TestTSFieldExtractionWithVisibility 验证 class 属性提取为 field 节点并携带正确 visibility
+// TestTSFieldExtractionWithVisibility verifies class properties are extracted as field nodes with correct visibility
 func TestTSFieldExtractionWithVisibility(t *testing.T) {
 	src := []byte(`class User {
   private name: string;
@@ -21,7 +21,7 @@ func TestTSFieldExtractionWithVisibility(t *testing.T) {
 		t.Fatal(err)
 	}
 
-	// 收集所有 field 节点
+	// collect all field nodes
 	fields := map[string]*basetypes.Node{}
 	for _, n := range result.Nodes {
 		if n.Kind == basetypes.KindField {
@@ -29,14 +29,14 @@ func TestTSFieldExtractionWithVisibility(t *testing.T) {
 		}
 	}
 
-	// 验证 4 个属性都被提取为 field 节点
+	// verify all 4 properties are extracted as field nodes
 	for _, name := range []string{"name", "age", "email", "title"} {
 		if fields[name] == nil {
 			t.Errorf("expected field node %q not found", name)
 		}
 	}
 
-	// 验证 visibility 正确性（使用 ParseUnifiedNodeID 解析 ID）
+	// verify visibility correctness (using ParseUnifiedNodeID to parse IDs)
 	if f := fields["name"]; f != nil {
 		if f.Meta[basetypes.MetaVisibility] != basetypes.VisibilityPrivate {
 			t.Errorf("name: expected visibility private, got %#v", f.Meta[basetypes.MetaVisibility])
@@ -44,7 +44,7 @@ func TestTSFieldExtractionWithVisibility(t *testing.T) {
 		if f.Meta[basetypes.MetaReceiver] != "User" {
 			t.Errorf("name: expected receiver User, got %#v", f.Meta[basetypes.MetaReceiver])
 		}
-		// 验证 ID 可解析
+		// verify ID is parseable
 		parsed := basetypes.ParseUnifiedNodeID(f.ID)
 		if parsed.NodeKind != basetypes.KindField {
 			t.Errorf("name: expected KindField, got %s", parsed.NodeKind)
@@ -63,26 +63,26 @@ func TestTSFieldExtractionWithVisibility(t *testing.T) {
 		}
 	}
 
-	// title 无修饰符，TypeScript 默认 public
+	// title has no modifier, TypeScript defaults to public
 	if f := fields["title"]; f != nil {
 		if f.Meta[basetypes.MetaVisibility] != basetypes.VisibilityPublic {
 			t.Errorf("title: expected visibility public (default), got %#v", f.Meta[basetypes.MetaVisibility])
 		}
 	}
 
-	// 验证 member_of 边（field → type）
+	// verify member_of edge (field -> type)
 	for _, e := range result.Edges {
 		if e.Kind == basetypes.EdgeMemberOf {
 			fromParsed := basetypes.ParseToNode(e.From)
 			if fromParsed.NodeKind == basetypes.KindField {
-				return // 找到 field → type 的 member_of 边
+				return // found field -> type member_of edge
 			}
 		}
 	}
 	t.Error("expected member_of edge for field not found")
 }
 
-// TestTSClassExportVisibility 验证 export class 携带 visibility=public
+// TestTSClassExportVisibility verifies export class carries visibility=public
 func TestTSClassExportVisibility(t *testing.T) {
 	src := []byte(`export class Config {
   host: string;
@@ -103,7 +103,7 @@ class Internal {
 			if n.Meta[basetypes.MetaVisibility] != basetypes.VisibilityPublic {
 				t.Errorf("Config: expected visibility public (exported), got %#v", n.Meta[basetypes.MetaVisibility])
 			}
-			// 验证 ID 可解析
+			// verify ID is parseable
 			parsed := basetypes.ParseUnifiedNodeID(n.ID)
 			if parsed.NodeKind != basetypes.KindType {
 				t.Errorf("Config: expected KindType, got %s", parsed.NodeKind)
@@ -119,7 +119,7 @@ class Internal {
 	}
 }
 
-// TestTSInterfaceExportVisibility 验证 export interface 携带 visibility=public
+// TestTSInterfaceExportVisibility verifies export interface carries visibility=public
 func TestTSInterfaceExportVisibility(t *testing.T) {
 	src := []byte(`export interface Readable {
   read(): string;
@@ -144,7 +144,7 @@ interface Internal {
 	}
 }
 
-// TestTSTypeAliasExportVisibility 验证 export type 携带 visibility=public
+// TestTSTypeAliasExportVisibility verifies export type carries visibility=public
 func TestTSTypeAliasExportVisibility(t *testing.T) {
 	src := []byte(`export type ID = string;
 
@@ -168,7 +168,7 @@ type InternalID = number;
 	}
 }
 
-// TestTSFieldWithComplexType 验证复杂类型字段的提取
+// TestTSFieldWithComplexType verifies extraction of complex type fields
 func TestTSFieldWithComplexType(t *testing.T) {
 	src := []byte(`class Service {
   private items: Array<string>;
@@ -192,7 +192,7 @@ func TestTSFieldWithComplexType(t *testing.T) {
 	if fields["items"] == nil {
 		t.Fatal("expected field 'items'")
 	}
-	// 验证 field_type 存在（具体格式取决于 normalizeTypeName 实现）
+	// verify field_type exists (exact format depends on normalizeTypeName implementation)
 	if fields["items"].Meta[basetypes.MetaFieldType] == "" {
 		t.Errorf("items: expected non-empty field_type, got empty")
 	}

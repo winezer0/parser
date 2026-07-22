@@ -1,6 +1,6 @@
 package javascript
 
-// qJSAll 是单个 tree-sitter 查询，包含 JavaScript 提取器需要的所有模式
+// qJSAll is a single tree-sitter query containing all patterns required by the JavaScript extractor
 const qJSAll = `
 [
   (function_declaration

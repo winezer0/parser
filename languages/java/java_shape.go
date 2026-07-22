@@ -1,4 +1,4 @@
-package java
+﻿package java
 
 import (
 	"strings"
@@ -6,8 +6,8 @@ import (
 	"github.com/winezer0/parser/basetypes"
 )
 
-// buildJavaShapes 后处理：遍历已发射的 KindField 节点，按类型聚合为 Shape
-// 并将 Shape 写入对应类型节点的 Meta[basetypes.MetaShape]
+// buildJavaShapes post-processes: traverses emitted KindField nodes, aggregates by type into Shape
+// and writes the Shape to the corresponding type node's Meta[basetypes.MetaShape]
 func (h *JavaHandler) buildJavaShapes(em *basetypes.NodeEmitter) {
 	type fieldInfo struct {
 		name     string
@@ -26,7 +26,7 @@ func (h *JavaHandler) buildJavaShapes(em *basetypes.NodeEmitter) {
 		}
 		fieldType, _ := n.Meta[basetypes.MetaFieldType].(string)
 		visibility, _ := n.Meta[basetypes.MetaVisibility].(string)
-		// 非公开字段不入 Shape（不会出现在 API 输出中）
+		// Non-public fields are excluded from Shape (not included in API output)
 		if visibility != "" && visibility != basetypes.VisibilityPublic {
 			continue
 		}
@@ -43,7 +43,7 @@ func (h *JavaHandler) buildJavaShapes(em *basetypes.NodeEmitter) {
 			typ = strings.TrimSpace(typ[:len(typ)-2])
 		}
 
-		// Java 字段默认 required（没有 Optional 包装）
+		// Java fields are required by default (no Optional wrapping)
 		required := !strings.HasPrefix(fieldType, "Optional<")
 
 		byType[receiver] = append(byType[receiver], fieldInfo{

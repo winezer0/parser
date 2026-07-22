@@ -1,4 +1,4 @@
-// Package typescript Hapi 对象路由检测
+// Package typescript Hapi object route detection
 package typescript
 
 import (
@@ -9,12 +9,12 @@ import (
 )
 
 // Hapi: server.route({ method: 'GET', path: '/users/{id}', handler: fn })
-// method 可以是字符串或数组 ['GET', 'POST']
+// method can be a string or array ["GET", "POST"]
 
 var hapiMethodRe = regexp.MustCompile(`method\s*:\s*\[?\s*['"]?(\w+)['"]?\s*,?\s*\]?`)
 var hapiPathRe = regexp.MustCompile(`path\s*:\s*['"]([^'"]+)['"]`)
 
-// emitHapiRoutes 从源码扫描 Hapi 对象路由模式
+// emitHapiRoutes scans source code for Hapi object route patterns
 func (h *TSHandler) emitHapiRoutes(src []byte, em *basetypes.NodeEmitter) {
 	text := string(src)
 	if !strings.Contains(text, "hapi") && !strings.Contains(text, "@hapi") {

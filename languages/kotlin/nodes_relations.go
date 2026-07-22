@@ -7,7 +7,7 @@ import (
 	sitter "github.com/winezer0/parser/tsitter"
 )
 
-// emitKotlinTypeRelations 发射 Kotlin 类型的 extends/implements 关系边。
+// emitKotlinTypeRelations emits extends/implements relationships of Kotlin types.
 func (h *KtHandler) emitKotlinTypeRelations(node *sitter.Node, src []byte, filePath string, fromID string, result *basetypes.ExtractionResult) {
 	if node == nil {
 		return

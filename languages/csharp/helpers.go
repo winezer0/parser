@@ -156,10 +156,10 @@ func csharpContainerID(filePath string, node *sitter.Node, src []byte, pkgName s
 	return basetypes.ToNodeIDWithContext(toNode, pc)
 }
 
-// funcRange 函数行范围，使用 langutils.FuncRange 统一实现
+// funcRange function line range, unified implementation using langutils.FuncRange
 type funcRange = langutils.FuncRange
 
-// buildFuncRanges 构建函数行范围列表，委托给 langutils
+// buildFuncRanges builds a list of function line ranges, delegated to langutils
 func buildFuncRanges(result *basetypes.ExtractionResult) []funcRange {
 	return langutils.BuildFuncRanges(result)
 }

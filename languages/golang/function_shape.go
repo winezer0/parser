@@ -9,7 +9,7 @@ import (
 	sitter "github.com/winezer0/parser/tsitter"
 )
 
-// emitGoFunctionShape 发射函数签名结构化边
+// emitGoFunctionShape emit function signature structured edge
 func (h *GoHandler) emitGoFunctionShape(ownerID string, declNode *sitter.Node, paramsCap, resultCap *prequery.CapturedNode, src []byte, em *basetypes.NodeEmitter, line int, imports map[string]string) {
 	if paramsCap != nil && paramsCap.Node != nil {
 		h.emitGoParamNodes(ownerID, paramsCap.Node, src, em, line)
@@ -18,7 +18,7 @@ func (h *GoHandler) emitGoFunctionShape(ownerID string, declNode *sitter.Node, p
 	h.emitGoGenericParamNodes(ownerID, declNode, src, em, line)
 }
 
-// emitGoParamNodes 发射参数节点
+// emitGoParamNodes emit parameter nodes
 func (h *GoHandler) emitGoParamNodes(ownerID string, paramList *sitter.Node, src []byte, em *basetypes.NodeEmitter, line int) {
 	if paramList == nil {
 		return
@@ -44,7 +44,7 @@ type goParamEmitCtx struct {
 	nextPos   int
 }
 
-// emitSingleParam 发射单个参数节点
+// emitSingleParam emits a single parameter node
 func (h *GoHandler) emitSingleParam(ctx *goParamEmitCtx, decl *sitter.Node) {
 	typeNode := decl.ChildByFieldName("type")
 	for j := 0; j < int(decl.NamedChildCount()); j++ {
@@ -79,10 +79,10 @@ func (h *GoHandler) emitSingleParam(ctx *goParamEmitCtx, decl *sitter.Node) {
 	}
 }
 
-// emitParamTypeEdge 鍙戝皠鍙傛暟绫诲瀷杈?// 绠€鍗曠被鍨嬶紙type_identifier/qualified_type锛夛細param --typed_as--> type
-// 澶嶅悎绫诲瀷锛坰lice/pointer/map/array锛夛細param --typed_as--> container_concept
+// emitParamTypeEdge Error type_identifier/qualified_type param --typed_as--> type
+// lice/pointer/map/array param --typed_as--> container_concept
 //
-//	container --composes--> element(s)锛堥€掑綊灞曞紑宓屽锛?
+// container --composes--> element(s)?
 func (h *GoHandler) emitParamTypeEdge(paramID string, typeNode *sitter.Node, src []byte, em *basetypes.NodeEmitter, line int) {
 	if typeNode == nil {
 		return
@@ -99,12 +99,12 @@ func (h *GoHandler) emitParamTypeEdge(paramID string, typeNode *sitter.Node, src
 	case "map_type":
 		h.emitTypedAsConceptMulti(paramID, "map", typeNode, src, em, line)
 	default:
-		// generic_type 等未知类型回退到文本规范处理
+		// Unknown types such as generic_type fall back to text specification processing
 		h.emitParamSimpleType(paramID, typeNode, src, em, line)
 	}
 }
 
-// emitParamSimpleType 发射简单参数类型边（文本提取）
+// emitParamSimpleType emit simple parameter type edge (text extraction)
 func (h *GoHandler) emitParamSimpleType(paramID string, typeNode *sitter.Node, src []byte, em *basetypes.NodeEmitter, line int) {
 	typeName := canonicalizeGoTypeRef(typeNode.Content(src))
 	if typeName == "" {
@@ -117,7 +117,7 @@ func (h *GoHandler) emitParamSimpleType(paramID string, typeNode *sitter.Node, s
 	em.Result.AddEdge(em.PrepareEdge(edge))
 }
 
-// emitTypedAsConcept 鍙戝皠鍗曚竴瀛愬厓绱狅紙"element" 瀛楁锛夌殑澶嶅悎绫诲瀷杈?// 閫傜敤浜?slice_type銆乤rray_type
+// EmitTypedAsConcept
 func (h *GoHandler) emitTypedAsConcept(paramID, concept string, typeNode *sitter.Node, src []byte, em *basetypes.NodeEmitter, line int) {
 	child := typeNode.ChildByFieldName("element")
 	if child == nil {
@@ -131,7 +131,7 @@ func (h *GoHandler) emitTypedAsConcept(paramID, concept string, typeNode *sitter
 	h.emitGoCompositeType(containerNode, child, src, em, line)
 }
 
-// emitTypedAsConceptPtr 鍙戝皠鎸囬拡绫诲瀷杈?// tree-sitter-go 涓?pointer_type 鐨勫瓙鑺傜偣娌℃湁瀛楁鍚嶏紝閫氳繃 NamedChild(0) 鑾峰彇鍐呴儴绫诲瀷
+// emitTypedAsConceptPtr Luanfeng
 func (h *GoHandler) emitTypedAsConceptPtr(paramID, concept string, typeNode *sitter.Node, src []byte, em *basetypes.NodeEmitter, line int) {
 	if typeNode.NamedChildCount() == 0 {
 		return
@@ -144,7 +144,7 @@ func (h *GoHandler) emitTypedAsConceptPtr(paramID, concept string, typeNode *sit
 	h.emitGoCompositeType(containerNode, typeNode.NamedChild(0), src, em, line)
 }
 
-// emitTypedAsConceptMulti 发射多子元素的复合类型边
+// emitTypedAsConceptMulti emits a composite type edge with multiple sub-elements
 // param --typed_as--> [concept]; [concept] --composes--> [child1], [concept] --composes--> [child2]
 func (h *GoHandler) emitTypedAsConceptMulti(paramID, concept string, typeNode *sitter.Node, src []byte, em *basetypes.NodeEmitter, line int) {
 	containerNode := basetypes.ToNode{NodeKind: basetypes.KindType, Name: concept, Language: basetypes.LanguageGo, IsResolved: false}
@@ -160,8 +160,8 @@ func (h *GoHandler) emitTypedAsConceptMulti(paramID, concept string, typeNode *s
 	}
 }
 
-// emitGoCompositeType 递归发射复合类型的元素关系（composes 边）
-// parentNode 为上一层的容器 ToNode，typeNode 为子类型 AST 节点
+// emitGoCompositeType recursively emits element relationships of composite types (composes edges)
+// parentNode is the container ToNode of the upper layer, and typeNode is the subtype AST node.
 func (h *GoHandler) emitGoCompositeType(parentNode basetypes.ToNode, typeNode *sitter.Node, src []byte, em *basetypes.NodeEmitter, line int) {
 	if typeNode == nil {
 		return
@@ -234,7 +234,7 @@ func (h *GoHandler) emitGoCompositeType(parentNode basetypes.ToNode, typeNode *s
 	}
 }
 
-// emitGoReturnEdges 发射返回值边（支持多返回值）
+// emitGoReturnEdges emits return value edges (supports multiple return values)
 func (h *GoHandler) emitGoReturnEdges(ownerID string, resultCap *prequery.CapturedNode, src []byte, em *basetypes.NodeEmitter, line int, imports map[string]string) {
 	if resultCap == nil || resultCap.Text == "" {
 		return
@@ -296,7 +296,7 @@ func splitGoQualifiedType(raw string) (string, string) {
 	return strings.TrimSpace(parts[0]), strings.TrimSpace(parts[1])
 }
 
-// splitGoReturnTypes 分割多返回值类型字符串
+// splitGoReturnTypes splits multiple return value type strings
 func splitGoReturnTypes(text string) []string {
 	s := strings.TrimSpace(text)
 	if s == "" {

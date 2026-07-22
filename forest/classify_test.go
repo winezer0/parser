@@ -7,7 +7,7 @@ import (
 	"github.com/winezer0/parser/basetypes"
 )
 
-// TestParseNodeName 测试 parseNodeName 辅助函数
+// TestParseNodeName tests the parseNodeName helper function.
 func TestParseNodeName(t *testing.T) {
 	tests := []struct {
 		name string
@@ -36,7 +36,7 @@ func TestParseNodeName(t *testing.T) {
 	}
 }
 
-// TestClassifyKind 测试 classifyKind 三层映射逻辑：语言专属 → 后缀匹配 → 通配关键词
+// TestClassifyKind tests the classifyKind three-layer mapping logic: language-specific → suffix matching → wildcard keywords.
 func TestClassifyKind(t *testing.T) {
 	tests := []struct {
 		name, language, typeName string

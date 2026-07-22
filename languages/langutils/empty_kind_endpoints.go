@@ -6,8 +6,8 @@ import (
 	"github.com/winezer0/parser/basetypes"
 )
 
-// NormalizeEmptyKindEndpoints 将空 kind 的调用端点收敛为明确的未解析函数/方法端点。
-// 参数：em 为当前文件发射器；返回值为空，直接原地更新边端点。
+// NormalizeEmptyKindEndpoints Convergs call endpoints of empty kind to explicit unresolved function/method endpoints.
+// Parameters: em is the current file emitter; the return value is empty, and the edge endpoints are directly updated in place.
 func NormalizeEmptyKindEndpoints(em *basetypes.NodeEmitter) {
 	if em == nil || em.Result == nil {
 		return

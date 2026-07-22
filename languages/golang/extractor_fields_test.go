@@ -7,7 +7,7 @@ import (
 	"github.com/winezer0/parser/basetypes"
 )
 
-// TestDocAndVisibility 文档注释和可见性
+// TestDocAndVisibility documentation comments and visibility
 func TestDocAndVisibility(t *testing.T) {
 	src := []byte(`package main
 
@@ -95,7 +95,7 @@ const MaxRetries = 3
 	}
 }
 
-// TestStructFieldNodes 结构体字段节点
+// TestStructFieldNodes structure field nodes
 func TestStructFieldNodes(t *testing.T) {
 	src := []byte(`package main
 
@@ -160,7 +160,7 @@ type Base struct{}
 		t.Errorf("expected visibility 'private', got %v", age.Meta[basetypes.MetaVisibility])
 	}
 
-	// 嵌入指针字段
+	// Embed pointer field
 	base := byID[basetypes.ToNode{
 		FilePath:   "user.go",
 		Name:       "Base",
@@ -176,7 +176,7 @@ type Base struct{}
 		t.Error("expected User.Base embedded field")
 	}
 
-	// 限定名嵌入字段
+	// Qualified name embedded field
 	emb := byID[basetypes.ToNode{
 		FilePath:   "user.go",
 		Name:       "Embedded",
@@ -192,7 +192,7 @@ type Base struct{}
 		t.Error("expected User.Embedded embedded field")
 	}
 
-	// MemberOf 边应连接字段 → 所有者类型
+	// MemberOf edge should connect field → owner type
 	memberOf := edgesOfKind(result.Edges, basetypes.EdgeMemberOf)
 	nameNodeID := basetypes.ToNode{
 		FilePath:   "user.go",
@@ -226,7 +226,7 @@ type Base struct{}
 	}
 }
 
-// TestFieldWrites EdgeWrites 赋值/自增/自减选择器
+// TestFieldWrites EdgeWrites assignment/increment/decrement selector
 func TestFieldWrites(t *testing.T) {
 	src := []byte(`package main
 
@@ -262,7 +262,7 @@ func (s *Server) SetPort(p int) {
 		if toNode.NodeKind == basetypes.KindField && toNode.Name == "addr" {
 			hasAddr = true
 		}
-		// 验证 receiver_type 已设置
+		// Verify receiver_type is set
 		if w.Meta != nil {
 			if rt, _ := w.Meta[basetypes.MetaReceiverType].(string); rt == "Server" {
 				hasRecvType = true
@@ -280,7 +280,7 @@ func (s *Server) SetPort(p int) {
 	}
 }
 
-// TestFieldReads_SelectorValue 选择器值读取 EdgeReads
+// TestFieldReads_SelectorValue Selector value reading EdgeReads
 func TestFieldReads_SelectorValue(t *testing.T) {
 	src := []byte(`package main
 
@@ -310,7 +310,7 @@ func (s *Server) Snapshot() (int, string) {
 		if toNode.NodeKind == basetypes.KindField && toNode.Name == "addr" {
 			hasAddr = true
 		}
-		// 验证 receiver_type 已设置
+		// Verify receiver_type is set
 		if r.Meta != nil {
 			if rt, _ := r.Meta[basetypes.MetaReceiverType].(string); rt == "Server" {
 				hasRecvType = true
@@ -328,7 +328,7 @@ func (s *Server) Snapshot() (int, string) {
 	}
 }
 
-// TestFieldWrites_TrackedReceiver 带接收器类型的写入边
+// TestFieldWrites_TrackedReceiver Write edge with receiver type
 func TestFieldWrites_TrackedReceiver(t *testing.T) {
 	src := []byte(`package main
 
@@ -363,7 +363,7 @@ func main() {
 	}
 }
 
-// TestGoSQLCallsiteRPC 测试 SQL RPC 调用检测（client.rpc('fn_name')）
+// TestGoSQLCallsiteRPC tests SQL RPC call detection (client.rpc('fn_name'))
 func TestGoSQLCallsiteRPC(t *testing.T) {
 	src := []byte(`package main
 
@@ -401,7 +401,7 @@ func Handler(client *supabase.Client) {
 	}
 }
 
-// TestGoSQLCallsiteNoMatch 测试非 RPC 调用不误报
+// TestGoSQLCallsiteNoMatch tests non-RPC calls without false positives
 func TestGoSQLCallsiteNoMatch(t *testing.T) {
 	src := []byte(`package main
 

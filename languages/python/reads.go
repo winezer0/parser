@@ -136,7 +136,7 @@ func (h *PyHandler) emitPythonReads(em *basetypes.NodeEmitter, src []byte, tenv 
 
 		if isPyCallTarget(node) || isPyWriteContext(node) {
 
-			return // 跳过调用目标和写入上下文，仅处理读取
+			return // Skip call targets and write contexts; only handle reads here.
 
 		}
 
@@ -214,7 +214,7 @@ func (h *PyHandler) emitPythonWrites(em *basetypes.NodeEmitter, src []byte, tenv
 
 }
 
-// pyCapturePropExpr 从属性访问节点中提取对象名和属性名
+// pyCapturePropExpr extracts the object name and attribute name from an attribute access node.
 
 func pyCapturePropExpr(node *sitter.Node, src []byte) pythonDeferredPropExpr {
 

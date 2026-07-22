@@ -1,10 +1,10 @@
-package rust
+﻿package rust
 
 import (
 	"github.com/winezer0/parser/pipeline"
 )
 
-// rustDeferredCall 延迟处理的函数调用
+// rustDeferredCall Function call deferred for processing
 type rustDeferredCall struct {
 	name       string
 	receiver   string
@@ -13,24 +13,24 @@ type rustDeferredCall struct {
 	path       string
 }
 
-// rustDeferredRead 延迟处理的字段读取
+// rustDeferredRead Field read deferred for processing
 type rustDeferredRead struct {
 	receiver string
 	field    string
 	line     int
 }
 
-// rustDeferredWrite 延迟处理的字段写入
+// rustDeferredWrite Field write deferred for processing
 type rustDeferredWrite struct {
 	receiver string
 	field    string
 	line     int
 }
 
-// typeEnv 类型环境
+// typeEnv Type environment
 type typeEnv = map[string]string
 
-// NewRustExtractor 创建新的 Rust 提取器
+// NewRustExtractor Creates a new Rust extractor
 func NewRustExtractor() *pipeline.ExtractPipeline {
 	return pipeline.NewExtractPipeline(NewRustHandler())
 }

@@ -5,7 +5,7 @@ import (
 	sitter "github.com/winezer0/parser/tsitter"
 )
 
-// handleKotlinPropertyDeclaration 处理 val/var 声明，创建本地变量节点和值流边
+// handleKotlinPropertyDeclaration handles val/var declarations and creates local variable nodes and value stream edges
 func (w *ktFlowWalker) handleKotlinPropertyDeclaration(node *sitter.Node) {
 	if node == nil {
 		return
@@ -27,7 +27,7 @@ func (w *ktFlowWalker) handleKotlinPropertyDeclaration(node *sitter.Node) {
 	}
 	line := int(varDecl.StartPoint().Row) + 1
 	localID := w.ensureKotlinLocalNode(name, line, int(varDecl.StartPoint().Column))
-	// 查找初始化表达式：在 property_declaration 中查找非 variable_declaration 的表达式子节点
+	// Find initialization expression: Find expression subnodes in property_declaration that are not variable_declaration
 	initExpr := w.findKotlinPropertyInitExpr(node)
 	for _, srcID := range w.exprSources(initExpr) {
 		w.emitKotlinValueFlow(srcID, localID, line)
@@ -41,7 +41,7 @@ func (w *ktFlowWalker) handleKotlinPropertyDeclaration(node *sitter.Node) {
 	}
 }
 
-// findKotlinPropertyInitExpr 在 property_declaration 中查找初始化表达式
+// findKotlinPropertyInitExpr finds the initialization expression in property_declaration
 func (w *ktFlowWalker) findKotlinPropertyInitExpr(node *sitter.Node) *sitter.Node {
 	if node == nil {
 		return nil
@@ -60,7 +60,7 @@ func (w *ktFlowWalker) findKotlinPropertyInitExpr(node *sitter.Node) *sitter.Nod
 	return nil
 }
 
-// handleKotlinAssignment 处理赋值表达式
+// handleKotlinAssignment handles assignment expressions
 func (w *ktFlowWalker) handleKotlinAssignment(node *sitter.Node) {
 	if node == nil {
 		return
@@ -71,7 +71,7 @@ func (w *ktFlowWalker) handleKotlinAssignment(node *sitter.Node) {
 		return
 	}
 	line := int(left.StartPoint().Row) + 1
-	// 处理简单变量赋值
+	// Handling simple variable assignments
 	if left.Type() == "simple_identifier" || w.isKotlinDirectAssignIdentifier(left) {
 		name := w.kotlinAssignTargetName(left)
 		if name == "" {
@@ -88,13 +88,13 @@ func (w *ktFlowWalker) handleKotlinAssignment(node *sitter.Node) {
 		}
 		return
 	}
-	// 处理字段赋值（如 p.x = value）
+	// Handle field assignments (e.g. p.x = value)
 	if fields := w.extractKotlinAssignFieldAccess(left); fields.receiver != nil && fields.fieldName != "" {
 		w.emitKotlinMemberWrite(fields.receiver, fields.fieldName, line)
 	}
 }
 
-// isKotlinDirectAssignIdentifier 检查是否为直接赋值的标识符
+// isKotlinDirectAssignIdentifier checks whether it is a directly assigned identifier
 func (w *ktFlowWalker) isKotlinDirectAssignIdentifier(left *sitter.Node) bool {
 	if left == nil {
 		return false
@@ -106,7 +106,7 @@ func (w *ktFlowWalker) isKotlinDirectAssignIdentifier(left *sitter.Node) bool {
 	return false
 }
 
-// kotlinAssignTargetName 获取赋值目标的变量名称
+// kotlinAssignTargetName gets the variable name of the assignment target
 func (w *ktFlowWalker) kotlinAssignTargetName(left *sitter.Node) string {
 	if left == nil {
 		return ""
@@ -123,13 +123,13 @@ func (w *ktFlowWalker) kotlinAssignTargetName(left *sitter.Node) string {
 	return ""
 }
 
-// ktAssignFieldAccess 存储字段访问信息
+// ktAssignFieldAccess stores field access information
 type ktAssignFieldAccess struct {
 	receiver  *sitter.Node
 	fieldName string
 }
 
-// extractKotlinAssignFieldAccess 从赋值左侧提取字段访问信息
+// extractKotlinAssignFieldAccess extracts field access information from the left side of the assignment
 func (w *ktFlowWalker) extractKotlinAssignFieldAccess(left *sitter.Node) ktAssignFieldAccess {
 	if left == nil {
 		return ktAssignFieldAccess{}
@@ -150,7 +150,7 @@ func (w *ktFlowWalker) extractKotlinAssignFieldAccess(left *sitter.Node) ktAssig
 		fieldName := kotlinNavigationFieldName(expr, w.src)
 		return ktAssignFieldAccess{receiver: receiver, fieldName: fieldName}
 	}
-	// 处理 directly_assignable_expression 中的 navigation_suffix（如 c.value = 42）
+	// Handle navigation_suffix in directly_assignable_expression (like c.value = 42)
 	if expr.Type() == "simple_identifier" {
 		for i := 1; i < int(left.NamedChildCount()); i++ {
 			suffix := left.NamedChild(i)
@@ -168,7 +168,7 @@ func (w *ktFlowWalker) extractKotlinAssignFieldAccess(left *sitter.Node) ktAssig
 			return ktAssignFieldAccess{receiver: expr, fieldName: fieldName}
 		}
 	}
-	// 处理 _postfix_unary_expression 中的导航后缀
+	// Handling navigation suffixes in _postfix_unary_expression
 	if expr.Type() == "_postfix_unary_expression" {
 		for i := 0; i < int(expr.NamedChildCount()); i++ {
 			suffix := expr.NamedChild(i)
@@ -189,7 +189,7 @@ func (w *ktFlowWalker) extractKotlinAssignFieldAccess(left *sitter.Node) ktAssig
 	return ktAssignFieldAccess{}
 }
 
-// handleKotlinCall 处理调用表达式，发射参数边
+// handleKotlinCall handles the call expression and emits parameter edges
 func (w *ktFlowWalker) handleKotlinCall(node *sitter.Node) {
 	if node == nil {
 		return
@@ -199,7 +199,7 @@ func (w *ktFlowWalker) handleKotlinCall(node *sitter.Node) {
 		return
 	}
 	args := kotlinFindValueArguments(node)
-	// 兜底：直接在 call_expression 子节点中查找 value_arguments
+	// Get the lowdown: Find value_arguments directly in the call_expression child node
 	if args == nil {
 		for i := 0; i < int(node.NamedChildCount()); i++ {
 			child := node.NamedChild(i)
@@ -230,9 +230,9 @@ func (w *ktFlowWalker) handleKotlinCall(node *sitter.Node) {
 	}
 }
 
-// kotlinValueArgumentExpr 从 value_argument 中提取实际表达式
-// 命名参数（如 func(name = value)）会跳过第一个 simple_identifier（参数名），
-// 返回后续表达式；无名参数直接返回首个子表达式。
+// kotlinValueArgumentExpr extracts the actual expression from value_argument
+// Named parameters (e.g. func(name = value)) skip the first simple_identifier (parameter name),
+// Returns the subsequent expression; the unnamed parameter directly returns the first subexpression.
 func (w *ktFlowWalker) kotlinValueArgumentExpr(node *sitter.Node) *sitter.Node {
 	if node == nil {
 		return nil
@@ -252,24 +252,24 @@ func (w *ktFlowWalker) kotlinValueArgumentExpr(node *sitter.Node) *sitter.Node {
 		}
 		return child
 	}
-	// 只有 simple_identifier 时，它本身就是参数值（无名参数场景）
+	// When there is only simple_identifier, it itself is the parameter value (unnamed parameter scenario)
 	if firstID != nil {
 		return firstID
 	}
 	return nil
 }
 
-// handleKotlinNavigationExpression 处理字段读取（跳过作为方法调用目标的情况）
+// handleKotlinNavigationExpression handles field reading (skipping being the target of a method call)
 func (w *ktFlowWalker) handleKotlinNavigationExpression(node *sitter.Node) {
 	if node == nil {
 		return
 	}
-	// 跳过作为方法调用的函数表达式的情况
+	// Skip cases of function expressions called as methods
 	parent := node.Parent()
 	if parent != nil && parent.Type() == "call_expression" && parent.NamedChild(0) == node {
 		return
 	}
-	// 跳过已经是赋值左侧的情况（由 handleKotlinAssignment 处理）
+	// Skip cases that are already on the left side of an assignment (handled by handleKotlinAssignment)
 	if parent != nil && parent.Type() == "assignment" {
 		return
 	}
@@ -277,7 +277,7 @@ func (w *ktFlowWalker) handleKotlinNavigationExpression(node *sitter.Node) {
 	w.emitKotlinMemberRead(node, line)
 }
 
-// handleKotlinJumpExpression 处理 return 语句中的返回值
+// handleKotlinJumpExpression handles the return value in the return statement
 func (w *ktFlowWalker) handleKotlinJumpExpression(node *sitter.Node) {
 	if node == nil {
 		return
@@ -308,7 +308,7 @@ func (w *ktFlowWalker) handleKotlinJumpExpression(node *sitter.Node) {
 	}
 }
 
-// emitKotlinMemberRead 发射字段读取边，类型解析失败时发射 unresolved 兜底边
+// emitKotlinMemberRead emits the field read edge, and emits the unresolved pocket edge when type resolution fails.
 func (w *ktFlowWalker) emitKotlinMemberRead(node *sitter.Node, line int) {
 	field, receiverType := w.resolveKotlinFieldAccess(node)
 	if field.id != "" && receiverType != "" {
@@ -341,7 +341,7 @@ func (w *ktFlowWalker) emitKotlinMemberRead(node *sitter.Node, line int) {
 	w.em.Result.AddEdge(w.em.PrepareEdge(edge))
 }
 
-// emitKotlinMemberWrite 发射字段写入边，类型解析失败时发射 unresolved 兜底边
+// emitKotlinMemberWrite emits the field writing edge, and emits the unresolved pocket edge when the type resolution fails.
 func (w *ktFlowWalker) emitKotlinMemberWrite(receiver *sitter.Node, fieldName string, line int) {
 	receiverType := w.resolveKotlinExprType(receiver)
 	if receiverType != "" {

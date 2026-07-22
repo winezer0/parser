@@ -8,11 +8,11 @@ import (
 	sitter "github.com/winezer0/parser/tsitter"
 )
 
-// emitPHPFunctionShapeSubGraph 发射 PHP 函数签名的子图节点和边：
-//   - KindParam 节点 + EdgeParamOf + EdgeTypedAs（形参）
-//   - EdgeReturns（返回值类型）
+// emitPHPFunctionShapeSubGraph emits the subgraph nodes and edges for a PHP function signature:
+//   - KindParam nodes + EdgeParamOf + EdgeTypedAs (parameters)
+//   - EdgeReturns (return value type)
 //
-// 与 emitPHPFunctionShape（元数据填充）独立运行，互不干扰
+// It runs independently from emitPHPFunctionShape (metadata population) without interfering with it.
 func (h *PhpHandler) emitPHPFunctionShapeSubGraph(ownerID string, declNode *sitter.Node, src []byte, em *basetypes.NodeEmitter, declLine int) {
 	filePath := em.FilePath
 	result := em.Result
@@ -62,7 +62,7 @@ func (h *PhpHandler) emitPHPFunctionShapeSubGraph(ownerID string, declNode *sitt
 			Origin:     basetypes.OriginASTResolved,
 		}
 		result.AddEdge(em.PrepareEdge(edge))
-		// 提取参数类型声明并发射 typed_as 边
+		// Extract parameter type declarations and emit typed_as edges.
 		if typeNode := param.ChildByFieldName("type"); typeNode != nil {
 			typeName := strings.TrimSpace(typeNode.Content(src))
 			if typeName != "" {
@@ -79,7 +79,7 @@ func (h *PhpHandler) emitPHPFunctionShapeSubGraph(ownerID string, declNode *sitt
 		}
 		pos++
 	}
-	// 发射返回类型边
+	// Emit the return type edge.
 	if ret := phpReturnType(declNode, src); ret != "" {
 		line := declLine
 		edge := &basetypes.Edge{
@@ -94,7 +94,7 @@ func (h *PhpHandler) emitPHPFunctionShapeSubGraph(ownerID string, declNode *sitt
 	}
 }
 
-// emitPHPFunctionShape 提取 PHP 函数/方法的参数与返回类型元数据。
+// emitPHPFunctionShape extracts parameter and return type metadata for PHP functions and methods.
 func (h *PhpHandler) emitPHPFunctionShape(node *sitter.Node, src []byte, target *basetypes.Node) {
 	if node == nil || target == nil {
 		return

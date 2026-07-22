@@ -6,7 +6,7 @@ import (
 	"github.com/winezer0/parser/basetypes"
 )
 
-// TestTSFieldEdge_IndexSignature 验证索引签名提取为 field 节点
+// TestTSFieldEdge_IndexSignature verifies index signature is extracted as a field node
 func TestTSFieldEdge_IndexSignature(t *testing.T) {
 	src := []byte(`class DynamicConfig {
   [key: string]: any;
@@ -31,7 +31,7 @@ func TestTSFieldEdge_IndexSignature(t *testing.T) {
 			if n.Meta[basetypes.MetaFieldType] != "any" {
 				t.Errorf("expected field_type any, got %v", n.Meta[basetypes.MetaFieldType])
 			}
-			// 验证 ID 格式
+			// verify ID format
 			parsed := basetypes.ParseUnifiedNodeID(n.ID)
 			if parsed.NodeKind != basetypes.KindField {
 				t.Errorf("expected KindField, got %s", parsed.NodeKind)
@@ -43,7 +43,7 @@ func TestTSFieldEdge_IndexSignature(t *testing.T) {
 		t.Fatal("index signature field 'key' not found")
 	}
 
-	// 验证 member_of 边
+	// verify member_of edge
 	var foundEdge bool
 	for _, e := range result.Edges {
 		if e.Kind == basetypes.EdgeMemberOf {
@@ -58,7 +58,7 @@ func TestTSFieldEdge_IndexSignature(t *testing.T) {
 	}
 }
 
-// TestTSFieldEdge_ConstructorParamProps 验证构造函数参数属性提取为 field 节点
+// TestTSFieldEdge_ConstructorParamProps verifies constructor parameter properties are extracted as field nodes
 func TestTSFieldEdge_ConstructorParamProps(t *testing.T) {
 	src := []byte(`class UserService {
   constructor(
@@ -111,7 +111,7 @@ func TestTSFieldEdge_ConstructorParamProps(t *testing.T) {
 	}
 }
 
-// TestTSFieldEdge_InterfaceProperty 验证接口属性提取为 field 节点
+// TestTSFieldEdge_InterfaceProperty verifies interface properties are extracted as field nodes
 func TestTSFieldEdge_InterfaceProperty(t *testing.T) {
 	src := []byte(`interface DatabaseConfig {
   host: string;
@@ -156,7 +156,7 @@ func TestTSFieldEdge_InterfaceProperty(t *testing.T) {
 	}
 }
 
-// TestTSFieldEdge_CombinedScenario 综合场景验证
+// TestTSFieldEdge_CombinedScenario combined scenario verification
 func TestTSFieldEdge_CombinedScenario(t *testing.T) {
 	src := []byte(`interface RequestBody {
   action: string;

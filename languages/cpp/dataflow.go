@@ -14,7 +14,7 @@ var (
 	qCppDf     *prequery.PreparedQuery
 )
 
-// getCppQDataflow 返回缓存的数据流查询实例
+// getCppQDataflow returns the cached dataflow query instance 
 func getCppQDataflow() *prequery.PreparedQuery {
 	qCppDfOnce.Do(func() {
 		qCppDf = prequery.MustPreparedQuery(qCppDataflow, cpp.GetLanguage())
@@ -74,7 +74,7 @@ func (h *CppHandler) emitCppDataflow(em *basetypes.NodeEmitter, src []byte, nsMa
 			localTypeEnv:   localTypeEnvs[ownerID],
 		}
 		walker.seedParams(fn)
-		// 使用预编译查询替代手动 AST 遍历
+		// Use precompiled query instead of manual AST traversal
 		q := getCppQDataflow()
 		prequery.EachMatch(q, body, src, func(m prequery.QueryResult) {
 			switch {

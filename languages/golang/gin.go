@@ -9,27 +9,27 @@ import (
 	sitter "github.com/winezer0/parser/tsitter"
 )
 
-// goGinRouteMethods Gin 路由方法名
+// goGinRouteMethods Gin routing method name
 var goGinRouteMethods = map[string]bool{
 	"GET": true, "POST": true, "PUT": true, "DELETE": true,
 	"PATCH": true, "OPTIONS": true, "HEAD": true, "CONNECT": true,
 	"Any": true, "Handle": true, "HandleFunc": true,
 }
 
-// goGinEvent 延迟记录的 Gin 路由事件
+// goGinEvent Delayed logging of Gin routing events
 type goGinEvent struct {
 	method string
 	path   string
 	line   int
 }
 
-// ginDispatchRe 匹配 Gin 中间件链分发器：handlers[i](c) 模式
+// ginDispatchRe matches the Gin middleware chain dispatcher: handlers[i](c) pattern
 var ginDispatchRe = regexp.MustCompile(`\bhandlers\s*\[[^\]]+\]\s*\(`)
 
-// ginRegisterRe 匹配 Gin 路由/中间件注册动词
+// ginRegisterRe matches Gin routing/middleware registration verbs
 var ginRegisterRe = regexp.MustCompile(`\.(GET|POST|PUT|DELETE|PATCH|HEAD|OPTIONS|Any|Match|Handle|Use)\s*\(`)
 
-// detectGoGinRoute 检测 Gin 路由注册
+// detectGoGinRoute detects Gin route registration
 func detectGoGinRoute(callExpr *sitter.Node, receiver, method string, src []byte) (string, bool) {
 	if callExpr == nil {
 		return "", false
@@ -58,9 +58,9 @@ func detectGoGinRoute(callExpr *sitter.Node, receiver, method string, src []byte
 	return path, true
 }
 
-// emitGoGinRoutes 发射 Gin 路由事件节点
-// 每个 HTTP 方法+路径组合生成独立节点，节点 ID 使用标准 ToNode 编码格式
-// 路径自动规范化为 {p1}, {p2}... 形式，并附带 contract_id
+// emitGoGinRoutes emits Gin routing event nodes
+// Each HTTP method + path combination generates an independent node, and the node ID uses the standard ToNode encoding format.
+// The path is automatically normalized into the form {p1}, {p2}... and is accompanied by contract_id
 func (h *GoHandler) emitGoGinRoutes(events []goGinEvent, callerLookup func(line int) string, em *basetypes.NodeEmitter) {
 	if len(events) == 0 {
 		return
@@ -71,11 +71,11 @@ func (h *GoHandler) emitGoGinRoutes(events []goGinEvent, callerLookup func(line 
 		if callerID == "" {
 			continue
 		}
-		// 路径规范化：:id / <int:id> / {id} → {p1}...，保留原始参数名
+		// Path normalization: :id / <int:id> / {id} → {p1}..., retaining original parameter names
 		canonical, paramNames := basetypes.NormalizeRoutePath(e.path)
 		contractID := basetypes.BuildContractID("http", e.method, canonical)
 
-		// 使用 ToNode 标准化编码构造节点 ID，Method 字段携带 HTTP 方法
+		// Use ToNode standardized encoding to construct the node ID, and the Method field carries the HTTP method
 		routeToNode := basetypes.ToNode{
 			NodeKind:   basetypes.KindEvent,
 			Name:       canonical,
@@ -116,7 +116,7 @@ func (h *GoHandler) emitGoGinRoutes(events []goGinEvent, callerLookup func(line 
 	}
 }
 
-// mineGinMiddleware 扫描源码标记 Gin 中间件链分发器和路由注册
+// mineGinMiddleware scans source code tags Gin middleware chain distributor and route registration
 func (h *GoHandler) mineGinMiddleware(src []byte, em *basetypes.NodeEmitter) {
 	hasDispatch := ginDispatchRe.Match(src)
 	hasRegister := ginRegisterRe.Match(src)
@@ -162,7 +162,7 @@ func (h *GoHandler) mineGinMiddleware(src []byte, em *basetypes.NodeEmitter) {
 	}
 }
 
-// goBalancedCallArgs 返回从 openParenIdx 处 '(' 到匹配 ')' 之间的源码
+// goBalancedCallArgs returns the source code between '(' at openParenIdx and the match ')'
 func goBalancedCallArgs(src []byte, openParenIdx int) string {
 	if openParenIdx < 0 || openParenIdx >= len(src) || src[openParenIdx] != '(' {
 		return ""
@@ -193,7 +193,7 @@ func goBalancedCallArgs(src []byte, openParenIdx int) string {
 	return ""
 }
 
-// ginHandlerIdents 从注册调用参数中提取处理器标识符
+// ginHandlerIdents extracts handler identifiers from registered call parameters
 func ginHandlerIdents(args string) []string {
 	var out []string
 	for _, part := range ginSplitTopLevelCommas(args) {
@@ -218,7 +218,7 @@ func ginHandlerIdents(args string) []string {
 	return out
 }
 
-// ginSplitTopLevelCommas 按顶层逗号分割参数字符串
+// ginSplitTopLevelCommas splits the parameter string by top comma
 func ginSplitTopLevelCommas(s string) []string {
 	var parts []string
 	depth := 0
@@ -242,7 +242,7 @@ func ginSplitTopLevelCommas(s string) []string {
 	return parts
 }
 
-// ginIsIdent 判断字符串是否为合法 Go 标识符
+// ginIsIdent determines whether a string is a legal Go identifier
 func ginIsIdent(s string) bool {
 	for i := 0; i < len(s); i++ {
 		b := s[i]
@@ -254,7 +254,7 @@ func ginIsIdent(s string) bool {
 	return len(s) > 0
 }
 
-// ginDedupAppend 去重追加字符串切片
+// ginDedupAppend removes duplicates and appends string slices
 func ginDedupAppend(existing, add []string) []string {
 	seen := map[string]bool{}
 	for _, s := range existing {

@@ -7,7 +7,7 @@ import (
 	"github.com/winezer0/parser/prequery"
 	sitter "github.com/winezer0/parser/tsitter"
 
-	// 各语言语法库，用于 AST 解析测试
+	// Grammar libraries for each language, used by AST parsing tests.
 	"github.com/winezer0/parser/tsitter/cpp"
 	"github.com/winezer0/parser/tsitter/csharp"
 	"github.com/winezer0/parser/tsitter/golang"
@@ -16,7 +16,7 @@ import (
 	"github.com/winezer0/parser/tsitter/php"
 )
 
-// parseHelper 解析源码并返回 AST 根节点
+// parseHelper parses source code and returns the AST root node.
 func parseHelper(t *testing.T, src []byte, lang *sitter.Language) *sitter.Node {
 	t.Helper()
 	tree, err := prequery.ParseFile(src, lang)
@@ -31,7 +31,7 @@ func parseHelper(t *testing.T, src []byte, lang *sitter.Language) *sitter.Node {
 	return root
 }
 
-// pathCases 是所有基于文件路径推导的测试用例
+// pathCases contains all test cases derived from file paths.
 type pathCase struct {
 	name     string
 	filePath string
@@ -39,7 +39,7 @@ type pathCase struct {
 	want     string
 }
 
-// astCase 是所有基于 AST 推导的测试用例
+// astCase contains all test cases derived from ASTs.
 type astCase struct {
 	name     string
 	src      []byte
@@ -49,7 +49,7 @@ type astCase struct {
 	want     string
 }
 
-// ==================== 文件路径推导策略 ====================
+// ==================== File path derivation strategy ====================
 
 func TestDerivePackageName_PathBased(t *testing.T) {
 	cases := []pathCase{
@@ -61,7 +61,7 @@ func TestDerivePackageName_PathBased(t *testing.T) {
 		{name: "TS with ./ prefix", filePath: "./src/test.ts", language: basetypes.LanguageTypeScript, want: "src"},
 		{name: "TS absolute path", filePath: "/home/project/src/test.ts", language: basetypes.LanguageTypeScript, want: "home.project.src"},
 
-		// JavaScript（与 TS 逻辑相同）
+		// JavaScript (same logic as TypeScript)
 		{name: "JS nested", filePath: "lib/components/button.js", language: basetypes.LanguageJavaScript, want: "lib.components"},
 		{name: "JS root", filePath: "index.js", language: basetypes.LanguageJavaScript, want: ""},
 
@@ -69,17 +69,17 @@ func TestDerivePackageName_PathBased(t *testing.T) {
 		{name: "Rust nested", filePath: "src/commands/mod.rs", language: basetypes.LanguageRust, want: "src.commands"},
 		{name: "Rust root", filePath: "lib.rs", language: basetypes.LanguageRust, want: ""},
 
-		// Python 非 __init__（目录路径，不含文件名）
+		// Python non-__init__ files (directory path, excluding the file name)
 		{name: "Python nested", filePath: "app/models/user.py", language: basetypes.LanguagePython, want: "app.models"},
 		{name: "Python one level", filePath: "app/models.py", language: basetypes.LanguagePython, want: "app"},
 		{name: "Python root", filePath: "test.py", language: basetypes.LanguagePython, want: ""},
 
-		// Python __init__.py（返回所在目录的包路径）
+		// Python __init__.py (returns the package path of the containing directory)
 		{name: "Python __init__ one level", filePath: "app/__init__.py", language: basetypes.LanguagePython, want: "app"},
 		{name: "Python __init__ nested", filePath: "app/models/__init__.py", language: basetypes.LanguagePython, want: "app.models"},
 		{name: "Python __init__ deep", filePath: "a/b/c/__init__.py", language: basetypes.LanguagePython, want: "a.b.c"},
 
-		// C（无包概念）
+		// C (no package concept)
 		{name: "C no package", filePath: "main.c", language: basetypes.LanguageC, want: ""},
 		{name: "C nested", filePath: "src/util.c", language: basetypes.LanguageC, want: ""},
 	}
@@ -94,7 +94,7 @@ func TestDerivePackageName_PathBased(t *testing.T) {
 	}
 }
 
-// ==================== AST 推导策略 ====================
+// ==================== AST derivation strategy ====================
 
 func TestDerivePackageName_Go(t *testing.T) {
 	cases := []astCase{
@@ -204,7 +204,7 @@ func TestDerivePackageName_Cpp(t *testing.T) {
 	}
 }
 
-// ==================== 边界情况 ====================
+// ==================== Edge cases ====================
 
 func TestDerivePackageName_EdgeCases(t *testing.T) {
 	cases := []struct {
@@ -213,14 +213,14 @@ func TestDerivePackageName_EdgeCases(t *testing.T) {
 		language string
 		want     string
 	}{
-		// 未知语言 → 空
+		// Unknown language -> empty
 		{name: "unknown language", filePath: "test.xyz", language: "unknown", want: ""},
-		// 空路径
+		// Empty path
 		{name: "empty path TS", filePath: "", language: basetypes.LanguageTypeScript, want: ""},
 		{name: "empty path Python", filePath: "", language: basetypes.LanguagePython, want: ""},
-		// 深嵌套
+		// Deep nesting
 		{name: "deep TS", filePath: "a/b/c/d/e/f/g/test.ts", language: basetypes.LanguageTypeScript, want: "a.b.c.d.e.f.g"},
-		// 特殊路径
+		// Special path
 		{name: "TS with leading slash", filePath: "/root/src/test.ts", language: basetypes.LanguageTypeScript, want: "root.src"},
 	}
 
@@ -250,15 +250,15 @@ func TestFillPkgNames(t *testing.T) {
 
 	FillPkgNames(&em)
 
-	// 验证空 PkgName 被填充
+	// Verify that an empty PkgName is filled.
 	if funcNode.PkgName != "app" {
 		t.Errorf("funcNode.PkgName = %q, want %q", funcNode.PkgName, "app")
 	}
-	// 验证空 QualName 被填充
+	// Verify that an empty QualName is filled.
 	if funcNode.QualName != "app.hello" {
 		t.Errorf("funcNode.QualName = %q, want %q", funcNode.QualName, "app.hello")
 	}
-	// 验证已有 QualName 不被覆盖
+	// Verify that an existing QualName is not overwritten.
 	if classNode.QualName != "custom.User" {
 		t.Errorf("classNode.QualName = %q, want %q (should not overwrite)", classNode.QualName, "custom.User")
 	}
@@ -272,7 +272,7 @@ func TestFillPkgNames_EmptyPkg(t *testing.T) {
 	result.AddNode(funcNode)
 
 	em := basetypes.NewNodeEmitter(nil, "test.py", fileNode.ID, "python", result)
-	// PkgName 为空 → FillPkgNames 应跳过
+	// Empty PkgName -> FillPkgNames should skip.
 	FillPkgNames(&em)
 
 	if funcNode.PkgName != "" {

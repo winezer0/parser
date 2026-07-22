@@ -18,8 +18,8 @@ type fieldEndpointIndex struct {
 	ambiguous map[string]bool
 }
 
-// ResolveFileFieldEndpoints 将当前文件内确定的字段读写端点解析为真实字段节点。
-// 参数：em 为当前文件发射器；返回值为空，直接原地更新边端点。
+// ResolveFileFieldEndpoints resolves the determined field read and write endpoints in the current file into real field nodes.
+// Parameters: em is the current file emitter; the return value is empty, and the edge endpoints are directly updated in place.
 func ResolveFileFieldEndpoints(em *basetypes.NodeEmitter) {
 	if em == nil || em.Result == nil {
 		return

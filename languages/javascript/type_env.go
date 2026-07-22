@@ -4,8 +4,8 @@ import (
 	sitter "github.com/winezer0/parser/tsitter"
 )
 
-// jsBuildTypeEnv 从 new 表达式构建全局变量→类型映射
-// 返回 map[varName]typeName
+// jsBuildTypeEnv builds global variables from new expression → type map
+// Return map[varName]typeName
 func jsBuildTypeEnv(root *sitter.Node, src []byte) map[string]string {
 	if root == nil {
 		return nil
@@ -15,7 +15,7 @@ func jsBuildTypeEnv(root *sitter.Node, src []byte) map[string]string {
 	return tenv
 }
 
-// walkJSNewExpr 遍历 new 表达式，收集 varName → TypeName
+// walkJSNewExpr traverses the new expression and collects varName → TypeName
 func walkJSNewExpr(node *sitter.Node, src []byte, tenv map[string]string) {
 	if node == nil {
 		return

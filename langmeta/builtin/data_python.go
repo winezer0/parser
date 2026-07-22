@@ -4,7 +4,7 @@ import "github.com/winezer0/parser/basetypes"
 
 func init() {
 	Register(basetypes.LanguagePython, map[string]BuiltinKind{
-		// 内置函数
+		// Built-in functions.
 		"abs":          BuiltinFunc,
 		"all":          BuiltinFunc,
 		"any":          BuiltinFunc,
@@ -74,7 +74,7 @@ func init() {
 		"zip":          BuiltinFunc,
 		"__import__":   BuiltinFunc,
 
-		// 内置类型
+		// Built-in types.
 		"bool_type":      BuiltinType,
 		"int_type":       BuiltinType,
 		"float_type":     BuiltinType,
@@ -87,14 +87,15 @@ func init() {
 		"set_type":       BuiltinType,
 		"frozenset_type": BuiltinType,
 
-		// 内置常量
+		// Built-in constants.
 		"True":           BuiltinConst,
 		"False":          BuiltinConst,
 		"None":           BuiltinConst,
 		"Ellipsis":       BuiltinConst,
 		"NotImplemented": BuiltinConst,
 
-		// 常见内置容器/字符串方法，用于接收者类型已知时生成内置方法节点。
+		// Common built-in container/string methods; used to generate built-in method nodes
+		// when the receiver type is known.
 		"list.append":    BuiltinMethod,
 		"list.extend":    BuiltinMethod,
 		"list.pop":       BuiltinMethod,

@@ -1,4 +1,4 @@
-package rust
+﻿package rust
 
 import (
 	"github.com/winezer0/parser/basetypes"
@@ -8,7 +8,7 @@ import (
 	"github.com/winezer0/parser/tsitter/rust"
 )
 
-// rustHandlerContext 璺ㄦ柟娉曞叡浜殑鎻愬彇鐘舵€?
+// rustHandlerContext Shared extraction state across methods
 type rustHandlerContext struct {
 	tenv           typeEnv
 	aliases        rustAliasMap
@@ -22,37 +22,36 @@ type rustHandlerContext struct {
 
 const rustCtxKey = "rustHandlerContext"
 
-// RustHandler Rust 璇█ NodeHandler 瀹炵幇
-// 瀹炵幇 NodeHandler + DataflowProcessor + ClosureProcessor + CallProcessor + RouteProcessor + FrameworkProcessor
+// RustHandler Rust language NodeHandler implementation
 type RustHandler struct {
 	qAll *prequery.PreparedQuery
 }
 
-// NewRustHandler 鍒涘缓 Rust 璇█ handler锛岄缂栬瘧 tree-sitter 鏌ヨ
+// NewRustHandler Creates a Rust language handler, precompiles tree-sitter queries
 func NewRustHandler() *RustHandler {
 	lang := rust.GetLanguage()
 	return &RustHandler{qAll: prequery.MustPreparedQuery(qRustAll, lang)}
 }
 
-// Language 杩斿洖璇█鍚嶇О
+// Language Returns the language name
 func (h *RustHandler) Language() string { return basetypes.LanguageRust }
 
-// Extensions 杩斿洖鏀寔鐨勬枃浠舵墿灞曞悕
+// Extensions Returns the supported file extensions
 func (h *RustHandler) Extensions() []string { return []string{".rs"} }
 
-// Grammar 杩斿洖 tree-sitter 璇硶瀵硅薄
+// Grammar Returns the tree-sitter grammar object
 func (h *RustHandler) Grammar() *tsitter.Language { return rust.GetLanguage() }
 
-// ExtractNodes 浠?Rust 婧愭枃浠朵腑鎻愬彇鍥捐妭鐐瑰拰杈?
-// 鎺ユ敹 Pipeline 棰勫垱寤虹殑 emitter 鍜?context锛岃嚜琛屾帶鍒?EachMatch 璋冨害娴佺▼
+// ExtractNodes Extracts graph nodes and edges from Rust source files
+// Receives the pre-created emitter and context from Pipeline, controls the EachMatch dispatch flow
 func (h *RustHandler) ExtractNodes(src []byte, em *basetypes.NodeEmitter, ctx *basetypes.HandlerCtx) {
-	// TODO 鍚庣画浠?Cargo.toml 鎻愬彇 crate 鍚嶆浛浠ｆ枃浠惰矾寰勬帹瀵?
+        // TODO In the future, derive crate name from Cargo.toml instead of file path inference
 	em.PkgName = langutils.DerivePackageName(em.FilePath, em.Language, em.Root, src)
 
 	hc := newRustHandlerContext()
 	h.collectRustMatches(src, em, hc)
 
-	// 鍚庡鐞嗭細浠庡凡鍙戝皠鐨勫瓧娈佃妭鐐硅仛鍚?Shape 鍒扮被鍨嬭妭鐐?
+	// Post-processing: aggregate Shape from emitted field nodes to type nodes
 	h.buildRustShapes(em)
 
 	ctx.Set(rustCtxKey, hc)
@@ -255,7 +254,7 @@ func rustIndexParts(expr *tsitter.Node) (*tsitter.Node, *tsitter.Node) {
 	return expr.NamedChild(0), expr.NamedChild(1)
 }
 
-// ProcessDataflow 鍙戝皠鏁版嵁娴佽竟鍜屽欢杩熻皟鐢?璇诲啓杈?
+// ProcessDataflow Emits dataflow edges and deferred call/read/write edges
 func (h *RustHandler) ProcessDataflow(src []byte, em *basetypes.NodeEmitter, ctx *basetypes.HandlerCtx) {
 	hc, ok := basetypes.GetTyped[rustHandlerContext](ctx, rustCtxKey)
 	if !ok {
@@ -269,8 +268,8 @@ func (h *RustHandler) ProcessDataflow(src []byte, em *basetypes.NodeEmitter, ctx
 	h.emitRustDeferredIndexWrites(em, hc.tenv, hc.indexWrites)
 }
 
-// ProcessFramework 鍙戝皠 Rust 妗嗘灦璇箟杈?
-// 瀹炵幇 FrameworkProcessor 鎺ュ彛锛屽湪 ProcessRoutes 瀹屾垚鍚庣敱 Pipeline 璋冨害
+// ProcessFramework Emits Rust framework semantic edges
+// Implements FrameworkProcessor interface, dispatched by Pipeline after ProcessRoutes completes.
 func (h *RustHandler) ProcessFramework(src []byte, em *basetypes.NodeEmitter, ctx *basetypes.HandlerCtx) {
 	hc, ok := basetypes.GetTyped[rustHandlerContext](ctx, rustCtxKey)
 	if !ok {
@@ -279,7 +278,7 @@ func (h *RustHandler) ProcessFramework(src []byte, em *basetypes.NodeEmitter, ct
 	h.emitRustChannelEvents(em, hc.calls)
 }
 
-// ProcessClosures 鍙戝皠 Rust 闂寘鑺傜偣锛坈losure_expression 鈫?KindClosure锛?
+// ProcessClosures Emits Rust closure nodes (closure_expression -> KindClosure)
 func (h *RustHandler) ProcessClosures(src []byte, em *basetypes.NodeEmitter, ctx *basetypes.HandlerCtx) {
 	funcRanges := h.buildRustFuncRanges(em.Result)
 	for _, fr := range funcRanges {
@@ -291,12 +290,12 @@ func (h *RustHandler) ProcessClosures(src []byte, em *basetypes.NodeEmitter, ctx
 	}
 }
 
-// findRustFuncBody 鍦ㄨ娉曟爲涓煡鎵惧嚱鏁颁綋锛屾寜鍑芥暟琛岃寖鍥寸簿纭尮閰?
+// findRustFuncBody Finds the function body in the syntax tree, matches by function line range
 func (h *RustHandler) findRustFuncBody(funcID string, result *basetypes.ExtractionResult, root *tsitter.Node) *tsitter.Node {
 	if root == nil || funcID == "" {
 		return nil
 	}
-	// 浠?result 涓煡鎵捐 funcID 瀵瑰簲鐨勫嚱鏁拌鑼冨洿
+	// Find the function line range corresponding to funcID from result
 	var targetStartLine, targetEndLine int
 	for _, n := range result.Nodes {
 		if n.ID == funcID && (n.Kind == basetypes.KindFunction || n.Kind == basetypes.KindMethod) {

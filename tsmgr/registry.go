@@ -8,14 +8,15 @@ import (
 	detect "github.com/winezer0/parser/langmeta/detect"
 )
 
-// Registry 注册管理器，维护编程语言、文件后缀、特定文件名与代码提取器之间的映射关系
+// Registry is a registration manager that maintains mappings between programming languages,
+// file extensions, exact file names, and code extractors.
 type Registry struct {
-	extractors map[string]basetypes.Extractor // 语言名称 -> 对应提取器
-	extMap     map[string]string              // 文件后缀(带小数点) -> 对应语言名称
-	nameMap    map[string]string              // 精确匹配文件名(如 Makefile、Dockerfile) -> 对应语言名称
+	extractors map[string]basetypes.Extractor // language name -> corresponding extractor
+	extMap     map[string]string              // file extension (with leading dot) -> language name
+	nameMap    map[string]string              // exact file name (e.g. Makefile, Dockerfile) -> language name
 }
 
-// NewRegistry 创建一个空的注册管理器实例
+// NewRegistry creates an empty Registry instance.
 func NewRegistry() *Registry {
 	return &Registry{
 		extractors: make(map[string]basetypes.Extractor),
@@ -24,9 +25,10 @@ func NewRegistry() *Registry {
 	}
 }
 
-// Register 注册提取器，并关联其对应的文件匹配规则
-// 遍历提取器配置的匹配项：以小数点开头的视为文件后缀，
-// 其余视为完整文件名（如 Makefile、CMakeLists.txt），分别建立映射
+// Register registers an extractor and associates it with its file matching rules.
+// Iterates over the extractor's configured extensions: entries starting with a dot are treated
+// as file extensions; the rest are treated as exact file names (e.g. Makefile, CMakeLists.txt).
+// Each is mapped accordingly.
 func (r *Registry) Register(e basetypes.Extractor) {
 	lang := e.Language()
 	r.extractors[lang] = e
@@ -39,14 +41,14 @@ func (r *Registry) Register(e basetypes.Extractor) {
 	}
 }
 
-// GetByLanguage 根据语言名称查询对应的提取器
+// GetByLanguage looks up the extractor for a given language name.
 func (r *Registry) GetByLanguage(lang string) (basetypes.Extractor, bool) {
 	e, ok := r.extractors[lang]
 	return e, ok
 }
 
-// GetByExtension 根据文件后缀查询对应的提取器
-// 自动补全开头的小数点，兼容传入不带点的后缀格式
+// GetByExtension looks up the extractor for a given file extension.
+// Automatically prepends a leading dot if the caller passes an extension without one.
 func (r *Registry) GetByExtension(ext string) (basetypes.Extractor, bool) {
 	if !strings.HasPrefix(ext, ".") {
 		ext = "." + ext
@@ -58,29 +60,31 @@ func (r *Registry) GetByExtension(ext string) (basetypes.Extractor, bool) {
 	return r.extractors[lang], true
 }
 
-// DetectLanguage 仅通过文件路径名称判断所属编程语言
-// 只依据后缀/固定文件名规则匹配，不读取文件内容，
-// 等价于传入空内容的 DetectLanguageContent 方法
+// DetectLanguage determines the programming language from the file path name only.
+// Matches solely by extension / exact file name rules without reading file content;
+// equivalent to calling DetectLanguageContent with nil content.
 func (r *Registry) DetectLanguage(filePath string) (string, bool) {
 	return r.DetectLanguageContent(filePath, nil)
 }
 
-// DetectLanguageContent 结合文件路径与文件内容判断文件对应的编程语言
-// 传入文件内容时可对歧义后缀做进一步区分，识别优先级如下：
-// 1. 精确匹配完整文件名（如 Makefile、CMakeLists.txt）
-// 2. 复合后缀（如 .blade.php、.html.erb）
-// 3. 单一文件后缀（如 .go）；对于 .h、.m 这类多歧义后缀，会读取内容区分 C/C++/Objective-C 等语言
-// 4. 无识别后缀时，检测文件首行 #! 解释器指令，根据脚本解释器匹配对应语言
+// DetectLanguageContent determines the programming language from both file path and content.
+// When content is provided, ambiguous extensions can be further disambiguated. Detection priority:
+// 1. Exact file name match (e.g. Makefile, CMakeLists.txt)
+// 2. Compound extension (e.g. .blade.php, .html.erb)
+// 3. Single file extension (e.g. .go); for ambiguous extensions like .h and .m, reads content
+//    to distinguish C / C++ / Objective-C, etc.
+// 4. When no extension is recognized, inspects the first-line #! interpreter directive and
+//    matches the language by the script interpreter name.
 //
-// 允许传入空内容，此时仅按文件名规则识别，效果与 DetectLanguage 完全一致
+// Passing nil content performs name-only detection, identical to DetectLanguage.
 func (r *Registry) DetectLanguageContent(filePath string, content []byte) (string, bool) {
-	// 提取纯文件名
+	// Extract the bare file name.
 	base := filepath.Base(filePath)
-	// 1. 优先精确匹配固定文件名
+	// 1. Prioritize exact file name match.
 	if lang, ok := r.nameMap[base]; ok {
 		return lang, true
 	}
-	// 2. 匹配复合后缀
+	// 2. Match compound extension.
 	if idx := strings.LastIndex(base, "."); idx > 0 {
 		if prev := strings.LastIndex(base[:idx], "."); prev >= 0 {
 			if lang, ok := r.extMap[base[prev:]]; ok {
@@ -88,11 +92,12 @@ func (r *Registry) DetectLanguageContent(filePath string, content []byte) (strin
 			}
 		}
 	}
-	// 3. 匹配单一后缀
+	// 3. Match single extension.
 	ext := filepath.Ext(filePath)
 	if lang, ok := r.extMap[ext]; ok {
-		// 对存在歧义的后缀，通过文件内容进一步精准识别
-		// 模糊的扩展名（.h、.m）会进行内容探测；只有在存在提取器时，才会使用精炼语言。
+		// For ambiguous extensions, perform content-based disambiguation.
+		// Ambiguous extensions (.h, .m) are content-probed; the refined language is used
+		// only when an extractor is registered for it.
 		if refined, refok := detect.DetectAmbiguousExt(ext, content); refok {
 			if _, registered := r.extractors[refined]; registered {
 				return refined, true
@@ -100,7 +105,7 @@ func (r *Registry) DetectLanguageContent(filePath string, content []byte) (strin
 		}
 		return lang, true
 	}
-	// 4. 后缀无法识别，尝试解析文件头部 #! 解释器行
+	// 4. Extension unrecognized; try parsing the #! interpreter line at the file head.
 	if lang, ok := detect.DetectShebang(content); ok {
 		if _, registered := r.extractors[lang]; registered {
 			return lang, true
@@ -109,7 +114,7 @@ func (r *Registry) DetectLanguageContent(filePath string, content []byte) (strin
 	return "", false
 }
 
-// SupportedLanguages 返回当前已注册的所有编程语言名称列表
+// SupportedLanguages returns the names of all currently registered programming languages.
 func (r *Registry) SupportedLanguages() []string {
 	langs := make([]string, 0, len(r.extractors))
 	for lang := range r.extractors {
@@ -118,12 +123,13 @@ func (r *Registry) SupportedLanguages() []string {
 	return langs
 }
 
-// RegisterAll 将全部内置语言提取器注册到当前 Registry。
-// 根据 build tag 选择注册范围：
-//   - 默认（slim）：~44 种常见语言
-//   - full：264+ 种语言
+// RegisterAll registers all built-in language extractors into the current Registry.
+// The registration scope is selected by build tag:
+//   - default (slim): ~44 common languages
+//   - full: 264+ languages
 //
-// 与 RegisterAll（包级函数）逻辑一致，作为 Registry 方法提供以便链式调用。
+// Logically identical to the package-level RegisterAll function; provided as a Registry method
+// for chaining convenience.
 func (r *Registry) RegisterAll() {
 	registerLanguages(r)
 }

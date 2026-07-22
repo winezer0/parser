@@ -8,7 +8,7 @@ import (
 func (h *CppHandler) emitNamespace(m prequery.QueryResult, em *basetypes.NodeEmitter) {
 	name := m.Captures["ns.name"].Text
 	def := m.Captures["ns.def"]
-	// BuildNodeID 使用 def.StartCol 替代 0
+	// BuildNodeID uses def.StartCol instead of 0  def.StartCol  0
 	id := basetypes.ToNodeIDWithContext(basetypes.ToNode{
 		FilePath:   em.FilePath,
 		Name:       name,

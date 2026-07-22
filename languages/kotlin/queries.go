@@ -1,6 +1,6 @@
 package kotlin
 
-// qKotlinAll 是单个 tree-sitter 查询，包含 Kotlin 提取器需要的所有模式
+// qKotlinAll is a single tree-sitter query containing all patterns required by the Kotlin extractor
 const qKotlinAll = `
 [
   (class_declaration

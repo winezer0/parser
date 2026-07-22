@@ -7,36 +7,40 @@ import (
 	"github.com/winezer0/parser/tsitter"
 )
 
-// ParseTree 带引用计数的解析树句柄
-// 封装 tree-sitter 语法树以及对应的源码字节数据，由语言提取器生成。
-// 索引器会将该实例分发给各类提取器、后置解析器使用，每个使用者完成后需调用释放接口减少引用计数。
+// ParseTree is a reference-counted parse-tree handle.
+// Wraps a tree-sitter syntax tree along with its source bytes, produced by language extractors.
+// The indexer dispatches this instance to various extractors and post-processors; each consumer
+// must call the release method to decrement the reference count when done.
 //
-// 生命周期说明：实例创建时引用计数默认为 1。
-// 若使用者需要长期持有该句柄（如跨调用缓存），必须调用 Acquire 增加引用，使用完毕调用 Release 减少引用。
-// 单次读取、用完即弃的场景无需操作计数，由创建方统一释放即可。
+// Lifecycle: the reference count defaults to 1 on creation. Consumers that need to retain the
+// handle long-term (e.g. cross-call caching) must call Acquire to increment the count, and call
+// Release when finished. One-shot read-and-discard scenarios need not touch the count — the
+// creator releases it uniformly.
 //
-// 并发安全：语法树解析完成后数据不可变，支持并发读取；但不允许并发执行关闭操作。
-// 引用计数的增减基于原子操作，当引用计数归 0 时，资源只会执行一次关闭释放。
+// Concurrency safety: the syntax tree data is immutable after parsing and supports concurrent
+// reads; concurrent Close operations are not allowed. Reference-count changes use atomic operations,
+// so when the count reaches zero the resource is closed and released exactly once.
 type ParseTree struct {
-	tree *tsitter.Tree // tree-sitter 原始语法树
-	src  []byte        // 对应的源码字节流
-	lang string        // 对应的编程语言名称
-	refs atomic.Int32  // 原子引用计数器
+	tree *tsitter.Tree // tree-sitter native syntax tree
+	src  []byte        // associated source bytes
+	lang string        // associated programming language name
+	refs atomic.Int32  // atomic reference counter
 }
 
-// 编译期确保 *ParseTree 实现 basetypes.ParseTreeHandle 接口
+// Compile-time check: ensures *ParseTree implements basetypes.ParseTreeHandle.
 var _ basetypes.ParseTreeHandle = (*ParseTree)(nil)
 
-// NewParseTree 对已完成解析的 tree-sitter 语法树进行封装，关联源码字节数据与语言标识
-// 返回的句柄初始引用计数为 1，创建方使用完毕后必须调用 Close 或 Release 释放资源
+// NewParseTree wraps a parsed tree-sitter syntax tree, associating it with source bytes and language.
+// The returned handle starts with a reference count of 1; the creator must call Close or Release
+// to free the resource when done.
 func NewParseTree(tree *tsitter.Tree, src []byte, lang string) *ParseTree {
 	pt := &ParseTree{tree: tree, src: src, lang: lang}
 	pt.refs.Store(1)
 	return pt
 }
 
-// Tree 获取底层原生语法树实例
-// 若当前解析树已被关闭，则返回 nil
+// Tree returns the underlying native syntax tree instance.
+// Returns nil if this parse tree has been closed.
 func (pt *ParseTree) Tree() *tsitter.Tree {
 	if pt == nil {
 		return nil
@@ -44,8 +48,8 @@ func (pt *ParseTree) Tree() *tsitter.Tree {
 	return pt.tree
 }
 
-// Source 返回解析树对应的原始源码字节数组
-// 该切片为原始引用，禁止进行修改操作
+// Source returns the raw source byte slice for this parse tree.
+// The slice is the original reference; modification is forbidden.
 func (pt *ParseTree) Source() []byte {
 	if pt == nil {
 		return nil
@@ -53,7 +57,7 @@ func (pt *ParseTree) Source() []byte {
 	return pt.src
 }
 
-// Lang 返回当前解析树对应的语言标识（如 go、typescript 等）
+// Lang returns the language identifier for this parse tree (e.g. go, typescript, etc.).
 func (pt *ParseTree) Lang() string {
 	if pt == nil {
 		return ""
@@ -61,8 +65,8 @@ func (pt *ParseTree) Lang() string {
 	return pt.lang
 }
 
-// Acquire 引用计数加一
-// 每一次 Acquire 调用，都必须配对使用 Release 释放
+// Acquire increments the reference count by one.
+// Every Acquire call must be paired with a matching Release.
 func (pt *ParseTree) Acquire() {
 	if pt == nil {
 		return
@@ -70,8 +74,8 @@ func (pt *ParseTree) Acquire() {
 	pt.refs.Add(1)
 }
 
-// Release 引用计数减一，计数归零时关闭底层语法树资源
-// 支持传入 nil 调用，调用安全无异常
+// Release decrements the reference count by one; when the count reaches zero the underlying
+// syntax tree resource is closed. Safe to call with nil.
 func (pt *ParseTree) Release() {
 	if pt == nil {
 		return
@@ -84,15 +88,14 @@ func (pt *ParseTree) Release() {
 	}
 }
 
-// Close 是 Release 的别名实现
-// 适配 io.Closer 通用接口，方便搭配 defer 语句统一释放资源
+// Close is an alias for Release. Adapts to the io.Closer interface for convenient use with defer.
 func (pt *ParseTree) Close() {
 	pt.Release()
 }
 
-// HasParseErrors 判断语法树中是否存在解析错误节点（ERROR 或 MISSING 节点）
-// 若 ParseTree 为空则直接返回 false。部分非 Go 语言提取器会主动丢弃语法树，
-// 此设计可避免因无语法树而误判为存在解析错误
+// HasParseErrors checks whether the syntax tree contains any parse error nodes (ERROR or MISSING).
+// Returns nil if the ParseTree is empty. Some non-Go language extractors intentionally discard the
+// tree; this design avoids false positive error detection when no tree is present.
 func (pt *ParseTree) HasParseErrors() bool {
 	if pt == nil || pt.tree == nil {
 		return false
@@ -104,9 +107,9 @@ func (pt *ParseTree) HasParseErrors() bool {
 	return root.HasError()
 }
 
-// CountParseErrors 统计语法树内所有 ERROR、MISSING 类型错误节点总数
-// 用于生成解析错误量化指标，方便索引健康检测模块定位问题文件
-// 解析树为空时直接返回 0
+// CountParseErrors counts all ERROR and MISSING error nodes in the syntax tree.
+// Used to produce parse-error metrics that help the indexing health-check module identify problem files.
+// Returns 0 when the tree is nil.
 func (pt *ParseTree) CountParseErrors() int {
 	if pt == nil || pt.tree == nil {
 		return 0
@@ -120,10 +123,10 @@ func (pt *ParseTree) CountParseErrors() int {
 	return count
 }
 
-// nodeTypeError 错误类型
+// nodeTypeError is the error node type identifier.
 const nodeTypeError = "ERROR"
 
-// walkParseErrors 递归遍历语法树所有节点，累加错误节点数量
+// walkParseErrors recursively traverses all nodes in the syntax tree, accumulating the error-node count.
 func walkParseErrors(n *tsitter.Node, count *int) {
 	if n == nil {
 		return

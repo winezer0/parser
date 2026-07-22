@@ -1,4 +1,4 @@
-package java
+﻿package java
 
 import (
 	"strings"
@@ -8,14 +8,14 @@ import (
 	sitter "github.com/winezer0/parser/tsitter"
 )
 
-// javaAnnotation 存储注解信息
+// javaAnnotation stores annotation information
 type javaAnnotation struct {
 	name string
 	args string
 	line int
 }
 
-// javaCollectAnnotations 收集声明上的所有注解
+// javaCollectAnnotations collects all annotations on a declaration
 func javaCollectAnnotations(decl *sitter.Node, src []byte) []javaAnnotation {
 	if decl == nil {
 		return nil
@@ -55,7 +55,7 @@ func javaCollectAnnotations(decl *sitter.Node, src []byte) []javaAnnotation {
 	return out
 }
 
-// emitJavaAnnotationEdges 发射注解边
+// emitJavaAnnotationEdges emits annotation edges
 func (h *JavaHandler) emitJavaAnnotationEdges(annotations []javaAnnotation, ownerID string, em *basetypes.NodeEmitter, seen map[string]bool) {
 	for _, ann := range annotations {
 		edgeID := ownerID + "::ann::" + ann.name
@@ -67,7 +67,7 @@ func (h *JavaHandler) emitJavaAnnotationEdges(annotations []javaAnnotation, owne
 	}
 }
 
-// emitJavaThrowsEdges 发射 throws 边
+// emitJavaThrowsEdges emits throws edges
 func (h *JavaHandler) emitJavaThrowsEdges(methodNode *sitter.Node, src []byte, fromID, filePath string, line int, result *basetypes.ExtractionResult) {
 	if methodNode == nil {
 		return
@@ -90,7 +90,7 @@ func (h *JavaHandler) emitJavaThrowsEdges(methodNode *sitter.Node, src []byte, f
 			if exceptionType == "" {
 				continue
 			}
-			// throws 边（使用 ToNode）
+			// throws edge (using ToNode)
 			toNode := basetypes.ToNode{NodeKind: basetypes.KindType, Name: exceptionType, Language: basetypes.LanguageJava, IsResolved: false}
 			edge := basetypes.MakeEdge(fromID, toNode, basetypes.EdgeThrows, filePath, line)
 			edge.Source = basetypes.SourceUnknown

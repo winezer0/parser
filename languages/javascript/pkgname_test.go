@@ -68,9 +68,9 @@ func TestPkgName_JSMethod(t *testing.T) {
 	}
 }
 
-// TestPkgName_JSField 验证类字段节点的 PkgName/TypeName/QualName
-// JS 类字段由 fields.go 直接构造 Node 结构体，未通过 NodeEmitter，
-// 因此 PkgName/TypeName/QualName 均为 Go 零值（空字符串）
+// TestPkgName_JSField verifies the PkgName/TypeName/QualName of the class field node
+// JS class fields directly construct the Node structure by fields.go, without passing NodeEmitter.
+// So PkgName/TypeName/QualName are all Go zero values ​​(empty strings)
 func TestPkgName_JSField(t *testing.T) {
 	src := []byte(`class User { name = "x"; age = 18; }
 `)
@@ -114,7 +114,7 @@ func TestPkgName_JSField(t *testing.T) {
 	}
 }
 
-// TestPkgName_JSClass 验证类类型节点的 PkgName/TypeName/QualName
+// TestPkgName_JSClass verifies the PkgName/TypeName/QualName of the class type node
 func TestPkgName_JSClass(t *testing.T) {
 	src := []byte(`class User { }
 `)
@@ -146,7 +146,7 @@ func TestPkgName_JSClass(t *testing.T) {
 	}
 }
 
-// TestPkgName_JSVariable 验证顶层变量节点的 PkgName/TypeName/QualName
+// TestPkgName_JSVariable verifies the PkgName/TypeName/QualName of the top-level variable node
 func TestPkgName_JSVariable(t *testing.T) {
 	src := []byte(`const x = 1;
 `)

@@ -3,23 +3,23 @@ package golang
 import "strings"
 
 const (
-	// VisibilityPublic 公开访问
+	// VisibilityPublic Public access
 	VisibilityPublic = "public"
-	// VisibilityPrivate 私有访问
+	// VisibilityPrivate private access
 	VisibilityPrivate = "private"
 )
 
-// docCommentLang 文档注释语言类型
+// docCommentLang document comment language type
 type docCommentLang int
 
 const (
-	// DocLangSlashSlash // 风格注释
+	// DocLangSlashSlash // Style comments
 	DocLangSlashSlash docCommentLang = iota
-	// DocLangBlockStar /* 风格注释
+	// DocLangBlockStar /* style comments
 	DocLangBlockStar
 )
 
-// ExtractDocAbove 从源码中提取指定行上方的文档注释
+// ExtractDocAbove extracts the documentation comments above the specified line from the source code
 func ExtractDocAbove(src []byte, startRow0 int, lang docCommentLang) string {
 	lines := strings.Split(string(src), "\n")
 	if startRow0 <= 0 || startRow0 > len(lines) {
@@ -67,8 +67,8 @@ func ExtractDocAbove(src []byte, startRow0 int, lang docCommentLang) string {
 	return doc
 }
 
-// VisibilityByCase 根据命名约定判断可见性
-// Go: 大写开头为公开，小写开头为私有
+// VisibilityByCase determines visibility based on naming convention
+// Go: starting with uppercase means public, starting with lowercase means private.
 func VisibilityByCase(name string) string {
 	if name == "" {
 		return VisibilityPrivate
@@ -80,7 +80,7 @@ func VisibilityByCase(name string) string {
 	return VisibilityPrivate
 }
 
-// VisibilityByUnderscore 根据下划线前缀判断可见性
+// VisibilityByUnderscore determines visibility based on the underscore prefix
 func VisibilityByUnderscore(name string) string {
 	if strings.HasPrefix(name, "_") {
 		return VisibilityPrivate

@@ -9,7 +9,7 @@ import (
 	sitter "github.com/winezer0/parser/tsitter"
 )
 
-// emitFunction 发射函数节点
+// emitFunction emits a function node
 func (h *TSHandler) emitFunction(m prequery.QueryResult, em *basetypes.NodeEmitter, src []byte) {
 	name := m.Captures["func.name"].Text
 	def := m.Captures["func.def"]
@@ -24,7 +24,7 @@ func (h *TSHandler) emitFunction(m prequery.QueryResult, em *basetypes.NodeEmitt
 	h.emitTSFunctionShapeSubGraph(id, def.Node, src, em, def.StartLine+1)
 }
 
-// emitArrow 发射箭头函数节点
+// emitArrow emits an arrow function node
 func (h *TSHandler) emitArrow(m prequery.QueryResult, em *basetypes.NodeEmitter, src []byte) string {
 	name := m.Captures["arrow.name"].Text
 	def := m.Captures["arrow.def"]
@@ -40,7 +40,7 @@ func (h *TSHandler) emitArrow(m prequery.QueryResult, em *basetypes.NodeEmitter,
 	return name
 }
 
-// emitArrowField 发射对象字面量内箭头函数字段节点
+// emitArrowField emits an arrow function field node inside an object literal
 func (h *TSHandler) emitArrowField(m prequery.QueryResult, em *basetypes.NodeEmitter, src []byte) {
 	name := m.Captures["objfn.name"].Text
 	def := m.Captures["objfn.def"]
@@ -53,7 +53,7 @@ func (h *TSHandler) emitArrowField(m prequery.QueryResult, em *basetypes.NodeEmi
 	h.emitTSFunctionShapeSubGraph(id, def.Node, src, em, def.StartLine+1)
 }
 
-// emitClass 发射类节点
+// emitClass emits a class node
 func (h *TSHandler) emitClass(m prequery.QueryResult, em *basetypes.NodeEmitter, src []byte) string {
 	name := m.Captures["class.name"].Text
 	def := m.Captures["class.def"]
@@ -70,7 +70,7 @@ func (h *TSHandler) emitClass(m prequery.QueryResult, em *basetypes.NodeEmitter,
 	return id
 }
 
-// emitInterface 发射接口节点
+// emitInterface emits an interface node
 func (h *TSHandler) emitInterface(m prequery.QueryResult, em *basetypes.NodeEmitter, src []byte) {
 	name := m.Captures["iface.name"].Text
 	def := m.Captures["iface.def"]
@@ -86,7 +86,7 @@ func (h *TSHandler) emitInterface(m prequery.QueryResult, em *basetypes.NodeEmit
 	h.emitTSGenericParamNodes(id, def.Node, src, em, def.StartLine+1)
 }
 
-// emitTypeAlias 发射类型别名节点
+// emitTypeAlias emits a type alias node
 func (h *TSHandler) emitTypeAlias(m prequery.QueryResult, em *basetypes.NodeEmitter, src []byte) {
 	name := m.Captures["type.name"].Text
 	def := m.Captures["type.def"]
@@ -101,7 +101,7 @@ func (h *TSHandler) emitTypeAlias(m prequery.QueryResult, em *basetypes.NodeEmit
 	h.emitTSGenericParamNodes(id, def.Node, src, em, def.StartLine+1)
 }
 
-// emitEnum 发射枚举节点
+// emitEnum emits an enum node
 func (h *TSHandler) emitEnum(m prequery.QueryResult, em *basetypes.NodeEmitter, src []byte) {
 	name := m.Captures["enum.name"].Text
 	def := m.Captures["enum.def"]
@@ -114,7 +114,7 @@ func (h *TSHandler) emitEnum(m prequery.QueryResult, em *basetypes.NodeEmitter, 
 	em.Result.AddEdge(em.Edge(basetypes.EdgeSpec{From: em.FileID, To: basetypes.ToNode{ID: nodeAuto94.ID, IsResolved: true}, Kind: basetypes.EdgeDefines, Line: def.StartLine + 1}))
 }
 
-// isExported 检查节点是否在 export_statement 内部
+// isExported checks if a node is inside an export_statement
 func isExported(node *sitter.Node) bool {
 	if node == nil {
 		return false
@@ -124,7 +124,7 @@ func isExported(node *sitter.Node) bool {
 		if cur.Type() == "export_statement" {
 			return true
 		}
-		// 到达模块/源文件层级仍未找到 export → 未导出
+		// reached module/source file level without finding export -> not exported
 		if cur.Type() == "program" || cur.Type() == "module" {
 			return false
 		}
@@ -133,7 +133,7 @@ func isExported(node *sitter.Node) bool {
 	return false
 }
 
-// emitMethod 发射方法节点
+// emitMethod emits a method node
 func (h *TSHandler) emitMethod(m prequery.QueryResult, em *basetypes.NodeEmitter, src []byte) string {
 	name := m.Captures["method.name"].Text
 	def := m.Captures["method.def"]
@@ -145,7 +145,7 @@ func (h *TSHandler) emitMethod(m prequery.QueryResult, em *basetypes.NodeEmitter
 	id := em.Result.AddNode(em.Node(basetypes.NodeSpec{Kind: basetypes.KindMethod, Name: name, StartLine: def.StartLine + 1, StartCol: def.StartCol, EndLine: def.EndLine + 1, EndCol: def.EndCol, TypeName: className, Meta: meta, ArgCount: langutils.CountFieldNamedChildren(def.Node, "parameters")}))
 	h.emitTSFunctionShape(def.Node, src, em.Result.Nodes[len(em.Result.Nodes)-1])
 	h.emitTSFunctionShapeSubGraph(id, def.Node, src, em, def.StartLine+1)
-	// 查找已发射的类型节点 ID，避免重新构造 ID 导致与实际节点不匹配
+	// find the already emitted type node ID to avoid reconstructing IDs and mismatching actual nodes
 	typeID := findTypeNodeID(em, className)
 	if typeID == "" {
 		return id
@@ -156,7 +156,7 @@ func (h *TSHandler) emitMethod(m prequery.QueryResult, em *basetypes.NodeEmitter
 	return id
 }
 
-// emitClassProperty 发射类属性节点
+// emitClassProperty emits a class property node
 func (h *TSHandler) emitClassProperty(m prequery.QueryResult, em *basetypes.NodeEmitter, src []byte) {
 	name := m.Captures["prop.name"].Text
 	def := m.Captures["prop.def"]
@@ -172,7 +172,7 @@ func (h *TSHandler) emitClassProperty(m prequery.QueryResult, em *basetypes.Node
 		meta[basetypes.MetaVisibility] = v
 	}
 	id := em.Result.AddNode(em.Node(basetypes.NodeSpec{Kind: basetypes.KindField, Name: name, StartLine: def.StartLine + 1, StartCol: def.StartCol, EndLine: def.EndLine + 1, EndCol: def.EndCol, TypeName: className, Meta: meta, ArgCount: nil}))
-	// 联合查找类型节点（优先已发射节点，回退未解析目标）
+	// combined lookup for type node (prefer already emitted nodes, fallback to unresolved target)
 	if owner := findTSTypeOwnerID(em, em.Root, className, src); owner.ID != "" {
 		if owner.IsResolved {
 			em.Result.AddEdge(em.Edge(basetypes.EdgeSpec{From: id, To: basetypes.ToNode{ID: owner.ID, IsResolved: true}, Kind: basetypes.EdgeMemberOf, Line: def.StartLine + 1}))
@@ -239,7 +239,7 @@ func tsHeritageNames(node *sitter.Node, src []byte, clauseType string) []string 
 	return nil
 }
 
-// findTypeNodeID 在已发射的节点列表中查找指定名称的类型/接口节点 ID。
+// findTypeNodeID finds the type/interface node ID by name in the emitted node list.
 func findTypeNodeID(em *basetypes.NodeEmitter, typeName string) string {
 	for _, n := range em.Result.Nodes {
 		if n.Name == typeName && (n.Kind == basetypes.KindType || n.Kind == basetypes.KindInterface) {
@@ -249,15 +249,15 @@ func findTypeNodeID(em *basetypes.NodeEmitter, typeName string) string {
 	return ""
 }
 
-// findTSTypeOwnerID 联合查找类型节点：优先从已发射节点查找（支持嵌套类），
-// 失败则创建未解析目标（支持类型后定义）。
-// 返回 ToNode，调用方根据 IsResolved 选择正确的发射方式。
+// findTSTypeOwnerID combined lookup for type node: first search emitted nodes (supports nested classes),
+// on failure, create an unresolved target (supports forward type references).
+// Returns ToNode, caller chooses the correct emission method based on IsResolved.
 func findTSTypeOwnerID(em *basetypes.NodeEmitter, root *sitter.Node, className string, src []byte) basetypes.ToNode {
-	// 1. 优先从已发射节点查找（处理嵌套类、泛型等复杂场景）
+	// 1. First search emitted nodes (handles nested classes, generics, etc.)
 	if typeID := findTypeNodeID(em, className); typeID != "" {
 		return basetypes.ToNode{ID: typeID, IsResolved: true}
 	}
-	// 2. 前向引用回退：创建未解析目标，由后续 resolver 延迟解析
-	//    不构造 ID，避免指向不存在的节点产生错误边
+	// 2. Forward reference fallback: create unresolved target, resolved later by the resolver
+	//    do not construct an ID to avoid error edges pointing to non-existent nodes
 	return basetypes.ToNode{NodeKind: basetypes.KindFunction, Name: className, IsResolved: false}
 }

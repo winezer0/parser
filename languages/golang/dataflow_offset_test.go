@@ -7,7 +7,7 @@ import (
 	"github.com/winezer0/parser/basetypes"
 )
 
-// splitBracketAwareID 按 :: 分割，忽略 [] 内的 ::
+// splitBracketAwareID splits by ::, ignoring :: inside []
 func splitBracketAwareID(s string) []string {
 	var parts []string
 	depth := 0
@@ -29,7 +29,7 @@ func splitBracketAwareID(s string) []string {
 	return parts
 }
 
-// TestGoDataflow_LocalIDsAreFunctionRelative 验证本地 ID 使用函数相对偏移而非绝对行号
+// TestGoDataflow_LocalIDsAreFunctionRelative validates local IDs using function relative offsets instead of absolute line numbers
 // adding comments above a function does not change local binding IDs
 func TestGoDataflow_LocalIDsAreFunctionRelative(t *testing.T) {
 	original := `package foo
@@ -80,9 +80,9 @@ func Handler(x int) int {
 		t.Fatal("extractor should emit LOCAL:: edge endpoints")
 	}
 
-	// 提取 UNRS ID 的稳定 key（忽略 ScopeStart、行号、列号）
+	// Extract the stable key of UNRS ID (ignore ScopeStart, row number, column number)
 	// UNRS::[local]::[name]::[]::[line]::[col]::[ScopeStart:N] → UNRS::[local]::[name]
-	// NODE ID 不作稳定性验证
+	// NODE ID does not perform stability verification
 	stableKey := func(id string) string {
 		if !strings.HasPrefix(id, "UNRS::") {
 			return ""
@@ -107,7 +107,7 @@ func Handler(x int) int {
 		}
 	}
 
-	// 两组 ID 必须匹配
+	// Both sets of IDs must match
 	if len(origKeys) != len(shiftedKeys) {
 		t.Errorf("local IDs must stay stable when only lines ABOVE the function move")
 	}
@@ -118,7 +118,7 @@ func Handler(x int) int {
 		}
 	}
 
-	// 每个 local/param ID 必须能被 ParseToNode 成功解析，且类型正确
+	// Each local/param ID must be successfully parsed by ParseToNode and have the correct type
 	for id := range origIDs {
 		if strings.HasPrefix(id, "UNRS::[local]") {
 			tn := basetypes.ParseToNode(id)
@@ -132,7 +132,7 @@ func Handler(x int) int {
 	}
 }
 
-// TestGoDataflow_LocalIDsShiftOnIntraFunctionEdit 验证函数内部编辑会改变本地 ID
+// TestGoDataflow_LocalIDsShiftOnIntraFunctionEdit Verifies that editing inside a function changes local IDs
 func TestGoDataflow_LocalIDsShiftOnIntraFunctionEdit(t *testing.T) {
 	base := `package foo
 
@@ -175,12 +175,12 @@ func Handler(x int) int {
 	if len(b) == 0 {
 		t.Fatal("no local IDs found in shifted version")
 	}
-	// 函数内部插入行应改变 ID
+	// Inserting rows inside the function should change the ID
 	if len(a) == len(b) {
 		for id := range a {
 			if _, ok := b[id]; ok {
-				// 这些 ID 可能相同也可能不同，取决于偏移量
-				// 关键是函数内部编辑应该产生不同的 ID
+				// These IDs may or may not be the same, depending on the offset
+				// The point is that editing inside the function should produce different IDs
 			}
 		}
 	}
@@ -204,7 +204,7 @@ func Outer() func() int {
 }
 `
 	// note: full KindClosure nodes require the closure emit feature from go_function_shape.go
-	// 当前实现使用 EdgeCaptures 边来捕获闭包变量
+	// The current implementation uses EdgeCaptures edges to capture closure variables
 	captureCount := func(t *testing.T, src string) int {
 		t.Helper()
 		extractor := NewGoExtractor()

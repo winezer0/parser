@@ -1,4 +1,4 @@
-package rust
+﻿package rust
 
 import (
 	"strings"
@@ -19,7 +19,7 @@ type rustCallSemantics struct {
 	helper   string
 }
 
-// classifyRustCall 分析 Rust call 节点，返回 HTTP handler body 语义分类
+// classifyRustCall Analyzes a Rust call node, returns HTTP handler body semantic classification
 func classifyRustCall(fn *sitter.Node, src []byte) rustCallSemantics {
 	if fn == nil {
 		return rustCallSemantics{}
@@ -57,7 +57,7 @@ func classifyRustFieldCall(fn *sitter.Node, src []byte) rustCallSemantics {
 		}
 	}
 
-	// Json(response) → response encode
+	// Json(response) -> response encode
 	if method == "json" || method == "into_response" {
 		return rustCallSemantics{category: rustSemanticResponseEncode, helper: method}
 	}

@@ -1,4 +1,4 @@
-package rust
+﻿package rust
 
 import (
 	"strings"
@@ -74,7 +74,7 @@ func (w *rsFlowWalker) handleRsCall(node *sitter.Node) {
 	if callee == "" {
 		return
 	}
-	// 语义分类
+	// Semantic classification
 	fn := node.ChildByFieldName("function")
 	cs := classifyRustCall(fn, w.src)
 	calleeTo := basetypes.ToNodeIDWithContext(basetypes.ToNode{NodeKind: basetypes.KindFunction, Name: callee, IsResolved: false}, w.em.Context)

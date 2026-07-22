@@ -8,7 +8,7 @@ import (
 	sitter "github.com/winezer0/parser/tsitter"
 )
 
-// pubsubMethods 发布/订阅方法名映射
+// pubsubMethods publish/subscribe method name mapping
 var pubsubMethods = map[string]bool{
 	"Publish": true, "publish": true, "PublishMsg": true, "PublishRequest": true,
 	"Subscribe": true, "subscribe": true, "QueueSubscribe": true,
@@ -18,13 +18,13 @@ var pubsubMethods = map[string]bool{
 	"SubscribeTopics": true, "Produce": true,
 }
 
-// pubsubRole 角色常量
+// pubsubRole role constants
 const (
 	pubsubRolePublish   = "publish"
 	pubsubRoleSubscribe = "subscribe"
 )
 
-// pubsubEvent 延迟记录的 pub/sub 事件
+// pubsubEvent Delayed logging of pub/sub events
 type pubsubEvent struct {
 	method string
 	topic  string
@@ -32,7 +32,7 @@ type pubsubEvent struct {
 	line   int
 }
 
-// detectGoPubsubCall 检测 pub/sub 调用
+// detectGoPubsubCall detects pub/sub calls
 func detectGoPubsubCall(callExpr *sitter.Node, method string, src []byte) (pubsubEvent, bool) {
 	if callExpr == nil {
 		return pubsubEvent{}, false
@@ -54,7 +54,7 @@ func detectGoPubsubCall(callExpr *sitter.Node, method string, src []byte) (pubsu
 	}, true
 }
 
-// isSubscribeMethod 判断是否为订阅方法
+// isSubscribeMethod determines whether it is a subscription method
 func isSubscribeMethod(method string) bool {
 	switch method {
 	case "Subscribe", "subscribe", "QueueSubscribe", "SubscribeSync",
@@ -64,7 +64,7 @@ func isSubscribeMethod(method string) bool {
 	return false
 }
 
-// firstGoStringLiteralArg 获取调用的第一个字符串字面量参数
+// firstGoStringLiteralArg gets the first string literal parameter of the call
 func firstGoStringLiteralArg(callExpr *sitter.Node, src []byte) string {
 	args := callExpr.ChildByFieldName("arguments")
 	if args == nil {
@@ -87,7 +87,7 @@ func firstGoStringLiteralArg(callExpr *sitter.Node, src []byte) string {
 	return ""
 }
 
-// emitGoPubsubEvents 发射 pub/sub 事件节点和边
+// emitGoPubsubEvents emits pub/sub event nodes and edges
 func (h *GoHandler) emitGoPubsubEvents(events []pubsubEvent, callerLookup func(line int) string, em *basetypes.NodeEmitter) {
 	if len(events) == 0 {
 		return
@@ -131,8 +131,8 @@ func (h *GoHandler) emitGoPubsubEvents(events []pubsubEvent, callerLookup func(l
 	}
 }
 
-// ProcessPubSub 消息队列事件检测
-// 实现 PubSubProcessor 接口
+// ProcessPubSub message queue event detection
+// Implement the PubSubProcessor interface
 func (h *GoHandler) ProcessPubSub(src []byte, em *basetypes.NodeEmitter, ctx *basetypes.HandlerCtx) {
 	state, _ := basetypes.GetTyped[goQueryState](ctx, goStateKey)
 	funcRanges := langutils.BuildFuncRanges(em.Result)
@@ -140,7 +140,7 @@ func (h *GoHandler) ProcessPubSub(src []byte, em *basetypes.NodeEmitter, ctx *ba
 		func(line int) string { return langutils.FindEnclosingFunc(funcRanges, line) }, em)
 }
 
-// detectPubSubTransport 从方法名推断消息中间件类型
+// detectPubSubTransport infers message middleware type from method name
 func detectPubSubTransport(method string) string {
 	switch method {
 	case "Publish", "Subscribe", "QueueSubscribe", "SubscribeSync", "ChanSubscribe":

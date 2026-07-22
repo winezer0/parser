@@ -17,9 +17,9 @@ func classifyKind(language, t string) basetypes.NodeKind {
 		}
 	}
 
-	// 优先匹配方法相关规则
-	// 原因：method_*（方法）属于更具体的规则，优先级高于 function_*（普通函数）
-	// 避免方法声明被误判为普通函数
+	// Prioritize method-related rules first.
+	// Reason: method_* rules are more specific than function_* rules and take higher priority
+	// to prevent method declarations from being misclassified as ordinary functions.
 	switch {
 	case hasAnySuffix(t, "method_definition", "method_declaration", "method_signature", "method_spec"):
 		return basetypes.KindMethod
@@ -51,9 +51,9 @@ func classifyKind(language, t string) basetypes.NodeKind {
 		return basetypes.KindFunction
 	}
 
-	// 第三层：通配关键词匹配（兜底方案）
-	// 覆盖 tree-sitter 生态中非标准命名的节点类型
-	// 例如 fn_item（Rust 旧语法）、defn（Clojure）、trait_definition（单独匹配）
+	// Third layer: wildcard keyword matching (fallback).
+	// Covers node types with non-standard naming in the Tree-sitter ecosystem,
+	// e.g. fn_item (legacy Rust syntax), defn (Clojure), trait_definition (matched individually).
 	lower := strings.ToLower(t)
 	switch {
 	case containsAnyWord(lower, "function", "fn_", "def", "sub"):
@@ -78,7 +78,8 @@ func classifyKind(language, t string) basetypes.NodeKind {
 	return ""
 }
 
-// containsAnyWord 检查字符串中是否包含任意一个关键词（大小写不敏感，已由调用方统一小写）
+// containsAnyWord checks whether the string contains any of the given keywords
+// (case-insensitive; the caller has already lowercased the input).
 func containsAnyWord(lower string, keywords ...string) bool {
 	for _, kw := range keywords {
 		if strings.Contains(lower, kw) {
@@ -88,28 +89,34 @@ func containsAnyWord(lower string, keywords ...string) bool {
 	return false
 }
 
-// languageKindMap 语言专属节点类型映射表
-// 用于存放各语言 Tree-sitter 原生节点类型与项目标准图节点类型的自定义映射规则
-// 使用场景：当某门语言的语法节点命名不遵循 *_definition、*_declaration 通用后缀规范，
-// 导致通用遍历解析无法识别出任何代码定义时，就需要在此补充对应语言的映射配置
-// 配置获取方式：运行配套工具 dump_kinds_test，扫描该语言语法库，提取真实节点名称来完善映射关系
+// languageKindMap is the per-language node-type mapping table.
+// Stores custom mapping rules between each language's Tree-sitter native node types and the
+// project's standard graph node types.
+// Use case: when a language's grammar node naming does not follow the *_definition / *_declaration
+// generic suffix convention and the generic tree walker cannot recognize any code definitions,
+// per-language mapping entries must be added here.
+// Configuration: run the accompanying dump_kinds_test tool to scan the language's grammar and
+// extract the real node names to complete the mapping.
 var languageKindMap = map[string]map[string]basetypes.NodeKind{
 	"erlang": {
 		"fun_decl": basetypes.KindFunction,
-		// 以 `-module(名称)` 这类语法为例：对应原生节点类型为 module_attribute
-		// 其名称文本存放在子节点 atom 内部，通用名称提取工具 nodeName 无法识别提取
-		// 因此该场景不做处理，交由 erlang.go 内部的正则降级规则单独解析
+		// Example: `-module(Name)` syntax corresponds to the native node type module_attribute.
+		// Its name text lives inside the child atom node, which the generic name extractor nodeName
+		// cannot recognize. Therefore this case is not handled here and is instead delegated to the
+		// erlang.go internal regex fallback rules for separate parsing.
 	},
 	"haskell": {
 		"function": basetypes.KindFunction,
-		// signature 已移除：类型签名与函数定义在 Haskell AST 中各为独立节点，
-		// 映射为 KindFunction 会导致重复节点（签名行+定义行各一）并将类型名 Int 误作函数名。
-		// 函数定义行由 function 节点类型正常产出。
+		// signature removed: type signatures and function definitions are separate, independent
+		// nodes in the Haskell AST. Mapping signature to KindFunction would produce duplicate nodes
+		// (one for the signature line, one for the definition line) and misclassify type names like
+		// Int as function names. The function definition line is normally emitted via the function node type.
 		"data_type":    basetypes.KindType,
 		"newtype":      basetypes.KindType,
 		"type_synonym": basetypes.KindType,
-		// 上游 tree-sitter-haskell 语法库中，该规则节点名拼写为 type_synomym（本身存在拼写错误）
-		// 代码里同时兼容两种写法，不依赖语法库修复该拼写问题
+		// In the upstream tree-sitter-haskell grammar, this rule's node name is spelled
+		// type_synomym (the grammar itself contains a typo). The code tolerates both spellings
+		// and does not depend on the grammar fixing this issue.
 		"type_synomym": basetypes.KindType,
 		"class":        basetypes.KindInterface,
 		"instance":     basetypes.KindType,
@@ -120,19 +127,19 @@ var languageKindMap = map[string]map[string]basetypes.NodeKind{
 		"struct_def": basetypes.KindType,
 		"method_def": basetypes.KindMethod,
 		"property":   basetypes.KindField,
-		// type_declaration 在 Crystal 语法中表示带类型注解的变量/字段声明
-		// （如 `property name : String` 中的 `name : String`），而非真正的类型定义。
-		// 若不禁用，通用后缀匹配 `*_declaration` 会将其误判为 KindType，
-		// 导致字段标识符 `name` 被错误归类为 type 节点。
-		// 映射为空字符串使 classifyKind 返回 "" → walker 跳过该节点。
+		// type_declaration in Crystal syntax represents a type-annotated variable/field declaration
+		// (e.g. `name : String` inside `property name : String`), not an actual type definition.
+		// If not disabled, the generic suffix match `*_declaration` would incorrectly classify it
+		// as KindType, causing the field identifier `name` to be wrongly categorized as a type node.
+		// Mapping to an empty string makes classifyKind return "" → walker skips this node.
 		"type_declaration": "",
 	},
 	"nim": {
 		"proc_declaration": basetypes.KindFunction,
 		"func_declaration": basetypes.KindFunction,
 		"type_declaration": basetypes.KindType,
-		// object_declaration、enum_declaration 这类节点会嵌套在 type_declaration（类型声明）节点内部
-		// 仅对外层包裹节点生成解析节点，以此避免重复创建冗余节点
+		// object_declaration and enum_declaration nodes are nested inside type_declaration nodes.
+		// Only parse the outer wrapping node to avoid creating duplicate/redundant nodes.
 	},
 	"ada": {
 		"function_specification":  basetypes.KindFunction,
@@ -174,9 +181,10 @@ var languageKindMap = map[string]map[string]basetypes.NodeKind{
 		"enum_declaration":      basetypes.KindType,
 		"struct_declaration":    basetypes.KindType,
 		"import_directive":      basetypes.KindImport,
-		// function_definition 映射为 KindMethod（而非默认 KindFunction）：
-		// Solidity 中函数定义均在合约或接口内部，语义上属于方法。
-		// 映射为 KindMethod 后 isMemberKindWalker 可正确生成 EdgeMemberOf 归属边。
+		// function_definition mapped to KindMethod (instead of the default KindFunction):
+		// in Solidity, function definitions always live inside contracts or interfaces and are
+		// semantically methods. Mapping to KindMethod allows isMemberKindWalker to correctly
+		// generate EdgeMemberOf membership edges.
 		"function_definition": basetypes.KindMethod,
 	},
 	"tact": {
@@ -190,7 +198,7 @@ var languageKindMap = map[string]map[string]basetypes.NodeKind{
 		"function_or_value_defn": basetypes.KindFunction,
 		"named_module":           basetypes.KindPackage,
 		"record_type_defn":       basetypes.KindType,
-		// type_definition 节点由通用后缀规则统一处理
+		// type_definition nodes are handled uniformly by the generic suffix rules above.
 	},
 	"gdscript": {
 		"class_name_statement": basetypes.KindType,
@@ -218,14 +226,14 @@ var languageKindMap = map[string]map[string]basetypes.NodeKind{
 		"table_declaration":    basetypes.KindType,
 		"page_declaration":     basetypes.KindType,
 		"procedure":            basetypes.KindMethod,
-		// AL 语言的 procedure（过程/流程）节点，名称存放在其子节点 identifier 中
-		// 同时测试用例里还出现了 attributed_procedure 包裹节点；
-		// 以上两种结构最终都指向同一个标识符名称，统一做兼容处理
+		// AL language procedure nodes: the name resides in the child identifier node.
+		// Tests also show an attributed_procedure wrapping node; both structures ultimately
+		// resolve to the same identifier name and are handled uniformly.
 	},
 }
 
-// 检查字符串是否完全等于指定后缀，或以指定后缀结尾
-// 遍历传入的多个后缀规则，只要命中任意一个就返回 true，全部不匹配则返回 false
+// hasAnySuffix checks whether the string exactly equals or ends with any of the given suffixes.
+// Iterates over all provided suffix rules; returns true on the first match, false if none match.
 func hasAnySuffix(s string, suffixes ...string) bool {
 	for _, suf := range suffixes {
 		if s == suf || strings.HasSuffix(s, suf) {
@@ -235,19 +243,21 @@ func hasAnySuffix(s string, suffixes ...string) bool {
 	return false
 }
 
-// nodeName 提取语法节点对应的标识符名称
-// 优先读取标准 name 字段；读取失败则在**最多3层子节点**范围内查找类标识符节点
-// 无有效名称时返回空字符串（对应匿名函数、无名结构体等场景）
+// nodeName extracts the identifier name corresponding to a syntax node.
+// Prefers the standard name field; if that fails, searches for an identifier-like child node
+// within a maximum depth of 3 child levels. Returns an empty string when no valid name is found
+// (covers anonymous functions, unnamed structs, etc.).
 //
-// 仅递归向下查找3层节点，用于适配主流嵌套命名结构：
-// 例1：Erlang fun_decl → function_clause → atom
-// 例2：Nim proc_declaration → symbol_declaration → exported_symbol → identifier
-// 限制递归深度可避免极端场景误取函数参数名，保证解析准确性
+// Only recurses up to 3 levels deep to accommodate mainstream nested naming structures:
+// Example 1: Erlang fun_decl → function_clause → atom
+// Example 2: Nim proc_declaration → symbol_declaration → exported_symbol → identifier
+// Limiting recursion depth prevents edge cases from incorrectly capturing function parameter names,
+// ensuring parsing accuracy.
 //
-// 类标识符节点范围：包含通用标准节点，以及各语言专属名称节点
-// 例如：constant（Ruby/Crystal 类名）、atom（Erlang）、variable（Haskell 绑定名）
-// lower_case_identifier / upper_case_identifier（Elm 大小写标识符）等
-// trimNodeName 清理名称中的引号等干扰字符
+// Identifier-like node scope: includes generic standard nodes plus per-language name nodes,
+// e.g. constant (Ruby/Crystal class names), atom (Erlang), variable (Haskell binding names),
+// lower_case_identifier / upper_case_identifier (Elm case-sensitive identifiers), etc.
+// trimNodeName cleans up interfering characters such as quotes from the name.
 func trimNodeName(s string) string {
 	return strings.Trim(strings.TrimSpace(s), "\"'`")
 }
@@ -259,8 +269,9 @@ func nodeName(n *sitter.Node, src []byte) string {
 	return findFirstNameIn(n, src, 3)
 }
 
-// findFirstNameIn 在指定最大递归深度内，查找第一个合法标识符节点并返回其文本内容
-// 深度逐层递减，深度耗尽或节点为空则终止查找并返回空字符串
+// findFirstNameIn searches for the first valid identifier node within the given maximum
+// recursion depth and returns its text content. Depth decreases by one each level;
+// search terminates and returns an empty string when depth is exhausted or the node is nil.
 func findFirstNameIn(n *sitter.Node, src []byte, depth int) string {
 	if n == nil || depth < 0 {
 		return ""
@@ -280,8 +291,8 @@ func findFirstNameIn(n *sitter.Node, src []byte, depth int) string {
 	return ""
 }
 
-// isIdentifierKind 判断当前节点类型是否属于合法标识符/名称节点
-// 匹配通用标识符、专用名称节点以及多门语言特有的名称类型
+// isIdentifierKind determines whether the current node type is a valid identifier/name node.
+// Matches generic identifiers, dedicated name nodes, and language-specific name types.
 func isIdentifierKind(t string) bool {
 	return strings.Contains(t, "identifier") ||
 		t == "name" ||

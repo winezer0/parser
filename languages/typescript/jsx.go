@@ -8,9 +8,9 @@ import (
 	sitter "github.com/winezer0/parser/tsitter"
 )
 
-// --- JSX 渲染边逻辑 ---
+// --- JSX render edge logic ---
 
-// emitJSXRenderEdges 发射 JSX 渲染边
+// emitJSXRenderEdges emits JSX render edges
 func (h *TSHandler) emitJSXRenderEdges(parentID string, body *sitter.Node, src []byte, em *basetypes.NodeEmitter) {
 	filePath := em.FilePath
 	result := em.Result
@@ -52,7 +52,7 @@ func (h *TSHandler) emitJSXRenderEdges(parentID string, body *sitter.Node, src [
 	}
 }
 
-// jsxElementName 获取 JSX 元素名称
+// jsxElementName gets the JSX element name
 func jsxElementName(node *sitter.Node, src []byte) string {
 	if node == nil {
 		return ""
@@ -79,7 +79,7 @@ func jsxElementName(node *sitter.Node, src []byte) string {
 	return ""
 }
 
-// isJSXComponentName 判断是否为组件名称
+// isJSXComponentName determines if the name is a component name
 func isJSXComponentName(name string) bool {
 	if name == "" {
 		return false

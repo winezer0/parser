@@ -5,7 +5,7 @@ import (
 	sitter "github.com/winezer0/parser/tsitter"
 )
 
-// CaptureValueRefCandidates 记录值引用候选读取
+// CaptureValueRefCandidates records candidate value-reference reads.
 func CaptureValueRefCandidates(result *basetypes.ExtractionResult, root *sitter.Node, filePath string, src []byte, pc *basetypes.ParserContext) {
 	if root == nil || result == nil {
 		return
@@ -59,7 +59,7 @@ func CaptureValueRefCandidates(result *basetypes.ExtractionResult, root *sitter.
 	})
 }
 
-// IsDistinctiveConstName 判断常量名称是否有区分性
+// IsDistinctiveConstName reports whether a constant name is distinctive.
 func IsDistinctiveConstName(name string) bool {
 	if len(name) < 3 {
 		return false
@@ -73,14 +73,14 @@ func IsDistinctiveConstName(name string) bool {
 	return false
 }
 
-// FuncRange 行范围辅助类型，用于查找包含给定行号的函数
+// FuncRange is a line-range helper type used to find the function containing a given line number.
 type FuncRange struct {
 	ID        string
 	StartLine int
 	EndLine   int
 }
 
-// BuildFuncRanges 构建函数/方法行范围列表
+// BuildFuncRanges builds a list of function/method line ranges.
 func BuildFuncRanges(result *basetypes.ExtractionResult) []FuncRange {
 	var ranges []FuncRange
 	for _, n := range result.Nodes {
@@ -93,8 +93,8 @@ func BuildFuncRanges(result *basetypes.ExtractionResult) []FuncRange {
 	return ranges
 }
 
-// FindEnclosingFunc 查找包含给定行号的函数。
-// 如果有多个函数包含该行（嵌套函数），返回范围最小的那个（最内层函数）。
+// FindEnclosingFunc finds the function containing the given line number.
+// If multiple functions contain the line (nested functions), it returns the one with the smallest range (the innermost function).
 func FindEnclosingFunc(ranges []FuncRange, line int) string {
 	var bestID string
 	bestSize := int(^uint(0) >> 1) // MaxInt
@@ -110,7 +110,7 @@ func FindEnclosingFunc(ranges []FuncRange, line int) string {
 	return bestID
 }
 
-// WalkNodes 通用前序遍历 tree-sitter 节点
+// WalkNodes performs a generic preorder traversal of tree-sitter nodes.
 func WalkNodes(n *sitter.Node, visit func(*sitter.Node)) {
 	if n == nil {
 		return
@@ -121,17 +121,17 @@ func WalkNodes(n *sitter.Node, visit func(*sitter.Node)) {
 	}
 }
 
-// walkNodes 内部版本，供 langutils 自身使用
+// walkNodes is the internal version for langutils use.
 func walkNodes(n *sitter.Node, visit func(*sitter.Node)) {
 	WalkNodes(n, visit)
 }
 
-// buildFuncRanges 内部版本，供 langutils 自身使用
+// buildFuncRanges is the internal version for langutils use.
 func buildFuncRanges(result *basetypes.ExtractionResult) []FuncRange {
 	return BuildFuncRanges(result)
 }
 
-// findEnclosingFunc 内部版本，供 langutils 自身使用
+// findEnclosingFunc is the internal version for langutils use.
 func findEnclosingFunc(ranges []FuncRange, line int) string {
 	return FindEnclosingFunc(ranges, line)
 }
