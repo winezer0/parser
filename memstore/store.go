@@ -8,9 +8,9 @@ import (
 )
 
 // Store is the minimal storage abstraction used by the semantic enhancement layer.
-// Its method signatures align with graph_store.Store. Both graph_memory.Graph and
-// graph_sqlite.Store naturally satisfy this interface, and external users may also
-// supply custom implementations.
+// Its method signatures are the semantic-facing subset of graph_store.Store. Both
+// graph_memory.Graph and graph_sqlite.Store naturally satisfy this interface, and
+// external users may also supply custom implementations.
 type Store interface {
 	// GetNode retrieves a single node by ID; returns nil if not found.
 	GetNode(id string) *basetypes.Node
@@ -43,6 +43,9 @@ type Store interface {
 	// SetEdgeProvenance updates the provenance tier of a single edge;
 	// returns whether the value actually changed.
 	SetEdgeProvenance(e *basetypes.Edge, newOrigin string) bool
+
+	// PersistEdgeAttributes persists mutable attributes for an existing edge.
+	PersistEdgeAttributes(e *basetypes.Edge)
 
 	// AddBatch adds multiple nodes and edges in a batch.
 	AddBatch(nodes []*basetypes.Node, edges []*basetypes.Edge)

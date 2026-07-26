@@ -240,6 +240,30 @@ func TestMemoryStore_SetEdgeProvenance(t *testing.T) {
 	})
 }
 
+func TestMemoryStore_PersistEdgeAttributes(t *testing.T) {
+	edge := testEdgeAB()
+	m := NewMemoryStore([]*basetypes.Node{testNodeA(), testNodeB()}, []*basetypes.Edge{edge})
+
+	t.Run("edge attribute changes are already visible", func(t *testing.T) {
+		edge.Confidence = 1.0
+		edge.ConfidenceLabel = basetypes.ConfLabelExtracted
+		edge.Meta = map[string]any{basetypes.MetaSemanticSource: "unit-test"}
+
+		m.PersistEdgeAttributes(edge)
+
+		edges := m.GetOutEdges(testNodeIDA)
+		require.Len(t, edges, 1)
+		assert.Equal(t, 1.0, edges[0].Confidence)
+		assert.Equal(t, basetypes.ConfLabelExtracted, edges[0].ConfidenceLabel)
+		assert.Equal(t, "unit-test", edges[0].Meta[basetypes.MetaSemanticSource])
+	})
+
+	t.Run("nil edge is no-op", func(t *testing.T) {
+		m.PersistEdgeAttributes(nil)
+		assert.Len(t, m.AllEdges(), 1)
+	})
+}
+
 func TestMemoryStore_FileAndRepoIndexes(t *testing.T) {
 	m := NewMemoryStore([]*basetypes.Node{testNodeA(), testNodeB(), testNodeC()}, nil)
 

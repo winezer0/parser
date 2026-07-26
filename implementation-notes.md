@@ -721,3 +721,9 @@ Go 参数节点原先使用函数声明行号创建，并未写入参数 identif
 - Translated comment-only Chinese text to English in `parser/languages/golang`, `parser/languages/kotlin`, and `parser/languages/c_lang` for the `.go` files flagged by `rg -n "[\x{4e00}-\x{9fff}]" -g "*.go"`.
 - Left all code, identifiers, and string literals unchanged, including any non-comment Chinese that would appear inside quoted values.
 - Two Kotlin comments were already mojibake in source reads, so they were rewritten to concise English comments based on surrounding code intent rather than attempting byte reconstruction.
+# 2026-07-26 memstore edge attribute persistence
+
+- Added `PersistEdgeAttributes` to `memstore.Store` so semantic callers use one unified store contract for mutable edge attribute persistence.
+- Added the same method to `codeindex/graph_store.Store` and removed the former optional `EdgePersister` interface because all graph backends now implement the unified contract.
+- Implemented `MemoryStore.PersistEdgeAttributes` as a no-op because the minimal memory store stores edge pointers directly, so caller mutations are already visible.
+- This moves the semantic persistence contract out of codeindex-specific graph interfaces while preserving disk-backed stores that already expose `PersistEdgeAttributes`.
