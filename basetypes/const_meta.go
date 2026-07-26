@@ -356,6 +356,8 @@ const (
 	ResolverReasonCrossFileOrDynamic = "cross_file_or_dynamic"
 	// ResolverReasonAmbiguousFallback indicates the resolver selected a fallback target from multiple downgraded candidates.
 	ResolverReasonAmbiguousFallback = "ambiguous_fallback"
+	// ResolverReasonLocalMiss indicates a local-looking target could not be matched to a workspace node.
+	ResolverReasonLocalMiss = "local_miss"
 	// RelationSubtypeInterfaceImpl indicates an explicit interface implementation relation.
 	RelationSubtypeInterfaceImpl = "interface_impl"
 	// RelationSubtypeInferredMethodSet indicates an interface implementation inferred from a method set.

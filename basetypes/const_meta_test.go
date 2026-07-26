@@ -1,0 +1,25 @@
+package basetypes
+
+import "testing"
+
+// TestResolverReasonConstants 验证解析原因常量保持稳定，入参为测试上下文，返回值为空。
+func TestResolverReasonConstants(t *testing.T) {
+	t.Parallel()
+
+	tests := []struct {
+		name string
+		got  string
+		want string
+	}{
+		{name: "cross file or dynamic", got: ResolverReasonCrossFileOrDynamic, want: "cross_file_or_dynamic"},
+		{name: "ambiguous fallback", got: ResolverReasonAmbiguousFallback, want: "ambiguous_fallback"},
+		{name: "local miss", got: ResolverReasonLocalMiss, want: "local_miss"},
+	}
+	for _, test := range tests {
+		t.Run(test.name, func(t *testing.T) {
+			if test.got != test.want {
+				t.Fatalf("resolver reason = %q, want %q", test.got, test.want)
+			}
+		})
+	}
+}
