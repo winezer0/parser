@@ -727,3 +727,8 @@ Go 参数节点原先使用函数声明行号创建，并未写入参数 identif
 - Added the same method to `codeindex/graph_store.Store` and removed the former optional `EdgePersister` interface because all graph backends now implement the unified contract.
 - Implemented `MemoryStore.PersistEdgeAttributes` as a no-op because the minimal memory store stores edge pointers directly, so caller mutations are already visible.
 - This moves the semantic persistence contract out of codeindex-specific graph interfaces while preserving disk-backed stores that already expose `PersistEdgeAttributes`.
+## 2026-07-28 Centralized language metadata
+
+- Added `langmeta/detect.NormalizeLanguage`, `Extensions`, and `MatchesLanguage` as the shared API for canonical language names, aliases, and extension metadata.
+- Extension results are sorted and copied for deterministic, mutation-safe consumption.
+- Shared ambiguous extensions such as `.h` for C++ and `.m` for MATLAB remain represented centrally without changing `DetectFile` default detection semantics.
