@@ -29,10 +29,6 @@ type Edge struct {
 	// Origin is the original resolution source, such as ast_resolved,
 	// lsp_resolved, or ast_inferred.
 	Origin string `json:"origin,omitempty"`
-	// Tier groups resolution quality derived from Origin, such as ast, lsp, or
-	// heuristic. It is primarily used for UI display, filtering, and comparison,
-	// and is typically filled by a later pipeline stage.
-	Tier string `json:"tier,omitempty"`
 	// CrossRepo marks whether the edge links across repositories.
 	CrossRepo bool `json:"cross_repo,omitempty"`
 	// Context describes the reference role this usage plays relative to the
@@ -71,4 +67,12 @@ type Edge struct {
 	// It may contain semantic provenance, resource hints, and temporary markers.
 	// In production JSON it should ideally be hidden from external consumers.
 	Meta map[string]any `json:"meta,omitempty"`
+}
+
+// ResolutionTier returns the coarse resolution tier derived from Origin.
+func (e *Edge) ResolutionTier() string {
+	if e == nil {
+		return TierHeuristic
+	}
+	return OriginToTier(e.Origin)
 }

@@ -135,6 +135,7 @@ func (m *MemoryStore) AddEdge(e *basetypes.Edge) {
 
 // addEdgeLocked is the core implementation of AddEdge; the caller must hold the write lock.
 func (m *MemoryStore) addEdgeLocked(e *basetypes.Edge) {
+	e.NormalizeEdge()
 	m.outEdges[e.From] = upsertEdgeByTarget(m.outEdges[e.From], e)
 	m.inEdges[e.To] = upsertEdgeBySource(m.inEdges[e.To], e)
 }

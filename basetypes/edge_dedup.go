@@ -5,21 +5,19 @@ import (
 	"fmt"
 )
 
-// NormalizeEdge normalizes an edge before indexing or deduplication.
-// It fixes import-source fields and fills derived origin and tier values.
-func NormalizeEdge(edge *Edge) {
-	if edge == nil {
+// NormalizeEdge normalizes the edge before indexing or deduplication.
+// It fixes import-source fields and fills the derived origin value.
+func (e *Edge) NormalizeEdge() {
+	if e == nil {
 		return
 	}
-	if edge.Kind == EdgeImports {
-		edge.Source = NormalizeImportSource(edge.Source)
-		clearImportEdgeSourceMeta(edge)
+	if e.Kind == EdgeImports {
+		e.Source = NormalizeImportSource(e.Source)
+		clearImportEdgeSourceMeta(e)
 	}
-	if edge.Origin == "" {
-		edge.Origin = OriginTierByEdge(edge.Kind, edge.Confidence, "")
-	}
-	if edge.Tier == "" {
-		edge.Tier = OriginToTier(edge.Origin)
+	if e.Origin == "" {
+		semanticSource, _ := e.Meta[MetaSemanticSource].(string)
+		e.Origin = OriginTierByEdge(e.Kind, e.Confidence, semanticSource)
 	}
 }
 
@@ -30,12 +28,12 @@ func (r *ExtractionResult) NormalizeEdges() {
 		return
 	}
 	for _, edge := range r.Edges {
-		NormalizeEdge(edge)
+		edge.NormalizeEdge()
 	}
 }
 
 // DeduplicateEdges merges duplicate edges in the extraction result.
-// Duplicate detection ignores origin and tier so better parse results can upgrade existing edges.
+// Duplicate detection ignores origin so better parse results can upgrade existing edges.
 func (r *ExtractionResult) DeduplicateEdges() {
 	if r == nil || len(r.Edges) < 2 {
 		return
@@ -59,7 +57,7 @@ func (r *ExtractionResult) DeduplicateEdges() {
 }
 
 // StableEdgeSignature returns a stable signature for deduplicating logical edges.
-// Origin and tier are intentionally excluded so the same logical edge can be merged across parse sources.
+// Origin is intentionally excluded so the same logical edge can be merged across parse sources.
 func StableEdgeSignature(edge *Edge) string {
 	if edge == nil {
 		return "<nil>"
@@ -80,7 +78,6 @@ func mergeDuplicateEdge(existing, incoming *Edge) {
 	}
 	if OriginRank(incoming.Origin) > OriginRank(existing.Origin) {
 		existing.Origin = incoming.Origin
-		existing.Tier = OriginToTier(incoming.Origin)
 	}
 	if incoming.Confidence > existing.Confidence {
 		existing.Confidence = incoming.Confidence

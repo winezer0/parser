@@ -8,13 +8,13 @@ func TestDeduplicateEdges_MergesOriginOnlyDifference(t *testing.T) {
 		From: "NODE::[file]::[a.go]::[a.go]::[1]::[0]",
 		To:   "UNRS::[function]::[Run]::[]::[-1]::[-1]",
 		Kind: EdgeCalls, SourceFile: "a.go", Line: 10,
-		Origin: OriginTextMatched, Tier: OriginToTier(OriginTextMatched),
+		Origin: OriginTextMatched,
 	}
 	high := &Edge{
 		From: "NODE::[file]::[a.go]::[a.go]::[1]::[0]",
 		To:   "UNRS::[function]::[Run]::[]::[-1]::[-1]",
 		Kind: EdgeCalls, SourceFile: "a.go", Line: 10,
-		Origin: OriginASTResolved, Tier: OriginToTier(OriginASTResolved),
+		Origin:     OriginASTResolved,
 		Confidence: 0.9, ConfidenceLabel: "high",
 	}
 	result.Edges = []*Edge{low, high}
@@ -28,11 +28,32 @@ func TestDeduplicateEdges_MergesOriginOnlyDifference(t *testing.T) {
 	if got.Origin != OriginASTResolved {
 		t.Fatalf("origin = %q, want %q", got.Origin, OriginASTResolved)
 	}
-	if got.Tier != TierAST {
-		t.Fatalf("tier = %q, want %q", got.Tier, TierAST)
+	if got.ResolutionTier() != TierAST {
+		t.Fatalf("tier = %q, want %q", got.ResolutionTier(), TierAST)
 	}
 	if got.Confidence != 0.9 || got.ConfidenceLabel != "high" {
 		t.Fatalf("confidence not upgraded: score=%v label=%q", got.Confidence, got.ConfidenceLabel)
+	}
+}
+
+// TestEdgeResolutionTier verifies that resolution tier is derived from origin.
+func TestEdgeResolutionTier(t *testing.T) {
+	tests := []struct {
+		name   string
+		edge   *Edge
+		expect string
+	}{
+		{name: "lsp", edge: &Edge{Origin: OriginLSPResolved}, expect: TierLSP},
+		{name: "ast", edge: &Edge{Origin: OriginASTResolved}, expect: TierAST},
+		{name: "heuristic", edge: &Edge{Origin: OriginTextMatched}, expect: TierHeuristic},
+		{name: "nil", edge: nil, expect: TierHeuristic},
+	}
+	for _, test := range tests {
+		t.Run(test.name, func(t *testing.T) {
+			if got := test.edge.ResolutionTier(); got != test.expect {
+				t.Fatalf("ResolutionTier() = %q, want %q", got, test.expect)
+			}
+		})
 	}
 }
 

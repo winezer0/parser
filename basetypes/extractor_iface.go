@@ -52,7 +52,7 @@ func (r *ExtractionResult) AddEdge(e *Edge) {
 	if e == nil {
 		return
 	}
-	NormalizeEdge(e)
+	e.NormalizeEdge()
 	key := StableEdgeSignature(e)
 	for _, existing := range r.Edges {
 		if StableEdgeSignature(existing) == key {

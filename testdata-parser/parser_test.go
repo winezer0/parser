@@ -120,7 +120,7 @@ func walkTestdata(t *testing.T, relDir string) {
 					Kind:     string(e.Kind),
 					Source:   e.Source,
 					Origin:   e.Origin,
-					Tier:     e.Tier,
+					Tier:     e.ResolutionTier(),
 					Alias:    e.Alias,
 					ArgCount: e.ArgCount,
 					Line:     e.Line,

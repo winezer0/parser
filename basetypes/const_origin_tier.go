@@ -138,7 +138,7 @@ func MeetsMinTier(origin, minTier string) bool {
 }
 
 // OriginToTier maps a fine-grained Origin into the three coarse-grained Tier values.
-// The result is assigned to Edge.Tier for UI display, analytics, and graph filtering.
+// The result is derived on demand for display, analytics, and graph filtering.
 // Empty or unknown origins are treated as heuristic for backward compatibility.
 func OriginToTier(origin string) string {
 	switch origin {
