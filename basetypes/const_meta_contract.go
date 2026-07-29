@@ -1,0 +1,23 @@
+package basetypes
+
+// Contract and route specification metadata keys.
+const (
+	MetaContractID       = "contract_id"       // Canonical contract identifier such as http::GET::/api/users/{p1}.
+	MetaPathParams       = "path_params"       // List of path parameter names.
+	MetaPathParamNames   = "path_param_names"  // Canonicalized list of path parameter names.
+	MetaResponseEnvelope = "response_envelope" // Response envelope structure.
+	MetaQueryParams      = "query_params"      // List of query parameter names.
+	MetaStatusCodes      = "status_codes"      // List of HTTP status codes.
+	MetaShape            = "shape"             // Field-level type structure, using the Shape struct.
+	MetaJSONTag          = "json_tag"          // JSON serialization tag.
+	MetaWireName         = "wire_name"         // Serialized field name.
+	MetaIsRequired       = "is_required"       // Whether a field is required.
+	MetaIsRepeated       = "is_repeated"       // Whether a field is an array or slice.
+	MetaFieldComment     = "field_comment"     // Field-level comment.
+
+	// Semantic classification for business meaning on data-flow edges.
+	MetaSemanticCategory = "semantic_category" // Semantic category key.
+	MetaQueryKey         = "query_key"         // Query parameter key name.
+	MetaBindingVar       = "binding_var"       // Request-binding target variable name.
+	MetaHelper           = "helper"            // Helper function or method name.
+)

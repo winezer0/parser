@@ -1,0 +1,52 @@
+package basetypes
+
+// Symbol and node property metadata keys.
+// These describe what a code symbol IS: its visibility, type, structure, modifiers, and classification.
+const (
+	// Allowed constants for MetaVisibility are defined in basetypes/const_visibility.go.
+	MetaVisibility = "visibility" // Symbol visibility marker; values: public/private/protected.
+	MetaDoc        = "doc"        // Temporarily stores a documentation comment string.
+	MetaDocstring  = "docstring"  // Docstring.
+	MetaSectionText = "section_text" // Descriptive text for a code section, used for grouped display.
+
+	// Type and structure.
+	MetaFieldType      = "field_type"       // Raw declared field type string; example: []int or *User.
+	MetaReturnType     = "return_type"      // Return type string declared by a method or function.
+	MetaParams         = "params"           // List of method or function parameter names.
+	MetaSignature      = "signature"        // Function or method signature description.
+	MetaKind           = "kind"             // Node subtype such as struct, enum, class, trait, or object.
+	MetaTypeName       = "type_name"        // Type information.
+	MetaScopeParent    = "scope_parent"     // Direct parent type ID of the symbol, used to trace struct or class ownership.
+	MetaScopePkg       = "scope_pkg"        // Package name of the scope.
+	MetaReceiver       = "receiver"         // Receiver type name for a method, field, or property; in Go this is the class-like type name.
+	MetaRecvName       = "recv_name"        // Method receiver variable name rather than type; example: s.
+	MetaRecvIsPtr      = "recv_is_ptr"      // Whether a Go receiver is a pointer.
+	MetaImplTrait      = "impl_trait"       // Rust trait path in `impl Trait for Type`.
+	MetaImplFQCN       = "impl_fqcn"        // Fully qualified name of the implementation class.
+	MetaInterfaceFQCN  = "interface_fqcn"   // Fully qualified name of the interface.
+	MetaTableName      = "table_name"       // ORM table name.
+	MetaMemberCount    = "member_count"     // Member count.
+
+	// Boolean classification markers.
+	MetaIsTest         = "is_test"           // Whether the node or edge is test-related; true means test code.
+	MetaTestRole       = "test_role"         // Test role such as case, suite, or assertion; example: test_case.
+	MetaTestRunner     = "test_runner"       // Test runner marker; example: go_test/jest.
+	MetaIsTestFile     = "is_test_file"      // Whether the file is a test file, such as xxx_test.go or *.test.ts.
+	MetaIsStatic       = "is_static"         // Whether the node is a static member.
+	MetaIsClosure      = "is_closure"        // Marks a closure or anonymous function node.
+	MetaIsConstructor  = "is_constructor"    // Marks a constructor.
+	MetaIsReexport     = "is_reexport"       // Marks a re-export such as a barrel-file export.
+	MetaIsEvent        = "is_event"          // Marks an event such as a C# event or delegate.
+	MetaIsIndexer      = "is_indexer"        // Marks an indexer such as a C# indexer.
+	MetaIsOperator     = "is_operator"       // Marks operator overloading such as C++ operator methods.
+	MetaIsInterface    = "is_interface"      // Marks an interface member property.
+	MetaIsIndexSig     = "is_index_sig"      // Marks a TypeScript index signature such as [key: string]: any.
+	MetaIsConstructorParam = "is_constructor_param" // Marks a TypeScript constructor parameter property.
+	MetaAnonymous      = "anonymous"         // Marks an anonymous type or function.
+	MetaThrowsError    = "throws_error"      // Marks that a function may return or throw an error.
+	MetaEventKind      = "event_kind"        // Event kind, for example C# event.
+
+	// Framework-specific node properties.
+	MetaFabricProps  = "fabric_props"  // Fabric property mapping.
+	MetaFabricEvents = "fabric_events" // Fabric event list.
+)

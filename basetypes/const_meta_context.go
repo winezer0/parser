@@ -1,0 +1,43 @@
+package basetypes
+
+// Parser context, workspace, import, and environment metadata keys.
+// These describe the parsing environment, module/workspace identity, and import bindings.
+const (
+	// Module and workspace context.
+	MetaModuleKind     = "module_kind"     // Module classification.
+	MetaModuleName     = "module_name"     // Module name from parser context.
+	MetaModuleRoot     = "module_root"     // Module root directory from parser context.
+	MetaModuleLanguage = "module_language" // Module language from parser context.
+	MetaWorkspaceRoot  = "workspace_root"  // Workspace root directory from parser context.
+	MetaWorkspaceID    = "workspace_id"    // Workspace ID from parser context.
+	MetaProjectID      = "project_id"      // Project ID from parser context.
+	MetaRepoPrefix     = "repo_prefix"     // Repository prefix from parser context.
+	MetaEcosystem      = "ecosystem"       // Package ecosystem identifier.
+	MetaLanguage       = "language"        // Language identifier.
+	MetaNativeLang     = "native_language" // Native language, for example React Native method context.
+
+	// Import bindings.
+	MetaAlias          = "alias"           // Import alias; example: np.
+	MetaImportedName   = "imported_name"   // Original symbol name corresponding to an import alias.
+	MetaImportBindings = "import_bindings" // Structured mapping from import alias to original symbol name.
+	MetaPath           = "path"            // Import path or module path; example: numpy.
+	MetaImportPath     = "import_path"     // Import path.
+
+	// Symbol identity and external references.
+	MetaSymbolID    = "symbol_id"    // Semantic symbol ID.
+	MetaSCIPSymbol  = "scip_symbol"  // SCIP symbol.
+	MetaService     = "service"      // Service name.
+	MetaOperationID = "operationId"  // OpenAPI operationId.
+	MetaDI          = "di"           // DI framework identifier.
+	MetaAuthorEmail = "author_email" // Author email.
+
+	// Expo / React Native context.
+	MetaExpoModule = "expo_module" // Expo module name.
+	MetaExpoMethod = "expo_method" // Expo method name.
+)
+
+// Framework value constants used in context metadata.
+const (
+	// FrameworkSymfony indicates Symfony as the framework source.
+	FrameworkSymfony = "symfony"
+)
