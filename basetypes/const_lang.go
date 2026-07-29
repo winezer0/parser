@@ -20,4 +20,8 @@ const (
 	LanguageScala      = "scala"
 	LanguageFSharp     = "fsharp"
 	LanguageDart       = "dart"
+	LanguageElixir     = "elixir"
+
+	// Synthetic language identifiers for non-code nodes.
+	LanguageContract = "contract" // Contract nodes ( KindContract / KindContractBridge ).
 )
