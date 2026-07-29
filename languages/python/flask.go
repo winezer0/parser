@@ -55,9 +55,9 @@ func (h *PyHandler) emitPyFlaskRoutes(events []flaskRouteEvent, em *basetypes.No
 		}
 		seen[canonical] = struct{}{}
 		meta := map[string]any{
-			basetypes.MetaEventKind:  "route",
+			basetypes.MetaEventKind:  basetypes.EventKindRoute,
 			basetypes.MetaPath:       canonical,
-			basetypes.MetaFramework:  "flask",
+			basetypes.MetaFramework:  basetypes.FrameworkFlask,
 			basetypes.MetaContractID: contractID,
 		}
 		if len(paramNames) > 0 {

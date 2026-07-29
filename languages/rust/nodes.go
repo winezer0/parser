@@ -38,7 +38,7 @@ func (h *RustHandler) emitStruct(m prequery.QueryResult, em *basetypes.NodeEmitt
 	if !em.TryAdd(em.DupeKey(name)) {
 		return
 	}
-	meta := map[string]any{basetypes.MetaKind: "struct"}
+	meta := map[string]any{basetypes.MetaKind: basetypes.SubKindStruct}
 	if paramsCap := m.Captures["struct.type_params"]; paramsCap != nil && paramsCap.Node != nil {
 		var genericNames []string
 		for i := 0; i < int(paramsCap.Node.NamedChildCount()); i++ {
@@ -73,7 +73,7 @@ func (h *RustHandler) emitEnum(m prequery.QueryResult, em *basetypes.NodeEmitter
 	if !em.TryAdd(em.DupeKey(name)) {
 		return
 	}
-	nodeAuto70 := em.Node(basetypes.NodeSpec{Kind: basetypes.KindType, Name: name, StartLine: def.StartLine + 1, StartCol: def.StartCol, EndLine: def.EndLine + 1, EndCol: def.EndCol, TypeName: "", Meta: map[string]any{basetypes.MetaKind: "enum"}, ArgCount: nil})
+	nodeAuto70 := em.Node(basetypes.NodeSpec{Kind: basetypes.KindType, Name: name, StartLine: def.StartLine + 1, StartCol: def.StartCol, EndLine: def.EndLine + 1, EndCol: def.EndCol, TypeName: "", Meta: map[string]any{basetypes.MetaKind: basetypes.SubKindEnum}, ArgCount: nil})
 	em.Result.AddNode(nodeAuto70)
 	em.Result.AddEdge(em.Edge(basetypes.EdgeSpec{From: em.FileID, To: basetypes.ToNode{ID: nodeAuto70.ID, IsResolved: true}, Kind: basetypes.EdgeDefines, Line: def.StartLine + 1}))
 }

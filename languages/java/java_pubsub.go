@@ -58,7 +58,7 @@ func (h *JavaHandler) ProcessPubSub(src []byte, em *basetypes.NodeEmitter, ctx *
 			Name:     e.topic,
 			FilePath: em.FilePath, Language: basetypes.LanguageJava,
 			Meta: map[string]any{
-				basetypes.MetaEventKind:  "pubsub",
+				basetypes.MetaEventKind:  basetypes.EventKindPubSub,
 				basetypes.MetaTopic:      e.topic,
 				basetypes.MetaTransport:  transport,
 				basetypes.MetaContractID: contractID,

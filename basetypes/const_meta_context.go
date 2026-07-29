@@ -35,9 +35,3 @@ const (
 	MetaExpoModule = "expo_module" // Expo module name.
 	MetaExpoMethod = "expo_method" // Expo method name.
 )
-
-// Framework value constants used in context metadata.
-const (
-	// FrameworkSymfony indicates Symfony as the framework source.
-	FrameworkSymfony = "symfony"
-)

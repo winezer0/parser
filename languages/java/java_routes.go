@@ -129,10 +129,10 @@ func (h *JavaHandler) emitSpringAnnotationRoute(n *sitter.Node, src []byte, em *
 		contractID := basetypes.BuildContractID("http", method, canonical)
 
 		meta := map[string]any{
-			basetypes.MetaEventKind:  "route",
+			basetypes.MetaEventKind:  basetypes.EventKindRoute,
 			basetypes.MetaPath:       canonical,
 			basetypes.MetaHTTPMethod: method,
-			basetypes.MetaFramework:  "spring",
+			basetypes.MetaFramework:  basetypes.FrameworkSpring,
 			basetypes.MetaContractID: contractID,
 		}
 		if len(paramNames) > 0 {

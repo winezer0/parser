@@ -45,7 +45,7 @@ func TestMyBatisExtract_Basic(t *testing.T) {
 
 	var stmtCount int
 	for _, n := range result.Nodes {
-		if n.Kind == "method" && n.Meta != nil && n.Meta[basetypes.MetaMybatisStatement] != nil {
+		if n.Kind == basetypes.KindMethod && n.Meta != nil && n.Meta[basetypes.MetaMybatisStatement] != nil {
 			stmtCount++
 			switch n.Name {
 			case "findUser":
@@ -97,12 +97,12 @@ func TestMyBatisExtract_IncludeFragment(t *testing.T) {
 
 	var fragFound, refFound bool
 	for _, n := range result.Nodes {
-		if n.Kind == "function" && n.Name == "userColumns" {
+		if n.Kind == basetypes.KindFunction && n.Name == "userColumns" {
 			fragFound = true
 		}
 	}
 	for _, e := range result.Edges {
-		if e.Kind == "references" && e.Via == basetypes.ViaMybatisInclude {
+		if e.Kind == basetypes.EdgeReferences && e.Via == basetypes.ViaMybatisInclude {
 			refFound = true
 		}
 	}

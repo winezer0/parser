@@ -45,10 +45,10 @@ func (h *TSHandler) emitHapiRoutes(src []byte, em *basetypes.NodeEmitter) {
 			}
 			seen[routeKey] = struct{}{}
 			meta := map[string]any{
-				basetypes.MetaEventKind:  "route",
+				basetypes.MetaEventKind:  basetypes.EventKindRoute,
 				basetypes.MetaPath:       canonical,
 				basetypes.MetaHTTPMethod: method,
-				basetypes.MetaFramework:  "hapi",
+				basetypes.MetaFramework:  basetypes.FrameworkHapi,
 				basetypes.MetaContractID: contractID,
 			}
 			if len(paramNames) > 0 {

@@ -43,10 +43,10 @@ func emitTRPCProviders(text string, src []byte, em *basetypes.NodeEmitter) {
 			FilePath: em.FilePath, Language: basetypes.LanguageTypeScript,
 			StartLine: line, EndLine: line,
 			Meta: map[string]any{
-				basetypes.MetaEventKind:  "route",
+				basetypes.MetaEventKind:  basetypes.EventKindRoute,
 				basetypes.MetaPath:       router + "." + proc,
 				basetypes.MetaHTTPMethod: "RPC",
-				basetypes.MetaFramework:  "trpc",
+				basetypes.MetaFramework:  basetypes.FrameworkTRPC,
 				basetypes.MetaContractID: contractID,
 			},
 		}
@@ -71,10 +71,10 @@ func emitTRPCConsumers(text string, src []byte, em *basetypes.NodeEmitter) {
 			FilePath: em.FilePath, Language: basetypes.LanguageTypeScript,
 			StartLine: line, EndLine: line,
 			Meta: map[string]any{
-				basetypes.MetaEventKind:  "route",
+				basetypes.MetaEventKind:  basetypes.EventKindRoute,
 				basetypes.MetaPath:       router + "." + proc,
 				basetypes.MetaHTTPMethod: "RPC",
-				basetypes.MetaFramework:  "trpc",
+				basetypes.MetaFramework:  basetypes.FrameworkTRPC,
 				basetypes.MetaContractID: contractID,
 			},
 		}

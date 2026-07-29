@@ -165,7 +165,7 @@ func emitCSharpRouteEvent(path, method, contractID, callerID string, line int, f
 		StartLine: line,
 		EndLine:   line,
 		Meta: map[string]any{
-			basetypes.MetaEventKind:  "route",
+			basetypes.MetaEventKind:  basetypes.EventKindRoute,
 			basetypes.MetaPath:       path,
 			basetypes.MetaHTTPMethod: method,
 			basetypes.MetaFramework:  framework,

@@ -31,7 +31,7 @@ func (h *TSHandler) emitArrow(m prequery.QueryResult, em *basetypes.NodeEmitter,
 	if !em.TryAdd(em.DupeKey(name)) {
 		return ""
 	}
-	nodeAuto31 := em.Node(basetypes.NodeSpec{Kind: basetypes.KindFunction, Name: name, StartLine: def.StartLine + 1, StartCol: def.StartCol, EndLine: def.EndLine + 1, EndCol: def.EndCol, TypeName: "", Meta: map[string]any{basetypes.MetaFunctionShape: "arrow"}, ArgCount: langutils.CountFieldNamedChildren(def.Node, "parameters")})
+	nodeAuto31 := em.Node(basetypes.NodeSpec{Kind: basetypes.KindFunction, Name: name, StartLine: def.StartLine + 1, StartCol: def.StartCol, EndLine: def.EndLine + 1, EndCol: def.EndCol, TypeName: "", Meta: map[string]any{basetypes.MetaFunctionShape: basetypes.FunctionShapeArrow}, ArgCount: langutils.CountFieldNamedChildren(def.Node, "parameters")})
 	em.Result.AddNode(nodeAuto31)
 	em.Result.AddEdge(em.Edge(basetypes.EdgeSpec{From: em.FileID, To: basetypes.ToNode{ID: nodeAuto31.ID, IsResolved: true}, Kind: basetypes.EdgeDefines, Line: def.StartLine + 1}))
 	id := nodeAuto31.ID
@@ -45,7 +45,7 @@ func (h *TSHandler) emitArrowField(m prequery.QueryResult, em *basetypes.NodeEmi
 	name := m.Captures["objfn.name"].Text
 	def := m.Captures["objfn.def"]
 	container := findEnclosingTSContainer(def.Node, src)
-	nodeAuto42 := em.Node(basetypes.NodeSpec{Kind: basetypes.KindFunction, Name: name, StartLine: def.StartLine + 1, StartCol: def.StartCol, EndLine: def.EndLine + 1, EndCol: def.EndCol, TypeName: container, Meta: map[string]any{basetypes.MetaReceiver: container, basetypes.MetaFunctionShape: "arrow_field"}, ArgCount: langutils.CountFieldNamedChildren(def.Node, "parameters")})
+	nodeAuto42 := em.Node(basetypes.NodeSpec{Kind: basetypes.KindFunction, Name: name, StartLine: def.StartLine + 1, StartCol: def.StartCol, EndLine: def.EndLine + 1, EndCol: def.EndCol, TypeName: container, Meta: map[string]any{basetypes.MetaReceiver: container, basetypes.MetaFunctionShape: basetypes.FunctionShapeArrowField}, ArgCount: langutils.CountFieldNamedChildren(def.Node, "parameters")})
 	em.Result.AddNode(nodeAuto42)
 	em.Result.AddEdge(em.Edge(basetypes.EdgeSpec{From: em.FileID, To: basetypes.ToNode{ID: nodeAuto42.ID, IsResolved: true}, Kind: basetypes.EdgeDefines, Line: def.StartLine + 1}))
 	id := nodeAuto42.ID

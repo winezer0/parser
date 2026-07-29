@@ -67,7 +67,7 @@ func (h *PyHandler) ProcessPubSub(src []byte, em *basetypes.NodeEmitter, ctx *ba
 			FilePath: em.FilePath,
 			Language: basetypes.LanguagePython,
 			Meta: map[string]any{
-				basetypes.MetaEventKind:  "pubsub",
+				basetypes.MetaEventKind:  basetypes.EventKindPubSub,
 				basetypes.MetaTopic:      e.topic,
 				basetypes.MetaTransport:  transport,
 				basetypes.MetaContractID: contractID,

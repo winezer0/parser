@@ -48,7 +48,7 @@ func EmitAnnotationEdge(
 			EndLine:   line,
 			Language:  lang,
 			Meta: map[string]any{
-				basetypes.MetaKind:      "annotation",
+				basetypes.MetaKind:      basetypes.SubKindAnnotation,
 				basetypes.MetaSynthetic: true,
 			},
 		}

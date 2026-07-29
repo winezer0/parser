@@ -37,7 +37,7 @@ func (h *KtHandler) emitDeferredCalls(em *basetypes.NodeEmitter, tenv typeEnv, a
 			continue
 		}
 		if recvType := kotlinReceiverRootType(call.receiver, aliases); recvType != "" && kotlinLooksLikeTypeName(recvType) {
-			edge.Meta = map[string]any{basetypes.MetaReceiverType: recvType, basetypes.MetaDispatch: "static"}
+			edge.Meta = map[string]any{basetypes.MetaReceiverType: recvType, basetypes.MetaDispatch: basetypes.MetaDispatchStatic}
 		}
 		result.AddEdge(edge)
 	}
@@ -66,7 +66,7 @@ func (h *KtHandler) emitDeferredReads(em *basetypes.NodeEmitter, tenv typeEnv, a
 		}
 		toNode := basetypes.ToNode{TypeName: recvType, Method: read.name, Language: basetypes.LanguageKotlin, NodeKind: basetypes.KindMethod, IsResolved: false}
 		edge := basetypes.MakeEdge(callerID, toNode, basetypes.EdgeReads, filePath, read.line)
-		edge.Meta = map[string]any{basetypes.MetaReceiverType: recvType, basetypes.MetaDispatch: "static"}
+		edge.Meta = map[string]any{basetypes.MetaReceiverType: recvType, basetypes.MetaDispatch: basetypes.MetaDispatchStatic}
 		result.AddEdge(edge)
 	}
 }

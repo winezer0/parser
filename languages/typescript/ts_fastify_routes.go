@@ -45,10 +45,10 @@ func (h *TSHandler) emitFastifyRoutes(src []byte, em *basetypes.NodeEmitter) {
 			}
 			seen[routeKey] = struct{}{}
 			meta := map[string]any{
-				basetypes.MetaEventKind:  "route",
+				basetypes.MetaEventKind:  basetypes.EventKindRoute,
 				basetypes.MetaPath:       canonical,
 				basetypes.MetaHTTPMethod: method,
-				basetypes.MetaFramework:  "fastify",
+				basetypes.MetaFramework:  basetypes.FrameworkFastify,
 				basetypes.MetaContractID: contractID,
 			}
 			if len(paramNames) > 0 {

@@ -98,7 +98,7 @@ func (h *JavaHandler) emitInterfaceMethod(m prequery.QueryResult, em *basetypes.
 	meta := map[string]any{
 		basetypes.MetaReceiver:    ifaceName,
 		basetypes.MetaScopeIface:  ifaceName,
-		basetypes.MetaVisibility:  "public",
+		basetypes.MetaVisibility:  basetypes.VisibilityPublic,
 		basetypes.MetaIsAbstract:  true,
 		basetypes.MetaIsInterface: true,
 	}

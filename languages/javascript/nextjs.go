@@ -69,10 +69,10 @@ func (h *JSHandler) emitJSNextJSRoutes(events []expressRouteEvent, em *basetypes
 		}
 		seen[routeID] = struct{}{}
 		meta := map[string]any{
-			basetypes.MetaEventKind:  "route",
+			basetypes.MetaEventKind:  basetypes.EventKindRoute,
 			basetypes.MetaPath:       canonical,
 			basetypes.MetaHTTPMethod: e.method,
-			basetypes.MetaFramework:  "nextjs",
+			basetypes.MetaFramework:  basetypes.FrameworkNextJS,
 			basetypes.MetaContractID: contractID,
 		}
 		if len(paramNames) > 0 {

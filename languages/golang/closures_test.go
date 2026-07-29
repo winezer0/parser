@@ -223,7 +223,7 @@ func Runner() {
 	for _, e := range result.Edges {
 		if e.Kind == basetypes.EdgeSpawns && e.To == closureID {
 			hasSpawn = true
-			if mode, ok := e.Meta[basetypes.MetaMode].(string); !ok || mode != "goroutine" {
+			if mode, ok := e.Meta[basetypes.MetaMode].(string); !ok || mode != basetypes.MetaModeGoroutine {
 				t.Fatalf("expected spawn mode 'goroutine', got %v", mode)
 			}
 		}

@@ -58,10 +58,10 @@ func (h *PyHandler) emitPyFastAPIRoutes(events []fastapiRouteEvent, em *basetype
 		}
 		seen[e.method+":"+canonical] = struct{}{}
 		meta := map[string]any{
-			basetypes.MetaEventKind:  "route",
+			basetypes.MetaEventKind:  basetypes.EventKindRoute,
 			basetypes.MetaPath:       canonical,
 			basetypes.MetaHTTPMethod: strings.ToUpper(e.method),
-			basetypes.MetaFramework:  "fastapi",
+			basetypes.MetaFramework:  basetypes.FrameworkFastAPI,
 			basetypes.MetaContractID: contractID,
 		}
 		if len(paramNames) > 0 {

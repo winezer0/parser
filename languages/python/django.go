@@ -61,9 +61,9 @@ func (h *PyHandler) emitPyDjangoRoutes(events []djangoRouteEvent, em *basetypes.
 		}
 		seen[canonical] = struct{}{}
 		meta := map[string]any{
-			basetypes.MetaEventKind:  "route",
+			basetypes.MetaEventKind:  basetypes.EventKindRoute,
 			basetypes.MetaPath:       canonical,
-			basetypes.MetaFramework:  "django",
+			basetypes.MetaFramework:  basetypes.FrameworkDjango,
 			basetypes.MetaContractID: contractID,
 		}
 		if len(paramNames) > 0 {

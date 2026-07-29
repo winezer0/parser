@@ -48,7 +48,7 @@ func (h *CppHandler) emitStruct(m prequery.QueryResult, em *basetypes.NodeEmitte
 	node := &basetypes.Node{
 		ID: id, Kind: basetypes.KindType, Name: name,
 		FilePath: em.FilePath, StartLine: def.StartLine + 1, EndLine: def.EndLine + 1,
-		Language: basetypes.LanguageCpp, Meta: map[string]any{basetypes.MetaKind: "struct"},
+		Language: basetypes.LanguageCpp, Meta: map[string]any{basetypes.MetaKind: basetypes.SubKindStruct},
 		StartCol: def.StartCol, EndCol: def.EndCol,
 	}
 	em.Result.AddNode(em.PrepareNode(node))
@@ -77,7 +77,7 @@ func (h *CppHandler) emitEnum(m prequery.QueryResult, em *basetypes.NodeEmitter)
 	node := &basetypes.Node{
 		ID: id, Kind: basetypes.KindType, Name: name,
 		FilePath: em.FilePath, StartLine: def.StartLine + 1, EndLine: def.EndLine + 1,
-		Language: basetypes.LanguageCpp, Meta: map[string]any{basetypes.MetaKind: "enum"},
+		Language: basetypes.LanguageCpp, Meta: map[string]any{basetypes.MetaKind: basetypes.SubKindEnum},
 		StartCol: def.StartCol, EndCol: def.EndCol,
 	}
 	em.Result.AddNode(em.PrepareNode(node))

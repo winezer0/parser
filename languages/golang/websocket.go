@@ -63,7 +63,7 @@ func (h *GoHandler) emitGoWebSocketEvents(events []goGinEvent, callerLookup func
 			Name:     e.path,
 			FilePath: em.FilePath, Language: basetypes.LanguageGo,
 			Meta: map[string]any{
-				basetypes.MetaEventKind:  "websocket",
+				basetypes.MetaEventKind:  basetypes.EventKindWebSocket,
 				basetypes.MetaPath:       e.path,
 				basetypes.MetaContractID: contractID,
 			},
@@ -76,7 +76,7 @@ func (h *GoHandler) emitGoWebSocketEvents(events []goGinEvent, callerLookup func
 		edge := &basetypes.Edge{
 			From: callerID, To: node.ID, Kind: basetypes.EdgeEmits,
 			SourceFile: em.FilePath, Line: e.line, Origin: basetypes.OriginASTInferred,
-			Meta: map[string]any{basetypes.MetaMethod: e.method, basetypes.MetaFramework: "websocket"},
+			Meta: map[string]any{basetypes.MetaMethod: e.method, basetypes.MetaFramework: basetypes.FrameworkWebSocket},
 		}
 		em.Result.AddEdge(em.PrepareEdge(edge))
 	}
@@ -120,7 +120,7 @@ func (h *GoHandler) emitGoWebSocketEdges(src []byte, em *basetypes.NodeEmitter) 
 			node := &basetypes.Node{
 				ID: nodeID, Kind: basetypes.KindEvent, Name: topic,
 				FilePath: em.FilePath, Language: basetypes.LanguageGo, Ecosys: "pubsub",
-				Meta: map[string]any{basetypes.MetaEventKind: "pubsub", basetypes.MetaTransport: transportWebSocket, basetypes.MetaName: topic},
+				Meta: map[string]any{basetypes.MetaEventKind: basetypes.EventKindPubSub, basetypes.MetaTransport: transportWebSocket, basetypes.MetaName: topic},
 			}
 			em.Result.AddNode(em.PrepareNode(node))
 		}

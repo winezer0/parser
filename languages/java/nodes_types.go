@@ -105,7 +105,7 @@ func (h *JavaHandler) emitEnum(m prequery.QueryResult, em *basetypes.NodeEmitter
 		return
 	}
 	meta := map[string]any{
-		basetypes.MetaKind:       "enum",
+		basetypes.MetaKind:       basetypes.SubKindEnum,
 		basetypes.MetaVisibility: extractJavaVisibility(def.Node, src),
 	}
 	if doc := extractJavaDoc(def.Node, src); doc != "" {

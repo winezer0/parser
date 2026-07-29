@@ -30,7 +30,7 @@ func (h *PyHandler) ProcessWebSocket(src []byte, em *basetypes.NodeEmitter, ctx 
 			Language: basetypes.LanguagePython,
 			QualName: "route::ws",
 			Meta: map[string]any{
-				basetypes.MetaEventKind:  "websocket",
+				basetypes.MetaEventKind:  basetypes.EventKindWebSocket,
 				basetypes.MetaPath:       path,
 				basetypes.MetaContractID: contractID,
 			},

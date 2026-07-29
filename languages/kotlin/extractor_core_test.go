@@ -258,7 +258,7 @@ fun load(): Factory {
 		t.Fatal(err)
 	}
 	for _, edge := range result.Edges {
-		if edge.Kind == basetypes.EdgeCalls && edge.Meta != nil && edge.Meta[basetypes.MetaReceiverType] == "Factory" && edge.Meta[basetypes.MetaDispatch] == "static" {
+		if edge.Kind == basetypes.EdgeCalls && edge.Meta != nil && edge.Meta[basetypes.MetaReceiverType] == "Factory" && edge.Meta[basetypes.MetaDispatch] == basetypes.MetaDispatchStatic {
 			return
 		}
 	}
@@ -282,7 +282,7 @@ fun version(): String {
 		t.Fatal(err)
 	}
 	for _, edge := range result.Edges {
-		if edge.Kind == basetypes.EdgeReads && edge.Meta != nil && edge.Meta[basetypes.MetaReceiverType] == "Factory" && edge.Meta[basetypes.MetaDispatch] == "static" {
+		if edge.Kind == basetypes.EdgeReads && edge.Meta != nil && edge.Meta[basetypes.MetaReceiverType] == "Factory" && edge.Meta[basetypes.MetaDispatch] == basetypes.MetaDispatchStatic {
 			return
 		}
 	}
@@ -370,10 +370,10 @@ fun load(): Factory {
 	var foundStaticCall bool
 	var foundStaticRead bool
 	for _, edge := range result.Edges {
-		if edge.Kind == basetypes.EdgeCalls && edge.Meta != nil && edge.Meta[basetypes.MetaReceiverType] == "Factory" && edge.Meta[basetypes.MetaDispatch] == "static" {
+		if edge.Kind == basetypes.EdgeCalls && edge.Meta != nil && edge.Meta[basetypes.MetaReceiverType] == "Factory" && edge.Meta[basetypes.MetaDispatch] == basetypes.MetaDispatchStatic {
 			foundStaticCall = true
 		}
-		if edge.Kind == basetypes.EdgeReads && edge.Meta != nil && edge.Meta[basetypes.MetaReceiverType] == "Factory" && edge.Meta[basetypes.MetaDispatch] == "static" {
+		if edge.Kind == basetypes.EdgeReads && edge.Meta != nil && edge.Meta[basetypes.MetaReceiverType] == "Factory" && edge.Meta[basetypes.MetaDispatch] == basetypes.MetaDispatchStatic {
 			foundStaticRead = true
 		}
 	}

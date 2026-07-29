@@ -145,7 +145,7 @@ func emitKotlinRouteEvent(rawPath, method, callerID string, line int, framework 
 	canonical, paramNames := basetypes.NormalizeRoutePath(rawPath)
 	contractID := basetypes.BuildContractID("http", method, canonical)
 	meta := map[string]any{
-		basetypes.MetaEventKind:  "route",
+		basetypes.MetaEventKind:  basetypes.EventKindRoute,
 		basetypes.MetaPath:       canonical,
 		basetypes.MetaHTTPMethod: method,
 		basetypes.MetaFramework:  framework,

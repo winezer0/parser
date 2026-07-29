@@ -204,7 +204,7 @@ func (h *PhpHandler) emitPhpRouteEvent(method, rawPath, callerID string, line in
 	contractID := basetypes.BuildContractID("http", strings.ToUpper(method), canonical)
 
 	meta := map[string]any{
-		basetypes.MetaEventKind:  "route",
+		basetypes.MetaEventKind:  basetypes.EventKindRoute,
 		basetypes.MetaPath:       canonical,
 		basetypes.MetaHTTPMethod: strings.ToUpper(method),
 		basetypes.MetaFramework:  framework,

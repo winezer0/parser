@@ -292,10 +292,10 @@ func (h *TSHandler) emitDIContractEvent(token, role, classID string, line int, e
 		FilePath: em.FilePath, Language: basetypes.LanguageTypeScript,
 		StartLine: line, EndLine: line,
 		Meta: map[string]any{
-			basetypes.MetaEventKind:  "di",
+			basetypes.MetaEventKind:  basetypes.EventKindDI,
 			basetypes.MetaDIToken:    token,
 			basetypes.MetaRole:       role,
-			basetypes.MetaFramework:  "nestjs",
+			basetypes.MetaFramework:  basetypes.FrameworkNestJS,
 			basetypes.MetaContractID: contractID,
 		},
 	}))

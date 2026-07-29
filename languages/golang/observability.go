@@ -67,7 +67,7 @@ func (h *GoHandler) emitGoObservabilityEvents(events []goObservabilityEvent, cal
 			node := &basetypes.Node{
 				ID: eventID, Kind: basetypes.KindEvent, Name: e.name,
 				FilePath: em.FilePath, Language: basetypes.LanguageGo,
-				Meta: map[string]any{basetypes.MetaEventKind: "log", basetypes.MetaName: e.name},
+				Meta: map[string]any{basetypes.MetaEventKind: basetypes.EventKindLog, basetypes.MetaName: e.name},
 			}
 			em.Result.AddNode(em.PrepareNode(node))
 		}

@@ -54,8 +54,8 @@ func (h *PyHandler) emitPyCeleryTasks(events []celeryTaskEvent, em *basetypes.No
 			StartLine: e.line,
 			EndLine:   e.line,
 			Meta: map[string]any{
-				basetypes.MetaEventKind: "task",
-				basetypes.MetaFramework: "celery",
+				basetypes.MetaEventKind: basetypes.EventKindTask,
+				basetypes.MetaFramework: basetypes.FrameworkCelery,
 			},
 		}
 		em.PrepareNode(taskNode)

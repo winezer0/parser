@@ -87,10 +87,10 @@ func (h *GoHandler) emitGoGinRoutes(events []goGinEvent, callerLookup func(line 
 		if _, ok := seen[routeID]; !ok {
 			seen[routeID] = struct{}{}
 			meta := map[string]any{
-				basetypes.MetaEventKind:  "route",
+				basetypes.MetaEventKind:  basetypes.EventKindRoute,
 				basetypes.MetaPath:       canonical,
 				basetypes.MetaHTTPMethod: e.method,
-				basetypes.MetaFramework:  "gin",
+				basetypes.MetaFramework:  basetypes.FrameworkGin,
 				basetypes.MetaContractID: contractID,
 			}
 			if len(paramNames) > 0 {
@@ -108,7 +108,7 @@ func (h *GoHandler) emitGoGinRoutes(events []goGinEvent, callerLookup func(line 
 			SourceFile: em.FilePath, Line: e.line, Origin: basetypes.OriginASTInferred,
 			Meta: map[string]any{
 				basetypes.MetaMethod:     e.method,
-				basetypes.MetaFramework:  "gin",
+				basetypes.MetaFramework:  basetypes.FrameworkGin,
 				basetypes.MetaContractID: contractID,
 			},
 		}

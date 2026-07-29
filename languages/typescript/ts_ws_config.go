@@ -29,7 +29,7 @@ func (h *TSHandler) ProcessWebSocket(src []byte, em *basetypes.NodeEmitter, ctx 
 			QualName: "route::ws",
 			Language: basetypes.LanguageTypeScript,
 			Meta: map[string]any{
-				basetypes.MetaEventKind:  "websocket",
+				basetypes.MetaEventKind:  basetypes.EventKindWebSocket,
 				basetypes.MetaPath:       path,
 				basetypes.MetaContractID: basetypes.BuildContractID("ws", "", path),
 			},

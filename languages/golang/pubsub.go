@@ -99,7 +99,7 @@ func (h *GoHandler) emitGoPubsubEvents(events []pubsubEvent, callerLookup func(l
 			continue
 		}
 		meta := map[string]any{
-			basetypes.MetaEventKind: "pubsub",
+			basetypes.MetaEventKind: basetypes.EventKindPubSub,
 			basetypes.MetaTopic:     e.topic,
 			basetypes.MetaRole:      e.role,
 			basetypes.MetaMethod:    e.method,

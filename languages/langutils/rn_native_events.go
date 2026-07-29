@@ -57,7 +57,7 @@ func mineRNNativeEmits(src []byte, re *regexp.Regexp, callerLookup func(line int
 			FilePath: filePath,
 			Language: language,
 			Meta: map[string]any{
-				basetypes.MetaEventKind: "pubsub",
+				basetypes.MetaEventKind: basetypes.EventKindPubSub,
 				basetypes.MetaTransport: RNNativeEventTransport,
 				basetypes.MetaName:      name,
 			},

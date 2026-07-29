@@ -123,10 +123,10 @@ func (h *PhpHandler) buildSymfonyRouteNode(route phpSymfonyRoute, filePath strin
 	canonical, paramNames := basetypes.NormalizeRoutePath(route.path)
 	contractID := basetypes.BuildContractID("http", route.methods, canonical)
 	meta := map[string]any{
-		basetypes.MetaEventKind:  "route",
+		basetypes.MetaEventKind:  basetypes.EventKindRoute,
 		basetypes.MetaPath:       canonical,
 		basetypes.MetaHTTPMethod: route.methods,
-		basetypes.MetaFramework:  "symfony",
+		basetypes.MetaFramework:  basetypes.FrameworkSymfony,
 		basetypes.MetaContractID: contractID,
 	}
 	if len(paramNames) > 0 {

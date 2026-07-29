@@ -42,10 +42,10 @@ func (h *TSHandler) emitExpressRoutes(src []byte, em *basetypes.NodeEmitter) {
 		}
 		seen[routeID] = struct{}{}
 		meta := map[string]any{
-			basetypes.MetaEventKind:  "route",
+			basetypes.MetaEventKind:  basetypes.EventKindRoute,
 			basetypes.MetaPath:       canonical,
 			basetypes.MetaHTTPMethod: method,
-			basetypes.MetaFramework:  "express",
+			basetypes.MetaFramework:  basetypes.FrameworkExpress,
 			basetypes.MetaContractID: contractID,
 		}
 		if len(paramNames) > 0 {
@@ -92,10 +92,10 @@ func (h *TSHandler) emitNestJSRoutes(root *sitter.Node, src []byte, em *basetype
 		}
 		seen[routeID] = struct{}{}
 		meta := map[string]any{
-			basetypes.MetaEventKind:  "route",
+			basetypes.MetaEventKind:  basetypes.EventKindRoute,
 			basetypes.MetaPath:       canonical,
 			basetypes.MetaHTTPMethod: e.method,
-			basetypes.MetaFramework:  "nestjs",
+			basetypes.MetaFramework:  basetypes.FrameworkNestJS,
 			basetypes.MetaContractID: contractID,
 		}
 		if len(paramNames) > 0 {

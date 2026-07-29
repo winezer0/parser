@@ -17,7 +17,7 @@ func (h *KtHandler) emitClass(m prequery.QueryResult, em *basetypes.NodeEmitter,
 		kind = basetypes.KindInterface
 	}
 	if kotlinNodeHasChildType(def.Node, "enum_class_body") {
-		meta[basetypes.MetaKind] = "enum"
+		meta[basetypes.MetaKind] = basetypes.SubKindEnum
 	}
 	if !em.TryAdd(em.DupeKey(name)) {
 		return
@@ -41,10 +41,10 @@ func (h *KtHandler) emitObject(m prequery.QueryResult, em *basetypes.NodeEmitter
 	if name == "" {
 		return
 	}
-	meta := map[string]any{basetypes.MetaKind: "object"}
+	meta := map[string]any{basetypes.MetaKind: basetypes.SubKindObject}
 	owner := findEnclosingKotlinTypeOwner(def.Node)
 	if kotlinIsCompanionObject(def.Node, src) {
-		meta[basetypes.MetaKind] = "companion_object"
+		meta[basetypes.MetaKind] = basetypes.SubKindCompanionObject
 		if owner != nil {
 			meta[basetypes.MetaReceiver] = kotlinContainerName(owner, src)
 		}
