@@ -15,6 +15,7 @@ package crashpool
 
 import (
 	"encoding/gob"
+	"time"
 
 	"github.com/winezer0/parser/basetypes"
 	"github.com/winezer0/parser/pipeline"
@@ -60,9 +61,13 @@ type extractResponse struct {
 
 // Result is the single-task execution result exposed to callers by the main process.
 type Result struct {
-	Nodes       []*basetypes.Node
-	Edges       []*basetypes.Edge
-	Timing      basetypes.ExtractionTiming
+	Nodes  []*basetypes.Node
+	Edges  []*basetypes.Edge
+	Timing basetypes.ExtractionTiming
+	// PoolWait is the time spent waiting for an idle parser worker.
+	PoolWait time.Duration
+	// IPC is request/response transport overhead excluding parser execution time.
+	IPC         time.Duration
 	ParseErrors int
 	HasParseErr bool
 	// Crashed: the worker subprocess crashed, hung, or was killed by timeout

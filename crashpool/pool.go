@@ -174,9 +174,11 @@ func (p *Pool) Submit(relPath, language string, content []byte, pc *basetypes.Pa
 		return Result{Err: "crashpool: pool is closed"}
 	}
 
+	waitStarted := time.Now()
 	w, ok := <-p.free
+	poolWait := time.Since(waitStarted)
 	if !ok {
-		return Result{Err: "crashpool: pool is closed"}
+		return Result{Err: "crashpool: pool is closed", PoolWait: poolWait}
 	}
 
 	req := extractRequest{
@@ -189,6 +191,7 @@ func (p *Pool) Submit(relPath, language string, content []byte, pc *basetypes.Pa
 	}
 	var resp extractResponse
 	done := make(chan error, 1)
+	roundTripStarted := time.Now()
 	go func() { done <- w.roundTrip(&req, &resp) }()
 
 	timeout := p.reqTimeout()
@@ -198,16 +201,24 @@ func (p *Pool) Submit(relPath, language string, content []byte, pc *basetypes.Pa
 	select {
 	case err := <-done:
 		if err != nil {
-			return p.replace(w, "parser worker crashed: "+err.Error())
+			result := p.replace(w, "parser worker crashed: "+err.Error())
+			result.PoolWait = poolWait
+			return result
 		}
 		p.free <- w
+		ipc := time.Since(roundTripStarted) - resp.Timing.Total
+		if ipc < 0 {
+			ipc = 0
+		}
 		if resp.Panicked {
-			return Result{Panicked: true, Err: resp.Err}
+			return Result{Panicked: true, Err: resp.Err, PoolWait: poolWait, IPC: ipc}
 		}
 		return Result{
 			Nodes:       resp.Nodes,
 			Edges:       resp.Edges,
 			Timing:      resp.Timing,
+			PoolWait:    poolWait,
+			IPC:         ipc,
 			ParseErrors: resp.ParseErrors,
 			HasParseErr: resp.HasParseErr,
 			Err:         resp.Err,
@@ -216,7 +227,9 @@ func (p *Pool) Submit(relPath, language string, content []byte, pc *basetypes.Pa
 		// Worker has timed out and is considered hung; forcibly terminate it.
 		// After killing the process, the goroutine doing the read/write exchange exits
 		// due to decode failure, unblocking and writing the result to the done channel.
-		return p.replace(w, fmt.Sprintf("parser worker timed out after %s on %s", timeout, relPath))
+		result := p.replace(w, fmt.Sprintf("parser worker timed out after %s on %s", timeout, relPath))
+		result.PoolWait = poolWait
+		return result
 	}
 }
 
