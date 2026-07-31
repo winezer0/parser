@@ -53,6 +53,21 @@ type ModuleContext struct {
 	Dependencies  map[string]string
 	WorkspacePkgs map[string]bool
 	PathAliases   map[string]string
+	ImportNames   ImportNames
+}
+
+// ImportNames stores declared import names for one language context.
+type ImportNames struct {
+	ByPath map[string]string
+}
+
+// ImportName returns the configured declared name for an import path.
+func (c *ParserContext) ImportName(importPath string) (string, bool) {
+	if c == nil || c.Module == nil {
+		return "", false
+	}
+	name, ok := c.Module.ImportNames.ByPath[importPath]
+	return name, ok && name != ""
 }
 
 // NormalizeImportPath normalizes an import path using module alias hints.

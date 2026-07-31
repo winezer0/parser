@@ -46,7 +46,14 @@ func (h *GoHandler) emitImport(m prequery.QueryResult, em *basetypes.NodeEmitter
 		if i := strings.LastIndex(importPath, "/"); i >= 0 {
 			displayName = importPath[i+1:]
 		}
+		if configuredName, ok := em.Context.ImportName(importPath); ok {
+			displayName = configuredName
+		}
 		mapAlias = displayName
+	}
+	importedName := displayName
+	if configuredName, ok := em.Context.ImportName(importPath); ok {
+		importedName = configuredName
 	}
 
 	importMeta := basetypes.ApplyImportSourceMeta(map[string]any{
@@ -78,12 +85,34 @@ func (h *GoHandler) emitImport(m prequery.QueryResult, em *basetypes.NodeEmitter
 	importEdge := basetypes.MakeEdge(em.FileID, importToNode, basetypes.EdgeImports, em.FilePath, line)
 	importEdge.Source = importSource
 	importEdge.Alias = rawAlias
+	importEdge.Meta = map[string]any{
+		basetypes.MetaImportPath:        importPath,
+		basetypes.MetaImportedName:      importedName,
+		basetypes.MetaBindingKind:       basetypes.ImportBindingKindGoDefault,
+		basetypes.MetaBindingSource:     goImportBindingSource(em.Context, importPath),
+		basetypes.MetaBindingConfidence: goImportBindingConfidence(em.Context, importPath),
+		basetypes.MetaImportStartCol:    pathCap.StartCol,
+	}
 	em.Result.AddEdge(em.PrepareEdge(importEdge))
 
 	if rawAlias == "_" || rawAlias == "." {
 		return
 	}
 	imports[mapAlias] = importPath
+}
+
+func goImportBindingSource(ctx *basetypes.ParserContext, importPath string) string {
+	if _, ok := ctx.ImportName(importPath); ok {
+		return basetypes.ImportBindingSourceUserConfig
+	}
+	return basetypes.ImportBindingSourceParserHeuristic
+}
+
+func goImportBindingConfidence(ctx *basetypes.ParserContext, importPath string) string {
+	if _, ok := ctx.ImportName(importPath); ok {
+		return basetypes.ImportBindingConfidenceExact
+	}
+	return basetypes.ImportBindingConfidenceHeuristic
 }
 
 func goImportSource(importPath string) string {

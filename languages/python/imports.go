@@ -49,6 +49,20 @@ func (h *PyHandler) emitImport(
 	importEdge := basetypes.MakeEdge(em.FileID, importToNode, basetypes.EdgeImports, em.FilePath, line)
 	importEdge.Source = importSource
 	importEdge.Alias = alias
+	localName := displayName
+	if alias != "" {
+		localName = alias
+	} else if i := strings.IndexByte(name, '.'); i >= 0 {
+		localName = name[:i]
+	}
+	importEdge.Meta = map[string]any{
+		basetypes.MetaImportPath:        name,
+		basetypes.MetaImportedName:      localName,
+		basetypes.MetaBindingKind:       basetypes.ImportBindingKindParser,
+		basetypes.MetaBindingSource:     basetypes.ImportBindingSourceParserHeuristic,
+		basetypes.MetaBindingConfidence: basetypes.ImportBindingConfidenceExact,
+		basetypes.MetaImportStartCol:    int(stmt.StartPoint().Column),
+	}
 	em.Result.AddEdge(em.PrepareEdge(importEdge))
 	firstSegment := displayName
 	if alias != "" {
