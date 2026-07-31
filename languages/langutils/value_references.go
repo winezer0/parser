@@ -1,6 +1,9 @@
 package langutils
 
-import "github.com/winezer0/parser/basetypes"
+import (
+	"github.com/winezer0/parser/basetypes"
+	"github.com/winezer0/parser/tsemitter"
+)
 
 type valueBinding struct {
 	id        string
@@ -10,7 +13,7 @@ type valueBinding struct {
 
 // ResolveFileValueReferenceEndpoints resolves definite value-reference endpoints within the current file to real binding nodes.
 // Parameter: em is the emitter for the current file; it returns nothing and updates read/write/data-flow edge endpoints in place.
-func ResolveFileValueReferenceEndpoints(em *basetypes.NodeEmitter) {
+func ResolveFileValueReferenceEndpoints(em *tsemitter.NodeEmitter) {
 	if em == nil || em.Result == nil {
 		return
 	}
@@ -34,7 +37,7 @@ func resolveValueReferenceEdge(edge *basetypes.Edge, bindings []valueBinding) {
 	}
 }
 
-func collectValueBindings(em *basetypes.NodeEmitter) []valueBinding {
+func collectValueBindings(em *tsemitter.NodeEmitter) []valueBinding {
 	var bindings []valueBinding
 	for _, node := range em.Result.Nodes {
 		if !isValueBindingNode(node, em.FilePath) {

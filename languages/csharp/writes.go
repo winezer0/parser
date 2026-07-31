@@ -4,10 +4,11 @@ import (
 	"strings"
 
 	"github.com/winezer0/parser/basetypes"
+	"github.com/winezer0/parser/tsemitter"
 	sitter "github.com/winezer0/parser/tsitter"
 )
 
-func (h *CSharpHandler) emitCSharpWrites(filePath string, src []byte, result *basetypes.ExtractionResult, tenv typeEnv, aliases csharpAliasMap, em *basetypes.NodeEmitter) {
+func (h *CSharpHandler) emitCSharpWrites(filePath string, src []byte, result *basetypes.ExtractionResult, tenv typeEnv, aliases csharpAliasMap, em *tsemitter.NodeEmitter) {
 	root := em.Root
 	if root == nil {
 		return

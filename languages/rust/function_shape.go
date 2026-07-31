@@ -5,6 +5,7 @@ import (
 
 	"github.com/winezer0/parser/basetypes"
 	"github.com/winezer0/parser/languages/langutils"
+	"github.com/winezer0/parser/tsemitter"
 	sitter "github.com/winezer0/parser/tsitter"
 )
 
@@ -13,7 +14,7 @@ import (
 //   - EdgeReturns (return type)
 //
 // Runs independently from stampRustFunctionShape (metadata filling), non-interfering.
-func (h *RustHandler) emitRustFunctionShapeSubGraph(ownerID string, declNode *sitter.Node, src []byte, em *basetypes.NodeEmitter, declLine int) {
+func (h *RustHandler) emitRustFunctionShapeSubGraph(ownerID string, declNode *sitter.Node, src []byte, em *tsemitter.NodeEmitter, declLine int) {
 	filePath := em.FilePath
 	result := em.Result
 	pc := em.Context

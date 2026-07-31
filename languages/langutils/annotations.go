@@ -4,6 +4,7 @@ import (
 	"strings"
 
 	"github.com/winezer0/parser/basetypes"
+	"github.com/winezer0/parser/tsemitter"
 )
 
 // annotationArgsMaxLen limits the length of annotation parameter metadata to avoid large response expansion.
@@ -27,7 +28,7 @@ func AnnotationNodeIDWithContext(lang, name string, pc *basetypes.ParserContext)
 func EmitAnnotationEdge(
 	fromID, lang, name, args string,
 	line int,
-	em *basetypes.NodeEmitter,
+	em *tsemitter.NodeEmitter,
 	seen map[string]bool,
 ) {
 	if name == "" || fromID == "" || em == nil || em.Result == nil {

@@ -6,6 +6,7 @@ import (
 
 	"github.com/winezer0/parser/basetypes"
 	"github.com/winezer0/parser/languages/langutils"
+	"github.com/winezer0/parser/tsemitter"
 	sitter "github.com/winezer0/parser/tsitter"
 )
 
@@ -47,7 +48,7 @@ func detectGoWebSocket(callExpr *sitter.Node, receiver, method string, src []byt
 }
 
 // emitGoWebSocketEvents emits WebSocket event nodes
-func (h *GoHandler) emitGoWebSocketEvents(events []goGinEvent, callerLookup func(line int) string, em *basetypes.NodeEmitter) {
+func (h *GoHandler) emitGoWebSocketEvents(events []goGinEvent, callerLookup func(line int) string, em *tsemitter.NodeEmitter) {
 	if len(events) == 0 {
 		return
 	}
@@ -84,7 +85,7 @@ func (h *GoHandler) emitGoWebSocketEvents(events []goGinEvent, callerLookup func
 
 // ProcessWebSocket WebSocket event detection + upgrade edge scanning
 // Implement the WebSocketProcessor interface
-func (h *GoHandler) ProcessWebSocket(src []byte, em *basetypes.NodeEmitter, ctx *basetypes.HandlerCtx) {
+func (h *GoHandler) ProcessWebSocket(src []byte, em *tsemitter.NodeEmitter, ctx *basetypes.HandlerCtx) {
 	state, _ := basetypes.GetTyped[goQueryState](ctx, goStateKey)
 	funcRanges := langutils.BuildFuncRanges(em.Result)
 	h.emitGoWebSocketEvents(state.wsEvents,
@@ -93,7 +94,7 @@ func (h *GoHandler) ProcessWebSocket(src []byte, em *basetypes.NodeEmitter, ctx 
 }
 
 // emitGoWebSocketEdges scan source code mark WebSocket upgrade processor
-func (h *GoHandler) emitGoWebSocketEdges(src []byte, em *basetypes.NodeEmitter) {
+func (h *GoHandler) emitGoWebSocketEdges(src []byte, em *tsemitter.NodeEmitter) {
 	s := string(src)
 	if !strings.Contains(s, "websocket") && !strings.Contains(s, "gobwas/ws") {
 		return

@@ -3,12 +3,13 @@
 import (
 	"github.com/winezer0/parser/basetypes"
 	"github.com/winezer0/parser/languages/langutils"
+	"github.com/winezer0/parser/tsemitter"
 )
 
 // ProcessCalls emits deferred call edges
 // Implements CallProcessor interface, scheduled by Pipeline after ExtractNodes completes
 // Handles: regular call edges, Temporal invoker calls, Temporal signal/query calls
-func (h *JavaHandler) ProcessCalls(src []byte, em *basetypes.NodeEmitter, ctx *basetypes.HandlerCtx) {
+func (h *JavaHandler) ProcessCalls(src []byte, em *tsemitter.NodeEmitter, ctx *basetypes.HandlerCtx) {
 	hc, ok := basetypes.GetTyped[javaHandlerContext](ctx, javaCtxKey)
 	if !ok {
 		return

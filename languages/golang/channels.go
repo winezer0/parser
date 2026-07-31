@@ -2,12 +2,13 @@ package golang
 
 import (
 	"github.com/winezer0/parser/basetypes"
+	"github.com/winezer0/parser/tsemitter"
 	sitter "github.com/winezer0/parser/tsitter"
 )
 
 // emitGoChannelEdges emits channel operation edges
 // Supports send_statement (ch <- v) and unary_expression (<-ch) entry points
-func (h *GoHandler) emitGoChannelEdges(ownerID string, stmt *sitter.Node, src []byte, filePath string, em *basetypes.NodeEmitter) {
+func (h *GoHandler) emitGoChannelEdges(ownerID string, stmt *sitter.Node, src []byte, filePath string, em *tsemitter.NodeEmitter) {
 	if stmt == nil {
 		return
 	}
@@ -20,7 +21,7 @@ func (h *GoHandler) emitGoChannelEdges(ownerID string, stmt *sitter.Node, src []
 }
 
 // emitGoChannelSend emits a channel send edge (ch <- value)
-func (h *GoHandler) emitGoChannelSend(ownerID string, n *sitter.Node, src []byte, filePath string, em *basetypes.NodeEmitter) {
+func (h *GoHandler) emitGoChannelSend(ownerID string, n *sitter.Node, src []byte, filePath string, em *tsemitter.NodeEmitter) {
 	chanNode := n.ChildByFieldName("channel")
 	if chanNode == nil {
 		return
@@ -41,7 +42,7 @@ func (h *GoHandler) emitGoChannelSend(ownerID string, n *sitter.Node, src []byte
 }
 
 // emitGoChannelRecv emits a channel receive edge (<-ch)
-func (h *GoHandler) emitGoChannelRecv(ownerID string, n *sitter.Node, src []byte, filePath string, em *basetypes.NodeEmitter) {
+func (h *GoHandler) emitGoChannelRecv(ownerID string, n *sitter.Node, src []byte, filePath string, em *tsemitter.NodeEmitter) {
 	op := n.ChildByFieldName("operator")
 	if op == nil || op.Content(src) != "<-" {
 		return

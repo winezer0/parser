@@ -5,6 +5,7 @@ import (
 
 	"github.com/winezer0/parser/basetypes"
 	"github.com/winezer0/parser/prequery"
+	"github.com/winezer0/parser/tsemitter"
 	sitter "github.com/winezer0/parser/tsitter"
 )
 
@@ -48,7 +49,7 @@ import (
 // The design of emitting all definitions first, then matching calls, requires only a single
 // traversal to collect function line ranges — no need to re-parse the syntax tree, improving efficiency.
 func (e *Extractor) extractByTags(
-	root *sitter.Node, src []byte, em *basetypes.NodeEmitter,
+	root *sitter.Node, src []byte, em *tsemitter.NodeEmitter,
 ) {
 	type pendingCall struct {
 		name string
@@ -114,7 +115,7 @@ func (e *Extractor) extractByTags(
 		if callerID == em.FileID && isNearDefinition(c.name, c.line, em.Result) {
 			continue
 		}
-		em.Result.AddEdge(em.Edge(basetypes.EdgeSpec{From: callerID, To: basetypes.ToNode{NodeKind: basetypes.KindFunction, Name: c.name, IsResolved: false}, Kind: basetypes.EdgeCalls, Line: c.line}))
+		em.Result.AddEdge(em.Edge(tsemitter.EdgeSpec{From: callerID, To: basetypes.ToNode{NodeKind: basetypes.KindFunction, Name: c.name, IsResolved: false}, Kind: basetypes.EdgeCalls, Line: c.line}))
 	}
 }
 
@@ -122,7 +123,7 @@ func (e *Extractor) extractByTags(
 // tags path based on line ranges. Iterates over all emitted definition nodes; for method/field
 // members, finds the nearest container (type/interface/package) and creates a membership edge.
 // Same principle as findEnclosingFunc: determines nesting relationships via line-range matching.
-func buildMemberOfFromRanges(em *basetypes.NodeEmitter) {
+func buildMemberOfFromRanges(em *tsemitter.NodeEmitter) {
 	if em == nil || em.Result == nil {
 		return
 	}
@@ -174,7 +175,7 @@ func buildMemberOfFromRanges(em *basetypes.NodeEmitter) {
 		if best == nil {
 			continue
 		}
-		em.Result.AddEdge(em.Edge(basetypes.EdgeSpec{From: n.ID, To: basetypes.ToNode{ID: *best, IsResolved: true}, Kind: basetypes.EdgeMemberOf, Line: n.StartLine}))
+		em.Result.AddEdge(em.Edge(tsemitter.EdgeSpec{From: n.ID, To: basetypes.ToNode{ID: *best, IsResolved: true}, Kind: basetypes.EdgeMemberOf, Line: n.StartLine}))
 	}
 }
 
@@ -238,7 +239,7 @@ func mapDefinitionKind(capName string) basetypes.NodeKind {
 // Capabilities: filters empty names, deduplicates nodes, and emits a symbol node plus
 // a file→symbol defines edge.
 func emitDefinition(
-	em *basetypes.NodeEmitter,
+	em *tsemitter.NodeEmitter,
 	kind basetypes.NodeKind,
 	nameCap *prequery.CapturedNode,
 	bodyCap *prequery.CapturedNode,
@@ -272,7 +273,7 @@ func emitDefinition(
 		return
 	}
 
-	nodeAuto261 := em.Node(basetypes.NodeSpec{Kind: kind, Name: name, StartLine: startLine, StartCol: 0, EndLine: endLine, EndCol: 0, TypeName: "", Meta: nil, ArgCount: nil})
+	nodeAuto261 := em.Node(tsemitter.NodeSpec{Kind: kind, Name: name, StartLine: startLine, StartCol: 0, EndLine: endLine, EndCol: 0, TypeName: "", Meta: nil, ArgCount: nil})
 	em.Result.AddNode(nodeAuto261)
-	em.Result.AddEdge(em.Edge(basetypes.EdgeSpec{From: em.FileID, To: basetypes.ToNode{ID: nodeAuto261.ID, IsResolved: true}, Kind: basetypes.EdgeDefines, Line: startLine}))
+	em.Result.AddEdge(em.Edge(tsemitter.EdgeSpec{From: em.FileID, To: basetypes.ToNode{ID: nodeAuto261.ID, IsResolved: true}, Kind: basetypes.EdgeDefines, Line: startLine}))
 }

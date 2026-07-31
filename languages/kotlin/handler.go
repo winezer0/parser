@@ -7,6 +7,7 @@ import (
 	"github.com/winezer0/parser/basetypes"
 	"github.com/winezer0/parser/languages/langutils"
 	"github.com/winezer0/parser/prequery"
+	"github.com/winezer0/parser/tsemitter"
 	"github.com/winezer0/parser/tsitter"
 	"github.com/winezer0/parser/tsitter/kotlin"
 )
@@ -45,7 +46,7 @@ func (h *KtHandler) Extensions() []string { return []string{".kt", ".kts"} }
 func (h *KtHandler) Grammar() *tsitter.Language { return kotlin.GetLanguage() }
 
 // ExtractNodes extracts graph nodes and edges from Kotlin source files
-func (h *KtHandler) ExtractNodes(src []byte, em *basetypes.NodeEmitter, ctx *basetypes.HandlerCtx) {
+func (h *KtHandler) ExtractNodes(src []byte, em *tsemitter.NodeEmitter, ctx *basetypes.HandlerCtx) {
 	em.PkgName = langutils.DerivePackageName(em.FilePath, em.Language, em.Root, src)
 
 	annotationSeen := make(map[string]bool)
@@ -147,7 +148,7 @@ func (h *KtHandler) ExtractNodes(src []byte, em *basetypes.NodeEmitter, ctx *bas
 }
 
 // ProcessValueFlow 生成读写和值流边。
-func (h *KtHandler) ProcessValueFlow(src []byte, em *basetypes.NodeEmitter, ctx *basetypes.HandlerCtx) {
+func (h *KtHandler) ProcessValueFlow(src []byte, em *tsemitter.NodeEmitter, ctx *basetypes.HandlerCtx) {
 	hc, ok := basetypes.GetTyped[ktHandlerContext](ctx, ktCtxKey)
 	if !ok {
 		return
@@ -162,12 +163,12 @@ func (h *KtHandler) ProcessValueFlow(src []byte, em *basetypes.NodeEmitter, ctx 
 }
 
 // ProcessClosures emit Kotlin Lambda closure nodes and capture edges
-func (h *KtHandler) ProcessClosures(src []byte, em *basetypes.NodeEmitter, ctx *basetypes.HandlerCtx) {
+func (h *KtHandler) ProcessClosures(src []byte, em *tsemitter.NodeEmitter, ctx *basetypes.HandlerCtx) {
 	h.emitKotlinLambdaCaptures(em, src)
 }
 
 // ProcessFramework emits Kotlin framework semantic edges (Spring/Ktor)
-func (h *KtHandler) ProcessFramework(src []byte, em *basetypes.NodeEmitter, ctx *basetypes.HandlerCtx) {
+func (h *KtHandler) ProcessFramework(src []byte, em *tsemitter.NodeEmitter, ctx *basetypes.HandlerCtx) {
 	h.emitSpringEdges(src, em)
 	h.emitKtorEdges(src, em)
 }

@@ -3,11 +3,12 @@ package golang
 import (
 	"github.com/winezer0/parser/basetypes"
 	"github.com/winezer0/parser/prequery"
+	"github.com/winezer0/parser/tsemitter"
 	sitter "github.com/winezer0/parser/tsitter"
 )
 
 // emitTypeDecl handles the generic type X <body> form
-func (h *GoHandler) emitTypeDecl(m prequery.QueryResult, em *basetypes.NodeEmitter, src []byte, seen map[string]bool) {
+func (h *GoHandler) emitTypeDecl(m prequery.QueryResult, em *tsemitter.NodeEmitter, src []byte, seen map[string]bool) {
 	name := m.Captures["typedef.name"].Text
 	if seen[name] {
 		return
@@ -88,7 +89,7 @@ func (h *GoHandler) emitTypeDecl(m prequery.QueryResult, em *basetypes.NodeEmitt
 
 // emitTypeAlias ​​handles type aliases type X = Y
 // emitTypeAlias ​​handles type aliases type X = Y
-func (h *GoHandler) emitTypeAlias(m prequery.QueryResult, em *basetypes.NodeEmitter, src []byte, seen map[string]bool) {
+func (h *GoHandler) emitTypeAlias(m prequery.QueryResult, em *tsemitter.NodeEmitter, src []byte, seen map[string]bool) {
 	name := m.Captures["alias.name"].Text
 	if seen[name] {
 		return

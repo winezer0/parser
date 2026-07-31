@@ -2,6 +2,7 @@ package golang
 
 import (
 	"github.com/winezer0/parser/basetypes"
+	"github.com/winezer0/parser/tsemitter"
 	sitter "github.com/winezer0/parser/tsitter"
 )
 
@@ -12,7 +13,7 @@ import (
 //   - meta.bound: raw constraint text (e.g. "~int | ~float64")
 //
 // Union constraints (e.g. [T ~int | ~float64]) emit one typed_as edge per type.
-func (h *GoHandler) emitGoGenericParamNodes(ownerID string, declNode *sitter.Node, src []byte, em *basetypes.NodeEmitter, line int) {
+func (h *GoHandler) emitGoGenericParamNodes(ownerID string, declNode *sitter.Node, src []byte, em *tsemitter.NodeEmitter, line int) {
 	if declNode == nil {
 		return
 	}

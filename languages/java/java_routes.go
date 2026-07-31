@@ -5,6 +5,7 @@ import (
 	"strings"
 
 	"github.com/winezer0/parser/basetypes"
+	"github.com/winezer0/parser/tsemitter"
 	sitter "github.com/winezer0/parser/tsitter"
 )
 
@@ -46,11 +47,11 @@ func springAnnotationPath(text string) (string, bool) {
 
 // ProcessRoutes emits Java framework route event nodes (Spring Boot + JAX-RS)
 // Implements RouteProcessor interface
-func (h *JavaHandler) ProcessRoutes(src []byte, em *basetypes.NodeEmitter, ctx *basetypes.HandlerCtx) {
+func (h *JavaHandler) ProcessRoutes(src []byte, em *tsemitter.NodeEmitter, ctx *basetypes.HandlerCtx) {
 	h.emitSpringRoutes(em.Root, src, em)
 }
 
-func (h *JavaHandler) emitSpringRoutes(root *sitter.Node, src []byte, em *basetypes.NodeEmitter) {
+func (h *JavaHandler) emitSpringRoutes(root *sitter.Node, src []byte, em *tsemitter.NodeEmitter) {
 	classPrefixes := detectSpringClassPrefixes(root, src)
 	seen := make(map[string]struct{})
 	walkJavaNodes(root, func(n *sitter.Node) bool {
@@ -102,7 +103,7 @@ func detectSpringClassPrefixes(root *sitter.Node, src []byte) map[int]string {
 	return prefixes
 }
 
-func (h *JavaHandler) emitSpringAnnotationRoute(n *sitter.Node, src []byte, em *basetypes.NodeEmitter, classPrefixes map[int]string, seen map[string]struct{}) {
+func (h *JavaHandler) emitSpringAnnotationRoute(n *sitter.Node, src []byte, em *tsemitter.NodeEmitter, classPrefixes map[int]string, seen map[string]struct{}) {
 	text := n.Content(src)
 	// Detect Spring MVC annotations
 	for anno, method := range springRouteMethods {
@@ -155,7 +156,7 @@ func (h *JavaHandler) emitSpringAnnotationRoute(n *sitter.Node, src []byte, em *
 	}
 }
 
-func (h *JavaHandler) emitSpringRouteHandlerEdge(routeNode *sitter.Node, src []byte, em *basetypes.NodeEmitter, routeID string) {
+func (h *JavaHandler) emitSpringRouteHandlerEdge(routeNode *sitter.Node, src []byte, em *tsemitter.NodeEmitter, routeID string) {
 	methodNode := findSpringRouteMethod(routeNode)
 	if methodNode == nil || routeID == "" {
 		return
@@ -166,7 +167,7 @@ func (h *JavaHandler) emitSpringRouteHandlerEdge(routeNode *sitter.Node, src []b
 	}
 	line := int(routeNode.StartPoint().Row) + 1
 	toNode := basetypes.ToNode{ID: routeID, IsResolved: true}
-	em.Result.AddEdge(em.Edge(basetypes.EdgeSpec{From: methodID, To: toNode, Kind: basetypes.EdgeHandlesRoute, Line: line}))
+	em.Result.AddEdge(em.Edge(tsemitter.EdgeSpec{From: methodID, To: toNode, Kind: basetypes.EdgeHandlesRoute, Line: line}))
 }
 
 func findSpringRouteMethod(routeNode *sitter.Node) *sitter.Node {
@@ -184,7 +185,7 @@ func findSpringRouteMethod(routeNode *sitter.Node) *sitter.Node {
 	return nil
 }
 
-func findEmittedJavaMethodID(methodNode *sitter.Node, src []byte, em *basetypes.NodeEmitter) string {
+func findEmittedJavaMethodID(methodNode *sitter.Node, src []byte, em *tsemitter.NodeEmitter) string {
 	name := javaIdentifierName(methodNode, src)
 	if name == "" {
 		return ""

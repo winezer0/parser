@@ -4,6 +4,7 @@ import (
 	"testing"
 
 	"github.com/winezer0/parser/basetypes"
+	"github.com/winezer0/parser/tsemitter"
 )
 
 func TestMaterializeParserOwnedEndpointsCreatesBuiltinTypeNode(t *testing.T) {
@@ -23,7 +24,7 @@ func TestMaterializeParserOwnedEndpointsCreatesBuiltinTypeNode(t *testing.T) {
 		SourceFile: "main.cpp", Line: 5,
 	})
 
-	em := basetypes.NewNodeEmitter(nil, "main.cpp", "main.cpp", basetypes.LanguageCpp, result)
+	em := tsemitter.NewNodeEmitter(nil, "main.cpp", "main.cpp", basetypes.LanguageCpp, result)
 	MaterializeParserOwnedEndpoints(&em)
 
 	wantID := basetypes.ToNode{
@@ -51,7 +52,7 @@ func TestMaterializeParserOwnedEndpointsAppliesParserContext(t *testing.T) {
 		Kind: basetypes.EdgeCalls, SourceFile: "main.go", Line: 4,
 	})
 
-	em := basetypes.NewNodeEmitter(nil, "main.go", "main.go", basetypes.LanguageGo, result)
+	em := tsemitter.NewNodeEmitter(nil, "main.go", "main.go", basetypes.LanguageGo, result)
 	em.Context = &basetypes.ParserContext{
 		Workspace: &basetypes.WorkspaceContext{RepoPrefix: "repo-a", WorkspaceID: "ws-1", ProjectID: "proj-1"},
 		Module:    &basetypes.ModuleContext{Root: "/workspace/app", Language: basetypes.LanguageGo, ModuleName: "app"},
@@ -71,7 +72,7 @@ func TestMaterializeParserOwnedEndpointsAppliesParserContext(t *testing.T) {
 func TestMaterializeParserOwnedEndpointsCreatesGoBuiltinFunctionNode(t *testing.T) {
 	const filePath = "sample.go"
 	result := &basetypes.ExtractionResult{}
-	em := &basetypes.NodeEmitter{FilePath: filePath, Language: basetypes.LanguageGo, Result: result}
+	em := &tsemitter.NodeEmitter{FilePath: filePath, Language: basetypes.LanguageGo, Result: result}
 	toID := basetypes.ToNode{
 		NodeKind: basetypes.KindLocal, Name: "size", FilePath: filePath,
 		StartLine: 2, StartCol: 1, Language: basetypes.LanguageGo, IsResolved: true,
@@ -110,7 +111,7 @@ func TestMaterializeParserOwnedEndpointsMaterializesBuiltinCall(t *testing.T) {
 		SourceFile: "main.go", Line: 4,
 	})
 
-	em := basetypes.NewNodeEmitter(nil, "main.go", "main.go", basetypes.LanguageGo, result)
+	em := tsemitter.NewNodeEmitter(nil, "main.go", "main.go", basetypes.LanguageGo, result)
 	MaterializeParserOwnedEndpoints(&em)
 
 	target := basetypes.ParseToNode(result.Edges[0].To)
@@ -134,7 +135,7 @@ func TestMaterializeParserOwnedEndpointsCreatesCrossLanguageBuiltinFunctionNode(
 		To:   localID, Kind: basetypes.EdgeReturnsTo, SourceFile: "App.kt", Line: 8,
 	})
 
-	em := basetypes.NewNodeEmitter(nil, "App.kt", "App.kt", basetypes.LanguageKotlin, result)
+	em := tsemitter.NewNodeEmitter(nil, "App.kt", "App.kt", basetypes.LanguageKotlin, result)
 	MaterializeParserOwnedEndpoints(&em)
 
 	target := basetypes.ParseToNode(result.Edges[0].From)
@@ -159,7 +160,7 @@ func TestMaterializeParserOwnedEndpointsCreatesPythonAnyTypeNode(t *testing.T) {
 		Kind: basetypes.EdgeTypedAs, SourceFile: "sample.py", Line: 2,
 	})
 
-	em := basetypes.NewNodeEmitter(nil, "sample.py", "sample.py", basetypes.LanguagePython, result)
+	em := tsemitter.NewNodeEmitter(nil, "sample.py", "sample.py", basetypes.LanguagePython, result)
 	MaterializeParserOwnedEndpoints(&em)
 
 	target := basetypes.ParseToNode(result.Edges[0].To)
@@ -187,7 +188,7 @@ func TestMaterializeParserOwnedEndpointsCreatesPythonBuiltinExceptionTypeNode(t 
 		Kind: basetypes.EdgeThrows, SourceFile: "sample.py", Line: 4,
 	})
 
-	em := basetypes.NewNodeEmitter(nil, "sample.py", "sample.py", basetypes.LanguagePython, result)
+	em := tsemitter.NewNodeEmitter(nil, "sample.py", "sample.py", basetypes.LanguagePython, result)
 	MaterializeParserOwnedEndpoints(&em)
 
 	target := basetypes.ParseToNode(result.Edges[0].To)
@@ -216,7 +217,7 @@ func TestMaterializeParserOwnedEndpointsCreatesTypeScriptGenericBuiltinTypeNode(
 		Kind: basetypes.EdgeReturns, SourceFile: "sample.ts", Line: 2,
 	})
 
-	em := basetypes.NewNodeEmitter(nil, "sample.ts", "sample.ts", basetypes.LanguageTypeScript, result)
+	em := tsemitter.NewNodeEmitter(nil, "sample.ts", "sample.ts", basetypes.LanguageTypeScript, result)
 	MaterializeParserOwnedEndpoints(&em)
 
 	target := basetypes.ParseToNode(result.Edges[0].To)
@@ -257,7 +258,7 @@ func TestMaterializeParserOwnedEndpointsCreatesBuiltinConstructorTypeNode(t *tes
 				Kind: basetypes.EdgeCalls, SourceFile: "sample", Line: 2,
 			})
 
-			em := basetypes.NewNodeEmitter(nil, "sample", "sample", tc.lang, result)
+			em := tsemitter.NewNodeEmitter(nil, "sample", "sample", tc.lang, result)
 			MaterializeParserOwnedEndpoints(&em)
 
 			target := basetypes.ParseToNode(result.Edges[0].To)
@@ -298,7 +299,7 @@ func TestMaterializeParserOwnedEndpointsKeepsBarePythonDynamicMethodsUnresolved(
 			}
 			result.AddEdge(edge)
 
-			em := basetypes.NewNodeEmitter(nil, "sample.py", "sample.py", basetypes.LanguagePython, result)
+			em := tsemitter.NewNodeEmitter(nil, "sample.py", "sample.py", basetypes.LanguagePython, result)
 			MaterializeParserOwnedEndpoints(&em)
 
 			target := basetypes.ParseToNode(edge.From)
@@ -325,7 +326,7 @@ func TestMaterializeParserOwnedEndpointsCreatesGoSlicePseudoTypeNode(t *testing.
 		Kind: basetypes.EdgeTypedAs, SourceFile: "sample.go", Line: 4,
 	})
 
-	em := basetypes.NewNodeEmitter(nil, "sample.go", "sample.go", basetypes.LanguageGo, result)
+	em := tsemitter.NewNodeEmitter(nil, "sample.go", "sample.go", basetypes.LanguageGo, result)
 	MaterializeParserOwnedEndpoints(&em)
 
 	target := basetypes.ParseToNode(result.Edges[0].To)

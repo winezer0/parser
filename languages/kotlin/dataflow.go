@@ -2,6 +2,7 @@ package kotlin
 
 import (
 	"github.com/winezer0/parser/basetypes"
+	"github.com/winezer0/parser/tsemitter"
 	sitter "github.com/winezer0/parser/tsitter"
 )
 
@@ -37,13 +38,13 @@ type ktFlowWalker struct {
 	filePath       string
 	src            []byte
 	scope          *ktFlowScope
-	em             *basetypes.NodeEmitter
+	em             *tsemitter.NodeEmitter
 	fieldIndex     ktFieldIndex
 	emittedLocals  map[string]struct{}
 }
 
 // emitKotlinDataflow generates dataflow edges for all function bodies in Kotlin source code
-func (h *KtHandler) emitKotlinDataflow(em *basetypes.NodeEmitter, src []byte) {
+func (h *KtHandler) emitKotlinDataflow(em *tsemitter.NodeEmitter, src []byte) {
 	filePath := em.FilePath
 	root := em.Root
 	if root == nil {

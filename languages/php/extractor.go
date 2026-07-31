@@ -6,6 +6,7 @@ import (
 	"github.com/winezer0/parser/basetypes"
 	"github.com/winezer0/parser/languages/langutils"
 	"github.com/winezer0/parser/pipeline"
+	"github.com/winezer0/parser/tsemitter"
 	sitter "github.com/winezer0/parser/tsitter"
 )
 
@@ -106,7 +107,7 @@ func phpCaptureNewExpression(node *sitter.Node, src []byte) phpDeferredCall {
 }
 
 // emitPhpCallEdges emits PHP call edges.
-func (h *PhpHandler) emitPhpCallEdges(em *basetypes.NodeEmitter, calls []phpDeferredCall, tenv map[string]string, src []byte) {
+func (h *PhpHandler) emitPhpCallEdges(em *tsemitter.NodeEmitter, calls []phpDeferredCall, tenv map[string]string, src []byte) {
 	funcRanges := langutils.BuildFuncRanges(em.Result)
 	for _, c := range calls {
 		callerID := langutils.FindEnclosingFunc(funcRanges, c.line)

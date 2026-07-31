@@ -6,12 +6,13 @@ import (
 	"github.com/winezer0/parser/basetypes"
 	"github.com/winezer0/parser/langmeta/stdlib"
 	"github.com/winezer0/parser/prequery"
+	"github.com/winezer0/parser/tsemitter"
 	sitter "github.com/winezer0/parser/tsitter"
 )
 
 // emitImport records the imported edges and populates the alias→path mapping
 // Used when calling the category selector
-func (h *GoHandler) emitImport(m prequery.QueryResult, em *basetypes.NodeEmitter, imports map[string]string) {
+func (h *GoHandler) emitImport(m prequery.QueryResult, em *tsemitter.NodeEmitter, imports map[string]string) {
 	pathCap := m.Captures["import.path"]
 	importPath := strings.Trim(pathCap.Text, `"`)
 	line := pathCap.StartLine + 1

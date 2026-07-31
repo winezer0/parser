@@ -4,6 +4,7 @@ import (
 	"strings"
 
 	"github.com/winezer0/parser/basetypes"
+	"github.com/winezer0/parser/tsemitter"
 )
 
 type callableEndpointIndex struct {
@@ -21,7 +22,7 @@ type methodEndpointKey struct {
 
 // ResolveFileCallableEndpoints Resolve determinable call/return value endpoints within the current file into real function or method nodes.
 // Parameters: em is the current file emitter; the return value is empty, directly update the call, return, parameters and value stream endpoint in place.
-func ResolveFileCallableEndpoints(em *basetypes.NodeEmitter) {
+func ResolveFileCallableEndpoints(em *tsemitter.NodeEmitter) {
 	if em == nil || em.Result == nil {
 		return
 	}
@@ -36,7 +37,7 @@ func ResolveFileCallableEndpoints(em *basetypes.NodeEmitter) {
 	resolveCallableCallTargetsFromResultSources(em.Result, lineIndex)
 }
 
-func buildCallableEndpointIndex(em *basetypes.NodeEmitter) *callableEndpointIndex {
+func buildCallableEndpointIndex(em *tsemitter.NodeEmitter) *callableEndpointIndex {
 	index := &callableEndpointIndex{
 		functions:         map[string]string{},
 		ambiguousFunction: map[string]bool{},

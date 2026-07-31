@@ -6,6 +6,7 @@ import (
 	"strings"
 
 	"github.com/winezer0/parser/basetypes"
+	"github.com/winezer0/parser/tsemitter"
 	sitter "github.com/winezer0/parser/tsitter"
 )
 
@@ -128,7 +129,7 @@ func firstStringLiteralArg(callExpr *sitter.Node, src []byte) (string, bool) {
 }
 
 // emitGoStringEvents emits strings to observe nodes and edges
-func (h *GoHandler) emitGoStringEvents(events []goStringEvent, callerLookup func(line int) string, em *basetypes.NodeEmitter) {
+func (h *GoHandler) emitGoStringEvents(events []goStringEvent, callerLookup func(line int) string, em *tsemitter.NodeEmitter) {
 	if len(events) == 0 {
 		return
 	}

@@ -5,6 +5,7 @@ import (
 
 	"github.com/winezer0/parser/basetypes"
 	"github.com/winezer0/parser/languages/langutils"
+	"github.com/winezer0/parser/tsemitter"
 	sitter "github.com/winezer0/parser/tsitter"
 )
 
@@ -172,7 +173,7 @@ func tsHeritageTargetNameFromText(raw string) string {
 
 // emitTSMethodAnnotationEdges emits method-level decorator annotation edges
 // find decorator nodes preceding method nodes in class_body
-func (h *TSHandler) emitTSMethodAnnotationEdges(methodNode *sitter.Node, ownerID string, em *basetypes.NodeEmitter, src []byte, seen map[string]bool) {
+func (h *TSHandler) emitTSMethodAnnotationEdges(methodNode *sitter.Node, ownerID string, em *tsemitter.NodeEmitter, src []byte, seen map[string]bool) {
 	if methodNode == nil {
 		return
 	}
@@ -216,7 +217,7 @@ func (h *TSHandler) emitTSMethodAnnotationEdges(methodNode *sitter.Node, ownerID
 }
 
 // emitTSAnnotationEdges emits annotation edges
-func (h *TSHandler) emitTSAnnotationEdges(decorators []*sitter.Node, ownerID string, em *basetypes.NodeEmitter, src []byte, seen map[string]bool) {
+func (h *TSHandler) emitTSAnnotationEdges(decorators []*sitter.Node, ownerID string, em *tsemitter.NodeEmitter, src []byte, seen map[string]bool) {
 	for _, dec := range decorators {
 		call := nestDecoratorCall(dec)
 		if call == nil {
@@ -232,7 +233,7 @@ func (h *TSHandler) emitTSAnnotationEdges(decorators []*sitter.Node, ownerID str
 	}
 }
 
-func emitTSAnnotationEdge(ownerID, name, args string, line int, em *basetypes.NodeEmitter, seen map[string]bool) {
+func emitTSAnnotationEdge(ownerID, name, args string, line int, em *tsemitter.NodeEmitter, seen map[string]bool) {
 	edgeID := ownerID + "::ann::" + name
 	if seen[edgeID] {
 		return

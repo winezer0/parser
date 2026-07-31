@@ -4,6 +4,7 @@ import (
 	"strings"
 
 	"github.com/winezer0/parser/basetypes"
+	"github.com/winezer0/parser/tsemitter"
 	sitter "github.com/winezer0/parser/tsitter"
 )
 
@@ -73,7 +74,7 @@ func detectJSExpressRoutes(root *sitter.Node, src []byte) []expressRouteEvent {
 	return events
 }
 
-func (h *JSHandler) emitJSExpressRoutes(events []expressRouteEvent, em *basetypes.NodeEmitter) {
+func (h *JSHandler) emitJSExpressRoutes(events []expressRouteEvent, em *tsemitter.NodeEmitter) {
 	if len(events) == 0 {
 		return
 	}
@@ -119,7 +120,7 @@ func (h *JSHandler) emitJSExpressRoutes(events []expressRouteEvent, em *basetype
 	}
 }
 
-func (h *JSHandler) mineJSExpressRoutes(src []byte, em *basetypes.NodeEmitter) {
+func (h *JSHandler) mineJSExpressRoutes(src []byte, em *tsemitter.NodeEmitter) {
 	events := detectJSExpressRoutes(em.Root, src)
 	h.emitJSExpressRoutes(events, em)
 }

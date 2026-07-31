@@ -4,11 +4,12 @@ import (
 	"strings"
 
 	"github.com/winezer0/parser/basetypes"
+	"github.com/winezer0/parser/tsemitter"
 	sitter "github.com/winezer0/parser/tsitter"
 )
 
 // emitKtorEdges scans the Ktor framework semantics in Kotlin source code and emits associated edges
-func (h *KtHandler) emitKtorEdges(src []byte, em *basetypes.NodeEmitter) {
+func (h *KtHandler) emitKtorEdges(src []byte, em *tsemitter.NodeEmitter) {
 	root := em.Root
 	result := em.Result
 	funcRanges := buildFuncRanges(result)
@@ -45,7 +46,7 @@ var ktorHTTPMethods = map[string]string{
 }
 
 // emitKtorRouteCall detects Ktor route calls and emits edges
-func (h *KtHandler) emitKtorRouteCall(node *sitter.Node, src []byte, em *basetypes.NodeEmitter, funcRanges []funcRange) {
+func (h *KtHandler) emitKtorRouteCall(node *sitter.Node, src []byte, em *tsemitter.NodeEmitter, funcRanges []funcRange) {
 	filePath := em.FilePath
 	result := em.Result
 	if node == nil {

@@ -6,6 +6,7 @@ import (
 	"strings"
 
 	"github.com/winezer0/parser/basetypes"
+	"github.com/winezer0/parser/tsemitter"
 )
 
 // tRPC router procedures: .query(), .mutation(), .subscription()
@@ -14,7 +15,7 @@ var trpcRouterRe = regexp.MustCompile(`createTRPCRouter\s*\(\s*{`)
 var trpcConsumerRe = regexp.MustCompile(`trpc\.(\w+)\.(\w+)\.(useQuery|useMutation|useSubscription)\s*\(`)
 
 // emitTRPCRoutes detects tRPC route contracts
-func (h *TSHandler) emitTRPCRoutes(src []byte, em *basetypes.NodeEmitter) {
+func (h *TSHandler) emitTRPCRoutes(src []byte, em *tsemitter.NodeEmitter) {
 	text := string(src)
 	if !strings.Contains(text, "createTRPCRouter") && !strings.Contains(text, "trpc.") {
 		return
@@ -23,7 +24,7 @@ func (h *TSHandler) emitTRPCRoutes(src []byte, em *basetypes.NodeEmitter) {
 	emitTRPCConsumers(text, src, em)
 }
 
-func emitTRPCProviders(text string, src []byte, em *basetypes.NodeEmitter) {
+func emitTRPCProviders(text string, src []byte, em *tsemitter.NodeEmitter) {
 	router := extractTRPCRouterName(text)
 	if router == "" {
 		router = "router"
@@ -54,7 +55,7 @@ func emitTRPCProviders(text string, src []byte, em *basetypes.NodeEmitter) {
 	}
 }
 
-func emitTRPCConsumers(text string, src []byte, em *basetypes.NodeEmitter) {
+func emitTRPCConsumers(text string, src []byte, em *tsemitter.NodeEmitter) {
 	seen := make(map[string]struct{})
 	for _, m := range trpcConsumerRe.FindAllStringSubmatch(text, -1) {
 		router := m[1]

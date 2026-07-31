@@ -2,12 +2,13 @@ package csharp
 
 import (
 	"github.com/winezer0/parser/basetypes"
+	"github.com/winezer0/parser/tsemitter"
 	sitter "github.com/winezer0/parser/tsitter"
 )
 
 // ProcessCalls emits call edges for delayed collection
 // Implement the CallProcessor interface, split from ProcessValueFlow.
-func (h *CSharpHandler) ProcessCalls(src []byte, em *basetypes.NodeEmitter, ctx *basetypes.HandlerCtx) {
+func (h *CSharpHandler) ProcessCalls(src []byte, em *tsemitter.NodeEmitter, ctx *basetypes.HandlerCtx) {
 	hc, ok := basetypes.GetTyped[csharpHandlerContext](ctx, csharpCtxKey)
 	if !ok {
 		return

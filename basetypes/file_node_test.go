@@ -5,6 +5,23 @@ import (
 	"testing"
 )
 
+// fileParserContextFixture builds a parser context for file-node tests.
+func fileParserContextFixture() *ParserContext {
+	return &ParserContext{
+		Workspace: &WorkspaceContext{
+			Root:        "/workspace",
+			RepoPrefix:  "repo-a",
+			WorkspaceID: "ws-1",
+			ProjectID:   "proj-1",
+		},
+		Module: &ModuleContext{
+			Root:       "/workspace/app",
+			Language:   "go",
+			ModuleName: "example/app",
+		},
+	}
+}
+
 func TestPrepareFileNodeAppliesParserContextAndID(t *testing.T) {
 	node := PrepareFileNode(FileNodeSpec{
 		Name:     "src/main.go",
@@ -12,7 +29,7 @@ func TestPrepareFileNodeAppliesParserContextAndID(t *testing.T) {
 		EndLine:  12,
 		Language: LanguageGo,
 		PkgName:  "app",
-	}, parserContextFixture())
+	}, fileParserContextFixture())
 
 	if node.Kind != KindFile || node.StartLine != 1 || node.EndLine != 12 {
 		t.Fatalf("file node fields mismatch: %#v", node)

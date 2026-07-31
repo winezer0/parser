@@ -4,6 +4,7 @@ import (
 	"github.com/winezer0/parser/basetypes"
 	"github.com/winezer0/parser/languages/langutils"
 	"github.com/winezer0/parser/prequery"
+	"github.com/winezer0/parser/tsemitter"
 	"github.com/winezer0/parser/tsitter"
 	"github.com/winezer0/parser/tsitter/csharp"
 )
@@ -57,7 +58,7 @@ func (h *CSharpHandler) Grammar() *tsitter.Language { return csharp.GetLanguage(
 
 // ExtractNodes extracts graph nodes and edges from C# source files
 // EachMatch is run internally twice: the first pass extracts nodes, and the second pass infers local variable types.
-func (h *CSharpHandler) ExtractNodes(src []byte, em *basetypes.NodeEmitter, ctx *basetypes.HandlerCtx) {
+func (h *CSharpHandler) ExtractNodes(src []byte, em *tsemitter.NodeEmitter, ctx *basetypes.HandlerCtx) {
 	em.PkgName = langutils.DerivePackageName(em.FilePath, em.Language, em.Root, src)
 
 	seenCalls := make(map[string]bool)
@@ -152,7 +153,7 @@ func (h *CSharpHandler) ExtractNodes(src []byte, em *basetypes.NodeEmitter, ctx 
 }
 
 // ProcessValueFlow 生成读写、值流及事件索引器边。
-func (h *CSharpHandler) ProcessValueFlow(src []byte, em *basetypes.NodeEmitter, ctx *basetypes.HandlerCtx) {
+func (h *CSharpHandler) ProcessValueFlow(src []byte, em *tsemitter.NodeEmitter, ctx *basetypes.HandlerCtx) {
 	hc, ok := basetypes.GetTyped[csharpHandlerContext](ctx, csharpCtxKey)
 	if !ok {
 		return
@@ -165,13 +166,13 @@ func (h *CSharpHandler) ProcessValueFlow(src []byte, em *basetypes.NodeEmitter, 
 }
 
 // ProcessFramework emits C# framework semantic edges (AspNet/EFCore)
-func (h *CSharpHandler) ProcessFramework(src []byte, em *basetypes.NodeEmitter, ctx *basetypes.HandlerCtx) {
+func (h *CSharpHandler) ProcessFramework(src []byte, em *tsemitter.NodeEmitter, ctx *basetypes.HandlerCtx) {
 	h.emitAspNetEdges(em, src)
 	h.emitEFCoreEdges(em.Root, src, em.FilePath, em.Result)
 }
 
 // ProcessClosures emits C# closure nodes (lambda_expression → KindClosure)
-func (h *CSharpHandler) ProcessClosures(src []byte, em *basetypes.NodeEmitter, ctx *basetypes.HandlerCtx) {
+func (h *CSharpHandler) ProcessClosures(src []byte, em *tsemitter.NodeEmitter, ctx *basetypes.HandlerCtx) {
 	funcRanges := buildFuncRanges(em.Result)
 	for _, fr := range funcRanges {
 		body := findCSharpFuncBody(fr.ID, em.Result, em.Root)

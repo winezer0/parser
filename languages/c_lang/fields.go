@@ -2,11 +2,12 @@ package c_lang
 
 import (
 	"github.com/winezer0/parser/basetypes"
+	"github.com/winezer0/parser/tsemitter"
 	sitter "github.com/winezer0/parser/tsitter"
 )
 
 // cWalkStructBody traverses the structure body node, emits field nodes and member_of edges
-func (h *CHandler) cWalkStructBody(bodyNode *sitter.Node, src []byte, classID, className string, seen map[string]bool, em *basetypes.NodeEmitter) {
+func (h *CHandler) cWalkStructBody(bodyNode *sitter.Node, src []byte, classID, className string, seen map[string]bool, em *tsemitter.NodeEmitter) {
 	if bodyNode == nil {
 		return
 	}
@@ -22,7 +23,7 @@ func (h *CHandler) cWalkStructBody(bodyNode *sitter.Node, src []byte, classID, c
 }
 
 // cEmitField emits a single field node
-func (h *CHandler) cEmitField(node *sitter.Node, src []byte, classID, className string, seen map[string]bool, em *basetypes.NodeEmitter) {
+func (h *CHandler) cEmitField(node *sitter.Node, src []byte, classID, className string, seen map[string]bool, em *tsemitter.NodeEmitter) {
 	filePath := em.FilePath
 	result := em.Result
 	if node == nil {

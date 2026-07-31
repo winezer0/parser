@@ -3,6 +3,7 @@ package javascript
 import (
 	"github.com/winezer0/parser/basetypes"
 	"github.com/winezer0/parser/prequery"
+	"github.com/winezer0/parser/tsemitter"
 	sitter "github.com/winezer0/parser/tsitter"
 )
 
@@ -44,7 +45,7 @@ func findJSClassNodeInAST(root *sitter.Node, name string, src []byte) (*sitter.N
 
 // findJSClassOwnerID joint search type node: first search from the launched node, if failed, create an unresolved target.
 // Returning ToNode, the caller selects the correct emission method based on IsResolved.
-func findJSClassOwnerID(em *basetypes.NodeEmitter, root *sitter.Node, className string, src []byte) basetypes.ToNode {
+func findJSClassOwnerID(em *tsemitter.NodeEmitter, root *sitter.Node, className string, src []byte) basetypes.ToNode {
 	// 1. Prioritize search from launched nodes (handling complex scenarios such as nested classes)
 	if typeID := em.FindNodeID(basetypes.KindType, className); typeID != "" {
 		return basetypes.ToNode{ID: typeID, IsResolved: true}

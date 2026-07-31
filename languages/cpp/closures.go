@@ -2,6 +2,7 @@
 
 import (
 	"github.com/winezer0/parser/basetypes"
+	"github.com/winezer0/parser/tsemitter"
 	sitter "github.com/winezer0/parser/tsitter"
 )
 
@@ -33,7 +34,7 @@ func cppFuncBody(n *basetypes.Node, root *sitter.Node, src []byte) *sitter.Node 
 // emitCppClosureNodes traverses lambda_expression in function body, emits for each closure:
 //   - KindClosure node
 //   - EdgeMemberOf pointing to the outer function
-func (h *CppHandler) emitCppClosureNodes(ownerID string, body *sitter.Node, src []byte, em *basetypes.NodeEmitter) {
+func (h *CppHandler) emitCppClosureNodes(ownerID string, body *sitter.Node, src []byte, em *tsemitter.NodeEmitter) {
 	filePath := em.FilePath
 	result := em.Result
 	walkCppNodes(body, func(n *sitter.Node) bool {

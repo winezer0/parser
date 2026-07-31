@@ -5,6 +5,7 @@ import (
 
 	"github.com/winezer0/parser/basetypes"
 	"github.com/winezer0/parser/languages/langutils"
+	"github.com/winezer0/parser/tsemitter"
 	sitter "github.com/winezer0/parser/tsitter"
 )
 
@@ -13,7 +14,7 @@ var thinkphpRouteVerbs = map[string]struct{}{
 	"any": {}, "rule": {}, "rest": {}, "group": {}, "resource": {},
 }
 
-func (h *PhpHandler) emitThinkPHPRoutes(src []byte, filePath string, em *basetypes.NodeEmitter) {
+func (h *PhpHandler) emitThinkPHPRoutes(src []byte, filePath string, em *tsemitter.NodeEmitter) {
 	root := em.Root
 	funcRanges := langutils.BuildFuncRanges(em.Result)
 	var walk func(*sitter.Node)
@@ -50,7 +51,7 @@ func phpIsThinkPHPScope(scope string) bool {
 		strings.HasPrefix(s, "think\\")
 }
 
-func (h *PhpHandler) thinkphpEmitRouteEdges(node *sitter.Node, args *sitter.Node, src []byte, filePath string, line int, em *basetypes.NodeEmitter, funcRanges []langutils.FuncRange, method string) {
+func (h *PhpHandler) thinkphpEmitRouteEdges(node *sitter.Node, args *sitter.Node, src []byte, filePath string, line int, em *tsemitter.NodeEmitter, funcRanges []langutils.FuncRange, method string) {
 	if args == nil {
 		return
 	}

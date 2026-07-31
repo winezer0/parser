@@ -5,6 +5,7 @@ import (
 
 	"github.com/winezer0/parser/basetypes"
 	"github.com/winezer0/parser/languages/langutils"
+	"github.com/winezer0/parser/tsemitter"
 	sitter "github.com/winezer0/parser/tsitter"
 )
 
@@ -23,12 +24,12 @@ type phpFlowWalker struct {
 	filePath       string
 	src            []byte
 	scope          *phpFlowScope
-	em             *basetypes.NodeEmitter
+	em             *tsemitter.NodeEmitter
 	emittedLocals  map[string]struct{}
 	emittedParams  map[string]struct{}
 }
 
-func (h *PhpHandler) emitPhpDataflow(filePath string, src []byte, em *basetypes.NodeEmitter) {
+func (h *PhpHandler) emitPhpDataflow(filePath string, src []byte, em *tsemitter.NodeEmitter) {
 	root := em.Root
 	if root == nil {
 		return

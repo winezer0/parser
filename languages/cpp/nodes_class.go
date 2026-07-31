@@ -3,10 +3,11 @@ package cpp
 import (
 	"github.com/winezer0/parser/basetypes"
 	"github.com/winezer0/parser/prequery"
+	"github.com/winezer0/parser/tsemitter"
 	sitter "github.com/winezer0/parser/tsitter"
 )
 
-func (h *CppHandler) emitClass(m prequery.QueryResult, em *basetypes.NodeEmitter, src []byte) {
+func (h *CppHandler) emitClass(m prequery.QueryResult, em *tsemitter.NodeEmitter, src []byte) {
 	className := m.Captures["class.name"].Text
 	def := m.Captures["class.def"]
 	classID := basetypes.ToNodeIDWithContext(basetypes.ToNode{
@@ -111,7 +112,7 @@ func (h *CppHandler) addMethodFromNode(funcNode *sitter.Node, src []byte, filePa
 	}
 	result.AddEdge(edgeMemberOf)
 }
-func (h *CppHandler) emitClassMethod(m prequery.QueryResult, em *basetypes.NodeEmitter, src []byte) {
+func (h *CppHandler) emitClassMethod(m prequery.QueryResult, em *tsemitter.NodeEmitter, src []byte) {
 	name := m.Captures["qfunc.name"].Text
 	def := m.Captures["qfunc.def"]
 	className := cppQualifiedReceiverName(def.Node, src)
@@ -185,7 +186,7 @@ func (h *CppHandler) extractCppInheritance(classNode *sitter.Node, src []byte, f
 	}
 }
 
-// cppBaseTypeNames extracts parent type short names from C++ base_class_clause.  C++ base_class_clause 
+// cppBaseTypeNames extracts parent type short names from C++ base_class_clause.  C++ base_class_clause
 func cppBaseTypeNames(node *sitter.Node, src []byte) []string {
 	seen := map[string]bool{}
 	var names []string
@@ -208,7 +209,7 @@ func cppBaseTypeNames(node *sitter.Node, src []byte) []string {
 	return names
 }
 
-// cppBaseTypeName extracts the parent type short name from a single AST node.  AST 
+// cppBaseTypeName extracts the parent type short name from a single AST node.  AST
 func cppBaseTypeName(node *sitter.Node, src []byte) string {
 	if node == nil {
 		return ""

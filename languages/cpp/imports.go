@@ -5,9 +5,10 @@ import (
 
 	"github.com/winezer0/parser/basetypes"
 	"github.com/winezer0/parser/prequery"
+	"github.com/winezer0/parser/tsemitter"
 )
 
-func (h *CppHandler) emitInclude(m prequery.QueryResult, em *basetypes.NodeEmitter) {
+func (h *CppHandler) emitInclude(m prequery.QueryResult, em *tsemitter.NodeEmitter) {
 	pathCap := m.Captures["include.path"]
 	if pathCap == nil {
 		return
@@ -42,7 +43,7 @@ func (h *CppHandler) emitInclude(m prequery.QueryResult, em *basetypes.NodeEmitt
 	containsEdge := &basetypes.Edge{
 		From: em.FileID, To: importID, Kind: basetypes.EdgeContains, SourceFile: em.FilePath, Line: line,
 	}
-	em.Result.AddEdge(em.PrepareEdge(containsEdge)) //TODO containsEdge seems to be duplicated 
+	em.Result.AddEdge(em.PrepareEdge(containsEdge)) //TODO containsEdge seems to be duplicated
 	importsEdge := &basetypes.Edge{
 		From: em.FileID, To: importID, Kind: basetypes.EdgeImports, Source: importSource, SourceFile: em.FilePath, Line: line,
 	}

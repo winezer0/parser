@@ -5,10 +5,11 @@ import (
 
 	"github.com/winezer0/parser/basetypes"
 	"github.com/winezer0/parser/prequery"
+	"github.com/winezer0/parser/tsemitter"
 )
 
 // emitClass
-func (h *KtHandler) emitClass(m prequery.QueryResult, em *basetypes.NodeEmitter, src []byte, annotationSeen map[string]bool) {
+func (h *KtHandler) emitClass(m prequery.QueryResult, em *tsemitter.NodeEmitter, src []byte, annotationSeen map[string]bool) {
 	name := m.Captures["class.name"].Text
 	def := m.Captures["class.def"]
 	kind := basetypes.KindType
@@ -22,9 +23,9 @@ func (h *KtHandler) emitClass(m prequery.QueryResult, em *basetypes.NodeEmitter,
 	if !em.TryAdd(em.DupeKey(name)) {
 		return
 	}
-	nodeAuto25 := em.Node(basetypes.NodeSpec{Kind: kind, Name: name, StartLine: def.StartLine + 1, StartCol: def.StartCol, EndLine: def.EndLine + 1, EndCol: def.EndCol, TypeName: "", Meta: meta, ArgCount: nil})
+	nodeAuto25 := em.Node(tsemitter.NodeSpec{Kind: kind, Name: name, StartLine: def.StartLine + 1, StartCol: def.StartCol, EndLine: def.EndLine + 1, EndCol: def.EndCol, TypeName: "", Meta: meta, ArgCount: nil})
 	em.Result.AddNode(nodeAuto25)
-	em.Result.AddEdge(em.Edge(basetypes.EdgeSpec{From: em.FileID, To: basetypes.ToNode{ID: nodeAuto25.ID, IsResolved: true}, Kind: basetypes.EdgeDefines, Line: def.StartLine + 1}))
+	em.Result.AddEdge(em.Edge(tsemitter.EdgeSpec{From: em.FileID, To: basetypes.ToNode{ID: nodeAuto25.ID, IsResolved: true}, Kind: basetypes.EdgeDefines, Line: def.StartLine + 1}))
 	id := nodeAuto25.ID
 	h.emitKotlinAnnotationEdges(def.Node, id, src, em, annotationSeen)
 	h.emitKotlinTypeRelations(def.Node, src, em.FilePath, id, em.Result)
@@ -32,7 +33,7 @@ func (h *KtHandler) emitClass(m prequery.QueryResult, em *basetypes.NodeEmitter,
 }
 
 // emitObject emits object nodes.
-func (h *KtHandler) emitObject(m prequery.QueryResult, em *basetypes.NodeEmitter, src []byte, annotationSeen map[string]bool) {
+func (h *KtHandler) emitObject(m prequery.QueryResult, em *tsemitter.NodeEmitter, src []byte, annotationSeen map[string]bool) {
 	def := m.Captures["obj.def"]
 	name := m.Captures["obj.name"].Text
 	if name == "" {
@@ -52,9 +53,9 @@ func (h *KtHandler) emitObject(m prequery.QueryResult, em *basetypes.NodeEmitter
 	if !em.TryAdd(em.DupeKey(name)) {
 		return
 	}
-	nodeAuto52 := em.Node(basetypes.NodeSpec{Kind: basetypes.KindType, Name: name, StartLine: def.StartLine + 1, StartCol: def.StartCol, EndLine: def.EndLine + 1, EndCol: def.EndCol, TypeName: "", Meta: meta, ArgCount: nil})
+	nodeAuto52 := em.Node(tsemitter.NodeSpec{Kind: basetypes.KindType, Name: name, StartLine: def.StartLine + 1, StartCol: def.StartCol, EndLine: def.EndLine + 1, EndCol: def.EndCol, TypeName: "", Meta: meta, ArgCount: nil})
 	em.Result.AddNode(nodeAuto52)
-	em.Result.AddEdge(em.Edge(basetypes.EdgeSpec{From: em.FileID, To: basetypes.ToNode{ID: nodeAuto52.ID, IsResolved: true}, Kind: basetypes.EdgeDefines, Line: def.StartLine + 1}))
+	em.Result.AddEdge(em.Edge(tsemitter.EdgeSpec{From: em.FileID, To: basetypes.ToNode{ID: nodeAuto52.ID, IsResolved: true}, Kind: basetypes.EdgeDefines, Line: def.StartLine + 1}))
 	id := nodeAuto52.ID
 	h.emitKotlinAnnotationEdges(def.Node, id, src, em, annotationSeen)
 	if ownerName, ok := meta[basetypes.MetaReceiver].(string); ok && ownerName != "" && owner != nil {
@@ -74,7 +75,7 @@ func (h *KtHandler) emitObject(m prequery.QueryResult, em *basetypes.NodeEmitter
 }
 
 // emitMethod object
-func (h *KtHandler) emitMethod(m prequery.QueryResult, em *basetypes.NodeEmitter, src []byte, annotationSeen map[string]bool) {
+func (h *KtHandler) emitMethod(m prequery.QueryResult, em *tsemitter.NodeEmitter, src []byte, annotationSeen map[string]bool) {
 	def := m.Captures["method.def"]
 	container := findEnclosingKotlinContainer(def.Node)
 	if container == nil {
@@ -110,9 +111,9 @@ func (h *KtHandler) emitMethod(m prequery.QueryResult, em *basetypes.NodeEmitter
 	if ret := kotlinReturnType(def.Node, src); ret != "" {
 		meta[basetypes.MetaReturnType] = ret
 	}
-	nodeAuto107 := em.Node(basetypes.NodeSpec{Kind: basetypes.KindMethod, Name: name, StartLine: def.StartLine + 1, StartCol: def.StartCol, EndLine: def.EndLine + 1, EndCol: def.EndCol, TypeName: containerName, Meta: meta, ArgCount: argCount})
+	nodeAuto107 := em.Node(tsemitter.NodeSpec{Kind: basetypes.KindMethod, Name: name, StartLine: def.StartLine + 1, StartCol: def.StartCol, EndLine: def.EndLine + 1, EndCol: def.EndCol, TypeName: containerName, Meta: meta, ArgCount: argCount})
 	em.Result.AddNode(nodeAuto107)
-	em.Result.AddEdge(em.Edge(basetypes.EdgeSpec{From: em.FileID, To: basetypes.ToNode{ID: nodeAuto107.ID, IsResolved: true}, Kind: basetypes.EdgeDefines, Line: def.StartLine + 1}))
+	em.Result.AddEdge(em.Edge(tsemitter.EdgeSpec{From: em.FileID, To: basetypes.ToNode{ID: nodeAuto107.ID, IsResolved: true}, Kind: basetypes.EdgeDefines, Line: def.StartLine + 1}))
 	id := nodeAuto107.ID
 	h.emitKotlinFunctionShapeSubGraph(id, def.Node, src, em, def.StartLine+1)
 	h.emitKotlinAnnotationEdges(def.Node, id, src, em, annotationSeen)
@@ -138,7 +139,7 @@ func (h *KtHandler) emitMethod(m prequery.QueryResult, em *basetypes.NodeEmitter
 }
 
 // emitFunction?
-func (h *KtHandler) emitFunction(m prequery.QueryResult, em *basetypes.NodeEmitter, src []byte, annotationSeen map[string]bool) {
+func (h *KtHandler) emitFunction(m prequery.QueryResult, em *tsemitter.NodeEmitter, src []byte, annotationSeen map[string]bool) {
 	name := m.Captures["func.name"].Text
 	def := m.Captures["func.def"]
 	// class_body class_body function_declaration emitMethod KindMethod
@@ -161,16 +162,16 @@ func (h *KtHandler) emitFunction(m prequery.QueryResult, em *basetypes.NodeEmitt
 		}
 		meta[basetypes.MetaReturnType] = ret
 	}
-	nodeAuto155 := em.Node(basetypes.NodeSpec{Kind: basetypes.KindFunction, Name: name, StartLine: def.StartLine + 1, StartCol: def.StartCol, EndLine: def.EndLine + 1, EndCol: def.EndCol, TypeName: "", Meta: meta, ArgCount: argCount})
+	nodeAuto155 := em.Node(tsemitter.NodeSpec{Kind: basetypes.KindFunction, Name: name, StartLine: def.StartLine + 1, StartCol: def.StartCol, EndLine: def.EndLine + 1, EndCol: def.EndCol, TypeName: "", Meta: meta, ArgCount: argCount})
 	em.Result.AddNode(nodeAuto155)
-	em.Result.AddEdge(em.Edge(basetypes.EdgeSpec{From: em.FileID, To: basetypes.ToNode{ID: nodeAuto155.ID, IsResolved: true}, Kind: basetypes.EdgeDefines, Line: def.StartLine + 1}))
+	em.Result.AddEdge(em.Edge(tsemitter.EdgeSpec{From: em.FileID, To: basetypes.ToNode{ID: nodeAuto155.ID, IsResolved: true}, Kind: basetypes.EdgeDefines, Line: def.StartLine + 1}))
 	id := nodeAuto155.ID
 	h.emitKotlinFunctionShapeSubGraph(id, def.Node, src, em, def.StartLine+1)
 	h.emitKotlinAnnotationEdges(def.Node, id, src, em, annotationSeen)
 }
 
 // emitProperty Error?
-func (h *KtHandler) emitProperty(m prequery.QueryResult, em *basetypes.NodeEmitter, src []byte) {
+func (h *KtHandler) emitProperty(m prequery.QueryResult, em *tsemitter.NodeEmitter, src []byte) {
 	name := m.Captures["prop.name"].Text
 	def := m.Captures["prop.def"]
 	container := findEnclosingKotlinContainer(def.Node)
@@ -207,9 +208,9 @@ func (h *KtHandler) emitProperty(m prequery.QueryResult, em *basetypes.NodeEmitt
 	if !em.TryAdd(em.DupeKey(dedupKey)) {
 		return
 	}
-	nodeAuto198 := em.Node(basetypes.NodeSpec{Kind: kind, Name: name, StartLine: def.StartLine + 1, StartCol: def.StartCol, EndLine: def.EndLine + 1, EndCol: def.EndCol, TypeName: typeName, Meta: meta, ArgCount: nil})
+	nodeAuto198 := em.Node(tsemitter.NodeSpec{Kind: kind, Name: name, StartLine: def.StartLine + 1, StartCol: def.StartCol, EndLine: def.EndLine + 1, EndCol: def.EndCol, TypeName: typeName, Meta: meta, ArgCount: nil})
 	em.Result.AddNode(nodeAuto198)
-	em.Result.AddEdge(em.Edge(basetypes.EdgeSpec{From: em.FileID, To: basetypes.ToNode{ID: nodeAuto198.ID, IsResolved: true}, Kind: basetypes.EdgeDefines, Line: def.StartLine + 1}))
+	em.Result.AddEdge(em.Edge(tsemitter.EdgeSpec{From: em.FileID, To: basetypes.ToNode{ID: nodeAuto198.ID, IsResolved: true}, Kind: basetypes.EdgeDefines, Line: def.StartLine + 1}))
 	id := nodeAuto198.ID
 	// ConstValues
 	if kind == basetypes.KindConstant {

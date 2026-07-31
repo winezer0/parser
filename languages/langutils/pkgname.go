@@ -5,6 +5,7 @@ import (
 	"strings"
 
 	"github.com/winezer0/parser/basetypes"
+	"github.com/winezer0/parser/tsemitter"
 	sitter "github.com/winezer0/parser/tsitter"
 )
 
@@ -45,7 +46,7 @@ func DerivePackageName(filePath string, language string, root *sitter.Node, src 
 
 // FillPkgNames is the node supplementary package name of all empty PkgName/QualName in the extraction results.
 // Replaces duplicate post-processing loops in Go and C++ handler.go.
-func FillPkgNames(em *basetypes.NodeEmitter) {
+func FillPkgNames(em *tsemitter.NodeEmitter) {
 	if em.PkgName == "" {
 		return
 	}

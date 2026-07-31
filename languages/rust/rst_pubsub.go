@@ -6,12 +6,13 @@ import (
 
 	"github.com/winezer0/parser/basetypes"
 	"github.com/winezer0/parser/languages/langutils"
+	"github.com/winezer0/parser/tsemitter"
 )
 
 var rsPubSubPrefixes = []string{"kafka", "redis", "nats", "amqp", "lapin", "rdkafka", "pulsar"}
 var rsTopicRe = regexp.MustCompile(`"([^"]+)"`)
 
-func (h *RustHandler) ProcessPubSub(src []byte, em *basetypes.NodeEmitter, ctx *basetypes.HandlerCtx) {
+func (h *RustHandler) ProcessPubSub(src []byte, em *tsemitter.NodeEmitter, ctx *basetypes.HandlerCtx) {
 	text := string(src)
 	funcRanges := h.buildRustFuncRanges(em.Result)
 	var events []struct {

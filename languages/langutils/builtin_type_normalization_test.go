@@ -4,12 +4,13 @@ import (
 	"testing"
 
 	"github.com/winezer0/parser/basetypes"
+	"github.com/winezer0/parser/tsemitter"
 )
 
 func TestMaterializeParserOwnedEndpointsNormalizesBuiltinArrayType(t *testing.T) {
 	const filePath = "Program.cs"
 	result := &basetypes.ExtractionResult{}
-	em := &basetypes.NodeEmitter{FilePath: filePath, Language: basetypes.LanguageCSharp, Result: result}
+	em := &tsemitter.NodeEmitter{FilePath: filePath, Language: basetypes.LanguageCSharp, Result: result}
 	fromID := basetypes.ToNode{
 		NodeKind:   basetypes.KindParam,
 		Name:       "args",
@@ -52,7 +53,7 @@ func TestMaterializeParserOwnedEndpointsNormalizesBuiltinArrayType(t *testing.T)
 func TestMaterializeParserOwnedEndpointsNormalizesNamedGoReturnType(t *testing.T) {
 	const filePath = "sample.go"
 	result := &basetypes.ExtractionResult{}
-	em := &basetypes.NodeEmitter{FilePath: filePath, Language: basetypes.LanguageGo, Result: result}
+	em := &tsemitter.NodeEmitter{FilePath: filePath, Language: basetypes.LanguageGo, Result: result}
 	fromID := basetypes.ToNode{
 		NodeKind:   basetypes.KindFunction,
 		Name:       "Load",

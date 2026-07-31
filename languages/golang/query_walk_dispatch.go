@@ -3,11 +3,12 @@ package golang
 import (
 	"github.com/winezer0/parser/basetypes"
 	"github.com/winezer0/parser/prequery"
+	"github.com/winezer0/parser/tsemitter"
 )
 
 type goQueryWalkCtx struct {
 	src              []byte
-	em               *basetypes.NodeEmitter
+	em               *tsemitter.NodeEmitter
 	seenTypeName     map[string]bool
 	paramsByFunc     map[string]typeEnv
 	paramNamesByFunc map[string]map[string]bool

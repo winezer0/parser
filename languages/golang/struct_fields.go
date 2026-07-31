@@ -4,13 +4,14 @@ import (
 	"strings"
 
 	"github.com/winezer0/parser/basetypes"
+	"github.com/winezer0/parser/tsemitter"
 	sitter "github.com/winezer0/parser/tsitter"
 )
 
 // emitGoStructFields traverses the field_declaration list of struct_type nodes
 // And emit a KindField node for each declared field, while collecting field-level Shape information
 // Return value: the externally visible field structure of the type, nil means it cannot be extracted
-func (h *GoHandler) emitGoStructFields(structNode *sitter.Node, src []byte, ownerID, ownerName, fileID string, em *basetypes.NodeEmitter) *basetypes.Shape {
+func (h *GoHandler) emitGoStructFields(structNode *sitter.Node, src []byte, ownerID, ownerName, fileID string, em *tsemitter.NodeEmitter) *basetypes.Shape {
 	fieldList := goStructDeclarationFieldList(structNode)
 	if fieldList == nil {
 		return nil
@@ -38,7 +39,7 @@ type goStructFieldEmitCtx struct {
 	ownerID   string
 	ownerName string
 	fileID    string
-	em        *basetypes.NodeEmitter
+	em        *tsemitter.NodeEmitter
 }
 
 // goStructFieldDecl saves the parsing result of a single field_declaration
@@ -251,7 +252,7 @@ func truncateFieldComment(s string) string {
 }
 
 // emitGoFieldNode emits a single field node
-func (h *GoHandler) emitGoFieldNode(decl, anchor *sitter.Node, fieldName, fieldType, ownerID, ownerName, fileID string, src []byte, em *basetypes.NodeEmitter) {
+func (h *GoHandler) emitGoFieldNode(decl, anchor *sitter.Node, fieldName, fieldType, ownerID, ownerName, fileID string, src []byte, em *tsemitter.NodeEmitter) {
 	startLine := int(anchor.StartPoint().Row) + 1
 	endLine := int(decl.EndPoint().Row) + 1
 	meta := map[string]any{

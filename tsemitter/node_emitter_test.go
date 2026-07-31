@@ -1,19 +1,20 @@
-package basetypes
+package tsemitter
 
 import (
+	"github.com/winezer0/parser/basetypes"
 	"strings"
 	"testing"
 )
 
-func parserContextFixture() *ParserContext {
-	return &ParserContext{
-		Workspace: &WorkspaceContext{
+func parserContextFixture() *basetypes.ParserContext {
+	return &basetypes.ParserContext{
+		Workspace: &basetypes.WorkspaceContext{
 			Root:        "/workspace",
 			RepoPrefix:  "repo-a",
 			WorkspaceID: "ws-1",
 			ProjectID:   "proj-1",
 		},
-		Module: &ModuleContext{
+		Module: &basetypes.ModuleContext{
 			Root:       "/workspace/app",
 			Language:   "go",
 			ModuleName: "example/app",
@@ -22,25 +23,25 @@ func parserContextFixture() *ParserContext {
 }
 
 func TestApplyParserContextToNodeFillsFieldsAndMeta(t *testing.T) {
-	node := &Node{Name: "Run", Kind: KindFunction, Meta: map[string]any{MetaModuleName: "custom"}}
+	node := &basetypes.Node{Name: "Run", Kind: basetypes.KindFunction, Meta: map[string]any{basetypes.MetaModuleName: "custom"}}
 
-	ApplyParserContextToNode(node, parserContextFixture())
+	basetypes.ApplyParserContextToNode(node, parserContextFixture())
 
 	if node.RepoPrefix != "repo-a" || node.WorkspaceID != "ws-1" || node.ProjectID != "proj-1" {
 		t.Fatalf("node context fields = (%q, %q, %q)", node.RepoPrefix, node.WorkspaceID, node.ProjectID)
 	}
-	if node.Meta[MetaModuleName] != "custom" {
+	if node.Meta[basetypes.MetaModuleName] != "custom" {
 		t.Fatalf("expected existing module_name meta to be preserved")
 	}
-	if node.Meta[MetaModuleRoot] != "/workspace/app" || node.Meta[MetaWorkspaceRoot] != "/workspace" {
+	if node.Meta[basetypes.MetaModuleRoot] != "/workspace/app" || node.Meta[basetypes.MetaWorkspaceRoot] != "/workspace" {
 		t.Fatalf("expected parser context meta to be filled, got %#v", node.Meta)
 	}
 }
 
 func TestApplyParserContextToToNodeAffectsGeneratedID(t *testing.T) {
-	toNode := ToNode{Name: "Run", NodeKind: KindFunction, FilePath: "main.go", StartLine: 2, IsResolved: true}
+	toNode := basetypes.ToNode{Name: "Run", NodeKind: basetypes.KindFunction, FilePath: "main.go", StartLine: 2, IsResolved: true}
 
-	ApplyParserContextToToNode(&toNode, parserContextFixture())
+	basetypes.ApplyParserContextToToNode(&toNode, parserContextFixture())
 	id := toNode.ToNodeID()
 
 	for _, marker := range []string{"[RepoPrefix:repo-a]", "[WorkspaceID:ws-1]", "[ProjectID:proj-1]"} {
@@ -51,18 +52,18 @@ func TestApplyParserContextToToNodeAffectsGeneratedID(t *testing.T) {
 }
 
 func TestNodeEmitterNewNodeAppliesParserContext(t *testing.T) {
-	result := &ExtractionResult{}
+	result := &basetypes.ExtractionResult{}
 	em := NewNodeEmitter(nil, "main.go", "file-id", "go", result)
 	em.Context = parserContextFixture()
 	em.PkgName = "main"
 
-	id := em.Result.AddNode(em.Node(NodeSpec{Kind: KindFunction, Name: "Run", StartLine: 2, StartCol: 1, EndLine: 4, EndCol: 1, TypeName: "", Meta: nil, ArgCount: nil}))
+	id := em.Result.AddNode(em.Node(NodeSpec{Kind: basetypes.KindFunction, Name: "Run", StartLine: 2, StartCol: 1, EndLine: 4, EndCol: 1, TypeName: "", Meta: nil, ArgCount: nil}))
 
 	if len(result.Nodes) != 1 {
 		t.Fatalf("expected one node, got %d", len(result.Nodes))
 	}
 	node := result.Nodes[0]
-	if node.ID != id || node.RepoPrefix != "repo-a" || node.Meta[MetaModuleLanguage] != "go" {
+	if node.ID != id || node.RepoPrefix != "repo-a" || node.Meta[basetypes.MetaModuleLanguage] != "go" {
 		t.Fatalf("unexpected node context: id=%q node=%#v", id, node)
 	}
 	if !strings.Contains(id, "[RepoPrefix:repo-a]") {
@@ -71,44 +72,44 @@ func TestNodeEmitterNewNodeAppliesParserContext(t *testing.T) {
 }
 
 func TestNodeEmitterPrepareNodeKeepsExistingID(t *testing.T) {
-	result := &ExtractionResult{}
+	result := &basetypes.ExtractionResult{}
 	em := NewNodeEmitter(nil, "main.go", "file-id", "go", result)
 	em.Context = parserContextFixture()
-	node := &Node{ID: "custom-id", Kind: KindFunction, Name: "Run"}
+	node := &basetypes.Node{ID: "custom-id", Kind: basetypes.KindFunction, Name: "Run"}
 
 	id := em.Result.AddNode(em.PrepareNode(node))
 
 	if id != "custom-id" || node.ID != "custom-id" {
 		t.Fatalf("expected existing id to be preserved, got %q/%q", id, node.ID)
 	}
-	if node.RepoPrefix != "repo-a" || node.Meta[MetaModuleName] != "example/app" {
+	if node.RepoPrefix != "repo-a" || node.Meta[basetypes.MetaModuleName] != "example/app" {
 		t.Fatalf("expected node context fields/meta, got %#v", node)
 	}
 }
 
 func TestNodeEmitterInitNodeIDAppliesParserContext(t *testing.T) {
-	result := &ExtractionResult{}
+	result := &basetypes.ExtractionResult{}
 	em := NewNodeEmitter(nil, "main.go", "file-id", "go", result)
 	em.Context = parserContextFixture()
 	em.PkgName = "main"
-	node := &Node{Kind: KindImport, Name: "fmt", StartLine: 1}
+	node := &basetypes.Node{Kind: basetypes.KindImport, Name: "fmt", StartLine: 1}
 
 	id := em.PrepareNode(node).ID
 
 	if node.ID != id || !strings.Contains(id, "[WorkspaceID:ws-1]") {
 		t.Fatalf("expected context-aware node id, got %q node=%#v", id, node)
 	}
-	if node.RepoPrefix != "repo-a" || node.Meta[MetaProjectID] != "proj-1" {
+	if node.RepoPrefix != "repo-a" || node.Meta[basetypes.MetaProjectID] != "proj-1" {
 		t.Fatalf("expected parser context fields/meta, got %#v", node)
 	}
 }
 
 func TestNodeEmitterToNodeIDAppliesParserContext(t *testing.T) {
-	result := &ExtractionResult{}
+	result := &basetypes.ExtractionResult{}
 	em := NewNodeEmitter(nil, "main.go", "file-id", "go", result)
 	em.Context = parserContextFixture()
 
-	id := ToNodeIDWithContext(ToNode{NodeKind: KindImport, Name: "fmt", IsResolved: false}, em.Context)
+	id := basetypes.ToNodeIDWithContext(basetypes.ToNode{NodeKind: basetypes.KindImport, Name: "fmt", IsResolved: false}, em.Context)
 
 	if !strings.Contains(id, "[RepoPrefix:repo-a]") || !strings.Contains(id, "[ProjectID:proj-1]") {
 		t.Fatalf("expected context-aware ToNode ID, got %q", id)
@@ -116,27 +117,27 @@ func TestNodeEmitterToNodeIDAppliesParserContext(t *testing.T) {
 }
 
 func TestNodeEmitterNewEdgeAppliesParserContext(t *testing.T) {
-	result := &ExtractionResult{}
+	result := &basetypes.ExtractionResult{}
 	em := NewNodeEmitter(nil, "main.go", "file-id", "go", result)
 	em.Context = parserContextFixture()
 
-	em.Result.AddEdge(em.Edge(EdgeSpec{From: "from-id", To: ToNode{Name: "Target", NodeKind: KindFunction, IsResolved: false}, Kind: EdgeCalls, Line: 3}))
+	em.Result.AddEdge(em.Edge(EdgeSpec{From: "from-id", To: basetypes.ToNode{Name: "Target", NodeKind: basetypes.KindFunction, IsResolved: false}, Kind: basetypes.EdgeCalls, Line: 3}))
 
 	if len(result.Edges) != 1 {
 		t.Fatalf("expected one edge, got %d", len(result.Edges))
 	}
 	edge := result.Edges[0]
-	if !strings.Contains(edge.To, "[WorkspaceID:ws-1]") || edge.Meta[MetaModuleRoot] != "/workspace/app" {
+	if !strings.Contains(edge.To, "[WorkspaceID:ws-1]") || edge.Meta[basetypes.MetaModuleRoot] != "/workspace/app" {
 		t.Fatalf("expected edge To/meta context, got to=%q meta=%#v", edge.To, edge.Meta)
 	}
 }
 
 func TestNodeEmitterPrepareEdgeAppliesContextToUnresolvedTo(t *testing.T) {
-	result := &ExtractionResult{}
+	result := &basetypes.ExtractionResult{}
 	em := NewNodeEmitter(nil, "main.go", "file-id", "go", result)
 	em.Context = parserContextFixture()
-	originalTo := ToNode{Name: "Target", NodeKind: KindFunction, IsResolved: false}.ToNodeID()
-	edge := &Edge{From: "from-id", To: originalTo, Kind: EdgeCalls}
+	originalTo := basetypes.ToNode{Name: "Target", NodeKind: basetypes.KindFunction, IsResolved: false}.ToNodeID()
+	edge := &basetypes.Edge{From: "from-id", To: originalTo, Kind: basetypes.EdgeCalls}
 
 	em.Result.AddEdge(em.PrepareEdge(edge))
 
@@ -146,15 +147,15 @@ func TestNodeEmitterPrepareEdgeAppliesContextToUnresolvedTo(t *testing.T) {
 	if !strings.Contains(edge.To, "[RepoPrefix:repo-a]") {
 		t.Fatalf("expected enriched To to contain repo prefix, got %q", edge.To)
 	}
-	if edge.SourceFile != "main.go" || edge.Meta[MetaWorkspaceID] != "ws-1" {
+	if edge.SourceFile != "main.go" || edge.Meta[basetypes.MetaWorkspaceID] != "ws-1" {
 		t.Fatalf("expected source file and context meta, got source=%q meta=%#v", edge.SourceFile, edge.Meta)
 	}
 }
 
 func TestExtractionResultDoesNotApplyParserContextFallback(t *testing.T) {
-	result := &ExtractionResult{}
-	node := &Node{ID: "stable-id", Kind: KindFunction, Name: "Run"}
-	edge := &Edge{From: "from-id", To: ToNode{Name: "Target", NodeKind: KindFunction, IsResolved: false}.ToNodeID(), Kind: EdgeCalls, SourceFile: "main.go", Line: 1}
+	result := &basetypes.ExtractionResult{}
+	node := &basetypes.Node{ID: "stable-id", Kind: basetypes.KindFunction, Name: "Run"}
+	edge := &basetypes.Edge{From: "from-id", To: basetypes.ToNode{Name: "Target", NodeKind: basetypes.KindFunction, IsResolved: false}.ToNodeID(), Kind: basetypes.EdgeCalls, SourceFile: "main.go", Line: 1}
 
 	result.AddNode(node)
 	result.AddEdge(edge)
@@ -171,18 +172,18 @@ func TestExtractionResultDoesNotApplyParserContextFallback(t *testing.T) {
 }
 
 func TestApplyParserContextToEdgeKeepsResolvedTo(t *testing.T) {
-	resolvedTo := ToNode{
+	resolvedTo := basetypes.ToNode{
 		ID:         "NODE::[function]::[Target]::[main.go]::[1]::[1]",
 		IsResolved: true,
 	}.ToNodeID()
-	edge := &Edge{From: "from-id", To: resolvedTo, Kind: EdgeCalls}
+	edge := &basetypes.Edge{From: "from-id", To: resolvedTo, Kind: basetypes.EdgeCalls}
 
-	ApplyParserContextToEdge(edge, parserContextFixture())
+	basetypes.ApplyParserContextToEdge(edge, parserContextFixture())
 
 	if edge.To != resolvedTo {
 		t.Fatalf("expected resolved To to stay unchanged, got %q want %q", edge.To, resolvedTo)
 	}
-	if edge.Meta[MetaRepoPrefix] != "repo-a" {
+	if edge.Meta[basetypes.MetaRepoPrefix] != "repo-a" {
 		t.Fatalf("expected edge meta context, got %#v", edge.Meta)
 	}
 }

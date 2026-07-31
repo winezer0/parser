@@ -6,6 +6,7 @@ import (
 
 	"github.com/winezer0/parser/basetypes"
 	"github.com/winezer0/parser/languages/langutils"
+	"github.com/winezer0/parser/tsemitter"
 )
 
 var pyPubSubMethods = map[string]bool{
@@ -23,7 +24,7 @@ type pyPubSubEvent struct {
 }
 
 // ProcessPubSub detects Python message queue events.
-func (h *PyHandler) ProcessPubSub(src []byte, em *basetypes.NodeEmitter, ctx *basetypes.HandlerCtx) {
+func (h *PyHandler) ProcessPubSub(src []byte, em *tsemitter.NodeEmitter, ctx *basetypes.HandlerCtx) {
 	funcRanges := langutils.BuildFuncRanges(em.Result)
 	var events []pyPubSubEvent
 	text := string(src)

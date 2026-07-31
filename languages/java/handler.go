@@ -4,6 +4,7 @@ import (
 	"github.com/winezer0/parser/basetypes"
 	"github.com/winezer0/parser/languages/langutils"
 	"github.com/winezer0/parser/prequery"
+	"github.com/winezer0/parser/tsemitter"
 	"github.com/winezer0/parser/tsitter"
 	"github.com/winezer0/parser/tsitter/java"
 )
@@ -63,7 +64,7 @@ func (h *JavaHandler) SetTemporalInvokers(invokers, methods []string) {
 }
 
 // ExtractNodes extracts nodes, call edges, field reads/writes, and type environment from Java AST
-func (h *JavaHandler) ExtractNodes(src []byte, em *basetypes.NodeEmitter, ctx *basetypes.HandlerCtx) {
+func (h *JavaHandler) ExtractNodes(src []byte, em *tsemitter.NodeEmitter, ctx *basetypes.HandlerCtx) {
 	em.PkgName = langutils.DerivePackageName(em.FilePath, em.Language, em.Root, src)
 
 	st := newJavaExtractState(em, src)
@@ -90,7 +91,7 @@ func (h *JavaHandler) ExtractNodes(src []byte, em *basetypes.NodeEmitter, ctx *b
 	})
 }
 
-func newJavaExtractState(em *basetypes.NodeEmitter, src []byte) *javaExtractState {
+func newJavaExtractState(em *tsemitter.NodeEmitter, src []byte) *javaExtractState {
 	return &javaExtractState{
 		annotationSeen: make(map[string]bool),
 		ifaceMethods:   make(map[string][]string),
@@ -99,7 +100,7 @@ func newJavaExtractState(em *basetypes.NodeEmitter, src []byte) *javaExtractStat
 	}
 }
 
-func (h *JavaHandler) collectJavaMatches(src []byte, em *basetypes.NodeEmitter, st *javaExtractState) {
+func (h *JavaHandler) collectJavaMatches(src []byte, em *tsemitter.NodeEmitter, st *javaExtractState) {
 	prequery.EachMatch(h.qAll, em.Root, src, func(m prequery.QueryResult) {
 		if h.handleJavaDefinitionMatch(m, em, src, st) {
 			return
@@ -117,7 +118,7 @@ func (h *JavaHandler) collectJavaMatches(src []byte, em *basetypes.NodeEmitter, 
 	})
 }
 
-func (h *JavaHandler) handleJavaDefinitionMatch(m prequery.QueryResult, em *basetypes.NodeEmitter, src []byte, st *javaExtractState) bool {
+func (h *JavaHandler) handleJavaDefinitionMatch(m prequery.QueryResult, em *tsemitter.NodeEmitter, src []byte, st *javaExtractState) bool {
 	switch {
 	case m.Captures["class.def"] != nil:
 		h.emitClass(m, em, src, st.annotationSeen, st.importsByName)
@@ -139,7 +140,7 @@ func (h *JavaHandler) handleJavaDefinitionMatch(m prequery.QueryResult, em *base
 	return true
 }
 
-func (h *JavaHandler) handleJavaVariableOrImportMatch(m prequery.QueryResult, em *basetypes.NodeEmitter, src []byte, st *javaExtractState) bool {
+func (h *JavaHandler) handleJavaVariableOrImportMatch(m prequery.QueryResult, em *tsemitter.NodeEmitter, src []byte, st *javaExtractState) bool {
 	switch {
 	case m.Captures["fvar.def"] != nil:
 		h.emitField(m, em, src)
@@ -221,7 +222,7 @@ func (h *JavaHandler) handleJavaPlainCallMatch(m prequery.QueryResult, src []byt
 	return true
 }
 
-func applyJavaInterfaceMethods(em *basetypes.NodeEmitter, ifaceMethods map[string][]string) {
+func applyJavaInterfaceMethods(em *tsemitter.NodeEmitter, ifaceMethods map[string][]string) {
 	for _, n := range em.Result.Nodes {
 		if n.Kind != basetypes.KindInterface {
 			continue
@@ -293,13 +294,13 @@ func (h *JavaHandler) javaValueFields(varBuf []javaDeferredVar, src []byte) map[
 	return javaCollectValueFields(varBuf, src)
 }
 
-func (h *JavaHandler) emitJavaFabricManagers(em *basetypes.NodeEmitter, src []byte, rnModules map[string]string) {
+func (h *JavaHandler) emitJavaFabricManagers(em *tsemitter.NodeEmitter, src []byte, rnModules map[string]string) {
 	for _, fm := range extractJavaFabricManagers(src, rnModules) {
 		h.emitJavaFabricManager(em, fm)
 	}
 }
 
-func (h *JavaHandler) emitJavaFabricManager(em *basetypes.NodeEmitter, fm javaFabricManager) {
+func (h *JavaHandler) emitJavaFabricManager(em *tsemitter.NodeEmitter, fm javaFabricManager) {
 	id := basetypes.ToNodeIDWithContext(basetypes.ToNode{
 		FilePath:   em.FilePath,
 		Name:       "fabric:" + fm.component,
@@ -322,11 +323,11 @@ func (h *JavaHandler) emitJavaFabricManager(em *basetypes.NodeEmitter, fm javaFa
 		Language: basetypes.LanguageJava, Meta: meta,
 	}
 	em.Result.AddNode(em.PrepareNode(node))
-	em.Result.AddEdge(em.Edge(basetypes.EdgeSpec{From: em.FileID, To: basetypes.ToNode{ID: id, IsResolved: true}, Kind: basetypes.EdgeDefines, Line: fm.line}))
+	em.Result.AddEdge(em.Edge(tsemitter.EdgeSpec{From: em.FileID, To: basetypes.ToNode{ID: id, IsResolved: true}, Kind: basetypes.EdgeDefines, Line: fm.line}))
 }
 
 // ProcessValueFlow 生成值流及字段读写边。
-func (h *JavaHandler) ProcessValueFlow(src []byte, em *basetypes.NodeEmitter, ctx *basetypes.HandlerCtx) {
+func (h *JavaHandler) ProcessValueFlow(src []byte, em *tsemitter.NodeEmitter, ctx *basetypes.HandlerCtx) {
 	hc, ok := basetypes.GetTyped[javaHandlerContext](ctx, javaCtxKey)
 	if !ok {
 		return
@@ -338,12 +339,12 @@ func (h *JavaHandler) ProcessValueFlow(src []byte, em *basetypes.NodeEmitter, ct
 }
 
 // ProcessFramework emits Spring configuration read detection edges
-func (h *JavaHandler) ProcessFramework(src []byte, em *basetypes.NodeEmitter, ctx *basetypes.HandlerCtx) {
+func (h *JavaHandler) ProcessFramework(src []byte, em *tsemitter.NodeEmitter, ctx *basetypes.HandlerCtx) {
 	h.mineSpringConfigReads(src, em)
 }
 
 // ProcessClosures traverses function/method bodies to emit closure capture nodes and edges
-func (h *JavaHandler) ProcessClosures(src []byte, em *basetypes.NodeEmitter, ctx *basetypes.HandlerCtx) {
+func (h *JavaHandler) ProcessClosures(src []byte, em *tsemitter.NodeEmitter, ctx *basetypes.HandlerCtx) {
 	for _, n := range em.Result.Nodes {
 		if n.Kind != basetypes.KindFunction && n.Kind != basetypes.KindMethod {
 			continue

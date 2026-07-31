@@ -4,6 +4,7 @@ import (
 	"testing"
 
 	"github.com/winezer0/parser/basetypes"
+	"github.com/winezer0/parser/tsemitter"
 )
 
 func TestResolveFileValueReferenceEndpointsUsesNearestBindingForReads(t *testing.T) {
@@ -11,7 +12,7 @@ func TestResolveFileValueReferenceEndpointsUsesNearestBindingForReads(t *testing
 	firstID := valueBindingNodeID(filePath, "cmd", 3)
 	secondID := valueBindingNodeID(filePath, "cmd", 8)
 	result := &basetypes.ExtractionResult{}
-	em := &basetypes.NodeEmitter{FilePath: filePath, Language: basetypes.LanguageGo, Result: result}
+	em := &tsemitter.NodeEmitter{FilePath: filePath, Language: basetypes.LanguageGo, Result: result}
 	result.AddNode(valueBindingNode(firstID, filePath, "cmd", 3))
 	result.AddNode(valueBindingNode(secondID, filePath, "cmd", 8))
 	edge := &basetypes.Edge{
@@ -34,7 +35,7 @@ func TestResolveFileValueReferenceEndpointsRewritesChannelEndpoints(t *testing.T
 	const filePath = "sample.go"
 	chID := valueBindingNodeID(filePath, "ch", 5)
 	result := &basetypes.ExtractionResult{}
-	em := &basetypes.NodeEmitter{FilePath: filePath, Language: basetypes.LanguageGo, Result: result}
+	em := &tsemitter.NodeEmitter{FilePath: filePath, Language: basetypes.LanguageGo, Result: result}
 	result.AddNode(valueBindingNode(chID, filePath, "ch", 5))
 	edge := &basetypes.Edge{
 		From:       chID,
@@ -65,7 +66,7 @@ func TestResolveFileValueReferenceEndpointsRewritesFunctionLikeValueSource(t *te
 	}.ToNodeID()
 	targetID := valueBindingNodeID(filePath, "out", 8)
 	result := &basetypes.ExtractionResult{}
-	em := &basetypes.NodeEmitter{FilePath: filePath, Language: basetypes.LanguageGo, Result: result}
+	em := &tsemitter.NodeEmitter{FilePath: filePath, Language: basetypes.LanguageGo, Result: result}
 	result.AddNode(&basetypes.Node{
 		ID:        zeroID,
 		Kind:      basetypes.KindVariable,

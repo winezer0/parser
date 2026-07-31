@@ -4,6 +4,7 @@ import (
 	"strings"
 
 	"github.com/winezer0/parser/basetypes"
+	"github.com/winezer0/parser/tsemitter"
 
 	"github.com/winezer0/parser/languages/langutils"
 
@@ -110,7 +111,7 @@ func pyCallerReceiverType(callerID string, result *basetypes.ExtractionResult) s
 }
 
 // emitPythonReads traverses attribute access nodes (read context), emits EdgeReads edges
-func (h *PyHandler) emitPythonReads(em *basetypes.NodeEmitter, src []byte, tenv typeEnv) {
+func (h *PyHandler) emitPythonReads(em *tsemitter.NodeEmitter, src []byte, tenv typeEnv) {
 
 	filePath := em.FilePath
 
@@ -163,7 +164,7 @@ func (h *PyHandler) emitPythonReads(em *basetypes.NodeEmitter, src []byte, tenv 
 }
 
 // emitPythonWrites traverses attribute access nodes (write context), emits EdgeWrites edges
-func (h *PyHandler) emitPythonWrites(em *basetypes.NodeEmitter, src []byte, tenv typeEnv) {
+func (h *PyHandler) emitPythonWrites(em *tsemitter.NodeEmitter, src []byte, tenv typeEnv) {
 
 	filePath := em.FilePath
 

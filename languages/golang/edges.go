@@ -6,6 +6,7 @@ import (
 
 	"github.com/winezer0/parser/basetypes"
 	"github.com/winezer0/parser/prequery"
+	"github.com/winezer0/parser/tsemitter"
 	sitter "github.com/winezer0/parser/tsitter"
 )
 
@@ -93,7 +94,7 @@ func (h *GoHandler) recordShortVarType(m prequery.QueryResult, src []byte, tenv 
 }
 
 // emitGoThrowsEdges emits throws edges (using ToNode)
-func (h *GoHandler) emitGoThrowsEdges(node *basetypes.Node, resultCap *prequery.CapturedNode, filePath string, em *basetypes.NodeEmitter) {
+func (h *GoHandler) emitGoThrowsEdges(node *basetypes.Node, resultCap *prequery.CapturedNode, filePath string, em *tsemitter.NodeEmitter) {
 	if resultCap == nil || resultCap.Text == "" {
 		return
 	}

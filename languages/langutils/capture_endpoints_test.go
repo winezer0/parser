@@ -4,6 +4,7 @@ import (
 	"testing"
 
 	"github.com/winezer0/parser/basetypes"
+	"github.com/winezer0/parser/tsemitter"
 )
 
 func TestResolveFileCaptureEndpointsUsesNearestPreviousBinding(t *testing.T) {
@@ -40,7 +41,7 @@ func TestResolveFileCaptureEndpointsUsesNearestPreviousBinding(t *testing.T) {
 		},
 	})
 
-	em := basetypes.NewNodeEmitter(nil, "closure.go", "closure.go", basetypes.LanguageGo, result)
+	em := tsemitter.NewNodeEmitter(nil, "closure.go", "closure.go", basetypes.LanguageGo, result)
 	ResolveFileCaptureEndpoints(&em)
 
 	if result.Edges[0].To != wantID {

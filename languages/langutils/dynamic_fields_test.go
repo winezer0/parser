@@ -4,6 +4,7 @@ import (
 	"testing"
 
 	"github.com/winezer0/parser/basetypes"
+	"github.com/winezer0/parser/tsemitter"
 )
 
 func TestResolveFileFieldEndpointsMaterializesDynamicFieldWrite(t *testing.T) {
@@ -19,7 +20,7 @@ func TestResolveFileFieldEndpointsMaterializesDynamicFieldWrite(t *testing.T) {
 		IsResolved: true,
 	}.ToNodeID()
 	result := &basetypes.ExtractionResult{}
-	em := &basetypes.NodeEmitter{FilePath: filePath, Language: basetypes.LanguageJavaScript, Result: result}
+	em := &tsemitter.NodeEmitter{FilePath: filePath, Language: basetypes.LanguageJavaScript, Result: result}
 	result.AddNode(&basetypes.Node{
 		ID:        methodID,
 		Kind:      basetypes.KindMethod,

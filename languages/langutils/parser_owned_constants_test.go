@@ -4,6 +4,7 @@ import (
 	"testing"
 
 	"github.com/winezer0/parser/basetypes"
+	"github.com/winezer0/parser/tsemitter"
 )
 
 func TestMaterializeParserOwnedEndpointsCreatesConstantNode(t *testing.T) {
@@ -26,7 +27,7 @@ func TestMaterializeParserOwnedEndpointsCreatesConstantNode(t *testing.T) {
 		SourceFile: "main.go", Line: 6,
 	})
 
-	em := basetypes.NewNodeEmitter(nil, "main.go", "main.go", basetypes.LanguageGo, result)
+	em := tsemitter.NewNodeEmitter(nil, "main.go", "main.go", basetypes.LanguageGo, result)
 	MaterializeParserOwnedEndpoints(&em)
 
 	wantID := basetypes.ToNode{

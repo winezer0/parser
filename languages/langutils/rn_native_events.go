@@ -4,6 +4,7 @@ import (
 	"regexp"
 
 	"github.com/winezer0/parser/basetypes"
+	"github.com/winezer0/parser/tsemitter"
 )
 
 // RNNativeEventTransport identifies the React Native native event transport type.
@@ -22,16 +23,16 @@ type RNNativeEvent struct {
 }
 
 // MineRNNativeEmitsObjC extracts React Native native event emissions from Objective-C source code.
-func MineRNNativeEmitsObjC(src []byte, callerLookup func(line int) string, em *basetypes.NodeEmitter) {
+func MineRNNativeEmitsObjC(src []byte, callerLookup func(line int) string, em *tsemitter.NodeEmitter) {
 	mineRNNativeEmits(src, rnObjCSendEventRe, callerLookup, "objc", em)
 }
 
 // MineRNNativeEmitsSwift extracts React Native native event emissions from Swift source code.
-func MineRNNativeEmitsSwift(src []byte, callerLookup func(line int) string, em *basetypes.NodeEmitter) {
+func MineRNNativeEmitsSwift(src []byte, callerLookup func(line int) string, em *tsemitter.NodeEmitter) {
 	mineRNNativeEmits(src, rnSwiftSendEventRe, callerLookup, "swift", em)
 }
 
-func mineRNNativeEmits(src []byte, re *regexp.Regexp, callerLookup func(line int) string, language string, em *basetypes.NodeEmitter) {
+func mineRNNativeEmits(src []byte, re *regexp.Regexp, callerLookup func(line int) string, language string, em *tsemitter.NodeEmitter) {
 	if em == nil || em.Result == nil || callerLookup == nil {
 		return
 	}

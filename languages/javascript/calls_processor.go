@@ -3,10 +3,11 @@ package javascript
 import (
 	"github.com/winezer0/parser/basetypes"
 	"github.com/winezer0/parser/languages/langutils"
+	"github.com/winezer0/parser/tsemitter"
 )
 
 // ProcessCalls emits the calling edge: member call, new expression, RN Native call, ordinary function call
-func (h *JSHandler) ProcessCalls(src []byte, em *basetypes.NodeEmitter, ctx *basetypes.HandlerCtx) {
+func (h *JSHandler) ProcessCalls(src []byte, em *tsemitter.NodeEmitter, ctx *basetypes.HandlerCtx) {
 	hc, ok := basetypes.GetTyped[jsHandlerContext](ctx, jsCtxKey)
 	if !ok {
 		return

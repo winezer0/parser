@@ -4,6 +4,7 @@ import (
 	"github.com/winezer0/parser/basetypes"
 	"github.com/winezer0/parser/languages/langutils"
 	"github.com/winezer0/parser/prequery"
+	"github.com/winezer0/parser/tsemitter"
 	"github.com/winezer0/parser/tsitter"
 	"github.com/winezer0/parser/tsitter/javascript"
 )
@@ -51,7 +52,7 @@ func (h *JSHandler) Extensions() []string {
 func (h *JSHandler) Grammar() *tsitter.Language { return javascript.GetLanguage() }
 
 // ExtractNodes extracts graph nodes and edges from JavaScript source files
-func (h *JSHandler) ExtractNodes(src []byte, em *basetypes.NodeEmitter, ctx *basetypes.HandlerCtx) {
+func (h *JSHandler) ExtractNodes(src []byte, em *tsemitter.NodeEmitter, ctx *basetypes.HandlerCtx) {
 	em.PkgName = langutils.DerivePackageName(em.FilePath, em.Language, em.Root, src)
 	state := newJSExtractionState()
 	prequery.EachMatch(h.qAll, em.Root, src, func(m prequery.QueryResult) {
@@ -67,7 +68,7 @@ func newJSExtractionState() *jsExtractionState {
 }
 
 // handleJSQueryMatch dispatches JavaScript query capture results
-func (h *JSHandler) handleJSQueryMatch(m prequery.QueryResult, state *jsExtractionState, em *basetypes.NodeEmitter, src []byte) {
+func (h *JSHandler) handleJSQueryMatch(m prequery.QueryResult, state *jsExtractionState, em *tsemitter.NodeEmitter, src []byte) {
 	switch {
 	case m.Captures["func.def"] != nil:
 		h.emitFunction(m, em, src)
@@ -115,7 +116,7 @@ func (h *JSHandler) handleJSQueryMatch(m prequery.QueryResult, state *jsExtracti
 }
 
 // emitJSClassMatch emits class nodes and scans class fields
-func (h *JSHandler) emitJSClassMatch(m prequery.QueryResult, em *basetypes.NodeEmitter, src []byte) {
+func (h *JSHandler) emitJSClassMatch(m prequery.QueryResult, em *tsemitter.NodeEmitter, src []byte) {
 	classDef := m.Captures["class.def"]
 	classID := h.emitClass(m, em, src)
 	for i := 0; i < int(classDef.Node.NamedChildCount()); i++ {
@@ -188,7 +189,7 @@ func jsVarFromMatch(m prequery.QueryResult, prefix string) jsDeferredVar {
 }
 
 // emitJSTopLevelVars emits top-level variable nodes of non-arrow functions
-func (h *JSHandler) emitJSTopLevelVars(state *jsExtractionState, em *basetypes.NodeEmitter) {
+func (h *JSHandler) emitJSTopLevelVars(state *jsExtractionState, em *tsemitter.NodeEmitter) {
 	for _, v := range state.vars {
 		if state.arrowNames[v.name] {
 			continue
@@ -200,9 +201,9 @@ func (h *JSHandler) emitJSTopLevelVars(state *jsExtractionState, em *basetypes.N
 		if parent == nil || parent.Type() != "program" {
 			continue
 		}
-		nodeAuto204 := em.Node(basetypes.NodeSpec{Kind: basetypes.KindVariable, Name: v.name, StartLine: v.line, StartCol: 0, EndLine: v.endLine, EndCol: 0, TypeName: "", Meta: nil, ArgCount: nil})
+		nodeAuto204 := em.Node(tsemitter.NodeSpec{Kind: basetypes.KindVariable, Name: v.name, StartLine: v.line, StartCol: 0, EndLine: v.endLine, EndCol: 0, TypeName: "", Meta: nil, ArgCount: nil})
 		em.Result.AddNode(nodeAuto204)
-		em.Result.AddEdge(em.Edge(basetypes.EdgeSpec{From: em.FileID, To: basetypes.ToNode{ID: nodeAuto204.ID, IsResolved: true}, Kind: basetypes.EdgeDefines, Line: v.line}))
+		em.Result.AddEdge(em.Edge(tsemitter.EdgeSpec{From: em.FileID, To: basetypes.ToNode{ID: nodeAuto204.ID, IsResolved: true}, Kind: basetypes.EdgeDefines, Line: v.line}))
 	}
 }
 
@@ -219,7 +220,7 @@ func (h *JSHandler) storeJSHandlerContext(state *jsExtractionState, src []byte, 
 }
 
 // ProcessValueFlow 生成字段读写和值流边。
-func (h *JSHandler) ProcessValueFlow(src []byte, em *basetypes.NodeEmitter, ctx *basetypes.HandlerCtx) {
+func (h *JSHandler) ProcessValueFlow(src []byte, em *tsemitter.NodeEmitter, ctx *basetypes.HandlerCtx) {
 	hc, ok := basetypes.GetTyped[jsHandlerContext](ctx, jsCtxKey)
 	if !ok {
 		return
@@ -233,7 +234,7 @@ func (h *JSHandler) ProcessValueFlow(src []byte, em *basetypes.NodeEmitter, ctx 
 }
 
 // ProcessFramework 生成 JavaScript 框架模板、JSX 渲染及 Fabric 组件事实。
-func (h *JSHandler) ProcessFramework(src []byte, em *basetypes.NodeEmitter, ctx *basetypes.HandlerCtx) {
+func (h *JSHandler) ProcessFramework(src []byte, em *tsemitter.NodeEmitter, ctx *basetypes.HandlerCtx) {
 	for _, n := range em.Result.Nodes {
 		if n.Kind != basetypes.KindFunction && n.Kind != basetypes.KindMethod {
 			continue
@@ -251,7 +252,7 @@ func (h *JSHandler) ProcessFramework(src []byte, em *basetypes.NodeEmitter, ctx 
 }
 
 // ProcessClosures traverses the function/method body and emits closures to capture nodes and edges.
-func (h *JSHandler) ProcessClosures(src []byte, em *basetypes.NodeEmitter, ctx *basetypes.HandlerCtx) {
+func (h *JSHandler) ProcessClosures(src []byte, em *tsemitter.NodeEmitter, ctx *basetypes.HandlerCtx) {
 	for _, n := range em.Result.Nodes {
 		if n.Kind != basetypes.KindFunction && n.Kind != basetypes.KindMethod {
 			continue

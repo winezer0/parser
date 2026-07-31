@@ -5,6 +5,7 @@ import (
 
 	"github.com/winezer0/parser/basetypes"
 	"github.com/winezer0/parser/languages/langutils"
+	"github.com/winezer0/parser/tsemitter"
 	sitter "github.com/winezer0/parser/tsitter"
 )
 
@@ -88,7 +89,7 @@ func firstGoStringLiteralArg(callExpr *sitter.Node, src []byte) string {
 }
 
 // emitGoPubsubEvents emits pub/sub event nodes and edges
-func (h *GoHandler) emitGoPubsubEvents(events []pubsubEvent, callerLookup func(line int) string, em *basetypes.NodeEmitter) {
+func (h *GoHandler) emitGoPubsubEvents(events []pubsubEvent, callerLookup func(line int) string, em *tsemitter.NodeEmitter) {
 	if len(events) == 0 {
 		return
 	}
@@ -133,7 +134,7 @@ func (h *GoHandler) emitGoPubsubEvents(events []pubsubEvent, callerLookup func(l
 
 // ProcessPubSub message queue event detection
 // Implement the PubSubProcessor interface
-func (h *GoHandler) ProcessPubSub(src []byte, em *basetypes.NodeEmitter, ctx *basetypes.HandlerCtx) {
+func (h *GoHandler) ProcessPubSub(src []byte, em *tsemitter.NodeEmitter, ctx *basetypes.HandlerCtx) {
 	state, _ := basetypes.GetTyped[goQueryState](ctx, goStateKey)
 	funcRanges := langutils.BuildFuncRanges(em.Result)
 	h.emitGoPubsubEvents(state.pubsubEvents,

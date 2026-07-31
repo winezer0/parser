@@ -2,11 +2,12 @@ package javascript
 
 import (
 	"github.com/winezer0/parser/basetypes"
+	"github.com/winezer0/parser/tsemitter"
 	sitter "github.com/winezer0/parser/tsitter"
 )
 
 // walkClassBodyForFields traverses class_body nodes, emits field nodes and member_of edges
-func (h *JSHandler) walkClassBodyForFields(bodyNode *sitter.Node, src []byte, classID string, className string, em *basetypes.NodeEmitter) {
+func (h *JSHandler) walkClassBodyForFields(bodyNode *sitter.Node, src []byte, classID string, className string, em *tsemitter.NodeEmitter) {
 	if bodyNode == nil {
 		return
 	}
@@ -22,7 +23,7 @@ func (h *JSHandler) walkClassBodyForFields(bodyNode *sitter.Node, src []byte, cl
 }
 
 // emitFieldDefinition emits a single field definition node and member_of edge
-func (h *JSHandler) emitFieldDefinition(node *sitter.Node, src []byte, classID string, className string, em *basetypes.NodeEmitter) {
+func (h *JSHandler) emitFieldDefinition(node *sitter.Node, src []byte, classID string, className string, em *tsemitter.NodeEmitter) {
 	filePath := em.FilePath
 	result := em.Result
 	if node == nil {

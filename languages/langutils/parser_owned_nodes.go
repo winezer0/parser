@@ -1,9 +1,12 @@
 package langutils
 
-import "github.com/winezer0/parser/basetypes"
+import (
+	"github.com/winezer0/parser/basetypes"
+	"github.com/winezer0/parser/tsemitter"
+)
 
 type parserOwnedNodeMaterializer struct {
-	em      *basetypes.NodeEmitter
+	em      *tsemitter.NodeEmitter
 	seen    map[string]bool
 	consts  map[string]bool
 	created map[string]string
@@ -11,7 +14,7 @@ type parserOwnedNodeMaterializer struct {
 
 // MaterializeParserOwnedEndpoints Materializes the unresolved endpoints that the parser can provably own.
 // Only single-file determinable facts such as built-in types/functions, standard library symbols, and literal constants are processed; cross-file and dynamic targets must remain unresolved and handed over to the resolver.
-func MaterializeParserOwnedEndpoints(em *basetypes.NodeEmitter) {
+func MaterializeParserOwnedEndpoints(em *tsemitter.NodeEmitter) {
 	if em == nil || em.Result == nil {
 		return
 	}
@@ -25,7 +28,7 @@ func MaterializeParserOwnedEndpoints(em *basetypes.NodeEmitter) {
 	}
 }
 
-func newParserOwnedNodeMaterializer(em *basetypes.NodeEmitter) *parserOwnedNodeMaterializer {
+func newParserOwnedNodeMaterializer(em *tsemitter.NodeEmitter) *parserOwnedNodeMaterializer {
 	m := &parserOwnedNodeMaterializer{
 		em:      em,
 		seen:    map[string]bool{},

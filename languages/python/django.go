@@ -5,6 +5,7 @@ import (
 	"strings"
 
 	"github.com/winezer0/parser/basetypes"
+	"github.com/winezer0/parser/tsemitter"
 	sitter "github.com/winezer0/parser/tsitter"
 )
 
@@ -47,7 +48,7 @@ func (h *PyHandler) detectPyDjangoRoutes(root *sitter.Node, src []byte) []django
 	return events
 }
 
-func (h *PyHandler) emitPyDjangoRoutes(events []djangoRouteEvent, em *basetypes.NodeEmitter) {
+func (h *PyHandler) emitPyDjangoRoutes(events []djangoRouteEvent, em *tsemitter.NodeEmitter) {
 	if len(events) == 0 {
 		return
 	}
@@ -93,7 +94,7 @@ func (h *PyHandler) emitPyDjangoRoutes(events []djangoRouteEvent, em *basetypes.
 	}
 }
 
-func (h *PyHandler) minePyDjangoRoutes(src []byte, em *basetypes.NodeEmitter) {
+func (h *PyHandler) minePyDjangoRoutes(src []byte, em *tsemitter.NodeEmitter) {
 	events := h.detectPyDjangoRoutes(em.Root, src)
 	h.emitPyDjangoRoutes(events, em)
 }

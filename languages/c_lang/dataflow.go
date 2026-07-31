@@ -6,6 +6,7 @@ import (
 
 	"github.com/winezer0/parser/basetypes"
 	"github.com/winezer0/parser/prequery"
+	"github.com/winezer0/parser/tsemitter"
 	sitter "github.com/winezer0/parser/tsitter"
 	"github.com/winezer0/parser/tsitter/c"
 )
@@ -37,12 +38,12 @@ type cFlowWalker struct {
 	filePath       string
 	src            []byte
 	scope          *cFlowScope
-	em             *basetypes.NodeEmitter
+	em             *tsemitter.NodeEmitter
 	emittedLocals  map[string]struct{}
 	emittedParams  map[string]struct{}
 }
 
-func (h *CHandler) emitCDataflow(em *basetypes.NodeEmitter, src []byte) {
+func (h *CHandler) emitCDataflow(em *tsemitter.NodeEmitter, src []byte) {
 	filePath := em.FilePath
 	root := em.Root
 	if root == nil {

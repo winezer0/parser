@@ -5,6 +5,7 @@ import (
 
 	"github.com/winezer0/parser/basetypes"
 	"github.com/winezer0/parser/languages/langutils"
+	"github.com/winezer0/parser/tsemitter"
 	sitter "github.com/winezer0/parser/tsitter"
 )
 
@@ -72,7 +73,7 @@ func extractSuperclassName(child *sitter.Node, src []byte) string {
 
 func (h *PyHandler) emitPyAnnotationEdges(
 	defNode *sitter.Node, fromID string, line int,
-	src []byte, em *basetypes.NodeEmitter,
+	src []byte, em *tsemitter.NodeEmitter,
 	seen map[string]bool,
 ) {
 	decorators := pyCollectDecorators(defNode)
@@ -120,7 +121,7 @@ func pyDecoratorNameAndArgs(dec *sitter.Node, src []byte) (name, args string) {
 }
 
 func (h *PyHandler) emitPyThrowsEdges(
-	funcNode *sitter.Node, em *basetypes.NodeEmitter, callerID string, src []byte,
+	funcNode *sitter.Node, em *tsemitter.NodeEmitter, callerID string, src []byte,
 ) {
 	filePath := em.FilePath
 	body := funcNode.ChildByFieldName("body")
@@ -133,7 +134,7 @@ func (h *PyHandler) emitPyThrowsEdges(
 
 func pyWalkRaises(
 	node *sitter.Node, src []byte, filePath, callerID string,
-	seen map[string]bool, em *basetypes.NodeEmitter,
+	seen map[string]bool, em *tsemitter.NodeEmitter,
 ) {
 	if node == nil {
 		return

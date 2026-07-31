@@ -4,6 +4,7 @@ import (
 	"strings"
 
 	"github.com/winezer0/parser/basetypes"
+	"github.com/winezer0/parser/tsemitter"
 	sitter "github.com/winezer0/parser/tsitter"
 )
 
@@ -88,7 +89,7 @@ var pyPubsubLibraries = []struct {
 // importPaths is used for weak-method import gating.
 func (h *PyHandler) detectPyPubsubCall(
 	callNode *sitter.Node, methodName string, src []byte,
-	em *basetypes.NodeEmitter, line int,
+	em *tsemitter.NodeEmitter, line int,
 	callerID string,
 	importPaths []string,
 ) {

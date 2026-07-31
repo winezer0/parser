@@ -5,6 +5,7 @@ import (
 
 	"github.com/winezer0/parser/basetypes"
 	"github.com/winezer0/parser/languages/langutils"
+	"github.com/winezer0/parser/tsemitter"
 	sitter "github.com/winezer0/parser/tsitter"
 )
 
@@ -95,7 +96,7 @@ func detectGoConfigKey(callExpr *sitter.Node, receiver, method string, src []byt
 }
 
 // emitGoConfigKeys convert deferred configuration records into KindConfigKey nodes and edges
-func (h *GoHandler) emitGoConfigKeys(events []goConfigEvent, callerLookup func(line int) string, em *basetypes.NodeEmitter) {
+func (h *GoHandler) emitGoConfigKeys(events []goConfigEvent, callerLookup func(line int) string, em *tsemitter.NodeEmitter) {
 	if len(events) == 0 {
 		return
 	}
@@ -146,7 +147,7 @@ func goConfigNodeID(source, key string, pc *basetypes.ParserContext) string {
 
 // ProcessConfigKeys configuration key reference detection
 // Implement the ConfigProcessor interface
-func (h *GoHandler) ProcessConfigKeys(src []byte, em *basetypes.NodeEmitter, ctx *basetypes.HandlerCtx) {
+func (h *GoHandler) ProcessConfigKeys(src []byte, em *tsemitter.NodeEmitter, ctx *basetypes.HandlerCtx) {
 	state, _ := basetypes.GetTyped[goQueryState](ctx, goStateKey)
 	funcRanges := langutils.BuildFuncRanges(em.Result)
 	h.emitGoConfigKeys(state.configEvents,

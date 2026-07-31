@@ -4,6 +4,7 @@ import (
 	"regexp"
 
 	"github.com/winezer0/parser/basetypes"
+	"github.com/winezer0/parser/tsemitter"
 )
 
 var (
@@ -21,7 +22,7 @@ func lineAt(src []byte, offset int) int {
 	return line
 }
 
-func (h *JavaHandler) mineSpringConfigReads(src []byte, em *basetypes.NodeEmitter) {
+func (h *JavaHandler) mineSpringConfigReads(src []byte, em *tsemitter.NodeEmitter) {
 	result := em.Result
 	hasValue := javaValueKeyRe.Match(src)
 	hasProps := javaConfPropsRe.Match(src)
@@ -111,7 +112,7 @@ func (h *JavaHandler) mineSpringConfigReads(src []byte, em *basetypes.NodeEmitte
 	}
 }
 
-func emitSpringConfigKey(typeID, key string, em *basetypes.NodeEmitter) {
+func emitSpringConfigKey(typeID, key string, em *tsemitter.NodeEmitter) {
 	result := em.Result
 	contractID := basetypes.BuildContractID("env", "read", key)
 	for _, n := range result.Nodes {

@@ -6,6 +6,7 @@ import (
 
 	"github.com/winezer0/parser/basetypes"
 	"github.com/winezer0/parser/languages/langutils"
+	"github.com/winezer0/parser/tsemitter"
 	sitter "github.com/winezer0/parser/tsitter"
 )
 
@@ -61,7 +62,7 @@ func detectGoGinRoute(callExpr *sitter.Node, receiver, method string, src []byte
 // emitGoGinRoutes emits Gin routing event nodes
 // Each HTTP method + path combination generates an independent node, and the node ID uses the standard ToNode encoding format.
 // The path is automatically normalized into the form {p1}, {p2}... and is accompanied by contract_id
-func (h *GoHandler) emitGoGinRoutes(events []goGinEvent, callerLookup func(line int) string, em *basetypes.NodeEmitter) {
+func (h *GoHandler) emitGoGinRoutes(events []goGinEvent, callerLookup func(line int) string, em *tsemitter.NodeEmitter) {
 	if len(events) == 0 {
 		return
 	}
@@ -117,7 +118,7 @@ func (h *GoHandler) emitGoGinRoutes(events []goGinEvent, callerLookup func(line 
 }
 
 // mineGinMiddleware scans source code tags Gin middleware chain distributor and route registration
-func (h *GoHandler) mineGinMiddleware(src []byte, em *basetypes.NodeEmitter) {
+func (h *GoHandler) mineGinMiddleware(src []byte, em *tsemitter.NodeEmitter) {
 	hasDispatch := ginDispatchRe.Match(src)
 	hasRegister := ginRegisterRe.Match(src)
 	if !hasDispatch && !hasRegister {

@@ -4,6 +4,7 @@ import (
 	"strings"
 
 	"github.com/winezer0/parser/basetypes"
+	"github.com/winezer0/parser/tsemitter"
 	sitter "github.com/winezer0/parser/tsitter"
 )
 
@@ -54,7 +55,7 @@ func csharpReturnType(node *sitter.Node, src []byte) string {
 // - EdgeReturns(method/constructor → return type)
 //
 // Runs independently with stampCSharpFunctionShape (metadata filling) without interfering with each other
-func (h *CSharpHandler) emitCSFunctionShapeSubGraph(ownerID string, declNode *sitter.Node, src []byte, filePath string, declLine int, em *basetypes.NodeEmitter) {
+func (h *CSharpHandler) emitCSFunctionShapeSubGraph(ownerID string, declNode *sitter.Node, src []byte, filePath string, declLine int, em *tsemitter.NodeEmitter) {
 	if declNode == nil {
 		return
 	}

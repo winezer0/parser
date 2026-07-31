@@ -4,6 +4,7 @@ import (
 	"strings"
 
 	"github.com/winezer0/parser/basetypes"
+	"github.com/winezer0/parser/tsemitter"
 	sitter "github.com/winezer0/parser/tsitter"
 )
 
@@ -73,7 +74,7 @@ func (h *PhpHandler) extractPhpImplements(classNode *sitter.Node, src []byte, fi
 }
 
 // extractPhpMembers extracts class members and returns a map from method name to AST node.
-func (h *PhpHandler) extractPhpMembers(body *sitter.Node, src []byte, em *basetypes.NodeEmitter, ownerName string, ownerID string) map[string]*sitter.Node {
+func (h *PhpHandler) extractPhpMembers(body *sitter.Node, src []byte, em *tsemitter.NodeEmitter, ownerName string, ownerID string) map[string]*sitter.Node {
 	methodNodes := make(map[string]*sitter.Node)
 	for i := 0; i < int(body.NamedChildCount()); i++ {
 		child := body.NamedChild(i)
@@ -91,7 +92,7 @@ func (h *PhpHandler) extractPhpMembers(body *sitter.Node, src []byte, em *basety
 }
 
 // extractMethod extracts a method.
-func (h *PhpHandler) extractMethod(node *sitter.Node, src []byte, em *basetypes.NodeEmitter, ownerName string, ownerID string) {
+func (h *PhpHandler) extractMethod(node *sitter.Node, src []byte, em *tsemitter.NodeEmitter, ownerName string, ownerID string) {
 	nameNode := node.ChildByFieldName("name")
 	if nameNode == nil {
 		return
@@ -117,8 +118,8 @@ func (h *PhpHandler) extractMethod(node *sitter.Node, src []byte, em *basetypes.
 	h.emitPHPFunctionShape(node, src, methodNode)
 	h.emitPHPDocCallableTypeEdges(node, src, em.FilePath, methodNode.ID, em.Result)
 	em.Result.AddNode(em.PrepareNode(methodNode))
-	em.Result.AddEdge(em.Edge(basetypes.EdgeSpec{From: em.FileID, To: basetypes.ToNode{ID: methodNode.ID, IsResolved: true}, Kind: basetypes.EdgeDefines, Line: int(node.StartPoint().Row) + 1}))
-	em.Result.AddEdge(em.Edge(basetypes.EdgeSpec{From: methodNode.ID, To: basetypes.ToNode{ID: ownerID, IsResolved: true}, Kind: basetypes.EdgeMemberOf, Line: int(node.StartPoint().Row) + 1}))
+	em.Result.AddEdge(em.Edge(tsemitter.EdgeSpec{From: em.FileID, To: basetypes.ToNode{ID: methodNode.ID, IsResolved: true}, Kind: basetypes.EdgeDefines, Line: int(node.StartPoint().Row) + 1}))
+	em.Result.AddEdge(em.Edge(tsemitter.EdgeSpec{From: methodNode.ID, To: basetypes.ToNode{ID: ownerID, IsResolved: true}, Kind: basetypes.EdgeMemberOf, Line: int(node.StartPoint().Row) + 1}))
 	h.emitPHPFunctionShapeSubGraph(methodNode.ID, node, src, em, int(node.StartPoint().Row)+1)
 	attrs := collectPHPAttributes(node, src)
 	h.emitPHPAttributeEdges(attrs, methodNode.ID, em.FilePath, em.Result)
@@ -126,7 +127,7 @@ func (h *PhpHandler) extractMethod(node *sitter.Node, src []byte, em *basetypes.
 }
 
 // extractProperty extracts a property.
-func (h *PhpHandler) extractProperty(node *sitter.Node, src []byte, em *basetypes.NodeEmitter, ownerName string, ownerID string) {
+func (h *PhpHandler) extractProperty(node *sitter.Node, src []byte, em *tsemitter.NodeEmitter, ownerName string, ownerID string) {
 	for i := 0; i < int(node.NamedChildCount()); i++ {
 		pe := node.NamedChild(i)
 		if pe.Type() != "property_element" {
@@ -164,8 +165,8 @@ func (h *PhpHandler) extractProperty(node *sitter.Node, src []byte, em *basetype
 		}
 		fieldNode.UpdateQualName(name, basetypes.KindField)
 		em.Result.AddNode(em.PrepareNode(fieldNode))
-		em.Result.AddEdge(em.Edge(basetypes.EdgeSpec{From: em.FileID, To: basetypes.ToNode{ID: id, IsResolved: true}, Kind: basetypes.EdgeDefines, Line: line}))
-		em.Result.AddEdge(em.Edge(basetypes.EdgeSpec{From: id, To: basetypes.ToNode{ID: ownerID, IsResolved: true}, Kind: basetypes.EdgeMemberOf, Line: line}))
+		em.Result.AddEdge(em.Edge(tsemitter.EdgeSpec{From: em.FileID, To: basetypes.ToNode{ID: id, IsResolved: true}, Kind: basetypes.EdgeDefines, Line: line}))
+		em.Result.AddEdge(em.Edge(tsemitter.EdgeSpec{From: id, To: basetypes.ToNode{ID: ownerID, IsResolved: true}, Kind: basetypes.EdgeMemberOf, Line: line}))
 		h.emitPHPDocPropertyTypeEdge(node, src, em.FilePath, id, em.Result)
 	}
 }

@@ -6,6 +6,7 @@ import (
 
 	"github.com/winezer0/parser/basetypes"
 	"github.com/winezer0/parser/languages/langutils"
+	"github.com/winezer0/parser/tsemitter"
 )
 
 // pubsubMethods TS message queue method/function names
@@ -27,7 +28,7 @@ type tsPubSubEvent struct {
 var tsTopicStrRe = regexp.MustCompile(`['"\x60]([^'"\x60]+)['"\x60]`)
 
 // ProcessPubSub message queue event detection
-func (h *TSHandler) ProcessPubSub(src []byte, em *basetypes.NodeEmitter, ctx *basetypes.HandlerCtx) {
+func (h *TSHandler) ProcessPubSub(src []byte, em *tsemitter.NodeEmitter, ctx *basetypes.HandlerCtx) {
 	funcRanges := langutils.BuildFuncRanges(em.Result)
 	var events []tsPubSubEvent
 	text := string(src)

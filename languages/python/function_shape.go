@@ -4,11 +4,12 @@ import (
 	"strings"
 
 	"github.com/winezer0/parser/basetypes"
+	"github.com/winezer0/parser/tsemitter"
 	sitter "github.com/winezer0/parser/tsitter"
 )
 
 // emitPyFunctionShape emits structured edges for a Python function signature.
-func (h *PyHandler) emitPyFunctionShape(ownerID string, funcNode *sitter.Node, src []byte, em *basetypes.NodeEmitter, declLine int) {
+func (h *PyHandler) emitPyFunctionShape(ownerID string, funcNode *sitter.Node, src []byte, em *tsemitter.NodeEmitter, declLine int) {
 	if funcNode == nil {
 		return
 	}
@@ -22,7 +23,7 @@ func (h *PyHandler) emitPyFunctionShape(ownerID string, funcNode *sitter.Node, s
 }
 
 // emitPyParamNodes emits Python parameter nodes.
-func (h *PyHandler) emitPyParamNodes(ownerID string, paramList *sitter.Node, src []byte, em *basetypes.NodeEmitter, line int) {
+func (h *PyHandler) emitPyParamNodes(ownerID string, paramList *sitter.Node, src []byte, em *tsemitter.NodeEmitter, line int) {
 	filePath := em.FilePath
 	result := em.Result
 	if paramList == nil {
@@ -117,7 +118,7 @@ func extractPyParamName(param *sitter.Node, src []byte) string {
 // When a parameter has a type annotation, it emits a typed_as edge to that type.
 // When a parameter has no type annotation, such as identifier/default_parameter/list_splat_pattern,
 // it falls back to TypeNameAny so every parameter still has a type edge.
-func (h *PyHandler) emitPyParamTypeEdge(paramID string, param *sitter.Node, src []byte, em *basetypes.NodeEmitter, line int) {
+func (h *PyHandler) emitPyParamTypeEdge(paramID string, param *sitter.Node, src []byte, em *tsemitter.NodeEmitter, line int) {
 	filePath := em.FilePath
 	result := em.Result
 	if param == nil {
@@ -175,7 +176,7 @@ func pyReturnTypeRaw(funcNode *sitter.Node, src []byte) string {
 }
 
 // emitPyReturnEdges emits return edges and supports PEP-604 union splitting.
-func (h *PyHandler) emitPyReturnEdges(ownerID, returnType string, line int, em *basetypes.NodeEmitter) {
+func (h *PyHandler) emitPyReturnEdges(ownerID, returnType string, line int, em *tsemitter.NodeEmitter) {
 	filePath := em.FilePath
 	result := em.Result
 	types := pyResolveUnionType(returnType)
@@ -213,7 +214,7 @@ func (h *PyHandler) emitPyReturnEdges(ownerID, returnType string, line int, em *
 }
 
 // emitPyGenericParamNodes emits generic parameter nodes (PEP-695).
-func (h *PyHandler) emitPyGenericParamNodes(ownerID string, funcNode *sitter.Node, src []byte, em *basetypes.NodeEmitter, line int) {
+func (h *PyHandler) emitPyGenericParamNodes(ownerID string, funcNode *sitter.Node, src []byte, em *tsemitter.NodeEmitter, line int) {
 	filePath := em.FilePath
 	result := em.Result
 	pc := em.Context

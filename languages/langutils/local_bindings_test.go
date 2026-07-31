@@ -4,6 +4,7 @@ import (
 	"testing"
 
 	"github.com/winezer0/parser/basetypes"
+	"github.com/winezer0/parser/tsemitter"
 )
 
 func TestResolveFileLocalBindingsNormalizesNodesAndEdges(t *testing.T) {
@@ -42,7 +43,7 @@ func TestResolveFileLocalBindingsNormalizesNodesAndEdges(t *testing.T) {
 		SourceFile: "handler.go", Line: 5,
 	})
 
-	em := basetypes.NewNodeEmitter(nil, "handler.go", "handler.go", basetypes.LanguageGo, result)
+	em := tsemitter.NewNodeEmitter(nil, "handler.go", "handler.go", basetypes.LanguageGo, result)
 	ResolveFileLocalBindings(&em)
 
 	wantParamID := basetypes.ToNode{
@@ -108,7 +109,7 @@ func TestResolveFileLocalBindingsResolvesEndpointByCurrentFileNode(t *testing.T)
 		SourceFile: "app.ts", Line: 8,
 	})
 
-	em := basetypes.NewNodeEmitter(nil, "app.ts", "app.ts", basetypes.LanguageTypeScript, result)
+	em := tsemitter.NewNodeEmitter(nil, "app.ts", "app.ts", basetypes.LanguageTypeScript, result)
 	ResolveFileLocalBindings(&em)
 
 	if result.Edges[0].From != resolvedID {
@@ -146,7 +147,7 @@ func TestResolveFileLocalBindingsIgnoresUnknownEndpointColumn(t *testing.T) {
 		SourceFile: "main.go", Line: 13,
 	})
 
-	em := basetypes.NewNodeEmitter(nil, "main.go", "main.go", basetypes.LanguageGo, result)
+	em := tsemitter.NewNodeEmitter(nil, "main.go", "main.go", basetypes.LanguageGo, result)
 	ResolveFileLocalBindings(&em)
 
 	if result.Edges[0].From != resolvedID {

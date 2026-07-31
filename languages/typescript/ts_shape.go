@@ -4,11 +4,12 @@ import (
 	"strings"
 
 	"github.com/winezer0/parser/basetypes"
+	"github.com/winezer0/parser/tsemitter"
 )
 
 // buildTSShapes post-processing: iterate emitted KindField nodes, aggregate by type into Shape
 // and write the Shape into the corresponding type/interface node Meta[basetypes.MetaShape]
-func (h *TSHandler) buildTSShapes(em *basetypes.NodeEmitter) {
+func (h *TSHandler) buildTSShapes(em *tsemitter.NodeEmitter) {
 	// aggregate fields by receiver (type/interface name)
 	type fieldInfo struct {
 		name     string
@@ -80,7 +81,7 @@ func (h *TSHandler) buildTSShapes(em *basetypes.NodeEmitter) {
 }
 
 // detectTSShapeKind infers the Shape type from emitted nodes
-func detectTSShapeKind(em *basetypes.NodeEmitter, typeName string) string {
+func detectTSShapeKind(em *tsemitter.NodeEmitter, typeName string) string {
 	for _, n := range em.Result.Nodes {
 		if n.Name != typeName || n.FilePath != em.FilePath {
 			continue

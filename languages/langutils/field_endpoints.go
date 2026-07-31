@@ -4,6 +4,7 @@ import (
 	"strings"
 
 	"github.com/winezer0/parser/basetypes"
+	"github.com/winezer0/parser/tsemitter"
 )
 
 type fieldEndpointKey struct {
@@ -20,7 +21,7 @@ type fieldEndpointIndex struct {
 
 // ResolveFileFieldEndpoints resolves the determined field read and write endpoints in the current file into real field nodes.
 // Parameters: em is the current file emitter; the return value is empty, and the edge endpoints are directly updated in place.
-func ResolveFileFieldEndpoints(em *basetypes.NodeEmitter) {
+func ResolveFileFieldEndpoints(em *tsemitter.NodeEmitter) {
 	if em == nil || em.Result == nil {
 		return
 	}
@@ -33,7 +34,7 @@ func ResolveFileFieldEndpoints(em *basetypes.NodeEmitter) {
 	resolveSameLineFieldValueSources(em, index)
 }
 
-func resolveFieldEdges(em *basetypes.NodeEmitter, index *fieldEndpointIndex) {
+func resolveFieldEdges(em *tsemitter.NodeEmitter, index *fieldEndpointIndex) {
 	for _, edge := range em.Result.Edges {
 		if edge == nil {
 			continue
@@ -45,7 +46,7 @@ func resolveFieldEdges(em *basetypes.NodeEmitter, index *fieldEndpointIndex) {
 	}
 }
 
-func buildFieldEndpointIndex(em *basetypes.NodeEmitter) *fieldEndpointIndex {
+func buildFieldEndpointIndex(em *tsemitter.NodeEmitter) *fieldEndpointIndex {
 	index := &fieldEndpointIndex{
 		byType:    map[fieldEndpointKey]string{},
 		byName:    map[string]string{},
@@ -146,7 +147,7 @@ func fieldReceiver(edge *basetypes.Edge, tn basetypes.ToNode) string {
 	return ""
 }
 
-func materializeParserOwnedFieldEdges(em *basetypes.NodeEmitter, index *fieldEndpointIndex) bool {
+func materializeParserOwnedFieldEdges(em *tsemitter.NodeEmitter, index *fieldEndpointIndex) bool {
 	if !isParserOwnedFieldLanguage(em.Language) {
 		return false
 	}
@@ -206,7 +207,7 @@ func parserOwnedFieldReceiver(edge *basetypes.Edge, tn basetypes.ToNode) string 
 	return normalizeFieldReceiver(from.TypeName)
 }
 
-func addParserOwnedFieldNode(em *basetypes.NodeEmitter, name, receiver string, line int) string {
+func addParserOwnedFieldNode(em *tsemitter.NodeEmitter, name, receiver string, line int) string {
 	toNode := basetypes.ToNode{
 		NodeKind:   basetypes.KindField,
 		Name:       name,
@@ -252,7 +253,7 @@ func normalizeFieldReceiver(receiver string) string {
 	return receiver
 }
 
-func resolveSameLineFieldValueSources(em *basetypes.NodeEmitter, fieldIndex *fieldEndpointIndex) {
+func resolveSameLineFieldValueSources(em *tsemitter.NodeEmitter, fieldIndex *fieldEndpointIndex) {
 	lineIndex := buildSameLineFieldIndex(em)
 	for _, edge := range em.Result.Edges {
 		if edge == nil || !isFieldValueSourceEdge(edge.Kind) {
@@ -267,7 +268,7 @@ func resolveSameLineFieldValueSources(em *basetypes.NodeEmitter, fieldIndex *fie
 	}
 }
 
-func buildSameLineFieldIndex(em *basetypes.NodeEmitter) map[string]string {
+func buildSameLineFieldIndex(em *tsemitter.NodeEmitter) map[string]string {
 	index := map[string]string{}
 	ambiguous := map[string]bool{}
 	for _, edge := range em.Result.Edges {

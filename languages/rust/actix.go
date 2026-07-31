@@ -4,11 +4,12 @@ import (
 	"strings"
 
 	"github.com/winezer0/parser/basetypes"
+	"github.com/winezer0/parser/tsemitter"
 	sitter "github.com/winezer0/parser/tsitter"
 )
 
 // emitActixEdges Scans Rust source code for Actix-web framework semantics
-func (h *RustHandler) emitActixEdges(src []byte, em *basetypes.NodeEmitter) {
+func (h *RustHandler) emitActixEdges(src []byte, em *tsemitter.NodeEmitter) {
 	result := em.Result
 	funcRanges := h.buildRustFuncRanges(result)
 	hasActixImport := false
@@ -45,7 +46,7 @@ var actixRouteAttrs = map[string]string{
 	"patch":  "PATCH",
 }
 
-func (h *RustHandler) emitActixRouteAttr(node *sitter.Node, src []byte, em *basetypes.NodeEmitter, funcRanges []rustFuncRange) {
+func (h *RustHandler) emitActixRouteAttr(node *sitter.Node, src []byte, em *tsemitter.NodeEmitter, funcRanges []rustFuncRange) {
 	filePath := em.FilePath
 	result := em.Result
 	text := node.Content(src)
@@ -90,7 +91,7 @@ func (h *RustHandler) emitActixRouteAttr(node *sitter.Node, src []byte, em *base
 	emitRustRouteEvent(canonical, httpMethod, contractID, callerID, line, "actix", em)
 }
 
-func (h *RustHandler) emitActixServerRun(node *sitter.Node, src []byte, em *basetypes.NodeEmitter, funcRanges []rustFuncRange) {
+func (h *RustHandler) emitActixServerRun(node *sitter.Node, src []byte, em *tsemitter.NodeEmitter, funcRanges []rustFuncRange) {
 	filePath := em.FilePath
 	result := em.Result
 	function := node.ChildByFieldName("function")

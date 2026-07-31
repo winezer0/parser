@@ -4,6 +4,7 @@ import (
 	"github.com/winezer0/parser/basetypes"
 	"github.com/winezer0/parser/languages/langutils"
 	"github.com/winezer0/parser/prequery"
+	"github.com/winezer0/parser/tsemitter"
 	"github.com/winezer0/parser/tsitter"
 	"github.com/winezer0/parser/tsitter/rust"
 )
@@ -44,7 +45,7 @@ func (h *RustHandler) Grammar() *tsitter.Language { return rust.GetLanguage() }
 
 // ExtractNodes Extracts graph nodes and edges from Rust source files
 // Receives the pre-created emitter and context from Pipeline, controls the EachMatch dispatch flow
-func (h *RustHandler) ExtractNodes(src []byte, em *basetypes.NodeEmitter, ctx *basetypes.HandlerCtx) {
+func (h *RustHandler) ExtractNodes(src []byte, em *tsemitter.NodeEmitter, ctx *basetypes.HandlerCtx) {
 	// TODO In the future, derive crate name from Cargo.toml instead of file path inference
 	em.PkgName = langutils.DerivePackageName(em.FilePath, em.Language, em.Root, src)
 
@@ -64,7 +65,7 @@ func newRustHandlerContext() *rustHandlerContext {
 	}
 }
 
-func (h *RustHandler) collectRustMatches(src []byte, em *basetypes.NodeEmitter, hc *rustHandlerContext) {
+func (h *RustHandler) collectRustMatches(src []byte, em *tsemitter.NodeEmitter, hc *rustHandlerContext) {
 	prequery.EachMatch(h.qAll, em.Root, src, func(m prequery.QueryResult) {
 		if h.handleRustNodeMatch(m, em, src) {
 			return
@@ -85,7 +86,7 @@ func (h *RustHandler) collectRustMatches(src []byte, em *basetypes.NodeEmitter, 
 	})
 }
 
-func (h *RustHandler) handleRustNodeMatch(m prequery.QueryResult, em *basetypes.NodeEmitter, src []byte) bool {
+func (h *RustHandler) handleRustNodeMatch(m prequery.QueryResult, em *tsemitter.NodeEmitter, src []byte) bool {
 	switch {
 	case m.Captures["func.def"] != nil:
 		h.emitFunction(m, em, src)
@@ -111,7 +112,7 @@ func (h *RustHandler) handleRustNodeMatch(m prequery.QueryResult, em *basetypes.
 	return true
 }
 
-func (h *RustHandler) handleRustImportOrTypeMatch(m prequery.QueryResult, em *basetypes.NodeEmitter, src []byte, hc *rustHandlerContext) bool {
+func (h *RustHandler) handleRustImportOrTypeMatch(m prequery.QueryResult, em *tsemitter.NodeEmitter, src []byte, hc *rustHandlerContext) bool {
 	switch {
 	case m.Captures["use.def"] != nil:
 		h.emitUse(m, em, src, hc.aliases)
@@ -255,7 +256,7 @@ func rustIndexParts(expr *tsitter.Node) (*tsitter.Node, *tsitter.Node) {
 }
 
 // ProcessValueFlow 生成值流及延迟读写边。
-func (h *RustHandler) ProcessValueFlow(src []byte, em *basetypes.NodeEmitter, ctx *basetypes.HandlerCtx) {
+func (h *RustHandler) ProcessValueFlow(src []byte, em *tsemitter.NodeEmitter, ctx *basetypes.HandlerCtx) {
 	hc, ok := basetypes.GetTyped[rustHandlerContext](ctx, rustCtxKey)
 	if !ok {
 		return
@@ -270,7 +271,7 @@ func (h *RustHandler) ProcessValueFlow(src []byte, em *basetypes.NodeEmitter, ct
 
 // ProcessFramework Emits Rust framework semantic edges
 // Implements FrameworkProcessor interface, dispatched by Pipeline after ProcessRoutes completes.
-func (h *RustHandler) ProcessFramework(src []byte, em *basetypes.NodeEmitter, ctx *basetypes.HandlerCtx) {
+func (h *RustHandler) ProcessFramework(src []byte, em *tsemitter.NodeEmitter, ctx *basetypes.HandlerCtx) {
 	hc, ok := basetypes.GetTyped[rustHandlerContext](ctx, rustCtxKey)
 	if !ok {
 		return
@@ -279,7 +280,7 @@ func (h *RustHandler) ProcessFramework(src []byte, em *basetypes.NodeEmitter, ct
 }
 
 // ProcessClosures Emits Rust closure nodes (closure_expression -> KindClosure)
-func (h *RustHandler) ProcessClosures(src []byte, em *basetypes.NodeEmitter, ctx *basetypes.HandlerCtx) {
+func (h *RustHandler) ProcessClosures(src []byte, em *tsemitter.NodeEmitter, ctx *basetypes.HandlerCtx) {
 	funcRanges := h.buildRustFuncRanges(em.Result)
 	for _, fr := range funcRanges {
 		body := h.findRustFuncBody(fr.id, em.Result, em.Root)

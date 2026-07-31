@@ -2,6 +2,7 @@ package typescript
 
 import (
 	"github.com/winezer0/parser/basetypes"
+	"github.com/winezer0/parser/tsemitter"
 	sitter "github.com/winezer0/parser/tsitter"
 )
 
@@ -9,7 +10,7 @@ import (
 //   - KindClosure node (with is_closure meta)
 //   - EdgeMemberOf pointing to the outer function
 //   - EdgeCaptures for captured outer variables
-func (h *TSHandler) emitTSClosureNodes(ownerID string, body *sitter.Node, src []byte, em *basetypes.NodeEmitter) {
+func (h *TSHandler) emitTSClosureNodes(ownerID string, body *sitter.Node, src []byte, em *tsemitter.NodeEmitter) {
 	filePath := em.FilePath
 	result := em.Result
 	if body == nil {

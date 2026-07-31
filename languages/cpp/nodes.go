@@ -3,9 +3,10 @@ package cpp
 import (
 	"github.com/winezer0/parser/basetypes"
 	"github.com/winezer0/parser/prequery"
+	"github.com/winezer0/parser/tsemitter"
 )
 
-func (h *CppHandler) emitNamespace(m prequery.QueryResult, em *basetypes.NodeEmitter) {
+func (h *CppHandler) emitNamespace(m prequery.QueryResult, em *tsemitter.NodeEmitter) {
 	name := m.Captures["ns.name"].Text
 	def := m.Captures["ns.def"]
 	// BuildNodeID uses def.StartCol instead of 0  def.StartCol  0
@@ -29,7 +30,7 @@ func (h *CppHandler) emitNamespace(m prequery.QueryResult, em *basetypes.NodeEmi
 	}
 	em.Result.AddEdge(em.PrepareEdge(edge))
 }
-func (h *CppHandler) emitStruct(m prequery.QueryResult, em *basetypes.NodeEmitter, src []byte) {
+func (h *CppHandler) emitStruct(m prequery.QueryResult, em *tsemitter.NodeEmitter, src []byte) {
 	name := m.Captures["struct.name"].Text
 	def := m.Captures["struct.def"]
 	id := basetypes.ToNodeIDWithContext(basetypes.ToNode{
@@ -58,7 +59,7 @@ func (h *CppHandler) emitStruct(m prequery.QueryResult, em *basetypes.NodeEmitte
 	em.Result.AddEdge(em.PrepareEdge(edge))
 	h.emitCppTemplateParams(def.Node, id, src, em.FilePath, em.Result, em.Context)
 }
-func (h *CppHandler) emitEnum(m prequery.QueryResult, em *basetypes.NodeEmitter) {
+func (h *CppHandler) emitEnum(m prequery.QueryResult, em *tsemitter.NodeEmitter) {
 	name := m.Captures["enum.name"].Text
 	def := m.Captures["enum.def"]
 	id := basetypes.ToNodeIDWithContext(basetypes.ToNode{
@@ -86,7 +87,7 @@ func (h *CppHandler) emitEnum(m prequery.QueryResult, em *basetypes.NodeEmitter)
 	}
 	em.Result.AddEdge(em.PrepareEdge(edge))
 }
-func (h *CppHandler) emitFunction(m prequery.QueryResult, em *basetypes.NodeEmitter, src []byte) {
+func (h *CppHandler) emitFunction(m prequery.QueryResult, em *tsemitter.NodeEmitter, src []byte) {
 	name := m.Captures["func.name"].Text
 	def := m.Captures["func.def"]
 	id := basetypes.ToNodeIDWithContext(basetypes.ToNode{
@@ -118,7 +119,7 @@ func (h *CppHandler) emitFunction(m prequery.QueryResult, em *basetypes.NodeEmit
 	h.emitCppTemplateParams(def.Node, id, src, em.FilePath, em.Result, em.Context)
 	h.emitCppFunctionShapeSubGraph(id, def.Node, src, em.FilePath, def.StartLine+1, em.Result, em.Context)
 }
-func (h *CppHandler) emitMacro(m prequery.QueryResult, em *basetypes.NodeEmitter, src []byte, isFunc bool) {
+func (h *CppHandler) emitMacro(m prequery.QueryResult, em *tsemitter.NodeEmitter, src []byte, isFunc bool) {
 	var name string
 	var def *prequery.CapturedNode
 	if isFunc {
@@ -152,7 +153,7 @@ func (h *CppHandler) emitMacro(m prequery.QueryResult, em *basetypes.NodeEmitter
 	}
 	em.Result.AddEdge(em.PrepareEdge(edge))
 }
-func (h *CppHandler) emitOperator(m prequery.QueryResult, em *basetypes.NodeEmitter, src []byte) {
+func (h *CppHandler) emitOperator(m prequery.QueryResult, em *tsemitter.NodeEmitter, src []byte) {
 	name := m.Captures["op.name"].Text
 	def := m.Captures["op.def"]
 	id := basetypes.ToNodeIDWithContext(basetypes.ToNode{

@@ -4,6 +4,7 @@ import (
 	"github.com/winezer0/parser/basetypes"
 	"github.com/winezer0/parser/languages/langutils"
 	"github.com/winezer0/parser/prequery"
+	"github.com/winezer0/parser/tsemitter"
 	"github.com/winezer0/parser/tsitter"
 	"github.com/winezer0/parser/tsitter/cpp"
 )
@@ -40,7 +41,7 @@ func (h *CppHandler) Extensions() []string {
 func (h *CppHandler) Grammar() *tsitter.Language { return cpp.GetLanguage() }
 
 // ExtractNodes extracts graph nodes and edges from C++ source files
-func (h *CppHandler) ExtractNodes(src []byte, em *basetypes.NodeEmitter, ctx *basetypes.HandlerCtx) {
+func (h *CppHandler) ExtractNodes(src []byte, em *tsemitter.NodeEmitter, ctx *basetypes.HandlerCtx) {
 	em.PkgName = langutils.DerivePackageName(em.FilePath, em.Language, em.Root, src)
 
 	var calls []cppDeferredCall
@@ -118,7 +119,7 @@ func (h *CppHandler) ExtractNodes(src []byte, em *basetypes.NodeEmitter, ctx *ba
 }
 
 // ProcessValueFlow 生成读写及值流边。
-func (h *CppHandler) ProcessValueFlow(src []byte, em *basetypes.NodeEmitter, ctx *basetypes.HandlerCtx) {
+func (h *CppHandler) ProcessValueFlow(src []byte, em *tsemitter.NodeEmitter, ctx *basetypes.HandlerCtx) {
 	hc, ok := basetypes.GetTyped[cppHandlerContext](ctx, cppCtxKey)
 	if !ok {
 		return
@@ -129,12 +130,12 @@ func (h *CppHandler) ProcessValueFlow(src []byte, em *basetypes.NodeEmitter, ctx
 }
 
 // ProcessFramework emits C++ framework semantic edges (Qt signals/slots, etc.)
-func (h *CppHandler) ProcessFramework(src []byte, em *basetypes.NodeEmitter, ctx *basetypes.HandlerCtx) {
+func (h *CppHandler) ProcessFramework(src []byte, em *tsemitter.NodeEmitter, ctx *basetypes.HandlerCtx) {
 	h.emitCppFrameworkEdges(src, em)
 }
 
 // ProcessClosures traverses function/method bodies to emit closure capture nodes and edges
-func (h *CppHandler) ProcessClosures(src []byte, em *basetypes.NodeEmitter, ctx *basetypes.HandlerCtx) {
+func (h *CppHandler) ProcessClosures(src []byte, em *tsemitter.NodeEmitter, ctx *basetypes.HandlerCtx) {
 	for _, n := range em.Result.Nodes {
 		if n.Kind != basetypes.KindFunction && n.Kind != basetypes.KindMethod {
 			continue

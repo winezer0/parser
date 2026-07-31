@@ -3,6 +3,7 @@ package javascript
 import (
 	"github.com/winezer0/parser/basetypes"
 	"github.com/winezer0/parser/languages/langutils"
+	"github.com/winezer0/parser/tsemitter"
 	sitter "github.com/winezer0/parser/tsitter"
 )
 
@@ -33,13 +34,13 @@ type jsFlowWalker struct {
 	filePath       string
 	src            []byte
 	scope          *jsFlowScope
-	em             *basetypes.NodeEmitter
+	em             *tsemitter.NodeEmitter
 	fieldIndex     jsFieldInfoIndex
 	emittedLocals  map[string]struct{}
 	seenNodes      map[uintptr]struct{}
 }
 
-func (h *JSHandler) emitJSDataflow(em *basetypes.NodeEmitter, src []byte) {
+func (h *JSHandler) emitJSDataflow(em *tsemitter.NodeEmitter, src []byte) {
 	root := em.Root
 	if root == nil {
 		return

@@ -6,11 +6,12 @@ import (
 	"github.com/winezer0/parser/basetypes"
 	"github.com/winezer0/parser/langmeta/stdlib"
 	"github.com/winezer0/parser/languages/langutils"
+	"github.com/winezer0/parser/tsemitter"
 )
 
 // emitGoCallEdge emits a function call edge (using ToNode)
 // tenv is used to look up the receiver type and set receiver_type metadata
-func (h *GoHandler) emitGoCallEdge(c goDeferredCall, callerID string, imports map[string]string, tenv typeEnv, em *basetypes.NodeEmitter) {
+func (h *GoHandler) emitGoCallEdge(c goDeferredCall, callerID string, imports map[string]string, tenv typeEnv, em *tsemitter.NodeEmitter) {
 	toNode := buildCallTarget(c, imports)
 	edge := basetypes.MakeEdge(callerID, toNode, basetypes.EdgeCalls, em.FilePath, c.line)
 	edge.Source = goCallTargetSource(c, imports)
@@ -116,7 +117,7 @@ func (h *GoHandler) emitGoCallEdgeWithTempAdvanced(
 	paramNamesByFunc map[string]map[string]bool,
 	recvNameByID map[string]string,
 	lookupRecvType func(callerID, name string) (string, bool),
-	em *basetypes.NodeEmitter,
+	em *tsemitter.NodeEmitter,
 ) {
 	ctx := goAdvancedCallCtx{
 		callerID:         callerID,
@@ -148,7 +149,7 @@ type goAdvancedCallCtx struct {
 	paramNamesByFunc map[string]map[string]bool
 	recvNameByID     map[string]string
 	lookupRecvType   func(callerID, name string) (string, bool)
-	em               *basetypes.NodeEmitter
+	em               *tsemitter.NodeEmitter
 }
 
 // buildGoAdvancedCallEdge constructs an advanced call edge and fills in non-Temporal-wrapper metadata
@@ -369,7 +370,7 @@ func (h *GoHandler) stampGoReturnUsage(
 }
 
 // emitGoCallEdgeWithTemp emits a call edge and applies Temporal metadata (legacy compatibility)
-func (h *GoHandler) emitGoCallEdgeWithTemp(c goDeferredCall, callerID string, imports map[string]string, tenv typeEnv, em *basetypes.NodeEmitter) {
+func (h *GoHandler) emitGoCallEdgeWithTemp(c goDeferredCall, callerID string, imports map[string]string, tenv typeEnv, em *tsemitter.NodeEmitter) {
 	h.emitGoCallEdge(c, callerID, imports, tenv, em)
 	if c.tempKind != "" && len(em.Result.Edges) > 0 {
 		edge := em.Result.Edges[len(em.Result.Edges)-1]

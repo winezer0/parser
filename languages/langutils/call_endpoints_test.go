@@ -4,13 +4,14 @@ import (
 	"testing"
 
 	"github.com/winezer0/parser/basetypes"
+	"github.com/winezer0/parser/tsemitter"
 )
 
 func TestResolveFileCallableEndpointsUsesReceiverType(t *testing.T) {
 	const filePath = "app.kt"
 	methodID := callableMethodID(filePath, "App", "create", 6)
 	result := &basetypes.ExtractionResult{}
-	em := &basetypes.NodeEmitter{FilePath: filePath, Language: basetypes.LanguageKotlin, Result: result}
+	em := &tsemitter.NodeEmitter{FilePath: filePath, Language: basetypes.LanguageKotlin, Result: result}
 	result.AddNode(callableMethodNode(methodID, filePath, "App", "create", 6))
 	edge := &basetypes.Edge{
 		From: callableFunctionID(filePath, "main", 10),
@@ -38,7 +39,7 @@ func TestResolveFileCallableEndpointsUsesLocalTypeForDottedCall(t *testing.T) {
 	methodID := callableMethodID(filePath, "App", "transform", 6)
 	localID := callableLocalID(filePath, "app", 10)
 	result := &basetypes.ExtractionResult{}
-	em := &basetypes.NodeEmitter{FilePath: filePath, Language: basetypes.LanguageKotlin, Result: result}
+	em := &tsemitter.NodeEmitter{FilePath: filePath, Language: basetypes.LanguageKotlin, Result: result}
 	result.AddNode(callableMethodNode(methodID, filePath, "App", "transform", 6))
 	result.AddNode(callableLocalNode(localID, filePath, "app", 10))
 	result.AddEdge(&basetypes.Edge{
@@ -77,7 +78,7 @@ func TestResolveFileCallableEndpointsRewritesCallResultSource(t *testing.T) {
 	methodID := callableMethodID(filePath, "App", "create", 6)
 	localID := callableLocalID(filePath, "app", 10)
 	result := &basetypes.ExtractionResult{}
-	em := &basetypes.NodeEmitter{FilePath: filePath, Language: basetypes.LanguageKotlin, Result: result}
+	em := &tsemitter.NodeEmitter{FilePath: filePath, Language: basetypes.LanguageKotlin, Result: result}
 	result.AddNode(callableMethodNode(methodID, filePath, "App", "create", 6))
 	result.AddNode(callableLocalNode(localID, filePath, "app", 10))
 	edge := &basetypes.Edge{
@@ -108,7 +109,7 @@ func TestResolveFileCallableEndpointsRewritesCallTargetFromSameLineResult(t *tes
 	methodID := callableMethodID(filePath, "App", "create", 6)
 	localID := callableLocalID(filePath, "app", 10)
 	result := &basetypes.ExtractionResult{}
-	em := &basetypes.NodeEmitter{FilePath: filePath, Language: basetypes.LanguageKotlin, Result: result}
+	em := &tsemitter.NodeEmitter{FilePath: filePath, Language: basetypes.LanguageKotlin, Result: result}
 	result.AddNode(callableMethodNode(methodID, filePath, "App", "create", 6))
 	result.AddNode(callableLocalNode(localID, filePath, "app", 10))
 	result.AddEdge(&basetypes.Edge{

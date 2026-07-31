@@ -2,10 +2,11 @@ package golang
 
 import (
 	"github.com/winezer0/parser/basetypes"
+	"github.com/winezer0/parser/tsemitter"
 	sitter "github.com/winezer0/parser/tsitter"
 )
 
-func (h *GoHandler) detectGoORMModel(structNode *sitter.Node, src []byte, ownerID, ownerName string, em *basetypes.NodeEmitter) {
+func (h *GoHandler) detectGoORMModel(structNode *sitter.Node, src []byte, ownerID, ownerName string, em *tsemitter.NodeEmitter) {
 	if structNode == nil {
 		return
 	}

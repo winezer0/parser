@@ -5,6 +5,7 @@ import (
 	"testing"
 
 	"github.com/winezer0/parser/basetypes"
+	"github.com/winezer0/parser/tsemitter"
 	"github.com/winezer0/parser/tsitter"
 	"github.com/winezer0/parser/tsitter/golang"
 )
@@ -19,7 +20,7 @@ func (h *contextProbeHandler) Extensions() []string { return []string{".go"} }
 
 func (h *contextProbeHandler) Grammar() *tsitter.Language { return golang.GetLanguage() }
 
-func (h *contextProbeHandler) ExtractNodes(src []byte, em *basetypes.NodeEmitter, ctx *basetypes.HandlerCtx) {
+func (h *contextProbeHandler) ExtractNodes(src []byte, em *tsemitter.NodeEmitter, ctx *basetypes.HandlerCtx) {
 	h.seen = em.Context
 }
 

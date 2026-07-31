@@ -6,11 +6,12 @@ import (
 
 	"github.com/winezer0/parser/basetypes"
 	"github.com/winezer0/parser/languages/langutils"
+	"github.com/winezer0/parser/tsemitter"
 )
 
 var javaEnvRe = regexp.MustCompile(`System\.getenv\s*\(\s*"([^"]+)"`)
 
-func (h *JavaHandler) ProcessConfigKeys(src []byte, em *basetypes.NodeEmitter, ctx *basetypes.HandlerCtx) {
+func (h *JavaHandler) ProcessConfigKeys(src []byte, em *tsemitter.NodeEmitter, ctx *basetypes.HandlerCtx) {
 	funcRanges := buildFuncRanges(em.Result)
 	text := string(src)
 	seen := make(map[string]struct{})

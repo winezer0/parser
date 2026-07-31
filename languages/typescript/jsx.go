@@ -5,13 +5,14 @@ import (
 
 	"github.com/winezer0/parser/basetypes"
 	"github.com/winezer0/parser/languages/langutils"
+	"github.com/winezer0/parser/tsemitter"
 	sitter "github.com/winezer0/parser/tsitter"
 )
 
 // --- JSX render edge logic ---
 
 // emitJSXRenderEdges emits JSX render edges
-func (h *TSHandler) emitJSXRenderEdges(parentID string, body *sitter.Node, src []byte, em *basetypes.NodeEmitter) {
+func (h *TSHandler) emitJSXRenderEdges(parentID string, body *sitter.Node, src []byte, em *tsemitter.NodeEmitter) {
 	filePath := em.FilePath
 	result := em.Result
 	if body == nil || parentID == "" {

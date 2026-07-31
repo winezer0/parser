@@ -3,6 +3,7 @@ package csharp
 import (
 	"github.com/winezer0/parser/basetypes"
 	"github.com/winezer0/parser/prequery"
+	"github.com/winezer0/parser/tsemitter"
 )
 
 type csharpEventDecl struct {
@@ -39,7 +40,7 @@ func captureCSharpIndexer(m prequery.QueryResult, src []byte) csharpIndexerDecl 
 	return csharpIndexerDecl{typeName: typeName, line: line}
 }
 
-func (h *CSharpHandler) emitCSharpEvents(em *basetypes.NodeEmitter, events []csharpEventDecl) {
+func (h *CSharpHandler) emitCSharpEvents(em *tsemitter.NodeEmitter, events []csharpEventDecl) {
 	filePath := em.FilePath
 	result := em.Result
 	if len(events) == 0 {
@@ -89,7 +90,7 @@ func (h *CSharpHandler) emitCSharpEvents(em *basetypes.NodeEmitter, events []csh
 	}
 }
 
-func (h *CSharpHandler) emitCSharpIndexers(em *basetypes.NodeEmitter, indexers []csharpIndexerDecl) {
+func (h *CSharpHandler) emitCSharpIndexers(em *tsemitter.NodeEmitter, indexers []csharpIndexerDecl) {
 	filePath := em.FilePath
 	result := em.Result
 	if len(indexers) == 0 {

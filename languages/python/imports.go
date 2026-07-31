@@ -4,12 +4,13 @@ import (
 	"strings"
 
 	"github.com/winezer0/parser/basetypes"
+	"github.com/winezer0/parser/tsemitter"
 	sitter "github.com/winezer0/parser/tsitter"
 )
 
 func (h *PyHandler) emitImport(
 	stmt *sitter.Node, src []byte,
-	em *basetypes.NodeEmitter,
+	em *tsemitter.NodeEmitter,
 	imports map[string]string,
 ) {
 	name, alias := pyImportNameAndAlias(stmt, src)
@@ -119,7 +120,7 @@ type pyImportBinding struct {
 
 func (h *PyHandler) emitImportFrom(
 	stmt *sitter.Node, src []byte,
-	em *basetypes.NodeEmitter,
+	em *tsemitter.NodeEmitter,
 	imports map[string]string,
 ) {
 	moduleCap := stmt.ChildByFieldName("module_name")

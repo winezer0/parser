@@ -4,6 +4,7 @@ import (
 	"regexp"
 
 	"github.com/winezer0/parser/basetypes"
+	"github.com/winezer0/parser/tsemitter"
 )
 
 const SQLCallsiteVia = basetypes.ViaSQLCallsite
@@ -22,7 +23,7 @@ func SQLCallPlaceholderWithContext(fn string, pc *basetypes.ParserContext) strin
 }
 
 // EmitSQLCallsiteEdges emits SQL callsite edges whose targets use ParserContext-aware unresolved ToNode values.
-func EmitSQLCallsiteEdges(src []byte, callerFor func(line int) string, em *basetypes.NodeEmitter) {
+func EmitSQLCallsiteEdges(src []byte, callerFor func(line int) string, em *tsemitter.NodeEmitter) {
 	if em == nil || em.Result == nil || callerFor == nil {
 		return
 	}

@@ -3,7 +3,7 @@ package typescript
 import (
 	"strings"
 
-	"github.com/winezer0/parser/basetypes"
+	"github.com/winezer0/parser/tsemitter"
 	sitter "github.com/winezer0/parser/tsitter"
 )
 
@@ -34,12 +34,12 @@ type tsFlowWalker struct {
 	filePath       string
 	src            []byte
 	scope          *tsFlowScope
-	em             *basetypes.NodeEmitter
+	em             *tsemitter.NodeEmitter
 	fieldIndex     tsFieldInfoIndex
 	emittedLocals  map[string]struct{}
 }
 
-func (h *TSHandler) emitTSDataflow(em *basetypes.NodeEmitter, src []byte) {
+func (h *TSHandler) emitTSDataflow(em *tsemitter.NodeEmitter, src []byte) {
 	filePath := em.FilePath
 	root := em.Root
 	if root == nil {

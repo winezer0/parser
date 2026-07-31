@@ -6,6 +6,7 @@ import (
 
 	"github.com/winezer0/parser/basetypes"
 	"github.com/winezer0/parser/sql"
+	"github.com/winezer0/parser/tsemitter"
 	sitter "github.com/winezer0/parser/tsitter"
 )
 
@@ -101,7 +102,7 @@ func lastSegmentSlash(s string) int {
 }
 
 // emitGoSQLEvents Convert deferred SQL records to KindTable/KindColumn nodes and edges
-func (h *GoHandler) emitGoSQLEvents(events []goSQLEvent, dialect string, callerLookup func(line int) string, em *basetypes.NodeEmitter) {
+func (h *GoHandler) emitGoSQLEvents(events []goSQLEvent, dialect string, callerLookup func(line int) string, em *tsemitter.NodeEmitter) {
 	if len(events) == 0 {
 		return
 	}
@@ -175,7 +176,7 @@ const goSQLCallsiteVia = basetypes.ViaSQLCallsite
 
 // emitGoSQLCallsiteEdges scans the SQL function call site (such as client.rpc('fn')) in the source code,
 // Emit placeholder EdgeCalls to sqlfn::<name> in UNRS::format for subsequent indexing stages to parse and land on the SQL function node
-func (h *GoHandler) emitGoSQLCallsiteEdges(src []byte, callerLookup func(line int) string, em *basetypes.NodeEmitter) {
+func (h *GoHandler) emitGoSQLCallsiteEdges(src []byte, callerLookup func(line int) string, em *tsemitter.NodeEmitter) {
 	type site struct {
 		fn   string
 		line int

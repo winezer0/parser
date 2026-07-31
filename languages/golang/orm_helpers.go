@@ -4,6 +4,7 @@ import (
 	"strings"
 
 	"github.com/winezer0/parser/basetypes"
+	"github.com/winezer0/parser/tsemitter"
 	sitter "github.com/winezer0/parser/tsitter"
 )
 
@@ -144,7 +145,7 @@ func ormTableNodeAlreadyEmitted(result *basetypes.ExtractionResult, id string) b
 	return false
 }
 
-func (h *GoHandler) rewireORMTableNameOverrides(root *sitter.Node, src []byte, em *basetypes.NodeEmitter) {
+func (h *GoHandler) rewireORMTableNameOverrides(root *sitter.Node, src []byte, em *tsemitter.NodeEmitter) {
 	result := em.Result
 	pc := em.Context
 	overrides := collectGoTableNameOverrides(root, src)

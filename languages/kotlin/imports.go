@@ -5,6 +5,7 @@ import (
 
 	"github.com/winezer0/parser/basetypes"
 	"github.com/winezer0/parser/prequery"
+	"github.com/winezer0/parser/tsemitter"
 )
 
 type kotlinAliasMap map[string]string
@@ -19,7 +20,7 @@ type kotlinImportInfo struct {
 }
 
 // emitImport emits import nodes and import edges.
-func (h *KtHandler) emitImport(m prequery.QueryResult, em *basetypes.NodeEmitter, src []byte, aliases kotlinAliasMap) {
+func (h *KtHandler) emitImport(m prequery.QueryResult, em *tsemitter.NodeEmitter, src []byte, aliases kotlinAliasMap) {
 	def := m.Captures["import.def"]
 	if def == nil || def.Node == nil {
 		return

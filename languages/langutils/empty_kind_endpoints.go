@@ -4,11 +4,12 @@ import (
 	"strings"
 
 	"github.com/winezer0/parser/basetypes"
+	"github.com/winezer0/parser/tsemitter"
 )
 
 // NormalizeEmptyKindEndpoints Convergs call endpoints of empty kind to explicit unresolved function/method endpoints.
 // Parameters: em is the current file emitter; the return value is empty, and the edge endpoints are directly updated in place.
-func NormalizeEmptyKindEndpoints(em *basetypes.NodeEmitter) {
+func NormalizeEmptyKindEndpoints(em *tsemitter.NodeEmitter) {
 	if em == nil || em.Result == nil {
 		return
 	}

@@ -5,12 +5,13 @@ import (
 	"strings"
 
 	"github.com/winezer0/parser/basetypes"
+	"github.com/winezer0/parser/tsemitter"
 	sitter "github.com/winezer0/parser/tsitter"
 )
 
 func (h *PyHandler) emitImportFromRelative(
 	stmt *sitter.Node, relNode *sitter.Node, src []byte,
-	em *basetypes.NodeEmitter,
+	em *tsemitter.NodeEmitter,
 	imports map[string]string,
 ) {
 	info, ok := pyRelativeImportInfoFromNode(em.FilePath, relNode, src)
@@ -38,7 +39,7 @@ type pyRelativeImportInfo struct {
 }
 
 type pyRelativeImportEmitter struct {
-	em         *basetypes.NodeEmitter
+	em         *tsemitter.NodeEmitter
 	imports    map[string]string
 	info       pyRelativeImportInfo
 	emittedSub map[string]bool

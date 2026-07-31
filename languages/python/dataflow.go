@@ -3,6 +3,7 @@ package python
 import (
 	"github.com/winezer0/parser/basetypes"
 	"github.com/winezer0/parser/languages/langutils"
+	"github.com/winezer0/parser/tsemitter"
 	sitter "github.com/winezer0/parser/tsitter"
 )
 
@@ -21,11 +22,11 @@ type pyFlowWalker struct {
 	filePath       string
 	src            []byte
 	scope          *pyFlowScope
-	em             *basetypes.NodeEmitter
+	em             *tsemitter.NodeEmitter
 	emittedLocals  map[string]struct{}
 }
 
-func (h *PyHandler) emitPyDataflow(em *basetypes.NodeEmitter, src []byte) {
+func (h *PyHandler) emitPyDataflow(em *tsemitter.NodeEmitter, src []byte) {
 	filePath := em.FilePath
 	result := em.Result
 	root := em.Root

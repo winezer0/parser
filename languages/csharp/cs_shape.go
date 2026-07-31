@@ -2,10 +2,11 @@ package csharp
 
 import (
 	"github.com/winezer0/parser/basetypes"
+	"github.com/winezer0/parser/tsemitter"
 )
 
 // buildCSharpShapes post-processing: aggregating Shapes from emitted KindField nodes to type nodes
-func (h *CSharpHandler) buildCSharpShapes(em *basetypes.NodeEmitter) {
+func (h *CSharpHandler) buildCSharpShapes(em *tsemitter.NodeEmitter) {
 	type fieldInfo struct{ name, typ string }
 	byType := map[string][]fieldInfo{}
 

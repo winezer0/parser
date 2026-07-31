@@ -6,6 +6,7 @@ import (
 	"github.com/winezer0/parser/basetypes"
 	"github.com/winezer0/parser/languages/langutils"
 	"github.com/winezer0/parser/prequery"
+	"github.com/winezer0/parser/tsemitter"
 	"github.com/winezer0/parser/tsitter"
 )
 
@@ -49,7 +50,7 @@ type NodeHandler interface {
 	// Type/Import nodes and their defines/member_of edges.
 	// Does NOT include: syntax parsing (handled by Pipeline), file node creation (handled
 	// by Pipeline), or P2 post-processing (handled by ValueFlowProcessor etc.).
-	ExtractNodes(src []byte, em *basetypes.NodeEmitter, ctx *basetypes.HandlerCtx)
+	ExtractNodes(src []byte, em *tsemitter.NodeEmitter, ctx *basetypes.HandlerCtx)
 }
 
 // GrammarRouter is the multi-grammar routing interface.
@@ -63,61 +64,61 @@ type GrammarRouter interface {
 // ClosureProcessor is the P2 closure capture interface.
 // Responsible for emitting KindClosure nodes and EdgeMemberOf/EdgeCaptures/EdgeSpawns edges.
 type ClosureProcessor interface {
-	ProcessClosures(src []byte, em *basetypes.NodeEmitter, ctx *basetypes.HandlerCtx)
+	ProcessClosures(src []byte, em *tsemitter.NodeEmitter, ctx *basetypes.HandlerCtx)
 }
 
 // FrameworkProcessor is the P2 framework-semantics detection interface.
 // Responsible for emitting framework-specific edges for ORM/PubSub/Temporal/gRPC/SQL/DI/Web/Observability.
 type FrameworkProcessor interface {
-	ProcessFramework(src []byte, em *basetypes.NodeEmitter, ctx *basetypes.HandlerCtx)
+	ProcessFramework(src []byte, em *tsemitter.NodeEmitter, ctx *basetypes.HandlerCtx)
 }
 
 // CallProcessor is the call-edge emission interface (split from Dataflow).
 // Responsible for emitting function call edges, method call edges, and constructor call edges.
 type CallProcessor interface {
-	ProcessCalls(src []byte, em *basetypes.NodeEmitter, ctx *basetypes.HandlerCtx)
+	ProcessCalls(src []byte, em *tsemitter.NodeEmitter, ctx *basetypes.HandlerCtx)
 }
 
 // SQLProcessor is the SQL query / call-site detection interface.
 // Responsible for identifying inline SQL statements, Supabase RPC calls, and SQLAlchemy func call sites.
 type SQLProcessor interface {
-	ProcessSQL(src []byte, em *basetypes.NodeEmitter, ctx *basetypes.HandlerCtx)
+	ProcessSQL(src []byte, em *tsemitter.NodeEmitter, ctx *basetypes.HandlerCtx)
 }
 
 // PubSubProcessor is the message-queue event detection interface.
 // Responsible for emitting edges for Kafka/RabbitMQ pub/sub calls.
 type PubSubProcessor interface {
-	ProcessPubSub(src []byte, em *basetypes.NodeEmitter, ctx *basetypes.HandlerCtx)
+	ProcessPubSub(src []byte, em *tsemitter.NodeEmitter, ctx *basetypes.HandlerCtx)
 }
 
 // ObservabilityProcessor is the monitoring and telemetry detection interface.
 // Responsible for emitting edges for Prometheus/OpenTelemetry monitoring calls.
 type ObservabilityProcessor interface {
-	ProcessObservability(src []byte, em *basetypes.NodeEmitter, ctx *basetypes.HandlerCtx)
+	ProcessObservability(src []byte, em *tsemitter.NodeEmitter, ctx *basetypes.HandlerCtx)
 }
 
 // RouteProcessor is the route registration detection interface.
 // Responsible for emitting edges for framework route registrations (Gin/Express/Flask, etc.).
 type RouteProcessor interface {
-	ProcessRoutes(src []byte, em *basetypes.NodeEmitter, ctx *basetypes.HandlerCtx)
+	ProcessRoutes(src []byte, em *tsemitter.NodeEmitter, ctx *basetypes.HandlerCtx)
 }
 
 // WebSocketProcessor is the WebSocket upgrade detection interface.
 // Responsible for emitting edges for WebSocket handshake upgrade calls.
 type WebSocketProcessor interface {
-	ProcessWebSocket(src []byte, em *basetypes.NodeEmitter, ctx *basetypes.HandlerCtx)
+	ProcessWebSocket(src []byte, em *tsemitter.NodeEmitter, ctx *basetypes.HandlerCtx)
 }
 
 // ConfigProcessor is the config key reference detection interface.
 // Responsible for emitting edges for environment variable and config key reads.
 type ConfigProcessor interface {
-	ProcessConfigKeys(src []byte, em *basetypes.NodeEmitter, ctx *basetypes.HandlerCtx)
+	ProcessConfigKeys(src []byte, em *tsemitter.NodeEmitter, ctx *basetypes.HandlerCtx)
 }
 
 // FlagProcessor is the feature flag detection interface.
 // Responsible for emitting edges for feature toggle and feature flag detection.
 type FlagProcessor interface {
-	ProcessFlags(src []byte, em *basetypes.NodeEmitter, ctx *basetypes.HandlerCtx)
+	ProcessFlags(src []byte, em *tsemitter.NodeEmitter, ctx *basetypes.HandlerCtx)
 }
 
 // ExtractPipeline is the extraction pipeline and unified entry point.
@@ -233,7 +234,7 @@ func (p *ExtractPipeline) Run(filePath string, src []byte, pc *basetypes.ParserC
 		PkgName:  pkgName,
 	}, pc)
 	result.AddNode(fileNode)
-	em := basetypes.NewNodeEmitter(root, filePath, fileNode.ID, p.handler.Language(), result)
+	em := tsemitter.NewNodeEmitter(root, filePath, fileNode.ID, p.handler.Language(), result)
 	em.PkgName = pkgName
 	em.Context = pc
 	ctx := basetypes.NewHandlerCtx()

@@ -4,6 +4,7 @@ import (
 	"strings"
 
 	"github.com/winezer0/parser/basetypes"
+	"github.com/winezer0/parser/tsemitter"
 	sitter "github.com/winezer0/parser/tsitter"
 )
 
@@ -36,7 +37,7 @@ func (h *PyHandler) detectPyCeleryTasks(root *sitter.Node, src []byte) []celeryT
 	return events
 }
 
-func (h *PyHandler) emitPyCeleryTasks(events []celeryTaskEvent, em *basetypes.NodeEmitter) {
+func (h *PyHandler) emitPyCeleryTasks(events []celeryTaskEvent, em *tsemitter.NodeEmitter) {
 	if len(events) == 0 {
 		return
 	}
@@ -72,7 +73,7 @@ func (h *PyHandler) emitPyCeleryTasks(events []celeryTaskEvent, em *basetypes.No
 	}
 }
 
-func (h *PyHandler) minePyCeleryTasks(src []byte, em *basetypes.NodeEmitter) {
+func (h *PyHandler) minePyCeleryTasks(src []byte, em *tsemitter.NodeEmitter) {
 	events := h.detectPyCeleryTasks(em.Root, src)
 	h.emitPyCeleryTasks(events, em)
 }
