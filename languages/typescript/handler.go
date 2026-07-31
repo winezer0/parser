@@ -35,7 +35,7 @@ type tsExtractState struct {
 }
 
 // TSHandler TypeScript language NodeHandler implementation
-// Implements NodeHandler + GrammarRouter + DataflowProcessor + ClosureProcessor + CallProcessor + FrameworkProcessor
+// Implements NodeHandler + GrammarRouter + ValueFlowProcessor + ClosureProcessor + CallProcessor + FrameworkProcessor.
 type TSHandler struct {
 	tsQAll  *prequery.PreparedQuery
 	tsxQAll *prequery.PreparedQuery
@@ -253,8 +253,8 @@ func (h *TSHandler) walkTSClassCarries(src []byte, em *basetypes.NodeEmitter, st
 	}
 }
 
-// ProcessDataflow emits dataflow edges and framework template channels
-func (h *TSHandler) ProcessDataflow(src []byte, em *basetypes.NodeEmitter, ctx *basetypes.HandlerCtx) {
+// ProcessValueFlow 生成值流边。
+func (h *TSHandler) ProcessValueFlow(src []byte, em *basetypes.NodeEmitter, ctx *basetypes.HandlerCtx) {
 	hc, ok := basetypes.GetTyped[tsHandlerContext](ctx, tsCtxKey)
 	if !ok {
 		return
@@ -268,9 +268,11 @@ func (h *TSHandler) ProcessDataflow(src []byte, em *basetypes.NodeEmitter, ctx *
 	}
 
 	h.emitTSDataflow(em, src)
+}
 
+// ProcessFramework 生成 TypeScript 框架模板及 Fabric 组件事实。
+func (h *TSHandler) ProcessFramework(src []byte, em *basetypes.NodeEmitter, ctx *basetypes.HandlerCtx) {
 	langutils.ApplyFrameworkTemplatePasses(src, em.FilePath, em.FileID, basetypes.LanguageTypeScript, em.Result, em.Context)
-
 	langutils.EmitFabricComponentNodes(src, em)
 }
 

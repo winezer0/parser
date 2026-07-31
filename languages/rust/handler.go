@@ -1,4 +1,4 @@
-﻿package rust
+package rust
 
 import (
 	"github.com/winezer0/parser/basetypes"
@@ -45,7 +45,7 @@ func (h *RustHandler) Grammar() *tsitter.Language { return rust.GetLanguage() }
 // ExtractNodes Extracts graph nodes and edges from Rust source files
 // Receives the pre-created emitter and context from Pipeline, controls the EachMatch dispatch flow
 func (h *RustHandler) ExtractNodes(src []byte, em *basetypes.NodeEmitter, ctx *basetypes.HandlerCtx) {
-        // TODO In the future, derive crate name from Cargo.toml instead of file path inference
+	// TODO In the future, derive crate name from Cargo.toml instead of file path inference
 	em.PkgName = langutils.DerivePackageName(em.FilePath, em.Language, em.Root, src)
 
 	hc := newRustHandlerContext()
@@ -254,8 +254,8 @@ func rustIndexParts(expr *tsitter.Node) (*tsitter.Node, *tsitter.Node) {
 	return expr.NamedChild(0), expr.NamedChild(1)
 }
 
-// ProcessDataflow Emits dataflow edges and deferred call/read/write edges
-func (h *RustHandler) ProcessDataflow(src []byte, em *basetypes.NodeEmitter, ctx *basetypes.HandlerCtx) {
+// ProcessValueFlow 生成值流及延迟读写边。
+func (h *RustHandler) ProcessValueFlow(src []byte, em *basetypes.NodeEmitter, ctx *basetypes.HandlerCtx) {
 	hc, ok := basetypes.GetTyped[rustHandlerContext](ctx, rustCtxKey)
 	if !ok {
 		return

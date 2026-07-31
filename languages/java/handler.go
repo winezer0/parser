@@ -1,4 +1,4 @@
-﻿package java
+package java
 
 import (
 	"github.com/winezer0/parser/basetypes"
@@ -30,7 +30,7 @@ type javaExtractState struct {
 }
 
 // JavaHandler implements NodeHandler for Java language
-// Implements NodeHandler + DataflowProcessor + FrameworkProcessor + ClosureProcessor + CallProcessor
+// Implements NodeHandler + ValueFlowProcessor + FrameworkProcessor + ClosureProcessor + CallProcessor
 type JavaHandler struct {
 	qAll               *prequery.PreparedQuery
 	javaInvokers       map[string]bool
@@ -325,8 +325,8 @@ func (h *JavaHandler) emitJavaFabricManager(em *basetypes.NodeEmitter, fm javaFa
 	em.Result.AddEdge(em.Edge(basetypes.EdgeSpec{From: em.FileID, To: basetypes.ToNode{ID: id, IsResolved: true}, Kind: basetypes.EdgeDefines, Line: fm.line}))
 }
 
-// ProcessDataflow emits dataflow edges and field read/write edges
-func (h *JavaHandler) ProcessDataflow(src []byte, em *basetypes.NodeEmitter, ctx *basetypes.HandlerCtx) {
+// ProcessValueFlow 生成值流及字段读写边。
+func (h *JavaHandler) ProcessValueFlow(src []byte, em *basetypes.NodeEmitter, ctx *basetypes.HandlerCtx) {
 	hc, ok := basetypes.GetTyped[javaHandlerContext](ctx, javaCtxKey)
 	if !ok {
 		return

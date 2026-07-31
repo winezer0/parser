@@ -17,6 +17,7 @@ import (
 	"encoding/gob"
 
 	"github.com/winezer0/parser/basetypes"
+	"github.com/winezer0/parser/pipeline"
 )
 
 func init() {
@@ -39,6 +40,7 @@ type extractRequest struct {
 	Language string
 	Content  []byte
 	Context  *basetypes.ParserContext
+	Options  pipeline.ExtractOptions
 }
 
 // extractResponse is the single task response returned from a worker subprocess to the main process.
@@ -46,6 +48,7 @@ type extractResponse struct {
 	Seq         uint64
 	Nodes       []*basetypes.Node
 	Edges       []*basetypes.Edge
+	Timing      basetypes.ExtractionTiming
 	ParseErrors int
 	HasParseErr bool
 	// Err: a normal error from the extractor, or the description of a caught panic.
@@ -59,6 +62,7 @@ type extractResponse struct {
 type Result struct {
 	Nodes       []*basetypes.Node
 	Edges       []*basetypes.Edge
+	Timing      basetypes.ExtractionTiming
 	ParseErrors int
 	HasParseErr bool
 	// Crashed: the worker subprocess crashed, hung, or was killed by timeout

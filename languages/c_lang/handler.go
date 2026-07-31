@@ -25,7 +25,7 @@ type cDeferredFieldExpr struct {
 	isWrite bool
 }
 
-// cHandlerContext shared extraction state across methods (ExtractNodes → ProcessDataflow)
+// cHandlerContext shared extraction state across methods (ExtractNodes → ProcessValueFlow)
 type cHandlerContext struct {
 	calls      []cDeferredCall
 	funcRanges []funcRange
@@ -36,7 +36,7 @@ type cHandlerContext struct {
 const cHandlerCtxKey = "cHandlerContext"
 
 // CHandler C language NodeHandler implementation
-// Implement NodeHandler + DataflowProcessor + CallProcessor
+// Implement NodeHandler + ValueFlowProcessor + CallProcessor
 type CHandler struct {
 	qAll *prequery.PreparedQuery // Precompiled query
 }
@@ -108,7 +108,7 @@ func (h *CHandler) ExtractNodes(src []byte, em *basetypes.NodeEmitter, ctx *base
 		}
 	})
 
-	// Build a type environment and store it in ctx for use by ProcessDataflow
+	// Build a type environment and store it in ctx for use by ProcessValueFlow
 	funcRanges := buildFuncRanges(em.Result)
 	tenv := cBuildTypeEnv(em.Root, src, funcRanges)
 	ctx.Set(cHandlerCtxKey, &cHandlerContext{
@@ -119,8 +119,8 @@ func (h *CHandler) ExtractNodes(src []byte, em *basetypes.NodeEmitter, ctx *base
 	})
 }
 
-// ProcessDataflow emits data flow edges and field read and write edges
-func (h *CHandler) ProcessDataflow(src []byte, em *basetypes.NodeEmitter, ctx *basetypes.HandlerCtx) {
+// ProcessValueFlow 生成数据流及字段读写边。
+func (h *CHandler) ProcessValueFlow(src []byte, em *basetypes.NodeEmitter, ctx *basetypes.HandlerCtx) {
 	hc, ok := basetypes.GetTyped[cHandlerContext](ctx, cHandlerCtxKey)
 	if !ok {
 		return

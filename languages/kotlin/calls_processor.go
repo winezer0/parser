@@ -5,7 +5,7 @@ import (
 )
 
 // ProcessCalls emits lazily collected call edges.
-// Implement the CallProcessor interface, split from DataflowProcessor.
+// Implement the CallProcessor interface, split from ValueFlowProcessor.
 func (h *KtHandler) ProcessCalls(src []byte, em *basetypes.NodeEmitter, ctx *basetypes.HandlerCtx) {
 	hc, ok := basetypes.GetTyped[ktHandlerContext](ctx, ktCtxKey)
 	if !ok {

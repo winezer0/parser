@@ -6,6 +6,7 @@ import (
 
 	"github.com/winezer0/parser/basetypes"
 	detect "github.com/winezer0/parser/langmeta/detect"
+	"github.com/winezer0/parser/pipeline"
 )
 
 // Registry is a registration manager that maintains mappings between programming languages,
@@ -14,6 +15,7 @@ type Registry struct {
 	extractors map[string]basetypes.Extractor // language name -> corresponding extractor
 	extMap     map[string]string              // file extension (with leading dot) -> language name
 	nameMap    map[string]string              // exact file name (e.g. Makefile, Dockerfile) -> language name
+	options    *pipeline.ExtractOptions
 }
 
 // NewRegistry creates an empty Registry instance.
@@ -30,6 +32,9 @@ func NewRegistry() *Registry {
 // as file extensions; the rest are treated as exact file names (e.g. Makefile, CMakeLists.txt).
 // Each is mapped accordingly.
 func (r *Registry) Register(e basetypes.Extractor) {
+	if r.options != nil {
+		e = pipeline.ApplyExtractOptions(e, *r.options)
+	}
 	lang := e.Language()
 	r.extractors[lang] = e
 	for _, s := range e.Extensions() {
@@ -69,12 +74,12 @@ func (r *Registry) DetectLanguage(filePath string) (string, bool) {
 
 // DetectLanguageContent determines the programming language from both file path and content.
 // When content is provided, ambiguous extensions can be further disambiguated. Detection priority:
-// 1. Exact file name match (e.g. Makefile, CMakeLists.txt)
-// 2. Compound extension (e.g. .blade.php, .html.erb)
-// 3. Single file extension (e.g. .go); for ambiguous extensions like .h and .m, reads content
-//    to distinguish C / C++ / Objective-C, etc.
-// 4. When no extension is recognized, inspects the first-line #! interpreter directive and
-//    matches the language by the script interpreter name.
+//  1. Exact file name match (e.g. Makefile, CMakeLists.txt)
+//  2. Compound extension (e.g. .blade.php, .html.erb)
+//  3. Single file extension (e.g. .go); for ambiguous extensions like .h and .m, reads content
+//     to distinguish C / C++ / Objective-C, etc.
+//  4. When no extension is recognized, inspects the first-line #! interpreter directive and
+//     matches the language by the script interpreter name.
 //
 // Passing nil content performs name-only detection, identical to DetectLanguage.
 func (r *Registry) DetectLanguageContent(filePath string, content []byte) (string, bool) {
@@ -131,5 +136,13 @@ func (r *Registry) SupportedLanguages() []string {
 // Logically identical to the package-level RegisterAll function; provided as a Registry method
 // for chaining convenience.
 func (r *Registry) RegisterAll() {
+	r.RegisterAllWithOptions(pipeline.ExtractOptions{})
+}
+
+// RegisterAllWithOptions 注册全部内置语言提取器，并将可选解析阶段配置传给支持该配置的提取器。
+// options 为解析阶段配置；无返回值。
+func (r *Registry) RegisterAllWithOptions(options pipeline.ExtractOptions) {
+	r.options = &options
+	defer func() { r.options = nil }()
 	registerLanguages(r)
 }

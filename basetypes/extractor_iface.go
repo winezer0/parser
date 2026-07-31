@@ -30,6 +30,8 @@ type ExtractionResult struct {
 	Nodes []*Node         // Parsed graph nodes.
 	Edges []*Edge         // Relationship edges between nodes.
 	Tree  ParseTreeHandle // Associated parse tree handle. Optional interface type with the concrete implementation provided by the pipeline package.
+	// Timing contains the immutable execution report for this extraction.
+	Timing ExtractionTiming
 
 	// ConstValues stores the literal values of all constant nodes with KindConstant.
 	// It only records constants whose right-hand side is a string or numeric literal.

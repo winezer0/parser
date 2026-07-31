@@ -24,7 +24,7 @@ type ktHandlerContext struct {
 const ktCtxKey = "ktHandlerContext"
 
 // KtHandler Kotlin language NodeHandler implementation
-// Implement NodeHandler + DataflowProcessor + CallProcessor + FrameworkProcessor + ClosureProcessor
+// Implement NodeHandler + ValueFlowProcessor + CallProcessor + FrameworkProcessor + ClosureProcessor
 type KtHandler struct {
 	qAll *prequery.PreparedQuery
 }
@@ -146,8 +146,8 @@ func (h *KtHandler) ExtractNodes(src []byte, em *basetypes.NodeEmitter, ctx *bas
 	})
 }
 
-// ProcessDataflow emits delayed call edges, read and write edges, and data streams
-func (h *KtHandler) ProcessDataflow(src []byte, em *basetypes.NodeEmitter, ctx *basetypes.HandlerCtx) {
+// ProcessValueFlow 生成读写和值流边。
+func (h *KtHandler) ProcessValueFlow(src []byte, em *basetypes.NodeEmitter, ctx *basetypes.HandlerCtx) {
 	hc, ok := basetypes.GetTyped[ktHandlerContext](ctx, ktCtxKey)
 	if !ok {
 		return

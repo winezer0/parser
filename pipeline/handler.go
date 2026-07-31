@@ -1,6 +1,8 @@
 package pipeline
 
 import (
+	"time"
+
 	"github.com/winezer0/parser/basetypes"
 	"github.com/winezer0/parser/languages/langutils"
 	"github.com/winezer0/parser/prequery"
@@ -19,7 +21,7 @@ import (
 // Semantic boundary conventions:
 //
 //	ExtractNodes = P0 node extraction (Function/Method/Type/Import nodes + defines/member_of edges + call collection)
-//	DataflowProcessor = P2 data flow (EdgeValueFlow/EdgeArgOf/EdgeReturnsTo + field reads/writes + call edge emission)
+//	ValueFlowProcessor = P2 value flow (EdgeValueFlow/EdgeArgOf/EdgeReturnsTo + field reads/writes)
 //	ClosureProcessor = P2 closure capture (KindClosure nodes + EdgeMemberOf/EdgeCaptures/EdgeSpawns)
 //	CallProcessor = P2 call edges (split from Dataflow, EdgeCalls emission)
 //	SQLProcessor = P2 SQL detection (inline SQL, RPC call sites)
@@ -46,7 +48,7 @@ type NodeHandler interface {
 	// full extraction flow. Responsible for P0 node extraction: creating Function/Method/
 	// Type/Import nodes and their defines/member_of edges.
 	// Does NOT include: syntax parsing (handled by Pipeline), file node creation (handled
-	// by Pipeline), or P2 post-processing (handled by DataflowProcessor etc.).
+	// by Pipeline), or P2 post-processing (handled by ValueFlowProcessor etc.).
 	ExtractNodes(src []byte, em *basetypes.NodeEmitter, ctx *basetypes.HandlerCtx)
 }
 
@@ -56,13 +58,6 @@ type NodeHandler interface {
 // pre-compiled queries internally.
 type GrammarRouter interface {
 	GrammarFor(filePath string) *tsitter.Language
-}
-
-// DataflowProcessor is the P2 data-flow analysis interface.
-// Responsible for emitting EdgeValueFlow/EdgeArgOf/EdgeReturnsTo edges, field read/write edges,
-// and deferred call edges. Pipeline detects and calls this after ExtractNodes completes.
-type DataflowProcessor interface {
-	ProcessDataflow(src []byte, em *basetypes.NodeEmitter, ctx *basetypes.HandlerCtx)
 }
 
 // ClosureProcessor is the P2 closure capture interface.
@@ -134,11 +129,67 @@ type FlagProcessor interface {
 // delays and implicit contracts.
 type ExtractPipeline struct {
 	handler NodeHandler
+	options ExtractOptions
 }
 
 // NewExtractPipeline creates an extraction pipeline.
 func NewExtractPipeline(h NodeHandler) *ExtractPipeline {
 	return &ExtractPipeline{handler: h}
+}
+
+// NewExtractPipelineWithOptions 创建带阶段配置的解析管道。
+func NewExtractPipelineWithOptions(h NodeHandler, options ExtractOptions) *ExtractPipeline {
+	return &ExtractPipeline{handler: h, options: cloneExtractOptions(options)}
+}
+
+// StageEnabled 返回当前提取器中指定阶段是否启用。
+// stage 为阶段标识，返回值表示该阶段是否会被调度。
+func (p *ExtractPipeline) StageEnabled(stage StageID) bool {
+	return p.options.StageEnabled(stage)
+}
+
+// SupportsStage 返回处理器是否实现指定阶段。stage 为阶段标识，返回值表示是否具有对应处理器。
+func (p *ExtractPipeline) SupportsStage(stage StageID) bool {
+	switch stage {
+	case StageAPIFlow:
+		_, ok := p.handler.(APIFlowProcessor)
+		return ok
+	case StageValueFlow:
+		_, ok := p.handler.(ValueFlowProcessor)
+		return ok
+	case StageClosures:
+		_, ok := p.handler.(ClosureProcessor)
+		return ok
+	case StageCalls:
+		_, ok := p.handler.(CallProcessor)
+		return ok
+	case StageSQL:
+		_, ok := p.handler.(SQLProcessor)
+		return ok
+	case StagePubSub:
+		_, ok := p.handler.(PubSubProcessor)
+		return ok
+	case StageObservability:
+		_, ok := p.handler.(ObservabilityProcessor)
+		return ok
+	case StageRoutes:
+		_, ok := p.handler.(RouteProcessor)
+		return ok
+	case StageWebSocket:
+		_, ok := p.handler.(WebSocketProcessor)
+		return ok
+	case StageConfig:
+		_, ok := p.handler.(ConfigProcessor)
+		return ok
+	case StageFlags:
+		_, ok := p.handler.(FlagProcessor)
+		return ok
+	case StageFramework:
+		_, ok := p.handler.(FrameworkProcessor)
+		return ok
+	default:
+		return false
+	}
 }
 
 // Run executes the full extraction flow for a single file, injecting the read-only parser context.
@@ -153,10 +204,12 @@ func NewExtractPipeline(h NodeHandler) *ExtractPipeline {
 // Step 1: syntax parsing (supports GrammarRouter).
 
 func (p *ExtractPipeline) Run(filePath string, src []byte, pc *basetypes.ParserContext) (*basetypes.ExtractionResult, error) {
+	started := time.Now()
 	lang := p.handler.Grammar()
 	if gr, ok := p.handler.(GrammarRouter); ok {
 		lang = gr.GrammarFor(filePath)
 	}
+	parseStarted := time.Now()
 	tree, err := prequery.ParseFile(src, lang)
 	if err != nil {
 		return nil, err
@@ -169,6 +222,8 @@ func (p *ExtractPipeline) Run(filePath string, src []byte, pc *basetypes.ParserC
 	result := &basetypes.ExtractionResult{
 		Tree: NewParseTree(tree, src, p.handler.Language()),
 	}
+	result.Timing.Record(basetypes.StageParse, time.Since(parseStarted))
+	nodesStarted := time.Now()
 	pkgName := langutils.DerivePackageName(filePath, p.handler.Language(), root, src)
 	fileNode := basetypes.PrepareFileNode(basetypes.FileNodeSpec{
 		Name:     filePath,
@@ -185,42 +240,12 @@ func (p *ExtractPipeline) Run(filePath string, src []byte, pc *basetypes.ParserC
 
 	// Step 2: P0 node extraction (language controls the flow).
 	p.handler.ExtractNodes(src, &em, ctx)
+	result.Timing.Record(basetypes.StageExtractNodes, time.Since(nodesStarted))
 
-	// Step 3: P2 post-processing (optional interfaces, dispatched by Pipeline).
-	if dp, ok := p.handler.(DataflowProcessor); ok {
-		dp.ProcessDataflow(src, &em, ctx)
-	}
-	if cp, ok := p.handler.(ClosureProcessor); ok {
-		cp.ProcessClosures(src, &em, ctx)
-	}
-	if cp, ok := p.handler.(CallProcessor); ok {
-		cp.ProcessCalls(src, &em, ctx)
-	}
-	if sp, ok := p.handler.(SQLProcessor); ok {
-		sp.ProcessSQL(src, &em, ctx)
-	}
-	if pp, ok := p.handler.(PubSubProcessor); ok {
-		pp.ProcessPubSub(src, &em, ctx)
-	}
-	if op, ok := p.handler.(ObservabilityProcessor); ok {
-		op.ProcessObservability(src, &em, ctx)
-	}
-	if rp, ok := p.handler.(RouteProcessor); ok {
-		rp.ProcessRoutes(src, &em, ctx)
-	}
-	if wp, ok := p.handler.(WebSocketProcessor); ok {
-		wp.ProcessWebSocket(src, &em, ctx)
-	}
-	if cfp, ok := p.handler.(ConfigProcessor); ok {
-		cfp.ProcessConfigKeys(src, &em, ctx)
-	}
-	if ffp, ok := p.handler.(FlagProcessor); ok {
-		ffp.ProcessFlags(src, &em, ctx)
-	}
-	if fp, ok := p.handler.(FrameworkProcessor); ok {
-		fp.ProcessFramework(src, &em, ctx)
-	}
+	// Step 3: P2 post-processing is assembled once and executed in stage order.
+	runStages(p.optionalStages(src, &em, ctx), &result.Timing)
 
+	finalizeStarted := time.Now()
 	// Unified post-processing: first resolve in-file local binding endpoints, then fill empty
 	// PkgName/QualName (consistent with LightweightPipeline).
 	langutils.ResolveFileLocalBindings(&em)
@@ -234,6 +259,8 @@ func (p *ExtractPipeline) Run(filePath string, src []byte, pc *basetypes.ParserC
 	langutils.FillPkgNames(&em)
 	langutils.MarkResolverOwnedUnresolvedEdges(result)
 	result.DeduplicateEdges()
+	result.Timing.Record(basetypes.StageFinalize, time.Since(finalizeStarted))
+	result.Timing.Total = time.Since(started)
 	return result, nil
 }
 

@@ -35,7 +35,7 @@ type pyHandlerContext struct {
 const pyCtxKey = "pyHandlerContext"
 
 // PyHandler is the Python NodeHandler implementation.
-// It implements NodeHandler, DataflowProcessor, CallProcessor, FrameworkProcessor, RouteProcessor, SQLProcessor, and ClosureProcessor.
+// It implements NodeHandler, ValueFlowProcessor, CallProcessor, FrameworkProcessor, RouteProcessor, SQLProcessor, and ClosureProcessor.
 type PyHandler struct {
 	qAll *prequery.PreparedQuery
 }
@@ -151,8 +151,8 @@ func (h *PyHandler) ExtractNodes(src []byte, em *basetypes.NodeEmitter, ctx *bas
 	ctx.Set(pyCtxKey, hc)
 }
 
-// ProcessDataflow emits call, dataflow, and field access edges.
-func (h *PyHandler) ProcessDataflow(src []byte, em *basetypes.NodeEmitter, ctx *basetypes.HandlerCtx) {
+// ProcessValueFlow 生成值流及字段访问边。
+func (h *PyHandler) ProcessValueFlow(src []byte, em *basetypes.NodeEmitter, ctx *basetypes.HandlerCtx) {
 	hc, ok := basetypes.GetTyped[pyHandlerContext](ctx, pyCtxKey)
 	if !ok {
 		return

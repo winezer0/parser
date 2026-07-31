@@ -28,8 +28,7 @@ type jsExtractionState struct {
 const jsCtxKey = "jsHandlerContext"
 
 // JSHandler JavaScript language NodeHandler implementation
-// Implement NodeHandler + DataflowProcessor + ClosureProcessor + CallProcessor + RouteProcessor + SQLProcessor
-// (SQL instrumentation, Fabric components are still in ProcessDataflow)
+// Implement NodeHandler + ValueFlowProcessor + ClosureProcessor + CallProcessor + RouteProcessor + SQLProcessor + FrameworkProcessor.
 type JSHandler struct {
 	qAll *prequery.PreparedQuery
 }
@@ -219,8 +218,8 @@ func (h *JSHandler) storeJSHandlerContext(state *jsExtractionState, src []byte, 
 	})
 }
 
-// ProcessDataflow emits call edges, field read and write edges, data flow edges and framework templates
-func (h *JSHandler) ProcessDataflow(src []byte, em *basetypes.NodeEmitter, ctx *basetypes.HandlerCtx) {
+// ProcessValueFlow 生成字段读写和值流边。
+func (h *JSHandler) ProcessValueFlow(src []byte, em *basetypes.NodeEmitter, ctx *basetypes.HandlerCtx) {
 	hc, ok := basetypes.GetTyped[jsHandlerContext](ctx, jsCtxKey)
 	if !ok {
 		return
@@ -230,6 +229,11 @@ func (h *JSHandler) ProcessDataflow(src []byte, em *basetypes.NodeEmitter, ctx *
 	h.jsEmitFieldReads(em.FilePath, em.Result, hc.propExprs, funcRanges, tenv, em.Context)
 	h.jsEmitFieldWrites(em.FilePath, em.Result, hc.propExprs, funcRanges, tenv, em.Context)
 
+	h.emitJSDataflow(em, src)
+}
+
+// ProcessFramework 生成 JavaScript 框架模板、JSX 渲染及 Fabric 组件事实。
+func (h *JSHandler) ProcessFramework(src []byte, em *basetypes.NodeEmitter, ctx *basetypes.HandlerCtx) {
 	for _, n := range em.Result.Nodes {
 		if n.Kind != basetypes.KindFunction && n.Kind != basetypes.KindMethod {
 			continue
@@ -242,10 +246,7 @@ func (h *JSHandler) ProcessDataflow(src []byte, em *basetypes.NodeEmitter, ctx *
 			h.emitJSXRenderEdges(n.ID, body, src, em.FilePath, em.Result)
 		}
 	}
-
-	h.emitJSDataflow(em, src)
 	langutils.ApplyFrameworkTemplatePasses(src, em.FilePath, em.FileID, basetypes.LanguageJavaScript, em.Result, em.Context)
-
 	langutils.EmitFabricComponentNodes(src, em)
 }
 

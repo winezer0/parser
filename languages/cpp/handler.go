@@ -17,7 +17,7 @@ type cppHandlerContext struct {
 const cppCtxKey = "cppHandlerContext"
 
 // CppHandler is the C++ language NodeHandler implementation
-// Implements NodeHandler + DataflowProcessor + FrameworkProcessor + ClosureProcessor + CallProcessor
+// Implements NodeHandler + ValueFlowProcessor + FrameworkProcessor + ClosureProcessor + CallProcessor
 type CppHandler struct {
 	qAll *prequery.PreparedQuery
 }
@@ -117,8 +117,8 @@ func (h *CppHandler) ExtractNodes(src []byte, em *basetypes.NodeEmitter, ctx *ba
 	// PkgName/QualName post-processing is unified by ExtractPipeline.Run() executed after P2
 }
 
-// ProcessDataflow emits call edges, read/write edges, and dataflow edges
-func (h *CppHandler) ProcessDataflow(src []byte, em *basetypes.NodeEmitter, ctx *basetypes.HandlerCtx) {
+// ProcessValueFlow 生成读写及值流边。
+func (h *CppHandler) ProcessValueFlow(src []byte, em *basetypes.NodeEmitter, ctx *basetypes.HandlerCtx) {
 	hc, ok := basetypes.GetTyped[cppHandlerContext](ctx, cppCtxKey)
 	if !ok {
 		return

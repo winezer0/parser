@@ -20,7 +20,7 @@ const (
 	goRecvTypeKey   = "goRecvTypeByID"
 )
 
-// GoHandler implements NodeHandler + DataflowProcessor + ClosureProcessor + CallProcessor
+// GoHandler implements NodeHandler + APIFlowProcessor + ValueFlowProcessor + ClosureProcessor + CallProcessor
 // + SQLProcessor + ConfigProcessor + ObservabilityProcessor + PubSubProcessor
 // + FlagProcessor + RouteProcessor + WebSocketProcessor + FrameworkProcessor
 // Encapsulates the complete node/edge extraction pipeline of Go language
@@ -102,11 +102,17 @@ func (h *GoHandler) ExtractNodes(src []byte, em *basetypes.NodeEmitter, ctx *bas
 	// PkgName/QualName post-processing has been unified by ExtractPipeline.Run() to be executed after P2
 }
 
-// ProcessDataflow processes data flow post-processing: type reference, value reference, writing edges, data flow analysis, etc.
-// Implement the DataflowProcessor interface
-// ProcessDataflow P2 data flow processing: emit type reference, value reference, write edge, data flow edge and candidate scan
-// Implement the DataflowProcessor interface
-func (h *GoHandler) ProcessDataflow(src []byte, em *basetypes.NodeEmitter, ctx *basetypes.HandlerCtx) {
+// ProcessAPIFlow emits API-adjacent observations without running value propagation.
+func (h *GoHandler) ProcessAPIFlow(src []byte, em *basetypes.NodeEmitter, ctx *basetypes.HandlerCtx) {
+	state, _ := basetypes.GetTyped[goQueryState](ctx, goStateKey)
+	funcRanges := langutils.BuildFuncRanges(em.Result)
+	h.emitGoStringEvents(state.stringEvents, func(line int) string {
+		return langutils.FindEnclosingFunc(funcRanges, line)
+	}, em)
+}
+
+// ProcessValueFlow emits references, writes and intra-file value propagation edges.
+func (h *GoHandler) ProcessValueFlow(src []byte, em *basetypes.NodeEmitter, ctx *basetypes.HandlerCtx) {
 	state, _ := basetypes.GetTyped[goQueryState](ctx, goStateKey)
 	tenvPtr, _ := basetypes.GetTyped[typeEnv](ctx, goTenvKey)
 	paramsByFuncPtr, _ := basetypes.GetTyped[map[string]typeEnv](ctx, goParamsKey)
@@ -125,9 +131,6 @@ func (h *GoHandler) ProcessDataflow(src []byte, em *basetypes.NodeEmitter, ctx *
 	// data flow analysis
 	h.emitGoFuncDataflows(em.Result, src, paramNamesByFunc, imports, em)
 
-	// String observation detection
-	h.emitGoStringEvents(state.stringEvents,
-		func(line int) string { return langutils.FindEnclosingFunc(funcRanges, line) }, em)
 	// Function value reference candidate scan
 	langutils.CaptureFnValueCandidates(em.Result, em.Root, em.FilePath, src, em.Context)
 	// value reference candidate scan

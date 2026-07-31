@@ -12,6 +12,7 @@ import (
 	"time"
 
 	"github.com/winezer0/parser/basetypes"
+	"github.com/winezer0/parser/pipeline"
 	"go.uber.org/zap"
 )
 
@@ -35,6 +36,8 @@ type Config struct {
 	RequestTimeout time.Duration
 	// Logger is the diagnostic logger for process crashes, restarts, etc. May be nil.
 	Logger *zap.Logger
+	// ExtractOptions controls optional parser stages in each worker request.
+	ExtractOptions pipeline.ExtractOptions
 }
 
 // Pool manages a fixed set of parsing worker subprocesses and dispatches parsing tasks.
@@ -182,6 +185,7 @@ func (p *Pool) Submit(relPath, language string, content []byte, pc *basetypes.Pa
 		Language: language,
 		Content:  content,
 		Context:  pc,
+		Options:  p.cfg.ExtractOptions,
 	}
 	var resp extractResponse
 	done := make(chan error, 1)
@@ -203,6 +207,7 @@ func (p *Pool) Submit(relPath, language string, content []byte, pc *basetypes.Pa
 		return Result{
 			Nodes:       resp.Nodes,
 			Edges:       resp.Edges,
+			Timing:      resp.Timing,
 			ParseErrors: resp.ParseErrors,
 			HasParseErr: resp.HasParseErr,
 			Err:         resp.Err,

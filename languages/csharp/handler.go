@@ -35,7 +35,7 @@ type csharpHandlerContext struct {
 const csharpCtxKey = "csharpHandlerContext"
 
 // CSharpHandler C# language NodeHandler implementation
-// Implement NodeHandler + DataflowProcessor + FrameworkProcessor + ClosureProcessor + CallProcessor
+// Implement NodeHandler + ValueFlowProcessor + FrameworkProcessor + ClosureProcessor + CallProcessor
 type CSharpHandler struct {
 	qAll *prequery.PreparedQuery
 }
@@ -151,8 +151,8 @@ func (h *CSharpHandler) ExtractNodes(src []byte, em *basetypes.NodeEmitter, ctx 
 	})
 }
 
-// ProcessDataflow emits read and write edges, data flow edges, event/indexer edges
-func (h *CSharpHandler) ProcessDataflow(src []byte, em *basetypes.NodeEmitter, ctx *basetypes.HandlerCtx) {
+// ProcessValueFlow 生成读写、值流及事件索引器边。
+func (h *CSharpHandler) ProcessValueFlow(src []byte, em *basetypes.NodeEmitter, ctx *basetypes.HandlerCtx) {
 	hc, ok := basetypes.GetTyped[csharpHandlerContext](ctx, csharpCtxKey)
 	if !ok {
 		return

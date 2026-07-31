@@ -10,6 +10,7 @@ import (
 
 	"github.com/stretchr/testify/require"
 	"github.com/winezer0/parser/basetypes"
+	"github.com/winezer0/parser/pipeline"
 	"github.com/winezer0/parser/tsmgr"
 )
 
@@ -160,6 +161,30 @@ func TestPool_NormalExtraction(t *testing.T) {
 	res := p.Submit("main.go", "go", []byte("package main\n\nfunc Hello() {}\n"), nil)
 	require.False(t, res.Bad(), "unexpected failure: %s", res.Err)
 	require.NotEmpty(t, res.Nodes)
+	require.NotEmpty(t, res.Timing.Stages)
+	require.Positive(t, res.Timing.Total)
+}
+
+func TestServeOne_AppliesStageOptions(t *testing.T) {
+	reg := tsmgr.NewRegistry()
+	reg.RegisterAll()
+	request := extractRequest{
+		Seq:      1,
+		RelPath:  "main.go",
+		Language: "go",
+		Content: []byte(`package main
+func Source() string { return "value" }
+func Run() { value := Source(); _ = value }
+`),
+		Options: pipeline.ExtractOptions{DisabledStages: map[pipeline.StageID]bool{
+			pipeline.StageValueFlow: true,
+		}},
+	}
+	response := serveOne(reg, request)
+	require.Empty(t, response.Err)
+	for _, edge := range response.Edges {
+		require.NotEqual(t, basetypes.EdgeValueFlow, edge.Kind)
+	}
 }
 
 func TestPool_SubmitPassesParserContext(t *testing.T) {

@@ -16,7 +16,7 @@ type phpHandlerContext struct {
 
 const phpCtxKey = "phpHandlerContext"
 
-// PhpHandler is the PHP handler implementing NodeHandler + DataflowProcessor + FrameworkProcessor + ClosureProcessor + CallProcessor + RouteProcessor.
+// PhpHandler is the PHP handler implementing NodeHandler + ValueFlowProcessor + FrameworkProcessor + ClosureProcessor + CallProcessor + RouteProcessor.
 type PhpHandler struct {
 	qAll *prequery.PreparedQuery
 }
@@ -81,8 +81,8 @@ func (h *PhpHandler) ExtractNodes(src []byte, em *basetypes.NodeEmitter, ctx *ba
 	ctx.Set(phpCtxKey, &phpHandlerContext{calls: calls, propExprs: propExprs})
 }
 
-// ProcessDataflow emits dataflow edges and field read/write edges (P2).
-func (h *PhpHandler) ProcessDataflow(src []byte, em *basetypes.NodeEmitter, ctx *basetypes.HandlerCtx) {
+// ProcessValueFlow 生成值流及字段读写边（P2）。
+func (h *PhpHandler) ProcessValueFlow(src []byte, em *basetypes.NodeEmitter, ctx *basetypes.HandlerCtx) {
 	hc, ok := basetypes.GetTyped[phpHandlerContext](ctx, phpCtxKey)
 	if !ok {
 		return
