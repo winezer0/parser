@@ -6,6 +6,7 @@ import (
 	"strings"
 
 	"github.com/winezer0/parser/basetypes"
+	"github.com/winezer0/parser/tsemitter"
 )
 
 // Hapi: server.route({ method: 'GET', path: '/users/{id}', handler: fn })
@@ -15,7 +16,7 @@ var hapiMethodRe = regexp.MustCompile(`method\s*:\s*\[?\s*['"]?(\w+)['"]?\s*,?\s
 var hapiPathRe = regexp.MustCompile(`path\s*:\s*['"]([^'"]+)['"]`)
 
 // emitHapiRoutes scans source code for Hapi object route patterns
-func (h *TSHandler) emitHapiRoutes(src []byte, em *basetypes.NodeEmitter) {
+func (h *TSHandler) emitHapiRoutes(src []byte, em *tsemitter.NodeEmitter) {
 	text := string(src)
 	if !strings.Contains(text, "hapi") && !strings.Contains(text, "@hapi") {
 		return

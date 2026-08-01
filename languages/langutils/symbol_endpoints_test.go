@@ -4,6 +4,7 @@ import (
 	"testing"
 
 	"github.com/winezer0/parser/basetypes"
+	"github.com/winezer0/parser/tsemitter"
 )
 
 func TestResolveFileSymbolEndpointsUsesEmitterLanguageFallback(t *testing.T) {
@@ -24,7 +25,7 @@ func TestResolveFileSymbolEndpointsUsesEmitterLanguageFallback(t *testing.T) {
 		SourceFile: "func_call.c", Line: 5,
 	})
 
-	em := basetypes.NewNodeEmitter(nil, "func_call.c", "func_call.c", basetypes.LanguageC, result)
+	em := tsemitter.NewNodeEmitter(nil, "func_call.c", "func_call.c", basetypes.LanguageC, result)
 	ResolveFileSymbolEndpoints(&em)
 
 	if result.Edges[0].From != fnID {

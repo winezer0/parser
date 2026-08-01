@@ -4,9 +4,10 @@ import (
 	"time"
 
 	"github.com/winezer0/parser/basetypes"
+	"github.com/winezer0/parser/tsemitter"
 )
 
-func (p *ExtractPipeline) optionalStages(src []byte, em *basetypes.NodeEmitter, ctx *basetypes.HandlerCtx) []pipelineStage {
+func (p *ExtractPipeline) optionalStages(src []byte, em *tsemitter.NodeEmitter, ctx *basetypes.HandlerCtx) []pipelineStage {
 	stages := make([]pipelineStage, 0, 11)
 	appendStage := func(id StageID, run func()) {
 		if p.options.StageEnabled(id) {
@@ -31,7 +32,7 @@ func runStages(stages []pipelineStage, timing *basetypes.ExtractionTiming) {
 	}
 }
 
-func (p *ExtractPipeline) appendStandardStages(appendStage func(StageID, func()), src []byte, em *basetypes.NodeEmitter, ctx *basetypes.HandlerCtx) {
+func (p *ExtractPipeline) appendStandardStages(appendStage func(StageID, func()), src []byte, em *tsemitter.NodeEmitter, ctx *basetypes.HandlerCtx) {
 	if processor, ok := p.handler.(ClosureProcessor); ok {
 		appendStage(StageClosures, func() { processor.ProcessClosures(src, em, ctx) })
 	}

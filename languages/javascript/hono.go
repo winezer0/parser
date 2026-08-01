@@ -4,6 +4,7 @@ import (
 	"strings"
 
 	"github.com/winezer0/parser/basetypes"
+	"github.com/winezer0/parser/tsemitter"
 	sitter "github.com/winezer0/parser/tsitter"
 )
 
@@ -61,7 +62,7 @@ func detectJSHonoRoutes(root *sitter.Node, src []byte) []expressRouteEvent {
 	return events
 }
 
-func (h *JSHandler) emitJSHonoRoutes(events []expressRouteEvent, em *basetypes.NodeEmitter) {
+func (h *JSHandler) emitJSHonoRoutes(events []expressRouteEvent, em *tsemitter.NodeEmitter) {
 	if len(events) == 0 {
 		return
 	}
@@ -107,7 +108,7 @@ func (h *JSHandler) emitJSHonoRoutes(events []expressRouteEvent, em *basetypes.N
 	}
 }
 
-func (h *JSHandler) mineJSHonoRoutes(src []byte, em *basetypes.NodeEmitter) {
+func (h *JSHandler) mineJSHonoRoutes(src []byte, em *tsemitter.NodeEmitter) {
 	events := detectJSHonoRoutes(em.Root, src)
 	h.emitJSHonoRoutes(events, em)
 }

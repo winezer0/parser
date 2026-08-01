@@ -4,6 +4,7 @@ import (
 	"strings"
 
 	"github.com/winezer0/parser/basetypes"
+	"github.com/winezer0/parser/tsemitter"
 	sitter "github.com/winezer0/parser/tsitter"
 )
 
@@ -17,7 +18,7 @@ var aspnetRouteAttrs = map[string]string{
 	"HttpOptions": "OPTIONS",
 }
 
-func (h *CSharpHandler) emitAspNetEdges(em *basetypes.NodeEmitter, src []byte) {
+func (h *CSharpHandler) emitAspNetEdges(em *tsemitter.NodeEmitter, src []byte) {
 	root := em.Root
 	result := em.Result
 	hasAspNet := false
@@ -86,7 +87,7 @@ func (h *CSharpHandler) emitAspNetControllerAttr(attrList *sitter.Node, classNod
 	}
 }
 
-func (h *CSharpHandler) emitAspNetActionAttr(attrList *sitter.Node, methodNode *sitter.Node, src []byte, em *basetypes.NodeEmitter, funcRanges []funcRange) {
+func (h *CSharpHandler) emitAspNetActionAttr(attrList *sitter.Node, methodNode *sitter.Node, src []byte, em *tsemitter.NodeEmitter, funcRanges []funcRange) {
 	filePath := em.FilePath
 	result := em.Result
 	methodName := extractCSharpMethodName(methodNode, src)
@@ -154,7 +155,7 @@ func (h *CSharpHandler) emitAspNetActionAttr(attrList *sitter.Node, methodNode *
 }
 
 // emitCSharpRouteEvent emits a C# ASP.NET routing event KindEvent node
-func emitCSharpRouteEvent(path, method, contractID, callerID string, line int, framework string, em *basetypes.NodeEmitter) {
+func emitCSharpRouteEvent(path, method, contractID, callerID string, line int, framework string, em *tsemitter.NodeEmitter) {
 	filePath := em.FilePath
 	result := em.Result
 	node := &basetypes.Node{

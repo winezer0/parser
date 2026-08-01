@@ -6,11 +6,12 @@ import (
 	"github.com/winezer0/parser/basetypes"
 	"github.com/winezer0/parser/langmeta/stdlib"
 	"github.com/winezer0/parser/prequery"
+	"github.com/winezer0/parser/tsemitter"
 	sitter "github.com/winezer0/parser/tsitter"
 )
 
 // emitGoFunctionShape emit function signature structured edge
-func (h *GoHandler) emitGoFunctionShape(ownerID string, declNode *sitter.Node, paramsCap, resultCap *prequery.CapturedNode, src []byte, em *basetypes.NodeEmitter, line int, imports map[string]string) {
+func (h *GoHandler) emitGoFunctionShape(ownerID string, declNode *sitter.Node, paramsCap, resultCap *prequery.CapturedNode, src []byte, em *tsemitter.NodeEmitter, line int, imports map[string]string) {
 	if paramsCap != nil && paramsCap.Node != nil {
 		h.emitGoParamNodes(ownerID, paramsCap.Node, src, em, line)
 	}
@@ -19,7 +20,7 @@ func (h *GoHandler) emitGoFunctionShape(ownerID string, declNode *sitter.Node, p
 }
 
 // emitGoParamNodes emit parameter nodes
-func (h *GoHandler) emitGoParamNodes(ownerID string, paramList *sitter.Node, src []byte, em *basetypes.NodeEmitter, line int) {
+func (h *GoHandler) emitGoParamNodes(ownerID string, paramList *sitter.Node, src []byte, em *tsemitter.NodeEmitter, line int) {
 	if paramList == nil {
 		return
 	}
@@ -39,7 +40,7 @@ func (h *GoHandler) emitGoParamNodes(ownerID string, paramList *sitter.Node, src
 type goParamEmitCtx struct {
 	ownerID   string
 	src       []byte
-	em        *basetypes.NodeEmitter
+	em        *tsemitter.NodeEmitter
 	ownerLine int
 	nextPos   int
 }
@@ -83,7 +84,7 @@ func (h *GoHandler) emitSingleParam(ctx *goParamEmitCtx, decl *sitter.Node) {
 // lice/pointer/map/array param --typed_as--> container_concept
 //
 // container --composes--> element(s)?
-func (h *GoHandler) emitParamTypeEdge(paramID string, typeNode *sitter.Node, src []byte, em *basetypes.NodeEmitter, line int) {
+func (h *GoHandler) emitParamTypeEdge(paramID string, typeNode *sitter.Node, src []byte, em *tsemitter.NodeEmitter, line int) {
 	if typeNode == nil {
 		return
 	}
@@ -105,7 +106,7 @@ func (h *GoHandler) emitParamTypeEdge(paramID string, typeNode *sitter.Node, src
 }
 
 // emitParamSimpleType emit simple parameter type edge (text extraction)
-func (h *GoHandler) emitParamSimpleType(paramID string, typeNode *sitter.Node, src []byte, em *basetypes.NodeEmitter, line int) {
+func (h *GoHandler) emitParamSimpleType(paramID string, typeNode *sitter.Node, src []byte, em *tsemitter.NodeEmitter, line int) {
 	typeName := canonicalizeGoTypeRef(typeNode.Content(src))
 	if typeName == "" {
 		return
@@ -118,7 +119,7 @@ func (h *GoHandler) emitParamSimpleType(paramID string, typeNode *sitter.Node, s
 }
 
 // EmitTypedAsConcept
-func (h *GoHandler) emitTypedAsConcept(paramID, concept string, typeNode *sitter.Node, src []byte, em *basetypes.NodeEmitter, line int) {
+func (h *GoHandler) emitTypedAsConcept(paramID, concept string, typeNode *sitter.Node, src []byte, em *tsemitter.NodeEmitter, line int) {
 	child := typeNode.ChildByFieldName("element")
 	if child == nil {
 		return
@@ -132,7 +133,7 @@ func (h *GoHandler) emitTypedAsConcept(paramID, concept string, typeNode *sitter
 }
 
 // emitTypedAsConceptPtr Luanfeng
-func (h *GoHandler) emitTypedAsConceptPtr(paramID, concept string, typeNode *sitter.Node, src []byte, em *basetypes.NodeEmitter, line int) {
+func (h *GoHandler) emitTypedAsConceptPtr(paramID, concept string, typeNode *sitter.Node, src []byte, em *tsemitter.NodeEmitter, line int) {
 	if typeNode.NamedChildCount() == 0 {
 		return
 	}
@@ -146,7 +147,7 @@ func (h *GoHandler) emitTypedAsConceptPtr(paramID, concept string, typeNode *sit
 
 // emitTypedAsConceptMulti emits a composite type edge with multiple sub-elements
 // param --typed_as--> [concept]; [concept] --composes--> [child1], [concept] --composes--> [child2]
-func (h *GoHandler) emitTypedAsConceptMulti(paramID, concept string, typeNode *sitter.Node, src []byte, em *basetypes.NodeEmitter, line int) {
+func (h *GoHandler) emitTypedAsConceptMulti(paramID, concept string, typeNode *sitter.Node, src []byte, em *tsemitter.NodeEmitter, line int) {
 	containerNode := basetypes.ToNode{NodeKind: basetypes.KindType, Name: concept, Language: basetypes.LanguageGo, IsResolved: false}
 	edge := basetypes.MakeEdge(paramID, containerNode, basetypes.EdgeTypedAs, em.FilePath, line)
 	edge.Source = basetypes.SourceUnknown
@@ -162,7 +163,7 @@ func (h *GoHandler) emitTypedAsConceptMulti(paramID, concept string, typeNode *s
 
 // emitGoCompositeType recursively emits element relationships of composite types (composes edges)
 // parentNode is the container ToNode of the upper layer, and typeNode is the subtype AST node.
-func (h *GoHandler) emitGoCompositeType(parentNode basetypes.ToNode, typeNode *sitter.Node, src []byte, em *basetypes.NodeEmitter, line int) {
+func (h *GoHandler) emitGoCompositeType(parentNode basetypes.ToNode, typeNode *sitter.Node, src []byte, em *tsemitter.NodeEmitter, line int) {
 	if typeNode == nil {
 		return
 	}
@@ -235,7 +236,7 @@ func (h *GoHandler) emitGoCompositeType(parentNode basetypes.ToNode, typeNode *s
 }
 
 // emitGoReturnEdges emits return value edges (supports multiple return values)
-func (h *GoHandler) emitGoReturnEdges(ownerID string, resultCap *prequery.CapturedNode, src []byte, em *basetypes.NodeEmitter, line int, imports map[string]string) {
+func (h *GoHandler) emitGoReturnEdges(ownerID string, resultCap *prequery.CapturedNode, src []byte, em *tsemitter.NodeEmitter, line int, imports map[string]string) {
 	if resultCap == nil || resultCap.Text == "" {
 		return
 	}

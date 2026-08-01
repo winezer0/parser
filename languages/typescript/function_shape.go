@@ -4,6 +4,7 @@ import (
 	"strings"
 
 	"github.com/winezer0/parser/basetypes"
+	"github.com/winezer0/parser/tsemitter"
 	sitter "github.com/winezer0/parser/tsitter"
 )
 
@@ -13,7 +14,7 @@ import (
 //   - EdgeReturns (return type)
 //
 // keep emitTSFunctionShape (metadata filling) running independently, without interference
-func (h *TSHandler) emitTSFunctionShapeSubGraph(ownerID string, declNode *sitter.Node, src []byte, em *basetypes.NodeEmitter, declLine int) {
+func (h *TSHandler) emitTSFunctionShapeSubGraph(ownerID string, declNode *sitter.Node, src []byte, em *tsemitter.NodeEmitter, declLine int) {
 	if declNode == nil {
 		return
 	}
@@ -50,7 +51,7 @@ func (h *TSHandler) emitTSFunctionShape(node *sitter.Node, src []byte, target *b
 }
 
 // emitTSParamNodes iterates the parameter list, emitting KindParam node + EdgeParamOf + EdgeTypedAs for each parameter
-func (h *TSHandler) emitTSParamNodes(ownerID string, params *sitter.Node, src []byte, em *basetypes.NodeEmitter, declLine int) {
+func (h *TSHandler) emitTSParamNodes(ownerID string, params *sitter.Node, src []byte, em *tsemitter.NodeEmitter, declLine int) {
 	filePath := em.FilePath
 	result := em.Result
 	pc := em.Context
@@ -133,7 +134,7 @@ func (h *TSHandler) emitTSParamNodes(ownerID string, params *sitter.Node, src []
 }
 
 // emitTSReturnEdges parses return type annotations, emitting EdgeReturns for each top-level type
-func (h *TSHandler) emitTSReturnEdges(ownerID, returnText string, line int, em *basetypes.NodeEmitter) {
+func (h *TSHandler) emitTSReturnEdges(ownerID, returnText string, line int, em *tsemitter.NodeEmitter) {
 	filePath := em.FilePath
 	result := em.Result
 	pc := em.Context
@@ -162,7 +163,7 @@ func (h *TSHandler) emitTSReturnEdges(ownerID, returnText string, line int, em *
 }
 
 // emitTSGenericParamNodes emits generic parameter nodes (KindGenericParam) + EdgeMemberOf + EdgeTypedAs
-func (h *TSHandler) emitTSGenericParamNodes(ownerID string, decl *sitter.Node, src []byte, em *basetypes.NodeEmitter, line int) {
+func (h *TSHandler) emitTSGenericParamNodes(ownerID string, decl *sitter.Node, src []byte, em *tsemitter.NodeEmitter, line int) {
 	filePath := em.FilePath
 	result := em.Result
 	pc := em.Context

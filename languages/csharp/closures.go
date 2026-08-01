@@ -2,6 +2,7 @@ package csharp
 
 import (
 	"github.com/winezer0/parser/basetypes"
+	"github.com/winezer0/parser/tsemitter"
 	sitter "github.com/winezer0/parser/tsitter"
 )
 
@@ -21,7 +22,7 @@ func walkCSharpNodes(node *sitter.Node, fn func(*sitter.Node) bool) {
 // emitCSharpClosureNodes iterates over lambda_expression and anonymous_function in the function body, emitting for each closure:
 // - KindClosure node
 // - EdgeMemberOf points to an external function
-func (h *CSharpHandler) emitCSharpClosureNodes(ownerID string, ownerStartLine int, body *sitter.Node, src []byte, em *basetypes.NodeEmitter) {
+func (h *CSharpHandler) emitCSharpClosureNodes(ownerID string, ownerStartLine int, body *sitter.Node, src []byte, em *tsemitter.NodeEmitter) {
 	filePath := em.FilePath
 	result := em.Result
 	if body == nil {

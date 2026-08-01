@@ -6,12 +6,13 @@ import (
 
 	"github.com/winezer0/parser/basetypes"
 	"github.com/winezer0/parser/languages/langutils"
+	"github.com/winezer0/parser/tsemitter"
 )
 
 var csPubSubPrefixes = []string{"KafkaProducer", "KafkaConsumer", "Redis", "RabbitMQ", "NATS", "ServiceBus", "EventHub"}
 var csTopicRe = regexp.MustCompile(`"([^"]+)"`)
 
-func (h *CSharpHandler) ProcessPubSub(src []byte, em *basetypes.NodeEmitter, ctx *basetypes.HandlerCtx) {
+func (h *CSharpHandler) ProcessPubSub(src []byte, em *tsemitter.NodeEmitter, ctx *basetypes.HandlerCtx) {
 	text := string(src)
 	funcRanges := buildFuncRanges(em.Result)
 	var events []struct {

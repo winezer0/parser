@@ -5,6 +5,7 @@ import (
 
 	"github.com/winezer0/parser/basetypes"
 	"github.com/winezer0/parser/prequery"
+	"github.com/winezer0/parser/tsemitter"
 	sitter "github.com/winezer0/parser/tsitter"
 
 	// Grammar libraries for each language, used by AST parsing tests.
@@ -245,7 +246,7 @@ func TestFillPkgNames(t *testing.T) {
 	classNode := &basetypes.Node{ID: "cls1", Name: "User", Kind: basetypes.KindType, QualName: "custom.User"}
 	result.AddNode(classNode)
 
-	em := basetypes.NewNodeEmitter(nil, "test.py", fileNode.ID, "python", result)
+	em := tsemitter.NewNodeEmitter(nil, "test.py", fileNode.ID, "python", result)
 	em.PkgName = "app"
 
 	FillPkgNames(&em)
@@ -271,7 +272,7 @@ func TestFillPkgNames_EmptyPkg(t *testing.T) {
 	funcNode := &basetypes.Node{ID: "fn1", Name: "hello", Kind: basetypes.KindFunction}
 	result.AddNode(funcNode)
 
-	em := basetypes.NewNodeEmitter(nil, "test.py", fileNode.ID, "python", result)
+	em := tsemitter.NewNodeEmitter(nil, "test.py", fileNode.ID, "python", result)
 	// Empty PkgName -> FillPkgNames should skip.
 	FillPkgNames(&em)
 

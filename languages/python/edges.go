@@ -5,6 +5,7 @@ import (
 
 	"github.com/winezer0/parser/basetypes"
 	"github.com/winezer0/parser/languages/langutils"
+	"github.com/winezer0/parser/tsemitter"
 	sitter "github.com/winezer0/parser/tsitter"
 )
 
@@ -21,7 +22,7 @@ type pyDeferredCall struct {
 }
 
 func (h *PyHandler) resolveCallEdges(
-	calls []pyDeferredCall, em *basetypes.NodeEmitter,
+	calls []pyDeferredCall, em *tsemitter.NodeEmitter,
 	imports map[string]string, tenv typeEnv,
 ) {
 	filePath := em.FilePath

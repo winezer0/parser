@@ -2,6 +2,7 @@ package typescript
 
 import (
 	"github.com/winezer0/parser/basetypes"
+	"github.com/winezer0/parser/tsemitter"
 	sitter "github.com/winezer0/parser/tsitter"
 )
 
@@ -26,7 +27,7 @@ var nestDispatchDecorators = map[string]string{
 }
 
 // walkClassMembers traverses class members and detects NestJS DI
-func (h *TSHandler) walkClassMembers(classNode *sitter.Node, src []byte, classID string, em *basetypes.NodeEmitter, tenv typeEnv) {
+func (h *TSHandler) walkClassMembers(classNode *sitter.Node, src []byte, classID string, em *tsemitter.NodeEmitter, tenv typeEnv) {
 	filePath := em.FilePath
 	seenInject := make(map[string]struct{})
 	className := ""
@@ -94,7 +95,7 @@ func (h *TSHandler) walkClassMembers(classNode *sitter.Node, src []byte, classID
 }
 
 // dispatchConstructorMembers processes @Inject decorators on constructor parameters
-func (h *TSHandler) dispatchConstructorMembers(method *sitter.Node, src []byte, classID string, em *basetypes.NodeEmitter, tenv typeEnv, seenInject map[string]struct{}) {
+func (h *TSHandler) dispatchConstructorMembers(method *sitter.Node, src []byte, classID string, em *tsemitter.NodeEmitter, tenv typeEnv, seenInject map[string]struct{}) {
 	params := method.ChildByFieldName("parameters")
 	if params == nil {
 		return
@@ -131,7 +132,7 @@ func (h *TSHandler) dispatchConstructorMembers(method *sitter.Node, src []byte, 
 }
 
 // dispatchClassField processes @Inject decorators on class fields
-func (h *TSHandler) dispatchClassField(field *sitter.Node, src []byte, classID string, em *basetypes.NodeEmitter, tenv typeEnv, seenInject map[string]struct{}) {
+func (h *TSHandler) dispatchClassField(field *sitter.Node, src []byte, classID string, em *tsemitter.NodeEmitter, tenv typeEnv, seenInject map[string]struct{}) {
 	for i := 0; i < int(field.ChildCount()); i++ {
 		c := field.Child(i)
 		if c != nil && c.Type() == "decorator" {
@@ -152,7 +153,7 @@ func (h *TSHandler) dispatchClassField(field *sitter.Node, src []byte, classID s
 }
 
 // emitInjectFromDecorator emits @Inject consumer edges
-func (h *TSHandler) emitInjectFromDecorator(dec *sitter.Node, src []byte, classID string, em *basetypes.NodeEmitter, seenInject map[string]struct{}) {
+func (h *TSHandler) emitInjectFromDecorator(dec *sitter.Node, src []byte, classID string, em *tsemitter.NodeEmitter, seenInject map[string]struct{}) {
 	tok := injectDecoratorArg(dec, src)
 	if tok == "" {
 		return
@@ -162,7 +163,7 @@ func (h *TSHandler) emitInjectFromDecorator(dec *sitter.Node, src []byte, classI
 	}
 	seenInject[tok] = struct{}{}
 	toNode := basetypes.ToNode{Name: tok, Language: basetypes.LanguageTypeScript, NodeKind: basetypes.KindType, IsResolved: false}
-	edge := em.Edge(basetypes.EdgeSpec{From: classID, To: toNode, Kind: basetypes.EdgeConsumes, Line: int(dec.StartPoint().Row) + 1})
+	edge := em.Edge(tsemitter.EdgeSpec{From: classID, To: toNode, Kind: basetypes.EdgeConsumes, Line: int(dec.StartPoint().Row) + 1})
 	edge.Via = basetypes.ViaInjectDecorator
 	edge.Meta = map[string]any{basetypes.MetaDIToken: tok}
 	em.Result.AddEdge(em.PrepareEdge(edge))
@@ -189,7 +190,7 @@ func findReturnedConfigObject(body *sitter.Node) *sitter.Node {
 }
 
 // emitProvidersFromObject emits provider edges from the configuration object
-func (h *TSHandler) emitProvidersFromObject(config *sitter.Node, src []byte, classID string, em *basetypes.NodeEmitter, originTag string) {
+func (h *TSHandler) emitProvidersFromObject(config *sitter.Node, src []byte, classID string, em *tsemitter.NodeEmitter, originTag string) {
 	providersNode := objectFieldValue(config, src, "providers")
 	if providersNode == nil || providersNode.Type() != "array" {
 		return
@@ -205,7 +206,7 @@ func (h *TSHandler) emitProvidersFromObject(config *sitter.Node, src []byte, cla
 		}
 		if concrete := objectFieldIdentifier(entry, src, "useClass"); concrete != "" {
 			toNode := basetypes.ToNode{Name: concrete, Language: basetypes.LanguageTypeScript, NodeKind: basetypes.KindType, IsResolved: false}
-			edge := em.Edge(basetypes.EdgeSpec{From: classID, To: toNode, Kind: basetypes.EdgeProvides, Line: int(entry.StartPoint().Row) + 1})
+			edge := em.Edge(tsemitter.EdgeSpec{From: classID, To: toNode, Kind: basetypes.EdgeProvides, Line: int(entry.StartPoint().Row) + 1})
 			edge.Meta = map[string]any{basetypes.MetaProvidesFor: abstract, basetypes.MetaBinding: "useClass"}
 			em.Result.AddEdge(em.PrepareEdge(edge))
 			h.emitDIContractEvent(abstract, "provider", classID, int(entry.StartPoint().Row)+1, em)
@@ -216,7 +217,7 @@ func (h *TSHandler) emitProvidersFromObject(config *sitter.Node, src []byte, cla
 				continue
 			}
 			toNode := basetypes.ToNode{Name: abstract, Language: basetypes.LanguageTypeScript, NodeKind: basetypes.KindType, IsResolved: false}
-			edge := em.Edge(basetypes.EdgeSpec{From: classID, To: toNode, Kind: basetypes.EdgeProvides, Line: int(entry.StartPoint().Row) + 1})
+			edge := em.Edge(tsemitter.EdgeSpec{From: classID, To: toNode, Kind: basetypes.EdgeProvides, Line: int(entry.StartPoint().Row) + 1})
 			edge.Meta = map[string]any{basetypes.MetaDIToken: abstract, basetypes.MetaBinding: variant}
 			em.Result.AddEdge(em.PrepareEdge(edge))
 			h.emitDIContractEvent(abstract, "provider", classID, int(entry.StartPoint().Row)+1, em)
@@ -226,7 +227,7 @@ func (h *TSHandler) emitProvidersFromObject(config *sitter.Node, src []byte, cla
 }
 
 // emitDispatchFromDecorator emits dispatch decorator edges
-func (h *TSHandler) emitDispatchFromDecorator(dec *sitter.Node, src []byte, methodID string, em *basetypes.NodeEmitter) {
+func (h *TSHandler) emitDispatchFromDecorator(dec *sitter.Node, src []byte, methodID string, em *tsemitter.NodeEmitter) {
 	callNode := nestDecoratorCall(dec)
 	if callNode == nil {
 		return
@@ -253,7 +254,7 @@ func (h *TSHandler) emitDispatchFromDecorator(dec *sitter.Node, src []byte, meth
 		argClass := arg.Content(src)
 		toNode := basetypes.ToNode{TypeName: "*", Method: entryMethod, Language: basetypes.LanguageTypeScript, NodeKind: basetypes.KindMethod, IsResolved: false}
 		toNode.ArgCount = argCount
-		edge := em.Edge(basetypes.EdgeSpec{From: methodID, To: toNode, Kind: basetypes.EdgeCalls, Line: int(dec.StartPoint().Row) + 1})
+		edge := em.Edge(tsemitter.EdgeSpec{From: methodID, To: toNode, Kind: basetypes.EdgeCalls, Line: int(dec.StartPoint().Row) + 1})
 		edge.Meta = map[string]any{basetypes.MetaReceiverType: argClass, basetypes.MetaDispatchDecorator: decoratorName}
 		em.Result.AddEdge(em.PrepareEdge(edge))
 	}
@@ -275,7 +276,7 @@ func nestDispatchArgCount(decoratorName string) *int {
 }
 
 // emitDIContractEvent emits a DI contract event node (for parser_bridge to generate ContractDI)
-func (h *TSHandler) emitDIContractEvent(token, role, classID string, line int, em *basetypes.NodeEmitter) {
+func (h *TSHandler) emitDIContractEvent(token, role, classID string, line int, em *tsemitter.NodeEmitter) {
 	contractID := basetypes.BuildContractID("di", role, token)
 	eventTo := basetypes.ToNode{
 		FilePath:   em.FilePath,
@@ -299,6 +300,6 @@ func (h *TSHandler) emitDIContractEvent(token, role, classID string, line int, e
 			basetypes.MetaContractID: contractID,
 		},
 	}))
-	edge := em.Edge(basetypes.EdgeSpec{From: classID, To: eventTo, Kind: basetypes.EdgeEmits, Line: line})
+	edge := em.Edge(tsemitter.EdgeSpec{From: classID, To: eventTo, Kind: basetypes.EdgeEmits, Line: line})
 	em.Result.AddEdge(em.PrepareEdge(edge))
 }

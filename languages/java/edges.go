@@ -5,6 +5,7 @@ import (
 
 	"github.com/winezer0/parser/basetypes"
 	"github.com/winezer0/parser/languages/langutils"
+	"github.com/winezer0/parser/tsemitter"
 	sitter "github.com/winezer0/parser/tsitter"
 )
 
@@ -56,7 +57,7 @@ func javaCollectAnnotations(decl *sitter.Node, src []byte) []javaAnnotation {
 }
 
 // emitJavaAnnotationEdges emits annotation edges
-func (h *JavaHandler) emitJavaAnnotationEdges(annotations []javaAnnotation, ownerID string, em *basetypes.NodeEmitter, seen map[string]bool) {
+func (h *JavaHandler) emitJavaAnnotationEdges(annotations []javaAnnotation, ownerID string, em *tsemitter.NodeEmitter, seen map[string]bool) {
 	for _, ann := range annotations {
 		edgeID := ownerID + "::ann::" + ann.name
 		if seen[edgeID] {

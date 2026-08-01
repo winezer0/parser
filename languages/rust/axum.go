@@ -4,11 +4,12 @@ import (
 	"strings"
 
 	"github.com/winezer0/parser/basetypes"
+	"github.com/winezer0/parser/tsemitter"
 	sitter "github.com/winezer0/parser/tsitter"
 )
 
 // emitAxumEdges Scans Rust source code for Axum framework semantics
-func (h *RustHandler) emitAxumEdges(src []byte, em *basetypes.NodeEmitter) {
+func (h *RustHandler) emitAxumEdges(src []byte, em *tsemitter.NodeEmitter) {
 	result := em.Result
 	funcRanges := h.buildRustFuncRanges(result)
 	hasAxumImport := false
@@ -35,7 +36,7 @@ func (h *RustHandler) emitAxumEdges(src []byte, em *basetypes.NodeEmitter) {
 }
 
 // emitAxumRouteEdge Detects `.route("/path", get(handler))` calls
-func (h *RustHandler) emitAxumRouteEdge(node *sitter.Node, src []byte, em *basetypes.NodeEmitter, funcRanges []rustFuncRange) {
+func (h *RustHandler) emitAxumRouteEdge(node *sitter.Node, src []byte, em *tsemitter.NodeEmitter, funcRanges []rustFuncRange) {
 	filePath := em.FilePath
 	result := em.Result
 	methodName := ""
@@ -84,7 +85,7 @@ func (h *RustHandler) emitAxumRouteEdge(node *sitter.Node, src []byte, em *baset
 }
 
 // emitRustRouteEvent Emits a Rust route event KindEvent node
-func emitRustRouteEvent(path, method, contractID, callerID string, line int, framework string, em *basetypes.NodeEmitter) {
+func emitRustRouteEvent(path, method, contractID, callerID string, line int, framework string, em *tsemitter.NodeEmitter) {
 	filePath := em.FilePath
 	result := em.Result
 	routeNode := &basetypes.Node{

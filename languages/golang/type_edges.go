@@ -2,11 +2,12 @@ package golang
 
 import (
 	"github.com/winezer0/parser/basetypes"
+	"github.com/winezer0/parser/tsemitter"
 )
 
 // resolveTypeToNode constructs a type reference ToNode, giving priority to matching the resolved node of the current file.
 // When referring to the same file, try to use the exact node ID (including the complete file location), and fall back to the constructor for cross-file/unknown types.
-func (h *GoHandler) resolveTypeToNode(typeName, pkg, filePath string, em *basetypes.NodeEmitter) basetypes.ToNode {
+func (h *GoHandler) resolveTypeToNode(typeName, pkg, filePath string, em *tsemitter.NodeEmitter) basetypes.ToNode {
 	if filePath != "" {
 		for _, n := range em.Result.Nodes {
 			if n.Kind == basetypes.KindType && n.Name == typeName && n.FilePath == filePath {
@@ -22,7 +23,7 @@ func (h *GoHandler) resolveTypeToNode(typeName, pkg, filePath string, em *basety
 }
 
 // emitTypeRefEdge emit type reference edge (using ToNode)
-func (h *GoHandler) emitTypeRefEdge(callerID, typeName, pkg, filePath string, line int, kind basetypes.EdgeKind, em *basetypes.NodeEmitter) {
+func (h *GoHandler) emitTypeRefEdge(callerID, typeName, pkg, filePath string, line int, kind basetypes.EdgeKind, em *tsemitter.NodeEmitter) {
 	toNode := h.resolveTypeToNode(typeName, pkg, filePath, em)
 	edge := basetypes.MakeEdge(callerID, toNode, kind, filePath, line)
 	edge.Source = goTypeEdgeSource(pkg, toNode)
@@ -31,7 +32,7 @@ func (h *GoHandler) emitTypeRefEdge(callerID, typeName, pkg, filePath string, li
 }
 
 // emitInstantiatesEdge emits instantiated edges (using ToNode)
-func (h *GoHandler) emitInstantiatesEdge(callerID, typeName, pkg, filePath string, line int, em *basetypes.NodeEmitter) {
+func (h *GoHandler) emitInstantiatesEdge(callerID, typeName, pkg, filePath string, line int, em *tsemitter.NodeEmitter) {
 	toNode := h.resolveTypeToNode(typeName, pkg, filePath, em)
 	edge := basetypes.MakeEdge(callerID, toNode, basetypes.EdgeInstantiates, filePath, line)
 	edge.Source = goTypeEdgeSource(pkg, toNode)
@@ -40,7 +41,7 @@ func (h *GoHandler) emitInstantiatesEdge(callerID, typeName, pkg, filePath strin
 
 // emitValueRefEdge emit value reference edge (using ToNode)
 // Automatically fill in receiver_type based on tenv when meta is empty
-func (h *GoHandler) emitValueRefEdge(callerID, fieldName, filePath string, line int, kind basetypes.EdgeKind, meta map[string]any, tenv typeEnv, em *basetypes.NodeEmitter) {
+func (h *GoHandler) emitValueRefEdge(callerID, fieldName, filePath string, line int, kind basetypes.EdgeKind, meta map[string]any, tenv typeEnv, em *tsemitter.NodeEmitter) {
 	toNode := basetypes.ToNode{
 		Name:     fieldName,
 		NodeKind: basetypes.KindField,

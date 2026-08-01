@@ -6,6 +6,7 @@ import (
 	"github.com/winezer0/parser/basetypes"
 	"github.com/winezer0/parser/languages/langutils"
 	"github.com/winezer0/parser/prequery"
+	"github.com/winezer0/parser/tsemitter"
 	"github.com/winezer0/parser/tsitter"
 	"github.com/winezer0/parser/tsitter/c"
 )
@@ -58,7 +59,7 @@ func (h *CHandler) Grammar() *tsitter.Language { return c.GetLanguage() }
 
 // ExtractNodes extracts graph nodes and edges from a C source file
 // Receive the emitter and context pre-created by Pipeline and control the EachMatch scheduling process by yourself
-func (h *CHandler) ExtractNodes(src []byte, em *basetypes.NodeEmitter, ctx *basetypes.HandlerCtx) {
+func (h *CHandler) ExtractNodes(src []byte, em *tsemitter.NodeEmitter, ctx *basetypes.HandlerCtx) {
 	em.PkgName = langutils.DerivePackageName(em.FilePath, em.Language, em.Root, src)
 	var calls []cDeferredCall
 	var fieldExprs []cDeferredFieldExpr
@@ -120,7 +121,7 @@ func (h *CHandler) ExtractNodes(src []byte, em *basetypes.NodeEmitter, ctx *base
 }
 
 // ProcessValueFlow 生成数据流及字段读写边。
-func (h *CHandler) ProcessValueFlow(src []byte, em *basetypes.NodeEmitter, ctx *basetypes.HandlerCtx) {
+func (h *CHandler) ProcessValueFlow(src []byte, em *tsemitter.NodeEmitter, ctx *basetypes.HandlerCtx) {
 	hc, ok := basetypes.GetTyped[cHandlerContext](ctx, cHandlerCtxKey)
 	if !ok {
 		return
@@ -131,7 +132,7 @@ func (h *CHandler) ProcessValueFlow(src []byte, em *basetypes.NodeEmitter, ctx *
 }
 
 // emitFunction emit function node
-func (h *CHandler) emitFunction(m prequery.QueryResult, em *basetypes.NodeEmitter, src []byte) {
+func (h *CHandler) emitFunction(m prequery.QueryResult, em *tsemitter.NodeEmitter, src []byte) {
 	name := m.Captures["func.name"].Text
 	def := m.Captures["func.def"]
 	if !em.TryAdd(em.DupeKey(name)) {
@@ -139,15 +140,15 @@ func (h *CHandler) emitFunction(m prequery.QueryResult, em *basetypes.NodeEmitte
 	}
 	meta := map[string]any{basetypes.MetaSignature: extractCSignature(def.Node, src)}
 	stampCFunctionShape(def.Node, src, meta)
-	nodeAuto142 := em.Node(basetypes.NodeSpec{Kind: basetypes.KindFunction, Name: name, StartLine: def.StartLine + 1, StartCol: def.StartCol, EndLine: def.EndLine + 1, EndCol: def.EndCol, TypeName: "", Meta: meta, ArgCount: cCallableArgCount(def.Node, src)})
+	nodeAuto142 := em.Node(tsemitter.NodeSpec{Kind: basetypes.KindFunction, Name: name, StartLine: def.StartLine + 1, StartCol: def.StartCol, EndLine: def.EndLine + 1, EndCol: def.EndCol, TypeName: "", Meta: meta, ArgCount: cCallableArgCount(def.Node, src)})
 	em.Result.AddNode(nodeAuto142)
-	em.Result.AddEdge(em.Edge(basetypes.EdgeSpec{From: em.FileID, To: basetypes.ToNode{ID: nodeAuto142.ID, IsResolved: true}, Kind: basetypes.EdgeDefines, Line: def.StartLine + 1}))
+	em.Result.AddEdge(em.Edge(tsemitter.EdgeSpec{From: em.FileID, To: basetypes.ToNode{ID: nodeAuto142.ID, IsResolved: true}, Kind: basetypes.EdgeDefines, Line: def.StartLine + 1}))
 	id := nodeAuto142.ID
 	h.emitCFunctionShapeSubGraph(id, def.Node, src, em, def.StartLine+1)
 }
 
 // emitPrototype emit function prototype node
-func (h *CHandler) emitPrototype(m prequery.QueryResult, em *basetypes.NodeEmitter, src []byte) {
+func (h *CHandler) emitPrototype(m prequery.QueryResult, em *tsemitter.NodeEmitter, src []byte) {
 	name := m.Captures["proto.name"].Text
 	def := m.Captures["proto.def"]
 	if !em.TryAdd(em.DupeKey(name)) {
@@ -157,41 +158,41 @@ func (h *CHandler) emitPrototype(m prequery.QueryResult, em *basetypes.NodeEmitt
 		basetypes.MetaSignature: extractCSignature(def.Node, src),
 		basetypes.MetaPrototype: true,
 	}
-	nodeAuto157 := em.Node(basetypes.NodeSpec{Kind: basetypes.KindFunction, Name: name, StartLine: def.StartLine + 1, StartCol: def.StartCol, EndLine: def.EndLine + 1, EndCol: def.EndCol, TypeName: "", Meta: meta, ArgCount: cCallableArgCount(def.Node, src)})
+	nodeAuto157 := em.Node(tsemitter.NodeSpec{Kind: basetypes.KindFunction, Name: name, StartLine: def.StartLine + 1, StartCol: def.StartCol, EndLine: def.EndLine + 1, EndCol: def.EndCol, TypeName: "", Meta: meta, ArgCount: cCallableArgCount(def.Node, src)})
 	em.Result.AddNode(nodeAuto157)
-	em.Result.AddEdge(em.Edge(basetypes.EdgeSpec{From: em.FileID, To: basetypes.ToNode{ID: nodeAuto157.ID, IsResolved: true}, Kind: basetypes.EdgeDefines, Line: def.StartLine + 1}))
+	em.Result.AddEdge(em.Edge(tsemitter.EdgeSpec{From: em.FileID, To: basetypes.ToNode{ID: nodeAuto157.ID, IsResolved: true}, Kind: basetypes.EdgeDefines, Line: def.StartLine + 1}))
 	id := nodeAuto157.ID
 	h.emitCFunctionShapeSubGraph(id, def.Node, src, em, def.StartLine+1)
 }
 
 // emitKindType emit type node, return type node ID
-func (h *CHandler) emitKindType(m prequery.QueryResult, prefix string, em *basetypes.NodeEmitter) string {
+func (h *CHandler) emitKindType(m prequery.QueryResult, prefix string, em *tsemitter.NodeEmitter) string {
 	name := m.Captures[prefix+".name"].Text
 	def := m.Captures[prefix+".def"]
 	if !em.TryAdd(em.DupeKey(name)) {
 		return em.DupeKey(name)
 	}
-	nodeAuto168 := em.Node(basetypes.NodeSpec{Kind: basetypes.KindType, Name: name, StartLine: def.StartLine + 1, StartCol: def.StartCol, EndLine: def.EndLine + 1, EndCol: def.EndCol, TypeName: "", Meta: nil, ArgCount: nil})
+	nodeAuto168 := em.Node(tsemitter.NodeSpec{Kind: basetypes.KindType, Name: name, StartLine: def.StartLine + 1, StartCol: def.StartCol, EndLine: def.EndLine + 1, EndCol: def.EndCol, TypeName: "", Meta: nil, ArgCount: nil})
 	em.Result.AddNode(nodeAuto168)
-	em.Result.AddEdge(em.Edge(basetypes.EdgeSpec{From: em.FileID, To: basetypes.ToNode{ID: nodeAuto168.ID, IsResolved: true}, Kind: basetypes.EdgeDefines, Line: def.StartLine + 1}))
+	em.Result.AddEdge(em.Edge(tsemitter.EdgeSpec{From: em.FileID, To: basetypes.ToNode{ID: nodeAuto168.ID, IsResolved: true}, Kind: basetypes.EdgeDefines, Line: def.StartLine + 1}))
 	return nodeAuto168.ID
 }
 
 // emitFuncPtrTypedef emit function pointer typedef node
-func (h *CHandler) emitFuncPtrTypedef(m prequery.QueryResult, em *basetypes.NodeEmitter) {
+func (h *CHandler) emitFuncPtrTypedef(m prequery.QueryResult, em *tsemitter.NodeEmitter) {
 	name := m.Captures["fptypedef.name"].Text
 	def := m.Captures["fptypedef.def"]
 	if !em.TryAdd(em.DupeKey(name)) {
 		return
 	}
 	meta := map[string]any{basetypes.MetaFunctionPointer: true}
-	nodeAuto179 := em.Node(basetypes.NodeSpec{Kind: basetypes.KindType, Name: name, StartLine: def.StartLine + 1, StartCol: def.StartCol, EndLine: def.EndLine + 1, EndCol: def.EndCol, TypeName: "", Meta: meta, ArgCount: nil})
+	nodeAuto179 := em.Node(tsemitter.NodeSpec{Kind: basetypes.KindType, Name: name, StartLine: def.StartLine + 1, StartCol: def.StartCol, EndLine: def.EndLine + 1, EndCol: def.EndCol, TypeName: "", Meta: meta, ArgCount: nil})
 	em.Result.AddNode(nodeAuto179)
-	em.Result.AddEdge(em.Edge(basetypes.EdgeSpec{From: em.FileID, To: basetypes.ToNode{ID: nodeAuto179.ID, IsResolved: true}, Kind: basetypes.EdgeDefines, Line: def.StartLine + 1}))
+	em.Result.AddEdge(em.Edge(tsemitter.EdgeSpec{From: em.FileID, To: basetypes.ToNode{ID: nodeAuto179.ID, IsResolved: true}, Kind: basetypes.EdgeDefines, Line: def.StartLine + 1}))
 }
 
 // emitInclude emits include nodes and edges
-func (h *CHandler) emitInclude(m prequery.QueryResult, em *basetypes.NodeEmitter) {
+func (h *CHandler) emitInclude(m prequery.QueryResult, em *tsemitter.NodeEmitter) {
 	pathCap := m.Captures["include.path"]
 	raw := strings.TrimSpace(pathCap.Text)
 	importType := "system"
@@ -227,7 +228,7 @@ func (h *CHandler) emitInclude(m prequery.QueryResult, em *basetypes.NodeEmitter
 }
 
 // emitMacro emits a macro node
-func (h *CHandler) emitMacro(m prequery.QueryResult, em *basetypes.NodeEmitter, isFunc bool) {
+func (h *CHandler) emitMacro(m prequery.QueryResult, em *tsemitter.NodeEmitter, isFunc bool) {
 	var name string
 	var def *prequery.CapturedNode
 	if isFunc {
@@ -240,13 +241,13 @@ func (h *CHandler) emitMacro(m prequery.QueryResult, em *basetypes.NodeEmitter, 
 	if !em.TryAdd(em.DupeKey(name)) {
 		return
 	}
-	nodeAuto232 := em.Node(basetypes.NodeSpec{Kind: basetypes.KindMacro, Name: name, StartLine: def.StartLine + 1, StartCol: def.StartCol, EndLine: def.EndLine + 1, EndCol: def.EndCol, TypeName: "", Meta: nil, ArgCount: nil})
+	nodeAuto232 := em.Node(tsemitter.NodeSpec{Kind: basetypes.KindMacro, Name: name, StartLine: def.StartLine + 1, StartCol: def.StartCol, EndLine: def.EndLine + 1, EndCol: def.EndCol, TypeName: "", Meta: nil, ArgCount: nil})
 	em.Result.AddNode(nodeAuto232)
-	em.Result.AddEdge(em.Edge(basetypes.EdgeSpec{From: em.FileID, To: basetypes.ToNode{ID: nodeAuto232.ID, IsResolved: true}, Kind: basetypes.EdgeDefines, Line: def.StartLine + 1}))
+	em.Result.AddEdge(em.Edge(tsemitter.EdgeSpec{From: em.FileID, To: basetypes.ToNode{ID: nodeAuto232.ID, IsResolved: true}, Kind: basetypes.EdgeDefines, Line: def.StartLine + 1}))
 }
 
 // emitVar emits variable/constant nodes (including constant value persistence)
-func (h *CHandler) emitVar(m prequery.QueryResult, em *basetypes.NodeEmitter, src []byte) {
+func (h *CHandler) emitVar(m prequery.QueryResult, em *tsemitter.NodeEmitter, src []byte) {
 	name := m.Captures["var.name"].Text
 	def := m.Captures["var.def"]
 	kind := basetypes.KindVariable
@@ -256,9 +257,9 @@ func (h *CHandler) emitVar(m prequery.QueryResult, em *basetypes.NodeEmitter, sr
 	if !em.TryAdd(em.DupeKey(name)) {
 		return
 	}
-	nodeAuto246 := em.Node(basetypes.NodeSpec{Kind: kind, Name: name, StartLine: def.StartLine + 1, StartCol: def.StartCol, EndLine: def.EndLine + 1, EndCol: def.EndCol, TypeName: "", Meta: nil, ArgCount: nil})
+	nodeAuto246 := em.Node(tsemitter.NodeSpec{Kind: kind, Name: name, StartLine: def.StartLine + 1, StartCol: def.StartCol, EndLine: def.EndLine + 1, EndCol: def.EndCol, TypeName: "", Meta: nil, ArgCount: nil})
 	em.Result.AddNode(nodeAuto246)
-	em.Result.AddEdge(em.Edge(basetypes.EdgeSpec{From: em.FileID, To: basetypes.ToNode{ID: nodeAuto246.ID, IsResolved: true}, Kind: basetypes.EdgeDefines, Line: def.StartLine + 1}))
+	em.Result.AddEdge(em.Edge(tsemitter.EdgeSpec{From: em.FileID, To: basetypes.ToNode{ID: nodeAuto246.ID, IsResolved: true}, Kind: basetypes.EdgeDefines, Line: def.StartLine + 1}))
 	id := nodeAuto246.ID
 	// Persist constant values ​​to ConstValues
 	if kind == basetypes.KindConstant {

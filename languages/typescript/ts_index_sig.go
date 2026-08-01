@@ -3,13 +3,14 @@ package typescript
 import (
 	"github.com/winezer0/parser/basetypes"
 	"github.com/winezer0/parser/prequery"
+	"github.com/winezer0/parser/tsemitter"
 	sitter "github.com/winezer0/parser/tsitter"
 )
 
 // emitClassIndexSignature emits a class index signature field node
 // index signature [key: string]: any allows dynamic property access, a potential type-safety escape point
 // audit value: marks deserialization vulnerability entry points, prototype pollution risks
-func (h *TSHandler) emitClassIndexSignature(m prequery.QueryResult, em *basetypes.NodeEmitter, src []byte) {
+func (h *TSHandler) emitClassIndexSignature(m prequery.QueryResult, em *tsemitter.NodeEmitter, src []byte) {
 	name := m.Captures["idx.name"].Text
 	def := m.Captures["idx.def"]
 	if name == "" || def == nil {
@@ -23,7 +24,7 @@ func (h *TSHandler) emitClassIndexSignature(m prequery.QueryResult, em *basetype
 	if typeText := extractTSTypeAnnotation(def.Node, src); typeText != "" {
 		meta[basetypes.MetaFieldType] = normalizeTypeName(typeText)
 	}
-	id := em.Result.AddNode(em.Node(basetypes.NodeSpec{Kind: basetypes.KindField, Name: name, StartLine: def.StartLine + 1, StartCol: def.StartCol, EndLine: def.EndLine + 1, EndCol: def.EndCol, TypeName: className, Meta: meta, ArgCount: nil}))
+	id := em.Result.AddNode(em.Node(tsemitter.NodeSpec{Kind: basetypes.KindField, Name: name, StartLine: def.StartLine + 1, StartCol: def.StartCol, EndLine: def.EndLine + 1, EndCol: def.EndCol, TypeName: className, Meta: meta, ArgCount: nil}))
 	typeID := basetypes.ToNodeIDWithContext(basetypes.ToNode{
 		FilePath:   em.FilePath,
 		Name:       className,

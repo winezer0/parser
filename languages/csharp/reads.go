@@ -4,6 +4,7 @@ import (
 	"strings"
 
 	"github.com/winezer0/parser/basetypes"
+	"github.com/winezer0/parser/tsemitter"
 	sitter "github.com/winezer0/parser/tsitter"
 )
 
@@ -36,7 +37,7 @@ func buildCSharpFieldInfoIndex(result *basetypes.ExtractionResult) csharpFieldIn
 	return index
 }
 
-func (h *CSharpHandler) emitCSharpReads(filePath string, src []byte, result *basetypes.ExtractionResult, tenv typeEnv, aliases csharpAliasMap, em *basetypes.NodeEmitter) {
+func (h *CSharpHandler) emitCSharpReads(filePath string, src []byte, result *basetypes.ExtractionResult, tenv typeEnv, aliases csharpAliasMap, em *tsemitter.NodeEmitter) {
 	root := em.Root
 	if root == nil {
 		return

@@ -1,4 +1,6 @@
-package basetypes
+package tsemitter
+
+import "github.com/winezer0/parser/basetypes"
 
 // ApplyImportContext applies parser context to an import path and source.
 //
@@ -9,7 +11,7 @@ package basetypes
 // Return notes: it returns the normalized import path and final Source value.
 // Explicit parser context matches take priority over language heuristics.
 func (e *NodeEmitter) ApplyImportContext(importPath, source string) (string, string) {
-	source = NormalizeImportSource(source)
+	source = basetypes.NormalizeImportSource(source)
 	if e == nil || e.Context == nil {
 		return importPath, source
 	}

@@ -2,6 +2,7 @@
 
 import (
 	"github.com/winezer0/parser/basetypes"
+	"github.com/winezer0/parser/tsemitter"
 	sitter "github.com/winezer0/parser/tsitter"
 )
 
@@ -19,7 +20,7 @@ func walkJavaNodes(node *sitter.Node, fn func(*sitter.Node) bool) {
 }
 
 // emitJavaClosureNodes traverses lambda_expression closures in function body, emits KindClosure + EdgeMemberOf
-func (h *JavaHandler) emitJavaClosureNodes(ownerID string, ownerStartLine int, body *sitter.Node, src []byte, em *basetypes.NodeEmitter) {
+func (h *JavaHandler) emitJavaClosureNodes(ownerID string, ownerStartLine int, body *sitter.Node, src []byte, em *tsemitter.NodeEmitter) {
 	filePath := em.FilePath
 	result := em.Result
 	if body == nil {

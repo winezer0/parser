@@ -5,6 +5,7 @@ import (
 
 	"github.com/winezer0/parser/basetypes"
 	"github.com/winezer0/parser/prequery"
+	"github.com/winezer0/parser/tsemitter"
 )
 
 type rustAliasMap map[string]string
@@ -51,7 +52,7 @@ func rustImportSource(path string) string {
 	return basetypes.SourceImport
 }
 
-func (h *RustHandler) emitUse(m prequery.QueryResult, em *basetypes.NodeEmitter, src []byte, aliases rustAliasMap) {
+func (h *RustHandler) emitUse(m prequery.QueryResult, em *tsemitter.NodeEmitter, src []byte, aliases rustAliasMap) {
 	def := m.Captures["use.def"]
 	if def == nil || def.Node == nil {
 		return
@@ -82,7 +83,7 @@ func (h *RustHandler) emitUse(m prequery.QueryResult, em *basetypes.NodeEmitter,
 	}
 	em.PrepareNode(node)
 	em.Result.AddNode(em.PrepareNode(node))
-	em.Result.AddEdge(em.Edge(basetypes.EdgeSpec{From: em.FileID, To: basetypes.ToNode{ID: node.ID, IsResolved: true}, Kind: basetypes.EdgeContains, Line: line}))
+	em.Result.AddEdge(em.Edge(tsemitter.EdgeSpec{From: em.FileID, To: basetypes.ToNode{ID: node.ID, IsResolved: true}, Kind: basetypes.EdgeContains, Line: line}))
 	toNode := basetypes.ToNode{NodeKind: basetypes.KindImport, PkgName: info.path, Name: info.importedName, ImportType: basetypes.ImportTypeModule, Alias: info.alias, IsResolved: true}
 	basetypes.ApplyParserContextToToNode(&toNode, em.Context)
 	edge := basetypes.MakeEdge(em.FileID, toNode, basetypes.EdgeImports, em.FilePath, line)

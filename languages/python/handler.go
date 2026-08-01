@@ -6,6 +6,7 @@ import (
 	"github.com/winezer0/parser/basetypes"
 	"github.com/winezer0/parser/languages/langutils"
 	"github.com/winezer0/parser/prequery"
+	"github.com/winezer0/parser/tsemitter"
 	"github.com/winezer0/parser/tsitter"
 	"github.com/winezer0/parser/tsitter/python"
 )
@@ -56,7 +57,7 @@ func (h *PyHandler) Extensions() []string { return []string{".py"} }
 func (h *PyHandler) Grammar() *tsitter.Language { return python.GetLanguage() }
 
 // ExtractNodes extracts graph nodes and edges from a Python source file.
-func (h *PyHandler) ExtractNodes(src []byte, em *basetypes.NodeEmitter, ctx *basetypes.HandlerCtx) {
+func (h *PyHandler) ExtractNodes(src []byte, em *tsemitter.NodeEmitter, ctx *basetypes.HandlerCtx) {
 	em.PkgName = langutils.DerivePackageName(em.FilePath, em.Language, em.Root, src)
 	hc := &pyHandlerContext{
 		tenv:            make(typeEnv),
@@ -152,7 +153,7 @@ func (h *PyHandler) ExtractNodes(src []byte, em *basetypes.NodeEmitter, ctx *bas
 }
 
 // ProcessValueFlow 生成值流及字段访问边。
-func (h *PyHandler) ProcessValueFlow(src []byte, em *basetypes.NodeEmitter, ctx *basetypes.HandlerCtx) {
+func (h *PyHandler) ProcessValueFlow(src []byte, em *tsemitter.NodeEmitter, ctx *basetypes.HandlerCtx) {
 	hc, ok := basetypes.GetTyped[pyHandlerContext](ctx, pyCtxKey)
 	if !ok {
 		return
@@ -166,7 +167,7 @@ func (h *PyHandler) ProcessValueFlow(src []byte, em *basetypes.NodeEmitter, ctx 
 }
 
 // ProcessClosures walks function and method bodies and emits closure capture nodes and edges.
-func (h *PyHandler) ProcessClosures(src []byte, em *basetypes.NodeEmitter, ctx *basetypes.HandlerCtx) {
+func (h *PyHandler) ProcessClosures(src []byte, em *tsemitter.NodeEmitter, ctx *basetypes.HandlerCtx) {
 	for _, n := range em.Result.Nodes {
 		if n.Kind != basetypes.KindFunction && n.Kind != basetypes.KindMethod {
 			continue
@@ -182,7 +183,7 @@ func (h *PyHandler) ProcessClosures(src []byte, em *basetypes.NodeEmitter, ctx *
 }
 
 // ProcessFramework detects framework semantics such as Celery tasks, ORM models, and PubSub events.
-func (h *PyHandler) ProcessFramework(src []byte, em *basetypes.NodeEmitter, ctx *basetypes.HandlerCtx) {
+func (h *PyHandler) ProcessFramework(src []byte, em *tsemitter.NodeEmitter, ctx *basetypes.HandlerCtx) {
 	hc, ok := basetypes.GetTyped[pyHandlerContext](ctx, pyCtxKey)
 	if !ok {
 		h.minePyCeleryTasks(src, em)

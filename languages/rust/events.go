@@ -5,6 +5,7 @@ import (
 	"strings"
 
 	"github.com/winezer0/parser/basetypes"
+	"github.com/winezer0/parser/tsemitter"
 	sitter "github.com/winezer0/parser/tsitter"
 )
 
@@ -34,7 +35,7 @@ func extractRustFirstStringArg(node *sitter.Node, src []byte) string {
 	return ""
 }
 
-func (h *RustHandler) emitRustTracingEvents(em *basetypes.NodeEmitter, matches []tracingMatch) {
+func (h *RustHandler) emitRustTracingEvents(em *tsemitter.NodeEmitter, matches []tracingMatch) {
 	filePath := em.FilePath
 	result := em.Result
 	if len(matches) == 0 {
@@ -83,7 +84,7 @@ var rustChannelMethods = map[string]string{
 	"try_recv": "listens",
 }
 
-func (h *RustHandler) emitRustChannelEvents(em *basetypes.NodeEmitter, calls []rustDeferredCall) {
+func (h *RustHandler) emitRustChannelEvents(em *tsemitter.NodeEmitter, calls []rustDeferredCall) {
 	filePath := em.FilePath
 	result := em.Result
 	if len(calls) == 0 {

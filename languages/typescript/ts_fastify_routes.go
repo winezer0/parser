@@ -6,6 +6,7 @@ import (
 	"strings"
 
 	"github.com/winezer0/parser/basetypes"
+	"github.com/winezer0/parser/tsemitter"
 )
 
 // Fastify: server.route({ method: 'GET', url: '/path', handler: fn })
@@ -15,7 +16,7 @@ var fastifyMethodRe = regexp.MustCompile(`method\s*:\s*\[?\s*['"]?(\w+)['"]?\s*,
 var fastifyURLRe = regexp.MustCompile(`url\s*:\s*['"]([^'"]+)['"]`)
 
 // emitFastifyRoutes scans source code for Fastify object route patterns
-func (h *TSHandler) emitFastifyRoutes(src []byte, em *basetypes.NodeEmitter) {
+func (h *TSHandler) emitFastifyRoutes(src []byte, em *tsemitter.NodeEmitter) {
 	text := string(src)
 	if !strings.Contains(text, "fastify") {
 		return

@@ -6,6 +6,7 @@ import (
 	"strings"
 
 	"github.com/winezer0/parser/basetypes"
+	"github.com/winezer0/parser/tsemitter"
 )
 
 var (
@@ -58,7 +59,7 @@ func ExtractExpoModules(src []byte) []ExpoExport {
 }
 
 // EmitExpoModuleNodes emits Expo Module method nodes and file definition edges.
-func EmitExpoModuleNodes(src []byte, em *basetypes.NodeEmitter, seen map[string]bool) {
+func EmitExpoModuleNodes(src []byte, em *tsemitter.NodeEmitter, seen map[string]bool) {
 	if em == nil || em.Result == nil {
 		return
 	}

@@ -5,10 +5,11 @@ import (
 	"unicode"
 
 	"github.com/winezer0/parser/basetypes"
+	"github.com/winezer0/parser/tsemitter"
 )
 
 // emitDeferredCalls emits deferred collection of call edges.
-func (h *KtHandler) emitDeferredCalls(em *basetypes.NodeEmitter, tenv typeEnv, aliases kotlinAliasMap, calls []kotlinDeferredCall) {
+func (h *KtHandler) emitDeferredCalls(em *tsemitter.NodeEmitter, tenv typeEnv, aliases kotlinAliasMap, calls []kotlinDeferredCall) {
 	filePath := em.FilePath
 	result := em.Result
 	funcRanges := buildFuncRanges(result)
@@ -44,7 +45,7 @@ func (h *KtHandler) emitDeferredCalls(em *basetypes.NodeEmitter, tenv typeEnv, a
 }
 
 // emitDeferredReads emits deferred collection of field read edges.
-func (h *KtHandler) emitDeferredReads(em *basetypes.NodeEmitter, tenv typeEnv, aliases kotlinAliasMap, reads []kotlinDeferredRead) {
+func (h *KtHandler) emitDeferredReads(em *tsemitter.NodeEmitter, tenv typeEnv, aliases kotlinAliasMap, reads []kotlinDeferredRead) {
 	filePath := em.FilePath
 	result := em.Result
 	funcRanges := buildFuncRanges(result)
@@ -72,7 +73,7 @@ func (h *KtHandler) emitDeferredReads(em *basetypes.NodeEmitter, tenv typeEnv, a
 }
 
 // emitDeferredWrites emits deferred collection of field write edges.
-func (h *KtHandler) emitDeferredWrites(em *basetypes.NodeEmitter, tenv typeEnv, aliases kotlinAliasMap, writes []kotlinDeferredWrite) {
+func (h *KtHandler) emitDeferredWrites(em *tsemitter.NodeEmitter, tenv typeEnv, aliases kotlinAliasMap, writes []kotlinDeferredWrite) {
 	filePath := em.FilePath
 	result := em.Result
 	funcRanges := buildFuncRanges(result)

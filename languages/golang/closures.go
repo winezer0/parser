@@ -2,6 +2,7 @@ package golang
 
 import (
 	"github.com/winezer0/parser/basetypes"
+	"github.com/winezer0/parser/tsemitter"
 	sitter "github.com/winezer0/parser/tsitter"
 )
 
@@ -12,7 +13,7 @@ import (
 //   - EdgeCaptures for captured external variables
 //
 // imports is used to filter package names, avoiding false positives like fmt as captured variables
-func (h *GoHandler) emitGoClosureNodes(ownerID string, ownerName string, ownerStartLine int, body *sitter.Node, src []byte, em *basetypes.NodeEmitter, imports map[string]string) {
+func (h *GoHandler) emitGoClosureNodes(ownerID string, ownerName string, ownerStartLine int, body *sitter.Node, src []byte, em *tsemitter.NodeEmitter, imports map[string]string) {
 	if body == nil {
 		return
 	}
@@ -61,7 +62,7 @@ func (h *GoHandler) emitGoClosureNodes(ownerID string, ownerName string, ownerSt
 
 // emitGoClosureCaptures detects free variables in closures and emits EdgeCaptures
 // imports is used to filter package name references (e.g. fmt, time), avoiding false positives as captured variables
-func (h *GoHandler) emitGoClosureCaptures(closureID string, funcLit *sitter.Node, src []byte, em *basetypes.NodeEmitter, imports map[string]string) {
+func (h *GoHandler) emitGoClosureCaptures(closureID string, funcLit *sitter.Node, src []byte, em *tsemitter.NodeEmitter, imports map[string]string) {
 	if funcLit == nil {
 		return
 	}

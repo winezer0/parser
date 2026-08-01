@@ -5,13 +5,14 @@ import (
 
 	"github.com/winezer0/parser/basetypes"
 	"github.com/winezer0/parser/prequery"
+	"github.com/winezer0/parser/tsemitter"
 	sitter "github.com/winezer0/parser/tsitter"
 )
 
 // emitConstructorParamProp emits a constructor parameter property field node
 // TypeScript constructor(public name: string) implicitly declares the parameter as a class field
 // audit value: sensitive data implicit holding, taint propagation chain break detection
-func (h *TSHandler) emitConstructorParamProp(m prequery.QueryResult, em *basetypes.NodeEmitter, src []byte) {
+func (h *TSHandler) emitConstructorParamProp(m prequery.QueryResult, em *tsemitter.NodeEmitter, src []byte) {
 	name := m.Captures["param_prop.name"].Text
 	def := m.Captures["param_prop.def"]
 	if name == "" || def == nil {
@@ -28,7 +29,7 @@ func (h *TSHandler) emitConstructorParamProp(m prequery.QueryResult, em *basetyp
 	if typeText := extractTSParamType(def.Node, src); typeText != "" {
 		meta[basetypes.MetaFieldType] = normalizeTypeName(typeText)
 	}
-	id := em.Result.AddNode(em.Node(basetypes.NodeSpec{Kind: basetypes.KindField, Name: name, StartLine: def.StartLine + 1, StartCol: def.StartCol, EndLine: def.EndLine + 1, EndCol: def.EndCol, TypeName: className, Meta: meta, ArgCount: nil}))
+	id := em.Result.AddNode(em.Node(tsemitter.NodeSpec{Kind: basetypes.KindField, Name: name, StartLine: def.StartLine + 1, StartCol: def.StartCol, EndLine: def.EndLine + 1, EndCol: def.EndCol, TypeName: className, Meta: meta, ArgCount: nil}))
 	typeID := basetypes.ToNodeIDWithContext(basetypes.ToNode{
 		FilePath:   em.FilePath,
 		Name:       className,

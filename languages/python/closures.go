@@ -2,11 +2,12 @@ package python
 
 import (
 	"github.com/winezer0/parser/basetypes"
+	"github.com/winezer0/parser/tsemitter"
 	sitter "github.com/winezer0/parser/tsitter"
 )
 
 // emitPyClosureNodes walks a function body and emits lambda and nested function definitions as closure nodes.
-func (h *PyHandler) emitPyClosureNodes(ownerID string, body *sitter.Node, src []byte, em *basetypes.NodeEmitter) {
+func (h *PyHandler) emitPyClosureNodes(ownerID string, body *sitter.Node, src []byte, em *tsemitter.NodeEmitter) {
 	filePath := em.FilePath
 	result := em.Result
 	if body == nil {

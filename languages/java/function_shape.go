@@ -4,11 +4,12 @@ import (
 	"strings"
 
 	"github.com/winezer0/parser/basetypes"
+	"github.com/winezer0/parser/tsemitter"
 	sitter "github.com/winezer0/parser/tsitter"
 )
 
 // emitJavaFunctionShape emits parameter nodes, return type edges, and generic parameter nodes for a method
-func (h *JavaHandler) emitJavaFunctionShape(ownerID string, methodNode *sitter.Node, src []byte, em *basetypes.NodeEmitter, declLine int) {
+func (h *JavaHandler) emitJavaFunctionShape(ownerID string, methodNode *sitter.Node, src []byte, em *tsemitter.NodeEmitter, declLine int) {
 	if methodNode == nil {
 		return
 	}
@@ -36,7 +37,7 @@ func javaFormalParameters(methodNode *sitter.Node) *sitter.Node {
 }
 
 // emitJavaParamNodes emits parameter nodes and related edges
-func (h *JavaHandler) emitJavaParamNodes(ownerID string, params *sitter.Node, src []byte, em *basetypes.NodeEmitter, declLine int) {
+func (h *JavaHandler) emitJavaParamNodes(ownerID string, params *sitter.Node, src []byte, em *tsemitter.NodeEmitter, declLine int) {
 	filePath := em.FilePath
 	result := em.Result
 	pos := 0
@@ -129,7 +130,7 @@ func javaReturnTypeRaw(methodNode *sitter.Node, src []byte) string {
 }
 
 // emitJavaReturnEdges emits return type edges
-func (h *JavaHandler) emitJavaReturnEdges(ownerID, returnText string, line int, em *basetypes.NodeEmitter) {
+func (h *JavaHandler) emitJavaReturnEdges(ownerID, returnText string, line int, em *tsemitter.NodeEmitter) {
 	filePath := em.FilePath
 	result := em.Result
 	if returnText == "" {
@@ -149,7 +150,7 @@ func (h *JavaHandler) emitJavaReturnEdges(ownerID, returnText string, line int, 
 }
 
 // emitJavaGenericParamNodes emits generic parameter nodes
-func (h *JavaHandler) emitJavaGenericParamNodes(ownerID string, methodNode *sitter.Node, src []byte, em *basetypes.NodeEmitter, line int) {
+func (h *JavaHandler) emitJavaGenericParamNodes(ownerID string, methodNode *sitter.Node, src []byte, em *tsemitter.NodeEmitter, line int) {
 	filePath := em.FilePath
 	result := em.Result
 	pc := em.Context

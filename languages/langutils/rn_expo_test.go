@@ -4,6 +4,7 @@ import (
 	"testing"
 
 	"github.com/winezer0/parser/basetypes"
+	"github.com/winezer0/parser/tsemitter"
 )
 
 func TestMineRNNativeEmitsObjC(t *testing.T) {
@@ -16,10 +17,10 @@ func TestMineRNNativeEmitsObjC(t *testing.T) {
 		Name: "RCTModule.m", FilePath: "RCTModule.m",
 	}
 	result.AddNode(node)
-	em := basetypes.NewNodeEmitter(nil, "RCTModule.m", "RCTModule.m", "objc", result)
-	nodeAuto20 := em.Node(basetypes.NodeSpec{Kind: basetypes.KindMethod, Name: "sendEventWithName:body:", StartLine: 1, StartCol: 0, EndLine: 3, EndCol: 0, TypeName: "", Meta: nil, ArgCount: nil})
+	em := tsemitter.NewNodeEmitter(nil, "RCTModule.m", "RCTModule.m", "objc", result)
+	nodeAuto20 := em.Node(tsemitter.NodeSpec{Kind: basetypes.KindMethod, Name: "sendEventWithName:body:", StartLine: 1, StartCol: 0, EndLine: 3, EndCol: 0, TypeName: "", Meta: nil, ArgCount: nil})
 	em.Result.AddNode(nodeAuto20)
-	em.Result.AddEdge(em.Edge(basetypes.EdgeSpec{From: em.FileID, To: basetypes.ToNode{ID: nodeAuto20.ID, IsResolved: true}, Kind: basetypes.EdgeDefines, Line: 1}))
+	em.Result.AddEdge(em.Edge(tsemitter.EdgeSpec{From: em.FileID, To: basetypes.ToNode{ID: nodeAuto20.ID, IsResolved: true}, Kind: basetypes.EdgeDefines, Line: 1}))
 
 	funcRanges := BuildFuncRanges(result)
 	callerFor := func(line int) string { return FindEnclosingFunc(funcRanges, line) }
@@ -47,10 +48,10 @@ func TestMineRNNativeEmitsSwift(t *testing.T) {
 		Name: "RCTModule.swift", FilePath: "RCTModule.swift",
 	}
 	result.AddNode(node)
-	em := basetypes.NewNodeEmitter(nil, "RCTModule.swift", "RCTModule.swift", "swift", result)
-	nodeAuto49 := em.Node(basetypes.NodeSpec{Kind: basetypes.KindFunction, Name: "startObserving", StartLine: 1, StartCol: 0, EndLine: 3, EndCol: 0, TypeName: "", Meta: nil, ArgCount: nil})
+	em := tsemitter.NewNodeEmitter(nil, "RCTModule.swift", "RCTModule.swift", "swift", result)
+	nodeAuto49 := em.Node(tsemitter.NodeSpec{Kind: basetypes.KindFunction, Name: "startObserving", StartLine: 1, StartCol: 0, EndLine: 3, EndCol: 0, TypeName: "", Meta: nil, ArgCount: nil})
 	em.Result.AddNode(nodeAuto49)
-	em.Result.AddEdge(em.Edge(basetypes.EdgeSpec{From: em.FileID, To: basetypes.ToNode{ID: nodeAuto49.ID, IsResolved: true}, Kind: basetypes.EdgeDefines, Line: 1}))
+	em.Result.AddEdge(em.Edge(tsemitter.EdgeSpec{From: em.FileID, To: basetypes.ToNode{ID: nodeAuto49.ID, IsResolved: true}, Kind: basetypes.EdgeDefines, Line: 1}))
 
 	funcRanges := BuildFuncRanges(result)
 	callerFor := func(line int) string { return FindEnclosingFunc(funcRanges, line) }
@@ -71,7 +72,7 @@ func TestMineRNNativeEmitsSwift(t *testing.T) {
 func TestMineRNNativeEmits_NoMatch(t *testing.T) {
 	src := []byte(`func noop() {}`)
 	result := &basetypes.ExtractionResult{}
-	em := basetypes.NewNodeEmitter(nil, "test.m", "test.m", "objc", result)
+	em := tsemitter.NewNodeEmitter(nil, "test.m", "test.m", "objc", result)
 	MineRNNativeEmitsObjC(src, nil, &em)
 	if len(result.Edges) != 0 {
 		t.Fatal("expected no edges for non-RN file")
@@ -125,7 +126,7 @@ func TestEmitExpoModuleNodes(t *testing.T) {
 	}
 	result.AddNode(node)
 	seen := make(map[string]bool)
-	em := basetypes.NewNodeEmitter(nil, fileID, fileID, "swift", result)
+	em := tsemitter.NewNodeEmitter(nil, fileID, fileID, "swift", result)
 	EmitExpoModuleNodes(src, &em, seen)
 
 	var found bool
@@ -156,7 +157,7 @@ func TestEmitExpoModuleNodes_Dedup(t *testing.T) {
 	}
 	result.AddNode(node)
 	seen := make(map[string]bool)
-	em := basetypes.NewNodeEmitter(nil, fileID, fileID, "swift", result)
+	em := tsemitter.NewNodeEmitter(nil, fileID, fileID, "swift", result)
 	EmitExpoModuleNodes(src, &em, seen)
 
 	var count int

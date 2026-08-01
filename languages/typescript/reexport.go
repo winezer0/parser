@@ -5,9 +5,10 @@ import (
 
 	"github.com/winezer0/parser/basetypes"
 	"github.com/winezer0/parser/prequery"
+	"github.com/winezer0/parser/tsemitter"
 )
 
-func (h *TSHandler) emitReExport(m prequery.QueryResult, em *basetypes.NodeEmitter, src []byte) {
+func (h *TSHandler) emitReExport(m prequery.QueryResult, em *tsemitter.NodeEmitter, src []byte) {
 	pathCap := m.Captures["reexport.path"]
 	if pathCap == nil {
 		return

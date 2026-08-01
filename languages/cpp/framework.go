@@ -5,13 +5,14 @@ import (
 	"strings"
 
 	"github.com/winezer0/parser/basetypes"
+	"github.com/winezer0/parser/tsemitter"
 	sitter "github.com/winezer0/parser/tsitter"
 )
 
 var qtEmitRe = regexp.MustCompile(`\bemit\s+([A-Za-z_]\w*)\s*\(`)
 
-// emitCppFrameworkEdges scans C++ framework semantics (Qt signals/slots, emit, Q_OBJECT, etc.)  C++ Qt /emitQ_OBJECT 
-func (h *CppHandler) emitCppFrameworkEdges(src []byte, em *basetypes.NodeEmitter) {
+// emitCppFrameworkEdges scans C++ framework semantics (Qt signals/slots, emit, Q_OBJECT, etc.)  C++ Qt /emitQ_OBJECT
+func (h *CppHandler) emitCppFrameworkEdges(src []byte, em *tsemitter.NodeEmitter) {
 	filePath := em.FilePath
 	result := em.Result
 	root := em.Root
@@ -20,7 +21,7 @@ func (h *CppHandler) emitCppFrameworkEdges(src []byte, em *basetypes.NodeEmitter
 	h.emitQtSignalCalls(src, filePath, result, funcRanges)
 }
 
-// markQtObjectClasses scans class definitions, marks classes containing Q_OBJECT as Qt objects  Q_OBJECT  Qt 
+// markQtObjectClasses scans class definitions, marks classes containing Q_OBJECT as Qt objects  Q_OBJECT  Qt
 func (h *CppHandler) markQtObjectClasses(root *sitter.Node, src []byte, result *basetypes.ExtractionResult) {
 	var walk func(*sitter.Node)
 	walk = func(node *sitter.Node) {
@@ -53,7 +54,7 @@ func (h *CppHandler) markQtObjectClasses(root *sitter.Node, src []byte, result *
 	walk(root)
 }
 
-// emitQtSignalCalls uses regex to detect signal calls initiated by the emit keyword  emit 
+// emitQtSignalCalls uses regex to detect signal calls initiated by the emit keyword  emit
 func (h *CppHandler) emitQtSignalCalls(src []byte, filePath string, result *basetypes.ExtractionResult, funcRanges []funcRange) {
 	for _, m := range qtEmitRe.FindAllSubmatchIndex(src, -1) {
 		signalName := string(src[m[2]:m[3]])
@@ -83,7 +84,7 @@ func (h *CppHandler) emitQtSignalCalls(src []byte, filePath string, result *base
 	}
 }
 
-// cppFrameworkSuppressionIdents returns the C++ framework suppression identifier set  C++ 
+// cppFrameworkSuppressionIdents returns the C++ framework suppression identifier set  C++
 func cppFrameworkSuppressionIdents() map[string]map[string]bool {
 	return map[string]map[string]bool{
 		"qt": {

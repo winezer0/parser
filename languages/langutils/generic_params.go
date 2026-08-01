@@ -2,6 +2,7 @@ package langutils
 
 import (
 	"github.com/winezer0/parser/basetypes"
+	"github.com/winezer0/parser/tsemitter"
 	sitter "github.com/winezer0/parser/tsitter"
 )
 
@@ -11,7 +12,7 @@ import (
 // Each child of typeParamsNode is expected to have a ChildByFieldName("name").
 // paramTypeName is the tree-sitter node type for a single type parameter
 // (e.g. "type_parameter", "type_parameter_declaration").
-func EmitGenericParams(ownerID string, typeParamsNode *sitter.Node, src []byte, em *basetypes.NodeEmitter, line int, paramTypeName string) {
+func EmitGenericParams(ownerID string, typeParamsNode *sitter.Node, src []byte, em *tsemitter.NodeEmitter, line int, paramTypeName string) {
 	if typeParamsNode == nil {
 		return
 	}

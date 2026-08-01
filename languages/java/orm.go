@@ -5,6 +5,7 @@ import (
 	"strings"
 
 	"github.com/winezer0/parser/basetypes"
+	"github.com/winezer0/parser/tsemitter"
 	sitter "github.com/winezer0/parser/tsitter"
 )
 
@@ -114,7 +115,7 @@ func detectJavaORMModel(classNode *sitter.Node, src []byte, classID, className, 
 }
 
 // emitJavaORMEdges emits ORM edges and table nodes
-func (h *JavaHandler) emitJavaORMEdges(classNode *sitter.Node, src []byte, classID, className string, em *basetypes.NodeEmitter) {
+func (h *JavaHandler) emitJavaORMEdges(classNode *sitter.Node, src []byte, classID, className string, em *tsemitter.NodeEmitter) {
 	filePath := em.FilePath
 	result := em.Result
 	edges := detectJavaORMModel(classNode, src, classID, className, filePath)

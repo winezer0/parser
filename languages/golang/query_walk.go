@@ -1,8 +1,8 @@
 package golang
 
 import (
-	"github.com/winezer0/parser/basetypes"
 	"github.com/winezer0/parser/prequery"
+	"github.com/winezer0/parser/tsemitter"
 )
 
 // goQueryState holds all latency data collected during query traversal
@@ -32,7 +32,7 @@ type goSelectorCallMatch struct {
 }
 
 // walkQuery traverses the tree-sitter query results and distributes them to the corresponding emitters
-func (h *GoHandler) walkGoQuery(q *prequery.PreparedQuery, src []byte, em *basetypes.NodeEmitter, seenTypeName map[string]bool, paramsByFunc map[string]typeEnv, paramNamesByFunc map[string]map[string]bool, imports map[string]string, tenv typeEnv, wfAlias string, state *goQueryState) {
+func (h *GoHandler) walkGoQuery(q *prequery.PreparedQuery, src []byte, em *tsemitter.NodeEmitter, seenTypeName map[string]bool, paramsByFunc map[string]typeEnv, paramNamesByFunc map[string]map[string]bool, imports map[string]string, tenv typeEnv, wfAlias string, state *goQueryState) {
 	ctx := &goQueryWalkCtx{
 		src:              src,
 		em:               em,

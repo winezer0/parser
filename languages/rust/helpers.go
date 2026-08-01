@@ -4,6 +4,7 @@ import (
 	"strings"
 
 	"github.com/winezer0/parser/basetypes"
+	"github.com/winezer0/parser/tsemitter"
 	sitter "github.com/winezer0/parser/tsitter"
 )
 
@@ -314,7 +315,7 @@ func findTypeDefInNode(parent *sitter.Node, name string, src []byte) (*sitter.No
 }
 
 // findRustTypeOwnerID Joint lookup for type nodes: prefers emitted nodes, falls back to AST search or creates unresolved target.
-func findRustTypeOwnerID(em *basetypes.NodeEmitter, root *sitter.Node, typeName string, src []byte) basetypes.ToNode {
+func findRustTypeOwnerID(em *tsemitter.NodeEmitter, root *sitter.Node, typeName string, src []byte) basetypes.ToNode {
 	// 1. Prefer lookup from emitted nodes (exact ID, avoids construction mismatch)
 	if typeID := em.FindNodeID(basetypes.KindType, typeName); typeID != "" {
 		return basetypes.ToNode{ID: typeID, IsResolved: true}

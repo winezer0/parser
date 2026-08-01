@@ -4,6 +4,7 @@ import (
 	"testing"
 
 	"github.com/winezer0/parser/basetypes"
+	"github.com/winezer0/parser/tsemitter"
 )
 
 func TestResolveFileSymbolEndpointsUsesCompatibleSameFileSymbol(t *testing.T) {
@@ -19,7 +20,7 @@ func TestResolveFileSymbolEndpointsUsesCompatibleSameFileSymbol(t *testing.T) {
 		IsResolved: true,
 	}.ToNodeID()
 	result := &basetypes.ExtractionResult{}
-	em := &basetypes.NodeEmitter{FilePath: filePath, Language: basetypes.LanguageGo, Result: result}
+	em := &tsemitter.NodeEmitter{FilePath: filePath, Language: basetypes.LanguageGo, Result: result}
 	result.AddNode(&basetypes.Node{
 		ID:        methodID,
 		Kind:      basetypes.KindMethod,
@@ -62,7 +63,7 @@ func TestResolveFileSymbolEndpointsUsesSameFileInterfaceForTypeEndpoint(t *testi
 		IsResolved: true,
 	}.ToNodeID()
 	result := &basetypes.ExtractionResult{}
-	em := &basetypes.NodeEmitter{FilePath: filePath, Language: basetypes.LanguageGo, Result: result}
+	em := &tsemitter.NodeEmitter{FilePath: filePath, Language: basetypes.LanguageGo, Result: result}
 	result.AddNode(&basetypes.Node{
 		ID:        interfaceID,
 		Kind:      basetypes.KindInterface,
@@ -103,7 +104,7 @@ func TestResolveFileSymbolEndpointsDoesNotLooselyBindReceiverMethodToFunction(t 
 		IsResolved: true,
 	}.ToNodeID()
 	result := &basetypes.ExtractionResult{}
-	em := &basetypes.NodeEmitter{FilePath: filePath, Language: basetypes.LanguageJavaScript, Result: result}
+	em := &tsemitter.NodeEmitter{FilePath: filePath, Language: basetypes.LanguageJavaScript, Result: result}
 	result.AddNode(&basetypes.Node{
 		ID: functionID, Kind: basetypes.KindFunction, Name: "add",
 		FilePath: filePath, StartLine: 1, Language: basetypes.LanguageJavaScript,

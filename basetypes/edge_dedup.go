@@ -13,12 +13,33 @@ func (e *Edge) NormalizeEdge() {
 	}
 	if e.Kind == EdgeImports {
 		e.Source = NormalizeImportSource(e.Source)
-		clearImportEdgeSourceMeta(e)
+		ClearImportEdgeSourceMeta(e)
 	}
 	if e.Origin == "" {
 		semanticSource, _ := e.Meta[MetaSemanticSource].(string)
 		e.Origin = OriginTierByEdge(e.Kind, e.Confidence, semanticSource)
 	}
+}
+
+// ClearImportEdgeSourceMeta removes mirrored source metadata from import edges.
+// Exported so the tsemitter.NodeEmitter helper can call it without duplicating logic.
+func ClearImportEdgeSourceMeta(edge *Edge) {
+	if edge == nil || edge.Kind != EdgeImports || edge.Meta == nil {
+		return
+	}
+	delete(edge.Meta, MetaSource)
+}
+
+// PromoteImportNodeSource promotes temporary import metadata into Node.Source.
+// Exported so the tsemitter.NodeEmitter helper can call it without duplicating logic.
+func PromoteImportNodeSource(node *Node) {
+	if node == nil || node.Kind != KindImport || node.Meta == nil {
+		return
+	}
+	if source, ok := node.Meta[MetaSource].(string); ok {
+		node.Source = NormalizeImportSource(source)
+	}
+	delete(node.Meta, MetaSource)
 }
 
 // NormalizeEdges normalizes all edges in the extraction result.

@@ -5,6 +5,7 @@ import (
 
 	"github.com/winezer0/parser/basetypes"
 	"github.com/winezer0/parser/languages/langutils"
+	"github.com/winezer0/parser/tsemitter"
 	sitter "github.com/winezer0/parser/tsitter"
 )
 
@@ -16,7 +17,7 @@ var laravelRouteVerbs = map[string]struct{}{
 }
 
 // emitLaravelRoutes scans Laravel route definitions in source code and emits call edges.
-func (h *PhpHandler) emitLaravelRoutes(src []byte, filePath string, em *basetypes.NodeEmitter) {
+func (h *PhpHandler) emitLaravelRoutes(src []byte, filePath string, em *tsemitter.NodeEmitter) {
 	root := em.Root
 	funcRanges := langutils.BuildFuncRanges(em.Result)
 	var walk func(*sitter.Node)
@@ -86,7 +87,7 @@ func phpIsLaravelRouteScope(scope string) bool {
 }
 
 // phpEmitRouteEdges parses controller@method from route definitions and emits call edges.
-func (h *PhpHandler) phpEmitRouteEdges(node *sitter.Node, args *sitter.Node, src []byte, filePath string, line int, em *basetypes.NodeEmitter, funcRanges []langutils.FuncRange, method string) {
+func (h *PhpHandler) phpEmitRouteEdges(node *sitter.Node, args *sitter.Node, src []byte, filePath string, line int, em *tsemitter.NodeEmitter, funcRanges []langutils.FuncRange, method string) {
 	if args == nil {
 		return
 	}
@@ -199,7 +200,7 @@ func phpExtractRouteHandler(arg *sitter.Node, src []byte) string {
 }
 
 // emitPhpRouteEvent emits a PHP route event node (KindEvent).
-func (h *PhpHandler) emitPhpRouteEvent(method, rawPath, callerID string, line int, framework string, em *basetypes.NodeEmitter) {
+func (h *PhpHandler) emitPhpRouteEvent(method, rawPath, callerID string, line int, framework string, em *tsemitter.NodeEmitter) {
 	canonical, paramNames := basetypes.NormalizeRoutePath(rawPath)
 	contractID := basetypes.BuildContractID("http", strings.ToUpper(method), canonical)
 

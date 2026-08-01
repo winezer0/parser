@@ -5,13 +5,14 @@ import (
 	"strings"
 
 	"github.com/winezer0/parser/basetypes"
+	"github.com/winezer0/parser/tsemitter"
 	sitter "github.com/winezer0/parser/tsitter"
 )
 
 // --- ORM detection logic ---
 
 // detectTypeScriptORMModel detects TypeORM entity models
-func (h *TSHandler) detectTypeScriptORMModel(classNode *sitter.Node, src []byte, classID, className string, em *basetypes.NodeEmitter) {
+func (h *TSHandler) detectTypeScriptORMModel(classNode *sitter.Node, src []byte, classID, className string, em *tsemitter.NodeEmitter) {
 	if classNode == nil || em == nil || em.Result == nil {
 		return
 	}

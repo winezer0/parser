@@ -6,6 +6,7 @@ import (
 
 	"github.com/winezer0/parser/basetypes"
 	"github.com/winezer0/parser/languages/langutils"
+	"github.com/winezer0/parser/tsemitter"
 )
 
 var javaPubSubMethods = map[string]bool{
@@ -22,7 +23,7 @@ type javaPubSubEvent struct {
 	line  int
 }
 
-func (h *JavaHandler) ProcessPubSub(src []byte, em *basetypes.NodeEmitter, ctx *basetypes.HandlerCtx) {
+func (h *JavaHandler) ProcessPubSub(src []byte, em *tsemitter.NodeEmitter, ctx *basetypes.HandlerCtx) {
 	funcRanges := buildFuncRanges(em.Result)
 	var events []javaPubSubEvent
 	text := string(src)

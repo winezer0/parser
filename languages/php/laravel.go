@@ -2,6 +2,7 @@ package php
 
 import (
 	"github.com/winezer0/parser/basetypes"
+	"github.com/winezer0/parser/tsemitter"
 	sitter "github.com/winezer0/parser/tsitter"
 )
 
@@ -13,7 +14,7 @@ type laravelMiddleware struct {
 }
 
 // emitLaravelMiddleware scans the $this->middleware(X) call chain in a class constructor body.
-func (h *PhpHandler) emitLaravelMiddleware(methodNodes map[string]*sitter.Node, src []byte, className string, em *basetypes.NodeEmitter) {
+func (h *PhpHandler) emitLaravelMiddleware(methodNodes map[string]*sitter.Node, src []byte, className string, em *tsemitter.NodeEmitter) {
 	filePath := em.FilePath
 	result := em.Result
 	ctor, ok := methodNodes["__construct"]

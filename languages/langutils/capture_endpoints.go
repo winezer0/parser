@@ -1,6 +1,9 @@
 package langutils
 
-import "github.com/winezer0/parser/basetypes"
+import (
+	"github.com/winezer0/parser/basetypes"
+	"github.com/winezer0/parser/tsemitter"
+)
 
 type captureBinding struct {
 	id        string
@@ -10,7 +13,7 @@ type captureBinding struct {
 
 // ResolveFileCaptureEndpoints Resolve closure capture endpoints to the nearest local binding node within the current file.
 // Parameters: em is the current file emitter; the return value is empty, and the captures edge is directly updated in place.
-func ResolveFileCaptureEndpoints(em *basetypes.NodeEmitter) {
+func ResolveFileCaptureEndpoints(em *tsemitter.NodeEmitter) {
 	if em == nil || em.Result == nil {
 		return
 	}
@@ -23,7 +26,7 @@ func ResolveFileCaptureEndpoints(em *basetypes.NodeEmitter) {
 	}
 }
 
-func collectCaptureBindings(em *basetypes.NodeEmitter) []captureBinding {
+func collectCaptureBindings(em *tsemitter.NodeEmitter) []captureBinding {
 	var bindings []captureBinding
 	for _, node := range em.Result.Nodes {
 		if !isCaptureBindingNode(node, em.FilePath) {

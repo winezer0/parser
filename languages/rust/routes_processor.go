@@ -2,10 +2,11 @@
 
 import (
 	"github.com/winezer0/parser/basetypes"
+	"github.com/winezer0/parser/tsemitter"
 )
 
 // ProcessRoutes Emits Rust framework route edges
-func (h *RustHandler) ProcessRoutes(src []byte, em *basetypes.NodeEmitter, ctx *basetypes.HandlerCtx) {
+func (h *RustHandler) ProcessRoutes(src []byte, em *tsemitter.NodeEmitter, ctx *basetypes.HandlerCtx) {
 	h.emitAxumEdges(src, em)
 	h.emitActixEdges(src, em)
 }

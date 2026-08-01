@@ -4,10 +4,11 @@ import (
 	"strings"
 
 	"github.com/winezer0/parser/basetypes"
+	"github.com/winezer0/parser/tsemitter"
 	sitter "github.com/winezer0/parser/tsitter"
 )
 
-// cppMethodInfo is method index info 
+// cppMethodInfo is method index info
 type cppMethodInfo struct {
 	id         string
 	returnType string
@@ -17,7 +18,7 @@ type cppMethodInfo struct {
 // cppMethodIndex is the method index: receiverType::methodName -> []cppMethodInfo receiverType::methodName  []cppMethodInfo
 type cppMethodIndex map[string][]cppMethodInfo
 
-// cppDeferredCall is a deferred call 
+// cppDeferredCall is a deferred call
 type cppDeferredCall struct {
 	name     string
 	receiver string
@@ -28,8 +29,8 @@ type cppDeferredCall struct {
 	argCount *int
 }
 
-// emitCppDeferredCalls emits deferred call edges 
-func (h *CppHandler) emitCppDeferredCalls(em *basetypes.NodeEmitter, src []byte, calls []cppDeferredCall, nsMap cppNamespaceMap) {
+// emitCppDeferredCalls emits deferred call edges
+func (h *CppHandler) emitCppDeferredCalls(em *tsemitter.NodeEmitter, src []byte, calls []cppDeferredCall, nsMap cppNamespaceMap) {
 	filePath := em.FilePath
 	result := em.Result
 	root := em.Root
@@ -81,8 +82,8 @@ func (h *CppHandler) emitCppDeferredCalls(em *basetypes.NodeEmitter, src []byte,
 	}
 }
 
-// emitCppNewCallEdge emits new expression call edge  new 
-func (h *CppHandler) emitCppNewCallEdge(em *basetypes.NodeEmitter, call cppDeferredCall, callerID string, typeIndex map[string]bool) {
+// emitCppNewCallEdge emits new expression call edge  new
+func (h *CppHandler) emitCppNewCallEdge(em *tsemitter.NodeEmitter, call cppDeferredCall, callerID string, typeIndex map[string]bool) {
 	filePath := em.FilePath
 	result := em.Result
 	edge := &basetypes.Edge{
@@ -104,7 +105,7 @@ func (h *CppHandler) emitCppNewCallEdge(em *basetypes.NodeEmitter, call cppDefer
 	result.AddEdge(edge)
 }
 
-// buildCppMethodIndex builds the method index 
+// buildCppMethodIndex builds the method index
 func (h *CppHandler) buildCppMethodIndex(result *basetypes.ExtractionResult) cppMethodIndex {
 	index := make(cppMethodIndex)
 	for _, node := range result.Nodes {
@@ -127,7 +128,7 @@ func (h *CppHandler) buildCppMethodIndex(result *basetypes.ExtractionResult) cpp
 	return index
 }
 
-// findCppMethodInfo finds matching method info (prefer by argument count) 
+// findCppMethodInfo finds matching method info (prefer by argument count)
 func findCppMethodInfo(index cppMethodIndex, receiverType, methodName string, arity int) cppMethodInfo {
 	candidates := index[receiverType+"::"+methodName]
 	if len(candidates) == 0 {
@@ -143,7 +144,7 @@ func findCppMethodInfo(index cppMethodIndex, receiverType, methodName string, ar
 	return candidates[0]
 }
 
-// cppNewArgCount gets the argument count of a new expression  new 
+// cppNewArgCount gets the argument count of a new expression  new
 func cppNewArgCount(node *sitter.Node) *int {
 	if node == nil || node.Type() != "new_expression" {
 		return nil
@@ -215,7 +216,7 @@ func cppCallName(node *sitter.Node, src []byte) string {
 	return ""
 }
 
-// cppCallReceiverText gets the receiver text from a call expression 
+// cppCallReceiverText gets the receiver text from a call expression
 func cppCallReceiverText(node *sitter.Node, src []byte) string {
 	if node == nil {
 		return ""
@@ -235,7 +236,7 @@ func cppCallReceiverText(node *sitter.Node, src []byte) string {
 	return ""
 }
 
-// cppIsMemberCallNode checks if the node is a member call 
+// cppIsMemberCallNode checks if the node is a member call
 func cppIsMemberCallNode(node *sitter.Node) bool {
 	if node == nil {
 		return false
@@ -247,7 +248,7 @@ func cppIsMemberCallNode(node *sitter.Node) bool {
 	return function.Type() == "field_expression" || function.Type() == "qualified_identifier"
 }
 
-// cppFieldExpressionReceiverNode gets the receiver node of a field_expression  field_expression 
+// cppFieldExpressionReceiverNode gets the receiver node of a field_expression  field_expression
 func cppFieldExpressionReceiverNode(node *sitter.Node) *sitter.Node {
 	if node == nil || node.Type() != "field_expression" {
 		return nil
@@ -268,7 +269,7 @@ func cppFieldExpressionReceiverNode(node *sitter.Node) *sitter.Node {
 	return nil
 }
 
-// cppMemberCallReceiverText gets the receiver text of a member call 
+// cppMemberCallReceiverText gets the receiver text of a member call
 func cppMemberCallReceiverText(callNode *sitter.Node, src []byte) string {
 	if callNode == nil {
 		return ""
@@ -283,7 +284,7 @@ func cppMemberCallReceiverText(callNode *sitter.Node, src []byte) string {
 	return ""
 }
 
-// cppQualifiedCallReceiverText gets the receiver text of a qualified call 
+// cppQualifiedCallReceiverText gets the receiver text of a qualified call
 func cppQualifiedCallReceiverText(callNode *sitter.Node, src []byte) string {
 	if callNode == nil {
 		return ""
@@ -295,7 +296,7 @@ func cppQualifiedCallReceiverText(callNode *sitter.Node, src []byte) string {
 	return cppQualifiedIdentifierScope(function, src)
 }
 
-// cppQualifiedIdentifierScope gets the scope of a qualified identifier 
+// cppQualifiedIdentifierScope gets the scope of a qualified identifier
 func cppQualifiedIdentifierScope(node *sitter.Node, src []byte) string {
 	if node == nil {
 		return ""

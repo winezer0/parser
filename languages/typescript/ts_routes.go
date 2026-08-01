@@ -5,6 +5,7 @@ import (
 	"strings"
 
 	"github.com/winezer0/parser/basetypes"
+	"github.com/winezer0/parser/tsemitter"
 	sitter "github.com/winezer0/parser/tsitter"
 )
 
@@ -25,7 +26,7 @@ var expressRouteRe = regexp.MustCompile(`\.(get|post|put|delete|patch|options|he
 
 // emitExpressRoutes detects Express routes (called by ProcessRoutes)
 
-func (h *TSHandler) emitExpressRoutes(src []byte, em *basetypes.NodeEmitter) {
+func (h *TSHandler) emitExpressRoutes(src []byte, em *tsemitter.NodeEmitter) {
 	seen := make(map[string]struct{})
 	for _, m := range expressRouteRe.FindAllStringSubmatch(string(src), -1) {
 		method := strings.ToUpper(m[1])
@@ -68,7 +69,7 @@ type nestRouteEvent struct {
 	line   int
 }
 
-func (h *TSHandler) emitNestJSRoutes(root *sitter.Node, src []byte, em *basetypes.NodeEmitter) {
+func (h *TSHandler) emitNestJSRoutes(root *sitter.Node, src []byte, em *tsemitter.NodeEmitter) {
 	// collect controller prefixes
 	controllerPrefixes := detectNestControllerPrefixes(root, src)
 

@@ -6,12 +6,13 @@ import (
 
 	"github.com/winezer0/parser/basetypes"
 	"github.com/winezer0/parser/languages/langutils"
+	"github.com/winezer0/parser/tsemitter"
 )
 
 var tsWSRe = regexp.MustCompile(`\.(ws|websocket|upgrade)\s*\(\s*['"\x60]([^'"\x60]+)['"\x60]`)
 var tsEnvRe = regexp.MustCompile(`process\.env\.(\w+)`)
 
-func (h *TSHandler) ProcessWebSocket(src []byte, em *basetypes.NodeEmitter, ctx *basetypes.HandlerCtx) {
+func (h *TSHandler) ProcessWebSocket(src []byte, em *tsemitter.NodeEmitter, ctx *basetypes.HandlerCtx) {
 	funcRanges := langutils.BuildFuncRanges(em.Result)
 	text := string(src)
 	seen := make(map[string]struct{})
@@ -48,7 +49,7 @@ func (h *TSHandler) ProcessWebSocket(src []byte, em *basetypes.NodeEmitter, ctx 
 	}
 }
 
-func (h *TSHandler) ProcessConfigKeys(src []byte, em *basetypes.NodeEmitter, ctx *basetypes.HandlerCtx) {
+func (h *TSHandler) ProcessConfigKeys(src []byte, em *tsemitter.NodeEmitter, ctx *basetypes.HandlerCtx) {
 	funcRanges := langutils.BuildFuncRanges(em.Result)
 	text := string(src)
 	seen := make(map[string]struct{})

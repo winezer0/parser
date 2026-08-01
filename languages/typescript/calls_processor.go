@@ -3,11 +3,12 @@ package typescript
 import (
 	"github.com/winezer0/parser/basetypes"
 	"github.com/winezer0/parser/languages/langutils"
+	"github.com/winezer0/parser/tsemitter"
 )
 
 // ProcessCalls emits deferred call edges and top-level variable nodes
 // Implements the CallProcessor interface, dispatched by Pipeline after ExtractNodes completes
-func (h *TSHandler) ProcessCalls(src []byte, em *basetypes.NodeEmitter, ctx *basetypes.HandlerCtx) {
+func (h *TSHandler) ProcessCalls(src []byte, em *tsemitter.NodeEmitter, ctx *basetypes.HandlerCtx) {
 	hc, ok := basetypes.GetTyped[tsHandlerContext](ctx, tsCtxKey)
 	if !ok {
 		return
@@ -78,8 +79,8 @@ func (h *TSHandler) ProcessCalls(src []byte, em *basetypes.NodeEmitter, ctx *bas
 		if !em.TryAdd(em.DupeKey(v.name)) {
 			continue
 		}
-		nodeAuto80 := em.Node(basetypes.NodeSpec{Kind: basetypes.KindVariable, Name: v.name, StartLine: v.startLn + 1, StartCol: 0, EndLine: v.endLn + 1, EndCol: 0, TypeName: "", Meta: nil, ArgCount: nil})
+		nodeAuto80 := em.Node(tsemitter.NodeSpec{Kind: basetypes.KindVariable, Name: v.name, StartLine: v.startLn + 1, StartCol: 0, EndLine: v.endLn + 1, EndCol: 0, TypeName: "", Meta: nil, ArgCount: nil})
 		em.Result.AddNode(nodeAuto80)
-		em.Result.AddEdge(em.Edge(basetypes.EdgeSpec{From: em.FileID, To: basetypes.ToNode{ID: nodeAuto80.ID, IsResolved: true}, Kind: basetypes.EdgeDefines, Line: v.startLn + 1}))
+		em.Result.AddEdge(em.Edge(tsemitter.EdgeSpec{From: em.FileID, To: basetypes.ToNode{ID: nodeAuto80.ID, IsResolved: true}, Kind: basetypes.EdgeDefines, Line: v.startLn + 1}))
 	}
 }

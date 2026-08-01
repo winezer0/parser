@@ -5,9 +5,10 @@ import (
 
 	"github.com/winezer0/parser/basetypes"
 	"github.com/winezer0/parser/prequery"
+	"github.com/winezer0/parser/tsemitter"
 )
 
-func (h *JavaHandler) emitImport(m prequery.QueryResult, em *basetypes.NodeEmitter) {
+func (h *JavaHandler) emitImport(m prequery.QueryResult, em *tsemitter.NodeEmitter) {
 	pathCap := m.Captures["import.path"]
 	if pathCap == nil {
 		return

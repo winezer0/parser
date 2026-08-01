@@ -3,12 +3,13 @@ package python
 import (
 	"github.com/winezer0/parser/basetypes"
 	"github.com/winezer0/parser/languages/langutils"
+	"github.com/winezer0/parser/tsemitter"
 	sitter "github.com/winezer0/parser/tsitter"
 )
 
 func (h *PyHandler) emitFunction(
 	defNode *sitter.Node, src []byte,
-	em *basetypes.NodeEmitter,
+	em *tsemitter.NodeEmitter,
 	annotationSeen map[string]bool,
 ) string {
 	nameNode := defNode.ChildByFieldName("name")
@@ -35,7 +36,7 @@ func (h *PyHandler) emitMethodNode(
 	name, className string, classLine int, doc, visibility string,
 	startLine, endLine int,
 	defNode *sitter.Node, src []byte,
-	em *basetypes.NodeEmitter,
+	em *tsemitter.NodeEmitter,
 	annotationSeen map[string]bool,
 ) string {
 	if !em.TryAdd(em.DupeKey(className + "." + name)) {
@@ -60,9 +61,9 @@ func (h *PyHandler) emitMethodNode(
 			langutils.ApplyComplexityMeta(meta, cyc, cog, loop)
 		}
 	}
-	nodeAuto63 := em.Node(basetypes.NodeSpec{Kind: basetypes.KindMethod, Name: name, StartLine: startLine, StartCol: int(defNode.StartPoint().Column), EndLine: endLine, EndCol: int(defNode.EndPoint().Column), TypeName: className, Meta: meta, ArgCount: countPyMethodArgs(defNode, src)})
+	nodeAuto63 := em.Node(tsemitter.NodeSpec{Kind: basetypes.KindMethod, Name: name, StartLine: startLine, StartCol: int(defNode.StartPoint().Column), EndLine: endLine, EndCol: int(defNode.EndPoint().Column), TypeName: className, Meta: meta, ArgCount: countPyMethodArgs(defNode, src)})
 	em.Result.AddNode(nodeAuto63)
-	em.Result.AddEdge(em.Edge(basetypes.EdgeSpec{From: em.FileID, To: basetypes.ToNode{ID: nodeAuto63.ID, IsResolved: true}, Kind: basetypes.EdgeDefines, Line: startLine}))
+	em.Result.AddEdge(em.Edge(tsemitter.EdgeSpec{From: em.FileID, To: basetypes.ToNode{ID: nodeAuto63.ID, IsResolved: true}, Kind: basetypes.EdgeDefines, Line: startLine}))
 	id := nodeAuto63.ID
 	typeID := basetypes.ToNodeIDWithContext(basetypes.ToNode{
 		FilePath:   em.FilePath,
@@ -75,7 +76,7 @@ func (h *PyHandler) emitMethodNode(
 		ArgCount:   nil,
 		IsResolved: true,
 	}, em.Context)
-	em.Result.AddEdge(em.Edge(basetypes.EdgeSpec{From: id, To: basetypes.ToNode{ID: typeID, IsResolved: true}, Kind: basetypes.EdgeMemberOf, Line: startLine}))
+	em.Result.AddEdge(em.Edge(tsemitter.EdgeSpec{From: id, To: basetypes.ToNode{ID: typeID, IsResolved: true}, Kind: basetypes.EdgeMemberOf, Line: startLine}))
 	h.emitPyAnnotationEdges(defNode, id, startLine, src, em, annotationSeen)
 	h.emitPyFunctionShape(id, defNode, src, em, startLine)
 	if body != nil {
@@ -88,7 +89,7 @@ func (h *PyHandler) emitFunctionNode(
 	name, doc, visibility string,
 	startLine, endLine int,
 	defNode *sitter.Node, src []byte,
-	em *basetypes.NodeEmitter,
+	em *tsemitter.NodeEmitter,
 	annotationSeen map[string]bool,
 ) string {
 	if !em.TryAdd(em.DupeKey(name)) {
@@ -115,9 +116,9 @@ func (h *PyHandler) emitFunctionNode(
 			langutils.ApplyComplexityMeta(meta, cyc, cog, loop)
 		}
 	}
-	nodeAuto115 := em.Node(basetypes.NodeSpec{Kind: basetypes.KindFunction, Name: name, StartLine: startLine, StartCol: int(defNode.StartPoint().Column), EndLine: endLine, EndCol: int(defNode.EndPoint().Column), TypeName: "", Meta: meta, ArgCount: langutils.CountFieldNamedChildren(defNode, "parameters")})
+	nodeAuto115 := em.Node(tsemitter.NodeSpec{Kind: basetypes.KindFunction, Name: name, StartLine: startLine, StartCol: int(defNode.StartPoint().Column), EndLine: endLine, EndCol: int(defNode.EndPoint().Column), TypeName: "", Meta: meta, ArgCount: langutils.CountFieldNamedChildren(defNode, "parameters")})
 	em.Result.AddNode(nodeAuto115)
-	em.Result.AddEdge(em.Edge(basetypes.EdgeSpec{From: em.FileID, To: basetypes.ToNode{ID: nodeAuto115.ID, IsResolved: true}, Kind: basetypes.EdgeDefines, Line: startLine}))
+	em.Result.AddEdge(em.Edge(tsemitter.EdgeSpec{From: em.FileID, To: basetypes.ToNode{ID: nodeAuto115.ID, IsResolved: true}, Kind: basetypes.EdgeDefines, Line: startLine}))
 	id := nodeAuto115.ID
 	h.emitPyAnnotationEdges(defNode, id, startLine, src, em, annotationSeen)
 	h.emitPyFunctionShape(id, defNode, src, em, startLine)
@@ -130,7 +131,7 @@ func (h *PyHandler) emitFunctionNode(
 // emitClass emits a class definition node and returns the class node ID; it returns an empty string for duplicates or invalid input.
 func (h *PyHandler) emitClass(
 	classNode *sitter.Node, src []byte,
-	em *basetypes.NodeEmitter,
+	em *tsemitter.NodeEmitter,
 	annotationSeen map[string]bool,
 ) string {
 	nameNode := classNode.ChildByFieldName("name")
@@ -159,9 +160,9 @@ func (h *PyHandler) emitClass(
 	if doc := extractPythonDoc(classNode, src); doc != "" {
 		meta[basetypes.MetaDoc] = doc
 	}
-	nodeAuto156 := em.Node(basetypes.NodeSpec{Kind: basetypes.KindType, Name: name, StartLine: startLine, StartCol: int(classNode.StartPoint().Column), EndLine: endLine, EndCol: int(classNode.EndPoint().Column), TypeName: "", Meta: meta, ArgCount: nil})
+	nodeAuto156 := em.Node(tsemitter.NodeSpec{Kind: basetypes.KindType, Name: name, StartLine: startLine, StartCol: int(classNode.StartPoint().Column), EndLine: endLine, EndCol: int(classNode.EndPoint().Column), TypeName: "", Meta: meta, ArgCount: nil})
 	em.Result.AddNode(nodeAuto156)
-	em.Result.AddEdge(em.Edge(basetypes.EdgeSpec{From: em.FileID, To: basetypes.ToNode{ID: nodeAuto156.ID, IsResolved: true}, Kind: basetypes.EdgeDefines, Line: startLine}))
+	em.Result.AddEdge(em.Edge(tsemitter.EdgeSpec{From: em.FileID, To: basetypes.ToNode{ID: nodeAuto156.ID, IsResolved: true}, Kind: basetypes.EdgeDefines, Line: startLine}))
 	id := nodeAuto156.ID
 	h.emitPyExtendsEdges(classNode, src, em.FilePath, id, em.Result)
 	h.emitPyAnnotationEdges(classNode, id, startLine, src, em, annotationSeen)
@@ -182,7 +183,7 @@ func (h *PyHandler) emitClass(
 
 func (h *PyHandler) emitTopLevelVar(
 	varNode *sitter.Node, src []byte,
-	em *basetypes.NodeEmitter,
+	em *tsemitter.NodeEmitter,
 ) {
 	nameNode := varNode.ChildByFieldName("left")
 	if nameNode == nil || nameNode.Type() != "identifier" {
@@ -198,9 +199,9 @@ func (h *PyHandler) emitTopLevelVar(
 		return
 	}
 	meta := map[string]any{basetypes.MetaVisibility: langutils.VisibilityByUnderscore(name)}
-	nodeAuto192 := em.Node(basetypes.NodeSpec{Kind: basetypes.KindVariable, Name: name, StartLine: startLine, StartCol: int(varNode.StartPoint().Column), EndLine: endLine, EndCol: int(varNode.EndPoint().Column), TypeName: "", Meta: meta, ArgCount: nil})
+	nodeAuto192 := em.Node(tsemitter.NodeSpec{Kind: basetypes.KindVariable, Name: name, StartLine: startLine, StartCol: int(varNode.StartPoint().Column), EndLine: endLine, EndCol: int(varNode.EndPoint().Column), TypeName: "", Meta: meta, ArgCount: nil})
 	em.Result.AddNode(nodeAuto192)
-	em.Result.AddEdge(em.Edge(basetypes.EdgeSpec{From: em.FileID, To: basetypes.ToNode{ID: nodeAuto192.ID, IsResolved: true}, Kind: basetypes.EdgeDefines, Line: startLine}))
+	em.Result.AddEdge(em.Edge(tsemitter.EdgeSpec{From: em.FileID, To: basetypes.ToNode{ID: nodeAuto192.ID, IsResolved: true}, Kind: basetypes.EdgeDefines, Line: startLine}))
 }
 
 func extractPythonDoc(defNode *sitter.Node, src []byte) string {

@@ -5,6 +5,7 @@ import (
 
 	"github.com/winezer0/parser/basetypes"
 	"github.com/winezer0/parser/prequery"
+	"github.com/winezer0/parser/tsemitter"
 	sitter "github.com/winezer0/parser/tsitter"
 	"github.com/winezer0/parser/tsitter/csharp"
 )
@@ -41,12 +42,12 @@ type csFlowWalker struct {
 	filePath       string
 	src            []byte
 	scope          *csFlowScope
-	em             *basetypes.NodeEmitter
+	em             *tsemitter.NodeEmitter
 	fieldIndex     csharpFieldInfoIndex
 	emittedLocals  map[string]struct{}
 }
 
-func (h *CSharpHandler) emitCSDataflow(filePath string, src []byte, em *basetypes.NodeEmitter) {
+func (h *CSharpHandler) emitCSDataflow(filePath string, src []byte, em *tsemitter.NodeEmitter) {
 	root := em.Root
 	if root == nil {
 		return

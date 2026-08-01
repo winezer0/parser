@@ -2,6 +2,7 @@ package javascript
 
 import (
 	"github.com/winezer0/parser/basetypes"
+	"github.com/winezer0/parser/tsemitter"
 	sitter "github.com/winezer0/parser/tsitter"
 )
 
@@ -19,7 +20,7 @@ func walkJSNodes(node *sitter.Node, fn func(*sitter.Node) bool) {
 }
 
 // emitJSClosureNodes traverses the arrow_function closure in the function body and emits KindClosure + EdgeMemberOf
-func (h *JSHandler) emitJSClosureNodes(ownerID string, body *sitter.Node, src []byte, em *basetypes.NodeEmitter) {
+func (h *JSHandler) emitJSClosureNodes(ownerID string, body *sitter.Node, src []byte, em *tsemitter.NodeEmitter) {
 	filePath := em.FilePath
 	result := em.Result
 	if body == nil {

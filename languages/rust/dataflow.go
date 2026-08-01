@@ -3,6 +3,7 @@ package rust
 import (
 	"github.com/winezer0/parser/basetypes"
 	"github.com/winezer0/parser/languages/langutils"
+	"github.com/winezer0/parser/tsemitter"
 	sitter "github.com/winezer0/parser/tsitter"
 )
 
@@ -21,12 +22,12 @@ type rsFlowWalker struct {
 	filePath       string
 	src            []byte
 	scope          *rsFlowScope
-	em             *basetypes.NodeEmitter
+	em             *tsemitter.NodeEmitter
 	emittedLocals  map[string]struct{}
 	emittedParams  map[string]struct{}
 }
 
-func (h *RustHandler) emitRsDataflow(em *basetypes.NodeEmitter, src []byte) {
+func (h *RustHandler) emitRsDataflow(em *tsemitter.NodeEmitter, src []byte) {
 	filePath := em.FilePath
 	root := em.Root
 	if root == nil {

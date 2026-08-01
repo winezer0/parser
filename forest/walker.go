@@ -4,6 +4,7 @@ import (
 	"strings"
 
 	"github.com/winezer0/parser/basetypes"
+	"github.com/winezer0/parser/tsemitter"
 	sitter "github.com/winezer0/parser/tsitter"
 )
 
@@ -18,7 +19,7 @@ import (
 // writing per-language query rules. If the heuristic gives poor results, upstream can supply a tags.scm
 // script, or a custom per-language parser can be implemented in an internal subdirectory.
 func (e *Extractor) extractByWalker(
-	root *sitter.Node, src []byte, em *basetypes.NodeEmitter,
+	root *sitter.Node, src []byte, em *tsemitter.NodeEmitter,
 ) {
 	var containerStack []string
 	var funcStack []string
@@ -41,7 +42,7 @@ func (e *Extractor) extractByWalker(
 				}
 				// Skip self-calls (recursion)
 				if parseNodeName(callerID) != callName {
-					em.Result.AddEdge(em.Edge(basetypes.EdgeSpec{From: callerID, To: basetypes.ToNode{NodeKind: basetypes.KindFunction, Name: callName, IsResolved: false}, Kind: basetypes.EdgeCalls, Line: int(n.StartPoint().Row) + 1}))
+					em.Result.AddEdge(em.Edge(tsemitter.EdgeSpec{From: callerID, To: basetypes.ToNode{NodeKind: basetypes.KindFunction, Name: callName, IsResolved: false}, Kind: basetypes.EdgeCalls, Line: int(n.StartPoint().Row) + 1}))
 				}
 			}
 			// Do not return: continue recursing into children to capture nested calls
@@ -69,9 +70,9 @@ func (e *Extractor) extractByWalker(
 				var meta map[string]any
 				if val := extractNodeField(n, "value", src); val != "" {
 					meta = map[string]any{basetypes.MetaValue: val}
-			} else if e.language == "dotenv" { //TODO code structure here is not elegant.
-				// dotenv fallback: when tree-sitter-dotenv grammar has no field("value"),
-				// directly extract the value after = from the node source KEY=VALUE
+				} else if e.language == "dotenv" { //TODO code structure here is not elegant.
+					// dotenv fallback: when tree-sitter-dotenv grammar has no field("value"),
+					// directly extract the value after = from the node source KEY=VALUE
 					if text := n.Content(src); len(text) > 0 {
 						if idx := strings.IndexByte(text, '='); idx >= 0 && idx+1 < len(text) {
 							meta = map[string]any{basetypes.MetaValue: strings.TrimSpace(text[idx+1:])}
@@ -79,12 +80,12 @@ func (e *Extractor) extractByWalker(
 					}
 				}
 
-			// gotmpl template field reference handling: //TODO code structure here is not elegant.
-			// {{.FieldName}} is a field reference, not a field definition. Skip emitting a
-			// definition node and instead generate a references edge pointing to the existing
-			// field declaration inside the define block.
+				// gotmpl template field reference handling: //TODO code structure here is not elegant.
+				// {{.FieldName}} is a field reference, not a field definition. Skip emitting a
+				// definition node and instead generate a references edge pointing to the existing
+				// field declaration inside the define block.
 				if e.language == "gotmpl" && kind == basetypes.KindField {
-					em.Result.AddEdge(em.Edge(basetypes.EdgeSpec{From: em.FileID, To: basetypes.ToNode{NodeKind: basetypes.KindFunction, Name: name, IsResolved: false}, Kind: basetypes.EdgeReferences, Line: int(n.StartPoint().Row) + 1}))
+					em.Result.AddEdge(em.Edge(tsemitter.EdgeSpec{From: em.FileID, To: basetypes.ToNode{NodeKind: basetypes.KindFunction, Name: name, IsResolved: false}, Kind: basetypes.EdgeReferences, Line: int(n.StartPoint().Row) + 1}))
 					goto walkChildren
 				}
 
@@ -102,7 +103,7 @@ func (e *Extractor) extractByWalker(
 					containerStack = append(containerStack, id)
 					defer func() { containerStack = containerStack[:len(containerStack)-1] }()
 				} else if len(containerStack) > 0 && isMemberKindWalker(kind) {
-					em.Result.AddEdge(em.Edge(basetypes.EdgeSpec{From: id, To: basetypes.ToNode{ID: containerStack[len(containerStack)-1], IsResolved: true}, Kind: basetypes.EdgeMemberOf, Line: int(n.StartPoint().Row) + 1}))
+					em.Result.AddEdge(em.Edge(tsemitter.EdgeSpec{From: id, To: basetypes.ToNode{ID: containerStack[len(containerStack)-1], IsResolved: true}, Kind: basetypes.EdgeMemberOf, Line: int(n.StartPoint().Row) + 1}))
 				}
 			}
 		}
@@ -225,13 +226,13 @@ func extractImportPathWalker(n *sitter.Node, src []byte) string {
 }
 
 // emitImportEdgeWalker generates an import node along with its EdgeImports and EdgeContains edges.
-func emitImportEdgeWalker(em *basetypes.NodeEmitter, importPath string, n *sitter.Node) {
+func emitImportEdgeWalker(em *tsemitter.NodeEmitter, importPath string, n *sitter.Node) {
 	startLine := int(n.StartPoint().Row) + 1
 	endLine := int(n.EndPoint().Row) + 1
 
-	id := em.Result.AddNode(em.Node(basetypes.NodeSpec{Kind: basetypes.KindImport, Name: importPath, StartLine: startLine, StartCol: 0, EndLine: endLine, EndCol: 0, TypeName: "", Meta: nil, ArgCount: nil}))
-	em.Result.AddEdge(em.Edge(basetypes.EdgeSpec{From: em.FileID, To: basetypes.ToNode{ID: id, IsResolved: true}, Kind: basetypes.EdgeImports, Line: startLine}))
-	em.Result.AddEdge(em.Edge(basetypes.EdgeSpec{From: em.FileID, To: basetypes.ToNode{ID: id, IsResolved: true}, Kind: basetypes.EdgeContains, Line: startLine}))
+	id := em.Result.AddNode(em.Node(tsemitter.NodeSpec{Kind: basetypes.KindImport, Name: importPath, StartLine: startLine, StartCol: 0, EndLine: endLine, EndCol: 0, TypeName: "", Meta: nil, ArgCount: nil}))
+	em.Result.AddEdge(em.Edge(tsemitter.EdgeSpec{From: em.FileID, To: basetypes.ToNode{ID: id, IsResolved: true}, Kind: basetypes.EdgeImports, Line: startLine}))
+	em.Result.AddEdge(em.Edge(tsemitter.EdgeSpec{From: em.FileID, To: basetypes.ToNode{ID: id, IsResolved: true}, Kind: basetypes.EdgeContains, Line: startLine}))
 }
 
 // emitWalkerNode is a node-emission method adapted for syntax-tree traversal.
@@ -239,7 +240,7 @@ func emitImportEdgeWalker(em *basetypes.NodeEmitter, importPath string, n *sitte
 // position information directly from the native sitter.Node instead of a query-captured
 // CapturedNode. Returns the generated node ID, or an empty string if the node was deduplicated.
 func (e *Extractor) emitWalkerNode(
-	em *basetypes.NodeEmitter, kind basetypes.NodeKind, name string,
+	em *tsemitter.NodeEmitter, kind basetypes.NodeKind, name string,
 	n *sitter.Node, meta map[string]any,
 ) string {
 	startLine := int(n.StartPoint().Row) + 1
@@ -249,9 +250,9 @@ func (e *Extractor) emitWalkerNode(
 		return ""
 	}
 
-	nodeAuto249 := em.Node(basetypes.NodeSpec{Kind: kind, Name: name, StartLine: startLine, StartCol: 0, EndLine: endLine, EndCol: 0, TypeName: "", Meta: meta, ArgCount: nil})
+	nodeAuto249 := em.Node(tsemitter.NodeSpec{Kind: kind, Name: name, StartLine: startLine, StartCol: 0, EndLine: endLine, EndCol: 0, TypeName: "", Meta: meta, ArgCount: nil})
 	em.Result.AddNode(nodeAuto249)
-	em.Result.AddEdge(em.Edge(basetypes.EdgeSpec{From: em.FileID, To: basetypes.ToNode{ID: nodeAuto249.ID, IsResolved: true}, Kind: basetypes.EdgeDefines, Line: startLine}))
+	em.Result.AddEdge(em.Edge(tsemitter.EdgeSpec{From: em.FileID, To: basetypes.ToNode{ID: nodeAuto249.ID, IsResolved: true}, Kind: basetypes.EdgeDefines, Line: startLine}))
 	return nodeAuto249.ID
 }
 

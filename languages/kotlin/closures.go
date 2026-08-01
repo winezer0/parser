@@ -4,6 +4,7 @@ import (
 	"strings"
 
 	"github.com/winezer0/parser/basetypes"
+	"github.com/winezer0/parser/tsemitter"
 	sitter "github.com/winezer0/parser/tsitter"
 )
 
@@ -11,7 +12,7 @@ import (
 // - KindClosure node with is_closure metadata
 // - EdgeMemberOf
 // - EdgeCaptures
-func (h *KtHandler) emitKotlinLambdaCaptures(em *basetypes.NodeEmitter, src []byte) {
+func (h *KtHandler) emitKotlinLambdaCaptures(em *tsemitter.NodeEmitter, src []byte) {
 	filePath := em.FilePath
 	result := em.Result
 	root := em.Root
@@ -31,7 +32,7 @@ func (h *KtHandler) emitKotlinLambdaCaptures(em *basetypes.NodeEmitter, src []by
 }
 
 // emitKotlinCloseNodes
-func (h *KtHandler) emitKotlinClosureNodes(ownerID string, root *sitter.Node, src []byte, em *basetypes.NodeEmitter, funcRanges []funcRange) {
+func (h *KtHandler) emitKotlinClosureNodes(ownerID string, root *sitter.Node, src []byte, em *tsemitter.NodeEmitter, funcRanges []funcRange) {
 	filePath := em.FilePath
 	result := em.Result
 	var walk func(*sitter.Node)

@@ -4,9 +4,10 @@ import (
 	"strings"
 
 	"github.com/winezer0/parser/basetypes"
+	"github.com/winezer0/parser/tsemitter"
 )
 
-func (h *RustHandler) emitRustDeferredCalls(em *basetypes.NodeEmitter, tenv typeEnv, aliases rustAliasMap, calls []rustDeferredCall) {
+func (h *RustHandler) emitRustDeferredCalls(em *tsemitter.NodeEmitter, tenv typeEnv, aliases rustAliasMap, calls []rustDeferredCall) {
 	filePath := em.FilePath
 	result := em.Result
 	funcRanges := h.buildRustFuncRanges(result)
@@ -62,7 +63,7 @@ func (h *RustHandler) buildRustPathCallTarget(result *basetypes.ExtractionResult
 	return toNode, nil
 }
 
-func (h *RustHandler) emitRustDeferredReads(em *basetypes.NodeEmitter, tenv typeEnv, reads []rustDeferredRead) {
+func (h *RustHandler) emitRustDeferredReads(em *tsemitter.NodeEmitter, tenv typeEnv, reads []rustDeferredRead) {
 	filePath := em.FilePath
 	result := em.Result
 	funcRanges := h.buildRustFuncRanges(result)
@@ -91,7 +92,7 @@ func (h *RustHandler) emitRustDeferredReads(em *basetypes.NodeEmitter, tenv type
 	}
 }
 
-func (h *RustHandler) emitRustDeferredWrites(em *basetypes.NodeEmitter, tenv typeEnv, writes []rustDeferredWrite) {
+func (h *RustHandler) emitRustDeferredWrites(em *tsemitter.NodeEmitter, tenv typeEnv, writes []rustDeferredWrite) {
 	filePath := em.FilePath
 	result := em.Result
 	funcRanges := h.buildRustFuncRanges(result)
@@ -120,7 +121,7 @@ func (h *RustHandler) emitRustDeferredWrites(em *basetypes.NodeEmitter, tenv typ
 	}
 }
 
-func (h *RustHandler) emitRustDeferredIndexReads(em *basetypes.NodeEmitter, tenv typeEnv, indexReads []rustDeferredRead) {
+func (h *RustHandler) emitRustDeferredIndexReads(em *tsemitter.NodeEmitter, tenv typeEnv, indexReads []rustDeferredRead) {
 	filePath := em.FilePath
 	result := em.Result
 	funcRanges := h.buildRustFuncRanges(result)
@@ -148,7 +149,7 @@ func (h *RustHandler) emitRustDeferredIndexReads(em *basetypes.NodeEmitter, tenv
 	}
 }
 
-func (h *RustHandler) emitRustDeferredIndexWrites(em *basetypes.NodeEmitter, tenv typeEnv, indexWrites []rustDeferredWrite) {
+func (h *RustHandler) emitRustDeferredIndexWrites(em *tsemitter.NodeEmitter, tenv typeEnv, indexWrites []rustDeferredWrite) {
 	filePath := em.FilePath
 	result := em.Result
 	funcRanges := h.buildRustFuncRanges(result)

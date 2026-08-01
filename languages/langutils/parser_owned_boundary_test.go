@@ -4,6 +4,7 @@ import (
 	"testing"
 
 	"github.com/winezer0/parser/basetypes"
+	"github.com/winezer0/parser/tsemitter"
 )
 
 func TestMaterializeParserOwnedEndpointsKeepsCrossFileDynamicTargetUnresolved(t *testing.T) {
@@ -52,7 +53,7 @@ func TestMaterializeParserOwnedEndpointsKeepsCrossFileDynamicTargetUnresolved(t 
 				SourceFile: "app.ts", Line: 2,
 			})
 
-			em := basetypes.NewNodeEmitter(nil, "app.ts", "app.ts", basetypes.LanguageTypeScript, result)
+			em := tsemitter.NewNodeEmitter(nil, "app.ts", "app.ts", basetypes.LanguageTypeScript, result)
 			MaterializeParserOwnedEndpoints(&em)
 
 			if result.Edges[0].To != targetID {

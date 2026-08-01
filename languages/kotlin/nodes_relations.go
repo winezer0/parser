@@ -4,6 +4,7 @@ import (
 	"strings"
 
 	"github.com/winezer0/parser/basetypes"
+	"github.com/winezer0/parser/tsemitter"
 	sitter "github.com/winezer0/parser/tsitter"
 )
 
@@ -56,7 +57,7 @@ func kotlinDelegationType(node *sitter.Node, src []byte) (string, bool) {
 	return text, isConstructor
 }
 
-func (h *KtHandler) emitKotlinEnumMembers(node *sitter.Node, src []byte, ownerID string, ownerName string, em *basetypes.NodeEmitter) {
+func (h *KtHandler) emitKotlinEnumMembers(node *sitter.Node, src []byte, ownerID string, ownerName string, em *tsemitter.NodeEmitter) {
 	filePath := em.FilePath
 	result := em.Result
 	enumBody := kotlinFindChild(node, "enum_class_body")

@@ -4,10 +4,11 @@ import (
 	"github.com/winezer0/parser/basetypes"
 	"github.com/winezer0/parser/languages/langutils"
 	"github.com/winezer0/parser/prequery"
+	"github.com/winezer0/parser/tsemitter"
 )
 
 // emitFunction emit function node
-func (h *GoHandler) emitFunction(m prequery.QueryResult, em *basetypes.NodeEmitter, src []byte, paramsByFunc map[string]typeEnv, paramNamesByFunc map[string]map[string]bool, imports map[string]string) {
+func (h *GoHandler) emitFunction(m prequery.QueryResult, em *tsemitter.NodeEmitter, src []byte, paramsByFunc map[string]typeEnv, paramNamesByFunc map[string]map[string]bool, imports map[string]string) {
 	name := m.Captures["func.name"].Text
 	def := m.Captures["func.def"]
 	baseID := basetypes.ToNodeIDWithContext(basetypes.ToNode{
@@ -78,7 +79,7 @@ func (h *GoHandler) emitFunction(m prequery.QueryResult, em *basetypes.NodeEmitt
 
 // emitMethod emit method node
 // emitMethod emit method node
-func (h *GoHandler) emitMethod(m prequery.QueryResult, em *basetypes.NodeEmitter, src []byte, paramsByFunc map[string]typeEnv, paramNamesByFunc map[string]map[string]bool, imports map[string]string) {
+func (h *GoHandler) emitMethod(m prequery.QueryResult, em *tsemitter.NodeEmitter, src []byte, paramsByFunc map[string]typeEnv, paramNamesByFunc map[string]map[string]bool, imports map[string]string) {
 	info, ok := goMethodInfoFromMatch(m, em, src, paramNamesByFunc)
 	if !ok {
 		return
@@ -116,7 +117,7 @@ type goMethodInfo struct {
 }
 
 // goMethodInfoFromMatch extracts Go method basic information from query matching results
-func goMethodInfoFromMatch(m prequery.QueryResult, em *basetypes.NodeEmitter, src []byte, paramNamesByFunc map[string]map[string]bool) (goMethodInfo, bool) {
+func goMethodInfoFromMatch(m prequery.QueryResult, em *tsemitter.NodeEmitter, src []byte, paramNamesByFunc map[string]map[string]bool) (goMethodInfo, bool) {
 	name := m.Captures["method.name"].Text
 	def := m.Captures["method.def"]
 	receiver := captureText(m.Captures["method.receiver"])
@@ -166,7 +167,7 @@ func goMethodArgCount(m prequery.QueryResult, src []byte, id string, paramNamesB
 }
 
 // buildGoMethodNode constructs a Go method node and supplements node-level metadata
-func (h *GoHandler) buildGoMethodNode(info goMethodInfo, m prequery.QueryResult, src []byte, em *basetypes.NodeEmitter) *basetypes.Node {
+func (h *GoHandler) buildGoMethodNode(info goMethodInfo, m prequery.QueryResult, src []byte, em *tsemitter.NodeEmitter) *basetypes.Node {
 	node := &basetypes.Node{
 		ID:        info.id,
 		Kind:      basetypes.KindMethod,
@@ -218,7 +219,7 @@ func recordGoMethodParamTypes(info goMethodInfo, m prequery.QueryResult, src []b
 }
 
 // emitGoMethodMemberOf emits a method to the member_of side of the receiver type
-func (h *GoHandler) emitGoMethodMemberOf(info goMethodInfo, em *basetypes.NodeEmitter, src []byte) {
+func (h *GoHandler) emitGoMethodMemberOf(info goMethodInfo, em *tsemitter.NodeEmitter, src []byte) {
 	// Find the type definition node through AST, generate resolved ownerID and emit EdgeMemberOf
 	if em.Root == nil || info.recvType == "" {
 		return
@@ -243,7 +244,7 @@ func (h *GoHandler) emitGoMethodMemberOf(info goMethodInfo, em *basetypes.NodeEm
 
 // emitTypeDecl handles the generic type X <body> form
 // emitVar emit variable node
-func (h *GoHandler) emitVar(m prequery.QueryResult, em *basetypes.NodeEmitter, tenv typeEnv, src []byte) {
+func (h *GoHandler) emitVar(m prequery.QueryResult, em *tsemitter.NodeEmitter, tenv typeEnv, src []byte) {
 	nameCap := m.Captures["var.name"]
 	def := m.Captures["var.def"]
 	if nameCap == nil || nameCap.Text == "" || nameCap.Text == "_" {
@@ -278,7 +279,7 @@ func (h *GoHandler) emitVar(m prequery.QueryResult, em *basetypes.NodeEmitter, t
 
 // emitConst emits constant nodes
 // emitConst emits constant nodes
-func (h *GoHandler) emitConst(m prequery.QueryResult, em *basetypes.NodeEmitter, src []byte) {
+func (h *GoHandler) emitConst(m prequery.QueryResult, em *tsemitter.NodeEmitter, src []byte) {
 	nameCap := m.Captures["const.name"]
 	def := m.Captures["const.def"]
 	if nameCap == nil || nameCap.Text == "" || nameCap.Text == "_" {

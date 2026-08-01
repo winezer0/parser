@@ -5,6 +5,7 @@ import (
 	"strings"
 
 	"github.com/winezer0/parser/basetypes"
+	"github.com/winezer0/parser/tsemitter"
 	sitter "github.com/winezer0/parser/tsitter"
 )
 
@@ -44,7 +45,7 @@ func (h *PyHandler) detectPyFastAPIRoutes(root *sitter.Node, src []byte) []fasta
 	return events
 }
 
-func (h *PyHandler) emitPyFastAPIRoutes(events []fastapiRouteEvent, em *basetypes.NodeEmitter) {
+func (h *PyHandler) emitPyFastAPIRoutes(events []fastapiRouteEvent, em *tsemitter.NodeEmitter) {
 	if len(events) == 0 {
 		return
 	}
@@ -91,7 +92,7 @@ func (h *PyHandler) emitPyFastAPIRoutes(events []fastapiRouteEvent, em *basetype
 	}
 }
 
-func (h *PyHandler) minePyFastAPIRoutes(src []byte, em *basetypes.NodeEmitter) {
+func (h *PyHandler) minePyFastAPIRoutes(src []byte, em *tsemitter.NodeEmitter) {
 	events := h.detectPyFastAPIRoutes(em.Root, src)
 	h.emitPyFastAPIRoutes(events, em)
 }

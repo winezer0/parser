@@ -5,6 +5,7 @@ import (
 
 	"github.com/winezer0/parser/basetypes"
 	"github.com/winezer0/parser/languages/langutils"
+	"github.com/winezer0/parser/tsemitter"
 	sitter "github.com/winezer0/parser/tsitter"
 )
 
@@ -26,7 +27,7 @@ type phpDoctrineEntity struct {
 	endLine   int
 }
 
-func (h *PhpHandler) emitSymfonyRoutes(src []byte, filePath string, em *basetypes.NodeEmitter) {
+func (h *PhpHandler) emitSymfonyRoutes(src []byte, filePath string, em *tsemitter.NodeEmitter) {
 	root := em.Root
 	funcRanges := langutils.BuildFuncRanges(em.Result)
 	walkPhpNodes(root, func(n *sitter.Node) bool {
@@ -103,7 +104,7 @@ func phpSymfonyRouteMethods(methods string) string {
 }
 
 // emitSymfonyRoute emits Symfony Route event nodes and handler call edges.
-func (h *PhpHandler) emitSymfonyRoute(route phpSymfonyRoute, filePath string, funcRanges []langutils.FuncRange, em *basetypes.NodeEmitter) {
+func (h *PhpHandler) emitSymfonyRoute(route phpSymfonyRoute, filePath string, funcRanges []langutils.FuncRange, em *tsemitter.NodeEmitter) {
 	callerID := langutils.FindEnclosingFunc(funcRanges, route.line)
 	if callerID == "" {
 		callerID = filePath
@@ -119,7 +120,7 @@ func (h *PhpHandler) emitSymfonyRoute(route phpSymfonyRoute, filePath string, fu
 }
 
 // buildSymfonyRouteNode builds a Symfony Route event node.
-func (h *PhpHandler) buildSymfonyRouteNode(route phpSymfonyRoute, filePath string, em *basetypes.NodeEmitter) *basetypes.Node {
+func (h *PhpHandler) buildSymfonyRouteNode(route phpSymfonyRoute, filePath string, em *tsemitter.NodeEmitter) *basetypes.Node {
 	canonical, paramNames := basetypes.NormalizeRoutePath(route.path)
 	contractID := basetypes.BuildContractID("http", route.methods, canonical)
 	meta := map[string]any{
@@ -160,7 +161,7 @@ func phpSymfonyRouteCallEdge(callerID string, route phpSymfonyRoute, filePath st
 	return edge
 }
 
-func (h *PhpHandler) emitSymfonyDoctrineEntities(root *sitter.Node, src []byte, filePath string, em *basetypes.NodeEmitter) {
+func (h *PhpHandler) emitSymfonyDoctrineEntities(root *sitter.Node, src []byte, filePath string, em *tsemitter.NodeEmitter) {
 	walkPhpNodes(root, func(n *sitter.Node) bool {
 		entity, ok := phpDoctrineEntityFromNode(n, src)
 		if ok {
@@ -232,7 +233,7 @@ func phpDoctrineTableName(attrs []phpAttribute, tableName, className string) str
 }
 
 // emitDoctrineEntity emits Doctrine table nodes and model mapping edges.
-func (h *PhpHandler) emitDoctrineEntity(entity phpDoctrineEntity, filePath string, em *basetypes.NodeEmitter) {
+func (h *PhpHandler) emitDoctrineEntity(entity phpDoctrineEntity, filePath string, em *tsemitter.NodeEmitter) {
 	tableID := basetypes.ToNodeIDWithContext(basetypes.ToNode{NodeKind: basetypes.KindTable, Name: entity.tableName, PkgName: "orm", IsResolved: true}, em.Context)
 	if !phpResultHasNode(em.Result, tableID) {
 		em.Result.AddNode(em.PrepareNode(phpDoctrineTableNode(tableID, entity, filePath)))
@@ -259,7 +260,7 @@ func phpDoctrineTableNode(tableID string, entity phpDoctrineEntity, filePath str
 }
 
 // phpDoctrineModelsEdge builds the mapping edge from a Doctrine class to its table.
-func phpDoctrineModelsEdge(entity phpDoctrineEntity, tableID string, filePath string, em *basetypes.NodeEmitter) *basetypes.Edge {
+func phpDoctrineModelsEdge(entity phpDoctrineEntity, tableID string, filePath string, em *tsemitter.NodeEmitter) *basetypes.Edge {
 	classID := basetypes.ToNodeIDWithContext(basetypes.ToNode{
 		FilePath:   filePath,
 		Name:       entity.className,

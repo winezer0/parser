@@ -4,11 +4,12 @@ import (
 	"testing"
 
 	"github.com/winezer0/parser/basetypes"
+	"github.com/winezer0/parser/tsemitter"
 )
 
 func TestEmitAnnotationEdgeCreatesResolvedNode(t *testing.T) {
 	result := &basetypes.ExtractionResult{}
-	em := basetypes.NewNodeEmitter(nil, "app.py", "file-id", basetypes.LanguagePython, result)
+	em := tsemitter.NewNodeEmitter(nil, "app.py", "file-id", basetypes.LanguagePython, result)
 	fromID := basetypes.ToNode{
 		NodeKind:   basetypes.KindFunction,
 		Name:       "run",

@@ -4,11 +4,12 @@ import (
 	"strings"
 
 	"github.com/winezer0/parser/basetypes"
+	"github.com/winezer0/parser/tsemitter"
 	sitter "github.com/winezer0/parser/tsitter"
 )
 
 // emitSpringEdges scans the Spring framework semantics in Kotlin source code and emits associated edges
-func (h *KtHandler) emitSpringEdges(src []byte, em *basetypes.NodeEmitter) {
+func (h *KtHandler) emitSpringEdges(src []byte, em *tsemitter.NodeEmitter) {
 	root := em.Root
 	filePath := em.FilePath
 	result := em.Result
@@ -88,7 +89,7 @@ func findSpringAnnotatedClass(node *sitter.Node) *sitter.Node {
 }
 
 // emitSpringRouteEdge emits Spring MVC routing edge
-func (h *KtHandler) emitSpringRouteEdge(ann *sitter.Node, annName string, src []byte, em *basetypes.NodeEmitter, funcRanges []funcRange) {
+func (h *KtHandler) emitSpringRouteEdge(ann *sitter.Node, annName string, src []byte, em *tsemitter.NodeEmitter, funcRanges []funcRange) {
 	filePath := em.FilePath
 	result := em.Result
 	parent := ann.Parent()
@@ -139,7 +140,7 @@ func (h *KtHandler) emitSpringRouteEdge(ann *sitter.Node, annName string, src []
 }
 
 // emitKotlinRouteEvent emits a Kotlin routing event KindEvent node
-func emitKotlinRouteEvent(rawPath, method, callerID string, line int, framework string, em *basetypes.NodeEmitter) {
+func emitKotlinRouteEvent(rawPath, method, callerID string, line int, framework string, em *tsemitter.NodeEmitter) {
 	filePath := em.FilePath
 	result := em.Result
 	canonical, paramNames := basetypes.NormalizeRoutePath(rawPath)
@@ -218,7 +219,7 @@ func springAnnotationToHTTP(ann string) string {
 }
 
 // emitSpringInjectEdge emits Spring dependency injection edge
-func (h *KtHandler) emitSpringInjectEdge(ann *sitter.Node, src []byte, em *basetypes.NodeEmitter, funcRanges []funcRange) {
+func (h *KtHandler) emitSpringInjectEdge(ann *sitter.Node, src []byte, em *tsemitter.NodeEmitter, funcRanges []funcRange) {
 	filePath := em.FilePath
 	result := em.Result
 	parent := ann.Parent()

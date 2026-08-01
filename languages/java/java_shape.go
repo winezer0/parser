@@ -4,11 +4,12 @@ import (
 	"strings"
 
 	"github.com/winezer0/parser/basetypes"
+	"github.com/winezer0/parser/tsemitter"
 )
 
 // buildJavaShapes post-processes: traverses emitted KindField nodes, aggregates by type into Shape
 // and writes the Shape to the corresponding type node's Meta[basetypes.MetaShape]
-func (h *JavaHandler) buildJavaShapes(em *basetypes.NodeEmitter) {
+func (h *JavaHandler) buildJavaShapes(em *tsemitter.NodeEmitter) {
 	type fieldInfo struct {
 		name     string
 		typ      string

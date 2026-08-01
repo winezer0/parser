@@ -4,6 +4,7 @@ import (
 	"strings"
 
 	"github.com/winezer0/parser/basetypes"
+	"github.com/winezer0/parser/tsemitter"
 	sitter "github.com/winezer0/parser/tsitter"
 )
 
@@ -65,7 +66,7 @@ func phpGroupUseClauses(node *sitter.Node, src []byte) []string {
 	return clauses
 }
 
-func (h *PhpHandler) emitPHPImport(em *basetypes.NodeEmitter, line int, fullPath, importedName, alias, importType string) {
+func (h *PhpHandler) emitPHPImport(em *tsemitter.NodeEmitter, line int, fullPath, importedName, alias, importType string) {
 	importSource := basetypes.SourceImport
 	fullPath, importSource = em.ApplyImportContext(fullPath, importSource)
 	displayName := importedName
@@ -98,7 +99,7 @@ func (h *PhpHandler) emitPHPImport(em *basetypes.NodeEmitter, line int, fullPath
 	em.Result.AddEdge(em.PrepareEdge(importEdge))
 }
 
-func (h *PhpHandler) extractUseImport(node *sitter.Node, src []byte, em *basetypes.NodeEmitter) {
+func (h *PhpHandler) extractUseImport(node *sitter.Node, src []byte, em *tsemitter.NodeEmitter) {
 	importType := phpUseImportType(node, src)
 	line := int(node.StartPoint().Row) + 1
 	groupClauses := phpGroupUseClauses(node, src)
@@ -130,7 +131,7 @@ func phpUseImportPartsFromText(text string) (string, string, string) {
 	return fullPath, importedName, alias
 }
 
-func (h *PhpHandler) extractRequireInclude(node *sitter.Node, src []byte, em *basetypes.NodeEmitter) {
+func (h *PhpHandler) extractRequireInclude(node *sitter.Node, src []byte, em *tsemitter.NodeEmitter) {
 	path := phpExtractStringContent(node, src)
 	if path == "" {
 		return

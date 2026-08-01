@@ -9,6 +9,7 @@ import (
 	"sync"
 
 	"github.com/winezer0/parser/basetypes"
+	"github.com/winezer0/parser/tsemitter"
 )
 
 // Databricks source-format notebook cell enrichment.
@@ -210,7 +211,7 @@ func notebookBodyLines(body string) int {
 
 // MaybeEnrichDatabricks adds Databricks cell-level nodes to result when filePath
 // is a Databricks source-format notebook. Returns true when cells were emitted.
-func MaybeEnrichDatabricks(src []byte, em *basetypes.NodeEmitter) bool {
+func MaybeEnrichDatabricks(src []byte, em *tsemitter.NodeEmitter) bool {
 	if em == nil || em.Result == nil {
 		return false
 	}

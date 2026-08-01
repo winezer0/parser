@@ -5,6 +5,7 @@ import (
 
 	"github.com/winezer0/parser/basetypes"
 	"github.com/winezer0/parser/prequery"
+	"github.com/winezer0/parser/tsemitter"
 	sitter "github.com/winezer0/parser/tsitter"
 	"github.com/winezer0/parser/tsitter/cpp"
 )
@@ -14,7 +15,7 @@ var (
 	qCppDf     *prequery.PreparedQuery
 )
 
-// getCppQDataflow returns the cached dataflow query instance 
+// getCppQDataflow returns the cached dataflow query instance
 func getCppQDataflow() *prequery.PreparedQuery {
 	qCppDfOnce.Do(func() {
 		qCppDf = prequery.MustPreparedQuery(qCppDataflow, cpp.GetLanguage())
@@ -41,13 +42,13 @@ type cppFlowWalker struct {
 	filePath       string
 	src            []byte
 	scope          *cppFlowScope
-	em             *basetypes.NodeEmitter
+	em             *tsemitter.NodeEmitter
 	fieldIndex     map[string]cppFieldInfo
 	emittedLocals  map[string]struct{}
 	localTypeEnv   cppTypeEnv
 }
 
-func (h *CppHandler) emitCppDataflow(em *basetypes.NodeEmitter, src []byte, nsMap cppNamespaceMap) {
+func (h *CppHandler) emitCppDataflow(em *tsemitter.NodeEmitter, src []byte, nsMap cppNamespaceMap) {
 	filePath := em.FilePath
 	root := em.Root
 	if root == nil {

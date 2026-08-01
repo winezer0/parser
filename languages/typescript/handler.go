@@ -6,6 +6,7 @@ import (
 	"github.com/winezer0/parser/basetypes"
 	"github.com/winezer0/parser/languages/langutils"
 	"github.com/winezer0/parser/prequery"
+	"github.com/winezer0/parser/tsemitter"
 	"github.com/winezer0/parser/tsitter"
 	"github.com/winezer0/parser/tsitter/tsx"
 	"github.com/winezer0/parser/tsitter/typescript"
@@ -71,7 +72,7 @@ func (h *TSHandler) GrammarFor(filePath string) *tsitter.Language {
 }
 
 // ExtractNodes extracts graph nodes and edges from TypeScript source files
-func (h *TSHandler) ExtractNodes(src []byte, em *basetypes.NodeEmitter, ctx *basetypes.HandlerCtx) {
+func (h *TSHandler) ExtractNodes(src []byte, em *tsemitter.NodeEmitter, ctx *basetypes.HandlerCtx) {
 	em.PkgName = langutils.DerivePackageName(em.FilePath, em.Language, em.Root, src)
 
 	st := newTSExtractState()
@@ -108,7 +109,7 @@ func (h *TSHandler) queryForFile(filePath string) *prequery.PreparedQuery {
 	return h.tsQAll
 }
 
-func (h *TSHandler) collectTSMatches(qAll *prequery.PreparedQuery, src []byte, em *basetypes.NodeEmitter, st *tsExtractState) {
+func (h *TSHandler) collectTSMatches(qAll *prequery.PreparedQuery, src []byte, em *tsemitter.NodeEmitter, st *tsExtractState) {
 	prequery.EachMatch(qAll, em.Root, src, func(m prequery.QueryResult) {
 		if h.handleTSTopLevelMatch(m, em, src, st) {
 			return
@@ -126,7 +127,7 @@ func (h *TSHandler) collectTSMatches(qAll *prequery.PreparedQuery, src []byte, e
 	})
 }
 
-func (h *TSHandler) handleTSTopLevelMatch(m prequery.QueryResult, em *basetypes.NodeEmitter, src []byte, st *tsExtractState) bool {
+func (h *TSHandler) handleTSTopLevelMatch(m prequery.QueryResult, em *tsemitter.NodeEmitter, src []byte, st *tsExtractState) bool {
 	switch {
 	case m.Captures["func.def"] != nil:
 		h.emitFunction(m, em, src)
@@ -150,7 +151,7 @@ func (h *TSHandler) handleTSTopLevelMatch(m prequery.QueryResult, em *basetypes.
 	return true
 }
 
-func (h *TSHandler) emitTSClassMatch(m prequery.QueryResult, em *basetypes.NodeEmitter, src []byte, st *tsExtractState) {
+func (h *TSHandler) emitTSClassMatch(m prequery.QueryResult, em *tsemitter.NodeEmitter, src []byte, st *tsExtractState) {
 	className := m.Captures["class.name"].Text
 	classID := h.emitClass(m, em, src)
 	def := m.Captures["class.def"]
@@ -161,7 +162,7 @@ func (h *TSHandler) emitTSClassMatch(m prequery.QueryResult, em *basetypes.NodeE
 	h.emitTSAnnotationEdges(classDecorators(def.Node), classID, em, src, st.annotationSeen)
 }
 
-func (h *TSHandler) handleTSImportMatch(m prequery.QueryResult, em *basetypes.NodeEmitter, src []byte, st *tsExtractState) bool {
+func (h *TSHandler) handleTSImportMatch(m prequery.QueryResult, em *tsemitter.NodeEmitter, src []byte, st *tsExtractState) bool {
 	switch {
 	case m.Captures["import.def"] != nil:
 		h.emitImport(m, em, src, st.imports)
@@ -173,7 +174,7 @@ func (h *TSHandler) handleTSImportMatch(m prequery.QueryResult, em *basetypes.No
 	return true
 }
 
-func (h *TSHandler) handleTSMemberMatch(m prequery.QueryResult, em *basetypes.NodeEmitter, src []byte, st *tsExtractState) bool {
+func (h *TSHandler) handleTSMemberMatch(m prequery.QueryResult, em *tsemitter.NodeEmitter, src []byte, st *tsExtractState) bool {
 	switch {
 	case m.Captures["method.def"] != nil:
 		methodID := h.emitMethod(m, em, src)
@@ -247,14 +248,14 @@ func handleTSTypeEnvMatch(m prequery.QueryResult, st *tsExtractState) bool {
 	return true
 }
 
-func (h *TSHandler) walkTSClassCarries(src []byte, em *basetypes.NodeEmitter, st *tsExtractState) {
+func (h *TSHandler) walkTSClassCarries(src []byte, em *tsemitter.NodeEmitter, st *tsExtractState) {
 	for _, cc := range st.classCarries {
 		h.walkClassMembers(cc.node, src, cc.id, em, st.tenv)
 	}
 }
 
 // ProcessValueFlow 生成值流边。
-func (h *TSHandler) ProcessValueFlow(src []byte, em *basetypes.NodeEmitter, ctx *basetypes.HandlerCtx) {
+func (h *TSHandler) ProcessValueFlow(src []byte, em *tsemitter.NodeEmitter, ctx *basetypes.HandlerCtx) {
 	hc, ok := basetypes.GetTyped[tsHandlerContext](ctx, tsCtxKey)
 	if !ok {
 		return
@@ -271,13 +272,13 @@ func (h *TSHandler) ProcessValueFlow(src []byte, em *basetypes.NodeEmitter, ctx 
 }
 
 // ProcessFramework 生成 TypeScript 框架模板及 Fabric 组件事实。
-func (h *TSHandler) ProcessFramework(src []byte, em *basetypes.NodeEmitter, ctx *basetypes.HandlerCtx) {
+func (h *TSHandler) ProcessFramework(src []byte, em *tsemitter.NodeEmitter, ctx *basetypes.HandlerCtx) {
 	langutils.ApplyFrameworkTemplatePasses(src, em.FilePath, em.FileID, basetypes.LanguageTypeScript, em.Result, em.Context)
 	langutils.EmitFabricComponentNodes(src, em)
 }
 
 // ProcessClosures traverses function/method bodies to emit closure capture nodes and edges
-func (h *TSHandler) ProcessClosures(src []byte, em *basetypes.NodeEmitter, ctx *basetypes.HandlerCtx) {
+func (h *TSHandler) ProcessClosures(src []byte, em *tsemitter.NodeEmitter, ctx *basetypes.HandlerCtx) {
 	for _, n := range em.Result.Nodes {
 		if n.Kind != basetypes.KindFunction && n.Kind != basetypes.KindMethod {
 			continue
@@ -294,7 +295,7 @@ func (h *TSHandler) ProcessClosures(src []byte, em *basetypes.NodeEmitter, ctx *
 
 // ProcessRoutes P2 route registration detection: Express + NestJS + Fastify + Hapi
 // Implements RouteProcessor interface
-func (h *TSHandler) ProcessRoutes(src []byte, em *basetypes.NodeEmitter, ctx *basetypes.HandlerCtx) {
+func (h *TSHandler) ProcessRoutes(src []byte, em *tsemitter.NodeEmitter, ctx *basetypes.HandlerCtx) {
 	h.emitExpressRoutes(src, em)
 	h.emitNestJSRoutes(em.Root, src, em)
 	h.emitFastifyRoutes(src, em)

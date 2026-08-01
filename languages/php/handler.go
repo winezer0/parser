@@ -4,6 +4,7 @@ import (
 	"github.com/winezer0/parser/basetypes"
 	"github.com/winezer0/parser/languages/langutils"
 	"github.com/winezer0/parser/prequery"
+	"github.com/winezer0/parser/tsemitter"
 	"github.com/winezer0/parser/tsitter"
 	"github.com/winezer0/parser/tsitter/php"
 )
@@ -37,7 +38,7 @@ func (h *PhpHandler) Extensions() []string { return []string{".php"} }
 func (h *PhpHandler) Grammar() *tsitter.Language { return php.GetLanguage() }
 
 // ExtractNodes extracts nodes and edges from the PHP AST (P0).
-func (h *PhpHandler) ExtractNodes(src []byte, em *basetypes.NodeEmitter, ctx *basetypes.HandlerCtx) {
+func (h *PhpHandler) ExtractNodes(src []byte, em *tsemitter.NodeEmitter, ctx *basetypes.HandlerCtx) {
 	em.PkgName = langutils.DerivePackageName(em.FilePath, em.Language, em.Root, src)
 	var calls []phpDeferredCall
 	var propExprs []phpDeferredPropExpr
@@ -82,7 +83,7 @@ func (h *PhpHandler) ExtractNodes(src []byte, em *basetypes.NodeEmitter, ctx *ba
 }
 
 // ProcessValueFlow 生成值流及字段读写边（P2）。
-func (h *PhpHandler) ProcessValueFlow(src []byte, em *basetypes.NodeEmitter, ctx *basetypes.HandlerCtx) {
+func (h *PhpHandler) ProcessValueFlow(src []byte, em *tsemitter.NodeEmitter, ctx *basetypes.HandlerCtx) {
 	hc, ok := basetypes.GetTyped[phpHandlerContext](ctx, phpCtxKey)
 	if !ok {
 		return
@@ -95,12 +96,12 @@ func (h *PhpHandler) ProcessValueFlow(src []byte, em *basetypes.NodeEmitter, ctx
 }
 
 // ProcessFramework handles Symfony Doctrine entity framework semantics.
-func (h *PhpHandler) ProcessFramework(src []byte, em *basetypes.NodeEmitter, ctx *basetypes.HandlerCtx) {
+func (h *PhpHandler) ProcessFramework(src []byte, em *tsemitter.NodeEmitter, ctx *basetypes.HandlerCtx) {
 	h.emitSymfonyDoctrineEntities(em.Root, src, em.FilePath, em)
 }
 
 // ProcessClosures walks function and method bodies to emit closure capture nodes and edges.
-func (h *PhpHandler) ProcessClosures(src []byte, em *basetypes.NodeEmitter, ctx *basetypes.HandlerCtx) {
+func (h *PhpHandler) ProcessClosures(src []byte, em *tsemitter.NodeEmitter, ctx *basetypes.HandlerCtx) {
 	for _, n := range em.Result.Nodes {
 		if n.Kind != basetypes.KindFunction && n.Kind != basetypes.KindMethod {
 			continue
@@ -116,7 +117,7 @@ func (h *PhpHandler) ProcessClosures(src []byte, em *basetypes.NodeEmitter, ctx 
 }
 
 // extractClassQuery extracts classes using query captures instead of the old walkNode approach.
-func (h *PhpHandler) extractClassQuery(m prequery.QueryResult, src []byte, em *basetypes.NodeEmitter) {
+func (h *PhpHandler) extractClassQuery(m prequery.QueryResult, src []byte, em *tsemitter.NodeEmitter) {
 	node := m.Captures["class.def"].Node
 	nameNode := node.ChildByFieldName("name")
 	if nameNode == nil {
@@ -127,9 +128,9 @@ func (h *PhpHandler) extractClassQuery(m prequery.QueryResult, src []byte, em *b
 		return
 	}
 	meta := map[string]any{basetypes.MetaVisibility: basetypes.VisibilityPublic, basetypes.MetaKind: basetypes.SubKindClass}
-	nodeAuto130 := em.Node(basetypes.NodeSpec{Kind: basetypes.KindType, Name: name, StartLine: int(node.StartPoint().Row) + 1, StartCol: int(node.StartPoint().Column), EndLine: int(node.EndPoint().Row) + 1, EndCol: int(node.EndPoint().Column), TypeName: "", Meta: meta, ArgCount: nil})
+	nodeAuto130 := em.Node(tsemitter.NodeSpec{Kind: basetypes.KindType, Name: name, StartLine: int(node.StartPoint().Row) + 1, StartCol: int(node.StartPoint().Column), EndLine: int(node.EndPoint().Row) + 1, EndCol: int(node.EndPoint().Column), TypeName: "", Meta: meta, ArgCount: nil})
 	em.Result.AddNode(nodeAuto130)
-	em.Result.AddEdge(em.Edge(basetypes.EdgeSpec{From: em.FileID, To: basetypes.ToNode{ID: nodeAuto130.ID, IsResolved: true}, Kind: basetypes.EdgeDefines, Line: int(node.StartPoint().Row) + 1}))
+	em.Result.AddEdge(em.Edge(tsemitter.EdgeSpec{From: em.FileID, To: basetypes.ToNode{ID: nodeAuto130.ID, IsResolved: true}, Kind: basetypes.EdgeDefines, Line: int(node.StartPoint().Row) + 1}))
 	id := nodeAuto130.ID
 	attrs := collectPHPAttributes(node, src)
 	h.emitPHPAttributeEdges(attrs, id, em.FilePath, em.Result)
@@ -145,7 +146,7 @@ func (h *PhpHandler) extractClassQuery(m prequery.QueryResult, src []byte, em *b
 }
 
 // extractFunctionNode extracts functions using query captures instead of the old walkNode approach.
-func (h *PhpHandler) extractFunctionNode(node *tsitter.Node, src []byte, em *basetypes.NodeEmitter) {
+func (h *PhpHandler) extractFunctionNode(node *tsitter.Node, src []byte, em *tsemitter.NodeEmitter) {
 	nameNode := node.ChildByFieldName("name")
 	if nameNode == nil {
 		return
@@ -156,10 +157,10 @@ func (h *PhpHandler) extractFunctionNode(node *tsitter.Node, src []byte, em *bas
 	}
 	startLine := int(node.StartPoint().Row) + 1
 	endLine := int(node.EndPoint().Row) + 1
-	id := em.Result.AddNode(em.Node(basetypes.NodeSpec{Kind: basetypes.KindFunction, Name: name, StartLine: startLine, StartCol: int(node.StartPoint().Column), EndLine: endLine, EndCol: int(node.EndPoint().Column), TypeName: "", Meta: nil, ArgCount: nil}))
+	id := em.Result.AddNode(em.Node(tsemitter.NodeSpec{Kind: basetypes.KindFunction, Name: name, StartLine: startLine, StartCol: int(node.StartPoint().Column), EndLine: endLine, EndCol: int(node.EndPoint().Column), TypeName: "", Meta: nil, ArgCount: nil}))
 	funcNode := em.Result.Nodes[len(em.Result.Nodes)-1]
 	h.emitPHPFunctionShape(node, src, funcNode)
 	h.emitPHPDocCallableTypeEdges(node, src, em.FilePath, id, em.Result)
-	em.Result.AddEdge(em.Edge(basetypes.EdgeSpec{From: em.FileID, To: basetypes.ToNode{ID: id, IsResolved: true}, Kind: basetypes.EdgeDefines, Line: startLine}))
+	em.Result.AddEdge(em.Edge(tsemitter.EdgeSpec{From: em.FileID, To: basetypes.ToNode{ID: id, IsResolved: true}, Kind: basetypes.EdgeDefines, Line: startLine}))
 	h.emitPHPFunctionShapeSubGraph(id, node, src, em, startLine)
 }

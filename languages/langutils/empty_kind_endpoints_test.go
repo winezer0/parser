@@ -4,6 +4,7 @@ import (
 	"testing"
 
 	"github.com/winezer0/parser/basetypes"
+	"github.com/winezer0/parser/tsemitter"
 )
 
 func TestNormalizeEmptyKindEndpointsRewritesBareArgTarget(t *testing.T) {
@@ -15,7 +16,7 @@ func TestNormalizeEmptyKindEndpointsRewritesBareArgTarget(t *testing.T) {
 		Line: 3,
 	}
 	result.AddEdge(edge)
-	em := &basetypes.NodeEmitter{Language: basetypes.LanguageKotlin, Result: result}
+	em := &tsemitter.NodeEmitter{Language: basetypes.LanguageKotlin, Result: result}
 
 	NormalizeEmptyKindEndpoints(em)
 
@@ -34,7 +35,7 @@ func TestNormalizeEmptyKindEndpointsRewritesMethodName(t *testing.T) {
 		Line: 5,
 	}
 	result.AddEdge(edge)
-	em := &basetypes.NodeEmitter{Language: basetypes.LanguageTypeScript, Result: result}
+	em := &tsemitter.NodeEmitter{Language: basetypes.LanguageTypeScript, Result: result}
 
 	NormalizeEmptyKindEndpoints(em)
 

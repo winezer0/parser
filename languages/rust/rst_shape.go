@@ -2,10 +2,11 @@
 
 import (
 	"github.com/winezer0/parser/basetypes"
+	"github.com/winezer0/parser/tsemitter"
 )
 
 // buildRustShapes Post-processing: aggregates Shape from emitted KindField nodes to type nodes
-func (h *RustHandler) buildRustShapes(em *basetypes.NodeEmitter) {
+func (h *RustHandler) buildRustShapes(em *tsemitter.NodeEmitter) {
 	type fieldInfo struct{ name, typ string }
 	byType := map[string][]fieldInfo{}
 

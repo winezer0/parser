@@ -4,6 +4,7 @@ import (
 	"testing"
 
 	"github.com/winezer0/parser/basetypes"
+	"github.com/winezer0/parser/tsemitter"
 )
 
 func TestResolveFileFieldEndpointsUsesReceiverType(t *testing.T) {
@@ -32,7 +33,7 @@ func TestResolveFileFieldEndpointsUsesReceiverType(t *testing.T) {
 		},
 	})
 
-	em := basetypes.NewNodeEmitter(nil, "model.go", "model.go", basetypes.LanguageGo, result)
+	em := tsemitter.NewNodeEmitter(nil, "model.go", "model.go", basetypes.LanguageGo, result)
 	ResolveFileFieldEndpoints(&em)
 
 	if result.Edges[0].To != fieldID {
@@ -70,7 +71,7 @@ func TestResolveFileFieldEndpointsRewritesSameLineValueSource(t *testing.T) {
 		SourceFile: "model.go", Line: 9,
 	})
 
-	em := basetypes.NewNodeEmitter(nil, "model.go", "model.go", basetypes.LanguageGo, result)
+	em := tsemitter.NewNodeEmitter(nil, "model.go", "model.go", basetypes.LanguageGo, result)
 	ResolveFileFieldEndpoints(&em)
 
 	if result.Edges[1].From != fieldID {
@@ -103,7 +104,7 @@ func TestResolveFileFieldEndpointsUsesSelfReceiverFromMethod(t *testing.T) {
 	}
 	result.AddEdge(edge)
 
-	em := basetypes.NewNodeEmitter(nil, "config.js", "config.js", basetypes.LanguageJavaScript, result)
+	em := tsemitter.NewNodeEmitter(nil, "config.js", "config.js", basetypes.LanguageJavaScript, result)
 	ResolveFileFieldEndpoints(&em)
 
 	if edge.To != fieldID {
@@ -143,7 +144,7 @@ func TestResolveFileFieldEndpointsRewritesSameLineValueTarget(t *testing.T) {
 	}
 	result.AddEdge(flow)
 
-	em := basetypes.NewNodeEmitter(nil, "config.py", "config.py", basetypes.LanguagePython, result)
+	em := tsemitter.NewNodeEmitter(nil, "config.py", "config.py", basetypes.LanguagePython, result)
 	ResolveFileFieldEndpoints(&em)
 
 	if flow.To != fieldID {

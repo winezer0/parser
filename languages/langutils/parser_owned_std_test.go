@@ -4,6 +4,7 @@ import (
 	"testing"
 
 	"github.com/winezer0/parser/basetypes"
+	"github.com/winezer0/parser/tsemitter"
 )
 
 func TestMaterializeParserOwnedEndpointsCreatesStdPackageSymbolNode(t *testing.T) {
@@ -24,7 +25,7 @@ func TestMaterializeParserOwnedEndpointsCreatesStdPackageSymbolNode(t *testing.T
 		To: localID, Kind: basetypes.EdgeReturnsTo, SourceFile: "main.go", Line: 8,
 	})
 
-	em := basetypes.NewNodeEmitter(nil, "main.go", "main.go", basetypes.LanguageGo, result)
+	em := tsemitter.NewNodeEmitter(nil, "main.go", "main.go", basetypes.LanguageGo, result)
 	MaterializeParserOwnedEndpoints(&em)
 
 	target := basetypes.ParseToNode(result.Edges[0].From)
@@ -52,7 +53,7 @@ func TestMaterializeParserOwnedEndpointsCreatesGoStdPackageVariableNode(t *testi
 		To: dateID, Kind: basetypes.EdgeArgOf, SourceFile: "main.go", Line: 12,
 	})
 
-	em := basetypes.NewNodeEmitter(nil, "main.go", "main.go", basetypes.LanguageGo, result)
+	em := tsemitter.NewNodeEmitter(nil, "main.go", "main.go", basetypes.LanguageGo, result)
 	MaterializeParserOwnedEndpoints(&em)
 
 	target := basetypes.ParseToNode(result.Edges[0].From)
@@ -81,7 +82,7 @@ func TestMaterializeParserOwnedEndpointsCreatesGoQueryGetNode(t *testing.T) {
 		Meta: map[string]any{basetypes.MetaSemanticCategory: semanticQueryGet},
 	})
 
-	em := basetypes.NewNodeEmitter(nil, "main.go", "main.go", basetypes.LanguageGo, result)
+	em := tsemitter.NewNodeEmitter(nil, "main.go", "main.go", basetypes.LanguageGo, result)
 	MaterializeParserOwnedEndpoints(&em)
 
 	target := basetypes.ParseToNode(result.Edges[0].From)
@@ -113,7 +114,7 @@ func TestMaterializeParserOwnedEndpointsDoesNotMaterializeGenericStdArgOfSelecto
 		SourceFile: "main.go", Line: 9,
 	})
 
-	em := basetypes.NewNodeEmitter(nil, "main.go", "main.go", basetypes.LanguageGo, result)
+	em := tsemitter.NewNodeEmitter(nil, "main.go", "main.go", basetypes.LanguageGo, result)
 	MaterializeParserOwnedEndpoints(&em)
 
 	if result.Edges[0].From != fromID {

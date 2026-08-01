@@ -1,6 +1,16 @@
-package basetypes
+// Package emit provides the NodeEmitter helper for language extractors.
+//
+// NodeEmitter depends on the tree-sitter AST (tsitter.Node), so it lives in
+// this separate package to keep basetypes free of the transitive CGO
+// dependency. basetypes remains a pure constants/types package that downstream
+// packages (including mgsast's graphprov) can import without requiring a C
+// toolchain.
+package tsemitter
 
-import sitter "github.com/winezer0/parser/tsitter"
+import (
+	"github.com/winezer0/parser/basetypes"
+	sitter "github.com/winezer0/parser/tsitter"
+)
 
 // NodeEmitter is a helper for emitting nodes and edges, removing duplicated node
 // construction and edge creation code from language extractors.
@@ -10,15 +20,15 @@ type NodeEmitter struct {
 	FileID   string // File node ID.
 	Language string // Language identifier, such as "go", "python", or "csharp".
 	PkgName  string // Code-level package name, set by the language extractor in ExtractNodes.
-	Result   *ExtractionResult
-	Seen     map[string]bool // File-local deduplication set.
-	Root     *sitter.Node    // Root AST node of the current file.
-	Context  *ParserContext  // Read-only parser context from the caller.
+	Result   *basetypes.ExtractionResult
+	Seen     map[string]bool          // File-local deduplication set.
+	Root     *sitter.Node             // Root AST node of the current file.
+	Context  *basetypes.ParserContext // Read-only parser context from the caller.
 }
 
 // NodeSpec describes the structured input used to construct a node.
 type NodeSpec struct {
-	Kind      NodeKind
+	Kind      basetypes.NodeKind
 	Name      string
 	StartLine int
 	StartCol  int
@@ -32,13 +42,13 @@ type NodeSpec struct {
 // EdgeSpec describes the structured input used to construct an edge.
 type EdgeSpec struct {
 	From string
-	To   ToNode
-	Kind EdgeKind
+	To   basetypes.ToNode
+	Kind basetypes.EdgeKind
 	Line int
 }
 
 // NewNodeEmitter creates an emitter and automatically prepares file-level emission state.
-func NewNodeEmitter(root *sitter.Node, filePath, fileID, language string, result *ExtractionResult) NodeEmitter {
+func NewNodeEmitter(root *sitter.Node, filePath, fileID, language string, result *basetypes.ExtractionResult) NodeEmitter {
 	return NodeEmitter{
 		Root:     root,
 		FilePath: filePath,
@@ -51,8 +61,8 @@ func NewNodeEmitter(root *sitter.Node, filePath, fileID, language string, result
 
 // Node constructs a node object but does not append it to the result set.
 // spec provides the node input fields, and the returned node includes default context and ID values.
-func (e *NodeEmitter) Node(spec NodeSpec) *Node {
-	toNode := ToNode{
+func (e *NodeEmitter) Node(spec NodeSpec) *basetypes.Node {
+	toNode := basetypes.ToNode{
 		FilePath:   e.FilePath,
 		Name:       spec.Name,
 		NodeKind:   spec.Kind,
@@ -63,8 +73,8 @@ func (e *NodeEmitter) Node(spec NodeSpec) *Node {
 		ArgCount:   spec.ArgCount,
 		IsResolved: true,
 	}
-	id := ToNodeIDWithContext(toNode, e.Context)
-	node := &Node{
+	id := basetypes.ToNodeIDWithContext(toNode, e.Context)
+	node := &basetypes.Node{
 		ID:        id,
 		Kind:      spec.Kind,
 		Name:      spec.Name,
@@ -79,23 +89,23 @@ func (e *NodeEmitter) Node(spec NodeSpec) *Node {
 		PkgName:   e.PkgName,
 		TypeName:  spec.TypeName,
 	}
-	ApplyParserContextToNode(node, e.Context)
+	basetypes.ApplyParserContextToNode(node, e.Context)
 	node.UpdateQualName(spec.Name, spec.Kind)
 	return node
 }
 
 // Edge constructs an edge of any kind but does not append it to the result set.
 // spec describes the edge fact, and the returned edge includes the applied parser context.
-func (e *NodeEmitter) Edge(spec EdgeSpec) *Edge {
-	ApplyParserContextToToNode(&spec.To, e.Context)
-	edge := MakeEdge(spec.From, spec.To, spec.Kind, e.FilePath, spec.Line)
-	ApplyParserContextToEdge(edge, e.Context)
+func (e *NodeEmitter) Edge(spec EdgeSpec) *basetypes.Edge {
+	basetypes.ApplyParserContextToToNode(&spec.To, e.Context)
+	edge := basetypes.MakeEdge(spec.From, spec.To, spec.Kind, e.FilePath, spec.Line)
+	basetypes.ApplyParserContextToEdge(edge, e.Context)
 	return edge
 }
 
 // PrepareNode fills default fields on a prebuilt node without appending it to the result set.
 // node is updated in place and returned. Nil input returns nil.
-func (e *NodeEmitter) PrepareNode(node *Node) *Node {
+func (e *NodeEmitter) PrepareNode(node *basetypes.Node) *basetypes.Node {
 	if node == nil {
 		return nil
 	}
@@ -109,7 +119,7 @@ func (e *NodeEmitter) PrepareNode(node *Node) *Node {
 		node.FilePath = e.FilePath
 	}
 	if node.ID == "" {
-		toNode := ToNode{
+		toNode := basetypes.ToNode{
 			FilePath:   node.FilePath,
 			Name:       node.Name,
 			NodeKind:   node.Kind,
@@ -121,48 +131,42 @@ func (e *NodeEmitter) PrepareNode(node *Node) *Node {
 			Language:   node.Language,
 			IsResolved: true,
 		}
-		node.ID = ToNodeIDWithContext(toNode, e.Context)
+		node.ID = basetypes.ToNodeIDWithContext(toNode, e.Context)
 	}
 	if node.Meta == nil {
 		node.Meta = map[string]any{}
 	}
 	promoteImportNodeSource(node)
-	ApplyParserContextToNode(node, e.Context)
+	basetypes.ApplyParserContextToNode(node, e.Context)
 	node.UpdateQualName(node.Name, node.Kind)
 	return node
 }
 
 // PrepareEdge fills default fields on a prebuilt edge without appending it to the result set.
 // edge is updated in place and returned. Nil input returns nil.
-func (e *NodeEmitter) PrepareEdge(edge *Edge) *Edge {
+func (e *NodeEmitter) PrepareEdge(edge *basetypes.Edge) *basetypes.Edge {
 	if edge == nil {
 		return nil
 	}
 	if edge.SourceFile == "" {
 		edge.SourceFile = e.FilePath
 	}
-	ApplyParserContextToEdge(edge, e.Context)
+	basetypes.ApplyParserContextToEdge(edge, e.Context)
 	clearImportEdgeSourceMeta(edge)
 	return edge
 }
 
 // promoteImportNodeSource promotes temporary import metadata into Node.Source.
-func promoteImportNodeSource(node *Node) {
-	if node == nil || node.Kind != KindImport || node.Meta == nil {
-		return
-	}
-	if source, ok := node.Meta[MetaSource].(string); ok {
-		node.Source = NormalizeImportSource(source)
-	}
-	delete(node.Meta, MetaSource)
+// Implemented in basetypes (PromoteImportNodeSource) to keep Edge/Node helpers
+// in the pure constants package; NodeEmitter calls it here.
+func promoteImportNodeSource(node *basetypes.Node) {
+	basetypes.PromoteImportNodeSource(node)
 }
 
 // clearImportEdgeSourceMeta removes mirrored source metadata from import edges.
-func clearImportEdgeSourceMeta(edge *Edge) {
-	if edge == nil || edge.Kind != EdgeImports || edge.Meta == nil {
-		return
-	}
-	delete(edge.Meta, MetaSource)
+// Implemented in basetypes (ClearImportEdgeSourceMeta).
+func clearImportEdgeSourceMeta(edge *basetypes.Edge) {
+	basetypes.ClearImportEdgeSourceMeta(edge)
 }
 
 // DupeKey builds a file-local deduplication key in the form filePath::name.
@@ -193,7 +197,7 @@ func (e *NodeEmitter) TryAddID(id string) bool {
 }
 
 // FindNodeID looks up a matching node ID from nodes already emitted for the current file.
-func (e *NodeEmitter) FindNodeID(kind NodeKind, name string) string {
+func (e *NodeEmitter) FindNodeID(kind basetypes.NodeKind, name string) string {
 	for _, n := range e.Result.Nodes {
 		if n.Kind == kind && n.Name == name && n.FilePath == e.FilePath {
 			return n.ID

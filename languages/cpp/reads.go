@@ -4,10 +4,11 @@ import (
 	"strings"
 
 	"github.com/winezer0/parser/basetypes"
+	"github.com/winezer0/parser/tsemitter"
 	sitter "github.com/winezer0/parser/tsitter"
 )
 
-func (h *CppHandler) emitCppReads(em *basetypes.NodeEmitter, src []byte, nsMap cppNamespaceMap) {
+func (h *CppHandler) emitCppReads(em *tsemitter.NodeEmitter, src []byte, nsMap cppNamespaceMap) {
 	filePath := em.FilePath
 	result := em.Result
 	root := em.Root

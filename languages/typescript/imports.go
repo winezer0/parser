@@ -5,6 +5,7 @@ import (
 
 	"github.com/winezer0/parser/basetypes"
 	"github.com/winezer0/parser/prequery"
+	"github.com/winezer0/parser/tsemitter"
 	sitter "github.com/winezer0/parser/tsitter"
 )
 
@@ -79,7 +80,7 @@ func tsImportBindings(importNode *sitter.Node, src []byte) []tsImportBinding {
 	return bindings
 }
 
-func (h *TSHandler) emitImport(m prequery.QueryResult, em *basetypes.NodeEmitter, src []byte, imports map[string]string) {
+func (h *TSHandler) emitImport(m prequery.QueryResult, em *tsemitter.NodeEmitter, src []byte, imports map[string]string) {
 	pathCap := m.Captures["import.path"]
 	if pathCap == nil {
 		return

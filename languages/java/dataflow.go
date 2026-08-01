@@ -2,6 +2,7 @@ package java
 
 import (
 	"github.com/winezer0/parser/basetypes"
+	"github.com/winezer0/parser/tsemitter"
 	sitter "github.com/winezer0/parser/tsitter"
 )
 
@@ -31,13 +32,13 @@ type javaFlowWalker struct {
 	filePath       string
 	src            []byte
 	scope          *javaFlowScope
-	em             *basetypes.NodeEmitter
+	em             *tsemitter.NodeEmitter
 	fieldIndex     javaFieldInfoIndex
 	emittedLocals  map[string]struct{}
 	seenNodes      map[uintptr]struct{}
 }
 
-func (h *JavaHandler) emitJavaDataflow(filePath string, src []byte, em *basetypes.NodeEmitter) {
+func (h *JavaHandler) emitJavaDataflow(filePath string, src []byte, em *tsemitter.NodeEmitter) {
 	root := em.Root
 	if root == nil {
 		return

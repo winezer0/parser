@@ -68,25 +68,3 @@ func TestParserContextClassifyImportSource(t *testing.T) {
 		})
 	}
 }
-
-func TestNodeEmitterApplyImportContext(t *testing.T) {
-	em := &NodeEmitter{
-		Context: &ParserContext{
-			Module: &ModuleContext{
-				Dependencies:  map[string]string{"requests": "2.0.0"},
-				WorkspacePkgs: map[string]bool{"src/app": true},
-				PathAliases:   map[string]string{"@app": "src/app"},
-			},
-		},
-	}
-
-	path, source := em.ApplyImportContext("@app/service", SourceImport)
-	if path != "src/app/service" || source != SourceLocal {
-		t.Fatalf("ApplyImportContext alias = (%q, %q), want (%q, %q)", path, source, "src/app/service", SourceLocal)
-	}
-
-	path, source = em.ApplyImportContext("requests.sessions", SourceStd)
-	if path != "requests.sessions" || source != SourceDep {
-		t.Fatalf("ApplyImportContext dep = (%q, %q), want (%q, %q)", path, source, "requests.sessions", SourceDep)
-	}
-}

@@ -2,6 +2,7 @@ package golang
 
 import (
 	"github.com/winezer0/parser/basetypes"
+	"github.com/winezer0/parser/tsemitter"
 	sitter "github.com/winezer0/parser/tsitter"
 )
 
@@ -207,7 +208,7 @@ func (h *GoHandler) applyGoTemporalDispatchMeta(edge *basetypes.Edge, c goDeferr
 	}
 }
 
-func (h *GoHandler) markGoTemporalWrapper(em *basetypes.NodeEmitter, callerID, kind, param string) {
+func (h *GoHandler) markGoTemporalWrapper(em *tsemitter.NodeEmitter, callerID, kind, param string) {
 	for _, n := range em.Result.Nodes {
 		if n.ID != callerID {
 			continue

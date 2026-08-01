@@ -5,6 +5,7 @@ import (
 
 	"github.com/winezer0/parser/basetypes"
 	"github.com/winezer0/parser/languages/langutils"
+	"github.com/winezer0/parser/tsemitter"
 	sitter "github.com/winezer0/parser/tsitter"
 )
 
@@ -119,7 +120,7 @@ func (h *JavaHandler) isInvokerMethod(name string) bool {
 
 // emitJavaTemporalInvoker identifies Temporal dispatch via configured invokers
 // Returns true if stub edge was emitted (caller should skip generic call edge)
-func (h *JavaHandler) emitJavaTemporalInvoker(c javaDeferredCall, callerID string, tenv typeEnv, valueFields map[string]string, src []byte, em *basetypes.NodeEmitter) bool {
+func (h *JavaHandler) emitJavaTemporalInvoker(c javaDeferredCall, callerID string, tenv typeEnv, valueFields map[string]string, src []byte, em *tsemitter.NodeEmitter) bool {
 	filePath := em.FilePath
 	result := em.Result
 	pc := em.Context

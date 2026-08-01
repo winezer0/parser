@@ -5,6 +5,7 @@ import (
 	"strings"
 
 	"github.com/winezer0/parser/basetypes"
+	"github.com/winezer0/parser/tsemitter"
 	sitter "github.com/winezer0/parser/tsitter"
 )
 
@@ -41,7 +42,7 @@ func (h *PyHandler) detectPyFlaskRoutes(root *sitter.Node, src []byte) []flaskRo
 	return events
 }
 
-func (h *PyHandler) emitPyFlaskRoutes(events []flaskRouteEvent, em *basetypes.NodeEmitter) {
+func (h *PyHandler) emitPyFlaskRoutes(events []flaskRouteEvent, em *tsemitter.NodeEmitter) {
 	if len(events) == 0 {
 		return
 	}
@@ -87,7 +88,7 @@ func (h *PyHandler) emitPyFlaskRoutes(events []flaskRouteEvent, em *basetypes.No
 	}
 }
 
-func (h *PyHandler) minePyFlaskRoutes(src []byte, em *basetypes.NodeEmitter) {
+func (h *PyHandler) minePyFlaskRoutes(src []byte, em *tsemitter.NodeEmitter) {
 	events := h.detectPyFlaskRoutes(em.Root, src)
 	h.emitPyFlaskRoutes(events, em)
 }

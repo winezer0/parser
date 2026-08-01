@@ -1,6 +1,9 @@
 package langutils
 
-import "github.com/winezer0/parser/basetypes"
+import (
+	"github.com/winezer0/parser/basetypes"
+	"github.com/winezer0/parser/tsemitter"
+)
 
 type localBindingKey struct {
 	kind      basetypes.NodeKind
@@ -19,7 +22,7 @@ type localBindingIndex struct {
 
 // ResolveFileLocalBindings Resolve emitted shape participation local variable endpoints in the current file into real node IDs.
 // Parameters: em is the NodeEmitter of the current file; the return value is empty, and the nodes and edges in result are directly updated in place.
-func ResolveFileLocalBindings(em *basetypes.NodeEmitter) {
+func ResolveFileLocalBindings(em *tsemitter.NodeEmitter) {
 	if em == nil || em.Result == nil {
 		return
 	}
@@ -34,7 +37,7 @@ func ResolveFileLocalBindings(em *basetypes.NodeEmitter) {
 	}
 }
 
-func normalizeLocalBindingNodes(em *basetypes.NodeEmitter) map[string]string {
+func normalizeLocalBindingNodes(em *tsemitter.NodeEmitter) map[string]string {
 	rewrites := make(map[string]string)
 	for _, node := range em.Result.Nodes {
 		if !isCurrentFileLocalBinding(node, em.FilePath) {
@@ -54,7 +57,7 @@ func normalizeLocalBindingNodes(em *basetypes.NodeEmitter) map[string]string {
 	return rewrites
 }
 
-func buildLocalBindingIndex(em *basetypes.NodeEmitter) *localBindingIndex {
+func buildLocalBindingIndex(em *tsemitter.NodeEmitter) *localBindingIndex {
 	index := newLocalBindingIndex()
 	for _, node := range em.Result.Nodes {
 		if !isCurrentFileLocalBinding(node, em.FilePath) {

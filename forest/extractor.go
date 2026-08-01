@@ -17,6 +17,7 @@ import (
 	"github.com/winezer0/parser/basetypes"
 	"github.com/winezer0/parser/languages/langutils"
 	"github.com/winezer0/parser/prequery"
+	"github.com/winezer0/parser/tsemitter"
 	sitter "github.com/winezer0/parser/tsitter"
 )
 
@@ -127,7 +128,7 @@ func (e *Extractor) Extract(filePath string, src []byte, pc *basetypes.ParserCon
 	}, pc)
 	result.AddNode(fileNode)
 
-	em := basetypes.NewNodeEmitter(root, filePath, fileNode.ID, e.language, result)
+	em := tsemitter.NewNodeEmitter(root, filePath, fileNode.ID, e.language, result)
 	em.Context = pc
 
 	if e.tagsQ != nil {
@@ -145,7 +146,7 @@ func (e *Extractor) Extract(filePath string, src []byte, pc *basetypes.ParserCon
 // EdgeImports and EdgeContains. Independent of extractByTags/extractByWalker, ensuring that
 // import relationships are captured regardless of which path is taken.
 func (e *Extractor) extractImports(
-	root *sitter.Node, src []byte, em *basetypes.NodeEmitter,
+	root *sitter.Node, src []byte, em *tsemitter.NodeEmitter,
 ) {
 	var walk func(n *sitter.Node)
 	walk = func(n *sitter.Node) {

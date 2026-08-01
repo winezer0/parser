@@ -6,6 +6,7 @@ import (
 
 	"github.com/winezer0/parser/basetypes"
 	"github.com/winezer0/parser/prequery"
+	"github.com/winezer0/parser/tsemitter"
 	"github.com/winezer0/parser/tsitter/php"
 )
 
@@ -33,7 +34,7 @@ class UserController
 		Name: "UserController.php", FilePath: "UserController.php",
 	}
 	result.AddNode(node)
-	em := basetypes.NewNodeEmitter(tree.RootNode(), "UserController.php", "UserController.php", basetypes.LanguagePHP, result)
+	em := tsemitter.NewNodeEmitter(tree.RootNode(), "UserController.php", "UserController.php", basetypes.LanguagePHP, result)
 	NewPhpHandler().emitSymfonyRoutes(src, "UserController.php", &em)
 
 	var count int
@@ -68,7 +69,7 @@ class ApiController
 		Name: "ApiController.php", FilePath: "ApiController.php",
 	}
 	result.AddNode(node)
-	em := basetypes.NewNodeEmitter(tree.RootNode(), "ApiController.php", "ApiController.php", basetypes.LanguagePHP, result)
+	em := tsemitter.NewNodeEmitter(tree.RootNode(), "ApiController.php", "ApiController.php", basetypes.LanguagePHP, result)
 	NewPhpHandler().emitSymfonyRoutes(src, "ApiController.php", &em)
 
 	var found bool
@@ -104,7 +105,7 @@ class PlainController
 		Name: "PlainController.php", FilePath: "PlainController.php",
 	}
 	result.AddNode(node)
-	em := basetypes.NewNodeEmitter(tree.RootNode(), "PlainController.php", "PlainController.php", basetypes.LanguagePHP, result)
+	em := tsemitter.NewNodeEmitter(tree.RootNode(), "PlainController.php", "PlainController.php", basetypes.LanguagePHP, result)
 	NewPhpHandler().emitSymfonyRoutes(src, "PlainController.php", &em)
 
 	for _, e := range result.Edges {
@@ -133,7 +134,7 @@ class ProductController
 		Name: "ProductController.php", FilePath: "ProductController.php",
 	}
 	result.AddNode(node)
-	em := basetypes.NewNodeEmitter(tree.RootNode(), "ProductController.php", "ProductController.php", basetypes.LanguagePHP, result)
+	em := tsemitter.NewNodeEmitter(tree.RootNode(), "ProductController.php", "ProductController.php", basetypes.LanguagePHP, result)
 	NewPhpHandler().emitSymfonyRoutes(src, "ProductController.php", &em)
 
 	var found bool
@@ -171,7 +172,7 @@ class User
 		Name: "User.php", FilePath: "User.php",
 	}
 	result.AddNode(node)
-	em := basetypes.NewNodeEmitter(tree.RootNode(), "User.php", "User.php", basetypes.LanguagePHP, result)
+	em := tsemitter.NewNodeEmitter(tree.RootNode(), "User.php", "User.php", basetypes.LanguagePHP, result)
 	NewPhpHandler().emitSymfonyDoctrineEntities(tree.RootNode(), src, "User.php", &em)
 
 	t.Logf("result nodes: %d", len(result.Nodes))
@@ -227,7 +228,7 @@ class BlogPost
 		Name: "BlogPost.php", FilePath: "BlogPost.php",
 	}
 	result.AddNode(node)
-	em := basetypes.NewNodeEmitter(tree.RootNode(), "BlogPost.php", "BlogPost.php", basetypes.LanguagePHP, result)
+	em := tsemitter.NewNodeEmitter(tree.RootNode(), "BlogPost.php", "BlogPost.php", basetypes.LanguagePHP, result)
 	NewPhpHandler().emitSymfonyDoctrineEntities(tree.RootNode(), src, "BlogPost.php", &em)
 
 	var found bool
@@ -260,7 +261,7 @@ class NotAnEntity
 		Name: "NotAnEntity.php", FilePath: "NotAnEntity.php",
 	}
 	result.AddNode(node)
-	em := basetypes.NewNodeEmitter(tree.RootNode(), "NotAnEntity.php", "NotAnEntity.php", basetypes.LanguagePHP, result)
+	em := tsemitter.NewNodeEmitter(tree.RootNode(), "NotAnEntity.php", "NotAnEntity.php", basetypes.LanguagePHP, result)
 	NewPhpHandler().emitSymfonyDoctrineEntities(tree.RootNode(), src, "NotAnEntity.php", &em)
 
 	for _, n := range result.Nodes {

@@ -4,6 +4,7 @@ import (
 	"testing"
 
 	"github.com/winezer0/parser/basetypes"
+	"github.com/winezer0/parser/tsemitter"
 )
 
 func TestResolveFileFieldEndpointsMaterializesGoReceiverField(t *testing.T) {
@@ -28,7 +29,7 @@ func TestResolveFileFieldEndpointsMaterializesGoReceiverField(t *testing.T) {
 		IsResolved: true,
 	}.ToNodeID()
 	result := &basetypes.ExtractionResult{}
-	em := &basetypes.NodeEmitter{FilePath: filePath, Language: basetypes.LanguageGo, Result: result}
+	em := &tsemitter.NodeEmitter{FilePath: filePath, Language: basetypes.LanguageGo, Result: result}
 	result.AddNode(&basetypes.Node{
 		ID:        methodID,
 		Kind:      basetypes.KindMethod,
@@ -97,7 +98,7 @@ func TestResolveFileFieldEndpointsSkipsGoFunctionFieldWithoutReceiver(t *testing
 		IsResolved: true,
 	}.ToNodeID()
 	result := &basetypes.ExtractionResult{}
-	em := &basetypes.NodeEmitter{FilePath: filePath, Language: basetypes.LanguageGo, Result: result}
+	em := &tsemitter.NodeEmitter{FilePath: filePath, Language: basetypes.LanguageGo, Result: result}
 	result.AddNode(&basetypes.Node{
 		ID:        functionID,
 		Kind:      basetypes.KindFunction,

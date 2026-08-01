@@ -4,6 +4,7 @@ import (
 	"regexp"
 
 	"github.com/winezer0/parser/basetypes"
+	"github.com/winezer0/parser/tsemitter"
 )
 
 var (
@@ -12,7 +13,7 @@ var (
 )
 
 // EmitFabricComponentNodes emits React Native Fabric component nodes and defined edges.
-func EmitFabricComponentNodes(src []byte, em *basetypes.NodeEmitter) {
+func EmitFabricComponentNodes(src []byte, em *tsemitter.NodeEmitter) {
 	if em == nil || em.Result == nil {
 		return
 	}

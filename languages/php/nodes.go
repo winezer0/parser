@@ -2,11 +2,12 @@ package php
 
 import (
 	"github.com/winezer0/parser/basetypes"
+	"github.com/winezer0/parser/tsemitter"
 	sitter "github.com/winezer0/parser/tsitter"
 )
 
 // extractNamespace extracts the namespace.
-func (h *PhpHandler) extractNamespace(node *sitter.Node, src []byte, em *basetypes.NodeEmitter) {
+func (h *PhpHandler) extractNamespace(node *sitter.Node, src []byte, em *tsemitter.NodeEmitter) {
 	nameNode := node.ChildByFieldName("name")
 	if nameNode == nil {
 		return
@@ -15,13 +16,13 @@ func (h *PhpHandler) extractNamespace(node *sitter.Node, src []byte, em *basetyp
 	if !em.TryAdd(em.DupeKey(name)) {
 		return
 	}
-	nodeAuto18 := em.Node(basetypes.NodeSpec{Kind: basetypes.KindPackage, Name: name, StartLine: int(node.StartPoint().Row) + 1, StartCol: int(node.StartPoint().Column), EndLine: int(node.EndPoint().Row) + 1, EndCol: int(node.EndPoint().Column), TypeName: "", Meta: nil, ArgCount: nil})
+	nodeAuto18 := em.Node(tsemitter.NodeSpec{Kind: basetypes.KindPackage, Name: name, StartLine: int(node.StartPoint().Row) + 1, StartCol: int(node.StartPoint().Column), EndLine: int(node.EndPoint().Row) + 1, EndCol: int(node.EndPoint().Column), TypeName: "", Meta: nil, ArgCount: nil})
 	em.Result.AddNode(nodeAuto18)
-	em.Result.AddEdge(em.Edge(basetypes.EdgeSpec{From: em.FileID, To: basetypes.ToNode{ID: nodeAuto18.ID, IsResolved: true}, Kind: basetypes.EdgeDefines, Line: int(node.StartPoint().Row) + 1}))
+	em.Result.AddEdge(em.Edge(tsemitter.EdgeSpec{From: em.FileID, To: basetypes.ToNode{ID: nodeAuto18.ID, IsResolved: true}, Kind: basetypes.EdgeDefines, Line: int(node.StartPoint().Row) + 1}))
 }
 
 // extractInterface extracts an interface.
-func (h *PhpHandler) extractInterface(node *sitter.Node, src []byte, em *basetypes.NodeEmitter) {
+func (h *PhpHandler) extractInterface(node *sitter.Node, src []byte, em *tsemitter.NodeEmitter) {
 	nameNode := node.ChildByFieldName("name")
 	if nameNode == nil {
 		return
@@ -31,9 +32,9 @@ func (h *PhpHandler) extractInterface(node *sitter.Node, src []byte, em *basetyp
 		return
 	}
 	meta := map[string]any{basetypes.MetaVisibility: basetypes.VisibilityPublic}
-	nodeAuto32 := em.Node(basetypes.NodeSpec{Kind: basetypes.KindInterface, Name: name, StartLine: int(node.StartPoint().Row) + 1, StartCol: int(node.StartPoint().Column), EndLine: int(node.EndPoint().Row) + 1, EndCol: int(node.EndPoint().Column), TypeName: "", Meta: meta, ArgCount: nil})
+	nodeAuto32 := em.Node(tsemitter.NodeSpec{Kind: basetypes.KindInterface, Name: name, StartLine: int(node.StartPoint().Row) + 1, StartCol: int(node.StartPoint().Column), EndLine: int(node.EndPoint().Row) + 1, EndCol: int(node.EndPoint().Column), TypeName: "", Meta: meta, ArgCount: nil})
 	em.Result.AddNode(nodeAuto32)
-	em.Result.AddEdge(em.Edge(basetypes.EdgeSpec{From: em.FileID, To: basetypes.ToNode{ID: nodeAuto32.ID, IsResolved: true}, Kind: basetypes.EdgeDefines, Line: int(node.StartPoint().Row) + 1}))
+	em.Result.AddEdge(em.Edge(tsemitter.EdgeSpec{From: em.FileID, To: basetypes.ToNode{ID: nodeAuto32.ID, IsResolved: true}, Kind: basetypes.EdgeDefines, Line: int(node.StartPoint().Row) + 1}))
 	id := nodeAuto32.ID
 	attrs := collectPHPAttributes(node, src)
 	h.emitPHPAttributeEdges(attrs, id, em.FilePath, em.Result)
@@ -41,7 +42,7 @@ func (h *PhpHandler) extractInterface(node *sitter.Node, src []byte, em *basetyp
 }
 
 // extractTrait extracts a trait.
-func (h *PhpHandler) extractTrait(node *sitter.Node, src []byte, em *basetypes.NodeEmitter) {
+func (h *PhpHandler) extractTrait(node *sitter.Node, src []byte, em *tsemitter.NodeEmitter) {
 	nameNode := node.ChildByFieldName("name")
 	if nameNode == nil {
 		return
@@ -51,13 +52,13 @@ func (h *PhpHandler) extractTrait(node *sitter.Node, src []byte, em *basetypes.N
 		return
 	}
 	meta := map[string]any{basetypes.MetaVisibility: basetypes.VisibilityPublic, basetypes.MetaKind: basetypes.SubKindTrait}
-	nodeAuto49 := em.Node(basetypes.NodeSpec{Kind: basetypes.KindType, Name: name, StartLine: int(node.StartPoint().Row) + 1, StartCol: int(node.StartPoint().Column), EndLine: int(node.EndPoint().Row) + 1, EndCol: int(node.EndPoint().Column), TypeName: "", Meta: meta, ArgCount: nil})
+	nodeAuto49 := em.Node(tsemitter.NodeSpec{Kind: basetypes.KindType, Name: name, StartLine: int(node.StartPoint().Row) + 1, StartCol: int(node.StartPoint().Column), EndLine: int(node.EndPoint().Row) + 1, EndCol: int(node.EndPoint().Column), TypeName: "", Meta: meta, ArgCount: nil})
 	em.Result.AddNode(nodeAuto49)
-	em.Result.AddEdge(em.Edge(basetypes.EdgeSpec{From: em.FileID, To: basetypes.ToNode{ID: nodeAuto49.ID, IsResolved: true}, Kind: basetypes.EdgeDefines, Line: int(node.StartPoint().Row) + 1}))
+	em.Result.AddEdge(em.Edge(tsemitter.EdgeSpec{From: em.FileID, To: basetypes.ToNode{ID: nodeAuto49.ID, IsResolved: true}, Kind: basetypes.EdgeDefines, Line: int(node.StartPoint().Row) + 1}))
 }
 
 // extractEnum extracts an enum.
-func (h *PhpHandler) extractEnum(node *sitter.Node, src []byte, em *basetypes.NodeEmitter) {
+func (h *PhpHandler) extractEnum(node *sitter.Node, src []byte, em *tsemitter.NodeEmitter) {
 	nameNode := node.ChildByFieldName("name")
 	if nameNode == nil {
 		return
@@ -67,7 +68,7 @@ func (h *PhpHandler) extractEnum(node *sitter.Node, src []byte, em *basetypes.No
 		return
 	}
 	meta := map[string]any{basetypes.MetaVisibility: basetypes.VisibilityPublic, basetypes.MetaKind: basetypes.SubKindEnum}
-	nodeAuto63 := em.Node(basetypes.NodeSpec{Kind: basetypes.KindType, Name: name, StartLine: int(node.StartPoint().Row) + 1, StartCol: int(node.StartPoint().Column), EndLine: int(node.EndPoint().Row) + 1, EndCol: int(node.EndPoint().Column), TypeName: "", Meta: meta, ArgCount: nil})
+	nodeAuto63 := em.Node(tsemitter.NodeSpec{Kind: basetypes.KindType, Name: name, StartLine: int(node.StartPoint().Row) + 1, StartCol: int(node.StartPoint().Column), EndLine: int(node.EndPoint().Row) + 1, EndCol: int(node.EndPoint().Column), TypeName: "", Meta: meta, ArgCount: nil})
 	em.Result.AddNode(nodeAuto63)
-	em.Result.AddEdge(em.Edge(basetypes.EdgeSpec{From: em.FileID, To: basetypes.ToNode{ID: nodeAuto63.ID, IsResolved: true}, Kind: basetypes.EdgeDefines, Line: int(node.StartPoint().Row) + 1}))
+	em.Result.AddEdge(em.Edge(tsemitter.EdgeSpec{From: em.FileID, To: basetypes.ToNode{ID: nodeAuto63.ID, IsResolved: true}, Kind: basetypes.EdgeDefines, Line: int(node.StartPoint().Row) + 1}))
 }

@@ -6,11 +6,12 @@ import (
 
 	"github.com/winezer0/parser/basetypes"
 	"github.com/winezer0/parser/languages/langutils"
+	"github.com/winezer0/parser/tsemitter"
 )
 
 var csEnvRe = regexp.MustCompile(`Environment\.GetEnvironmentVariable\s*\(\s*"([^"]+)"`)
 
-func (h *CSharpHandler) ProcessConfigKeys(src []byte, em *basetypes.NodeEmitter, ctx *basetypes.HandlerCtx) {
+func (h *CSharpHandler) ProcessConfigKeys(src []byte, em *tsemitter.NodeEmitter, ctx *basetypes.HandlerCtx) {
 	funcRanges := buildFuncRanges(em.Result)
 	text := string(src)
 	seen := make(map[string]struct{})

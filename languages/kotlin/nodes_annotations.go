@@ -5,10 +5,11 @@ import (
 
 	"github.com/winezer0/parser/basetypes"
 	"github.com/winezer0/parser/languages/langutils"
+	"github.com/winezer0/parser/tsemitter"
 	sitter "github.com/winezer0/parser/tsitter"
 )
 
-func (h *KtHandler) emitKotlinAnnotationEdges(node *sitter.Node, fromID string, src []byte, em *basetypes.NodeEmitter, annotationSeen map[string]bool) {
+func (h *KtHandler) emitKotlinAnnotationEdges(node *sitter.Node, fromID string, src []byte, em *tsemitter.NodeEmitter, annotationSeen map[string]bool) {
 	for _, ann := range kotlinCollectAnnotations(node, src) {
 		langutils.EmitAnnotationEdge(fromID, basetypes.LanguageKotlin, ann.name, ann.args, ann.line, em, annotationSeen)
 	}

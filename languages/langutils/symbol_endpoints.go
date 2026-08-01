@@ -1,6 +1,9 @@
 package langutils
 
-import "github.com/winezer0/parser/basetypes"
+import (
+	"github.com/winezer0/parser/basetypes"
+	"github.com/winezer0/parser/tsemitter"
+)
 
 type symbolEndpointKey struct {
 	kind     basetypes.NodeKind
@@ -24,7 +27,7 @@ type symbolEndpointIndex struct {
 
 // ResolveFileSymbolEndpoints ??????????????????????? ID?
 // ?? em ??????????????????????????
-func ResolveFileSymbolEndpoints(em *basetypes.NodeEmitter) {
+func ResolveFileSymbolEndpoints(em *tsemitter.NodeEmitter) {
 	if em == nil || em.Result == nil {
 		return
 	}
@@ -60,7 +63,7 @@ func MarkResolverOwnedUnresolvedEdges(result *basetypes.ExtractionResult) {
 	}
 }
 
-func buildSymbolEndpointIndex(em *basetypes.NodeEmitter) *symbolEndpointIndex {
+func buildSymbolEndpointIndex(em *tsemitter.NodeEmitter) *symbolEndpointIndex {
 	index := &symbolEndpointIndex{
 		ids:            map[symbolEndpointKey]string{},
 		ambiguous:      map[symbolEndpointKey]bool{},

@@ -5,9 +5,10 @@ import (
 
 	"github.com/winezer0/parser/basetypes"
 	"github.com/winezer0/parser/prequery"
+	"github.com/winezer0/parser/tsemitter"
 )
 
-func (h *JavaHandler) emitAnonymousClass(m prequery.QueryResult, em *basetypes.NodeEmitter, src []byte) {
+func (h *JavaHandler) emitAnonymousClass(m prequery.QueryResult, em *tsemitter.NodeEmitter, src []byte) {
 	def := m.Captures["anon.def"]
 	if def == nil || def.Node == nil {
 		return
@@ -34,9 +35,9 @@ func (h *JavaHandler) emitAnonymousClass(m prequery.QueryResult, em *basetypes.N
 		return
 	}
 	em.Seen[id] = true
-	nodeAuto397 := em.Node(basetypes.NodeSpec{Kind: basetypes.KindType, Name: name, StartLine: line, StartCol: def.StartCol, EndLine: def.EndLine + 1, EndCol: def.EndCol, TypeName: "", Meta: map[string]any{basetypes.MetaAnonymous: true, basetypes.MetaScopeParent: baseType}, ArgCount: nil})
+	nodeAuto397 := em.Node(tsemitter.NodeSpec{Kind: basetypes.KindType, Name: name, StartLine: line, StartCol: def.StartCol, EndLine: def.EndLine + 1, EndCol: def.EndCol, TypeName: "", Meta: map[string]any{basetypes.MetaAnonymous: true, basetypes.MetaScopeParent: baseType}, ArgCount: nil})
 	em.Result.AddNode(nodeAuto397)
-	em.Result.AddEdge(em.Edge(basetypes.EdgeSpec{From: em.FileID, To: basetypes.ToNode{ID: nodeAuto397.ID, IsResolved: true}, Kind: basetypes.EdgeDefines, Line: line}))
+	em.Result.AddEdge(em.Edge(tsemitter.EdgeSpec{From: em.FileID, To: basetypes.ToNode{ID: nodeAuto397.ID, IsResolved: true}, Kind: basetypes.EdgeDefines, Line: line}))
 	id = nodeAuto397.ID
-	em.Result.AddEdge(em.Edge(basetypes.EdgeSpec{From: id, To: basetypes.ToNode{NodeKind: basetypes.KindFunction, Name: baseType, IsResolved: false}, Kind: basetypes.EdgeExtends, Line: line}))
+	em.Result.AddEdge(em.Edge(tsemitter.EdgeSpec{From: id, To: basetypes.ToNode{NodeKind: basetypes.KindFunction, Name: baseType, IsResolved: false}, Kind: basetypes.EdgeExtends, Line: line}))
 }
