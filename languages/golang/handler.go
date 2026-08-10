@@ -125,7 +125,13 @@ func (h *GoHandler) ProcessValueFlow(src []byte, em *tsemitter.NodeEmitter, ctx 
 
 	h.emitGoInstantiates(state.instantiates, funcRanges, em.FilePath, em)
 	h.emitGoTypeRefs(state.typeRefs, funcRanges, em.FilePath, em)
-	h.emitGoValueSels(state.valueSels, funcRanges, tenv, paramsByFunc, em.FilePath, em)
+	h.emitGoValueSels(state.valueSels, goValueSelContext{
+		funcRanges:   funcRanges,
+		tenv:         tenv,
+		paramsByFunc: paramsByFunc,
+		imports:      imports,
+		filePath:     em.FilePath,
+	}, em)
 	h.emitGoValueIdents(state.valueIdents, funcRanges, em.FilePath, em)
 	h.emitGoWrites(state.writes, funcRanges, tenv, paramsByFunc, em.FilePath, em)
 
@@ -160,19 +166,47 @@ func (h *GoHandler) emitGoTypeRefs(typeRefs []goDeferredTypeRef, funcRanges []la
 	}
 }
 
-// emitGoValueSels emit value selector reference edge
-func (h *GoHandler) emitGoValueSels(valueSels []goDeferredValueSel, funcRanges []langutils.FuncRange, tenv typeEnv, paramsByFunc map[string]typeEnv, filePath string, em *tsemitter.NodeEmitter) {
+type goValueSelContext struct {
+	funcRanges   []langutils.FuncRange
+	tenv         typeEnv
+	paramsByFunc map[string]typeEnv
+	imports      map[string]string
+	filePath     string
+}
+
+// emitGoValueSels emits value selector reference edges.
+func (h *GoHandler) emitGoValueSels(valueSels []goDeferredValueSel, context goValueSelContext, em *tsemitter.NodeEmitter) {
 	for _, v := range valueSels {
-		callerID := langutils.FindEnclosingFunc(funcRanges, v.line)
+		callerID := langutils.FindEnclosingFunc(context.funcRanges, v.line)
 		if callerID == "" {
 			callerID = em.FileID
 		}
+		if importPath, ok := context.imports[v.receiver]; ok {
+			h.emitGoImportedValueSel(callerID, v, importPath, em)
+			continue
+		}
 		meta := map[string]any{}
-		if recvType := resolveReceiverTypeWithParams(v.receiver, tenv, paramsByFunc, callerID); recvType != "" {
+		if recvType := resolveReceiverTypeWithParams(v.receiver, context.tenv, context.paramsByFunc, callerID); recvType != "" {
 			meta[basetypes.MetaReceiverType] = recvType
 		}
-		h.emitValueRefEdge(callerID, v.field, filePath, v.line, v.kind, meta, tenv, em)
+		h.emitValueRefEdge(callerID, v.field, context.filePath, v.line, v.kind, meta, context.tenv, em)
 	}
+}
+
+// emitGoImportedValueSel emits a qualified reference for an imported package selector.
+func (h *GoHandler) emitGoImportedValueSel(callerID string, value goDeferredValueSel, importPath string, em *tsemitter.NodeEmitter) {
+	toNode := basetypes.ToNode{
+		NodeKind:   basetypes.KindFunction,
+		Name:       value.field,
+		QualName:   value.receiver + "." + value.field,
+		PkgName:    value.receiver,
+		Language:   basetypes.LanguageGo,
+		IsResolved: false,
+	}
+	edge := basetypes.MakeEdge(callerID, toNode, value.kind, em.FilePath, value.line)
+	edge.Source = goImportSource(importPath)
+	edge.Origin = basetypes.OriginASTInferred
+	em.Result.AddEdge(em.PrepareEdge(edge))
 }
 
 // emitGoValueIdents emit value identifier read edge

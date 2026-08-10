@@ -47,6 +47,56 @@ func SetupRouter(gin *gin.Engine) {
 	}
 }
 
+// TestGoGin_ImportedHandlerPreservesQualifier verifies that route handlers retain their import alias.
+func TestGoGin_ImportedHandlerPreservesQualifier(t *testing.T) {
+	src := []byte(`package pkg
+
+import (
+	"github.com/gin-gonic/gin"
+	unsafe "example.com/project/pkg/handler/unsafe"
+)
+
+func SetupRouter(e *gin.Engine) {
+	e.GET("/unsafe/dig", unsafe.DigHost)
+}
+`)
+	extractor := NewGoExtractor()
+	result, err := extractor.Extract("pkg/router.go", src, nil)
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	var found bool
+	for _, edge := range edgesOfKind(result.Edges, basetypes.EdgeReads) {
+		to := basetypes.ParseToNode(edge.To)
+		if to.Name != "DigHost" {
+			continue
+		}
+		found = true
+		if to.NodeKind != basetypes.KindFunction {
+			t.Fatalf("handler target kind = %q, want function", to.NodeKind)
+		}
+		if to.QualName != "unsafe.DigHost" || to.PkgName != "unsafe" {
+			t.Fatalf("handler target = %#v, want qualified unsafe.DigHost", to)
+		}
+	}
+	if !found {
+		t.Fatal("expected reads edge for unsafe.DigHost")
+	}
+
+	for _, node := range result.Nodes {
+		if node.Kind != basetypes.KindFunction || node.Name != "SetupRouter" {
+			continue
+		}
+		handlers, _ := node.Meta[basetypes.MetaGinHandlers].([]string)
+		if len(handlers) != 1 || handlers[0] != "unsafe.DigHost" {
+			t.Fatalf("gin handlers = %#v, want [unsafe.DigHost]", handlers)
+		}
+		return
+	}
+	t.Fatal("expected SetupRouter function node")
+}
+
 func TestGoGin_RouteCanonicalPaths(t *testing.T) {
 	src := []byte(`package foo
 

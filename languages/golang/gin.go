@@ -208,11 +208,8 @@ func ginHandlerIdents(args string) []string {
 		if i := strings.IndexByte(part, '('); i >= 0 {
 			part = part[:i]
 		}
-		if i := strings.LastIndexByte(part, '.'); i >= 0 {
-			part = part[i+1:]
-		}
 		part = strings.TrimSpace(part)
-		if part != "" && ginIsIdent(part) {
+		if part != "" && ginIsQualifiedIdent(part) {
 			out = append(out, part)
 		}
 	}
@@ -253,6 +250,20 @@ func ginIsIdent(s string) bool {
 		return false
 	}
 	return len(s) > 0
+}
+
+// ginIsQualifiedIdent determines whether a dotted Go selector contains valid identifiers.
+func ginIsQualifiedIdent(s string) bool {
+	parts := strings.Split(s, ".")
+	if len(parts) == 0 {
+		return false
+	}
+	for _, part := range parts {
+		if !ginIsIdent(part) {
+			return false
+		}
+	}
+	return true
 }
 
 // ginDedupAppend removes duplicates and appends string slices
