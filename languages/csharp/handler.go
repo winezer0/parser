@@ -158,11 +158,16 @@ func (h *CSharpHandler) ProcessValueFlow(src []byte, em *tsemitter.NodeEmitter, 
 	if !ok {
 		return
 	}
-	h.emitCSDataflow(em.FilePath, src, em)
+	h.emitCSDataflow(em.FilePath, src, em, false)
 	h.emitCSharpReads(em.FilePath, src, em.Result, hc.tenv, hc.aliases, em)
 	h.emitCSharpWrites(em.FilePath, src, em.Result, hc.tenv, hc.aliases, em)
 	h.emitCSharpEvents(em, hc.events)
 	h.emitCSharpIndexers(em, hc.indexers)
+}
+
+// ProcessReturnsTo emits call-result binding edges without full value propagation.
+func (h *CSharpHandler) ProcessReturnsTo(src []byte, em *tsemitter.NodeEmitter, ctx *basetypes.HandlerCtx) {
+	h.emitCSDataflow(em.FilePath, src, em, true)
 }
 
 // ProcessFramework emits C# framework semantic edges (AspNet/EFCore)

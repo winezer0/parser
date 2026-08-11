@@ -25,9 +25,10 @@ type rsFlowWalker struct {
 	em             *tsemitter.NodeEmitter
 	emittedLocals  map[string]struct{}
 	emittedParams  map[string]struct{}
+	returnsOnly    bool
 }
 
-func (h *RustHandler) emitRsDataflow(em *tsemitter.NodeEmitter, src []byte) {
+func (h *RustHandler) emitRsDataflow(em *tsemitter.NodeEmitter, src []byte, returnsOnly bool) {
 	filePath := em.FilePath
 	root := em.Root
 	if root == nil {
@@ -50,6 +51,7 @@ func (h *RustHandler) emitRsDataflow(em *tsemitter.NodeEmitter, src []byte) {
 			em:             em,
 			emittedLocals:  map[string]struct{}{},
 			emittedParams:  map[string]struct{}{},
+			returnsOnly:    returnsOnly,
 		}
 		walker.seedRsParams(fn)
 		walker.walk(body)

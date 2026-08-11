@@ -24,9 +24,10 @@ type pyFlowWalker struct {
 	scope          *pyFlowScope
 	em             *tsemitter.NodeEmitter
 	emittedLocals  map[string]struct{}
+	returnsOnly    bool
 }
 
-func (h *PyHandler) emitPyDataflow(em *tsemitter.NodeEmitter, src []byte) {
+func (h *PyHandler) emitPyDataflow(em *tsemitter.NodeEmitter, src []byte, returnsOnly bool) {
 	filePath := em.FilePath
 	result := em.Result
 	root := em.Root
@@ -49,6 +50,7 @@ func (h *PyHandler) emitPyDataflow(em *tsemitter.NodeEmitter, src []byte) {
 			scope:          newPyFlowScope(),
 			em:             em,
 			emittedLocals:  map[string]struct{}{},
+			returnsOnly:    returnsOnly,
 		}
 		walker.seedParams(fn)
 		walker.walk(body)

@@ -18,7 +18,13 @@ func (p *ExtractPipeline) optionalStages(src []byte, em *tsemitter.NodeEmitter, 
 		appendStage(StageAPIFlow, func() { processor.ProcessAPIFlow(src, em, ctx) })
 	}
 	if processor, ok := p.handler.(ValueFlowProcessor); ok {
-		appendStage(StageValueFlow, func() { processor.ProcessValueFlow(src, em, ctx) })
+		if p.options.StageEnabled(StageValueFlow) {
+			appendStage(StageValueFlow, func() { processor.ProcessValueFlow(src, em, ctx) })
+		} else if returnsProcessor, supportsReturns := p.handler.(ReturnsToProcessor); supportsReturns {
+			appendStage(StageReturnsTo, func() { returnsProcessor.ProcessReturnsTo(src, em, ctx) })
+		}
+	} else if returnsProcessor, supportsReturns := p.handler.(ReturnsToProcessor); supportsReturns {
+		appendStage(StageReturnsTo, func() { returnsProcessor.ProcessReturnsTo(src, em, ctx) })
 	}
 	p.appendStandardStages(appendStage, src, em, ctx)
 	return stages

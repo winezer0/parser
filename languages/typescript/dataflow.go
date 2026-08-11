@@ -37,9 +37,10 @@ type tsFlowWalker struct {
 	em             *tsemitter.NodeEmitter
 	fieldIndex     tsFieldInfoIndex
 	emittedLocals  map[string]struct{}
+	returnsOnly    bool
 }
 
-func (h *TSHandler) emitTSDataflow(em *tsemitter.NodeEmitter, src []byte) {
+func (h *TSHandler) emitTSDataflow(em *tsemitter.NodeEmitter, src []byte, returnsOnly bool) {
 	filePath := em.FilePath
 	root := em.Root
 	if root == nil {
@@ -62,6 +63,7 @@ func (h *TSHandler) emitTSDataflow(em *tsemitter.NodeEmitter, src []byte) {
 			em:             em,
 			fieldIndex:     fieldIndex,
 			emittedLocals:  map[string]struct{}{},
+			returnsOnly:    returnsOnly,
 		}
 		walker.seedParams(fn)
 		walker.walk(body)

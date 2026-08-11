@@ -35,9 +35,6 @@ func detectGoGinRoute(callExpr *sitter.Node, receiver, method string, src []byte
 	if callExpr == nil {
 		return "", false
 	}
-	if receiver != "" && !strings.Contains(receiver, "gin") && !strings.Contains(receiver, "router") {
-		return "", false
-	}
 	if !goGinRouteMethods[method] {
 		return "", false
 	}

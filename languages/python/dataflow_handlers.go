@@ -28,14 +28,19 @@ func (w *pyFlowWalker) handleAssignment(node *sitter.Node) {
 		} else {
 			localID = w.ensureLocalNode(name, line, int(left.StartPoint().Column))
 		}
-		for _, srcID := range w.exprSources(right) {
-			w.emitValueFlow(srcID, localID, line)
+		if !w.returnsOnly {
+			for _, srcID := range w.exprSources(right) {
+				w.emitValueFlow(srcID, localID, line)
+			}
 		}
 		w.handleReturnsToExpr(right, localID, line)
 		w.scope.bindings[name] = []string{localID}
 		return
 	}
 	if left.Type() == "attribute" {
+		if w.returnsOnly {
+			return
+		}
 		objNode := left.ChildByFieldName("object")
 		attrNode := left.ChildByFieldName("attribute")
 		if objNode != nil && attrNode != nil {
@@ -54,6 +59,9 @@ func (w *pyFlowWalker) handleAssignment(node *sitter.Node) {
 }
 
 func (w *pyFlowWalker) handleCall(node *sitter.Node) {
+	if w.returnsOnly {
+		return
+	}
 	if node.Type() != "call" {
 		return
 	}

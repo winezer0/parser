@@ -29,8 +29,10 @@ func (w *ktFlowWalker) handleKotlinPropertyDeclaration(node *sitter.Node) {
 	localID := w.ensureKotlinLocalNode(name, line, int(varDecl.StartPoint().Column))
 	// Find initialization expression: Find expression subnodes in property_declaration that are not variable_declaration
 	initExpr := w.findKotlinPropertyInitExpr(node)
-	for _, srcID := range w.exprSources(initExpr) {
-		w.emitKotlinValueFlow(srcID, localID, line)
+	if !w.returnsOnly {
+		for _, srcID := range w.exprSources(initExpr) {
+			w.emitKotlinValueFlow(srcID, localID, line)
+		}
 	}
 	w.emitKotlinReturnsToExpr(initExpr, localID, line)
 	w.scope.bindings[name] = []string{localID}
@@ -78,8 +80,10 @@ func (w *ktFlowWalker) handleKotlinAssignment(node *sitter.Node) {
 			return
 		}
 		localID := w.ensureKotlinLocalNode(name, line, int(left.StartPoint().Column))
-		for _, srcID := range w.exprSources(right) {
-			w.emitKotlinValueFlow(srcID, localID, line)
+		if !w.returnsOnly {
+			for _, srcID := range w.exprSources(right) {
+				w.emitKotlinValueFlow(srcID, localID, line)
+			}
 		}
 		w.emitKotlinReturnsToExpr(right, localID, line)
 		w.scope.bindings[name] = []string{localID}
@@ -90,6 +94,9 @@ func (w *ktFlowWalker) handleKotlinAssignment(node *sitter.Node) {
 	}
 	// Handle field assignments (e.g. p.x = value)
 	if fields := w.extractKotlinAssignFieldAccess(left); fields.receiver != nil && fields.fieldName != "" {
+		if w.returnsOnly {
+			return
+		}
 		w.emitKotlinMemberWrite(fields.receiver, fields.fieldName, line)
 	}
 }
@@ -191,6 +198,9 @@ func (w *ktFlowWalker) extractKotlinAssignFieldAccess(left *sitter.Node) ktAssig
 
 // handleKotlinCall handles the call expression and emits parameter edges
 func (w *ktFlowWalker) handleKotlinCall(node *sitter.Node) {
+	if w.returnsOnly {
+		return
+	}
 	if node == nil {
 		return
 	}
@@ -261,6 +271,9 @@ func (w *ktFlowWalker) kotlinValueArgumentExpr(node *sitter.Node) *sitter.Node {
 
 // handleKotlinNavigationExpression handles field reading (skipping being the target of a method call)
 func (w *ktFlowWalker) handleKotlinNavigationExpression(node *sitter.Node) {
+	if w.returnsOnly {
+		return
+	}
 	if node == nil {
 		return
 	}

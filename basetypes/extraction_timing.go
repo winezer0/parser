@@ -11,6 +11,7 @@ const (
 	StageFinalize      StageID = "finalize"
 	StageAPIFlow       StageID = "api_flow"
 	StageValueFlow     StageID = "value_flow"
+	StageReturnsTo     StageID = "returns_to"
 	StageClosures      StageID = "closures"
 	StageCalls         StageID = "calls"
 	StageSQL           StageID = "sql"

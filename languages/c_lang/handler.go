@@ -126,9 +126,14 @@ func (h *CHandler) ProcessValueFlow(src []byte, em *tsemitter.NodeEmitter, ctx *
 	if !ok {
 		return
 	}
-	h.emitCDataflow(em, src)
+	h.emitCDataflow(em, src, false)
 	h.cEmitFieldReads(em.FilePath, em.Result, hc.fieldExprs, hc.funcRanges, hc.tenv, em.Context)
 	h.cEmitFieldWrites(em.FilePath, em.Result, hc.fieldExprs, hc.funcRanges, hc.tenv, em.Context)
+}
+
+// ProcessReturnsTo emits call-result binding edges without full value propagation.
+func (h *CHandler) ProcessReturnsTo(src []byte, em *tsemitter.NodeEmitter, ctx *basetypes.HandlerCtx) {
+	h.emitCDataflow(em, src, true)
 }
 
 // emitFunction emit function node

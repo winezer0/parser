@@ -261,12 +261,17 @@ func (h *RustHandler) ProcessValueFlow(src []byte, em *tsemitter.NodeEmitter, ct
 	if !ok {
 		return
 	}
-	h.emitRsDataflow(em, src)
+	h.emitRsDataflow(em, src, false)
 	h.emitRustTracingEvents(em, hc.tracingMatches)
 	h.emitRustDeferredReads(em, hc.tenv, hc.reads)
 	h.emitRustDeferredWrites(em, hc.tenv, hc.writes)
 	h.emitRustDeferredIndexReads(em, hc.tenv, hc.indexReads)
 	h.emitRustDeferredIndexWrites(em, hc.tenv, hc.indexWrites)
+}
+
+// ProcessReturnsTo emits call-result binding edges without full value propagation.
+func (h *RustHandler) ProcessReturnsTo(src []byte, em *tsemitter.NodeEmitter, ctx *basetypes.HandlerCtx) {
+	h.emitRsDataflow(em, src, true)
 }
 
 // ProcessFramework Emits Rust framework semantic edges

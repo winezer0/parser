@@ -30,8 +30,10 @@ func (w *cFlowWalker) handleCDeclaration(node *sitter.Node) {
 		}
 		line := int(child.StartPoint().Row) + 1
 		localID := w.ensureCLocalNode(name, line, int(child.StartPoint().Column))
-		for _, srcID := range w.exprSources(valueNode) {
-			w.emitCValueFlow(srcID, localID, line)
+		if !w.returnsOnly {
+			for _, srcID := range w.exprSources(valueNode) {
+				w.emitCValueFlow(srcID, localID, line)
+			}
 		}
 		w.handleCReturnsToExpr(valueNode, localID, line)
 		w.scope.bindings[name] = []string{localID}
@@ -59,14 +61,19 @@ func (w *cFlowWalker) handleCAssignment(node *sitter.Node) {
 		} else {
 			localID = w.ensureCLocalNode(name, line, int(left.StartPoint().Column))
 		}
-		for _, srcID := range w.exprSources(right) {
-			w.emitCValueFlow(srcID, localID, line)
+		if !w.returnsOnly {
+			for _, srcID := range w.exprSources(right) {
+				w.emitCValueFlow(srcID, localID, line)
+			}
 		}
 		w.handleCReturnsToExpr(right, localID, line)
 		w.scope.bindings[name] = []string{localID}
 		return
 	}
 	if left.Type() == "field_expression" {
+		if w.returnsOnly {
+			return
+		}
 		line := int(left.StartPoint().Row) + 1
 		receiverNode := left.ChildByFieldName("argument")
 		fieldNode := left.ChildByFieldName("field")
@@ -87,6 +94,9 @@ func (w *cFlowWalker) handleCAssignment(node *sitter.Node) {
 }
 
 func (w *cFlowWalker) handleCCall(node *sitter.Node) {
+	if w.returnsOnly {
+		return
+	}
 	if node.Type() != "call_expression" {
 		return
 	}

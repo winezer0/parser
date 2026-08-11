@@ -88,11 +88,16 @@ func (h *PhpHandler) ProcessValueFlow(src []byte, em *tsemitter.NodeEmitter, ctx
 	if !ok {
 		return
 	}
-	h.emitPhpDataflow(em.FilePath, src, em)
+	h.emitPhpDataflow(em.FilePath, src, em, false)
 
 	tenv := phpBuildTypeEnv(em.Root, src)
 	h.phpEmitFieldReads(em.FilePath, em.Result, hc.propExprs, tenv, em.Context)
 	h.phpEmitFieldWrites(em.FilePath, em.Result, hc.propExprs, tenv, em.Context)
+}
+
+// ProcessReturnsTo emits call-result binding edges without full value propagation.
+func (h *PhpHandler) ProcessReturnsTo(src []byte, em *tsemitter.NodeEmitter, ctx *basetypes.HandlerCtx) {
+	h.emitPhpDataflow(em.FilePath, src, em, true)
 }
 
 // ProcessFramework handles Symfony Doctrine entity framework semantics.

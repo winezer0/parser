@@ -41,10 +41,11 @@ type ktFlowWalker struct {
 	em             *tsemitter.NodeEmitter
 	fieldIndex     ktFieldIndex
 	emittedLocals  map[string]struct{}
+	returnsOnly    bool
 }
 
 // emitKotlinDataflow generates dataflow edges for all function bodies in Kotlin source code
-func (h *KtHandler) emitKotlinDataflow(em *tsemitter.NodeEmitter, src []byte) {
+func (h *KtHandler) emitKotlinDataflow(em *tsemitter.NodeEmitter, src []byte, returnsOnly bool) {
 	filePath := em.FilePath
 	root := em.Root
 	if root == nil {
@@ -68,6 +69,7 @@ func (h *KtHandler) emitKotlinDataflow(em *tsemitter.NodeEmitter, src []byte) {
 			em:             em,
 			fieldIndex:     fieldIndex,
 			emittedLocals:  map[string]struct{}{},
+			returnsOnly:    returnsOnly,
 		}
 		walker.seedKotlinParams(fn)
 		walker.walkKotlinBody(body)

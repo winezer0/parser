@@ -332,10 +332,15 @@ func (h *JavaHandler) ProcessValueFlow(src []byte, em *tsemitter.NodeEmitter, ct
 	if !ok {
 		return
 	}
-	h.emitJavaDataflow(em.FilePath, src, em)
+	h.emitJavaDataflow(em.FilePath, src, em, false)
 	h.emitJavaFieldEdges(hc.fieldAccesses, hc.funcRanges, em.Result, hc.tenv, em.FilePath)
 	h.emitJavaReads(em.Root, src, em.FilePath, em.Result, hc.tenv)
 	h.emitJavaWrites(em.Root, src, em.FilePath, em.Result, hc.tenv)
+}
+
+// ProcessReturnsTo emits call-result binding edges without full value propagation.
+func (h *JavaHandler) ProcessReturnsTo(src []byte, em *tsemitter.NodeEmitter, ctx *basetypes.HandlerCtx) {
+	h.emitJavaDataflow(em.FilePath, src, em, true)
 }
 
 // ProcessFramework emits Spring configuration read detection edges

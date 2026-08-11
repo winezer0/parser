@@ -45,9 +45,10 @@ type csFlowWalker struct {
 	em             *tsemitter.NodeEmitter
 	fieldIndex     csharpFieldInfoIndex
 	emittedLocals  map[string]struct{}
+	returnsOnly    bool
 }
 
-func (h *CSharpHandler) emitCSDataflow(filePath string, src []byte, em *tsemitter.NodeEmitter) {
+func (h *CSharpHandler) emitCSDataflow(filePath string, src []byte, em *tsemitter.NodeEmitter, returnsOnly bool) {
 	root := em.Root
 	if root == nil {
 		return
@@ -70,6 +71,7 @@ func (h *CSharpHandler) emitCSDataflow(filePath string, src []byte, em *tsemitte
 			em:             em,
 			fieldIndex:     fieldIndex,
 			emittedLocals:  map[string]struct{}{},
+			returnsOnly:    returnsOnly,
 		}
 		walker.seedParams(fn)
 		// Use precompiled queries instead of manual AST traversal

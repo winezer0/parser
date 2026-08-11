@@ -158,12 +158,17 @@ func (h *PyHandler) ProcessValueFlow(src []byte, em *tsemitter.NodeEmitter, ctx 
 	if !ok {
 		return
 	}
-	h.emitPyDataflow(em, src)
+	h.emitPyDataflow(em, src, false)
 	h.emitPythonReads(em, src, hc.tenv)
 	h.emitPythonWrites(em, src, hc.tenv)
 	langutils.CaptureFnValueCandidates(em.Result, em.Root, em.FilePath, src, em.Context)
 	langutils.CaptureValueRefCandidates(em.Result, em.Root, em.FilePath, src, em.Context)
 	langutils.MaybeEnrichDatabricks(src, em)
+}
+
+// ProcessReturnsTo emits call-result binding edges without full value propagation.
+func (h *PyHandler) ProcessReturnsTo(src []byte, em *tsemitter.NodeEmitter, ctx *basetypes.HandlerCtx) {
+	h.emitPyDataflow(em, src, true)
 }
 
 // ProcessClosures walks function and method bodies and emits closure capture nodes and edges.

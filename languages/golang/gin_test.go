@@ -83,6 +83,13 @@ func SetupRouter(e *gin.Engine) {
 	if !found {
 		t.Fatal("expected reads edge for unsafe.DigHost")
 	}
+	events := nodesOfKind(result.Nodes, basetypes.KindEvent)
+	if len(events) != 1 {
+		t.Fatalf("route events = %d, want 1", len(events))
+	}
+	if contractID, _ := events[0].Meta[basetypes.MetaContractID].(string); contractID != "http::GET::/unsafe/dig" {
+		t.Fatalf("route contract = %q, want http::GET::/unsafe/dig", contractID)
+	}
 
 	for _, node := range result.Nodes {
 		if node.Kind != basetypes.KindFunction || node.Name != "SetupRouter" {

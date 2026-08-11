@@ -25,8 +25,10 @@ func (w *cppFlowWalker) handleDeclaration(node *sitter.Node) {
 		}
 		line := int(declarator.StartPoint().Row) + 1
 		localID := w.ensureLocalNode(name, line, int(declarator.StartPoint().Column))
-		for _, srcID := range w.exprSources(valueNode) {
-			w.emitValueFlow(srcID, localID, line)
+		if !w.returnsOnly {
+			for _, srcID := range w.exprSources(valueNode) {
+				w.emitValueFlow(srcID, localID, line)
+			}
 		}
 		w.emitReturnsToExpr(valueNode, localID, line)
 		w.scope.bindings[name] = []string{localID}
@@ -51,8 +53,10 @@ func (w *cppFlowWalker) handleAssignment(node *sitter.Node) {
 			return
 		}
 		localID := w.ensureLocalNode(name, line, int(left.StartPoint().Column))
-		for _, srcID := range w.exprSources(right) {
-			w.emitValueFlow(srcID, localID, line)
+		if !w.returnsOnly {
+			for _, srcID := range w.exprSources(right) {
+				w.emitValueFlow(srcID, localID, line)
+			}
 		}
 		w.emitReturnsToExpr(right, localID, line)
 		w.scope.bindings[name] = []string{localID}
@@ -67,6 +71,9 @@ func (w *cppFlowWalker) handleAssignment(node *sitter.Node) {
 }
 
 func (w *cppFlowWalker) handleCall(node *sitter.Node) {
+	if w.returnsOnly {
+		return
+	}
 	functionNode := node.ChildByFieldName("function")
 	if functionNode == nil {
 		return
@@ -94,6 +101,9 @@ func (w *cppFlowWalker) handleCall(node *sitter.Node) {
 }
 
 func (w *cppFlowWalker) handleMemberRead(node *sitter.Node) {
+	if w.returnsOnly {
+		return
+	}
 	if !cppIsReadableMemberAccess(node) {
 		return
 	}
@@ -131,6 +141,9 @@ func (w *cppFlowWalker) handleReturnStatement(node *sitter.Node) {
 }
 
 func (w *cppFlowWalker) handleUpdateExpression(node *sitter.Node) {
+	if w.returnsOnly {
+		return
+	}
 	if node == nil || node.Type() != "update_expression" {
 		return
 	}

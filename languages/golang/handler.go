@@ -136,12 +136,19 @@ func (h *GoHandler) ProcessValueFlow(src []byte, em *tsemitter.NodeEmitter, ctx 
 	h.emitGoWrites(state.writes, funcRanges, tenv, paramsByFunc, em.FilePath, em)
 
 	// data flow analysis
-	h.emitGoFuncDataflows(em.Result, src, paramNamesByFunc, imports, em)
+	h.emitGoFuncDataflows(em.Result, src, paramNamesByFunc, imports, em, goFlowAll)
 
 	// Function value reference candidate scan
 	langutils.CaptureFnValueCandidates(em.Result, em.Root, em.FilePath, src, em.Context)
 	// value reference candidate scan
 	langutils.CaptureValueRefCandidates(em.Result, em.Root, em.FilePath, src, em.Context)
+}
+
+// ProcessReturnsTo emits call return binding edges without full value propagation.
+func (h *GoHandler) ProcessReturnsTo(src []byte, em *tsemitter.NodeEmitter, ctx *basetypes.HandlerCtx) {
+	paramNamesByFuncPtr, _ := basetypes.GetTyped[map[string]map[string]bool](ctx, goParamNamesKey)
+	importsPtr, _ := basetypes.GetTyped[map[string]string](ctx, goImportsKey)
+	h.emitGoFuncDataflows(em.Result, src, *paramNamesByFuncPtr, *importsPtr, em, goFlowReturnsTo)
 }
 
 // emitGoInstantiates emit type instantiated edge
@@ -250,8 +257,8 @@ func (h *GoHandler) emitGoWrites(writes []goDeferredValueSel, funcRanges []langu
 	}
 }
 
-// emitGoFuncDataflows traverses the function/method body to perform data flow analysis
-func (h *GoHandler) emitGoFuncDataflows(result *basetypes.ExtractionResult, src []byte, paramNamesByFunc map[string]map[string]bool, imports map[string]string, em *tsemitter.NodeEmitter) {
+// emitGoFuncDataflows traverses function and method bodies for the requested dataflow mode.
+func (h *GoHandler) emitGoFuncDataflows(result *basetypes.ExtractionResult, src []byte, paramNamesByFunc map[string]map[string]bool, imports map[string]string, em *tsemitter.NodeEmitter, mode goFlowMode) {
 	filePath := em.FilePath
 	root := em.Root
 	topLevelFuncs := make(map[string]struct{})
@@ -278,7 +285,7 @@ func (h *GoHandler) emitGoFuncDataflows(result *basetypes.ExtractionResult, src 
 				paramsByName[name] = paramIDsByFunc[n.ID][name]
 			}
 		}
-		h.emitGoDataflow(n.ID, n.StartLine, body, paramsByName, imports, topLevelFuncs, src, em)
+		h.emitGoDataflow(n.ID, n.StartLine, body, paramsByName, imports, topLevelFuncs, src, em, mode)
 	}
 }
 

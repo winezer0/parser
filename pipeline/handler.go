@@ -158,6 +158,9 @@ func (p *ExtractPipeline) SupportsStage(stage StageID) bool {
 	case StageValueFlow:
 		_, ok := p.handler.(ValueFlowProcessor)
 		return ok
+	case StageReturnsTo:
+		_, ok := p.handler.(ReturnsToProcessor)
+		return ok
 	case StageClosures:
 		_, ok := p.handler.(ClosureProcessor)
 		return ok

@@ -36,9 +36,10 @@ type javaFlowWalker struct {
 	fieldIndex     javaFieldInfoIndex
 	emittedLocals  map[string]struct{}
 	seenNodes      map[uintptr]struct{}
+	returnsOnly    bool
 }
 
-func (h *JavaHandler) emitJavaDataflow(filePath string, src []byte, em *tsemitter.NodeEmitter) {
+func (h *JavaHandler) emitJavaDataflow(filePath string, src []byte, em *tsemitter.NodeEmitter, returnsOnly bool) {
 	root := em.Root
 	if root == nil {
 		return
@@ -62,6 +63,7 @@ func (h *JavaHandler) emitJavaDataflow(filePath string, src []byte, em *tsemitte
 			fieldIndex:     fieldIndex,
 			emittedLocals:  map[string]struct{}{},
 			seenNodes:      map[uintptr]struct{}{},
+			returnsOnly:    returnsOnly,
 		}
 		walker.seedParams(fn)
 		walker.walk(body)

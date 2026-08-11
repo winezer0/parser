@@ -38,9 +38,10 @@ type jsFlowWalker struct {
 	fieldIndex     jsFieldInfoIndex
 	emittedLocals  map[string]struct{}
 	seenNodes      map[uintptr]struct{}
+	returnsOnly    bool
 }
 
-func (h *JSHandler) emitJSDataflow(em *tsemitter.NodeEmitter, src []byte) {
+func (h *JSHandler) emitJSDataflow(em *tsemitter.NodeEmitter, src []byte, returnsOnly bool) {
 	root := em.Root
 	if root == nil {
 		return
@@ -65,6 +66,7 @@ func (h *JSHandler) emitJSDataflow(em *tsemitter.NodeEmitter, src []byte) {
 			fieldIndex:     fieldIndex,
 			emittedLocals:  map[string]struct{}{},
 			seenNodes:      map[uintptr]struct{}{},
+			returnsOnly:    returnsOnly,
 		}
 		walker.seedParams(fn)
 		walker.walk(body)

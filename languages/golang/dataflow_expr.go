@@ -27,6 +27,10 @@ func (w *goFlowWalker) handleCall(n *sitter.Node, lhsLocals []string) {
 	}
 
 	if calleeText != "" {
+		if w.mode == goFlowReturnsTo {
+			w.emitReturnsTo(calleeText, lhsLocals, line, cs, queryKey)
+			return
+		}
 		for i, arg := range args {
 			if arg == nil {
 				continue
@@ -79,6 +83,30 @@ func (w *goFlowWalker) handleCall(n *sitter.Node, lhsLocals []string) {
 		for _, arg := range args {
 			w.walk(arg)
 		}
+	}
+}
+
+// emitReturnsTo records call results assigned to local targets.
+func (w *goFlowWalker) emitReturnsTo(calleeText string, lhsLocals []string, line int, cs callSemantics, queryKey string) {
+	for i, lhs := range lhsLocals {
+		if lhs == "" {
+			continue
+		}
+		toNode := basetypes.ToNode{ID: lhs, IsResolved: true}
+		edge := basetypes.MakeEdge(calleeText, toNode, basetypes.EdgeReturnsTo, w.filePath, line)
+		edge.Origin = basetypes.OriginASTInferred
+		edge.Meta = map[string]any{
+			basetypes.MetaReturnsToCall: true, basetypes.MetaCallLine: line,
+			basetypes.MetaReturnPosition: i, basetypes.MetaCalleeTarget: calleeText,
+		}
+		if cs.category != "" {
+			edge.Meta[basetypes.MetaSemanticCategory] = cs.category
+			edge.Meta[basetypes.MetaHelper] = cs.helper
+			if queryKey != "" {
+				edge.Meta[basetypes.MetaQueryKey] = queryKey
+			}
+		}
+		w.em.Result.AddEdge(w.em.PrepareEdge(edge))
 	}
 }
 

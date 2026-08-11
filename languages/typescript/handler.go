@@ -268,7 +268,12 @@ func (h *TSHandler) ProcessValueFlow(src []byte, em *tsemitter.NodeEmitter, ctx 
 		ctx.Imports[k] = v
 	}
 
-	h.emitTSDataflow(em, src)
+	h.emitTSDataflow(em, src, false)
+}
+
+// ProcessReturnsTo emits call-result binding edges without full value propagation.
+func (h *TSHandler) ProcessReturnsTo(src []byte, em *tsemitter.NodeEmitter, ctx *basetypes.HandlerCtx) {
+	h.emitTSDataflow(em, src, true)
 }
 
 // ProcessFramework 生成 TypeScript 框架模板及 Fabric 组件事实。

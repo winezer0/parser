@@ -46,9 +46,10 @@ type cppFlowWalker struct {
 	fieldIndex     map[string]cppFieldInfo
 	emittedLocals  map[string]struct{}
 	localTypeEnv   cppTypeEnv
+	returnsOnly    bool
 }
 
-func (h *CppHandler) emitCppDataflow(em *tsemitter.NodeEmitter, src []byte, nsMap cppNamespaceMap) {
+func (h *CppHandler) emitCppDataflow(em *tsemitter.NodeEmitter, src []byte, nsMap cppNamespaceMap, returnsOnly bool) {
 	filePath := em.FilePath
 	root := em.Root
 	if root == nil {
@@ -73,6 +74,7 @@ func (h *CppHandler) emitCppDataflow(em *tsemitter.NodeEmitter, src []byte, nsMa
 			fieldIndex:     fieldIndex,
 			emittedLocals:  map[string]struct{}{},
 			localTypeEnv:   localTypeEnvs[ownerID],
+			returnsOnly:    returnsOnly,
 		}
 		walker.seedParams(fn)
 		// Use precompiled query instead of manual AST traversal

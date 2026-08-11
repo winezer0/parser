@@ -1,4 +1,4 @@
-﻿package java
+package java
 
 import (
 	sitter "github.com/winezer0/parser/tsitter"
@@ -30,8 +30,10 @@ func (w *javaFlowWalker) handleLocalVarDecl(node *sitter.Node) {
 		}
 		val := d.ChildByFieldName("value")
 		if val != nil {
-			sources := w.javaExprSources(val)
-			w.emitJavaValueFlow(sources, localID, line)
+			if !w.returnsOnly {
+				sources := w.javaExprSources(val)
+				w.emitJavaValueFlow(sources, localID, line)
+			}
 		}
 	}
 }
@@ -43,6 +45,9 @@ func (w *javaFlowWalker) handleAssignment(node *sitter.Node) {
 		return
 	}
 	line := int(node.StartPoint().Row) + 1
+	if w.returnsOnly {
+		return
+	}
 	sources := w.javaExprSources(right)
 	if left.Type() == "identifier" {
 		name := left.Content(w.src)
@@ -64,6 +69,9 @@ func (w *javaFlowWalker) handleAssignment(node *sitter.Node) {
 }
 
 func (w *javaFlowWalker) handleCall(node *sitter.Node) {
+	if w.returnsOnly {
+		return
+	}
 	args := node.ChildByFieldName("arguments")
 	if args == nil {
 		return

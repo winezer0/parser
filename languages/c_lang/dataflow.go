@@ -41,9 +41,10 @@ type cFlowWalker struct {
 	em             *tsemitter.NodeEmitter
 	emittedLocals  map[string]struct{}
 	emittedParams  map[string]struct{}
+	returnsOnly    bool
 }
 
-func (h *CHandler) emitCDataflow(em *tsemitter.NodeEmitter, src []byte) {
+func (h *CHandler) emitCDataflow(em *tsemitter.NodeEmitter, src []byte, returnsOnly bool) {
 	filePath := em.FilePath
 	root := em.Root
 	if root == nil {
@@ -65,6 +66,7 @@ func (h *CHandler) emitCDataflow(em *tsemitter.NodeEmitter, src []byte) {
 			em:             em,
 			emittedLocals:  map[string]struct{}{},
 			emittedParams:  map[string]struct{}{},
+			returnsOnly:    returnsOnly,
 		}
 		walker.seedCParams(fn)
 		// Use precompiled queries instead of manual AST traversal

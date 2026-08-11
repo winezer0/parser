@@ -11,6 +11,7 @@ type StageID = basetypes.StageID
 const (
 	StageAPIFlow       = basetypes.StageAPIFlow
 	StageValueFlow     = basetypes.StageValueFlow
+	StageReturnsTo     = basetypes.StageReturnsTo
 	StageClosures      = basetypes.StageClosures
 	StageCalls         = basetypes.StageCalls
 	StageSQL           = basetypes.StageSQL
@@ -31,6 +32,11 @@ type APIFlowProcessor interface {
 // ValueFlowProcessor 发射参数、返回值和局部变量传播边。
 type ValueFlowProcessor interface {
 	ProcessValueFlow(src []byte, em *tsemitter.NodeEmitter, ctx *basetypes.HandlerCtx)
+}
+
+// ReturnsToProcessor emits call return binding edges without full value propagation.
+type ReturnsToProcessor interface {
+	ProcessReturnsTo(src []byte, em *tsemitter.NodeEmitter, ctx *basetypes.HandlerCtx)
 }
 
 type pipelineStage struct {

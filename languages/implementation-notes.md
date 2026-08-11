@@ -194,3 +194,19 @@ All modified packages build and test clean:
 - Scope: `parser/languages/langutils/*.go`
 - Decision: translate only Chinese text that appears in Go comments (`//` comments), leaving code, identifiers, string literals, and struct field string values unchanged.
 - Verification rule: after patching, rerun `rg -n "[\x{4e00}-\x{9fff}]" -g "*.go" parser/languages/langutils/` and treat any remaining matches as non-comment content unless proven otherwise.
+
+## Date: 2026-08-10
+
+## Standalone returns_to extraction
+
+- Scope: `basetypes`, `pipeline`, and `languages/golang`.
+- Decision: keep the existing single-pass `StageValueFlow` output unchanged by default. When `StageValueFlow` is disabled, schedule `StageReturnsTo` to emit call-result bindings without value-flow, argument-flow, reference, or write extraction.
+- Trade-off: `returns_to` still walks function bodies, but skips expression-source propagation; this preserves the resolver input needed for return-type inference without duplicating the normal value-flow traversal.
+- Verification: stage-option tests cover default, value-flow-disabled, and both-stages-disabled modes.
+
+## Cross-language ReturnsToProcessor consistency
+
+- Scope: C/C++, C#, Go, Java, JavaScript, Kotlin, PHP, Python, Rust, and TypeScript handlers.
+- Decision: expose the same `ProcessReturnsTo` contract for every language that implements `ProcessValueFlow`. Each handler reuses its existing AST/dataflow walker with a returns-only flag, preserving its existing return-edge direction and metadata.
+- Standalone mode skips value-flow, argument-flow, field reads/writes, and type-enrichment side effects while retaining local/parameter bindings needed by return edges.
+- Verification: the root cross-language regression test disables `StageValueFlow` and asserts `StageReturnsTo` remains available with no `EdgeValueFlow` for all supported languages.

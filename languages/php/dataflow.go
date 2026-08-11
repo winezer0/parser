@@ -27,9 +27,10 @@ type phpFlowWalker struct {
 	em             *tsemitter.NodeEmitter
 	emittedLocals  map[string]struct{}
 	emittedParams  map[string]struct{}
+	returnsOnly    bool
 }
 
-func (h *PhpHandler) emitPhpDataflow(filePath string, src []byte, em *tsemitter.NodeEmitter) {
+func (h *PhpHandler) emitPhpDataflow(filePath string, src []byte, em *tsemitter.NodeEmitter, returnsOnly bool) {
 	root := em.Root
 	if root == nil {
 		return
@@ -51,6 +52,7 @@ func (h *PhpHandler) emitPhpDataflow(filePath string, src []byte, em *tsemitter.
 			em:             em,
 			emittedLocals:  map[string]struct{}{},
 			emittedParams:  map[string]struct{}{},
+			returnsOnly:    returnsOnly,
 		}
 		walker.seedPhpParams(fn)
 		walker.walk(body)

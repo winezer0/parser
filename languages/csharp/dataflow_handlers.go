@@ -51,8 +51,10 @@ func (w *csFlowWalker) handleLocalDecl(node *sitter.Node) {
 		}
 		line := int(nameNode.StartPoint().Row) + 1
 		localID := w.ensureLocalNode(name, line, int(nameNode.StartPoint().Column))
-		for _, srcID := range w.exprSources(valueNode) {
-			w.emitValueFlow(srcID, localID, line)
+		if !w.returnsOnly {
+			for _, srcID := range w.exprSources(valueNode) {
+				w.emitValueFlow(srcID, localID, line)
+			}
 		}
 		w.handleReturnsToExpr(valueNode, localID, line)
 		w.scope.bindings[name] = []string{localID}
@@ -82,8 +84,10 @@ func (w *csFlowWalker) handleAssignment(node *sitter.Node) {
 		} else {
 			localID = w.ensureLocalNode(name, line, int(left.StartPoint().Column))
 		}
-		for _, srcID := range w.exprSources(right) {
-			w.emitValueFlow(srcID, localID, line)
+		if !w.returnsOnly {
+			for _, srcID := range w.exprSources(right) {
+				w.emitValueFlow(srcID, localID, line)
+			}
 		}
 		w.handleReturnsToExpr(right, localID, line)
 		w.scope.bindings[name] = []string{localID}
@@ -93,6 +97,9 @@ func (w *csFlowWalker) handleAssignment(node *sitter.Node) {
 		return
 	}
 	if left.Type() == "member_access_expression" {
+		if w.returnsOnly {
+			return
+		}
 		fieldID, _ := w.resolveFieldAccess(left)
 		if fieldID != "" {
 			line := int(left.StartPoint().Row) + 1
@@ -104,6 +111,9 @@ func (w *csFlowWalker) handleAssignment(node *sitter.Node) {
 }
 
 func (w *csFlowWalker) handleCall(node *sitter.Node) {
+	if w.returnsOnly {
+		return
+	}
 	functionNode := node.ChildByFieldName("function")
 	if functionNode == nil {
 		return
@@ -169,6 +179,9 @@ func (w *csFlowWalker) handleReturn(node *sitter.Node) {
 }
 
 func (w *csFlowWalker) handleMemberRead(node *sitter.Node) {
+	if w.returnsOnly {
+		return
+	}
 	if !csIsReadableContext(node, w.src) {
 		return
 	}

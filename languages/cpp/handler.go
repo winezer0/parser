@@ -126,7 +126,16 @@ func (h *CppHandler) ProcessValueFlow(src []byte, em *tsemitter.NodeEmitter, ctx
 	}
 	h.emitCppReads(em, src, hc.nsMap)
 	h.emitCppWrites(em, src, hc.nsMap)
-	h.emitCppDataflow(em, src, hc.nsMap)
+	h.emitCppDataflow(em, src, hc.nsMap, false)
+}
+
+// ProcessReturnsTo emits call-result binding edges without full value propagation.
+func (h *CppHandler) ProcessReturnsTo(src []byte, em *tsemitter.NodeEmitter, ctx *basetypes.HandlerCtx) {
+	hc, ok := basetypes.GetTyped[cppHandlerContext](ctx, cppCtxKey)
+	if !ok {
+		return
+	}
+	h.emitCppDataflow(em, src, hc.nsMap, true)
 }
 
 // ProcessFramework emits C++ framework semantic edges (Qt signals/slots, etc.)

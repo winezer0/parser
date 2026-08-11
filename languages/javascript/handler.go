@@ -230,7 +230,12 @@ func (h *JSHandler) ProcessValueFlow(src []byte, em *tsemitter.NodeEmitter, ctx 
 	h.jsEmitFieldReads(em.FilePath, em.Result, hc.propExprs, funcRanges, tenv, em.Context)
 	h.jsEmitFieldWrites(em.FilePath, em.Result, hc.propExprs, funcRanges, tenv, em.Context)
 
-	h.emitJSDataflow(em, src)
+	h.emitJSDataflow(em, src, false)
+}
+
+// ProcessReturnsTo emits call-result binding edges without full value propagation.
+func (h *JSHandler) ProcessReturnsTo(src []byte, em *tsemitter.NodeEmitter, ctx *basetypes.HandlerCtx) {
+	h.emitJSDataflow(em, src, true)
 }
 
 // ProcessFramework 生成 JavaScript 框架模板、JSX 渲染及 Fabric 组件事实。

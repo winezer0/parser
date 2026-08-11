@@ -15,15 +15,26 @@ func Source() string { return "value" }
 func Run(input string) { copy := input; value := Source(); Sink(copy + value); _ = fmt.Errorf("request.failed") }
 `)
 	tests := []struct {
-		name          string
-		options       pipeline.ExtractOptions
-		wantValueFlow bool
+		name            string
+		options         pipeline.ExtractOptions
+		wantValueFlow   bool
+		wantReturnsTo   bool
+		wantReturnsTime bool
 	}{
-		{name: "default enables value flow", wantValueFlow: true},
+		{name: "default enables value flow", wantValueFlow: true, wantReturnsTo: true},
 		{
-			name: "disabled value flow keeps calls",
+			name:          "disabled value flow keeps returns to",
+			wantReturnsTo: true, wantReturnsTime: true,
 			options: pipeline.ExtractOptions{DisabledStages: map[pipeline.StageID]bool{
 				pipeline.StageValueFlow: true,
+			}},
+			wantValueFlow: false,
+		},
+		{
+			name: "disabled value flow and returns to",
+			options: pipeline.ExtractOptions{DisabledStages: map[pipeline.StageID]bool{
+				pipeline.StageValueFlow: true,
+				pipeline.StageReturnsTo: true,
 			}},
 			wantValueFlow: false,
 		},
@@ -36,6 +47,9 @@ func Run(input string) { copy := input; value := Source(); Sink(copy + value); _
 			}
 			if got := len(edgesOfKind(result.Edges, basetypes.EdgeValueFlow)) > 0; got != tt.wantValueFlow {
 				t.Fatalf("value_flow present = %t, want %t", got, tt.wantValueFlow)
+			}
+			if got := len(edgesOfKind(result.Edges, basetypes.EdgeReturnsTo)) > 0; got != tt.wantReturnsTo {
+				t.Fatalf("returns_to present = %t, want %t", got, tt.wantReturnsTo)
 			}
 			if len(edgesOfKind(result.Edges, basetypes.EdgeCalls)) == 0 {
 				t.Fatal("calls should remain available")
@@ -53,6 +67,9 @@ func Run(input string) { copy := input; value := Source(); Sink(copy + value); _
 			}
 			if got := containsStage(result.Timing.Stages, basetypes.StageValueFlow); got != tt.wantValueFlow {
 				t.Fatalf("value flow timing present = %t, want %t", got, tt.wantValueFlow)
+			}
+			if got := containsStage(result.Timing.Stages, basetypes.StageReturnsTo); got != tt.wantReturnsTime {
+				t.Fatalf("returns_to timing present = %t, want %t", got, tt.wantReturnsTime)
 			}
 			if result.Timing.Total <= 0 {
 				t.Fatal("total extraction timing should be positive")

@@ -159,7 +159,12 @@ func (h *KtHandler) ProcessValueFlow(src []byte, em *tsemitter.NodeEmitter, ctx 
 
 	h.emitDeferredReads(em, hc.tenv, hc.aliases, hc.reads)
 	h.emitDeferredWrites(em, hc.tenv, hc.aliases, hc.writes)
-	h.emitKotlinDataflow(em, src)
+	h.emitKotlinDataflow(em, src, false)
+}
+
+// ProcessReturnsTo emits call-result binding edges without full value propagation.
+func (h *KtHandler) ProcessReturnsTo(src []byte, em *tsemitter.NodeEmitter, ctx *basetypes.HandlerCtx) {
+	h.emitKotlinDataflow(em, src, true)
 }
 
 // ProcessClosures emit Kotlin Lambda closure nodes and capture edges

@@ -1,4 +1,4 @@
-﻿package rust
+package rust
 
 import (
 	"strings"
@@ -26,8 +26,10 @@ func (w *rsFlowWalker) handleRsLetDecl(node *sitter.Node) {
 		return
 	}
 	localID := w.ensureRsLocalNode(name, line, int(pattern.StartPoint().Column))
-	for _, srcID := range w.exprSources(valueNode) {
-		w.emitRsValueFlow(srcID, localID, line)
+	if !w.returnsOnly {
+		for _, srcID := range w.exprSources(valueNode) {
+			w.emitRsValueFlow(srcID, localID, line)
+		}
 	}
 	w.handleRsReturnsToExpr(valueNode, localID, line)
 	w.scope.bindings[name] = []string{localID}
@@ -54,19 +56,27 @@ func (w *rsFlowWalker) handleRsAssignment(node *sitter.Node) {
 		} else {
 			localID = w.ensureRsLocalNode(name, line, int(left.StartPoint().Column))
 		}
-		for _, srcID := range w.exprSources(right) {
-			w.emitRsValueFlow(srcID, localID, line)
+		if !w.returnsOnly {
+			for _, srcID := range w.exprSources(right) {
+				w.emitRsValueFlow(srcID, localID, line)
+			}
 		}
 		w.handleRsReturnsToExpr(right, localID, line)
 		w.scope.bindings[name] = []string{localID}
 		return
 	}
 	if left.Type() == "field_expression" {
+		if w.returnsOnly {
+			return
+		}
 		w.handleRsFieldWrite(left)
 	}
 }
 
 func (w *rsFlowWalker) handleRsCall(node *sitter.Node) {
+	if w.returnsOnly {
+		return
+	}
 	if node.Type() != "call_expression" {
 		return
 	}
@@ -133,6 +143,9 @@ func (w *rsFlowWalker) handleRsReturn(node *sitter.Node) {
 }
 
 func (w *rsFlowWalker) handleRsFieldWrite(node *sitter.Node) {
+	if w.returnsOnly {
+		return
+	}
 	if node == nil || node.Type() != "field_expression" {
 		return
 	}

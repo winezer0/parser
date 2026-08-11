@@ -29,14 +29,19 @@ func (w *phpFlowWalker) handlePhpAssignment(node *sitter.Node) {
 		} else {
 			localID = w.ensurePhpLocalNode(name, line)
 		}
-		for _, srcID := range w.exprSources(right) {
-			w.emitPhpValueFlow(srcID, localID, line)
+		if !w.returnsOnly {
+			for _, srcID := range w.exprSources(right) {
+				w.emitPhpValueFlow(srcID, localID, line)
+			}
 		}
 		w.handlePhpReturnsToExpr(right, localID, line)
 		w.scope.bindings[name] = []string{localID}
 		return
 	}
 	if left.Type() == "member_access_expression" || left.Type() == "nullsafe_member_access_expression" {
+		if w.returnsOnly {
+			return
+		}
 		fieldPath := w.phpFieldPath(left)
 		if fieldPath != "" {
 			line := int(left.StartPoint().Row) + 1
@@ -51,6 +56,9 @@ func (w *phpFlowWalker) handlePhpAssignment(node *sitter.Node) {
 }
 
 func (w *phpFlowWalker) handlePhpCall(node *sitter.Node) {
+	if w.returnsOnly {
+		return
+	}
 	callee := w.phpCallTargetName(node)
 	if callee == "" {
 		return
