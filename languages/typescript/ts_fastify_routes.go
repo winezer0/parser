@@ -6,6 +6,7 @@ import (
 	"strings"
 
 	"github.com/winezer0/parser/basetypes"
+	"github.com/winezer0/parser/graphrelations"
 	"github.com/winezer0/parser/tsemitter"
 )
 
@@ -32,14 +33,14 @@ func (h *TSHandler) emitFastifyRoutes(src []byte, em *tsemitter.NodeEmitter) {
 			continue
 		}
 		path := urlM[1]
-		canonical, paramNames := basetypes.NormalizeRoutePath(path)
+		canonical, paramNames := graphrelations.NormalizeRoutePath(path)
 
 		for _, m := range fastifyMethodRe.FindAllStringSubmatch(trimmed, -1) {
 			method := strings.ToUpper(m[1])
 			if method == "ALL" {
 				method = "ANY"
 			}
-			contractID := basetypes.BuildContractID("http", method, canonical)
+			contractID := graphrelations.BuildContractID("http", method, canonical)
 			routeKey := contractID
 			if _, ok := seen[routeKey]; ok {
 				continue

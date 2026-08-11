@@ -1,24 +1,26 @@
-package basetypes
+package graphrelations
+
+import "github.com/winezer0/parser/basetypes"
 
 // groupEdgesByEdgeKey groups edges by EdgeKey
 // (From/To/Kind/FilePath/Line).
 // The result includes all groups, including groups with only one edge, and
 // preserves the stable order of the first occurrence of each key.
 // Nil edges in the input are ignored.
-func groupEdgesByEdgeKey(edges []*Edge) [][]*Edge {
-	groups := make([][]*Edge, 0)
-	indexByKey := make(map[EdgeKey]int, len(edges))
+func groupEdgesByEdgeKey(edges []*basetypes.Edge) [][]*basetypes.Edge {
+	groups := make([][]*basetypes.Edge, 0)
+	indexByKey := make(map[basetypes.EdgeKey]int, len(edges))
 	for _, e := range edges {
 		if e == nil {
 			continue
 		}
-		k := EdgeKeyOf(e)
+		k := basetypes.EdgeKeyOf(e)
 		if idx, ok := indexByKey[k]; ok {
 			groups[idx] = append(groups[idx], e)
 			continue
 		}
 		indexByKey[k] = len(groups)
-		groups = append(groups, []*Edge{e})
+		groups = append(groups, []*basetypes.Edge{e})
 	}
 	return groups
 }
@@ -28,9 +30,9 @@ func groupEdgesByEdgeKey(edges []*Edge) [][]*Edge {
 // The key definition matches EdgeKeyOf:
 // From/To/Kind/FilePath/Line must all match.
 // Nil edges in the input are ignored.
-func SimilarEdgeGroups(edges []*Edge) [][]*Edge {
+func SimilarEdgeGroups(edges []*basetypes.Edge) [][]*basetypes.Edge {
 	all := groupEdgesByEdgeKey(edges)
-	out := make([][]*Edge, 0)
+	out := make([][]*basetypes.Edge, 0)
 	for _, g := range all {
 		if len(g) > 1 {
 			out = append(out, g)
@@ -45,14 +47,14 @@ func SimilarEdgeGroups(edges []*Edge) [][]*Edge {
 // Confidence is kept; if Confidence is equal, the first edge is kept.
 // The output order preserves the first occurrence of each key.
 // Nil edges in the input are ignored.
-func DedupEdgesKeepHighestConfidence(edges []*Edge) []*Edge {
-	out := make([]*Edge, 0, len(edges))
-	indexByKey := make(map[EdgeKey]int, len(edges))
+func DedupEdgesKeepHighestConfidence(edges []*basetypes.Edge) []*basetypes.Edge {
+	out := make([]*basetypes.Edge, 0, len(edges))
+	indexByKey := make(map[basetypes.EdgeKey]int, len(edges))
 	for _, e := range edges {
 		if e == nil {
 			continue
 		}
-		k := EdgeKeyOf(e)
+		k := basetypes.EdgeKeyOf(e)
 		if idx, ok := indexByKey[k]; ok {
 			if out[idx] == nil || e.Confidence > out[idx].Confidence {
 				out[idx] = e

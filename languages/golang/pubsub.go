@@ -4,6 +4,7 @@ import (
 	"strings"
 
 	"github.com/winezer0/parser/basetypes"
+	"github.com/winezer0/parser/graphrelations"
 	"github.com/winezer0/parser/languages/langutils"
 	"github.com/winezer0/parser/tsemitter"
 	sitter "github.com/winezer0/parser/tsitter"
@@ -106,7 +107,7 @@ func (h *GoHandler) emitGoPubsubEvents(events []pubsubEvent, callerLookup func(l
 			basetypes.MetaMethod:    e.method,
 			basetypes.MetaTransport: detectPubSubTransport(e.method),
 		}
-		contractID := basetypes.BuildContractID("topic", e.method, e.topic)
+		contractID := graphrelations.BuildContractID("topic", e.method, e.topic)
 		meta[basetypes.MetaContractID] = contractID
 		node := &basetypes.Node{
 			Kind:     basetypes.KindEvent,

@@ -5,6 +5,7 @@ import (
 	"strings"
 
 	"github.com/winezer0/parser/basetypes"
+	"github.com/winezer0/parser/graphrelations"
 	"github.com/winezer0/parser/languages/langutils"
 	"github.com/winezer0/parser/tsemitter"
 )
@@ -46,7 +47,7 @@ func (h *RustHandler) ProcessPubSub(src []byte, em *tsemitter.NodeEmitter, ctx *
 			continue
 		}
 		seen[topicID] = struct{}{}
-		contractID := basetypes.BuildContractID("topic", "pub", e.topic)
+		contractID := graphrelations.BuildContractID("topic", "pub", e.topic)
 		transport := detectRustTransport(text)
 		node := &basetypes.Node{
 			ID: topicID, Kind: basetypes.KindEvent, Name: e.topic,

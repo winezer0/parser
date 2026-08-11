@@ -4,6 +4,7 @@ import (
 	"regexp"
 
 	"github.com/winezer0/parser/basetypes"
+	"github.com/winezer0/parser/graphrelations"
 	"github.com/winezer0/parser/tsemitter"
 )
 
@@ -114,7 +115,7 @@ func (h *JavaHandler) mineSpringConfigReads(src []byte, em *tsemitter.NodeEmitte
 
 func emitSpringConfigKey(typeID, key string, em *tsemitter.NodeEmitter) {
 	result := em.Result
-	contractID := basetypes.BuildContractID("env", "read", key)
+	contractID := graphrelations.BuildContractID("env", "read", key)
 	for _, n := range result.Nodes {
 		if n.ID == typeID {
 			node := &basetypes.Node{

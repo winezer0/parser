@@ -5,6 +5,7 @@ import (
 	"strings"
 
 	"github.com/winezer0/parser/basetypes"
+	"github.com/winezer0/parser/graphrelations"
 	"github.com/winezer0/parser/languages/langutils"
 	"github.com/winezer0/parser/tsemitter"
 )
@@ -61,7 +62,7 @@ func (h *PyHandler) ProcessPubSub(src []byte, em *tsemitter.NodeEmitter, ctx *ba
 			continue
 		}
 		transport := detectPyTransport(text, e.line)
-		contractID := basetypes.BuildContractID("topic", "pub", e.topic)
+		contractID := graphrelations.BuildContractID("topic", "pub", e.topic)
 		topicNode := &basetypes.Node{
 			Kind:     basetypes.KindEvent,
 			Name:     e.topic,

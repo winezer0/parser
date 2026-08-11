@@ -4,6 +4,7 @@ import (
 	"time"
 
 	"github.com/winezer0/parser/basetypes"
+	"github.com/winezer0/parser/graphrelations"
 	"github.com/winezer0/parser/languages/langutils"
 	"github.com/winezer0/parser/prequery"
 	"github.com/winezer0/parser/tsemitter"
@@ -262,6 +263,7 @@ func (p *ExtractPipeline) Run(filePath string, src []byte, pc *basetypes.ParserC
 	langutils.MaterializeParserOwnedEndpoints(&em)
 	langutils.FillPkgNames(&em)
 	langutils.MarkResolverOwnedUnresolvedEdges(result)
+	graphrelations.DeriveRouteDispatches(result)
 	result.DeduplicateEdges()
 	result.Timing.Record(basetypes.StageFinalize, time.Since(finalizeStarted))
 	result.Timing.Total = time.Since(started)

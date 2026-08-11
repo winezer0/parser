@@ -4,6 +4,7 @@ import (
 	"strings"
 
 	"github.com/winezer0/parser/basetypes"
+	"github.com/winezer0/parser/graphrelations"
 	"github.com/winezer0/parser/tsemitter"
 	sitter "github.com/winezer0/parser/tsitter"
 )
@@ -63,8 +64,8 @@ func (h *RustHandler) emitAxumRouteEdge(node *sitter.Node, src []byte, em *tsemi
 	if callerID == "" {
 		return
 	}
-	canonical, paramNames := basetypes.NormalizeRoutePath(path)
-	contractID := basetypes.BuildContractID("http", "ANY", canonical)
+	canonical, paramNames := graphrelations.NormalizeRoutePath(path)
+	contractID := graphrelations.BuildContractID("http", "ANY", canonical)
 	meta := map[string]any{
 		basetypes.MetaRoutePath:  canonical,
 		basetypes.MetaContractID: contractID,

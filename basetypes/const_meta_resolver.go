@@ -8,17 +8,17 @@ const (
 	MetaArgNames        = "arg_names"        // Argument name list.
 	MetaContractMeta    = "contract_meta"    // Supplemental contract metadata.
 
-	MetaCrossRepo      = "cross_repo"       // Cross-repository marker.
-	MetaCandidateCount = "candidate_count"  // Candidate count.
-	MetaCandidateIDs   = "candidate_ids"    // Candidate node ID list.
+	MetaCrossRepo       = "cross_repo"       // Cross-repository marker.
+	MetaCandidateCount  = "candidate_count"  // Candidate count.
+	MetaCandidateIDs    = "candidate_ids"    // Candidate node ID list.
 	MetaCandidateSource = "candidate_source" // Candidate source description.
-	MetaConsumerCount  = "consumer_count"   // Consumer count.
-	MetaProviderCount  = "provider_count"   // Provider count.
-	MetaContractType   = "contract_type"    // Contract type.
-	MetaProvenance     = "provenance"       // Generation source description.
-	MetaSynthesizedBy  = "synthesized_by"   // Component that synthesized the value.
-	MetaRepos          = "repos"            // Related repository list.
-	MetaCanonicalKey   = "canonical_key"    // Canonicalized key.
+	MetaConsumerCount   = "consumer_count"   // Consumer count.
+	MetaProviderCount   = "provider_count"   // Provider count.
+	MetaContractType    = "contract_type"    // Contract type.
+	MetaProvenance      = "provenance"       // Generation source description.
+	MetaSynthesizedBy   = "synthesized_by"   // Component that synthesized the value.
+	MetaRepos           = "repos"            // Related repository list.
+	MetaCanonicalKey    = "canonical_key"    // Canonicalized key.
 
 	// Resolver scope and reason value constants.
 	// ResolverScopeCodeIndex indicates unresolved targets are handled by codeindex/resolver.
@@ -61,6 +61,8 @@ const (
 	MetaRouteType = "route_type"
 	// MetaContractNodeID marks the actual graph node ID for a contract fact.
 	MetaContractNodeID = "contract_node_id"
+	// MetaDerivedFrom marks the source relation used to derive a graph relation.
+	MetaDerivedFrom = "derived_from"
 	// MetaMapping marks the framework mapping type.
 	MetaMapping = "mapping"
 	// MetaInjection marks the dependency injection form.

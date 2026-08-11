@@ -13,3 +13,10 @@ const (
 	ContractOpenAPI    = "openapi"    // OpenAPI specification contract
 	ContractDependency = "dependency" // Third-party package dependency contract
 )
+
+const (
+	// ContractRoleProvider marks a contract exposed by the current codebase.
+	ContractRoleProvider = "provider"
+	// ContractRoleConsumer marks a contract consumed by the current codebase.
+	ContractRoleConsumer = "consumer"
+)

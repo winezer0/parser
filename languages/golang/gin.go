@@ -5,6 +5,7 @@ import (
 	"strings"
 
 	"github.com/winezer0/parser/basetypes"
+	"github.com/winezer0/parser/graphrelations"
 	"github.com/winezer0/parser/languages/langutils"
 	"github.com/winezer0/parser/tsemitter"
 	sitter "github.com/winezer0/parser/tsitter"
@@ -70,8 +71,8 @@ func (h *GoHandler) emitGoGinRoutes(events []goGinEvent, callerLookup func(line 
 			continue
 		}
 		// Path normalization: :id / <int:id> / {id} → {p1}..., retaining original parameter names
-		canonical, paramNames := basetypes.NormalizeRoutePath(e.path)
-		contractID := basetypes.BuildContractID("http", e.method, canonical)
+		canonical, paramNames := graphrelations.NormalizeRoutePath(e.path)
+		contractID := graphrelations.BuildContractID("http", e.method, canonical)
 
 		// Use ToNode standardized encoding to construct the node ID, and the Method field carries the HTTP method
 		routeToNode := basetypes.ToNode{

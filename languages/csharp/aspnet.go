@@ -4,6 +4,7 @@ import (
 	"strings"
 
 	"github.com/winezer0/parser/basetypes"
+	"github.com/winezer0/parser/graphrelations"
 	"github.com/winezer0/parser/tsemitter"
 	sitter "github.com/winezer0/parser/tsitter"
 )
@@ -134,9 +135,9 @@ func (h *CSharpHandler) emitAspNetActionAttr(attrList *sitter.Node, methodNode *
 		var contractID string
 		if routePath != "" {
 			var paramNames []string
-			canonical, paramNames = basetypes.NormalizeRoutePath(routePath)
+			canonical, paramNames = graphrelations.NormalizeRoutePath(routePath)
 			meta[basetypes.MetaRoutePath] = canonical
-			contractID = basetypes.BuildContractID("http", httpMethod, canonical)
+			contractID = graphrelations.BuildContractID("http", httpMethod, canonical)
 			meta[basetypes.MetaContractID] = contractID
 			if len(paramNames) > 0 {
 				meta[basetypes.MetaPathParams] = paramNames

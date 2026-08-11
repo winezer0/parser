@@ -1,4 +1,4 @@
-﻿package java
+package java
 
 import (
 	"testing"
@@ -279,7 +279,7 @@ public class UserController {
 	}
 }
 
-func TestExtractSpringRouteHandlesRoute(t *testing.T) {
+func TestExtractSpringRouteDispatches(t *testing.T) {
 	src := []byte(`import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.RestController;
 
@@ -321,11 +321,11 @@ public class CmdController {
 	}
 
 	for _, edge := range result.Edges {
-		if edge.Kind == basetypes.EdgeHandlesRoute && edge.From == methodID && edge.To == eventID {
+		if edge.Kind == basetypes.EdgeRouteDispatches && edge.From == eventID && edge.To == methodID {
 			return
 		}
 	}
-	t.Fatalf("expected handles_route edge from %s to %s", methodID, eventID)
+	t.Fatalf("expected route_dispatches edge from %s to %s", eventID, methodID)
 }
 
 // TestExtractSpringRoutePathForms verifies positional and named path forms in Spring route annotations.

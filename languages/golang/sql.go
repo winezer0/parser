@@ -5,7 +5,7 @@ import (
 	"strings"
 
 	"github.com/winezer0/parser/basetypes"
-	"github.com/winezer0/parser/sql"
+	sqlutils2 "github.com/winezer0/parser/languages/gosqlutils"
 	"github.com/winezer0/parser/tsemitter"
 	sitter "github.com/winezer0/parser/tsitter"
 )
@@ -22,8 +22,8 @@ var goSQLExecMethods = map[string]struct{}{
 // goSQLEvent Lazy logging of a detected SQL call site
 type goSQLEvent struct {
 	method  string
-	tables  []sql.TableRef
-	columns []sql.ColumnRef
+	tables  []sqlutils2.TableRef
+	columns []sqlutils2.ColumnRef
 	query   string
 	line    int
 }
@@ -40,7 +40,7 @@ var goSQLDriverDialects = map[string]string{
 }
 
 // detectGoSQLCall detects SQL calls from call expressions
-func detectGoSQLCall(callExpr *sitter.Node, method string, src []byte) ([]sql.TableRef, []sql.ColumnRef, string, bool) {
+func detectGoSQLCall(callExpr *sitter.Node, method string, src []byte) ([]sqlutils2.TableRef, []sqlutils2.ColumnRef, string, bool) {
 	if callExpr == nil {
 		return nil, nil, "", false
 	}
@@ -61,11 +61,11 @@ func detectGoSQLCall(callExpr *sitter.Node, method string, src []byte) ([]sql.Ta
 			continue
 		}
 		query := strings.Trim(c.Content(src), "\"`")
-		refs := sql.ExtractTables(query)
+		refs := sqlutils2.ExtractTables(query)
 		if len(refs) == 0 {
 			return nil, nil, "", false
 		}
-		cols := sql.ExtractColumns(query)
+		cols := sqlutils2.ExtractColumns(query)
 		return refs, cols, query, true
 	}
 	return nil, nil, "", false
@@ -116,7 +116,7 @@ func (h *GoHandler) emitGoSQLEvents(events []goSQLEvent, dialect string, callerL
 			continue
 		}
 		for _, ref := range e.tables {
-			tableID := sql.TableNodeID(dialect, ref.Schema, ref.Table)
+			tableID := sqlutils2.TableNodeID(dialect, ref.Schema, ref.Table)
 			if _, ok := seenNodes[tableID]; !ok {
 				seenNodes[tableID] = struct{}{}
 				meta := map[string]any{basetypes.MetaTable: ref.Table, basetypes.MetaDialect: dialect}
@@ -137,7 +137,7 @@ func (h *GoHandler) emitGoSQLEvents(events []goSQLEvent, dialect string, callerL
 			em.Result.AddEdge(em.PrepareEdge(edge))
 		}
 		for _, col := range e.columns {
-			colID := sql.ColumnNodeID(dialect, col.Schema, col.Table, col.Column)
+			colID := sqlutils2.ColumnNodeID(dialect, col.Schema, col.Table, col.Column)
 			if _, ok := seenNodes[colID]; !ok {
 				seenNodes[colID] = struct{}{}
 				meta := map[string]any{

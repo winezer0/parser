@@ -2,6 +2,7 @@ package typescript
 
 import (
 	"github.com/winezer0/parser/basetypes"
+	"github.com/winezer0/parser/graphrelations"
 	"github.com/winezer0/parser/tsemitter"
 	sitter "github.com/winezer0/parser/tsitter"
 )
@@ -277,7 +278,7 @@ func nestDispatchArgCount(decoratorName string) *int {
 
 // emitDIContractEvent emits a DI contract event node (for parser_bridge to generate ContractDI)
 func (h *TSHandler) emitDIContractEvent(token, role, classID string, line int, em *tsemitter.NodeEmitter) {
-	contractID := basetypes.BuildContractID("di", role, token)
+	contractID := graphrelations.BuildContractID("di", role, token)
 	eventTo := basetypes.ToNode{
 		FilePath:   em.FilePath,
 		NodeKind:   basetypes.KindEvent,

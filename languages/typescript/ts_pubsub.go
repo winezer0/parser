@@ -5,6 +5,7 @@ import (
 	"strings"
 
 	"github.com/winezer0/parser/basetypes"
+	"github.com/winezer0/parser/graphrelations"
 	"github.com/winezer0/parser/languages/langutils"
 	"github.com/winezer0/parser/tsemitter"
 )
@@ -69,7 +70,7 @@ func (h *TSHandler) ProcessPubSub(src []byte, em *tsemitter.NodeEmitter, ctx *ba
 		topicID := basetypes.ToNodeIDWithContext(basetypes.ToNode{NodeKind: basetypes.KindEvent, Name: e.topic, Ecosys: "pubsub", IsResolved: true}, em.Context)
 		if _, ok := seen[topicID]; !ok {
 			seen[topicID] = struct{}{}
-			contractID := basetypes.BuildContractID("topic", "pub", e.topic)
+			contractID := graphrelations.BuildContractID("topic", "pub", e.topic)
 			node := &basetypes.Node{
 				ID: topicID, Kind: basetypes.KindEvent, Name: e.topic,
 				FilePath: em.FilePath, Language: basetypes.LanguageTypeScript, Ecosys: "pubsub",

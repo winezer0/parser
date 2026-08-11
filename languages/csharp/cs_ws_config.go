@@ -5,6 +5,7 @@ import (
 	"strings"
 
 	"github.com/winezer0/parser/basetypes"
+	"github.com/winezer0/parser/graphrelations"
 	"github.com/winezer0/parser/languages/langutils"
 	"github.com/winezer0/parser/tsemitter"
 )
@@ -27,7 +28,7 @@ func (h *CSharpHandler) ProcessConfigKeys(src []byte, em *tsemitter.NodeEmitter,
 			continue
 		}
 		seen[keyID] = struct{}{}
-		contractID := basetypes.BuildContractID("env", "read", key)
+		contractID := graphrelations.BuildContractID("env", "read", key)
 		node := &basetypes.Node{
 			ID: keyID, Kind: basetypes.KindConfigKey, Name: key,
 			FilePath: em.FilePath, Language: basetypes.LanguageCSharp, Ecosys: "env",

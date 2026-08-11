@@ -5,6 +5,7 @@ import (
 	"strings"
 
 	"github.com/winezer0/parser/basetypes"
+	"github.com/winezer0/parser/graphrelations"
 	"github.com/winezer0/parser/tsemitter"
 	sitter "github.com/winezer0/parser/tsitter"
 )
@@ -54,8 +55,8 @@ func (h *PyHandler) emitPyDjangoRoutes(events []djangoRouteEvent, em *tsemitter.
 	}
 	seen := make(map[string]struct{}, len(events))
 	for _, e := range events {
-		canonical, paramNames := basetypes.NormalizeRoutePath(e.pattern)
-		contractID := basetypes.BuildContractID("http", "ANY", canonical)
+		canonical, paramNames := graphrelations.NormalizeRoutePath(e.pattern)
+		contractID := graphrelations.BuildContractID("http", "ANY", canonical)
 
 		if _, ok := seen[canonical]; ok {
 			continue

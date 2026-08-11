@@ -5,6 +5,7 @@ import (
 	"strings"
 
 	"github.com/winezer0/parser/basetypes"
+	"github.com/winezer0/parser/graphrelations"
 	"github.com/winezer0/parser/tsemitter"
 	sitter "github.com/winezer0/parser/tsitter"
 )
@@ -51,8 +52,8 @@ func (h *PyHandler) emitPyFastAPIRoutes(events []fastapiRouteEvent, em *tsemitte
 	}
 	seen := make(map[string]struct{}, len(events))
 	for _, e := range events {
-		canonical, paramNames := basetypes.NormalizeRoutePath(e.path)
-		contractID := basetypes.BuildContractID("http", strings.ToUpper(e.method), canonical)
+		canonical, paramNames := graphrelations.NormalizeRoutePath(e.path)
+		contractID := graphrelations.BuildContractID("http", strings.ToUpper(e.method), canonical)
 
 		if _, ok := seen[e.method+":"+canonical]; ok {
 			continue

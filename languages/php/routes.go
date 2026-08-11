@@ -4,6 +4,7 @@ import (
 	"strings"
 
 	"github.com/winezer0/parser/basetypes"
+	"github.com/winezer0/parser/graphrelations"
 	"github.com/winezer0/parser/languages/langutils"
 	"github.com/winezer0/parser/tsemitter"
 	sitter "github.com/winezer0/parser/tsitter"
@@ -201,8 +202,8 @@ func phpExtractRouteHandler(arg *sitter.Node, src []byte) string {
 
 // emitPhpRouteEvent emits a PHP route event node (KindEvent).
 func (h *PhpHandler) emitPhpRouteEvent(method, rawPath, callerID string, line int, framework string, em *tsemitter.NodeEmitter) {
-	canonical, paramNames := basetypes.NormalizeRoutePath(rawPath)
-	contractID := basetypes.BuildContractID("http", strings.ToUpper(method), canonical)
+	canonical, paramNames := graphrelations.NormalizeRoutePath(rawPath)
+	contractID := graphrelations.BuildContractID("http", strings.ToUpper(method), canonical)
 
 	meta := map[string]any{
 		basetypes.MetaEventKind:  basetypes.EventKindRoute,

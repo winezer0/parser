@@ -5,6 +5,7 @@ import (
 	"strings"
 
 	"github.com/winezer0/parser/basetypes"
+	"github.com/winezer0/parser/graphrelations"
 	"github.com/winezer0/parser/tsemitter"
 	sitter "github.com/winezer0/parser/tsitter"
 )
@@ -34,8 +35,8 @@ func (h *TSHandler) emitExpressRoutes(src []byte, em *tsemitter.NodeEmitter) {
 			method = "ANY"
 		}
 		rawPath := m[2]
-		canonical, paramNames := basetypes.NormalizeRoutePath(rawPath)
-		contractID := basetypes.BuildContractID("http", method, canonical)
+		canonical, paramNames := graphrelations.NormalizeRoutePath(rawPath)
+		contractID := graphrelations.BuildContractID("http", method, canonical)
 
 		routeID := basetypes.ToNodeIDWithContext(basetypes.ToNode{NodeKind: basetypes.KindEvent, Ecosys: "express", Name: method + ":" + canonical, IsResolved: true}, em.Context)
 		if _, ok := seen[routeID]; ok {
@@ -84,8 +85,8 @@ func (h *TSHandler) emitNestJSRoutes(root *sitter.Node, src []byte, em *tsemitte
 		if prefix, ok := controllerPrefixes[e.line]; ok && prefix != "" {
 			path = prefix + path
 		}
-		canonical, paramNames := basetypes.NormalizeRoutePath(path)
-		contractID := basetypes.BuildContractID("http", e.method, canonical)
+		canonical, paramNames := graphrelations.NormalizeRoutePath(path)
+		contractID := graphrelations.BuildContractID("http", e.method, canonical)
 
 		routeID := basetypes.ToNodeIDWithContext(basetypes.ToNode{NodeKind: basetypes.KindEvent, Ecosys: "nestjs", Name: e.method + ":" + canonical, IsResolved: true}, em.Context)
 		if _, ok := seen[routeID]; ok {

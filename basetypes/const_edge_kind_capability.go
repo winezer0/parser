@@ -37,16 +37,13 @@ const (
 	// It uses the same observable-data confidence tier as EdgeEmits.
 	EdgeListensOn EdgeKind = "listens_on"
 
-	// EdgeHandlesRoute links a request handler to the corresponding route contract node.
-	// For HTTP, gRPC, WebSocket, GraphQL, and message-topic contracts, this edge is generated alongside EdgeProvides.
-	// It specifically supports queries such as "which code implements route /v1/users/:id".
-	// As a route-specific edge type, route analysis can traverse only this relation
-	// without loading the broader EdgeProvides graph, which also includes env vars, OpenAPI specs, migration scripts, and DI markers.
-	// The confidence follows the underlying parser and typically uses ast_resolved.
-	EdgeHandlesRoute EdgeKind = "handles_route"
+	// EdgeRouteDispatches links a route contract node to the code symbol that dispatches the route.
+	// It is derived from the provider-to-contract EdgeProvides relation after contract binding.
+	// The reversed direction supports direct queries such as "which code implements route /v1/users/:id".
+	EdgeRouteDispatches EdgeKind = "route_dispatches"
 
 	// EdgeProducesTopic links a message producer function to the target topic node (KindTopic).
-	// It is the messaging counterpart of EdgeHandlesRoute in middleware scenarios.
+	// It is the messaging counterpart of EdgeRouteDispatches in middleware scenarios.
 	// During contract matching, if a Kafka, RabbitMQ, NATS, or Redis topic contract matches at least one consumer in the current workspace,
 	// this edge is generated; topics with only producers and no consumers remain isolated records.
 	// As a specialized edge, architecture analysis can traverse it directly without loading the broader EdgeProvides graph.

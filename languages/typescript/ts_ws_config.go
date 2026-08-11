@@ -5,6 +5,7 @@ import (
 	"strings"
 
 	"github.com/winezer0/parser/basetypes"
+	"github.com/winezer0/parser/graphrelations"
 	"github.com/winezer0/parser/languages/langutils"
 	"github.com/winezer0/parser/tsemitter"
 )
@@ -32,7 +33,7 @@ func (h *TSHandler) ProcessWebSocket(src []byte, em *tsemitter.NodeEmitter, ctx 
 			Meta: map[string]any{
 				basetypes.MetaEventKind:  basetypes.EventKindWebSocket,
 				basetypes.MetaPath:       path,
-				basetypes.MetaContractID: basetypes.BuildContractID("ws", "", path),
+				basetypes.MetaContractID: graphrelations.BuildContractID("ws", "", path),
 			},
 		}
 		em.PrepareNode(node)
@@ -65,7 +66,7 @@ func (h *TSHandler) ProcessConfigKeys(src []byte, em *tsemitter.NodeEmitter, ctx
 			continue
 		}
 		seen[keyID] = struct{}{}
-		contractID := basetypes.BuildContractID("env", "read", key)
+		contractID := graphrelations.BuildContractID("env", "read", key)
 		node := &basetypes.Node{
 			ID: keyID, Kind: basetypes.KindConfigKey, Name: key,
 			FilePath: em.FilePath, Language: basetypes.LanguageTypeScript, Ecosys: "env",

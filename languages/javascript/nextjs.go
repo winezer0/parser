@@ -6,6 +6,7 @@ import (
 	"strings"
 
 	"github.com/winezer0/parser/basetypes"
+	"github.com/winezer0/parser/graphrelations"
 	"github.com/winezer0/parser/tsemitter"
 	sitter "github.com/winezer0/parser/tsitter"
 )
@@ -62,8 +63,8 @@ func (h *JSHandler) emitJSNextJSRoutes(events []expressRouteEvent, em *tsemitter
 	}
 	seen := make(map[string]struct{}, len(events))
 	for _, e := range events {
-		canonical, paramNames := basetypes.NormalizeRoutePath(e.path)
-		contractID := basetypes.BuildContractID("http", e.method, canonical)
+		canonical, paramNames := graphrelations.NormalizeRoutePath(e.path)
+		contractID := graphrelations.BuildContractID("http", e.method, canonical)
 		routeID := basetypes.ToNodeIDWithContext(basetypes.ToNode{NodeKind: basetypes.KindEvent, Ecosys: "nextjs", Name: e.method + ":" + canonical, IsResolved: true}, em.Context)
 		if _, ok := seen[routeID]; ok {
 			continue

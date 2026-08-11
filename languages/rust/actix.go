@@ -4,6 +4,7 @@ import (
 	"strings"
 
 	"github.com/winezer0/parser/basetypes"
+	"github.com/winezer0/parser/graphrelations"
 	"github.com/winezer0/parser/tsemitter"
 	sitter "github.com/winezer0/parser/tsitter"
 )
@@ -72,8 +73,8 @@ func (h *RustHandler) emitActixRouteAttr(node *sitter.Node, src []byte, em *tsem
 	if callerID == "" {
 		return
 	}
-	canonical, paramNames := basetypes.NormalizeRoutePath(routePath)
-	contractID := basetypes.BuildContractID("http", httpMethod, canonical)
+	canonical, paramNames := graphrelations.NormalizeRoutePath(routePath)
+	contractID := graphrelations.BuildContractID("http", httpMethod, canonical)
 	toNode := basetypes.ToNode{Name: attrName, Language: basetypes.LanguageRust, NodeKind: basetypes.KindMethod, IsResolved: false}
 	edge := basetypes.MakeEdge(callerID, toNode, basetypes.EdgeCalls, filePath, line)
 	meta := map[string]any{

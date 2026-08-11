@@ -5,6 +5,7 @@ import (
 	"strings"
 
 	"github.com/winezer0/parser/basetypes"
+	"github.com/winezer0/parser/graphrelations"
 	"github.com/winezer0/parser/tsemitter"
 	sitter "github.com/winezer0/parser/tsitter"
 )
@@ -126,8 +127,8 @@ func (h *JavaHandler) emitSpringAnnotationRoute(n *sitter.Node, src []byte, em *
 		if path == "" {
 			path = "/"
 		}
-		canonical, paramNames := basetypes.NormalizeRoutePath(path)
-		contractID := basetypes.BuildContractID("http", method, canonical)
+		canonical, paramNames := graphrelations.NormalizeRoutePath(path)
+		contractID := graphrelations.BuildContractID("http", method, canonical)
 
 		meta := map[string]any{
 			basetypes.MetaEventKind:  basetypes.EventKindRoute,
@@ -167,7 +168,7 @@ func (h *JavaHandler) emitSpringRouteHandlerEdge(routeNode *sitter.Node, src []b
 	}
 	line := int(routeNode.StartPoint().Row) + 1
 	toNode := basetypes.ToNode{ID: routeID, IsResolved: true}
-	em.Result.AddEdge(em.Edge(tsemitter.EdgeSpec{From: methodID, To: toNode, Kind: basetypes.EdgeHandlesRoute, Line: line}))
+	em.Result.AddEdge(em.Edge(tsemitter.EdgeSpec{From: methodID, To: toNode, Kind: basetypes.EdgeProvides, Line: line}))
 }
 
 func findSpringRouteMethod(routeNode *sitter.Node) *sitter.Node {

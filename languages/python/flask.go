@@ -5,6 +5,7 @@ import (
 	"strings"
 
 	"github.com/winezer0/parser/basetypes"
+	"github.com/winezer0/parser/graphrelations"
 	"github.com/winezer0/parser/tsemitter"
 	sitter "github.com/winezer0/parser/tsitter"
 )
@@ -48,8 +49,8 @@ func (h *PyHandler) emitPyFlaskRoutes(events []flaskRouteEvent, em *tsemitter.No
 	}
 	seen := make(map[string]struct{}, len(events))
 	for _, e := range events {
-		canonical, paramNames := basetypes.NormalizeRoutePath(e.path)
-		contractID := basetypes.BuildContractID("http", "ANY", canonical)
+		canonical, paramNames := graphrelations.NormalizeRoutePath(e.path)
+		contractID := graphrelations.BuildContractID("http", "ANY", canonical)
 
 		if _, ok := seen[canonical]; ok {
 			continue

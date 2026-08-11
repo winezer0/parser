@@ -5,6 +5,7 @@ import (
 	"strings"
 
 	"github.com/winezer0/parser/basetypes"
+	"github.com/winezer0/parser/graphrelations"
 	"github.com/winezer0/parser/languages/langutils"
 	"github.com/winezer0/parser/tsemitter"
 	sitter "github.com/winezer0/parser/tsitter"
@@ -58,7 +59,7 @@ func (h *GoHandler) emitGoWebSocketEvents(events []goGinEvent, callerLookup func
 		if callerID == "" {
 			continue
 		}
-		contractID := basetypes.BuildContractID("ws", "", e.path)
+		contractID := graphrelations.BuildContractID("ws", "", e.path)
 		node := &basetypes.Node{
 			Kind:     basetypes.KindEvent,
 			Name:     e.path,

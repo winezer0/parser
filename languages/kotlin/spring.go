@@ -4,6 +4,7 @@ import (
 	"strings"
 
 	"github.com/winezer0/parser/basetypes"
+	"github.com/winezer0/parser/graphrelations"
 	"github.com/winezer0/parser/tsemitter"
 	sitter "github.com/winezer0/parser/tsitter"
 )
@@ -143,8 +144,8 @@ func (h *KtHandler) emitSpringRouteEdge(ann *sitter.Node, annName string, src []
 func emitKotlinRouteEvent(rawPath, method, callerID string, line int, framework string, em *tsemitter.NodeEmitter) {
 	filePath := em.FilePath
 	result := em.Result
-	canonical, paramNames := basetypes.NormalizeRoutePath(rawPath)
-	contractID := basetypes.BuildContractID("http", method, canonical)
+	canonical, paramNames := graphrelations.NormalizeRoutePath(rawPath)
+	contractID := graphrelations.BuildContractID("http", method, canonical)
 	meta := map[string]any{
 		basetypes.MetaEventKind:  basetypes.EventKindRoute,
 		basetypes.MetaPath:       canonical,

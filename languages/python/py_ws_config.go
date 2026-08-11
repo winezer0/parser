@@ -5,6 +5,7 @@ import (
 	"strings"
 
 	"github.com/winezer0/parser/basetypes"
+	"github.com/winezer0/parser/graphrelations"
 	"github.com/winezer0/parser/languages/langutils"
 	"github.com/winezer0/parser/tsemitter"
 )
@@ -23,7 +24,7 @@ func (h *PyHandler) ProcessWebSocket(src []byte, em *tsemitter.NodeEmitter, ctx 
 		if callerID == "" {
 			continue
 		}
-		contractID := basetypes.BuildContractID("ws", "", path)
+		contractID := graphrelations.BuildContractID("ws", "", path)
 		wsNode := &basetypes.Node{
 			Kind:     basetypes.KindEvent,
 			Name:     path,
@@ -61,7 +62,7 @@ func (h *PyHandler) ProcessConfigKeys(src []byte, em *tsemitter.NodeEmitter, ctx
 		if callerID == "" {
 			continue
 		}
-		contractID := basetypes.BuildContractID("env", "read", key)
+		contractID := graphrelations.BuildContractID("env", "read", key)
 		configNode := &basetypes.Node{
 			Kind:     basetypes.KindConfigKey,
 			Name:     key,

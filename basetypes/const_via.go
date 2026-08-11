@@ -31,6 +31,7 @@ const (
 	ViaTemporalDispatch   = "temporal.dispatch"
 	ViaGRPCStub           = "grpc.stub"
 	ViaFrameworkEntry     = "framework.entry"
+	ViaRouteProjection    = "route-projection"
 	ViaQtSignal           = "qt.signal"
 	ViaRNNative           = "rn.native"
 	ViaRNBridge           = "rn.bridge"

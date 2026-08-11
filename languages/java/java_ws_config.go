@@ -5,6 +5,7 @@ import (
 	"strings"
 
 	"github.com/winezer0/parser/basetypes"
+	"github.com/winezer0/parser/graphrelations"
 	"github.com/winezer0/parser/languages/langutils"
 	"github.com/winezer0/parser/tsemitter"
 )
@@ -22,7 +23,7 @@ func (h *JavaHandler) ProcessConfigKeys(src []byte, em *tsemitter.NodeEmitter, c
 		if callerID == "" {
 			continue
 		}
-		contractID := basetypes.BuildContractID("env", "read", key)
+		contractID := graphrelations.BuildContractID("env", "read", key)
 		node := &basetypes.Node{
 			Kind:     basetypes.KindConfigKey,
 			Name:     key,

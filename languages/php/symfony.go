@@ -4,6 +4,7 @@ import (
 	"strings"
 
 	"github.com/winezer0/parser/basetypes"
+	"github.com/winezer0/parser/graphrelations"
 	"github.com/winezer0/parser/languages/langutils"
 	"github.com/winezer0/parser/tsemitter"
 	sitter "github.com/winezer0/parser/tsitter"
@@ -121,8 +122,8 @@ func (h *PhpHandler) emitSymfonyRoute(route phpSymfonyRoute, filePath string, fu
 
 // buildSymfonyRouteNode builds a Symfony Route event node.
 func (h *PhpHandler) buildSymfonyRouteNode(route phpSymfonyRoute, filePath string, em *tsemitter.NodeEmitter) *basetypes.Node {
-	canonical, paramNames := basetypes.NormalizeRoutePath(route.path)
-	contractID := basetypes.BuildContractID("http", route.methods, canonical)
+	canonical, paramNames := graphrelations.NormalizeRoutePath(route.path)
+	contractID := graphrelations.BuildContractID("http", route.methods, canonical)
 	meta := map[string]any{
 		basetypes.MetaEventKind:  basetypes.EventKindRoute,
 		basetypes.MetaPath:       canonical,

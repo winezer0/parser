@@ -6,6 +6,7 @@ import (
 	"strings"
 
 	"github.com/winezer0/parser/basetypes"
+	"github.com/winezer0/parser/graphrelations"
 	"github.com/winezer0/parser/tsemitter"
 )
 
@@ -33,7 +34,7 @@ func emitTRPCProviders(text string, src []byte, em *tsemitter.NodeEmitter) {
 	for _, m := range trpcProcRe.FindAllStringSubmatch(text, -1) {
 		proc := m[1]
 		line := lineAtByteOffset(src, strings.Index(text, m[0]))
-		contractID := basetypes.BuildContractID("trpc", "RPC", router+"."+proc)
+		contractID := graphrelations.BuildContractID("trpc", "RPC", router+"."+proc)
 		key := contractID
 		if _, ok := seen[key]; ok {
 			continue
@@ -61,7 +62,7 @@ func emitTRPCConsumers(text string, src []byte, em *tsemitter.NodeEmitter) {
 		router := m[1]
 		proc := m[2]
 		line := lineAtByteOffset(src, strings.Index(text, m[0]))
-		contractID := basetypes.BuildContractID("trpc", "RPC", router+"."+proc)
+		contractID := graphrelations.BuildContractID("trpc", "RPC", router+"."+proc)
 		key := contractID
 		if _, ok := seen[key]; ok {
 			continue

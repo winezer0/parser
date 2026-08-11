@@ -5,6 +5,7 @@ import (
 	"strings"
 
 	"github.com/winezer0/parser/basetypes"
+	"github.com/winezer0/parser/graphrelations"
 	"github.com/winezer0/parser/languages/langutils"
 	"github.com/winezer0/parser/tsemitter"
 )
@@ -52,7 +53,7 @@ func (h *JavaHandler) ProcessPubSub(src []byte, em *tsemitter.NodeEmitter, ctx *
 		if callerID == "" {
 			continue
 		}
-		contractID := basetypes.BuildContractID("topic", "pub", e.topic)
+		contractID := graphrelations.BuildContractID("topic", "pub", e.topic)
 		transport := detectJavaTransport(text)
 		node := &basetypes.Node{
 			Kind:     basetypes.KindEvent,

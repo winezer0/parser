@@ -24,7 +24,7 @@
 //   - By design, this feature is disabled by default and must be explicitly enabled,
 //     because literal-SQL false positives are common and an opt-in approach is more
 //     appropriate.
-package sql
+package gosqlutils
 
 import (
 	"regexp"

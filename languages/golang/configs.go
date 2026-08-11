@@ -4,6 +4,7 @@ import (
 	"strings"
 
 	"github.com/winezer0/parser/basetypes"
+	"github.com/winezer0/parser/graphrelations"
 	"github.com/winezer0/parser/languages/langutils"
 	"github.com/winezer0/parser/tsemitter"
 	sitter "github.com/winezer0/parser/tsitter"
@@ -109,7 +110,7 @@ func (h *GoHandler) emitGoConfigKeys(events []goConfigEvent, callerLookup func(l
 		keyID := goConfigNodeID(e.source, e.key, em.Context)
 		if _, ok := seen[keyID]; !ok {
 			seen[keyID] = struct{}{}
-			contractID := basetypes.BuildContractID("env", e.op, e.key)
+			contractID := graphrelations.BuildContractID("env", e.op, e.key)
 			node := &basetypes.Node{
 				ID: keyID, Kind: basetypes.KindConfigKey, Name: e.key,
 				FilePath: em.FilePath, Language: basetypes.LanguageGo, Ecosys: e.source,

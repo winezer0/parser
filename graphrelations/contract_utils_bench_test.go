@@ -1,4 +1,4 @@
-package basetypes
+package graphrelations
 
 import "testing"
 
