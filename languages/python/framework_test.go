@@ -25,13 +25,20 @@ def get_user(id):
 	}
 
 	var count int
+	var foundHandler bool
 	for _, n := range result.Nodes {
 		if n.Kind == basetypes.KindEvent && n.Meta[basetypes.MetaFramework] == "flask" {
 			count++
+			if handlers, ok := n.Meta[basetypes.MetaRouteHandlers].([]string); ok && len(handlers) == 1 && handlers[0] == "list_users" {
+				foundHandler = true
+			}
 		}
 	}
 	if count < 2 {
 		t.Fatalf("expected at least 2 Flask route nodes, got %d", count)
+	}
+	if !foundHandler {
+		t.Fatal("expected Flask route handler metadata")
 	}
 }
 
@@ -54,13 +61,20 @@ def create_item():
 	}
 
 	var count int
+	var foundHandler bool
 	for _, n := range result.Nodes {
 		if n.Kind == basetypes.KindEvent && n.Meta[basetypes.MetaFramework] == "fastapi" {
 			count++
+			if handlers, ok := n.Meta[basetypes.MetaRouteHandlers].([]string); ok && len(handlers) == 1 && handlers[0] == "list_items" {
+				foundHandler = true
+			}
 		}
 	}
 	if count < 2 {
 		t.Fatalf("expected at least 2 FastAPI route nodes, got %d", count)
+	}
+	if !foundHandler {
+		t.Fatal("expected FastAPI route handler metadata")
 	}
 }
 

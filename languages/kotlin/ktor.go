@@ -90,7 +90,7 @@ func (h *KtHandler) emitKtorRouteCall(node *sitter.Node, src []byte, em *tsemitt
 	result.AddEdge(em.PrepareEdge(edge))
 	// Emit routing event node
 	if routePath != "" {
-		emitKotlinRouteEvent(routePath, httpMethod, callerID, line, "ktor", em)
+		emitKotlinRouteEvent(routePath, httpMethod, callerID, line, basetypes.FrameworkKtor, "", em)
 	}
 }
 

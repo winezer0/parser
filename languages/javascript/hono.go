@@ -54,9 +54,10 @@ func detectJSHonoRoutes(root *sitter.Node, src []byte) []expressRouteEvent {
 			return true
 		}
 		events = append(events, expressRouteEvent{
-			method: method,
-			path:   path,
-			line:   int(n.StartPoint().Row) + 1,
+			method:   method,
+			path:     path,
+			handlers: jsRouteHandlers(n, src),
+			line:     int(n.StartPoint().Row) + 1,
 		})
 		return true
 	})
@@ -82,6 +83,9 @@ func (h *JSHandler) emitJSHonoRoutes(events []expressRouteEvent, em *tsemitter.N
 			basetypes.MetaHTTPMethod: e.method,
 			basetypes.MetaFramework:  basetypes.FrameworkHono,
 			basetypes.MetaContractID: contractID,
+		}
+		if len(e.handlers) > 0 {
+			meta[basetypes.MetaRouteHandlers] = e.handlers
 		}
 		if len(paramNames) > 0 {
 			meta[basetypes.MetaPathParams] = paramNames

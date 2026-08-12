@@ -77,6 +77,9 @@ func (h *JSHandler) emitJSNextJSRoutes(events []expressRouteEvent, em *tsemitter
 			basetypes.MetaFramework:  basetypes.FrameworkNextJS,
 			basetypes.MetaContractID: contractID,
 		}
+		if e.method != "" {
+			meta[basetypes.MetaRouteHandlers] = []string{e.method}
+		}
 		if len(paramNames) > 0 {
 			meta[basetypes.MetaPathParams] = paramNames
 		}

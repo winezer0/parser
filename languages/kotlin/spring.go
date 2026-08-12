@@ -136,12 +136,12 @@ func (h *KtHandler) emitSpringRouteEdge(ann *sitter.Node, annName string, src []
 	result.AddEdge(em.PrepareEdge(edge))
 	// Emit routing event node
 	if routePath != "" {
-		emitKotlinRouteEvent(routePath, httpMethod, callerID, line, "spring", em)
+		emitKotlinRouteEvent(routePath, httpMethod, callerID, line, basetypes.FrameworkSpring, methodName, em)
 	}
 }
 
 // emitKotlinRouteEvent emits a Kotlin routing event KindEvent node
-func emitKotlinRouteEvent(rawPath, method, callerID string, line int, framework string, em *tsemitter.NodeEmitter) {
+func emitKotlinRouteEvent(rawPath, method, callerID string, line int, framework, handler string, em *tsemitter.NodeEmitter) {
 	filePath := em.FilePath
 	result := em.Result
 	canonical, paramNames := graphrelations.NormalizeRoutePath(rawPath)
@@ -152,6 +152,9 @@ func emitKotlinRouteEvent(rawPath, method, callerID string, line int, framework 
 		basetypes.MetaHTTPMethod: method,
 		basetypes.MetaFramework:  framework,
 		basetypes.MetaContractID: contractID,
+	}
+	if handler != "" {
+		meta[basetypes.MetaRouteHandlers] = []string{handler}
 	}
 	if len(paramNames) > 0 {
 		meta[basetypes.MetaPathParams] = paramNames

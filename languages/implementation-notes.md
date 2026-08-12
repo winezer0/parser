@@ -210,3 +210,11 @@ All modified packages build and test clean:
 - Decision: expose the same `ProcessReturnsTo` contract for every language that implements `ProcessValueFlow`. Each handler reuses its existing AST/dataflow walker with a returns-only flag, preserving its existing return-edge direction and metadata.
 - Standalone mode skips value-flow, argument-flow, field reads/writes, and type-enrichment side effects while retaining local/parameter bindings needed by return edges.
 - Verification: the root cross-language regression test disables `StageValueFlow` and asserts `StageReturnsTo` remains available with no `EdgeValueFlow` for all supported languages.
+
+## 2026-08-11 Cross-language route handler candidates
+
+- HTTP route event emitters now attach `basetypes.MetaRouteHandlers` when the framework syntax exposes a named handler: JavaScript/TypeScript Express, Hono, Next.js, NestJS, Fastify, Hapi; Python FastAPI/Flask; Kotlin Spring; C# ASP.NET; Rust Axum/Actix; and PHP Laravel/ThinkPHP/Symfony.
+- Java Spring keeps its existing direct `EdgeProvides` relation; `separser` consumes that relation as the authoritative provider binding.
+- Inline closures and Ktor DSL blocks remain handlerless when no stable callable name is available. They retain the route event and are eligible for later resolver inference instead of inventing a registration-function binding.
+- Added canonical framework constants for Ktor and ThinkPHP. No parser dependency on `codeindex` was introduced.
+- Laravel resource routes now emit one route event with the complete resource action candidate list while retaining individual action call edges.

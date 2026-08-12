@@ -1,4 +1,4 @@
-﻿package rust
+package rust
 
 import (
 	"strings"
@@ -82,11 +82,11 @@ func (h *RustHandler) emitAxumRouteEdge(node *sitter.Node, src []byte, em *tsemi
 	edge.Meta = meta
 	result.AddEdge(em.PrepareEdge(edge))
 	// Emit route event node
-	emitRustRouteEvent(canonical, "ANY", contractID, callerID, line, "axum", em)
+	emitRustRouteEvent(canonical, "ANY", contractID, callerID, line, basetypes.FrameworkAxum, handler, em)
 }
 
 // emitRustRouteEvent Emits a Rust route event KindEvent node
-func emitRustRouteEvent(path, method, contractID, callerID string, line int, framework string, em *tsemitter.NodeEmitter) {
+func emitRustRouteEvent(path, method, contractID, callerID string, line int, framework, handler string, em *tsemitter.NodeEmitter) {
 	filePath := em.FilePath
 	result := em.Result
 	routeNode := &basetypes.Node{
@@ -103,6 +103,9 @@ func emitRustRouteEvent(path, method, contractID, callerID string, line int, fra
 			basetypes.MetaFramework:  framework,
 			basetypes.MetaContractID: contractID,
 		},
+	}
+	if handler != "" {
+		routeNode.Meta[basetypes.MetaRouteHandlers] = []string{handler}
 	}
 	routeNode = em.PrepareNode(routeNode)
 	result.AddNode(routeNode)

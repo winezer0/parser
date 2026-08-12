@@ -20,9 +20,10 @@ var goGinRouteMethods = map[string]bool{
 
 // goGinEvent Delayed logging of Gin routing events
 type goGinEvent struct {
-	method string
-	path   string
-	line   int
+	method   string
+	path     string
+	line     int
+	handlers []string
 }
 
 // ginDispatchRe matches the Gin middleware chain dispatcher: handlers[i](c) pattern
@@ -92,6 +93,9 @@ func (h *GoHandler) emitGoGinRoutes(events []goGinEvent, callerLookup func(line 
 				basetypes.MetaFramework:  basetypes.FrameworkGin,
 				basetypes.MetaContractID: contractID,
 			}
+			if len(e.handlers) > 0 {
+				meta[basetypes.MetaRouteHandlers] = e.handlers
+			}
 			if len(paramNames) > 0 {
 				meta[basetypes.MetaPathParams] = paramNames
 			}
@@ -113,6 +117,22 @@ func (h *GoHandler) emitGoGinRoutes(events []goGinEvent, callerLookup func(line 
 		}
 		em.Result.AddEdge(em.PrepareEdge(edge))
 	}
+}
+
+// ginRouteHandlers extracts handler candidates from a Gin route call.
+func ginRouteHandlers(callExpr *sitter.Node, src []byte) []string {
+	if callExpr == nil {
+		return nil
+	}
+	args := callExpr.ChildByFieldName("arguments")
+	if args == nil {
+		return nil
+	}
+	content := strings.TrimSpace(args.Content(src))
+	if len(content) >= 2 && content[0] == '(' && content[len(content)-1] == ')' {
+		content = content[1 : len(content)-1]
+	}
+	return ginHandlerIdents(content)
 }
 
 // mineGinMiddleware scans source code tags Gin middleware chain distributor and route registration

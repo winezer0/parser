@@ -23,7 +23,7 @@ var nestRouteMethods = map[string]string{
 }
 
 // Express route pattern: app.get('/path', ...) or router.post('/path', ...)
-var expressRouteRe = regexp.MustCompile(`\.(get|post|put|delete|patch|options|head|all)\s*\(\s*['"\x60](/[^'"\x60]*)['"\x60]`)
+var expressRouteRe = regexp.MustCompile(`\.(get|post|put|delete|patch|options|head|all)\s*\(\s*['"\x60](/[^'"\x60]*)['"\x60](?:\s*,\s*([A-Za-z_$][\w$]*(?:\.[A-Za-z_$][\w$]*)*))?`)
 
 // emitExpressRoutes detects Express routes (called by ProcessRoutes)
 
@@ -50,6 +50,9 @@ func (h *TSHandler) emitExpressRoutes(src []byte, em *tsemitter.NodeEmitter) {
 			basetypes.MetaFramework:  basetypes.FrameworkExpress,
 			basetypes.MetaContractID: contractID,
 		}
+		if len(m) > 3 && m[3] != "" {
+			meta[basetypes.MetaRouteHandlers] = []string{m[3]}
+		}
 		if len(paramNames) > 0 {
 			meta[basetypes.MetaPathParams] = paramNames
 		}
@@ -65,9 +68,10 @@ func (h *TSHandler) emitExpressRoutes(src []byte, em *tsemitter.NodeEmitter) {
 // --- NestJS ---
 
 type nestRouteEvent struct {
-	method string
-	path   string
-	line   int
+	method  string
+	path    string
+	handler string
+	line    int
 }
 
 func (h *TSHandler) emitNestJSRoutes(root *sitter.Node, src []byte, em *tsemitter.NodeEmitter) {
@@ -99,6 +103,9 @@ func (h *TSHandler) emitNestJSRoutes(root *sitter.Node, src []byte, em *tsemitte
 			basetypes.MetaHTTPMethod: e.method,
 			basetypes.MetaFramework:  basetypes.FrameworkNestJS,
 			basetypes.MetaContractID: contractID,
+		}
+		if e.handler != "" {
+			meta[basetypes.MetaRouteHandlers] = []string{e.handler}
 		}
 		if len(paramNames) > 0 {
 			meta[basetypes.MetaPathParams] = paramNames
@@ -173,9 +180,10 @@ func detectNestRouteDecorators(root *sitter.Node, src []byte) []nestRouteEvent {
 		}
 		args = strings.Trim(args, `'"\x60`)
 		events = append(events, nestRouteEvent{
-			method: httpMethod,
-			path:   args,
-			line:   int(n.StartPoint().Row) + 1,
+			method:  httpMethod,
+			path:    args,
+			handler: tsDecoratorHandlerName(n, src),
+			line:    int(n.StartPoint().Row) + 1,
 		})
 	})
 	return events

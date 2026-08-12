@@ -15,6 +15,7 @@ import (
 
 var fastifyMethodRe = regexp.MustCompile(`method\s*:\s*\[?\s*['"]?(\w+)['"]?\s*,?\s*\]?`)
 var fastifyURLRe = regexp.MustCompile(`url\s*:\s*['"]([^'"]+)['"]`)
+var fastifyHandlerRe = regexp.MustCompile(`handler\s*:\s*([A-Za-z_$][\w$]*(?:\.[A-Za-z_$][\w$]*)*)`)
 
 // emitFastifyRoutes scans source code for Fastify object route patterns
 func (h *TSHandler) emitFastifyRoutes(src []byte, em *tsemitter.NodeEmitter) {
@@ -52,6 +53,9 @@ func (h *TSHandler) emitFastifyRoutes(src []byte, em *tsemitter.NodeEmitter) {
 				basetypes.MetaHTTPMethod: method,
 				basetypes.MetaFramework:  basetypes.FrameworkFastify,
 				basetypes.MetaContractID: contractID,
+			}
+			if handler := routeHandlerFromLine(trimmed, fastifyHandlerRe); handler != "" {
+				meta[basetypes.MetaRouteHandlers] = []string{handler}
 			}
 			if len(paramNames) > 0 {
 				meta[basetypes.MetaPathParams] = paramNames

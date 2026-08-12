@@ -29,6 +29,29 @@ app.post('/users', (req, res) => { res.json({}); });
 	}
 }
 
+func TestJSNamedRouteHandlerMetadata(t *testing.T) {
+	src := []byte(`const express = require('express');
+const app = express();
+function listUsers(req, res) { res.json([]); }
+app.get('/users', listUsers);
+`)
+	result, err := NewJavaScriptExtractor().Extract("app.js", src, nil)
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, node := range result.Nodes {
+		if node.Kind != basetypes.KindEvent || node.Meta[basetypes.MetaFramework] != basetypes.FrameworkExpress {
+			continue
+		}
+		handlers, ok := node.Meta[basetypes.MetaRouteHandlers].([]string)
+		if !ok || len(handlers) != 1 || handlers[0] != "listUsers" {
+			t.Fatalf("unexpected route handlers: %#v", node.Meta[basetypes.MetaRouteHandlers])
+		}
+		return
+	}
+	t.Fatal("expected Express route event")
+}
+
 func TestJSHonoRouteDetection(t *testing.T) {
 	src := []byte(`import { Hono } from 'hono'
 const app = new Hono()

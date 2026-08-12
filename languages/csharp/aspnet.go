@@ -150,13 +150,13 @@ func (h *CSharpHandler) emitAspNetActionAttr(attrList *sitter.Node, methodNode *
 		result.AddEdge(em.PrepareEdge(edge))
 		// Emit routing event node
 		if routePath != "" {
-			emitCSharpRouteEvent(canonical, httpMethod, contractID, callerID, line, "aspnet", em)
+			emitCSharpRouteEvent(canonical, httpMethod, contractID, callerID, line, basetypes.FrameworkASPNet, methodName, em)
 		}
 	}
 }
 
 // emitCSharpRouteEvent emits a C# ASP.NET routing event KindEvent node
-func emitCSharpRouteEvent(path, method, contractID, callerID string, line int, framework string, em *tsemitter.NodeEmitter) {
+func emitCSharpRouteEvent(path, method, contractID, callerID string, line int, framework, handler string, em *tsemitter.NodeEmitter) {
 	filePath := em.FilePath
 	result := em.Result
 	node := &basetypes.Node{
@@ -173,6 +173,9 @@ func emitCSharpRouteEvent(path, method, contractID, callerID string, line int, f
 			basetypes.MetaFramework:  framework,
 			basetypes.MetaContractID: contractID,
 		},
+	}
+	if handler != "" {
+		node.Meta[basetypes.MetaRouteHandlers] = []string{handler}
 	}
 	node = em.PrepareNode(node)
 	result.AddNode(node)

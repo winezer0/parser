@@ -39,6 +39,10 @@ func SetupRouter(gin *gin.Engine) {
 			if cid, _ := n.Meta[basetypes.MetaContractID].(string); cid == "" {
 				t.Error("Meta contract_id: expected non-empty")
 			}
+			handlers, _ := n.Meta[basetypes.MetaRouteHandlers].([]string)
+			if len(handlers) != 1 || handlers[0] != "handler" {
+				t.Errorf("route handlers = %#v, want [handler]", handlers)
+			}
 			break
 		}
 	}

@@ -19,9 +19,10 @@ var fastapiRouteMethods = map[string]bool{
 }
 
 type fastapiRouteEvent struct {
-	method string
-	path   string
-	line   int
+	method  string
+	path    string
+	handler string
+	line    int
 }
 
 func (h *PyHandler) detectPyFastAPIRoutes(root *sitter.Node, src []byte) []fastapiRouteEvent {
@@ -37,9 +38,10 @@ func (h *PyHandler) detectPyFastAPIRoutes(root *sitter.Node, src []byte) []fasta
 			return true
 		}
 		events = append(events, fastapiRouteEvent{
-			method: m[1],
-			path:   m[2],
-			line:   int(n.StartPoint().Row) + 1,
+			method:  m[1],
+			path:    m[2],
+			handler: pyDecoratorHandlerName(n, src),
+			line:    int(n.StartPoint().Row) + 1,
 		})
 		return false
 	})
@@ -65,6 +67,9 @@ func (h *PyHandler) emitPyFastAPIRoutes(events []fastapiRouteEvent, em *tsemitte
 			basetypes.MetaHTTPMethod: strings.ToUpper(e.method),
 			basetypes.MetaFramework:  basetypes.FrameworkFastAPI,
 			basetypes.MetaContractID: contractID,
+		}
+		if e.handler != "" {
+			meta[basetypes.MetaRouteHandlers] = []string{e.handler}
 		}
 		if len(paramNames) > 0 {
 			meta[basetypes.MetaPathParams] = paramNames

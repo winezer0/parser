@@ -286,6 +286,7 @@ func appendGoSelectorFrameworkEvents(sel goSelectorCallMatch, src []byte, import
 	if path, ok := detectGoGinRoute(expr.Node, receiver, method, src); ok {
 		state.ginEvents = append(state.ginEvents, goGinEvent{
 			method: method, path: path, line: expr.StartLine + 1,
+			handlers: ginRouteHandlers(expr.Node, src),
 		})
 	}
 	// WebSocket detection

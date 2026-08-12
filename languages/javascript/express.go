@@ -16,9 +16,10 @@ var expressRouteMethods = map[string]bool{
 }
 
 type expressRouteEvent struct {
-	method string
-	path   string
-	line   int
+	method   string
+	path     string
+	handlers []string
+	line     int
 }
 
 func detectJSRouteExpr(callExpr *sitter.Node, src []byte) (string, bool) {
@@ -66,9 +67,10 @@ func detectJSExpressRoutes(root *sitter.Node, src []byte) []expressRouteEvent {
 		prop := fn.ChildByFieldName("property")
 		method := prop.Content(src)
 		events = append(events, expressRouteEvent{
-			method: method,
-			path:   path,
-			line:   int(n.StartPoint().Row) + 1,
+			method:   method,
+			path:     path,
+			handlers: jsRouteHandlers(n, src),
+			line:     int(n.StartPoint().Row) + 1,
 		})
 		return true
 	})
@@ -94,6 +96,9 @@ func (h *JSHandler) emitJSExpressRoutes(events []expressRouteEvent, em *tsemitte
 			basetypes.MetaHTTPMethod: e.method,
 			basetypes.MetaFramework:  basetypes.FrameworkExpress,
 			basetypes.MetaContractID: contractID,
+		}
+		if len(e.handlers) > 0 {
+			meta[basetypes.MetaRouteHandlers] = e.handlers
 		}
 		if len(paramNames) > 0 {
 			meta[basetypes.MetaPathParams] = paramNames

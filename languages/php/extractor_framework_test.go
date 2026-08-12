@@ -3,6 +3,7 @@ package php
 import (
 	"testing"
 
+	"github.com/stretchr/testify/require"
 	"github.com/winezer0/parser/basetypes"
 )
 
@@ -207,6 +208,16 @@ Route::resource('/photos', 'PhotoController');
 			t.Fatalf("expected EdgeCalls for resource action %s", action)
 		}
 	}
+	var handlerCandidates []string
+	for _, n := range result.Nodes {
+		if n.Kind != basetypes.KindEvent || n.Meta[basetypes.MetaFramework] != basetypes.FrameworkLaravel {
+			continue
+		}
+		if handlers, ok := n.Meta[basetypes.MetaRouteHandlers].([]string); ok {
+			handlerCandidates = append(handlerCandidates, handlers...)
+		}
+	}
+	require.ElementsMatch(t, resourceActions, handlerCandidates)
 }
 
 // TestLaravelRouteNoMatch tests that non-route calls are not reported as false positives.

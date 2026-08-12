@@ -67,6 +67,7 @@ func (h *PyHandler) emitPyDjangoRoutes(events []djangoRouteEvent, em *tsemitter.
 			basetypes.MetaPath:       canonical,
 			basetypes.MetaFramework:  basetypes.FrameworkDjango,
 			basetypes.MetaContractID: contractID,
+			basetypes.MetaRouteHandlers: []string{e.view},
 		}
 		if len(paramNames) > 0 {
 			meta[basetypes.MetaPathParams] = paramNames

@@ -33,6 +33,36 @@ func main() { fmt.Println("hello") }
 	}
 }
 
+// TestGoImportedSelectorCallIsFunction verifies package-qualified functions are not emitted as methods.
+func TestGoImportedSelectorCallIsFunction(t *testing.T) {
+	result, err := NewGoExtractor().Extract("test.go", []byte(`package main
+
+import "fmt"
+
+func main() { fmt.Println("hello") }
+`), nil)
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, edge := range result.Edges {
+		if edge.Kind != basetypes.EdgeCalls {
+			continue
+		}
+		target := basetypes.ParseToNode(edge.To)
+		if target.Name != "Println" || target.PkgName != "fmt" {
+			continue
+		}
+		if target.NodeKind != basetypes.KindFunction {
+			t.Fatalf("fmt.Println target kind = %q, want function", target.NodeKind)
+		}
+		if target.Method != "" {
+			t.Fatalf("fmt.Println target method = %q, want empty", target.Method)
+		}
+		return
+	}
+	t.Fatal("expected fmt.Println call edge")
+}
+
 // TestExtractField test field extraction
 func TestGoImportSource(t *testing.T) {
 	tests := []struct {

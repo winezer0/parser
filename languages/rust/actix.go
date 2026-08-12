@@ -1,4 +1,4 @@
-﻿package rust
+package rust
 
 import (
 	"strings"
@@ -89,7 +89,7 @@ func (h *RustHandler) emitActixRouteAttr(node *sitter.Node, src []byte, em *tsem
 	edge.Meta = meta
 	result.AddEdge(em.PrepareEdge(edge))
 	// Emit route event node
-	emitRustRouteEvent(canonical, httpMethod, contractID, callerID, line, "actix", em)
+	emitRustRouteEvent(canonical, httpMethod, contractID, callerID, line, basetypes.FrameworkActix, rustRouteHandlerName(result, callerID), em)
 }
 
 func (h *RustHandler) emitActixServerRun(node *sitter.Node, src []byte, em *tsemitter.NodeEmitter, funcRanges []rustFuncRange) {

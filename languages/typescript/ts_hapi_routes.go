@@ -15,6 +15,7 @@ import (
 
 var hapiMethodRe = regexp.MustCompile(`method\s*:\s*\[?\s*['"]?(\w+)['"]?\s*,?\s*\]?`)
 var hapiPathRe = regexp.MustCompile(`path\s*:\s*['"]([^'"]+)['"]`)
+var hapiHandlerRe = regexp.MustCompile(`handler\s*:\s*([A-Za-z_$][\w$]*(?:\.[A-Za-z_$][\w$]*)*)`)
 
 // emitHapiRoutes scans source code for Hapi object route patterns
 func (h *TSHandler) emitHapiRoutes(src []byte, em *tsemitter.NodeEmitter) {
@@ -52,6 +53,9 @@ func (h *TSHandler) emitHapiRoutes(src []byte, em *tsemitter.NodeEmitter) {
 				basetypes.MetaHTTPMethod: method,
 				basetypes.MetaFramework:  basetypes.FrameworkHapi,
 				basetypes.MetaContractID: contractID,
+			}
+			if handler := routeHandlerFromLine(trimmed, hapiHandlerRe); handler != "" {
+				meta[basetypes.MetaRouteHandlers] = []string{handler}
 			}
 			if len(paramNames) > 0 {
 				meta[basetypes.MetaPathParams] = paramNames

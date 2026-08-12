@@ -125,7 +125,7 @@ func (h *PhpHandler) thinkphpEmitRouteEdges(node *sitter.Node, args *sitter.Node
 		edge.Via = basetypes.ViaThinkPHPRoute
 		em.Result.AddEdge(em.PrepareEdge(edge))
 		if routePath != "" {
-			h.emitPhpRouteEvent(method, routePath, callerID, line, "thinkphp", em)
+			h.emitPhpRouteEvent(method, routePath, callerID, line, basetypes.FrameworkThinkPHP, []string{action}, em)
 		}
 	}
 }

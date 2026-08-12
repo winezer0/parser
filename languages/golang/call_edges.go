@@ -98,8 +98,7 @@ func buildCallTarget(c goDeferredCall, imports map[string]string) basetypes.ToNo
 		return toNode
 	}
 	if importPath, ok := imports[c.receiver]; ok {
-		toNode := basetypes.ToNode{NodeKind: basetypes.KindMethod, Method: c.method, PkgName: importPath, Language: basetypes.LanguageGo, IsResolved: true}
-		toNode.Name = c.method
+		toNode := basetypes.ToNode{NodeKind: basetypes.KindFunction, Name: c.method, PkgName: importPath, Language: basetypes.LanguageGo, IsResolved: true}
 		toNode.ArgCount = langutils.CountFieldNamedChildren(c.callNode, "arguments")
 		return toNode
 	}

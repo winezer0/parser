@@ -10,9 +10,10 @@ const (
 	MetaBridge     = "bridge"      // Bridge marker such as React Native or cross-platform.
 
 	// Routing and HTTP.
-	MetaRoutePath   = "route_path"   // Route path.
-	MetaRouteMethod = "route_method" // Route HTTP method.
-	MetaHTTPMethod  = "http_method"  // HTTP method such as in ASP.NET.
-	MetaRouteName   = "route_name"   // Framework route name.
-	MetaChildName   = "child_name"   // Child component name in JSX rendering.
+	MetaRoutePath     = "route_path"     // Route path.
+	MetaRouteMethod   = "route_method"   // Route HTTP method.
+	MetaHTTPMethod    = "http_method"    // HTTP method such as in ASP.NET.
+	MetaRouteName     = "route_name"     // Framework route name.
+	MetaRouteHandlers = "route_handlers" // Route handler candidate names.
+	MetaChildName     = "child_name"     // Child component name in JSX rendering.
 )

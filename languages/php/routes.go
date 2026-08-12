@@ -139,9 +139,8 @@ func (h *PhpHandler) phpEmitRouteEdges(node *sitter.Node, args *sitter.Node, src
 		}
 		// Emit resource route events.
 		if routePath != "" {
-			for range []string{"index", "create", "store", "show", "edit", "update", "destroy"} {
-				h.emitPhpRouteEvent(routeMethod, routePath, callerID, line, "laravel", em)
-			}
+			h.emitPhpRouteEvent(routeMethod, routePath, callerID, line, basetypes.FrameworkLaravel,
+				[]string{"index", "create", "store", "show", "edit", "update", "destroy"}, em)
 		}
 		return
 	}
@@ -159,7 +158,7 @@ func (h *PhpHandler) phpEmitRouteEdges(node *sitter.Node, args *sitter.Node, src
 
 		// Emit route event nodes.
 		if routePath != "" {
-			h.emitPhpRouteEvent(routeMethod, routePath, callerID, line, "laravel", em)
+			h.emitPhpRouteEvent(routeMethod, routePath, callerID, line, basetypes.FrameworkLaravel, []string{action}, em)
 		}
 	}
 }
@@ -201,7 +200,7 @@ func phpExtractRouteHandler(arg *sitter.Node, src []byte) string {
 }
 
 // emitPhpRouteEvent emits a PHP route event node (KindEvent).
-func (h *PhpHandler) emitPhpRouteEvent(method, rawPath, callerID string, line int, framework string, em *tsemitter.NodeEmitter) {
+func (h *PhpHandler) emitPhpRouteEvent(method, rawPath, callerID string, line int, framework string, handlers []string, em *tsemitter.NodeEmitter) {
 	canonical, paramNames := graphrelations.NormalizeRoutePath(rawPath)
 	contractID := graphrelations.BuildContractID("http", strings.ToUpper(method), canonical)
 
@@ -211,6 +210,9 @@ func (h *PhpHandler) emitPhpRouteEvent(method, rawPath, callerID string, line in
 		basetypes.MetaHTTPMethod: strings.ToUpper(method),
 		basetypes.MetaFramework:  framework,
 		basetypes.MetaContractID: contractID,
+	}
+	if len(handlers) > 0 {
+		meta[basetypes.MetaRouteHandlers] = handlers
 	}
 	if len(paramNames) > 0 {
 		meta[basetypes.MetaPathParams] = paramNames

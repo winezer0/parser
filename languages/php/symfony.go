@@ -130,6 +130,7 @@ func (h *PhpHandler) buildSymfonyRouteNode(route phpSymfonyRoute, filePath strin
 		basetypes.MetaHTTPMethod: route.methods,
 		basetypes.MetaFramework:  basetypes.FrameworkSymfony,
 		basetypes.MetaContractID: contractID,
+		basetypes.MetaRouteHandlers: []string{route.handler},
 	}
 	if len(paramNames) > 0 {
 		meta[basetypes.MetaPathParams] = paramNames

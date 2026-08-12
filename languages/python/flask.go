@@ -18,8 +18,9 @@ var flaskRouteMethods = map[string]bool{
 }
 
 type flaskRouteEvent struct {
-	path string
-	line int
+	path    string
+	handler string
+	line    int
 }
 
 func (h *PyHandler) detectPyFlaskRoutes(root *sitter.Node, src []byte) []flaskRouteEvent {
@@ -35,8 +36,9 @@ func (h *PyHandler) detectPyFlaskRoutes(root *sitter.Node, src []byte) []flaskRo
 			return true
 		}
 		events = append(events, flaskRouteEvent{
-			path: m[2],
-			line: int(n.StartPoint().Row) + 1,
+			path:    m[2],
+			handler: pyDecoratorHandlerName(n, src),
+			line:    int(n.StartPoint().Row) + 1,
 		})
 		return false
 	})
@@ -61,6 +63,9 @@ func (h *PyHandler) emitPyFlaskRoutes(events []flaskRouteEvent, em *tsemitter.No
 			basetypes.MetaPath:       canonical,
 			basetypes.MetaFramework:  basetypes.FrameworkFlask,
 			basetypes.MetaContractID: contractID,
+		}
+		if e.handler != "" {
+			meta[basetypes.MetaRouteHandlers] = []string{e.handler}
 		}
 		if len(paramNames) > 0 {
 			meta[basetypes.MetaPathParams] = paramNames
