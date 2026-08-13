@@ -43,6 +43,19 @@ func TestReturnsToStageAcrossLanguages(t *testing.T) {
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
 			extractor := pipeline.NewExtractPipelineWithOptions(tt.newHandler(), options)
+			for _, stage := range []pipeline.StageID{
+				pipeline.StageStructuralFacts,
+				pipeline.StageBaseValueFlow,
+				pipeline.StageValueFlow,
+				pipeline.StageReturnsTo,
+			} {
+				if !extractor.SupportsStage(stage) {
+					t.Fatalf("%s stage should be supported", stage)
+				}
+			}
+			if extractor.SupportsStage(pipeline.StageContracts) {
+				t.Fatal("contracts stage is not implemented by the built-in handlers")
+			}
 			result, err := extractor.Extract(tt.filePath, tt.source, nil)
 			if err != nil {
 				t.Fatal(err)

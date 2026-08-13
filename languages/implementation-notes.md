@@ -232,3 +232,11 @@ All modified packages build and test clean:
 - Non-canonical non-empty IDs remain treated as resolved opaque IDs for compatibility, then follow the existing `ToNodeID` normalization behavior.
 - Replaced direct value-flow edge target assignment in Go and direct `ToNode{ID: ...}` materialization in all built-in language handlers with the shared conversion path.
 - `MakeEdge` now receives the correct target state, so unresolved value-flow endpoints retain `OriginASTInferred` instead of being promoted to `OriginASTResolved`.
+
+## 2026-08-13 Pipeline stage capability reporting
+
+- Added `ExtractPipeline.SupportedStages` to expose implemented optional stages in runner order.
+- Kept `SupportsStage` as the single capability predicate used by both APIs.
+- `StageBaseValueFlow` now reports only handlers implementing `BaseValueFlowProcessor`; a returns-only handler is reported through `StageReturnsTo` instead of being promoted to BaseValueFlow.
+- Kept `ContractProcessor` unimplemented in built-in language handlers because cross-file contract extraction and resolution belong to the contracts layer. The parser README and TODO now state this boundary explicitly.
+- Added focused pipeline and cross-language regression assertions for the 11 hand-written language handlers.

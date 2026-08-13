@@ -264,3 +264,17 @@ The following items remain outside this parser-only implementation:
 - Cross-file candidate selection and resolver-driven FullValueFlow upgrades.
 - Function depth and complexity budgets beyond the existing edge budget.
 - Broader cross-language path and memory benchmarks.
+
+## Implementation Boundary
+
+The parser-side stage refactor is complete and now exposes explicit capability reporting
+through `ExtractPipeline.SupportsStage` and `SupportedStages`. The parser intentionally does
+not implement cross-file contract resolution or choose FullValueFlow candidates; those belong
+to the scan and resolver layers.
+
+The remaining system-level work is therefore tracked separately:
+
+- Add scanengine candidate discovery and FullValueFlow upgrade requests.
+- Add resolver coordination for cross-file and cross-module candidates.
+- Add function depth and complexity budgets.
+- Add cross-language path and memory benchmarks.

@@ -6,7 +6,7 @@ Python 语言代码图解析器，基于 tree-sitter 从 Python 源文件中提�
 
 - Implements `basetypes.NodeHandler` interface
 - Driven by `basetypes.ExtractPipeline` (implements `basetypes.Extractor`)
-- Implements `DataflowProcessor` optional interface
+- Implements `StructuralProcessor` + `BaseValueFlowProcessor` + `FullValueFlowProcessor` + `ReturnsToProcessor` optional interfaces
 
 ## Features
 
@@ -38,7 +38,7 @@ Python 语言代码图解析器，基于 tree-sitter 从 Python 源文件中提�
 
 | File                   | Description                        |
 |:-----------------------|:-----------------------------------|
-| `handler.go`           | NodeHandler + DataflowProcessor 实现 |
+| `handler.go`           | NodeHandler + staged flow 实现 |
 | `extractor.go`         | Pipeline 转发器（Extractor 接口）         |
 | `nodes.go`             | 节点发射逻辑                             |
 | `edges.go`             | 边发射逻辑                              |

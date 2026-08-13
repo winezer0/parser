@@ -68,7 +68,7 @@ func TestCloneExtractOptionsPreservesStandaloneLimits(t *testing.T) {
 func TestSupportedStagesUsesCapabilitiesAndPipelineOrder(t *testing.T) {
 	handler := &stageCapabilityHandler{}
 	pipeline := NewExtractPipeline(handler)
-	want := []StageID{StageStructuralFacts, StageBaseValueFlow, StageCalls}
+	want := []StageID{StageStructuralFacts, StageCalls, StageBaseValueFlow}
 	got := pipeline.SupportedStages()
 	if len(got) != len(want) {
 		t.Fatalf("supported stage count = %d, want %d: %v", len(got), len(want), got)
@@ -101,13 +101,17 @@ func (h *stageCapabilityHandler) Extensions() []string { return []string{".test"
 
 func (h *stageCapabilityHandler) Grammar() *tsitter.Language { return nil }
 
-func (h *stageCapabilityHandler) ExtractNodes([]byte, *tsemitter.NodeEmitter, *basetypes.HandlerCtx) {}
+func (h *stageCapabilityHandler) ExtractNodes([]byte, *tsemitter.NodeEmitter, *basetypes.HandlerCtx) {
+}
 
-func (h *stageCapabilityHandler) ProcessStructuralFacts([]byte, *tsemitter.NodeEmitter, *basetypes.HandlerCtx) {}
+func (h *stageCapabilityHandler) ProcessStructuralFacts([]byte, *tsemitter.NodeEmitter, *basetypes.HandlerCtx) {
+}
 
-func (h *stageCapabilityHandler) ProcessBaseValueFlow([]byte, *tsemitter.NodeEmitter, *basetypes.HandlerCtx) {}
+func (h *stageCapabilityHandler) ProcessBaseValueFlow([]byte, *tsemitter.NodeEmitter, *basetypes.HandlerCtx) {
+}
 
-func (h *stageCapabilityHandler) ProcessCalls([]byte, *tsemitter.NodeEmitter, *basetypes.HandlerCtx) {}
+func (h *stageCapabilityHandler) ProcessCalls([]byte, *tsemitter.NodeEmitter, *basetypes.HandlerCtx) {
+}
 
 type returnsOnlyStageHandler struct{}
 
@@ -117,6 +121,8 @@ func (h *returnsOnlyStageHandler) Extensions() []string { return []string{".retu
 
 func (h *returnsOnlyStageHandler) Grammar() *tsitter.Language { return nil }
 
-func (h *returnsOnlyStageHandler) ExtractNodes([]byte, *tsemitter.NodeEmitter, *basetypes.HandlerCtx) {}
+func (h *returnsOnlyStageHandler) ExtractNodes([]byte, *tsemitter.NodeEmitter, *basetypes.HandlerCtx) {
+}
 
-func (h *returnsOnlyStageHandler) ProcessReturnsTo([]byte, *tsemitter.NodeEmitter, *basetypes.HandlerCtx) {}
+func (h *returnsOnlyStageHandler) ProcessReturnsTo([]byte, *tsemitter.NodeEmitter, *basetypes.HandlerCtx) {
+}
