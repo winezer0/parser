@@ -149,7 +149,10 @@ func goConfigNodeID(source, key string, pc *basetypes.ParserContext) string {
 // ProcessConfigKeys configuration key reference detection
 // Implement the ConfigProcessor interface
 func (h *GoHandler) ProcessConfigKeys(src []byte, em *tsemitter.NodeEmitter, ctx *basetypes.HandlerCtx) {
-	state, _ := basetypes.GetTyped[goQueryState](ctx, goStateKey)
+	state, ok := basetypes.GetTyped[goQueryState](ctx, goStateKey)
+	if !ok || state == nil {
+		return
+	}
 	funcRanges := langutils.BuildFuncRanges(em.Result)
 	h.emitGoConfigKeys(state.configEvents,
 		func(line int) string { return langutils.FindEnclosingFunc(funcRanges, line) }, em)

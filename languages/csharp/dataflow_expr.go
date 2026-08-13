@@ -108,6 +108,70 @@ func (w *csFlowWalker) exprSources(node *sitter.Node) []string {
 	return dedupeStrings(sources)
 }
 
+// simpleExprSources returns only direct sources supported by BaseValueFlow.
+func (w *csFlowWalker) simpleExprSources(node *sitter.Node) []string {
+	if node == nil {
+		return nil
+	}
+	switch node.Type() {
+	case "identifier", "integer_literal", "real_literal", "string_literal", "character_literal", "boolean_literal", "null_literal":
+		return w.exprSources(node)
+	case "parenthesized_expression":
+		if node.NamedChildCount() > 0 {
+			return w.simpleExprSources(node.NamedChild(0))
+		}
+	}
+	return nil
+}
+
+// flowSources returns sources owned by the active value-flow stage.
+func (w *csFlowWalker) flowSources(node *sitter.Node) []string {
+	if w.mode == csFlowBase {
+		return w.simpleExprSources(node)
+	}
+	if w.mode == csFlowFull && len(w.simpleExprSources(node)) > 0 {
+		return nil
+	}
+	return w.exprSources(node)
+}
+
+// emitCSAssignment records or emits a direct C# assignment.
+func (w *csFlowWalker) emitCSAssignment(source, target string, line int) {
+	if w.mode == csFlowBase {
+		if w.facts != nil {
+			w.facts.AddAssignment(basetypes.AssignmentFact{Source: source, Target: target, Line: line})
+		}
+		return
+	}
+	w.emitValueFlow(source, target, line)
+}
+
+// recordCSCallResult records a direct C# call-result binding.
+func (w *csFlowWalker) recordCSCallResult(node *sitter.Node, target string, line int) {
+	if w.mode != csFlowBase || w.facts == nil || node == nil || target == "" {
+		return
+	}
+	call := node
+	if call.Type() != "invocation_expression" {
+		return
+	}
+	callee := csCallTarget(call, w.src)
+	if callee.Name == "" && callee.ID == "" {
+		return
+	}
+	calleeNode := basetypes.ToNode{NodeKind: basetypes.KindFunction, Name: callee.Name, IsResolved: false}
+	calleeID := basetypes.ToNodeIDWithContext(calleeNode, w.em.Context)
+	fact := basetypes.CallFact{Caller: w.ownerID, Callee: calleeID, CalleeNode: calleeNode, CallLine: line, BaseComplete: true, ResultFacts: []basetypes.CallResultFact{{Source: calleeID, Target: target, Position: 0, Meta: map[string]any{basetypes.MetaCalleeTarget: callee.Name}}}}
+	if args := call.ChildByFieldName("arguments"); args != nil {
+		for i := 0; i < int(args.NamedChildCount()); i++ {
+			for _, source := range w.flowSources(csArgumentExpression(args.NamedChild(i))) {
+				fact.ArgumentFacts = append(fact.ArgumentFacts, basetypes.CallArgumentFact{Source: source, Position: i, Meta: map[string]any{basetypes.MetaArgIndex: i}})
+			}
+		}
+	}
+	w.facts.AddCall(fact)
+}
+
 type csCallTargetInfo struct {
 	Name string
 	ID   string

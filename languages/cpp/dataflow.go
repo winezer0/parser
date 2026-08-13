@@ -28,6 +28,14 @@ type cppFlowScope struct {
 	types    map[string]string
 }
 
+type cppFlowMode uint8
+
+const (
+	cppFlowFull cppFlowMode = iota
+	cppFlowBase
+	cppFlowReturnsTo
+)
+
 func newCppFlowScope() *cppFlowScope {
 	return &cppFlowScope{
 		bindings: map[string][]string{},
@@ -46,10 +54,11 @@ type cppFlowWalker struct {
 	fieldIndex     map[string]cppFieldInfo
 	emittedLocals  map[string]struct{}
 	localTypeEnv   cppTypeEnv
-	returnsOnly    bool
+	mode           cppFlowMode
+	facts          *basetypes.FlowFactCache
 }
 
-func (h *CppHandler) emitCppDataflow(em *tsemitter.NodeEmitter, src []byte, nsMap cppNamespaceMap, returnsOnly bool) {
+func (h *CppHandler) emitCppDataflow(em *tsemitter.NodeEmitter, src []byte, nsMap cppNamespaceMap, mode cppFlowMode, facts *basetypes.FlowFactCache, candidates map[string]bool) {
 	filePath := em.FilePath
 	root := em.Root
 	if root == nil {
@@ -59,6 +68,9 @@ func (h *CppHandler) emitCppDataflow(em *tsemitter.NodeEmitter, src []byte, nsMa
 	fieldIndex := h.buildCppFieldIndex(em.Result)
 	localTypeEnvs := buildCppLocalTypeEnvs(root, src, funcRanges)
 	walkCppFunctions(root, funcRanges, func(fn *sitter.Node, ownerID string) {
+		if mode == cppFlowFull && len(candidates) > 0 && !candidates[ownerID] {
+			return
+		}
 		body := fn.ChildByFieldName("body")
 		if body == nil {
 			return
@@ -74,7 +86,8 @@ func (h *CppHandler) emitCppDataflow(em *tsemitter.NodeEmitter, src []byte, nsMa
 			fieldIndex:     fieldIndex,
 			emittedLocals:  map[string]struct{}{},
 			localTypeEnv:   localTypeEnvs[ownerID],
-			returnsOnly:    returnsOnly,
+			mode:           mode,
+			facts:          facts,
 		}
 		walker.seedParams(fn)
 		// Use precompiled query instead of manual AST traversal

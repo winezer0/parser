@@ -17,7 +17,7 @@ type phpHandlerContext struct {
 
 const phpCtxKey = "phpHandlerContext"
 
-// PhpHandler is the PHP handler implementing NodeHandler + ValueFlowProcessor + FrameworkProcessor + ClosureProcessor + CallProcessor + RouteProcessor.
+// PhpHandler implements NodeHandler, StructuralProcessor, BaseValueFlowProcessor, FullValueFlowProcessor, FrameworkProcessor, ClosureProcessor, CallProcessor, and RouteProcessor.
 type PhpHandler struct {
 	qAll *prequery.PreparedQuery
 }
@@ -82,22 +82,44 @@ func (h *PhpHandler) ExtractNodes(src []byte, em *tsemitter.NodeEmitter, ctx *ba
 	ctx.Set(phpCtxKey, &phpHandlerContext{calls: calls, propExprs: propExprs})
 }
 
-// ProcessValueFlow 生成值流及字段读写边（P2）。
-func (h *PhpHandler) ProcessValueFlow(src []byte, em *tsemitter.NodeEmitter, ctx *basetypes.HandlerCtx) {
+// ProcessStructuralFacts emits PHP property reads and writes.
+// ProcessStructuralFacts emits PHP property reads and writes.
+func (h *PhpHandler) ProcessStructuralFacts(src []byte, em *tsemitter.NodeEmitter, ctx *basetypes.HandlerCtx) {
 	hc, ok := basetypes.GetTyped[phpHandlerContext](ctx, phpCtxKey)
 	if !ok {
 		return
 	}
-	h.emitPhpDataflow(em.FilePath, src, em, false)
-
 	tenv := phpBuildTypeEnv(em.Root, src)
 	h.phpEmitFieldReads(em.FilePath, em.Result, hc.propExprs, tenv, em.Context)
 	h.phpEmitFieldWrites(em.FilePath, em.Result, hc.propExprs, tenv, em.Context)
 }
 
+// ProcessFullValueFlow emits complex PHP value propagation.
+func (h *PhpHandler) ProcessFullValueFlow(src []byte, em *tsemitter.NodeEmitter, ctx *basetypes.HandlerCtx) {
+	var facts *basetypes.FlowFactCache
+	var candidates map[string]bool
+	if ctx != nil {
+		facts, candidates = ctx.Facts, ctx.FullValueFlowCandidates
+	}
+	h.emitPhpDataflow(em.FilePath, src, em, phpFlowFull, facts, candidates)
+}
+
+// ProcessBaseValueFlow emits bounded PHP assignments, arguments, and returns.
+func (h *PhpHandler) ProcessBaseValueFlow(src []byte, em *tsemitter.NodeEmitter, ctx *basetypes.HandlerCtx) {
+	if ctx != nil && ctx.Facts != nil {
+		ctx.Facts.BeginCollection()
+	}
+	var facts *basetypes.FlowFactCache
+	if ctx != nil {
+		facts = ctx.Facts
+	}
+	h.emitPhpDataflow(em.FilePath, src, em, phpFlowBase, facts, nil)
+	materializePhpBaseFacts(facts, em)
+}
+
 // ProcessReturnsTo emits call-result binding edges without full value propagation.
 func (h *PhpHandler) ProcessReturnsTo(src []byte, em *tsemitter.NodeEmitter, ctx *basetypes.HandlerCtx) {
-	h.emitPhpDataflow(em.FilePath, src, em, true)
+	h.emitPhpDataflow(em.FilePath, src, em, phpFlowReturnsTo, nil, nil)
 }
 
 // ProcessFramework handles Symfony Doctrine entity framework semantics.

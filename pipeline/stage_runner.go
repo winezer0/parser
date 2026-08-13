@@ -7,44 +7,90 @@ import (
 	"github.com/winezer0/parser/tsemitter"
 )
 
+// optionalStages assembles the enabled post-extraction stages in execution order.
 func (p *ExtractPipeline) optionalStages(src []byte, em *tsemitter.NodeEmitter, ctx *basetypes.HandlerCtx) []pipelineStage {
-	stages := make([]pipelineStage, 0, 11)
+	stages := make([]pipelineStage, 0, 14)
 	appendStage := func(id StageID, run func()) {
 		if p.options.StageEnabled(id) {
 			stages = append(stages, pipelineStage{id: id, run: run})
 		}
 	}
+	if processor, ok := p.handler.(ContractProcessor); ok {
+		appendStage(StageContracts, func() { processor.ProcessContracts(src, em, ctx) })
+	}
+	if processor, ok := p.handler.(StructuralProcessor); ok {
+		appendStage(StageStructuralFacts, func() { processor.ProcessStructuralFacts(src, em, ctx) })
+	}
 	if processor, ok := p.handler.(APIFlowProcessor); ok {
 		appendStage(StageAPIFlow, func() { processor.ProcessAPIFlow(src, em, ctx) })
 	}
-	if processor, ok := p.handler.(ValueFlowProcessor); ok {
-		if p.options.StageEnabled(StageValueFlow) {
-			appendStage(StageValueFlow, func() { processor.ProcessValueFlow(src, em, ctx) })
-		} else if returnsProcessor, supportsReturns := p.handler.(ReturnsToProcessor); supportsReturns {
-			appendStage(StageReturnsTo, func() { returnsProcessor.ProcessReturnsTo(src, em, ctx) })
-		}
+	p.appendCallStage(appendStage, src, em, ctx)
+	p.appendClosureStage(appendStage, src, em, ctx)
+	if processor, ok := p.handler.(BaseValueFlowProcessor); ok {
+		appendStage(StageBaseValueFlow, func() { processor.ProcessBaseValueFlow(src, em, ctx) })
 	} else if returnsProcessor, supportsReturns := p.handler.(ReturnsToProcessor); supportsReturns {
 		appendStage(StageReturnsTo, func() { returnsProcessor.ProcessReturnsTo(src, em, ctx) })
 	}
-	p.appendStandardStages(appendStage, src, em, ctx)
+	if p.options.StageEnabled(StageValueFlow) {
+		if processor, ok := p.handler.(FullValueFlowProcessor); ok {
+			appendStage(StageValueFlow, func() { processor.ProcessFullValueFlow(src, em, ctx) })
+		}
+	}
+	p.appendNonCallStages(appendStage, src, em, ctx)
 	return stages
 }
 
-func runStages(stages []pipelineStage, timing *basetypes.ExtractionTiming) {
+// runStages executes stages, updates facts, applies budgets, and records timing snapshots.
+func runStages(stages []pipelineStage, timing *basetypes.ExtractionTiming, result *basetypes.ExtractionResult, options ExtractOptions, ctx *basetypes.HandlerCtx) {
 	for _, stage := range stages {
 		started := time.Now()
+		beforeEdges := len(result.Edges)
 		stage.run()
-		timing.Record(stage.id, time.Since(started))
+		if stage.id == StageValueFlow {
+			limitNewValueFlowEdges(result, beforeEdges, options.MaxFullValueFlowEdges)
+		}
+		if ctx != nil && ctx.Facts != nil {
+			ctx.Facts.Rebuild(result.Edges)
+		}
+		timing.Record(stage.id, time.Since(started), len(result.Nodes), len(result.Edges))
 	}
 }
 
-func (p *ExtractPipeline) appendStandardStages(appendStage func(StageID, func()), src []byte, em *tsemitter.NodeEmitter, ctx *basetypes.HandlerCtx) {
-	if processor, ok := p.handler.(ClosureProcessor); ok {
-		appendStage(StageClosures, func() { processor.ProcessClosures(src, em, ctx) })
+// limitNewValueFlowEdges retains at most the configured number of new value-flow edges.
+func limitNewValueFlowEdges(result *basetypes.ExtractionResult, before, limit int) {
+	if result == nil || limit <= 0 || before >= len(result.Edges) {
+		return
 	}
+	kept := 0
+	out := result.Edges[:before]
+	for _, edge := range result.Edges[before:] {
+		if edge != nil && edge.Kind == basetypes.EdgeValueFlow {
+			if kept >= limit {
+				continue
+			}
+			kept++
+		}
+		out = append(out, edge)
+	}
+	result.Edges = out
+}
+
+// appendCallStage adds the call-processing stage when supported by the handler.
+func (p *ExtractPipeline) appendCallStage(appendStage func(StageID, func()), src []byte, em *tsemitter.NodeEmitter, ctx *basetypes.HandlerCtx) {
 	if processor, ok := p.handler.(CallProcessor); ok {
 		appendStage(StageCalls, func() { processor.ProcessCalls(src, em, ctx) })
 	}
+}
+
+// appendClosureStage adds the closure-processing stage when supported by the handler.
+func (p *ExtractPipeline) appendClosureStage(appendStage func(StageID, func()), src []byte, em *tsemitter.NodeEmitter, ctx *basetypes.HandlerCtx) {
+	if processor, ok := p.handler.(ClosureProcessor); ok {
+		appendStage(StageClosures, func() { processor.ProcessClosures(src, em, ctx) })
+	}
+}
+
+// appendNonCallStages adds independent framework and semantic stages.
+func (p *ExtractPipeline) appendNonCallStages(appendStage func(StageID, func()), src []byte, em *tsemitter.NodeEmitter, ctx *basetypes.HandlerCtx) {
 	if processor, ok := p.handler.(SQLProcessor); ok {
 		appendStage(StageSQL, func() { processor.ProcessSQL(src, em, ctx) })
 	}

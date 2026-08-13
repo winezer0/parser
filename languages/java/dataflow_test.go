@@ -1,9 +1,11 @@
 package java
 
 import (
+	"strings"
 	"testing"
 
 	"github.com/winezer0/parser/basetypes"
+	"github.com/winezer0/parser/pipeline"
 )
 
 func TestJavaDataflow_LocalVarWithInitValueFlow(t *testing.T) {
@@ -37,6 +39,58 @@ func TestJavaDataflow_LocalVarWithInitValueFlow(t *testing.T) {
 	if !valueFlow {
 		t.Fatal("expected EdgeValueFlow from literal to local x")
 	}
+}
+
+func TestJavaDataflow_FullValueFlowCandidateScope(t *testing.T) {
+	src := []byte(`public class Test {
+    public String Driver(String input) {
+        String value = input + "!";
+        return value;
+    }
+    public String Other(String input) {
+        String value = input + "?";
+        return value;
+    }
+}`)
+	baseOptions := pipeline.ExtractOptions{DisabledStages: map[pipeline.StageID]bool{pipeline.StageValueFlow: true}}
+	baseResult, err := NewJavaExtractorWithOptions(baseOptions).Extract("test.java", src, nil)
+	if err != nil {
+		t.Fatal(err)
+	}
+	var driverID string
+	for _, node := range baseResult.Nodes {
+		if node.Kind == basetypes.KindMethod && node.Name == "Driver" {
+			driverID = node.ID
+			break
+		}
+	}
+	if driverID == "" {
+		t.Fatal("Driver method ID was not extracted")
+	}
+	result, err := NewJavaExtractorWithOptions(pipeline.FullValueFlowForCandidates(driverID)).Extract("test.java", src, nil)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if got := javaFlowEdgeCount(result.Edges, "input", "value"); got != 1 {
+		t.Fatalf("candidate full-flow edge count = %d, want 1", got)
+	}
+}
+
+func javaFlowEdgeCount(edges []*basetypes.Edge, fromName, toName string) int {
+	count := 0
+	for _, edge := range edges {
+		if edge == nil || edge.Kind != basetypes.EdgeValueFlow {
+			continue
+		}
+		if containsJavaFlowName(edge.From, fromName) && containsJavaFlowName(edge.To, toName) {
+			count++
+		}
+	}
+	return count
+}
+
+func containsJavaFlowName(id, name string) bool {
+	return len(id) > len(name) && strings.Contains(id, name)
 }
 
 func TestJavaDataflow_AssignmentValueFlow(t *testing.T) {

@@ -28,6 +28,14 @@ type csFlowScope struct {
 	types    map[string]string
 }
 
+type csFlowMode uint8
+
+const (
+	csFlowFull csFlowMode = iota
+	csFlowBase
+	csFlowReturnsTo
+)
+
 func newCSFlowScope() *csFlowScope {
 	return &csFlowScope{
 		bindings: map[string][]string{},
@@ -45,10 +53,11 @@ type csFlowWalker struct {
 	em             *tsemitter.NodeEmitter
 	fieldIndex     csharpFieldInfoIndex
 	emittedLocals  map[string]struct{}
-	returnsOnly    bool
+	mode           csFlowMode
+	facts          *basetypes.FlowFactCache
 }
 
-func (h *CSharpHandler) emitCSDataflow(filePath string, src []byte, em *tsemitter.NodeEmitter, returnsOnly bool) {
+func (h *CSharpHandler) emitCSDataflow(filePath string, src []byte, em *tsemitter.NodeEmitter, mode csFlowMode, facts *basetypes.FlowFactCache, candidates map[string]bool) {
 	root := em.Root
 	if root == nil {
 		return
@@ -56,6 +65,9 @@ func (h *CSharpHandler) emitCSDataflow(filePath string, src []byte, em *tsemitte
 	funcRanges := buildFuncRanges(em.Result)
 	fieldIndex := buildCSharpFieldInfoIndex(em.Result)
 	walkCSFunctions(root, funcRanges, func(fn *sitter.Node, ownerID string, startLine int) {
+		if mode == csFlowFull && len(candidates) > 0 && !candidates[ownerID] {
+			return
+		}
 		body := fn.ChildByFieldName("body")
 		if body == nil {
 			return
@@ -71,7 +83,8 @@ func (h *CSharpHandler) emitCSDataflow(filePath string, src []byte, em *tsemitte
 			em:             em,
 			fieldIndex:     fieldIndex,
 			emittedLocals:  map[string]struct{}{},
-			returnsOnly:    returnsOnly,
+			mode:           mode,
+			facts:          facts,
 		}
 		walker.seedParams(fn)
 		// Use precompiled queries instead of manual AST traversal

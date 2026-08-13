@@ -13,6 +13,14 @@ type phpFlowScope struct {
 	bindings map[string][]string
 }
 
+type phpFlowMode uint8
+
+const (
+	phpFlowFull phpFlowMode = iota
+	phpFlowBase
+	phpFlowReturnsTo
+)
+
 func newPhpFlowScope() *phpFlowScope {
 	return &phpFlowScope{bindings: map[string][]string{}}
 }
@@ -27,16 +35,20 @@ type phpFlowWalker struct {
 	em             *tsemitter.NodeEmitter
 	emittedLocals  map[string]struct{}
 	emittedParams  map[string]struct{}
-	returnsOnly    bool
+	mode           phpFlowMode
+	facts          *basetypes.FlowFactCache
 }
 
-func (h *PhpHandler) emitPhpDataflow(filePath string, src []byte, em *tsemitter.NodeEmitter, returnsOnly bool) {
+func (h *PhpHandler) emitPhpDataflow(filePath string, src []byte, em *tsemitter.NodeEmitter, mode phpFlowMode, facts *basetypes.FlowFactCache, candidates map[string]bool) {
 	root := em.Root
 	if root == nil {
 		return
 	}
 	funcRanges := langutils.BuildFuncRanges(em.Result)
 	walkPhpFunctions(root, funcRanges, func(fn *sitter.Node, ownerID string, startLine int) {
+		if mode == phpFlowFull && len(candidates) > 0 && !candidates[ownerID] {
+			return
+		}
 		body := fn.ChildByFieldName("body")
 		if body == nil {
 			return
@@ -52,7 +64,8 @@ func (h *PhpHandler) emitPhpDataflow(filePath string, src []byte, em *tsemitter.
 			em:             em,
 			emittedLocals:  map[string]struct{}{},
 			emittedParams:  map[string]struct{}{},
-			returnsOnly:    returnsOnly,
+			mode:           mode,
+			facts:          facts,
 		}
 		walker.seedPhpParams(fn)
 		walker.walk(body)

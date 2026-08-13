@@ -45,6 +45,13 @@ func (r *ExtractionResult) AddNode(n *Node) string {
 	if n == nil {
 		return ""
 	}
+	if n.ID != "" && (n.Kind == KindLocal || n.Kind == KindParam) {
+		for _, existing := range r.Nodes {
+			if existing != nil && existing.ID == n.ID {
+				return existing.ID
+			}
+		}
+	}
 	r.Nodes = append(r.Nodes, n)
 	return n.ID
 }

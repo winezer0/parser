@@ -28,6 +28,14 @@ type cFlowScope struct {
 	bindings map[string][]string
 }
 
+type cFlowMode uint8
+
+const (
+	cFlowFull cFlowMode = iota
+	cFlowBase
+	cFlowReturnsTo
+)
+
 func newCFlowScope() *cFlowScope {
 	return &cFlowScope{bindings: map[string][]string{}}
 }
@@ -41,10 +49,11 @@ type cFlowWalker struct {
 	em             *tsemitter.NodeEmitter
 	emittedLocals  map[string]struct{}
 	emittedParams  map[string]struct{}
-	returnsOnly    bool
+	mode           cFlowMode
+	facts          *basetypes.FlowFactCache
 }
 
-func (h *CHandler) emitCDataflow(em *tsemitter.NodeEmitter, src []byte, returnsOnly bool) {
+func (h *CHandler) emitCDataflow(em *tsemitter.NodeEmitter, src []byte, mode cFlowMode, facts *basetypes.FlowFactCache, candidates map[string]bool) {
 	filePath := em.FilePath
 	root := em.Root
 	if root == nil {
@@ -53,6 +62,9 @@ func (h *CHandler) emitCDataflow(em *tsemitter.NodeEmitter, src []byte, returnsO
 	funcRanges := buildFuncRanges(em.Result)
 	q := getQDataflow()
 	walkCFunctions(root, funcRanges, func(fn *sitter.Node, ownerID string, startLine int) {
+		if mode == cFlowFull && len(candidates) > 0 && !candidates[ownerID] {
+			return
+		}
 		body := cFindFunctionBody(fn)
 		if body == nil {
 			return
@@ -66,7 +78,8 @@ func (h *CHandler) emitCDataflow(em *tsemitter.NodeEmitter, src []byte, returnsO
 			em:             em,
 			emittedLocals:  map[string]struct{}{},
 			emittedParams:  map[string]struct{}{},
-			returnsOnly:    returnsOnly,
+			mode:           mode,
+			facts:          facts,
 		}
 		walker.seedCParams(fn)
 		// Use precompiled queries instead of manual AST traversal

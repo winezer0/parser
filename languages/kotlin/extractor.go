@@ -34,3 +34,8 @@ type typeEnv = map[string]string
 func NewKotlinExtractor() *pipeline.ExtractPipeline {
 	return pipeline.NewExtractPipeline(NewKtHandler())
 }
+
+// NewKotlinExtractorWithOptions creates a Kotlin extractor with stage options.
+func NewKotlinExtractorWithOptions(options pipeline.ExtractOptions) *pipeline.ExtractPipeline {
+	return pipeline.NewExtractPipelineWithOptions(NewKtHandler(), options)
+}

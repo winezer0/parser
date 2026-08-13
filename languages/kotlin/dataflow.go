@@ -21,6 +21,14 @@ type ktFlowScope struct {
 	types    map[string]string
 }
 
+type ktFlowMode uint8
+
+const (
+	ktFlowFull ktFlowMode = iota
+	ktFlowBase
+	ktFlowReturnsTo
+)
+
 // newKtFlowScope creates a new data flow scope
 func newKtFlowScope() *ktFlowScope {
 	return &ktFlowScope{
@@ -41,11 +49,12 @@ type ktFlowWalker struct {
 	em             *tsemitter.NodeEmitter
 	fieldIndex     ktFieldIndex
 	emittedLocals  map[string]struct{}
-	returnsOnly    bool
+	mode           ktFlowMode
+	facts          *basetypes.FlowFactCache
 }
 
 // emitKotlinDataflow generates dataflow edges for all function bodies in Kotlin source code
-func (h *KtHandler) emitKotlinDataflow(em *tsemitter.NodeEmitter, src []byte, returnsOnly bool) {
+func (h *KtHandler) emitKotlinDataflow(em *tsemitter.NodeEmitter, src []byte, mode ktFlowMode, facts *basetypes.FlowFactCache, candidates map[string]bool) {
 	filePath := em.FilePath
 	root := em.Root
 	if root == nil {
@@ -54,6 +63,9 @@ func (h *KtHandler) emitKotlinDataflow(em *tsemitter.NodeEmitter, src []byte, re
 	funcRanges := buildFuncRanges(em.Result)
 	fieldIndex := h.buildKotlinFieldIndex(em.Result)
 	walkKotlinFunctions(root, funcRanges, func(fn *sitter.Node, ownerID string) {
+		if mode == ktFlowFull && len(candidates) > 0 && !candidates[ownerID] {
+			return
+		}
 		body := findKotlinFunctionBody(fn)
 		if body == nil {
 			return
@@ -69,7 +81,8 @@ func (h *KtHandler) emitKotlinDataflow(em *tsemitter.NodeEmitter, src []byte, re
 			em:             em,
 			fieldIndex:     fieldIndex,
 			emittedLocals:  map[string]struct{}{},
-			returnsOnly:    returnsOnly,
+			mode:           mode,
+			facts:          facts,
 		}
 		walker.seedKotlinParams(fn)
 		walker.walkKotlinBody(body)

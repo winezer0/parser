@@ -18,10 +18,10 @@ var goEnvHelperNames = []string{
 // NewGoExtractor creates a new Go extractor
 // Inject configuration directly through SetEnvHelpers without going through pipeline transfer
 func NewGoExtractor() *pipeline.ExtractPipeline {
-	return NewGoExtractorWithOptions(pipeline.ExtractOptions{})
+	return NewGoExtractorWithOptions(pipeline.DefaultExtractOptions())
 }
 
-// NewGoExtractorWithOptions 创建带解析阶段配置的 Go 提取器。
+// NewGoExtractorWithOptions creates a Go extractor with stage options.
 func NewGoExtractorWithOptions(options pipeline.ExtractOptions) *pipeline.ExtractPipeline {
 	h := NewGoHandler()
 	h.SetEnvHelpers(goEnvHelperNames)

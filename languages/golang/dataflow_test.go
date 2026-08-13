@@ -5,6 +5,7 @@ import (
 	"testing"
 
 	"github.com/winezer0/parser/basetypes"
+	"github.com/winezer0/parser/pipeline"
 )
 
 func TestGoDataflow_ParamFlowsToLocal(t *testing.T) {
@@ -308,6 +309,136 @@ func Driver() {
 			t.Errorf("unexpected arg_of from literal: %+v", e)
 		}
 	}
+}
+
+func TestGoDataflow_BaseAndFullOwnership(t *testing.T) {
+	src := []byte(`package foo
+
+func Source() string { return "value" }
+func Sink(string) {}
+
+func Driver(input string) string {
+	direct := input
+	complex := input + "!"
+	Sink(input)
+	Sink(input + "!")
+	result := Source()
+	return complex
+}
+
+`)
+	tests := []struct {
+		name         string
+		options      pipeline.ExtractOptions
+		wantDirect   bool
+		wantComplex  bool
+		wantSinkArgs int
+	}{
+		{
+			name:         "base only keeps direct bindings",
+			options:      pipeline.ExtractOptions{DisabledStages: map[pipeline.StageID]bool{pipeline.StageValueFlow: true}},
+			wantDirect:   true,
+			wantComplex:  false,
+			wantSinkArgs: 1,
+		},
+		{
+			name:         "full adds complex bindings once",
+			options:      pipeline.FullValueFlowOptions(),
+			wantDirect:   true,
+			wantComplex:  true,
+			wantSinkArgs: 2,
+		},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			result, err := NewGoExtractorWithOptions(tt.options).Extract("foo.go", src, nil)
+			if err != nil {
+				t.Fatal(err)
+			}
+			if got := countGoFlowEdges(result.Edges, "input", "direct"); got != boolCount(tt.wantDirect) {
+				t.Fatalf("direct flow count = %d, want %d", got, boolCount(tt.wantDirect))
+			}
+			if got := countGoFlowEdges(result.Edges, "input", "complex"); got != boolCount(tt.wantComplex) {
+				t.Fatalf("complex flow count = %d, want %d", got, boolCount(tt.wantComplex))
+			}
+			if got := countGoArgEdges(result.Edges, "input", "Sink"); got != tt.wantSinkArgs {
+				t.Fatalf("Sink arg edge count = %d, want %d", got, tt.wantSinkArgs)
+			}
+			if len(edgesOfKind(result.Edges, basetypes.EdgeReturnsTo)) == 0 {
+				t.Fatal("call result binding should remain available")
+			}
+		})
+	}
+}
+
+func TestGoDataflow_FullValueFlowCandidateScope(t *testing.T) {
+	src := []byte(`package sample
+
+func Driver(input string) string {
+	value := input + "!"
+	return value
+}
+
+func Other(input string) string {
+	value := input + "?"
+	return value
+}
+`)
+	baseOptions := pipeline.ExtractOptions{DisabledStages: map[pipeline.StageID]bool{pipeline.StageValueFlow: true}}
+	baseResult, err := NewGoExtractorWithOptions(baseOptions).Extract("sample.go", src, nil)
+	if err != nil {
+		t.Fatal(err)
+	}
+	var driverID string
+	for _, node := range baseResult.Nodes {
+		if node.Kind == basetypes.KindFunction && node.Name == "Driver" {
+			driverID = node.ID
+			break
+		}
+	}
+	if driverID == "" {
+		t.Fatal("Driver function ID was not extracted")
+	}
+	result, err := NewGoExtractorWithOptions(pipeline.FullValueFlowForCandidates(driverID)).Extract("sample.go", src, nil)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if got := countGoFlowEdges(result.Edges, "input", "value"); got != 1 {
+		t.Fatalf("candidate full-flow edge count = %d, want 1", got)
+	}
+}
+
+func countGoFlowEdges(edges []*basetypes.Edge, fromName, toName string) int {
+	count := 0
+	for _, edge := range edges {
+		if edge == nil || edge.Kind != basetypes.EdgeValueFlow {
+			continue
+		}
+		if strings.Contains(edge.From, "::["+fromName+"]::[") && strings.Contains(edge.To, "::["+toName+"]::[") {
+			count++
+		}
+	}
+	return count
+}
+
+func countGoArgEdges(edges []*basetypes.Edge, fromName, calleeName string) int {
+	count := 0
+	for _, edge := range edges {
+		if edge == nil || edge.Kind != basetypes.EdgeArgOf {
+			continue
+		}
+		if strings.Contains(edge.From, "::["+fromName+"]::[") && strings.Contains(edge.To, "["+calleeName+"]") {
+			count++
+		}
+	}
+	return count
+}
+
+func boolCount(value bool) int {
+	if value {
+		return 1
+	}
+	return 0
 }
 
 func TestGoDataflow_ReturnPosition(t *testing.T) {

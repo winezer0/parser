@@ -1,6 +1,7 @@
 package java
 
 import (
+	"github.com/winezer0/parser/basetypes"
 	sitter "github.com/winezer0/parser/tsitter"
 )
 
@@ -30,9 +31,16 @@ func (w *javaFlowWalker) handleLocalVarDecl(node *sitter.Node) {
 		}
 		val := d.ChildByFieldName("value")
 		if val != nil {
-			if !w.returnsOnly {
-				sources := w.javaExprSources(val)
-				w.emitJavaValueFlow(sources, localID, line)
+			if w.mode != javaFlowReturnsTo {
+				if w.skipJavaBaseCallResult(val, line) {
+					w.scope.bindings[name] = []string{localID}
+					continue
+				}
+				sources := w.flowSources(val)
+				for _, source := range sources {
+					w.emitJavaAssignment(source, localID, line)
+				}
+				w.recordJavaCallResult(val, localID, line)
 			}
 		}
 	}
@@ -45,15 +53,22 @@ func (w *javaFlowWalker) handleAssignment(node *sitter.Node) {
 		return
 	}
 	line := int(node.StartPoint().Row) + 1
-	if w.returnsOnly {
+	if w.mode == javaFlowReturnsTo {
 		return
 	}
-	sources := w.javaExprSources(right)
+	sources := w.flowSources(right)
 	if left.Type() == "identifier" {
 		name := left.Content(w.src)
 		if ids, ok := w.scope.bindings[name]; ok && len(ids) > 0 {
 			targetID := ids[0]
-			w.emitJavaValueFlow(sources, targetID, line)
+			for _, source := range sources {
+				w.emitJavaAssignment(source, targetID, line)
+			}
+			if w.skipJavaBaseCallResult(right, line) {
+				w.scope.bindings[name] = []string{targetID}
+				return
+			}
+			w.recordJavaCallResult(right, targetID, line)
 			for _, s := range sources {
 				if s != "" {
 					w.scope.bindings[name] = append(w.scope.bindings[name], s)
@@ -69,7 +84,7 @@ func (w *javaFlowWalker) handleAssignment(node *sitter.Node) {
 }
 
 func (w *javaFlowWalker) handleCall(node *sitter.Node) {
-	if w.returnsOnly {
+	if w.mode == javaFlowReturnsTo {
 		return
 	}
 	args := node.ChildByFieldName("arguments")
@@ -87,20 +102,55 @@ func (w *javaFlowWalker) handleCall(node *sitter.Node) {
 	}
 	cs := classifyJavaCall(fn, w.src)
 	lineNum := int(node.StartPoint().Row) + 1
+	calleeNode := basetypes.ToNode{NodeKind: basetypes.KindFunction, Name: name, Language: basetypes.LanguageJava, IsResolved: false}
+	calleeNode.ArgCount = javaCallArgCount(node)
+	calleeID := basetypes.ToNodeIDWithContext(calleeNode, w.em.Context)
+	if w.mode == javaFlowFull && w.facts != nil && w.facts.HasBaseCompleteCall(w.ownerID, calleeID, lineNum) {
+		return
+	}
+	fact := basetypes.CallFact{Caller: w.ownerID, Callee: calleeID, CalleeNode: calleeNode, CallLine: lineNum, BaseComplete: true}
+	fact.Semantic = basetypes.FlowSemanticFact{Category: cs.category, Helper: cs.helper}
 	argIndex := 0
 	for i := 0; i < int(args.NamedChildCount()); i++ {
 		arg := args.NamedChild(i)
 		if arg == nil {
 			continue
 		}
-		sources := w.javaExprSources(arg)
-		if cs.category != "" {
-			w.emitJavaTaggedArgOf(sources, name, argIndex, lineNum, cs.category, cs.helper)
-		} else {
-			w.emitJavaArgOf(sources, name, argIndex, lineNum)
+		sources := w.flowSources(arg)
+		for _, source := range sources {
+			meta := map[string]any{basetypes.MetaArgIndex: argIndex}
+			if cs.category != "" {
+				meta[basetypes.MetaSemanticCategory] = cs.category
+				meta[basetypes.MetaHelper] = cs.helper
+			}
+			if w.mode == javaFlowBase {
+				fact.ArgumentFacts = append(fact.ArgumentFacts, basetypes.CallArgumentFact{Source: source, Position: argIndex, Meta: meta})
+				continue
+			}
+			w.emitJavaArgOf([]string{source}, name, argIndex, lineNum)
+		}
+		if w.mode == javaFlowBase && len(sources) == 0 && !isJavaBaseSource(arg) {
+			fact.BaseComplete = false
 		}
 		argIndex++
 	}
+	if w.mode == javaFlowBase && w.facts != nil {
+		w.facts.AddCall(fact)
+	}
+}
+
+// skipJavaBaseCallResult reports whether BaseValueFlow already owns a direct call result.
+func (w *javaFlowWalker) skipJavaBaseCallResult(expr *sitter.Node, line int) bool {
+	if w.mode != javaFlowFull || w.facts == nil || expr == nil || expr.Type() != "method_invocation" {
+		return false
+	}
+	name := javaCallMethodName(expr, w.src)
+	if name == "" {
+		return false
+	}
+	callee := basetypes.ToNode{NodeKind: basetypes.KindFunction, Name: name, Language: basetypes.LanguageJava, IsResolved: false}
+	calleeID := basetypes.ToNodeIDWithContext(callee, w.em.Context)
+	return w.facts.HasBaseCompleteCall(w.ownerID, calleeID, line)
 }
 
 func (w *javaFlowWalker) handleReturnStatement(node *sitter.Node) {
@@ -117,6 +167,13 @@ func (w *javaFlowWalker) handleReturnStatement(node *sitter.Node) {
 	if expr == nil {
 		return
 	}
-	sources := w.javaExprSources(expr)
-	w.emitJavaReturnsTo(sources, int(node.StartPoint().Row)+1)
+	sources := w.flowSources(expr)
+	line := int(node.StartPoint().Row) + 1
+	for _, source := range sources {
+		if w.mode == javaFlowBase && w.facts != nil {
+			w.facts.AddReturn(basetypes.ReturnFact{Source: source, Target: w.ownerID, Line: line, Kind: basetypes.EdgeReturnsTo})
+			continue
+		}
+		w.emitJavaReturnsTo([]string{source}, line)
+	}
 }

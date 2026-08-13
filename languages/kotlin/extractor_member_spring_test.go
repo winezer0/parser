@@ -5,6 +5,7 @@ import (
 	"testing"
 
 	"github.com/winezer0/parser/basetypes"
+	"github.com/winezer0/parser/pipeline"
 )
 
 func TestKotlinMemberWrite(t *testing.T) {
@@ -15,7 +16,7 @@ fun main() {
     u.name = "bob"
 }
 `)
-	result, err := NewKotlinExtractor().Extract("test.kt", src, nil)
+	result, err := NewKotlinExtractorWithOptions(pipeline.FullValueFlowOptions()).Extract("test.kt", src, nil)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -47,7 +48,7 @@ fun main() {
     val x = u.name
 }
 `)
-	result, err := NewKotlinExtractor().Extract("test.kt", src, nil)
+	result, err := NewKotlinExtractorWithOptions(pipeline.FullValueFlowOptions()).Extract("test.kt", src, nil)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -70,7 +71,7 @@ fun update(cfg: Config) {
     cfg.value = "new"
 }
 `)
-	result, err := NewKotlinExtractor().Extract("test.kt", src, nil)
+	result, err := NewKotlinExtractorWithOptions(pipeline.FullValueFlowOptions()).Extract("test.kt", src, nil)
 	if err != nil {
 		t.Fatal(err)
 	}

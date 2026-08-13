@@ -20,6 +20,14 @@ type jsFlowScope struct {
 	types    map[string]string
 }
 
+type jsFlowMode uint8
+
+const (
+	jsFlowFull jsFlowMode = iota
+	jsFlowBase
+	jsFlowReturnsTo
+)
+
 func newJSFlowScope() *jsFlowScope {
 	return &jsFlowScope{
 		bindings: map[string][]string{},
@@ -38,10 +46,11 @@ type jsFlowWalker struct {
 	fieldIndex     jsFieldInfoIndex
 	emittedLocals  map[string]struct{}
 	seenNodes      map[uintptr]struct{}
-	returnsOnly    bool
+	mode           jsFlowMode
+	facts          *basetypes.FlowFactCache
 }
 
-func (h *JSHandler) emitJSDataflow(em *tsemitter.NodeEmitter, src []byte, returnsOnly bool) {
+func (h *JSHandler) emitJSDataflow(em *tsemitter.NodeEmitter, src []byte, mode jsFlowMode, facts *basetypes.FlowFactCache, candidates map[string]bool) {
 	root := em.Root
 	if root == nil {
 		return
@@ -50,6 +59,9 @@ func (h *JSHandler) emitJSDataflow(em *tsemitter.NodeEmitter, src []byte, return
 	funcRanges := langutils.BuildFuncRanges(em.Result)
 	fieldIndex := buildJSFieldInfoIndex(em.Result)
 	walkJSFunctions(root, funcRanges, func(fn *sitter.Node, ownerID string) {
+		if mode == jsFlowFull && len(candidates) > 0 && !candidates[ownerID] {
+			return
+		}
 		body := fn.ChildByFieldName("body")
 		if body == nil {
 			return
@@ -66,7 +78,8 @@ func (h *JSHandler) emitJSDataflow(em *tsemitter.NodeEmitter, src []byte, return
 			fieldIndex:     fieldIndex,
 			emittedLocals:  map[string]struct{}{},
 			seenNodes:      map[uintptr]struct{}{},
-			returnsOnly:    returnsOnly,
+			mode:           mode,
+			facts:          facts,
 		}
 		walker.seedParams(fn)
 		walker.walk(body)

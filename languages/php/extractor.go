@@ -15,6 +15,11 @@ func NewPHPExtractor() *pipeline.ExtractPipeline {
 	return pipeline.NewExtractPipeline(NewPhpHandler())
 }
 
+// NewPHPExtractorWithOptions creates a PHP extractor with stage options.
+func NewPHPExtractorWithOptions(options pipeline.ExtractOptions) *pipeline.ExtractPipeline {
+	return pipeline.NewExtractPipelineWithOptions(NewPhpHandler(), options)
+}
+
 // phpCountArguments counts the named children in call arguments.
 func phpCountArguments(argsNode *sitter.Node) *int {
 	if argsNode == nil {

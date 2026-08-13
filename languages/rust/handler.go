@@ -255,13 +255,13 @@ func rustIndexParts(expr *tsitter.Node) (*tsitter.Node, *tsitter.Node) {
 	return expr.NamedChild(0), expr.NamedChild(1)
 }
 
-// ProcessValueFlow 生成值流及延迟读写边。
-func (h *RustHandler) ProcessValueFlow(src []byte, em *tsemitter.NodeEmitter, ctx *basetypes.HandlerCtx) {
+// ProcessStructuralFacts emits Rust deferred reads, writes, and index facts.
+// ProcessStructuralFacts emits Rust deferred reads, writes, and index facts.
+func (h *RustHandler) ProcessStructuralFacts(src []byte, em *tsemitter.NodeEmitter, ctx *basetypes.HandlerCtx) {
 	hc, ok := basetypes.GetTyped[rustHandlerContext](ctx, rustCtxKey)
 	if !ok {
 		return
 	}
-	h.emitRsDataflow(em, src, false)
 	h.emitRustTracingEvents(em, hc.tracingMatches)
 	h.emitRustDeferredReads(em, hc.tenv, hc.reads)
 	h.emitRustDeferredWrites(em, hc.tenv, hc.writes)
@@ -269,9 +269,32 @@ func (h *RustHandler) ProcessValueFlow(src []byte, em *tsemitter.NodeEmitter, ct
 	h.emitRustDeferredIndexWrites(em, hc.tenv, hc.indexWrites)
 }
 
+// ProcessFullValueFlow emits complex Rust value propagation.
+func (h *RustHandler) ProcessFullValueFlow(src []byte, em *tsemitter.NodeEmitter, ctx *basetypes.HandlerCtx) {
+	var facts *basetypes.FlowFactCache
+	var candidates map[string]bool
+	if ctx != nil {
+		facts, candidates = ctx.Facts, ctx.FullValueFlowCandidates
+	}
+	h.emitRsDataflow(em, src, rsFlowFull, facts, candidates)
+}
+
+// ProcessBaseValueFlow emits bounded Rust assignments, arguments, and returns.
+func (h *RustHandler) ProcessBaseValueFlow(src []byte, em *tsemitter.NodeEmitter, ctx *basetypes.HandlerCtx) {
+	if ctx != nil && ctx.Facts != nil {
+		ctx.Facts.BeginCollection()
+	}
+	var facts *basetypes.FlowFactCache
+	if ctx != nil {
+		facts = ctx.Facts
+	}
+	h.emitRsDataflow(em, src, rsFlowBase, facts, nil)
+	materializeRsBaseFacts(facts, em)
+}
+
 // ProcessReturnsTo emits call-result binding edges without full value propagation.
 func (h *RustHandler) ProcessReturnsTo(src []byte, em *tsemitter.NodeEmitter, ctx *basetypes.HandlerCtx) {
-	h.emitRsDataflow(em, src, true)
+	h.emitRsDataflow(em, src, rsFlowReturnsTo, nil, nil)
 }
 
 // ProcessFramework Emits Rust framework semantic edges

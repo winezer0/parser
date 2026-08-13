@@ -29,12 +29,15 @@ func (w *ktFlowWalker) handleKotlinPropertyDeclaration(node *sitter.Node) {
 	localID := w.ensureKotlinLocalNode(name, line, int(varDecl.StartPoint().Column))
 	// Find initialization expression: Find expression subnodes in property_declaration that are not variable_declaration
 	initExpr := w.findKotlinPropertyInitExpr(node)
-	if !w.returnsOnly {
-		for _, srcID := range w.exprSources(initExpr) {
-			w.emitKotlinValueFlow(srcID, localID, line)
+	if w.mode != ktFlowReturnsTo {
+		sources := w.flowSources(initExpr)
+		for _, srcID := range sources {
+			w.emitKotlinAssignment(srcID, localID, line)
 		}
 	}
-	w.emitKotlinReturnsToExpr(initExpr, localID, line)
+	if w.mode == ktFlowBase {
+		w.recordKotlinCallResult(initExpr, localID, line)
+	}
 	w.scope.bindings[name] = []string{localID}
 	if initExpr != nil {
 		if receiverType := w.resolveKotlinExprType(initExpr); receiverType != "" {
@@ -80,12 +83,15 @@ func (w *ktFlowWalker) handleKotlinAssignment(node *sitter.Node) {
 			return
 		}
 		localID := w.ensureKotlinLocalNode(name, line, int(left.StartPoint().Column))
-		if !w.returnsOnly {
-			for _, srcID := range w.exprSources(right) {
-				w.emitKotlinValueFlow(srcID, localID, line)
+		if w.mode != ktFlowReturnsTo {
+			sources := w.flowSources(right)
+			for _, srcID := range sources {
+				w.emitKotlinAssignment(srcID, localID, line)
 			}
 		}
-		w.emitKotlinReturnsToExpr(right, localID, line)
+		if w.mode == ktFlowBase {
+			w.recordKotlinCallResult(right, localID, line)
+		}
 		w.scope.bindings[name] = []string{localID}
 		if receiverType := w.resolveKotlinExprType(right); receiverType != "" {
 			w.scope.types[name] = receiverType
@@ -94,7 +100,7 @@ func (w *ktFlowWalker) handleKotlinAssignment(node *sitter.Node) {
 	}
 	// Handle field assignments (e.g. p.x = value)
 	if fields := w.extractKotlinAssignFieldAccess(left); fields.receiver != nil && fields.fieldName != "" {
-		if w.returnsOnly {
+		if w.mode != ktFlowFull {
 			return
 		}
 		w.emitKotlinMemberWrite(fields.receiver, fields.fieldName, line)
@@ -198,7 +204,7 @@ func (w *ktFlowWalker) extractKotlinAssignFieldAccess(left *sitter.Node) ktAssig
 
 // handleKotlinCall handles the call expression and emits parameter edges
 func (w *ktFlowWalker) handleKotlinCall(node *sitter.Node) {
-	if w.returnsOnly {
+	if w.mode == ktFlowReturnsTo {
 		return
 	}
 	if node == nil {
@@ -223,6 +229,14 @@ func (w *ktFlowWalker) handleKotlinCall(node *sitter.Node) {
 		return
 	}
 	line := int(node.StartPoint().Row) + 1
+	calleeID := basetypes.ToNodeIDWithContext(callee, w.em.Context)
+	if w.mode == ktFlowFull && w.facts != nil && w.facts.HasBaseCompleteCall(w.ownerID, calleeID, line) {
+		return
+	}
+	var baseFact basetypes.CallFact
+	if w.mode == ktFlowBase {
+		baseFact = basetypes.CallFact{Caller: w.ownerID, Callee: calleeID, CalleeNode: callee, CallLine: line, BaseComplete: true}
+	}
 	for i := 0; i < int(args.NamedChildCount()); i++ {
 		arg := args.NamedChild(i)
 		if arg == nil || arg.Type() != "value_argument" {
@@ -232,11 +246,22 @@ func (w *ktFlowWalker) handleKotlinCall(node *sitter.Node) {
 		if argExpr == nil {
 			continue
 		}
-		for _, srcID := range w.exprSources(argExpr) {
+		sources := w.flowSources(argExpr)
+		for _, srcID := range sources {
+			if w.mode == ktFlowBase {
+				baseFact.ArgumentFacts = append(baseFact.ArgumentFacts, basetypes.CallArgumentFact{Source: srcID, Position: i, Meta: map[string]any{basetypes.MetaArgIndex: i}})
+				continue
+			}
 			edge := basetypes.MakeEdge(srcID, callee, basetypes.EdgeArgOf, w.filePath, line)
 			edge.Meta = map[string]any{basetypes.MetaArgIndex: i}
 			w.em.Result.AddEdge(w.em.PrepareEdge(edge))
 		}
+		if w.mode == ktFlowBase && len(sources) == 0 && !isKotlinBaseSource(argExpr) {
+			baseFact.BaseComplete = false
+		}
+	}
+	if w.mode == ktFlowBase && w.facts != nil {
+		w.facts.AddCall(baseFact)
 	}
 }
 
@@ -271,7 +296,7 @@ func (w *ktFlowWalker) kotlinValueArgumentExpr(node *sitter.Node) *sitter.Node {
 
 // handleKotlinNavigationExpression handles field reading (skipping being the target of a method call)
 func (w *ktFlowWalker) handleKotlinNavigationExpression(node *sitter.Node) {
-	if w.returnsOnly {
+	if w.mode != ktFlowFull {
 		return
 	}
 	if node == nil {
@@ -305,8 +330,12 @@ func (w *ktFlowWalker) handleKotlinJumpExpression(node *sitter.Node) {
 			continue
 		}
 		line := int(node.StartPoint().Row) + 1
-		for _, srcID := range w.exprSources(value) {
+		for _, srcID := range w.flowSources(value) {
 			if srcID == "" {
+				continue
+			}
+			if w.mode == ktFlowBase && w.facts != nil {
+				w.facts.AddReturn(basetypes.ReturnFact{Source: srcID, Target: w.ownerID, Line: line, Kind: basetypes.EdgeReturnsTo})
 				continue
 			}
 			edge := &basetypes.Edge{
@@ -319,70 +348,4 @@ func (w *ktFlowWalker) handleKotlinJumpExpression(node *sitter.Node) {
 			w.em.Result.AddEdge(w.em.PrepareEdge(edge))
 		}
 	}
-}
-
-// emitKotlinMemberRead emits the field read edge, and emits the unresolved pocket edge when type resolution fails.
-func (w *ktFlowWalker) emitKotlinMemberRead(node *sitter.Node, line int) {
-	field, receiverType := w.resolveKotlinFieldAccess(node)
-	if field.id != "" && receiverType != "" {
-		toNode := basetypes.ToNode{ID: field.id, IsResolved: true}
-		edge := basetypes.MakeEdge(w.ownerID, toNode, basetypes.EdgeReads, w.filePath, line)
-		edge.Meta = map[string]any{basetypes.MetaReceiverType: receiverType}
-		w.em.Result.AddEdge(w.em.PrepareEdge(edge))
-		return
-	}
-	receiverNode := kotlinNavigationReceiver(node)
-	fieldName := kotlinNavigationFieldName(node, w.src)
-	if receiverNode == nil || fieldName == "" {
-		return
-	}
-	receiverText := receiverNode.Content(w.src)
-	if receiverText == "" {
-		return
-	}
-	refName := receiverText + "." + fieldName
-	if receiverType != "" {
-		refName = receiverType + "." + fieldName
-	}
-	edge := &basetypes.Edge{
-		From:       w.ownerID,
-		To:         basetypes.ToNodeIDWithContext(basetypes.ToNode{NodeKind: basetypes.KindFunction, Name: refName, IsResolved: false}, w.em.Context),
-		Kind:       basetypes.EdgeReads,
-		SourceFile: w.filePath,
-		Line:       line,
-	}
-	w.em.Result.AddEdge(w.em.PrepareEdge(edge))
-}
-
-// emitKotlinMemberWrite emits the field writing edge, and emits the unresolved pocket edge when the type resolution fails.
-func (w *ktFlowWalker) emitKotlinMemberWrite(receiver *sitter.Node, fieldName string, line int) {
-	receiverType := w.resolveKotlinExprType(receiver)
-	if receiverType != "" {
-		if field, ok := w.fieldIndex[receiverType+"::"+fieldName]; ok && field.id != "" {
-			toNode := basetypes.ToNode{ID: field.id, IsResolved: true}
-			edge := basetypes.MakeEdge(w.ownerID, toNode, basetypes.EdgeWrites, w.filePath, line)
-			edge.Meta = map[string]any{basetypes.MetaReceiverType: receiverType}
-			w.em.Result.AddEdge(w.em.PrepareEdge(edge))
-			return
-		}
-	}
-	receiverText := ""
-	if receiver != nil {
-		receiverText = receiver.Content(w.src)
-	}
-	if receiverText == "" || fieldName == "" {
-		return
-	}
-	refName := receiverText + "." + fieldName
-	if receiverType != "" {
-		refName = receiverType + "." + fieldName
-	}
-	edge := &basetypes.Edge{
-		From:       w.ownerID,
-		To:         basetypes.ToNodeIDWithContext(basetypes.ToNode{NodeKind: basetypes.KindFunction, Name: refName, IsResolved: false}, w.em.Context),
-		Kind:       basetypes.EdgeWrites,
-		SourceFile: w.filePath,
-		Line:       line,
-	}
-	w.em.Result.AddEdge(w.em.PrepareEdge(edge))
 }

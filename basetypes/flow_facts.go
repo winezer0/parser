@@ -1,0 +1,252 @@
+package basetypes
+
+import "strconv"
+
+// CallFact stores the materialized call relationships for one source file.
+type CallFact struct {
+	Caller        string
+	Callee        string
+	CalleeNode    ToNode
+	CallSource    string
+	Arguments     []string
+	ResultTargets []string
+	ArgumentFacts []CallArgumentFact
+	ResultFacts   []CallResultFact
+	CallLine      int
+	BaseComplete  bool
+	Semantic      FlowSemanticFact
+}
+
+// FlowSemanticFact stores optional call classification metadata.
+type FlowSemanticFact struct {
+	Category string
+	Helper   string
+	QueryKey string
+}
+
+// CallArgumentFact stores one call argument and its stable argument position.
+type CallArgumentFact struct {
+	Source   string
+	Position int
+	Meta     map[string]any
+}
+
+// CallResultFact stores one call result target and its stable result position.
+type CallResultFact struct {
+	Source   string
+	Target   string
+	Position int
+	Meta     map[string]any
+}
+
+// AssignmentFact stores a direct value assignment relationship.
+type AssignmentFact struct {
+	Source string
+	Target string
+	Line   int
+	Meta   map[string]any
+}
+
+// ReturnFact stores a function return relationship.
+type ReturnFact struct {
+	Source   string
+	Target   string
+	Line     int
+	Position int
+	Kind     EdgeKind
+	Meta     map[string]any
+}
+
+// FlowFactCache stores reusable, single-file flow facts produced by prior stages.
+type FlowFactCache struct {
+	Calls       []CallFact
+	Assignments []AssignmentFact
+	Returns     []ReturnFact
+	Collected   bool
+}
+
+// HasBaseCompleteCall reports whether BaseValueFlow fully materialized a call.
+func (c *FlowFactCache) HasBaseCompleteCall(caller, callee string, line int) bool {
+	if c == nil || !c.Collected {
+		return false
+	}
+	for _, fact := range c.Calls {
+		if fact.Caller == caller && fact.Callee == callee && fact.CallLine == line && fact.BaseComplete {
+			return true
+		}
+	}
+	return false
+}
+
+// Reset releases the current file's derived fact slices for reuse.
+func (c *FlowFactCache) Reset() {
+	if c == nil {
+		return
+	}
+	c.Calls = c.Calls[:0]
+	c.Assignments = c.Assignments[:0]
+	c.Returns = c.Returns[:0]
+	c.Collected = false
+}
+
+// BeginCollection starts an extractor-owned fact collection pass.
+func (c *FlowFactCache) BeginCollection() {
+	if c == nil {
+		return
+	}
+	c.Reset()
+	c.Collected = true
+}
+
+// AddCall records a call fact during an extractor-owned collection pass.
+func (c *FlowFactCache) AddCall(fact CallFact) {
+	if c == nil || !c.Collected {
+		return
+	}
+	for i := range c.Calls {
+		existing := &c.Calls[i]
+		if existing.Caller != fact.Caller || existing.Callee != fact.Callee || existing.CallLine != fact.CallLine {
+			continue
+		}
+		mergeCallFact(existing, fact)
+		return
+	}
+	c.Calls = append(c.Calls, fact)
+}
+
+// mergeCallFact combines partial observations recorded for one call site.
+func mergeCallFact(dst *CallFact, src CallFact) {
+	if dst == nil {
+		return
+	}
+	if dst.CalleeNode.Name == "" && dst.CalleeNode.ID == "" {
+		dst.CalleeNode = src.CalleeNode
+	}
+	if dst.CallSource == "" {
+		dst.CallSource = src.CallSource
+	}
+	dst.BaseComplete = dst.BaseComplete && src.BaseComplete
+	dst.Arguments = appendUniqueStrings(dst.Arguments, src.Arguments...)
+	dst.ResultTargets = appendUniqueStrings(dst.ResultTargets, src.ResultTargets...)
+	dst.ArgumentFacts = appendUniqueArgumentFacts(dst.ArgumentFacts, src.ArgumentFacts...)
+	dst.ResultFacts = appendUniqueResultFacts(dst.ResultFacts, src.ResultFacts...)
+	if dst.Semantic.Category == "" {
+		dst.Semantic = src.Semantic
+	}
+}
+
+// AddAssignment records a direct assignment fact during collection.
+func (c *FlowFactCache) AddAssignment(fact AssignmentFact) {
+	if c == nil || !c.Collected {
+		return
+	}
+	c.Assignments = append(c.Assignments, fact)
+}
+
+// AddReturn records a direct return fact during collection.
+func (c *FlowFactCache) AddReturn(fact ReturnFact) {
+	if c == nil || !c.Collected {
+		return
+	}
+	c.Returns = append(c.Returns, fact)
+}
+
+// Rebuild derives reusable facts from the current extraction edges.
+func (c *FlowFactCache) Rebuild(edges []*Edge) {
+	if c == nil || c.Collected {
+		return
+	}
+	c.Reset()
+	callIndex := make(map[string]int)
+	for _, edge := range edges {
+		if edge == nil {
+			continue
+		}
+		switch edge.Kind {
+		case EdgeCalls:
+			key := flowFactKey(edge.To, edge.Line)
+			callIndex[key] = len(c.Calls)
+			c.Calls = append(c.Calls, CallFact{Caller: edge.From, Callee: edge.To, CallLine: edge.Line})
+		case EdgeArgOf:
+			idx := c.ensureCall(callIndex, edge.To, edge.Line)
+			c.Calls[idx].Arguments = appendUnique(c.Calls[idx].Arguments, edge.From)
+			c.Calls[idx].ArgumentFacts = append(c.Calls[idx].ArgumentFacts, CallArgumentFact{Source: edge.From})
+		case EdgeReturnsTo:
+			idx := c.ensureCall(callIndex, edge.From, edge.Line)
+			c.Calls[idx].ResultTargets = appendUnique(c.Calls[idx].ResultTargets, edge.To)
+			c.Calls[idx].ResultFacts = append(c.Calls[idx].ResultFacts, CallResultFact{Target: edge.To})
+			c.Returns = append(c.Returns, ReturnFact{Source: edge.From, Target: edge.To, Line: edge.Line})
+		case EdgeValueFlow:
+			c.Assignments = append(c.Assignments, AssignmentFact{Source: edge.From, Target: edge.To, Line: edge.Line})
+		}
+	}
+}
+
+// ensureCall returns the call fact for a callee and source line, creating it when needed.
+func (c *FlowFactCache) ensureCall(index map[string]int, callee string, line int) int {
+	key := flowFactKey(callee, line)
+	if idx, ok := index[key]; ok {
+		return idx
+	}
+	idx := len(c.Calls)
+	index[key] = idx
+	c.Calls = append(c.Calls, CallFact{Callee: callee, CallLine: line})
+	return idx
+}
+
+// flowFactKey builds the stable lookup key for a call fact.
+func flowFactKey(callee string, line int) string {
+	return callee + "\x00" + strconv.Itoa(line)
+}
+
+// appendUnique adds a string only when it is not already present.
+func appendUnique(values []string, value string) []string {
+	for _, existing := range values {
+		if existing == value {
+			return values
+		}
+	}
+	return append(values, value)
+}
+
+// appendUniqueStrings appends multiple string values without duplicates.
+func appendUniqueStrings(values []string, additions ...string) []string {
+	for _, value := range additions {
+		values = appendUnique(values, value)
+	}
+	return values
+}
+
+// appendUniqueArgumentFacts appends facts keyed by source and position.
+func appendUniqueArgumentFacts(values []CallArgumentFact, additions ...CallArgumentFact) []CallArgumentFact {
+	for _, addition := range additions {
+		found := false
+		for _, value := range values {
+			if value.Source == addition.Source && value.Position == addition.Position {
+				found = true
+				break
+			}
+		}
+		if !found {
+			values = append(values, addition)
+		}
+	}
+	return values
+}
+
+// appendUniqueResultFacts appends facts keyed by source, target, and position.
+func appendUniqueResultFacts(values []CallResultFact, additions ...CallResultFact) []CallResultFact {
+	for _, addition := range additions {
+		found := false
+		for _, value := range values {
+			if value.Source == addition.Source && value.Target == addition.Target && value.Position == addition.Position {
+				found = true
+				break
+			}
+		}
+		if !found {
+			values = append(values, addition)
+		}
+	}
+	return values
+}

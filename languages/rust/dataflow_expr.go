@@ -1,4 +1,4 @@
-﻿package rust
+package rust
 
 import (
 	"strings"
@@ -56,6 +56,104 @@ func (w *rsFlowWalker) exprSources(node *sitter.Node) []string {
 		return w.exprSourcesField(node, "value")
 	}
 	return w.exprSourcesChildren(node)
+}
+
+// simpleExprSources returns bounded Rust sources supported by BaseValueFlow.
+func (w *rsFlowWalker) simpleExprSources(node *sitter.Node) []string {
+	if node == nil {
+		return nil
+	}
+	switch node.Type() {
+	case "identifier", "scoped_identifier", "scoped_type_identifier", "integer_literal", "float_literal", "string_literal", "boolean_literal", "char_literal":
+		return w.exprSources(node)
+	case "parenthesized_expression":
+		return w.exprSourcesFirstChild(node)
+	case "call_expression":
+		var sources []string
+		args := node.ChildByFieldName("arguments")
+		if args == nil {
+			return nil
+		}
+		for i := 0; i < int(args.NamedChildCount()); i++ {
+			sources = append(sources, w.simpleExprSources(args.NamedChild(i))...)
+		}
+		return dedupeRsStrings(sources)
+	case "arguments":
+		var sources []string
+		for i := 0; i < int(node.NamedChildCount()); i++ {
+			sources = append(sources, w.simpleExprSources(node.NamedChild(i))...)
+		}
+		return dedupeRsStrings(sources)
+	}
+	return nil
+}
+
+// flowSources returns sources owned by the active value-flow stage.
+func (w *rsFlowWalker) flowSources(node *sitter.Node) []string {
+	if w.mode == rsFlowBase {
+		return w.simpleExprSources(node)
+	}
+	if w.mode == rsFlowFull && w.isSimpleFlowRoot(node) {
+		return nil
+	}
+	return w.exprSources(node)
+}
+
+// emitRsAssignment records or emits a direct Rust assignment.
+func (w *rsFlowWalker) emitRsAssignment(source, target string, line int) {
+	if w.mode == rsFlowBase {
+		if w.facts != nil {
+			w.facts.AddAssignment(basetypes.AssignmentFact{Source: source, Target: target, Line: line})
+		}
+		return
+	}
+	w.emitRsValueFlow(source, target, line)
+}
+
+// isRsBaseSource reports whether an expression is supported by BaseValueFlow.
+func (w *rsFlowWalker) isRsBaseSource(node *sitter.Node) bool {
+	if node == nil {
+		return false
+	}
+	switch node.Type() {
+	case "identifier", "scoped_identifier", "scoped_type_identifier", "integer_literal", "float_literal", "string_literal", "boolean_literal", "char_literal":
+		return true
+	case "parenthesized_expression":
+		return node.NamedChildCount() > 0 && w.isRsBaseSource(node.NamedChild(0))
+	default:
+		return false
+	}
+}
+
+// recordRsCallResult records Rust's owner-to-local call-result relationship.
+func (w *rsFlowWalker) recordRsCallResult(node *sitter.Node, target string, line int) {
+	if w.mode != rsFlowBase || w.facts == nil || node == nil || target == "" || node.Type() != "call_expression" {
+		return
+	}
+	callee := rsCallTargetName(node, w.src)
+	if callee == "" {
+		return
+	}
+	calleeNode := basetypes.ToNode{NodeKind: basetypes.KindFunction, Name: callee, IsResolved: false}
+	w.facts.AddCall(basetypes.CallFact{Caller: w.ownerID, Callee: basetypes.ToNodeIDWithContext(calleeNode, w.em.Context), CalleeNode: calleeNode, CallLine: line, BaseComplete: true, ResultFacts: []basetypes.CallResultFact{{Source: w.ownerID, Target: target, Position: 0, Meta: map[string]any{basetypes.MetaCalleeTarget: callee}}}})
+}
+
+// isSimpleFlowRoot reports roots whose direct propagation is owned by BaseValueFlow.
+func (w *rsFlowWalker) isSimpleFlowRoot(node *sitter.Node) bool {
+	if node == nil {
+		return false
+	}
+	switch node.Type() {
+	case "identifier", "scoped_identifier", "scoped_type_identifier", "integer_literal", "float_literal", "string_literal", "boolean_literal", "char_literal":
+		return true
+	case "parenthesized_expression":
+		if node.NamedChildCount() == 0 {
+			return false
+		}
+		return w.isSimpleFlowRoot(node.NamedChild(0))
+	default:
+		return false
+	}
 }
 
 // exprSourcesIdentifier Returns identifier binding sources

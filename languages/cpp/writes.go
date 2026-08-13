@@ -43,7 +43,7 @@ func (h *CppHandler) emitCppWrites(em *tsemitter.NodeEmitter, src []byte, nsMap 
 		toNode := basetypes.ToNode{ID: field.id, IsResolved: true}
 		edge := basetypes.MakeEdge(callerID, toNode, basetypes.EdgeWrites, filePath, int(node.StartPoint().Row)+1)
 		edge.Meta = map[string]any{basetypes.MetaReceiverType: receiverType}
-		result.AddEdge(edge)
+		result.AddEdge(em.PrepareEdge(edge))
 	})
 }
 

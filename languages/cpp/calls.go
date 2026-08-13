@@ -59,26 +59,22 @@ func (h *CppHandler) emitCppDeferredCalls(em *tsemitter.NodeEmitter, src []byte,
 				toNode := basetypes.ToNode{ID: method.id, IsResolved: true, ArgCount: call.argCount}
 				edge := basetypes.MakeEdge(callerID, toNode, basetypes.EdgeCalls, filePath, call.line)
 				edge.Meta = map[string]any{basetypes.MetaReceiverType: receiverType}
-				result.AddEdge(edge)
+				result.AddEdge(em.PrepareEdge(edge))
 				continue
 			}
 		}
-		edge := &basetypes.Edge{
-			Kind:       basetypes.EdgeCalls,
-			SourceFile: filePath,
-			Line:       call.line,
-			From:       callerID,
-		}
+		var target basetypes.ToNode
 		if call.isMember {
-			edge.To = basetypes.ToNodeIDWithContext(basetypes.ToNode{TypeName: "*", Method: call.name, Language: basetypes.LanguageCpp, NodeKind: basetypes.KindMethod, IsResolved: false}, em.Context)
+			target = basetypes.ToNode{TypeName: "*", Method: call.name, Language: basetypes.LanguageCpp, NodeKind: basetypes.KindMethod, IsResolved: false}
 		} else {
-			edge.To = basetypes.ToNodeIDWithContext(basetypes.ToNode{NodeKind: basetypes.KindFunction, Name: call.name, IsResolved: false}, em.Context)
+			target = basetypes.ToNode{NodeKind: basetypes.KindFunction, Name: call.name, IsResolved: false}
 		}
+		edge := basetypes.MakeEdge(callerID, target, basetypes.EdgeCalls, filePath, call.line)
 		edge.ArgCount = call.argCount
 		if receiverType != "" {
 			edge.Meta = map[string]any{basetypes.MetaReceiverType: receiverType}
 		}
-		result.AddEdge(edge)
+		result.AddEdge(em.PrepareEdge(edge))
 	}
 }
 
@@ -86,23 +82,19 @@ func (h *CppHandler) emitCppDeferredCalls(em *tsemitter.NodeEmitter, src []byte,
 func (h *CppHandler) emitCppNewCallEdge(em *tsemitter.NodeEmitter, call cppDeferredCall, callerID string, typeIndex map[string]bool) {
 	filePath := em.FilePath
 	result := em.Result
-	edge := &basetypes.Edge{
-		Kind:       basetypes.EdgeCalls,
-		SourceFile: filePath,
-		Line:       call.line,
-		From:       callerID,
-		ArgCount:   call.argCount,
-	}
+	var target basetypes.ToNode
 	if typeIndex[call.name] {
-		edge.To = basetypes.ToNodeIDWithContext(basetypes.ToNode{NodeKind: basetypes.KindType, Name: call.name, TypeName: call.name, IsResolved: false}, em.Context)
+		target = basetypes.ToNode{NodeKind: basetypes.KindType, Name: call.name, TypeName: call.name, IsResolved: false}
 	} else {
-		edge.To = basetypes.ToNodeIDWithContext(basetypes.ToNode{NodeKind: basetypes.KindFunction, Name: call.name, IsResolved: false}, em.Context)
+		target = basetypes.ToNode{NodeKind: basetypes.KindFunction, Name: call.name, IsResolved: false}
 	}
+	edge := basetypes.MakeEdge(callerID, target, basetypes.EdgeCalls, filePath, call.line)
+	edge.ArgCount = call.argCount
 	receiverType := cppNormalizeTypeName(call.name)
 	if typeIndex[receiverType] {
 		edge.Meta = map[string]any{basetypes.MetaReceiverType: receiverType}
 	}
-	result.AddEdge(edge)
+	result.AddEdge(em.PrepareEdge(edge))
 }
 
 // buildCppMethodIndex builds the method index

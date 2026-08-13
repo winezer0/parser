@@ -141,8 +141,8 @@ func (w *goFlowWalker) bindAssignment(left, right *sitter.Node, decl bool, line 
 
 	for i, lhs := range leftItems {
 		var rhsSources []string
-		if w.mode == goFlowAll && i < len(rightItems) {
-			rhsSources = w.exprSources(rightItems[i])
+		if i < len(rightItems) {
+			rhsSources = w.flowSources(rightItems[i])
 		}
 		lhsID, ok := w.declareTarget(lhs, decl, line)
 		if !ok {
@@ -150,6 +150,10 @@ func (w *goFlowWalker) bindAssignment(left, right *sitter.Node, decl bool, line 
 		}
 		for _, src := range rhsSources {
 			if src == "" || src == lhsID {
+				continue
+			}
+			if w.mode == goFlowBase {
+				w.facts.AddAssignment(basetypes.AssignmentFact{Source: src, Target: lhsID, Line: line})
 				continue
 			}
 			w.emitValueFlow(src, lhsID, line)
@@ -238,9 +242,13 @@ func (w *goFlowWalker) handleReturn(n *sitter.Node) {
 		}
 	}
 	for i, e := range exprs {
-		sources := w.exprSources(e)
+		sources := w.flowSources(e)
 		for _, src := range sources {
 			if src == "" {
+				continue
+			}
+			if w.mode == goFlowBase {
+				w.facts.AddReturn(basetypes.ReturnFact{Source: src, Target: w.ownerID, Line: int(e.StartPoint().Row) + 1, Position: i})
 				continue
 			}
 			edge := &basetypes.Edge{
@@ -260,10 +268,7 @@ func (w *goFlowWalker) handleRangeClause(n *sitter.Node) {
 	if left == nil || right == nil {
 		return
 	}
-	var rhsSources []string
-	if w.mode == goFlowAll {
-		rhsSources = w.exprSources(right)
-	}
+	rhsSources := w.flowSources(right)
 	line := int(n.StartPoint().Row) + 1
 	leftItems := w.expressionList(left)
 	for _, lhs := range leftItems {
@@ -277,6 +282,10 @@ func (w *goFlowWalker) handleRangeClause(n *sitter.Node) {
 		id := w.bindLocal(name, line, int(lhs.StartPoint().Column))
 		for _, src := range rhsSources {
 			if src == "" || src == id {
+				continue
+			}
+			if w.mode == goFlowBase {
+				w.facts.AddAssignment(basetypes.AssignmentFact{Source: src, Target: id, Line: line})
 				continue
 			}
 			w.emitValueFlow(src, id, line)

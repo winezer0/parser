@@ -36,7 +36,7 @@ type tsExtractState struct {
 }
 
 // TSHandler TypeScript language NodeHandler implementation
-// Implements NodeHandler + GrammarRouter + ValueFlowProcessor + ClosureProcessor + CallProcessor + FrameworkProcessor.
+// TSHandler implements NodeHandler, GrammarRouter, StructuralProcessor, BaseValueFlowProcessor, FullValueFlowProcessor, ClosureProcessor, CallProcessor, and FrameworkProcessor.
 type TSHandler struct {
 	tsQAll  *prequery.PreparedQuery
 	tsxQAll *prequery.PreparedQuery
@@ -254,29 +254,52 @@ func (h *TSHandler) walkTSClassCarries(src []byte, em *tsemitter.NodeEmitter, st
 	}
 }
 
-// ProcessValueFlow 生成值流边。
-func (h *TSHandler) ProcessValueFlow(src []byte, em *tsemitter.NodeEmitter, ctx *basetypes.HandlerCtx) {
+// ProcessStructuralFacts emits TypeScript field reads, writes, and reference facts.
+func (h *TSHandler) ProcessStructuralFacts(src []byte, em *tsemitter.NodeEmitter, ctx *basetypes.HandlerCtx) {
 	hc, ok := basetypes.GetTyped[tsHandlerContext](ctx, tsCtxKey)
 	if !ok {
 		return
 	}
-
 	for k, v := range hc.tenv {
 		ctx.TypeEnv[k] = v
 	}
 	for k, v := range hc.imports {
 		ctx.Imports[k] = v
 	}
+}
 
-	h.emitTSDataflow(em, src, false)
+// ProcessFullValueFlow emits TypeScript complex value propagation.
+func (h *TSHandler) ProcessFullValueFlow(src []byte, em *tsemitter.NodeEmitter, ctx *basetypes.HandlerCtx) {
+	var facts *basetypes.FlowFactCache
+	if ctx != nil {
+		facts = ctx.Facts
+	}
+	var candidates map[string]bool
+	if ctx != nil {
+		candidates = ctx.FullValueFlowCandidates
+	}
+	h.emitTSDataflow(em, src, tsFlowFull, facts, candidates)
+}
+
+// ProcessBaseValueFlow emits TypeScript bounded assignments, arguments, and returns.
+func (h *TSHandler) ProcessBaseValueFlow(src []byte, em *tsemitter.NodeEmitter, ctx *basetypes.HandlerCtx) {
+	if ctx != nil && ctx.Facts != nil {
+		ctx.Facts.BeginCollection()
+	}
+	var facts *basetypes.FlowFactCache
+	if ctx != nil {
+		facts = ctx.Facts
+	}
+	h.emitTSDataflow(em, src, tsFlowBase, facts, nil)
+	materializeTSBaseFacts(facts, em)
 }
 
 // ProcessReturnsTo emits call-result binding edges without full value propagation.
 func (h *TSHandler) ProcessReturnsTo(src []byte, em *tsemitter.NodeEmitter, ctx *basetypes.HandlerCtx) {
-	h.emitTSDataflow(em, src, true)
+	h.emitTSDataflow(em, src, tsFlowReturnsTo, nil, nil)
 }
 
-// ProcessFramework 生成 TypeScript 框架模板及 Fabric 组件事实。
+// ProcessFramework emits TypeScript framework templates and Fabric component facts.
 func (h *TSHandler) ProcessFramework(src []byte, em *tsemitter.NodeEmitter, ctx *basetypes.HandlerCtx) {
 	langutils.ApplyFrameworkTemplatePasses(src, em.FilePath, em.FileID, basetypes.LanguageTypeScript, em.Result, em.Context)
 	langutils.EmitFabricComponentNodes(src, em)

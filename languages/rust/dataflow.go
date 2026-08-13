@@ -11,6 +11,14 @@ type rsFlowScope struct {
 	bindings map[string][]string
 }
 
+type rsFlowMode uint8
+
+const (
+	rsFlowFull rsFlowMode = iota
+	rsFlowBase
+	rsFlowReturnsTo
+)
+
 func newRsFlowScope() *rsFlowScope {
 	return &rsFlowScope{bindings: map[string][]string{}}
 }
@@ -25,10 +33,11 @@ type rsFlowWalker struct {
 	em             *tsemitter.NodeEmitter
 	emittedLocals  map[string]struct{}
 	emittedParams  map[string]struct{}
-	returnsOnly    bool
+	mode           rsFlowMode
+	facts          *basetypes.FlowFactCache
 }
 
-func (h *RustHandler) emitRsDataflow(em *tsemitter.NodeEmitter, src []byte, returnsOnly bool) {
+func (h *RustHandler) emitRsDataflow(em *tsemitter.NodeEmitter, src []byte, mode rsFlowMode, facts *basetypes.FlowFactCache, candidates map[string]bool) {
 	filePath := em.FilePath
 	root := em.Root
 	if root == nil {
@@ -36,6 +45,9 @@ func (h *RustHandler) emitRsDataflow(em *tsemitter.NodeEmitter, src []byte, retu
 	}
 	funcRanges := langutils.BuildFuncRanges(em.Result)
 	walkRsFunctions(root, funcRanges, func(fn *sitter.Node, ownerID string, startLine int) {
+		if mode == rsFlowFull && len(candidates) > 0 && !candidates[ownerID] {
+			return
+		}
 		body := fn.ChildByFieldName("body")
 		if body == nil {
 			return
@@ -51,7 +63,8 @@ func (h *RustHandler) emitRsDataflow(em *tsemitter.NodeEmitter, src []byte, retu
 			em:             em,
 			emittedLocals:  map[string]struct{}{},
 			emittedParams:  map[string]struct{}{},
-			returnsOnly:    returnsOnly,
+			mode:           mode,
+			facts:          facts,
 		}
 		walker.seedRsParams(fn)
 		walker.walk(body)

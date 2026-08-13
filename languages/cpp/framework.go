@@ -13,12 +13,11 @@ var qtEmitRe = regexp.MustCompile(`\bemit\s+([A-Za-z_]\w*)\s*\(`)
 
 // emitCppFrameworkEdges scans C++ framework semantics (Qt signals/slots, emit, Q_OBJECT, etc.)  C++ Qt /emitQ_OBJECT
 func (h *CppHandler) emitCppFrameworkEdges(src []byte, em *tsemitter.NodeEmitter) {
-	filePath := em.FilePath
 	result := em.Result
 	root := em.Root
 	funcRanges := buildFuncRanges(result)
 	h.markQtObjectClasses(root, src, result)
-	h.emitQtSignalCalls(src, filePath, result, funcRanges)
+	h.emitQtSignalCalls(src, em, funcRanges)
 }
 
 // markQtObjectClasses scans class definitions, marks classes containing Q_OBJECT as Qt objects  Q_OBJECT  Qt
@@ -55,7 +54,9 @@ func (h *CppHandler) markQtObjectClasses(root *sitter.Node, src []byte, result *
 }
 
 // emitQtSignalCalls uses regex to detect signal calls initiated by the emit keyword  emit
-func (h *CppHandler) emitQtSignalCalls(src []byte, filePath string, result *basetypes.ExtractionResult, funcRanges []funcRange) {
+func (h *CppHandler) emitQtSignalCalls(src []byte, em *tsemitter.NodeEmitter, funcRanges []funcRange) {
+	filePath := em.FilePath
+	result := em.Result
 	for _, m := range qtEmitRe.FindAllSubmatchIndex(src, -1) {
 		signalName := string(src[m[2]:m[3]])
 		if signalName == "" {
@@ -80,7 +81,7 @@ func (h *CppHandler) emitQtSignalCalls(src []byte, filePath string, result *base
 		edge := basetypes.MakeEdge(callerID, toNode, basetypes.EdgeEmits, filePath, line)
 		edge.Via = basetypes.ViaQtSignal
 		edge.Meta = map[string]any{basetypes.MetaSignalName: signalName}
-		result.AddEdge(edge)
+		result.AddEdge(em.PrepareEdge(edge))
 	}
 }
 

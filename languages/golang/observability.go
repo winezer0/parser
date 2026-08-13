@@ -92,7 +92,10 @@ func goEventNodeID(name string, pc *basetypes.ParserContext) string {
 // ProcessObservability Observability event detection
 // Implement the ObservabilityProcessor interface
 func (h *GoHandler) ProcessObservability(src []byte, em *tsemitter.NodeEmitter, ctx *basetypes.HandlerCtx) {
-	state, _ := basetypes.GetTyped[goQueryState](ctx, goStateKey)
+	state, ok := basetypes.GetTyped[goQueryState](ctx, goStateKey)
+	if !ok || state == nil {
+		return
+	}
 	funcRanges := langutils.BuildFuncRanges(em.Result)
 	h.emitGoObservabilityEvents(state.observabilityEvents,
 		func(line int) string { return langutils.FindEnclosingFunc(funcRanges, line) }, em)

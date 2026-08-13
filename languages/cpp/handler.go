@@ -18,7 +18,7 @@ type cppHandlerContext struct {
 const cppCtxKey = "cppHandlerContext"
 
 // CppHandler is the C++ language NodeHandler implementation
-// Implements NodeHandler + ValueFlowProcessor + FrameworkProcessor + ClosureProcessor + CallProcessor
+// CppHandler implements NodeHandler, StructuralProcessor, BaseValueFlowProcessor, FullValueFlowProcessor, FrameworkProcessor, ClosureProcessor, and CallProcessor.
 type CppHandler struct {
 	qAll *prequery.PreparedQuery
 }
@@ -118,15 +118,46 @@ func (h *CppHandler) ExtractNodes(src []byte, em *tsemitter.NodeEmitter, ctx *ba
 	// PkgName/QualName post-processing is unified by ExtractPipeline.Run() executed after P2
 }
 
-// ProcessValueFlow 生成读写及值流边。
-func (h *CppHandler) ProcessValueFlow(src []byte, em *tsemitter.NodeEmitter, ctx *basetypes.HandlerCtx) {
+// ProcessStructuralFacts emits C++ field reads and writes.
+// ProcessStructuralFacts emits C++ field reads and writes.
+func (h *CppHandler) ProcessStructuralFacts(src []byte, em *tsemitter.NodeEmitter, ctx *basetypes.HandlerCtx) {
 	hc, ok := basetypes.GetTyped[cppHandlerContext](ctx, cppCtxKey)
 	if !ok {
 		return
 	}
 	h.emitCppReads(em, src, hc.nsMap)
 	h.emitCppWrites(em, src, hc.nsMap)
-	h.emitCppDataflow(em, src, hc.nsMap, false)
+}
+
+// ProcessFullValueFlow emits complex C++ value propagation.
+func (h *CppHandler) ProcessFullValueFlow(src []byte, em *tsemitter.NodeEmitter, ctx *basetypes.HandlerCtx) {
+	hc, ok := basetypes.GetTyped[cppHandlerContext](ctx, cppCtxKey)
+	if !ok {
+		return
+	}
+	var facts *basetypes.FlowFactCache
+	var candidates map[string]bool
+	if ctx != nil {
+		facts, candidates = ctx.Facts, ctx.FullValueFlowCandidates
+	}
+	h.emitCppDataflow(em, src, hc.nsMap, cppFlowFull, facts, candidates)
+}
+
+// ProcessBaseValueFlow emits bounded C++ assignments, arguments, and returns.
+func (h *CppHandler) ProcessBaseValueFlow(src []byte, em *tsemitter.NodeEmitter, ctx *basetypes.HandlerCtx) {
+	hc, ok := basetypes.GetTyped[cppHandlerContext](ctx, cppCtxKey)
+	if !ok {
+		return
+	}
+	if ctx != nil && ctx.Facts != nil {
+		ctx.Facts.BeginCollection()
+	}
+	var facts *basetypes.FlowFactCache
+	if ctx != nil {
+		facts = ctx.Facts
+	}
+	h.emitCppDataflow(em, src, hc.nsMap, cppFlowBase, facts, nil)
+	materializeCppBaseFacts(facts, em)
 }
 
 // ProcessReturnsTo emits call-result binding edges without full value propagation.
@@ -135,7 +166,7 @@ func (h *CppHandler) ProcessReturnsTo(src []byte, em *tsemitter.NodeEmitter, ctx
 	if !ok {
 		return
 	}
-	h.emitCppDataflow(em, src, hc.nsMap, true)
+	h.emitCppDataflow(em, src, hc.nsMap, cppFlowReturnsTo, nil, nil)
 }
 
 // ProcessFramework emits C++ framework semantic edges (Qt signals/slots, etc.)

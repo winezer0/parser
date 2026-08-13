@@ -25,7 +25,7 @@ type ktHandlerContext struct {
 const ktCtxKey = "ktHandlerContext"
 
 // KtHandler Kotlin language NodeHandler implementation
-// Implement NodeHandler + ValueFlowProcessor + CallProcessor + FrameworkProcessor + ClosureProcessor
+// KtHandler implements NodeHandler, StructuralProcessor, BaseValueFlowProcessor, FullValueFlowProcessor, CallProcessor, FrameworkProcessor, and ClosureProcessor.
 type KtHandler struct {
 	qAll *prequery.PreparedQuery
 }
@@ -147,8 +147,9 @@ func (h *KtHandler) ExtractNodes(src []byte, em *tsemitter.NodeEmitter, ctx *bas
 	})
 }
 
-// ProcessValueFlow 生成读写和值流边。
-func (h *KtHandler) ProcessValueFlow(src []byte, em *tsemitter.NodeEmitter, ctx *basetypes.HandlerCtx) {
+// ProcessStructuralFacts emits Kotlin reads and writes.
+// ProcessStructuralFacts emits Kotlin reads and writes.
+func (h *KtHandler) ProcessStructuralFacts(src []byte, em *tsemitter.NodeEmitter, ctx *basetypes.HandlerCtx) {
 	hc, ok := basetypes.GetTyped[ktHandlerContext](ctx, ktCtxKey)
 	if !ok {
 		return
@@ -159,12 +160,35 @@ func (h *KtHandler) ProcessValueFlow(src []byte, em *tsemitter.NodeEmitter, ctx 
 
 	h.emitDeferredReads(em, hc.tenv, hc.aliases, hc.reads)
 	h.emitDeferredWrites(em, hc.tenv, hc.aliases, hc.writes)
-	h.emitKotlinDataflow(em, src, false)
+}
+
+// ProcessFullValueFlow emits complex Kotlin value propagation.
+func (h *KtHandler) ProcessFullValueFlow(src []byte, em *tsemitter.NodeEmitter, ctx *basetypes.HandlerCtx) {
+	var facts *basetypes.FlowFactCache
+	var candidates map[string]bool
+	if ctx != nil {
+		facts = ctx.Facts
+		candidates = ctx.FullValueFlowCandidates
+	}
+	h.emitKotlinDataflow(em, src, ktFlowFull, facts, candidates)
+}
+
+// ProcessBaseValueFlow emits bounded Kotlin assignments, arguments, and returns.
+func (h *KtHandler) ProcessBaseValueFlow(src []byte, em *tsemitter.NodeEmitter, ctx *basetypes.HandlerCtx) {
+	if ctx != nil && ctx.Facts != nil {
+		ctx.Facts.BeginCollection()
+	}
+	var facts *basetypes.FlowFactCache
+	if ctx != nil {
+		facts = ctx.Facts
+	}
+	h.emitKotlinDataflow(em, src, ktFlowBase, facts, nil)
+	materializeKotlinBaseFacts(facts, em)
 }
 
 // ProcessReturnsTo emits call-result binding edges without full value propagation.
 func (h *KtHandler) ProcessReturnsTo(src []byte, em *tsemitter.NodeEmitter, ctx *basetypes.HandlerCtx) {
-	h.emitKotlinDataflow(em, src, true)
+	h.emitKotlinDataflow(em, src, ktFlowReturnsTo, nil, nil)
 }
 
 // ProcessClosures emit Kotlin Lambda closure nodes and capture edges

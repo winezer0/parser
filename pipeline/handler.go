@@ -23,7 +23,9 @@ import (
 // Semantic boundary conventions:
 //
 //	ExtractNodes = P0 node extraction (Function/Method/Type/Import nodes + defines/member_of edges + call collection)
-//	ValueFlowProcessor = P2 value flow (EdgeValueFlow/EdgeArgOf/EdgeReturnsTo + field reads/writes)
+//	StructuralProcessor = P2 structural facts (reads/writes, instantiation, and references)
+//	BaseValueFlowProcessor = P2 bounded value flow (EdgeValueFlow/EdgeArgOf/EdgeReturnsTo)
+//	FullValueFlowProcessor = P2 complex value propagation
 //	ClosureProcessor = P2 closure capture (KindClosure nodes + EdgeMemberOf/EdgeCaptures/EdgeSpawns)
 //	CallProcessor = P2 call edges (split from Dataflow, EdgeCalls emission)
 //	SQLProcessor = P2 SQL detection (inline SQL, RPC call sites)
@@ -50,7 +52,7 @@ type NodeHandler interface {
 	// full extraction flow. Responsible for P0 node extraction: creating Function/Method/
 	// Type/Import nodes and their defines/member_of edges.
 	// Does NOT include: syntax parsing (handled by Pipeline), file node creation (handled
-	// by Pipeline), or P2 post-processing (handled by ValueFlowProcessor etc.).
+	// by Pipeline), or P2 post-processing handled by the corresponding stage interfaces.
 	ExtractNodes(src []byte, em *tsemitter.NodeEmitter, ctx *basetypes.HandlerCtx)
 }
 
@@ -136,28 +138,51 @@ type ExtractPipeline struct {
 
 // NewExtractPipeline creates an extraction pipeline.
 func NewExtractPipeline(h NodeHandler) *ExtractPipeline {
-	return &ExtractPipeline{handler: h}
+	return &ExtractPipeline{handler: h, options: DefaultExtractOptions()}
 }
 
-// NewExtractPipelineWithOptions 创建带阶段配置的解析管道。
+// NewExtractPipelineWithOptions creates an extraction pipeline with stage options.
 func NewExtractPipelineWithOptions(h NodeHandler, options ExtractOptions) *ExtractPipeline {
 	return &ExtractPipeline{handler: h, options: cloneExtractOptions(options)}
 }
 
-// StageEnabled 返回当前提取器中指定阶段是否启用。
-// stage 为阶段标识，返回值表示该阶段是否会被调度。
+// StageEnabled reports whether a stage is enabled for the pipeline.
 func (p *ExtractPipeline) StageEnabled(stage StageID) bool {
 	return p.options.StageEnabled(stage)
 }
 
-// SupportsStage 返回处理器是否实现指定阶段。stage 为阶段标识，返回值表示是否具有对应处理器。
+// SupportsStage reports whether the handler implements a stage.
 func (p *ExtractPipeline) SupportsStage(stage StageID) bool {
+	return p.supportsStage(stage)
+}
+
+// SupportedStages returns the handler's optional stages in pipeline order.
+func (p *ExtractPipeline) SupportedStages() []StageID {
+	stages := make([]StageID, 0, len(optionalStageIDs))
+	for _, stage := range optionalStageIDs {
+		if p.supportsStage(stage) {
+			stages = append(stages, stage)
+		}
+	}
+	return stages
+}
+
+func (p *ExtractPipeline) supportsStage(stage StageID) bool {
 	switch stage {
 	case StageAPIFlow:
 		_, ok := p.handler.(APIFlowProcessor)
 		return ok
+	case StageContracts:
+		_, ok := p.handler.(ContractProcessor)
+		return ok
+	case StageStructuralFacts:
+		_, ok := p.handler.(StructuralProcessor)
+		return ok
+	case StageBaseValueFlow:
+		_, ok := p.handler.(BaseValueFlowProcessor)
+		return ok
 	case StageValueFlow:
-		_, ok := p.handler.(ValueFlowProcessor)
+		_, ok := p.handler.(FullValueFlowProcessor)
 		return ok
 	case StageReturnsTo:
 		_, ok := p.handler.(ReturnsToProcessor)
@@ -227,7 +252,7 @@ func (p *ExtractPipeline) Run(filePath string, src []byte, pc *basetypes.ParserC
 	result := &basetypes.ExtractionResult{
 		Tree: NewParseTree(tree, src, p.handler.Language()),
 	}
-	result.Timing.Record(basetypes.StageParse, time.Since(parseStarted))
+	result.Timing.Record(basetypes.StageParse, time.Since(parseStarted), 0, 0)
 	nodesStarted := time.Now()
 	pkgName := langutils.DerivePackageName(filePath, p.handler.Language(), root, src)
 	fileNode := basetypes.PrepareFileNode(basetypes.FileNodeSpec{
@@ -242,13 +267,21 @@ func (p *ExtractPipeline) Run(filePath string, src []byte, pc *basetypes.ParserC
 	em.PkgName = pkgName
 	em.Context = pc
 	ctx := basetypes.NewHandlerCtx()
+	for _, ownerID := range p.options.FullValueFlowCandidates {
+		if ownerID != "" {
+			ctx.FullValueFlowCandidates[ownerID] = true
+		}
+	}
 
 	// Step 2: P0 node extraction (language controls the flow).
 	p.handler.ExtractNodes(src, &em, ctx)
-	result.Timing.Record(basetypes.StageExtractNodes, time.Since(nodesStarted))
+	if ctx.Facts != nil {
+		ctx.Facts.Rebuild(result.Edges)
+	}
+	result.Timing.Record(basetypes.StageExtractNodes, time.Since(nodesStarted), len(result.Nodes), len(result.Edges))
 
 	// Step 3: P2 post-processing is assembled once and executed in stage order.
-	runStages(p.optionalStages(src, &em, ctx), &result.Timing)
+	runStages(p.optionalStages(src, &em, ctx), &result.Timing, result, p.options, ctx)
 
 	finalizeStarted := time.Now()
 	// Unified post-processing: first resolve in-file local binding endpoints, then fill empty
@@ -265,7 +298,7 @@ func (p *ExtractPipeline) Run(filePath string, src []byte, pc *basetypes.ParserC
 	langutils.MarkResolverOwnedUnresolvedEdges(result)
 	graphrelations.DeriveRouteDispatches(result)
 	result.DeduplicateEdges()
-	result.Timing.Record(basetypes.StageFinalize, time.Since(finalizeStarted))
+	result.Timing.Record(basetypes.StageFinalize, time.Since(finalizeStarted), len(result.Nodes), len(result.Edges))
 	result.Timing.Total = time.Since(started)
 	return result, nil
 }

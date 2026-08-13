@@ -87,7 +87,10 @@ func (h *GoHandler) emitGoWebSocketEvents(events []goGinEvent, callerLookup func
 // ProcessWebSocket WebSocket event detection + upgrade edge scanning
 // Implement the WebSocketProcessor interface
 func (h *GoHandler) ProcessWebSocket(src []byte, em *tsemitter.NodeEmitter, ctx *basetypes.HandlerCtx) {
-	state, _ := basetypes.GetTyped[goQueryState](ctx, goStateKey)
+	state, ok := basetypes.GetTyped[goQueryState](ctx, goStateKey)
+	if !ok || state == nil {
+		return
+	}
 	funcRanges := langutils.BuildFuncRanges(em.Result)
 	h.emitGoWebSocketEvents(state.wsEvents,
 		func(line int) string { return langutils.FindEnclosingFunc(funcRanges, line) }, em)

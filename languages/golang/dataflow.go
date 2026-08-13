@@ -14,7 +14,8 @@ type goFlowScope struct {
 type goFlowMode uint8
 
 const (
-	goFlowAll goFlowMode = iota
+	goFlowFull goFlowMode = iota
+	goFlowBase
 	goFlowReturnsTo
 )
 
@@ -35,10 +36,11 @@ type goFlowWalker struct {
 	imports        map[string]string
 	topLevelFuncs  map[string]struct{}
 	mode           goFlowMode
+	facts          *basetypes.FlowFactCache
 }
 
 // emitGoDataflow emits CPG-lite dataflow primitives: EdgeValueFlow, EdgeArgOf, EdgeReturnsTo
-func (h *GoHandler) emitGoDataflow(ownerID string, ownerStartLine int, body *sitter.Node, paramsByName map[string][]string, imports map[string]string, topLevelFuncs map[string]struct{}, src []byte, em *tsemitter.NodeEmitter, mode goFlowMode) {
+func (h *GoHandler) emitGoDataflow(ownerID string, ownerStartLine int, body *sitter.Node, paramsByName map[string][]string, imports map[string]string, topLevelFuncs map[string]struct{}, src []byte, em *tsemitter.NodeEmitter, mode goFlowMode, facts *basetypes.FlowFactCache) {
 	if body == nil {
 		return
 	}
@@ -65,6 +67,7 @@ func (h *GoHandler) emitGoDataflow(ownerID string, ownerStartLine int, body *sit
 		imports:        imports,
 		topLevelFuncs:  topLevelFuncs,
 		mode:           mode,
+		facts:          facts,
 	}
 	walker.walk(body)
 }

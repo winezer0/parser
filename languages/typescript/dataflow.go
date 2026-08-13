@@ -3,6 +3,7 @@ package typescript
 import (
 	"strings"
 
+	"github.com/winezer0/parser/basetypes"
 	"github.com/winezer0/parser/tsemitter"
 	sitter "github.com/winezer0/parser/tsitter"
 )
@@ -14,6 +15,14 @@ type tsFieldInfo struct {
 }
 
 type tsFieldInfoIndex map[string]tsFieldInfo
+
+type tsFlowMode uint8
+
+const (
+	tsFlowFull tsFlowMode = iota
+	tsFlowBase
+	tsFlowReturnsTo
+)
 
 type tsFlowScope struct {
 	bindings map[string][]string
@@ -37,10 +46,11 @@ type tsFlowWalker struct {
 	em             *tsemitter.NodeEmitter
 	fieldIndex     tsFieldInfoIndex
 	emittedLocals  map[string]struct{}
-	returnsOnly    bool
+	mode           tsFlowMode
+	facts          *basetypes.FlowFactCache
 }
 
-func (h *TSHandler) emitTSDataflow(em *tsemitter.NodeEmitter, src []byte, returnsOnly bool) {
+func (h *TSHandler) emitTSDataflow(em *tsemitter.NodeEmitter, src []byte, mode tsFlowMode, facts *basetypes.FlowFactCache, candidates map[string]bool) {
 	filePath := em.FilePath
 	root := em.Root
 	if root == nil {
@@ -49,6 +59,9 @@ func (h *TSHandler) emitTSDataflow(em *tsemitter.NodeEmitter, src []byte, return
 	funcRanges := buildFuncRanges(em.Result)
 	fieldIndex := h.buildTSFieldInfoIndex(em.Result)
 	walkTSFunctions(root, funcRanges, func(fn *sitter.Node, ownerID string) {
+		if mode == tsFlowFull && len(candidates) > 0 && !candidates[ownerID] {
+			return
+		}
 		body := fn.ChildByFieldName("body")
 		if body == nil {
 			return
@@ -63,7 +76,8 @@ func (h *TSHandler) emitTSDataflow(em *tsemitter.NodeEmitter, src []byte, return
 			em:             em,
 			fieldIndex:     fieldIndex,
 			emittedLocals:  map[string]struct{}{},
-			returnsOnly:    returnsOnly,
+			mode:           mode,
+			facts:          facts,
 		}
 		walker.seedParams(fn)
 		walker.walk(body)

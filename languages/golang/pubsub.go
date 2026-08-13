@@ -136,7 +136,10 @@ func (h *GoHandler) emitGoPubsubEvents(events []pubsubEvent, callerLookup func(l
 // ProcessPubSub message queue event detection
 // Implement the PubSubProcessor interface
 func (h *GoHandler) ProcessPubSub(src []byte, em *tsemitter.NodeEmitter, ctx *basetypes.HandlerCtx) {
-	state, _ := basetypes.GetTyped[goQueryState](ctx, goStateKey)
+	state, ok := basetypes.GetTyped[goQueryState](ctx, goStateKey)
+	if !ok || state == nil {
+		return
+	}
 	funcRanges := langutils.BuildFuncRanges(em.Result)
 	h.emitGoPubsubEvents(state.pubsubEvents,
 		func(line int) string { return langutils.FindEnclosingFunc(funcRanges, line) }, em)

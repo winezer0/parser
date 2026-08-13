@@ -53,8 +53,8 @@ func TestReturnsToStageAcrossLanguages(t *testing.T) {
 			if hasEdgeKind(result.Edges, basetypes.EdgeValueFlow) {
 				t.Fatal("value_flow edge should be disabled")
 			}
-			if !hasStage(result.Timing.Stages, basetypes.StageReturnsTo) {
-				t.Fatal("returns_to stage timing should be recorded")
+			if !hasStage(result.Timing.Stages, basetypes.StageReturnsTo) && !hasStage(result.Timing.Stages, basetypes.StageBaseValueFlow) {
+				t.Fatal("base value flow stage timing should be recorded")
 			}
 		})
 	}

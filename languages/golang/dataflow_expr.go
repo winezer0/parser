@@ -31,53 +31,51 @@ func (w *goFlowWalker) handleCall(n *sitter.Node, lhsLocals []string) {
 			w.emitReturnsTo(calleeText, lhsLocals, line, cs, queryKey)
 			return
 		}
+		if w.mode == goFlowFull && w.facts != nil && w.facts.HasBaseCompleteCall(w.ownerID, calleeText, line) {
+			return
+		}
+		baseComplete := true
 		for i, arg := range args {
 			if arg == nil {
 				continue
 			}
 			w.walk(arg)
-			sources := w.exprSources(arg)
+			sources := w.flowSources(arg)
+			if w.mode == goFlowBase && len(sources) == 0 && arg.Type() != "identifier" && arg.Type() != "selector_expression" && arg.Type() != "parenthesized_expression" {
+				baseComplete = false
+			}
 			for _, src := range sources {
 				if src == "" {
 					continue
 				}
-				edge := basetypes.MakeEdge(src, calleeToNode, basetypes.EdgeArgOf, w.filePath, line)
-				edge.Source = w.calleeRefSource(n)
-				edge.Origin = basetypes.OriginASTInferred
-				meta := map[string]any{basetypes.MetaArgPosition: i}
-				// HTTP semantic calls without LHS are also marked with EdgeArgOf
-				if cs.category != "" && len(lhsLocals) == 0 {
-					meta[basetypes.MetaSemanticCategory] = cs.category
-					meta[basetypes.MetaHelper] = cs.helper
-					if queryKey != "" {
-						meta[basetypes.MetaQueryKey] = queryKey
-					}
+				if w.mode != goFlowBase {
+					w.emitCallArgument(src, calleeToNode, line, i, w.calleeRefSource(n), cs, queryKey, len(lhsLocals) == 0)
 				}
-				edge.Meta = meta
-				w.em.Result.AddEdge(w.em.PrepareEdge(edge))
 			}
 		}
-		for i, lhs := range lhsLocals {
-			if lhs == "" {
-				continue
+		if w.mode == goFlowBase && w.facts != nil {
+			fact := basetypes.CallFact{
+				Caller: w.ownerID, Callee: calleeText, CalleeNode: calleeToNode,
+				CallSource: w.calleeRefSource(n), CallLine: line, BaseComplete: baseComplete,
+				Semantic: basetypes.FlowSemanticFact{Category: cs.category, Helper: cs.helper, QueryKey: queryKey},
 			}
-			toNode := basetypes.ToNode{ID: lhs, IsResolved: true}
-			edge := basetypes.MakeEdge(calleeText, toNode, basetypes.EdgeReturnsTo, w.filePath, line)
-			edge.Origin = basetypes.OriginASTInferred
-			meta := map[string]any{
-				basetypes.MetaReturnsToCall: true, basetypes.MetaCallLine: line,
-				basetypes.MetaReturnPosition: i, basetypes.MetaCalleeTarget: calleeText,
-			}
-			// Additional semantic classification tags
-			if cs.category != "" {
-				meta[basetypes.MetaSemanticCategory] = cs.category
-				meta[basetypes.MetaHelper] = cs.helper
-				if queryKey != "" {
-					meta[basetypes.MetaQueryKey] = queryKey
+			for i, arg := range args {
+				if sources := w.simpleExprSources(arg); len(sources) > 0 {
+					for _, source := range sources {
+						fact.Arguments = append(fact.Arguments, source)
+						fact.ArgumentFacts = append(fact.ArgumentFacts, basetypes.CallArgumentFact{
+							Source: source, Position: i, Meta: goCallArgumentMeta(cs, queryKey, len(lhsLocals) == 0),
+						})
+					}
 				}
 			}
-			edge.Meta = meta
-			w.em.Result.AddEdge(w.em.PrepareEdge(edge))
+			for i, lhs := range lhsLocals {
+				if lhs != "" {
+					fact.ResultTargets = append(fact.ResultTargets, lhs)
+					fact.ResultFacts = append(fact.ResultFacts, basetypes.CallResultFact{Target: lhs, Position: i})
+				}
+			}
+			w.facts.AddCall(fact)
 		}
 	} else {
 		for _, arg := range args {
@@ -86,28 +84,43 @@ func (w *goFlowWalker) handleCall(n *sitter.Node, lhsLocals []string) {
 	}
 }
 
-// emitReturnsTo records call results assigned to local targets.
-func (w *goFlowWalker) emitReturnsTo(calleeText string, lhsLocals []string, line int, cs callSemantics, queryKey string) {
-	for i, lhs := range lhsLocals {
-		if lhs == "" {
-			continue
-		}
-		toNode := basetypes.ToNode{ID: lhs, IsResolved: true}
-		edge := basetypes.MakeEdge(calleeText, toNode, basetypes.EdgeReturnsTo, w.filePath, line)
-		edge.Origin = basetypes.OriginASTInferred
-		edge.Meta = map[string]any{
-			basetypes.MetaReturnsToCall: true, basetypes.MetaCallLine: line,
-			basetypes.MetaReturnPosition: i, basetypes.MetaCalleeTarget: calleeText,
-		}
-		if cs.category != "" {
-			edge.Meta[basetypes.MetaSemanticCategory] = cs.category
-			edge.Meta[basetypes.MetaHelper] = cs.helper
-			if queryKey != "" {
-				edge.Meta[basetypes.MetaQueryKey] = queryKey
-			}
-		}
-		w.em.Result.AddEdge(w.em.PrepareEdge(edge))
+// flowSources returns sources owned by the current value-flow stage.
+func (w *goFlowWalker) flowSources(n *sitter.Node) []string {
+	if n == nil {
+		return nil
 	}
+	if w.mode == goFlowBase {
+		return w.simpleExprSources(n)
+	}
+	if w.mode == goFlowFull && len(w.simpleExprSources(n)) > 0 {
+		return nil
+	}
+	return w.exprSources(n)
+}
+
+// simpleExprSources returns only direct identifier and selector sources for BaseValueFlow.
+func (w *goFlowWalker) simpleExprSources(n *sitter.Node) []string {
+	if n == nil {
+		return nil
+	}
+	switch n.Type() {
+	case "identifier", "selector_expression":
+		return w.exprSources(n)
+	case "parenthesized_expression":
+		return w.simpleExprSourcesFirstChild(n)
+	default:
+		return nil
+	}
+}
+
+// simpleExprSourcesFirstChild returns the first direct source in a parenthesized expression.
+func (w *goFlowWalker) simpleExprSourcesFirstChild(n *sitter.Node) []string {
+	for i := 0; i < int(n.NamedChildCount()); i++ {
+		if sources := w.simpleExprSources(n.NamedChild(i)); len(sources) > 0 {
+			return sources
+		}
+	}
+	return nil
 }
 
 func (w *goFlowWalker) callArguments(call *sitter.Node) []*sitter.Node {

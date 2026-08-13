@@ -31,7 +31,7 @@ type javaExtractState struct {
 }
 
 // JavaHandler implements NodeHandler for Java language
-// Implements NodeHandler + ValueFlowProcessor + FrameworkProcessor + ClosureProcessor + CallProcessor
+// JavaHandler implements NodeHandler, StructuralProcessor, BaseValueFlowProcessor, FullValueFlowProcessor, FrameworkProcessor, ClosureProcessor, and CallProcessor.
 type JavaHandler struct {
 	qAll               *prequery.PreparedQuery
 	javaInvokers       map[string]bool
@@ -326,21 +326,45 @@ func (h *JavaHandler) emitJavaFabricManager(em *tsemitter.NodeEmitter, fm javaFa
 	em.Result.AddEdge(em.Edge(tsemitter.EdgeSpec{From: em.FileID, To: basetypes.ToNode{ID: id, IsResolved: true}, Kind: basetypes.EdgeDefines, Line: fm.line}))
 }
 
-// ProcessValueFlow 生成值流及字段读写边。
-func (h *JavaHandler) ProcessValueFlow(src []byte, em *tsemitter.NodeEmitter, ctx *basetypes.HandlerCtx) {
+// ProcessStructuralFacts emits Java field reads and writes.
+// ProcessStructuralFacts emits Java field reads and writes.
+func (h *JavaHandler) ProcessStructuralFacts(src []byte, em *tsemitter.NodeEmitter, ctx *basetypes.HandlerCtx) {
 	hc, ok := basetypes.GetTyped[javaHandlerContext](ctx, javaCtxKey)
 	if !ok {
 		return
 	}
-	h.emitJavaDataflow(em.FilePath, src, em, false)
 	h.emitJavaFieldEdges(hc.fieldAccesses, hc.funcRanges, em.Result, hc.tenv, em.FilePath)
 	h.emitJavaReads(em.Root, src, em.FilePath, em.Result, hc.tenv)
 	h.emitJavaWrites(em.Root, src, em.FilePath, em.Result, hc.tenv)
 }
 
+// ProcessFullValueFlow emits complex Java value propagation.
+func (h *JavaHandler) ProcessFullValueFlow(src []byte, em *tsemitter.NodeEmitter, ctx *basetypes.HandlerCtx) {
+	var facts *basetypes.FlowFactCache
+	var candidates map[string]bool
+	if ctx != nil {
+		facts = ctx.Facts
+		candidates = ctx.FullValueFlowCandidates
+	}
+	h.emitJavaDataflow(em.FilePath, src, em, javaFlowFull, facts, candidates)
+}
+
+// ProcessBaseValueFlow emits bounded Java assignments, arguments, and returns.
+func (h *JavaHandler) ProcessBaseValueFlow(src []byte, em *tsemitter.NodeEmitter, ctx *basetypes.HandlerCtx) {
+	if ctx != nil && ctx.Facts != nil {
+		ctx.Facts.BeginCollection()
+	}
+	var facts *basetypes.FlowFactCache
+	if ctx != nil {
+		facts = ctx.Facts
+	}
+	h.emitJavaDataflow(em.FilePath, src, em, javaFlowBase, facts, nil)
+	materializeJavaBaseFacts(facts, em)
+}
+
 // ProcessReturnsTo emits call-result binding edges without full value propagation.
 func (h *JavaHandler) ProcessReturnsTo(src []byte, em *tsemitter.NodeEmitter, ctx *basetypes.HandlerCtx) {
-	h.emitJavaDataflow(em.FilePath, src, em, true)
+	h.emitJavaDataflow(em.FilePath, src, em, javaFlowReturnsTo, nil, nil)
 }
 
 // ProcessFramework emits Spring configuration read detection edges

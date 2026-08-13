@@ -57,6 +57,33 @@ func (w *cppFlowWalker) exprSources(node *sitter.Node) []string {
 	return dedupeStrings(sources)
 }
 
+// simpleExprSources returns only direct sources supported by BaseValueFlow.
+func (w *cppFlowWalker) simpleExprSources(node *sitter.Node) []string {
+	if node == nil {
+		return nil
+	}
+	switch node.Type() {
+	case "identifier", "field_expression", "number_literal", "string_literal", "char_literal", "true", "false", "null":
+		return w.exprSources(node)
+	case "parenthesized_expression":
+		if node.NamedChildCount() > 0 {
+			return w.simpleExprSources(node.NamedChild(0))
+		}
+	}
+	return nil
+}
+
+// flowSources returns sources owned by the active value-flow stage.
+func (w *cppFlowWalker) flowSources(node *sitter.Node) []string {
+	if w.mode == cppFlowBase {
+		return w.simpleExprSources(node)
+	}
+	if w.mode == cppFlowFull && len(w.simpleExprSources(node)) > 0 {
+		return nil
+	}
+	return w.exprSources(node)
+}
+
 func (w *cppFlowWalker) resolveFieldAccess(node *sitter.Node) (cppFieldInfo, string) {
 	if node == nil {
 		return cppFieldInfo{}, ""
@@ -170,6 +197,38 @@ func (w *cppFlowWalker) emitValueFlow(fromID, toID string, line int) {
 	toNode := basetypes.ToNode{ID: toID, IsResolved: true}
 	edge := basetypes.MakeEdge(fromID, toNode, basetypes.EdgeValueFlow, w.filePath, line)
 	w.em.Result.AddEdge(w.em.PrepareEdge(edge))
+}
+
+// emitCppAssignment records or emits a direct C++ assignment.
+func (w *cppFlowWalker) emitCppAssignment(source, target string, line int) {
+	if w.mode == cppFlowBase {
+		if w.facts != nil {
+			w.facts.AddAssignment(basetypes.AssignmentFact{Source: source, Target: target, Line: line})
+		}
+		return
+	}
+	w.emitValueFlow(source, target, line)
+}
+
+// recordCppCallResult records a direct C++ call-result binding.
+func (w *cppFlowWalker) recordCppCallResult(node *sitter.Node, target string, line int) {
+	if w.mode != cppFlowBase || w.facts == nil || node == nil {
+		return
+	}
+	call := cppUnderlyingCallExpression(node)
+	if call == nil {
+		return
+	}
+	fn := call.ChildByFieldName("function")
+	if fn == nil {
+		return
+	}
+	callee := cppCallTarget(fn, w.src)
+	if callee.Name == "" && callee.ID == "" {
+		return
+	}
+	calleeID := basetypes.ToNodeIDWithContext(callee, w.em.Context)
+	w.facts.AddCall(basetypes.CallFact{Caller: w.ownerID, Callee: calleeID, CalleeNode: callee, CallLine: line, BaseComplete: true, ResultFacts: []basetypes.CallResultFact{{Source: calleeID, Target: target, Position: 0, Meta: map[string]any{basetypes.MetaCalleeTarget: callee.Name}}}})
 }
 
 func (w *cppFlowWalker) emitReturnsToExpr(node *sitter.Node, localID string, line int) {

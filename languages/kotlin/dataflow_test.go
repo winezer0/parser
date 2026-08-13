@@ -5,6 +5,7 @@ import (
 	"testing"
 
 	"github.com/winezer0/parser/basetypes"
+	"github.com/winezer0/parser/pipeline"
 )
 
 func TestKotlinDataflow_ValDeclarationCreatesLocal(t *testing.T) {
@@ -12,7 +13,7 @@ func TestKotlinDataflow_ValDeclarationCreatesLocal(t *testing.T) {
     val x = 42
 }
 `)
-	extractor := NewKotlinExtractor()
+	extractor := NewKotlinExtractorWithOptions(pipeline.FullValueFlowOptions())
 	result, err := extractor.Extract("test.kt", src, nil)
 	if err != nil {
 		t.Fatal(err)
@@ -30,7 +31,7 @@ func TestKotlinDataflow_ValueFlowFromParamToLocal(t *testing.T) {
     val x = a
 }
 `)
-	extractor := NewKotlinExtractor()
+	extractor := NewKotlinExtractorWithOptions(pipeline.FullValueFlowOptions())
 	result, err := extractor.Extract("test.kt", src, nil)
 	if err != nil {
 		t.Fatal(err)
@@ -69,7 +70,7 @@ fun caller() {
     val x = getValue()
 }
 `)
-	extractor := NewKotlinExtractor()
+	extractor := NewKotlinExtractorWithOptions(pipeline.FullValueFlowOptions())
 	result, err := extractor.Extract("test.kt", src, nil)
 	if err != nil {
 		t.Fatal(err)
@@ -115,7 +116,7 @@ func TestKotlinDataflow_AssignmentCreatesLocal(t *testing.T) {
     x = 10
 }
 `)
-	extractor := NewKotlinExtractor()
+	extractor := NewKotlinExtractorWithOptions(pipeline.FullValueFlowOptions())
 	result, err := extractor.Extract("test.kt", src, nil)
 	if err != nil {
 		t.Fatal(err)
@@ -134,7 +135,7 @@ fun producer(): Int {
     return getValue()
 }
 `)
-	extractor := NewKotlinExtractor()
+	extractor := NewKotlinExtractorWithOptions(pipeline.FullValueFlowOptions())
 	result, err := extractor.Extract("test.kt", src, nil)
 	if err != nil {
 		t.Fatal(err)
@@ -170,7 +171,7 @@ func TestKotlinDataflow_MultipleParamValueFlow(t *testing.T) {
     return sum
 }
 `)
-	extractor := NewKotlinExtractor()
+	extractor := NewKotlinExtractorWithOptions(pipeline.FullValueFlowOptions())
 	result, err := extractor.Extract("test.kt", src, nil)
 	if err != nil {
 		t.Fatal(err)
@@ -220,7 +221,7 @@ fun readName(u: User) {
     val n = u.name
 }
 `)
-	extractor := NewKotlinExtractor()
+	extractor := NewKotlinExtractorWithOptions(pipeline.FullValueFlowOptions())
 	result, err := extractor.Extract("test.kt", src, nil)
 	if err != nil {
 		t.Fatal(err)
@@ -248,7 +249,7 @@ fun setConfig(c: Config) {
     c.value = 42
 }
 `)
-	extractor := NewKotlinExtractor()
+	extractor := NewKotlinExtractorWithOptions(pipeline.FullValueFlowOptions())
 	result, err := extractor.Extract("test.kt", src, nil)
 	if err != nil {
 		t.Fatal(err)
@@ -276,7 +277,7 @@ func TestKotlinDataflow_ThisFieldReadUnresolvedFallback(t *testing.T) {
     }
 }
 `)
-	extractor := NewKotlinExtractor()
+	extractor := NewKotlinExtractorWithOptions(pipeline.FullValueFlowOptions())
 	result, err := extractor.Extract("test.kt", src, nil)
 	if err != nil {
 		t.Fatal(err)

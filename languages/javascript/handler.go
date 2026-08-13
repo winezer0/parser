@@ -29,7 +29,7 @@ type jsExtractionState struct {
 const jsCtxKey = "jsHandlerContext"
 
 // JSHandler JavaScript language NodeHandler implementation
-// Implement NodeHandler + ValueFlowProcessor + ClosureProcessor + CallProcessor + RouteProcessor + SQLProcessor + FrameworkProcessor.
+// JSHandler implements NodeHandler, StructuralProcessor, BaseValueFlowProcessor, FullValueFlowProcessor, ClosureProcessor, CallProcessor, RouteProcessor, SQLProcessor, and FrameworkProcessor.
 type JSHandler struct {
 	qAll *prequery.PreparedQuery
 }
@@ -219,8 +219,8 @@ func (h *JSHandler) storeJSHandlerContext(state *jsExtractionState, src []byte, 
 	})
 }
 
-// ProcessValueFlow 生成字段读写和值流边。
-func (h *JSHandler) ProcessValueFlow(src []byte, em *tsemitter.NodeEmitter, ctx *basetypes.HandlerCtx) {
+// ProcessStructuralFacts emits JavaScript field reads, writes, and reference facts.
+func (h *JSHandler) ProcessStructuralFacts(src []byte, em *tsemitter.NodeEmitter, ctx *basetypes.HandlerCtx) {
 	hc, ok := basetypes.GetTyped[jsHandlerContext](ctx, jsCtxKey)
 	if !ok {
 		return
@@ -229,16 +229,40 @@ func (h *JSHandler) ProcessValueFlow(src []byte, em *tsemitter.NodeEmitter, ctx 
 	funcRanges := langutils.BuildFuncRanges(em.Result)
 	h.jsEmitFieldReads(em.FilePath, em.Result, hc.propExprs, funcRanges, tenv, em.Context)
 	h.jsEmitFieldWrites(em.FilePath, em.Result, hc.propExprs, funcRanges, tenv, em.Context)
+}
 
-	h.emitJSDataflow(em, src, false)
+// ProcessFullValueFlow emits JavaScript complex value propagation.
+func (h *JSHandler) ProcessFullValueFlow(src []byte, em *tsemitter.NodeEmitter, ctx *basetypes.HandlerCtx) {
+	var facts *basetypes.FlowFactCache
+	if ctx != nil {
+		facts = ctx.Facts
+	}
+	var candidates map[string]bool
+	if ctx != nil {
+		candidates = ctx.FullValueFlowCandidates
+	}
+	h.emitJSDataflow(em, src, jsFlowFull, facts, candidates)
+}
+
+// ProcessBaseValueFlow emits JavaScript bounded assignments, arguments, and returns.
+func (h *JSHandler) ProcessBaseValueFlow(src []byte, em *tsemitter.NodeEmitter, ctx *basetypes.HandlerCtx) {
+	if ctx != nil && ctx.Facts != nil {
+		ctx.Facts.BeginCollection()
+	}
+	var facts *basetypes.FlowFactCache
+	if ctx != nil {
+		facts = ctx.Facts
+	}
+	h.emitJSDataflow(em, src, jsFlowBase, facts, nil)
+	materializeJSBaseFacts(facts, em)
 }
 
 // ProcessReturnsTo emits call-result binding edges without full value propagation.
 func (h *JSHandler) ProcessReturnsTo(src []byte, em *tsemitter.NodeEmitter, ctx *basetypes.HandlerCtx) {
-	h.emitJSDataflow(em, src, true)
+	h.emitJSDataflow(em, src, jsFlowReturnsTo, nil, nil)
 }
 
-// ProcessFramework 生成 JavaScript 框架模板、JSX 渲染及 Fabric 组件事实。
+// ProcessFramework emits JavaScript framework templates, JSX rendering, and Fabric component facts.
 func (h *JSHandler) ProcessFramework(src []byte, em *tsemitter.NodeEmitter, ctx *basetypes.HandlerCtx) {
 	for _, n := range em.Result.Nodes {
 		if n.Kind != basetypes.KindFunction && n.Kind != basetypes.KindMethod {

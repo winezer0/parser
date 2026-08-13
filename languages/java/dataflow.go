@@ -18,6 +18,14 @@ type javaFlowScope struct {
 	types    map[string]string
 }
 
+type javaFlowMode uint8
+
+const (
+	javaFlowFull javaFlowMode = iota
+	javaFlowBase
+	javaFlowReturnsTo
+)
+
 func newJavaFlowScope() *javaFlowScope {
 	return &javaFlowScope{
 		bindings: map[string][]string{},
@@ -36,10 +44,11 @@ type javaFlowWalker struct {
 	fieldIndex     javaFieldInfoIndex
 	emittedLocals  map[string]struct{}
 	seenNodes      map[uintptr]struct{}
-	returnsOnly    bool
+	mode           javaFlowMode
+	facts          *basetypes.FlowFactCache
 }
 
-func (h *JavaHandler) emitJavaDataflow(filePath string, src []byte, em *tsemitter.NodeEmitter, returnsOnly bool) {
+func (h *JavaHandler) emitJavaDataflow(filePath string, src []byte, em *tsemitter.NodeEmitter, mode javaFlowMode, facts *basetypes.FlowFactCache, candidates map[string]bool) {
 	root := em.Root
 	if root == nil {
 		return
@@ -47,6 +56,9 @@ func (h *JavaHandler) emitJavaDataflow(filePath string, src []byte, em *tsemitte
 	funcRanges := buildFuncRanges(em.Result)
 	fieldIndex := h.buildJavaFieldInfoIndex(em.Result)
 	visit := func(fn *sitter.Node, ownerID string, startLine int) {
+		if mode == javaFlowFull && len(candidates) > 0 && !candidates[ownerID] {
+			return
+		}
 		body := fn.ChildByFieldName("body")
 		if body == nil {
 			return
@@ -63,7 +75,8 @@ func (h *JavaHandler) emitJavaDataflow(filePath string, src []byte, em *tsemitte
 			fieldIndex:     fieldIndex,
 			emittedLocals:  map[string]struct{}{},
 			seenNodes:      map[uintptr]struct{}{},
-			returnsOnly:    returnsOnly,
+			mode:           mode,
+			facts:          facts,
 		}
 		walker.seedParams(fn)
 		walker.walk(body)

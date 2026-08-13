@@ -36,7 +36,7 @@ type pyHandlerContext struct {
 const pyCtxKey = "pyHandlerContext"
 
 // PyHandler is the Python NodeHandler implementation.
-// It implements NodeHandler, ValueFlowProcessor, CallProcessor, FrameworkProcessor, RouteProcessor, SQLProcessor, and ClosureProcessor.
+// It implements NodeHandler, StructuralProcessor, BaseValueFlowProcessor, FullValueFlowProcessor, CallProcessor, FrameworkProcessor, RouteProcessor, SQLProcessor, and ClosureProcessor.
 type PyHandler struct {
 	qAll *prequery.PreparedQuery
 }
@@ -152,13 +152,12 @@ func (h *PyHandler) ExtractNodes(src []byte, em *tsemitter.NodeEmitter, ctx *bas
 	ctx.Set(pyCtxKey, hc)
 }
 
-// ProcessValueFlow 生成值流及字段访问边。
-func (h *PyHandler) ProcessValueFlow(src []byte, em *tsemitter.NodeEmitter, ctx *basetypes.HandlerCtx) {
+// ProcessStructuralFacts emits Python reads, writes, and value-reference facts.
+func (h *PyHandler) ProcessStructuralFacts(src []byte, em *tsemitter.NodeEmitter, ctx *basetypes.HandlerCtx) {
 	hc, ok := basetypes.GetTyped[pyHandlerContext](ctx, pyCtxKey)
 	if !ok {
 		return
 	}
-	h.emitPyDataflow(em, src, false)
 	h.emitPythonReads(em, src, hc.tenv)
 	h.emitPythonWrites(em, src, hc.tenv)
 	langutils.CaptureFnValueCandidates(em.Result, em.Root, em.FilePath, src, em.Context)
@@ -166,9 +165,35 @@ func (h *PyHandler) ProcessValueFlow(src []byte, em *tsemitter.NodeEmitter, ctx 
 	langutils.MaybeEnrichDatabricks(src, em)
 }
 
+// ProcessFullValueFlow emits Python complex value propagation.
+func (h *PyHandler) ProcessFullValueFlow(src []byte, em *tsemitter.NodeEmitter, ctx *basetypes.HandlerCtx) {
+	var facts *basetypes.FlowFactCache
+	if ctx != nil {
+		facts = ctx.Facts
+	}
+	var candidates map[string]bool
+	if ctx != nil {
+		candidates = ctx.FullValueFlowCandidates
+	}
+	h.emitPyDataflow(em, src, pyFlowFull, facts, candidates)
+}
+
+// ProcessBaseValueFlow emits Python bounded assignments, arguments, and returns.
+func (h *PyHandler) ProcessBaseValueFlow(src []byte, em *tsemitter.NodeEmitter, ctx *basetypes.HandlerCtx) {
+	if ctx != nil && ctx.Facts != nil {
+		ctx.Facts.BeginCollection()
+	}
+	var facts *basetypes.FlowFactCache
+	if ctx != nil {
+		facts = ctx.Facts
+	}
+	h.emitPyDataflow(em, src, pyFlowBase, facts, nil)
+	materializePyBaseFacts(facts, em)
+}
+
 // ProcessReturnsTo emits call-result binding edges without full value propagation.
 func (h *PyHandler) ProcessReturnsTo(src []byte, em *tsemitter.NodeEmitter, ctx *basetypes.HandlerCtx) {
-	h.emitPyDataflow(em, src, true)
+	h.emitPyDataflow(em, src, pyFlowReturnsTo, nil, nil)
 }
 
 // ProcessClosures walks function and method bodies and emits closure capture nodes and edges.

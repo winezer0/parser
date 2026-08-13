@@ -131,7 +131,9 @@ func (e *Extractor) Extract(filePath string, src []byte, pc *basetypes.ParserCon
 	em := tsemitter.NewNodeEmitter(root, filePath, fileNode.ID, e.language, result)
 	em.Context = pc
 
-	if e.tagsQ != nil {
+	if e.language == "vue" {
+		e.extractVueScript(root, src, &em)
+	} else if e.tagsQ != nil {
 		e.extractByTags(root, src, &em)
 	} else {
 		e.extractByWalker(root, src, &em)

@@ -4,6 +4,7 @@ import (
 	"testing"
 
 	"github.com/winezer0/parser/basetypes"
+	"github.com/winezer0/parser/pipeline"
 )
 
 // TestKotlinClassNode test class node extraction
@@ -27,7 +28,7 @@ func TestKotlinClassNode(t *testing.T) {
 
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
-			extractor := NewKotlinExtractor()
+			extractor := NewKotlinExtractorWithOptions(pipeline.FullValueFlowOptions())
 			result, err := extractor.Extract("test.kt", []byte(tt.src), nil)
 			if err != nil {
 				t.Fatal(err)
@@ -52,7 +53,7 @@ func TestKotlinFunctionNode(t *testing.T) {
     return "Hello, $name!"
 }
 `)
-	extractor := NewKotlinExtractor()
+	extractor := NewKotlinExtractorWithOptions(pipeline.FullValueFlowOptions())
 	result, err := extractor.Extract("test.kt", src, nil)
 	if err != nil {
 		t.Fatal(err)
@@ -80,7 +81,7 @@ func TestKotlinMethodNode(t *testing.T) {
     }
 }
 `)
-	extractor := NewKotlinExtractor()
+	extractor := NewKotlinExtractorWithOptions(pipeline.FullValueFlowOptions())
 	result, err := extractor.Extract("test.kt", src, nil)
 	if err != nil {
 		t.Fatal(err)
@@ -106,7 +107,7 @@ func TestKotlinObjectNode(t *testing.T) {
     val MAX_SIZE = 1024
 }
 `)
-	extractor := NewKotlinExtractor()
+	extractor := NewKotlinExtractorWithOptions(pipeline.FullValueFlowOptions())
 	result, err := extractor.Extract("test.kt", src, nil)
 	if err != nil {
 		t.Fatal(err)
@@ -129,7 +130,7 @@ func TestKotlinInterfaceNode(t *testing.T) {
     fun run(cmd: String): String
 }
 `)
-	extractor := NewKotlinExtractor()
+	extractor := NewKotlinExtractorWithOptions(pipeline.FullValueFlowOptions())
 	result, err := extractor.Extract("test.kt", src, nil)
 	if err != nil {
 		t.Fatal(err)
@@ -150,7 +151,7 @@ func TestKotlinInterfaceNode(t *testing.T) {
 func TestKotlinDefinesEdge(t *testing.T) {
 	src := []byte(`fun ping(): String = "pong"
 `)
-	extractor := NewKotlinExtractor()
+	extractor := NewKotlinExtractorWithOptions(pipeline.FullValueFlowOptions())
 	result, err := extractor.Extract("test.kt", src, nil)
 	if err != nil {
 		t.Fatal(err)
@@ -182,7 +183,7 @@ func TestKotlinImportEdges(t *testing.T) {
 	src := []byte(`import java.util.List
 import java.util.Map
 `)
-	extractor := NewKotlinExtractor()
+	extractor := NewKotlinExtractorWithOptions(pipeline.FullValueFlowOptions())
 	result, err := extractor.Extract("test.kt", src, nil)
 	if err != nil {
 		t.Fatal(err)
@@ -205,7 +206,7 @@ func TestKotlinPropertyNode(t *testing.T) {
     var count: Int = 0
 }
 `)
-	extractor := NewKotlinExtractor()
+	extractor := NewKotlinExtractorWithOptions(pipeline.FullValueFlowOptions())
 	result, err := extractor.Extract("test.kt", src, nil)
 	if err != nil {
 		t.Fatal(err)
@@ -242,7 +243,7 @@ fun main() {
     val result = app.transform("hello")
 }
 `)
-	extractor := NewKotlinExtractor()
+	extractor := NewKotlinExtractorWithOptions(pipeline.FullValueFlowOptions())
 	result, err := extractor.Extract("test.kt", src, nil)
 	if err != nil {
 		t.Fatal(err)

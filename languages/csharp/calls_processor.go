@@ -7,7 +7,7 @@ import (
 )
 
 // ProcessCalls emits call edges for delayed collection
-// Implement the CallProcessor interface, split from ProcessValueFlow.
+// Implement the CallProcessor interface as a separate call stage.
 func (h *CSharpHandler) ProcessCalls(src []byte, em *tsemitter.NodeEmitter, ctx *basetypes.HandlerCtx) {
 	hc, ok := basetypes.GetTyped[csharpHandlerContext](ctx, csharpCtxKey)
 	if !ok {

@@ -11,6 +11,14 @@ type pyFlowScope struct {
 	bindings map[string][]string
 }
 
+type pyFlowMode uint8
+
+const (
+	pyFlowFull pyFlowMode = iota
+	pyFlowBase
+	pyFlowReturnsTo
+)
+
 func newPyFlowScope() *pyFlowScope {
 	return &pyFlowScope{bindings: map[string][]string{}}
 }
@@ -24,10 +32,11 @@ type pyFlowWalker struct {
 	scope          *pyFlowScope
 	em             *tsemitter.NodeEmitter
 	emittedLocals  map[string]struct{}
-	returnsOnly    bool
+	mode           pyFlowMode
+	facts          *basetypes.FlowFactCache
 }
 
-func (h *PyHandler) emitPyDataflow(em *tsemitter.NodeEmitter, src []byte, returnsOnly bool) {
+func (h *PyHandler) emitPyDataflow(em *tsemitter.NodeEmitter, src []byte, mode pyFlowMode, facts *basetypes.FlowFactCache, candidates map[string]bool) {
 	filePath := em.FilePath
 	result := em.Result
 	root := em.Root
@@ -36,6 +45,9 @@ func (h *PyHandler) emitPyDataflow(em *tsemitter.NodeEmitter, src []byte, return
 	}
 	funcRanges := langutils.BuildFuncRanges(result)
 	walkPyFunctions(root, funcRanges, func(fn *sitter.Node, ownerID string, startLine int) {
+		if mode == pyFlowFull && len(candidates) > 0 && !candidates[ownerID] {
+			return
+		}
 		body := fn.ChildByFieldName("body")
 		if body == nil {
 			return
@@ -50,7 +62,8 @@ func (h *PyHandler) emitPyDataflow(em *tsemitter.NodeEmitter, src []byte, return
 			scope:          newPyFlowScope(),
 			em:             em,
 			emittedLocals:  map[string]struct{}{},
-			returnsOnly:    returnsOnly,
+			mode:           mode,
+			facts:          facts,
 		}
 		walker.seedParams(fn)
 		walker.walk(body)

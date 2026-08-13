@@ -7,20 +7,23 @@ import (
 	sitter "github.com/winezer0/parser/tsitter"
 )
 
-func (h *CppHandler) walkNodeForFields(node *sitter.Node, src []byte, filePath, classID, className string, seen map[string]bool, result *basetypes.ExtractionResult) {
+func (h *CppHandler) walkNodeForFields(node *sitter.Node, src []byte, filePath, classID, className string, seen map[string]bool, result *basetypes.ExtractionResult, pc *basetypes.ParserContext) {
 	if node == nil {
 		return
 	}
+	if isCppMethodFieldDeclaration(node) {
+		return
+	}
 	if node.Type() == "field_declaration" {
-		h.addFieldFromNode(node, src, filePath, classID, className, seen, result)
+		h.addFieldFromNode(node, src, filePath, classID, className, seen, result, pc)
 		return
 	}
 	for index := 0; index < int(node.NamedChildCount()); index++ {
-		h.walkNodeForFields(node.NamedChild(index), src, filePath, classID, className, seen, result)
+		h.walkNodeForFields(node.NamedChild(index), src, filePath, classID, className, seen, result, pc)
 	}
 }
 
-func (h *CppHandler) addFieldFromNode(node *sitter.Node, src []byte, filePath, classID, className string, seen map[string]bool, result *basetypes.ExtractionResult) {
+func (h *CppHandler) addFieldFromNode(node *sitter.Node, src []byte, filePath, classID, className string, seen map[string]bool, result *basetypes.ExtractionResult, pc *basetypes.ParserContext) {
 	if node == nil {
 		return
 	}
@@ -42,7 +45,7 @@ func (h *CppHandler) addFieldFromNode(node *sitter.Node, src []byte, filePath, c
 			StartCol:   int(child.StartPoint().Column),
 			TypeName:   className,
 			IsResolved: true,
-		}, nil)
+		}, pc)
 		if seen[id] {
 			continue
 		}
@@ -63,9 +66,11 @@ func (h *CppHandler) addFieldFromNode(node *sitter.Node, src []byte, filePath, c
 			Meta:      meta,
 			StartCol:  0, EndCol: 0,
 		}
+		basetypes.ApplyParserContextToNode(fieldNode, pc)
 		result.AddNode(fieldNode)
 		toNode := basetypes.ToNode{ID: classID, IsResolved: true}
 		edge := basetypes.MakeEdge(id, toNode, basetypes.EdgeMemberOf, filePath, int(child.StartPoint().Row)+1)
+		basetypes.ApplyParserContextToEdge(edge, pc)
 		result.AddEdge(edge)
 	}
 }

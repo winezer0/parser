@@ -248,3 +248,19 @@ returns_to
 7. 阶段统计能够区分基础流和完整流耗时
 ```
 
+## Parser Implementation Status
+
+The parser-side implementation is complete on the `refactor` branch.
+
+- BaseValueFlow and optional FullValueFlow stages are implemented for all built-in primary language handlers.
+- Base facts use `FlowFactCache` and language-specific materializers for assignments, returns, arguments, and call results.
+- FullValueFlow is disabled by production defaults and can be enabled file-wide or for selected function and method IDs through parser options.
+- Candidate IDs are normalized by trimming whitespace and removing empty or duplicate entries.
+- Parser regression tests, `go vet ./...`, and `git diff --check` pass.
+
+The following items remain outside this parser-only implementation:
+
+- `scanengine` integration for discovering and requesting candidate functions.
+- Cross-file candidate selection and resolver-driven FullValueFlow upgrades.
+- Function depth and complexity budgets beyond the existing edge budget.
+- Broader cross-language path and memory benchmarks.

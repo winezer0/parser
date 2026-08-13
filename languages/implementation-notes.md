@@ -207,7 +207,7 @@ All modified packages build and test clean:
 ## Cross-language ReturnsToProcessor consistency
 
 - Scope: C/C++, C#, Go, Java, JavaScript, Kotlin, PHP, Python, Rust, and TypeScript handlers.
-- Decision: expose the same `ProcessReturnsTo` contract for every language that implements `ProcessValueFlow`. Each handler reuses its existing AST/dataflow walker with a returns-only flag, preserving its existing return-edge direction and metadata.
+- Decision: expose the same `ProcessReturnsTo` contract for every language that implements explicit BaseValueFlow/FullValueFlow stages. Each handler reuses its existing AST/dataflow walker with a returns-only flag, preserving its existing return-edge direction and metadata.
 - Standalone mode skips value-flow, argument-flow, field reads/writes, and type-enrichment side effects while retaining local/parameter bindings needed by return edges.
 - Verification: the root cross-language regression test disables `StageValueFlow` and asserts `StageReturnsTo` remains available with no `EdgeValueFlow` for all supported languages.
 
@@ -218,3 +218,17 @@ All modified packages build and test clean:
 - Inline closures and Ktor DSL blocks remain handlerless when no stable callable name is available. They retain the route event and are eligible for later resolver inference instead of inventing a registration-function binding.
 - Added canonical framework constants for Ktor and ThinkPHP. No parser dependency on `codeindex` was introduced.
 - Laravel resource routes now emit one route event with the complete resource action candidate list while retaining individual action call edges.
+
+## 2026-08-13 ValueFlow stage cleanup
+
+- Removed the legacy `ProcessValueFlow` and `ValueFlowProcessor` contracts from parser stage dispatch. Built-in handlers now use explicit BaseValueFlow and FullValueFlow methods.
+- Added options-aware constructors for Python and JavaScript so callers can opt into FullValueFlow without reaching into handler construction details.
+- Kept `ProcessReturnsTo` as a separate contract for return-only extraction and as a limited fallback for handlers that do not yet expose BaseValueFlow.
+
+## 2026-08-13 ToNode target resolution preservation
+
+- Added `basetypes.ToNodeFromID` for value-flow materializers that receive an already-generated endpoint ID.
+- Canonical `NODE::` and `UNRS::` IDs are parsed back into `ToNode`, preserving their resolved state and optional identity fields before edge construction.
+- Non-canonical non-empty IDs remain treated as resolved opaque IDs for compatibility, then follow the existing `ToNodeID` normalization behavior.
+- Replaced direct value-flow edge target assignment in Go and direct `ToNode{ID: ...}` materialization in all built-in language handlers with the shared conversion path.
+- `MakeEdge` now receives the correct target state, so unresolved value-flow endpoints retain `OriginASTInferred` instead of being promoted to `OriginASTResolved`.

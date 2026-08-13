@@ -28,17 +28,20 @@ func (w *pyFlowWalker) handleAssignment(node *sitter.Node) {
 		} else {
 			localID = w.ensureLocalNode(name, line, int(left.StartPoint().Column))
 		}
-		if !w.returnsOnly {
-			for _, srcID := range w.exprSources(right) {
-				w.emitValueFlow(srcID, localID, line)
+		if w.mode != pyFlowReturnsTo {
+			for _, srcID := range w.flowSources(right) {
+				w.emitPyAssignment(srcID, localID, line)
 			}
 		}
-		w.handleReturnsToExpr(right, localID, line)
+		if w.mode == pyFlowBase {
+			w.recordPyCallResult(right, localID, line)
+			w.handleReturnsToExpr(right, localID, line)
+		}
 		w.scope.bindings[name] = []string{localID}
 		return
 	}
 	if left.Type() == "attribute" {
-		if w.returnsOnly {
+		if w.mode == pyFlowReturnsTo {
 			return
 		}
 		objNode := left.ChildByFieldName("object")
@@ -50,7 +53,7 @@ func (w *pyFlowWalker) handleAssignment(node *sitter.Node) {
 				line := int(left.StartPoint().Row) + 1
 				// EdgeWrites is now emitted by emitPythonWrites in reads.go.
 				// Dataflow only tracks value flow here.
-				for _, srcID := range w.exprSources(right) {
+				for _, srcID := range w.flowSources(right) {
 					w.emitValueFlow(srcID, basetypes.ToNodeIDWithContext(basetypes.ToNode{NodeKind: basetypes.KindField, Name: attrText, TypeName: objText, IsResolved: false}, w.em.Context), line)
 				}
 			}
@@ -59,7 +62,7 @@ func (w *pyFlowWalker) handleAssignment(node *sitter.Node) {
 }
 
 func (w *pyFlowWalker) handleCall(node *sitter.Node) {
-	if w.returnsOnly {
+	if w.mode == pyFlowReturnsTo {
 		return
 	}
 	if node.Type() != "call" {
@@ -74,6 +77,10 @@ func (w *pyFlowWalker) handleCall(node *sitter.Node) {
 		return
 	}
 	calleeTo := basetypes.ToNodeIDWithContext(basetypes.ToNode{NodeKind: basetypes.KindFunction, Name: callee, IsResolved: false}, w.em.Context)
+	line := int(node.StartPoint().Row) + 1
+	if w.mode == pyFlowFull && w.facts != nil && w.facts.HasBaseCompleteCall(w.ownerID, calleeTo, line) {
+		return
+	}
 	argList := node.ChildByFieldName("arguments")
 	if argList == nil {
 		return
@@ -89,13 +96,13 @@ func (w *pyFlowWalker) handleCall(node *sitter.Node) {
 			}
 		}
 	}
-	line := int(node.StartPoint().Row) + 1
+	fact := basetypes.CallFact{Caller: w.ownerID, Callee: calleeTo, CalleeNode: basetypes.ToNode{NodeKind: basetypes.KindFunction, Name: callee, IsResolved: false}, CallLine: line, BaseComplete: true}
 	for i := 0; i < int(argList.NamedChildCount()); i++ {
 		arg := argList.NamedChild(i)
 		if arg == nil {
 			continue
 		}
-		for _, srcID := range w.exprSources(arg) {
+		for _, srcID := range w.flowSources(arg) {
 			meta := map[string]any{basetypes.MetaArgIndex: i}
 			if cs.category != "" {
 				meta[basetypes.MetaSemanticCategory] = cs.category
@@ -103,6 +110,10 @@ func (w *pyFlowWalker) handleCall(node *sitter.Node) {
 				if queryKey != "" {
 					meta[basetypes.MetaQueryKey] = queryKey
 				}
+			}
+			if w.mode == pyFlowBase {
+				fact.ArgumentFacts = append(fact.ArgumentFacts, basetypes.CallArgumentFact{Source: srcID, Position: i, Meta: meta})
+				continue
 			}
 			edge := &basetypes.Edge{
 				From: srcID,
@@ -112,6 +123,12 @@ func (w *pyFlowWalker) handleCall(node *sitter.Node) {
 			}
 			w.em.Result.AddEdge(w.em.PrepareEdge(edge))
 		}
+		if w.mode == pyFlowBase && len(w.flowSources(arg)) == 0 && !isPyBaseSource(arg) {
+			fact.BaseComplete = false
+		}
+	}
+	if w.mode == pyFlowBase && w.facts != nil {
+		w.facts.AddCall(fact)
 	}
 }
 
@@ -131,8 +148,14 @@ func (w *pyFlowWalker) handleReturn(node *sitter.Node) {
 		return
 	}
 	line := int(node.StartPoint().Row) + 1
-	for _, srcID := range w.exprSources(expr) {
+	for _, srcID := range w.flowSources(expr) {
 		if srcID == "" {
+			continue
+		}
+		if w.mode == pyFlowBase {
+			if w.facts != nil {
+				w.facts.AddReturn(basetypes.ReturnFact{Source: srcID, Target: w.ownerID, Line: line, Kind: basetypes.EdgeReturnsTo})
+			}
 			continue
 		}
 		edge := &basetypes.Edge{

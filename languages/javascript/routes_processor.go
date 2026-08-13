@@ -6,7 +6,7 @@ import (
 )
 
 // ProcessRoutes emits JavaScript framework routing edges
-// Implement the RouteProcessor interface, which will be dispatched by Pipeline after ProcessValueFlow is completed.
+// Implement the RouteProcessor interface, dispatched after value-flow stages complete.
 func (h *JSHandler) ProcessRoutes(src []byte, em *tsemitter.NodeEmitter, ctx *basetypes.HandlerCtx) {
 	h.mineJSExpressRoutes(src, em)
 	h.mineJSHonoRoutes(src, em)

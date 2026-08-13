@@ -36,7 +36,7 @@ type csharpHandlerContext struct {
 const csharpCtxKey = "csharpHandlerContext"
 
 // CSharpHandler C# language NodeHandler implementation
-// Implement NodeHandler + ValueFlowProcessor + FrameworkProcessor + ClosureProcessor + CallProcessor
+// CSharpHandler implements NodeHandler, StructuralProcessor, BaseValueFlowProcessor, FullValueFlowProcessor, FrameworkProcessor, ClosureProcessor, and CallProcessor.
 type CSharpHandler struct {
 	qAll *prequery.PreparedQuery
 }
@@ -152,22 +152,45 @@ func (h *CSharpHandler) ExtractNodes(src []byte, em *tsemitter.NodeEmitter, ctx 
 	})
 }
 
-// ProcessValueFlow 生成读写、值流及事件索引器边。
-func (h *CSharpHandler) ProcessValueFlow(src []byte, em *tsemitter.NodeEmitter, ctx *basetypes.HandlerCtx) {
+// ProcessStructuralFacts emits C# reads, writes, events, and indexers.
+// ProcessStructuralFacts emits C# reads, writes, events, and indexers.
+func (h *CSharpHandler) ProcessStructuralFacts(src []byte, em *tsemitter.NodeEmitter, ctx *basetypes.HandlerCtx) {
 	hc, ok := basetypes.GetTyped[csharpHandlerContext](ctx, csharpCtxKey)
 	if !ok {
 		return
 	}
-	h.emitCSDataflow(em.FilePath, src, em, false)
 	h.emitCSharpReads(em.FilePath, src, em.Result, hc.tenv, hc.aliases, em)
 	h.emitCSharpWrites(em.FilePath, src, em.Result, hc.tenv, hc.aliases, em)
 	h.emitCSharpEvents(em, hc.events)
 	h.emitCSharpIndexers(em, hc.indexers)
 }
 
+// ProcessFullValueFlow emits complex C# value propagation.
+func (h *CSharpHandler) ProcessFullValueFlow(src []byte, em *tsemitter.NodeEmitter, ctx *basetypes.HandlerCtx) {
+	var facts *basetypes.FlowFactCache
+	var candidates map[string]bool
+	if ctx != nil {
+		facts, candidates = ctx.Facts, ctx.FullValueFlowCandidates
+	}
+	h.emitCSDataflow(em.FilePath, src, em, csFlowFull, facts, candidates)
+}
+
+// ProcessBaseValueFlow emits bounded C# assignments, arguments, and returns.
+func (h *CSharpHandler) ProcessBaseValueFlow(src []byte, em *tsemitter.NodeEmitter, ctx *basetypes.HandlerCtx) {
+	if ctx != nil && ctx.Facts != nil {
+		ctx.Facts.BeginCollection()
+	}
+	var facts *basetypes.FlowFactCache
+	if ctx != nil {
+		facts = ctx.Facts
+	}
+	h.emitCSDataflow(em.FilePath, src, em, csFlowBase, facts, nil)
+	materializeCSBaseFacts(facts, em)
+}
+
 // ProcessReturnsTo emits call-result binding edges without full value propagation.
 func (h *CSharpHandler) ProcessReturnsTo(src []byte, em *tsemitter.NodeEmitter, ctx *basetypes.HandlerCtx) {
-	h.emitCSDataflow(em.FilePath, src, em, true)
+	h.emitCSDataflow(em.FilePath, src, em, csFlowReturnsTo, nil, nil)
 }
 
 // ProcessFramework emits C# framework semantic edges (AspNet/EFCore)
