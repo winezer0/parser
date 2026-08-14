@@ -6,7 +6,7 @@ Java 语言代码图解析器，基于 tree-sitter 从 Java 源文件中提取�
 
 - Implements `basetypes.NodeHandler` interface
 - Driven by `basetypes.ExtractPipeline` (implements `basetypes.Extractor`)
-- Implements `StructuralProcessor` + `BaseValueFlowProcessor` + `FullValueFlowProcessor` + `ReturnsToProcessor` + `FrameworkProcessor` optional interfaces
+- Implements `StructuralProcessor` + `BaseValueFlowProcessor` + `FullValueFlowProcessor` + `FrameworkProcessor` optional interfaces
 
 ## Features
 

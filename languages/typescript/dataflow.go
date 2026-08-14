@@ -21,7 +21,6 @@ type tsFlowMode uint8
 const (
 	tsFlowFull tsFlowMode = iota
 	tsFlowBase
-	tsFlowReturnsTo
 )
 
 type tsFlowScope struct {

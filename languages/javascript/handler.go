@@ -257,11 +257,6 @@ func (h *JSHandler) ProcessBaseValueFlow(src []byte, em *tsemitter.NodeEmitter, 
 	materializeJSBaseFacts(facts, em)
 }
 
-// ProcessReturnsTo emits call-result binding edges without full value propagation.
-func (h *JSHandler) ProcessReturnsTo(src []byte, em *tsemitter.NodeEmitter, ctx *basetypes.HandlerCtx) {
-	h.emitJSDataflow(em, src, jsFlowReturnsTo, nil, nil)
-}
-
 // ProcessFramework emits JavaScript framework templates, JSX rendering, and Fabric component facts.
 func (h *JSHandler) ProcessFramework(src []byte, em *tsemitter.NodeEmitter, ctx *basetypes.HandlerCtx) {
 	for _, n := range em.Result.Nodes {

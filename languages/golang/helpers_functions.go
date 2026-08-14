@@ -99,6 +99,32 @@ func goFuncBodyForNode(node *basetypes.Node, root *sitter.Node, src []byte) *sit
 	return result
 }
 
+// indexGoFunctionBodies indexes Go function and method bodies by their start line.
+func indexGoFunctionBodies(root *sitter.Node) map[int]*sitter.Node {
+	index := make(map[int]*sitter.Node)
+	if root == nil {
+		return index
+	}
+	var walk func(*sitter.Node)
+	walk = func(node *sitter.Node) {
+		if node == nil {
+			return
+		}
+		switch node.Type() {
+		case "function_declaration", "method_declaration":
+			line := int(node.StartPoint().Row) + 1
+			if _, exists := index[line]; !exists {
+				index[line] = node.ChildByFieldName("body")
+			}
+		}
+		for i := 0; i < int(node.NamedChildCount()); i++ {
+			walk(node.NamedChild(i))
+		}
+	}
+	walk(root)
+	return index
+}
+
 // findGoTypeNodeInAST Finds a type definition node with the specified name from the AST root node.
 // In Go, type definitions are in type_declaration at the top level of source_file.
 // Returns the node pointer, starting row (0 base), starting column (0 base), and node type (KindType/KindInterface).

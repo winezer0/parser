@@ -188,11 +188,6 @@ func (h *CSharpHandler) ProcessBaseValueFlow(src []byte, em *tsemitter.NodeEmitt
 	materializeCSBaseFacts(facts, em)
 }
 
-// ProcessReturnsTo emits call-result binding edges without full value propagation.
-func (h *CSharpHandler) ProcessReturnsTo(src []byte, em *tsemitter.NodeEmitter, ctx *basetypes.HandlerCtx) {
-	h.emitCSDataflow(em.FilePath, src, em, csFlowReturnsTo, nil, nil)
-}
-
 // ProcessFramework emits C# framework semantic edges (AspNet/EFCore)
 func (h *CSharpHandler) ProcessFramework(src []byte, em *tsemitter.NodeEmitter, ctx *basetypes.HandlerCtx) {
 	h.emitAspNetEdges(em, src)

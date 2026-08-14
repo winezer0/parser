@@ -25,10 +25,8 @@ func (w *tsFlowWalker) handleVariableDeclaration(node *sitter.Node) {
 			}
 			line := int(nameNode.StartPoint().Row) + 1
 			localID := w.ensureLocalNode(name, line, int(nameNode.StartPoint().Column))
-			if w.mode != tsFlowReturnsTo {
-				for _, srcID := range w.flowSources(valueNode) {
-					w.emitTSAssignment(srcID, localID, line)
-				}
+			for _, srcID := range w.flowSources(valueNode) {
+				w.emitTSAssignment(srcID, localID, line)
 			}
 			if w.mode == tsFlowBase {
 				w.recordTSCallResult(valueNode, localID, line)
@@ -99,10 +97,8 @@ func (w *tsFlowWalker) handleAssignment(node *sitter.Node) {
 		}
 		line := int(left.StartPoint().Row) + 1
 		localID := w.ensureLocalNode(name, line, int(left.StartPoint().Column))
-		if w.mode != tsFlowReturnsTo {
-			for _, srcID := range w.flowSources(right) {
-				w.emitTSAssignment(srcID, localID, line)
-			}
+		for _, srcID := range w.flowSources(right) {
+			w.emitTSAssignment(srcID, localID, line)
 		}
 		if w.mode == tsFlowBase {
 			w.recordTSCallResult(right, localID, line)
@@ -124,9 +120,6 @@ func (w *tsFlowWalker) handleAssignment(node *sitter.Node) {
 }
 
 func (w *tsFlowWalker) handleAugmentedAssignment(node *sitter.Node) {
-	if w.mode == tsFlowReturnsTo {
-		return
-	}
 	left := node.ChildByFieldName("left")
 	right := node.ChildByFieldName("right")
 	if left == nil || right == nil {
@@ -153,9 +146,6 @@ func (w *tsFlowWalker) handleAugmentedAssignment(node *sitter.Node) {
 }
 
 func (w *tsFlowWalker) handleCall(node *sitter.Node) {
-	if w.mode == tsFlowReturnsTo {
-		return
-	}
 	functionNode := node.ChildByFieldName("function")
 	if functionNode == nil {
 		return
@@ -205,9 +195,6 @@ func (w *tsFlowWalker) handleCall(node *sitter.Node) {
 }
 
 func (w *tsFlowWalker) handleMemberRead(node *sitter.Node) {
-	if w.mode == tsFlowReturnsTo {
-		return
-	}
 	if !tsIsReadableMemberAccess(node) {
 		return
 	}
@@ -220,9 +207,7 @@ func (w *tsFlowWalker) bindPatternValue(patternNode, valueNode *sitter.Node, dec
 	}
 	line := int(patternNode.StartPoint().Row) + 1
 	var sources []string
-	if w.mode != tsFlowReturnsTo {
-		sources = w.flowSources(valueNode)
-	}
+	sources = w.flowSources(valueNode)
 	returnsTarget := tsUnderlyingCallExpression(valueNode)
 	w.bindPatternSources(patternNode, sources, declaredType, line)
 	if returnsTarget != nil && w.mode == tsFlowBase {
@@ -284,9 +269,6 @@ func (w *tsFlowWalker) emitReturnsToPattern(patternNode, callNode *sitter.Node, 
 }
 
 func (w *tsFlowWalker) handleMemberWrite(node *sitter.Node) {
-	if w.mode == tsFlowReturnsTo {
-		return
-	}
 	if !tsIsWritableMemberAccess(node) {
 		return
 	}
@@ -294,9 +276,6 @@ func (w *tsFlowWalker) handleMemberWrite(node *sitter.Node) {
 }
 
 func (w *tsFlowWalker) handleUpdateExpression(node *sitter.Node) {
-	if w.mode == tsFlowReturnsTo {
-		return
-	}
 	if node == nil || node.Type() != "update_expression" {
 		return
 	}

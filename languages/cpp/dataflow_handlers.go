@@ -25,11 +25,9 @@ func (w *cppFlowWalker) handleDeclaration(node *sitter.Node) {
 		}
 		line := int(declarator.StartPoint().Row) + 1
 		localID := w.ensureLocalNode(name, line, int(declarator.StartPoint().Column))
-		if w.mode != cppFlowReturnsTo {
-			sources := w.flowSources(valueNode)
-			for _, srcID := range sources {
-				w.emitCppAssignment(srcID, localID, line)
-			}
+		sources := w.flowSources(valueNode)
+		for _, srcID := range sources {
+			w.emitCppAssignment(srcID, localID, line)
 		}
 		if w.mode == cppFlowBase {
 			w.recordCppCallResult(valueNode, localID, line)
@@ -56,11 +54,9 @@ func (w *cppFlowWalker) handleAssignment(node *sitter.Node) {
 			return
 		}
 		localID := w.ensureLocalNode(name, line, int(left.StartPoint().Column))
-		if w.mode != cppFlowReturnsTo {
-			sources := w.flowSources(right)
-			for _, srcID := range sources {
-				w.emitCppAssignment(srcID, localID, line)
-			}
+		sources := w.flowSources(right)
+		for _, srcID := range sources {
+			w.emitCppAssignment(srcID, localID, line)
 		}
 		if w.mode == cppFlowBase {
 			w.recordCppCallResult(right, localID, line)
@@ -79,9 +75,6 @@ func (w *cppFlowWalker) handleAssignment(node *sitter.Node) {
 }
 
 func (w *cppFlowWalker) handleCall(node *sitter.Node) {
-	if w.mode == cppFlowReturnsTo {
-		return
-	}
 	functionNode := node.ChildByFieldName("function")
 	if functionNode == nil {
 		return
@@ -124,9 +117,6 @@ func (w *cppFlowWalker) handleCall(node *sitter.Node) {
 }
 
 func (w *cppFlowWalker) handleMemberRead(node *sitter.Node) {
-	if w.mode == cppFlowReturnsTo {
-		return
-	}
 	if !cppIsReadableMemberAccess(node) {
 		return
 	}

@@ -336,7 +336,7 @@ func Driver(input string) string {
 	}{
 		{
 			name:         "base only keeps direct bindings",
-			options:      pipeline.ExtractOptions{DisabledStages: map[pipeline.StageID]bool{pipeline.StageValueFlow: true}},
+			options:      pipeline.ExtractOptions{DisabledStages: map[pipeline.StageID]bool{pipeline.StageFullValueFlow: true}},
 			wantDirect:   true,
 			wantComplex:  false,
 			wantSinkArgs: 1,
@@ -384,7 +384,7 @@ func Other(input string) string {
 	return value
 }
 `)
-	baseOptions := pipeline.ExtractOptions{DisabledStages: map[pipeline.StageID]bool{pipeline.StageValueFlow: true}}
+	baseOptions := pipeline.ExtractOptions{DisabledStages: map[pipeline.StageID]bool{pipeline.StageFullValueFlow: true}}
 	baseResult, err := NewGoExtractorWithOptions(baseOptions).Extract("sample.go", src, nil)
 	if err != nil {
 		t.Fatal(err)

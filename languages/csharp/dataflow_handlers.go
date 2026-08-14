@@ -51,11 +51,9 @@ func (w *csFlowWalker) handleLocalDecl(node *sitter.Node) {
 		}
 		line := int(nameNode.StartPoint().Row) + 1
 		localID := w.ensureLocalNode(name, line, int(nameNode.StartPoint().Column))
-		if w.mode != csFlowReturnsTo {
-			sources := w.flowSources(valueNode)
-			for _, srcID := range sources {
-				w.emitCSAssignment(srcID, localID, line)
-			}
+		sources := w.flowSources(valueNode)
+		for _, srcID := range sources {
+			w.emitCSAssignment(srcID, localID, line)
 		}
 		if w.mode == csFlowBase {
 			w.recordCSCallResult(valueNode, localID, line)
@@ -87,11 +85,9 @@ func (w *csFlowWalker) handleAssignment(node *sitter.Node) {
 		} else {
 			localID = w.ensureLocalNode(name, line, int(left.StartPoint().Column))
 		}
-		if w.mode != csFlowReturnsTo {
-			sources := w.flowSources(right)
-			for _, srcID := range sources {
-				w.emitCSAssignment(srcID, localID, line)
-			}
+		sources := w.flowSources(right)
+		for _, srcID := range sources {
+			w.emitCSAssignment(srcID, localID, line)
 		}
 		if w.mode == csFlowBase {
 			w.recordCSCallResult(right, localID, line)
@@ -117,9 +113,6 @@ func (w *csFlowWalker) handleAssignment(node *sitter.Node) {
 }
 
 func (w *csFlowWalker) handleCall(node *sitter.Node) {
-	if w.mode == csFlowReturnsTo {
-		return
-	}
 	functionNode := node.ChildByFieldName("function")
 	if functionNode == nil {
 		return
@@ -225,9 +218,6 @@ func (w *csFlowWalker) handleReturn(node *sitter.Node) {
 }
 
 func (w *csFlowWalker) handleMemberRead(node *sitter.Node) {
-	if w.mode == csFlowReturnsTo {
-		return
-	}
 	if !csIsReadableContext(node, w.src) {
 		return
 	}

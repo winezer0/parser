@@ -26,15 +26,14 @@ func Run(input string) { copy := input; value := Source(); Sink(copy + value); _
 			name:          "disabled value flow keeps returns to",
 			wantReturnsTo: true,
 			options: pipeline.ExtractOptions{DisabledStages: map[pipeline.StageID]bool{
-				pipeline.StageValueFlow: true,
+				pipeline.StageFullValueFlow: true,
 			}},
 			wantValueFlow: true,
 		},
 		{
 			name: "disabled value flow and returns to",
 			options: pipeline.ExtractOptions{DisabledStages: map[pipeline.StageID]bool{
-				pipeline.StageValueFlow: true,
-				pipeline.StageReturnsTo: true,
+				pipeline.StageFullValueFlow: true,
 			}},
 			wantValueFlow: true,
 			wantReturnsTo: true,
@@ -73,7 +72,7 @@ func Run(input string) { copy := input; value := Source(); Sink(copy + value); _
 					t.Fatalf("missing timing for stage %q", stage)
 				}
 			}
-			if got := containsStage(result.Timing.Stages, basetypes.StageValueFlow); got != tt.wantFullStage {
+			if got := containsStage(result.Timing.Stages, basetypes.StageFullValueFlow); got != tt.wantFullStage {
 				t.Fatalf("value flow timing present = %t, want %t", got, tt.wantValueFlow)
 			}
 			if !containsStage(result.Timing.Stages, basetypes.StageBaseValueFlow) {

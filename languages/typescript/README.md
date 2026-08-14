@@ -6,7 +6,7 @@ TypeScript 语言代码图解析器，基于 tree-sitter 从 TS/TSX 源文件中
 
 - Implements `basetypes.NodeHandler` interface
 - Driven by `basetypes.ExtractPipeline` (implements `basetypes.Extractor`)
-- Implements `GrammarRouter` + `StructuralProcessor` + `BaseValueFlowProcessor` + `FullValueFlowProcessor` + `ReturnsToProcessor` + `ClosureProcessor` optional interfaces
+- Implements `GrammarRouter` + `StructuralProcessor` + `BaseValueFlowProcessor` + `FullValueFlowProcessor` + `ClosureProcessor` optional interfaces
 
 ## Features
 

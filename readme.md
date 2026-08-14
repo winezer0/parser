@@ -81,7 +81,6 @@ parser/
 │  ├── CallProcessor        调用边                  │
 │  ├── BaseValueFlowProcessor 基础值流              │
 │  ├── FullValueFlowProcessor 完整值流（默认关闭）   │
-│  ├── ReturnsToProcessor   returns_to fallback     │
 │  ├── ClosureProcessor     闭包捕获                │
 │  ├── SQLProcessor         SQL 检测                │
 │  ├── PubSubProcessor      消息队列                │
@@ -420,7 +419,6 @@ cid := basetypes.BuildContractID("http", "GET", "/api/users/{p1}")
 | StructuralProcessor（结构事实） | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ |
 | BaseValueFlowProcessor（基础值流） | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ |
 | FullValueFlowProcessor（完整值流，显式开启） | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ |
-| ReturnsToProcessor（returns_to） | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ |
 | 语义分类（Edge Meta） | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ |
 | Shape 提取（类型字段级结构） | ✅ struct | ✅ iface/class/type | ✅ class | ✅ class | ✅ struct | ✅ class |
 
@@ -511,9 +509,8 @@ ExtractPipeline.Run(filePath, src):
   7. if(CallProcessor)              // P2 调用边
   8. if(ClosureProcessor)            // P2 闭包
   9. if(BaseValueFlowProcessor)     // P2 基础值流
-  10. if(ReturnsToProcessor)         // P2 returns-only fallback
-  11. if(FullValueFlowProcessor)     // P2 完整值流，默认关闭
-  12. if(SQL/PubSub/Observability)   // P2 专项语义
+  10. if(FullValueFlowProcessor)     // P2 完整值流，默认关闭
+  11. if(SQL/PubSub/Observability)   // P2 专项语义
   13. if(Route/WebSocket/Config/Flag) // P2 专项语义
   14. if(FrameworkProcessor)         // P2 框架语义
   15. Finalize and return Nodes + Edges

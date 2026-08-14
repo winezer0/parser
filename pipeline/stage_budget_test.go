@@ -11,7 +11,7 @@ import (
 func TestFullValueFlowBudgetKeepsOtherEdges(t *testing.T) {
 	source := []byte("package sample\nfunc source() string { return \"x\" }\nfunc run(input string) { a := input; b := a; c := b; _ = source(); }\n")
 	extractor := pipeline.NewExtractPipelineWithOptions(golang.NewGoHandler(), pipeline.ExtractOptions{
-		EnabledStages:         map[pipeline.StageID]bool{pipeline.StageValueFlow: true},
+		EnabledStages:         map[pipeline.StageID]bool{pipeline.StageFullValueFlow: true},
 		MaxFullValueFlowEdges: 1,
 	})
 	result, err := extractor.Extract("sample.go", source, nil)
@@ -46,5 +46,17 @@ func TestFullValueFlowBudgetKeepsOtherEdges(t *testing.T) {
 	}
 	if !hasSnapshot {
 		t.Fatal("stage snapshots were not recorded")
+	}
+}
+
+// TestFullValueFlowBudgetStopsEmissionImmediately verifies admission control at AddEdge time.
+func TestFullValueFlowBudgetStopsEmissionImmediately(t *testing.T) {
+	result := &basetypes.ExtractionResult{}
+	result.BeginFullValueFlowBudget(1)
+	result.AddEdge(&basetypes.Edge{From: "a", To: "b", Kind: basetypes.EdgeValueFlow})
+	result.AddEdge(&basetypes.Edge{From: "b", To: "c", Kind: basetypes.EdgeValueFlow})
+	result.EndFullValueFlowBudget()
+	if len(result.Edges) != 1 || !result.FullValueFlowBudgetHit() {
+		t.Fatalf("edges = %d, budget hit = %v", len(result.Edges), result.FullValueFlowBudgetHit())
 	}
 }

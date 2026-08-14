@@ -59,9 +59,6 @@ func (w *goFlowWalker) walk(n *sitter.Node) {
 		w.handleCall(n, nil)
 		return
 	case "send_statement":
-		if w.mode == goFlowReturnsTo {
-			return
-		}
 		w.handler.emitGoChannelEdges(w.ownerID, n, w.src, w.filePath, w.em)
 		return
 	case "unary_expression":
@@ -184,9 +181,6 @@ func (w *goFlowWalker) declareTarget(lhs *sitter.Node, decl bool, line int) (str
 		}
 		return basetypes.ToNodeIDWithContext(basetypes.ToNode{NodeKind: basetypes.KindField, Name: fieldName, TypeName: "*", IsResolved: false}, w.em.Context), true
 	case "index_expression":
-		if w.mode == goFlowReturnsTo {
-			return "", false
-		}
 		operand := lhs.ChildByFieldName("operand")
 		if operand == nil {
 			return "", false
@@ -221,7 +215,7 @@ func (w *goFlowWalker) expressionList(n *sitter.Node) []*sitter.Node {
 }
 
 func (w *goFlowWalker) handleReturn(n *sitter.Node) {
-	if n == nil || w.mode == goFlowReturnsTo {
+	if n == nil {
 		return
 	}
 	var exprs []*sitter.Node
@@ -299,9 +293,6 @@ func (w *goFlowWalker) tryHandleRecvExpr(n *sitter.Node) bool {
 	op := n.ChildByFieldName("operator")
 	if op == nil || op.Content(w.src) != "<-" {
 		return false
-	}
-	if w.mode == goFlowReturnsTo {
-		return true
 	}
 	w.handler.emitGoChannelEdges(w.ownerID, n, w.src, w.filePath, w.em)
 	return true

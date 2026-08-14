@@ -76,13 +76,3 @@ func (h *GoHandler) ProcessBaseValueFlow(src []byte, em *tsemitter.NodeEmitter, 
 	h.emitGoFuncDataflows(em.Result, src, *paramNamesByFuncPtr, *importsPtr, em, goFlowBase, facts, nil)
 	materializeGoBaseFacts(facts, em)
 }
-
-// ProcessReturnsTo emits call return binding edges without full value propagation.
-func (h *GoHandler) ProcessReturnsTo(src []byte, em *tsemitter.NodeEmitter, ctx *basetypes.HandlerCtx) {
-	paramNamesByFuncPtr, paramsOK := basetypes.GetTyped[map[string]map[string]bool](ctx, goParamNamesKey)
-	importsPtr, importsOK := basetypes.GetTyped[map[string]string](ctx, goImportsKey)
-	if !paramsOK || paramNamesByFuncPtr == nil || !importsOK || importsPtr == nil {
-		return
-	}
-	h.emitGoFuncDataflows(em.Result, src, *paramNamesByFuncPtr, *importsPtr, em, goFlowReturnsTo, nil, nil)
-}

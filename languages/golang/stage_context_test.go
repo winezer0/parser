@@ -12,7 +12,6 @@ func TestGoStageProcessorsIgnoreMissingContext(t *testing.T) {
 		{name: "structural facts", run: func() { handler.ProcessStructuralFacts(nil, nil, nil) }},
 		{name: "full value flow", run: func() { handler.ProcessFullValueFlow(nil, nil, nil) }},
 		{name: "base value flow", run: func() { handler.ProcessBaseValueFlow(nil, nil, nil) }},
-		{name: "returns to", run: func() { handler.ProcessReturnsTo(nil, nil, nil) }},
 		{name: "closures", run: func() { handler.ProcessClosures(nil, nil, nil) }},
 		{name: "calls", run: func() { handler.ProcessCalls(nil, nil, nil) }},
 		{name: "sql", run: func() { handler.ProcessSQL(nil, nil, nil) }},

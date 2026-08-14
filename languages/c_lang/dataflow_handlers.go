@@ -30,11 +30,9 @@ func (w *cFlowWalker) handleCDeclaration(node *sitter.Node) {
 		}
 		line := int(child.StartPoint().Row) + 1
 		localID := w.ensureCLocalNode(name, line, int(child.StartPoint().Column))
-		if w.mode != cFlowReturnsTo {
-			sources := w.flowSources(valueNode)
-			for _, srcID := range sources {
-				w.emitCAssignment(srcID, localID, line)
-			}
+		sources := w.flowSources(valueNode)
+		for _, srcID := range sources {
+			w.emitCAssignment(srcID, localID, line)
 		}
 		if w.mode == cFlowBase {
 			w.recordCCallResult(valueNode, localID, line)
@@ -64,11 +62,9 @@ func (w *cFlowWalker) handleCAssignment(node *sitter.Node) {
 		} else {
 			localID = w.ensureCLocalNode(name, line, int(left.StartPoint().Column))
 		}
-		if w.mode != cFlowReturnsTo {
-			sources := w.flowSources(right)
-			for _, srcID := range sources {
-				w.emitCAssignment(srcID, localID, line)
-			}
+		sources := w.flowSources(right)
+		for _, srcID := range sources {
+			w.emitCAssignment(srcID, localID, line)
 		}
 		if w.mode == cFlowBase {
 			w.recordCCallResult(right, localID, line)
@@ -77,9 +73,6 @@ func (w *cFlowWalker) handleCAssignment(node *sitter.Node) {
 		return
 	}
 	if left.Type() == "field_expression" {
-		if w.mode == cFlowReturnsTo {
-			return
-		}
 		line := int(left.StartPoint().Row) + 1
 		receiverNode := left.ChildByFieldName("argument")
 		fieldNode := left.ChildByFieldName("field")

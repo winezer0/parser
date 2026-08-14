@@ -23,7 +23,6 @@ type javaFlowMode uint8
 const (
 	javaFlowFull javaFlowMode = iota
 	javaFlowBase
-	javaFlowReturnsTo
 )
 
 func newJavaFlowScope() *javaFlowScope {

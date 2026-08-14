@@ -154,11 +154,6 @@ func (h *CHandler) ProcessBaseValueFlow(src []byte, em *tsemitter.NodeEmitter, c
 	materializeCBaseFacts(facts, em)
 }
 
-// ProcessReturnsTo emits call-result binding edges without full value propagation.
-func (h *CHandler) ProcessReturnsTo(src []byte, em *tsemitter.NodeEmitter, ctx *basetypes.HandlerCtx) {
-	h.emitCDataflow(em, src, cFlowReturnsTo, nil, nil)
-}
-
 // emitFunction emit function node
 func (h *CHandler) emitFunction(m prequery.QueryResult, em *tsemitter.NodeEmitter, src []byte) {
 	name := m.Captures["func.name"].Text

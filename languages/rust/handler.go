@@ -292,11 +292,6 @@ func (h *RustHandler) ProcessBaseValueFlow(src []byte, em *tsemitter.NodeEmitter
 	materializeRsBaseFacts(facts, em)
 }
 
-// ProcessReturnsTo emits call-result binding edges without full value propagation.
-func (h *RustHandler) ProcessReturnsTo(src []byte, em *tsemitter.NodeEmitter, ctx *basetypes.HandlerCtx) {
-	h.emitRsDataflow(em, src, rsFlowReturnsTo, nil, nil)
-}
-
 // ProcessFramework Emits Rust framework semantic edges
 // Implements FrameworkProcessor interface, dispatched by Pipeline after ProcessRoutes completes.
 func (h *RustHandler) ProcessFramework(src []byte, em *tsemitter.NodeEmitter, ctx *basetypes.HandlerCtx) {

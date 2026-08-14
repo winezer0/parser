@@ -4,12 +4,14 @@ package basetypes
 // TODO: it is not used very effectively yet and still needs refinement.
 // Each language can access extension data through Get and Set, such as tenv, aliases, or annotationSeen.
 type HandlerCtx struct {
-	TypeEnv                 map[string]string // Type environment that maps local variables to type names.
-	Imports                 map[string]string // Import mapping from alias to import path.
-	Seen                    map[string]bool   // Global deduplication set.
-	Facts                   *FlowFactCache    // Reusable single-file flow facts.
-	FullValueFlowCandidates map[string]bool   // Optional function IDs selected for full flow.
-	extras                  map[string]any    // Language-specific extension data.
+	TypeEnv                    map[string]string // Type environment that maps local variables to type names.
+	Imports                    map[string]string // Import mapping from alias to import path.
+	Seen                       map[string]bool   // Global deduplication set.
+	Facts                      *FlowFactCache    // Reusable single-file flow facts.
+	FullValueFlowCandidates    map[string]bool   // Optional function IDs selected for full flow.
+	FullValueFlowMaxComplexity int
+	FullValueFlowMaxLoopDepth  int
+	extras                     map[string]any // Language-specific extension data.
 }
 
 // NewHandlerCtx creates a handler context.

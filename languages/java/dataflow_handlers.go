@@ -31,17 +31,15 @@ func (w *javaFlowWalker) handleLocalVarDecl(node *sitter.Node) {
 		}
 		val := d.ChildByFieldName("value")
 		if val != nil {
-			if w.mode != javaFlowReturnsTo {
-				if w.skipJavaBaseCallResult(val, line) {
-					w.scope.bindings[name] = []string{localID}
-					continue
-				}
-				sources := w.flowSources(val)
-				for _, source := range sources {
-					w.emitJavaAssignment(source, localID, line)
-				}
-				w.recordJavaCallResult(val, localID, line)
+			if w.skipJavaBaseCallResult(val, line) {
+				w.scope.bindings[name] = []string{localID}
+				continue
 			}
+			sources := w.flowSources(val)
+			for _, source := range sources {
+				w.emitJavaAssignment(source, localID, line)
+			}
+			w.recordJavaCallResult(val, localID, line)
 		}
 	}
 }
@@ -53,9 +51,6 @@ func (w *javaFlowWalker) handleAssignment(node *sitter.Node) {
 		return
 	}
 	line := int(node.StartPoint().Row) + 1
-	if w.mode == javaFlowReturnsTo {
-		return
-	}
 	sources := w.flowSources(right)
 	if left.Type() == "identifier" {
 		name := left.Content(w.src)
@@ -84,9 +79,6 @@ func (w *javaFlowWalker) handleAssignment(node *sitter.Node) {
 }
 
 func (w *javaFlowWalker) handleCall(node *sitter.Node) {
-	if w.mode == javaFlowReturnsTo {
-		return
-	}
 	args := node.ChildByFieldName("arguments")
 	if args == nil {
 		return

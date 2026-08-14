@@ -26,7 +26,6 @@ type ktFlowMode uint8
 const (
 	ktFlowFull ktFlowMode = iota
 	ktFlowBase
-	ktFlowReturnsTo
 )
 
 // newKtFlowScope creates a new data flow scope

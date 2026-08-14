@@ -294,11 +294,6 @@ func (h *TSHandler) ProcessBaseValueFlow(src []byte, em *tsemitter.NodeEmitter, 
 	materializeTSBaseFacts(facts, em)
 }
 
-// ProcessReturnsTo emits call-result binding edges without full value propagation.
-func (h *TSHandler) ProcessReturnsTo(src []byte, em *tsemitter.NodeEmitter, ctx *basetypes.HandlerCtx) {
-	h.emitTSDataflow(em, src, tsFlowReturnsTo, nil, nil)
-}
-
 // ProcessFramework emits TypeScript framework templates and Fabric component facts.
 func (h *TSHandler) ProcessFramework(src []byte, em *tsemitter.NodeEmitter, ctx *basetypes.HandlerCtx) {
 	langutils.ApplyFrameworkTemplatePasses(src, em.FilePath, em.FileID, basetypes.LanguageTypeScript, em.Result, em.Context)

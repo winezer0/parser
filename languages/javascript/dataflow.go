@@ -25,7 +25,6 @@ type jsFlowMode uint8
 const (
 	jsFlowFull jsFlowMode = iota
 	jsFlowBase
-	jsFlowReturnsTo
 )
 
 func newJSFlowScope() *jsFlowScope {

@@ -13,8 +13,7 @@ const (
 	StageStructuralFacts = basetypes.StageStructuralFacts
 	StageBaseValueFlow   = basetypes.StageBaseValueFlow
 	StageAPIFlow         = basetypes.StageAPIFlow
-	StageValueFlow       = basetypes.StageValueFlow
-	StageReturnsTo       = basetypes.StageReturnsTo
+	StageFullValueFlow   = basetypes.StageFullValueFlow
 	StageClosures        = basetypes.StageClosures
 	StageCalls           = basetypes.StageCalls
 	StageSQL             = basetypes.StageSQL
@@ -34,8 +33,7 @@ var optionalStageIDs = []StageID{
 	StageCalls,
 	StageClosures,
 	StageBaseValueFlow,
-	StageReturnsTo,
-	StageValueFlow,
+	StageFullValueFlow,
 	StageSQL,
 	StagePubSub,
 	StageObservability,
@@ -69,11 +67,6 @@ type BaseValueFlowProcessor interface {
 // FullValueFlowProcessor emits complex value propagation.
 type FullValueFlowProcessor interface {
 	ProcessFullValueFlow(src []byte, em *tsemitter.NodeEmitter, ctx *basetypes.HandlerCtx)
-}
-
-// ReturnsToProcessor emits call return binding edges without full value propagation.
-type ReturnsToProcessor interface {
-	ProcessReturnsTo(src []byte, em *tsemitter.NodeEmitter, ctx *basetypes.HandlerCtx)
 }
 
 type pipelineStage struct {

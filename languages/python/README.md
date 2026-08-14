@@ -6,7 +6,7 @@ Python 语言代码图解析器，基于 tree-sitter 从 Python 源文件中提�
 
 - Implements `basetypes.NodeHandler` interface
 - Driven by `basetypes.ExtractPipeline` (implements `basetypes.Extractor`)
-- Implements `StructuralProcessor` + `BaseValueFlowProcessor` + `FullValueFlowProcessor` + `ReturnsToProcessor` optional interfaces
+- Implements `StructuralProcessor` + `BaseValueFlowProcessor` + `FullValueFlowProcessor` optional interfaces
 
 ## Features
 

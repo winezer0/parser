@@ -24,8 +24,7 @@
 | `CallProcessor` | `StageCalls` | enabled | 调用边 |
 | `ClosureProcessor` | `StageClosures` | enabled | 闭包节点和捕获关系 |
 | `BaseValueFlowProcessor` | `StageBaseValueFlow` | enabled | 简单赋值、参数和返回流 |
-| `ReturnsToProcessor` | `StageReturnsTo` | enabled | 无 BaseValueFlow 时的 returns-only fallback |
-| `FullValueFlowProcessor` | `StageValueFlow` | disabled | 复杂值传播 |
+| `FullValueFlowProcessor` | `StageFullValueFlow` | disabled | 复杂值传播 |
 | `SQLProcessor` | `StageSQL` | enabled | SQL/RPC 调用点 |
 | `PubSubProcessor` | `StagePubSub` | enabled | 消息队列事件 |
 | `ObservabilityProcessor` | `StageObservability` | enabled | 监控和遥测 |
@@ -35,13 +34,13 @@
 | `FlagProcessor` | `StageFlags` | enabled | 功能标志 |
 | `FrameworkProcessor` | `StageFramework` | enabled | 框架语义 |
 
-通过 `ExtractPipeline.SupportsStage` 检查单个能力，通过 `SupportedStages` 获取按执行顺序排列的能力列表。`StageBaseValueFlow` 只表示真正实现了 `BaseValueFlowProcessor` 的 handler；仅实现 `ReturnsToProcessor` 的 handler 通过 `StageReturnsTo` 表示。
+通过 `ExtractPipeline.SupportsStage` 检查单个能力，通过 `SupportedStages` 获取按执行顺序排列的能力列表。`returns_to` 是 `BaseValueFlowProcessor` 输出的基础关系，不是独立阶段。
 
 实际执行顺序为：
 
 ```text
 Contracts -> StructuralFacts -> APIFlow -> Calls -> Closures ->
-BaseValueFlow/ReturnsTo -> FullValueFlow -> SQL -> PubSub ->
+BaseValueFlow -> FullValueFlow -> SQL -> PubSub ->
 Observability -> Routes -> WebSocket -> Config -> Flags -> Framework
 ```
 

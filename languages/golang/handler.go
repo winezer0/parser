@@ -215,6 +215,7 @@ func (h *GoHandler) emitGoFuncDataflows(result *basetypes.ExtractionResult, src 
 	root := em.Root
 	topLevelFuncs := make(map[string]struct{})
 	paramIDsByFunc := buildGoParamIDsByFunc(result, filePath)
+	bodyByStartLine := indexGoFunctionBodies(root)
 	for _, n := range result.Nodes {
 		if n.Kind == basetypes.KindFunction && n.FilePath == filePath {
 			topLevelFuncs[n.Name] = struct{}{}
@@ -230,7 +231,7 @@ func (h *GoHandler) emitGoFuncDataflows(result *basetypes.ExtractionResult, src 
 		if mode == goFlowFull && len(candidates) > 0 && !candidates[n.ID] {
 			continue
 		}
-		body := goFuncBodyForNode(n, root, src)
+		body := bodyByStartLine[n.StartLine]
 		if body == nil {
 			continue
 		}

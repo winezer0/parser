@@ -16,7 +16,6 @@ type pyFlowMode uint8
 const (
 	pyFlowFull pyFlowMode = iota
 	pyFlowBase
-	pyFlowReturnsTo
 )
 
 func newPyFlowScope() *pyFlowScope {

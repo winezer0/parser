@@ -11,8 +11,14 @@ type ExtractOptions struct {
 	DisabledStages map[StageID]bool
 	EnabledStages  map[StageID]bool
 	// MaxFullValueFlowEdges limits only value_flow edges appended by FullValueFlow; zero means unlimited.
-	MaxFullValueFlowEdges   int
-	FullValueFlowCandidates []string
+	MaxFullValueFlowEdges int
+	// MaxFullValueFlowCandidates limits selected callable IDs per extraction; zero means unlimited.
+	MaxFullValueFlowCandidates int
+	// MaxFullValueFlowComplexity limits cyclomatic complexity of selected callables; zero means unlimited.
+	MaxFullValueFlowComplexity int
+	// MaxFullValueFlowLoopDepth limits loop nesting of selected callables; zero means unlimited.
+	MaxFullValueFlowLoopDepth int
+	FullValueFlowCandidates   []string
 }
 
 // StageEnabled reports whether a parser stage is enabled.
@@ -23,7 +29,7 @@ func (o ExtractOptions) StageEnabled(stage StageID) bool {
 	if o.DisabledStages[stage] {
 		return false
 	}
-	if stage == StageValueFlow {
+	if stage == StageFullValueFlow {
 		return false
 	}
 	return true
@@ -36,14 +42,14 @@ func DefaultExtractOptions() ExtractOptions {
 
 // FullValueFlowOptions returns an explicit configuration that enables FullValueFlow.
 func FullValueFlowOptions() ExtractOptions {
-	return ExtractOptions{EnabledStages: map[StageID]bool{StageValueFlow: true}}
+	return ExtractOptions{EnabledStages: map[StageID]bool{StageFullValueFlow: true}}
 }
 
 // FullValueFlowForCandidates enables FullValueFlow for selected function IDs.
 // An empty candidate list keeps the explicit full-flow stage file-wide.
 func FullValueFlowForCandidates(candidates ...string) ExtractOptions {
 	return ExtractOptions{
-		EnabledStages:           map[StageID]bool{StageValueFlow: true},
+		EnabledStages:           map[StageID]bool{StageFullValueFlow: true},
 		FullValueFlowCandidates: normalizeCandidates(candidates),
 	}
 }
@@ -76,10 +82,13 @@ func cloneExtractOptions(options ExtractOptions) ExtractOptions {
 		enabled[stage] = value
 	}
 	return ExtractOptions{
-		DisabledStages:          cloned,
-		EnabledStages:           enabled,
-		MaxFullValueFlowEdges:   options.MaxFullValueFlowEdges,
-		FullValueFlowCandidates: normalizeCandidates(options.FullValueFlowCandidates),
+		DisabledStages:             cloned,
+		EnabledStages:              enabled,
+		MaxFullValueFlowEdges:      options.MaxFullValueFlowEdges,
+		MaxFullValueFlowCandidates: options.MaxFullValueFlowCandidates,
+		MaxFullValueFlowComplexity: options.MaxFullValueFlowComplexity,
+		MaxFullValueFlowLoopDepth:  options.MaxFullValueFlowLoopDepth,
+		FullValueFlowCandidates:    normalizeCandidates(options.FullValueFlowCandidates),
 	}
 }
 

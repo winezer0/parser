@@ -63,12 +63,18 @@ type FlowFactCache struct {
 	Assignments []AssignmentFact
 	Returns     []ReturnFact
 	Collected   bool
+	callIndex   map[string]int
+	baseCalls   map[string]struct{}
 }
 
 // HasBaseCompleteCall reports whether BaseValueFlow fully materialized a call.
 func (c *FlowFactCache) HasBaseCompleteCall(caller, callee string, line int) bool {
 	if c == nil || !c.Collected {
 		return false
+	}
+	if c.baseCalls != nil {
+		_, ok := c.baseCalls[callFactKey(caller, callee, line)]
+		return ok
 	}
 	for _, fact := range c.Calls {
 		if fact.Caller == caller && fact.Callee == callee && fact.CallLine == line && fact.BaseComplete {
@@ -87,6 +93,8 @@ func (c *FlowFactCache) Reset() {
 	c.Assignments = c.Assignments[:0]
 	c.Returns = c.Returns[:0]
 	c.Collected = false
+	c.callIndex = nil
+	c.baseCalls = nil
 }
 
 // BeginCollection starts an extractor-owned fact collection pass.
@@ -103,15 +111,21 @@ func (c *FlowFactCache) AddCall(fact CallFact) {
 	if c == nil || !c.Collected {
 		return
 	}
-	for i := range c.Calls {
-		existing := &c.Calls[i]
-		if existing.Caller != fact.Caller || existing.Callee != fact.Callee || existing.CallLine != fact.CallLine {
-			continue
+	if c.callIndex == nil {
+		c.callIndex = make(map[string]int)
+		for index := range c.Calls {
+			c.callIndex[callFactKey(c.Calls[index].Caller, c.Calls[index].Callee, c.Calls[index].CallLine)] = index
 		}
-		mergeCallFact(existing, fact)
+	}
+	key := callFactKey(fact.Caller, fact.Callee, fact.CallLine)
+	if index, ok := c.callIndex[key]; ok {
+		mergeCallFact(&c.Calls[index], fact)
+		c.refreshBaseCall(index)
 		return
 	}
+	c.callIndex[key] = len(c.Calls)
 	c.Calls = append(c.Calls, fact)
+	c.refreshBaseCall(len(c.Calls) - 1)
 }
 
 // mergeCallFact combines partial observations recorded for one call site.
@@ -157,7 +171,8 @@ func (c *FlowFactCache) Rebuild(edges []*Edge) {
 		return
 	}
 	c.Reset()
-	callIndex := make(map[string]int)
+	c.callIndex = make(map[string]int)
+	c.baseCalls = nil
 	for _, edge := range edges {
 		if edge == nil {
 			continue
@@ -165,14 +180,14 @@ func (c *FlowFactCache) Rebuild(edges []*Edge) {
 		switch edge.Kind {
 		case EdgeCalls:
 			key := flowFactKey(edge.To, edge.Line)
-			callIndex[key] = len(c.Calls)
+			c.callIndex[key] = len(c.Calls)
 			c.Calls = append(c.Calls, CallFact{Caller: edge.From, Callee: edge.To, CallLine: edge.Line})
 		case EdgeArgOf:
-			idx := c.ensureCall(callIndex, edge.To, edge.Line)
+			idx := c.ensureCall(c.callIndex, edge.To, edge.Line)
 			c.Calls[idx].Arguments = appendUnique(c.Calls[idx].Arguments, edge.From)
 			c.Calls[idx].ArgumentFacts = append(c.Calls[idx].ArgumentFacts, CallArgumentFact{Source: edge.From})
 		case EdgeReturnsTo:
-			idx := c.ensureCall(callIndex, edge.From, edge.Line)
+			idx := c.ensureCall(c.callIndex, edge.From, edge.Line)
 			c.Calls[idx].ResultTargets = appendUnique(c.Calls[idx].ResultTargets, edge.To)
 			c.Calls[idx].ResultFacts = append(c.Calls[idx].ResultFacts, CallResultFact{Target: edge.To})
 			c.Returns = append(c.Returns, ReturnFact{Source: edge.From, Target: edge.To, Line: edge.Line})
@@ -180,6 +195,23 @@ func (c *FlowFactCache) Rebuild(edges []*Edge) {
 			c.Assignments = append(c.Assignments, AssignmentFact{Source: edge.From, Target: edge.To, Line: edge.Line})
 		}
 	}
+}
+
+// refreshBaseCall updates the constant-time lookup used by FullValueFlow.
+func (c *FlowFactCache) refreshBaseCall(index int) {
+	if c == nil || index < 0 || index >= len(c.Calls) {
+		return
+	}
+	if c.baseCalls == nil {
+		c.baseCalls = make(map[string]struct{})
+	}
+	fact := c.Calls[index]
+	key := callFactKey(fact.Caller, fact.Callee, fact.CallLine)
+	if fact.BaseComplete {
+		c.baseCalls[key] = struct{}{}
+		return
+	}
+	delete(c.baseCalls, key)
 }
 
 // ensureCall returns the call fact for a callee and source line, creating it when needed.
@@ -197,6 +229,11 @@ func (c *FlowFactCache) ensureCall(index map[string]int, callee string, line int
 // flowFactKey builds the stable lookup key for a call fact.
 func flowFactKey(callee string, line int) string {
 	return callee + "\x00" + strconv.Itoa(line)
+}
+
+// callFactKey builds the exact lookup key for a caller/callee call site.
+func callFactKey(caller, callee string, line int) string {
+	return caller + "\x00" + flowFactKey(callee, line)
 }
 
 // appendUnique adds a string only when it is not already present.

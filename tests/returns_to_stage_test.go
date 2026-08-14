@@ -18,7 +18,7 @@ import (
 	"github.com/winezer0/parser/pipeline"
 )
 
-func TestReturnsToStageAcrossLanguages(t *testing.T) {
+func TestBaseValueFlowReturnsToAcrossLanguages(t *testing.T) {
 	tests := []struct {
 		name       string
 		filePath   string
@@ -38,7 +38,7 @@ func TestReturnsToStageAcrossLanguages(t *testing.T) {
 		{"typescript", "sample.ts", []byte("function source(): number { return 1; } function run() { const x = source(); }"), func() pipeline.NodeHandler { return typescript.NewTSHandler() }},
 	}
 	options := pipeline.ExtractOptions{DisabledStages: map[pipeline.StageID]bool{
-		pipeline.StageValueFlow: true,
+		pipeline.StageFullValueFlow: true,
 	}}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
@@ -46,8 +46,7 @@ func TestReturnsToStageAcrossLanguages(t *testing.T) {
 			for _, stage := range []pipeline.StageID{
 				pipeline.StageStructuralFacts,
 				pipeline.StageBaseValueFlow,
-				pipeline.StageValueFlow,
-				pipeline.StageReturnsTo,
+				pipeline.StageFullValueFlow,
 			} {
 				if !extractor.SupportsStage(stage) {
 					t.Fatalf("%s stage should be supported", stage)
@@ -66,7 +65,7 @@ func TestReturnsToStageAcrossLanguages(t *testing.T) {
 			if hasEdgeKind(result.Edges, basetypes.EdgeValueFlow) {
 				t.Fatal("value_flow edge should be disabled")
 			}
-			if !hasStage(result.Timing.Stages, basetypes.StageReturnsTo) && !hasStage(result.Timing.Stages, basetypes.StageBaseValueFlow) {
+			if !hasStage(result.Timing.Stages, basetypes.StageBaseValueFlow) {
 				t.Fatal("base value flow stage timing should be recorded")
 			}
 		})

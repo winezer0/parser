@@ -29,11 +29,9 @@ func (w *ktFlowWalker) handleKotlinPropertyDeclaration(node *sitter.Node) {
 	localID := w.ensureKotlinLocalNode(name, line, int(varDecl.StartPoint().Column))
 	// Find initialization expression: Find expression subnodes in property_declaration that are not variable_declaration
 	initExpr := w.findKotlinPropertyInitExpr(node)
-	if w.mode != ktFlowReturnsTo {
-		sources := w.flowSources(initExpr)
-		for _, srcID := range sources {
-			w.emitKotlinAssignment(srcID, localID, line)
-		}
+	sources := w.flowSources(initExpr)
+	for _, srcID := range sources {
+		w.emitKotlinAssignment(srcID, localID, line)
 	}
 	if w.mode == ktFlowBase {
 		w.recordKotlinCallResult(initExpr, localID, line)
@@ -83,11 +81,9 @@ func (w *ktFlowWalker) handleKotlinAssignment(node *sitter.Node) {
 			return
 		}
 		localID := w.ensureKotlinLocalNode(name, line, int(left.StartPoint().Column))
-		if w.mode != ktFlowReturnsTo {
-			sources := w.flowSources(right)
-			for _, srcID := range sources {
-				w.emitKotlinAssignment(srcID, localID, line)
-			}
+		sources := w.flowSources(right)
+		for _, srcID := range sources {
+			w.emitKotlinAssignment(srcID, localID, line)
 		}
 		if w.mode == ktFlowBase {
 			w.recordKotlinCallResult(right, localID, line)
@@ -204,9 +200,6 @@ func (w *ktFlowWalker) extractKotlinAssignFieldAccess(left *sitter.Node) ktAssig
 
 // handleKotlinCall handles the call expression and emits parameter edges
 func (w *ktFlowWalker) handleKotlinCall(node *sitter.Node) {
-	if w.mode == ktFlowReturnsTo {
-		return
-	}
 	if node == nil {
 		return
 	}

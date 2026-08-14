@@ -51,6 +51,24 @@ func TestFlowFactCacheFindsBaseCompleteCall(t *testing.T) {
 	}
 }
 
+// TestFlowFactCacheIndexesCollectedCalls verifies constant-time call indexing and merging.
+func TestFlowFactCacheIndexesCollectedCalls(t *testing.T) {
+	cache := &FlowFactCache{}
+	cache.BeginCollection()
+	cache.AddCall(CallFact{Caller: "caller", Callee: "callee", CallLine: 7, BaseComplete: true})
+	cache.AddCall(CallFact{Caller: "caller", Callee: "callee", CallLine: 7, Arguments: []string{"arg"}, BaseComplete: true})
+
+	if !cache.HasBaseCompleteCall("caller", "callee", 7) {
+		t.Fatal("expected indexed complete call")
+	}
+	if len(cache.Calls) != 1 || len(cache.Calls[0].Arguments) != 1 {
+		t.Fatalf("calls = %#v, want one merged call with one argument", cache.Calls)
+	}
+	if cache.HasBaseCompleteCall("other", "callee", 7) {
+		t.Fatal("unexpected match for a different caller")
+	}
+}
+
 func TestFlowFactCacheMergesPartialCallFacts(t *testing.T) {
 	cache := &FlowFactCache{}
 	cache.BeginCollection()

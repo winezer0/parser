@@ -181,11 +181,8 @@ func (p *ExtractPipeline) supportsStage(stage StageID) bool {
 	case StageBaseValueFlow:
 		_, ok := p.handler.(BaseValueFlowProcessor)
 		return ok
-	case StageValueFlow:
+	case StageFullValueFlow:
 		_, ok := p.handler.(FullValueFlowProcessor)
-		return ok
-	case StageReturnsTo:
-		_, ok := p.handler.(ReturnsToProcessor)
 		return ok
 	case StageClosures:
 		_, ok := p.handler.(ClosureProcessor)
@@ -267,7 +264,12 @@ func (p *ExtractPipeline) Run(filePath string, src []byte, pc *basetypes.ParserC
 	em.PkgName = pkgName
 	em.Context = pc
 	ctx := basetypes.NewHandlerCtx()
-	for _, ownerID := range p.options.FullValueFlowCandidates {
+	ctx.FullValueFlowMaxComplexity = p.options.MaxFullValueFlowComplexity
+	ctx.FullValueFlowMaxLoopDepth = p.options.MaxFullValueFlowLoopDepth
+	for index, ownerID := range p.options.FullValueFlowCandidates {
+		if p.options.MaxFullValueFlowCandidates > 0 && index >= p.options.MaxFullValueFlowCandidates {
+			break
+		}
 		if ownerID != "" {
 			ctx.FullValueFlowCandidates[ownerID] = true
 		}
@@ -275,9 +277,7 @@ func (p *ExtractPipeline) Run(filePath string, src []byte, pc *basetypes.ParserC
 
 	// Step 2: P0 node extraction (language controls the flow).
 	p.handler.ExtractNodes(src, &em, ctx)
-	if ctx.Facts != nil {
-		ctx.Facts.Rebuild(result.Edges)
-	}
+	applyFullValueFlowComplexityBudget(result, ctx)
 	result.Timing.Record(basetypes.StageExtractNodes, time.Since(nodesStarted), len(result.Nodes), len(result.Edges))
 
 	// Step 3: P2 post-processing is assembled once and executed in stage order.
@@ -301,6 +301,49 @@ func (p *ExtractPipeline) Run(filePath string, src []byte, pc *basetypes.ParserC
 	result.Timing.Record(basetypes.StageFinalize, time.Since(finalizeStarted), len(result.Nodes), len(result.Edges))
 	result.Timing.Total = time.Since(started)
 	return result, nil
+}
+
+// applyFullValueFlowComplexityBudget removes selected owners that exceed configured limits.
+func applyFullValueFlowComplexityBudget(result *basetypes.ExtractionResult, ctx *basetypes.HandlerCtx) {
+	if result == nil || ctx == nil || len(ctx.FullValueFlowCandidates) == 0 {
+		return
+	}
+	for _, node := range result.Nodes {
+		if node == nil || !ctx.FullValueFlowCandidates[node.ID] || node.Meta == nil {
+			continue
+		}
+		if exceedsComplexityBudget(node.Meta, ctx.FullValueFlowMaxComplexity) || exceedsMetric(node.Meta[basetypes.MetaLoopDepth], ctx.FullValueFlowMaxLoopDepth) {
+			delete(ctx.FullValueFlowCandidates, node.ID)
+		}
+	}
+}
+
+// exceedsComplexityBudget accepts both the short and canonical complexity metadata keys.
+func exceedsComplexityBudget(meta map[string]any, limit int) bool {
+	if len(meta) == 0 {
+		return false
+	}
+	if exceedsMetric(meta[basetypes.MetaComplexity], limit) {
+		return true
+	}
+	return exceedsMetric(meta[basetypes.MetaCyclomaticComplexity], limit)
+}
+
+// exceedsMetric reports whether a numeric metric exceeds a positive limit.
+func exceedsMetric(value any, limit int) bool {
+	if limit <= 0 {
+		return false
+	}
+	switch metric := value.(type) {
+	case int:
+		return metric > limit
+	case int64:
+		return metric > int64(limit)
+	case float64:
+		return metric > float64(limit)
+	default:
+		return false
+	}
 }
 
 // Language implements the basetypes.Extractor interface.

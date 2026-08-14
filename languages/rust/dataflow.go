@@ -16,7 +16,6 @@ type rsFlowMode uint8
 const (
 	rsFlowFull rsFlowMode = iota
 	rsFlowBase
-	rsFlowReturnsTo
 )
 
 func newRsFlowScope() *rsFlowScope {

@@ -27,10 +27,6 @@ func (w *goFlowWalker) handleCall(n *sitter.Node, lhsLocals []string) {
 	}
 
 	if calleeText != "" {
-		if w.mode == goFlowReturnsTo {
-			w.emitReturnsTo(calleeText, lhsLocals, line, cs, queryKey)
-			return
-		}
 		if w.mode == goFlowFull && w.facts != nil && w.facts.HasBaseCompleteCall(w.ownerID, calleeText, line) {
 			return
 		}

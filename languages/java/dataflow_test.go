@@ -52,7 +52,7 @@ func TestJavaDataflow_FullValueFlowCandidateScope(t *testing.T) {
         return value;
     }
 }`)
-	baseOptions := pipeline.ExtractOptions{DisabledStages: map[pipeline.StageID]bool{pipeline.StageValueFlow: true}}
+	baseOptions := pipeline.ExtractOptions{DisabledStages: map[pipeline.StageID]bool{pipeline.StageFullValueFlow: true}}
 	baseResult, err := NewJavaExtractorWithOptions(baseOptions).Extract("test.java", src, nil)
 	if err != nil {
 		t.Fatal(err)

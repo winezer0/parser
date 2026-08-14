@@ -362,11 +362,6 @@ func (h *JavaHandler) ProcessBaseValueFlow(src []byte, em *tsemitter.NodeEmitter
 	materializeJavaBaseFacts(facts, em)
 }
 
-// ProcessReturnsTo emits call-result binding edges without full value propagation.
-func (h *JavaHandler) ProcessReturnsTo(src []byte, em *tsemitter.NodeEmitter, ctx *basetypes.HandlerCtx) {
-	h.emitJavaDataflow(em.FilePath, src, em, javaFlowReturnsTo, nil, nil)
-}
-
 // ProcessFramework emits Spring configuration read detection edges
 func (h *JavaHandler) ProcessFramework(src []byte, em *tsemitter.NodeEmitter, ctx *basetypes.HandlerCtx) {
 	h.mineSpringConfigReads(src, em)

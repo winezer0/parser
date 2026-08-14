@@ -28,10 +28,8 @@ func (w *pyFlowWalker) handleAssignment(node *sitter.Node) {
 		} else {
 			localID = w.ensureLocalNode(name, line, int(left.StartPoint().Column))
 		}
-		if w.mode != pyFlowReturnsTo {
-			for _, srcID := range w.flowSources(right) {
-				w.emitPyAssignment(srcID, localID, line)
-			}
+		for _, srcID := range w.flowSources(right) {
+			w.emitPyAssignment(srcID, localID, line)
 		}
 		if w.mode == pyFlowBase {
 			w.recordPyCallResult(right, localID, line)
@@ -41,9 +39,6 @@ func (w *pyFlowWalker) handleAssignment(node *sitter.Node) {
 		return
 	}
 	if left.Type() == "attribute" {
-		if w.mode == pyFlowReturnsTo {
-			return
-		}
 		objNode := left.ChildByFieldName("object")
 		attrNode := left.ChildByFieldName("attribute")
 		if objNode != nil && attrNode != nil {
@@ -62,9 +57,6 @@ func (w *pyFlowWalker) handleAssignment(node *sitter.Node) {
 }
 
 func (w *pyFlowWalker) handleCall(node *sitter.Node) {
-	if w.mode == pyFlowReturnsTo {
-		return
-	}
 	if node.Type() != "call" {
 		return
 	}

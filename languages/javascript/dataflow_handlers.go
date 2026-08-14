@@ -25,21 +25,17 @@ func (w *jsFlowWalker) handleVariableDeclaration(node *sitter.Node) {
 			}
 			line := int(nameNode.StartPoint().Row) + 1
 			localID := w.ensureLocalNode(name, line, int(nameNode.StartPoint().Column))
-			if w.mode != jsFlowReturnsTo {
-				for _, srcID := range w.flowSources(valueNode) {
-					w.emitJSAssignment(srcID, localID, line)
-				}
+			for _, srcID := range w.flowSources(valueNode) {
+				w.emitJSAssignment(srcID, localID, line)
 			}
 			if w.mode == jsFlowBase {
 				w.recordJSCallResult(valueNode, localID, line)
 				w.emitReturnsToExpr(valueNode, localID, line)
 			}
 			w.scope.bindings[name] = []string{localID}
-			if w.mode != jsFlowReturnsTo {
-				if typeName := w.constructorTypeName(valueNode); typeName != "" {
-					w.scope.types[name] = typeName
-					w.emitLocalTypedAs(localID, typeName, line)
-				}
+			if typeName := w.constructorTypeName(valueNode); typeName != "" {
+				w.scope.types[name] = typeName
+				w.emitLocalTypedAs(localID, typeName, line)
 			}
 			continue
 		}
@@ -101,10 +97,8 @@ func (w *jsFlowWalker) handleAssignment(node *sitter.Node) {
 		} else {
 			localID = w.ensureLocalNode(name, line, int(left.StartPoint().Column))
 		}
-		if w.mode != jsFlowReturnsTo {
-			for _, srcID := range w.flowSources(right) {
-				w.emitJSAssignment(srcID, localID, line)
-			}
+		for _, srcID := range w.flowSources(right) {
+			w.emitJSAssignment(srcID, localID, line)
 		}
 		if w.mode == jsFlowBase {
 			w.recordJSCallResult(right, localID, line)
@@ -123,9 +117,6 @@ func (w *jsFlowWalker) handleAssignment(node *sitter.Node) {
 }
 
 func (w *jsFlowWalker) handleAugmentedAssignment(node *sitter.Node) {
-	if w.mode == jsFlowReturnsTo {
-		return
-	}
 	left := node.ChildByFieldName("left")
 	right := node.ChildByFieldName("right")
 	if left == nil || right == nil {
@@ -156,9 +147,6 @@ func (w *jsFlowWalker) handleAugmentedAssignment(node *sitter.Node) {
 }
 
 func (w *jsFlowWalker) handleCall(node *sitter.Node) {
-	if w.mode == jsFlowReturnsTo {
-		return
-	}
 	functionNode := node.ChildByFieldName("function")
 	if functionNode == nil {
 		return
@@ -203,9 +191,6 @@ func (w *jsFlowWalker) handleCall(node *sitter.Node) {
 }
 
 func (w *jsFlowWalker) handleMemberRead(node *sitter.Node) {
-	if w.mode == jsFlowReturnsTo {
-		return
-	}
 	if !jsIsReadableMemberAccess(node) {
 		return
 	}
@@ -245,9 +230,7 @@ func (w *jsFlowWalker) bindPatternValue(patternNode, valueNode *sitter.Node) {
 	}
 	line := int(patternNode.StartPoint().Row) + 1
 	var sources []string
-	if w.mode != jsFlowReturnsTo {
-		sources = w.flowSources(valueNode)
-	}
+	sources = w.flowSources(valueNode)
 	returnsTarget := jsUnderlyingCallExpression(valueNode)
 	w.bindPatternSources(patternNode, sources, line)
 	if returnsTarget != nil && w.mode == jsFlowBase {
@@ -307,9 +290,6 @@ func (w *jsFlowWalker) emitReturnsToPattern(patternNode, callNode *sitter.Node, 
 }
 
 func (w *jsFlowWalker) handleMemberWrite(node *sitter.Node) {
-	if w.mode == jsFlowReturnsTo {
-		return
-	}
 	if !jsIsWritableMemberAccess(node) {
 		return
 	}
@@ -317,9 +297,6 @@ func (w *jsFlowWalker) handleMemberWrite(node *sitter.Node) {
 }
 
 func (w *jsFlowWalker) handleUpdateExpression(node *sitter.Node) {
-	if w.mode == jsFlowReturnsTo {
-		return
-	}
 	if node == nil || node.Type() != "update_expression" {
 		return
 	}

@@ -26,11 +26,9 @@ func (w *rsFlowWalker) handleRsLetDecl(node *sitter.Node) {
 		return
 	}
 	localID := w.ensureRsLocalNode(name, line, int(pattern.StartPoint().Column))
-	if w.mode != rsFlowReturnsTo {
-		sources := w.flowSources(valueNode)
-		for _, srcID := range sources {
-			w.emitRsAssignment(srcID, localID, line)
-		}
+	sources := w.flowSources(valueNode)
+	for _, srcID := range sources {
+		w.emitRsAssignment(srcID, localID, line)
 	}
 	if w.mode == rsFlowBase {
 		w.recordRsCallResult(valueNode, localID, line)
@@ -59,11 +57,9 @@ func (w *rsFlowWalker) handleRsAssignment(node *sitter.Node) {
 		} else {
 			localID = w.ensureRsLocalNode(name, line, int(left.StartPoint().Column))
 		}
-		if w.mode != rsFlowReturnsTo {
-			sources := w.flowSources(right)
-			for _, srcID := range sources {
-				w.emitRsAssignment(srcID, localID, line)
-			}
+		sources := w.flowSources(right)
+		for _, srcID := range sources {
+			w.emitRsAssignment(srcID, localID, line)
 		}
 		if w.mode == rsFlowBase {
 			w.recordRsCallResult(right, localID, line)
@@ -80,9 +76,6 @@ func (w *rsFlowWalker) handleRsAssignment(node *sitter.Node) {
 }
 
 func (w *rsFlowWalker) handleRsCall(node *sitter.Node) {
-	if w.mode == rsFlowReturnsTo {
-		return
-	}
 	if node.Type() != "call_expression" {
 		return
 	}

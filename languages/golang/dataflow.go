@@ -16,7 +16,6 @@ type goFlowMode uint8
 const (
 	goFlowFull goFlowMode = iota
 	goFlowBase
-	goFlowReturnsTo
 )
 
 func newGoFlowScope() *goFlowScope {

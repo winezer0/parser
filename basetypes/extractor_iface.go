@@ -37,7 +37,10 @@ type ExtractionResult struct {
 	// It only records constants whose right-hand side is a string or numeric literal.
 	// The indexer persists these entries into a queryable constant-value side table rather than the gob metadata block.
 	// The key is the constant node ID. If the current language or file has no literal constants, this slice is empty.
-	ConstValues []*ConstValue
+	ConstValues            []*ConstValue
+	fullValueFlowEdgeLimit int
+	fullValueFlowEdgeCount int
+	fullValueFlowBudgetHit bool
 }
 
 // AddNode appends a prepared node to the result set and returns the node ID.
@@ -69,7 +72,37 @@ func (r *ExtractionResult) AddEdge(e *Edge) {
 			return
 		}
 	}
+	if e.Kind == EdgeValueFlow && r.fullValueFlowEdgeLimit > 0 {
+		if r.fullValueFlowEdgeCount >= r.fullValueFlowEdgeLimit {
+			r.fullValueFlowBudgetHit = true
+			return
+		}
+		r.fullValueFlowEdgeCount++
+	}
 	r.Edges = append(r.Edges, e)
+}
+
+// BeginFullValueFlowBudget enables immediate value-flow edge admission control.
+func (r *ExtractionResult) BeginFullValueFlowBudget(limit int) {
+	if r == nil {
+		return
+	}
+	r.fullValueFlowEdgeLimit = limit
+	r.fullValueFlowEdgeCount = 0
+	r.fullValueFlowBudgetHit = false
+}
+
+// EndFullValueFlowBudget disables immediate value-flow edge admission control.
+func (r *ExtractionResult) EndFullValueFlowBudget() {
+	if r == nil {
+		return
+	}
+	r.fullValueFlowEdgeLimit = 0
+}
+
+// FullValueFlowBudgetHit reports whether the active edge budget rejected an edge.
+func (r *ExtractionResult) FullValueFlowBudgetHit() bool {
+	return r != nil && r.fullValueFlowBudgetHit
 }
 
 // AddConstValue appends one constant-value record.

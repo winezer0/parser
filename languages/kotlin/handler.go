@@ -186,11 +186,6 @@ func (h *KtHandler) ProcessBaseValueFlow(src []byte, em *tsemitter.NodeEmitter, 
 	materializeKotlinBaseFacts(facts, em)
 }
 
-// ProcessReturnsTo emits call-result binding edges without full value propagation.
-func (h *KtHandler) ProcessReturnsTo(src []byte, em *tsemitter.NodeEmitter, ctx *basetypes.HandlerCtx) {
-	h.emitKotlinDataflow(em, src, ktFlowReturnsTo, nil, nil)
-}
-
 // ProcessClosures emit Kotlin Lambda closure nodes and capture edges
 func (h *KtHandler) ProcessClosures(src []byte, em *tsemitter.NodeEmitter, ctx *basetypes.HandlerCtx) {
 	h.emitKotlinLambdaCaptures(em, src)

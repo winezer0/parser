@@ -9,7 +9,7 @@ import (
 func TestRegisterAllWithOptions_DisablesValueFlowForPipelineExtractors(t *testing.T) {
 	reg := NewRegistry()
 	reg.RegisterAllWithOptions(pipeline.ExtractOptions{DisabledStages: map[pipeline.StageID]bool{
-		pipeline.StageValueFlow: true,
+		pipeline.StageFullValueFlow: true,
 	}})
 
 	cases := []struct {
@@ -38,7 +38,7 @@ func TestRegisterAllWithOptions_DisablesValueFlowForPipelineExtractors(t *testin
 			if !ok {
 				t.Fatalf("extractor %s is not an ExtractPipeline", tc.language)
 			}
-			if !configured.SupportsStage(pipeline.StageValueFlow) {
+			if !configured.SupportsStage(pipeline.StageFullValueFlow) {
 				t.Fatalf("value flow is not implemented for %s", tc.language)
 			}
 			if !configured.SupportsStage(pipeline.StageCalls) {
@@ -47,7 +47,7 @@ func TestRegisterAllWithOptions_DisablesValueFlowForPipelineExtractors(t *testin
 			if configured.SupportsStage(pipeline.StageFramework) != tc.supportsFramework {
 				t.Fatalf("unexpected framework support for %s", tc.language)
 			}
-			if configured.StageEnabled(pipeline.StageValueFlow) {
+			if configured.StageEnabled(pipeline.StageFullValueFlow) {
 				t.Fatalf("value flow remains enabled for %s", tc.language)
 			}
 		})

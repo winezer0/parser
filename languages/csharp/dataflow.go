@@ -33,7 +33,6 @@ type csFlowMode uint8
 const (
 	csFlowFull csFlowMode = iota
 	csFlowBase
-	csFlowReturnsTo
 )
 
 func newCSFlowScope() *csFlowScope {

@@ -18,7 +18,6 @@ type phpFlowMode uint8
 const (
 	phpFlowFull phpFlowMode = iota
 	phpFlowBase
-	phpFlowReturnsTo
 )
 
 func newPhpFlowScope() *phpFlowScope {

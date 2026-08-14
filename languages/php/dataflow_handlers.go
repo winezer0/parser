@@ -29,11 +29,9 @@ func (w *phpFlowWalker) handlePhpAssignment(node *sitter.Node) {
 		} else {
 			localID = w.ensurePhpLocalNode(name, line)
 		}
-		if w.mode != phpFlowReturnsTo {
-			sources := w.flowSources(right)
-			for _, srcID := range sources {
-				w.emitPhpAssignment(srcID, localID, line)
-			}
+		sources := w.flowSources(right)
+		for _, srcID := range sources {
+			w.emitPhpAssignment(srcID, localID, line)
 		}
 		if w.mode == phpFlowBase {
 			w.recordPhpCallResult(right, localID, line)
@@ -59,9 +57,6 @@ func (w *phpFlowWalker) handlePhpAssignment(node *sitter.Node) {
 }
 
 func (w *phpFlowWalker) handlePhpCall(node *sitter.Node) {
-	if w.mode == phpFlowReturnsTo {
-		return
-	}
 	callee := w.phpCallTargetName(node)
 	if callee == "" {
 		return

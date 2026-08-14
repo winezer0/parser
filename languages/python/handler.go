@@ -191,11 +191,6 @@ func (h *PyHandler) ProcessBaseValueFlow(src []byte, em *tsemitter.NodeEmitter, 
 	materializePyBaseFacts(facts, em)
 }
 
-// ProcessReturnsTo emits call-result binding edges without full value propagation.
-func (h *PyHandler) ProcessReturnsTo(src []byte, em *tsemitter.NodeEmitter, ctx *basetypes.HandlerCtx) {
-	h.emitPyDataflow(em, src, pyFlowReturnsTo, nil, nil)
-}
-
 // ProcessClosures walks function and method bodies and emits closure capture nodes and edges.
 func (h *PyHandler) ProcessClosures(src []byte, em *tsemitter.NodeEmitter, ctx *basetypes.HandlerCtx) {
 	for _, n := range em.Result.Nodes {

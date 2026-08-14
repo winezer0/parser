@@ -126,7 +126,7 @@ type FlowFactCache struct {
 ```text
 StageContracts
 StageBaseValueFlow
-StageValueFlow       // 完整 ValueFlow
+StageFullValueFlow   // 完整 ValueFlow
 ```
 
 默认开启：
@@ -142,7 +142,7 @@ BaseValueFlow
 默认关闭：
 
 ```text
-StageValueFlow
+StageFullValueFlow
 ```
 
 现有规则格式保持不变。迁移期间可保留 `ProcessMinimalFlow`，将其作为 `ProcessBaseValueFlow` 的兼容别名。
@@ -231,7 +231,7 @@ returns_to
 3. 从完整 ValueFlow 中拆出 returns_to、direct arg_of、简单赋值和简单 return
 4. 让 calls、arg_of、returns_to 复用 CallFact
 5. 为各语言实现 BaseValueFlow
-6. 将复杂传播保留在 StageValueFlow，并默认关闭
+6. 将复杂传播保留在 StageFullValueFlow，并默认关闭
 7. 增加 scanengine 的 FullValueFlow 按需升级
 8. 增加跨语言路径、重复边和内存回归测试
 ```

@@ -28,12 +28,10 @@ func (p *ExtractPipeline) optionalStages(src []byte, em *tsemitter.NodeEmitter, 
 	p.appendClosureStage(appendStage, src, em, ctx)
 	if processor, ok := p.handler.(BaseValueFlowProcessor); ok {
 		appendStage(StageBaseValueFlow, func() { processor.ProcessBaseValueFlow(src, em, ctx) })
-	} else if returnsProcessor, supportsReturns := p.handler.(ReturnsToProcessor); supportsReturns {
-		appendStage(StageReturnsTo, func() { returnsProcessor.ProcessReturnsTo(src, em, ctx) })
 	}
-	if p.options.StageEnabled(StageValueFlow) {
+	if p.options.StageEnabled(StageFullValueFlow) {
 		if processor, ok := p.handler.(FullValueFlowProcessor); ok {
-			appendStage(StageValueFlow, func() { processor.ProcessFullValueFlow(src, em, ctx) })
+			appendStage(StageFullValueFlow, func() { processor.ProcessFullValueFlow(src, em, ctx) })
 		}
 	}
 	p.appendNonCallStages(appendStage, src, em, ctx)
@@ -45,15 +43,25 @@ func runStages(stages []pipelineStage, timing *basetypes.ExtractionTiming, resul
 	for _, stage := range stages {
 		started := time.Now()
 		beforeEdges := len(result.Edges)
-		stage.run()
-		if stage.id == StageValueFlow {
-			limitNewValueFlowEdges(result, beforeEdges, options.MaxFullValueFlowEdges)
+		if stage.id == StageFullValueFlow {
+			prepareFactsForFullValueFlow(result, ctx)
+			result.BeginFullValueFlowBudget(options.MaxFullValueFlowEdges)
 		}
-		if ctx != nil && ctx.Facts != nil {
-			ctx.Facts.Rebuild(result.Edges)
+		stage.run()
+		if stage.id == StageFullValueFlow {
+			result.EndFullValueFlowBudget()
+			limitNewValueFlowEdges(result, beforeEdges, options.MaxFullValueFlowEdges)
 		}
 		timing.Record(stage.id, time.Since(started), len(result.Nodes), len(result.Edges))
 	}
+}
+
+// prepareFactsForFullValueFlow rebuilds facts only when BaseValueFlow did not collect them.
+func prepareFactsForFullValueFlow(result *basetypes.ExtractionResult, ctx *basetypes.HandlerCtx) {
+	if result == nil || ctx == nil || ctx.Facts == nil || ctx.Facts.Collected {
+		return
+	}
+	ctx.Facts.Rebuild(result.Edges)
 }
 
 // limitNewValueFlowEdges retains at most the configured number of new value-flow edges.
