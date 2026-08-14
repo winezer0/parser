@@ -1,6 +1,8 @@
 package cpp
 
 import (
+	"strings"
+
 	"github.com/winezer0/parser/basetypes"
 	sitter "github.com/winezer0/parser/tsitter"
 )
@@ -36,10 +38,14 @@ func (h *CppHandler) emitCppTemplateParams(declNode *sitter.Node, ownerID string
 			tn := basetypes.ToNode{NodeKind: basetypes.KindGenericParam, FilePath: filePath, TypeName: "", Name: paramName, IsResolved: true}
 			tn.StartLine = line
 			gpID := basetypes.ToNodeIDWithContext(tn, pc)
+			meta := map[string]any{}
+			if constraint := cppTemplateParamConstraint(param, src); constraint != "" {
+				meta[basetypes.MetaBound] = constraint
+			}
 			paramNode := &basetypes.Node{
 				ID: gpID, Kind: basetypes.KindGenericParam, Name: paramName,
 				FilePath: filePath, StartLine: line, EndLine: line,
-				Language: basetypes.LanguageCpp, StartCol: 0, EndCol: 0,
+				Language: basetypes.LanguageCpp, StartCol: 0, EndCol: 0, Meta: meta,
 			}
 			basetypes.ApplyParserContextToNode(paramNode, pc)
 			result.AddNode(paramNode)
@@ -49,9 +55,11 @@ func (h *CppHandler) emitCppTemplateParams(declNode *sitter.Node, ownerID string
 			basetypes.ApplyParserContextToEdge(edge1, pc)
 			result.AddEdge(edge1)
 
-			// typed_as edge: C++ template parameters have no unified constraint syntax (typename/class/concept, etc.),C++ typename/class/concept
-			// Falls back to TypeNameAny uniformly to ensure every template parameter has a type edge
-			toNode2 := basetypes.ToNode{NodeKind: basetypes.KindType, Name: basetypes.TypeNameAny, Language: basetypes.LanguageCpp, IsResolved: false}
+			constraint := cppTemplateParamConstraint(param, src)
+			if constraint == "" {
+				constraint = basetypes.TypeNameAny
+			}
+			toNode2 := basetypes.ToNode{NodeKind: basetypes.KindType, Name: constraint, Language: basetypes.LanguageCpp, IsResolved: false}
 			edge2 := basetypes.MakeEdge(gpID, toNode2, basetypes.EdgeTypedAs, filePath, line)
 			edge2.Source = basetypes.SourceUnknown
 			edge2.Origin = basetypes.OriginASTInferred
@@ -65,6 +73,17 @@ func (h *CppHandler) emitCppTemplateParams(declNode *sitter.Node, ownerID string
 // Supports type_parameter_declaration (typename T) and parameter_declaration (int N)typename Tparameter_declarationint N
 // Note: tree-sitter-cpp's type_parameter_declaration has no name field; type_identifier is the first named child node  type_parameter_declaration  name type_identifier
 func cppTemplateParamName(param *sitter.Node, src []byte) string {
+	if param == nil {
+		return ""
+	}
+	text := strings.TrimSpace(param.Content(src))
+	if index := strings.Index(text, "="); index >= 0 {
+		text = strings.TrimSpace(text[:index])
+	}
+	fields := strings.Fields(text)
+	if param.Type() != "parameter_declaration" && len(fields) >= 2 {
+		return strings.Trim(fields[len(fields)-1], "&*")
+	}
 	switch param.Type() {
 	case "type_parameter_declaration":
 		if nameNode := param.NamedChild(0); nameNode != nil && nameNode.Type() == "type_identifier" {
@@ -74,6 +93,37 @@ func cppTemplateParamName(param *sitter.Node, src []byte) string {
 		if nameNode := param.ChildByFieldName("name"); nameNode != nil {
 			return nameNode.Content(src)
 		}
+	}
+	return ""
+}
+
+// cppTemplateParamConstraint extracts a named concept constraint when present.
+func cppTemplateParamConstraint(param *sitter.Node, src []byte) string {
+	if param == nil || param.Type() == "parameter_declaration" {
+		return ""
+	}
+	text := strings.TrimSpace(param.Content(src))
+	if index := strings.Index(text, "="); index >= 0 {
+		text = strings.TrimSpace(text[:index])
+	}
+	fields := strings.Fields(text)
+	if len(fields) >= 2 && fields[0] != "typename" && fields[0] != "class" {
+		return strings.Trim(fields[0], "&*")
+	}
+	for parent := param.Parent(); parent != nil; parent = parent.Parent() {
+		if parent.Type() != "template_declaration" {
+			continue
+		}
+		templateText := strings.TrimSpace(parent.Content(src))
+		requiresIndex := strings.Index(templateText, "requires")
+		if requiresIndex < 0 {
+			return ""
+		}
+		constraintText := strings.TrimSpace(templateText[requiresIndex+len("requires"):])
+		if index := strings.IndexAny(constraintText, "<({\n"); index >= 0 {
+			constraintText = constraintText[:index]
+		}
+		return strings.TrimSpace(constraintText)
 	}
 	return ""
 }

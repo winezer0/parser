@@ -125,3 +125,62 @@ func TestMyBatisExtract_NonMapper(t *testing.T) {
 		t.Fatalf("expected only file node, got %d nodes", len(result.Nodes))
 	}
 }
+
+func TestMyBatisExtract_StatementMatrix(t *testing.T) {
+	src := []byte(`<mapper namespace="com.app.UserMapper">
+    <sql id="columns">id, name</sql>
+    <select id="find" resultType="com.app.User" parameterType="long">
+        SELECT <include refid="columns"/> FROM users WHERE id = #{id}
+    </select>
+    <insert id="create" parameterType="com.app.User">INSERT INTO users(name) VALUES(#{name})</insert>
+    <update id="rename" parameterType="com.app.User">UPDATE users SET name=#{name}</update>
+    <delete id="remove" parameterType="long">DELETE FROM users WHERE id=#{id}</delete>
+</mapper>`)
+	result, err := NewMyBatisExtractor().Extract(`mapper\UserMapper.xml`, src, nil)
+	if err != nil {
+		t.Fatal(err)
+	}
+	wantKinds := map[string]string{"find": "select", "create": "insert", "rename": "update", "remove": "delete"}
+	found := make(map[string]bool)
+	for _, node := range result.Nodes {
+		if node.Kind != basetypes.KindMethod || node.Meta == nil {
+			continue
+		}
+		kind, ok := node.Meta[basetypes.MetaMybatisSQLKind].(string)
+		if !ok {
+			continue
+		}
+		if wantKinds[node.Name] != kind {
+			t.Errorf("statement %q kind = %q, want %q", node.Name, kind, wantKinds[node.Name])
+		}
+		if node.FilePath != "mapper/UserMapper.xml" {
+			t.Errorf("statement %q path = %q, want normalized path", node.Name, node.FilePath)
+		}
+		found[node.Name] = true
+	}
+	for name := range wantKinds {
+		if !found[name] {
+			t.Errorf("missing statement %q", name)
+		}
+	}
+	var includeFound bool
+	for _, edge := range result.Edges {
+		if edge.Kind == basetypes.EdgeReferences && edge.Via == basetypes.ViaMybatisInclude {
+			includeFound = true
+			break
+		}
+	}
+	if !includeFound {
+		t.Fatal("missing include reference edge in statement matrix")
+	}
+}
+
+func TestMyBatisExtract_MalformedXMLDoesNotPanic(t *testing.T) {
+	result, err := NewMyBatisExtractor().Extract("broken.xml", []byte(`<mapper namespace="broken"><select id="x">`), nil)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if result == nil || len(result.Nodes) == 0 {
+		t.Fatal("expected file result for malformed XML input")
+	}
+}

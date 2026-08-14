@@ -236,17 +236,21 @@ func (w *goFlowWalker) handleReturn(n *sitter.Node) {
 		}
 	}
 	for i, e := range exprs {
-		sources := w.flowSources(e)
+		sources := w.returnSources(e)
+		kind := basetypes.EdgeValueFlow
+		if goUnderlyingCallExpression(e) != nil {
+			kind = basetypes.EdgeReturnsTo
+		}
 		for _, src := range sources {
 			if src == "" {
 				continue
 			}
 			if w.mode == goFlowBase {
-				w.facts.AddReturn(basetypes.ReturnFact{Source: src, Target: w.ownerID, Line: int(e.StartPoint().Row) + 1, Position: i})
+				w.facts.AddReturn(basetypes.ReturnFact{Source: src, Target: w.ownerID, Line: int(e.StartPoint().Row) + 1, Position: i, Kind: kind})
 				continue
 			}
 			edge := &basetypes.Edge{
-				From: src, To: w.ownerID, Kind: basetypes.EdgeValueFlow,
+				From: src, To: w.ownerID, Kind: kind,
 				SourceFile: w.filePath, Line: int(e.StartPoint().Row) + 1,
 				Origin: basetypes.OriginASTResolved,
 				Meta:   map[string]any{basetypes.MetaReturnPosition: i},

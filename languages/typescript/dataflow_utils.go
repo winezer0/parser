@@ -137,6 +137,8 @@ func tsUnderlyingCallExpression(node *sitter.Node) *sitter.Node {
 		if node.NamedChildCount() > 0 {
 			return tsUnderlyingCallExpression(node.NamedChild(0))
 		}
+	case "member_expression", "subscript_expression":
+		return tsUnderlyingCallExpression(node.ChildByFieldName("object"))
 	case "as_expression", "satisfies_expression", "type_assertion":
 		for i := 0; i < int(node.NamedChildCount()); i++ {
 			child := node.NamedChild(i)

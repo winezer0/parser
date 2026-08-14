@@ -27,7 +27,7 @@ func (w *ktFlowWalker) emitKotlinMemberRead(node *sitter.Node, line int) {
 	if receiverType != "" {
 		refName = receiverType + "." + fieldName
 	}
-	edge := basetypes.MakeEdge(w.ownerID, basetypes.ToNode{NodeKind: basetypes.KindFunction, Name: refName, IsResolved: false}, basetypes.EdgeReads, w.filePath, line)
+	edge := basetypes.MakeEdge(w.ownerID, basetypes.ToNode{NodeKind: basetypes.KindField, Name: refName, Language: basetypes.LanguageKotlin, IsResolved: false}, basetypes.EdgeReads, w.filePath, line)
 	w.em.Result.AddEdge(w.em.PrepareEdge(edge))
 }
 
@@ -53,6 +53,6 @@ func (w *ktFlowWalker) emitKotlinMemberWrite(receiver *sitter.Node, fieldName st
 	if receiverType != "" {
 		refName = receiverType + "." + fieldName
 	}
-	edge := basetypes.MakeEdge(w.ownerID, basetypes.ToNode{NodeKind: basetypes.KindFunction, Name: refName, IsResolved: false}, basetypes.EdgeWrites, w.filePath, line)
+	edge := basetypes.MakeEdge(w.ownerID, basetypes.ToNode{NodeKind: basetypes.KindField, Name: refName, Language: basetypes.LanguageKotlin, IsResolved: false}, basetypes.EdgeWrites, w.filePath, line)
 	w.em.Result.AddEdge(w.em.PrepareEdge(edge))
 }

@@ -87,6 +87,49 @@ fun update(cfg: Config) {
 	}
 }
 
+func TestKotlinMemberAccessUsesFieldTargetsAtBothEntrances(t *testing.T) {
+	src := []byte(`class Box(var value: Int)
+
+fun run(box: Box, input: Int) {
+    box.value = input
+    val copy = box.value
+}
+`)
+
+	for _, tc := range []struct {
+		name      string
+		extractor *pipeline.ExtractPipeline
+	}{
+		{name: "default", extractor: NewKotlinExtractor()},
+		{name: "full", extractor: NewKotlinExtractorWithOptions(pipeline.FullValueFlowOptions())},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			result, err := tc.extractor.Extract("test.kt", src, nil)
+			if err != nil {
+				t.Fatal(err)
+			}
+			var reads, writes int
+			for _, edge := range result.Edges {
+				if edge == nil || (edge.Kind != basetypes.EdgeReads && edge.Kind != basetypes.EdgeWrites) {
+					continue
+				}
+				target := basetypes.ParseToNode(edge.To)
+				if target.NodeKind != basetypes.KindField {
+					t.Fatalf("property access target kind = %q, edge=%#v", target.NodeKind, edge)
+				}
+				if edge.Kind == basetypes.EdgeReads {
+					reads++
+				} else {
+					writes++
+				}
+			}
+			if reads == 0 || writes == 0 {
+				t.Fatalf("expected reads and writes, got reads=%d writes=%d; edges=%#v", reads, writes, result.Edges)
+			}
+		})
+	}
+}
+
 // TestKotlinConstructorCall test constructor call detection
 func TestKotlinConstructorCall(t *testing.T) {
 	src := []byte(`class User(val name: String)

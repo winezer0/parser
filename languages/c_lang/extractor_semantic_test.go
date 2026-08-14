@@ -61,6 +61,29 @@ typedef struct { int x; } Point;
 	}
 }
 
+func TestCFunctionPointerCallKeepsCallableTarget(t *testing.T) {
+	src := []byte(`typedef int (*Callback)(int);
+int apply(Callback cb) { return cb(1); }
+`)
+	result, err := NewCExtractor().Extract("test.c", src, nil)
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, edge := range result.Edges {
+		if edge == nil || edge.Kind != basetypes.EdgeCalls {
+			continue
+		}
+		target := basetypes.ParseToNode(edge.To)
+		if target.Name == "cb" {
+			if target.NodeKind != basetypes.KindFunction && target.NodeKind != basetypes.KindMethod {
+				t.Fatalf("function pointer call target kind = %q", target.NodeKind)
+			}
+			return
+		}
+	}
+	t.Fatal("expected function pointer call edge to cb")
+}
+
 func TestCFunctionShapeParams(t *testing.T) {
 	src := []byte(`int add(int a, int b) { return a + b; }
 `)
@@ -105,6 +128,18 @@ func TestCFunctionShapePtrParam(t *testing.T) {
 			}
 			if params[0] != "name" || params[1] != "count" {
 				t.Fatalf("expected params [name count], got %v", params)
+			}
+			for _, param := range result.Nodes {
+				if param.Kind != basetypes.KindParam || param.Meta == nil {
+					continue
+				}
+				declared, _ := param.Meta[basetypes.MetaFieldType].(string)
+				if param.Name == "name" && declared != "const char*" {
+					t.Fatalf("name declared type = %q, want const char*", declared)
+				}
+				if param.Name == "count" && declared != "int*" {
+					t.Fatalf("count declared type = %q, want int*", declared)
+				}
 			}
 			return
 		}

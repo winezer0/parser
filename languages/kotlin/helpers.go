@@ -200,22 +200,17 @@ func findKotlinAssignmentTargets(root *sitter.Node, src []byte, _ int) ([]kotlin
 			return
 		}
 		if node.Type() == "assignment" {
-			for i := 0; i < int(node.NamedChildCount()); i++ {
-				c := node.NamedChild(i)
-				if c == nil {
-					continue
-				}
-				if c.Type() == "navigation_expression" {
-					_, recv, field := parseKotlinNavExpr(c, src)
-					if recv != "" && field != "" {
-						writes = append(writes, kotlinDeferredWrite{name: field, receiver: recv, line: int(node.StartPoint().Row) + 1})
-					}
+			left := node.NamedChild(0)
+			if left != nil {
+				_, recv, field := parseKotlinNavExpr(left, src)
+				if recv != "" && field != "" {
+					writes = append(writes, kotlinDeferredWrite{name: field, receiver: recv, line: int(node.StartPoint().Row) + 1})
 				}
 			}
 		}
 		if node.Type() == "navigation_expression" {
 			parent := node.Parent()
-			if parent != nil && parent.Type() != "assignment" && parent.Type() != "call_expression" {
+			if parent != nil && parent.Type() != "call_expression" && !isKotlinAssignmentTarget(node) {
 				_, recv, field := parseKotlinNavExpr(node, src)
 				if recv != "" && field != "" {
 					reads = append(reads, kotlinDeferredRead{name: field, receiver: recv, line: int(node.StartPoint().Row) + 1})
@@ -231,7 +226,36 @@ func findKotlinAssignmentTargets(root *sitter.Node, src []byte, _ int) ([]kotlin
 }
 
 func parseKotlinNavExpr(node *sitter.Node, src []byte) (isCall bool, receiver, field string) {
-	if node == nil || node.Type() != "navigation_expression" {
+	if node == nil {
+		return
+	}
+	if node.Type() == "directly_assignable_expression" {
+		if node.NamedChildCount() == 0 {
+			return
+		}
+		if child := node.NamedChild(0); child != nil && child.Type() == "navigation_expression" {
+			return parseKotlinNavExpr(child, src)
+		}
+		first := node.NamedChild(0)
+		if first == nil || first.Type() != "simple_identifier" {
+			return
+		}
+		receiver = strings.TrimSpace(first.Content(src))
+		for i := 1; i < int(node.NamedChildCount()); i++ {
+			suffix := node.NamedChild(i)
+			if suffix == nil || suffix.Type() != "navigation_suffix" {
+				continue
+			}
+			for j := 0; j < int(suffix.NamedChildCount()); j++ {
+				child := suffix.NamedChild(j)
+				if child != nil && child.Type() == "simple_identifier" {
+					field = strings.TrimSpace(child.Content(src))
+				}
+			}
+		}
+		return
+	}
+	if node.Type() != "navigation_expression" {
 		return
 	}
 	for i := 0; i < int(node.NamedChildCount()); i++ {
@@ -252,4 +276,21 @@ func parseKotlinNavExpr(node *sitter.Node, src []byte) (isCall bool, receiver, f
 		}
 	}
 	return
+}
+
+// isKotlinAssignmentTarget reports whether a navigation expression is the
+// assignable left-hand side of its enclosing assignment.
+func isKotlinAssignmentTarget(node *sitter.Node) bool {
+	if node == nil {
+		return false
+	}
+	parent := node.Parent()
+	if parent != nil && parent.Type() == "assignment" {
+		return parent.NamedChild(0) == node
+	}
+	if parent != nil && parent.Type() == "directly_assignable_expression" {
+		assignment := parent.Parent()
+		return assignment != nil && assignment.Type() == "assignment" && assignment.NamedChild(0) == parent
+	}
+	return false
 }

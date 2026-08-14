@@ -199,29 +199,55 @@ func (w *jsFlowWalker) handleMemberRead(node *sitter.Node) {
 
 func (w *jsFlowWalker) handleReturnStatement(node *sitter.Node) {
 	expr := node.ChildByFieldName("expression")
+	if expr == nil && node.NamedChildCount() > 0 {
+		expr = node.NamedChild(0)
+	}
 	if expr == nil {
 		return
 	}
 	line := int(node.StartPoint().Row) + 1
-	for _, srcID := range w.flowSources(expr) {
+	for _, srcID := range w.returnSources(expr) {
 		if srcID == "" {
 			continue
 		}
+		kind := basetypes.EdgeValueFlow
+		if jsUnderlyingCallExpression(expr) != nil {
+			kind = basetypes.EdgeReturnsTo
+		}
 		if w.mode == jsFlowBase {
 			if w.facts != nil {
-				w.facts.AddReturn(basetypes.ReturnFact{Source: srcID, Target: w.ownerID, Line: line, Kind: basetypes.EdgeReturnsTo})
+				w.facts.AddReturn(basetypes.ReturnFact{Source: srcID, Target: w.ownerID, Line: line, Kind: kind})
 			}
 			continue
 		}
 		edge := &basetypes.Edge{
 			From:       srcID,
 			To:         w.ownerID,
-			Kind:       basetypes.EdgeReturnsTo,
+			Kind:       kind,
 			SourceFile: w.filePath,
 			Line:       line,
 		}
 		w.em.Result.AddEdge(w.em.PrepareEdge(edge))
 	}
+}
+
+// returnSources preserves the callable target for return call().field and similar expressions.
+func (w *jsFlowWalker) returnSources(node *sitter.Node) []string {
+	call := jsUnderlyingCallExpression(node)
+	if call == nil {
+		return w.flowSources(node)
+	}
+	functionNode := call.ChildByFieldName("function")
+	if functionNode == nil {
+		return w.flowSources(node)
+	}
+	callee := jsCallTarget(functionNode, w.src)
+	if callee.Name == "" && callee.ID == "" {
+		return w.flowSources(node)
+	}
+	return []string{basetypes.ToNodeIDWithContext(basetypes.ToNode{
+		NodeKind: basetypes.KindFunction, Name: callee.Name, IsResolved: false,
+	}, w.em.Context)}
 }
 
 func (w *jsFlowWalker) bindPatternValue(patternNode, valueNode *sitter.Node) {

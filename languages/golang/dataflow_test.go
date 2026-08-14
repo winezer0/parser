@@ -160,6 +160,31 @@ func Driver() {
 	}
 }
 
+func TestGoDataflow_ReturnCallMemberPreservesCallee(t *testing.T) {
+	src := []byte(`package foo
+
+type User struct{ Name string }
+
+func Source() User { return User{Name: "alice"} }
+func Wrapper() string { return Source().Name }
+`)
+	result, err := NewGoExtractor().Extract("foo.go", src, nil)
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, edge := range result.Edges {
+		if edge == nil || edge.Kind != basetypes.EdgeReturnsTo {
+			continue
+		}
+		from := basetypes.ParseToNode(edge.From)
+		to := basetypes.ParseToNode(edge.To)
+		if from.Name == "Source" && to.Name == "Wrapper" {
+			return
+		}
+	}
+	t.Fatal("expected returns_to from Source to Wrapper for return Source().Name")
+}
+
 func assertNoNestedGoUnresolvedEndpoint(t *testing.T, endpoint string) {
 	t.Helper()
 	if strings.Count(endpoint, basetypes.UnresolvedNodePrefix) > 1 {

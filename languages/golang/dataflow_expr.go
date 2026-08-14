@@ -277,6 +277,44 @@ func (w *goFlowWalker) exprSourcesCall(n *sitter.Node) []string {
 	return []string{refText}
 }
 
+// goUnderlyingCallExpression returns the call that provides the value of a
+// wrapped expression such as source().Field or (source()).
+func goUnderlyingCallExpression(n *sitter.Node) *sitter.Node {
+	if n == nil {
+		return nil
+	}
+	switch n.Type() {
+	case "call_expression":
+		return n
+	case "parenthesized_expression", "selector_expression", "index_expression", "slice_expression", "type_assertion_expression", "type_conversion_expression":
+		for _, field := range []string{"operand", "expression"} {
+			if child := n.ChildByFieldName(field); child != nil {
+				if call := goUnderlyingCallExpression(child); call != nil {
+					return call
+				}
+			}
+		}
+		if n.NamedChildCount() > 0 {
+			return goUnderlyingCallExpression(n.NamedChild(0))
+		}
+	}
+	return nil
+}
+
+// returnSources preserves the callable target for return source().Field and
+// other expressions whose value is produced by a nested call.
+func (w *goFlowWalker) returnSources(n *sitter.Node) []string {
+	call := goUnderlyingCallExpression(n)
+	if call == nil {
+		return w.flowSources(n)
+	}
+	callee := w.calleeRef(call)
+	if callee.Name == "" && callee.ID == "" {
+		return w.flowSources(n)
+	}
+	return []string{basetypes.ToNodeIDWithContext(callee, w.em.Context)}
+}
+
 // exprSourcesFirstNonEmptyChild returns the first non-empty subexpression source
 func (w *goFlowWalker) exprSourcesFirstNonEmptyChild(n *sitter.Node) []string {
 	for i := 0; i < int(n.NamedChildCount()); i++ {

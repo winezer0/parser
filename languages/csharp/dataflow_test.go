@@ -106,7 +106,7 @@ func TestCSDataflow_CallArgEdge(t *testing.T) {
 	}
 }
 
-func TestCSDataflow_ReturnStatementProducesReturnsTo(t *testing.T) {
+func TestCSDataflow_ReturnStatementProducesValueFlow(t *testing.T) {
 	src := []byte(`public class Test {
     public int Identity(int v) {
         return v;
@@ -119,13 +119,13 @@ func TestCSDataflow_ReturnStatementProducesReturnsTo(t *testing.T) {
 	}
 	var returnsTo bool
 	for _, e := range result.Edges {
-		if e.Kind == basetypes.EdgeReturnsTo {
+		if e.Kind == basetypes.EdgeValueFlow {
 			returnsTo = true
 			break
 		}
 	}
 	if !returnsTo {
-		t.Fatal("expected EdgeReturnsTo from Identity for return v")
+		t.Fatal("expected EdgeValueFlow from return value to Identity")
 	}
 }
 

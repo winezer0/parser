@@ -171,6 +171,46 @@ func (w *rsFlowWalker) exprSourcesCall(node *sitter.Node) []string {
 	return []string{basetypes.ToNodeIDWithContext(basetypes.ToNode{NodeKind: basetypes.KindFunction, Name: callee, IsResolved: false}, w.em.Context)}
 }
 
+// rsUnderlyingCallExpression returns the call that provides the value of a
+// wrapped expression such as source().field or source()?.field.
+func rsUnderlyingCallExpression(node *sitter.Node) *sitter.Node {
+	if node == nil {
+		return nil
+	}
+	switch node.Type() {
+	case "call_expression":
+		return node
+	case "parenthesized_expression", "field_expression", "index_expression", "try_expression", "await_expression", "reference_expression", "deref_expression":
+		for _, field := range []string{"value", "index", "argument"} {
+			if child := node.ChildByFieldName(field); child != nil {
+				if call := rsUnderlyingCallExpression(child); call != nil {
+					return call
+				}
+			}
+		}
+		if node.NamedChildCount() > 0 {
+			return rsUnderlyingCallExpression(node.NamedChild(0))
+		}
+	}
+	return nil
+}
+
+// returnSources preserves the callable target for return source().field and
+// other expressions whose value is produced by a nested call.
+func (w *rsFlowWalker) returnSources(node *sitter.Node) []string {
+	call := rsUnderlyingCallExpression(node)
+	if call == nil {
+		return w.flowSources(node)
+	}
+	callee := rsCallTargetName(call, w.src)
+	if callee == "" {
+		return w.flowSources(node)
+	}
+	return []string{basetypes.ToNodeIDWithContext(basetypes.ToNode{
+		NodeKind: basetypes.KindFunction, Name: callee, Language: basetypes.LanguageRust, IsResolved: false,
+	}, w.em.Context)}
+}
+
 // exprSourcesScopedIdentifier Returns scoped identifier sources
 func (w *rsFlowWalker) exprSourcesScopedIdentifier(node *sitter.Node) []string {
 	name := rsScopedIdentifierName(node, w.src)

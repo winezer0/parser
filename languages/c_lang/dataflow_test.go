@@ -106,7 +106,7 @@ int run() {
 	}
 }
 
-func TestCDataflow_ReturnStatementProducesReturnsTo(t *testing.T) {
+func TestCDataflow_ReturnStatementProducesValueFlow(t *testing.T) {
 	src := []byte(`int identity(int v) {
     return v;
 }
@@ -118,13 +118,13 @@ func TestCDataflow_ReturnStatementProducesReturnsTo(t *testing.T) {
 	}
 	var returnsTo bool
 	for _, e := range result.Edges {
-		if e.Kind == basetypes.EdgeReturnsTo {
+		if e.Kind == basetypes.EdgeValueFlow {
 			returnsTo = true
 			break
 		}
 	}
 	if !returnsTo {
-		t.Fatal("expected EdgeReturnsTo from identity for return v")
+		t.Fatal("expected EdgeValueFlow from identity return value to owner")
 	}
 }
 

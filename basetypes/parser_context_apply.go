@@ -15,6 +15,14 @@ func ApplyParserContextToNode(n *Node, pc *ParserContext) {
 	if pc.Workspace != nil {
 		applyWorkspaceToNode(n, pc.Workspace)
 	}
+	if pc.Module != nil {
+		if n.Language == "" {
+			n.Language = pc.Module.Language
+		}
+		if n.PkgName == "" {
+			n.PkgName = pc.Module.ModuleName
+		}
+	}
 	applyParserContextMeta(&n.Meta, pc)
 }
 
@@ -27,17 +35,27 @@ func ApplyParserContextToNode(n *Node, pc *ParserContext) {
 // Return notes: this function only fills empty fields and does not modify an
 // existing target ID.
 func ApplyParserContextToToNode(t *ToNode, pc *ParserContext) {
-	if t == nil || pc == nil || pc.Workspace == nil {
+	if t == nil || pc == nil {
 		return
 	}
-	if t.RepoPrefix == "" {
-		t.RepoPrefix = pc.Workspace.RepoPrefix
+	if pc.Workspace != nil {
+		if t.RepoPrefix == "" {
+			t.RepoPrefix = pc.Workspace.RepoPrefix
+		}
+		if t.WorkspaceID == "" {
+			t.WorkspaceID = pc.Workspace.WorkspaceID
+		}
+		if t.ProjectID == "" {
+			t.ProjectID = pc.Workspace.ProjectID
+		}
 	}
-	if t.WorkspaceID == "" {
-		t.WorkspaceID = pc.Workspace.WorkspaceID
-	}
-	if t.ProjectID == "" {
-		t.ProjectID = pc.Workspace.ProjectID
+	if pc.Module != nil {
+		if t.Language == "" {
+			t.Language = pc.Module.Language
+		}
+		if t.PkgName == "" {
+			t.PkgName = pc.Module.ModuleName
+		}
 	}
 }
 
@@ -50,11 +68,32 @@ func ApplyParserContextToToNode(t *ToNode, pc *ParserContext) {
 // Return notes: this function only rewrites unresolved To values that can be
 // safely reserialized. It does not modify From or resolved To values.
 func ApplyParserContextToEdge(e *Edge, pc *ParserContext) {
-	if e == nil || pc == nil {
+	if e == nil {
+		return
+	}
+	normalizeArgumentEdgeMeta(e)
+	if pc == nil {
 		return
 	}
 	applyParserContextToEdgeTo(e, pc)
 	applyParserContextMeta(&e.Meta, pc)
+}
+
+// normalizeArgumentEdgeMeta keeps both historical argument-position keys in
+// sync. Parsers may emit either key, while downstream consumers can use one
+// canonical shape without breaking older language handlers.
+func normalizeArgumentEdgeMeta(e *Edge) {
+	if e.Kind != EdgeArgOf || e.Meta == nil {
+		return
+	}
+	index, hasIndex := e.Meta[MetaArgIndex].(int)
+	position, hasPosition := e.Meta[MetaArgPosition].(int)
+	if hasIndex && !hasPosition {
+		e.Meta[MetaArgPosition] = index
+	}
+	if hasPosition && !hasIndex {
+		e.Meta[MetaArgIndex] = position
+	}
 }
 
 func applyParserContextToEdgeTo(e *Edge, pc *ParserContext) {

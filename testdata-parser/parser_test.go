@@ -101,6 +101,8 @@ func walkTestdata(t *testing.T, relDir string) {
 			assertFixtureContract(t, relPath(root, path), result)
 			assertPhysicalPathSeparators(t, result, relPath(root, path))
 			assertEdgeSemanticContracts(t, result, relPath(root, path))
+			assertClosureAndAccessSemantics(t, result, relPath(root, path))
+			assertGenericConstraintSemantics(t, result, relPath(root, path))
 			assertUnifiedEdgeEndpoints(t, result, relPath(root, path))
 			assertNoDuplicateEdges(t, result, relPath(root, path))
 			assertNoEmptyUnresolvedKinds(t, result, relPath(root, path))
@@ -183,12 +185,103 @@ func walkTestdata(t *testing.T, relDir string) {
 
 func assertEdgeSemanticContracts(t *testing.T, result *basetypes.ExtractionResult, file string) {
 	t.Helper()
+	nodeKinds := make(map[string]basetypes.NodeKind, len(result.Nodes))
+	for _, node := range result.Nodes {
+		if node != nil {
+			nodeKinds[node.ID] = node.Kind
+		}
+	}
 	for _, kind := range basetypes.UncontractedEdgeKinds(result.Edges) {
 		t.Errorf("%s: edge kind %q has no semantic contract", file, kind)
 	}
 	for _, edge := range result.Edges {
 		if err := basetypes.ValidateEdgeSemanticContract(edge); err != nil {
 			t.Errorf("%s: invalid edge semantic contract: %v", file, err)
+		}
+		if edge == nil {
+			continue
+		}
+		for label, endpoint := range map[string]string{"from": edge.From, "to": edge.To} {
+			if basetypes.IsUnresolvedTarget(endpoint) {
+				continue
+			}
+			parsed := basetypes.ParseToNode(endpoint)
+			if actual, ok := nodeKinds[endpoint]; ok && actual != parsed.NodeKind {
+				t.Errorf("%s: %s endpoint kind mismatch: node=%q parsed=%q id=%q", file, label, actual, parsed.NodeKind, endpoint)
+			}
+		}
+	}
+}
+
+func assertClosureAndAccessSemantics(t *testing.T, result *basetypes.ExtractionResult, file string) {
+	t.Helper()
+	closures := make(map[string]bool)
+	for _, node := range result.Nodes {
+		if node == nil || node.Kind != basetypes.KindClosure {
+			continue
+		}
+		closures[node.ID] = true
+		if node.Meta == nil || node.Meta[basetypes.MetaIsClosure] != true {
+			t.Errorf("%s: closure %q is missing is_closure metadata", file, node.Name)
+		}
+	}
+	memberOf := make(map[string]bool)
+	for _, edge := range result.Edges {
+		if edge == nil {
+			continue
+		}
+		if edge.Kind == basetypes.EdgeMemberOf && closures[edge.From] {
+			memberOf[edge.From] = true
+			target := basetypes.ParseToNode(edge.To)
+			if target.NodeKind != basetypes.KindFunction && target.NodeKind != basetypes.KindMethod && target.NodeKind != basetypes.KindType && target.NodeKind != basetypes.KindInterface {
+				t.Errorf("%s: closure member_of target kind %q is invalid", file, target.NodeKind)
+			}
+		}
+		if edge.Kind == basetypes.EdgeCaptures && !closures[edge.From] {
+			t.Errorf("%s: captures edge source %q is not a closure", file, edge.From)
+		}
+		if edge.Kind == basetypes.EdgeCaptures {
+			target := basetypes.ParseToNode(edge.To)
+			if target.NodeKind != basetypes.KindLocal && target.NodeKind != basetypes.KindVariable && target.NodeKind != basetypes.KindField && target.NodeKind != basetypes.KindParam {
+				t.Errorf("%s: closure captures target kind %q is invalid", file, target.NodeKind)
+			}
+		}
+		if (edge.Kind == basetypes.EdgeReads || edge.Kind == basetypes.EdgeWrites) && edge.From != "" {
+			from := basetypes.ParseToNode(edge.From)
+			if from.NodeKind != basetypes.KindFunction && from.NodeKind != basetypes.KindMethod && from.NodeKind != basetypes.KindClosure {
+				t.Errorf("%s: %s source kind %q is not callable", file, edge.Kind, from.NodeKind)
+			}
+		}
+	}
+	for closureID := range closures {
+		if !memberOf[closureID] {
+			t.Errorf("%s: closure %q is missing member_of edge", file, closureID)
+		}
+	}
+}
+
+func assertGenericConstraintSemantics(t *testing.T, result *basetypes.ExtractionResult, file string) {
+	t.Helper()
+	for _, node := range result.Nodes {
+		if node == nil || node.Kind != basetypes.KindGenericParam {
+			continue
+		}
+		bound, _ := node.Meta[basetypes.MetaBound].(string)
+		found := false
+		for _, edge := range result.Edges {
+			if edge == nil || edge.Kind != basetypes.EdgeTypedAs || edge.From != node.ID {
+				continue
+			}
+			found = true
+			target := basetypes.ParseToNode(edge.To)
+			if target.NodeKind != basetypes.KindType && target.NodeKind != basetypes.KindInterface && target.NodeKind != basetypes.KindGenericParam {
+				t.Errorf("%s: generic parameter %q typed_as target kind %q is invalid", file, node.Name, target.NodeKind)
+			}
+		}
+		// Unbounded parameters (for example TypeScript's `T`) are valid and
+		// intentionally do not emit a typed_as edge.
+		if !found && strings.TrimSpace(bound) != "" {
+			t.Errorf("%s: generic parameter %q has no typed_as constraint edge", file, node.Name)
 		}
 	}
 }

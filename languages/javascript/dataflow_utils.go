@@ -113,6 +113,8 @@ func jsUnderlyingCallExpression(node *sitter.Node) *sitter.Node {
 		if node.NamedChildCount() > 0 {
 			return jsUnderlyingCallExpression(node.NamedChild(0))
 		}
+	case "member_expression", "subscript_expression":
+		return jsUnderlyingCallExpression(node.ChildByFieldName("object"))
 	}
 	return nil
 }

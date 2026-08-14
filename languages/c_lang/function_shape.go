@@ -56,6 +56,9 @@ func (h *CHandler) emitCFunctionShapeSubGraph(ownerID string, declNode *sitter.N
 			Meta:      map[string]any{basetypes.MetaPosition: pos},
 			StartCol:  int(p.StartPoint().Column), EndCol: int(p.EndPoint().Column),
 		}
+		if declaredType := cParameterTypeText(p, src); declaredType != "" {
+			node.Meta[basetypes.MetaFieldType] = declaredType
+		}
 		node = em.PrepareNode(node)
 		result.AddNode(node)
 		edge := &basetypes.Edge{
@@ -96,6 +99,21 @@ func (h *CHandler) emitCFunctionShapeSubGraph(ownerID string, declNode *sitter.N
 		}
 		result.AddEdge(em.PrepareEdge(edge))
 	}
+}
+
+// cParameterTypeText preserves pointer, array, and function-pointer qualifiers for a parameter.
+func cParameterTypeText(node *sitter.Node, src []byte) string {
+	if node == nil {
+		return ""
+	}
+	text := strings.TrimSpace(node.Content(src))
+	name := cExtractParamName(node, src)
+	if name != "" {
+		if index := strings.LastIndex(text, name); index >= 0 {
+			text = strings.TrimSpace(text[:index] + text[index+len(name):])
+		}
+	}
+	return strings.TrimSpace(text)
 }
 
 // stampCFunctionShape extracts the C function signature structure and writes it into meta

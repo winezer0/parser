@@ -143,6 +143,7 @@ func (h *PhpHandler) ProcessClosures(src []byte, em *tsemitter.NodeEmitter, ctx 
 			h.emitPhpClosureNodes(n.ID, entry.Body, src, em)
 		}
 	}
+	langutils.ResolveFileCaptureEndpoints(em)
 }
 
 // phpFunctionBodies returns the handler's one-pass function body index.

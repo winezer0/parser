@@ -14,9 +14,16 @@ func materializeGoBaseFacts(facts *basetypes.FlowFactCache, em *tsemitter.NodeEm
 		emitGoMaterializedValueFlow(fact.Source, fact.Target, fact.Line, fact.Meta, em)
 	}
 	for _, fact := range facts.Returns {
-		emitGoMaterializedValueFlow(fact.Source, fact.Target, fact.Line, map[string]any{
+		meta := map[string]any{
 			basetypes.MetaReturnPosition: fact.Position,
-		}, em)
+		}
+		if fact.Kind == basetypes.EdgeReturnsTo {
+			edge := basetypes.MakeEdge(fact.Source, basetypes.ToNodeFromID(fact.Target), basetypes.EdgeReturnsTo, em.FilePath, fact.Line)
+			edge.Meta = meta
+			em.Result.AddEdge(em.PrepareEdge(edge))
+			continue
+		}
+		emitGoMaterializedValueFlow(fact.Source, fact.Target, fact.Line, meta, em)
 	}
 	for _, fact := range facts.Calls {
 		materializeGoCallFact(fact, em)

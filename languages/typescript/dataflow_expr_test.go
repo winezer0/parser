@@ -37,6 +37,21 @@ func TestTypeScriptDataflow_ParamFlowsToLocal(t *testing.T) {
 	}
 }
 
+func TestTypeScriptDataflow_DirectReturnUsesValueFlow(t *testing.T) {
+	result, err := NewTypeScriptExtractorWithOptions(pipeline.FullValueFlowOptions()).Extract("test.ts", []byte(`function identity(value: string): string {
+  return value;
+}`), nil)
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, edge := range result.Edges {
+		if edge.Kind == basetypes.EdgeValueFlow && basetypes.ParseToNode(edge.To).Name == "identity" {
+			return
+		}
+	}
+	t.Fatal("expected direct return value_flow to identity")
+}
+
 func TestTypeScriptDataflow_ChainedAssignments(t *testing.T) {
 	src := []byte(`function pipeline(input: string) {
   let a = input;
@@ -360,6 +375,28 @@ function driver() {
 	if !hasReturnsTo {
 		t.Fatal("missing returns_to for value = source<string>()")
 	}
+}
+
+func TestTypeScriptDataflow_ReturnCallMemberPreservesCallee(t *testing.T) {
+	src := []byte(`function source(): { value: string } { return { value: "ok" }; }
+
+function driver() {
+  return source().value;
+}
+`)
+	extractor := NewTypeScriptExtractorWithOptions(pipeline.FullValueFlowOptions())
+	result, err := extractor.Extract("test.ts", src, nil)
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, edge := range tsEdgesOfKind(result.Edges, basetypes.EdgeReturnsTo) {
+		from := basetypes.ParseToNode(edge.From)
+		to := basetypes.ParseToNode(edge.To)
+		if from.Name == "source" && from.NodeKind == basetypes.KindFunction && to.Name == "driver" {
+			return
+		}
+	}
+	t.Fatal("expected returns_to from source to driver for return source().value")
 }
 
 func TestTypeScriptDataflow_TernaryExpressionFlowsBothBranchesToLocal(t *testing.T) {

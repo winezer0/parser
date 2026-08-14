@@ -68,3 +68,43 @@ func TestParserContextClassifyImportSource(t *testing.T) {
 		})
 	}
 }
+
+func TestApplyParserContextFillsOnlyMissingIdentity(t *testing.T) {
+	pc := &ParserContext{Module: &ModuleContext{Language: "go", ModuleName: "example.com/app"}}
+	node := &Node{}
+	ApplyParserContextToNode(node, pc)
+	if node.Language != "go" || node.PkgName != "example.com/app" {
+		t.Fatalf("context identity = language %q package %q", node.Language, node.PkgName)
+	}
+
+	to := ToNode{}
+	ApplyParserContextToToNode(&to, pc)
+	if to.Language != "go" || to.PkgName != "example.com/app" {
+		t.Fatalf("context target identity = language %q package %q", to.Language, to.PkgName)
+	}
+
+	known := &Node{Language: "rust", PkgName: "existing/pkg"}
+	ApplyParserContextToNode(known, pc)
+	if known.Language != "rust" || known.PkgName != "existing/pkg" {
+		t.Fatalf("context overwrote known identity: language %q package %q", known.Language, known.PkgName)
+	}
+}
+
+func TestApplyParserContextToEdgeNormalizesArgumentPosition(t *testing.T) {
+	for _, tc := range []struct {
+		name string
+		meta map[string]any
+		want int
+	}{
+		{name: "index", meta: map[string]any{MetaArgIndex: 2}, want: 2},
+		{name: "position", meta: map[string]any{MetaArgPosition: 3}, want: 3},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			e := &Edge{Kind: EdgeArgOf, Meta: tc.meta}
+			ApplyParserContextToEdge(e, nil)
+			if e.Meta[MetaArgIndex] != tc.want || e.Meta[MetaArgPosition] != tc.want {
+				t.Fatalf("argument metadata = %#v, want both keys=%d", e.Meta, tc.want)
+			}
+		})
+	}
+}

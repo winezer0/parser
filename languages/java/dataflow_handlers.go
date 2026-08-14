@@ -163,9 +163,17 @@ func (w *javaFlowWalker) handleReturnStatement(node *sitter.Node) {
 	line := int(node.StartPoint().Row) + 1
 	for _, source := range sources {
 		if w.mode == javaFlowBase && w.facts != nil {
-			w.facts.AddReturn(basetypes.ReturnFact{Source: source, Target: w.ownerID, Line: line, Kind: basetypes.EdgeReturnsTo})
+			kind := basetypes.EdgeValueFlow
+			if expr.Type() == "method_invocation" {
+				kind = basetypes.EdgeReturnsTo
+			}
+			w.facts.AddReturn(basetypes.ReturnFact{Source: source, Target: w.ownerID, Line: line, Kind: kind})
 			continue
 		}
-		w.emitJavaReturnsTo([]string{source}, line)
+		if expr.Type() == "method_invocation" {
+			w.emitJavaReturnsTo([]string{source}, line)
+		} else {
+			w.emitJavaValueFlow([]string{source}, w.ownerID, line)
+		}
 	}
 }

@@ -327,14 +327,18 @@ func (w *ktFlowWalker) handleKotlinJumpExpression(node *sitter.Node) {
 			if srcID == "" {
 				continue
 			}
+			kind := basetypes.EdgeValueFlow
+			if ktUnderlyingCallExpression(value) != nil {
+				kind = basetypes.EdgeReturnsTo
+			}
 			if w.mode == ktFlowBase && w.facts != nil {
-				w.facts.AddReturn(basetypes.ReturnFact{Source: srcID, Target: w.ownerID, Line: line, Kind: basetypes.EdgeReturnsTo})
+				w.facts.AddReturn(basetypes.ReturnFact{Source: srcID, Target: w.ownerID, Line: line, Kind: kind})
 				continue
 			}
 			edge := &basetypes.Edge{
 				From:       srcID,
 				To:         w.ownerID,
-				Kind:       basetypes.EdgeReturnsTo,
+				Kind:       kind,
 				SourceFile: w.filePath,
 				Line:       line,
 			}

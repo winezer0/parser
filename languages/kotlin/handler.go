@@ -124,6 +124,9 @@ func (h *KtHandler) ExtractNodes(src []byte, em *tsemitter.NodeEmitter, ctx *bas
 				return
 			}
 			expr := m.Captures["read.expr"]
+			if isKotlinAssignmentTarget(expr.Node) {
+				return
+			}
 			reads = append(reads, kotlinDeferredRead{
 				name:     m.Captures["read.field"].Text,
 				receiver: m.Captures["read.receiver"].Text,
@@ -150,7 +153,6 @@ func (h *KtHandler) ExtractNodes(src []byte, em *tsemitter.NodeEmitter, ctx *bas
 	})
 }
 
-// ProcessStructuralFacts emits Kotlin reads and writes.
 // ProcessStructuralFacts emits Kotlin reads and writes.
 func (h *KtHandler) ProcessStructuralFacts(src []byte, em *tsemitter.NodeEmitter, ctx *basetypes.HandlerCtx) {
 	hc, ok := basetypes.GetTyped[ktHandlerContext](ctx, ktCtxKey)

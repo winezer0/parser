@@ -155,13 +155,17 @@ func (w *cFlowWalker) handleCReturn(node *sitter.Node) {
 		if srcID == "" {
 			continue
 		}
+		kind := basetypes.EdgeValueFlow
+		if expr.Type() == "call_expression" {
+			kind = basetypes.EdgeReturnsTo
+		}
 		if w.mode == cFlowBase && w.facts != nil {
-			w.facts.AddReturn(basetypes.ReturnFact{Source: srcID, Target: w.ownerID, Line: line, Kind: basetypes.EdgeReturnsTo})
+			w.facts.AddReturn(basetypes.ReturnFact{Source: srcID, Target: w.ownerID, Line: line, Kind: kind})
 			continue
 		}
 		edge := &basetypes.Edge{
 			From: srcID, To: w.ownerID,
-			Kind: basetypes.EdgeReturnsTo, SourceFile: w.filePath, Line: line,
+			Kind: kind, SourceFile: w.filePath, Line: line,
 		}
 		w.em.Result.AddEdge(w.em.PrepareEdge(edge))
 	}

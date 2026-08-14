@@ -144,17 +144,21 @@ func (w *rsFlowWalker) handleRsReturn(node *sitter.Node) {
 		return
 	}
 	line := int(node.StartPoint().Row) + 1
-	sources := w.flowSources(expr)
+	sources := w.returnSources(expr)
+	kind := basetypes.EdgeValueFlow
+	if rsUnderlyingCallExpression(expr) != nil {
+		kind = basetypes.EdgeReturnsTo
+	}
 	for _, srcID := range sources {
 		if srcID == "" {
 			continue
 		}
 		if w.mode == rsFlowBase && w.facts != nil {
-			w.facts.AddReturn(basetypes.ReturnFact{Source: w.ownerID, Target: srcID, Line: line, Kind: basetypes.EdgeReturnsTo})
+			w.facts.AddReturn(basetypes.ReturnFact{Source: srcID, Target: w.ownerID, Line: line, Kind: kind})
 			continue
 		}
 		edge := &basetypes.Edge{
-			From: w.ownerID, To: srcID, Kind: basetypes.EdgeReturnsTo, SourceFile: w.filePath, Line: line,
+			From: srcID, To: w.ownerID, Kind: kind, SourceFile: w.filePath, Line: line,
 		}
 		w.em.Result.AddEdge(w.em.PrepareEdge(edge))
 	}

@@ -54,6 +54,8 @@ const (
 
 	// EdgeReturnsTo links a called function to the variable that receives its return value at the call site.
 	// For example, `x := f(...)` generates data flow from the called function to the left-hand variable of the assignment.
+	// Likewise, `return f(...)` links the called function to the enclosing function's return boundary.
+	// A direct `return value` is not a call result and must use EdgeValueFlow from value to the enclosing function.
 	// The parser first stores the owning caller ID and placeholders in metadata such as returns_to_call and call_line.
 	// A later indexing phase combines this with same-caller, same-line EdgeCalls edges to rewrite the source
 	// to the resolved called-function ID.

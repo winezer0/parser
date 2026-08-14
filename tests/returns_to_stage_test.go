@@ -25,17 +25,17 @@ func TestBaseValueFlowReturnsToAcrossLanguages(t *testing.T) {
 		source     []byte
 		newHandler func() pipeline.NodeHandler
 	}{
-		{"c", "sample.c", []byte("int run() { return 1; }"), func() pipeline.NodeHandler { return c_lang.NewCHandler() }},
+		{"c", "sample.c", []byte("int run() { int x = source(); }"), func() pipeline.NodeHandler { return c_lang.NewCHandler() }},
 		{"cpp", "sample.cpp", []byte("int source(); int run() { int x = source(); }"), func() pipeline.NodeHandler { return cpp.NewCppHandler() }},
-		{"csharp", "sample.cs", []byte("class C { int Run() { return 1; } }"), func() pipeline.NodeHandler { return csharp.NewCSharpHandler() }},
-		{"golang", "sample.go", []byte("package sample\nfunc source() int { return 1 }\nfunc run() { value := source() }"), func() pipeline.NodeHandler { return golang.NewGoHandler() }},
-		{"java", "sample.java", []byte("class C { int run() { return 1; } }"), func() pipeline.NodeHandler { return java.NewJavaHandler() }},
-		{"javascript", "sample.js", []byte("function source() { return 1; } function run() { const x = source(); }"), func() pipeline.NodeHandler { return javascript.NewJSHandler() }},
-		{"kotlin", "sample.kt", []byte("fun source(): Int = 1\nfun run() { val x = source() }"), func() pipeline.NodeHandler { return kotlin.NewKtHandler() }},
-		{"php", "sample.php", []byte("<?php function run() { return 1; }"), func() pipeline.NodeHandler { return php.NewPhpHandler() }},
-		{"python", "sample.py", []byte("def run():\n    return 1\n"), func() pipeline.NodeHandler { return python.NewPyHandler() }},
-		{"rust", "sample.rs", []byte("fn run() -> i32 { return 1; }"), func() pipeline.NodeHandler { return rust.NewRustHandler() }},
-		{"typescript", "sample.ts", []byte("function source(): number { return 1; } function run() { const x = source(); }"), func() pipeline.NodeHandler { return typescript.NewTSHandler() }},
+		{"csharp", "sample.cs", []byte("class C { void Run() { int x = Source(); } }"), func() pipeline.NodeHandler { return csharp.NewCSharpHandler() }},
+		{"golang", "sample.go", []byte("package sample\nfunc run() { value := source() }"), func() pipeline.NodeHandler { return golang.NewGoHandler() }},
+		{"java", "sample.java", []byte("class C { void run() { int x = source(); } }"), func() pipeline.NodeHandler { return java.NewJavaHandler() }},
+		{"javascript", "sample.js", []byte("function run() { const x = source(); }"), func() pipeline.NodeHandler { return javascript.NewJSHandler() }},
+		{"kotlin", "sample.kt", []byte("fun run() { val x = source() }"), func() pipeline.NodeHandler { return kotlin.NewKtHandler() }},
+		{"php", "sample.php", []byte("<?php function run() { $x = source(); }"), func() pipeline.NodeHandler { return php.NewPhpHandler() }},
+		{"python", "sample.py", []byte("def run():\n    value = source()\n"), func() pipeline.NodeHandler { return python.NewPyHandler() }},
+		{"rust", "sample.rs", []byte("fn run() { let x = source(); }"), func() pipeline.NodeHandler { return rust.NewRustHandler() }},
+		{"typescript", "sample.ts", []byte("function run() { const x = source(); }"), func() pipeline.NodeHandler { return typescript.NewTSHandler() }},
 	}
 	options := pipeline.ExtractOptions{DisabledStages: map[pipeline.StageID]bool{
 		pipeline.StageFullValueFlow: true,

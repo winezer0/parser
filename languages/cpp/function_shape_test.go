@@ -72,11 +72,21 @@ func TestExtractFunctionShapeUsesTypeEndpoints(t *testing.T) {
 AppConfig make_config(const AppConfig& cfg) {
     return cfg;
 }
+
 `)
 	extractor := NewCppExtractor()
 	result, err := extractor.Extract("test.cpp", src, nil)
 	if err != nil {
 		t.Fatal(err)
+	}
+	var paramType string
+	for _, node := range result.Nodes {
+		if node.Kind == basetypes.KindParam && node.Name == "cfg" {
+			paramType, _ = node.Meta[basetypes.MetaFieldType].(string)
+		}
+	}
+	if paramType != "const AppConfig&" {
+		t.Fatalf("cfg declared type = %q, want const AppConfig&", paramType)
 	}
 	var typedAsOK, returnsOK bool
 	for _, edge := range result.Edges {
@@ -100,4 +110,37 @@ AppConfig make_config(const AppConfig& cfg) {
 	if !typedAsOK || !returnsOK {
 		t.Fatalf("expected typed_as and returns AppConfig type endpoints, got typed_as=%v returns=%v", typedAsOK, returnsOK)
 	}
+}
+
+func TestExtractCppConceptConstraint(t *testing.T) {
+	src := []byte(`template<typename T>
+requires Sortable<T>
+T identity(T value) { return value; }
+`)
+	result, err := NewCppExtractor().Extract("test.cpp", src, nil)
+	if err != nil {
+		t.Fatal(err)
+	}
+	var genericID string
+	for _, node := range result.Nodes {
+		if node.Kind == basetypes.KindGenericParam && node.Name == "T" {
+			genericID = node.ID
+			if node.Meta == nil || node.Meta[basetypes.MetaBound] != "Sortable" {
+				t.Fatalf("expected T bound Sortable, got %#v", node.Meta)
+			}
+		}
+	}
+	if genericID == "" {
+		t.Fatal("expected constrained generic parameter T")
+	}
+	for _, edge := range result.Edges {
+		if edge.From != genericID || edge.Kind != basetypes.EdgeTypedAs {
+			continue
+		}
+		to := basetypes.ParseToNode(edge.To)
+		if to.NodeKind == basetypes.KindType && to.Name == "Sortable" {
+			return
+		}
+	}
+	t.Fatal("expected T typed_as Sortable")
 }

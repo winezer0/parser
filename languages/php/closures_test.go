@@ -146,3 +146,22 @@ function outer() {
 		}
 	}
 }
+
+func TestPhpArrowFunctionCapturesOuterVariable(t *testing.T) {
+	src := []byte(`<?php
+function outer() {
+    $offset = 1;
+    $fn = fn($value) => $value + $offset;
+}
+`)
+	result, err := NewPHPExtractor().Extract("test.php", src, nil)
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, edge := range result.Edges {
+		if edge.Kind == basetypes.EdgeCaptures && edge.Meta[basetypes.MetaCapturedVar] == "offset" {
+			return
+		}
+	}
+	t.Fatal("expected capture edge for arrow function outer variable $offset")
+}

@@ -302,33 +302,59 @@ func (w *tsFlowWalker) emitMemberRead(node *sitter.Node) {
 	w.em.Result.AddEdge(w.em.PrepareEdge(edge))
 }
 
-// handleReturnStatement processes return statements, emits returns_to edges
-// Direction: From=function(owner) -> To=return value source, aligned with Go implementation
+// handleReturnStatement processes return statements as intra-function value flow.
+// Direction: From=return value source -> To=function(owner).
 func (w *tsFlowWalker) handleReturnStatement(node *sitter.Node) {
 	expr := node.ChildByFieldName("expression")
+	if expr == nil && node.NamedChildCount() > 0 {
+		expr = node.NamedChild(0)
+	}
 	if expr == nil {
 		return
 	}
 	line := int(node.StartPoint().Row) + 1
-	for _, srcID := range w.flowSources(expr) {
+	for _, srcID := range w.returnSources(expr) {
 		if srcID == "" {
 			continue
 		}
+		kind := basetypes.EdgeValueFlow
+		if tsUnderlyingCallExpression(expr) != nil {
+			kind = basetypes.EdgeReturnsTo
+		}
 		if w.mode == tsFlowBase {
 			if w.facts != nil {
-				w.facts.AddReturn(basetypes.ReturnFact{Source: w.ownerID, Target: srcID, Line: line, Kind: basetypes.EdgeReturnsTo})
+				w.facts.AddReturn(basetypes.ReturnFact{Source: srcID, Target: w.ownerID, Line: line, Kind: kind})
 			}
 			continue
 		}
 		edge := &basetypes.Edge{
-			From:       w.ownerID,
-			To:         srcID,
-			Kind:       basetypes.EdgeReturnsTo,
+			From:       srcID,
+			To:         w.ownerID,
+			Kind:       kind,
 			SourceFile: w.filePath,
 			Line:       line,
 		}
 		w.em.Result.AddEdge(w.em.PrepareEdge(edge))
 	}
+}
+
+// returnSources preserves the callable target for return call().field and similar expressions.
+func (w *tsFlowWalker) returnSources(node *sitter.Node) []string {
+	call := tsUnderlyingCallExpression(node)
+	if call == nil {
+		return w.flowSources(node)
+	}
+	functionNode := call.ChildByFieldName("function")
+	if functionNode == nil {
+		return w.flowSources(node)
+	}
+	callee := tsCallTarget(functionNode, w.src)
+	if callee.Name == "" && callee.ID == "" {
+		return w.flowSources(node)
+	}
+	return []string{basetypes.ToNodeIDWithContext(basetypes.ToNode{
+		NodeKind: basetypes.KindFunction, Name: callee.Name, IsResolved: false,
+	}, w.em.Context)}
 }
 
 func (w *tsFlowWalker) emitMemberWrite(node *sitter.Node) {

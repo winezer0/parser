@@ -1,4 +1,4 @@
-﻿package rust
+package rust
 
 import (
 	"testing"
@@ -103,7 +103,7 @@ fn run() {
 	}
 }
 
-func TestRsDataflow_ReturnStatementProducesReturnsTo(t *testing.T) {
+func TestRsDataflow_ReturnStatementProducesValueFlow(t *testing.T) {
 	src := []byte(`fn identity(v: i32) -> i32 {
     return v;
 }
@@ -115,13 +115,13 @@ func TestRsDataflow_ReturnStatementProducesReturnsTo(t *testing.T) {
 	}
 	var returnsTo bool
 	for _, e := range result.Edges {
-		if e.Kind == basetypes.EdgeReturnsTo {
+		if e.Kind == basetypes.EdgeValueFlow {
 			returnsTo = true
 			break
 		}
 	}
 	if !returnsTo {
-		t.Fatal("expected EdgeReturnsTo from identity for return v")
+		t.Fatal("expected EdgeValueFlow from return value to identity")
 	}
 }
 
@@ -193,6 +193,29 @@ fn run() {
 	if !returnsTo {
 		t.Fatal("expected EdgeReturnsTo from greet() to local msg")
 	}
+}
+
+func TestRsDataflow_ReturnCallFieldPreservesCallee(t *testing.T) {
+	src := []byte(`struct User { value: i32 }
+
+fn source() -> User { User { value: 1 } }
+fn wrapper() -> i32 { return source().value; }
+`)
+	result, err := NewRustExtractor().Extract("test.rs", src, nil)
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, edge := range result.Edges {
+		if edge == nil || edge.Kind != basetypes.EdgeReturnsTo {
+			continue
+		}
+		from := basetypes.ParseToNode(edge.From)
+		to := basetypes.ParseToNode(edge.To)
+		if from.Name == "source" && to.Name == "wrapper" {
+			return
+		}
+	}
+	t.Fatal("expected returns_to from source to wrapper for return source().value")
 }
 
 func TestRsDataflow_SelfFieldReadResolvedOrigin(t *testing.T) {

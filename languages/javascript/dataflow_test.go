@@ -105,6 +105,21 @@ func TestJSDataflow_ParamToLocalFlow(t *testing.T) {
 	}
 }
 
+func TestJSDataflow_DirectReturnUsesValueFlow(t *testing.T) {
+	result, err := NewJavaScriptExtractor().Extract("test.js", []byte(`function identity(value) {
+    return value;
+}`), nil)
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, edge := range result.Edges {
+		if edge.Kind == basetypes.EdgeValueFlow && basetypes.ParseToNode(edge.To).Name == "identity" {
+			return
+		}
+	}
+	t.Fatal("expected direct return value_flow to identity")
+}
+
 func TestJSDataflow_AssignmentFlow(t *testing.T) {
 	src := []byte(`function run() {
     let x = 1;
@@ -261,6 +276,28 @@ async function driver(input) {
 		}
 	}
 	t.Fatal("expected returns_to edge for await source()")
+}
+
+func TestJSDataflow_ReturnCallMemberPreservesCallee(t *testing.T) {
+	src := []byte(`function source() { return { value: 1 }; }
+function driver() {
+    return source().value;
+}`)
+	result, err := NewJavaScriptExtractor().Extract("test.js", src, nil)
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, edge := range result.Edges {
+		if edge.Kind != basetypes.EdgeReturnsTo || edge.To == "" {
+			continue
+		}
+		from := basetypes.ParseToNode(edge.From)
+		to := basetypes.ParseToNode(edge.To)
+		if from.Name == "source" && from.NodeKind == basetypes.KindFunction && to.Name == "driver" {
+			return
+		}
+	}
+	t.Fatal("expected returns_to from source to driver for return source().value")
 }
 
 func jsFindNode(result *basetypes.ExtractionResult, kind basetypes.NodeKind, name string) *basetypes.Node {

@@ -48,7 +48,7 @@ func (w *phpFlowWalker) handlePhpAssignment(node *sitter.Node) {
 			line := int(left.StartPoint().Row) + 1
 			edge := &basetypes.Edge{
 				From: w.ownerID,
-				To:   basetypes.ToNodeIDWithContext(basetypes.ToNode{NodeKind: basetypes.KindFunction, Name: fieldPath, IsResolved: false}, w.em.Context),
+				To:   basetypes.ToNodeIDWithContext(basetypes.ToNode{NodeKind: basetypes.KindField, Name: fieldPath, Language: basetypes.LanguagePHP, IsResolved: false}, w.em.Context),
 				Kind: basetypes.EdgeWrites, SourceFile: w.filePath, Line: line,
 			}
 			w.em.Result.AddEdge(w.em.PrepareEdge(edge))
@@ -119,14 +119,19 @@ func (w *phpFlowWalker) handlePhpReturn(node *sitter.Node) {
 		if srcID == "" {
 			continue
 		}
+		kind := basetypes.EdgeValueFlow
+		switch expr.Type() {
+		case "function_call_expression", "member_call_expression", "scoped_call_expression":
+			kind = basetypes.EdgeReturnsTo
+		}
 		if w.mode == phpFlowBase && w.facts != nil {
-			w.facts.AddReturn(basetypes.ReturnFact{Source: srcID, Target: w.ownerID, Line: line, Kind: basetypes.EdgeReturnsTo})
+			w.facts.AddReturn(basetypes.ReturnFact{Source: srcID, Target: w.ownerID, Line: line, Kind: kind})
 			continue
 		}
 		edge := &basetypes.Edge{
 			From: srcID,
 			To:   w.ownerID,
-			Kind: basetypes.EdgeReturnsTo, SourceFile: w.filePath, Line: line,
+			Kind: kind, SourceFile: w.filePath, Line: line,
 		}
 		w.em.Result.AddEdge(w.em.PrepareEdge(edge))
 	}

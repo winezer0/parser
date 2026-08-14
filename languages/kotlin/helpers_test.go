@@ -17,10 +17,10 @@ func TestFindKotlinAssignmentTargetsUsesNamedNodes(t *testing.T) {
 	defer tree.Close()
 
 	writes, reads := findKotlinAssignmentTargets(tree.RootNode(), source, 0)
-	if len(writes) != 1 || writes[0].receiver != "input" || writes[0].name != "other" || writes[0].line != 2 {
-		t.Fatalf("writes = %#v, want the existing assignment traversal result", writes)
+	if len(writes) != 1 || writes[0].receiver != "input" || writes[0].name != "value" || writes[0].line != 2 {
+		t.Fatalf("writes = %#v, want the assignment left-hand side", writes)
 	}
-	if len(reads) != 0 {
-		t.Fatalf("reads = %#v, want no read for an assignment child", reads)
+	if len(reads) != 1 || reads[0].receiver != "input" || reads[0].name != "other" || reads[0].line != 2 {
+		t.Fatalf("reads = %#v, want the assignment right-hand side", reads)
 	}
 }

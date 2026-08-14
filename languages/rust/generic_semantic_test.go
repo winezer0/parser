@@ -1,4 +1,4 @@
-﻿package rust
+package rust
 
 import (
 	"testing"
@@ -251,6 +251,40 @@ func TestExtractGenericTypeParams(t *testing.T) {
 	params, ok := typeNode.Meta[basetypes.MetaParams].([]string)
 	if !ok || len(params) != 2 || params[0] != "T" || params[1] != "U" {
 		t.Fatalf("expected generic params [T U], got %#v", typeNode.Meta[basetypes.MetaParams])
+	}
+}
+
+func TestRustGenericMultipleBoundsEmitTypedAsEdges(t *testing.T) {
+	src := []byte(`fn copy_value<T: Clone + Send>(value: T) -> T {
+    value
+}
+`)
+	result, err := NewRustExtractor().Extract("test.rs", src, nil)
+	if err != nil {
+		t.Fatal(err)
+	}
+	var genericID string
+	for _, node := range result.Nodes {
+		if node.Kind == basetypes.KindGenericParam && node.Name == "T" {
+			genericID = node.ID
+			if node.Meta[basetypes.MetaBound] != "Clone + Send" {
+				t.Fatalf("generic bound = %#v, want original bound", node.Meta[basetypes.MetaBound])
+			}
+			break
+		}
+	}
+	if genericID == "" {
+		t.Fatal("expected generic parameter T")
+	}
+	found := map[string]bool{}
+	for _, edge := range result.Edges {
+		if edge.From != genericID || edge.Kind != basetypes.EdgeTypedAs {
+			continue
+		}
+		found[basetypes.ParseToNode(edge.To).Name] = true
+	}
+	if !found["Clone"] || !found["Send"] {
+		t.Fatalf("typed_as bounds = %#v, want Clone and Send", found)
 	}
 }
 

@@ -92,6 +92,8 @@ func assertFixtureFile(t *testing.T, registry *tsmgr.Registry, root, group, path
 	assertFixtureContract(t, path, result)
 	assertPhysicalPathSeparators(t, result, path)
 	assertEdgeSemanticContracts(t, result, path)
+	assertClosureAndAccessSemantics(t, result, path)
+	assertGenericConstraintSemantics(t, result, path)
 	assertUnifiedEdgeEndpoints(t, result, path)
 	assertNoEmptyUnresolvedKinds(t, result, path)
 	assertNoDuplicateEdges(t, result, path)

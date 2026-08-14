@@ -53,6 +53,9 @@ func (h *CppHandler) emitCppFunctionShapeSubGraph(ownerID string, declNode *sitt
 			Meta:      map[string]any{basetypes.MetaPosition: pos},
 			StartCol:  int(p.StartPoint().Column), EndCol: int(p.EndPoint().Column),
 		}
+		if declaredType := cppParameterTypeText(p, src); declaredType != "" {
+			node.Meta[basetypes.MetaFieldType] = declaredType
+		}
 		basetypes.ApplyParserContextToNode(node, pc)
 		result.AddNode(node)
 		edge := basetypes.MakeEdge(paramID, basetypes.ToNode{ID: ownerID, IsResolved: true}, basetypes.EdgeParamOf, filePath, startLine)
@@ -78,6 +81,21 @@ func (h *CppHandler) emitCppFunctionShapeSubGraph(ownerID string, declNode *sitt
 		basetypes.ApplyParserContextToEdge(edgeReturns, pc)
 		result.AddEdge(edgeReturns)
 	}
+}
+
+// cppParameterTypeText preserves pointer, reference, array, and function-pointer qualifiers.
+func cppParameterTypeText(node *sitter.Node, src []byte) string {
+	if node == nil {
+		return ""
+	}
+	text := strings.TrimSpace(node.Content(src))
+	name := cppParameterName(node, src)
+	if name != "" {
+		if index := strings.LastIndex(text, name); index >= 0 {
+			text = strings.TrimSpace(text[:index] + text[index+len(name):])
+		}
+	}
+	return strings.TrimSpace(text)
 }
 
 // stampCppFunctionShape extracts the function signature structure and writes to meta.
