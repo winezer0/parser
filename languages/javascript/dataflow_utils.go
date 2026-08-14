@@ -109,7 +109,7 @@ func jsUnderlyingCallExpression(node *sitter.Node) *sitter.Node {
 	switch node.Type() {
 	case "call_expression":
 		return node
-	case "parenthesized_expression":
+	case "parenthesized_expression", "await_expression", "yield_expression":
 		if node.NamedChildCount() > 0 {
 			return jsUnderlyingCallExpression(node.NamedChild(0))
 		}

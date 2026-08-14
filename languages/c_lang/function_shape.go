@@ -73,7 +73,7 @@ func (h *CHandler) emitCFunctionShapeSubGraph(ownerID string, declNode *sitter.N
 			if typeName != "" {
 				typedAsEdge := &basetypes.Edge{
 					From:       node.ID,
-					To:         basetypes.ToNodeIDWithContext(basetypes.ToNode{NodeKind: basetypes.KindFunction, Name: typeName, IsResolved: false}, pc),
+					To:         basetypes.ToNodeIDWithContext(basetypes.ToNode{NodeKind: basetypes.KindType, Name: typeName, Language: basetypes.LanguageC, IsResolved: false}, pc),
 					Kind:       basetypes.EdgeTypedAs,
 					SourceFile: filePath,
 					Line:       startLine,
@@ -88,7 +88,7 @@ func (h *CHandler) emitCFunctionShapeSubGraph(ownerID string, declNode *sitter.N
 	if ret := cReturnType(declNode, src); ret != "" {
 		edge := &basetypes.Edge{
 			From:       ownerID,
-			To:         basetypes.ToNodeIDWithContext(basetypes.ToNode{NodeKind: basetypes.KindFunction, Name: ret, IsResolved: false}, pc),
+			To:         basetypes.ToNodeIDWithContext(basetypes.ToNode{NodeKind: basetypes.KindType, Name: ret, Language: basetypes.LanguageC, IsResolved: false}, pc),
 			Kind:       basetypes.EdgeReturns,
 			SourceFile: filePath,
 			Line:       declLine,

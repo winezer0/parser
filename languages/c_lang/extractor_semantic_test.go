@@ -112,6 +112,27 @@ func TestCFunctionShapePtrParam(t *testing.T) {
 	t.Fatal("expected function node 'process'")
 }
 
+func TestCFunctionShapeUsesTypeTargets(t *testing.T) {
+	result, err := NewCExtractor().Extract("test.c", []byte(`int* process(char* name) { return 0; }
+`), nil)
+	if err != nil {
+		t.Fatal(err)
+	}
+	checked := 0
+	for _, edge := range result.Edges {
+		if edge.Kind != basetypes.EdgeTypedAs && edge.Kind != basetypes.EdgeReturns {
+			continue
+		}
+		checked++
+		if target := basetypes.ParseToNode(edge.To); target.NodeKind != basetypes.KindType {
+			t.Fatalf("%s target kind = %q, want %q", edge.Kind, target.NodeKind, basetypes.KindType)
+		}
+	}
+	if checked < 2 {
+		t.Fatalf("checked %d type edges, want parameter and return type edges", checked)
+	}
+}
+
 func TestExtractEnum(t *testing.T) {
 	src := []byte(`enum Color {
     RED,

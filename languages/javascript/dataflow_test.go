@@ -233,6 +233,36 @@ function main(cmd) {
 	t.Fatal("expected member call receiver meta")
 }
 
+func TestJSDataflow_AsyncAwaitReturnsTo(t *testing.T) {
+	src := []byte(`async function source(input) {
+    return input;
+}
+async function driver(input) {
+    const value = await source(input);
+    return value;
+}`)
+	result, err := NewJavaScriptExtractor().Extract("test.js", src, nil)
+	if err != nil {
+		t.Fatal(err)
+	}
+	var valueID string
+	for _, node := range result.Nodes {
+		if node.Kind == basetypes.KindLocal && node.Name == "value" {
+			valueID = node.ID
+			break
+		}
+	}
+	if valueID == "" {
+		t.Fatal("expected local node value")
+	}
+	for _, edge := range result.Edges {
+		if edge.Kind == basetypes.EdgeReturnsTo && edge.To == valueID {
+			return
+		}
+	}
+	t.Fatal("expected returns_to edge for await source()")
+}
+
 func jsFindNode(result *basetypes.ExtractionResult, kind basetypes.NodeKind, name string) *basetypes.Node {
 	for _, node := range result.Nodes {
 		if node.Kind == kind && node.Name == name {
