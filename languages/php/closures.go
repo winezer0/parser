@@ -20,31 +20,6 @@ func walkPhpNodes(node *sitter.Node, fn func(*sitter.Node) bool) {
 	}
 }
 
-// phpFuncBody finds the function or method body from the AST root by start line.
-func phpFuncBody(node *basetypes.Node, root *sitter.Node, src []byte) *sitter.Node {
-	if root == nil || node == nil {
-		return nil
-	}
-	var result *sitter.Node
-	var walkFn func(n *sitter.Node)
-	walkFn = func(n *sitter.Node) {
-		if n == nil || result != nil {
-			return
-		}
-		switch n.Type() {
-		case "function_definition", "method_declaration":
-			if int(n.StartPoint().Row)+1 == node.StartLine {
-				result = n.ChildByFieldName("body")
-			}
-		}
-		for i := 0; i < int(n.NamedChildCount()); i++ {
-			walkFn(n.NamedChild(i))
-		}
-	}
-	walkFn(root)
-	return result
-}
-
 // emitPhpClosureNodes walks function or method bodies, finds anonymous and arrow functions, and emits closure nodes and edges.
 func (h *PhpHandler) emitPhpClosureNodes(ownerID string, body *sitter.Node, src []byte, em *tsemitter.NodeEmitter) {
 	filePath := em.FilePath

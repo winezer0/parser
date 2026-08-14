@@ -30,18 +30,22 @@ type cppDeferredCall struct {
 }
 
 // emitCppDeferredCalls emits deferred call edges
-func (h *CppHandler) emitCppDeferredCalls(em *tsemitter.NodeEmitter, src []byte, calls []cppDeferredCall, nsMap cppNamespaceMap) {
+func (h *CppHandler) emitCppDeferredCalls(em *tsemitter.NodeEmitter, src []byte, calls []cppDeferredCall, nsMap cppNamespaceMap, funcRanges *funcRange, localTypeEnvs map[string]cppTypeEnv) {
 	filePath := em.FilePath
 	result := em.Result
 	root := em.Root
 	if root == nil || len(calls) == 0 {
 		return
 	}
-	funcRanges := buildFuncRanges(result)
-	if len(funcRanges) == 0 {
+	if funcRanges == nil {
+		funcRanges = buildFuncRanges(result)
+	}
+	if len(funcRanges.Ranges()) == 0 {
 		return
 	}
-	tenv := buildCppLocalTypeEnvs(root, src, funcRanges)
+	if localTypeEnvs == nil {
+		localTypeEnvs = buildCppLocalTypeEnvs(root, src, funcRanges)
+	}
 	typeIndex := h.buildCppTypeIndex(result, nsMap)
 	methodIndex := h.buildCppMethodIndex(result)
 	for _, call := range calls {
@@ -53,7 +57,7 @@ func (h *CppHandler) emitCppDeferredCalls(em *tsemitter.NodeEmitter, src []byte,
 			h.emitCppNewCallEdge(em, call, callerID, typeIndex)
 			continue
 		}
-		receiverType := resolveCppCallReceiverType(call, callerID, src, tenv, typeIndex, methodIndex)
+		receiverType := resolveCppCallReceiverType(call, callerID, src, localTypeEnvs, typeIndex, methodIndex)
 		if receiverType != "" {
 			if method := findCppMethodInfo(methodIndex, receiverType, call.name, cppCallArity(call.node)); method.id != "" {
 				toNode := basetypes.ToNode{ID: method.id, IsResolved: true, ArgCount: call.argCount}
@@ -100,7 +104,11 @@ func (h *CppHandler) emitCppNewCallEdge(em *tsemitter.NodeEmitter, call cppDefer
 // buildCppMethodIndex builds the method index
 func (h *CppHandler) buildCppMethodIndex(result *basetypes.ExtractionResult) cppMethodIndex {
 	index := make(cppMethodIndex)
-	for _, node := range result.Nodes {
+	nodes := result.Nodes
+	if result != nil && result.FileAnalysisIndex != nil {
+		nodes = result.FileAnalysisIndex.FunctionNodes
+	}
+	for _, node := range nodes {
 		if node == nil || node.Kind != basetypes.KindMethod {
 			continue
 		}

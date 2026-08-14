@@ -5,6 +5,7 @@ import (
 
 	"github.com/winezer0/parser/basetypes"
 	"github.com/winezer0/parser/graphrelations"
+	"github.com/winezer0/parser/languages/langutils"
 	"github.com/winezer0/parser/tsemitter"
 	sitter "github.com/winezer0/parser/tsitter"
 )
@@ -53,15 +54,12 @@ func detectJSRouteExpr(callExpr *sitter.Node, src []byte) (string, bool) {
 	return path, true
 }
 
-func detectJSExpressRoutes(root *sitter.Node, src []byte) []expressRouteEvent {
+func detectJSExpressRoutes(index *langutils.SyntaxNodeIndex, src []byte) []expressRouteEvent {
 	var events []expressRouteEvent
-	walkJSNodes(root, func(n *sitter.Node) bool {
-		if n.Type() != "call_expression" {
-			return true
-		}
+	for _, n := range index.Nodes("call_expression") {
 		path, ok := detectJSRouteExpr(n, src)
 		if !ok {
-			return true
+			continue
 		}
 		fn := n.ChildByFieldName("function")
 		prop := fn.ChildByFieldName("property")
@@ -72,8 +70,7 @@ func detectJSExpressRoutes(root *sitter.Node, src []byte) []expressRouteEvent {
 			handlers: jsRouteHandlers(n, src),
 			line:     int(n.StartPoint().Row) + 1,
 		})
-		return true
-	})
+	}
 	return events
 }
 
@@ -126,7 +123,7 @@ func (h *JSHandler) emitJSExpressRoutes(events []expressRouteEvent, em *tsemitte
 	}
 }
 
-func (h *JSHandler) mineJSExpressRoutes(src []byte, em *tsemitter.NodeEmitter) {
-	events := detectJSExpressRoutes(em.Root, src)
+func (h *JSHandler) mineJSExpressRoutes(src []byte, em *tsemitter.NodeEmitter, index *langutils.SyntaxNodeIndex) {
+	events := detectJSExpressRoutes(index, src)
 	h.emitJSExpressRoutes(events, em)
 }

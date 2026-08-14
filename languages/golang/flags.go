@@ -4,7 +4,6 @@ import (
 	"strings"
 
 	"github.com/winezer0/parser/basetypes"
-	"github.com/winezer0/parser/languages/langutils"
 	"github.com/winezer0/parser/tsemitter"
 	sitter "github.com/winezer0/parser/tsitter"
 )
@@ -110,7 +109,7 @@ func (h *GoHandler) ProcessFlags(src []byte, em *tsemitter.NodeEmitter, ctx *bas
 	if !ok || state == nil {
 		return
 	}
-	funcRanges := langutils.BuildFuncRanges(em.Result)
+	funcRangeIndex := ctx.GetFuncRangeIndex()
 	h.emitGoFlagChecks(state.flagEvents,
-		func(line int) string { return langutils.FindEnclosingFunc(funcRanges, line) }, em)
+		func(line int) string { return funcRangeIndex.FindEnclosingFunc(line) }, em)
 }

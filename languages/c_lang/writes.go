@@ -5,7 +5,7 @@ import (
 )
 
 // cEmitFieldWrites emits write edges from a deferred field expression (write context)
-func (h *CHandler) cEmitFieldWrites(filePath string, result *basetypes.ExtractionResult, exprs []cDeferredFieldExpr, funcRanges []funcRange, tenv map[string]map[string]string, pc *basetypes.ParserContext) {
+func (h *CHandler) cEmitFieldWrites(filePath string, result *basetypes.ExtractionResult, exprs []cDeferredFieldExpr, funcRanges *funcRange, tenv map[string]map[string]string, pc *basetypes.ParserContext) {
 	for _, expr := range exprs {
 		if !expr.isWrite {
 			continue
@@ -46,6 +46,14 @@ func (h *CHandler) cResolveReceiver(varName, callerID string, tenv map[string]ma
 
 // cResolveFieldID Finds the resolved field node ID by field name and receiver type
 func (h *CHandler) cResolveFieldID(filePath, receiverType, fieldName string, result *basetypes.ExtractionResult) string {
+	if result != nil && result.FileAnalysisIndex != nil {
+		for _, node := range result.FileAnalysisIndex.Fields(receiverType, fieldName) {
+			if node != nil && node.Kind == basetypes.KindField {
+				return node.ID
+			}
+		}
+		return ""
+	}
 	for _, n := range result.Nodes {
 		if n == nil || n.Kind != basetypes.KindField || n.Name != fieldName {
 			continue
@@ -59,6 +67,9 @@ func (h *CHandler) cResolveFieldID(filePath, receiverType, fieldName string, res
 
 // cFieldExistsInResult checks whether the field node exists in the result
 func (h *CHandler) cFieldExistsInResult(fieldID string, result *basetypes.ExtractionResult) bool {
+	if result != nil && result.FileAnalysisIndex != nil {
+		return result.FileAnalysisIndex.Node(fieldID) != nil
+	}
 	for _, n := range result.Nodes {
 		if n != nil && n.ID == fieldID {
 			return true

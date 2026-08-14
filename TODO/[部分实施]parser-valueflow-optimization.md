@@ -262,7 +262,9 @@ The following items remain outside this parser-only implementation:
 
 - `scanengine` integration for discovering and requesting candidate functions.
 - Cross-file candidate selection and resolver-driven FullValueFlow upgrades.
-- Function depth and complexity budgets beyond the existing edge budget.
+- FullValueFlow function depth and complexity budgets are implemented in the
+  parser and upgrade path; calibration on small, medium, and large projects
+  remains.
 - Broader cross-language path and memory benchmarks.
 
 ## Implementation Boundary
@@ -272,22 +274,25 @@ through `ExtractPipeline.SupportsStage` and `SupportedStages`. The parser intent
 not implement cross-file contract resolution or choose FullValueFlow candidates; those belong
 to the scan and resolver layers.
 
-The remaining system-level work is therefore tracked separately:
+The system-level work is implemented in the adjacent scan and resolver layers;
+the parser remains intentionally limited to stage capability and per-file
+extraction:
 
-- Add scanengine candidate discovery and FullValueFlow upgrade requests.
-- Add resolver coordination for cross-file and cross-module candidates.
-- Add function depth and complexity budgets.
+- `[已实施（外部）]` scanengine candidate discovery and FullValueFlow upgrade requests.
+- `[已实施（外部）]` resolver coordination for cross-file and cross-module candidates.
+- `[已实施]` function depth and complexity budgets; calibration remains.
 - Add cross-language path and memory benchmarks.
 
 ## Current Partial-Implementation TODO
 
-- Add resolver-driven cross-file candidate selection beyond bounded endpoint
-  neighbor discovery.
-- Add FullValueFlow depth and complexity budgets.
+- `[已实施（外部）]` resolver-driven cross-file candidate selection beyond
+  bounded endpoint neighbor discovery.
+- `[已实施]` FullValueFlow depth and complexity budgets; large-project
+  calibration remains.
 - Expand performance baselines to large projects, memory usage, path-level
   measurements, and repeated upgrades.
 - Complete serial full-repository verification for affected parser, codeindex,
-  and mgsast packages.
+  and mgsast packages; targeted serial and race verification is complete.
 
 Completed verification:
 
@@ -323,7 +328,9 @@ Remaining:
 - Investigate SQLite secondary-index maintenance and commit cost separately;
   do not change transaction durability or drop indexes without a failure-path
   and crash-recovery design.
-- Complete serial full-repository tests and broad race/vet verification.
+- Complete serial full-repository tests and broad race/vet verification when
+  the full external workspaces are included in the execution window; targeted
+  serial/race/vet verification is complete.
 
 ## 2026-08-13 Completion Update
 
@@ -339,3 +346,36 @@ Remaining work outside this parser TODO:
 - Large-project, memory, path-level, and repeated-upgrade benchmarks.
 - Full graph_store Reader context/error migration and full ScanEngine graphquery
   migration, tracked by the mgsast graphquery TODO.
+
+## 2026-08-14 Verification update
+
+- Parser full tests, race tests, vet, and fixed 11-language semantic snapshots
+  pass.
+- Codeindex and mgsast targeted serial/race tests, real SQLite pathmatch retry,
+  resolver, and Contracts regeneration tests pass.
+- The remaining items are measurement scope and system-wide completion checks,
+  not missing parser stage implementations.
+
+## 2026-08-14 Parser Performance Completion Review
+
+Implemented in the parser workspace:
+
+- C now reuses a one-pass function body index in BaseValueFlow and
+  FullValueFlow.
+- Java function bodies, route class-prefix propagation, and grouped local type
+  inference avoid repeated AST subtree scans.
+- Python, JavaScript, TypeScript, Kotlin, PHP, Rust, and C# framework stages
+  share a lazy read-only `SyntaxNodeIndex` through `HandlerCtx`.
+- The parser has a repeated small-fixture benchmark covering all 11 built-in
+  primary languages and reports allocations.
+
+Verification completed in this workspace:
+
+- `go test ./...`
+- `go test -race ./...`
+- `go vet ./...`
+- Affected-language regression tests and whitespace validation.
+
+Still partial: the benchmark is not a large-project or peak-memory benchmark;
+full pre/post node-edge snapshot comparison on a fixed repository and external
+codeindex/mgsast end-to-end verification remain system-level TODOs.

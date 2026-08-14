@@ -7,7 +7,9 @@ import (
 
 	"github.com/winezer0/parser/basetypes"
 	"github.com/winezer0/parser/graphrelations"
+	"github.com/winezer0/parser/languages/langutils"
 	"github.com/winezer0/parser/tsemitter"
+	sitter "github.com/winezer0/parser/tsitter"
 )
 
 // Fastify: server.route({ method: 'GET', url: '/path', handler: fn })
@@ -17,26 +19,27 @@ var fastifyMethodRe = regexp.MustCompile(`method\s*:\s*\[?\s*['"]?(\w+)['"]?\s*,
 var fastifyURLRe = regexp.MustCompile(`url\s*:\s*['"]([^'"]+)['"]`)
 var fastifyHandlerRe = regexp.MustCompile(`handler\s*:\s*([A-Za-z_$][\w$]*(?:\.[A-Za-z_$][\w$]*)*)`)
 
-// emitFastifyRoutes scans source code for Fastify object route patterns
-func (h *TSHandler) emitFastifyRoutes(src []byte, em *tsemitter.NodeEmitter) {
+// emitFastifyRoutes scans indexed call expressions for Fastify object route patterns.
+func (h *TSHandler) emitFastifyRoutes(index *langutils.SyntaxNodeIndex, src []byte, em *tsemitter.NodeEmitter) {
 	text := string(src)
 	if !strings.Contains(text, "fastify") {
 		return
 	}
 	seen := make(map[string]struct{})
-	for _, line := range strings.Split(text, "\n") {
-		trimmed := strings.TrimSpace(line)
-		if !strings.Contains(trimmed, "method") || !strings.Contains(trimmed, "url") {
+	for _, call := range index.Nodes("call_expression") {
+		object := routeObjectArgument(call, src)
+		if object == nil {
 			continue
 		}
-		urlM := fastifyURLRe.FindStringSubmatch(trimmed)
+		objectText := object.Content(src)
+		urlM := fastifyURLRe.FindStringSubmatch(objectText)
 		if urlM == nil {
 			continue
 		}
 		path := urlM[1]
 		canonical, paramNames := graphrelations.NormalizeRoutePath(path)
 
-		for _, m := range fastifyMethodRe.FindAllStringSubmatch(trimmed, -1) {
+		for _, m := range fastifyMethodRe.FindAllStringSubmatch(objectText, -1) {
 			method := strings.ToUpper(m[1])
 			if method == "ALL" {
 				method = "ANY"
@@ -54,7 +57,7 @@ func (h *TSHandler) emitFastifyRoutes(src []byte, em *tsemitter.NodeEmitter) {
 				basetypes.MetaFramework:  basetypes.FrameworkFastify,
 				basetypes.MetaContractID: contractID,
 			}
-			if handler := routeHandlerFromLine(trimmed, fastifyHandlerRe); handler != "" {
+			if handler := routeHandlerFromLine(objectText, fastifyHandlerRe); handler != "" {
 				meta[basetypes.MetaRouteHandlers] = []string{handler}
 			}
 			if len(paramNames) > 0 {
@@ -67,4 +70,30 @@ func (h *TSHandler) emitFastifyRoutes(src []byte, em *tsemitter.NodeEmitter) {
 			em.Result.AddNode(em.PrepareNode(node))
 		}
 	}
+}
+
+// routeObjectArgument returns the first object literal passed to a member route call.
+func routeObjectArgument(call *sitter.Node, src []byte) *sitter.Node {
+	if call == nil {
+		return nil
+	}
+	function := call.ChildByFieldName("function")
+	if function == nil || function.Type() != "member_expression" {
+		return nil
+	}
+	property := function.ChildByFieldName("property")
+	if property == nil || property.Content(src) != "route" {
+		return nil
+	}
+	arguments := call.ChildByFieldName("arguments")
+	if arguments == nil {
+		return nil
+	}
+	for index := 0; index < int(arguments.NamedChildCount()); index++ {
+		argument := arguments.NamedChild(index)
+		if argument != nil && argument.Type() == "object" {
+			return argument
+		}
+	}
+	return nil
 }

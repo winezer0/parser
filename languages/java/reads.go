@@ -71,7 +71,7 @@ func isJavaFieldAccessWritable(node *sitter.Node) bool {
 }
 
 // emitJavaReadWriteEdge resolves field access and emits a read or write edge
-func (h *JavaHandler) emitJavaReadWriteEdge(node *sitter.Node, src []byte, filePath string, result *basetypes.ExtractionResult, tenv typeEnv, funcRanges []funcRange, fieldIndex map[string]string, kind basetypes.EdgeKind) {
+func (h *JavaHandler) emitJavaReadWriteEdge(node *sitter.Node, src []byte, filePath string, result *basetypes.ExtractionResult, tenv typeEnv, funcRanges *funcRange, fieldIndex map[string]string, kind basetypes.EdgeKind) {
 	callerID := findEnclosingFunc(funcRanges, int(node.StartPoint().Row)+1)
 	if callerID == "" {
 		return

@@ -4,7 +4,6 @@ import (
 	"strings"
 
 	"github.com/winezer0/parser/basetypes"
-	"github.com/winezer0/parser/languages/langutils"
 	sitter "github.com/winezer0/parser/tsitter"
 )
 
@@ -75,17 +74,20 @@ func findTSTypeNodeInAST(root *sitter.Node, name string, src []byte) (*sitter.No
 	return nil, 0, 0, ""
 }
 
-// funcRange function line range, unified implementation using langutils.FuncRange
-type funcRange = langutils.FuncRange
+// funcRange is the shared read-only function range index.
+type funcRange = basetypes.FuncRangeIndex
 
-// buildFuncRanges builds a list of function line ranges, delegated to langutils
-func buildFuncRanges(result *basetypes.ExtractionResult) []funcRange {
-	return langutils.BuildFuncRanges(result)
+// buildFuncRanges builds the shared function range index.
+func buildFuncRanges(result *basetypes.ExtractionResult) *funcRange {
+	return basetypes.BuildFuncRangeIndex(result)
 }
 
-// findEnclosingFunc finds the function containing the given line number, delegated to langutils
-func findEnclosingFunc(ranges []funcRange, line int) string {
-	return langutils.FindEnclosingFunc(ranges, line)
+// findEnclosingFunc finds the function containing the given line number.
+func findEnclosingFunc(ranges *funcRange, line int) string {
+	if ranges == nil {
+		return ""
+	}
+	return ranges.FindEnclosingFunc(line)
 }
 
 // isTSNodeDefined checks if a node is already defined

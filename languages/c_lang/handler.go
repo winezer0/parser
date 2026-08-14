@@ -28,10 +28,11 @@ type cDeferredFieldExpr struct {
 
 // cHandlerContext stores shared extraction state across handler stages.
 type cHandlerContext struct {
-	calls      []cDeferredCall
-	funcRanges []funcRange
-	fieldExprs []cDeferredFieldExpr
-	tenv       map[string]map[string]string
+	calls          []cDeferredCall
+	funcRanges     *funcRange
+	fieldExprs     []cDeferredFieldExpr
+	tenv           map[string]map[string]string
+	functionBodies *langutils.FunctionBodyIndex
 }
 
 const cHandlerCtxKey = "cHandlerContext"
@@ -112,11 +113,18 @@ func (h *CHandler) ExtractNodes(src []byte, em *tsemitter.NodeEmitter, ctx *base
 	// Build a type environment and store it in the handler context for later stages.
 	funcRanges := buildFuncRanges(em.Result)
 	tenv := cBuildTypeEnv(em.Root, src, funcRanges)
+	functionBodies := langutils.BuildFunctionBodyIndexWithResolver(
+		em.Root,
+		funcRanges,
+		cFindFunctionBody,
+		"function_definition",
+	)
 	ctx.Set(cHandlerCtxKey, &cHandlerContext{
-		calls:      calls,
-		funcRanges: funcRanges,
-		fieldExprs: fieldExprs,
-		tenv:       tenv,
+		calls:          calls,
+		funcRanges:     funcRanges,
+		fieldExprs:     fieldExprs,
+		tenv:           tenv,
+		functionBodies: functionBodies,
 	})
 }
 
@@ -138,7 +146,11 @@ func (h *CHandler) ProcessFullValueFlow(src []byte, em *tsemitter.NodeEmitter, c
 	if ctx != nil {
 		facts, candidates = ctx.Facts, ctx.FullValueFlowCandidates
 	}
-	h.emitCDataflow(em, src, cFlowFull, facts, candidates)
+	var fileIndex *basetypes.FileAnalysisIndex
+	if ctx != nil {
+		fileIndex = ctx.GetFileAnalysisIndex()
+	}
+	h.emitCDataflow(em, src, cFlowFull, facts, candidates, fileIndex, h.cFunctionBodies(em, ctx))
 }
 
 // ProcessBaseValueFlow emits bounded C assignments, arguments, and returns.
@@ -150,8 +162,27 @@ func (h *CHandler) ProcessBaseValueFlow(src []byte, em *tsemitter.NodeEmitter, c
 	if ctx != nil {
 		facts = ctx.Facts
 	}
-	h.emitCDataflow(em, src, cFlowBase, facts, nil)
+	var fileIndex *basetypes.FileAnalysisIndex
+	if ctx != nil {
+		fileIndex = ctx.GetFileAnalysisIndex()
+	}
+	h.emitCDataflow(em, src, cFlowBase, facts, nil, fileIndex, h.cFunctionBodies(em, ctx))
 	materializeCBaseFacts(facts, em)
+}
+
+// cFunctionBodies returns the one-pass function body index for the current file.
+func (h *CHandler) cFunctionBodies(em *tsemitter.NodeEmitter, ctx *basetypes.HandlerCtx) *langutils.FunctionBodyIndex {
+	if ctx != nil {
+		if hc, ok := basetypes.GetTyped[cHandlerContext](ctx, cHandlerCtxKey); ok && hc != nil && hc.functionBodies != nil {
+			return hc.functionBodies
+		}
+	}
+	return langutils.BuildFunctionBodyIndexWithResolver(
+		em.Root,
+		buildFuncRanges(em.Result),
+		cFindFunctionBody,
+		"function_definition",
+	)
 }
 
 // emitFunction emit function node

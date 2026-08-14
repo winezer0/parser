@@ -4,6 +4,7 @@ import (
 	"strings"
 
 	"github.com/winezer0/parser/basetypes"
+	"github.com/winezer0/parser/languages/langutils"
 	"github.com/winezer0/parser/tsemitter"
 	sitter "github.com/winezer0/parser/tsitter"
 )
@@ -18,6 +19,23 @@ type csharpFieldInfoIndex map[string]csharpFieldInfo
 
 func buildCSharpFieldInfoIndex(result *basetypes.ExtractionResult) csharpFieldInfoIndex {
 	index := make(csharpFieldInfoIndex)
+	if result != nil && result.FileAnalysisIndex != nil {
+		for _, nodes := range result.FileAnalysisIndex.FieldsByReceiverAndName {
+			for _, node := range nodes {
+				if node == nil || node.Kind != basetypes.KindField {
+					continue
+				}
+				receiver, _ := node.Meta[basetypes.MetaReceiver].(string)
+				if receiver == "" || node.Name == "" {
+					continue
+				}
+				fieldType, _ := node.Meta[basetypes.MetaFieldType].(string)
+				isStatic, _ := node.Meta[basetypes.MetaIsStatic].(bool)
+				index[receiver+"::"+node.Name] = csharpFieldInfo{id: node.ID, fieldType: normalizeCSharpTypeName(fieldType), isStatic: isStatic}
+			}
+		}
+		return index
+	}
 	for _, node := range result.Nodes {
 		if node.Kind != basetypes.KindField {
 			continue
@@ -37,38 +55,41 @@ func buildCSharpFieldInfoIndex(result *basetypes.ExtractionResult) csharpFieldIn
 	return index
 }
 
-func (h *CSharpHandler) emitCSharpReads(filePath string, src []byte, result *basetypes.ExtractionResult, tenv typeEnv, aliases csharpAliasMap, em *tsemitter.NodeEmitter) {
+func (h *CSharpHandler) emitCSharpReads(filePath string, src []byte, result *basetypes.ExtractionResult, tenv typeEnv, aliases csharpAliasMap, em *tsemitter.NodeEmitter, index *langutils.SyntaxNodeIndex) {
 	root := em.Root
 	if root == nil {
 		return
 	}
+	if index == nil {
+		index = langutils.BuildSyntaxNodeIndex(root)
+	}
 	funcRanges := buildFuncRanges(result)
 	methodInfoIndex := buildCSharpMethodInfoIndex(result)
 	fieldInfoIndex := buildCSharpFieldInfoIndex(result)
-	walkCSharpTree(root, func(node *sitter.Node) {
+	for _, node := range index.Nodes("member_access_expression") {
 		if !csharpIsReadableMemberAccess(node, src) {
-			return
+			continue
 		}
 		callerID := findEnclosingFunc(funcRanges, int(node.StartPoint().Row)+1)
 		if callerID == "" {
-			return
+			continue
 		}
 		receiverNode := node.ChildByFieldName("expression")
 		nameNode := node.ChildByFieldName("name")
 		if receiverNode == nil || nameNode == nil {
-			return
+			continue
 		}
 		receiverType := resolveCSharpValueTypeFromNode(receiverNode, src, callerID, result, tenv, methodInfoIndex, fieldInfoIndex, aliases)
 		if receiverType == "" {
-			return
+			continue
 		}
 		name := strings.TrimSpace(nameNode.Content(src))
 		if name == "" {
-			return
+			continue
 		}
 		field := fieldInfoIndex[receiverType+"::"+name]
 		if field.id == "" {
-			return
+			continue
 		}
 		toNode := basetypes.ToNode{ID: field.id, IsResolved: true}
 		edge := basetypes.MakeEdge(callerID, toNode, basetypes.EdgeReads, filePath, int(node.StartPoint().Row)+1)
@@ -77,16 +98,6 @@ func (h *CSharpHandler) emitCSharpReads(filePath string, src []byte, result *bas
 			edge.Meta[basetypes.MetaIsStaticAccess] = true
 		}
 		result.AddEdge(edge)
-	})
-}
-
-func walkCSharpTree(node *sitter.Node, visit func(*sitter.Node)) {
-	if node == nil {
-		return
-	}
-	visit(node)
-	for index := 0; index < int(node.NamedChildCount()); index++ {
-		walkCSharpTree(node.NamedChild(index), visit)
 	}
 }
 

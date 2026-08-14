@@ -287,3 +287,138 @@ All modified packages build and test clean:
 - Indexed Go function and method bodies with one AST traversal before BaseValueFlow walks them.
 - Reused the indexed body by declaration start line instead of searching from the AST root for every function.
 - Preserved the previous first-match behavior for duplicate start lines and kept the existing flow walker unchanged.
+
+## 2026-08-14 Shared FuncRangeIndex
+
+- Added a lazy, file-scoped `basetypes.FuncRangeIndex` cached on `ExtractionResult`.
+- Updated `languages/langutils.BuildFuncRanges` to reuse the cached ranges across
+  calls, so Calls, StructuralFacts, framework stages, and value-flow stages do not
+  rebuild the same function/method range list.
+- Preserved the existing innermost-function selection rule and did not change AST
+  function-body lookup, receiver lookup, or cross-file behavior.
+- `ExtractionResult.AddNode` invalidates the cached index only when a function or
+  method node is appended, so closure/framework nodes do not force later stages to
+  rebuild an unchanged function-range index.
+- The range slice is treated as read-only after construction; it is valid only for
+  the current extraction result and must not be reused across files.
+
+## 2026-08-14 HandlerCtx FuncRangeIndex Integration
+
+- `HandlerCtx` now exposes getter/setter methods for the same file-scoped index
+  owned by `ExtractionResult`; it does not create a second range cache.
+- `ExtractPipeline` attaches the index immediately after `ExtractNodes` and before
+  optional stages run, so every language stage receives the completed file index.
+- Existing slice-based `BuildFuncRanges` adapters remain for compatibility. Full
+  migration of each language helper to direct index queries is intentionally a
+  follow-up because those helpers also iterate ranges and require signature-level
+  changes plus per-language regression coverage.
+
+## 2026-08-14 All-language FuncRangeIndex migration
+
+- Migrated C, C++, C#, Java, JavaScript, Kotlin, PHP, Python, Rust, and
+  TypeScript production stages from slice-based function-range construction and
+  linear lookup to `basetypes.FuncRangeIndex` queries.
+- Updated stages that enumerate functions to consume the index's read-only
+  `Ranges()` view; nested-function and equal-span selection remains owned by the
+  shared interval-tree query.
+- Kept `languages/langutils.BuildFuncRanges` and `FindEnclosingFunc` as
+  compatibility APIs for existing callers and tests. They are no longer used by
+  built-in language production stages; generic value-reference emitters now query
+  `FuncRangeIndex` directly as well.
+- Added a deterministic reference comparison covering nested, equal-span,
+  single-line, boundary, and out-of-range queries.
+- Remaining file-level indexes such as function bodies, receivers, fields,
+  parameters, and framework AST classifications are separate optimizations and
+  are not implied by this migration.
+
+## 2026-08-14 File-level body and framework index follow-up
+
+- C now builds a one-pass `FunctionBodyIndex` after node extraction and reuses
+  it in both BaseValueFlow and FullValueFlow. The old AST-root function walk is
+  retained only as a direct-helper fallback.
+- Java route traversal carries the nearest class prefix through one recursive
+  visit. Java local type inference groups variables by declaration before
+  scanning object creation expressions.
+- Added lazy `langutils.SyntaxNodeIndex` storage in `HandlerCtx`. Python,
+  JavaScript, TypeScript, Kotlin, PHP, Rust, and C# framework/route stages now
+  consume the shared node classification cache. The cache uses full child
+  traversal because Kotlin Ktor matching depends on unnamed grammar nodes.
+- The index is deliberately lazy: files without a framework stage do not pay
+  the classification traversal or its memory cost. Framework rules remain
+  language-specific; only node collection is shared.
+- Added a repeated 11-language benchmark with allocation reporting. It is a
+  small-fixture benchmark and does not establish large-project or peak-memory
+  performance.
+
+## 2026-08-14 Remaining file-index lookup migration
+
+- Reused `FileAnalysisIndex.FunctionNodes`, `FunctionsNamed`, `Node`, `TypesNamed`,
+  and `Receiver` in the remaining Rust, Kotlin, Python, C++, JavaScript,
+  TypeScript, and PHP production lookup paths.
+- Closure/framework passes now enumerate the immutable function-node slice when
+  it is available, while direct helper calls retain their linear fallback for
+  callers that do not run through `ExtractPipeline`.
+- Fixed the nil-node branch in the shared receiver lookup helper and added a
+  regression test. This prevents a malformed optional node from panicking the
+  file index builder.
+- Parser correctness is verified by the full `go test ./...` run and the
+  affected-language tests. Large-project latency percentiles, peak memory,
+  expression-text caching, and external codeindex/mgsast verification remain
+  measurement or system-integration work rather than parser correctness work.
+
+## 2026-08-14 FullValueFlow statistics correction
+
+- Recorded `CandidateCount` for unbounded file-wide FullValueFlow runs from the
+  same callable count used by execution statistics. Previously this field was
+  only populated when an explicit candidate or budget map was present.
+- Added a pipeline regression test so budget reporting remains complete without
+  changing the selected owners or emitted edges.
+
+## 2026-08-14 CSharp parameter receiver resolution
+
+- Added a file-scoped `callerID -> parameter name -> declared type` index for
+  C# callable declarations.
+- C# call emission now resolves a member receiver in this order: inferred local
+  variable type, callable parameter type, then the existing AST/alias fallback.
+  The parameter path is required for `Invoke(Alpha worker) { worker.Run(); }`
+  and preserves the receiver metadata consumed by the cross-file resolver.
+- Added a parser regression test and verified the codeindex C# cross-file truth
+  case returns the exact `Alpha.Run` target rather than an unresolved `worker.Run`
+  placeholder.
+
+## 2026-08-14 Kotlin named-node traversal
+
+- Kotlin assignment and navigation fact collection now traverses only named
+  syntax children. Assignment and property-read semantics are unchanged; Ktor
+  framework detection continues to use the full shared syntax index because its
+  grammar matching depends on unnamed children.
+- Added a hard-coded regression test for `input.value = input.other`.
+
+## 2026-08-14 CSharp structural index reuse
+
+- C# reads and writes now consume one shared `SyntaxNodeIndex` for
+  `member_access_expression` nodes during the structural stage. Direct helper
+  calls still build a local index when no context is supplied.
+- ASP.NET and EFCore reuse the same context index later in the pipeline, so the
+  file is no longer walked independently for each structural direction and
+  framework pass.
+
+## 2026-08-14 Cross-language semantic snapshot locking
+
+- Added fixed SHA-256 digests for normalized node and edge snapshots from the
+  11 primary language fixtures in `pipeline/extraction_snapshot_test.go`.
+- The test still performs repeated extraction and compares complete normalized
+  records, then compares the result with the fixed digest. This preserves both
+  determinism and a checked-in semantic baseline.
+- The digest excludes parser handles and timing fields, but includes all
+  serialized node and edge fields and metadata.
+
+## 2026-08-14 Parser file-size compliance split
+
+- Moved Java local type environment construction and inference into
+  `languages/java/type_env.go`; Java handler behavior is unchanged.
+- Moved Go standard-library receiver target materialization into
+  `languages/golang/call_edges_stdlib.go`; call edge semantics and metadata are
+  unchanged.
+- The split keeps modified production files within the project 400-line limit
+  and is covered by the existing Java and Go regression suites.

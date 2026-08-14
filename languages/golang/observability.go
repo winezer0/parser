@@ -4,7 +4,6 @@ import (
 	"strings"
 
 	"github.com/winezer0/parser/basetypes"
-	"github.com/winezer0/parser/languages/langutils"
 	"github.com/winezer0/parser/tsemitter"
 	sitter "github.com/winezer0/parser/tsitter"
 )
@@ -96,7 +95,7 @@ func (h *GoHandler) ProcessObservability(src []byte, em *tsemitter.NodeEmitter, 
 	if !ok || state == nil {
 		return
 	}
-	funcRanges := langutils.BuildFuncRanges(em.Result)
+	funcRangeIndex := ctx.GetFuncRangeIndex()
 	h.emitGoObservabilityEvents(state.observabilityEvents,
-		func(line int) string { return langutils.FindEnclosingFunc(funcRanges, line) }, em)
+		func(line int) string { return funcRangeIndex.FindEnclosingFunc(line) }, em)
 }

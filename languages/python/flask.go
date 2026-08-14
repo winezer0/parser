@@ -6,8 +6,8 @@ import (
 
 	"github.com/winezer0/parser/basetypes"
 	"github.com/winezer0/parser/graphrelations"
+	"github.com/winezer0/parser/languages/langutils"
 	"github.com/winezer0/parser/tsemitter"
-	sitter "github.com/winezer0/parser/tsitter"
 )
 
 var flaskRouteRe = regexp.MustCompile(`\.((?:route|get|post|put|delete|patch))\s*\(\s*['"](\/[^'"]*)['"]`)
@@ -23,25 +23,21 @@ type flaskRouteEvent struct {
 	line    int
 }
 
-func (h *PyHandler) detectPyFlaskRoutes(root *sitter.Node, src []byte) []flaskRouteEvent {
+func (h *PyHandler) detectPyFlaskRoutes(index *langutils.SyntaxNodeIndex, src []byte) []flaskRouteEvent {
 	var events []flaskRouteEvent
-	walkPyNodes(root, func(n *sitter.Node) bool {
-		if n.Type() != "decorator" {
-			return true
-		}
+	for _, n := range index.Nodes("decorator") {
 		text := strings.TrimSpace(n.Content(src))
 		text = strings.TrimPrefix(text, "@")
 		m := flaskRouteRe.FindStringSubmatch(text)
 		if m == nil {
-			return true
+			continue
 		}
 		events = append(events, flaskRouteEvent{
 			path:    m[2],
 			handler: pyDecoratorHandlerName(n, src),
 			line:    int(n.StartPoint().Row) + 1,
 		})
-		return false
-	})
+	}
 	return events
 }
 
@@ -94,7 +90,7 @@ func (h *PyHandler) emitPyFlaskRoutes(events []flaskRouteEvent, em *tsemitter.No
 	}
 }
 
-func (h *PyHandler) minePyFlaskRoutes(src []byte, em *tsemitter.NodeEmitter) {
-	events := h.detectPyFlaskRoutes(em.Root, src)
+func (h *PyHandler) minePyFlaskRoutes(src []byte, em *tsemitter.NodeEmitter, index *langutils.SyntaxNodeIndex) {
+	events := h.detectPyFlaskRoutes(index, src)
 	h.emitPyFlaskRoutes(events, em)
 }

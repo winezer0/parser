@@ -1,4 +1,4 @@
-﻿package rust
+package rust
 
 import (
 	"github.com/winezer0/parser/basetypes"
@@ -35,24 +35,4 @@ func (h *RustHandler) emitRustClosureNodes(ownerID string, body *sitter.Node, sr
 		result.AddEdge(em.PrepareEdge(edge))
 		return false
 	})
-}
-
-// rustFuncBody Finds the block body of the function/method definition corresponding to the node in the root AST
-func rustFuncBody(node *basetypes.Node, root *sitter.Node, src []byte) *sitter.Node {
-	if root == nil || node == nil {
-		return nil
-	}
-	targetLine := node.StartLine
-	var found *sitter.Node
-	walkRustNodes(root, func(n *sitter.Node) bool {
-		if n.Type() != "function_item" {
-			return true
-		}
-		if int(n.StartPoint().Row)+1 != targetLine {
-			return true
-		}
-		found = n.ChildByFieldName("body")
-		return false
-	})
-	return found
 }

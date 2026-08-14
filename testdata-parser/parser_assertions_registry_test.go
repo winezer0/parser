@@ -47,7 +47,7 @@ var assertionRegistry = map[string]fileAssertion{
 
 // runAssertions is called from walkTestdata; executes assertions based on testGroup and filePath.
 func runAssertions(t *testing.T, group string, filePath string, result *basetypes.ExtractionResult) {
-	key := fmt.Sprintf("%s/%s", group, filePath)
+	key := fmt.Sprintf("%s/%s", group, normalizeFixturePath(filePath))
 	af, ok := assertionRegistry[key]
 	if !ok {
 		return

@@ -1,4 +1,4 @@
-﻿package rust
+package rust
 
 import (
 	"strings"
@@ -7,12 +7,6 @@ import (
 	"github.com/winezer0/parser/tsemitter"
 	sitter "github.com/winezer0/parser/tsitter"
 )
-
-type rustFuncRange struct {
-	id        string
-	startLine int
-	endLine   int
-}
 
 type rustMethodIndex map[string]string
 
@@ -141,25 +135,15 @@ func rustFindImplBody(node *sitter.Node) *sitter.Node {
 	return nil
 }
 
-func (h *RustHandler) buildRustFuncRanges(result *basetypes.ExtractionResult) []rustFuncRange {
-	var ranges []rustFuncRange
-	for _, n := range result.Nodes {
-		if n.Kind == basetypes.KindFunction || n.Kind == basetypes.KindMethod {
-			ranges = append(ranges, rustFuncRange{
-				id: n.ID, startLine: n.StartLine, endLine: n.EndLine,
-			})
-		}
-	}
-	return ranges
+func (h *RustHandler) buildRustFuncRanges(result *basetypes.ExtractionResult) *basetypes.FuncRangeIndex {
+	return basetypes.BuildFuncRangeIndex(result)
 }
 
-func findEnclosingRustFunc(ranges []rustFuncRange, line int) string {
-	for _, r := range ranges {
-		if line >= r.startLine && line <= r.endLine {
-			return r.id
-		}
+func findEnclosingRustFunc(ranges *basetypes.FuncRangeIndex, line int) string {
+	if ranges == nil {
+		return ""
 	}
-	return ""
+	return ranges.FindEnclosingFunc(line)
 }
 
 func splitRustPathReceiverAndMethod(path string) (string, string) {
@@ -181,7 +165,14 @@ func splitRustPathReceiverAndMethod(path string) (string, string) {
 
 func (h *RustHandler) buildRustMethodIndex(result *basetypes.ExtractionResult) rustMethodIndex {
 	index := make(rustMethodIndex)
-	for _, node := range result.Nodes {
+	nodes := result.Nodes
+	if result != nil && result.FileAnalysisIndex != nil {
+		nodes = result.FileAnalysisIndex.FunctionNodes
+	}
+	for _, node := range nodes {
+		if node == nil {
+			continue
+		}
 		if node.Kind != basetypes.KindMethod {
 			continue
 		}
@@ -225,7 +216,17 @@ func resolveRustTypeAlias(raw string, aliases rustAliasMap) string {
 }
 
 func rustArgCountByName(result *basetypes.ExtractionResult, name string) *int {
-	for _, node := range result.Nodes {
+	if result == nil {
+		return nil
+	}
+	nodes := result.Nodes
+	if result.FileAnalysisIndex != nil {
+		nodes = result.FileAnalysisIndex.FunctionsNamed(name)
+	}
+	for _, node := range nodes {
+		if node == nil {
+			continue
+		}
 		if node.Name == name && (node.Kind == basetypes.KindFunction || node.Kind == basetypes.KindMethod) {
 			return node.ArgCount
 		}
@@ -234,8 +235,17 @@ func rustArgCountByName(result *basetypes.ExtractionResult, name string) *int {
 }
 
 func rustMethodArgCount(result *basetypes.ExtractionResult, id string) *int {
+	if result == nil {
+		return nil
+	}
+	if result.FileAnalysisIndex != nil {
+		if node := result.FileAnalysisIndex.Node(id); node != nil {
+			return node.ArgCount
+		}
+		return nil
+	}
 	for _, node := range result.Nodes {
-		if node.ID == id {
+		if node != nil && node.ID == id {
 			return node.ArgCount
 		}
 	}

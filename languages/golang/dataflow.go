@@ -80,6 +80,20 @@ func goFallbackParamNodeID(name string, filePath string, line int, pc *basetypes
 
 func buildGoParamIDsByFunc(result *basetypes.ExtractionResult, filePath string) map[string]map[string][]string {
 	out := make(map[string]map[string][]string)
+	if result != nil && result.FileAnalysisIndex != nil {
+		for ownerID, params := range result.FileAnalysisIndex.ParamsByOwner {
+			for _, node := range params {
+				if node == nil || node.FilePath != filePath || node.Name == "" {
+					continue
+				}
+				if out[ownerID] == nil {
+					out[ownerID] = make(map[string][]string)
+				}
+				out[ownerID][node.Name] = append(out[ownerID][node.Name], node.ID)
+			}
+		}
+		return out
+	}
 	nodesByID := make(map[string]*basetypes.Node)
 	if result == nil {
 		return out

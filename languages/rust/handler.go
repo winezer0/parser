@@ -19,6 +19,7 @@ type rustHandlerContext struct {
 	tracingMatches []tracingMatch
 	indexReads     []rustDeferredRead
 	indexWrites    []rustDeferredWrite
+	functionBodies *langutils.FunctionBodyIndex
 }
 
 const rustCtxKey = "rustHandlerContext"
@@ -54,6 +55,7 @@ func (h *RustHandler) ExtractNodes(src []byte, em *tsemitter.NodeEmitter, ctx *b
 
 	// Post-processing: aggregate Shape from emitted field nodes to type nodes
 	h.buildRustShapes(em)
+	hc.functionBodies = langutils.BuildFunctionBodyIndex(em.Root, basetypes.BuildFuncRangeIndex(em.Result), "function_item", "function_signature_item")
 
 	ctx.Set(rustCtxKey, hc)
 }
@@ -276,7 +278,7 @@ func (h *RustHandler) ProcessFullValueFlow(src []byte, em *tsemitter.NodeEmitter
 	if ctx != nil {
 		facts, candidates = ctx.Facts, ctx.FullValueFlowCandidates
 	}
-	h.emitRsDataflow(em, src, rsFlowFull, facts, candidates)
+	h.emitRsDataflow(em, src, rsFlowFull, facts, candidates, h.rustFunctionBodies(em, ctx))
 }
 
 // ProcessBaseValueFlow emits bounded Rust assignments, arguments, and returns.
@@ -288,7 +290,7 @@ func (h *RustHandler) ProcessBaseValueFlow(src []byte, em *tsemitter.NodeEmitter
 	if ctx != nil {
 		facts = ctx.Facts
 	}
-	h.emitRsDataflow(em, src, rsFlowBase, facts, nil)
+	h.emitRsDataflow(em, src, rsFlowBase, facts, nil, h.rustFunctionBodies(em, ctx))
 	materializeRsBaseFacts(facts, em)
 }
 
@@ -304,49 +306,22 @@ func (h *RustHandler) ProcessFramework(src []byte, em *tsemitter.NodeEmitter, ct
 
 // ProcessClosures Emits Rust closure nodes (closure_expression -> KindClosure)
 func (h *RustHandler) ProcessClosures(src []byte, em *tsemitter.NodeEmitter, ctx *basetypes.HandlerCtx) {
-	funcRanges := h.buildRustFuncRanges(em.Result)
-	for _, fr := range funcRanges {
-		body := h.findRustFuncBody(fr.id, em.Result, em.Root)
-		if body == nil {
+	functionBodies := h.rustFunctionBodies(em, ctx)
+	for _, fr := range h.buildRustFuncRanges(em.Result).Ranges() {
+		entry, ok := functionBodies.ByID[fr.ID]
+		if !ok || entry.Body == nil {
 			continue
 		}
-		h.emitRustClosureNodes(fr.id, body, src, em)
+		h.emitRustClosureNodes(fr.ID, entry.Body, src, em)
 	}
 }
 
-// findRustFuncBody Finds the function body in the syntax tree, matches by function line range
-func (h *RustHandler) findRustFuncBody(funcID string, result *basetypes.ExtractionResult, root *tsitter.Node) *tsitter.Node {
-	if root == nil || funcID == "" {
-		return nil
-	}
-	// Find the function line range corresponding to funcID from result
-	var targetStartLine, targetEndLine int
-	for _, n := range result.Nodes {
-		if n.ID == funcID && (n.Kind == basetypes.KindFunction || n.Kind == basetypes.KindMethod) {
-			targetStartLine = n.StartLine
-			targetEndLine = n.EndLine
-			break
+// rustFunctionBodies returns the handler's one-pass function body index.
+func (h *RustHandler) rustFunctionBodies(em *tsemitter.NodeEmitter, ctx *basetypes.HandlerCtx) *langutils.FunctionBodyIndex {
+	if ctx != nil {
+		if hc, ok := basetypes.GetTyped[rustHandlerContext](ctx, rustCtxKey); ok && hc != nil && hc.functionBodies != nil {
+			return hc.functionBodies
 		}
 	}
-	if targetStartLine == 0 {
-		return nil
-	}
-	var found *tsitter.Node
-	walkRustNodes(root, func(n *tsitter.Node) bool {
-		if n.Type() != "function_item" {
-			return true
-		}
-		nodeStart := int(n.StartPoint().Row) + 1
-		nodeEnd := int(n.EndPoint().Row) + 1
-		if nodeStart != targetStartLine || nodeEnd != targetEndLine {
-			return true
-		}
-		body := n.ChildByFieldName("body")
-		if body != nil {
-			found = body
-			return false
-		}
-		return true
-	})
-	return found
+	return langutils.BuildFunctionBodyIndex(em.Root, basetypes.BuildFuncRangeIndex(em.Result), "function_item", "function_signature_item")
 }

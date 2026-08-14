@@ -4,6 +4,7 @@ import (
 	"strings"
 
 	"github.com/winezer0/parser/basetypes"
+	"github.com/winezer0/parser/languages/langutils"
 	"github.com/winezer0/parser/tsemitter"
 	sitter "github.com/winezer0/parser/tsitter"
 )
@@ -49,25 +50,30 @@ type tsFlowWalker struct {
 	facts          *basetypes.FlowFactCache
 }
 
-func (h *TSHandler) emitTSDataflow(em *tsemitter.NodeEmitter, src []byte, mode tsFlowMode, facts *basetypes.FlowFactCache, candidates map[string]bool) {
+func (h *TSHandler) emitTSDataflow(em *tsemitter.NodeEmitter, src []byte, mode tsFlowMode, facts *basetypes.FlowFactCache, candidates map[string]bool, functionBodies *langutils.FunctionBodyIndex) {
 	filePath := em.FilePath
 	root := em.Root
 	if root == nil {
 		return
 	}
 	funcRanges := buildFuncRanges(em.Result)
+	if functionBodies == nil {
+		functionBodies = langutils.BuildFunctionBodyIndex(root, funcRanges, "function_declaration", "generator_function_declaration", "method_definition", "arrow_function", "generator_function", "function_expression")
+	}
 	fieldIndex := h.buildTSFieldInfoIndex(em.Result)
-	walkTSFunctions(root, funcRanges, func(fn *sitter.Node, ownerID string) {
+	for _, ownerID := range functionBodies.Order {
+		entry := functionBodies.ByID[ownerID]
+		fn := entry.Declaration
 		if mode == tsFlowFull && len(candidates) > 0 && !candidates[ownerID] {
-			return
+			continue
 		}
-		body := fn.ChildByFieldName("body")
+		body := entry.Body
 		if body == nil {
-			return
+			continue
 		}
 		walker := &tsFlowWalker{
 			ownerID:        ownerID,
-			ownerStartLine: int(fn.StartPoint().Row) + 1,
+			ownerStartLine: entry.StartLine,
 			ownerReceiver:  findTSOwnerReceiver(em.Result, ownerID),
 			filePath:       filePath,
 			src:            src,
@@ -80,22 +86,6 @@ func (h *TSHandler) emitTSDataflow(em *tsemitter.NodeEmitter, src []byte, mode t
 		}
 		walker.seedParams(fn)
 		walker.walk(body)
-	})
-}
-
-func walkTSFunctions(node *sitter.Node, ranges []funcRange, visit func(fn *sitter.Node, ownerID string)) {
-	if node == nil {
-		return
-	}
-	switch node.Type() {
-	case "function_declaration", "generator_function_declaration", "method_definition", "arrow_function", "generator_function", "function_expression":
-		ownerID := findEnclosingFunc(ranges, int(node.StartPoint().Row)+1)
-		if ownerID != "" {
-			visit(node, ownerID)
-		}
-	}
-	for i := 0; i < int(node.NamedChildCount()); i++ {
-		walkTSFunctions(node.NamedChild(i), ranges, visit)
 	}
 }
 

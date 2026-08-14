@@ -9,14 +9,14 @@ import (
 
 func init() {
 	assertionRegistry["java/FuncCall.java"] = assertJavaFuncCallE2E
-	assertionRegistry["java/cmd_exec\\CmdController.java"] = assertJavaCmdControllerE2E
+	assertionRegistry["java/cmd_exec/CmdController.java"] = assertJavaCmdControllerE2E
 	assertionRegistry["python/func_call.py"] = assertPythonFuncCallE2E
 	assertionRegistry["python/main.py"] = assertPythonMainE2E
 	assertionRegistry["pyfulldemo/pyfulldemo.py"] = assertPythonFullDemoE2E
 	assertionRegistry["kotlin/FuncCall.kt"] = assertKotlinFuncCallE2E
 	assertionRegistry["kotlin/main.kt"] = assertKotlinMainE2E
 	assertionRegistry["php/FuncCall.php"] = assertPHPFuncCallE2E
-	assertionRegistry["php/common\\VulnParent.php"] = assertPHPVulnParentE2E
+	assertionRegistry["php/common/VulnParent.php"] = assertPHPVulnParentE2E
 	assertionRegistry["rust/func_call.rs"] = assertRustFuncCallE2E
 	assertionRegistry["rust/main.rs"] = assertRustMainE2E
 }

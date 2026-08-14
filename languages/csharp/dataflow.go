@@ -43,49 +43,63 @@ func newCSFlowScope() *csFlowScope {
 }
 
 type csFlowWalker struct {
-	ownerID        string
-	ownerStartLine int
-	ownerReceiver  string
-	filePath       string
-	src            []byte
-	scope          *csFlowScope
-	em             *tsemitter.NodeEmitter
-	fieldIndex     csharpFieldInfoIndex
-	emittedLocals  map[string]struct{}
-	mode           csFlowMode
-	facts          *basetypes.FlowFactCache
+	ownerID         string
+	ownerStartLine  int
+	ownerReceiver   string
+	filePath        string
+	src             []byte
+	scope           *csFlowScope
+	em              *tsemitter.NodeEmitter
+	fieldIndex      csharpFieldInfoIndex
+	methodInfoIndex csharpMethodInfoIndex
+	emittedLocals   map[string]struct{}
+	mode            csFlowMode
+	facts           *basetypes.FlowFactCache
 }
 
-func (h *CSharpHandler) emitCSDataflow(filePath string, src []byte, em *tsemitter.NodeEmitter, mode csFlowMode, facts *basetypes.FlowFactCache, candidates map[string]bool) {
+func (h *CSharpHandler) emitCSDataflow(filePath string, src []byte, em *tsemitter.NodeEmitter, mode csFlowMode, facts *basetypes.FlowFactCache, candidates map[string]bool, functionBodies csharpFunctionBodyIndex, methodInfoIndex csharpMethodInfoIndex) {
 	root := em.Root
 	if root == nil {
 		return
 	}
 	funcRanges := buildFuncRanges(em.Result)
+	if functionBodies == nil {
+		functionBodies = buildCSharpFunctionBodyIndex(root, funcRanges)
+	}
 	fieldIndex := buildCSharpFieldInfoIndex(em.Result)
-	walkCSFunctions(root, funcRanges, func(fn *sitter.Node, ownerID string, startLine int) {
-		if mode == csFlowFull && len(candidates) > 0 && !candidates[ownerID] {
-			return
+	if methodInfoIndex == nil {
+		methodInfoIndex = buildCSharpMethodInfoIndex(em.Result)
+	}
+	for _, r := range funcRanges.Ranges() {
+		entry, ok := functionBodies[r.ID]
+		if !ok {
+			continue
 		}
-		body := fn.ChildByFieldName("body")
+		ownerID := r.ID
+		startLine := r.StartLine
+		if mode == csFlowFull && len(candidates) > 0 && !candidates[ownerID] {
+			continue
+		}
+		body := entry.body
 		if body == nil {
-			return
+			continue
 		}
 		receiver := csharpCallerReceiverType(ownerID, em.Result)
 		walker := &csFlowWalker{
-			ownerID:        ownerID,
-			ownerStartLine: startLine,
-			ownerReceiver:  receiver,
-			filePath:       filePath,
-			src:            src,
-			scope:          newCSFlowScope(),
-			em:             em,
-			fieldIndex:     fieldIndex,
-			emittedLocals:  map[string]struct{}{},
-			mode:           mode,
-			facts:          facts,
+			ownerID:         ownerID,
+			ownerStartLine:  startLine,
+			ownerReceiver:   receiver,
+			filePath:        filePath,
+			src:             src,
+			scope:           newCSFlowScope(),
+			em:              em,
+			fieldIndex:      fieldIndex,
+			methodInfoIndex: methodInfoIndex,
+			emittedLocals:   map[string]struct{}{},
+			mode:            mode,
+			facts:           facts,
 		}
-		walker.seedParams(fn)
+		walker.seedParams(entry.declaration)
 		// Use precompiled queries instead of manual AST traversal
 		q := getCSQDataflow()
 		prequery.EachMatch(q, body, src, func(m prequery.QueryResult) {
@@ -102,27 +116,7 @@ func (h *CSharpHandler) emitCSDataflow(filePath string, src []byte, em *tsemitte
 				walker.handleMemberRead(m.Captures["flow.field"].Node)
 			}
 		})
-	})
-}
-
-func walkCSFunctions(node *sitter.Node, ranges []funcRange, visit func(fn *sitter.Node, ownerID string, startLine int)) {
-	var walk func(*sitter.Node)
-	walk = func(n *sitter.Node) {
-		if n == nil {
-			return
-		}
-		if n.Type() == "method_declaration" || n.Type() == "constructor_declaration" {
-			ownerID := findEnclosingFunc(ranges, int(n.StartPoint().Row)+1)
-			if ownerID != "" {
-				visit(n, ownerID, int(n.StartPoint().Row)+1)
-			}
-			return
-		}
-		for i := 0; i < int(n.NamedChildCount()); i++ {
-			walk(n.NamedChild(i))
-		}
 	}
-	walk(node)
 }
 
 func (w *csFlowWalker) seedParams(fn *sitter.Node) {

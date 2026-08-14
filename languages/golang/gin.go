@@ -136,13 +136,13 @@ func ginRouteHandlers(callExpr *sitter.Node, src []byte) []string {
 }
 
 // mineGinMiddleware scans source code tags Gin middleware chain distributor and route registration
-func (h *GoHandler) mineGinMiddleware(src []byte, em *tsemitter.NodeEmitter) {
+func (h *GoHandler) mineGinMiddleware(src []byte, em *tsemitter.NodeEmitter, ctx *basetypes.HandlerCtx) {
 	hasDispatch := ginDispatchRe.Match(src)
 	hasRegister := ginRegisterRe.Match(src)
 	if !hasDispatch && !hasRegister {
 		return
 	}
-	funcRanges := langutils.BuildFuncRanges(em.Result)
+	funcRangeIndex := ctx.GetFuncRangeIndex()
 	nodeByID := map[string]*basetypes.Node{}
 	for _, n := range em.Result.Nodes {
 		if n.Kind == basetypes.KindMethod || n.Kind == basetypes.KindFunction {
@@ -151,7 +151,7 @@ func (h *GoHandler) mineGinMiddleware(src []byte, em *tsemitter.NodeEmitter) {
 	}
 	if hasDispatch {
 		for _, m := range ginDispatchRe.FindAllIndex(src, -1) {
-			n := nodeByID[langutils.FindEnclosingFunc(funcRanges, langutils.LineAt(src, m[0]))]
+			n := nodeByID[funcRangeIndex.FindEnclosingFunc(langutils.LineAt(src, m[0]))]
 			if n == nil {
 				continue
 			}
@@ -168,7 +168,7 @@ func (h *GoHandler) mineGinMiddleware(src []byte, em *tsemitter.NodeEmitter) {
 			if len(names) == 0 {
 				continue
 			}
-			n := nodeByID[langutils.FindEnclosingFunc(funcRanges, langutils.LineAt(src, m[0]))]
+			n := nodeByID[funcRangeIndex.FindEnclosingFunc(langutils.LineAt(src, m[0]))]
 			if n == nil {
 				continue
 			}

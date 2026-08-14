@@ -91,14 +91,14 @@ func (h *GoHandler) ProcessWebSocket(src []byte, em *tsemitter.NodeEmitter, ctx 
 	if !ok || state == nil {
 		return
 	}
-	funcRanges := langutils.BuildFuncRanges(em.Result)
+	funcRangeIndex := ctx.GetFuncRangeIndex()
 	h.emitGoWebSocketEvents(state.wsEvents,
-		func(line int) string { return langutils.FindEnclosingFunc(funcRanges, line) }, em)
-	h.emitGoWebSocketEdges(src, em)
+		func(line int) string { return funcRangeIndex.FindEnclosingFunc(line) }, em)
+	h.emitGoWebSocketEdges(src, em, ctx)
 }
 
 // emitGoWebSocketEdges scan source code mark WebSocket upgrade processor
-func (h *GoHandler) emitGoWebSocketEdges(src []byte, em *tsemitter.NodeEmitter) {
+func (h *GoHandler) emitGoWebSocketEdges(src []byte, em *tsemitter.NodeEmitter, ctx *basetypes.HandlerCtx) {
 	s := string(src)
 	if !strings.Contains(s, "websocket") && !strings.Contains(s, "gobwas/ws") {
 		return
@@ -107,11 +107,11 @@ func (h *GoHandler) emitGoWebSocketEdges(src []byte, em *tsemitter.NodeEmitter) 
 	if len(locs) == 0 {
 		return
 	}
-	funcRanges := langutils.BuildFuncRanges(em.Result)
+	funcRangeIndex := ctx.GetFuncRangeIndex()
 	seenNode := map[string]bool{}
 	for _, m := range locs {
 		line := langutils.LineAt(src, m[0])
-		callerID := langutils.FindEnclosingFunc(funcRanges, line)
+		callerID := funcRangeIndex.FindEnclosingFunc(line)
 		if callerID == "" {
 			continue
 		}

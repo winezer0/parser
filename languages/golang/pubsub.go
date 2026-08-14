@@ -5,7 +5,6 @@ import (
 
 	"github.com/winezer0/parser/basetypes"
 	"github.com/winezer0/parser/graphrelations"
-	"github.com/winezer0/parser/languages/langutils"
 	"github.com/winezer0/parser/tsemitter"
 	sitter "github.com/winezer0/parser/tsitter"
 )
@@ -140,9 +139,9 @@ func (h *GoHandler) ProcessPubSub(src []byte, em *tsemitter.NodeEmitter, ctx *ba
 	if !ok || state == nil {
 		return
 	}
-	funcRanges := langutils.BuildFuncRanges(em.Result)
+	funcRangeIndex := ctx.GetFuncRangeIndex()
 	h.emitGoPubsubEvents(state.pubsubEvents,
-		func(line int) string { return langutils.FindEnclosingFunc(funcRanges, line) }, em)
+		func(line int) string { return funcRangeIndex.FindEnclosingFunc(line) }, em)
 }
 
 // detectPubSubTransport infers message middleware type from method name

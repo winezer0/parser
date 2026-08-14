@@ -264,6 +264,7 @@ func (p *ExtractPipeline) Run(filePath string, src []byte, pc *basetypes.ParserC
 	em.PkgName = pkgName
 	em.Context = pc
 	ctx := basetypes.NewHandlerCtx()
+	ctx.FullValueFlowMaxCandidates = p.options.MaxFullValueFlowCandidates
 	ctx.FullValueFlowMaxComplexity = p.options.MaxFullValueFlowComplexity
 	ctx.FullValueFlowMaxLoopDepth = p.options.MaxFullValueFlowLoopDepth
 	for index, ownerID := range p.options.FullValueFlowCandidates {
@@ -277,6 +278,11 @@ func (p *ExtractPipeline) Run(filePath string, src []byte, pc *basetypes.ParserC
 
 	// Step 2: P0 node extraction (language controls the flow).
 	p.handler.ExtractNodes(src, &em, ctx)
+	// Build the shared file index after node extraction and before any optional stage.
+	ctx.SetFuncRangeIndex(basetypes.BuildFuncRangeIndex(result))
+	fileIndex := basetypes.BuildFileAnalysisIndexWithSource(result, src)
+	result.FileAnalysisIndex = fileIndex
+	ctx.SetFileAnalysisIndex(fileIndex)
 	applyFullValueFlowComplexityBudget(result, ctx)
 	result.Timing.Record(basetypes.StageExtractNodes, time.Since(nodesStarted), len(result.Nodes), len(result.Edges))
 
@@ -305,15 +311,35 @@ func (p *ExtractPipeline) Run(filePath string, src []byte, pc *basetypes.ParserC
 
 // applyFullValueFlowComplexityBudget removes selected owners that exceed configured limits.
 func applyFullValueFlowComplexityBudget(result *basetypes.ExtractionResult, ctx *basetypes.HandlerCtx) {
-	if result == nil || ctx == nil || len(ctx.FullValueFlowCandidates) == 0 {
+	if result == nil || ctx == nil {
 		return
 	}
+	if len(ctx.FullValueFlowCandidates) == 0 && (ctx.FullValueFlowMaxCandidates > 0 || ctx.FullValueFlowMaxComplexity > 0 || ctx.FullValueFlowMaxLoopDepth > 0) {
+		candidates := result.Nodes
+		if result.FileAnalysisIndex != nil {
+			candidates = result.FileAnalysisIndex.FunctionNodes
+		}
+		for _, node := range candidates {
+			if node == nil || (node.Kind != basetypes.KindFunction && node.Kind != basetypes.KindMethod) {
+				continue
+			}
+			if ctx.FullValueFlowMaxCandidates > 0 && len(ctx.FullValueFlowCandidates) >= ctx.FullValueFlowMaxCandidates {
+				break
+			}
+			ctx.FullValueFlowCandidates[node.ID] = true
+		}
+	}
+	if len(ctx.FullValueFlowCandidates) == 0 {
+		return
+	}
+	result.FullValueFlow.CandidateCount = len(ctx.FullValueFlowCandidates)
 	for _, node := range result.Nodes {
 		if node == nil || !ctx.FullValueFlowCandidates[node.ID] || node.Meta == nil {
 			continue
 		}
 		if exceedsComplexityBudget(node.Meta, ctx.FullValueFlowMaxComplexity) || exceedsMetric(node.Meta[basetypes.MetaLoopDepth], ctx.FullValueFlowMaxLoopDepth) {
 			delete(ctx.FullValueFlowCandidates, node.ID)
+			result.FullValueFlow.ComplexityRejectedCount++
 		}
 	}
 }

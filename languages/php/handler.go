@@ -11,8 +11,9 @@ import (
 
 // phpHandlerContext stores extraction state shared across methods.
 type phpHandlerContext struct {
-	calls     []phpDeferredCall
-	propExprs []phpDeferredPropExpr
+	calls          []phpDeferredCall
+	propExprs      []phpDeferredPropExpr
+	functionBodies *langutils.FunctionBodyIndex
 }
 
 const phpCtxKey = "phpHandlerContext"
@@ -79,7 +80,8 @@ func (h *PhpHandler) ExtractNodes(src []byte, em *tsemitter.NodeEmitter, ctx *ba
 		}
 	})
 
-	ctx.Set(phpCtxKey, &phpHandlerContext{calls: calls, propExprs: propExprs})
+	functionBodies := langutils.BuildFunctionBodyIndex(em.Root, basetypes.BuildFuncRangeIndex(em.Result), "function_definition", "method_declaration")
+	ctx.Set(phpCtxKey, &phpHandlerContext{calls: calls, propExprs: propExprs, functionBodies: functionBodies})
 }
 
 // ProcessStructuralFacts emits PHP property reads and writes.
@@ -101,7 +103,7 @@ func (h *PhpHandler) ProcessFullValueFlow(src []byte, em *tsemitter.NodeEmitter,
 	if ctx != nil {
 		facts, candidates = ctx.Facts, ctx.FullValueFlowCandidates
 	}
-	h.emitPhpDataflow(em.FilePath, src, em, phpFlowFull, facts, candidates)
+	h.emitPhpDataflow(em.FilePath, src, em, phpFlowFull, facts, candidates, h.phpFunctionBodies(em, ctx))
 }
 
 // ProcessBaseValueFlow emits bounded PHP assignments, arguments, and returns.
@@ -113,29 +115,44 @@ func (h *PhpHandler) ProcessBaseValueFlow(src []byte, em *tsemitter.NodeEmitter,
 	if ctx != nil {
 		facts = ctx.Facts
 	}
-	h.emitPhpDataflow(em.FilePath, src, em, phpFlowBase, facts, nil)
+	h.emitPhpDataflow(em.FilePath, src, em, phpFlowBase, facts, nil, h.phpFunctionBodies(em, ctx))
 	materializePhpBaseFacts(facts, em)
 }
 
 // ProcessFramework handles Symfony Doctrine entity framework semantics.
 func (h *PhpHandler) ProcessFramework(src []byte, em *tsemitter.NodeEmitter, ctx *basetypes.HandlerCtx) {
-	h.emitSymfonyDoctrineEntities(em.Root, src, em.FilePath, em)
+	index := langutils.GetSyntaxNodeIndex(ctx, em.Root)
+	h.emitSymfonyDoctrineEntitiesWithIndex(index, src, em.FilePath, em)
 }
 
 // ProcessClosures walks function and method bodies to emit closure capture nodes and edges.
 func (h *PhpHandler) ProcessClosures(src []byte, em *tsemitter.NodeEmitter, ctx *basetypes.HandlerCtx) {
-	for _, n := range em.Result.Nodes {
+	functionBodies := h.phpFunctionBodies(em, ctx)
+	nodes := em.Result.Nodes
+	if em.Result.FileAnalysisIndex != nil {
+		nodes = em.Result.FileAnalysisIndex.FunctionNodes
+	}
+	for _, n := range nodes {
 		if n.Kind != basetypes.KindFunction && n.Kind != basetypes.KindMethod {
 			continue
 		}
 		if n.FilePath != em.FilePath {
 			continue
 		}
-		body := phpFuncBody(n, em.Root, src)
-		if body != nil {
-			h.emitPhpClosureNodes(n.ID, body, src, em)
+		if entry, ok := functionBodies.ByID[n.ID]; ok && entry.Body != nil {
+			h.emitPhpClosureNodes(n.ID, entry.Body, src, em)
 		}
 	}
+}
+
+// phpFunctionBodies returns the handler's one-pass function body index.
+func (h *PhpHandler) phpFunctionBodies(em *tsemitter.NodeEmitter, ctx *basetypes.HandlerCtx) *langutils.FunctionBodyIndex {
+	if ctx != nil {
+		if hc, ok := basetypes.GetTyped[phpHandlerContext](ctx, phpCtxKey); ok && hc != nil && hc.functionBodies != nil {
+			return hc.functionBodies
+		}
+	}
+	return langutils.BuildFunctionBodyIndex(em.Root, basetypes.BuildFuncRangeIndex(em.Result), "function_definition", "method_declaration")
 }
 
 // extractClassQuery extracts classes using query captures instead of the old walkNode approach.

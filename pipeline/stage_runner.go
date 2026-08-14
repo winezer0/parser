@@ -46,14 +46,53 @@ func runStages(stages []pipelineStage, timing *basetypes.ExtractionTiming, resul
 		if stage.id == StageFullValueFlow {
 			prepareFactsForFullValueFlow(result, ctx)
 			result.BeginFullValueFlowBudget(options.MaxFullValueFlowEdges)
+			result.FullValueFlow.ExecutedCandidateCount = fullValueFlowExecutionCount(result, ctx)
+			result.FullValueFlow.CandidateCount = result.FullValueFlow.ExecutedCandidateCount
 		}
 		stage.run()
 		if stage.id == StageFullValueFlow {
 			result.EndFullValueFlowBudget()
 			limitNewValueFlowEdges(result, beforeEdges, options.MaxFullValueFlowEdges)
+			result.FullValueFlow.ValueFlowEdgeCount = countNewValueFlowEdges(result.Edges, beforeEdges)
+			result.FullValueFlow.BudgetRejectedEdgeCount = result.FullValueFlowBudgetRejected()
+			result.FullValueFlow.EdgeBudgetHit = result.FullValueFlowBudgetHit()
 		}
 		timing.Record(stage.id, time.Since(started), len(result.Nodes), len(result.Edges))
 	}
+}
+
+// fullValueFlowExecutionCount counts the callables selected for this file's full-flow pass.
+func fullValueFlowExecutionCount(result *basetypes.ExtractionResult, ctx *basetypes.HandlerCtx) int {
+	if ctx != nil && len(ctx.FullValueFlowCandidates) > 0 {
+		return len(ctx.FullValueFlowCandidates)
+	}
+	if result == nil {
+		return 0
+	}
+	if result.FileAnalysisIndex != nil {
+		return len(result.FileAnalysisIndex.FunctionNodes)
+	}
+	count := 0
+	for _, node := range result.Nodes {
+		if node != nil && (node.Kind == basetypes.KindFunction || node.Kind == basetypes.KindMethod) {
+			count++
+		}
+	}
+	return count
+}
+
+// countNewValueFlowEdges counts value-flow edges appended after a stage snapshot.
+func countNewValueFlowEdges(edges []*basetypes.Edge, before int) int {
+	if before < 0 || before > len(edges) {
+		before = len(edges)
+	}
+	count := 0
+	for _, edge := range edges[before:] {
+		if edge != nil && edge.Kind == basetypes.EdgeValueFlow {
+			count++
+		}
+	}
+	return count
 }
 
 // prepareFactsForFullValueFlow rebuilds facts only when BaseValueFlow did not collect them.

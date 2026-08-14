@@ -57,28 +57,3 @@ func (h *JavaHandler) emitJavaClosureNodes(ownerID string, ownerStartLine int, b
 		return false
 	})
 }
-
-// javaFuncBody finds the function/method body node from the AST root
-func javaFuncBody(n *basetypes.Node, root *sitter.Node, src []byte) *sitter.Node {
-	var findDecl func(*sitter.Node) *sitter.Node
-	findDecl = func(node *sitter.Node) *sitter.Node {
-		if node == nil {
-			return nil
-		}
-		startLine := int(node.StartPoint().Row) + 1
-		endLine := int(node.EndPoint().Row) + 1
-		if startLine == n.StartLine && endLine == n.EndLine {
-			if body := node.ChildByFieldName("body"); body != nil {
-				return body
-			}
-			return nil
-		}
-		for i := 0; i < int(node.NamedChildCount()); i++ {
-			if found := findDecl(node.NamedChild(i)); found != nil {
-				return found
-			}
-		}
-		return nil
-	}
-	return findDecl(root)
-}

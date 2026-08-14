@@ -5,6 +5,7 @@ import (
 
 	"github.com/winezer0/parser/basetypes"
 	"github.com/winezer0/parser/graphrelations"
+	"github.com/winezer0/parser/languages/langutils"
 	"github.com/winezer0/parser/tsemitter"
 	sitter "github.com/winezer0/parser/tsitter"
 )
@@ -19,39 +20,33 @@ var aspnetRouteAttrs = map[string]string{
 	"HttpOptions": "OPTIONS",
 }
 
-func (h *CSharpHandler) emitAspNetEdges(em *tsemitter.NodeEmitter, src []byte) {
-	root := em.Root
+func (h *CSharpHandler) emitAspNetEdges(em *tsemitter.NodeEmitter, src []byte, ctx *basetypes.HandlerCtx) {
 	result := em.Result
 	hasAspNet := false
-
-	inspectCSharpNode(root, src, func(n *sitter.Node, _ []byte) {
-		if n.Type() == "using_directive" {
-			text := n.Content(src)
-			if strings.Contains(text, "Microsoft.AspNetCore") {
-				hasAspNet = true
-			}
+	index := langutils.GetSyntaxNodeIndex(ctx, em.Root)
+	for _, n := range index.Nodes("using_directive") {
+		if strings.Contains(n.Content(src), "Microsoft.AspNetCore") {
+			hasAspNet = true
 		}
-	})
+	}
 	if !hasAspNet {
 		return
 	}
 
 	funcRanges := buildFuncRanges(result)
 
-	inspectCSharpNode(root, src, func(n *sitter.Node, _ []byte) {
-		if n.Type() == "attribute_list" {
-			parent := n.Parent()
-			if parent == nil {
-				return
-			}
-			switch parent.Type() {
-			case "class_declaration":
-				h.emitAspNetControllerAttr(n, parent, src, result)
-			case "method_declaration":
-				h.emitAspNetActionAttr(n, parent, src, em, funcRanges)
-			}
+	for _, n := range index.Nodes("attribute_list") {
+		parent := n.Parent()
+		if parent == nil {
+			continue
 		}
-	})
+		switch parent.Type() {
+		case "class_declaration":
+			h.emitAspNetControllerAttr(n, parent, src, result)
+		case "method_declaration":
+			h.emitAspNetActionAttr(n, parent, src, em, funcRanges)
+		}
+	}
 }
 
 func (h *CSharpHandler) emitAspNetControllerAttr(attrList *sitter.Node, classNode *sitter.Node, src []byte, result *basetypes.ExtractionResult) {
@@ -88,7 +83,7 @@ func (h *CSharpHandler) emitAspNetControllerAttr(attrList *sitter.Node, classNod
 	}
 }
 
-func (h *CSharpHandler) emitAspNetActionAttr(attrList *sitter.Node, methodNode *sitter.Node, src []byte, em *tsemitter.NodeEmitter, funcRanges []funcRange) {
+func (h *CSharpHandler) emitAspNetActionAttr(attrList *sitter.Node, methodNode *sitter.Node, src []byte, em *tsemitter.NodeEmitter, funcRanges *funcRange) {
 	filePath := em.FilePath
 	result := em.Result
 	methodName := extractCSharpMethodName(methodNode, src)

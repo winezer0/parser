@@ -7,7 +7,18 @@ import (
 
 // isCurrentFileKotlinType reports whether a name resolves to a type in the current file.
 func (w *ktFlowWalker) isCurrentFileKotlinType(name string) bool {
+	if w.em.Result != nil && w.em.Result.FileAnalysisIndex != nil {
+		for _, node := range w.em.Result.FileAnalysisIndex.TypesNamed(name) {
+			if node != nil && node.Kind == basetypes.KindType && node.FilePath == w.filePath {
+				return true
+			}
+		}
+		return false
+	}
 	for _, node := range w.em.Result.Nodes {
+		if node == nil {
+			continue
+		}
 		if node.Kind == basetypes.KindType && node.Name == name && node.FilePath == w.filePath {
 			return true
 		}

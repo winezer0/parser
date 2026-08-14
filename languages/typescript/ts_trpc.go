@@ -7,33 +7,38 @@ import (
 
 	"github.com/winezer0/parser/basetypes"
 	"github.com/winezer0/parser/graphrelations"
+	"github.com/winezer0/parser/languages/langutils"
 	"github.com/winezer0/parser/tsemitter"
+	sitter "github.com/winezer0/parser/tsitter"
 )
 
 // tRPC router procedures: .query(), .mutation(), .subscription()
-var trpcProcRe = regexp.MustCompile(`\.(query|mutation|subscription)\s*\(\s*(?:async\s*)?\s*[({]`)
 var trpcRouterRe = regexp.MustCompile(`createTRPCRouter\s*\(\s*{`)
-var trpcConsumerRe = regexp.MustCompile(`trpc\.(\w+)\.(\w+)\.(useQuery|useMutation|useSubscription)\s*\(`)
+var trpcConsumerRe = regexp.MustCompile(`^trpc\.([A-Za-z_$][\w$]*)\.([A-Za-z_$][\w$]*)\.(useQuery|useMutation|useSubscription)$`)
 
-// emitTRPCRoutes detects tRPC route contracts
-func (h *TSHandler) emitTRPCRoutes(src []byte, em *tsemitter.NodeEmitter) {
+// emitTRPCRoutes detects tRPC route contracts from indexed call expressions.
+func (h *TSHandler) emitTRPCRoutes(index *langutils.SyntaxNodeIndex, src []byte, em *tsemitter.NodeEmitter) {
 	text := string(src)
 	if !strings.Contains(text, "createTRPCRouter") && !strings.Contains(text, "trpc.") {
 		return
 	}
-	emitTRPCProviders(text, src, em)
-	emitTRPCConsumers(text, src, em)
+	emitTRPCProviders(index, text, src, em)
+	emitTRPCConsumers(index, src, em)
 }
 
-func emitTRPCProviders(text string, src []byte, em *tsemitter.NodeEmitter) {
+// emitTRPCProviders emits contracts for query, mutation, and subscription procedures.
+func emitTRPCProviders(index *langutils.SyntaxNodeIndex, text string, src []byte, em *tsemitter.NodeEmitter) {
 	router := extractTRPCRouterName(text)
 	if router == "" {
 		router = "router"
 	}
 	seen := make(map[string]struct{})
-	for _, m := range trpcProcRe.FindAllStringSubmatch(text, -1) {
-		proc := m[1]
-		line := lineAtByteOffset(src, strings.Index(text, m[0]))
+	for _, call := range index.Nodes("call_expression") {
+		proc, ok := trpcProcedureName(call, src)
+		if !ok {
+			continue
+		}
+		line := int(call.StartPoint().Row) + 1
 		contractID := graphrelations.BuildContractID("trpc", "RPC", router+"."+proc)
 		key := contractID
 		if _, ok := seen[key]; ok {
@@ -56,12 +61,21 @@ func emitTRPCProviders(text string, src []byte, em *tsemitter.NodeEmitter) {
 	}
 }
 
-func emitTRPCConsumers(text string, src []byte, em *tsemitter.NodeEmitter) {
+// emitTRPCConsumers emits contracts for client-side tRPC hooks.
+func emitTRPCConsumers(index *langutils.SyntaxNodeIndex, src []byte, em *tsemitter.NodeEmitter) {
 	seen := make(map[string]struct{})
-	for _, m := range trpcConsumerRe.FindAllStringSubmatch(text, -1) {
+	for _, call := range index.Nodes("call_expression") {
+		function := call.ChildByFieldName("function")
+		if function == nil || function.Type() != "member_expression" {
+			continue
+		}
+		m := trpcConsumerRe.FindStringSubmatch(function.Content(src))
+		if m == nil {
+			continue
+		}
 		router := m[1]
 		proc := m[2]
-		line := lineAtByteOffset(src, strings.Index(text, m[0]))
+		line := int(call.StartPoint().Row) + 1
 		contractID := graphrelations.BuildContractID("trpc", "RPC", router+"."+proc)
 		key := contractID
 		if _, ok := seen[key]; ok {
@@ -81,6 +95,39 @@ func emitTRPCConsumers(text string, src []byte, em *tsemitter.NodeEmitter) {
 			},
 		}
 		em.Result.AddNode(em.PrepareNode(node))
+	}
+}
+
+// trpcProcedureName identifies a provider procedure call from its AST function member.
+func trpcProcedureName(call *sitter.Node, src []byte) (string, bool) {
+	if call == nil {
+		return "", false
+	}
+	function := call.ChildByFieldName("function")
+	if function == nil || function.Type() != "member_expression" {
+		return "", false
+	}
+	property := function.ChildByFieldName("property")
+	if property == nil {
+		return "", false
+	}
+	procedure := property.Content(src)
+	if procedure != "query" && procedure != "mutation" && procedure != "subscription" {
+		return "", false
+	}
+	arguments := call.ChildByFieldName("arguments")
+	if arguments == nil || arguments.NamedChildCount() == 0 {
+		return "", false
+	}
+	first := arguments.NamedChild(0)
+	if first == nil {
+		return "", false
+	}
+	switch first.Type() {
+	case "object", "arrow_function", "function_expression":
+		return procedure, true
+	default:
+		return "", false
 	}
 }
 
@@ -102,17 +149,4 @@ func extractTRPCRouterName(text string) string {
 		}
 	}
 	return ""
-}
-
-func lineAtByteOffset(src []byte, offset int) int {
-	if offset < 0 || offset > len(src) {
-		return 1
-	}
-	count := 1
-	for i := 0; i < offset; i++ {
-		if src[i] == '\n' {
-			count++
-		}
-	}
-	return count
 }

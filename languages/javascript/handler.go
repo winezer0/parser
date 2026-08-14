@@ -11,11 +11,12 @@ import (
 
 // jsHandlerContext Fetch state shared across methods
 type jsHandlerContext struct {
-	calls      []jsDeferredCall
-	vars       []jsDeferredVar
-	propExprs  []jsDeferredPropExpr
-	arrowNames map[string]bool
-	rnVars     map[string]string
+	calls          []jsDeferredCall
+	vars           []jsDeferredVar
+	propExprs      []jsDeferredPropExpr
+	arrowNames     map[string]bool
+	rnVars         map[string]string
+	functionBodies *langutils.FunctionBodyIndex
 }
 
 // jsExtractionState saves the intermediate state of the ExtractNodes stage
@@ -59,7 +60,11 @@ func (h *JSHandler) ExtractNodes(src []byte, em *tsemitter.NodeEmitter, ctx *bas
 		h.handleJSQueryMatch(m, state, em, src)
 	})
 	h.emitJSTopLevelVars(state, em)
+	functionBodies := langutils.BuildFunctionBodyIndex(em.Root, basetypes.BuildFuncRangeIndex(em.Result), "function_declaration", "generator_function_declaration", "method_definition", "arrow_function", "generator_function")
 	h.storeJSHandlerContext(state, src, ctx)
+	if hc, ok := basetypes.GetTyped[jsHandlerContext](ctx, jsCtxKey); ok && hc != nil {
+		hc.functionBodies = functionBodies
+	}
 }
 
 // newJSExtractionState creates JavaScript extraction state
@@ -226,9 +231,9 @@ func (h *JSHandler) ProcessStructuralFacts(src []byte, em *tsemitter.NodeEmitter
 		return
 	}
 	tenv := jsBuildTypeEnv(em.Root, src)
-	funcRanges := langutils.BuildFuncRanges(em.Result)
-	h.jsEmitFieldReads(em.FilePath, em.Result, hc.propExprs, funcRanges, tenv, em.Context)
-	h.jsEmitFieldWrites(em.FilePath, em.Result, hc.propExprs, funcRanges, tenv, em.Context)
+	funcRangeIndex := ctx.GetFuncRangeIndex()
+	h.jsEmitFieldReads(em.FilePath, em.Result, hc.propExprs, funcRangeIndex, tenv, em.Context)
+	h.jsEmitFieldWrites(em.FilePath, em.Result, hc.propExprs, funcRangeIndex, tenv, em.Context)
 }
 
 // ProcessFullValueFlow emits JavaScript complex value propagation.
@@ -241,7 +246,7 @@ func (h *JSHandler) ProcessFullValueFlow(src []byte, em *tsemitter.NodeEmitter, 
 	if ctx != nil {
 		candidates = ctx.FullValueFlowCandidates
 	}
-	h.emitJSDataflow(em, src, jsFlowFull, facts, candidates)
+	h.emitJSDataflow(em, src, jsFlowFull, facts, candidates, h.jsFunctionBodies(em, ctx))
 }
 
 // ProcessBaseValueFlow emits JavaScript bounded assignments, arguments, and returns.
@@ -253,22 +258,26 @@ func (h *JSHandler) ProcessBaseValueFlow(src []byte, em *tsemitter.NodeEmitter, 
 	if ctx != nil {
 		facts = ctx.Facts
 	}
-	h.emitJSDataflow(em, src, jsFlowBase, facts, nil)
+	h.emitJSDataflow(em, src, jsFlowBase, facts, nil, h.jsFunctionBodies(em, ctx))
 	materializeJSBaseFacts(facts, em)
 }
 
 // ProcessFramework emits JavaScript framework templates, JSX rendering, and Fabric component facts.
 func (h *JSHandler) ProcessFramework(src []byte, em *tsemitter.NodeEmitter, ctx *basetypes.HandlerCtx) {
-	for _, n := range em.Result.Nodes {
+	functionBodies := h.jsFunctionBodies(em, ctx)
+	nodes := em.Result.Nodes
+	if em.Result.FileAnalysisIndex != nil {
+		nodes = em.Result.FileAnalysisIndex.FunctionNodes
+	}
+	for _, n := range nodes {
 		if n.Kind != basetypes.KindFunction && n.Kind != basetypes.KindMethod {
 			continue
 		}
 		if n.FilePath != em.FilePath {
 			continue
 		}
-		body := findJSFuncBody(n, em.Root, src)
-		if body != nil {
-			h.emitJSXRenderEdges(n.ID, body, src, em.FilePath, em.Result)
+		if entry, ok := functionBodies.ByID[n.ID]; ok && entry.Body != nil {
+			h.emitJSXRenderEdges(n.ID, entry.Body, src, em.FilePath, em.Result)
 		}
 	}
 	langutils.ApplyFrameworkTemplatePasses(src, em.FilePath, em.FileID, basetypes.LanguageJavaScript, em.Result, em.Context)
@@ -277,16 +286,30 @@ func (h *JSHandler) ProcessFramework(src []byte, em *tsemitter.NodeEmitter, ctx 
 
 // ProcessClosures traverses the function/method body and emits closures to capture nodes and edges.
 func (h *JSHandler) ProcessClosures(src []byte, em *tsemitter.NodeEmitter, ctx *basetypes.HandlerCtx) {
-	for _, n := range em.Result.Nodes {
+	functionBodies := h.jsFunctionBodies(em, ctx)
+	nodes := em.Result.Nodes
+	if em.Result.FileAnalysisIndex != nil {
+		nodes = em.Result.FileAnalysisIndex.FunctionNodes
+	}
+	for _, n := range nodes {
 		if n.Kind != basetypes.KindFunction && n.Kind != basetypes.KindMethod {
 			continue
 		}
 		if n.FilePath != em.FilePath {
 			continue
 		}
-		body := findJSFuncBody(n, em.Root, src)
-		if body != nil {
-			h.emitJSClosureNodes(n.ID, body, src, em)
+		if entry, ok := functionBodies.ByID[n.ID]; ok && entry.Body != nil {
+			h.emitJSClosureNodes(n.ID, entry.Body, src, em)
 		}
 	}
+}
+
+// jsFunctionBodies returns the handler's one-pass function body index.
+func (h *JSHandler) jsFunctionBodies(em *tsemitter.NodeEmitter, ctx *basetypes.HandlerCtx) *langutils.FunctionBodyIndex {
+	if ctx != nil {
+		if hc, ok := basetypes.GetTyped[jsHandlerContext](ctx, jsCtxKey); ok && hc != nil && hc.functionBodies != nil {
+			return hc.functionBodies
+		}
+	}
+	return langutils.BuildFunctionBodyIndex(em.Root, basetypes.BuildFuncRangeIndex(em.Result), "function_declaration", "generator_function_declaration", "method_definition", "arrow_function", "generator_function")
 }

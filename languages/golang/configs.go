@@ -5,7 +5,6 @@ import (
 
 	"github.com/winezer0/parser/basetypes"
 	"github.com/winezer0/parser/graphrelations"
-	"github.com/winezer0/parser/languages/langutils"
 	"github.com/winezer0/parser/tsemitter"
 	sitter "github.com/winezer0/parser/tsitter"
 )
@@ -153,7 +152,7 @@ func (h *GoHandler) ProcessConfigKeys(src []byte, em *tsemitter.NodeEmitter, ctx
 	if !ok || state == nil {
 		return
 	}
-	funcRanges := langutils.BuildFuncRanges(em.Result)
+	funcRangeIndex := ctx.GetFuncRangeIndex()
 	h.emitGoConfigKeys(state.configEvents,
-		func(line int) string { return langutils.FindEnclosingFunc(funcRanges, line) }, em)
+		func(line int) string { return funcRangeIndex.FindEnclosingFunc(line) }, em)
 }

@@ -5,39 +5,34 @@ import (
 
 	"github.com/winezer0/parser/basetypes"
 	"github.com/winezer0/parser/graphrelations"
+	"github.com/winezer0/parser/languages/langutils"
 	"github.com/winezer0/parser/tsemitter"
 	sitter "github.com/winezer0/parser/tsitter"
 )
 
 // emitAxumEdges Scans Rust source code for Axum framework semantics
-func (h *RustHandler) emitAxumEdges(src []byte, em *tsemitter.NodeEmitter) {
+func (h *RustHandler) emitAxumEdges(src []byte, em *tsemitter.NodeEmitter, ctx *basetypes.HandlerCtx) {
 	result := em.Result
 	funcRanges := h.buildRustFuncRanges(result)
 	hasAxumImport := false
-
-	walkRustNodes(em.Root, func(n *sitter.Node) bool {
-		if n.Type() == "use_declaration" || n.Type() == "use_as_clause" {
-			text := n.Content(src)
-			if strings.Contains(text, "axum") {
+	index := langutils.GetSyntaxNodeIndex(ctx, em.Root)
+	for _, nodeType := range []string{"use_declaration", "use_as_clause"} {
+		for _, n := range index.Nodes(nodeType) {
+			if strings.Contains(n.Content(src), "axum") {
 				hasAxumImport = true
-				return false
 			}
 		}
-		return true
-	})
+	}
 	if !hasAxumImport {
 		return
 	}
-	walkRustNodes(em.Root, func(n *sitter.Node) bool {
-		if n.Type() == "call_expression" {
-			h.emitAxumRouteEdge(n, src, em, funcRanges)
-		}
-		return true
-	})
+	for _, n := range index.Nodes("call_expression") {
+		h.emitAxumRouteEdge(n, src, em, funcRanges)
+	}
 }
 
 // emitAxumRouteEdge Detects `.route("/path", get(handler))` calls
-func (h *RustHandler) emitAxumRouteEdge(node *sitter.Node, src []byte, em *tsemitter.NodeEmitter, funcRanges []rustFuncRange) {
+func (h *RustHandler) emitAxumRouteEdge(node *sitter.Node, src []byte, em *tsemitter.NodeEmitter, funcRanges *basetypes.FuncRangeIndex) {
 	filePath := em.FilePath
 	result := em.Result
 	methodName := ""

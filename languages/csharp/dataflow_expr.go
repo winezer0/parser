@@ -271,7 +271,7 @@ func (w *csFlowWalker) inferReturnType(node *sitter.Node) string {
 	if callee.Name == "" {
 		return ""
 	}
-	methods := buildCSharpMethodInfoIndex(w.em.Result)
+	methods := w.methodInfoIndex
 	function := node.ChildByFieldName("function")
 	if function == nil || function.Type() != "member_access_expression" {
 		recv := w.ownerReceiver

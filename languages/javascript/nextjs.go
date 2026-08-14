@@ -7,11 +7,11 @@ import (
 
 	"github.com/winezer0/parser/basetypes"
 	"github.com/winezer0/parser/graphrelations"
+	"github.com/winezer0/parser/languages/langutils"
 	"github.com/winezer0/parser/tsemitter"
-	sitter "github.com/winezer0/parser/tsitter"
 )
 
-func detectJSNextJSRoute(root *sitter.Node, src []byte, filePath string) []expressRouteEvent {
+func detectJSNextJSRoute(index *langutils.SyntaxNodeIndex, src []byte, filePath string) []expressRouteEvent {
 	base := filepath.ToSlash(filePath)
 	appIdx := strings.Index(base, "/app/")
 	if appIdx < 0 {
@@ -35,25 +35,24 @@ func detectJSNextJSRoute(root *sitter.Node, src []byte, filePath string) []expre
 	rel = dynamicRe.ReplaceAllString(rel, ":$1")
 
 	var events []expressRouteEvent
-	walkJSNodes(root, func(n *sitter.Node) bool {
+	for _, n := range index.All() {
 		if n.Type() != "function_declaration" && n.Type() != "arrow_function" {
-			return true
+			continue
 		}
 		nameNode := n.ChildByFieldName("name")
 		if nameNode == nil {
-			return true
+			continue
 		}
 		method := nameNode.Content(src)
 		if !expressRouteMethods[strings.ToLower(method)] {
-			return true
+			continue
 		}
 		events = append(events, expressRouteEvent{
 			method: strings.ToUpper(method),
 			path:   rel,
 			line:   int(n.StartPoint().Row) + 1,
 		})
-		return true
-	})
+	}
 	return events
 }
 
@@ -106,7 +105,7 @@ func (h *JSHandler) emitJSNextJSRoutes(events []expressRouteEvent, em *tsemitter
 	}
 }
 
-func (h *JSHandler) mineJSNextJSRoutes(src []byte, em *tsemitter.NodeEmitter) {
-	events := detectJSNextJSRoute(em.Root, src, em.FilePath)
+func (h *JSHandler) mineJSNextJSRoutes(src []byte, em *tsemitter.NodeEmitter, index *langutils.SyntaxNodeIndex) {
+	events := detectJSNextJSRoute(index, src, em.FilePath)
 	h.emitJSNextJSRoutes(events, em)
 }

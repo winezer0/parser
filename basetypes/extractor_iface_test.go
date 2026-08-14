@@ -46,3 +46,27 @@ func TestExtractionResultAddNodeDeduplicatesStableIDs(t *testing.T) {
 		t.Fatalf("nodes = %#v, want only the first node", result.Nodes)
 	}
 }
+
+func TestHandlerCtxStoresReadOnlyFuncRangeIndex(t *testing.T) {
+	result := &ExtractionResult{Nodes: []*Node{
+		{ID: "function", Kind: KindFunction, StartLine: 2, EndLine: 4},
+	}}
+	index := BuildFuncRangeIndex(result)
+	ctx := NewHandlerCtx()
+	ctx.SetFuncRangeIndex(index)
+
+	if got := ctx.GetFuncRangeIndex(); got != index {
+		t.Fatalf("GetFuncRangeIndex() = %p, want %p", got, index)
+	}
+	if got := ctx.GetFuncRangeIndex().FindEnclosingFunc(3); got != "function" {
+		t.Fatalf("FindEnclosingFunc(3) = %q, want function", got)
+	}
+}
+
+func TestHandlerCtxFuncRangeIndexNilSafety(t *testing.T) {
+	var ctx *HandlerCtx
+	ctx.SetFuncRangeIndex(nil)
+	if got := ctx.GetFuncRangeIndex(); got != nil {
+		t.Fatalf("GetFuncRangeIndex() = %p, want nil", got)
+	}
+}

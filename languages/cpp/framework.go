@@ -2,6 +2,7 @@ package cpp
 
 import (
 	"regexp"
+	"sort"
 	"strings"
 
 	"github.com/winezer0/parser/basetypes"
@@ -34,7 +35,11 @@ func (h *CppHandler) markQtObjectClasses(root *sitter.Node, src []byte, result *
 					child := node.NamedChild(i)
 					if child != nil && child.Type() == "type_identifier" {
 						className := child.Content(src)
-						for _, n := range result.Nodes {
+						typeNodes := result.Nodes
+						if result.FileAnalysisIndex != nil {
+							typeNodes = result.FileAnalysisIndex.TypesNamed(className)
+						}
+						for _, n := range typeNodes {
 							if n.Name == className && (n.Kind == basetypes.KindType) {
 								if n.Meta == nil {
 									n.Meta = map[string]any{}
@@ -54,20 +59,16 @@ func (h *CppHandler) markQtObjectClasses(root *sitter.Node, src []byte, result *
 }
 
 // emitQtSignalCalls uses regex to detect signal calls initiated by the emit keyword  emit
-func (h *CppHandler) emitQtSignalCalls(src []byte, em *tsemitter.NodeEmitter, funcRanges []funcRange) {
+func (h *CppHandler) emitQtSignalCalls(src []byte, em *tsemitter.NodeEmitter, funcRanges *funcRange) {
 	filePath := em.FilePath
 	result := em.Result
+	lineIndex := newCppLineIndex(src)
 	for _, m := range qtEmitRe.FindAllSubmatchIndex(src, -1) {
 		signalName := string(src[m[2]:m[3]])
 		if signalName == "" {
 			continue
 		}
-		line := 1
-		for i := 0; i < m[0] && i < len(src); i++ {
-			if src[i] == '\n' {
-				line++
-			}
-		}
+		line := lineIndex.LineAt(m[0])
 		callerID := findEnclosingFunc(funcRanges, line)
 		if callerID == "" {
 			continue
@@ -83,6 +84,32 @@ func (h *CppHandler) emitQtSignalCalls(src []byte, em *tsemitter.NodeEmitter, fu
 		edge.Meta = map[string]any{basetypes.MetaSignalName: signalName}
 		result.AddEdge(em.PrepareEdge(edge))
 	}
+}
+
+type cppLineIndex struct {
+	starts []int
+}
+
+// newCppLineIndex builds newline offsets once for a source file.
+func newCppLineIndex(src []byte) cppLineIndex {
+	starts := []int{0}
+	for offset, value := range src {
+		if value == '\n' {
+			starts = append(starts, offset+1)
+		}
+	}
+	return cppLineIndex{starts: starts}
+}
+
+// LineAt returns the one-based source line containing a byte offset.
+func (i cppLineIndex) LineAt(offset int) int {
+	if len(i.starts) == 0 || offset <= 0 {
+		return 1
+	}
+	if offset >= i.starts[len(i.starts)-1] && offset >= 0 {
+		return sort.Search(len(i.starts), func(index int) bool { return i.starts[index] > offset })
+	}
+	return sort.Search(len(i.starts), func(index int) bool { return i.starts[index] > offset })
 }
 
 // cppFrameworkSuppressionIdents returns the C++ framework suppression identifier set  C++

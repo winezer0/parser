@@ -5,47 +5,38 @@ import (
 
 	"github.com/winezer0/parser/basetypes"
 	"github.com/winezer0/parser/graphrelations"
+	"github.com/winezer0/parser/languages/langutils"
 	"github.com/winezer0/parser/tsemitter"
 	sitter "github.com/winezer0/parser/tsitter"
 )
 
 // emitSpringEdges scans the Spring framework semantics in Kotlin source code and emits associated edges
-func (h *KtHandler) emitSpringEdges(src []byte, em *tsemitter.NodeEmitter) {
-	root := em.Root
+func (h *KtHandler) emitSpringEdges(src []byte, em *tsemitter.NodeEmitter, ctx *basetypes.HandlerCtx) {
 	filePath := em.FilePath
 	result := em.Result
 	funcRanges := buildFuncRanges(result)
-	var walk func(*sitter.Node)
-	walk = func(node *sitter.Node) {
-		if node == nil {
-			return
+	index := langutils.GetSyntaxNodeIndex(ctx, em.Root)
+	for _, node := range index.Nodes("annotation") {
+		text := strings.TrimSpace(node.Content(src))
+		text = strings.TrimPrefix(text, "@")
+		if idx := strings.Index(text, "("); idx >= 0 {
+			text = text[:idx]
 		}
-		if node.Type() == "annotation" {
-			text := strings.TrimSpace(node.Content(src))
-			text = strings.TrimPrefix(text, "@")
-			if idx := strings.Index(text, "("); idx >= 0 {
-				text = text[:idx]
-			}
-			text = strings.TrimSpace(text)
-			if text == "" {
-				return
-			}
-			switch text {
-			case "Controller", "RestController", "Service", "Repository", "Component", "SpringBootApplication":
-				h.emitSpringBeanMeta(node, src, filePath, result)
-			case "GetMapping", "PostMapping", "PutMapping", "DeleteMapping", "PatchMapping", "RequestMapping":
-				h.emitSpringRouteEdge(node, text, src, em, funcRanges)
-			case "Autowired", "Inject":
-				h.emitSpringInjectEdge(node, src, em, funcRanges)
-			case "Entity", "Table":
-				h.emitSpringEntityMeta(node, text, src, filePath, result)
-			}
+		text = strings.TrimSpace(text)
+		if text == "" {
+			continue
 		}
-		for i := 0; i < int(node.NamedChildCount()); i++ {
-			walk(node.NamedChild(i))
+		switch text {
+		case "Controller", "RestController", "Service", "Repository", "Component", "SpringBootApplication":
+			h.emitSpringBeanMeta(node, src, filePath, result)
+		case "GetMapping", "PostMapping", "PutMapping", "DeleteMapping", "PatchMapping", "RequestMapping":
+			h.emitSpringRouteEdge(node, text, src, em, funcRanges)
+		case "Autowired", "Inject":
+			h.emitSpringInjectEdge(node, src, em, funcRanges)
+		case "Entity", "Table":
+			h.emitSpringEntityMeta(node, text, src, filePath, result)
 		}
 	}
-	walk(root)
 }
 
 // emitSpringBeanMeta marks the Spring Bean class node
@@ -90,7 +81,7 @@ func findSpringAnnotatedClass(node *sitter.Node) *sitter.Node {
 }
 
 // emitSpringRouteEdge emits Spring MVC routing edge
-func (h *KtHandler) emitSpringRouteEdge(ann *sitter.Node, annName string, src []byte, em *tsemitter.NodeEmitter, funcRanges []funcRange) {
+func (h *KtHandler) emitSpringRouteEdge(ann *sitter.Node, annName string, src []byte, em *tsemitter.NodeEmitter, funcRanges *funcRange) {
 	filePath := em.FilePath
 	result := em.Result
 	parent := ann.Parent()
@@ -223,7 +214,7 @@ func springAnnotationToHTTP(ann string) string {
 }
 
 // emitSpringInjectEdge emits Spring dependency injection edge
-func (h *KtHandler) emitSpringInjectEdge(ann *sitter.Node, src []byte, em *tsemitter.NodeEmitter, funcRanges []funcRange) {
+func (h *KtHandler) emitSpringInjectEdge(ann *sitter.Node, src []byte, em *tsemitter.NodeEmitter, funcRanges *funcRange) {
 	filePath := em.FilePath
 	result := em.Result
 	parent := ann.Parent()

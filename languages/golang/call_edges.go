@@ -4,7 +4,6 @@ import (
 	"strings"
 
 	"github.com/winezer0/parser/basetypes"
-	"github.com/winezer0/parser/langmeta/stdlib"
 	"github.com/winezer0/parser/languages/langutils"
 	"github.com/winezer0/parser/tsemitter"
 )
@@ -45,7 +44,11 @@ func (h *GoHandler) emitGoCallEdge(c goDeferredCall, callerID string, imports ma
 func (h *GoHandler) resolveSpawnTarget(c goDeferredCall, result *basetypes.ExtractionResult, tenv typeEnv) basetypes.ToNode {
 	if !c.isSelector {
 		// Plain call: go SimpleFunction()
-		for _, n := range result.Nodes {
+		functionCandidates := result.Nodes
+		if result.FileAnalysisIndex != nil {
+			functionCandidates = result.FileAnalysisIndex.FunctionsNamed(c.callName)
+		}
+		for _, n := range functionCandidates {
 			if n.Kind == basetypes.KindFunction && n.Name == c.callName {
 				return basetypes.ToNode{ID: n.ID, IsResolved: true}
 			}
@@ -63,7 +66,11 @@ func (h *GoHandler) resolveSpawnTarget(c goDeferredCall, result *basetypes.Extra
 	// Selector call: go obj.Method()
 	// BUG-004 fix: match by receiver type + method name to avoid incorrect binding of methods with the same name
 	var candidates []*basetypes.Node
-	for _, n := range result.Nodes {
+	methodCandidates := result.Nodes
+	if result.FileAnalysisIndex != nil {
+		methodCandidates = result.FileAnalysisIndex.FunctionNodes
+	}
+	for _, n := range methodCandidates {
 		if n.Kind != basetypes.KindMethod {
 			continue
 		}
@@ -163,43 +170,6 @@ func (h *GoHandler) buildGoAdvancedCallEdge(c goDeferredCall, ctx goAdvancedCall
 	h.stampGoReturnUsage(edge, c, ctx.callerID, ctx.src, ctx.paramNamesByFunc)
 	attachGoTemporalArgNamesForCaller(h, edge, c, ctx)
 	return edge
-}
-
-// applyGoStdlibReceiverTarget upgrades a stdlib receiver method call to a resolved target.
-func applyGoStdlibReceiverTarget(edge *basetypes.Edge, c goDeferredCall, ctx goAdvancedCallCtx) {
-	if edge == nil || !c.isSelector || c.method == "" {
-		return
-	}
-	recvType, _ := ensureGoEdgeMeta(edge)[basetypes.MetaReceiverType].(string)
-	toNode, ok := goStdlibReceiverMethodToNode(recvType, c, ctx.imports)
-	if !ok {
-		return
-	}
-	edge.To = basetypes.ToNodeIDWithContext(toNode, ctx.em.Context)
-	edge.Source = basetypes.SourceStd
-	edge.Origin = basetypes.OriginASTResolved
-}
-
-// goStdlibReceiverMethodToNode constructs a stdlib receiver method target node.
-func goStdlibReceiverMethodToNode(recvType string, c goDeferredCall, imports map[string]string) (basetypes.ToNode, bool) {
-	alias, typeName := splitGoQualifiedType(recvType)
-	if alias == "" || typeName == "" {
-		return basetypes.ToNode{}, false
-	}
-	importPath := imports[alias]
-	if !stdlib.IsStdLib(basetypes.LanguageGo, importPath) {
-		return basetypes.ToNode{}, false
-	}
-	return basetypes.ToNode{
-		NodeKind:   basetypes.KindMethod,
-		Name:       c.method,
-		Method:     c.method,
-		PkgName:    importPath,
-		TypeName:   typeName,
-		Language:   basetypes.LanguageGo,
-		ArgCount:   langutils.CountFieldNamedChildren(c.callNode, "arguments"),
-		IsResolved: true,
-	}, true
 }
 
 // applyGoReceiverOwnership marks whether the call acts on the current method receiver or its fields

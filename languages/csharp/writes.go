@@ -4,42 +4,46 @@ import (
 	"strings"
 
 	"github.com/winezer0/parser/basetypes"
+	"github.com/winezer0/parser/languages/langutils"
 	"github.com/winezer0/parser/tsemitter"
 	sitter "github.com/winezer0/parser/tsitter"
 )
 
-func (h *CSharpHandler) emitCSharpWrites(filePath string, src []byte, result *basetypes.ExtractionResult, tenv typeEnv, aliases csharpAliasMap, em *tsemitter.NodeEmitter) {
+func (h *CSharpHandler) emitCSharpWrites(filePath string, src []byte, result *basetypes.ExtractionResult, tenv typeEnv, aliases csharpAliasMap, em *tsemitter.NodeEmitter, index *langutils.SyntaxNodeIndex) {
 	root := em.Root
 	if root == nil {
 		return
 	}
+	if index == nil {
+		index = langutils.BuildSyntaxNodeIndex(root)
+	}
 	funcRanges := buildFuncRanges(result)
 	methodInfoIndex := buildCSharpMethodInfoIndex(result)
 	fieldInfoIndex := buildCSharpFieldInfoIndex(result)
-	walkCSharpTree(root, func(node *sitter.Node) {
+	for _, node := range index.Nodes("member_access_expression") {
 		if !csharpIsWritableMemberAccess(node, src) {
-			return
+			continue
 		}
 		callerID := findEnclosingFunc(funcRanges, int(node.StartPoint().Row)+1)
 		if callerID == "" {
-			return
+			continue
 		}
 		receiverNode := node.ChildByFieldName("expression")
 		nameNode := node.ChildByFieldName("name")
 		if receiverNode == nil || nameNode == nil {
-			return
+			continue
 		}
 		receiverType := resolveCSharpValueTypeFromNode(receiverNode, src, callerID, result, tenv, methodInfoIndex, fieldInfoIndex, aliases)
 		if receiverType == "" {
-			return
+			continue
 		}
 		name := strings.TrimSpace(nameNode.Content(src))
 		if name == "" {
-			return
+			continue
 		}
 		field := fieldInfoIndex[receiverType+"::"+name]
 		if field.id == "" {
-			return
+			continue
 		}
 		toNode := basetypes.ToNode{ID: field.id, IsResolved: true}
 		edge := basetypes.MakeEdge(callerID, toNode, basetypes.EdgeWrites, filePath, int(node.StartPoint().Row)+1)
@@ -48,7 +52,7 @@ func (h *CSharpHandler) emitCSharpWrites(filePath string, src []byte, result *ba
 			edge.Meta[basetypes.MetaIsStaticAccess] = true
 		}
 		result.AddEdge(edge)
-	})
+	}
 }
 
 func csharpIsWritableMemberAccess(node *sitter.Node, src []byte) bool {

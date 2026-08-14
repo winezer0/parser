@@ -18,35 +18,36 @@ var laravelRouteVerbs = map[string]struct{}{
 }
 
 // emitLaravelRoutes scans Laravel route definitions in source code and emits call edges.
-func (h *PhpHandler) emitLaravelRoutes(src []byte, filePath string, em *tsemitter.NodeEmitter) {
-	root := em.Root
-	funcRanges := langutils.BuildFuncRanges(em.Result)
-	var walk func(*sitter.Node)
-	walk = func(node *sitter.Node) {
-		if node == nil {
-			return
+func (h *PhpHandler) emitLaravelRoutes(src []byte, filePath string, em *tsemitter.NodeEmitter, index *langutils.SyntaxNodeIndex) {
+	funcRangeIndex := basetypes.BuildFuncRangeIndex(em.Result)
+	for _, node := range index.Nodes("scoped_call_expression") {
+		if phpHasScopedCallAncestor(node) {
+			continue
 		}
-		if node.Type() == "scoped_call_expression" {
-			scope, method := phpParseScopedCall(node, src)
-			if scope == "" || method == "" {
-				return
-			}
-			if _, ok := laravelRouteVerbs[method]; !ok && method != "match" {
-				return
-			}
-			if !phpIsLaravelRouteScope(scope) {
-				return
-			}
-			args := phpCallArgs(node)
-			line := int(node.StartPoint().Row) + 1
-			h.phpEmitRouteEdges(node, args, src, filePath, line, em, funcRanges, method)
-			return
+		scope, method := phpParseScopedCall(node, src)
+		if scope == "" || method == "" {
+			continue
 		}
-		for i := 0; i < int(node.NamedChildCount()); i++ {
-			walk(node.NamedChild(i))
+		if _, ok := laravelRouteVerbs[method]; !ok && method != "match" {
+			continue
+		}
+		if !phpIsLaravelRouteScope(scope) {
+			continue
+		}
+		args := phpCallArgs(node)
+		line := int(node.StartPoint().Row) + 1
+		h.phpEmitRouteEdges(node, args, src, filePath, line, em, funcRangeIndex, method)
+	}
+}
+
+// phpHasScopedCallAncestor reports whether a scoped call is nested inside another call.
+func phpHasScopedCallAncestor(node *sitter.Node) bool {
+	for parent := node.Parent(); parent != nil; parent = parent.Parent() {
+		if parent.Type() == "scoped_call_expression" {
+			return true
 		}
 	}
-	walk(root)
+	return false
 }
 
 // phpParseScopedCall parses Route::get(...) and returns (scope, method).
@@ -88,7 +89,7 @@ func phpIsLaravelRouteScope(scope string) bool {
 }
 
 // phpEmitRouteEdges parses controller@method from route definitions and emits call edges.
-func (h *PhpHandler) phpEmitRouteEdges(node *sitter.Node, args *sitter.Node, src []byte, filePath string, line int, em *tsemitter.NodeEmitter, funcRanges []langutils.FuncRange, method string) {
+func (h *PhpHandler) phpEmitRouteEdges(node *sitter.Node, args *sitter.Node, src []byte, filePath string, line int, em *tsemitter.NodeEmitter, funcRangeIndex *basetypes.FuncRangeIndex, method string) {
 	if args == nil {
 		return
 	}
@@ -119,7 +120,7 @@ func (h *PhpHandler) phpEmitRouteEdges(node *sitter.Node, args *sitter.Node, src
 		action = parts[1]
 	}
 	toNode := basetypes.ToNode{TypeName: controller, Method: action, Language: basetypes.LanguagePHP, NodeKind: basetypes.KindMethod, IsResolved: false}
-	callerID := langutils.FindEnclosingFunc(funcRanges, line)
+	callerID := funcRangeIndex.FindEnclosingFunc(line)
 	routeMethod := method
 	if callerID == "" {
 		callerID = filePath

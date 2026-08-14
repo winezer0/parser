@@ -100,6 +100,69 @@ public class Controller {
 	t.Fatal("expected resolved calls edge not found")
 }
 
+// TestExtractStaticProcessStartCallPreservesReceiverAndMethod verifies framework-like static calls.
+func TestExtractStaticProcessStartCallPreservesReceiverAndMethod(t *testing.T) {
+	src := []byte(`using System.Diagnostics;
+
+namespace common {
+    public class VulnParent {
+        public void Exec(string cmd) {
+            Process.Start("cmd.exe", "/c " + cmd);
+        }
+    }
+}
+`)
+	result, err := NewCSharpExtractor().Extract("common/VulnParent.cs", src, nil)
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, edge := range result.Edges {
+		if edge.Kind != basetypes.EdgeCalls {
+			continue
+		}
+		target := basetypes.ParseToNode(edge.To)
+		if target.Method == "Start" || target.Name == "Start" {
+			if target.TypeName != "Process" {
+				t.Fatalf("Process.Start target type = %q, want Process", target.TypeName)
+			}
+			if edge.Meta[basetypes.MetaReceiverType] != "Process" {
+				t.Fatalf("Process.Start receiver metadata = %#v, want Process", edge.Meta[basetypes.MetaReceiverType])
+			}
+			return
+		}
+	}
+	t.Fatal("expected Process.Start call edge")
+}
+
+// TestExtractParameterReceiverCallPreservesDeclaredType verifies cross-file method targets.
+func TestExtractParameterReceiverCallPreservesDeclaredType(t *testing.T) {
+	src := []byte(`class Invoker {
+    void Invoke(Alpha worker) { worker.Run(); }
+}
+`)
+	result, err := NewCSharpExtractor().Extract("Invoker.cs", src, nil)
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, edge := range result.Edges {
+		if edge.Kind != basetypes.EdgeCalls {
+			continue
+		}
+		target := basetypes.ParseToNode(edge.To)
+		if target.Method != "Run" {
+			continue
+		}
+		if target.TypeName != "Alpha" {
+			t.Fatalf("parameter receiver target type = %q, want Alpha", target.TypeName)
+		}
+		if edge.Meta[basetypes.MetaReceiverType] != "Alpha" {
+			t.Fatalf("parameter receiver metadata = %#v, want Alpha", edge.Meta[basetypes.MetaReceiverType])
+		}
+		return
+	}
+	t.Fatal("expected parameter receiver call edge")
+}
+
 func TestExtractUsingAliasAndConsume(t *testing.T) {
 	src := []byte(`using WorkerAlias = App.Core.Worker;
 

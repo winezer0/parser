@@ -276,28 +276,3 @@ func walkTSNodes(node *sitter.Node, visit func(*sitter.Node) bool) {
 		walkTSNodes(node.NamedChild(i), visit)
 	}
 }
-
-// tsFuncBody finds the function/method body from the root node
-func tsFuncBody(n *basetypes.Node, root *sitter.Node, src []byte) *sitter.Node {
-	var findDecl func(*sitter.Node) *sitter.Node
-	findDecl = func(node *sitter.Node) *sitter.Node {
-		if node == nil {
-			return nil
-		}
-		startLine := int(node.StartPoint().Row) + 1
-		endLine := int(node.EndPoint().Row) + 1
-		if startLine == n.StartLine && endLine == n.EndLine {
-			if body := node.ChildByFieldName("body"); body != nil {
-				return body
-			}
-			return nil
-		}
-		for i := 0; i < int(node.NamedChildCount()); i++ {
-			if found := findDecl(node.NamedChild(i)); found != nil {
-				return found
-			}
-		}
-		return nil
-	}
-	return findDecl(root)
-}

@@ -11,7 +11,8 @@ import (
 )
 
 type contextProbeHandler struct {
-	seen *basetypes.ParserContext
+	seen     *basetypes.ParserContext
+	stageCtx *basetypes.HandlerCtx
 }
 
 func (h *contextProbeHandler) Language() string { return "go" }
@@ -22,6 +23,14 @@ func (h *contextProbeHandler) Grammar() *tsitter.Language { return golang.GetLan
 
 func (h *contextProbeHandler) ExtractNodes(src []byte, em *tsemitter.NodeEmitter, ctx *basetypes.HandlerCtx) {
 	h.seen = em.Context
+	em.Result.AddNode(&basetypes.Node{
+		ID: "probe-function", Kind: basetypes.KindFunction, Name: "probe",
+		FilePath: em.FilePath, StartLine: 2, EndLine: 4,
+	})
+}
+
+func (h *contextProbeHandler) ProcessStructuralFacts(src []byte, em *tsemitter.NodeEmitter, ctx *basetypes.HandlerCtx) {
+	h.stageCtx = ctx
 }
 
 func TestRunWithContextPassesParserContextToEmitter(t *testing.T) {
@@ -72,5 +81,28 @@ func TestRunKeepsNilParserContext(t *testing.T) {
 	}
 	if strings.Contains(result.Nodes[0].ID, "[RepoPrefix:") || result.Nodes[0].RepoPrefix != "" {
 		t.Fatalf("expected nil parser context to keep old file node identity, got %#v", result.Nodes[0])
+	}
+}
+
+func TestRunSharesFuncRangeIndexWithHandlerContext(t *testing.T) {
+	handler := &contextProbeHandler{}
+	pipeline := NewExtractPipeline(handler)
+
+	result, err := pipeline.Run("main.go", []byte("package main\nfunc probe() {}\n"), nil)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if handler.stageCtx == nil {
+		t.Fatal("expected stage handler context")
+	}
+	if got := handler.stageCtx.GetFuncRangeIndex(); got == nil {
+		t.Fatal("expected file function range index")
+	} else {
+		if got != result.FuncRangeIndex {
+			t.Fatalf("stage index = %p, result index = %p", got, result.FuncRangeIndex)
+		}
+		if owner := got.FindEnclosingFunc(3); owner != "probe-function" {
+			t.Fatalf("FindEnclosingFunc(3) = %q, want probe-function", owner)
+		}
 	}
 }

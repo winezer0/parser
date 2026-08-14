@@ -11,7 +11,7 @@ import (
 type cppTypeEnv map[string]string
 
 // buildCppLocalTypeEnvs builds local type environments
-func buildCppLocalTypeEnvs(root *sitter.Node, src []byte, funcRanges []funcRange) map[string]cppTypeEnv {
+func buildCppLocalTypeEnvs(root *sitter.Node, src []byte, funcRanges *funcRange) map[string]cppTypeEnv {
 	envs := make(map[string]cppTypeEnv)
 	var walk func(*sitter.Node)
 	walk = func(node *sitter.Node) {
@@ -265,6 +265,15 @@ func resolveCppCallReceiverType(call cppDeferredCall, callerID string, src []byt
 // buildCppTypeIndex builds a type name index, including using namespace expansion , using namespace
 func (h *CppHandler) buildCppTypeIndex(result *basetypes.ExtractionResult, nsMap cppNamespaceMap) map[string]bool {
 	index := make(map[string]bool)
+	if result != nil && result.FileAnalysisIndex != nil {
+		for name := range result.FileAnalysisIndex.TypesByName {
+			index[name] = true
+			if i := strings.LastIndex(name, "::"); i > 0 {
+				index[name[i+2:]] = true
+			}
+		}
+		return index
+	}
 	for _, node := range result.Nodes {
 		if node != nil && node.Kind == basetypes.KindType && node.Name != "" {
 			index[node.Name] = true

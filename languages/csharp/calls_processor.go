@@ -28,18 +28,26 @@ func (h *CSharpHandler) ProcessCalls(src []byte, em *tsemitter.NodeEmitter, ctx 
 					receiverNode = function.ChildByFieldName("expression")
 				}
 			}
-			recvType := resolveCSharpReceiverTypeFromText(c.receiver, receiverNode, src, callerID, em.Result, hc.tenv, hc.aliases)
+			recvType := hc.tenv[c.receiver]
+			if recvType == "" {
+				recvType = hc.parameterTypes[callerID][c.receiver]
+			}
+			if recvType == "" {
+				recvType = resolveCSharpReceiverTypeFromText(c.receiver, receiverNode, src, callerID, em.Result, hc.tenv, hc.aliases)
+			}
 			if recvType != "" {
 				methodID := findCSharpMethodNodeID(hc.methodIndex, recvType, c.name)
 				if methodID != "" {
 					toNode := basetypes.ToNode{ID: methodID, IsResolved: true, ArgCount: c.argCount}
 					edge := basetypes.MakeEdge(callerID, toNode, basetypes.EdgeCalls, em.FilePath, c.line)
+					edge.Meta = map[string]any{basetypes.MetaReceiverType: recvType}
 					em.Result.AddEdge(em.PrepareEdge(edge))
 					continue
 				}
 				toNode := basetypes.ToNode{TypeName: recvType, Method: c.name, Language: basetypes.LanguageCSharp, NodeKind: basetypes.KindMethod, IsResolved: false}
 				toNode.ArgCount = c.argCount
 				edge := basetypes.MakeEdge(callerID, toNode, basetypes.EdgeCalls, em.FilePath, c.line)
+				edge.Meta = map[string]any{basetypes.MetaReceiverType: recvType}
 				em.Result.AddEdge(em.PrepareEdge(edge))
 				continue
 			}

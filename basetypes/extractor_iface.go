@@ -30,8 +30,14 @@ type ExtractionResult struct {
 	Nodes []*Node         // Parsed graph nodes.
 	Edges []*Edge         // Relationship edges between nodes.
 	Tree  ParseTreeHandle // Associated parse tree handle. Optional interface type with the concrete implementation provided by the pipeline package.
+	// FuncRangeIndex caches function and method ranges for this file.
+	FuncRangeIndex *FuncRangeIndex
+	// FileAnalysisIndex stores the read-only file-level lookup tables built after node extraction.
+	FileAnalysisIndex *FileAnalysisIndex
 	// Timing contains the immutable execution report for this extraction.
 	Timing ExtractionTiming
+	// FullValueFlow contains bounded-work counters for the optional full-flow stage.
+	FullValueFlow FullValueFlowStats
 
 	// ConstValues stores the literal values of all constant nodes with KindConstant.
 	// It only records constants whose right-hand side is a string or numeric literal.
@@ -41,6 +47,7 @@ type ExtractionResult struct {
 	fullValueFlowEdgeLimit int
 	fullValueFlowEdgeCount int
 	fullValueFlowBudgetHit bool
+	fullValueFlowRejected  int
 }
 
 // AddNode appends a prepared node to the result set and returns the node ID.
@@ -56,6 +63,10 @@ func (r *ExtractionResult) AddNode(n *Node) string {
 		}
 	}
 	r.Nodes = append(r.Nodes, n)
+	// Only a newly appended function or method can change the cached index.
+	if isFunctionNode(n) {
+		r.FuncRangeIndex = nil
+	}
 	return n.ID
 }
 
@@ -75,6 +86,7 @@ func (r *ExtractionResult) AddEdge(e *Edge) {
 	if e.Kind == EdgeValueFlow && r.fullValueFlowEdgeLimit > 0 {
 		if r.fullValueFlowEdgeCount >= r.fullValueFlowEdgeLimit {
 			r.fullValueFlowBudgetHit = true
+			r.fullValueFlowRejected++
 			return
 		}
 		r.fullValueFlowEdgeCount++
@@ -90,6 +102,7 @@ func (r *ExtractionResult) BeginFullValueFlowBudget(limit int) {
 	r.fullValueFlowEdgeLimit = limit
 	r.fullValueFlowEdgeCount = 0
 	r.fullValueFlowBudgetHit = false
+	r.fullValueFlowRejected = 0
 }
 
 // EndFullValueFlowBudget disables immediate value-flow edge admission control.
@@ -103,6 +116,14 @@ func (r *ExtractionResult) EndFullValueFlowBudget() {
 // FullValueFlowBudgetHit reports whether the active edge budget rejected an edge.
 func (r *ExtractionResult) FullValueFlowBudgetHit() bool {
 	return r != nil && r.fullValueFlowBudgetHit
+}
+
+// FullValueFlowBudgetRejected returns the number of value-flow edges rejected by the active budget.
+func (r *ExtractionResult) FullValueFlowBudgetRejected() int {
+	if r == nil {
+		return 0
+	}
+	return r.fullValueFlowRejected
 }
 
 // AddConstValue appends one constant-value record.

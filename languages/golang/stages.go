@@ -12,9 +12,9 @@ func (h *GoHandler) ProcessAPIFlow(src []byte, em *tsemitter.NodeEmitter, ctx *b
 	if !ok || state == nil {
 		return
 	}
-	funcRanges := langutils.BuildFuncRanges(em.Result)
+	funcRangeIndex := ctx.GetFuncRangeIndex()
 	h.emitGoStringEvents(state.stringEvents, func(line int) string {
-		return langutils.FindEnclosingFunc(funcRanges, line)
+		return funcRangeIndex.FindEnclosingFunc(line)
 	}, em)
 }
 
@@ -28,15 +28,15 @@ func (h *GoHandler) ProcessStructuralFacts(src []byte, em *tsemitter.NodeEmitter
 		return
 	}
 	tenv, paramsByFunc, imports := *tenvPtr, *paramsByFuncPtr, *importsPtr
-	funcRanges := langutils.BuildFuncRanges(em.Result)
-	h.emitGoInstantiates(state.instantiates, funcRanges, em.FilePath, em)
-	h.emitGoTypeRefs(state.typeRefs, funcRanges, em.FilePath, em)
+	funcRangeIndex := ctx.GetFuncRangeIndex()
+	h.emitGoInstantiates(state.instantiates, funcRangeIndex, em.FilePath, em)
+	h.emitGoTypeRefs(state.typeRefs, funcRangeIndex, em.FilePath, em)
 	h.emitGoValueSels(state.valueSels, goValueSelContext{
-		funcRanges: funcRanges, tenv: tenv, paramsByFunc: paramsByFunc,
+		funcRangeIndex: funcRangeIndex, tenv: tenv, paramsByFunc: paramsByFunc,
 		imports: imports, filePath: em.FilePath,
 	}, em)
-	h.emitGoValueIdents(state.valueIdents, funcRanges, em.FilePath, em)
-	h.emitGoWrites(state.writes, funcRanges, tenv, paramsByFunc, em.FilePath, em)
+	h.emitGoValueIdents(state.valueIdents, funcRangeIndex, em.FilePath, em)
+	h.emitGoWrites(state.writes, funcRangeIndex, tenv, paramsByFunc, em.FilePath, em)
 	langutils.CaptureFnValueCandidates(em.Result, em.Root, em.FilePath, src, em.Context)
 	langutils.CaptureValueRefCandidates(em.Result, em.Root, em.FilePath, src, em.Context)
 }
@@ -56,7 +56,8 @@ func (h *GoHandler) ProcessFullValueFlow(src []byte, em *tsemitter.NodeEmitter, 
 	if ctx != nil {
 		candidates = ctx.FullValueFlowCandidates
 	}
-	h.emitGoFuncDataflows(em.Result, src, *paramNamesByFuncPtr, *importsPtr, em, goFlowFull, facts, candidates)
+	functionBodies, _ := basetypes.GetTyped[langutils.FunctionBodyIndex](ctx, goBodiesKey)
+	h.emitGoFuncDataflows(em.Result, src, *paramNamesByFuncPtr, *importsPtr, em, goFlowFull, facts, candidates, functionBodies)
 }
 
 // ProcessBaseValueFlow emits bounded assignments, direct arguments, and call returns.
@@ -73,6 +74,7 @@ func (h *GoHandler) ProcessBaseValueFlow(src []byte, em *tsemitter.NodeEmitter, 
 	if ctx != nil {
 		facts = ctx.Facts
 	}
-	h.emitGoFuncDataflows(em.Result, src, *paramNamesByFuncPtr, *importsPtr, em, goFlowBase, facts, nil)
+	functionBodies, _ := basetypes.GetTyped[langutils.FunctionBodyIndex](ctx, goBodiesKey)
+	h.emitGoFuncDataflows(em.Result, src, *paramNamesByFuncPtr, *importsPtr, em, goFlowBase, facts, nil, functionBodies)
 	materializeGoBaseFacts(facts, em)
 }

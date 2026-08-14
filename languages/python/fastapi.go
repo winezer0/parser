@@ -6,8 +6,8 @@ import (
 
 	"github.com/winezer0/parser/basetypes"
 	"github.com/winezer0/parser/graphrelations"
+	"github.com/winezer0/parser/languages/langutils"
 	"github.com/winezer0/parser/tsemitter"
-	sitter "github.com/winezer0/parser/tsitter"
 )
 
 var fastapiRouteRe = regexp.MustCompile(`\.((?:get|post|put|delete|patch|options|head|trace))\s*\(\s*['"](\/[^'"]*)['"]`)
@@ -25,17 +25,14 @@ type fastapiRouteEvent struct {
 	line    int
 }
 
-func (h *PyHandler) detectPyFastAPIRoutes(root *sitter.Node, src []byte) []fastapiRouteEvent {
+func (h *PyHandler) detectPyFastAPIRoutes(index *langutils.SyntaxNodeIndex, src []byte) []fastapiRouteEvent {
 	var events []fastapiRouteEvent
-	walkPyNodes(root, func(n *sitter.Node) bool {
-		if n.Type() != "decorator" {
-			return true
-		}
+	for _, n := range index.Nodes("decorator") {
 		text := strings.TrimSpace(n.Content(src))
 		text = strings.TrimPrefix(text, "@")
 		m := fastapiRouteRe.FindStringSubmatch(text)
 		if m == nil {
-			return true
+			continue
 		}
 		events = append(events, fastapiRouteEvent{
 			method:  m[1],
@@ -43,8 +40,7 @@ func (h *PyHandler) detectPyFastAPIRoutes(root *sitter.Node, src []byte) []fasta
 			handler: pyDecoratorHandlerName(n, src),
 			line:    int(n.StartPoint().Row) + 1,
 		})
-		return false
-	})
+	}
 	return events
 }
 
@@ -98,7 +94,7 @@ func (h *PyHandler) emitPyFastAPIRoutes(events []fastapiRouteEvent, em *tsemitte
 	}
 }
 
-func (h *PyHandler) minePyFastAPIRoutes(src []byte, em *tsemitter.NodeEmitter) {
-	events := h.detectPyFastAPIRoutes(em.Root, src)
+func (h *PyHandler) minePyFastAPIRoutes(src []byte, em *tsemitter.NodeEmitter, index *langutils.SyntaxNodeIndex) {
+	events := h.detectPyFastAPIRoutes(index, src)
 	h.emitPyFastAPIRoutes(events, em)
 }

@@ -35,26 +35,31 @@ type pyFlowWalker struct {
 	facts          *basetypes.FlowFactCache
 }
 
-func (h *PyHandler) emitPyDataflow(em *tsemitter.NodeEmitter, src []byte, mode pyFlowMode, facts *basetypes.FlowFactCache, candidates map[string]bool) {
+func (h *PyHandler) emitPyDataflow(em *tsemitter.NodeEmitter, src []byte, mode pyFlowMode, facts *basetypes.FlowFactCache, candidates map[string]bool, functionBodies *langutils.FunctionBodyIndex) {
 	filePath := em.FilePath
 	result := em.Result
 	root := em.Root
 	if root == nil {
 		return
 	}
-	funcRanges := langutils.BuildFuncRanges(result)
-	walkPyFunctions(root, funcRanges, func(fn *sitter.Node, ownerID string, startLine int) {
+	funcRangeIndex := basetypes.BuildFuncRangeIndex(result)
+	if functionBodies == nil {
+		functionBodies = langutils.BuildFunctionBodyIndex(root, funcRangeIndex, "function_definition")
+	}
+	for _, ownerID := range functionBodies.Order {
+		entry := functionBodies.ByID[ownerID]
+		fn := entry.Declaration
 		if mode == pyFlowFull && len(candidates) > 0 && !candidates[ownerID] {
-			return
+			continue
 		}
-		body := fn.ChildByFieldName("body")
+		body := entry.Body
 		if body == nil {
-			return
+			continue
 		}
 		receiver := pyCallerReceiverTypeLookup(ownerID, result)
 		walker := &pyFlowWalker{
 			ownerID:        ownerID,
-			ownerStartLine: startLine,
+			ownerStartLine: entry.StartLine,
 			ownerReceiver:  receiver,
 			filePath:       filePath,
 			src:            src,
@@ -66,27 +71,7 @@ func (h *PyHandler) emitPyDataflow(em *tsemitter.NodeEmitter, src []byte, mode p
 		}
 		walker.seedParams(fn)
 		walker.walk(body)
-	})
-}
-
-func walkPyFunctions(node *sitter.Node, ranges []langutils.FuncRange, visit func(fn *sitter.Node, ownerID string, startLine int)) {
-	var walk func(*sitter.Node)
-	walk = func(n *sitter.Node) {
-		if n == nil {
-			return
-		}
-		if n.Type() == "function_definition" {
-			ownerID := langutils.FindEnclosingFunc(ranges, int(n.StartPoint().Row)+1)
-			if ownerID != "" {
-				visit(n, ownerID, int(n.StartPoint().Row)+1)
-			}
-			return
-		}
-		for i := 0; i < int(n.NamedChildCount()); i++ {
-			walk(n.NamedChild(i))
-		}
 	}
-	walk(node)
 }
 
 func (w *pyFlowWalker) seedParams(fn *sitter.Node) {
@@ -109,6 +94,9 @@ func (w *pyFlowWalker) seedParams(fn *sitter.Node) {
 }
 
 func pyCallerReceiverTypeLookup(callerID string, result *basetypes.ExtractionResult) string {
+	if result != nil && result.FileAnalysisIndex != nil {
+		return result.FileAnalysisIndex.Receiver(callerID)
+	}
 	for _, n := range result.Nodes {
 		if n.ID == callerID {
 			if r, ok := n.Meta[basetypes.MetaReceiver]; ok {

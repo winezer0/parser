@@ -173,9 +173,9 @@ integration and operational correctness issues in the on-demand scan workflow.
 - Complete serial `go test ./...` verification for affected repositories.
 - Expand performance coverage to larger projects, memory usage, path-level
   measurements, and repeated upgrades.
-- Define and implement FullValueFlow depth and complexity budgets. The parser
-  and upgrade path now enforce candidate, traversal, edge, fanout, cyclomatic,
-  and loop-depth budgets; broader large-project calibration remains.
+- Calibrate the implemented FullValueFlow depth and complexity budgets on small,
+  medium, and large projects. The parser and upgrade path already enforce
+  candidate, traversal, edge, fanout, cyclomatic, and loop-depth budgets.
 
 Completed verification:
 
@@ -193,6 +193,10 @@ Newly implemented:
 - Parser-side complexity and loop-depth admission limits are enforced for
   selected FullValueFlow owners.
 
+Parser verification also now fixes the normalized node/edge snapshot digest for
+all 11 built-in primary language fixtures. This catches semantic drift instead
+of only checking repeated-run determinism.
+
 ## 2026-08-13 Completion Update
 
 - Resolver-aware cross-file candidate selection is implemented and covered by
@@ -206,3 +210,12 @@ Remaining work:
 - Complete serial repository-wide verification on all affected modules.
 - Expand benchmarks to large projects, memory usage, path-level metrics, and
   repeated upgrades.
+
+## 2026-08-14 Parser Workspace Verification
+
+- Parser `go test ./...`, `go test -race ./...`, and `go vet ./...` now pass.
+- The parser workspace includes repeated extraction benchmarks for all 11
+  primary language handlers.
+- Large-project, peak-memory, path-level, and fixed-repository snapshot
+  comparisons remain incomplete; the review stays `[部分实施]` because these
+  measurement gaps are not covered by targeted external integration tests.

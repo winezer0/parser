@@ -6,8 +6,8 @@ import (
 
 	"github.com/winezer0/parser/basetypes"
 	"github.com/winezer0/parser/graphrelations"
+	"github.com/winezer0/parser/languages/langutils"
 	"github.com/winezer0/parser/tsemitter"
-	sitter "github.com/winezer0/parser/tsitter"
 )
 
 var djangoURLPatternRe = regexp.MustCompile(`(?:path|re_path|url)\s*\(\s*['"]?([^'",)]+)['"]?\s*,\s*(\w+)`)
@@ -18,24 +18,21 @@ type djangoRouteEvent struct {
 	line    int
 }
 
-func (h *PyHandler) detectPyDjangoRoutes(root *sitter.Node, src []byte) []djangoRouteEvent {
+func (h *PyHandler) detectPyDjangoRoutes(index *langutils.SyntaxNodeIndex, src []byte) []djangoRouteEvent {
 	var events []djangoRouteEvent
-	walkPyNodes(root, func(n *sitter.Node) bool {
-		if n.Type() != "call" {
-			return true
-		}
+	for _, n := range index.Nodes("call") {
 		fn := n.ChildByFieldName("function")
 		if fn == nil {
-			return true
+			continue
 		}
 		fnText := fn.Content(src)
 		if fnText != "path" && fnText != "re_path" && fnText != "url" {
-			return true
+			continue
 		}
 		text := n.Content(src)
 		m := djangoURLPatternRe.FindStringSubmatch(text)
 		if m == nil {
-			return true
+			continue
 		}
 		pattern := strings.Trim(m[1], "'\"")
 		view := m[2]
@@ -44,8 +41,7 @@ func (h *PyHandler) detectPyDjangoRoutes(root *sitter.Node, src []byte) []django
 			view:    view,
 			line:    int(n.StartPoint().Row) + 1,
 		})
-		return true
-	})
+	}
 	return events
 }
 
@@ -63,10 +59,10 @@ func (h *PyHandler) emitPyDjangoRoutes(events []djangoRouteEvent, em *tsemitter.
 		}
 		seen[canonical] = struct{}{}
 		meta := map[string]any{
-			basetypes.MetaEventKind:  basetypes.EventKindRoute,
-			basetypes.MetaPath:       canonical,
-			basetypes.MetaFramework:  basetypes.FrameworkDjango,
-			basetypes.MetaContractID: contractID,
+			basetypes.MetaEventKind:     basetypes.EventKindRoute,
+			basetypes.MetaPath:          canonical,
+			basetypes.MetaFramework:     basetypes.FrameworkDjango,
+			basetypes.MetaContractID:    contractID,
 			basetypes.MetaRouteHandlers: []string{e.view},
 		}
 		if len(paramNames) > 0 {
@@ -96,7 +92,7 @@ func (h *PyHandler) emitPyDjangoRoutes(events []djangoRouteEvent, em *tsemitter.
 	}
 }
 
-func (h *PyHandler) minePyDjangoRoutes(src []byte, em *tsemitter.NodeEmitter) {
-	events := h.detectPyDjangoRoutes(em.Root, src)
+func (h *PyHandler) minePyDjangoRoutes(src []byte, em *tsemitter.NodeEmitter, index *langutils.SyntaxNodeIndex) {
+	events := h.detectPyDjangoRoutes(index, src)
 	h.emitPyDjangoRoutes(events, em)
 }
