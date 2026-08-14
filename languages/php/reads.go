@@ -2,7 +2,6 @@ package php
 
 import (
 	"github.com/winezer0/parser/basetypes"
-	"github.com/winezer0/parser/languages/langutils"
 	sitter "github.com/winezer0/parser/tsitter"
 )
 
@@ -46,12 +45,12 @@ func phpCapturePropExpr(node *sitter.Node, src []byte) phpDeferredPropExpr {
 }
 
 func (h *PhpHandler) phpEmitFieldReads(filePath string, result *basetypes.ExtractionResult, propExprs []phpDeferredPropExpr, tenv map[string]string, pc *basetypes.ParserContext) {
-	funcRanges := langutils.BuildFuncRanges(result)
+	funcRangeIndex := basetypes.BuildFuncRangeIndex(result)
 	for _, expr := range propExprs {
 		if expr.isWrite {
 			continue
 		}
-		callerID := langutils.FindEnclosingFunc(funcRanges, expr.line)
+		callerID := funcRangeIndex.FindEnclosingFunc(expr.line)
 		if callerID == "" {
 			continue
 		}
@@ -74,12 +73,12 @@ func (h *PhpHandler) phpEmitFieldReads(filePath string, result *basetypes.Extrac
 }
 
 func (h *PhpHandler) phpEmitFieldWrites(filePath string, result *basetypes.ExtractionResult, propExprs []phpDeferredPropExpr, tenv map[string]string, pc *basetypes.ParserContext) {
-	funcRanges := langutils.BuildFuncRanges(result)
+	funcRangeIndex := basetypes.BuildFuncRangeIndex(result)
 	for _, expr := range propExprs {
 		if !expr.isWrite {
 			continue
 		}
-		callerID := langutils.FindEnclosingFunc(funcRanges, expr.line)
+		callerID := funcRangeIndex.FindEnclosingFunc(expr.line)
 		if callerID == "" {
 			continue
 		}

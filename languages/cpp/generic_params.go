@@ -5,7 +5,7 @@ import (
 	sitter "github.com/winezer0/parser/tsitter"
 )
 
-// emitCppTemplateParams extracts template parameters from template_declaration and generates KindGenericParam nodes  template_declaration  KindGenericParam 
+// emitCppTemplateParams extracts template parameters from template_declaration and generates KindGenericParam nodes  template_declaration  KindGenericParam
 // Traverses upward through parent nodes to find the template_declaration containing the current declaration
 func (h *CppHandler) emitCppTemplateParams(declNode *sitter.Node, ownerID string, src []byte, filePath string, result *basetypes.ExtractionResult, pc *basetypes.ParserContext) {
 	if declNode == nil {
@@ -41,26 +41,29 @@ func (h *CppHandler) emitCppTemplateParams(declNode *sitter.Node, ownerID string
 				FilePath: filePath, StartLine: line, EndLine: line,
 				Language: basetypes.LanguageCpp, StartCol: 0, EndCol: 0,
 			}
+			basetypes.ApplyParserContextToNode(paramNode, pc)
 			result.AddNode(paramNode)
 
 			toNode1 := basetypes.ToNode{ID: ownerID, IsResolved: true}
 			edge1 := basetypes.MakeEdge(gpID, toNode1, basetypes.EdgeMemberOf, filePath, line)
+			basetypes.ApplyParserContextToEdge(edge1, pc)
 			result.AddEdge(edge1)
 
-			// typed_as edge: C++ template parameters have no unified constraint syntax (typename/class/concept, etc.),C++ typename/class/concept 
+			// typed_as edge: C++ template parameters have no unified constraint syntax (typename/class/concept, etc.),C++ typename/class/concept
 			// Falls back to TypeNameAny uniformly to ensure every template parameter has a type edge
 			toNode2 := basetypes.ToNode{NodeKind: basetypes.KindType, Name: basetypes.TypeNameAny, Language: basetypes.LanguageCpp, IsResolved: false}
 			edge2 := basetypes.MakeEdge(gpID, toNode2, basetypes.EdgeTypedAs, filePath, line)
 			edge2.Source = basetypes.SourceUnknown
 			edge2.Origin = basetypes.OriginASTInferred
+			basetypes.ApplyParserContextToEdge(edge2, pc)
 			result.AddEdge(edge2)
 		}
 	}
 }
 
-// cppTemplateParamName extracts the name of a single template parameter 
+// cppTemplateParamName extracts the name of a single template parameter
 // Supports type_parameter_declaration (typename T) and parameter_declaration (int N)typename Tparameter_declarationint N
-// Note: tree-sitter-cpp's type_parameter_declaration has no name field; type_identifier is the first named child node  type_parameter_declaration  name type_identifier 
+// Note: tree-sitter-cpp's type_parameter_declaration has no name field; type_identifier is the first named child node  type_parameter_declaration  name type_identifier
 func cppTemplateParamName(param *sitter.Node, src []byte) string {
 	switch param.Type() {
 	case "type_parameter_declaration":

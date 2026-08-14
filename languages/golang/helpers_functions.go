@@ -69,34 +69,30 @@ func goParamNodeID(name string, _ int, filePath string, line int) string {
 	)
 }
 
-// goFuncBodyForNode finds the function body from the AST root node
-func goFuncBodyForNode(node *basetypes.Node, root *sitter.Node, src []byte) *sitter.Node {
-	if root == nil || node == nil {
-		return nil
+// indexGoFunctionBodies indexes Go function and method bodies by their start line.
+func indexGoFunctionBodies(root *sitter.Node) map[int]*sitter.Node {
+	index := make(map[int]*sitter.Node)
+	if root == nil {
+		return index
 	}
-	// Find the corresponding function/method declaration in the AST based on the starting line of the node
-	var result *sitter.Node
-	var walkFn func(n *sitter.Node)
-	walkFn = func(n *sitter.Node) {
-		if n == nil || result != nil {
+	var walk func(*sitter.Node)
+	walk = func(node *sitter.Node) {
+		if node == nil {
 			return
 		}
-		switch n.Type() {
-		case "function_declaration":
-			if int(n.StartPoint().Row)+1 == node.StartLine {
-				result = n.ChildByFieldName("body")
-			}
-		case "method_declaration":
-			if int(n.StartPoint().Row)+1 == node.StartLine {
-				result = n.ChildByFieldName("body")
+		switch node.Type() {
+		case "function_declaration", "method_declaration":
+			line := int(node.StartPoint().Row) + 1
+			if _, exists := index[line]; !exists {
+				index[line] = node.ChildByFieldName("body")
 			}
 		}
-		for i := 0; i < int(n.NamedChildCount()); i++ {
-			walkFn(n.NamedChild(i))
+		for i := 0; i < int(node.NamedChildCount()); i++ {
+			walk(node.NamedChild(i))
 		}
 	}
-	walkFn(root)
-	return result
+	walk(root)
+	return index
 }
 
 // findGoTypeNodeInAST Finds a type definition node with the specified name from the AST root node.

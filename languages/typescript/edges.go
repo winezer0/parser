@@ -119,7 +119,11 @@ func (h *TSHandler) emitTSClauseTargets(clause string, kind basetypes.EdgeKind, 
 			result.AddEdge(edge)
 			continue
 		}
-		toNode := basetypes.ToNode{Name: name, Language: basetypes.LanguageTypeScript, NodeKind: basetypes.KindType, IsResolved: false}
+		targetKind := basetypes.KindType
+		if kind == basetypes.EdgeImplements {
+			targetKind = basetypes.KindInterface
+		}
+		toNode := basetypes.ToNode{Name: name, Language: basetypes.LanguageTypeScript, NodeKind: targetKind, IsResolved: false}
 		edge := basetypes.MakeEdge(fromID, toNode, kind, filePath, line)
 		setTSHeritageRelationSubtype(edge, kind)
 		result.AddEdge(edge)

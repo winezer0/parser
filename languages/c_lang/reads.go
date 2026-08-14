@@ -6,7 +6,7 @@ import (
 )
 
 // cEmitFieldReads emits a read edge from a deferred field expression (read context)
-func (h *CHandler) cEmitFieldReads(filePath string, result *basetypes.ExtractionResult, exprs []cDeferredFieldExpr, funcRanges []funcRange, tenv map[string]map[string]string, pc *basetypes.ParserContext) {
+func (h *CHandler) cEmitFieldReads(filePath string, result *basetypes.ExtractionResult, exprs []cDeferredFieldExpr, funcRanges *funcRange, tenv map[string]map[string]string, pc *basetypes.ParserContext) {
 	for _, expr := range exprs {
 		if expr.isWrite {
 			continue

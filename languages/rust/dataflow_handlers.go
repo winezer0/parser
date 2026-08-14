@@ -26,12 +26,13 @@ func (w *rsFlowWalker) handleRsLetDecl(node *sitter.Node) {
 		return
 	}
 	localID := w.ensureRsLocalNode(name, line, int(pattern.StartPoint().Column))
-	if !w.returnsOnly {
-		for _, srcID := range w.exprSources(valueNode) {
-			w.emitRsValueFlow(srcID, localID, line)
-		}
+	sources := w.flowSources(valueNode)
+	for _, srcID := range sources {
+		w.emitRsAssignment(srcID, localID, line)
 	}
-	w.handleRsReturnsToExpr(valueNode, localID, line)
+	if w.mode == rsFlowBase {
+		w.recordRsCallResult(valueNode, localID, line)
+	}
 	w.scope.bindings[name] = []string{localID}
 }
 
@@ -56,17 +57,18 @@ func (w *rsFlowWalker) handleRsAssignment(node *sitter.Node) {
 		} else {
 			localID = w.ensureRsLocalNode(name, line, int(left.StartPoint().Column))
 		}
-		if !w.returnsOnly {
-			for _, srcID := range w.exprSources(right) {
-				w.emitRsValueFlow(srcID, localID, line)
-			}
+		sources := w.flowSources(right)
+		for _, srcID := range sources {
+			w.emitRsAssignment(srcID, localID, line)
 		}
-		w.handleRsReturnsToExpr(right, localID, line)
+		if w.mode == rsFlowBase {
+			w.recordRsCallResult(right, localID, line)
+		}
 		w.scope.bindings[name] = []string{localID}
 		return
 	}
 	if left.Type() == "field_expression" {
-		if w.returnsOnly {
+		if w.mode != rsFlowFull {
 			return
 		}
 		w.handleRsFieldWrite(left)
@@ -74,9 +76,6 @@ func (w *rsFlowWalker) handleRsAssignment(node *sitter.Node) {
 }
 
 func (w *rsFlowWalker) handleRsCall(node *sitter.Node) {
-	if w.returnsOnly {
-		return
-	}
 	if node.Type() != "call_expression" {
 		return
 	}
@@ -88,6 +87,10 @@ func (w *rsFlowWalker) handleRsCall(node *sitter.Node) {
 	fn := node.ChildByFieldName("function")
 	cs := classifyRustCall(fn, w.src)
 	calleeTo := basetypes.ToNodeIDWithContext(basetypes.ToNode{NodeKind: basetypes.KindFunction, Name: callee, IsResolved: false}, w.em.Context)
+	if w.mode == rsFlowFull && w.facts != nil && w.facts.HasBaseCompleteCall(w.ownerID, calleeTo, int(node.StartPoint().Row)+1) {
+		return
+	}
+	calleeNode := basetypes.ToNode{NodeKind: basetypes.KindFunction, Name: callee, IsResolved: false}
 	args := node.ChildByFieldName("arguments")
 	if args == nil {
 		return
@@ -98,11 +101,18 @@ func (w *rsFlowWalker) handleRsCall(node *sitter.Node) {
 		if arg == nil {
 			continue
 		}
-		for _, srcID := range w.exprSources(arg) {
+		sources := w.flowSources(arg)
+		for _, srcID := range sources {
 			meta := map[string]any{basetypes.MetaArgIndex: i}
 			if cs.category != "" {
 				meta[basetypes.MetaSemanticCategory] = cs.category
 				meta[basetypes.MetaHelper] = cs.helper
+			}
+			if w.mode == rsFlowBase {
+				if w.facts != nil {
+					w.facts.AddCall(basetypes.CallFact{Caller: w.ownerID, Callee: calleeTo, CalleeNode: calleeNode, CallLine: line, BaseComplete: true, ArgumentFacts: []basetypes.CallArgumentFact{{Source: srcID, Position: i, Meta: meta}}})
+				}
+				continue
 			}
 			edge := &basetypes.Edge{
 				From: srcID,
@@ -111,6 +121,9 @@ func (w *rsFlowWalker) handleRsCall(node *sitter.Node) {
 				Meta: meta,
 			}
 			w.em.Result.AddEdge(w.em.PrepareEdge(edge))
+		}
+		if w.mode == rsFlowBase && len(sources) == 0 && !w.isRsBaseSource(arg) && w.facts != nil {
+			w.facts.AddCall(basetypes.CallFact{Caller: w.ownerID, Callee: calleeTo, CalleeNode: calleeNode, CallLine: line, BaseComplete: false})
 		}
 	}
 }
@@ -131,8 +144,13 @@ func (w *rsFlowWalker) handleRsReturn(node *sitter.Node) {
 		return
 	}
 	line := int(node.StartPoint().Row) + 1
-	for _, srcID := range w.exprSources(expr) {
+	sources := w.flowSources(expr)
+	for _, srcID := range sources {
 		if srcID == "" {
+			continue
+		}
+		if w.mode == rsFlowBase && w.facts != nil {
+			w.facts.AddReturn(basetypes.ReturnFact{Source: w.ownerID, Target: srcID, Line: line, Kind: basetypes.EdgeReturnsTo})
 			continue
 		}
 		edge := &basetypes.Edge{
@@ -143,7 +161,7 @@ func (w *rsFlowWalker) handleRsReturn(node *sitter.Node) {
 }
 
 func (w *rsFlowWalker) handleRsFieldWrite(node *sitter.Node) {
-	if w.returnsOnly {
+	if w.mode != rsFlowFull {
 		return
 	}
 	if node == nil || node.Type() != "field_expression" {

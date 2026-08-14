@@ -18,6 +18,13 @@ type javaFlowScope struct {
 	types    map[string]string
 }
 
+type javaFlowMode uint8
+
+const (
+	javaFlowFull javaFlowMode = iota
+	javaFlowBase
+)
+
 func newJavaFlowScope() *javaFlowScope {
 	return &javaFlowScope{
 		bindings: map[string][]string{},
@@ -36,20 +43,33 @@ type javaFlowWalker struct {
 	fieldIndex     javaFieldInfoIndex
 	emittedLocals  map[string]struct{}
 	seenNodes      map[uintptr]struct{}
-	returnsOnly    bool
+	mode           javaFlowMode
+	facts          *basetypes.FlowFactCache
 }
 
-func (h *JavaHandler) emitJavaDataflow(filePath string, src []byte, em *tsemitter.NodeEmitter, returnsOnly bool) {
+func (h *JavaHandler) emitJavaDataflow(filePath string, src []byte, em *tsemitter.NodeEmitter, mode javaFlowMode, facts *basetypes.FlowFactCache, candidates map[string]bool, functionBodies javaFunctionBodyIndex) {
 	root := em.Root
 	if root == nil {
 		return
 	}
 	funcRanges := buildFuncRanges(em.Result)
+	if functionBodies == nil {
+		functionBodies = buildJavaFunctionBodyIndex(root, funcRanges)
+	}
 	fieldIndex := h.buildJavaFieldInfoIndex(em.Result)
-	visit := func(fn *sitter.Node, ownerID string, startLine int) {
-		body := fn.ChildByFieldName("body")
+	for _, r := range funcRanges.Ranges() {
+		entry, ok := functionBodies[r.ID]
+		if !ok {
+			continue
+		}
+		ownerID := r.ID
+		startLine := r.StartLine
+		if mode == javaFlowFull && len(candidates) > 0 && !candidates[ownerID] {
+			continue
+		}
+		body := entry.body
 		if body == nil {
-			return
+			continue
 		}
 		receiver := h.resolveJavaOwnerReceiver(em.Result, ownerID)
 		walker := &javaFlowWalker{
@@ -63,32 +83,12 @@ func (h *JavaHandler) emitJavaDataflow(filePath string, src []byte, em *tsemitte
 			fieldIndex:     fieldIndex,
 			emittedLocals:  map[string]struct{}{},
 			seenNodes:      map[uintptr]struct{}{},
-			returnsOnly:    returnsOnly,
+			mode:           mode,
+			facts:          facts,
 		}
-		walker.seedParams(fn)
+		walker.seedParams(entry.declaration)
 		walker.walk(body)
 	}
-	for _, r := range funcRanges {
-		walkJavaFunctions(root, r, visit)
-	}
-}
-
-func walkJavaFunctions(node *sitter.Node, r funcRange, visit func(fn *sitter.Node, ownerID string, startLine int)) {
-	var walk func(*sitter.Node)
-	walk = func(n *sitter.Node) {
-		if n == nil {
-			return
-		}
-		line := int(n.StartPoint().Row) + 1
-		if (n.Type() == "method_declaration" || n.Type() == "constructor_declaration") && line >= r.StartLine && line <= r.EndLine {
-			visit(n, r.ID, r.StartLine)
-			return
-		}
-		for i := 0; i < int(n.NamedChildCount()); i++ {
-			walk(n.NamedChild(i))
-		}
-	}
-	walk(node)
 }
 
 func (w *javaFlowWalker) seedParams(fn *sitter.Node) {
@@ -187,6 +187,9 @@ func (w *javaFlowWalker) walk(node *sitter.Node) {
 }
 
 func (h *JavaHandler) resolveJavaOwnerReceiver(result *basetypes.ExtractionResult, ownerID string) string {
+	if result != nil && result.FileAnalysisIndex != nil {
+		return result.FileAnalysisIndex.Receiver(ownerID)
+	}
 	for _, n := range result.Nodes {
 		if n.ID == ownerID {
 			if r, ok := n.Meta[basetypes.MetaReceiver].(string); ok {
@@ -200,6 +203,21 @@ func (h *JavaHandler) resolveJavaOwnerReceiver(result *basetypes.ExtractionResul
 
 func (h *JavaHandler) buildJavaFieldInfoIndex(result *basetypes.ExtractionResult) javaFieldInfoIndex {
 	idx := make(javaFieldInfoIndex)
+	if result != nil && result.FileAnalysisIndex != nil {
+		for _, nodes := range result.FileAnalysisIndex.FieldsByReceiverAndName {
+			for _, n := range nodes {
+				if n == nil {
+					continue
+				}
+				receiver := nodeReceiverName(n)
+				if receiver == "" || n.Name == "" {
+					continue
+				}
+				idx[receiver+"::"+n.Name] = javaFieldInfo{id: n.ID, fieldType: javaFieldType(n)}
+			}
+		}
+		return idx
+	}
 	for _, n := range result.Nodes {
 		if n.Kind == basetypes.KindField || n.Kind == basetypes.KindConstant {
 			receiver, _ := n.Meta[basetypes.MetaReceiver].(string)
@@ -214,4 +232,24 @@ func (h *JavaHandler) buildJavaFieldInfoIndex(result *basetypes.ExtractionResult
 		}
 	}
 	return idx
+}
+
+// nodeReceiverName returns the receiver metadata used by Java field indexes.
+func nodeReceiverName(node *basetypes.Node) string {
+	if node == nil || node.Meta == nil {
+		return node.TypeName
+	}
+	if receiver, ok := node.Meta[basetypes.MetaReceiver].(string); ok && receiver != "" {
+		return receiver
+	}
+	return node.TypeName
+}
+
+// javaFieldType returns the optional declared Java field type.
+func javaFieldType(node *basetypes.Node) string {
+	if node == nil || node.Meta == nil {
+		return ""
+	}
+	fieldType, _ := node.Meta[basetypes.MetaFieldType].(string)
+	return fieldType
 }

@@ -11,14 +11,17 @@ import (
 
 // cppHandlerContext is cross-method shared extraction state
 type cppHandlerContext struct {
-	calls []cppDeferredCall
-	nsMap cppNamespaceMap
+	calls          []cppDeferredCall
+	nsMap          cppNamespaceMap
+	funcRanges     *funcRange
+	localTypeEnvs  map[string]cppTypeEnv
+	functionBodies *langutils.FunctionBodyIndex
 }
 
 const cppCtxKey = "cppHandlerContext"
 
 // CppHandler is the C++ language NodeHandler implementation
-// Implements NodeHandler + ValueFlowProcessor + FrameworkProcessor + ClosureProcessor + CallProcessor
+// CppHandler implements NodeHandler, StructuralProcessor, BaseValueFlowProcessor, FullValueFlowProcessor, FrameworkProcessor, ClosureProcessor, and CallProcessor.
 type CppHandler struct {
 	qAll *prequery.PreparedQuery
 }
@@ -113,29 +116,58 @@ func (h *CppHandler) ExtractNodes(src []byte, em *tsemitter.NodeEmitter, ctx *ba
 	})
 
 	nsMap := buildCppNamespaceMap(em.Root, src)
-	ctx.Set(cppCtxKey, &cppHandlerContext{calls: calls, nsMap: nsMap})
+	funcRanges := buildFuncRanges(em.Result)
+	ctx.Set(cppCtxKey, &cppHandlerContext{
+		calls:          calls,
+		nsMap:          nsMap,
+		funcRanges:     funcRanges,
+		localTypeEnvs:  buildCppLocalTypeEnvs(em.Root, src, funcRanges),
+		functionBodies: langutils.BuildFunctionBodyIndex(em.Root, funcRanges, "function_definition"),
+	})
 
 	// PkgName/QualName post-processing is unified by ExtractPipeline.Run() executed after P2
 }
 
-// ProcessValueFlow 生成读写及值流边。
-func (h *CppHandler) ProcessValueFlow(src []byte, em *tsemitter.NodeEmitter, ctx *basetypes.HandlerCtx) {
+// ProcessStructuralFacts emits C++ field reads and writes.
+// ProcessStructuralFacts emits C++ field reads and writes.
+func (h *CppHandler) ProcessStructuralFacts(src []byte, em *tsemitter.NodeEmitter, ctx *basetypes.HandlerCtx) {
 	hc, ok := basetypes.GetTyped[cppHandlerContext](ctx, cppCtxKey)
 	if !ok {
 		return
 	}
-	h.emitCppReads(em, src, hc.nsMap)
-	h.emitCppWrites(em, src, hc.nsMap)
-	h.emitCppDataflow(em, src, hc.nsMap, false)
+	h.emitCppReads(em, src, hc.nsMap, hc.funcRanges, hc.localTypeEnvs)
+	h.emitCppWrites(em, src, hc.nsMap, hc.funcRanges, hc.localTypeEnvs)
 }
 
-// ProcessReturnsTo emits call-result binding edges without full value propagation.
-func (h *CppHandler) ProcessReturnsTo(src []byte, em *tsemitter.NodeEmitter, ctx *basetypes.HandlerCtx) {
+// ProcessFullValueFlow emits complex C++ value propagation.
+func (h *CppHandler) ProcessFullValueFlow(src []byte, em *tsemitter.NodeEmitter, ctx *basetypes.HandlerCtx) {
 	hc, ok := basetypes.GetTyped[cppHandlerContext](ctx, cppCtxKey)
 	if !ok {
 		return
 	}
-	h.emitCppDataflow(em, src, hc.nsMap, true)
+	var facts *basetypes.FlowFactCache
+	var candidates map[string]bool
+	if ctx != nil {
+		facts, candidates = ctx.Facts, ctx.FullValueFlowCandidates
+	}
+	h.emitCppDataflow(em, src, hc.nsMap, cppFlowFull, facts, candidates, hc.funcRanges, hc.localTypeEnvs, hc.functionBodies)
+}
+
+// ProcessBaseValueFlow emits bounded C++ assignments, arguments, and returns.
+func (h *CppHandler) ProcessBaseValueFlow(src []byte, em *tsemitter.NodeEmitter, ctx *basetypes.HandlerCtx) {
+	hc, ok := basetypes.GetTyped[cppHandlerContext](ctx, cppCtxKey)
+	if !ok {
+		return
+	}
+	if ctx != nil && ctx.Facts != nil {
+		ctx.Facts.BeginCollection()
+	}
+	var facts *basetypes.FlowFactCache
+	if ctx != nil {
+		facts = ctx.Facts
+	}
+	h.emitCppDataflow(em, src, hc.nsMap, cppFlowBase, facts, nil, hc.funcRanges, hc.localTypeEnvs, hc.functionBodies)
+	materializeCppBaseFacts(facts, em)
 }
 
 // ProcessFramework emits C++ framework semantic edges (Qt signals/slots, etc.)
@@ -145,6 +177,13 @@ func (h *CppHandler) ProcessFramework(src []byte, em *tsemitter.NodeEmitter, ctx
 
 // ProcessClosures traverses function/method bodies to emit closure capture nodes and edges
 func (h *CppHandler) ProcessClosures(src []byte, em *tsemitter.NodeEmitter, ctx *basetypes.HandlerCtx) {
+	var functionBodies *langutils.FunctionBodyIndex
+	if hc, ok := basetypes.GetTyped[cppHandlerContext](ctx, cppCtxKey); ok && hc != nil {
+		functionBodies = hc.functionBodies
+	}
+	if functionBodies == nil {
+		functionBodies = langutils.BuildFunctionBodyIndex(em.Root, buildFuncRanges(em.Result), "function_definition")
+	}
 	for _, n := range em.Result.Nodes {
 		if n.Kind != basetypes.KindFunction && n.Kind != basetypes.KindMethod {
 			continue
@@ -152,9 +191,9 @@ func (h *CppHandler) ProcessClosures(src []byte, em *tsemitter.NodeEmitter, ctx 
 		if n.FilePath != em.FilePath {
 			continue
 		}
-		body := cppFuncBody(n, em.Root, src)
-		if body != nil {
-			h.emitCppClosureNodes(n.ID, body, src, em)
+		entry, found := functionBodies.ByID[n.ID]
+		if found && entry.Body != nil {
+			h.emitCppClosureNodes(n.ID, entry.Body, src, em)
 		}
 	}
 }

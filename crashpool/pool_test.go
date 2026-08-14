@@ -179,7 +179,7 @@ func Source() string { return "value" }
 func Run() { value := Source(); _ = value }
 `),
 		Options: pipeline.ExtractOptions{DisabledStages: map[pipeline.StageID]bool{
-			pipeline.StageValueFlow: true,
+			pipeline.StageFullValueFlow: true,
 		}},
 	}
 	response := serveOne(reg, request)

@@ -29,15 +29,18 @@ type phpDoctrineEntity struct {
 }
 
 func (h *PhpHandler) emitSymfonyRoutes(src []byte, filePath string, em *tsemitter.NodeEmitter) {
-	root := em.Root
-	funcRanges := langutils.BuildFuncRanges(em.Result)
-	walkPhpNodes(root, func(n *sitter.Node) bool {
+	h.emitSymfonyRoutesWithIndex(src, filePath, em, langutils.BuildSyntaxNodeIndex(em.Root))
+}
+
+// emitSymfonyRoutesWithIndex emits Symfony routes from a shared syntax index.
+func (h *PhpHandler) emitSymfonyRoutesWithIndex(src []byte, filePath string, em *tsemitter.NodeEmitter, index *langutils.SyntaxNodeIndex) {
+	funcRangeIndex := basetypes.BuildFuncRangeIndex(em.Result)
+	for _, n := range append(index.Nodes("method_declaration"), index.Nodes("function_definition")...) {
 		route, ok := phpSymfonyRouteFromNode(n, src)
 		if ok {
-			h.emitSymfonyRoute(route, filePath, funcRanges, em)
+			h.emitSymfonyRoute(route, filePath, funcRangeIndex, em)
 		}
-		return true
-	})
+	}
 }
 
 // phpSymfonyRouteFromNode extracts Symfony Route information from a function or method node.
@@ -105,8 +108,8 @@ func phpSymfonyRouteMethods(methods string) string {
 }
 
 // emitSymfonyRoute emits Symfony Route event nodes and handler call edges.
-func (h *PhpHandler) emitSymfonyRoute(route phpSymfonyRoute, filePath string, funcRanges []langutils.FuncRange, em *tsemitter.NodeEmitter) {
-	callerID := langutils.FindEnclosingFunc(funcRanges, route.line)
+func (h *PhpHandler) emitSymfonyRoute(route phpSymfonyRoute, filePath string, funcRangeIndex *basetypes.FuncRangeIndex, em *tsemitter.NodeEmitter) {
+	callerID := funcRangeIndex.FindEnclosingFunc(route.line)
 	if callerID == "" {
 		callerID = filePath
 	}
@@ -125,11 +128,11 @@ func (h *PhpHandler) buildSymfonyRouteNode(route phpSymfonyRoute, filePath strin
 	canonical, paramNames := graphrelations.NormalizeRoutePath(route.path)
 	contractID := graphrelations.BuildContractID("http", route.methods, canonical)
 	meta := map[string]any{
-		basetypes.MetaEventKind:  basetypes.EventKindRoute,
-		basetypes.MetaPath:       canonical,
-		basetypes.MetaHTTPMethod: route.methods,
-		basetypes.MetaFramework:  basetypes.FrameworkSymfony,
-		basetypes.MetaContractID: contractID,
+		basetypes.MetaEventKind:     basetypes.EventKindRoute,
+		basetypes.MetaPath:          canonical,
+		basetypes.MetaHTTPMethod:    route.methods,
+		basetypes.MetaFramework:     basetypes.FrameworkSymfony,
+		basetypes.MetaContractID:    contractID,
 		basetypes.MetaRouteHandlers: []string{route.handler},
 	}
 	if len(paramNames) > 0 {
@@ -164,13 +167,17 @@ func phpSymfonyRouteCallEdge(callerID string, route phpSymfonyRoute, filePath st
 }
 
 func (h *PhpHandler) emitSymfonyDoctrineEntities(root *sitter.Node, src []byte, filePath string, em *tsemitter.NodeEmitter) {
-	walkPhpNodes(root, func(n *sitter.Node) bool {
+	h.emitSymfonyDoctrineEntitiesWithIndex(langutils.BuildSyntaxNodeIndex(root), src, filePath, em)
+}
+
+// emitSymfonyDoctrineEntitiesWithIndex emits Doctrine entities from a shared syntax index.
+func (h *PhpHandler) emitSymfonyDoctrineEntitiesWithIndex(index *langutils.SyntaxNodeIndex, src []byte, filePath string, em *tsemitter.NodeEmitter) {
+	for _, n := range index.Nodes("class_declaration") {
 		entity, ok := phpDoctrineEntityFromNode(n, src)
 		if ok {
 			h.emitDoctrineEntity(entity, filePath, em)
 		}
-		return true
-	})
+	}
 }
 
 // phpDoctrineEntityFromNode extracts Doctrine Entity information from a class declaration.

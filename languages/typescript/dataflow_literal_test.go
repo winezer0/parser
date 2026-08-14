@@ -5,6 +5,7 @@ import (
 	"testing"
 
 	"github.com/winezer0/parser/basetypes"
+	"github.com/winezer0/parser/pipeline"
 )
 
 func TestTypeScriptDataflow_BinaryPlusFlowsBothSidesToLocal(t *testing.T) {
@@ -13,7 +14,7 @@ func TestTypeScriptDataflow_BinaryPlusFlowsBothSidesToLocal(t *testing.T) {
   return value;
 }
 `)
-	extractor := NewTypeScriptExtractor()
+	extractor := NewTypeScriptExtractorWithOptions(pipeline.FullValueFlowOptions())
 	result, err := extractor.Extract("test.ts", src, nil)
 	if err != nil {
 		t.Fatal(err)
@@ -42,7 +43,7 @@ func TestTypeScriptDataflow_BinaryNullishCoalescingFlowsBothSidesToLocal(t *test
   return value;
 }
 `)
-	extractor := NewTypeScriptExtractor()
+	extractor := NewTypeScriptExtractorWithOptions(pipeline.FullValueFlowOptions())
 	result, err := extractor.Extract("test.ts", src, nil)
 	if err != nil {
 		t.Fatal(err)
@@ -71,7 +72,7 @@ func TestTypeScriptDataflow_BinaryComparisonDoesNotFlowToLocal(t *testing.T) {
   return value;
 }
 `)
-	extractor := NewTypeScriptExtractor()
+	extractor := NewTypeScriptExtractorWithOptions(pipeline.FullValueFlowOptions())
 	result, err := extractor.Extract("test.ts", src, nil)
 	if err != nil {
 		t.Fatal(err)
@@ -93,7 +94,7 @@ func TestTypeScriptDataflow_UnaryBangFlowsToLocal(t *testing.T) {
   return value;
 }
 `)
-	extractor := NewTypeScriptExtractor()
+	extractor := NewTypeScriptExtractorWithOptions(pipeline.FullValueFlowOptions())
 	result, err := extractor.Extract("test.ts", src, nil)
 	if err != nil {
 		t.Fatal(err)
@@ -118,7 +119,7 @@ func TestTypeScriptDataflow_UnaryTypeofDoesNotFlowToLocal(t *testing.T) {
   return value;
 }
 `)
-	extractor := NewTypeScriptExtractor()
+	extractor := NewTypeScriptExtractorWithOptions(pipeline.FullValueFlowOptions())
 	result, err := extractor.Extract("test.ts", src, nil)
 	if err != nil {
 		t.Fatal(err)
@@ -140,7 +141,7 @@ func TestTypeScriptDataflow_ArrayLiteralFlowsElementsToLocal(t *testing.T) {
   return value;
 }
 `)
-	extractor := NewTypeScriptExtractor()
+	extractor := NewTypeScriptExtractorWithOptions(pipeline.FullValueFlowOptions())
 	result, err := extractor.Extract("test.ts", src, nil)
 	if err != nil {
 		t.Fatal(err)
@@ -169,7 +170,7 @@ func TestTypeScriptDataflow_ObjectLiteralFlowsValuesToLocal(t *testing.T) {
   return value;
 }
 `)
-	extractor := NewTypeScriptExtractor()
+	extractor := NewTypeScriptExtractorWithOptions(pipeline.FullValueFlowOptions())
 	result, err := extractor.Extract("test.ts", src, nil)
 	if err != nil {
 		t.Fatal(err)
@@ -198,7 +199,7 @@ func TestTypeScriptDataflow_SpreadElementFlowsIntoAggregate(t *testing.T) {
   return value;
 }
 `)
-	extractor := NewTypeScriptExtractor()
+	extractor := NewTypeScriptExtractorWithOptions(pipeline.FullValueFlowOptions())
 	result, err := extractor.Extract("test.ts", src, nil)
 	if err != nil {
 		t.Fatal(err)
@@ -219,7 +220,7 @@ func TestTypeScriptDataflow_SpreadElementFlowsIntoAggregate(t *testing.T) {
 
 func TestTypeScriptDataflow_TemplateStringFlowsSubstitutionsToLocal(t *testing.T) {
 	src := []byte("function build(left: string, right: string) {\n  const value = `${left}-${right}`;\n  return value;\n}\n")
-	extractor := NewTypeScriptExtractor()
+	extractor := NewTypeScriptExtractorWithOptions(pipeline.FullValueFlowOptions())
 	result, err := extractor.Extract("test.ts", src, nil)
 	if err != nil {
 		t.Fatal(err)

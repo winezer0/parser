@@ -7,11 +7,11 @@ import (
 	sitter "github.com/winezer0/parser/tsitter"
 )
 
-// cppTypeEnv maps variable names to inferred type names, maintained at function level 
+// cppTypeEnv maps variable names to inferred type names, maintained at function level
 type cppTypeEnv map[string]string
 
-// buildCppLocalTypeEnvs builds local type environments 
-func buildCppLocalTypeEnvs(root *sitter.Node, src []byte, funcRanges []funcRange) map[string]cppTypeEnv {
+// buildCppLocalTypeEnvs builds local type environments
+func buildCppLocalTypeEnvs(root *sitter.Node, src []byte, funcRanges *funcRange) map[string]cppTypeEnv {
 	envs := make(map[string]cppTypeEnv)
 	var walk func(*sitter.Node)
 	walk = func(node *sitter.Node) {
@@ -37,6 +37,19 @@ func buildCppLocalTypeEnvs(root *sitter.Node, src []byte, funcRanges []funcRange
 				}
 			}
 		}
+		if node.Type() == "parameter_declaration" {
+			callerID := findEnclosingFunc(funcRanges, int(node.StartPoint().Row)+1)
+			if callerID != "" {
+				typeName := cppDeclarationTypeName(node, src)
+				name := cppParameterName(node, src)
+				if typeName != "" && name != "" {
+					if envs[callerID] == nil {
+						envs[callerID] = make(cppTypeEnv)
+					}
+					envs[callerID][name] = typeName
+				}
+			}
+		}
 		for index := 0; index < int(node.NamedChildCount()); index++ {
 			walk(node.NamedChild(index))
 		}
@@ -45,7 +58,7 @@ func buildCppLocalTypeEnvs(root *sitter.Node, src []byte, funcRanges []funcRange
 	return envs
 }
 
-// cppDeclarationTypeName gets the type name from a declaration 
+// cppDeclarationTypeName gets the type name from a declaration
 func cppDeclarationTypeName(node *sitter.Node, src []byte) string {
 	if node == nil {
 		return ""
@@ -74,7 +87,7 @@ func cppDeclarationTypeName(node *sitter.Node, src []byte) string {
 	return ""
 }
 
-// cppIsDeclarationTypeNode checks if the node is a type node in a declaration 
+// cppIsDeclarationTypeNode checks if the node is a type node in a declaration
 func cppIsDeclarationTypeNode(node *sitter.Node) bool {
 	if node == nil {
 		return false
@@ -87,7 +100,7 @@ func cppIsDeclarationTypeNode(node *sitter.Node) bool {
 	}
 }
 
-// cppNormalizeTypeName normalizes C++ type names  C++ 
+// cppNormalizeTypeName normalizes C++ type names  C++
 func cppNormalizeTypeName(typeName string) string {
 	typeName = strings.TrimSpace(typeName)
 	for _, prefix := range []string{"const ", "struct ", "class ", "typename ", "volatile "} {
@@ -100,7 +113,7 @@ func cppNormalizeTypeName(typeName string) string {
 	return typeName
 }
 
-// cppDeclarationNames gets the list of variable names from a declaration 
+// cppDeclarationNames gets the list of variable names from a declaration
 func cppDeclarationNames(node *sitter.Node, src []byte) []string {
 	var names []string
 	for index := 0; index < int(node.NamedChildCount()); index++ {
@@ -119,7 +132,7 @@ func cppDeclarationNames(node *sitter.Node, src []byte) []string {
 	return names
 }
 
-// cppDeclarationName extracts the variable name from a declaration 
+// cppDeclarationName extracts the variable name from a declaration
 func cppDeclarationName(node *sitter.Node, src []byte) string {
 	if node == nil {
 		return ""
@@ -138,7 +151,7 @@ func cppDeclarationName(node *sitter.Node, src []byte) string {
 	return ""
 }
 
-// resolveCppReceiverTypeFromNode resolves the receiver type from a call node 
+// resolveCppReceiverTypeFromNode resolves the receiver type from a call node
 func resolveCppReceiverTypeFromNode(callNode *sitter.Node, src []byte, callerID string, tenv map[string]cppTypeEnv, types map[string]bool, methods cppMethodIndex) string {
 	if callNode == nil {
 		return ""
@@ -159,7 +172,7 @@ func resolveCppReceiverTypeFromNode(callNode *sitter.Node, src []byte, callerID 
 	return ""
 }
 
-// resolveCppValueTypeFromNode resolves the value type from an AST node  AST 
+// resolveCppValueTypeFromNode resolves the value type from an AST node  AST
 func resolveCppValueTypeFromNode(node *sitter.Node, src []byte, callerID string, tenv map[string]cppTypeEnv, types map[string]bool, methods cppMethodIndex) string {
 	if node == nil {
 		return ""
@@ -226,7 +239,7 @@ func inferCppInvocationReturnType(node *sitter.Node, src []byte, callerID string
 	return cppNormalizeTypeName(method.returnType)
 }
 
-// resolveCppCallReceiverType resolves the receiver type from a deferred call struct  deferred 
+// resolveCppCallReceiverType resolves the receiver type from a deferred call struct  deferred
 func resolveCppCallReceiverType(call cppDeferredCall, callerID string, src []byte, tenv map[string]cppTypeEnv, types map[string]bool, methods cppMethodIndex) string {
 	if !call.isMember {
 		return ""
@@ -249,9 +262,18 @@ func resolveCppCallReceiverType(call cppDeferredCall, callerID string, src []byt
 	return ""
 }
 
-// buildCppTypeIndex builds a type name index, including using namespace expansion , using namespace 
+// buildCppTypeIndex builds a type name index, including using namespace expansion , using namespace
 func (h *CppHandler) buildCppTypeIndex(result *basetypes.ExtractionResult, nsMap cppNamespaceMap) map[string]bool {
 	index := make(map[string]bool)
+	if result != nil && result.FileAnalysisIndex != nil {
+		for name := range result.FileAnalysisIndex.TypesByName {
+			index[name] = true
+			if i := strings.LastIndex(name, "::"); i > 0 {
+				index[name[i+2:]] = true
+			}
+		}
+		return index
+	}
 	for _, node := range result.Nodes {
 		if node != nil && node.Kind == basetypes.KindType && node.Name != "" {
 			index[node.Name] = true

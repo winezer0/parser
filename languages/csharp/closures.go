@@ -59,28 +59,3 @@ func (h *CSharpHandler) emitCSharpClosureNodes(ownerID string, ownerStartLine in
 		return false
 	})
 }
-
-// csharpFuncBody finds the function/method body from the AST root node
-func csharpFuncBody(n *basetypes.Node, root *sitter.Node, src []byte) *sitter.Node {
-	var findDecl func(*sitter.Node) *sitter.Node
-	findDecl = func(node *sitter.Node) *sitter.Node {
-		if node == nil {
-			return nil
-		}
-		startLine := int(node.StartPoint().Row) + 1
-		endLine := int(node.EndPoint().Row) + 1
-		if startLine == n.StartLine && endLine == n.EndLine {
-			if body := node.ChildByFieldName("body"); body != nil {
-				return body
-			}
-			return nil
-		}
-		for i := 0; i < int(node.NamedChildCount()); i++ {
-			if found := findDecl(node.NamedChild(i)); found != nil {
-				return found
-			}
-		}
-		return nil
-	}
-	return findDecl(root)
-}

@@ -14,8 +14,8 @@ type goFlowScope struct {
 type goFlowMode uint8
 
 const (
-	goFlowAll goFlowMode = iota
-	goFlowReturnsTo
+	goFlowFull goFlowMode = iota
+	goFlowBase
 )
 
 func newGoFlowScope() *goFlowScope {
@@ -35,10 +35,11 @@ type goFlowWalker struct {
 	imports        map[string]string
 	topLevelFuncs  map[string]struct{}
 	mode           goFlowMode
+	facts          *basetypes.FlowFactCache
 }
 
 // emitGoDataflow emits CPG-lite dataflow primitives: EdgeValueFlow, EdgeArgOf, EdgeReturnsTo
-func (h *GoHandler) emitGoDataflow(ownerID string, ownerStartLine int, body *sitter.Node, paramsByName map[string][]string, imports map[string]string, topLevelFuncs map[string]struct{}, src []byte, em *tsemitter.NodeEmitter, mode goFlowMode) {
+func (h *GoHandler) emitGoDataflow(ownerID string, ownerStartLine int, body *sitter.Node, paramsByName map[string][]string, imports map[string]string, topLevelFuncs map[string]struct{}, src []byte, em *tsemitter.NodeEmitter, mode goFlowMode, facts *basetypes.FlowFactCache) {
 	if body == nil {
 		return
 	}
@@ -65,6 +66,7 @@ func (h *GoHandler) emitGoDataflow(ownerID string, ownerStartLine int, body *sit
 		imports:        imports,
 		topLevelFuncs:  topLevelFuncs,
 		mode:           mode,
+		facts:          facts,
 	}
 	walker.walk(body)
 }
@@ -78,6 +80,20 @@ func goFallbackParamNodeID(name string, filePath string, line int, pc *basetypes
 
 func buildGoParamIDsByFunc(result *basetypes.ExtractionResult, filePath string) map[string]map[string][]string {
 	out := make(map[string]map[string][]string)
+	if result != nil && result.FileAnalysisIndex != nil {
+		for ownerID, params := range result.FileAnalysisIndex.ParamsByOwner {
+			for _, node := range params {
+				if node == nil || node.FilePath != filePath || node.Name == "" {
+					continue
+				}
+				if out[ownerID] == nil {
+					out[ownerID] = make(map[string][]string)
+				}
+				out[ownerID][node.Name] = append(out[ownerID][node.Name], node.ID)
+			}
+		}
+		return out
+	}
 	nodesByID := make(map[string]*basetypes.Node)
 	if result == nil {
 		return out

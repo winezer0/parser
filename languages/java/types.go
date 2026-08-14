@@ -1,7 +1,7 @@
-﻿package java
+package java
 
 import (
-	"github.com/winezer0/parser/languages/langutils"
+	"github.com/winezer0/parser/basetypes"
 	sitter "github.com/winezer0/parser/tsitter"
 )
 
@@ -53,5 +53,5 @@ type javaDeferredVar struct {
 
 type typeEnv = map[string]string
 
-// funcRange function line range, implemented via langutils.FuncRange
-type funcRange = langutils.FuncRange
+// funcRange is the shared read-only function range index.
+type funcRange = basetypes.FuncRangeIndex

@@ -4,7 +4,6 @@ import (
 	"strings"
 
 	"github.com/winezer0/parser/basetypes"
-	"github.com/winezer0/parser/languages/langutils"
 	sitter "github.com/winezer0/parser/tsitter"
 )
 
@@ -50,7 +49,17 @@ func kotlinReceiverRootType(receiver string, aliases kotlinAliasMap) string {
 }
 
 func kotlinArgCountByName(result *basetypes.ExtractionResult, callerID string, name string) *int {
-	for _, node := range result.Nodes {
+	if result == nil {
+		return nil
+	}
+	nodes := result.Nodes
+	if result.FileAnalysisIndex != nil {
+		nodes = result.FileAnalysisIndex.FunctionsNamed(name)
+	}
+	for _, node := range nodes {
+		if node == nil {
+			continue
+		}
 		if node.Name != name {
 			continue
 		}
@@ -62,18 +71,21 @@ func kotlinArgCountByName(result *basetypes.ExtractionResult, callerID string, n
 	return nil
 }
 
-// buildFuncRanges builds a list of function line ranges, delegated to langutils
-func buildFuncRanges(result *basetypes.ExtractionResult) []funcRange {
-	return langutils.BuildFuncRanges(result)
+// buildFuncRanges builds the shared function range index.
+func buildFuncRanges(result *basetypes.ExtractionResult) *funcRange {
+	return basetypes.BuildFuncRangeIndex(result)
 }
 
-// findEnclosingFunc finds the function containing the given line number, delegated to langutils
-func findEnclosingFunc(ranges []funcRange, line int) string {
-	return langutils.FindEnclosingFunc(ranges, line)
+// findEnclosingFunc finds the function containing the given line number.
+func findEnclosingFunc(ranges *funcRange, line int) string {
+	if ranges == nil {
+		return ""
+	}
+	return ranges.FindEnclosingFunc(line)
 }
 
-// funcRange function line range, unified implementation using langutils.FuncRange
-type funcRange = langutils.FuncRange
+// funcRange is the shared read-only function range index.
+type funcRange = basetypes.FuncRangeIndex
 
 // findEnclosingKotlinContainer Finds the class, object, or companion object container in which a function is located.
 func findEnclosingKotlinContainer(node *sitter.Node) *sitter.Node {
@@ -188,9 +200,9 @@ func findKotlinAssignmentTargets(root *sitter.Node, src []byte, _ int) ([]kotlin
 			return
 		}
 		if node.Type() == "assignment" {
-			for i := 0; i < int(node.ChildCount()); i++ {
-				c := node.Child(i)
-				if c == nil || !c.IsNamed() {
+			for i := 0; i < int(node.NamedChildCount()); i++ {
+				c := node.NamedChild(i)
+				if c == nil {
 					continue
 				}
 				if c.Type() == "navigation_expression" {
@@ -210,8 +222,8 @@ func findKotlinAssignmentTargets(root *sitter.Node, src []byte, _ int) ([]kotlin
 				}
 			}
 		}
-		for i := 0; i < int(node.ChildCount()); i++ {
-			walk(node.Child(i))
+		for i := 0; i < int(node.NamedChildCount()); i++ {
+			walk(node.NamedChild(i))
 		}
 	}
 	walk(root)

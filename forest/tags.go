@@ -251,29 +251,48 @@ func emitDefinition(
 
 	startLine := bodyCap.StartLine + 1
 	endLine := bodyCap.EndLine + 1
+	startCol := bodyCap.StartCol
+	endCol := bodyCap.EndCol
 	if startLine == 0 {
 		startLine = nameCap.StartLine + 1
 	}
 	if endLine == 0 {
 		endLine = nameCap.EndLine + 1
 	}
-
-	id := basetypes.ToNodeIDWithContext(basetypes.ToNode{
-		FilePath:   em.FilePath,
-		Name:       name,
-		NodeKind:   kind,
-		StartLine:  startLine,
-		StartCol:   0,
-		PkgName:    em.PkgName,
-		TypeName:   "",
-		ArgCount:   nil,
-		IsResolved: true,
-	}, em.Context)
-	if !em.TryAddID(id) {
-		return
+	owner := forestOwnerForRange(em.Result, kind, startLine, endLine)
+	typeName := owner.name
+	argCount := forestCallableArgCount(bodyCap.Node)
+	meta := withForestReceiver(nil, typeName)
+	if typeName == "" {
+		meta = nil
 	}
 
-	nodeAuto261 := em.Node(tsemitter.NodeSpec{Kind: kind, Name: name, StartLine: startLine, StartCol: 0, EndLine: endLine, EndCol: 0, TypeName: "", Meta: nil, ArgCount: nil})
-	em.Result.AddNode(nodeAuto261)
-	em.Result.AddEdge(em.Edge(tsemitter.EdgeSpec{From: em.FileID, To: basetypes.ToNode{ID: nodeAuto261.ID, IsResolved: true}, Kind: basetypes.EdgeDefines, Line: startLine}))
+	emitTagsDefinition(em, tagsDefinitionInput{
+		kind: kind, name: name, startLine: startLine, startCol: startCol,
+		endLine: endLine, endCol: endCol, typeName: typeName,
+		meta: meta, argCount: argCount,
+	})
+}
+
+// forestOwnerForRange finds the nearest emitted container for a member definition.
+func forestOwnerForRange(result *basetypes.ExtractionResult, kind basetypes.NodeKind, startLine, endLine int) forestContainer {
+	if result == nil || !isMemberKindWalker(kind) {
+		return forestContainer{}
+	}
+	var owner forestContainer
+	bestSpan := 0
+	for _, node := range result.Nodes {
+		if node == nil || !isContainerKindWalker(node.Kind) {
+			continue
+		}
+		if startLine < node.StartLine || endLine > node.EndLine {
+			continue
+		}
+		span := node.EndLine - node.StartLine
+		if owner.id == "" || span < bestSpan {
+			owner = forestContainer{id: node.ID, name: node.Name}
+			bestSpan = span
+		}
+	}
+	return owner
 }

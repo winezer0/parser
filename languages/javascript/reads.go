@@ -2,7 +2,6 @@ package javascript
 
 import (
 	"github.com/winezer0/parser/basetypes"
-	"github.com/winezer0/parser/languages/langutils"
 	sitter "github.com/winezer0/parser/tsitter"
 )
 
@@ -31,12 +30,12 @@ func jsIsPropExprWrite(node *sitter.Node) bool {
 }
 
 // jsEmitFieldReads emits a read edge from a deferred property expression (read context)
-func (h *JSHandler) jsEmitFieldReads(filePath string, result *basetypes.ExtractionResult, exprs []jsDeferredPropExpr, funcRanges []langutils.FuncRange, tenv map[string]string, pc *basetypes.ParserContext) {
+func (h *JSHandler) jsEmitFieldReads(filePath string, result *basetypes.ExtractionResult, exprs []jsDeferredPropExpr, funcRangeIndex *basetypes.FuncRangeIndex, tenv map[string]string, pc *basetypes.ParserContext) {
 	for _, expr := range exprs {
 		if expr.isWrite {
 			continue
 		}
-		callerID := langutils.FindEnclosingFunc(funcRanges, expr.line)
+		callerID := funcRangeIndex.FindEnclosingFunc(expr.line)
 		if callerID == "" {
 			continue
 		}
@@ -58,12 +57,12 @@ func (h *JSHandler) jsEmitFieldReads(filePath string, result *basetypes.Extracti
 }
 
 // jsEmitFieldWrites emits write edges from a deferred property expression (write context)
-func (h *JSHandler) jsEmitFieldWrites(filePath string, result *basetypes.ExtractionResult, exprs []jsDeferredPropExpr, funcRanges []langutils.FuncRange, tenv map[string]string, pc *basetypes.ParserContext) {
+func (h *JSHandler) jsEmitFieldWrites(filePath string, result *basetypes.ExtractionResult, exprs []jsDeferredPropExpr, funcRangeIndex *basetypes.FuncRangeIndex, tenv map[string]string, pc *basetypes.ParserContext) {
 	for _, expr := range exprs {
 		if !expr.isWrite {
 			continue
 		}
-		callerID := langutils.FindEnclosingFunc(funcRanges, expr.line)
+		callerID := funcRangeIndex.FindEnclosingFunc(expr.line)
 		if callerID == "" {
 			continue
 		}

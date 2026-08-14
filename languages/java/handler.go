@@ -11,11 +11,12 @@ import (
 
 // javaHandlerContext holds extraction state shared across methods, generated in P0 phase, consumed in P2 phase
 type javaHandlerContext struct {
-	calls         []javaDeferredCall
-	fieldAccesses []javaDeferredFieldAccess
-	funcRanges    []funcRange
-	tenv          typeEnv
-	valueFields   map[string]string
+	calls          []javaDeferredCall
+	fieldAccesses  []javaDeferredFieldAccess
+	funcRanges     *funcRange
+	functionBodies javaFunctionBodyIndex
+	tenv           typeEnv
+	valueFields    map[string]string
 }
 
 const javaCtxKey = "javaHandlerContext"
@@ -31,7 +32,7 @@ type javaExtractState struct {
 }
 
 // JavaHandler implements NodeHandler for Java language
-// Implements NodeHandler + ValueFlowProcessor + FrameworkProcessor + ClosureProcessor + CallProcessor
+// JavaHandler implements NodeHandler, StructuralProcessor, BaseValueFlowProcessor, FullValueFlowProcessor, FrameworkProcessor, ClosureProcessor, and CallProcessor.
 type JavaHandler struct {
 	qAll               *prequery.PreparedQuery
 	javaInvokers       map[string]bool
@@ -72,6 +73,7 @@ func (h *JavaHandler) ExtractNodes(src []byte, em *tsemitter.NodeEmitter, ctx *b
 	applyJavaInterfaceMethods(em, st.ifaceMethods)
 	tenv := buildJavaTypeEnv(st.varBuf, src)
 	funcRanges := buildFuncRanges(em.Result)
+	functionBodies := buildJavaFunctionBodyIndex(em.Root, funcRanges)
 	h.emitJavaFabricManagers(em, src, st.rnModules)
 
 	if em.PkgName != "" {
@@ -83,11 +85,12 @@ func (h *JavaHandler) ExtractNodes(src []byte, em *tsemitter.NodeEmitter, ctx *b
 	langutils.CaptureFnValueCandidates(em.Result, em.Root, em.FilePath, src, em.Context)
 
 	ctx.Set(javaCtxKey, &javaHandlerContext{
-		calls:         st.calls,
-		fieldAccesses: st.fieldAccesses,
-		funcRanges:    funcRanges,
-		tenv:          tenv,
-		valueFields:   h.javaValueFields(st.varBuf, src),
+		calls:          st.calls,
+		fieldAccesses:  st.fieldAccesses,
+		funcRanges:     funcRanges,
+		functionBodies: functionBodies,
+		tenv:           tenv,
+		valueFields:    h.javaValueFields(st.varBuf, src),
 	})
 }
 
@@ -236,57 +239,6 @@ func applyJavaInterfaceMethods(em *tsemitter.NodeEmitter, ifaceMethods map[strin
 	}
 }
 
-func buildJavaTypeEnv(varBuf []javaDeferredVar, src []byte) typeEnv {
-	tenv := make(typeEnv)
-	addJavaExplicitLocals(tenv, varBuf)
-	addJavaExplicitFields(tenv, varBuf)
-	inferJavaLocalTypes(tenv, varBuf, src)
-	return tenv
-}
-
-func addJavaExplicitLocals(tenv typeEnv, varBuf []javaDeferredVar) {
-	for _, v := range varBuf {
-		if v.isLocal && v.explicit != "" {
-			tenv[v.name] = v.explicit
-		}
-	}
-}
-
-func addJavaExplicitFields(tenv typeEnv, varBuf []javaDeferredVar) {
-	for _, v := range varBuf {
-		if v.isLocal || v.explicit == "" {
-			continue
-		}
-		if _, exists := tenv[v.name]; !exists {
-			tenv[v.name] = v.explicit
-		}
-	}
-}
-
-func inferJavaLocalTypes(tenv typeEnv, varBuf []javaDeferredVar, src []byte) {
-	for _, v := range varBuf {
-		if !shouldInferJavaLocal(tenv, v) {
-			continue
-		}
-		langutils.WalkNodes(v.defNode, func(n *tsitter.Node) {
-			if n.Type() != "object_creation_expression" {
-				return
-			}
-			if typeName := inferTypeFromJavaNewExpr(n, src); typeName != "" {
-				tenv[v.name] = typeName
-			}
-		})
-	}
-}
-
-func shouldInferJavaLocal(tenv typeEnv, v javaDeferredVar) bool {
-	if !v.isLocal || v.defNode == nil {
-		return false
-	}
-	_, exists := tenv[v.name]
-	return !exists
-}
-
 func (h *JavaHandler) javaValueFields(varBuf []javaDeferredVar, src []byte) map[string]string {
 	if len(h.javaInvokers) == 0 {
 		return nil
@@ -326,21 +278,37 @@ func (h *JavaHandler) emitJavaFabricManager(em *tsemitter.NodeEmitter, fm javaFa
 	em.Result.AddEdge(em.Edge(tsemitter.EdgeSpec{From: em.FileID, To: basetypes.ToNode{ID: id, IsResolved: true}, Kind: basetypes.EdgeDefines, Line: fm.line}))
 }
 
-// ProcessValueFlow 生成值流及字段读写边。
-func (h *JavaHandler) ProcessValueFlow(src []byte, em *tsemitter.NodeEmitter, ctx *basetypes.HandlerCtx) {
+// ProcessStructuralFacts emits Java field reads and writes from the P0 field-access stream.
+func (h *JavaHandler) ProcessStructuralFacts(src []byte, em *tsemitter.NodeEmitter, ctx *basetypes.HandlerCtx) {
 	hc, ok := basetypes.GetTyped[javaHandlerContext](ctx, javaCtxKey)
 	if !ok {
 		return
 	}
-	h.emitJavaDataflow(em.FilePath, src, em, false)
 	h.emitJavaFieldEdges(hc.fieldAccesses, hc.funcRanges, em.Result, hc.tenv, em.FilePath)
-	h.emitJavaReads(em.Root, src, em.FilePath, em.Result, hc.tenv)
-	h.emitJavaWrites(em.Root, src, em.FilePath, em.Result, hc.tenv)
 }
 
-// ProcessReturnsTo emits call-result binding edges without full value propagation.
-func (h *JavaHandler) ProcessReturnsTo(src []byte, em *tsemitter.NodeEmitter, ctx *basetypes.HandlerCtx) {
-	h.emitJavaDataflow(em.FilePath, src, em, true)
+// ProcessFullValueFlow emits complex Java value propagation.
+func (h *JavaHandler) ProcessFullValueFlow(src []byte, em *tsemitter.NodeEmitter, ctx *basetypes.HandlerCtx) {
+	var facts *basetypes.FlowFactCache
+	var candidates map[string]bool
+	if ctx != nil {
+		facts = ctx.Facts
+		candidates = ctx.FullValueFlowCandidates
+	}
+	h.emitJavaDataflow(em.FilePath, src, em, javaFlowFull, facts, candidates, h.javaFunctionBodies(em, ctx))
+}
+
+// ProcessBaseValueFlow emits bounded Java assignments, arguments, and returns.
+func (h *JavaHandler) ProcessBaseValueFlow(src []byte, em *tsemitter.NodeEmitter, ctx *basetypes.HandlerCtx) {
+	if ctx != nil && ctx.Facts != nil {
+		ctx.Facts.BeginCollection()
+	}
+	var facts *basetypes.FlowFactCache
+	if ctx != nil {
+		facts = ctx.Facts
+	}
+	h.emitJavaDataflow(em.FilePath, src, em, javaFlowBase, facts, nil, h.javaFunctionBodies(em, ctx))
+	materializeJavaBaseFacts(facts, em)
 }
 
 // ProcessFramework emits Spring configuration read detection edges
@@ -350,6 +318,7 @@ func (h *JavaHandler) ProcessFramework(src []byte, em *tsemitter.NodeEmitter, ct
 
 // ProcessClosures traverses function/method bodies to emit closure capture nodes and edges
 func (h *JavaHandler) ProcessClosures(src []byte, em *tsemitter.NodeEmitter, ctx *basetypes.HandlerCtx) {
+	functionBodies := h.javaFunctionBodies(em, ctx)
 	for _, n := range em.Result.Nodes {
 		if n.Kind != basetypes.KindFunction && n.Kind != basetypes.KindMethod {
 			continue
@@ -357,9 +326,19 @@ func (h *JavaHandler) ProcessClosures(src []byte, em *tsemitter.NodeEmitter, ctx
 		if n.FilePath != em.FilePath {
 			continue
 		}
-		body := javaFuncBody(n, em.Root, src)
-		if body != nil {
-			h.emitJavaClosureNodes(n.ID, n.StartLine, body, src, em)
+		entry, ok := functionBodies[n.ID]
+		if ok && entry.body != nil {
+			h.emitJavaClosureNodes(n.ID, n.StartLine, entry.body, src, em)
 		}
 	}
+}
+
+// javaFunctionBodies returns the handler's one-pass body index and falls back for direct helper tests.
+func (h *JavaHandler) javaFunctionBodies(em *tsemitter.NodeEmitter, ctx *basetypes.HandlerCtx) javaFunctionBodyIndex {
+	if ctx != nil {
+		if hc, ok := basetypes.GetTyped[javaHandlerContext](ctx, javaCtxKey); ok && hc != nil && hc.functionBodies != nil {
+			return hc.functionBodies
+		}
+	}
+	return buildJavaFunctionBodyIndexFromResult(em.Root, em.Result)
 }

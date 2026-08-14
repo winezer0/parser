@@ -4,6 +4,7 @@ import (
 	"sync"
 
 	"github.com/winezer0/parser/basetypes"
+	"github.com/winezer0/parser/languages/langutils"
 	"github.com/winezer0/parser/prequery"
 	"github.com/winezer0/parser/tsemitter"
 	sitter "github.com/winezer0/parser/tsitter"
@@ -28,6 +29,13 @@ type cppFlowScope struct {
 	types    map[string]string
 }
 
+type cppFlowMode uint8
+
+const (
+	cppFlowFull cppFlowMode = iota
+	cppFlowBase
+)
+
 func newCppFlowScope() *cppFlowScope {
 	return &cppFlowScope{
 		bindings: map[string][]string{},
@@ -46,26 +54,41 @@ type cppFlowWalker struct {
 	fieldIndex     map[string]cppFieldInfo
 	emittedLocals  map[string]struct{}
 	localTypeEnv   cppTypeEnv
-	returnsOnly    bool
+	mode           cppFlowMode
+	facts          *basetypes.FlowFactCache
 }
 
-func (h *CppHandler) emitCppDataflow(em *tsemitter.NodeEmitter, src []byte, nsMap cppNamespaceMap, returnsOnly bool) {
+func (h *CppHandler) emitCppDataflow(em *tsemitter.NodeEmitter, src []byte, nsMap cppNamespaceMap, mode cppFlowMode, facts *basetypes.FlowFactCache, candidates map[string]bool, funcRanges *funcRange, localTypeEnvs map[string]cppTypeEnv, functionBodies *langutils.FunctionBodyIndex) {
 	filePath := em.FilePath
 	root := em.Root
 	if root == nil {
 		return
 	}
-	funcRanges := buildFuncRanges(em.Result)
+	if funcRanges == nil {
+		funcRanges = buildFuncRanges(em.Result)
+	}
 	fieldIndex := h.buildCppFieldIndex(em.Result)
-	localTypeEnvs := buildCppLocalTypeEnvs(root, src, funcRanges)
-	walkCppFunctions(root, funcRanges, func(fn *sitter.Node, ownerID string) {
-		body := fn.ChildByFieldName("body")
+	if localTypeEnvs == nil {
+		localTypeEnvs = buildCppLocalTypeEnvs(root, src, funcRanges)
+	}
+	if functionBodies == nil {
+		functionBodies = langutils.BuildFunctionBodyIndex(root, funcRanges, "function_definition")
+	}
+	for _, ownerID := range functionBodies.Order {
+		entry, ok := functionBodies.ByID[ownerID]
+		if !ok {
+			continue
+		}
+		if mode == cppFlowFull && len(candidates) > 0 && !candidates[ownerID] {
+			continue
+		}
+		body := entry.Body
 		if body == nil {
-			return
+			continue
 		}
 		walker := &cppFlowWalker{
 			ownerID:        ownerID,
-			ownerStartLine: int(fn.StartPoint().Row) + 1,
+			ownerStartLine: entry.StartLine,
 			ownerReceiver:  h.findCppOwnerReceiver(em.Result, ownerID),
 			filePath:       filePath,
 			src:            src,
@@ -74,9 +97,10 @@ func (h *CppHandler) emitCppDataflow(em *tsemitter.NodeEmitter, src []byte, nsMa
 			fieldIndex:     fieldIndex,
 			emittedLocals:  map[string]struct{}{},
 			localTypeEnv:   localTypeEnvs[ownerID],
-			returnsOnly:    returnsOnly,
+			mode:           mode,
+			facts:          facts,
 		}
-		walker.seedParams(fn)
+		walker.seedParams(entry.Declaration)
 		// Use precompiled query instead of manual AST traversal
 		q := getCppQDataflow()
 		prequery.EachMatch(q, body, src, func(m prequery.QueryResult) {
@@ -95,10 +119,10 @@ func (h *CppHandler) emitCppDataflow(em *tsemitter.NodeEmitter, src []byte, nsMa
 				walker.handleUpdateExpression(m.Captures["flow.update"].Node)
 			}
 		})
-	})
+	}
 }
 
-func walkCppFunctions(node *sitter.Node, ranges []funcRange, visit func(fn *sitter.Node, ownerID string)) {
+func walkCppFunctions(node *sitter.Node, ranges *funcRange, visit func(fn *sitter.Node, ownerID string)) {
 	if node == nil {
 		return
 	}
@@ -147,7 +171,16 @@ func (w *cppFlowWalker) seedParams(fn *sitter.Node) {
 }
 
 func (h *CppHandler) findCppOwnerReceiver(result *basetypes.ExtractionResult, ownerID string) string {
+	if result == nil {
+		return ""
+	}
+	if result.FileAnalysisIndex != nil {
+		return result.FileAnalysisIndex.Receiver(ownerID)
+	}
 	for _, node := range result.Nodes {
+		if node == nil {
+			continue
+		}
 		if node.ID != ownerID {
 			continue
 		}

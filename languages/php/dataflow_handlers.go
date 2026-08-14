@@ -29,17 +29,18 @@ func (w *phpFlowWalker) handlePhpAssignment(node *sitter.Node) {
 		} else {
 			localID = w.ensurePhpLocalNode(name, line)
 		}
-		if !w.returnsOnly {
-			for _, srcID := range w.exprSources(right) {
-				w.emitPhpValueFlow(srcID, localID, line)
-			}
+		sources := w.flowSources(right)
+		for _, srcID := range sources {
+			w.emitPhpAssignment(srcID, localID, line)
 		}
-		w.handlePhpReturnsToExpr(right, localID, line)
+		if w.mode == phpFlowBase {
+			w.recordPhpCallResult(right, localID, line)
+		}
 		w.scope.bindings[name] = []string{localID}
 		return
 	}
 	if left.Type() == "member_access_expression" || left.Type() == "nullsafe_member_access_expression" {
-		if w.returnsOnly {
+		if w.mode != phpFlowFull {
 			return
 		}
 		fieldPath := w.phpFieldPath(left)
@@ -56,14 +57,15 @@ func (w *phpFlowWalker) handlePhpAssignment(node *sitter.Node) {
 }
 
 func (w *phpFlowWalker) handlePhpCall(node *sitter.Node) {
-	if w.returnsOnly {
-		return
-	}
 	callee := w.phpCallTargetName(node)
 	if callee == "" {
 		return
 	}
 	calleeTo := basetypes.ToNodeIDWithContext(basetypes.ToNode{NodeKind: basetypes.KindFunction, Name: callee, IsResolved: false}, w.em.Context)
+	if w.mode == phpFlowFull && w.facts != nil && w.facts.HasBaseCompleteCall(w.ownerID, calleeTo, int(node.StartPoint().Row)+1) {
+		return
+	}
+	calleeNode := basetypes.ToNode{NodeKind: basetypes.KindFunction, Name: callee, IsResolved: false}
 	args := node.ChildByFieldName("arguments")
 	if args == nil {
 		return
@@ -74,7 +76,14 @@ func (w *phpFlowWalker) handlePhpCall(node *sitter.Node) {
 		if arg == nil {
 			continue
 		}
-		for _, srcID := range w.exprSources(arg) {
+		sources := w.flowSources(arg)
+		for _, srcID := range sources {
+			if w.mode == phpFlowBase {
+				if w.facts != nil {
+					w.facts.AddCall(basetypes.CallFact{Caller: w.ownerID, Callee: calleeTo, CalleeNode: calleeNode, CallLine: line, BaseComplete: true, ArgumentFacts: []basetypes.CallArgumentFact{{Source: srcID, Position: i, Meta: map[string]any{basetypes.MetaArgIndex: i}}}})
+				}
+				continue
+			}
 			edge := &basetypes.Edge{
 				From: srcID,
 				To:   calleeTo,
@@ -82,6 +91,9 @@ func (w *phpFlowWalker) handlePhpCall(node *sitter.Node) {
 				Meta: map[string]any{basetypes.MetaArgIndex: i},
 			}
 			w.em.Result.AddEdge(w.em.PrepareEdge(edge))
+		}
+		if w.mode == phpFlowBase && len(sources) == 0 && !w.isPhpBaseSource(arg) && w.facts != nil {
+			w.facts.AddCall(basetypes.CallFact{Caller: w.ownerID, Callee: calleeTo, CalleeNode: calleeNode, CallLine: line, BaseComplete: false})
 		}
 	}
 }
@@ -102,8 +114,13 @@ func (w *phpFlowWalker) handlePhpReturn(node *sitter.Node) {
 		return
 	}
 	line := int(node.StartPoint().Row) + 1
-	for _, srcID := range w.exprSources(expr) {
+	sources := w.flowSources(expr)
+	for _, srcID := range sources {
 		if srcID == "" {
+			continue
+		}
+		if w.mode == phpFlowBase && w.facts != nil {
+			w.facts.AddReturn(basetypes.ReturnFact{Source: srcID, Target: w.ownerID, Line: line, Kind: basetypes.EdgeReturnsTo})
 			continue
 		}
 		edge := &basetypes.Edge{

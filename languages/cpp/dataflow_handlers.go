@@ -25,12 +25,13 @@ func (w *cppFlowWalker) handleDeclaration(node *sitter.Node) {
 		}
 		line := int(declarator.StartPoint().Row) + 1
 		localID := w.ensureLocalNode(name, line, int(declarator.StartPoint().Column))
-		if !w.returnsOnly {
-			for _, srcID := range w.exprSources(valueNode) {
-				w.emitValueFlow(srcID, localID, line)
-			}
+		sources := w.flowSources(valueNode)
+		for _, srcID := range sources {
+			w.emitCppAssignment(srcID, localID, line)
 		}
-		w.emitReturnsToExpr(valueNode, localID, line)
+		if w.mode == cppFlowBase {
+			w.recordCppCallResult(valueNode, localID, line)
+		}
 		w.scope.bindings[name] = []string{localID}
 		if valueNode != nil {
 			if receiverType := w.resolveExprType(valueNode); receiverType != "" {
@@ -53,12 +54,13 @@ func (w *cppFlowWalker) handleAssignment(node *sitter.Node) {
 			return
 		}
 		localID := w.ensureLocalNode(name, line, int(left.StartPoint().Column))
-		if !w.returnsOnly {
-			for _, srcID := range w.exprSources(right) {
-				w.emitValueFlow(srcID, localID, line)
-			}
+		sources := w.flowSources(right)
+		for _, srcID := range sources {
+			w.emitCppAssignment(srcID, localID, line)
 		}
-		w.emitReturnsToExpr(right, localID, line)
+		if w.mode == cppFlowBase {
+			w.recordCppCallResult(right, localID, line)
+		}
 		w.scope.bindings[name] = []string{localID}
 		if receiverType := w.resolveExprType(right); receiverType != "" {
 			w.scope.types[name] = receiverType
@@ -66,14 +68,13 @@ func (w *cppFlowWalker) handleAssignment(node *sitter.Node) {
 		return
 	}
 	if left.Type() == "field_expression" {
-		w.emitMemberWrite(left)
+		if w.mode == cppFlowFull {
+			w.emitMemberWrite(left)
+		}
 	}
 }
 
 func (w *cppFlowWalker) handleCall(node *sitter.Node) {
-	if w.returnsOnly {
-		return
-	}
 	functionNode := node.ChildByFieldName("function")
 	if functionNode == nil {
 		return
@@ -87,12 +88,27 @@ func (w *cppFlowWalker) handleCall(node *sitter.Node) {
 		return
 	}
 	line := int(node.StartPoint().Row) + 1
+	calleeID := basetypes.ToNodeIDWithContext(callee, w.em.Context)
+	if w.mode == cppFlowFull && w.facts != nil && w.facts.HasBaseCompleteCall(w.ownerID, calleeID, line) {
+		return
+	}
+	if w.mode == cppFlowBase && w.facts != nil {
+		fact := basetypes.CallFact{Caller: w.ownerID, Callee: calleeID, CalleeNode: callee, CallLine: line, BaseComplete: true}
+		for i := 0; i < int(args.NamedChildCount()); i++ {
+			for _, srcID := range w.flowSources(args.NamedChild(i)) {
+				fact.ArgumentFacts = append(fact.ArgumentFacts, basetypes.CallArgumentFact{Source: srcID, Position: i, Meta: map[string]any{basetypes.MetaArgIndex: i}})
+			}
+		}
+		w.facts.AddCall(fact)
+		return
+	}
 	for i := 0; i < int(args.NamedChildCount()); i++ {
 		arg := args.NamedChild(i)
 		if arg == nil {
 			continue
 		}
-		for _, srcID := range w.exprSources(arg) {
+		sources := w.flowSources(arg)
+		for _, srcID := range sources {
 			edge := basetypes.MakeEdge(srcID, callee, basetypes.EdgeArgOf, w.filePath, line)
 			edge.Meta = map[string]any{basetypes.MetaArgIndex: i}
 			w.em.Result.AddEdge(w.em.PrepareEdge(edge))
@@ -101,9 +117,6 @@ func (w *cppFlowWalker) handleCall(node *sitter.Node) {
 }
 
 func (w *cppFlowWalker) handleMemberRead(node *sitter.Node) {
-	if w.returnsOnly {
-		return
-	}
 	if !cppIsReadableMemberAccess(node) {
 		return
 	}
@@ -124,7 +137,8 @@ func (w *cppFlowWalker) handleReturnStatement(node *sitter.Node) {
 			continue
 		}
 		line := int(node.StartPoint().Row) + 1
-		for _, srcID := range w.exprSources(value) {
+		sources := w.flowSources(value)
+		for _, srcID := range sources {
 			if srcID == "" {
 				continue
 			}
@@ -135,13 +149,17 @@ func (w *cppFlowWalker) handleReturnStatement(node *sitter.Node) {
 				SourceFile: w.filePath,
 				Line:       line,
 			}
+			if w.mode == cppFlowBase && w.facts != nil {
+				w.facts.AddReturn(basetypes.ReturnFact{Source: srcID, Target: w.ownerID, Line: line, Kind: basetypes.EdgeReturnsTo})
+				continue
+			}
 			w.em.Result.AddEdge(w.em.PrepareEdge(edge))
 		}
 	}
 }
 
 func (w *cppFlowWalker) handleUpdateExpression(node *sitter.Node) {
-	if w.returnsOnly {
+	if w.mode != cppFlowFull {
 		return
 	}
 	if node == nil || node.Type() != "update_expression" {

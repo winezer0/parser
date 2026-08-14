@@ -31,12 +31,13 @@ type pyHandlerContext struct {
 	tenvHasExplicit map[string]bool
 	calls           []pyDeferredCall
 	classes         []pyDeferredClass
+	functionBodies  *langutils.FunctionBodyIndex
 }
 
 const pyCtxKey = "pyHandlerContext"
 
 // PyHandler is the Python NodeHandler implementation.
-// It implements NodeHandler, ValueFlowProcessor, CallProcessor, FrameworkProcessor, RouteProcessor, SQLProcessor, and ClosureProcessor.
+// It implements NodeHandler, StructuralProcessor, BaseValueFlowProcessor, FullValueFlowProcessor, CallProcessor, FrameworkProcessor, RouteProcessor, SQLProcessor, and ClosureProcessor.
 type PyHandler struct {
 	qAll *prequery.PreparedQuery
 }
@@ -150,15 +151,15 @@ func (h *PyHandler) ExtractNodes(src []byte, em *tsemitter.NodeEmitter, ctx *bas
 	})
 
 	ctx.Set(pyCtxKey, hc)
+	hc.functionBodies = langutils.BuildFunctionBodyIndex(em.Root, basetypes.BuildFuncRangeIndex(em.Result), "function_definition")
 }
 
-// ProcessValueFlow 生成值流及字段访问边。
-func (h *PyHandler) ProcessValueFlow(src []byte, em *tsemitter.NodeEmitter, ctx *basetypes.HandlerCtx) {
+// ProcessStructuralFacts emits Python reads, writes, and value-reference facts.
+func (h *PyHandler) ProcessStructuralFacts(src []byte, em *tsemitter.NodeEmitter, ctx *basetypes.HandlerCtx) {
 	hc, ok := basetypes.GetTyped[pyHandlerContext](ctx, pyCtxKey)
 	if !ok {
 		return
 	}
-	h.emitPyDataflow(em, src, false)
 	h.emitPythonReads(em, src, hc.tenv)
 	h.emitPythonWrites(em, src, hc.tenv)
 	langutils.CaptureFnValueCandidates(em.Result, em.Root, em.FilePath, src, em.Context)
@@ -166,13 +167,35 @@ func (h *PyHandler) ProcessValueFlow(src []byte, em *tsemitter.NodeEmitter, ctx 
 	langutils.MaybeEnrichDatabricks(src, em)
 }
 
-// ProcessReturnsTo emits call-result binding edges without full value propagation.
-func (h *PyHandler) ProcessReturnsTo(src []byte, em *tsemitter.NodeEmitter, ctx *basetypes.HandlerCtx) {
-	h.emitPyDataflow(em, src, true)
+// ProcessFullValueFlow emits Python complex value propagation.
+func (h *PyHandler) ProcessFullValueFlow(src []byte, em *tsemitter.NodeEmitter, ctx *basetypes.HandlerCtx) {
+	var facts *basetypes.FlowFactCache
+	if ctx != nil {
+		facts = ctx.Facts
+	}
+	var candidates map[string]bool
+	if ctx != nil {
+		candidates = ctx.FullValueFlowCandidates
+	}
+	h.emitPyDataflow(em, src, pyFlowFull, facts, candidates, h.pyFunctionBodies(em, ctx))
+}
+
+// ProcessBaseValueFlow emits Python bounded assignments, arguments, and returns.
+func (h *PyHandler) ProcessBaseValueFlow(src []byte, em *tsemitter.NodeEmitter, ctx *basetypes.HandlerCtx) {
+	if ctx != nil && ctx.Facts != nil {
+		ctx.Facts.BeginCollection()
+	}
+	var facts *basetypes.FlowFactCache
+	if ctx != nil {
+		facts = ctx.Facts
+	}
+	h.emitPyDataflow(em, src, pyFlowBase, facts, nil, h.pyFunctionBodies(em, ctx))
+	materializePyBaseFacts(facts, em)
 }
 
 // ProcessClosures walks function and method bodies and emits closure capture nodes and edges.
 func (h *PyHandler) ProcessClosures(src []byte, em *tsemitter.NodeEmitter, ctx *basetypes.HandlerCtx) {
+	functionBodies := h.pyFunctionBodies(em, ctx)
 	for _, n := range em.Result.Nodes {
 		if n.Kind != basetypes.KindFunction && n.Kind != basetypes.KindMethod {
 			continue
@@ -180,23 +203,33 @@ func (h *PyHandler) ProcessClosures(src []byte, em *tsemitter.NodeEmitter, ctx *
 		if n.FilePath != em.FilePath {
 			continue
 		}
-		body := pyFuncBody(n, em.Root, src)
-		if body != nil {
-			h.emitPyClosureNodes(n.ID, body, src, em)
+		if entry, ok := functionBodies.ByID[n.ID]; ok && entry.Body != nil {
+			h.emitPyClosureNodes(n.ID, entry.Body, src, em)
 		}
 	}
 }
 
+// pyFunctionBodies returns the handler's one-pass function body index.
+func (h *PyHandler) pyFunctionBodies(em *tsemitter.NodeEmitter, ctx *basetypes.HandlerCtx) *langutils.FunctionBodyIndex {
+	if ctx != nil {
+		if hc, ok := basetypes.GetTyped[pyHandlerContext](ctx, pyCtxKey); ok && hc != nil && hc.functionBodies != nil {
+			return hc.functionBodies
+		}
+	}
+	return langutils.BuildFunctionBodyIndex(em.Root, basetypes.BuildFuncRangeIndex(em.Result), "function_definition")
+}
+
 // ProcessFramework detects framework semantics such as Celery tasks, ORM models, and PubSub events.
 func (h *PyHandler) ProcessFramework(src []byte, em *tsemitter.NodeEmitter, ctx *basetypes.HandlerCtx) {
+	index := langutils.GetSyntaxNodeIndex(ctx, em.Root)
 	hc, ok := basetypes.GetTyped[pyHandlerContext](ctx, pyCtxKey)
 	if !ok {
-		h.minePyCeleryTasks(src, em)
+		h.minePyCeleryTasks(src, em, index)
 		return
 	}
 
 	// Detect Celery tasks.
-	h.minePyCeleryTasks(src, em)
+	h.minePyCeleryTasks(src, em, index)
 
 	// Detect ORM models by walking class definitions collected in phase P0.
 	for _, dc := range hc.classes {
@@ -204,13 +237,13 @@ func (h *PyHandler) ProcessFramework(src []byte, em *tsemitter.NodeEmitter, ctx 
 	}
 
 	// Detect PubSub usage by walking call expressions collected in phase P0.
-	funcRanges := langutils.BuildFuncRanges(em.Result)
+	funcRangeIndex := ctx.GetFuncRangeIndex()
 	importPaths := importPaths(hc.imports)
 	for _, c := range hc.calls {
 		if !c.isAttr {
 			continue
 		}
-		callerID := langutils.FindEnclosingFunc(funcRanges, c.line)
+		callerID := funcRangeIndex.FindEnclosingFunc(c.line)
 		if callerID == "" {
 			continue
 		}

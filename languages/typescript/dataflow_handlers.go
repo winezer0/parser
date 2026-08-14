@@ -25,12 +25,13 @@ func (w *tsFlowWalker) handleVariableDeclaration(node *sitter.Node) {
 			}
 			line := int(nameNode.StartPoint().Row) + 1
 			localID := w.ensureLocalNode(name, line, int(nameNode.StartPoint().Column))
-			if !w.returnsOnly {
-				for _, srcID := range w.exprSources(valueNode) {
-					w.emitValueFlow(srcID, localID, line)
-				}
+			for _, srcID := range w.flowSources(valueNode) {
+				w.emitTSAssignment(srcID, localID, line)
 			}
-			w.emitReturnsToExpr(valueNode, localID, line)
+			if w.mode == tsFlowBase {
+				w.recordTSCallResult(valueNode, localID, line)
+				w.emitReturnsToExpr(valueNode, localID, line)
+			}
 			w.scope.bindings[name] = []string{localID}
 			if ctorType := w.constructorTypeName(valueNode); ctorType != "" {
 				w.emitLocalTypedAs(localID, ctorType, line)
@@ -96,12 +97,13 @@ func (w *tsFlowWalker) handleAssignment(node *sitter.Node) {
 		}
 		line := int(left.StartPoint().Row) + 1
 		localID := w.ensureLocalNode(name, line, int(left.StartPoint().Column))
-		if !w.returnsOnly {
-			for _, srcID := range w.exprSources(right) {
-				w.emitValueFlow(srcID, localID, line)
-			}
+		for _, srcID := range w.flowSources(right) {
+			w.emitTSAssignment(srcID, localID, line)
 		}
-		w.emitReturnsToExpr(right, localID, line)
+		if w.mode == tsFlowBase {
+			w.recordTSCallResult(right, localID, line)
+			w.emitReturnsToExpr(right, localID, line)
+		}
 		w.scope.bindings[name] = []string{localID}
 		if receiverType := w.resolveExprType(right); receiverType != "" {
 			w.scope.types[name] = receiverType
@@ -118,9 +120,6 @@ func (w *tsFlowWalker) handleAssignment(node *sitter.Node) {
 }
 
 func (w *tsFlowWalker) handleAugmentedAssignment(node *sitter.Node) {
-	if w.returnsOnly {
-		return
-	}
 	left := node.ChildByFieldName("left")
 	right := node.ChildByFieldName("right")
 	if left == nil || right == nil {
@@ -133,8 +132,8 @@ func (w *tsFlowWalker) handleAugmentedAssignment(node *sitter.Node) {
 			return
 		}
 		localID := w.ensureLocalNode(name, line, int(left.StartPoint().Column))
-		for _, srcID := range append(w.exprSources(left), w.exprSources(right)...) {
-			w.emitValueFlow(srcID, localID, line)
+		for _, srcID := range append(w.flowSources(left), w.flowSources(right)...) {
+			w.emitTSAssignment(srcID, localID, line)
 		}
 		w.scope.bindings[name] = []string{localID}
 		return
@@ -147,9 +146,6 @@ func (w *tsFlowWalker) handleAugmentedAssignment(node *sitter.Node) {
 }
 
 func (w *tsFlowWalker) handleCall(node *sitter.Node) {
-	if w.returnsOnly {
-		return
-	}
 	functionNode := node.ChildByFieldName("function")
 	if functionNode == nil {
 		return
@@ -158,35 +154,47 @@ func (w *tsFlowWalker) handleCall(node *sitter.Node) {
 	if callee.Name == "" && callee.ID == "" {
 		return
 	}
+	calleeText := basetypes.ToNodeIDWithContext(callee, w.em.Context)
+	line := int(node.StartPoint().Row) + 1
+	if w.mode == tsFlowFull && w.facts != nil && w.facts.HasBaseCompleteCall(w.ownerID, calleeText, line) {
+		return
+	}
 	// semantic classification
 	cs := classifyTSCall(functionNode, w.src)
 	args := node.ChildByFieldName("arguments")
 	if args == nil {
 		return
 	}
-	line := int(node.StartPoint().Row) + 1
+	fact := basetypes.CallFact{Caller: w.ownerID, Callee: calleeText, CalleeNode: callee, CallLine: line, BaseComplete: true}
 	for i := 0; i < int(args.NamedChildCount()); i++ {
 		arg := args.NamedChild(i)
 		if arg == nil {
 			continue
 		}
-		for _, srcID := range w.exprSources(arg) {
+		for _, srcID := range w.flowSources(arg) {
 			meta := map[string]any{basetypes.MetaArgIndex: i}
 			if cs.category != "" {
 				meta[basetypes.MetaSemanticCategory] = cs.category
 				meta[basetypes.MetaHelper] = cs.helper
 			}
+			if w.mode == tsFlowBase {
+				fact.ArgumentFacts = append(fact.ArgumentFacts, basetypes.CallArgumentFact{Source: srcID, Position: i, Meta: meta})
+				continue
+			}
 			edge := basetypes.MakeEdge(srcID, callee, basetypes.EdgeArgOf, w.filePath, line)
 			edge.Meta = meta
 			w.em.Result.AddEdge(w.em.PrepareEdge(edge))
 		}
+		if w.mode == tsFlowBase && len(w.flowSources(arg)) == 0 && !isTSBaseSource(arg) {
+			fact.BaseComplete = false
+		}
+	}
+	if w.mode == tsFlowBase && w.facts != nil {
+		w.facts.AddCall(fact)
 	}
 }
 
 func (w *tsFlowWalker) handleMemberRead(node *sitter.Node) {
-	if w.returnsOnly {
-		return
-	}
 	if !tsIsReadableMemberAccess(node) {
 		return
 	}
@@ -199,12 +207,10 @@ func (w *tsFlowWalker) bindPatternValue(patternNode, valueNode *sitter.Node, dec
 	}
 	line := int(patternNode.StartPoint().Row) + 1
 	var sources []string
-	if !w.returnsOnly {
-		sources = w.exprSources(valueNode)
-	}
+	sources = w.flowSources(valueNode)
 	returnsTarget := tsUnderlyingCallExpression(valueNode)
 	w.bindPatternSources(patternNode, sources, declaredType, line)
-	if returnsTarget != nil {
+	if returnsTarget != nil && w.mode == tsFlowBase {
 		w.emitReturnsToPattern(patternNode, returnsTarget, line)
 	}
 }
@@ -221,7 +227,7 @@ func (w *tsFlowWalker) bindPatternSources(patternNode *sitter.Node, sourceIDs []
 		}
 		localID := w.ensureLocalNode(name, line, int(patternNode.StartPoint().Column))
 		for _, srcID := range sourceIDs {
-			w.emitValueFlow(srcID, localID, line)
+			w.emitTSAssignment(srcID, localID, line)
 		}
 		w.scope.bindings[name] = []string{localID}
 		if declaredType != "" {
@@ -263,9 +269,6 @@ func (w *tsFlowWalker) emitReturnsToPattern(patternNode, callNode *sitter.Node, 
 }
 
 func (w *tsFlowWalker) handleMemberWrite(node *sitter.Node) {
-	if w.returnsOnly {
-		return
-	}
 	if !tsIsWritableMemberAccess(node) {
 		return
 	}
@@ -273,9 +276,6 @@ func (w *tsFlowWalker) handleMemberWrite(node *sitter.Node) {
 }
 
 func (w *tsFlowWalker) handleUpdateExpression(node *sitter.Node) {
-	if w.returnsOnly {
-		return
-	}
 	if node == nil || node.Type() != "update_expression" {
 		return
 	}
@@ -310,8 +310,14 @@ func (w *tsFlowWalker) handleReturnStatement(node *sitter.Node) {
 		return
 	}
 	line := int(node.StartPoint().Row) + 1
-	for _, srcID := range w.exprSources(expr) {
+	for _, srcID := range w.flowSources(expr) {
 		if srcID == "" {
+			continue
+		}
+		if w.mode == tsFlowBase {
+			if w.facts != nil {
+				w.facts.AddReturn(basetypes.ReturnFact{Source: w.ownerID, Target: srcID, Line: line, Kind: basetypes.EdgeReturnsTo})
+			}
 			continue
 		}
 		edge := &basetypes.Edge{

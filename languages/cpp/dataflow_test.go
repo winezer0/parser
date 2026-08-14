@@ -4,6 +4,7 @@ import (
 	"testing"
 
 	"github.com/winezer0/parser/basetypes"
+	"github.com/winezer0/parser/pipeline"
 )
 
 func TestCppDataflow_VariableDeclarationValueFlow(t *testing.T) {
@@ -12,7 +13,7 @@ func TestCppDataflow_VariableDeclarationValueFlow(t *testing.T) {
     return c + b;
 }
 `)
-	extractor := NewCppExtractor()
+	extractor := NewCppExtractorWithOptions(pipeline.FullValueFlowOptions())
 	result, err := extractor.Extract("test.cpp", src, nil)
 	if err != nil {
 		t.Fatal(err)
@@ -60,7 +61,7 @@ void caller() {
     int x = getValue();
 }
 `)
-	extractor := NewCppExtractor()
+	extractor := NewCppExtractorWithOptions(pipeline.FullValueFlowOptions())
 	result, err := extractor.Extract("test.cpp", src, nil)
 	if err != nil {
 		t.Fatal(err)
@@ -100,7 +101,7 @@ int producer() {
     return getValue();
 }
 `)
-	extractor := NewCppExtractor()
+	extractor := NewCppExtractorWithOptions(pipeline.FullValueFlowOptions())
 	result, err := extractor.Extract("test.cpp", src, nil)
 	if err != nil {
 		t.Fatal(err)
@@ -133,7 +134,7 @@ func TestCppDataflow_AssignmentExpressionCreatesLocal(t *testing.T) {
     x = 42;
 }
 `)
-	extractor := NewCppExtractor()
+	extractor := NewCppExtractorWithOptions(pipeline.FullValueFlowOptions())
 	result, err := extractor.Extract("test.cpp", src, nil)
 	if err != nil {
 		t.Fatal(err)
@@ -156,7 +157,7 @@ void run() {
     int a = triple(10);
 }
 `)
-	extractor := NewCppExtractor()
+	extractor := NewCppExtractorWithOptions(pipeline.FullValueFlowOptions())
 	result, err := extractor.Extract("test.cpp", src, nil)
 	if err != nil {
 		t.Fatal(err)
@@ -202,7 +203,7 @@ void move(Point* p) {
     int val = p->y;
 }
 `)
-	extractor := NewCppExtractor()
+	extractor := NewCppExtractorWithOptions(pipeline.FullValueFlowOptions())
 	result, err := extractor.Extract("test.cpp", src, nil)
 	if err != nil {
 		t.Fatal(err)

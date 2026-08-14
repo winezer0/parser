@@ -53,28 +53,19 @@ func (h *CppHandler) emitCppFunctionShapeSubGraph(ownerID string, declNode *sitt
 			Meta:      map[string]any{basetypes.MetaPosition: pos},
 			StartCol:  int(p.StartPoint().Column), EndCol: int(p.EndPoint().Column),
 		}
+		basetypes.ApplyParserContextToNode(node, pc)
 		result.AddNode(node)
-		edge := &basetypes.Edge{
-			From:       paramID,
-			To:         ownerID,
-			Kind:       basetypes.EdgeParamOf,
-			SourceFile: filePath,
-			Line:       startLine,
-			Origin:     basetypes.OriginASTResolved,
-		}
+		edge := basetypes.MakeEdge(paramID, basetypes.ToNode{ID: ownerID, IsResolved: true}, basetypes.EdgeParamOf, filePath, startLine)
+		edge.Origin = basetypes.OriginASTResolved
+		basetypes.ApplyParserContextToEdge(edge, pc)
 		result.AddEdge(edge)
 		// Extract parameter type declaration and emit typed_as edge
 		if typeNode := p.ChildByFieldName("type"); typeNode != nil {
 			typeName := cppNormalizeTypeName(typeNode.Content(src))
 			if typeName != "" {
-				typedAsEdge := &basetypes.Edge{
-					From:       paramID,
-					To:         basetypes.ToNodeIDWithContext(basetypes.ToNode{NodeKind: basetypes.KindType, Name: typeName, IsResolved: false}, pc),
-					Kind:       basetypes.EdgeTypedAs,
-					SourceFile: filePath,
-					Line:       startLine,
-					Origin:     basetypes.OriginASTInferred,
-				}
+				typedAsEdge := basetypes.MakeEdge(paramID, basetypes.ToNode{NodeKind: basetypes.KindType, Name: typeName, IsResolved: false}, basetypes.EdgeTypedAs, filePath, startLine)
+				typedAsEdge.Origin = basetypes.OriginASTInferred
+				basetypes.ApplyParserContextToEdge(typedAsEdge, pc)
 				result.AddEdge(typedAsEdge)
 			}
 		}
@@ -82,14 +73,9 @@ func (h *CppHandler) emitCppFunctionShapeSubGraph(ownerID string, declNode *sitt
 	}
 	// Emit return type edge
 	if ret := cppReturnType(declNode, src); ret != "" {
-		edgeReturns := &basetypes.Edge{
-			From:       ownerID,
-			To:         basetypes.ToNodeIDWithContext(basetypes.ToNode{NodeKind: basetypes.KindType, Name: cppNormalizeTypeName(ret), IsResolved: false}, pc),
-			Kind:       basetypes.EdgeReturns,
-			SourceFile: filePath,
-			Line:       declLine,
-			Origin:     basetypes.OriginASTInferred,
-		}
+		edgeReturns := basetypes.MakeEdge(ownerID, basetypes.ToNode{NodeKind: basetypes.KindType, Name: cppNormalizeTypeName(ret), IsResolved: false}, basetypes.EdgeReturns, filePath, declLine)
+		edgeReturns.Origin = basetypes.OriginASTInferred
+		basetypes.ApplyParserContextToEdge(edgeReturns, pc)
 		result.AddEdge(edgeReturns)
 	}
 }
@@ -107,7 +93,7 @@ func stampCppFunctionShape(node *sitter.Node, src []byte, meta map[string]any) {
 	}
 }
 
-// cppCallableArgCount counts the number of formal parameters in a function declaration 
+// cppCallableArgCount counts the number of formal parameters in a function declaration
 func cppCallableArgCount(node *sitter.Node, src []byte) *int {
 	paramsNode := cppFindParametersNode(node.ChildByFieldName("declarator"))
 	if paramsNode == nil {
@@ -127,7 +113,7 @@ func cppCallableArgCount(node *sitter.Node, src []byte) *int {
 	return &count
 }
 
-// cppCallArgCount gets the number of actual arguments in a call expression 
+// cppCallArgCount gets the number of actual arguments in a call expression
 func cppCallArgCount(node *sitter.Node) *int {
 	count := cppCallArity(node)
 	if count < 0 {
@@ -256,7 +242,7 @@ func cppExtractDeclaratorName(node *sitter.Node, src []byte) string {
 	return ""
 }
 
-// cppReturnType extracts the return type string of a function declaration 
+// cppReturnType extracts the return type string of a function declaration
 func cppReturnType(node *sitter.Node, src []byte) string {
 	typeNode := node.ChildByFieldName("type")
 	if typeNode == nil {

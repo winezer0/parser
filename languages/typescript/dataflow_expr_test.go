@@ -5,6 +5,7 @@ import (
 	"testing"
 
 	"github.com/winezer0/parser/basetypes"
+	"github.com/winezer0/parser/pipeline"
 )
 
 func TestTypeScriptDataflow_ParamFlowsToLocal(t *testing.T) {
@@ -13,7 +14,7 @@ func TestTypeScriptDataflow_ParamFlowsToLocal(t *testing.T) {
   return value;
 }
 `)
-	extractor := NewTypeScriptExtractor()
+	extractor := NewTypeScriptExtractorWithOptions(pipeline.FullValueFlowOptions())
 	result, err := extractor.Extract("test.ts", src, nil)
 	if err != nil {
 		t.Fatal(err)
@@ -44,7 +45,7 @@ func TestTypeScriptDataflow_ChainedAssignments(t *testing.T) {
   return c;
 }
 `)
-	extractor := NewTypeScriptExtractor()
+	extractor := NewTypeScriptExtractorWithOptions(pipeline.FullValueFlowOptions())
 	result, err := extractor.Extract("test.ts", src, nil)
 	if err != nil {
 		t.Fatal(err)
@@ -81,7 +82,7 @@ func TestTypeScriptDataflow_AugmentedAssignmentFlowsToLocal(t *testing.T) {
   return name;
 }
 `)
-	extractor := NewTypeScriptExtractor()
+	extractor := NewTypeScriptExtractorWithOptions(pipeline.FullValueFlowOptions())
 	result, err := extractor.Extract("test.ts", src, nil)
 	if err != nil {
 		t.Fatal(err)
@@ -116,7 +117,7 @@ async function driver(input: string) {
   const value = await source(input);
 }
 `)
-	extractor := NewTypeScriptExtractor()
+	extractor := NewTypeScriptExtractorWithOptions(pipeline.FullValueFlowOptions())
 	result, err := extractor.Extract("test.ts", src, nil)
 	if err != nil {
 		t.Fatal(err)
@@ -155,7 +156,7 @@ func TestTypeScriptDataflow_AsExpressionFlowsToLocal(t *testing.T) {
   return value;
 }
 `)
-	extractor := NewTypeScriptExtractor()
+	extractor := NewTypeScriptExtractorWithOptions(pipeline.FullValueFlowOptions())
 	result, err := extractor.Extract("test.ts", src, nil)
 	if err != nil {
 		t.Fatal(err)
@@ -180,7 +181,7 @@ func TestTypeScriptDataflow_TypeAssertionFlowsToLocal(t *testing.T) {
   return value;
 }
 `)
-	extractor := NewTypeScriptExtractor()
+	extractor := NewTypeScriptExtractorWithOptions(pipeline.FullValueFlowOptions())
 	result, err := extractor.Extract("test.ts", src, nil)
 	if err != nil {
 		t.Fatal(err)
@@ -205,7 +206,7 @@ func TestTypeScriptDataflow_NonNullExpressionFlowsToLocal(t *testing.T) {
   return value;
 }
 `)
-	extractor := NewTypeScriptExtractor()
+	extractor := NewTypeScriptExtractorWithOptions(pipeline.FullValueFlowOptions())
 	result, err := extractor.Extract("test.ts", src, nil)
 	if err != nil {
 		t.Fatal(err)
@@ -230,7 +231,7 @@ func TestTypeScriptDataflow_SatisfiesExpressionFlowsToLocal(t *testing.T) {
   return value;
 }
 `)
-	extractor := NewTypeScriptExtractor()
+	extractor := NewTypeScriptExtractorWithOptions(pipeline.FullValueFlowOptions())
 	result, err := extractor.Extract("test.ts", src, nil)
 	if err != nil {
 		t.Fatal(err)
@@ -258,7 +259,7 @@ function driver(input: string) {
   const value = source<string>(input);
 }
 `)
-	extractor := NewTypeScriptExtractor()
+	extractor := NewTypeScriptExtractorWithOptions(pipeline.FullValueFlowOptions())
 	result, err := extractor.Extract("test.ts", src, nil)
 	if err != nil {
 		t.Fatal(err)
@@ -284,7 +285,7 @@ function driver() {
   const value = source() as string;
 }
 `)
-	extractor := NewTypeScriptExtractor()
+	extractor := NewTypeScriptExtractorWithOptions(pipeline.FullValueFlowOptions())
 	result, err := extractor.Extract("test.ts", src, nil)
 	if err != nil {
 		t.Fatal(err)
@@ -312,7 +313,7 @@ function driver() {
   const value = <string>source();
 }
 `)
-	extractor := NewTypeScriptExtractor()
+	extractor := NewTypeScriptExtractorWithOptions(pipeline.FullValueFlowOptions())
 	result, err := extractor.Extract("test.ts", src, nil)
 	if err != nil {
 		t.Fatal(err)
@@ -340,7 +341,7 @@ function driver() {
   const value = source<string>();
 }
 `)
-	extractor := NewTypeScriptExtractor()
+	extractor := NewTypeScriptExtractorWithOptions(pipeline.FullValueFlowOptions())
 	result, err := extractor.Extract("test.ts", src, nil)
 	if err != nil {
 		t.Fatal(err)
@@ -367,7 +368,7 @@ func TestTypeScriptDataflow_TernaryExpressionFlowsBothBranchesToLocal(t *testing
   return value;
 }
 `)
-	extractor := NewTypeScriptExtractor()
+	extractor := NewTypeScriptExtractorWithOptions(pipeline.FullValueFlowOptions())
 	result, err := extractor.Extract("test.ts", src, nil)
 	if err != nil {
 		t.Fatal(err)

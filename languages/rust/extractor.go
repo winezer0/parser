@@ -1,4 +1,4 @@
-﻿package rust
+package rust
 
 import (
 	"github.com/winezer0/parser/pipeline"
@@ -33,4 +33,9 @@ type typeEnv = map[string]string
 // NewRustExtractor Creates a new Rust extractor
 func NewRustExtractor() *pipeline.ExtractPipeline {
 	return pipeline.NewExtractPipeline(NewRustHandler())
+}
+
+// NewRustExtractorWithOptions creates a Rust extractor with stage options.
+func NewRustExtractorWithOptions(options pipeline.ExtractOptions) *pipeline.ExtractPipeline {
+	return pipeline.NewExtractPipelineWithOptions(NewRustHandler(), options)
 }

@@ -58,7 +58,7 @@ func TestMeetsMinTier(t *testing.T) {
 func TestOriginTierByEdge_SemanticSource(t *testing.T) {
 	// Any non-empty semantic source means a compiler-grade provider
 	// confirmed the edge — should map to LSP-resolved.
-	got := OriginTierByEdge(EdgeCalls, 1.0, "go-types")
+	got := OriginTierByEdge(EdgeCalls, 1.0, "go-typecheck")
 	if got != OriginLSPResolved {
 		t.Errorf("got %q, want %q", got, OriginLSPResolved)
 	}

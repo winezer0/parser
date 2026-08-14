@@ -6,7 +6,7 @@ Go 语言代码图解析器，基于 tree-sitter 从 Go 源文件中提取语义
 
 - Implements `basetypes.NodeHandler` interface
 - Driven by `basetypes.ExtractPipeline` (implements `basetypes.Extractor`)
-- Implements `DataflowProcessor` + `ClosureProcessor` + `FrameworkProcessor` optional interfaces
+- Implements `StructuralProcessor` + `BaseValueFlowProcessor` + `FullValueFlowProcessor` + `ClosureProcessor` + `FrameworkProcessor` optional interfaces
 
 ## Features
 
@@ -51,7 +51,7 @@ Go 语言代码图解析器，基于 tree-sitter 从 Go 源文件中提取语义
 
 | File                         | Description                                                                |
 |:-----------------------------|:---------------------------------------------------------------------------|
-| `handler.go`                 | NodeHandler + DataflowProcessor + ClosureProcessor + FrameworkProcessor 实现 |
+| `handler.go`                 | NodeHandler + staged flow + ClosureProcessor + FrameworkProcessor 实现 |
 | `extractor.go`               | Pipeline 转发器（Extractor 接口，含 SetEnvHelperNames）                             |
 | `query_walk.go`              | 查询调度 + 回调分发                                                                |
 | `nodes.go`                   | 节点发射逻辑                                                                     |

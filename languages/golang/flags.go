@@ -4,7 +4,6 @@ import (
 	"strings"
 
 	"github.com/winezer0/parser/basetypes"
-	"github.com/winezer0/parser/languages/langutils"
 	"github.com/winezer0/parser/tsemitter"
 	sitter "github.com/winezer0/parser/tsitter"
 )
@@ -106,8 +105,11 @@ func goFlagNodeID(provider, name string, pc *basetypes.ParserContext) string {
 // ProcessFlags feature flag detection
 // Implement FlagProcessor interface
 func (h *GoHandler) ProcessFlags(src []byte, em *tsemitter.NodeEmitter, ctx *basetypes.HandlerCtx) {
-	state, _ := basetypes.GetTyped[goQueryState](ctx, goStateKey)
-	funcRanges := langutils.BuildFuncRanges(em.Result)
+	state, ok := basetypes.GetTyped[goQueryState](ctx, goStateKey)
+	if !ok || state == nil {
+		return
+	}
+	funcRangeIndex := ctx.GetFuncRangeIndex()
 	h.emitGoFlagChecks(state.flagEvents,
-		func(line int) string { return langutils.FindEnclosingFunc(funcRanges, line) }, em)
+		func(line int) string { return funcRangeIndex.FindEnclosingFunc(line) }, em)
 }

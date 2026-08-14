@@ -25,8 +25,8 @@ func CaptureValueRefCandidates(result *basetypes.ExtractionResult, root *sitter.
 	if len(consts) == 0 {
 		return
 	}
-	funcRanges := buildFuncRanges(result)
-	if len(funcRanges) == 0 {
+	funcRangeIndex := basetypes.BuildFuncRangeIndex(result)
+	if len(funcRangeIndex.Ranges()) == 0 {
 		return
 	}
 	seen := map[string]bool{}
@@ -39,7 +39,7 @@ func CaptureValueRefCandidates(result *basetypes.ExtractionResult, root *sitter.
 			return
 		}
 		line := int(n.StartPoint().Row) + 1
-		fromID := findEnclosingFunc(funcRanges, line)
+		fromID := funcRangeIndex.FindEnclosingFunc(line)
 		if fromID == "" || fromID == filePath {
 			return
 		}
@@ -74,23 +74,15 @@ func IsDistinctiveConstName(name string) bool {
 }
 
 // FuncRange is a line-range helper type used to find the function containing a given line number.
-type FuncRange struct {
-	ID        string
-	StartLine int
-	EndLine   int
-}
+type FuncRange = basetypes.FuncRange
 
 // BuildFuncRanges builds a list of function/method line ranges.
 func BuildFuncRanges(result *basetypes.ExtractionResult) []FuncRange {
-	var ranges []FuncRange
-	for _, n := range result.Nodes {
-		if n.Kind == basetypes.KindFunction || n.Kind == basetypes.KindMethod {
-			ranges = append(ranges, FuncRange{
-				ID: n.ID, StartLine: n.StartLine, EndLine: n.EndLine,
-			})
-		}
+	index := basetypes.BuildFuncRangeIndex(result)
+	if index == nil {
+		return nil
 	}
-	return ranges
+	return index.Ranges()
 }
 
 // FindEnclosingFunc finds the function containing the given line number.

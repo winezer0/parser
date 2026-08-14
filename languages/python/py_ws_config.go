@@ -14,13 +14,13 @@ var pyWSRe = regexp.MustCompile(`(?:websocket|WebSocket|ws_connect|websocket_con
 var pyEnvRe = regexp.MustCompile(`os\.(?:getenv|environ(?:\.get|\[))\s*\(\s*['"]([^'"]+)['"]`)
 
 func (h *PyHandler) ProcessWebSocket(src []byte, em *tsemitter.NodeEmitter, ctx *basetypes.HandlerCtx) {
-	funcRanges := langutils.BuildFuncRanges(em.Result)
+	funcRangeIndex := ctx.GetFuncRangeIndex()
 	text := string(src)
 	seen := make(map[string]struct{})
 	for _, m := range pyWSRe.FindAllStringSubmatch(text, -1) {
 		path := m[1]
 		line := langutils.LineAt(src, strings.Index(text, m[0]))
-		callerID := langutils.FindEnclosingFunc(funcRanges, line)
+		callerID := funcRangeIndex.FindEnclosingFunc(line)
 		if callerID == "" {
 			continue
 		}
@@ -52,13 +52,13 @@ func (h *PyHandler) ProcessWebSocket(src []byte, em *tsemitter.NodeEmitter, ctx 
 }
 
 func (h *PyHandler) ProcessConfigKeys(src []byte, em *tsemitter.NodeEmitter, ctx *basetypes.HandlerCtx) {
-	funcRanges := langutils.BuildFuncRanges(em.Result)
+	funcRangeIndex := ctx.GetFuncRangeIndex()
 	text := string(src)
 	seen := make(map[string]struct{})
 	for _, m := range pyEnvRe.FindAllStringSubmatch(text, -1) {
 		key := m[1]
 		line := langutils.LineAt(src, strings.Index(text, m[0]))
-		callerID := langutils.FindEnclosingFunc(funcRanges, line)
+		callerID := funcRangeIndex.FindEnclosingFunc(line)
 		if callerID == "" {
 			continue
 		}

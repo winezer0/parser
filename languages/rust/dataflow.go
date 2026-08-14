@@ -11,6 +11,13 @@ type rsFlowScope struct {
 	bindings map[string][]string
 }
 
+type rsFlowMode uint8
+
+const (
+	rsFlowFull rsFlowMode = iota
+	rsFlowBase
+)
+
 func newRsFlowScope() *rsFlowScope {
 	return &rsFlowScope{bindings: map[string][]string{}}
 }
@@ -25,25 +32,34 @@ type rsFlowWalker struct {
 	em             *tsemitter.NodeEmitter
 	emittedLocals  map[string]struct{}
 	emittedParams  map[string]struct{}
-	returnsOnly    bool
+	mode           rsFlowMode
+	facts          *basetypes.FlowFactCache
 }
 
-func (h *RustHandler) emitRsDataflow(em *tsemitter.NodeEmitter, src []byte, returnsOnly bool) {
+func (h *RustHandler) emitRsDataflow(em *tsemitter.NodeEmitter, src []byte, mode rsFlowMode, facts *basetypes.FlowFactCache, candidates map[string]bool, functionBodies *langutils.FunctionBodyIndex) {
 	filePath := em.FilePath
 	root := em.Root
 	if root == nil {
 		return
 	}
-	funcRanges := langutils.BuildFuncRanges(em.Result)
-	walkRsFunctions(root, funcRanges, func(fn *sitter.Node, ownerID string, startLine int) {
-		body := fn.ChildByFieldName("body")
+	funcRangeIndex := basetypes.BuildFuncRangeIndex(em.Result)
+	if functionBodies == nil {
+		functionBodies = langutils.BuildFunctionBodyIndex(root, funcRangeIndex, "function_item", "function_signature_item")
+	}
+	for _, ownerID := range functionBodies.Order {
+		entry := functionBodies.ByID[ownerID]
+		fn := entry.Declaration
+		if mode == rsFlowFull && len(candidates) > 0 && !candidates[ownerID] {
+			continue
+		}
+		body := entry.Body
 		if body == nil {
-			return
+			continue
 		}
 		receiver := rsCallerReceiverLookup(ownerID, em.Result)
 		walker := &rsFlowWalker{
 			ownerID:        ownerID,
-			ownerStartLine: startLine,
+			ownerStartLine: entry.StartLine,
 			ownerReceiver:  receiver,
 			filePath:       filePath,
 			src:            src,
@@ -51,31 +67,12 @@ func (h *RustHandler) emitRsDataflow(em *tsemitter.NodeEmitter, src []byte, retu
 			em:             em,
 			emittedLocals:  map[string]struct{}{},
 			emittedParams:  map[string]struct{}{},
-			returnsOnly:    returnsOnly,
+			mode:           mode,
+			facts:          facts,
 		}
 		walker.seedRsParams(fn)
 		walker.walk(body)
-	})
-}
-
-func walkRsFunctions(node *sitter.Node, ranges []langutils.FuncRange, visit func(fn *sitter.Node, ownerID string, startLine int)) {
-	var walk func(*sitter.Node)
-	walk = func(n *sitter.Node) {
-		if n == nil {
-			return
-		}
-		if n.Type() == "function_item" || n.Type() == "function_signature_item" {
-			ownerID := langutils.FindEnclosingFunc(ranges, int(n.StartPoint().Row)+1)
-			if ownerID != "" {
-				visit(n, ownerID, int(n.StartPoint().Row)+1)
-			}
-			return
-		}
-		for i := 0; i < int(n.NamedChildCount()); i++ {
-			walk(n.NamedChild(i))
-		}
 	}
-	walk(node)
 }
 
 func (w *rsFlowWalker) seedRsParams(fn *sitter.Node) {
@@ -113,7 +110,16 @@ func (w *rsFlowWalker) seedRsParams(fn *sitter.Node) {
 }
 
 func rsCallerReceiverLookup(callerID string, result *basetypes.ExtractionResult) string {
+	if result == nil {
+		return ""
+	}
+	if result != nil && result.FileAnalysisIndex != nil {
+		return result.FileAnalysisIndex.Receiver(callerID)
+	}
 	for _, n := range result.Nodes {
+		if n == nil {
+			continue
+		}
 		if n.ID == callerID {
 			if r, ok := n.Meta[basetypes.MetaReceiver]; ok {
 				if s, ok := r.(string); ok {

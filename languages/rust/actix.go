@@ -5,38 +5,33 @@ import (
 
 	"github.com/winezer0/parser/basetypes"
 	"github.com/winezer0/parser/graphrelations"
+	"github.com/winezer0/parser/languages/langutils"
 	"github.com/winezer0/parser/tsemitter"
 	sitter "github.com/winezer0/parser/tsitter"
 )
 
 // emitActixEdges Scans Rust source code for Actix-web framework semantics
-func (h *RustHandler) emitActixEdges(src []byte, em *tsemitter.NodeEmitter) {
+func (h *RustHandler) emitActixEdges(src []byte, em *tsemitter.NodeEmitter, ctx *basetypes.HandlerCtx) {
 	result := em.Result
 	funcRanges := h.buildRustFuncRanges(result)
 	hasActixImport := false
-
-	walkRustNodes(em.Root, func(n *sitter.Node) bool {
-		if n.Type() == "use_declaration" || n.Type() == "use_as_clause" {
-			text := n.Content(src)
-			if strings.Contains(text, "actix_web") {
+	index := langutils.GetSyntaxNodeIndex(ctx, em.Root)
+	for _, nodeType := range []string{"use_declaration", "use_as_clause"} {
+		for _, n := range index.Nodes(nodeType) {
+			if strings.Contains(n.Content(src), "actix_web") {
 				hasActixImport = true
-				return false
 			}
 		}
-		return true
-	})
+	}
 	if !hasActixImport {
 		return
 	}
-	walkRustNodes(em.Root, func(n *sitter.Node) bool {
-		if n.Type() == "attribute_item" {
-			h.emitActixRouteAttr(n, src, em, funcRanges)
-		}
-		if n.Type() == "call_expression" {
-			h.emitActixServerRun(n, src, em, funcRanges)
-		}
-		return true
-	})
+	for _, n := range index.Nodes("attribute_item") {
+		h.emitActixRouteAttr(n, src, em, funcRanges)
+	}
+	for _, n := range index.Nodes("call_expression") {
+		h.emitActixServerRun(n, src, em, funcRanges)
+	}
 }
 
 var actixRouteAttrs = map[string]string{
@@ -47,7 +42,7 @@ var actixRouteAttrs = map[string]string{
 	"patch":  "PATCH",
 }
 
-func (h *RustHandler) emitActixRouteAttr(node *sitter.Node, src []byte, em *tsemitter.NodeEmitter, funcRanges []rustFuncRange) {
+func (h *RustHandler) emitActixRouteAttr(node *sitter.Node, src []byte, em *tsemitter.NodeEmitter, funcRanges *basetypes.FuncRangeIndex) {
 	filePath := em.FilePath
 	result := em.Result
 	text := node.Content(src)
@@ -92,7 +87,7 @@ func (h *RustHandler) emitActixRouteAttr(node *sitter.Node, src []byte, em *tsem
 	emitRustRouteEvent(canonical, httpMethod, contractID, callerID, line, basetypes.FrameworkActix, rustRouteHandlerName(result, callerID), em)
 }
 
-func (h *RustHandler) emitActixServerRun(node *sitter.Node, src []byte, em *tsemitter.NodeEmitter, funcRanges []rustFuncRange) {
+func (h *RustHandler) emitActixServerRun(node *sitter.Node, src []byte, em *tsemitter.NodeEmitter, funcRanges *basetypes.FuncRangeIndex) {
 	filePath := em.FilePath
 	result := em.Result
 	function := node.ChildByFieldName("function")

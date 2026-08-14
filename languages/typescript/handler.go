@@ -21,6 +21,7 @@ type tsHandlerContext struct {
 	imports        map[string]string
 	arrowNames     map[string]bool
 	annotationSeen map[string]bool
+	functionBodies *langutils.FunctionBodyIndex
 }
 
 const tsCtxKey = "tsHandlerContext"
@@ -36,7 +37,7 @@ type tsExtractState struct {
 }
 
 // TSHandler TypeScript language NodeHandler implementation
-// Implements NodeHandler + GrammarRouter + ValueFlowProcessor + ClosureProcessor + CallProcessor + FrameworkProcessor.
+// TSHandler implements NodeHandler, GrammarRouter, StructuralProcessor, BaseValueFlowProcessor, FullValueFlowProcessor, ClosureProcessor, CallProcessor, and FrameworkProcessor.
 type TSHandler struct {
 	tsQAll  *prequery.PreparedQuery
 	tsxQAll *prequery.PreparedQuery
@@ -78,6 +79,7 @@ func (h *TSHandler) ExtractNodes(src []byte, em *tsemitter.NodeEmitter, ctx *bas
 	st := newTSExtractState()
 	h.collectTSMatches(h.queryForFile(em.FilePath), src, em, st)
 	h.walkTSClassCarries(src, em, st)
+	functionBodies := langutils.BuildFunctionBodyIndex(em.Root, basetypes.BuildFuncRangeIndex(em.Result), "function_declaration", "generator_function_declaration", "method_definition", "arrow_function", "generator_function", "function_expression")
 
 	// post-processing: aggregate Shapes from emitted field nodes to type/interface nodes
 	h.buildTSShapes(em)
@@ -90,6 +92,7 @@ func (h *TSHandler) ExtractNodes(src []byte, em *tsemitter.NodeEmitter, ctx *bas
 		imports:        st.imports,
 		arrowNames:     st.arrowNames,
 		annotationSeen: st.annotationSeen,
+		functionBodies: functionBodies,
 	})
 }
 
@@ -254,29 +257,47 @@ func (h *TSHandler) walkTSClassCarries(src []byte, em *tsemitter.NodeEmitter, st
 	}
 }
 
-// ProcessValueFlow 生成值流边。
-func (h *TSHandler) ProcessValueFlow(src []byte, em *tsemitter.NodeEmitter, ctx *basetypes.HandlerCtx) {
+// ProcessStructuralFacts emits TypeScript field reads, writes, and reference facts.
+func (h *TSHandler) ProcessStructuralFacts(src []byte, em *tsemitter.NodeEmitter, ctx *basetypes.HandlerCtx) {
 	hc, ok := basetypes.GetTyped[tsHandlerContext](ctx, tsCtxKey)
 	if !ok {
 		return
 	}
-
 	for k, v := range hc.tenv {
 		ctx.TypeEnv[k] = v
 	}
 	for k, v := range hc.imports {
 		ctx.Imports[k] = v
 	}
-
-	h.emitTSDataflow(em, src, false)
 }
 
-// ProcessReturnsTo emits call-result binding edges without full value propagation.
-func (h *TSHandler) ProcessReturnsTo(src []byte, em *tsemitter.NodeEmitter, ctx *basetypes.HandlerCtx) {
-	h.emitTSDataflow(em, src, true)
+// ProcessFullValueFlow emits TypeScript complex value propagation.
+func (h *TSHandler) ProcessFullValueFlow(src []byte, em *tsemitter.NodeEmitter, ctx *basetypes.HandlerCtx) {
+	var facts *basetypes.FlowFactCache
+	if ctx != nil {
+		facts = ctx.Facts
+	}
+	var candidates map[string]bool
+	if ctx != nil {
+		candidates = ctx.FullValueFlowCandidates
+	}
+	h.emitTSDataflow(em, src, tsFlowFull, facts, candidates, h.tsFunctionBodies(em, ctx))
 }
 
-// ProcessFramework 生成 TypeScript 框架模板及 Fabric 组件事实。
+// ProcessBaseValueFlow emits TypeScript bounded assignments, arguments, and returns.
+func (h *TSHandler) ProcessBaseValueFlow(src []byte, em *tsemitter.NodeEmitter, ctx *basetypes.HandlerCtx) {
+	if ctx != nil && ctx.Facts != nil {
+		ctx.Facts.BeginCollection()
+	}
+	var facts *basetypes.FlowFactCache
+	if ctx != nil {
+		facts = ctx.Facts
+	}
+	h.emitTSDataflow(em, src, tsFlowBase, facts, nil, h.tsFunctionBodies(em, ctx))
+	materializeTSBaseFacts(facts, em)
+}
+
+// ProcessFramework emits TypeScript framework templates and Fabric component facts.
 func (h *TSHandler) ProcessFramework(src []byte, em *tsemitter.NodeEmitter, ctx *basetypes.HandlerCtx) {
 	langutils.ApplyFrameworkTemplatePasses(src, em.FilePath, em.FileID, basetypes.LanguageTypeScript, em.Result, em.Context)
 	langutils.EmitFabricComponentNodes(src, em)
@@ -284,26 +305,41 @@ func (h *TSHandler) ProcessFramework(src []byte, em *tsemitter.NodeEmitter, ctx 
 
 // ProcessClosures traverses function/method bodies to emit closure capture nodes and edges
 func (h *TSHandler) ProcessClosures(src []byte, em *tsemitter.NodeEmitter, ctx *basetypes.HandlerCtx) {
-	for _, n := range em.Result.Nodes {
+	functionBodies := h.tsFunctionBodies(em, ctx)
+	nodes := em.Result.Nodes
+	if em.Result.FileAnalysisIndex != nil {
+		nodes = em.Result.FileAnalysisIndex.FunctionNodes
+	}
+	for _, n := range nodes {
 		if n.Kind != basetypes.KindFunction && n.Kind != basetypes.KindMethod {
 			continue
 		}
 		if n.FilePath != em.FilePath {
 			continue
 		}
-		body := tsFuncBody(n, em.Root, src)
-		if body != nil {
-			h.emitTSClosureNodes(n.ID, body, src, em)
+		if entry, ok := functionBodies.ByID[n.ID]; ok && entry.Body != nil {
+			h.emitTSClosureNodes(n.ID, entry.Body, src, em)
 		}
 	}
+}
+
+// tsFunctionBodies returns the handler's one-pass function body index.
+func (h *TSHandler) tsFunctionBodies(em *tsemitter.NodeEmitter, ctx *basetypes.HandlerCtx) *langutils.FunctionBodyIndex {
+	if ctx != nil {
+		if hc, ok := basetypes.GetTyped[tsHandlerContext](ctx, tsCtxKey); ok && hc != nil && hc.functionBodies != nil {
+			return hc.functionBodies
+		}
+	}
+	return langutils.BuildFunctionBodyIndex(em.Root, basetypes.BuildFuncRangeIndex(em.Result), "function_declaration", "generator_function_declaration", "method_definition", "arrow_function", "generator_function", "function_expression")
 }
 
 // ProcessRoutes P2 route registration detection: Express + NestJS + Fastify + Hapi
 // Implements RouteProcessor interface
 func (h *TSHandler) ProcessRoutes(src []byte, em *tsemitter.NodeEmitter, ctx *basetypes.HandlerCtx) {
+	index := langutils.GetSyntaxNodeIndex(ctx, em.Root)
 	h.emitExpressRoutes(src, em)
-	h.emitNestJSRoutes(em.Root, src, em)
-	h.emitFastifyRoutes(src, em)
-	h.emitHapiRoutes(src, em)
-	h.emitTRPCRoutes(src, em)
+	h.emitNestJSRoutes(index, src, em)
+	h.emitFastifyRoutes(index, src, em)
+	h.emitHapiRoutes(index, src, em)
+	h.emitTRPCRoutes(index, src, em)
 }

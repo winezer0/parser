@@ -15,9 +15,9 @@ func (h *TSHandler) ProcessCalls(src []byte, em *tsemitter.NodeEmitter, ctx *bas
 	}
 
 	rnVars := langutils.RNNativeModuleVars(src)
-	funcRanges := langutils.BuildFuncRanges(em.Result)
+	funcRangeIndex := basetypes.BuildFuncRangeIndex(em.Result)
 	for _, c := range hc.calls {
-		callerID := langutils.FindEnclosingFunc(funcRanges, c.line)
+		callerID := funcRangeIndex.FindEnclosingFunc(c.line)
 		if callerID == "" {
 			continue
 		}

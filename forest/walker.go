@@ -21,7 +21,7 @@ import (
 func (e *Extractor) extractByWalker(
 	root *sitter.Node, src []byte, em *tsemitter.NodeEmitter,
 ) {
-	var containerStack []string
+	var containerStack []forestContainer
 	var funcStack []string
 
 	var walk func(n *sitter.Node, parentType string)
@@ -42,7 +42,7 @@ func (e *Extractor) extractByWalker(
 				}
 				// Skip self-calls (recursion)
 				if parseNodeName(callerID) != callName {
-					em.Result.AddEdge(em.Edge(tsemitter.EdgeSpec{From: callerID, To: basetypes.ToNode{NodeKind: basetypes.KindFunction, Name: callName, IsResolved: false}, Kind: basetypes.EdgeCalls, Line: int(n.StartPoint().Row) + 1}))
+					em.Result.AddEdge(em.Edge(tsemitter.EdgeSpec{From: callerID, To: forestCallTarget(n, src), Kind: basetypes.EdgeCalls, Line: int(n.StartPoint().Row) + 1}))
 				}
 			}
 			// Do not return: continue recursing into children to capture nested calls
@@ -89,7 +89,8 @@ func (e *Extractor) extractByWalker(
 					goto walkChildren
 				}
 
-				id := e.emitWalkerNode(em, kind, name, n, meta)
+				owner := forestCurrentContainer(containerStack)
+				id := e.emitWalkerDefinition(em, kind, name, n, meta, owner)
 				if id == "" {
 					return
 				}
@@ -100,10 +101,10 @@ func (e *Extractor) extractByWalker(
 				}
 				// Maintain container stack (class/struct/interface) for generating EdgeMemberOf membership edges
 				if isContainerKindWalker(kind) {
-					containerStack = append(containerStack, id)
+					containerStack = append(containerStack, forestContainer{id: id, name: name})
 					defer func() { containerStack = containerStack[:len(containerStack)-1] }()
 				} else if len(containerStack) > 0 && isMemberKindWalker(kind) {
-					em.Result.AddEdge(em.Edge(tsemitter.EdgeSpec{From: id, To: basetypes.ToNode{ID: containerStack[len(containerStack)-1], IsResolved: true}, Kind: basetypes.EdgeMemberOf, Line: int(n.StartPoint().Row) + 1}))
+					em.Result.AddEdge(em.Edge(tsemitter.EdgeSpec{From: id, To: basetypes.ToNode{ID: containerStack[len(containerStack)-1].id, IsResolved: true}, Kind: basetypes.EdgeMemberOf, Line: int(n.StartPoint().Row) + 1}))
 				}
 			}
 		}
@@ -229,31 +230,103 @@ func extractImportPathWalker(n *sitter.Node, src []byte) string {
 func emitImportEdgeWalker(em *tsemitter.NodeEmitter, importPath string, n *sitter.Node) {
 	startLine := int(n.StartPoint().Row) + 1
 	endLine := int(n.EndPoint().Row) + 1
+	startCol := int(n.StartPoint().Column)
+	endCol := int(n.EndPoint().Column)
 
-	id := em.Result.AddNode(em.Node(tsemitter.NodeSpec{Kind: basetypes.KindImport, Name: importPath, StartLine: startLine, StartCol: 0, EndLine: endLine, EndCol: 0, TypeName: "", Meta: nil, ArgCount: nil}))
+	id := em.Result.AddNode(em.Node(tsemitter.NodeSpec{Kind: basetypes.KindImport, Name: importPath, StartLine: startLine, StartCol: startCol, EndLine: endLine, EndCol: endCol}))
 	em.Result.AddEdge(em.Edge(tsemitter.EdgeSpec{From: em.FileID, To: basetypes.ToNode{ID: id, IsResolved: true}, Kind: basetypes.EdgeImports, Line: startLine}))
 	em.Result.AddEdge(em.Edge(tsemitter.EdgeSpec{From: em.FileID, To: basetypes.ToNode{ID: id, IsResolved: true}, Kind: basetypes.EdgeContains, Line: startLine}))
 }
 
-// emitWalkerNode is a node-emission method adapted for syntax-tree traversal.
-// Functionally equivalent to emitDefinition; the difference is that this method obtains
-// position information directly from the native sitter.Node instead of a query-captured
-// CapturedNode. Returns the generated node ID, or an empty string if the node was deduplicated.
-func (e *Extractor) emitWalkerNode(
-	em *tsemitter.NodeEmitter, kind basetypes.NodeKind, name string,
-	n *sitter.Node, meta map[string]any,
-) string {
-	startLine := int(n.StartPoint().Row) + 1
-	endLine := int(n.EndPoint().Row) + 1
+type forestContainer struct {
+	id   string
+	name string
+}
 
-	if !em.TryAdd(em.DupeKey(name)) {
+// forestCurrentContainer returns the current owner or an empty container.
+func forestCurrentContainer(stack []forestContainer) forestContainer {
+	if len(stack) == 0 {
+		return forestContainer{}
+	}
+	return stack[len(stack)-1]
+}
+
+// withForestReceiver adds the owner type without overwriting language metadata.
+func withForestReceiver(meta map[string]any, owner string) map[string]any {
+	if meta == nil {
+		meta = make(map[string]any)
+	}
+	if _, exists := meta[basetypes.MetaReceiver]; !exists {
+		meta[basetypes.MetaReceiver] = owner
+	}
+	return meta
+}
+
+// forestCallableArgCount extracts a callable's parameter count when the grammar exposes it.
+func forestCallableArgCount(node *sitter.Node) *int {
+	if node == nil {
+		return nil
+	}
+	parameters := node.ChildByFieldName("parameters")
+	if parameters == nil {
+		parameters = forestFindParameterList(node)
+	}
+	if parameters == nil {
+		return nil
+	}
+	count := 0
+	for i := 0; i < int(parameters.NamedChildCount()); i++ {
+		if parameters.NamedChild(i) != nil {
+			count++
+		}
+	}
+	return &count
+}
+
+// forestFindParameterList finds a nested parameter list for grammars without a parameters field.
+func forestFindParameterList(node *sitter.Node) *sitter.Node {
+	if node == nil {
+		return nil
+	}
+	if strings.Contains(node.Type(), "parameter") && strings.Contains(node.Type(), "list") {
+		return node
+	}
+	for i := 0; i < int(node.NamedChildCount()); i++ {
+		if found := forestFindParameterList(node.NamedChild(i)); found != nil {
+			return found
+		}
+	}
+	return nil
+}
+
+// forestCallTarget preserves method targets when a call expression has a receiver.
+func forestCallTarget(node *sitter.Node, src []byte) basetypes.ToNode {
+	name := extractCallName(node, src)
+	target := basetypes.ToNode{Name: name, NodeKind: basetypes.KindFunction, IsResolved: false}
+	function := node.ChildByFieldName("function")
+	if function == nil && node.NamedChildCount() > 0 {
+		function = node.NamedChild(0)
+	}
+	if function != nil && (function.Type() == "field_expression" || function.Type() == "member_expression" || strings.Contains(function.Type(), "method")) {
+		target.NodeKind = basetypes.KindMethod
+		if receiver := forestCallReceiver(function, src); receiver != "" {
+			target.TypeName = receiver
+		}
+	}
+	return target
+}
+
+// forestCallReceiver extracts the receiver text from a member call node.
+func forestCallReceiver(node *sitter.Node, src []byte) string {
+	if node == nil {
 		return ""
 	}
-
-	nodeAuto249 := em.Node(tsemitter.NodeSpec{Kind: kind, Name: name, StartLine: startLine, StartCol: 0, EndLine: endLine, EndCol: 0, TypeName: "", Meta: meta, ArgCount: nil})
-	em.Result.AddNode(nodeAuto249)
-	em.Result.AddEdge(em.Edge(tsemitter.EdgeSpec{From: em.FileID, To: basetypes.ToNode{ID: nodeAuto249.ID, IsResolved: true}, Kind: basetypes.EdgeDefines, Line: startLine}))
-	return nodeAuto249.ID
+	for _, field := range []string{"object", "argument", "receiver"} {
+		if child := node.ChildByFieldName(field); child != nil {
+			return strings.TrimSpace(child.Content(src))
+		}
+	}
+	return ""
 }
 
 // classifyKind maps a Tree-sitter native node type name to the system's standard

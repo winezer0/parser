@@ -10,6 +10,29 @@ import (
 // typeEnv is the type environment.
 type typeEnv = map[string]string
 
+var pythonBuiltinNames = map[string]struct{}{
+	"": {}, "None": {}, "Any": {}, "Never": {},
+	"object": {}, "str": {}, "int": {}, "float": {},
+	"bool": {}, "bytes": {}, "bytearray": {}, "complex": {},
+	"list": {}, "dict": {}, "set": {}, "tuple": {},
+	"frozenset": {}, basetypes.MetaType: {}, "Exception": {},
+	"BaseException": {}, "ValueError": {}, "TypeError": {},
+	"KeyError": {}, "IndexError": {}, "RuntimeError": {},
+	"OSError": {}, "IOError": {}, "StopIteration": {},
+	"print": {}, "len": {}, "range": {}, "enumerate": {},
+	"zip": {}, "map": {}, "filter": {}, "sorted": {},
+	"reversed": {}, "any": {}, "all": {}, "min": {},
+	"max": {}, "sum": {}, "abs": {}, "round": {},
+	"input": {}, "open": {}, "isinstance": {}, "issubclass": {},
+	"hasattr": {}, "getattr": {}, "setattr": {}, "delattr": {},
+	"super": {}, "property": {}, "staticmethod": {}, "classmethod": {},
+	"id": {}, "hash": {}, "repr": {}, "next": {}, "iter": {},
+	"callable": {}, "chr": {}, "ord": {}, "hex": {}, "oct": {},
+	"bin": {}, "ascii": {}, "format": {}, "vars": {}, "dir": {},
+	"globals": {}, "locals": {}, "exec": {}, "eval": {},
+	"compile": {}, "breakpoint": {}, "__import__": {}, "memoryview": {},
+}
+
 // normalizePyTypeName normalizes a Python type name and filters built-in types.
 func normalizePyTypeName(raw string) string {
 	s := strings.TrimSpace(raw)
@@ -33,30 +56,8 @@ func normalizePyTypeName(raw string) string {
 
 // isPythonBuiltin reports whether a name is a Python built-in type or function.
 func isPythonBuiltin(name string) bool {
-	builtins := map[string]bool{
-		"": true, "None": true, "Any": true, "Never": true,
-		"object": true, "str": true, "int": true, "float": true,
-		"bool": true, "bytes": true, "bytearray": true, "complex": true,
-		"list": true, "dict": true, "set": true, "tuple": true,
-		"frozenset": true, basetypes.MetaType: true, "Exception": true,
-		"BaseException": true, "ValueError": true, "TypeError": true,
-		"KeyError": true, "IndexError": true, "RuntimeError": true,
-		"OSError": true, "IOError": true, "StopIteration": true,
-		"print": true, "len": true, "range": true, "enumerate": true,
-		"zip": true, "map": true, "filter": true, "sorted": true,
-		"reversed": true, "any": true, "all": true, "min": true,
-		"max": true, "sum": true, "abs": true, "round": true,
-		"input": true, "open": true, "isinstance": true, "issubclass": true,
-		"hasattr": true, "getattr": true, "setattr": true, "delattr": true,
-		"super": true, "property": true, "staticmethod": true, "classmethod": true,
-		"id": true, "hash": true, "repr": true,
-		"next": true, "iter": true, "callable": true, "chr": true, "ord": true,
-		"hex": true, "oct": true, "bin": true, "ascii": true, "format": true,
-		"vars": true, "dir": true, "globals": true, "locals": true,
-		"exec": true, "eval": true, "compile": true, "breakpoint": true,
-		"__import__": true, "memoryview": true,
-	}
-	return builtins[name]
+	_, ok := pythonBuiltinNames[name]
+	return ok
 }
 
 // detectPythonORMModel detects an ORM model class and emits an EdgeModelsTable edge.

@@ -1,4 +1,4 @@
-﻿package java
+package java
 
 import (
 	"github.com/winezer0/parser/basetypes"
@@ -77,6 +77,87 @@ func (w *javaFlowWalker) javaExprSources(expr *sitter.Node) []string {
 	}
 	collect(expr)
 	return out
+}
+
+// simpleJavaExprSources returns only direct sources supported by BaseValueFlow.
+func (w *javaFlowWalker) simpleJavaExprSources(expr *sitter.Node) []string {
+	if expr == nil {
+		return nil
+	}
+	switch expr.Type() {
+	case "identifier":
+		if ids, ok := w.scope.bindings[expr.Content(w.src)]; ok {
+			return append([]string(nil), ids...)
+		}
+	case "string_literal":
+		return w.javaExprSources(expr)
+	case "decimal_integer_literal", "decimal_floating_point_literal", "hex_integer_literal", "octal_integer_literal", "binary_integer_literal", "true", "false", "null_literal":
+		return w.javaExprSources(expr)
+	case "parenthesized_expression":
+		if inner := expr.ChildByFieldName("expression"); inner != nil {
+			return w.simpleJavaExprSources(inner)
+		}
+	}
+	return nil
+}
+
+// flowSources returns sources owned by the active value-flow stage.
+func (w *javaFlowWalker) flowSources(expr *sitter.Node) []string {
+	if w.mode == javaFlowBase {
+		return w.simpleJavaExprSources(expr)
+	}
+	if w.mode == javaFlowFull && len(w.simpleJavaExprSources(expr)) > 0 {
+		return nil
+	}
+	return w.javaExprSources(expr)
+}
+
+// isJavaBaseSource reports whether an expression is supported by BaseValueFlow.
+func isJavaBaseSource(expr *sitter.Node) bool {
+	if expr == nil {
+		return false
+	}
+	switch expr.Type() {
+	case "identifier", "string_literal", "decimal_integer_literal", "decimal_floating_point_literal", "hex_integer_literal", "octal_integer_literal", "binary_integer_literal", "true", "false", "null_literal":
+		return true
+	case "parenthesized_expression":
+		return isJavaBaseSource(expr.ChildByFieldName("expression"))
+	default:
+		return false
+	}
+}
+
+// emitJavaAssignment records or emits a direct Java assignment.
+func (w *javaFlowWalker) emitJavaAssignment(source, target string, line int) {
+	if w.mode == javaFlowBase {
+		if w.facts != nil {
+			w.facts.AddAssignment(basetypes.AssignmentFact{Source: source, Target: target, Line: line})
+		}
+		return
+	}
+	w.emitJavaValueFlow([]string{source}, target, line)
+}
+
+// recordJavaCallResult records a direct call-result binding for BaseValueFlow.
+func (w *javaFlowWalker) recordJavaCallResult(expr *sitter.Node, target string, line int) {
+	if w.mode != javaFlowBase || w.facts == nil || target == "" || expr == nil {
+		return
+	}
+	call := expr
+	if call.Type() != "method_invocation" {
+		return
+	}
+	name := javaCallMethodName(call, w.src)
+	if name == "" {
+		return
+	}
+	calleeNode := basetypes.ToNode{NodeKind: basetypes.KindFunction, Name: name, Language: basetypes.LanguageJava, IsResolved: false}
+	calleeNode.ArgCount = javaCallArgCount(call)
+	w.facts.AddCall(basetypes.CallFact{
+		Caller: w.ownerID, Callee: basetypes.ToNodeIDWithContext(calleeNode, w.em.Context), CalleeNode: calleeNode,
+		CallLine: line, BaseComplete: true,
+		ResultFacts: []basetypes.CallResultFact{{Target: target, Position: 0}},
+	})
 }
 
 func javaCallMethodName(call *sitter.Node, src []byte) string {

@@ -9,6 +9,23 @@ import (
 
 func (h *TSHandler) buildTSFieldInfoIndex(result *basetypes.ExtractionResult) tsFieldInfoIndex {
 	index := make(tsFieldInfoIndex)
+	if result != nil && result.FileAnalysisIndex != nil {
+		for _, nodes := range result.FileAnalysisIndex.FieldsByReceiverAndName {
+			for _, node := range nodes {
+				if node == nil || node.Kind != basetypes.KindField {
+					continue
+				}
+				receiver, _ := node.Meta[basetypes.MetaReceiver].(string)
+				if receiver == "" || node.Name == "" {
+					continue
+				}
+				fieldType, _ := node.Meta[basetypes.MetaFieldType].(string)
+				isStatic, _ := node.Meta[basetypes.MetaIsStatic].(bool)
+				index[receiver+"::"+node.Name] = tsFieldInfo{id: node.ID, fieldType: normalizeTypeName(fieldType), isStatic: isStatic}
+			}
+		}
+		return index
+	}
 	for _, node := range result.Nodes {
 		if node.Kind != basetypes.KindField {
 			continue
@@ -25,6 +42,9 @@ func (h *TSHandler) buildTSFieldInfoIndex(result *basetypes.ExtractionResult) ts
 }
 
 func findTSOwnerReceiver(result *basetypes.ExtractionResult, ownerID string) string {
+	if result != nil && result.FileAnalysisIndex != nil {
+		return result.FileAnalysisIndex.Receiver(ownerID)
+	}
 	for _, node := range result.Nodes {
 		if node.ID != ownerID {
 			continue

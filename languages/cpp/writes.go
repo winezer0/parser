@@ -6,15 +6,19 @@ import (
 	sitter "github.com/winezer0/parser/tsitter"
 )
 
-func (h *CppHandler) emitCppWrites(em *tsemitter.NodeEmitter, src []byte, nsMap cppNamespaceMap) {
+func (h *CppHandler) emitCppWrites(em *tsemitter.NodeEmitter, src []byte, nsMap cppNamespaceMap, funcRanges *funcRange, localTypeEnvs map[string]cppTypeEnv) {
 	filePath := em.FilePath
 	result := em.Result
 	root := em.Root
 	if root == nil {
 		return
 	}
-	funcRanges := buildFuncRanges(result)
-	tenv := buildCppLocalTypeEnvs(root, src, funcRanges)
+	if funcRanges == nil {
+		funcRanges = buildFuncRanges(result)
+	}
+	if localTypeEnvs == nil {
+		localTypeEnvs = buildCppLocalTypeEnvs(root, src, funcRanges)
+	}
 	typeIndex := h.buildCppTypeIndex(result, nsMap)
 	methodIndex := h.buildCppMethodIndex(result)
 	fieldIndex := h.buildCppFieldIndex(result)
@@ -31,7 +35,7 @@ func (h *CppHandler) emitCppWrites(em *tsemitter.NodeEmitter, src []byte, nsMap 
 			return
 		}
 		receiverNode := cppFieldExpressionReceiverNode(node)
-		receiverType := resolveCppValueTypeFromNode(receiverNode, src, callerID, tenv, typeIndex, methodIndex)
+		receiverType := resolveCppValueTypeFromNode(receiverNode, src, callerID, localTypeEnvs, typeIndex, methodIndex)
 		if receiverType == "" {
 			return
 		}
@@ -43,7 +47,7 @@ func (h *CppHandler) emitCppWrites(em *tsemitter.NodeEmitter, src []byte, nsMap 
 		toNode := basetypes.ToNode{ID: field.id, IsResolved: true}
 		edge := basetypes.MakeEdge(callerID, toNode, basetypes.EdgeWrites, filePath, int(node.StartPoint().Row)+1)
 		edge.Meta = map[string]any{basetypes.MetaReceiverType: receiverType}
-		result.AddEdge(edge)
+		result.AddEdge(em.PrepareEdge(edge))
 	})
 }
 
@@ -66,7 +70,11 @@ type cppFieldInfo struct {
 
 func (h *CppHandler) buildCppFieldIndex(result *basetypes.ExtractionResult) map[string]cppFieldInfo {
 	index := make(map[string]cppFieldInfo)
-	for _, node := range result.Nodes {
+	nodes := result.Nodes
+	if result != nil && result.FileAnalysisIndex != nil {
+		nodes = result.FileAnalysisIndex.FieldNodes
+	}
+	for _, node := range nodes {
 		if node == nil || node.Kind != basetypes.KindField {
 			continue
 		}

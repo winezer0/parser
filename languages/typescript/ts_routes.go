@@ -6,8 +6,8 @@ import (
 
 	"github.com/winezer0/parser/basetypes"
 	"github.com/winezer0/parser/graphrelations"
+	"github.com/winezer0/parser/languages/langutils"
 	"github.com/winezer0/parser/tsemitter"
-	sitter "github.com/winezer0/parser/tsitter"
 )
 
 // NestJS HTTP method decorator name -> HTTP method
@@ -74,11 +74,11 @@ type nestRouteEvent struct {
 	line    int
 }
 
-func (h *TSHandler) emitNestJSRoutes(root *sitter.Node, src []byte, em *tsemitter.NodeEmitter) {
+func (h *TSHandler) emitNestJSRoutes(index *langutils.SyntaxNodeIndex, src []byte, em *tsemitter.NodeEmitter) {
 	// collect controller prefixes
-	controllerPrefixes := detectNestControllerPrefixes(root, src)
+	controllerPrefixes := detectNestControllerPrefixes(index, src)
 
-	events := detectNestRouteDecorators(root, src)
+	events := detectNestRouteDecorators(index, src)
 	if len(events) == 0 {
 		return
 	}
@@ -120,20 +120,17 @@ func (h *TSHandler) emitNestJSRoutes(root *sitter.Node, src []byte, em *tsemitte
 }
 
 // detectNestControllerPrefixes scans @Controller('prefix') decorators
-func detectNestControllerPrefixes(root *sitter.Node, src []byte) map[int]string {
+func detectNestControllerPrefixes(index *langutils.SyntaxNodeIndex, src []byte) map[int]string {
 	prefixes := make(map[int]string)
-	walkNodes(root, func(n *sitter.Node) {
-		if n.Type() != "decorator" {
-			return
-		}
+	for _, n := range index.Nodes("decorator") {
 		text := n.Content(src)
 		if !strings.HasPrefix(text, "@Controller") {
-			return
+			continue
 		}
 		// find the first class definition after Controller
 		sibling := n.NextNamedSibling()
 		if sibling == nil || sibling.Type() != "class_declaration" {
-			return
+			continue
 		}
 		classLine := int(sibling.StartPoint().Row) + 1
 		// extract path arguments
@@ -149,20 +146,17 @@ func detectNestControllerPrefixes(root *sitter.Node, src []byte) map[int]string 
 		for i := classLine; i <= endLine+50; i++ {
 			prefixes[i] = args
 		}
-	})
+	}
 	return prefixes
 }
 
 // detectNestRouteDecorators scans @Get('/path'), @Post('/path') and similar decorators
-func detectNestRouteDecorators(root *sitter.Node, src []byte) []nestRouteEvent {
+func detectNestRouteDecorators(index *langutils.SyntaxNodeIndex, src []byte) []nestRouteEvent {
 	var events []nestRouteEvent
-	walkNodes(root, func(n *sitter.Node) {
-		if n.Type() != "decorator" {
-			return
-		}
+	for _, n := range index.Nodes("decorator") {
 		text := n.Content(src)
 		if !strings.HasPrefix(text, "@") {
-			return
+			continue
 		}
 		// skip non-route decorators like @Controller, @Module, @Injectable
 		paren := strings.IndexByte(text, '(')
@@ -172,11 +166,11 @@ func detectNestRouteDecorators(root *sitter.Node, src []byte) []nestRouteEvent {
 		}
 		httpMethod, ok := nestRouteMethods[decoratorName]
 		if !ok {
-			return
+			continue
 		}
 		args := decoratorArgs(text, decoratorName)
 		if args == "" {
-			return
+			continue
 		}
 		args = strings.Trim(args, `'"\x60`)
 		events = append(events, nestRouteEvent{
@@ -185,7 +179,7 @@ func detectNestRouteDecorators(root *sitter.Node, src []byte) []nestRouteEvent {
 			handler: tsDecoratorHandlerName(n, src),
 			line:    int(n.StartPoint().Row) + 1,
 		})
-	})
+	}
 	return events
 }
 

@@ -26,7 +26,7 @@ type pyPubSubEvent struct {
 
 // ProcessPubSub detects Python message queue events.
 func (h *PyHandler) ProcessPubSub(src []byte, em *tsemitter.NodeEmitter, ctx *basetypes.HandlerCtx) {
-	funcRanges := langutils.BuildFuncRanges(em.Result)
+	funcRangeIndex := ctx.GetFuncRangeIndex()
 	var events []pyPubSubEvent
 	text := string(src)
 	for _, line := range strings.Split(text, "\n") {
@@ -57,7 +57,7 @@ func (h *PyHandler) ProcessPubSub(src []byte, em *tsemitter.NodeEmitter, ctx *ba
 	}
 	seen := make(map[string]struct{}, len(events))
 	for _, e := range events {
-		callerID := langutils.FindEnclosingFunc(funcRanges, e.line)
+		callerID := funcRangeIndex.FindEnclosingFunc(e.line)
 		if callerID == "" {
 			continue
 		}

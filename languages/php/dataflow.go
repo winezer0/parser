@@ -13,6 +13,13 @@ type phpFlowScope struct {
 	bindings map[string][]string
 }
 
+type phpFlowMode uint8
+
+const (
+	phpFlowFull phpFlowMode = iota
+	phpFlowBase
+)
+
 func newPhpFlowScope() *phpFlowScope {
 	return &phpFlowScope{bindings: map[string][]string{}}
 }
@@ -27,24 +34,33 @@ type phpFlowWalker struct {
 	em             *tsemitter.NodeEmitter
 	emittedLocals  map[string]struct{}
 	emittedParams  map[string]struct{}
-	returnsOnly    bool
+	mode           phpFlowMode
+	facts          *basetypes.FlowFactCache
 }
 
-func (h *PhpHandler) emitPhpDataflow(filePath string, src []byte, em *tsemitter.NodeEmitter, returnsOnly bool) {
+func (h *PhpHandler) emitPhpDataflow(filePath string, src []byte, em *tsemitter.NodeEmitter, mode phpFlowMode, facts *basetypes.FlowFactCache, candidates map[string]bool, functionBodies *langutils.FunctionBodyIndex) {
 	root := em.Root
 	if root == nil {
 		return
 	}
-	funcRanges := langutils.BuildFuncRanges(em.Result)
-	walkPhpFunctions(root, funcRanges, func(fn *sitter.Node, ownerID string, startLine int) {
-		body := fn.ChildByFieldName("body")
+	funcRangeIndex := basetypes.BuildFuncRangeIndex(em.Result)
+	if functionBodies == nil {
+		functionBodies = langutils.BuildFunctionBodyIndex(root, funcRangeIndex, "function_definition", "method_declaration")
+	}
+	for _, ownerID := range functionBodies.Order {
+		entry := functionBodies.ByID[ownerID]
+		fn := entry.Declaration
+		if mode == phpFlowFull && len(candidates) > 0 && !candidates[ownerID] {
+			continue
+		}
+		body := entry.Body
 		if body == nil {
-			return
+			continue
 		}
 		receiver := phpCallerReceiverLookup(ownerID, em.Result)
 		walker := &phpFlowWalker{
 			ownerID:        ownerID,
-			ownerStartLine: startLine,
+			ownerStartLine: entry.StartLine,
 			ownerReceiver:  receiver,
 			filePath:       filePath,
 			src:            src,
@@ -52,31 +68,12 @@ func (h *PhpHandler) emitPhpDataflow(filePath string, src []byte, em *tsemitter.
 			em:             em,
 			emittedLocals:  map[string]struct{}{},
 			emittedParams:  map[string]struct{}{},
-			returnsOnly:    returnsOnly,
+			mode:           mode,
+			facts:          facts,
 		}
 		walker.seedPhpParams(fn)
 		walker.walk(body)
-	})
-}
-
-func walkPhpFunctions(node *sitter.Node, ranges []langutils.FuncRange, visit func(fn *sitter.Node, ownerID string, startLine int)) {
-	var walk func(*sitter.Node)
-	walk = func(n *sitter.Node) {
-		if n == nil {
-			return
-		}
-		if n.Type() == "function_definition" || n.Type() == "method_declaration" {
-			ownerID := langutils.FindEnclosingFunc(ranges, int(n.StartPoint().Row)+1)
-			if ownerID != "" {
-				visit(n, ownerID, int(n.StartPoint().Row)+1)
-			}
-			return
-		}
-		for i := 0; i < int(n.NamedChildCount()); i++ {
-			walk(n.NamedChild(i))
-		}
 	}
-	walk(node)
 }
 
 func (w *phpFlowWalker) seedPhpParams(fn *sitter.Node) {
@@ -136,6 +133,9 @@ func findPhpNameInVariable(node *sitter.Node, src []byte) string {
 }
 
 func phpCallerReceiverLookup(callerID string, result *basetypes.ExtractionResult) string {
+	if result != nil && result.FileAnalysisIndex != nil {
+		return result.FileAnalysisIndex.Receiver(callerID)
+	}
 	for _, n := range result.Nodes {
 		if n.ID == callerID {
 			if r, ok := n.Meta[basetypes.MetaReceiver]; ok {

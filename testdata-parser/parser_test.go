@@ -180,7 +180,7 @@ func walkTestdata(t *testing.T, relDir string) {
 
 func relPath(root, full string) string {
 	r, _ := filepath.Rel(root, full)
-	return r
+	return normalizeFixturePath(r)
 }
 
 func nodeKindSummary2(nodes []jsonNode) string {

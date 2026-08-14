@@ -1,4 +1,4 @@
-﻿package java
+package java
 
 import (
 	"github.com/winezer0/parser/basetypes"
@@ -7,6 +7,20 @@ import (
 // buildJavaFieldIndex builds an index of className::fieldName → fieldNodeID
 func (h *JavaHandler) buildJavaFieldIndex(result *basetypes.ExtractionResult) map[string]string {
 	index := make(map[string]string)
+	if result != nil && result.FileAnalysisIndex != nil {
+		for _, nodes := range result.FileAnalysisIndex.FieldsByReceiverAndName {
+			for _, n := range nodes {
+				if n == nil || n.Kind != basetypes.KindField {
+					continue
+				}
+				receiver := nodeReceiverName(n)
+				if receiver != "" && n.Name != "" {
+					index[receiver+"::"+n.Name] = n.ID
+				}
+			}
+		}
+		return index
+	}
 	for _, n := range result.Nodes {
 		if n.Kind != basetypes.KindField {
 			continue
@@ -23,6 +37,9 @@ func (h *JavaHandler) buildJavaFieldIndex(result *basetypes.ExtractionResult) ma
 // resolveJavaFieldReceiver resolves the receiver type for field access
 func (h *JavaHandler) resolveJavaFieldReceiver(receiver string, tenv typeEnv, result *basetypes.ExtractionResult, callerID string) string {
 	if receiver == "this" {
+		if result != nil && result.FileAnalysisIndex != nil {
+			return result.FileAnalysisIndex.Receiver(callerID)
+		}
 		for _, n := range result.Nodes {
 			if n.ID == callerID {
 				if r, ok := n.Meta[basetypes.MetaReceiver].(string); ok && r != "" {
@@ -40,7 +57,7 @@ func (h *JavaHandler) resolveJavaFieldReceiver(receiver string, tenv typeEnv, re
 }
 
 // emitJavaFieldEdges processes all field access events and emits reads/writes edges
-func (h *JavaHandler) emitJavaFieldEdges(accesses []javaDeferredFieldAccess, funcRanges []funcRange, result *basetypes.ExtractionResult, tenv typeEnv, filePath string) {
+func (h *JavaHandler) emitJavaFieldEdges(accesses []javaDeferredFieldAccess, funcRanges *funcRange, result *basetypes.ExtractionResult, tenv typeEnv, filePath string) {
 	if len(accesses) == 0 {
 		return
 	}

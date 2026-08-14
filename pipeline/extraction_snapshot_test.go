@@ -1,0 +1,114 @@
+package pipeline_test
+
+import (
+	"crypto/sha256"
+	"encoding/json"
+	"fmt"
+	"reflect"
+	"sort"
+	"testing"
+
+	"github.com/winezer0/parser/basetypes"
+	"github.com/winezer0/parser/languages/c_lang"
+	"github.com/winezer0/parser/languages/cpp"
+	"github.com/winezer0/parser/languages/csharp"
+	"github.com/winezer0/parser/languages/golang"
+	"github.com/winezer0/parser/languages/java"
+	"github.com/winezer0/parser/languages/javascript"
+	"github.com/winezer0/parser/languages/kotlin"
+	"github.com/winezer0/parser/languages/php"
+	"github.com/winezer0/parser/languages/python"
+	"github.com/winezer0/parser/languages/rust"
+	"github.com/winezer0/parser/languages/typescript"
+	"github.com/winezer0/parser/pipeline"
+)
+
+type snapshotFixture struct {
+	filePath       string
+	source         []byte
+	expectedDigest string
+	newPipe        func() *pipeline.ExtractPipeline
+}
+
+// TestRepeatedExtractionPreservesNodeAndEdgeSnapshot verifies deterministic semantic output after index reuse.
+func TestRepeatedExtractionPreservesNodeAndEdgeSnapshot(t *testing.T) {
+	fixtures := []snapshotFixture{
+		{"main.c", []byte("int main() { int value = 1; return value; }\n"), "5babf265b8baf265534bb474bf9794d0dca309e34dbfbbe7f81d942f8fa13848", func() *pipeline.ExtractPipeline { return c_lang.NewCExtractor() }},
+		{"main.cpp", []byte("int main() { int value = 1; return value; }\n"), "1b11bb6492701bb40fe18b468dd2b938b571d9ed724918ac6f6281bfbf840dd5", func() *pipeline.ExtractPipeline { return cpp.NewCppExtractor() }},
+		{"Program.cs", []byte("class Program { static int Main() { int value = 1; return value; } }\n"), "2a27af0ffefca97a20af5ec79d7979532ebd6197563fbc67d631c501eaf0005f", func() *pipeline.ExtractPipeline { return csharp.NewCSharpExtractor() }},
+		{"main.go", []byte("package main\nfunc main() { value := 1; _ = value }\n"), "47105e32c2c02465476bc29ad057a10349c00b589ff82e6dd55eec3418269f11", func() *pipeline.ExtractPipeline { return golang.NewGoExtractor() }},
+		{"Main.java", []byte("class Main { int run() { int value = 1; return value; } }\n"), "c20f5c0e826cf63b8569f9e913d83435e403ca13232342a4d134b48c0e6e9e8a", func() *pipeline.ExtractPipeline { return java.NewJavaExtractor() }},
+		{"main.js", []byte("function main() { const value = 1; return value; }\n"), "1e5d539df04d78c798a6adfced3c7ab00e1cd2da9bc22d6a1fd9d661be54b3d5", func() *pipeline.ExtractPipeline { return javascript.NewJavaScriptExtractor() }},
+		{"Main.kt", []byte("fun main() { val value = 1; println(value) }\n"), "a65be42d8083cafeb243dcc68f4c2dd026c76bf74081388e09862fce73a518fd", func() *pipeline.ExtractPipeline { return kotlin.NewKotlinExtractor() }},
+		{"main.php", []byte("<?php function main() { $value = 1; return $value; }\n"), "43775bb46c246a2f7017a9e2330facd369f37630690e3736778cb1ac18abeb99", func() *pipeline.ExtractPipeline { return php.NewPHPExtractor() }},
+		{"main.py", []byte("def main():\n    value = 1\n    return value\n"), "99653fa4b74fe267b4c571ef84ea1f793e97d4d94cabe889ce19566e2c96d02e", func() *pipeline.ExtractPipeline { return python.NewPythonExtractor() }},
+		{"main.rs", []byte("fn main() { let value = 1; println!(\"{}\", value); }\n"), "b89325c1caba41df50db10248f8d275cc12724cc7854da4343be31952ca296ba", func() *pipeline.ExtractPipeline { return rust.NewRustExtractor() }},
+		{"main.ts", []byte("function main(): number { const value = 1; return value; }\n"), "abab7497b50ff0976ed003be18aa6fe86347756a416662afa611cb5df2780127", func() *pipeline.ExtractPipeline { return typescript.NewTypeScriptExtractor() }},
+	}
+
+	for _, fixture := range fixtures {
+		fixture := fixture
+		t.Run(fixture.filePath, func(t *testing.T) {
+			first, err := fixture.newPipe().Extract(fixture.filePath, fixture.source, nil)
+			if err != nil {
+				t.Fatal(err)
+			}
+			second, err := fixture.newPipe().Extract(fixture.filePath, fixture.source, nil)
+			if err != nil {
+				t.Fatal(err)
+			}
+			if first == nil || second == nil {
+				t.Fatal("extraction returned nil result")
+			}
+			if left, right := extractionSnapshot(first), extractionSnapshot(second); !reflect.DeepEqual(left, right) {
+				t.Fatalf("repeated extraction changed snapshot:\nfirst=%v\nsecond=%v", left, right)
+			}
+			if got := snapshotDigest(extractionSnapshot(first)); got != fixture.expectedDigest {
+				t.Fatalf("snapshot digest = %s, want %s", got, fixture.expectedDigest)
+			}
+		})
+	}
+}
+
+type extractionSnapshotValue struct {
+	Nodes []string
+	Edges []string
+}
+
+// extractionSnapshot serializes and sorts semantic records while excluding parse-tree handles and timing.
+func extractionSnapshot(result *basetypes.ExtractionResult) extractionSnapshotValue {
+	snapshot := extractionSnapshotValue{
+		Nodes: make([]string, 0, len(result.Nodes)),
+		Edges: make([]string, 0, len(result.Edges)),
+	}
+	for _, node := range result.Nodes {
+		snapshot.Nodes = append(snapshot.Nodes, marshalSnapshotRecord(node))
+	}
+	for _, edge := range result.Edges {
+		snapshot.Edges = append(snapshot.Edges, marshalSnapshotRecord(edge))
+	}
+	sort.Strings(snapshot.Nodes)
+	sort.Strings(snapshot.Edges)
+	return snapshot
+}
+
+// marshalSnapshotRecord produces a deterministic JSON record for a semantic graph item.
+func marshalSnapshotRecord(value any) string {
+	data, err := json.Marshal(value)
+	if err != nil {
+		return "<marshal-error>"
+	}
+	return string(data)
+}
+
+// snapshotDigest creates a stable digest over all normalized node and edge records.
+func snapshotDigest(snapshot extractionSnapshotValue) string {
+	hasher := sha256.New()
+	for _, node := range snapshot.Nodes {
+		_, _ = fmt.Fprintf(hasher, "node\n%s\n", node)
+	}
+	for _, edge := range snapshot.Edges {
+		_, _ = fmt.Fprintf(hasher, "edge\n%s\n", edge)
+	}
+	return fmt.Sprintf("%x", hasher.Sum(nil))
+}

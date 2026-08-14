@@ -98,6 +98,57 @@ func (w *cFlowWalker) exprSources(node *sitter.Node) []string {
 	return dedupeCStrings(sources)
 }
 
+// simpleExprSources returns only direct sources supported by BaseValueFlow.
+func (w *cFlowWalker) simpleExprSources(node *sitter.Node) []string {
+	if node == nil {
+		return nil
+	}
+	switch node.Type() {
+	case "identifier", "number_literal", "string_literal", "char_literal", "true", "false", "null":
+		return w.exprSources(node)
+	case "parenthesized_expression":
+		if node.NamedChildCount() > 0 {
+			return w.simpleExprSources(node.NamedChild(0))
+		}
+	}
+	return nil
+}
+
+// flowSources returns sources owned by the active value-flow stage.
+func (w *cFlowWalker) flowSources(node *sitter.Node) []string {
+	if w.mode == cFlowBase {
+		return w.simpleExprSources(node)
+	}
+	if w.mode == cFlowFull && len(w.simpleExprSources(node)) > 0 {
+		return nil
+	}
+	return w.exprSources(node)
+}
+
+// emitCAssignment records or emits a direct C assignment.
+func (w *cFlowWalker) emitCAssignment(source, target string, line int) {
+	if w.mode == cFlowBase {
+		if w.facts != nil {
+			w.facts.AddAssignment(basetypes.AssignmentFact{Source: source, Target: target, Line: line})
+		}
+		return
+	}
+	w.emitCValueFlow(source, target, line)
+}
+
+// recordCCallResult records C's owner-to-local call-result relationship.
+func (w *cFlowWalker) recordCCallResult(node *sitter.Node, target string, line int) {
+	if w.mode != cFlowBase || w.facts == nil || node == nil || node.Type() != "call_expression" {
+		return
+	}
+	callee := cCallTargetName(node, w.src)
+	if callee == "" {
+		return
+	}
+	calleeNode := basetypes.ToNode{NodeKind: basetypes.KindFunction, Name: callee, IsResolved: false}
+	w.facts.AddCall(basetypes.CallFact{Caller: w.ownerID, Callee: basetypes.ToNodeIDWithContext(calleeNode, w.em.Context), CalleeNode: calleeNode, CallLine: line, BaseComplete: true, ResultFacts: []basetypes.CallResultFact{{Source: w.ownerID, Target: target, Position: 0, Meta: map[string]any{basetypes.MetaCalleeTarget: callee}}}})
+}
+
 func cCallTargetName(node *sitter.Node, src []byte) string {
 	if node == nil || node.Type() != "call_expression" {
 		return ""

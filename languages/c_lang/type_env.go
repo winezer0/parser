@@ -7,19 +7,53 @@ import (
 )
 
 // cBuildTypeEnv builds local variables → type mapping: extracted from the declaration in the function body
-func cBuildTypeEnv(root *sitter.Node, src []byte, funcRanges []funcRange) map[string]map[string]string {
-	if root == nil {
+func cBuildTypeEnv(root *sitter.Node, src []byte, funcRanges *funcRange) map[string]map[string]string {
+	if root == nil || funcRanges == nil {
 		return nil
 	}
 	tenv := make(map[string]map[string]string)
-	for _, fr := range funcRanges {
-		scope := make(map[string]string)
-		cCollectLocalVars(root, src, fr.StartLine, fr.EndLine, scope)
-		if len(scope) > 0 {
-			tenv[fr.ID] = scope
+	var collect func(*sitter.Node)
+	collect = func(node *sitter.Node) {
+		if node == nil {
+			return
+		}
+		if node.Type() == "declaration" {
+			ownerID := funcRanges.FindEnclosingFunc(int(node.StartPoint().Row) + 1)
+			if ownerID != "" {
+				scope := tenv[ownerID]
+				if scope == nil {
+					scope = make(map[string]string)
+					tenv[ownerID] = scope
+				}
+				cAddLocalDeclarations(node, src, scope)
+			}
+		}
+		for index := 0; index < int(node.NamedChildCount()); index++ {
+			collect(node.NamedChild(index))
 		}
 	}
+	collect(root)
 	return tenv
+}
+
+// cAddLocalDeclarations adds the variables declared by one C declaration node.
+func cAddLocalDeclarations(node *sitter.Node, src []byte, scope map[string]string) {
+	if node == nil || scope == nil {
+		return
+	}
+	typeName := cExtractDeclType(node, src)
+	if typeName == "" {
+		return
+	}
+	for index := 0; index < int(node.NamedChildCount()); index++ {
+		child := node.NamedChild(index)
+		if child == nil {
+			continue
+		}
+		if varName := cExtractDeclaratorName(child, src); varName != "" {
+			scope[varName] = typeName
+		}
+	}
 }
 
 // cCollectLocalVars collects local variable declarations within the specified row range

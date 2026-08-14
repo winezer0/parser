@@ -7,6 +7,7 @@ import (
 
 	"github.com/winezer0/parser/basetypes"
 	"github.com/winezer0/parser/graphrelations"
+	"github.com/winezer0/parser/languages/langutils"
 	"github.com/winezer0/parser/tsemitter"
 )
 
@@ -17,26 +18,27 @@ var hapiMethodRe = regexp.MustCompile(`method\s*:\s*\[?\s*['"]?(\w+)['"]?\s*,?\s
 var hapiPathRe = regexp.MustCompile(`path\s*:\s*['"]([^'"]+)['"]`)
 var hapiHandlerRe = regexp.MustCompile(`handler\s*:\s*([A-Za-z_$][\w$]*(?:\.[A-Za-z_$][\w$]*)*)`)
 
-// emitHapiRoutes scans source code for Hapi object route patterns
-func (h *TSHandler) emitHapiRoutes(src []byte, em *tsemitter.NodeEmitter) {
+// emitHapiRoutes scans indexed call expressions for Hapi object route patterns.
+func (h *TSHandler) emitHapiRoutes(index *langutils.SyntaxNodeIndex, src []byte, em *tsemitter.NodeEmitter) {
 	text := string(src)
 	if !strings.Contains(text, "hapi") && !strings.Contains(text, "@hapi") {
 		return
 	}
 	seen := make(map[string]struct{})
-	for _, line := range strings.Split(text, "\n") {
-		trimmed := strings.TrimSpace(line)
-		if !strings.Contains(trimmed, "method") || !strings.Contains(trimmed, "path") {
+	for _, call := range index.Nodes("call_expression") {
+		object := routeObjectArgument(call, src)
+		if object == nil {
 			continue
 		}
-		pathM := hapiPathRe.FindStringSubmatch(trimmed)
+		objectText := object.Content(src)
+		pathM := hapiPathRe.FindStringSubmatch(objectText)
 		if pathM == nil {
 			continue
 		}
 		path := pathM[1]
 		canonical, paramNames := graphrelations.NormalizeRoutePath(path)
 
-		for _, m := range hapiMethodRe.FindAllStringSubmatch(trimmed, -1) {
+		for _, m := range hapiMethodRe.FindAllStringSubmatch(objectText, -1) {
 			method := strings.ToUpper(m[1])
 			if method == "ALL" {
 				method = "ANY"
@@ -54,7 +56,7 @@ func (h *TSHandler) emitHapiRoutes(src []byte, em *tsemitter.NodeEmitter) {
 				basetypes.MetaFramework:  basetypes.FrameworkHapi,
 				basetypes.MetaContractID: contractID,
 			}
-			if handler := routeHandlerFromLine(trimmed, hapiHandlerRe); handler != "" {
+			if handler := routeHandlerFromLine(objectText, hapiHandlerRe); handler != "" {
 				meta[basetypes.MetaRouteHandlers] = []string{handler}
 			}
 			if len(paramNames) > 0 {

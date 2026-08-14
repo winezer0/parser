@@ -4,41 +4,55 @@ import (
 	"strings"
 
 	"github.com/winezer0/parser/basetypes"
+	"github.com/winezer0/parser/languages/langutils"
 	sitter "github.com/winezer0/parser/tsitter"
 )
 
 func (h *CSharpHandler) emitEFCoreEdges(root *sitter.Node, src []byte, filePath string, result *basetypes.ExtractionResult) {
-	hasEFCore := false
+	h.emitEFCoreEdgesWithIndex(langutils.BuildSyntaxNodeIndex(root), src, filePath, result)
+}
 
-	inspectCSharpNode(root, src, func(n *sitter.Node, _ []byte) {
-		if n.Type() == "using_directive" {
-			text := n.Content(src)
-			if strings.Contains(text, "Microsoft.EntityFrameworkCore") {
-				hasEFCore = true
-			}
+// emitEFCoreEdgesWithIndex emits EF Core facts from a shared syntax index.
+func (h *CSharpHandler) emitEFCoreEdgesWithIndex(index *langutils.SyntaxNodeIndex, src []byte, filePath string, result *basetypes.ExtractionResult) {
+	hasEFCore := false
+	for _, n := range index.Nodes("using_directive") {
+		if strings.Contains(n.Content(src), "Microsoft.EntityFrameworkCore") {
+			hasEFCore = true
 		}
-	})
+	}
 	if !hasEFCore {
 		return
 	}
 
-	dbContextNames := findDbContextClasses(root, src)
+	dbContextNames := findDbContextClassesFromIndex(index, src)
 
-	inspectCSharpNode(root, src, func(n *sitter.Node, _ []byte) {
-		if n.Type() == "class_declaration" {
-			className := extractCSharpClassName(n, src)
-			if className == "" {
-				return
-			}
-			if isDbContextClass(n, src) {
-				h.markDbContext(n, className, filePath, result)
-				h.emitDbSetProperties(n, src, filePath, className, result)
-			}
-			if isEntityModel(n, src, dbContextNames) {
-				h.markEntityModel(n, className, filePath, result)
-			}
+	for _, n := range index.Nodes("class_declaration") {
+		className := extractCSharpClassName(n, src)
+		if className == "" {
+			continue
 		}
-	})
+		if isDbContextClass(n, src) {
+			h.markDbContext(n, className, filePath, result)
+			h.emitDbSetProperties(n, src, filePath, className, result)
+		}
+		if isEntityModel(n, src, dbContextNames) {
+			h.markEntityModel(n, className, filePath, result)
+		}
+	}
+}
+
+// findDbContextClassesFromIndex returns DbContext class names from indexed class nodes.
+func findDbContextClassesFromIndex(index *langutils.SyntaxNodeIndex, src []byte) map[string]bool {
+	names := make(map[string]bool)
+	for _, n := range index.Nodes("class_declaration") {
+		if !isDbContextClass(n, src) {
+			continue
+		}
+		if name := extractCSharpClassName(n, src); name != "" {
+			names[name] = true
+		}
+	}
+	return names
 }
 
 func findDbContextClasses(root *sitter.Node, src []byte) map[string]bool {

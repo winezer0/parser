@@ -2,6 +2,7 @@ package kotlin
 
 import (
 	"github.com/winezer0/parser/basetypes"
+	"github.com/winezer0/parser/languages/langutils"
 	"github.com/winezer0/parser/tsemitter"
 	sitter "github.com/winezer0/parser/tsitter"
 )
@@ -20,6 +21,13 @@ type ktFlowScope struct {
 	bindings map[string][]string
 	types    map[string]string
 }
+
+type ktFlowMode uint8
+
+const (
+	ktFlowFull ktFlowMode = iota
+	ktFlowBase
+)
 
 // newKtFlowScope creates a new data flow scope
 func newKtFlowScope() *ktFlowScope {
@@ -41,22 +49,31 @@ type ktFlowWalker struct {
 	em             *tsemitter.NodeEmitter
 	fieldIndex     ktFieldIndex
 	emittedLocals  map[string]struct{}
-	returnsOnly    bool
+	mode           ktFlowMode
+	facts          *basetypes.FlowFactCache
 }
 
 // emitKotlinDataflow generates dataflow edges for all function bodies in Kotlin source code
-func (h *KtHandler) emitKotlinDataflow(em *tsemitter.NodeEmitter, src []byte, returnsOnly bool) {
+func (h *KtHandler) emitKotlinDataflow(em *tsemitter.NodeEmitter, src []byte, mode ktFlowMode, facts *basetypes.FlowFactCache, candidates map[string]bool, functionBodies *langutils.FunctionBodyIndex) {
 	filePath := em.FilePath
 	root := em.Root
 	if root == nil {
 		return
 	}
 	funcRanges := buildFuncRanges(em.Result)
+	if functionBodies == nil {
+		functionBodies = langutils.BuildFunctionBodyIndexWithResolver(root, funcRanges, findKotlinFunctionBody, "function_declaration")
+	}
 	fieldIndex := h.buildKotlinFieldIndex(em.Result)
-	walkKotlinFunctions(root, funcRanges, func(fn *sitter.Node, ownerID string) {
-		body := findKotlinFunctionBody(fn)
+	for _, ownerID := range functionBodies.Order {
+		entry := functionBodies.ByID[ownerID]
+		fn := entry.Declaration
+		if mode == ktFlowFull && len(candidates) > 0 && !candidates[ownerID] {
+			continue
+		}
+		body := entry.Body
 		if body == nil {
-			return
+			continue
 		}
 		walker := &ktFlowWalker{
 			handler:        h,
@@ -69,26 +86,11 @@ func (h *KtHandler) emitKotlinDataflow(em *tsemitter.NodeEmitter, src []byte, re
 			em:             em,
 			fieldIndex:     fieldIndex,
 			emittedLocals:  map[string]struct{}{},
-			returnsOnly:    returnsOnly,
+			mode:           mode,
+			facts:          facts,
 		}
 		walker.seedKotlinParams(fn)
 		walker.walkKotlinBody(body)
-	})
-}
-
-// walkKotlinFunctions recursively traverses all function_declaration nodes
-func walkKotlinFunctions(node *sitter.Node, ranges []funcRange, visit func(fn *sitter.Node, ownerID string)) {
-	if node == nil {
-		return
-	}
-	if node.Type() == "function_declaration" {
-		ownerID := findEnclosingFunc(ranges, int(node.StartPoint().Row)+1)
-		if ownerID != "" {
-			visit(node, ownerID)
-		}
-	}
-	for i := 0; i < int(node.NamedChildCount()); i++ {
-		walkKotlinFunctions(node.NamedChild(i), ranges, visit)
 	}
 }
 
@@ -157,6 +159,9 @@ func findKotlinFunctionBody(node *sitter.Node) *sitter.Node {
 
 // findKotlinOwnerReceiver finds the receiver name of the type based on ownerID
 func (h *KtHandler) findKotlinOwnerReceiver(result *basetypes.ExtractionResult, ownerID string) string {
+	if result != nil && result.FileAnalysisIndex != nil {
+		return result.FileAnalysisIndex.Receiver(ownerID)
+	}
 	for _, node := range result.Nodes {
 		if node.ID != ownerID {
 			continue
@@ -172,6 +177,25 @@ func (h *KtHandler) findKotlinOwnerReceiver(result *basetypes.ExtractionResult, 
 // buildKotlinFieldIndex Build the field index from the results (receiver::fieldName → ktFieldInfo)
 func (h *KtHandler) buildKotlinFieldIndex(result *basetypes.ExtractionResult) ktFieldIndex {
 	index := make(ktFieldIndex)
+	if result != nil && result.FileAnalysisIndex != nil {
+		for _, nodes := range result.FileAnalysisIndex.FieldsByReceiverAndName {
+			for _, node := range nodes {
+				if node == nil || node.Kind != basetypes.KindField {
+					continue
+				}
+				receiver, _ := node.Meta[basetypes.MetaReceiver].(string)
+				if receiver == "" {
+					continue
+				}
+				fieldType, _ := node.Meta[basetypes.MetaFieldType].(string)
+				key := receiver + "::" + node.Name
+				if _, ok := index[key]; !ok {
+					index[key] = ktFieldInfo{id: node.ID, fieldType: fieldType}
+				}
+			}
+		}
+		return index
+	}
 	for _, node := range result.Nodes {
 		if node.Kind != basetypes.KindField {
 			continue

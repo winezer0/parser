@@ -9,7 +9,11 @@ import (
 // When referring to the same file, try to use the exact node ID (including the complete file location), and fall back to the constructor for cross-file/unknown types.
 func (h *GoHandler) resolveTypeToNode(typeName, pkg, filePath string, em *tsemitter.NodeEmitter) basetypes.ToNode {
 	if filePath != "" {
-		for _, n := range em.Result.Nodes {
+		nodes := em.Result.Nodes
+		if em.Result.FileAnalysisIndex != nil {
+			nodes = em.Result.FileAnalysisIndex.TypesNamed(typeName)
+		}
+		for _, n := range nodes {
 			if n.Kind == basetypes.KindType && n.Name == typeName && n.FilePath == filePath {
 				return basetypes.ToNode{ID: n.ID, IsResolved: true}
 			}

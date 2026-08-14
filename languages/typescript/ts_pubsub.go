@@ -30,7 +30,7 @@ var tsTopicStrRe = regexp.MustCompile(`['"\x60]([^'"\x60]+)['"\x60]`)
 
 // ProcessPubSub message queue event detection
 func (h *TSHandler) ProcessPubSub(src []byte, em *tsemitter.NodeEmitter, ctx *basetypes.HandlerCtx) {
-	funcRanges := langutils.BuildFuncRanges(em.Result)
+	funcRangeIndex := ctx.GetFuncRangeIndex()
 	var events []tsPubSubEvent
 	text := string(src)
 	for _, line := range strings.Split(text, "\n") {
@@ -62,7 +62,7 @@ func (h *TSHandler) ProcessPubSub(src []byte, em *tsemitter.NodeEmitter, ctx *ba
 	}
 	seen := make(map[string]struct{}, len(events))
 	for _, e := range events {
-		callerID := langutils.FindEnclosingFunc(funcRanges, e.line)
+		callerID := funcRangeIndex.FindEnclosingFunc(e.line)
 		if callerID == "" {
 			continue
 		}

@@ -5,7 +5,6 @@ import (
 	"strings"
 
 	"github.com/winezer0/parser/basetypes"
-	"github.com/winezer0/parser/languages/langutils"
 	sitter "github.com/winezer0/parser/tsitter"
 )
 
@@ -34,6 +33,18 @@ func normalizeCSharpTypeName(raw string) string {
 
 func buildCSharpMethodIndex(result *basetypes.ExtractionResult) csharpMethodIndex {
 	index := make(csharpMethodIndex)
+	if result != nil && result.FileAnalysisIndex != nil {
+		for _, node := range result.FileAnalysisIndex.FunctionNodes {
+			if node == nil || node.Kind != basetypes.KindMethod {
+				continue
+			}
+			receiver, _ := node.Meta[basetypes.MetaReceiver].(string)
+			if receiver != "" && node.Name != "" {
+				index[receiver+"::"+node.Name] = node.ID
+			}
+		}
+		return index
+	}
 	for _, node := range result.Nodes {
 		if node.Kind != basetypes.KindMethod {
 			continue
@@ -49,6 +60,20 @@ func buildCSharpMethodIndex(result *basetypes.ExtractionResult) csharpMethodInde
 
 func buildCSharpMethodInfoIndex(result *basetypes.ExtractionResult) csharpMethodInfoIndex {
 	index := make(csharpMethodInfoIndex)
+	if result != nil && result.FileAnalysisIndex != nil {
+		for _, node := range result.FileAnalysisIndex.FunctionNodes {
+			if node == nil || node.Kind != basetypes.KindMethod {
+				continue
+			}
+			receiver, _ := node.Meta[basetypes.MetaReceiver].(string)
+			if receiver == "" || node.Name == "" {
+				continue
+			}
+			returnType, _ := node.Meta[basetypes.MetaReturnType].(string)
+			index[receiver+"::"+node.Name] = csharpMethodInfo{id: node.ID, returnType: normalizeCSharpTypeName(returnType)}
+		}
+		return index
+	}
 	for _, node := range result.Nodes {
 		if node.Kind != basetypes.KindMethod {
 			continue
@@ -89,6 +114,9 @@ func resolveCSharpReceiverTypeFromText(receiver string, node *sitter.Node, src [
 }
 
 func csharpCallerReceiverType(callerID string, result *basetypes.ExtractionResult) string {
+	if result != nil && result.FileAnalysisIndex != nil {
+		return result.FileAnalysisIndex.Receiver(callerID)
+	}
 	for _, node := range result.Nodes {
 		if node.ID != callerID {
 			continue
@@ -156,28 +184,20 @@ func csharpContainerID(filePath string, node *sitter.Node, src []byte, pkgName s
 	return basetypes.ToNodeIDWithContext(toNode, pc)
 }
 
-// funcRange function line range, unified implementation using langutils.FuncRange
-type funcRange = langutils.FuncRange
+// funcRange is the shared read-only function range index.
+type funcRange = basetypes.FuncRangeIndex
 
-// buildFuncRanges builds a list of function line ranges, delegated to langutils
-func buildFuncRanges(result *basetypes.ExtractionResult) []funcRange {
-	return langutils.BuildFuncRanges(result)
+// buildFuncRanges builds the shared function range index.
+func buildFuncRanges(result *basetypes.ExtractionResult) *funcRange {
+	return basetypes.BuildFuncRangeIndex(result)
 }
 
-func findEnclosingFunc(ranges []funcRange, line int) string {
-	bestID := ""
-	bestSize := 0
-	for _, r := range ranges {
-		if line < r.StartLine || line > r.EndLine {
-			continue
-		}
-		size := r.EndLine - r.StartLine
-		if bestID == "" || size < bestSize {
-			bestID = r.ID
-			bestSize = size
-		}
+// findEnclosingFunc finds the function containing the given line number.
+func findEnclosingFunc(ranges *funcRange, line int) string {
+	if ranges == nil {
+		return ""
 	}
-	return bestID
+	return ranges.FindEnclosingFunc(line)
 }
 
 func buildCSharpDeferredCall(node *sitter.Node, src []byte) csharpDeferredCall {

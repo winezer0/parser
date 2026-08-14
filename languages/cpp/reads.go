@@ -8,15 +8,19 @@ import (
 	sitter "github.com/winezer0/parser/tsitter"
 )
 
-func (h *CppHandler) emitCppReads(em *tsemitter.NodeEmitter, src []byte, nsMap cppNamespaceMap) {
+func (h *CppHandler) emitCppReads(em *tsemitter.NodeEmitter, src []byte, nsMap cppNamespaceMap, funcRanges *funcRange, localTypeEnvs map[string]cppTypeEnv) {
 	filePath := em.FilePath
 	result := em.Result
 	root := em.Root
 	if root == nil {
 		return
 	}
-	funcRanges := buildFuncRanges(result)
-	tenv := buildCppLocalTypeEnvs(root, src, funcRanges)
+	if funcRanges == nil {
+		funcRanges = buildFuncRanges(result)
+	}
+	if localTypeEnvs == nil {
+		localTypeEnvs = buildCppLocalTypeEnvs(root, src, funcRanges)
+	}
 	typeIndex := h.buildCppTypeIndex(result, nsMap)
 	methodIndex := h.buildCppMethodIndex(result)
 	fieldIndex := h.buildCppFieldIndex(result)
@@ -33,7 +37,7 @@ func (h *CppHandler) emitCppReads(em *tsemitter.NodeEmitter, src []byte, nsMap c
 			return
 		}
 		receiverNode := cppFieldExpressionReceiverNode(node)
-		receiverType := resolveCppValueTypeFromNode(receiverNode, src, callerID, tenv, typeIndex, methodIndex)
+		receiverType := resolveCppValueTypeFromNode(receiverNode, src, callerID, localTypeEnvs, typeIndex, methodIndex)
 		if receiverType == "" {
 			return
 		}
@@ -45,7 +49,7 @@ func (h *CppHandler) emitCppReads(em *tsemitter.NodeEmitter, src []byte, nsMap c
 		toNode := basetypes.ToNode{ID: field.id, IsResolved: true}
 		edge := basetypes.MakeEdge(callerID, toNode, basetypes.EdgeReads, filePath, int(node.StartPoint().Row)+1)
 		edge.Meta = map[string]any{basetypes.MetaReceiverType: receiverType}
-		result.AddEdge(edge)
+		result.AddEdge(em.PrepareEdge(edge))
 	})
 }
 

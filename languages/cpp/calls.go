@@ -30,18 +30,22 @@ type cppDeferredCall struct {
 }
 
 // emitCppDeferredCalls emits deferred call edges
-func (h *CppHandler) emitCppDeferredCalls(em *tsemitter.NodeEmitter, src []byte, calls []cppDeferredCall, nsMap cppNamespaceMap) {
+func (h *CppHandler) emitCppDeferredCalls(em *tsemitter.NodeEmitter, src []byte, calls []cppDeferredCall, nsMap cppNamespaceMap, funcRanges *funcRange, localTypeEnvs map[string]cppTypeEnv) {
 	filePath := em.FilePath
 	result := em.Result
 	root := em.Root
 	if root == nil || len(calls) == 0 {
 		return
 	}
-	funcRanges := buildFuncRanges(result)
-	if len(funcRanges) == 0 {
+	if funcRanges == nil {
+		funcRanges = buildFuncRanges(result)
+	}
+	if len(funcRanges.Ranges()) == 0 {
 		return
 	}
-	tenv := buildCppLocalTypeEnvs(root, src, funcRanges)
+	if localTypeEnvs == nil {
+		localTypeEnvs = buildCppLocalTypeEnvs(root, src, funcRanges)
+	}
 	typeIndex := h.buildCppTypeIndex(result, nsMap)
 	methodIndex := h.buildCppMethodIndex(result)
 	for _, call := range calls {
@@ -53,32 +57,28 @@ func (h *CppHandler) emitCppDeferredCalls(em *tsemitter.NodeEmitter, src []byte,
 			h.emitCppNewCallEdge(em, call, callerID, typeIndex)
 			continue
 		}
-		receiverType := resolveCppCallReceiverType(call, callerID, src, tenv, typeIndex, methodIndex)
+		receiverType := resolveCppCallReceiverType(call, callerID, src, localTypeEnvs, typeIndex, methodIndex)
 		if receiverType != "" {
 			if method := findCppMethodInfo(methodIndex, receiverType, call.name, cppCallArity(call.node)); method.id != "" {
 				toNode := basetypes.ToNode{ID: method.id, IsResolved: true, ArgCount: call.argCount}
 				edge := basetypes.MakeEdge(callerID, toNode, basetypes.EdgeCalls, filePath, call.line)
 				edge.Meta = map[string]any{basetypes.MetaReceiverType: receiverType}
-				result.AddEdge(edge)
+				result.AddEdge(em.PrepareEdge(edge))
 				continue
 			}
 		}
-		edge := &basetypes.Edge{
-			Kind:       basetypes.EdgeCalls,
-			SourceFile: filePath,
-			Line:       call.line,
-			From:       callerID,
-		}
+		var target basetypes.ToNode
 		if call.isMember {
-			edge.To = basetypes.ToNodeIDWithContext(basetypes.ToNode{TypeName: "*", Method: call.name, Language: basetypes.LanguageCpp, NodeKind: basetypes.KindMethod, IsResolved: false}, em.Context)
+			target = basetypes.ToNode{TypeName: "*", Method: call.name, Language: basetypes.LanguageCpp, NodeKind: basetypes.KindMethod, IsResolved: false}
 		} else {
-			edge.To = basetypes.ToNodeIDWithContext(basetypes.ToNode{NodeKind: basetypes.KindFunction, Name: call.name, IsResolved: false}, em.Context)
+			target = basetypes.ToNode{NodeKind: basetypes.KindFunction, Name: call.name, IsResolved: false}
 		}
+		edge := basetypes.MakeEdge(callerID, target, basetypes.EdgeCalls, filePath, call.line)
 		edge.ArgCount = call.argCount
 		if receiverType != "" {
 			edge.Meta = map[string]any{basetypes.MetaReceiverType: receiverType}
 		}
-		result.AddEdge(edge)
+		result.AddEdge(em.PrepareEdge(edge))
 	}
 }
 
@@ -86,29 +86,29 @@ func (h *CppHandler) emitCppDeferredCalls(em *tsemitter.NodeEmitter, src []byte,
 func (h *CppHandler) emitCppNewCallEdge(em *tsemitter.NodeEmitter, call cppDeferredCall, callerID string, typeIndex map[string]bool) {
 	filePath := em.FilePath
 	result := em.Result
-	edge := &basetypes.Edge{
-		Kind:       basetypes.EdgeCalls,
-		SourceFile: filePath,
-		Line:       call.line,
-		From:       callerID,
-		ArgCount:   call.argCount,
-	}
+	var target basetypes.ToNode
 	if typeIndex[call.name] {
-		edge.To = basetypes.ToNodeIDWithContext(basetypes.ToNode{NodeKind: basetypes.KindType, Name: call.name, TypeName: call.name, IsResolved: false}, em.Context)
+		target = basetypes.ToNode{NodeKind: basetypes.KindType, Name: call.name, TypeName: call.name, IsResolved: false}
 	} else {
-		edge.To = basetypes.ToNodeIDWithContext(basetypes.ToNode{NodeKind: basetypes.KindFunction, Name: call.name, IsResolved: false}, em.Context)
+		target = basetypes.ToNode{NodeKind: basetypes.KindFunction, Name: call.name, IsResolved: false}
 	}
+	edge := basetypes.MakeEdge(callerID, target, basetypes.EdgeCalls, filePath, call.line)
+	edge.ArgCount = call.argCount
 	receiverType := cppNormalizeTypeName(call.name)
 	if typeIndex[receiverType] {
 		edge.Meta = map[string]any{basetypes.MetaReceiverType: receiverType}
 	}
-	result.AddEdge(edge)
+	result.AddEdge(em.PrepareEdge(edge))
 }
 
 // buildCppMethodIndex builds the method index
 func (h *CppHandler) buildCppMethodIndex(result *basetypes.ExtractionResult) cppMethodIndex {
 	index := make(cppMethodIndex)
-	for _, node := range result.Nodes {
+	nodes := result.Nodes
+	if result != nil && result.FileAnalysisIndex != nil {
+		nodes = result.FileAnalysisIndex.FunctionNodes
+	}
+	for _, node := range nodes {
 		if node == nil || node.Kind != basetypes.KindMethod {
 			continue
 		}

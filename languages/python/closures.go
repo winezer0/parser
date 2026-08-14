@@ -45,31 +45,6 @@ func (h *PyHandler) emitPyClosureNodes(ownerID string, body *sitter.Node, src []
 	})
 }
 
-// pyFuncBody finds the function body AST node from a result node.
-func pyFuncBody(n *basetypes.Node, root *sitter.Node, src []byte) *sitter.Node {
-	var findDecl func(*sitter.Node) *sitter.Node
-	findDecl = func(node *sitter.Node) *sitter.Node {
-		if node == nil {
-			return nil
-		}
-		startLine := int(node.StartPoint().Row) + 1
-		endLine := int(node.EndPoint().Row) + 1
-		if startLine == n.StartLine && endLine == n.EndLine {
-			if body := node.ChildByFieldName("body"); body != nil {
-				return body
-			}
-			return nil
-		}
-		for i := 0; i < int(node.NamedChildCount()); i++ {
-			if found := findDecl(node.NamedChild(i)); found != nil {
-				return found
-			}
-		}
-		return nil
-	}
-	return findDecl(root)
-}
-
 // emitPyClosureCaptures detects outer variables captured by nested functions or lambdas and emits EdgeCaptures edges.
 func (h *PyHandler) emitPyClosureCaptures(
 	ownerID string, funcNode *sitter.Node, src []byte,

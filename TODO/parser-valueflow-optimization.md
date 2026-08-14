@@ -126,7 +126,7 @@ type FlowFactCache struct {
 ```text
 StageContracts
 StageBaseValueFlow
-StageValueFlow       // 完整 ValueFlow
+StageFullValueFlow   // 完整 ValueFlow
 ```
 
 默认开启：
@@ -142,7 +142,7 @@ BaseValueFlow
 默认关闭：
 
 ```text
-StageValueFlow
+StageFullValueFlow
 ```
 
 现有规则格式保持不变。迁移期间可保留 `ProcessMinimalFlow`，将其作为 `ProcessBaseValueFlow` 的兼容别名。
@@ -231,7 +231,7 @@ returns_to
 3. 从完整 ValueFlow 中拆出 returns_to、direct arg_of、简单赋值和简单 return
 4. 让 calls、arg_of、returns_to 复用 CallFact
 5. 为各语言实现 BaseValueFlow
-6. 将复杂传播保留在 StageValueFlow，并默认关闭
+6. 将复杂传播保留在 StageFullValueFlow，并默认关闭
 7. 增加 scanengine 的 FullValueFlow 按需升级
 8. 增加跨语言路径、重复边和内存回归测试
 ```
@@ -248,3 +248,33 @@ returns_to
 7. 阶段统计能够区分基础流和完整流耗时
 ```
 
+## Parser Implementation Status
+
+The parser-side implementation is complete on the `refactor` branch.
+
+- BaseValueFlow and optional FullValueFlow stages are implemented for all built-in primary language handlers.
+- Base facts use `FlowFactCache` and language-specific materializers for assignments, returns, arguments, and call results.
+- FullValueFlow is disabled by production defaults and can be enabled file-wide or for selected function and method IDs through parser options.
+- Candidate IDs are normalized by trimming whitespace and removing empty or duplicate entries.
+- Parser regression tests, `go vet ./...`, and `git diff --check` pass.
+
+The following items remain outside this parser-only implementation:
+
+- `scanengine` integration for discovering and requesting candidate functions.
+- Cross-file candidate selection and resolver-driven FullValueFlow upgrades.
+- Function depth and complexity budgets beyond the existing edge budget.
+- Broader cross-language path and memory benchmarks.
+
+## Implementation Boundary
+
+The parser-side stage refactor is complete and now exposes explicit capability reporting
+through `ExtractPipeline.SupportsStage` and `SupportedStages`. The parser intentionally does
+not implement cross-file contract resolution or choose FullValueFlow candidates; those belong
+to the scan and resolver layers.
+
+The remaining system-level work is therefore tracked separately:
+
+- Add scanengine candidate discovery and FullValueFlow upgrade requests.
+- Add resolver coordination for cross-file and cross-module candidates.
+- Add function depth and complexity budgets.
+- Add cross-language path and memory benchmarks.

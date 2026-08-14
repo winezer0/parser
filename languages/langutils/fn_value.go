@@ -30,8 +30,8 @@ func CaptureFnValueCandidates(result *basetypes.ExtractionResult, root *sitter.N
 	if len(funcs) == 0 {
 		return
 	}
-	funcRanges := buildFuncRanges(result)
-	if len(funcRanges) == 0 {
+	funcRangeIndex := basetypes.BuildFuncRangeIndex(result)
+	if len(funcRangeIndex.Ranges()) == 0 {
 		return
 	}
 	var cands []FnValueCandidate
@@ -48,7 +48,7 @@ func CaptureFnValueCandidates(result *basetypes.ExtractionResult, root *sitter.N
 			return
 		}
 		line := int(n.StartPoint().Row) + 1
-		fromID := findEnclosingFunc(funcRanges, line)
+		fromID := funcRangeIndex.FindEnclosingFunc(line)
 		if fromID == "" {
 			return
 		}

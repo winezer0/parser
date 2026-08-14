@@ -27,9 +27,9 @@ func (h *PyHandler) resolveCallEdges(
 ) {
 	filePath := em.FilePath
 	result := em.Result
-	funcRanges := langutils.BuildFuncRanges(result)
+	funcRangeIndex := basetypes.BuildFuncRangeIndex(result)
 	for _, c := range calls {
-		callerID := langutils.FindEnclosingFunc(funcRanges, c.line)
+		callerID := funcRangeIndex.FindEnclosingFunc(c.line)
 		if callerID == "" {
 			continue
 		}

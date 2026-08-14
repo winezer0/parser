@@ -1,4 +1,4 @@
-﻿package java
+package java
 
 import (
 	"regexp"
@@ -53,14 +53,67 @@ func (h *JavaHandler) ProcessRoutes(src []byte, em *tsemitter.NodeEmitter, ctx *
 }
 
 func (h *JavaHandler) emitSpringRoutes(root *sitter.Node, src []byte, em *tsemitter.NodeEmitter) {
-	classPrefixes := detectSpringClassPrefixes(root, src)
 	seen := make(map[string]struct{})
-	walkJavaNodes(root, func(n *sitter.Node) bool {
-		if n.Type() == "annotation" {
-			h.emitSpringAnnotationRoute(n, src, em, classPrefixes, seen)
+	walkSpringRouteNodes(root, src, em, seen, "", h)
+}
+
+// walkSpringRouteNodes visits Java annotations once while carrying the nearest class prefix.
+func walkSpringRouteNodes(node *sitter.Node, src []byte, em *tsemitter.NodeEmitter, seen map[string]struct{}, classPrefix string, handler *JavaHandler) {
+	if node == nil {
+		return
+	}
+	if node.Type() == "class_declaration" {
+		classPrefix = javaClassRoutePrefix(node, src)
+	}
+	if node.Type() == "annotation" {
+		handler.emitSpringAnnotationRoute(node, src, em, classPrefix, seen)
+	}
+	for index := 0; index < int(node.NamedChildCount()); index++ {
+		walkSpringRouteNodes(node.NamedChild(index), src, em, seen, classPrefix, handler)
+	}
+}
+
+// javaClassRoutePrefix extracts a class-level Spring request mapping prefix.
+func javaClassRoutePrefix(classNode *sitter.Node, src []byte) string {
+	if classNode == nil {
+		return ""
+	}
+	for index := 0; index < int(classNode.NamedChildCount()); index++ {
+		modifiers := classNode.NamedChild(index)
+		if modifiers == nil || modifiers.Type() != "modifiers" {
+			continue
 		}
-		return true
-	})
+		for modifierIndex := 0; modifierIndex < int(modifiers.NamedChildCount()); modifierIndex++ {
+			annotation := modifiers.NamedChild(modifierIndex)
+			if annotation == nil || annotation.Type() != "annotation" {
+				continue
+			}
+			text := annotation.Content(src)
+			if !strings.Contains(text, "@RequestMapping") {
+				continue
+			}
+			prefix, ok := springAnnotationPath(text)
+			if !ok {
+				return ""
+			}
+			if !strings.HasPrefix(prefix, "/") {
+				prefix = "/" + prefix
+			}
+			return prefix
+		}
+	}
+	return ""
+}
+
+// springClassPrefixForAnnotation resolves the nearest class-level mapping without a second AST pass.
+func springClassPrefixForAnnotation(annotation *sitter.Node, src []byte) string {
+	for parent := annotation.Parent(); parent != nil; parent = parent.Parent() {
+		if parent.Type() != "class_declaration" {
+			continue
+		}
+		return javaClassRoutePrefix(parent, src)
+	}
+	return ""
 }
 
 func detectSpringClassPrefixes(root *sitter.Node, src []byte) map[int]string {
@@ -104,7 +157,7 @@ func detectSpringClassPrefixes(root *sitter.Node, src []byte) map[int]string {
 	return prefixes
 }
 
-func (h *JavaHandler) emitSpringAnnotationRoute(n *sitter.Node, src []byte, em *tsemitter.NodeEmitter, classPrefixes map[int]string, seen map[string]struct{}) {
+func (h *JavaHandler) emitSpringAnnotationRoute(n *sitter.Node, src []byte, em *tsemitter.NodeEmitter, classPrefix string, seen map[string]struct{}) {
 	text := n.Content(src)
 	// Detect Spring MVC annotations
 	for anno, method := range springRouteMethods {
@@ -121,8 +174,8 @@ func (h *JavaHandler) emitSpringAnnotationRoute(n *sitter.Node, src []byte, em *
 		line := int(n.StartPoint().Row) + 1
 
 		// Prepend class-level prefix
-		if prefix, ok := classPrefixes[line]; ok {
-			path = prefix + path
+		if classPrefix != "" {
+			path = classPrefix + path
 		}
 		if path == "" {
 			path = "/"
@@ -192,7 +245,11 @@ func findEmittedJavaMethodID(methodNode *sitter.Node, src []byte, em *tsemitter.
 		return ""
 	}
 	startLine := int(methodNode.StartPoint().Row) + 1
-	for _, node := range em.Result.Nodes {
+	candidates := em.Result.Nodes
+	if em.Result.FileAnalysisIndex != nil {
+		candidates = em.Result.FileAnalysisIndex.FunctionsNamed(name)
+	}
+	for _, node := range candidates {
 		if node.Kind == basetypes.KindMethod && node.Name == name &&
 			node.FilePath == em.FilePath && node.StartLine == startLine {
 			return node.ID

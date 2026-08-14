@@ -5,6 +5,7 @@ import (
 	"sync"
 
 	"github.com/winezer0/parser/basetypes"
+	"github.com/winezer0/parser/languages/langutils"
 	"github.com/winezer0/parser/prequery"
 	"github.com/winezer0/parser/tsemitter"
 	sitter "github.com/winezer0/parser/tsitter"
@@ -28,6 +29,13 @@ type cFlowScope struct {
 	bindings map[string][]string
 }
 
+type cFlowMode uint8
+
+const (
+	cFlowFull cFlowMode = iota
+	cFlowBase
+)
+
 func newCFlowScope() *cFlowScope {
 	return &cFlowScope{bindings: map[string][]string{}}
 }
@@ -41,36 +49,49 @@ type cFlowWalker struct {
 	em             *tsemitter.NodeEmitter
 	emittedLocals  map[string]struct{}
 	emittedParams  map[string]struct{}
-	returnsOnly    bool
+	mode           cFlowMode
+	facts          *basetypes.FlowFactCache
+	fileIndex      *basetypes.FileAnalysisIndex
 }
 
-func (h *CHandler) emitCDataflow(em *tsemitter.NodeEmitter, src []byte, returnsOnly bool) {
+func (h *CHandler) emitCDataflow(em *tsemitter.NodeEmitter, src []byte, mode cFlowMode, facts *basetypes.FlowFactCache, candidates map[string]bool, fileIndex *basetypes.FileAnalysisIndex, functionBodies *langutils.FunctionBodyIndex) {
 	filePath := em.FilePath
-	root := em.Root
-	if root == nil {
+	if em.Root == nil {
 		return
 	}
-	funcRanges := buildFuncRanges(em.Result)
+	if functionBodies == nil {
+		functionBodies = langutils.BuildFunctionBodyIndexWithResolver(
+			em.Root,
+			buildFuncRanges(em.Result),
+			cFindFunctionBody,
+			"function_definition",
+		)
+	}
 	q := getQDataflow()
-	walkCFunctions(root, funcRanges, func(fn *sitter.Node, ownerID string, startLine int) {
-		body := cFindFunctionBody(fn)
-		if body == nil {
-			return
+	for _, ownerID := range functionBodies.Order {
+		entry, ok := functionBodies.ByID[ownerID]
+		if !ok || entry.Declaration == nil || entry.Body == nil {
+			continue
+		}
+		if mode == cFlowFull && len(candidates) > 0 && !candidates[ownerID] {
+			continue
 		}
 		walker := &cFlowWalker{
 			ownerID:        ownerID,
-			ownerStartLine: startLine,
+			ownerStartLine: entry.StartLine,
 			filePath:       filePath,
 			src:            src,
 			scope:          newCFlowScope(),
 			em:             em,
 			emittedLocals:  map[string]struct{}{},
 			emittedParams:  map[string]struct{}{},
-			returnsOnly:    returnsOnly,
+			mode:           mode,
+			facts:          facts,
+			fileIndex:      fileIndex,
 		}
-		walker.seedCParams(fn)
+		walker.seedCParams(entry.Declaration)
 		// Use precompiled queries instead of manual AST traversal
-		prequery.EachMatch(q, body, src, func(m prequery.QueryResult) {
+		prequery.EachMatch(q, entry.Body, src, func(m prequery.QueryResult) {
 			switch {
 			case m.Captures["flow.decl"] != nil:
 				walker.handleCDeclaration(m.Captures["flow.decl"].Node)
@@ -82,7 +103,7 @@ func (h *CHandler) emitCDataflow(em *tsemitter.NodeEmitter, src []byte, returnsO
 				walker.handleCReturn(m.Captures["flow.ret"].Node)
 			}
 		})
-	})
+	}
 }
 
 func cFindFunctionBody(fn *sitter.Node) *sitter.Node {
@@ -102,26 +123,6 @@ func cFindFunctionBody(fn *sitter.Node) *sitter.Node {
 	return nil
 }
 
-func walkCFunctions(node *sitter.Node, ranges []funcRange, visit func(fn *sitter.Node, ownerID string, startLine int)) {
-	var walk func(*sitter.Node)
-	walk = func(n *sitter.Node) {
-		if n == nil {
-			return
-		}
-		if n.Type() == "function_definition" {
-			ownerID := findEnclosingFunc(ranges, int(n.StartPoint().Row)+1)
-			if ownerID != "" {
-				visit(n, ownerID, int(n.StartPoint().Row)+1)
-			}
-			return
-		}
-		for i := 0; i < int(n.NamedChildCount()); i++ {
-			walk(n.NamedChild(i))
-		}
-	}
-	walk(node)
-}
-
 func (w *cFlowWalker) seedCParams(fn *sitter.Node) {
 	paramList := cFindParameterList(fn)
 	if paramList == nil {
@@ -136,21 +137,16 @@ func (w *cFlowWalker) seedCParams(fn *sitter.Node) {
 		if name == "" || name == "void" {
 			continue
 		}
-		// Find the param node that has been created by P0 emitCFunctionShapeSubGraph
+		// Find the param node that has been created by P0 emitCFunctionShapeSubGraph.
 		var paramID string
-		for _, n := range w.em.Result.Nodes {
-			if n.Kind == basetypes.KindParam && n.Name == name && string(n.ID) != "" {
-				// Match by name+ownerID: check if the param_of edge points to the current owner
-				for _, e := range w.em.Result.Edges {
-					if e.Kind == basetypes.EdgeParamOf && e.From == n.ID && e.To == w.ownerID {
-						paramID = n.ID
-						break
-					}
-				}
-				if paramID != "" {
-					break
-				}
+		if w.fileIndex != nil {
+			params := w.fileIndex.Params(w.ownerID, name)
+			if len(params) > 0 && params[0] != nil {
+				paramID = params[0].ID
 			}
+		}
+		if paramID == "" {
+			paramID = findCParamIDByEdges(w.em, name, w.ownerID)
 		}
 		// If the node created by P0 is not found, create it here (cover the bottom line)
 		if paramID == "" {
@@ -185,6 +181,24 @@ func (w *cFlowWalker) seedCParams(fn *sitter.Node) {
 		}
 		w.scope.bindings[name] = []string{paramID}
 	}
+}
+
+// findCParamIDByEdges preserves the pre-index fallback for direct handler use.
+func findCParamIDByEdges(em *tsemitter.NodeEmitter, name, ownerID string) string {
+	if em == nil || em.Result == nil {
+		return ""
+	}
+	for _, node := range em.Result.Nodes {
+		if node == nil || node.Kind != basetypes.KindParam || node.Name != name || node.ID == "" {
+			continue
+		}
+		for _, edge := range em.Result.Edges {
+			if edge != nil && edge.Kind == basetypes.EdgeParamOf && edge.From == node.ID && edge.To == ownerID {
+				return node.ID
+			}
+		}
+	}
+	return ""
 }
 
 func cExtractParamName(param *sitter.Node, src []byte) string {

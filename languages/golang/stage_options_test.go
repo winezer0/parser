@@ -15,28 +15,35 @@ func Source() string { return "value" }
 func Run(input string) { copy := input; value := Source(); Sink(copy + value); _ = fmt.Errorf("request.failed") }
 `)
 	tests := []struct {
-		name            string
-		options         pipeline.ExtractOptions
-		wantValueFlow   bool
-		wantReturnsTo   bool
-		wantReturnsTime bool
+		name          string
+		options       pipeline.ExtractOptions
+		wantValueFlow bool
+		wantReturnsTo bool
+		wantFullStage bool
 	}{
-		{name: "default enables value flow", wantValueFlow: true, wantReturnsTo: true},
+		{name: "default disables full value flow", wantValueFlow: true, wantReturnsTo: true},
 		{
 			name:          "disabled value flow keeps returns to",
-			wantReturnsTo: true, wantReturnsTime: true,
+			wantReturnsTo: true,
 			options: pipeline.ExtractOptions{DisabledStages: map[pipeline.StageID]bool{
-				pipeline.StageValueFlow: true,
+				pipeline.StageFullValueFlow: true,
 			}},
-			wantValueFlow: false,
+			wantValueFlow: true,
 		},
 		{
 			name: "disabled value flow and returns to",
 			options: pipeline.ExtractOptions{DisabledStages: map[pipeline.StageID]bool{
-				pipeline.StageValueFlow: true,
-				pipeline.StageReturnsTo: true,
+				pipeline.StageFullValueFlow: true,
 			}},
-			wantValueFlow: false,
+			wantValueFlow: true,
+			wantReturnsTo: true,
+		},
+		{
+			name:          "explicit full value flow",
+			options:       pipeline.FullValueFlowOptions(),
+			wantValueFlow: true,
+			wantReturnsTo: true,
+			wantFullStage: true,
 		},
 	}
 	for _, tt := range tests {
@@ -65,11 +72,11 @@ func Run(input string) { copy := input; value := Source(); Sink(copy + value); _
 					t.Fatalf("missing timing for stage %q", stage)
 				}
 			}
-			if got := containsStage(result.Timing.Stages, basetypes.StageValueFlow); got != tt.wantValueFlow {
+			if got := containsStage(result.Timing.Stages, basetypes.StageFullValueFlow); got != tt.wantFullStage {
 				t.Fatalf("value flow timing present = %t, want %t", got, tt.wantValueFlow)
 			}
-			if got := containsStage(result.Timing.Stages, basetypes.StageReturnsTo); got != tt.wantReturnsTime {
-				t.Fatalf("returns_to timing present = %t, want %t", got, tt.wantReturnsTime)
+			if !containsStage(result.Timing.Stages, basetypes.StageBaseValueFlow) {
+				t.Fatal("base value flow timing should be recorded")
 			}
 			if result.Timing.Total <= 0 {
 				t.Fatal("total extraction timing should be positive")

@@ -98,6 +98,106 @@ func (w *phpFlowWalker) exprSources(node *sitter.Node) []string {
 	return dedupePhpStrings(sources)
 }
 
+// simpleExprSources returns bounded PHP sources supported by BaseValueFlow.
+func (w *phpFlowWalker) simpleExprSources(node *sitter.Node) []string {
+	if node == nil {
+		return nil
+	}
+	switch node.Type() {
+	case "variable_name", "integer", "float", "string", "boolean", "null":
+		return w.exprSources(node)
+	case "parenthesized_expression":
+		if node.NamedChildCount() > 0 {
+			return w.simpleExprSources(node.NamedChild(0))
+		}
+	case "arguments", "argument", "named_argument":
+		var sources []string
+		for i := 0; i < int(node.NamedChildCount()); i++ {
+			sources = append(sources, w.simpleExprSources(node.NamedChild(i))...)
+		}
+		return dedupePhpStrings(sources)
+	case "binary_expression":
+		if !strings.Contains(node.Content(w.src), "??") {
+			return nil
+		}
+		var sources []string
+		sources = append(sources, w.simpleExprSources(node.ChildByFieldName("left"))...)
+		sources = append(sources, w.simpleExprSources(node.ChildByFieldName("right"))...)
+		return dedupePhpStrings(sources)
+	}
+	return nil
+}
+
+// flowSources returns sources owned by the active value-flow stage.
+func (w *phpFlowWalker) flowSources(node *sitter.Node) []string {
+	if w.mode == phpFlowBase {
+		return w.simpleExprSources(node)
+	}
+	if w.mode == phpFlowFull && w.isSimpleFlowRoot(node) {
+		return nil
+	}
+	return w.exprSources(node)
+}
+
+// emitPhpAssignment records or emits a direct PHP assignment.
+func (w *phpFlowWalker) emitPhpAssignment(source, target string, line int) {
+	if w.mode == phpFlowBase {
+		if w.facts != nil {
+			w.facts.AddAssignment(basetypes.AssignmentFact{Source: source, Target: target, Line: line})
+		}
+		return
+	}
+	w.emitPhpValueFlow(source, target, line)
+}
+
+// isPhpBaseSource reports whether an expression is supported by BaseValueFlow.
+func (w *phpFlowWalker) isPhpBaseSource(node *sitter.Node) bool {
+	if node == nil {
+		return false
+	}
+	switch node.Type() {
+	case "variable_name", "integer", "float", "string", "boolean", "null":
+		return true
+	case "parenthesized_expression":
+		return node.NamedChildCount() > 0 && w.isPhpBaseSource(node.NamedChild(0))
+	case "binary_expression":
+		return strings.Contains(node.Content(w.src), "??")
+	default:
+		return false
+	}
+}
+
+// recordPhpCallResult records PHP's owner-to-local call-result relationship.
+func (w *phpFlowWalker) recordPhpCallResult(node *sitter.Node, target string, line int) {
+	if w.mode != phpFlowBase || w.facts == nil || node == nil || target == "" {
+		return
+	}
+	callee := w.phpCallTargetName(node)
+	if callee == "" {
+		return
+	}
+	calleeNode := basetypes.ToNode{NodeKind: basetypes.KindFunction, Name: callee, IsResolved: false}
+	w.facts.AddCall(basetypes.CallFact{Caller: w.ownerID, Callee: basetypes.ToNodeIDWithContext(calleeNode, w.em.Context), CalleeNode: calleeNode, CallLine: line, BaseComplete: true, ResultFacts: []basetypes.CallResultFact{{Source: w.ownerID, Target: target, Position: 0, Meta: map[string]any{basetypes.MetaCalleeTarget: callee}}}})
+}
+
+// isSimpleFlowRoot reports roots whose direct propagation is owned by BaseValueFlow.
+func (w *phpFlowWalker) isSimpleFlowRoot(node *sitter.Node) bool {
+	if node == nil {
+		return false
+	}
+	switch node.Type() {
+	case "variable_name", "name", "integer", "float", "string", "boolean", "null":
+		return true
+	case "parenthesized_expression":
+		if node.NamedChildCount() == 0 {
+			return false
+		}
+		return w.isSimpleFlowRoot(node.NamedChild(0))
+	default:
+		return false
+	}
+}
+
 func (w *phpFlowWalker) exprSourcesNamed(node *sitter.Node) []string {
 	text := strings.TrimSpace(node.Content(w.src))
 	if ids, ok := w.scope.bindings[text]; ok {

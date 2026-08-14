@@ -1,30 +1,99 @@
 package pipeline
 
-import "github.com/winezer0/parser/basetypes"
+import (
+	"strings"
 
-// ExtractOptions 控制可选解析阶段；零值保持全部阶段开启。
+	"github.com/winezer0/parser/basetypes"
+)
+
+// ExtractOptions controls optional parser stages; zero value disables FullValueFlow.
 type ExtractOptions struct {
 	DisabledStages map[StageID]bool
+	EnabledStages  map[StageID]bool
+	// MaxFullValueFlowEdges limits only value_flow edges appended by FullValueFlow; zero means unlimited.
+	MaxFullValueFlowEdges int
+	// MaxFullValueFlowCandidates limits selected callable IDs per extraction; zero means unlimited.
+	MaxFullValueFlowCandidates int
+	// MaxFullValueFlowComplexity limits cyclomatic complexity of selected callables; zero means unlimited.
+	MaxFullValueFlowComplexity int
+	// MaxFullValueFlowLoopDepth limits loop nesting of selected callables; zero means unlimited.
+	MaxFullValueFlowLoopDepth int
+	FullValueFlowCandidates   []string
 }
 
-// StageEnabled 返回阶段是否启用。
+// StageEnabled reports whether a parser stage is enabled.
 func (o ExtractOptions) StageEnabled(stage StageID) bool {
-	return !o.DisabledStages[stage]
+	if o.EnabledStages[stage] {
+		return true
+	}
+	if o.DisabledStages[stage] {
+		return false
+	}
+	if stage == StageFullValueFlow {
+		return false
+	}
+	return true
+}
+
+// DefaultExtractOptions returns the bounded parser configuration with FullValueFlow disabled.
+func DefaultExtractOptions() ExtractOptions {
+	return ExtractOptions{}
+}
+
+// FullValueFlowOptions returns an explicit configuration that enables FullValueFlow.
+func FullValueFlowOptions() ExtractOptions {
+	return ExtractOptions{EnabledStages: map[StageID]bool{StageFullValueFlow: true}}
+}
+
+// FullValueFlowForCandidates enables FullValueFlow for selected function IDs.
+// An empty candidate list keeps the explicit full-flow stage file-wide.
+func FullValueFlowForCandidates(candidates ...string) ExtractOptions {
+	return ExtractOptions{
+		EnabledStages:           map[StageID]bool{StageFullValueFlow: true},
+		FullValueFlowCandidates: normalizeCandidates(candidates),
+	}
+}
+
+// normalizeCandidates removes empty and duplicate function IDs while preserving order.
+func normalizeCandidates(candidates []string) []string {
+	seen := make(map[string]struct{}, len(candidates))
+	result := make([]string, 0, len(candidates))
+	for _, candidate := range candidates {
+		candidate = strings.TrimSpace(candidate)
+		if candidate == "" {
+			continue
+		}
+		if _, exists := seen[candidate]; exists {
+			continue
+		}
+		seen[candidate] = struct{}{}
+		result = append(result, candidate)
+	}
+	return result
 }
 
 func cloneExtractOptions(options ExtractOptions) ExtractOptions {
-	if len(options.DisabledStages) == 0 {
-		return ExtractOptions{}
-	}
 	cloned := make(map[StageID]bool, len(options.DisabledStages))
 	for stage, disabled := range options.DisabledStages {
 		cloned[stage] = disabled
 	}
-	return ExtractOptions{DisabledStages: cloned}
+	enabled := make(map[StageID]bool, len(options.EnabledStages))
+	for stage, value := range options.EnabledStages {
+		enabled[stage] = value
+	}
+	return ExtractOptions{
+		DisabledStages:             cloned,
+		EnabledStages:              enabled,
+		MaxFullValueFlowEdges:      options.MaxFullValueFlowEdges,
+		MaxFullValueFlowCandidates: options.MaxFullValueFlowCandidates,
+		MaxFullValueFlowComplexity: options.MaxFullValueFlowComplexity,
+		MaxFullValueFlowLoopDepth:  options.MaxFullValueFlowLoopDepth,
+		FullValueFlowCandidates:    normalizeCandidates(options.FullValueFlowCandidates),
+	}
 }
 
-// ApplyExtractOptions 为支持统一管道的提取器创建带阶段配置的副本。
-// extractor 为待注册提取器，options 为阶段开关；不支持的提取器原样返回。
+// ApplyExtractOptions creates a configured copy for extractors backed by the unified pipeline.
+// Unsupported extractors are returned unchanged.
 func ApplyExtractOptions(extractor basetypes.Extractor, options ExtractOptions) basetypes.Extractor {
 	pipeline, ok := extractor.(*ExtractPipeline)
 	if !ok {

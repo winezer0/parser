@@ -98,6 +98,51 @@ func (w *tsFlowWalker) exprSources(node *sitter.Node) []string {
 	return dedupeStrings(sources)
 }
 
+// flowSources selects the expression sources permitted by the active flow mode.
+func (w *tsFlowWalker) flowSources(node *sitter.Node) []string {
+	if w.mode == tsFlowBase {
+		return w.simpleExprSources(node)
+	}
+	if w.mode == tsFlowFull && w.isSimpleFlowRoot(node) {
+		return nil
+	}
+	return w.exprSources(node)
+}
+
+// simpleExprSources returns bounded TypeScript sources for BaseValueFlow.
+func (w *tsFlowWalker) simpleExprSources(node *sitter.Node) []string {
+	if node == nil {
+		return nil
+	}
+	switch node.Type() {
+	case "identifier", "shorthand_property_identifier", "member_expression", "subscript_expression":
+		return w.exprSources(node)
+	case "parenthesized_expression", "await_expression", "non_null_expression":
+		if node.NamedChildCount() > 0 {
+			return w.simpleExprSources(node.NamedChild(0))
+		}
+	}
+	return nil
+}
+
+// isSimpleFlowRoot reports roots whose direct propagation is owned by BaseValueFlow.
+func (w *tsFlowWalker) isSimpleFlowRoot(node *sitter.Node) bool {
+	if node == nil {
+		return false
+	}
+	switch node.Type() {
+	case "identifier", "shorthand_property_identifier", "member_expression", "subscript_expression":
+		return true
+	case "parenthesized_expression", "await_expression", "non_null_expression":
+		if node.NamedChildCount() == 0 {
+			return false
+		}
+		return w.isSimpleFlowRoot(node.NamedChild(0))
+	default:
+		return false
+	}
+}
+
 func (w *tsFlowWalker) resolveFieldAccess(node *sitter.Node) (tsFieldInfo, string) {
 	receiverType, name := w.resolveFieldReference(node)
 	if receiverType == "" || name == "" {

@@ -6,8 +6,6 @@ import (
 	"github.com/winezer0/parser/basetypes"
 	"github.com/winezer0/parser/tsemitter"
 
-	"github.com/winezer0/parser/languages/langutils"
-
 	sitter "github.com/winezer0/parser/tsitter"
 )
 
@@ -85,8 +83,17 @@ func resolvePyReceiverType(receiver string, callerID string, tenv typeEnv, resul
 }
 
 func pyCallerReceiverType(callerID string, result *basetypes.ExtractionResult) string {
+	if result == nil {
+		return ""
+	}
+	if result.FileAnalysisIndex != nil {
+		return result.FileAnalysisIndex.Receiver(callerID)
+	}
 
 	for _, n := range result.Nodes {
+		if n == nil {
+			continue
+		}
 
 		if n.ID == callerID {
 
@@ -125,7 +132,7 @@ func (h *PyHandler) emitPythonReads(em *tsemitter.NodeEmitter, src []byte, tenv 
 
 	}
 
-	funcRanges := langutils.BuildFuncRanges(result)
+	funcRangeIndex := basetypes.BuildFuncRangeIndex(result)
 
 	walkPyTree(root, func(node *sitter.Node) {
 
@@ -149,7 +156,7 @@ func (h *PyHandler) emitPythonReads(em *tsemitter.NodeEmitter, src []byte, tenv 
 
 		}
 
-		callerID := langutils.FindEnclosingFunc(funcRanges, expr.line)
+		callerID := funcRangeIndex.FindEnclosingFunc(expr.line)
 
 		if callerID == "" {
 
@@ -178,7 +185,7 @@ func (h *PyHandler) emitPythonWrites(em *tsemitter.NodeEmitter, src []byte, tenv
 
 	}
 
-	funcRanges := langutils.BuildFuncRanges(result)
+	funcRangeIndex := basetypes.BuildFuncRangeIndex(result)
 
 	walkPyTree(root, func(node *sitter.Node) {
 
@@ -201,7 +208,7 @@ func (h *PyHandler) emitPythonWrites(em *tsemitter.NodeEmitter, src []byte, tenv
 
 		}
 
-		callerID := langutils.FindEnclosingFunc(funcRanges, expr.line)
+		callerID := funcRangeIndex.FindEnclosingFunc(expr.line)
 
 		if callerID == "" {
 

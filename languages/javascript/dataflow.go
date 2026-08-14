@@ -20,6 +20,13 @@ type jsFlowScope struct {
 	types    map[string]string
 }
 
+type jsFlowMode uint8
+
+const (
+	jsFlowFull jsFlowMode = iota
+	jsFlowBase
+)
+
 func newJSFlowScope() *jsFlowScope {
 	return &jsFlowScope{
 		bindings: map[string][]string{},
@@ -38,26 +45,35 @@ type jsFlowWalker struct {
 	fieldIndex     jsFieldInfoIndex
 	emittedLocals  map[string]struct{}
 	seenNodes      map[uintptr]struct{}
-	returnsOnly    bool
+	mode           jsFlowMode
+	facts          *basetypes.FlowFactCache
 }
 
-func (h *JSHandler) emitJSDataflow(em *tsemitter.NodeEmitter, src []byte, returnsOnly bool) {
+func (h *JSHandler) emitJSDataflow(em *tsemitter.NodeEmitter, src []byte, mode jsFlowMode, facts *basetypes.FlowFactCache, candidates map[string]bool, functionBodies *langutils.FunctionBodyIndex) {
 	root := em.Root
 	if root == nil {
 		return
 	}
 	filePath := em.FilePath
-	funcRanges := langutils.BuildFuncRanges(em.Result)
+	funcRangeIndex := basetypes.BuildFuncRangeIndex(em.Result)
+	if functionBodies == nil {
+		functionBodies = langutils.BuildFunctionBodyIndex(root, funcRangeIndex, "function_declaration", "generator_function_declaration", "method_definition", "arrow_function", "generator_function")
+	}
 	fieldIndex := buildJSFieldInfoIndex(em.Result)
-	walkJSFunctions(root, funcRanges, func(fn *sitter.Node, ownerID string) {
-		body := fn.ChildByFieldName("body")
+	for _, ownerID := range functionBodies.Order {
+		entry := functionBodies.ByID[ownerID]
+		fn := entry.Declaration
+		if mode == jsFlowFull && len(candidates) > 0 && !candidates[ownerID] {
+			continue
+		}
+		body := entry.Body
 		if body == nil {
-			return
+			continue
 		}
 		receiver := findJSOwnerReceiver(em.Result, ownerID)
 		walker := &jsFlowWalker{
 			ownerID:        ownerID,
-			ownerStartLine: int(fn.StartPoint().Row) + 1,
+			ownerStartLine: entry.StartLine,
 			ownerReceiver:  receiver,
 			filePath:       filePath,
 			src:            src,
@@ -66,26 +82,11 @@ func (h *JSHandler) emitJSDataflow(em *tsemitter.NodeEmitter, src []byte, return
 			fieldIndex:     fieldIndex,
 			emittedLocals:  map[string]struct{}{},
 			seenNodes:      map[uintptr]struct{}{},
-			returnsOnly:    returnsOnly,
+			mode:           mode,
+			facts:          facts,
 		}
 		walker.seedParams(fn)
 		walker.walk(body)
-	})
-}
-
-func walkJSFunctions(node *sitter.Node, ranges []langutils.FuncRange, visit func(fn *sitter.Node, ownerID string)) {
-	if node == nil {
-		return
-	}
-	switch node.Type() {
-	case "function_declaration", "generator_function_declaration", "method_definition", "arrow_function", "generator_function":
-		ownerID := langutils.FindEnclosingFunc(ranges, int(node.StartPoint().Row)+1)
-		if ownerID != "" {
-			visit(node, ownerID)
-		}
-	}
-	for i := 0; i < int(node.NamedChildCount()); i++ {
-		walkJSFunctions(node.NamedChild(i), ranges, visit)
 	}
 }
 
@@ -138,6 +139,23 @@ func (w *jsFlowWalker) walk(node *sitter.Node) {
 
 func buildJSFieldInfoIndex(result *basetypes.ExtractionResult) jsFieldInfoIndex {
 	index := make(jsFieldInfoIndex)
+	if result != nil && result.FileAnalysisIndex != nil {
+		for _, nodes := range result.FileAnalysisIndex.FieldsByReceiverAndName {
+			for _, node := range nodes {
+				if node == nil || node.Kind != basetypes.KindField {
+					continue
+				}
+				receiver, _ := node.Meta[basetypes.MetaReceiver].(string)
+				if receiver == "" || node.Name == "" {
+					continue
+				}
+				fieldType, _ := node.Meta[basetypes.MetaFieldType].(string)
+				isStatic, _ := node.Meta[basetypes.MetaIsStatic].(bool)
+				index[receiver+"::"+node.Name] = jsFieldInfo{id: node.ID, fieldType: fieldType, isStatic: isStatic}
+			}
+		}
+		return index
+	}
 	for _, node := range result.Nodes {
 		if node.Kind != basetypes.KindField {
 			continue
@@ -154,6 +172,9 @@ func buildJSFieldInfoIndex(result *basetypes.ExtractionResult) jsFieldInfoIndex 
 }
 
 func findJSOwnerReceiver(result *basetypes.ExtractionResult, ownerID string) string {
+	if result != nil && result.FileAnalysisIndex != nil {
+		return result.FileAnalysisIndex.Receiver(ownerID)
+	}
 	for _, node := range result.Nodes {
 		if node.ID != ownerID {
 			continue

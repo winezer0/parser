@@ -1,4 +1,4 @@
-﻿package java
+package java
 
 import (
 	"strings"
@@ -311,12 +311,17 @@ func javaMethodHasAnnotation(methodNode *sitter.Node, src []byte, name string) b
 	return false
 }
 
-func buildFuncRanges(result *basetypes.ExtractionResult) []funcRange {
-	return langutils.BuildFuncRanges(result)
+// buildFuncRanges builds the shared function range index.
+func buildFuncRanges(result *basetypes.ExtractionResult) *funcRange {
+	return basetypes.BuildFuncRangeIndex(result)
 }
 
-func findEnclosingFunc(ranges []funcRange, line int) string {
-	return langutils.FindEnclosingFunc(ranges, line)
+// findEnclosingFunc finds the function containing the given line number.
+func findEnclosingFunc(ranges *funcRange, line int) string {
+	if ranges == nil {
+		return ""
+	}
+	return ranges.FindEnclosingFunc(line)
 }
 
 func stampScopePkg(result *basetypes.ExtractionResult, pkg string) {

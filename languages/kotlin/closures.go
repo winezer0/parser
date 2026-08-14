@@ -4,6 +4,7 @@ import (
 	"strings"
 
 	"github.com/winezer0/parser/basetypes"
+	"github.com/winezer0/parser/languages/langutils"
 	"github.com/winezer0/parser/tsemitter"
 	sitter "github.com/winezer0/parser/tsitter"
 )
@@ -12,7 +13,7 @@ import (
 // - KindClosure node with is_closure metadata
 // - EdgeMemberOf
 // - EdgeCaptures
-func (h *KtHandler) emitKotlinLambdaCaptures(em *tsemitter.NodeEmitter, src []byte) {
+func (h *KtHandler) emitKotlinLambdaCaptures(em *tsemitter.NodeEmitter, src []byte, functionBodies *langutils.FunctionBodyIndex) {
 	filePath := em.FilePath
 	result := em.Result
 	root := em.Root
@@ -20,19 +21,29 @@ func (h *KtHandler) emitKotlinLambdaCaptures(em *tsemitter.NodeEmitter, src []by
 		return
 	}
 	funcRanges := buildFuncRanges(result)
-	for _, n := range result.Nodes {
+	if functionBodies == nil {
+		functionBodies = langutils.BuildFunctionBodyIndexWithResolver(root, funcRanges, findKotlinFunctionBody, "function_declaration")
+	}
+	nodes := result.Nodes
+	if result.FileAnalysisIndex != nil {
+		nodes = result.FileAnalysisIndex.FunctionNodes
+	}
+	for _, n := range nodes {
 		if n.Kind != basetypes.KindFunction && n.Kind != basetypes.KindMethod {
 			continue
 		}
 		if n.FilePath != filePath {
 			continue
 		}
-		h.emitKotlinClosureNodes(n.ID, root, src, em, funcRanges)
+		entry, ok := functionBodies.ByID[n.ID]
+		if ok {
+			h.emitKotlinClosureNodes(n.ID, entry.Body, src, em, funcRanges)
+		}
 	}
 }
 
 // emitKotlinCloseNodes
-func (h *KtHandler) emitKotlinClosureNodes(ownerID string, root *sitter.Node, src []byte, em *tsemitter.NodeEmitter, funcRanges []funcRange) {
+func (h *KtHandler) emitKotlinClosureNodes(ownerID string, root *sitter.Node, src []byte, em *tsemitter.NodeEmitter, funcRanges *funcRange) {
 	filePath := em.FilePath
 	result := em.Result
 	var walk func(*sitter.Node)

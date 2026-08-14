@@ -1,4 +1,4 @@
-﻿package rust
+package rust
 
 import (
 	"github.com/winezer0/parser/basetypes"
@@ -7,6 +7,6 @@ import (
 
 // ProcessRoutes Emits Rust framework route edges
 func (h *RustHandler) ProcessRoutes(src []byte, em *tsemitter.NodeEmitter, ctx *basetypes.HandlerCtx) {
-	h.emitAxumEdges(src, em)
-	h.emitActixEdges(src, em)
+	h.emitAxumEdges(src, em, ctx)
+	h.emitActixEdges(src, em, ctx)
 }

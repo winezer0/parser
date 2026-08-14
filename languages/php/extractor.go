@@ -4,7 +4,6 @@ import (
 	"strings"
 
 	"github.com/winezer0/parser/basetypes"
-	"github.com/winezer0/parser/languages/langutils"
 	"github.com/winezer0/parser/pipeline"
 	"github.com/winezer0/parser/tsemitter"
 	sitter "github.com/winezer0/parser/tsitter"
@@ -13,6 +12,11 @@ import (
 // NewPHPExtractor creates a new PHP extractor.
 func NewPHPExtractor() *pipeline.ExtractPipeline {
 	return pipeline.NewExtractPipeline(NewPhpHandler())
+}
+
+// NewPHPExtractorWithOptions creates a PHP extractor with stage options.
+func NewPHPExtractorWithOptions(options pipeline.ExtractOptions) *pipeline.ExtractPipeline {
+	return pipeline.NewExtractPipelineWithOptions(NewPhpHandler(), options)
 }
 
 // phpCountArguments counts the named children in call arguments.
@@ -108,9 +112,9 @@ func phpCaptureNewExpression(node *sitter.Node, src []byte) phpDeferredCall {
 
 // emitPhpCallEdges emits PHP call edges.
 func (h *PhpHandler) emitPhpCallEdges(em *tsemitter.NodeEmitter, calls []phpDeferredCall, tenv map[string]string, src []byte) {
-	funcRanges := langutils.BuildFuncRanges(em.Result)
+	funcRangeIndex := basetypes.BuildFuncRangeIndex(em.Result)
 	for _, c := range calls {
-		callerID := langutils.FindEnclosingFunc(funcRanges, c.line)
+		callerID := funcRangeIndex.FindEnclosingFunc(c.line)
 		if callerID == "" {
 			callerID = em.FileID
 		}

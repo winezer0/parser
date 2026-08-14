@@ -6,7 +6,7 @@ Kotlin 语言代码图解析器，基于 tree-sitter 从 Kotlin 源文件中提�
 
 - Implements `basetypes.NodeHandler` interface
 - Driven by `basetypes.ExtractPipeline` (implements `basetypes.Extractor`)
-- Implements `DataflowProcessor` + `FrameworkProcessor` optional interfaces
+- Implements `StructuralProcessor` + `BaseValueFlowProcessor` + `FullValueFlowProcessor` + `FrameworkProcessor` optional interfaces
 
 ## Features
 
@@ -41,7 +41,7 @@ Kotlin 语言代码图解析器，基于 tree-sitter 从 Kotlin 源文件中提�
 
 | File                   | Description                                             |
 |:-----------------------|:--------------------------------------------------------|
-| `handler.go`           | NodeHandler + DataflowProcessor + FrameworkProcessor 实现 |
+| `handler.go`           | NodeHandler + staged flow + FrameworkProcessor 实现 |
 | `extractor.go`         | Pipeline 转发器（Extractor 接口）                              |
 | `nodes.go`             | 节点发射逻辑                                                  |
 | `edges.go`             | 边发射逻辑                                                   |

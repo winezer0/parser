@@ -5,8 +5,8 @@ import (
 
 	"github.com/winezer0/parser/basetypes"
 	"github.com/winezer0/parser/graphrelations"
+	"github.com/winezer0/parser/languages/langutils"
 	"github.com/winezer0/parser/tsemitter"
-	sitter "github.com/winezer0/parser/tsitter"
 )
 
 var honoRouteMethods = map[string]bool{
@@ -15,43 +15,40 @@ var honoRouteMethods = map[string]bool{
 	"on": true, "route": true,
 }
 
-func detectJSHonoRoutes(root *sitter.Node, src []byte) []expressRouteEvent {
+func detectJSHonoRoutes(index *langutils.SyntaxNodeIndex, src []byte) []expressRouteEvent {
 	var events []expressRouteEvent
-	walkJSNodes(root, func(n *sitter.Node) bool {
-		if n.Type() != "call_expression" {
-			return true
-		}
+	for _, n := range index.Nodes("call_expression") {
 		fn := n.ChildByFieldName("function")
 		if fn == nil || fn.Type() != "member_expression" {
-			return true
+			continue
 		}
 		prop := fn.ChildByFieldName("property")
 		if prop == nil {
-			return true
+			continue
 		}
 		method := prop.Content(src)
 		if !honoRouteMethods[method] {
-			return true
+			continue
 		}
 		obj := fn.ChildByFieldName("object")
 		if obj == nil {
-			return true
+			continue
 		}
 		objText := obj.Content(src)
 		if !strings.HasPrefix(objText, "app") && objText != "router" && objText != "r" {
-			return true
+			continue
 		}
 		args := n.ChildByFieldName("arguments")
 		if args == nil || args.NamedChildCount() == 0 {
-			return true
+			continue
 		}
 		firstArg := args.NamedChild(0)
 		if firstArg == nil {
-			return true
+			continue
 		}
 		path := strings.Trim(firstArg.Content(src), "\"'`")
 		if path == "" || !strings.HasPrefix(path, "/") {
-			return true
+			continue
 		}
 		events = append(events, expressRouteEvent{
 			method:   method,
@@ -59,8 +56,7 @@ func detectJSHonoRoutes(root *sitter.Node, src []byte) []expressRouteEvent {
 			handlers: jsRouteHandlers(n, src),
 			line:     int(n.StartPoint().Row) + 1,
 		})
-		return true
-	})
+	}
 	return events
 }
 
@@ -113,7 +109,7 @@ func (h *JSHandler) emitJSHonoRoutes(events []expressRouteEvent, em *tsemitter.N
 	}
 }
 
-func (h *JSHandler) mineJSHonoRoutes(src []byte, em *tsemitter.NodeEmitter) {
-	events := detectJSHonoRoutes(em.Root, src)
+func (h *JSHandler) mineJSHonoRoutes(src []byte, em *tsemitter.NodeEmitter, index *langutils.SyntaxNodeIndex) {
+	events := detectJSHonoRoutes(index, src)
 	h.emitJSHonoRoutes(events, em)
 }

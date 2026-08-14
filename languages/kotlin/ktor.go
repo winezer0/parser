@@ -4,21 +4,19 @@ import (
 	"strings"
 
 	"github.com/winezer0/parser/basetypes"
+	"github.com/winezer0/parser/languages/langutils"
 	"github.com/winezer0/parser/tsemitter"
 	sitter "github.com/winezer0/parser/tsitter"
 )
 
 // emitKtorEdges scans the Ktor framework semantics in Kotlin source code and emits associated edges
-func (h *KtHandler) emitKtorEdges(src []byte, em *tsemitter.NodeEmitter) {
-	root := em.Root
+func (h *KtHandler) emitKtorEdges(src []byte, em *tsemitter.NodeEmitter, ctx *basetypes.HandlerCtx) {
 	result := em.Result
 	funcRanges := buildFuncRanges(result)
-	walkKtorNodes(root, func(node *sitter.Node) bool {
-		if node.Type() == "call_expression" {
-			h.emitKtorRouteCall(node, src, em, funcRanges)
-		}
-		return true
-	})
+	index := langutils.GetSyntaxNodeIndex(ctx, em.Root)
+	for _, node := range index.Nodes("call_expression") {
+		h.emitKtorRouteCall(node, src, em, funcRanges)
+	}
 }
 
 // walkKtorNodes traverses all child nodes of the AST (including unnamed nodes to override the Kotlin function_body)
@@ -46,7 +44,7 @@ var ktorHTTPMethods = map[string]string{
 }
 
 // emitKtorRouteCall detects Ktor route calls and emits edges
-func (h *KtHandler) emitKtorRouteCall(node *sitter.Node, src []byte, em *tsemitter.NodeEmitter, funcRanges []funcRange) {
+func (h *KtHandler) emitKtorRouteCall(node *sitter.Node, src []byte, em *tsemitter.NodeEmitter, funcRanges *funcRange) {
 	filePath := em.FilePath
 	result := em.Result
 	if node == nil {

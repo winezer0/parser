@@ -105,6 +105,53 @@ func (w *pyFlowWalker) exprSources(node *sitter.Node) []string {
 	return dedupePyStrings(sources)
 }
 
+// flowSources selects the expression sources permitted by the active flow mode.
+func (w *pyFlowWalker) flowSources(node *sitter.Node) []string {
+	if w.mode == pyFlowBase {
+		return w.simpleExprSources(node)
+	}
+	if w.mode == pyFlowFull && w.isSimpleFlowRoot(node) {
+		return nil
+	}
+	return w.exprSources(node)
+}
+
+// simpleExprSources returns bounded Python sources for BaseValueFlow.
+func (w *pyFlowWalker) simpleExprSources(node *sitter.Node) []string {
+	if node == nil {
+		return nil
+	}
+	switch node.Type() {
+	case "identifier", basetypes.MetaAttribute:
+		return w.exprSources(node)
+	case "integer", "float", "string", "concatenated_string", "true", "false", "none":
+		return w.exprSources(node)
+	case "parenthesized_expression":
+		if node.NamedChildCount() > 0 {
+			return w.simpleExprSources(node.NamedChild(0))
+		}
+	}
+	return nil
+}
+
+// isSimpleFlowRoot reports roots whose direct propagation is owned by BaseValueFlow.
+func (w *pyFlowWalker) isSimpleFlowRoot(node *sitter.Node) bool {
+	if node == nil {
+		return false
+	}
+	switch node.Type() {
+	case "identifier", "integer", "float", "string", "concatenated_string", "true", "false", "none":
+		return true
+	case "parenthesized_expression":
+		if node.NamedChildCount() == 0 {
+			return false
+		}
+		return w.isSimpleFlowRoot(node.NamedChild(0))
+	default:
+		return false
+	}
+}
+
 func (w *pyFlowWalker) pyStringLiteralSources(node *sitter.Node) []string {
 	text := node.Content(w.src)
 	return []string{basetypes.ToNodeIDWithContext(basetypes.ToNode{NodeKind: basetypes.KindConstant, Name: text, Language: basetypes.LanguagePython, IsResolved: false}, w.em.Context)}

@@ -4,8 +4,8 @@ import (
 	"strings"
 
 	"github.com/winezer0/parser/basetypes"
+	"github.com/winezer0/parser/languages/langutils"
 	"github.com/winezer0/parser/tsemitter"
-	sitter "github.com/winezer0/parser/tsitter"
 )
 
 type celeryTaskEvent struct {
@@ -13,27 +13,22 @@ type celeryTaskEvent struct {
 	line int
 }
 
-func (h *PyHandler) detectPyCeleryTasks(root *sitter.Node, src []byte) []celeryTaskEvent {
+func (h *PyHandler) detectPyCeleryTasks(index *langutils.SyntaxNodeIndex, src []byte) []celeryTaskEvent {
 	var events []celeryTaskEvent
-	walkPyNodes(root, func(n *sitter.Node) bool {
-		if n.Type() != "decorator" {
-			return true
-		}
+	for _, n := range index.Nodes("decorator") {
 		text := n.Content(src)
 		text = strings.TrimSpace(strings.TrimPrefix(text, "@"))
 		// Matches: @app.task, @celery.task, @shared_task
 		if !strings.HasSuffix(text, ".task") && text != "shared_task" {
-			return true
+			continue
 		}
 		if text == "shared_task" || strings.HasSuffix(text, ".task") {
 			events = append(events, celeryTaskEvent{
 				name: text,
 				line: int(n.StartPoint().Row) + 1,
 			})
-			return false
 		}
-		return true
-	})
+	}
 	return events
 }
 
@@ -73,7 +68,7 @@ func (h *PyHandler) emitPyCeleryTasks(events []celeryTaskEvent, em *tsemitter.No
 	}
 }
 
-func (h *PyHandler) minePyCeleryTasks(src []byte, em *tsemitter.NodeEmitter) {
-	events := h.detectPyCeleryTasks(em.Root, src)
+func (h *PyHandler) minePyCeleryTasks(src []byte, em *tsemitter.NodeEmitter, index *langutils.SyntaxNodeIndex) {
+	events := h.detectPyCeleryTasks(index, src)
 	h.emitPyCeleryTasks(events, em)
 }

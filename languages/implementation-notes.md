@@ -197,19 +197,19 @@ All modified packages build and test clean:
 
 ## Date: 2026-08-10
 
-## Standalone returns_to extraction
+## Historical standalone returns_to extraction
 
 - Scope: `basetypes`, `pipeline`, and `languages/golang`.
-- Decision: keep the existing single-pass `StageValueFlow` output unchanged by default. When `StageValueFlow` is disabled, schedule `StageReturnsTo` to emit call-result bindings without value-flow, argument-flow, reference, or write extraction.
+- Historical decision: temporarily schedule a returns-only pass when full value flow was disabled.
 - Trade-off: `returns_to` still walks function bodies, but skips expression-source propagation; this preserves the resolver input needed for return-type inference without duplicating the normal value-flow traversal.
 - Verification: stage-option tests cover default, value-flow-disabled, and both-stages-disabled modes.
 
-## Cross-language ReturnsToProcessor consistency
+## Historical returns-only consistency
 
 - Scope: C/C++, C#, Go, Java, JavaScript, Kotlin, PHP, Python, Rust, and TypeScript handlers.
-- Decision: expose the same `ProcessReturnsTo` contract for every language that implements `ProcessValueFlow`. Each handler reuses its existing AST/dataflow walker with a returns-only flag, preserving its existing return-edge direction and metadata.
+- Historical decision: expose a separate returns-only contract for each language.
 - Standalone mode skips value-flow, argument-flow, field reads/writes, and type-enrichment side effects while retaining local/parameter bindings needed by return edges.
-- Verification: the root cross-language regression test disables `StageValueFlow` and asserts `StageReturnsTo` remains available with no `EdgeValueFlow` for all supported languages.
+- Verification: the root cross-language regression test disabled full value flow and asserted that return bindings remained available without complex value-flow edges.
 
 ## 2026-08-11 Cross-language route handler candidates
 
@@ -218,3 +218,207 @@ All modified packages build and test clean:
 - Inline closures and Ktor DSL blocks remain handlerless when no stable callable name is available. They retain the route event and are eligible for later resolver inference instead of inventing a registration-function binding.
 - Added canonical framework constants for Ktor and ThinkPHP. No parser dependency on `codeindex` was introduced.
 - Laravel resource routes now emit one route event with the complete resource action candidate list while retaining individual action call edges.
+
+## 2026-08-13 ValueFlow stage cleanup
+
+- Removed the legacy `ProcessValueFlow` and `ValueFlowProcessor` contracts from parser stage dispatch. Built-in handlers now use explicit BaseValueFlow and FullValueFlow methods.
+- Added options-aware constructors for Python and JavaScript so callers can opt into FullValueFlow without reaching into handler construction details.
+- This historical fallback was later removed after all built-in handlers adopted BaseValueFlow.
+
+## 2026-08-13 ToNode target resolution preservation
+
+- Added `basetypes.ToNodeFromID` for value-flow materializers that receive an already-generated endpoint ID.
+- Canonical `NODE::` and `UNRS::` IDs are parsed back into `ToNode`, preserving their resolved state and optional identity fields before edge construction.
+- Non-canonical non-empty IDs remain treated as resolved opaque IDs for compatibility, then follow the existing `ToNodeID` normalization behavior.
+- Replaced direct value-flow edge target assignment in Go and direct `ToNode{ID: ...}` materialization in all built-in language handlers with the shared conversion path.
+- `MakeEdge` now receives the correct target state, so unresolved value-flow endpoints retain `OriginASTInferred` instead of being promoted to `OriginASTResolved`.
+
+## 2026-08-13 Pipeline stage capability reporting
+
+- Added `ExtractPipeline.SupportedStages` to expose implemented optional stages in runner order.
+- Kept `SupportsStage` as the single capability predicate used by both APIs.
+- `StageBaseValueFlow` reports the sole value-flow capability; `returns_to` is emitted by BaseValueFlow and has no separate stage.
+- Kept `ContractProcessor` unimplemented in built-in language handlers because cross-file contract extraction and resolution belong to the contracts layer. The parser README and TODO now state this boundary explicitly.
+- Added focused pipeline and cross-language regression assertions for the 11 hand-written language handlers.
+
+# 2026-08-13 FullValueFlow verification
+
+- `go test -race ./pipeline ./languages/golang ./tsmgr` passed serially.
+- Controlled Go and TypeScript fixture benchmarks were sampled three times per
+  base/candidate case from mgsast.
+- Large-project, memory, repeated-upgrade, and depth/complexity budget tests
+  remain pending.
+
+# 2026-08-13 Graph query and SQLite verification
+
+- Added direct `QueryPaths` regression coverage for call-flow, taint-flow, and
+  default edge-kind dispatch through the common `graphquery` engine.
+- Added adapter adjacency pagination coverage in both directions with 10,001
+  edges, exercising the 5,000-row page boundary.
+- Added real SQLite context-reader coverage for connection-pool cancellation
+  and query errors after close; no driver mock was used.
+- `go test` and `go test -race` passed for the affected mgsast and codeindex
+  graph packages.
+- Remaining benchmark work is intentionally limited to large-project, memory,
+  path-level, and repeated-upgrade measurements.
+
+## 2026-08-14 ReturnsTo stage removal
+
+- Removed `ReturnsToProcessor`, `StageReturnsTo`, and per-language returns-only walker modes.
+- `returns_to` remains produced and materialized by `BaseValueFlowProcessor`.
+- This removes an unused fallback stage and its second AST traversal while preserving the edge output.
+- Cross-language regression coverage now verifies `returns_to` through BaseValueFlow.
+
+## 2026-08-14 FullValueFlow stage naming
+
+- Renamed the parser stage identifier from `StageValueFlow` to `StageFullValueFlow`.
+- Renamed its timing label from `value_flow` to `full_value_flow` to distinguish the optional full propagation stage from `EdgeValueFlow`.
+- Kept `EdgeValueFlow` and the `value_flow` edge kind unchanged because they represent graph relationships, not pipeline stages.
+- Synchronized parser tests, codeindex parser options, and stage documentation with the new identifier.
+
+## 2026-08-14 BaseValueFlow scheduling and fact-cache optimization
+
+- Deferred `FlowFactCache.Rebuild` until a FullValueFlow stage actually needs a cache, removing repeated edge scans after extraction, structural facts, calls, and closures. BaseValueFlow still owns collection and materialization exactly as before.
+- Indexed collected call facts by caller, callee, and source line. This keeps call merging and FullValueFlow's base-call suppression lookup constant-time for call-dense files without changing emitted edge shapes.
+- Regression coverage verifies duplicate call facts merge once and preserve the exact-call lookup contract.
+
+## 2026-08-14 Go BaseValueFlow AST lookup optimization
+
+- Indexed Go function and method bodies with one AST traversal before BaseValueFlow walks them.
+- Reused the indexed body by declaration start line instead of searching from the AST root for every function.
+- Preserved the previous first-match behavior for duplicate start lines and kept the existing flow walker unchanged.
+
+## 2026-08-14 Shared FuncRangeIndex
+
+- Added a lazy, file-scoped `basetypes.FuncRangeIndex` cached on `ExtractionResult`.
+- Updated `languages/langutils.BuildFuncRanges` to reuse the cached ranges across
+  calls, so Calls, StructuralFacts, framework stages, and value-flow stages do not
+  rebuild the same function/method range list.
+- Preserved the existing innermost-function selection rule and did not change AST
+  function-body lookup, receiver lookup, or cross-file behavior.
+- `ExtractionResult.AddNode` invalidates the cached index only when a function or
+  method node is appended, so closure/framework nodes do not force later stages to
+  rebuild an unchanged function-range index.
+- The range slice is treated as read-only after construction; it is valid only for
+  the current extraction result and must not be reused across files.
+
+## 2026-08-14 HandlerCtx FuncRangeIndex Integration
+
+- `HandlerCtx` now exposes getter/setter methods for the same file-scoped index
+  owned by `ExtractionResult`; it does not create a second range cache.
+- `ExtractPipeline` attaches the index immediately after `ExtractNodes` and before
+  optional stages run, so every language stage receives the completed file index.
+- Existing slice-based `BuildFuncRanges` adapters remain for compatibility. Full
+  migration of each language helper to direct index queries is intentionally a
+  follow-up because those helpers also iterate ranges and require signature-level
+  changes plus per-language regression coverage.
+
+## 2026-08-14 All-language FuncRangeIndex migration
+
+- Migrated C, C++, C#, Java, JavaScript, Kotlin, PHP, Python, Rust, and
+  TypeScript production stages from slice-based function-range construction and
+  linear lookup to `basetypes.FuncRangeIndex` queries.
+- Updated stages that enumerate functions to consume the index's read-only
+  `Ranges()` view; nested-function and equal-span selection remains owned by the
+  shared interval-tree query.
+- Kept `languages/langutils.BuildFuncRanges` and `FindEnclosingFunc` as
+  compatibility APIs for existing callers and tests. They are no longer used by
+  built-in language production stages; generic value-reference emitters now query
+  `FuncRangeIndex` directly as well.
+- Added a deterministic reference comparison covering nested, equal-span,
+  single-line, boundary, and out-of-range queries.
+- Remaining file-level indexes such as function bodies, receivers, fields,
+  parameters, and framework AST classifications are separate optimizations and
+  are not implied by this migration.
+
+## 2026-08-14 File-level body and framework index follow-up
+
+- C now builds a one-pass `FunctionBodyIndex` after node extraction and reuses
+  it in both BaseValueFlow and FullValueFlow. The old AST-root function walk is
+  retained only as a direct-helper fallback.
+- Java route traversal carries the nearest class prefix through one recursive
+  visit. Java local type inference groups variables by declaration before
+  scanning object creation expressions.
+- Added lazy `langutils.SyntaxNodeIndex` storage in `HandlerCtx`. Python,
+  JavaScript, TypeScript, Kotlin, PHP, Rust, and C# framework/route stages now
+  consume the shared node classification cache. The cache uses full child
+  traversal because Kotlin Ktor matching depends on unnamed grammar nodes.
+- The index is deliberately lazy: files without a framework stage do not pay
+  the classification traversal or its memory cost. Framework rules remain
+  language-specific; only node collection is shared.
+- Added a repeated 11-language benchmark with allocation reporting. It is a
+  small-fixture benchmark and does not establish large-project or peak-memory
+  performance.
+
+## 2026-08-14 Remaining file-index lookup migration
+
+- Reused `FileAnalysisIndex.FunctionNodes`, `FunctionsNamed`, `Node`, `TypesNamed`,
+  and `Receiver` in the remaining Rust, Kotlin, Python, C++, JavaScript,
+  TypeScript, and PHP production lookup paths.
+- Closure/framework passes now enumerate the immutable function-node slice when
+  it is available, while direct helper calls retain their linear fallback for
+  callers that do not run through `ExtractPipeline`.
+- Fixed the nil-node branch in the shared receiver lookup helper and added a
+  regression test. This prevents a malformed optional node from panicking the
+  file index builder.
+- Parser correctness is verified by the full `go test ./...` run and the
+  affected-language tests. Large-project latency percentiles, peak memory,
+  expression-text caching, and external codeindex/mgsast verification remain
+  measurement or system-integration work rather than parser correctness work.
+
+## 2026-08-14 FullValueFlow statistics correction
+
+- Recorded `CandidateCount` for unbounded file-wide FullValueFlow runs from the
+  same callable count used by execution statistics. Previously this field was
+  only populated when an explicit candidate or budget map was present.
+- Added a pipeline regression test so budget reporting remains complete without
+  changing the selected owners or emitted edges.
+
+## 2026-08-14 CSharp parameter receiver resolution
+
+- Added a file-scoped `callerID -> parameter name -> declared type` index for
+  C# callable declarations.
+- C# call emission now resolves a member receiver in this order: inferred local
+  variable type, callable parameter type, then the existing AST/alias fallback.
+  The parameter path is required for `Invoke(Alpha worker) { worker.Run(); }`
+  and preserves the receiver metadata consumed by the cross-file resolver.
+- Added a parser regression test and verified the codeindex C# cross-file truth
+  case returns the exact `Alpha.Run` target rather than an unresolved `worker.Run`
+  placeholder.
+
+## 2026-08-14 Kotlin named-node traversal
+
+- Kotlin assignment and navigation fact collection now traverses only named
+  syntax children. Assignment and property-read semantics are unchanged; Ktor
+  framework detection continues to use the full shared syntax index because its
+  grammar matching depends on unnamed children.
+- Added a hard-coded regression test for `input.value = input.other`.
+
+## 2026-08-14 CSharp structural index reuse
+
+- C# reads and writes now consume one shared `SyntaxNodeIndex` for
+  `member_access_expression` nodes during the structural stage. Direct helper
+  calls still build a local index when no context is supplied.
+- ASP.NET and EFCore reuse the same context index later in the pipeline, so the
+  file is no longer walked independently for each structural direction and
+  framework pass.
+
+## 2026-08-14 Cross-language semantic snapshot locking
+
+- Added fixed SHA-256 digests for normalized node and edge snapshots from the
+  11 primary language fixtures in `pipeline/extraction_snapshot_test.go`.
+- The test still performs repeated extraction and compares complete normalized
+  records, then compares the result with the fixed digest. This preserves both
+  determinism and a checked-in semantic baseline.
+- The digest excludes parser handles and timing fields, but includes all
+  serialized node and edge fields and metadata.
+
+## 2026-08-14 Parser file-size compliance split
+
+- Moved Java local type environment construction and inference into
+  `languages/java/type_env.go`; Java handler behavior is unchanged.
+- Moved Go standard-library receiver target materialization into
+  `languages/golang/call_edges_stdlib.go`; call edge semantics and metadata are
+  unchanged.
+- The split keeps modified production files within the project 400-line limit
+  and is covered by the existing Java and Go regression suites.

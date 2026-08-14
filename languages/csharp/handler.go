@@ -31,12 +31,14 @@ type csharpHandlerContext struct {
 	aliases         csharpAliasMap
 	methodIndex     csharpMethodIndex
 	methodInfoIndex csharpMethodInfoIndex
+	functionBodies  csharpFunctionBodyIndex
+	parameterTypes  csharpParameterTypeIndex
 }
 
 const csharpCtxKey = "csharpHandlerContext"
 
 // CSharpHandler C# language NodeHandler implementation
-// Implement NodeHandler + ValueFlowProcessor + FrameworkProcessor + ClosureProcessor + CallProcessor
+// CSharpHandler implements NodeHandler, StructuralProcessor, BaseValueFlowProcessor, FullValueFlowProcessor, FrameworkProcessor, ClosureProcessor, and CallProcessor.
 type CSharpHandler struct {
 	qAll *prequery.PreparedQuery
 }
@@ -57,7 +59,7 @@ func (h *CSharpHandler) Extensions() []string { return []string{".cs"} }
 func (h *CSharpHandler) Grammar() *tsitter.Language { return csharp.GetLanguage() }
 
 // ExtractNodes extracts graph nodes and edges from C# source files
-// EachMatch is run internally twice: the first pass extracts nodes, and the second pass infers local variable types.
+// EachMatch runs once; local-variable captures are retained as node pointers for deferred type inference.
 func (h *CSharpHandler) ExtractNodes(src []byte, em *tsemitter.NodeEmitter, ctx *basetypes.HandlerCtx) {
 	em.PkgName = langutils.DerivePackageName(em.FilePath, em.Language, em.Root, src)
 
@@ -67,6 +69,7 @@ func (h *CSharpHandler) ExtractNodes(src []byte, em *tsemitter.NodeEmitter, ctx 
 	var calls []csharpDeferredCall
 	var events []csharpEventDecl
 	var indexers []csharpIndexerDecl
+	var localVarNodes []*tsitter.Node
 
 	// Pass 1: Node extraction + call acquisition
 	prequery.EachMatch(h.qAll, em.Root, src, func(m prequery.QueryResult) {
@@ -103,6 +106,7 @@ func (h *CSharpHandler) ExtractNodes(src []byte, em *tsemitter.NodeEmitter, ctx 
 			h.emitUsing(m, em, src, aliases)
 		case m.Captures["lvar.def"] != nil:
 			h.emitLocalVariable(m, em)
+			localVarNodes = append(localVarNodes, m.Captures["lvar.def"].Node)
 		case m.Captures["call.expr"] != nil:
 			expr := m.Captures["call.expr"]
 			call := buildCSharpDeferredCall(expr.Node, src)
@@ -121,22 +125,20 @@ func (h *CSharpHandler) ExtractNodes(src []byte, em *tsemitter.NodeEmitter, ctx 
 		}
 	})
 
-	// Pass 2: Local variable type inference
 	funcRanges := buildFuncRanges(em.Result)
 	methodIndex := buildCSharpMethodIndex(em.Result)
 	methodInfoIndex := buildCSharpMethodInfoIndex(em.Result)
-	prequery.EachMatch(h.qAll, em.Root, src, func(m prequery.QueryResult) {
-		if m.Captures["lvar.def"] == nil {
-			return
-		}
-		callerID := findEnclosingFunc(funcRanges, m.Captures["lvar.def"].StartLine+1)
+	functionBodies := buildCSharpFunctionBodyIndex(em.Root, funcRanges)
+	parameterTypes := buildCSharpParameterTypeIndex(functionBodies, src, aliases)
+	for _, localVarNode := range localVarNodes {
+		callerID := findEnclosingFunc(funcRanges, int(localVarNode.StartPoint().Row)+1)
 		if callerID == "" {
-			return
+			continue
 		}
-		if name, inferredType := inferCSharpLocalType(m.Captures["lvar.def"].Node, src, callerID, em.Result, tenv, methodInfoIndex, aliases); name != "" && inferredType != "" {
+		if name, inferredType := inferCSharpLocalType(localVarNode, src, callerID, em.Result, tenv, methodInfoIndex, aliases); name != "" && inferredType != "" {
 			tenv[name] = inferredType
 		}
-	})
+	}
 
 	// Post-processing: Aggregate Shapes from emitted field nodes to type nodes
 	h.buildCSharpShapes(em)
@@ -149,77 +151,87 @@ func (h *CSharpHandler) ExtractNodes(src []byte, em *tsemitter.NodeEmitter, ctx 
 		aliases:         aliases,
 		methodIndex:     methodIndex,
 		methodInfoIndex: methodInfoIndex,
+		functionBodies:  functionBodies,
+		parameterTypes:  parameterTypes,
 	})
 }
 
-// ProcessValueFlow 生成读写、值流及事件索引器边。
-func (h *CSharpHandler) ProcessValueFlow(src []byte, em *tsemitter.NodeEmitter, ctx *basetypes.HandlerCtx) {
+// ProcessStructuralFacts emits C# reads, writes, events, and indexers.
+// ProcessStructuralFacts emits C# reads, writes, events, and indexers.
+func (h *CSharpHandler) ProcessStructuralFacts(src []byte, em *tsemitter.NodeEmitter, ctx *basetypes.HandlerCtx) {
 	hc, ok := basetypes.GetTyped[csharpHandlerContext](ctx, csharpCtxKey)
 	if !ok {
 		return
 	}
-	h.emitCSDataflow(em.FilePath, src, em, false)
-	h.emitCSharpReads(em.FilePath, src, em.Result, hc.tenv, hc.aliases, em)
-	h.emitCSharpWrites(em.FilePath, src, em.Result, hc.tenv, hc.aliases, em)
+	index := langutils.GetSyntaxNodeIndex(ctx, em.Root)
+	h.emitCSharpReads(em.FilePath, src, em.Result, hc.tenv, hc.aliases, em, index)
+	h.emitCSharpWrites(em.FilePath, src, em.Result, hc.tenv, hc.aliases, em, index)
 	h.emitCSharpEvents(em, hc.events)
 	h.emitCSharpIndexers(em, hc.indexers)
 }
 
-// ProcessReturnsTo emits call-result binding edges without full value propagation.
-func (h *CSharpHandler) ProcessReturnsTo(src []byte, em *tsemitter.NodeEmitter, ctx *basetypes.HandlerCtx) {
-	h.emitCSDataflow(em.FilePath, src, em, true)
+// ProcessFullValueFlow emits complex C# value propagation.
+func (h *CSharpHandler) ProcessFullValueFlow(src []byte, em *tsemitter.NodeEmitter, ctx *basetypes.HandlerCtx) {
+	var facts *basetypes.FlowFactCache
+	var candidates map[string]bool
+	if ctx != nil {
+		facts, candidates = ctx.Facts, ctx.FullValueFlowCandidates
+	}
+	h.emitCSDataflow(em.FilePath, src, em, csFlowFull, facts, candidates, h.csharpFunctionBodies(em, ctx), h.csharpMethodInfoIndex(ctx, em.Result))
+}
+
+// ProcessBaseValueFlow emits bounded C# assignments, arguments, and returns.
+func (h *CSharpHandler) ProcessBaseValueFlow(src []byte, em *tsemitter.NodeEmitter, ctx *basetypes.HandlerCtx) {
+	if ctx != nil && ctx.Facts != nil {
+		ctx.Facts.BeginCollection()
+	}
+	var facts *basetypes.FlowFactCache
+	if ctx != nil {
+		facts = ctx.Facts
+	}
+	h.emitCSDataflow(em.FilePath, src, em, csFlowBase, facts, nil, h.csharpFunctionBodies(em, ctx), h.csharpMethodInfoIndex(ctx, em.Result))
+	materializeCSBaseFacts(facts, em)
 }
 
 // ProcessFramework emits C# framework semantic edges (AspNet/EFCore)
 func (h *CSharpHandler) ProcessFramework(src []byte, em *tsemitter.NodeEmitter, ctx *basetypes.HandlerCtx) {
-	h.emitAspNetEdges(em, src)
-	h.emitEFCoreEdges(em.Root, src, em.FilePath, em.Result)
+	index := langutils.GetSyntaxNodeIndex(ctx, em.Root)
+	h.emitAspNetEdges(em, src, ctx)
+	h.emitEFCoreEdgesWithIndex(index, src, em.FilePath, em.Result)
 }
 
 // ProcessClosures emits C# closure nodes (lambda_expression → KindClosure)
 func (h *CSharpHandler) ProcessClosures(src []byte, em *tsemitter.NodeEmitter, ctx *basetypes.HandlerCtx) {
-	funcRanges := buildFuncRanges(em.Result)
-	for _, fr := range funcRanges {
-		body := findCSharpFuncBody(fr.ID, em.Result, em.Root)
-		if body == nil {
+	functionBodies := h.csharpFunctionBodies(em, ctx)
+	for _, functionRange := range buildFuncRanges(em.Result).Ranges() {
+		ownerID := functionRange.ID
+		entry, ok := functionBodies[ownerID]
+		if !ok {
 			continue
 		}
-		h.emitCSharpClosureNodes(fr.ID, fr.StartLine, body, src, em)
+		if entry.body == nil {
+			continue
+		}
+		h.emitCSharpClosureNodes(ownerID, entry.startLine, entry.body, src, em)
 	}
 }
 
-// findCSharpFuncBody searches the function body in the syntax tree and matches it exactly according to the function line range.
-func findCSharpFuncBody(funcID string, result *basetypes.ExtractionResult, root *tsitter.Node) *tsitter.Node {
-	if root == nil || funcID == "" {
-		return nil
-	}
-	var targetStartLine, targetEndLine int
-	for _, n := range result.Nodes {
-		if n.ID == funcID && (n.Kind == basetypes.KindMethod || n.Kind == basetypes.KindFunction) {
-			targetStartLine = n.StartLine
-			targetEndLine = n.EndLine
-			break
+// csharpFunctionBodies returns the handler's one-pass body index and falls back for direct helper tests.
+func (h *CSharpHandler) csharpFunctionBodies(em *tsemitter.NodeEmitter, ctx *basetypes.HandlerCtx) csharpFunctionBodyIndex {
+	if ctx != nil {
+		if hc, ok := basetypes.GetTyped[csharpHandlerContext](ctx, csharpCtxKey); ok && hc != nil && hc.functionBodies != nil {
+			return hc.functionBodies
 		}
 	}
-	if targetStartLine == 0 {
-		return nil
+	return buildCSharpFunctionBodyIndex(em.Root, buildFuncRanges(em.Result))
+}
+
+// csharpMethodInfoIndex returns the P0 method metadata index for dataflow inference.
+func (h *CSharpHandler) csharpMethodInfoIndex(ctx *basetypes.HandlerCtx, result *basetypes.ExtractionResult) csharpMethodInfoIndex {
+	if ctx != nil {
+		if hc, ok := basetypes.GetTyped[csharpHandlerContext](ctx, csharpCtxKey); ok && hc != nil {
+			return hc.methodInfoIndex
+		}
 	}
-	var found *tsitter.Node
-	walkCSharpNodes(root, func(n *tsitter.Node) bool {
-		if n.Type() != "method_declaration" && n.Type() != "constructor_declaration" {
-			return true
-		}
-		nodeStart := int(n.StartPoint().Row) + 1
-		nodeEnd := int(n.EndPoint().Row) + 1
-		if nodeStart != targetStartLine || nodeEnd != targetEndLine {
-			return true
-		}
-		body := n.ChildByFieldName("body")
-		if body != nil {
-			found = body
-			return false
-		}
-		return true
-	})
-	return found
+	return buildCSharpMethodInfoIndex(result)
 }

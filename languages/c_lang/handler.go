@@ -26,18 +26,19 @@ type cDeferredFieldExpr struct {
 	isWrite bool
 }
 
-// cHandlerContext shared extraction state across methods (ExtractNodes → ProcessValueFlow)
+// cHandlerContext stores shared extraction state across handler stages.
 type cHandlerContext struct {
-	calls      []cDeferredCall
-	funcRanges []funcRange
-	fieldExprs []cDeferredFieldExpr
-	tenv       map[string]map[string]string
+	calls          []cDeferredCall
+	funcRanges     *funcRange
+	fieldExprs     []cDeferredFieldExpr
+	tenv           map[string]map[string]string
+	functionBodies *langutils.FunctionBodyIndex
 }
 
 const cHandlerCtxKey = "cHandlerContext"
 
 // CHandler C language NodeHandler implementation
-// Implement NodeHandler + ValueFlowProcessor + CallProcessor
+// CHandler implements NodeHandler, StructuralProcessor, BaseValueFlowProcessor, FullValueFlowProcessor, and CallProcessor.
 type CHandler struct {
 	qAll *prequery.PreparedQuery // Precompiled query
 }
@@ -109,31 +110,79 @@ func (h *CHandler) ExtractNodes(src []byte, em *tsemitter.NodeEmitter, ctx *base
 		}
 	})
 
-	// Build a type environment and store it in ctx for use by ProcessValueFlow
+	// Build a type environment and store it in the handler context for later stages.
 	funcRanges := buildFuncRanges(em.Result)
 	tenv := cBuildTypeEnv(em.Root, src, funcRanges)
+	functionBodies := langutils.BuildFunctionBodyIndexWithResolver(
+		em.Root,
+		funcRanges,
+		cFindFunctionBody,
+		"function_definition",
+	)
 	ctx.Set(cHandlerCtxKey, &cHandlerContext{
-		calls:      calls,
-		funcRanges: funcRanges,
-		fieldExprs: fieldExprs,
-		tenv:       tenv,
+		calls:          calls,
+		funcRanges:     funcRanges,
+		fieldExprs:     fieldExprs,
+		tenv:           tenv,
+		functionBodies: functionBodies,
 	})
 }
 
-// ProcessValueFlow 生成数据流及字段读写边。
-func (h *CHandler) ProcessValueFlow(src []byte, em *tsemitter.NodeEmitter, ctx *basetypes.HandlerCtx) {
+// ProcessStructuralFacts emits C field reads and writes.
+// ProcessStructuralFacts emits C field reads and writes.
+func (h *CHandler) ProcessStructuralFacts(src []byte, em *tsemitter.NodeEmitter, ctx *basetypes.HandlerCtx) {
 	hc, ok := basetypes.GetTyped[cHandlerContext](ctx, cHandlerCtxKey)
 	if !ok {
 		return
 	}
-	h.emitCDataflow(em, src, false)
 	h.cEmitFieldReads(em.FilePath, em.Result, hc.fieldExprs, hc.funcRanges, hc.tenv, em.Context)
 	h.cEmitFieldWrites(em.FilePath, em.Result, hc.fieldExprs, hc.funcRanges, hc.tenv, em.Context)
 }
 
-// ProcessReturnsTo emits call-result binding edges without full value propagation.
-func (h *CHandler) ProcessReturnsTo(src []byte, em *tsemitter.NodeEmitter, ctx *basetypes.HandlerCtx) {
-	h.emitCDataflow(em, src, true)
+// ProcessFullValueFlow emits complex C value propagation.
+func (h *CHandler) ProcessFullValueFlow(src []byte, em *tsemitter.NodeEmitter, ctx *basetypes.HandlerCtx) {
+	var facts *basetypes.FlowFactCache
+	var candidates map[string]bool
+	if ctx != nil {
+		facts, candidates = ctx.Facts, ctx.FullValueFlowCandidates
+	}
+	var fileIndex *basetypes.FileAnalysisIndex
+	if ctx != nil {
+		fileIndex = ctx.GetFileAnalysisIndex()
+	}
+	h.emitCDataflow(em, src, cFlowFull, facts, candidates, fileIndex, h.cFunctionBodies(em, ctx))
+}
+
+// ProcessBaseValueFlow emits bounded C assignments, arguments, and returns.
+func (h *CHandler) ProcessBaseValueFlow(src []byte, em *tsemitter.NodeEmitter, ctx *basetypes.HandlerCtx) {
+	if ctx != nil && ctx.Facts != nil {
+		ctx.Facts.BeginCollection()
+	}
+	var facts *basetypes.FlowFactCache
+	if ctx != nil {
+		facts = ctx.Facts
+	}
+	var fileIndex *basetypes.FileAnalysisIndex
+	if ctx != nil {
+		fileIndex = ctx.GetFileAnalysisIndex()
+	}
+	h.emitCDataflow(em, src, cFlowBase, facts, nil, fileIndex, h.cFunctionBodies(em, ctx))
+	materializeCBaseFacts(facts, em)
+}
+
+// cFunctionBodies returns the one-pass function body index for the current file.
+func (h *CHandler) cFunctionBodies(em *tsemitter.NodeEmitter, ctx *basetypes.HandlerCtx) *langutils.FunctionBodyIndex {
+	if ctx != nil {
+		if hc, ok := basetypes.GetTyped[cHandlerContext](ctx, cHandlerCtxKey); ok && hc != nil && hc.functionBodies != nil {
+			return hc.functionBodies
+		}
+	}
+	return langutils.BuildFunctionBodyIndexWithResolver(
+		em.Root,
+		buildFuncRanges(em.Result),
+		cFindFunctionBody,
+		"function_definition",
+	)
 }
 
 // emitFunction emit function node

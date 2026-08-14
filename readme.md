@@ -75,9 +75,13 @@ parser/
 │                                                  │
 │  可选接口（P2 后处理，按需实现，自动调度）：        │
 │  ├── GrammarRouter        多语法路由              │
-│  ├── DataflowProcessor    数据流边                │
+│  ├── ContractProcessor    外部入口和契约事实      │
+│  ├── StructuralProcessor  结构事实                │
+│  ├── APIFlowProcessor     API/framework 观察      │
+│  ├── CallProcessor        调用边                  │
+│  ├── BaseValueFlowProcessor 基础值流              │
+│  ├── FullValueFlowProcessor 完整值流（默认关闭）   │
 │  ├── ClosureProcessor     闭包捕获                │
-│  ├── CallProcessor        调用边发射              │
 │  ├── SQLProcessor         SQL 检测                │
 │  ├── PubSubProcessor      消息队列                │
 │  ├── ObservabilityProcessor 监控遥测              │
@@ -108,8 +112,8 @@ parser/
 **接口只定义方法名和 I/O 格式，不定义调用流程。** Pipeline
 提供基础设施（语法解析、NodeEmitter、HandlerCtx），语言自己控制提取流程（EachMatch / walkNode / 多遍查询均可）。
 
-所有可选接口签名统一为 `(root *sitter.Node, src []byte, em *NodeEmitter, ctx *HandlerCtx)`，保持跨语言一致性。语言按需实现，Pipeline
-通过类型断言自动检测调度，未实现的接口自动跳过。
+所有处理器接口签名统一为 `(src []byte, em *NodeEmitter, ctx *HandlerCtx)`，保持跨语言一致性。语言按需实现，Pipeline
+通过类型断言自动检测调度，未实现的接口自动跳过。`FullValueFlow` 默认关闭，可通过 `ExtractOptions` 按文件或候选函数开启。
 
 ---
 
@@ -240,7 +244,7 @@ result, _ := ext.Extract("main.go", src)
 
 | 文件                  | 职责                                                      |
 |---------------------|---------------------------------------------------------|
-| `handler.go`        | `NodeHandler` 实现 + P2 接口                                |
+| `handler.go`        | `NodeHandler` 实现 + 可选阶段接口                            |
 | `extractor.go`      | 工厂函数 `NewXxxExtractor()`，返回 `*pipeline.ExtractPipeline` |
 | `nodes.go`          | 节点生成逻辑（Function, Class, Method, Type 等）                 |
 | `edges.go`          | 边生成逻辑（Calls, Imports, Extends 等）                        |
@@ -412,7 +416,9 @@ cid := basetypes.BuildContractID("http", "GET", "/api/users/{p1}")
 | 接口 \ 语言 | Go | TS | Python | Java | Rust | C# |
 |------------|----|----|--------|------|------|-----|
 | RouteProcessor（路由规范化） | ✅ Gin | ✅ Express/NestJS | ✅ Flask/FastAPI/Django | ✅ Spring | ✅ Axum/Actix | ✅ ASP.NET |
-| DataflowProcessor（数据流边） | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ |
+| StructuralProcessor（结构事实） | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ |
+| BaseValueFlowProcessor（基础值流） | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ |
+| FullValueFlowProcessor（完整值流，显式开启） | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ |
 | 语义分类（Edge Meta） | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ |
 | Shape 提取（类型字段级结构） | ✅ struct | ✅ iface/class/type | ✅ class | ✅ class | ✅ struct | ✅ class |
 
@@ -497,23 +503,22 @@ ExtractPipeline.Run(filePath, src):
   1. Parse (语法解析，支持 GrammarRouter 多语法路由)
   2. 创建文件节点 + NodeEmitter + HandlerCtx
   3. handler.ExtractNodes()         // P0 — 语言控制流程
-  4. if(DataflowProcessor)          // P2 数据流
-  5. if(ClosureProcessor)           // P2 闭包
-  6. if(CallProcessor)              // P2 调用边
-  7. if(SQLProcessor)               // P2 SQL
-  8. if(PubSubProcessor)            // P2 消息队列
-  9. if(ObservabilityProcessor)     // P2 监控
-  10. if(RouteProcessor)            // P2 路由
-  11. if(WebSocketProcessor)        // P2 WebSocket
-  12. if(ConfigProcessor)           // P2 配置键
-  13. if(FlagProcessor)             // P2 功能标志
-  14. if(FrameworkProcessor)        // P2 其他框架
-  15. return Nodes + Edges
+  4. if(ContractProcessor)          // P2 外部入口和契约事实
+  5. if(StructuralProcessor)        // P2 结构事实
+  6. if(APIFlowProcessor)           // P2 API/framework 观察
+  7. if(CallProcessor)              // P2 调用边
+  8. if(ClosureProcessor)            // P2 闭包
+  9. if(BaseValueFlowProcessor)     // P2 基础值流
+  10. if(FullValueFlowProcessor)     // P2 完整值流，默认关闭
+  11. if(SQL/PubSub/Observability)   // P2 专项语义
+  13. if(Route/WebSocket/Config/Flag) // P2 专项语义
+  14. if(FrameworkProcessor)         // P2 框架语义
+  15. Finalize and return Nodes + Edges
 ```
 
 ## 设计模式
 
-1. **Pipeline + 多接口分阶段**：P0（节点提取）→ P2 后处理（13 个可选接口）
+1. **Pipeline + 多接口分阶段**：P0（节点提取）→ P2 后处理（按能力选择性运行）
 2. **按需实现**：语言只实现自己需要的接口子集，未实现的自动跳过
 3. **语言控制提取流程**：EachMatch / walkNode / 多遍查询均可
 4. **Build tag 编译**：slim/full 模式控制语言数量

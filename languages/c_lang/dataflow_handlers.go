@@ -30,12 +30,13 @@ func (w *cFlowWalker) handleCDeclaration(node *sitter.Node) {
 		}
 		line := int(child.StartPoint().Row) + 1
 		localID := w.ensureCLocalNode(name, line, int(child.StartPoint().Column))
-		if !w.returnsOnly {
-			for _, srcID := range w.exprSources(valueNode) {
-				w.emitCValueFlow(srcID, localID, line)
-			}
+		sources := w.flowSources(valueNode)
+		for _, srcID := range sources {
+			w.emitCAssignment(srcID, localID, line)
 		}
-		w.handleCReturnsToExpr(valueNode, localID, line)
+		if w.mode == cFlowBase {
+			w.recordCCallResult(valueNode, localID, line)
+		}
 		w.scope.bindings[name] = []string{localID}
 	}
 }
@@ -61,19 +62,17 @@ func (w *cFlowWalker) handleCAssignment(node *sitter.Node) {
 		} else {
 			localID = w.ensureCLocalNode(name, line, int(left.StartPoint().Column))
 		}
-		if !w.returnsOnly {
-			for _, srcID := range w.exprSources(right) {
-				w.emitCValueFlow(srcID, localID, line)
-			}
+		sources := w.flowSources(right)
+		for _, srcID := range sources {
+			w.emitCAssignment(srcID, localID, line)
 		}
-		w.handleCReturnsToExpr(right, localID, line)
+		if w.mode == cFlowBase {
+			w.recordCCallResult(right, localID, line)
+		}
 		w.scope.bindings[name] = []string{localID}
 		return
 	}
 	if left.Type() == "field_expression" {
-		if w.returnsOnly {
-			return
-		}
 		line := int(left.StartPoint().Row) + 1
 		receiverNode := left.ChildByFieldName("argument")
 		fieldNode := left.ChildByFieldName("field")
@@ -94,9 +93,6 @@ func (w *cFlowWalker) handleCAssignment(node *sitter.Node) {
 }
 
 func (w *cFlowWalker) handleCCall(node *sitter.Node) {
-	if w.returnsOnly {
-		return
-	}
 	if node.Type() != "call_expression" {
 		return
 	}
@@ -105,6 +101,10 @@ func (w *cFlowWalker) handleCCall(node *sitter.Node) {
 		return
 	}
 	calleeTo := basetypes.ToNodeIDWithContext(basetypes.ToNode{NodeKind: basetypes.KindFunction, Name: callee, IsResolved: false}, w.em.Context)
+	if w.mode == cFlowFull && w.facts != nil && w.facts.HasBaseCompleteCall(w.ownerID, calleeTo, int(node.StartPoint().Row)+1) {
+		return
+	}
+	calleeNode := basetypes.ToNode{NodeKind: basetypes.KindFunction, Name: callee, IsResolved: false}
 	args := node.ChildByFieldName("arguments")
 	if args == nil {
 		return
@@ -115,7 +115,14 @@ func (w *cFlowWalker) handleCCall(node *sitter.Node) {
 		if arg == nil {
 			continue
 		}
-		for _, srcID := range w.exprSources(arg) {
+		sources := w.flowSources(arg)
+		for _, srcID := range sources {
+			if w.mode == cFlowBase {
+				if w.facts != nil {
+					w.facts.AddCall(basetypes.CallFact{Caller: w.ownerID, Callee: calleeTo, CalleeNode: calleeNode, CallLine: line, BaseComplete: true, ArgumentFacts: []basetypes.CallArgumentFact{{Source: srcID, Position: i, Meta: map[string]any{basetypes.MetaArgIndex: i}}}})
+				}
+				continue
+			}
 			edge := &basetypes.Edge{
 				From: srcID,
 				To:   calleeTo,
@@ -143,8 +150,13 @@ func (w *cFlowWalker) handleCReturn(node *sitter.Node) {
 		return
 	}
 	line := int(node.StartPoint().Row) + 1
-	for _, srcID := range w.exprSources(expr) {
+	sources := w.flowSources(expr)
+	for _, srcID := range sources {
 		if srcID == "" {
+			continue
+		}
+		if w.mode == cFlowBase && w.facts != nil {
+			w.facts.AddReturn(basetypes.ReturnFact{Source: srcID, Target: w.ownerID, Line: line, Kind: basetypes.EdgeReturnsTo})
 			continue
 		}
 		edge := &basetypes.Edge{

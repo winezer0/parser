@@ -136,7 +136,7 @@ func (r *Registry) SupportedLanguages() []string {
 // Logically identical to the package-level RegisterAll function; provided as a Registry method
 // for chaining convenience.
 func (r *Registry) RegisterAll() {
-	r.RegisterAllWithOptions(pipeline.ExtractOptions{})
+	r.RegisterAllWithOptions(pipeline.DefaultExtractOptions())
 }
 
 // RegisterAllWithOptions 注册全部内置语言提取器，并将可选解析阶段配置传给支持该配置的提取器。
