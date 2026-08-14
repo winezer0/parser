@@ -42,6 +42,4 @@ func registerSlimLanguages(reg *Registry) {
 	// MyBatis SQL Mapper
 	reg.Register(mybatis.NewMyBatisExtractor())
 
-	// Forest long-tail languages (slim version: vue/svelte/graphql/prisma).
-	registerSlimForestLanguages(reg)
 }

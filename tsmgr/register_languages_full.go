@@ -42,6 +42,4 @@ func registerFullLanguages(reg *Registry) {
 	// MyBatis SQL Mapper
 	reg.Register(mybatis.NewMyBatisExtractor())
 
-	// Forest long-tail languages (510+ languages).
-	registerForestLanguages(reg)
 }

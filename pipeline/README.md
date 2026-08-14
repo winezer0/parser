@@ -44,7 +44,6 @@ BaseValueFlow -> FullValueFlow -> SQL -> PubSub ->
 Observability -> Routes -> WebSocket -> Config -> Flags -> Framework
 ```
 
-`forest` 提取器直接实现 `basetypes.Extractor`，只提供通用签名、节点和导入提取，不实现上述 pipeline 阶段。
 
 ## 生命周期约定
 

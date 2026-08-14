@@ -125,8 +125,7 @@ type FlagProcessor interface {
 }
 
 // ExtractPipeline is the extraction pipeline and unified entry point.
-// It implements the basetypes.Extractor interface and can be registered directly into the
-// forest dispatch layer.
+// It implements the basetypes.Extractor interface.
 //
 // Per-language handler initialization is done directly in each handler's constructor or
 // SetXxx methods — it does not flow through the pipeline, avoiding configuration-path

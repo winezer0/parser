@@ -26,7 +26,6 @@ parser/
 │   ├── stdlib/        标准库路径检测
 │   └── detect/        文件级语言检测（含 DetectFile 统一入口）
 ├── config/          YAML 配置类型
-├── forest/          通用长尾语言提取器（510+ 语言）
 ├── languages/       11 种手写语言提取器（每语言独立子包）
 │   ├── golang/      Go 语言
 │   ├── python/      Python
@@ -94,17 +93,6 @@ parser/
 │  ExtractPipeline（桥接层，自身实现 Extractor）：    │
 │  Run(): Parse → ExtractNodes → P2 后处理 → 结果   │
 └──────────────────────────────────────────────────┘
-                           ▲
-                           │ implements
-┌──────────────────────────┴────────────────────────┐
-│  Layer 3: forest（CGO 层）                        │
-│                                                    │
-│  通用长尾语言提取器，直接实现 basetypes.Extractor    │
-│  不走 ExtractPipeline，无 P2 后处理                 │
-│  两种解析策略：                                     │
-│  ├── extractByTags()  — 语法有 tags.scm 时使用     │
-│  └── extractByWalker() — 递归遍历所有命名节点       │
-└────────────────────────────────────────────────────┘
 ```
 
 ### 设计原则
@@ -257,16 +245,7 @@ result, _ := ext.Extract("main.go", src)
 
 ---
 
-### 7. `forest` — 通用长尾语言提取器
-
-将 `go-sitter-forest` 生态（510+ 语言语法）包装为标准 `Extractor` 接口。两种解析策略：
-
-1. **`extractByTags()`** — 语法提供 `tags.scm` 时使用
-2. **`extractByWalker()`** — 回退方案：递归遍历所有命名节点
-
----
-
-### 8. `crashpool` — 崩溃隔离子进程池
+### 7. `crashpool` — 崩溃隔离子进程池
 
 在隔离子进程中运行 Tree-sitter 解析，防止 C 语法库的 segfault/OOM 崩溃主进程。
 
@@ -452,7 +431,7 @@ type ShapeField struct {
 ## 构建选项
 
 ```bash
-# 完整模式（11 手写 + 100+ forest 语言）
+# 完整模式
 go build ./...
 
 # 精简模式（~30 常用语言）
@@ -476,10 +455,6 @@ go build -tags slim ./...
   │   │  └─ nodes.go, edges.go, queries.go, imports.go, ...
   │   │  └─ framework_*.go (gin, laravel, flask, ...)
   │   │
-  │   forest/ (510+ 通用语言)
-  │      │
-  │      └── prequery (查询引擎) ← tsitter (C 绑定适配层) ← tree-sitter (C 库)
-  │
   ├── pipeline (ExtractPipeline, NodeHandler, ParseTree)  ← CGO
   ├── basetypes (Node, Edge, NodeEmitter, HandlerCtx)      ← 纯 Go，零 CGO
 ├── crashpool (崩溃隔离子进程)
@@ -489,8 +464,7 @@ go build -tags slim ./...
 依赖方向：
   pipeline → basetypes (单向)
   languages/* → pipeline → tsitter → CGO
-  forest → prequery → tsitter → CGO
-  tsmgr → languages/* + forest → (间接 CGO)
+  tsmgr → languages/* → (间接 CGO)
   basetypes → 仅 stdlib（可 CGO_ENABLED=0 编译）
 ```
 
