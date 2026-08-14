@@ -230,6 +230,7 @@ func (p *ExtractPipeline) supportsStage(stage StageID) bool {
 // Step 1: syntax parsing (supports GrammarRouter).
 
 func (p *ExtractPipeline) Run(filePath string, src []byte, pc *basetypes.ParserContext) (*basetypes.ExtractionResult, error) {
+	filePath = basetypes.NormalizePhysicalPath(filePath)
 	started := time.Now()
 	lang := p.handler.Grammar()
 	if gr, ok := p.handler.(GrammarRouter); ok {

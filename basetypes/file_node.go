@@ -16,6 +16,8 @@ type FileNodeSpec struct {
 // The spec parameter provides the base file node fields, and pc is an optional
 // read-only parser context. It returns a file node with ID and context fields populated.
 func PrepareFileNode(spec FileNodeSpec, pc *ParserContext) *Node {
+	spec.FilePath = NormalizePhysicalPath(spec.FilePath)
+	spec.Name = NormalizePhysicalPath(spec.Name)
 	node := &Node{
 		Kind:      KindFile,
 		Name:      spec.Name,

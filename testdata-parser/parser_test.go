@@ -98,6 +98,9 @@ func walkTestdata(t *testing.T, relDir string) {
 		if xerr != nil {
 			fr.Error = xerr.Error()
 		} else if result != nil {
+			assertFixtureContract(t, relPath(root, path), result)
+			assertPhysicalPathSeparators(t, result, relPath(root, path))
+			assertEdgeSemanticContracts(t, result, relPath(root, path))
 			assertUnifiedEdgeEndpoints(t, result, relPath(root, path))
 			assertNoDuplicateEdges(t, result, relPath(root, path))
 			assertNoEmptyUnresolvedKinds(t, result, relPath(root, path))
@@ -175,6 +178,42 @@ func walkTestdata(t *testing.T, relDir string) {
 	}
 	if failed > 0 {
 		t.Fatalf("%d/%d files failed", failed, len(report.Files))
+	}
+}
+
+func assertEdgeSemanticContracts(t *testing.T, result *basetypes.ExtractionResult, file string) {
+	t.Helper()
+	for _, kind := range basetypes.UncontractedEdgeKinds(result.Edges) {
+		t.Errorf("%s: edge kind %q has no semantic contract", file, kind)
+	}
+	for _, edge := range result.Edges {
+		if err := basetypes.ValidateEdgeSemanticContract(edge); err != nil {
+			t.Errorf("%s: invalid edge semantic contract: %v", file, err)
+		}
+	}
+}
+
+func assertPhysicalPathSeparators(t *testing.T, result *basetypes.ExtractionResult, file string) {
+	t.Helper()
+	check := func(label, value string) {
+		if strings.Contains(value, "\\") {
+			t.Errorf("%s: %s contains backslash: %q", file, label, value)
+		}
+	}
+	for _, node := range result.Nodes {
+		if node == nil {
+			continue
+		}
+		check("node file path", node.FilePath)
+		check("node ID file path", basetypes.ParseToNode(node.ID).FilePath)
+	}
+	for _, edge := range result.Edges {
+		if edge == nil {
+			continue
+		}
+		check("edge source file", edge.SourceFile)
+		check("edge from file path", basetypes.ParseToNode(edge.From).FilePath)
+		check("edge to file path", basetypes.ParseToNode(edge.To).FilePath)
 	}
 }
 

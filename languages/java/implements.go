@@ -1,4 +1,4 @@
-﻿package java
+package java
 
 import (
 	"strings"
@@ -87,8 +87,9 @@ func (h *JavaHandler) emitJavaImplementsEdge(node *sitter.Node, ifaceName, fileP
 	var toNode basetypes.ToNode
 	if imp, ok := importsByName[ifaceName]; ok && imp != "" {
 		edgeSource := basetypes.SourceImport
-		toNode = basetypes.ToNode{NodeKind: basetypes.KindImport, PkgName: imp, Name: "", ImportType: basetypes.ImportTypeClass, IsResolved: true}
-		toNode.PkgName = imp
+		// Keep the semantic endpoint kind even when the target is imported.
+		// PkgName retains the unresolved package identity for later resolution.
+		toNode = basetypes.ToNode{NodeKind: basetypes.KindInterface, PkgName: imp, Name: ifaceName, Language: basetypes.LanguageJava, IsResolved: false}
 		edge := basetypes.MakeEdge(classID, toNode, basetypes.EdgeImplements, filePath, int(node.StartPoint().Row)+1)
 		edge.Source = edgeSource
 		basetypes.SetRelationSubtype(edge, basetypes.RelationSubtypeInterfaceImpl)

@@ -15,8 +15,8 @@ func assertGoCmdExecInterfaceImpl(t *testing.T, result *basetypes.ExtractionResu
 		t.Error("go: missing type InterfaceImpl")
 	}
 	// Verify fields.
-	if n := findNode(result, basetypes.KindField, "InterfaceImpl.VulnChild"); n == nil {
-		t.Error("go: missing field InterfaceImpl.VulnChild")
+	if n := findNode(result, basetypes.KindField, "VulnChild"); n == nil {
+		t.Error("go: missing field VulnChild in InterfaceImpl")
 	}
 	// Verify methods.
 	if n := findNode(result, basetypes.KindMethod, "Run"); n == nil {
@@ -124,10 +124,21 @@ func assertGoVulnRunner(t *testing.T, result *basetypes.ExtractionResult) {
 	if n := findNode(result, basetypes.KindInterface, "VulnRunner"); n == nil {
 		t.Error("go: missing interface VulnRunner")
 	} else {
-		methods, _ := n.Meta[basetypes.MetaMethods].([]any)
-		if len(methods) == 0 {
+		methods := n.Meta[basetypes.MetaMethods]
+		if !hasMethodsMetadata(methods) {
 			t.Error("VulnRunner methods list is empty")
 		}
+	}
+}
+
+func hasMethodsMetadata(value any) bool {
+	switch methods := value.(type) {
+	case []string:
+		return len(methods) > 0
+	case []any:
+		return len(methods) > 0
+	default:
+		return false
 	}
 }
 

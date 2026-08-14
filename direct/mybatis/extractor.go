@@ -145,6 +145,7 @@ func newMyBatisExtractionState(filePath string, src []byte, pc *basetypes.Parser
 //
 // Returns: the single-file extraction result, or a parse error.
 func (e *MyBatisExtractor) Extract(filePath string, src []byte, pc *basetypes.ParserContext) (*basetypes.ExtractionResult, error) {
+	filePath = basetypes.NormalizePhysicalPath(filePath)
 	state := newMyBatisExtractionState(filePath, src, pc)
 	if !IsMyBatisMapper(src) {
 		return state.result, nil

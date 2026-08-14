@@ -46,7 +46,7 @@ func assertProjectFiles(t *testing.T, registry *tsmgr.Registry, root string, pro
 			return nil
 		}
 		got[rel] = true
-		assertFixtureFile(t, registry, path, spec)
+		assertFixtureFile(t, registry, root, project.name, path, spec)
 		return nil
 	})
 	if err != nil {
@@ -59,7 +59,7 @@ func assertProjectFiles(t *testing.T, registry *tsmgr.Registry, root string, pro
 	}
 }
 
-func assertFixtureFile(t *testing.T, registry *tsmgr.Registry, path string, spec fixtureFileSpec) {
+func assertFixtureFile(t *testing.T, registry *tsmgr.Registry, root, group, path string, spec fixtureFileSpec) {
 	t.Helper()
 	source, err := os.ReadFile(path)
 	if err != nil {
@@ -89,6 +89,14 @@ func assertFixtureFile(t *testing.T, registry *tsmgr.Registry, path string, spec
 		return
 	}
 	assertResultShape(t, path, result)
+	assertFixtureContract(t, path, result)
+	assertPhysicalPathSeparators(t, result, path)
+	assertEdgeSemanticContracts(t, result, path)
+	assertUnifiedEdgeEndpoints(t, result, path)
+	assertNoEmptyUnresolvedKinds(t, result, path)
+	assertNoDuplicateEdges(t, result, path)
+	assertResolverOwnership(t, result, path)
+	assertImportSourceSemantics(t, result, path)
 	for _, nodes := range spec.nodes {
 		for _, name := range nodes.names {
 			assertNodePresent(t, path, result, nodes.kind, name)
@@ -96,6 +104,30 @@ func assertFixtureFile(t *testing.T, registry *tsmgr.Registry, path string, spec
 	}
 	for _, edge := range spec.edges {
 		assertEdgePresent(t, path, result, edge)
+	}
+	rel, err := filepath.Rel(root, path)
+	if err != nil {
+		t.Fatalf("relative fixture path: %v", err)
+	}
+	runAssertions(t, group, rel, result)
+}
+
+// assertFixtureContract verifies the common extraction contract for every fixture.
+func assertFixtureContract(t *testing.T, path string, result *basetypes.ExtractionResult) {
+	t.Helper()
+	if !hasFileNode(result, filepath.Base(path)) {
+		t.Errorf("%s: missing file node", path)
+	}
+	for _, node := range result.Nodes {
+		if node == nil {
+			continue
+		}
+		if node.Kind == "" || node.Name == "" {
+			t.Errorf("%s: node has empty kind or name: %#v", path, node)
+		}
+		if node.ID == "" {
+			t.Errorf("%s: node %s(%s) has empty ID", path, node.Kind, node.Name)
+		}
 	}
 }
 
@@ -146,7 +178,7 @@ func assertEdgePresent(t *testing.T, path string, result *basetypes.ExtractionRe
 			continue
 		}
 		from := basetypes.ParseToNode(edge.From)
-		if from.Name != want.from {
+		if from.Name != want.from || from.FilePath != basetypes.NormalizePhysicalPath(path) {
 			continue
 		}
 		to := basetypes.ParseToNode(edge.To)
@@ -164,7 +196,7 @@ func endpointMatches(node basetypes.ToNode, kind basetypes.NodeKind, name string
 	if node.NodeKind == basetypes.KindImport && (kind == basetypes.KindType || kind == basetypes.KindInterface) {
 		return strings.HasSuffix(node.PkgName, "."+name) || strings.HasSuffix(node.PkgName, "/"+name)
 	}
-	return node.NodeKind == kind && (strings.HasSuffix(node.PkgName, "."+name) || strings.HasSuffix(node.PkgName, "/"+name))
+	return false
 }
 
 func normalizeFixturePath(path string) string {

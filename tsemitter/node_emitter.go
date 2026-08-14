@@ -49,6 +49,8 @@ type EdgeSpec struct {
 
 // NewNodeEmitter creates an emitter and automatically prepares file-level emission state.
 func NewNodeEmitter(root *sitter.Node, filePath, fileID, language string, result *basetypes.ExtractionResult) NodeEmitter {
+	filePath = basetypes.NormalizePhysicalPath(filePath)
+	fileID = basetypes.NormalizePhysicalPath(fileID)
 	return NodeEmitter{
 		Root:     root,
 		FilePath: filePath,

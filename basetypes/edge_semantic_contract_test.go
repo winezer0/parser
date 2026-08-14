@@ -1,0 +1,82 @@
+package basetypes
+
+import "testing"
+
+func TestValidateEdgeSemanticContract(t *testing.T) {
+	tests := []struct {
+		name  string
+		edge  *Edge
+		valid bool
+	}{
+		{
+			name:  "implements type to interface",
+			edge:  &Edge{From: ToNode{NodeKind: KindType, Name: "Impl", IsResolved: true}.ToNodeID(), To: ToNode{NodeKind: KindInterface, Name: "Runner", IsResolved: false}.ToNodeID(), Kind: EdgeImplements},
+			valid: true,
+		},
+		{
+			name: "rejects reversed implements",
+			edge: &Edge{From: ToNode{NodeKind: KindInterface, Name: "Runner", IsResolved: true}.ToNodeID(), To: ToNode{NodeKind: KindType, Name: "Impl", IsResolved: false}.ToNodeID(), Kind: EdgeImplements},
+		},
+		{
+			name:  "reads function to field",
+			edge:  &Edge{From: ToNode{NodeKind: KindFunction, Name: "read", IsResolved: true}.ToNodeID(), To: ToNode{NodeKind: KindField, Name: "host", IsResolved: true}.ToNodeID(), Kind: EdgeReads},
+			valid: true,
+		},
+		{
+			name:  "references file to type",
+			edge:  &Edge{From: ToNode{NodeKind: KindFile, Name: "main.go", IsResolved: true}.ToNodeID(), To: ToNode{NodeKind: KindType, Name: "Config", IsResolved: true}.ToNodeID(), Kind: EdgeReferences},
+			valid: true,
+		},
+		{
+			name:  "annotates type",
+			edge:  &Edge{From: ToNode{NodeKind: KindType, Name: "Controller", IsResolved: true}.ToNodeID(), To: ToNode{NodeKind: KindType, Name: "RestController", IsResolved: true}.ToNodeID(), Kind: EdgeAnnotated},
+			valid: true,
+		},
+		{
+			name:  "queries function to table",
+			edge:  &Edge{From: ToNode{NodeKind: KindFunction, Name: "listUsers", IsResolved: true}.ToNodeID(), To: ToNode{NodeKind: KindTable, Name: "users", IsResolved: true}.ToNodeID(), Kind: EdgeQueries},
+			valid: true,
+		},
+		{
+			name: "rejects type as query source",
+			edge: &Edge{From: ToNode{NodeKind: KindType, Name: "User", IsResolved: true}.ToNodeID(), To: ToNode{NodeKind: KindTable, Name: "users", IsResolved: true}.ToNodeID(), Kind: EdgeQueries},
+		},
+		{
+			name:  "allows dynamic external call import placeholder",
+			edge:  &Edge{From: ToNode{NodeKind: KindFunction, Name: "dispatch", IsResolved: true}.ToNodeID(), To: ToNode{NodeKind: KindImport, Name: "*", IsResolved: true}.ToNodeID(), Kind: EdgeCalls, Meta: map[string]any{MetaDynShape: "subscript"}},
+			valid: true,
+		},
+	}
+	for _, tc := range tests {
+		t.Run(tc.name, func(t *testing.T) {
+			err := ValidateEdgeSemanticContract(tc.edge)
+			if tc.valid && err != nil {
+				t.Fatalf("unexpected validation error: %v", err)
+			}
+			if !tc.valid && err == nil {
+				t.Fatal("expected validation error")
+			}
+		})
+	}
+}
+
+func TestEdgeSemanticContractsAreNonEmpty(t *testing.T) {
+	for kind, contract := range edgeSemanticContracts {
+		if len(contract.From) == 0 || len(contract.To) == 0 {
+			t.Errorf("%s has an empty endpoint contract", kind)
+		}
+	}
+}
+
+func TestUncontractedEdgeKinds(t *testing.T) {
+	edges := []*Edge{
+		{Kind: EdgeCalls},
+		{Kind: EdgeKind("future_edge")},
+		{Kind: EdgeKind("future_edge")},
+		nil,
+	}
+	got := UncontractedEdgeKinds(edges)
+	if len(got) != 1 || got[0] != EdgeKind("future_edge") {
+		t.Fatalf("unexpected uncontracted edge kinds: %v", got)
+	}
+}

@@ -62,8 +62,9 @@ func (h *JavaHandler) emitClass(m prequery.QueryResult, em *tsemitter.NodeEmitte
 		var toNode basetypes.ToNode
 		edgeSource := basetypes.SourceUnknown
 		if imp, ok := importsByName[parent]; ok && imp != "" {
-			toNode = basetypes.ToNode{NodeKind: basetypes.KindImport, PkgName: imp, Name: "", ImportType: basetypes.ImportTypeClass, IsResolved: true}
-			toNode.PkgName = imp
+			// Preserve the type meaning of the inheritance target; the package
+			// remains available for cross-file resolution.
+			toNode = basetypes.ToNode{NodeKind: basetypes.KindType, PkgName: imp, Name: parent, Language: basetypes.LanguageJava, IsResolved: false}
 			edgeSource = basetypes.SourceImport
 		} else {
 			toNode = basetypes.ToNode{NodeKind: basetypes.KindType, Name: parent, Language: basetypes.LanguageJava, IsResolved: false}
