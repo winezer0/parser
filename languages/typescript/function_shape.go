@@ -4,6 +4,7 @@ import (
 	"strings"
 
 	"github.com/winezer0/parser/basetypes"
+	"github.com/winezer0/parser/languages/langutils"
 	"github.com/winezer0/parser/tsemitter"
 	sitter "github.com/winezer0/parser/tsitter"
 )
@@ -211,7 +212,11 @@ func (h *TSHandler) emitTSGenericParamNodes(ownerID string, decl *sitter.Node, s
 		result.AddEdge(em.PrepareEdge(edge))
 		// generic constraint type reference: <T extends SomeType> where SomeType is the typed_as target
 		if b := tp["bound"]; b != "" {
-			if canon := canonicalizeTSTypeRef(b); canon != "" {
+			for _, boundName := range langutils.GenericBoundNames(b, "") {
+				canon := canonicalizeTSTypeRef(boundName)
+				if canon == "" {
+					continue
+				}
 				edgeTypedAs := &basetypes.Edge{
 					From:       gpID,
 					To:         basetypes.ToNodeIDWithContext(basetypes.ToNode{NodeKind: basetypes.KindType, Name: canon, IsResolved: false}, pc),

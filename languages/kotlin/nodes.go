@@ -162,6 +162,14 @@ func (h *KtHandler) emitFunction(m prequery.QueryResult, em *tsemitter.NodeEmitt
 		}
 		meta[basetypes.MetaReturnType] = ret
 	}
+	if receiver := kotlinFindChild(def.Node, "receiver_type"); receiver != nil {
+		if receiverName := strings.TrimSpace(receiver.Content(src)); receiverName != "" {
+			if meta == nil {
+				meta = map[string]any{}
+			}
+			meta[basetypes.MetaReceiver] = receiverName
+		}
+	}
 	nodeAuto155 := em.Node(tsemitter.NodeSpec{Kind: basetypes.KindFunction, Name: name, StartLine: def.StartLine + 1, StartCol: def.StartCol, EndLine: def.EndLine + 1, EndCol: def.EndCol, TypeName: "", Meta: meta, ArgCount: argCount})
 	em.Result.AddNode(nodeAuto155)
 	em.Result.AddEdge(em.Edge(tsemitter.EdgeSpec{From: em.FileID, To: basetypes.ToNode{ID: nodeAuto155.ID, IsResolved: true}, Kind: basetypes.EdgeDefines, Line: def.StartLine + 1}))

@@ -280,11 +280,9 @@ func (w *jsFlowWalker) emitValueFlow(fromID, toID string, line int) {
 }
 
 func (w *jsFlowWalker) emitReturnsToExpr(node *sitter.Node, localID string, line int) {
-	call := jsUnderlyingCallExpression(node)
-	if call == nil {
-		return
+	for _, call := range jsReturnCallExpressions(node) {
+		w.emitReturnsTo(call, localID, line)
 	}
-	w.emitReturnsTo(call, localID, line)
 }
 
 func (w *jsFlowWalker) emitReturnsTo(call *sitter.Node, localID string, line int) {

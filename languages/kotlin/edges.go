@@ -45,11 +45,21 @@ func (h *KtHandler) emitDeferredCalls(em *tsemitter.NodeEmitter, tenv typeEnv, a
 }
 
 // emitDeferredReads emits deferred collection of field read edges.
-func (h *KtHandler) emitDeferredReads(em *tsemitter.NodeEmitter, tenv typeEnv, aliases kotlinAliasMap, reads []kotlinDeferredRead) {
+func (h *KtHandler) emitDeferredReads(em *tsemitter.NodeEmitter, tenv typeEnv, aliases kotlinAliasMap, reads []kotlinDeferredRead, calls []kotlinDeferredCall) {
 	filePath := em.FilePath
 	result := em.Result
 	funcRanges := buildFuncRanges(result)
 	for _, read := range reads {
+		isCallTarget := false
+		for _, call := range calls {
+			if call.isMember && call.line == read.line && call.name == read.name {
+				isCallTarget = true
+				break
+			}
+		}
+		if isCallTarget {
+			continue
+		}
 		callerID := findEnclosingFunc(funcRanges, read.line)
 		if callerID == "" {
 			continue

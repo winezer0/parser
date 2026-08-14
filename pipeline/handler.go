@@ -302,6 +302,7 @@ func (p *ExtractPipeline) Run(filePath string, src []byte, pc *basetypes.ParserC
 	langutils.MaterializeParserOwnedEndpoints(&em)
 	langutils.FillPkgNames(&em)
 	langutils.MarkResolverOwnedUnresolvedEdges(result)
+	graphrelations.NormalizeFrameworkMetadata(result)
 	graphrelations.DeriveRouteDispatches(result)
 	result.DeduplicateEdges()
 	result.Timing.Record(basetypes.StageFinalize, time.Since(finalizeStarted), len(result.Nodes), len(result.Edges))

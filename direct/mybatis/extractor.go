@@ -112,6 +112,7 @@ type myBatisExtractionState struct {
 	namespace   string
 	currentStmt string
 	seenID      map[string]bool
+	databaseID  string
 }
 
 func newMyBatisExtractionState(filePath string, src []byte, pc *basetypes.ParserContext) *myBatisExtractionState {
@@ -179,6 +180,8 @@ func (s *myBatisExtractionState) handleStartElement(se xml.StartElement) {
 	switch {
 	case local == "sql":
 		s.handleSQLFragment(se, elemLine)
+	case local == "resultmap":
+		s.handleResultMap(se, elemLine)
 	case local == "include":
 		s.handleInclude(se, elemLine)
 	case myBatisStatementElems[local]:
@@ -192,10 +195,15 @@ func (s *myBatisExtractionState) handleMapperElement(se xml.StartElement) {
 		return
 	}
 	s.namespace = ns
+	s.databaseID = myBatisAttr(se, "databaseId")
 	if s.fileNode.Meta == nil {
 		s.fileNode.Meta = make(map[string]any)
 	}
 	s.fileNode.Meta[basetypes.MetaMybatisNamespace] = ns
+	if s.databaseID != "" {
+		s.fileNode.Meta[basetypes.MetaMybatisDatabaseID] = s.databaseID
+		s.fileNode.Meta[basetypes.MetaDialect] = s.databaseID
+	}
 }
 
 func (s *myBatisExtractionState) currentElementLine() int {
@@ -209,14 +217,15 @@ func (s *myBatisExtractionState) handleSQLFragment(se xml.StartElement, elemLine
 		return
 	}
 	fragNodeID := myBatisResolvedNodeID(s.filePath, s.namespace, fragID, basetypes.KindFunction, elemLine, s.pc)
+	rawSQL := myBatisStatementBody(s.src, s.decoder.InputOffset(), "sql")
 	if !s.seenID[myBatisFragKeyPrefix+fragID] {
 		s.seenID[myBatisFragKeyPrefix+fragID] = true
-		s.emitSQLFragment(fragID, fragNodeID, elemLine)
+		s.emitSQLFragment(fragID, fragNodeID, elemLine, rawSQL)
 	}
 	s.currentStmt = fragNodeID
 }
 
-func (s *myBatisExtractionState) emitSQLFragment(fragID, fragNodeID string, elemLine int) {
+func (s *myBatisExtractionState) emitSQLFragment(fragID, fragNodeID string, elemLine int, rawSQL []byte) {
 	node := &basetypes.Node{
 		ID:        fragNodeID,
 		Kind:      basetypes.KindFunction,
@@ -228,12 +237,41 @@ func (s *myBatisExtractionState) emitSQLFragment(fragID, fragNodeID string, elem
 		Meta: map[string]any{
 			basetypes.MetaMybatisNamespace: s.namespace,
 			basetypes.MetaMybatisFragment:  true,
+			basetypes.MetaMybatisSQL:       normaliseMyBatisSQL(rawSQL),
 		},
 	}
+	applyMyBatisSQLMeta(node.Meta, rawSQL)
 	basetypes.ApplyParserContextToNode(node, s.pc)
 	s.result.AddNode(node)
 	toNode := myBatisToNode(s.namespace, fragID, basetypes.KindFunction, s.pc)
 	edge := basetypes.MakeEdge(s.fileNode.ID, toNode, basetypes.EdgeDefines, s.filePath, elemLine)
+	basetypes.ApplyParserContextToEdge(edge, s.pc)
+	s.result.AddEdge(edge)
+}
+
+func (s *myBatisExtractionState) handleResultMap(se xml.StartElement, elemLine int) {
+	id := myBatisAttr(se, "id")
+	if id == "" || s.namespace == "" || s.seenID["resultmap:"+id] {
+		return
+	}
+	s.seenID["resultmap:"+id] = true
+	nodeID := myBatisResolvedNodeID(s.filePath, s.namespace, id, basetypes.KindResource, elemLine, s.pc)
+	node := &basetypes.Node{
+		ID: nodeID, Kind: basetypes.KindResource, Name: id, FilePath: s.filePath,
+		StartLine: elemLine, EndLine: elemLine, Language: "mybatis",
+		Meta: map[string]any{
+			basetypes.MetaMybatisNamespace: s.namespace,
+			basetypes.MetaMybatisResultMap: id,
+			basetypes.MetaFramework:        "mybatis",
+		},
+	}
+	if s.databaseID != "" {
+		node.Meta[basetypes.MetaMybatisDatabaseID] = s.databaseID
+		node.Meta[basetypes.MetaDialect] = s.databaseID
+	}
+	basetypes.ApplyParserContextToNode(node, s.pc)
+	s.result.AddNode(node)
+	edge := basetypes.MakeEdge(s.fileNode.ID, myBatisToNode(s.namespace, id, basetypes.KindResource, s.pc), basetypes.EdgeDefines, s.filePath, elemLine)
 	basetypes.ApplyParserContextToEdge(edge, s.pc)
 	s.result.AddEdge(edge)
 }
@@ -271,13 +309,20 @@ func (s *myBatisExtractionState) handleStatement(se xml.StartElement, local stri
 	stmtOffset := int(myBatisClampOffset(s.decoder.InputOffset(), len(s.src)))
 	startLine := 1 + bytes.Count(s.src[:stmtOffset], []byte{'\n'})
 	sql := myBatisStatementSQL(s.src, stmtOffset)
+	rawSQL := myBatisStatementBody(s.src, int64(stmtOffset), local)
 	stmtNodeID := myBatisResolvedNodeID(s.filePath, s.namespace, stmtID, basetypes.KindMethod, startLine, s.pc)
 
 	stmt := s.buildStatementNode(se, local, stmtID, stmtNodeID, startLine, sql)
+	applyMyBatisSQLMeta(stmt.Meta, rawSQL)
 	basetypes.ApplyParserContextToNode(stmt, s.pc)
 	s.result.AddNode(stmt)
 	s.currentStmt = stmtNodeID
 	s.emitStatementEdges(stmtID, stmtNodeID, startLine)
+	if resultMap := myBatisAttr(se, "resultMap"); resultMap != "" {
+		edge := basetypes.MakeEdgeWithMeta(stmtNodeID, myBatisToNode(s.namespace, resultMap, basetypes.KindResource, s.pc), basetypes.EdgeReferences, s.filePath, startLine, map[string]any{basetypes.MetaMybatisResultMap: resultMap})
+		basetypes.ApplyParserContextToEdge(edge, s.pc)
+		s.result.AddEdge(edge)
+	}
 }
 
 func (s *myBatisExtractionState) buildStatementNode(se xml.StartElement, local, stmtID, stmtNodeID string, startLine int, sql string) *basetypes.Node {
@@ -310,6 +355,16 @@ func (s *myBatisExtractionState) enrichStatementMeta(stmt *basetypes.Node, se xm
 	if pt := myBatisAttr(se, "parameterType"); pt != "" {
 		stmt.Meta[basetypes.MetaMybatisParameterType] = pt
 	}
+	if databaseID := myBatisAttr(se, "databaseId"); databaseID != "" {
+		stmt.Meta[basetypes.MetaMybatisDatabaseID] = databaseID
+		stmt.Meta[basetypes.MetaDialect] = databaseID
+	} else if s.databaseID != "" {
+		stmt.Meta[basetypes.MetaMybatisDatabaseID] = s.databaseID
+		stmt.Meta[basetypes.MetaDialect] = s.databaseID
+	}
+	if lang := myBatisAttr(se, "lang"); lang != "" {
+		stmt.Meta[basetypes.MetaMybatisLang] = lang
+	}
 }
 
 func (s *myBatisExtractionState) emitStatementEdges(stmtID, stmtNodeID string, startLine int) {
@@ -340,24 +395,118 @@ func myBatisAttr(se xml.StartElement, local string) string {
 }
 
 func myBatisStatementSQL(src []byte, elemEndOffset int) string {
-	if elemEndOffset < 0 || elemEndOffset >= len(src) {
-		return ""
+	return normaliseMyBatisSQL(myBatisStatementBody(src, int64(elemEndOffset), ""))
+}
+
+func myBatisStatementBody(src []byte, elemEndOffset int64, element string) []byte {
+	if elemEndOffset < 0 || elemEndOffset >= int64(len(src)) {
+		return nil
 	}
 	rest := src[elemEndOffset:]
+	lower := bytes.ToLower(rest)
 	endRel := -1
-	for _, ct := range [][]byte{
-		[]byte("</select>"), []byte("</insert>"), []byte("</update>"), []byte("</delete>"),
-		[]byte("</SELECT>"), []byte("</INSERT>"), []byte("</UPDATE>"), []byte("</DELETE>"),
-	} {
-		if i := bytes.Index(rest, ct); i >= 0 && (endRel < 0 || i < endRel) {
-			endRel = i
+	if element != "" {
+		endRel = bytes.Index(lower, []byte("</"+strings.ToLower(element)+">"))
+	}
+	if endRel < 0 {
+		for _, name := range []string{"select", "insert", "update", "delete", "sql"} {
+			if i := bytes.Index(lower, []byte("</"+name+">")); i >= 0 && (endRel < 0 || i < endRel) {
+				endRel = i
+			}
 		}
 	}
 	if endRel < 0 {
 		endRel = len(rest)
 	}
-	body := rest[:endRel]
-	return normaliseMyBatisSQL(body)
+	return rest[:endRel]
+}
+
+func applyMyBatisSQLMeta(meta map[string]any, raw []byte) {
+	if meta == nil {
+		return
+	}
+	tags, params, binds := myBatisDynamicSQLMeta(raw)
+	if len(tags) > 0 {
+		meta[basetypes.MetaMybatisDynamicTags] = tags
+	}
+	if len(params) > 0 {
+		meta[basetypes.MetaMybatisParameterRefs] = params
+	}
+	if len(binds) > 0 {
+		meta[basetypes.MetaMybatisBindVars] = binds
+	}
+}
+
+func myBatisDynamicSQLMeta(raw []byte) (tags, params, binds []string) {
+	text := string(raw)
+	seenTags := map[string]bool{}
+	for _, tag := range []string{"if", "choose", "when", "otherwise", "foreach", "trim", "where", "set", "bind", "include"} {
+		if strings.Contains(strings.ToLower(text), "<"+tag) && !seenTags[tag] {
+			seenTags[tag] = true
+			tags = append(tags, tag)
+		}
+	}
+	for i := 0; i < len(text); {
+		start := strings.IndexAny(text[i:], "#$")
+		if start < 0 {
+			break
+		}
+		start += i
+		if start+1 >= len(text) || text[start+1] != '{' {
+			i = start + 1
+			continue
+		}
+		close := strings.IndexByte(text[start+2:], '}')
+		if close < 0 {
+			break
+		}
+		value := strings.TrimSpace(text[start+2 : start+2+close])
+		if value != "" {
+			parts := strings.FieldsFunc(value, func(r rune) bool { return r == ',' || r == ':' || r == ' ' })
+			if len(parts) > 0 && !containsString(params, parts[0]) {
+				params = append(params, parts[0])
+			}
+		}
+		i = start + close + 3
+	}
+	for offset := 0; ; {
+		i := strings.Index(strings.ToLower(text[offset:]), "<bind")
+		if i < 0 {
+			break
+		}
+		i += offset
+		name := strings.Index(strings.ToLower(text[i:]), "name=")
+		if name < 0 {
+			break
+		}
+		name += i + len("name=")
+		if name >= len(text) {
+			break
+		}
+		quote := text[name]
+		if quote != '\'' && quote != '"' {
+			break
+		}
+		end := strings.IndexByte(text[name+1:], quote)
+		if end < 0 {
+			break
+		}
+		value := strings.TrimSpace(text[name+1 : name+1+end])
+		if value != "" && !containsString(binds, value) {
+			binds = append(binds, value)
+		}
+		offset = name + end + 1
+	}
+	return tags, params, binds
+}
+
+func containsString(values []string, want string) bool {
+	for _, value := range values {
+		if value == want {
+			return true
+		}
+	}
+	return false
 }
 
 func normaliseMyBatisSQL(body []byte) string {

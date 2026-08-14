@@ -71,7 +71,7 @@ func (h *PyHandler) emitPyClosureCaptures(
 	captured := collectPyCapturedVars(body, src, excluded)
 	for _, varName := range captured {
 		toNode := basetypes.ToNode{
-			NodeKind: basetypes.KindType, Name: varName,
+			NodeKind: basetypes.KindVariable, Name: varName,
 			Language: basetypes.LanguagePython, IsResolved: false,
 		}
 		edge := basetypes.MakeEdge(ownerID, toNode, basetypes.EdgeCaptures, filePath, line)

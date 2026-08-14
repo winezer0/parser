@@ -133,7 +133,7 @@ func (h *KtHandler) emitKotlinClosureCaptures(closureID string, lambda *sitter.N
 			seen[name] = true
 			edge := &basetypes.Edge{
 				From:       closureID,
-				To:         basetypes.ToNodeIDWithContext(basetypes.ToNode{NodeKind: basetypes.KindFunction, Name: name, IsResolved: false}, pc),
+				To:         basetypes.ToNodeIDWithContext(basetypes.ToNode{NodeKind: basetypes.KindVariable, Name: name, Language: basetypes.LanguageKotlin, IsResolved: false}, pc),
 				Kind:       basetypes.EdgeCaptures,
 				SourceFile: filePath,
 				Line:       int(node.StartPoint().Row) + 1,

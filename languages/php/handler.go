@@ -14,6 +14,7 @@ type phpHandlerContext struct {
 	calls          []phpDeferredCall
 	propExprs      []phpDeferredPropExpr
 	functionBodies *langutils.FunctionBodyIndex
+	closureBodies  map[string]*tsitter.Node
 }
 
 const phpCtxKey = "phpHandlerContext"
@@ -81,7 +82,8 @@ func (h *PhpHandler) ExtractNodes(src []byte, em *tsemitter.NodeEmitter, ctx *ba
 	})
 
 	functionBodies := langutils.BuildFunctionBodyIndex(em.Root, basetypes.BuildFuncRangeIndex(em.Result), "function_definition", "method_declaration")
-	ctx.Set(phpCtxKey, &phpHandlerContext{calls: calls, propExprs: propExprs, functionBodies: functionBodies})
+	closureBodies := indexPhpClosureBodies(em.Root, em)
+	ctx.Set(phpCtxKey, &phpHandlerContext{calls: calls, propExprs: propExprs, functionBodies: functionBodies, closureBodies: closureBodies})
 }
 
 // ProcessStructuralFacts emits PHP property reads and writes.
@@ -92,8 +94,8 @@ func (h *PhpHandler) ProcessStructuralFacts(src []byte, em *tsemitter.NodeEmitte
 		return
 	}
 	tenv := phpBuildTypeEnv(em.Root, src)
-	h.phpEmitFieldReads(em.FilePath, em.Result, hc.propExprs, tenv, em.Context)
-	h.phpEmitFieldWrites(em.FilePath, em.Result, hc.propExprs, tenv, em.Context)
+	h.phpEmitFieldReads(em.FilePath, em.Result, hc.propExprs, tenv, em.Context, hc.closureBodies)
+	h.phpEmitFieldWrites(em.FilePath, em.Result, hc.propExprs, tenv, em.Context, hc.closureBodies)
 }
 
 // ProcessFullValueFlow emits complex PHP value propagation.
@@ -103,7 +105,7 @@ func (h *PhpHandler) ProcessFullValueFlow(src []byte, em *tsemitter.NodeEmitter,
 	if ctx != nil {
 		facts, candidates = ctx.Facts, ctx.FullValueFlowCandidates
 	}
-	h.emitPhpDataflow(em.FilePath, src, em, phpFlowFull, facts, candidates, h.phpFunctionBodies(em, ctx))
+	h.emitPhpDataflow(em.FilePath, src, em, phpFlowFull, facts, candidates, h.phpFunctionBodies(em, ctx), h.phpClosureBodies(em, ctx))
 }
 
 // ProcessBaseValueFlow emits bounded PHP assignments, arguments, and returns.
@@ -115,7 +117,7 @@ func (h *PhpHandler) ProcessBaseValueFlow(src []byte, em *tsemitter.NodeEmitter,
 	if ctx != nil {
 		facts = ctx.Facts
 	}
-	h.emitPhpDataflow(em.FilePath, src, em, phpFlowBase, facts, nil, h.phpFunctionBodies(em, ctx))
+	h.emitPhpDataflow(em.FilePath, src, em, phpFlowBase, facts, nil, h.phpFunctionBodies(em, ctx), h.phpClosureBodies(em, ctx))
 	materializePhpBaseFacts(facts, em)
 }
 
@@ -140,10 +142,27 @@ func (h *PhpHandler) ProcessClosures(src []byte, em *tsemitter.NodeEmitter, ctx 
 			continue
 		}
 		if entry, ok := functionBodies.ByID[n.ID]; ok && entry.Body != nil {
-			h.emitPhpClosureNodes(n.ID, entry.Body, src, em)
+			hc, _ := basetypes.GetTyped[phpHandlerContext](ctx, phpCtxKey)
+			if hc != nil && hc.closureBodies == nil {
+				hc.closureBodies = map[string]*tsitter.Node{}
+			}
+			var closureBodies map[string]*tsitter.Node
+			if hc != nil {
+				closureBodies = hc.closureBodies
+			}
+			h.emitPhpClosureNodes(n.ID, entry.Body, src, em, closureBodies)
 		}
 	}
 	langutils.ResolveFileCaptureEndpoints(em)
+}
+
+func (h *PhpHandler) phpClosureBodies(em *tsemitter.NodeEmitter, ctx *basetypes.HandlerCtx) map[string]*tsitter.Node {
+	if ctx != nil {
+		if hc, ok := basetypes.GetTyped[phpHandlerContext](ctx, phpCtxKey); ok && hc != nil {
+			return hc.closureBodies
+		}
+	}
+	return nil
 }
 
 // phpFunctionBodies returns the handler's one-pass function body index.

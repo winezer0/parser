@@ -123,6 +123,9 @@ func (h *KtHandler) ExtractNodes(src []byte, em *tsemitter.NodeEmitter, ctx *bas
 			if m.Captures["callm.expr"] != nil {
 				return
 			}
+			if isKotlinCallTargetNavigationNode(m.Captures["read.expr"].Node) {
+				return
+			}
 			expr := m.Captures["read.expr"]
 			if isKotlinAssignmentTarget(expr.Node) {
 				return
@@ -162,8 +165,24 @@ func (h *KtHandler) ProcessStructuralFacts(src []byte, em *tsemitter.NodeEmitter
 	navWrites, navReadsFromWalk := findKotlinAssignmentTargets(em.Root, src, 1000)
 	hc.writes = append(hc.writes, navWrites...)
 	hc.reads = append(hc.reads, navReadsFromWalk...)
+	if len(hc.reads) > 0 && len(hc.calls) > 0 {
+		filtered := hc.reads[:0]
+		for _, read := range hc.reads {
+			isCallTarget := false
+			for _, call := range hc.calls {
+				if call.isMember && call.line == read.line && call.name == read.name {
+					isCallTarget = true
+					break
+				}
+			}
+			if !isCallTarget {
+				filtered = append(filtered, read)
+			}
+		}
+		hc.reads = filtered
+	}
 
-	h.emitDeferredReads(em, hc.tenv, hc.aliases, hc.reads)
+	h.emitDeferredReads(em, hc.tenv, hc.aliases, hc.reads, hc.calls)
 	h.emitDeferredWrites(em, hc.tenv, hc.aliases, hc.writes)
 }
 

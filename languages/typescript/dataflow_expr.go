@@ -281,11 +281,9 @@ func (w *tsFlowWalker) emitValueFlow(fromID, toID string, line int) {
 }
 
 func (w *tsFlowWalker) emitReturnsToExpr(node *sitter.Node, localID string, line int) {
-	call := tsUnderlyingCallExpression(node)
-	if call == nil {
-		return
+	for _, call := range tsReturnCallExpressions(node) {
+		w.emitReturnsTo(call, localID, line)
 	}
-	w.emitReturnsTo(call, localID, line)
 }
 
 func (w *tsFlowWalker) emitReturnsTo(call *sitter.Node, localID string, line int) {

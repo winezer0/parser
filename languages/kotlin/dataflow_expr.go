@@ -14,6 +14,8 @@ func (w *ktFlowWalker) exprSources(node *sitter.Node) []string {
 	case "simple_identifier":
 		name := node.Content(w.src)
 		return append([]string(nil), w.scope.bindings[name]...)
+	case "function_reference", "callable_reference":
+		return w.kotlinFunctionReferenceSources(node)
 	case "integer_literal", "long_literal", "real_literal", "character_literal", "string_literal", "boolean_literal", "null_literal":
 		return []string{basetypes.ToNodeIDWithContext(basetypes.ToNode{
 			NodeKind: basetypes.KindConstant, Name: node.Content(w.src), Language: basetypes.LanguageKotlin,
@@ -67,6 +69,8 @@ func (w *ktFlowWalker) simpleExprSources(node *sitter.Node) []string {
 	switch node.Type() {
 	case "simple_identifier":
 		return w.exprSources(node)
+	case "function_reference", "callable_reference":
+		return w.kotlinFunctionReferenceSources(node)
 	case "integer_literal", "long_literal", "real_literal", "character_literal", "string_literal", "boolean_literal", "null_literal":
 		return w.exprSources(node)
 	case "parenthesized_expression":

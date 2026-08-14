@@ -94,3 +94,70 @@ func TestJSClosureMultipleArrows(t *testing.T) {
 		t.Fatalf("expected at least 2 closure nodes, got %d", count)
 	}
 }
+
+func TestJSClosureCapturesOuterVariable(t *testing.T) {
+	src := []byte(`function outer(prefix) {
+    const fn = (value) => prefix + value;
+    return fn;
+}
+`)
+	result, err := NewJavaScriptExtractor().Extract("capture.js", src, nil)
+	if err != nil {
+		t.Fatal(err)
+	}
+	var closureID string
+	for _, node := range result.Nodes {
+		if node != nil && node.Kind == basetypes.KindClosure {
+			closureID = node.ID
+			break
+		}
+	}
+	if closureID == "" {
+		t.Fatal("expected closure node")
+	}
+	for _, edge := range result.Edges {
+		if edge.Kind != basetypes.EdgeCaptures || edge.From != closureID {
+			continue
+		}
+		if target := basetypes.ParseToNode(edge.To); target.Name == "prefix" && (target.NodeKind == basetypes.KindVariable || target.NodeKind == basetypes.KindParam || target.NodeKind == basetypes.KindLocal || target.NodeKind == basetypes.KindField) {
+			return
+		}
+	}
+	t.Fatal("expected closure capture edge for prefix")
+}
+
+func TestJSClosureReadsWritesAreOwnedByClosure(t *testing.T) {
+	src := []byte(`class Counter {
+    value = 0;
+    run() {
+        const next = () => { this.value += 1; return this.value; };
+        return next();
+    }
+}
+`)
+	result, err := NewJavaScriptExtractor().Extract("closure-access.js", src, nil)
+	if err != nil {
+		t.Fatal(err)
+	}
+	var closureID string
+	for _, node := range result.Nodes {
+		if node != nil && node.Kind == basetypes.KindClosure {
+			closureID = node.ID
+			break
+		}
+	}
+	if closureID == "" {
+		t.Fatal("expected closure node")
+	}
+	var reads, writes bool
+	for _, edge := range result.Edges {
+		if edge == nil || edge.From != closureID {
+			continue
+		}
+		reads = reads || edge.Kind == basetypes.EdgeReads
+		writes = writes || edge.Kind == basetypes.EdgeWrites
+	}
+	if !reads || !writes {
+		t.Fatalf("closure access edges reads=%v writes=%v; edges=%#v", reads, writes, result.Edges)
+	}
+}

@@ -296,3 +296,71 @@ func TestKotlinDataflow_ThisFieldReadUnresolvedFallback(t *testing.T) {
 		t.Fatal("expected EdgeReads for this.status (resolved or unresolved)")
 	}
 }
+
+func TestKotlinDataflow_HigherOrderDefaultAndExtensionCalls(t *testing.T) {
+	src := []byte(`fun greet(name: String, suffix: String = "!"): String = name + suffix
+fun Int.bump(delta: Int = 1): Int = this + delta
+fun apply(op: (Int) -> Int, value: Int): Int = op(value)
+fun inc(value: Int): Int = value + 1
+fun run() {
+    greet("a")
+    1.bump()
+    apply(::inc, 2)
+}
+`)
+	extractor := NewKotlinExtractorWithOptions(pipeline.FullValueFlowOptions())
+	result, err := extractor.Extract("higher-order.kt", src, nil)
+	if err != nil {
+		t.Fatal(err)
+	}
+	var greet, bump *basetypes.Node
+	for _, node := range result.Nodes {
+		if node == nil || node.Kind != basetypes.KindFunction {
+			continue
+		}
+		switch node.Name {
+		case "greet":
+			greet = node
+		case "bump":
+			bump = node
+		}
+	}
+	if greet == nil || greet.ArgCount == nil || *greet.ArgCount != 2 {
+		t.Fatalf("default-argument function shape is incorrect: %#v", greet)
+	}
+	if bump == nil || bump.ArgCount == nil || *bump.ArgCount != 1 {
+		t.Fatalf("extension function shape is incorrect: %#v", bump)
+	}
+	if receiver, _ := bump.Meta[basetypes.MetaReceiver].(string); receiver != "Int" {
+		t.Fatalf("extension receiver metadata = %q, want Int", receiver)
+	}
+	var applyFunctionRef, applyValue, greetValue bool
+	for _, edge := range result.Edges {
+		if edge == nil || edge.Kind != basetypes.EdgeArgOf || edge.Meta == nil {
+			continue
+		}
+		position, _ := edge.Meta[basetypes.MetaArgPosition].(int)
+		to := basetypes.ParseToNode(edge.To)
+		from := basetypes.ParseToNode(edge.From)
+		if to.Name == "apply" && position == 0 && from.Name == "inc" && from.NodeKind == basetypes.KindFunction {
+			applyFunctionRef = true
+		}
+		if to.Name == "apply" && position == 1 && from.Name == "2" {
+			applyValue = true
+		}
+		if to.Name == "greet" && position == 0 && strings.Contains(from.Name, "a") {
+			greetValue = true
+		}
+	}
+	if !applyFunctionRef || !applyValue || !greetValue {
+		t.Fatalf("higher-order/default arg_of edges missing: function_ref=%v value=%v default_call=%v", applyFunctionRef, applyValue, greetValue)
+	}
+	for _, edge := range result.Edges {
+		if edge == nil || edge.Kind != basetypes.EdgeReads {
+			continue
+		}
+		if from := basetypes.ParseToNode(edge.From); from.Name == "run" && strings.Contains(edge.To, "bump") {
+			t.Fatalf("extension call target was emitted as a field read: %#v", edge)
+		}
+	}
+}

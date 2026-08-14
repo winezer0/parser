@@ -194,6 +194,25 @@ func TestParseSpringBeans_RefBased(t *testing.T) {
 	}
 }
 
+func TestDIContainerProvidesUsesTypeTarget(t *testing.T) {
+	src := []byte(`services:
+  App\ServiceInterface: App\ServiceImpl
+`)
+	result := &basetypes.ExtractionResult{}
+	result.AddNode(&basetypes.Node{ID: "services.yaml", Kind: basetypes.KindFile, Name: "services.yaml", FilePath: "services.yaml"})
+	ExtractSymfonyServicesYAML("services.yaml", "services.yaml", src, result, nil)
+	for _, edge := range result.Edges {
+		if edge == nil || edge.Kind != basetypes.EdgeProvides || edge.Meta[basetypes.MetaDI] != "symfony" {
+			continue
+		}
+		if target := basetypes.ParseToNode(edge.To); target.NodeKind != basetypes.KindType {
+			t.Fatalf("DI provider target kind = %q, want %q", target.NodeKind, basetypes.KindType)
+		}
+		return
+	}
+	t.Fatal("expected Symfony DI provides edge")
+}
+
 func TestDIContainer_NonBoundService(t *testing.T) {
 	src := []byte(`services:
     App\ConcreteImpl: ~

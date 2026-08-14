@@ -4,16 +4,67 @@ import "github.com/winezer0/parser/basetypes"
 
 // DeriveRouteDispatches 从 Provides 边统一派生路由到处理函数的 RouteDispatches 边。
 func DeriveRouteDispatches(result *basetypes.ExtractionResult) {
-	if result == nil || len(result.Edges) == 0 || len(result.Nodes) == 0 {
+	if result == nil || len(result.Nodes) == 0 {
 		return
 	}
 	nodes := indexNodes(result.Nodes)
+	deriveRouteHandlerProvides(result, nodes)
 	for _, edge := range result.Edges {
 		if !isRouteProviderEdge(edge, nodes) {
 			continue
 		}
 		result.AddEdge(routeDispatchEdge(edge))
 	}
+}
+
+func deriveRouteHandlerProvides(result *basetypes.ExtractionResult, nodes map[string]*basetypes.Node) {
+	byName := make(map[string][]*basetypes.Node)
+	for _, node := range result.Nodes {
+		if node == nil || !isRouteHandlerNode(node) || node.Name == "" {
+			continue
+		}
+		byName[node.Name] = append(byName[node.Name], node)
+	}
+	for _, route := range result.Nodes {
+		if route == nil || !isRouteNode(route) {
+			continue
+		}
+		for _, handlerName := range routeHandlerNames(route.Meta) {
+			for _, handler := range byName[handlerName] {
+				if handler.FilePath != route.FilePath {
+					continue
+				}
+				if hasRouteEdge(result.Edges, handler.ID, route.ID, basetypes.EdgeProvides) {
+					continue
+				}
+				provides := basetypes.MakeEdge(handler.ID, basetypes.ToNodeFromID(route.ID), basetypes.EdgeProvides, route.FilePath, route.StartLine)
+				provides.Origin = basetypes.OriginASTInferred
+				result.AddEdge(provides)
+			}
+		}
+	}
+}
+
+func hasRouteEdge(edges []*basetypes.Edge, from, to string, kind basetypes.EdgeKind) bool {
+	for _, edge := range edges {
+		if edge != nil && edge.From == from && edge.To == to && edge.Kind == kind {
+			return true
+		}
+	}
+	return false
+}
+
+func routeHandlerNames(meta map[string]any) []string {
+	if meta == nil {
+		return nil
+	}
+	if handlers, ok := meta[basetypes.MetaRouteHandlers].([]string); ok {
+		return handlers
+	}
+	if handler, ok := meta[basetypes.MetaHandler].(string); ok && handler != "" {
+		return []string{handler}
+	}
+	return nil
 }
 
 // indexNodes 建立节点 ID 到节点的索引。

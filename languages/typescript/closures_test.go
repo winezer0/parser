@@ -5,6 +5,7 @@ import (
 	"testing"
 
 	"github.com/winezer0/parser/basetypes"
+	"github.com/winezer0/parser/pipeline"
 )
 
 func TestTSClosureNodeBasic(t *testing.T) {
@@ -175,5 +176,41 @@ func TestTSClosureSingleArrowParamIsLocalNotCapture(t *testing.T) {
 	}
 	if !hasSuffixCapture {
 		t.Fatal("expected outer suffix to be captured")
+	}
+}
+
+func TestTSClosureReadsWritesAreOwnedByClosure(t *testing.T) {
+	src := []byte(`class Counter {
+  value = 0;
+  run() {
+    const next = () => { this.value += 1; return this.value; };
+    return next();
+  }
+}
+`)
+	result, err := NewTypeScriptExtractorWithOptions(pipeline.FullValueFlowOptions()).Extract("closure-access.ts", src, nil)
+	if err != nil {
+		t.Fatal(err)
+	}
+	var closureID string
+	for _, node := range result.Nodes {
+		if node != nil && node.Kind == basetypes.KindClosure {
+			closureID = node.ID
+			break
+		}
+	}
+	if closureID == "" {
+		t.Fatal("expected closure node")
+	}
+	var reads, writes bool
+	for _, edge := range result.Edges {
+		if edge == nil || edge.From != closureID {
+			continue
+		}
+		reads = reads || edge.Kind == basetypes.EdgeReads
+		writes = writes || edge.Kind == basetypes.EdgeWrites
+	}
+	if !reads || !writes {
+		t.Fatalf("closure access edges reads=%v writes=%v; edges=%#v", reads, writes, result.Edges)
 	}
 }

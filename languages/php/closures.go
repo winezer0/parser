@@ -23,7 +23,7 @@ func walkPhpNodes(node *sitter.Node, fn func(*sitter.Node) bool) {
 }
 
 // emitPhpClosureNodes walks function or method bodies, finds anonymous and arrow functions, and emits closure nodes and edges.
-func (h *PhpHandler) emitPhpClosureNodes(ownerID string, body *sitter.Node, src []byte, em *tsemitter.NodeEmitter) {
+func (h *PhpHandler) emitPhpClosureNodes(ownerID string, body *sitter.Node, src []byte, em *tsemitter.NodeEmitter, closureBodies map[string]*sitter.Node) {
 	filePath := em.FilePath
 	result := em.Result
 	if body == nil {
@@ -54,9 +54,30 @@ func (h *PhpHandler) emitPhpClosureNodes(ownerID string, body *sitter.Node, src 
 			Origin:     basetypes.OriginASTResolved,
 		}
 		result.AddEdge(em.PrepareEdge(edge))
+		if closureBodies != nil {
+			closureBodies[node.ID] = n
+		}
 		h.emitPhpClosureCaptures(node.ID, n, src, em)
 		return false
 	})
+}
+
+func indexPhpClosureBodies(root *sitter.Node, em *tsemitter.NodeEmitter) map[string]*sitter.Node {
+	bodies := map[string]*sitter.Node{}
+	walkPhpNodes(root, func(n *sitter.Node) bool {
+		if n.Type() != "anonymous_function" && n.Type() != "arrow_function" {
+			return true
+		}
+		startLine := int(n.StartPoint().Row) + 1
+		node := &basetypes.Node{
+			Kind: basetypes.KindClosure, Name: basetypes.MakeClosureName(startLine),
+			FilePath: em.FilePath, StartLine: startLine, EndLine: int(n.EndPoint().Row) + 1,
+			Language: basetypes.LanguagePHP, Meta: map[string]any{basetypes.MetaIsClosure: true},
+		}
+		bodies[em.PrepareNode(node).ID] = n
+		return false
+	})
+	return bodies
 }
 
 // emitPhpClosureCaptures emits capture edges for explicit anonymous-function
@@ -80,9 +101,14 @@ func (h *PhpHandler) emitPhpClosureCaptures(closureID string, closure *sitter.No
 	}
 
 	var captured []string
+	explicitUse := false
 	if closure.Type() == "anonymous_function" {
-		if useClause := phpFindDescendant(closure, "use_clause"); useClause != nil {
+		// tree-sitter-php names the closure capture clause
+		// "anonymous_function_use_clause". It is distinct from a namespace
+		// "use_declaration" and must be queried explicitly.
+		if useClause := phpFindDescendant(closure, "anonymous_function_use_clause"); useClause != nil {
 			captured = phpVariableNames(useClause, src)
+			explicitUse = true
 		}
 	} else {
 		captured = phpClosureBodyVariables(body, src, excluded)
@@ -90,7 +116,10 @@ func (h *PhpHandler) emitPhpClosureCaptures(closureID string, closure *sitter.No
 	seen := make(map[string]bool, len(captured))
 	for _, name := range captured {
 		name = strings.TrimPrefix(strings.TrimSpace(name), "$")
-		if name == "" || name == "this" || excluded[name] || seen[name] {
+		// An explicit use clause is authoritative. A captured variable may also
+		// be assigned in the closure body (especially with use (&$name)), so it
+		// must not be discarded as a local assignment.
+		if name == "" || name == "this" || (!explicitUse && excluded[name]) || seen[name] {
 			continue
 		}
 		seen[name] = true

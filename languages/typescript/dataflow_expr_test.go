@@ -377,6 +377,53 @@ function driver() {
 	}
 }
 
+func TestTypeScriptDataflow_PromiseAndChainedMemberReturnsTo(t *testing.T) {
+	src := []byte(`interface User { value: number; load(): Promise<number>; }
+async function source(): Promise<User> { return {} as User; }
+async function driver() {
+  const first = await source();
+  const second = await source().value;
+  return await source().load();
+}`)
+	extractor := NewTypeScriptExtractorWithOptions(pipeline.FullValueFlowOptions())
+	result, err := extractor.Extract("promise-chain.ts", src, nil)
+	if err != nil {
+		t.Fatal(err)
+	}
+	locals := map[string]string{}
+	for _, node := range result.Nodes {
+		if node != nil && node.Kind == basetypes.KindLocal {
+			locals[node.Name] = node.ID
+		}
+	}
+	for _, name := range []string{"first", "second"} {
+		if locals[name] == "" {
+			t.Fatalf("expected local %s", name)
+		}
+		found := false
+		for _, edge := range result.Edges {
+			if edge.Kind != basetypes.EdgeReturnsTo || edge.To != locals[name] {
+				continue
+			}
+			if basetypes.ParseToNode(edge.From).NodeKind == basetypes.KindFunction {
+				found = true
+				break
+			}
+		}
+		if !found {
+			t.Fatalf("missing returns_to for await/chained value %s", name)
+		}
+	}
+	for _, edge := range result.Edges {
+		if edge.Kind == basetypes.EdgeReturnsTo && basetypes.ParseToNode(edge.To).Name == "driver" {
+			if strings.Contains(basetypes.ParseToNode(edge.From).Name, "source") {
+				return
+			}
+		}
+	}
+	t.Fatal("missing returns_to for chained async call returned by driver")
+}
+
 func TestTypeScriptDataflow_ReturnCallMemberPreservesCallee(t *testing.T) {
 	src := []byte(`function source(): { value: string } { return { value: "ok" }; }
 
@@ -425,5 +472,53 @@ func TestTypeScriptDataflow_TernaryExpressionFlowsBothBranchesToLocal(t *testing
 	}
 	if !hasLeftToValue || !hasRightToValue {
 		t.Fatalf("missing ternary flows: left->value=%v right->value=%v", hasLeftToValue, hasRightToValue)
+	}
+}
+
+func TestTypeScriptDataflow_ConditionalTryCatchReturnsTo(t *testing.T) {
+	src := []byte(`async function sourceA(input: string): Promise<string> { return input; }
+async function sourceB(input: string): Promise<string> { return input; }
+async function sourceC(input: string): Promise<string> { return input; }
+async function driver(flag: boolean, input: string): Promise<string> {
+  let value: string;
+  try {
+    value = await sourceA(input);
+  } catch (err) {
+    value = sourceB(input);
+  }
+  return flag ? value : await sourceC(value);
+}
+`)
+	extractor := NewTypeScriptExtractorWithOptions(pipeline.FullValueFlowOptions())
+	result, err := extractor.Extract("branch-flow.ts", src, nil)
+	if err != nil {
+		t.Fatal(err)
+	}
+	localValue := tsFindNode(result, basetypes.KindLocal, "value")
+	if localValue == nil {
+		t.Fatal("expected local value")
+	}
+	want := map[string]bool{"sourceA": false, "sourceB": false, "sourceC": false}
+	for _, edge := range result.Edges {
+		if edge == nil || edge.Kind != basetypes.EdgeReturnsTo {
+			continue
+		}
+		from := basetypes.ParseToNode(edge.From)
+		to := basetypes.ParseToNode(edge.To)
+		if _, ok := want[from.Name]; !ok {
+			continue
+		}
+		if from.Name == "sourceC" && to.Name != "driver" {
+			continue
+		}
+		if (from.Name == "sourceA" || from.Name == "sourceB") && to.Name != "value" {
+			continue
+		}
+		want[from.Name] = true
+	}
+	for name, found := range want {
+		if !found {
+			t.Errorf("missing returns_to from %s; edges=%#v", name, result.Edges)
+		}
 	}
 }

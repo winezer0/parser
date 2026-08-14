@@ -50,7 +50,7 @@ type tsFlowWalker struct {
 	facts          *basetypes.FlowFactCache
 }
 
-func (h *TSHandler) emitTSDataflow(em *tsemitter.NodeEmitter, src []byte, mode tsFlowMode, facts *basetypes.FlowFactCache, candidates map[string]bool, functionBodies *langutils.FunctionBodyIndex) {
+func (h *TSHandler) emitTSDataflow(em *tsemitter.NodeEmitter, src []byte, mode tsFlowMode, facts *basetypes.FlowFactCache, candidates map[string]bool, functionBodies *langutils.FunctionBodyIndex, ctx *basetypes.HandlerCtx) {
 	filePath := em.FilePath
 	root := em.Root
 	if root == nil {
@@ -71,10 +71,15 @@ func (h *TSHandler) emitTSDataflow(em *tsemitter.NodeEmitter, src []byte, mode t
 		if body == nil {
 			continue
 		}
+		flowOwnerID := tsClosureOwnerID(ctx, ownerID)
+		receiver := findTSOwnerReceiver(em.Result, ownerID)
+		if receiver == "" && flowOwnerID != ownerID {
+			receiver = findTSClosureReceiver(em.Result, flowOwnerID)
+		}
 		walker := &tsFlowWalker{
-			ownerID:        ownerID,
+			ownerID:        flowOwnerID,
 			ownerStartLine: entry.StartLine,
-			ownerReceiver:  findTSOwnerReceiver(em.Result, ownerID),
+			ownerReceiver:  receiver,
 			filePath:       filePath,
 			src:            src,
 			scope:          newTSFlowScope(),
@@ -87,6 +92,25 @@ func (h *TSHandler) emitTSDataflow(em *tsemitter.NodeEmitter, src []byte, mode t
 		walker.seedParams(fn)
 		walker.walk(body)
 	}
+}
+
+func findTSClosureReceiver(result *basetypes.ExtractionResult, closureID string) string {
+	if result == nil {
+		return ""
+	}
+	for _, edge := range result.Edges {
+		if edge == nil || edge.Kind != basetypes.EdgeMemberOf || edge.From != closureID {
+			continue
+		}
+		for _, node := range result.Nodes {
+			if node == nil || node.ID != edge.To || node.Meta == nil {
+				continue
+			}
+			receiver, _ := node.Meta[basetypes.MetaReceiver].(string)
+			return receiver
+		}
+	}
+	return ""
 }
 
 func (w *tsFlowWalker) seedParams(fn *sitter.Node) {
@@ -151,6 +175,9 @@ func (w *tsFlowWalker) seedDestructuredParam(node *sitter.Node, pos *int) {
 
 func (w *tsFlowWalker) walk(node *sitter.Node) {
 	if node == nil {
+		return
+	}
+	if node.Type() == "arrow_function" || node.Type() == "function_declaration" || node.Type() == "function_expression" || node.Type() == "generator_function" || node.Type() == "generator_function_declaration" || node.Type() == "method_definition" {
 		return
 	}
 	switch node.Type() {

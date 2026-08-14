@@ -21,4 +21,9 @@ const (
 	MetaMybatisFragment      = "mybatis_fragment"       // MyBatis SQL fragment marker.
 	MetaMybatisSQL           = "mybatis_sql"            // MyBatis SQL text.
 	MetaMybatisRefID         = "refid"                  // MyBatis include refid.
+	MetaMybatisDatabaseID    = "mybatis_database_id"    // MyBatis databaseId discriminator.
+	MetaMybatisDynamicTags   = "mybatis_dynamic_tags"   // MyBatis dynamic SQL tags.
+	MetaMybatisParameterRefs = "mybatis_parameter_refs" // MyBatis parameter names.
+	MetaMybatisBindVars      = "mybatis_bind_vars"      // MyBatis bind variable names.
+	MetaMybatisLang          = "mybatis_lang"           // MyBatis scripting language.
 )

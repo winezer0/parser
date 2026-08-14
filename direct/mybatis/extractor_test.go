@@ -1,6 +1,7 @@
 package mybatis
 
 import (
+	"strings"
 	"testing"
 
 	"github.com/winezer0/parser/basetypes"
@@ -114,6 +115,65 @@ func TestMyBatisExtract_IncludeFragment(t *testing.T) {
 	}
 }
 
+func TestMyBatisExtract_DynamicDialectAndResultMapMetadata(t *testing.T) {
+	src := []byte(`<mapper namespace="com.app.UserMapper" databaseId="postgres">
+    <resultMap id="userMap" type="com.app.User"/>
+    <select id="search" resultMap="userMap" databaseId="postgres">
+        SELECT <include refid="columns"/> FROM users
+        <where><if test="name != null">AND name = #{name,jdbcType=VARCHAR}</if>
+        <foreach collection="ids" item="id" open="AND id IN (" separator="," close=")">#{id}</foreach></where>
+        <bind name="pattern" value="'%' + name + '%'"/>
+    </select>
+</mapper>`)
+	result, err := NewMyBatisExtractor().Extract("UserMapper.xml", src, nil)
+	if err != nil {
+		t.Fatal(err)
+	}
+	var statement, resultMap *basetypes.Node
+	for _, node := range result.Nodes {
+		if node.Name == "search" && node.Kind == basetypes.KindMethod {
+			statement = node
+		}
+		if node.Name == "userMap" && node.Kind == basetypes.KindResource {
+			resultMap = node
+		}
+	}
+	if statement == nil || resultMap == nil {
+		t.Fatalf("missing statement/resultMap nodes: statement=%v resultMap=%v", statement != nil, resultMap != nil)
+	}
+	if statement.Meta[basetypes.MetaDialect] != "postgres" || statement.Meta[basetypes.MetaMybatisDatabaseID] != "postgres" {
+		t.Fatalf("statement dialect metadata = %#v", statement.Meta)
+	}
+	tags, _ := statement.Meta[basetypes.MetaMybatisDynamicTags].([]string)
+	for _, want := range []string{"if", "foreach", "where", "bind", "include"} {
+		if !containsString(tags, want) {
+			t.Errorf("dynamic tags = %v, missing %q", tags, want)
+		}
+	}
+	params, _ := statement.Meta[basetypes.MetaMybatisParameterRefs].([]string)
+	for _, want := range []string{"name", "id"} {
+		if !containsString(params, want) {
+			t.Errorf("parameter refs = %v, missing %q", params, want)
+		}
+	}
+	binds, _ := statement.Meta[basetypes.MetaMybatisBindVars].([]string)
+	if !containsString(binds, "pattern") {
+		t.Errorf("bind vars = %v, missing pattern", binds)
+	}
+	var resultMapRef bool
+	for _, edge := range result.Edges {
+		if edge.Kind == basetypes.EdgeReferences && edge.From == statement.ID && edge.Via == "" {
+			target := basetypes.ParseToNode(edge.To)
+			if target.NodeKind == basetypes.KindResource && target.Name == "userMap" {
+				resultMapRef = true
+			}
+		}
+	}
+	if !resultMapRef {
+		t.Fatal("missing statement to resultMap reference edge")
+	}
+}
+
 func TestMyBatisExtract_NonMapper(t *testing.T) {
 	src := []byte(`<root><item>test</item></root>`)
 	extractor := NewMyBatisExtractor()
@@ -182,5 +242,37 @@ func TestMyBatisExtract_MalformedXMLDoesNotPanic(t *testing.T) {
 	}
 	if result == nil || len(result.Nodes) == 0 {
 		t.Fatal("expected file result for malformed XML input")
+	}
+}
+
+func TestMyBatisExtract_DynamicSQLPreservesExecutableFragments(t *testing.T) {
+	src := []byte(`<mapper namespace="com.app.UserMapper">
+    <select id="searchUsers" parameterType="map">
+        SELECT id, name FROM users
+        <where>
+            <if test="name != null">AND name = #{name}</if>
+            <if test="ids != null">
+                AND id IN
+                <foreach collection="ids" item="id" open="(" separator="," close=")">#{id}</foreach>
+            </if>
+        </where>
+    </select>
+</mapper>`)
+	result, err := NewMyBatisExtractor().Extract("mapper/UserMapper.xml", src, nil)
+	if err != nil {
+		t.Fatal(err)
+	}
+	stmt := findMyBatisNode(result.Nodes, basetypes.KindMethod, "searchUsers")
+	if stmt == nil || stmt.Meta == nil {
+		t.Fatal("missing dynamic SQL statement node")
+	}
+	sql, _ := stmt.Meta[basetypes.MetaMybatisSQL].(string)
+	for _, fragment := range []string{"SELECT id, name FROM users", "AND name = #{name}", "AND id IN", "#{id}"} {
+		if !strings.Contains(sql, fragment) {
+			t.Errorf("dynamic SQL missing %q: %q", fragment, sql)
+		}
+	}
+	if stmt.Meta[basetypes.MetaMybatisParameterType] != "map" {
+		t.Errorf("parameter_type = %#v, want map", stmt.Meta[basetypes.MetaMybatisParameterType])
 	}
 }

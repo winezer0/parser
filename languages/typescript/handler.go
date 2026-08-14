@@ -14,14 +14,15 @@ import (
 
 // tsHandlerContext extraction state shared across methods
 type tsHandlerContext struct {
-	calls          []deferredCall
-	classCarries   []classCarry
-	vars           []deferredVar
-	tenv           typeEnv
-	imports        map[string]string
-	arrowNames     map[string]bool
-	annotationSeen map[string]bool
-	functionBodies *langutils.FunctionBodyIndex
+	calls              []deferredCall
+	classCarries       []classCarry
+	vars               []deferredVar
+	tenv               typeEnv
+	imports            map[string]string
+	arrowNames         map[string]bool
+	annotationSeen     map[string]bool
+	functionBodies     *langutils.FunctionBodyIndex
+	closureFunctionIDs map[string]string
 }
 
 const tsCtxKey = "tsHandlerContext"
@@ -281,7 +282,7 @@ func (h *TSHandler) ProcessFullValueFlow(src []byte, em *tsemitter.NodeEmitter, 
 	if ctx != nil {
 		candidates = ctx.FullValueFlowCandidates
 	}
-	h.emitTSDataflow(em, src, tsFlowFull, facts, candidates, h.tsFunctionBodies(em, ctx))
+	h.emitTSDataflow(em, src, tsFlowFull, facts, candidates, h.tsFunctionBodies(em, ctx), ctx)
 }
 
 // ProcessBaseValueFlow emits TypeScript bounded assignments, arguments, and returns.
@@ -293,7 +294,7 @@ func (h *TSHandler) ProcessBaseValueFlow(src []byte, em *tsemitter.NodeEmitter, 
 	if ctx != nil {
 		facts = ctx.Facts
 	}
-	h.emitTSDataflow(em, src, tsFlowBase, facts, nil, h.tsFunctionBodies(em, ctx))
+	h.emitTSDataflow(em, src, tsFlowBase, facts, nil, h.tsFunctionBodies(em, ctx), ctx)
 	materializeTSBaseFacts(facts, em)
 }
 
@@ -306,6 +307,10 @@ func (h *TSHandler) ProcessFramework(src []byte, em *tsemitter.NodeEmitter, ctx 
 // ProcessClosures traverses function/method bodies to emit closure capture nodes and edges
 func (h *TSHandler) ProcessClosures(src []byte, em *tsemitter.NodeEmitter, ctx *basetypes.HandlerCtx) {
 	functionBodies := h.tsFunctionBodies(em, ctx)
+	closureFunctionIDs := make(map[string]string)
+	if hc, ok := basetypes.GetTyped[tsHandlerContext](ctx, tsCtxKey); ok && hc != nil {
+		hc.closureFunctionIDs = closureFunctionIDs
+	}
 	nodes := em.Result.Nodes
 	if em.Result.FileAnalysisIndex != nil {
 		nodes = em.Result.FileAnalysisIndex.FunctionNodes
@@ -318,9 +323,21 @@ func (h *TSHandler) ProcessClosures(src []byte, em *tsemitter.NodeEmitter, ctx *
 			continue
 		}
 		if entry, ok := functionBodies.ByID[n.ID]; ok && entry.Body != nil {
-			h.emitTSClosureNodes(n.ID, entry.Body, src, em)
+			h.emitTSClosureNodes(n.ID, entry.Body, src, em, closureFunctionIDs)
 		}
 	}
+}
+
+func tsClosureOwnerID(ctx *basetypes.HandlerCtx, ownerID string) string {
+	if ctx == nil {
+		return ownerID
+	}
+	if hc, ok := basetypes.GetTyped[tsHandlerContext](ctx, tsCtxKey); ok && hc != nil {
+		if closureID := hc.closureFunctionIDs[ownerID]; closureID != "" {
+			return closureID
+		}
+	}
+	return ownerID
 }
 
 // tsFunctionBodies returns the handler's one-pass function body index.

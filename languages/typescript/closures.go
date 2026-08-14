@@ -10,7 +10,7 @@ import (
 //   - KindClosure node (with is_closure meta)
 //   - EdgeMemberOf pointing to the outer function
 //   - EdgeCaptures for captured outer variables
-func (h *TSHandler) emitTSClosureNodes(ownerID string, body *sitter.Node, src []byte, em *tsemitter.NodeEmitter) {
+func (h *TSHandler) emitTSClosureNodes(ownerID string, body *sitter.Node, src []byte, em *tsemitter.NodeEmitter, closureFunctionIDs map[string]string) {
 	filePath := em.FilePath
 	result := em.Result
 	if body == nil {
@@ -36,6 +36,22 @@ func (h *TSHandler) emitTSClosureNodes(ownerID string, body *sitter.Node, src []
 		node = em.PrepareNode(node)
 		closureID := node.ID
 		result.AddNode(node)
+		if closureFunctionIDs != nil {
+			bestCol := -1
+			bestID := ""
+			for _, candidate := range result.Nodes {
+				if candidate == nil || (candidate.Kind != basetypes.KindFunction && candidate.Kind != basetypes.KindMethod) {
+					continue
+				}
+				if candidate.FilePath == filePath && candidate.StartLine == startLine && candidate.EndLine == int(n.EndPoint().Row)+1 && candidate.StartCol <= int(n.StartPoint().Column) && candidate.StartCol >= bestCol {
+					bestCol = candidate.StartCol
+					bestID = candidate.ID
+				}
+			}
+			if bestID != "" {
+				closureFunctionIDs[bestID] = closureID
+			}
+		}
 		edge := &basetypes.Edge{
 			From:       closureID,
 			To:         ownerID,
@@ -90,7 +106,7 @@ func (h *TSHandler) emitTSClosureCaptures(closureID string, arrowFn *sitter.Node
 		seen[name] = true
 		edge := &basetypes.Edge{
 			From:       closureID,
-			To:         basetypes.ToNodeIDWithContext(basetypes.ToNode{NodeKind: basetypes.KindFunction, Name: name, IsResolved: false}, pc),
+			To:         basetypes.ToNodeIDWithContext(basetypes.ToNode{NodeKind: basetypes.KindVariable, Name: name, Language: basetypes.LanguageTypeScript, IsResolved: false}, pc),
 			Kind:       basetypes.EdgeCaptures,
 			SourceFile: filePath,
 			Line:       int(n.StartPoint().Row) + 1,

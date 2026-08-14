@@ -80,6 +80,39 @@ func (h *KtHandler) emitKotlinFunctionShapeSubGraph(ownerID string, declNode *si
 
 // kotlinParamType extracts the type of the specified parameter name
 func kotlinParamType(declNode *sitter.Node, paramName string, src []byte) string {
+	if paramsNode := kotlinFindChild(declNode, "function_value_parameters"); paramsNode != nil {
+		for i := 0; i < int(paramsNode.NamedChildCount()); i++ {
+			param := paramsNode.NamedChild(i)
+			if param == nil || param.Type() != "parameter" {
+				continue
+			}
+			var nameNode *sitter.Node
+			nameIndex := -1
+			for j := 0; j < int(param.NamedChildCount()); j++ {
+				child := param.NamedChild(j)
+				if child != nil && child.Type() == "simple_identifier" {
+					nameNode = child
+					nameIndex = j
+					break
+				}
+			}
+			if nameNode == nil || strings.TrimSpace(nameNode.Content(src)) != paramName {
+				continue
+			}
+			var typeNode *sitter.Node
+			for j := 0; j < int(param.NamedChildCount()); j++ {
+				child := param.NamedChild(j)
+				if child == nil || j == nameIndex || strings.HasSuffix(child.Type(), "_literal") {
+					continue
+				}
+				typeNode = child
+				break
+			}
+			if typeNode != nil {
+				return strings.TrimSpace(typeNode.Content(src))
+			}
+		}
+	}
 	text := strings.TrimSpace(declNode.Content(src))
 	start := strings.Index(text, "(")
 	end := strings.Index(text, ")")
@@ -99,7 +132,11 @@ func kotlinParamType(declNode *sitter.Node, paramName string, src []byte) string
 		}
 		name := strings.TrimSpace(fields[0])
 		if name == paramName {
-			return strings.TrimSpace(fields[1])
+			typeName := strings.TrimSpace(fields[1])
+			if idx := strings.Index(typeName, "="); idx >= 0 {
+				typeName = strings.TrimSpace(typeName[:idx])
+			}
+			return typeName
 		}
 	}
 	return ""
@@ -118,6 +155,11 @@ func (h *KtHandler) emitKotlinFunctionShape(node *sitter.Node, src []byte, targe
 	if params := kotlinParamNames(node, src); len(params) > 0 {
 		meta[basetypes.MetaParams] = params
 	}
+	if receiver := kotlinFindChild(node, "receiver_type"); receiver != nil {
+		if receiverName := strings.TrimSpace(receiver.Content(src)); receiverName != "" {
+			meta[basetypes.MetaReceiver] = receiverName
+		}
+	}
 	target.ArgCount = kotlinArgCount(node, src)
 	if ret := kotlinReturnType(node, src); ret != "" {
 		meta[basetypes.MetaReturnType] = ret
@@ -129,6 +171,15 @@ func kotlinArgCount(node *sitter.Node, src []byte) *int {
 		return nil
 	}
 	if paramsNode := kotlinFindChild(node, "function_value_parameters"); paramsNode != nil {
+		count := 0
+		for i := 0; i < int(paramsNode.NamedChildCount()); i++ {
+			if child := paramsNode.NamedChild(i); child != nil && child.Type() == "parameter" {
+				count++
+			}
+		}
+		if count > 0 {
+			return &count
+		}
 		return langutils.CountNamedChildren(paramsNode)
 	}
 	return kotlinArgCountFromText(node, src)

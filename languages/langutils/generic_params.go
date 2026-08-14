@@ -152,6 +152,13 @@ func genericBoundNames(bound, first string) []string {
 	return names
 }
 
+// GenericBoundNames returns independently queryable type names from a raw
+// generic constraint. The raw constraint remains available through MetaBound;
+// this helper only defines the canonical typed_as projection.
+func GenericBoundNames(bound, first string) []string {
+	return genericBoundNames(bound, first)
+}
+
 // extractFirstTypeName walks a type parameter's constraint subtree and returns
 // the first identifiable type name (type_identifier content or qualified_type name).
 func extractFirstTypeName(paramNode *sitter.Node, src []byte) string {

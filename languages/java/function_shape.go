@@ -1,9 +1,10 @@
-﻿package java
+package java
 
 import (
 	"strings"
 
 	"github.com/winezer0/parser/basetypes"
+	"github.com/winezer0/parser/languages/langutils"
 	"github.com/winezer0/parser/tsemitter"
 	sitter "github.com/winezer0/parser/tsitter"
 )
@@ -213,31 +214,26 @@ func (h *JavaHandler) emitJavaGenericParamNodes(ownerID string, methodNode *sitt
 		edge := basetypes.MakeEdge(gpID, toNode, basetypes.EdgeMemberOf, filePath, line)
 		edge.Origin = basetypes.OriginASTResolved
 		result.AddEdge(em.PrepareEdge(edge))
-		if bound != "" {
-			canonical := canonicalizeJavaTypeRef(bound)
-			if canonical != "" {
-				// EdgeExtends edge (using ToNode)
-				toNode := basetypes.ToNode{NodeKind: basetypes.KindType, Name: canonical, Language: basetypes.LanguageJava, IsResolved: false}
-				edge := basetypes.MakeEdge(gpID, toNode, basetypes.EdgeExtends, filePath, line)
-				edge.Source = basetypes.SourceUnknown
-				edge.Origin = basetypes.OriginASTInferred
-				result.AddEdge(em.PrepareEdge(edge))
-			}
+		constraints := langutils.GenericBoundNames(bound, "")
+		if len(constraints) == 0 {
+			constraints = []string{basetypes.TypeNameAny}
 		}
-		// typed_as edge: points to bound type when bounded, falls back to TypeNameAny when unbounded
-		typedAsType := bound
-		if typedAsType == "" {
-			typedAsType = basetypes.TypeNameAny
-		} else {
-			typedAsType = canonicalizeJavaTypeRef(typedAsType)
-			if typedAsType == "" {
-				typedAsType = basetypes.TypeNameAny
+		for _, constraint := range constraints {
+			canonical := canonicalizeJavaTypeRef(constraint)
+			if canonical == "" {
+				continue
 			}
+			toNode := basetypes.ToNode{NodeKind: basetypes.KindType, Name: canonical, Language: basetypes.LanguageJava, IsResolved: false}
+			if bound != "" {
+				edgeExtends := basetypes.MakeEdge(gpID, toNode, basetypes.EdgeExtends, filePath, line)
+				edgeExtends.Source = basetypes.SourceUnknown
+				edgeExtends.Origin = basetypes.OriginASTInferred
+				result.AddEdge(em.PrepareEdge(edgeExtends))
+			}
+			edgeTypedAs := basetypes.MakeEdge(gpID, toNode, basetypes.EdgeTypedAs, filePath, line)
+			edgeTypedAs.Source = basetypes.SourceUnknown
+			edgeTypedAs.Origin = basetypes.OriginASTInferred
+			result.AddEdge(em.PrepareEdge(edgeTypedAs))
 		}
-		toNodeTA := basetypes.ToNode{NodeKind: basetypes.KindType, Name: typedAsType, Language: basetypes.LanguageJava, IsResolved: false}
-		edgeTA := basetypes.MakeEdge(gpID, toNodeTA, basetypes.EdgeTypedAs, filePath, line)
-		edgeTA.Source = basetypes.SourceUnknown
-		edgeTA.Origin = basetypes.OriginASTInferred
-		result.AddEdge(edgeTA)
 	}
 }

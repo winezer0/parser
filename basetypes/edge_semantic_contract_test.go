@@ -28,6 +28,11 @@ func TestValidateEdgeSemanticContract(t *testing.T) {
 			valid: true,
 		},
 		{
+			name:  "DI provides file to implementation type",
+			edge:  &Edge{From: ToNode{NodeKind: KindFile, Name: "services.yaml", IsResolved: true}.ToNodeID(), To: ToNode{NodeKind: KindType, Name: "ServiceImpl", IsResolved: false}.ToNodeID(), Kind: EdgeProvides},
+			valid: true,
+		},
+		{
 			name:  "annotates type",
 			edge:  &Edge{From: ToNode{NodeKind: KindType, Name: "Controller", IsResolved: true}.ToNodeID(), To: ToNode{NodeKind: KindType, Name: "RestController", IsResolved: true}.ToNodeID(), Kind: EdgeAnnotated},
 			valid: true,

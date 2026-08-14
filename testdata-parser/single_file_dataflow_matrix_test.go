@@ -7,6 +7,53 @@ import (
 	"github.com/winezer0/parser/tsmgr"
 )
 
+// TestSingleFileEdgeSemanticMatrix validates every generated edge, not only the
+// data-flow edges covered by the focused matrices below. This is intentionally
+// a parser-local test: unresolved endpoints are allowed, while resolved
+// endpoints must agree with the node kind encoded by ToNode.
+func TestSingleFileEdgeSemanticMatrix(t *testing.T) {
+	cases := []struct {
+		name string
+		path string
+		src  string
+	}{
+		{name: "c", path: "sample.c", src: "typedef struct { int value; } Box;\nint source(int x) { return x; }\nvoid run(Box *box) { box->value = source(box->value); }\n"},
+		{name: "cpp", path: "sample.cpp", src: "class Box { public: int value; };\nint source(int x) { return x; }\nvoid run(Box &box) { box.value = source(box.value); }\n"},
+		{name: "csharp", path: "Sample.cs", src: "class Box { public int Value; }\nclass Sample { int Source(int x) { return x; } void Run(Box box) { box.Value = Source(box.Value); } }\n"},
+		{name: "go", path: "sample.go", src: "package p\ntype Box struct { Value int }\nfunc source(x int) int { return x }\nfunc run(box *Box) { box.Value = source(box.Value) }\n"},
+		{name: "java", path: "Sample.java", src: "class Box { int value; }\nclass Sample { int source(int x) { return x; } void run(Box box) { box.value = source(box.value); } }\n"},
+		{name: "javascript", path: "sample.js", src: "class Box { constructor() { this.value = 0; } }\nfunction source(x) { return x; }\nfunction run(box) { box.value = source(box.value); }\n"},
+		{name: "kotlin", path: "Sample.kt", src: "class Box(var value: Int)\nfun source(x: Int): Int = x\nfun run(box: Box) { box.value = source(box.value) }\n"},
+		{name: "php", path: "sample.php", src: "<?php class Box { public $value; } function source($x) { return $x; } function run($box) { $box->value = source($box->value); }\n"},
+		{name: "python", path: "sample.py", src: "class Box:\n    def __init__(self):\n        self.value = 0\ndef source(x):\n    return x\ndef run(box):\n    box.value = source(box.value)\n"},
+		{name: "rust", path: "sample.rs", src: "struct Box { value: i32 }\nfn source(x: i32) -> i32 { x }\nfn run(box_: &mut Box) { box_.value = source(box_.value); }\n"},
+		{name: "typescript", path: "sample.ts", src: "class Box { value = 0; }\nfunction source(x: number): number { return x; }\nfunction run(box: Box) { box.value = source(box.value); }\n"},
+	}
+
+	registry := tsmgr.NewRegistry()
+	registry.RegisterAll()
+	for _, tc := range cases {
+		t.Run(tc.name, func(t *testing.T) {
+			language, ok := registry.DetectLanguageContent(tc.path, []byte(tc.src))
+			if !ok {
+				t.Fatalf("language not detected for %s", tc.path)
+			}
+			extractor, ok := registry.GetByLanguage(language)
+			if !ok {
+				t.Fatalf("extractor not registered for %q", language)
+			}
+			result, err := extractor.Extract(tc.path, []byte(tc.src), nil)
+			if err != nil {
+				t.Fatal(err)
+			}
+			if result == nil || len(result.Edges) == 0 {
+				t.Fatalf("expected edges for semantic matrix fixture")
+			}
+			assertEdgeSemanticContracts(t, result, tc.path)
+		})
+	}
+}
+
 // TestSingleFileArgOfMatrix checks the parser-owned part of argument flow.
 // Cross-file binding is intentionally out of scope and remains resolver work.
 func TestSingleFileArgOfMatrix(t *testing.T) {
@@ -189,16 +236,17 @@ func TestSingleFileAccessMatrix(t *testing.T) {
 // as generic parameter metadata and typed_as edges without attempting cross-file resolution.
 func TestSingleFileGenericConstraintMatrix(t *testing.T) {
 	cases := []struct {
-		name string
-		path string
-		src  string
+		name          string
+		path          string
+		src           string
+		minBoundCount int
 	}{
-		{name: "go", path: "sample.go", src: "package p\nfunc identity[T interface{ ~int | ~string }](value T) T { return value }\n"},
-		{name: "java", path: "Sample.java", src: "class Sample { <T extends Number> T identity(T value) { return value; } }\n"},
-		{name: "csharp", path: "Sample.cs", src: "class Sample { T Identity<T>(T value) where T : class { return value; } }\n"},
-		{name: "cpp", path: "sample.cpp", src: "template<typename T> requires Sortable<T> T identity(T value) { return value; }\n"},
-		{name: "rust", path: "sample.rs", src: "fn identity<T: Clone + Send>(value: T) -> T { value }\n"},
-		{name: "typescript", path: "sample.ts", src: "function identity<T extends Record<string, unknown>>(value: T): T { return value; }\n"},
+		{name: "go", path: "sample.go", src: "package p\nfunc identity[T interface{ ~int | ~string }](value T) T { return value }\n", minBoundCount: 2},
+		{name: "java", path: "Sample.java", src: "class Sample { <T extends Number> T identity(T value) { return value; } }\n", minBoundCount: 1},
+		{name: "csharp", path: "Sample.cs", src: "class Sample { T Identity<T>(T value) where T : class { return value; } }\n", minBoundCount: 1},
+		{name: "cpp", path: "sample.cpp", src: "template<typename T> requires Sortable<T> T identity(T value) { return value; }\n", minBoundCount: 1},
+		{name: "rust", path: "sample.rs", src: "fn identity<T: Clone + Send>(value: T) -> T { value }\n", minBoundCount: 2},
+		{name: "typescript", path: "sample.ts", src: "function identity<T extends Record<string, unknown>>(value: T): T { return value; }\n", minBoundCount: 1},
 	}
 
 	registry := tsmgr.NewRegistry()
@@ -228,17 +276,92 @@ func TestSingleFileGenericConstraintMatrix(t *testing.T) {
 				t.Fatalf("expected generic parameter T; nodes=%d edges=%d", len(result.Nodes), len(result.Edges))
 			}
 			var typedAs bool
+			boundCount := 0
 			for _, edge := range result.Edges {
 				if edge == nil || edge.From != genericID || edge.Kind != basetypes.EdgeTypedAs {
 					continue
 				}
 				if basetypes.ParseToNode(edge.To).NodeKind == basetypes.KindType {
 					typedAs = true
-					break
+					boundCount++
 				}
 			}
 			if !typedAs {
 				t.Fatalf("generic parameter T has no typed_as edge")
+			}
+			if boundCount < tc.minBoundCount {
+				t.Fatalf("generic parameter T typed_as edges = %d, want at least %d", boundCount, tc.minBoundCount)
+			}
+		})
+	}
+}
+
+func TestSingleFileClosureMatrix(t *testing.T) {
+	cases := []struct {
+		name string
+		path string
+		src  string
+	}{
+		{name: "go", path: "sample.go", src: "package p\nfunc run(prefix string) func(string) string { return func(value string) string { return prefix + value } }\n"},
+		{name: "javascript", path: "sample.js", src: "function run(prefix) { const fn = (value) => prefix + value; return fn; }\n"},
+		{name: "kotlin", path: "sample.kt", src: "fun run(prefix: String): (String) -> String { return { value -> prefix + value } }\n"},
+		{name: "php", path: "sample.php", src: "<?php function run($prefix) { $fn = function($value) use ($prefix) { return $prefix . $value; }; return $fn; }\n"},
+		{name: "python", path: "sample.py", src: "def run(prefix):\n    fn = lambda value: prefix + value\n    return fn\n"},
+		{name: "typescript", path: "sample.ts", src: "function run(prefix: string) { const fn = (value: string) => prefix + value; return fn; }\n"},
+	}
+
+	registry := tsmgr.NewRegistry()
+	registry.RegisterAll()
+	for _, tc := range cases {
+		t.Run(tc.name, func(t *testing.T) {
+			language, ok := registry.DetectLanguageContent(tc.path, []byte(tc.src))
+			if !ok {
+				t.Fatalf("language not detected for %s", tc.path)
+			}
+			extractor, ok := registry.GetByLanguage(language)
+			if !ok {
+				t.Fatalf("extractor not registered for %q", language)
+			}
+			result, err := extractor.Extract(tc.path, []byte(tc.src), nil)
+			if err != nil {
+				t.Fatal(err)
+			}
+			var closureID string
+			for _, node := range result.Nodes {
+				if node != nil && node.Kind == basetypes.KindClosure {
+					closureID = node.ID
+					if node.Meta == nil || node.Meta[basetypes.MetaIsClosure] != true {
+						t.Fatalf("closure lacks is_closure metadata: %#v", node)
+					}
+					break
+				}
+			}
+			if closureID == "" {
+				t.Fatalf("expected closure node; nodes=%d edges=%d", len(result.Nodes), len(result.Edges))
+			}
+			var memberOf, captures bool
+			for _, edge := range result.Edges {
+				if edge == nil {
+					continue
+				}
+				if edge.From == closureID && edge.Kind == basetypes.EdgeMemberOf {
+					memberOf = true
+				}
+				if edge.From == closureID && edge.Kind == basetypes.EdgeCaptures {
+					target := basetypes.ParseToNode(edge.To)
+					if target.NodeKind != basetypes.KindLocal && target.NodeKind != basetypes.KindVariable && target.NodeKind != basetypes.KindField && target.NodeKind != basetypes.KindParam {
+						t.Fatalf("capture target kind = %q, edge=%#v", target.NodeKind, edge)
+					}
+					if target.Name == "prefix" {
+						captures = true
+					}
+				}
+			}
+			if !memberOf {
+				t.Fatal("closure missing member_of edge")
+			}
+			if !captures {
+				t.Fatal("closure missing capture edge for prefix")
 			}
 		})
 	}

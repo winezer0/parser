@@ -38,7 +38,7 @@ type phpFlowWalker struct {
 	facts          *basetypes.FlowFactCache
 }
 
-func (h *PhpHandler) emitPhpDataflow(filePath string, src []byte, em *tsemitter.NodeEmitter, mode phpFlowMode, facts *basetypes.FlowFactCache, candidates map[string]bool, functionBodies *langutils.FunctionBodyIndex) {
+func (h *PhpHandler) emitPhpDataflow(filePath string, src []byte, em *tsemitter.NodeEmitter, mode phpFlowMode, facts *basetypes.FlowFactCache, candidates map[string]bool, functionBodies *langutils.FunctionBodyIndex, closureBodies map[string]*sitter.Node) {
 	root := em.Root
 	if root == nil {
 		return
@@ -74,6 +74,43 @@ func (h *PhpHandler) emitPhpDataflow(filePath string, src []byte, em *tsemitter.
 		walker.seedPhpParams(fn)
 		walker.walk(body)
 	}
+	for closureID, closure := range closureBodies {
+		if closure == nil || (mode == phpFlowFull && len(candidates) > 0 && !candidates[closureID]) {
+			continue
+		}
+		body := closure.ChildByFieldName("body")
+		if body == nil {
+			body = closure
+		}
+		walker := &phpFlowWalker{
+			ownerID:        closureID,
+			ownerStartLine: int(closure.StartPoint().Row) + 1,
+			ownerReceiver:  phpClosureOwnerReceiver(closureID, em.Result),
+			filePath:       filePath,
+			src:            src,
+			scope:          newPhpFlowScope(),
+			em:             em,
+			emittedLocals:  map[string]struct{}{},
+			emittedParams:  map[string]struct{}{},
+			mode:           mode,
+			facts:          facts,
+		}
+		walker.seedPhpParams(closure)
+		walker.walk(body)
+	}
+}
+
+func phpClosureOwnerReceiver(closureID string, result *basetypes.ExtractionResult) string {
+	if result == nil {
+		return ""
+	}
+	for _, edge := range result.Edges {
+		if edge == nil || edge.From != closureID || edge.Kind != basetypes.EdgeMemberOf {
+			continue
+		}
+		return phpCallerReceiverLookup(edge.To, result)
+	}
+	return ""
 }
 
 func (w *phpFlowWalker) seedPhpParams(fn *sitter.Node) {
@@ -151,6 +188,9 @@ func phpCallerReceiverLookup(callerID string, result *basetypes.ExtractionResult
 
 func (w *phpFlowWalker) walk(node *sitter.Node) {
 	if node == nil {
+		return
+	}
+	if node.Type() == "anonymous_function" || node.Type() == "arrow_function" || node.Type() == "function_definition" || node.Type() == "method_declaration" {
 		return
 	}
 	switch node.Type() {

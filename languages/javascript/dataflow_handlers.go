@@ -206,14 +206,29 @@ func (w *jsFlowWalker) handleReturnStatement(node *sitter.Node) {
 		return
 	}
 	line := int(node.StartPoint().Row) + 1
+	if calls := jsReturnCallExpressions(expr); len(calls) > 0 {
+		for _, call := range calls {
+			for _, srcID := range w.returnSources(call) {
+				if srcID == "" {
+					continue
+				}
+				if w.mode == jsFlowBase {
+					if w.facts != nil {
+						w.facts.AddReturn(basetypes.ReturnFact{Source: srcID, Target: w.ownerID, Line: line, Kind: basetypes.EdgeReturnsTo})
+					}
+					continue
+				}
+				edge := &basetypes.Edge{From: srcID, To: w.ownerID, Kind: basetypes.EdgeReturnsTo, SourceFile: w.filePath, Line: line}
+				w.em.Result.AddEdge(w.em.PrepareEdge(edge))
+			}
+		}
+		return
+	}
 	for _, srcID := range w.returnSources(expr) {
 		if srcID == "" {
 			continue
 		}
 		kind := basetypes.EdgeValueFlow
-		if jsUnderlyingCallExpression(expr) != nil {
-			kind = basetypes.EdgeReturnsTo
-		}
 		if w.mode == jsFlowBase {
 			if w.facts != nil {
 				w.facts.AddReturn(basetypes.ReturnFact{Source: srcID, Target: w.ownerID, Line: line, Kind: kind})

@@ -1,6 +1,7 @@
 package javascript
 
 import (
+	"strings"
 	"testing"
 
 	"github.com/winezer0/parser/basetypes"
@@ -298,6 +299,100 @@ function driver() {
 		}
 	}
 	t.Fatal("expected returns_to from source to driver for return source().value")
+}
+
+func TestJSDataflow_PromiseAndChainedMemberReturnsTo(t *testing.T) {
+	src := []byte(`async function source() { return { value: 1 }; }
+async function driver() {
+    const first = await source();
+    const second = await source().value;
+    return await source().load();
+}`)
+	result, err := NewJavaScriptExtractor().Extract("promise-chain.js", src, nil)
+	if err != nil {
+		t.Fatal(err)
+	}
+	locals := map[string]string{}
+	for _, node := range result.Nodes {
+		if node != nil && node.Kind == basetypes.KindLocal {
+			locals[node.Name] = node.ID
+		}
+	}
+	for _, name := range []string{"first", "second"} {
+		if locals[name] == "" {
+			t.Fatalf("expected local %s", name)
+		}
+		found := false
+		for _, edge := range result.Edges {
+			if edge.Kind != basetypes.EdgeReturnsTo || edge.To != locals[name] {
+				continue
+			}
+			if basetypes.ParseToNode(edge.From).NodeKind == basetypes.KindFunction {
+				found = true
+				break
+			}
+		}
+		if !found {
+			t.Fatalf("missing returns_to for await/chained value %s", name)
+		}
+	}
+	for _, edge := range result.Edges {
+		if edge.Kind == basetypes.EdgeReturnsTo && basetypes.ParseToNode(edge.To).Name == "driver" {
+			if strings.Contains(basetypes.ParseToNode(edge.From).Name, "source") {
+				return
+			}
+		}
+	}
+	t.Fatal("missing returns_to for chained async call returned by driver")
+}
+
+func TestJSDataflow_ConditionalTryCatchReturnsTo(t *testing.T) {
+	src := []byte(`async function sourceA(input) { return input; }
+async function sourceB(input) { return input; }
+async function sourceC(input) { return input; }
+async function driver(flag, input) {
+    let value;
+    try {
+        value = await sourceA(input);
+    } catch (err) {
+        value = sourceB(input);
+    }
+    return flag ? value : await sourceC(value);
+}`)
+	result, err := NewJavaScriptExtractor().Extract("branch-flow.js", src, nil)
+	if err != nil {
+		t.Fatal(err)
+	}
+	localValue := jsFindNode(result, basetypes.KindLocal, "value")
+	if localValue == nil {
+		t.Fatal("expected local value")
+	}
+	want := map[string]bool{"sourceA": false, "sourceB": false, "sourceC": false}
+	for _, edge := range result.Edges {
+		if edge == nil || edge.Kind != basetypes.EdgeReturnsTo {
+			continue
+		}
+		from := basetypes.ParseToNode(edge.From)
+		to := basetypes.ParseToNode(edge.To)
+		if to.Name != "value" && to.Name != "driver" {
+			continue
+		}
+		if _, ok := want[from.Name]; !ok {
+			continue
+		}
+		if from.Name == "sourceC" && to.Name != "driver" {
+			continue
+		}
+		if (from.Name == "sourceA" || from.Name == "sourceB") && to.ID != localValue.ID {
+			continue
+		}
+		want[from.Name] = true
+	}
+	for name, found := range want {
+		if !found {
+			t.Errorf("missing returns_to from %s; edges=%#v", name, result.Edges)
+		}
+	}
 }
 
 func jsFindNode(result *basetypes.ExtractionResult, kind basetypes.NodeKind, name string) *basetypes.Node {

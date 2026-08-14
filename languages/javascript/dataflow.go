@@ -49,7 +49,7 @@ type jsFlowWalker struct {
 	facts          *basetypes.FlowFactCache
 }
 
-func (h *JSHandler) emitJSDataflow(em *tsemitter.NodeEmitter, src []byte, mode jsFlowMode, facts *basetypes.FlowFactCache, candidates map[string]bool, functionBodies *langutils.FunctionBodyIndex) {
+func (h *JSHandler) emitJSDataflow(em *tsemitter.NodeEmitter, src []byte, mode jsFlowMode, facts *basetypes.FlowFactCache, candidates map[string]bool, functionBodies *langutils.FunctionBodyIndex, ctx *basetypes.HandlerCtx) {
 	root := em.Root
 	if root == nil {
 		return
@@ -70,9 +70,13 @@ func (h *JSHandler) emitJSDataflow(em *tsemitter.NodeEmitter, src []byte, mode j
 		if body == nil {
 			continue
 		}
+		flowOwnerID := jsClosureOwnerID(ctx, ownerID)
 		receiver := findJSOwnerReceiver(em.Result, ownerID)
+		if receiver == "" && flowOwnerID != ownerID {
+			receiver = findJSClosureReceiver(em.Result, flowOwnerID)
+		}
 		walker := &jsFlowWalker{
-			ownerID:        ownerID,
+			ownerID:        flowOwnerID,
 			ownerStartLine: entry.StartLine,
 			ownerReceiver:  receiver,
 			filePath:       filePath,
@@ -88,6 +92,25 @@ func (h *JSHandler) emitJSDataflow(em *tsemitter.NodeEmitter, src []byte, mode j
 		walker.seedParams(fn)
 		walker.walk(body)
 	}
+}
+
+func findJSClosureReceiver(result *basetypes.ExtractionResult, closureID string) string {
+	if result == nil {
+		return ""
+	}
+	for _, edge := range result.Edges {
+		if edge == nil || edge.Kind != basetypes.EdgeMemberOf || edge.From != closureID {
+			continue
+		}
+		for _, node := range result.Nodes {
+			if node == nil || node.ID != edge.To || node.Meta == nil {
+				continue
+			}
+			receiver, _ := node.Meta[basetypes.MetaReceiver].(string)
+			return receiver
+		}
+	}
+	return ""
 }
 
 func (w *jsFlowWalker) seedParams(fn *sitter.Node) {
@@ -114,6 +137,9 @@ func (w *jsFlowWalker) seedParams(fn *sitter.Node) {
 
 func (w *jsFlowWalker) walk(node *sitter.Node) {
 	if node == nil {
+		return
+	}
+	if node.Type() == "arrow_function" || node.Type() == "function_declaration" || node.Type() == "function_expression" || node.Type() == "generator_function" || node.Type() == "generator_function_declaration" || node.Type() == "method_definition" {
 		return
 	}
 	switch node.Type() {

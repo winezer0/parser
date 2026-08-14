@@ -1,6 +1,8 @@
 package kotlin
 
 import (
+	"strings"
+
 	"github.com/winezer0/parser/basetypes"
 	sitter "github.com/winezer0/parser/tsitter"
 )
@@ -295,17 +297,43 @@ func (w *ktFlowWalker) handleKotlinNavigationExpression(node *sitter.Node) {
 	if node == nil {
 		return
 	}
-	// Skip cases of function expressions called as methods
-	parent := node.Parent()
-	if parent != nil && parent.Type() == "call_expression" && parent.NamedChild(0) == node {
+	// Skip every navigation node that belongs to a call target, including
+	// nested navigation_suffix nodes in expressions such as 1.bump().
+	if w.isKotlinCallTargetNavigation(node) {
 		return
 	}
+	parent := node.Parent()
 	// Skip cases that are already on the left side of an assignment (handled by handleKotlinAssignment)
 	if parent != nil && parent.Type() == "assignment" {
 		return
 	}
 	line := int(node.StartPoint().Row) + 1
 	w.emitKotlinMemberRead(node, line)
+}
+
+func (w *ktFlowWalker) isKotlinCallTargetNavigation(node *sitter.Node) bool {
+	if node == nil {
+		return false
+	}
+	current := node
+	for current != nil {
+		parent := current.Parent()
+		if parent == nil {
+			return false
+		}
+		if parent.Type() == "call_expression" {
+			if parent.NamedChildCount() == 0 {
+				return false
+			}
+			target := parent.NamedChild(0)
+			if target == current {
+				return true
+			}
+			return target != nil && current.Content(w.src) != "" && strings.Contains(target.Content(w.src), current.Content(w.src))
+		}
+		current = parent
+	}
+	return false
 }
 
 // handleKotlinJumpExpression handles the return value in the return statement

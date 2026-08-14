@@ -119,6 +119,32 @@ func jsUnderlyingCallExpression(node *sitter.Node) *sitter.Node {
 	return nil
 }
 
+// jsReturnCallExpressions returns every call that can supply a return value.
+// A conditional return may have more than one call source; preserving all of
+// them keeps returns_to directional instead of collapsing the result into a
+// generic value_flow edge.
+func jsReturnCallExpressions(node *sitter.Node) []*sitter.Node {
+	if node == nil {
+		return nil
+	}
+	switch node.Type() {
+	case "call_expression":
+		return []*sitter.Node{node}
+	case "parenthesized_expression", "await_expression", "yield_expression":
+		if node.NamedChildCount() > 0 {
+			return jsReturnCallExpressions(node.NamedChild(0))
+		}
+	case "member_expression", "subscript_expression":
+		return jsReturnCallExpressions(node.ChildByFieldName("object"))
+	case "ternary_expression", "conditional_expression":
+		var calls []*sitter.Node
+		calls = append(calls, jsReturnCallExpressions(node.ChildByFieldName("consequence"))...)
+		calls = append(calls, jsReturnCallExpressions(node.ChildByFieldName("alternative"))...)
+		return calls
+	}
+	return nil
+}
+
 func jsCallTarget(node *sitter.Node, src []byte) basetypes.ToNode {
 	if node == nil {
 		return basetypes.ToNode{}

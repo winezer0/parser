@@ -209,6 +209,12 @@ func findKotlinAssignmentTargets(root *sitter.Node, src []byte, _ int) ([]kotlin
 			}
 		}
 		if node.Type() == "navigation_expression" {
+			if isKotlinCallTargetNavigationNode(node) {
+				for i := 0; i < int(node.NamedChildCount()); i++ {
+					walk(node.NamedChild(i))
+				}
+				return
+			}
 			parent := node.Parent()
 			if parent != nil && parent.Type() != "call_expression" && !isKotlinAssignmentTarget(node) {
 				_, recv, field := parseKotlinNavExpr(node, src)
@@ -223,6 +229,24 @@ func findKotlinAssignmentTargets(root *sitter.Node, src []byte, _ int) ([]kotlin
 	}
 	walk(root)
 	return writes, reads
+}
+
+func isKotlinCallTargetNavigationNode(node *sitter.Node) bool {
+	if node == nil {
+		return false
+	}
+	current := node
+	for current != nil {
+		parent := current.Parent()
+		if parent == nil {
+			return false
+		}
+		if parent.Type() == "call_expression" {
+			return parent.NamedChildCount() > 0 && parent.NamedChild(0) == current
+		}
+		current = parent
+	}
+	return false
 }
 
 func parseKotlinNavExpr(node *sitter.Node, src []byte) (isCall bool, receiver, field string) {

@@ -91,6 +91,33 @@ func TestSQLCallsite_NoMatch(t *testing.T) {
 	}
 }
 
+func TestSQLCallsite_FrameworkLanguagePatterns(t *testing.T) {
+	tests := []struct {
+		language string
+		file     string
+		source   string
+		name     string
+	}{
+		{language: "java", file: "Repo.java", source: `class Repo { void load() { jdbc.prepareStatement("SELECT id FROM users"); } }`, name: "prepareStatement"},
+		{language: "csharp", file: "Repo.cs", source: `class Repo { void Load() { db.Users.FromSqlRaw("SELECT * FROM users"); } }`, name: "FromSqlRaw"},
+		{language: "php", file: "Repo.php", source: `<?php function load() { DB::select("SELECT id FROM users"); }`, name: "DB::select"},
+		{language: "rust", file: "repo.rs", source: `fn load() { sqlx::query!("SELECT id FROM users"); }`, name: "query"},
+	}
+	for _, tt := range tests {
+		t.Run(tt.language, func(t *testing.T) {
+			result := &basetypes.ExtractionResult{}
+			em := tsemitter.NewNodeEmitter(nil, tt.file, tt.file, tt.language, result)
+			fn := em.Node(tsemitter.NodeSpec{Kind: basetypes.KindFunction, Name: "load", StartLine: 1, EndLine: 2})
+			em.Result.AddNode(fn)
+			funcRanges := BuildFuncRanges(result)
+			EmitSQLCallsiteEdges([]byte(tt.source), func(line int) string { return FindEnclosingFunc(funcRanges, line) }, &em)
+			if len(sqlCallTargets(result.Edges)) == 0 {
+				t.Fatalf("missing SQL callsite for %s", tt.name)
+			}
+		})
+	}
+}
+
 func TestDetectJSTSTestRunner_Vitest(t *testing.T) {
 	got := DetectJSTSTestRunner("test/app.test.ts", nil, []string{"vitest"})
 	if got != "vitest" {

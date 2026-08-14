@@ -4,6 +4,7 @@ import (
 	"strings"
 
 	"github.com/winezer0/parser/basetypes"
+	"github.com/winezer0/parser/languages/langutils"
 	sitter "github.com/winezer0/parser/tsitter"
 )
 
@@ -56,15 +57,18 @@ func (h *CppHandler) emitCppTemplateParams(declNode *sitter.Node, ownerID string
 			result.AddEdge(edge1)
 
 			constraint := cppTemplateParamConstraint(param, src)
-			if constraint == "" {
-				constraint = basetypes.TypeNameAny
+			constraints := langutils.GenericBoundNames(constraint, "")
+			if len(constraints) == 0 {
+				constraints = []string{basetypes.TypeNameAny}
 			}
-			toNode2 := basetypes.ToNode{NodeKind: basetypes.KindType, Name: constraint, Language: basetypes.LanguageCpp, IsResolved: false}
-			edge2 := basetypes.MakeEdge(gpID, toNode2, basetypes.EdgeTypedAs, filePath, line)
-			edge2.Source = basetypes.SourceUnknown
-			edge2.Origin = basetypes.OriginASTInferred
-			basetypes.ApplyParserContextToEdge(edge2, pc)
-			result.AddEdge(edge2)
+			for _, constraintName := range constraints {
+				toNode2 := basetypes.ToNode{NodeKind: basetypes.KindType, Name: constraintName, Language: basetypes.LanguageCpp, IsResolved: false}
+				edge2 := basetypes.MakeEdge(gpID, toNode2, basetypes.EdgeTypedAs, filePath, line)
+				edge2.Source = basetypes.SourceUnknown
+				edge2.Origin = basetypes.OriginASTInferred
+				basetypes.ApplyParserContextToEdge(edge2, pc)
+				result.AddEdge(edge2)
+			}
 		}
 	}
 }

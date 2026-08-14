@@ -156,6 +156,38 @@ func tsUnderlyingCallExpression(node *sitter.Node) *sitter.Node {
 	return nil
 }
 
+// tsReturnCallExpressions returns every call that can supply a return value.
+// Conditional returns retain one returns_to edge per branch.
+func tsReturnCallExpressions(node *sitter.Node) []*sitter.Node {
+	if node == nil {
+		return nil
+	}
+	switch node.Type() {
+	case "call_expression":
+		return []*sitter.Node{node}
+	case "parenthesized_expression", "await_expression", "non_null_expression", "yield_expression", "instantiation_expression":
+		if node.NamedChildCount() > 0 {
+			return tsReturnCallExpressions(node.NamedChild(0))
+		}
+	case "member_expression", "subscript_expression":
+		return tsReturnCallExpressions(node.ChildByFieldName("object"))
+	case "as_expression", "satisfies_expression", "type_assertion":
+		for i := 0; i < int(node.NamedChildCount()); i++ {
+			child := node.NamedChild(i)
+			if child == nil || child.Type() == "type" || child.Type() == "type_arguments" {
+				continue
+			}
+			return tsReturnCallExpressions(child)
+		}
+	case "ternary_expression", "conditional_expression":
+		var calls []*sitter.Node
+		calls = append(calls, tsReturnCallExpressions(node.ChildByFieldName("consequence"))...)
+		calls = append(calls, tsReturnCallExpressions(node.ChildByFieldName("alternative"))...)
+		return calls
+	}
+	return nil
+}
+
 func tsBinaryOperatorAllowsValueFlow(node *sitter.Node, src []byte) bool {
 	if node == nil || node.Type() != "binary_expression" {
 		return false

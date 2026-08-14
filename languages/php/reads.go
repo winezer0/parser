@@ -44,13 +44,16 @@ func phpCapturePropExpr(node *sitter.Node, src []byte) phpDeferredPropExpr {
 	}
 }
 
-func (h *PhpHandler) phpEmitFieldReads(filePath string, result *basetypes.ExtractionResult, propExprs []phpDeferredPropExpr, tenv map[string]string, pc *basetypes.ParserContext) {
+func (h *PhpHandler) phpEmitFieldReads(filePath string, result *basetypes.ExtractionResult, propExprs []phpDeferredPropExpr, tenv map[string]string, pc *basetypes.ParserContext, closureBodies map[string]*sitter.Node) {
 	funcRangeIndex := basetypes.BuildFuncRangeIndex(result)
 	for _, expr := range propExprs {
 		if expr.isWrite {
 			continue
 		}
-		callerID := funcRangeIndex.FindEnclosingFunc(expr.line)
+		callerID := phpClosureOwnerForLine(closureBodies, expr.line)
+		if callerID == "" {
+			callerID = funcRangeIndex.FindEnclosingFunc(expr.line)
+		}
 		if callerID == "" {
 			continue
 		}
@@ -72,13 +75,16 @@ func (h *PhpHandler) phpEmitFieldReads(filePath string, result *basetypes.Extrac
 	}
 }
 
-func (h *PhpHandler) phpEmitFieldWrites(filePath string, result *basetypes.ExtractionResult, propExprs []phpDeferredPropExpr, tenv map[string]string, pc *basetypes.ParserContext) {
+func (h *PhpHandler) phpEmitFieldWrites(filePath string, result *basetypes.ExtractionResult, propExprs []phpDeferredPropExpr, tenv map[string]string, pc *basetypes.ParserContext, closureBodies map[string]*sitter.Node) {
 	funcRangeIndex := basetypes.BuildFuncRangeIndex(result)
 	for _, expr := range propExprs {
 		if !expr.isWrite {
 			continue
 		}
-		callerID := funcRangeIndex.FindEnclosingFunc(expr.line)
+		callerID := phpClosureOwnerForLine(closureBodies, expr.line)
+		if callerID == "" {
+			callerID = funcRangeIndex.FindEnclosingFunc(expr.line)
+		}
 		if callerID == "" {
 			continue
 		}
@@ -98,4 +104,22 @@ func (h *PhpHandler) phpEmitFieldWrites(filePath string, result *basetypes.Extra
 		}
 		result.AddEdge(edge)
 	}
+}
+
+func phpClosureOwnerForLine(closureBodies map[string]*sitter.Node, line int) string {
+	ownerID := ""
+	bestSpan := int(^uint(0) >> 1)
+	for id, closure := range closureBodies {
+		if closure == nil {
+			continue
+		}
+		start := int(closure.StartPoint().Row) + 1
+		end := int(closure.EndPoint().Row) + 1
+		if line < start || line > end || end-start >= bestSpan {
+			continue
+		}
+		ownerID = id
+		bestSpan = end - start
+	}
+	return ownerID
 }

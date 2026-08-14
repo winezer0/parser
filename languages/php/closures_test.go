@@ -5,7 +5,45 @@ import (
 	"testing"
 
 	"github.com/winezer0/parser/basetypes"
+	"github.com/winezer0/parser/pipeline"
 )
+
+func TestPhpClosureReadsWritesAreOwnedByClosure(t *testing.T) {
+	src := []byte(`<?php
+class Counter {
+    public int $value = 0;
+    public function run() {
+        $next = function() { $this->value = $this->value + 1; return $this->value; };
+        return $next();
+    }
+}
+`)
+	result, err := NewPHPExtractorWithOptions(pipeline.FullValueFlowOptions()).Extract("counter.php", src, nil)
+	if err != nil {
+		t.Fatal(err)
+	}
+	var closureID string
+	for _, node := range result.Nodes {
+		if node != nil && node.Kind == basetypes.KindClosure {
+			closureID = node.ID
+			break
+		}
+	}
+	if closureID == "" {
+		t.Fatal("expected closure node")
+	}
+	var reads, writes bool
+	for _, edge := range result.Edges {
+		if edge == nil || edge.From != closureID {
+			continue
+		}
+		reads = reads || edge.Kind == basetypes.EdgeReads
+		writes = writes || edge.Kind == basetypes.EdgeWrites
+	}
+	if !reads || !writes {
+		t.Fatalf("closure reads/writes = %v/%v, want both; closure=%s", reads, writes, closureID)
+	}
+}
 
 func expectedPHPClosureID(filePath string, startLine, endLine int) string {
 	node := &basetypes.Node{
@@ -164,4 +202,51 @@ function outer() {
 		}
 	}
 	t.Fatal("expected capture edge for arrow function outer variable $offset")
+}
+
+func TestPhpAnonymousFunctionUseCaptures(t *testing.T) {
+	src := []byte(`<?php
+function outer() {
+    $offset = 1;
+    $prefix = "value:";
+    $fn = function($value) use ($offset, &$prefix) {
+        $prefix .= $value + $offset;
+        return $prefix;
+    };
+}
+`)
+	result, err := NewPHPExtractor().Extract("test.php", src, nil)
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	var closureID string
+	for _, node := range result.Nodes {
+		if node != nil && node.Kind == basetypes.KindClosure {
+			closureID = node.ID
+			break
+		}
+	}
+	if closureID == "" {
+		t.Fatal("expected anonymous function closure")
+	}
+
+	captured := map[string]bool{}
+	for _, edge := range result.Edges {
+		if edge == nil || edge.Kind != basetypes.EdgeCaptures || edge.From != closureID {
+			continue
+		}
+		if name, ok := edge.Meta[basetypes.MetaCapturedVar].(string); ok {
+			captured[name] = true
+		}
+		target := basetypes.ParseToNode(edge.To)
+		if target.NodeKind != basetypes.KindVariable && target.NodeKind != basetypes.KindLocal {
+			t.Fatalf("capture target kind = %q, want variable or local", target.NodeKind)
+		}
+	}
+	for _, name := range []string{"offset", "prefix"} {
+		if !captured[name] {
+			t.Errorf("missing explicit use capture %q; captures=%v", name, captured)
+		}
+	}
 }

@@ -11,12 +11,13 @@ import (
 
 // jsHandlerContext Fetch state shared across methods
 type jsHandlerContext struct {
-	calls          []jsDeferredCall
-	vars           []jsDeferredVar
-	propExprs      []jsDeferredPropExpr
-	arrowNames     map[string]bool
-	rnVars         map[string]string
-	functionBodies *langutils.FunctionBodyIndex
+	calls              []jsDeferredCall
+	vars               []jsDeferredVar
+	propExprs          []jsDeferredPropExpr
+	arrowNames         map[string]bool
+	rnVars             map[string]string
+	functionBodies     *langutils.FunctionBodyIndex
+	closureFunctionIDs map[string]string
 }
 
 // jsExtractionState saves the intermediate state of the ExtractNodes stage
@@ -246,7 +247,7 @@ func (h *JSHandler) ProcessFullValueFlow(src []byte, em *tsemitter.NodeEmitter, 
 	if ctx != nil {
 		candidates = ctx.FullValueFlowCandidates
 	}
-	h.emitJSDataflow(em, src, jsFlowFull, facts, candidates, h.jsFunctionBodies(em, ctx))
+	h.emitJSDataflow(em, src, jsFlowFull, facts, candidates, h.jsFunctionBodies(em, ctx), ctx)
 }
 
 // ProcessBaseValueFlow emits JavaScript bounded assignments, arguments, and returns.
@@ -258,7 +259,7 @@ func (h *JSHandler) ProcessBaseValueFlow(src []byte, em *tsemitter.NodeEmitter, 
 	if ctx != nil {
 		facts = ctx.Facts
 	}
-	h.emitJSDataflow(em, src, jsFlowBase, facts, nil, h.jsFunctionBodies(em, ctx))
+	h.emitJSDataflow(em, src, jsFlowBase, facts, nil, h.jsFunctionBodies(em, ctx), ctx)
 	materializeJSBaseFacts(facts, em)
 }
 
@@ -287,6 +288,10 @@ func (h *JSHandler) ProcessFramework(src []byte, em *tsemitter.NodeEmitter, ctx 
 // ProcessClosures traverses the function/method body and emits closures to capture nodes and edges.
 func (h *JSHandler) ProcessClosures(src []byte, em *tsemitter.NodeEmitter, ctx *basetypes.HandlerCtx) {
 	functionBodies := h.jsFunctionBodies(em, ctx)
+	closureFunctionIDs := make(map[string]string)
+	if hc, ok := basetypes.GetTyped[jsHandlerContext](ctx, jsCtxKey); ok && hc != nil {
+		hc.closureFunctionIDs = closureFunctionIDs
+	}
 	nodes := em.Result.Nodes
 	if em.Result.FileAnalysisIndex != nil {
 		nodes = em.Result.FileAnalysisIndex.FunctionNodes
@@ -299,9 +304,21 @@ func (h *JSHandler) ProcessClosures(src []byte, em *tsemitter.NodeEmitter, ctx *
 			continue
 		}
 		if entry, ok := functionBodies.ByID[n.ID]; ok && entry.Body != nil {
-			h.emitJSClosureNodes(n.ID, entry.Body, src, em)
+			h.emitJSClosureNodes(n.ID, entry.Body, src, em, closureFunctionIDs)
 		}
 	}
+}
+
+func jsClosureOwnerID(ctx *basetypes.HandlerCtx, ownerID string) string {
+	if ctx == nil {
+		return ownerID
+	}
+	if hc, ok := basetypes.GetTyped[jsHandlerContext](ctx, jsCtxKey); ok && hc != nil {
+		if closureID := hc.closureFunctionIDs[ownerID]; closureID != "" {
+			return closureID
+		}
+	}
+	return ownerID
 }
 
 // jsFunctionBodies returns the handler's one-pass function body index.

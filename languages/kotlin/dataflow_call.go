@@ -1,6 +1,8 @@
 package kotlin
 
 import (
+	"strings"
+
 	"github.com/winezer0/parser/basetypes"
 	sitter "github.com/winezer0/parser/tsitter"
 )
@@ -63,16 +65,66 @@ func (w *ktFlowWalker) kotlinCallTarget(node *sitter.Node) basetypes.ToNode {
 		}
 		if receiver := kotlinNavigationReceiver(fnExpr); receiver != nil {
 			if recvType := w.resolveKotlinExprType(receiver); recvType != "" {
-				return basetypes.ToNode{ID: "[" + recvType + "." + name + "]", Name: name, IsResolved: true}
+				if w.em.Result != nil && w.em.Result.FileAnalysisIndex != nil {
+					for _, candidate := range w.em.Result.FileAnalysisIndex.FunctionsNamed(name) {
+						if candidate == nil || candidate.FilePath != w.filePath || candidate.Kind != basetypes.KindFunction {
+							continue
+						}
+						candidateReceiver, _ := candidate.Meta[basetypes.MetaReceiver].(string)
+						if candidateReceiver == recvType {
+							return basetypes.ToNode{ID: candidate.ID, NodeKind: candidate.Kind, Name: candidate.Name, Language: basetypes.LanguageKotlin, IsResolved: true}
+						}
+					}
+				}
+				return basetypes.ToNode{NodeKind: basetypes.KindMethod, Name: name, TypeName: recvType, Language: basetypes.LanguageKotlin, IsResolved: false}
 			}
 		}
-		return basetypes.ToNode{ID: "[" + name + "]", Name: name, IsResolved: true}
+		return basetypes.ToNode{NodeKind: basetypes.KindMethod, Name: name, TypeName: "*", Language: basetypes.LanguageKotlin, IsResolved: false}
 	}
 	name := fnExpr.Content(w.src)
 	if name == "" {
 		return basetypes.ToNode{}
 	}
-	return basetypes.ToNode{ID: "[" + name + "]", Name: name, IsResolved: true}
+	return basetypes.ToNode{NodeKind: basetypes.KindFunction, Name: name, Language: basetypes.LanguageKotlin, IsResolved: false}
+}
+
+// kotlinFunctionReferenceSources preserves callable references such as ::inc
+// as function-valued sources for higher-order argument flow.
+func (w *ktFlowWalker) kotlinFunctionReferenceSources(node *sitter.Node) []string {
+	if node == nil {
+		return nil
+	}
+	name := strings.TrimSpace(node.Content(w.src))
+	name = strings.TrimPrefix(name, "::")
+	if idx := strings.LastIndex(name, "::"); idx >= 0 {
+		name = name[idx+2:]
+	}
+	if name == "" {
+		return nil
+	}
+	if w.em.Result != nil && w.em.Result.FileAnalysisIndex != nil {
+		candidates := w.em.Result.FileAnalysisIndex.FunctionsNamed(name)
+		var local *basetypes.Node
+		for _, candidate := range candidates {
+			if candidate == nil || candidate.FilePath != w.filePath {
+				continue
+			}
+			if local != nil {
+				local = nil
+				break
+			}
+			local = candidate
+		}
+		if local != nil {
+			return []string{local.ID}
+		}
+	}
+	return []string{basetypes.ToNodeIDWithContext(basetypes.ToNode{
+		NodeKind:   basetypes.KindFunction,
+		Name:       name,
+		Language:   basetypes.LanguageKotlin,
+		IsResolved: false,
+	}, w.em.Context)}
 }
 
 // kotlinNavigationReceiver gets the receiver node of navigation_expression.

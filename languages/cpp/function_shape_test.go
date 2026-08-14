@@ -144,3 +144,41 @@ T identity(T value) { return value; }
 	}
 	t.Fatal("expected T typed_as Sortable")
 }
+
+func TestExtractCppComplexCallbackParameters(t *testing.T) {
+	src := []byte(`using Callback = int (*)(const std::string&, int);
+void invoke(Callback cb, int (&values)[4], const char* name) {
+    cb(name, values[0]);
+}
+`)
+	result, err := NewCppExtractor().Extract("callback.cpp", src, nil)
+	if err != nil {
+		t.Fatal(err)
+	}
+	wantTypes := map[string]string{"cb": "Callback", "values": "int (&)[4]", "name": "const char*"}
+	for _, node := range result.Nodes {
+		if node.Kind != basetypes.KindParam {
+			continue
+		}
+		want, ok := wantTypes[node.Name]
+		if !ok {
+			continue
+		}
+		got, _ := node.Meta[basetypes.MetaFieldType].(string)
+		if got != want {
+			t.Fatalf("parameter %s declared type = %q, want %q", node.Name, got, want)
+		}
+		delete(wantTypes, node.Name)
+	}
+	if len(wantTypes) != 0 {
+		t.Fatalf("missing complex callback parameters: %#v", wantTypes)
+	}
+	for _, edge := range result.Edges {
+		if edge.Kind != basetypes.EdgeTypedAs {
+			continue
+		}
+		if basetypes.ParseToNode(edge.To).NodeKind != basetypes.KindType {
+			t.Fatalf("typed_as target kind = %q, edge=%#v", basetypes.ParseToNode(edge.To).NodeKind, edge)
+		}
+	}
+}

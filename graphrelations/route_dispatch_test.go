@@ -91,3 +91,34 @@ func TestDeriveRouteDispatchesIsIdempotent(t *testing.T) {
 		t.Fatalf("edge count = %d, want 2", len(result.Edges))
 	}
 }
+
+func TestDeriveRouteDispatchesFromHandlerMetadata(t *testing.T) {
+	routeID := basetypes.ToNode{NodeKind: basetypes.KindEvent, Name: "/users/{p1}", FilePath: "routes.py", StartLine: 3, Language: basetypes.LanguagePython, IsResolved: true}.ToNodeID()
+	handlerID := basetypes.ToNode{NodeKind: basetypes.KindFunction, Name: "getUser", FilePath: "routes.py", StartLine: 5, Language: basetypes.LanguagePython, IsResolved: true}.ToNodeID()
+	result := &basetypes.ExtractionResult{
+		Nodes: []*basetypes.Node{
+			{ID: routeID, Kind: basetypes.KindEvent, Name: "/users/{p1}", FilePath: "routes.py", StartLine: 3, Meta: map[string]any{
+				basetypes.MetaEventKind:     basetypes.EventKindRoute,
+				basetypes.MetaRouteHandlers: []string{"getUser"},
+			}},
+			{ID: handlerID, Kind: basetypes.KindFunction, Name: "getUser", FilePath: "routes.py", StartLine: 5},
+		},
+	}
+	DeriveRouteDispatches(result)
+	if !hasRouteEdge(result.Edges, handlerID, routeID, basetypes.EdgeProvides) || !hasRouteEdge(result.Edges, routeID, handlerID, basetypes.EdgeRouteDispatches) {
+		t.Fatalf("handler metadata did not produce route edges: %#v", result.Edges)
+	}
+	DeriveRouteDispatches(result)
+	var provides, dispatches int
+	for _, edge := range result.Edges {
+		if edge.Kind == basetypes.EdgeProvides {
+			provides++
+		}
+		if edge.Kind == basetypes.EdgeRouteDispatches {
+			dispatches++
+		}
+	}
+	if provides != 1 || dispatches != 1 {
+		t.Fatalf("route edge counts = provides:%d dispatches:%d", provides, dispatches)
+	}
+}
