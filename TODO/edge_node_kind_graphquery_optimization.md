@@ -31,6 +31,18 @@ Still pending outside this parser-only change:
 - Measure broad family-query fanout, state count, unresolved traversal, and
   memory impact before enabling it by default.
 
+Parser-scope phase status:
+
+- Completed: freeze/table-test the edge contract and relation-family mapping.
+- Completed: add non-serialized NodeKind and EdgeKind classification helpers.
+- Completed: audit language emitters, update semantic edge sites, and add
+  testdata/parser integration coverage.
+- Pending: GraphQuery policy, traversal, relation-context, and performance work
+  listed below; those changes belong to the sibling GraphQuery module.
+
+详细实施步骤、兼容策略、测试矩阵和性能验收见：
+`TODO/GraphQuery模块详细实施方案.md`。
+
 ## Current assessment
 
 ### EdgeKind
@@ -262,16 +274,16 @@ specific valid kind and record the uncertainty in origin/confidence metadata.
 
 ## Implementation phases
 
-1. Freeze and table-test the edge contract and relation-family mapping.
-2. Add node and edge classification helpers without changing serialized values.
-3. Add `AllowedFamilies` and relation-filter tests for forward, reverse, and
+1. **Completed** — Freeze and table-test the edge contract and relation-family mapping.
+2. **Completed** — Add node and edge classification helpers without changing serialized values.
+3. **Pending (GraphQuery)** — Add `AllowedFamilies` and relation-filter tests for forward, reverse, and
    bidirectional queries.
-4. Generalize seed relation matching while keeping calls as the default.
-5. Add structured symbol context for non-execution relations.
-6. Audit language emitters and update only semantically incorrect edge/node
+4. **Pending (GraphQuery)** — Generalize seed relation matching while keeping calls as the default.
+5. **Pending (GraphQuery)** — Add structured symbol context for non-execution relations.
+6. **Completed for parser scope** — Audit language emitters and update only semantically incorrect edge/node
    kinds; preserve constructor dual-edge semantics.
-7. Update documentation, golden testdata expectations, and integration tests.
-8. Measure fanout, state count, unresolved-edge traversal, and memory use before
+7. **Completed for parser scope** — Update documentation, golden testdata expectations, and integration tests.
+8. **Pending (GraphQuery)** — Measure fanout, state count, unresolved-edge traversal, and memory use before
    and after enabling broad relation-family queries.
 
 ## Acceptance criteria
