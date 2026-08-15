@@ -113,9 +113,11 @@ func (h *CppHandler) emitTypeAlias(m prequery.QueryResult, em *tsemitter.NodeEmi
 		Meta: map[string]any{basetypes.MetaAlias: true, basetypes.MetaFieldType: target},
 	}
 	em.Result.AddNode(em.PrepareNode(node))
-	em.Result.AddEdge(em.PrepareEdge(&basetypes.Edge{
-		From: em.FileID, To: id, Kind: basetypes.EdgeDefines,
-		SourceFile: em.FilePath, Line: def.StartLine + 1,
+	em.Result.AddEdge(em.Edge(tsemitter.EdgeSpec{
+		From: em.FileID,
+		To:   basetypes.ToNode{ID: id, IsResolved: true},
+		Kind: basetypes.EdgeDefines,
+		Line: def.StartLine + 1,
 	}))
 	toNode := basetypes.ToNode{NodeKind: basetypes.KindType, Name: target, Language: basetypes.LanguageCpp, IsResolved: false}
 	edge := basetypes.MakeEdge(id, toNode, basetypes.EdgeAliases, em.FilePath, def.StartLine+1)
