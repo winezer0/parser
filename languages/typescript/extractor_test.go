@@ -271,6 +271,56 @@ func TestExtractTypeAlias(t *testing.T) {
 	if typeNode == nil {
 		t.Fatal("expected type node 'ID' not found")
 	}
+	want := map[string]bool{"string": false, "number": false}
+	for _, edge := range result.Edges {
+		if edge == nil || edge.Kind != basetypes.EdgeAliases || edge.From != typeNode.ID {
+			continue
+		}
+		name := basetypes.ParseToNode(edge.To).Name
+		if _, ok := want[name]; ok {
+			want[name] = true
+		}
+	}
+	for name, found := range want {
+		if !found {
+			t.Fatalf("type alias ID missing aliases edge to %s; edges=%#v", name, result.Edges)
+		}
+	}
+}
+
+func TestExtractTypeAliasGenericUnionConstraint(t *testing.T) {
+	src := []byte(`type Box<T extends string | number = string> = { value: T };
+`)
+	result, err := NewTypeScriptExtractor().Extract("generic-alias.ts", src, nil)
+	if err != nil {
+		t.Fatal(err)
+	}
+	var genericID string
+	for _, node := range result.Nodes {
+		if node != nil && node.Kind == basetypes.KindGenericParam && node.Name == "T" {
+			genericID = node.ID
+			if node.Meta[basetypes.MetaBound] != "string | number" {
+				t.Fatalf("generic bound = %#v", node.Meta[basetypes.MetaBound])
+			}
+		}
+	}
+	if genericID == "" {
+		t.Fatal("expected generic parameter T")
+	}
+	want := map[string]bool{"string": false, "number": false}
+	for _, edge := range result.Edges {
+		if edge == nil || edge.Kind != basetypes.EdgeTypedAs || edge.From != genericID {
+			continue
+		}
+		if _, ok := want[basetypes.ParseToNode(edge.To).Name]; ok {
+			want[basetypes.ParseToNode(edge.To).Name] = true
+		}
+	}
+	for name, found := range want {
+		if !found {
+			t.Fatalf("missing generic constraint typed_as edge to %s", name)
+		}
+	}
 }
 
 func TestExtractInterfaceHeritageResolvesSameFileTargets(t *testing.T) {

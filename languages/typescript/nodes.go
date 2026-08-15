@@ -100,6 +100,44 @@ func (h *TSHandler) emitTypeAlias(m prequery.QueryResult, em *tsemitter.NodeEmit
 	em.Result.AddEdge(em.Edge(tsemitter.EdgeSpec{From: em.FileID, To: basetypes.ToNode{ID: nodeAuto82.ID, IsResolved: true}, Kind: basetypes.EdgeDefines, Line: def.StartLine + 1}))
 	id := nodeAuto82.ID
 	h.emitTSGenericParamNodes(id, def.Node, src, em, def.StartLine+1)
+	for _, target := range tsTypeAliasTargets(def.Node, src) {
+		toNode := basetypes.ToNode{NodeKind: basetypes.KindType, Name: target, Language: basetypes.LanguageTypeScript, IsResolved: false}
+		edge := basetypes.MakeEdge(id, toNode, basetypes.EdgeAliases, em.FilePath, def.StartLine+1)
+		edge.Origin = basetypes.OriginASTInferred
+		em.Result.AddEdge(em.PrepareEdge(edge))
+	}
+}
+
+func tsTypeAliasTargets(node *sitter.Node, src []byte) []string {
+	if node == nil {
+		return nil
+	}
+	value := node.ChildByFieldName("value")
+	if value == nil && node.NamedChildCount() > 0 {
+		value = node.NamedChild(int(node.NamedChildCount()) - 1)
+	}
+	if value == nil {
+		return nil
+	}
+	raw := strings.TrimSpace(value.Content(src))
+	branches := splitTSUnionType(raw)
+	if len(branches) == 0 {
+		branches = []string{raw}
+	}
+	seen := make(map[string]struct{}, len(branches))
+	result := make([]string, 0, len(branches))
+	for _, branch := range branches {
+		name := canonicalizeTSTypeRef(branch)
+		if name == "" {
+			continue
+		}
+		if _, ok := seen[name]; ok {
+			continue
+		}
+		seen[name] = struct{}{}
+		result = append(result, name)
+	}
+	return result
 }
 
 // emitEnum emits an enum node

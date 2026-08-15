@@ -59,6 +59,8 @@ func (h *CppHandler) ExtractNodes(src []byte, em *tsemitter.NodeEmitter, ctx *ba
 			h.emitStruct(m, em, src)
 		case m.Captures["enum.def"] != nil:
 			h.emitEnum(m, em)
+		case m.Captures["alias.def"] != nil:
+			h.emitTypeAlias(m, em, src)
 		case m.Captures["func.def"] != nil:
 			if h.isCppClassMethod(m, src) {
 				h.emitClassMethod(m, em, src)

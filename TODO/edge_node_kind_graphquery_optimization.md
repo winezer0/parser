@@ -4,8 +4,32 @@
 
 This document records the parser and graphquery design after reviewing the
 current parser contracts, language emitters, graph store, projections, and
-query tests. It is a design plan only. No `EdgeKind`, `NodeKind`, or
-`graphquery` implementation is changed by this document.
+query tests. Parser-owned classification and contract work is now implemented
+incrementally; GraphQuery engine changes remain a separate follow-up.
+
+## Implementation status
+
+Completed in the parser package:
+
+- `basetypes.RelationFamily` and the centralized `EdgeKind` primary-family
+  table, including deterministic family expansion and coverage tests.
+- Non-serialized `NodeKind` classification helpers for callable, type-like,
+  value-like, member, scope, resource, and contract roles.
+- A relation-neutral semantic contract matrix covering non-call relations and
+  unresolved `ToNode` targets.
+- Existing `testdata-parser` fixture audits continue to validate endpoint
+  direction, physical path separators, canonical endpoints, duplicate edges,
+  and semantic contracts for every emitted edge.
+
+Still pending outside this parser-only change:
+
+- Add `AllowedFamilies` to the sibling GraphQuery policy and apply it to
+  forward, reverse, projected, and bidirectional traversal.
+- Generalize seed relation matching and exact relation-site matching while
+  keeping calls as the default behavior.
+- Add structured non-execution relation context to GraphQuery results.
+- Measure broad family-query fanout, state count, unresolved traversal, and
+  memory impact before enabling it by default.
 
 ## Current assessment
 

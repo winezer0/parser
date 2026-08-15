@@ -103,7 +103,7 @@ func firstGenericBoundName(bound string) string {
 	return ""
 }
 
-// genericBoundNames splits source-level conjunctions into independently
+// genericBoundNames splits source-level composite constraints into independently
 // queryable type constraints while preserving the complete bound in metadata.
 func genericBoundNames(bound, first string) []string {
 	bound = strings.TrimSpace(bound)
@@ -138,7 +138,7 @@ func genericBoundNames(bound, first string) []string {
 			if depth > 0 {
 				depth--
 			}
-		case '+', '&', ',':
+		case '+', '&', '|', ',':
 			if depth == 0 {
 				flush(bound[start:index])
 				start = index + 1

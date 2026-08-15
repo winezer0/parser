@@ -167,7 +167,7 @@ func (w *phpFlowWalker) isPhpBaseSource(node *sitter.Node) bool {
 	}
 }
 
-// recordPhpCallResult records PHP's owner-to-local call-result relationship.
+// recordPhpCallResult records PHP's callee-to-local call-result relationship.
 func (w *phpFlowWalker) recordPhpCallResult(node *sitter.Node, target string, line int) {
 	if w.mode != phpFlowBase || w.facts == nil || node == nil || target == "" {
 		return
@@ -177,7 +177,8 @@ func (w *phpFlowWalker) recordPhpCallResult(node *sitter.Node, target string, li
 		return
 	}
 	calleeNode := basetypes.ToNode{NodeKind: basetypes.KindFunction, Name: callee, IsResolved: false}
-	w.facts.AddCall(basetypes.CallFact{Caller: w.ownerID, Callee: basetypes.ToNodeIDWithContext(calleeNode, w.em.Context), CalleeNode: calleeNode, CallLine: line, BaseComplete: true, ResultFacts: []basetypes.CallResultFact{{Source: w.ownerID, Target: target, Position: 0, Meta: map[string]any{basetypes.MetaCalleeTarget: callee}}}})
+	calleeID := basetypes.ToNodeIDWithContext(calleeNode, w.em.Context)
+	w.facts.AddCall(basetypes.CallFact{Caller: w.ownerID, Callee: calleeID, CalleeNode: calleeNode, CallLine: line, BaseComplete: true, ResultFacts: []basetypes.CallResultFact{{Source: calleeID, Target: target, Position: 0, Meta: map[string]any{basetypes.MetaCalleeTarget: callee}}}})
 }
 
 // isSimpleFlowRoot reports roots whose direct propagation is owned by BaseValueFlow.
@@ -307,8 +308,9 @@ func (w *phpFlowWalker) handlePhpReturnsToExpr(node *sitter.Node, localID string
 	if callee == "" {
 		return
 	}
+	calleeNode := basetypes.ToNode{NodeKind: basetypes.KindFunction, Name: callee, IsResolved: false}
 	edge := &basetypes.Edge{
-		From: w.ownerID, To: localID,
+		From: basetypes.ToNodeIDWithContext(calleeNode, w.em.Context), To: localID,
 		Kind: basetypes.EdgeReturnsTo, SourceFile: w.filePath, Line: line,
 		Meta: map[string]any{basetypes.MetaCalleeTarget: callee},
 	}

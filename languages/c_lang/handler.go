@@ -74,14 +74,14 @@ func (h *CHandler) ExtractNodes(src []byte, em *tsemitter.NodeEmitter, ctx *base
 			h.emitPrototype(m, em, src)
 		case m.Captures["struct.def"] != nil:
 			structName := m.Captures["struct.name"].Text
-			typeID := h.emitKindType(m, "struct", em)
+			typeID := h.emitKindType(m, "struct", em, src)
 			if bodyNode := m.Captures["struct.body"]; bodyNode != nil {
 				h.cWalkStructBody(bodyNode.Node, src, typeID, structName, em.Seen, em)
 			}
 		case m.Captures["enum.def"] != nil:
-			h.emitKindType(m, "enum", em)
+			h.emitKindType(m, "enum", em, src)
 		case m.Captures["typedef.def"] != nil:
-			h.emitKindType(m, "typedef", em)
+			h.emitKindType(m, "typedef", em, src)
 		case m.Captures["fptypedef.def"] != nil:
 			h.emitFuncPtrTypedef(m, em)
 		case m.Captures["include.def"] != nil:
@@ -220,16 +220,60 @@ func (h *CHandler) emitPrototype(m prequery.QueryResult, em *tsemitter.NodeEmitt
 }
 
 // emitKindType emit type node, return type node ID
-func (h *CHandler) emitKindType(m prequery.QueryResult, prefix string, em *tsemitter.NodeEmitter) string {
+func (h *CHandler) emitKindType(m prequery.QueryResult, prefix string, em *tsemitter.NodeEmitter, src []byte) string {
 	name := m.Captures[prefix+".name"].Text
 	def := m.Captures[prefix+".def"]
 	if !em.TryAdd(em.DupeKey(name)) {
 		return em.DupeKey(name)
 	}
-	nodeAuto168 := em.Node(tsemitter.NodeSpec{Kind: basetypes.KindType, Name: name, StartLine: def.StartLine + 1, StartCol: def.StartCol, EndLine: def.EndLine + 1, EndCol: def.EndCol, TypeName: "", Meta: nil, ArgCount: nil})
+	meta := map[string]any(nil)
+	if prefix == "typedef" {
+		meta = map[string]any{basetypes.MetaAlias: true}
+		if target := cTypedefUnderlyingType(def.Node, name, src); target != "" {
+			meta[basetypes.MetaFieldType] = target
+		}
+	}
+	nodeAuto168 := em.Node(tsemitter.NodeSpec{Kind: basetypes.KindType, Name: name, StartLine: def.StartLine + 1, StartCol: def.StartCol, EndLine: def.EndLine + 1, EndCol: def.EndCol, TypeName: "", Meta: meta, ArgCount: nil})
 	em.Result.AddNode(nodeAuto168)
 	em.Result.AddEdge(em.Edge(tsemitter.EdgeSpec{From: em.FileID, To: basetypes.ToNode{ID: nodeAuto168.ID, IsResolved: true}, Kind: basetypes.EdgeDefines, Line: def.StartLine + 1}))
+	if prefix == "typedef" {
+		if target := cTypedefUnderlyingType(def.Node, name, src); target != "" {
+			toNode := basetypes.ToNode{NodeKind: basetypes.KindType, Name: target, Language: basetypes.LanguageC, IsResolved: false}
+			edge := basetypes.MakeEdge(nodeAuto168.ID, toNode, basetypes.EdgeAliases, em.FilePath, def.StartLine+1)
+			edge.Origin = basetypes.OriginASTInferred
+			em.Result.AddEdge(em.PrepareEdge(edge))
+		}
+	}
 	return nodeAuto168.ID
+}
+
+func cTypedefUnderlyingType(node *tsitter.Node, alias string, src []byte) string {
+	if node == nil {
+		return ""
+	}
+	raw := strings.TrimSpace(node.Content(src))
+	// tree-sitter-c may attach leading qualifiers such as `unsigned` to a
+	// sibling node, so the typedef node's content can lose them. Prefer the
+	// complete declaration line when it is available to preserve precision.
+	if line := cTypedefSourceLine(node, src); strings.Contains(line, "typedef") {
+		raw = strings.TrimSpace(line)
+	}
+	raw = strings.TrimSpace(strings.TrimPrefix(raw, "typedef"))
+	raw = strings.TrimSuffix(raw, ";")
+	raw = strings.TrimSpace(strings.TrimSuffix(raw, alias))
+	if raw == "" || strings.ContainsAny(raw, "{}()") {
+		return ""
+	}
+	return cNormalizeTypeName(raw)
+}
+
+func cTypedefSourceLine(node *tsitter.Node, src []byte) string {
+	lines := strings.Split(string(src), "\n")
+	line := int(node.StartPoint().Row)
+	if line < 0 || line >= len(lines) {
+		return ""
+	}
+	return strings.TrimSpace(lines[line])
 }
 
 // emitFuncPtrTypedef emit function pointer typedef node

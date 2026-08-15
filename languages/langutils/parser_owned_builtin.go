@@ -154,6 +154,9 @@ func normalizedBuiltinTypeName(lang, name string) (string, bool) {
 	if normalized, ok := normalizedGenericTypeName(values, name); ok {
 		return normalized, true
 	}
+	if normalized, ok := normalizedBuiltinSequence(values, name); ok {
+		return normalized, true
+	}
 	if idx := strings.LastIndexByte(name, ' '); idx >= 0 {
 		base := strings.TrimSpace(name[idx+1:])
 		if values[base] {
@@ -167,6 +170,19 @@ func normalizedBuiltinTypeName(lang, name string) (string, bool) {
 		}
 	}
 	return "", false
+}
+
+func normalizedBuiltinSequence(values map[string]bool, name string) (string, bool) {
+	parts := strings.Fields(name)
+	if len(parts) < 2 {
+		return "", false
+	}
+	for _, part := range parts {
+		if !values[part] {
+			return "", false
+		}
+	}
+	return strings.Join(parts, " "), true
 }
 
 func normalizedGenericTypeName(values map[string]bool, name string) (string, bool) {

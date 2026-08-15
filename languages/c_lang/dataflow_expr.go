@@ -136,7 +136,7 @@ func (w *cFlowWalker) emitCAssignment(source, target string, line int) {
 	w.emitCValueFlow(source, target, line)
 }
 
-// recordCCallResult records C's owner-to-local call-result relationship.
+// recordCCallResult records C's callee-to-local call-result relationship.
 func (w *cFlowWalker) recordCCallResult(node *sitter.Node, target string, line int) {
 	if w.mode != cFlowBase || w.facts == nil || node == nil || node.Type() != "call_expression" {
 		return
@@ -146,7 +146,8 @@ func (w *cFlowWalker) recordCCallResult(node *sitter.Node, target string, line i
 		return
 	}
 	calleeNode := basetypes.ToNode{NodeKind: basetypes.KindFunction, Name: callee, IsResolved: false}
-	w.facts.AddCall(basetypes.CallFact{Caller: w.ownerID, Callee: basetypes.ToNodeIDWithContext(calleeNode, w.em.Context), CalleeNode: calleeNode, CallLine: line, BaseComplete: true, ResultFacts: []basetypes.CallResultFact{{Source: w.ownerID, Target: target, Position: 0, Meta: map[string]any{basetypes.MetaCalleeTarget: callee}}}})
+	calleeID := basetypes.ToNodeIDWithContext(calleeNode, w.em.Context)
+	w.facts.AddCall(basetypes.CallFact{Caller: w.ownerID, Callee: calleeID, CalleeNode: calleeNode, CallLine: line, BaseComplete: true, ResultFacts: []basetypes.CallResultFact{{Source: calleeID, Target: target, Position: 0, Meta: map[string]any{basetypes.MetaCalleeTarget: callee}}}})
 }
 
 func cCallTargetName(node *sitter.Node, src []byte) string {
@@ -216,8 +217,9 @@ func (w *cFlowWalker) handleCReturnsToExpr(node *sitter.Node, localID string, li
 	if callee == "" {
 		return
 	}
+	calleeNode := basetypes.ToNode{NodeKind: basetypes.KindFunction, Name: callee, IsResolved: false}
 	edge := &basetypes.Edge{
-		From: w.ownerID, To: localID,
+		From: basetypes.ToNodeIDWithContext(calleeNode, w.em.Context), To: localID,
 		Kind: basetypes.EdgeReturnsTo, SourceFile: w.filePath, Line: line,
 		Meta: map[string]any{basetypes.MetaCalleeTarget: callee},
 	}

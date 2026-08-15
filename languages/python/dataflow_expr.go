@@ -223,8 +223,9 @@ func (w *pyFlowWalker) handleReturnsToExpr(node *sitter.Node, localID string, li
 	if callee == "" {
 		return
 	}
+	calleeNode := basetypes.ToNode{NodeKind: basetypes.KindFunction, Name: callee, Language: basetypes.LanguagePython, IsResolved: false}
 	edge := &basetypes.Edge{
-		From: w.ownerID,
+		From: basetypes.ToNodeIDWithContext(calleeNode, w.em.Context),
 		To:   localID,
 		Kind: basetypes.EdgeReturnsTo, SourceFile: w.filePath, Line: line,
 		Meta: map[string]any{basetypes.MetaCalleeTarget: callee},

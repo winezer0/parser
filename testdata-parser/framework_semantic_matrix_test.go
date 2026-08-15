@@ -91,6 +91,12 @@ class UserController {
 			if route.Meta[basetypes.MetaRouteMethod] != "GET" || route.Meta[basetypes.MetaHTTPMethod] != "GET" {
 				t.Fatalf("route methods = %#v", route.Meta)
 			}
+			if tc.framework != basetypes.FrameworkSpring {
+				handlers, ok := route.Meta[basetypes.MetaRouteHandlers].([]string)
+				if !ok || !containsFrameworkHandler(handlers, tc.handler) {
+					t.Fatalf("route handlers = %#v", route.Meta[basetypes.MetaRouteHandlers])
+				}
+			}
 			var handler *basetypes.Node
 			for _, node := range result.Nodes {
 				if node != nil && node.Name == tc.handler && (node.Kind == basetypes.KindFunction || node.Kind == basetypes.KindMethod) {
@@ -104,8 +110,20 @@ class UserController {
 			if !hasFrameworkEdge(result.Edges, route.ID, handler.ID, basetypes.EdgeRouteDispatches) {
 				t.Fatalf("missing route_dispatches %s -> %s; edges=%#v", route.ID, handler.ID, result.Edges)
 			}
+			if !hasFrameworkEdge(result.Edges, handler.ID, route.ID, basetypes.EdgeProvides) {
+				t.Fatalf("missing provides %s -> %s; edges=%#v", handler.ID, route.ID, result.Edges)
+			}
 		})
 	}
+}
+
+func containsFrameworkHandler(values []string, want string) bool {
+	for _, value := range values {
+		if value == want {
+			return true
+		}
+	}
+	return false
 }
 
 func hasFrameworkEdge(edges []*basetypes.Edge, from, to string, kind basetypes.EdgeKind) bool {

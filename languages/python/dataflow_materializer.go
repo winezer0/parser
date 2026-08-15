@@ -35,7 +35,7 @@ func (w *pyFlowWalker) emitPyAssignment(source, target string, line int) {
 	w.emitValueFlow(source, target, line)
 }
 
-// recordPyCallResult records Python's owner-to-local call-result relationship.
+// recordPyCallResult records Python's callee-to-local call-result relationship.
 func (w *pyFlowWalker) recordPyCallResult(node *sitter.Node, target string, line int) {
 	if w.mode != pyFlowBase || w.facts == nil || node == nil || node.Type() != "call" {
 		return
@@ -45,8 +45,9 @@ func (w *pyFlowWalker) recordPyCallResult(node *sitter.Node, target string, line
 		return
 	}
 	calleeNode := basetypes.ToNode{NodeKind: basetypes.KindFunction, Name: callee, Language: basetypes.LanguagePython, IsResolved: false}
-	fact := basetypes.CallFact{Caller: w.ownerID, Callee: basetypes.ToNodeIDWithContext(calleeNode, w.em.Context), CalleeNode: calleeNode, CallLine: line, BaseComplete: true}
-	fact.ResultFacts = []basetypes.CallResultFact{{Source: w.ownerID, Target: target, Position: 0, Meta: map[string]any{basetypes.MetaCalleeTarget: callee}}}
+	calleeID := basetypes.ToNodeIDWithContext(calleeNode, w.em.Context)
+	fact := basetypes.CallFact{Caller: w.ownerID, Callee: calleeID, CalleeNode: calleeNode, CallLine: line, BaseComplete: true}
+	fact.ResultFacts = []basetypes.CallResultFact{{Source: calleeID, Target: target, Position: 0, Meta: map[string]any{basetypes.MetaCalleeTarget: callee}}}
 	w.facts.AddCall(fact)
 }
 

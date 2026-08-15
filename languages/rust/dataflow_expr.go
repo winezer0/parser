@@ -125,7 +125,7 @@ func (w *rsFlowWalker) isRsBaseSource(node *sitter.Node) bool {
 	}
 }
 
-// recordRsCallResult records Rust's owner-to-local call-result relationship.
+// recordRsCallResult records Rust's callee-to-local call-result relationship.
 func (w *rsFlowWalker) recordRsCallResult(node *sitter.Node, target string, line int) {
 	if w.mode != rsFlowBase || w.facts == nil || node == nil || target == "" || node.Type() != "call_expression" {
 		return
@@ -135,7 +135,8 @@ func (w *rsFlowWalker) recordRsCallResult(node *sitter.Node, target string, line
 		return
 	}
 	calleeNode := basetypes.ToNode{NodeKind: basetypes.KindFunction, Name: callee, IsResolved: false}
-	w.facts.AddCall(basetypes.CallFact{Caller: w.ownerID, Callee: basetypes.ToNodeIDWithContext(calleeNode, w.em.Context), CalleeNode: calleeNode, CallLine: line, BaseComplete: true, ResultFacts: []basetypes.CallResultFact{{Source: w.ownerID, Target: target, Position: 0, Meta: map[string]any{basetypes.MetaCalleeTarget: callee}}}})
+	calleeID := basetypes.ToNodeIDWithContext(calleeNode, w.em.Context)
+	w.facts.AddCall(basetypes.CallFact{Caller: w.ownerID, Callee: calleeID, CalleeNode: calleeNode, CallLine: line, BaseComplete: true, ResultFacts: []basetypes.CallResultFact{{Source: calleeID, Target: target, Position: 0, Meta: map[string]any{basetypes.MetaCalleeTarget: callee}}}})
 }
 
 // isSimpleFlowRoot reports roots whose direct propagation is owned by BaseValueFlow.
@@ -384,8 +385,9 @@ func (w *rsFlowWalker) handleRsReturnsToExpr(node *sitter.Node, localID string, 
 	if callee == "" {
 		return
 	}
+	calleeNode := basetypes.ToNode{NodeKind: basetypes.KindFunction, Name: callee, IsResolved: false}
 	edge := &basetypes.Edge{
-		From: w.ownerID, To: localID,
+		From: basetypes.ToNodeIDWithContext(calleeNode, w.em.Context), To: localID,
 		Kind: basetypes.EdgeReturnsTo, SourceFile: w.filePath, Line: line,
 		Meta: map[string]any{basetypes.MetaCalleeTarget: callee},
 	}

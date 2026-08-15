@@ -497,7 +497,48 @@ func myBatisDynamicSQLMeta(raw []byte) (tags, params, binds []string) {
 		}
 		offset = name + end + 1
 	}
+	for _, collection := range myBatisTagAttributeValues(text, "foreach", "collection") {
+		if collection != "" && !containsString(params, collection) {
+			params = append(params, collection)
+		}
+	}
 	return tags, params, binds
+}
+
+func myBatisTagAttributeValues(text, tag, attr string) []string {
+	lower := strings.ToLower(text)
+	needle := "<" + strings.ToLower(tag)
+	attrNeedle := strings.ToLower(attr) + "="
+	var values []string
+	for offset := 0; ; {
+		start := strings.Index(lower[offset:], needle)
+		if start < 0 {
+			break
+		}
+		start += offset
+		end := strings.IndexByte(lower[start:], '>')
+		if end < 0 {
+			break
+		}
+		end += start
+		segment := lower[start:end]
+		attrPos := strings.Index(segment, attrNeedle)
+		if attrPos >= 0 {
+			valueStart := start + attrPos + len(attrNeedle)
+			if valueStart < len(text) && (text[valueStart] == '\'' || text[valueStart] == '"') {
+				quote := text[valueStart]
+				valueEnd := strings.IndexByte(text[valueStart+1:end], quote)
+				if valueEnd >= 0 {
+					value := strings.TrimSpace(text[valueStart+1 : valueStart+1+valueEnd])
+					if value != "" && !containsString(values, value) {
+						values = append(values, value)
+					}
+				}
+			}
+		}
+		offset = end + 1
+	}
+	return values
 }
 
 func containsString(values []string, want string) bool {

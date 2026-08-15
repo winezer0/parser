@@ -1,6 +1,6 @@
 package cpp
 
-// qCppAll is a single tree-sitter query containing all patterns needed by the C++ extractor  tree-sitter  C++ 
+// qCppAll is a single tree-sitter query containing all patterns needed by the C++ extractor  tree-sitter  C++
 const qCppAll = `
 [
   (namespace_definition
@@ -14,6 +14,8 @@ const qCppAll = `
 
   (enum_specifier
     name: (type_identifier) @enum.name) @enum.def
+
+  (alias_declaration) @alias.def
 
   (function_definition
     declarator: (function_declarator
@@ -61,7 +63,7 @@ const qCppAll = `
 ]
 `
 
-// qCppDataflow is a dataflow analysis query that matches dataflow-related nodes within function body scope 
+// qCppDataflow is a dataflow analysis query that matches dataflow-related nodes within function body scope
 const qCppDataflow = `
 [
   (declaration) @flow.decl

@@ -19,6 +19,7 @@ var builtinTypeNames = map[string]map[string]bool{
 	basetypes.LanguageCpp: {
 		"void": true, "bool": true, "char": true, "short": true, "int": true,
 		"long": true, "float": true, "double": true, "size_t": true,
+		"signed": true, "unsigned": true,
 		"std::string": true, "string": true,
 	},
 	basetypes.LanguageCSharp: {

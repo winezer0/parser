@@ -255,6 +255,22 @@ func TestExtractTypedef(t *testing.T) {
 	}
 }
 
+func TestExtractTypedefEmitsAliasTarget(t *testing.T) {
+	result, err := NewCExtractor().Extract("alias.c", []byte("typedef unsigned long UserID;\n"), nil)
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, edge := range result.Edges {
+		if edge == nil || edge.Kind != basetypes.EdgeAliases {
+			continue
+		}
+		if basetypes.ParseToNode(edge.From).Name == "UserID" && basetypes.ParseToNode(edge.To).Name == "unsigned long" {
+			return
+		}
+	}
+	t.Fatalf("expected UserID aliases unsigned long; edges=%#v", result.Edges)
+}
+
 func TestExtractConstVariable(t *testing.T) {
 	src := []byte(`const int MAX_COUNT = 100;
 `)
