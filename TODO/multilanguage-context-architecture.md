@@ -1,5 +1,9 @@
 # 多语言 Parser Context 与 Graph Scope 实施方案
 
+> 最终实施基线（2026-08-17）：本方案保留扁平 Graph 模型，不新增公开 `SourceFacts` 或通用项目对象树。`ParserContext` 中的 scope 是解析提示，indexer 是最终持久化 scope 的唯一权威；`ProjectIndex` 和 codeindex 内部模块索引提供统一的项目/模块查询。
+
+实施顺序固定为：`ProjectID` 基线 → 项目模块索引 → parser/indexer scope 收敛 → fallback 清理 → ImportBinding/resolver → 索引重建与多语言验收。除非对应阶段测试通过，不跨阶段删除兼容逻辑。
+
 ## 1. 最终决策
 
 本方案采用参考实现验证过的扁平模型：
@@ -62,6 +66,8 @@ tools/api      -> tools/api
 
 没有可靠构建模块概念的语言保持为空。禁止使用 `ProjectID` 作为 `ModuleName` fallback。
 
+迁移期间，现有 `ModuleContext.ModuleName` 仍可作为旧 resolver 的 package hint 使用，以避免尚未补齐语言 package fact 时破坏跨文件解析；在对应语言完成真实 `PkgName` 输出后，才删除该兼容用途。新的 ProjectModuleIndex 不得因此把 `ProjectID` 写入 `ModuleName`。
+
 ### 2.3 PkgName、Namespace 与 ImportPath
 
 不新增通用 `Node.PackageName`、`Node.Namespace` 或 `Node.ImportPath` 字段。原因是现有 parser、resolver、节点 ID 和数据库已经依赖 `PkgName`，且不同语言对 package、namespace 和 import path 的关系并不一致。
@@ -101,6 +107,10 @@ type WorkspaceContext struct {
 - `PathAliases`
 - `ImportNames`
 
+`WorkspaceContext` 和 `ModuleContext` 中的 scope/module 信息属于 parser 运行提示，不是最终身份裁决。parser 可以用它生成同一批结果内一致的 Node、ToNode 和 Edge；indexer 必须使用同一个 `ProjectIndex` 再次校验、规范化并重建最终 ID。
+
+不新增公开 `SourceFacts`。文件级事实继续由 `ExtractionResult`、`Node/Edge.Meta` 和 `ImportBinding` 承载；项目/模块级事实由 codeindex 内部的 ProjectModuleIndex 承载。
+
 manifest scanner 可以在 codeindex 内部维护更丰富的构建信息，但不把内部结构扩展为 parser 必须依赖的公共 API。
 
 ## 4. 职责边界
@@ -115,7 +125,7 @@ manifest
 
 parser
     解析 AST，产出 Node、Edge 和现有 Meta
-    不猜测 WorkspaceID、RepoPrefix 或 ProjectID
+    使用 ParserContext 作为解析提示，不拥有最终 graph scope 裁决权
 
 indexer
     是唯一的最终 graph scope 注入边界
@@ -131,7 +141,9 @@ graph
     持久化规范化后的 Node、Edge 和 ImportBinding
 ```
 
-`applyIdentityScope` 暂时保留。迁移目标是将它改为“校验优先、必要时修复并记录不一致”，待所有语言输出经过统一 scope 测试后再评估删除。
+`applyIdentityScope` 暂时保留。迁移目标是将它改为“以 ProjectIndex 为权威、校验优先、必要时修复并记录不一致”：本地节点和引用使用当前项目 scope，明确的外部目标保留外部 scope。待所有语言输出经过统一 scope 测试后再评估删除兼容修复逻辑。
+
+当前 `beforeAddBatchScopeCheck` 仍保持兼容性默认行为，不立即拒绝历史语言输出；Phase 2 完成各语言 scope 产出后，才将 `validateScopedBeforeAddBatch` 设为生产默认校验。
 
 ## 5. ProjectIndex 实施
 
@@ -151,6 +163,8 @@ relPath -> ProjectIndex.LookupRelPath -> Workspace.ProjectID
 ```
 
 indexer 的兼容 scope 修复也必须调用同一索引，不得使用另一套目录推导规则。
+
+codeindex 另维护内部 `ProjectModuleIndex`，按 `ProjectID` 保存项目根、语言、`ModuleName`、依赖和别名。`parserctx.Build` 只接收构造 `ModuleContext` 所需的结果，不暴露该索引类型给 parser 公共 API。嵌套项目必须按项目根分别扫描 manifest，禁止只使用仓库根 manifest 作为所有文件的模块上下文。
 
 ## 6. 多语言适配策略
 
