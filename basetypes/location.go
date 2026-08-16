@@ -1,0 +1,46 @@
+package basetypes
+
+import "strings"
+
+// IsSyntheticFilePath reports whether path is an encoded or placeholder path.
+// Empty paths mean unknown locations and are intentionally not synthetic.
+func IsSyntheticFilePath(path string) bool {
+	path = strings.TrimSpace(NormalizePhysicalPath(path))
+	path = strings.TrimPrefix(path, "./")
+	if path == "." || path == "" {
+		return path == "."
+	}
+	return strings.HasPrefix(path, "UNRS::") || strings.Contains(path, "::UNRS::")
+}
+
+// HasSourceLocation reports whether node can be used for source extraction.
+func HasSourceLocation(node *Node) bool {
+	return node != nil && node.StartLine > 0 && node.FilePath != "" && !IsSyntheticFilePath(node.FilePath)
+}
+
+// NormalizeNodeLocation enforces the graph node location invariant in place.
+func NormalizeNodeLocation(node *Node) {
+	if node == nil {
+		return
+	}
+	node.FilePath = strings.TrimSpace(NormalizePhysicalPath(node.FilePath))
+	if IsSyntheticFilePath(node.FilePath) || (IsExternalSource(node.Source) && node.StartLine <= 0) {
+		node.FilePath = ""
+		node.StartLine = 0
+		node.StartCol = 0
+		node.EndLine = 0
+		node.EndCol = 0
+	}
+}
+
+// NormalizeEdgeLocation enforces the graph edge source-location invariant in place.
+func NormalizeEdgeLocation(edge *Edge) {
+	if edge == nil {
+		return
+	}
+	edge.SourceFile = strings.TrimSpace(NormalizePhysicalPath(edge.SourceFile))
+	if IsSyntheticFilePath(edge.SourceFile) {
+		edge.SourceFile = ""
+		edge.Line = 0
+	}
+}
