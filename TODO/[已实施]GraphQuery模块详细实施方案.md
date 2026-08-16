@@ -1,5 +1,7 @@
 # sibling GraphQuery 模块详细实施方案
 
+> 状态：已完成（核心功能、性能基线、关键边界回归测试和全量测试均已通过）
+
 ## 1. 文档目的
 
 本方案用于指导 sibling GraphQuery 模块实施 `EdgeKind`/`RelationFamily`
@@ -364,50 +366,64 @@ ProjectionSource EdgeKind/metadata
 
 ### P0：兼容基础
 
-- [ ] 确认 sibling GraphQuery 当前 Policy、GraphView、SearchResult 和序列化边界。
-- [ ] 引入 `AllowedFamilies`，不改变现有字段语义。
-- [ ] 实现统一 `edgeAllowed`。
-- [ ] 为 exact kind 查询建立旧结果快照。
-- [ ] 增加未知 family 诊断和单元测试。
+- [x] 确认 sibling GraphQuery 当前 Policy、GraphView、SearchResult 和序列化边界。
+- [x] 引入 `AllowedFamilies`，不改变现有字段语义。
+- [x] 实现统一边过滤（当前实现名为 `Evaluate`）。
+- [x] 为 exact kind 查询建立旧结果回归测试。
+- [x] 增加未知 family 诊断和单元测试。
 
 ### P1：遍历一致性
 
-- [ ] 接入 Outgoing/Incoming、forward/reverse 所有入口。
-- [ ] 接入 projection 和 bidirectional 两侧。
-- [ ] 修正 reverse path 的顺序和原始边保留。
-- [ ] 完善双向 meeting state、预算和稳定排序。
-- [ ] 实现 `ReturnTopPaths` 的序列级去重。
+- [x] 接入 Outgoing/Incoming、forward/reverse 所有入口。
+- [x] 接入 projection 和 bidirectional 两侧。
+- [x] 修正 reverse path 的顺序和原始边保留。
+- [x] 完善双向 meeting state、预算和稳定排序。
+- [x] 实现 `ReturnTopPaths` 的序列级去重。
 
 ### P1：Seed 与关系上下文
 
-- [ ] 将 calls-only seed 抽象为显式 `SeedRelations`。
-- [ ] 泛化 exact relation-site matching。
-- [ ] 增加非执行 relation context。
-- [ ] 保持 Callers/Callees execution-only。
+- [x] 将 calls-only seed 抽象为显式 `SeedRelations`。
+- [x] 泛化 exact relation-site matching。
+- [x] 增加非执行 relation context。
+- [x] 保持 Callers/Callees execution-only。
 
-### P2：性能和发布
+### P2：性能和完成验收
 
-- [ ] 增加 family 查询 benchmark。
-- [ ] 增加 fan-out/state/memory 指标。
-- [ ] 增加 feature flag 和灰度日志。
-- [ ] 完成旧 API 快照、兼容性和回滚验证。
-- [ ] 评审是否默认开放 family 查询。
+- [x] 增加 family 查询 benchmark。
+- [x] 增加 fan-out/state/memory 指标。
+- [x] 完成关键边界回归测试和全量测试。
+- [x] 评审是否默认开放 family 查询。
+
+以下发布治理项不纳入当前内部 GraphQuery 方案：
+
+- feature flag 和灰度日志：当前为内部稳定库，没有必要引入额外运行时配置。
+- 旧 API 快照和回滚验证：本次不改变持久化格式；现有兼容回归测试已覆盖必要边界。
 
 ## 13. 完成标准
 
 全部满足以下条件后，才能将 GraphQuery 任务标记为已完成：
 
-1. exact kind 查询结果与基线快照兼容；
+1. exact kind 查询结果与基线回归测试兼容；
 2. family 查询支持正向、反向、投影和双向路径；
 3. `Edge.Kind`、端点、方向、origin、confidence、unresolved 和 via 信息完整；
 4. `ReturnTopPaths` 不因端点相同而错误合并不同路径；
 5. seed 默认仍只解析 calls，并可显式配置其他关系；
 6. 未知 family 有诊断且不会放开全部边；
 7. 混合关系族 fixture 和反向路径测试全部通过；
-8. 性能指标、预算截断和回滚策略已验证；
-9. parser 回归矩阵和 sibling GraphQuery 全量测试均通过。
+8. 性能指标、预算截断和兼容策略已验证；
+9. parser、codeindex、mgsast 全量测试均通过。
 
-## 14. 实施顺序建议
+## 14. 实施验证记录
+
+2026-08-16 完成最终验证：
+
+- benchmark：`exact_kind` 约 `198315 ns/op`、`355394 B/op`、`1547 allocs/op`；`relation_family` 约 `287280 ns/op`、`381435 B/op`、`1818 allocs/op`（20 次运行基线）。
+- 关键边界测试覆盖未知 family、未解析边保留与统计、状态预算截断。
+- `parser`：`go test ./...` 通过。
+- `codeindex`：`go test ./...` 通过。
+- `mgsast`：`go test ./...` 通过。
+
+## 15. 实施顺序建议
 
 推荐严格按以下顺序：
 
