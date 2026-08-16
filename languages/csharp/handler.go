@@ -128,7 +128,7 @@ func (h *CSharpHandler) ExtractNodes(src []byte, em *tsemitter.NodeEmitter, ctx 
 	funcRanges := buildFuncRanges(em.Result)
 	methodIndex := buildCSharpMethodIndex(em.Result)
 	methodInfoIndex := buildCSharpMethodInfoIndex(em.Result)
-	functionBodies := buildCSharpFunctionBodyIndex(em.Root, funcRanges)
+	functionBodies := buildCSharpFunctionBodyIndex(em.Root, funcRanges, em.Result, src)
 	parameterTypes := buildCSharpParameterTypeIndex(functionBodies, src, aliases)
 	for _, localVarNode := range localVarNodes {
 		callerID := findEnclosingFunc(funcRanges, int(localVarNode.StartPoint().Row)+1)
@@ -177,7 +177,7 @@ func (h *CSharpHandler) ProcessFullValueFlow(src []byte, em *tsemitter.NodeEmitt
 	if ctx != nil {
 		facts, candidates = ctx.Facts, ctx.FullValueFlowCandidates
 	}
-	h.emitCSDataflow(em.FilePath, src, em, csFlowFull, facts, candidates, h.csharpFunctionBodies(em, ctx), h.csharpMethodInfoIndex(ctx, em.Result))
+	h.emitCSDataflow(em.FilePath, src, em, csFlowFull, facts, candidates, h.csharpFunctionBodies(em, ctx, src), h.csharpMethodInfoIndex(ctx, em.Result))
 }
 
 // ProcessBaseValueFlow emits bounded C# assignments, arguments, and returns.
@@ -189,7 +189,7 @@ func (h *CSharpHandler) ProcessBaseValueFlow(src []byte, em *tsemitter.NodeEmitt
 	if ctx != nil {
 		facts = ctx.Facts
 	}
-	h.emitCSDataflow(em.FilePath, src, em, csFlowBase, facts, nil, h.csharpFunctionBodies(em, ctx), h.csharpMethodInfoIndex(ctx, em.Result))
+	h.emitCSDataflow(em.FilePath, src, em, csFlowBase, facts, nil, h.csharpFunctionBodies(em, ctx, src), h.csharpMethodInfoIndex(ctx, em.Result))
 	materializeCSBaseFacts(facts, em)
 }
 
@@ -202,7 +202,7 @@ func (h *CSharpHandler) ProcessFramework(src []byte, em *tsemitter.NodeEmitter, 
 
 // ProcessClosures emits C# closure nodes (lambda_expression → KindClosure)
 func (h *CSharpHandler) ProcessClosures(src []byte, em *tsemitter.NodeEmitter, ctx *basetypes.HandlerCtx) {
-	functionBodies := h.csharpFunctionBodies(em, ctx)
+	functionBodies := h.csharpFunctionBodies(em, ctx, nil)
 	for _, functionRange := range buildFuncRanges(em.Result).Ranges() {
 		ownerID := functionRange.ID
 		entry, ok := functionBodies[ownerID]
@@ -217,13 +217,13 @@ func (h *CSharpHandler) ProcessClosures(src []byte, em *tsemitter.NodeEmitter, c
 }
 
 // csharpFunctionBodies returns the handler's one-pass body index and falls back for direct helper tests.
-func (h *CSharpHandler) csharpFunctionBodies(em *tsemitter.NodeEmitter, ctx *basetypes.HandlerCtx) csharpFunctionBodyIndex {
+func (h *CSharpHandler) csharpFunctionBodies(em *tsemitter.NodeEmitter, ctx *basetypes.HandlerCtx, src []byte) csharpFunctionBodyIndex {
 	if ctx != nil {
 		if hc, ok := basetypes.GetTyped[csharpHandlerContext](ctx, csharpCtxKey); ok && hc != nil && hc.functionBodies != nil {
 			return hc.functionBodies
 		}
 	}
-	return buildCSharpFunctionBodyIndex(em.Root, buildFuncRanges(em.Result))
+	return buildCSharpFunctionBodyIndex(em.Root, buildFuncRanges(em.Result), em.Result, src)
 }
 
 // csharpMethodInfoIndex returns the P0 method metadata index for dataflow inference.

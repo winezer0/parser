@@ -13,16 +13,21 @@ type javaFunctionBody struct {
 type javaFunctionBodyIndex map[string]javaFunctionBody
 
 // buildJavaFunctionBodyIndex maps emitted function IDs to their declarations and bodies with one AST traversal.
-func buildJavaFunctionBodyIndex(root *sitter.Node, ranges *funcRange) javaFunctionBodyIndex {
+func buildJavaFunctionBodyIndex(root *sitter.Node, ranges *funcRange, result *basetypes.ExtractionResult, src []byte) javaFunctionBodyIndex {
 	index := make(javaFunctionBodyIndex)
 	if root == nil || ranges == nil {
 		return index
 	}
+	byName := javaMethodNodes(result)
+	used := make(map[string]int)
 	walkJavaNodes(root, func(node *sitter.Node) bool {
 		if !isJavaFunctionDeclaration(node) {
 			return true
 		}
-		ownerID := ranges.FindEnclosingFunc(int(node.StartPoint().Row) + 1)
+		ownerID := javaMethodOwner(node, byName, used, src)
+		if ownerID == "" {
+			ownerID = ranges.FindEnclosingFunc(int(node.StartPoint().Row) + 1)
+		}
 		if ownerID == "" {
 			return false
 		}
@@ -35,6 +40,37 @@ func buildJavaFunctionBodyIndex(root *sitter.Node, ranges *funcRange) javaFuncti
 		return false
 	})
 	return index
+}
+
+func javaMethodNodes(result *basetypes.ExtractionResult) map[string][]*basetypes.Node {
+	byName := make(map[string][]*basetypes.Node)
+	if result == nil {
+		return byName
+	}
+	for _, node := range result.Nodes {
+		if node != nil && node.Kind == basetypes.KindMethod {
+			byName[node.Name] = append(byName[node.Name], node)
+		}
+	}
+	return byName
+}
+
+func javaMethodOwner(node *sitter.Node, byName map[string][]*basetypes.Node, used map[string]int, src []byte) string {
+	nameNode := node.ChildByFieldName("name")
+	if nameNode == nil {
+		return ""
+	}
+	name := nameNode.Content(src)
+	if name == "" {
+		return ""
+	}
+	candidates := byName[name]
+	index := used[name]
+	if index >= len(candidates) {
+		return ""
+	}
+	used[name] = index + 1
+	return candidates[index].ID
 }
 
 // isJavaFunctionDeclaration reports Java method and constructor declarations.
@@ -50,5 +86,5 @@ func buildJavaFunctionBodyIndexFromResult(root *sitter.Node, result *basetypes.E
 	if result == nil {
 		return make(javaFunctionBodyIndex)
 	}
-	return buildJavaFunctionBodyIndex(root, basetypes.BuildFuncRangeIndex(result))
+	return buildJavaFunctionBodyIndex(root, basetypes.BuildFuncRangeIndex(result), result, nil)
 }

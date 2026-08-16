@@ -64,7 +64,7 @@ func (h *CSharpHandler) emitCSDataflow(filePath string, src []byte, em *tsemitte
 	}
 	funcRanges := buildFuncRanges(em.Result)
 	if functionBodies == nil {
-		functionBodies = buildCSharpFunctionBodyIndex(root, funcRanges)
+		functionBodies = buildCSharpFunctionBodyIndex(root, funcRanges, em.Result, src)
 	}
 	fieldIndex := buildCSharpFieldInfoIndex(em.Result)
 	if methodInfoIndex == nil {

@@ -33,6 +33,22 @@ func main() { fmt.Println("hello") }
 	}
 }
 
+// TestGoTypeConversionIsNotCall verifies that built-in type conversions do not create call edges.
+func TestGoTypeConversionIsNotCall(t *testing.T) {
+	result, err := NewGoExtractor().Extract("test.go", []byte(`package main
+
+func convert(value []byte) string { return string(value) }
+`), nil)
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, edge := range result.Edges {
+		if edge.Kind == basetypes.EdgeCalls && basetypes.ParseToNode(edge.To).Name == "string" {
+			t.Fatalf("type conversion emitted a call edge: %s", edge.To)
+		}
+	}
+}
+
 // TestGoImportedSelectorCallIsFunction verifies package-qualified functions are not emitted as methods.
 func TestGoImportedSelectorCallIsFunction(t *testing.T) {
 	result, err := NewGoExtractor().Extract("test.go", []byte(`package main

@@ -73,7 +73,7 @@ func (h *JavaHandler) ExtractNodes(src []byte, em *tsemitter.NodeEmitter, ctx *b
 	applyJavaInterfaceMethods(em, st.ifaceMethods)
 	tenv := buildJavaTypeEnv(st.varBuf, src)
 	funcRanges := buildFuncRanges(em.Result)
-	functionBodies := buildJavaFunctionBodyIndex(em.Root, funcRanges)
+	functionBodies := buildJavaFunctionBodyIndex(em.Root, funcRanges, em.Result, src)
 	h.emitJavaFabricManagers(em, src, st.rnModules)
 
 	if em.PkgName != "" {

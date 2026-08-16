@@ -368,11 +368,11 @@ function run() {
 	t.Logf("callerID: %s", callerID)
 	var found bool
 	for _, edge := range result.Edges {
-		if edge.Kind == basetypes.EdgeCalls && edge.From == callerID {
+		if edge.Kind == basetypes.EdgeInstantiates && edge.From == callerID {
 			found = true
 			to := edge.To
 			if !containsIgnoreNodeID(to, "User") {
-				t.Fatalf("expected EdgeCalls to User, got %s", to)
+				t.Fatalf("expected EdgeInstantiates to User, got %s", to)
 			}
 			if edge.ArgCount == nil || *edge.ArgCount != 1 {
 				t.Fatalf("expected ArgCount 1, got %#v", edge.ArgCount)
@@ -384,7 +384,7 @@ function run() {
 		}
 	}
 	if !found {
-		t.Fatal("expected EdgeCalls from run to User constructor via new")
+		t.Fatal("expected EdgeInstantiates from run to User constructor via new")
 	}
 }
 
@@ -413,7 +413,7 @@ function load() {
 	}.ToNodeID()
 	var found bool
 	for _, edge := range result.Edges {
-		if edge.Kind == basetypes.EdgeCalls && edge.From == callerID {
+		if edge.Kind == basetypes.EdgeInstantiates && edge.From == callerID {
 			found = true
 			if edge.ArgCount == nil || *edge.ArgCount != 0 {
 				t.Fatalf("expected ArgCount 0, got %#v", edge.ArgCount)
@@ -422,7 +422,7 @@ function load() {
 		}
 	}
 	if !found {
-		t.Fatal("expected EdgeCalls for new Config() with zero args")
+		t.Fatal("expected EdgeInstantiates for new Config() with zero args")
 	}
 }
 

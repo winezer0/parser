@@ -1,6 +1,8 @@
 package golang
 
 import (
+	"github.com/winezer0/parser/basetypes"
+	"github.com/winezer0/parser/langmeta/builtin"
 	"github.com/winezer0/parser/prequery"
 	"github.com/winezer0/parser/tsemitter"
 )
@@ -55,6 +57,9 @@ func (h *GoHandler) emitGoPlainCall(
 ) {
 	expr := m.Captures["call.expr"]
 	callName := m.Captures["call.name"].Text
+	if kind, ok := builtin.Lookup(basetypes.LanguageGo, callName); ok && kind == builtin.BuiltinType {
+		return
+	}
 	state.calls = append(state.calls, goDeferredCall{
 		callName: callName,
 		line:     expr.StartLine + 1,

@@ -40,9 +40,12 @@ func (h *JSHandler) ProcessCalls(src []byte, em *tsemitter.NodeEmitter, ctx *bas
 		}
 
 		if c.isNew {
-			toNode := basetypes.ToNode{TypeName: "*", Method: c.name, Language: basetypes.LanguageJavaScript, NodeKind: basetypes.KindMethod, IsResolved: false}
+			// A constructor expression is an instantiation fact, not a method
+			// call. Keep the type unresolved here; the codeindex resolver owns
+			// import and inheritance binding after all files are indexed.
+			toNode := basetypes.ToNode{Name: c.name, Language: basetypes.LanguageJavaScript, NodeKind: basetypes.KindType, IsResolved: false}
 			toNode.ArgCount = c.argCount
-			edge := basetypes.MakeEdge(callerID, toNode, basetypes.EdgeCalls, em.FilePath, c.line)
+			edge := basetypes.MakeEdge(callerID, toNode, basetypes.EdgeInstantiates, em.FilePath, c.line)
 			edge.Meta = map[string]any{basetypes.MetaIsConstructor: true}
 			em.Result.AddEdge(em.PrepareEdge(edge))
 			continue

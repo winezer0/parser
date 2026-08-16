@@ -242,7 +242,7 @@ func (h *GoHandler) emitGoFuncDataflows(result *basetypes.ExtractionResult, src 
 		if n.FilePath != filePath {
 			continue
 		}
-		if mode == goFlowFull && len(candidates) > 0 && !candidates[n.ID] {
+		if mode == goFlowFull && len(candidates) > 0 && !goFullFlowCandidateSelected(n, candidates) {
 			continue
 		}
 		entry, ok := functionBodies.ByID[n.ID]
@@ -257,6 +257,17 @@ func (h *GoHandler) emitGoFuncDataflows(result *basetypes.ExtractionResult, src 
 		}
 		h.emitGoDataflow(n.ID, entry.StartLine, entry.Body, paramsByName, imports, topLevelFuncs, src, em, mode, facts)
 	}
+}
+
+func goFullFlowCandidateSelected(node *basetypes.Node, candidates map[string]bool) bool {
+	if node == nil || len(candidates) == 0 {
+		return false
+	}
+	if candidates[node.ID] {
+		return true
+	}
+	identity := basetypes.CallableIdentity(node)
+	return identity != "" && candidates[identity]
 }
 
 // ProcessClosures closure capture post-processing: emit closure nodes, spawns edges, captures edges, and rewrite ORM table name coverage

@@ -273,6 +273,9 @@ func (p *ExtractPipeline) Run(filePath string, src []byte, pc *basetypes.ParserC
 		}
 		if ownerID != "" {
 			ctx.FullValueFlowCandidates[ownerID] = true
+			if identity := basetypes.CallableIdentityFromID(ownerID); identity != "" {
+				ctx.FullValueFlowCandidates[identity] = true
+			}
 		}
 	}
 

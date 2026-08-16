@@ -58,9 +58,6 @@ func (w *jsFlowWalker) emitLocalTypedAs(localID, typeName string, line int) {
 	if localID == "" || typeName == "" {
 		return
 	}
-	if !w.hasCurrentFileType(typeName) {
-		return
-	}
 	toNode := basetypes.ToNode{
 		NodeKind: basetypes.KindType,
 		Name:     typeName,
@@ -68,15 +65,6 @@ func (w *jsFlowWalker) emitLocalTypedAs(localID, typeName string, line int) {
 	}
 	edge := basetypes.MakeEdge(localID, toNode, basetypes.EdgeTypedAs, w.filePath, line)
 	w.em.Result.AddEdge(w.em.PrepareEdge(edge))
-}
-
-func (w *jsFlowWalker) hasCurrentFileType(typeName string) bool {
-	for _, node := range w.em.Result.Nodes {
-		if node.Kind == basetypes.KindType && node.Name == typeName && node.FilePath == w.filePath {
-			return true
-		}
-	}
-	return false
 }
 
 func (w *jsFlowWalker) handleAssignment(node *sitter.Node) {

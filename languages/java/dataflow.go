@@ -54,7 +54,7 @@ func (h *JavaHandler) emitJavaDataflow(filePath string, src []byte, em *tsemitte
 	}
 	funcRanges := buildFuncRanges(em.Result)
 	if functionBodies == nil {
-		functionBodies = buildJavaFunctionBodyIndex(root, funcRanges)
+		functionBodies = buildJavaFunctionBodyIndex(root, funcRanges, em.Result, src)
 	}
 	fieldIndex := h.buildJavaFieldInfoIndex(em.Result)
 	for _, r := range funcRanges.Ranges() {

@@ -3,6 +3,7 @@ package csharp
 import (
 	"strings"
 
+	"github.com/winezer0/parser/basetypes"
 	sitter "github.com/winezer0/parser/tsitter"
 )
 
@@ -17,17 +18,22 @@ type csharpFunctionBodyIndex map[string]csharpFunctionBody
 type csharpParameterTypeIndex map[string]map[string]string
 
 // buildCSharpFunctionBodyIndex maps C# function IDs to declarations and bodies with one AST traversal.
-func buildCSharpFunctionBodyIndex(root *sitter.Node, ranges *funcRange) csharpFunctionBodyIndex {
+func buildCSharpFunctionBodyIndex(root *sitter.Node, ranges *funcRange, result *basetypes.ExtractionResult, src []byte) csharpFunctionBodyIndex {
 	index := make(csharpFunctionBodyIndex)
 	if root == nil || ranges == nil {
 		return index
 	}
+	byName := csharpMethodNodes(result)
+	used := make(map[string]int)
 	walkCSharpNodes(root, func(node *sitter.Node) bool {
 		if !isCSharpFunctionDeclaration(node) {
 			return true
 		}
 		startLine := int(node.StartPoint().Row) + 1
-		ownerID := ranges.FindEnclosingFunc(startLine)
+		ownerID := csharpMethodOwner(node, byName, used, src)
+		if ownerID == "" {
+			ownerID = ranges.FindEnclosingFunc(startLine)
+		}
 		if ownerID == "" {
 			return false
 		}
@@ -40,6 +46,37 @@ func buildCSharpFunctionBodyIndex(root *sitter.Node, ranges *funcRange) csharpFu
 		return false
 	})
 	return index
+}
+
+func csharpMethodNodes(result *basetypes.ExtractionResult) map[string][]*basetypes.Node {
+	byName := make(map[string][]*basetypes.Node)
+	if result == nil {
+		return byName
+	}
+	for _, node := range result.Nodes {
+		if node != nil && node.Kind == basetypes.KindMethod {
+			byName[node.Name] = append(byName[node.Name], node)
+		}
+	}
+	return byName
+}
+
+func csharpMethodOwner(node *sitter.Node, byName map[string][]*basetypes.Node, used map[string]int, src []byte) string {
+	nameNode := node.ChildByFieldName("name")
+	if nameNode == nil {
+		return ""
+	}
+	name := strings.TrimSpace(nameNode.Content(src))
+	if name == "" {
+		return ""
+	}
+	candidates := byName[name]
+	index := used[name]
+	if index >= len(candidates) {
+		return ""
+	}
+	used[name] = index + 1
+	return candidates[index].ID
 }
 
 // isCSharpFunctionDeclaration reports method and constructor declarations.

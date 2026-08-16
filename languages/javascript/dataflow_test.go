@@ -225,6 +225,30 @@ function useConfig() {
 	}
 }
 
+func TestJSDataflow_ConstructorTypeEmitsUnresolvedTypedAs(t *testing.T) {
+	result, err := NewJavaScriptExtractor().Extract("main.js", []byte(`function run() {
+    const child = new ExternalChild();
+    child.exec();
+}`), nil)
+	if err != nil {
+		t.Fatal(err)
+	}
+	local := jsFindNode(result, basetypes.KindLocal, "child")
+	if local == nil {
+		t.Fatal("expected child local")
+	}
+	for _, edge := range result.Edges {
+		if edge.Kind != basetypes.EdgeTypedAs || edge.From != local.ID {
+			continue
+		}
+		target := basetypes.ParseToNode(edge.To)
+		if target.Name == "ExternalChild" && basetypes.IsUnresolvedTarget(edge.To) {
+			return
+		}
+	}
+	t.Fatal("expected unresolved typed_as edge for cross-file constructor type")
+}
+
 func TestJSCalls_MemberCallCarriesReceiverMeta(t *testing.T) {
 	src := []byte(`class Service {
     run(cmd) {}
