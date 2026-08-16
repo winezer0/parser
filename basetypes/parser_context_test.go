@@ -69,17 +69,17 @@ func TestParserContextClassifyImportSource(t *testing.T) {
 	}
 }
 
-func TestApplyParserContextFillsOnlyMissingIdentity(t *testing.T) {
+func TestApplyParserContextFillsOnlyMissingLanguage(t *testing.T) {
 	pc := &ParserContext{Module: &ModuleContext{Language: "go", ModuleName: "example.com/app"}}
 	node := &Node{}
 	ApplyParserContextToNode(node, pc)
-	if node.Language != "go" || node.PkgName != "example.com/app" {
+	if node.Language != "go" || node.PkgName != "" {
 		t.Fatalf("context identity = language %q package %q", node.Language, node.PkgName)
 	}
 
 	to := ToNode{}
 	ApplyParserContextToToNode(&to, pc)
-	if to.Language != "go" || to.PkgName != "example.com/app" {
+	if to.Language != "go" || to.PkgName != "" {
 		t.Fatalf("context target identity = language %q package %q", to.Language, to.PkgName)
 	}
 

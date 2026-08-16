@@ -19,9 +19,6 @@ func ApplyParserContextToNode(n *Node, pc *ParserContext) {
 		if n.Language == "" {
 			n.Language = pc.Module.Language
 		}
-		if n.PkgName == "" {
-			n.PkgName = pc.Module.ModuleName
-		}
 	}
 	applyParserContextMeta(&n.Meta, pc)
 }
@@ -52,9 +49,6 @@ func ApplyParserContextToToNode(t *ToNode, pc *ParserContext) {
 	if pc.Module != nil {
 		if t.Language == "" {
 			t.Language = pc.Module.Language
-		}
-		if t.PkgName == "" {
-			t.PkgName = pc.Module.ModuleName
 		}
 	}
 }

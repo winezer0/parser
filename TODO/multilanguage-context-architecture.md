@@ -66,7 +66,7 @@ tools/api      -> tools/api
 
 没有可靠构建模块概念的语言保持为空。禁止使用 `ProjectID` 作为 `ModuleName` fallback。
 
-迁移期间，现有 `ModuleContext.ModuleName` 仍可作为旧 resolver 的 package hint 使用，以避免尚未补齐语言 package fact 时破坏跨文件解析；在对应语言完成真实 `PkgName` 输出后，才删除该兼容用途。新的 ProjectModuleIndex 不得因此把 `ProjectID` 写入 `ModuleName`。
+`ModuleContext.ModuleName` 只表示构建模块路径或模块标识，不再作为 resolver 的 package hint。语言 extractor 必须自行输出真实 `PkgName`；没有 package 概念的语言保持为空。新的 ProjectModuleIndex 不得因此把 `ProjectID` 写入 `ModuleName`。
 
 ### 2.3 PkgName、Namespace 与 ImportPath
 
@@ -143,7 +143,7 @@ graph
 
 `applyIdentityScope` 暂时保留。迁移目标是将它改为“以 ProjectIndex 为权威、校验优先、必要时修复并记录不一致”：本地节点和引用使用当前项目 scope，明确的外部目标保留外部 scope。待所有语言输出经过统一 scope 测试后再评估删除兼容修复逻辑。
 
-当前 `beforeAddBatchScopeCheck` 仍保持兼容性默认行为，不立即拒绝历史语言输出；Phase 2 完成各语言 scope 产出后，才将 `validateScopedBeforeAddBatch` 设为生产默认校验。
+当前 `beforeAddBatchScopeCheck` 已使用 `validateScopedBeforeAddBatch` 作为生产默认校验；语言 extractor 必须在进入 indexer 写入边界前携带完整 scope。
 
 ## 5. ProjectIndex 实施
 
