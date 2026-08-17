@@ -23,13 +23,13 @@ func TestMemoryStore_SnapshotAndClone(t *testing.T) {
 
 	t.Run("clone is independent", func(t *testing.T) {
 		cloned := original.Clone()
-		assert.Equal(t, original.NodeCount(), cloned.NodeCount())
+		assert.Equal(t, original.nodeCount(), cloned.nodeCount())
 
 		// Mutate clone node should not affect original.
-		clonedNode := cloned.GetNode(testNodeIDA)
+		clonedNode := cloned.getNode(testNodeIDA)
 		require.NotNil(t, clonedNode)
 		clonedNode.Name = "Mutated"
-		assert.Equal(t, "A", original.GetNode(testNodeIDA).Name)
+		assert.Equal(t, "A", original.getNode(testNodeIDA).Name)
 	})
 
 	t.Run("clone nil helpers", func(t *testing.T) {
@@ -42,7 +42,7 @@ func TestMemoryStore_SnapshotAndClone(t *testing.T) {
 func TestMemoryStore_NodesByKindEarlyTermination(t *testing.T) {
 	m := NewMemoryStore([]*basetypes.Node{testNodeA(), testNodeB()}, nil)
 	count := 0
-	for n := range m.NodesByKind(basetypes.KindFunction) {
+	for n := range m.nodesByKind(basetypes.KindFunction) {
 		_ = n
 		count++
 		break
@@ -57,7 +57,7 @@ func TestMemoryStore_EdgesByKindEarlyTermination(t *testing.T) {
 		[]*basetypes.Edge{testEdgeAB(), testEdgeBA()},
 	)
 	count := 0
-	for e := range m.EdgesByKind(basetypes.EdgeCalls) {
+	for e := range m.edgesByKind(basetypes.EdgeCalls) {
 		_ = e
 		count++
 		break
@@ -71,7 +71,7 @@ func TestMemoryStore_AllEdgesSkipsNil(t *testing.T) {
 	m.mu.Lock()
 	m.outEdges[testNodeIDA] = append(m.outEdges[testNodeIDA], nil)
 	m.mu.Unlock()
-	assert.Len(t, m.AllEdges(), 0)
+	assert.Len(t, m.allEdges(), 0)
 }
 
 // TestMemoryStore_SnapshotSkipsNilEdge verifies that Snapshot skips nil edges.
@@ -94,10 +94,10 @@ func TestMemoryStore_CloneWithMeta(t *testing.T) {
 	original := NewMemoryStore([]*basetypes.Node{node}, []*basetypes.Edge{edge})
 	cloned := original.Clone()
 
-	clonedNode := cloned.GetNode(testNodeIDA)
+	clonedNode := cloned.getNode(testNodeIDA)
 	require.NotNil(t, clonedNode)
 	clonedNode.Meta[basetypes.MetaKey] = "mutated"
-	assert.Equal(t, "value", original.GetNode(testNodeIDA).Meta[basetypes.MetaKey])
+	assert.Equal(t, "value", original.getNode(testNodeIDA).Meta[basetypes.MetaKey])
 }
 
 // TestMemoryStore_HelperNilBranches verifies that internal helpers behave correctly when indexes contain nil entries.
@@ -112,7 +112,7 @@ func TestMemoryStore_HelperNilBranches(t *testing.T) {
 	updated := *testNodeA()
 	updated.Name = "A2"
 	m.AddNode(&updated)
-	assert.Len(t, m.FindNodesByName("A2"), 1)
+	assert.Len(t, m.findNodesByName("A2"), 1)
 }
 
 // TestMemoryStore_HelperSliceRemoval directly calls internal helper functions to verify slice removal logic.

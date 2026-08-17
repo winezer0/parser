@@ -37,3 +37,16 @@ type ContextStore interface {
 	AddNode(*basetypes.Node)
 	ReindexEdge(*basetypes.Edge, string)
 }
+
+// MutationWriter is the cancellation-aware write surface for memory stores.
+// It is separate from ContextStore so read-only consumers do not depend on
+// mutation capabilities.
+type MutationWriter interface {
+	AddNodeContext(context.Context, *basetypes.Node) error
+	AddBatchContext(context.Context, []*basetypes.Node, []*basetypes.Edge) error
+	AddEdgeContext(context.Context, *basetypes.Edge) error
+	RemoveEdgeContext(context.Context, string, string, basetypes.EdgeKind) (bool, error)
+	SetEdgeProvenanceContext(context.Context, *basetypes.Edge, string) (bool, error)
+	PersistEdgeAttributesContext(context.Context, *basetypes.Edge) error
+	ReindexEdgeContext(context.Context, *basetypes.Edge, string) error
+}

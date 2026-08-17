@@ -108,8 +108,8 @@ func TestNewMemoryStore(t *testing.T) {
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
 			m := NewMemoryStore(tt.nodes, tt.edges)
-			assert.Equal(t, tt.wantNodes, m.NodeCount())
-			assert.Len(t, m.AllEdges(), tt.wantEdges)
+			assert.Equal(t, tt.wantNodes, m.nodeCount())
+			assert.Len(t, m.allEdges(), tt.wantEdges)
 		})
 	}
 }
@@ -118,13 +118,13 @@ func TestMemoryStore_GetNode(t *testing.T) {
 	m := NewMemoryStore([]*basetypes.Node{testNodeA()}, nil)
 
 	t.Run("existing node", func(t *testing.T) {
-		n := m.GetNode(testNodeIDA)
+		n := m.getNode(testNodeIDA)
 		require.NotNil(t, n)
 		assert.Equal(t, "A", n.Name)
 	})
 
 	t.Run("missing node returns nil", func(t *testing.T) {
-		assert.Nil(t, m.GetNode("missing"))
+		assert.Nil(t, m.getNode("missing"))
 	})
 }
 
@@ -133,13 +133,13 @@ func TestMemoryStore_AddNode(t *testing.T) {
 
 	t.Run("add and retrieve node", func(t *testing.T) {
 		m.AddNode(testNodeA())
-		assert.Equal(t, 1, m.NodeCount())
-		assert.NotNil(t, m.GetNode(testNodeIDA))
+		assert.Equal(t, 1, m.nodeCount())
+		assert.NotNil(t, m.getNode(testNodeIDA))
 	})
 
 	t.Run("nil node is ignored", func(t *testing.T) {
 		m.AddNode(nil)
-		assert.Equal(t, 1, m.NodeCount())
+		assert.Equal(t, 1, m.nodeCount())
 	})
 
 	t.Run("overwrite updates indexes", func(t *testing.T) {
@@ -151,11 +151,11 @@ func TestMemoryStore_AddNode(t *testing.T) {
 		updated.FilePath = testFileB
 		m.AddNode(&updated)
 
-		assert.Equal(t, 1, m.NodeCount())
-		assert.Len(t, m.FindNodesByName("A"), 0)
-		assert.Len(t, m.FindNodesByName("A2"), 1)
-		assert.Len(t, m.GetFileNodes(testFileA), 0)
-		assert.Len(t, m.GetFileNodes(testFileB), 1)
+		assert.Equal(t, 1, m.nodeCount())
+		assert.Len(t, m.findNodesByName("A"), 0)
+		assert.Len(t, m.findNodesByName("A2"), 1)
+		assert.Len(t, m.getFileNodes(testFileA), 0)
+		assert.Len(t, m.getFileNodes(testFileB), 1)
 	})
 }
 
@@ -164,23 +164,23 @@ func TestMemoryStore_AddEdge(t *testing.T) {
 
 	t.Run("add edge updates both indexes", func(t *testing.T) {
 		m.AddEdge(testEdgeAB())
-		assert.Len(t, m.GetOutEdges(testNodeIDA), 1)
-		assert.Len(t, m.GetInEdges(testNodeIDB), 1)
+		assert.Len(t, m.getOutEdges(testNodeIDA), 1)
+		assert.Len(t, m.getInEdges(testNodeIDB), 1)
 	})
 
 	t.Run("same edge key overwrites", func(t *testing.T) {
 		e := testEdgeAB()
 		e.Line = 99
 		m.AddEdge(e)
-		edges := m.GetOutEdges(testNodeIDA)
+		edges := m.getOutEdges(testNodeIDA)
 		require.Len(t, edges, 1)
 		assert.Equal(t, 99, edges[0].Line)
 	})
 
 	t.Run("nil edge is ignored", func(t *testing.T) {
-		before := len(m.AllEdges())
+		before := len(m.allEdges())
 		m.AddEdge(nil)
-		assert.Equal(t, before, len(m.AllEdges()))
+		assert.Equal(t, before, len(m.allEdges()))
 	})
 }
 
@@ -190,8 +190,8 @@ func TestMemoryStore_RemoveEdge(t *testing.T) {
 	t.Run("remove existing edge", func(t *testing.T) {
 		ok := m.RemoveEdge(testNodeIDA, testNodeIDB, basetypes.EdgeCalls)
 		assert.True(t, ok)
-		assert.Len(t, m.GetOutEdges(testNodeIDA), 0)
-		assert.Len(t, m.GetInEdges(testNodeIDB), 0)
+		assert.Len(t, m.getOutEdges(testNodeIDA), 0)
+		assert.Len(t, m.getInEdges(testNodeIDB), 0)
 	})
 
 	t.Run("remove missing edge returns false", func(t *testing.T) {
@@ -208,14 +208,14 @@ func TestMemoryStore_ReindexEdge(t *testing.T) {
 	t.Run("reindex updates in-edges", func(t *testing.T) {
 		edge.To = testNodeIDC
 		m.ReindexEdge(edge, testNodeIDB)
-		assert.Len(t, m.GetInEdges(testNodeIDB), 0)
-		assert.Len(t, m.GetInEdges(testNodeIDC), 1)
+		assert.Len(t, m.getInEdges(testNodeIDB), 0)
+		assert.Len(t, m.getInEdges(testNodeIDC), 1)
 	})
 
 	t.Run("same old and new target is no-op", func(t *testing.T) {
-		before := len(m.GetInEdges(testNodeIDC))
+		before := len(m.getInEdges(testNodeIDC))
 		m.ReindexEdge(edge, testNodeIDC)
-		assert.Equal(t, before, len(m.GetInEdges(testNodeIDC)))
+		assert.Equal(t, before, len(m.getInEdges(testNodeIDC)))
 	})
 }
 
@@ -251,7 +251,7 @@ func TestMemoryStore_PersistEdgeAttributes(t *testing.T) {
 
 		m.PersistEdgeAttributes(edge)
 
-		edges := m.GetOutEdges(testNodeIDA)
+		edges := m.getOutEdges(testNodeIDA)
 		require.Len(t, edges, 1)
 		assert.Equal(t, 1.0, edges[0].Confidence)
 		assert.Equal(t, basetypes.ConfLabelExtracted, edges[0].ConfidenceLabel)
@@ -260,7 +260,7 @@ func TestMemoryStore_PersistEdgeAttributes(t *testing.T) {
 
 	t.Run("nil edge is no-op", func(t *testing.T) {
 		m.PersistEdgeAttributes(nil)
-		assert.Len(t, m.AllEdges(), 1)
+		assert.Len(t, m.allEdges(), 1)
 	})
 }
 
@@ -268,14 +268,14 @@ func TestMemoryStore_FileAndRepoIndexes(t *testing.T) {
 	m := NewMemoryStore([]*basetypes.Node{testNodeA(), testNodeB(), testNodeC()}, nil)
 
 	t.Run("file nodes", func(t *testing.T) {
-		assert.Len(t, m.GetFileNodes(testFileA), 1)
-		assert.Len(t, m.GetFileNodes(testFileB), 2)
-		assert.Len(t, m.GetFileNodes("missing"), 0)
+		assert.Len(t, m.getFileNodes(testFileA), 1)
+		assert.Len(t, m.getFileNodes(testFileB), 2)
+		assert.Len(t, m.getFileNodes("missing"), 0)
 	})
 
 	t.Run("repo nodes", func(t *testing.T) {
-		assert.Len(t, m.GetRepoNodes(testRepo), 2)
-		assert.Len(t, m.GetRepoNodes("missing"), 0)
+		assert.Len(t, m.getRepoNodes(testRepo), 2)
+		assert.Len(t, m.getRepoNodes("missing"), 0)
 	})
 }
 
@@ -283,26 +283,26 @@ func TestMemoryStore_NameAndQualQueries(t *testing.T) {
 	m := NewMemoryStore([]*basetypes.Node{testNodeA(), testNodeB()}, nil)
 
 	t.Run("find by name", func(t *testing.T) {
-		assert.Len(t, m.FindNodesByName("A"), 1)
-		assert.Len(t, m.FindNodesByName("B"), 1)
-		assert.Len(t, m.FindNodesByName("missing"), 0)
+		assert.Len(t, m.findNodesByName("A"), 1)
+		assert.Len(t, m.findNodesByName("B"), 1)
+		assert.Len(t, m.findNodesByName("missing"), 0)
 	})
 
 	t.Run("find by name in repo", func(t *testing.T) {
-		assert.Len(t, m.FindNodesByNameInRepo("A", testRepo), 1)
-		assert.Len(t, m.FindNodesByNameInRepo("A", "other"), 0)
-		assert.Len(t, m.FindNodesByNameInRepo("A", ""), 1)
+		assert.Len(t, m.findNodesByNameInRepo("A", testRepo), 1)
+		assert.Len(t, m.findNodesByNameInRepo("A", "other"), 0)
+		assert.Len(t, m.findNodesByNameInRepo("A", ""), 1)
 	})
 
 	t.Run("find by qual name", func(t *testing.T) {
-		assert.NotNil(t, m.GetNodeByQualName("pkg.A"))
-		assert.Nil(t, m.GetNodeByQualName("missing"))
+		assert.NotNil(t, m.getNodeByQualName("pkg.A"))
+		assert.Nil(t, m.getNodeByQualName("missing"))
 	})
 }
 
 func TestMemoryStore_GetNodesByIDs(t *testing.T) {
 	m := NewMemoryStore([]*basetypes.Node{testNodeA(), testNodeB()}, nil)
-	result := m.GetNodesByIDs([]string{testNodeIDA, "missing", testNodeIDB})
+	result := m.getNodesByIDs([]string{testNodeIDA, "missing", testNodeIDB})
 	assert.Len(t, result, 2)
 	assert.Contains(t, result, testNodeIDA)
 	assert.Contains(t, result, testNodeIDB)
@@ -312,13 +312,13 @@ func TestMemoryStore_NodesByKind(t *testing.T) {
 	m := NewMemoryStore([]*basetypes.Node{testNodeA(), testNodeB(), testNodeC()}, nil)
 
 	count := 0
-	for range m.NodesByKind(basetypes.KindFunction) {
+	for range m.nodesByKind(basetypes.KindFunction) {
 		count++
 	}
 	assert.Equal(t, 2, count)
 
 	count = 0
-	for range m.NodesByKind(basetypes.KindType) {
+	for range m.nodesByKind(basetypes.KindType) {
 		count++
 	}
 	assert.Equal(t, 1, count)
@@ -331,7 +331,7 @@ func TestMemoryStore_EdgesByKind(t *testing.T) {
 	)
 
 	count := 0
-	for range m.EdgesByKind(basetypes.EdgeCalls) {
+	for range m.edgesByKind(basetypes.EdgeCalls) {
 		count++
 	}
 	assert.Equal(t, 1, count)
@@ -342,7 +342,7 @@ func TestMemoryStore_AllEdgesAvoidsDuplicates(t *testing.T) {
 		[]*basetypes.Node{testNodeA(), testNodeB()},
 		[]*basetypes.Edge{testEdgeAB()},
 	)
-	assert.Len(t, m.AllEdges(), 1)
+	assert.Len(t, m.allEdges(), 1)
 }
 
 func TestMemoryStore_ResolveMutex(t *testing.T) {
@@ -358,13 +358,13 @@ func TestMemoryStore_AddBatch(t *testing.T) {
 		[]*basetypes.Node{testNodeA(), testNodeB()},
 		[]*basetypes.Edge{testEdgeAB()},
 	)
-	assert.Equal(t, 2, m.NodeCount())
-	assert.Len(t, m.AllEdges(), 1)
+	assert.Equal(t, 2, m.nodeCount())
+	assert.Len(t, m.allEdges(), 1)
 
 	// AddBatch with nil entries is a no-op.
-	beforeNodes := m.NodeCount()
-	beforeEdges := len(m.AllEdges())
+	beforeNodes := m.nodeCount()
+	beforeEdges := len(m.allEdges())
 	m.AddBatch(nil, nil)
-	assert.Equal(t, beforeNodes, m.NodeCount())
-	assert.Equal(t, beforeEdges, len(m.AllEdges()))
+	assert.Equal(t, beforeNodes, m.nodeCount())
+	assert.Equal(t, beforeEdges, len(m.allEdges()))
 }
