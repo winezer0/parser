@@ -61,7 +61,7 @@ func NewMemoryStore(nodes []*basetypes.Node, edges []*basetypes.Edge) *MemorySto
 }
 
 // GetNode retrieves a single node by ID.
-func (m *MemoryStore) GetNode(id string) *basetypes.Node {
+func (m *MemoryStore) getNode(id string) *basetypes.Node {
 	m.mu.RLock()
 	defer m.mu.RUnlock()
 	return m.nodes[id]
@@ -184,21 +184,21 @@ func (m *MemoryStore) PersistEdgeAttributes(e *basetypes.Edge) {
 }
 
 // GetOutEdges retrieves all outgoing edges of the given node.
-func (m *MemoryStore) GetOutEdges(nodeID string) []*basetypes.Edge {
+func (m *MemoryStore) getOutEdges(nodeID string) []*basetypes.Edge {
 	m.mu.RLock()
 	defer m.mu.RUnlock()
 	return copyEdges(m.outEdges[nodeID])
 }
 
 // GetInEdges retrieves all incoming edges of the given node.
-func (m *MemoryStore) GetInEdges(nodeID string) []*basetypes.Edge {
+func (m *MemoryStore) getInEdges(nodeID string) []*basetypes.Edge {
 	m.mu.RLock()
 	defer m.mu.RUnlock()
 	return copyEdges(m.inEdges[nodeID])
 }
 
 // AllNodes retrieves all nodes in the store.
-func (m *MemoryStore) AllNodes() []*basetypes.Node {
+func (m *MemoryStore) allNodes() []*basetypes.Node {
 	m.mu.RLock()
 	defer m.mu.RUnlock()
 	out := make([]*basetypes.Node, 0, len(m.nodes))
@@ -211,7 +211,7 @@ func (m *MemoryStore) AllNodes() []*basetypes.Node {
 }
 
 // AllEdges retrieves all edges in the store.
-func (m *MemoryStore) AllEdges() []*basetypes.Edge {
+func (m *MemoryStore) allEdges() []*basetypes.Edge {
 	m.mu.RLock()
 	defer m.mu.RUnlock()
 	seen := make(map[*basetypes.Edge]struct{}, len(m.outEdges))
@@ -232,21 +232,21 @@ func (m *MemoryStore) AllEdges() []*basetypes.Edge {
 }
 
 // GetFileNodes retrieves all nodes belonging to the given file.
-func (m *MemoryStore) GetFileNodes(filePath string) []*basetypes.Node {
+func (m *MemoryStore) getFileNodes(filePath string) []*basetypes.Node {
 	m.mu.RLock()
 	defer m.mu.RUnlock()
 	return copyNodes(m.nodesByFile[filePath])
 }
 
 // GetRepoNodes retrieves all nodes under the given repository prefix.
-func (m *MemoryStore) GetRepoNodes(repoPrefix string) []*basetypes.Node {
+func (m *MemoryStore) getRepoNodes(repoPrefix string) []*basetypes.Node {
 	m.mu.RLock()
 	defer m.mu.RUnlock()
 	return copyNodes(m.nodesByRepo[repoPrefix])
 }
 
 // FindNodesByName finds all nodes matching the given short name.
-func (m *MemoryStore) FindNodesByName(name string) []*basetypes.Node {
+func (m *MemoryStore) findNodesByName(name string) []*basetypes.Node {
 	m.mu.RLock()
 	defer m.mu.RUnlock()
 	return copyNodes(m.nodesByName[name])
@@ -254,7 +254,7 @@ func (m *MemoryStore) FindNodesByName(name string) []*basetypes.Node {
 
 // FindNodesByNameInRepo finds nodes by name within a given repository.
 // If repoPrefix is empty, it behaves identically to FindNodesByName.
-func (m *MemoryStore) FindNodesByNameInRepo(name, repoPrefix string) []*basetypes.Node {
+func (m *MemoryStore) findNodesByNameInRepo(name, repoPrefix string) []*basetypes.Node {
 	m.mu.RLock()
 	defer m.mu.RUnlock()
 	all := m.nodesByName[name]
@@ -271,14 +271,14 @@ func (m *MemoryStore) FindNodesByNameInRepo(name, repoPrefix string) []*basetype
 }
 
 // GetNodeByQualName retrieves the node with the given qualified name.
-func (m *MemoryStore) GetNodeByQualName(qualName string) *basetypes.Node {
+func (m *MemoryStore) getNodeByQualName(qualName string) *basetypes.Node {
 	m.mu.RLock()
 	defer m.mu.RUnlock()
 	return m.nodesByQual[qualName]
 }
 
 // GetNodesByIDs retrieves multiple nodes by their IDs.
-func (m *MemoryStore) GetNodesByIDs(ids []string) map[string]*basetypes.Node {
+func (m *MemoryStore) getNodesByIDs(ids []string) map[string]*basetypes.Node {
 	m.mu.RLock()
 	defer m.mu.RUnlock()
 	out := make(map[string]*basetypes.Node, len(ids))
@@ -291,9 +291,9 @@ func (m *MemoryStore) GetNodesByIDs(ids []string) map[string]*basetypes.Node {
 }
 
 // NodesByKind iterates over all nodes of the given kind.
-func (m *MemoryStore) NodesByKind(kind basetypes.NodeKind) iter.Seq[*basetypes.Node] {
+func (m *MemoryStore) nodesByKind(kind basetypes.NodeKind) iter.Seq[*basetypes.Node] {
 	return func(yield func(*basetypes.Node) bool) {
-		for _, n := range m.AllNodes() {
+		for _, n := range m.allNodes() {
 			if n != nil && n.Kind == kind {
 				if !yield(n) {
 					return
@@ -304,9 +304,9 @@ func (m *MemoryStore) NodesByKind(kind basetypes.NodeKind) iter.Seq[*basetypes.N
 }
 
 // EdgesByKind iterates over all edges of the given kind.
-func (m *MemoryStore) EdgesByKind(kind basetypes.EdgeKind) iter.Seq[*basetypes.Edge] {
+func (m *MemoryStore) edgesByKind(kind basetypes.EdgeKind) iter.Seq[*basetypes.Edge] {
 	return func(yield func(*basetypes.Edge) bool) {
-		for _, e := range m.AllEdges() {
+		for _, e := range m.allEdges() {
 			if e != nil && e.Kind == kind {
 				if !yield(e) {
 					return
@@ -317,7 +317,7 @@ func (m *MemoryStore) EdgesByKind(kind basetypes.EdgeKind) iter.Seq[*basetypes.E
 }
 
 // NodeCount returns the total number of nodes in the store.
-func (m *MemoryStore) NodeCount() int {
+func (m *MemoryStore) nodeCount() int {
 	m.mu.RLock()
 	defer m.mu.RUnlock()
 	return len(m.nodes)

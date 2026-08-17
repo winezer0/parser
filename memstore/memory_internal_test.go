@@ -104,7 +104,7 @@ func TestMemoryStore_CloneWithMeta(t *testing.T) {
 func TestMemoryStore_HelperNilBranches(t *testing.T) {
 	m := NewMemoryStore([]*basetypes.Node{testNodeA()}, nil)
 
-		// Force a nil node into the by-name index to exercise the nil branch of removeNodeFromSlice.
+	// Force a nil node into the by-name index to exercise the nil branch of removeNodeFromSlice.
 	m.mu.Lock()
 	m.nodesByName["A"] = append(m.nodesByName["A"], nil)
 	m.mu.Unlock()
@@ -135,7 +135,7 @@ func TestMemoryStore_HelperSliceRemoval(t *testing.T) {
 	assert.Len(t, kept, 1)
 	assert.Equal(t, edge.From, kept[0].From)
 
-		// Exercise the fromOrTo=false branch in removeEdgeFromSlice.
+	// Exercise the fromOrTo=false branch in removeEdgeFromSlice.
 	edgesForFrom := []*basetypes.Edge{edge, nil}
 	removed, rest = removeEdgeFromSlice(edgesForFrom, edge.From, edge.Kind, false)
 	assert.True(t, removed)
