@@ -274,7 +274,7 @@ Contract.PkgName -> ProjectID
 
 ## 10. 分阶段实施
 
-### Phase 1: ProjectID 基线
+### Phase 1: ProjectID 基线（已完成）
 
 - 固定字段语义并更新 implementation notes。
 - ProjectIndex 使用仓库相对路径作为 ProjectID。
@@ -288,19 +288,19 @@ Contract.PkgName -> ProjectID
 - 统一 parserctx builder 和 indexer 使用 ProjectIndex。
 - `applyIdentityScope` 已改为校验优先，并在 indexer 写入前执行严格校验。
 
-### Phase 3: ImportBinding 与语言 metadata（基础能力已完成）
+### Phase 3: ImportBinding 与语言 metadata（基础能力已完成，矩阵持续补齐）
 
 - 统一 ImportBinding 的 ProjectID 隔离。
 - 为 Go、JavaScript/TypeScript、Python 补充 alias、named import 和相对路径测试。
 - Java/Kotlin、Rust、C/C++、C#、PHP 的完整 namespace-specific resolver 矩阵仍按语言能力逐步补齐；本轮已覆盖 Java、PHP、Rust 的 ImportBinding 端到端场景，以及 Java/Kotlin、PHP、Gradle/Composer 的模块上下文识别。
 - 保持语言专用字段在 Meta 中，不扩展通用 Node API。
 
-### Phase 4: 持久化与清理（核心能力已完成）
+### Phase 4: 持久化与清理（核心能力已完成，验收收敛中）
 
 - 已增加上下文契约标记；过期索引通过 SQLite 仓库级 Shadow 事务整体替换，解析失败时保留旧图。
 - `EvictRepo` 已清理节点、边、ImportBinding、mtime、引用事实、常量和 enrichment sidecar，并保留用户配置 ImportBinding。
 - SQLite 旧 schema、重复索引和跨项目查询仍需按数据库版本继续扩展回归样本；当前策略是不做破坏性迁移，使用完整重建。
-- 完成全语言 scope 测试和修复统计后，再评估移除 `applyIdentityScope` 兼容修复逻辑。
+- 完成全语言 scope 测试、真实项目 fixture 和修复统计后，再评估移除 `applyIdentityScope` 兼容修复逻辑。
 
 ## 11. 测试矩阵
 
