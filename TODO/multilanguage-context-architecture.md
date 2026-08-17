@@ -292,7 +292,7 @@ Contract.PkgName -> ProjectID
 
 - 统一 ImportBinding 的 ProjectID 隔离。
 - 为 Go、JavaScript/TypeScript、Python 补充 alias、named import 和相对路径测试。
-- Java/Kotlin、Rust、C/C++、C#、PHP 的完整 namespace-specific resolver 矩阵仍按语言能力逐步补齐；本轮已覆盖 Java、PHP、Rust 的 ImportBinding 端到端场景，以及 Java/Kotlin、PHP、Gradle/Composer 的模块上下文识别。
+- Java/Kotlin、Rust、C/C++、C#、PHP 的 namespace-specific resolver 矩阵仍按语言能力逐步补齐；当前回归矩阵只纳入已注册 extractor 的语言，Ruby/Elixir 仅保留为待注册能力，不在 parser 中伪造支持。
 - 保持语言专用字段在 Meta 中，不扩展通用 Node API。
 
 ### Phase 4: 持久化与清理（核心能力已完成，验收收敛中）
