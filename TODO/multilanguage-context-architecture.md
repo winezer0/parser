@@ -141,7 +141,7 @@ graph
     持久化规范化后的 Node、Edge 和 ImportBinding
 ```
 
-`applyIdentityScope` 暂时保留。迁移目标是将它改为“以 ProjectIndex 为权威、校验优先、必要时修复并记录不一致”：本地节点和引用使用当前项目 scope，明确的外部目标保留外部 scope。待所有语言输出经过统一 scope 测试后再评估删除兼容修复逻辑。
+`applyIdentityScope` 保留为 indexer 的最终边界校验层。当前实现已采用“以 ProjectIndex 为权威、校验优先、必要时修复并统计不一致”：本地节点和引用使用当前项目 scope，明确的外部目标保留外部 scope；同时统一节点、边和常量事实中的路径分隔符为 `/`。它不是 parser 的业务 fallback，不能在语言覆盖矩阵完成前删除。
 
 当前 `beforeAddBatchScopeCheck` 已使用 `validateScopedBeforeAddBatch` 作为生产默认校验；语言 extractor 必须在进入 indexer 写入边界前携带完整 scope。
 
@@ -281,25 +281,26 @@ Contract.PkgName -> ProjectID
 - 增加根项目、嵌套项目和同名项目测试。
 - 验证 codeindex 生产路径传入 ParserContext。
 
-### Phase 2: ParserContext 与注入边界
+### Phase 2: ParserContext 与注入边界（已完成）
 
 - 保持现有 ParserContext 公共 API。
 - 清理 ProjectID、ModuleName、PkgName 之间的错误 fallback。
 - 统一 parserctx builder 和 indexer 使用 ProjectIndex。
-- 将 `applyIdentityScope` 改为校验优先。
+- `applyIdentityScope` 已改为校验优先，并在 indexer 写入前执行严格校验。
 
-### Phase 3: ImportBinding 与语言 metadata
+### Phase 3: ImportBinding 与语言 metadata（基础能力已完成）
 
 - 统一 ImportBinding 的 ProjectID 隔离。
 - 为 Go、JavaScript/TypeScript、Python 补充 alias、named import 和相对路径测试。
-- 为 Java/Kotlin、Rust、C/C++、C#、PHP 补充 namespace-specific metadata 和 resolver 测试。
+- Java/Kotlin、Rust、C/C++、C#、PHP 的完整 namespace-specific resolver 矩阵仍按语言能力逐步补齐；本轮已覆盖 Java、PHP、Rust 的 ImportBinding 端到端场景，以及 Java/Kotlin、PHP、Gradle/Composer 的模块上下文识别。
 - 保持语言专用字段在 Meta 中，不扩展通用 Node API。
 
-### Phase 4: 持久化与清理
+### Phase 4: 持久化与清理（核心能力已完成）
 
-- 增加索引版本或重建流程。
-- 验证 SQLite migration、重复索引和跨项目查询。
-- 完成全语言测试后，再评估移除兼容修复逻辑。
+- 已增加上下文契约标记；过期索引通过 SQLite 仓库级 Shadow 事务整体替换，解析失败时保留旧图。
+- `EvictRepo` 已清理节点、边、ImportBinding、mtime、引用事实、常量和 enrichment sidecar，并保留用户配置 ImportBinding。
+- SQLite 旧 schema、重复索引和跨项目查询仍需按数据库版本继续扩展回归样本；当前策略是不做破坏性迁移，使用完整重建。
+- 完成全语言 scope 测试和修复统计后，再评估移除 `applyIdentityScope` 兼容修复逻辑。
 
 ## 11. 测试矩阵
 
@@ -333,6 +334,17 @@ go test ./...
 ```
 
 全量测试需要设置足够超时；若超时，必须记录未完成范围，不得表述为全量通过。
+
+### 12.1 本轮实施记录（2026-08-17）
+
+- `precontext/moduleindex` 已覆盖 Go、JavaScript/TypeScript、Rust、Python、Java、Kotlin、PHP、Gradle 模块上下文识别，并统一使用 `/` 进行相对路径查询。
+- `parserctx.Build` 使用 `ModuleIndex` 提供模块身份和依赖；文件实际语言仍由 indexer 传入，避免 package.json 将 TypeScript 错判为 JavaScript。
+- `codeindex/indexer` 已将上下文契约重建接入 scoped shadow load，不再在解析前直接 `EvictRepo`。
+- SQLite 的 scoped shadow 事务现在同时提交图数据、生成的 ImportBinding、file mtime 和 RepoIndexState；非 SQLite 持久化后端必须实现同等 scoped replacement 契约，不能回退为先删除旧图。
+- `ExtractorVersions` 已记录上下文契约和各语言 extractor revision；extractor 改变节点身份或 scope 语义时必须递增对应版本。
+- 已补充 Ruby `Gemfile` 与 Elixir `mix.exs` 的模块名和依赖扫描。
+- `ScopeRepairStats` 已按节点、边、目标和路径分类统计，作为未来删除 `applyIdentityScope` 的量化依据。
+- 回归测试覆盖 sidecar 清理、Shadow abort 保留旧图、语言模块矩阵、TS 文件语言和 Windows 路径分隔符。
 
 ## 12. 验收标准
 
