@@ -50,7 +50,7 @@ var edgeSemanticContracts = map[EdgeKind]EdgeSemanticContract{
 	EdgeAnnotated:              {From: allSymbolNodeKinds(), To: []NodeKind{KindString, KindType, KindInterface}},
 	EdgeTests:                  {From: []NodeKind{KindFunction, KindMethod}, To: []NodeKind{KindFunction, KindMethod, KindType}},
 	EdgeFrameworkEntry:         {From: []NodeKind{KindString, KindEvent, KindContract}, To: []NodeKind{KindFile, KindPackage, KindFunction, KindMethod, KindType}},
-	EdgeExecutesProcess:        {From: []NodeKind{KindFunction, KindMethod, KindClosure}, To: []NodeKind{KindString}},
+	EdgeExecutesProcess:        {From: []NodeKind{KindFunction, KindMethod, KindClosure}, To: []NodeKind{KindString, KindFunction, KindMethod}},
 	EdgeAccessesField:          {From: []NodeKind{KindFunction, KindMethod, KindClosure}, To: []NodeKind{KindField}},
 	EdgeListensOn:              {From: []NodeKind{KindFunction, KindMethod}, To: []NodeKind{KindEvent, KindTopic}},
 	EdgeProducesTopic:          {From: []NodeKind{KindFunction, KindMethod}, To: []NodeKind{KindTopic}},

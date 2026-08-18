@@ -107,9 +107,6 @@ class UserController {
 			if handler == nil {
 				t.Fatalf("missing route handler node %q", tc.handler)
 			}
-			if !hasFrameworkEdge(result.Edges, route.ID, handler.ID, basetypes.EdgeRouteDispatches) {
-				t.Fatalf("missing route_dispatches %s -> %s; edges=%#v", route.ID, handler.ID, result.Edges)
-			}
 			if !hasFrameworkEdge(result.Edges, handler.ID, route.ID, basetypes.EdgeProvides) {
 				t.Fatalf("missing provides %s -> %s; edges=%#v", handler.ID, route.ID, result.Edges)
 			}

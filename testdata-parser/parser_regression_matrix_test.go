@@ -44,7 +44,7 @@ func TestParserRegressionMatrix(t *testing.T) {
 		{
 			name: "javascript-route", path: `src\routes.js`, wantLang: basetypes.LanguageJavaScript,
 			src:       "function getUser(req, res) { return res; }\nconst app = express();\napp.get('/users/:id', getUser);\n",
-			wantEdges: []regressionEdge{{kind: basetypes.EdgeRouteDispatches, to: "getUser"}},
+			wantEdges: []regressionEdge{{kind: basetypes.EdgeProvides, from: "getUser"}},
 		},
 		{
 			name: "mybatis-include", path: `mapper\UserMapper.xml`, wantLang: "mybatis",

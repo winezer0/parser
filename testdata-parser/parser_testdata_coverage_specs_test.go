@@ -66,7 +66,7 @@ func basedemoProjectSpecs() []projectSpec {
 		{name: "java", files: []fixtureFileSpec{
 			{path: "Application.java", language: "java", nodes: []nodeSpec{{basetypes.KindType, []string{"Application"}}, {basetypes.KindMethod, []string{"main"}}}},
 			{path: "FuncCall.java", language: "java", nodes: []nodeSpec{{basetypes.KindType, []string{"FuncCall"}}, {basetypes.KindMethod, []string{"runByChild", "runByInterface"}}}},
-			{path: "cmd_exec/CmdController.java", language: "java", nodes: []nodeSpec{{basetypes.KindType, []string{"CmdController"}}, {basetypes.KindMethod, []string{"exec"}}, {basetypes.KindEvent, []string{"/exec"}}}, edges: []edgeSpec{{basetypes.EdgeRouteDispatches, "/exec", basetypes.KindMethod, "exec"}}},
+			{path: "cmd_exec/CmdController.java", language: "java", nodes: []nodeSpec{{basetypes.KindType, []string{"CmdController"}}, {basetypes.KindMethod, []string{"exec"}}, {basetypes.KindEvent, []string{"/exec"}}}, edges: []edgeSpec{{basetypes.EdgeProvides, "exec", basetypes.KindEvent, "/exec"}}},
 			{path: "cmd_exec/InterfaceImpl.java", language: "java", nodes: []nodeSpec{{basetypes.KindType, []string{"InterfaceImpl"}}, {basetypes.KindMethod, []string{"run"}}}, edges: []edgeSpec{{basetypes.EdgeExtends, "InterfaceImpl", basetypes.KindType, "VulnChild"}, {basetypes.EdgeImplements, "InterfaceImpl", basetypes.KindInterface, "VulnRunner"}}},
 			{path: "common/VulnChild.java", language: "java", nodes: []nodeSpec{{basetypes.KindType, []string{"VulnChild"}}, {basetypes.KindMethod, []string{"run"}}}},
 			{path: "common/VulnParent.java", language: "java", nodes: []nodeSpec{{basetypes.KindType, []string{"VulnParent"}}, {basetypes.KindMethod, []string{"exec"}}}},

@@ -321,11 +321,11 @@ public class CmdController {
 	}
 
 	for _, edge := range result.Edges {
-		if edge.Kind == basetypes.EdgeRouteDispatches && edge.From == eventID && edge.To == methodID {
+		if edge.Kind == basetypes.EdgeProvides && edge.From == methodID && edge.To == eventID {
 			return
 		}
 	}
-	t.Fatalf("expected route_dispatches edge from %s to %s", eventID, methodID)
+	t.Fatalf("expected provides edge from %s to %s", methodID, eventID)
 }
 
 // TestExtractSpringRoutePathForms verifies positional and named path forms in Spring route annotations.

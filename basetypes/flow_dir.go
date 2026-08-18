@@ -78,5 +78,12 @@ func FlowKinds(profile FlowProfile) []EdgeKind {
 
 // IsProjectionEdge reports whether kind exists only in a query projection.
 func IsProjectionEdge(kind EdgeKind) bool {
-	return kind == EdgeDispatchesTo || kind == EdgeRouteDispatches
+	switch kind {
+	case EdgeDispatchesTo, EdgeRouteDispatches, EdgeOverrides, EdgeAccessesField,
+		EdgeExecutesProcess, EdgeCoveredBy, EdgeCrossRepoCalls,
+		EdgeCrossRepoImplements, EdgeCrossRepoExtends:
+		return true
+	default:
+		return false
+	}
 }

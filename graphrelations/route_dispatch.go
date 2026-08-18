@@ -9,12 +9,6 @@ func DeriveRouteDispatches(result *basetypes.ExtractionResult) {
 	}
 	nodes := indexNodes(result.Nodes)
 	deriveRouteHandlerProvides(result, nodes)
-	for _, edge := range result.Edges {
-		if !isRouteProviderEdge(edge, nodes) {
-			continue
-		}
-		result.AddEdge(routeDispatchEdge(edge))
-	}
 }
 
 func deriveRouteHandlerProvides(result *basetypes.ExtractionResult, nodes map[string]*basetypes.Node) {
@@ -78,22 +72,6 @@ func indexNodes(nodes []*basetypes.Node) map[string]*basetypes.Node {
 	return indexed
 }
 
-// isRouteProviderEdge 判断 Provides 边是否连接到可派生的路由合同。
-func isRouteProviderEdge(edge *basetypes.Edge, nodes map[string]*basetypes.Node) bool {
-	if edge == nil || edge.Kind != basetypes.EdgeProvides || edge.From == "" || edge.To == "" {
-		return false
-	}
-	route, ok := nodes[edge.To]
-	if !ok || !isRouteNode(route) {
-		return false
-	}
-	handler, ok := nodes[edge.From]
-	if !ok {
-		return true
-	}
-	return isRouteHandlerNode(handler)
-}
-
 // isRouteNode 判断节点是否表示路由合同或兼容的路由事件。
 func isRouteNode(node *basetypes.Node) bool {
 	if node == nil {
@@ -137,28 +115,6 @@ func isRouteHandlerNode(node *basetypes.Node) bool {
 	default:
 		return false
 	}
-}
-
-// routeDispatchEdge 创建 Provides 的反向派生边。
-func routeDispatchEdge(edge *basetypes.Edge) *basetypes.Edge {
-	derived := *edge
-	derived.From, derived.To = edge.To, edge.From
-	derived.Kind = basetypes.EdgeRouteDispatches
-	derived.Via = basetypes.ViaRouteProjection
-	derived.ConfidenceLabel = basetypes.ConfidenceLabelFor(basetypes.EdgeRouteDispatches, derived.Confidence)
-	derived.Origin = basetypes.OriginTierByEdge(basetypes.EdgeRouteDispatches, derived.Confidence, derived.Origin)
-	derived.Meta = cloneRouteProjectionMeta(edge.Meta)
-	return &derived
-}
-
-// cloneRouteProjectionMeta copies source metadata and records its derivation.
-func cloneRouteProjectionMeta(meta map[string]any) map[string]any {
-	cloned := make(map[string]any, len(meta)+1)
-	for key, value := range meta {
-		cloned[key] = value
-	}
-	cloned[basetypes.MetaDerivedFrom] = string(basetypes.EdgeProvides)
-	return cloned
 }
 
 // metaString reads a string metadata value without widening the parser contract.

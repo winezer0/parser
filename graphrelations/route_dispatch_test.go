@@ -13,26 +13,20 @@ func TestDeriveRouteDispatches(t *testing.T) {
 		routeMeta   map[string]any
 		handlerKind basetypes.NodeKind
 		wantEdges   int
-		wantFrom    string
-		wantTo      string
 	}{
 		{
 			name:        "http contract provider",
 			routeKind:   basetypes.KindContract,
 			routeMeta:   map[string]any{basetypes.MetaType: basetypes.ContractHTTP, basetypes.MetaRole: basetypes.ContractRoleProvider},
 			handlerKind: basetypes.KindMethod,
-			wantEdges:   2,
-			wantFrom:    "route",
-			wantTo:      "handler",
+			wantEdges:   1,
 		},
 		{
 			name:        "route event compatibility",
 			routeKind:   basetypes.KindEvent,
 			routeMeta:   map[string]any{basetypes.MetaEventKind: basetypes.EventKindRoute},
 			handlerKind: basetypes.KindFunction,
-			wantEdges:   2,
-			wantFrom:    "route",
-			wantTo:      "handler",
+			wantEdges:   1,
 		},
 		{
 			name:        "non route contract",
@@ -63,16 +57,6 @@ func TestDeriveRouteDispatches(t *testing.T) {
 			if len(result.Edges) != tt.wantEdges {
 				t.Fatalf("edge count = %d, want %d", len(result.Edges), tt.wantEdges)
 			}
-			if tt.wantFrom == "" {
-				return
-			}
-			derived := result.Edges[1]
-			if derived.Kind != basetypes.EdgeRouteDispatches || derived.From != tt.wantFrom || derived.To != tt.wantTo {
-				t.Fatalf("derived edge = %+v", derived)
-			}
-			if derived.Via != basetypes.ViaRouteProjection || derived.Meta[basetypes.MetaDerivedFrom] != string(basetypes.EdgeProvides) {
-				t.Fatalf("projection metadata = %+v", derived)
-			}
 		})
 	}
 }
@@ -87,8 +71,8 @@ func TestDeriveRouteDispatchesIsIdempotent(t *testing.T) {
 	}
 	DeriveRouteDispatches(result)
 	DeriveRouteDispatches(result)
-	if len(result.Edges) != 2 {
-		t.Fatalf("edge count = %d, want 2", len(result.Edges))
+	if len(result.Edges) != 1 {
+		t.Fatalf("edge count = %d, want 1", len(result.Edges))
 	}
 }
 
@@ -105,7 +89,7 @@ func TestDeriveRouteDispatchesFromHandlerMetadata(t *testing.T) {
 		},
 	}
 	DeriveRouteDispatches(result)
-	if !hasRouteEdge(result.Edges, handlerID, routeID, basetypes.EdgeProvides) || !hasRouteEdge(result.Edges, routeID, handlerID, basetypes.EdgeRouteDispatches) {
+	if !hasRouteEdge(result.Edges, handlerID, routeID, basetypes.EdgeProvides) {
 		t.Fatalf("handler metadata did not produce route edges: %#v", result.Edges)
 	}
 	DeriveRouteDispatches(result)
@@ -118,7 +102,7 @@ func TestDeriveRouteDispatchesFromHandlerMetadata(t *testing.T) {
 			dispatches++
 		}
 	}
-	if provides != 1 || dispatches != 1 {
+	if provides != 1 || dispatches != 0 {
 		t.Fatalf("route edge counts = provides:%d dispatches:%d", provides, dispatches)
 	}
 }
