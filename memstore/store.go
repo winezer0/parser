@@ -28,14 +28,8 @@ type ContextStore interface {
 	EdgesByKindContext(context.Context, basetypes.EdgeKind) ([]*basetypes.Edge, error)
 	NodeCountContext(context.Context) (int, error)
 
-	AddEdge(*basetypes.Edge)
-	RemoveEdge(string, string, basetypes.EdgeKind) bool
+	MutationWriter
 	ResolveMutex() *sync.Mutex
-	SetEdgeProvenance(*basetypes.Edge, string) bool
-	PersistEdgeAttributes(*basetypes.Edge)
-	AddBatch([]*basetypes.Node, []*basetypes.Edge)
-	AddNode(*basetypes.Node)
-	ReindexEdge(*basetypes.Edge, string)
 }
 
 // MutationWriter is the cancellation-aware write surface for memory stores.

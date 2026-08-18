@@ -7,63 +7,52 @@ import (
 	"github.com/winezer0/parser/basetypes"
 )
 
-func ReadNode(ctx context.Context, store ContextStore, id string) *basetypes.Node {
-	node, _ := store.GetNodeContext(ctx, id)
-	return node
+func MustReadNode(ctx context.Context, store ContextStore, id string) *basetypes.Node {
+	return mustRead(store.GetNodeContext(ctx, id))
 }
 
-func ReadOutEdges(ctx context.Context, store ContextStore, id string) []*basetypes.Edge {
-	edges, _ := store.GetOutEdgesContext(ctx, id)
-	return edges
+func MustReadOutEdges(ctx context.Context, store ContextStore, id string) []*basetypes.Edge {
+	return mustRead(store.GetOutEdgesContext(ctx, id))
 }
 
-func ReadInEdges(ctx context.Context, store ContextStore, id string) []*basetypes.Edge {
-	edges, _ := store.GetInEdgesContext(ctx, id)
-	return edges
+func MustReadInEdges(ctx context.Context, store ContextStore, id string) []*basetypes.Edge {
+	return mustRead(store.GetInEdgesContext(ctx, id))
 }
 
-func ReadAllNodes(ctx context.Context, store ContextStore) []*basetypes.Node {
-	nodes, _ := store.AllNodesContext(ctx)
-	return nodes
+func MustReadAllNodes(ctx context.Context, store ContextStore) []*basetypes.Node {
+	return mustRead(store.AllNodesContext(ctx))
 }
 
-func ReadAllEdges(ctx context.Context, store ContextStore) []*basetypes.Edge {
-	edges, _ := store.AllEdgesContext(ctx)
-	return edges
+func MustReadAllEdges(ctx context.Context, store ContextStore) []*basetypes.Edge {
+	return mustRead(store.AllEdgesContext(ctx))
 }
 
-func ReadFileNodes(ctx context.Context, store ContextStore, path string) []*basetypes.Node {
-	nodes, _ := store.GetFileNodesContext(ctx, path)
-	return nodes
+func MustReadFileNodes(ctx context.Context, store ContextStore, path string) []*basetypes.Node {
+	return mustRead(store.GetFileNodesContext(ctx, path))
 }
 
-func ReadRepoNodes(ctx context.Context, store ContextStore, repo string) []*basetypes.Node {
-	nodes, _ := store.GetRepoNodesContext(ctx, repo)
-	return nodes
+func MustReadRepoNodes(ctx context.Context, store ContextStore, repo string) []*basetypes.Node {
+	return mustRead(store.GetRepoNodesContext(ctx, repo))
 }
 
-func ReadNodesByName(ctx context.Context, store ContextStore, name string) []*basetypes.Node {
-	nodes, _ := store.FindNodesByNameContext(ctx, name)
-	return nodes
+func MustReadNodesByName(ctx context.Context, store ContextStore, name string) []*basetypes.Node {
+	return mustRead(store.FindNodesByNameContext(ctx, name))
 }
 
-func ReadNodesByNameInRepo(ctx context.Context, store ContextStore, name, repo string) []*basetypes.Node {
-	nodes, _ := store.FindNodesByNameInRepoContext(ctx, name, repo)
-	return nodes
+func MustReadNodesByNameInRepo(ctx context.Context, store ContextStore, name, repo string) []*basetypes.Node {
+	return mustRead(store.FindNodesByNameInRepoContext(ctx, name, repo))
 }
 
-func ReadNodeByQualName(ctx context.Context, store ContextStore, name string) *basetypes.Node {
-	node, _ := store.GetNodeByQualNameContext(ctx, name)
-	return node
+func MustReadNodeByQualName(ctx context.Context, store ContextStore, name string) *basetypes.Node {
+	return mustRead(store.GetNodeByQualNameContext(ctx, name))
 }
 
-func ReadNodesByIDs(ctx context.Context, store ContextStore, ids []string) map[string]*basetypes.Node {
-	nodes, _ := store.GetNodesByIDsContext(ctx, ids)
-	return nodes
+func MustReadNodesByIDs(ctx context.Context, store ContextStore, ids []string) map[string]*basetypes.Node {
+	return mustRead(store.GetNodesByIDsContext(ctx, ids))
 }
 
-func ReadNodesByKind(ctx context.Context, store ContextStore, kind basetypes.NodeKind) iter.Seq[*basetypes.Node] {
-	nodes, _ := store.NodesByKindContext(ctx, kind)
+func MustReadNodesByKind(ctx context.Context, store ContextStore, kind basetypes.NodeKind) iter.Seq[*basetypes.Node] {
+	nodes := mustRead(store.NodesByKindContext(ctx, kind))
 	return func(yield func(*basetypes.Node) bool) {
 		for _, node := range nodes {
 			if !yield(node) {
@@ -73,8 +62,8 @@ func ReadNodesByKind(ctx context.Context, store ContextStore, kind basetypes.Nod
 	}
 }
 
-func ReadEdgesByKind(ctx context.Context, store ContextStore, kind basetypes.EdgeKind) iter.Seq[*basetypes.Edge] {
-	edges, _ := store.EdgesByKindContext(ctx, kind)
+func MustReadEdgesByKind(ctx context.Context, store ContextStore, kind basetypes.EdgeKind) iter.Seq[*basetypes.Edge] {
+	edges := mustRead(store.EdgesByKindContext(ctx, kind))
 	return func(yield func(*basetypes.Edge) bool) {
 		for _, edge := range edges {
 			if !yield(edge) {
@@ -82,4 +71,11 @@ func ReadEdgesByKind(ctx context.Context, store ContextStore, kind basetypes.Edg
 			}
 		}
 	}
+}
+
+func mustRead[T any](value T, err error) T {
+	if err != nil {
+		panic(err)
+	}
+	return value
 }
