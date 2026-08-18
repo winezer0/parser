@@ -157,15 +157,19 @@ func (m *MemoryStore) RemoveEdge(from, to string, kind basetypes.EdgeKind) bool 
 	return true
 }
 
-// ReindexEdge updates the incoming edge index when an edge's target node changes.
-func (m *MemoryStore) ReindexEdge(e *basetypes.Edge, oldTo string) {
-	if e == nil || oldTo == e.To {
+// ReindexEdgeByKey updates both adjacency indexes using the edge identity captured before mutation.
+func (m *MemoryStore) ReindexEdgeByKey(oldKey basetypes.EdgeKey, e *basetypes.Edge) {
+	if e == nil || oldKey == basetypes.EdgeKeyOf(e) {
 		return
 	}
 	m.mu.Lock()
 	defer m.mu.Unlock()
 
-	m.inEdges[oldTo] = removeEdgeFromSliceBySourceKind(m.inEdges[oldTo], e.From, e.Kind)
+	_, oldOut := removeEdgeFromSlice(m.outEdges[oldKey.From], oldKey.To, oldKey.Kind, true)
+	_, oldIn := removeEdgeFromSlice(m.inEdges[oldKey.To], oldKey.From, oldKey.Kind, false)
+	m.outEdges[oldKey.From] = oldOut
+	m.inEdges[oldKey.To] = oldIn
+	m.outEdges[e.From] = upsertEdgeByTarget(m.outEdges[e.From], e)
 	m.inEdges[e.To] = upsertEdgeBySource(m.inEdges[e.To], e)
 }
 

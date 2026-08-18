@@ -61,10 +61,10 @@ func (m *MemoryStore) PersistEdgeAttributesContext(ctx context.Context, e *baset
 	return mutationContext(ctx)
 }
 
-func (m *MemoryStore) ReindexEdgeContext(ctx context.Context, e *basetypes.Edge, oldTo string) error {
+func (m *MemoryStore) ReindexEdgeByKeyContext(ctx context.Context, oldKey basetypes.EdgeKey, e *basetypes.Edge) error {
 	if err := mutationContext(ctx); err != nil {
 		return err
 	}
-	m.ReindexEdge(e, oldTo)
+	m.ReindexEdgeByKey(oldKey, e)
 	return mutationContext(ctx)
 }

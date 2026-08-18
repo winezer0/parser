@@ -201,21 +201,24 @@ func TestMemoryStore_RemoveEdge(t *testing.T) {
 	})
 }
 
-func TestMemoryStore_ReindexEdge(t *testing.T) {
+func TestMemoryStore_ReindexEdgeByKey(t *testing.T) {
 	a, b, c := testNodeA(), testNodeB(), testNodeC()
 	edge := testEdgeAB()
 	m := NewMemoryStore([]*basetypes.Node{a, b, c}, []*basetypes.Edge{edge})
 
 	t.Run("reindex updates in-edges", func(t *testing.T) {
+		oldKey := basetypes.EdgeKeyOf(edge)
 		edge.To = testNodeIDC
-		m.ReindexEdge(edge, testNodeIDB)
+		edge.SourceFile = "src/c.go"
+		edge.Line = 99
+		m.ReindexEdgeByKey(oldKey, edge)
 		assert.Len(t, m.getInEdges(testNodeIDB), 0)
 		assert.Len(t, m.getInEdges(testNodeIDC), 1)
 	})
 
 	t.Run("same old and new target is no-op", func(t *testing.T) {
 		before := len(m.getInEdges(testNodeIDC))
-		m.ReindexEdge(edge, testNodeIDC)
+		m.ReindexEdgeByKey(basetypes.EdgeKeyOf(edge), edge)
 		assert.Equal(t, before, len(m.getInEdges(testNodeIDC)))
 	})
 }
