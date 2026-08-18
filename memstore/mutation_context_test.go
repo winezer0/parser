@@ -20,15 +20,12 @@ func TestMutationWriterHonorsCancellation(t *testing.T) {
 	}
 }
 
-func TestMustReadPropagatesCancellation(t *testing.T) {
+func TestContextReaderPropagatesCancellation(t *testing.T) {
 	store := NewMemoryStore(nil, nil)
 	ctx, cancel := context.WithCancel(context.Background())
 	cancel()
-	defer func() {
-		err, _ := recover().(error)
-		if !errors.Is(err, context.Canceled) {
-			t.Fatalf("panic = %v, want context.Canceled", err)
-		}
-	}()
-	MustReadAllNodes(ctx, store)
+	_, err := store.AllNodesContext(ctx)
+	if !errors.Is(err, context.Canceled) {
+		t.Fatalf("error = %v, want context.Canceled", err)
+	}
 }
