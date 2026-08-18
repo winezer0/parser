@@ -34,6 +34,9 @@ func TestNormalizeNodeLocation(t *testing.T) {
 		{name: "synthetic", node: Node{FilePath: `./UNRS::target`, StartLine: 8, EndLine: 9}},
 		{name: "external without line", node: Node{FilePath: ".", Source: SourceStd}},
 		{name: "real path", node: Node{FilePath: `pkg\handler.go`, StartLine: 8, EndLine: 9}, path: "pkg/handler.go", line: 8},
+		{name: "invalid range", node: Node{FilePath: "handler.go", StartLine: 8, EndLine: 3}, path: "handler.go", line: 8},
+		{name: "negative start", node: Node{FilePath: "handler.go", StartLine: -1, EndLine: 3}, path: "handler.go", line: 0},
+		{name: "line without path", node: Node{StartLine: 8, EndLine: 9}, path: "", line: 0},
 	}
 	for _, tc := range tests {
 		t.Run(tc.name, func(t *testing.T) {
@@ -55,6 +58,26 @@ func TestHasSourceLocation(t *testing.T) {
 	}
 }
 
+func TestHasSourcePath(t *testing.T) {
+	tests := []struct {
+		name string
+		path string
+		want bool
+	}{
+		{name: "empty", path: "", want: false},
+		{name: "dot", path: ".", want: false},
+		{name: "unresolved", path: "UNRS::target", want: false},
+		{name: "real path", path: `pkg\handler.go`, want: true},
+	}
+	for _, tc := range tests {
+		t.Run(tc.name, func(t *testing.T) {
+			if got := HasSourcePath(tc.path); got != tc.want {
+				t.Fatalf("HasSourcePath(%q) = %v, want %v", tc.path, got, tc.want)
+			}
+		})
+	}
+}
+
 func TestNormalizeEdgeLocation(t *testing.T) {
 	edge := &Edge{SourceFile: `pkg\handler.go`, Line: 8}
 	NormalizeEdgeLocation(edge)
@@ -65,5 +88,10 @@ func TestNormalizeEdgeLocation(t *testing.T) {
 	NormalizeEdgeLocation(edge)
 	if edge.SourceFile != "" || edge.Line != 0 {
 		t.Fatalf("synthetic edge location = %#v", edge)
+	}
+	edge = &Edge{SourceFile: "handler.go", Line: -1}
+	NormalizeEdgeLocation(edge)
+	if edge.SourceFile != "handler.go" || edge.Line != 0 {
+		t.Fatalf("negative edge line = %#v", edge)
 	}
 }

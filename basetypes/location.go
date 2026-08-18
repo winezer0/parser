@@ -13,9 +13,15 @@ func IsSyntheticFilePath(path string) bool {
 	return strings.HasPrefix(path, "UNRS::") || strings.Contains(path, "::UNRS::")
 }
 
+// HasSourcePath reports whether path identifies a real source file.
+func HasSourcePath(path string) bool {
+	path = strings.TrimSpace(NormalizePhysicalPath(path))
+	return path != "" && !IsSyntheticFilePath(path)
+}
+
 // HasSourceLocation reports whether node can be used for source extraction.
 func HasSourceLocation(node *Node) bool {
-	return node != nil && node.StartLine > 0 && node.FilePath != "" && !IsSyntheticFilePath(node.FilePath)
+	return node != nil && node.StartLine > 0 && HasSourcePath(node.FilePath)
 }
 
 // NormalizeNodeLocation enforces the graph node location invariant in place.
@@ -24,10 +30,22 @@ func NormalizeNodeLocation(node *Node) {
 		return
 	}
 	node.FilePath = strings.TrimSpace(NormalizePhysicalPath(node.FilePath))
-	if IsSyntheticFilePath(node.FilePath) || (IsExternalSource(node.Source) && node.StartLine <= 0) {
+	if !HasSourcePath(node.FilePath) || (IsExternalSource(node.Source) && node.StartLine <= 0) {
 		node.FilePath = ""
 		node.StartLine = 0
 		node.StartCol = 0
+		node.EndLine = 0
+		node.EndCol = 0
+		return
+	}
+	if node.StartLine <= 0 {
+		node.StartLine = 0
+		node.StartCol = 0
+		node.EndLine = 0
+		node.EndCol = 0
+		return
+	}
+	if node.EndLine > 0 && node.EndLine < node.StartLine {
 		node.EndLine = 0
 		node.EndCol = 0
 	}
@@ -41,6 +59,10 @@ func NormalizeEdgeLocation(edge *Edge) {
 	edge.SourceFile = strings.TrimSpace(NormalizePhysicalPath(edge.SourceFile))
 	if IsSyntheticFilePath(edge.SourceFile) {
 		edge.SourceFile = ""
+		edge.Line = 0
+		return
+	}
+	if edge.Line < 0 {
 		edge.Line = 0
 	}
 }
