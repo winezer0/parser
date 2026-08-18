@@ -186,7 +186,7 @@ func OriginTierByEdge(kind EdgeKind, confidence float64, semanticSource string) 
 		// Framework-layer edges:
 		// routes, message queues, ORM relations, and rendered-child structure
 		// are all extracted by dedicated extractors with explicit structural evidence.
-		EdgeFrameworkEntry, EdgeRouteDispatches, EdgeProducesTopic, EdgeConsumesTopic,
+		EdgeFrameworkEntry, EdgeRouteDispatches, EdgeDispatchesTo, EdgeProducesTopic, EdgeConsumesTopic,
 		EdgeModelsTable, EdgeRendersChild,
 
 		// Data-flow edges: variable flow, arguments, and return-value links.

@@ -38,6 +38,7 @@ var relationFamilyByEdgeKind = map[EdgeKind]RelationFamily{
 	EdgeExecutesProcess: RelationExecution,
 	EdgeFrameworkEntry:  RelationExecution,
 	EdgeRouteDispatches: RelationExecution,
+	EdgeDispatchesTo:    RelationExecution,
 	EdgeOverrides:       RelationExecution,
 	EdgeThrows:          RelationExecution,
 
@@ -111,7 +112,7 @@ var knownEdgeKinds = []EdgeKind{
 	EdgeComposes, EdgeOverrides, EdgeLicensedAs, EdgeSimilarTo, EdgeSemanticallyRelated,
 	EdgeCoChange, EdgeCrossRepoCalls, EdgeCrossRepoImplements, EdgeCrossRepoExtends,
 	EdgeReadsConfig, EdgeWritesConfig, EdgeReadsEnv, EdgeUsesEnv, EdgeTogglesFlag, EdgeExecutesProcess,
-	EdgeAccessesField, EdgeEmits, EdgeListensOn, EdgeRouteDispatches, EdgeProducesTopic,
+	EdgeAccessesField, EdgeEmits, EdgeListensOn, EdgeRouteDispatches, EdgeDispatchesTo, EdgeProducesTopic,
 	EdgeConsumesTopic, EdgeRendersChild, EdgeGeneratedBy, EdgeQueries, EdgeReadsCol,
 	EdgeWritesCol, EdgeModelsTable, EdgeConfigures, EdgeMounts, EdgeExposes, EdgeDependsOn,
 	EdgeDependsOnModule, EdgePackageWorkspaceMember,

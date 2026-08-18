@@ -42,6 +42,10 @@ const (
 	// The reversed direction supports direct queries such as "which code implements route /v1/users/:id".
 	EdgeRouteDispatches EdgeKind = "route_dispatches"
 
+	// EdgeDispatchesTo links an abstract method to a concrete implementation.
+	// It is derived at query time and must not be persisted.
+	EdgeDispatchesTo EdgeKind = "dispatches_to"
+
 	// EdgeProducesTopic links a message producer function to the target topic node (KindTopic).
 	// It is the messaging counterpart of EdgeRouteDispatches in middleware scenarios.
 	// During contract matching, if a Kafka, RabbitMQ, NATS, or Redis topic contract matches at least one consumer in the current workspace,

@@ -19,7 +19,7 @@ func ConfidenceLabelFor(kind EdgeKind, confidence float64) string {
 		EdgeComposes, EdgeOverrides, EdgeLicensedAs, EdgeOwns,
 		EdgeAuthored, EdgeGeneratedBy, EdgeDependsOnModule,
 		EdgePackageWorkspaceMember, EdgeCaptures,
-		EdgeRouteDispatches, EdgeProducesTopic, EdgeConsumesTopic,
+		EdgeRouteDispatches, EdgeDispatchesTo, EdgeProducesTopic, EdgeConsumesTopic,
 		EdgeModelsTable, EdgeRendersChild,
 		EdgeValueFlow, EdgeArgOf, EdgeReturnsTo,
 		EdgeConfigures, EdgeMounts, EdgeExposes,
