@@ -2,7 +2,6 @@ package memstore
 
 import (
 	"context"
-	"sync"
 
 	"github.com/winezer0/parser/basetypes"
 )
@@ -29,7 +28,7 @@ type ContextStore interface {
 	NodeCountContext(context.Context) (int, error)
 
 	MutationWriter
-	ResolveMutex() *sync.Mutex
+	AcquireResolution(context.Context) (release func(), err error)
 }
 
 // MutationWriter is the cancellation-aware write surface for memory stores.

@@ -1,6 +1,7 @@
 package memstore
 
 import (
+	"context"
 	"iter"
 	"sync"
 
@@ -19,7 +20,8 @@ type MemoryStore struct {
 	outEdges    map[string][]*basetypes.Edge
 	inEdges     map[string][]*basetypes.Edge
 	mu          sync.RWMutex
-	resolveMu   sync.Mutex
+	resolveOnce sync.Once
+	resolveGate chan struct{}
 }
 
 // New creates a brand new empty memory store instance.
@@ -323,7 +325,20 @@ func (m *MemoryStore) nodeCount() int {
 	return len(m.nodes)
 }
 
-// ResolveMutex returns the mutex dedicated to resolution operations.
-func (m *MemoryStore) ResolveMutex() *sync.Mutex {
-	return &m.resolveMu
+// AcquireResolution waits for exclusive resolution ownership.
+func (m *MemoryStore) AcquireResolution(ctx context.Context) (func(), error) {
+	if ctx == nil {
+		ctx = context.Background()
+	}
+	m.resolveOnce.Do(func() {
+		m.resolveGate = make(chan struct{}, 1)
+		m.resolveGate <- struct{}{}
+	})
+	select {
+	case <-ctx.Done():
+		return nil, ctx.Err()
+	case <-m.resolveGate:
+		var once sync.Once
+		return func() { once.Do(func() { m.resolveGate <- struct{}{} }) }, nil
+	}
 }

@@ -1,6 +1,7 @@
 package memstore
 
 import (
+	"context"
 	"testing"
 
 	"github.com/stretchr/testify/assert"
@@ -345,11 +346,15 @@ func TestMemoryStore_AllEdgesAvoidsDuplicates(t *testing.T) {
 	assert.Len(t, m.allEdges(), 1)
 }
 
-func TestMemoryStore_ResolveMutex(t *testing.T) {
+func TestMemoryStore_AcquireResolution(t *testing.T) {
 	m := NewMemoryStore(nil, nil)
-	mu1 := m.ResolveMutex()
-	mu2 := m.ResolveMutex()
-	assert.Same(t, mu1, mu2)
+	release, err := m.AcquireResolution(context.Background())
+	require.NoError(t, err)
+	canceled, cancel := context.WithCancel(context.Background())
+	cancel()
+	_, err = m.AcquireResolution(canceled)
+	assert.ErrorIs(t, err, context.Canceled)
+	release()
 }
 
 func TestMemoryStore_AddBatch(t *testing.T) {
