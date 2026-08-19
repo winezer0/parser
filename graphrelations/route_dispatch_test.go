@@ -106,3 +106,42 @@ func TestEnsureRouteProvidesFromHandlerMetadata(t *testing.T) {
 		t.Fatalf("route edge counts = provides:%d dispatches:%d", provides, dispatches)
 	}
 }
+
+// TestEnsureRouteProvidesSkipsAmbiguousHandlers verifies that multiple local candidates remain unresolved.
+func TestEnsureRouteProvidesSkipsAmbiguousHandlers(t *testing.T) {
+	result := &basetypes.ExtractionResult{
+		Nodes: []*basetypes.Node{
+			{ID: "route", Kind: basetypes.KindEvent, FilePath: "routes.go", Meta: map[string]any{
+				basetypes.MetaEventKind:     basetypes.EventKindRoute,
+				basetypes.MetaRouteHandlers: []string{"auth"},
+			}},
+			{ID: "first", Kind: basetypes.KindFunction, Name: "auth", FilePath: "routes.go"},
+			{ID: "second", Kind: basetypes.KindFunction, Name: "auth", FilePath: "routes.go"},
+		},
+	}
+
+	EnsureRouteProvides(result)
+	if len(result.Edges) != 0 {
+		t.Fatalf("ambiguous handler edges = %d, want 0", len(result.Edges))
+	}
+}
+
+// TestEnsureRouteProvidesSkipsCandidateRoutes verifies that fallback candidates are promoted only by resolution.
+func TestEnsureRouteProvidesSkipsCandidateRoutes(t *testing.T) {
+	result := &basetypes.ExtractionResult{
+		Nodes: []*basetypes.Node{
+			{ID: "route", Kind: basetypes.KindContract, FilePath: "routes.go", Meta: map[string]any{
+				basetypes.MetaType:                  basetypes.ContractHTTP,
+				basetypes.MetaRole:                  basetypes.ContractRoleProvider,
+				basetypes.MetaRouterResolutionState: basetypes.RouterResolutionCandidate,
+				basetypes.MetaContractMeta:          map[string]any{basetypes.MetaRouteHandlers: []string{"handler"}},
+			}},
+			{ID: "handler", Kind: basetypes.KindFunction, Name: "handler", FilePath: "routes.go"},
+		},
+	}
+
+	EnsureRouteProvides(result)
+	if len(result.Edges) != 0 {
+		t.Fatalf("candidate route edges = %d, want 0", len(result.Edges))
+	}
+}

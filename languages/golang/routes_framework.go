@@ -130,16 +130,33 @@ func goFrameworkImportAliases(discovered, framework string) []string {
 // goFrameworkForImport maps a Go import path to a supported routing framework.
 func goFrameworkForImport(importPath string) string {
 	switch {
-	case strings.Contains(importPath, "gin-gonic/gin"):
+	case goImportPathMatches(importPath, "github.com/gin-gonic/gin"):
 		return basetypes.FrameworkGin
-	case strings.Contains(importPath, "labstack/echo"):
+	case goImportPathMatches(importPath, "github.com/labstack/echo"):
 		return basetypes.FrameworkEcho
-	case strings.Contains(importPath, "go-chi/chi"):
+	case goImportPathMatches(importPath, "github.com/go-chi/chi"):
 		return basetypes.FrameworkChi
-	case strings.Contains(importPath, "gofiber/fiber"):
+	case goImportPathMatches(importPath, "github.com/gofiber/fiber"):
 		return basetypes.FrameworkFiber
 	case importPath == "net/http":
 		return basetypes.FrameworkNetHTTP
 	}
 	return ""
+}
+
+// goImportPathMatches accepts an exact module path or its numeric major-version suffix.
+func goImportPathMatches(importPath, base string) bool {
+	if importPath == base {
+		return true
+	}
+	suffix := strings.TrimPrefix(importPath, base+"/v")
+	if suffix == importPath || suffix == "" {
+		return false
+	}
+	for _, char := range suffix {
+		if char < '0' || char > '9' {
+			return false
+		}
+	}
+	return true
 }

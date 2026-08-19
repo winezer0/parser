@@ -77,6 +77,99 @@ app.route({ method: ["GET", "POST"], url: "/items", handler });`)
 	}
 }
 
+func TestTypeScriptFastifyRegisterPrefix(t *testing.T) {
+	source := []byte(`import fastify from "fastify";
+const app = fastify();
+app.register(plugin, { prefix: "/api" });
+app.get("/users", getUsers);`)
+	result, err := NewTypeScriptExtractor().Extract("routes.ts", source, nil)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if !hasRouteEvent(result, basetypes.FrameworkFastify, "/api/users") {
+		t.Fatalf("missing Fastify prefixed route")
+	}
+}
+
+func TestTypeScriptFastifyCrossFileAutoloadFacts(t *testing.T) {
+	plugin := []byte(`export default async function routes(fastify: FastifyInstance) {
+  fastify.get('/users', listUsers);
+}`)
+	result, err := NewTypeScriptExtractor().Extract("routes.ts", plugin, nil)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if !hasTSFastifyRouterFact(result, basetypes.RouterOperationExport, "routes", "fastify", "") {
+		t.Fatal("missing Fastify plugin export fact")
+	}
+	if !hasTSFastifyRoute(result, "/users", "fastify") {
+		t.Fatal("missing Fastify plugin route")
+	}
+
+	main := []byte(`import fastify from 'fastify';
+import routes from './routes';
+const app = fastify();
+app.register(routes, { prefix: '/api' });`)
+	result, err = NewTypeScriptExtractor().Extract("main.ts", main, nil)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if !hasTSFastifyRouterFact(result, basetypes.RouterOperationMount, "routes", "app", "/api") {
+		t.Fatal("missing Fastify plugin mount fact")
+	}
+}
+
+func TestTypeScriptExpressCrossFileMountFacts(t *testing.T) {
+	plugin := []byte(`import express from 'express';
+const router = express.Router();
+router.get('/users', listUsers);
+export default router;`)
+	result, err := NewTypeScriptExtractor().Extract("routes.ts", plugin, nil)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if !hasTSRouterFact(result, basetypes.FrameworkExpress, basetypes.RouterOperationExport, "routes", "router", "") {
+		t.Fatal("missing Express router export fact")
+	}
+
+	main := []byte(`import express from 'express';
+import routes from './routes';
+const app = express();
+app.use('/api', routes);`)
+	result, err = NewTypeScriptExtractor().Extract("main.ts", main, nil)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if !hasTSRouterFact(result, basetypes.FrameworkExpress, basetypes.RouterOperationMount, "routes", "app", "/api") {
+		t.Fatal("missing Express router mount fact")
+	}
+}
+
+func hasTSFastifyRouterFact(result *basetypes.ExtractionResult, operation, symbol, parent, path string) bool {
+	return hasTSRouterFact(result, basetypes.FrameworkFastify, operation, symbol, parent, path)
+}
+
+func hasTSRouterFact(result *basetypes.ExtractionResult, framework, operation, symbol, parent, path string) bool {
+	for _, node := range result.Nodes {
+		if node == nil || node.Meta[basetypes.MetaEventKind] != basetypes.EventKindRouterFact || node.Meta[basetypes.MetaFramework] != framework {
+			continue
+		}
+		if node.Meta[basetypes.MetaRouterOperation] == operation && node.Meta[basetypes.MetaRouterSymbol] == symbol && node.Meta[basetypes.MetaRouterParent] == parent && node.Meta[basetypes.MetaPath] == path {
+			return true
+		}
+	}
+	return false
+}
+
+func hasTSFastifyRoute(result *basetypes.ExtractionResult, path, router string) bool {
+	for _, node := range result.Nodes {
+		if node != nil && node.Meta[basetypes.MetaFramework] == basetypes.FrameworkFastify && node.Meta[basetypes.MetaPath] == path && node.Meta[basetypes.MetaRouterSymbol] == router {
+			return true
+		}
+	}
+	return false
+}
+
 // TestTypeScriptExpressAndFastifyReceiversStayIsolated verifies exact framework evidence.
 func TestTypeScriptExpressAndFastifyReceiversStayIsolated(t *testing.T) {
 	source := []byte(`import express from "express";

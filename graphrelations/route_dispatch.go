@@ -29,20 +29,45 @@ func deriveRouteHandlerProvides(result *basetypes.ExtractionResult, nodes map[st
 		if route == nil || !isRouteNode(route) {
 			continue
 		}
+		if !routeProvidesAllowed(route) {
+			continue
+		}
 		for _, handlerName := range routeHandlerNames(route.Meta) {
-			for _, handler := range byName[handlerName] {
-				if handler.FilePath != route.FilePath {
-					continue
-				}
-				if hasRouteEdge(result.Edges, handler.ID, route.ID, basetypes.EdgeProvides) {
-					continue
-				}
-				provides := basetypes.MakeEdge(handler.ID, basetypes.ToNodeFromID(route.ID), basetypes.EdgeProvides, route.FilePath, route.StartLine)
-				provides.Origin = basetypes.OriginASTInferred
-				result.AddEdge(provides)
+			handlers := sameFileRouteHandlers(byName[handlerName], route.FilePath)
+			if len(handlers) != 1 {
+				continue
 			}
+			handler := handlers[0]
+			if hasRouteEdge(result.Edges, handler.ID, route.ID, basetypes.EdgeProvides) {
+				continue
+			}
+			provides := basetypes.MakeEdge(handler.ID, basetypes.ToNodeFromID(route.ID), basetypes.EdgeProvides, route.FilePath, route.StartLine)
+			provides.Origin = basetypes.OriginASTInferred
+			result.AddEdge(provides)
 		}
 	}
+}
+
+// sameFileRouteHandlers filters handler candidates to the route's source file.
+func sameFileRouteHandlers(candidates []*basetypes.Node, filePath string) []*basetypes.Node {
+	var handlers []*basetypes.Node
+	for _, candidate := range candidates {
+		if candidate != nil && candidate.FilePath == filePath {
+			handlers = append(handlers, candidate)
+		}
+	}
+	return handlers
+}
+
+// routeProvidesAllowed prevents low-confidence route candidates from creating definite Provides edges.
+func routeProvidesAllowed(route *basetypes.Node) bool {
+	meta := route.Meta
+	if route.Kind == basetypes.KindContract {
+		contractMeta, _ := route.Meta[basetypes.MetaContractMeta].(map[string]any)
+		meta = contractMeta
+	}
+	state, _ := meta[basetypes.MetaRouterResolutionState].(string)
+	return state != basetypes.RouterResolutionCandidate && state != basetypes.RouterResolutionDynamic
 }
 
 func hasRouteEdge(edges []*basetypes.Edge, from, to string, kind basetypes.EdgeKind) bool {

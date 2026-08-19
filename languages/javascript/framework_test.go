@@ -100,6 +100,102 @@ server.get('/fastify', fastifyHandler);`)
 	}
 }
 
+func TestJSFastifyRegisterPrefix(t *testing.T) {
+	source := []byte(`import fastify from "fastify";
+const app = fastify();
+app.register(plugin, { prefix: "/api" });
+app.get("/users", getUsers);`)
+	result, err := NewJavaScriptExtractor().Extract("routes.js", source, nil)
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, node := range result.Nodes {
+		if node != nil && node.Kind == basetypes.KindEvent && node.Meta[basetypes.MetaFramework] == basetypes.FrameworkFastify && node.Meta[basetypes.MetaPath] == "/api/users" {
+			return
+		}
+	}
+	t.Fatal("missing prefixed Fastify route")
+}
+
+func TestJSFastifyCrossFileAutoloadFacts(t *testing.T) {
+	plugin := []byte(`module.exports = async function routes(fastify) {
+  fastify.get('/users', listUsers);
+}`)
+	result, err := NewJavaScriptExtractor().Extract("routes.js", plugin, nil)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if !hasJSFastifyRouterFact(result, basetypes.RouterOperationExport, "routes", "fastify", "") {
+		t.Fatal("missing Fastify plugin export fact")
+	}
+	if !hasJSFastifyRoute(result, "/users", "fastify") {
+		t.Fatal("missing Fastify plugin route")
+	}
+
+	main := []byte(`import fastify from 'fastify';
+const app = fastify();
+const routes = require('./routes');
+app.register(routes, { prefix: '/api' });`)
+	result, err = NewJavaScriptExtractor().Extract("main.js", main, nil)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if !hasJSFastifyRouterFact(result, basetypes.RouterOperationMount, "routes", "app", "/api") {
+		t.Fatal("missing Fastify plugin mount fact")
+	}
+}
+
+func TestJSExpressCrossFileMountFacts(t *testing.T) {
+	plugin := []byte(`const express = require('express');
+const router = express.Router();
+router.get('/users', listUsers);
+module.exports = router;`)
+	result, err := NewJavaScriptExtractor().Extract("routes.js", plugin, nil)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if !hasJSRouterFact(result, basetypes.FrameworkExpress, basetypes.RouterOperationExport, "routes", "router", "") {
+		t.Fatal("missing Express router export fact")
+	}
+
+	main := []byte(`const express = require('express');
+const app = express();
+const routes = require('./routes');
+app.use('/api', routes);`)
+	result, err = NewJavaScriptExtractor().Extract("main.js", main, nil)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if !hasJSRouterFact(result, basetypes.FrameworkExpress, basetypes.RouterOperationMount, "routes", "app", "/api") {
+		t.Fatal("missing Express router mount fact")
+	}
+}
+
+func hasJSFastifyRouterFact(result *basetypes.ExtractionResult, operation, symbol, parent, path string) bool {
+	return hasJSRouterFact(result, basetypes.FrameworkFastify, operation, symbol, parent, path)
+}
+
+func hasJSRouterFact(result *basetypes.ExtractionResult, framework, operation, symbol, parent, path string) bool {
+	for _, node := range result.Nodes {
+		if node == nil || node.Meta[basetypes.MetaEventKind] != basetypes.EventKindRouterFact || node.Meta[basetypes.MetaFramework] != framework {
+			continue
+		}
+		if node.Meta[basetypes.MetaRouterOperation] == operation && node.Meta[basetypes.MetaRouterSymbol] == symbol && node.Meta[basetypes.MetaRouterParent] == parent && node.Meta[basetypes.MetaPath] == path {
+			return true
+		}
+	}
+	return false
+}
+
+func hasJSFastifyRoute(result *basetypes.ExtractionResult, path, router string) bool {
+	for _, node := range result.Nodes {
+		if node != nil && node.Meta[basetypes.MetaFramework] == basetypes.FrameworkFastify && node.Meta[basetypes.MetaPath] == path && node.Meta[basetypes.MetaRouterSymbol] == router {
+			return true
+		}
+	}
+	return false
+}
+
 func TestJSHonoRouteDetection(t *testing.T) {
 	src := []byte(`import { Hono } from 'hono'
 const app = new Hono()

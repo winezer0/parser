@@ -1,6 +1,7 @@
 package typescript
 
 import (
+	"path/filepath"
 	"regexp"
 	"strings"
 
@@ -24,6 +25,9 @@ var nestRouteMethods = map[string]string{
 
 // Express route pattern: app.get('/path', ...) or router.post('/path', ...)
 var expressRouteRe = regexp.MustCompile(`([A-Za-z_$][\w$]*)\.(get|post|put|delete|patch|options|head|all)\s*\(\s*['"\x60](/[^'"\x60]*)['"\x60](?:\s*,\s*([A-Za-z_$][\w$]*(?:\.[A-Za-z_$][\w$]*)*))?`)
+var tsExpressExportRe = regexp.MustCompile(`(?m)(?:module\.exports|exports\.default)\s*=\s*([A-Za-z_$][\w$]*)`)
+var tsExpressESExportRe = regexp.MustCompile(`(?m)export\s+default\s+([A-Za-z_$][\w$]*)`)
+var tsExpressMountRe = regexp.MustCompile(`(?m)\b([A-Za-z_$][\w$]*)\.use\s*\(\s*['"]([^'"]+)['"]\s*,\s*([A-Za-z_$][\w$]*)`)
 
 // emitExpressRoutes detects Express routes (called by ProcessRoutes)
 
@@ -52,11 +56,17 @@ func (h *TSHandler) emitExpressRoutes(src []byte, em *tsemitter.NodeEmitter) {
 		}
 		seen[routeID] = struct{}{}
 		meta := map[string]any{
-			basetypes.MetaEventKind:  basetypes.EventKindRoute,
-			basetypes.MetaPath:       canonical,
-			basetypes.MetaHTTPMethod: method,
-			basetypes.MetaFramework:  basetypes.FrameworkExpress,
-			basetypes.MetaContractID: contractID,
+			basetypes.MetaEventKind:             basetypes.EventKindRoute,
+			basetypes.MetaPath:                  canonical,
+			basetypes.MetaHTTPMethod:            method,
+			basetypes.MetaFramework:             basetypes.FrameworkExpress,
+			basetypes.MetaContractID:            contractID,
+			basetypes.MetaRouterOperation:       basetypes.RouterOperationRoute,
+			basetypes.MetaRouterSymbol:          m[1],
+			basetypes.MetaRouterScopeID:         em.FileID,
+			basetypes.MetaRouterRawPath:         rawPath,
+			basetypes.MetaRouterFrameworkProof:  "express_import_constructor",
+			basetypes.MetaRouterResolutionState: basetypes.RouterResolutionResolved,
 		}
 		if len(m) > 4 && m[4] != "" {
 			meta[basetypes.MetaRouteHandlers] = []string{m[4]}
@@ -71,6 +81,7 @@ func (h *TSHandler) emitExpressRoutes(src []byte, em *tsemitter.NodeEmitter) {
 		}
 		em.Result.AddNode(em.PrepareNode(node))
 	}
+	emitTSExpressRouterFacts(text, em)
 }
 
 // tsExpressReceivers resolves variables created by Express and Express.Router factories.
@@ -81,6 +92,47 @@ func tsExpressReceivers(source string) map[string]bool {
 		receivers[match[1]] = true
 	}
 	return receivers
+}
+
+// emitTSExpressRouterFacts emits local export and mount facts for cross-file resolution.
+func emitTSExpressRouterFacts(source string, em *tsemitter.NodeEmitter) {
+	facts := tsExpressExportFacts(source, em.FilePath)
+	for _, match := range tsExpressMountRe.FindAllStringSubmatch(source, -1) {
+		facts = append(facts, basetypes.RouterFact{Framework: basetypes.FrameworkExpress, FrameworkProof: "use_mount", RouterSymbol: match[3], ParentRouter: match[1], Operation: basetypes.RouterOperationMount, RawPath: match[2], NormalizedPath: match[2], Confidence: 0.9, ResolutionState: basetypes.RouterResolutionResolved})
+	}
+	seen := map[string]bool{}
+	for _, fact := range facts {
+		fact.ScopeID = em.FileID
+		name := basetypes.EventKindRouterFact + ":" + fact.Operation + ":" + fact.ParentRouter + ":" + fact.RouterSymbol + ":" + fact.NormalizedPath
+		if seen[name] {
+			continue
+		}
+		seen[name] = true
+		id := basetypes.ToNodeIDWithContext(basetypes.ToNode{NodeKind: basetypes.KindEvent, Ecosys: basetypes.FrameworkExpress, Name: name, FilePath: em.FilePath, IsResolved: true}, em.Context)
+		node := &basetypes.Node{ID: id, Kind: basetypes.KindEvent, Name: name, FilePath: em.FilePath, Language: basetypes.LanguageTypeScript, Meta: fact.Meta()}
+		em.Result.AddNode(em.PrepareNode(node))
+		em.Result.AddEdge(em.PrepareEdge(&basetypes.Edge{From: em.FileID, To: id, Kind: basetypes.EdgeEmits, SourceFile: em.FilePath, Origin: basetypes.OriginASTInferred}))
+	}
+}
+
+// tsExpressExportFacts extracts direct router exports from one file.
+func tsExpressExportFacts(source, filePath string) []basetypes.RouterFact {
+	var facts []basetypes.RouterFact
+	alias := filepath.Base(filePath)
+	alias = strings.TrimSuffix(alias, filepath.Ext(alias))
+	for _, match := range tsExpressExportRe.FindAllStringSubmatch(source, -1) {
+		if match[1] == "async" || match[1] == "function" {
+			continue
+		}
+		facts = append(facts, basetypes.RouterFact{Framework: basetypes.FrameworkExpress, FrameworkProof: "export_router", RouterSymbol: alias, ParentRouter: match[1], Operation: basetypes.RouterOperationExport, Confidence: 0.9, ResolutionState: basetypes.RouterResolutionResolved})
+	}
+	for _, match := range tsExpressESExportRe.FindAllStringSubmatch(source, -1) {
+		facts = append(facts, basetypes.RouterFact{Framework: basetypes.FrameworkExpress, FrameworkProof: "export_router", RouterSymbol: alias, ParentRouter: match[1], Operation: basetypes.RouterOperationExport, Confidence: 0.9, ResolutionState: basetypes.RouterResolutionResolved})
+	}
+	if len(facts) == 0 && strings.Contains(source, "export default") {
+		facts = append(facts, basetypes.RouterFact{Framework: basetypes.FrameworkExpress, FrameworkProof: "export_router", RouterSymbol: alias, ParentRouter: alias, Operation: basetypes.RouterOperationExport, Confidence: 0.75, ResolutionState: basetypes.RouterResolutionCandidate})
+	}
+	return facts
 }
 
 // --- NestJS ---

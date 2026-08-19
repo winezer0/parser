@@ -50,6 +50,19 @@ func TestGoRouteDoesNotGuessGinFromMethodName(t *testing.T) {
 	}
 }
 
+func TestGoRouteRejectsLookalikeFrameworkImport(t *testing.T) {
+	source := []byte(`package p; import "example.com/gin-gonic/gin"; func h(){}; func f(r *gin.Engine){ r.GET("/wrong", h) }`)
+	result, err := NewGoExtractor().Extract("routes.go", source, nil)
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, node := range result.Nodes {
+		if node != nil && node.Kind == basetypes.KindEvent && node.Meta[basetypes.MetaEventKind] == basetypes.EventKindRoute {
+			t.Fatalf("unexpected route from lookalike import: %#v", node.Meta)
+		}
+	}
+}
+
 // TestGoRouteGroupPrefixesRemainRouterFacts keeps composition separate from raw routes.
 func TestGoRouteGroupPrefixesRemainRouterFacts(t *testing.T) {
 	source := []byte(`package p

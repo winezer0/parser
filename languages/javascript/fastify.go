@@ -1,6 +1,7 @@
 package javascript
 
 import (
+	"path/filepath"
 	"regexp"
 	"strings"
 
@@ -17,6 +18,11 @@ var jsFastifyObjectURLRe = regexp.MustCompile(`url\s*:\s*['"]([^'"]+)['"]`)
 var jsFastifyObjectHandlerRe = regexp.MustCompile(`handler\s*:\s*([A-Za-z_$][\w$]*(?:\.[A-Za-z_$][\w$]*)*)`)
 var jsFastifyDirectReceiverRe = regexp.MustCompile(`(?m)(?:const|let|var)\s+([A-Za-z_$][\w$]*)\s*=\s*require\s*\(\s*['"]fastify['"]\s*\)\s*\(`)
 var jsFastifyImportRe = regexp.MustCompile(`(?m)import\s+([A-Za-z_$][\w$]*)\s+from\s+['"]fastify['"]`)
+var jsFastifyRegisterPrefixRe = regexp.MustCompile(`(?ms)\b([A-Za-z_$][\w$]*)\.register\s*\([^)]*?\bprefix\s*:\s*['"]([^'"]+)['"]`)
+var jsFastifyPluginMountRe = regexp.MustCompile(`(?ms)\b([A-Za-z_$][\w$]*)\.register\s*\(\s*([^,\s]+)[^)]*?\bprefix\s*:\s*['"]([^'"]+)['"]`)
+var jsFastifyExportFunctionRe = regexp.MustCompile(`(?ms)(?:module\.exports|exports\.default)\s*=\s*(?:async\s+)?function(?:\s+([A-Za-z_$][\w$]*))?\s*\(\s*([A-Za-z_$][\w$]*)`)
+var jsFastifyESExportFunctionRe = regexp.MustCompile(`(?ms)export\s+default\s+(?:async\s+)?function(?:\s+([A-Za-z_$][\w$]*))?\s*\(\s*([A-Za-z_$][\w$]*)`)
+var jsFastifyExportArrowRe = regexp.MustCompile(`(?ms)(?:module\.exports|exports\.default)\s*=\s*(?:async\s*)?\(\s*([A-Za-z_$][\w$]*)\s*\)\s*=>`)
 
 // emitJSFastifyRoutes emits Fastify method and object registrations with explicit framework evidence.
 func (h *JSHandler) emitJSFastifyRoutes(index *langutils.SyntaxNodeIndex, src []byte, em *tsemitter.NodeEmitter) {
@@ -25,6 +31,7 @@ func (h *JSHandler) emitJSFastifyRoutes(index *langutils.SyntaxNodeIndex, src []
 		return
 	}
 	receivers := jsFastifyReceivers(text)
+	prefixes := jsFastifyRegisterPrefixes(text)
 	var events []expressRouteEvent
 	for _, call := range index.Nodes("call_expression") {
 		function := call.ChildByFieldName("function")
@@ -55,7 +62,8 @@ func (h *JSHandler) emitJSFastifyRoutes(index *langutils.SyntaxNodeIndex, src []
 						handlers = []string{match[1]}
 					}
 					for _, objectMethod := range jsFastifyObjectMethods(text) {
-						events = append(events, expressRouteEvent{method: objectMethod, path: urlMatch[1], handlers: handlers, line: int(call.StartPoint().Row) + 1, router: router})
+						rawPath := urlMatch[1]
+						events = append(events, expressRouteEvent{method: objectMethod, path: jsFastifyPathWithPrefix(prefixes[router], rawPath), rawPath: rawPath, handlers: handlers, line: int(call.StartPoint().Row) + 1, router: router})
 					}
 				}
 			}
@@ -65,10 +73,33 @@ func (h *JSHandler) emitJSFastifyRoutes(index *langutils.SyntaxNodeIndex, src []
 			continue
 		}
 		if path, ok := detectJSRouteExpr(call, src); ok {
-			events = append(events, expressRouteEvent{method: method, path: path, handlers: jsRouteHandlers(call, src), line: int(call.StartPoint().Row) + 1, router: router})
+			rawPath := path
+			events = append(events, expressRouteEvent{method: method, path: jsFastifyPathWithPrefix(prefixes[router], rawPath), rawPath: rawPath, handlers: jsRouteHandlers(call, src), line: int(call.StartPoint().Row) + 1, router: router})
 		}
 	}
 	emitJSFrameworkRoutes(events, basetypes.FrameworkFastify, em)
+	emitJSFastifyRouterFacts(text, em)
+}
+
+// jsFastifyRegisterPrefixes extracts unambiguous same-file register prefixes.
+func jsFastifyRegisterPrefixes(source string) map[string]string {
+	prefixes := make(map[string]string)
+	for _, match := range jsFastifyRegisterPrefixRe.FindAllStringSubmatch(source, -1) {
+		if previous, exists := prefixes[match[1]]; exists && previous != match[2] {
+			prefixes[match[1]] = ""
+			continue
+		}
+		prefixes[match[1]] = match[2]
+	}
+	return prefixes
+}
+
+// jsFastifyPathWithPrefix joins a known same-file Fastify registration prefix.
+func jsFastifyPathWithPrefix(prefix, path string) string {
+	if prefix == "" {
+		return path
+	}
+	return strings.TrimRight(prefix, "/") + "/" + strings.TrimLeft(path, "/")
 }
 
 // jsFastifyReceivers resolves variables constructed from an imported Fastify factory.
@@ -83,7 +114,107 @@ func jsFastifyReceivers(source string) map[string]bool {
 			receivers[match[1]] = true
 		}
 	}
+	for _, parameter := range jsFastifyExportParameters(source) {
+		receivers[parameter] = true
+	}
 	return receivers
+}
+
+// jsFastifyExportParameters returns plugin parameters that represent Fastify receivers.
+func jsFastifyExportParameters(source string) []string {
+	var parameters []string
+	for _, match := range jsFastifyExportFunctionRe.FindAllStringSubmatch(source, -1) {
+		parameters = append(parameters, match[2])
+	}
+	for _, match := range jsFastifyESExportFunctionRe.FindAllStringSubmatch(source, -1) {
+		parameters = append(parameters, match[2])
+	}
+	for _, match := range jsFastifyExportArrowRe.FindAllStringSubmatch(source, -1) {
+		parameters = append(parameters, match[1])
+	}
+	return parameters
+}
+
+// emitJSFastifyRouterFacts emits export and register facts for resolver propagation.
+func emitJSFastifyRouterFacts(source string, em *tsemitter.NodeEmitter) {
+	facts := append(jsFastifyExportFacts(source, em.FilePath), jsFastifyMountFacts(source)...) //nolint: gocritic
+	seen := map[string]bool{}
+	for _, fact := range facts {
+		fact.ScopeID = em.FileID
+		name := basetypes.EventKindRouterFact + ":" + fact.Operation + ":" + fact.ParentRouter + ":" + fact.RouterSymbol + ":" + fact.NormalizedPath
+		if seen[name] {
+			continue
+		}
+		seen[name] = true
+		id := basetypes.ToNodeIDWithContext(basetypes.ToNode{NodeKind: basetypes.KindEvent, Ecosys: basetypes.FrameworkFastify, Name: name, FilePath: em.FilePath, IsResolved: true}, em.Context)
+		node := &basetypes.Node{ID: id, Kind: basetypes.KindEvent, Name: name, FilePath: em.FilePath, Language: basetypes.LanguageJavaScript, StartLine: fact.Line, EndLine: fact.Line, Meta: fact.Meta()}
+		em.Result.AddNode(em.PrepareNode(node))
+		em.Result.AddEdge(em.PrepareEdge(&basetypes.Edge{From: em.FileID, To: id, Kind: basetypes.EdgeEmits, SourceFile: em.FilePath, Line: fact.Line, Origin: basetypes.OriginASTInferred}))
+	}
+}
+
+// jsFastifyExportFacts extracts exported plugin receiver aliases from one file.
+func jsFastifyExportFacts(source, filePath string) []basetypes.RouterFact {
+	name := jsFastifyModuleName(filePath)
+	var facts []basetypes.RouterFact
+	for _, match := range jsFastifyExportFunctionRe.FindAllStringSubmatch(source, -1) {
+		if match[1] != "" {
+			name = match[1]
+		}
+		facts = append(facts, jsFastifyExportFact(name, match[2]))
+	}
+	for _, match := range jsFastifyESExportFunctionRe.FindAllStringSubmatch(source, -1) {
+		alias := name
+		if match[1] != "" {
+			alias = match[1]
+		}
+		facts = append(facts, jsFastifyExportFact(alias, match[2]))
+	}
+	for _, match := range jsFastifyExportArrowRe.FindAllStringSubmatch(source, -1) {
+		facts = append(facts, jsFastifyExportFact(name, match[1]))
+	}
+	return facts
+}
+
+// jsFastifyExportFact builds an exported plugin RouterFact.
+func jsFastifyExportFact(name, receiver string) basetypes.RouterFact {
+	return basetypes.RouterFact{Framework: basetypes.FrameworkFastify, FrameworkProof: "export_function", RouterSymbol: name, ParentRouter: receiver, Operation: basetypes.RouterOperationExport, Confidence: 0.9, ResolutionState: basetypes.RouterResolutionResolved}
+}
+
+// jsFastifyMountFacts extracts register prefix facts from one file.
+func jsFastifyMountFacts(source string) []basetypes.RouterFact {
+	var facts []basetypes.RouterFact
+	for _, match := range jsFastifyPluginMountRe.FindAllStringSubmatch(source, -1) {
+		plugin := jsFastifyPluginSymbol(match[2])
+		if plugin == "" {
+			continue
+		}
+		facts = append(facts, basetypes.RouterFact{Framework: basetypes.FrameworkFastify, FrameworkProof: "register_plugin_prefix", RouterSymbol: plugin, ParentRouter: match[1], Operation: basetypes.RouterOperationMount, RawPath: match[3], NormalizedPath: match[3], Confidence: 0.9, ResolutionState: basetypes.RouterResolutionResolved})
+	}
+	return facts
+}
+
+// jsFastifyPluginSymbol normalizes an identifier or require path to an export alias.
+func jsFastifyPluginSymbol(value string) string {
+	value = strings.TrimSpace(value)
+	if regexp.MustCompile(`^[A-Za-z_$][\w$]*$`).MatchString(value) {
+		return value
+	}
+	pathMatch := regexp.MustCompile(`['"]([^'"]+)['"]`).FindStringSubmatch(value)
+	if len(pathMatch) == 2 {
+		return jsFastifyModuleName(pathMatch[1])
+	}
+	return ""
+}
+
+// jsFastifyModuleName derives a stable default export alias from a module path.
+func jsFastifyModuleName(filePath string) string {
+	base := filepath.Base(filePath)
+	base = strings.TrimSuffix(base, filepath.Ext(base))
+	if base == "index" {
+		base = filepath.Base(filepath.Dir(filePath))
+	}
+	return base
 }
 
 // firstJSObjectArgument returns the first object literal argument.

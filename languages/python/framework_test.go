@@ -42,6 +42,57 @@ def get_user(id):
 	}
 }
 
+func TestPyFlaskBlueprintMountFacts(t *testing.T) {
+	plugin := []byte(`from flask import Blueprint
+bp = Blueprint('api', __name__)
+
+@bp.route('/users')
+def list_users():
+    return 'ok'
+`)
+	result, err := NewPythonExtractor().Extract("routes.py", plugin, nil)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if !hasPyFlaskRoute(result, "/users", "bp") {
+		t.Fatal("missing Blueprint route fact")
+	}
+
+	main := []byte(`from flask import Flask
+from routes import bp
+app = Flask(__name__)
+app.register_blueprint(bp, url_prefix='/api')
+`)
+	result, err = NewPythonExtractor().Extract("main.py", main, nil)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if !hasPyFlaskMount(result, "bp", "app", "/api") {
+		t.Fatal("missing register_blueprint mount fact")
+	}
+}
+
+func hasPyFlaskRoute(result *basetypes.ExtractionResult, path, router string) bool {
+	for _, node := range result.Nodes {
+		if node != nil && node.Meta[basetypes.MetaFramework] == basetypes.FrameworkFlask && node.Meta[basetypes.MetaPath] == path && node.Meta[basetypes.MetaRouterSymbol] == router {
+			return true
+		}
+	}
+	return false
+}
+
+func hasPyFlaskMount(result *basetypes.ExtractionResult, symbol, parent, path string) bool {
+	for _, node := range result.Nodes {
+		if node == nil || node.Meta[basetypes.MetaEventKind] != basetypes.EventKindRouterFact {
+			continue
+		}
+		if node.Meta[basetypes.MetaRouterOperation] == basetypes.RouterOperationMount && node.Meta[basetypes.MetaRouterSymbol] == symbol && node.Meta[basetypes.MetaRouterParent] == parent && node.Meta[basetypes.MetaPath] == path {
+			return true
+		}
+	}
+	return false
+}
+
 func TestPyFastAPIRouteDetection(t *testing.T) {
 	src := []byte(`from fastapi import FastAPI
 app = FastAPI()
@@ -76,6 +127,57 @@ def create_item():
 	if !foundHandler {
 		t.Fatal("expected FastAPI route handler metadata")
 	}
+}
+
+func TestPyFastAPIRouterMountFacts(t *testing.T) {
+	plugin := []byte(`from fastapi import APIRouter
+router = APIRouter()
+
+@router.get('/users')
+def list_users():
+    return []
+`)
+	result, err := NewPythonExtractor().Extract("routes.py", plugin, nil)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if !hasPyFastAPIRoute(result, "/users", "router") {
+		t.Fatal("missing APIRouter route fact")
+	}
+
+	main := []byte(`from fastapi import FastAPI
+from routes import router
+app = FastAPI()
+app.include_router(router, prefix='/api')
+`)
+	result, err = NewPythonExtractor().Extract("main.py", main, nil)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if !hasPyFastAPIMount(result, "router", "app", "/api") {
+		t.Fatal("missing include_router mount fact")
+	}
+}
+
+func hasPyFastAPIRoute(result *basetypes.ExtractionResult, path, router string) bool {
+	for _, node := range result.Nodes {
+		if node != nil && node.Meta[basetypes.MetaFramework] == basetypes.FrameworkFastAPI && node.Meta[basetypes.MetaPath] == path && node.Meta[basetypes.MetaRouterSymbol] == router {
+			return true
+		}
+	}
+	return false
+}
+
+func hasPyFastAPIMount(result *basetypes.ExtractionResult, symbol, parent, path string) bool {
+	for _, node := range result.Nodes {
+		if node == nil || node.Meta[basetypes.MetaEventKind] != basetypes.EventKindRouterFact {
+			continue
+		}
+		if node.Meta[basetypes.MetaRouterOperation] == basetypes.RouterOperationMount && node.Meta[basetypes.MetaRouterSymbol] == symbol && node.Meta[basetypes.MetaRouterParent] == parent && node.Meta[basetypes.MetaPath] == path {
+			return true
+		}
+	}
+	return false
 }
 
 func TestPyDjangoRouteDetection(t *testing.T) {

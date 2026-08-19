@@ -1,6 +1,7 @@
 package javascript
 
 import (
+	"path/filepath"
 	"regexp"
 	"strings"
 
@@ -17,9 +18,13 @@ var expressRouteMethods = map[string]bool{
 	"route": true,
 }
 
+var jsExpressExportRe = regexp.MustCompile(`(?m)(?:module\.exports|exports\.default)\s*=\s*([A-Za-z_$][\w$]*)`)
+var jsExpressMountRe = regexp.MustCompile(`(?m)\b([A-Za-z_$][\w$]*)\.use\s*\(\s*['"]([^'"]+)['"]\s*,\s*([A-Za-z_$][\w$]*)`)
+
 type expressRouteEvent struct {
 	method   string
 	path     string
+	rawPath  string
 	handlers []string
 	line     int
 	router   string
@@ -122,7 +127,7 @@ func (h *JSHandler) emitJSExpressRoutes(events []expressRouteEvent, em *tsemitte
 			basetypes.MetaRouterOperation:       basetypes.RouterOperationRoute,
 			basetypes.MetaRouterSymbol:          e.router,
 			basetypes.MetaRouterScopeID:         em.FileID,
-			basetypes.MetaRouterRawPath:         e.path,
+			basetypes.MetaRouterRawPath:         routeEventRawPath(e),
 			basetypes.MetaRouterFrameworkProof:  "express_import_constructor",
 			basetypes.MetaRouterResolutionState: basetypes.RouterResolutionResolved,
 		}
@@ -155,7 +160,53 @@ func (h *JSHandler) emitJSExpressRoutes(events []expressRouteEvent, em *tsemitte
 	}
 }
 
+func routeEventRawPath(event expressRouteEvent) string {
+	if event.rawPath != "" {
+		return event.rawPath
+	}
+	return event.path
+}
+
 func (h *JSHandler) mineJSExpressRoutes(src []byte, em *tsemitter.NodeEmitter, index *langutils.SyntaxNodeIndex) {
 	events := detectJSExpressRoutes(index, src)
 	h.emitJSExpressRoutes(events, em)
+	emitJSExpressRouterFacts(string(src), em)
+}
+
+// emitJSExpressRouterFacts emits local export and mount facts for cross-file resolution.
+func emitJSExpressRouterFacts(source string, em *tsemitter.NodeEmitter) {
+	facts := jsExpressExportFacts(source, em.FilePath)
+	for _, match := range jsExpressMountRe.FindAllStringSubmatch(source, -1) {
+		facts = append(facts, basetypes.RouterFact{Framework: basetypes.FrameworkExpress, FrameworkProof: "use_mount", RouterSymbol: match[3], ParentRouter: match[1], Operation: basetypes.RouterOperationMount, RawPath: match[2], NormalizedPath: match[2], Confidence: 0.9, ResolutionState: basetypes.RouterResolutionResolved})
+	}
+	seen := map[string]bool{}
+	for _, fact := range facts {
+		fact.ScopeID = em.FileID
+		name := basetypes.EventKindRouterFact + ":" + fact.Operation + ":" + fact.ParentRouter + ":" + fact.RouterSymbol + ":" + fact.NormalizedPath
+		if seen[name] {
+			continue
+		}
+		seen[name] = true
+		id := basetypes.ToNodeIDWithContext(basetypes.ToNode{NodeKind: basetypes.KindEvent, Ecosys: basetypes.FrameworkExpress, Name: name, FilePath: em.FilePath, IsResolved: true}, em.Context)
+		node := &basetypes.Node{ID: id, Kind: basetypes.KindEvent, Name: name, FilePath: em.FilePath, Language: basetypes.LanguageJavaScript, Meta: fact.Meta()}
+		em.Result.AddNode(em.PrepareNode(node))
+		em.Result.AddEdge(em.PrepareEdge(&basetypes.Edge{From: em.FileID, To: id, Kind: basetypes.EdgeEmits, SourceFile: em.FilePath, Origin: basetypes.OriginASTInferred}))
+	}
+}
+
+// jsExpressExportFacts extracts direct router exports from one file.
+func jsExpressExportFacts(source, filePath string) []basetypes.RouterFact {
+	var facts []basetypes.RouterFact
+	alias := filepath.Base(filePath)
+	alias = strings.TrimSuffix(alias, filepath.Ext(alias))
+	for _, match := range jsExpressExportRe.FindAllStringSubmatch(source, -1) {
+		if match[1] == "async" || match[1] == "function" {
+			continue
+		}
+		facts = append(facts, basetypes.RouterFact{Framework: basetypes.FrameworkExpress, FrameworkProof: "export_router", RouterSymbol: alias, ParentRouter: match[1], Operation: basetypes.RouterOperationExport, Confidence: 0.9, ResolutionState: basetypes.RouterResolutionResolved})
+	}
+	if len(facts) == 0 && strings.Contains(source, "export default") {
+		facts = append(facts, basetypes.RouterFact{Framework: basetypes.FrameworkExpress, FrameworkProof: "export_router", RouterSymbol: alias, ParentRouter: alias, Operation: basetypes.RouterOperationExport, Confidence: 0.75, ResolutionState: basetypes.RouterResolutionCandidate})
+	}
+	return facts
 }

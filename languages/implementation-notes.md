@@ -422,3 +422,6 @@ All modified packages build and test clean:
   unchanged.
 - The split keeps modified production files within the project 400-line limit
   and is covered by the existing Java and Go regression suites.
+- 2026-08-19: Router facts remain single-file parser facts. Route dispatch now emits Provides only when a same-file handler name resolves uniquely; candidate/dynamic router states and ambiguous handler sets are retained as metadata for the resolver instead of becoming authoritative edges.
+- 2026-08-19: Go RouterFact framework identity now accepts only exact supported module paths or numeric major-version suffixes, preventing lookalike imports from producing route facts.
+- 2026-08-19: Fastify JavaScript/TypeScript route facts now emit export and `register(..., { prefix })` mount facts for the supported autoload shape; Express Router, FastAPI APIRouter, and Flask Blueprint emit equivalent local mount facts. Resolver integration tests verify cross-file prefix propagation while dynamic loading and complex aliases remain unresolved by design.
