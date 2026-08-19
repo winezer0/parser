@@ -38,7 +38,7 @@ codeindex / mgsast
 例如：
 
 ```go
-graphrelations.DeriveRouteDispatches(result)
+graphrelations.EnsureRouteProvides(result)
 ```
 
 输入：

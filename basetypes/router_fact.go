@@ -1,0 +1,86 @@
+package basetypes
+
+// Router operation constants describe single-file routing facts emitted by language parsers.
+const (
+	RouterOperationCreate = "create"
+	RouterOperationRoute  = "route"
+	RouterOperationGroup  = "group"
+	RouterOperationMount  = "mount"
+	RouterOperationUse    = "use"
+	RouterOperationWith   = "with"
+	RouterOperationExport = "export"
+)
+
+// Router resolution state constants distinguish proven facts from unresolved expressions.
+const (
+	RouterResolutionResolved  = "resolved"
+	RouterResolutionCandidate = "candidate"
+	RouterResolutionDynamic   = "dynamic"
+)
+
+// Router diagnostic constants explain why a routing fact could not become a definite contract binding.
+const (
+	RouterDiagnosticUnresolvedHandler = "unresolved_handler"
+	RouterDiagnosticAmbiguousHandler  = "ambiguous_handler"
+	RouterDiagnosticDynamicPath       = "dynamic_path"
+	RouterDiagnosticUnresolvedRouter  = "unresolved_router"
+	RouterDiagnosticContextCycle      = "router_context_cycle"
+	RouterDiagnosticContextTruncated  = "router_context_truncated"
+	RouterDiagnosticExternalMount     = "external_mount"
+)
+
+// Router fact metadata keys are shared by parsers, synthesis, and resolver stages.
+const (
+	MetaRouterOperation       = "router_operation"
+	MetaRouterSymbol          = "router_symbol"
+	MetaRouterParent          = "router_parent"
+	MetaRouterScopeID         = "router_scope_id"
+	MetaRouterFrameworkProof  = "router_framework_evidence"
+	MetaRouterRawPath         = "router_raw_path"
+	MetaRouterResolutionState = "router_resolution_state"
+	MetaRouteMiddlewares      = "route_middlewares"
+	MetaRouterDiagnostics     = "router_diagnostics"
+	MetaRouterCandidateIDs    = "router_candidate_ids"
+)
+
+// RouterFact is the language-neutral single-file routing fact contract.
+type RouterFact struct {
+	Framework       string   `json:"framework,omitempty"`
+	FrameworkProof  string   `json:"framework_evidence,omitempty"`
+	RouterSymbol    string   `json:"router_symbol,omitempty"`
+	ParentRouter    string   `json:"parent_router,omitempty"`
+	ScopeID         string   `json:"scope_id,omitempty"`
+	Operation       string   `json:"operation,omitempty"`
+	Method          string   `json:"method,omitempty"`
+	RawPath         string   `json:"raw_path,omitempty"`
+	NormalizedPath  string   `json:"normalized_path,omitempty"`
+	Handlers        []string `json:"handler_candidates,omitempty"`
+	Middlewares     []string `json:"middleware_candidates,omitempty"`
+	Line            int      `json:"line,omitempty"`
+	Confidence      float64  `json:"confidence,omitempty"`
+	ResolutionState string   `json:"resolution_state,omitempty"`
+}
+
+// Meta returns the canonical Node.Meta representation of a router fact.
+func (f RouterFact) Meta() map[string]any {
+	meta := map[string]any{
+		MetaEventKind:             EventKindRouterFact,
+		MetaFramework:             f.Framework,
+		MetaRouterFrameworkProof:  f.FrameworkProof,
+		MetaRouterSymbol:          f.RouterSymbol,
+		MetaRouterParent:          f.ParentRouter,
+		MetaRouterScopeID:         f.ScopeID,
+		MetaRouterOperation:       f.Operation,
+		MetaRouterRawPath:         f.RawPath,
+		MetaPath:                  f.NormalizedPath,
+		MetaHTTPMethod:            f.Method,
+		MetaRouteHandlers:         f.Handlers,
+		MetaRouteMiddlewares:      f.Middlewares,
+		MetaConfidence:            f.Confidence,
+		MetaRouterResolutionState: f.ResolutionState,
+	}
+	if f.ResolutionState == RouterResolutionDynamic {
+		meta[MetaRouterDiagnostics] = []string{RouterDiagnosticDynamicPath}
+	}
+	return meta
+}

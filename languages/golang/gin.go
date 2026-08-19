@@ -20,10 +20,13 @@ var goGinRouteMethods = map[string]bool{
 
 // goGinEvent Delayed logging of Gin routing events
 type goGinEvent struct {
-	method   string
-	path     string
-	line     int
-	handlers []string
+	method      string
+	path        string
+	line        int
+	handlers    []string
+	middlewares []string
+	framework   string
+	router      string
 }
 
 // ginDispatchRe matches the Gin middleware chain dispatcher: handlers[i](c) pattern
@@ -87,14 +90,23 @@ func (h *GoHandler) emitGoGinRoutes(events []goGinEvent, callerLookup func(line 
 		if _, ok := seen[routeID]; !ok {
 			seen[routeID] = struct{}{}
 			meta := map[string]any{
-				basetypes.MetaEventKind:  basetypes.EventKindRoute,
-				basetypes.MetaPath:       canonical,
-				basetypes.MetaHTTPMethod: e.method,
-				basetypes.MetaFramework:  basetypes.FrameworkGin,
-				basetypes.MetaContractID: contractID,
+				basetypes.MetaEventKind:             basetypes.EventKindRoute,
+				basetypes.MetaPath:                  canonical,
+				basetypes.MetaHTTPMethod:            e.method,
+				basetypes.MetaFramework:             e.framework,
+				basetypes.MetaContractID:            contractID,
+				basetypes.MetaRouterOperation:       basetypes.RouterOperationRoute,
+				basetypes.MetaRouterSymbol:          e.router,
+				basetypes.MetaRouterScopeID:         callerID,
+				basetypes.MetaRouterFrameworkProof:  "import_receiver",
+				basetypes.MetaRouterRawPath:         e.path,
+				basetypes.MetaRouterResolutionState: basetypes.RouterResolutionResolved,
 			}
 			if len(e.handlers) > 0 {
 				meta[basetypes.MetaRouteHandlers] = e.handlers
+			}
+			if len(e.middlewares) > 0 {
+				meta[basetypes.MetaRouteMiddlewares] = e.middlewares
 			}
 			if len(paramNames) > 0 {
 				meta[basetypes.MetaPathParams] = paramNames
@@ -111,7 +123,7 @@ func (h *GoHandler) emitGoGinRoutes(events []goGinEvent, callerLookup func(line 
 			SourceFile: em.FilePath, Line: e.line, Origin: basetypes.OriginASTInferred,
 			Meta: map[string]any{
 				basetypes.MetaMethod:     e.method,
-				basetypes.MetaFramework:  basetypes.FrameworkGin,
+				basetypes.MetaFramework:  e.framework,
 				basetypes.MetaContractID: contractID,
 			},
 		}
@@ -133,6 +145,18 @@ func ginRouteHandlers(callExpr *sitter.Node, src []byte) []string {
 		content = content[1 : len(content)-1]
 	}
 	return ginHandlerIdents(content)
+}
+
+// goRouteParticipants separates framework-specific handler and middleware positions.
+func goRouteParticipants(callExpr *sitter.Node, src []byte, framework string) ([]string, []string) {
+	candidates := ginRouteHandlers(callExpr, src)
+	if len(candidates) == 0 {
+		return nil, nil
+	}
+	if framework == basetypes.FrameworkEcho {
+		return []string{candidates[0]}, append([]string(nil), candidates[1:]...)
+	}
+	return []string{candidates[len(candidates)-1]}, append([]string(nil), candidates[:len(candidates)-1]...)
 }
 
 // mineGinMiddleware scans source code tags Gin middleware chain distributor and route registration

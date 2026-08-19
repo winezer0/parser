@@ -1,6 +1,7 @@
 package javascript
 
 import (
+	"regexp"
 	"strings"
 
 	"github.com/winezer0/parser/basetypes"
@@ -21,6 +22,7 @@ type expressRouteEvent struct {
 	path     string
 	handlers []string
 	line     int
+	router   string
 }
 
 func detectJSRouteExpr(callExpr *sitter.Node, src []byte) (string, bool) {
@@ -55,6 +57,11 @@ func detectJSRouteExpr(callExpr *sitter.Node, src []byte) (string, bool) {
 }
 
 func detectJSExpressRoutes(index *langutils.SyntaxNodeIndex, src []byte) []expressRouteEvent {
+	text := string(src)
+	if !strings.Contains(text, "express") {
+		return nil
+	}
+	receivers := jsExpressReceivers(text)
 	var events []expressRouteEvent
 	for _, n := range index.Nodes("call_expression") {
 		path, ok := detectJSRouteExpr(n, src)
@@ -64,14 +71,33 @@ func detectJSExpressRoutes(index *langutils.SyntaxNodeIndex, src []byte) []expre
 		fn := n.ChildByFieldName("function")
 		prop := fn.ChildByFieldName("property")
 		method := prop.Content(src)
+		object := fn.ChildByFieldName("object")
+		router := ""
+		if object != nil {
+			router = object.Content(src)
+		}
+		if !receivers[router] {
+			continue
+		}
 		events = append(events, expressRouteEvent{
 			method:   method,
 			path:     path,
 			handlers: jsRouteHandlers(n, src),
 			line:     int(n.StartPoint().Row) + 1,
+			router:   router,
 		})
 	}
 	return events
+}
+
+// jsExpressReceivers resolves variables created by Express and Express.Router factories.
+func jsExpressReceivers(source string) map[string]bool {
+	receivers := map[string]bool{}
+	factory := regexp.MustCompile(`(?m)(?:const|let|var)\s+([A-Za-z_$][\w$]*)\s*=\s*(?:express\s*\(|express\.Router\s*\(|require\s*\(\s*['"]express['"]\s*\)\s*\()`)
+	for _, match := range factory.FindAllStringSubmatch(source, -1) {
+		receivers[match[1]] = true
+	}
+	return receivers
 }
 
 func (h *JSHandler) emitJSExpressRoutes(events []expressRouteEvent, em *tsemitter.NodeEmitter) {
@@ -88,11 +114,17 @@ func (h *JSHandler) emitJSExpressRoutes(events []expressRouteEvent, em *tsemitte
 		}
 		seen[routeID] = struct{}{}
 		meta := map[string]any{
-			basetypes.MetaEventKind:  basetypes.EventKindRoute,
-			basetypes.MetaPath:       canonical,
-			basetypes.MetaHTTPMethod: e.method,
-			basetypes.MetaFramework:  basetypes.FrameworkExpress,
-			basetypes.MetaContractID: contractID,
+			basetypes.MetaEventKind:             basetypes.EventKindRoute,
+			basetypes.MetaPath:                  canonical,
+			basetypes.MetaHTTPMethod:            e.method,
+			basetypes.MetaFramework:             basetypes.FrameworkExpress,
+			basetypes.MetaContractID:            contractID,
+			basetypes.MetaRouterOperation:       basetypes.RouterOperationRoute,
+			basetypes.MetaRouterSymbol:          e.router,
+			basetypes.MetaRouterScopeID:         em.FileID,
+			basetypes.MetaRouterRawPath:         e.path,
+			basetypes.MetaRouterFrameworkProof:  "express_import_constructor",
+			basetypes.MetaRouterResolutionState: basetypes.RouterResolutionResolved,
 		}
 		if len(e.handlers) > 0 {
 			meta[basetypes.MetaRouteHandlers] = e.handlers
