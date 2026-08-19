@@ -197,6 +197,7 @@ func (h *CSharpHandler) ProcessBaseValueFlow(src []byte, em *tsemitter.NodeEmitt
 func (h *CSharpHandler) ProcessFramework(src []byte, em *tsemitter.NodeEmitter, ctx *basetypes.HandlerCtx) {
 	index := langutils.GetSyntaxNodeIndex(ctx, em.Root)
 	h.emitAspNetEdges(em, src, ctx)
+	h.emitAspNetMinimalRoutes(src, em)
 	h.emitEFCoreEdgesWithIndex(index, src, em.FilePath, em.Result)
 }
 

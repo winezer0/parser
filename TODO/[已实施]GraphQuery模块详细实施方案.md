@@ -439,3 +439,4 @@ Policy/edgeAllowed
 ```
 
 不要在 `AllowedFamilies` 和统一过滤器稳定前直接修改双向搜索或扩大默认遍历范围。
+> RouteDispatches note: `route_dispatches` is a query-time projection derived from `provides`; it is not persisted by parser or codeindex.

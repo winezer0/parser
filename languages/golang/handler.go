@@ -385,4 +385,10 @@ func (h *GoHandler) ProcessRoutes(src []byte, em *tsemitter.NodeEmitter, ctx *ba
 	funcRangeIndex := ctx.GetFuncRangeIndex()
 	h.emitGoGinRoutes(state.ginEvents,
 		func(line int) string { return funcRangeIndex.FindEnclosingFunc(line) }, em)
+	h.emitGoRouterFacts(state.routerFacts,
+		func(line int) string { return funcRangeIndex.FindEnclosingFunc(line) }, em)
+	if bodies, ok := basetypes.GetTyped[langutils.FunctionBodyIndex](ctx, goBodiesKey); ok {
+		h.emitGoRouterFacts(goRouterExportFacts(src, em.Result, bodies),
+			func(line int) string { return funcRangeIndex.FindEnclosingFunc(line) }, em)
+	}
 }

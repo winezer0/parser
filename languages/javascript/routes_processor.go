@@ -11,6 +11,7 @@ import (
 func (h *JSHandler) ProcessRoutes(src []byte, em *tsemitter.NodeEmitter, ctx *basetypes.HandlerCtx) {
 	index := langutils.GetSyntaxNodeIndex(ctx, em.Root)
 	h.mineJSExpressRoutes(src, em, index)
+	h.emitJSFastifyRoutes(index, src, em)
 	h.mineJSHonoRoutes(src, em, index)
 	h.mineJSNextJSRoutes(src, em, index)
 }

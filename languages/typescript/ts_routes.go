@@ -23,18 +23,26 @@ var nestRouteMethods = map[string]string{
 }
 
 // Express route pattern: app.get('/path', ...) or router.post('/path', ...)
-var expressRouteRe = regexp.MustCompile(`\.(get|post|put|delete|patch|options|head|all)\s*\(\s*['"\x60](/[^'"\x60]*)['"\x60](?:\s*,\s*([A-Za-z_$][\w$]*(?:\.[A-Za-z_$][\w$]*)*))?`)
+var expressRouteRe = regexp.MustCompile(`([A-Za-z_$][\w$]*)\.(get|post|put|delete|patch|options|head|all)\s*\(\s*['"\x60](/[^'"\x60]*)['"\x60](?:\s*,\s*([A-Za-z_$][\w$]*(?:\.[A-Za-z_$][\w$]*)*))?`)
 
 // emitExpressRoutes detects Express routes (called by ProcessRoutes)
 
 func (h *TSHandler) emitExpressRoutes(src []byte, em *tsemitter.NodeEmitter) {
+	if !strings.Contains(string(src), "express") {
+		return
+	}
+	text := string(src)
+	receivers := tsExpressReceivers(text)
 	seen := make(map[string]struct{})
-	for _, m := range expressRouteRe.FindAllStringSubmatch(string(src), -1) {
-		method := strings.ToUpper(m[1])
+	for _, m := range expressRouteRe.FindAllStringSubmatch(text, -1) {
+		if !receivers[m[1]] {
+			continue
+		}
+		method := strings.ToUpper(m[2])
 		if method == "ALL" {
 			method = "ANY"
 		}
-		rawPath := m[2]
+		rawPath := m[3]
 		canonical, paramNames := graphrelations.NormalizeRoutePath(rawPath)
 		contractID := graphrelations.BuildContractID("http", method, canonical)
 
@@ -50,8 +58,8 @@ func (h *TSHandler) emitExpressRoutes(src []byte, em *tsemitter.NodeEmitter) {
 			basetypes.MetaFramework:  basetypes.FrameworkExpress,
 			basetypes.MetaContractID: contractID,
 		}
-		if len(m) > 3 && m[3] != "" {
-			meta[basetypes.MetaRouteHandlers] = []string{m[3]}
+		if len(m) > 4 && m[4] != "" {
+			meta[basetypes.MetaRouteHandlers] = []string{m[4]}
 		}
 		if len(paramNames) > 0 {
 			meta[basetypes.MetaPathParams] = paramNames
@@ -63,6 +71,16 @@ func (h *TSHandler) emitExpressRoutes(src []byte, em *tsemitter.NodeEmitter) {
 		}
 		em.Result.AddNode(em.PrepareNode(node))
 	}
+}
+
+// tsExpressReceivers resolves variables created by Express and Express.Router factories.
+func tsExpressReceivers(source string) map[string]bool {
+	receivers := map[string]bool{}
+	factory := regexp.MustCompile(`(?m)(?:const|let|var)\s+([A-Za-z_$][\w$]*)\s*=\s*(?:express\s*\(|express\.Router\s*\(|require\s*\(\s*['"]express['"]\s*\)\s*\()`)
+	for _, match := range factory.FindAllStringSubmatch(source, -1) {
+		receivers[match[1]] = true
+	}
+	return receivers
 }
 
 // --- NestJS ---

@@ -87,7 +87,12 @@ func SetupRouter(e *gin.Engine) {
 	if !found {
 		t.Fatal("expected reads edge for unsafe.DigHost")
 	}
-	events := nodesOfKind(result.Nodes, basetypes.KindEvent)
+	var events []*basetypes.Node
+	for _, node := range nodesOfKind(result.Nodes, basetypes.KindEvent) {
+		if node.Meta[basetypes.MetaEventKind] == basetypes.EventKindRoute {
+			events = append(events, node)
+		}
+	}
 	if len(events) != 1 {
 		t.Fatalf("route events = %d, want 1", len(events))
 	}
@@ -110,6 +115,8 @@ func SetupRouter(e *gin.Engine) {
 
 func TestGoGin_RouteCanonicalPaths(t *testing.T) {
 	src := []byte(`package foo
+
+import "github.com/gin-gonic/gin"
 
 func SetupRouter(gin *gin.Engine) {
 	gin.GET("/workspaces/:wid/tags/:tag", h)

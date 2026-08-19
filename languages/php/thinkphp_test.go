@@ -138,3 +138,66 @@ Route::get('page', 'PageController@show');
 		}
 	}
 }
+
+// TestThinkPHPHandlerFormats verifies slash and class-array controller syntax.
+func TestThinkPHPHandlerFormats(t *testing.T) {
+	src := []byte(`<?php
+\think\facade\Route::get('users', 'user/index');
+\think\facade\Route::post('users', [\app\controller\User::class, 'store']);`)
+	result, err := NewPHPExtractor().Extract("route.php", src, nil)
+	if err != nil {
+		t.Fatal(err)
+	}
+	handlers := map[string]bool{}
+	for _, node := range result.Nodes {
+		if node.Kind == basetypes.KindEvent && node.Meta[basetypes.MetaFramework] == basetypes.FrameworkThinkPHP {
+			for _, handler := range node.Meta[basetypes.MetaRouteHandlers].([]string) {
+				handlers[handler] = true
+			}
+		}
+	}
+	if !handlers["user.index"] || !handlers["app\\controller\\User.store"] {
+		t.Fatalf("handlers = %#v", handlers)
+	}
+}
+
+// TestThinkPHPNestedGroupsAndRuleMethods verifies final paths and method expansion.
+func TestThinkPHPNestedGroupsAndRuleMethods(t *testing.T) {
+	src := []byte(`<?php
+\think\facade\Route::group('api', function () {
+  \think\facade\Route::group('v1', function () {
+    \think\facade\Route::rule('users/:id', 'user/read', 'GET|POST');
+  });
+});`)
+	result, err := NewPHPExtractor().Extract("route.php", src, nil)
+	if err != nil {
+		t.Fatal(err)
+	}
+	methods := map[string]bool{}
+	for _, node := range result.Nodes {
+		if node.Kind == basetypes.KindEvent && node.Meta[basetypes.MetaPath] == "/api/v1/users/{p1}" {
+			methods[node.Meta[basetypes.MetaHTTPMethod].(string)] = true
+		}
+	}
+	if !methods["GET"] || !methods["POST"] {
+		t.Fatalf("methods = %#v", methods)
+	}
+}
+
+// TestThinkPHPResourceEmitsHTTPEvents verifies conventional resource contracts.
+func TestThinkPHPResourceEmitsHTTPEvents(t *testing.T) {
+	src := []byte(`<?php \think\facade\Route::resource('users', 'UserController');`)
+	result, err := NewPHPExtractor().Extract("route.php", src, nil)
+	if err != nil {
+		t.Fatal(err)
+	}
+	count := 0
+	for _, node := range result.Nodes {
+		if node.Kind == basetypes.KindEvent && node.Meta[basetypes.MetaFramework] == basetypes.FrameworkThinkPHP {
+			count++
+		}
+	}
+	if count != 7 {
+		t.Fatalf("resource events = %d, want 7", count)
+	}
+}

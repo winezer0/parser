@@ -2,13 +2,19 @@ package graphrelations
 
 import "github.com/winezer0/parser/basetypes"
 
-// DeriveRouteDispatches 从 Provides 边统一派生路由到处理函数的 RouteDispatches 边。
-func DeriveRouteDispatches(result *basetypes.ExtractionResult) {
+// EnsureRouteProvides derives authoritative handler-to-route Provides edges.
+func EnsureRouteProvides(result *basetypes.ExtractionResult) {
 	if result == nil || len(result.Nodes) == 0 {
 		return
 	}
 	nodes := indexNodes(result.Nodes)
 	deriveRouteHandlerProvides(result, nodes)
+}
+
+// DeriveRouteDispatches is kept as a compatibility wrapper for older callers.
+// Deprecated: use EnsureRouteProvides; route_dispatches are query-time projections.
+func DeriveRouteDispatches(result *basetypes.ExtractionResult) {
+	EnsureRouteProvides(result)
 }
 
 func deriveRouteHandlerProvides(result *basetypes.ExtractionResult, nodes map[string]*basetypes.Node) {

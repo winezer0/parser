@@ -305,6 +305,75 @@ public class UsersController {
 	}
 }
 
+// TestCSharpAspNetMinimalAPIGroup verifies grouped Minimal API routes and filters.
+func TestCSharpAspNetMinimalAPIGroup(t *testing.T) {
+	src := []byte(`var builder = WebApplication.CreateBuilder(args);
+var app = builder.Build();
+var api = app.MapGroup("/api");
+var users = api.MapGroup("/users");
+users.MapGet("/{id}", GetUser);
+users.MapPatch("/", (User user) => user).AddEndpointFilter<AuthFilter>();
+app.MapPost("/health", Health);`)
+	result, err := NewCSharpExtractor().Extract("Program.cs", src, nil)
+	if err != nil {
+		t.Fatal(err)
+	}
+	want := map[string]string{"GET": "/{p1}", "PATCH": "/", "POST": "/health"}
+	groups := map[string]bool{"/api": false, "/users": false}
+	var lambdaBound, filterFound bool
+	for _, node := range result.Nodes {
+		if node.Kind == basetypes.KindEvent && node.Meta[basetypes.MetaFramework] == basetypes.FrameworkASPNet {
+			method, _ := node.Meta[basetypes.MetaHTTPMethod].(string)
+			if node.Meta[basetypes.MetaPath] == want[method] {
+				delete(want, method)
+			}
+			if node.Meta[basetypes.MetaRouterOperation] == basetypes.RouterOperationGroup {
+				path, _ := node.Meta[basetypes.MetaPath].(string)
+				if _, ok := groups[path]; ok {
+					groups[path] = true
+				}
+			}
+			if method == "PATCH" {
+				handlers, _ := node.Meta[basetypes.MetaRouteHandlers].([]string)
+				middlewares, _ := node.Meta[basetypes.MetaRouteMiddlewares].([]string)
+				lambdaBound = len(handlers) == 1 && handlers[0] != ""
+				filterFound = len(middlewares) == 1 && middlewares[0] == "AuthFilter"
+			}
+		}
+	}
+	if len(want) != 0 {
+		t.Fatalf("missing Minimal API routes: %#v", want)
+	}
+	for path, found := range groups {
+		if !found {
+			t.Fatalf("missing MapGroup fact %s", path)
+		}
+	}
+	if !lambdaBound || !filterFound {
+		t.Fatalf("lambda/filter missing: lambda=%v filter=%v", lambdaBound, filterFound)
+	}
+}
+
+// TestCSharpAspNetMinimalMapMethods emits every declared HTTP method.
+func TestCSharpAspNetMinimalMapMethods(t *testing.T) {
+	src := []byte(`var app = WebApplication.Create();
+app.MapMethods("/items", new[] { "GET", "HEAD" }, HandleItems);`)
+	result, err := NewCSharpExtractor().Extract("Program.cs", src, nil)
+	if err != nil {
+		t.Fatal(err)
+	}
+	methods := map[string]bool{}
+	for _, node := range result.Nodes {
+		if node.Kind == basetypes.KindEvent && node.Meta[basetypes.MetaFramework] == basetypes.FrameworkASPNet && node.Meta[basetypes.MetaPath] == "/items" {
+			method, _ := node.Meta[basetypes.MetaHTTPMethod].(string)
+			methods[method] = true
+		}
+	}
+	if !methods["GET"] || !methods["HEAD"] {
+		t.Fatalf("MapMethods methods = %#v", methods)
+	}
+}
+
 func TestCSharpEFCoreDbContext(t *testing.T) {
 	src := []byte(`using Microsoft.EntityFrameworkCore;
 

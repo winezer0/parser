@@ -55,6 +55,53 @@ server.route({
 	}
 }
 
+// TestTypeScriptFastifyMethodArray verifies every declared method is emitted.
+func TestTypeScriptFastifyMethodArray(t *testing.T) {
+	source := []byte(`import fastify from "fastify";
+const app = fastify();
+function handler() {}
+app.route({ method: ["GET", "POST"], url: "/items", handler });`)
+	result, err := NewTypeScriptExtractor().Extract("routes.ts", source, nil)
+	if err != nil {
+		t.Fatal(err)
+	}
+	methods := map[string]bool{}
+	for _, node := range result.Nodes {
+		if node.Kind == basetypes.KindEvent && node.Meta[basetypes.MetaFramework] == basetypes.FrameworkFastify {
+			method, _ := node.Meta[basetypes.MetaHTTPMethod].(string)
+			methods[method] = true
+		}
+	}
+	if !methods["GET"] || !methods["POST"] {
+		t.Fatalf("Fastify methods = %#v", methods)
+	}
+}
+
+// TestTypeScriptExpressAndFastifyReceiversStayIsolated verifies exact framework evidence.
+func TestTypeScriptExpressAndFastifyReceiversStayIsolated(t *testing.T) {
+	source := []byte(`import express from "express";
+import fastify from "fastify";
+const app = express();
+const server = fastify();
+app.get("/express", expressHandler);
+server.get("/fastify", fastifyHandler);`)
+	result, err := NewTypeScriptExtractor().Extract("routes.ts", source, nil)
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, node := range result.Nodes {
+		if node.Kind != basetypes.KindEvent {
+			continue
+		}
+		if node.Meta[basetypes.MetaPath] == "/express" && node.Meta[basetypes.MetaFramework] == basetypes.FrameworkFastify {
+			t.Fatalf("Express receiver mislabeled Fastify: %#v", node.Meta)
+		}
+		if node.Meta[basetypes.MetaPath] == "/fastify" && node.Meta[basetypes.MetaFramework] == basetypes.FrameworkExpress {
+			t.Fatalf("Fastify receiver mislabeled Express: %#v", node.Meta)
+		}
+	}
+}
+
 // TestTypeScriptIndexedTRPCRoutesPreserveProviderAndConsumer verifies both tRPC contract directions.
 func TestTypeScriptIndexedTRPCRoutesPreserveProviderAndConsumer(t *testing.T) {
 	source := `const appRouter = createTRPCRouter({

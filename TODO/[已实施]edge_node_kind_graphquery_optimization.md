@@ -1,5 +1,7 @@
 # EdgeKind, NodeKind, and GraphQuery Optimization Plan
 
+> RouteDispatches note: `route_dispatches` is a query-time projection derived from `provides`; it is not persisted by parser or codeindex.
+
 ## Scope
 
 This document records the parser and graphquery design after reviewing the

@@ -22,6 +22,7 @@ type goQueryState struct {
 	flagEvents          []goFlagEvent
 	stringEvents        []goStringEvent
 	ginEvents           []goGinEvent
+	routerFacts         []goRouterFactEvent
 	wsEvents            []goGinEvent
 	grpcStubVars        map[string]string
 }
@@ -83,6 +84,9 @@ func (h *GoHandler) emitGoSelectorCall(
 	dc := h.goDeferredSelectorCall(sel, src, wfAlias)
 	state.calls = append(state.calls, dc)
 	appendGoSelectorFrameworkEvents(sel, src, imports, state)
+	if fact, ok := detectGoRouterFact(sel, src, imports); ok {
+		state.routerFacts = append(state.routerFacts, fact)
+	}
 }
 
 // goSelectorCallFromMatch extracts selector call fields from query match results
@@ -287,11 +291,12 @@ func appendGoSelectorFrameworkEvents(sel goSelectorCallMatch, src []byte, import
 			context: stringCtxRoute, method: method, value: route, line: expr.StartLine + 1,
 		})
 	}
-	// Gin route detection
-	if path, ok := detectGoGinRoute(expr.Node, receiver, method, src); ok {
+	// Framework route detection requires import and receiver evidence.
+	if path, httpMethod, framework, ok := detectGoFrameworkRoute(expr.Node, receiver, method, src, imports); ok {
+		handlers, middlewares := goRouteParticipants(expr.Node, src, framework)
 		state.ginEvents = append(state.ginEvents, goGinEvent{
-			method: method, path: path, line: expr.StartLine + 1,
-			handlers: ginRouteHandlers(expr.Node, src),
+			method: httpMethod, path: path, line: expr.StartLine + 1, framework: framework, router: receiver,
+			handlers: handlers, middlewares: middlewares,
 		})
 	}
 	// WebSocket detection
