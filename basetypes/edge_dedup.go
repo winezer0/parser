@@ -3,6 +3,8 @@ package basetypes
 import (
 	"encoding/json"
 	"fmt"
+	"sort"
+	"strings"
 )
 
 var nonIdentityEdgeMetaKeys = map[string]struct{}{
@@ -19,6 +21,7 @@ func (e *Edge) NormalizeEdge() {
 	if e == nil {
 		return
 	}
+	e.Vias = NormalizeVias(e.Vias)
 	if e.Kind == EdgeImports {
 		e.Source = NormalizeImportSource(e.Source)
 		ClearImportEdgeSourceMeta(e)
@@ -27,35 +30,6 @@ func (e *Edge) NormalizeEdge() {
 		semanticSource, _ := e.Meta[MetaSemanticSource].(string)
 		e.Origin = OriginTierByEdge(e.Kind, e.Confidence, semanticSource)
 	}
-}
-
-// MergeEdgeVia applies the deterministic Via conflict policy to two logical edges.
-// Non-empty values outrank empty values; conflicts use lexical order as a
-// stable tie-breaker because Via only represents a generation mechanism.
-func MergeEdgeVia(existing, incoming *Edge) {
-	if existing == nil || incoming == nil {
-		return
-	}
-	if existing.Vias == incoming.Vias {
-		return
-	}
-	chosen := PreferredEdgeVia(existing.Vias, incoming.Vias)
-	existing.Vias = chosen
-	incoming.Vias = chosen
-}
-
-// PreferredEdgeVia selects the stable representative for two generation mechanisms.
-func PreferredEdgeVia(left, right string) string {
-	if left == "" {
-		return right
-	}
-	if right == "" {
-		return left
-	}
-	if left < right {
-		return left
-	}
-	return right
 }
 
 // ClearImportEdgeSourceMeta removes mirrored source metadata from import edges.
@@ -135,7 +109,7 @@ func mergeDuplicateEdge(existing, incoming *Edge) {
 	if existing == nil || incoming == nil {
 		return
 	}
-	MergeEdgeVia(existing, incoming)
+	existing.Vias = MergeVias(existing.Vias, incoming.Vias)
 	mergeDerivedEdgeMeta(existing, incoming)
 	if OriginRank(incoming.Origin) > OriginRank(existing.Origin) {
 		existing.Origin = incoming.Origin
@@ -144,6 +118,49 @@ func mergeDuplicateEdge(existing, incoming *Edge) {
 		existing.Confidence = incoming.Confidence
 		existing.ConfidenceLabel = incoming.ConfidenceLabel
 	}
+}
+
+// NormalizeVias returns a sorted, deduplicated copy of generation mechanisms.
+// Empty and whitespace-only values are discarded, and an empty result is nil.
+func NormalizeVias(vias []string) []string {
+	if len(vias) == 0 {
+		return nil
+	}
+	seen := make(map[string]struct{}, len(vias))
+	result := make([]string, 0, len(vias))
+	for _, value := range vias {
+		value = strings.TrimSpace(value)
+		if value == "" {
+			continue
+		}
+		if _, ok := seen[value]; ok {
+			continue
+		}
+		seen[value] = struct{}{}
+		result = append(result, value)
+	}
+	if len(result) == 0 {
+		return nil
+	}
+	sort.Strings(result)
+	return result
+}
+
+// MergeVias returns the normalized union of two generation-mechanism sets.
+// Neither input slice is modified or shared by the returned slice.
+func MergeVias(left, right []string) []string {
+	if len(left) == 0 && len(right) == 0 {
+		return nil
+	}
+	merged := make([]string, 0, len(left)+len(right))
+	merged = append(merged, left...)
+	merged = append(merged, right...)
+	return NormalizeVias(merged)
+}
+
+// CloneVias returns an independent normalized copy of a generation-mechanism set.
+func CloneVias(vias []string) []string {
+	return NormalizeVias(vias)
 }
 
 func nonIdentityEdgeMeta(meta map[string]any) map[string]any {

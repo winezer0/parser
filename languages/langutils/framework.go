@@ -123,7 +123,7 @@ func MineTemplateHandlers(src []byte, filePath, componentID, lang string, result
 			From: componentID, To: basetypes.ToNodeIDWithContext(toNode, pc), Kind: basetypes.EdgeReferences,
 			SourceFile: filePath, Line: 1 + strings.Count(string(tmpl[:m[0]]), "\n"),
 			Origin: origin,
-			Vias:    basetypes.ViaTemplateHandler,
+			Vias:   []string{basetypes.ViaTemplateHandler},
 			Meta:   map[string]any{basetypes.MetaRefContext: basetypes.RefContextCallback},
 		}
 		result.AddEdge(edge)

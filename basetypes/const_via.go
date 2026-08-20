@@ -1,6 +1,6 @@
 package basetypes
 
-// Via constants are Edge.Vias values. Do not store via semantics in Edge.Meta.
+// Via constants are individual Edge.Vias values. Do not store via semantics in Edge.Meta.
 const (
 	// ViaContracts identifies contract synthesis and matching edges.
 	ViaContracts = "contracts"

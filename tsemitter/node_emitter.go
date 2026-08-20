@@ -45,7 +45,7 @@ type EdgeSpec struct {
 	To   basetypes.ToNode
 	Kind basetypes.EdgeKind
 	Line int
-	Via  string
+	Vias []string
 }
 
 // NewNodeEmitter creates an emitter and automatically prepares file-level emission state.
@@ -102,7 +102,7 @@ func (e *NodeEmitter) Node(spec NodeSpec) *basetypes.Node {
 func (e *NodeEmitter) Edge(spec EdgeSpec) *basetypes.Edge {
 	basetypes.ApplyParserContextToToNode(&spec.To, e.Context)
 	edge := basetypes.MakeEdge(spec.From, spec.To, spec.Kind, e.FilePath, spec.Line)
-	edge.Vias = spec.Vias
+	edge.Vias = append([]string(nil), spec.Vias...)
 	basetypes.ApplyParserContextToEdge(edge, e.Context)
 	return edge
 }

@@ -7,7 +7,7 @@ import (
 	"github.com/winezer0/parser/basetypes"
 )
 
-// TestCppOperatorOverload tests operator overload function node 
+// TestCppOperatorOverload tests operator overload function node
 func TestCppOperatorOverload(t *testing.T) {
 	src := []byte(`struct S {
   S operator+(const S& other);
@@ -37,7 +37,7 @@ S S::operator+(const S& other) {
 	}
 }
 
-// TestCppOperatorCallOperator tests operator() call  operator() 
+// TestCppOperatorCallOperator tests operator() call  operator()
 func TestCppOperatorCallOperator(t *testing.T) {
 	src := []byte(`struct F {
   int operator()(int x) { return x * 2; }
@@ -65,7 +65,7 @@ int main() {
 	}
 }
 
-// TestCppOperatorStream tests operator<< stream operator  operator<< 
+// TestCppOperatorStream tests operator<< stream operator  operator<<
 func TestCppOperatorStream(t *testing.T) {
 	src := []byte(`struct S {
   int value;
@@ -90,7 +90,7 @@ void operator<<(ostream& os, const S& s) {
 	}
 }
 
-// TestCppQtObject tests Qt Q_OBJECT class marker  Qt Q_OBJECT 
+// TestCppQtObject tests Qt Q_OBJECT class marker  Qt Q_OBJECT
 func TestCppQtObject(t *testing.T) {
 	src := []byte(`class MyWidget {
   Q_OBJECT
@@ -117,7 +117,7 @@ public:
 	}
 }
 
-// TestCppQtSignal tests Qt emit signal call detection  Qt emit 
+// TestCppQtSignal tests Qt emit signal call detection  Qt emit
 func TestCppQtSignal(t *testing.T) {
 	src := []byte(`class Emitter : public QObject {
   Q_OBJECT
@@ -136,7 +136,7 @@ public:
 	var found bool
 	for _, e := range result.Edges {
 		if e.Kind == basetypes.EdgeEmits {
-			if e.Vias == basetypes.ViaQtSignal {
+			if len(e.Vias) == 1 && e.Vias[0] == basetypes.ViaQtSignal {
 				found = true
 				break
 			}
@@ -157,7 +157,7 @@ func TestCppQtNoSignal(t *testing.T) {
 		t.Fatal(err)
 	}
 	for _, e := range result.Edges {
-		if e.Kind == basetypes.EdgeEmits && e.Vias == basetypes.ViaQtSignal {
+		if e.Kind == basetypes.EdgeEmits && len(e.Vias) == 1 && e.Vias[0] == basetypes.ViaQtSignal {
 			t.Fatalf("unexpected Qt signal edge for non-emit call: %s", e.To)
 		}
 	}
@@ -192,7 +192,7 @@ func TestCppFunctionShapeParams(t *testing.T) {
 	t.Fatal("expected function node 'add'")
 }
 
-// TestCppFunctionShapeComplexParams tests complex parameter type signatures 
+// TestCppFunctionShapeComplexParams tests complex parameter type signatures
 func TestCppFunctionShapeComplexParams(t *testing.T) {
 	src := []byte(`void process(const std::string& name, int* count) {
 }
@@ -219,7 +219,7 @@ func TestCppFunctionShapeComplexParams(t *testing.T) {
 	t.Fatal("expected function node for process")
 }
 
-// TestCppFunctionShapeReturnType tests return type extraction 
+// TestCppFunctionShapeReturnType tests return type extraction
 func TestCppFunctionShapeReturnType(t *testing.T) {
 	src := []byte(`int getName(int id) {
   return id;

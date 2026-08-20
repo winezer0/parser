@@ -227,7 +227,7 @@ func (h *KtHandler) emitSpringInjectEdge(ann *sitter.Node, src []byte, em *tsemi
 	}
 	toNode := basetypes.ToNode{Name: fieldName, Language: basetypes.LanguageKotlin, NodeKind: basetypes.KindField, IsResolved: false}
 	edge := basetypes.MakeEdgeWithMeta(callerID, toNode, basetypes.EdgeConsumes, filePath, line, meta)
-	edge.Vias = basetypes.ViaSpringDI
+	edge.Vias = []string{basetypes.ViaSpringDI}
 	result.AddEdge(em.PrepareEdge(edge))
 }
 

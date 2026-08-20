@@ -1,6 +1,9 @@
 package basetypes
 
-import "testing"
+import (
+	"reflect"
+	"testing"
+)
 
 func TestDeduplicateEdges_MergesOriginOnlyDifference(t *testing.T) {
 	result := &ExtractionResult{}
@@ -95,14 +98,14 @@ func TestDeduplicateEdgesPreservesViaFromEitherDuplicate(t *testing.T) {
 	}
 	withVia := &Edge{
 		From: "caller", To: "target", Kind: EdgeCalls, SourceFile: "main.go", Line: 3,
-		Origin: OriginASTResolved, Vias: ViaGRPCStub,
+		Origin: OriginASTResolved, Vias: []string{ViaGRPCStub},
 	}
 
 	for _, edges := range [][]*Edge{{base, withVia}, {withVia, base}} {
 		result := &ExtractionResult{Edges: edges}
 		result.DeduplicateEdges()
-		if len(result.Edges) != 1 || result.Edges[0].Vias != ViaGRPCStub {
-			t.Fatalf("deduplicated Via = %q, want %q", result.Edges[0].Vias, ViaGRPCStub)
+		if len(result.Edges) != 1 || len(result.Edges[0].Vias) != 1 || result.Edges[0].Vias[0] != ViaGRPCStub {
+			t.Fatalf("deduplicated Vias = %#v, want %q", result.Edges[0].Vias, ViaGRPCStub)
 		}
 	}
 }
@@ -185,18 +188,19 @@ func TestDeduplicateEdgesMergesConflictingDerivedMetaDeterministically(t *testin
 	}
 }
 
-func TestDeduplicateEdgesUsesDeterministicViaConflictPolicy(t *testing.T) {
+func TestDeduplicateEdgesMergesAllViasDeterministically(t *testing.T) {
 	for _, reverse := range []bool{false, true} {
-		first := &Edge{From: "caller", To: "target", Kind: EdgeCalls, SourceFile: "main.go", Line: 3, Vias: ViaTemporalStub}
-		second := &Edge{From: "caller", To: "target", Kind: EdgeCalls, SourceFile: "main.go", Line: 3, Vias: ViaGRPCStub}
+		first := &Edge{From: "caller", To: "target", Kind: EdgeCalls, SourceFile: "main.go", Line: 3, Vias: []string{ViaTemporalStub}}
+		second := &Edge{From: "caller", To: "target", Kind: EdgeCalls, SourceFile: "main.go", Line: 3, Vias: []string{ViaGRPCStub}}
 		edges := []*Edge{first, second}
 		if reverse {
 			edges = []*Edge{second, first}
 		}
 		result := &ExtractionResult{Edges: edges}
 		result.DeduplicateEdges()
-		if len(result.Edges) != 1 || result.Edges[0].Vias != ViaGRPCStub {
-			t.Fatalf("conflicting Via = %q, want %q", result.Edges[0].Vias, ViaGRPCStub)
+		want := []string{ViaGRPCStub, ViaTemporalStub}
+		if len(result.Edges) != 1 || !reflect.DeepEqual(result.Edges[0].Vias, want) {
+			t.Fatalf("merged Vias = %#v, want %#v", result.Edges[0].Vias, want)
 		}
 		if len(result.Edges[0].Meta) != 0 {
 			t.Fatalf("Via conflict must not create metadata: %#v", result.Edges[0].Meta)

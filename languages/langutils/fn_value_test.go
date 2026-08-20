@@ -28,8 +28,8 @@ func TestEmitFnValueCandidates_UsesASTInferredOrigin(t *testing.T) {
 	if edge.Origin != basetypes.OriginASTInferred {
 		t.Fatalf("expected ast_inferred origin, got %s", edge.Origin)
 	}
-	if edge.Vias != basetypes.ViaCallbackCandidate {
-		t.Fatalf("expected callback candidate via, got %s", edge.Vias)
+	if len(edge.Vias) != 1 || edge.Vias[0] != basetypes.ViaCallbackCandidate {
+		t.Fatalf("expected callback candidate via, got %v", edge.Vias)
 	}
 	if edge.Meta[basetypes.MetaFnValueName] != "handler" {
 		t.Fatalf("expected fn value meta, got %v", edge.Meta[basetypes.MetaFnValueName])

@@ -31,11 +31,10 @@ type Edge struct {
 	Origin string `json:"origin,omitempty"`
 	// CrossRepo marks whether the edge links across repositories.
 	CrossRepo bool `json:"cross_repo,omitempty"`
-	// Via is a readable provenance channel for synthesized or inferred edges,
-	// for example grpc.stub, sql.callsite, or temporal.start. It identifies the
-	// framework or rule that produced the edge and is not part of edge identity
-	// or deduplication.
-	Via string `json:"via,omitempty"`
+	// Vias records all readable provenance channels that produced a synthesized
+	// or inferred edge, for example grpc.stub, sql.callsite, or temporal.start.
+	// It is evidence only and is not part of edge identity or deduplication.
+	Vias []string `json:"vias,omitempty"`
 	// Alias is the renamed name carried by a per-binding import or a
 	// re-export edge - the local name for `import { x as alias }` and the
 	// exported name for `export { x as alias } from `. Empty when the binding

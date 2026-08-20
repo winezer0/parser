@@ -23,7 +23,7 @@ func (h *JSHandler) ProcessCalls(src []byte, em *tsemitter.NodeEmitter, ctx *bas
 			if module := langutils.DetectRNNativeModule(c.receiver, hc.rnVars); module != "" {
 				toNode := basetypes.ToNode{Name: c.name, TypeName: module, Language: basetypes.LanguageJavaScript, NodeKind: basetypes.KindMethod, IsResolved: false, ArgCount: c.argCount}
 				edge := basetypes.MakeEdge(callerID, toNode, basetypes.EdgeCalls, em.FilePath, c.line)
-				edge.Vias = basetypes.ViaRNNative
+				edge.Vias = []string{basetypes.ViaRNNative}
 				edge.Meta = map[string]any{basetypes.MetaRNModule: module, basetypes.MetaRNMethod: c.name, basetypes.MetaBridge: "rn"}
 				em.Result.AddEdge(em.PrepareEdge(edge))
 				continue

@@ -461,7 +461,7 @@ public class User {
 	}
 	found := false
 	for _, e := range result.Edges {
-		if e.Kind == basetypes.EdgeConsumes && e.Vias == basetypes.ViaEFCoreDbSet {
+		if e.Kind == basetypes.EdgeConsumes && len(e.Vias) == 1 && e.Vias[0] == basetypes.ViaEFCoreDbSet {
 			if e.Meta[basetypes.MetaEntityType] == "User" {
 				found = true
 				break

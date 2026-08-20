@@ -47,6 +47,7 @@ func normalizedPersistedEdge(edge *basetypes.Edge) *basetypes.Edge {
 		}
 	}
 	copy.NormalizeEdge()
+	copy.Vias = basetypes.NormalizeVias(copy.Vias)
 	basetypes.NormalizeEdgeLocation(&copy)
 	return &copy
 }
@@ -57,7 +58,7 @@ func mergePersistedDuplicateEdge(existing, incoming *basetypes.Edge) {
 	if existing == nil || incoming == nil {
 		return
 	}
-	existing.Vias = basetypes.PreferredEdgeVia(existing.Vias, incoming.Vias)
+	existing.Vias = basetypes.MergeVias(existing.Vias, incoming.Vias)
 	if basetypes.OriginRank(incoming.Origin) > basetypes.OriginRank(existing.Origin) {
 		existing.Origin = incoming.Origin
 	}
