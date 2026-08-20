@@ -103,7 +103,7 @@ func TestMyBatisExtract_IncludeFragment(t *testing.T) {
 		}
 	}
 	for _, e := range result.Edges {
-		if e.Kind == basetypes.EdgeReferences && e.Vias == basetypes.ViaMybatisInclude {
+		if e.Kind == basetypes.EdgeReferences && len(e.Vias) == 1 && e.Vias[0] == basetypes.ViaMybatisInclude {
 			refFound = true
 		}
 	}
@@ -162,7 +162,7 @@ func TestMyBatisExtract_DynamicDialectAndResultMapMetadata(t *testing.T) {
 	}
 	var resultMapRef bool
 	for _, edge := range result.Edges {
-		if edge.Kind == basetypes.EdgeReferences && edge.From == statement.ID && edge.Vias == "" {
+		if edge.Kind == basetypes.EdgeReferences && edge.From == statement.ID && len(edge.Vias) == 0 {
 			target := basetypes.ParseToNode(edge.To)
 			if target.NodeKind == basetypes.KindResource && target.Name == "userMap" {
 				resultMapRef = true
@@ -225,7 +225,7 @@ func TestMyBatisExtract_StatementMatrix(t *testing.T) {
 	}
 	var includeFound bool
 	for _, edge := range result.Edges {
-		if edge.Kind == basetypes.EdgeReferences && edge.Vias == basetypes.ViaMybatisInclude {
+		if edge.Kind == basetypes.EdgeReferences && len(edge.Vias) == 1 && edge.Vias[0] == basetypes.ViaMybatisInclude {
 			includeFound = true
 			break
 		}

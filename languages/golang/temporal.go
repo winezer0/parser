@@ -183,7 +183,7 @@ func (h *GoHandler) applyGoTemporalRegisterMeta(edge *basetypes.Edge, c goDeferr
 	if edge.Meta == nil {
 		edge.Meta = make(map[string]any)
 	}
-	edge.Vias = basetypes.ViaTemporalRegister
+	edge.Vias = []string{basetypes.ViaTemporalRegister}
 	edge.Meta[basetypes.MetaTemporalKind] = kind
 	edge.Meta[basetypes.MetaTemporalName] = c.tempName
 	if c.tempRegisteredName != "" {
@@ -199,7 +199,7 @@ func (h *GoHandler) applyGoTemporalDispatchMeta(edge *basetypes.Edge, c goDeferr
 	if edge.Meta == nil {
 		edge.Meta = make(map[string]any)
 	}
-	edge.Vias = basetypes.ViaTemporalDispatch
+	edge.Vias = []string{basetypes.ViaTemporalDispatch}
 	if c.tempKind != "" {
 		edge.Meta[basetypes.MetaTemporalKind] = c.tempKind
 	}

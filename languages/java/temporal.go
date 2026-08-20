@@ -173,7 +173,7 @@ func (h *JavaHandler) emitJavaTemporalInvoker(c javaDeferredCall, callerID strin
 		SourceFile: filePath,
 		Line:       c.line,
 		Origin:     basetypes.OriginASTResolved,
-		Vias:        basetypes.ViaTemporalStub,
+		Vias:       []string{basetypes.ViaTemporalStub},
 		Meta:       meta,
 	}
 	result.AddEdge(em.PrepareEdge(edge))

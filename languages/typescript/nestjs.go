@@ -165,7 +165,7 @@ func (h *TSHandler) emitInjectFromDecorator(dec *sitter.Node, src []byte, classI
 	seenInject[tok] = struct{}{}
 	toNode := basetypes.ToNode{Name: tok, Language: basetypes.LanguageTypeScript, NodeKind: basetypes.KindType, IsResolved: false}
 	edge := em.Edge(tsemitter.EdgeSpec{From: classID, To: toNode, Kind: basetypes.EdgeConsumes, Line: int(dec.StartPoint().Row) + 1})
-	edge.Vias = basetypes.ViaInjectDecorator
+	edge.Vias = []string{basetypes.ViaInjectDecorator}
 	edge.Meta = map[string]any{basetypes.MetaDIToken: tok}
 	em.Result.AddEdge(em.PrepareEdge(edge))
 	// emit DI contract event (Consumer)

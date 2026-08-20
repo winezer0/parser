@@ -109,7 +109,7 @@ func mybatisMetaStringSliceContains(value any, want string) bool {
 
 func hasMyBatisIncludeEdge(edges []*basetypes.Edge, from, name string) bool {
 	for _, edge := range edges {
-		if edge == nil || edge.Kind != basetypes.EdgeReferences || edge.Vias != basetypes.ViaMybatisInclude || edge.From != from {
+		if edge == nil || edge.Kind != basetypes.EdgeReferences || len(edge.Vias) != 1 || edge.Vias[0] != basetypes.ViaMybatisInclude || edge.From != from {
 			continue
 		}
 		if target := basetypes.ParseToNode(edge.To); target.Name == name {

@@ -27,7 +27,7 @@ func Connect(conn *grpc.ClientConn) {
 	found := false
 	for _, e := range calls {
 		if e.Meta != nil {
-			if e.Vias == basetypes.ViaGRPCStub {
+			if len(e.Vias) == 1 && e.Vias[0] == basetypes.ViaGRPCStub {
 				found = true
 				break
 			}
@@ -116,7 +116,7 @@ func Handler(conn interface{}) {
 	calls := edgesOfKind(result.Edges, basetypes.EdgeCalls)
 	for _, e := range calls {
 		if e.Meta != nil {
-			if e.Vias == basetypes.ViaGRPCStub {
+			if len(e.Vias) == 1 && e.Vias[0] == basetypes.ViaGRPCStub {
 				// Verify grpc_service and grpc_method metadata
 				if _, ok := e.Meta[basetypes.MetaGRPCService]; !ok {
 					t.Error("expected grpc_service meta on gRPC stub edge")
@@ -148,7 +148,7 @@ func Process(data []byte) {
 	calls := edgesOfKind(result.Edges, basetypes.EdgeCalls)
 	for _, e := range calls {
 		if e.Meta != nil {
-			if e.Vias == basetypes.ViaGRPCStub {
+			if len(e.Vias) == 1 && e.Vias[0] == basetypes.ViaGRPCStub {
 				t.Error("non-gRPC call should not be detected as gRPC stub")
 			}
 		}

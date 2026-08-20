@@ -353,7 +353,7 @@ func (h *GoHandler) ProcessCalls(src []byte, em *tsemitter.NodeEmitter, ctx *bas
 			}
 			edge := basetypes.MakeEdge(callerID, toNode, basetypes.EdgeCalls, em.FilePath, c.line)
 			edge.Source = basetypes.SourceImport
-			edge.Vias = basetypes.ViaGRPCStub
+			edge.Vias = []string{basetypes.ViaGRPCStub}
 			edge.Meta = map[string]any{basetypes.MetaGRPCService: svc, basetypes.MetaGRPCMethod: c.method}
 			h.stampGoReturnUsage(edge, c, callerID, src, paramNamesByFunc)
 			em.Result.AddEdge(em.PrepareEdge(edge))

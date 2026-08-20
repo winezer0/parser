@@ -139,11 +139,11 @@ func TestNodeEmitterEdgeSpecCarriesVia(t *testing.T) {
 
 	edge := em.Edge(EdgeSpec{
 		From: "from-id", To: basetypes.ToNode{Name: "Target", NodeKind: basetypes.KindFunction, IsResolved: true},
-		Kind: basetypes.EdgeCalls, Line: 3, Vias: basetypes.ViaGRPCStub,
+		Kind: basetypes.EdgeCalls, Line: 3, Vias: []string{basetypes.ViaGRPCStub},
 	})
 
-	if edge.Vias != basetypes.ViaGRPCStub {
-		t.Fatalf("edge Via = %q, want %q", edge.Vias, basetypes.ViaGRPCStub)
+	if len(edge.Vias) != 1 || edge.Vias[0] != basetypes.ViaGRPCStub {
+		t.Fatalf("edge Vias = %#v, want %q", edge.Vias, basetypes.ViaGRPCStub)
 	}
 }
 
