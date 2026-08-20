@@ -9,10 +9,10 @@ import (
 func TestNormalizeFrameworkMetadataRouteAndPubSub(t *testing.T) {
 	result := &basetypes.ExtractionResult{Nodes: []*basetypes.Node{
 		{Kind: basetypes.KindEvent, Meta: map[string]any{
-			basetypes.MetaEventKind:  basetypes.EventKindRoute,
-			basetypes.MetaPath:       "/users/:id/",
-			basetypes.MetaHTTPMethod: "get",
-			basetypes.MetaHandler:    "getUser",
+			basetypes.MetaEventKind:     basetypes.EventKindRoute,
+			basetypes.MetaPath:          "/users/:id/",
+			basetypes.MetaHTTPMethod:    "get",
+			basetypes.MetaRouteHandlers: []string{"getUser"},
 		}},
 		{Kind: basetypes.KindEvent, Meta: map[string]any{
 			basetypes.MetaEventKind: basetypes.EventKindPubSub,
@@ -23,10 +23,10 @@ func TestNormalizeFrameworkMetadataRouteAndPubSub(t *testing.T) {
 	NormalizeFrameworkMetadata(result)
 
 	route := result.Nodes[0].Meta
-	if route[basetypes.MetaRoutePath] != "/users/{p1}" || route[basetypes.MetaPath] != "/users/{p1}" {
+	if route[basetypes.MetaPath] != "/users/{p1}" {
 		t.Fatalf("route paths = %#v", route)
 	}
-	if route[basetypes.MetaRouteMethod] != "GET" || route[basetypes.MetaHTTPMethod] != "GET" {
+	if route[basetypes.MetaHTTPMethod] != "GET" {
 		t.Fatalf("route methods = %#v", route)
 	}
 	if route[basetypes.MetaContractID] != "http::GET::/users/{p1}" {
@@ -53,9 +53,6 @@ func TestNormalizeFrameworkMetadataTRPCPreservesRPCPath(t *testing.T) {
 	NormalizeFrameworkMetadata(result)
 	if meta[basetypes.MetaPath] != "app.user" || meta[basetypes.MetaContractID] != "trpc::RPC::app.user" {
 		t.Fatalf("tRPC metadata changed = %#v", meta)
-	}
-	if meta[basetypes.MetaRouteMethod] != "RPC" {
-		t.Fatalf("tRPC route method = %#v", meta[basetypes.MetaRouteMethod])
 	}
 }
 

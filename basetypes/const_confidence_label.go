@@ -15,8 +15,8 @@ func ConfidenceLabelFor(kind EdgeKind, confidence float64) string {
 	switch kind {
 	case EdgeDefines, EdgeImports, EdgeContains, EdgeExtends,
 		EdgeMemberOf, EdgeImplements, EdgeProvides, EdgeConsumes,
-		EdgeMatches, EdgeBridges, EdgeParamOf, EdgeAliases,
-		EdgeComposes, EdgeOverrides, EdgeLicensedAs, EdgeOwns,
+		EdgeMatches, EdgeParamOf, EdgeAliases,
+		EdgeComposes, EdgeLicensedAs, EdgeOwns,
 		EdgeAuthored, EdgeGeneratedBy, EdgeDependsOnModule,
 		EdgePackageWorkspaceMember, EdgeCaptures,
 		EdgeRouteDispatches, EdgeDispatchesTo, EdgeProducesTopic, EdgeConsumesTopic,
@@ -24,8 +24,7 @@ func ConfidenceLabelFor(kind EdgeKind, confidence float64) string {
 		EdgeValueFlow, EdgeArgOf, EdgeReturnsTo,
 		EdgeConfigures, EdgeMounts, EdgeExposes,
 		EdgeDependsOn, EdgeUsesEnv,
-		EdgeReadsEnv, EdgeAccessesField,
-		EdgeCrossRepoImplements, EdgeCrossRepoExtends:
+		EdgeReadsEnv, EdgeAccessesField:
 		return ConfLabelExtracted
 	}
 	switch {

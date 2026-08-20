@@ -34,11 +34,10 @@ func (h *PhpHandler) emitSymfonyRoutes(src []byte, filePath string, em *tsemitte
 
 // emitSymfonyRoutesWithIndex emits Symfony routes from a shared syntax index.
 func (h *PhpHandler) emitSymfonyRoutesWithIndex(src []byte, filePath string, em *tsemitter.NodeEmitter, index *langutils.SyntaxNodeIndex) {
-	funcRangeIndex := basetypes.BuildFuncRangeIndex(em.Result)
 	for _, n := range append(index.Nodes("method_declaration"), index.Nodes("function_definition")...) {
 		route, ok := phpSymfonyRouteFromNode(n, src)
 		if ok {
-			h.emitSymfonyRoute(route, filePath, funcRangeIndex, em)
+			h.emitSymfonyRoute(route, filePath, em)
 		}
 	}
 }
@@ -107,19 +106,12 @@ func phpSymfonyRouteMethods(methods string) string {
 	return methods
 }
 
-// emitSymfonyRoute emits Symfony Route event nodes and handler call edges.
-func (h *PhpHandler) emitSymfonyRoute(route phpSymfonyRoute, filePath string, funcRangeIndex *basetypes.FuncRangeIndex, em *tsemitter.NodeEmitter) {
-	callerID := funcRangeIndex.FindEnclosingFunc(route.line)
-	if callerID == "" {
-		callerID = filePath
-	}
+// emitSymfonyRoute emits Symfony Route event nodes.
+func (h *PhpHandler) emitSymfonyRoute(route phpSymfonyRoute, filePath string, em *tsemitter.NodeEmitter) {
 	node := h.buildSymfonyRouteNode(route, filePath, em)
 	if !phpResultHasNode(em.Result, node.ID) {
 		em.Result.AddNode(em.PrepareNode(node))
 		em.Result.AddEdge(em.PrepareEdge(phpDefinesEdge(em.FileID, node.ID, filePath, route.line)))
-	}
-	if callerID != "" {
-		em.Result.AddEdge(em.PrepareEdge(phpSymfonyRouteCallEdge(callerID, route, filePath)))
 	}
 }
 
@@ -148,22 +140,6 @@ func (h *PhpHandler) buildSymfonyRouteNode(route phpSymfonyRoute, filePath strin
 		Meta:      meta,
 	}
 	return em.PrepareNode(node)
-}
-
-// phpSymfonyRouteCallEdge builds a Symfony Route handler call edge.
-func phpSymfonyRouteCallEdge(callerID string, route phpSymfonyRoute, filePath string) *basetypes.Edge {
-	toNode := basetypes.ToNode{Name: route.handler, Language: basetypes.LanguagePHP, NodeKind: basetypes.KindMethod, IsResolved: false}
-	meta := map[string]any{
-		basetypes.MetaRouteMethod: route.methods,
-		basetypes.MetaRoutePath:   route.path,
-		basetypes.MetaFramework:   basetypes.FrameworkSymfony,
-	}
-	if route.name != "" {
-		meta[basetypes.MetaRouteName] = route.name
-	}
-	edge := basetypes.MakeEdgeWithMeta(callerID, toNode, basetypes.EdgeCalls, filePath, route.line, meta)
-	edge.Via = basetypes.ViaSymfonyRoute
-	return edge
 }
 
 func (h *PhpHandler) emitSymfonyDoctrineEntities(root *sitter.Node, src []byte, filePath string, em *tsemitter.NodeEmitter) {

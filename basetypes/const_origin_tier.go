@@ -163,8 +163,8 @@ func OriginToTier(origin string) string {
 func OriginTierByEdge(kind EdgeKind, confidence float64, semanticSource string) string {
 	// Semantic-source metadata takes priority. If present, classify as LSP-grade.
 	if semanticSource != "" {
-		// Interface implementation and overrides are marked as LSP dispatch.
-		if kind == EdgeImplements || kind == EdgeOverrides {
+		// Interface implementation is marked as LSP dispatch.
+		if kind == EdgeImplements {
 			return OriginLSPDispatch
 		}
 		// All other semantic-source-backed relationships are marked as precise LSP resolution.
@@ -175,11 +175,11 @@ func OriginTierByEdge(kind EdgeKind, confidence float64, semanticSource string) 
 	// These are unambiguous and therefore default to precise AST resolution.
 	switch kind {
 	case EdgeDefines, EdgeImports, EdgeContains, EdgeExtends, EdgeMemberOf,
-		EdgeImplements, EdgeProvides, EdgeConsumes, EdgeMatches, EdgeBridges,
+		EdgeImplements, EdgeProvides, EdgeConsumes, EdgeMatches,
 		// Coverage structural edges:
 		// the extractor emits an explicit source-to-target binding for each edge,
 		// so they share the post-AST structural layer.
-		EdgeParamOf, EdgeAliases, EdgeComposes, EdgeOverrides, EdgeLicensedAs,
+		EdgeParamOf, EdgeAliases, EdgeComposes, EdgeLicensedAs,
 		EdgeOwns, EdgeAuthored, EdgeGeneratedBy, EdgeDependsOnModule,
 		EdgePackageWorkspaceMember,
 		EdgeCaptures,
@@ -200,10 +200,7 @@ func OriginTierByEdge(kind EdgeKind, confidence float64, semanticSource string) 
 		EdgeConfigures, EdgeMounts, EdgeExposes, EdgeDependsOn, EdgeUsesEnv,
 		// Capability edges synthesized from existing structural edges.
 		// reads_config, reads, and writes belong to the same structural layer.
-		EdgeReadsEnv, EdgeAccessesField,
-		// Cross-repository type hierarchy relationships, excluding cross-repo calls.
-		// These parallel normal implementation and inheritance structure, so they also use precise AST resolution.
-		EdgeCrossRepoImplements, EdgeCrossRepoExtends:
+		EdgeReadsEnv, EdgeAccessesField:
 		return OriginASTResolved
 	}
 

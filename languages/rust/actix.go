@@ -43,7 +43,6 @@ var actixRouteAttrs = map[string]string{
 }
 
 func (h *RustHandler) emitActixRouteAttr(node *sitter.Node, src []byte, em *tsemitter.NodeEmitter, funcRanges *basetypes.FuncRangeIndex) {
-	filePath := em.FilePath
 	result := em.Result
 	text := node.Content(src)
 	text = strings.TrimPrefix(text, "#[")
@@ -68,22 +67,9 @@ func (h *RustHandler) emitActixRouteAttr(node *sitter.Node, src []byte, em *tsem
 	if callerID == "" {
 		return
 	}
-	canonical, paramNames := graphrelations.NormalizeRoutePath(routePath)
+	canonical, _ := graphrelations.NormalizeRoutePath(routePath)
 	contractID := graphrelations.BuildContractID("http", httpMethod, canonical)
-	toNode := basetypes.ToNode{Name: attrName, Language: basetypes.LanguageRust, NodeKind: basetypes.KindMethod, IsResolved: false}
-	edge := basetypes.MakeEdge(callerID, toNode, basetypes.EdgeCalls, filePath, line)
-	meta := map[string]any{
-		basetypes.MetaHTTPMethod: httpMethod,
-		basetypes.MetaRoutePath:  canonical,
-		basetypes.MetaContractID: contractID,
-	}
-	edge.Via = basetypes.ViaActixRoute
-	if len(paramNames) > 0 {
-		meta[basetypes.MetaPathParams] = paramNames
-	}
-	edge.Meta = meta
-	result.AddEdge(em.PrepareEdge(edge))
-	// Emit route event node
+	// Emit route event node; handler metadata drives the route Provides edge.
 	emitRustRouteEvent(canonical, httpMethod, contractID, callerID, line, basetypes.FrameworkActix, rustRouteHandlerName(result, callerID), em)
 }
 

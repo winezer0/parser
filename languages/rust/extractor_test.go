@@ -436,14 +436,24 @@ async fn main() {
 		t.Fatal(err)
 	}
 	found := false
-	for _, e := range result.Edges {
-		if e.Kind == basetypes.EdgeCalls && e.Via == basetypes.ViaAxumRoute {
+	for _, n := range result.Nodes {
+		if n.Kind == basetypes.KindEvent && n.Meta[basetypes.MetaFramework] == basetypes.FrameworkAxum {
 			found = true
 			break
 		}
 	}
 	if !found {
-		t.Fatal("expected Axum route edge")
+		t.Fatal("expected Axum route event")
+	}
+	hasProvides := false
+	for _, e := range result.Edges {
+		if e.Kind == basetypes.EdgeProvides {
+			hasProvides = true
+			break
+		}
+	}
+	if !hasProvides {
+		t.Fatal("expected EdgeProvides for Axum route handler")
 	}
 }
 

@@ -89,7 +89,7 @@ func RefContextOf(e *Edge, fromKind NodeKind) string {
 		// Read or write relation: regular value reference.
 		return RefContextValue
 
-	case EdgeReferences, EdgeImplements, EdgeExtends, EdgeComposes, EdgeAliases, EdgeOverrides:
+	case EdgeReferences, EdgeImplements, EdgeExtends, EdgeComposes, EdgeAliases:
 		// Reference, interface implementation, inheritance, composition, alias, or override: type reference.
 		return RefContextType
 

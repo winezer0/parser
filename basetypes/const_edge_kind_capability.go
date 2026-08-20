@@ -3,13 +3,6 @@ package basetypes
 // Capability edges are higher-level semantic edges synthesized from existing relations to model business capabilities uniformly.
 // They do not require per-language adaptation and can be queried directly by capability dimension.
 const (
-	// EdgeExecutesProcess links a function or method to the external process it launches.
-	// It covers os/exec, subprocess, Runtime.exec, and similar process APIs.
-	// The target is a process-style node of type KindString with ID `string::process::<call kind>`.
-	// This supports auditing all code paths that execute external commands.
-	// The edge is synthesized automatically from process-call EdgeCalls relations.
-	EdgeExecutesProcess EdgeKind = "executes_process"
-
 	// EdgeAccessesField links a function or method to the struct fields or class properties it reads or writes.
 	// It is synthesized by merging EdgeReads and EdgeWrites whose targets are field nodes, providing a unified field-access capability.
 	// Metadata access is either read or write to distinguish the operation.

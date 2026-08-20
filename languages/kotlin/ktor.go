@@ -4,19 +4,33 @@ import (
 	"strings"
 
 	"github.com/winezer0/parser/basetypes"
-	"github.com/winezer0/parser/languages/langutils"
 	"github.com/winezer0/parser/tsemitter"
 	sitter "github.com/winezer0/parser/tsitter"
 )
 
 // emitKtorEdges scans the Ktor framework semantics in Kotlin source code and emits associated edges
-func (h *KtHandler) emitKtorEdges(src []byte, em *tsemitter.NodeEmitter, ctx *basetypes.HandlerCtx) {
+func (h *KtHandler) emitKtorEdges(src []byte, em *tsemitter.NodeEmitter, _ *basetypes.HandlerCtx) {
+	if !hasKtorRoutingImport(em.Root, src) {
+		return
+	}
 	result := em.Result
 	funcRanges := buildFuncRanges(result)
-	index := langutils.GetSyntaxNodeIndex(ctx, em.Root)
-	for _, node := range index.Nodes("call_expression") {
+	walkKtorNodes(em.Root, func(node *sitter.Node) bool {
 		h.emitKtorRouteCall(node, src, em, funcRanges)
-	}
+		return true
+	})
+}
+
+func hasKtorRoutingImport(root *sitter.Node, src []byte) bool {
+	found := false
+	walkKtorNodes(root, func(node *sitter.Node) bool {
+		if node.Type() == "import_header" && strings.Contains(node.Content(src), "io.ktor") {
+			found = true
+			return false
+		}
+		return true
+	})
+	return found
 }
 
 // walkKtorNodes traverses all child nodes of the AST (including unnamed nodes to override the Kotlin function_body)
@@ -45,8 +59,6 @@ var ktorHTTPMethods = map[string]string{
 
 // emitKtorRouteCall detects Ktor route calls and emits edges
 func (h *KtHandler) emitKtorRouteCall(node *sitter.Node, src []byte, em *tsemitter.NodeEmitter, funcRanges *funcRange) {
-	filePath := em.FilePath
-	result := em.Result
 	if node == nil {
 		return
 	}
@@ -67,35 +79,56 @@ func (h *KtHandler) emitKtorRouteCall(node *sitter.Node, src []byte, em *tsemitt
 	if !isRoute {
 		return
 	}
-	args := node.ChildByFieldName("arguments")
+	args := ktorCallArguments(node)
 	if args == nil {
 		return
 	}
-	routePath := extractKtorRoutePath(args, src)
+	routePath, hasRoutePath := extractKtorRoutePath(args, src)
+	handler := extractKtorRouteHandler(args, src)
 	line := int(node.StartPoint().Row) + 1
 	callerID := findEnclosingFunc(funcRanges, line)
 	if callerID == "" {
 		return
 	}
-	toNode := basetypes.ToNode{Name: methodName, Language: basetypes.LanguageKotlin, NodeKind: basetypes.KindMethod, IsResolved: false}
-	meta := map[string]any{
-		basetypes.MetaHTTPMethod: httpMethod,
-		basetypes.MetaRoutePath:  routePath,
-		basetypes.MetaHandler:    methodName,
-	}
-	edge := basetypes.MakeEdgeWithMeta(callerID, toNode, basetypes.EdgeCalls, filePath, line, meta)
-	edge.Via = basetypes.ViaKtorRoute
-	result.AddEdge(em.PrepareEdge(edge))
-	// Emit routing event node
-	if routePath != "" {
-		emitKotlinRouteEvent(routePath, httpMethod, callerID, line, basetypes.FrameworkKtor, "", em)
+	// Emit a routing event. Inline Ktor DSL lambdas have no stable handler node;
+	// explicit function references are retained in route metadata for Provides derivation.
+	if hasRoutePath {
+		emitKotlinRouteEvent(routePath, httpMethod, callerID, line, basetypes.FrameworkKtor, handler, em)
 	}
 }
 
-// extractKtorRoutePath extracts the path from the parameters of the Ktor route call
-func extractKtorRoutePath(args *sitter.Node, src []byte) string {
+func isKtorHTTPMethod(name string) bool {
+	_, ok := ktorHTTPMethods[name]
+	return ok
+}
+
+func ktorCallArguments(node *sitter.Node) *sitter.Node {
+	if node == nil {
+		return nil
+	}
+	if args := node.ChildByFieldName("arguments"); args != nil {
+		return args
+	}
+	for i := 0; i < int(node.NamedChildCount()); i++ {
+		child := node.NamedChild(i)
+		if child == nil || child.Type() != "call_suffix" {
+			continue
+		}
+		for j := 0; j < int(child.NamedChildCount()); j++ {
+			args := child.NamedChild(j)
+			if args != nil && args.Type() == "value_arguments" {
+				return args
+			}
+		}
+	}
+	return nil
+}
+
+// extractKtorRoutePath extracts the path from the parameters of the Ktor route call.
+// An empty string is a valid Ktor root route and is returned with hasPath=true.
+func extractKtorRoutePath(args *sitter.Node, src []byte) (path string, hasPath bool) {
 	for i := 0; i < int(args.NamedChildCount()); i++ {
-		arg := args.NamedChild(i)
+		arg := unwrapKtorValueArgument(args.NamedChild(i))
 		if arg == nil {
 			continue
 		}
@@ -105,12 +138,52 @@ func extractKtorRoutePath(args *sitter.Node, src []byte) string {
 				if frag != nil {
 					text := strings.TrimSpace(frag.Content(src))
 					if text != "" {
-						return text
+						return text, true
 					}
 				}
 			}
+			rawPath := strings.TrimSpace(arg.Content(src))
+			if len(rawPath) >= 2 && rawPath[0] == '"' && rawPath[len(rawPath)-1] == '"' {
+				return rawPath[1 : len(rawPath)-1], true
+			}
+			return strings.Trim(rawPath, " \t\"'`"), true
+		}
+	}
+	return "", false
+}
+
+// extractKtorRouteHandler extracts an explicit function reference from route arguments.
+// The usual `get("/path") { ... }` DSL form is intentionally handlerless because its
+// inline lambda does not have a stable callable node at this stage.
+func extractKtorRouteHandler(args *sitter.Node, src []byte) string {
+	if args == nil {
+		return ""
+	}
+	foundPath := false
+	for i := 0; i < int(args.NamedChildCount()); i++ {
+		arg := unwrapKtorValueArgument(args.NamedChild(i))
+		if arg == nil {
+			continue
+		}
+		if !foundPath {
+			if arg.Type() == "string" || arg.Type() == "string_literal" {
+				foundPath = true
+			}
+			continue
+		}
+		switch arg.Type() {
+		case "simple_identifier", "identifier":
 			return strings.TrimSpace(arg.Content(src))
+		case "callable_reference":
+			return strings.TrimPrefix(strings.TrimSpace(arg.Content(src)), "::")
 		}
 	}
 	return ""
+}
+
+func unwrapKtorValueArgument(node *sitter.Node) *sitter.Node {
+	for node != nil && node.Type() == "value_argument" && node.NamedChildCount() > 0 {
+		node = node.NamedChild(0)
+	}
+	return node
 }

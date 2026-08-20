@@ -33,8 +33,6 @@ func (h *RustHandler) emitAxumEdges(src []byte, em *tsemitter.NodeEmitter, ctx *
 
 // emitAxumRouteEdge Detects `.route("/path", get(handler))` calls
 func (h *RustHandler) emitAxumRouteEdge(node *sitter.Node, src []byte, em *tsemitter.NodeEmitter, funcRanges *basetypes.FuncRangeIndex) {
-	filePath := em.FilePath
-	result := em.Result
 	methodName := ""
 	if function := node.ChildByFieldName("function"); function != nil {
 		methodName = function.Content(src)
@@ -59,24 +57,9 @@ func (h *RustHandler) emitAxumRouteEdge(node *sitter.Node, src []byte, em *tsemi
 	if callerID == "" {
 		return
 	}
-	canonical, paramNames := graphrelations.NormalizeRoutePath(path)
+	canonical, _ := graphrelations.NormalizeRoutePath(path)
 	contractID := graphrelations.BuildContractID("http", "ANY", canonical)
-	meta := map[string]any{
-		basetypes.MetaRoutePath:  canonical,
-		basetypes.MetaContractID: contractID,
-	}
-	if len(paramNames) > 0 {
-		meta[basetypes.MetaPathParams] = paramNames
-	}
-	if handler != "" {
-		meta[basetypes.MetaHandler] = handler
-	}
-	toNode := basetypes.ToNode{Name: methodName, Language: basetypes.LanguageRust, NodeKind: basetypes.KindMethod, IsResolved: false}
-	edge := basetypes.MakeEdge(callerID, toNode, basetypes.EdgeCalls, filePath, line)
-	edge.Via = basetypes.ViaAxumRoute
-	edge.Meta = meta
-	result.AddEdge(em.PrepareEdge(edge))
-	// Emit route event node
+	// Emit route event node; handler metadata drives the route Provides edge.
 	emitRustRouteEvent(canonical, "ANY", contractID, callerID, line, basetypes.FrameworkAxum, handler, em)
 }
 
@@ -128,12 +111,12 @@ func extractRustHandlerArg(node *sitter.Node, src []byte) string {
 		return ""
 	}
 	if node.Type() == "call_expression" {
-		fn := node.ChildByFieldName("function")
-		if fn != nil {
-			return fn.Content(src)
+		args := node.ChildByFieldName("arguments")
+		if args != nil && args.NamedChildCount() > 0 {
+			return extractRustHandlerArg(args.NamedChild(int(args.NamedChildCount())-1), src)
 		}
 	}
-	return node.Content(src)
+	return strings.TrimSpace(node.Content(src))
 }
 
 // walkRustNodes Walks all child nodes of the AST

@@ -11,12 +11,6 @@ func EnsureRouteProvides(result *basetypes.ExtractionResult) {
 	deriveRouteHandlerProvides(result, nodes)
 }
 
-// DeriveRouteDispatches is kept as a compatibility wrapper for older callers.
-// Deprecated: use EnsureRouteProvides; route_dispatches are query-time projections.
-func DeriveRouteDispatches(result *basetypes.ExtractionResult) {
-	EnsureRouteProvides(result)
-}
-
 func deriveRouteHandlerProvides(result *basetypes.ExtractionResult, nodes map[string]*basetypes.Node) {
 	byName := make(map[string][]*basetypes.Node)
 	for _, node := range result.Nodes {
@@ -85,9 +79,6 @@ func routeHandlerNames(meta map[string]any) []string {
 	}
 	if handlers, ok := meta[basetypes.MetaRouteHandlers].([]string); ok {
 		return handlers
-	}
-	if handler, ok := meta[basetypes.MetaHandler].(string); ok && handler != "" {
-		return []string{handler}
 	}
 	return nil
 }

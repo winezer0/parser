@@ -82,8 +82,6 @@ func findSpringAnnotatedClass(node *sitter.Node) *sitter.Node {
 
 // emitSpringRouteEdge emits Spring MVC routing edge
 func (h *KtHandler) emitSpringRouteEdge(ann *sitter.Node, annName string, src []byte, em *tsemitter.NodeEmitter, funcRanges *funcRange) {
-	filePath := em.FilePath
-	result := em.Result
 	parent := ann.Parent()
 	if parent == nil {
 		return
@@ -111,20 +109,6 @@ func (h *KtHandler) emitSpringRouteEdge(ann *sitter.Node, annName string, src []
 	if callerID == "" {
 		return
 	}
-	mapping := annName
-	if routePath != "" {
-		mapping = annName + "(" + routePath + ")"
-	}
-	meta := map[string]any{
-		basetypes.MetaHTTPMethod: httpMethod,
-		basetypes.MetaRoutePath:  routePath,
-		basetypes.MetaMapping:    mapping,
-		basetypes.MetaHandler:    methodName,
-	}
-	toNode := basetypes.ToNode{Name: methodName, Language: basetypes.LanguageKotlin, NodeKind: basetypes.KindMethod, IsResolved: false}
-	edge := basetypes.MakeEdgeWithMeta(callerID, toNode, basetypes.EdgeCalls, filePath, line, meta)
-	edge.Via = basetypes.ViaSpringMVC
-	result.AddEdge(em.PrepareEdge(edge))
 	// Emit routing event node
 	if routePath != "" {
 		emitKotlinRouteEvent(routePath, httpMethod, callerID, line, basetypes.FrameworkSpring, methodName, em)

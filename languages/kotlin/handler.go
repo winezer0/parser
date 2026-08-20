@@ -57,6 +57,7 @@ func (h *KtHandler) ExtractNodes(src []byte, em *tsemitter.NodeEmitter, ctx *bas
 	var calls []kotlinDeferredCall
 	var reads []kotlinDeferredRead
 	var writes []kotlinDeferredWrite
+	hasKtorImport := hasKtorRoutingImport(em.Root, src)
 
 	prequery.EachMatch(h.qAll, em.Root, src, func(m prequery.QueryResult) {
 		switch {
@@ -113,6 +114,9 @@ func (h *KtHandler) ExtractNodes(src []byte, em *tsemitter.NodeEmitter, ctx *bas
 		case m.Captures["call.expr"] != nil:
 			expr := m.Captures["call.expr"]
 			callName := m.Captures["call.name"].Text
+			if hasKtorImport && isKtorHTTPMethod(callName) {
+				return
+			}
 			isCtor := len(callName) > 0 && unicode.IsUpper(rune(callName[0]))
 			calls = append(calls, kotlinDeferredCall{
 				name:          callName,

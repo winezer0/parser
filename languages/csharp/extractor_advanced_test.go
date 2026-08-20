@@ -272,16 +272,34 @@ public class UsersController {
 		t.Fatal(err)
 	}
 	found := false
-	for _, e := range result.Edges {
-		if e.Kind == basetypes.EdgeCalls && e.Via == basetypes.ViaAspnetAction {
-			if e.Meta[basetypes.MetaHandler] == "ListUsers" && e.Meta[basetypes.MetaHTTPMethod] == "GET" && e.Meta[basetypes.MetaRoutePath] == "/users" {
+	for _, n := range result.Nodes {
+		if n.Kind == basetypes.KindEvent && n.Meta[basetypes.MetaFramework] == basetypes.FrameworkASPNet {
+			handlers, _ := n.Meta[basetypes.MetaRouteHandlers].([]string)
+			hasHandler := false
+			for _, handler := range handlers {
+				if handler == "ListUsers" {
+					hasHandler = true
+					break
+				}
+			}
+			if hasHandler && n.Meta[basetypes.MetaHTTPMethod] == "GET" && n.Meta[basetypes.MetaPath] == "/users" {
 				found = true
 				break
 			}
 		}
 	}
 	if !found {
-		t.Fatal("expected ASP.NET action edge for GET /users")
+		t.Fatal("expected ASP.NET route event for GET /users")
+	}
+	hasProvides := false
+	for _, e := range result.Edges {
+		if e.Kind == basetypes.EdgeProvides {
+			hasProvides = true
+			break
+		}
+	}
+	if !hasProvides {
+		t.Fatal("expected EdgeProvides for ASP.NET route handler")
 	}
 }
 
@@ -299,8 +317,12 @@ public class UsersController {
 		t.Fatal(err)
 	}
 	for _, e := range result.Edges {
-		if e.Kind == basetypes.EdgeCalls && e.Via == basetypes.ViaAspnetAction {
-			t.Fatal("should not emit ASP.NET edges without Microsoft.AspNetCore import")
+		if e.Kind == basetypes.EdgeEmits {
+			for _, n := range result.Nodes {
+				if n.ID == e.To && n.Meta[basetypes.MetaFramework] == basetypes.FrameworkASPNet {
+					t.Fatal("should not emit ASP.NET routes without Microsoft.AspNetCore import")
+				}
+			}
 		}
 	}
 }

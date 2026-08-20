@@ -1,6 +1,8 @@
 package rust
 
 import (
+	"strings"
+
 	"github.com/winezer0/parser/basetypes"
 	"github.com/winezer0/parser/languages/langutils"
 	"github.com/winezer0/parser/prequery"
@@ -19,6 +21,7 @@ type rustHandlerContext struct {
 	tracingMatches []tracingMatch
 	indexReads     []rustDeferredRead
 	indexWrites    []rustDeferredWrite
+	hasAxumImport  bool
 	functionBodies *langutils.FunctionBodyIndex
 }
 
@@ -51,6 +54,7 @@ func (h *RustHandler) ExtractNodes(src []byte, em *tsemitter.NodeEmitter, ctx *b
 	em.PkgName = langutils.DerivePackageName(em.FilePath, em.Language, em.Root, src)
 
 	hc := newRustHandlerContext()
+	hc.hasAxumImport = strings.Contains(string(src), "use axum")
 	h.collectRustMatches(src, em, hc)
 
 	// Post-processing: aggregate Shape from emitted field nodes to type nodes
@@ -129,6 +133,9 @@ func (h *RustHandler) handleRustImportOrTypeMatch(m prequery.QueryResult, em *ts
 }
 
 func handleRustCallMatch(m prequery.QueryResult, src []byte, hc *rustHandlerContext) bool {
+	if hc.hasAxumImport && isAxumRouteRegistrationCall(m, src) {
+		return true
+	}
 	switch {
 	case m.Captures["callm.expr"] != nil:
 		hc.calls = append(hc.calls, rustSelectorCall(m))
@@ -141,6 +148,21 @@ func handleRustCallMatch(m prequery.QueryResult, src []byte, hc *rustHandlerCont
 		return false
 	}
 	return true
+}
+
+func isAxumRouteRegistrationCall(m prequery.QueryResult, src []byte) bool {
+	if m.Captures["callm.expr"] != nil {
+		return m.Captures["callm.method"].Text == "route" || m.Captures["callm.method"].Text == "route_with"
+	}
+	if m.Captures["callp.expr"] == nil {
+		return false
+	}
+	function := m.Captures["callp.expr"].Node.ChildByFieldName("function")
+	if function == nil {
+		return false
+	}
+	path := function.Content(src)
+	return path == "Router::new" || strings.HasPrefix(path, "axum::routing::")
 }
 
 func rustSelectorCall(m prequery.QueryResult) rustDeferredCall {

@@ -67,37 +67,16 @@ func (h *PhpHandler) thinkphpEmitRouteEdges(node *sitter.Node, args *sitter.Node
 	if len(parts) == 2 {
 		action = parts[1]
 	}
-	toNode := basetypes.ToNode{TypeName: controller, Method: action, Language: basetypes.LanguagePHP, NodeKind: basetypes.KindMethod, IsResolved: false}
 	callerID := funcRangeIndex.FindEnclosingFunc(line)
 	if callerID == "" {
 		callerID = filePath
 	}
 	routePath := joinThinkPHPPath(prefix, phpExtractRoutePath(args, src))
 	if method == "resource" || method == "rest" {
-		for _, resourceAction := range []string{"index", "create", "store", "show", "edit", "update", "destroy"} {
-			actionNode := basetypes.ToNode{TypeName: controller, Method: resourceAction, Language: basetypes.LanguagePHP, NodeKind: basetypes.KindMethod, IsResolved: false}
-			meta := map[string]any{
-				basetypes.MetaRouteMethod: method,
-				basetypes.MetaRoutePath:   routePath,
-				basetypes.MetaController:  controller,
-			}
-			edge := basetypes.MakeEdgeWithMeta(callerID, actionNode, basetypes.EdgeCalls, filePath, line, meta)
-			edge.Via = basetypes.ViaThinkPHPRoute
-			em.Result.AddEdge(em.PrepareEdge(edge))
-		}
 		thinkphpEmitResourceEvents(routePath, controller, callerID, line, em, h)
 		return
 	}
 	if callerID != "" {
-		meta := map[string]any{
-			basetypes.MetaRouteMethod: method,
-			basetypes.MetaRoutePath:   routePath,
-			basetypes.MetaController:  controller,
-			basetypes.MetaAction:      action,
-		}
-		edge := basetypes.MakeEdgeWithMeta(callerID, toNode, basetypes.EdgeCalls, filePath, line, meta)
-		edge.Via = basetypes.ViaThinkPHPRoute
-		em.Result.AddEdge(em.PrepareEdge(edge))
 		if routePath != "" {
 			for _, httpMethod := range thinkphpHTTPMethods(method, args, src) {
 				h.emitPhpRouteEvent(httpMethod, routePath, callerID, line, basetypes.FrameworkThinkPHP, []string{controller + "." + action}, em)

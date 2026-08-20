@@ -75,36 +75,24 @@ func normalizeColumnMetadata(node *basetypes.Node) {
 }
 
 func normalizeRouteMetadata(meta map[string]any) {
-	pathValue := stringMeta(meta, basetypes.MetaRoutePath)
-	if pathValue == "" {
-		pathValue = stringMeta(meta, basetypes.MetaPath)
-	}
-	method := stringMeta(meta, basetypes.MetaRouteMethod)
-	if method == "" {
-		method = stringMeta(meta, basetypes.MetaHTTPMethod)
-	}
+	pathValue := stringMeta(meta, basetypes.MetaPath)
+	method := stringMeta(meta, basetypes.MetaHTTPMethod)
 	method = strings.ToUpper(method)
 	if pathValue != "" && method != "RPC" {
 		canonical, params := NormalizeRoutePath(pathValue)
-		meta[basetypes.MetaRoutePath] = canonical
 		meta[basetypes.MetaPath] = canonical
 		if len(params) > 0 && meta[basetypes.MetaPathParams] == nil {
 			meta[basetypes.MetaPathParams] = params
 		}
 	} else if pathValue != "" {
-		meta[basetypes.MetaRoutePath] = pathValue
 	}
 
 	if method != "" {
-		meta[basetypes.MetaRouteMethod] = method
 		meta[basetypes.MetaHTTPMethod] = method
 	}
 	if pathValue != "" && method != "" && method != "RPC" {
 		canonical, _ := NormalizeRoutePath(pathValue)
 		meta[basetypes.MetaContractID] = BuildContractID("http", method, canonical)
-	}
-	if handler, ok := meta[basetypes.MetaHandler].(string); ok && handler != "" && meta[basetypes.MetaRouteHandlers] == nil {
-		meta[basetypes.MetaRouteHandlers] = []string{handler}
 	}
 }
 

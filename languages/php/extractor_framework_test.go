@@ -139,23 +139,24 @@ Route::get('/users', 'UserController@index');
 		t.Fatal(err)
 	}
 	var found bool
-	for _, e := range result.Edges {
-		if e.Kind == basetypes.EdgeCalls {
-			to := e.To
-			if contains(to, "UserController") && contains(to, "index") {
+	for _, n := range result.Nodes {
+		if n.Kind == basetypes.KindEvent && n.Meta[basetypes.MetaFramework] == basetypes.FrameworkLaravel {
+			handlers, _ := n.Meta[basetypes.MetaRouteHandlers].([]string)
+			hasHandler := false
+			for _, handler := range handlers {
+				if handler == "index" {
+					hasHandler = true
+					break
+				}
+			}
+			if hasHandler && n.Meta[basetypes.MetaHTTPMethod] == "GET" {
 				found = true
-				if e.Via != basetypes.ViaLaravelRoute {
-					t.Fatalf("expected via=laravel.route, got %v", e.Via)
-				}
-				if e.Meta == nil || e.Meta[basetypes.MetaRouteMethod] != "get" {
-					t.Fatalf("expected route_method=get, got %v", e.Meta[basetypes.MetaRouteMethod])
-				}
 				break
 			}
 		}
 	}
 	if !found {
-		t.Fatal("expected EdgeCalls to UserController::index from Route::get")
+		t.Fatal("expected Laravel route event for UserController::index")
 	}
 }
 
@@ -172,14 +173,24 @@ Route::post('/posts', 'PostController@store');
 		t.Fatal(err)
 	}
 	var found bool
-	for _, e := range result.Edges {
-		if e.Kind == basetypes.EdgeCalls && contains(e.To, "PostController") && contains(e.To, "store") {
-			found = true
-			break
+	for _, n := range result.Nodes {
+		if n.Kind == basetypes.KindEvent && n.Meta[basetypes.MetaFramework] == basetypes.FrameworkLaravel {
+			handlers, _ := n.Meta[basetypes.MetaRouteHandlers].([]string)
+			hasHandler := false
+			for _, handler := range handlers {
+				if handler == "store" {
+					hasHandler = true
+					break
+				}
+			}
+			if hasHandler {
+				found = true
+				break
+			}
 		}
 	}
 	if !found {
-		t.Fatal("expected EdgeCalls to PostController::store from Route::post")
+		t.Fatal("expected Laravel route event for PostController::store")
 	}
 }
 
@@ -196,18 +207,6 @@ Route::resource('/photos', 'PhotoController');
 		t.Fatal(err)
 	}
 	resourceActions := []string{"index", "create", "store", "show", "edit", "update", "destroy"}
-	for _, action := range resourceActions {
-		found := false
-		for _, e := range result.Edges {
-			if e.Kind == basetypes.EdgeCalls && contains(e.To, "PhotoController") && contains(e.To, action) {
-				found = true
-				break
-			}
-		}
-		if !found {
-			t.Fatalf("expected EdgeCalls for resource action %s", action)
-		}
-	}
 	var handlerCandidates []string
 	for _, n := range result.Nodes {
 		if n.Kind != basetypes.KindEvent || n.Meta[basetypes.MetaFramework] != basetypes.FrameworkLaravel {
@@ -230,11 +229,9 @@ $result = Calculator::add(1, 2);
 	if err != nil {
 		t.Fatal(err)
 	}
-	for _, e := range result.Edges {
-		if e.Kind == basetypes.EdgeCalls {
-			if e.Via == basetypes.ViaLaravelRoute {
-				t.Fatalf("unexpected laravel.route edge for non-Route call: %s", e.To)
-			}
+	for _, n := range result.Nodes {
+		if n.Kind == basetypes.KindEvent && n.Meta[basetypes.MetaFramework] == basetypes.FrameworkLaravel {
+			t.Fatalf("unexpected Laravel route event for non-Route call: %#v", n.Meta)
 		}
 	}
 }

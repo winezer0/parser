@@ -350,16 +350,34 @@ class UserController {
 		t.Fatal(err)
 	}
 	found := false
-	for _, e := range result.Edges {
-		if e.Kind == basetypes.EdgeCalls && e.Via == basetypes.ViaSpringMVC {
-			if e.Meta[basetypes.MetaHandler] == "listUsers" && e.Meta[basetypes.MetaHTTPMethod] == "GET" {
+	for _, n := range result.Nodes {
+		if n.Kind == basetypes.KindEvent && n.Meta[basetypes.MetaFramework] == basetypes.FrameworkSpring {
+			handlers, _ := n.Meta[basetypes.MetaRouteHandlers].([]string)
+			hasHandler := false
+			for _, handler := range handlers {
+				if handler == "listUsers" {
+					hasHandler = true
+					break
+				}
+			}
+			if hasHandler && n.Meta[basetypes.MetaHTTPMethod] == "GET" {
 				found = true
 				break
 			}
 		}
 	}
 	if !found {
-		t.Fatal("expected Spring MVC route edge for GET /users")
+		t.Fatal("expected Spring MVC route event for GET /users")
+	}
+	hasProvides := false
+	for _, e := range result.Edges {
+		if e.Kind == basetypes.EdgeProvides {
+			hasProvides = true
+			break
+		}
+	}
+	if !hasProvides {
+		t.Fatal("expected EdgeProvides for Spring MVC route handler")
 	}
 }
 
@@ -399,7 +417,160 @@ fun Application.module() {
 	if err != nil {
 		t.Fatal(err)
 	}
-	_ = result
+	foundRoute := false
+	for _, n := range result.Nodes {
+		if n.Kind == basetypes.KindEvent && n.Meta[basetypes.MetaFramework] == basetypes.FrameworkKtor {
+			if n.Meta[basetypes.MetaHTTPMethod] == "GET" && n.Meta[basetypes.MetaPath] == "/api/users" {
+				foundRoute = true
+				break
+			}
+		}
+	}
+	if !foundRoute {
+		t.Fatal("expected Ktor route event for GET /api/users")
+	}
+	for _, e := range result.Edges {
+		if e.Kind == basetypes.EdgeCalls {
+			t.Fatalf("Ktor route registration must not emit EdgeCalls: %#v", e)
+		}
+	}
+}
+
+func TestKotlinKtorRouteWithNamedHandler(t *testing.T) {
+	src := []byte(`import io.ktor.routing.*
+
+fun Application.module() {
+    get("/api/users", ::listUsers)
+}
+
+fun listUsers() {}
+`)
+	result, err := NewKotlinExtractor().Extract("Application.kt", src, nil)
+	if err != nil {
+		t.Fatal(err)
+	}
+	foundHandler := false
+	for _, n := range result.Nodes {
+		if n.Kind != basetypes.KindEvent || n.Meta[basetypes.MetaFramework] != basetypes.FrameworkKtor {
+			continue
+		}
+		handlers, _ := n.Meta[basetypes.MetaRouteHandlers].([]string)
+		for _, handler := range handlers {
+			if handler == "listUsers" {
+				foundHandler = true
+			}
+		}
+	}
+	if !foundHandler {
+		t.Fatal("expected Ktor route handler metadata")
+	}
+	hasProvides := false
+	for _, e := range result.Edges {
+		if e.Kind == basetypes.EdgeProvides {
+			hasProvides = true
+			break
+		}
+	}
+	if !hasProvides {
+		t.Fatal("expected EdgeProvides for named Ktor route handler")
+	}
+}
+
+func TestKotlinKtorHTTPMethods(t *testing.T) {
+	src := []byte(`import io.ktor.server.routing.*
+
+fun Application.module() {
+    get("/api/users") {}
+    post("/api/users") {}
+    put("/api/users") {}
+    delete("/api/users/{id}") {}
+    patch("/api/users/{id}") {}
+    head("/api/health") {}
+    options("/api/users") {}
+}
+`)
+	result, err := NewKotlinExtractor().Extract("Application.kt", src, nil)
+	if err != nil {
+		t.Fatal(err)
+	}
+	wantMethods := map[string]bool{
+		"GET": true, "POST": true, "PUT": true, "DELETE": true,
+		"PATCH": true, "HEAD": true, "OPTIONS": true,
+	}
+	gotMethods := make(map[string]int)
+	routeCount := 0
+	parameterizedRoutes := 0
+	for _, n := range result.Nodes {
+		if n.Kind != basetypes.KindEvent || n.Meta[basetypes.MetaFramework] != basetypes.FrameworkKtor {
+			continue
+		}
+		routeCount++
+		method, _ := n.Meta[basetypes.MetaHTTPMethod].(string)
+		gotMethods[method]++
+		if method == "DELETE" || method == "PATCH" {
+			parameterizedRoutes++
+			if n.Meta[basetypes.MetaPath] != "/api/users/{p1}" {
+				t.Fatalf("expected normalized parameterized Ktor path, got %#v", n.Meta[basetypes.MetaPath])
+			}
+			params, _ := n.Meta[basetypes.MetaPathParams].([]string)
+			if len(params) != 1 || params[0] != "id" {
+				t.Fatalf("expected Ktor route parameter metadata, got %#v", n.Meta[basetypes.MetaPathParams])
+			}
+		}
+	}
+	if routeCount != len(wantMethods) {
+		t.Fatalf("expected %d Ktor route events, got %d", len(wantMethods), routeCount)
+	}
+	for method := range wantMethods {
+		if gotMethods[method] != 1 {
+			t.Fatalf("expected one Ktor %s route, got %d", method, gotMethods[method])
+		}
+	}
+	if parameterizedRoutes != 2 {
+		t.Fatalf("expected two parameterized Ktor routes, got %d", parameterizedRoutes)
+	}
+}
+
+func TestKotlinKtorRootRouteAndNonRouteCalls(t *testing.T) {
+	src := []byte(`import io.ktor.routing.*
+
+fun Application.module() {
+    get("") {}
+    get("/api/users") {}
+    getUser("/api/not-a-route")
+    route("/api/group") {}
+}
+`)
+	result, err := NewKotlinExtractor().Extract("Application.kt", src, nil)
+	if err != nil {
+		t.Fatal(err)
+	}
+	routePaths := make(map[string]int)
+	for _, n := range result.Nodes {
+		if n.Kind == basetypes.KindEvent && n.Meta[basetypes.MetaFramework] == basetypes.FrameworkKtor {
+			path, _ := n.Meta[basetypes.MetaPath].(string)
+			routePaths[path]++
+		}
+	}
+	if routePaths["/"] != 1 || routePaths["/api/users"] != 1 || len(routePaths) != 2 {
+		t.Fatalf("expected Ktor root and /api/users routes, got %#v", routePaths)
+	}
+}
+
+func TestKotlinKtorRouteDoesNotTreatPlainCallsAsRoutes(t *testing.T) {
+	src := []byte(`fun Application.module() {
+    get("/api/not-ktor") {}
+}
+`)
+	result, err := NewKotlinExtractor().Extract("Application.kt", src, nil)
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, n := range result.Nodes {
+		if n.Kind == basetypes.KindEvent && n.Meta[basetypes.MetaFramework] == basetypes.FrameworkKtor {
+			t.Fatalf("plain get call was incorrectly classified as Ktor route: %#v", n.Meta)
+		}
+	}
 }
 
 func TestKotlinSpringEntity(t *testing.T) {

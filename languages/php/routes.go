@@ -119,7 +119,6 @@ func (h *PhpHandler) phpEmitRouteEdges(node *sitter.Node, args *sitter.Node, src
 	if len(parts) == 2 {
 		action = parts[1]
 	}
-	toNode := basetypes.ToNode{TypeName: controller, Method: action, Language: basetypes.LanguagePHP, NodeKind: basetypes.KindMethod, IsResolved: false}
 	callerID := funcRangeIndex.FindEnclosingFunc(line)
 	routeMethod := method
 	if callerID == "" {
@@ -127,17 +126,6 @@ func (h *PhpHandler) phpEmitRouteEdges(node *sitter.Node, args *sitter.Node, src
 	}
 	if routeMethod == "resource" || routeMethod == "apiResource" {
 		routePath := phpExtractRoutePath(args, src)
-		for _, resourceAction := range []string{"index", "create", "store", "show", "edit", "update", "destroy"} {
-			actionNode := basetypes.ToNode{TypeName: controller, Method: resourceAction, Language: basetypes.LanguagePHP, NodeKind: basetypes.KindMethod, IsResolved: false}
-			meta := map[string]any{
-				basetypes.MetaRouteMethod: method,
-				basetypes.MetaRoutePath:   routePath,
-				basetypes.MetaController:  controller,
-			}
-			edge := basetypes.MakeEdgeWithMeta(callerID, actionNode, basetypes.EdgeCalls, filePath, line, meta)
-			edge.Via = basetypes.ViaLaravelRoute
-			em.Result.AddEdge(em.PrepareEdge(edge))
-		}
 		// Emit resource route events.
 		if routePath != "" {
 			h.emitPhpRouteEvent(routeMethod, routePath, callerID, line, basetypes.FrameworkLaravel,
@@ -147,16 +135,6 @@ func (h *PhpHandler) phpEmitRouteEdges(node *sitter.Node, args *sitter.Node, src
 	}
 	if callerID != "" {
 		routePath := phpExtractRoutePath(args, src)
-		meta := map[string]any{
-			basetypes.MetaRouteMethod: routeMethod,
-			basetypes.MetaRoutePath:   routePath,
-			basetypes.MetaController:  controller,
-			basetypes.MetaAction:      action,
-		}
-		edge := basetypes.MakeEdgeWithMeta(callerID, toNode, basetypes.EdgeCalls, filePath, line, meta)
-		edge.Via = basetypes.ViaLaravelRoute
-		em.Result.AddEdge(em.PrepareEdge(edge))
-
 		// Emit route event nodes.
 		if routePath != "" {
 			h.emitPhpRouteEvent(routeMethod, routePath, callerID, line, basetypes.FrameworkLaravel, []string{action}, em)

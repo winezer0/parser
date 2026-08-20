@@ -28,7 +28,7 @@ func FlowDirOf(profile FlowProfile, kind EdgeKind) FlowDir {
 		case EdgeCalls, EdgeInstantiates, EdgeSpawns, EdgeFrameworkEntry,
 			EdgeDispatchesTo, EdgeRouteDispatches:
 			return FlowForward
-		case EdgeImplements, EdgeExtends, EdgeOverrides, EdgeProvides:
+		case EdgeImplements, EdgeExtends, EdgeProvides:
 			return FlowReverse
 		}
 	case FlowData:
@@ -47,7 +47,7 @@ func FlowDirOf(profile FlowProfile, kind EdgeKind) FlowDir {
 		}
 	case FlowContract:
 		switch kind {
-		case EdgeConsumes, EdgeMatches, EdgeBridges:
+		case EdgeConsumes, EdgeMatches:
 			return FlowForward
 		case EdgeProvides:
 			return FlowReverse
@@ -68,7 +68,7 @@ func FlowKinds(profile FlowProfile) []EdgeKind {
 	case FlowEvent:
 		return []EdgeKind{EdgeEmits, EdgeListensOn, EdgeProducesTopic, EdgeConsumesTopic}
 	case FlowContract:
-		return []EdgeKind{EdgeProvides, EdgeConsumes, EdgeMatches, EdgeBridges}
+		return []EdgeKind{EdgeProvides, EdgeConsumes, EdgeMatches}
 	case FlowRelation:
 		return append([]EdgeKind(nil), knownEdgeKinds...)
 	default:
@@ -79,9 +79,8 @@ func FlowKinds(profile FlowProfile) []EdgeKind {
 // IsProjectionEdge reports whether kind exists only in a query projection.
 func IsProjectionEdge(kind EdgeKind) bool {
 	switch kind {
-	case EdgeDispatchesTo, EdgeRouteDispatches, EdgeOverrides, EdgeAccessesField,
-		EdgeExecutesProcess, EdgeCoveredBy, EdgeCrossRepoCalls,
-		EdgeCrossRepoImplements, EdgeCrossRepoExtends:
+	case EdgeDispatchesTo, EdgeRouteDispatches, EdgeAccessesField,
+		EdgeCoveredBy:
 		return true
 	default:
 		return false

@@ -8,7 +8,6 @@ const (
 	MetaArgNames        = "arg_names"        // Argument name list.
 	MetaContractMeta    = "contract_meta"    // Supplemental contract metadata.
 
-	MetaCrossRepo       = "cross_repo"       // Cross-repository marker.
 	MetaCandidateCount  = "candidate_count"  // Candidate count.
 	MetaCandidateIDs    = "candidate_ids"    // Candidate node ID list.
 	MetaCandidateSource = "candidate_source" // Candidate source description.
@@ -17,7 +16,6 @@ const (
 	MetaContractType    = "contract_type"    // Contract type.
 	MetaProvenance      = "provenance"       // Generation source description.
 	MetaSynthesizedBy   = "synthesized_by"   // Component that synthesized the value.
-	MetaRepos           = "repos"            // Related repository list.
 	MetaCanonicalKey    = "canonical_key"    // Canonicalized key.
 
 	// Resolver scope and reason value constants.

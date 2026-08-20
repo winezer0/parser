@@ -90,17 +90,4 @@ const (
 	// This node kind exists so tool output and query filtering can recognize and use the entity consistently.
 	KindAgent NodeKind = "agent"
 
-	// KindContractBridge represents a matched set of contract objects that links providers and consumers.
-	// Supported objects include HTTP routes, gRPC or Thrift methods, and publish/subscribe topics.
-	// A single node of this kind can identify one contract relationship across multiple repositories.
-	// Node ID convention: `bridge::<canonical-contract-id>`.
-	// Contract IDs use the standard canonical format, for example
-	// `http::GET::/v1/users`, `grpc::Users::GetUser`, or `topic::kafka::orders`.
-	// The bridge node can be located across the entire workspace using only that identifier.
-	// Metadata includes the contract type, canonical contract key, the sorted list of participating repositories,
-	// provider count, consumer count, and a cross-repository marker.
-	// EdgeBridges binds the bridge node to every participating contract node.
-	// Contract-bridge nodes are regenerated during each contract sync and always use the virtual file path `contracts://bridges`.
-	// The system can clean all old bridge nodes in one file-scope cleanup operation before recreating them.
-	KindContractBridge NodeKind = "contract_bridge"
 )

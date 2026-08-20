@@ -84,14 +84,6 @@ const (
 	// consumer <- (EdgeConsumesTopic) <- consumer contract -> (EdgeMatches) -> provider contract -> (EdgeProducesTopic) -> service handler.
 	EdgeMatches EdgeKind = "matches"
 
-	// EdgeBridges links a contract bridge node (KindContractBridge) to each contract node (KindContract) in its group.
-	// Direction: contract bridge node -> contract node.
-	// Metadata side can be provider, consumer, or both.
-	// When the same ID maps to both provider and consumer and is merged into a single contract node, the value is both.
-	// This edge is created together with EdgeMatches during contract bridge generation.
-	// Each contract sync clears old bridge data before regenerating it so relations stay consistent with contract data.
-	EdgeBridges EdgeKind = "bridges"
-
 	// EdgeAnnotated links a code symbol to an annotation or decorator node.
 	// It applies to language annotations, tags, and decorators such as @Component, @Test, and #[derive(Debug)].
 	// Annotation node IDs use the format: annotation::<language>::<annotation name>.

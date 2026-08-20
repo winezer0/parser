@@ -149,8 +149,8 @@ Recommended initial mapping:
 
 - structural: imports, re-exports, contains, defines, member_of, param_of,
   annotated;
-- execution: calls, instantiates, spawns, executes_process, framework_entry,
-  route_dispatches, overrides;
+- execution: calls, instantiates, spawns, framework_entry,
+  route_dispatches;
 - access: reads, writes, reads_config, writes_config, reads_env, uses_env,
   reads_col, writes_col, accesses_field;
 - type: implements, extends, composes, aliases, typed_as, returns;
@@ -223,7 +223,7 @@ should:
 - propagate truncation from either frontier;
 - apply the same family selector independently to both frontiers;
 - test mixed paths such as `provides -> route_dispatches -> calls`,
-  `implements -> overrides -> calls`, and `writes -> value_flow -> arg_of`.
+  `implements -> dispatches_to -> calls`, and `writes -> value_flow -> arg_of`.
 
 `ReturnTopPaths` should use path enumeration and retain multiple distinct node
 and edge sequences up to `MaxPaths`; it must not collapse paths solely because

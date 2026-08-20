@@ -6,7 +6,6 @@ const (
 	MetaArgPosition = "arg_position" // Argument position.
 	MetaArgs        = "args"         // Argument list.
 	MetaCallee      = "callee"       // Callee function name.
-	MetaHandler     = "handler"      // Handler function name, for example in framework routing.
 	MetaVariadic    = "variadic"     // Variadic marker.
 
 	// Data-flow and type-constraint metadata.

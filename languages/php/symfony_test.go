@@ -38,13 +38,13 @@ class UserController
 	NewPhpHandler().emitSymfonyRoutes(src, "UserController.php", &em)
 
 	var count int
-	for _, e := range result.Edges {
-		if e.Via == basetypes.ViaSymfonyRoute {
+	for _, n := range result.Nodes {
+		if n.Kind == basetypes.KindEvent && n.Meta[basetypes.MetaFramework] == basetypes.FrameworkSymfony {
 			count++
 		}
 	}
 	if count < 2 {
-		t.Fatalf("expected at least 2 Symfony route edges, got %d", count)
+		t.Fatalf("expected at least 2 Symfony route events, got %d", count)
 	}
 }
 
@@ -73,9 +73,9 @@ class ApiController
 	NewPhpHandler().emitSymfonyRoutes(src, "ApiController.php", &em)
 
 	var found bool
-	for _, e := range result.Edges {
-		if e.Via == basetypes.ViaSymfonyRoute {
-			path, ok := e.Meta[basetypes.MetaRoutePath].(string)
+	for _, n := range result.Nodes {
+		if n.Kind == basetypes.KindEvent && n.Meta[basetypes.MetaFramework] == basetypes.FrameworkSymfony {
+			path, ok := n.Meta[basetypes.MetaPath].(string)
 			if ok && path == "/api/items" {
 				found = true
 				break
@@ -83,7 +83,7 @@ class ApiController
 		}
 	}
 	if !found {
-		t.Fatal("expected symfony.route edge with path '/api/items'")
+		t.Fatal("expected Symfony route event with path '/api/items'")
 	}
 }
 
@@ -108,8 +108,8 @@ class PlainController
 	em := tsemitter.NewNodeEmitter(tree.RootNode(), "PlainController.php", "PlainController.php", basetypes.LanguagePHP, result)
 	NewPhpHandler().emitSymfonyRoutes(src, "PlainController.php", &em)
 
-	for _, e := range result.Edges {
-		if e.Via == basetypes.ViaSymfonyRoute {
+	for _, n := range result.Nodes {
+		if n.Kind == basetypes.KindEvent && n.Meta[basetypes.MetaFramework] == basetypes.FrameworkSymfony {
 			t.Fatal("no symfony.route edge expected for class without Route attributes")
 		}
 	}
@@ -138,14 +138,14 @@ class ProductController
 	NewPhpHandler().emitSymfonyRoutes(src, "ProductController.php", &em)
 
 	var found bool
-	for _, e := range result.Edges {
-		if e.Via == basetypes.ViaSymfonyRoute {
+	for _, n := range result.Nodes {
+		if n.Kind == basetypes.KindEvent && n.Meta[basetypes.MetaFramework] == basetypes.FrameworkSymfony {
 			found = true
 			break
 		}
 	}
 	if !found {
-		t.Fatal("expected symfony.route edge with full FQCN attribute name")
+		t.Fatal("expected Symfony route event with full FQCN attribute name")
 	}
 }
 

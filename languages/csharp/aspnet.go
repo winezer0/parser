@@ -84,8 +84,6 @@ func (h *CSharpHandler) emitAspNetControllerAttr(attrList *sitter.Node, classNod
 }
 
 func (h *CSharpHandler) emitAspNetActionAttr(attrList *sitter.Node, methodNode *sitter.Node, src []byte, em *tsemitter.NodeEmitter, funcRanges *funcRange) {
-	filePath := em.FilePath
-	result := em.Result
 	methodName := extractCSharpMethodName(methodNode, src)
 	if methodName == "" {
 		return
@@ -121,29 +119,14 @@ func (h *CSharpHandler) emitAspNetActionAttr(attrList *sitter.Node, methodNode *
 			continue
 		}
 
-		meta := map[string]any{
-			basetypes.MetaHTTPMethod: httpMethod,
-			basetypes.MetaHandler:    methodName,
-			basetypes.MetaController: className,
-		}
 		var canonical string
 		var contractID string
 		if routePath != "" {
-			var paramNames []string
-			canonical, paramNames = graphrelations.NormalizeRoutePath(routePath)
-			meta[basetypes.MetaRoutePath] = canonical
+			canonical, _ = graphrelations.NormalizeRoutePath(routePath)
 			contractID = graphrelations.BuildContractID("http", httpMethod, canonical)
-			meta[basetypes.MetaContractID] = contractID
-			if len(paramNames) > 0 {
-				meta[basetypes.MetaPathParams] = paramNames
-			}
 		}
 
-		toNode := basetypes.ToNode{Name: methodName, Language: basetypes.LanguageCSharp, NodeKind: basetypes.KindMethod, IsResolved: false}
-		edge := basetypes.MakeEdgeWithMeta(callerID, toNode, basetypes.EdgeCalls, filePath, line, meta)
-		edge.Via = basetypes.ViaAspnetAction
-		result.AddEdge(em.PrepareEdge(edge))
-		// Emit routing event node
+		// Emit routing event node; the event metadata is the source for route Provides edges.
 		if routePath != "" {
 			emitCSharpRouteEvent(canonical, httpMethod, contractID, callerID, line, basetypes.FrameworkASPNet, methodName, em)
 		}

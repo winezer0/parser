@@ -80,7 +80,7 @@ class UserController {
 				if node == nil || node.Kind != basetypes.KindEvent || node.Meta == nil {
 					continue
 				}
-				if node.Meta[basetypes.MetaFramework] == tc.framework && node.Meta[basetypes.MetaEventKind] == basetypes.EventKindRoute && node.Meta[basetypes.MetaRoutePath] == tc.routePath {
+				if node.Meta[basetypes.MetaFramework] == tc.framework && node.Meta[basetypes.MetaEventKind] == basetypes.EventKindRoute && node.Meta[basetypes.MetaPath] == tc.routePath {
 					route = node
 					break
 				}
@@ -88,7 +88,7 @@ class UserController {
 			if route == nil {
 				t.Fatalf("missing normalized route %s/%s; nodes=%#v", tc.framework, tc.routePath, result.Nodes)
 			}
-			if route.Meta[basetypes.MetaRouteMethod] != "GET" || route.Meta[basetypes.MetaHTTPMethod] != "GET" {
+			if route.Meta[basetypes.MetaHTTPMethod] != "GET" {
 				t.Fatalf("route methods = %#v", route.Meta)
 			}
 			if tc.framework != basetypes.FrameworkSpring {

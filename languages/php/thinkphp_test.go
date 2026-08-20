@@ -20,13 +20,13 @@ func TestThinkPHPRouteDetection(t *testing.T) {
 	}
 
 	var count int
-	for _, e := range result.Edges {
-		if e.Via == basetypes.ViaThinkPHPRoute {
+	for _, n := range result.Nodes {
+		if n.Kind == basetypes.KindEvent && n.Meta[basetypes.MetaFramework] == basetypes.FrameworkThinkPHP {
 			count++
 		}
 	}
 	if count < 3 {
-		t.Fatalf("expected at least 3 ThinkPHP route edges, got %d", count)
+		t.Fatalf("expected at least 3 ThinkPHP route events, got %d", count)
 	}
 }
 
@@ -41,14 +41,14 @@ func TestThinkPHPResourceRoute(t *testing.T) {
 	}
 
 	var foundResource bool
-	for _, e := range result.Edges {
-		if e.Via == basetypes.ViaThinkPHPRoute {
+	for _, n := range result.Nodes {
+		if n.Kind == basetypes.KindEvent && n.Meta[basetypes.MetaFramework] == basetypes.FrameworkThinkPHP {
 			foundResource = true
 			break
 		}
 	}
 	if !foundResource {
-		t.Fatal("expected thinkphp.route edge for resource action 'index'")
+		t.Fatal("expected ThinkPHP route event for resource action 'index'")
 	}
 }
 
@@ -63,14 +63,19 @@ func TestThinkPHPFullNamespaceRoute(t *testing.T) {
 	}
 
 	var found bool
-	for _, e := range result.Edges {
-		if e.Via == basetypes.ViaThinkPHPRoute && strings.Contains(e.To, "ArticleController") {
-			found = true
-			break
+	for _, n := range result.Nodes {
+		if n.Kind == basetypes.KindEvent && n.Meta[basetypes.MetaFramework] == basetypes.FrameworkThinkPHP {
+			handlers, _ := n.Meta[basetypes.MetaRouteHandlers].([]string)
+			for _, handler := range handlers {
+				if strings.Contains(handler, "ArticleController") {
+					found = true
+					break
+				}
+			}
 		}
 	}
 	if !found {
-		t.Fatal("expected thinkphp.route edge for fully qualified think facade Route")
+		t.Fatal("expected ThinkPHP route event for fully qualified think facade Route")
 	}
 }
 
@@ -85,17 +90,17 @@ func TestThinkPHPRoutePath(t *testing.T) {
 	}
 
 	var found bool
-	for _, e := range result.Edges {
-		if e.Via == basetypes.ViaThinkPHPRoute {
-			path, ok := e.Meta[basetypes.MetaRoutePath].(string)
-			if ok && path == "api/users" {
+	for _, n := range result.Nodes {
+		if n.Kind == basetypes.KindEvent && n.Meta[basetypes.MetaFramework] == basetypes.FrameworkThinkPHP {
+			path, ok := n.Meta[basetypes.MetaPath].(string)
+			if ok && strings.Trim(path, "/") == "api/users" {
 				found = true
 				break
 			}
 		}
 	}
 	if !found {
-		t.Fatal("expected thinkphp.route edge with path 'api/users'")
+		t.Fatal("expected ThinkPHP route event with path 'api/users'")
 	}
 }
 
@@ -110,14 +115,14 @@ func TestThinkPHPRuleRoute(t *testing.T) {
 	}
 
 	var found bool
-	for _, e := range result.Edges {
-		if e.Via == basetypes.ViaThinkPHPRoute {
+	for _, n := range result.Nodes {
+		if n.Kind == basetypes.KindEvent && n.Meta[basetypes.MetaFramework] == basetypes.FrameworkThinkPHP {
 			found = true
 			break
 		}
 	}
 	if !found {
-		t.Fatal("expected thinkphp.route edge for Rule method")
+		t.Fatal("expected ThinkPHP route event for Rule method")
 	}
 }
 
@@ -131,9 +136,9 @@ Route::get('page', 'PageController@show');
 		t.Fatal(err)
 	}
 
-	// Bare Route::get() should be detected as Laravel, not ThinkPHP
-	for _, e := range result.Edges {
-		if e.Via == basetypes.ViaThinkPHPRoute {
+	// Bare Route::get() should be detected as Laravel, not ThinkPHP.
+	for _, n := range result.Nodes {
+		if n.Kind == basetypes.KindEvent && n.Meta[basetypes.MetaFramework] == basetypes.FrameworkThinkPHP {
 			t.Fatal("bare Route::get should not be detected as ThinkPHP")
 		}
 	}

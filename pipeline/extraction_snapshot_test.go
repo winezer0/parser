@@ -9,6 +9,7 @@ import (
 	"testing"
 
 	"github.com/winezer0/parser/basetypes"
+	"github.com/winezer0/parser/graphrelations"
 	"github.com/winezer0/parser/languages/c_lang"
 	"github.com/winezer0/parser/languages/cpp"
 	"github.com/winezer0/parser/languages/csharp"
@@ -68,6 +69,62 @@ func TestRepeatedExtractionPreservesNodeAndEdgeSnapshot(t *testing.T) {
 			}
 		})
 	}
+}
+
+// TestKtorProvidesIsIdempotentAcrossFullPipeline verifies that parser, in-file
+// resolver, metadata normalization, and route synthesis can be repeated without
+// adding duplicate authoritative Provides edges.
+func TestKtorProvidesIsIdempotentAcrossFullPipeline(t *testing.T) {
+	src := []byte(`import io.ktor.server.routing.*
+
+fun Application.module() {
+    get("/api/users", ::listUsers)
+}
+
+fun listUsers() {}
+`)
+	extractor := kotlin.NewKotlinExtractor()
+	first, err := extractor.Extract("Application.kt", src, nil)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if got := countEdges(first, basetypes.EdgeProvides); got != 1 {
+		t.Fatalf("initial full pipeline produced %d Provides edges, want 1", got)
+	}
+
+	baseline := extractionSnapshot(first)
+	for i := 0; i < 2; i++ {
+		graphrelations.NormalizeFrameworkMetadata(first)
+		graphrelations.EnsureRouteProvides(first)
+		first.DeduplicateEdges()
+	}
+	if got := countEdges(first, basetypes.EdgeProvides); got != 1 {
+		t.Fatalf("repeated synthesis produced %d Provides edges, want 1", got)
+	}
+	if got := extractionSnapshot(first); !reflect.DeepEqual(got, baseline) {
+		t.Fatalf("repeated synthesis changed the extraction snapshot:\nbefore=%v\nafter=%v", baseline, got)
+	}
+
+	second, err := extractor.Extract("Application.kt", src, nil)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if got := countEdges(second, basetypes.EdgeProvides); got != 1 {
+		t.Fatalf("repeated full pipeline produced %d Provides edges, want 1", got)
+	}
+	if got := extractionSnapshot(second); !reflect.DeepEqual(got, baseline) {
+		t.Fatalf("repeated full pipeline changed the extraction snapshot:\nfirst=%v\nsecond=%v", baseline, got)
+	}
+}
+
+func countEdges(result *basetypes.ExtractionResult, kind basetypes.EdgeKind) int {
+	count := 0
+	for _, edge := range result.Edges {
+		if edge != nil && edge.Kind == kind {
+			count++
+		}
+	}
+	return count
 }
 
 type extractionSnapshotValue struct {

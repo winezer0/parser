@@ -78,7 +78,7 @@ func IsResourceNodeKind(kind NodeKind) bool {
 // messaging contract relations.
 func IsContractNodeKind(kind NodeKind) bool {
 	switch kind {
-	case KindContract, KindContractBridge, KindEvent, KindTopic:
+	case KindContract, KindEvent, KindTopic:
 		return true
 	default:
 		return false

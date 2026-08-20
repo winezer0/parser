@@ -71,6 +71,9 @@ func (h *PhpHandler) ExtractNodes(src []byte, em *tsemitter.NodeEmitter, ctx *ba
 			calls = append(calls, phpCaptureMemberCall(expr.Node, src))
 		case m.Captures["calls.expr"] != nil:
 			expr := m.Captures["calls.expr"]
+			if isPHPRouteRegistration(expr.Node, src) {
+				return
+			}
 			calls = append(calls, phpCaptureScopedCall(expr.Node, src))
 		case m.Captures["new.expr"] != nil:
 			expr := m.Captures["new.expr"]
@@ -84,6 +87,22 @@ func (h *PhpHandler) ExtractNodes(src []byte, em *tsemitter.NodeEmitter, ctx *ba
 	functionBodies := langutils.BuildFunctionBodyIndex(em.Root, basetypes.BuildFuncRangeIndex(em.Result), "function_definition", "method_declaration")
 	closureBodies := indexPhpClosureBodies(em.Root, em)
 	ctx.Set(phpCtxKey, &phpHandlerContext{calls: calls, propExprs: propExprs, functionBodies: functionBodies, closureBodies: closureBodies})
+}
+
+func isPHPRouteRegistration(node *tsitter.Node, src []byte) bool {
+	scope, method := phpParseScopedCall(node, src)
+	if scope == "" || method == "" {
+		return false
+	}
+	if phpIsLaravelRouteScope(scope) {
+		_, ok := laravelRouteVerbs[method]
+		return ok || method == "match"
+	}
+	if phpIsThinkPHPScope(scope) {
+		_, ok := thinkphpRouteVerbs[method]
+		return ok
+	}
+	return false
 }
 
 // ProcessStructuralFacts emits PHP property reads and writes.

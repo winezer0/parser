@@ -203,7 +203,7 @@ source -> ... -> target
 ### 6.3 必须覆盖的混合路径
 
 - `provides -> route_dispatches -> calls`；
-- `implements -> overrides -> calls`；
+- `implements -> dispatches_to -> calls`；
 - `writes -> value_flow -> arg_of`；
 - `imports -> references -> aliases`；
 - 正向和反向的同一 family 查询；
@@ -318,7 +318,7 @@ ProjectionSource EdgeKind/metadata
 至少建立以下 fixture：
 
 1. route：`provides -> route_dispatches -> calls`；
-2. inheritance：`implements -> overrides -> calls`；
+2. inheritance：`implements -> dispatches_to -> calls`；
 3. dataflow：`writes -> value_flow -> arg_of`；
 4. type：`imports -> aliases -> typed_as`；
 5. unresolved：未解析目标仍可按 family 遍历；

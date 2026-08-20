@@ -14,7 +14,7 @@ var validNodeKinds = map[NodeKind]bool{
 	KindRelease: true, KindLicense: true, KindString: true,
 	KindResource: true, KindKustomization: true, KindImage: true,
 	KindArtifact: true, KindDoc: true, KindTopic: true,
-	KindMacro: true, KindAgent: true, KindContractBridge: true,
+	KindMacro: true, KindAgent: true,
 }
 
 // ValidNodeKind validates whether a node kind is supported so parsing, extraction, and graph-building flows can reject unknown kinds.
