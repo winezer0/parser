@@ -54,7 +54,8 @@ type Node struct {
 	// This includes contracts, calls, and references.
 	// By default it is derived from the repository directory name during IndexCtx,
 	// but configuration can override it. An empty value means the node is not assigned to any workspace.
-	WorkspaceID string `json:"workspace_id,omitempty"`
+	WorkspaceID  string `json:"workspace_id,omitempty"`
+	RepositoryID string `json:"repository_id,omitempty"`
 
 	// ProjectID is the second-level graph isolation key representing a logical project
 	// or module boundary within a workspace.
@@ -63,4 +64,5 @@ type Node struct {
 	// such as go.mod, package.json, Cargo.toml, pyproject.toml, or composer.json.
 	// Configuration can also override it explicitly.
 	ProjectID string `json:"project_id,omitempty"`
+	ScopeID   string `json:"scope_id,omitempty"`
 }

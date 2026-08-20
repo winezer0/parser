@@ -29,10 +29,12 @@ type ParserContext struct {
 //
 // Return notes: the caller constructs these fields and the parser only reads them.
 type WorkspaceContext struct {
-	Root        string
-	RepoPrefix  string
-	WorkspaceID string
-	ProjectID   string
+	Root         string
+	RepoPrefix   string
+	WorkspaceID  string
+	RepositoryID string
+	ProjectID    string
+	ScopeID      string
 }
 
 // ModuleContext describes parse hints for the module that owns the current file.

@@ -1,6 +1,8 @@
 package basetypes
 
-// ToNodeFromID restores a ToNode and preserves the state encoded by its ID.
+// ToNodeFromID restores a ToNode only from the current canonical ID format.
+// Non-canonical IDs are rejected instead of being carried through as opaque
+// legacy identities.
 func ToNodeFromID(id string) ToNode {
 	if id == "" {
 		return ToNode{}
@@ -8,5 +10,5 @@ func ToNodeFromID(id string) ToNode {
 	if isCanonicalID(id) {
 		return ParseUnifiedNodeID(id)
 	}
-	return ToNode{ID: id, IsResolved: true}
+	return ToNode{}
 }

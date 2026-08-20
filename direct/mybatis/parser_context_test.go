@@ -15,10 +15,12 @@ func TestMyBatisExtractorUsesParserContextForNodeAndEdgeIDs(t *testing.T) {
 </mapper>`)
 	pc := &basetypes.ParserContext{
 		Workspace: &basetypes.WorkspaceContext{
-			Root:        "/workspace",
-			RepoPrefix:  "repo-mybatis",
-			WorkspaceID: "ws-mybatis",
-			ProjectID:   "proj-mybatis",
+			Root:         "/workspace",
+			RepoPrefix:   "repo-mybatis",
+			WorkspaceID:  "ws-mybatis",
+			RepositoryID: "repository-mybatis",
+			ProjectID:    "proj-mybatis",
+			ScopeID:      "scope-mybatis",
 		},
 		Module: &basetypes.ModuleContext{
 			Root:       "/workspace/java",
@@ -70,13 +72,7 @@ func findMyBatisStatementDefineEdge(edges []*basetypes.Edge, name string) *baset
 
 func assertMyBatisScopedID(t *testing.T, id string) {
 	t.Helper()
-	for _, marker := range []string{
-		"[RepoPrefix:repo-mybatis]",
-		"[WorkspaceID:ws-mybatis]",
-		"[ProjectID:proj-mybatis]",
-	} {
-		if !strings.Contains(id, marker) {
-			t.Fatalf("ID %q missing marker %s", id, marker)
-		}
+	if !strings.Contains(id, "[ScopeID:scope-mybatis]") {
+		t.Fatalf("ID %q missing ScopeID marker", id)
 	}
 }

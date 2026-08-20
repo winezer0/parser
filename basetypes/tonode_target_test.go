@@ -36,11 +36,10 @@ func TestToNodeFromIDPreservesCanonicalState(t *testing.T) {
 	}
 }
 
-func TestToNodeFromIDNormalizesOpaqueTarget(t *testing.T) {
+func TestToNodeFromIDRejectsOpaqueTarget(t *testing.T) {
 	got := ToNodeFromID("legacy:value")
-	want := (ToNode{ID: "legacy:value", IsResolved: true}).ToNodeID()
-	if !got.IsResolved || got.ToNodeID() != want {
-		t.Fatalf("opaque target was not normalized: got=%#v want=%q", got, want)
+	if got.ID != "" || got.IsResolved {
+		t.Fatalf("opaque target was accepted: got=%#v", got)
 	}
 }
 

@@ -1,32 +1,27 @@
 package basetypes
 
-import "testing"
+import (
+	"strings"
+	"testing"
+)
 
 func TestToNodeScopeRoundTrip(t *testing.T) {
 	argCount := ExactArity(2)
 	original := ToNode{
-		NodeKind:    KindMethod,
-		Name:        "Run",
-		FilePath:    "services/order/main.go",
-		StartLine:   12,
-		StartCol:    3,
-		RepoPrefix:  "platform-repo",
-		WorkspaceID: "workspace-a",
-		ProjectID:   "order-api",
-		ArgCount:    &argCount,
-		IsResolved:  true,
+		NodeKind:   KindMethod,
+		Name:       "Run",
+		FilePath:   "services/order/main.go",
+		StartLine:  12,
+		StartCol:   3,
+		ScopeID:    "scope-order",
+		ArgCount:   &argCount,
+		IsResolved: true,
 	}
 
 	id := original.ToNodeID()
 	parsed := ParseUnifiedNodeID(id)
-	if parsed.WorkspaceID != original.WorkspaceID {
-		t.Fatalf("WorkspaceID = %q, want %q", parsed.WorkspaceID, original.WorkspaceID)
-	}
-	if parsed.ProjectID != original.ProjectID {
-		t.Fatalf("ProjectID = %q, want %q", parsed.ProjectID, original.ProjectID)
-	}
-	if parsed.RepoPrefix != original.RepoPrefix {
-		t.Fatalf("RepoPrefix = %q, want %q", parsed.RepoPrefix, original.RepoPrefix)
+	if parsed.ScopeID != original.ScopeID {
+		t.Fatalf("ScopeID = %q, want %q", parsed.ScopeID, original.ScopeID)
 	}
 	if parsed.ToNodeID() != id {
 		t.Fatalf("round-trip ID = %q, want %q", parsed.ToNodeID(), id)
@@ -35,19 +30,17 @@ func TestToNodeScopeRoundTrip(t *testing.T) {
 
 func TestNodeIDIncludesScope(t *testing.T) {
 	node := &Node{
-		Kind:        KindFunction,
-		Name:        "Run",
-		FilePath:    "services/order/main.go",
-		StartLine:   12,
-		StartCol:    3,
-		RepoPrefix:  "platform-repo",
-		WorkspaceID: "workspace-a",
-		ProjectID:   "order-api",
+		Kind:      KindFunction,
+		Name:      "Run",
+		FilePath:  "services/order/main.go",
+		StartLine: 12,
+		StartCol:  3,
+		ScopeID:   "scope-order",
 	}
 
 	id := node.InitID()
 	parsed := ParseUnifiedNodeID(id)
-	if parsed.WorkspaceID != "workspace-a" || parsed.ProjectID != "order-api" {
+	if parsed.ScopeID != "scope-order" || strings.Contains(id, "RepoPrefix:") || strings.Contains(id, "WorkspaceID:") || strings.Contains(id, "ProjectID:") {
 		t.Fatalf("scope was not encoded: %q", id)
 	}
 }

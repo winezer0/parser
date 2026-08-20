@@ -70,6 +70,7 @@ public:
 		RepoPrefix:  "repo/example",
 		WorkspaceID: "workspace-1",
 		ProjectID:   "project-1",
+		ScopeID:     "scope-cpp",
 	}}
 	result, err := NewCppExtractor().Extract("src/example.cpp", src, pc)
 	if err != nil {
@@ -101,7 +102,7 @@ public:
 			t.Fatalf("edge %s lacks parser context metadata: %#v", edge.Kind, edge.Meta)
 		}
 		to := basetypes.ParseToNode(edge.To)
-		if to.RepoPrefix != "repo/example" || to.WorkspaceID != "workspace-1" || to.ProjectID != "project-1" {
+		if to.ScopeID != "scope-cpp" {
 			t.Fatalf("edge %s target lacks parser context: %#v", edge.Kind, to)
 		}
 	}

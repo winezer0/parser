@@ -292,6 +292,7 @@ class CatsModule {
 			RepoPrefix:  "repo-a",
 			WorkspaceID: "ws-a",
 			ProjectID:   "proj-a",
+			ScopeID:     "scope-a",
 		},
 		Module: &basetypes.ModuleContext{
 			Root:       "/workspace/app",
@@ -311,7 +312,7 @@ class CatsModule {
 			if edge.Kind != kind || !strings.Contains(edge.To, name) {
 				continue
 			}
-			if !strings.Contains(edge.To, "[RepoPrefix:repo-a]") {
+			if !strings.Contains(edge.To, "[ScopeID:scope-a]") {
 				t.Fatalf("expected context-aware To for %s, got %s", kind, edge.To)
 			}
 			if edge.Meta[basetypes.MetaRepoPrefix] != "repo-a" {

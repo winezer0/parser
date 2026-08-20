@@ -37,7 +37,7 @@ func TestRunWithContextPassesParserContextToEmitter(t *testing.T) {
 	handler := &contextProbeHandler{}
 	pipeline := NewExtractPipeline(handler)
 	pc := &basetypes.ParserContext{
-		Workspace: &basetypes.WorkspaceContext{Root: "/workspace", RepoPrefix: "repo-a", WorkspaceID: "ws-1", ProjectID: "proj-1"},
+		Workspace: &basetypes.WorkspaceContext{Root: "/workspace", RepoPrefix: "repo-a", WorkspaceID: "ws-1", ProjectID: "proj-1", ScopeID: "scope-1"},
 		Module: &basetypes.ModuleContext{
 			Root:         "/workspace/app",
 			Language:     "go",
@@ -63,7 +63,7 @@ func TestRunWithContextPassesParserContextToEmitter(t *testing.T) {
 	if fileNode.Meta[basetypes.MetaModuleName] != "example/app" || fileNode.Meta[basetypes.MetaWorkspaceRoot] != "/workspace" {
 		t.Fatalf("expected file node context meta, got %#v", fileNode.Meta)
 	}
-	if !strings.Contains(fileNode.ID, "[RepoPrefix:repo-a]") {
+	if !strings.Contains(fileNode.ID, "[ScopeID:scope-1]") {
 		t.Fatalf("expected file node id to include context, got %q", fileNode.ID)
 	}
 }

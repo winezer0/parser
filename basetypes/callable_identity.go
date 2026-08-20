@@ -16,33 +16,32 @@ func CallableIdentity(node *Node) string {
 	}
 	return callableIdentity(
 		string(node.Kind), node.Name, node.FilePath, node.StartLine, node.StartCol,
-		node.PkgName, node.RepoPrefix, node.WorkspaceID, node.ProjectID,
+		node.PkgName, node.ScopeID,
 	)
 }
 
 // CallableIdentityFromID returns the stable callable identity encoded in a
-// unified node ID. It returns the original value for legacy/non-unified IDs so
-// callers retain backward compatibility with older parser integrations.
+// unified node ID. Invalid IDs return an empty identity.
 func CallableIdentityFromID(id string) string {
 	if id == "" {
 		return ""
 	}
 	node := ParseUnifiedNodeID(id)
 	if node.NodeKind == "" || node.Name == "" || node.FilePath == "" {
-		return id
+		return ""
 	}
 	return callableIdentity(
 		string(node.NodeKind), node.Name, node.FilePath, node.StartLine, node.StartCol,
-		node.PkgName, node.RepoPrefix, node.WorkspaceID, node.ProjectID,
+		node.PkgName, node.ScopeID,
 	)
 }
 
-func callableIdentity(kind, name, filePath string, startLine, startCol int, pkgName, repoPrefix, workspaceID, projectID string) string {
+func callableIdentity(kind, name, filePath string, startLine, startCol int, pkgName, scopeID string) string {
 	// NUL is not valid in source paths or identifiers and avoids ambiguity when
 	// fields are concatenated into a map key.
 	return strings.Join([]string{
 		kind, name, normalizeCallablePath(filePath),
-		strconv.Itoa(startLine), strconv.Itoa(startCol), pkgName, repoPrefix, workspaceID, projectID,
+		strconv.Itoa(startLine), strconv.Itoa(startCol), pkgName, scopeID,
 	}, "\x00")
 }
 

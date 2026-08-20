@@ -6,7 +6,7 @@ import "testing"
 // and that the ID can be reconstructed through ToNode.
 func TestNodeIDConsistency(t *testing.T) {
 	argCount := ExactArity(2)
-	first := &Node{Kind: KindMethod, Name: "Run", QualName: "pkg.Worker.Run", FilePath: "pkg/worker.go", StartLine: 7, StartCol: 3, Language: LanguageGo, PkgName: "pkg", TypeName: "Worker", RepoPrefix: "repo", WorkspaceID: "ws", ProjectID: "project", ArgCount: &argCount}
+	first := &Node{Kind: KindMethod, Name: "Run", QualName: "pkg.Worker.Run", FilePath: "pkg/worker.go", StartLine: 7, StartCol: 3, Language: LanguageGo, PkgName: "pkg", TypeName: "Worker", ScopeID: "scope-1", ArgCount: &argCount}
 	second := *first
 	firstID := first.InitID()
 	secondID := second.InitID()
@@ -25,11 +25,11 @@ func TestNodeIDCollisionDimensions(t *testing.T) {
 		name string
 		node Node
 	}{
-		{name: "base", node: Node{Kind: KindFunction, Name: "Run", FilePath: "a.go", StartLine: 2, StartCol: 1, Language: LanguageGo, RepoPrefix: "repo-a"}},
-		{name: "column", node: Node{Kind: KindFunction, Name: "Run", FilePath: "a.go", StartLine: 2, StartCol: 2, Language: LanguageGo, RepoPrefix: "repo-a"}},
-		{name: "kind", node: Node{Kind: KindMethod, Name: "Run", FilePath: "a.go", StartLine: 2, StartCol: 1, Language: LanguageGo, RepoPrefix: "repo-a"}},
-		{name: "file", node: Node{Kind: KindFunction, Name: "Run", FilePath: "b.go", StartLine: 2, StartCol: 1, Language: LanguageGo, RepoPrefix: "repo-a"}},
-		{name: "repository", node: Node{Kind: KindFunction, Name: "Run", FilePath: "a.go", StartLine: 2, StartCol: 1, Language: LanguageGo, RepoPrefix: "repo-b"}},
+		{name: "base", node: Node{Kind: KindFunction, Name: "Run", FilePath: "a.go", StartLine: 2, StartCol: 1, Language: LanguageGo, ScopeID: "scope-a"}},
+		{name: "column", node: Node{Kind: KindFunction, Name: "Run", FilePath: "a.go", StartLine: 2, StartCol: 2, Language: LanguageGo, ScopeID: "scope-a"}},
+		{name: "kind", node: Node{Kind: KindMethod, Name: "Run", FilePath: "a.go", StartLine: 2, StartCol: 1, Language: LanguageGo, ScopeID: "scope-a"}},
+		{name: "file", node: Node{Kind: KindFunction, Name: "Run", FilePath: "b.go", StartLine: 2, StartCol: 1, Language: LanguageGo, ScopeID: "scope-a"}},
+		{name: "scope", node: Node{Kind: KindFunction, Name: "Run", FilePath: "a.go", StartLine: 2, StartCol: 1, Language: LanguageGo, ScopeID: "scope-b"}},
 	}
 	seen := make(map[string]string, len(tests))
 	for _, test := range tests {

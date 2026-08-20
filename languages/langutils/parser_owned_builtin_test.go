@@ -54,13 +54,13 @@ func TestMaterializeParserOwnedEndpointsAppliesParserContext(t *testing.T) {
 
 	em := tsemitter.NewNodeEmitter(nil, "main.go", "main.go", basetypes.LanguageGo, result)
 	em.Context = &basetypes.ParserContext{
-		Workspace: &basetypes.WorkspaceContext{RepoPrefix: "repo-a", WorkspaceID: "ws-1", ProjectID: "proj-1"},
+		Workspace: &basetypes.WorkspaceContext{RepoPrefix: "repo-a", WorkspaceID: "ws-1", ProjectID: "proj-1", ScopeID: "scope-1"},
 		Module:    &basetypes.ModuleContext{Root: "/workspace/app", Language: basetypes.LanguageGo, ModuleName: "app"},
 	}
 	MaterializeParserOwnedEndpoints(&em)
 
 	target := basetypes.ParseToNode(result.Edges[0].To)
-	if target.RepoPrefix != "repo-a" || target.WorkspaceID != "ws-1" || target.ProjectID != "proj-1" {
+	if target.ScopeID != "scope-1" {
 		t.Fatalf("expected context in materialized endpoint, got %s", result.Edges[0].To)
 	}
 	node := findNode(result, result.Edges[0].To, basetypes.KindFunction)

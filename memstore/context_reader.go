@@ -91,27 +91,11 @@ func (m *MemoryStore) GetFileNodesContext(ctx context.Context, path string) ([]*
 	return v, contextErr(ctx)
 }
 
-func (m *MemoryStore) GetRepoNodesContext(ctx context.Context, repo string) ([]*basetypes.Node, error) {
-	if err := contextErr(ctx); err != nil {
-		return nil, err
-	}
-	v := m.getRepoNodes(repo)
-	return v, contextErr(ctx)
-}
-
 func (m *MemoryStore) FindNodesByNameContext(ctx context.Context, name string) ([]*basetypes.Node, error) {
 	if err := contextErr(ctx); err != nil {
 		return nil, err
 	}
 	v := m.findNodesByName(name)
-	return v, contextErr(ctx)
-}
-
-func (m *MemoryStore) FindNodesByNameInRepoContext(ctx context.Context, name, repo string) ([]*basetypes.Node, error) {
-	if err := contextErr(ctx); err != nil {
-		return nil, err
-	}
-	v := m.findNodesByNameInRepo(name, repo)
 	return v, contextErr(ctx)
 }
 

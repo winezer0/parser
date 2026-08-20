@@ -26,14 +26,8 @@ func ReadAllEdgesStrict(ctx context.Context, store ContextStore) ([]*basetypes.E
 func ReadFileNodesStrict(ctx context.Context, store ContextStore, path string) ([]*basetypes.Node, error) {
 	return store.GetFileNodesContext(ctx, path)
 }
-func ReadRepoNodesStrict(ctx context.Context, store ContextStore, repo string) ([]*basetypes.Node, error) {
-	return store.GetRepoNodesContext(ctx, repo)
-}
 func ReadNodesByNameStrict(ctx context.Context, store ContextStore, name string) ([]*basetypes.Node, error) {
 	return store.FindNodesByNameContext(ctx, name)
-}
-func ReadNodesByNameInRepoStrict(ctx context.Context, store ContextStore, name, repo string) ([]*basetypes.Node, error) {
-	return store.FindNodesByNameInRepoContext(ctx, name, repo)
 }
 func ReadNodeByQualNameStrict(ctx context.Context, store ContextStore, name string) (*basetypes.Node, error) {
 	return store.GetNodeByQualNameContext(ctx, name)
