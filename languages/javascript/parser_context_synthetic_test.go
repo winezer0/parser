@@ -14,6 +14,7 @@ func jsSyntheticParserContext() *basetypes.ParserContext {
 			RepoPrefix:  "repo-js",
 			WorkspaceID: "ws-js",
 			ProjectID:   "proj-js",
+			ScopeID:     "scope-js",
 		},
 		Module: &basetypes.ModuleContext{
 			Root:       "/workspace/web",
@@ -70,9 +71,7 @@ func findJSSyntheticEdgeTo(edges []*basetypes.Edge, kind basetypes.EdgeKind, to 
 func assertJSSyntheticScopedID(t *testing.T, id string) {
 	t.Helper()
 	for _, marker := range []string{
-		"[RepoPrefix:repo-js]",
-		"[WorkspaceID:ws-js]",
-		"[ProjectID:proj-js]",
+		"[ScopeID:scope-js]",
 	} {
 		if !strings.Contains(id, marker) {
 			t.Fatalf("ID %q missing marker %s", id, marker)

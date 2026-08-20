@@ -57,18 +57,17 @@ func ParseUnifiedNodeID(id string) ToNode {
 		}
 		key := content[:idx]
 		valStr := content[idx+1:]
+		if !isAllowedIdentityKey(key) {
+			return ToNode{}
+		}
 
 		switch key {
 		case QualNameMark:
 			tn.QualName = valStr
 		case PkgNameMark:
 			tn.PkgName = valStr
-		case RepoPrefixMark:
-			tn.RepoPrefix = valStr
-		case WorkspaceIDMark:
-			tn.WorkspaceID = valStr
-		case ProjectIDMark:
-			tn.ProjectID = valStr
+		case ScopeIDMark:
+			tn.ScopeID = valStr
 		case TypeNameMark:
 			tn.TypeName = valStr
 		case MethodMark:

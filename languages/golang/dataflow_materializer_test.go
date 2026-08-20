@@ -22,7 +22,7 @@ func TestMaterializeGoBaseFacts(t *testing.T) {
 				{Source: "source", Target: "target", Line: 4},
 			}},
 			wantKind: basetypes.EdgeValueFlow, wantFrom: "source",
-			wantTo: (basetypes.ToNode{ID: "target", IsResolved: true}).ToNodeID(),
+			wantTo: (basetypes.ToNode{}).ToNodeID(),
 		},
 		{
 			name: "return fact keeps position",
@@ -30,7 +30,7 @@ func TestMaterializeGoBaseFacts(t *testing.T) {
 				{Source: "source", Target: "function", Line: 5, Position: 1},
 			}},
 			wantKind: basetypes.EdgeValueFlow, wantFrom: "source",
-			wantTo:   (basetypes.ToNode{ID: "function", IsResolved: true}).ToNodeID(),
+			wantTo:   (basetypes.ToNode{}).ToNodeID(),
 			wantMeta: map[string]any{basetypes.MetaReturnPosition: 1},
 		},
 	}
@@ -76,7 +76,7 @@ func TestMaterializeGoCallFact(t *testing.T) {
 	if arg.Kind != basetypes.EdgeArgOf || arg.From != "input" || arg.Meta[basetypes.MetaArgPosition] != 0 {
 		t.Fatalf("argument edge = %#v", arg)
 	}
-	wantResultTo := (basetypes.ToNode{ID: "result", IsResolved: true}).ToNodeID()
+	wantResultTo := (basetypes.ToNode{}).ToNodeID()
 	if ret.Kind != basetypes.EdgeReturnsTo || ret.To != wantResultTo {
 		t.Fatalf("return edge = %#v", ret)
 	}

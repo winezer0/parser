@@ -6,20 +6,18 @@ import (
 )
 
 const (
-	QualNameMark    = "QualName"
-	PkgNameMark     = "PkgName"
-	RepoPrefixMark  = "RepoPrefix"
-	WorkspaceIDMark = "WorkspaceID"
-	ProjectIDMark   = "ProjectID"
-	TypeNameMark    = "TypeName"
-	MethodMark      = "Method"
-	ImportTypeMark  = "ImportType"
-	LanguageMark    = "Language"
-	EcosysMark      = "Ecosys"
-	PosIndexMark    = "PosIndex"
-	ArgCountMark    = "ArgCount"
-	AliasMark       = "Alias"
-	VersionMark     = "Version"
+	QualNameMark     = "QualName"
+	PkgNameMark      = "PkgName"
+	ScopeIDMark      = "ScopeID"
+	TypeNameMark     = "TypeName"
+	MethodMark       = "Method"
+	ImportTypeMark   = "ImportType"
+	LanguageMark     = "Language"
+	EcosysMark       = "Ecosys"
+	PosIndexMark     = "PosIndex"
+	ArgCountMark     = "ArgCount"
+	AliasMark        = "Alias"
+	VersionMark      = "Version"
 )
 
 // ToNodeID encodes a ToNode into the unified format.
@@ -60,11 +58,31 @@ func isCanonicalID(id string) bool {
 	}
 
 	for i := 6; i < len(segments); i++ {
-		if !bracketKeyValue(segments[i]) {
+		if !bracketKeyValue(segments[i]) || !isAllowedIdentityKey(bracketKeyValueName(segments[i])) {
 			return false
 		}
 	}
 	return true
+}
+
+func isAllowedIdentityKey(key string) bool {
+	switch key {
+	case QualNameMark, PkgNameMark, ScopeIDMark, TypeNameMark, MethodMark,
+		ImportTypeMark, LanguageMark, EcosysMark, PosIndexMark, ArgCountMark,
+		AliasMark, VersionMark:
+		return true
+	default:
+		return false
+	}
+}
+
+func bracketKeyValueName(s string) string {
+	inner := s[1 : len(s)-1]
+	idx := strings.IndexByte(inner, ':')
+	if idx < 0 {
+		return ""
+	}
+	return inner[:idx]
 }
 
 func isBracketField(s string) bool {
@@ -126,14 +144,8 @@ func (t ToNode) encodeToNode() string {
 	if t.PkgName != "" {
 		fmt.Fprintf(&b, "::[%s:%s]", PkgNameMark, t.PkgName)
 	}
-	if t.RepoPrefix != "" {
-		fmt.Fprintf(&b, "::[%s:%s]", RepoPrefixMark, t.RepoPrefix)
-	}
-	if t.WorkspaceID != "" {
-		fmt.Fprintf(&b, "::[%s:%s]", WorkspaceIDMark, t.WorkspaceID)
-	}
-	if t.ProjectID != "" {
-		fmt.Fprintf(&b, "::[%s:%s]", ProjectIDMark, t.ProjectID)
+	if t.ScopeID != "" {
+		fmt.Fprintf(&b, "::[%s:%s]", ScopeIDMark, t.ScopeID)
 	}
 	if t.TypeName != "" {
 		fmt.Fprintf(&b, "::[%s:%s]", TypeNameMark, t.TypeName)

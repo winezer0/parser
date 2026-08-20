@@ -14,6 +14,7 @@ func tsSyntheticParserContext() *basetypes.ParserContext {
 			RepoPrefix:  "repo-ts",
 			WorkspaceID: "ws-ts",
 			ProjectID:   "proj-ts",
+			ScopeID:     "scope-ts",
 		},
 		Module: &basetypes.ModuleContext{
 			Root:       "/workspace/web",
@@ -116,9 +117,7 @@ func assertTSSyntheticScopedID(t *testing.T, id string) {
 		t.Fatalf("synthetic ID must be resolved, got %q", id)
 	}
 	for _, marker := range []string{
-		"[RepoPrefix:repo-ts]",
-		"[WorkspaceID:ws-ts]",
-		"[ProjectID:proj-ts]",
+		"[ScopeID:scope-ts]",
 	} {
 		if !strings.Contains(id, marker) {
 			t.Fatalf("ID %q missing marker %s", id, marker)

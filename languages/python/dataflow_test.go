@@ -47,6 +47,7 @@ func TestPyDataflow_LiteralSourceUsesParserContext(t *testing.T) {
 			RepoPrefix:  "repo-a",
 			WorkspaceID: "ws-1",
 			ProjectID:   "proj-1",
+			ScopeID:     "scope-1",
 		},
 	}
 	result, err := NewPythonExtractor().Extract("test.py", src, pc)
@@ -69,9 +70,7 @@ func TestPyDataflow_LiteralSourceUsesParserContext(t *testing.T) {
 		if e.Kind != basetypes.EdgeValueFlow || e.To != localNode.ID {
 			continue
 		}
-		if strings.Contains(e.From, "RepoPrefix:repo-a") &&
-			strings.Contains(e.From, "WorkspaceID:ws-1") &&
-			strings.Contains(e.From, "ProjectID:proj-1") {
+		if strings.Contains(e.From, "ScopeID:scope-1") {
 			return
 		}
 	}

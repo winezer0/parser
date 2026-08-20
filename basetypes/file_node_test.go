@@ -13,6 +13,7 @@ func fileParserContextFixture() *ParserContext {
 			RepoPrefix:  "repo-a",
 			WorkspaceID: "ws-1",
 			ProjectID:   "proj-1",
+			ScopeID:     "scope-1",
 		},
 		Module: &ModuleContext{
 			Root:       "/workspace/app",
@@ -40,7 +41,7 @@ func TestPrepareFileNodeAppliesParserContextAndID(t *testing.T) {
 	if node.Meta[MetaModuleName] != "example/app" {
 		t.Fatalf("parser context meta missing: %#v", node.Meta)
 	}
-	if !strings.Contains(node.ID, "[WorkspaceID:ws-1]") || !strings.Contains(node.ID, "[PkgName:app]") {
+	if !strings.Contains(node.ID, "[ScopeID:scope-1]") || !strings.Contains(node.ID, "[PkgName:app]") {
 		t.Fatalf("context-aware file ID mismatch: %s", node.ID)
 	}
 }

@@ -13,6 +13,7 @@ func parserContextFixture() *basetypes.ParserContext {
 			RepoPrefix:  "repo-a",
 			WorkspaceID: "ws-1",
 			ProjectID:   "proj-1",
+			ScopeID:     "scope-1",
 		},
 		Module: &basetypes.ModuleContext{
 			Root:       "/workspace/app",
@@ -44,7 +45,7 @@ func TestApplyParserContextToToNodeAffectsGeneratedID(t *testing.T) {
 	basetypes.ApplyParserContextToToNode(&toNode, parserContextFixture())
 	id := toNode.ToNodeID()
 
-	for _, marker := range []string{"[RepoPrefix:repo-a]", "[WorkspaceID:ws-1]", "[ProjectID:proj-1]"} {
+	for _, marker := range []string{"[ScopeID:scope-1]"} {
 		if !strings.Contains(id, marker) {
 			t.Fatalf("expected id %q to contain %q", id, marker)
 		}
@@ -66,8 +67,8 @@ func TestNodeEmitterNewNodeAppliesParserContext(t *testing.T) {
 	if node.ID != id || node.RepoPrefix != "repo-a" || node.Meta[basetypes.MetaModuleLanguage] != "go" {
 		t.Fatalf("unexpected node context: id=%q node=%#v", id, node)
 	}
-	if !strings.Contains(id, "[RepoPrefix:repo-a]") {
-		t.Fatalf("expected generated id to contain repo prefix, got %q", id)
+	if !strings.Contains(id, "[ScopeID:scope-1]") {
+		t.Fatalf("expected generated id to contain scope ID, got %q", id)
 	}
 }
 
@@ -96,7 +97,7 @@ func TestNodeEmitterInitNodeIDAppliesParserContext(t *testing.T) {
 
 	id := em.PrepareNode(node).ID
 
-	if node.ID != id || !strings.Contains(id, "[WorkspaceID:ws-1]") {
+	if node.ID != id || !strings.Contains(id, "[ScopeID:scope-1]") {
 		t.Fatalf("expected context-aware node id, got %q node=%#v", id, node)
 	}
 	if node.RepoPrefix != "repo-a" || node.Meta[basetypes.MetaProjectID] != "proj-1" {
@@ -111,7 +112,7 @@ func TestNodeEmitterToNodeIDAppliesParserContext(t *testing.T) {
 
 	id := basetypes.ToNodeIDWithContext(basetypes.ToNode{NodeKind: basetypes.KindImport, Name: "fmt", IsResolved: false}, em.Context)
 
-	if !strings.Contains(id, "[RepoPrefix:repo-a]") || !strings.Contains(id, "[ProjectID:proj-1]") {
+	if !strings.Contains(id, "[ScopeID:scope-1]") {
 		t.Fatalf("expected context-aware ToNode ID, got %q", id)
 	}
 }
@@ -127,7 +128,7 @@ func TestNodeEmitterNewEdgeAppliesParserContext(t *testing.T) {
 		t.Fatalf("expected one edge, got %d", len(result.Edges))
 	}
 	edge := result.Edges[0]
-	if !strings.Contains(edge.To, "[WorkspaceID:ws-1]") || edge.Meta[basetypes.MetaModuleRoot] != "/workspace/app" {
+	if !strings.Contains(edge.To, "[ScopeID:scope-1]") || edge.Meta[basetypes.MetaModuleRoot] != "/workspace/app" {
 		t.Fatalf("expected edge To/meta context, got to=%q meta=%#v", edge.To, edge.Meta)
 	}
 }
@@ -144,8 +145,8 @@ func TestNodeEmitterPrepareEdgeAppliesContextToUnresolvedTo(t *testing.T) {
 	if edge.To == originalTo {
 		t.Fatalf("expected PrepareEdge to enrich unresolved To, got unchanged %q", edge.To)
 	}
-	if !strings.Contains(edge.To, "[RepoPrefix:repo-a]") {
-		t.Fatalf("expected enriched To to contain repo prefix, got %q", edge.To)
+	if !strings.Contains(edge.To, "[ScopeID:scope-1]") {
+		t.Fatalf("expected enriched To to contain scope ID, got %q", edge.To)
 	}
 	if edge.SourceFile != "main.go" || edge.Meta[basetypes.MetaWorkspaceID] != "ws-1" {
 		t.Fatalf("expected source file and context meta, got source=%q meta=%#v", edge.SourceFile, edge.Meta)
@@ -163,7 +164,7 @@ func TestExtractionResultDoesNotApplyParserContextFallback(t *testing.T) {
 	if node.ID != "stable-id" || node.RepoPrefix != "" {
 		t.Fatalf("expected AddNode to only append prepared nodes, got %#v", node)
 	}
-	if strings.Contains(edge.To, "[WorkspaceID:ws-1]") {
+	if strings.Contains(edge.To, "[ScopeID:scope-1]") {
 		t.Fatalf("expected AddEdge not to enrich unresolved To, got %q", edge.To)
 	}
 	if edge.Meta != nil {

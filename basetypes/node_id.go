@@ -3,22 +3,20 @@ package basetypes
 // InitID generates ID from the node's own fields to avoid relying on externally precomputed ToNode values.
 func (n *Node) InitID() string {
 	toNode := ToNode{
-		ID:          n.ID,
-		FilePath:    n.FilePath,
-		Name:        n.Name,
-		NodeKind:    n.Kind,
-		StartLine:   n.StartLine,
-		StartCol:    n.StartCol,
-		PkgName:     n.PkgName,
-		TypeName:    n.TypeName,
-		QualName:    n.QualName,
-		Language:    n.Language,
-		Ecosys:      n.Ecosys,
-		RepoPrefix:  n.RepoPrefix,
-		WorkspaceID: n.WorkspaceID,
-		ProjectID:   n.ProjectID,
-		ArgCount:    n.ArgCount,
-		IsResolved:  true,
+		ID:         n.ID,
+		FilePath:   n.FilePath,
+		Name:       n.Name,
+		NodeKind:   n.Kind,
+		StartLine:  n.StartLine,
+		StartCol:   n.StartCol,
+		PkgName:    n.PkgName,
+		TypeName:   n.TypeName,
+		QualName:   n.QualName,
+		Language:   n.Language,
+		Ecosys:     n.Ecosys,
+		ScopeID:    n.ScopeID,
+		ArgCount:   n.ArgCount,
+		IsResolved: true,
 	}
 	n.ID = toNode.InitID()
 	return n.ID
@@ -27,22 +25,20 @@ func (n *Node) InitID() string {
 // NodeID regenerates ID from the node's own fields to avoid relying on externally precomputed ToNode values.
 func (n *Node) NodeID() string {
 	toNode := ToNode{
-		ID:          n.ID,
-		FilePath:    n.FilePath,
-		Name:        n.Name,
-		NodeKind:    n.Kind,
-		StartLine:   n.StartLine,
-		StartCol:    n.StartCol,
-		PkgName:     n.PkgName,
-		TypeName:    n.TypeName,
-		QualName:    n.QualName,
-		Language:    n.Language,
-		Ecosys:      n.Ecosys,
-		RepoPrefix:  n.RepoPrefix,
-		WorkspaceID: n.WorkspaceID,
-		ProjectID:   n.ProjectID,
-		ArgCount:    n.ArgCount,
-		IsResolved:  true,
+		ID:         n.ID,
+		FilePath:   n.FilePath,
+		Name:       n.Name,
+		NodeKind:   n.Kind,
+		StartLine:  n.StartLine,
+		StartCol:   n.StartCol,
+		PkgName:    n.PkgName,
+		TypeName:   n.TypeName,
+		QualName:   n.QualName,
+		Language:   n.Language,
+		Ecosys:     n.Ecosys,
+		ScopeID:    n.ScopeID,
+		ArgCount:   n.ArgCount,
+		IsResolved: true,
 	}
 	n.ID = toNode.ToNodeID()
 	return n.ID
