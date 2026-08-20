@@ -136,7 +136,7 @@ public:
 	var found bool
 	for _, e := range result.Edges {
 		if e.Kind == basetypes.EdgeEmits {
-			if e.Via == basetypes.ViaQtSignal {
+			if e.Vias == basetypes.ViaQtSignal {
 				found = true
 				break
 			}
@@ -157,7 +157,7 @@ func TestCppQtNoSignal(t *testing.T) {
 		t.Fatal(err)
 	}
 	for _, e := range result.Edges {
-		if e.Kind == basetypes.EdgeEmits && e.Via == basetypes.ViaQtSignal {
+		if e.Kind == basetypes.EdgeEmits && e.Vias == basetypes.ViaQtSignal {
 			t.Fatalf("unexpected Qt signal edge for non-emit call: %s", e.To)
 		}
 	}

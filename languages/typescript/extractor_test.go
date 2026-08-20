@@ -130,6 +130,28 @@ func TestExtractNamespaceImportAlias(t *testing.T) {
 	t.Fatal("expected namespace import alias edge 'ns' not found")
 }
 
+func TestExtractReExport(t *testing.T) {
+	src := []byte(`export { User } from "./user";
+`)
+	result, err := NewTypeScriptExtractor().Extract("test.ts", src, nil)
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	var reexportCount int
+	for _, edge := range result.Edges {
+		switch edge.Kind {
+		case basetypes.EdgeReExports:
+			reexportCount++
+		case basetypes.EdgeImports:
+			t.Fatal("re-export must not emit EdgeImports")
+		}
+	}
+	if reexportCount != 1 {
+		t.Fatalf("expected exactly 1 re-export edge, got %d", reexportCount)
+	}
+}
+
 func TestExtractMethod(t *testing.T) {
 	src := []byte(`class Calculator {
     add(a: number, b: number): number {

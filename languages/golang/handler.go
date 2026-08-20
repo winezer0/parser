@@ -340,6 +340,11 @@ func (h *GoHandler) ProcessCalls(src []byte, em *tsemitter.NodeEmitter, ctx *bas
 		if callerID == "" {
 			continue
 		}
+		if c.isSelector {
+			if _, _, _, ok := detectGoFrameworkRoute(c.callNode, c.receiver, c.method, src, imports); ok {
+				continue
+			}
+		}
 		if svc, ok := goGRPCStubService(c, state.grpcStubVars); ok {
 			toNode := basetypes.ToNode{
 				Name: c.method, PkgName: svc,
@@ -348,7 +353,7 @@ func (h *GoHandler) ProcessCalls(src []byte, em *tsemitter.NodeEmitter, ctx *bas
 			}
 			edge := basetypes.MakeEdge(callerID, toNode, basetypes.EdgeCalls, em.FilePath, c.line)
 			edge.Source = basetypes.SourceImport
-			edge.Via = basetypes.ViaGRPCStub
+			edge.Vias = basetypes.ViaGRPCStub
 			edge.Meta = map[string]any{basetypes.MetaGRPCService: svc, basetypes.MetaGRPCMethod: c.method}
 			h.stampGoReturnUsage(edge, c, callerID, src, paramNamesByFunc)
 			em.Result.AddEdge(em.PrepareEdge(edge))

@@ -225,13 +225,27 @@ func handleRustTracingMatch(m prequery.QueryResult, src []byte, hc *rustHandlerC
 		return false
 	}
 	expr := m.Captures["tracing.expr"]
+	macroName := m.Captures["tracing.name"].Text
+	if isRustConsoleMacro(macroName) {
+		hc.calls = append(hc.calls, rustDeferredCall{name: macroName, line: expr.StartLine + 1, isConsole: true})
+		return true
+	}
 	hc.tracingMatches = append(hc.tracingMatches, tracingMatch{
-		macroName: m.Captures["tracing.name"].Text,
+		macroName: macroName,
 		argsNode:  m.Captures["tracing.args"].Node,
 		src:       src,
 		line:      expr.StartLine + 1,
 	})
 	return true
+}
+
+func isRustConsoleMacro(name string) bool {
+	switch name {
+	case "print", "println", "eprint", "eprintln":
+		return true
+	default:
+		return false
+	}
 }
 
 func handleRustIndexMatch(m prequery.QueryResult, src []byte, hc *rustHandlerContext) bool {

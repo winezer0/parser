@@ -287,7 +287,7 @@ func (s *myBatisExtractionState) handleInclude(se xml.StartElement, elemLine int
 		basetypes.EdgeReferences, s.filePath, elemLine,
 		map[string]any{basetypes.MetaMybatisRefID: refid},
 	)
-	edge.Via = basetypes.ViaMybatisInclude
+	edge.Vias = basetypes.ViaMybatisInclude
 	basetypes.ApplyParserContextToEdge(edge, s.pc)
 	s.result.AddEdge(edge)
 }
@@ -380,7 +380,7 @@ func (s *myBatisExtractionState) emitStatementEdges(stmtID, stmtNodeID string, s
 			basetypes.MetaMybatisStatement: stmtID,
 		},
 	)
-	edge.Via = basetypes.ViaMybatisMapper
+	edge.Vias = basetypes.ViaMybatisMapper
 	basetypes.ApplyParserContextToEdge(edge, s.pc)
 	s.result.AddEdge(edge)
 }

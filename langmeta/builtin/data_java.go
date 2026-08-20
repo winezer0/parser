@@ -3,58 +3,58 @@ package builtin
 import "github.com/winezer0/parser/basetypes"
 
 func init() {
-	Register(basetypes.LanguageJava, map[string]BuiltinKind{
+	Register(basetypes.LanguageJava, map[string]basetypes.NodeKind{
 		// Dangerous functions (security-analysis focus).
-		"Runtime.exec":         BuiltinFunc,
-		"Runtime.getRuntime":   BuiltinFunc,
-		"String.equals":        BuiltinFunc,
-		"*.equals":             BuiltinMethod,
-		"string":               BuiltinType,
-		"void":                 BuiltinType,
-		"int":                  BuiltinType,
-		"boolean":              BuiltinType,
-		"ProcessBuilder.start": BuiltinFunc,
+		"Runtime.exec":         basetypes.KindFunction,
+		"Runtime.getRuntime":   basetypes.KindFunction,
+		"String.equals":        basetypes.KindFunction,
+		"*.equals":             basetypes.KindMethod,
+		"string":               basetypes.KindType,
+		"void":                 basetypes.KindType,
+		"int":                  basetypes.KindType,
+		"boolean":              basetypes.KindType,
+		"ProcessBuilder.start": basetypes.KindFunction,
 
 		// Reflection.
-		"Class.forName": BuiltinFunc,
-		"Method.invoke": BuiltinFunc,
+		"Class.forName": basetypes.KindFunction,
+		"Method.invoke": basetypes.KindFunction,
 
 		// Serialization.
-		"ObjectInputStream.readObject": BuiltinFunc,
+		"ObjectInputStream.readObject": basetypes.KindFunction,
 
 		// File operations.
-		"FileInputStream":    BuiltinFunc,
-		"FileOutputStream":   BuiltinFunc,
-		"Files.readAllBytes": BuiltinFunc,
-		"Files.write":        BuiltinFunc,
+		"FileInputStream":    basetypes.KindFunction,
+		"FileOutputStream":   basetypes.KindFunction,
+		"Files.readAllBytes": basetypes.KindFunction,
+		"Files.write":        basetypes.KindFunction,
 
 		// Networking.
-		"URL.openConnection": BuiltinFunc,
-		"HttpURLConnection":  BuiltinFunc,
+		"URL.openConnection": basetypes.KindFunction,
+		"HttpURLConnection":  basetypes.KindFunction,
 
 		// Commonly used types.
-		"String":    BuiltinType,
-		"Integer":   BuiltinType,
-		"Long":      BuiltinType,
-		"Double":    BuiltinType,
-		"Boolean":   BuiltinType,
-		"List":      BuiltinType,
-		"Map":       BuiltinType,
-		"Set":       BuiltinType,
-		"ArrayList": BuiltinType,
-		"HashMap":   BuiltinType,
-		"HashSet":   BuiltinType,
-		"Object":    BuiltinType,
-		"Exception": BuiltinType,
-		"Throwable": BuiltinType,
-		"Thread":    BuiltinType,
-		"System":    BuiltinType,
+		"String":    basetypes.KindType,
+		"Integer":   basetypes.KindType,
+		"Long":      basetypes.KindType,
+		"Double":    basetypes.KindType,
+		"Boolean":   basetypes.KindType,
+		"List":      basetypes.KindType,
+		"Map":       basetypes.KindType,
+		"Set":       basetypes.KindType,
+		"ArrayList": basetypes.KindType,
+		"HashMap":   basetypes.KindType,
+		"HashSet":   basetypes.KindType,
+		"Object":    basetypes.KindType,
+		"Exception": basetypes.KindType,
+		"Throwable": basetypes.KindType,
+		"Thread":    basetypes.KindType,
+		"System":    basetypes.KindType,
 
 		// Constants.
-		"null":    BuiltinConst,
-		"true":    BuiltinConst,
-		"false":   BuiltinConst,
-		"Math.PI": BuiltinConst,
-		"Math.E":  BuiltinConst,
+		"null":    basetypes.KindConstant,
+		"true":    basetypes.KindConstant,
+		"false":   basetypes.KindConstant,
+		"Math.PI": basetypes.KindConstant,
+		"Math.E":  basetypes.KindConstant,
 	})
 }

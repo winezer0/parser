@@ -95,12 +95,12 @@ Go、Python、JavaScript、PHP、Java、C#、Ruby、Swift
 
 | 函数 | 说明 |
 |------|------|
-| `Lookup(lang, name string) (BuiltinKind, bool)` | 查询单个符号的种类 |
+| `Lookup(lang, name string) (basetypes.NodeKind, bool)` | 查询单个符号的节点类型，支持精确名称和 `*.Method` 通配符 |
 | `IsBuiltin(lang, name string) bool` | 快速判断是否为内置 |
 | `MakeToNode(lang, name string) basetypes.ToNode` | 生成内置符号的 ToNode（使用 `basetypes.ToNode{...}` 直接构造） |
 | `MakeToNodeID(lang, name string) string` | 生成内置符号的规范化节点 ID |
 | `LookupAndMakeToNode(lang, name string) (basetypes.ToNode, bool)` | 查询 + 生成 ToNode 一步完成 |
-| `GetLanguageBuiltins(lang string) map[string]BuiltinKind` | 获取某语言的全部内置符号拷贝 |
+| `GetLanguageBuiltins(lang string) map[string]basetypes.NodeKind` | 获取某语言的全部内置符号节点类型拷贝 |
 | `GetRegisteredLanguages() []string` | 获取已注册语言列表 |
 
 #### 典型用途

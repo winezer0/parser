@@ -1,4 +1,4 @@
-﻿package rust
+package rust
 
 import (
 	"github.com/winezer0/parser/basetypes"

@@ -1,4 +1,4 @@
-﻿package java
+package java
 
 import (
 	"strings"
@@ -173,7 +173,7 @@ func (h *JavaHandler) emitJavaTemporalInvoker(c javaDeferredCall, callerID strin
 		SourceFile: filePath,
 		Line:       c.line,
 		Origin:     basetypes.OriginASTResolved,
-		Via:        basetypes.ViaTemporalStub,
+		Vias:        basetypes.ViaTemporalStub,
 		Meta:       meta,
 	}
 	result.AddEdge(em.PrepareEdge(edge))

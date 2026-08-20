@@ -303,6 +303,23 @@ public class UsersController {
 	}
 }
 
+func TestCSharpAspNetRouteRegistrationDoesNotEmitCall(t *testing.T) {
+	result, err := NewCSharpExtractor().Extract("UsersController.cs", []byte(`using Microsoft.AspNetCore.Mvc;
+
+public class UsersController {
+    [HttpGet("/users")]
+    public string ListUsers() { return "ok"; }
+}`), nil)
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, edge := range result.Edges {
+		if edge != nil && edge.Kind == basetypes.EdgeCalls {
+			t.Fatalf("ASP.NET route registration emitted EdgeCalls: %#v", edge)
+		}
+	}
+}
+
 func TestCSharpAspNetNoImport(t *testing.T) {
 	src := []byte(`[ApiController]
 public class UsersController {
@@ -444,7 +461,7 @@ public class User {
 	}
 	found := false
 	for _, e := range result.Edges {
-		if e.Kind == basetypes.EdgeConsumes && e.Via == basetypes.ViaEFCoreDbSet {
+		if e.Kind == basetypes.EdgeConsumes && e.Vias == basetypes.ViaEFCoreDbSet {
 			if e.Meta[basetypes.MetaEntityType] == "User" {
 				found = true
 				break

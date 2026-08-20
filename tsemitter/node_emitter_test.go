@@ -133,6 +133,20 @@ func TestNodeEmitterNewEdgeAppliesParserContext(t *testing.T) {
 	}
 }
 
+func TestNodeEmitterEdgeSpecCarriesVia(t *testing.T) {
+	result := &basetypes.ExtractionResult{}
+	em := NewNodeEmitter(nil, "main.go", "file-id", "go", result)
+
+	edge := em.Edge(EdgeSpec{
+		From: "from-id", To: basetypes.ToNode{Name: "Target", NodeKind: basetypes.KindFunction, IsResolved: true},
+		Kind: basetypes.EdgeCalls, Line: 3, Vias: basetypes.ViaGRPCStub,
+	})
+
+	if edge.Vias != basetypes.ViaGRPCStub {
+		t.Fatalf("edge Via = %q, want %q", edge.Vias, basetypes.ViaGRPCStub)
+	}
+}
+
 func TestNodeEmitterPrepareEdgeAppliesContextToUnresolvedTo(t *testing.T) {
 	result := &basetypes.ExtractionResult{}
 	em := NewNodeEmitter(nil, "main.go", "file-id", "go", result)

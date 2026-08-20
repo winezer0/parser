@@ -1,4 +1,4 @@
-﻿package rust
+package rust
 
 // qRustAll is a single tree-sitter query containing all patterns needed by the Rust extractor
 const qRustAll = `

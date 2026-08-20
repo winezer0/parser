@@ -1,8 +1,10 @@
 package basetypes
 
-// Via constants are Edge.Via values. Do not store via semantics in Edge.Meta.
+// Via constants are Edge.Vias values. Do not store via semantics in Edge.Meta.
 const (
-	ViaAspnetAction       = "aspnet.action"
+	// ViaContracts identifies contract synthesis and matching edges.
+	ViaContracts = "contracts"
+
 	ViaCallbackCandidate  = "callback_candidate"
 	ViaSQLCallsite        = "sql.callsite"
 	ViaEFCoreDbSet        = "efcore.dbset"

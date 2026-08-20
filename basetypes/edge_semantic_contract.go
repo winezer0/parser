@@ -42,7 +42,7 @@ var edgeSemanticContracts = map[EdgeKind]EdgeSemanticContract{
 	EdgeQueries:                {From: []NodeKind{KindFunction, KindMethod}, To: []NodeKind{KindTable}},
 	EdgeAliases:                {From: []NodeKind{KindType}, To: []NodeKind{KindType, KindInterface}},
 	EdgeComposes:               {From: []NodeKind{KindType, KindInterface}, To: []NodeKind{KindType, KindInterface, KindGenericParam}},
-	EdgeReferences:             {From: append(valueFlowNodeKinds(), KindFile, KindPackage), To: append(allSymbolNodeKinds(), KindBuiltin)},
+	EdgeReferences:             {From: append(valueFlowNodeKinds(), KindFile, KindPackage), To: allSymbolNodeKinds()},
 	EdgeProvides:               {From: []NodeKind{KindFile, KindPackage, KindFunction, KindMethod, KindType, KindInterface}, To: []NodeKind{KindEvent, KindTopic, KindContract, KindConfigKey, KindTable, KindResource, KindString, KindType, KindInterface}},
 	EdgeConsumes:               {From: []NodeKind{KindFile, KindPackage, KindFunction, KindMethod, KindType, KindInterface}, To: []NodeKind{KindEvent, KindTopic, KindContract, KindConfigKey, KindTable, KindResource, KindString}},
 	EdgeMatches:                {From: []NodeKind{KindContract}, To: []NodeKind{KindContract}},

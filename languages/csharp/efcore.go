@@ -156,7 +156,7 @@ func (h *CSharpHandler) emitDbSetProperties(classNode *sitter.Node, src []byte, 
 				meta := map[string]any{basetypes.MetaEntityType: entityType, basetypes.MetaDbContext: className}
 				toNode := basetypes.ToNode{Name: entityType, Language: basetypes.LanguageCSharp, NodeKind: basetypes.KindType, IsResolved: false}
 				edge := basetypes.MakeEdgeWithMeta(n.ID, toNode, basetypes.EdgeConsumes, filePath, line, meta)
-				edge.Via = basetypes.ViaEFCoreDbSet
+				edge.Vias = basetypes.ViaEFCoreDbSet
 				result.AddEdge(edge)
 				break
 			}

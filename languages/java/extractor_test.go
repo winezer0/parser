@@ -349,6 +349,23 @@ public class CmdController {
 	t.Fatalf("expected provides edge from %s to %s", methodID, eventID)
 }
 
+func TestExtractSpringRouteRegistrationDoesNotEmitCall(t *testing.T) {
+	result, err := NewJavaExtractor().Extract("test.java", []byte(`import org.springframework.web.bind.annotation.GetMapping;
+
+class UsersController {
+    @GetMapping("/users")
+    String listUsers() { return "ok"; }
+}`), nil)
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, edge := range result.Edges {
+		if edge != nil && edge.Kind == basetypes.EdgeCalls {
+			t.Fatalf("Spring route registration emitted EdgeCalls: %#v", edge)
+		}
+	}
+}
+
 // TestExtractSpringRoutePathForms verifies positional and named path forms in Spring route annotations.
 func TestExtractSpringRoutePathForms(t *testing.T) {
 	tests := []struct {

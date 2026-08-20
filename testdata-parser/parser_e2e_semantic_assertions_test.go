@@ -134,7 +134,7 @@ func e2eRequireStdNode(t *testing.T, result *basetypes.ExtractionResult, kind ba
 		t.Fatalf("structured source mismatch: want %s, got %s", basetypes.SourceStd, node.Source)
 	}
 	e2eRequireMeta(t, node.Meta, basetypes.MetaSource, basetypes.SourceStd)
-	e2eRequireMeta(t, node.Meta, basetypes.MetaResolverScope, basetypes.ResolverScopeBuiltin)
+	e2eRequireMeta(t, node.Meta, basetypes.MetaBuiltin, true)
 }
 
 func e2eRequireInlineConst(t *testing.T, result *basetypes.ExtractionResult, value string) {
@@ -201,7 +201,7 @@ func e2eRequireResolverEdgeTo(t *testing.T, result *basetypes.ExtractionResult, 
 		if tn.NodeKind != toKind || tn.Name != toName {
 			continue
 		}
-		e2eRequireMeta(t, edge.Meta, basetypes.MetaResolverScope, basetypes.ResolverScopeCodeIndex)
+		e2eRequireMeta(t, edge.Meta, basetypes.MetaResolverReason, basetypes.ResolverReasonCrossFileOrDynamic)
 		return
 	}
 	t.Fatalf("missing resolver-owned %s edge to %s %q", kind, toKind, toName)

@@ -30,6 +30,19 @@ func TestThinkPHPRouteDetection(t *testing.T) {
 	}
 }
 
+func TestThinkPHPRouteRegistrationDoesNotEmitCall(t *testing.T) {
+	result, err := NewPHPExtractor().Extract("route.php", []byte(`<?php
+\think\facade\Route::get('users', 'UserController@index');`), nil)
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, edge := range result.Edges {
+		if edge != nil && edge.Kind == basetypes.EdgeCalls {
+			t.Fatalf("ThinkPHP route registration emitted EdgeCalls: %#v", edge)
+		}
+	}
+}
+
 func TestThinkPHPResourceRoute(t *testing.T) {
 	src := []byte(`<?php
 \think\facade\Route::resource('users', 'UserController');

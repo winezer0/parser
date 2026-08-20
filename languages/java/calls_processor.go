@@ -1,4 +1,4 @@
-﻿package java
+package java
 
 import (
 	"github.com/winezer0/parser/basetypes"
@@ -46,7 +46,7 @@ func (h *JavaHandler) ProcessCalls(src []byte, em *tsemitter.NodeEmitter, ctx *b
 			}
 			startEdge := basetypes.MakeEdge(callerID, startToNode, basetypes.EdgeCalls, em.FilePath, c.line)
 			startEdge.Source = basetypes.SourceUnknown
-			startEdge.Via = basetypes.ViaTemporalStart
+			startEdge.Vias = basetypes.ViaTemporalStart
 			startEdge.Meta = meta
 
 			langutils.StampReturnUsage(startEdge, c.returnUsage)
@@ -62,7 +62,7 @@ func (h *JavaHandler) ProcessCalls(src []byte, em *tsemitter.NodeEmitter, ctx *b
 			signalToNode.ArgCount = c.argCount
 			signalEdge := basetypes.MakeEdge(callerID, signalToNode, basetypes.EdgeCalls, em.FilePath, c.line)
 			signalEdge.Source = basetypes.SourceUnknown
-			signalEdge.Via = via
+			signalEdge.Vias = via
 			signalEdge.Meta = map[string]any{basetypes.MetaTemporalKind: c.tempSignalKind, basetypes.MetaTemporalName: c.tempSignalName}
 			langutils.StampReturnUsage(signalEdge, c.returnUsage)
 			em.Result.AddEdge(em.PrepareEdge(signalEdge))

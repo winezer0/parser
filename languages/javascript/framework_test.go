@@ -29,6 +29,20 @@ app.post('/users', (req, res) => { res.json({}); });
 	}
 }
 
+func TestJSExpressRouteRegistrationDoesNotEmitCall(t *testing.T) {
+	result, err := NewJavaScriptExtractor().Extract("app.js", []byte(`const express = require('express');
+const app = express();
+app.get('/users', listUsers);`), nil)
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, edge := range result.Edges {
+		if edge != nil && edge.Kind == basetypes.EdgeCalls {
+			t.Fatalf("Express route registration emitted EdgeCalls: %#v", edge)
+		}
+	}
+}
+
 func TestJSNamedRouteHandlerMetadata(t *testing.T) {
 	src := []byte(`const express = require('express');
 const app = express();

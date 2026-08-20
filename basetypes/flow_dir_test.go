@@ -30,3 +30,27 @@ func TestProjectionEdges(t *testing.T) {
 		t.Fatal("persisted calls edge must not be a projection")
 	}
 }
+
+func TestEdgeKindRegistriesPartitionKnownKinds(t *testing.T) {
+	persisted := KnownPersistedEdgeKinds()
+	projections := KnownProjectionEdgeKinds()
+	if len(persisted)+len(projections) != len(KnownEdgeKinds()) {
+		t.Fatalf("registry partition has %d kinds, want %d", len(persisted)+len(projections), len(KnownEdgeKinds()))
+	}
+
+	seen := make(map[EdgeKind]struct{}, len(persisted))
+	for _, kind := range persisted {
+		if IsProjectionEdge(kind) {
+			t.Fatalf("persisted registry contains projection kind %q", kind)
+		}
+		seen[kind] = struct{}{}
+	}
+	for _, kind := range projections {
+		if !IsProjectionEdge(kind) {
+			t.Fatalf("projection registry contains persisted kind %q", kind)
+		}
+		if _, duplicate := seen[kind]; duplicate {
+			t.Fatalf("edge kind %q appears in both registries", kind)
+		}
+	}
+}

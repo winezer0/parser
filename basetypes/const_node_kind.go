@@ -25,9 +25,6 @@ const (
 	// which previously emitted only type-reference relationships from fields.
 	KindField NodeKind = "field"
 
-	// KindBuiltin represents a language builtin, such as a builtin function, type, or constant.
-	KindBuiltin NodeKind = "builtin"
-
 	// KindConstant distinguishes constants, iota, top-level immutable bindings,
 	// and language-specific constant declarations from the older KindVariable bucket.
 	// Existing variable nodes are reclassified on the next indexing pass while

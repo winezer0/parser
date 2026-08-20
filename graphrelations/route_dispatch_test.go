@@ -76,6 +76,23 @@ func TestEnsureRouteProvidesIsIdempotent(t *testing.T) {
 	}
 }
 
+func TestDeduplicateProvidesUsesLogicalIdentityAndMergesEvidence(t *testing.T) {
+	result := &basetypes.ExtractionResult{Edges: []*basetypes.Edge{
+		{From: "handler", To: "route", Kind: basetypes.EdgeProvides, SourceFile: "a.go", Line: 10, Origin: basetypes.OriginTextMatched, Confidence: 0.2},
+		{From: "handler", To: "route", Kind: basetypes.EdgeProvides, SourceFile: "b.go", Line: 20, Origin: basetypes.OriginASTResolved, Confidence: 0.9},
+		{From: "other", To: "route", Kind: basetypes.EdgeProvides, SourceFile: "b.go", Line: 20, Confidence: 0.5},
+	}}
+
+	DeduplicateProvides(result)
+
+	if len(result.Edges) != 2 {
+		t.Fatalf("edge count = %d, want 2", len(result.Edges))
+	}
+	if result.Edges[0].Origin != basetypes.OriginASTResolved || result.Edges[0].Confidence != 0.9 {
+		t.Fatalf("duplicate evidence was not merged: %#v", result.Edges[0])
+	}
+}
+
 func TestEnsureRouteProvidesFromHandlerMetadata(t *testing.T) {
 	routeID := basetypes.ToNode{NodeKind: basetypes.KindEvent, Name: "/users/{p1}", FilePath: "routes.py", StartLine: 3, Language: basetypes.LanguagePython, IsResolved: true}.ToNodeID()
 	handlerID := basetypes.ToNode{NodeKind: basetypes.KindFunction, Name: "getUser", FilePath: "routes.py", StartLine: 5, Language: basetypes.LanguagePython, IsResolved: true}.ToNodeID()

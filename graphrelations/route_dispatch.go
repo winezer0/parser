@@ -9,6 +9,16 @@ func EnsureRouteProvides(result *basetypes.ExtractionResult) {
 	}
 	nodes := indexNodes(result.Nodes)
 	deriveRouteHandlerProvides(result, nodes)
+	DeduplicateProvides(result)
+}
+
+// DeduplicateProvides removes repeated logical Provides facts by From + To + Kind.
+// The first edge position is preserved while stronger evidence is merged into it.
+func DeduplicateProvides(result *basetypes.ExtractionResult) {
+	if result == nil {
+		return
+	}
+	result.Edges = DedupEdgesByLogicalIdentity(result.Edges, basetypes.EdgeProvides)
 }
 
 func deriveRouteHandlerProvides(result *basetypes.ExtractionResult, nodes map[string]*basetypes.Node) {

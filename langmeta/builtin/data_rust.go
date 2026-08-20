@@ -3,16 +3,16 @@ package builtin
 import "github.com/winezer0/parser/basetypes"
 
 func init() {
-	Register(basetypes.LanguageRust, map[string]BuiltinKind{
-		"Command::new":  BuiltinFunc,
-		"new":           BuiltinFunc,
-		"*.collect":     BuiltinMethod,
-		"*.len":         BuiltinMethod,
-		"*.unwrap":      BuiltinMethod,
-		"Command.arg":   BuiltinFunc,
-		"Command.spawn": BuiltinFunc,
-		"*.arg":         BuiltinFunc,
-		"*.spawn":       BuiltinFunc,
-		"str":           BuiltinType,
+	Register(basetypes.LanguageRust, map[string]basetypes.NodeKind{
+		"Command::new":  basetypes.KindFunction,
+		"new":           basetypes.KindFunction,
+		"*.collect":     basetypes.KindMethod,
+		"*.len":         basetypes.KindMethod,
+		"*.unwrap":      basetypes.KindMethod,
+		"Command.arg":   basetypes.KindFunction,
+		"Command.spawn": basetypes.KindFunction,
+		"*.arg":         basetypes.KindFunction,
+		"*.spawn":       basetypes.KindFunction,
+		"str":           basetypes.KindType,
 	})
 }

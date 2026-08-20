@@ -46,6 +46,11 @@ class UserController
 	if count < 2 {
 		t.Fatalf("expected at least 2 Symfony route events, got %d", count)
 	}
+	for _, edge := range result.Edges {
+		if edge != nil && edge.Kind == basetypes.EdgeCalls {
+			t.Fatalf("Symfony route registration emitted EdgeCalls: %#v", edge)
+		}
+	}
 }
 
 func TestSymfonyRoutePath(t *testing.T) {

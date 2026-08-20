@@ -1,17 +1,21 @@
 package builtin
 
-import "testing"
+import (
+	"testing"
+
+	"github.com/winezer0/parser/basetypes"
+)
 
 func TestLookup_KotlinBuiltins(t *testing.T) {
 	tests := []struct {
 		name     string
 		symbol   string
-		wantKind BuiltinKind
+		wantKind basetypes.NodeKind
 		wantOk   bool
 	}{
-		{name: "Kotlin dangerous function", symbol: "Runtime.exec", wantKind: BuiltinFunc, wantOk: true},
-		{name: "Kotlin runtime factory", symbol: "Runtime.getRuntime", wantKind: BuiltinFunc, wantOk: true},
-		{name: "Kotlin common type", symbol: "String", wantKind: BuiltinType, wantOk: true},
+		{name: "Kotlin dangerous function", symbol: "Runtime.exec", wantKind: basetypes.KindFunction, wantOk: true},
+		{name: "Kotlin runtime factory", symbol: "Runtime.getRuntime", wantKind: basetypes.KindFunction, wantOk: true},
+		{name: "Kotlin common type", symbol: "String", wantKind: basetypes.KindType, wantOk: true},
 	}
 
 	for _, tt := range tests {

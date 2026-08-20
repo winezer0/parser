@@ -86,13 +86,10 @@ var relationFamilyByEdgeKind = map[EdgeKind]RelationFamily{
 	EdgeDependsOnModule:        RelationInfrastructure,
 	EdgePackageWorkspaceMember: RelationInfrastructure,
 
-	EdgeOwns:                RelationAnalysis,
-	EdgeAuthored:            RelationAnalysis,
-	EdgeLicensedAs:          RelationAnalysis,
-	EdgeSimilarTo:           RelationAnalysis,
-	EdgeSemanticallyRelated: RelationAnalysis,
-	EdgeCoChange:            RelationAnalysis,
-	EdgeGeneratedBy:         RelationAnalysis,
+	EdgeOwns:        RelationAnalysis,
+	EdgeAuthored:    RelationAnalysis,
+	EdgeLicensedAs:  RelationAnalysis,
+	EdgeGeneratedBy: RelationAnalysis,
 }
 
 // knownEdgeKinds is kept in stable order for deterministic family expansion.
@@ -103,8 +100,7 @@ var knownEdgeKinds = []EdgeKind{
 	EdgeFrameworkEntry, EdgeReads, EdgeWrites, EdgeThrows, EdgeParamOf, EdgeReturns,
 	EdgeTypedAs, EdgeCaptures, EdgeSpawns, EdgeSends, EdgeRecvs, EdgeValueFlow,
 	EdgeArgOf, EdgeReturnsTo, EdgeOwns, EdgeAuthored, EdgeCoveredBy, EdgeAliases,
-	EdgeComposes, EdgeLicensedAs, EdgeSimilarTo, EdgeSemanticallyRelated,
-	EdgeCoChange,
+	EdgeComposes, EdgeLicensedAs,
 	EdgeReadsConfig, EdgeWritesConfig, EdgeReadsEnv, EdgeUsesEnv, EdgeTogglesFlag,
 	EdgeAccessesField, EdgeEmits, EdgeListensOn, EdgeRouteDispatches, EdgeDispatchesTo, EdgeProducesTopic,
 	EdgeConsumesTopic, EdgeRendersChild, EdgeGeneratedBy, EdgeQueries, EdgeReadsCol,

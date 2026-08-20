@@ -160,6 +160,19 @@ Route::get('/users', 'UserController@index');
 	}
 }
 
+func TestLaravelRouteRegistrationDoesNotEmitCall(t *testing.T) {
+	result, err := NewPHPExtractor().Extract("web.php", []byte(`<?php
+Route::get('/users', 'UserController@index');`), nil)
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, edge := range result.Edges {
+		if edge != nil && edge.Kind == basetypes.EdgeCalls {
+			t.Fatalf("Laravel route registration emitted EdgeCalls: %#v", edge)
+		}
+	}
+}
+
 // TestLaravelRoutePost tests Laravel Route::post route detection.
 func TestLaravelRoutePost(t *testing.T) {
 	src := []byte(`<?php

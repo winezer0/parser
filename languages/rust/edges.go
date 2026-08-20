@@ -17,6 +17,12 @@ func (h *RustHandler) emitRustDeferredCalls(em *tsemitter.NodeEmitter, tenv type
 		if callerID == "" {
 			continue
 		}
+		if c.isConsole {
+			toNode := basetypes.ToNode{NodeKind: basetypes.KindFunction, Name: c.name, PkgName: "std", Language: basetypes.LanguageRust, IsResolved: true}
+			edge := basetypes.MakeEdge(callerID, toNode, basetypes.EdgeCalls, filePath, c.line)
+			result.AddEdge(edge)
+			continue
+		}
 		if c.isSelector {
 			recvType := tenv[c.receiver]
 			if recvType == "" {

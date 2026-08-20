@@ -81,8 +81,8 @@ func (m *parserOwnedNodeMaterializer) addStdSymbolNode(id string, sym knownStdSy
 		TypeName: sym.TypeName,
 		Source:   basetypes.SourceStd,
 		Meta: map[string]any{
-			basetypes.MetaSource:        basetypes.SourceStd,
-			basetypes.MetaResolverScope: basetypes.ResolverScopeBuiltin,
+			basetypes.MetaBuiltin: true,
+			basetypes.MetaSource:  basetypes.SourceStd,
 		},
 	}
 	node = m.em.PrepareNode(node)

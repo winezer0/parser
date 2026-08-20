@@ -283,9 +283,9 @@ func (h *JSHandler) emitReExport(m prequery.QueryResult, em *tsemitter.NodeEmitt
 	em.Result.AddNode(em.PrepareNode(node))
 	em.Result.AddEdge(em.Edge(tsemitter.EdgeSpec{From: em.FileID, To: basetypes.ToNode{ID: reexportNodeID, IsResolved: true}, Kind: basetypes.EdgeContains, Line: line}))
 	toNode := basetypes.ToNode{NodeKind: basetypes.KindImport, PkgName: path, Name: path, ImportType: basetypes.ImportTypeModule, Language: basetypes.LanguageJavaScript, IsResolved: false}
-	importEdge := basetypes.MakeEdge(em.FileID, toNode, basetypes.EdgeImports, em.FilePath, line)
-	importEdge.Source = importSource
-	em.Result.AddEdge(em.PrepareEdge(importEdge))
+	reexportEdge := basetypes.MakeEdge(em.FileID, toNode, basetypes.EdgeReExports, em.FilePath, line)
+	reexportEdge.Source = importSource
+	em.Result.AddEdge(em.PrepareEdge(reexportEdge))
 }
 
 func (h *JSHandler) emitRequire(m prequery.QueryResult, em *tsemitter.NodeEmitter, src []byte) {

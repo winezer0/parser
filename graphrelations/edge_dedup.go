@@ -2,67 +2,115 @@ package graphrelations
 
 import "github.com/winezer0/parser/basetypes"
 
-// groupEdgesByEdgeKey groups edges by EdgeKey
-// (From/To/Kind/FilePath/Line).
-// The result includes all groups, including groups with only one edge, and
-// preserves the stable order of the first occurrence of each key.
-// Nil edges in the input are ignored.
-func groupEdgesByEdgeKey(edges []*basetypes.Edge) [][]*basetypes.Edge {
-	groups := make([][]*basetypes.Edge, 0)
-	indexByKey := make(map[basetypes.EdgeKey]int, len(edges))
-	for _, e := range edges {
-		if e == nil {
-			continue
-		}
-		k := basetypes.EdgeKeyOf(e)
-		if idx, ok := indexByKey[k]; ok {
-			groups[idx] = append(groups[idx], e)
-			continue
-		}
-		indexByKey[k] = len(groups)
-		groups = append(groups, []*basetypes.Edge{e})
+// DeduplicatePersistedEdges normalizes and deduplicates edges before a graph
+// backend persists them. The storage identity intentionally includes source
+// location and accepted argument range; two observations at different source
+// locations remain distinct edges.
+func DeduplicatePersistedEdges(edges []*basetypes.Edge) []*basetypes.Edge {
+	if len(edges) < 2 {
+		return edges
 	}
-	return groups
-}
 
-// SimilarEdgeGroups returns groups of "effectively identical" edges:
-// groups whose keys are exactly the same and whose size is greater than 1.
-// The key definition matches EdgeKeyOf:
-// From/To/Kind/FilePath/Line must all match.
-// Nil edges in the input are ignored.
-func SimilarEdgeGroups(edges []*basetypes.Edge) [][]*basetypes.Edge {
-	all := groupEdgesByEdgeKey(edges)
-	out := make([][]*basetypes.Edge, 0)
-	for _, g := range all {
-		if len(g) > 1 {
-			out = append(out, g)
-		}
-	}
-	return out
-}
-
-// DedupEdgesKeepHighestConfidence deduplicates edges using EdgeKey
-// (From/To/Kind/FilePath/Line).
-// When multiple edges share the same key, only the edge with the higher
-// Confidence is kept; if Confidence is equal, the first edge is kept.
-// The output order preserves the first occurrence of each key.
-// Nil edges in the input are ignored.
-func DedupEdgesKeepHighestConfidence(edges []*basetypes.Edge) []*basetypes.Edge {
+	positions := make(map[basetypes.EdgeKey]int, len(edges))
 	out := make([]*basetypes.Edge, 0, len(edges))
-	indexByKey := make(map[basetypes.EdgeKey]int, len(edges))
-	for _, e := range edges {
-		if e == nil {
+	cloned := make([]bool, 0, len(edges))
+	for _, edge := range edges {
+		if edge == nil {
 			continue
 		}
-		k := basetypes.EdgeKeyOf(e)
-		if idx, ok := indexByKey[k]; ok {
-			if out[idx] == nil || e.Confidence > out[idx].Confidence {
-				out[idx] = e
+		normalized := normalizedPersistedEdge(edge)
+		key := basetypes.EdgeKeyOf(normalized)
+		if pos, ok := positions[key]; ok {
+			if !cloned[pos] {
+				out[pos] = normalizedPersistedEdge(out[pos])
+				cloned[pos] = true
 			}
+			mergePersistedDuplicateEdge(out[pos], normalized)
 			continue
 		}
-		indexByKey[k] = len(out)
-		out = append(out, e)
+		positions[key] = len(out)
+		out = append(out, edge)
+		cloned = append(cloned, false)
 	}
 	return out
+}
+
+func normalizedPersistedEdge(edge *basetypes.Edge) *basetypes.Edge {
+	if edge == nil {
+		return nil
+	}
+	copy := *edge
+	if edge.Meta != nil {
+		copy.Meta = make(map[string]any, len(edge.Meta))
+		for key, value := range edge.Meta {
+			copy.Meta[key] = value
+		}
+	}
+	copy.NormalizeEdge()
+	basetypes.NormalizeEdgeLocation(&copy)
+	return &copy
+}
+
+// mergePersistedDuplicateEdge keeps the strongest evidence for one storage
+// identity while preserving the first edge's stable position.
+func mergePersistedDuplicateEdge(existing, incoming *basetypes.Edge) {
+	if existing == nil || incoming == nil {
+		return
+	}
+	existing.Vias = basetypes.PreferredEdgeVia(existing.Vias, incoming.Vias)
+	if basetypes.OriginRank(incoming.Origin) > basetypes.OriginRank(existing.Origin) {
+		existing.Origin = incoming.Origin
+	}
+	if incoming.Confidence > existing.Confidence {
+		existing.Confidence = incoming.Confidence
+		existing.ConfidenceLabel = incoming.ConfidenceLabel
+	}
+}
+
+type logicalEdgeKey struct {
+	from string
+	to   string
+	kind basetypes.EdgeKind
+}
+
+// DedupEdgesByLogicalIdentity deduplicates only the requested edge kinds by
+// From + To + Kind. Other edge kinds are preserved unchanged. This is for
+// semantic relations whose identity intentionally ignores source location.
+func DedupEdgesByLogicalIdentity(edges []*basetypes.Edge, kinds ...basetypes.EdgeKind) []*basetypes.Edge {
+	if len(edges) < 2 || len(kinds) == 0 {
+		return edges
+	}
+
+	wanted := make(map[basetypes.EdgeKind]struct{}, len(kinds))
+	for _, kind := range kinds {
+		wanted[kind] = struct{}{}
+	}
+	indexByKey := make(map[logicalEdgeKey]int, len(edges))
+	out := make([]*basetypes.Edge, 0, len(edges))
+	for _, edge := range edges {
+		if edge == nil {
+			continue
+		}
+		if _, ok := wanted[edge.Kind]; !ok {
+			out = append(out, edge)
+			continue
+		}
+		key := logicalEdgeKey{from: edge.From, to: edge.To, kind: edge.Kind}
+		if pos, ok := indexByKey[key]; ok {
+			mergeLogicalDuplicateEdge(out[pos], edge)
+			continue
+		}
+		indexByKey[key] = len(out)
+		out = append(out, edge)
+	}
+	return out
+}
+
+// mergeLogicalDuplicateEdge keeps the first logical relation while preserving
+// the strongest available evidence from later observations.
+func mergeLogicalDuplicateEdge(existing, incoming *basetypes.Edge) {
+	if existing == nil || incoming == nil {
+		return
+	}
+	mergePersistedDuplicateEdge(existing, incoming)
 }

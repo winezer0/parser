@@ -388,8 +388,8 @@ func assertResolverOwnership(t *testing.T, result *basetypes.ExtractionResult, f
 		if edge.Meta == nil {
 			t.Fatalf("%s: unresolved edge %s missing resolver meta", file, edge.Kind)
 		}
-		if edge.Meta[basetypes.MetaResolverScope] != basetypes.ResolverScopeCodeIndex {
-			t.Fatalf("%s: unresolved edge %s resolver scope = %v", file, edge.Kind, edge.Meta[basetypes.MetaResolverScope])
+		if edge.Meta[basetypes.MetaResolverReason] == nil {
+			t.Fatalf("%s: unresolved edge %s missing resolver reason", file, edge.Kind)
 		}
 	}
 }

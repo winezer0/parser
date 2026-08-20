@@ -2,7 +2,6 @@ package basetypes
 
 // Resolver, candidate, cross-repository, and parser-extra metadata keys.
 const (
-	MetaResolverScope   = "resolver_scope"   // Scope where unresolved-target resolution should occur.
 	MetaResolverReason  = "resolver_reason"  // Reason why unresolved-target resolution is needed.
 	MetaRelationSubtype = "relation_subtype" // Relation subtype; example: interface_impl/inferred_method_set.
 	MetaArgNames        = "arg_names"        // Argument name list.
@@ -19,10 +18,6 @@ const (
 	MetaCanonicalKey    = "canonical_key"    // Canonicalized key.
 
 	// Resolver scope and reason value constants.
-	// ResolverScopeCodeIndex indicates unresolved targets are handled by codeindex/resolver.
-	ResolverScopeCodeIndex = "codeindex"
-	// ResolverScopeBuiltin indicates the endpoint is already recognized by the parser as a built-in or standard-library entity and should not enter the cross-file resolver.
-	ResolverScopeBuiltin = "builtin"
 	// ResolverReasonCrossFileOrDynamic indicates the parser cannot determine a cross-file or dynamic target.
 	ResolverReasonCrossFileOrDynamic = "cross_file_or_dynamic"
 	// ResolverReasonAmbiguousFallback indicates the resolver selected a fallback target from multiple downgraded candidates.

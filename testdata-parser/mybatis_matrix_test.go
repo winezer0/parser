@@ -132,7 +132,7 @@ func TestMyBatisParserMatrix(t *testing.T) {
 			defines++
 		case basetypes.EdgeCalls:
 			target := basetypes.ParseToNode(edge.To)
-			if target.NodeKind != basetypes.KindFunction || edge.Via != basetypes.ViaMybatisMapper {
+			if target.NodeKind != basetypes.KindFunction || edge.Vias != basetypes.ViaMybatisMapper {
 				t.Errorf("MyBatis call edge = %#v, target = %#v", edge, target)
 			}
 			if _, ok := statementNodes[target.Name]; !ok {
@@ -140,7 +140,7 @@ func TestMyBatisParserMatrix(t *testing.T) {
 			}
 			calls++
 		case basetypes.EdgeReferences:
-			if edge.Via != basetypes.ViaMybatisInclude || edge.From != statementNodes["findUser"].ID {
+			if edge.Vias != basetypes.ViaMybatisInclude || edge.From != statementNodes["findUser"].ID {
 				t.Errorf("MyBatis include edge = %#v", edge)
 			}
 			target := basetypes.ParseToNode(edge.To)

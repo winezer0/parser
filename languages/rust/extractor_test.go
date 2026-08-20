@@ -294,6 +294,27 @@ func TestExtractTracingInfoEvent(t *testing.T) {
 	}
 }
 
+func TestExtractConsoleMacroCall(t *testing.T) {
+	result, err := NewRustExtractor().Extract("test.rs", []byte(`fn main() {
+    println!("noise");
+}
+`), nil)
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, edge := range result.Edges {
+		if edge == nil || edge.Kind != basetypes.EdgeCalls {
+			continue
+		}
+		target := basetypes.ParseUnifiedNodeID(edge.To)
+		if target.NodeKind == basetypes.KindFunction && target.Name == "println" &&
+			target.PkgName == "std" && target.Language == basetypes.LanguageRust {
+			return
+		}
+	}
+	t.Fatal("expected println! to emit a std builtin call")
+}
+
 func TestExtractTracingErrorEvent(t *testing.T) {
 	src := []byte(`fn process() {
     error!("failed to process: {}", err);
@@ -467,4 +488,19 @@ fn handler() -> &'static str { "hello" }
 		t.Fatal(err)
 	}
 	_ = result
+}
+
+func TestRustActixRouteRegistrationDoesNotEmitCall(t *testing.T) {
+	result, err := NewRustExtractor().Extract("main.rs", []byte(`use actix_web::get;
+
+#[get("/users")]
+async fn handler() -> &'static str { "ok" }`), nil)
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, edge := range result.Edges {
+		if edge != nil && edge.Kind == basetypes.EdgeCalls {
+			t.Fatalf("Actix route registration emitted EdgeCalls: %#v", edge)
+		}
+	}
 }

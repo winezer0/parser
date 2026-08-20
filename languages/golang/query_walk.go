@@ -58,7 +58,7 @@ func (h *GoHandler) emitGoPlainCall(
 ) {
 	expr := m.Captures["call.expr"]
 	callName := m.Captures["call.name"].Text
-	if kind, ok := builtin.Lookup(basetypes.LanguageGo, callName); ok && kind == builtin.BuiltinType {
+	if kind, ok := builtin.Lookup(basetypes.LanguageGo, callName); ok && kind == basetypes.KindType {
 		return
 	}
 	state.calls = append(state.calls, goDeferredCall{

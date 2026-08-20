@@ -485,14 +485,17 @@ func TestExtractJSReExport(t *testing.T) {
 		t.Fatal(err)
 	}
 
-	var importCount int
+	var reexportCount int
 	for _, e := range result.Edges {
-		if e.Kind == basetypes.EdgeImports {
-			importCount++
+		switch e.Kind {
+		case basetypes.EdgeReExports:
+			reexportCount++
+		case basetypes.EdgeImports:
+			t.Fatal("re-export must not emit EdgeImports")
 		}
 	}
-	if importCount < 1 {
-		t.Fatal("expected at least 1 import edge for re-export")
+	if reexportCount != 1 {
+		t.Fatalf("expected exactly 1 re-export edge, got %d", reexportCount)
 	}
 }
 

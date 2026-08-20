@@ -28,8 +28,8 @@ func requireStdNode(t *testing.T, result *basetypes.ExtractionResult, id string,
 	if node.Meta[basetypes.MetaSource] != basetypes.SourceStd {
 		t.Fatalf("std node source mismatch: %#v", node.Meta)
 	}
-	if node.Meta[basetypes.MetaResolverScope] != basetypes.ResolverScopeBuiltin {
-		t.Fatalf("std node resolver scope mismatch: %#v", node.Meta)
+	if node.Meta[basetypes.MetaBuiltin] != true {
+		t.Fatalf("std node builtin marker mismatch: %#v", node.Meta)
 	}
 	return node
 }

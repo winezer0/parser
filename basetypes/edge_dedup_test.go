@@ -87,3 +87,119 @@ func TestAddEdge_MergesDuplicateOrigin(t *testing.T) {
 		t.Fatal("import edge must not mirror Source in MetaSource")
 	}
 }
+
+func TestDeduplicateEdgesPreservesViaFromEitherDuplicate(t *testing.T) {
+	base := &Edge{
+		From: "caller", To: "target", Kind: EdgeCalls, SourceFile: "main.go", Line: 3,
+		Origin: OriginASTResolved,
+	}
+	withVia := &Edge{
+		From: "caller", To: "target", Kind: EdgeCalls, SourceFile: "main.go", Line: 3,
+		Origin: OriginASTResolved, Vias: ViaGRPCStub,
+	}
+
+	for _, edges := range [][]*Edge{{base, withVia}, {withVia, base}} {
+		result := &ExtractionResult{Edges: edges}
+		result.DeduplicateEdges()
+		if len(result.Edges) != 1 || result.Edges[0].Vias != ViaGRPCStub {
+			t.Fatalf("deduplicated Via = %q, want %q", result.Edges[0].Vias, ViaGRPCStub)
+		}
+	}
+}
+
+func TestStableEdgeSignatureIgnoresDerivedMeta(t *testing.T) {
+	base := &Edge{
+		From: "caller", To: "target", Kind: EdgeCalls, SourceFile: "main.go", Line: 3,
+		Meta: map[string]any{
+			MetaBinding:        "service",
+			MetaReturnUsage:    "assigned",
+			MetaRefContext:     "parameter_type",
+			MetaSemanticSource: "ast",
+			MetaConfidence:     0.4,
+			MetaOrigin:         "ast_resolved",
+		},
+	}
+	changedDerived := &Edge{
+		From: "caller", To: "target", Kind: EdgeCalls, SourceFile: "main.go", Line: 3,
+		Meta: map[string]any{
+			MetaBinding:        "service",
+			MetaReturnUsage:    "discarded",
+			MetaRefContext:     "call",
+			MetaSemanticSource: "lsp",
+			MetaConfidence:     0.9,
+			MetaOrigin:         "lsp_resolved",
+		},
+	}
+
+	if StableEdgeSignature(base) != StableEdgeSignature(changedDerived) {
+		t.Fatal("derived metadata must not change the stable edge signature")
+	}
+
+	semanticChange := *changedDerived
+	semanticChange.Meta = map[string]any{MetaBinding: "repository"}
+	if StableEdgeSignature(base) == StableEdgeSignature(&semanticChange) {
+		t.Fatal("semantic metadata must remain part of the stable edge signature")
+	}
+}
+
+func TestDeduplicateEdgesMergesDerivedMetaFromEitherDuplicate(t *testing.T) {
+	withUsage := &Edge{
+		From: "caller", To: "target", Kind: EdgeCalls, SourceFile: "main.go", Line: 3,
+		Meta: map[string]any{MetaReturnUsage: "assigned", MetaRefContext: "parameter_type"},
+	}
+	withoutUsage := &Edge{From: "caller", To: "target", Kind: EdgeCalls, SourceFile: "main.go", Line: 3}
+
+	for _, edges := range [][]*Edge{{withoutUsage, withUsage}, {withUsage, withoutUsage}} {
+		result := &ExtractionResult{Edges: edges}
+		result.DeduplicateEdges()
+		if len(result.Edges) != 1 {
+			t.Fatalf("edge count = %d, want 1", len(result.Edges))
+		}
+		meta := result.Edges[0].Meta
+		if meta[MetaReturnUsage] != "assigned" || meta[MetaRefContext] != "parameter_type" {
+			t.Fatalf("derived metadata was lost: %#v", meta)
+		}
+	}
+}
+
+func TestDeduplicateEdgesMergesConflictingDerivedMetaDeterministically(t *testing.T) {
+	for _, reverse := range []bool{false, true} {
+		assigned := &Edge{
+			From: "caller", To: "target", Kind: EdgeCalls, SourceFile: "main.go", Line: 3,
+			Meta: map[string]any{MetaReturnUsage: ReturnUsageAssigned, MetaRefContext: RefContextCall},
+		}
+		discarded := &Edge{
+			From: "caller", To: "target", Kind: EdgeCalls, SourceFile: "main.go", Line: 3,
+			Meta: map[string]any{MetaReturnUsage: ReturnUsageDiscarded, MetaRefContext: RefContextParameterType},
+		}
+		edges := []*Edge{assigned, discarded}
+		if reverse {
+			edges = []*Edge{discarded, assigned}
+		}
+		result := &ExtractionResult{Edges: edges}
+		result.DeduplicateEdges()
+		meta := result.Edges[0].Meta
+		if meta[MetaReturnUsage] != ReturnUsageAssigned || meta[MetaRefContext] != RefContextCall {
+			t.Fatalf("derived metadata merge = %#v", meta)
+		}
+	}
+}
+
+func TestDeduplicateEdgesUsesDeterministicViaConflictPolicy(t *testing.T) {
+	for _, reverse := range []bool{false, true} {
+		first := &Edge{From: "caller", To: "target", Kind: EdgeCalls, SourceFile: "main.go", Line: 3, Vias: ViaTemporalStub}
+		second := &Edge{From: "caller", To: "target", Kind: EdgeCalls, SourceFile: "main.go", Line: 3, Vias: ViaGRPCStub}
+		edges := []*Edge{first, second}
+		if reverse {
+			edges = []*Edge{second, first}
+		}
+		result := &ExtractionResult{Edges: edges}
+		result.DeduplicateEdges()
+		if len(result.Edges) != 1 || result.Edges[0].Vias != ViaGRPCStub {
+			t.Fatalf("conflicting Via = %q, want %q", result.Edges[0].Vias, ViaGRPCStub)
+		}
+		if len(result.Edges[0].Meta) != 0 {
+			t.Fatalf("Via conflict must not create metadata: %#v", result.Edges[0].Meta)
+		}
+	}
+}

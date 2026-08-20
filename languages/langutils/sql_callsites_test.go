@@ -11,7 +11,7 @@ func sqlCallTargets(edges []*basetypes.Edge) []string {
 	var out []string
 	for _, e := range edges {
 		if e.Kind == basetypes.EdgeCalls && e.Meta != nil {
-			if e.Via == SQLCallsiteVia {
+			if e.Vias == SQLCallsiteVia {
 				out = append(out, e.To)
 			}
 		}

@@ -10,6 +10,7 @@ type rustDeferredCall struct {
 	receiver   string
 	line       int
 	isSelector bool
+	isConsole  bool
 	path       string
 }
 

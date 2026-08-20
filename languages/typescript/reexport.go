@@ -36,7 +36,7 @@ func (h *TSHandler) emitReExport(m prequery.QueryResult, em *tsemitter.NodeEmitt
 	containsEdge := basetypes.MakeEdge(em.FileID, containsToNode, basetypes.EdgeContains, em.FilePath, line)
 	em.Result.AddEdge(em.PrepareEdge(containsEdge))
 	toNode2 := basetypes.ToNode{NodeKind: basetypes.KindImport, PkgName: path, Name: path, ImportType: basetypes.ImportTypeModule, Language: basetypes.LanguageTypeScript, IsResolved: false}
-	importEdge := basetypes.MakeEdge(em.FileID, toNode2, basetypes.EdgeImports, em.FilePath, line)
-	importEdge.Source = importSource
-	em.Result.AddEdge(em.PrepareEdge(importEdge))
+	reexportEdge := basetypes.MakeEdge(em.FileID, toNode2, basetypes.EdgeReExports, em.FilePath, line)
+	reexportEdge.Source = importSource
+	em.Result.AddEdge(em.PrepareEdge(reexportEdge))
 }

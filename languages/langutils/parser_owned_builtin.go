@@ -33,8 +33,8 @@ func (m *parserOwnedNodeMaterializer) addBuiltinTypeNode(id, name, lang string) 
 		PkgName:  basetypes.SourceStd,
 		Source:   basetypes.SourceStd,
 		Meta: map[string]any{
-			basetypes.MetaSource:        basetypes.SourceStd,
-			basetypes.MetaResolverScope: basetypes.ResolverScopeBuiltin,
+			basetypes.MetaBuiltin: true,
+			basetypes.MetaSource:  basetypes.SourceStd,
 		},
 	}
 	node = m.em.PrepareNode(node)
@@ -68,8 +68,8 @@ func (m *parserOwnedNodeMaterializer) addBuiltinFunctionNode(id, name, lang stri
 		PkgName:  basetypes.SourceStd,
 		Source:   basetypes.SourceStd,
 		Meta: map[string]any{
-			basetypes.MetaSource:        basetypes.SourceStd,
-			basetypes.MetaResolverScope: basetypes.ResolverScopeBuiltin,
+			basetypes.MetaBuiltin: true,
+			basetypes.MetaSource:  basetypes.SourceStd,
 		},
 	}
 	node = m.em.PrepareNode(node)

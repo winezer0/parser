@@ -1,4 +1,4 @@
-﻿package java
+package java
 
 // qJavaAll is a single tree-sitter query containing all patterns needed by the Java extractor
 const qJavaAll = `

@@ -42,6 +42,23 @@ def get_user(id):
 	}
 }
 
+func TestPyFlaskRouteRegistrationDoesNotEmitCall(t *testing.T) {
+	result, err := NewPythonExtractor().Extract("app.py", []byte(`from flask import Flask
+app = Flask(__name__)
+
+@app.get('/users')
+def list_users():
+    return 'ok'`), nil)
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, edge := range result.Edges {
+		if edge != nil && edge.Kind == basetypes.EdgeCalls {
+			t.Fatalf("Flask route registration emitted EdgeCalls: %#v", edge)
+		}
+	}
+}
+
 func TestPyFlaskBlueprintMountFacts(t *testing.T) {
 	plugin := []byte(`from flask import Blueprint
 bp = Blueprint('api', __name__)

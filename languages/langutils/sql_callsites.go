@@ -78,7 +78,7 @@ func EmitSQLCallsiteEdges(src []byte, callerFor func(line int) string, em *tsemi
 		edge := &basetypes.Edge{
 			From: caller, To: SQLCallPlaceholderWithContext(s.fn, pc), Kind: basetypes.EdgeCalls,
 			SourceFile: filePath, Line: s.line, Origin: basetypes.OriginASTInferred,
-			Via:  SQLCallsiteVia,
+			Vias:  SQLCallsiteVia,
 			Meta: map[string]any{basetypes.MetaSQLFunction: s.fn},
 		}
 		result.AddEdge(em.PrepareEdge(edge))

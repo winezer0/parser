@@ -1,4 +1,4 @@
-﻿package rust
+package rust
 
 import (
 	"testing"

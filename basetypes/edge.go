@@ -31,24 +31,6 @@ type Edge struct {
 	Origin string `json:"origin,omitempty"`
 	// CrossRepo marks whether the edge links across repositories.
 	CrossRepo bool `json:"cross_repo,omitempty"`
-	// Context describes the reference role this usage plays relative to the
-	// target symbol. Expected values include parameter_type, return_type, field,
-	// value, type, attribute, generic_arg, and call.
-	// The stored value is usually empty and is populated on demand when
-	// RefContextOf classifies usages in `find_usages`, for example
-	// `find_usages context:"parameter_type"`.
-	// It is query-time context only and is not part of edge identity or the
-	// deduplication key.
-	Context string `json:"context,omitempty"`
-
-	// ReturnUsage records how the caller uses a function's return value.
-	// Expected values include discarded, assigned, partially_ignored, returned,
-	// goroutine, deferred, argument, and condition.
-	// It is derived from internal metadata analysis and is used to determine
-	// whether the return value is actually consumed. It is not part of edge
-	// identity or deduplication.
-	ReturnUsage string `json:"return_usage,omitempty"`
-
 	// Via is a readable provenance channel for synthesized or inferred edges,
 	// for example grpc.stub, sql.callsite, or temporal.start. It identifies the
 	// framework or rule that produced the edge and is not part of edge identity

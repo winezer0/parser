@@ -261,7 +261,7 @@ func buildGoTemporalWrapperEdge(c goDeferredCall, ctx goAdvancedCallCtx) *basety
 	wrapperEdge := &basetypes.Edge{
 		From: ctx.callerID, To: wrapperTarget,
 		Kind: basetypes.EdgeCalls, SourceFile: ctx.em.FilePath, Line: c.line,
-		Via:  basetypes.ViaTemporalStub,
+		Vias:  basetypes.ViaTemporalStub,
 		Meta: wrapperMeta,
 	}
 	attachGoTemporalWrapperArgNames(wrapperEdge, c, ctx)

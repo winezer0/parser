@@ -51,6 +51,29 @@ func SetupRouter(gin *gin.Engine) {
 	}
 }
 
+// TestGoGin_RouteRegistrationDoesNotEmitCall verifies that route registration is not a business call.
+func TestGoGin_RouteRegistrationDoesNotEmitCall(t *testing.T) {
+	src := []byte(`package foo
+
+import "github.com/gin-gonic/gin"
+
+func SetupRouter(router *gin.Engine) {
+	router.GET("/users", handler)
+}
+func handler() {}
+`)
+	result, err := NewGoExtractor().Extract("foo.go", src, nil)
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, edge := range edgesOfKind(result.Edges, basetypes.EdgeCalls) {
+		target := basetypes.ParseToNode(edge.To)
+		if target.Name == "GET" {
+			t.Fatalf("route registration emitted EdgeCalls: %#v", edge)
+		}
+	}
+}
+
 // TestGoGin_ImportedHandlerPreservesQualifier verifies that route handlers retain their import alias.
 func TestGoGin_ImportedHandlerPreservesQualifier(t *testing.T) {
 	src := []byte(`package pkg

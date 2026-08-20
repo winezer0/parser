@@ -54,9 +54,6 @@ func MarkResolverOwnedUnresolvedEdges(result *basetypes.ExtractionResult) {
 		if edge.Meta == nil {
 			edge.Meta = map[string]any{}
 		}
-		if _, ok := edge.Meta[basetypes.MetaResolverScope]; !ok {
-			edge.Meta[basetypes.MetaResolverScope] = basetypes.ResolverScopeCodeIndex
-		}
 		if _, ok := edge.Meta[basetypes.MetaResolverReason]; !ok {
 			edge.Meta[basetypes.MetaResolverReason] = basetypes.ResolverReasonCrossFileOrDynamic
 		}

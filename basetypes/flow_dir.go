@@ -75,14 +75,3 @@ func FlowKinds(profile FlowProfile) []EdgeKind {
 		return nil
 	}
 }
-
-// IsProjectionEdge reports whether kind exists only in a query projection.
-func IsProjectionEdge(kind EdgeKind) bool {
-	switch kind {
-	case EdgeDispatchesTo, EdgeRouteDispatches, EdgeAccessesField,
-		EdgeCoveredBy:
-		return true
-	default:
-		return false
-	}
-}

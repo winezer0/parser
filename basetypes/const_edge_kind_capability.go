@@ -3,11 +3,6 @@ package basetypes
 // Capability edges are higher-level semantic edges synthesized from existing relations to model business capabilities uniformly.
 // They do not require per-language adaptation and can be queried directly by capability dimension.
 const (
-	// EdgeAccessesField links a function or method to the struct fields or class properties it reads or writes.
-	// It is synthesized by merging EdgeReads and EdgeWrites whose targets are field nodes, providing a unified field-access capability.
-	// Metadata access is either read or write to distinguish the operation.
-	EdgeAccessesField EdgeKind = "accesses_field"
-
 	// EdgeEmits links a function to logs, metrics, or tracing events it emits externally.
 	// Metadata records log level, metric units, and label keys.
 	//
@@ -29,15 +24,6 @@ const (
 	// so it is a syntactic inference rather than a strict type-checked conclusion.
 	// It uses the same observable-data confidence tier as EdgeEmits.
 	EdgeListensOn EdgeKind = "listens_on"
-
-	// EdgeRouteDispatches links a route contract node to the code symbol that dispatches the route.
-	// It is derived from the provider-to-contract EdgeProvides relation after contract binding.
-	// The reversed direction supports direct queries such as "which code implements route /v1/users/:id".
-	EdgeRouteDispatches EdgeKind = "route_dispatches"
-
-	// EdgeDispatchesTo links an abstract method to a concrete implementation.
-	// It is derived at query time and must not be persisted.
-	EdgeDispatchesTo EdgeKind = "dispatches_to"
 
 	// EdgeProducesTopic links a message producer function to the target topic node (KindTopic).
 	// It is the messaging counterpart of EdgeRouteDispatches in middleware scenarios.
