@@ -10,7 +10,6 @@ const (
 	MetaModuleLanguage = "module_language" // Module language from parser context.
 	MetaWorkspaceRoot  = "workspace_root"  // Workspace root directory from parser context.
 	MetaWorkspaceID    = "workspace_id"    // Workspace ID from parser context.
-	MetaRepositoryID   = "repository_id"   // Repository ID from parser context.
 	MetaProjectID      = "project_id"      // Project ID from parser context.
 	MetaScopeID        = "scope_id"        // Compact scope ID from parser context.
 	MetaRepoPrefix     = "repo_prefix"     // Repository prefix from parser context.

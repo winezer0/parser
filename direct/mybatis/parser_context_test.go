@@ -15,12 +15,11 @@ func TestMyBatisExtractorUsesParserContextForNodeAndEdgeIDs(t *testing.T) {
 </mapper>`)
 	pc := &basetypes.ParserContext{
 		Workspace: &basetypes.WorkspaceContext{
-			Root:         "/workspace",
-			RepoPrefix:   "repo-mybatis",
-			WorkspaceID:  "ws-mybatis",
-			RepositoryID: "repository-mybatis",
-			ProjectID:    "proj-mybatis",
-			ScopeID:      "scope-mybatis",
+			Root:        "/workspace",
+			RepoPrefix:  "repo-mybatis",
+			WorkspaceID: "ws-mybatis",
+			ProjectID:   "proj-mybatis",
+			ScopeID:     "scope-mybatis",
 		},
 		Module: &basetypes.ModuleContext{
 			Root:       "/workspace/java",

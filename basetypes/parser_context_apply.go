@@ -42,9 +42,6 @@ func ApplyParserContextToToNode(t *ToNode, pc *ParserContext) {
 		if t.WorkspaceID == "" {
 			t.WorkspaceID = pc.Workspace.WorkspaceID
 		}
-		if t.RepositoryID == "" {
-			t.RepositoryID = pc.Workspace.RepositoryID
-		}
 		if t.ProjectID == "" {
 			t.ProjectID = pc.Workspace.ProjectID
 		}
@@ -115,9 +112,6 @@ func applyWorkspaceToNode(n *Node, wc *WorkspaceContext) {
 	if n.WorkspaceID == "" {
 		n.WorkspaceID = wc.WorkspaceID
 	}
-	if n.RepositoryID == "" {
-		n.RepositoryID = wc.RepositoryID
-	}
 	if n.ProjectID == "" {
 		n.ProjectID = wc.ProjectID
 	}
@@ -130,7 +124,6 @@ func applyParserContextMeta(meta *map[string]any, pc *ParserContext) {
 	if pc.Workspace != nil {
 		setContextMeta(meta, MetaRepoPrefix, pc.Workspace.RepoPrefix)
 		setContextMeta(meta, MetaWorkspaceID, pc.Workspace.WorkspaceID)
-		setContextMeta(meta, MetaRepositoryID, pc.Workspace.RepositoryID)
 		setContextMeta(meta, MetaProjectID, pc.Workspace.ProjectID)
 		setContextMeta(meta, MetaScopeID, pc.Workspace.ScopeID)
 		setContextMeta(meta, MetaWorkspaceRoot, pc.Workspace.Root)

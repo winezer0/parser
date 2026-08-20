@@ -42,10 +42,11 @@ type Node struct {
 	// Language extractors set it when creating method or field nodes.
 	TypeName string `json:"type_name,omitempty"`
 
-	// RepoPrefix is the repository or organization prefix used to isolate nodes across repositories.
+	// RepoPrefix is the canonical repository identity used to isolate nodes across repositories.
 	// The indexer sets it through applyPkgName as idx.pkgName, for example "repoA" or "github.com/org/repo".
-	// Tests set it through prefixNodesEdges. It is empty in single-repository mode.
-	// This prevents collisions when different repositories contain the same FilePath or ID.
+	// Tests set it through prefixNodesEdges. Scope injection must populate it before
+	// a node enters a scoped graph.
+	// It must be unique within a workspace to prevent collisions between repositories.
 	RepoPrefix string `json:"repo_prefix,omitempty"`
 
 	// WorkspaceID is the first-level graph isolation key representing an organization,
@@ -54,8 +55,7 @@ type Node struct {
 	// This includes contracts, calls, and references.
 	// By default it is derived from the repository directory name during IndexCtx,
 	// but configuration can override it. An empty value means the node is not assigned to any workspace.
-	WorkspaceID  string `json:"workspace_id,omitempty"`
-	RepositoryID string `json:"repository_id,omitempty"`
+	WorkspaceID string `json:"workspace_id,omitempty"`
 
 	// ProjectID is the second-level graph isolation key representing a logical project
 	// or module boundary within a workspace.

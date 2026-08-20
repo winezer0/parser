@@ -24,17 +24,16 @@ type ParserContext struct {
 //
 // Parameter notes:
 //   - Root is the workspace root directory.
-//   - RepoPrefix is the repository or organization isolation prefix.
+//   - RepoPrefix is the canonical repository identity within the workspace.
 //   - WorkspaceID and ProjectID are stable identifiers provided by an upper-layer system.
 //
 // Return notes: the caller constructs these fields and the parser only reads them.
 type WorkspaceContext struct {
-	Root         string
-	RepoPrefix   string
-	WorkspaceID  string
-	RepositoryID string
-	ProjectID    string
-	ScopeID      string
+	Root        string
+	RepoPrefix  string
+	WorkspaceID string
+	ProjectID   string
+	ScopeID     string
 }
 
 // ModuleContext describes parse hints for the module that owns the current file.

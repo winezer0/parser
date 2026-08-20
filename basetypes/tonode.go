@@ -18,16 +18,15 @@ type ToNode struct {
 	StartCol  int    `json:"start_col,omitempty"`  // Starting column number. Corresponds to Node.StartCol.
 
 	// === Shared fields for types, methods, and fields ===
-	ImportType   string `json:"import_type,omitempty"` // Import kind, such as package/file/class/module/function/constant/variable.
-	PkgName      string `json:"pkg_name,omitempty"`    // Imported package name or full import path.
-	RepoPrefix   string `json:"repo_prefix,omitempty"`
-	WorkspaceID  string `json:"workspace_id,omitempty"`
-	RepositoryID string `json:"repository_id,omitempty"`
-	ProjectID    string `json:"project_id,omitempty"` // Repository or organization prefix used as a multi-repo isolation identifier; empty in single-repo mode.
-	ScopeID      string `json:"scope_id,omitempty"`
-	TypeName     string `json:"typename,omitempty"` // Owning type name, such as a class, method owner, field owner, or GRPC service.
-	Method       string `json:"method,omitempty"`   // Method name, including ordinary methods and GRPC methods.
-	Alias        string `json:"alias,omitempty"`    // Local alias at the binding level.
+	ImportType  string `json:"import_type,omitempty"` // Import kind, such as package/file/class/module/function/constant/variable.
+	PkgName     string `json:"pkg_name,omitempty"`    // Imported package name or full import path.
+	RepoPrefix  string `json:"repo_prefix,omitempty"`
+	WorkspaceID string `json:"workspace_id,omitempty"`
+	ProjectID   string `json:"project_id,omitempty"` // Logical project path within the repository.
+	ScopeID     string `json:"scope_id,omitempty"`
+	TypeName    string `json:"typename,omitempty"` // Owning type name, such as a class, method owner, field owner, or GRPC service.
+	Method      string `json:"method,omitempty"`   // Method name, including ordinary methods and GRPC methods.
+	Alias       string `json:"alias,omitempty"`    // Local alias at the binding level.
 
 	// === Argument count ===
 	ArgCount *ArityRange `json:"arg_count,omitempty"` // Argument count or accepted parameter range.
