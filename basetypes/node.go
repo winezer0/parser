@@ -24,7 +24,7 @@ type Node struct {
 	// an unknown parameter count are semantically different.
 	// nil means the parameter count was not recorded; non-nil, including 0, means it was confirmed.
 	// This distinction is important for call-edge arity matching.
-	ArgCount *int           `json:"arg_count,omitempty"`
+	ArgCount *ArityRange    `json:"arg_count,omitempty"`
 	Meta     map[string]any `json:"meta,omitempty"`
 
 	// PkgName is the code-level package name that owns the node.

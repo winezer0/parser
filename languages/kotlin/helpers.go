@@ -48,7 +48,7 @@ func kotlinReceiverRootType(receiver string, aliases kotlinAliasMap) string {
 	return resolveKotlinTypeName(receiver, aliases)
 }
 
-func kotlinArgCountByName(result *basetypes.ExtractionResult, callerID string, name string) *int {
+func kotlinArgCountByName(result *basetypes.ExtractionResult, callerID string, name string) *basetypes.ArityRange {
 	if result == nil {
 		return nil
 	}

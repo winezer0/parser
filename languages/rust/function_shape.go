@@ -1,4 +1,4 @@
-﻿package rust
+package rust
 
 import (
 	"strings"
@@ -153,7 +153,7 @@ func rustReturnType(node *sitter.Node, src []byte) string {
 	return normalizeRustTypeName(retNode.Content(src))
 }
 
-func rustArgCount(node *sitter.Node) *int {
+func rustArgCount(node *sitter.Node) *basetypes.ArityRange {
 	if node == nil {
 		return nil
 	}

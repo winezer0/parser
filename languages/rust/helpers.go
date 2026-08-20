@@ -215,7 +215,7 @@ func resolveRustTypeAlias(raw string, aliases rustAliasMap) string {
 	return name
 }
 
-func rustArgCountByName(result *basetypes.ExtractionResult, name string) *int {
+func rustArgCountByName(result *basetypes.ExtractionResult, name string) *basetypes.ArityRange {
 	if result == nil {
 		return nil
 	}
@@ -234,7 +234,7 @@ func rustArgCountByName(result *basetypes.ExtractionResult, name string) *int {
 	return nil
 }
 
-func rustMethodArgCount(result *basetypes.ExtractionResult, id string) *int {
+func rustMethodArgCount(result *basetypes.ExtractionResult, id string) *basetypes.ArityRange {
 	if result == nil {
 		return nil
 	}

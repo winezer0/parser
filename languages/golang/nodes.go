@@ -24,9 +24,9 @@ func (h *GoHandler) emitFunction(m prequery.QueryResult, em *tsemitter.NodeEmitt
 	if !ok {
 		return
 	}
-	var argCount *int
+	var argCount *basetypes.ArityRange
 	if pc, ok := m.Captures["func.params"]; ok && pc != nil {
-		argCount = langutils.CountNamedChildren(pc.Node)
+		argCount = langutils.CountParameterRange(pc.Node, src)
 		if names := extractGoParamNames(pc.Node, src); len(names) > 0 {
 			paramNamesByFunc[id] = names
 		}
@@ -113,7 +113,7 @@ type goMethodInfo struct {
 	recvTypeFull string
 	recvIsPtr    bool
 	id           string
-	argCount     *int
+	argCount     *basetypes.ArityRange
 }
 
 // goMethodInfoFromMatch extracts Go method basic information from query matching results
@@ -154,12 +154,12 @@ func goMethodInfoFromMatch(m prequery.QueryResult, em *tsemitter.NodeEmitter, sr
 }
 
 // goMethodArgCount extracts the number of method parameters and records the parameter names
-func goMethodArgCount(m prequery.QueryResult, src []byte, id string, paramNamesByFunc map[string]map[string]bool) *int {
+func goMethodArgCount(m prequery.QueryResult, src []byte, id string, paramNamesByFunc map[string]map[string]bool) *basetypes.ArityRange {
 	pc, ok := m.Captures["method.params"]
 	if !ok || pc == nil {
 		return nil
 	}
-	argCount := langutils.CountNamedChildren(pc.Node)
+	argCount := langutils.CountParameterRange(pc.Node, src)
 	if names := extractGoParamNames(pc.Node, src); len(names) > 0 {
 		paramNamesByFunc[id] = names
 	}

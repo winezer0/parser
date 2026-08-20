@@ -181,7 +181,7 @@ func (h *JavaHandler) handleJavaMethodCallMatch(m prequery.QueryResult, src []by
 		isSelector:  true,
 		returnUsage: langutils.ClassifyReturnUsage(expr.Node, src, langutils.JavaReturnUsageSpec),
 		callNode:    expr.Node,
-		argCount:    langutils.CountFieldNamedChildren(expr.Node, "arguments"),
+		argCount:    langutils.CountFieldArguments(expr.Node, "arguments"),
 	}
 	if wf := javaTemporalStartWorkflowName(expr.Node, method, src); wf != "" {
 		dc.tempStartWorkflow = wf
@@ -220,7 +220,7 @@ func (h *JavaHandler) handleJavaPlainCallMatch(m prequery.QueryResult, src []byt
 		line:        expr.StartLine + 1,
 		returnUsage: langutils.ClassifyReturnUsage(expr.Node, src, langutils.JavaReturnUsageSpec),
 		callNode:    expr.Node,
-		argCount:    langutils.CountFieldNamedChildren(expr.Node, "arguments"),
+		argCount:    langutils.CountFieldArguments(expr.Node, "arguments"),
 	})
 	return true
 }

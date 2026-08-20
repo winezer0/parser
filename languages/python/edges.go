@@ -18,7 +18,11 @@ type pyDeferredCall struct {
 	key       string
 	expr      *sitter.Node
 	src       []byte
-	argCount  *int
+	argCount  *basetypes.ArityRange
+}
+
+func pyCallArgCount(callNode *sitter.Node) *basetypes.ArityRange {
+	return langutils.CountFieldArguments(callNode, "arguments")
 }
 
 func (h *PyHandler) resolveCallEdges(

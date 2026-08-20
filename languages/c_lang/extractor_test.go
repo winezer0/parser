@@ -28,12 +28,32 @@ func TestExtractFunction(t *testing.T) {
 	if funcNode == nil {
 		t.Fatal("expected function node 'add' not found")
 	}
-	if funcNode.ArgCount == nil || *funcNode.ArgCount != 2 {
+	if funcNode.ArgCount == nil || !funcNode.ArgCount.Contains(2) {
 		t.Fatalf("expected function arg count 2, got %#v", funcNode.ArgCount)
 	}
 	if funcNode.StartLine != 1 {
 		t.Fatalf("expected start line 1, got %d", funcNode.StartLine)
 	}
+}
+
+func TestExtractVariadicFunction(t *testing.T) {
+	src := []byte(`int logf(const char *format, ...) {
+    return 0;
+}
+`)
+	result, err := NewCExtractor().Extract("variadic.c", src, nil)
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, node := range result.Nodes {
+		if node != nil && node.Kind == basetypes.KindFunction && node.Name == "logf" {
+			if node.ArgCount == nil || node.ArgCount.String() != "1..*" {
+				t.Fatalf("variadic function ArgCount = %#v, want 1..*", node.ArgCount)
+			}
+			return
+		}
+	}
+	t.Fatal("expected variadic function node logf")
 }
 
 // TestExtractStruct test structure extraction
@@ -137,7 +157,7 @@ int add(int a, int b) {
 	if funcNode == nil {
 		t.Fatal("expected function node 'add' not found")
 	}
-	if funcNode.ArgCount == nil || *funcNode.ArgCount != 2 {
+	if funcNode.ArgCount == nil || !funcNode.ArgCount.Contains(2) {
 		t.Fatalf("expected function/prototype arg count 2, got %#v", funcNode.ArgCount)
 	}
 	// The function definition (line 3) should override the prototype (line 1) and only produce a node
@@ -164,7 +184,7 @@ func TestExtractCallEdgeArgCount(t *testing.T) {
 		}
 		toNode := basetypes.ParseToNode(edge.To)
 		if toNode.Name == "ping" {
-			if edge.ArgCount == nil || *edge.ArgCount != 2 {
+			if edge.ArgCount == nil || !edge.ArgCount.Contains(2) {
 				t.Fatalf("expected call edge arg count 2, got %#v", edge.ArgCount)
 			}
 			return

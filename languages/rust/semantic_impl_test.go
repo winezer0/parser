@@ -30,7 +30,7 @@ impl User {
 	if methodNode == nil {
 		t.Fatal("expected impl method node 'name' not found")
 	}
-	if methodNode.ArgCount == nil || *methodNode.ArgCount != 1 {
+	if methodNode.ArgCount == nil || !methodNode.ArgCount.Contains(1) {
 		t.Fatalf("expected method arg count 1, got %#v", methodNode.ArgCount)
 	}
 	params, ok := methodNode.Meta[basetypes.MetaParams].([]string)

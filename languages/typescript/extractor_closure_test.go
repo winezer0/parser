@@ -53,7 +53,7 @@ function load() {
 		if e.Kind == basetypes.EdgeCalls && e.Meta != nil {
 			if isCtor, ok := e.Meta[basetypes.MetaIsConstructor].(bool); ok && isCtor {
 				found = true
-				if e.ArgCount == nil || *e.ArgCount != 0 {
+				if e.ArgCount == nil || !e.ArgCount.Contains(0) {
 					t.Fatalf("expected ArgCount 0, got %#v", e.ArgCount)
 				}
 				break

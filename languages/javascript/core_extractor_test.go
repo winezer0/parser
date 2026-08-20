@@ -7,7 +7,7 @@ import (
 	"github.com/winezer0/parser/basetypes"
 )
 
-var testZero int
+var testZero = basetypes.ExactArity(0)
 
 func TestExtractFunction(t *testing.T) {
 	src := []byte(`function add(a, b) {
@@ -30,8 +30,31 @@ func TestExtractFunction(t *testing.T) {
 	if funcNode == nil {
 		t.Fatal("expected function node 'add' not found")
 	}
-	if funcNode.ArgCount == nil || *funcNode.ArgCount != 2 {
+	if funcNode.ArgCount == nil || !funcNode.ArgCount.Contains(2) {
 		t.Fatalf("expected arg count 2, got %#v", funcNode.ArgCount)
+	}
+}
+
+func TestExtractFunctionParameterRanges(t *testing.T) {
+	src := []byte(`function optional(a, b = 1) {}
+function variadic(a, ...rest) {}
+`)
+	result, err := NewJavaScriptExtractor().Extract("ranges.js", src, nil)
+	if err != nil {
+		t.Fatal(err)
+	}
+	want := map[string]string{"optional": "1..2", "variadic": "1..*"}
+	for name, expected := range want {
+		var found *basetypes.Node
+		for _, node := range result.Nodes {
+			if node != nil && node.Kind == basetypes.KindFunction && node.Name == name {
+				found = node
+				break
+			}
+		}
+		if found == nil || found.ArgCount == nil || found.ArgCount.String() != expected {
+			t.Fatalf("%s ArgCount = %#v, want %s", name, found, expected)
+		}
 	}
 }
 
@@ -146,7 +169,7 @@ func TestExtractMethod(t *testing.T) {
 	if methodNode == nil {
 		t.Fatal("expected method node 'add' not found")
 	}
-	if methodNode.ArgCount == nil || *methodNode.ArgCount != 2 {
+	if methodNode.ArgCount == nil || !methodNode.ArgCount.Contains(2) {
 		t.Fatalf("expected method arg count 2, got %#v", methodNode.ArgCount)
 	}
 }
@@ -184,7 +207,7 @@ function run() {
 		if argCount == nil {
 			argCount = toNode.ArgCount
 		}
-		if argCount == nil || *argCount != 2 {
+		if argCount == nil || !argCount.Contains(2) {
 			continue
 		}
 		if toNode.Name == "add" && toNode.NodeKind == basetypes.KindFunction {
@@ -200,6 +223,30 @@ function run() {
 	if !sawMethodCall {
 		t.Fatal("expected method call edge arg count 2")
 	}
+}
+
+func TestExtractSpreadCallLeavesArgCountUnknown(t *testing.T) {
+	src := []byte(`function run(args) {
+    target(...args);
+}
+`)
+	result, err := NewJavaScriptExtractor().Extract("spread.js", src, nil)
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, edge := range result.Edges {
+		if edge.Kind != basetypes.EdgeCalls {
+			continue
+		}
+		toNode := basetypes.ParseToNode(edge.To)
+		if toNode.Name == "target" {
+			if edge.ArgCount != nil || toNode.ArgCount != nil {
+				t.Fatalf("spread call ArgCount = edge:%v target:%v, want unknown", edge.ArgCount, toNode.ArgCount)
+			}
+			return
+		}
+	}
+	t.Fatal("expected spread call edge")
 }
 
 func TestLanguage(t *testing.T) {
@@ -374,7 +421,7 @@ function run() {
 			if !containsIgnoreNodeID(to, "User") {
 				t.Fatalf("expected EdgeInstantiates to User, got %s", to)
 			}
-			if edge.ArgCount == nil || *edge.ArgCount != 1 {
+			if edge.ArgCount == nil || !edge.ArgCount.Contains(1) {
 				t.Fatalf("expected ArgCount 1, got %#v", edge.ArgCount)
 			}
 			if edge.Meta == nil || edge.Meta[basetypes.MetaIsConstructor] != true {
@@ -415,7 +462,7 @@ function load() {
 	for _, edge := range result.Edges {
 		if edge.Kind == basetypes.EdgeInstantiates && edge.From == callerID {
 			found = true
-			if edge.ArgCount == nil || *edge.ArgCount != 0 {
+			if edge.ArgCount == nil || !edge.ArgCount.Contains(0) {
 				t.Fatalf("expected ArgCount 0, got %#v", edge.ArgCount)
 			}
 			break

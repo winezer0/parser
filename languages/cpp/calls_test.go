@@ -35,7 +35,7 @@ void run() {
 			if edge.Meta[basetypes.MetaReceiverType] != "User" {
 				t.Fatalf("expected receiver_type User, got %#v", edge.Meta[basetypes.MetaReceiverType])
 			}
-			if edge.ArgCount == nil || *edge.ArgCount != 1 {
+			if edge.ArgCount == nil || !edge.ArgCount.Contains(1) {
 				t.Fatalf("expected edge arg count 1, got %#v", edge.ArgCount)
 			}
 			return
@@ -59,7 +59,7 @@ func TestExtractUnresolvedCallEdgeArgCount(t *testing.T) {
 
 	for _, edge := range result.Edges {
 		if edge.Kind == basetypes.EdgeCalls && edge.From == findCppFuncNodeID(result, "run") && edge.To == (basetypes.ToNode{NodeKind: basetypes.KindFunction, Name: "ping", IsResolved: false}.ToNodeID()) {
-			if edge.ArgCount == nil || *edge.ArgCount != 2 {
+			if edge.ArgCount == nil || !edge.ArgCount.Contains(2) {
 				t.Fatalf("expected unresolved edge arg count 2, got %#v", edge.ArgCount)
 			}
 			return
@@ -307,7 +307,7 @@ void run() {
 	typeID := findCppTypeNodeID(result, "Foo")
 	for _, edge := range result.Edges {
 		if edge.Kind == basetypes.EdgeCalls && edge.From == funcID && edge.To == typeID {
-			if edge.ArgCount == nil || *edge.ArgCount != 2 {
+			if edge.ArgCount == nil || !edge.ArgCount.Contains(2) {
 				t.Fatalf("expected new expression arg count 2, got %#v", edge.ArgCount)
 			}
 			if edge.Meta[basetypes.MetaReceiverType] != "Foo" {
@@ -343,10 +343,10 @@ void run() {
 			continue
 		}
 		if edge.To == typeID {
-			if edge.ArgCount != nil && *edge.ArgCount == 0 {
+			if edge.ArgCount != nil && edge.ArgCount.Contains(0) {
 				foundZeroArg = true
 			}
-			if edge.ArgCount != nil && *edge.ArgCount == 3 {
+			if edge.ArgCount != nil && edge.ArgCount.Contains(3) {
 				foundThreeArg = true
 			}
 		}

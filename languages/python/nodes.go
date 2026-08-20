@@ -1,6 +1,8 @@
 package python
 
 import (
+	"strings"
+
 	"github.com/winezer0/parser/basetypes"
 	"github.com/winezer0/parser/languages/langutils"
 	"github.com/winezer0/parser/tsemitter"
@@ -116,7 +118,7 @@ func (h *PyHandler) emitFunctionNode(
 			langutils.ApplyComplexityMeta(meta, cyc, cog, loop)
 		}
 	}
-	nodeAuto115 := em.Node(tsemitter.NodeSpec{Kind: basetypes.KindFunction, Name: name, StartLine: startLine, StartCol: int(defNode.StartPoint().Column), EndLine: endLine, EndCol: int(defNode.EndPoint().Column), TypeName: "", Meta: meta, ArgCount: langutils.CountFieldNamedChildren(defNode, "parameters")})
+	nodeAuto115 := em.Node(tsemitter.NodeSpec{Kind: basetypes.KindFunction, Name: name, StartLine: startLine, StartCol: int(defNode.StartPoint().Column), EndLine: endLine, EndCol: int(defNode.EndPoint().Column), TypeName: "", Meta: meta, ArgCount: langutils.CountFieldParameterRange(defNode, "parameters", src)})
 	em.Result.AddNode(nodeAuto115)
 	em.Result.AddEdge(em.Edge(tsemitter.EdgeSpec{From: em.FileID, To: basetypes.ToNode{ID: nodeAuto115.ID, IsResolved: true}, Kind: basetypes.EdgeDefines, Line: startLine}))
 	id := nodeAuto115.ID
@@ -265,12 +267,14 @@ func pyClassName(classNode *sitter.Node, src []byte) string {
 
 // countPyMethodArgs counts method parameters while excluding self and cls.
 // It follows the same filtering logic as emitPyParamNodes so ArgCount stays aligned with emitted Param nodes.
-func countPyMethodArgs(defNode *sitter.Node, src []byte) *int {
+func countPyMethodArgs(defNode *sitter.Node, src []byte) *basetypes.ArityRange {
 	params := defNode.ChildByFieldName("parameters")
 	if params == nil {
 		return nil
 	}
 	count := 0
+	required := 0
+	variadic := false
 	for i := 0; i < int(params.NamedChildCount()); i++ {
 		param := params.NamedChild(i)
 		if param == nil {
@@ -281,6 +285,24 @@ func countPyMethodArgs(defNode *sitter.Node, src []byte) *int {
 			continue
 		}
 		count++
+		kind := param.Type()
+		text := param.Content(src)
+		if strings.Contains(kind, "splat") || strings.Contains(text, "*") && (strings.HasPrefix(name, "*") || strings.HasPrefix(name, "**")) {
+			variadic = true
+		} else if !strings.Contains(kind, "default") && !strings.Contains(text, "=") {
+			required++
+		}
 	}
-	return langutils.IntPtr(count)
+	if variadic {
+		return basetypes.ArityPtr(mustPythonArity(required, nil))
+	}
+	return basetypes.ArityPtr(mustPythonArity(required, &count))
+}
+
+func mustPythonArity(min int, max *int) basetypes.ArityRange {
+	rangeValue, err := basetypes.NewArityRange(min, max)
+	if err != nil {
+		return basetypes.ArityRange{}
+	}
+	return rangeValue
 }

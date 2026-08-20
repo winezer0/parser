@@ -51,7 +51,7 @@ func TestFunctionNode(t *testing.T) {
 			for _, n := range result.Nodes {
 				if n.Kind == basetypes.KindFunction && n.Name == tt.wantName {
 					found = true
-					if n.ArgCount == nil || *n.ArgCount != tt.wantArgs {
+					if n.ArgCount == nil || !n.ArgCount.Contains(tt.wantArgs) {
 						t.Fatalf("expected arg count %d, got %#v", tt.wantArgs, n.ArgCount)
 					}
 					break
@@ -62,6 +62,22 @@ func TestFunctionNode(t *testing.T) {
 			}
 		})
 	}
+}
+
+func TestVariadicOnlyFunctionAllowsZeroArguments(t *testing.T) {
+	result, err := NewPythonExtractor().Extract("variadic.py", []byte("def collect(*args):\n    return args\n"), nil)
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, node := range result.Nodes {
+		if node != nil && node.Kind == basetypes.KindFunction && node.Name == "collect" {
+			if node.ArgCount == nil || node.ArgCount.String() != "0..*" {
+				t.Fatalf("variadic-only function ArgCount = %#v, want 0..*", node.ArgCount)
+			}
+			return
+		}
+	}
+	t.Fatal("expected variadic function node collect")
 }
 
 // TestClassNode tests class node extraction.
@@ -111,7 +127,7 @@ func TestMethodNode(t *testing.T) {
 		t.Fatalf("expected receiver 'Runner', got %#v", methodNode.Meta)
 	}
 	// self is not counted in ArgCount.
-	if methodNode.ArgCount == nil || *methodNode.ArgCount != 1 {
+	if methodNode.ArgCount == nil || !methodNode.ArgCount.Contains(1) {
 		t.Fatalf("expected arg count 1 (self excluded), got %#v", methodNode.ArgCount)
 	}
 }

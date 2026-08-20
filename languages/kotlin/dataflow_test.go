@@ -325,11 +325,17 @@ fun run() {
 			bump = node
 		}
 	}
-	if greet == nil || greet.ArgCount == nil || *greet.ArgCount != 2 {
+	if greet == nil || greet.ArgCount == nil || !greet.ArgCount.Contains(2) {
 		t.Fatalf("default-argument function shape is incorrect: %#v", greet)
 	}
-	if bump == nil || bump.ArgCount == nil || *bump.ArgCount != 1 {
+	if greet.ArgCount.String() != "1..2" {
+		t.Fatalf("default-argument function range = %s, want 1..2", greet.ArgCount.String())
+	}
+	if bump == nil || bump.ArgCount == nil || !bump.ArgCount.Contains(1) {
 		t.Fatalf("extension function shape is incorrect: %#v", bump)
+	}
+	if bump.ArgCount.String() != "0..1" {
+		t.Fatalf("extension default-argument range = %s, want 0..1", bump.ArgCount.String())
 	}
 	if receiver, _ := bump.Meta[basetypes.MetaReceiver].(string); receiver != "Int" {
 		t.Fatalf("extension receiver metadata = %q, want Int", receiver)

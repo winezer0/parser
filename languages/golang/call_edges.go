@@ -101,17 +101,17 @@ func (h *GoHandler) resolveSpawnTarget(c goDeferredCall, result *basetypes.Extra
 func buildCallTarget(c goDeferredCall, imports map[string]string) basetypes.ToNode {
 	if !c.isSelector {
 		toNode := basetypes.ToNode{NodeKind: basetypes.KindFunction, Name: c.callName, Language: basetypes.LanguageGo, IsResolved: false}
-		toNode.ArgCount = langutils.CountFieldNamedChildren(c.callNode, "arguments")
+		toNode.ArgCount = langutils.CountFieldArguments(c.callNode, "arguments")
 		return toNode
 	}
 	if importPath, ok := imports[c.receiver]; ok {
 		toNode := basetypes.ToNode{NodeKind: basetypes.KindFunction, Name: c.method, PkgName: importPath, Language: basetypes.LanguageGo, IsResolved: true}
-		toNode.ArgCount = langutils.CountFieldNamedChildren(c.callNode, "arguments")
+		toNode.ArgCount = langutils.CountFieldArguments(c.callNode, "arguments")
 		return toNode
 	}
 	toNode := basetypes.ToNode{NodeKind: basetypes.KindMethod, Method: c.method, Language: basetypes.LanguageGo, IsResolved: false}
 	toNode.Name = c.method
-	toNode.ArgCount = langutils.CountFieldNamedChildren(c.callNode, "arguments")
+	toNode.ArgCount = langutils.CountFieldArguments(c.callNode, "arguments")
 	return toNode
 }
 

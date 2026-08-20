@@ -65,7 +65,7 @@ func (s *Server) Start() error { return nil }
 	if methodNode.Meta[basetypes.MetaReceiver] != "Server" {
 		t.Errorf("expected receiver 'Server', got %v", methodNode.Meta[basetypes.MetaReceiver])
 	}
-	if methodNode.ArgCount == nil || *methodNode.ArgCount != 0 {
+	if methodNode.ArgCount == nil || !methodNode.ArgCount.Contains(0) {
 		t.Fatalf("expected method arg count 0, got %#v", methodNode.ArgCount)
 	}
 }

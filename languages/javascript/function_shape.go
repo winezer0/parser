@@ -119,7 +119,7 @@ func (h *JSHandler) emitJSFunctionShape(node *sitter.Node, src []byte, target *b
 	if params := jsParamNames(callable, src); len(params) > 0 {
 		meta[basetypes.MetaParams] = params
 	}
-	target.ArgCount = langutils.CountFieldNamedChildren(callable, "parameters")
+	target.ArgCount = langutils.CountFieldParameterRange(callable, "parameters", src)
 	if ret := jsReturnType(callable, src); ret != "" {
 		meta[basetypes.MetaReturnType] = ret
 	}
@@ -180,36 +180,36 @@ func jsReturnType(node *sitter.Node, src []byte) string {
 	return returnNode.Content(src)
 }
 
-func jsCallableArgCount(node *sitter.Node) *int {
+func jsCallableArgCount(node *sitter.Node, src []byte) *basetypes.ArityRange {
 	callable := findJSCallableNode(node)
 	if callable == nil {
 		return nil
 	}
 	params := callable.ChildByFieldName("parameters")
 	if params != nil {
-		return langutils.CountNamedChildren(params)
+		return langutils.CountParameterRange(params, src)
 	}
 	for index := 0; index < int(callable.NamedChildCount()); index++ {
 		child := callable.NamedChild(index)
 		if child != nil && child.Type() == "formal_parameters" {
-			return langutils.CountNamedChildren(child)
+			return langutils.CountParameterRange(child, src)
 		}
 	}
 	return nil
 }
 
-func jsCallArgCount(node *sitter.Node) *int {
+func jsCallArgCount(node *sitter.Node) *basetypes.ArityRange {
 	if node == nil {
 		return nil
 	}
 	args := node.ChildByFieldName("arguments")
 	if args != nil {
-		return langutils.CountNamedChildren(args)
+		return langutils.CountArguments(args)
 	}
 	for index := 0; index < int(node.NamedChildCount()); index++ {
 		child := node.NamedChild(index)
 		if child != nil && child.Type() == "arguments" {
-			return langutils.CountNamedChildren(child)
+			return langutils.CountArguments(child)
 		}
 	}
 	return nil

@@ -344,7 +344,7 @@ func (h *GoHandler) ProcessCalls(src []byte, em *tsemitter.NodeEmitter, ctx *bas
 			toNode := basetypes.ToNode{
 				Name: c.method, PkgName: svc,
 				NodeKind: basetypes.KindMethod,
-				ArgCount: langutils.CountFieldNamedChildren(c.callNode, "arguments"),
+				ArgCount: langutils.CountFieldArguments(c.callNode, "arguments"),
 			}
 			edge := basetypes.MakeEdge(callerID, toNode, basetypes.EdgeCalls, em.FilePath, c.line)
 			edge.Source = basetypes.SourceImport

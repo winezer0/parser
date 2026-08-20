@@ -16,7 +16,7 @@ type csharpDeferredCall struct {
 	line     int
 	isMember bool
 	node     *tsitter.Node
-	argCount *int
+	argCount *basetypes.ArityRange
 }
 
 // typeEnv type environment
@@ -115,7 +115,7 @@ func (h *CSharpHandler) ExtractNodes(src []byte, em *tsemitter.NodeEmitter, ctx 
 			}
 			call.node = expr.Node
 			call.line = expr.StartLine + 1
-			call.argCount = langutils.CountFieldNamedChildren(expr.Node, "arguments")
+			call.argCount = langutils.CountFieldArguments(expr.Node, "arguments")
 			key := buildCSharpCallKey(call)
 			if seenCalls[key] {
 				return

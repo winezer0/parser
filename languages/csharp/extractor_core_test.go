@@ -38,7 +38,7 @@ func TestExtractMethodFunctionShape(t *testing.T) {
 	}
 	for _, n := range result.Nodes {
 		if n.Kind == basetypes.KindMethod && n.Name == "GetUser" {
-			if n.ArgCount == nil || *n.ArgCount != 2 {
+			if n.ArgCount == nil || !n.ArgCount.Contains(2) {
 				t.Fatalf("expected arg count 2, got %#v", n.ArgCount)
 			}
 			params, ok := n.Meta[basetypes.MetaParams].([]string)
@@ -81,7 +81,7 @@ public class Controller {
 		}
 		if n.Kind == basetypes.KindMethod && n.Name == "GetName" {
 			calleeNode = n
-			if n.ArgCount == nil || *n.ArgCount != 2 {
+			if n.ArgCount == nil || !n.ArgCount.Contains(2) {
 				t.Fatalf("expected callee arg count 2, got %#v", n.ArgCount)
 			}
 		}
@@ -91,7 +91,7 @@ public class Controller {
 	}
 	for _, edge := range result.Edges {
 		if edge.Kind == basetypes.EdgeCalls && edge.From == callerNode.ID && edge.To == calleeNode.ID {
-			if edge.ArgCount == nil || *edge.ArgCount != 2 {
+			if edge.ArgCount == nil || !edge.ArgCount.Contains(2) {
 				t.Fatalf("expected edge arg count 2, got %#v", edge.ArgCount)
 			}
 			return

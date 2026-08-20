@@ -57,7 +57,7 @@ fn run() {
 		if edge == nil || edge.Kind != basetypes.EdgeCalls || edge.From != runID {
 			continue
 		}
-		if edge.ArgCount != nil && *edge.ArgCount == 2 {
+		if edge.ArgCount != nil && edge.ArgCount.Contains(2) {
 			return
 		}
 	}

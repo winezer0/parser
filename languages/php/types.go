@@ -1,6 +1,7 @@
 package php
 
 import (
+	"github.com/winezer0/parser/basetypes"
 	sitter "github.com/winezer0/parser/tsitter"
 )
 
@@ -13,5 +14,5 @@ type phpDeferredCall struct {
 	isStatic bool // Whether this is a static call.
 	isNew    bool // Whether this is a new constructor call.
 	node     *sitter.Node
-	argCount *int
+	argCount *basetypes.ArityRange
 }

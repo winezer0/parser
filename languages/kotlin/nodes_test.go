@@ -68,7 +68,7 @@ func TestKotlinFunctionNode(t *testing.T) {
 	if funcNode == nil {
 		t.Fatal("expected function node 'greet' not found")
 	}
-	if funcNode.ArgCount == nil || *funcNode.ArgCount != 1 {
+	if funcNode.ArgCount == nil || !funcNode.ArgCount.Contains(1) {
 		t.Fatalf("expected arg count 1, got %#v", funcNode.ArgCount)
 	}
 }

@@ -111,7 +111,7 @@ class User {
 	if methodNode == nil {
 		t.Fatal("expected method node 'getName' not found")
 	}
-	if methodNode.ArgCount == nil || *methodNode.ArgCount != 0 {
+	if methodNode.ArgCount == nil || !methodNode.ArgCount.Contains(0) {
 		t.Fatalf("expected method arg count 0, got %#v", methodNode.ArgCount)
 	}
 }
@@ -129,7 +129,7 @@ function loadUser($id, $active) {
 	}
 	for _, node := range result.Nodes {
 		if node.Kind == basetypes.KindFunction && node.Name == "loadUser" {
-			if node.ArgCount == nil || *node.ArgCount != 2 {
+			if node.ArgCount == nil || !node.ArgCount.Contains(2) {
 				t.Fatalf("expected function arg count 2, got %#v", node.ArgCount)
 			}
 			return
@@ -178,7 +178,7 @@ function run() {
 			continue
 		}
 		foundCall = true
-		if e.ArgCount == nil || *e.ArgCount != 1 {
+		if e.ArgCount == nil || !e.ArgCount.Contains(1) {
 			t.Fatalf("expected call edge arg count 1, got %#v", e.ArgCount)
 		}
 	}
@@ -236,12 +236,12 @@ function run() {
 		switch methodName {
 		case "getName":
 			foundGetName = true
-			if e.ArgCount == nil || *e.ArgCount != 0 {
+			if e.ArgCount == nil || !e.ArgCount.Contains(0) {
 				t.Fatalf("expected getName call edge arg count 0, got %#v", e.ArgCount)
 			}
 		case "greet":
 			foundGreet = true
-			if e.ArgCount == nil || *e.ArgCount != 2 {
+			if e.ArgCount == nil || !e.ArgCount.Contains(2) {
 				t.Fatalf("expected greet call edge arg count 2, got %#v", e.ArgCount)
 			}
 		}
@@ -293,7 +293,7 @@ function run() {
 		if methodName == "" {
 			methodName = toNode.Name
 		}
-		if methodName == "add" && e.ArgCount != nil && *e.ArgCount == 3 {
+		if methodName == "add" && e.ArgCount != nil && e.ArgCount.Contains(3) {
 			foundCall = true
 		}
 	}
@@ -336,7 +336,7 @@ function run() {
 			continue
 		}
 		toNode := basetypes.ParseToNode(e.To)
-		if toNode.Name == "User" && e.ArgCount != nil && *e.ArgCount == 2 {
+		if toNode.Name == "User" && e.ArgCount != nil && e.ArgCount.Contains(2) {
 			foundCall = true
 			break
 		}

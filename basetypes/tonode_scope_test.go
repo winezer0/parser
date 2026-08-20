@@ -3,7 +3,7 @@ package basetypes
 import "testing"
 
 func TestToNodeScopeRoundTrip(t *testing.T) {
-	argCount := 2
+	argCount := ExactArity(2)
 	original := ToNode{
 		NodeKind:    KindMethod,
 		Name:        "Run",

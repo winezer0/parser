@@ -15,7 +15,7 @@ type javaDeferredCall struct {
 	tempSignalKind    string
 	tempSignalName    string
 	callNode          *sitter.Node
-	argCount          *int
+	argCount          *basetypes.ArityRange
 }
 
 type javaDeferredFieldAccess struct {

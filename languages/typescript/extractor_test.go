@@ -28,7 +28,7 @@ func TestExtractFunction(t *testing.T) {
 	if funcNode == nil {
 		t.Fatal("expected function node 'add' not found")
 	}
-	if funcNode.ArgCount == nil || *funcNode.ArgCount != 2 {
+	if funcNode.ArgCount == nil || !funcNode.ArgCount.Contains(2) {
 		t.Fatalf("expected arg count 2, got %#v", funcNode.ArgCount)
 	}
 	params, _ := funcNode.Meta[basetypes.MetaParams].([]string)
@@ -153,7 +153,7 @@ func TestExtractMethod(t *testing.T) {
 	if methodNode == nil {
 		t.Fatal("expected method node 'add' not found")
 	}
-	if methodNode.ArgCount == nil || *methodNode.ArgCount != 2 {
+	if methodNode.ArgCount == nil || !methodNode.ArgCount.Contains(2) {
 		t.Fatalf("expected arg count 2, got %#v", methodNode.ArgCount)
 	}
 	params, _ := methodNode.Meta[basetypes.MetaParams].([]string)

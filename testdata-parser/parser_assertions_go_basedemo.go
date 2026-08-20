@@ -25,7 +25,7 @@ func assertGoCmdExecInterfaceImpl(t *testing.T, result *basetypes.ExtractionResu
 		if metaStr(t, n, basetypes.MetaReceiver) != "InterfaceImpl" {
 			t.Errorf("Run receiver: want InterfaceImpl, got %v", n.Meta[basetypes.MetaReceiver])
 		}
-		if n.ArgCount == nil || *n.ArgCount != 1 {
+		if n.ArgCount == nil || !n.ArgCount.Contains(1) {
 			t.Errorf("Run ArgCount: want 1, got %#v", n.ArgCount)
 		}
 	}

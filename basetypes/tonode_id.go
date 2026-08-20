@@ -154,7 +154,7 @@ func (t ToNode) encodeToNode() string {
 		fmt.Fprintf(&b, "::[%s:%d]", PosIndexMark, t.PosIndex)
 	}
 	if t.ArgCount != nil {
-		fmt.Fprintf(&b, "::[%s:%d]", ArgCountMark, *t.ArgCount)
+		fmt.Fprintf(&b, "::[%s:%s]", ArgCountMark, t.ArgCount.String())
 	}
 	if t.Alias != "" {
 		fmt.Fprintf(&b, "::[%s:%s]", AliasMark, t.Alias)

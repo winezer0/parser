@@ -1,4 +1,4 @@
-﻿package java
+package java
 
 import (
 	"strings"
@@ -47,7 +47,7 @@ func (h *JavaHandler) emitClassMethod(m prequery.QueryResult, em *tsemitter.Node
 	if doc := extractJavaDoc(def.Node, src); doc != "" {
 		meta[basetypes.MetaDoc] = doc
 	}
-	argCount := langutils.CountFieldNamedChildren(def.Node, "parameters")
+	argCount := langutils.CountFieldParameterRange(def.Node, "parameters", src)
 	id := em.Result.AddNode(em.Node(tsemitter.NodeSpec{Kind: basetypes.KindMethod, Name: name, StartLine: startLine1, StartCol: def.StartCol, EndLine: def.EndLine + 1, EndCol: def.EndCol, TypeName: className, Meta: meta, ArgCount: argCount}))
 	if def.Node != nil {
 		if body := def.Node.ChildByFieldName("body"); body != nil {
@@ -109,7 +109,7 @@ func (h *JavaHandler) emitInterfaceMethod(m prequery.QueryResult, em *tsemitter.
 	if doc := extractJavaDoc(def.Node, src); doc != "" {
 		meta[basetypes.MetaDoc] = doc
 	}
-	argCount := langutils.CountFieldNamedChildren(def.Node, "parameters")
+	argCount := langutils.CountFieldParameterRange(def.Node, "parameters", src)
 	nodeAuto112 := em.Node(tsemitter.NodeSpec{Kind: basetypes.KindMethod, Name: name, StartLine: startLine1, StartCol: def.StartCol, EndLine: def.EndLine + 1, EndCol: def.EndCol, TypeName: ifaceName, Meta: meta, ArgCount: argCount})
 	em.Result.AddNode(nodeAuto112)
 	em.Result.AddEdge(em.Edge(tsemitter.EdgeSpec{From: em.FileID, To: basetypes.ToNode{ID: nodeAuto112.ID, IsResolved: true}, Kind: basetypes.EdgeDefines, Line: startLine1}))
@@ -150,7 +150,7 @@ func (h *JavaHandler) emitConstructor(m prequery.QueryResult, em *tsemitter.Node
 		basetypes.MetaVisibility:    extractJavaVisibility(def.Node, src),
 		basetypes.MetaIsConstructor: true,
 	}
-	argCount := langutils.CountFieldNamedChildren(def.Node, "parameters")
+	argCount := langutils.CountFieldParameterRange(def.Node, "parameters", src)
 	nodeAuto150 := em.Node(tsemitter.NodeSpec{Kind: basetypes.KindMethod, Name: name, StartLine: def.StartLine + 1, StartCol: def.StartCol, EndLine: def.EndLine + 1, EndCol: def.EndCol, TypeName: className, Meta: meta, ArgCount: argCount})
 	em.Result.AddNode(nodeAuto150)
 	em.Result.AddEdge(em.Edge(tsemitter.EdgeSpec{From: em.FileID, To: basetypes.ToNode{ID: nodeAuto150.ID, IsResolved: true}, Kind: basetypes.EdgeDefines, Line: def.StartLine + 1}))

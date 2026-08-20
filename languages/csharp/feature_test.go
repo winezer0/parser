@@ -32,7 +32,7 @@ func TestCSharpClassMethod(t *testing.T) {
 	if methodNode.Meta[basetypes.MetaReceiver] != "Calc" {
 		t.Fatalf("expected receiver Calc, got %#v", methodNode.Meta[basetypes.MetaReceiver])
 	}
-	if methodNode.ArgCount == nil || *methodNode.ArgCount != 2 {
+	if methodNode.ArgCount == nil || !methodNode.ArgCount.Contains(2) {
 		t.Fatalf("expected arg count 2, got %#v", methodNode.ArgCount)
 	}
 }

@@ -168,13 +168,13 @@ func javaCallMethodName(call *sitter.Node, src []byte) string {
 	return ""
 }
 
-func javaCallArgCount(call *sitter.Node) *int {
+func javaCallArgCount(call *sitter.Node) *basetypes.ArityRange {
 	args := call.ChildByFieldName("arguments")
 	if args == nil {
 		return nil
 	}
 	c := int(args.NamedChildCount())
-	return &c
+	return basetypes.ArityPtr(basetypes.ExactArity(c))
 }
 
 func (w *javaFlowWalker) javaResolveFieldAccess(fa *sitter.Node) string {

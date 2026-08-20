@@ -4,6 +4,7 @@ import (
 	"strings"
 
 	"github.com/winezer0/parser/basetypes"
+	"github.com/winezer0/parser/languages/langutils"
 	sitter "github.com/winezer0/parser/tsitter"
 )
 
@@ -17,26 +18,27 @@ func extractCSignature(node *sitter.Node, src []byte) string {
 	return fullText
 }
 
-func cCallableArgCount(node *sitter.Node, src []byte) *int {
+func cCallableArgCount(node *sitter.Node, src []byte) *basetypes.ArityRange {
 	paramsNode := cFindParameterList(node)
 	if paramsNode == nil {
 		return nil
 	}
-	count := 0
-	for index := 0; index < int(paramsNode.NamedChildCount()); index++ {
-		child := paramsNode.NamedChild(index)
-		if child == nil || child.Type() != "parameter_declaration" {
-			continue
+	return langutils.CountParameters(paramsNode, src, func(param *sitter.Node, source []byte) langutils.ParameterKind {
+		if param == nil {
+			return langutils.ParameterIgnored
 		}
-		if cParameterIsVoid(child, src) {
-			continue
+		kind := strings.ToLower(param.Type())
+		if strings.Contains(kind, "variadic") || strings.Contains(param.Content(source), "...") {
+			return langutils.ParameterVariadic
 		}
-		count++
-	}
-	return &count
+		if param.Type() != "parameter_declaration" || cParameterIsVoid(param, source) {
+			return langutils.ParameterIgnored
+		}
+		return langutils.ParameterRequired
+	})
 }
 
-func cCallArgCount(node *sitter.Node) *int {
+func cCallArgCount(node *sitter.Node) *basetypes.ArityRange {
 	if node == nil || node.Type() != "call_expression" {
 		return nil
 	}
@@ -52,15 +54,9 @@ func cCallArgCount(node *sitter.Node) *int {
 	}
 	if args == nil {
 		count := 0
-		return &count
+		return basetypes.ArityPtr(basetypes.ExactArity(count))
 	}
-	count := 0
-	for index := 0; index < int(args.NamedChildCount()); index++ {
-		if args.NamedChild(index) != nil {
-			count++
-		}
-	}
-	return &count
+	return langutils.CountArguments(args)
 }
 
 func cFindParameterList(node *sitter.Node) *sitter.Node {

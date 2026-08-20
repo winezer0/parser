@@ -38,7 +38,7 @@ func goStdlibReceiverMethodToNode(recvType string, c goDeferredCall, imports map
 		PkgName:    importPath,
 		TypeName:   typeName,
 		Language:   basetypes.LanguageGo,
-		ArgCount:   langutils.CountFieldNamedChildren(c.callNode, "arguments"),
+		ArgCount:   langutils.CountFieldArguments(c.callNode, "arguments"),
 		IsResolved: true,
 	}, true
 }

@@ -220,7 +220,7 @@ func tsDeferredCall(m prequery.QueryResult, prefix string, isNew, isMember bool)
 		isNew:    isNew,
 		isMember: isMember,
 		expr:     expr.Node,
-		argCount: langutils.CountFieldNamedChildren(expr.Node, "arguments"),
+		argCount: langutils.CountFieldArguments(expr.Node, "arguments"),
 	}
 	if isMember {
 		dc.method = m.Captures[prefix+".method"].Text

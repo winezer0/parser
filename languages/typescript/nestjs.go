@@ -46,10 +46,10 @@ func (h *TSHandler) walkClassMembers(classNode *sitter.Node, src []byte, classID
 			if nameNode == nil {
 				return
 			}
-			var ac *int
+			var ac *basetypes.ArityRange
 			if params := methodNode.ChildByFieldName("parameters"); params != nil {
 				v := int(params.NamedChildCount())
-				ac = &v
+				ac = basetypes.ArityPtr(basetypes.ExactArity(v))
 			}
 			methodID := basetypes.ToNodeIDWithContext(basetypes.ToNode{
 				FilePath:   filePath,
@@ -262,7 +262,7 @@ func (h *TSHandler) emitDispatchFromDecorator(dec *sitter.Node, src []byte, meth
 }
 
 // nestDispatchArgCount returns the number of entry method arguments for each NestJS dispatch decorator
-func nestDispatchArgCount(decoratorName string) *int {
+func nestDispatchArgCount(decoratorName string) *basetypes.ArityRange {
 	counts := map[string]int{
 		"UseGuards":       1, // canActivate(context)
 		"UseInterceptors": 2, // intercept(context, next)
@@ -271,7 +271,7 @@ func nestDispatchArgCount(decoratorName string) *int {
 	}
 	if n, ok := counts[decoratorName]; ok {
 		v := n
-		return &v
+		return basetypes.ArityPtr(basetypes.ExactArity(v))
 	}
 	return nil
 }

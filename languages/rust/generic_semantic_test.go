@@ -333,7 +333,7 @@ fn run() {
 			if edge.Meta[basetypes.MetaReceiverType] != "Processor" {
 				t.Fatalf("expected receiver_type Processor, got %#v", edge.Meta[basetypes.MetaReceiverType])
 			}
-			if edge.ArgCount == nil || *edge.ArgCount != 2 {
+			if edge.ArgCount == nil || !edge.ArgCount.Contains(2) {
 				t.Fatalf("expected call arg count 2 (self + v), got %#v", edge.ArgCount)
 			}
 		}

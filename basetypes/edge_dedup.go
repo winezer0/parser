@@ -85,7 +85,7 @@ func StableEdgeSignature(edge *Edge) string {
 	}
 	argCount := ""
 	if edge.ArgCount != nil {
-		argCount = fmt.Sprintf("%d", *edge.ArgCount)
+		argCount = edge.ArgCount.String()
 	}
 	meta, _ := json.Marshal(edge.Meta)
 	return fmt.Sprintf("%s\x00%s\x00%s\x00%s\x00%d\x00%s\x00%s\x00%s",

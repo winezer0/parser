@@ -19,7 +19,7 @@ type Edge struct {
 	Line int `json:"line"`
 
 	// ArgCount records the number of arguments for a call edge.
-	ArgCount *int `json:"arg_count,omitempty"`
+	ArgCount *ArityRange `json:"arg_count,omitempty"`
 
 	// Confidence is a 0~1 confidence score used for internal filtering and
 	// threshold decisions. It is excluded from JSON to reduce payload size.

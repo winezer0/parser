@@ -36,7 +36,7 @@ type NodeSpec struct {
 	EndCol    int
 	TypeName  string
 	Meta      map[string]any
-	ArgCount  *int
+	ArgCount  *basetypes.ArityRange
 }
 
 // EdgeSpec describes the structured input used to construct an edge.

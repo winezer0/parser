@@ -121,13 +121,34 @@ func TestExtractMethodArgCount(t *testing.T) {
 	}
 	for _, n := range result.Nodes {
 		if n.Kind == basetypes.KindMethod && n.Name == "add" {
-			if n.ArgCount == nil || *n.ArgCount != 2 {
+			if n.ArgCount == nil || !n.ArgCount.Contains(2) {
 				t.Fatalf("expected arg count 2, got %#v", n.ArgCount)
 			}
 			return
 		}
 	}
 	t.Fatal("expected method node 'add' not found")
+}
+
+func TestExtractEnumMethodArgCount(t *testing.T) {
+	src := []byte(`enum Box {
+    VALUE;
+    void run(int value) {}
+}
+`)
+	result, err := NewJavaExtractor().Extract("Box.java", src, nil)
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, node := range result.Nodes {
+		if node != nil && node.Kind == basetypes.KindMethod && node.Name == "run" {
+			if node.ArgCount == nil || node.ArgCount.String() != "1" {
+				t.Fatalf("enum method ArgCount = %#v, want 1", node.ArgCount)
+			}
+			return
+		}
+	}
+	t.Fatal("expected enum method node run")
 }
 
 // TestExtractInterface tests interface extraction

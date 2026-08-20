@@ -32,7 +32,7 @@ func assertGoMethods(t *testing.T, result *basetypes.ExtractionResult) {
 		if metaStr(t, setName, basetypes.MetaReceiver) != "User" {
 			t.Errorf("SetName receiver: want User, got %v", setName.Meta[basetypes.MetaReceiver])
 		}
-		if setName.ArgCount == nil || *setName.ArgCount != 1 {
+		if setName.ArgCount == nil || !setName.ArgCount.Contains(1) {
 			t.Errorf("SetName ArgCount: want 1, got %#v", setName.ArgCount)
 		}
 	}

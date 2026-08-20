@@ -5,7 +5,7 @@ import "testing"
 // TestNodeIDConsistency verifies that identical structured nodes generate stable IDs
 // and that the ID can be reconstructed through ToNode.
 func TestNodeIDConsistency(t *testing.T) {
-	argCount := 2
+	argCount := ExactArity(2)
 	first := &Node{Kind: KindMethod, Name: "Run", QualName: "pkg.Worker.Run", FilePath: "pkg/worker.go", StartLine: 7, StartCol: 3, Language: LanguageGo, PkgName: "pkg", TypeName: "Worker", RepoPrefix: "repo", WorkspaceID: "ws", ProjectID: "project", ArgCount: &argCount}
 	second := *first
 	firstID := first.InitID()

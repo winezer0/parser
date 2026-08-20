@@ -1,4 +1,4 @@
-﻿package rust
+package rust
 
 import (
 	"strings"
@@ -29,7 +29,7 @@ func TestExtractFunction(t *testing.T) {
 	if funcNode == nil {
 		t.Fatal("expected function node 'get_user' not found")
 	}
-	if funcNode.ArgCount == nil || *funcNode.ArgCount != 1 {
+	if funcNode.ArgCount == nil || !funcNode.ArgCount.Contains(1) {
 		t.Fatalf("expected arg count 1, got %#v", funcNode.ArgCount)
 	}
 	params, ok := funcNode.Meta[basetypes.MetaParams].([]string)

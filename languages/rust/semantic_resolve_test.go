@@ -133,7 +133,7 @@ fn build_user() {
 	}
 	for _, edge := range result.Edges {
 		if edge.Kind == basetypes.EdgeCalls && edge.From == funcNode.ID && edge.To == methodNode.ID {
-			if edge.ArgCount == nil || *edge.ArgCount != 0 {
+			if edge.ArgCount == nil || !edge.ArgCount.Contains(0) {
 				t.Fatalf("expected call arg count 0, got %#v", edge.ArgCount)
 			}
 			if edge.Meta[basetypes.MetaReceiverType] != "User" {
@@ -186,7 +186,7 @@ fn build_user() {
 	}
 	for _, edge := range result.Edges {
 		if edge.Kind == basetypes.EdgeCalls && edge.From == funcNode.ID && edge.To == methodNode.ID {
-			if edge.ArgCount == nil || *edge.ArgCount != 0 {
+			if edge.ArgCount == nil || !edge.ArgCount.Contains(0) {
 				t.Fatalf("expected call arg count 0, got %#v", edge.ArgCount)
 			}
 			if edge.Meta[basetypes.MetaReceiverType] != "crate::model::User" {

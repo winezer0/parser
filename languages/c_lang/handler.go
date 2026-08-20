@@ -15,7 +15,7 @@ import (
 type cDeferredCall struct {
 	name     string
 	line     int
-	argCount *int
+	argCount *basetypes.ArityRange
 }
 
 // cDeferredFieldExpr deferred processing field expression

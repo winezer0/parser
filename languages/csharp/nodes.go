@@ -11,7 +11,7 @@ import (
 )
 
 // csAddMemberNode emits member nodes and automatically fills in PkgName/TypeName/QualName
-func csAddMemberNode(em *tsemitter.NodeEmitter, name string, kind basetypes.NodeKind, startLine, endLine int, argCount *int, meta map[string]any, typeName string) string {
+func csAddMemberNode(em *tsemitter.NodeEmitter, name string, kind basetypes.NodeKind, startLine, endLine int, argCount *basetypes.ArityRange, meta map[string]any, typeName string) string {
 	n := &basetypes.Node{
 		Kind: kind, Name: name,
 		FilePath: em.FilePath, StartLine: startLine, EndLine: endLine,
@@ -113,7 +113,7 @@ func (h *CSharpHandler) emitMethod(m prequery.QueryResult, em *tsemitter.NodeEmi
 	meta := map[string]any{basetypes.MetaReceiver: className}
 	stampCSharpFunctionShape(def.Node, src, meta)
 	id := csAddMemberNode(em, name, basetypes.KindMethod, def.StartLine+1, def.EndLine+1,
-		langutils.CountFieldNamedChildren(def.Node, "parameters"), meta, className)
+		langutils.CountFieldParameterRange(def.Node, "parameters", src), meta, className)
 	if id == "" {
 		return
 	}
@@ -139,7 +139,7 @@ func (h *CSharpHandler) emitConstructor(m prequery.QueryResult, em *tsemitter.No
 	meta := map[string]any{basetypes.MetaReceiver: className, basetypes.MetaIsConstructor: true}
 	stampCSharpFunctionShape(def.Node, src, meta)
 	id := csAddMemberNode(em, name, basetypes.KindMethod, def.StartLine+1, def.EndLine+1,
-		langutils.CountFieldNamedChildren(def.Node, "parameters"), meta, className)
+		langutils.CountFieldParameterRange(def.Node, "parameters", src), meta, className)
 	if id == "" {
 		return
 	}

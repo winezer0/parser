@@ -50,7 +50,7 @@ function trim($str) {
 		if methodName == "" {
 			methodName = toNode.Name
 		}
-		if methodName == "format" && e.ArgCount != nil && *e.ArgCount == 1 {
+		if methodName == "format" && e.ArgCount != nil && e.ArgCount.Contains(1) {
 			foundCall = true
 			break
 		}

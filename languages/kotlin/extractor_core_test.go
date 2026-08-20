@@ -176,7 +176,7 @@ func TestExtractFunctionShape(t *testing.T) {
 	for _, n := range result.Nodes {
 		if n.Kind == basetypes.KindFunction && n.Name == "getUser" {
 			funcID = n.ID
-			if n.ArgCount == nil || *n.ArgCount != 2 {
+			if n.ArgCount == nil || !n.ArgCount.Contains(2) {
 				t.Fatalf("expected arg count 2, got %#v", n.ArgCount)
 			}
 			params, ok := n.Meta[basetypes.MetaParams].([]string)
@@ -230,7 +230,7 @@ fun a() {
 	}
 	for _, edge := range result.Edges {
 		if edge.Kind == basetypes.EdgeCalls && string(edge.From) != "" {
-			if edge.ArgCount == nil || *edge.ArgCount != 0 {
+			if edge.ArgCount == nil || !edge.ArgCount.Contains(0) {
 				t.Fatalf("expected call arg count 0, got %#v", edge.ArgCount)
 			}
 			return
@@ -331,7 +331,7 @@ func TestExtractMethod(t *testing.T) {
 	if methodNode == nil {
 		t.Fatal("expected method node 'getUser' not found")
 	}
-	if methodNode.ArgCount == nil || *methodNode.ArgCount != 1 {
+	if methodNode.ArgCount == nil || !methodNode.ArgCount.Contains(1) {
 		t.Fatalf("expected method arg count 1, got %#v", methodNode.ArgCount)
 	}
 	if methodNode.Meta[basetypes.MetaReceiver] != "UserService" {

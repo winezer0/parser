@@ -4,6 +4,7 @@ import (
 	"strings"
 
 	"github.com/winezer0/parser/basetypes"
+	"github.com/winezer0/parser/languages/langutils"
 	"github.com/winezer0/parser/tsemitter"
 	sitter "github.com/winezer0/parser/tsitter"
 )
@@ -26,7 +27,7 @@ type cppDeferredCall struct {
 	isMember bool
 	isNew    bool
 	node     *sitter.Node
-	argCount *int
+	argCount *basetypes.ArityRange
 }
 
 // emitCppDeferredCalls emits deferred call edges
@@ -145,7 +146,7 @@ func findCppMethodInfo(index cppMethodIndex, receiverType, methodName string, ar
 }
 
 // cppNewArgCount gets the argument count of a new expression  new
-func cppNewArgCount(node *sitter.Node) *int {
+func cppNewArgCount(node *sitter.Node) *basetypes.ArityRange {
 	if node == nil || node.Type() != "new_expression" {
 		return nil
 	}
@@ -158,7 +159,7 @@ func cppNewArgCount(node *sitter.Node) *int {
 					count++
 				}
 			}
-			return &count
+			return basetypes.ArityPtr(basetypes.ExactArity(count))
 		}
 	}
 	return nil
@@ -169,27 +170,31 @@ func cppCallArity(node *sitter.Node) int {
 	if node == nil || node.Type() != "call_expression" {
 		return -1
 	}
-	args := node.ChildByFieldName("arguments")
-	if args == nil {
-		for index := 0; index < int(node.NamedChildCount()); index++ {
-			child := node.NamedChild(index)
-			if child != nil && child.Type() == "argument_list" {
-				args = child
-				break
-			}
-		}
-	}
+	args := cppArgumentList(node)
 	if args == nil {
 		return 0
 	}
-	count := 0
-	for index := 0; index < int(args.NamedChildCount()); index++ {
-		child := args.NamedChild(index)
-		if child != nil {
-			count++
+	count := langutils.CountArguments(args)
+	if count == nil || count.Max == nil || *count.Max != count.Min {
+		return -1
+	}
+	return count.Min
+}
+
+func cppArgumentList(node *sitter.Node) *sitter.Node {
+	if node == nil {
+		return nil
+	}
+	if args := node.ChildByFieldName("arguments"); args != nil {
+		return args
+	}
+	for index := 0; index < int(node.NamedChildCount()); index++ {
+		child := node.NamedChild(index)
+		if child != nil && child.Type() == "argument_list" {
+			return child
 		}
 	}
-	return count
+	return nil
 }
 
 // cppCallName gets the function/method name from a call expression /

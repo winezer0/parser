@@ -46,7 +46,7 @@ PREFIX::[K]::[N]::[F]::[L]::[C]  ( [Key:value] )*
 | `PkgName` | PkgName | string | 跨仓库解析 |
 | `PosIndex` | PosIndex | int | param（参数位置） |
 | `ScopeStart` | ScopeStart | int | local/closure（作用域行） |
-| `ArgCount` | ArgCount | int | 函数/方法（参数数量） |
+| `ArgCount` | ArgCount | string | 函数/方法（参数数量范围：`N`、`N..M`、`N..*`） |
 | `Alias` | Alias | string | import（别名） |
 
 ### 2.3 K 与旧短格式对照
@@ -215,7 +215,7 @@ func ParseUnifiedNodeID(id NodeString) ToNode {
         case "PosIndex":   tn.PosIndex = atoi(val)
         case "ScopeStart": tn.ScopeStart = atoi(val)
         case "ArgCount":
-            if n := atoi(val); val != "" { tn.ArgCount = &n }
+            if r, err := basetypes.ParseArityRange(val); err == nil { tn.ArgCount = &r }
         case "Alias":      tn.Alias = val
         }
     }
@@ -249,7 +249,7 @@ func (t ToNode) EncodeToNode() NodeString {
     if t.PkgName != "" { fmt.Fprintf(&b, "::[PkgName:%s]", t.PkgName) }
     if t.PosIndex > 0    { fmt.Fprintf(&b, "::[PosIndex:%d]", t.PosIndex) }
     if t.ScopeStart > 0  { fmt.Fprintf(&b, "::[ScopeStart:%d]", t.ScopeStart) }
-    if t.ArgCount != nil  { fmt.Fprintf(&b, "::[ArgCount:%d]", *t.ArgCount) }
+    if t.ArgCount != nil  { fmt.Fprintf(&b, "::[ArgCount:%s]", t.ArgCount.String()) }
     if t.Alias      != "" { fmt.Fprintf(&b, "::[Alias:%s]", t.Alias) }
 
     return NodeString(b.String())

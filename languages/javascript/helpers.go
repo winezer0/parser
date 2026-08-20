@@ -14,7 +14,7 @@ type jsDeferredCall struct {
 	isMember bool
 	isNew    bool
 	expr     *sitter.Node
-	argCount *int
+	argCount *basetypes.ArityRange
 }
 
 type jsDeferredVar struct {

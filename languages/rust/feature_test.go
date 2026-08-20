@@ -151,7 +151,7 @@ func TestRustFunctionWithArgs(t *testing.T) {
 	if funcNode == nil {
 		t.Fatal("expected function node 'add'")
 	}
-	if funcNode.ArgCount == nil || *funcNode.ArgCount != 2 {
+	if funcNode.ArgCount == nil || !funcNode.ArgCount.Contains(2) {
 		t.Fatalf("expected arg count 2, got %#v", funcNode.ArgCount)
 	}
 	params, _ := funcNode.Meta[basetypes.MetaParams].([]string)

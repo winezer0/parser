@@ -82,28 +82,30 @@ func TestArgCountErrorHandling(t *testing.T) {
 		name    string
 		id      string
 		wantNil bool
-		wantVal int
+		wantVal string
 	}{
-		{"empty_value", "NODE::[function]::[foo]::[]::[0]::[0]::[Language:go]::[ArgCount:]", true, 0},
-		{"invalid_text", "NODE::[function]::[foo]::[]::[0]::[0]::[Language:go]::[ArgCount:invalid]", true, 0},
-		{"negative", "NODE::[function]::[foo]::[]::[0]::[0]::[Language:go]::[ArgCount:-1]", false, -1},
-		{"zero", "NODE::[function]::[foo]::[]::[0]::[0]::[Language:go]::[ArgCount:0]", false, 0},
-		{"positive", "NODE::[function]::[foo]::[]::[0]::[0]::[Language:go]::[ArgCount:3]", false, 3},
-		{"no_argcount", "NODE::[function]::[foo]::[]::[0]::[0]::[Language:go]", true, 0},
+		{"empty_value", "NODE::[function]::[foo]::[]::[0]::[0]::[Language:go]::[ArgCount:]", true, ""},
+		{"invalid_text", "NODE::[function]::[foo]::[]::[0]::[0]::[Language:go]::[ArgCount:invalid]", true, ""},
+		{"negative", "NODE::[function]::[foo]::[]::[0]::[0]::[Language:go]::[ArgCount:-1]", true, ""},
+		{"zero", "NODE::[function]::[foo]::[]::[0]::[0]::[Language:go]::[ArgCount:0]", false, "0"},
+		{"positive", "NODE::[function]::[foo]::[]::[0]::[0]::[Language:go]::[ArgCount:3]", false, "3"},
+		{"range", "NODE::[function]::[foo]::[]::[0]::[0]::[Language:go]::[ArgCount:1..8]", false, "1..8"},
+		{"unbounded", "NODE::[function]::[foo]::[]::[0]::[0]::[Language:go]::[ArgCount:1..*]", false, "1..*"},
+		{"no_argcount", "NODE::[function]::[foo]::[]::[0]::[0]::[Language:go]", true, ""},
 	}
 	for _, tc := range cases {
 		t.Run(tc.name, func(t *testing.T) {
 			tn := ParseUnifiedNodeID(tc.id)
 			if tc.wantNil {
 				if tn.ArgCount != nil {
-					t.Errorf("ArgCount should be nil, got %d", *tn.ArgCount)
+					t.Errorf("ArgCount should be nil, got %s", tn.ArgCount.String())
 				}
 				return
 			}
 			if tn.ArgCount == nil {
-				t.Errorf("ArgCount should be %d, got nil", tc.wantVal)
-			} else if *tn.ArgCount != tc.wantVal {
-				t.Errorf("ArgCount = %d, want %d", *tn.ArgCount, tc.wantVal)
+				t.Errorf("ArgCount should be %s, got nil", tc.wantVal)
+			} else if tn.ArgCount.String() != tc.wantVal {
+				t.Errorf("ArgCount = %s, want %s", tn.ArgCount.String(), tc.wantVal)
 			}
 		})
 	}
@@ -191,7 +193,7 @@ func TestCanonicalIDValidation(t *testing.T) {
 
 // TestStrictCanonicalIDStructureValidation verifies exact unified structure validation.
 func TestStrictCanonicalIDStructureValidation(t *testing.T) {
-	argCount := 2
+	argCount := ExactArity(2)
 	cases := []struct {
 		name              string
 		to                ToNode
@@ -199,7 +201,7 @@ func TestStrictCanonicalIDStructureValidation(t *testing.T) {
 		wantEcosys        string
 		wantLine          int
 		wantCol           int
-		wantArgCount      *int
+		wantArgCount      *ArityRange
 		wantPosIndexValue int
 	}{
 		{
@@ -262,8 +264,8 @@ func TestStrictCanonicalIDStructureValidation(t *testing.T) {
 				t.Fatalf("position = (%d,%d), want (%d,%d)", parsed.StartLine, parsed.StartCol, tc.wantLine, tc.wantCol)
 			}
 			if tc.wantArgCount != nil {
-				if parsed.ArgCount == nil || *parsed.ArgCount != *tc.wantArgCount {
-					t.Fatalf("ArgCount = %v, want %d", parsed.ArgCount, *tc.wantArgCount)
+				if parsed.ArgCount == nil || parsed.ArgCount.String() != tc.wantArgCount.String() {
+					t.Fatalf("ArgCount = %v, want %s", parsed.ArgCount, tc.wantArgCount.String())
 				}
 			}
 			if parsed.PosIndex != tc.wantPosIndexValue {

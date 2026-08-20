@@ -166,37 +166,68 @@ func (h *KtHandler) emitKotlinFunctionShape(node *sitter.Node, src []byte, targe
 	}
 }
 
-func kotlinArgCount(node *sitter.Node, src []byte) *int {
+func kotlinArgCount(node *sitter.Node, src []byte) *basetypes.ArityRange {
 	if node == nil {
 		return nil
 	}
 	if paramsNode := kotlinFindChild(node, "function_value_parameters"); paramsNode != nil {
-		count := 0
+		defaultCount := 0
 		for i := 0; i < int(paramsNode.NamedChildCount()); i++ {
-			if child := paramsNode.NamedChild(i); child != nil && child.Type() == "parameter" {
-				count++
+			param := paramsNode.NamedChild(i)
+			if param != nil && param.Type() != "parameter" {
+				defaultCount++
 			}
 		}
-		if count > 0 {
-			return &count
-		}
-		return langutils.CountNamedChildren(paramsNode)
+		parameterOrdinal := 0
+		parameterCount := int(paramsNode.NamedChildCount()) - defaultCount
+		return langutils.CountParameters(paramsNode, src, func(param *sitter.Node, source []byte) langutils.ParameterKind {
+			if param == nil || param.Type() != "parameter" {
+				return langutils.ParameterIgnored
+			}
+			isDefault := parameterOrdinal >= parameterCount-defaultCount
+			parameterOrdinal++
+			text := param.Content(source)
+			if strings.Contains(text, "vararg") {
+				return langutils.ParameterVariadic
+			}
+			if isDefault || strings.Contains(text, "=") || kotlinParameterHasDefault(param, source) {
+				return langutils.ParameterOptional
+			}
+			return langutils.ParameterRequired
+		})
 	}
 	return kotlinArgCountFromText(node, src)
 }
 
-func kotlinArgCountFromText(node *sitter.Node, src []byte) *int {
+func kotlinParameterHasDefault(node *sitter.Node, src []byte) bool {
+	if node == nil {
+		return false
+	}
+	for i := 0; i < int(node.NamedChildCount()); i++ {
+		child := node.NamedChild(i)
+		if child == nil {
+			continue
+		}
+		kind := strings.ToLower(child.Type())
+		if strings.Contains(kind, "default") || strings.Contains(child.Content(src), "=") || kotlinParameterHasDefault(child, src) {
+			return true
+		}
+	}
+	return false
+}
+
+func kotlinArgCountFromText(node *sitter.Node, src []byte) *basetypes.ArityRange {
 	params := kotlinParamNames(node, src)
 	if len(params) == 0 {
 		zero := 0
 		text := strings.TrimSpace(node.Content(src))
 		if strings.Contains(text, "()") {
-			return &zero
+			return basetypes.ArityPtr(basetypes.ExactArity(zero))
 		}
 		return nil
 	}
 	count := len(params)
-	return &count
+	return basetypes.ArityPtr(basetypes.ExactArity(count))
 }
 
 func kotlinParamNames(node *sitter.Node, src []byte) []string {

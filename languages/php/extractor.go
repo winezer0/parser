@@ -4,6 +4,7 @@ import (
 	"strings"
 
 	"github.com/winezer0/parser/basetypes"
+	"github.com/winezer0/parser/languages/langutils"
 	"github.com/winezer0/parser/pipeline"
 	"github.com/winezer0/parser/tsemitter"
 	sitter "github.com/winezer0/parser/tsitter"
@@ -20,12 +21,8 @@ func NewPHPExtractorWithOptions(options pipeline.ExtractOptions) *pipeline.Extra
 }
 
 // phpCountArguments counts the named children in call arguments.
-func phpCountArguments(argsNode *sitter.Node) *int {
-	if argsNode == nil {
-		return nil
-	}
-	n := int(argsNode.NamedChildCount())
-	return &n
+func phpCountArguments(argsNode *sitter.Node) *basetypes.ArityRange {
+	return langutils.CountArguments(argsNode)
 }
 
 // phpCaptureFunctionCall captures a function call expression such as greet($name).
@@ -89,7 +86,7 @@ func phpCaptureScopedCall(node *sitter.Node, src []byte) phpDeferredCall {
 // phpCaptureNewExpression captures a constructor expression such as new ClassName(...).
 func phpCaptureNewExpression(node *sitter.Node, src []byte) phpDeferredCall {
 	className := ""
-	var argCount *int
+	var argCount *basetypes.ArityRange
 	for i := 0; i < int(node.NamedChildCount()); i++ {
 		child := node.NamedChild(i)
 		if child == nil {

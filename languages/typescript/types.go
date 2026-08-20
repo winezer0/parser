@@ -1,6 +1,7 @@
 package typescript
 
 import (
+	"github.com/winezer0/parser/basetypes"
 	sitter "github.com/winezer0/parser/tsitter"
 )
 
@@ -16,7 +17,7 @@ type deferredCall struct {
 	isMember bool
 	isNew    bool
 	expr     *sitter.Node
-	argCount *int
+	argCount *basetypes.ArityRange
 }
 
 // deferredVar a variable declaration deferred for processing

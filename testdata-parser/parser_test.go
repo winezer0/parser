@@ -21,16 +21,16 @@ type jsonNode struct {
 }
 
 type jsonEdge struct {
-	From     string         `json:"from"`
-	To       string         `json:"to"`
-	Kind     string         `json:"kind"`
-	Source   string         `json:"source,omitempty"`
-	Origin   string         `json:"origin,omitempty"`
-	Tier     string         `json:"tier,omitempty"`
-	Alias    string         `json:"alias,omitempty"`
-	ArgCount *int           `json:"arg_count,omitempty"`
-	Line     int            `json:"line"`
-	Meta     map[string]any `json:"meta,omitempty"`
+	From     string                `json:"from"`
+	To       string                `json:"to"`
+	Kind     string                `json:"kind"`
+	Source   string                `json:"source,omitempty"`
+	Origin   string                `json:"origin,omitempty"`
+	Tier     string                `json:"tier,omitempty"`
+	Alias    string                `json:"alias,omitempty"`
+	ArgCount *basetypes.ArityRange `json:"arg_count,omitempty"`
+	Line     int                   `json:"line"`
+	Meta     map[string]any        `json:"meta,omitempty"`
 }
 
 type jsonFileResult struct {

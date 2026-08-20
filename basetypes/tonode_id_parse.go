@@ -84,8 +84,8 @@ func ParseUnifiedNodeID(id string) ToNode {
 				tn.PosIndex = n
 			}
 		case ArgCountMark:
-			if n, ok := parseInt(valStr); ok {
-				tn.ArgCount = &n
+			if arity, err := ParseArityRange(valStr); err == nil {
+				tn.ArgCount = &arity
 			}
 		case AliasMark:
 			tn.Alias = valStr

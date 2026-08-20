@@ -6,7 +6,7 @@ import (
 	"github.com/winezer0/parser/basetypes"
 )
 
-// TestExtractClass tests class extraction 
+// TestExtractClass tests class extraction
 func TestExtractClass(t *testing.T) {
 	src := []byte(`class User {
 public:
@@ -34,7 +34,7 @@ private:
 	}
 }
 
-// TestExtractFunction tests function extraction 
+// TestExtractFunction tests function extraction
 func TestExtractFunction(t *testing.T) {
 	src := []byte(`int sum(int left, int right) {
     return left + right;
@@ -57,12 +57,31 @@ func TestExtractFunction(t *testing.T) {
 	if funcNode == nil {
 		t.Fatal("expected function node 'sum' not found")
 	}
-	if funcNode.ArgCount == nil || *funcNode.ArgCount != 2 {
+	if funcNode.ArgCount == nil || !funcNode.ArgCount.Contains(2) {
 		t.Fatalf("expected function arg count 2, got %#v", funcNode.ArgCount)
 	}
 }
 
-// TestExtractStruct tests struct extraction 
+func TestExtractVariadicOnlyFunctionAllowsZeroArguments(t *testing.T) {
+	src := []byte(`void log(...) {
+}
+`)
+	result, err := NewCppExtractor().Extract("variadic.cpp", src, nil)
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, node := range result.Nodes {
+		if node != nil && node.Kind == basetypes.KindFunction && node.Name == "log" {
+			if node.ArgCount == nil || node.ArgCount.String() != "0..*" {
+				t.Fatalf("variadic-only function ArgCount = %#v, want 0..*", node.ArgCount)
+			}
+			return
+		}
+	}
+	t.Fatal("expected variadic function node log")
+}
+
+// TestExtractStruct tests struct extraction
 func TestExtractStruct(t *testing.T) {
 	src := []byte(`struct Point {
     double x;
@@ -88,7 +107,7 @@ func TestExtractStruct(t *testing.T) {
 	}
 }
 
-// TestExtractInclude tests include extraction  include 
+// TestExtractInclude tests include extraction  include
 func TestExtractInclude(t *testing.T) {
 	src := []byte(`#include <iostream>
 #include "header.h"
@@ -129,7 +148,7 @@ int main() {
 	}
 }
 
-// TestExtractMacro tests macro extraction 
+// TestExtractMacro tests macro extraction
 func TestExtractMacro(t *testing.T) {
 	src := []byte(`#define MAX_SIZE 1024
 #define SQUARE(x) ((x) * (x))
@@ -156,7 +175,7 @@ int main() {
 	}
 }
 
-// TestExtractMethod tests method extraction (simplified test) 
+// TestExtractMethod tests method extraction (simplified test)
 func TestExtractMethod(t *testing.T) {
 	src := []byte(`class Calc {
 public:
@@ -182,12 +201,12 @@ int Calc::add(int a, int b) { return a + b; }
 	if funcNode == nil {
 		t.Fatal("expected method node 'add' not found")
 	}
-	if funcNode.ArgCount == nil || *funcNode.ArgCount != 2 {
+	if funcNode.ArgCount == nil || !funcNode.ArgCount.Contains(2) {
 		t.Fatalf("expected method arg count 2, got %#v", funcNode.ArgCount)
 	}
 }
 
-// TestLanguage tests language name 
+// TestLanguage tests language name
 func TestLanguage(t *testing.T) {
 	extractor := NewCppExtractor()
 	if extractor.Language() != "cpp" {
@@ -195,7 +214,7 @@ func TestLanguage(t *testing.T) {
 	}
 }
 
-// TestExtractTemplateClass tests template class parameter extraction 
+// TestExtractTemplateClass tests template class parameter extraction
 func TestExtractTemplateClass(t *testing.T) {
 	src := []byte(`template<typename T>
 class Container {
@@ -244,7 +263,7 @@ private:
 	}
 }
 
-// TestExtractTemplateStruct tests template struct multi-parameter extraction 
+// TestExtractTemplateStruct tests template struct multi-parameter extraction
 func TestExtractTemplateStruct(t *testing.T) {
 	src := []byte(`template<typename Key, typename Value>
 struct Map {
@@ -283,7 +302,7 @@ struct Map {
 	if params["Value"] == nil {
 		t.Fatal("expected generic param 'Value' not found")
 	}
-	// Verify fields via ParseToNode instead of hardcoded ID format ID 
+	// Verify fields via ParseToNode instead of hardcoded ID format ID
 	for _, expect := range []string{"Key", "Value"} {
 		tn := basetypes.ParseToNode(params[expect].ID)
 		if tn.NodeKind != basetypes.KindGenericParam {
@@ -295,7 +314,7 @@ struct Map {
 	}
 }
 
-// TestExtractTemplateFunction tests template function parameter extraction 
+// TestExtractTemplateFunction tests template function parameter extraction
 func TestExtractTemplateFunction(t *testing.T) {
 	src := []byte(`template<typename T>
 T max(T a, T b) {
@@ -341,7 +360,7 @@ T max(T a, T b) {
 	}
 }
 
-// TestExtensions tests file extensions 
+// TestExtensions tests file extensions
 func TestExtensions(t *testing.T) {
 	extractor := NewCppExtractor()
 	exts := extractor.Extensions()
@@ -350,7 +369,7 @@ func TestExtensions(t *testing.T) {
 	}
 }
 
-// TestCppUsingNamespace tests using namespace expansion to make types resolvable  using namespace 
+// TestCppUsingNamespace tests using namespace expansion to make types resolvable  using namespace
 func TestCppUsingNamespace(t *testing.T) {
 	src := []byte(`#include <string>
 using namespace std;
@@ -382,7 +401,7 @@ int main() {
 	if err != nil {
 		t.Fatal(err)
 	}
-	// Verify struct Data node exists (name may not include namespace prefix) 
+	// Verify struct Data node exists (name may not include namespace prefix)
 	var hasData bool
 	for _, n := range result.Nodes {
 		if n.Kind == basetypes.KindType && (n.Name == "Data" || n.Name == "ns::Data") {

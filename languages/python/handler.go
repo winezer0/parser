@@ -104,14 +104,16 @@ func (h *PyHandler) ExtractNodes(src []byte, em *tsemitter.NodeEmitter, ctx *bas
 				isAttr:   true,
 				expr:     m.Captures["callattr.expr"].Node,
 				src:      src,
+				argCount: pyCallArgCount(m.Captures["callattr.expr"].Node),
 			})
 
 		case m.Captures["call.expr"] != nil:
 			hc.calls = append(hc.calls, pyDeferredCall{
-				name: m.Captures["call.name"].Text,
-				line: m.Captures["call.expr"].StartLine + 1,
-				expr: m.Captures["call.expr"].Node,
-				src:  src,
+				name:     m.Captures["call.name"].Text,
+				line:     m.Captures["call.expr"].StartLine + 1,
+				expr:     m.Captures["call.expr"].Node,
+				src:      src,
+				argCount: pyCallArgCount(m.Captures["call.expr"].Node),
 			})
 
 		case m.Captures["subcall.expr"] != nil:

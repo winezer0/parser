@@ -4,6 +4,7 @@ import (
 	"strings"
 
 	"github.com/winezer0/parser/basetypes"
+	"github.com/winezer0/parser/languages/langutils"
 	sitter "github.com/winezer0/parser/tsitter"
 )
 
@@ -112,32 +113,57 @@ func stampCppFunctionShape(node *sitter.Node, src []byte, meta map[string]any) {
 }
 
 // cppCallableArgCount counts the number of formal parameters in a function declaration
-func cppCallableArgCount(node *sitter.Node, src []byte) *int {
+func cppCallableArgCount(node *sitter.Node, src []byte) *basetypes.ArityRange {
 	paramsNode := cppFindParametersNode(node.ChildByFieldName("declarator"))
 	if paramsNode == nil {
 		return nil
 	}
 	count := 0
+	required := 0
+	variadic := strings.Contains(paramsNode.Content(src), "...")
 	for index := 0; index < int(paramsNode.NamedChildCount()); index++ {
 		param := paramsNode.NamedChild(index)
-		if param == nil || param.Type() != "parameter_declaration" {
+		if param == nil {
+			continue
+		}
+		kind := strings.ToLower(param.Type())
+		text := param.Content(src)
+		if strings.Contains(kind, "variadic") || strings.Contains(text, "...") {
+			variadic = true
+			continue
+		}
+		if param.Type() != "parameter_declaration" {
 			continue
 		}
 		if cppParameterIsVoid(param, src) {
 			continue
 		}
 		count++
+		if !strings.Contains(text, "=") {
+			required++
+		}
 	}
-	return &count
+	if variadic {
+		return basetypes.ArityPtr(mustCppArity(required, nil))
+	}
+	return basetypes.ArityPtr(mustCppArity(required, &count))
+}
+
+func mustCppArity(min int, max *int) basetypes.ArityRange {
+	rangeValue, err := basetypes.NewArityRange(min, max)
+	if err != nil {
+		return basetypes.ArityRange{}
+	}
+	return rangeValue
 }
 
 // cppCallArgCount gets the number of actual arguments in a call expression
-func cppCallArgCount(node *sitter.Node) *int {
-	count := cppCallArity(node)
-	if count < 0 {
+func cppCallArgCount(node *sitter.Node) *basetypes.ArityRange {
+	args := cppArgumentList(node)
+	if args == nil {
 		return nil
 	}
-	return &count
+	return langutils.CountArguments(args)
 }
 
 // cppParameterNames extracts the parameter name list of a function declaration (unnamed params use empty string placeholder)

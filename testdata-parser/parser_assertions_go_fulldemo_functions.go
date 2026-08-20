@@ -19,7 +19,7 @@ func assertGoFunctionNodes(t *testing.T, result *basetypes.ExtractionResult) {
 	if sf == nil {
 		t.Error("missing function: SimpleFunction")
 	} else {
-		if sf.ArgCount == nil || *sf.ArgCount != 0 {
+		if sf.ArgCount == nil || !sf.ArgCount.Contains(0) {
 			t.Errorf("SimpleFunction ArgCount: want 0, got %#v", sf.ArgCount)
 		}
 	}
@@ -29,8 +29,8 @@ func assertGoFunctionNodes(t *testing.T, result *basetypes.ExtractionResult) {
 	if fwp == nil {
 		t.Error("missing function: FunctionWithParams")
 	} else {
-		if fwp.ArgCount == nil || *fwp.ArgCount != 2 {
-			t.Errorf("FunctionWithParams ArgCount: want 2, got %d", *fwp.ArgCount)
+		if fwp.ArgCount == nil || !fwp.ArgCount.Contains(2) {
+			t.Errorf("FunctionWithParams ArgCount: want 2, got %s", fwp.ArgCount.String())
 		}
 		// Go function return types are encoded in the signature.
 		sig := metaStr(t, fwp, "signature")
@@ -44,8 +44,10 @@ func assertGoFunctionNodes(t *testing.T, result *basetypes.ExtractionResult) {
 	if fwv == nil {
 		t.Error("missing function: FunctionWithVariadic")
 	} else {
-		if fwv.ArgCount == nil || *fwv.ArgCount != 1 {
-			t.Errorf("FunctionWithVariadic ArgCount: want 1, got %#v", fwv.ArgCount)
+		if fwv.ArgCount == nil || !fwv.ArgCount.Contains(0) {
+			t.Errorf("FunctionWithVariadic ArgCount: want 0, got %#v", fwv.ArgCount)
+		} else if fwv.ArgCount.String() != "0..*" {
+			t.Errorf("FunctionWithVariadic ArgCount: want 0..*, got %s", fwv.ArgCount.String())
 		}
 	}
 
@@ -54,7 +56,7 @@ func assertGoFunctionNodes(t *testing.T, result *basetypes.ExtractionResult) {
 	if fmr == nil {
 		t.Error("missing function: FunctionWithMultiReturn")
 	} else {
-		if fmr.ArgCount == nil || *fmr.ArgCount != 0 {
+		if fmr.ArgCount == nil || !fmr.ArgCount.Contains(0) {
 			t.Errorf("FunctionWithMultiReturn ArgCount: want 0, got %#v", fmr.ArgCount)
 		}
 	}

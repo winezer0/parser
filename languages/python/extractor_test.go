@@ -25,9 +25,32 @@ func TestExtractFunction(t *testing.T) {
 	if funcNode == nil {
 		t.Fatal("expected function node 'add' not found")
 	}
-	if funcNode.ArgCount == nil || *funcNode.ArgCount != 2 {
+	if funcNode.ArgCount == nil || !funcNode.ArgCount.Contains(2) {
 		t.Fatalf("expected arg count 2, got %#v", funcNode.ArgCount)
 	}
+}
+
+func TestExtractCallArgCount(t *testing.T) {
+	src := []byte(`def run():
+    target(1, 2)
+`)
+	result, err := NewPythonExtractor().Extract("calls.py", src, nil)
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, edge := range result.Edges {
+		if edge.Kind != basetypes.EdgeCalls {
+			continue
+		}
+		toNode := basetypes.ParseToNode(edge.To)
+		if toNode.Name == "target" {
+			if edge.ArgCount == nil || edge.ArgCount.String() != "2" {
+				t.Fatalf("target ArgCount = %#v, want 2", edge.ArgCount)
+			}
+			return
+		}
+	}
+	t.Fatal("expected target call edge")
 }
 
 func TestExtractImportAlias(t *testing.T) {

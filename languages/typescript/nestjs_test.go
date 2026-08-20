@@ -42,7 +42,7 @@ export class CatsController {
 	if !strings.Contains(dispatchEdge.To, "canActivate") {
 		t.Fatalf("expected To containing canActivate, got %s", dispatchEdge.To)
 	}
-	if dispatchEdge.ArgCount == nil || *dispatchEdge.ArgCount != 1 {
+	if dispatchEdge.ArgCount == nil || !dispatchEdge.ArgCount.Contains(1) {
 		t.Fatalf("expected ArgCount 1, got %#v", dispatchEdge.ArgCount)
 	}
 	if dispatchEdge.Meta == nil {
@@ -87,7 +87,7 @@ export class CatsController {
 			if !strings.Contains(edge.To, "canActivate") {
 				t.Fatalf("expected To containing canActivate, got %s", edge.To)
 			}
-			if edge.ArgCount == nil || *edge.ArgCount != 1 {
+			if edge.ArgCount == nil || !edge.ArgCount.Contains(1) {
 				t.Fatalf("expected ArgCount 1, got %#v", edge.ArgCount)
 			}
 		}
@@ -132,7 +132,7 @@ export class CatsController {
 	if !strings.Contains(dispatchEdge.To, "intercept") {
 		t.Fatalf("expected To containing intercept, got %s", dispatchEdge.To)
 	}
-	if dispatchEdge.ArgCount == nil || *dispatchEdge.ArgCount != 2 {
+	if dispatchEdge.ArgCount == nil || !dispatchEdge.ArgCount.Contains(2) {
 		t.Fatalf("expected ArgCount 2, got %#v", dispatchEdge.ArgCount)
 	}
 }
@@ -172,7 +172,7 @@ export class CatsController {
 	if !strings.Contains(dispatchEdge.To, "catch") {
 		t.Fatalf("expected To containing catch, got %s", dispatchEdge.To)
 	}
-	if dispatchEdge.ArgCount == nil || *dispatchEdge.ArgCount != 2 {
+	if dispatchEdge.ArgCount == nil || !dispatchEdge.ArgCount.Contains(2) {
 		t.Fatalf("expected ArgCount 2, got %#v", dispatchEdge.ArgCount)
 	}
 }
@@ -212,7 +212,7 @@ export class CatsController {
 	if !strings.Contains(dispatchEdge.To, "transform") {
 		t.Fatalf("expected To containing transform, got %s", dispatchEdge.To)
 	}
-	if dispatchEdge.ArgCount == nil || *dispatchEdge.ArgCount != 2 {
+	if dispatchEdge.ArgCount == nil || !dispatchEdge.ArgCount.Contains(2) {
 		t.Fatalf("expected ArgCount 2, got %#v", dispatchEdge.ArgCount)
 	}
 }
