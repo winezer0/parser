@@ -8,4 +8,7 @@ const (
 	MetaEmbeddedPointer = "embedded_pointer" // Whether the embedded relation uses a pointer type.
 
 	CompositionKindEmbedded = "embedded" // An anonymous embedded type relation.
+
+	ResolverReasonCompositionTargetUnresolved = "composition_target_unresolved"
+	ResolverReasonCompositionTargetAmbiguous  = "composition_target_ambiguous"
 )
