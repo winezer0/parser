@@ -35,9 +35,6 @@ func (h *KtHandler) emitImport(m prequery.QueryResult, em *tsemitter.NodeEmitter
 	line := def.StartLine + 1
 	info.path, info.source = em.ApplyImportContext(info.path, info.source)
 	meta := basetypes.ApplyImportSourceMeta(map[string]any{basetypes.MetaPath: info.path}, info.source)
-	if info.alias != "" {
-		meta[basetypes.MetaAlias] = info.alias
-	}
 	node := &basetypes.Node{Kind: basetypes.KindImport, Name: info.displayName, FilePath: em.FilePath, StartLine: line, StartCol: def.StartCol, EndLine: line, EndCol: def.EndCol, Language: basetypes.LanguageKotlin, PkgName: em.PkgName, Meta: meta}
 	em.PrepareNode(node)
 	em.Result.AddNode(em.PrepareNode(node))

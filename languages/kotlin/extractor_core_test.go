@@ -127,9 +127,6 @@ fun main() {
 	if importNode == nil {
 		t.Fatal("expected aliased import node not found")
 	}
-	if importNode.Meta[basetypes.MetaAlias] != "F" {
-		t.Fatalf("expected alias F, got %#v", importNode.Meta[basetypes.MetaAlias])
-	}
 	for _, edge := range result.Edges {
 		if edge.Kind == basetypes.EdgeImports && edge.Alias == "F" {
 			if edge.Meta[basetypes.MetaImportedName] != "Factory" || edge.Meta[basetypes.MetaImportPath] != "pkg" {

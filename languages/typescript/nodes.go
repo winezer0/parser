@@ -91,7 +91,7 @@ func (h *TSHandler) emitInterface(m prequery.QueryResult, em *tsemitter.NodeEmit
 func (h *TSHandler) emitTypeAlias(m prequery.QueryResult, em *tsemitter.NodeEmitter, src []byte) {
 	name := m.Captures["type.name"].Text
 	def := m.Captures["type.def"]
-	meta := map[string]any{basetypes.MetaAlias: true}
+	meta := map[string]any{basetypes.MetaTypeAlias: true}
 	if isExported(def.Node) {
 		meta[basetypes.MetaVisibility] = basetypes.VisibilityPublic
 	}

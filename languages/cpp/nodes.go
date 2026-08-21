@@ -110,7 +110,7 @@ func (h *CppHandler) emitTypeAlias(m prequery.QueryResult, em *tsemitter.NodeEmi
 		ID: id, Kind: basetypes.KindType, Name: name, FilePath: em.FilePath,
 		StartLine: def.StartLine + 1, EndLine: def.EndLine + 1,
 		Language: basetypes.LanguageCpp, StartCol: def.StartCol, EndCol: def.EndCol,
-		Meta: map[string]any{basetypes.MetaAlias: true, basetypes.MetaFieldType: target},
+		Meta: map[string]any{basetypes.MetaTypeAlias: true, basetypes.MetaFieldType: target},
 	}
 	em.Result.AddNode(em.PrepareNode(node))
 	em.Result.AddEdge(em.Edge(tsemitter.EdgeSpec{

@@ -161,8 +161,8 @@ type InternalID = number;
 			if n.Meta[basetypes.MetaVisibility] != basetypes.VisibilityPublic {
 				t.Errorf("ID: expected visibility public (exported), got %#v", n.Meta[basetypes.MetaVisibility])
 			}
-			if n.Meta[basetypes.MetaAlias] != true {
-				t.Errorf("ID: expected alias=true, got %#v", n.Meta[basetypes.MetaAlias])
+			if n.Meta[basetypes.MetaTypeAlias] != true {
+				t.Errorf("ID: expected alias=true, got %#v", n.Meta[basetypes.MetaTypeAlias])
 			}
 		}
 	}

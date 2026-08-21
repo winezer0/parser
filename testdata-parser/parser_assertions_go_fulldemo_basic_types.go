@@ -87,7 +87,7 @@ func assertGoBasicTypes(t *testing.T, result *basetypes.ExtractionResult) {
 	// Verify type aliases.
 	myInt := findNode(result, basetypes.KindType, "MyInt")
 	if myInt != nil && myInt.Meta != nil {
-		if alias, ok := myInt.Meta[basetypes.MetaAlias].(bool); !ok || !alias {
+		if alias, ok := myInt.Meta[basetypes.MetaTypeAlias].(bool); !ok || !alias {
 			t.Errorf("MyInt should have alias=true meta")
 		}
 	}

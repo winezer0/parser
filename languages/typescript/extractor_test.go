@@ -60,9 +60,6 @@ func TestExtractImportAlias(t *testing.T) {
 	if importNode == nil {
 		t.Fatal("expected import node not found")
 	}
-	if importNode.Meta[basetypes.MetaAlias] != "User" {
-		t.Fatalf("expected alias User, got %v", importNode.Meta[basetypes.MetaAlias])
-	}
 	for _, e := range result.Edges {
 		if e.Kind == basetypes.EdgeImports && e.Alias == "User" {
 			return

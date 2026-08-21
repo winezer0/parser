@@ -216,9 +216,6 @@ fn build() {
 	}
 	for _, node := range result.Nodes {
 		if node.Kind == basetypes.KindImport && node.Name == "Account" {
-			if node.Meta[basetypes.MetaAlias] != "Account" {
-				t.Fatalf("expected alias Account, got %#v", node.Meta[basetypes.MetaAlias])
-			}
 			for _, edge := range result.Edges {
 				if edge.Kind == basetypes.EdgeImports && edge.Alias == "Account" {
 					return

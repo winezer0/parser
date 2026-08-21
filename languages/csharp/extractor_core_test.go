@@ -193,9 +193,6 @@ public class Controller {
 	var readNode *basetypes.Node
 	for _, node := range result.Nodes {
 		if node.Kind == basetypes.KindImport && node.Name == "WorkerAlias" {
-			if node.Meta[basetypes.MetaAlias] != "WorkerAlias" {
-				t.Fatalf("expected alias WorkerAlias, got %#v", node.Meta[basetypes.MetaAlias])
-			}
 			importFound = true
 		}
 		if node.Kind == basetypes.KindMethod && node.Name == "Run" {

@@ -64,7 +64,6 @@ func mergePersistedDuplicateEdge(existing, incoming *basetypes.Edge) {
 	}
 	if incoming.Confidence > existing.Confidence {
 		existing.Confidence = incoming.Confidence
-		existing.ConfidenceLabel = incoming.ConfidenceLabel
 	}
 }
 

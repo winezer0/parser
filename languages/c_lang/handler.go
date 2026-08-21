@@ -228,7 +228,7 @@ func (h *CHandler) emitKindType(m prequery.QueryResult, prefix string, em *tsemi
 	}
 	meta := map[string]any(nil)
 	if prefix == "typedef" {
-		meta = map[string]any{basetypes.MetaAlias: true}
+		meta = map[string]any{basetypes.MetaTypeAlias: true}
 		if target := cTypedefUnderlyingType(def.Node, name, src); target != "" {
 			meta[basetypes.MetaFieldType] = target
 		}

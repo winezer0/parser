@@ -22,6 +22,7 @@ func (e *Edge) NormalizeEdge() {
 		return
 	}
 	e.Vias = NormalizeVias(e.Vias)
+	e.Alias = CanonicalEdgeAlias(e)
 	if e.Kind == EdgeImports {
 		e.Source = NormalizeImportSource(e.Source)
 		ClearImportEdgeSourceMeta(e)
@@ -102,7 +103,7 @@ func StableEdgeSignature(edge *Edge) string {
 	meta, _ := json.Marshal(nonIdentityEdgeMeta(edge.Meta))
 	return fmt.Sprintf("%s\x00%s\x00%s\x00%s\x00%d\x00%s\x00%s\x00%s",
 		edge.From, edge.To, edge.Kind, edge.SourceFile, edge.Line,
-		edge.Source, edge.Alias, argCount+string(meta))
+		edge.Source, CanonicalEdgeAlias(edge), argCount+string(meta))
 }
 
 func mergeDuplicateEdge(existing, incoming *Edge) {
@@ -116,7 +117,6 @@ func mergeDuplicateEdge(existing, incoming *Edge) {
 	}
 	if incoming.Confidence > existing.Confidence {
 		existing.Confidence = incoming.Confidence
-		existing.ConfidenceLabel = incoming.ConfidenceLabel
 	}
 }
 

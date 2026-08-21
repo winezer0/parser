@@ -74,9 +74,6 @@ func (h *PhpHandler) emitPHPImport(em *tsemitter.NodeEmitter, line int, fullPath
 		displayName = alias
 	}
 	meta := basetypes.ApplyImportSourceMeta(map[string]any{basetypes.MetaPath: fullPath, basetypes.MetaImportType: importType}, importSource)
-	if alias != "" {
-		meta[basetypes.MetaAlias] = alias
-	}
 	importNode := &basetypes.Node{
 		Kind:      basetypes.KindImport,
 		Name:      displayName,

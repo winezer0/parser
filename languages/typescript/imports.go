@@ -105,9 +105,6 @@ func (h *TSHandler) emitImport(m prequery.QueryResult, em *tsemitter.NodeEmitter
 	}
 	em.Result.AddNode(em.PrepareNode(node))
 	bindings := tsImportBindings(m.Captures["import.def"].Node, src)
-	if len(bindings) > 0 && bindings[0].Alias != "" {
-		em.Result.Nodes[len(em.Result.Nodes)-1].Meta[basetypes.MetaAlias] = bindings[0].Alias
-	}
 	containsToNode := basetypes.ToNode{ID: importNodeID, IsResolved: true}
 	containsEdge := basetypes.MakeEdge(em.FileID, containsToNode, basetypes.EdgeContains, em.FilePath, line)
 	em.Result.AddEdge(em.PrepareEdge(containsEdge))

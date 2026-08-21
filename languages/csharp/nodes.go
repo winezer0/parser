@@ -237,9 +237,6 @@ func (h *CSharpHandler) emitUsing(m prequery.QueryResult, em *tsemitter.NodeEmit
 	}
 	line := def.StartLine + 1
 	meta := basetypes.ApplyImportSourceMeta(map[string]any{basetypes.MetaPath: info.path}, info.source)
-	if info.alias != "" {
-		meta[basetypes.MetaAlias] = info.alias
-	}
 	node := &basetypes.Node{
 		Kind:      basetypes.KindImport,
 		Name:      info.displayName,

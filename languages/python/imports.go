@@ -27,9 +27,6 @@ func (h *PyHandler) emitImport(
 	meta := basetypes.ApplyImportSourceMeta(map[string]any{
 		basetypes.MetaPath: name,
 	}, importSource)
-	if alias != "" {
-		meta[basetypes.MetaAlias] = alias
-	}
 	node := &basetypes.Node{
 		Kind:      basetypes.KindImport,
 		Name:      displayName,
@@ -129,19 +126,12 @@ func (h *PyHandler) emitImportFrom(
 	}
 	module := moduleCap.Content(src)
 	bindings := pyImportFromBindings(stmt, src)
-	primaryAlias := ""
-	if len(bindings) > 0 {
-		primaryAlias = bindings[0].Alias
-	}
 	line := int(moduleCap.StartPoint().Row) + 1
 	importSource := pyImportSource(module)
 	module, importSource = em.ApplyImportContext(module, importSource)
 	meta := basetypes.ApplyImportSourceMeta(map[string]any{
 		basetypes.MetaPath: module,
 	}, importSource)
-	if primaryAlias != "" {
-		meta[basetypes.MetaAlias] = primaryAlias
-	}
 	node := &basetypes.Node{
 		Kind:      basetypes.KindImport,
 		Name:      module,

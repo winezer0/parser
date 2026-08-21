@@ -41,15 +41,12 @@ func TestExtractUseImports(t *testing.T) {
 			if matchedNode == nil {
 				t.Fatalf("expected import node path=%s not found", tt.path)
 			}
-			if tt.alias != "" && matchedNode.Meta[basetypes.MetaAlias] != tt.alias {
-				t.Fatalf("expected alias %s, got %v", tt.alias, matchedNode.Meta[basetypes.MetaAlias])
-			}
 			for _, e := range result.Edges {
 				if e.Kind != basetypes.EdgeImports {
 					continue
 				}
 				toNode := basetypes.ParseToNode(e.To)
-				if toNode.Name != tt.importedName || toNode.ImportType != tt.importType {
+				if toNode.Name != tt.importedName || toNode.ImportType != tt.importType || (tt.alias != "" && e.Alias != tt.alias) {
 					continue
 				}
 				return
