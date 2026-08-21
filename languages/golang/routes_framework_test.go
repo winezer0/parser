@@ -21,6 +21,7 @@ func TestGoRouteFrameworkIdentity(t *testing.T) {
 		{"fiber", `package p; import "github.com/gofiber/fiber/v2"; func h(){}; func f(){ app := fiber.New(); app.Get("/fiber", h) }`, basetypes.FrameworkFiber, "/fiber", "GET"},
 		{"net-http-pattern", `package p; import "net/http"; func h(http.ResponseWriter,*http.Request){}; func f(){ http.HandleFunc("GET /std", h) }`, basetypes.FrameworkNetHTTP, "/std", "GET"},
 		{"net-http-path", `package p; import "net/http"; func h(http.ResponseWriter,*http.Request){}; func f(){ http.HandleFunc("/std", h) }`, basetypes.FrameworkNetHTTP, "/std", "ANY"},
+		{"net-http-raw", "package p; import \"net/http\"; func h(http.ResponseWriter,*http.Request){}; func f(){ http.HandleFunc(`GET /raw`, h) }", basetypes.FrameworkNetHTTP, "/raw", "GET"},
 	}
 	for _, test := range tests {
 		t.Run(test.name, func(t *testing.T) {
@@ -30,7 +31,7 @@ func TestGoRouteFrameworkIdentity(t *testing.T) {
 			}
 			routeFound := false
 			for _, node := range result.Nodes {
-				if node != nil && node.Kind == basetypes.KindEvent && node.Meta[basetypes.MetaFramework] == test.framework && node.Meta[basetypes.MetaPath] == test.path {
+				if node != nil && node.Kind == basetypes.KindEvent && node.Meta[basetypes.MetaEventKind] == basetypes.EventKindRoute && node.Meta[basetypes.MetaFramework] == test.framework && node.Meta[basetypes.MetaPath] == test.path {
 					if node.Meta[basetypes.MetaHTTPMethod] != test.method {
 						t.Fatalf("route %s method = %v, want %s", test.path, node.Meta[basetypes.MetaHTTPMethod], test.method)
 					}
