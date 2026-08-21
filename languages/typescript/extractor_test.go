@@ -76,7 +76,7 @@ func TestExtractNamedImportAlias(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	assertTSImportBindingMeta(t, result.Edges, "./lib", "bar", "foo")
+	assertTSImportBindingFact(t, result.ImportBindingFacts, "./lib", "bar", "foo")
 	for _, e := range result.Edges {
 		if e.Kind == basetypes.EdgeImports && e.Alias == "bar" {
 			toNode := basetypes.ParseToNode(e.To)
@@ -92,15 +92,11 @@ func TestExtractNamedImportAlias(t *testing.T) {
 	t.Fatal("expected named import alias edge 'bar' not found")
 }
 
-// assertTSImportBindingMeta verifies the main import edge stores the complete binding map.
-func assertTSImportBindingMeta(t *testing.T, edges []*basetypes.Edge, path, alias, imported string) {
+// assertTSImportBindingFact verifies the parser-owned structured binding fact.
+func assertTSImportBindingFact(t *testing.T, facts []basetypes.ImportBindingFact, path, alias, imported string) {
 	t.Helper()
-	for _, edge := range edges {
-		if edge.Kind != basetypes.EdgeImports || edge.Alias != "" || edge.Meta == nil {
-			continue
-		}
-		bindings, _ := edge.Meta[basetypes.MetaImportBindings].(map[string]string)
-		if edge.Meta[basetypes.MetaImportPath] == path && bindings[alias] == imported {
+	for _, fact := range facts {
+		if fact.ImportPath == path && fact.LocalName == alias && fact.ImportedName == imported {
 			return
 		}
 	}

@@ -61,6 +61,7 @@ func (h *PyHandler) emitImport(
 		basetypes.MetaBindingConfidence: basetypes.ImportBindingConfidenceExact,
 		basetypes.MetaImportStartCol:    int(stmt.StartPoint().Column),
 	}
+	em.Result.AddImportBindingFact(basetypes.ImportBindingFact{ImportPath: name, LocalName: localName, ImportedName: localName, StartLine: line, StartCol: int(stmt.StartPoint().Column)})
 	em.Result.AddEdge(em.PrepareEdge(importEdge))
 	firstSegment := displayName
 	if alias != "" {
@@ -151,7 +152,16 @@ func (h *PyHandler) emitImportFrom(
 	moduleToNode := basetypes.ToNode{NodeKind: basetypes.KindImport, PkgName: module, Name: module, ImportType: basetypes.ImportTypeModule, Language: basetypes.LanguagePython, IsResolved: false}
 	edge := basetypes.MakeEdge(em.FileID, moduleToNode, basetypes.EdgeImports, em.FilePath, line)
 	edge.Source = importSource
-	edge.Meta = pyImportBindingMeta(module, bindings)
+	for _, binding := range bindings {
+		if binding.Alias == "" {
+			continue
+		}
+		importedName := binding.ImportedName
+		if importedName == "" {
+			importedName = binding.Alias
+		}
+		em.Result.AddImportBindingFact(basetypes.ImportBindingFact{ImportPath: module, LocalName: binding.Alias, ImportedName: importedName, StartLine: line})
+	}
 	em.Result.AddEdge(em.PrepareEdge(edge))
 	for _, binding := range bindings {
 		bindingToNode := basetypes.ToNode{NodeKind: basetypes.KindImport, PkgName: module, Name: binding.ImportedName, ImportType: basetypes.ImportTypeModule, Language: basetypes.LanguagePython, IsResolved: false, Alias: binding.Alias}
@@ -167,23 +177,6 @@ func (h *PyHandler) emitImportFrom(
 		em.Result.AddEdge(em.PrepareEdge(bindingEdge))
 	}
 	_pyImportFromWalkChildren(stmt, src, module, imports)
-}
-
-// pyImportBindingMeta builds the structured alias mapping for the primary from-import edge.
-func pyImportBindingMeta(module string, bindings []pyImportBinding) map[string]any {
-	aliases := make(map[string]string)
-	for _, binding := range bindings {
-		if binding.Alias != "" && binding.ImportedName != "" && binding.Alias != binding.ImportedName {
-			aliases[binding.Alias] = binding.ImportedName
-		}
-	}
-	if len(aliases) == 0 {
-		return nil
-	}
-	return map[string]any{
-		basetypes.MetaImportPath:     module,
-		basetypes.MetaImportBindings: aliases,
-	}
 }
 
 func pyImportFromBindings(stmt *sitter.Node, src []byte) []pyImportBinding {

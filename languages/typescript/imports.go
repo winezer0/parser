@@ -111,9 +111,15 @@ func (h *TSHandler) emitImport(m prequery.QueryResult, em *tsemitter.NodeEmitter
 	importToNode := basetypes.ToNode{NodeKind: basetypes.KindImport, PkgName: path, Name: path, ImportType: basetypes.ImportTypeModule, Language: basetypes.LanguageTypeScript, IsResolved: false}
 	importEdge := basetypes.MakeEdge(em.FileID, importToNode, basetypes.EdgeImports, em.FilePath, line)
 	importEdge.Source = importSource
-	importEdge.Meta = tsImportBindingMeta(path, bindings)
 	em.Result.AddEdge(em.PrepareEdge(importEdge))
 	for _, binding := range bindings {
+		importedName := binding.ImportedName
+		if importedName == "" {
+			importedName = "default"
+		}
+		if binding.Alias != "" {
+			em.Result.AddImportBindingFact(basetypes.ImportBindingFact{ImportPath: path, LocalName: binding.Alias, ImportedName: importedName, StartLine: line})
+		}
 		if binding.Alias != "" {
 			imports[binding.Alias] = path
 		}
@@ -144,23 +150,7 @@ func (h *TSHandler) emitImport(m prequery.QueryResult, em *tsemitter.NodeEmitter
 			displayName = path[i+1:]
 		}
 		imports[displayName] = path
-	}
-}
-
-// tsImportBindingMeta constructs the structured binding metadata for the main import edge.
-func tsImportBindingMeta(path string, bindings []tsImportBinding) map[string]any {
-	aliases := make(map[string]string)
-	for _, binding := range bindings {
-		if binding.Alias != "" && binding.ImportedName != "" && binding.Alias != binding.ImportedName {
-			aliases[binding.Alias] = binding.ImportedName
-		}
-	}
-	if len(aliases) == 0 {
-		return nil
-	}
-	return map[string]any{
-		basetypes.MetaImportPath:     path,
-		basetypes.MetaImportBindings: aliases,
+		em.Result.AddImportBindingFact(basetypes.ImportBindingFact{ImportPath: path, LocalName: displayName, ImportedName: displayName, StartLine: line})
 	}
 }
 

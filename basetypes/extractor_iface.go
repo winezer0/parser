@@ -19,6 +19,21 @@ type ConstValue struct {
 	Value    string // Constant literal text.
 }
 
+// ImportBindingFact is the parser-owned representation of one import binding.
+// It intentionally does not depend on graph storage types; the indexer maps it
+// to graph_store.ImportBinding before persistence.
+type ImportBindingFact struct {
+	ImportPath       string
+	LocalName        string
+	ImportedName     string
+	StartLine        int
+	StartCol         int
+	BindingOrdinal   int
+	BindingKind      string
+	ResolutionSource string
+	Confidence       string
+}
+
 // ExtractionResult is the single-file extraction result container.
 // It stores parsed graph nodes, relationship edges, and an optional parse tree handle.
 //
@@ -43,11 +58,23 @@ type ExtractionResult struct {
 	// It only records constants whose right-hand side is a string or numeric literal.
 	// The indexer persists these entries into a queryable constant-value side table rather than the gob metadata block.
 	// The key is the constant node ID. If the current language or file has no literal constants, this slice is empty.
-	ConstValues            []*ConstValue
+	ConstValues []*ConstValue
+	// ImportBindingFacts contains structured import bindings for resolver
+	// persistence. It is the canonical parser output; Edge.Meta is not used
+	// for multi-binding persistence.
+	ImportBindingFacts     []ImportBindingFact
 	fullValueFlowEdgeLimit int
 	fullValueFlowEdgeCount int
 	fullValueFlowBudgetHit bool
 	fullValueFlowRejected  int
+}
+
+// AddImportBindingFact appends one parser-owned import binding fact.
+func (r *ExtractionResult) AddImportBindingFact(fact ImportBindingFact) {
+	if r == nil {
+		return
+	}
+	r.ImportBindingFacts = append(r.ImportBindingFacts, fact)
 }
 
 // AddNode appends a prepared node to the result set and returns the node ID.
