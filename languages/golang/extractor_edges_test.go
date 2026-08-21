@@ -278,6 +278,15 @@ type ReadWriter interface {
 	for _, e := range result.Edges {
 		if e.Kind == basetypes.EdgeComposes {
 			composeCount++
+			if e.Meta[basetypes.MetaCompositionKind] != basetypes.CompositionKindEmbedded {
+				t.Errorf("expected embedded composition metadata, got %v", e.Meta)
+			}
+			if e.Meta[basetypes.MetaPromotesMethods] != true {
+				t.Errorf("expected method-promotion metadata, got %v", e.Meta)
+			}
+			if e.Meta[basetypes.MetaEmbeddedPointer] != false {
+				t.Errorf("interface embedding must not be pointer-based, got %v", e.Meta)
+			}
 		}
 	}
 	if composeCount < 2 {

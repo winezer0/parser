@@ -66,10 +66,19 @@ func (h *GoHandler) emitTypeDecl(m prequery.QueryResult, em *tsemitter.NodeEmitt
 	// Interface embedded edges (using ToNode)
 	if isInterface {
 		for _, embed := range extractEmbeddedInterfaceTypes(body.Node, src) {
-			toNode := basetypes.ToNode{NodeKind: basetypes.KindType, Name: embed, Language: basetypes.LanguageGo, IsResolved: false}
+			alias, target := splitGoQualifiedType(embed)
+			if target == "" {
+				target = embed
+			}
+			toNode := basetypes.ToNode{NodeKind: basetypes.KindType, Name: target, PkgName: alias, Language: basetypes.LanguageGo, IsResolved: false}
 			edgeComposes := basetypes.MakeEdge(node.ID, toNode, basetypes.EdgeComposes, em.FilePath, def.StartLine+1)
 			edgeComposes.Source = basetypes.SourceUnknown
 			edgeComposes.Origin = basetypes.OriginASTInferred
+			edgeComposes.Meta = map[string]any{
+				basetypes.MetaCompositionKind: basetypes.CompositionKindEmbedded,
+				basetypes.MetaPromotesMethods: true,
+				basetypes.MetaEmbeddedPointer: false,
+			}
 			em.Result.AddEdge(em.PrepareEdge(edgeComposes))
 		}
 	}

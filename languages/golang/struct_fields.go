@@ -50,6 +50,7 @@ type goStructFieldDecl struct {
 	fieldType string
 	jsonTag   string
 	required  bool
+	pointer   bool
 	repeated  bool
 }
 
@@ -92,7 +93,8 @@ func parseGoStructFieldDecl(decl *sitter.Node, src []byte) goStructFieldDecl {
 	}
 	if field.typeNode != nil {
 		field.fieldType = strings.TrimSpace(field.typeNode.Content(src))
-		_, field.repeated = parseGoFieldFlags(field.typeNode)
+		field.pointer, field.repeated = parseGoFieldFlags(field.typeNode)
+		field.pointer = field.pointer || strings.HasPrefix(strings.TrimSpace(decl.Content(src)), "*")
 	}
 	if tagNode != nil {
 		field.jsonTag, field.required = parseGoJSONTag(strings.Trim(tagNode.Content(src), "\"`"))
@@ -170,15 +172,26 @@ func (h *GoHandler) emitGoEmbeddedComposeEdge(field goStructFieldDecl, ctx goStr
 	if target == "" {
 		return
 	}
-	toNode := basetypes.ToNode{NodeKind: basetypes.KindType, Name: target, Language: basetypes.LanguageGo, IsResolved: false}
-	if existingID := ctx.em.FindNodeID(basetypes.KindType, target); existingID != "" {
-		toNode = basetypes.ToNode{ID: existingID, IsResolved: true}
+	alias, qualifiedTarget := splitGoQualifiedType(field.fieldType)
+	if qualifiedTarget != "" {
+		target = qualifiedTarget
+	}
+	toNode := basetypes.ToNode{NodeKind: basetypes.KindType, Name: target, PkgName: alias, Language: basetypes.LanguageGo, IsResolved: false}
+	if alias == "" {
+		if existingID := ctx.em.FindNodeID(basetypes.KindType, target); existingID != "" {
+			toNode = basetypes.ToNode{ID: existingID, IsResolved: true}
+		}
 	}
 	edge := basetypes.MakeEdge(ctx.ownerID, toNode, basetypes.EdgeComposes, ctx.em.FilePath, int(field.typeNode.StartPoint().Row)+1)
 	if !toNode.IsResolved {
 		edge.Source = basetypes.SourceUnknown
 	}
 	edge.Origin = basetypes.OriginASTInferred
+	edge.Meta = map[string]any{
+		basetypes.MetaCompositionKind: basetypes.CompositionKindEmbedded,
+		basetypes.MetaPromotesMethods: true,
+		basetypes.MetaEmbeddedPointer: field.pointer,
+	}
 	ctx.em.Result.AddEdge(ctx.em.PrepareEdge(edge))
 }
 

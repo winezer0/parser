@@ -192,6 +192,24 @@ type Base struct{}
 		t.Error("expected User.Embedded embedded field")
 	}
 
+	composeEdges := edgesOfKind(result.Edges, basetypes.EdgeComposes)
+	if len(composeEdges) != 2 {
+		t.Fatalf("expected two embedded composition edges, got %d", len(composeEdges))
+	}
+	for _, edge := range composeEdges {
+		if edge.Meta[basetypes.MetaCompositionKind] != basetypes.CompositionKindEmbedded || edge.Meta[basetypes.MetaPromotesMethods] != true {
+			t.Errorf("expected embedded method-promotion metadata, got %v", edge.Meta)
+		}
+		target := basetypes.ParseUnifiedNodeID(edge.To)
+		wantPointer := target.Name == "Base"
+		if edge.Meta[basetypes.MetaEmbeddedPointer] != wantPointer {
+			t.Errorf("embedded pointer metadata for %q = %v, want %v", target.Name, edge.Meta[basetypes.MetaEmbeddedPointer], wantPointer)
+		}
+		if target.Name == "Embedded" && target.PkgName != "pkg" {
+			t.Errorf("qualified embedded target package = %q, want pkg", target.PkgName)
+		}
+	}
+
 	// MemberOf edge should connect field → owner type
 	memberOf := edgesOfKind(result.Edges, basetypes.EdgeMemberOf)
 	nameNodeID := basetypes.ToNode{

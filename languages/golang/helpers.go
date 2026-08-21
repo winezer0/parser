@@ -147,15 +147,23 @@ func extractInterfaceMethods(ifaceNode *sitter.Node, src []byte) []string {
 // A list of canonicalized names for embedded interface references
 func extractEmbeddedInterfaceTypes(ifaceNode *sitter.Node, src []byte) []string {
 	var out []string
-	visit := func(n *sitter.Node) {
+	var visit func(*sitter.Node)
+	visit = func(n *sitter.Node) {
 		if n == nil {
 			return
 		}
 		switch n.Type() {
 		case "type_identifier", "qualified_type", "generic_type":
-			if t := canonicalizeGoTypeRef(n.Content(src)); t != "" {
-				out = append(out, t)
+			raw := n.Content(src)
+			if alias, name := splitGoQualifiedType(raw); alias != "" && name != "" {
+				out = append(out, alias+"."+name)
+			} else if target := canonicalizeGoTypeRef(raw); target != "" {
+				out = append(out, target)
 			}
+			return
+		}
+		for index := 0; index < int(n.NamedChildCount()); index++ {
+			visit(n.NamedChild(index))
 		}
 	}
 	for i := 0; i < int(ifaceNode.NamedChildCount()); i++ {
@@ -165,11 +173,19 @@ func extractEmbeddedInterfaceTypes(ifaceNode *sitter.Node, src []byte) []string 
 		}
 		switch child.Type() {
 		case "type_elem":
+			if alias, name := splitGoQualifiedType(child.Content(src)); alias != "" && name != "" {
+				out = append(out, alias+"."+name)
+				continue
+			}
 			for j := 0; j < int(child.NamedChildCount()); j++ {
 				visit(child.NamedChild(j))
 			}
 		case "type_identifier", "qualified_type", "generic_type":
 			visit(child)
+		default:
+			if child.Type() != "method_elem" {
+				visit(child)
+			}
 		}
 	}
 	return out
