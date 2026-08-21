@@ -42,15 +42,17 @@
 
 ## 三、验证结果
 
-- `go test ./...`：通过，2313 个测试、60 个包。
-- `go test -tags full ./...`：通过，2313 个测试、60 个包。
-- `go test -race ./...`：通过，2313 个测试、60 个包。
+- `go test ./...`：通过，2316 个测试、60 个包。
+- `go test -tags full ./...`：通过，2316 个测试、60 个包。
+- `go test -race ./...`：通过，2316 个测试、60 个包。
 - `go vet ./...`：通过。
 - `git diff --check`：通过。
 
 Tree-sitter Swift 生成代码仍会产生第三方 C 编译警告，但未导致测试失败。测试通过不等于能力覆盖和生命周期契约已经完整。
 
-## 四、仍存在的问题
+## 四、问题分析明细
+
+本章保留问题的证据、位置和详细验收背景；最终的剩余问题清单与执行顺序统一以第六章为准。
 
 ### P1：Parser 本地能力矩阵仍需补齐
 
@@ -166,10 +168,138 @@ Tree-sitter Swift 生成代码仍会产生第三方 C 编译警告，但未导�
 - `funcRangeIndex.FindEnclosingFunc` 仍是作用域定位 API，不因新增来源规范化函数而弃用。
 - 直接使用 `Edge{...}`、`ToNode{...}`、`Node{...}` 不需要迁移；仅检查边目标是否通过 `ToNode` 语义生成。
 
-## 六、推荐后续顺序
+## 六、剩余问题与后续执行顺序
 
-1. 固化 CGO/native、ParseTree 和 PreparedQuery 的所有权及错误契约。
-2. 补齐语言能力矩阵中的真实功能缺口，优先处理 Parser 负责的 Contracts 事实和单文件路由提取；跨文件、跨语言组合交由下游处理。
-3. 完善 Registry 冲突、替换和并发关闭行为。
-4. 重新生成覆盖率基线，补充各语言本地黄金样本、负向样本和生命周期异常测试；跨语言样本放在下游集成测试中。
-5. 最后拆分超大文件、抽取稳定公共流程并优化节点查找性能。
+以下清单是当前 Parser 范围内仍未闭环的问题；跨文件、跨语言组合以及全局 Provider/Consumer 匹配不纳入本清单。
+
+### P1：CGO/native 生命周期与错误契约
+
+- 明确 Parser、Tree、Node、Query、PreparedQuery 的所有权、借用关系和关闭顺序。
+- 统一无效句柄、重复关闭、关闭后访问、ABI 不匹配和 native 错误的 Go 层行为。
+- 在并发解析和 `-race` 场景下验证 ParseTree、PreparedQuery、Registry 的完整生命周期。
+
+验收：补齐生命周期/异常分支测试，所有 native 错误都转为可检查的 Go error，不静默吞错。
+
+### P1：Parser 本地语言能力缺口
+
+- 以责任层矩阵为准，补齐各语言当前文件内的 Contracts、Routes、Framework、SQL、Pub/Sub、WebSocket、Config、Observability、Flags 等事实提取。
+- 明确每种语言的支持、部分支持、不支持和降级状态；区分“未支持”和“解析失败”。
+- 为每个本地缺口增加正向、负向和边界回归测试。
+
+验收：能力矩阵、注册表、能力探测和测试使用同一份 Parser 本地预期集合；跨文件、跨语言能力放在下游集成测试中。
+
+### P2：Registry 与公共 API 契约
+
+- 明确重复语言、扩展名和名称映射的冲突策略，并返回可观察错误。
+- 完善 extractor 替换时的映射清理、释放失败处理和覆盖优先级。
+- 补充注册、查找、替换、关闭并发边界测试。
+
+### P2：测试基线与性能
+
+- 重新生成核心包和语言包覆盖率基线，持续补齐语言黄金样本、负向样本和 CGO 异常分支。
+- 增加大文件、深层嵌套和高节点数场景的性能基准。
+- 评估 `NodeEmitter.FindNodeID`、`HasNode` 的线性查找是否需要索引，并以基准数据决定。
+
+### P2：代码规模、重复流程与接口统一性
+
+- 拆分超出 400 行约束的生产文件，保持按职责组织，而不是继续堆叠通用 helper。
+- 抽取各语言重复的初始化、facts、value-flow 和构造流程，但必须保持现有行为契约。
+- 统一 extractor 构造函数、阶段能力声明和错误处理风格。
+
+### 执行顺序
+
+1. 先固化 CGO/native、ParseTree、PreparedQuery 和 Registry 的生命周期契约。
+2. 再补齐 Parser 本地能力矩阵中的 Contracts、Routes 和专项语义缺口。
+3. 同步补充回归测试、覆盖率基线和性能基准。
+4. 最后处理文件拆分、重复流程和公共接口统一。
+
+### 详细实施方案：CGO/native、ParseTree、PreparedQuery 与 Registry
+
+本方案用于执行第六章第一个 P1 项，目标是先固定所有权和关闭行为，再处理性能与 API 简化。除非验收发现现有签名无法表达错误状态，否则优先保持现有公开 API 兼容。
+
+#### 1. 统一资源状态和所有权
+
+所有 native 资源统一采用以下状态模型：
+
+```text
+Open -> Closing -> Closed
+```
+
+| 对象 | 创建者/所有者 | 释放责任 | 关闭后行为 |
+| --- | --- | --- | --- |
+| `tsitter.Parser` | `prequery` 或直接调用方 | 创建者调用 `Close` | `SetLanguage`/解析返回可检查错误 |
+| `tsitter.Tree` | 解析调用方 | 解析调用方调用 `Close` | 访问返回 nil 或安全零值 |
+| `ParseTree` | `ExtractionResult` 持有 | indexer 或结果消费者调用 `Release`/`Close` | 查询方法返回零值，不访问 native 指针 |
+| `PreparedQuery` | 各语言 Extractor | Extractor/Registry 关闭时调用 `Close` | 查询返回空结果，不 panic |
+| `Registry` | Registry 本身 | 调用方停止任务后调用 `Close` | 查找失败；注册返回关闭错误 |
+
+统一规则：
+
+- `Close`、`Release` 必须幂等，重复调用不得 double free。
+- 关闭后不能重新打开，也不能把已关闭的 native 指针重新放回对象。
+- native 错误必须转换为 Go `error`；不能用空结果掩盖 ABI 或生命周期错误。
+- 借用关系必须短于所有者生命周期；借用者不能在 owner 关闭后继续使用对象。
+- 暂不允许 Registry 在活跃 `Extract` 期间关闭 extractor；若未来需要支持该场景，再增加 lease/ref-count API。
+
+#### 2. 阶段一：固定 `tsitter` 的 native 契约
+
+重点文件：`tsitter/tsitter_parser.go`、`tsitter/tsitter_tree.go`、`tsitter/tsitter_query.go`、`tsitter/allocator_reset.go`。
+
+实施内容：
+
+1. 为 `Parser` 明确 `NewParser -> SetLanguage -> Parse/ParseCtx -> Reset -> Close` 的合法状态转换。
+2. `SetLanguage`、解析和查询在 parser/tree 已关闭时返回明确错误或安全零值。
+3. 检查 `Tree.Inner()`、`Node.Inner()` 返回裸 native 指针的使用范围，禁止跨越 `Close`；必要时增加包内受控访问函数。
+4. 检查全局 `ts_set_allocator` 初始化和重置逻辑，确保多次初始化、混用 grammar、并发创建 parser 不产生数据竞争或 ABI 错误。
+5. 对重复关闭、关闭后访问、空 language、空 tree、解析取消和 ABI 错误补充测试。
+
+#### 3. 阶段二：固定 `ParseTree` 的引用和借用关系
+
+重点文件：`pipeline/parsetree.go`、`basetypes/parse_tree_iface.go`、`pipeline/handler.go`。
+
+实施内容：
+
+1. 保持初始引用计数为 1，并明确 `ExtractionResult.Tree` 是唯一初始 owner。
+2. 明确 `Acquire` 失败时的行为；若现有无返回值接口不足以表达失败，先增加内部安全访问函数，再评估公开接口变更。
+3. 评估 `Tree()` 返回裸 `*tsitter.Tree` 的竞态风险，优先增加 `WithTree(func(*tsitter.Tree) error)` 或等价的受控访问方式。
+4. 明确 `Source()` 是借用调用方切片还是拥有副本；若调用方可能复用输入缓冲区，则在构造时复制或在文档中禁止修改。
+5. 固定 `HasParseErrors`、`CountParseErrors` 在 nil、关闭和空 tree 状态下返回零值的行为。
+6. 保证 Pipeline 完成后只由结果消费者释放 ParseTree，语言 handler 不得提前关闭它。
+
+#### 4. 阶段三：固定 `PreparedQuery` 的并发关闭
+
+重点文件：`prequery/prequery.go`、`prequery/pool.go`、`prequery/lifecycle_test.go`。
+
+实施内容：
+
+1. `NewPreparedQuery` 成功后由 Extractor 持有，构造失败不得泄漏半初始化 query。
+2. `RunPrepared` 在 query 为 nil 或已关闭时返回空结果；不得触碰 `pq.q`。
+3. `RunPrepared` 的读锁覆盖整个 native query 执行和 capture 复制过程，`Close` 必须等待活跃查询退出。
+4. `captureName` 不得在 query 关闭后回退访问 `pq.q`；capture name 缓存异常时返回安全值或明确错误。
+5. 保证 cursor 归还 pool 前所有 capture 内容已经复制，结果不能依赖 cursor 的复用缓冲区。
+6. 明确 `RunQuery` 临时 query 的创建、执行和 `defer Close` 责任，禁止把临时 query 暴露给外部。
+
+#### 5. 阶段四：固定 Registry 的并发和拥有关系
+
+重点文件：`tsmgr/registry.go`、`tsmgr/lifecycle_test.go`、`tsmgr/registry_test.go`。
+
+实施内容：
+
+1. 为 `extractors`、`extMap`、`nameMap` 和 Registry 状态增加 `sync.RWMutex` 保护。
+2. 明确 `Register` 的冲突策略：重复语言、扩展名或文件名默认返回错误；显式替换必须一次性更新所有映射。
+3. 替换 extractor 时，先构造新映射并完成校验，再切换 Registry 状态，最后关闭旧 extractor，避免半更新状态。
+4. `Close` 标记 Registry 为 closed，阻止后续注册；关闭 extractor 时收集并返回第一个错误，不静默丢弃。
+5. 查找返回的是 borrowed extractor；调用方必须在 Registry 关闭前完成 Extract。需要支持并发关闭时，另行设计 `Acquire/Release` lease，不在本阶段隐式实现。
+6. 重复 `Close` 必须幂等，不能重复关闭同一个 extractor。
+
+#### 6. 阶段五：测试和验收顺序
+
+按以下顺序增加测试，避免一次性修改所有生命周期代码：
+
+1. `tsitter`：关闭后 `SetLanguage`/Parse、空 language、重复 Close、取消解析、grammar 混用。
+2. `ParseTree`：Acquire/Release 平衡、重复 Release、并发 Release、关闭后访问、结果消费者释放。
+3. `PreparedQuery`：重复 Close、关闭后 RunPrepared、并发 RunPrepared/Close、capture 复制和 `-race`。
+4. `Registry`：重复注册、扩展名冲突、替换释放、Close 错误传播、并发 Lookup/Register/Close。
+5. 运行 `go test ./...`、`go test -tags full ./...`、`go test -race ./...` 和 `go vet ./...`。
+
+完成标准：所有公开资源都有单一 owner、明确借用边界和幂等关闭行为；关闭后不再访问 native 指针；异常路径返回可检查错误；普通、full、race 和 CGO 生命周期测试全部通过。
