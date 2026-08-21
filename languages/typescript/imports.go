@@ -111,6 +111,9 @@ func (h *TSHandler) emitImport(m prequery.QueryResult, em *tsemitter.NodeEmitter
 	importToNode := basetypes.ToNode{NodeKind: basetypes.KindImport, PkgName: path, Name: path, ImportType: basetypes.ImportTypeModule, Language: basetypes.LanguageTypeScript, IsResolved: false}
 	importEdge := basetypes.MakeEdge(em.FileID, importToNode, basetypes.EdgeImports, em.FilePath, line)
 	importEdge.Source = importSource
+	if len(bindings) == 0 {
+		importEdge.Meta = map[string]any{basetypes.MetaBindingKind: basetypes.ImportBindingKindSideEffect}
+	}
 	em.Result.AddEdge(em.PrepareEdge(importEdge))
 	for _, binding := range bindings {
 		importedName := binding.ImportedName
@@ -118,7 +121,7 @@ func (h *TSHandler) emitImport(m prequery.QueryResult, em *tsemitter.NodeEmitter
 			importedName = "default"
 		}
 		if binding.Alias != "" {
-			em.Result.AddImportBindingFact(basetypes.ImportBindingFact{ImportPath: path, LocalName: binding.Alias, ImportedName: importedName, StartLine: line})
+			em.Result.AddImportBindingFact(basetypes.ImportBindingFact{ImportPath: path, LocalName: binding.Alias, ImportedName: importedName, StartLine: line, StartCol: pathCap.StartCol})
 		}
 		if binding.Alias != "" {
 			imports[binding.Alias] = path
@@ -143,14 +146,6 @@ func (h *TSHandler) emitImport(m prequery.QueryResult, em *tsemitter.NodeEmitter
 			edge.Meta[basetypes.MetaImportPath] = path
 		}
 		em.Result.AddEdge(em.PrepareEdge(edge))
-	}
-	if len(bindings) == 0 {
-		displayName := path
-		if i := strings.LastIndex(path, "/"); i >= 0 {
-			displayName = path[i+1:]
-		}
-		imports[displayName] = path
-		em.Result.AddImportBindingFact(basetypes.ImportBindingFact{ImportPath: path, LocalName: displayName, ImportedName: displayName, StartLine: line})
 	}
 }
 

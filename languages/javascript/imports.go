@@ -173,6 +173,9 @@ func (h *JSHandler) emitImport(m prequery.QueryResult, em *tsemitter.NodeEmitter
 	moduleImportToNode := basetypes.ToNode{NodeKind: basetypes.KindImport, PkgName: path, Name: path, ImportType: basetypes.ImportTypeModule, Language: basetypes.LanguageJavaScript, IsResolved: false}
 	edge := basetypes.MakeEdge(em.FileID, moduleImportToNode, basetypes.EdgeImports, em.FilePath, line)
 	edge.Source = importSource
+	if len(bindings) == 0 {
+		edge.Meta = map[string]any{basetypes.MetaBindingKind: basetypes.ImportBindingKindSideEffect}
+	}
 	em.Result.AddEdge(em.PrepareEdge(edge))
 	for _, binding := range bindings {
 		if binding.Alias == "" {
@@ -229,6 +232,7 @@ func (h *JSHandler) emitDynamicImport(m prequery.QueryResult, em *tsemitter.Node
 	toNode := basetypes.ToNode{NodeKind: basetypes.KindImport, PkgName: path, Name: path, ImportType: basetypes.ImportTypeModule, Language: basetypes.LanguageJavaScript, IsResolved: false}
 	edge := basetypes.MakeEdge(em.FileID, toNode, basetypes.EdgeImports, em.FilePath, line)
 	edge.Source = importSource
+	edge.Meta = map[string]any{basetypes.MetaBindingKind: basetypes.ImportBindingKindDynamic}
 	em.Result.AddEdge(em.PrepareEdge(edge))
 }
 
@@ -300,12 +304,13 @@ func (h *JSHandler) emitRequire(m prequery.QueryResult, em *tsemitter.NodeEmitte
 	importEdge := basetypes.MakeEdge(em.FileID, importToNode, basetypes.EdgeImports, em.FilePath, line)
 	importEdge.Source = importSource
 	importEdge.Alias = alias
-	em.Result.AddEdge(em.PrepareEdge(importEdge))
-	localName := alias
-	if localName == "" {
-		localName = jsImportPathLeaf(path)
+	if alias == "" {
+		importEdge.Meta = map[string]any{basetypes.MetaBindingKind: basetypes.ImportBindingKindSideEffect}
 	}
-	em.Result.AddImportBindingFact(basetypes.ImportBindingFact{ImportPath: path, LocalName: localName, ImportedName: localName, StartLine: line})
+	em.Result.AddEdge(em.PrepareEdge(importEdge))
+	if alias != "" {
+		em.Result.AddImportBindingFact(basetypes.ImportBindingFact{ImportPath: path, LocalName: alias, ImportedName: alias, StartLine: line, StartCol: reqCap.StartCol})
+	}
 }
 
 func jsImportPathLeaf(path string) string {

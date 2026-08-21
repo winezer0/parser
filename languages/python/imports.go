@@ -152,6 +152,9 @@ func (h *PyHandler) emitImportFrom(
 	moduleToNode := basetypes.ToNode{NodeKind: basetypes.KindImport, PkgName: module, Name: module, ImportType: basetypes.ImportTypeModule, Language: basetypes.LanguagePython, IsResolved: false}
 	edge := basetypes.MakeEdge(em.FileID, moduleToNode, basetypes.EdgeImports, em.FilePath, line)
 	edge.Source = importSource
+	if len(bindings) == 0 && pyImportFromHasWildcard(stmt, src) {
+		edge.Meta = map[string]any{basetypes.MetaBindingKind: basetypes.ImportBindingKindWildcard}
+	}
 	for _, binding := range bindings {
 		if binding.Alias == "" {
 			continue
@@ -177,6 +180,19 @@ func (h *PyHandler) emitImportFrom(
 		em.Result.AddEdge(em.PrepareEdge(bindingEdge))
 	}
 	_pyImportFromWalkChildren(stmt, src, module, imports)
+}
+
+func pyImportFromHasWildcard(stmt *sitter.Node, src []byte) bool {
+	if stmt == nil {
+		return false
+	}
+	for i := 0; i < int(stmt.NamedChildCount()); i++ {
+		child := stmt.NamedChild(i)
+		if child != nil && child.Type() == "wildcard_import" {
+			return strings.TrimSpace(child.Content(src)) == "*"
+		}
+	}
+	return false
 }
 
 func pyImportFromBindings(stmt *sitter.Node, src []byte) []pyImportBinding {

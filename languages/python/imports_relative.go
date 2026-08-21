@@ -162,7 +162,12 @@ func (e *pyRelativeImportEmitter) emitModuleImportNode() {
 		IsResolved: true,
 	}
 	toNode.Language = basetypes.LanguagePython
-	e.emitImportEdge(toNode, "", basetypes.SourceLocal)
+	edge := &basetypes.Edge{
+		From: e.em.FileID, To: basetypes.ToNodeIDWithContext(toNode, e.em.Context),
+		Kind: basetypes.EdgeImports, Source: basetypes.SourceLocal, SourceFile: e.em.FilePath,
+		Line: e.info.line, Meta: map[string]any{basetypes.MetaBindingKind: basetypes.ImportBindingKindSideEffect},
+	}
+	e.em.Result.AddEdge(e.em.PrepareEdge(edge))
 }
 
 func (e *pyRelativeImportEmitter) emitSubmodule(name, alias string) {
