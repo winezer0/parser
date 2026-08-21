@@ -1,7 +1,10 @@
 package tsmgr
 
 import (
+	"fmt"
+	"io"
 	"path/filepath"
+	"reflect"
 	"strings"
 
 	"github.com/winezer0/parser/basetypes"
@@ -36,6 +39,11 @@ func (r *Registry) Register(e basetypes.Extractor) {
 		e = pipeline.ApplyExtractOptions(e, *r.options)
 	}
 	lang := e.Language()
+	if previous, exists := r.extractors[lang]; exists && !sameExtractor(previous, e) {
+		if closer, ok := previous.(io.Closer); ok {
+			_ = closer.Close()
+		}
+	}
 	r.extractors[lang] = e
 	for _, s := range e.Extensions() {
 		if strings.HasPrefix(s, ".") {
@@ -44,6 +52,37 @@ func (r *Registry) Register(e basetypes.Extractor) {
 			r.nameMap[s] = lang
 		}
 	}
+}
+
+// sameExtractor reports whether two pointer-backed extractors refer to the same instance.
+// Interface values are deliberately not compared directly because custom extractors may be
+// backed by non-comparable concrete types.
+func sameExtractor(a, b basetypes.Extractor) bool {
+	av, bv := reflect.ValueOf(a), reflect.ValueOf(b)
+	if !av.IsValid() || !bv.IsValid() || av.Type() != bv.Type() || av.Kind() != reflect.Ptr {
+		return false
+	}
+	return av.Pointer() == bv.Pointer()
+}
+
+// Close releases resources owned by all registered extractors.
+// Call Close only after all extraction using this registry has completed.
+// Repeated calls are safe because the built-in handlers close idempotently.
+func (r *Registry) Close() error {
+	if r == nil {
+		return nil
+	}
+	var firstErr error
+	for lang, extractor := range r.extractors {
+		closer, ok := extractor.(io.Closer)
+		if !ok {
+			continue
+		}
+		if err := closer.Close(); err != nil && firstErr == nil {
+			firstErr = fmt.Errorf("close extractor %q: %w", lang, err)
+		}
+	}
+	return firstErr
 }
 
 // GetByLanguage looks up the extractor for a given language name.

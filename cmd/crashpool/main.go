@@ -79,6 +79,7 @@ func runCLI() error {
 
 	reg := tsmgr.NewRegistry()
 	reg.RegisterAll()
+	defer reg.Close()
 
 	files, err := collectFiles(cfg.dir, reg)
 	if err != nil {

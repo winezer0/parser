@@ -38,6 +38,14 @@ func NewRustHandler() *RustHandler {
 	return &RustHandler{qAll: prequery.MustPreparedQuery(qRustAll, lang)}
 }
 
+// Close releases the queries owned by the Rust handler.
+func (h *RustHandler) Close() error {
+	if h != nil && h.qAll != nil {
+		h.qAll.Close()
+	}
+	return nil
+}
+
 // Language Returns the language name
 func (h *RustHandler) Language() string { return basetypes.LanguageRust }
 

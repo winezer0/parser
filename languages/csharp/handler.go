@@ -49,6 +49,14 @@ func NewCSharpHandler() *CSharpHandler {
 	return &CSharpHandler{qAll: prequery.MustPreparedQuery(qCSharpAll, lang)}
 }
 
+// Close releases the queries owned by the C# handler.
+func (h *CSharpHandler) Close() error {
+	if h != nil && h.qAll != nil {
+		h.qAll.Close()
+	}
+	return nil
+}
+
 // Language returns the language name
 func (h *CSharpHandler) Language() string { return basetypes.LanguageCSharp }
 

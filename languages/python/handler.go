@@ -48,6 +48,14 @@ func NewPyHandler() *PyHandler {
 	return &PyHandler{qAll: prequery.MustPreparedQuery(qPyAll, lang)}
 }
 
+// Close releases the queries owned by the Python handler.
+func (h *PyHandler) Close() error {
+	if h != nil && h.qAll != nil {
+		h.qAll.Close()
+	}
+	return nil
+}
+
 // Language returns the language name.
 func (h *PyHandler) Language() string { return basetypes.LanguagePython }
 

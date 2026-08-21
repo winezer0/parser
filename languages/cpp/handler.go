@@ -32,6 +32,14 @@ func NewCppHandler() *CppHandler {
 	return &CppHandler{qAll: prequery.MustPreparedQuery(qCppAll, lang)}
 }
 
+// Close releases the queries owned by the C++ handler.
+func (h *CppHandler) Close() error {
+	if h != nil && h.qAll != nil {
+		h.qAll.Close()
+	}
+	return nil
+}
+
 // Language returns the language name
 func (h *CppHandler) Language() string { return basetypes.LanguageCpp }
 

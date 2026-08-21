@@ -37,6 +37,14 @@ func NewKtHandler() *KtHandler {
 	return &KtHandler{qAll: prequery.MustPreparedQuery(qKotlinAll, lang)}
 }
 
+// Close releases the queries owned by the Kotlin handler.
+func (h *KtHandler) Close() error {
+	if h != nil && h.qAll != nil {
+		h.qAll.Close()
+	}
+	return nil
+}
+
 // Language returns the language name
 func (h *KtHandler) Language() string { return basetypes.LanguageKotlin }
 

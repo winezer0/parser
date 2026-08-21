@@ -45,6 +45,14 @@ func NewJavaHandler() *JavaHandler {
 	return &JavaHandler{qAll: prequery.MustPreparedQuery(qJavaAll, lang)}
 }
 
+// Close releases the queries owned by the Java handler.
+func (h *JavaHandler) Close() error {
+	if h != nil && h.qAll != nil {
+		h.qAll.Close()
+	}
+	return nil
+}
+
 // Language returns the language name
 func (h *JavaHandler) Language() string { return basetypes.LanguageJava }
 

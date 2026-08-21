@@ -42,6 +42,14 @@ func NewJSHandler() *JSHandler {
 	return &JSHandler{qAll: prequery.MustPreparedQuery(qJSAll, lang)}
 }
 
+// Close releases the queries owned by the JavaScript handler.
+func (h *JSHandler) Close() error {
+	if h != nil && h.qAll != nil {
+		h.qAll.Close()
+	}
+	return nil
+}
+
 // Language returns the language name
 func (h *JSHandler) Language() string { return basetypes.LanguageJavaScript }
 

@@ -1,6 +1,7 @@
 package pipeline
 
 import (
+	"io"
 	"time"
 
 	"github.com/winezer0/parser/basetypes"
@@ -143,6 +144,18 @@ func NewExtractPipeline(h NodeHandler) *ExtractPipeline {
 // NewExtractPipelineWithOptions creates an extraction pipeline with stage options.
 func NewExtractPipelineWithOptions(h NodeHandler, options ExtractOptions) *ExtractPipeline {
 	return &ExtractPipeline{handler: h, options: cloneExtractOptions(options)}
+}
+
+// Close releases resources owned by the underlying language handler.
+// Call Close only after all runs using this pipeline have completed.
+func (p *ExtractPipeline) Close() error {
+	if p == nil || p.handler == nil {
+		return nil
+	}
+	if closer, ok := p.handler.(io.Closer); ok {
+		return closer.Close()
+	}
+	return nil
 }
 
 // StageEnabled reports whether a stage is enabled for the pipeline.

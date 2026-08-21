@@ -30,6 +30,14 @@ func NewPhpHandler() *PhpHandler {
 	return &PhpHandler{qAll: prequery.MustPreparedQuery(qPhpAll, lang)}
 }
 
+// Close releases the queries owned by the PHP handler.
+func (h *PhpHandler) Close() error {
+	if h != nil && h.qAll != nil {
+		h.qAll.Close()
+	}
+	return nil
+}
+
 // Language returns the language name.
 func (h *PhpHandler) Language() string { return basetypes.LanguagePHP }
 

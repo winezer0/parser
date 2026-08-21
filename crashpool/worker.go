@@ -27,6 +27,7 @@ import (
 func RunWorker(r io.Reader, w io.Writer) error {
 	reg := tsmgr.NewRegistry()
 	reg.RegisterAll()
+	defer reg.Close()
 	return serveWorker(reg, r, w)
 }
 

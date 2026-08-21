@@ -38,6 +38,14 @@ func NewGoHandler() *GoHandler {
 	}
 }
 
+// Close releases the queries owned by the Go handler.
+func (h *GoHandler) Close() error {
+	if h != nil && h.qAll != nil {
+		h.qAll.Close()
+	}
+	return nil
+}
+
 // SetEnvHelpers sets a whitelist of environment variable helper function names.
 // Instead of the original delayed injection method through pipeline.Initializable.Init,
 // The configuration is completed directly during the construction period, and the calling link is clear.

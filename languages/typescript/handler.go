@@ -54,6 +54,19 @@ func NewTSHandler() *TSHandler {
 	}
 }
 
+// Close releases the TypeScript and TSX queries owned by the handler.
+func (h *TSHandler) Close() error {
+	if h != nil {
+		if h.tsQAll != nil {
+			h.tsQAll.Close()
+		}
+		if h.tsxQAll != nil {
+			h.tsxQAll.Close()
+		}
+	}
+	return nil
+}
+
 // Language returns the language name
 func (h *TSHandler) Language() string { return basetypes.LanguageTypeScript }
 

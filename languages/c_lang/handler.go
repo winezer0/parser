@@ -49,6 +49,14 @@ func NewCHandler() *CHandler {
 	return &CHandler{qAll: prequery.MustPreparedQuery(qCAll, lang)}
 }
 
+// Close releases the queries owned by the C handler.
+func (h *CHandler) Close() error {
+	if h != nil && h.qAll != nil {
+		h.qAll.Close()
+	}
+	return nil
+}
+
 // Language returns the language name
 func (h *CHandler) Language() string { return basetypes.LanguageC }
 
