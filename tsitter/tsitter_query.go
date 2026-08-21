@@ -17,6 +17,9 @@ type Query struct {
 // Parameter order matches the legacy interface (query text, language instance) to accommodate
 // the calling convention of each language adapter subpackage.
 func NewQuery(pattern []byte, lang *Language) (*Query, error) {
+	if lang == nil {
+		return nil, errors.New("tree-sitter query: language is nil")
+	}
 	q, qerr := ts.NewQuery(lang, string(pattern))
 	if qerr != nil {
 		return nil, errors.New(qerr.Error())
@@ -25,7 +28,12 @@ func NewQuery(pattern []byte, lang *Language) (*Query, error) {
 }
 
 // Inner returns the underlying native query object pointer. For internal query execution only.
-func (q *Query) Inner() *ts.Query { return q.inner }
+func (q *Query) Inner() *ts.Query {
+	if q == nil {
+		return nil
+	}
+	return q.inner
+}
 
 // Close releases the underlying C resources held by the query object.
 func (q *Query) Close() {
@@ -37,6 +45,9 @@ func (q *Query) Close() {
 
 // CaptureNameForId returns the capture name for a given capture ID in constant time.
 func (q *Query) CaptureNameForId(id uint32) string {
+	if q == nil {
+		return ""
+	}
 	if int(id) >= len(q.names) {
 		return ""
 	}

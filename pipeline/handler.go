@@ -1,6 +1,7 @@
 package pipeline
 
 import (
+	"fmt"
 	"io"
 	"time"
 
@@ -180,55 +181,8 @@ func (p *ExtractPipeline) SupportedStages() []StageID {
 }
 
 func (p *ExtractPipeline) supportsStage(stage StageID) bool {
-	switch stage {
-	case StageAPIFlow:
-		_, ok := p.handler.(APIFlowProcessor)
-		return ok
-	case StageContracts:
-		_, ok := p.handler.(ContractProcessor)
-		return ok
-	case StageStructuralFacts:
-		_, ok := p.handler.(StructuralProcessor)
-		return ok
-	case StageBaseValueFlow:
-		_, ok := p.handler.(BaseValueFlowProcessor)
-		return ok
-	case StageFullValueFlow:
-		_, ok := p.handler.(FullValueFlowProcessor)
-		return ok
-	case StageClosures:
-		_, ok := p.handler.(ClosureProcessor)
-		return ok
-	case StageCalls:
-		_, ok := p.handler.(CallProcessor)
-		return ok
-	case StageSQL:
-		_, ok := p.handler.(SQLProcessor)
-		return ok
-	case StagePubSub:
-		_, ok := p.handler.(PubSubProcessor)
-		return ok
-	case StageObservability:
-		_, ok := p.handler.(ObservabilityProcessor)
-		return ok
-	case StageRoutes:
-		_, ok := p.handler.(RouteProcessor)
-		return ok
-	case StageWebSocket:
-		_, ok := p.handler.(WebSocketProcessor)
-		return ok
-	case StageConfig:
-		_, ok := p.handler.(ConfigProcessor)
-		return ok
-	case StageFlags:
-		_, ok := p.handler.(FlagProcessor)
-		return ok
-	case StageFramework:
-		_, ok := p.handler.(FrameworkProcessor)
-		return ok
-	default:
-		return false
-	}
+	descriptor, ok := stageDescriptorFor(stage)
+	return ok && descriptor.supports(p.handler)
 }
 
 // Run executes the full extraction flow for a single file, injecting the read-only parser context.
@@ -321,6 +275,9 @@ func (p *ExtractPipeline) Run(filePath string, src []byte, pc *basetypes.ParserC
 	graphrelations.NormalizeFrameworkMetadata(result)
 	graphrelations.EnsureRouteProvides(result)
 	result.DeduplicateEdges()
+	if err := basetypes.ValidateEdgeSemanticContracts(result.Edges); err != nil {
+		return nil, fmt.Errorf("pipeline: edge semantic contract: %w", err)
+	}
 	var bindingErr error
 	result.ImportBindingFacts, bindingErr = basetypes.BuildImportBindingFacts(result.Edges, result.ImportBindingFacts)
 	if bindingErr != nil {

@@ -17,12 +17,12 @@ import (
 	"github.com/winezer0/parser/languages/typescript"
 )
 
-// registerLanguages registers all languages for slim build.
+// registerLanguages registers the 12 semantic extractors supported by slim build.
 func registerLanguages(reg *Registry) {
 	registerSlimLanguages(reg)
 }
 
-// registerSlimLanguages registers the slim-mode language extractors.
+// registerSlimLanguages registers the current slim-mode semantic extractor set.
 func registerSlimLanguages(reg *Registry) {
 	// First priority: commonly used languages.
 	reg.Register(golang.NewGoExtractor())

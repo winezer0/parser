@@ -180,6 +180,9 @@ func phpExtractRouteHandler(arg *sitter.Node, src []byte) string {
 
 // emitPhpRouteEvent emits a PHP route event node (KindEvent).
 func (h *PhpHandler) emitPhpRouteEvent(method, rawPath, callerID string, line int, framework string, handlers []string, em *tsemitter.NodeEmitter) {
+	if basetypes.ParseToNode(callerID).NodeKind == "" && callerID == em.FilePath {
+		callerID = em.FileID
+	}
 	canonical, paramNames := graphrelations.NormalizeRoutePath(rawPath)
 	contractID := graphrelations.BuildContractID("http", strings.ToUpper(method), canonical)
 

@@ -22,10 +22,13 @@ var parserPool = sync.Pool{
 }
 
 // getParser retrieves a parser from the pool and sets its language.
-func getParser(lang *tsitter.Language) *tsitter.Parser {
+func getParser(lang *tsitter.Language) (*tsitter.Parser, error) {
 	p := parserPool.Get().(*tsitter.Parser)
-	p.SetLanguage(lang)
-	return p
+	if err := p.SetLanguage(lang); err != nil {
+		p.Close()
+		return nil, err
+	}
+	return p, nil
 }
 
 // putParser returns a parser to the pool after a successful parse.

@@ -17,14 +17,14 @@ import (
 	"github.com/winezer0/parser/languages/typescript"
 )
 
-// registerLanguages registers all languages for full build.
+// registerLanguages registers the 12 semantic extractors supported by full build.
 // This function is called by RegisterAll() in register.go.
 func registerLanguages(reg *Registry) {
 	registerFullLanguages(reg)
 }
 
 func registerFullLanguages(reg *Registry) {
-	// First priority: commonly used languages (migrated to standalone packages).
+	// The full tag currently has the same semantic extractor set as slim.
 	reg.Register(golang.NewGoExtractor())
 	reg.Register(python.NewPythonExtractor())
 	reg.Register(java.NewJavaExtractor())

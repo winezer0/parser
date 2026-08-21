@@ -1,9 +1,11 @@
 package tsmgr
 
 import (
+	"sort"
 	"testing"
 
 	"github.com/stretchr/testify/assert"
+	"github.com/winezer0/parser/basetypes"
 )
 
 // TestRegisterAll_Count guards against silent regressions in the current
@@ -14,7 +16,8 @@ func TestRegisterAll_Count(t *testing.T) {
 	reg.RegisterAll()
 
 	langs := reg.SupportedLanguages()
-	assert.GreaterOrEqual(t, len(langs), 11,
-		"language count regressed: got %d, want >= 11", len(langs))
-	t.Logf("RegisterAll registered %d languages", len(langs))
+	want := append([]string(nil), basetypes.BuiltInLanguageNames...)
+	sort.Strings(want)
+	assert.Equal(t, want, langs,
+		"language registry changed without updating the supported-language contract")
 }

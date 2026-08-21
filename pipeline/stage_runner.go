@@ -7,36 +7,97 @@ import (
 	"github.com/winezer0/parser/tsemitter"
 )
 
-// optionalStages assembles the enabled post-extraction stages in execution order.
+type stageDescriptor struct {
+	id       StageID
+	supports func(NodeHandler) bool
+	run      func(NodeHandler, []byte, *tsemitter.NodeEmitter, *basetypes.HandlerCtx)
+}
+
+var stageDescriptors = []stageDescriptor{
+	{StageContracts, supportsContract, func(h NodeHandler, src []byte, em *tsemitter.NodeEmitter, ctx *basetypes.HandlerCtx) {
+		h.(ContractProcessor).ProcessContracts(src, em, ctx)
+	}},
+	{StageStructuralFacts, supportsStructural, func(h NodeHandler, src []byte, em *tsemitter.NodeEmitter, ctx *basetypes.HandlerCtx) {
+		h.(StructuralProcessor).ProcessStructuralFacts(src, em, ctx)
+	}},
+	{StageAPIFlow, supportsAPIFlow, func(h NodeHandler, src []byte, em *tsemitter.NodeEmitter, ctx *basetypes.HandlerCtx) {
+		h.(APIFlowProcessor).ProcessAPIFlow(src, em, ctx)
+	}},
+	{StageCalls, supportsCalls, func(h NodeHandler, src []byte, em *tsemitter.NodeEmitter, ctx *basetypes.HandlerCtx) {
+		h.(CallProcessor).ProcessCalls(src, em, ctx)
+	}},
+	{StageClosures, supportsClosures, func(h NodeHandler, src []byte, em *tsemitter.NodeEmitter, ctx *basetypes.HandlerCtx) {
+		h.(ClosureProcessor).ProcessClosures(src, em, ctx)
+	}},
+	{StageBaseValueFlow, supportsBaseValueFlow, func(h NodeHandler, src []byte, em *tsemitter.NodeEmitter, ctx *basetypes.HandlerCtx) {
+		h.(BaseValueFlowProcessor).ProcessBaseValueFlow(src, em, ctx)
+	}},
+	{StageFullValueFlow, supportsFullValueFlow, func(h NodeHandler, src []byte, em *tsemitter.NodeEmitter, ctx *basetypes.HandlerCtx) {
+		h.(FullValueFlowProcessor).ProcessFullValueFlow(src, em, ctx)
+	}},
+	{StageSQL, supportsSQL, func(h NodeHandler, src []byte, em *tsemitter.NodeEmitter, ctx *basetypes.HandlerCtx) {
+		h.(SQLProcessor).ProcessSQL(src, em, ctx)
+	}},
+	{StagePubSub, supportsPubSub, func(h NodeHandler, src []byte, em *tsemitter.NodeEmitter, ctx *basetypes.HandlerCtx) {
+		h.(PubSubProcessor).ProcessPubSub(src, em, ctx)
+	}},
+	{StageObservability, supportsObservability, func(h NodeHandler, src []byte, em *tsemitter.NodeEmitter, ctx *basetypes.HandlerCtx) {
+		h.(ObservabilityProcessor).ProcessObservability(src, em, ctx)
+	}},
+	{StageRoutes, supportsRoutes, func(h NodeHandler, src []byte, em *tsemitter.NodeEmitter, ctx *basetypes.HandlerCtx) {
+		h.(RouteProcessor).ProcessRoutes(src, em, ctx)
+	}},
+	{StageWebSocket, supportsWebSocket, func(h NodeHandler, src []byte, em *tsemitter.NodeEmitter, ctx *basetypes.HandlerCtx) {
+		h.(WebSocketProcessor).ProcessWebSocket(src, em, ctx)
+	}},
+	{StageConfig, supportsConfig, func(h NodeHandler, src []byte, em *tsemitter.NodeEmitter, ctx *basetypes.HandlerCtx) {
+		h.(ConfigProcessor).ProcessConfigKeys(src, em, ctx)
+	}},
+	{StageFlags, supportsFlags, func(h NodeHandler, src []byte, em *tsemitter.NodeEmitter, ctx *basetypes.HandlerCtx) {
+		h.(FlagProcessor).ProcessFlags(src, em, ctx)
+	}},
+	{StageFramework, supportsFramework, func(h NodeHandler, src []byte, em *tsemitter.NodeEmitter, ctx *basetypes.HandlerCtx) {
+		h.(FrameworkProcessor).ProcessFramework(src, em, ctx)
+	}},
+}
+
+// optionalStages assembles enabled stages from the single stage descriptor table.
 func (p *ExtractPipeline) optionalStages(src []byte, em *tsemitter.NodeEmitter, ctx *basetypes.HandlerCtx) []pipelineStage {
-	stages := make([]pipelineStage, 0, 14)
-	appendStage := func(id StageID, run func()) {
-		if p.options.StageEnabled(id) {
-			stages = append(stages, pipelineStage{id: id, run: run})
+	stages := make([]pipelineStage, 0, len(stageDescriptors))
+	for _, descriptor := range stageDescriptors {
+		if !p.options.StageEnabled(descriptor.id) || !descriptor.supports(p.handler) {
+			continue
 		}
+		d := descriptor
+		stages = append(stages, pipelineStage{id: d.id, run: func() { d.run(p.handler, src, em, ctx) }})
 	}
-	if processor, ok := p.handler.(ContractProcessor); ok {
-		appendStage(StageContracts, func() { processor.ProcessContracts(src, em, ctx) })
-	}
-	if processor, ok := p.handler.(StructuralProcessor); ok {
-		appendStage(StageStructuralFacts, func() { processor.ProcessStructuralFacts(src, em, ctx) })
-	}
-	if processor, ok := p.handler.(APIFlowProcessor); ok {
-		appendStage(StageAPIFlow, func() { processor.ProcessAPIFlow(src, em, ctx) })
-	}
-	p.appendCallStage(appendStage, src, em, ctx)
-	p.appendClosureStage(appendStage, src, em, ctx)
-	if processor, ok := p.handler.(BaseValueFlowProcessor); ok {
-		appendStage(StageBaseValueFlow, func() { processor.ProcessBaseValueFlow(src, em, ctx) })
-	}
-	if p.options.StageEnabled(StageFullValueFlow) {
-		if processor, ok := p.handler.(FullValueFlowProcessor); ok {
-			appendStage(StageFullValueFlow, func() { processor.ProcessFullValueFlow(src, em, ctx) })
-		}
-	}
-	p.appendNonCallStages(appendStage, src, em, ctx)
 	return stages
 }
+
+func stageDescriptorFor(stage StageID) (stageDescriptor, bool) {
+	for _, descriptor := range stageDescriptors {
+		if descriptor.id == stage {
+			return descriptor, true
+		}
+	}
+	return stageDescriptor{}, false
+}
+
+func supportsContract(h NodeHandler) bool      { _, ok := h.(ContractProcessor); return ok }
+func supportsStructural(h NodeHandler) bool    { _, ok := h.(StructuralProcessor); return ok }
+func supportsAPIFlow(h NodeHandler) bool       { _, ok := h.(APIFlowProcessor); return ok }
+func supportsCalls(h NodeHandler) bool         { _, ok := h.(CallProcessor); return ok }
+func supportsClosures(h NodeHandler) bool      { _, ok := h.(ClosureProcessor); return ok }
+func supportsBaseValueFlow(h NodeHandler) bool { _, ok := h.(BaseValueFlowProcessor); return ok }
+func supportsFullValueFlow(h NodeHandler) bool { _, ok := h.(FullValueFlowProcessor); return ok }
+func supportsSQL(h NodeHandler) bool           { _, ok := h.(SQLProcessor); return ok }
+func supportsPubSub(h NodeHandler) bool        { _, ok := h.(PubSubProcessor); return ok }
+func supportsObservability(h NodeHandler) bool { _, ok := h.(ObservabilityProcessor); return ok }
+func supportsRoutes(h NodeHandler) bool        { _, ok := h.(RouteProcessor); return ok }
+func supportsWebSocket(h NodeHandler) bool     { _, ok := h.(WebSocketProcessor); return ok }
+func supportsConfig(h NodeHandler) bool        { _, ok := h.(ConfigProcessor); return ok }
+func supportsFlags(h NodeHandler) bool         { _, ok := h.(FlagProcessor); return ok }
+func supportsFramework(h NodeHandler) bool     { _, ok := h.(FrameworkProcessor); return ok }
 
 // runStages executes stages, updates facts, applies budgets, and records timing snapshots.
 func runStages(stages []pipelineStage, timing *basetypes.ExtractionTiming, result *basetypes.ExtractionResult, options ExtractOptions, ctx *basetypes.HandlerCtx) {
@@ -120,46 +181,4 @@ func limitNewValueFlowEdges(result *basetypes.ExtractionResult, before, limit in
 		out = append(out, edge)
 	}
 	result.Edges = out
-}
-
-// appendCallStage adds the call-processing stage when supported by the handler.
-func (p *ExtractPipeline) appendCallStage(appendStage func(StageID, func()), src []byte, em *tsemitter.NodeEmitter, ctx *basetypes.HandlerCtx) {
-	if processor, ok := p.handler.(CallProcessor); ok {
-		appendStage(StageCalls, func() { processor.ProcessCalls(src, em, ctx) })
-	}
-}
-
-// appendClosureStage adds the closure-processing stage when supported by the handler.
-func (p *ExtractPipeline) appendClosureStage(appendStage func(StageID, func()), src []byte, em *tsemitter.NodeEmitter, ctx *basetypes.HandlerCtx) {
-	if processor, ok := p.handler.(ClosureProcessor); ok {
-		appendStage(StageClosures, func() { processor.ProcessClosures(src, em, ctx) })
-	}
-}
-
-// appendNonCallStages adds independent framework and semantic stages.
-func (p *ExtractPipeline) appendNonCallStages(appendStage func(StageID, func()), src []byte, em *tsemitter.NodeEmitter, ctx *basetypes.HandlerCtx) {
-	if processor, ok := p.handler.(SQLProcessor); ok {
-		appendStage(StageSQL, func() { processor.ProcessSQL(src, em, ctx) })
-	}
-	if processor, ok := p.handler.(PubSubProcessor); ok {
-		appendStage(StagePubSub, func() { processor.ProcessPubSub(src, em, ctx) })
-	}
-	if processor, ok := p.handler.(ObservabilityProcessor); ok {
-		appendStage(StageObservability, func() { processor.ProcessObservability(src, em, ctx) })
-	}
-	if processor, ok := p.handler.(RouteProcessor); ok {
-		appendStage(StageRoutes, func() { processor.ProcessRoutes(src, em, ctx) })
-	}
-	if processor, ok := p.handler.(WebSocketProcessor); ok {
-		appendStage(StageWebSocket, func() { processor.ProcessWebSocket(src, em, ctx) })
-	}
-	if processor, ok := p.handler.(ConfigProcessor); ok {
-		appendStage(StageConfig, func() { processor.ProcessConfigKeys(src, em, ctx) })
-	}
-	if processor, ok := p.handler.(FlagProcessor); ok {
-		appendStage(StageFlags, func() { processor.ProcessFlags(src, em, ctx) })
-	}
-	if processor, ok := p.handler.(FrameworkProcessor); ok {
-		appendStage(StageFramework, func() { processor.ProcessFramework(src, em, ctx) })
-	}
 }

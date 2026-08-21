@@ -19,13 +19,13 @@ var edgeSemanticContracts = map[EdgeKind]EdgeSemanticContract{
 	EdgeCalls:                  {From: []NodeKind{KindFile, KindPackage, KindFunction, KindMethod, KindClosure, KindMacro}, To: []NodeKind{KindFunction, KindMethod, KindType, KindInterface, KindMacro}},
 	EdgeInstantiates:           {From: []NodeKind{KindFunction, KindMethod, KindClosure}, To: []NodeKind{KindType, KindInterface}},
 	EdgeImplements:             {From: []NodeKind{KindType}, To: []NodeKind{KindInterface, KindType}},
-	EdgeExtends:                {From: []NodeKind{KindType, KindInterface}, To: []NodeKind{KindType, KindInterface, KindGenericParam}},
-	EdgeMemberOf:               {From: []NodeKind{KindMethod, KindField, KindParam, KindGenericParam, KindLocal, KindVariable, KindConstant, KindClosure, KindEnumMember}, To: []NodeKind{KindFunction, KindMethod, KindType, KindInterface, KindTable}},
-	EdgeReads:                  {From: []NodeKind{KindFunction, KindMethod, KindClosure}, To: []NodeKind{KindFunction, KindMethod, KindField, KindVariable, KindLocal, KindParam, KindConstant, KindColumn, KindConfigKey}},
+	EdgeExtends:                {From: []NodeKind{KindType, KindInterface, KindGenericParam}, To: []NodeKind{KindFunction, KindMethod, KindType, KindInterface, KindGenericParam}},
+	EdgeMemberOf:               {From: []NodeKind{KindMethod, KindField, KindParam, KindGenericParam, KindLocal, KindVariable, KindConstant, KindClosure, KindEnumMember}, To: []NodeKind{KindFunction, KindMethod, KindType, KindInterface, KindTable, KindClosure}},
+	EdgeReads:                  {From: []NodeKind{KindFunction, KindMethod, KindClosure}, To: []NodeKind{KindFunction, KindMethod, KindType, KindInterface, KindField, KindVariable, KindLocal, KindParam, KindConstant, KindColumn, KindConfigKey}},
 	EdgeWrites:                 {From: []NodeKind{KindFunction, KindMethod, KindClosure}, To: []NodeKind{KindField, KindVariable, KindLocal, KindParam, KindConstant, KindColumn, KindConfigKey}},
 	EdgeParamOf:                {From: []NodeKind{KindParam, KindGenericParam}, To: []NodeKind{KindFunction, KindMethod, KindType, KindInterface}},
 	EdgeReturns:                {From: []NodeKind{KindFunction, KindMethod}, To: []NodeKind{KindType, KindInterface, KindGenericParam}},
-	EdgeTypedAs:                {From: []NodeKind{KindParam, KindField, KindLocal, KindVariable, KindConstant, KindGenericParam}, To: []NodeKind{KindType, KindInterface, KindGenericParam}},
+	EdgeTypedAs:                {From: []NodeKind{KindFunction, KindMethod, KindParam, KindField, KindLocal, KindVariable, KindConstant, KindGenericParam}, To: []NodeKind{KindType, KindInterface, KindGenericParam}},
 	EdgeValueFlow:              {From: valueFlowNodeKinds(), To: valueFlowNodeKinds()},
 	EdgeArgOf:                  {From: valueFlowNodeKinds(), To: []NodeKind{KindParam, KindFunction, KindMethod, KindType}},
 	EdgeReturnsTo:              {From: append(valueFlowNodeKinds(), KindParam), To: append(valueFlowNodeKinds(), KindParam)},
@@ -34,17 +34,17 @@ var edgeSemanticContracts = map[EdgeKind]EdgeSemanticContract{
 	EdgeCaptures:               {From: []NodeKind{KindClosure}, To: []NodeKind{KindLocal, KindVariable, KindField, KindParam}},
 	EdgeSpawns:                 {From: []NodeKind{KindFunction, KindMethod, KindClosure}, To: []NodeKind{KindClosure, KindFunction, KindMethod}},
 	EdgeThrows:                 {From: []NodeKind{KindFunction, KindMethod}, To: []NodeKind{KindType, KindInterface}},
-	EdgeEmits:                  {From: []NodeKind{KindFunction, KindMethod}, To: []NodeKind{KindEvent, KindString, KindContract}},
+	EdgeEmits:                  {From: []NodeKind{KindFile, KindPackage, KindType, KindInterface, KindFunction, KindMethod}, To: []NodeKind{KindEvent, KindString, KindContract, KindFunction, KindMethod}},
 	EdgeRouteDispatches:        {From: []NodeKind{KindEvent, KindContract}, To: []NodeKind{KindFunction, KindMethod}},
 	EdgeDispatchesTo:           {From: []NodeKind{KindMethod}, To: []NodeKind{KindMethod}},
-	EdgeReadsConfig:            {From: []NodeKind{KindFunction, KindMethod}, To: []NodeKind{KindConfigKey}},
+	EdgeReadsConfig:            {From: []NodeKind{KindFunction, KindMethod, KindType, KindInterface}, To: []NodeKind{KindConfigKey}},
 	EdgeModelsTable:            {From: []NodeKind{KindType}, To: []NodeKind{KindTable}},
 	EdgeQueries:                {From: []NodeKind{KindFunction, KindMethod}, To: []NodeKind{KindTable}},
 	EdgeAliases:                {From: []NodeKind{KindType}, To: []NodeKind{KindType, KindInterface}},
 	EdgeComposes:               {From: []NodeKind{KindType, KindInterface}, To: []NodeKind{KindType, KindInterface, KindGenericParam}},
 	EdgeReferences:             {From: append(valueFlowNodeKinds(), KindFile, KindPackage), To: allSymbolNodeKinds()},
 	EdgeProvides:               {From: []NodeKind{KindFile, KindPackage, KindFunction, KindMethod, KindType, KindInterface}, To: []NodeKind{KindEvent, KindTopic, KindContract, KindConfigKey, KindTable, KindResource, KindString, KindType, KindInterface}},
-	EdgeConsumes:               {From: []NodeKind{KindFile, KindPackage, KindFunction, KindMethod, KindType, KindInterface}, To: []NodeKind{KindEvent, KindTopic, KindContract, KindConfigKey, KindTable, KindResource, KindString}},
+	EdgeConsumes:               {From: []NodeKind{KindFile, KindPackage, KindFunction, KindMethod, KindType, KindInterface}, To: []NodeKind{KindEvent, KindTopic, KindContract, KindConfigKey, KindTable, KindResource, KindString, KindType, KindInterface}},
 	EdgeMatches:                {From: []NodeKind{KindContract}, To: []NodeKind{KindContract}},
 	EdgeAnnotated:              {From: allSymbolNodeKinds(), To: []NodeKind{KindString, KindType, KindInterface}},
 	EdgeTests:                  {From: []NodeKind{KindFunction, KindMethod}, To: []NodeKind{KindFunction, KindMethod, KindType}},
@@ -53,7 +53,7 @@ var edgeSemanticContracts = map[EdgeKind]EdgeSemanticContract{
 	EdgeListensOn:              {From: []NodeKind{KindFunction, KindMethod}, To: []NodeKind{KindEvent, KindTopic}},
 	EdgeProducesTopic:          {From: []NodeKind{KindFunction, KindMethod}, To: []NodeKind{KindTopic}},
 	EdgeConsumesTopic:          {From: []NodeKind{KindFunction, KindMethod}, To: []NodeKind{KindTopic}},
-	EdgeRendersChild:           {From: []NodeKind{KindType, KindInterface}, To: []NodeKind{KindType, KindInterface}},
+	EdgeRendersChild:           {From: []NodeKind{KindType, KindInterface, KindFunction, KindMethod}, To: []NodeKind{KindType, KindInterface}},
 	EdgeGeneratedBy:            {From: []NodeKind{KindFile}, To: []NodeKind{KindFile}},
 	EdgeWritesConfig:           {From: []NodeKind{KindFunction, KindMethod}, To: []NodeKind{KindConfigKey}},
 	EdgeReadsEnv:               {From: []NodeKind{KindFunction, KindMethod}, To: []NodeKind{KindConfigKey}},
@@ -126,6 +126,18 @@ func ValidateEdgeSemanticContract(edge *Edge) error {
 	}
 	if !containsNodeKind(contract.To, to.NodeKind) {
 		return fmt.Errorf("%s to kind %q is not allowed", edge.Kind, to.NodeKind)
+	}
+	return nil
+}
+
+// ValidateEdgeSemanticContracts validates every edge with a registered semantic contract.
+// The first failing edge is returned with its position so callers can report the
+// language output that violated the graph invariant.
+func ValidateEdgeSemanticContracts(edges []*Edge) error {
+	for index, edge := range edges {
+		if err := ValidateEdgeSemanticContract(edge); err != nil {
+			return fmt.Errorf("edge[%d]: %w", index, err)
+		}
 	}
 	return nil
 }

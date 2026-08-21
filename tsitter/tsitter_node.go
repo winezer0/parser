@@ -36,6 +36,9 @@ func WrapNode(n ts.Node) *Node {
 // Inherits the source node's language identifier so that Type() calls on the new node and its
 // children require no CGO and produce no memory allocation.
 func (n *Node) WrapVal(c ts.Node) *Node {
+	if n == nil || !n.valid {
+		return nil
+	}
 	return &Node{inner: c, valid: true, langKey: n.langKey}
 }
 
@@ -68,34 +71,74 @@ func (n *Node) Inner() *ts.Node {
 }
 
 // Type returns the node type name (e.g. identifier, function_declaration, etc.).
-func (n *Node) Type() string { return internedKind(n.inner, n.langKey) }
+func (n *Node) Type() string {
+	if n == nil || !n.valid {
+		return ""
+	}
+	return internedKind(n.inner, n.langKey)
+}
 
 // Content returns the UTF-8 text content corresponding to the node, sourced from the original
 // source byte slice.
-func (n *Node) Content(src []byte) string { return n.inner.Utf8Text(src) }
+func (n *Node) Content(src []byte) string {
+	if n == nil || !n.valid {
+		return ""
+	}
+	return n.inner.Utf8Text(src)
+}
 
 // StartPoint returns the node's start row and column position.
-func (n *Node) StartPoint() Point { return fromTSPoint(n.inner.StartPosition()) }
+func (n *Node) StartPoint() Point {
+	if n == nil || !n.valid {
+		return Point{}
+	}
+	return fromTSPoint(n.inner.StartPosition())
+}
 
 // EndPoint returns the node's end position (pointing to the character after the node content).
-func (n *Node) EndPoint() Point { return fromTSPoint(n.inner.EndPosition()) }
+func (n *Node) EndPoint() Point {
+	if n == nil || !n.valid {
+		return Point{}
+	}
+	return fromTSPoint(n.inner.EndPosition())
+}
 
 // StartByte returns the node's start byte offset in the source.
-func (n *Node) StartByte() uint32 { return uint32(n.inner.StartByte()) }
+func (n *Node) StartByte() uint32 {
+	if n == nil || !n.valid {
+		return 0
+	}
+	return uint32(n.inner.StartByte())
+}
 
 // EndByte returns the node's end byte offset in the source (pointing to the byte after the content).
-func (n *Node) EndByte() uint32 { return uint32(n.inner.EndByte()) }
+func (n *Node) EndByte() uint32 {
+	if n == nil || !n.valid {
+		return 0
+	}
+	return uint32(n.inner.EndByte())
+}
 
 // ChildCount returns the total number of children (both named and anonymous).
-func (n *Node) ChildCount() uint32 { return uint32(n.inner.ChildCount()) }
+func (n *Node) ChildCount() uint32 {
+	if n == nil || !n.valid {
+		return 0
+	}
+	return uint32(n.inner.ChildCount())
+}
 
 // NamedChildCount returns the number of named child nodes.
-func (n *Node) NamedChildCount() uint32 { return uint32(n.inner.NamedChildCount()) }
+func (n *Node) NamedChildCount() uint32 {
+	if n == nil || !n.valid {
+		return 0
+	}
+	return uint32(n.inner.NamedChildCount())
+}
 
 // Child returns the child node at the given index (both named and anonymous). Returns nil for
 // an out-of-range index.
 func (n *Node) Child(i int) *Node {
-	if i < 0 {
+	if n == nil || !n.valid || i < 0 {
 		return nil
 	}
 	return n.wrap(n.inner.Child(uint(i)))
@@ -103,7 +146,7 @@ func (n *Node) Child(i int) *Node {
 
 // NamedChild returns the **named** child node at the given index. Returns nil for an out-of-range index.
 func (n *Node) NamedChild(i int) *Node {
-	if i < 0 {
+	if n == nil || !n.valid || i < 0 {
 		return nil
 	}
 	return n.wrap(n.inner.NamedChild(uint(i)))
@@ -111,54 +154,87 @@ func (n *Node) NamedChild(i int) *Node {
 
 // ChildByFieldName finds the child node for the given field name. Returns nil if no match.
 func (n *Node) ChildByFieldName(name string) *Node {
+	if n == nil || !n.valid {
+		return nil
+	}
 	return n.wrap(n.inner.ChildByFieldName(name))
 }
 
 // FieldNameForChild returns the field name for the child node at the given index.
 // Returns an empty string when the child has no field name.
 func (n *Node) FieldNameForChild(i int) string {
-	if i < 0 {
+	if n == nil || !n.valid || i < 0 {
 		return ""
 	}
 	return n.inner.FieldNameForChild(uint32(i))
 }
 
 // Parent returns the parent node of the current node, or nil if the node is the root.
-func (n *Node) Parent() *Node { return n.wrap(n.inner.Parent()) }
+func (n *Node) Parent() *Node {
+	if n == nil || !n.valid {
+		return nil
+	}
+	return n.wrap(n.inner.Parent())
+}
 
 // NextSibling returns the next sibling node (both named and anonymous), or nil if none.
-func (n *Node) NextSibling() *Node { return n.wrap(n.inner.NextSibling()) }
+func (n *Node) NextSibling() *Node {
+	if n == nil || !n.valid {
+		return nil
+	}
+	return n.wrap(n.inner.NextSibling())
+}
 
 // PrevSibling returns the previous sibling node (both named and anonymous), or nil if none.
-func (n *Node) PrevSibling() *Node { return n.wrap(n.inner.PrevSibling()) }
+func (n *Node) PrevSibling() *Node {
+	if n == nil || !n.valid {
+		return nil
+	}
+	return n.wrap(n.inner.PrevSibling())
+}
 
 // NextNamedSibling returns the next **named** sibling node, or nil if none.
-func (n *Node) NextNamedSibling() *Node { return n.wrap(n.inner.NextNamedSibling()) }
+func (n *Node) NextNamedSibling() *Node {
+	if n == nil || !n.valid {
+		return nil
+	}
+	return n.wrap(n.inner.NextNamedSibling())
+}
 
 // PrevNamedSibling returns the previous **named** sibling node, or nil if none.
-func (n *Node) PrevNamedSibling() *Node { return n.wrap(n.inner.PrevNamedSibling()) }
+func (n *Node) PrevNamedSibling() *Node {
+	if n == nil || !n.valid {
+		return nil
+	}
+	return n.wrap(n.inner.PrevNamedSibling())
+}
 
 // IsNamed reports whether this node is a named node in the grammar rules.
-func (n *Node) IsNamed() bool { return n.inner.IsNamed() }
+func (n *Node) IsNamed() bool { return n != nil && n.valid && n.inner.IsNamed() }
 
 // IsMissing reports whether this node is a MISSING node auto-inserted by the parser to fix syntax errors.
-func (n *Node) IsMissing() bool { return n.inner.IsMissing() }
+func (n *Node) IsMissing() bool { return n != nil && n.valid && n.inner.IsMissing() }
 
 // IsError reports whether this node is a dedicated ERROR node produced by a syntax error.
-func (n *Node) IsError() bool { return n.inner.IsError() }
+func (n *Node) IsError() bool { return n != nil && n.valid && n.inner.IsError() }
 
 // HasError reports whether the subtree rooted at this node contains any syntax error nodes.
-func (n *Node) HasError() bool { return n.inner.HasError() }
+func (n *Node) HasError() bool { return n != nil && n.valid && n.inner.HasError() }
 
 // String returns the S-expression string representing the node, useful for visualizing the syntax tree.
-func (n *Node) String() string { return n.inner.ToSexp() }
+func (n *Node) String() string {
+	if n == nil || !n.valid {
+		return ""
+	}
+	return n.inner.ToSexp()
+}
 
 // Id returns a stable numeric identifier for the underlying node.
 // Safe to use as a map key; the value remains consistent across multiple wraps of the same native node.
 // Note: the current adapter layer creates a new *Node instance on every traversal, so pointer identity
 // cannot be relied upon for uniqueness — this ID is used instead.
 func (n *Node) Id() uintptr {
-	if n == nil {
+	if n == nil || !n.valid {
 		return 0
 	}
 	return n.inner.Id()
@@ -168,7 +244,7 @@ func (n *Node) Id() uintptr {
 // Pointer == comparison is not recommended: node traversal frequently creates new wrapper instances,
 // so pointer addresses are not meaningful.
 func (n *Node) Equal(other *Node) bool {
-	if n == nil || other == nil {
+	if n == nil || other == nil || !n.valid || !other.valid {
 		return n == other
 	}
 	return n.inner.Equals(other.inner)

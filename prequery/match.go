@@ -42,7 +42,12 @@ type matchScratch struct {
 // indexing scenario, pre-optimization cumulative allocations reached 5.5GB; pooling
 // significantly improves this.
 func EachMatch(pq *PreparedQuery, node *sitter.Node, src []byte, fn func(QueryResult)) {
-	if pq == nil || pq.q == nil {
+	if pq == nil || fn == nil {
+		return
+	}
+	pq.mu.RLock()
+	defer pq.mu.RUnlock()
+	if pq.q == nil {
 		return
 	}
 	if node == nil || node.Inner() == nil {

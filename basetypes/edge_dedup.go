@@ -21,6 +21,11 @@ func (e *Edge) NormalizeEdge() {
 	if e == nil {
 		return
 	}
+	if target := ToNodeFromID(e.To); target.NodeKind != "" {
+		// Re-encode through ToNode so legacy callers cannot alter the canonical
+		// endpoint representation by assigning a raw ID directly.
+		e.To = target.ToNodeID()
+	}
 	e.Vias = NormalizeVias(e.Vias)
 	e.Alias = CanonicalEdgeAlias(e)
 	if e.Kind == EdgeImports {

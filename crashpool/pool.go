@@ -22,6 +22,8 @@ import (
 // the built-in parse limit is 5 seconds, plus cold-start registry loading time.
 const defaultRequestTimeout = 45 * time.Second
 
+const maxConsecutiveFailures int64 = 10
+
 // Config configures the parsing task process pool.
 type Config struct {
 	// Argv is the command-line arguments for launching the worker subprocess.
@@ -43,11 +45,17 @@ type Config struct {
 // Pool manages a fixed set of parsing worker subprocesses and dispatches parsing tasks.
 // It supports concurrent use: Submit can be called from multiple goroutines simultaneously.
 type Pool struct {
-	cfg    Config           // Pool configuration.
-	free   chan *procWorker // Channel of idle workers.
-	mu     sync.Mutex       // Mutex protecting close state and other critical sections.
-	closed bool             // Whether the pool has been closed.
-	seq    atomic.Uint64    // Monotonically increasing request sequence number for matching requests to responses.
+	cfg             Config           // Pool configuration.
+	free            chan *procWorker // Channel of idle workers.
+	done            chan struct{}    // Closed when the pool stops accepting work.
+	mu              sync.Mutex       // Mutex protecting close state and other critical sections.
+	closed          bool             // Whether the pool has been closed.
+	seq             atomic.Uint64    // Monotonically increasing request sequence number for matching requests to responses.
+	active          map[*procWorker]struct{}
+	workers         map[*procWorker]struct{}
+	unavailable     chan struct{} // Closed when a worker slot cannot be rebuilt.
+	unavailableOnce sync.Once
+	spawnFn         func() (*procWorker, error)
 
 	spawns  atomic.Int64 // Total number of worker spawns (including restarts), for monitoring.
 	crashes atomic.Int64 // Number of detected worker crashes, for monitoring.
@@ -59,6 +67,7 @@ type Pool struct {
 
 // procWorker wraps one worker subprocess and its gob pipes.
 type procWorker struct {
+	mu    sync.Mutex
 	cmd   *exec.Cmd
 	enc   *gob.Encoder
 	dec   *gob.Decoder
@@ -75,13 +84,22 @@ func NewPool(cfg Config) (*Pool, error) {
 	if len(cfg.Argv) == 0 {
 		return nil, errors.New("crashpool: empty worker argv")
 	}
-	p := &Pool{cfg: cfg, free: make(chan *procWorker, cfg.Workers)}
+	p := &Pool{
+		cfg:         cfg,
+		free:        make(chan *procWorker, cfg.Workers),
+		done:        make(chan struct{}),
+		active:      make(map[*procWorker]struct{}, cfg.Workers),
+		workers:     make(map[*procWorker]struct{}, cfg.Workers),
+		unavailable: make(chan struct{}),
+	}
+	p.spawnFn = p.spawn
 	for i := 0; i < cfg.Workers; i++ {
-		w, err := p.spawn()
+		w, err := p.spawnFn()
 		if err != nil {
 			p.Close()
 			return nil, fmt.Errorf("crashpool: spawn worker: %w", err)
 		}
+		p.workers[w] = struct{}{}
 		p.free <- w
 	}
 	return p, nil
@@ -136,7 +154,12 @@ func (p *Pool) spawn() (*procWorker, error) {
 
 // kill forcibly terminates a worker subprocess and reaps resources to avoid zombies.
 func (w *procWorker) kill() {
-	if w == nil || w.cmd == nil {
+	if w == nil {
+		return
+	}
+	w.mu.Lock()
+	defer w.mu.Unlock()
+	if w.cmd == nil {
 		return
 	}
 	_ = w.stdin.Close()
@@ -144,6 +167,7 @@ func (w *procWorker) kill() {
 		_ = w.cmd.Process.Kill()
 	}
 	_ = w.cmd.Wait()
+	w.cmd = nil
 }
 
 // roundTrip sends a parsing request and reads the matching response.
@@ -175,11 +199,26 @@ func (p *Pool) Submit(relPath, language string, content []byte, pc *basetypes.Pa
 	}
 
 	waitStarted := time.Now()
-	w, ok := <-p.free
+	var w *procWorker
+	select {
+	case w = <-p.free:
+	case <-p.done:
+		return Result{Err: "crashpool: pool is closed", PoolWait: time.Since(waitStarted)}
+	case <-p.unavailable:
+		return Result{Err: "crashpool: worker capacity unavailable", PoolWait: time.Since(waitStarted)}
+	}
 	poolWait := time.Since(waitStarted)
-	if !ok {
+	if w == nil {
+		return Result{Err: "crashpool: worker capacity unavailable", PoolWait: poolWait}
+	}
+	p.mu.Lock()
+	if p.closed {
+		p.mu.Unlock()
+		w.kill()
 		return Result{Err: "crashpool: pool is closed", PoolWait: poolWait}
 	}
+	p.active[w] = struct{}{}
+	p.mu.Unlock()
 
 	req := extractRequest{
 		Seq:      p.seq.Add(1),
@@ -205,7 +244,7 @@ func (p *Pool) Submit(relPath, language string, content []byte, pc *basetypes.Pa
 			result.PoolWait = poolWait
 			return result
 		}
-		p.free <- w
+		p.release(w)
 		ipc := time.Since(roundTripStarted) - resp.Timing.Total
 		if ipc < 0 {
 			ipc = 0
@@ -233,11 +272,8 @@ func (p *Pool) Submit(relPath, language string, content []byte, pc *basetypes.Pa
 	}
 }
 
-// replace handles a failed worker: terminates the crashed/hung old process, spawns
-// a replacement, puts it back into the idle channel, and records the crash event.
-// The idle channel always maintains the configured worker count so Submit never deadlocks.
-// If spawning a replacement fails, the dead worker is temporarily returned to the channel
-// so the next Submit attempt triggers another rebuild.
+// replace handles a failed worker, retries replacement within the circuit-breaker budget,
+// and marks the pool unavailable when the worker slot cannot be rebuilt.
 func (p *Pool) replace(dead *procWorker, reason string) Result {
 	p.crashes.Add(1)
 	dead.kill()
@@ -254,32 +290,67 @@ func (p *Pool) replace(dead *procWorker, reason string) Result {
 		return Result{Crashed: true, Err: reason}
 	}
 
-	fresh, err := p.spawn()
-	// Circuit breaker: if too many consecutive failures, stop retrying.
-	const maxConsecutiveFailures = 10
-	if p.consecutiveFailures.Load() >= maxConsecutiveFailures {
-		if p.cfg.Logger != nil {
-			p.cfg.Logger.Error("crashpool: too many consecutive failures, not respawning",
-				zap.Int64("consecutiveFailures", p.consecutiveFailures.Load()),
-			)
-		}
-		return Result{Crashed: true, Err: reason + " (circuit breaker: too many consecutive failures)"}
+	p.mu.Lock()
+	delete(p.active, dead)
+	delete(p.workers, dead)
+	closed = p.closed
+	p.mu.Unlock()
+	if closed {
+		return Result{Crashed: true, Err: reason}
 	}
 
-	if err != nil {
-		if p.cfg.Logger != nil {
-			p.cfg.Logger.Error("crashpool: respawn failed; reusing dead slot", zap.Error(err))
+	var (
+		fresh *procWorker
+		err   error
+	)
+	for attempt := int64(0); attempt < maxConsecutiveFailures; attempt++ {
+		p.mu.Lock()
+		closed = p.closed
+		p.mu.Unlock()
+		if closed {
+			return Result{Crashed: true, Err: reason}
 		}
-		// Put the dead process back to maintain channel balance.
-		// It will fail fast on the next task, triggering another rebuild.
-		p.free <- dead
-		return Result{Crashed: true, Err: reason + " (respawn failed: " + err.Error() + ")"}
+		fresh, err = p.spawnFn()
+		if err == nil {
+			p.consecutiveFailures.Store(0)
+			p.mu.Lock()
+			if p.closed {
+				p.mu.Unlock()
+				fresh.kill()
+				return Result{Crashed: true, Err: reason}
+			}
+			p.workers[fresh] = struct{}{}
+			p.free <- fresh
+			p.mu.Unlock()
+			return Result{Crashed: true, Err: reason}
+		}
+		failures := p.consecutiveFailures.Add(1)
+		if p.cfg.Logger != nil {
+			p.cfg.Logger.Error("crashpool: respawn failed", zap.Error(err), zap.Int64("consecutiveFailures", failures))
+		}
+		if failures >= maxConsecutiveFailures {
+			p.unavailableOnce.Do(func() { close(p.unavailable) })
+			return Result{Crashed: true, Err: reason + " (circuit breaker: too many consecutive failures)"}
+		}
 	}
-	p.free <- fresh
+	return Result{Crashed: true, Err: reason + " (respawn failed: " + err.Error() + ")"}
+}
 
-	// Success - reset the failure counter.
-	p.consecutiveFailures.Store(0)
-	return Result{Crashed: true, Err: reason}
+// release returns an idle worker or terminates it when the pool is closing.
+func (p *Pool) release(w *procWorker) {
+	if w == nil {
+		return
+	}
+	p.mu.Lock()
+	delete(p.active, w)
+	if p.closed {
+		delete(p.workers, w)
+		p.mu.Unlock()
+		w.kill()
+		return
+	}
+	p.free <- w
+	p.mu.Unlock()
 }
 
 // Close shuts down the pool and terminates all worker subprocesses.
@@ -291,17 +362,24 @@ func (p *Pool) Close() {
 		return
 	}
 	p.closed = true
-	p.mu.Unlock()
-
-	// Clean up all workers in the idle channel one by one.
-	// Workers currently processing tasks return to the idle queue when done, and are
-	// eventually reaped by the system on program exit.
-	// In normal usage, Close is called only after all parsing tasks have completed.
-	for i := 0; i < p.cfg.Workers; i++ {
+	close(p.done)
+	workers := make([]*procWorker, 0, len(p.active)+len(p.free))
+	for w := range p.active {
+		workers = append(workers, w)
+	}
+	clear(p.active)
+	for {
 		select {
 		case w := <-p.free:
-			w.kill()
+			if w != nil {
+				workers = append(workers, w)
+			}
 		default:
+			p.mu.Unlock()
+			for _, w := range workers {
+				w.kill()
+			}
+			return
 		}
 	}
 }

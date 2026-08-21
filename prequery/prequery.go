@@ -2,6 +2,7 @@ package prequery
 
 import (
 	"fmt"
+	"sync"
 
 	"github.com/winezer0/parser/tsitter"
 )
@@ -12,7 +13,8 @@ import (
 // The query object is read-only and thread-safe, avoiding the performance cost
 // of recompiling via CGO on every call during large-repository indexing.
 type PreparedQuery struct {
-	q *tsitter.Query
+	mu sync.RWMutex
+	q  *tsitter.Query
 	// names is a cached mapping from capture index to capture name, built once at compile time.
 	// The native ts.Query.CaptureNameForId crosses the CGO boundary and allocates a new string
 	// each time. A single file can trigger tens of thousands of such calls, producing significant
@@ -79,7 +81,12 @@ func (pq *PreparedQuery) captureName(id uint32) string {
 // Close releases the underlying query. After Close the PreparedQuery
 // must not be used.
 func (pq *PreparedQuery) Close() {
-	if pq != nil && pq.q != nil {
+	if pq == nil {
+		return
+	}
+	pq.mu.Lock()
+	defer pq.mu.Unlock()
+	if pq.q != nil {
 		pq.q.Close()
 		pq.q = nil
 	}
@@ -108,8 +115,6 @@ func runQuery(pq *PreparedQuery, node *tsitter.Node, src []byte) []QueryResult {
 		}
 		qr := QueryResult{Captures: make(map[string]*CapturedNode, len(match.Captures))}
 		for _, c := range match.Captures {
-			// c.Node is a value; copying it detaches from the cursor's
-			// per-match buffer so the pointer stays valid after Next().
 			// c.Node is a value type; copying it detaches from the cursor's
 			// per-match buffer so the pointer stays valid after Next().
 			nodeCopy := c.Node
@@ -146,7 +151,12 @@ func RunQuery(pattern string, lang *tsitter.Language, node *tsitter.Node, src []
 // RunPrepared executes a match query against the given syntax node using a precompiled
 // query object, returning all matches and their captures.
 func RunPrepared(pq *PreparedQuery, node *tsitter.Node, src []byte) []QueryResult {
-	if pq == nil || pq.q == nil {
+	if pq == nil {
+		return nil
+	}
+	pq.mu.RLock()
+	defer pq.mu.RUnlock()
+	if pq.q == nil {
 		return nil
 	}
 	return runQuery(pq, node, src)

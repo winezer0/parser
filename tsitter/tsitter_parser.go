@@ -28,10 +28,15 @@ func (p *Parser) Close() {
 }
 
 // SetLanguage binds the parser to the specified grammar.
-// To maintain compatibility with the legacy error-free style, the underlying error (e.g.
-// ABI version mismatch) is silently ignored. Engineering assumption: the project guarantees
-// grammar-to-parser version compatibility at build time.
-func (p *Parser) SetLanguage(lang *Language) { _ = p.inner.SetLanguage(lang) }
+func (p *Parser) SetLanguage(lang *Language) error {
+	if p == nil || p.inner == nil {
+		return errors.New("tree-sitter: parser is closed")
+	}
+	if lang == nil {
+		return errors.New("tree-sitter: language is nil")
+	}
+	return p.inner.SetLanguage(lang)
+}
 
 // Reset clears the parser's internal cached state: emitted syntax trees, old tree references,
 // parse stack, temporary tokens, etc. A successfully parsing parser can thus be reused on
@@ -56,9 +61,19 @@ func (p *Parser) Reset() {
 // callback to decide whether to abort. Note: parse interruption cannot be precise to a single
 // byte; callback timing is determined by Tree-sitter's internal scheduling.
 func (p *Parser) ParseCtx(ctx context.Context, old *Tree, src []byte) (*Tree, error) {
+	if p == nil || p.inner == nil {
+		return nil, errors.New("tree-sitter: parser is closed")
+	}
+	if ctx == nil {
+		ctx = context.Background()
+	}
 	var oldTree *ts.Tree
 	if old != nil {
-		oldTree = old.inner
+		old.mu.RLock()
+		defer old.mu.RUnlock()
+		if old.inner != nil {
+			oldTree = old.inner
+		}
 	}
 	cancelled := false
 	opts := &ts.ParseOptions{

@@ -2,6 +2,7 @@ package crashpool
 
 import (
 	"encoding/gob"
+	"errors"
 	"fmt"
 	"os"
 	"strings"
@@ -228,6 +229,41 @@ func TestPool_CrashIsolation(t *testing.T) {
 	spawns, crashes := p.Stats()
 	require.GreaterOrEqual(t, crashes, int64(1))
 	require.GreaterOrEqual(t, spawns, int64(3))
+}
+
+func TestPool_RespawnCircuitBreakerDoesNotReuseDeadWorker(t *testing.T) {
+	p := newTestPool(t, "crash", Config{Workers: 1})
+	p.spawnFn = func() (*procWorker, error) {
+		return nil, errors.New("injected spawn failure")
+	}
+
+	result := p.Submit("BOOM.mock", "mock", []byte("x"), nil)
+	require.True(t, result.Crashed)
+	require.Contains(t, result.Err, "circuit breaker")
+	require.Equal(t, maxConsecutiveFailures, p.consecutiveFailures.Load())
+
+	done := make(chan Result, 1)
+	go func() { done <- p.Submit("next.mock", "mock", []byte("x"), nil) }()
+	select {
+	case result = <-done:
+		require.Contains(t, result.Err, "capacity unavailable")
+	case <-time.After(time.Second):
+		t.Fatal("submit blocked after respawn circuit breaker")
+	}
+}
+
+func TestPool_CloseInterruptsActiveSubmit(t *testing.T) {
+	p := newTestPool(t, "slow", Config{Workers: 1, RequestTimeout: 10 * time.Second})
+	resultCh := make(chan Result, 1)
+	go func() { resultCh <- p.Submit("slow.mock", "mock", []byte("x"), nil) }()
+	time.Sleep(100 * time.Millisecond)
+	p.Close()
+	select {
+	case result := <-resultCh:
+		require.NotEmpty(t, result.Err)
+	case <-time.After(2 * time.Second):
+		t.Fatal("active submit did not return after pool close")
+	}
 }
 
 func TestPool_PanicSurvivesWorker(t *testing.T) {

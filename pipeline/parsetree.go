@@ -1,7 +1,7 @@
 package pipeline
 
 import (
-	"sync/atomic"
+	"sync"
 
 	"github.com/winezer0/parser/basetypes"
 	"github.com/winezer0/parser/tsitter"
@@ -21,10 +21,12 @@ import (
 // reads; concurrent Close operations are not allowed. Reference-count changes use atomic operations,
 // so when the count reaches zero the resource is closed and released exactly once.
 type ParseTree struct {
-	tree *tsitter.Tree // tree-sitter native syntax tree
-	src  []byte        // associated source bytes
-	lang string        // associated programming language name
-	refs atomic.Int32  // atomic reference counter
+	tree   *tsitter.Tree // tree-sitter native syntax tree
+	src    []byte        // associated source bytes
+	lang   string        // associated programming language name
+	mu     sync.RWMutex
+	refs   int32 // reference counter guarded by mu
+	closed bool
 }
 
 // Compile-time check: ensures *ParseTree implements basetypes.ParseTreeHandle.
@@ -35,7 +37,7 @@ var _ basetypes.ParseTreeHandle = (*ParseTree)(nil)
 // to free the resource when done.
 func NewParseTree(tree *tsitter.Tree, src []byte, lang string) *ParseTree {
 	pt := &ParseTree{tree: tree, src: src, lang: lang}
-	pt.refs.Store(1)
+	pt.refs = 1
 	return pt
 }
 
@@ -43,6 +45,11 @@ func NewParseTree(tree *tsitter.Tree, src []byte, lang string) *ParseTree {
 // Returns nil if this parse tree has been closed.
 func (pt *ParseTree) Tree() *tsitter.Tree {
 	if pt == nil {
+		return nil
+	}
+	pt.mu.RLock()
+	defer pt.mu.RUnlock()
+	if pt.closed {
 		return nil
 	}
 	return pt.tree
@@ -71,7 +78,12 @@ func (pt *ParseTree) Acquire() {
 	if pt == nil {
 		return
 	}
-	pt.refs.Add(1)
+	pt.mu.Lock()
+	defer pt.mu.Unlock()
+	if pt.closed || pt.refs <= 0 {
+		return
+	}
+	pt.refs++
 }
 
 // Release decrements the reference count by one; when the count reaches zero the underlying
@@ -80,11 +92,22 @@ func (pt *ParseTree) Release() {
 	if pt == nil {
 		return
 	}
-	if pt.refs.Add(-1) <= 0 {
-		if pt.tree != nil {
-			pt.tree.Close()
-			pt.tree = nil
-		}
+	pt.mu.Lock()
+	if pt.closed || pt.refs <= 0 {
+		pt.mu.Unlock()
+		return
+	}
+	pt.refs--
+	if pt.refs > 0 {
+		pt.mu.Unlock()
+		return
+	}
+	tree := pt.tree
+	pt.tree = nil
+	pt.closed = true
+	pt.mu.Unlock()
+	if tree != nil {
+		tree.Close()
 	}
 }
 
@@ -97,7 +120,12 @@ func (pt *ParseTree) Close() {
 // Returns nil if the ParseTree is empty. Some non-Go language extractors intentionally discard the
 // tree; this design avoids false positive error detection when no tree is present.
 func (pt *ParseTree) HasParseErrors() bool {
-	if pt == nil || pt.tree == nil {
+	if pt == nil {
+		return false
+	}
+	pt.mu.RLock()
+	defer pt.mu.RUnlock()
+	if pt.closed || pt.tree == nil {
 		return false
 	}
 	root := pt.tree.RootNode()
@@ -111,7 +139,12 @@ func (pt *ParseTree) HasParseErrors() bool {
 // Used to produce parse-error metrics that help the indexing health-check module identify problem files.
 // Returns 0 when the tree is nil.
 func (pt *ParseTree) CountParseErrors() int {
-	if pt == nil || pt.tree == nil {
+	if pt == nil {
+		return 0
+	}
+	pt.mu.RLock()
+	defer pt.mu.RUnlock()
+	if pt.closed || pt.tree == nil {
 		return 0
 	}
 	root := pt.tree.RootNode()

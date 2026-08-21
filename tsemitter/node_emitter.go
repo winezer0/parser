@@ -155,6 +155,9 @@ func (e *NodeEmitter) PrepareEdge(edge *basetypes.Edge) *basetypes.Edge {
 	if edge.SourceFile == "" {
 		edge.SourceFile = e.FilePath
 	}
+	if target := basetypes.ToNodeFromID(edge.To); target.NodeKind != "" {
+		edge.To = target.ToNodeID()
+	}
 	basetypes.ApplyParserContextToEdge(edge, e.Context)
 	clearImportEdgeSourceMeta(edge)
 	return edge

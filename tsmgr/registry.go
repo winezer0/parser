@@ -5,6 +5,7 @@ import (
 	"io"
 	"path/filepath"
 	"reflect"
+	"sort"
 	"strings"
 
 	"github.com/winezer0/parser/basetypes"
@@ -35,10 +36,16 @@ func NewRegistry() *Registry {
 // as file extensions; the rest are treated as exact file names (e.g. Makefile, CMakeLists.txt).
 // Each is mapped accordingly.
 func (r *Registry) Register(e basetypes.Extractor) {
+	if r == nil || e == nil {
+		return
+	}
 	if r.options != nil {
 		e = pipeline.ApplyExtractOptions(e, *r.options)
 	}
-	lang := e.Language()
+	lang := strings.ToLower(strings.TrimSpace(e.Language()))
+	if lang == "" {
+		return
+	}
 	if previous, exists := r.extractors[lang]; exists && !sameExtractor(previous, e) {
 		if closer, ok := previous.(io.Closer); ok {
 			_ = closer.Close()
@@ -46,6 +53,10 @@ func (r *Registry) Register(e basetypes.Extractor) {
 	}
 	r.extractors[lang] = e
 	for _, s := range e.Extensions() {
+		s = strings.ToLower(strings.TrimSpace(s))
+		if s == "" {
+			continue
+		}
 		if strings.HasPrefix(s, ".") {
 			r.extMap[s] = lang
 		} else {
@@ -87,13 +98,20 @@ func (r *Registry) Close() error {
 
 // GetByLanguage looks up the extractor for a given language name.
 func (r *Registry) GetByLanguage(lang string) (basetypes.Extractor, bool) {
-	e, ok := r.extractors[lang]
+	if r == nil {
+		return nil, false
+	}
+	e, ok := r.extractors[strings.ToLower(strings.TrimSpace(lang))]
 	return e, ok
 }
 
 // GetByExtension looks up the extractor for a given file extension.
 // Automatically prepends a leading dot if the caller passes an extension without one.
 func (r *Registry) GetByExtension(ext string) (basetypes.Extractor, bool) {
+	if r == nil {
+		return nil, false
+	}
+	ext = strings.ToLower(strings.TrimSpace(ext))
 	if !strings.HasPrefix(ext, ".") {
 		ext = "." + ext
 	}
@@ -122,22 +140,26 @@ func (r *Registry) DetectLanguage(filePath string) (string, bool) {
 //
 // Passing nil content performs name-only detection, identical to DetectLanguage.
 func (r *Registry) DetectLanguageContent(filePath string, content []byte) (string, bool) {
+	if r == nil {
+		return "", false
+	}
 	// Extract the bare file name.
 	base := filepath.Base(filePath)
+	lookupBase := strings.ToLower(base)
 	// 1. Prioritize exact file name match.
-	if lang, ok := r.nameMap[base]; ok {
+	if lang, ok := r.nameMap[lookupBase]; ok {
 		return lang, true
 	}
 	// 2. Match compound extension.
 	if idx := strings.LastIndex(base, "."); idx > 0 {
 		if prev := strings.LastIndex(base[:idx], "."); prev >= 0 {
-			if lang, ok := r.extMap[base[prev:]]; ok {
+			if lang, ok := r.extMap[strings.ToLower(base[prev:])]; ok {
 				return lang, true
 			}
 		}
 	}
 	// 3. Match single extension.
-	ext := filepath.Ext(filePath)
+	ext := strings.ToLower(filepath.Ext(filePath))
 	if lang, ok := r.extMap[ext]; ok {
 		// For ambiguous extensions, perform content-based disambiguation.
 		// Ambiguous extensions (.h, .m) are content-probed; the refined language is used
@@ -160,17 +182,21 @@ func (r *Registry) DetectLanguageContent(filePath string, content []byte) (strin
 
 // SupportedLanguages returns the names of all currently registered programming languages.
 func (r *Registry) SupportedLanguages() []string {
+	if r == nil {
+		return nil
+	}
 	langs := make([]string, 0, len(r.extractors))
 	for lang := range r.extractors {
 		langs = append(langs, lang)
 	}
+	sort.Strings(langs)
 	return langs
 }
 
 // RegisterAll registers all built-in language extractors into the current Registry.
 // The registration scope is selected by build tag:
-//   - default (slim): ~44 common languages
-//   - full: 264+ languages
+//   - default (slim): 12 semantic extractors
+//   - full: 12 semantic extractors; the full tag currently does not add extractors
 //
 // Logically identical to the package-level RegisterAll function; provided as a Registry method
 // for chaining convenience.
@@ -181,6 +207,9 @@ func (r *Registry) RegisterAll() {
 // RegisterAllWithOptions 注册全部内置语言提取器，并将可选解析阶段配置传给支持该配置的提取器。
 // options 为解析阶段配置；无返回值。
 func (r *Registry) RegisterAllWithOptions(options pipeline.ExtractOptions) {
+	if r == nil {
+		return
+	}
 	r.options = &options
 	defer func() { r.options = nil }()
 	registerLanguages(r)
