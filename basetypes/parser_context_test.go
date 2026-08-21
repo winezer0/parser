@@ -90,6 +90,23 @@ func TestApplyParserContextFillsOnlyMissingLanguage(t *testing.T) {
 	}
 }
 
+func TestApplyParserContextToNodeUsesStructuredScopeFields(t *testing.T) {
+	pc := &ParserContext{Workspace: &WorkspaceContext{
+		RepoPrefix: "repo", WorkspaceID: "workspace", ProjectID: "project", ScopeID: "scope",
+		Root: "/workspace",
+	}}
+	node := &Node{}
+	ApplyParserContextToNode(node, pc)
+	if node.RepoPrefix != "repo" || node.WorkspaceID != "workspace" || node.ProjectID != "project" || node.ScopeID != "scope" {
+		t.Fatalf("structured scope fields = %#v", node)
+	}
+	for _, key := range []string{MetaRepoPrefix, MetaWorkspaceID, MetaProjectID, MetaScopeID} {
+		if _, exists := node.Meta[key]; exists {
+			t.Fatalf("node Meta unexpectedly contains duplicated scope key %q: %#v", key, node.Meta)
+		}
+	}
+}
+
 func TestApplyParserContextToEdgeNormalizesArgumentPosition(t *testing.T) {
 	for _, tc := range []struct {
 		name string

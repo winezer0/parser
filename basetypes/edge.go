@@ -24,8 +24,6 @@ type Edge struct {
 	// Confidence is a 0~1 confidence score used for internal filtering and
 	// threshold decisions. It is excluded from JSON to reduce payload size.
 	Confidence float64 `json:"-"`
-	// ConfidenceLabel is the display label for the confidence level.
-	ConfidenceLabel string `json:"confidence_label,omitempty"`
 	// Origin is the original resolution source, such as ast_resolved,
 	// lsp_resolved, or ast_inferred.
 	Origin string `json:"origin,omitempty"`
@@ -41,7 +39,7 @@ type Edge struct {
 	// is not renamed (the local/exported name equals the upstream name) and
 	// on every non-import edge. The edge's To still targets the upstream
 	// (original) name, so the alias is the only place the renamed identifier
-	// is recorded. Not part of the edge identity / dedup key.
+	// is recorded. It is part of import/re-export edge identity.
 	Alias string `json:"alias,omitempty"`
 
 	// Meta stores private internal metadata for system logic.

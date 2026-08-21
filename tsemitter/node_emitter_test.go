@@ -100,8 +100,8 @@ func TestNodeEmitterInitNodeIDAppliesParserContext(t *testing.T) {
 	if node.ID != id || !strings.Contains(id, "[ScopeID:scope-1]") {
 		t.Fatalf("expected context-aware node id, got %q node=%#v", id, node)
 	}
-	if node.RepoPrefix != "repo-a" || node.Meta[basetypes.MetaProjectID] != "proj-1" {
-		t.Fatalf("expected parser context fields/meta, got %#v", node)
+	if node.RepoPrefix != "repo-a" || node.ProjectID != "proj-1" || node.Meta[basetypes.MetaProjectID] != nil {
+		t.Fatalf("expected parser context fields without duplicate scope meta, got %#v", node)
 	}
 }
 

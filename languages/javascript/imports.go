@@ -144,14 +144,7 @@ func (h *JSHandler) emitImport(m prequery.QueryResult, em *tsemitter.NodeEmitter
 	importSource := jsImportSource(path)
 	path, importSource = em.ApplyImportContext(path, importSource)
 	bindings := jsImportBindings(m.Captures["import.def"].Node, src)
-	primaryAlias := ""
-	if len(bindings) > 0 {
-		primaryAlias = bindings[0].Alias
-	}
 	meta := basetypes.ApplyImportSourceMeta(map[string]any{basetypes.MetaPath: path}, importSource)
-	if primaryAlias != "" {
-		meta[basetypes.MetaAlias] = primaryAlias
-	}
 	importNodeID := basetypes.ToNodeIDWithContext(basetypes.ToNode{
 		FilePath:   em.FilePath,
 		Name:       path,
@@ -180,12 +173,16 @@ func (h *JSHandler) emitImport(m prequery.QueryResult, em *tsemitter.NodeEmitter
 	moduleImportToNode := basetypes.ToNode{NodeKind: basetypes.KindImport, PkgName: path, Name: path, ImportType: basetypes.ImportTypeModule, Language: basetypes.LanguageJavaScript, IsResolved: false}
 	edge := basetypes.MakeEdge(em.FileID, moduleImportToNode, basetypes.EdgeImports, em.FilePath, line)
 	edge.Source = importSource
-	edge.Meta = jsImportBindingMeta(path, bindings)
 	em.Result.AddEdge(em.PrepareEdge(edge))
 	for _, binding := range bindings {
 		if binding.Alias == "" {
 			continue
 		}
+		importedName := binding.ImportedName
+		if importedName == "" {
+			importedName = "default"
+		}
+		em.Result.AddImportBindingFact(basetypes.ImportBindingFact{ImportPath: path, LocalName: binding.Alias, ImportedName: importedName, StartLine: line})
 		bindingImportToNode := basetypes.ToNode{NodeKind: basetypes.KindImport, PkgName: path, Name: binding.ImportedName, ImportType: basetypes.ImportTypeModule, Language: basetypes.LanguageJavaScript, IsResolved: false, Alias: binding.Alias}
 		bindingEdge := basetypes.MakeEdge(em.FileID, bindingImportToNode, basetypes.EdgeImports, em.FilePath, line)
 		bindingEdge.Source = importSource
@@ -198,23 +195,6 @@ func (h *JSHandler) emitImport(m prequery.QueryResult, em *tsemitter.NodeEmitter
 			bindingEdge.Meta[basetypes.MetaImportPath] = path
 		}
 		em.Result.AddEdge(em.PrepareEdge(bindingEdge))
-	}
-}
-
-// jsImportBindingMeta Constructs structured binding metadata for the main import edge.
-func jsImportBindingMeta(path string, bindings []jsImportBinding) map[string]any {
-	aliases := make(map[string]string)
-	for _, binding := range bindings {
-		if binding.Alias != "" && binding.ImportedName != "" && binding.Alias != binding.ImportedName {
-			aliases[binding.Alias] = binding.ImportedName
-		}
-	}
-	if len(aliases) == 0 {
-		return nil
-	}
-	return map[string]any{
-		basetypes.MetaImportPath:     path,
-		basetypes.MetaImportBindings: aliases,
 	}
 }
 
@@ -299,9 +279,6 @@ func (h *JSHandler) emitRequire(m prequery.QueryResult, em *tsemitter.NodeEmitte
 	path, importSource = em.ApplyImportContext(path, importSource)
 	alias := jsRequireAlias(m.Captures["req.def"].Node, src)
 	meta := basetypes.ApplyImportSourceMeta(map[string]any{basetypes.MetaPath: path}, importSource)
-	if alias != "" {
-		meta[basetypes.MetaAlias] = alias
-	}
 	importNodeID := basetypes.ToNodeIDWithContext(basetypes.ToNode{
 		FilePath:   em.FilePath,
 		Name:       path,
@@ -324,6 +301,22 @@ func (h *JSHandler) emitRequire(m prequery.QueryResult, em *tsemitter.NodeEmitte
 	importEdge.Source = importSource
 	importEdge.Alias = alias
 	em.Result.AddEdge(em.PrepareEdge(importEdge))
+	localName := alias
+	if localName == "" {
+		localName = jsImportPathLeaf(path)
+	}
+	em.Result.AddImportBindingFact(basetypes.ImportBindingFact{ImportPath: path, LocalName: localName, ImportedName: localName, StartLine: line})
+}
+
+func jsImportPathLeaf(path string) string {
+	path = strings.TrimSuffix(path, "/")
+	if index := strings.LastIndexAny(path, "/\\"); index >= 0 {
+		path = path[index+1:]
+	}
+	if index := strings.LastIndex(path, "."); index > 0 {
+		path = path[index+1:]
+	}
+	return path
 }
 
 func jsImportSource(path string) string {

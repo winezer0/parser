@@ -308,6 +308,11 @@ func (p *ExtractPipeline) Run(filePath string, src []byte, pc *basetypes.ParserC
 	graphrelations.NormalizeFrameworkMetadata(result)
 	graphrelations.EnsureRouteProvides(result)
 	result.DeduplicateEdges()
+	var bindingErr error
+	result.ImportBindingFacts, bindingErr = basetypes.BuildImportBindingFacts(result.Edges, result.ImportBindingFacts)
+	if bindingErr != nil {
+		return nil, bindingErr
+	}
 	result.Timing.Record(basetypes.StageFinalize, time.Since(finalizeStarted), len(result.Nodes), len(result.Edges))
 	result.Timing.Total = time.Since(started)
 	return result, nil

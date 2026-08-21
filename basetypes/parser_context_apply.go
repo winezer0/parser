@@ -20,7 +20,7 @@ func ApplyParserContextToNode(n *Node, pc *ParserContext) {
 			n.Language = pc.Module.Language
 		}
 	}
-	applyParserContextMeta(&n.Meta, pc)
+	applyParserContextNodeMeta(&n.Meta, pc)
 }
 
 // ApplyParserContextToToNode fills ToNode fields from parser context.
@@ -126,6 +126,20 @@ func applyParserContextMeta(meta *map[string]any, pc *ParserContext) {
 		setContextMeta(meta, MetaWorkspaceID, pc.Workspace.WorkspaceID)
 		setContextMeta(meta, MetaProjectID, pc.Workspace.ProjectID)
 		setContextMeta(meta, MetaScopeID, pc.Workspace.ScopeID)
+		setContextMeta(meta, MetaWorkspaceRoot, pc.Workspace.Root)
+	}
+	if pc.Module != nil {
+		setContextMeta(meta, MetaModuleName, pc.Module.ModuleName)
+		setContextMeta(meta, MetaModuleRoot, pc.Module.Root)
+		setContextMeta(meta, MetaModuleLanguage, pc.Module.Language)
+	}
+}
+
+func applyParserContextNodeMeta(meta *map[string]any, pc *ParserContext) {
+	if pc == nil {
+		return
+	}
+	if pc.Workspace != nil {
 		setContextMeta(meta, MetaWorkspaceRoot, pc.Workspace.Root)
 	}
 	if pc.Module != nil {

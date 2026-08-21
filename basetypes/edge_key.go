@@ -14,15 +14,30 @@ type EdgeKey struct {
 	FilePath string   // File path where the relation appears
 	Line     int      // Source code line number of the relation
 	ArgCount string   // Canonical accepted argument range; empty means unknown
+	Alias    string   // Canonical import/re-export alias; empty for other edges
 }
 
 // EdgeKeyOf extracts the logical unique edge key from an edge instance.
 // It uses the source node, destination node, relation kind, file path, and
-// line number and accepted argument range for graph deduplication and index matching.
+// line number, accepted argument range, and import/re-export alias for graph
+// deduplication and index matching.
 func EdgeKeyOf(e *Edge) EdgeKey {
 	argCount := ""
 	if e != nil && e.ArgCount != nil {
 		argCount = e.ArgCount.String()
 	}
-	return EdgeKey{From: e.From, To: e.To, Kind: e.Kind, FilePath: e.SourceFile, Line: e.Line, ArgCount: argCount}
+	return EdgeKey{From: e.From, To: e.To, Kind: e.Kind, FilePath: e.SourceFile, Line: e.Line, ArgCount: argCount, Alias: CanonicalEdgeAlias(e)}
+}
+
+// CanonicalEdgeAlias returns the identity-bearing alias for import-like edges.
+func CanonicalEdgeAlias(e *Edge) string {
+	if e == nil {
+		return ""
+	}
+	switch e.Kind {
+	case EdgeImports, EdgeReExports:
+		return e.Alias
+	default:
+		return ""
+	}
 }

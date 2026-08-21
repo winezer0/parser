@@ -193,9 +193,6 @@ func (e *pyRelativeImportEmitter) newImportNode(name, metaPath, alias string) *b
 	meta := basetypes.ApplyImportSourceMeta(map[string]any{
 		basetypes.MetaPath: metaPath,
 	}, basetypes.SourceLocal)
-	if alias != "" {
-		meta[basetypes.MetaAlias] = alias
-	}
 	node := &basetypes.Node{
 		Kind:      basetypes.KindImport,
 		Name:      name,

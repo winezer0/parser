@@ -61,11 +61,8 @@ func TestExtractImportAlias(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	for _, n := range result.Nodes {
-		if n.Kind != basetypes.KindImport {
-			continue
-		}
-		if n.Meta[basetypes.MetaPath] == "numpy" && n.Meta[basetypes.MetaAlias] == "np" {
+	for _, e := range result.Edges {
+		if e.Kind == basetypes.EdgeImports && e.Alias == "np" {
 			return
 		}
 	}

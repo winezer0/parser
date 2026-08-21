@@ -250,7 +250,6 @@ func TestMemoryStore_PersistEdgeAttributes(t *testing.T) {
 
 	t.Run("edge attribute changes are already visible", func(t *testing.T) {
 		edge.Confidence = 1.0
-		edge.ConfidenceLabel = basetypes.ConfLabelExtracted
 		edge.Meta = map[string]any{basetypes.MetaSemanticSource: "unit-test"}
 
 		m.PersistEdgeAttributes(edge)
@@ -258,7 +257,6 @@ func TestMemoryStore_PersistEdgeAttributes(t *testing.T) {
 		edges := m.getOutEdges(testNodeIDA)
 		require.Len(t, edges, 1)
 		assert.Equal(t, 1.0, edges[0].Confidence)
-		assert.Equal(t, basetypes.ConfLabelExtracted, edges[0].ConfidenceLabel)
 		assert.Equal(t, "unit-test", edges[0].Meta[basetypes.MetaSemanticSource])
 	})
 

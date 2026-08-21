@@ -90,7 +90,7 @@ func detectTSShapeKind(em *tsemitter.NodeEmitter, typeName string) string {
 		case basetypes.KindInterface:
 			return "interface"
 		case basetypes.KindType:
-			if isAlias, _ := n.Meta[basetypes.MetaAlias].(bool); isAlias {
+			if isAlias, _ := n.Meta[basetypes.MetaTypeAlias].(bool); isAlias {
 				return "type"
 			}
 			return "class"

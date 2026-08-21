@@ -101,7 +101,7 @@ func (h *GoHandler) emitTypeAlias(m prequery.QueryResult, em *tsemitter.NodeEmit
 		Name:     name,
 		FilePath: em.FilePath, StartLine: def.StartLine + 1, EndLine: def.EndLine + 1,
 		Language: basetypes.LanguageGo, PkgName: em.PkgName,
-		Meta: map[string]any{basetypes.MetaAlias: true},
+		Meta: map[string]any{basetypes.MetaTypeAlias: true},
 	}
 	em.PrepareNode(node)
 	if doc := ExtractDocAbove(src, def.StartLine, DocLangSlashSlash); doc != "" {
