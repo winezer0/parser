@@ -7,7 +7,7 @@ import (
 	"github.com/winezer0/parser/tsemitter"
 )
 
-func TestMaterializeParserOwnedEndpointsCreatesStdPackageSymbolNode(t *testing.T) {
+func TestMaterializeParserOwnedEndpointsKeepsStdPackageCallUnresolved(t *testing.T) {
 	result := &basetypes.ExtractionResult{}
 	localID := basetypes.ToNode{
 		NodeKind: basetypes.KindLocal, Name: "out", FilePath: "main.go",
@@ -29,10 +29,12 @@ func TestMaterializeParserOwnedEndpointsCreatesStdPackageSymbolNode(t *testing.T
 	MaterializeParserOwnedEndpoints(&em)
 
 	target := basetypes.ParseToNode(result.Edges[0].From)
-	if !target.IsResolved || target.NodeKind != basetypes.KindMethod || target.Name != "CombinedOutput" || target.PkgName != "os/exec" {
-		t.Fatalf("expected resolved Go std package method endpoint, got %s", result.Edges[0].From)
+	if target.IsResolved || target.NodeKind != basetypes.KindMethod || target.Name != "CombinedOutput" || target.PkgName != "os/exec" {
+		t.Fatalf("expected unresolved Go std package method endpoint, got %s", result.Edges[0].From)
 	}
-	requireStdNode(t, result, result.Edges[0].From, basetypes.KindMethod)
+	if len(result.Nodes) != 1 {
+		t.Fatalf("unexpected parser-owned std node: %#v", result.Nodes)
+	}
 }
 
 func TestMaterializeParserOwnedEndpointsCreatesGoStdPackageVariableNode(t *testing.T) {

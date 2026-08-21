@@ -57,11 +57,4 @@ var parserOwnedRules = []parserOwnedRule{
 			return m.stdPackageSymbolNodeID(tn)
 		},
 	},
-	{
-		name:  "std_package_symbol",
-		match: isStdPackageSymbolEndpoint,
-		build: func(m *parserOwnedNodeMaterializer, _ *basetypes.Edge, tn basetypes.ToNode) string {
-			return m.stdPackageSymbolNodeID(tn)
-		},
-	},
 }

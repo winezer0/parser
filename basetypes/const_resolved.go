@@ -1,7 +1,5 @@
 package basetypes
 
-import "strings"
-
 const (
 	// ResolvedNode is the canonical prefix for resolved node IDs.
 	ResolvedNode       = "NODE"
@@ -24,13 +22,13 @@ func IsCanonicalUnresolvedTarget(id string) bool {
 }
 
 func IsUnresolvedTarget(id string) bool {
-	return strings.HasPrefix(id, UnresolvedNodePrefix)
+	return IsCanonicalUnresolvedTarget(id)
 }
 
 // UnresolvedName extracts the original symbol name from an unresolved target ID.
 // It parses the canonical unified format and returns the Name field.
 func UnresolvedName(id string) string {
-	if strings.HasPrefix(id, UnresolvedNodePrefix) {
+	if IsCanonicalUnresolvedTarget(id) {
 		return ParseUnifiedNodeID(id).Name
 	}
 	return ""

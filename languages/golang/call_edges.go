@@ -11,9 +11,11 @@ import (
 // emitGoCallEdge emits a function call edge (using ToNode)
 // tenv is used to look up the receiver type and set receiver_type metadata
 func (h *GoHandler) emitGoCallEdge(c goDeferredCall, callerID string, imports map[string]string, tenv typeEnv, em *tsemitter.NodeEmitter) {
-	toNode := buildCallTarget(c, imports)
+	toNode := buildCallTarget(c, imports, callerID, em.FilePath)
 	edge := basetypes.MakeEdge(callerID, toNode, basetypes.EdgeCalls, em.FilePath, c.line)
 	edge.Source = goCallTargetSource(c, imports)
+	stampGoImportCallCandidate(edge, c, imports)
+	applyGoReceiverName(edge, c, imports)
 
 	// Set receiver_type metadata (type environment inference)
 	if c.isSelector && tenv != nil {
@@ -98,18 +100,22 @@ func (h *GoHandler) resolveSpawnTarget(c goDeferredCall, result *basetypes.Extra
 }
 
 // buildCallTarget builds a target ToNode based on the call type
-func buildCallTarget(c goDeferredCall, imports map[string]string) basetypes.ToNode {
+func buildCallTarget(c goDeferredCall, imports map[string]string, callerID, filePath string) basetypes.ToNode {
+	startCol := 0
+	if c.callNode != nil {
+		startCol = int(c.callNode.StartPoint().Column)
+	}
 	if !c.isSelector {
-		toNode := basetypes.ToNode{NodeKind: basetypes.KindFunction, Name: c.callName, Language: basetypes.LanguageGo, IsResolved: false}
+		toNode := basetypes.ToNode{NodeKind: basetypes.KindFunction, Name: c.callName, FilePath: filePath, StartLine: c.line, StartCol: startCol, ScopeID: callerID, Language: basetypes.LanguageGo, IsResolved: false}
 		toNode.ArgCount = langutils.CountFieldArguments(c.callNode, "arguments")
 		return toNode
 	}
 	if importPath, ok := imports[c.receiver]; ok {
-		toNode := basetypes.ToNode{NodeKind: basetypes.KindFunction, Name: c.method, PkgName: importPath, Language: basetypes.LanguageGo, IsResolved: true}
+		toNode := basetypes.ToNode{NodeKind: basetypes.KindFunction, Name: c.method, PkgName: importPath, FilePath: filePath, StartLine: c.line, StartCol: startCol, ScopeID: callerID, Language: basetypes.LanguageGo, IsResolved: false}
 		toNode.ArgCount = langutils.CountFieldArguments(c.callNode, "arguments")
 		return toNode
 	}
-	toNode := basetypes.ToNode{NodeKind: basetypes.KindMethod, Method: c.method, Language: basetypes.LanguageGo, IsResolved: false}
+	toNode := basetypes.ToNode{NodeKind: basetypes.KindMethod, Method: c.method, FilePath: filePath, StartLine: c.line, StartCol: startCol, ScopeID: callerID, Language: basetypes.LanguageGo, IsResolved: false}
 	toNode.Name = c.method
 	toNode.ArgCount = langutils.CountFieldArguments(c.callNode, "arguments")
 	return toNode
@@ -160,16 +166,29 @@ type goAdvancedCallCtx struct {
 
 // buildGoAdvancedCallEdge constructs an advanced call edge and fills in non-Temporal-wrapper metadata
 func (h *GoHandler) buildGoAdvancedCallEdge(c goDeferredCall, ctx goAdvancedCallCtx) *basetypes.Edge {
-	toNode := buildCallTarget(c, ctx.imports)
+	toNode := buildCallTarget(c, ctx.imports, ctx.callerID, ctx.em.FilePath)
 	edge := basetypes.MakeEdge(ctx.callerID, toNode, basetypes.EdgeCalls, ctx.em.FilePath, c.line)
 	edge.Source = goCallTargetSource(c, ctx.imports)
+	stampGoImportCallCandidate(edge, c, ctx.imports)
+	applyGoReceiverName(edge, c, ctx.imports)
 	applyGoReceiverOwnership(edge, c, ctx)
 	applyGoReceiverType(edge, c, ctx)
-	applyGoStdlibReceiverTarget(edge, c, ctx)
 	// Return value usage classification
 	h.stampGoReturnUsage(edge, c, ctx.callerID, ctx.src, ctx.paramNamesByFunc)
 	attachGoTemporalArgNamesForCaller(h, edge, c, ctx)
 	return edge
+}
+
+// applyGoReceiverName preserves a local selector receiver for resolver-side value-flow binding.
+// Imported package qualifiers are not object receivers and remain represented by import metadata.
+func applyGoReceiverName(edge *basetypes.Edge, c goDeferredCall, imports map[string]string) {
+	if edge == nil || !c.isSelector || c.receiver == "" || strings.ContainsAny(c.receiver, ".()[]") {
+		return
+	}
+	if _, imported := imports[c.receiver]; imported {
+		return
+	}
+	ensureGoEdgeMeta(edge)[basetypes.MetaReceiver] = c.receiver
 }
 
 // applyGoReceiverOwnership marks whether the call acts on the current method receiver or its fields
@@ -180,11 +199,11 @@ func applyGoReceiverOwnership(edge *basetypes.Edge, c goDeferredCall, ctx goAdva
 		return
 	}
 	if c.receiver == recvName {
-		edge.Meta = map[string]any{basetypes.MetaRecvSelf: true}
+		ensureGoEdgeMeta(edge)[basetypes.MetaRecvSelf] = true
 		return
 	}
 	if f, ok := ownReceiverField(c.receiver, recvName); ok {
-		edge.Meta = map[string]any{basetypes.MetaRecvField: f}
+		ensureGoEdgeMeta(edge)[basetypes.MetaRecvField] = f
 	}
 }
 
@@ -321,6 +340,23 @@ func ensureGoEdgeMeta(edge *basetypes.Edge) map[string]any {
 		edge.Meta = map[string]any{}
 	}
 	return edge.Meta
+}
+
+// stampGoImportCallCandidate records the import binding evidence carried by a Go selector call.
+func stampGoImportCallCandidate(edge *basetypes.Edge, call goDeferredCall, imports map[string]string) {
+	if edge == nil || !call.isSelector {
+		return
+	}
+	importPath, ok := imports[call.receiver]
+	if !ok || importPath == "" || call.method == "" {
+		return
+	}
+	meta := ensureGoEdgeMeta(edge)
+	meta[basetypes.MetaImportPath] = importPath
+	meta[basetypes.MetaImportLocalName] = call.receiver
+	meta[basetypes.MetaImportedName] = call.method
+	meta[basetypes.MetaBindingConfidence] = basetypes.ImportBindingConfidenceExact
+	meta[basetypes.MetaResolverReason] = basetypes.ResolverReasonCrossFileOrDynamic
 }
 
 // stampGoReturnUsage stamps the return value usage classification on the call edge

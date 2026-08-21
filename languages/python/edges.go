@@ -52,7 +52,7 @@ func (h *PyHandler) resolveDynamicCall(
 	callerID string, c pyDeferredCall, filePath string,
 	result *basetypes.ExtractionResult,
 ) {
-	toNode := basetypes.ToNode{NodeKind: basetypes.KindImport, PkgName: "*", Name: "*", ImportType: "", IsResolved: true}
+	toNode := pyCallCandidate(callerID, filePath, c, basetypes.KindFunction, "*", "")
 	toNode.ArgCount = c.argCount
 	edge := basetypes.MakeEdge(callerID, toNode, basetypes.EdgeCalls, filePath, c.line)
 	edge.Source = basetypes.SourceUnknown
@@ -71,23 +71,15 @@ func (h *PyHandler) resolveAttrCall(
 	result *basetypes.ExtractionResult,
 ) {
 	if importPath, ok := lookupPyImport(c.receiver, imports); ok {
-		toNode := basetypes.ToNode{
-			NodeKind: basetypes.KindMethod, Name: c.name, PkgName: importPath,
-			Language: basetypes.LanguagePython, IsResolved: true,
-		}
-		toNode.ArgCount = c.argCount
+		toNode := pyCallCandidate(callerID, filePath, c, basetypes.KindFunction, c.name, importPath)
 		edge := basetypes.MakeEdge(callerID, toNode, basetypes.EdgeCalls, filePath, c.line)
 		edge.Source = basetypes.SourceImport
-		edge.Origin = basetypes.OriginASTResolved
+		stampPyImportCallCandidate(edge, c.receiver, c.name, importPath)
 		h.stampPyReturnUsage(edge, c.expr, c.src)
 		result.AddEdge(edge)
 		return
 	}
-	toNode := basetypes.ToNode{
-		NodeKind: basetypes.KindMethod, Name: c.name,
-		Language: basetypes.LanguagePython, IsResolved: false,
-	}
-	toNode.ArgCount = c.argCount
+	toNode := pyCallCandidate(callerID, filePath, c, basetypes.KindMethod, c.name, "")
 	edge := basetypes.MakeEdge(callerID, toNode, basetypes.EdgeCalls, filePath, c.line)
 	edge.Source = basetypes.SourceUnknown
 	edge.Origin = basetypes.OriginASTInferred
@@ -111,14 +103,11 @@ func (h *PyHandler) resolvePlainCall(
 	result *basetypes.ExtractionResult,
 ) {
 	if importPath, ok := lookupPyImport(c.name, imports); ok {
-		toNode := basetypes.ToNode{
-			NodeKind: basetypes.KindMethod, Name: c.name, PkgName: importPath,
-			Language: basetypes.LanguagePython, IsResolved: true,
-		}
-		toNode.ArgCount = c.argCount
+		importedName := pyImportedName(result, c.name, importPath)
+		toNode := pyCallCandidate(callerID, filePath, c, basetypes.KindFunction, importedName, importPath)
 		edge := basetypes.MakeEdge(callerID, toNode, basetypes.EdgeCalls, filePath, c.line)
 		edge.Source = basetypes.SourceImport
-		edge.Origin = basetypes.OriginASTResolved
+		stampPyImportCallCandidate(edge, c.name, importedName, importPath)
 		h.stampPyReturnUsage(edge, c.expr, c.src)
 		result.AddEdge(edge)
 		if c.name == "Depends" {
@@ -126,11 +115,7 @@ func (h *PyHandler) resolvePlainCall(
 		}
 		return
 	}
-	toNode := basetypes.ToNode{
-		NodeKind: basetypes.KindFunction, Name: c.name,
-		Language: basetypes.LanguagePython, IsResolved: false,
-	}
-	toNode.ArgCount = c.argCount
+	toNode := pyCallCandidate(callerID, filePath, c, basetypes.KindFunction, c.name, "")
 	edge := basetypes.MakeEdge(callerID, toNode, basetypes.EdgeCalls, filePath, c.line)
 	edge.Source = basetypes.SourceUnknown
 	edge.Origin = basetypes.OriginASTInferred
@@ -139,6 +124,45 @@ func (h *PyHandler) resolvePlainCall(
 	if c.name == "Depends" {
 		h.emitFastAPIDependsEdge(callerID, c, filePath, result)
 	}
+}
+
+func pyImportedName(result *basetypes.ExtractionResult, localName, importPath string) string {
+	if result != nil {
+		for _, binding := range result.ImportBindingFacts {
+			if binding.LocalName == localName && binding.ImportPath == importPath && binding.ImportedName != "" {
+				return binding.ImportedName
+			}
+		}
+	}
+	return localName
+}
+
+// pyCallCandidate constructs a location-scoped unresolved Python call target.
+func pyCallCandidate(callerID, filePath string, call pyDeferredCall, kind basetypes.NodeKind, name, importPath string) basetypes.ToNode {
+	startCol := 0
+	if call.expr != nil {
+		startCol = int(call.expr.StartPoint().Column)
+	}
+	return basetypes.ToNode{
+		NodeKind: kind, Name: name, PkgName: importPath,
+		FilePath: filePath, StartLine: call.line, StartCol: startCol, ScopeID: callerID,
+		Language: basetypes.LanguagePython, ArgCount: call.argCount, IsResolved: false,
+	}
+}
+
+// stampPyImportCallCandidate records the import binding evidence carried by a Python call.
+func stampPyImportCallCandidate(edge *basetypes.Edge, localName, importedName, importPath string) {
+	if edge == nil {
+		return
+	}
+	if edge.Meta == nil {
+		edge.Meta = make(map[string]any)
+	}
+	edge.Meta[basetypes.MetaImportPath] = importPath
+	edge.Meta[basetypes.MetaImportLocalName] = localName
+	edge.Meta[basetypes.MetaImportedName] = importedName
+	edge.Meta[basetypes.MetaBindingConfidence] = basetypes.ImportBindingConfidenceExact
+	edge.Meta[basetypes.MetaResolverReason] = basetypes.ResolverReasonCrossFileOrDynamic
 }
 
 func (h *PyHandler) emitFastAPIDependsEdge(

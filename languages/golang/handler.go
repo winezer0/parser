@@ -77,6 +77,7 @@ func (h *GoHandler) ExtractNodes(src []byte, em *tsemitter.NodeEmitter, ctx *bas
 	// Extract package name
 	em.PkgName = langutils.DerivePackageName(em.FilePath, em.Language, em.Root, src)
 	imports := make(map[string]string)
+	collectGoImportAliases(em.Root, src, em, imports)
 	wfAlias := goWorkflowReceiverAlias(em.Root, src)
 	tenv := make(typeEnv)
 	paramsByFunc := map[string]typeEnv{}

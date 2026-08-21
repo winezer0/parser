@@ -254,7 +254,7 @@ func _pyImportFromWalkChildren(
 		case "dotted_name":
 			name := child.Content(src)
 			if name != "" {
-				imports[name] = module + "." + name
+				imports[name] = module
 			}
 		case "aliased_import":
 			nameNode := child.ChildByFieldName("name")
@@ -263,7 +263,7 @@ func _pyImportFromWalkChildren(
 				name := nameNode.Content(src)
 				alias := aliasNode.Content(src)
 				if name != "" && alias != "" {
-					imports[alias] = module + "." + name
+					imports[alias] = module
 				}
 			}
 		}

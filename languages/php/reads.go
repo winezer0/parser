@@ -44,7 +44,7 @@ func phpCapturePropExpr(node *sitter.Node, src []byte) phpDeferredPropExpr {
 	}
 }
 
-func (h *PhpHandler) phpEmitFieldReads(filePath string, result *basetypes.ExtractionResult, propExprs []phpDeferredPropExpr, tenv map[string]string, pc *basetypes.ParserContext, closureBodies map[string]*sitter.Node) {
+func (h *PhpHandler) phpEmitFieldReads(filePath string, result *basetypes.ExtractionResult, propExprs []phpDeferredPropExpr, tenv *phpTypeEnv, pc *basetypes.ParserContext, closureBodies map[string]*sitter.Node) {
 	funcRangeIndex := basetypes.BuildFuncRangeIndex(result)
 	for _, expr := range propExprs {
 		if expr.isWrite {
@@ -57,7 +57,7 @@ func (h *PhpHandler) phpEmitFieldReads(filePath string, result *basetypes.Extrac
 		if callerID == "" {
 			continue
 		}
-		receiverType := tenv[expr.objName]
+		receiverType := tenv.lookup(expr.objName, expr.line)
 		recv := expr.objName
 		if receiverType != "" {
 			recv = receiverType
@@ -75,7 +75,7 @@ func (h *PhpHandler) phpEmitFieldReads(filePath string, result *basetypes.Extrac
 	}
 }
 
-func (h *PhpHandler) phpEmitFieldWrites(filePath string, result *basetypes.ExtractionResult, propExprs []phpDeferredPropExpr, tenv map[string]string, pc *basetypes.ParserContext, closureBodies map[string]*sitter.Node) {
+func (h *PhpHandler) phpEmitFieldWrites(filePath string, result *basetypes.ExtractionResult, propExprs []phpDeferredPropExpr, tenv *phpTypeEnv, pc *basetypes.ParserContext, closureBodies map[string]*sitter.Node) {
 	funcRangeIndex := basetypes.BuildFuncRangeIndex(result)
 	for _, expr := range propExprs {
 		if !expr.isWrite {
@@ -88,7 +88,7 @@ func (h *PhpHandler) phpEmitFieldWrites(filePath string, result *basetypes.Extra
 		if callerID == "" {
 			continue
 		}
-		receiverType := tenv[expr.objName]
+		receiverType := tenv.lookup(expr.objName, expr.line)
 		recv := expr.objName
 		if receiverType != "" {
 			recv = receiverType

@@ -38,7 +38,9 @@ langmeta/
 │
 └── stdlib/        标准库导入路径检测
     ├── stdlib.go      核心函数 IsStdLib + 各语言专用检测
-    └── stdlib_data.go 静态前缀匹配表（14 种语言）
+    ├── stdlib_data.go 静态前缀匹配表（14 种语言）
+    ├── symbols.go     精确标准库函数、工厂和 receiver 方法查询
+    └── symbols_go.go  Go 标准库 API 目录
 ```
 
 ---
@@ -130,6 +132,9 @@ Go、Python、JavaScript、PHP、Java、C#、Ruby、Swift
 | 函数 | 说明 |
 |------|------|
 | `IsStdLib(lang, pkgPath string) bool` | 判断导入路径是否属于该语言的标准库 |
+| `LookupFunction(language, packagePath, name string)` | 查询精确标准库函数 |
+| `LookupFactoryReturn(language, packagePath, function string)` | 查询标准库工厂返回的 receiver 类型 |
+| `LookupReceiverMethod(language, packagePath, receiver, method string)` | 查询精确标准库 receiver 方法 |
 | `hasDottedPrefix(importPath string, roots ...string) bool` | 判断路径是否匹配给定根前缀（点号分隔） |
 
 #### 典型用途
@@ -137,6 +142,11 @@ Go、Python、JavaScript、PHP、Java、C#、Ruby、Swift
 - P2 导入边解析时区分「标准库导入」与「项目内 / 第三方导入」
 - 依赖图构建时过滤标准库节点
 - 契约分析时忽略标准库内部调用链
+- resolver 物化未索引的标准库函数和 receiver 方法
+
+标准库路径判断与 API 符号判断是两个独立层次：`IsStdLib` 只能证明包路径类别，不能单独证明具体函数或方法存在；后者必须使用精确的 `Lookup*` 查询。
+
+标准库符号按职责分为 `Function`、`Factory` 和 `Method` 三种模型，并通过不可变索引执行精确查询。当前 Go 目录优先覆盖 `database/sql`、`net/http` 和 `os/exec` 的审计相关 API。
 
 ---
 

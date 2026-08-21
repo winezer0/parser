@@ -31,6 +31,13 @@ func (h *JSHandler) ProcessCalls(src []byte, em *tsemitter.NodeEmitter, ctx *bas
 		}
 
 		if c.isMember {
+			if binding, ok := jsImportBindingFor(em.Result, c.receiver); ok {
+				toNode := basetypes.ToNode{TypeName: jsImportedReceiverType(binding), Method: c.name, PkgName: binding.ImportPath, ImportType: basetypes.ImportTypeModule, Language: basetypes.LanguageJavaScript, NodeKind: basetypes.KindMethod, IsResolved: false, ArgCount: c.argCount}
+				edge := basetypes.MakeEdge(callerID, toNode, basetypes.EdgeCalls, em.FilePath, c.line)
+				stampJSImportCallCandidate(edge, c.receiver, c.name, binding.ImportPath)
+				em.Result.AddEdge(em.PrepareEdge(edge))
+				continue
+			}
 			toNode := basetypes.ToNode{TypeName: "*", Method: c.name, Language: basetypes.LanguageJavaScript, NodeKind: basetypes.KindMethod, IsResolved: false}
 			toNode.ArgCount = c.argCount
 			edge := basetypes.MakeEdge(callerID, toNode, basetypes.EdgeCalls, em.FilePath, c.line)
@@ -45,14 +52,68 @@ func (h *JSHandler) ProcessCalls(src []byte, em *tsemitter.NodeEmitter, ctx *bas
 			// import and inheritance binding after all files are indexed.
 			toNode := basetypes.ToNode{Name: c.name, Language: basetypes.LanguageJavaScript, NodeKind: basetypes.KindType, IsResolved: false}
 			toNode.ArgCount = c.argCount
+			if binding, ok := jsImportBindingFor(em.Result, c.name); ok {
+				toNode.Name = binding.ImportedName
+				toNode.PkgName = binding.ImportPath
+				toNode.ImportType = basetypes.ImportTypeModule
+			}
 			edge := basetypes.MakeEdge(callerID, toNode, basetypes.EdgeInstantiates, em.FilePath, c.line)
 			edge.Meta = map[string]any{basetypes.MetaIsConstructor: true}
+			if binding, ok := jsImportBindingFor(em.Result, c.name); ok {
+				stampJSImportCallCandidate(edge, c.name, binding.ImportedName, binding.ImportPath)
+			}
 			em.Result.AddEdge(em.PrepareEdge(edge))
 			continue
 		}
 
 		toNode := basetypes.ToNode{Name: c.name, Language: basetypes.LanguageJavaScript, NodeKind: basetypes.KindFunction, IsResolved: false, ArgCount: c.argCount}
 		edge := basetypes.MakeEdge(callerID, toNode, basetypes.EdgeCalls, em.FilePath, c.line)
+		if binding, ok := jsImportBindingFor(em.Result, c.name); ok {
+			targetName := binding.ImportedName
+			if targetName == "" || targetName == "*" {
+				targetName = c.name
+			}
+			edge.To = basetypes.ToNode{NodeKind: basetypes.KindFunction, Name: targetName, PkgName: binding.ImportPath, ImportType: basetypes.ImportTypeModule, Language: basetypes.LanguageJavaScript, IsResolved: false, ArgCount: c.argCount}.ToNodeID()
+			stampJSImportCallCandidate(edge, c.name, targetName, binding.ImportPath)
+		}
 		em.Result.AddEdge(em.PrepareEdge(edge))
 	}
+}
+
+func jsImportBindingFor(result *basetypes.ExtractionResult, localName string) (basetypes.ImportBindingFact, bool) {
+	if result == nil || localName == "" {
+		return basetypes.ImportBindingFact{}, false
+	}
+	var found basetypes.ImportBindingFact
+	for _, binding := range result.ImportBindingFacts {
+		if binding.LocalName != localName {
+			continue
+		}
+		if found.LocalName != "" && (found.ImportPath != binding.ImportPath || found.ImportedName != binding.ImportedName) {
+			return basetypes.ImportBindingFact{}, false
+		}
+		found = binding
+	}
+	return found, found.LocalName != ""
+}
+
+func jsImportedReceiverType(binding basetypes.ImportBindingFact) string {
+	if binding.ImportedName == "" || binding.ImportedName == "*" || binding.ImportedName == "default" {
+		return "*"
+	}
+	return binding.ImportedName
+}
+
+func stampJSImportCallCandidate(edge *basetypes.Edge, localName, importedName, importPath string) {
+	if edge == nil || importPath == "" {
+		return
+	}
+	edge.Source = jsImportSource(importPath)
+	if edge.Meta == nil {
+		edge.Meta = make(map[string]any)
+	}
+	edge.Meta[basetypes.MetaImportPath] = importPath
+	edge.Meta[basetypes.MetaImportLocalName] = localName
+	edge.Meta[basetypes.MetaImportedName] = importedName
+	edge.Meta[basetypes.MetaBindingConfidence] = basetypes.ImportBindingConfidenceExact
 }

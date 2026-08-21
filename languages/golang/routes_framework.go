@@ -5,6 +5,7 @@ import (
 	"strings"
 
 	"github.com/winezer0/parser/basetypes"
+	"github.com/winezer0/parser/langmeta/stdlib"
 	sitter "github.com/winezer0/parser/tsitter"
 )
 
@@ -138,10 +139,16 @@ func goFrameworkForImport(importPath string) string {
 		return basetypes.FrameworkChi
 	case goImportPathMatches(importPath, "github.com/gofiber/fiber"):
 		return basetypes.FrameworkFiber
-	case importPath == "net/http":
+	case hasNetHTTPServeMuxAPI(importPath):
 		return basetypes.FrameworkNetHTTP
 	}
 	return ""
+}
+
+// hasNetHTTPServeMuxAPI proves the standard-library routing package through its API directory.
+func hasNetHTTPServeMuxAPI(importPath string) bool {
+	_, ok := stdlib.LookupFunction(basetypes.LanguageGo, importPath, "NewServeMux")
+	return ok
 }
 
 // goImportPathMatches accepts an exact module path or its numeric major-version suffix.

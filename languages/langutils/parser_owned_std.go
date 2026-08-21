@@ -2,7 +2,6 @@ package langutils
 
 import (
 	"github.com/winezer0/parser/basetypes"
-	"github.com/winezer0/parser/langmeta/stdlib"
 )
 
 const (
@@ -95,20 +94,6 @@ func isKnownStdSymbolEndpoint(edge *basetypes.Edge, tn basetypes.ToNode, fallbac
 		return false
 	}
 	return knownStdSymbolExists(tn, fallbackLang)
-}
-
-func isStdPackageSymbolEndpoint(edge *basetypes.Edge, tn basetypes.ToNode, fallbackLang string) bool {
-	if edge == nil || (edge.Kind != basetypes.EdgeCalls && edge.Kind != basetypes.EdgeReturnsTo) {
-		return false
-	}
-	if tn.PkgName == "" || tn.Name == "" {
-		return false
-	}
-	if tn.NodeKind != basetypes.KindFunction && tn.NodeKind != basetypes.KindMethod {
-		return false
-	}
-	lang := nonEmptyString(tn.Language, fallbackLang)
-	return stdlib.IsStdLib(lang, tn.PkgName)
 }
 
 func isGoQueryGetEndpoint(edge *basetypes.Edge, tn basetypes.ToNode, fallbackLang string) bool {

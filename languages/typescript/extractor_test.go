@@ -92,6 +92,29 @@ func TestExtractNamedImportAlias(t *testing.T) {
 	t.Fatal("expected named import alias edge 'bar' not found")
 }
 
+func TestExtractImportedCallCarriesExactBinding(t *testing.T) {
+	src := []byte(`import { run as execute } from "./lib";
+function handler() {
+    execute();
+}
+`)
+	result, err := NewTypeScriptExtractor().Extract("test.ts", src, nil)
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, edge := range result.Edges {
+		if edge.Kind != basetypes.EdgeCalls || edge.Meta[basetypes.MetaImportPath] != "./lib" {
+			continue
+		}
+		target := basetypes.ParseToNode(edge.To)
+		if target.PkgName != "./lib" || target.Name != "run" || edge.Meta[basetypes.MetaImportedName] != "run" {
+			t.Fatalf("imported call = target=%#v edge=%#v", target, edge)
+		}
+		return
+	}
+	t.Fatal("expected imported call edge")
+}
+
 // assertTSImportBindingFact verifies the parser-owned structured binding fact.
 func assertTSImportBindingFact(t *testing.T, facts []basetypes.ImportBindingFact, path, alias, imported string) {
 	t.Helper()

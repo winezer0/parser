@@ -165,7 +165,11 @@ func (w *goFlowWalker) calleeRef(call *sitter.Node) basetypes.ToNode {
 		}
 		if recv != nil && recv.Type() == "identifier" {
 			if importPath := w.importPathFor(recv.Content(w.src)); importPath != "" {
-				toNode := basetypes.ToNode{NodeKind: basetypes.KindFunction, Name: method, PkgName: importPath, Language: basetypes.LanguageGo, IsResolved: true}
+				toNode := basetypes.ToNode{
+					NodeKind: basetypes.KindFunction, Name: method, PkgName: importPath,
+					FilePath: w.filePath, StartLine: int(call.StartPoint().Row) + 1, StartCol: int(call.StartPoint().Column), ScopeID: w.ownerID,
+					Language: basetypes.LanguageGo, IsResolved: false,
+				}
 				return toNode
 			}
 		}

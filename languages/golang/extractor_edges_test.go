@@ -74,6 +74,15 @@ func main() { fmt.Println("hello") }
 		if target.Method != "" {
 			t.Fatalf("fmt.Println target method = %q, want empty", target.Method)
 		}
+		if target.IsResolved {
+			t.Fatalf("fmt.Println import candidate must remain unresolved until resolver confirmation: target=%#v edge=%#v", target, edge)
+		}
+		if target.FilePath != "test.go" || target.StartLine != 5 || target.ScopeID == "" {
+			t.Fatalf("fmt.Println target location = %#v, want call-site scoped target", target)
+		}
+		if edge.Meta[basetypes.MetaImportPath] != "fmt" || edge.Meta[basetypes.MetaImportLocalName] != "fmt" || edge.Meta[basetypes.MetaImportedName] != "Println" {
+			t.Fatalf("fmt.Println import metadata = %#v", edge.Meta)
+		}
 		return
 	}
 	t.Fatal("expected fmt.Println call edge")

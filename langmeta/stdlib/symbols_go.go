@@ -1,0 +1,75 @@
+package stdlib
+
+import "github.com/winezer0/parser/basetypes"
+
+var standardFunctions = []Function{
+	{Language: basetypes.LanguageGo, PackagePath: "os/exec", Name: "Command", Kind: basetypes.KindFunction, ArgCount: arityRange(1, nil)},
+	{Language: basetypes.LanguageGo, PackagePath: "os/exec", Name: "CommandContext", Kind: basetypes.KindFunction, ArgCount: arityRange(2, nil)},
+	{Language: basetypes.LanguageGo, PackagePath: "net/http", Name: "Get", Kind: basetypes.KindFunction, ArgCount: exactArity(1)},
+	{Language: basetypes.LanguageGo, PackagePath: "net/http", Name: "Post", Kind: basetypes.KindFunction, ArgCount: exactArity(3)},
+	{Language: basetypes.LanguageGo, PackagePath: "net/http", Name: "Head", Kind: basetypes.KindFunction, ArgCount: exactArity(1)},
+	{Language: basetypes.LanguageGo, PackagePath: "net/http", Name: "NewRequest", Kind: basetypes.KindFunction, ArgCount: exactArity(3)},
+	{Language: basetypes.LanguageGo, PackagePath: "net/http", Name: "NewRequestWithContext", Kind: basetypes.KindFunction, ArgCount: exactArity(4)},
+	{Language: basetypes.LanguageGo, PackagePath: "net/http", Name: "NewServeMux", Kind: basetypes.KindFunction, ArgCount: exactArity(0)},
+	{Language: basetypes.LanguageGo, PackagePath: "net/http", Name: "ListenAndServe", Kind: basetypes.KindFunction, ArgCount: exactArity(2)},
+	{Language: basetypes.LanguageGo, PackagePath: "net/http", Name: "ListenAndServeTLS", Kind: basetypes.KindFunction, ArgCount: exactArity(4)},
+}
+
+var standardFactories = []Factory{
+	{Function: Function{Language: basetypes.LanguageGo, PackagePath: "database/sql", Name: "Open", Kind: basetypes.KindFunction, ArgCount: exactArity(2)}, ReturnType: "DB"},
+	{Function: Function{Language: basetypes.LanguageGo, PackagePath: "database/sql", Name: "OpenDB", Kind: basetypes.KindFunction, ArgCount: exactArity(1)}, ReturnType: "DB"},
+}
+
+var standardMethods = []Method{
+	{Language: basetypes.LanguageGo, PackagePath: "os/exec", ReceiverType: "Cmd", Name: "Run", Kind: basetypes.KindMethod, ArgCount: exactArity(0)},
+	{Language: basetypes.LanguageGo, PackagePath: "os/exec", ReceiverType: "Cmd", Name: "Output", Kind: basetypes.KindMethod, ArgCount: exactArity(0)},
+	{Language: basetypes.LanguageGo, PackagePath: "os/exec", ReceiverType: "Cmd", Name: "CombinedOutput", Kind: basetypes.KindMethod, ArgCount: exactArity(0)},
+	{Language: basetypes.LanguageGo, PackagePath: "os/exec", ReceiverType: "Cmd", Name: "Start", Kind: basetypes.KindMethod, ArgCount: exactArity(0)},
+	{Language: basetypes.LanguageGo, PackagePath: "os/exec", ReceiverType: "Cmd", Name: "Wait", Kind: basetypes.KindMethod, ArgCount: exactArity(0)},
+	{Language: basetypes.LanguageGo, PackagePath: "os/exec", ReceiverType: "Cmd", Name: "StdinPipe", Kind: basetypes.KindMethod, ArgCount: exactArity(0)},
+	{Language: basetypes.LanguageGo, PackagePath: "os/exec", ReceiverType: "Cmd", Name: "StdoutPipe", Kind: basetypes.KindMethod, ArgCount: exactArity(0)},
+	{Language: basetypes.LanguageGo, PackagePath: "os/exec", ReceiverType: "Cmd", Name: "StderrPipe", Kind: basetypes.KindMethod, ArgCount: exactArity(0)},
+	{Language: basetypes.LanguageGo, PackagePath: "database/sql", ReceiverType: "DB", Name: "Query", Kind: basetypes.KindMethod, ArgCount: arityRange(1, nil)},
+	{Language: basetypes.LanguageGo, PackagePath: "database/sql", ReceiverType: "DB", Name: "QueryContext", Kind: basetypes.KindMethod, ArgCount: arityRange(2, nil)},
+	{Language: basetypes.LanguageGo, PackagePath: "database/sql", ReceiverType: "DB", Name: "QueryRow", Kind: basetypes.KindMethod, ArgCount: arityRange(1, nil)},
+	{Language: basetypes.LanguageGo, PackagePath: "database/sql", ReceiverType: "DB", Name: "QueryRowContext", Kind: basetypes.KindMethod, ArgCount: arityRange(2, nil)},
+	{Language: basetypes.LanguageGo, PackagePath: "database/sql", ReceiverType: "DB", Name: "Exec", Kind: basetypes.KindMethod, ArgCount: arityRange(1, nil)},
+	{Language: basetypes.LanguageGo, PackagePath: "database/sql", ReceiverType: "DB", Name: "ExecContext", Kind: basetypes.KindMethod, ArgCount: arityRange(2, nil)},
+	{Language: basetypes.LanguageGo, PackagePath: "database/sql", ReceiverType: "DB", Name: "Prepare", Kind: basetypes.KindMethod, ArgCount: exactArity(1)},
+	{Language: basetypes.LanguageGo, PackagePath: "database/sql", ReceiverType: "DB", Name: "PrepareContext", Kind: basetypes.KindMethod, ArgCount: exactArity(2)},
+	{Language: basetypes.LanguageGo, PackagePath: "database/sql", ReceiverType: "DB", Name: "Begin", Kind: basetypes.KindMethod, ArgCount: exactArity(0)},
+	{Language: basetypes.LanguageGo, PackagePath: "database/sql", ReceiverType: "DB", Name: "BeginTx", Kind: basetypes.KindMethod, ArgCount: exactArity(2)},
+	{Language: basetypes.LanguageGo, PackagePath: "database/sql", ReceiverType: "DB", Name: "Ping", Kind: basetypes.KindMethod, ArgCount: exactArity(0)},
+	{Language: basetypes.LanguageGo, PackagePath: "database/sql", ReceiverType: "DB", Name: "PingContext", Kind: basetypes.KindMethod, ArgCount: exactArity(1)},
+	{Language: basetypes.LanguageGo, PackagePath: "database/sql", ReceiverType: "DB", Name: "Close", Kind: basetypes.KindMethod, ArgCount: exactArity(0)},
+	{Language: basetypes.LanguageGo, PackagePath: "net/http", ReceiverType: "Client", Name: "Get", Kind: basetypes.KindMethod, ArgCount: exactArity(1)},
+	{Language: basetypes.LanguageGo, PackagePath: "net/http", ReceiverType: "Client", Name: "Post", Kind: basetypes.KindMethod, ArgCount: exactArity(3)},
+	{Language: basetypes.LanguageGo, PackagePath: "net/http", ReceiverType: "Client", Name: "Head", Kind: basetypes.KindMethod, ArgCount: exactArity(1)},
+	{Language: basetypes.LanguageGo, PackagePath: "net/http", ReceiverType: "Client", Name: "Do", Kind: basetypes.KindMethod, ArgCount: exactArity(1)},
+	{Language: basetypes.LanguageGo, PackagePath: "net/http", ReceiverType: "Client", Name: "PostForm", Kind: basetypes.KindMethod, ArgCount: exactArity(2)},
+	{Language: basetypes.LanguageGo, PackagePath: "net/http", ReceiverType: "Client", Name: "CloseIdleConnections", Kind: basetypes.KindMethod, ArgCount: exactArity(0)},
+	{Language: basetypes.LanguageGo, PackagePath: "net/http", ReceiverType: "ResponseWriter", Name: "Header", Kind: basetypes.KindMethod, ArgCount: exactArity(0)},
+	{Language: basetypes.LanguageGo, PackagePath: "net/http", ReceiverType: "ResponseWriter", Name: "Write", Kind: basetypes.KindMethod, ArgCount: exactArity(1)},
+	{Language: basetypes.LanguageGo, PackagePath: "net/http", ReceiverType: "ResponseWriter", Name: "WriteHeader", Kind: basetypes.KindMethod, ArgCount: exactArity(1)},
+	{Language: basetypes.LanguageGo, PackagePath: "net/http", ReceiverType: "ServeMux", Name: "Handle", Kind: basetypes.KindMethod, ArgCount: exactArity(2)},
+	{Language: basetypes.LanguageGo, PackagePath: "net/http", ReceiverType: "ServeMux", Name: "HandleFunc", Kind: basetypes.KindMethod, ArgCount: exactArity(2)},
+	{Language: basetypes.LanguageGo, PackagePath: "net/http", ReceiverType: "Request", Name: "FormValue", Kind: basetypes.KindMethod, ArgCount: exactArity(1)},
+	{Language: basetypes.LanguageGo, PackagePath: "net/http", ReceiverType: "Request", Name: "PostFormValue", Kind: basetypes.KindMethod, ArgCount: exactArity(1)},
+	{Language: basetypes.LanguageGo, PackagePath: "net/http", ReceiverType: "Request", Name: "PathValue", Kind: basetypes.KindMethod, ArgCount: exactArity(1)},
+	{Language: basetypes.LanguageGo, PackagePath: "net/http", ReceiverType: "Request", Name: "ParseForm", Kind: basetypes.KindMethod, ArgCount: exactArity(0)},
+	{Language: basetypes.LanguageGo, PackagePath: "net/http", ReceiverType: "Request", Name: "ParseMultipartForm", Kind: basetypes.KindMethod, ArgCount: exactArity(1)},
+	{Language: basetypes.LanguageGo, PackagePath: "net/http", ReceiverType: "Request", Name: "Cookie", Kind: basetypes.KindMethod, ArgCount: exactArity(1)},
+	{Language: basetypes.LanguageGo, PackagePath: "net/http", ReceiverType: "Request", Name: "BasicAuth", Kind: basetypes.KindMethod, ArgCount: exactArity(0)},
+}
+
+func exactArity(count int) *basetypes.ArityRange {
+	return basetypes.ArityPtr(basetypes.ExactArity(count))
+}
+
+func arityRange(min int, max *int) *basetypes.ArityRange {
+	rangeValue, err := basetypes.NewArityRange(min, max)
+	if err != nil {
+		panic(err)
+	}
+	return basetypes.ArityPtr(rangeValue)
+}

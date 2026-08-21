@@ -108,7 +108,7 @@ func phpCaptureNewExpression(node *sitter.Node, src []byte) phpDeferredCall {
 }
 
 // emitPhpCallEdges emits PHP call edges.
-func (h *PhpHandler) emitPhpCallEdges(em *tsemitter.NodeEmitter, calls []phpDeferredCall, tenv map[string]string, src []byte) {
+func (h *PhpHandler) emitPhpCallEdges(em *tsemitter.NodeEmitter, calls []phpDeferredCall, tenv *phpTypeEnv, src []byte) {
 	funcRangeIndex := basetypes.BuildFuncRangeIndex(em.Result)
 	for _, c := range calls {
 		callerID := funcRangeIndex.FindEnclosingFunc(c.line)
@@ -147,7 +147,7 @@ func phpCallReceiverTarget(receiverType string) string {
 	return "*"
 }
 
-func phpResolveCallReceiverType(c phpDeferredCall, tenv map[string]string, src []byte) string {
+func phpResolveCallReceiverType(c phpDeferredCall, tenv *phpTypeEnv, src []byte) string {
 	if c.node == nil {
 		return ""
 	}
@@ -155,13 +155,13 @@ func phpResolveCallReceiverType(c phpDeferredCall, tenv map[string]string, src [
 	if objNode == nil {
 		return ""
 	}
-	if receiverType := phpReceiverTypeFromNode(objNode, tenv, src); receiverType != "" {
+	if receiverType := phpReceiverTypeFromNode(objNode, tenv, c.line, src); receiverType != "" {
 		return receiverType
 	}
-	return phpNormalizeClassName(tenv[strings.TrimSpace(c.receiver)])
+	return tenv.lookup(strings.TrimSpace(c.receiver), c.line)
 }
 
-func phpReceiverTypeFromNode(node *sitter.Node, tenv map[string]string, src []byte) string {
+func phpReceiverTypeFromNode(node *sitter.Node, tenv *phpTypeEnv, line int, src []byte) string {
 	if node == nil {
 		return ""
 	}
@@ -169,10 +169,10 @@ func phpReceiverTypeFromNode(node *sitter.Node, tenv map[string]string, src []by
 	case "object_creation_expression":
 		return extractPHPNewClassName(node, src)
 	case "variable", "variable_name":
-		return phpNormalizeClassName(tenv[strings.TrimSpace(node.Content(src))])
+		return tenv.lookup(strings.TrimSpace(node.Content(src)), line)
 	case "parenthesized_expression":
 		if node.NamedChildCount() == 1 {
-			return phpReceiverTypeFromNode(node.NamedChild(0), tenv, src)
+			return phpReceiverTypeFromNode(node.NamedChild(0), tenv, line, src)
 		}
 	}
 	return ""

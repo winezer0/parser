@@ -19,6 +19,7 @@ const (
 
 	// Import bindings.
 	MetaAlias             = "alias"              // Import alias; example: np.
+	MetaImportLocalName   = "import_local_name"  // Local source name used to reference an import binding.
 	MetaImportedName      = "imported_name"      // Original symbol name corresponding to an import alias.
 	MetaPath              = "path"               // Import path or module path; example: numpy.
 	MetaImportPath        = "import_path"        // Import path.

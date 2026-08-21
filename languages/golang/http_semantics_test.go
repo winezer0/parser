@@ -128,8 +128,8 @@ func Handler(w http.ResponseWriter) {
 	// Here you only need to verify that EdgeArgOf exists.
 }
 
-// TestHTTP_ResponseWriterWrite_ResolvesStdlibReceiver Verifies that standard library response write calls are resolved using the receiver type.
-func TestHTTP_ResponseWriterWrite_ResolvesStdlibReceiver(t *testing.T) {
+// TestHTTP_ResponseWriterWrite_RemainsUnresolved verifies that receiver calls remain resolver-owned.
+func TestHTTP_ResponseWriterWrite_RemainsUnresolved(t *testing.T) {
 	src := []byte(`package foo
 
 import "net/http"
@@ -149,14 +149,11 @@ func Handler(w http.ResponseWriter) {
 			continue
 		}
 		toNode := basetypes.ParseToNode(edge.To)
-		if toNode.PkgName != "net/http" || toNode.TypeName != "ResponseWriter" {
-			t.Fatalf("expected net/http ResponseWriter.Write, got %+v", toNode)
+		if toNode.IsResolved || toNode.NodeKind != basetypes.KindMethod || toNode.Name != "Write" {
+			t.Fatalf("expected unresolved ResponseWriter.Write candidate, got %+v", toNode)
 		}
-		if edge.Source != basetypes.SourceStd {
-			t.Fatalf("expected std source, got %s", edge.Source)
-		}
-		if edge.Origin != basetypes.OriginASTResolved {
-			t.Fatalf("expected ast_resolved origin, got %s", edge.Origin)
+		if edge.Origin != basetypes.OriginASTInferred {
+			t.Fatalf("expected ast_inferred origin, got %s", edge.Origin)
 		}
 		return
 	}

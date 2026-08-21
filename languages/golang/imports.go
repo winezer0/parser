@@ -10,6 +10,45 @@ import (
 	sitter "github.com/winezer0/parser/tsitter"
 )
 
+// collectGoImportAliases preloads aliases before query matches emit call edges.
+// Query match order is not an import-resolution contract, so calls must not depend
+// on the import declaration being visited first.
+func collectGoImportAliases(root *sitter.Node, src []byte, em *tsemitter.NodeEmitter, imports map[string]string) {
+	if root == nil || em == nil || imports == nil {
+		return
+	}
+	walkAST(root, func(node *sitter.Node) bool {
+		if node == nil || node.Type() != "import_spec" {
+			return true
+		}
+		pathNode := node.ChildByFieldName("path")
+		if pathNode == nil {
+			return true
+		}
+		importPath, _ := em.ApplyImportContext(strings.Trim(pathNode.Content(src), `"`), "")
+		alias := ""
+		if aliasNode := node.ChildByFieldName("name"); aliasNode != nil {
+			alias = strings.TrimSpace(aliasNode.Content(src))
+		}
+		if alias == "_" || alias == "." {
+			return true
+		}
+		if alias == "" {
+			alias = importPath
+			if index := strings.LastIndex(importPath, "/"); index >= 0 {
+				alias = importPath[index+1:]
+			}
+			if configured, ok := em.Context.ImportName(importPath); ok {
+				alias = configured
+			}
+		}
+		if alias != "" && importPath != "" {
+			imports[alias] = importPath
+		}
+		return true
+	})
+}
+
 // emitImport records the imported edges and populates the alias→path mapping
 // Used when calling the category selector
 func (h *GoHandler) emitImport(m prequery.QueryResult, em *tsemitter.NodeEmitter, imports map[string]string) {

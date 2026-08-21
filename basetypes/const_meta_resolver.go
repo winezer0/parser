@@ -7,15 +7,16 @@ const (
 	MetaArgNames        = "arg_names"        // Argument name list.
 	MetaContractMeta    = "contract_meta"    // Supplemental contract metadata.
 
-	MetaCandidateCount  = "candidate_count"  // Candidate count.
-	MetaCandidateIDs    = "candidate_ids"    // Candidate node ID list.
-	MetaCandidateSource = "candidate_source" // Candidate source description.
-	MetaConsumerCount   = "consumer_count"   // Consumer count.
-	MetaProviderCount   = "provider_count"   // Provider count.
-	MetaContractType    = "contract_type"    // Contract type.
-	MetaProvenance      = "provenance"       // Generation source description.
-	MetaSynthesizedBy   = "synthesized_by"   // Component that synthesized the value.
-	MetaCanonicalKey    = "canonical_key"    // Canonicalized key.
+	MetaCandidateCount    = "candidate_count"    // Candidate count.
+	MetaCandidateIDs      = "candidate_ids"      // Candidate node ID list.
+	MetaCandidateSource   = "candidate_source"   // Candidate source description.
+	MetaCandidateEvidence = "candidate_evidence" // Structured resolver candidate evidence.
+	MetaConsumerCount     = "consumer_count"     // Consumer count.
+	MetaProviderCount     = "provider_count"     // Provider count.
+	MetaContractType      = "contract_type"      // Contract type.
+	MetaProvenance        = "provenance"         // Generation source description.
+	MetaSynthesizedBy     = "synthesized_by"     // Component that synthesized the value.
+	MetaCanonicalKey      = "canonical_key"      // Canonicalized key.
 
 	// Resolver scope and reason value constants.
 	// ResolverReasonCrossFileOrDynamic indicates the parser cannot determine a cross-file or dynamic target.
@@ -29,6 +30,16 @@ const (
 	// RelationSubtypeInferredMethodSet indicates an interface implementation inferred from a method set.
 	RelationSubtypeInferredMethodSet = "inferred_method_set"
 )
+
+// CandidateEvidence describes one non-authoritative resolver candidate.
+type CandidateEvidence struct {
+	CandidateID  string  `json:"candidate_id"`
+	MatchType    string  `json:"match_type"`
+	Confidence   float64 `json:"confidence"`
+	Reason       string  `json:"reason"`
+	ImportPath   string  `json:"import_path,omitempty"`
+	ImportedName string  `json:"imported_name,omitempty"`
+}
 
 // Parser-extra metadata keys used by specific language extractors.
 const (

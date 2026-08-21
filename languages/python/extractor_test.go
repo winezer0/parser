@@ -53,6 +53,43 @@ func TestExtractCallArgCount(t *testing.T) {
 	t.Fatal("expected target call edge")
 }
 
+func TestPythonImportedCallRemainsScopedCandidate(t *testing.T) {
+	src := []byte(`from os.path import join as p
+
+def run(value):
+    return p(value, "child")
+`)
+	result, err := NewPythonExtractor().Extract("calls.py", src, nil)
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, edge := range result.Edges {
+		if edge.Kind != basetypes.EdgeCalls {
+			continue
+		}
+		target := basetypes.ParseToNode(edge.To)
+		if target.Name != "join" || target.PkgName != "os.path" {
+			continue
+		}
+		if target.IsResolved {
+			t.Fatal("imported Python call must remain unresolved until resolver confirmation")
+		}
+		if target.FilePath != "calls.py" || target.StartLine != 4 || target.ScopeID == "" {
+			t.Fatalf("target location = %#v, want call-site scoped target", target)
+		}
+		if edge.Meta[basetypes.MetaImportLocalName] != "p" || edge.Meta[basetypes.MetaImportedName] != "join" || edge.Meta[basetypes.MetaImportPath] != "os.path" {
+			t.Fatalf("import metadata = %#v", edge.Meta)
+		}
+		return
+	}
+	for _, edge := range result.Edges {
+		if edge.Kind == basetypes.EdgeCalls {
+			t.Logf("call target=%s meta=%#v", edge.To, edge.Meta)
+		}
+	}
+	t.Fatal("expected os.path.join candidate call")
+}
+
 func TestExtractImportAlias(t *testing.T) {
 	src := []byte(`import numpy as np
 `)

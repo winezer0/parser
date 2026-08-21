@@ -146,7 +146,6 @@ func TestLookup_WildcardBuiltinMethods(t *testing.T) {
 		lang   string
 		symbol string
 	}{
-		{name: "Go receiver method", lang: testGoLang, symbol: "http.Request.Query"},
 		{name: "Java receiver method", lang: testJavaLang, symbol: "Object.equals"},
 		{name: "Rust receiver method", lang: "rust", symbol: "Vec.len"},
 		{name: "C++ receiver method", lang: "cpp", symbol: "std::string.c_str"},
@@ -436,13 +435,6 @@ func TestMakeToNode(t *testing.T) {
 				t.Errorf("IsResolved = %v, want %v", tn.IsResolved, tt.wantResolved)
 			}
 		})
-	}
-}
-
-func TestMakeToNode_WildcardMethodPreservesReceiver(t *testing.T) {
-	tn := MakeToNode(testGoLang, "http.Request.Query")
-	if tn.NodeKind != basetypes.KindMethod || tn.Name != "Query" || tn.Method != "Query" || tn.TypeName != "http.Request" {
-		t.Fatalf("MakeToNode wildcard method = %#v", tn)
 	}
 }
 

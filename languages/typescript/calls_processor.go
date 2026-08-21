@@ -23,14 +23,30 @@ func (h *TSHandler) ProcessCalls(src []byte, em *tsemitter.NodeEmitter, ctx *bas
 		}
 		if c.isNew {
 			toNode := basetypes.ToNode{Name: c.name, Language: basetypes.LanguageTypeScript, NodeKind: basetypes.KindType, IsResolved: false, ArgCount: c.argCount}
+			if binding, ok := tsImportBindingFor(em.Result, c.name); ok {
+				toNode.Name = binding.ImportedName
+				toNode.PkgName = binding.ImportPath
+				toNode.ImportType = basetypes.ImportTypeModule
+			}
 			edge := basetypes.MakeEdge(callerID, toNode, basetypes.EdgeCalls, em.FilePath, c.line)
 			edge.Meta = map[string]any{basetypes.MetaIsConstructor: true}
+			if binding, ok := tsImportBindingFor(em.Result, c.name); ok {
+				stampTSImportCallCandidate(edge, c.name, binding.ImportedName, binding.ImportPath)
+			}
 			em.Result.AddEdge(em.PrepareEdge(edge))
 			continue
 		}
 		if !c.isMember {
 			toNode := basetypes.ToNode{Name: c.name, Language: basetypes.LanguageTypeScript, NodeKind: basetypes.KindFunction, IsResolved: false, ArgCount: c.argCount}
 			edge := basetypes.MakeEdge(callerID, toNode, basetypes.EdgeCalls, em.FilePath, c.line)
+			if binding, ok := tsImportBindingFor(em.Result, c.name); ok {
+				targetName := binding.ImportedName
+				if targetName == "" || targetName == "*" {
+					targetName = c.name
+				}
+				edge.To = basetypes.ToNode{NodeKind: basetypes.KindFunction, Name: targetName, PkgName: binding.ImportPath, ImportType: basetypes.ImportTypeModule, Language: basetypes.LanguageTypeScript, IsResolved: false, ArgCount: c.argCount}.ToNodeID()
+				stampTSImportCallCandidate(edge, c.name, targetName, binding.ImportPath)
+			}
 			em.Result.AddEdge(em.PrepareEdge(edge))
 			continue
 		}
@@ -52,6 +68,13 @@ func (h *TSHandler) ProcessCalls(src []byte, em *tsemitter.NodeEmitter, ctx *bas
 				ArgCount:   c.argCount,
 			}
 			edge := basetypes.MakeEdge(callerID, toNode, basetypes.EdgeCalls, em.FilePath, c.line)
+			if binding, ok := tsImportBindingFor(em.Result, c.receiver); ok {
+				if binding.ImportedName != "" && binding.ImportedName != "*" && binding.ImportedName != "default" {
+					toNode.TypeName = binding.ImportedName
+					edge.To = toNode.ToNodeID()
+				}
+				stampTSImportCallCandidate(edge, c.receiver, c.method, binding.ImportPath)
+			}
 			em.Result.AddEdge(em.PrepareEdge(edge))
 			continue
 		}
@@ -83,4 +106,35 @@ func (h *TSHandler) ProcessCalls(src []byte, em *tsemitter.NodeEmitter, ctx *bas
 		em.Result.AddNode(nodeAuto80)
 		em.Result.AddEdge(em.Edge(tsemitter.EdgeSpec{From: em.FileID, To: basetypes.ToNode{ID: nodeAuto80.ID, IsResolved: true}, Kind: basetypes.EdgeDefines, Line: v.startLn + 1}))
 	}
+}
+
+func tsImportBindingFor(result *basetypes.ExtractionResult, localName string) (basetypes.ImportBindingFact, bool) {
+	if result == nil || localName == "" {
+		return basetypes.ImportBindingFact{}, false
+	}
+	var found basetypes.ImportBindingFact
+	for _, binding := range result.ImportBindingFacts {
+		if binding.LocalName != localName {
+			continue
+		}
+		if found.LocalName != "" && (found.ImportPath != binding.ImportPath || found.ImportedName != binding.ImportedName) {
+			return basetypes.ImportBindingFact{}, false
+		}
+		found = binding
+	}
+	return found, found.LocalName != ""
+}
+
+func stampTSImportCallCandidate(edge *basetypes.Edge, localName, importedName, importPath string) {
+	if edge == nil || importPath == "" {
+		return
+	}
+	edge.Source = tsImportSource(importPath)
+	if edge.Meta == nil {
+		edge.Meta = make(map[string]any)
+	}
+	edge.Meta[basetypes.MetaImportPath] = importPath
+	edge.Meta[basetypes.MetaImportLocalName] = localName
+	edge.Meta[basetypes.MetaImportedName] = importedName
+	edge.Meta[basetypes.MetaBindingConfidence] = basetypes.ImportBindingConfidenceExact
 }
