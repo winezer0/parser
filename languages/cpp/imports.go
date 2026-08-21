@@ -22,31 +22,26 @@ func (h *CppHandler) emitInclude(m prequery.QueryResult, em *tsemitter.NodeEmitt
 	if i := strings.LastIndex(path, "/"); i >= 0 {
 		displayName = path[i+1:]
 	}
-	importID := basetypes.ToNodeIDWithContext(basetypes.ToNode{
-		FilePath:   em.FilePath,
-		Name:       path,
-		NodeKind:   basetypes.KindImport,
-		StartLine:  line,
-		StartCol:   pathCap.StartCol,
-		PkgName:    path,
-		ImportType: basetypes.ImportTypeFile,
-		Language:   basetypes.LanguageCpp,
-		IsResolved: true,
-	}, em.Context)
 	node := &basetypes.Node{
-		ID: importID, Kind: basetypes.KindImport, Name: displayName,
+		Kind: basetypes.KindImport, Name: displayName,
 		FilePath: em.FilePath, StartLine: line, EndLine: line, Language: basetypes.LanguageCpp, PkgName: path,
 		Meta:     basetypes.ApplyImportSourceMeta(map[string]any{basetypes.MetaPath: path}, importSource),
 		StartCol: pathCap.StartCol, EndCol: pathCap.EndCol,
 	}
 	em.Result.AddNode(em.PrepareNode(node))
-	containsEdge := &basetypes.Edge{
-		From: em.FileID, To: importID, Kind: basetypes.EdgeContains, SourceFile: em.FilePath, Line: line,
+	em.Result.AddEdge(em.Edge(tsemitter.EdgeSpec{
+		From: em.FileID, To: basetypes.ToNode{ID: node.ID, IsResolved: true},
+		Kind: basetypes.EdgeContains, Line: line,
+	}))
+	importTarget := basetypes.ToNode{
+		NodeKind: basetypes.KindImport, Name: path, PkgName: path,
+		ImportType: basetypes.ImportTypeFile, Language: basetypes.LanguageCpp,
+		IsResolved: false,
 	}
-	em.Result.AddEdge(em.PrepareEdge(containsEdge)) //TODO containsEdge seems to be duplicated
-	importsEdge := &basetypes.Edge{
-		From: em.FileID, To: importID, Kind: basetypes.EdgeImports, Source: importSource, SourceFile: em.FilePath, Line: line,
-	}
+	basetypes.ApplyParserContextToToNode(&importTarget, em.Context)
+	importsEdge := basetypes.MakeEdge(em.FileID, importTarget, basetypes.EdgeImports, em.FilePath, line)
+	importsEdge.Source = importSource
+	importsEdge.Meta = basetypes.ApplyImportSourceMeta(map[string]any{basetypes.MetaPath: path}, importSource)
 	em.Result.AddEdge(em.PrepareEdge(importsEdge))
 }
 func cppIncludeSource(rawPath string) string {

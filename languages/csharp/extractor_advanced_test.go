@@ -5,6 +5,7 @@ import (
 
 	"github.com/winezer0/parser/basetypes"
 	"github.com/winezer0/parser/prequery"
+	"github.com/winezer0/parser/tsemitter"
 	sitter "github.com/winezer0/parser/tsitter"
 )
 
@@ -301,6 +302,30 @@ public class UsersController {
 	if !hasProvides {
 		t.Fatal("expected EdgeProvides for ASP.NET route handler")
 	}
+	nodesByID := make(map[string]*basetypes.Node, len(result.Nodes))
+	for _, node := range result.Nodes {
+		if node != nil {
+			nodesByID[node.ID] = node
+		}
+	}
+	checked := false
+	for _, edge := range result.Edges {
+		if edge == nil || edge.Kind != basetypes.EdgeEmits {
+			continue
+		}
+		target := nodesByID[edge.To]
+		if target == nil || target.Meta[basetypes.MetaFramework] != basetypes.FrameworkASPNet {
+			continue
+		}
+		source := nodesByID[edge.From]
+		if source == nil || !basetypes.IsScopeNodeKind(source.Kind) {
+			t.Fatalf("ASP.NET route source is not an emitted scope node: %#v", edge)
+		}
+		checked = true
+	}
+	if !checked {
+		t.Fatal("expected ASP.NET route EdgeEmits edge")
+	}
 }
 
 func TestCSharpAspNetRouteRegistrationDoesNotEmitCall(t *testing.T) {
@@ -316,6 +341,53 @@ public class UsersController {
 	for _, edge := range result.Edges {
 		if edge != nil && edge.Kind == basetypes.EdgeCalls {
 			t.Fatalf("ASP.NET route registration emitted EdgeCalls: %#v", edge)
+		}
+	}
+}
+
+func TestCSharpAspNetRouteWithoutMethodIsSkipped(t *testing.T) {
+	src := []byte(`using Microsoft.AspNetCore.Mvc;
+
+[ApiController]
+public class UsersController {
+    [HttpGet("/invalid")]
+    public string ListUsers() { return "ok"; }
+}`)
+	tree, err := prequery.ParseFile(src, NewCSharpHandler().Grammar())
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer tree.Close()
+
+	var attrList *sitter.Node
+	var methodNode *sitter.Node
+	var visit func(*sitter.Node)
+	visit = func(node *sitter.Node) {
+		if node == nil {
+			return
+		}
+		if node.Type() == "method_declaration" {
+			methodNode = node
+		}
+		if node.Type() == "attribute_list" && node.Parent() != nil && node.Parent().Type() == "method_declaration" {
+			attrList = node
+		}
+		for index := 0; index < int(node.NamedChildCount()); index++ {
+			visit(node.NamedChild(index))
+		}
+	}
+	visit(tree.RootNode())
+	if attrList == nil || methodNode == nil {
+		t.Fatal("expected method attribute and declaration")
+	}
+
+	result := &basetypes.ExtractionResult{}
+	fileID := basetypes.ToNode{NodeKind: basetypes.KindFile, Name: "UsersController.cs", FilePath: "UsersController.cs", IsResolved: true}.ToNodeID()
+	em := tsemitter.NewNodeEmitter(tree.RootNode(), "UsersController.cs", fileID, basetypes.LanguageCSharp, result)
+	NewCSharpHandler().emitAspNetActionAttr(attrList, methodNode, src, &em, buildFuncRanges(result))
+	for _, edge := range result.Edges {
+		if edge != nil && edge.Kind == basetypes.EdgeEmits {
+			t.Fatalf("route without an indexed method emitted EdgeEmits: %#v", edge)
 		}
 	}
 }

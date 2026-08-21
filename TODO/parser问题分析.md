@@ -1,191 +1,177 @@
-# Parser 问题分析与 TODO
+# Parser 问题分析 TODO
 
 > 分析日期：2026-08-21  
 > 范围：`parser` 子项目  
-> 说明：本文档记录静态代码审查、实施变更和测试结果。
+> 目的：区分已完成整改、仍存在的工程风险和语言能力缺口，避免历史问题与当前 TODO 混淆。
 
-## 实施状态（2026-08-21）
+## 一、当前结论
 
-- [x] crashpool 失败计数、重启熔断和并发关闭。
-- [x] ExtractPipeline 最终阶段的边契约校验。
-- [x] slim/full 实际语义提取器范围、README 和精确回归测试。
-- [x] tsitter、prequery、ParseTree、PreparedQuery 生命周期保护与 CGO 回归测试。
-- [x] 11 种语言的节点/边/阶段能力矩阵测试。
-- [x] 确认直接 `Edge{...}`、`ToNode{...}`、`Node{...}` 结构体字面量属于预期风格，不作为迁移问题。
+核心稳定性、边基础契约和高风险路由来源约束已经完成，并通过普通、full、race 和 vet 检查。
 
-## 一、验证结果
+仍不能视为全部完成，剩余问题主要集中在：
 
-- `go test ./...`：通过。
-- `go test -race ./...`：通过；Tree-sitter Swift 生成代码存在第三方 C 编译警告。
-- `go test -tags full ./...`：通过。
+1. Tree-sitter/CGO 对象的所有权、错误传播和并发关闭契约仍不够明确。
+2. 各语言在 Parser 本地事实提取能力上仍有差异；部分原先列出的跨文件、跨语言能力属于下游职责。
+3. Registry 冲突处理、资源生命周期和部分公共 API 的行为契约仍需收紧。
+4. 核心包和语言包测试覆盖率、各语言本地黄金样本及负向样本不足；跨语言集成样本属于下游验收。
+5. 部分生产文件过大，存在重复流程和线性查找热点。
+
+### Parser 职责边界
+
+`parser` 的定位是“单文件解析 + 基于 `ParserContext` 的只读补充”。它只输出当前文件能够证明的节点、边和局部事实，不负责构建跨文件或跨语言的最终关系。
+
+| 能力 | Parser 负责 | 下游负责 |
+| --- | --- | --- |
+| API flow | 当前文件内可直接证明的值流和调用事实 | 跨文件、跨过程、跨语言传播 |
+| Contracts | 识别并输出本地契约观察值 | 契约匹配、冲突分析和全局关联 |
+| Routes | 识别当前文件的路由注册、handler 名称和 `RouterFact` | 路由组合、跨文件 handler 解析和跨语言关联 |
+| ParserContext | 使用模块、包名、路径别名等只读提示 | 构建全局上下文和最终符号解析 |
+
+因此，“跨语言处理”“全局 API flow”“contracts 匹配”和“跨文件路由组合”不计入 Parser 的功能缺口，应在 `codeindex`、`graphrelations` 或 `semantic` 中单独跟踪。
+
+## 二、已完成事项
+
+- 修复 crashpool 失败计数、重启熔断、失效 worker 回收和并发关闭。
+- 在 `ExtractPipeline` 最终阶段执行通用边契约校验。
+- 对目标为 `route`/`router_fact` 的 `EdgeEmits` 增加来源专项校验，仅允许 File、Function、Method；不要求来源节点必须存在。
+- 保留合法未解析函数/方法 ID 的精度；C# 无所属方法时跳过，Go/PHP 按既定语义回退到文件节点。
+- 统一 C++ import 的本地声明目标与外部导入目标语义。
+- 明确当前 slim/full 的实际注册范围为 12 个内置语义提取器，并同步注册常量、文档和回归测试。
+- 增加 tsitter、prequery、ParseTree、PreparedQuery 的基础生命周期和 CGO 回归测试。
+- 建立 12 种内置语言的 Parser 本地节点、边和阶段能力检查；下游跨文件能力不再计入 Parser 缺口。
+- 确认 `Edge{...}`、`ToNode{...}`、`Node{...}` 字面量属于预期风格，不作为迁移问题；边目标仍必须遵循 `ToNode` 语义。
+
+## 三、验证结果
+
+- `go test ./...`：通过，2323 个测试、60 个包。
+- `go test -tags full ./...`：通过，2323 个测试、60 个包。
+- `go test -race ./...`：通过，2323 个测试、60 个包。
 - `go vet ./...`：通过。
-- 测试通过不代表功能覆盖完整，尤其是语言能力矩阵、CGO 生命周期、崩溃池异常恢复和节点边语义约束仍有缺口。
+- `git diff --check`：通过。
 
-## 二、优先级问题
+Tree-sitter Swift 生成代码仍会产生第三方 C 编译警告，但未导致测试失败。测试通过不等于能力覆盖和生命周期契约已经完整。
 
-### P1：崩溃池熔断计数未递增，熔断逻辑实际不生效
+## 四、仍存在的问题
 
-位置：[`parser/crashpool/pool.go`](../crashpool/pool.go:55)
+### P1：Parser 本地能力矩阵仍需补齐
 
-- `consecutiveFailures` 只有 `Load` 和成功后的 `Store(0)`，没有失败路径上的 `Add(1)`。
-- 因此 `maxConsecutiveFailures` 判断无法达到，连续拉起失败时不会触发熔断。
-- `replace` 在检查阈值前已经调用 `spawn`，即使补上计数，也可能多拉起一个 worker。
-- 拉起失败时，已失效的 worker 会再次放回 `free` channel，后续任务可能反复命中同一个失效 worker。
+原有矩阵混合了 Parser 本地事实和下游全局能力，不能直接把“API flow 仅 Go”或“Contracts 0/12”判定为 Parser 缺陷。应先按责任层拆分：
 
-建议：
+| 能力 | Parser 当前责任 | 仍需补齐的 Parser 内容 | 下游责任 |
+| --- | --- | --- | --- |
+| 闭包 | 提取当前文件闭包节点和捕获边 | C 语言缺少完整闭包能力 | 跨文件闭包关系解析 |
+| API flow | 输出当前文件内可证明的值流/调用事实 | 各语言局部事实覆盖仍不一致 | 跨过程、跨文件、跨语言传播 |
+| Contracts | 输出本地 route、SQL、config 等契约观察值 | 部分语言的局部契约识别仍不完整 | 契约匹配、冲突分析和全局关联 |
+| Routes | 输出当前文件路由注册和 `RouterFact` | 各语言框架的本地识别覆盖仍不一致 | 路由组合、handler 解析和跨语言关联 |
+| Framework、SQL、Pub/Sub、WebSocket、Config、Observability、Flags | 识别当前文件中的框架事实 | 仅部分语言具备完整局部提取 | 全局语义确认和跨文件关系 |
 
-- 统一在 `spawn` 失败路径递增计数，并在成功拉起后清零。
-- 在尝试拉起前检查熔断阈值。
-- 拉起失败时不要把已失效 worker 放回空闲队列。
-- 增加“连续拉起失败、达到阈值、恢复成功”的表驱动测试。
+需要从 Parser 缺口中移除或单独标记的事项：
 
-### P1：边契约校验未接入生产流程（已修复）
+- 跨文件、跨语言路由处理；
+- 全局 API flow 和跨过程数据流；
+- contracts 的 Provider/Consumer 匹配；
+- 全局依赖、符号和跨仓库解析。
 
-项目允许直接使用 `Edge{...}`、`ToNode{...}` 和 `Node{...}` 构造图对象；这不是需要迁移的代码问题。
+验收标准：
 
-原问题是生产流水线只执行边去重，没有统一执行已有的
-`ValidateEdgeSemanticContract`。当前已在 `ExtractPipeline` 最终阶段接入校验，并补充非法边回归测试。
+- 能力矩阵增加“责任层”列，区分 Parser、codeindex、graphrelations 和 semantic。
+- 每种语言明确支持、部分支持和不支持的 Parser 本地阶段、节点、边及降级语义。
+- 对“未支持”与“解析失败”使用不同结果状态，不能静默产生空结果。
+- 每个 Parser 本地缺口都有对应的可执行测试；下游能力使用独立集成测试验收。
+- 文档、注册表、能力探测和测试使用同一份 Parser 本地预期集合。
 
-后续只需继续补充每种边类型的端点 kind、方向、scope 和重复边测试，不要求改写结构体字面量。
+### P1：CGO/native 生命周期和错误契约仍不完整
 
-### P1：语言注册表的声明与实际能力不一致
+重点位置：`tsitter/allocator_reset.go`、`tsitter/tsitter_parser.go`、`tsitter/tsitter_node.go`、`pipeline/parsetree.go`、`prequery/prequery.go`。
 
-位置：[`parser/tsmgr/registry.go`](../tsmgr/registry.go:131)
+仍需解决：
 
-- `register_languages_slim.go` 和 `register_languages_full.go` 实际注册内容相同，均为 11 个主要语言加 MyBatis。
-- `tsitter` 下存在更多 grammar 目录，但没有对应的 extractor 注册。
-- 注册表注释和 README 宣称支持约 44、264+ 或 100+ 语言，与实际注册数量不一致。
-- `totals_test.go` 只断言语言数不少于 11，无法发现某个既有语言被意外移除。
+- 全局 `ts_set_allocator` 重置依赖 Tree-sitter 版本和 CGO ABI 假设，尚未证明多次初始化、混用 grammar 和并发解析始终安全。
+- `SetLanguage` 的底层错误传播需要明确，不能让 ABI 不匹配只在后续解析阶段表现为错误结果或崩溃。
+- 无效、空值、已关闭的 Tree-sitter 节点句柄，各公开方法的行为尚未统一为明确的错误、零值或安全跳过。
+- ParseTree 的 `Acquire`、`Release`、`Tree`、`Close` 并发顺序仍依赖调用方遵守约定，所有权和关闭责任需要写入 API 契约并由测试固定。
+- PreparedQuery 已有基础 Close 测试，但 handler、Registry、Extractor 之间的拥有者和释放责任仍未统一。
 
-建议：
+验收标准：
 
-- 明确“grammar 支持”和“语义 extractor 支持”的边界，统一 README、注释和实际注册表。
-- full build tag 要么注册额外语言，要么删除误导性描述。
-- 测试应断言完整的预期语言集合，而不是只检查下限。
+- 明确 Parser、Tree、Node、Query、PreparedQuery 的拥有者、借用关系和关闭顺序。
+- 增加 ABI 错误、无效句柄、重复关闭、并发关闭和关闭后访问测试。
+- 在 `-race` 下覆盖 ParseTree、PreparedQuery、Registry 的完整生命周期。
+- 对 native 错误返回统一 Go error，禁止静默吞错。
 
-### P2：阶段接口分发存在重复实现，容易产生接口漂移
+### P2：Registry 冲突和公共 API 行为仍需收紧
 
-位置：[`parser/pipeline/stage_runner.go`](../pipeline/stage_runner.go:10)、[`parser/pipeline/handler.go`](../pipeline/handler.go:169)
+位置：`tsmgr/registry.go`。
 
-- 阶段执行和 `supportsStage` 分别维护大量类型断言。
-- 新增一个可选阶段时，需要修改多个位置，存在“声明支持但未执行”或“可执行但未被识别”的风险。
+- `Register` 遇到重复语言、扩展名或名称映射时仍采用静默覆盖，调用方无法知道发生冲突。
+- 替换 extractor 时虽然会尝试关闭旧对象，但扩展名和名称映射的清理、覆盖优先级和失败处理没有形成完整契约。
+- Registry 的注册、查找、关闭并发边界需要进一步明确；当前 Close 约定要求调用方先停止所有提取任务。
 
-建议：使用集中式 stage descriptor/dispatch 表，统一维护阶段名称、接口、执行函数和能力检测。
+验收标准：
 
-### P2：可选分析能力跨语言不一致，部分接口没有实现
+- 冲突策略明确为拒绝、显式替换或优先级覆盖，并提供可观察的错误结果。
+- 替换 extractor 时同步清理旧映射，Close 失败不能被静默吞掉。
+- 补充重复注册、映射冲突、替换释放和并发 Close/Lookup 测试。
 
-当前扫描结果：
+### P2：测试覆盖率和语言内样本仍不足
 
-| 能力 | 实现情况 |
+当前规范目标是核心包和语言包覆盖率至少 90%，但已有基线仍低于该目标：
+
+| 包 | 上次记录基线 |
 | --- | ---: |
-| 结构事实、基础值流、完整值流、调用 | 11/11 |
-| 闭包 | 10/11，C 缺失 |
-| framework | 10/11 |
-| API flow | 1/11，仅 Go |
-| contracts | 0/11 |
-| SQL、Pub/Sub、Routes、WebSocket、Config、Observability、Flags | 仅部分语言 |
+| `pipeline` | 74.4% |
+| `prequery` | 44.7% |
+| `memstore` | 64.8% |
+| `tsemitter` | 67.2% |
+| `basetypes` | 76.6% |
+| `crashpool` | 79.4% |
+| 各语言包 | 约 63.1%～75.8% |
 
-已有能力矩阵还记录了 TypeScript 的 `returns_to`/`value_flow`、Rust 闭包、泛型约束、读写集合及部分参数边 ID 等跨语言差异。
+这些数字需要在代码稳定后重新生成，当前仅作为整改基线。
 
-建议：
+缺口包括：
 
-- 为每个可选接口定义能力契约、缺省行为和“不支持”语义。
-- 增加跨语言同构 fixture，至少覆盖节点、调用、参数、返回值、读写和边方向。
-- 将能力矩阵纳入测试或生成，避免文档与代码长期漂移。
+- 每种语言统一的节点、边、阶段黄金样本和负向样本不完整。
+- CGO allocator、ABI 错误、无效节点和释放顺序的异常分支不足。
+- Registry、ParseTree、PreparedQuery 的公共接口边界、零值、重复关闭和错误分支覆盖不足。
+- 路由专项校验已覆盖通用契约，但仍需持续扩展到各语言的所有框架入口。
+- 缺少针对大文件、深层嵌套和高节点数场景的性能基准。
 
-## 三、CGO、内存与生命周期风险
+### P2：代码规模、重复流程和性能热点
 
-### P2：全局替换 Tree-sitter allocator，集成风险较高
+已知超出 400 行约束的生产文件包括：
 
-位置：[`parser/tsitter/allocator_reset.go`](../tsitter/allocator_reset.go:31)
+- `languages/gosqlutils/sql_utils.go`
+- `pipeline/handler.go`
+- `languages/rust/dataflow_expr.go`
+- `direct/mybatis/extractor.go`
 
-包初始化阶段调用全局 `ts_set_allocator(0, 0, 0, 0)`。该操作依赖 Tree-sitter 版本和 CGO ABI 的假设，当前缺少直接回归测试。应确认：
+多个包的手写生产文件数量也超过 15 个，应按业务能力拆分，而不是继续增加 `helper`/`util` 文件。
 
-- 多次初始化和不同 grammar 混用时 allocator 是否稳定。
-- 解析期间是否可能与其他 native 调用并发冲突。
-- 失败或退出路径是否存在 native 资源泄漏。
+仍需关注：
 
-### P2：`SetLanguage` 忽略底层错误
+- 各语言 handler 重复初始化 facts、value-flow 候选集、函数体索引和 materialize 流程。
+- 各语言 extractor 重复提供默认构造和带 options 构造函数。
+- `NodeEmitter.FindNodeID`、`HasNode` 对节点集合线性扫描，可能成为大文件解析热点。
+- 公共流程抽取需要以行为契约和基准测试为前提，避免为消除表面重复而引入复杂抽象。
 
-位置：[`parser/tsitter/tsitter_parser.go`](../tsitter/tsitter_parser.go:30)
+验收标准：
 
-底层 `SetLanguage` 的返回错误被丢弃。语言 ABI 不匹配或 native 对象无效时，调用方无法获得明确错误，可能在后续解析阶段才表现为错误结果或崩溃。
+- 超大文件按职责拆分，文件和包规模回到规范范围。
+- 重复流程抽取后，所有语言回归测试和能力矩阵测试保持通过。
+- 为节点查找建立索引或证明线性扫描可接受，并提供基准数据。
 
-### P2：Tree-sitter 节点 API 对无效节点缺少统一保护
+## 五、暂不作为问题的约束
 
-位置：[`parser/tsitter/tsitter_node.go`](../tsitter/tsitter_node.go:1)
+- 不要求所有边来源都存在于当前文件节点集合；跨文件或未解析目标可以保留为合法事实。
+- 不将所有 `EdgeEmits` 收紧为 File/Function/Method；该限制只适用于 route/router_fact 目标。
+- `funcRangeIndex.FindEnclosingFunc` 仍是作用域定位 API，不因新增来源规范化函数而弃用。
+- 直接使用 `Edge{...}`、`ToNode{...}`、`Node{...}` 不需要迁移；仅检查边目标是否通过 `ToNode` 语义生成。
 
-多个公开方法直接解引用内部节点；零值、关闭后的节点或失效句柄可能触发 panic。需要明确节点句柄的生命周期契约，并决定采用错误返回、零值返回还是显式 panic。
+## 六、推荐后续顺序
 
-### P2：ParseTree 生命周期并发契约脆弱
-
-位置：[`parser/pipeline/parsetree.go`](../pipeline/parsetree.go:10)
-
-`Acquire`、`Release`、`Tree` 对关闭时序有约束，但没有完整的关闭状态同步；并发调用者若未遵守文档契约，可能出现 use-after-close 或数据竞争风险。建议增加并发生命周期测试，并考虑将所有权和关闭责任改为更明确的 API。
-
-### P3：PreparedQuery 缺少显式生命周期管理
-
-语言 handler 会长期持有 `*prequery.PreparedQuery`，当前没有统一的 handler close 接口。若 Registry/Extractor 被反复创建，native query 资源可能只能等待进程结束回收。需要确认对象是否设计为进程级缓存，并补充明确的 Close/释放策略。
-
-## 四、节点、边和接口一致性
-
-- 生产路径目前执行边去重，但没有统一执行 `ValidateEdgeSemanticContract`。
-- `ToNode` 使用不统一，容易造成边端点类型、方向和作用域不一致。
-- `SupportedLanguages()` 直接遍历 map，返回顺序不稳定，作为公共 API 时会导致输出和测试不确定。
-- `Register()` 对重复语言、扩展名和名称映射静默覆盖，且没有返回冲突错误。
-- 扩展名匹配和语言检测缺少统一大小写归一化策略。
-
-## 五、测试覆盖问题
-
-语言解析器包编写规范要求覆盖率达到 90%；当前主要包覆盖率仍明显不足：
-
-- `pipeline` 74.4%
-- `prequery` 44.7%
-- `memstore` 64.8%
-- `tsemitter` 67.2%
-- `basetypes` 76.6%
-- `crashpool` 79.4%
-- 各语言包约 63.1%～75.8%
-- `tsitter` 和 grammar 适配包没有测试文件
-
-已有测试覆盖了正常解析、panic 隔离、context、节点边语义 fixture 和部分多语言场景，但仍缺少：
-
-- CGO allocator、语言 ABI 错误、无效节点和释放顺序。
-- crashpool 拉起失败、熔断、恢复、Close 期间提交任务。
-- 所有公开接口的边界值、零值和错误分支。
-- 每种语言统一的节点/边黄金样本和负向样本。
-- `-race` 下的 ParseTree、Registry、PreparedQuery 生命周期场景。
-
-## 六、代码优雅、重复代码和规模
-
-### 规模超出项目约束
-
-超过 400 行的生产代码包括：
-
-- `languages/gosqlutils/sql_utils.go`：401 行
-- `pipeline/handler.go`：403 行
-- `languages/rust/dataflow_expr.go`：411 行
-- `direct/mybatis/extractor.go`：581 行
-
-手写生产文件超过 15 个的包包括 `basetypes`、`languages/golang`、`langutils`、`typescript`、`java`、`python` 等。建议按业务能力拆分，而不是继续增加 `helper/util` 文件。
-
-### 重复代码和可维护性问题
-
-- 各语言 handler 重复读取 `ctx.Facts`、初始化 value-flow 候选集、建立函数体索引和 materialize facts。
-- 各语言 extractor 重复提供 `NewXExtractor` 与 `NewXExtractorWithOptions` 构造函数。
-- `NodeEmitter.TryAddID` 与 `TryAdd` 逻辑高度相似。
-- `cpp/imports.go` 已出现关于 `containsEdge` 重复逻辑的 TODO。
-- `prequery/prequery.go` 存在重复注释。
-- `NodeEmitter.FindNodeID`/`HasNode` 线性扫描节点集合，可能成为大文件解析的性能热点，应通过基准测试确认。
-
-建议优先抽取跨语言真正稳定的公共流程；语言特有规则继续留在语言包内，避免为了消除表面重复而引入复杂抽象。
-
-## 七、推荐整改顺序
-
-1. 修复 crashpool 失败计数、失效 worker 回收和 Close 竞态，并补充故障注入测试。
-2. 统一 `ToNode` 和边语义校验，建立生产路径上的节点边不变量。
-3. 校准语言注册表、README、build tag 和能力矩阵，补充完整集合测试。
-4. 统一 pipeline stage dispatch，消除接口分发重复和能力漂移。
-5. 明确 CGO/native 对象、节点、ParseTree、PreparedQuery 的所有权与释放契约。
-6. 按核心包和语言包补齐测试，目标覆盖率至少 90%，并增加跨语言黄金样本、负向样本和基准测试。
-7. 最后进行公共流程去重和超大文件拆分，避免在行为契约尚未稳定前进行大规模重构。
+1. 固化 CGO/native、ParseTree 和 PreparedQuery 的所有权及错误契约。
+2. 补齐语言能力矩阵中的真实功能缺口，优先处理 API flow、contracts 和跨语言路由能力。
+3. 完善 Registry 冲突、替换和并发关闭行为。
+4. 重新生成覆盖率基线，补充各语言本地黄金样本、负向样本和生命周期异常测试；跨语言样本放在下游集成测试中。
+5. 最后拆分超大文件、抽取稳定公共流程并优化节点查找性能。

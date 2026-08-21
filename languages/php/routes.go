@@ -18,7 +18,7 @@ var laravelRouteVerbs = map[string]struct{}{
 }
 
 // emitLaravelRoutes scans Laravel route definitions in source code and emits call edges.
-func (h *PhpHandler) emitLaravelRoutes(src []byte, filePath string, em *tsemitter.NodeEmitter, index *langutils.SyntaxNodeIndex) {
+func (h *PhpHandler) emitLaravelRoutes(src []byte, em *tsemitter.NodeEmitter, index *langutils.SyntaxNodeIndex) {
 	funcRangeIndex := basetypes.BuildFuncRangeIndex(em.Result)
 	for _, node := range index.Nodes("scoped_call_expression") {
 		if phpHasScopedCallAncestor(node) {
@@ -36,7 +36,7 @@ func (h *PhpHandler) emitLaravelRoutes(src []byte, filePath string, em *tsemitte
 		}
 		args := phpCallArgs(node)
 		line := int(node.StartPoint().Row) + 1
-		h.phpEmitRouteEdges(node, args, src, filePath, line, em, funcRangeIndex, method)
+		h.phpEmitRouteEdges(node, args, src, line, em, funcRangeIndex, method)
 	}
 }
 
@@ -89,7 +89,7 @@ func phpIsLaravelRouteScope(scope string) bool {
 }
 
 // phpEmitRouteEdges parses controller@method from route definitions and emits call edges.
-func (h *PhpHandler) phpEmitRouteEdges(node *sitter.Node, args *sitter.Node, src []byte, filePath string, line int, em *tsemitter.NodeEmitter, funcRangeIndex *basetypes.FuncRangeIndex, method string) {
+func (h *PhpHandler) phpEmitRouteEdges(node *sitter.Node, args *sitter.Node, src []byte, line int, em *tsemitter.NodeEmitter, funcRangeIndex *basetypes.FuncRangeIndex, method string) {
 	if args == nil {
 		return
 	}
@@ -121,9 +121,6 @@ func (h *PhpHandler) phpEmitRouteEdges(node *sitter.Node, args *sitter.Node, src
 	}
 	callerID := funcRangeIndex.FindEnclosingFunc(line)
 	routeMethod := method
-	if callerID == "" {
-		callerID = filePath
-	}
 	if routeMethod == "resource" || routeMethod == "apiResource" {
 		routePath := phpExtractRoutePath(args, src)
 		// Emit resource route events.
@@ -133,12 +130,10 @@ func (h *PhpHandler) phpEmitRouteEdges(node *sitter.Node, args *sitter.Node, src
 		}
 		return
 	}
-	if callerID != "" {
-		routePath := phpExtractRoutePath(args, src)
-		// Emit route event nodes.
-		if routePath != "" {
-			h.emitPhpRouteEvent(routeMethod, routePath, callerID, line, basetypes.FrameworkLaravel, []string{action}, em)
-		}
+	routePath := phpExtractRoutePath(args, src)
+	// Emit route event nodes.
+	if routePath != "" {
+		h.emitPhpRouteEvent(routeMethod, routePath, callerID, line, basetypes.FrameworkLaravel, []string{action}, em)
 	}
 }
 
@@ -180,9 +175,11 @@ func phpExtractRouteHandler(arg *sitter.Node, src []byte) string {
 
 // emitPhpRouteEvent emits a PHP route event node (KindEvent).
 func (h *PhpHandler) emitPhpRouteEvent(method, rawPath, callerID string, line int, framework string, handlers []string, em *tsemitter.NodeEmitter) {
-	if basetypes.ParseToNode(callerID).NodeKind == "" && callerID == em.FilePath {
-		callerID = em.FileID
+	ownerID, ok := graphrelations.NormalizeRouteOwnerID(callerID)
+	if !ok {
+		ownerID = em.FileID
 	}
+	callerID = ownerID
 	canonical, paramNames := graphrelations.NormalizeRoutePath(rawPath)
 	contractID := graphrelations.BuildContractID("http", strings.ToUpper(method), canonical)
 

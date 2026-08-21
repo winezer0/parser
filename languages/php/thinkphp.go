@@ -23,7 +23,7 @@ type thinkphpGroupRange struct {
 var thinkphpGroupStartRe = regexp.MustCompile(`(?i)(?:\\?think(?:\\facade)?\\Route)::group\s*\(\s*['"]([^'"]+)['"]\s*,\s*function[^\{]*\{`)
 var thinkphpClassHandlerRe = regexp.MustCompile(`(?i)([\\A-Za-z_][\\\w]*)::class\s*,\s*['"]([A-Za-z_]\w*)['"]`)
 
-func (h *PhpHandler) emitThinkPHPRoutes(src []byte, filePath string, em *tsemitter.NodeEmitter, index *langutils.SyntaxNodeIndex) {
+func (h *PhpHandler) emitThinkPHPRoutes(src []byte, em *tsemitter.NodeEmitter, index *langutils.SyntaxNodeIndex) {
 	funcRangeIndex := basetypes.BuildFuncRangeIndex(em.Result)
 	groups := thinkphpGroupRanges(src)
 	for _, node := range index.Nodes("scoped_call_expression") {
@@ -40,7 +40,7 @@ func (h *PhpHandler) emitThinkPHPRoutes(src []byte, filePath string, em *tsemitt
 		args := phpCallArgs(node)
 		line := int(node.StartPoint().Row) + 1
 		prefix := thinkphpPrefixAt(groups, int(node.StartByte()))
-		h.thinkphpEmitRouteEdges(node, args, src, filePath, line, em, funcRangeIndex, method, prefix)
+		h.thinkphpEmitRouteEdges(node, args, src, line, em, funcRangeIndex, method, prefix)
 	}
 }
 
@@ -50,7 +50,7 @@ func phpIsThinkPHPScope(scope string) bool {
 		strings.HasPrefix(s, "think\\")
 }
 
-func (h *PhpHandler) thinkphpEmitRouteEdges(node *sitter.Node, args *sitter.Node, src []byte, filePath string, line int, em *tsemitter.NodeEmitter, funcRangeIndex *basetypes.FuncRangeIndex, method, prefix string) {
+func (h *PhpHandler) thinkphpEmitRouteEdges(node *sitter.Node, args *sitter.Node, src []byte, line int, em *tsemitter.NodeEmitter, funcRangeIndex *basetypes.FuncRangeIndex, method, prefix string) {
 	if args == nil {
 		return
 	}
@@ -68,19 +68,14 @@ func (h *PhpHandler) thinkphpEmitRouteEdges(node *sitter.Node, args *sitter.Node
 		action = parts[1]
 	}
 	callerID := funcRangeIndex.FindEnclosingFunc(line)
-	if callerID == "" {
-		callerID = filePath
-	}
 	routePath := joinThinkPHPPath(prefix, phpExtractRoutePath(args, src))
 	if method == "resource" || method == "rest" {
 		thinkphpEmitResourceEvents(routePath, controller, callerID, line, em, h)
 		return
 	}
-	if callerID != "" {
-		if routePath != "" {
-			for _, httpMethod := range thinkphpHTTPMethods(method, args, src) {
-				h.emitPhpRouteEvent(httpMethod, routePath, callerID, line, basetypes.FrameworkThinkPHP, []string{controller + "." + action}, em)
-			}
+	if routePath != "" {
+		for _, httpMethod := range thinkphpHTTPMethods(method, args, src) {
+			h.emitPhpRouteEvent(httpMethod, routePath, callerID, line, basetypes.FrameworkThinkPHP, []string{controller + "." + action}, em)
 		}
 	}
 }

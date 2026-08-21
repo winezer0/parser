@@ -145,6 +145,41 @@ func setup(){
 	}
 }
 
+func TestGoRouterFactEdgesUseEmittedScopeSources(t *testing.T) {
+	source := []byte(`package p
+import "github.com/gin-gonic/gin"
+func setup() { root := gin.New(); root.GET("/users", handler) }
+func handler(*gin.Context) {}`)
+	result, err := NewGoExtractor().Extract("routes.go", source, nil)
+	if err != nil {
+		t.Fatal(err)
+	}
+	nodesByID := make(map[string]*basetypes.Node, len(result.Nodes))
+	for _, node := range result.Nodes {
+		if node != nil {
+			nodesByID[node.ID] = node
+		}
+	}
+	checked := false
+	for _, edge := range result.Edges {
+		if edge == nil || edge.Kind != basetypes.EdgeEmits {
+			continue
+		}
+		target := nodesByID[edge.To]
+		if target == nil || target.Meta[basetypes.MetaEventKind] != basetypes.EventKindRouterFact {
+			continue
+		}
+		sourceNode := nodesByID[edge.From]
+		if sourceNode == nil || !basetypes.IsScopeNodeKind(sourceNode.Kind) {
+			t.Fatalf("router fact source is not an emitted scope node: %#v", edge)
+		}
+		checked = true
+	}
+	if !checked {
+		t.Fatal("expected a router fact EdgeEmits edge")
+	}
+}
+
 // TestGoRouterFactPreservesDynamicPath verifies unresolved path evidence is retained.
 func TestGoRouterFactPreservesDynamicPath(t *testing.T) {
 	source := []byte(`package p

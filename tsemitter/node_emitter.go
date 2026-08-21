@@ -195,12 +195,7 @@ func (e *NodeEmitter) TryAdd(key string) bool {
 
 // TryAddID deduplicates by string ID.
 func (e *NodeEmitter) TryAddID(id string) bool {
-	key := id
-	if e.Seen[key] {
-		return false
-	}
-	e.Seen[key] = true
-	return true
+	return e.TryAdd(id)
 }
 
 // FindNodeID looks up a matching node ID from nodes already emitted for the current file.

@@ -4,6 +4,8 @@ import (
 	"fmt"
 	"regexp"
 	"strings"
+
+	"github.com/winezer0/parser/basetypes"
 )
 
 // paramPatterns matches common route-parameter styles and normalizes them to {param}.
@@ -15,6 +17,25 @@ var tplBasePrefix = regexp.MustCompile(`^/?\$\{[^}]+\}`)
 
 // tplInlineParam matches inline template placeholders inside a route segment.
 var tplInlineParam = regexp.MustCompile(`\$\{([^}]+)\}|\$([a-zA-Z_][a-zA-Z0-9_]*)`)
+
+// NormalizeRouteOwnerID validates a route registration owner without choosing
+// the caller's fallback policy. Unresolved function and method IDs remain valid.
+func NormalizeRouteOwnerID(candidate string) (string, bool) {
+	if candidate == "" {
+		return "", false
+	}
+	parsed := basetypes.ParseToNode(candidate)
+	if parsed.NodeKind == "" || parsed.ToNodeID() != candidate {
+		return "", false
+	}
+	kind := parsed.NodeKind
+	switch kind {
+	case basetypes.KindFile, basetypes.KindFunction, basetypes.KindMethod:
+		return candidate, true
+	default:
+		return "", false
+	}
+}
 
 // NormalizeRoutePath normalizes route parameters from different frameworks into the {p1}, {p2}, ... form.
 // Parameter rawPath: original route path, such as "/users/:id", "/users/<int:id>", or "/users/{id}".

@@ -146,6 +146,37 @@ int main() {
 	if imports["header.h"].Name != "header.h" {
 		t.Fatalf("expected header.h import target, got %#v", imports)
 	}
+	for _, edge := range result.Edges {
+		if edge.Kind != basetypes.EdgeImports {
+			continue
+		}
+		to := basetypes.ParseToNode(edge.To)
+		if to.IsResolved {
+			t.Fatalf("import target must remain unresolved until binding: %#v", to)
+		}
+		if to.NodeKind != basetypes.KindImport {
+			t.Fatalf("import target kind = %q, want %q", to.NodeKind, basetypes.KindImport)
+		}
+	}
+	for _, edge := range result.Edges {
+		if edge.Kind != basetypes.EdgeContains {
+			continue
+		}
+		to := basetypes.ParseToNode(edge.To)
+		if to.NodeKind != basetypes.KindImport || !to.IsResolved {
+			continue
+		}
+		found := false
+		for _, node := range result.Nodes {
+			if node != nil && node.ID == edge.To && node.Kind == basetypes.KindImport {
+				found = true
+				break
+			}
+		}
+		if !found {
+			t.Fatalf("contains edge target is not the emitted import node: %q", edge.To)
+		}
+	}
 }
 
 // TestExtractMacro tests macro extraction

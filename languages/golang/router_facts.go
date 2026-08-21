@@ -176,10 +176,11 @@ func (h *GoHandler) emitGoRouterFacts(events []goRouterFactEvent, callerLookup f
 	seen := map[string]bool{}
 	for _, event := range events {
 		fact := event.fact
-		fact.ScopeID = callerLookup(fact.Line)
-		if fact.ScopeID == "" {
-			fact.ScopeID = em.FileID
+		ownerID, ok := graphrelations.NormalizeRouteOwnerID(callerLookup(fact.Line))
+		if !ok {
+			ownerID = em.FileID
 		}
+		fact.ScopeID = ownerID
 		canonical, _ := graphrelations.NormalizeRoutePath(fact.NormalizedPath)
 		fact.NormalizedPath = canonical
 		name := basetypes.EventKindRouterFact + ":" + fact.Operation + ":" + fact.ParentRouter + ":" + fact.RouterSymbol + ":" + canonical

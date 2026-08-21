@@ -275,6 +275,9 @@ func (p *ExtractPipeline) Run(filePath string, src []byte, pc *basetypes.ParserC
 	graphrelations.NormalizeFrameworkMetadata(result)
 	graphrelations.EnsureRouteProvides(result)
 	result.DeduplicateEdges()
+	if err := graphrelations.ValidateRouteEdgeContracts(result); err != nil {
+		return nil, fmt.Errorf("pipeline: route edge contract: %w", err)
+	}
 	if err := basetypes.ValidateEdgeSemanticContracts(result.Edges); err != nil {
 		return nil, fmt.Errorf("pipeline: edge semantic contract: %w", err)
 	}

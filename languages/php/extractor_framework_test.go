@@ -158,6 +158,30 @@ Route::get('/users', 'UserController@index');
 	if !found {
 		t.Fatal("expected Laravel route event for UserController::index")
 	}
+	nodesByID := make(map[string]*basetypes.Node, len(result.Nodes))
+	for _, node := range result.Nodes {
+		if node != nil {
+			nodesByID[node.ID] = node
+		}
+	}
+	checked := false
+	for _, edge := range result.Edges {
+		if edge == nil || edge.Kind != basetypes.EdgeEmits {
+			continue
+		}
+		target := nodesByID[edge.To]
+		if target == nil || target.Meta[basetypes.MetaFramework] != basetypes.FrameworkLaravel {
+			continue
+		}
+		source := nodesByID[edge.From]
+		if source == nil || !basetypes.IsScopeNodeKind(source.Kind) {
+			t.Fatalf("Laravel route source is not an emitted scope node: %#v", edge)
+		}
+		checked = true
+	}
+	if !checked {
+		t.Fatal("expected Laravel route EdgeEmits edge")
+	}
 }
 
 func TestLaravelRouteRegistrationDoesNotEmitCall(t *testing.T) {

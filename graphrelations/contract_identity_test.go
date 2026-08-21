@@ -2,6 +2,8 @@ package graphrelations
 
 import (
 	"testing"
+
+	"github.com/winezer0/parser/basetypes"
 )
 
 func TestNormalizeRoutePath(t *testing.T) {
@@ -98,6 +100,31 @@ func TestNormalizeRoutePath(t *testing.T) {
 				if gotNames[i] != w {
 					t.Errorf("names[%d]: want %q, got %q", i, w, gotNames[i])
 				}
+			}
+		})
+	}
+}
+
+func TestNormalizeRouteOwnerID(t *testing.T) {
+	tests := []struct {
+		name      string
+		candidate string
+		valid     bool
+	}{
+		{name: "file", candidate: basetypes.ToNode{NodeKind: basetypes.KindFile, Name: "routes.go", IsResolved: true}.ToNodeID(), valid: true},
+		{name: "resolved function", candidate: basetypes.ToNode{NodeKind: basetypes.KindFunction, Name: "setup", IsResolved: true}.ToNodeID(), valid: true},
+		{name: "unresolved method preserves precision", candidate: basetypes.ToNode{NodeKind: basetypes.KindMethod, Name: "external", IsResolved: false}.ToNodeID(), valid: true},
+		{name: "empty", candidate: "", valid: false},
+		{name: "raw path", candidate: "routes.go", valid: false},
+		{name: "malformed unified id", candidate: "NODE::[function]::[setup]", valid: false},
+		{name: "field", candidate: basetypes.ToNode{NodeKind: basetypes.KindField, Name: "value", IsResolved: true}.ToNodeID(), valid: false},
+		{name: "type", candidate: basetypes.ToNode{NodeKind: basetypes.KindType, Name: "Controller", IsResolved: true}.ToNodeID(), valid: false},
+	}
+	for _, test := range tests {
+		t.Run(test.name, func(t *testing.T) {
+			got, ok := NormalizeRouteOwnerID(test.candidate)
+			if ok != test.valid || (test.valid && got != test.candidate) || (!test.valid && got != "") {
+				t.Fatalf("owner = %q, %v; want %q, %v", got, ok, test.candidate, test.valid)
 			}
 		})
 	}

@@ -118,6 +118,10 @@ func (h *CSharpHandler) emitAspNetActionAttr(attrList *sitter.Node, methodNode *
 		if callerID == "" {
 			continue
 		}
+		callerID, ok := graphrelations.NormalizeRouteOwnerID(callerID)
+		if !ok {
+			continue
+		}
 
 		var canonical string
 		var contractID string
