@@ -6,18 +6,6 @@ import (
 	"github.com/winezer0/parser/tsemitter"
 )
 
-// ProcessAPIFlow emits API-adjacent observations without running value propagation.
-func (h *GoHandler) ProcessAPIFlow(src []byte, em *tsemitter.NodeEmitter, ctx *basetypes.HandlerCtx) {
-	state, ok := basetypes.GetTyped[goQueryState](ctx, goStateKey)
-	if !ok || state == nil {
-		return
-	}
-	funcRangeIndex := ctx.GetFuncRangeIndex()
-	h.emitGoStringEvents(state.stringEvents, func(line int) string {
-		return funcRangeIndex.FindEnclosingFunc(line)
-	}, em)
-}
-
 // ProcessStructuralFacts emits Go reads, writes, instantiations, type references, and value references.
 func (h *GoHandler) ProcessStructuralFacts(src []byte, em *tsemitter.NodeEmitter, ctx *basetypes.HandlerCtx) {
 	state, stateOK := basetypes.GetTyped[goQueryState](ctx, goStateKey)

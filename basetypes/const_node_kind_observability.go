@@ -26,10 +26,9 @@ const (
 	KindTopic NodeKind = "topic"
 
 	// KindString represents string literals that need first-class tracking,
-	// such as Datadog or Prometheus metric names, errors.New or fmt.Errorf messages,
-	// and native HTTP route paths. It may later include HTML class names and IDs.
+	// such as native HTTP route paths. It may later include HTML class names and IDs.
 	// Node ID convention: `string::<usage-scenario>::<string-content-or-hash>`.
-	// Example scenarios include metric, error_msg, route, html_class, and html_id.
+	// Example scenarios include route, html_class, and html_id.
 	// EdgeEmits binds the owning function or method to the string node, consistent with KindEvent semantics.
 	// In multi-repository scenarios, applyPkgName prefixes all node IDs with a repository identifier
 	// to prevent collisions between identical strings from different repositories.
@@ -89,5 +88,4 @@ const (
 	// Online state is transient and stored only in the in-memory registry rather than persisted into the code graph.
 	// This node kind exists so tool output and query filtering can recognize and use the entity consistently.
 	KindAgent NodeKind = "agent"
-
 )

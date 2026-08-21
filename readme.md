@@ -76,7 +76,6 @@ parser/
 │  ├── GrammarRouter        多语法路由              │
 │  ├── ContractProcessor    外部入口和契约事实      │
 │  ├── StructuralProcessor  结构事实                │
-│  ├── APIFlowProcessor     API/framework 观察      │
 │  ├── CallProcessor        调用边                  │
 │  ├── BaseValueFlowProcessor 基础值流              │
 │  ├── FullValueFlowProcessor 完整值流（默认关闭）   │
@@ -479,15 +478,14 @@ ExtractPipeline.Run(filePath, src):
   3. handler.ExtractNodes()         // P0 — 语言控制流程
   4. if(ContractProcessor)          // P2 外部入口和契约事实
   5. if(StructuralProcessor)        // P2 结构事实
-  6. if(APIFlowProcessor)           // P2 API/framework 观察
-  7. if(CallProcessor)              // P2 调用边
-  8. if(ClosureProcessor)            // P2 闭包
-  9. if(BaseValueFlowProcessor)     // P2 基础值流
-  10. if(FullValueFlowProcessor)     // P2 完整值流，默认关闭
-  11. if(SQL/PubSub/Observability)   // P2 专项语义
-  13. if(Route/WebSocket/Config/Flag) // P2 专项语义
-  14. if(FrameworkProcessor)         // P2 框架语义
-  15. Finalize and return Nodes + Edges
+  6. if(CallProcessor)              // P2 调用边
+  7. if(ClosureProcessor)            // P2 闭包
+  8. if(BaseValueFlowProcessor)     // P2 基础值流
+  9. if(FullValueFlowProcessor)     // P2 完整值流，默认关闭
+  10. if(SQL/PubSub/Observability)   // P2 专项语义
+  12. if(Route/WebSocket/Config/Flag) // P2 专项语义
+  13. if(FrameworkProcessor)         // P2 框架语义
+  14. Finalize and return Nodes + Edges
 ```
 
 ## 设计模式

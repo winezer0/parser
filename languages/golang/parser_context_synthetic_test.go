@@ -75,18 +75,6 @@ func Handler() {
 			edgeKind: basetypes.EdgeEmits,
 		},
 		{
-			name: "metric string",
-			src: `package foo
-
-func TrackMetric(client interface{}) {
-	client.Increment("page.views")
-}
-`,
-			nodeKind: basetypes.KindString,
-			nodeName: "page.views",
-			edgeKind: basetypes.EdgeEmits,
-		},
-		{
 			name: "gorm table",
 			src: `package foo
 

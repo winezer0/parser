@@ -22,7 +22,7 @@ const (
 	goBodiesKey     = "goFunctionBodies"
 )
 
-// GoHandler implements NodeHandler, APIFlowProcessor, BaseValueFlowProcessor, FullValueFlowProcessor, ClosureProcessor, and CallProcessor.
+// GoHandler implements NodeHandler, BaseValueFlowProcessor, FullValueFlowProcessor, ClosureProcessor, and CallProcessor.
 // + SQLProcessor + ConfigProcessor + ObservabilityProcessor + PubSubProcessor
 // + FlagProcessor + RouteProcessor + WebSocketProcessor + FrameworkProcessor
 // Encapsulates the complete node/edge extraction pipeline of Go language

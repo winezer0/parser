@@ -33,7 +33,7 @@ func TestBuiltInLanguageCapabilityMatrix(t *testing.T) {
 		{name: "c", src: "int main() { return 0; }", stages: with()},
 		{name: "cpp", src: "int main() { return 0; }", stages: with(pipeline.StageClosures, pipeline.StageFramework)},
 		{name: "csharp", src: "class A { int M() { return 1; } }", stages: with(pipeline.StageClosures, pipeline.StageSQL, pipeline.StagePubSub, pipeline.StageConfig, pipeline.StageFramework)},
-		{name: "go", src: "package main\nfunc main() {}", stages: with(pipeline.StageAPIFlow, pipeline.StageClosures, pipeline.StageSQL, pipeline.StagePubSub, pipeline.StageRoutes, pipeline.StageWebSocket, pipeline.StageConfig, pipeline.StageObservability, pipeline.StageFlags, pipeline.StageFramework)},
+		{name: "go", src: "package main\nfunc main() {}", stages: with(pipeline.StageClosures, pipeline.StageSQL, pipeline.StagePubSub, pipeline.StageRoutes, pipeline.StageWebSocket, pipeline.StageConfig, pipeline.StageObservability, pipeline.StageFlags, pipeline.StageFramework)},
 		{name: "java", src: "class A { void m() {} }", stages: with(pipeline.StageClosures, pipeline.StageSQL, pipeline.StagePubSub, pipeline.StageRoutes, pipeline.StageConfig, pipeline.StageFramework)},
 		{name: "javascript", src: "function f() { return 1; }", stages: with(pipeline.StageClosures, pipeline.StageSQL, pipeline.StageRoutes, pipeline.StageFramework)},
 		{name: "kotlin", src: "fun main() {}", stages: with(pipeline.StageClosures, pipeline.StageFramework)},
@@ -55,7 +55,7 @@ func TestBuiltInLanguageCapabilityMatrix(t *testing.T) {
 				want[stage] = true
 			}
 			allStages := []pipeline.StageID{
-				pipeline.StageContracts, pipeline.StageStructuralFacts, pipeline.StageAPIFlow,
+				pipeline.StageContracts, pipeline.StageStructuralFacts,
 				pipeline.StageCalls, pipeline.StageClosures, pipeline.StageBaseValueFlow,
 				pipeline.StageFullValueFlow, pipeline.StageSQL, pipeline.StagePubSub,
 				pipeline.StageObservability, pipeline.StageRoutes, pipeline.StageWebSocket,

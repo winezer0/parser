@@ -20,7 +20,6 @@
 | --- | --- | --- | --- |
 | `ContractProcessor` | `StageContracts` | enabled | 外部入口和契约事实 |
 | `StructuralProcessor` | `StageStructuralFacts` | enabled | reads、writes、实例化和引用事实 |
-| `APIFlowProcessor` | `StageAPIFlow` | enabled | API/framework event observations |
 | `CallProcessor` | `StageCalls` | enabled | 调用边 |
 | `ClosureProcessor` | `StageClosures` | enabled | 闭包节点和捕获关系 |
 | `BaseValueFlowProcessor` | `StageBaseValueFlow` | enabled | 简单赋值、参数和返回流 |

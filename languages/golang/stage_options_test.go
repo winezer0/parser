@@ -61,13 +61,7 @@ func Run(input string) { copy := input; value := Source(); Sink(copy + value); _
 			if len(edgesOfKind(result.Edges, basetypes.EdgeCalls)) == 0 {
 				t.Fatal("calls should remain available")
 			}
-			if !containsNode(result.Nodes, basetypes.KindString, "request.failed") {
-				t.Fatal("API flow string observation should remain available")
-			}
-			if len(edgesOfKind(result.Edges, basetypes.EdgeEmits)) == 0 {
-				t.Fatal("API flow emission should remain available")
-			}
-			for _, stage := range []basetypes.StageID{basetypes.StageParse, basetypes.StageExtractNodes, basetypes.StageAPIFlow, basetypes.StageCalls, basetypes.StageFinalize} {
+			for _, stage := range []basetypes.StageID{basetypes.StageParse, basetypes.StageExtractNodes, basetypes.StageCalls, basetypes.StageFinalize} {
 				if !containsStage(result.Timing.Stages, stage) {
 					t.Fatalf("missing timing for stage %q", stage)
 				}

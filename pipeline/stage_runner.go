@@ -20,9 +20,6 @@ var stageDescriptors = []stageDescriptor{
 	{StageStructuralFacts, supportsStructural, func(h NodeHandler, src []byte, em *tsemitter.NodeEmitter, ctx *basetypes.HandlerCtx) {
 		h.(StructuralProcessor).ProcessStructuralFacts(src, em, ctx)
 	}},
-	{StageAPIFlow, supportsAPIFlow, func(h NodeHandler, src []byte, em *tsemitter.NodeEmitter, ctx *basetypes.HandlerCtx) {
-		h.(APIFlowProcessor).ProcessAPIFlow(src, em, ctx)
-	}},
 	{StageCalls, supportsCalls, func(h NodeHandler, src []byte, em *tsemitter.NodeEmitter, ctx *basetypes.HandlerCtx) {
 		h.(CallProcessor).ProcessCalls(src, em, ctx)
 	}},
@@ -85,7 +82,6 @@ func stageDescriptorFor(stage StageID) (stageDescriptor, bool) {
 
 func supportsContract(h NodeHandler) bool      { _, ok := h.(ContractProcessor); return ok }
 func supportsStructural(h NodeHandler) bool    { _, ok := h.(StructuralProcessor); return ok }
-func supportsAPIFlow(h NodeHandler) bool       { _, ok := h.(APIFlowProcessor); return ok }
 func supportsCalls(h NodeHandler) bool         { _, ok := h.(CallProcessor); return ok }
 func supportsClosures(h NodeHandler) bool      { _, ok := h.(ClosureProcessor); return ok }
 func supportsBaseValueFlow(h NodeHandler) bool { _, ok := h.(BaseValueFlowProcessor); return ok }

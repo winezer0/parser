@@ -12,7 +12,6 @@ const (
 	StageContracts       = basetypes.StageContracts
 	StageStructuralFacts = basetypes.StageStructuralFacts
 	StageBaseValueFlow   = basetypes.StageBaseValueFlow
-	StageAPIFlow         = basetypes.StageAPIFlow
 	StageFullValueFlow   = basetypes.StageFullValueFlow
 	StageClosures        = basetypes.StageClosures
 	StageCalls           = basetypes.StageCalls
@@ -29,7 +28,6 @@ const (
 var optionalStageIDs = []StageID{
 	StageContracts,
 	StageStructuralFacts,
-	StageAPIFlow,
 	StageCalls,
 	StageClosures,
 	StageBaseValueFlow,
@@ -52,11 +50,6 @@ type ContractProcessor interface {
 // StructuralProcessor emits reads, writes, instantiation, and reference facts.
 type StructuralProcessor interface {
 	ProcessStructuralFacts(src []byte, em *tsemitter.NodeEmitter, ctx *basetypes.HandlerCtx)
-}
-
-// APIFlowProcessor emits API contract and framework event observations.
-type APIFlowProcessor interface {
-	ProcessAPIFlow(src []byte, em *tsemitter.NodeEmitter, ctx *basetypes.HandlerCtx)
 }
 
 // BaseValueFlowProcessor emits bounded assignment, argument, and return flow.

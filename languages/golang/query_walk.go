@@ -20,7 +20,6 @@ type goQueryState struct {
 	observabilityEvents []goObservabilityEvent
 	pubsubEvents        []pubsubEvent
 	flagEvents          []goFlagEvent
-	stringEvents        []goStringEvent
 	ginEvents           []goGinEvent
 	routerFacts         []goRouterFactEvent
 	wsEvents            []goGinEvent
@@ -271,24 +270,6 @@ func appendGoSelectorFrameworkEvents(sel goSelectorCallMatch, src []byte, import
 	if provider, name, ok := detectGoFlagCheck(expr.Node, method, src); ok {
 		state.flagEvents = append(state.flagEvents, goFlagEvent{
 			provider: provider, method: method, name: name, line: expr.StartLine + 1,
-		})
-	}
-	// Indicator string detection
-	if name, ok := detectGoMetric(expr.Node, method, src); ok {
-		state.stringEvents = append(state.stringEvents, goStringEvent{
-			context: stringCtxMetric, method: method, value: name, line: expr.StartLine + 1,
-		})
-	}
-	// Error message detection
-	if msg, ok := detectGoErrorMessage(expr.Node, receiver, method, src); ok {
-		state.stringEvents = append(state.stringEvents, goStringEvent{
-			context: stringCtxErrorMsg, method: receiver + "." + method, value: msg, line: expr.StartLine + 1,
-		})
-	}
-	// Route detection
-	if route, ok := detectGoRoute(expr.Node, method, src); ok {
-		state.stringEvents = append(state.stringEvents, goStringEvent{
-			context: stringCtxRoute, method: method, value: route, line: expr.StartLine + 1,
 		})
 	}
 	// Framework route detection requires import and receiver evidence.

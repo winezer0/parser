@@ -13,12 +13,14 @@ func TestGoRouteFrameworkIdentity(t *testing.T) {
 		source    string
 		framework string
 		path      string
+		method    string
 	}{
-		{"gin", `package p; import "github.com/gin-gonic/gin"; func h(*gin.Context){}; func f(r *gin.Engine){ r.GET("/gin", h) }`, basetypes.FrameworkGin, "/gin"},
-		{"echo", `package p; import "github.com/labstack/echo/v4"; func h(){}; func f(e *echo.Echo){ e.GET("/echo", h) }`, basetypes.FrameworkEcho, "/echo"},
-		{"chi", `package p; import "github.com/go-chi/chi/v5"; func h(){}; func f(r chi.Router){ r.Get("/chi", h) }`, basetypes.FrameworkChi, "/chi"},
-		{"fiber", `package p; import "github.com/gofiber/fiber/v2"; func h(){}; func f(){ app := fiber.New(); app.Get("/fiber", h) }`, basetypes.FrameworkFiber, "/fiber"},
-		{"net-http", `package p; import "net/http"; func h(http.ResponseWriter,*http.Request){}; func f(){ http.HandleFunc("GET /std", h) }`, basetypes.FrameworkNetHTTP, "/std"},
+		{"gin", `package p; import "github.com/gin-gonic/gin"; func h(*gin.Context){}; func f(r *gin.Engine){ r.GET("/gin", h) }`, basetypes.FrameworkGin, "/gin", "GET"},
+		{"echo", `package p; import "github.com/labstack/echo/v4"; func h(){}; func f(e *echo.Echo){ e.GET("/echo", h) }`, basetypes.FrameworkEcho, "/echo", "GET"},
+		{"chi", `package p; import "github.com/go-chi/chi/v5"; func h(){}; func f(r chi.Router){ r.Get("/chi", h) }`, basetypes.FrameworkChi, "/chi", "GET"},
+		{"fiber", `package p; import "github.com/gofiber/fiber/v2"; func h(){}; func f(){ app := fiber.New(); app.Get("/fiber", h) }`, basetypes.FrameworkFiber, "/fiber", "GET"},
+		{"net-http-pattern", `package p; import "net/http"; func h(http.ResponseWriter,*http.Request){}; func f(){ http.HandleFunc("GET /std", h) }`, basetypes.FrameworkNetHTTP, "/std", "GET"},
+		{"net-http-path", `package p; import "net/http"; func h(http.ResponseWriter,*http.Request){}; func f(){ http.HandleFunc("/std", h) }`, basetypes.FrameworkNetHTTP, "/std", "ANY"},
 	}
 	for _, test := range tests {
 		t.Run(test.name, func(t *testing.T) {
@@ -26,13 +28,35 @@ func TestGoRouteFrameworkIdentity(t *testing.T) {
 			if err != nil {
 				t.Fatal(err)
 			}
+			routeFound := false
 			for _, node := range result.Nodes {
 				if node != nil && node.Kind == basetypes.KindEvent && node.Meta[basetypes.MetaFramework] == test.framework && node.Meta[basetypes.MetaPath] == test.path {
-					return
+					if node.Meta[basetypes.MetaHTTPMethod] != test.method {
+						t.Fatalf("route %s method = %v, want %s", test.path, node.Meta[basetypes.MetaHTTPMethod], test.method)
+					}
+					routeFound = true
 				}
 			}
-			t.Fatalf("missing %s route %s", test.framework, test.path)
+			if !routeFound {
+				t.Fatalf("missing %s route %s", test.framework, test.path)
+			}
 		})
+	}
+}
+
+func TestGoNetHTTPRejectsInvalidMethodPattern(t *testing.T) {
+	source := []byte(`package p
+import "net/http"
+func h(http.ResponseWriter, *http.Request) {}
+func f() { http.HandleFunc("GET users", h) }`)
+	result, err := NewGoExtractor().Extract("routes.go", source, nil)
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, node := range result.Nodes {
+		if node != nil && node.Kind == basetypes.KindEvent && node.Meta[basetypes.MetaFramework] == basetypes.FrameworkNetHTTP && node.Meta[basetypes.MetaEventKind] == basetypes.EventKindRoute {
+			t.Fatalf("unexpected invalid net/http route: %#v", node.Meta)
+		}
 	}
 }
 

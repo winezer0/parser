@@ -8,7 +8,6 @@ func TestGoStageProcessorsIgnoreMissingContext(t *testing.T) {
 		name string
 		run  func()
 	}{
-		{name: "api flow", run: func() { handler.ProcessAPIFlow(nil, nil, nil) }},
 		{name: "structural facts", run: func() { handler.ProcessStructuralFacts(nil, nil, nil) }},
 		{name: "full value flow", run: func() { handler.ProcessFullValueFlow(nil, nil, nil) }},
 		{name: "base value flow", run: func() { handler.ProcessBaseValueFlow(nil, nil, nil) }},

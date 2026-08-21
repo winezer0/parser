@@ -22,12 +22,11 @@
 
 | 能力 | Parser 负责 | 下游负责 |
 | --- | --- | --- |
-| API flow | 当前文件内可直接证明的值流和调用事实 | 跨文件、跨过程、跨语言传播 |
 | Contracts | 识别并输出本地契约观察值 | 契约匹配、冲突分析和全局关联 |
 | Routes | 识别当前文件的路由注册、handler 名称和 `RouterFact` | 路由组合、跨文件 handler 解析和跨语言关联 |
 | ParserContext | 使用模块、包名、路径别名等只读提示 | 构建全局上下文和最终符号解析 |
 
-因此，“跨语言处理”“全局 API flow”“contracts 匹配”和“跨文件路由组合”不计入 Parser 的功能缺口，应在 `codeindex`、`graphrelations` 或 `semantic` 中单独跟踪。
+因此，“跨语言处理”“全局值流”“contracts 匹配”和“跨文件路由组合”不计入 Parser 的功能缺口，应在 `codeindex`、`graphrelations` 或 `semantic` 中单独跟踪。
 
 ## 二、已完成事项
 
@@ -43,9 +42,9 @@
 
 ## 三、验证结果
 
-- `go test ./...`：通过，2323 个测试、60 个包。
-- `go test -tags full ./...`：通过，2323 个测试、60 个包。
-- `go test -race ./...`：通过，2323 个测试、60 个包。
+- `go test ./...`：通过，2313 个测试、60 个包。
+- `go test -tags full ./...`：通过，2313 个测试、60 个包。
+- `go test -race ./...`：通过，2313 个测试、60 个包。
 - `go vet ./...`：通过。
 - `git diff --check`：通过。
 
@@ -55,12 +54,11 @@ Tree-sitter Swift 生成代码仍会产生第三方 C 编译警告，但未导�
 
 ### P1：Parser 本地能力矩阵仍需补齐
 
-原有矩阵混合了 Parser 本地事实和下游全局能力，不能直接把“API flow 仅 Go”或“Contracts 0/12”判定为 Parser 缺陷。应先按责任层拆分：
+原有矩阵混合了 Parser 本地事实和下游全局能力，不能直接把“局部值流覆盖差异”或“Contracts 0/12”判定为 Parser 缺陷。应先按责任层拆分：
 
 | 能力 | Parser 当前责任 | 仍需补齐的 Parser 内容 | 下游责任 |
 | --- | --- | --- | --- |
 | 闭包 | 提取当前文件闭包节点和捕获边 | C 语言缺少完整闭包能力 | 跨文件闭包关系解析 |
-| API flow | 输出当前文件内可证明的值流/调用事实 | 各语言局部事实覆盖仍不一致 | 跨过程、跨文件、跨语言传播 |
 | Contracts | 输出本地 route、SQL、config 等契约观察值 | 部分语言的局部契约识别仍不完整 | 契约匹配、冲突分析和全局关联 |
 | Routes | 输出当前文件路由注册和 `RouterFact` | 各语言框架的本地识别覆盖仍不一致 | 路由组合、handler 解析和跨语言关联 |
 | Framework、SQL、Pub/Sub、WebSocket、Config、Observability、Flags | 识别当前文件中的框架事实 | 仅部分语言具备完整局部提取 | 全局语义确认和跨文件关系 |
@@ -68,7 +66,7 @@ Tree-sitter Swift 生成代码仍会产生第三方 C 编译警告，但未导�
 需要从 Parser 缺口中移除或单独标记的事项：
 
 - 跨文件、跨语言路由处理；
-- 全局 API flow 和跨过程数据流；
+- 全局值流和跨过程数据流；
 - contracts 的 Provider/Consumer 匹配；
 - 全局依赖、符号和跨仓库解析。
 
@@ -171,7 +169,7 @@ Tree-sitter Swift 生成代码仍会产生第三方 C 编译警告，但未导�
 ## 六、推荐后续顺序
 
 1. 固化 CGO/native、ParseTree 和 PreparedQuery 的所有权及错误契约。
-2. 补齐语言能力矩阵中的真实功能缺口，优先处理 API flow、contracts 和跨语言路由能力。
+2. 补齐语言能力矩阵中的真实功能缺口，优先处理 Parser 负责的 Contracts 事实和单文件路由提取；跨文件、跨语言组合交由下游处理。
 3. 完善 Registry 冲突、替换和并发关闭行为。
 4. 重新生成覆盖率基线，补充各语言本地黄金样本、负向样本和生命周期异常测试；跨语言样本放在下游集成测试中。
 5. 最后拆分超大文件、抽取稳定公共流程并优化节点查找性能。

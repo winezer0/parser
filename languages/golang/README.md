@@ -38,7 +38,6 @@ Go 语言代码图解析器，基于 tree-sitter 从 Go 源文件中提取语义
 - WebSocket 检测（emitGoWebSocketEvents）
 - 配置键检测（emitGoConfigKeys）
 - Gin 路由检测（emitGoGinRoutes）
-- 字符串观察检测（emitGoStringEvents）
 - 闭包捕获节点和边
 - 函数值引用候选和值引用候选扫描
 
@@ -78,7 +77,6 @@ Go 语言代码图解析器，基于 tree-sitter 从 Go 源文件中提取语义
 | `gin.go`                     | Gin 路由检测                                                                   |
 | `grpc.go`                    | gRPC stub 调用                                                               |
 | `configs.go`                 | 配置键检测                                                                      |
-| `strings.go`                 | 字符串观察检测                                                                    |
 | `websocket.go`               | WebSocket 事件                                                               |
 | `helpers.go`                 | 辅助函数                                                                       |
 | `helpers_doc.go`             | 文档注释提取                                                                     |

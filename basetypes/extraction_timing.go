@@ -12,7 +12,6 @@ const (
 	StageStructuralFacts StageID = "structural_facts"
 	StageContracts       StageID = "contracts"
 	StageBaseValueFlow   StageID = "base_value_flow"
-	StageAPIFlow         StageID = "api_flow"
 	StageFullValueFlow   StageID = "full_value_flow"
 	StageClosures        StageID = "closures"
 	StageCalls           StageID = "calls"
