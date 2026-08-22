@@ -93,6 +93,16 @@ func (h *PhpHandler) emitPHPImport(em *tsemitter.NodeEmitter, line int, fullPath
 	importEdge := basetypes.MakeEdge(em.FileID, importToNode, basetypes.EdgeImports, em.FilePath, line)
 	importEdge.Source = importSource
 	importEdge.Alias = alias
+	localName := alias
+	if localName == "" {
+		localName = importedName
+	}
+	em.Result.AddImportBindingFact(basetypes.ImportBindingFact{
+		ImportPath: fullPath, LocalName: localName, ImportedName: importedName,
+		StartLine: line, BindingKind: basetypes.ImportBindingKindParser,
+		ResolutionSource: basetypes.ImportBindingSourceParserHeuristic,
+		Confidence:       basetypes.ImportBindingConfidenceExact,
+	})
 	em.Result.AddEdge(em.PrepareEdge(importEdge))
 }
 

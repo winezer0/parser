@@ -41,6 +41,7 @@ func TestExtractUseImports(t *testing.T) {
 			if matchedNode == nil {
 				t.Fatalf("expected import node path=%s not found", tt.path)
 			}
+			foundEdge := false
 			for _, e := range result.Edges {
 				if e.Kind != basetypes.EdgeImports {
 					continue
@@ -49,9 +50,15 @@ func TestExtractUseImports(t *testing.T) {
 				if toNode.Name != tt.importedName || toNode.ImportType != tt.importType || (tt.alias != "" && e.Alias != tt.alias) {
 					continue
 				}
-				return
+				foundEdge = true
+				break
 			}
-			t.Fatalf("expected import edge importedName=%s importType=%s not found", tt.importedName, tt.importType)
+			if !foundEdge {
+				t.Fatalf("expected import edge importedName=%s importType=%s not found", tt.importedName, tt.importType)
+			}
+			if len(result.ImportBindingFacts) == 0 {
+				t.Fatal("expected structured import binding fact")
+			}
 		})
 	}
 }

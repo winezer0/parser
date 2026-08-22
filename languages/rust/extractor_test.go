@@ -194,6 +194,9 @@ fn main() {
 	if useNode == nil {
 		t.Fatal("expected use node not found")
 	}
+	if len(result.ImportBindingFacts) != 1 || result.ImportBindingFacts[0].ImportPath != "std::collections" || result.ImportBindingFacts[0].ImportedName != "HashMap" {
+		t.Fatalf("unexpected import binding facts: %#v", result.ImportBindingFacts)
+	}
 	for _, edge := range result.Edges {
 		if edge.Kind == basetypes.EdgeImports {
 			return
@@ -213,6 +216,9 @@ fn build() {
 	result, err := extractor.Extract("test.rs", src, nil)
 	if err != nil {
 		t.Fatal(err)
+	}
+	if len(result.ImportBindingFacts) != 1 || result.ImportBindingFacts[0].ImportPath != "crate::model" || result.ImportBindingFacts[0].LocalName != "Account" {
+		t.Fatalf("unexpected aliased import binding facts: %#v", result.ImportBindingFacts)
 	}
 	for _, node := range result.Nodes {
 		if node.Kind == basetypes.KindImport && node.Name == "Account" {

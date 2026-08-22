@@ -48,13 +48,25 @@ func (h *KtHandler) emitImport(m prequery.QueryResult, em *tsemitter.NodeEmitter
 	basetypes.ApplyParserContextToToNode(&toNode, em.Context)
 	edge := basetypes.MakeEdge(em.FileID, toNode, basetypes.EdgeImports, em.FilePath, line)
 	edge.Source = info.source
+	edge.Meta = map[string]any{
+		basetypes.MetaImportedName: info.importedName,
+		basetypes.MetaImportPath:   kotlinImportModulePath(info.path, info.importedName),
+	}
 	if info.alias != "" {
 		edge.Alias = info.alias
-		edge.Meta = map[string]any{
-			basetypes.MetaImportedName: info.importedName,
-			basetypes.MetaImportPath:   kotlinImportModulePath(info.path, info.importedName),
-		}
 	}
+	localName := info.alias
+	if localName == "" {
+		localName = info.importedName
+	}
+	em.Result.AddImportBindingFact(basetypes.ImportBindingFact{
+		ImportPath: kotlinImportModulePath(info.path, info.importedName),
+		LocalName:  localName, ImportedName: info.importedName,
+		StartLine: line, StartCol: def.StartCol,
+		BindingKind:      basetypes.ImportBindingKindParser,
+		ResolutionSource: basetypes.ImportBindingSourceParserHeuristic,
+		Confidence:       basetypes.ImportBindingConfidenceExact,
+	})
 	em.Result.AddEdge(em.PrepareEdge(edge))
 }
 

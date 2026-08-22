@@ -199,6 +199,9 @@ public class User {
 	if !hasImportEdge {
 		t.Fatal("expected import edge not found")
 	}
+	if len(result.ImportBindingFacts) != 1 || result.ImportBindingFacts[0].ImportPath != "java/util/List" || result.ImportBindingFacts[0].ImportedName != "List" {
+		t.Fatalf("unexpected import binding facts: %#v", result.ImportBindingFacts)
+	}
 }
 
 // TestExtractEnum tests enum extraction

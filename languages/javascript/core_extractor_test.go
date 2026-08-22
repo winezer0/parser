@@ -506,6 +506,12 @@ func TestExtractJSReExport(t *testing.T) {
 		switch e.Kind {
 		case basetypes.EdgeReExports:
 			reexportCount++
+			if e.Alias != "version" {
+				t.Fatalf("re-export alias = %q, want version", e.Alias)
+			}
+			if got, _ := e.Meta[basetypes.MetaImportedName].(string); got != "version" {
+				t.Fatalf("re-export imported name = %q, want version", got)
+			}
 		case basetypes.EdgeImports:
 			t.Fatal("re-export must not emit EdgeImports")
 		}
@@ -513,6 +519,24 @@ func TestExtractJSReExport(t *testing.T) {
 	if reexportCount != 1 {
 		t.Fatalf("expected exactly 1 re-export edge, got %d", reexportCount)
 	}
+}
+
+func TestExtractJSNamespaceReExportRemainsStructured(t *testing.T) {
+	result, err := NewJavaScriptExtractor().Extract("test.js", []byte(`export * as api from './api.js';
+`), nil)
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, edge := range result.Edges {
+		if edge.Kind != basetypes.EdgeReExports {
+			continue
+		}
+		if edge.Alias != "api" || edge.Meta[basetypes.MetaImportedName] != "*" {
+			t.Fatalf("namespace re-export = %+v", edge)
+		}
+		return
+	}
+	t.Fatal("namespace re-export edge not found")
 }
 
 func TestExtractAnonymousArrowFunction(t *testing.T) {

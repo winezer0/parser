@@ -99,3 +99,64 @@ func TestStandardLibraryCatalogCoversFactoryAndSecurityMethods(t *testing.T) {
 		})
 	}
 }
+
+func TestStandardLibraryCatalogCoversCrossLanguageProcessAPIs(t *testing.T) {
+	tests := []struct {
+		language, packagePath, name string
+	}{
+		{basetypes.LanguagePython, "subprocess", "run"},
+		{basetypes.LanguageJavaScript, "child_process", "execSync"},
+		{basetypes.LanguageTypeScript, "node:child_process", "spawn"},
+		{basetypes.LanguageJava, "java.lang", "getRuntime"},
+		{basetypes.LanguageKotlin, "java.lang", "getRuntime"},
+		{basetypes.LanguageRust, "std::process", "new"},
+		{basetypes.LanguagePHP, "builtins", "exec"},
+	}
+	for _, tt := range tests {
+		t.Run(tt.language+"/"+tt.packagePath+"/"+tt.name, func(t *testing.T) {
+			if _, ok := LookupFunction(tt.language, tt.packagePath, tt.name); !ok {
+				t.Fatalf("missing exact function catalog entry")
+			}
+		})
+	}
+}
+
+func TestStandardLibraryCatalogCoversAdditionalAuditAPIs(t *testing.T) {
+	functions := []struct {
+		language, packagePath, name string
+		minArgs                     int
+	}{
+		{basetypes.LanguageGo, "os", "StartProcess", 3},
+		{basetypes.LanguageGo, "syscall", "Exec", 3},
+		{basetypes.LanguagePython, "builtins", "eval", 1},
+		{basetypes.LanguageJavaScript, "node:child_process", "execFileSync", 1},
+		{basetypes.LanguageTypeScript, "child_process", "fork", 1},
+		{basetypes.LanguagePHP, "builtins", "proc_open", 3},
+	}
+	for _, tt := range functions {
+		t.Run(tt.language+"/"+tt.packagePath+"/"+tt.name, func(t *testing.T) {
+			function, ok := LookupFunction(tt.language, tt.packagePath, tt.name)
+			if !ok || function.ArgCount == nil || !function.ArgCount.Contains(tt.minArgs) {
+				t.Fatalf("function = %#v, %v", function, ok)
+			}
+		})
+	}
+
+	methods := []struct {
+		language, packagePath, receiver, name string
+		argCount                              int
+	}{
+		{basetypes.LanguagePython, "subprocess", "Popen", "send_signal", 1},
+		{basetypes.LanguageJava, "java.lang", "Process", "waitFor", 0},
+		{basetypes.LanguageKotlin, "java.lang", "Process", "destroy", 0},
+		{basetypes.LanguageRust, "std::process", "Command", "arg", 1},
+	}
+	for _, tt := range methods {
+		t.Run(tt.language+"/"+tt.packagePath+"/"+tt.receiver+"."+tt.name, func(t *testing.T) {
+			method, ok := LookupReceiverMethod(tt.language, tt.packagePath, tt.receiver, tt.name)
+			if !ok || method.ArgCount == nil || !method.ArgCount.Contains(tt.argCount) {
+				t.Fatalf("method = %#v, %v", method, ok)
+			}
+		})
+	}
+}

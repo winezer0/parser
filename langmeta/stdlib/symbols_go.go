@@ -5,6 +5,11 @@ import "github.com/winezer0/parser/basetypes"
 var standardFunctions = []Function{
 	{Language: basetypes.LanguageGo, PackagePath: "os/exec", Name: "Command", Kind: basetypes.KindFunction, ArgCount: arityRange(1, nil)},
 	{Language: basetypes.LanguageGo, PackagePath: "os/exec", Name: "CommandContext", Kind: basetypes.KindFunction, ArgCount: arityRange(2, nil)},
+	{Language: basetypes.LanguageGo, PackagePath: "os/exec", Name: "LookPath", Kind: basetypes.KindFunction, ArgCount: exactArity(1)},
+	{Language: basetypes.LanguageGo, PackagePath: "os", Name: "StartProcess", Kind: basetypes.KindFunction, ArgCount: exactArity(3)},
+	{Language: basetypes.LanguageGo, PackagePath: "syscall", Name: "Exec", Kind: basetypes.KindFunction, ArgCount: exactArity(3)},
+	{Language: basetypes.LanguageGo, PackagePath: "net", Name: "Dial", Kind: basetypes.KindFunction, ArgCount: exactArity(2)},
+	{Language: basetypes.LanguageGo, PackagePath: "net", Name: "DialTimeout", Kind: basetypes.KindFunction, ArgCount: exactArity(3)},
 	{Language: basetypes.LanguageGo, PackagePath: "net/http", Name: "Get", Kind: basetypes.KindFunction, ArgCount: exactArity(1)},
 	{Language: basetypes.LanguageGo, PackagePath: "net/http", Name: "Post", Kind: basetypes.KindFunction, ArgCount: exactArity(3)},
 	{Language: basetypes.LanguageGo, PackagePath: "net/http", Name: "Head", Kind: basetypes.KindFunction, ArgCount: exactArity(1)},

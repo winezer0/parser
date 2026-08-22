@@ -266,10 +266,66 @@ func (h *JSHandler) emitReExport(m prequery.QueryResult, em *tsemitter.NodeEmitt
 	}
 	em.Result.AddNode(em.PrepareNode(node))
 	em.Result.AddEdge(em.Edge(tsemitter.EdgeSpec{From: em.FileID, To: basetypes.ToNode{ID: reexportNodeID, IsResolved: true}, Kind: basetypes.EdgeContains, Line: line}))
-	toNode := basetypes.ToNode{NodeKind: basetypes.KindImport, PkgName: path, Name: path, ImportType: basetypes.ImportTypeModule, Language: basetypes.LanguageJavaScript, IsResolved: false}
-	reexportEdge := basetypes.MakeEdge(em.FileID, toNode, basetypes.EdgeReExports, em.FilePath, line)
-	reexportEdge.Source = importSource
-	em.Result.AddEdge(em.PrepareEdge(reexportEdge))
+	for _, binding := range jsReExportBindings(m.Captures["reexport.def"].Node.Content(src)) {
+		toNode := basetypes.ToNode{NodeKind: basetypes.KindImport, PkgName: path, Name: binding.imported, ImportType: basetypes.ImportTypeModule, Language: basetypes.LanguageJavaScript, IsResolved: false}
+		reexportEdge := basetypes.MakeEdge(em.FileID, toNode, basetypes.EdgeReExports, em.FilePath, line)
+		reexportEdge.Alias = binding.exported
+		reexportEdge.Source = importSource
+		reexportEdge.Meta = map[string]any{
+			basetypes.MetaImportPath: path, basetypes.MetaImportedName: binding.imported,
+			basetypes.MetaBindingKind:       basetypes.ImportBindingKindReExport,
+			basetypes.MetaBindingSource:     basetypes.ImportBindingSourceParserHeuristic,
+			basetypes.MetaBindingConfidence: basetypes.ImportBindingConfidenceExact,
+		}
+		em.Result.AddEdge(em.PrepareEdge(reexportEdge))
+	}
+}
+
+type jsReExportBinding struct{ imported, exported string }
+
+func jsReExportBindings(raw string) []jsReExportBinding {
+	if namespace := jsReExportNamespace(raw); namespace != "" {
+		return []jsReExportBinding{{imported: "*", exported: namespace}}
+	}
+	open, close := strings.Index(raw, "{"), strings.LastIndex(raw, "}")
+	if open < 0 || close <= open {
+		return []jsReExportBinding{{imported: "*", exported: "*"}}
+	}
+	var result []jsReExportBinding
+	for _, item := range strings.Split(raw[open+1:close], ",") {
+		item = strings.TrimSpace(strings.TrimPrefix(strings.TrimSpace(item), "type "))
+		if item == "" {
+			continue
+		}
+		parts := strings.SplitN(item, " as ", 2)
+		binding := jsReExportBinding{imported: strings.TrimSpace(parts[0]), exported: strings.TrimSpace(parts[0])}
+		if len(parts) == 2 {
+			binding.exported = strings.TrimSpace(parts[1])
+		}
+		if binding.imported != "" && binding.exported != "" {
+			result = append(result, binding)
+		}
+	}
+	if len(result) == 0 {
+		return []jsReExportBinding{{imported: "*", exported: "*"}}
+	}
+	return result
+}
+
+func jsReExportNamespace(raw string) string {
+	marker := strings.Index(raw, "* as ")
+	if marker < 0 {
+		return ""
+	}
+	rest := strings.TrimSpace(raw[marker+len("* as "):])
+	if from := strings.Index(rest, " from "); from >= 0 {
+		rest = rest[:from]
+	}
+	fields := strings.Fields(rest)
+	if len(fields) == 0 {
+		return ""
+	}
+	return fields[0]
 }
 
 func (h *JSHandler) emitRequire(m prequery.QueryResult, em *tsemitter.NodeEmitter, src []byte) {

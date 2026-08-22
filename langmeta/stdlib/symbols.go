@@ -1,6 +1,10 @@
 package stdlib
 
-import "github.com/winezer0/parser/basetypes"
+import (
+	"strings"
+
+	"github.com/winezer0/parser/basetypes"
+)
 
 // Function describes an exact standard-library function.
 type Function struct {
@@ -35,19 +39,19 @@ var (
 
 // LookupFunction returns an exact standard-library function.
 func LookupFunction(language, packagePath, name string) (Function, bool) {
-	function, ok := functionIndex[symbolKey(language, packagePath, name)]
+	function, ok := functionIndex[symbolKey(language, canonicalPackagePath(language, packagePath), name)]
 	return function, ok
 }
 
 // LookupReceiverMethod returns an exact standard-library receiver method.
 func LookupReceiverMethod(language, packagePath, receiverType, method string) (Method, bool) {
-	methodValue, ok := methodIndex[symbolKey(language, packagePath, receiverType, method)]
+	methodValue, ok := methodIndex[symbolKey(language, canonicalPackagePath(language, packagePath), receiverType, method)]
 	return methodValue, ok
 }
 
 // LookupFactoryReturn returns the receiver type produced by an exact standard-library factory.
 func LookupFactoryReturn(language, packagePath, function string) (Factory, bool) {
-	factory, ok := factoryIndex[symbolKey(language, packagePath, function)]
+	factory, ok := factoryIndex[symbolKey(language, canonicalPackagePath(language, packagePath), function)]
 	return factory, ok
 }
 
@@ -77,15 +81,24 @@ func symbolKey(parts ...string) string {
 	return key
 }
 
+func canonicalPackagePath(language, packagePath string) string {
+	if (language == basetypes.LanguageJavaScript || language == basetypes.LanguageTypeScript) && strings.HasPrefix(packagePath, "node:") {
+		return strings.TrimPrefix(packagePath, "node:")
+	}
+	return packagePath
+}
+
 func init() {
-	for _, function := range standardFunctions {
+	functions := append(append([]Function(nil), standardFunctions...), standardFunctionsAdditional...)
+	for _, function := range functions {
 		key := symbolKey(function.Language, function.PackagePath, function.Name)
 		if _, exists := functionIndex[key]; exists {
 			panic("duplicate standard-library function metadata")
 		}
 		functionIndex[key] = function
 	}
-	for _, factory := range standardFactories {
+	factories := append(append([]Factory(nil), standardFactories...), standardFactoriesAdditional...)
+	for _, factory := range factories {
 		key := symbolKey(factory.Language, factory.PackagePath, factory.Name)
 		if _, exists := factoryIndex[key]; exists {
 			panic("duplicate standard-library factory metadata")
@@ -96,7 +109,8 @@ func init() {
 		}
 		functionIndex[key] = factory.Function
 	}
-	for _, method := range standardMethods {
+	methods := append(append([]Method(nil), standardMethods...), standardMethodsAdditional...)
+	for _, method := range methods {
 		key := symbolKey(method.Language, method.PackagePath, method.ReceiverType, method.Name)
 		if _, exists := methodIndex[key]; exists {
 			panic("duplicate standard-library method metadata")

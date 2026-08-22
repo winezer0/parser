@@ -159,6 +159,12 @@ func TestExtractReExport(t *testing.T) {
 		switch edge.Kind {
 		case basetypes.EdgeReExports:
 			reexportCount++
+			if edge.Alias != "User" {
+				t.Fatalf("re-export alias = %q, want User", edge.Alias)
+			}
+			if got, _ := edge.Meta[basetypes.MetaImportedName].(string); got != "User" {
+				t.Fatalf("re-export imported name = %q, want User", got)
+			}
 		case basetypes.EdgeImports:
 			t.Fatal("re-export must not emit EdgeImports")
 		}
@@ -166,6 +172,24 @@ func TestExtractReExport(t *testing.T) {
 	if reexportCount != 1 {
 		t.Fatalf("expected exactly 1 re-export edge, got %d", reexportCount)
 	}
+}
+
+func TestExtractNamespaceReExportRemainsStructured(t *testing.T) {
+	result, err := NewTypeScriptExtractor().Extract("test.ts", []byte(`export * as api from "./api";
+`), nil)
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, edge := range result.Edges {
+		if edge.Kind != basetypes.EdgeReExports {
+			continue
+		}
+		if edge.Alias != "api" || edge.Meta[basetypes.MetaImportedName] != "*" {
+			t.Fatalf("namespace re-export = %+v", edge)
+		}
+		return
+	}
+	t.Fatal("namespace re-export edge not found")
 }
 
 func TestExtractMethod(t *testing.T) {

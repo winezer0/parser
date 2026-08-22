@@ -46,6 +46,23 @@ func (h *JavaHandler) emitImport(m prequery.QueryResult, em *tsemitter.NodeEmitt
 	edgeImport := basetypes.MakeEdge(em.FileID, toNode, basetypes.EdgeImports, em.FilePath, line)
 	edgeImport.Source = importSource
 	em.Result.AddEdge(em.PrepareEdge(edgeImport))
+	packagePath, importedName := javaImportBinding(importPath)
+	if importedName != "" {
+		em.Result.AddImportBindingFact(basetypes.ImportBindingFact{
+			ImportPath: packagePath, LocalName: importedName, ImportedName: importedName,
+			StartLine: line, BindingKind: basetypes.ImportBindingKindParser,
+			ResolutionSource: basetypes.ImportBindingSourceParserHeuristic,
+			Confidence:       basetypes.ImportBindingConfidenceExact,
+		})
+	}
+}
+
+func javaImportBinding(importPath string) (string, string) {
+	last := strings.LastIndex(importPath, "/")
+	if last < 0 || last == len(importPath)-1 {
+		return importPath, ""
+	}
+	return importPath, importPath[last+1:]
 }
 
 func javaImportSource(path string) string {

@@ -35,8 +35,64 @@ func (h *TSHandler) emitReExport(m prequery.QueryResult, em *tsemitter.NodeEmitt
 	containsToNode := basetypes.ToNode{ID: reexportNodeID, IsResolved: true}
 	containsEdge := basetypes.MakeEdge(em.FileID, containsToNode, basetypes.EdgeContains, em.FilePath, line)
 	em.Result.AddEdge(em.PrepareEdge(containsEdge))
-	toNode2 := basetypes.ToNode{NodeKind: basetypes.KindImport, PkgName: path, Name: path, ImportType: basetypes.ImportTypeModule, Language: basetypes.LanguageTypeScript, IsResolved: false}
-	reexportEdge := basetypes.MakeEdge(em.FileID, toNode2, basetypes.EdgeReExports, em.FilePath, line)
-	reexportEdge.Source = importSource
-	em.Result.AddEdge(em.PrepareEdge(reexportEdge))
+	for _, binding := range tsReExportBindings(m.Captures["reexport.def"].Node.Content(src)) {
+		toNode2 := basetypes.ToNode{NodeKind: basetypes.KindImport, PkgName: path, Name: binding.imported, ImportType: basetypes.ImportTypeModule, Language: basetypes.LanguageTypeScript, IsResolved: false}
+		reexportEdge := basetypes.MakeEdge(em.FileID, toNode2, basetypes.EdgeReExports, em.FilePath, line)
+		reexportEdge.Alias = binding.exported
+		reexportEdge.Source = importSource
+		reexportEdge.Meta = map[string]any{
+			basetypes.MetaImportPath: path, basetypes.MetaImportedName: binding.imported,
+			basetypes.MetaBindingKind:       basetypes.ImportBindingKindReExport,
+			basetypes.MetaBindingSource:     basetypes.ImportBindingSourceParserHeuristic,
+			basetypes.MetaBindingConfidence: basetypes.ImportBindingConfidenceExact,
+		}
+		em.Result.AddEdge(em.PrepareEdge(reexportEdge))
+	}
+}
+
+type tsReExportBinding struct{ imported, exported string }
+
+func tsReExportBindings(raw string) []tsReExportBinding {
+	if namespace := tsReExportNamespace(raw); namespace != "" {
+		return []tsReExportBinding{{imported: "*", exported: namespace}}
+	}
+	open, close := strings.Index(raw, "{"), strings.LastIndex(raw, "}")
+	if open < 0 || close <= open {
+		return []tsReExportBinding{{imported: "*", exported: "*"}}
+	}
+	var result []tsReExportBinding
+	for _, item := range strings.Split(raw[open+1:close], ",") {
+		item = strings.TrimSpace(strings.TrimPrefix(strings.TrimSpace(item), "type "))
+		if item == "" {
+			continue
+		}
+		parts := strings.SplitN(item, " as ", 2)
+		binding := tsReExportBinding{imported: strings.TrimSpace(parts[0]), exported: strings.TrimSpace(parts[0])}
+		if len(parts) == 2 {
+			binding.exported = strings.TrimSpace(parts[1])
+		}
+		if binding.imported != "" && binding.exported != "" {
+			result = append(result, binding)
+		}
+	}
+	if len(result) == 0 {
+		return []tsReExportBinding{{imported: "*", exported: "*"}}
+	}
+	return result
+}
+
+func tsReExportNamespace(raw string) string {
+	marker := strings.Index(raw, "* as ")
+	if marker < 0 {
+		return ""
+	}
+	rest := strings.TrimSpace(raw[marker+len("* as "):])
+	if from := strings.Index(rest, " from "); from >= 0 {
+		rest = rest[:from]
+	}
+	fields := strings.Fields(rest)
+	if len(fields) == 0 {
+		return ""
+	}
+	return fields[0]
 }
