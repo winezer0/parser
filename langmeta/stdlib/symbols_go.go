@@ -6,7 +6,14 @@ var standardFunctions = []Function{
 	{Language: basetypes.LanguageGo, PackagePath: "os/exec", Name: "Command", Kind: basetypes.KindFunction, ArgCount: arityRange(1, nil)},
 	{Language: basetypes.LanguageGo, PackagePath: "os/exec", Name: "CommandContext", Kind: basetypes.KindFunction, ArgCount: arityRange(2, nil)},
 	{Language: basetypes.LanguageGo, PackagePath: "os/exec", Name: "LookPath", Kind: basetypes.KindFunction, ArgCount: exactArity(1)},
+	{Language: basetypes.LanguageGo, PackagePath: "os", Name: "Create", Kind: basetypes.KindFunction, ArgCount: exactArity(1)},
+	{Language: basetypes.LanguageGo, PackagePath: "os", Name: "Mkdir", Kind: basetypes.KindFunction, ArgCount: exactArity(2)},
+	{Language: basetypes.LanguageGo, PackagePath: "os", Name: "MkdirAll", Kind: basetypes.KindFunction, ArgCount: exactArity(2)},
+	{Language: basetypes.LanguageGo, PackagePath: "os", Name: "Open", Kind: basetypes.KindFunction, ArgCount: exactArity(1)},
+	{Language: basetypes.LanguageGo, PackagePath: "os", Name: "Remove", Kind: basetypes.KindFunction, ArgCount: exactArity(1)},
 	{Language: basetypes.LanguageGo, PackagePath: "os", Name: "StartProcess", Kind: basetypes.KindFunction, ArgCount: exactArity(3)},
+	{Language: basetypes.LanguageGo, PackagePath: "path", Name: "Dir", Kind: basetypes.KindFunction, ArgCount: exactArity(1)},
+	{Language: basetypes.LanguageGo, PackagePath: "io", Name: "Copy", Kind: basetypes.KindFunction, ArgCount: exactArity(2)},
 	{Language: basetypes.LanguageGo, PackagePath: "syscall", Name: "Exec", Kind: basetypes.KindFunction, ArgCount: exactArity(3)},
 	{Language: basetypes.LanguageGo, PackagePath: "net", Name: "Dial", Kind: basetypes.KindFunction, ArgCount: exactArity(2)},
 	{Language: basetypes.LanguageGo, PackagePath: "net", Name: "DialTimeout", Kind: basetypes.KindFunction, ArgCount: exactArity(3)},
@@ -23,6 +30,8 @@ var standardFunctions = []Function{
 var standardFactories = []Factory{
 	{Function: Function{Language: basetypes.LanguageGo, PackagePath: "database/sql", Name: "Open", Kind: basetypes.KindFunction, ArgCount: exactArity(2)}, ReturnType: "DB"},
 	{Function: Function{Language: basetypes.LanguageGo, PackagePath: "database/sql", Name: "OpenDB", Kind: basetypes.KindFunction, ArgCount: exactArity(1)}, ReturnType: "DB"},
+	{Function: Function{Language: basetypes.LanguageGo, PackagePath: "html/template", Name: "New", Kind: basetypes.KindFunction, ArgCount: exactArity(1)}, ReturnType: "Template"},
+	{Function: Function{Language: basetypes.LanguageGo, PackagePath: "text/template", Name: "New", Kind: basetypes.KindFunction, ArgCount: exactArity(1)}, ReturnType: "Template"},
 }
 
 var standardMethods = []Method{
@@ -47,6 +56,10 @@ var standardMethods = []Method{
 	{Language: basetypes.LanguageGo, PackagePath: "database/sql", ReceiverType: "DB", Name: "Ping", Kind: basetypes.KindMethod, ArgCount: exactArity(0)},
 	{Language: basetypes.LanguageGo, PackagePath: "database/sql", ReceiverType: "DB", Name: "PingContext", Kind: basetypes.KindMethod, ArgCount: exactArity(1)},
 	{Language: basetypes.LanguageGo, PackagePath: "database/sql", ReceiverType: "DB", Name: "Close", Kind: basetypes.KindMethod, ArgCount: exactArity(0)},
+	{Language: basetypes.LanguageGo, PackagePath: "html/template", ReceiverType: "Template", Name: "Parse", Kind: basetypes.KindMethod, ArgCount: exactArity(1)},
+	{Language: basetypes.LanguageGo, PackagePath: "html/template", ReceiverType: "Template", Name: "Execute", Kind: basetypes.KindMethod, ArgCount: exactArity(2)},
+	{Language: basetypes.LanguageGo, PackagePath: "text/template", ReceiverType: "Template", Name: "Parse", Kind: basetypes.KindMethod, ArgCount: exactArity(1)},
+	{Language: basetypes.LanguageGo, PackagePath: "text/template", ReceiverType: "Template", Name: "Execute", Kind: basetypes.KindMethod, ArgCount: exactArity(2)},
 	{Language: basetypes.LanguageGo, PackagePath: "net/http", ReceiverType: "Client", Name: "Get", Kind: basetypes.KindMethod, ArgCount: exactArity(1)},
 	{Language: basetypes.LanguageGo, PackagePath: "net/http", ReceiverType: "Client", Name: "Post", Kind: basetypes.KindMethod, ArgCount: exactArity(3)},
 	{Language: basetypes.LanguageGo, PackagePath: "net/http", ReceiverType: "Client", Name: "Head", Kind: basetypes.KindMethod, ArgCount: exactArity(1)},

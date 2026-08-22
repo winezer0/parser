@@ -127,6 +127,8 @@ func TestStandardLibraryCatalogCoversAdditionalAuditAPIs(t *testing.T) {
 		minArgs                     int
 	}{
 		{basetypes.LanguageGo, "os", "StartProcess", 3},
+		{basetypes.LanguageGo, "os", "Create", 1},
+		{basetypes.LanguageGo, "os", "MkdirAll", 2},
 		{basetypes.LanguageGo, "syscall", "Exec", 3},
 		{basetypes.LanguagePython, "builtins", "eval", 1},
 		{basetypes.LanguageJavaScript, "node:child_process", "execFileSync", 1},

@@ -12,6 +12,12 @@ func (w *goFlowWalker) handleCall(n *sitter.Node, lhsLocals []string) {
 		return
 	}
 	calleeToNode := w.calleeRef(n)
+	if !validCalleeTarget(calleeToNode) {
+		for _, arg := range w.callArguments(n) {
+			w.walk(arg)
+		}
+		return
+	}
 	calleeText := basetypes.ToNodeIDWithContext(calleeToNode, w.em.Context)
 	args := w.callArguments(n)
 	line := int(n.StartPoint().Row) + 1
@@ -78,6 +84,16 @@ func (w *goFlowWalker) handleCall(n *sitter.Node, lhsLocals []string) {
 			w.walk(arg)
 		}
 	}
+}
+
+// validCalleeTarget reports whether a call has enough structure for call and
+// argument edges. Unnamed function literals and unsupported call expressions
+// must not produce an empty-kind ToNode endpoint.
+func validCalleeTarget(target basetypes.ToNode) bool {
+	if target.NodeKind == "" {
+		return false
+	}
+	return target.ID != "" || target.Name != "" || target.Method != ""
 }
 
 // flowSources returns sources owned by the current value-flow stage.
@@ -273,6 +289,9 @@ func (w *goFlowWalker) exprSourcesSelector(n *sitter.Node) []string {
 // exprSourcesCall returns the data flow sources of the calling expression, preserving call-side side effects
 func (w *goFlowWalker) exprSourcesCall(n *sitter.Node) []string {
 	ref := w.calleeRef(n)
+	if !validCalleeTarget(ref) {
+		return nil
+	}
 	refText := basetypes.ToNodeIDWithContext(ref, w.em.Context)
 	if refText == "" {
 		return nil
@@ -313,7 +332,7 @@ func (w *goFlowWalker) returnSources(n *sitter.Node) []string {
 		return w.flowSources(n)
 	}
 	callee := w.calleeRef(call)
-	if callee.Name == "" && callee.ID == "" {
+	if !validCalleeTarget(callee) {
 		return w.flowSources(n)
 	}
 	return []string{basetypes.ToNodeIDWithContext(callee, w.em.Context)}

@@ -4,6 +4,7 @@ import (
 	"strings"
 
 	"github.com/winezer0/parser/basetypes"
+	"github.com/winezer0/parser/langmeta/stdlib"
 	"github.com/winezer0/parser/languages/langutils"
 	"github.com/winezer0/parser/tsemitter"
 )
@@ -229,11 +230,42 @@ func applyGoReceiverType(edge *basetypes.Edge, c goDeferredCall, ctx goAdvancedC
 	if !strings.Contains(c.receiver, ".") && !strings.Contains(c.receiver, "(") {
 		return
 	}
+	if factory, ok := goStdlibChainFactory(c.receiver, ctx.imports); ok {
+		meta := ensureGoEdgeMeta(edge)
+		meta[basetypes.MetaReceiverType] = factory.ReturnType
+		meta[basetypes.MetaImportPath] = factory.PackagePath
+		return
+	}
 	// Chain type resolution fallback
 	composed := composeGoCallTypeEnv(ctx.tenv, ctx.paramsByFunc[ctx.callerID])
 	if chainType := langutils.ResolveChainType(c.receiver, composed, ctx.em.Result); chainType != "" {
 		ensureGoEdgeMeta(edge)[basetypes.MetaReceiverType] = chainType
 	}
+}
+
+// goStdlibChainFactory resolves only an exact imported package alias followed
+// by a catalogued standard-library factory, such as template.New(...). It
+// deliberately does not infer from package names or similar paths.
+func goStdlibChainFactory(receiver string, imports map[string]string) (stdlib.Factory, bool) {
+	receiver = strings.TrimSpace(receiver)
+	dot := strings.IndexByte(receiver, '.')
+	if dot <= 0 || imports == nil {
+		return stdlib.Factory{}, false
+	}
+	alias := strings.TrimSpace(receiver[:dot])
+	importPath := imports[alias]
+	if importPath == "" {
+		return stdlib.Factory{}, false
+	}
+	remaining := receiver[dot+1:]
+	if index := strings.IndexAny(remaining, "(."); index >= 0 {
+		remaining = remaining[:index]
+	}
+	name := strings.TrimSpace(remaining)
+	if name == "" {
+		return stdlib.Factory{}, false
+	}
+	return stdlib.LookupFactoryReturn(basetypes.LanguageGo, importPath, name)
 }
 
 // composeGoCallTypeEnv merges file-level and function-level type environments
