@@ -39,20 +39,20 @@ func (h *PyHandler) resolveCallEdges(
 		}
 		switch {
 		case c.isDynamic:
-			h.resolveDynamicCall(callerID, c, filePath, result)
+			h.resolveDynamicCall(callerID, parserContextScopeID(em.Context), c, filePath, result)
 		case c.isAttr:
-			h.resolveAttrCall(callerID, c, filePath, imports, tenv, result)
+			h.resolveAttrCall(callerID, parserContextScopeID(em.Context), c, filePath, imports, tenv, result)
 		default:
-			h.resolvePlainCall(callerID, c, filePath, imports, result)
+			h.resolvePlainCall(callerID, parserContextScopeID(em.Context), c, filePath, imports, result)
 		}
 	}
 }
 
 func (h *PyHandler) resolveDynamicCall(
-	callerID string, c pyDeferredCall, filePath string,
+	callerID, scopeID string, c pyDeferredCall, filePath string,
 	result *basetypes.ExtractionResult,
 ) {
-	toNode := pyCallCandidate(callerID, filePath, c, basetypes.KindFunction, "*", "")
+	toNode := pyCallCandidate(scopeID, filePath, c, basetypes.KindFunction, "*", "")
 	toNode.ArgCount = c.argCount
 	edge := basetypes.MakeEdge(callerID, toNode, basetypes.EdgeCalls, filePath, c.line)
 	edge.Source = basetypes.SourceUnknown
@@ -66,12 +66,12 @@ func (h *PyHandler) resolveDynamicCall(
 }
 
 func (h *PyHandler) resolveAttrCall(
-	callerID string, c pyDeferredCall, filePath string,
+	callerID, scopeID string, c pyDeferredCall, filePath string,
 	imports map[string]string, tenv typeEnv,
 	result *basetypes.ExtractionResult,
 ) {
 	if importPath, ok := lookupPyImport(c.receiver, imports); ok {
-		toNode := pyCallCandidate(callerID, filePath, c, basetypes.KindFunction, c.name, importPath)
+		toNode := pyCallCandidate(scopeID, filePath, c, basetypes.KindFunction, c.name, importPath)
 		edge := basetypes.MakeEdge(callerID, toNode, basetypes.EdgeCalls, filePath, c.line)
 		edge.Source = basetypes.SourceImport
 		stampPyImportCallCandidate(edge, c.receiver, c.name, importPath)
@@ -79,7 +79,7 @@ func (h *PyHandler) resolveAttrCall(
 		result.AddEdge(edge)
 		return
 	}
-	toNode := pyCallCandidate(callerID, filePath, c, basetypes.KindMethod, c.name, "")
+	toNode := pyCallCandidate(scopeID, filePath, c, basetypes.KindMethod, c.name, "")
 	edge := basetypes.MakeEdge(callerID, toNode, basetypes.EdgeCalls, filePath, c.line)
 	edge.Source = basetypes.SourceUnknown
 	edge.Origin = basetypes.OriginASTInferred
@@ -98,13 +98,13 @@ func (h *PyHandler) resolveAttrCall(
 }
 
 func (h *PyHandler) resolvePlainCall(
-	callerID string, c pyDeferredCall, filePath string,
+	callerID, scopeID string, c pyDeferredCall, filePath string,
 	imports map[string]string,
 	result *basetypes.ExtractionResult,
 ) {
 	if importPath, ok := lookupPyImport(c.name, imports); ok {
 		importedName := pyImportedName(result, c.name, importPath)
-		toNode := pyCallCandidate(callerID, filePath, c, basetypes.KindFunction, importedName, importPath)
+		toNode := pyCallCandidate(scopeID, filePath, c, basetypes.KindFunction, importedName, importPath)
 		edge := basetypes.MakeEdge(callerID, toNode, basetypes.EdgeCalls, filePath, c.line)
 		edge.Source = basetypes.SourceImport
 		stampPyImportCallCandidate(edge, c.name, importedName, importPath)
@@ -115,7 +115,7 @@ func (h *PyHandler) resolvePlainCall(
 		}
 		return
 	}
-	toNode := pyCallCandidate(callerID, filePath, c, basetypes.KindFunction, c.name, "")
+	toNode := pyCallCandidate(scopeID, filePath, c, basetypes.KindFunction, c.name, "")
 	edge := basetypes.MakeEdge(callerID, toNode, basetypes.EdgeCalls, filePath, c.line)
 	edge.Source = basetypes.SourceUnknown
 	edge.Origin = basetypes.OriginASTInferred
@@ -138,16 +138,23 @@ func pyImportedName(result *basetypes.ExtractionResult, localName, importPath st
 }
 
 // pyCallCandidate constructs a location-scoped unresolved Python call target.
-func pyCallCandidate(callerID, filePath string, call pyDeferredCall, kind basetypes.NodeKind, name, importPath string) basetypes.ToNode {
+func pyCallCandidate(scopeID, filePath string, call pyDeferredCall, kind basetypes.NodeKind, name, importPath string) basetypes.ToNode {
 	startCol := 0
 	if call.expr != nil {
 		startCol = int(call.expr.StartPoint().Column)
 	}
 	return basetypes.ToNode{
 		NodeKind: kind, Name: name, PkgName: importPath,
-		FilePath: filePath, StartLine: call.line, StartCol: startCol, ScopeID: callerID,
+		FilePath: filePath, StartLine: call.line, StartCol: startCol, ScopeID: scopeID,
 		Language: basetypes.LanguagePython, ArgCount: call.argCount, IsResolved: false,
 	}
+}
+
+func parserContextScopeID(ctx *basetypes.ParserContext) string {
+	if ctx == nil || ctx.Workspace == nil {
+		return ""
+	}
+	return ctx.Workspace.ScopeID
 }
 
 // stampPyImportCallCandidate records the import binding evidence carried by a Python call.

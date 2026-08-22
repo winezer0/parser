@@ -59,3 +59,40 @@ function trim($str) {
 		t.Fatal("expected call edge from 'getName' to 'format' with arg count 1 not found")
 	}
 }
+
+func TestExtractBuiltinCallInNullCoalesceReturn(t *testing.T) {
+	src := []byte(`<?php
+class VulnParent
+{
+    public function exec(string $cmd): string
+    {
+        return shell_exec($cmd) ?? '';
+    }
+}
+`)
+	result, err := NewPHPExtractor().Extract("common/VulnParent.php", src, nil)
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	var execID string
+	for _, node := range result.Nodes {
+		if node.Kind == basetypes.KindMethod && node.Name == "exec" {
+			execID = node.ID
+			break
+		}
+	}
+	if execID == "" {
+		t.Fatal("expected VulnParent::exec method")
+	}
+	for _, edge := range result.Edges {
+		if edge.Kind != basetypes.EdgeCalls || edge.From != execID {
+			continue
+		}
+		target := basetypes.ParseToNode(edge.To)
+		if target.Name == "shell_exec" {
+			return
+		}
+	}
+	t.Fatal("expected VulnParent::exec to call shell_exec")
+}

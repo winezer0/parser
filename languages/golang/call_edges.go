@@ -11,7 +11,7 @@ import (
 // emitGoCallEdge emits a function call edge (using ToNode)
 // tenv is used to look up the receiver type and set receiver_type metadata
 func (h *GoHandler) emitGoCallEdge(c goDeferredCall, callerID string, imports map[string]string, tenv typeEnv, em *tsemitter.NodeEmitter) {
-	toNode := buildCallTarget(c, imports, callerID, em.FilePath)
+	toNode := buildCallTarget(c, imports, parserContextScopeID(em.Context), em.FilePath)
 	edge := basetypes.MakeEdge(callerID, toNode, basetypes.EdgeCalls, em.FilePath, c.line)
 	edge.Source = goCallTargetSource(c, imports)
 	stampGoImportCallCandidate(edge, c, imports)
@@ -100,25 +100,35 @@ func (h *GoHandler) resolveSpawnTarget(c goDeferredCall, result *basetypes.Extra
 }
 
 // buildCallTarget builds a target ToNode based on the call type
-func buildCallTarget(c goDeferredCall, imports map[string]string, callerID, filePath string) basetypes.ToNode {
+func buildCallTarget(c goDeferredCall, imports map[string]string, scopeID, filePath string) basetypes.ToNode {
 	startCol := 0
 	if c.callNode != nil {
 		startCol = int(c.callNode.StartPoint().Column)
 	}
 	if !c.isSelector {
-		toNode := basetypes.ToNode{NodeKind: basetypes.KindFunction, Name: c.callName, FilePath: filePath, StartLine: c.line, StartCol: startCol, ScopeID: callerID, Language: basetypes.LanguageGo, IsResolved: false}
+		toNode := basetypes.ToNode{NodeKind: basetypes.KindFunction, Name: c.callName, FilePath: filePath, StartLine: c.line, StartCol: startCol, ScopeID: scopeID, Language: basetypes.LanguageGo, IsResolved: false}
 		toNode.ArgCount = langutils.CountFieldArguments(c.callNode, "arguments")
 		return toNode
 	}
 	if importPath, ok := imports[c.receiver]; ok {
-		toNode := basetypes.ToNode{NodeKind: basetypes.KindFunction, Name: c.method, PkgName: importPath, FilePath: filePath, StartLine: c.line, StartCol: startCol, ScopeID: callerID, Language: basetypes.LanguageGo, IsResolved: false}
+		toNode := basetypes.ToNode{NodeKind: basetypes.KindFunction, Name: c.method, PkgName: importPath, FilePath: filePath, StartLine: c.line, StartCol: startCol, ScopeID: scopeID, Language: basetypes.LanguageGo, IsResolved: false}
 		toNode.ArgCount = langutils.CountFieldArguments(c.callNode, "arguments")
 		return toNode
 	}
-	toNode := basetypes.ToNode{NodeKind: basetypes.KindMethod, Method: c.method, FilePath: filePath, StartLine: c.line, StartCol: startCol, ScopeID: callerID, Language: basetypes.LanguageGo, IsResolved: false}
+	toNode := basetypes.ToNode{NodeKind: basetypes.KindMethod, Method: c.method, FilePath: filePath, StartLine: c.line, StartCol: startCol, ScopeID: scopeID, Language: basetypes.LanguageGo, IsResolved: false}
 	toNode.Name = c.method
 	toNode.ArgCount = langutils.CountFieldArguments(c.callNode, "arguments")
 	return toNode
+}
+
+// parserContextScopeID returns the compact graph scope supplied by the caller.
+// A caller node ID is never a valid ToNode scope; when parsing without a
+// workspace context the resolver will inherit the caller's scope later.
+func parserContextScopeID(ctx *basetypes.ParserContext) string {
+	if ctx == nil || ctx.Workspace == nil {
+		return ""
+	}
+	return ctx.Workspace.ScopeID
 }
 
 // emitGoCallEdgeWithTempAdvanced emits a call edge, applying recv_self/recv_field, chain-type, return_usage, and Temporal metadata
@@ -166,7 +176,7 @@ type goAdvancedCallCtx struct {
 
 // buildGoAdvancedCallEdge constructs an advanced call edge and fills in non-Temporal-wrapper metadata
 func (h *GoHandler) buildGoAdvancedCallEdge(c goDeferredCall, ctx goAdvancedCallCtx) *basetypes.Edge {
-	toNode := buildCallTarget(c, ctx.imports, ctx.callerID, ctx.em.FilePath)
+	toNode := buildCallTarget(c, ctx.imports, parserContextScopeID(ctx.em.Context), ctx.em.FilePath)
 	edge := basetypes.MakeEdge(ctx.callerID, toNode, basetypes.EdgeCalls, ctx.em.FilePath, c.line)
 	edge.Source = goCallTargetSource(c, ctx.imports)
 	stampGoImportCallCandidate(edge, c, ctx.imports)
