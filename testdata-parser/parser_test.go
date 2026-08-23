@@ -26,7 +26,6 @@ type jsonEdge struct {
 	Kind     string                `json:"kind"`
 	Source   string                `json:"source,omitempty"`
 	Origin   string                `json:"origin,omitempty"`
-	Tier     string                `json:"tier,omitempty"`
 	Alias    string                `json:"alias,omitempty"`
 	ArgCount *basetypes.ArityRange `json:"arg_count,omitempty"`
 	Line     int                   `json:"line"`
@@ -125,7 +124,6 @@ func walkTestdata(t *testing.T, relDir string) {
 					Kind:     string(e.Kind),
 					Source:   e.Source,
 					Origin:   e.Origin,
-					Tier:     e.ResolutionTier(),
 					Alias:    e.Alias,
 					ArgCount: e.ArgCount,
 					Line:     e.Line,

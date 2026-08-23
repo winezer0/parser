@@ -1,19 +1,8 @@
 package basetypes
 
-// The codebase uses two related resolution taxonomies for edges.
-//  1. Fine-grained origin: Origin records the concrete resolution mechanism.
-//     Examples: lsp_resolved, lsp_dispatch, ast_resolved,
-//     ast_inferred, text_matched, speculative.
-//  2. Coarse-grained tier: Tier groups origins into three display-friendly bands.
-//     ResolvedBy() merges origins into:
-//     lsp       - high-precision LSP/compiler-backed resolution
-//     ast       - structured AST-backed resolution
-//     heuristic - inferred or low-precision matching
-//
 // Origin constants define the resolution source of semantic edges.
 // They represent the confidence level of code-semantic relationships from high to low.
-// Use OriginScore for all ordering and threshold checks. Tier remains a
-// presentation-only grouping and must not define a second score scale.
+// OriginScore is the only conversion from graph evidence to confidence.
 const (
 	// OriginLSPResolved is the highest-confidence level: precise LSP/compiler-grade resolution.
 	// It is confirmed by tools such as LSP, Go type information, or SCIP, with an exact target-symbol match.
@@ -45,17 +34,6 @@ const (
 	// OriginUnknown represents an edge whose provenance is not available.
 	// It remains queryable but must never receive a neutral or high score.
 	OriginUnknown = "unknown"
-)
-
-// Tier constants are coarse-grained resolution classes derived from fine-grained Origin values.
-// They are intended for UI display, reporting, metrics, and generic filtering.
-const (
-	// TierLSP represents compiler/LSP-grade precise resolution and has the highest confidence.
-	TierLSP = "lsp"
-	// TierAST represents structured AST-based resolution with unambiguous structure.
-	TierAST = "ast"
-	// TierHeuristic represents heuristic, inferred, or text-matched resolution with uncertainty.
-	TierHeuristic = "heuristic"
 )
 
 // OriginScore converts an edge Origin into its sole derived 0..1 confidence
@@ -91,44 +69,6 @@ func OriginScore(origin string) float64 {
 		return 0
 	}
 	return 0
-}
-
-// MeetsMinTier is retained for the legacy data-flow request shape, but it
-// delegates all ordering to OriginScore. New query APIs should prefer an
-// explicit minimum score or an allowed-origin set.
-func MeetsMinTier(origin, minimum string) bool {
-	if minimum == "" {
-		return true
-	}
-	threshold := minimum
-	switch minimum {
-	case TierLSP:
-		threshold = OriginLSPDispatch
-	case TierAST:
-		threshold = OriginASTResolved
-	case TierHeuristic:
-		threshold = OriginSpeculative
-	}
-	return OriginScore(origin) >= OriginScore(threshold)
-}
-
-// OriginToTier maps a fine-grained Origin into the three coarse-grained Tier values.
-// The result is derived on demand for display, analytics, and graph filtering.
-// Empty or unknown origins are treated as heuristic for backward compatibility.
-func OriginToTier(origin string) string {
-	switch origin {
-	case OriginLSPResolved, OriginLSPDispatch:
-		// Precise LSP resolution and interface dispatch both map to the LSP tier.
-		return TierLSP
-	case OriginASTResolved:
-		// Precise AST structural resolution maps to the AST tier.
-		return TierAST
-	case OriginASTInferred, OriginTextMatched:
-		// AST inference and text matching both map to the heuristic tier.
-		return TierHeuristic
-	}
-	// Empty, unknown, or speculative origins all fall back to heuristic.
-	return TierHeuristic
 }
 
 // OriginForEdgeEvidence classifies edge evidence into an Origin.

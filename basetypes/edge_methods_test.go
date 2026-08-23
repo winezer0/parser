@@ -12,12 +12,6 @@ func TestOriginScore_Speculative(t *testing.T) {
 	if OriginScore(OriginSpeculative) <= OriginScore(OriginUnknown) {
 		t.Errorf("speculative must score above unknown")
 	}
-	if MeetsMinTier(OriginSpeculative, OriginTextMatched) {
-		t.Errorf("min_tier=text_matched must exclude speculative edges")
-	}
-	if !MeetsMinTier(OriginSpeculative, "") {
-		t.Errorf("empty min_tier must pass speculative edges")
-	}
 }
 
 func TestEdge_IsSpeculative(t *testing.T) {

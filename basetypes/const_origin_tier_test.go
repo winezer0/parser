@@ -32,29 +32,6 @@ func TestOriginScore_UnknownReturnsZero(t *testing.T) {
 	}
 }
 
-func TestMeetsMinTier(t *testing.T) {
-	tests := []struct {
-		origin, minTier string
-		want            bool
-	}{
-		{OriginLSPResolved, OriginLSPResolved, true},
-		{OriginLSPResolved, OriginTextMatched, true},
-		{OriginASTResolved, OriginLSPResolved, false},
-		{OriginTextMatched, OriginASTInferred, false},
-		{OriginLSPDispatch, OriginASTResolved, true},
-		{"", OriginLSPResolved, false},
-		{OriginLSPResolved, "", true}, // no filter = all pass
-		{"", "", true},                // no filter, no origin = pass
-	}
-	for _, tt := range tests {
-		got := MeetsMinTier(tt.origin, tt.minTier)
-		if got != tt.want {
-			t.Errorf("MeetsMinTier(%q, %q) = %v, want %v",
-				tt.origin, tt.minTier, got, tt.want)
-		}
-	}
-}
-
 func TestOriginForEdgeEvidence_SemanticSource(t *testing.T) {
 	// Any non-empty semantic source means a compiler-grade provider
 	// confirmed the edge — should map to LSP-resolved.

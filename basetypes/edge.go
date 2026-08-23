@@ -44,11 +44,3 @@ type Edge struct {
 	// In production JSON it should ideally be hidden from external consumers.
 	Meta map[string]any `json:"meta,omitempty"`
 }
-
-// ResolutionTier returns the coarse resolution tier derived from Origin.
-func (e *Edge) ResolutionTier() string {
-	if e == nil {
-		return TierHeuristic
-	}
-	return OriginToTier(e.Origin)
-}
