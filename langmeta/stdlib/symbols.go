@@ -1,6 +1,9 @@
 package stdlib
 
 import (
+	"crypto/sha256"
+	"encoding/hex"
+	"encoding/json"
 	"strings"
 
 	"github.com/winezer0/parser/basetypes"
@@ -9,6 +12,21 @@ import (
 // CatalogVersion identifies the standard-library symbol catalog used by
 // resolver enrichment. It is part of the index freshness contract.
 const CatalogVersion = 1
+
+// CatalogFingerprint changes whenever the effective standard-library symbol
+// metadata changes, including receiver types and argument ranges.
+func CatalogFingerprint() string {
+	payload, err := json.Marshal(struct {
+		Functions map[string]Function `json:"functions"`
+		Factories map[string]Factory  `json:"factories"`
+		Methods   map[string]Method   `json:"methods"`
+	}{functionIndex, factoryIndex, methodIndex})
+	if err != nil {
+		return "unavailable"
+	}
+	digest := sha256.Sum256(payload)
+	return hex.EncodeToString(digest[:])
+}
 
 // Function describes an exact standard-library function.
 type Function struct {

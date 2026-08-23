@@ -100,6 +100,13 @@ func TestStandardLibraryCatalogCoversFactoryAndSecurityMethods(t *testing.T) {
 	}
 }
 
+func TestCatalogFingerprintIsStableAndNonEmpty(t *testing.T) {
+	first := CatalogFingerprint()
+	if first == "" || first == "unavailable" || first != CatalogFingerprint() {
+		t.Fatalf("catalog fingerprint = %q", first)
+	}
+}
+
 func TestStandardLibraryCatalogCoversCrossLanguageProcessAPIs(t *testing.T) {
 	tests := []struct {
 		language, packagePath, name string
