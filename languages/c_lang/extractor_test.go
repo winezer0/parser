@@ -105,6 +105,12 @@ int main() {
 	if includeCount < 2 {
 		t.Errorf("expected at least 2 include edges, got %d", includeCount)
 	}
+	if len(result.ImportBindingFacts) != 2 {
+		t.Fatalf("expected two structured include facts, got %#v", result.ImportBindingFacts)
+	}
+	if result.ImportBindingFacts[0].BindingKind != basetypes.ImportBindingKindSideEffect {
+		t.Fatalf("include binding kind = %q, want side_effect", result.ImportBindingFacts[0].BindingKind)
+	}
 }
 
 // TestExtractMacro test macro extraction

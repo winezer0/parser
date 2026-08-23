@@ -330,6 +330,11 @@ func (h *CHandler) emitInclude(m prequery.QueryResult, em *tsemitter.NodeEmitter
 	edge2 := basetypes.MakeEdge(em.FileID, toNode2, basetypes.EdgeImports, em.FilePath, line)
 	edge2.Source = importSource
 	edge2.Meta = basetypes.ApplyImportSourceMeta(map[string]any{basetypes.MetaIncludeKind: importType}, importSource)
+	em.Result.AddImportBindingFact(basetypes.ImportBindingFact{
+		ImportPath: includePath, LocalName: includePath, ImportedName: includePath,
+		StartLine: line, StartCol: pathCap.StartCol,
+		BindingKind: basetypes.ImportBindingKindSideEffect,
+	})
 	em.Result.AddEdge(em.PrepareEdge(edge2))
 }
 

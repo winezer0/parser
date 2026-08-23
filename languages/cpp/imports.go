@@ -42,6 +42,11 @@ func (h *CppHandler) emitInclude(m prequery.QueryResult, em *tsemitter.NodeEmitt
 	importsEdge := basetypes.MakeEdge(em.FileID, importTarget, basetypes.EdgeImports, em.FilePath, line)
 	importsEdge.Source = importSource
 	importsEdge.Meta = basetypes.ApplyImportSourceMeta(map[string]any{basetypes.MetaPath: path}, importSource)
+	em.Result.AddImportBindingFact(basetypes.ImportBindingFact{
+		ImportPath: path, LocalName: path, ImportedName: path,
+		StartLine: line, StartCol: pathCap.StartCol,
+		BindingKind: basetypes.ImportBindingKindSideEffect,
+	})
 	em.Result.AddEdge(em.PrepareEdge(importsEdge))
 }
 func cppIncludeSource(rawPath string) string {

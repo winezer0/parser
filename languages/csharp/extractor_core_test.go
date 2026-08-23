@@ -208,6 +208,13 @@ public class Controller {
 	if !importFound || runNode == nil || readNode == nil || nameNode == nil {
 		t.Fatal("expected alias import, run method, read method, and Name field")
 	}
+	if len(result.ImportBindingFacts) != 1 {
+		t.Fatalf("expected one structured using fact, got %#v", result.ImportBindingFacts)
+	}
+	fact := result.ImportBindingFacts[0]
+	if fact.ImportPath != "App.Core.Worker" || fact.LocalName != "WorkerAlias" || fact.ImportedName != "Worker" {
+		t.Fatalf("unexpected using fact: %#v", fact)
+	}
 	var foundCall bool
 	var foundRead bool
 	var foundWrite bool

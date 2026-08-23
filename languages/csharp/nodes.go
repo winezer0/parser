@@ -257,6 +257,15 @@ func (h *CSharpHandler) emitUsing(m prequery.QueryResult, em *tsemitter.NodeEmit
 	if info.alias != "" {
 		edge.Alias = info.alias
 	}
+	localName := info.alias
+	if localName == "" {
+		localName = info.importedName
+	}
+	em.Result.AddImportBindingFact(basetypes.ImportBindingFact{
+		ImportPath: info.path, LocalName: localName, ImportedName: info.importedName,
+		StartLine: line, StartCol: def.StartCol,
+		BindingKind: basetypes.ImportBindingKindParser,
+	})
 	em.Result.AddEdge(em.PrepareEdge(edge))
 }
 
