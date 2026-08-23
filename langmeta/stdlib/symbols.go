@@ -5,6 +5,7 @@ import (
 	"encoding/hex"
 	"encoding/json"
 	"strings"
+	"sync"
 
 	"github.com/winezer0/parser/basetypes"
 )
@@ -13,19 +14,28 @@ import (
 // resolver enrichment. It is part of the index freshness contract.
 const CatalogVersion = 1
 
+var (
+	catalogFingerprintOnce sync.Once
+	catalogFingerprint     string
+)
+
 // CatalogFingerprint changes whenever the effective standard-library symbol
 // metadata changes, including receiver types and argument ranges.
 func CatalogFingerprint() string {
-	payload, err := json.Marshal(struct {
-		Functions map[string]Function `json:"functions"`
-		Factories map[string]Factory  `json:"factories"`
-		Methods   map[string]Method   `json:"methods"`
-	}{functionIndex, factoryIndex, methodIndex})
-	if err != nil {
-		return "unavailable"
-	}
-	digest := sha256.Sum256(payload)
-	return hex.EncodeToString(digest[:])
+	catalogFingerprintOnce.Do(func() {
+		payload, err := json.Marshal(struct {
+			Functions map[string]Function `json:"functions"`
+			Factories map[string]Factory  `json:"factories"`
+			Methods   map[string]Method   `json:"methods"`
+		}{functionIndex, factoryIndex, methodIndex})
+		if err != nil {
+			catalogFingerprint = "unavailable"
+			return
+		}
+		digest := sha256.Sum256(payload)
+		catalogFingerprint = hex.EncodeToString(digest[:])
+	})
+	return catalogFingerprint
 }
 
 // Function describes an exact standard-library function.
