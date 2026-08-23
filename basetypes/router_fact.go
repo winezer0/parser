@@ -76,7 +76,6 @@ func (f RouterFact) Meta() map[string]any {
 		MetaHTTPMethod:            f.Method,
 		MetaRouteHandlers:         f.Handlers,
 		MetaRouteMiddlewares:      f.Middlewares,
-		MetaConfidence:            f.Confidence,
 		MetaRouterResolutionState: f.ResolutionState,
 	}
 	if f.ResolutionState == RouterResolutionDynamic {

@@ -62,9 +62,6 @@ func mergePersistedDuplicateEdge(existing, incoming *basetypes.Edge) {
 	if basetypes.OriginRank(incoming.Origin) > basetypes.OriginRank(existing.Origin) {
 		existing.Origin = incoming.Origin
 	}
-	if incoming.Confidence > existing.Confidence {
-		existing.Confidence = incoming.Confidence
-	}
 }
 
 type logicalEdgeKey struct {

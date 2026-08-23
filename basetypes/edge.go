@@ -21,9 +21,6 @@ type Edge struct {
 	// ArgCount records the number of arguments for a call edge.
 	ArgCount *ArityRange `json:"arg_count,omitempty"`
 
-	// Confidence is a 0~1 confidence score used for internal filtering and
-	// threshold decisions. It is excluded from JSON to reduce payload size.
-	Confidence float64 `json:"-"`
 	// Origin is the original resolution source, such as ast_resolved,
 	// lsp_resolved, or ast_inferred.
 	Origin string `json:"origin,omitempty"`

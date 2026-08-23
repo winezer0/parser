@@ -81,12 +81,12 @@ func OriginRank(origin string) int {
 	return 0
 }
 
-// EdgeTierScore converts an edge Origin into a 0..1 confidence weight.
+// OriginScore converts an edge Origin into its derived 0..1 confidence weight.
 // If Origin is missing, it falls back to edge-kind-specific defaults.
 // This provides one shared scoring entry point for data-flow, call-chain,
 // and trace-confidence ordering across features such as flow_between,
 // taint_paths, and trace_path.
-func EdgeTierScore(origin string, kind EdgeKind) float64 {
+func OriginScore(origin string, kind EdgeKind) float64 {
 	// Prefer the fine-grained origin when it is present.
 	switch origin {
 	case OriginLSPResolved:

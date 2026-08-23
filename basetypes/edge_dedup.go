@@ -11,7 +11,6 @@ var nonIdentityEdgeMetaKeys = map[string]struct{}{
 	MetaSemanticSource: {},
 	MetaRefContext:     {},
 	MetaReturnUsage:    {},
-	MetaConfidence:     {},
 	MetaOrigin:         {},
 }
 
@@ -34,7 +33,7 @@ func (e *Edge) NormalizeEdge() {
 	}
 	if e.Origin == "" {
 		semanticSource, _ := e.Meta[MetaSemanticSource].(string)
-		e.Origin = OriginTierByEdge(e.Kind, e.Confidence, semanticSource)
+		e.Origin = OriginTierByEdge(e.Kind, 0, semanticSource)
 	}
 }
 
@@ -119,9 +118,6 @@ func mergeDuplicateEdge(existing, incoming *Edge) {
 	mergeDerivedEdgeMeta(existing, incoming)
 	if OriginRank(incoming.Origin) > OriginRank(existing.Origin) {
 		existing.Origin = incoming.Origin
-	}
-	if incoming.Confidence > existing.Confidence {
-		existing.Confidence = incoming.Confidence
 	}
 }
 

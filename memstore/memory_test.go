@@ -249,14 +249,14 @@ func TestMemoryStore_PersistEdgeAttributes(t *testing.T) {
 	m := NewMemoryStore([]*basetypes.Node{testNodeA(), testNodeB()}, []*basetypes.Edge{edge})
 
 	t.Run("edge attribute changes are already visible", func(t *testing.T) {
-		edge.Confidence = 1.0
+		edge.Origin = basetypes.OriginLSPResolved
 		edge.Meta = map[string]any{basetypes.MetaSemanticSource: "unit-test"}
 
 		m.PersistEdgeAttributes(edge)
 
 		edges := m.getOutEdges(testNodeIDA)
 		require.Len(t, edges, 1)
-		assert.Equal(t, 1.0, edges[0].Confidence)
+		assert.Equal(t, basetypes.OriginLSPResolved, edges[0].Origin)
 		assert.Equal(t, "unit-test", edges[0].Meta[basetypes.MetaSemanticSource])
 	})
 

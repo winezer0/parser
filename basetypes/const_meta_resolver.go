@@ -6,6 +6,7 @@ const (
 	MetaRelationSubtype = "relation_subtype" // Relation subtype; example: interface_impl/inferred_method_set.
 	MetaArgNames        = "arg_names"        // Argument name list.
 	MetaContractMeta    = "contract_meta"    // Supplemental contract metadata.
+	MetaContractOrigin  = "contract_origin"  // Contract matching evidence origin; score is derived at query time.
 
 	MetaCandidateCount    = "candidate_count"    // Candidate count.
 	MetaCandidateIDs      = "candidate_ids"      // Candidate node ID list.
@@ -35,7 +36,6 @@ const (
 type CandidateEvidence struct {
 	CandidateID  string  `json:"candidate_id"`
 	MatchType    string  `json:"match_type"`
-	Confidence   float64 `json:"confidence"`
 	Reason       string  `json:"reason"`
 	ImportPath   string  `json:"import_path,omitempty"`
 	ImportedName string  `json:"imported_name,omitempty"`
