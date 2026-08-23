@@ -62,3 +62,28 @@ fn main() {}
 	}
 	t.Fatal("expected import edge not found")
 }
+
+func TestRustGroupedAndWildcardImportsProduceStructuredBindings(t *testing.T) {
+	src := []byte(`use std::{io::Read, fs::File};
+use serde::*;
+fn main() {}
+`)
+	result, err := NewRustExtractor().Run("main.rs", src, nil)
+	if err != nil {
+		t.Fatal(err)
+	}
+	seen := map[string]bool{}
+	for _, fact := range result.ImportBindingFacts {
+		seen[fact.ImportPath+"/"+fact.ImportedName] = true
+	}
+	for _, key := range []string{"std::io/Read", "std::fs/File", "serde/*"} {
+		if !seen[key] {
+			t.Fatalf("missing structured Rust import %q: %#v", key, result.ImportBindingFacts)
+		}
+	}
+	for _, fact := range result.ImportBindingFacts {
+		if fact.ImportedName == "*" && fact.BindingKind != basetypes.ImportBindingKindWildcard {
+			t.Fatalf("wildcard binding kind = %#v", fact)
+		}
+	}
+}

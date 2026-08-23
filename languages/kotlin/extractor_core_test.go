@@ -114,6 +114,7 @@ func TestExtractImportAlias(t *testing.T) {
 fun main() {
     F.create()
 }
+
 `)
 	extractor := NewKotlinExtractor()
 	result, err := extractor.Extract("test.kt", src, nil)
@@ -142,6 +143,25 @@ fun main() {
 		}
 	}
 	t.Fatal("expected aliased import edge not found")
+}
+
+func TestExtractWildcardImportBinding(t *testing.T) {
+	result, err := NewKotlinExtractor().Extract("test.kt", []byte(`import kotlinx.coroutines.*
+
+fun main() {}
+`), nil)
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, fact := range result.ImportBindingFacts {
+		if fact.ImportPath == "kotlinx.coroutines" {
+			if fact.BindingKind != basetypes.ImportBindingKindWildcard || fact.LocalName != "*" || fact.ImportedName != "*" {
+				t.Fatalf("wildcard binding = %#v", fact)
+			}
+			return
+		}
+	}
+	t.Fatal("expected Kotlin wildcard import binding")
 }
 
 func TestExtractProperty(t *testing.T) {

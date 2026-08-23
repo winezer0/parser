@@ -34,6 +34,7 @@ func phpUseImportParts(node *sitter.Node, src []byte) (string, string, string) {
 		text = strings.TrimSpace(text[:idx])
 	}
 	fullPath := strings.TrimSpace(text)
+	fullPath = strings.TrimPrefix(fullPath, "\\")
 	importedName := fullPath
 	if idx := strings.LastIndex(importedName, "\\"); idx >= 0 {
 		importedName = importedName[idx+1:]
@@ -131,6 +132,7 @@ func phpUseImportPartsFromText(text string) (string, string, string) {
 		text = strings.TrimSpace(text[:idx])
 	}
 	fullPath := strings.TrimSpace(text)
+	fullPath = strings.TrimPrefix(fullPath, "\\")
 	importedName := fullPath
 	if idx := strings.LastIndex(importedName, "\\"); idx >= 0 {
 		importedName = importedName[idx+1:]

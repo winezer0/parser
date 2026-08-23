@@ -8,15 +8,21 @@ import (
 	"github.com/winezer0/parser/tsemitter"
 )
 
-func (h *JavaHandler) emitImport(m prequery.QueryResult, em *tsemitter.NodeEmitter) {
+func (h *JavaHandler) emitImport(m prequery.QueryResult, em *tsemitter.NodeEmitter, src []byte) {
 	pathCap := m.Captures["import.path"]
 	if pathCap == nil {
 		return
 	}
 	importPath := strings.ReplaceAll(pathCap.Text, ".", "/")
+	declaration := ""
+	if def := m.Captures["import.def"]; def != nil && def.Node != nil {
+		declaration = strings.TrimSpace(def.Node.Content(src))
+		importPath = javaImportPath(declaration, importPath)
+	}
 	line := pathCap.StartLine + 1
 	importSource := javaImportSource(pathCap.Text)
 	importPath, importSource = em.ApplyImportContext(importPath, importSource)
+	packagePath, importedName, bindingKind := javaImportBinding(importPath)
 	importID := basetypes.ToNodeIDWithContext(basetypes.ToNode{
 		FilePath:   em.FilePath,
 		Name:       importPath,
@@ -45,24 +51,39 @@ func (h *JavaHandler) emitImport(m prequery.QueryResult, em *tsemitter.NodeEmitt
 	basetypes.ApplyParserContextToToNode(&toNode, em.Context)
 	edgeImport := basetypes.MakeEdge(em.FileID, toNode, basetypes.EdgeImports, em.FilePath, line)
 	edgeImport.Source = importSource
+	edgeImport.Meta = map[string]any{basetypes.MetaBindingKind: bindingKind}
 	em.Result.AddEdge(em.PrepareEdge(edgeImport))
-	packagePath, importedName := javaImportBinding(importPath)
 	if importedName != "" {
 		em.Result.AddImportBindingFact(basetypes.ImportBindingFact{
 			ImportPath: packagePath, LocalName: importedName, ImportedName: importedName,
-			StartLine: line, BindingKind: basetypes.ImportBindingKindParser,
+			StartLine: line, BindingKind: bindingKind,
 			ResolutionSource: basetypes.ImportBindingSourceParserHeuristic,
 			Confidence:       basetypes.ImportBindingConfidenceExact,
 		})
 	}
 }
 
-func javaImportBinding(importPath string) (string, string) {
+func javaImportPath(declaration, fallback string) string {
+	declaration = strings.TrimSpace(strings.TrimSuffix(declaration, ";"))
+	declaration = strings.TrimPrefix(declaration, "import")
+	declaration = strings.TrimSpace(strings.TrimPrefix(declaration, "static"))
+	if declaration == "" {
+		return fallback
+	}
+	return strings.ReplaceAll(declaration, ".", "/")
+}
+
+func javaImportBinding(importPath string) (string, string, string) {
 	last := strings.LastIndex(importPath, "/")
 	if last < 0 || last == len(importPath)-1 {
-		return importPath, ""
+		return importPath, "", basetypes.ImportBindingKindParser
 	}
-	return importPath, importPath[last+1:]
+	name := importPath[last+1:]
+	kind := basetypes.ImportBindingKindParser
+	if name == "*" {
+		kind = basetypes.ImportBindingKindWildcard
+	}
+	return importPath, name, kind
 }
 
 func javaImportSource(path string) string {

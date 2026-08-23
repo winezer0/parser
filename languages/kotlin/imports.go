@@ -15,6 +15,7 @@ type kotlinImportInfo struct {
 	importedName string
 	displayName  string
 	alias        string
+	bindingKind  string
 	isExternal   bool
 	source       string
 }
@@ -51,6 +52,7 @@ func (h *KtHandler) emitImport(m prequery.QueryResult, em *tsemitter.NodeEmitter
 	edge.Meta = map[string]any{
 		basetypes.MetaImportedName: info.importedName,
 		basetypes.MetaImportPath:   kotlinImportModulePath(info.path, info.importedName),
+		basetypes.MetaBindingKind:  info.bindingKind,
 	}
 	if info.alias != "" {
 		edge.Alias = info.alias
@@ -63,7 +65,7 @@ func (h *KtHandler) emitImport(m prequery.QueryResult, em *tsemitter.NodeEmitter
 		ImportPath: kotlinImportModulePath(info.path, info.importedName),
 		LocalName:  localName, ImportedName: info.importedName,
 		StartLine: line, StartCol: def.StartCol,
-		BindingKind:      basetypes.ImportBindingKindParser,
+		BindingKind:      info.bindingKind,
 		ResolutionSource: basetypes.ImportBindingSourceParserHeuristic,
 		Confidence:       basetypes.ImportBindingConfidenceExact,
 	})
@@ -98,6 +100,10 @@ func parseKotlinImport(text string) kotlinImportInfo {
 	info.displayName = info.importedName
 	if info.alias != "" {
 		info.displayName = info.alias
+	}
+	info.bindingKind = basetypes.ImportBindingKindParser
+	if info.importedName == "*" {
+		info.bindingKind = basetypes.ImportBindingKindWildcard
 	}
 	return info
 }

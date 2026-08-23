@@ -182,6 +182,7 @@ func TestExtractImport(t *testing.T) {
 public class User {
     private List<String> names;
 }
+
 `)
 	extractor := NewJavaExtractor()
 	result, err := extractor.Extract("test.java", src, nil)
@@ -202,6 +203,25 @@ public class User {
 	if len(result.ImportBindingFacts) != 1 || result.ImportBindingFacts[0].ImportPath != "java/util/List" || result.ImportBindingFacts[0].ImportedName != "List" {
 		t.Fatalf("unexpected import binding facts: %#v", result.ImportBindingFacts)
 	}
+}
+
+func TestExtractWildcardImportBinding(t *testing.T) {
+	result, err := NewJavaExtractor().Extract("test.java", []byte(`import java.util.*;
+
+class User { List<String> values; }
+`), nil)
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, fact := range result.ImportBindingFacts {
+		if fact.ImportPath == "java/util/*" {
+			if fact.BindingKind != basetypes.ImportBindingKindWildcard || fact.LocalName != "*" || fact.ImportedName != "*" {
+				t.Fatalf("wildcard binding = %#v", fact)
+			}
+			return
+		}
+	}
+	t.Fatal("expected Java wildcard import binding")
 }
 
 // TestExtractEnum tests enum extraction

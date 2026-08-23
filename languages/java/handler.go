@@ -160,7 +160,7 @@ func (h *JavaHandler) handleJavaVariableOrImportMatch(m prequery.QueryResult, em
 		h.emitLocalVariable(m, em)
 		st.varBuf = append(st.varBuf, javaVarFromCapture(m, "lvar", true))
 	case m.Captures["import.def"] != nil:
-		h.emitImport(m, em)
+		h.emitImport(m, em, src)
 	default:
 		return false
 	}
