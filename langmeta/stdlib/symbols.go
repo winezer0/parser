@@ -6,6 +6,10 @@ import (
 	"github.com/winezer0/parser/basetypes"
 )
 
+// CatalogVersion identifies the standard-library symbol catalog used by
+// resolver enrichment. It is part of the index freshness contract.
+const CatalogVersion = 1
+
 // Function describes an exact standard-library function.
 type Function struct {
 	Language    string
