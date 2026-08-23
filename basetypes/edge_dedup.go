@@ -33,7 +33,7 @@ func (e *Edge) NormalizeEdge() {
 	}
 	if e.Origin == "" {
 		semanticSource, _ := e.Meta[MetaSemanticSource].(string)
-		e.Origin = OriginTierByEdge(e.Kind, 0, semanticSource)
+		e.Origin = OriginForEdgeEvidence(e.Kind, 0, semanticSource)
 	}
 }
 
@@ -116,7 +116,7 @@ func mergeDuplicateEdge(existing, incoming *Edge) {
 	}
 	existing.Vias = MergeVias(existing.Vias, incoming.Vias)
 	mergeDerivedEdgeMeta(existing, incoming)
-	if OriginRank(incoming.Origin) > OriginRank(existing.Origin) {
+	if OriginScore(incoming.Origin) > OriginScore(existing.Origin) {
 		existing.Origin = incoming.Origin
 	}
 }

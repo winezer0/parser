@@ -10,31 +10,19 @@ const (
 	ConfLabelAmbiguous = "AMBIGUOUS"
 )
 
-// ConfidenceLabelFor returns a confidence label from the edge kind and confidence score.
-func ConfidenceLabelFor(kind EdgeKind, confidence float64) string {
-	switch kind {
-	case EdgeDefines, EdgeImports, EdgeContains, EdgeExtends,
-		EdgeMemberOf, EdgeImplements, EdgeProvides, EdgeConsumes,
-		EdgeMatches, EdgeParamOf, EdgeAliases,
-		EdgeComposes, EdgeLicensedAs, EdgeOwns,
-		EdgeAuthored, EdgeGeneratedBy, EdgeDependsOnModule,
-		EdgePackageWorkspaceMember, EdgeCaptures,
-		EdgeRouteDispatches, EdgeDispatchesTo, EdgeProducesTopic, EdgeConsumesTopic,
-		EdgeModelsTable, EdgeRendersChild,
-		EdgeValueFlow, EdgeArgOf, EdgeReturnsTo,
-		EdgeConfigures, EdgeMounts, EdgeExposes,
-		EdgeDependsOn, EdgeUsesEnv,
-		EdgeReadsEnv, EdgeAccessesField:
-		return ConfLabelExtracted
-	}
+// OriginConfidenceLabel derives the display label solely from Origin.
+// It is a presentation helper and never participates in graph identity,
+// persistence, deduplication, or query filtering.
+func OriginConfidenceLabel(origin string) string {
+	score := OriginScore(origin)
 	switch {
-	case confidence >= 0.9:
+	case score >= OriginScore(OriginASTResolved):
 		return ConfLabelExtracted
-	case confidence >= 0.5:
+	case score >= OriginScore(OriginASTInferred):
 		return ConfLabelInferred
-	case confidence > 0:
+	case score > 0:
 		return ConfLabelAmbiguous
 	default:
-		return ConfLabelInferred
+		return ""
 	}
 }

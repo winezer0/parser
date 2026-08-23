@@ -4,13 +4,13 @@ import (
 	"testing"
 )
 
-func TestOriginRank_Speculative(t *testing.T) {
-	if OriginRank(OriginSpeculative) >= OriginRank(OriginTextMatched) {
-		t.Errorf("speculative (%d) must rank below text_matched (%d)",
-			OriginRank(OriginSpeculative), OriginRank(OriginTextMatched))
+func TestOriginScore_Speculative(t *testing.T) {
+	if OriginScore(OriginSpeculative) >= OriginScore(OriginTextMatched) {
+		t.Errorf("speculative (%v) must score below text_matched (%v)",
+			OriginScore(OriginSpeculative), OriginScore(OriginTextMatched))
 	}
-	if OriginRank(OriginSpeculative) <= OriginRank("") {
-		t.Errorf("speculative must rank above unknown/empty")
+	if OriginScore(OriginSpeculative) <= OriginScore(OriginUnknown) {
+		t.Errorf("speculative must score above unknown")
 	}
 	if MeetsMinTier(OriginSpeculative, OriginTextMatched) {
 		t.Errorf("min_tier=text_matched must exclude speculative edges")

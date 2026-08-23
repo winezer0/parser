@@ -4,7 +4,7 @@ import (
 	"testing"
 )
 
-func TestOriginRank_Ordering(t *testing.T) {
+func TestOriginScore_Ordering(t *testing.T) {
 	// The ordering expresses the design contract: LSP-verified evidence
 	// outranks AST-extracted evidence, which outranks name-only matches.
 	order := []string{
@@ -15,20 +15,20 @@ func TestOriginRank_Ordering(t *testing.T) {
 		OriginTextMatched,
 	}
 	for i := 0; i < len(order)-1; i++ {
-		if OriginRank(order[i]) <= OriginRank(order[i+1]) {
-			t.Errorf("expected rank(%s)=%d > rank(%s)=%d",
-				order[i], OriginRank(order[i]),
-				order[i+1], OriginRank(order[i+1]))
+		if OriginScore(order[i]) <= OriginScore(order[i+1]) {
+			t.Errorf("expected score(%s)=%v > score(%s)=%v",
+				order[i], OriginScore(order[i]),
+				order[i+1], OriginScore(order[i+1]))
 		}
 	}
 }
 
-func TestOriginRank_UnknownReturnsZero(t *testing.T) {
-	if got := OriginRank(""); got != 0 {
-		t.Errorf("empty origin: got rank %d, want 0", got)
+func TestOriginScore_UnknownReturnsZero(t *testing.T) {
+	if got := OriginScore(""); got != 0 {
+		t.Errorf("empty origin: got score %v, want 0", got)
 	}
-	if got := OriginRank("bogus_value"); got != 0 {
-		t.Errorf("unknown origin: got rank %d, want 0", got)
+	if got := OriginScore("bogus_value"); got != 0 {
+		t.Errorf("unknown origin: got score %v, want 0", got)
 	}
 }
 
@@ -55,36 +55,36 @@ func TestMeetsMinTier(t *testing.T) {
 	}
 }
 
-func TestOriginTierByEdge_SemanticSource(t *testing.T) {
+func TestOriginForEdgeEvidence_SemanticSource(t *testing.T) {
 	// Any non-empty semantic source means a compiler-grade provider
 	// confirmed the edge — should map to LSP-resolved.
-	got := OriginTierByEdge(EdgeCalls, 1.0, "go-typecheck")
+	got := OriginForEdgeEvidence(EdgeCalls, 1.0, "go-typecheck")
 	if got != OriginLSPResolved {
 		t.Errorf("got %q, want %q", got, OriginLSPResolved)
 	}
 }
 
-func TestOriginTierByEdge_ImplementsWithSource(t *testing.T) {
+func TestOriginForEdgeEvidence_ImplementsWithSource(t *testing.T) {
 	// Interface → implementation via semantic provider = LSP dispatch.
-	got := OriginTierByEdge(EdgeImplements, 1.0, "lsp")
+	got := OriginForEdgeEvidence(EdgeImplements, 1.0, "lsp")
 	if got != OriginLSPDispatch {
 		t.Errorf("got %q, want %q", got, OriginLSPDispatch)
 	}
 }
 
-func TestOriginTierByEdge_StructuralAST(t *testing.T) {
+func TestOriginForEdgeEvidence_StructuralAST(t *testing.T) {
 	for _, kind := range []EdgeKind{
 		EdgeDefines, EdgeImports, EdgeExtends, EdgeMemberOf,
 		EdgeImplements, EdgeProvides, EdgeConsumes,
 	} {
-		got := OriginTierByEdge(kind, 0, "")
+		got := OriginForEdgeEvidence(kind, 0, "")
 		if got != OriginASTResolved {
 			t.Errorf("kind=%s: got %q, want %q", kind, got, OriginASTResolved)
 		}
 	}
 }
 
-func TestOriginTierByEdge_ConfidenceBuckets(t *testing.T) {
+func TestOriginForEdgeEvidence_ConfidenceBuckets(t *testing.T) {
 	tests := []struct {
 		conf float64
 		want string
@@ -97,7 +97,7 @@ func TestOriginTierByEdge_ConfidenceBuckets(t *testing.T) {
 		{0, OriginTextMatched},
 	}
 	for _, tt := range tests {
-		got := OriginTierByEdge(EdgeCalls, tt.conf, "")
+		got := OriginForEdgeEvidence(EdgeCalls, tt.conf, "")
 		if got != tt.want {
 			t.Errorf("confidence=%v: got %q, want %q", tt.conf, got, tt.want)
 		}

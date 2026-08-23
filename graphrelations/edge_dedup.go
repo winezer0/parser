@@ -59,7 +59,7 @@ func mergePersistedDuplicateEdge(existing, incoming *basetypes.Edge) {
 		return
 	}
 	existing.Vias = basetypes.MergeVias(existing.Vias, incoming.Vias)
-	if basetypes.OriginRank(incoming.Origin) > basetypes.OriginRank(existing.Origin) {
+	if basetypes.OriginScore(incoming.Origin) > basetypes.OriginScore(existing.Origin) {
 		existing.Origin = incoming.Origin
 	}
 }

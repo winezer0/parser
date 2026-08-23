@@ -12,7 +12,8 @@ package basetypes
 //
 // Origin constants define the resolution source of semantic edges.
 // They represent the confidence level of code-semantic relationships from high to low.
-// Use MeetsMinTier and OriginRank for all ordering and threshold checks.
+// Use OriginScore for all ordering and threshold checks. Tier remains a
+// presentation-only grouping and must not define a second score scale.
 const (
 	// OriginLSPResolved is the highest-confidence level: precise LSP/compiler-grade resolution.
 	// It is confirmed by tools such as LSP, Go type information, or SCIP, with an exact target-symbol match.
@@ -40,6 +41,10 @@ const (
 	// It covers guessed relationships such as dynamic calls, reflection, decorators, or registry-driven implicit dispatch.
 	// It is hidden by default and only shown when explicitly requested; nodes may also set Meta[MetaSpeculative]=true.
 	OriginSpeculative = "speculative"
+
+	// OriginUnknown represents an edge whose provenance is not available.
+	// It remains queryable but must never receive a neutral or high score.
+	OriginUnknown = "unknown"
 )
 
 // Tier constants are coarse-grained resolution classes derived from fine-grained Origin values.
@@ -53,40 +58,14 @@ const (
 	TierHeuristic = "heuristic"
 )
 
-// OriginRank converts a resolution-origin string into a numeric rank for confidence comparison, sorting, and filtering.
-// Higher numbers mean higher confidence and precision. Empty or unknown origins return 0.
-// Unknown origins are treated conservatively for backward compatibility.
-func OriginRank(origin string) int {
-	switch origin {
-	case OriginLSPResolved:
-		// Precise LSP resolution with the highest confidence.
-		return 6
-	case OriginLSPDispatch:
-		// LSP-backed interface or semantic dispatch resolution.
-		return 5
-	case OriginASTResolved:
-		// Precise AST-structured resolution.
-		return 4
-	case OriginASTInferred:
-		// AST-based inferred resolution.
-		return 3
-	case OriginTextMatched:
-		// Name-only text matching.
-		return 2
-	case OriginSpeculative:
-		// Speculative or dynamic-call inference with the lowest non-zero confidence.
-		return 1
-	}
-	// Empty or unknown resolution origins rank as 0.
-	return 0
-}
-
-// OriginScore converts an edge Origin into its derived 0..1 confidence weight.
-// If Origin is missing, it falls back to edge-kind-specific defaults.
+// OriginScore converts an edge Origin into its sole derived 0..1 confidence
+// weight. Edge kind is deliberately excluded: relation semantics and
+// provenance are separate dimensions, and a second edge-kind score would
+// recreate the multiple-scoring problem this function is meant to prevent.
 // This provides one shared scoring entry point for data-flow, call-chain,
 // and trace-confidence ordering across features such as flow_between,
 // taint_paths, and trace_path.
-func OriginScore(origin string, kind EdgeKind) float64 {
+func OriginScore(origin string) float64 {
 	// Prefer the fine-grained origin when it is present.
 	switch origin {
 	case OriginLSPResolved:
@@ -104,37 +83,33 @@ func OriginScore(origin string, kind EdgeKind) float64 {
 	case OriginTextMatched:
 		// Name-only text matching.
 		return 0.4
+	case OriginSpeculative:
+		// Speculative or dynamic-call inference is below text matching.
+		return 0.2
+	case OriginUnknown, "":
+		// Missing provenance must not receive a neutral edge-kind default.
+		return 0
 	}
-
-	// Without an explicit origin, fall back to edge-kind defaults.
-	// Intra-function data-flow edges are usually more reliable;
-	// argument and return edges cross call boundaries and start lower
-	// until later resolution raises them.
-	switch kind {
-	case EdgeValueFlow:
-		// Intra-procedural data-flow relationship.
-		return 0.85
-	case EdgeArgOf, EdgeReturnsTo:
-		// Function argument and return-value linkage.
-		return 0.7
-	}
-	// All remaining unknown kinds use a neutral default.
-	return 0.5
+	return 0
 }
 
-// MeetsMinTier checks whether a resolution origin satisfies a minimum confidence threshold.
-// Rules:
-// 1. If minTier is empty, no filtering is applied.
-// 2. If minTier is present, compare the numeric ranks and accept origins that meet or exceed it.
-// 3. If origin is empty while a minimum threshold is required, it does not pass.
-// For older data, populate origin first with OriginTierByEdge before validating.
-func MeetsMinTier(origin, minTier string) bool {
-	if minTier == "" {
-		// No minimum threshold; allow everything.
+// MeetsMinTier is retained for the legacy data-flow request shape, but it
+// delegates all ordering to OriginScore. New query APIs should prefer an
+// explicit minimum score or an allowed-origin set.
+func MeetsMinTier(origin, minimum string) bool {
+	if minimum == "" {
 		return true
 	}
-	// Compare numeric ranks: current origin rank must be >= required minimum rank.
-	return OriginRank(origin) >= OriginRank(minTier)
+	threshold := minimum
+	switch minimum {
+	case TierLSP:
+		threshold = OriginLSPDispatch
+	case TierAST:
+		threshold = OriginASTResolved
+	case TierHeuristic:
+		threshold = OriginSpeculative
+	}
+	return OriginScore(origin) >= OriginScore(threshold)
 }
 
 // OriginToTier maps a fine-grained Origin into the three coarse-grained Tier values.
@@ -156,11 +131,10 @@ func OriginToTier(origin string) string {
 	return TierHeuristic
 }
 
-// OriginTierByEdge assigns a default Origin to edges that do not already carry one.
-// It exists for legacy data, partially upgraded sources, and older indexes.
-// The decision combines edge kind, confidence score, and semantic-source metadata.
-// This function never returns an empty result so every edge receives a valid origin level.
-func OriginTierByEdge(kind EdgeKind, confidence float64, semanticSource string) string {
+// OriginForEdgeEvidence classifies edge evidence into an Origin.
+// Edge kind and domain-specific evidence are inputs to classification only;
+// OriginScore remains the sole Origin-to-confidence mapping.
+func OriginForEdgeEvidence(kind EdgeKind, confidence float64, semanticSource string) string {
 	// Semantic-source metadata takes priority. If present, classify as LSP-grade.
 	if semanticSource != "" {
 		// Interface implementation is marked as LSP dispatch.
