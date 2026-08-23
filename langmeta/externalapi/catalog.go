@@ -1,0 +1,149 @@
+// Package externalapi provides exact metadata for selected third-party APIs.
+//
+// The catalog is intentionally independent from the standard-library catalog.
+// An entry is enrichment evidence only: callers must not reject an otherwise
+// structured dependency edge merely because its API is not catalogued.
+package externalapi
+
+import (
+	"crypto/sha256"
+	"encoding/hex"
+	"encoding/json"
+	"strings"
+	"sync"
+
+	"github.com/winezer0/parser/basetypes"
+)
+
+// CatalogVersion identifies the embedded third-party API catalog.
+const CatalogVersion = 1
+
+// Function describes an exact third-party package function.
+type Function struct {
+	Language    string
+	PackagePath string
+	Name        string
+	Kind        basetypes.NodeKind
+	ArgCount    *basetypes.ArityRange
+}
+
+// Factory describes a package function and the receiver type it produces.
+type Factory struct {
+	Function
+	ReturnType string
+}
+
+// Method describes an exact third-party receiver method.
+type Method struct {
+	Language     string
+	PackagePath  string
+	ReceiverType string
+	Name         string
+	Kind         basetypes.NodeKind
+	ArgCount     *basetypes.ArityRange
+}
+
+var (
+	fingerprintOnce sync.Once
+	fingerprint     string
+	functionIndex   map[string]Function
+	factoryIndex    map[string]Factory
+	methodIndex     map[string]Method
+)
+
+func init() {
+	functionIndex = makeIndex(externalFunctions)
+	factoryIndex = makeFactoryIndex(externalFactories)
+	methodIndex = makeMethodIndex(externalMethods)
+}
+
+// CatalogFingerprint returns the stable identity of the effective catalog.
+func CatalogFingerprint() string {
+	fingerprintOnce.Do(func() {
+		payload, err := json.Marshal(struct {
+			Functions []Function `json:"functions"`
+			Factories []Factory  `json:"factories"`
+			Methods   []Method   `json:"methods"`
+		}{externalFunctions, externalFactories, externalMethods})
+		if err != nil {
+			fingerprint = "unavailable"
+			return
+		}
+		digest := sha256.Sum256(payload)
+		fingerprint = hex.EncodeToString(digest[:])
+	})
+	return fingerprint
+}
+
+// LookupFunction returns an exact catalogued package function.
+func LookupFunction(language, packagePath, name string) (Function, bool) {
+	value, ok := functionIndex[symbolKey(language, packagePath, name)]
+	return value, ok
+}
+
+// LookupFactoryReturn returns an exact catalogued factory.
+func LookupFactoryReturn(language, packagePath, name string) (Factory, bool) {
+	value, ok := factoryIndex[symbolKey(language, packagePath, name)]
+	return value, ok
+}
+
+// LookupReceiverMethod returns an exact catalogued receiver method.
+func LookupReceiverMethod(language, packagePath, receiverType, name string) (Method, bool) {
+	value, ok := methodIndex[symbolKey(language, packagePath, receiverType, name)]
+	return value, ok
+}
+
+// ArityCompatible reports whether two optional argument ranges intersect.
+func ArityCompatible(expected, actual *basetypes.ArityRange) bool {
+	if expected == nil || actual == nil {
+		return true
+	}
+	return expected.Intersects(*actual)
+}
+
+func symbolKey(parts ...string) string {
+	return strings.Join(parts, "\x00")
+}
+
+func makeIndex(values []Function) map[string]Function {
+	index := make(map[string]Function, len(values)+len(externalFactories))
+	for _, value := range values {
+		key := symbolKey(value.Language, value.PackagePath, value.Name)
+		if _, exists := index[key]; exists {
+			panic("duplicate external API function metadata")
+		}
+		index[key] = value
+	}
+	for _, value := range externalFactories {
+		key := symbolKey(value.Language, value.PackagePath, value.Name)
+		if _, exists := index[key]; exists {
+			panic("duplicate external API function metadata")
+		}
+		index[key] = value.Function
+	}
+	return index
+}
+
+func makeFactoryIndex(values []Factory) map[string]Factory {
+	index := make(map[string]Factory, len(values))
+	for _, value := range values {
+		key := symbolKey(value.Language, value.PackagePath, value.Name)
+		if _, exists := index[key]; exists {
+			panic("duplicate external API factory metadata")
+		}
+		index[key] = value
+	}
+	return index
+}
+
+func makeMethodIndex(values []Method) map[string]Method {
+	index := make(map[string]Method, len(values))
+	for _, value := range values {
+		key := symbolKey(value.Language, value.PackagePath, value.ReceiverType, value.Name)
+		if _, exists := index[key]; exists {
+			panic("duplicate external API method metadata")
+		}
+		index[key] = value
+	}
+	return index
+}

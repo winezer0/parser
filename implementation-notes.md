@@ -9,3 +9,11 @@ edges remain unresolved until codeindex confirms the cross-file class method.
 - Generic SQL-driver method names remain parser semantic rules and are not treated as standard-library API identity.
 - Go selector call edges now preserve a simple local receiver name in `MetaReceiver`; imported package qualifiers continue to use import metadata only. This lets resolver factory binding distinguish `db.QueryContext` from another return value on the same line.
 - Go import aliases are pre-collected before query-match emission, so package-qualified calls do not depend on traversal order and cannot intermittently degrade into method targets.
+
+## 2026-08-23 independent external API catalog
+
+- Third-party API metadata is kept in `langmeta/externalapi`, separate from `langmeta/stdlib`.
+- Entries use exact language, package path, symbol name, receiver type, and argument ranges; similar package paths never match.
+- The catalog currently covers representative Go factories/receiver methods and Python/JavaScript/TypeScript package functions used for resolver enrichment.
+- `CatalogFingerprint` hashes only the external catalog contents, and codeindex analysis contracts persist that fingerprint directly rather than deriving it from the standard-library fingerprint.
+- An uncatalogued dependency remains a possible structured edge; catalog misses are not rejection evidence.
