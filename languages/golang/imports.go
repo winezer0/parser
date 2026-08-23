@@ -135,6 +135,13 @@ func (h *GoHandler) emitImport(m prequery.QueryResult, em *tsemitter.NodeEmitter
 	if rawAlias == "_" || rawAlias == "." {
 		return
 	}
+	em.Result.AddImportBindingFact(basetypes.ImportBindingFact{
+		ImportPath: importPath, LocalName: mapAlias, ImportedName: importedName,
+		StartLine: line, StartCol: pathCap.StartCol,
+		BindingKind:      basetypes.ImportBindingKindGoDefault,
+		ResolutionSource: goImportBindingSource(em.Context, importPath),
+		Confidence:       goImportBindingConfidence(em.Context, importPath),
+	})
 	imports[mapAlias] = importPath
 }
 

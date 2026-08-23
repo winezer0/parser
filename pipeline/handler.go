@@ -282,7 +282,7 @@ func (p *ExtractPipeline) Run(filePath string, src []byte, pc *basetypes.ParserC
 		return nil, fmt.Errorf("pipeline: edge semantic contract: %w", err)
 	}
 	var bindingErr error
-	result.ImportBindingFacts, bindingErr = basetypes.BuildImportBindingFacts(result.Edges, result.ImportBindingFacts)
+	result.ImportBindingFacts, bindingErr = basetypes.NormalizeImportBindingFacts(result.ImportBindingFacts)
 	if bindingErr != nil {
 		return nil, bindingErr
 	}
