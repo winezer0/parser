@@ -12,6 +12,9 @@ func TestBasedemoProjects(t *testing.T) {
 
 // TestFulldemoProjects verifies every fulldemo file and its feature-specific symbols.
 func TestFulldemoProjects(t *testing.T) {
+	if testing.Short() {
+		t.Skip("skipping full-demo project fixtures in short mode")
+	}
 	testFixtureProjects(t, "fulldemo", fulldemoProjectSpecs())
 }
 
