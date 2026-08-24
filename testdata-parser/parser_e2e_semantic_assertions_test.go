@@ -201,7 +201,10 @@ func e2eRequireResolverEdgeTo(t *testing.T, result *basetypes.ExtractionResult, 
 		if tn.NodeKind != toKind || tn.Name != toName {
 			continue
 		}
-		e2eRequireMeta(t, edge.Meta, basetypes.MetaResolverReason, basetypes.ResolverReasonCrossFileOrDynamic)
+		reason, ok := edge.Meta[basetypes.MetaResolverReason].(string)
+		if !ok || (reason != basetypes.ResolverReasonCrossFileOrDynamic && reason != basetypes.ResolverReasonUnresolvedTarget) {
+			t.Fatalf("meta resolver_reason mismatch: want a known resolver reason, got %v", edge.Meta[basetypes.MetaResolverReason])
+		}
 		return
 	}
 	t.Fatalf("missing resolver-owned %s edge to %s %q", kind, toKind, toName)

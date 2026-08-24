@@ -152,8 +152,8 @@ func Handler(w http.ResponseWriter) {
 		if toNode.IsResolved || toNode.NodeKind != basetypes.KindMethod || toNode.Name != "Write" {
 			t.Fatalf("expected unresolved ResponseWriter.Write candidate, got %+v", toNode)
 		}
-		if edge.Origin != basetypes.OriginASTInferred {
-			t.Fatalf("expected ast_inferred origin, got %s", edge.Origin)
+		if edge.Origin != basetypes.OriginASTInferredFallback {
+			t.Fatalf("expected ast_inferred_fallback origin, got %s", edge.Origin)
 		}
 		return
 	}
