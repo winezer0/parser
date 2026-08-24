@@ -42,6 +42,19 @@ func TestOriginForEdgeEvidence_ImplementsUsesEvidence(t *testing.T) {
 	}
 }
 
+func TestNormalizeEdgeDoesNotInferOriginFromSemanticSource(t *testing.T) {
+	edge := &Edge{
+		From: "caller",
+		To:   "target",
+		Kind: EdgeCalls,
+		Meta: map[string]any{MetaSemanticSource: "java-lsp"},
+	}
+	edge.NormalizeEdge()
+	if edge.Origin != OriginTextMatched {
+		t.Fatalf("semantic_source inferred origin %q, want %q", edge.Origin, OriginTextMatched)
+	}
+}
+
 func TestOriginForEdgeEvidence_StructuralAST(t *testing.T) {
 	for _, kind := range []EdgeKind{
 		EdgeDefines, EdgeImports, EdgeExtends, EdgeMemberOf,
