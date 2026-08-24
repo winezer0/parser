@@ -37,6 +37,20 @@ func resolveKotlinTypeName(raw string, aliases kotlinAliasMap) string {
 	return name
 }
 
+// kotlinReceiverTypeForCall resolves a member-call receiver from file and function scope.
+func kotlinReceiverTypeForCall(callNode *sitter.Node, receiver string, tenv typeEnv, aliases kotlinAliasMap, src []byte) string {
+	if typeName := tenv[receiver]; typeName != "" {
+		return resolveKotlinTypeName(typeName, aliases)
+	}
+	for node := callNode; node != nil; node = node.Parent() {
+		if node.Type() != "function_declaration" {
+			continue
+		}
+		return resolveKotlinTypeName(kotlinParamType(node, receiver, src), aliases)
+	}
+	return ""
+}
+
 func kotlinReceiverRootType(receiver string, aliases kotlinAliasMap) string {
 	receiver = strings.TrimSpace(receiver)
 	if receiver == "" {

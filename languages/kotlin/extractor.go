@@ -8,6 +8,7 @@ import (
 type kotlinDeferredCall struct {
 	name          string
 	receiver      string
+	receiverType  string
 	line          int
 	isMember      bool
 	isConstructor bool

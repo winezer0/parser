@@ -262,6 +262,29 @@ fun a() {
 	t.Fatal("expected call edge not found")
 }
 
+func TestExtractMemberCallPreservesParameterReceiverType(t *testing.T) {
+	src := []byte(`class Alpha { fun run() {} }
+
+class Invoker {
+    fun invoke(worker: Alpha) { worker.run() }
+}
+`)
+	extractor := NewKotlinExtractor()
+	result, err := extractor.Extract("test.kt", src, nil)
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, edge := range result.Edges {
+		if edge.Kind != basetypes.EdgeCalls || edge.Meta == nil {
+			continue
+		}
+		if edge.Meta[basetypes.MetaReceiverType] == "Alpha" {
+			return
+		}
+	}
+	t.Fatal("expected member call receiver type Alpha")
+}
+
 func TestExtractStaticCallEdge(t *testing.T) {
 	src := []byte(`class Factory {
     companion object Named {

@@ -113,11 +113,13 @@ func (h *KtHandler) ExtractNodes(src []byte, em *tsemitter.NodeEmitter, ctx *bas
 			h.emitImport(m, em, src, aliases)
 		case m.Captures["callm.expr"] != nil:
 			expr := m.Captures["callm.expr"]
+			receiver := m.Captures["callm.receiver"].Text
 			calls = append(calls, kotlinDeferredCall{
-				name:     m.Captures["callm.method"].Text,
-				receiver: m.Captures["callm.receiver"].Text,
-				line:     expr.StartLine + 1,
-				isMember: true,
+				name:         m.Captures["callm.method"].Text,
+				receiver:     receiver,
+				receiverType: kotlinReceiverTypeForCall(expr.Node, receiver, tenv, aliases, src),
+				line:         expr.StartLine + 1,
+				isMember:     true,
 			})
 		case m.Captures["call.expr"] != nil:
 			expr := m.Captures["call.expr"]

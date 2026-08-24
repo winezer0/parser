@@ -71,8 +71,11 @@ func normalizeJavaTypeName(t string) string {
 	return t
 }
 
-func (h *JavaHandler) resolveJavaCallReceiverType(receiver string, tenv typeEnv, result *basetypes.ExtractionResult) string {
+func (h *JavaHandler) resolveJavaCallReceiverType(receiver string, callNode *sitter.Node, src []byte, tenv typeEnv, result *basetypes.ExtractionResult) string {
 	if recvType, ok := tenv[receiver]; ok {
+		return recvType
+	}
+	if recvType := javaCallParameterType(receiver, callNode, src); recvType != "" {
 		return recvType
 	}
 	if strings.Contains(receiver, ".") || strings.Contains(receiver, "(") {
@@ -81,6 +84,30 @@ func (h *JavaHandler) resolveJavaCallReceiverType(receiver string, tenv typeEnv,
 		}
 	}
 	return javaReceiverRootType(receiver)
+}
+
+// javaCallParameterType resolves a receiver from the enclosing method signature.
+func javaCallParameterType(receiver string, callNode *sitter.Node, src []byte) string {
+	for node := callNode; node != nil; node = node.Parent() {
+		if node.Type() != "method_declaration" && node.Type() != "constructor_declaration" {
+			continue
+		}
+		params := javaFormalParameters(node)
+		if params == nil {
+			return ""
+		}
+		for i := 0; i < int(params.NamedChildCount()); i++ {
+			param := params.NamedChild(i)
+			if param == nil || (param.Type() != "formal_parameter" && param.Type() != "spread_parameter") {
+				continue
+			}
+			if javaParamName(param, src) == receiver {
+				return javaParamTypeName(param, src)
+			}
+		}
+		return ""
+	}
+	return ""
 }
 
 func javaReceiverRootType(receiver string) string {

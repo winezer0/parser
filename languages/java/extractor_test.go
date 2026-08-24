@@ -130,6 +130,29 @@ func TestExtractMethodArgCount(t *testing.T) {
 	t.Fatal("expected method node 'add' not found")
 }
 
+func TestExtractMemberCallPreservesParameterReceiverType(t *testing.T) {
+	src := []byte(`class Alpha { void run() {} }
+
+class Invoker {
+    void invoke(Alpha worker) { worker.run(); }
+}
+`)
+	extractor := NewJavaExtractor()
+	result, err := extractor.Extract("test.java", src, nil)
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, edge := range result.Edges {
+		if edge.Kind != basetypes.EdgeCalls || edge.Meta == nil {
+			continue
+		}
+		if edge.Meta[basetypes.MetaReceiverType] == "Alpha" {
+			return
+		}
+	}
+	t.Fatal("expected member call receiver type Alpha")
+}
+
 func TestExtractEnumMethodArgCount(t *testing.T) {
 	src := []byte(`enum Box {
     VALUE;

@@ -28,7 +28,7 @@ func (h *JavaHandler) ProcessCalls(src []byte, em *tsemitter.NodeEmitter, ctx *b
 		edge := basetypes.MakeEdge(callerID, toNode, basetypes.EdgeCalls, em.FilePath, c.line)
 		edge.Source = basetypes.SourceUnknown
 		if c.isSelector {
-			if recvType := h.resolveJavaCallReceiverType(c.receiver, hc.tenv, em.Result); recvType != "" {
+			if recvType := h.resolveJavaCallReceiverType(c.receiver, c.callNode, src, hc.tenv, em.Result); recvType != "" {
 				edge.Meta = map[string]any{basetypes.MetaReceiverType: recvType}
 			}
 		}

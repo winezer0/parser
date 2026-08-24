@@ -32,6 +32,11 @@ func (h *KtHandler) emitDeferredCalls(em *tsemitter.NodeEmitter, tenv typeEnv, a
 			result.AddEdge(edge)
 			continue
 		}
+		if call.receiverType != "" {
+			edge.Meta = map[string]any{basetypes.MetaReceiverType: call.receiverType}
+			result.AddEdge(edge)
+			continue
+		}
 		if recvType, ok := tenv[call.receiver]; ok {
 			edge.Meta = map[string]any{basetypes.MetaReceiverType: recvType}
 			result.AddEdge(edge)
