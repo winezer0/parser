@@ -26,6 +26,10 @@ const (
 	ResolverReasonAmbiguousFallback = "ambiguous_fallback"
 	// ResolverReasonLocalMiss indicates a local-looking target could not be matched to a workspace node.
 	ResolverReasonLocalMiss = "local_miss"
+	// ResolverReasonUnresolvedTarget indicates that relation structure is known but its target is unresolved.
+	ResolverReasonUnresolvedTarget = "unresolved_target"
+	// ResolverReasonSpeculativeDispatch indicates a dynamic dispatch candidate synthesized by the resolver.
+	ResolverReasonSpeculativeDispatch = "speculative_dispatch"
 	// RelationSubtypeInterfaceImpl indicates an explicit interface implementation relation.
 	RelationSubtypeInterfaceImpl = "interface_impl"
 	// RelationSubtypeInferredMethodSet indicates an interface implementation inferred from a method set.

@@ -32,8 +32,26 @@ func (e *Edge) NormalizeEdge() {
 		ClearImportEdgeSourceMeta(e)
 	}
 	if e.Origin == "" {
-		semanticSource, _ := e.Meta[MetaSemanticSource].(string)
-		e.Origin = OriginForEdgeEvidence(e.Kind, 0, semanticSource)
+		e.Origin = OriginForEdgeEvidence(e.Kind, 0)
+	}
+	if e.Origin == OriginASTInferredFallback && IsResolvedTarget(e.To) {
+		e.Origin = OriginASTInferred
+	}
+	if e.Origin == OriginASTInferredFallback || e.Origin == OriginSpeculative {
+		if e.Meta == nil {
+			e.Meta = make(map[string]any)
+		}
+		e.Meta[MetaSpeculative] = true
+		if _, exists := e.Meta[MetaResolverReason]; !exists {
+			if e.Origin == OriginSpeculative {
+				e.Meta[MetaResolverReason] = ResolverReasonCrossFileOrDynamic
+			} else {
+				e.Meta[MetaResolverReason] = ResolverReasonUnresolvedTarget
+			}
+		}
+	}
+	if e.Meta != nil && OriginScore(e.Origin) > OriginScore(OriginTextMatched) {
+		delete(e.Meta, MetaSpeculative)
 	}
 }
 
@@ -118,6 +136,28 @@ func mergeDuplicateEdge(existing, incoming *Edge) {
 	mergeDerivedEdgeMeta(existing, incoming)
 	if OriginScore(incoming.Origin) > OriginScore(existing.Origin) {
 		existing.Origin = incoming.Origin
+	}
+	if OriginScore(existing.Origin) <= OriginScore(OriginTextMatched) {
+		mergeLowConfidenceEdgeMeta(existing, incoming)
+	} else if existing.Meta != nil {
+		delete(existing.Meta, MetaSpeculative)
+	}
+}
+
+func mergeLowConfidenceEdgeMeta(existing, incoming *Edge) {
+	if existing == nil || incoming == nil || len(incoming.Meta) == 0 {
+		return
+	}
+	if existing.Meta == nil {
+		existing.Meta = make(map[string]any)
+	}
+	for _, key := range []string{MetaSynthetic, MetaSpeculative, MetaResolverReason} {
+		if _, exists := existing.Meta[key]; exists {
+			continue
+		}
+		if value, ok := incoming.Meta[key]; ok {
+			existing.Meta[key] = value
+		}
 	}
 }
 

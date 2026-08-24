@@ -14,6 +14,7 @@ func TestResolverReasonConstants(t *testing.T) {
 		{name: "cross file or dynamic", got: ResolverReasonCrossFileOrDynamic, want: "cross_file_or_dynamic"},
 		{name: "ambiguous fallback", got: ResolverReasonAmbiguousFallback, want: "ambiguous_fallback"},
 		{name: "local miss", got: ResolverReasonLocalMiss, want: "local_miss"},
+		{name: "speculative dispatch", got: ResolverReasonSpeculativeDispatch, want: "speculative_dispatch"},
 	}
 	for _, test := range tests {
 		t.Run(test.name, func(t *testing.T) {

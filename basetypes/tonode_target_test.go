@@ -57,7 +57,7 @@ func TestMakeEdgeUsesTargetResolutionState(t *testing.T) {
 		{
 			name:   "unresolved target",
 			id:     "UNRS::[function]::[helper]::[]::[-1]::[-1]::[Language:go]",
-			origin: OriginASTInferred,
+			origin: OriginASTInferredFallback,
 		},
 	}
 

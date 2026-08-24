@@ -22,6 +22,9 @@ const (
 	// It is derived from AST-extracted type information and logical inference without compiler validation.
 	OriginASTInferred = "ast_inferred"
 
+	// OriginASTInferredFallback represents AST-backed evidence whose target remains ambiguous or unresolved.
+	OriginASTInferredFallback = "ast_inferred_fallback"
+
 	// OriginTextMatched represents name-only text matching with low confidence.
 	// It is generated from identifier-name matching without syntax or structural validation, so false positives are possible.
 	OriginTextMatched = "text_matched"
@@ -58,6 +61,9 @@ func OriginScore(origin string) float64 {
 	case OriginASTInferred:
 		// AST-based inferred resolution.
 		return 0.7
+	case OriginASTInferredFallback:
+		// AST evidence exists, but the target is not uniquely established.
+		return 0.35
 	case OriginTextMatched:
 		// Name-only text matching.
 		return 0.4
@@ -72,19 +78,9 @@ func OriginScore(origin string) float64 {
 }
 
 // OriginForEdgeEvidence classifies edge evidence into an Origin.
-// Edge kind and domain-specific evidence are inputs to classification only;
-// OriginScore remains the sole Origin-to-confidence mapping.
-func OriginForEdgeEvidence(kind EdgeKind, confidence float64, semanticSource string) string {
-	// Semantic-source metadata takes priority. If present, classify as LSP-grade.
-	if semanticSource != "" {
-		// Interface implementation is marked as LSP dispatch.
-		if kind == EdgeImplements {
-			return OriginLSPDispatch
-		}
-		// All other semantic-source-backed relationships are marked as precise LSP resolution.
-		return OriginLSPResolved
-	}
-
+// Edge kind and domain-specific confidence are inputs to classification only;
+// provider names are deliberately excluded because semantic_source is provenance, not proof strength.
+func OriginForEdgeEvidence(kind EdgeKind, confidence float64) string {
 	// First class: pure structured-syntax relationships extracted directly by parsers.
 	// These are unambiguous and therefore default to precise AST resolution.
 	switch kind {

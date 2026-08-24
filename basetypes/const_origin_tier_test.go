@@ -13,6 +13,8 @@ func TestOriginScore_Ordering(t *testing.T) {
 		OriginASTResolved,
 		OriginASTInferred,
 		OriginTextMatched,
+		OriginASTInferredFallback,
+		OriginSpeculative,
 	}
 	for i := 0; i < len(order)-1; i++ {
 		if OriginScore(order[i]) <= OriginScore(order[i+1]) {
@@ -32,20 +34,11 @@ func TestOriginScore_UnknownReturnsZero(t *testing.T) {
 	}
 }
 
-func TestOriginForEdgeEvidence_SemanticSource(t *testing.T) {
-	// Any non-empty semantic source means a compiler-grade provider
-	// confirmed the edge — should map to LSP-resolved.
-	got := OriginForEdgeEvidence(EdgeCalls, 1.0, "go-typecheck")
-	if got != OriginLSPResolved {
-		t.Errorf("got %q, want %q", got, OriginLSPResolved)
-	}
-}
-
-func TestOriginForEdgeEvidence_ImplementsWithSource(t *testing.T) {
-	// Interface → implementation via semantic provider = LSP dispatch.
-	got := OriginForEdgeEvidence(EdgeImplements, 1.0, "lsp")
-	if got != OriginLSPDispatch {
-		t.Errorf("got %q, want %q", got, OriginLSPDispatch)
+func TestOriginForEdgeEvidence_ImplementsUsesEvidence(t *testing.T) {
+	// Without explicit semantic-provider provenance, edge kind alone does not imply LSP dispatch.
+	got := OriginForEdgeEvidence(EdgeImplements, 1.0)
+	if got != OriginASTResolved {
+		t.Errorf("got %q, want %q", got, OriginASTResolved)
 	}
 }
 
@@ -54,7 +47,7 @@ func TestOriginForEdgeEvidence_StructuralAST(t *testing.T) {
 		EdgeDefines, EdgeImports, EdgeExtends, EdgeMemberOf,
 		EdgeImplements, EdgeProvides, EdgeConsumes,
 	} {
-		got := OriginForEdgeEvidence(kind, 0, "")
+		got := OriginForEdgeEvidence(kind, 0)
 		if got != OriginASTResolved {
 			t.Errorf("kind=%s: got %q, want %q", kind, got, OriginASTResolved)
 		}
@@ -74,7 +67,7 @@ func TestOriginForEdgeEvidence_ConfidenceBuckets(t *testing.T) {
 		{0, OriginTextMatched},
 	}
 	for _, tt := range tests {
-		got := OriginForEdgeEvidence(EdgeCalls, tt.conf, "")
+		got := OriginForEdgeEvidence(EdgeCalls, tt.conf)
 		if got != tt.want {
 			t.Errorf("confidence=%v: got %q, want %q", tt.conf, got, tt.want)
 		}
