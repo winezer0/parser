@@ -271,6 +271,7 @@ func (p *ExtractPipeline) Run(filePath string, src []byte, pc *basetypes.ParserC
 	langutils.ResolveFileCaptureEndpoints(&em)
 	langutils.MaterializeParserOwnedEndpoints(&em)
 	langutils.FillPkgNames(&em)
+	basetypes.CanonicalizeNodeIDs(result)
 	langutils.MarkResolverOwnedUnresolvedEdges(result)
 	graphrelations.NormalizeFrameworkMetadata(result)
 	graphrelations.EnsureRouteProvides(result)

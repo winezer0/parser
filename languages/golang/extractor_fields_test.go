@@ -41,10 +41,13 @@ const MaxRetries = 3
 	hello := byID[basetypes.ToNode{
 		FilePath:   "main.go",
 		Name:       "Hello",
+		QualName:   "main.Hello",
 		NodeKind:   basetypes.KindFunction,
 		StartLine:  5,
 		StartCol:   0,
 		PkgName:    "main",
+		Language:   basetypes.LanguageGo,
+		ArgCount:   basetypes.ArityPtr(basetypes.ExactArity(0)),
 		IsResolved: true,
 	}.ToNodeID()]
 	if hello == nil {
@@ -63,6 +66,7 @@ const MaxRetries = 3
 	server := byID[basetypes.ToNode{
 		FilePath:   "main.go",
 		Name:       "Server",
+		QualName:   "main.Server",
 		NodeKind:   basetypes.KindType,
 		StartLine:  11,
 		StartCol:   0,
@@ -80,6 +84,7 @@ const MaxRetries = 3
 	mr := byID[basetypes.ToNode{
 		FilePath:   "main.go",
 		Name:       "MaxRetries",
+		QualName:   "main.MaxRetries",
 		NodeKind:   basetypes.KindConstant,
 		StartLine:  17,
 		StartCol:   0,
@@ -124,6 +129,7 @@ type Base struct{}
 	name := byID[basetypes.ToNode{
 		FilePath:   "user.go",
 		Name:       "Name",
+		QualName:   "main.User.Name",
 		NodeKind:   basetypes.KindField,
 		StartLine:  6,
 		StartCol:   0,
@@ -145,6 +151,7 @@ type Base struct{}
 	age := byID[basetypes.ToNode{
 		FilePath:   "user.go",
 		Name:       "age",
+		QualName:   "main.User.age",
 		NodeKind:   basetypes.KindField,
 		StartLine:  7,
 		StartCol:   0,
@@ -164,6 +171,7 @@ type Base struct{}
 	base := byID[basetypes.ToNode{
 		FilePath:   "user.go",
 		Name:       "Base",
+		QualName:   "main.User.Base",
 		NodeKind:   basetypes.KindField,
 		StartLine:  8,
 		StartCol:   0,
@@ -180,6 +188,7 @@ type Base struct{}
 	emb := byID[basetypes.ToNode{
 		FilePath:   "user.go",
 		Name:       "Embedded",
+		QualName:   "main.User.Embedded",
 		NodeKind:   basetypes.KindField,
 		StartLine:  9,
 		StartCol:   0,
@@ -215,6 +224,7 @@ type Base struct{}
 	nameNodeID := basetypes.ToNode{
 		FilePath:   "user.go",
 		Name:       "Name",
+		QualName:   "main.User.Name",
 		NodeKind:   basetypes.KindField,
 		StartLine:  6,
 		StartCol:   0,
@@ -226,6 +236,7 @@ type Base struct{}
 	userNodeID := basetypes.ToNode{
 		FilePath:   "user.go",
 		Name:       "User",
+		QualName:   "main.User",
 		NodeKind:   basetypes.KindType,
 		StartLine:  4,
 		StartCol:   0,

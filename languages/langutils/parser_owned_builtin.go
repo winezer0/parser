@@ -19,12 +19,12 @@ func (m *parserOwnedNodeMaterializer) builtinTypeNodeID(tn basetypes.ToNode) str
 	}
 	id := basetypes.ToNodeIDWithContext(toNode, m.em.Context)
 	if !m.seen[id] {
-		m.addBuiltinTypeNode(id, name, lang)
+		id = m.addBuiltinTypeNode(id, name, lang)
 	}
 	return id
 }
 
-func (m *parserOwnedNodeMaterializer) addBuiltinTypeNode(id, name, lang string) {
+func (m *parserOwnedNodeMaterializer) addBuiltinTypeNode(id, name, lang string) string {
 	node := &basetypes.Node{
 		ID:       id,
 		Kind:     basetypes.KindType,
@@ -38,8 +38,14 @@ func (m *parserOwnedNodeMaterializer) addBuiltinTypeNode(id, name, lang string) 
 		},
 	}
 	node = m.em.PrepareNode(node)
+	// Builtin identities are intentionally file-less; PrepareNode fills the
+	// parser file for ordinary declarations, which must not leak into this ID.
+	node.FilePath = ""
+	node.QualName = ""
+	node.InitID()
 	m.em.Result.AddNode(node)
-	m.seen[id] = true
+	m.seen[node.ID] = true
+	return node.ID
 }
 
 func (m *parserOwnedNodeMaterializer) builtinFunctionNodeID(tn basetypes.ToNode) string {
@@ -54,12 +60,12 @@ func (m *parserOwnedNodeMaterializer) builtinFunctionNodeID(tn basetypes.ToNode)
 	}
 	id := basetypes.ToNodeIDWithContext(toNode, m.em.Context)
 	if !m.seen[id] {
-		m.addBuiltinFunctionNode(id, name, lang)
+		id = m.addBuiltinFunctionNode(id, name, lang)
 	}
 	return id
 }
 
-func (m *parserOwnedNodeMaterializer) addBuiltinFunctionNode(id, name, lang string) {
+func (m *parserOwnedNodeMaterializer) addBuiltinFunctionNode(id, name, lang string) string {
 	node := &basetypes.Node{
 		ID:       id,
 		Kind:     basetypes.KindFunction,
@@ -73,8 +79,12 @@ func (m *parserOwnedNodeMaterializer) addBuiltinFunctionNode(id, name, lang stri
 		},
 	}
 	node = m.em.PrepareNode(node)
+	node.FilePath = ""
+	node.QualName = ""
+	node.InitID()
 	m.em.Result.AddNode(node)
-	m.seen[id] = true
+	m.seen[node.ID] = true
+	return node.ID
 }
 
 func isBuiltinTypeEndpoint(edge *basetypes.Edge, tn basetypes.ToNode, fallbackLang string) bool {

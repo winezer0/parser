@@ -65,20 +65,7 @@ func NewNodeEmitter(root *sitter.Node, filePath, fileID, language string, result
 // Node constructs a node object but does not append it to the result set.
 // spec provides the node input fields, and the returned node includes default context and ID values.
 func (e *NodeEmitter) Node(spec NodeSpec) *basetypes.Node {
-	toNode := basetypes.ToNode{
-		FilePath:   e.FilePath,
-		Name:       spec.Name,
-		NodeKind:   spec.Kind,
-		StartLine:  spec.StartLine,
-		StartCol:   spec.StartCol,
-		PkgName:    e.PkgName,
-		TypeName:   spec.TypeName,
-		ArgCount:   spec.ArgCount,
-		IsResolved: true,
-	}
-	id := basetypes.ToNodeIDWithContext(toNode, e.Context)
 	node := &basetypes.Node{
-		ID:        id,
 		Kind:      spec.Kind,
 		Name:      spec.Name,
 		FilePath:  e.FilePath,
@@ -93,6 +80,7 @@ func (e *NodeEmitter) Node(spec NodeSpec) *basetypes.Node {
 		TypeName:  spec.TypeName,
 	}
 	basetypes.ApplyParserContextToNode(node, e.Context)
+	node.InitID()
 	node.UpdateQualName(spec.Name, spec.Kind)
 	return node
 }
@@ -100,6 +88,9 @@ func (e *NodeEmitter) Node(spec NodeSpec) *basetypes.Node {
 // Edge constructs an edge of any kind but does not append it to the result set.
 // spec describes the edge fact, and the returned edge includes the applied parser context.
 func (e *NodeEmitter) Edge(spec EdgeSpec) *basetypes.Edge {
+	if spec.To.Language == "" {
+		spec.To.Language = e.Language
+	}
 	basetypes.ApplyParserContextToToNode(&spec.To, e.Context)
 	edge := basetypes.MakeEdge(spec.From, spec.To, spec.Kind, e.FilePath, spec.Line)
 	edge.Vias = append([]string(nil), spec.Vias...)
@@ -122,26 +113,12 @@ func (e *NodeEmitter) PrepareNode(node *basetypes.Node) *basetypes.Node {
 	if node.FilePath == "" {
 		node.FilePath = e.FilePath
 	}
-	if node.ID == "" {
-		toNode := basetypes.ToNode{
-			FilePath:   node.FilePath,
-			Name:       node.Name,
-			NodeKind:   node.Kind,
-			StartLine:  node.StartLine,
-			StartCol:   node.StartCol,
-			PkgName:    node.PkgName,
-			TypeName:   node.TypeName,
-			ArgCount:   node.ArgCount,
-			Language:   node.Language,
-			IsResolved: true,
-		}
-		node.ID = basetypes.ToNodeIDWithContext(toNode, e.Context)
-	}
 	if node.Meta == nil {
 		node.Meta = map[string]any{}
 	}
 	promoteImportNodeSource(node)
 	basetypes.ApplyParserContextToNode(node, e.Context)
+	node.InitID()
 	node.UpdateQualName(node.Name, node.Kind)
 	return node
 }

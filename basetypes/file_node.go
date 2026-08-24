@@ -30,17 +30,8 @@ func PrepareFileNode(spec FileNodeSpec, pc *ParserContext) *Node {
 		PkgName:   spec.PkgName,
 	}
 	ApplyParserContextToNode(node, pc)
-	node.ID = ToNodeIDWithContext(ToNode{
-		NodeKind:   node.Kind,
-		Name:       node.Name,
-		FilePath:   node.FilePath,
-		StartLine:  node.StartLine,
-		StartCol:   node.StartCol,
-		Language:   node.Language,
-		PkgName:    node.PkgName,
-		IsResolved: true,
-	}, pc)
 	node.UpdateQualName(node.Name, node.Kind)
+	node.InitID()
 	return node
 }
 

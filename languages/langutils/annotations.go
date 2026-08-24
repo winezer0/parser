@@ -67,6 +67,7 @@ func EmitAnnotationEdge(
 		edge.Meta = map[string]any{basetypes.MetaArgs: trimmed}
 	}
 	em.Result.AddEdge(em.PrepareEdge(edge))
+	basetypes.CanonicalizeKnownNodeEndpoints(em.Result)
 }
 
 func truncateAnnotationArgs(s string) string {

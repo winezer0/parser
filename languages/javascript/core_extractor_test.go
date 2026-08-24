@@ -299,6 +299,7 @@ func TestExtractFieldNodeAndMemberOfEdge(t *testing.T) {
 		StartCol:   0,
 		PkgName:    "",
 		TypeName:   "",
+		Language:   basetypes.LanguageJavaScript,
 		ArgCount:   nil,
 		IsResolved: true,
 	}.ToNodeID()
@@ -352,6 +353,7 @@ function run() {
 		StartCol:   0,
 		PkgName:    "",
 		TypeName:   "",
+		Language:   basetypes.LanguageJavaScript,
 		ArgCount:   &testZero,
 		IsResolved: true,
 	}.ToNodeID()
@@ -389,6 +391,7 @@ function run() {
 		StartCol:   0,
 		PkgName:    "",
 		TypeName:   "",
+		Language:   basetypes.LanguageJavaScript,
 		ArgCount:   &testZero,
 		IsResolved: true,
 	}.ToNodeID()
@@ -425,6 +428,7 @@ function run() {
 		StartCol:   0,
 		PkgName:    "",
 		TypeName:   "",
+		Language:   basetypes.LanguageJavaScript,
 		ArgCount:   &testZero,
 		IsResolved: true,
 	}.ToNodeID()
@@ -471,6 +475,7 @@ function load() {
 		StartCol:   0,
 		PkgName:    "",
 		TypeName:   "",
+		Language:   basetypes.LanguageJavaScript,
 		ArgCount:   &testZero,
 		IsResolved: true,
 	}.ToNodeID()

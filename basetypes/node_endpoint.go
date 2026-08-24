@@ -1,0 +1,183 @@
+package basetypes
+
+import "reflect"
+
+// CanonicalizeKnownNodeEndpoints rewrites resolved edge endpoints to the
+// canonical ID of a unique node in the same extraction result.
+func CanonicalizeKnownNodeEndpoints(result *ExtractionResult) {
+	if result == nil || len(result.Nodes) == 0 {
+		return
+	}
+	for _, edge := range result.Edges {
+		if edge == nil {
+			continue
+		}
+		edge.From = canonicalKnownEndpoint(edge.From, result.Nodes)
+		edge.To = canonicalKnownEndpoint(edge.To, result.Nodes)
+	}
+}
+
+// CanonicalizeNodeIDs rebuilds all persisted-node IDs after final enrichment
+// and rewrites result references that still point to the pre-enrichment IDs.
+func CanonicalizeNodeIDs(result *ExtractionResult) {
+	if result == nil {
+		return
+	}
+	idMap := make(map[string]string, len(result.Nodes))
+	seen := make(map[string]bool, len(result.Nodes))
+	assignDistinctRouteQualNames(result.Nodes)
+	nodes := result.Nodes[:0]
+	for _, node := range result.Nodes {
+		if node == nil {
+			nodes = append(nodes, node)
+			continue
+		}
+		oldID := node.ID
+		node.InitID()
+		if oldID != "" {
+			idMap[oldID] = node.ID
+		}
+		if seen[node.ID] {
+			continue
+		}
+		seen[node.ID] = true
+		nodes = append(nodes, node)
+	}
+	result.Nodes = nodes
+	for _, edge := range result.Edges {
+		if edge == nil {
+			continue
+		}
+		if id, ok := idMap[edge.From]; ok {
+			edge.From = id
+		}
+		if id, ok := idMap[edge.To]; ok {
+			edge.To = id
+		}
+	}
+	for _, value := range result.ConstValues {
+		if value != nil {
+			if id, ok := idMap[value.NodeID]; ok {
+				value.NodeID = id
+			}
+		}
+	}
+	CanonicalizeKnownNodeEndpoints(result)
+}
+
+func assignDistinctRouteQualNames(nodes []*Node) {
+	groups := make(map[string][]*Node)
+	for _, node := range nodes {
+		if node == nil {
+			continue
+		}
+		groups[nodeIdentityWithoutQualName(node)] = append(groups[nodeIdentityWithoutQualName(node)], node)
+	}
+	for _, group := range groups {
+		discriminators := make(map[string]bool)
+		for _, node := range group {
+			if node.Kind != KindEvent || node.Meta == nil || node.Meta[MetaEventKind] != EventKindRoute {
+				continue
+			}
+			method, _ := node.Meta[MetaHTTPMethod].(string)
+			if method == "" {
+				method = "ANY"
+			}
+			framework, _ := node.Meta[MetaFramework].(string)
+			discriminators[framework+":"+method] = true
+		}
+		if len(discriminators) < 2 {
+			continue
+		}
+		for _, node := range group {
+			if node.Kind != KindEvent || node.Meta == nil || node.Meta[MetaEventKind] != EventKindRoute {
+				continue
+			}
+			method, _ := node.Meta[MetaHTTPMethod].(string)
+			if method == "" {
+				method = "ANY"
+			}
+			framework, _ := node.Meta[MetaFramework].(string)
+			if method != "" {
+				node.QualName = "route." + framework + "." + method + "." + node.Name
+			}
+		}
+	}
+}
+
+func nodeIdentityWithoutQualName(node *Node) string {
+	return ToNode{
+		FilePath: node.FilePath, Name: node.Name, NodeKind: node.Kind,
+		StartLine: node.StartLine, StartCol: node.StartCol, PkgName: node.PkgName,
+		TypeName: node.TypeName, Language: node.Language, Ecosys: node.Ecosys,
+		ScopeID: node.ScopeID, ArgCount: node.ArgCount, IsResolved: true,
+	}.InitID()
+}
+
+func canonicalKnownEndpoint(id string, nodes []*Node) string {
+	parsed := ParseToNode(id)
+	if parsed.ID == "" {
+		return id
+	}
+	// An import edge target identifies the imported module/member, while the
+	// local import node identifies the declaration site. They intentionally
+	// share a path but are not the same persisted node.
+	if parsed.NodeKind == KindImport && parsed.PkgName != "" {
+		return id
+	}
+	if !parsed.IsResolved && parsed.FilePath == "" && parsed.StartLine <= 0 && parsed.StartCol <= 0 {
+		return id
+	}
+	var match *Node
+	var zeroColumnMatch *Node
+	zeroColumnCount := 0
+	for _, node := range nodes {
+		if !nodeMatchesToNode(node, parsed) {
+			continue
+		}
+		if match != nil {
+			if node.StartCol == 0 {
+				zeroColumnMatch = node
+				zeroColumnCount++
+			}
+			continue
+		}
+		match = node
+		if node.StartCol == 0 {
+			zeroColumnMatch = node
+			zeroColumnCount = 1
+		}
+	}
+	if zeroColumnCount == 1 && parsed.StartCol <= 0 {
+		return zeroColumnMatch.ID
+	}
+	if match == nil {
+		return id
+	}
+	return match.ID
+}
+
+func nodeMatchesToNode(node *Node, parsed ToNode) bool {
+	if node == nil || parsed.NodeKind != node.Kind {
+		return false
+	}
+	if name := parsed.SymbolName(); name != "" && node.Name != name {
+		return false
+	}
+	if parsed.FilePath != "" && parsed.FilePath != node.FilePath {
+		return false
+	}
+	if parsed.StartLine > 0 && parsed.StartLine != node.StartLine {
+		return false
+	}
+	if parsed.StartCol > 0 && parsed.StartCol != node.StartCol {
+		return false
+	}
+	if parsed.TypeName != "" && parsed.TypeName != node.TypeName {
+		return false
+	}
+	if parsed.ScopeID != "" && parsed.ScopeID != node.ScopeID {
+		return false
+	}
+	return parsed.ArgCount == nil || reflect.DeepEqual(parsed.ArgCount, node.ArgCount)
+}

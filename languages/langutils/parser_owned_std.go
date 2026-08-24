@@ -55,7 +55,7 @@ func (m *parserOwnedNodeMaterializer) knownStdSymbolNodeID(sym knownStdSymbol) s
 	}
 	id := basetypes.ToNodeIDWithContext(toNode, m.em.Context)
 	if !m.seen[id] {
-		m.addStdSymbolNode(id, sym)
+		id = m.addStdSymbolNode(id, sym)
 	}
 	return id
 }
@@ -70,7 +70,7 @@ func (m *parserOwnedNodeMaterializer) stdPackageSymbolNodeID(tn basetypes.ToNode
 	return m.knownStdSymbolNodeID(sym)
 }
 
-func (m *parserOwnedNodeMaterializer) addStdSymbolNode(id string, sym knownStdSymbol) {
+func (m *parserOwnedNodeMaterializer) addStdSymbolNode(id string, sym knownStdSymbol) string {
 	node := &basetypes.Node{
 		ID:       id,
 		Kind:     sym.Kind,
@@ -85,8 +85,14 @@ func (m *parserOwnedNodeMaterializer) addStdSymbolNode(id string, sym knownStdSy
 		},
 	}
 	node = m.em.PrepareNode(node)
+	node.FilePath = ""
+	if sym.TypeName == "" {
+		node.QualName = ""
+	}
+	node.InitID()
 	m.em.Result.AddNode(node)
-	m.seen[id] = true
+	m.seen[node.ID] = true
+	return node.ID
 }
 
 func isKnownStdSymbolEndpoint(edge *basetypes.Edge, tn basetypes.ToNode, fallbackLang string) bool {

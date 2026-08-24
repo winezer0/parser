@@ -64,7 +64,7 @@ func (h *JavaHandler) emitJavaDataflow(filePath string, src []byte, em *tsemitte
 		}
 		ownerID := r.ID
 		startLine := r.StartLine
-		if mode == javaFlowFull && len(candidates) > 0 && !candidates[ownerID] {
+		if mode == javaFlowFull && len(candidates) > 0 && !javaCandidateSelected(candidates, ownerID) {
 			continue
 		}
 		body := entry.body
@@ -89,6 +89,14 @@ func (h *JavaHandler) emitJavaDataflow(filePath string, src []byte, em *tsemitte
 		walker.seedParams(entry.declaration)
 		walker.walk(body)
 	}
+}
+
+func javaCandidateSelected(candidates map[string]bool, ownerID string) bool {
+	if candidates[ownerID] {
+		return true
+	}
+	identity := basetypes.CallableIdentityFromID(ownerID)
+	return identity != "" && candidates[identity]
 }
 
 func (w *javaFlowWalker) seedParams(fn *sitter.Node) {
@@ -120,7 +128,15 @@ func (w *javaFlowWalker) seedParams(fn *sitter.Node) {
 			pos++
 			continue
 		}
-		paramID := basetypes.ToNodeIDWithContext(basetypes.ToNode{NodeKind: basetypes.KindParam, Name: name, PosIndex: pos, FilePath: w.filePath, StartLine: int(decl.StartPoint().Row) + 1, StartCol: int(decl.StartPoint().Column), Language: basetypes.LanguageJava, IsResolved: true}, w.em.Context)
+		paramID := basetypes.ToNodeIDWithContext(basetypes.ToNode{
+			NodeKind: basetypes.KindParam,
+			Name: name,
+			FilePath: w.filePath,
+			StartLine: int(decl.StartPoint().Row) + 1,
+			StartCol: int(decl.StartPoint().Column),
+			Language: basetypes.LanguageJava,
+			IsResolved: true,
+		}, w.em.Context)
 		pos++
 		w.scope.bindings[name] = []string{paramID}
 		typeName := javaParamTypeName(decl, w.src)

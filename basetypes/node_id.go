@@ -1,6 +1,6 @@
 package basetypes
 
-// InitID generates ID from the node's own fields to avoid relying on externally precomputed ToNode values.
+// InitID generates the strict persisted-node ID from the node's own fields.
 func (n *Node) InitID() string {
 	toNode := ToNode{
 		ID:         n.ID,

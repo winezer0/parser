@@ -72,7 +72,7 @@ func TestNodeEmitterNewNodeAppliesParserContext(t *testing.T) {
 	}
 }
 
-func TestNodeEmitterPrepareNodeKeepsExistingID(t *testing.T) {
+func TestNodeEmitterPrepareNodeRegeneratesCanonicalID(t *testing.T) {
 	result := &basetypes.ExtractionResult{}
 	em := NewNodeEmitter(nil, "main.go", "file-id", "go", result)
 	em.Context = parserContextFixture()
@@ -80,8 +80,9 @@ func TestNodeEmitterPrepareNodeKeepsExistingID(t *testing.T) {
 
 	id := em.Result.AddNode(em.PrepareNode(node))
 
-	if id != "custom-id" || node.ID != "custom-id" {
-		t.Fatalf("expected existing id to be preserved, got %q/%q", id, node.ID)
+	parsed := basetypes.ParseToNode(id)
+	if id == "custom-id" || node.ID != id || parsed.Name != "Run" || parsed.ScopeID != "scope-1" {
+		t.Fatalf("expected canonical id to be regenerated, got %q/%q", id, node.ID)
 	}
 	if node.RepoPrefix != "repo-a" || node.Meta[basetypes.MetaModuleName] != "example/app" {
 		t.Fatalf("expected node context fields/meta, got %#v", node)

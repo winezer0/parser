@@ -46,7 +46,7 @@ func (h routeEdgeHandler) ExtractNodes(_ []byte, em *tsemitter.NodeEmitter, _ *b
 	})
 	em.Result.AddNode(routeNode)
 	em.Result.AddEdge(em.Edge(tsemitter.EdgeSpec{
-		From: h.from, To: route, Kind: basetypes.EdgeEmits, Line: 1,
+		From: h.from, To: basetypes.ToNodeFromID(routeNode.ID), Kind: basetypes.EdgeEmits, Line: 1,
 	}))
 }
 

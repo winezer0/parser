@@ -44,3 +44,13 @@ type ToNode struct {
 	// === Version field for modules or packages ===
 	Version string `json:"version,omitempty"` // Module or package version, such as v1.0.0 or 1.17.0.
 }
+
+// SymbolName returns the callable symbol represented by the target. Method is
+// preferred because it is the ToNode-only representation used by method-call
+// targets; Name remains the fallback for ordinary functions and nodes.
+func (t ToNode) SymbolName() string {
+	if t.Method != "" {
+		return t.Method
+	}
+	return t.Name
+}

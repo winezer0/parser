@@ -1,46 +1,35 @@
 package basetypes
 
-import (
-	"strings"
-	"testing"
-)
+import "testing"
 
-func TestToNodeScopeRoundTrip(t *testing.T) {
-	argCount := ExactArity(2)
-	original := ToNode{
-		NodeKind:   KindMethod,
-		Name:       "Run",
-		FilePath:   "services/order/main.go",
-		StartLine:  12,
-		StartCol:   3,
-		ScopeID:    "scope-order",
-		ArgCount:   &argCount,
-		IsResolved: true,
-	}
+func TestRescopeToNodeIDPreservesExtensions(t *testing.T) {
+	id := ToNode{
+		NodeKind: KindMethod, Name: "", Method: "Run", FilePath: "worker.go",
+		StartLine: 7, StartCol: 2, PkgName: "pkg", TypeName: "Worker",
+		ImportType: ImportTypeModule, Alias: "w", Version: "v1", ScopeID: "old",
+		Language: LanguageGo, IsResolved: true,
+	}.ToNodeID()
 
-	id := original.ToNodeID()
-	parsed := ParseUnifiedNodeID(id)
-	if parsed.ScopeID != original.ScopeID {
-		t.Fatalf("ScopeID = %q, want %q", parsed.ScopeID, original.ScopeID)
+	got := ParseToNode(RescopeToNodeID(id, "new"))
+	if got.ID == "" || got.ScopeID != "new" {
+		t.Fatalf("rescoping failed: %#v", got)
 	}
-	if parsed.ToNodeID() != id {
-		t.Fatalf("round-trip ID = %q, want %q", parsed.ToNodeID(), id)
+	if got.Method != "Run" || got.ImportType != ImportTypeModule || got.Alias != "w" || got.Version != "v1" {
+		t.Fatalf("ToNode extensions were lost: %#v", got)
 	}
 }
 
-func TestNodeIDIncludesScope(t *testing.T) {
-	node := &Node{
-		Kind:      KindFunction,
-		Name:      "Run",
-		FilePath:  "services/order/main.go",
-		StartLine: 12,
-		StartCol:  3,
-		ScopeID:   "scope-order",
+func TestRescopeToNodeIDRejectsOpaqueID(t *testing.T) {
+	if got := RescopeToNodeID("legacy-node", "scope"); got != "" {
+		t.Fatalf("opaque ID was res-coped: %q", got)
 	}
+}
 
-	id := node.InitID()
-	parsed := ParseUnifiedNodeID(id)
-	if parsed.ScopeID != "scope-order" || strings.Contains(id, "RepoPrefix:") || strings.Contains(id, "WorkspaceID:") || strings.Contains(id, "ProjectID:") {
-		t.Fatalf("scope was not encoded: %q", id)
+func TestToNodeSymbolNamePrefersMethod(t *testing.T) {
+	if got := (ToNode{Name: "Receiver.Run", Method: "Run"}).SymbolName(); got != "Run" {
+		t.Fatalf("SymbolName = %q, want Run", got)
+	}
+	if got := (ToNode{Name: "Run"}).SymbolName(); got != "Run" {
+		t.Fatalf("SymbolName fallback = %q, want Run", got)
 	}
 }
