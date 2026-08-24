@@ -1,3 +1,7 @@
+## 2026-08-24 receiver type propagation
+
+- Java receiver metadata already covered explicit locals and constructor inference. Kotlin call edges now additionally scan the enclosing function in source order for explicit local types, constructor initializers, and simple assignments. Unknown factory return types remain unresolved rather than being guessed.
+
 ## 2026-08-21 standard-library symbol metadata
 
 - Standard-library package classification remains in `langmeta/stdlib.IsStdLib`.

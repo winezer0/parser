@@ -2,6 +2,7 @@ package kotlin
 
 import (
 	"strings"
+	"unicode"
 
 	"github.com/winezer0/parser/basetypes"
 	sitter "github.com/winezer0/parser/tsitter"
@@ -46,7 +47,129 @@ func kotlinReceiverTypeForCall(callNode *sitter.Node, receiver string, tenv type
 		if node.Type() != "function_declaration" {
 			continue
 		}
+		if typeName := kotlinLocalReceiverType(node, callNode, receiver, aliases, src); typeName != "" {
+			return typeName
+		}
 		return resolveKotlinTypeName(kotlinParamType(node, receiver, src), aliases)
+	}
+	return ""
+}
+
+// kotlinLocalReceiverType resolves explicit and constructor-inferred locals before a call.
+func kotlinLocalReceiverType(functionNode, callNode *sitter.Node, receiver string, aliases kotlinAliasMap, src []byte) string {
+	if functionNode == nil || callNode == nil || receiver == "" {
+		return ""
+	}
+	types := make(map[string]string)
+	var walk func(*sitter.Node)
+	walk = func(node *sitter.Node) {
+		if node == nil || node.StartPoint().Row > callNode.StartPoint().Row {
+			return
+		}
+		if node != functionNode && node.Type() == "function_declaration" {
+			return
+		}
+		switch node.Type() {
+		case "property_declaration":
+			name, typeName := kotlinLocalDeclaration(node, aliases, src)
+			if name != "" && typeName != "" {
+				types[name] = typeName
+			}
+		case "assignment":
+			name := kotlinAssignedName(node, src)
+			if name != "" {
+				if typeName := kotlinConstructorType(node.NamedChild(1), src); typeName != "" {
+					types[name] = resolveKotlinTypeName(typeName, aliases)
+				} else if right := node.NamedChild(1); right != nil && right.Type() == "simple_identifier" {
+					types[name] = types[right.Content(src)]
+				}
+			}
+		}
+		for i := 0; i < int(node.NamedChildCount()); i++ {
+			walk(node.NamedChild(i))
+		}
+	}
+	walk(functionNode)
+	return types[receiver]
+}
+
+// kotlinLocalDeclaration extracts a local variable type or constructor inference.
+func kotlinLocalDeclaration(node *sitter.Node, aliases kotlinAliasMap, src []byte) (string, string) {
+	decl := kotlinFindChild(node, "variable_declaration")
+	if decl == nil {
+		return "", ""
+	}
+	name := ""
+	for i := 0; i < int(decl.NamedChildCount()); i++ {
+		child := decl.NamedChild(i)
+		if child != nil && child.Type() == "simple_identifier" {
+			name = child.Content(src)
+			break
+		}
+	}
+	if name == "" {
+		return "", ""
+	}
+	if typeNode := kotlinFindChild(decl, "user_type"); typeNode != nil {
+		return name, resolveKotlinTypeName(typeNode.Content(src), aliases)
+	}
+	if typeNode := kotlinFindChild(decl, "nullable_type"); typeNode != nil {
+		return name, resolveKotlinTypeName(typeNode.Content(src), aliases)
+	}
+	return name, resolveKotlinTypeName(kotlinConstructorType(kotlinLocalDeclarationInit(node), src), aliases)
+}
+
+// kotlinLocalDeclarationInit returns the initializer of a Kotlin property declaration.
+func kotlinLocalDeclarationInit(node *sitter.Node) *sitter.Node {
+	if node == nil {
+		return nil
+	}
+	for i := 0; i < int(node.NamedChildCount()); i++ {
+		child := node.NamedChild(i)
+		if child == nil {
+			continue
+		}
+		switch child.Type() {
+		case "variable_declaration", "modifiers", "binding_pattern_kind", "type_parameters", "getter", "setter", "type_constraints":
+			continue
+		default:
+			return child
+		}
+	}
+	return nil
+}
+
+// kotlinConstructorType extracts a concrete class name from a constructor call.
+func kotlinConstructorType(node *sitter.Node, src []byte) string {
+	if node == nil {
+		return ""
+	}
+	if node.Type() == "call_expression" && node.NamedChildCount() > 0 {
+		name := strings.TrimSpace(node.NamedChild(0).Content(src))
+		if name != "" && unicode.IsUpper([]rune(name)[0]) {
+			return name
+		}
+	}
+	return ""
+}
+
+// kotlinAssignedName extracts a simple local assignment target.
+func kotlinAssignedName(node *sitter.Node, src []byte) string {
+	if node == nil || node.NamedChildCount() == 0 {
+		return ""
+	}
+	left := node.NamedChild(0)
+	if left == nil {
+		return ""
+	}
+	if left.Type() == "simple_identifier" {
+		return left.Content(src)
+	}
+	if left.Type() == "directly_assignable_expression" && left.NamedChildCount() > 0 {
+		child := left.NamedChild(0)
+		if child != nil && child.Type() == "simple_identifier" {
+			return child.Content(src)
+		}
 	}
 	return ""
 }

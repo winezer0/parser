@@ -153,6 +153,27 @@ class Invoker {
 	t.Fatal("expected member call receiver type Alpha")
 }
 
+func TestExtractMemberCallPreservesLocalReceiverType(t *testing.T) {
+	src := []byte(`class Alpha { void run() {} }
+class Invoker {
+    void invoke() {
+        Alpha worker = new Alpha();
+        worker.run();
+    }
+}
+`)
+	result, err := NewJavaExtractor().Extract("test.java", src, nil)
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, edge := range result.Edges {
+		if edge.Kind == basetypes.EdgeCalls && edge.Meta != nil && edge.Meta[basetypes.MetaReceiverType] == "Alpha" {
+			return
+		}
+	}
+	t.Fatal("expected local receiver type Alpha")
+}
+
 func TestExtractEnumMethodArgCount(t *testing.T) {
 	src := []byte(`enum Box {
     VALUE;

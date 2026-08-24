@@ -285,6 +285,49 @@ class Invoker {
 	t.Fatal("expected member call receiver type Alpha")
 }
 
+func TestExtractMemberCallPreservesLocalReceiverType(t *testing.T) {
+	src := []byte(`class Alpha { fun run() {} }
+class Beta { fun run() {} }
+class Invoker {
+    fun invoke() {
+        val worker: Alpha = Alpha()
+        worker.run()
+    }
+}
+`)
+	result, err := NewKotlinExtractor().Extract("test.kt", src, nil)
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, edge := range result.Edges {
+		if edge.Kind == basetypes.EdgeCalls && edge.Meta != nil && edge.Meta[basetypes.MetaReceiverType] == "Alpha" {
+			return
+		}
+	}
+	t.Fatal("expected local receiver type Alpha")
+}
+
+func TestExtractMemberCallInfersConstructorReceiverType(t *testing.T) {
+	src := []byte(`class Alpha { fun run() {} }
+class Invoker {
+    fun invoke() {
+        val worker = Alpha()
+        worker.run()
+    }
+}
+`)
+	result, err := NewKotlinExtractor().Extract("test.kt", src, nil)
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, edge := range result.Edges {
+		if edge.Kind == basetypes.EdgeCalls && edge.Meta != nil && edge.Meta[basetypes.MetaReceiverType] == "Alpha" {
+			return
+		}
+	}
+	t.Fatal("expected constructor-inferred receiver type Alpha")
+}
+
 func TestExtractStaticCallEdge(t *testing.T) {
 	src := []byte(`class Factory {
     companion object Named {
