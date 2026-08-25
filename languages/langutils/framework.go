@@ -67,6 +67,7 @@ func SuppressFrameworkIdents(result *basetypes.ExtractionResult, lang string) {
 		kept = append(kept, e)
 	}
 	result.Edges = kept
+	result.NormalizeEdges()
 }
 
 func hasAnyPrefix(s string, prefixes []string) bool {

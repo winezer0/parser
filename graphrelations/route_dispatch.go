@@ -19,6 +19,7 @@ func DeduplicateProvides(result *basetypes.ExtractionResult) {
 		return
 	}
 	result.Edges = DedupEdgesByLogicalIdentity(result.Edges, basetypes.EdgeProvides)
+	result.NormalizeEdges()
 }
 
 func deriveRouteHandlerProvides(result *basetypes.ExtractionResult, nodes map[string]*basetypes.Node) {

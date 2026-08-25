@@ -177,4 +177,5 @@ func limitNewValueFlowEdges(result *basetypes.ExtractionResult, before, limit in
 		out = append(out, edge)
 	}
 	result.Edges = out
+	result.NormalizeEdges()
 }
