@@ -4,33 +4,53 @@ package basetypes
 // TODO: it is not used very effectively yet and still needs refinement.
 // Each language can access extension data through Get and Set, such as tenv, aliases, or annotationSeen.
 type HandlerCtx struct {
-	TypeEnv                    map[string]string  // Type environment that maps local variables to type names.
-	Imports                    map[string]string  // Import mapping from alias to import path.
-	Seen                       map[string]bool    // Global deduplication set.
-	Facts                      *FlowFactCache     // Reusable single-file flow facts.
-	funcRangeIndex             *FuncRangeIndex    // Read-only function range index for the current file.
-	fileAnalysisIndex          *FileAnalysisIndex // Read-only result indexes for the current file.
-	FullValueFlowCandidates    map[string]bool    // Optional function IDs selected for full flow.
+	TypeEnv                    map[string]string // Type environment that maps local variables to type names.
+	Imports                    map[string]string // Import mapping from alias to import path.
+	Seen                       map[string]bool   // Global deduplication set.
+	Facts                      *FlowFactCache    // Reusable single-file flow facts.
+	funcRangeIndex             *FuncRangeIndex   // Read-only function range index for the current file.
+	fileFactIndex              *FileFactIndex    // Unified read-only facts for the current file.
+	FullValueFlowCandidates    map[string]bool   // Optional function IDs selected for full flow.
 	FullValueFlowMaxCandidates int
 	FullValueFlowMaxComplexity int
 	FullValueFlowMaxLoopDepth  int
 	extras                     map[string]any // Language-specific extension data.
 }
 
-// SetFileAnalysisIndex attaches the file-scoped read-only result index.
+// SetFileFactIndex attaches the file-scoped read-only fact view.
+func (c *HandlerCtx) SetFileFactIndex(index *FileFactIndex) {
+	if c == nil {
+		return
+	}
+	c.fileFactIndex = index
+}
+
+// GetFileFactIndex returns the file-scoped read-only fact view.
+func (c *HandlerCtx) GetFileFactIndex() *FileFactIndex {
+	if c == nil {
+		return nil
+	}
+	return c.fileFactIndex
+}
+
+// SetFileAnalysisIndex attaches the legacy structural index through the fact view.
 func (c *HandlerCtx) SetFileAnalysisIndex(index *FileAnalysisIndex) {
 	if c == nil {
 		return
 	}
-	c.fileAnalysisIndex = index
+	if index == nil {
+		c.fileFactIndex = nil
+		return
+	}
+	c.fileFactIndex = &FileFactIndex{Analysis: index}
 }
 
-// GetFileAnalysisIndex returns the file-scoped read-only result index.
+// GetFileAnalysisIndex returns the legacy structural index from the fact view.
 func (c *HandlerCtx) GetFileAnalysisIndex() *FileAnalysisIndex {
-	if c == nil {
+	if c == nil || c.fileFactIndex == nil {
 		return nil
 	}
-	return c.fileAnalysisIndex
+	return c.fileFactIndex.Analysis
 }
 
 // SetFuncRangeIndex attaches the file-scoped read-only function range index.

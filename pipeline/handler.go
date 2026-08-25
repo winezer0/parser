@@ -250,9 +250,9 @@ func (p *ExtractPipeline) Run(filePath string, src []byte, pc *basetypes.ParserC
 	p.handler.ExtractNodes(src, &em, ctx)
 	// Build the shared file index after node extraction and before any optional stage.
 	ctx.SetFuncRangeIndex(basetypes.BuildFuncRangeIndex(result))
-	fileIndex := basetypes.BuildFileAnalysisIndexWithSource(result, src)
-	result.FileAnalysisIndex = fileIndex
-	ctx.SetFileAnalysisIndex(fileIndex)
+	result.FileFactIndex = basetypes.BuildFileFactIndexWithSource(result, src)
+	result.FileAnalysisIndex = result.FileFactIndex.Analysis
+	ctx.SetFileFactIndex(result.FileFactIndex)
 	applyFullValueFlowComplexityBudget(result, ctx)
 	result.Timing.Record(basetypes.StageExtractNodes, time.Since(nodesStarted), len(result.Nodes), len(result.Edges))
 
