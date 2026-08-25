@@ -50,11 +50,11 @@ type ktFlowWalker struct {
 	fieldIndex     ktFieldIndex
 	emittedLocals  map[string]struct{}
 	mode           ktFlowMode
-	facts          *basetypes.FlowFactCache
+	facts          *basetypes.FlowFactBuilder
 }
 
 // emitKotlinDataflow generates dataflow edges for all function bodies in Kotlin source code
-func (h *KtHandler) emitKotlinDataflow(em *tsemitter.NodeEmitter, src []byte, mode ktFlowMode, facts *basetypes.FlowFactCache, candidates map[string]bool, functionBodies *langutils.FunctionBodyIndex) {
+func (h *KtHandler) emitKotlinDataflow(em *tsemitter.NodeEmitter, src []byte, mode ktFlowMode, facts *basetypes.FlowFactBuilder, candidates map[string]bool, functionBodies *langutils.FunctionBodyIndex) {
 	filePath := em.FilePath
 	root := em.Root
 	if root == nil {

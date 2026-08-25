@@ -44,10 +44,10 @@ type javaFlowWalker struct {
 	emittedLocals  map[string]struct{}
 	seenNodes      map[uintptr]struct{}
 	mode           javaFlowMode
-	facts          *basetypes.FlowFactCache
+	facts          *basetypes.FlowFactBuilder
 }
 
-func (h *JavaHandler) emitJavaDataflow(filePath string, src []byte, em *tsemitter.NodeEmitter, mode javaFlowMode, facts *basetypes.FlowFactCache, candidates map[string]bool, functionBodies javaFunctionBodyIndex) {
+func (h *JavaHandler) emitJavaDataflow(filePath string, src []byte, em *tsemitter.NodeEmitter, mode javaFlowMode, facts *basetypes.FlowFactBuilder, candidates map[string]bool, functionBodies javaFunctionBodyIndex) {
 	root := em.Root
 	if root == nil {
 		return

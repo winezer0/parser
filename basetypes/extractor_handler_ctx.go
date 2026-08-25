@@ -1,5 +1,7 @@
 package basetypes
 
+import sitter "github.com/winezer0/parser/tsitter"
+
 // HandlerCtx is the shared handler context that aggregates common state across language extractors.
 // TODO: it is not used very effectively yet and still needs refinement.
 // Each language can access extension data through Get and Set, such as tenv, aliases, or annotationSeen.
@@ -7,7 +9,7 @@ type HandlerCtx struct {
 	TypeEnv                    map[string]string // Type environment that maps local variables to type names.
 	Imports                    map[string]string // Import mapping from alias to import path.
 	Seen                       map[string]bool   // Global deduplication set.
-	Facts                      *FlowFactCache    // Reusable single-file flow facts.
+	FlowBuilder                *FlowFactBuilder  // Mutable single-file flow facts during stage execution.
 	funcRangeIndex             *FuncRangeIndex   // Read-only function range index for the current file.
 	fileFactIndex              *FileFactIndex    // Unified read-only facts for the current file.
 	FullValueFlowCandidates    map[string]bool   // Optional function IDs selected for full flow.
@@ -33,6 +35,21 @@ func (c *HandlerCtx) GetFileFactIndex() *FileFactIndex {
 	return c.fileFactIndex
 }
 
+// GetSyntaxNodeIndex returns the file-owned syntax index, building it lazily
+// only when a context was created outside the standard extraction pipeline.
+func (c *HandlerCtx) GetSyntaxNodeIndex(root *sitter.Node) *SyntaxNodeIndex {
+	if c == nil {
+		return BuildSyntaxNodeIndex(root)
+	}
+	if c.fileFactIndex == nil {
+		c.fileFactIndex = &FileFactIndex{}
+	}
+	if c.fileFactIndex.Syntax == nil {
+		c.fileFactIndex.Syntax = BuildSyntaxNodeIndex(root)
+	}
+	return c.fileFactIndex.Syntax
+}
+
 // SetFuncRangeIndex attaches the file-scoped read-only function range index.
 func (c *HandlerCtx) SetFuncRangeIndex(index *FuncRangeIndex) {
 	if c == nil {
@@ -55,7 +72,7 @@ func NewHandlerCtx() *HandlerCtx {
 		TypeEnv:                 make(map[string]string),
 		Imports:                 make(map[string]string),
 		Seen:                    make(map[string]bool),
-		Facts:                   &FlowFactCache{},
+		FlowBuilder:             &FlowFactBuilder{},
 		FullValueFlowCandidates: make(map[string]bool),
 		extras:                  make(map[string]any),
 	}

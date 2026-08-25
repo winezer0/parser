@@ -58,7 +58,7 @@ func (w *jsFlowWalker) recordJSCallResult(node *sitter.Node, target string, line
 }
 
 // materializeJSBaseFacts emits JavaScript basic edges from collected facts.
-func materializeJSBaseFacts(facts *basetypes.FlowFactCache, em *tsemitter.NodeEmitter) {
+func materializeJSBaseFacts(facts *basetypes.FlowFactBuilder, em *tsemitter.NodeEmitter) {
 	if facts == nil || em == nil {
 		return
 	}

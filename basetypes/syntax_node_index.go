@@ -1,12 +1,6 @@
-package langutils
+package basetypes
 
-import (
-	"github.com/winezer0/parser/basetypes"
-	sitter "github.com/winezer0/parser/tsitter"
-)
-
-// SyntaxNodeIndexKey identifies the shared syntax-node index in HandlerCtx.
-const SyntaxNodeIndexKey = "syntaxNodeIndex"
+import sitter "github.com/winezer0/parser/tsitter"
 
 // SyntaxNodeIndex stores syntax nodes grouped by grammar node type for one file.
 // The index is read-only after construction and remains valid with the parse tree.
@@ -33,7 +27,7 @@ func BuildSyntaxNodeIndex(root *sitter.Node) *SyntaxNodeIndex {
 	return index
 }
 
-// All returns all syntax nodes in source traversal order.
+// All returns all syntax nodes in source order.
 func (i *SyntaxNodeIndex) All() []*sitter.Node {
 	if i == nil {
 		return nil
@@ -47,18 +41,4 @@ func (i *SyntaxNodeIndex) Nodes(nodeType string) []*sitter.Node {
 		return nil
 	}
 	return i.byType[nodeType]
-}
-
-// GetSyntaxNodeIndex returns the cached syntax-node index or builds it lazily.
-func GetSyntaxNodeIndex(ctx *basetypes.HandlerCtx, root *sitter.Node) *SyntaxNodeIndex {
-	if ctx != nil {
-		if index, ok := basetypes.GetTyped[SyntaxNodeIndex](ctx, SyntaxNodeIndexKey); ok && index != nil {
-			return index
-		}
-	}
-	index := BuildSyntaxNodeIndex(root)
-	if ctx != nil {
-		ctx.Set(SyntaxNodeIndexKey, index)
-	}
-	return index
 }

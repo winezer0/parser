@@ -6,7 +6,7 @@ import (
 )
 
 // materializeCSBaseFacts emits C# basic flow edges from collected facts.
-func materializeCSBaseFacts(facts *basetypes.FlowFactCache, em *tsemitter.NodeEmitter) {
+func materializeCSBaseFacts(facts *basetypes.FlowFactBuilder, em *tsemitter.NodeEmitter) {
 	if facts == nil || em == nil {
 		return
 	}

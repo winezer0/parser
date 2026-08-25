@@ -35,10 +35,10 @@ type phpFlowWalker struct {
 	emittedLocals  map[string]struct{}
 	emittedParams  map[string]struct{}
 	mode           phpFlowMode
-	facts          *basetypes.FlowFactCache
+	facts          *basetypes.FlowFactBuilder
 }
 
-func (h *PhpHandler) emitPhpDataflow(filePath string, src []byte, em *tsemitter.NodeEmitter, mode phpFlowMode, facts *basetypes.FlowFactCache, candidates map[string]bool, functionBodies *langutils.FunctionBodyIndex, closureBodies map[string]*sitter.Node) {
+func (h *PhpHandler) emitPhpDataflow(filePath string, src []byte, em *tsemitter.NodeEmitter, mode phpFlowMode, facts *basetypes.FlowFactBuilder, candidates map[string]bool, functionBodies *langutils.FunctionBodyIndex, closureBodies map[string]*sitter.Node) {
 	root := em.Root
 	if root == nil {
 		return

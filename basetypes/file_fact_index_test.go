@@ -24,3 +24,19 @@ func TestHandlerCtxStoresFileFactIndexFromFactTest(t *testing.T) {
 		t.Fatal("HandlerCtx did not retain the FileFactIndex")
 	}
 }
+
+func TestFileFactIndexFreezesFlowFacts(t *testing.T) {
+	index := &FileFactIndex{}
+	builder := &FlowFactBuilder{}
+	builder.BeginCollection()
+	builder.AddReturn(ReturnFact{Source: "value", Target: "run", Line: 4})
+
+	index.FreezeFlowFacts(builder)
+	if index.Flow == nil || len(index.Flow.Returns()) != 1 {
+		t.Fatalf("FileFactIndex did not freeze flow facts: %#v", index.Flow)
+	}
+	builder.AddReturn(ReturnFact{Source: "later", Target: "run", Line: 5})
+	if got := len(index.Flow.Returns()); got != 1 {
+		t.Fatalf("frozen flow facts changed after builder mutation: %d", got)
+	}
+}

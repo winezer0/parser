@@ -250,13 +250,14 @@ func (p *ExtractPipeline) Run(filePath string, src []byte, pc *basetypes.ParserC
 	p.handler.ExtractNodes(src, &em, ctx)
 	// Build the shared file index after node extraction and before any optional stage.
 	ctx.SetFuncRangeIndex(basetypes.BuildFuncRangeIndex(result))
-	result.FileFactIndex = basetypes.BuildFileFactIndexWithSource(result, src)
+	result.FileFactIndex = basetypes.BuildFileFactIndexWithSourceAndRoot(result, src, root)
 	ctx.SetFileFactIndex(result.FileFactIndex)
 	applyFullValueFlowComplexityBudget(result, ctx)
 	result.Timing.Record(basetypes.StageExtractNodes, time.Since(nodesStarted), len(result.Nodes), len(result.Edges))
 
 	// Step 3: P2 post-processing is assembled once and executed in stage order.
 	runStages(p.optionalStages(src, &em, ctx), &result.Timing, result, p.options, ctx)
+	result.FileFactIndex.FreezeFlowFacts(ctx.FlowBuilder)
 
 	finalizeStarted := time.Now()
 	// Unified post-processing: first resolve in-file local binding endpoints, then fill empty

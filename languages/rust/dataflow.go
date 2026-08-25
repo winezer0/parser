@@ -33,10 +33,10 @@ type rsFlowWalker struct {
 	emittedLocals  map[string]struct{}
 	emittedParams  map[string]struct{}
 	mode           rsFlowMode
-	facts          *basetypes.FlowFactCache
+	facts          *basetypes.FlowFactBuilder
 }
 
-func (h *RustHandler) emitRsDataflow(em *tsemitter.NodeEmitter, src []byte, mode rsFlowMode, facts *basetypes.FlowFactCache, candidates map[string]bool, functionBodies *langutils.FunctionBodyIndex) {
+func (h *RustHandler) emitRsDataflow(em *tsemitter.NodeEmitter, src []byte, mode rsFlowMode, facts *basetypes.FlowFactBuilder, candidates map[string]bool, functionBodies *langutils.FunctionBodyIndex) {
 	filePath := em.FilePath
 	root := em.Root
 	if root == nil {

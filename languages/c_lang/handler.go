@@ -149,10 +149,10 @@ func (h *CHandler) ProcessStructuralFacts(src []byte, em *tsemitter.NodeEmitter,
 
 // ProcessFullValueFlow emits complex C value propagation.
 func (h *CHandler) ProcessFullValueFlow(src []byte, em *tsemitter.NodeEmitter, ctx *basetypes.HandlerCtx) {
-	var facts *basetypes.FlowFactCache
+	var facts *basetypes.FlowFactBuilder
 	var candidates map[string]bool
 	if ctx != nil {
-		facts, candidates = ctx.Facts, ctx.FullValueFlowCandidates
+		facts, candidates = ctx.FlowBuilder, ctx.FullValueFlowCandidates
 	}
 	var fileIndex *basetypes.FileFactIndex
 	if ctx != nil {
@@ -163,12 +163,12 @@ func (h *CHandler) ProcessFullValueFlow(src []byte, em *tsemitter.NodeEmitter, c
 
 // ProcessBaseValueFlow emits bounded C assignments, arguments, and returns.
 func (h *CHandler) ProcessBaseValueFlow(src []byte, em *tsemitter.NodeEmitter, ctx *basetypes.HandlerCtx) {
-	if ctx != nil && ctx.Facts != nil {
-		ctx.Facts.BeginCollection()
+	if ctx != nil && ctx.FlowBuilder != nil {
+		ctx.FlowBuilder.BeginCollection()
 	}
-	var facts *basetypes.FlowFactCache
+	var facts *basetypes.FlowFactBuilder
 	if ctx != nil {
-		facts = ctx.Facts
+		facts = ctx.FlowBuilder
 	}
 	var fileIndex *basetypes.FileFactIndex
 	if ctx != nil {

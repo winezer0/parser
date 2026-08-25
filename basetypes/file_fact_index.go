@@ -3,6 +3,8 @@ package basetypes
 import (
 	"sort"
 	"strings"
+
+	sitter "github.com/winezer0/parser/tsitter"
 )
 
 // FileFactIndex stores read-only lookup tables for one extracted file.
@@ -11,6 +13,8 @@ import (
 // must remain observable to later resolution logic.
 type FileFactIndex struct {
 	FuncRanges              *FuncRangeIndex
+	Syntax                  *SyntaxNodeIndex
+	Flow                    *FlowFacts
 	NodeByID                map[string]*Node
 	FunctionsByID           map[string]*Node
 	FunctionsByName         map[string][]*Node
@@ -28,6 +32,14 @@ type FileFactIndex struct {
 	NewlineOffsets          []int
 }
 
+// FreezeFlowFacts publishes a read-only flow snapshot on the file index.
+func (i *FileFactIndex) FreezeFlowFacts(builder *FlowFactBuilder) {
+	if i == nil {
+		return
+	}
+	i.Flow = builder.Snapshot()
+}
+
 const fileAnalysisIndexSeparator = "\x00"
 
 // BuildFileFactIndex builds the immutable lookup tables for one result.
@@ -37,11 +49,18 @@ func BuildFileFactIndex(result *ExtractionResult) *FileFactIndex {
 
 // BuildFileFactIndexWithSource builds immutable lookup tables and source offsets for one result.
 func BuildFileFactIndexWithSource(result *ExtractionResult, source []byte) *FileFactIndex {
+	return BuildFileFactIndexWithSourceAndRoot(result, source, nil)
+}
+
+// BuildFileFactIndexWithSourceAndRoot builds all currently available syntax and
+// structural facts for one file without retaining the source bytes.
+func BuildFileFactIndexWithSourceAndRoot(result *ExtractionResult, source []byte, root *sitter.Node) *FileFactIndex {
 	if result == nil {
 		return nil
 	}
 	index := &FileFactIndex{
 		FuncRanges:              BuildFuncRangeIndex(result),
+		Syntax:                  BuildSyntaxNodeIndex(root),
 		NodeByID:                make(map[string]*Node),
 		FunctionsByID:           make(map[string]*Node),
 		FunctionsByName:         make(map[string][]*Node),

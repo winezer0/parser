@@ -154,10 +154,10 @@ func countNewValueFlowEdges(edges []*basetypes.Edge, before int) int {
 
 // prepareFactsForFullValueFlow rebuilds facts only when BaseValueFlow did not collect them.
 func prepareFactsForFullValueFlow(result *basetypes.ExtractionResult, ctx *basetypes.HandlerCtx) {
-	if result == nil || ctx == nil || ctx.Facts == nil || ctx.Facts.Collected {
+	if result == nil || ctx == nil || ctx.FlowBuilder == nil || ctx.FlowBuilder.Collected {
 		return
 	}
-	ctx.Facts.Rebuild(result.Edges)
+	ctx.FlowBuilder.Rebuild(result.Edges)
 }
 
 // limitNewValueFlowEdges retains at most the configured number of new value-flow edges.

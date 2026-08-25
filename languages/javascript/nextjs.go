@@ -7,11 +7,10 @@ import (
 
 	"github.com/winezer0/parser/basetypes"
 	"github.com/winezer0/parser/graphrelations"
-	"github.com/winezer0/parser/languages/langutils"
 	"github.com/winezer0/parser/tsemitter"
 )
 
-func detectJSNextJSRoute(index *langutils.SyntaxNodeIndex, src []byte, filePath string) []expressRouteEvent {
+func detectJSNextJSRoute(index *basetypes.SyntaxNodeIndex, src []byte, filePath string) []expressRouteEvent {
 	base := filepath.ToSlash(filePath)
 	appIdx := strings.Index(base, "/app/")
 	if appIdx < 0 {
@@ -105,7 +104,7 @@ func (h *JSHandler) emitJSNextJSRoutes(events []expressRouteEvent, em *tsemitter
 	}
 }
 
-func (h *JSHandler) mineJSNextJSRoutes(src []byte, em *tsemitter.NodeEmitter, index *langutils.SyntaxNodeIndex) {
+func (h *JSHandler) mineJSNextJSRoutes(src []byte, em *tsemitter.NodeEmitter, index *basetypes.SyntaxNodeIndex) {
 	events := detectJSNextJSRoute(index, src, em.FilePath)
 	h.emitJSNextJSRoutes(events, em)
 }

@@ -4,7 +4,6 @@ import (
 	"strings"
 
 	"github.com/winezer0/parser/basetypes"
-	"github.com/winezer0/parser/languages/langutils"
 	"github.com/winezer0/parser/tsemitter"
 )
 
@@ -13,7 +12,7 @@ type celeryTaskEvent struct {
 	line int
 }
 
-func (h *PyHandler) detectPyCeleryTasks(index *langutils.SyntaxNodeIndex, src []byte) []celeryTaskEvent {
+func (h *PyHandler) detectPyCeleryTasks(index *basetypes.SyntaxNodeIndex, src []byte) []celeryTaskEvent {
 	var events []celeryTaskEvent
 	for _, n := range index.Nodes("decorator") {
 		text := n.Content(src)
@@ -68,7 +67,7 @@ func (h *PyHandler) emitPyCeleryTasks(events []celeryTaskEvent, em *tsemitter.No
 	}
 }
 
-func (h *PyHandler) minePyCeleryTasks(src []byte, em *tsemitter.NodeEmitter, index *langutils.SyntaxNodeIndex) {
+func (h *PyHandler) minePyCeleryTasks(src []byte, em *tsemitter.NodeEmitter, index *basetypes.SyntaxNodeIndex) {
 	events := h.detectPyCeleryTasks(index, src)
 	h.emitPyCeleryTasks(events, em)
 }

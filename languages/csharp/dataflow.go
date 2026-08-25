@@ -54,10 +54,10 @@ type csFlowWalker struct {
 	methodInfoIndex csharpMethodInfoIndex
 	emittedLocals   map[string]struct{}
 	mode            csFlowMode
-	facts           *basetypes.FlowFactCache
+	facts           *basetypes.FlowFactBuilder
 }
 
-func (h *CSharpHandler) emitCSDataflow(filePath string, src []byte, em *tsemitter.NodeEmitter, mode csFlowMode, facts *basetypes.FlowFactCache, candidates map[string]bool, functionBodies csharpFunctionBodyIndex, methodInfoIndex csharpMethodInfoIndex) {
+func (h *CSharpHandler) emitCSDataflow(filePath string, src []byte, em *tsemitter.NodeEmitter, mode csFlowMode, facts *basetypes.FlowFactBuilder, candidates map[string]bool, functionBodies csharpFunctionBodyIndex, methodInfoIndex csharpMethodInfoIndex) {
 	root := em.Root
 	if root == nil {
 		return

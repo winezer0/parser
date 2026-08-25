@@ -5,7 +5,6 @@ import (
 
 	"github.com/winezer0/parser/basetypes"
 	"github.com/winezer0/parser/graphrelations"
-	"github.com/winezer0/parser/languages/langutils"
 	"github.com/winezer0/parser/tsemitter"
 	sitter "github.com/winezer0/parser/tsitter"
 )
@@ -15,7 +14,7 @@ func (h *KtHandler) emitSpringEdges(src []byte, em *tsemitter.NodeEmitter, ctx *
 	filePath := em.FilePath
 	result := em.Result
 	funcRanges := buildFuncRanges(result)
-	index := langutils.GetSyntaxNodeIndex(ctx, em.Root)
+	index := ctx.GetSyntaxNodeIndex(em.Root)
 	for _, node := range index.Nodes("annotation") {
 		text := strings.TrimSpace(node.Content(src))
 		text = strings.TrimPrefix(text, "@")

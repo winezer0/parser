@@ -6,7 +6,7 @@ import (
 )
 
 // materializeCBaseFacts emits C basic flow edges from collected facts.
-func materializeCBaseFacts(facts *basetypes.FlowFactCache, em *tsemitter.NodeEmitter) {
+func materializeCBaseFacts(facts *basetypes.FlowFactBuilder, em *tsemitter.NodeEmitter) {
 	if facts == nil || em == nil {
 		return
 	}

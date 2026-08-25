@@ -8,7 +8,6 @@ import (
 
 	"github.com/winezer0/parser/basetypes"
 	"github.com/winezer0/parser/graphrelations"
-	"github.com/winezer0/parser/languages/langutils"
 	"github.com/winezer0/parser/tsemitter"
 	sitter "github.com/winezer0/parser/tsitter"
 )
@@ -28,7 +27,7 @@ var fastifyESExportFunctionRe = regexp.MustCompile(`(?ms)export\s+default\s+(?:a
 var fastifyExportArrowRe = regexp.MustCompile(`(?ms)(?:module\.exports|exports\.default)\s*=\s*(?:async\s*)?\(\s*([A-Za-z_$][\w$]*)\s*\)\s*=>`)
 
 // emitFastifyRoutes scans indexed call expressions for Fastify object route patterns.
-func (h *TSHandler) emitFastifyRoutes(index *langutils.SyntaxNodeIndex, src []byte, em *tsemitter.NodeEmitter) {
+func (h *TSHandler) emitFastifyRoutes(index *basetypes.SyntaxNodeIndex, src []byte, em *tsemitter.NodeEmitter) {
 	text := string(src)
 	if !strings.Contains(text, "fastify") {
 		return

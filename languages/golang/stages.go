@@ -36,9 +36,9 @@ func (h *GoHandler) ProcessFullValueFlow(src []byte, em *tsemitter.NodeEmitter, 
 	if !paramsOK || paramNamesByFuncPtr == nil || !importsOK || importsPtr == nil {
 		return
 	}
-	var facts *basetypes.FlowFactCache
+	var facts *basetypes.FlowFactBuilder
 	if ctx != nil {
-		facts = ctx.Facts
+		facts = ctx.FlowBuilder
 	}
 	var candidates map[string]bool
 	if ctx != nil {
@@ -55,12 +55,12 @@ func (h *GoHandler) ProcessBaseValueFlow(src []byte, em *tsemitter.NodeEmitter, 
 	if !paramsOK || paramNamesByFuncPtr == nil || !importsOK || importsPtr == nil {
 		return
 	}
-	if ctx != nil && ctx.Facts != nil {
-		ctx.Facts.BeginCollection()
+	if ctx != nil && ctx.FlowBuilder != nil {
+		ctx.FlowBuilder.BeginCollection()
 	}
-	var facts *basetypes.FlowFactCache
+	var facts *basetypes.FlowFactBuilder
 	if ctx != nil {
-		facts = ctx.Facts
+		facts = ctx.FlowBuilder
 	}
 	functionBodies, _ := basetypes.GetTyped[langutils.FunctionBodyIndex](ctx, goBodiesKey)
 	h.emitGoFuncDataflows(em.Result, src, *paramNamesByFuncPtr, *importsPtr, em, goFlowBase, facts, nil, functionBodies)

@@ -297,10 +297,10 @@ func (h *JavaHandler) ProcessStructuralFacts(src []byte, em *tsemitter.NodeEmitt
 
 // ProcessFullValueFlow emits complex Java value propagation.
 func (h *JavaHandler) ProcessFullValueFlow(src []byte, em *tsemitter.NodeEmitter, ctx *basetypes.HandlerCtx) {
-	var facts *basetypes.FlowFactCache
+	var facts *basetypes.FlowFactBuilder
 	var candidates map[string]bool
 	if ctx != nil {
-		facts = ctx.Facts
+		facts = ctx.FlowBuilder
 		candidates = ctx.FullValueFlowCandidates
 	}
 	h.emitJavaDataflow(em.FilePath, src, em, javaFlowFull, facts, candidates, h.javaFunctionBodies(em, ctx))
@@ -308,12 +308,12 @@ func (h *JavaHandler) ProcessFullValueFlow(src []byte, em *tsemitter.NodeEmitter
 
 // ProcessBaseValueFlow emits bounded Java assignments, arguments, and returns.
 func (h *JavaHandler) ProcessBaseValueFlow(src []byte, em *tsemitter.NodeEmitter, ctx *basetypes.HandlerCtx) {
-	if ctx != nil && ctx.Facts != nil {
-		ctx.Facts.BeginCollection()
+	if ctx != nil && ctx.FlowBuilder != nil {
+		ctx.FlowBuilder.BeginCollection()
 	}
-	var facts *basetypes.FlowFactCache
+	var facts *basetypes.FlowFactBuilder
 	if ctx != nil {
-		facts = ctx.Facts
+		facts = ctx.FlowBuilder
 	}
 	h.emitJavaDataflow(em.FilePath, src, em, javaFlowBase, facts, nil, h.javaFunctionBodies(em, ctx))
 	materializeJavaBaseFacts(facts, em)

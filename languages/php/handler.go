@@ -127,22 +127,22 @@ func (h *PhpHandler) ProcessStructuralFacts(src []byte, em *tsemitter.NodeEmitte
 
 // ProcessFullValueFlow emits complex PHP value propagation.
 func (h *PhpHandler) ProcessFullValueFlow(src []byte, em *tsemitter.NodeEmitter, ctx *basetypes.HandlerCtx) {
-	var facts *basetypes.FlowFactCache
+	var facts *basetypes.FlowFactBuilder
 	var candidates map[string]bool
 	if ctx != nil {
-		facts, candidates = ctx.Facts, ctx.FullValueFlowCandidates
+		facts, candidates = ctx.FlowBuilder, ctx.FullValueFlowCandidates
 	}
 	h.emitPhpDataflow(em.FilePath, src, em, phpFlowFull, facts, candidates, h.phpFunctionBodies(em, ctx), h.phpClosureBodies(em, ctx))
 }
 
 // ProcessBaseValueFlow emits bounded PHP assignments, arguments, and returns.
 func (h *PhpHandler) ProcessBaseValueFlow(src []byte, em *tsemitter.NodeEmitter, ctx *basetypes.HandlerCtx) {
-	if ctx != nil && ctx.Facts != nil {
-		ctx.Facts.BeginCollection()
+	if ctx != nil && ctx.FlowBuilder != nil {
+		ctx.FlowBuilder.BeginCollection()
 	}
-	var facts *basetypes.FlowFactCache
+	var facts *basetypes.FlowFactBuilder
 	if ctx != nil {
-		facts = ctx.Facts
+		facts = ctx.FlowBuilder
 	}
 	h.emitPhpDataflow(em.FilePath, src, em, phpFlowBase, facts, nil, h.phpFunctionBodies(em, ctx), h.phpClosureBodies(em, ctx))
 	materializePhpBaseFacts(facts, em)
@@ -150,7 +150,7 @@ func (h *PhpHandler) ProcessBaseValueFlow(src []byte, em *tsemitter.NodeEmitter,
 
 // ProcessFramework handles Symfony Doctrine entity framework semantics.
 func (h *PhpHandler) ProcessFramework(src []byte, em *tsemitter.NodeEmitter, ctx *basetypes.HandlerCtx) {
-	index := langutils.GetSyntaxNodeIndex(ctx, em.Root)
+	index := ctx.GetSyntaxNodeIndex(em.Root)
 	h.emitSymfonyDoctrineEntitiesWithIndex(index, src, em.FilePath, em)
 }
 

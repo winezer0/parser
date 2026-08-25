@@ -155,10 +155,10 @@ func (h *CppHandler) ProcessFullValueFlow(src []byte, em *tsemitter.NodeEmitter,
 	if !ok {
 		return
 	}
-	var facts *basetypes.FlowFactCache
+	var facts *basetypes.FlowFactBuilder
 	var candidates map[string]bool
 	if ctx != nil {
-		facts, candidates = ctx.Facts, ctx.FullValueFlowCandidates
+		facts, candidates = ctx.FlowBuilder, ctx.FullValueFlowCandidates
 	}
 	h.emitCppDataflow(em, src, hc.nsMap, cppFlowFull, facts, candidates, hc.funcRanges, hc.localTypeEnvs, hc.functionBodies)
 }
@@ -169,12 +169,12 @@ func (h *CppHandler) ProcessBaseValueFlow(src []byte, em *tsemitter.NodeEmitter,
 	if !ok {
 		return
 	}
-	if ctx != nil && ctx.Facts != nil {
-		ctx.Facts.BeginCollection()
+	if ctx != nil && ctx.FlowBuilder != nil {
+		ctx.FlowBuilder.BeginCollection()
 	}
-	var facts *basetypes.FlowFactCache
+	var facts *basetypes.FlowFactBuilder
 	if ctx != nil {
-		facts = ctx.Facts
+		facts = ctx.FlowBuilder
 	}
 	h.emitCppDataflow(em, src, hc.nsMap, cppFlowBase, facts, nil, hc.funcRanges, hc.localTypeEnvs, hc.functionBodies)
 	materializeCppBaseFacts(facts, em)

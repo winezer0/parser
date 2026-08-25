@@ -171,7 +171,7 @@ func (h *CSharpHandler) ProcessStructuralFacts(src []byte, em *tsemitter.NodeEmi
 	if !ok {
 		return
 	}
-	index := langutils.GetSyntaxNodeIndex(ctx, em.Root)
+	index := ctx.GetSyntaxNodeIndex(em.Root)
 	h.emitCSharpReads(em.FilePath, src, em.Result, hc.tenv, hc.aliases, em, index)
 	h.emitCSharpWrites(em.FilePath, src, em.Result, hc.tenv, hc.aliases, em, index)
 	h.emitCSharpEvents(em, hc.events)
@@ -180,22 +180,22 @@ func (h *CSharpHandler) ProcessStructuralFacts(src []byte, em *tsemitter.NodeEmi
 
 // ProcessFullValueFlow emits complex C# value propagation.
 func (h *CSharpHandler) ProcessFullValueFlow(src []byte, em *tsemitter.NodeEmitter, ctx *basetypes.HandlerCtx) {
-	var facts *basetypes.FlowFactCache
+	var facts *basetypes.FlowFactBuilder
 	var candidates map[string]bool
 	if ctx != nil {
-		facts, candidates = ctx.Facts, ctx.FullValueFlowCandidates
+		facts, candidates = ctx.FlowBuilder, ctx.FullValueFlowCandidates
 	}
 	h.emitCSDataflow(em.FilePath, src, em, csFlowFull, facts, candidates, h.csharpFunctionBodies(em, ctx, src), h.csharpMethodInfoIndex(ctx, em.Result))
 }
 
 // ProcessBaseValueFlow emits bounded C# assignments, arguments, and returns.
 func (h *CSharpHandler) ProcessBaseValueFlow(src []byte, em *tsemitter.NodeEmitter, ctx *basetypes.HandlerCtx) {
-	if ctx != nil && ctx.Facts != nil {
-		ctx.Facts.BeginCollection()
+	if ctx != nil && ctx.FlowBuilder != nil {
+		ctx.FlowBuilder.BeginCollection()
 	}
-	var facts *basetypes.FlowFactCache
+	var facts *basetypes.FlowFactBuilder
 	if ctx != nil {
-		facts = ctx.Facts
+		facts = ctx.FlowBuilder
 	}
 	h.emitCSDataflow(em.FilePath, src, em, csFlowBase, facts, nil, h.csharpFunctionBodies(em, ctx, src), h.csharpMethodInfoIndex(ctx, em.Result))
 	materializeCSBaseFacts(facts, em)
@@ -203,7 +203,7 @@ func (h *CSharpHandler) ProcessBaseValueFlow(src []byte, em *tsemitter.NodeEmitt
 
 // ProcessFramework emits C# framework semantic edges (AspNet/EFCore)
 func (h *CSharpHandler) ProcessFramework(src []byte, em *tsemitter.NodeEmitter, ctx *basetypes.HandlerCtx) {
-	index := langutils.GetSyntaxNodeIndex(ctx, em.Root)
+	index := ctx.GetSyntaxNodeIndex(em.Root)
 	h.emitAspNetEdges(em, src, ctx)
 	h.emitAspNetMinimalRoutes(src, em)
 	h.emitEFCoreEdgesWithIndex(index, src, em.FilePath, em.Result)

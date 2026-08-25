@@ -55,10 +55,10 @@ type cppFlowWalker struct {
 	emittedLocals  map[string]struct{}
 	localTypeEnv   cppTypeEnv
 	mode           cppFlowMode
-	facts          *basetypes.FlowFactCache
+	facts          *basetypes.FlowFactBuilder
 }
 
-func (h *CppHandler) emitCppDataflow(em *tsemitter.NodeEmitter, src []byte, nsMap cppNamespaceMap, mode cppFlowMode, facts *basetypes.FlowFactCache, candidates map[string]bool, funcRanges *funcRange, localTypeEnvs map[string]cppTypeEnv, functionBodies *langutils.FunctionBodyIndex) {
+func (h *CppHandler) emitCppDataflow(em *tsemitter.NodeEmitter, src []byte, nsMap cppNamespaceMap, mode cppFlowMode, facts *basetypes.FlowFactBuilder, candidates map[string]bool, funcRanges *funcRange, localTypeEnvs map[string]cppTypeEnv, functionBodies *langutils.FunctionBodyIndex) {
 	filePath := em.FilePath
 	root := em.Root
 	if root == nil {

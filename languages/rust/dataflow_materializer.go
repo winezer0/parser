@@ -6,7 +6,7 @@ import (
 )
 
 // materializeRsBaseFacts emits Rust basic flow edges from collected facts.
-func materializeRsBaseFacts(facts *basetypes.FlowFactCache, em *tsemitter.NodeEmitter) {
+func materializeRsBaseFacts(facts *basetypes.FlowFactBuilder, em *tsemitter.NodeEmitter) {
 	if facts == nil || em == nil {
 		return
 	}

@@ -287,9 +287,9 @@ func (h *TSHandler) ProcessStructuralFacts(src []byte, em *tsemitter.NodeEmitter
 
 // ProcessFullValueFlow emits TypeScript complex value propagation.
 func (h *TSHandler) ProcessFullValueFlow(src []byte, em *tsemitter.NodeEmitter, ctx *basetypes.HandlerCtx) {
-	var facts *basetypes.FlowFactCache
+	var facts *basetypes.FlowFactBuilder
 	if ctx != nil {
-		facts = ctx.Facts
+		facts = ctx.FlowBuilder
 	}
 	var candidates map[string]bool
 	if ctx != nil {
@@ -300,12 +300,12 @@ func (h *TSHandler) ProcessFullValueFlow(src []byte, em *tsemitter.NodeEmitter, 
 
 // ProcessBaseValueFlow emits TypeScript bounded assignments, arguments, and returns.
 func (h *TSHandler) ProcessBaseValueFlow(src []byte, em *tsemitter.NodeEmitter, ctx *basetypes.HandlerCtx) {
-	if ctx != nil && ctx.Facts != nil {
-		ctx.Facts.BeginCollection()
+	if ctx != nil && ctx.FlowBuilder != nil {
+		ctx.FlowBuilder.BeginCollection()
 	}
-	var facts *basetypes.FlowFactCache
+	var facts *basetypes.FlowFactBuilder
 	if ctx != nil {
-		facts = ctx.Facts
+		facts = ctx.FlowBuilder
 	}
 	h.emitTSDataflow(em, src, tsFlowBase, facts, nil, h.tsFunctionBodies(em, ctx), ctx)
 	materializeTSBaseFacts(facts, em)
@@ -366,7 +366,7 @@ func (h *TSHandler) tsFunctionBodies(em *tsemitter.NodeEmitter, ctx *basetypes.H
 // ProcessRoutes P2 route registration detection: Express + NestJS + Fastify + Hapi
 // Implements RouteProcessor interface
 func (h *TSHandler) ProcessRoutes(src []byte, em *tsemitter.NodeEmitter, ctx *basetypes.HandlerCtx) {
-	index := langutils.GetSyntaxNodeIndex(ctx, em.Root)
+	index := ctx.GetSyntaxNodeIndex(em.Root)
 	h.emitExpressRoutes(src, em)
 	h.emitNestJSRoutes(index, src, em)
 	h.emitFastifyRoutes(index, src, em)

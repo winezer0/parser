@@ -247,9 +247,9 @@ func (h *JSHandler) ProcessStructuralFacts(src []byte, em *tsemitter.NodeEmitter
 
 // ProcessFullValueFlow emits JavaScript complex value propagation.
 func (h *JSHandler) ProcessFullValueFlow(src []byte, em *tsemitter.NodeEmitter, ctx *basetypes.HandlerCtx) {
-	var facts *basetypes.FlowFactCache
+	var facts *basetypes.FlowFactBuilder
 	if ctx != nil {
-		facts = ctx.Facts
+		facts = ctx.FlowBuilder
 	}
 	var candidates map[string]bool
 	if ctx != nil {
@@ -260,12 +260,12 @@ func (h *JSHandler) ProcessFullValueFlow(src []byte, em *tsemitter.NodeEmitter, 
 
 // ProcessBaseValueFlow emits JavaScript bounded assignments, arguments, and returns.
 func (h *JSHandler) ProcessBaseValueFlow(src []byte, em *tsemitter.NodeEmitter, ctx *basetypes.HandlerCtx) {
-	if ctx != nil && ctx.Facts != nil {
-		ctx.Facts.BeginCollection()
+	if ctx != nil && ctx.FlowBuilder != nil {
+		ctx.FlowBuilder.BeginCollection()
 	}
-	var facts *basetypes.FlowFactCache
+	var facts *basetypes.FlowFactBuilder
 	if ctx != nil {
-		facts = ctx.Facts
+		facts = ctx.FlowBuilder
 	}
 	h.emitJSDataflow(em, src, jsFlowBase, facts, nil, h.jsFunctionBodies(em, ctx), ctx)
 	materializeJSBaseFacts(facts, em)

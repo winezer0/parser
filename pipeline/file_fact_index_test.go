@@ -17,4 +17,7 @@ func TestExtractPublishesUnifiedFileFactIndex(t *testing.T) {
 	if len(result.FileFactIndex.FunctionNodes) == 0 {
 		t.Fatal("FileFactIndex did not publish the structural lookup view")
 	}
+	if result.FileFactIndex.Syntax == nil || result.FileFactIndex.Flow == nil {
+		t.Fatal("FileFactIndex did not publish syntax and flow facts")
+	}
 }

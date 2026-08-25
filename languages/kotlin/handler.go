@@ -202,10 +202,10 @@ func (h *KtHandler) ProcessStructuralFacts(src []byte, em *tsemitter.NodeEmitter
 
 // ProcessFullValueFlow emits complex Kotlin value propagation.
 func (h *KtHandler) ProcessFullValueFlow(src []byte, em *tsemitter.NodeEmitter, ctx *basetypes.HandlerCtx) {
-	var facts *basetypes.FlowFactCache
+	var facts *basetypes.FlowFactBuilder
 	var candidates map[string]bool
 	if ctx != nil {
-		facts = ctx.Facts
+		facts = ctx.FlowBuilder
 		candidates = ctx.FullValueFlowCandidates
 	}
 	h.emitKotlinDataflow(em, src, ktFlowFull, facts, candidates, h.kotlinFunctionBodies(em, ctx))
@@ -213,12 +213,12 @@ func (h *KtHandler) ProcessFullValueFlow(src []byte, em *tsemitter.NodeEmitter, 
 
 // ProcessBaseValueFlow emits bounded Kotlin assignments, arguments, and returns.
 func (h *KtHandler) ProcessBaseValueFlow(src []byte, em *tsemitter.NodeEmitter, ctx *basetypes.HandlerCtx) {
-	if ctx != nil && ctx.Facts != nil {
-		ctx.Facts.BeginCollection()
+	if ctx != nil && ctx.FlowBuilder != nil {
+		ctx.FlowBuilder.BeginCollection()
 	}
-	var facts *basetypes.FlowFactCache
+	var facts *basetypes.FlowFactBuilder
 	if ctx != nil {
-		facts = ctx.Facts
+		facts = ctx.FlowBuilder
 	}
 	h.emitKotlinDataflow(em, src, ktFlowBase, facts, nil, h.kotlinFunctionBodies(em, ctx))
 	materializeKotlinBaseFacts(facts, em)
