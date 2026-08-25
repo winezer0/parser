@@ -13,7 +13,7 @@ import (
 // must remain observable to later resolution logic.
 type FileFactIndex struct {
 	FuncRanges              *FuncRangeIndex
-	Syntax                  *SyntaxNodeIndex
+	Syntax                  *SyntaxFacts
 	Flow                    *FlowFacts
 	NodeByID                map[string]*Node
 	FunctionsByID           map[string]*Node
@@ -40,6 +40,14 @@ func (i *FileFactIndex) FreezeFlowFacts(builder *FlowFactBuilder) {
 	i.Flow = builder.Snapshot()
 }
 
+// FreezeImportFacts publishes the normalized import facts on the syntax view.
+func (i *FileFactIndex) FreezeImportFacts(bindings []ImportBindingFact) {
+	if i == nil || i.Syntax == nil {
+		return
+	}
+	i.Syntax.FreezeImports(bindings)
+}
+
 const fileAnalysisIndexSeparator = "\x00"
 
 // BuildFileFactIndex builds the immutable lookup tables for one result.
@@ -60,7 +68,7 @@ func BuildFileFactIndexWithSourceAndRoot(result *ExtractionResult, source []byte
 	}
 	index := &FileFactIndex{
 		FuncRanges:              BuildFuncRangeIndex(result),
-		Syntax:                  BuildSyntaxNodeIndex(root),
+		Syntax:                  BuildSyntaxFacts(result, source, root),
 		NodeByID:                make(map[string]*Node),
 		FunctionsByID:           make(map[string]*Node),
 		FunctionsByName:         make(map[string][]*Node),

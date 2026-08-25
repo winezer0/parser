@@ -45,9 +45,9 @@ func (c *HandlerCtx) GetSyntaxNodeIndex(root *sitter.Node) *SyntaxNodeIndex {
 		c.fileFactIndex = &FileFactIndex{}
 	}
 	if c.fileFactIndex.Syntax == nil {
-		c.fileFactIndex.Syntax = BuildSyntaxNodeIndex(root)
+		c.fileFactIndex.Syntax = BuildSyntaxFacts(nil, nil, root)
 	}
-	return c.fileFactIndex.Syntax
+	return c.fileFactIndex.Syntax.Nodes
 }
 
 // SetFuncRangeIndex attaches the file-scoped read-only function range index.

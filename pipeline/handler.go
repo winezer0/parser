@@ -287,6 +287,7 @@ func (p *ExtractPipeline) Run(filePath string, src []byte, pc *basetypes.ParserC
 	if bindingErr != nil {
 		return nil, bindingErr
 	}
+	result.FileFactIndex.FreezeImportFacts(result.ImportBindingFacts)
 	result.Timing.Record(basetypes.StageFinalize, time.Since(finalizeStarted), len(result.Nodes), len(result.Edges))
 	result.Timing.Total = time.Since(started)
 	return result, nil
