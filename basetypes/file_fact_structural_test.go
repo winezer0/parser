@@ -2,7 +2,7 @@ package basetypes
 
 import "testing"
 
-func TestFileAnalysisIndexBuildsOwnerParameterFieldAndTypeLookups(t *testing.T) {
+func TestFileFactIndexBuildsOwnerParameterFieldAndTypeLookups(t *testing.T) {
 	function := &Node{ID: "fn", Kind: KindFunction, Name: "run", StartLine: 1, EndLine: 10, Meta: map[string]any{MetaReceiver: "Worker"}}
 	param := &Node{ID: "param", Kind: KindParam, Name: "input"}
 	field := &Node{ID: "field", Kind: KindField, Name: "value", Meta: map[string]any{MetaReceiver: "Worker"}}
@@ -12,7 +12,7 @@ func TestFileAnalysisIndexBuildsOwnerParameterFieldAndTypeLookups(t *testing.T) 
 		Edges: []*Edge{{From: "param", To: "fn", Kind: EdgeParamOf}},
 	}
 
-	index := BuildFileAnalysisIndex(result)
+	index := BuildFileFactIndex(result)
 	if index.Node("field") != field {
 		t.Fatal("Node did not return the indexed field")
 	}
@@ -36,11 +36,11 @@ func TestFileAnalysisIndexBuildsOwnerParameterFieldAndTypeLookups(t *testing.T) 
 	}
 }
 
-func TestFileAnalysisIndexPreservesAmbiguousCandidates(t *testing.T) {
+func TestFileFactIndexPreservesAmbiguousCandidates(t *testing.T) {
 	first := &Node{ID: "first", Kind: KindFunction, Name: "run", Meta: map[string]any{MetaReceiver: "One"}}
 	second := &Node{ID: "second", Kind: KindFunction, Name: "run", Meta: map[string]any{MetaReceiver: "Two"}}
 	result := &ExtractionResult{Nodes: []*Node{first, second}}
-	index := BuildFileAnalysisIndex(result)
+	index := BuildFileFactIndex(result)
 
 	if got := index.FunctionsNamed("run"); len(got) != 2 || got[0] != first || got[1] != second {
 		t.Fatalf("FunctionsNamed(run) = %#v, want both candidates", got)
@@ -57,27 +57,27 @@ func TestNodeReceiverHandlesNilNode(t *testing.T) {
 	}
 }
 
-func TestHandlerCtxStoresFileAnalysisIndex(t *testing.T) {
+func TestHandlerCtxStoresFileFactIndex(t *testing.T) {
 	ctx := NewHandlerCtx()
-	index := &FileAnalysisIndex{}
-	ctx.SetFileAnalysisIndex(index)
-	if got := ctx.GetFileAnalysisIndex(); got != index {
-		t.Fatalf("GetFileAnalysisIndex() = %p, want %p", got, index)
+	index := &FileFactIndex{}
+	ctx.SetFileFactIndex(index)
+	if got := ctx.GetFileFactIndex(); got != index {
+		t.Fatalf("GetFileFactIndex() = %p, want %p", got, index)
 	}
 
 	var nilCtx *HandlerCtx
-	nilCtx.SetFileAnalysisIndex(index)
-	if got := nilCtx.GetFileAnalysisIndex(); got != nil {
+	nilCtx.SetFileFactIndex(index)
+	if got := nilCtx.GetFileFactIndex(); got != nil {
 		t.Fatalf("nil context returned index %p", got)
 	}
 }
 
-// TestFileAnalysisIndexBuildsLineAndOffsetLookups verifies the shared source indexes.
-func TestFileAnalysisIndexBuildsLineAndOffsetLookups(t *testing.T) {
+// TestFileFactIndexBuildsLineAndOffsetLookups verifies the shared source indexes.
+func TestFileFactIndexBuildsLineAndOffsetLookups(t *testing.T) {
 	function := &Node{ID: "fn", Kind: KindFunction, Name: "run", StartLine: 2, EndLine: 4}
 	call := &Edge{From: "fn", To: "callee", Kind: EdgeCalls, Line: 3}
 	result := &ExtractionResult{Nodes: []*Node{function}, Edges: []*Edge{call}}
-	index := BuildFileAnalysisIndexWithSource(result, []byte("a\nb\ncall()\n"))
+	index := BuildFileFactIndexWithSource(result, []byte("a\nb\ncall()\n"))
 
 	if got := index.FunctionsAtStartLine(2); len(got) != 1 || got[0] != function {
 		t.Fatalf("FunctionsAtStartLine(2) = %#v, want run", got)

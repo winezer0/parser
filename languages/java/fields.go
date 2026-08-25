@@ -7,8 +7,8 @@ import (
 // buildJavaFieldIndex builds an index of className::fieldName → fieldNodeID
 func (h *JavaHandler) buildJavaFieldIndex(result *basetypes.ExtractionResult) map[string]string {
 	index := make(map[string]string)
-	if result != nil && result.FileAnalysisIndex != nil {
-		for _, nodes := range result.FileAnalysisIndex.FieldsByReceiverAndName {
+	if result != nil && result.FileFactIndex != nil {
+		for _, nodes := range result.FileFactIndex.FieldsByReceiverAndName {
 			for _, n := range nodes {
 				if n == nil || n.Kind != basetypes.KindField {
 					continue
@@ -37,8 +37,8 @@ func (h *JavaHandler) buildJavaFieldIndex(result *basetypes.ExtractionResult) ma
 // resolveJavaFieldReceiver resolves the receiver type for field access
 func (h *JavaHandler) resolveJavaFieldReceiver(receiver string, tenv typeEnv, result *basetypes.ExtractionResult, callerID string) string {
 	if receiver == "this" {
-		if result != nil && result.FileAnalysisIndex != nil {
-			return result.FileAnalysisIndex.Receiver(callerID)
+		if result != nil && result.FileFactIndex != nil {
+			return result.FileFactIndex.Receiver(callerID)
 		}
 		for _, n := range result.Nodes {
 			if n.ID == callerID {

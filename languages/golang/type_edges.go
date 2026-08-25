@@ -10,8 +10,8 @@ import (
 func (h *GoHandler) resolveTypeToNode(typeName, pkg, filePath string, em *tsemitter.NodeEmitter) basetypes.ToNode {
 	if filePath != "" {
 		nodes := em.Result.Nodes
-		if em.Result.FileAnalysisIndex != nil {
-			nodes = em.Result.FileAnalysisIndex.TypesNamed(typeName)
+		if em.Result.FileFactIndex != nil {
+			nodes = em.Result.FileFactIndex.TypesNamed(typeName)
 		}
 		for _, n := range nodes {
 			if n.Kind == basetypes.KindType && n.Name == typeName && n.FilePath == filePath {

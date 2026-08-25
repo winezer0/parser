@@ -203,8 +203,8 @@ func (w *javaFlowWalker) walk(node *sitter.Node) {
 }
 
 func (h *JavaHandler) resolveJavaOwnerReceiver(result *basetypes.ExtractionResult, ownerID string) string {
-	if result != nil && result.FileAnalysisIndex != nil {
-		return result.FileAnalysisIndex.Receiver(ownerID)
+	if result != nil && result.FileFactIndex != nil {
+		return result.FileFactIndex.Receiver(ownerID)
 	}
 	for _, n := range result.Nodes {
 		if n.ID == ownerID {
@@ -219,8 +219,8 @@ func (h *JavaHandler) resolveJavaOwnerReceiver(result *basetypes.ExtractionResul
 
 func (h *JavaHandler) buildJavaFieldInfoIndex(result *basetypes.ExtractionResult) javaFieldInfoIndex {
 	idx := make(javaFieldInfoIndex)
-	if result != nil && result.FileAnalysisIndex != nil {
-		for _, nodes := range result.FileAnalysisIndex.FieldsByReceiverAndName {
+	if result != nil && result.FileFactIndex != nil {
+		for _, nodes := range result.FileFactIndex.FieldsByReceiverAndName {
 			for _, n := range nodes {
 				if n == nil {
 					continue

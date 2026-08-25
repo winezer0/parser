@@ -251,7 +251,6 @@ func (p *ExtractPipeline) Run(filePath string, src []byte, pc *basetypes.ParserC
 	// Build the shared file index after node extraction and before any optional stage.
 	ctx.SetFuncRangeIndex(basetypes.BuildFuncRangeIndex(result))
 	result.FileFactIndex = basetypes.BuildFileFactIndexWithSource(result, src)
-	result.FileAnalysisIndex = result.FileFactIndex.Analysis
 	ctx.SetFileFactIndex(result.FileFactIndex)
 	applyFullValueFlowComplexityBudget(result, ctx)
 	result.Timing.Record(basetypes.StageExtractNodes, time.Since(nodesStarted), len(result.Nodes), len(result.Edges))
@@ -299,8 +298,8 @@ func applyFullValueFlowComplexityBudget(result *basetypes.ExtractionResult, ctx 
 	}
 	if len(ctx.FullValueFlowCandidates) == 0 && (ctx.FullValueFlowMaxCandidates > 0 || ctx.FullValueFlowMaxComplexity > 0 || ctx.FullValueFlowMaxLoopDepth > 0) {
 		candidates := result.Nodes
-		if result.FileAnalysisIndex != nil {
-			candidates = result.FileAnalysisIndex.FunctionNodes
+		if result.FileFactIndex != nil {
+			candidates = result.FileFactIndex.FunctionNodes
 		}
 		for _, node := range candidates {
 			if node == nil || (node.Kind != basetypes.KindFunction && node.Kind != basetypes.KindMethod) {

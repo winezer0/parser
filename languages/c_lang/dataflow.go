@@ -51,10 +51,10 @@ type cFlowWalker struct {
 	emittedParams  map[string]struct{}
 	mode           cFlowMode
 	facts          *basetypes.FlowFactCache
-	fileIndex      *basetypes.FileAnalysisIndex
+	fileIndex      *basetypes.FileFactIndex
 }
 
-func (h *CHandler) emitCDataflow(em *tsemitter.NodeEmitter, src []byte, mode cFlowMode, facts *basetypes.FlowFactCache, candidates map[string]bool, fileIndex *basetypes.FileAnalysisIndex, functionBodies *langutils.FunctionBodyIndex) {
+func (h *CHandler) emitCDataflow(em *tsemitter.NodeEmitter, src []byte, mode cFlowMode, facts *basetypes.FlowFactCache, candidates map[string]bool, fileIndex *basetypes.FileFactIndex, functionBodies *langutils.FunctionBodyIndex) {
 	filePath := em.FilePath
 	if em.Root == nil {
 		return

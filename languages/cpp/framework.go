@@ -36,8 +36,8 @@ func (h *CppHandler) markQtObjectClasses(root *sitter.Node, src []byte, result *
 					if child != nil && child.Type() == "type_identifier" {
 						className := child.Content(src)
 						typeNodes := result.Nodes
-						if result.FileAnalysisIndex != nil {
-							typeNodes = result.FileAnalysisIndex.TypesNamed(className)
+						if result.FileFactIndex != nil {
+							typeNodes = result.FileFactIndex.TypesNamed(className)
 						}
 						for _, n := range typeNodes {
 							if n.Name == className && (n.Kind == basetypes.KindType) {

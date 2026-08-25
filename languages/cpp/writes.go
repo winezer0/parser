@@ -71,8 +71,8 @@ type cppFieldInfo struct {
 func (h *CppHandler) buildCppFieldIndex(result *basetypes.ExtractionResult) map[string]cppFieldInfo {
 	index := make(map[string]cppFieldInfo)
 	nodes := result.Nodes
-	if result != nil && result.FileAnalysisIndex != nil {
-		nodes = result.FileAnalysisIndex.FieldNodes
+	if result != nil && result.FileFactIndex != nil {
+		nodes = result.FileFactIndex.FieldNodes
 	}
 	for _, node := range nodes {
 		if node == nil || node.Kind != basetypes.KindField {

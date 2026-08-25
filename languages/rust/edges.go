@@ -204,8 +204,8 @@ func (h *RustHandler) resolveRustRecvType(tenv typeEnv, result *basetypes.Extrac
 }
 
 func (h *RustHandler) findRustFieldNodeID(result *basetypes.ExtractionResult, receiverType string, fieldName string) string {
-	if result != nil && result.FileAnalysisIndex != nil {
-		for _, node := range result.FileAnalysisIndex.Fields(receiverType, fieldName) {
+	if result != nil && result.FileFactIndex != nil {
+		for _, node := range result.FileFactIndex.Fields(receiverType, fieldName) {
 			if node != nil && node.Kind == basetypes.KindField {
 				return node.ID
 			}

@@ -325,8 +325,8 @@ func (h *TSHandler) ProcessClosures(src []byte, em *tsemitter.NodeEmitter, ctx *
 		hc.closureFunctionIDs = closureFunctionIDs
 	}
 	nodes := em.Result.Nodes
-	if em.Result.FileAnalysisIndex != nil {
-		nodes = em.Result.FileAnalysisIndex.FunctionNodes
+	if em.Result.FileFactIndex != nil {
+		nodes = em.Result.FileFactIndex.FunctionNodes
 	}
 	for _, n := range nodes {
 		if n.Kind != basetypes.KindFunction && n.Kind != basetypes.KindMethod {

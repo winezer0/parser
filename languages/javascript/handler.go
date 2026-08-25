@@ -275,8 +275,8 @@ func (h *JSHandler) ProcessBaseValueFlow(src []byte, em *tsemitter.NodeEmitter, 
 func (h *JSHandler) ProcessFramework(src []byte, em *tsemitter.NodeEmitter, ctx *basetypes.HandlerCtx) {
 	functionBodies := h.jsFunctionBodies(em, ctx)
 	nodes := em.Result.Nodes
-	if em.Result.FileAnalysisIndex != nil {
-		nodes = em.Result.FileAnalysisIndex.FunctionNodes
+	if em.Result.FileFactIndex != nil {
+		nodes = em.Result.FileFactIndex.FunctionNodes
 	}
 	for _, n := range nodes {
 		if n.Kind != basetypes.KindFunction && n.Kind != basetypes.KindMethod {
@@ -301,8 +301,8 @@ func (h *JSHandler) ProcessClosures(src []byte, em *tsemitter.NodeEmitter, ctx *
 		hc.closureFunctionIDs = closureFunctionIDs
 	}
 	nodes := em.Result.Nodes
-	if em.Result.FileAnalysisIndex != nil {
-		nodes = em.Result.FileAnalysisIndex.FunctionNodes
+	if em.Result.FileFactIndex != nil {
+		nodes = em.Result.FileFactIndex.FunctionNodes
 	}
 	for _, n := range nodes {
 		if n.Kind != basetypes.KindFunction && n.Kind != basetypes.KindMethod {

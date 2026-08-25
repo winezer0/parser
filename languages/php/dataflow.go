@@ -170,8 +170,8 @@ func findPhpNameInVariable(node *sitter.Node, src []byte) string {
 }
 
 func phpCallerReceiverLookup(callerID string, result *basetypes.ExtractionResult) string {
-	if result != nil && result.FileAnalysisIndex != nil {
-		return result.FileAnalysisIndex.Receiver(callerID)
+	if result != nil && result.FileFactIndex != nil {
+		return result.FileFactIndex.Receiver(callerID)
 	}
 	for _, n := range result.Nodes {
 		if n.ID == callerID {

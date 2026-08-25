@@ -47,10 +47,7 @@ type ExtractionResult struct {
 	Tree  ParseTreeHandle // Associated parse tree handle. Optional interface type with the concrete implementation provided by the pipeline package.
 	// FuncRangeIndex caches function and method ranges for this file.
 	FuncRangeIndex *FuncRangeIndex
-	// FileAnalysisIndex stores the read-only file-level lookup tables built after node extraction.
-	FileAnalysisIndex *FileAnalysisIndex
-	// FileFactIndex is the unified read-only view over file-scoped parser facts.
-	// FileAnalysisIndex remains as the structural-index compatibility field.
+	// FileFactIndex stores the unified read-only file-level lookup tables built after node extraction.
 	FileFactIndex *FileFactIndex
 	// Timing contains the immutable execution report for this extraction.
 	Timing ExtractionTiming

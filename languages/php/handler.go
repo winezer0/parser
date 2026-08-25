@@ -158,8 +158,8 @@ func (h *PhpHandler) ProcessFramework(src []byte, em *tsemitter.NodeEmitter, ctx
 func (h *PhpHandler) ProcessClosures(src []byte, em *tsemitter.NodeEmitter, ctx *basetypes.HandlerCtx) {
 	functionBodies := h.phpFunctionBodies(em, ctx)
 	nodes := em.Result.Nodes
-	if em.Result.FileAnalysisIndex != nil {
-		nodes = em.Result.FileAnalysisIndex.FunctionNodes
+	if em.Result.FileFactIndex != nil {
+		nodes = em.Result.FileFactIndex.FunctionNodes
 	}
 	for _, n := range nodes {
 		if n.Kind != basetypes.KindFunction && n.Kind != basetypes.KindMethod {

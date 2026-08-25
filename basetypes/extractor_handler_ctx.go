@@ -17,7 +17,7 @@ type HandlerCtx struct {
 	extras                     map[string]any // Language-specific extension data.
 }
 
-// SetFileFactIndex attaches the file-scoped read-only fact view.
+// SetFileFactIndex attaches the file-scoped read-only fact index.
 func (c *HandlerCtx) SetFileFactIndex(index *FileFactIndex) {
 	if c == nil {
 		return
@@ -25,32 +25,12 @@ func (c *HandlerCtx) SetFileFactIndex(index *FileFactIndex) {
 	c.fileFactIndex = index
 }
 
-// GetFileFactIndex returns the file-scoped read-only fact view.
+// GetFileFactIndex returns the file-scoped read-only fact index.
 func (c *HandlerCtx) GetFileFactIndex() *FileFactIndex {
 	if c == nil {
 		return nil
 	}
 	return c.fileFactIndex
-}
-
-// SetFileAnalysisIndex attaches the legacy structural index through the fact view.
-func (c *HandlerCtx) SetFileAnalysisIndex(index *FileAnalysisIndex) {
-	if c == nil {
-		return
-	}
-	if index == nil {
-		c.fileFactIndex = nil
-		return
-	}
-	c.fileFactIndex = &FileFactIndex{Analysis: index}
-}
-
-// GetFileAnalysisIndex returns the legacy structural index from the fact view.
-func (c *HandlerCtx) GetFileAnalysisIndex() *FileAnalysisIndex {
-	if c == nil || c.fileFactIndex == nil {
-		return nil
-	}
-	return c.fileFactIndex.Analysis
 }
 
 // SetFuncRangeIndex attaches the file-scoped read-only function range index.

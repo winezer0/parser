@@ -25,8 +25,8 @@ func (h *KtHandler) emitKotlinLambdaCaptures(em *tsemitter.NodeEmitter, src []by
 		functionBodies = langutils.BuildFunctionBodyIndexWithResolver(root, funcRanges, findKotlinFunctionBody, "function_declaration")
 	}
 	nodes := result.Nodes
-	if result.FileAnalysisIndex != nil {
-		nodes = result.FileAnalysisIndex.FunctionNodes
+	if result.FileFactIndex != nil {
+		nodes = result.FileFactIndex.FunctionNodes
 	}
 	for _, n := range nodes {
 		if n.Kind != basetypes.KindFunction && n.Kind != basetypes.KindMethod {

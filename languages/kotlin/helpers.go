@@ -190,8 +190,8 @@ func kotlinArgCountByName(result *basetypes.ExtractionResult, callerID string, n
 		return nil
 	}
 	nodes := result.Nodes
-	if result.FileAnalysisIndex != nil {
-		nodes = result.FileAnalysisIndex.FunctionsNamed(name)
+	if result.FileFactIndex != nil {
+		nodes = result.FileFactIndex.FunctionsNamed(name)
 	}
 	for _, node := range nodes {
 		if node == nil {

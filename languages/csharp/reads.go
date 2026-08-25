@@ -19,8 +19,8 @@ type csharpFieldInfoIndex map[string]csharpFieldInfo
 
 func buildCSharpFieldInfoIndex(result *basetypes.ExtractionResult) csharpFieldInfoIndex {
 	index := make(csharpFieldInfoIndex)
-	if result != nil && result.FileAnalysisIndex != nil {
-		for _, nodes := range result.FileAnalysisIndex.FieldsByReceiverAndName {
+	if result != nil && result.FileFactIndex != nil {
+		for _, nodes := range result.FileFactIndex.FieldsByReceiverAndName {
 			for _, node := range nodes {
 				if node == nil || node.Kind != basetypes.KindField {
 					continue

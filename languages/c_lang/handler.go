@@ -154,9 +154,9 @@ func (h *CHandler) ProcessFullValueFlow(src []byte, em *tsemitter.NodeEmitter, c
 	if ctx != nil {
 		facts, candidates = ctx.Facts, ctx.FullValueFlowCandidates
 	}
-	var fileIndex *basetypes.FileAnalysisIndex
+	var fileIndex *basetypes.FileFactIndex
 	if ctx != nil {
-		fileIndex = ctx.GetFileAnalysisIndex()
+		fileIndex = ctx.GetFileFactIndex()
 	}
 	h.emitCDataflow(em, src, cFlowFull, facts, candidates, fileIndex, h.cFunctionBodies(em, ctx))
 }
@@ -170,9 +170,9 @@ func (h *CHandler) ProcessBaseValueFlow(src []byte, em *tsemitter.NodeEmitter, c
 	if ctx != nil {
 		facts = ctx.Facts
 	}
-	var fileIndex *basetypes.FileAnalysisIndex
+	var fileIndex *basetypes.FileFactIndex
 	if ctx != nil {
-		fileIndex = ctx.GetFileAnalysisIndex()
+		fileIndex = ctx.GetFileFactIndex()
 	}
 	h.emitCDataflow(em, src, cFlowBase, facts, nil, fileIndex, h.cFunctionBodies(em, ctx))
 	materializeCBaseFacts(facts, em)

@@ -174,8 +174,8 @@ func (h *CppHandler) findCppOwnerReceiver(result *basetypes.ExtractionResult, ow
 	if result == nil {
 		return ""
 	}
-	if result.FileAnalysisIndex != nil {
-		return result.FileAnalysisIndex.Receiver(ownerID)
+	if result.FileFactIndex != nil {
+		return result.FileFactIndex.Receiver(ownerID)
 	}
 	for _, node := range result.Nodes {
 		if node == nil {
