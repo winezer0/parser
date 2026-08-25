@@ -8,7 +8,11 @@ import (
 )
 
 func (h *CSharpHandler) emitEFCoreEdges(root *sitter.Node, src []byte, filePath string, result *basetypes.ExtractionResult) {
-	h.emitEFCoreEdgesWithIndex(basetypes.BuildSyntaxNodeIndex(root), src, filePath, result)
+	var index *basetypes.SyntaxNodeIndex
+	if result != nil && result.FileFactIndex != nil && result.FileFactIndex.Syntax != nil {
+		index = result.FileFactIndex.Syntax.Nodes
+	}
+	h.emitEFCoreEdgesWithIndex(index, src, filePath, result)
 }
 
 // emitEFCoreEdgesWithIndex emits EF Core facts from a shared syntax index.

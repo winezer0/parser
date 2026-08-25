@@ -60,7 +60,12 @@ func (h *CSharpHandler) emitCSharpReads(filePath string, src []byte, result *bas
 		return
 	}
 	if index == nil {
-		index = basetypes.BuildSyntaxNodeIndex(root)
+		if result != nil && result.FileFactIndex != nil && result.FileFactIndex.Syntax != nil {
+			index = result.FileFactIndex.Syntax.Nodes
+		}
+	}
+	if index == nil {
+		return
 	}
 	funcRanges := buildFuncRanges(result)
 	methodInfoIndex := buildCSharpMethodInfoIndex(result)

@@ -14,7 +14,12 @@ func (h *CSharpHandler) emitCSharpWrites(filePath string, src []byte, result *ba
 		return
 	}
 	if index == nil {
-		index = basetypes.BuildSyntaxNodeIndex(root)
+		if result != nil && result.FileFactIndex != nil && result.FileFactIndex.Syntax != nil {
+			index = result.FileFactIndex.Syntax.Nodes
+		}
+	}
+	if index == nil {
+		return
 	}
 	funcRanges := buildFuncRanges(result)
 	methodInfoIndex := buildCSharpMethodInfoIndex(result)
