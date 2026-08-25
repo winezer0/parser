@@ -1,5 +1,7 @@
 package basetypes
 
+import "encoding/json"
+
 // Extractor defines the code extractor interface for parsing a single source file into graph nodes and related edges.
 // Only implement facts that support cross-file linking. Do not guess cross-file relationships.
 type Extractor interface {
@@ -42,9 +44,12 @@ type ImportBindingFact struct {
 // If later processing no longer depends on the syntax tree, the extractor may leave Tree nil and close the tree internally.
 // In that case, the flow automatically falls back to the regex-based compatibility path.
 type ExtractionResult struct {
-	Nodes []*Node         // Parsed graph nodes.
-	Edges []*Edge         // Relationship edges between nodes.
-	Tree  ParseTreeHandle // Associated parse tree handle. Optional interface type with the concrete implementation provided by the pipeline package.
+	Nodes []*Node // Parsed graph nodes.
+	Edges []*Edge // Relationship edges between nodes.
+	// PendingDataflowFacts are parser facts whose source identity is not yet
+	// known. They are resolver input, never persisted as Edge.From=UNRS.
+	PendingDataflowFacts []DataflowFact
+	Tree                 ParseTreeHandle // Associated parse tree handle. Optional interface type with the concrete implementation provided by the pipeline package.
 	// FuncRangeIndex caches function and method ranges for this file.
 	FuncRangeIndex *FuncRangeIndex
 	// FileFactIndex stores the unified read-only file-level lookup tables built after node extraction.
@@ -126,6 +131,108 @@ func (r *ExtractionResult) AddEdge(e *Edge) {
 	}
 	r.Edges = append(r.Edges, e)
 	r.edgeIndex[key] = e
+}
+
+// AddPendingDataflowFact records a dataflow relation until resolver evidence
+// can prove its canonical source node.
+func (r *ExtractionResult) AddPendingDataflowFact(edge *Edge) {
+	if r == nil || edge == nil {
+		return
+	}
+	fact := DataflowFactFromEdge(edge)
+	signature := factSignature(fact)
+	for index := range r.PendingDataflowFacts {
+		if factSignature(r.PendingDataflowFacts[index]) == signature {
+			return
+		}
+	}
+	r.PendingDataflowFacts = append(r.PendingDataflowFacts, fact)
+}
+
+// DataflowFactFromEdge extracts only metadata required to rebuild a final edge.
+func DataflowFactFromEdge(edge *Edge) DataflowFact {
+	fact := DataflowFact{}
+	if edge == nil {
+		return fact
+	}
+	fact.Kind, fact.SourceKey, fact.TargetID = edge.Kind, edge.From, edge.To
+	fact.SourceFile, fact.Line, fact.ArgCount = edge.SourceFile, edge.Line, cloneArityRange(edge.ArgCount)
+	fact.Origin, fact.Source = edge.Origin, edge.Source
+	fact.Vias = NormalizeVias(edge.Vias)
+	if edge.Meta == nil {
+		return fact
+	}
+	fact.ArgIndex = metaInt(edge.Meta[MetaArgIndex])
+	_, fact.HasArgIndex = edge.Meta[MetaArgIndex]
+	fact.ArgPosition = metaInt(edge.Meta[MetaArgPosition])
+	_, fact.HasArgPosition = edge.Meta[MetaArgPosition]
+	fact.ReturnIndex = metaInt(edge.Meta[MetaReturnPosition])
+	_, fact.HasReturnIndex = edge.Meta[MetaReturnPosition]
+	fact.SemanticSource, _ = edge.Meta[MetaSemanticSource].(string)
+	fact.SemanticCategory, _ = edge.Meta[MetaSemanticCategory].(string)
+	fact.QueryKey, _ = edge.Meta[MetaQueryKey].(string)
+	fact.BindingVar, _ = edge.Meta[MetaBindingVar].(string)
+	fact.Helper, _ = edge.Meta[MetaHelper].(string)
+	fact.CalleeTarget, _ = edge.Meta[MetaCalleeTarget].(string)
+	fact.SemanticType, _ = edge.Meta[MetaSemanticType].(string)
+	fact.Mode, _ = edge.Meta[MetaMode].(string)
+	fact.Dispatch, _ = edge.Meta[MetaDispatch].(string)
+	fact.Binding, _ = edge.Meta[MetaBinding].(string)
+	fact.RefContext, _ = edge.Meta[MetaRefContext].(string)
+	fact.ReturnUsage, _ = edge.Meta[MetaReturnUsage].(string)
+	fact.ReturnsToCall, _ = edge.Meta[MetaReturnsToCall].(bool)
+	fact.ReceiverType, _ = edge.Meta[MetaReceiverType].(string)
+	fact.ReceiverTypeSource, _ = edge.Meta[MetaReceiverTypeSource].(string)
+	return fact
+}
+
+func metaInt(value any) int {
+	switch typed := value.(type) {
+	case int:
+		return typed
+	case int8:
+		return int(typed)
+	case int16:
+		return int(typed)
+	case int32:
+		return int(typed)
+	case int64:
+		return int(typed)
+	case uint:
+		return int(typed)
+	case uint8:
+		return int(typed)
+	case uint16:
+		return int(typed)
+	case uint32:
+		return int(typed)
+	case uint64:
+		return int(typed)
+	case float64:
+		return int(typed)
+	default:
+		return 0
+	}
+}
+
+func factSignature(fact DataflowFact) string {
+	encoded, err := json.Marshal(fact)
+	if err != nil {
+		return ""
+	}
+	return string(encoded)
+}
+
+func isPendingDataflowEdge(edge *Edge) bool {
+	if edge == nil || !IsCanonicalUnresolvedTarget(edge.From) {
+		return false
+	}
+	switch edge.Kind {
+	case EdgeArgOf, EdgeReturnsTo, EdgeValueFlow:
+		return true
+	default:
+		return false
+	}
 }
 
 // BeginFullValueFlowBudget enables immediate value-flow edge admission control.

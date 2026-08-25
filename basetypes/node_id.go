@@ -1,30 +1,29 @@
 package basetypes
 
-// InitID generates the strict persisted-node ID from the node's own fields.
-func (n *Node) InitID() string {
-	toNode := ToNode{
-		ID:         n.ID,
-		FilePath:   n.FilePath,
-		Name:       n.Name,
-		NodeKind:   n.Kind,
-		StartLine:  n.StartLine,
-		StartCol:   n.StartCol,
-		PkgName:    n.PkgName,
-		TypeName:   n.TypeName,
-		QualName:   n.QualName,
-		Language:   n.Language,
-		Ecosys:     n.Ecosys,
-		ScopeID:    n.ScopeID,
-		ArgCount:   n.ArgCount,
-		IsResolved: true,
+// CanonicalizeID generates the strict persisted-node ID from the node's own fields.
+// It always recomputes the ID so changes to identity fields cannot leave a stale
+// canonical ID in place.
+func (n *Node) CanonicalizeID() string {
+	if n == nil {
+		return ""
 	}
-	n.ID = toNode.InitID()
+	n.ID = n.identityToNode().InitID()
 	return n.ID
 }
 
-// NodeID regenerates ID from the node's own fields to avoid relying on externally precomputed ToNode values.
+// InitID is the compatibility entry point for canonicalizing a persisted node.
+func (n *Node) InitID() string {
+	return n.CanonicalizeID()
+}
+
+// NodeID is kept for compatibility with callers that use it as a mutating ID
+// initializer. New code should prefer CanonicalizeID or InitID.
 func (n *Node) NodeID() string {
-	toNode := ToNode{
+	return n.CanonicalizeID()
+}
+
+func (n *Node) identityToNode() ToNode {
+	return ToNode{
 		ID:         n.ID,
 		FilePath:   n.FilePath,
 		Name:       n.Name,
@@ -36,12 +35,11 @@ func (n *Node) NodeID() string {
 		QualName:   n.QualName,
 		Language:   n.Language,
 		Ecosys:     n.Ecosys,
+		Version:    n.Version,
 		ScopeID:    n.ScopeID,
 		ArgCount:   n.ArgCount,
 		IsResolved: true,
 	}
-	n.ID = toNode.ToNodeID()
-	return n.ID
 }
 
 func (n *Node) UpdateQualName(name string, kind NodeKind) {

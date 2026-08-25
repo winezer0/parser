@@ -1,6 +1,9 @@
 package basetypes
 
-import "reflect"
+import (
+	"fmt"
+	"reflect"
+)
 
 // CanonicalizeKnownNodeEndpoints rewrites resolved edge endpoints to the
 // canonical ID of a unique node in the same extraction result.
@@ -67,6 +70,27 @@ func CanonicalizeNodeIDs(result *ExtractionResult) {
 	result.rebuildIndexes()
 }
 
+// ValidateCanonicalNodeIDs verifies the final parser node boundary. Every
+// persisted parser node must be resolved and its ID must be reproducible from
+// the node fields; unresolved targets belong only in Edge.To.
+func ValidateCanonicalNodeIDs(result *ExtractionResult) error {
+	if result == nil {
+		return nil
+	}
+	for index, node := range result.Nodes {
+		if node == nil {
+			continue
+		}
+		if !IsResolvedTarget(node.ID) {
+			return fmt.Errorf("node %d has non-canonical persisted ID %q", index, node.ID)
+		}
+		if expected := node.identityToNode().InitID(); expected != node.ID {
+			return fmt.Errorf("node %d ID %q does not match canonical identity %q", index, node.ID, expected)
+		}
+	}
+	return nil
+}
+
 func assignDistinctRouteQualNames(nodes []*Node) {
 	groups := make(map[string][]*Node)
 	for _, node := range nodes {
@@ -112,6 +136,7 @@ func nodeIdentityWithoutQualName(node *Node) string {
 		FilePath: node.FilePath, Name: node.Name, NodeKind: node.Kind,
 		StartLine: node.StartLine, StartCol: node.StartCol, PkgName: node.PkgName,
 		TypeName: node.TypeName, Language: node.Language, Ecosys: node.Ecosys,
+		Version: node.Version,
 		ScopeID: node.ScopeID, ArgCount: node.ArgCount, IsResolved: true,
 	}.InitID()
 }
@@ -133,8 +158,14 @@ func canonicalKnownEndpoint(id string, nodes []*Node) string {
 	var match *Node
 	var zeroColumnMatch *Node
 	zeroColumnCount := 0
+	var relaxed *Node
+	relaxedCount := 0
 	for _, node := range nodes {
 		if !nodeMatchesToNode(node, parsed) {
+			if nodeMatchesToNodeIgnoringColumn(node, parsed) {
+				relaxed = node
+				relaxedCount++
+			}
 			continue
 		}
 		if match != nil {
@@ -154,9 +185,27 @@ func canonicalKnownEndpoint(id string, nodes []*Node) string {
 		return zeroColumnMatch.ID
 	}
 	if match == nil {
+		if relaxedCount == 1 {
+			return relaxed.ID
+		}
 		return id
 	}
 	return match.ID
+}
+
+func nodeMatchesToNodeIgnoringColumn(node *Node, parsed ToNode) bool {
+	if node == nil || parsed.NodeKind != node.Kind {
+		return false
+	}
+	if name := parsed.SymbolName(); name != "" && node.Name != name {
+		return false
+	}
+	return (parsed.FilePath == "" || parsed.FilePath == node.FilePath) &&
+		(parsed.StartLine <= 0 || parsed.StartLine == node.StartLine) &&
+		(parsed.TypeName == "" || parsed.TypeName == node.TypeName) &&
+		(parsed.ScopeID == "" || parsed.ScopeID == node.ScopeID) &&
+		(parsed.Version == "" || parsed.Version == node.Version) &&
+		(parsed.ArgCount == nil || reflect.DeepEqual(parsed.ArgCount, node.ArgCount))
 }
 
 func nodeMatchesToNode(node *Node, parsed ToNode) bool {
@@ -179,6 +228,9 @@ func nodeMatchesToNode(node *Node, parsed ToNode) bool {
 		return false
 	}
 	if parsed.ScopeID != "" && parsed.ScopeID != node.ScopeID {
+		return false
+	}
+	if parsed.Version != "" && parsed.Version != node.Version {
 		return false
 	}
 	return parsed.ArgCount == nil || reflect.DeepEqual(parsed.ArgCount, node.ArgCount)

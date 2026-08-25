@@ -46,12 +46,13 @@ type extractRequest struct {
 
 // extractResponse is the single task response returned from a worker subprocess to the main process.
 type extractResponse struct {
-	Seq         uint64
-	Nodes       []*basetypes.Node
-	Edges       []*basetypes.Edge
-	Timing      basetypes.ExtractionTiming
-	ParseErrors int
-	HasParseErr bool
+	Seq                  uint64
+	Nodes                []*basetypes.Node
+	Edges                []*basetypes.Edge
+	PendingDataflowFacts []basetypes.DataflowFact
+	Timing               basetypes.ExtractionTiming
+	ParseErrors          int
+	HasParseErr          bool
 	// Err: a normal error from the extractor, or the description of a caught panic.
 	// Panicked: distinguishes a normal business error from a runtime panic
 	// (a panic does not cause the worker process to exit).
@@ -61,9 +62,10 @@ type extractResponse struct {
 
 // Result is the single-task execution result exposed to callers by the main process.
 type Result struct {
-	Nodes  []*basetypes.Node
-	Edges  []*basetypes.Edge
-	Timing basetypes.ExtractionTiming
+	Nodes                []*basetypes.Node
+	Edges                []*basetypes.Edge
+	PendingDataflowFacts []basetypes.DataflowFact
+	Timing               basetypes.ExtractionTiming
 	// PoolWait is the time spent waiting for an idle parser worker.
 	PoolWait time.Duration
 	// IPC is request/response transport overhead excluding parser execution time.

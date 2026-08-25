@@ -2,6 +2,116 @@ package basetypes
 
 import "strconv"
 
+// DataflowFact is a compact parser-owned relation whose source is unresolved.
+// It contains the semantic projection needed to reconstruct a canonical Edge,
+// without retaining a full Edge or arbitrary metadata map.
+type DataflowFact struct {
+	Kind               EdgeKind
+	SourceKey          string
+	TargetID           string
+	SourceFile         string
+	Line               int
+	ArgIndex           int
+	HasArgIndex        bool
+	ArgPosition        int
+	HasArgPosition     bool
+	ReturnIndex        int
+	HasReturnIndex     bool
+	ArgCount           *ArityRange
+	Origin             string
+	Source             string
+	Vias               []string
+	SemanticSource     string
+	SemanticCategory   string
+	QueryKey           string
+	BindingVar         string
+	Helper             string
+	CalleeTarget       string
+	SemanticType       string
+	Mode               string
+	Dispatch           string
+	Binding            string
+	RefContext         string
+	ReturnUsage        string
+	ReturnsToCall      bool
+	ReceiverType       string
+	ReceiverTypeSource string
+}
+
+// CloneDataflowFact copies a fact without retaining mutable slices or arity storage.
+func CloneDataflowFact(fact DataflowFact) DataflowFact {
+	fact.ArgCount = cloneArityRange(fact.ArgCount)
+	fact.Vias = append([]string(nil), fact.Vias...)
+	return fact
+}
+
+// ToEdge reconstructs the semantic edge after the resolver proves SourceKey.
+// The returned edge is not persisted until its source is replaced by a
+// canonical node ID.
+func (fact DataflowFact) ToEdge(from string) *Edge {
+	meta := make(map[string]any)
+	if fact.HasArgIndex || fact.ArgIndex != 0 {
+		meta[MetaArgIndex] = fact.ArgIndex
+	}
+	if fact.HasArgPosition || fact.ArgPosition != 0 {
+		meta[MetaArgPosition] = fact.ArgPosition
+	}
+	if fact.HasReturnIndex || fact.ReturnIndex != 0 {
+		meta[MetaReturnPosition] = fact.ReturnIndex
+	}
+	if fact.SemanticSource != "" {
+		meta[MetaSemanticSource] = fact.SemanticSource
+	}
+	if fact.SemanticCategory != "" {
+		meta[MetaSemanticCategory] = fact.SemanticCategory
+	}
+	if fact.QueryKey != "" {
+		meta[MetaQueryKey] = fact.QueryKey
+	}
+	if fact.BindingVar != "" {
+		meta[MetaBindingVar] = fact.BindingVar
+	}
+	if fact.Helper != "" {
+		meta[MetaHelper] = fact.Helper
+	}
+	if fact.CalleeTarget != "" {
+		meta[MetaCalleeTarget] = fact.CalleeTarget
+	}
+	if fact.SemanticType != "" {
+		meta[MetaSemanticType] = fact.SemanticType
+	}
+	if fact.Mode != "" {
+		meta[MetaMode] = fact.Mode
+	}
+	if fact.Dispatch != "" {
+		meta[MetaDispatch] = fact.Dispatch
+	}
+	if fact.Binding != "" {
+		meta[MetaBinding] = fact.Binding
+	}
+	if fact.RefContext != "" {
+		meta[MetaRefContext] = fact.RefContext
+	}
+	if fact.ReturnUsage != "" {
+		meta[MetaReturnUsage] = fact.ReturnUsage
+	}
+	if fact.ReturnsToCall {
+		meta[MetaReturnsToCall] = true
+	}
+	if fact.ReceiverType != "" {
+		meta[MetaReceiverType] = fact.ReceiverType
+		meta[MetaReceiverTypeSource] = fact.ReceiverTypeSource
+	}
+	if len(meta) == 0 {
+		meta = nil
+	}
+	return &Edge{
+		From: from, To: fact.TargetID, Kind: fact.Kind, SourceFile: fact.SourceFile,
+		Line: fact.Line, ArgCount: cloneArityRange(fact.ArgCount), Origin: fact.Origin,
+		Source: fact.Source, Vias: append([]string(nil), fact.Vias...), Meta: meta,
+	}
+}
+
 // CallFact stores the materialized call relationships for one source file.
 type CallFact struct {
 	Caller        string

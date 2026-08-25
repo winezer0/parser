@@ -8,16 +8,17 @@ const (
 	MetaContractMeta    = "contract_meta"    // Supplemental contract metadata.
 	MetaContractOrigin  = "contract_origin"  // Contract matching evidence origin; score is derived at query time.
 
-	MetaCandidateCount    = "candidate_count"    // Candidate count.
-	MetaCandidateIDs      = "candidate_ids"      // Candidate node ID list.
-	MetaCandidateSource   = "candidate_source"   // Candidate source description.
-	MetaCandidateEvidence = "candidate_evidence" // Structured resolver candidate evidence.
-	MetaConsumerCount     = "consumer_count"     // Consumer count.
-	MetaProviderCount     = "provider_count"     // Provider count.
-	MetaContractType      = "contract_type"      // Contract type.
-	MetaProvenance        = "provenance"         // Generation source description.
-	MetaSynthesizedBy     = "synthesized_by"     // Component that synthesized the value.
-	MetaCanonicalKey      = "canonical_key"      // Canonicalized key.
+	MetaCandidateCount       = "candidate_count"        // Candidate count.
+	MetaCandidateIDs         = "candidate_ids"          // Candidate node ID list.
+	MetaCandidateSource      = "candidate_source"       // Candidate source description.
+	MetaCandidateEvidence    = "candidate_evidence"     // Structured resolver candidate evidence.
+	MetaQueryCandidateBranch = "query_candidate_branch" // Transient query-only candidate projection.
+	MetaConsumerCount        = "consumer_count"         // Consumer count.
+	MetaProviderCount        = "provider_count"         // Provider count.
+	MetaContractType         = "contract_type"          // Contract type.
+	MetaProvenance           = "provenance"             // Generation source description.
+	MetaSynthesizedBy        = "synthesized_by"         // Component that synthesized the value.
+	MetaCanonicalKey         = "canonical_key"          // Canonicalized key.
 
 	// Resolver scope and reason value constants.
 	// ResolverReasonCrossFileOrDynamic indicates the parser cannot determine a cross-file or dynamic target.
@@ -38,11 +39,11 @@ const (
 
 // CandidateEvidence describes one non-authoritative resolver candidate.
 type CandidateEvidence struct {
-	CandidateID  string  `json:"candidate_id"`
-	MatchType    string  `json:"match_type"`
-	Reason       string  `json:"reason"`
-	ImportPath   string  `json:"import_path,omitempty"`
-	ImportedName string  `json:"imported_name,omitempty"`
+	CandidateID  string `json:"candidate_id"`
+	MatchType    string `json:"match_type"`
+	Reason       string `json:"reason"`
+	ImportPath   string `json:"import_path,omitempty"`
+	ImportedName string `json:"imported_name,omitempty"`
 }
 
 // Parser-extra metadata keys used by specific language extractors.

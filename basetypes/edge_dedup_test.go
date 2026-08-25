@@ -63,6 +63,17 @@ func TestAddEdge_MergesDuplicateOrigin(t *testing.T) {
 	}
 }
 
+func TestNormalizeEdgeDoesNotInventReceiverEvidence(t *testing.T) {
+	edge := &Edge{
+		From: "caller", To: "target", Kind: EdgeCalls,
+		Meta: map[string]any{MetaReceiverType: "Runtime"},
+	}
+	edge.NormalizeEdge()
+	if _, ok := edge.Meta[MetaReceiverTypeSource]; ok {
+		t.Fatal("receiver evidence source must be supplied by the parser, not inferred by normalization")
+	}
+}
+
 func TestDeduplicateEdgesPreservesViaFromEitherDuplicate(t *testing.T) {
 	base := &Edge{
 		From: "caller", To: "target", Kind: EdgeCalls, SourceFile: "main.go", Line: 3,

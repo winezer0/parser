@@ -83,9 +83,35 @@ func (r *ExtractionResult) NormalizeEdges() {
 		return
 	}
 	r.edgeIndex = nil
+	out := r.Edges[:0]
 	for _, edge := range r.Edges {
+		if edge == nil {
+			continue
+		}
 		edge.NormalizeEdge()
+		out = append(out, edge)
 	}
+	r.Edges = out
+}
+
+// DetachPendingDataflowFacts removes only dataflow edges whose source is still
+// unresolved and stores their compact facts for resolver-time source binding.
+// Ordinary parser consumers continue to observe the complete extraction edge
+// set until the indexer explicitly crosses the persistence boundary.
+func (r *ExtractionResult) DetachPendingDataflowFacts() {
+	if r == nil {
+		return
+	}
+	out := r.Edges[:0]
+	for _, edge := range r.Edges {
+		if edge != nil && isPendingDataflowEdge(edge) {
+			r.AddPendingDataflowFact(edge)
+			continue
+		}
+		out = append(out, edge)
+	}
+	r.Edges = out
+	r.edgeIndex = nil
 }
 
 // DeduplicateEdges merges duplicate edges in the extraction result.

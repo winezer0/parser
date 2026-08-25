@@ -86,6 +86,7 @@ func serveOne(reg *tsmgr.Registry, req extractRequest) (resp extractResponse) {
 	if result != nil {
 		resp.Nodes = result.Nodes
 		resp.Edges = result.Edges
+		resp.PendingDataflowFacts = result.PendingDataflowFacts
 		resp.Timing = result.Timing
 		if result.Tree != nil {
 			if result.Tree.HasParseErrors() {

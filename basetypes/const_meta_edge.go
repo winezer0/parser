@@ -14,21 +14,32 @@ const (
 	MetaBinding     = "binding"      // Dependency injection binding type such as gorm, annotation, or decorator.
 
 	// Execution mode and call behavior.
-	MetaMode           = "mode"             // Async or sync execution mode of the relation; values: sync/async/goroutine.
-	MetaIsStaticAccess = "is_static_access" // Whether the edge targets static member access.
-	MetaReceiverType   = "receiver_type"    // Receiver type name matched by the edge.
-	MetaCalleeTarget   = "callee_target"    // Symbol name or path of the callee target, used for data-flow tracing.
-	MetaReturnPosition = "return_position"  // Positional index of a return value in the call result (int).
-	MetaChainType      = "chain_type"       // Type propagation path for chained calls.
-	MetaExternalCall   = "external_call"    // External call marker.
-	MetaReturnsToCall  = "returns_to_call"  // Marker that a return value flows to a call result.
-	MetaSynthetic      = "synthetic"        // Synthetic node or edge marker.
-	MetaSemanticType   = "semantic_type"    // Semantic type string.
+	MetaMode               = "mode"                 // Async or sync execution mode of the relation; values: sync/async/goroutine.
+	MetaIsStaticAccess     = "is_static_access"     // Whether the edge targets static member access.
+	MetaReceiverType       = "receiver_type"        // Receiver type name matched by the edge.
+	MetaReceiverTypeSource = "receiver_type_source" // Evidence source for receiver_type constraint.
+	MetaCalleeTarget       = "callee_target"        // Symbol name or path of the callee target, used for data-flow tracing.
+	MetaReturnPosition     = "return_position"      // Positional index of a return value in the call result (int).
+	MetaChainType          = "chain_type"           // Type propagation path for chained calls.
+	MetaExternalCall       = "external_call"        // External call marker.
+	MetaReturnsToCall      = "returns_to_call"      // Marker that a return value flows to a call result.
+	MetaSynthetic          = "synthetic"            // Synthetic node or edge marker.
+	MetaSemanticType       = "semantic_type"        // Semantic type string.
 
 	// Position and provenance.
 	MetaLine     = "line"      // Source line number metadata.
 	MetaCallLine = "call_line" // Source line number of the call site.
 	MetaSide     = "side"      // Relation side marker.
+)
+
+// Receiver type evidence levels are ordered from authoritative to unavailable.
+const (
+	ReceiverEvidenceExplicitAnnotation = "explicit_annotation"
+	ReceiverEvidenceTypedBinding       = "typed_binding"
+	ReceiverEvidenceFactoryReturn      = "factory_return"
+	ReceiverEvidenceSemantic           = "semantic"
+	ReceiverEvidenceWeakText           = "weak_text"
+	ReceiverEvidenceUnavailable        = "unavailable"
 )
 
 // Edge mode and dispatch value constants.

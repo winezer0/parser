@@ -253,14 +253,15 @@ func (p *Pool) Submit(relPath, language string, content []byte, pc *basetypes.Pa
 			return Result{Panicked: true, Err: resp.Err, PoolWait: poolWait, IPC: ipc}
 		}
 		return Result{
-			Nodes:       resp.Nodes,
-			Edges:       resp.Edges,
-			Timing:      resp.Timing,
-			PoolWait:    poolWait,
-			IPC:         ipc,
-			ParseErrors: resp.ParseErrors,
-			HasParseErr: resp.HasParseErr,
-			Err:         resp.Err,
+			Nodes:                resp.Nodes,
+			Edges:                resp.Edges,
+			PendingDataflowFacts: resp.PendingDataflowFacts,
+			Timing:               resp.Timing,
+			PoolWait:             poolWait,
+			IPC:                  ipc,
+			ParseErrors:          resp.ParseErrors,
+			HasParseErr:          resp.HasParseErr,
+			Err:                  resp.Err,
 		}
 	case <-timer.C:
 		// Worker has timed out and is considered hung; forcibly terminate it.

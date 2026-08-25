@@ -16,8 +16,11 @@ const (
 	MetaFieldComment     = "field_comment"     // Field-level comment.
 
 	// Semantic classification for business meaning on data-flow edges.
-	MetaSemanticCategory = "semantic_category" // Semantic category key.
-	MetaQueryKey         = "query_key"         // Query parameter key name.
-	MetaBindingVar       = "binding_var"       // Request-binding target variable name.
-	MetaHelper           = "helper"            // Helper function or method name.
+	MetaSemanticCategory          = "semantic_category"           // Semantic category key.
+	MetaQueryKey                  = "query_key"                   // Query parameter key name.
+	MetaBindingVar                = "binding_var"                 // Request-binding target variable name.
+	MetaHelper                    = "helper"                      // Helper function or method name.
+	MetaContractBindingStatus     = "contract_binding_status"     // Source-symbol binding status.
+	MetaContractBindingCandidates = "contract_binding_candidates" // Candidate source node IDs.
+	MetaContractBindingReason     = "contract_binding_reason"     // Why source binding was not authoritative.
 )

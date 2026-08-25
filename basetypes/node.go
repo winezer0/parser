@@ -15,7 +15,8 @@ type Node struct {
 	EndLine   int      `json:"end_line,omitempty"`
 	EndCol    int      `json:"end_col,omitempty"`
 	Language  string   `json:"language"`
-	Ecosys    string   `json:"ecosys,omitempty"` // Framework or ecosystem marker, such as express, nestjs, gin, or pubsub.
+	Ecosys    string   `json:"ecosys,omitempty"`  // Framework or ecosystem marker, such as express, nestjs, gin, or pubsub.
+	Version   string   `json:"version,omitempty"` // Module or package version used in canonical module identity.
 	// Source classifies where the node comes from. External checks must use this field through IsExternalSource.
 	Source string `json:"source,omitempty"`
 

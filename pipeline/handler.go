@@ -282,6 +282,9 @@ func (p *ExtractPipeline) Run(filePath string, src []byte, pc *basetypes.ParserC
 	langutils.MaterializeParserOwnedEndpoints(&em)
 	langutils.FillPkgNames(&em)
 	basetypes.CanonicalizeNodeIDs(result)
+	if err := basetypes.ValidateCanonicalNodeIDs(result); err != nil {
+		return nil, fmt.Errorf("pipeline: canonical node contract: %w", err)
+	}
 	langutils.MarkResolverOwnedUnresolvedEdges(result)
 	graphrelations.NormalizeFrameworkMetadata(result)
 	graphrelations.EnsureRouteProvides(result)

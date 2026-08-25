@@ -19,6 +19,44 @@ func TestNodeIDConsistency(t *testing.T) {
 	}
 }
 
+func TestNodeIDRecomputesAfterIdentityChange(t *testing.T) {
+	node := &Node{
+		Kind:      KindFunction,
+		Name:      "Run",
+		FilePath:  "main.go",
+		StartLine: 1,
+		Language:  LanguageGo,
+		ScopeID:   "scope-a",
+	}
+	first := node.NodeID()
+	node.Name = "Serve"
+	second := node.NodeID()
+	if first == second {
+		t.Fatalf("NodeID returned stale ID after identity change: %q", second)
+	}
+	if got := ParseUnifiedNodeID(second).Name; got != "Serve" {
+		t.Fatalf("recomputed NodeID name = %q, want Serve", got)
+	}
+}
+
+func TestValidateCanonicalNodeIDsRejectsUnresolvedOrMismatchedNodes(t *testing.T) {
+	valid := &Node{Kind: KindFunction, Name: "Run", FilePath: "main.go", StartLine: 1, Language: LanguageGo}
+	valid.InitID()
+	if err := ValidateCanonicalNodeIDs(&ExtractionResult{Nodes: []*Node{valid}}); err != nil {
+		t.Fatalf("valid canonical node rejected: %v", err)
+	}
+
+	unresolved := &Node{ID: (ToNode{NodeKind: KindFunction, Name: "Missing"}).ToNodeID(), Kind: KindFunction, Name: "Missing"}
+	if err := ValidateCanonicalNodeIDs(&ExtractionResult{Nodes: []*Node{unresolved}}); err == nil {
+		t.Fatal("unresolved node ID accepted as persisted node")
+	}
+
+	valid.ID = "NODE::stale"
+	if err := ValidateCanonicalNodeIDs(&ExtractionResult{Nodes: []*Node{valid}}); err == nil {
+		t.Fatal("stale node ID accepted")
+	}
+}
+
 // TestNodeIDCollisionDimensions verifies that changes in key identity dimensions do not cause ID collisions.
 func TestNodeIDCollisionDimensions(t *testing.T) {
 	tests := []struct {
