@@ -167,7 +167,7 @@ func (h *RustHandler) buildRustMethodIndex(result *basetypes.ExtractionResult) r
 	index := make(rustMethodIndex)
 	nodes := result.Nodes
 	if result != nil && result.FileFactIndex != nil {
-		nodes = result.FileFactIndex.FunctionNodes
+		nodes = result.FileFactIndex.Functions()
 	}
 	for _, node := range nodes {
 		if node == nil {

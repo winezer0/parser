@@ -44,10 +44,10 @@ func (c *HandlerCtx) GetSyntaxFacts(root *sitter.Node) *SyntaxFacts {
 	if c.fileFactIndex == nil {
 		c.fileFactIndex = &FileFactIndex{}
 	}
-	if c.fileFactIndex.Syntax == nil {
-		c.fileFactIndex.Syntax = BuildSyntaxFacts(nil, nil, root)
+	if c.fileFactIndex.syntax == nil {
+		c.fileFactIndex.syntax = BuildSyntaxFacts(nil, nil, root)
 	}
-	return c.fileFactIndex.Syntax
+	return c.fileFactIndex.syntax
 }
 
 // GetFlowFactBuilder returns the mutable flow collector used during stages.

@@ -34,7 +34,7 @@ func normalizeCSharpTypeName(raw string) string {
 func buildCSharpMethodIndex(result *basetypes.ExtractionResult) csharpMethodIndex {
 	index := make(csharpMethodIndex)
 	if result != nil && result.FileFactIndex != nil {
-		for _, node := range result.FileFactIndex.FunctionNodes {
+		for _, node := range result.FileFactIndex.Functions() {
 			if node == nil || node.Kind != basetypes.KindMethod {
 				continue
 			}
@@ -61,7 +61,7 @@ func buildCSharpMethodIndex(result *basetypes.ExtractionResult) csharpMethodInde
 func buildCSharpMethodInfoIndex(result *basetypes.ExtractionResult) csharpMethodInfoIndex {
 	index := make(csharpMethodInfoIndex)
 	if result != nil && result.FileFactIndex != nil {
-		for _, node := range result.FileFactIndex.FunctionNodes {
+		for _, node := range result.FileFactIndex.Functions() {
 			if node == nil || node.Kind != basetypes.KindMethod {
 				continue
 			}

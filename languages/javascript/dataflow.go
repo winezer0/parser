@@ -166,7 +166,7 @@ func (w *jsFlowWalker) walk(node *sitter.Node) {
 func buildJSFieldInfoIndex(result *basetypes.ExtractionResult) jsFieldInfoIndex {
 	index := make(jsFieldInfoIndex)
 	if result != nil && result.FileFactIndex != nil {
-		for _, nodes := range result.FileFactIndex.FieldsByReceiverAndName {
+		for _, nodes := range result.FileFactIndex.FieldsByReceiver() {
 			for _, node := range nodes {
 				if node == nil || node.Kind != basetypes.KindField {
 					continue

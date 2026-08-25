@@ -127,7 +127,7 @@ func fullValueFlowExecutionCount(result *basetypes.ExtractionResult, ctx *basety
 		return 0
 	}
 	if result.FileFactIndex != nil {
-		return len(result.FileFactIndex.FunctionNodes)
+		return len(result.FileFactIndex.Functions())
 	}
 	count := 0
 	for _, node := range result.Nodes {

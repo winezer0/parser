@@ -302,7 +302,7 @@ func applyFullValueFlowComplexityBudget(result *basetypes.ExtractionResult, ctx 
 	if len(ctx.FullValueFlowCandidates) == 0 && (ctx.FullValueFlowMaxCandidates > 0 || ctx.FullValueFlowMaxComplexity > 0 || ctx.FullValueFlowMaxLoopDepth > 0) {
 		candidates := result.Nodes
 		if result.FileFactIndex != nil {
-			candidates = result.FileFactIndex.FunctionNodes
+			candidates = result.FileFactIndex.Functions()
 		}
 		for _, node := range candidates {
 			if node == nil || (node.Kind != basetypes.KindFunction && node.Kind != basetypes.KindMethod) {

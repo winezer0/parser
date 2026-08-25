@@ -186,7 +186,7 @@ func (h *KtHandler) findKotlinOwnerReceiver(result *basetypes.ExtractionResult, 
 func (h *KtHandler) buildKotlinFieldIndex(result *basetypes.ExtractionResult) ktFieldIndex {
 	index := make(ktFieldIndex)
 	if result != nil && result.FileFactIndex != nil {
-		for _, nodes := range result.FileFactIndex.FieldsByReceiverAndName {
+		for _, nodes := range result.FileFactIndex.FieldsByReceiver() {
 			for _, node := range nodes {
 				if node == nil || node.Kind != basetypes.KindField {
 					continue

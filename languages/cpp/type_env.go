@@ -266,7 +266,7 @@ func resolveCppCallReceiverType(call cppDeferredCall, callerID string, src []byt
 func (h *CppHandler) buildCppTypeIndex(result *basetypes.ExtractionResult, nsMap cppNamespaceMap) map[string]bool {
 	index := make(map[string]bool)
 	if result != nil && result.FileFactIndex != nil {
-		for name := range result.FileFactIndex.TypesByName {
+		for _, name := range result.FileFactIndex.TypeNames() {
 			index[name] = true
 			if i := strings.LastIndex(name, "::"); i > 0 {
 				index[name[i+2:]] = true

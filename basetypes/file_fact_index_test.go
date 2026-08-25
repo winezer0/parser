@@ -32,11 +32,11 @@ func TestFileFactIndexFreezesFlowFacts(t *testing.T) {
 	builder.AddReturn(ReturnFact{Source: "value", Target: "run", Line: 4})
 
 	index.FreezeFlowFacts(builder)
-	if index.Flow == nil || len(index.Flow.Returns()) != 1 {
-		t.Fatalf("FileFactIndex did not freeze flow facts: %#v", index.Flow)
+	if index.FlowFacts() == nil || len(index.FlowFacts().Returns()) != 1 {
+		t.Fatalf("FileFactIndex did not freeze flow facts: %#v", index.FlowFacts())
 	}
 	builder.AddReturn(ReturnFact{Source: "later", Target: "run", Line: 5})
-	if got := len(index.Flow.Returns()); got != 1 {
+	if got := len(index.FlowFacts().Returns()); got != 1 {
 		t.Fatalf("frozen flow facts changed after builder mutation: %d", got)
 	}
 }
@@ -49,6 +49,10 @@ func TestFinalizeFileFactIndexIncludesLateExtractionFacts(t *testing.T) {
 	builder := &FlowFactBuilder{}
 	builder.BeginCollection()
 	index := FinalizeFileFactIndex(result, nil, nil, builder)
-	if index.Node("late") == nil { t.Fatal("final index omitted a late node") }
-	if got := len(index.CallsAtLine(7)); got != 1 { t.Fatalf("call count = %d, want 1", got) }
+	if index.Node("late") == nil {
+		t.Fatal("final index omitted a late node")
+	}
+	if got := len(index.CallsAtLine(7)); got != 1 {
+		t.Fatalf("call count = %d, want 1", got)
+	}
 }

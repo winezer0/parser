@@ -14,8 +14,8 @@ func (h *CSharpHandler) emitCSharpWrites(filePath string, src []byte, result *ba
 		return
 	}
 	if index == nil {
-		if result != nil && result.FileFactIndex != nil && result.FileFactIndex.Syntax != nil {
-			index = result.FileFactIndex.Syntax
+		if result != nil && result.FileFactIndex != nil && result.FileFactIndex.SyntaxFacts() != nil {
+			index = result.FileFactIndex.SyntaxFacts()
 		}
 	}
 	if index == nil {

@@ -71,7 +71,7 @@ func (h *GoHandler) resolveSpawnTarget(c goDeferredCall, result *basetypes.Extra
 	var candidates []*basetypes.Node
 	methodCandidates := result.Nodes
 	if result.FileFactIndex != nil {
-		methodCandidates = result.FileFactIndex.FunctionNodes
+		methodCandidates = result.FileFactIndex.Functions()
 	}
 	for _, n := range methodCandidates {
 		if n.Kind != basetypes.KindMethod {

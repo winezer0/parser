@@ -13,24 +13,115 @@ import (
 // Its candidates are slices because same-name symbols and receiver overloads
 // must remain observable to later resolution logic.
 type FileFactIndex struct {
-	FuncRanges              *FuncRangeIndex
-	Syntax                  *SyntaxFacts
-	Flow                    *FlowFacts
-	NodeByID                map[string]*Node
-	FunctionsByID           map[string]*Node
-	FunctionsByName         map[string][]*Node
-	FunctionsByStartLine    map[int][]*Node
-	FunctionNodes           []*Node
-	FieldNodes              []*Node
-	TypeNodes               []*Node
-	ReceiversByFunction     map[string][]string
-	ParamsByOwner           map[string][]*Node
-	ParamsByOwnerAndName    map[string][]*Node
-	FieldsByReceiverAndName map[string][]*Node
-	TypesByName             map[string][]*Node
-	EdgesByKindAndOwner     map[string][]*Edge
-	CallsByLine             map[int][]*Edge
-	NewlineOffsets          []int
+	funcRanges              *FuncRangeIndex
+	syntax                  *SyntaxFacts
+	flow                    *FlowFacts
+	nodeByID                map[string]*Node
+	functionsByID           map[string]*Node
+	functionsByName         map[string][]*Node
+	functionsByStartLine    map[int][]*Node
+	functionNodes           []*Node
+	fieldNodes              []*Node
+	typeNodes               []*Node
+	receiversByFunction     map[string][]string
+	paramsByOwner           map[string][]*Node
+	paramsByOwnerAndName    map[string][]*Node
+	fieldsByReceiverAndName map[string][]*Node
+	typesByName             map[string][]*Node
+	edgesByKindAndOwner     map[string][]*Edge
+	callsByLine             map[int][]*Edge
+	newlineOffsets          []int
+}
+
+// SyntaxFacts returns the immutable syntax fact view.
+func (i *FileFactIndex) SyntaxFacts() *SyntaxFacts {
+	if i == nil {
+		return nil
+	}
+	return i.syntax
+}
+
+// FlowFacts returns the immutable flow fact snapshot.
+func (i *FileFactIndex) FlowFacts() *FlowFacts {
+	if i == nil {
+		return nil
+	}
+	return i.flow
+}
+
+// FuncRanges returns the immutable function range index.
+func (i *FileFactIndex) FuncRanges() *FuncRangeIndex {
+	if i == nil {
+		return nil
+	}
+	return i.funcRanges
+}
+
+func copyNodes(values []*Node) []*Node { return append([]*Node(nil), values...) }
+func copyEdges(values []*Edge) []*Edge { return append([]*Edge(nil), values...) }
+
+// Functions returns all function and method nodes in source order.
+func (i *FileFactIndex) Functions() []*Node {
+	if i == nil {
+		return nil
+	}
+	return copyNodes(i.functionNodes)
+}
+
+// FieldsAll returns all field nodes in source order.
+func (i *FileFactIndex) FieldsAll() []*Node {
+	if i == nil {
+		return nil
+	}
+	return copyNodes(i.fieldNodes)
+}
+
+// TypesAll returns all type nodes in source order.
+func (i *FileFactIndex) TypesAll() []*Node {
+	if i == nil {
+		return nil
+	}
+	return copyNodes(i.typeNodes)
+}
+
+// FieldsByReceiver returns a copy of the receiver-field candidate map.
+func (i *FileFactIndex) FieldsByReceiver() map[string][]*Node {
+	if i == nil {
+		return nil
+	}
+	return copyNodeMap(i.fieldsByReceiverAndName)
+}
+
+// ParamsByOwners returns a copy of the owner-parameter candidate map.
+func (i *FileFactIndex) ParamsByOwners() map[string][]*Node {
+	if i == nil {
+		return nil
+	}
+	return copyNodeMap(i.paramsByOwner)
+}
+
+// TypeNames returns all type names present in this file.
+func (i *FileFactIndex) TypeNames() []string {
+	if i == nil {
+		return nil
+	}
+	names := make([]string, 0, len(i.typesByName))
+	for name := range i.typesByName {
+		names = append(names, name)
+	}
+	sort.Strings(names)
+	return names
+}
+
+func copyNodeMap(values map[string][]*Node) map[string][]*Node {
+	if values == nil {
+		return nil
+	}
+	result := make(map[string][]*Node, len(values))
+	for key, nodes := range values {
+		result[key] = copyNodes(nodes)
+	}
+	return result
 }
 
 // FreezeFlowFacts publishes a read-only flow snapshot on the file index.
@@ -38,15 +129,15 @@ func (i *FileFactIndex) FreezeFlowFacts(builder *FlowFactBuilder) {
 	if i == nil {
 		return
 	}
-	i.Flow = builder.Snapshot()
+	i.flow = builder.Snapshot()
 }
 
 // FreezeImportFacts publishes the normalized import facts on the syntax view.
 func (i *FileFactIndex) FreezeImportFacts(bindings []ImportBindingFact) {
-	if i == nil || i.Syntax == nil {
+	if i == nil || i.syntax == nil {
 		return
 	}
-	i.Syntax.FreezeImports(bindings)
+	i.syntax.FreezeImports(bindings)
 }
 
 const fileAnalysisIndexSeparator = "\x00"
@@ -68,20 +159,20 @@ func BuildFileFactIndexWithSourceAndRoot(result *ExtractionResult, source []byte
 		return nil
 	}
 	index := &FileFactIndex{
-		FuncRanges:              BuildFuncRangeIndex(result),
-		Syntax:                  BuildSyntaxFacts(result, source, root),
-		NodeByID:                make(map[string]*Node),
-		FunctionsByID:           make(map[string]*Node),
-		FunctionsByName:         make(map[string][]*Node),
-		FunctionsByStartLine:    make(map[int][]*Node),
-		ReceiversByFunction:     make(map[string][]string),
-		ParamsByOwner:           make(map[string][]*Node),
-		ParamsByOwnerAndName:    make(map[string][]*Node),
-		FieldsByReceiverAndName: make(map[string][]*Node),
-		TypesByName:             make(map[string][]*Node),
-		EdgesByKindAndOwner:     make(map[string][]*Edge),
-		CallsByLine:             make(map[int][]*Edge),
-		NewlineOffsets:          buildNewlineOffsets(source),
+		funcRanges:              BuildFuncRangeIndex(result),
+		syntax:                  BuildSyntaxFacts(result, source, root),
+		nodeByID:                make(map[string]*Node),
+		functionsByID:           make(map[string]*Node),
+		functionsByName:         make(map[string][]*Node),
+		functionsByStartLine:    make(map[int][]*Node),
+		receiversByFunction:     make(map[string][]string),
+		paramsByOwner:           make(map[string][]*Node),
+		paramsByOwnerAndName:    make(map[string][]*Node),
+		fieldsByReceiverAndName: make(map[string][]*Node),
+		typesByName:             make(map[string][]*Node),
+		edgesByKindAndOwner:     make(map[string][]*Edge),
+		callsByLine:             make(map[int][]*Edge),
+		newlineOffsets:          buildNewlineOffsets(source),
 	}
 	for _, node := range result.Nodes {
 		index.addNode(node)
@@ -105,29 +196,29 @@ func (i *FileFactIndex) addNode(node *Node) {
 		return
 	}
 	if node.ID != "" {
-		i.NodeByID[node.ID] = node
+		i.nodeByID[node.ID] = node
 	}
 	if isFunctionNode(node) {
-		i.FunctionsByID[node.ID] = node
-		i.FunctionNodes = append(i.FunctionNodes, node)
-		i.FunctionsByStartLine[node.StartLine] = append(i.FunctionsByStartLine[node.StartLine], node)
+		i.functionsByID[node.ID] = node
+		i.functionNodes = append(i.functionNodes, node)
+		i.functionsByStartLine[node.StartLine] = append(i.functionsByStartLine[node.StartLine], node)
 		if node.Name != "" {
-			i.FunctionsByName[node.Name] = append(i.FunctionsByName[node.Name], node)
+			i.functionsByName[node.Name] = append(i.functionsByName[node.Name], node)
 		}
 		if receiver := nodeReceiver(node); receiver != "" {
-			i.ReceiversByFunction[node.ID] = appendUniqueString(i.ReceiversByFunction[node.ID], receiver)
+			i.receiversByFunction[node.ID] = appendUniqueString(i.receiversByFunction[node.ID], receiver)
 		}
 	}
 	if isFieldNode(node) {
-		i.FieldNodes = append(i.FieldNodes, node)
+		i.fieldNodes = append(i.fieldNodes, node)
 	}
 	if receiver := nodeReceiver(node); receiver != "" && isFieldNode(node) {
 		key := fileAnalysisKey(receiver, node.Name)
-		i.FieldsByReceiverAndName[key] = append(i.FieldsByReceiverAndName[key], node)
+		i.fieldsByReceiverAndName[key] = append(i.fieldsByReceiverAndName[key], node)
 	}
 	if node.Name != "" && isTypeNode(node) {
-		i.TypeNodes = append(i.TypeNodes, node)
-		i.TypesByName[node.Name] = append(i.TypesByName[node.Name], node)
+		i.typeNodes = append(i.typeNodes, node)
+		i.typesByName[node.Name] = append(i.typesByName[node.Name], node)
 	}
 }
 
@@ -140,13 +231,13 @@ func (i *FileFactIndex) addParamOwners(edges []*Edge) {
 		if edge == nil || edge.Kind != EdgeParamOf {
 			continue
 		}
-		param := i.NodeByID[edge.From]
+		param := i.nodeByID[edge.From]
 		if param == nil || param.Kind != KindParam || param.Name == "" {
 			continue
 		}
 		key := fileAnalysisKey(edge.To, param.Name)
-		i.ParamsByOwnerAndName[key] = append(i.ParamsByOwnerAndName[key], param)
-		i.ParamsByOwner[edge.To] = append(i.ParamsByOwner[edge.To], param)
+		i.paramsByOwnerAndName[key] = append(i.paramsByOwnerAndName[key], param)
+		i.paramsByOwner[edge.To] = append(i.paramsByOwner[edge.To], param)
 	}
 }
 
@@ -160,9 +251,9 @@ func (i *FileFactIndex) addEdgeOwners(edges []*Edge) {
 			continue
 		}
 		key := fileAnalysisKey(string(edge.Kind), edge.To)
-		i.EdgesByKindAndOwner[key] = append(i.EdgesByKindAndOwner[key], edge)
+		i.edgesByKindAndOwner[key] = append(i.edgesByKindAndOwner[key], edge)
 		if edge.Kind == EdgeCalls {
-			i.CallsByLine[edge.Line] = append(i.CallsByLine[edge.Line], edge)
+			i.callsByLine[edge.Line] = append(i.callsByLine[edge.Line], edge)
 		}
 	}
 }
@@ -172,7 +263,7 @@ func (i *FileFactIndex) Node(id string) *Node {
 	if i == nil {
 		return nil
 	}
-	return i.NodeByID[id]
+	return i.nodeByID[id]
 }
 
 // FunctionsNamed returns all same-name function and method candidates.
@@ -180,7 +271,7 @@ func (i *FileFactIndex) FunctionsNamed(name string) []*Node {
 	if i == nil {
 		return nil
 	}
-	return i.FunctionsByName[name]
+	return copyNodes(i.functionsByName[name])
 }
 
 // FunctionsAtStartLine returns function candidates beginning at one source line.
@@ -188,7 +279,7 @@ func (i *FileFactIndex) FunctionsAtStartLine(line int) []*Node {
 	if i == nil {
 		return nil
 	}
-	return i.FunctionsByStartLine[line]
+	return copyNodes(i.functionsByStartLine[line])
 }
 
 // CallsAtLine returns call edges emitted at one source line.
@@ -196,7 +287,7 @@ func (i *FileFactIndex) CallsAtLine(line int) []*Edge {
 	if i == nil {
 		return nil
 	}
-	return i.CallsByLine[line]
+	return copyEdges(i.callsByLine[line])
 }
 
 // LineAtOffset converts a zero-based source byte offset to a one-based line number.
@@ -204,8 +295,8 @@ func (i *FileFactIndex) LineAtOffset(offset int) int {
 	if i == nil || offset < 0 {
 		return 0
 	}
-	line := sort.Search(len(i.NewlineOffsets), func(index int) bool {
-		return i.NewlineOffsets[index] > offset
+	line := sort.Search(len(i.newlineOffsets), func(index int) bool {
+		return i.newlineOffsets[index] > offset
 	})
 	if line == 0 {
 		return 1
@@ -215,10 +306,10 @@ func (i *FileFactIndex) LineAtOffset(offset int) int {
 
 // Receiver returns the unique receiver for a function, or an empty string when ambiguous.
 func (i *FileFactIndex) Receiver(functionID string) string {
-	if i == nil || len(i.ReceiversByFunction[functionID]) != 1 {
+	if i == nil || len(i.receiversByFunction[functionID]) != 1 {
 		return ""
 	}
-	return i.ReceiversByFunction[functionID][0]
+	return i.receiversByFunction[functionID][0]
 }
 
 // Params returns all parameters with the given owner and source name.
@@ -226,7 +317,7 @@ func (i *FileFactIndex) Params(ownerID, name string) []*Node {
 	if i == nil {
 		return nil
 	}
-	return i.ParamsByOwnerAndName[fileAnalysisKey(ownerID, name)]
+	return copyNodes(i.paramsByOwnerAndName[fileAnalysisKey(ownerID, name)])
 }
 
 // ParamsForOwner returns all parameters belonging to one owner in source order.
@@ -234,7 +325,7 @@ func (i *FileFactIndex) ParamsForOwner(ownerID string) []*Node {
 	if i == nil {
 		return nil
 	}
-	return i.ParamsByOwner[ownerID]
+	return copyNodes(i.paramsByOwner[ownerID])
 }
 
 // Fields returns all fields matching a receiver and source name.
@@ -242,7 +333,7 @@ func (i *FileFactIndex) Fields(receiver, name string) []*Node {
 	if i == nil {
 		return nil
 	}
-	return i.FieldsByReceiverAndName[fileAnalysisKey(receiver, name)]
+	return copyNodes(i.fieldsByReceiverAndName[fileAnalysisKey(receiver, name)])
 }
 
 // TypesNamed returns all type candidates with the given source name.
@@ -250,7 +341,7 @@ func (i *FileFactIndex) TypesNamed(name string) []*Node {
 	if i == nil {
 		return nil
 	}
-	return i.TypesByName[name]
+	return copyNodes(i.typesByName[name])
 }
 
 // EdgesForOwner returns edges of one kind whose target is the owner node.
@@ -258,7 +349,7 @@ func (i *FileFactIndex) EdgesForOwner(kind EdgeKind, ownerID string) []*Edge {
 	if i == nil {
 		return nil
 	}
-	return i.EdgesByKindAndOwner[fileAnalysisKey(string(kind), ownerID)]
+	return copyEdges(i.edgesByKindAndOwner[fileAnalysisKey(string(kind), ownerID)])
 }
 
 // buildNewlineOffsets builds source line-start offsets for framework scanners.

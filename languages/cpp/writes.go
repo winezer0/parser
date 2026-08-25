@@ -72,7 +72,7 @@ func (h *CppHandler) buildCppFieldIndex(result *basetypes.ExtractionResult) map[
 	index := make(map[string]cppFieldInfo)
 	nodes := result.Nodes
 	if result != nil && result.FileFactIndex != nil {
-		nodes = result.FileFactIndex.FieldNodes
+		nodes = result.FileFactIndex.FieldsAll()
 	}
 	for _, node := range nodes {
 		if node == nil || node.Kind != basetypes.KindField {

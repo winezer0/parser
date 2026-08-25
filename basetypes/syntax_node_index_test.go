@@ -37,7 +37,7 @@ func TestHandlerCtxOwnsSyntaxNodeIndex(t *testing.T) {
 	if first == nil || first != second {
 		t.Fatal("expected FileFactIndex to cache the syntax index")
 	}
-	if ctx.GetFileFactIndex() == nil || ctx.GetFileFactIndex().Syntax != first || len(first.All()) == 0 {
+	if ctx.GetFileFactIndex() == nil || ctx.GetFileFactIndex().SyntaxFacts() != first || len(first.All()) == 0 {
 		t.Fatal("syntax index was not stored in FileFactIndex")
 	}
 }

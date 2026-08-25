@@ -29,8 +29,8 @@ type phpDoctrineEntity struct {
 
 func (h *PhpHandler) emitSymfonyRoutes(src []byte, filePath string, em *tsemitter.NodeEmitter) {
 	var index *basetypes.SyntaxFacts
-	if em != nil && em.Result != nil && em.Result.FileFactIndex != nil && em.Result.FileFactIndex.Syntax != nil {
-		index = em.Result.FileFactIndex.Syntax
+	if em != nil && em.Result != nil && em.Result.FileFactIndex != nil && em.Result.FileFactIndex.SyntaxFacts() != nil {
+		index = em.Result.FileFactIndex.SyntaxFacts()
 	}
 	h.emitSymfonyRoutesWithIndex(src, filePath, em, index)
 }
@@ -147,8 +147,8 @@ func (h *PhpHandler) buildSymfonyRouteNode(route phpSymfonyRoute, filePath strin
 
 func (h *PhpHandler) emitSymfonyDoctrineEntities(root *sitter.Node, src []byte, filePath string, em *tsemitter.NodeEmitter) {
 	var index *basetypes.SyntaxFacts
-	if em != nil && em.Result != nil && em.Result.FileFactIndex != nil && em.Result.FileFactIndex.Syntax != nil {
-		index = em.Result.FileFactIndex.Syntax
+	if em != nil && em.Result != nil && em.Result.FileFactIndex != nil && em.Result.FileFactIndex.SyntaxFacts() != nil {
+		index = em.Result.FileFactIndex.SyntaxFacts()
 	}
 	h.emitSymfonyDoctrineEntitiesWithIndex(index, src, filePath, em)
 }

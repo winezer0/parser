@@ -220,7 +220,7 @@ func (h *JavaHandler) resolveJavaOwnerReceiver(result *basetypes.ExtractionResul
 func (h *JavaHandler) buildJavaFieldInfoIndex(result *basetypes.ExtractionResult) javaFieldInfoIndex {
 	idx := make(javaFieldInfoIndex)
 	if result != nil && result.FileFactIndex != nil {
-		for _, nodes := range result.FileFactIndex.FieldsByReceiverAndName {
+		for _, nodes := range result.FileFactIndex.FieldsByReceiver() {
 			for _, n := range nodes {
 				if n == nil {
 					continue

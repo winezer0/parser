@@ -10,7 +10,7 @@ import (
 func (h *TSHandler) buildTSFieldInfoIndex(result *basetypes.ExtractionResult) tsFieldInfoIndex {
 	index := make(tsFieldInfoIndex)
 	if result != nil && result.FileFactIndex != nil {
-		for _, nodes := range result.FileFactIndex.FieldsByReceiverAndName {
+		for _, nodes := range result.FileFactIndex.FieldsByReceiver() {
 			for _, node := range nodes {
 				if node == nil || node.Kind != basetypes.KindField {
 					continue

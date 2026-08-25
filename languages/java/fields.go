@@ -8,7 +8,7 @@ import (
 func (h *JavaHandler) buildJavaFieldIndex(result *basetypes.ExtractionResult) map[string]string {
 	index := make(map[string]string)
 	if result != nil && result.FileFactIndex != nil {
-		for _, nodes := range result.FileFactIndex.FieldsByReceiverAndName {
+		for _, nodes := range result.FileFactIndex.FieldsByReceiver() {
 			for _, n := range nodes {
 				if n == nil || n.Kind != basetypes.KindField {
 					continue

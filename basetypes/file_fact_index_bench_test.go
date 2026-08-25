@@ -27,7 +27,7 @@ func BenchmarkBuildFileFactIndexWithSyntaxFacts(b *testing.B) {
 	b.ResetTimer()
 	for index := 0; index < b.N; index++ {
 		facts := BuildFileFactIndexWithSourceAndRoot(&ExtractionResult{}, source, tree.RootNode())
-		if facts == nil || facts.Syntax == nil {
+		if facts == nil || facts.SyntaxFacts() == nil {
 			b.Fatal("missing file facts")
 		}
 	}

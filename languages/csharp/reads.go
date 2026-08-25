@@ -19,7 +19,7 @@ type csharpFieldInfoIndex map[string]csharpFieldInfo
 func buildCSharpFieldInfoIndex(result *basetypes.ExtractionResult) csharpFieldInfoIndex {
 	index := make(csharpFieldInfoIndex)
 	if result != nil && result.FileFactIndex != nil {
-		for _, nodes := range result.FileFactIndex.FieldsByReceiverAndName {
+		for _, nodes := range result.FileFactIndex.FieldsByReceiver() {
 			for _, node := range nodes {
 				if node == nil || node.Kind != basetypes.KindField {
 					continue
@@ -60,8 +60,8 @@ func (h *CSharpHandler) emitCSharpReads(filePath string, src []byte, result *bas
 		return
 	}
 	if index == nil {
-		if result != nil && result.FileFactIndex != nil && result.FileFactIndex.Syntax != nil {
-			index = result.FileFactIndex.Syntax
+		if result != nil && result.FileFactIndex != nil && result.FileFactIndex.SyntaxFacts() != nil {
+			index = result.FileFactIndex.SyntaxFacts()
 		}
 	}
 	if index == nil {

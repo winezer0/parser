@@ -26,7 +26,7 @@ func (h *KtHandler) emitKotlinLambdaCaptures(em *tsemitter.NodeEmitter, src []by
 	}
 	nodes := result.Nodes
 	if result.FileFactIndex != nil {
-		nodes = result.FileFactIndex.FunctionNodes
+		nodes = result.FileFactIndex.Functions()
 	}
 	for _, n := range nodes {
 		if n.Kind != basetypes.KindFunction && n.Kind != basetypes.KindMethod {

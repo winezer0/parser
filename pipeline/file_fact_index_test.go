@@ -14,10 +14,10 @@ func TestExtractPublishesUnifiedFileFactIndex(t *testing.T) {
 	if result == nil || result.FileFactIndex == nil {
 		t.Fatal("extractor did not publish FileFactIndex")
 	}
-	if len(result.FileFactIndex.FunctionNodes) == 0 {
+	if len(result.FileFactIndex.Functions()) == 0 {
 		t.Fatal("FileFactIndex did not publish the structural lookup view")
 	}
-	if result.FileFactIndex.Syntax == nil || len(result.FileFactIndex.Syntax.All()) == 0 || result.FileFactIndex.Flow == nil {
+	if result.FileFactIndex.SyntaxFacts() == nil || len(result.FileFactIndex.SyntaxFacts().All()) == 0 || result.FileFactIndex.FlowFacts() == nil {
 		t.Fatal("FileFactIndex did not publish syntax and flow facts")
 	}
 }

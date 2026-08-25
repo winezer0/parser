@@ -9,8 +9,8 @@ import (
 
 func (h *CSharpHandler) emitEFCoreEdges(root *sitter.Node, src []byte, filePath string, result *basetypes.ExtractionResult) {
 	var index *basetypes.SyntaxFacts
-	if result != nil && result.FileFactIndex != nil && result.FileFactIndex.Syntax != nil {
-		index = result.FileFactIndex.Syntax
+	if result != nil && result.FileFactIndex != nil && result.FileFactIndex.SyntaxFacts() != nil {
+		index = result.FileFactIndex.SyntaxFacts()
 	}
 	h.emitEFCoreEdgesWithIndex(index, src, filePath, result)
 }

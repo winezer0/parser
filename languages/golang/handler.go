@@ -237,7 +237,7 @@ func (h *GoHandler) emitGoFuncDataflows(result *basetypes.ExtractionResult, src 
 	}
 	functionNodes := result.Nodes
 	if result.FileFactIndex != nil {
-		functionNodes = result.FileFactIndex.FunctionNodes
+		functionNodes = result.FileFactIndex.Functions()
 	}
 	for _, n := range functionNodes {
 		if n.Kind == basetypes.KindFunction && n.FilePath == filePath {
@@ -293,7 +293,7 @@ func (h *GoHandler) ProcessClosures(src []byte, em *tsemitter.NodeEmitter, ctx *
 	}
 	functionNodes := em.Result.Nodes
 	if em.Result.FileFactIndex != nil {
-		functionNodes = em.Result.FileFactIndex.FunctionNodes
+		functionNodes = em.Result.FileFactIndex.Functions()
 	}
 	for _, n := range functionNodes {
 		if n.Kind != basetypes.KindFunction && n.Kind != basetypes.KindMethod {
