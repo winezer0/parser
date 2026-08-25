@@ -7,7 +7,6 @@ import (
 
 	"github.com/winezer0/parser/basetypes"
 	"github.com/winezer0/parser/graphrelations"
-	"github.com/winezer0/parser/languages/langutils"
 	"github.com/winezer0/parser/tsemitter"
 	sitter "github.com/winezer0/parser/tsitter"
 )
@@ -61,7 +60,7 @@ func detectJSRouteExpr(callExpr *sitter.Node, src []byte) (string, bool) {
 	return path, true
 }
 
-func detectJSExpressRoutes(index *langutils.SyntaxNodeIndex, src []byte) []expressRouteEvent {
+func detectJSExpressRoutes(index *basetypes.SyntaxFacts, src []byte) []expressRouteEvent {
 	text := string(src)
 	if !strings.Contains(text, "express") {
 		return nil
@@ -167,7 +166,7 @@ func routeEventRawPath(event expressRouteEvent) string {
 	return event.path
 }
 
-func (h *JSHandler) mineJSExpressRoutes(src []byte, em *tsemitter.NodeEmitter, index *langutils.SyntaxNodeIndex) {
+func (h *JSHandler) mineJSExpressRoutes(src []byte, em *tsemitter.NodeEmitter, index *basetypes.SyntaxFacts) {
 	events := detectJSExpressRoutes(index, src)
 	h.emitJSExpressRoutes(events, em)
 	emitJSExpressRouterFacts(string(src), em)

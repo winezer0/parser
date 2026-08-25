@@ -1,36 +1,61 @@
 package basetypes
 
+import sitter "github.com/winezer0/parser/tsitter"
+
 // HandlerCtx is the shared handler context that aggregates common state across language extractors.
 // TODO: it is not used very effectively yet and still needs refinement.
 // Each language can access extension data through Get and Set, such as tenv, aliases, or annotationSeen.
 type HandlerCtx struct {
-	TypeEnv                    map[string]string  // Type environment that maps local variables to type names.
-	Imports                    map[string]string  // Import mapping from alias to import path.
-	Seen                       map[string]bool    // Global deduplication set.
-	Facts                      *FlowFactCache     // Reusable single-file flow facts.
-	funcRangeIndex             *FuncRangeIndex    // Read-only function range index for the current file.
-	fileAnalysisIndex          *FileAnalysisIndex // Read-only result indexes for the current file.
-	FullValueFlowCandidates    map[string]bool    // Optional function IDs selected for full flow.
+	TypeEnv                    map[string]string // Type environment that maps local variables to type names.
+	Imports                    map[string]string // Import mapping from alias to import path.
+	Seen                       map[string]bool   // Global deduplication set.
+	flowBuilder                *FlowFactBuilder  // Mutable single-file flow facts during stage execution.
+	funcRangeIndex             *FuncRangeIndex   // Read-only function range index for the current file.
+	fileFactIndex              *FileFactIndex    // Unified read-only facts for the current file.
+	FullValueFlowCandidates    map[string]bool   // Optional function IDs selected for full flow.
 	FullValueFlowMaxCandidates int
 	FullValueFlowMaxComplexity int
 	FullValueFlowMaxLoopDepth  int
 	extras                     map[string]any // Language-specific extension data.
 }
 
-// SetFileAnalysisIndex attaches the file-scoped read-only result index.
-func (c *HandlerCtx) SetFileAnalysisIndex(index *FileAnalysisIndex) {
+// SetFileFactIndex attaches the file-scoped read-only fact index.
+func (c *HandlerCtx) SetFileFactIndex(index *FileFactIndex) {
 	if c == nil {
 		return
 	}
-	c.fileAnalysisIndex = index
+	c.fileFactIndex = index
 }
 
-// GetFileAnalysisIndex returns the file-scoped read-only result index.
-func (c *HandlerCtx) GetFileAnalysisIndex() *FileAnalysisIndex {
+// GetFileFactIndex returns the file-scoped read-only fact index.
+func (c *HandlerCtx) GetFileFactIndex() *FileFactIndex {
 	if c == nil {
 		return nil
 	}
-	return c.fileAnalysisIndex
+	return c.fileFactIndex
+}
+
+// GetSyntaxFacts returns the file-owned syntax facts, building them lazily
+// only when a context was created outside the standard extraction pipeline.
+func (c *HandlerCtx) GetSyntaxFacts(root *sitter.Node) *SyntaxFacts {
+	if c == nil {
+		return BuildSyntaxFacts(nil, nil, root)
+	}
+	if c.fileFactIndex == nil {
+		c.fileFactIndex = &FileFactIndex{}
+	}
+	if c.fileFactIndex.syntax == nil {
+		c.fileFactIndex.syntax = BuildSyntaxFacts(nil, nil, root)
+	}
+	return c.fileFactIndex.syntax
+}
+
+// GetFlowFactBuilder returns the mutable flow collector used during stages.
+func (c *HandlerCtx) GetFlowFactBuilder() *FlowFactBuilder {
+	if c == nil {
+		return nil
+	}
+	return c.flowBuilder
 }
 
 // SetFuncRangeIndex attaches the file-scoped read-only function range index.
@@ -55,7 +80,7 @@ func NewHandlerCtx() *HandlerCtx {
 		TypeEnv:                 make(map[string]string),
 		Imports:                 make(map[string]string),
 		Seen:                    make(map[string]bool),
-		Facts:                   &FlowFactCache{},
+		flowBuilder:             &FlowFactBuilder{},
 		FullValueFlowCandidates: make(map[string]bool),
 		extras:                  make(map[string]any),
 	}

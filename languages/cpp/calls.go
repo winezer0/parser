@@ -106,8 +106,8 @@ func (h *CppHandler) emitCppNewCallEdge(em *tsemitter.NodeEmitter, call cppDefer
 func (h *CppHandler) buildCppMethodIndex(result *basetypes.ExtractionResult) cppMethodIndex {
 	index := make(cppMethodIndex)
 	nodes := result.Nodes
-	if result != nil && result.FileAnalysisIndex != nil {
-		nodes = result.FileAnalysisIndex.FunctionNodes
+	if result != nil && result.FileFactIndex != nil {
+		nodes = result.FileFactIndex.Functions()
 	}
 	for _, node := range nodes {
 		if node == nil || node.Kind != basetypes.KindMethod {

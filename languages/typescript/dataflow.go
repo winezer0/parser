@@ -47,10 +47,10 @@ type tsFlowWalker struct {
 	fieldIndex     tsFieldInfoIndex
 	emittedLocals  map[string]struct{}
 	mode           tsFlowMode
-	facts          *basetypes.FlowFactCache
+	facts          *basetypes.FlowFactBuilder
 }
 
-func (h *TSHandler) emitTSDataflow(em *tsemitter.NodeEmitter, src []byte, mode tsFlowMode, facts *basetypes.FlowFactCache, candidates map[string]bool, functionBodies *langutils.FunctionBodyIndex, ctx *basetypes.HandlerCtx) {
+func (h *TSHandler) emitTSDataflow(em *tsemitter.NodeEmitter, src []byte, mode tsFlowMode, facts *basetypes.FlowFactBuilder, candidates map[string]bool, functionBodies *langutils.FunctionBodyIndex, ctx *basetypes.HandlerCtx) {
 	filePath := em.FilePath
 	root := em.Root
 	if root == nil {

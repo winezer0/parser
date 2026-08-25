@@ -46,8 +46,8 @@ func (h *CHandler) cResolveReceiver(varName, callerID string, tenv map[string]ma
 
 // cResolveFieldID Finds the resolved field node ID by field name and receiver type
 func (h *CHandler) cResolveFieldID(filePath, receiverType, fieldName string, result *basetypes.ExtractionResult) string {
-	if result != nil && result.FileAnalysisIndex != nil {
-		for _, node := range result.FileAnalysisIndex.Fields(receiverType, fieldName) {
+	if result != nil && result.FileFactIndex != nil {
+		for _, node := range result.FileFactIndex.Fields(receiverType, fieldName) {
 			if node != nil && node.Kind == basetypes.KindField {
 				return node.ID
 			}
@@ -67,8 +67,8 @@ func (h *CHandler) cResolveFieldID(filePath, receiverType, fieldName string, res
 
 // cFieldExistsInResult checks whether the field node exists in the result
 func (h *CHandler) cFieldExistsInResult(fieldID string, result *basetypes.ExtractionResult) bool {
-	if result != nil && result.FileAnalysisIndex != nil {
-		return result.FileAnalysisIndex.Node(fieldID) != nil
+	if result != nil && result.FileFactIndex != nil {
+		return result.FileFactIndex.Node(fieldID) != nil
 	}
 	for _, n := range result.Nodes {
 		if n != nil && n.ID == fieldID {

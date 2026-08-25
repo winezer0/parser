@@ -53,8 +53,8 @@ func findFactoryReturnType(name string, result *basetypes.ExtractionResult) stri
 	}
 	var fallback string
 	nodes := result.Nodes
-	if result.FileAnalysisIndex != nil {
-		nodes = result.FileAnalysisIndex.FunctionsNamed(name)
+	if result.FileFactIndex != nil {
+		nodes = result.FileFactIndex.FunctionsNamed(name)
 	}
 	for _, n := range nodes {
 		if n.Kind != basetypes.KindFunction && n.Kind != basetypes.KindMethod {
@@ -82,8 +82,8 @@ func isKnownType(name string, result *basetypes.ExtractionResult) bool {
 		return false
 	}
 	nodes := result.Nodes
-	if result.FileAnalysisIndex != nil {
-		nodes = result.FileAnalysisIndex.TypesNamed(name)
+	if result.FileFactIndex != nil {
+		nodes = result.FileFactIndex.TypesNamed(name)
 	}
 	for _, n := range nodes {
 		if n != nil && n.Name == name && (n.Kind == basetypes.KindType || n.Kind == basetypes.KindInterface) {
@@ -118,8 +118,8 @@ func findMethodReturnType(receiverType, methodName string, result *basetypes.Ext
 		return ""
 	}
 	nodes := result.Nodes
-	if result.FileAnalysisIndex != nil {
-		nodes = result.FileAnalysisIndex.FunctionsNamed(methodName)
+	if result.FileFactIndex != nil {
+		nodes = result.FileFactIndex.FunctionsNamed(methodName)
 	}
 	for _, n := range nodes {
 		if n.Kind != basetypes.KindMethod && n.Kind != basetypes.KindFunction {

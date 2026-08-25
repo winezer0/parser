@@ -6,7 +6,6 @@ import (
 
 	"github.com/winezer0/parser/basetypes"
 	"github.com/winezer0/parser/graphrelations"
-	"github.com/winezer0/parser/languages/langutils"
 	"github.com/winezer0/parser/tsemitter"
 )
 
@@ -18,7 +17,7 @@ type djangoRouteEvent struct {
 	line    int
 }
 
-func (h *PyHandler) detectPyDjangoRoutes(index *langutils.SyntaxNodeIndex, src []byte) []djangoRouteEvent {
+func (h *PyHandler) detectPyDjangoRoutes(index *basetypes.SyntaxFacts, src []byte) []djangoRouteEvent {
 	var events []djangoRouteEvent
 	for _, n := range index.Nodes("call") {
 		fn := n.ChildByFieldName("function")
@@ -92,7 +91,7 @@ func (h *PyHandler) emitPyDjangoRoutes(events []djangoRouteEvent, em *tsemitter.
 	}
 }
 
-func (h *PyHandler) minePyDjangoRoutes(src []byte, em *tsemitter.NodeEmitter, index *langutils.SyntaxNodeIndex) {
+func (h *PyHandler) minePyDjangoRoutes(src []byte, em *tsemitter.NodeEmitter, index *basetypes.SyntaxFacts) {
 	events := h.detectPyDjangoRoutes(index, src)
 	h.emitPyDjangoRoutes(events, em)
 }

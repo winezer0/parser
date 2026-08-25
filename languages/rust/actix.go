@@ -5,7 +5,6 @@ import (
 
 	"github.com/winezer0/parser/basetypes"
 	"github.com/winezer0/parser/graphrelations"
-	"github.com/winezer0/parser/languages/langutils"
 	"github.com/winezer0/parser/tsemitter"
 	sitter "github.com/winezer0/parser/tsitter"
 )
@@ -15,7 +14,7 @@ func (h *RustHandler) emitActixEdges(src []byte, em *tsemitter.NodeEmitter, ctx 
 	result := em.Result
 	funcRanges := h.buildRustFuncRanges(result)
 	hasActixImport := false
-	index := langutils.GetSyntaxNodeIndex(ctx, em.Root)
+	index := ctx.GetSyntaxFacts(em.Root)
 	for _, nodeType := range []string{"use_declaration", "use_as_clause"} {
 		for _, n := range index.Nodes(nodeType) {
 			if strings.Contains(n.Content(src), "actix_web") {

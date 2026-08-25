@@ -148,10 +148,11 @@ func newMyBatisExtractionState(filePath string, src []byte, pc *basetypes.Parser
 func (e *MyBatisExtractor) Extract(filePath string, src []byte, pc *basetypes.ParserContext) (*basetypes.ExtractionResult, error) {
 	filePath = basetypes.NormalizePhysicalPath(filePath)
 	state := newMyBatisExtractionState(filePath, src, pc)
-	if !IsMyBatisMapper(src) {
-		return state.result, nil
+	if IsMyBatisMapper(src) {
+		state.extractMapper()
 	}
-	state.extractMapper()
+	fileFactBuilder := basetypes.NewFileFactIndexBuilder(state.result, src, nil)
+	state.result.FileFactIndex = fileFactBuilder.Freeze(nil, nil)
 	return state.result, nil
 }
 

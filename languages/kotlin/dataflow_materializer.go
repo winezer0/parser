@@ -6,7 +6,7 @@ import (
 )
 
 // materializeKotlinBaseFacts emits Kotlin basic flow edges from collected facts.
-func materializeKotlinBaseFacts(facts *basetypes.FlowFactCache, em *tsemitter.NodeEmitter) {
+func materializeKotlinBaseFacts(facts *basetypes.FlowFactBuilder, em *tsemitter.NodeEmitter) {
 	if facts == nil || em == nil {
 		return
 	}

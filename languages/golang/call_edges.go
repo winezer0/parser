@@ -48,8 +48,8 @@ func (h *GoHandler) resolveSpawnTarget(c goDeferredCall, result *basetypes.Extra
 	if !c.isSelector {
 		// Plain call: go SimpleFunction()
 		functionCandidates := result.Nodes
-		if result.FileAnalysisIndex != nil {
-			functionCandidates = result.FileAnalysisIndex.FunctionsNamed(c.callName)
+		if result.FileFactIndex != nil {
+			functionCandidates = result.FileFactIndex.FunctionsNamed(c.callName)
 		}
 		for _, n := range functionCandidates {
 			if n.Kind == basetypes.KindFunction && n.Name == c.callName {
@@ -70,8 +70,8 @@ func (h *GoHandler) resolveSpawnTarget(c goDeferredCall, result *basetypes.Extra
 	// BUG-004 fix: match by receiver type + method name to avoid incorrect binding of methods with the same name
 	var candidates []*basetypes.Node
 	methodCandidates := result.Nodes
-	if result.FileAnalysisIndex != nil {
-		methodCandidates = result.FileAnalysisIndex.FunctionNodes
+	if result.FileFactIndex != nil {
+		methodCandidates = result.FileFactIndex.Functions()
 	}
 	for _, n := range methodCandidates {
 		if n.Kind != basetypes.KindMethod {

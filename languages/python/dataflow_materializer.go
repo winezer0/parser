@@ -52,7 +52,7 @@ func (w *pyFlowWalker) recordPyCallResult(node *sitter.Node, target string, line
 }
 
 // materializePyBaseFacts emits Python basic edges from collected facts.
-func materializePyBaseFacts(facts *basetypes.FlowFactCache, em *tsemitter.NodeEmitter) {
+func materializePyBaseFacts(facts *basetypes.FlowFactBuilder, em *tsemitter.NodeEmitter) {
 	if facts == nil || em == nil {
 		return
 	}

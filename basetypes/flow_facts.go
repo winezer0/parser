@@ -57,8 +57,8 @@ type ReturnFact struct {
 	Meta     map[string]any
 }
 
-// FlowFactCache stores reusable, single-file flow facts produced by prior stages.
-type FlowFactCache struct {
+// FlowFactBuilder stores mutable, single-file flow facts during stage execution.
+type FlowFactBuilder struct {
 	Calls       []CallFact
 	Assignments []AssignmentFact
 	Returns     []ReturnFact
@@ -67,8 +67,136 @@ type FlowFactCache struct {
 	baseCalls   map[string]struct{}
 }
 
+// FlowFacts is the immutable flow-fact snapshot published by FileFactIndex.
+type FlowFacts struct {
+	calls       []CallFact
+	assignments []AssignmentFact
+	returns     []ReturnFact
+	collected   bool
+	baseCalls   map[string]struct{}
+}
+
+// Snapshot freezes the currently collected flow facts for read-only consumers.
+func (c *FlowFactBuilder) Snapshot() *FlowFacts {
+	if c == nil {
+		return nil
+	}
+	return &FlowFacts{
+		calls:       cloneCallFacts(c.Calls),
+		assignments: cloneAssignmentFacts(c.Assignments),
+		returns:     cloneReturnFacts(c.Returns),
+		collected:   c.Collected,
+		baseCalls:   cloneStringSet(c.baseCalls),
+	}
+}
+
+// Calls returns a copy of the collected call facts.
+func (f *FlowFacts) Calls() []CallFact {
+	if f == nil {
+		return nil
+	}
+	return cloneCallFacts(f.calls)
+}
+
+// Assignments returns a copy of the collected assignment facts.
+func (f *FlowFacts) Assignments() []AssignmentFact {
+	if f == nil {
+		return nil
+	}
+	return cloneAssignmentFacts(f.assignments)
+}
+
+// Returns returns a copy of the collected return facts.
+func (f *FlowFacts) Returns() []ReturnFact {
+	if f == nil {
+		return nil
+	}
+	return cloneReturnFacts(f.returns)
+}
+
+// Collected reports whether the source facts were completely collected.
+func (f *FlowFacts) Collected() bool {
+	return f != nil && f.collected
+}
+
 // HasBaseCompleteCall reports whether BaseValueFlow fully materialized a call.
-func (c *FlowFactCache) HasBaseCompleteCall(caller, callee string, line int) bool {
+func (f *FlowFacts) HasBaseCompleteCall(caller, callee string, line int) bool {
+	if f == nil || !f.collected {
+		return false
+	}
+	_, ok := f.baseCalls[callFactKey(caller, callee, line)]
+	return ok
+}
+
+func cloneCallFacts(in []CallFact) []CallFact {
+	if in == nil {
+		return nil
+	}
+	out := make([]CallFact, len(in))
+	for index, fact := range in {
+		out[index] = fact
+		out[index].Arguments = append([]string(nil), fact.Arguments...)
+		out[index].ResultTargets = append([]string(nil), fact.ResultTargets...)
+		out[index].ArgumentFacts = append([]CallArgumentFact(nil), fact.ArgumentFacts...)
+		out[index].ResultFacts = append([]CallResultFact(nil), fact.ResultFacts...)
+		for argumentIndex := range out[index].ArgumentFacts {
+			out[index].ArgumentFacts[argumentIndex].Meta = cloneFactMeta(fact.ArgumentFacts[argumentIndex].Meta)
+		}
+		for resultIndex := range out[index].ResultFacts {
+			out[index].ResultFacts[resultIndex].Meta = cloneFactMeta(fact.ResultFacts[resultIndex].Meta)
+		}
+	}
+	return out
+}
+
+func cloneAssignmentFacts(in []AssignmentFact) []AssignmentFact {
+	if in == nil {
+		return nil
+	}
+	out := make([]AssignmentFact, len(in))
+	for index, fact := range in {
+		out[index] = fact
+		out[index].Meta = cloneFactMeta(fact.Meta)
+	}
+	return out
+}
+
+func cloneReturnFacts(in []ReturnFact) []ReturnFact {
+	if in == nil {
+		return nil
+	}
+	out := make([]ReturnFact, len(in))
+	for index, fact := range in {
+		out[index] = fact
+		out[index].Meta = cloneFactMeta(fact.Meta)
+	}
+	return out
+}
+
+func cloneFactMeta(meta map[string]any) map[string]any {
+	if meta == nil {
+		return nil
+	}
+	clone := make(map[string]any, len(meta))
+	for key, value := range meta {
+		clone[key] = value
+	}
+	return clone
+}
+
+func cloneStringSet(input map[string]struct{}) map[string]struct{} {
+	if input == nil {
+		return nil
+	}
+	clone := make(map[string]struct{}, len(input))
+	for key := range input {
+		clone[key] = struct{}{}
+	}
+	return clone
+}
+
+// HasBaseCompleteCall reports whether BaseValueFlow fully materialized a call.
+func (c *FlowFactBuilder) HasBaseCompleteCall(caller, callee string, line int) bool {
 	if c == nil || !c.Collected {
 		return false
 	}
@@ -85,7 +213,7 @@ func (c *FlowFactCache) HasBaseCompleteCall(caller, callee string, line int) boo
 }
 
 // Reset releases the current file's derived fact slices for reuse.
-func (c *FlowFactCache) Reset() {
+func (c *FlowFactBuilder) Reset() {
 	if c == nil {
 		return
 	}
@@ -98,7 +226,7 @@ func (c *FlowFactCache) Reset() {
 }
 
 // BeginCollection starts an extractor-owned fact collection pass.
-func (c *FlowFactCache) BeginCollection() {
+func (c *FlowFactBuilder) BeginCollection() {
 	if c == nil {
 		return
 	}
@@ -107,7 +235,7 @@ func (c *FlowFactCache) BeginCollection() {
 }
 
 // AddCall records a call fact during an extractor-owned collection pass.
-func (c *FlowFactCache) AddCall(fact CallFact) {
+func (c *FlowFactBuilder) AddCall(fact CallFact) {
 	if c == nil || !c.Collected {
 		return
 	}
@@ -150,7 +278,7 @@ func mergeCallFact(dst *CallFact, src CallFact) {
 }
 
 // AddAssignment records a direct assignment fact during collection.
-func (c *FlowFactCache) AddAssignment(fact AssignmentFact) {
+func (c *FlowFactBuilder) AddAssignment(fact AssignmentFact) {
 	if c == nil || !c.Collected {
 		return
 	}
@@ -158,7 +286,7 @@ func (c *FlowFactCache) AddAssignment(fact AssignmentFact) {
 }
 
 // AddReturn records a direct return fact during collection.
-func (c *FlowFactCache) AddReturn(fact ReturnFact) {
+func (c *FlowFactBuilder) AddReturn(fact ReturnFact) {
 	if c == nil || !c.Collected {
 		return
 	}
@@ -166,7 +294,7 @@ func (c *FlowFactCache) AddReturn(fact ReturnFact) {
 }
 
 // Rebuild derives reusable facts from the current extraction edges.
-func (c *FlowFactCache) Rebuild(edges []*Edge) {
+func (c *FlowFactBuilder) Rebuild(edges []*Edge) {
 	if c == nil || c.Collected {
 		return
 	}
@@ -198,7 +326,7 @@ func (c *FlowFactCache) Rebuild(edges []*Edge) {
 }
 
 // refreshBaseCall updates the constant-time lookup used by FullValueFlow.
-func (c *FlowFactCache) refreshBaseCall(index int) {
+func (c *FlowFactBuilder) refreshBaseCall(index int) {
 	if c == nil || index < 0 || index >= len(c.Calls) {
 		return
 	}
@@ -215,7 +343,7 @@ func (c *FlowFactCache) refreshBaseCall(index int) {
 }
 
 // ensureCall returns the call fact for a callee and source line, creating it when needed.
-func (c *FlowFactCache) ensureCall(index map[string]int, callee string, line int) int {
+func (c *FlowFactBuilder) ensureCall(index map[string]int, callee string, line int) int {
 	key := flowFactKey(callee, line)
 	if idx, ok := index[key]; ok {
 		return idx

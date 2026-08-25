@@ -6,7 +6,7 @@ import (
 )
 
 // materializeGoBaseFacts emits all basic flow edges collected by BaseValueFlow.
-func materializeGoBaseFacts(facts *basetypes.FlowFactCache, em *tsemitter.NodeEmitter) {
+func materializeGoBaseFacts(facts *basetypes.FlowFactBuilder, em *tsemitter.NodeEmitter) {
 	if facts == nil || em == nil {
 		return
 	}

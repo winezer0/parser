@@ -86,8 +86,8 @@ func pyCallerReceiverType(callerID string, result *basetypes.ExtractionResult) s
 	if result == nil {
 		return ""
 	}
-	if result.FileAnalysisIndex != nil {
-		return result.FileAnalysisIndex.Receiver(callerID)
+	if result.FileFactIndex != nil {
+		return result.FileFactIndex.Receiver(callerID)
 	}
 
 	for _, n := range result.Nodes {

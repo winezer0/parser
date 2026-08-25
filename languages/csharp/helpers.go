@@ -33,8 +33,8 @@ func normalizeCSharpTypeName(raw string) string {
 
 func buildCSharpMethodIndex(result *basetypes.ExtractionResult) csharpMethodIndex {
 	index := make(csharpMethodIndex)
-	if result != nil && result.FileAnalysisIndex != nil {
-		for _, node := range result.FileAnalysisIndex.FunctionNodes {
+	if result != nil && result.FileFactIndex != nil {
+		for _, node := range result.FileFactIndex.Functions() {
 			if node == nil || node.Kind != basetypes.KindMethod {
 				continue
 			}
@@ -60,8 +60,8 @@ func buildCSharpMethodIndex(result *basetypes.ExtractionResult) csharpMethodInde
 
 func buildCSharpMethodInfoIndex(result *basetypes.ExtractionResult) csharpMethodInfoIndex {
 	index := make(csharpMethodInfoIndex)
-	if result != nil && result.FileAnalysisIndex != nil {
-		for _, node := range result.FileAnalysisIndex.FunctionNodes {
+	if result != nil && result.FileFactIndex != nil {
+		for _, node := range result.FileFactIndex.Functions() {
 			if node == nil || node.Kind != basetypes.KindMethod {
 				continue
 			}
@@ -114,8 +114,8 @@ func resolveCSharpReceiverTypeFromText(receiver string, node *sitter.Node, src [
 }
 
 func csharpCallerReceiverType(callerID string, result *basetypes.ExtractionResult) string {
-	if result != nil && result.FileAnalysisIndex != nil {
-		return result.FileAnalysisIndex.Receiver(callerID)
+	if result != nil && result.FileFactIndex != nil {
+		return result.FileFactIndex.Receiver(callerID)
 	}
 	for _, node := range result.Nodes {
 		if node.ID != callerID {

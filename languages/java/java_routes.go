@@ -246,8 +246,8 @@ func findEmittedJavaMethodID(methodNode *sitter.Node, src []byte, em *tsemitter.
 	}
 	startLine := int(methodNode.StartPoint().Row) + 1
 	candidates := em.Result.Nodes
-	if em.Result.FileAnalysisIndex != nil {
-		candidates = em.Result.FileAnalysisIndex.FunctionsNamed(name)
+	if em.Result.FileFactIndex != nil {
+		candidates = em.Result.FileFactIndex.FunctionsNamed(name)
 	}
 	for _, node := range candidates {
 		if node.Kind == basetypes.KindMethod && node.Name == name &&

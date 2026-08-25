@@ -9,8 +9,8 @@ import (
 
 // isCurrentFileKotlinType reports whether a name resolves to a type in the current file.
 func (w *ktFlowWalker) isCurrentFileKotlinType(name string) bool {
-	if w.em.Result != nil && w.em.Result.FileAnalysisIndex != nil {
-		for _, node := range w.em.Result.FileAnalysisIndex.TypesNamed(name) {
+	if w.em.Result != nil && w.em.Result.FileFactIndex != nil {
+		for _, node := range w.em.Result.FileFactIndex.TypesNamed(name) {
 			if node != nil && node.Kind == basetypes.KindType && node.FilePath == w.filePath {
 				return true
 			}
@@ -65,8 +65,8 @@ func (w *ktFlowWalker) kotlinCallTarget(node *sitter.Node) basetypes.ToNode {
 		}
 		if receiver := kotlinNavigationReceiver(fnExpr); receiver != nil {
 			if recvType := w.resolveKotlinExprType(receiver); recvType != "" {
-				if w.em.Result != nil && w.em.Result.FileAnalysisIndex != nil {
-					for _, candidate := range w.em.Result.FileAnalysisIndex.FunctionsNamed(name) {
+				if w.em.Result != nil && w.em.Result.FileFactIndex != nil {
+					for _, candidate := range w.em.Result.FileFactIndex.FunctionsNamed(name) {
 						if candidate == nil || candidate.FilePath != w.filePath || candidate.Kind != basetypes.KindFunction {
 							continue
 						}
@@ -102,8 +102,8 @@ func (w *ktFlowWalker) kotlinFunctionReferenceSources(node *sitter.Node) []strin
 	if name == "" {
 		return nil
 	}
-	if w.em.Result != nil && w.em.Result.FileAnalysisIndex != nil {
-		candidates := w.em.Result.FileAnalysisIndex.FunctionsNamed(name)
+	if w.em.Result != nil && w.em.Result.FileFactIndex != nil {
+		candidates := w.em.Result.FileFactIndex.FunctionsNamed(name)
 		var local *basetypes.Node
 		for _, candidate := range candidates {
 			if candidate == nil || candidate.FilePath != w.filePath {

@@ -206,15 +206,25 @@ func (p *ExtractPipeline) Run(filePath string, src []byte, pc *basetypes.ParserC
 	parseStarted := time.Now()
 	tree, err := prequery.ParseFile(src, lang)
 	if err != nil {
+		if tree != nil {
+			tree.Close()
+		}
 		return nil, err
 	}
 
 	root := tree.RootNode()
 
-	// Create file node + emitter.
-	// Always store the ParseTree; the indexer releases it (do not call tree.Close()).
+	// Create file node + emitter. The caller owns the tree after a successful return;
+	// all earlier error paths release it through the deferred cleanup below.
+	parseTree := NewParseTree(tree, src, p.handler.Language())
+	keepParseTree := false
+	defer func() {
+		if !keepParseTree {
+			parseTree.Close()
+		}
+	}()
 	result := &basetypes.ExtractionResult{
-		Tree: NewParseTree(tree, src, p.handler.Language()),
+		Tree: parseTree,
 	}
 	result.Timing.Record(basetypes.StageParse, time.Since(parseStarted), 0, 0)
 	nodesStarted := time.Now()
@@ -250,9 +260,9 @@ func (p *ExtractPipeline) Run(filePath string, src []byte, pc *basetypes.ParserC
 	p.handler.ExtractNodes(src, &em, ctx)
 	// Build the shared file index after node extraction and before any optional stage.
 	ctx.SetFuncRangeIndex(basetypes.BuildFuncRangeIndex(result))
-	fileIndex := basetypes.BuildFileAnalysisIndexWithSource(result, src)
-	result.FileAnalysisIndex = fileIndex
-	ctx.SetFileAnalysisIndex(fileIndex)
+	fileFactBuilder := basetypes.NewFileFactIndexBuilder(result, src, root)
+	result.FileFactIndex = fileFactBuilder.View()
+	ctx.SetFileFactIndex(result.FileFactIndex)
 	applyFullValueFlowComplexityBudget(result, ctx)
 	result.Timing.Record(basetypes.StageExtractNodes, time.Since(nodesStarted), len(result.Nodes), len(result.Edges))
 
@@ -287,8 +297,12 @@ func (p *ExtractPipeline) Run(filePath string, src []byte, pc *basetypes.ParserC
 	if bindingErr != nil {
 		return nil, bindingErr
 	}
+	fileFactBuilder.Rebuild(result, src)
+	result.FileFactIndex = fileFactBuilder.Freeze(ctx.GetFlowFactBuilder(), result.ImportBindingFacts)
+	ctx.SetFileFactIndex(result.FileFactIndex)
 	result.Timing.Record(basetypes.StageFinalize, time.Since(finalizeStarted), len(result.Nodes), len(result.Edges))
 	result.Timing.Total = time.Since(started)
+	keepParseTree = true
 	return result, nil
 }
 
@@ -299,8 +313,8 @@ func applyFullValueFlowComplexityBudget(result *basetypes.ExtractionResult, ctx 
 	}
 	if len(ctx.FullValueFlowCandidates) == 0 && (ctx.FullValueFlowMaxCandidates > 0 || ctx.FullValueFlowMaxComplexity > 0 || ctx.FullValueFlowMaxLoopDepth > 0) {
 		candidates := result.Nodes
-		if result.FileAnalysisIndex != nil {
-			candidates = result.FileAnalysisIndex.FunctionNodes
+		if result.FileFactIndex != nil {
+			candidates = result.FileFactIndex.Functions()
 		}
 		for _, node := range candidates {
 			if node == nil || (node.Kind != basetypes.KindFunction && node.Kind != basetypes.KindMethod) {

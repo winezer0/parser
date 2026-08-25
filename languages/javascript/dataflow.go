@@ -46,10 +46,10 @@ type jsFlowWalker struct {
 	emittedLocals  map[string]struct{}
 	seenNodes      map[uintptr]struct{}
 	mode           jsFlowMode
-	facts          *basetypes.FlowFactCache
+	facts          *basetypes.FlowFactBuilder
 }
 
-func (h *JSHandler) emitJSDataflow(em *tsemitter.NodeEmitter, src []byte, mode jsFlowMode, facts *basetypes.FlowFactCache, candidates map[string]bool, functionBodies *langutils.FunctionBodyIndex, ctx *basetypes.HandlerCtx) {
+func (h *JSHandler) emitJSDataflow(em *tsemitter.NodeEmitter, src []byte, mode jsFlowMode, facts *basetypes.FlowFactBuilder, candidates map[string]bool, functionBodies *langutils.FunctionBodyIndex, ctx *basetypes.HandlerCtx) {
 	root := em.Root
 	if root == nil {
 		return
@@ -165,8 +165,8 @@ func (w *jsFlowWalker) walk(node *sitter.Node) {
 
 func buildJSFieldInfoIndex(result *basetypes.ExtractionResult) jsFieldInfoIndex {
 	index := make(jsFieldInfoIndex)
-	if result != nil && result.FileAnalysisIndex != nil {
-		for _, nodes := range result.FileAnalysisIndex.FieldsByReceiverAndName {
+	if result != nil && result.FileFactIndex != nil {
+		for _, nodes := range result.FileFactIndex.FieldsByReceiver() {
 			for _, node := range nodes {
 				if node == nil || node.Kind != basetypes.KindField {
 					continue
@@ -198,8 +198,8 @@ func buildJSFieldInfoIndex(result *basetypes.ExtractionResult) jsFieldInfoIndex 
 }
 
 func findJSOwnerReceiver(result *basetypes.ExtractionResult, ownerID string) string {
-	if result != nil && result.FileAnalysisIndex != nil {
-		return result.FileAnalysisIndex.Receiver(ownerID)
+	if result != nil && result.FileFactIndex != nil {
+		return result.FileFactIndex.Receiver(ownerID)
 	}
 	for _, node := range result.Nodes {
 		if node.ID != ownerID {

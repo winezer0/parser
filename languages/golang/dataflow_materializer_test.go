@@ -10,7 +10,7 @@ import (
 func TestMaterializeGoBaseFacts(t *testing.T) {
 	tests := []struct {
 		name     string
-		facts    *basetypes.FlowFactCache
+		facts    *basetypes.FlowFactBuilder
 		wantKind basetypes.EdgeKind
 		wantFrom string
 		wantTo   string
@@ -18,7 +18,7 @@ func TestMaterializeGoBaseFacts(t *testing.T) {
 	}{
 		{
 			name: "assignment fact",
-			facts: &basetypes.FlowFactCache{Assignments: []basetypes.AssignmentFact{
+			facts: &basetypes.FlowFactBuilder{Assignments: []basetypes.AssignmentFact{
 				{Source: "source", Target: "target", Line: 4},
 			}},
 			wantKind: basetypes.EdgeValueFlow, wantFrom: "source",
@@ -26,7 +26,7 @@ func TestMaterializeGoBaseFacts(t *testing.T) {
 		},
 		{
 			name: "return fact keeps position",
-			facts: &basetypes.FlowFactCache{Returns: []basetypes.ReturnFact{
+			facts: &basetypes.FlowFactBuilder{Returns: []basetypes.ReturnFact{
 				{Source: "source", Target: "function", Line: 5, Position: 1},
 			}},
 			wantKind: basetypes.EdgeValueFlow, wantFrom: "source",
@@ -59,7 +59,7 @@ func TestMaterializeGoCallFact(t *testing.T) {
 	result := &basetypes.ExtractionResult{}
 	em := tsemitter.NewNodeEmitter(nil, "main.go", "file", basetypes.LanguageGo, result)
 	callee := basetypes.ToNode{NodeKind: basetypes.KindFunction, Name: "Sink", Language: basetypes.LanguageGo, IsResolved: false}
-	facts := &basetypes.FlowFactCache{Calls: []basetypes.CallFact{{
+	facts := &basetypes.FlowFactBuilder{Calls: []basetypes.CallFact{{
 		Callee: callee.ToNodeID(), CalleeNode: callee, CallLine: 8, CallSource: basetypes.SourceUnknown,
 		ArgumentFacts: []basetypes.CallArgumentFact{{Source: "input", Position: 0, Meta: map[string]any{
 			basetypes.MetaSemanticCategory: "form_value",
@@ -89,7 +89,7 @@ func TestMaterializeGoBaseFactsHandlesNilInputs(t *testing.T) {
 	materializeGoBaseFacts(nil, nil)
 	result := &basetypes.ExtractionResult{}
 	em := tsemitter.NewNodeEmitter(nil, "main.go", "file", basetypes.LanguageGo, result)
-	materializeGoBaseFacts(&basetypes.FlowFactCache{}, &em)
+	materializeGoBaseFacts(&basetypes.FlowFactBuilder{}, &em)
 	if len(result.Edges) != 0 {
 		t.Fatalf("edge count = %d, want 0", len(result.Edges))
 	}

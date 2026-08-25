@@ -4,18 +4,22 @@ import (
 	"strings"
 
 	"github.com/winezer0/parser/basetypes"
-	"github.com/winezer0/parser/languages/langutils"
 	"github.com/winezer0/parser/tsemitter"
 	sitter "github.com/winezer0/parser/tsitter"
 )
 
-func (h *CSharpHandler) emitCSharpWrites(filePath string, src []byte, result *basetypes.ExtractionResult, tenv typeEnv, aliases csharpAliasMap, em *tsemitter.NodeEmitter, index *langutils.SyntaxNodeIndex) {
+func (h *CSharpHandler) emitCSharpWrites(filePath string, src []byte, result *basetypes.ExtractionResult, tenv typeEnv, aliases csharpAliasMap, em *tsemitter.NodeEmitter, index *basetypes.SyntaxFacts) {
 	root := em.Root
 	if root == nil {
 		return
 	}
 	if index == nil {
-		index = langutils.BuildSyntaxNodeIndex(root)
+		if result != nil && result.FileFactIndex != nil && result.FileFactIndex.SyntaxFacts() != nil {
+			index = result.FileFactIndex.SyntaxFacts()
+		}
+	}
+	if index == nil {
+		return
 	}
 	funcRanges := buildFuncRanges(result)
 	methodInfoIndex := buildCSharpMethodInfoIndex(result)

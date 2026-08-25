@@ -7,7 +7,6 @@ import (
 
 	"github.com/winezer0/parser/basetypes"
 	"github.com/winezer0/parser/graphrelations"
-	"github.com/winezer0/parser/languages/langutils"
 	"github.com/winezer0/parser/tsemitter"
 )
 
@@ -19,7 +18,7 @@ var hapiPathRe = regexp.MustCompile(`path\s*:\s*['"]([^'"]+)['"]`)
 var hapiHandlerRe = regexp.MustCompile(`handler\s*:\s*([A-Za-z_$][\w$]*(?:\.[A-Za-z_$][\w$]*)*)`)
 
 // emitHapiRoutes scans indexed call expressions for Hapi object route patterns.
-func (h *TSHandler) emitHapiRoutes(index *langutils.SyntaxNodeIndex, src []byte, em *tsemitter.NodeEmitter) {
+func (h *TSHandler) emitHapiRoutes(index *basetypes.SyntaxFacts, src []byte, em *tsemitter.NodeEmitter) {
 	text := string(src)
 	if !strings.Contains(text, "hapi") && !strings.Contains(text, "@hapi") {
 		return

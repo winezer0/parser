@@ -35,11 +35,11 @@ type goFlowWalker struct {
 	imports        map[string]string
 	topLevelFuncs  map[string]struct{}
 	mode           goFlowMode
-	facts          *basetypes.FlowFactCache
+	facts          *basetypes.FlowFactBuilder
 }
 
 // emitGoDataflow emits CPG-lite dataflow primitives: EdgeValueFlow, EdgeArgOf, EdgeReturnsTo
-func (h *GoHandler) emitGoDataflow(ownerID string, ownerStartLine int, body *sitter.Node, paramsByName map[string][]string, imports map[string]string, topLevelFuncs map[string]struct{}, src []byte, em *tsemitter.NodeEmitter, mode goFlowMode, facts *basetypes.FlowFactCache) {
+func (h *GoHandler) emitGoDataflow(ownerID string, ownerStartLine int, body *sitter.Node, paramsByName map[string][]string, imports map[string]string, topLevelFuncs map[string]struct{}, src []byte, em *tsemitter.NodeEmitter, mode goFlowMode, facts *basetypes.FlowFactBuilder) {
 	if body == nil {
 		return
 	}
@@ -80,8 +80,8 @@ func goFallbackParamNodeID(name string, filePath string, line int, pc *basetypes
 
 func buildGoParamIDsByFunc(result *basetypes.ExtractionResult, filePath string) map[string]map[string][]string {
 	out := make(map[string]map[string][]string)
-	if result != nil && result.FileAnalysisIndex != nil {
-		for ownerID, params := range result.FileAnalysisIndex.ParamsByOwner {
+	if result != nil && result.FileFactIndex != nil {
+		for ownerID, params := range result.FileFactIndex.ParamsByOwners() {
 			for _, node := range params {
 				if node == nil || node.FilePath != filePath || node.Name == "" {
 					continue

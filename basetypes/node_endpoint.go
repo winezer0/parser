@@ -15,6 +15,7 @@ func CanonicalizeKnownNodeEndpoints(result *ExtractionResult) {
 		edge.From = canonicalKnownEndpoint(edge.From, result.Nodes)
 		edge.To = canonicalKnownEndpoint(edge.To, result.Nodes)
 	}
+	result.edgeIndex = nil
 }
 
 // CanonicalizeNodeIDs rebuilds all persisted-node IDs after final enrichment
@@ -63,6 +64,7 @@ func CanonicalizeNodeIDs(result *ExtractionResult) {
 		}
 	}
 	CanonicalizeKnownNodeEndpoints(result)
+	result.rebuildIndexes()
 }
 
 func assignDistinctRouteQualNames(nodes []*Node) {

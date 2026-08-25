@@ -7,7 +7,6 @@ import (
 
 	"github.com/winezer0/parser/basetypes"
 	"github.com/winezer0/parser/graphrelations"
-	"github.com/winezer0/parser/languages/langutils"
 	"github.com/winezer0/parser/tsemitter"
 )
 
@@ -144,7 +143,7 @@ type nestRouteEvent struct {
 	line    int
 }
 
-func (h *TSHandler) emitNestJSRoutes(index *langutils.SyntaxNodeIndex, src []byte, em *tsemitter.NodeEmitter) {
+func (h *TSHandler) emitNestJSRoutes(index *basetypes.SyntaxFacts, src []byte, em *tsemitter.NodeEmitter) {
 	// collect controller prefixes
 	controllerPrefixes := detectNestControllerPrefixes(index, src)
 
@@ -190,7 +189,7 @@ func (h *TSHandler) emitNestJSRoutes(index *langutils.SyntaxNodeIndex, src []byt
 }
 
 // detectNestControllerPrefixes scans @Controller('prefix') decorators
-func detectNestControllerPrefixes(index *langutils.SyntaxNodeIndex, src []byte) map[int]string {
+func detectNestControllerPrefixes(index *basetypes.SyntaxFacts, src []byte) map[int]string {
 	prefixes := make(map[int]string)
 	for _, n := range index.Nodes("decorator") {
 		text := n.Content(src)
@@ -221,7 +220,7 @@ func detectNestControllerPrefixes(index *langutils.SyntaxNodeIndex, src []byte) 
 }
 
 // detectNestRouteDecorators scans @Get('/path'), @Post('/path') and similar decorators
-func detectNestRouteDecorators(index *langutils.SyntaxNodeIndex, src []byte) []nestRouteEvent {
+func detectNestRouteDecorators(index *basetypes.SyntaxFacts, src []byte) []nestRouteEvent {
 	var events []nestRouteEvent
 	for _, n := range index.Nodes("decorator") {
 		text := n.Content(src)

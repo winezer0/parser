@@ -5,7 +5,6 @@ import (
 
 	"github.com/winezer0/parser/basetypes"
 	"github.com/winezer0/parser/graphrelations"
-	"github.com/winezer0/parser/languages/langutils"
 	"github.com/winezer0/parser/tsemitter"
 	sitter "github.com/winezer0/parser/tsitter"
 )
@@ -29,11 +28,15 @@ type phpDoctrineEntity struct {
 }
 
 func (h *PhpHandler) emitSymfonyRoutes(src []byte, filePath string, em *tsemitter.NodeEmitter) {
-	h.emitSymfonyRoutesWithIndex(src, filePath, em, langutils.BuildSyntaxNodeIndex(em.Root))
+	var index *basetypes.SyntaxFacts
+	if em != nil && em.Result != nil && em.Result.FileFactIndex != nil && em.Result.FileFactIndex.SyntaxFacts() != nil {
+		index = em.Result.FileFactIndex.SyntaxFacts()
+	}
+	h.emitSymfonyRoutesWithIndex(src, filePath, em, index)
 }
 
 // emitSymfonyRoutesWithIndex emits Symfony routes from a shared syntax index.
-func (h *PhpHandler) emitSymfonyRoutesWithIndex(src []byte, filePath string, em *tsemitter.NodeEmitter, index *langutils.SyntaxNodeIndex) {
+func (h *PhpHandler) emitSymfonyRoutesWithIndex(src []byte, filePath string, em *tsemitter.NodeEmitter, index *basetypes.SyntaxFacts) {
 	for _, n := range append(index.Nodes("method_declaration"), index.Nodes("function_definition")...) {
 		route, ok := phpSymfonyRouteFromNode(n, src)
 		if ok {
@@ -143,11 +146,15 @@ func (h *PhpHandler) buildSymfonyRouteNode(route phpSymfonyRoute, filePath strin
 }
 
 func (h *PhpHandler) emitSymfonyDoctrineEntities(root *sitter.Node, src []byte, filePath string, em *tsemitter.NodeEmitter) {
-	h.emitSymfonyDoctrineEntitiesWithIndex(langutils.BuildSyntaxNodeIndex(root), src, filePath, em)
+	var index *basetypes.SyntaxFacts
+	if em != nil && em.Result != nil && em.Result.FileFactIndex != nil && em.Result.FileFactIndex.SyntaxFacts() != nil {
+		index = em.Result.FileFactIndex.SyntaxFacts()
+	}
+	h.emitSymfonyDoctrineEntitiesWithIndex(index, src, filePath, em)
 }
 
 // emitSymfonyDoctrineEntitiesWithIndex emits Doctrine entities from a shared syntax index.
-func (h *PhpHandler) emitSymfonyDoctrineEntitiesWithIndex(index *langutils.SyntaxNodeIndex, src []byte, filePath string, em *tsemitter.NodeEmitter) {
+func (h *PhpHandler) emitSymfonyDoctrineEntitiesWithIndex(index *basetypes.SyntaxFacts, src []byte, filePath string, em *tsemitter.NodeEmitter) {
 	for _, n := range index.Nodes("class_declaration") {
 		entity, ok := phpDoctrineEntityFromNode(n, src)
 		if ok {

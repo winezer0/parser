@@ -166,8 +166,8 @@ func splitRustPathReceiverAndMethod(path string) (string, string) {
 func (h *RustHandler) buildRustMethodIndex(result *basetypes.ExtractionResult) rustMethodIndex {
 	index := make(rustMethodIndex)
 	nodes := result.Nodes
-	if result != nil && result.FileAnalysisIndex != nil {
-		nodes = result.FileAnalysisIndex.FunctionNodes
+	if result != nil && result.FileFactIndex != nil {
+		nodes = result.FileFactIndex.Functions()
 	}
 	for _, node := range nodes {
 		if node == nil {
@@ -220,8 +220,8 @@ func rustArgCountByName(result *basetypes.ExtractionResult, name string) *basety
 		return nil
 	}
 	nodes := result.Nodes
-	if result.FileAnalysisIndex != nil {
-		nodes = result.FileAnalysisIndex.FunctionsNamed(name)
+	if result.FileFactIndex != nil {
+		nodes = result.FileFactIndex.FunctionsNamed(name)
 	}
 	for _, node := range nodes {
 		if node == nil {
@@ -238,8 +238,8 @@ func rustMethodArgCount(result *basetypes.ExtractionResult, id string) *basetype
 	if result == nil {
 		return nil
 	}
-	if result.FileAnalysisIndex != nil {
-		if node := result.FileAnalysisIndex.Node(id); node != nil {
+	if result.FileFactIndex != nil {
+		if node := result.FileFactIndex.Node(id); node != nil {
 			return node.ArgCount
 		}
 		return nil

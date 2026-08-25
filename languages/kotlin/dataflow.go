@@ -50,11 +50,11 @@ type ktFlowWalker struct {
 	fieldIndex     ktFieldIndex
 	emittedLocals  map[string]struct{}
 	mode           ktFlowMode
-	facts          *basetypes.FlowFactCache
+	facts          *basetypes.FlowFactBuilder
 }
 
 // emitKotlinDataflow generates dataflow edges for all function bodies in Kotlin source code
-func (h *KtHandler) emitKotlinDataflow(em *tsemitter.NodeEmitter, src []byte, mode ktFlowMode, facts *basetypes.FlowFactCache, candidates map[string]bool, functionBodies *langutils.FunctionBodyIndex) {
+func (h *KtHandler) emitKotlinDataflow(em *tsemitter.NodeEmitter, src []byte, mode ktFlowMode, facts *basetypes.FlowFactBuilder, candidates map[string]bool, functionBodies *langutils.FunctionBodyIndex) {
 	filePath := em.FilePath
 	root := em.Root
 	if root == nil {
@@ -167,8 +167,8 @@ func findKotlinFunctionBody(node *sitter.Node) *sitter.Node {
 
 // findKotlinOwnerReceiver finds the receiver name of the type based on ownerID
 func (h *KtHandler) findKotlinOwnerReceiver(result *basetypes.ExtractionResult, ownerID string) string {
-	if result != nil && result.FileAnalysisIndex != nil {
-		return result.FileAnalysisIndex.Receiver(ownerID)
+	if result != nil && result.FileFactIndex != nil {
+		return result.FileFactIndex.Receiver(ownerID)
 	}
 	for _, node := range result.Nodes {
 		if node.ID != ownerID {
@@ -185,8 +185,8 @@ func (h *KtHandler) findKotlinOwnerReceiver(result *basetypes.ExtractionResult, 
 // buildKotlinFieldIndex Build the field index from the results (receiver::fieldName → ktFieldInfo)
 func (h *KtHandler) buildKotlinFieldIndex(result *basetypes.ExtractionResult) ktFieldIndex {
 	index := make(ktFieldIndex)
-	if result != nil && result.FileAnalysisIndex != nil {
-		for _, nodes := range result.FileAnalysisIndex.FieldsByReceiverAndName {
+	if result != nil && result.FileFactIndex != nil {
+		for _, nodes := range result.FileFactIndex.FieldsByReceiver() {
 			for _, node := range nodes {
 				if node == nil || node.Kind != basetypes.KindField {
 					continue

@@ -82,6 +82,7 @@ func (r *ExtractionResult) NormalizeEdges() {
 	if r == nil {
 		return
 	}
+	r.edgeIndex = nil
 	for _, edge := range r.Edges {
 		edge.NormalizeEdge()
 	}
@@ -90,22 +91,22 @@ func (r *ExtractionResult) NormalizeEdges() {
 // DeduplicateEdges merges duplicate edges in the extraction result.
 // Duplicate detection ignores origin so better parse results can upgrade existing edges.
 func (r *ExtractionResult) DeduplicateEdges() {
-	if r == nil || len(r.Edges) < 2 {
+	if r == nil {
 		return
 	}
 	r.NormalizeEdges()
-	index := make(map[string]int, len(r.Edges))
+	r.edgeIndex = make(map[string]*Edge, len(r.Edges))
 	out := r.Edges[:0]
 	for _, edge := range r.Edges {
 		if edge == nil {
 			continue
 		}
 		key := StableEdgeSignature(edge)
-		if pos, ok := index[key]; ok {
-			mergeDuplicateEdge(out[pos], edge)
+		if existing := r.edgeIndex[key]; existing != nil {
+			mergeDuplicateEdge(existing, edge)
 			continue
 		}
-		index[key] = len(out)
+		r.edgeIndex[key] = edge
 		out = append(out, edge)
 	}
 	r.Edges = out

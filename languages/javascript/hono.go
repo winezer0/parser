@@ -5,7 +5,6 @@ import (
 
 	"github.com/winezer0/parser/basetypes"
 	"github.com/winezer0/parser/graphrelations"
-	"github.com/winezer0/parser/languages/langutils"
 	"github.com/winezer0/parser/tsemitter"
 )
 
@@ -15,7 +14,7 @@ var honoRouteMethods = map[string]bool{
 	"on": true, "route": true,
 }
 
-func detectJSHonoRoutes(index *langutils.SyntaxNodeIndex, src []byte) []expressRouteEvent {
+func detectJSHonoRoutes(index *basetypes.SyntaxFacts, src []byte) []expressRouteEvent {
 	var events []expressRouteEvent
 	for _, n := range index.Nodes("call_expression") {
 		fn := n.ChildByFieldName("function")
@@ -109,7 +108,7 @@ func (h *JSHandler) emitJSHonoRoutes(events []expressRouteEvent, em *tsemitter.N
 	}
 }
 
-func (h *JSHandler) mineJSHonoRoutes(src []byte, em *tsemitter.NodeEmitter, index *langutils.SyntaxNodeIndex) {
+func (h *JSHandler) mineJSHonoRoutes(src []byte, em *tsemitter.NodeEmitter, index *basetypes.SyntaxFacts) {
 	events := detectJSHonoRoutes(index, src)
 	h.emitJSHonoRoutes(events, em)
 }

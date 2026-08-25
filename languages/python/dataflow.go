@@ -32,10 +32,10 @@ type pyFlowWalker struct {
 	em             *tsemitter.NodeEmitter
 	emittedLocals  map[string]struct{}
 	mode           pyFlowMode
-	facts          *basetypes.FlowFactCache
+	facts          *basetypes.FlowFactBuilder
 }
 
-func (h *PyHandler) emitPyDataflow(em *tsemitter.NodeEmitter, src []byte, mode pyFlowMode, facts *basetypes.FlowFactCache, candidates map[string]bool, functionBodies *langutils.FunctionBodyIndex) {
+func (h *PyHandler) emitPyDataflow(em *tsemitter.NodeEmitter, src []byte, mode pyFlowMode, facts *basetypes.FlowFactBuilder, candidates map[string]bool, functionBodies *langutils.FunctionBodyIndex) {
 	filePath := em.FilePath
 	result := em.Result
 	root := em.Root
@@ -94,8 +94,8 @@ func (w *pyFlowWalker) seedParams(fn *sitter.Node) {
 }
 
 func pyCallerReceiverTypeLookup(callerID string, result *basetypes.ExtractionResult) string {
-	if result != nil && result.FileAnalysisIndex != nil {
-		return result.FileAnalysisIndex.Receiver(callerID)
+	if result != nil && result.FileFactIndex != nil {
+		return result.FileFactIndex.Receiver(callerID)
 	}
 	for _, n := range result.Nodes {
 		if n.ID == callerID {

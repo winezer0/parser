@@ -6,7 +6,7 @@ import (
 )
 
 // materializeJavaBaseFacts emits Java basic flow edges from collected facts.
-func materializeJavaBaseFacts(facts *basetypes.FlowFactCache, em *tsemitter.NodeEmitter) {
+func materializeJavaBaseFacts(facts *basetypes.FlowFactBuilder, em *tsemitter.NodeEmitter) {
 	if facts == nil || em == nil {
 		return
 	}

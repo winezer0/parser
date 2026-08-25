@@ -6,7 +6,6 @@ import (
 
 	"github.com/winezer0/parser/basetypes"
 	"github.com/winezer0/parser/graphrelations"
-	"github.com/winezer0/parser/languages/langutils"
 	"github.com/winezer0/parser/tsemitter"
 )
 
@@ -26,7 +25,7 @@ type flaskRouteEvent struct {
 	line    int
 }
 
-func (h *PyHandler) detectPyFlaskRoutes(index *langutils.SyntaxNodeIndex, src []byte) []flaskRouteEvent {
+func (h *PyHandler) detectPyFlaskRoutes(index *basetypes.SyntaxFacts, src []byte) []flaskRouteEvent {
 	prefixes := flaskBlueprintPrefixes(string(src))
 	var events []flaskRouteEvent
 	for _, n := range index.Nodes("decorator") {
@@ -103,7 +102,7 @@ func (h *PyHandler) emitPyFlaskRoutes(events []flaskRouteEvent, em *tsemitter.No
 	}
 }
 
-func (h *PyHandler) minePyFlaskRoutes(src []byte, em *tsemitter.NodeEmitter, index *langutils.SyntaxNodeIndex) {
+func (h *PyHandler) minePyFlaskRoutes(src []byte, em *tsemitter.NodeEmitter, index *basetypes.SyntaxFacts) {
 	events := h.detectPyFlaskRoutes(index, src)
 	h.emitPyFlaskRoutes(events, em)
 	emitPyFlaskBlueprintFacts(string(src), em)

@@ -47,8 +47,8 @@ type ExtractionResult struct {
 	Tree  ParseTreeHandle // Associated parse tree handle. Optional interface type with the concrete implementation provided by the pipeline package.
 	// FuncRangeIndex caches function and method ranges for this file.
 	FuncRangeIndex *FuncRangeIndex
-	// FileAnalysisIndex stores the read-only file-level lookup tables built after node extraction.
-	FileAnalysisIndex *FileAnalysisIndex
+	// FileFactIndex stores the unified read-only file-level lookup tables built after node extraction.
+	FileFactIndex *FileFactIndex
 	// Timing contains the immutable execution report for this extraction.
 	Timing ExtractionTiming
 	// FullValueFlow contains bounded-work counters for the optional full-flow stage.
@@ -63,6 +63,8 @@ type ExtractionResult struct {
 	// persistence. It is the canonical parser output; Edge.Meta is not used
 	// for multi-binding persistence.
 	ImportBindingFacts     []ImportBindingFact
+	nodeIndex              map[string]*Node
+	edgeIndex              map[string]*Edge
 	fullValueFlowEdgeLimit int
 	fullValueFlowEdgeCount int
 	fullValueFlowBudgetHit bool
@@ -79,17 +81,22 @@ func (r *ExtractionResult) AddImportBindingFact(fact ImportBindingFact) {
 
 // AddNode appends a prepared node to the result set and returns the node ID.
 func (r *ExtractionResult) AddNode(n *Node) string {
-	if n == nil {
+	if r == nil || n == nil {
 		return ""
 	}
 	if n.ID != "" && (n.Kind == KindLocal || n.Kind == KindParam) {
-		for _, existing := range r.Nodes {
-			if existing != nil && existing.ID == n.ID {
-				return existing.ID
-			}
+		r.ensureNodeIndex()
+		if existing := r.nodeIndex[n.ID]; existing != nil {
+			return existing.ID
 		}
 	}
 	r.Nodes = append(r.Nodes, n)
+	if n.ID != "" && (n.Kind == KindLocal || n.Kind == KindParam) {
+		if r.nodeIndex == nil {
+			r.ensureNodeIndex()
+		}
+		r.nodeIndex[n.ID] = n
+	}
 	// Only a newly appended function or method can change the cached index.
 	if isFunctionNode(n) {
 		r.FuncRangeIndex = nil
@@ -99,16 +106,15 @@ func (r *ExtractionResult) AddNode(n *Node) string {
 
 // AddEdge appends one edge to the result set.
 func (r *ExtractionResult) AddEdge(e *Edge) {
-	if e == nil {
+	if r == nil || e == nil {
 		return
 	}
 	e.NormalizeEdge()
+	r.ensureEdgeIndex()
 	key := StableEdgeSignature(e)
-	for _, existing := range r.Edges {
-		if StableEdgeSignature(existing) == key {
-			mergeDuplicateEdge(existing, e)
-			return
-		}
+	if existing := r.edgeIndex[key]; existing != nil {
+		mergeDuplicateEdge(existing, e)
+		return
 	}
 	if e.Kind == EdgeValueFlow && r.fullValueFlowEdgeLimit > 0 {
 		if r.fullValueFlowEdgeCount >= r.fullValueFlowEdgeLimit {
@@ -119,6 +125,7 @@ func (r *ExtractionResult) AddEdge(e *Edge) {
 		r.fullValueFlowEdgeCount++
 	}
 	r.Edges = append(r.Edges, e)
+	r.edgeIndex[key] = e
 }
 
 // BeginFullValueFlowBudget enables immediate value-flow edge admission control.

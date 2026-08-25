@@ -192,8 +192,8 @@ func (h *GoHandler) emitGoValueIdents(valueIdents []goDeferredValueIdent, funcRa
 		}
 		toNode := basetypes.ToNode{NodeKind: basetypes.KindType, Name: v.name, Language: basetypes.LanguageGo, IsResolved: false}
 		functionCandidates := []*basetypes.Node(nil)
-		if em.Result.FileAnalysisIndex != nil {
-			functionCandidates = em.Result.FileAnalysisIndex.FunctionsNamed(v.name)
+		if em.Result.FileFactIndex != nil {
+			functionCandidates = em.Result.FileFactIndex.FunctionsNamed(v.name)
 		} else {
 			functionCandidates = em.Result.Nodes
 		}
@@ -228,7 +228,7 @@ func (h *GoHandler) emitGoWrites(writes []goDeferredValueSel, funcRangeIndex *ba
 }
 
 // emitGoFuncDataflows traverses function and method bodies for the requested dataflow mode.
-func (h *GoHandler) emitGoFuncDataflows(result *basetypes.ExtractionResult, src []byte, paramNamesByFunc map[string]map[string]bool, imports map[string]string, em *tsemitter.NodeEmitter, mode goFlowMode, facts *basetypes.FlowFactCache, candidates map[string]bool, functionBodies *langutils.FunctionBodyIndex) {
+func (h *GoHandler) emitGoFuncDataflows(result *basetypes.ExtractionResult, src []byte, paramNamesByFunc map[string]map[string]bool, imports map[string]string, em *tsemitter.NodeEmitter, mode goFlowMode, facts *basetypes.FlowFactBuilder, candidates map[string]bool, functionBodies *langutils.FunctionBodyIndex) {
 	filePath := em.FilePath
 	topLevelFuncs := make(map[string]struct{})
 	paramIDsByFunc := buildGoParamIDsByFunc(result, filePath)
@@ -236,8 +236,8 @@ func (h *GoHandler) emitGoFuncDataflows(result *basetypes.ExtractionResult, src 
 		functionBodies = langutils.BuildFunctionBodyIndex(em.Root, basetypes.BuildFuncRangeIndex(result), "function_declaration", "method_declaration")
 	}
 	functionNodes := result.Nodes
-	if result.FileAnalysisIndex != nil {
-		functionNodes = result.FileAnalysisIndex.FunctionNodes
+	if result.FileFactIndex != nil {
+		functionNodes = result.FileFactIndex.Functions()
 	}
 	for _, n := range functionNodes {
 		if n.Kind == basetypes.KindFunction && n.FilePath == filePath {
@@ -292,8 +292,8 @@ func (h *GoHandler) ProcessClosures(src []byte, em *tsemitter.NodeEmitter, ctx *
 		functionBodies = langutils.BuildFunctionBodyIndex(em.Root, basetypes.BuildFuncRangeIndex(em.Result), "function_declaration", "method_declaration")
 	}
 	functionNodes := em.Result.Nodes
-	if em.Result.FileAnalysisIndex != nil {
-		functionNodes = em.Result.FileAnalysisIndex.FunctionNodes
+	if em.Result.FileFactIndex != nil {
+		functionNodes = em.Result.FileFactIndex.Functions()
 	}
 	for _, n := range functionNodes {
 		if n.Kind != basetypes.KindFunction && n.Kind != basetypes.KindMethod {

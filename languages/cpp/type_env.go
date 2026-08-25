@@ -265,8 +265,8 @@ func resolveCppCallReceiverType(call cppDeferredCall, callerID string, src []byt
 // buildCppTypeIndex builds a type name index, including using namespace expansion , using namespace
 func (h *CppHandler) buildCppTypeIndex(result *basetypes.ExtractionResult, nsMap cppNamespaceMap) map[string]bool {
 	index := make(map[string]bool)
-	if result != nil && result.FileAnalysisIndex != nil {
-		for name := range result.FileAnalysisIndex.TypesByName {
+	if result != nil && result.FileFactIndex != nil {
+		for _, name := range result.FileFactIndex.TypeNames() {
 			index[name] = true
 			if i := strings.LastIndex(name, "::"); i > 0 {
 				index[name[i+2:]] = true

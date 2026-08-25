@@ -126,8 +126,8 @@ func fullValueFlowExecutionCount(result *basetypes.ExtractionResult, ctx *basety
 	if result == nil {
 		return 0
 	}
-	if result.FileAnalysisIndex != nil {
-		return len(result.FileAnalysisIndex.FunctionNodes)
+	if result.FileFactIndex != nil {
+		return len(result.FileFactIndex.Functions())
 	}
 	count := 0
 	for _, node := range result.Nodes {
@@ -154,10 +154,10 @@ func countNewValueFlowEdges(edges []*basetypes.Edge, before int) int {
 
 // prepareFactsForFullValueFlow rebuilds facts only when BaseValueFlow did not collect them.
 func prepareFactsForFullValueFlow(result *basetypes.ExtractionResult, ctx *basetypes.HandlerCtx) {
-	if result == nil || ctx == nil || ctx.Facts == nil || ctx.Facts.Collected {
+	if result == nil || ctx == nil || ctx.GetFlowFactBuilder() == nil || ctx.GetFlowFactBuilder().Collected {
 		return
 	}
-	ctx.Facts.Rebuild(result.Edges)
+	ctx.GetFlowFactBuilder().Rebuild(result.Edges)
 }
 
 // limitNewValueFlowEdges retains at most the configured number of new value-flow edges.
@@ -177,4 +177,5 @@ func limitNewValueFlowEdges(result *basetypes.ExtractionResult, before, limit in
 		out = append(out, edge)
 	}
 	result.Edges = out
+	result.NormalizeEdges()
 }

@@ -58,7 +58,7 @@ func (w *tsFlowWalker) recordTSCallResult(node *sitter.Node, target string, line
 }
 
 // materializeTSBaseFacts emits TypeScript basic edges from collected facts.
-func materializeTSBaseFacts(facts *basetypes.FlowFactCache, em *tsemitter.NodeEmitter) {
+func materializeTSBaseFacts(facts *basetypes.FlowFactBuilder, em *tsemitter.NodeEmitter) {
 	if facts == nil || em == nil {
 		return
 	}

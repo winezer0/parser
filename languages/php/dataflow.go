@@ -35,10 +35,10 @@ type phpFlowWalker struct {
 	emittedLocals  map[string]struct{}
 	emittedParams  map[string]struct{}
 	mode           phpFlowMode
-	facts          *basetypes.FlowFactCache
+	facts          *basetypes.FlowFactBuilder
 }
 
-func (h *PhpHandler) emitPhpDataflow(filePath string, src []byte, em *tsemitter.NodeEmitter, mode phpFlowMode, facts *basetypes.FlowFactCache, candidates map[string]bool, functionBodies *langutils.FunctionBodyIndex, closureBodies map[string]*sitter.Node) {
+func (h *PhpHandler) emitPhpDataflow(filePath string, src []byte, em *tsemitter.NodeEmitter, mode phpFlowMode, facts *basetypes.FlowFactBuilder, candidates map[string]bool, functionBodies *langutils.FunctionBodyIndex, closureBodies map[string]*sitter.Node) {
 	root := em.Root
 	if root == nil {
 		return
@@ -170,8 +170,8 @@ func findPhpNameInVariable(node *sitter.Node, src []byte) string {
 }
 
 func phpCallerReceiverLookup(callerID string, result *basetypes.ExtractionResult) string {
-	if result != nil && result.FileAnalysisIndex != nil {
-		return result.FileAnalysisIndex.Receiver(callerID)
+	if result != nil && result.FileFactIndex != nil {
+		return result.FileFactIndex.Receiver(callerID)
 	}
 	for _, n := range result.Nodes {
 		if n.ID == callerID {
