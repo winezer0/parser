@@ -34,13 +34,17 @@ type SyntaxFacts struct {
 
 // All returns all syntax nodes in source order.
 func (f *SyntaxFacts) All() []*sitter.Node {
-	if f == nil || f.nodeIndex == nil { return nil }
+	if f == nil || f.nodeIndex == nil {
+		return nil
+	}
 	return f.nodeIndex.All()
 }
 
 // Nodes returns syntax nodes of one grammar type in source order.
 func (f *SyntaxFacts) Nodes(nodeType string) []*sitter.Node {
-	if f == nil || f.nodeIndex == nil { return nil }
+	if f == nil || f.nodeIndex == nil {
+		return nil
+	}
 	return f.nodeIndex.Nodes(nodeType)
 }
 
@@ -58,11 +62,36 @@ func (f *SyntaxFacts) FreezeImports(bindings []ImportBindingFact) {
 	}
 }
 
+// RefreshDeclarations replaces result-derived declaration facts without
+// traversing the parse tree again.
+func (f *SyntaxFacts) RefreshDeclarations(result *ExtractionResult) {
+	if f == nil {
+		return
+	}
+	f.Declarations = nil
+	if result == nil {
+		return
+	}
+	for _, node := range result.Nodes {
+		if node == nil || !isDeclarationKind(node.Kind) {
+			continue
+		}
+		f.Declarations = append(f.Declarations, SyntaxFact{
+			Type:      string(node.Kind),
+			Text:      node.Name,
+			StartLine: node.StartLine,
+			StartCol:  node.StartCol,
+			EndLine:   node.EndLine,
+			EndCol:    node.EndCol,
+		})
+	}
+}
+
 // BuildSyntaxFacts builds lightweight syntax facts from one parse tree and result.
 func BuildSyntaxFacts(result *ExtractionResult, source []byte, root *sitter.Node) *SyntaxFacts {
 	facts := &SyntaxFacts{
 		nodeIndex: buildSyntaxNodeIndex(root),
-		Aliases: make(map[string][]ImportBindingFact),
+		Aliases:   make(map[string][]ImportBindingFact),
 	}
 	if result != nil {
 		for _, node := range result.Nodes {

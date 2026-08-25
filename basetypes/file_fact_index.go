@@ -33,6 +33,51 @@ type FileFactIndex struct {
 	newlineOffsets          []int
 }
 
+// FileFactIndexBuilder owns the mutable staging lifecycle for one file.
+// Its view is exposed to stages only until Freeze is called.
+type FileFactIndexBuilder struct {
+	index  *FileFactIndex
+	frozen bool
+}
+
+// NewFileFactIndexBuilder creates a file-local staging builder.
+func NewFileFactIndexBuilder(result *ExtractionResult, source []byte, root *sitter.Node) *FileFactIndexBuilder {
+	return &FileFactIndexBuilder{index: BuildFileFactIndexWithSourceAndRoot(result, source, root)}
+}
+
+// View returns the current staging view for the current file.
+func (b *FileFactIndexBuilder) View() *FileFactIndex {
+	if b == nil {
+		return nil
+	}
+	return b.index
+}
+
+// Rebuild replaces all structural facts from the complete file result while
+// reusing the syntax facts built for this parse.
+func (b *FileFactIndexBuilder) Rebuild(result *ExtractionResult, source []byte) {
+	if b == nil || b.frozen || b.index == nil {
+		return
+	}
+	b.index.rebuildStructural(result, source)
+	b.index.syntax.RefreshDeclarations(result)
+}
+
+// Freeze publishes the file-atomic read-only snapshot.
+func (b *FileFactIndexBuilder) Freeze(flowBuilder *FlowFactBuilder, imports []ImportBindingFact) *FileFactIndex {
+	if b == nil || b.index == nil {
+		return nil
+	}
+	if !b.frozen {
+		b.index.flow = flowBuilder.Snapshot()
+		if b.index.syntax != nil {
+			b.index.syntax.FreezeImports(imports)
+		}
+		b.frozen = true
+	}
+	return b.index
+}
+
 // SyntaxFacts returns the immutable syntax fact view.
 func (i *FileFactIndex) SyntaxFacts() *SyntaxFacts {
 	if i == nil {
@@ -124,22 +169,6 @@ func copyNodeMap(values map[string][]*Node) map[string][]*Node {
 	return result
 }
 
-// FreezeFlowFacts publishes a read-only flow snapshot on the file index.
-func (i *FileFactIndex) FreezeFlowFacts(builder *FlowFactBuilder) {
-	if i == nil {
-		return
-	}
-	i.flow = builder.Snapshot()
-}
-
-// FreezeImportFacts publishes the normalized import facts on the syntax view.
-func (i *FileFactIndex) FreezeImportFacts(bindings []ImportBindingFact) {
-	if i == nil || i.syntax == nil {
-		return
-	}
-	i.syntax.FreezeImports(bindings)
-}
-
 const fileAnalysisIndexSeparator = "\x00"
 
 // BuildFileFactIndex builds the immutable lookup tables for one result.
@@ -159,7 +188,6 @@ func BuildFileFactIndexWithSourceAndRoot(result *ExtractionResult, source []byte
 		return nil
 	}
 	index := &FileFactIndex{
-		funcRanges:              BuildFuncRangeIndex(result),
 		syntax:                  BuildSyntaxFacts(result, source, root),
 		nodeByID:                make(map[string]*Node),
 		functionsByID:           make(map[string]*Node),
@@ -172,22 +200,78 @@ func BuildFileFactIndexWithSourceAndRoot(result *ExtractionResult, source []byte
 		typesByName:             make(map[string][]*Node),
 		edgesByKindAndOwner:     make(map[string][]*Edge),
 		callsByLine:             make(map[int][]*Edge),
-		newlineOffsets:          buildNewlineOffsets(source),
 	}
-	for _, node := range result.Nodes {
-		index.addNode(node)
-	}
-	index.addParamOwners(result.Edges)
-	index.addEdgeOwners(result.Edges)
+	index.rebuildStructural(result, source)
 	return index
 }
 
-// FinalizeFileFactIndex rebuilds the file index from the complete extraction
-// result and publishes the collected flow facts in the same snapshot.
-func FinalizeFileFactIndex(result *ExtractionResult, source []byte, root *sitter.Node, builder *FlowFactBuilder) *FileFactIndex {
-	index := BuildFileFactIndexWithSourceAndRoot(result, source, root)
-	index.FreezeFlowFacts(builder)
-	return index
+func (i *FileFactIndex) rebuildStructural(result *ExtractionResult, source []byte) {
+	if i == nil || result == nil {
+		return
+	}
+	if i.nodeByID == nil {
+		i.nodeByID = make(map[string]*Node)
+	}
+	if i.functionsByID == nil {
+		i.functionsByID = make(map[string]*Node)
+	}
+	if i.functionsByName == nil {
+		i.functionsByName = make(map[string][]*Node)
+	}
+	if i.functionsByStartLine == nil {
+		i.functionsByStartLine = make(map[int][]*Node)
+	}
+	if i.receiversByFunction == nil {
+		i.receiversByFunction = make(map[string][]string)
+	}
+	if i.paramsByOwner == nil {
+		i.paramsByOwner = make(map[string][]*Node)
+	}
+	if i.paramsByOwnerAndName == nil {
+		i.paramsByOwnerAndName = make(map[string][]*Node)
+	}
+	if i.fieldsByReceiverAndName == nil {
+		i.fieldsByReceiverAndName = make(map[string][]*Node)
+	}
+	if i.typesByName == nil {
+		i.typesByName = make(map[string][]*Node)
+	}
+	if i.edgesByKindAndOwner == nil {
+		i.edgesByKindAndOwner = make(map[string][]*Edge)
+	}
+	if i.callsByLine == nil {
+		i.callsByLine = make(map[int][]*Edge)
+	}
+	clear(i.nodeByID)
+	clear(i.functionsByID)
+	clear(i.functionsByName)
+	clear(i.functionsByStartLine)
+	clear(i.receiversByFunction)
+	clear(i.paramsByOwner)
+	clear(i.paramsByOwnerAndName)
+	clear(i.fieldsByReceiverAndName)
+	clear(i.typesByName)
+	clear(i.edgesByKindAndOwner)
+	clear(i.callsByLine)
+	clearNodeSlice(i.functionNodes)
+	clearNodeSlice(i.fieldNodes)
+	clearNodeSlice(i.typeNodes)
+	i.functionNodes = i.functionNodes[:0]
+	i.fieldNodes = i.fieldNodes[:0]
+	i.typeNodes = i.typeNodes[:0]
+	i.funcRanges = BuildFuncRangeIndex(result)
+	i.newlineOffsets = buildNewlineOffsets(source)
+	for _, node := range result.Nodes {
+		i.addNode(node)
+	}
+	i.addParamOwners(result.Edges)
+	i.addEdgeOwners(result.Edges)
+}
+
+func clearNodeSlice(nodes []*Node) {
+	for index := range nodes {
+		nodes[index] = nil
+	}
 }
 
 // addNode adds one node while preserving insertion order for ambiguous names.

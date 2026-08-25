@@ -250,7 +250,8 @@ func (p *ExtractPipeline) Run(filePath string, src []byte, pc *basetypes.ParserC
 	p.handler.ExtractNodes(src, &em, ctx)
 	// Build the shared file index after node extraction and before any optional stage.
 	ctx.SetFuncRangeIndex(basetypes.BuildFuncRangeIndex(result))
-	result.FileFactIndex = basetypes.BuildFileFactIndexWithSourceAndRoot(result, src, root)
+	fileFactBuilder := basetypes.NewFileFactIndexBuilder(result, src, root)
+	result.FileFactIndex = fileFactBuilder.View()
 	ctx.SetFileFactIndex(result.FileFactIndex)
 	applyFullValueFlowComplexityBudget(result, ctx)
 	result.Timing.Record(basetypes.StageExtractNodes, time.Since(nodesStarted), len(result.Nodes), len(result.Edges))
@@ -286,8 +287,8 @@ func (p *ExtractPipeline) Run(filePath string, src []byte, pc *basetypes.ParserC
 	if bindingErr != nil {
 		return nil, bindingErr
 	}
-	result.FileFactIndex = basetypes.FinalizeFileFactIndex(result, src, root, ctx.GetFlowFactBuilder())
-	result.FileFactIndex.FreezeImportFacts(result.ImportBindingFacts)
+	fileFactBuilder.Rebuild(result, src)
+	result.FileFactIndex = fileFactBuilder.Freeze(ctx.GetFlowFactBuilder(), result.ImportBindingFacts)
 	ctx.SetFileFactIndex(result.FileFactIndex)
 	result.Timing.Record(basetypes.StageFinalize, time.Since(finalizeStarted), len(result.Nodes), len(result.Edges))
 	result.Timing.Total = time.Since(started)

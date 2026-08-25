@@ -51,8 +51,9 @@ func BenchmarkFileFactIndexByLanguage(b *testing.B) {
 			b.ResetTimer()
 			for index := 0; index < b.N; index++ {
 				result := &basetypes.ExtractionResult{}
-				basetypes.BuildFileFactIndexWithSourceAndRoot(result, testCase.source, tree.RootNode())
-				facts := basetypes.FinalizeFileFactIndex(result, testCase.source, tree.RootNode(), &basetypes.FlowFactBuilder{})
+				fileBuilder := basetypes.NewFileFactIndexBuilder(result, testCase.source, tree.RootNode())
+				fileBuilder.Rebuild(result, testCase.source)
+				facts := fileBuilder.Freeze(&basetypes.FlowFactBuilder{}, nil)
 				if facts == nil || facts.SyntaxFacts() == nil {
 					b.Fatal("missing final file facts")
 				}

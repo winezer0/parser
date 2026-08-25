@@ -31,7 +31,8 @@ func TestFileFactIndexFreezesFlowFacts(t *testing.T) {
 	builder.BeginCollection()
 	builder.AddReturn(ReturnFact{Source: "value", Target: "run", Line: 4})
 
-	index.FreezeFlowFacts(builder)
+	fileBuilder := &FileFactIndexBuilder{index: index}
+	fileBuilder.Freeze(builder, nil)
 	if index.FlowFacts() == nil || len(index.FlowFacts().Returns()) != 1 {
 		t.Fatalf("FileFactIndex did not freeze flow facts: %#v", index.FlowFacts())
 	}
@@ -41,14 +42,20 @@ func TestFileFactIndexFreezesFlowFacts(t *testing.T) {
 	}
 }
 
-func TestFinalizeFileFactIndexIncludesLateExtractionFacts(t *testing.T) {
-	result := &ExtractionResult{
-		Nodes: []*Node{{ID: "late", Kind: KindFunction, Name: "late"}},
-		Edges: []*Edge{{From: "late", To: "target", Kind: EdgeCalls, Line: 7}},
-	}
+func TestFileFactIndexBuilderIncludesLateExtractionFacts(t *testing.T) {
+	result := &ExtractionResult{}
+	fileBuilder := NewFileFactIndexBuilder(result, nil, nil)
+	staging := fileBuilder.View()
+	syntax := staging.SyntaxFacts()
+	result.Nodes = []*Node{{ID: "late", Kind: KindFunction, Name: "late"}}
+	result.Edges = []*Edge{{From: "late", To: "target", Kind: EdgeCalls, Line: 7}}
 	builder := &FlowFactBuilder{}
 	builder.BeginCollection()
-	index := FinalizeFileFactIndex(result, nil, nil, builder)
+	fileBuilder.Rebuild(result, nil)
+	index := fileBuilder.Freeze(builder, nil)
+	if index != staging || index.SyntaxFacts() != syntax {
+		t.Fatal("finalization did not reuse the file staging snapshot")
+	}
 	if index.Node("late") == nil {
 		t.Fatal("final index omitted a late node")
 	}
