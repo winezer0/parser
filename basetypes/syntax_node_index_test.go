@@ -14,7 +14,7 @@ func TestBuildSyntaxNodeIndexGroupsNodes(t *testing.T) {
 	}
 	defer tree.Close()
 
-	index := BuildSyntaxNodeIndex(tree.RootNode())
+	index := buildSyntaxNodeIndex(tree.RootNode())
 	functions := index.Nodes("function_declaration")
 	if len(functions) != 2 {
 		t.Fatalf("function count = %d, want 2", len(functions))
@@ -32,12 +32,12 @@ func TestHandlerCtxOwnsSyntaxNodeIndex(t *testing.T) {
 	defer tree.Close()
 
 	ctx := NewHandlerCtx()
-	first := ctx.GetSyntaxNodeIndex(tree.RootNode())
-	second := ctx.GetSyntaxNodeIndex(tree.RootNode())
+	first := ctx.GetSyntaxFacts(tree.RootNode())
+	second := ctx.GetSyntaxFacts(tree.RootNode())
 	if first == nil || first != second {
 		t.Fatal("expected FileFactIndex to cache the syntax index")
 	}
-	if ctx.GetFileFactIndex() == nil || ctx.GetFileFactIndex().Syntax == nil || ctx.GetFileFactIndex().Syntax.Nodes != first {
+	if ctx.GetFileFactIndex() == nil || ctx.GetFileFactIndex().Syntax != first || len(first.All()) == 0 {
 		t.Fatal("syntax index was not stored in FileFactIndex")
 	}
 }

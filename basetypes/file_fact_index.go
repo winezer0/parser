@@ -8,7 +8,8 @@ import (
 )
 
 // FileFactIndex stores read-only lookup tables for one extracted file.
-// The index is built after ExtractNodes and is not updated by optional stages.
+// A staging index is available to optional stages; the published index is
+// rebuilt after all stages so late nodes and edges are never omitted.
 // Its candidates are slices because same-name symbols and receiver overloads
 // must remain observable to later resolution logic.
 type FileFactIndex struct {
@@ -87,6 +88,14 @@ func BuildFileFactIndexWithSourceAndRoot(result *ExtractionResult, source []byte
 	}
 	index.addParamOwners(result.Edges)
 	index.addEdgeOwners(result.Edges)
+	return index
+}
+
+// FinalizeFileFactIndex rebuilds the file index from the complete extraction
+// result and publishes the collected flow facts in the same snapshot.
+func FinalizeFileFactIndex(result *ExtractionResult, source []byte, root *sitter.Node, builder *FlowFactBuilder) *FileFactIndex {
+	index := BuildFileFactIndexWithSourceAndRoot(result, source, root)
+	index.FreezeFlowFacts(builder)
 	return index
 }
 

@@ -171,7 +171,7 @@ func (h *CSharpHandler) ProcessStructuralFacts(src []byte, em *tsemitter.NodeEmi
 	if !ok {
 		return
 	}
-	index := ctx.GetSyntaxNodeIndex(em.Root)
+	index := ctx.GetSyntaxFacts(em.Root)
 	h.emitCSharpReads(em.FilePath, src, em.Result, hc.tenv, hc.aliases, em, index)
 	h.emitCSharpWrites(em.FilePath, src, em.Result, hc.tenv, hc.aliases, em, index)
 	h.emitCSharpEvents(em, hc.events)
@@ -183,19 +183,19 @@ func (h *CSharpHandler) ProcessFullValueFlow(src []byte, em *tsemitter.NodeEmitt
 	var facts *basetypes.FlowFactBuilder
 	var candidates map[string]bool
 	if ctx != nil {
-		facts, candidates = ctx.FlowBuilder, ctx.FullValueFlowCandidates
+		facts, candidates = ctx.GetFlowFactBuilder(), ctx.FullValueFlowCandidates
 	}
 	h.emitCSDataflow(em.FilePath, src, em, csFlowFull, facts, candidates, h.csharpFunctionBodies(em, ctx, src), h.csharpMethodInfoIndex(ctx, em.Result))
 }
 
 // ProcessBaseValueFlow emits bounded C# assignments, arguments, and returns.
 func (h *CSharpHandler) ProcessBaseValueFlow(src []byte, em *tsemitter.NodeEmitter, ctx *basetypes.HandlerCtx) {
-	if ctx != nil && ctx.FlowBuilder != nil {
-		ctx.FlowBuilder.BeginCollection()
+	if ctx != nil && ctx.GetFlowFactBuilder() != nil {
+		ctx.GetFlowFactBuilder().BeginCollection()
 	}
 	var facts *basetypes.FlowFactBuilder
 	if ctx != nil {
-		facts = ctx.FlowBuilder
+		facts = ctx.GetFlowFactBuilder()
 	}
 	h.emitCSDataflow(em.FilePath, src, em, csFlowBase, facts, nil, h.csharpFunctionBodies(em, ctx, src), h.csharpMethodInfoIndex(ctx, em.Result))
 	materializeCSBaseFacts(facts, em)
@@ -203,7 +203,7 @@ func (h *CSharpHandler) ProcessBaseValueFlow(src []byte, em *tsemitter.NodeEmitt
 
 // ProcessFramework emits C# framework semantic edges (AspNet/EFCore)
 func (h *CSharpHandler) ProcessFramework(src []byte, em *tsemitter.NodeEmitter, ctx *basetypes.HandlerCtx) {
-	index := ctx.GetSyntaxNodeIndex(em.Root)
+	index := ctx.GetSyntaxFacts(em.Root)
 	h.emitAspNetEdges(em, src, ctx)
 	h.emitAspNetMinimalRoutes(src, em)
 	h.emitEFCoreEdgesWithIndex(index, src, em.FilePath, em.Result)

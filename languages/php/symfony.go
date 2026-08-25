@@ -28,15 +28,15 @@ type phpDoctrineEntity struct {
 }
 
 func (h *PhpHandler) emitSymfonyRoutes(src []byte, filePath string, em *tsemitter.NodeEmitter) {
-	var index *basetypes.SyntaxNodeIndex
+	var index *basetypes.SyntaxFacts
 	if em != nil && em.Result != nil && em.Result.FileFactIndex != nil && em.Result.FileFactIndex.Syntax != nil {
-		index = em.Result.FileFactIndex.Syntax.Nodes
+		index = em.Result.FileFactIndex.Syntax
 	}
 	h.emitSymfonyRoutesWithIndex(src, filePath, em, index)
 }
 
 // emitSymfonyRoutesWithIndex emits Symfony routes from a shared syntax index.
-func (h *PhpHandler) emitSymfonyRoutesWithIndex(src []byte, filePath string, em *tsemitter.NodeEmitter, index *basetypes.SyntaxNodeIndex) {
+func (h *PhpHandler) emitSymfonyRoutesWithIndex(src []byte, filePath string, em *tsemitter.NodeEmitter, index *basetypes.SyntaxFacts) {
 	for _, n := range append(index.Nodes("method_declaration"), index.Nodes("function_definition")...) {
 		route, ok := phpSymfonyRouteFromNode(n, src)
 		if ok {
@@ -146,15 +146,15 @@ func (h *PhpHandler) buildSymfonyRouteNode(route phpSymfonyRoute, filePath strin
 }
 
 func (h *PhpHandler) emitSymfonyDoctrineEntities(root *sitter.Node, src []byte, filePath string, em *tsemitter.NodeEmitter) {
-	var index *basetypes.SyntaxNodeIndex
+	var index *basetypes.SyntaxFacts
 	if em != nil && em.Result != nil && em.Result.FileFactIndex != nil && em.Result.FileFactIndex.Syntax != nil {
-		index = em.Result.FileFactIndex.Syntax.Nodes
+		index = em.Result.FileFactIndex.Syntax
 	}
 	h.emitSymfonyDoctrineEntitiesWithIndex(index, src, filePath, em)
 }
 
 // emitSymfonyDoctrineEntitiesWithIndex emits Doctrine entities from a shared syntax index.
-func (h *PhpHandler) emitSymfonyDoctrineEntitiesWithIndex(index *basetypes.SyntaxNodeIndex, src []byte, filePath string, em *tsemitter.NodeEmitter) {
+func (h *PhpHandler) emitSymfonyDoctrineEntitiesWithIndex(index *basetypes.SyntaxFacts, src []byte, filePath string, em *tsemitter.NodeEmitter) {
 	for _, n := range index.Nodes("class_declaration") {
 		entity, ok := phpDoctrineEntityFromNode(n, src)
 		if ok {

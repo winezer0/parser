@@ -10,7 +10,7 @@ import (
 	"github.com/winezer0/parser/tsemitter"
 )
 
-func detectJSNextJSRoute(index *basetypes.SyntaxNodeIndex, src []byte, filePath string) []expressRouteEvent {
+func detectJSNextJSRoute(index *basetypes.SyntaxFacts, src []byte, filePath string) []expressRouteEvent {
 	base := filepath.ToSlash(filePath)
 	appIdx := strings.Index(base, "/app/")
 	if appIdx < 0 {
@@ -104,7 +104,7 @@ func (h *JSHandler) emitJSNextJSRoutes(events []expressRouteEvent, em *tsemitter
 	}
 }
 
-func (h *JSHandler) mineJSNextJSRoutes(src []byte, em *tsemitter.NodeEmitter, index *basetypes.SyntaxNodeIndex) {
+func (h *JSHandler) mineJSNextJSRoutes(src []byte, em *tsemitter.NodeEmitter, index *basetypes.SyntaxFacts) {
 	events := detectJSNextJSRoute(index, src, em.FilePath)
 	h.emitJSNextJSRoutes(events, em)
 }

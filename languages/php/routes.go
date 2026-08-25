@@ -17,7 +17,7 @@ var laravelRouteVerbs = map[string]struct{}{
 }
 
 // emitLaravelRoutes scans Laravel route definitions in source code and emits call edges.
-func (h *PhpHandler) emitLaravelRoutes(src []byte, em *tsemitter.NodeEmitter, index *basetypes.SyntaxNodeIndex) {
+func (h *PhpHandler) emitLaravelRoutes(src []byte, em *tsemitter.NodeEmitter, index *basetypes.SyntaxFacts) {
 	funcRangeIndex := basetypes.BuildFuncRangeIndex(em.Result)
 	for _, node := range index.Nodes("scoped_call_expression") {
 		if phpHasScopedCallAncestor(node) {

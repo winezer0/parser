@@ -300,7 +300,7 @@ func (h *JavaHandler) ProcessFullValueFlow(src []byte, em *tsemitter.NodeEmitter
 	var facts *basetypes.FlowFactBuilder
 	var candidates map[string]bool
 	if ctx != nil {
-		facts = ctx.FlowBuilder
+		facts = ctx.GetFlowFactBuilder()
 		candidates = ctx.FullValueFlowCandidates
 	}
 	h.emitJavaDataflow(em.FilePath, src, em, javaFlowFull, facts, candidates, h.javaFunctionBodies(em, ctx))
@@ -308,12 +308,12 @@ func (h *JavaHandler) ProcessFullValueFlow(src []byte, em *tsemitter.NodeEmitter
 
 // ProcessBaseValueFlow emits bounded Java assignments, arguments, and returns.
 func (h *JavaHandler) ProcessBaseValueFlow(src []byte, em *tsemitter.NodeEmitter, ctx *basetypes.HandlerCtx) {
-	if ctx != nil && ctx.FlowBuilder != nil {
-		ctx.FlowBuilder.BeginCollection()
+	if ctx != nil && ctx.GetFlowFactBuilder() != nil {
+		ctx.GetFlowFactBuilder().BeginCollection()
 	}
 	var facts *basetypes.FlowFactBuilder
 	if ctx != nil {
-		facts = ctx.FlowBuilder
+		facts = ctx.GetFlowFactBuilder()
 	}
 	h.emitJavaDataflow(em.FilePath, src, em, javaFlowBase, facts, nil, h.javaFunctionBodies(em, ctx))
 	materializeJavaBaseFacts(facts, em)

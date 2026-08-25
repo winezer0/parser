@@ -257,7 +257,6 @@ func (p *ExtractPipeline) Run(filePath string, src []byte, pc *basetypes.ParserC
 
 	// Step 3: P2 post-processing is assembled once and executed in stage order.
 	runStages(p.optionalStages(src, &em, ctx), &result.Timing, result, p.options, ctx)
-	result.FileFactIndex.FreezeFlowFacts(ctx.FlowBuilder)
 
 	finalizeStarted := time.Now()
 	// Unified post-processing: first resolve in-file local binding endpoints, then fill empty
@@ -287,7 +286,9 @@ func (p *ExtractPipeline) Run(filePath string, src []byte, pc *basetypes.ParserC
 	if bindingErr != nil {
 		return nil, bindingErr
 	}
+	result.FileFactIndex = basetypes.FinalizeFileFactIndex(result, src, root, ctx.GetFlowFactBuilder())
 	result.FileFactIndex.FreezeImportFacts(result.ImportBindingFacts)
+	ctx.SetFileFactIndex(result.FileFactIndex)
 	result.Timing.Record(basetypes.StageFinalize, time.Since(finalizeStarted), len(result.Nodes), len(result.Edges))
 	result.Timing.Total = time.Since(started)
 	return result, nil

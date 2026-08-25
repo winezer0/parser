@@ -54,14 +54,14 @@ func buildCSharpFieldInfoIndex(result *basetypes.ExtractionResult) csharpFieldIn
 	return index
 }
 
-func (h *CSharpHandler) emitCSharpReads(filePath string, src []byte, result *basetypes.ExtractionResult, tenv typeEnv, aliases csharpAliasMap, em *tsemitter.NodeEmitter, index *basetypes.SyntaxNodeIndex) {
+func (h *CSharpHandler) emitCSharpReads(filePath string, src []byte, result *basetypes.ExtractionResult, tenv typeEnv, aliases csharpAliasMap, em *tsemitter.NodeEmitter, index *basetypes.SyntaxFacts) {
 	root := em.Root
 	if root == nil {
 		return
 	}
 	if index == nil {
 		if result != nil && result.FileFactIndex != nil && result.FileFactIndex.Syntax != nil {
-			index = result.FileFactIndex.Syntax.Nodes
+			index = result.FileFactIndex.Syntax
 		}
 	}
 	if index == nil {

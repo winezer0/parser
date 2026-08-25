@@ -22,7 +22,7 @@ var aspnetRouteAttrs = map[string]string{
 func (h *CSharpHandler) emitAspNetEdges(em *tsemitter.NodeEmitter, src []byte, ctx *basetypes.HandlerCtx) {
 	result := em.Result
 	hasAspNet := false
-	index := ctx.GetSyntaxNodeIndex(em.Root)
+	index := ctx.GetSyntaxFacts(em.Root)
 	for _, n := range index.Nodes("using_directive") {
 		if strings.Contains(n.Content(src), "Microsoft.AspNetCore") {
 			hasAspNet = true

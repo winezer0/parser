@@ -8,14 +8,14 @@ import (
 	sitter "github.com/winezer0/parser/tsitter"
 )
 
-func (h *CSharpHandler) emitCSharpWrites(filePath string, src []byte, result *basetypes.ExtractionResult, tenv typeEnv, aliases csharpAliasMap, em *tsemitter.NodeEmitter, index *basetypes.SyntaxNodeIndex) {
+func (h *CSharpHandler) emitCSharpWrites(filePath string, src []byte, result *basetypes.ExtractionResult, tenv typeEnv, aliases csharpAliasMap, em *tsemitter.NodeEmitter, index *basetypes.SyntaxFacts) {
 	root := em.Root
 	if root == nil {
 		return
 	}
 	if index == nil {
 		if result != nil && result.FileFactIndex != nil && result.FileFactIndex.Syntax != nil {
-			index = result.FileFactIndex.Syntax.Nodes
+			index = result.FileFactIndex.Syntax
 		}
 	}
 	if index == nil {

@@ -40,3 +40,15 @@ func TestFileFactIndexFreezesFlowFacts(t *testing.T) {
 		t.Fatalf("frozen flow facts changed after builder mutation: %d", got)
 	}
 }
+
+func TestFinalizeFileFactIndexIncludesLateExtractionFacts(t *testing.T) {
+	result := &ExtractionResult{
+		Nodes: []*Node{{ID: "late", Kind: KindFunction, Name: "late"}},
+		Edges: []*Edge{{From: "late", To: "target", Kind: EdgeCalls, Line: 7}},
+	}
+	builder := &FlowFactBuilder{}
+	builder.BeginCollection()
+	index := FinalizeFileFactIndex(result, nil, nil, builder)
+	if index.Node("late") == nil { t.Fatal("final index omitted a late node") }
+	if got := len(index.CallsAtLine(7)); got != 1 { t.Fatalf("call count = %d, want 1", got) }
+}

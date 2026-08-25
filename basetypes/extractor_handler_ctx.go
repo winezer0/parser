@@ -9,7 +9,7 @@ type HandlerCtx struct {
 	TypeEnv                    map[string]string // Type environment that maps local variables to type names.
 	Imports                    map[string]string // Import mapping from alias to import path.
 	Seen                       map[string]bool   // Global deduplication set.
-	FlowBuilder                *FlowFactBuilder  // Mutable single-file flow facts during stage execution.
+	flowBuilder                *FlowFactBuilder  // Mutable single-file flow facts during stage execution.
 	funcRangeIndex             *FuncRangeIndex   // Read-only function range index for the current file.
 	fileFactIndex              *FileFactIndex    // Unified read-only facts for the current file.
 	FullValueFlowCandidates    map[string]bool   // Optional function IDs selected for full flow.
@@ -35,11 +35,11 @@ func (c *HandlerCtx) GetFileFactIndex() *FileFactIndex {
 	return c.fileFactIndex
 }
 
-// GetSyntaxNodeIndex returns the file-owned syntax index, building it lazily
+// GetSyntaxFacts returns the file-owned syntax facts, building them lazily
 // only when a context was created outside the standard extraction pipeline.
-func (c *HandlerCtx) GetSyntaxNodeIndex(root *sitter.Node) *SyntaxNodeIndex {
+func (c *HandlerCtx) GetSyntaxFacts(root *sitter.Node) *SyntaxFacts {
 	if c == nil {
-		return BuildSyntaxNodeIndex(root)
+		return BuildSyntaxFacts(nil, nil, root)
 	}
 	if c.fileFactIndex == nil {
 		c.fileFactIndex = &FileFactIndex{}
@@ -47,7 +47,15 @@ func (c *HandlerCtx) GetSyntaxNodeIndex(root *sitter.Node) *SyntaxNodeIndex {
 	if c.fileFactIndex.Syntax == nil {
 		c.fileFactIndex.Syntax = BuildSyntaxFacts(nil, nil, root)
 	}
-	return c.fileFactIndex.Syntax.Nodes
+	return c.fileFactIndex.Syntax
+}
+
+// GetFlowFactBuilder returns the mutable flow collector used during stages.
+func (c *HandlerCtx) GetFlowFactBuilder() *FlowFactBuilder {
+	if c == nil {
+		return nil
+	}
+	return c.flowBuilder
 }
 
 // SetFuncRangeIndex attaches the file-scoped read-only function range index.
@@ -72,7 +80,7 @@ func NewHandlerCtx() *HandlerCtx {
 		TypeEnv:                 make(map[string]string),
 		Imports:                 make(map[string]string),
 		Seen:                    make(map[string]bool),
-		FlowBuilder:             &FlowFactBuilder{},
+		flowBuilder:             &FlowFactBuilder{},
 		FullValueFlowCandidates: make(map[string]bool),
 		extras:                  make(map[string]any),
 	}

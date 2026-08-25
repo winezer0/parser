@@ -14,7 +14,7 @@ func (h *KtHandler) emitSpringEdges(src []byte, em *tsemitter.NodeEmitter, ctx *
 	filePath := em.FilePath
 	result := em.Result
 	funcRanges := buildFuncRanges(result)
-	index := ctx.GetSyntaxNodeIndex(em.Root)
+	index := ctx.GetSyntaxFacts(em.Root)
 	for _, node := range index.Nodes("annotation") {
 		text := strings.TrimSpace(node.Content(src))
 		text = strings.TrimPrefix(text, "@")

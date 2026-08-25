@@ -320,19 +320,19 @@ func (h *RustHandler) ProcessFullValueFlow(src []byte, em *tsemitter.NodeEmitter
 	var facts *basetypes.FlowFactBuilder
 	var candidates map[string]bool
 	if ctx != nil {
-		facts, candidates = ctx.FlowBuilder, ctx.FullValueFlowCandidates
+		facts, candidates = ctx.GetFlowFactBuilder(), ctx.FullValueFlowCandidates
 	}
 	h.emitRsDataflow(em, src, rsFlowFull, facts, candidates, h.rustFunctionBodies(em, ctx))
 }
 
 // ProcessBaseValueFlow emits bounded Rust assignments, arguments, and returns.
 func (h *RustHandler) ProcessBaseValueFlow(src []byte, em *tsemitter.NodeEmitter, ctx *basetypes.HandlerCtx) {
-	if ctx != nil && ctx.FlowBuilder != nil {
-		ctx.FlowBuilder.BeginCollection()
+	if ctx != nil && ctx.GetFlowFactBuilder() != nil {
+		ctx.GetFlowFactBuilder().BeginCollection()
 	}
 	var facts *basetypes.FlowFactBuilder
 	if ctx != nil {
-		facts = ctx.FlowBuilder
+		facts = ctx.GetFlowFactBuilder()
 	}
 	h.emitRsDataflow(em, src, rsFlowBase, facts, nil, h.rustFunctionBodies(em, ctx))
 	materializeRsBaseFacts(facts, em)

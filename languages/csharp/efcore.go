@@ -8,15 +8,15 @@ import (
 )
 
 func (h *CSharpHandler) emitEFCoreEdges(root *sitter.Node, src []byte, filePath string, result *basetypes.ExtractionResult) {
-	var index *basetypes.SyntaxNodeIndex
+	var index *basetypes.SyntaxFacts
 	if result != nil && result.FileFactIndex != nil && result.FileFactIndex.Syntax != nil {
-		index = result.FileFactIndex.Syntax.Nodes
+		index = result.FileFactIndex.Syntax
 	}
 	h.emitEFCoreEdgesWithIndex(index, src, filePath, result)
 }
 
 // emitEFCoreEdgesWithIndex emits EF Core facts from a shared syntax index.
-func (h *CSharpHandler) emitEFCoreEdgesWithIndex(index *basetypes.SyntaxNodeIndex, src []byte, filePath string, result *basetypes.ExtractionResult) {
+func (h *CSharpHandler) emitEFCoreEdgesWithIndex(index *basetypes.SyntaxFacts, src []byte, filePath string, result *basetypes.ExtractionResult) {
 	hasEFCore := false
 	for _, n := range index.Nodes("using_directive") {
 		if strings.Contains(n.Content(src), "Microsoft.EntityFrameworkCore") {
@@ -45,7 +45,7 @@ func (h *CSharpHandler) emitEFCoreEdgesWithIndex(index *basetypes.SyntaxNodeInde
 }
 
 // findDbContextClassesFromIndex returns DbContext class names from indexed class nodes.
-func findDbContextClassesFromIndex(index *basetypes.SyntaxNodeIndex, src []byte) map[string]bool {
+func findDbContextClassesFromIndex(index *basetypes.SyntaxFacts, src []byte) map[string]bool {
 	names := make(map[string]bool)
 	for _, n := range index.Nodes("class_declaration") {
 		if !isDbContextClass(n, src) {

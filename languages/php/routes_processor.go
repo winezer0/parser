@@ -8,7 +8,7 @@ import (
 // ProcessRoutes emits PHP framework route edges.
 // It implements the RouteProcessor interface and is scheduled after value-flow stages complete.
 func (h *PhpHandler) ProcessRoutes(src []byte, em *tsemitter.NodeEmitter, ctx *basetypes.HandlerCtx) {
-	index := ctx.GetSyntaxNodeIndex(em.Root)
+	index := ctx.GetSyntaxFacts(em.Root)
 	h.emitLaravelRoutes(src, em, index)
 	h.emitThinkPHPRoutes(src, em, index)
 	h.emitSymfonyRoutesWithIndex(src, em.FilePath, em, index)

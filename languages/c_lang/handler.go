@@ -152,7 +152,7 @@ func (h *CHandler) ProcessFullValueFlow(src []byte, em *tsemitter.NodeEmitter, c
 	var facts *basetypes.FlowFactBuilder
 	var candidates map[string]bool
 	if ctx != nil {
-		facts, candidates = ctx.FlowBuilder, ctx.FullValueFlowCandidates
+		facts, candidates = ctx.GetFlowFactBuilder(), ctx.FullValueFlowCandidates
 	}
 	var fileIndex *basetypes.FileFactIndex
 	if ctx != nil {
@@ -163,12 +163,12 @@ func (h *CHandler) ProcessFullValueFlow(src []byte, em *tsemitter.NodeEmitter, c
 
 // ProcessBaseValueFlow emits bounded C assignments, arguments, and returns.
 func (h *CHandler) ProcessBaseValueFlow(src []byte, em *tsemitter.NodeEmitter, ctx *basetypes.HandlerCtx) {
-	if ctx != nil && ctx.FlowBuilder != nil {
-		ctx.FlowBuilder.BeginCollection()
+	if ctx != nil && ctx.GetFlowFactBuilder() != nil {
+		ctx.GetFlowFactBuilder().BeginCollection()
 	}
 	var facts *basetypes.FlowFactBuilder
 	if ctx != nil {
-		facts = ctx.FlowBuilder
+		facts = ctx.GetFlowFactBuilder()
 	}
 	var fileIndex *basetypes.FileFactIndex
 	if ctx != nil {

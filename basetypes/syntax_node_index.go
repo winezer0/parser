@@ -2,16 +2,16 @@ package basetypes
 
 import sitter "github.com/winezer0/parser/tsitter"
 
-// SyntaxNodeIndex stores syntax nodes grouped by grammar node type for one file.
+// syntaxNodeIndex stores syntax nodes grouped by grammar node type for one file.
 // The index is read-only after construction and remains valid with the parse tree.
-type SyntaxNodeIndex struct {
+type syntaxNodeIndex struct {
 	byType map[string][]*sitter.Node
 	all    []*sitter.Node
 }
 
-// BuildSyntaxNodeIndex builds a syntax-node index with one complete AST traversal.
-func BuildSyntaxNodeIndex(root *sitter.Node) *SyntaxNodeIndex {
-	index := &SyntaxNodeIndex{byType: make(map[string][]*sitter.Node)}
+// buildSyntaxNodeIndex builds a syntax-node index with one complete AST traversal.
+func buildSyntaxNodeIndex(root *sitter.Node) *syntaxNodeIndex {
+	index := &syntaxNodeIndex{byType: make(map[string][]*sitter.Node)}
 	var walk func(*sitter.Node)
 	walk = func(node *sitter.Node) {
 		if node == nil {
@@ -28,7 +28,7 @@ func BuildSyntaxNodeIndex(root *sitter.Node) *SyntaxNodeIndex {
 }
 
 // All returns all syntax nodes in source order.
-func (i *SyntaxNodeIndex) All() []*sitter.Node {
+func (i *syntaxNodeIndex) All() []*sitter.Node {
 	if i == nil {
 		return nil
 	}
@@ -36,7 +36,7 @@ func (i *SyntaxNodeIndex) All() []*sitter.Node {
 }
 
 // Nodes returns syntax nodes of one type in source order.
-func (i *SyntaxNodeIndex) Nodes(nodeType string) []*sitter.Node {
+func (i *syntaxNodeIndex) Nodes(nodeType string) []*sitter.Node {
 	if i == nil {
 		return nil
 	}

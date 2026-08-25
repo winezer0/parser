@@ -21,7 +21,7 @@ type SyntaxFact struct {
 
 // SyntaxFacts groups reusable syntax-level facts for one file.
 type SyntaxFacts struct {
-	Nodes        *SyntaxNodeIndex
+	nodeIndex    *syntaxNodeIndex
 	Declarations []SyntaxFact
 	Scopes       []SyntaxFact
 	Imports      []ImportBindingFact
@@ -30,6 +30,18 @@ type SyntaxFacts struct {
 	Literals     []SyntaxFact
 	Annotations  []SyntaxFact
 	Comments     []SyntaxFact
+}
+
+// All returns all syntax nodes in source order.
+func (f *SyntaxFacts) All() []*sitter.Node {
+	if f == nil || f.nodeIndex == nil { return nil }
+	return f.nodeIndex.All()
+}
+
+// Nodes returns syntax nodes of one grammar type in source order.
+func (f *SyntaxFacts) Nodes(nodeType string) []*sitter.Node {
+	if f == nil || f.nodeIndex == nil { return nil }
+	return f.nodeIndex.Nodes(nodeType)
 }
 
 // FreezeImports replaces the import facts with the normalized parser-owned set.
@@ -49,7 +61,7 @@ func (f *SyntaxFacts) FreezeImports(bindings []ImportBindingFact) {
 // BuildSyntaxFacts builds lightweight syntax facts from one parse tree and result.
 func BuildSyntaxFacts(result *ExtractionResult, source []byte, root *sitter.Node) *SyntaxFacts {
 	facts := &SyntaxFacts{
-		Nodes:   BuildSyntaxNodeIndex(root),
+		nodeIndex: buildSyntaxNodeIndex(root),
 		Aliases: make(map[string][]ImportBindingFact),
 	}
 	if result != nil {
@@ -73,10 +85,10 @@ func BuildSyntaxFacts(result *ExtractionResult, source []byte, root *sitter.Node
 			}
 		}
 	}
-	if facts.Nodes == nil {
+	if facts.nodeIndex == nil {
 		return facts
 	}
-	for _, node := range facts.Nodes.All() {
+	for _, node := range facts.nodeIndex.All() {
 		fact := syntaxFactFromNode(node, source)
 		typeName := strings.ToLower(fact.Type)
 		switch {
@@ -124,7 +136,8 @@ func syntaxFactFromNode(node *sitter.Node, source []byte) SyntaxFact {
 		return SyntaxFact{}
 	}
 	text := ""
-	if node != nil && source != nil {
+	span := node.EndByte() - node.StartByte()
+	if source != nil && (node.ChildCount() == 0 || span <= 256) {
 		text = strings.TrimSpace(node.Content(source))
 	}
 	return SyntaxFact{

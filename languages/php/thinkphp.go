@@ -22,7 +22,7 @@ type thinkphpGroupRange struct {
 var thinkphpGroupStartRe = regexp.MustCompile(`(?i)(?:\\?think(?:\\facade)?\\Route)::group\s*\(\s*['"]([^'"]+)['"]\s*,\s*function[^\{]*\{`)
 var thinkphpClassHandlerRe = regexp.MustCompile(`(?i)([\\A-Za-z_][\\\w]*)::class\s*,\s*['"]([A-Za-z_]\w*)['"]`)
 
-func (h *PhpHandler) emitThinkPHPRoutes(src []byte, em *tsemitter.NodeEmitter, index *basetypes.SyntaxNodeIndex) {
+func (h *PhpHandler) emitThinkPHPRoutes(src []byte, em *tsemitter.NodeEmitter, index *basetypes.SyntaxFacts) {
 	funcRangeIndex := basetypes.BuildFuncRangeIndex(em.Result)
 	groups := thinkphpGroupRanges(src)
 	for _, node := range index.Nodes("scoped_call_expression") {

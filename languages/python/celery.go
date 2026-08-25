@@ -12,7 +12,7 @@ type celeryTaskEvent struct {
 	line int
 }
 
-func (h *PyHandler) detectPyCeleryTasks(index *basetypes.SyntaxNodeIndex, src []byte) []celeryTaskEvent {
+func (h *PyHandler) detectPyCeleryTasks(index *basetypes.SyntaxFacts, src []byte) []celeryTaskEvent {
 	var events []celeryTaskEvent
 	for _, n := range index.Nodes("decorator") {
 		text := n.Content(src)
@@ -67,7 +67,7 @@ func (h *PyHandler) emitPyCeleryTasks(events []celeryTaskEvent, em *tsemitter.No
 	}
 }
 
-func (h *PyHandler) minePyCeleryTasks(src []byte, em *tsemitter.NodeEmitter, index *basetypes.SyntaxNodeIndex) {
+func (h *PyHandler) minePyCeleryTasks(src []byte, em *tsemitter.NodeEmitter, index *basetypes.SyntaxFacts) {
 	events := h.detectPyCeleryTasks(index, src)
 	h.emitPyCeleryTasks(events, em)
 }

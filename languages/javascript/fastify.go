@@ -24,7 +24,7 @@ var jsFastifyESExportFunctionRe = regexp.MustCompile(`(?ms)export\s+default\s+(?
 var jsFastifyExportArrowRe = regexp.MustCompile(`(?ms)(?:module\.exports|exports\.default)\s*=\s*(?:async\s*)?\(\s*([A-Za-z_$][\w$]*)\s*\)\s*=>`)
 
 // emitJSFastifyRoutes emits Fastify method and object registrations with explicit framework evidence.
-func (h *JSHandler) emitJSFastifyRoutes(index *basetypes.SyntaxNodeIndex, src []byte, em *tsemitter.NodeEmitter) {
+func (h *JSHandler) emitJSFastifyRoutes(index *basetypes.SyntaxFacts, src []byte, em *tsemitter.NodeEmitter) {
 	text := string(src)
 	if !strings.Contains(text, "fastify") {
 		return

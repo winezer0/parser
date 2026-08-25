@@ -14,7 +14,7 @@ var honoRouteMethods = map[string]bool{
 	"on": true, "route": true,
 }
 
-func detectJSHonoRoutes(index *basetypes.SyntaxNodeIndex, src []byte) []expressRouteEvent {
+func detectJSHonoRoutes(index *basetypes.SyntaxFacts, src []byte) []expressRouteEvent {
 	var events []expressRouteEvent
 	for _, n := range index.Nodes("call_expression") {
 		fn := n.ChildByFieldName("function")
@@ -108,7 +108,7 @@ func (h *JSHandler) emitJSHonoRoutes(events []expressRouteEvent, em *tsemitter.N
 	}
 }
 
-func (h *JSHandler) mineJSHonoRoutes(src []byte, em *tsemitter.NodeEmitter, index *basetypes.SyntaxNodeIndex) {
+func (h *JSHandler) mineJSHonoRoutes(src []byte, em *tsemitter.NodeEmitter, index *basetypes.SyntaxFacts) {
 	events := detectJSHonoRoutes(index, src)
 	h.emitJSHonoRoutes(events, em)
 }

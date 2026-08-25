@@ -27,7 +27,7 @@ type fastapiRouteEvent struct {
 	line    int
 }
 
-func (h *PyHandler) detectPyFastAPIRoutes(index *basetypes.SyntaxNodeIndex, src []byte) []fastapiRouteEvent {
+func (h *PyHandler) detectPyFastAPIRoutes(index *basetypes.SyntaxFacts, src []byte) []fastapiRouteEvent {
 	prefixes := fastapiRouterPrefixes(string(src))
 	var events []fastapiRouteEvent
 	for _, n := range index.Nodes("decorator") {
@@ -106,7 +106,7 @@ func (h *PyHandler) emitPyFastAPIRoutes(events []fastapiRouteEvent, em *tsemitte
 	}
 }
 
-func (h *PyHandler) minePyFastAPIRoutes(src []byte, em *tsemitter.NodeEmitter, index *basetypes.SyntaxNodeIndex) {
+func (h *PyHandler) minePyFastAPIRoutes(src []byte, em *tsemitter.NodeEmitter, index *basetypes.SyntaxFacts) {
 	events := h.detectPyFastAPIRoutes(index, src)
 	h.emitPyFastAPIRoutes(events, em)
 	emitPyFastAPIRouterFacts(string(src), em)

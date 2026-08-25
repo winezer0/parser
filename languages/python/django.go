@@ -17,7 +17,7 @@ type djangoRouteEvent struct {
 	line    int
 }
 
-func (h *PyHandler) detectPyDjangoRoutes(index *basetypes.SyntaxNodeIndex, src []byte) []djangoRouteEvent {
+func (h *PyHandler) detectPyDjangoRoutes(index *basetypes.SyntaxFacts, src []byte) []djangoRouteEvent {
 	var events []djangoRouteEvent
 	for _, n := range index.Nodes("call") {
 		fn := n.ChildByFieldName("function")
@@ -91,7 +91,7 @@ func (h *PyHandler) emitPyDjangoRoutes(events []djangoRouteEvent, em *tsemitter.
 	}
 }
 
-func (h *PyHandler) minePyDjangoRoutes(src []byte, em *tsemitter.NodeEmitter, index *basetypes.SyntaxNodeIndex) {
+func (h *PyHandler) minePyDjangoRoutes(src []byte, em *tsemitter.NodeEmitter, index *basetypes.SyntaxFacts) {
 	events := h.detectPyDjangoRoutes(index, src)
 	h.emitPyDjangoRoutes(events, em)
 }

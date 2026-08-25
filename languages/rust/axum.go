@@ -14,7 +14,7 @@ func (h *RustHandler) emitAxumEdges(src []byte, em *tsemitter.NodeEmitter, ctx *
 	result := em.Result
 	funcRanges := h.buildRustFuncRanges(result)
 	hasAxumImport := false
-	index := ctx.GetSyntaxNodeIndex(em.Root)
+	index := ctx.GetSyntaxFacts(em.Root)
 	for _, nodeType := range []string{"use_declaration", "use_as_clause"} {
 		for _, n := range index.Nodes(nodeType) {
 			if strings.Contains(n.Content(src), "axum") {

@@ -16,7 +16,7 @@ var trpcRouterRe = regexp.MustCompile(`createTRPCRouter\s*\(\s*{`)
 var trpcConsumerRe = regexp.MustCompile(`^trpc\.([A-Za-z_$][\w$]*)\.([A-Za-z_$][\w$]*)\.(useQuery|useMutation|useSubscription)$`)
 
 // emitTRPCRoutes detects tRPC route contracts from indexed call expressions.
-func (h *TSHandler) emitTRPCRoutes(index *basetypes.SyntaxNodeIndex, src []byte, em *tsemitter.NodeEmitter) {
+func (h *TSHandler) emitTRPCRoutes(index *basetypes.SyntaxFacts, src []byte, em *tsemitter.NodeEmitter) {
 	text := string(src)
 	if !strings.Contains(text, "createTRPCRouter") && !strings.Contains(text, "trpc.") {
 		return
@@ -26,7 +26,7 @@ func (h *TSHandler) emitTRPCRoutes(index *basetypes.SyntaxNodeIndex, src []byte,
 }
 
 // emitTRPCProviders emits contracts for query, mutation, and subscription procedures.
-func emitTRPCProviders(index *basetypes.SyntaxNodeIndex, text string, src []byte, em *tsemitter.NodeEmitter) {
+func emitTRPCProviders(index *basetypes.SyntaxFacts, text string, src []byte, em *tsemitter.NodeEmitter) {
 	router := extractTRPCRouterName(text)
 	if router == "" {
 		router = "router"
@@ -61,7 +61,7 @@ func emitTRPCProviders(index *basetypes.SyntaxNodeIndex, text string, src []byte
 }
 
 // emitTRPCConsumers emits contracts for client-side tRPC hooks.
-func emitTRPCConsumers(index *basetypes.SyntaxNodeIndex, src []byte, em *tsemitter.NodeEmitter) {
+func emitTRPCConsumers(index *basetypes.SyntaxFacts, src []byte, em *tsemitter.NodeEmitter) {
 	seen := make(map[string]struct{})
 	for _, call := range index.Nodes("call_expression") {
 		function := call.ChildByFieldName("function")

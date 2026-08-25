@@ -19,7 +19,7 @@ func TestBuildSyntaxFactsIndexesSharedLightweightFacts(t *testing.T) {
 		Nodes:              []*Node{{Kind: KindFunction, Name: "run", StartLine: 4, EndLine: 4}},
 		ImportBindingFacts: []ImportBindingFact{{ImportPath: "net/http", LocalName: "alias", ImportedName: "default"}},
 	}, source, tree.RootNode())
-	if facts == nil || facts.Nodes == nil {
+	if facts == nil || len(facts.All()) == 0 {
 		t.Fatal("syntax facts did not retain the shared node index")
 	}
 	if len(facts.Declarations) != 1 || facts.Declarations[0].Text != "run" {

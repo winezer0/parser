@@ -181,7 +181,7 @@ func (h *PyHandler) ProcessStructuralFacts(src []byte, em *tsemitter.NodeEmitter
 func (h *PyHandler) ProcessFullValueFlow(src []byte, em *tsemitter.NodeEmitter, ctx *basetypes.HandlerCtx) {
 	var facts *basetypes.FlowFactBuilder
 	if ctx != nil {
-		facts = ctx.FlowBuilder
+		facts = ctx.GetFlowFactBuilder()
 	}
 	var candidates map[string]bool
 	if ctx != nil {
@@ -192,12 +192,12 @@ func (h *PyHandler) ProcessFullValueFlow(src []byte, em *tsemitter.NodeEmitter, 
 
 // ProcessBaseValueFlow emits Python bounded assignments, arguments, and returns.
 func (h *PyHandler) ProcessBaseValueFlow(src []byte, em *tsemitter.NodeEmitter, ctx *basetypes.HandlerCtx) {
-	if ctx != nil && ctx.FlowBuilder != nil {
-		ctx.FlowBuilder.BeginCollection()
+	if ctx != nil && ctx.GetFlowFactBuilder() != nil {
+		ctx.GetFlowFactBuilder().BeginCollection()
 	}
 	var facts *basetypes.FlowFactBuilder
 	if ctx != nil {
-		facts = ctx.FlowBuilder
+		facts = ctx.GetFlowFactBuilder()
 	}
 	h.emitPyDataflow(em, src, pyFlowBase, facts, nil, h.pyFunctionBodies(em, ctx))
 	materializePyBaseFacts(facts, em)
@@ -231,7 +231,7 @@ func (h *PyHandler) pyFunctionBodies(em *tsemitter.NodeEmitter, ctx *basetypes.H
 
 // ProcessFramework detects framework semantics such as Celery tasks, ORM models, and PubSub events.
 func (h *PyHandler) ProcessFramework(src []byte, em *tsemitter.NodeEmitter, ctx *basetypes.HandlerCtx) {
-	index := ctx.GetSyntaxNodeIndex(em.Root)
+	index := ctx.GetSyntaxFacts(em.Root)
 	hc, ok := basetypes.GetTyped[pyHandlerContext](ctx, pyCtxKey)
 	if !ok {
 		h.minePyCeleryTasks(src, em, index)
