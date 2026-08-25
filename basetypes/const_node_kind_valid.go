@@ -6,7 +6,7 @@ var validNodeKinds = map[NodeKind]bool{
 	KindVariable: true, KindImport: true, KindGRPC: true, KindContract: true,
 	KindField: true,
 	// Coverage kinds - see Kind* doc comments above for usage notes.
-	KindParam: true, KindClosure: true, KindConstant: true,
+	KindParam: true, KindClosure: true, KindLocal: true, KindConstant: true,
 	KindEnumMember: true, KindGenericParam: true, KindModule: true,
 	KindTable: true, KindColumn: true, KindConfigKey: true,
 	KindFlag: true, KindEvent: true, KindMigration: true,
