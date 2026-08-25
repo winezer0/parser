@@ -63,6 +63,12 @@ func TestMyBatisExtract_Basic(t *testing.T) {
 	if stmtCount != 2 {
 		t.Fatalf("expected 2 statement nodes, got %d", stmtCount)
 	}
+	if result.FileFactIndex == nil {
+		t.Fatal("expected MyBatis extraction to publish FileFactIndex")
+	}
+	if len(result.FileFactIndex.Functions()) != 2 {
+		t.Fatalf("expected file fact index to include both statements, got %d", len(result.FileFactIndex.Functions()))
+	}
 }
 
 func TestMyBatisExtractWithParserContext(t *testing.T) {

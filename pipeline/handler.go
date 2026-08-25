@@ -206,15 +206,25 @@ func (p *ExtractPipeline) Run(filePath string, src []byte, pc *basetypes.ParserC
 	parseStarted := time.Now()
 	tree, err := prequery.ParseFile(src, lang)
 	if err != nil {
+		if tree != nil {
+			tree.Close()
+		}
 		return nil, err
 	}
 
 	root := tree.RootNode()
 
-	// Create file node + emitter.
-	// Always store the ParseTree; the indexer releases it (do not call tree.Close()).
+	// Create file node + emitter. The caller owns the tree after a successful return;
+	// all earlier error paths release it through the deferred cleanup below.
+	parseTree := NewParseTree(tree, src, p.handler.Language())
+	keepParseTree := false
+	defer func() {
+		if !keepParseTree {
+			parseTree.Close()
+		}
+	}()
 	result := &basetypes.ExtractionResult{
-		Tree: NewParseTree(tree, src, p.handler.Language()),
+		Tree: parseTree,
 	}
 	result.Timing.Record(basetypes.StageParse, time.Since(parseStarted), 0, 0)
 	nodesStarted := time.Now()
@@ -292,6 +302,7 @@ func (p *ExtractPipeline) Run(filePath string, src []byte, pc *basetypes.ParserC
 	ctx.SetFileFactIndex(result.FileFactIndex)
 	result.Timing.Record(basetypes.StageFinalize, time.Since(finalizeStarted), len(result.Nodes), len(result.Edges))
 	result.Timing.Total = time.Since(started)
+	keepParseTree = true
 	return result, nil
 }
 

@@ -63,3 +63,18 @@ func TestFileFactIndexBuilderIncludesLateExtractionFacts(t *testing.T) {
 		t.Fatalf("call count = %d, want 1", got)
 	}
 }
+
+func TestFileFactIndexBuilderRejectsRebuildAfterFreeze(t *testing.T) {
+	initial := &ExtractionResult{Nodes: []*Node{{ID: "initial", Kind: KindFunction, Name: "initial"}}}
+	builder := NewFileFactIndexBuilder(initial, nil, nil)
+	index := builder.Freeze(nil, nil)
+
+	replacement := &ExtractionResult{Nodes: []*Node{{ID: "replacement", Kind: KindFunction, Name: "replacement"}}}
+	builder.Rebuild(replacement, nil)
+	if index.Node("initial") == nil {
+		t.Fatal("frozen index was modified after Freeze")
+	}
+	if index.Node("replacement") != nil {
+		t.Fatal("frozen index accepted a post-Freeze rebuild")
+	}
+}
