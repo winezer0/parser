@@ -22,14 +22,14 @@ type SyntaxFact struct {
 // SyntaxFacts groups reusable syntax-level facts for one file.
 type SyntaxFacts struct {
 	nodeIndex    *syntaxNodeIndex
-	Declarations []SyntaxFact
-	Scopes       []SyntaxFact
-	Imports      []ImportBindingFact
-	Aliases      map[string][]ImportBindingFact
-	Identifiers  []SyntaxFact
-	Literals     []SyntaxFact
-	Annotations  []SyntaxFact
-	Comments     []SyntaxFact
+	declarations []SyntaxFact
+	scopes       []SyntaxFact
+	imports      []ImportBindingFact
+	aliases      map[string][]ImportBindingFact
+	identifiers  []SyntaxFact
+	literals     []SyntaxFact
+	annotations  []SyntaxFact
+	comments     []SyntaxFact
 }
 
 // All returns all syntax nodes in source order.
@@ -48,27 +48,69 @@ func (f *SyntaxFacts) Nodes(nodeType string) []*sitter.Node {
 	return f.nodeIndex.Nodes(nodeType)
 }
 
-// FreezeImports replaces the import facts with the normalized parser-owned set.
-func (f *SyntaxFacts) FreezeImports(bindings []ImportBindingFact) {
+// Declarations returns a copy of declaration facts in source order.
+func (f *SyntaxFacts) Declarations() []SyntaxFact { return copySyntaxFacts(f.declarations) }
+
+// Scopes returns a copy of lexical scope facts in source order.
+func (f *SyntaxFacts) Scopes() []SyntaxFact { return copySyntaxFacts(f.scopes) }
+
+// Imports returns a copy of normalized import facts in source order.
+func (f *SyntaxFacts) Imports() []ImportBindingFact {
+	if f == nil {
+		return nil
+	}
+	return append([]ImportBindingFact(nil), f.imports...)
+}
+
+// Aliases returns a copy of normalized import candidates grouped by local name.
+func (f *SyntaxFacts) Aliases() map[string][]ImportBindingFact {
+	if f == nil {
+		return nil
+	}
+	result := make(map[string][]ImportBindingFact, len(f.aliases))
+	for name, bindings := range f.aliases {
+		result[name] = append([]ImportBindingFact(nil), bindings...)
+	}
+	return result
+}
+
+// Identifiers returns a copy of identifier facts in source order.
+func (f *SyntaxFacts) Identifiers() []SyntaxFact { return copySyntaxFacts(f.identifiers) }
+
+// Literals returns a copy of literal facts in source order.
+func (f *SyntaxFacts) Literals() []SyntaxFact { return copySyntaxFacts(f.literals) }
+
+// Annotations returns a copy of annotation facts in source order.
+func (f *SyntaxFacts) Annotations() []SyntaxFact { return copySyntaxFacts(f.annotations) }
+
+// Comments returns a copy of comment facts in source order.
+func (f *SyntaxFacts) Comments() []SyntaxFact { return copySyntaxFacts(f.comments) }
+
+func copySyntaxFacts(facts []SyntaxFact) []SyntaxFact {
+	return append([]SyntaxFact(nil), facts...)
+}
+
+// freezeImports replaces the import facts with the normalized parser-owned set.
+func (f *SyntaxFacts) freezeImports(bindings []ImportBindingFact) {
 	if f == nil {
 		return
 	}
-	f.Imports = append([]ImportBindingFact(nil), bindings...)
-	f.Aliases = make(map[string][]ImportBindingFact)
-	for _, binding := range f.Imports {
+	f.imports = append([]ImportBindingFact(nil), bindings...)
+	f.aliases = make(map[string][]ImportBindingFact)
+	for _, binding := range f.imports {
 		if binding.LocalName != "" {
-			f.Aliases[binding.LocalName] = append(f.Aliases[binding.LocalName], binding)
+			f.aliases[binding.LocalName] = append(f.aliases[binding.LocalName], binding)
 		}
 	}
 }
 
-// RefreshDeclarations replaces result-derived declaration facts without
+// refreshDeclarations replaces result-derived declaration facts without
 // traversing the parse tree again.
-func (f *SyntaxFacts) RefreshDeclarations(result *ExtractionResult) {
+func (f *SyntaxFacts) refreshDeclarations(result *ExtractionResult) {
 	if f == nil {
 		return
 	}
-	f.Declarations = nil
+	f.declarations = nil
 	if result == nil {
 		return
 	}
@@ -76,7 +118,7 @@ func (f *SyntaxFacts) RefreshDeclarations(result *ExtractionResult) {
 		if node == nil || !isDeclarationKind(node.Kind) {
 			continue
 		}
-		f.Declarations = append(f.Declarations, SyntaxFact{
+		f.declarations = append(f.declarations, SyntaxFact{
 			Type:      string(node.Kind),
 			Text:      node.Name,
 			StartLine: node.StartLine,
@@ -91,14 +133,14 @@ func (f *SyntaxFacts) RefreshDeclarations(result *ExtractionResult) {
 func BuildSyntaxFacts(result *ExtractionResult, source []byte, root *sitter.Node) *SyntaxFacts {
 	facts := &SyntaxFacts{
 		nodeIndex: buildSyntaxNodeIndex(root),
-		Aliases:   make(map[string][]ImportBindingFact),
+		aliases:   make(map[string][]ImportBindingFact),
 	}
 	if result != nil {
 		for _, node := range result.Nodes {
 			if node == nil || !isDeclarationKind(node.Kind) {
 				continue
 			}
-			facts.Declarations = append(facts.Declarations, SyntaxFact{
+			facts.declarations = append(facts.declarations, SyntaxFact{
 				Type:      string(node.Kind),
 				Text:      node.Name,
 				StartLine: node.StartLine,
@@ -107,10 +149,10 @@ func BuildSyntaxFacts(result *ExtractionResult, source []byte, root *sitter.Node
 				EndCol:    node.EndCol,
 			})
 		}
-		facts.Imports = append(facts.Imports, result.ImportBindingFacts...)
+		facts.imports = append(facts.imports, result.ImportBindingFacts...)
 		for _, binding := range result.ImportBindingFacts {
 			if binding.LocalName != "" {
-				facts.Aliases[binding.LocalName] = append(facts.Aliases[binding.LocalName], binding)
+				facts.aliases[binding.LocalName] = append(facts.aliases[binding.LocalName], binding)
 			}
 		}
 	}
@@ -122,15 +164,15 @@ func BuildSyntaxFacts(result *ExtractionResult, source []byte, root *sitter.Node
 		typeName := strings.ToLower(fact.Type)
 		switch {
 		case strings.Contains(typeName, "comment"):
-			facts.Comments = append(facts.Comments, fact)
+			facts.comments = append(facts.comments, fact)
 		case strings.Contains(typeName, "annotation"), strings.Contains(typeName, "decorator"), strings.Contains(typeName, "attribute"):
-			facts.Annotations = append(facts.Annotations, fact)
+			facts.annotations = append(facts.annotations, fact)
 		case isLiteralNodeType(typeName):
-			facts.Literals = append(facts.Literals, fact)
+			facts.literals = append(facts.literals, fact)
 		case isIdentifierNodeType(typeName):
-			facts.Identifiers = append(facts.Identifiers, fact)
+			facts.identifiers = append(facts.identifiers, fact)
 		case isScopeNodeType(typeName):
-			facts.Scopes = append(facts.Scopes, fact)
+			facts.scopes = append(facts.scopes, fact)
 		}
 	}
 	return facts

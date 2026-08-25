@@ -60,7 +60,7 @@ func (b *FileFactIndexBuilder) Rebuild(result *ExtractionResult, source []byte) 
 		return
 	}
 	b.index.rebuildStructural(result, source)
-	b.index.syntax.RefreshDeclarations(result)
+	b.index.syntax.refreshDeclarations(result)
 }
 
 // Freeze publishes the file-atomic read-only snapshot.
@@ -71,7 +71,7 @@ func (b *FileFactIndexBuilder) Freeze(flowBuilder *FlowFactBuilder, imports []Im
 	if !b.frozen {
 		b.index.flow = flowBuilder.Snapshot()
 		if b.index.syntax != nil {
-			b.index.syntax.FreezeImports(imports)
+			b.index.syntax.freezeImports(imports)
 		}
 		b.frozen = true
 	}

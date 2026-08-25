@@ -78,3 +78,29 @@ func TestFileFactIndexBuilderRejectsRebuildAfterFreeze(t *testing.T) {
 		t.Fatal("frozen index accepted a post-Freeze rebuild")
 	}
 }
+
+func TestFileFactIndexQueriesReturnCopies(t *testing.T) {
+	function := &Node{ID: "fn", Kind: KindFunction, Name: "run", StartLine: 1}
+	call := &Edge{From: "fn", To: "target", Kind: EdgeCalls, Line: 3}
+	facts := BuildFileFactIndex(&ExtractionResult{
+		Nodes: []*Node{function},
+		Edges: []*Edge{call},
+	})
+
+	functions := facts.Functions()
+	functions[0] = nil
+	named := facts.FunctionsNamed("run")
+	named[0] = nil
+	calls := facts.CallsAtLine(3)
+	calls[0] = nil
+
+	if facts.Functions()[0] != function {
+		t.Fatal("function query exposed mutable slice storage")
+	}
+	if facts.FunctionsNamed("run")[0] != function {
+		t.Fatal("named function query exposed mutable slice storage")
+	}
+	if facts.CallsAtLine(3)[0] != call {
+		t.Fatal("call query exposed mutable slice storage")
+	}
+}
