@@ -34,6 +34,8 @@ type ImportBindingFact struct {
 	BindingKind      string
 	ResolutionSource string
 	Origin           string
+	ModuleClass      ModuleClass
+	ResolutionState  ResolutionState
 }
 
 // ExtractionResult is the single-file extraction result container.
@@ -89,6 +91,7 @@ func (r *ExtractionResult) AddNode(n *Node) string {
 	if r == nil || n == nil {
 		return ""
 	}
+	ApplyLegacyNodeSource(n, n.Source)
 	if n.ID != "" && (n.Kind == KindLocal || n.Kind == KindParam) {
 		r.ensureNodeIndex()
 		if existing := r.nodeIndex[n.ID]; existing != nil {

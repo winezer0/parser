@@ -46,6 +46,7 @@ func (e *Edge) NormalizeEdge() {
 		e.Source = NormalizeImportSource(e.Source)
 		ClearImportEdgeSourceMeta(e)
 	}
+	ApplyLegacyEdgeSource(e, e.Source)
 	if e.Origin == "" {
 		e.Origin = OriginForEdgeEvidence(e.Kind, 0)
 	}
@@ -87,6 +88,7 @@ func PromoteImportNodeSource(node *Node) {
 	}
 	if source, ok := node.Meta[MetaSource].(string); ok {
 		node.Source = NormalizeImportSource(source)
+		ApplyLegacyNodeSource(node, node.Source)
 	}
 	delete(node.Meta, MetaSource)
 }

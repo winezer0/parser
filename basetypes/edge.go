@@ -11,8 +11,18 @@ type Edge struct {
 	// Kind is the edge type, using EdgeKind values such as call, inherit,
 	// implement, mount, or cross-repository relation.
 	Kind EdgeKind `json:"kind"`
-	// Source classifies the edge source.
+	// TargetModuleClass classifies the target module when it is known.
+	TargetModuleClass ModuleClass `json:"target_module_class,omitempty"`
+	// Source is retained only while producers migrate to structured classification.
 	Source string `json:"source,omitempty"`
+	// ResolutionState records non-default target resolution outcomes.
+	ResolutionState ResolutionState `json:"resolution_state,omitempty"`
+	// TargetRelation records the resolved structural relationship to the target.
+	TargetRelation TargetRelation `json:"target_relation,omitempty"`
+	// ResolutionEvidence records the facts used to resolve the target.
+	ResolutionEvidence ResolutionEvidence `json:"resolution_evidence,omitempty"`
+	// BoundaryKind identifies external execution boundaries such as RPC or HTTP.
+	BoundaryKind CallBoundaryKind `json:"boundary_kind,omitempty"`
 	// SourceFile is the file path where the relation is defined.
 	SourceFile string `json:"source_file"`
 	// Line is the source code line number where the relation appears.

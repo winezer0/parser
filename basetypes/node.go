@@ -17,8 +17,17 @@ type Node struct {
 	Language  string   `json:"language"`
 	Ecosys    string   `json:"ecosys,omitempty"`  // Framework or ecosystem marker, such as express, nestjs, gin, or pubsub.
 	Version   string   `json:"version,omitempty"` // Module or package version used in canonical module identity.
-	// Source classifies where the node comes from. External checks must use this field through IsExternalSource.
+	// ModuleClass identifies where the declaration belongs.
+	ModuleClass ModuleClass `json:"module_class,omitempty"`
+	// Source is retained only while producers migrate to structured classification.
 	Source string `json:"source,omitempty"`
+	// ResolutionState is set only for placeholder or external nodes.
+	ResolutionState ResolutionState `json:"resolution_state,omitempty"`
+	// DeclarationOrigin identifies whether the node comes from source, inline,
+	// generated, or synthetic declarations.
+	DeclarationOrigin DeclarationOrigin `json:"declaration_origin,omitempty"`
+	// BoundaryKind identifies external service nodes without treating them as modules.
+	BoundaryKind CallBoundaryKind `json:"boundary_kind,omitempty"`
 
 	// ArgCount records the parameter count of a callable definition node.
 	// A pointer is used instead of int because a node with zero parameters and a node with
