@@ -30,7 +30,7 @@ func TestNormalizeImportBindingFactsDefaultsMetadata(t *testing.T) {
 	if err != nil || len(facts) != 1 {
 		t.Fatalf("facts=%+v err=%v", facts, err)
 	}
-	if facts[0].BindingKind != ImportBindingKindParser || facts[0].ResolutionSource != ImportBindingSourceParserHeuristic || facts[0].Confidence != ImportBindingConfidenceExact {
+	if facts[0].BindingKind != ImportBindingKindParser || facts[0].ResolutionSource != ImportBindingSourceParserHeuristic || facts[0].Origin != OriginASTResolved {
 		t.Fatalf("defaults=%+v", facts[0])
 	}
 }

@@ -177,7 +177,7 @@ func jsFastifyExportFacts(source, filePath string) []basetypes.RouterFact {
 
 // jsFastifyExportFact builds an exported plugin RouterFact.
 func jsFastifyExportFact(name, receiver string) basetypes.RouterFact {
-	return basetypes.RouterFact{Framework: basetypes.FrameworkFastify, FrameworkProof: "export_function", RouterSymbol: name, ParentRouter: receiver, Operation: basetypes.RouterOperationExport, Confidence: 0.9, ResolutionState: basetypes.RouterResolutionResolved}
+	return basetypes.RouterFact{Framework: basetypes.FrameworkFastify, FrameworkProof: "export_function", RouterSymbol: name, ParentRouter: receiver, Operation: basetypes.RouterOperationExport, Origin: basetypes.OriginASTResolved, ResolutionState: basetypes.RouterResolutionResolved}
 }
 
 // jsFastifyMountFacts extracts register prefix facts from one file.
@@ -188,7 +188,7 @@ func jsFastifyMountFacts(source string) []basetypes.RouterFact {
 		if plugin == "" {
 			continue
 		}
-		facts = append(facts, basetypes.RouterFact{Framework: basetypes.FrameworkFastify, FrameworkProof: "register_plugin_prefix", RouterSymbol: plugin, ParentRouter: match[1], Operation: basetypes.RouterOperationMount, RawPath: match[3], NormalizedPath: match[3], Confidence: 0.9, ResolutionState: basetypes.RouterResolutionResolved})
+		facts = append(facts, basetypes.RouterFact{Framework: basetypes.FrameworkFastify, FrameworkProof: "register_plugin_prefix", RouterSymbol: plugin, ParentRouter: match[1], Operation: basetypes.RouterOperationMount, RawPath: match[3], NormalizedPath: match[3], Origin: basetypes.OriginASTResolved, ResolutionState: basetypes.RouterResolutionResolved})
 	}
 	return facts
 }

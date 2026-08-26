@@ -112,7 +112,7 @@ func emitAspNetMinimalGroupFacts(source string, em *tsemitter.NodeEmitter) {
 			Framework: basetypes.FrameworkASPNet, FrameworkProof: "map_group_api",
 			RouterSymbol: child, ParentRouter: parent, ScopeID: em.FileID,
 			Operation: basetypes.RouterOperationGroup, RawPath: prefix, NormalizedPath: prefix,
-			Line: line, Confidence: 0.95, ResolutionState: basetypes.RouterResolutionResolved,
+			Line: line, Origin: basetypes.OriginASTResolved, ResolutionState: basetypes.RouterResolutionResolved,
 		}
 		name := fact.Operation + ":" + parent + ":" + child + ":" + prefix
 		id := basetypes.ToNodeIDWithContext(basetypes.ToNode{NodeKind: basetypes.KindEvent, Ecosys: basetypes.FrameworkASPNet, Name: name, FilePath: em.FilePath, IsResolved: true}, em.Context)

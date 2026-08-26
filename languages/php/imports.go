@@ -102,7 +102,7 @@ func (h *PhpHandler) emitPHPImport(em *tsemitter.NodeEmitter, line int, fullPath
 		ImportPath: fullPath, LocalName: localName, ImportedName: importedName,
 		StartLine: line, BindingKind: basetypes.ImportBindingKindParser,
 		ResolutionSource: basetypes.ImportBindingSourceParserHeuristic,
-		Confidence:       basetypes.ImportBindingConfidenceExact,
+		Origin:           basetypes.OriginASTResolved,
 	})
 	em.Result.AddEdge(em.PrepareEdge(importEdge))
 }

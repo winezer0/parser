@@ -57,7 +57,7 @@ type RouterFact struct {
 	Handlers        []string `json:"handler_candidates,omitempty"`
 	Middlewares     []string `json:"middleware_candidates,omitempty"`
 	Line            int      `json:"line,omitempty"`
-	Confidence      float64  `json:"confidence,omitempty"`
+	Origin          string   `json:"origin,omitempty"`
 	ResolutionState string   `json:"resolution_state,omitempty"`
 }
 
@@ -77,6 +77,7 @@ func (f RouterFact) Meta() map[string]any {
 		MetaRouteHandlers:         f.Handlers,
 		MetaRouteMiddlewares:      f.Middlewares,
 		MetaRouterResolutionState: f.ResolutionState,
+		MetaOrigin:                f.Origin,
 	}
 	if f.ResolutionState == RouterResolutionDynamic {
 		meta[MetaRouterDiagnostics] = []string{RouterDiagnosticDynamicPath}

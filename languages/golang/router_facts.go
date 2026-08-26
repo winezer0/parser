@@ -56,7 +56,7 @@ func detectGoRouterFact(selection goSelectorCallMatch, src []byte, imports map[s
 		Framework: framework, FrameworkProof: "import_receiver", RouterSymbol: router,
 		ParentRouter: parent, Operation: operation, RawPath: path, NormalizedPath: path,
 		Handlers: handlers, Middlewares: middlewares,
-		Line: selection.expr.StartLine + 1, Confidence: 0.95, ResolutionState: state,
+		Line: selection.expr.StartLine + 1, Origin: routerFactOrigin(state), ResolutionState: state,
 	}}, true
 }
 
@@ -165,10 +165,20 @@ func goRouterExportFacts(src []byte, result *basetypes.ExtractionResult, bodies 
 		events = append(events, goRouterFactEvent{fact: basetypes.RouterFact{
 			FrameworkProof: "function_return", RouterSymbol: node.Name, ParentRouter: match[1],
 			ScopeID: node.ID, Operation: basetypes.RouterOperationExport, Line: node.StartLine,
-			Confidence: 0.9, ResolutionState: basetypes.RouterResolutionCandidate,
+			Origin: basetypes.OriginASTInferredFallback, ResolutionState: basetypes.RouterResolutionCandidate,
 		}})
 	}
 	return events
+}
+
+func routerFactOrigin(state string) string {
+	if state == basetypes.RouterResolutionDynamic {
+		return basetypes.OriginSpeculative
+	}
+	if state == basetypes.RouterResolutionCandidate {
+		return basetypes.OriginASTInferredFallback
+	}
+	return basetypes.OriginASTResolved
 }
 
 // emitGoRouterFacts materializes router composition facts as scoped event nodes.

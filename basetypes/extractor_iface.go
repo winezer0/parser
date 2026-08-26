@@ -33,7 +33,7 @@ type ImportBindingFact struct {
 	BindingOrdinal   int
 	BindingKind      string
 	ResolutionSource string
-	Confidence       string
+	Origin           string
 }
 
 // ExtractionResult is the single-file extraction result container.

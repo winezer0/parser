@@ -273,9 +273,9 @@ func (h *JSHandler) emitReExport(m prequery.QueryResult, em *tsemitter.NodeEmitt
 		reexportEdge.Source = importSource
 		reexportEdge.Meta = map[string]any{
 			basetypes.MetaImportPath: path, basetypes.MetaImportedName: binding.imported,
-			basetypes.MetaBindingKind:       basetypes.ImportBindingKindReExport,
-			basetypes.MetaBindingSource:     basetypes.ImportBindingSourceParserHeuristic,
-			basetypes.MetaBindingConfidence: basetypes.ImportBindingConfidenceExact,
+			basetypes.MetaBindingKind:   basetypes.ImportBindingKindReExport,
+			basetypes.MetaBindingSource: basetypes.ImportBindingSourceParserHeuristic,
+			basetypes.MetaBindingOrigin: basetypes.OriginASTResolved,
 		}
 		em.Result.AddEdge(em.PrepareEdge(reexportEdge))
 	}

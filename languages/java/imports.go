@@ -58,7 +58,7 @@ func (h *JavaHandler) emitImport(m prequery.QueryResult, em *tsemitter.NodeEmitt
 			ImportPath: packagePath, LocalName: importedName, ImportedName: importedName,
 			StartLine: line, BindingKind: bindingKind,
 			ResolutionSource: basetypes.ImportBindingSourceParserHeuristic,
-			Confidence:       basetypes.ImportBindingConfidenceExact,
+			Origin:           basetypes.OriginASTResolved,
 		})
 	}
 }

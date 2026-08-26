@@ -397,7 +397,7 @@ func stampGoImportCallCandidate(edge *basetypes.Edge, call goDeferredCall, impor
 	meta[basetypes.MetaImportPath] = importPath
 	meta[basetypes.MetaImportLocalName] = call.receiver
 	meta[basetypes.MetaImportedName] = call.method
-	meta[basetypes.MetaBindingConfidence] = basetypes.ImportBindingConfidenceExact
+	meta[basetypes.MetaBindingOrigin] = basetypes.OriginASTResolved
 	meta[basetypes.MetaResolverReason] = basetypes.ResolverReasonCrossFileOrDynamic
 }
 

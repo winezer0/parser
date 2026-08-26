@@ -123,12 +123,12 @@ func (h *GoHandler) emitImport(m prequery.QueryResult, em *tsemitter.NodeEmitter
 	importEdge.Source = importSource
 	importEdge.Alias = rawAlias
 	importEdge.Meta = map[string]any{
-		basetypes.MetaImportPath:        importPath,
-		basetypes.MetaImportedName:      importedName,
-		basetypes.MetaBindingKind:       basetypes.ImportBindingKindGoDefault,
-		basetypes.MetaBindingSource:     goImportBindingSource(em.Context, importPath),
-		basetypes.MetaBindingConfidence: goImportBindingConfidence(em.Context, importPath),
-		basetypes.MetaImportStartCol:    pathCap.StartCol,
+		basetypes.MetaImportPath:     importPath,
+		basetypes.MetaImportedName:   importedName,
+		basetypes.MetaBindingKind:    basetypes.ImportBindingKindGoDefault,
+		basetypes.MetaBindingSource:  goImportBindingSource(em.Context, importPath),
+		basetypes.MetaBindingOrigin:  goImportBindingOrigin(em.Context, importPath),
+		basetypes.MetaImportStartCol: pathCap.StartCol,
 	}
 	em.Result.AddEdge(em.PrepareEdge(importEdge))
 
@@ -140,7 +140,7 @@ func (h *GoHandler) emitImport(m prequery.QueryResult, em *tsemitter.NodeEmitter
 		StartLine: line, StartCol: pathCap.StartCol,
 		BindingKind:      basetypes.ImportBindingKindGoDefault,
 		ResolutionSource: goImportBindingSource(em.Context, importPath),
-		Confidence:       goImportBindingConfidence(em.Context, importPath),
+		Origin:           goImportBindingOrigin(em.Context, importPath),
 	})
 	imports[mapAlias] = importPath
 }
@@ -152,11 +152,11 @@ func goImportBindingSource(ctx *basetypes.ParserContext, importPath string) stri
 	return basetypes.ImportBindingSourceParserHeuristic
 }
 
-func goImportBindingConfidence(ctx *basetypes.ParserContext, importPath string) string {
+func goImportBindingOrigin(ctx *basetypes.ParserContext, importPath string) string {
 	if _, ok := ctx.ImportName(importPath); ok {
-		return basetypes.ImportBindingConfidenceExact
+		return basetypes.OriginASTResolved
 	}
-	return basetypes.ImportBindingConfidenceHeuristic
+	return basetypes.OriginASTInferredFallback
 }
 
 func goImportSource(importPath string) string {
