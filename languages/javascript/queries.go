@@ -58,6 +58,11 @@ const qJSAll = `
       object: (_) @callm.receiver
       property: (property_identifier) @callm.method)) @callm.expr
 
+  (call_expression
+    function: (subscript_expression
+      object: (_) @callx.receiver
+      index: (_) @callx.key)) @callx.expr
+
   (member_expression
     object: (_) @prop.obj
     property: (property_identifier) @prop.name) @prop.expr

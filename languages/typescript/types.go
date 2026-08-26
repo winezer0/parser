@@ -10,14 +10,16 @@ type typeEnv = map[string]string
 
 // deferredCall a function call deferred for processing
 type deferredCall struct {
-	name     string
-	method   string
-	receiver string
-	line     int
-	isMember bool
-	isNew    bool
-	expr     *sitter.Node
-	argCount *basetypes.ArityRange
+	name      string
+	method    string
+	key       string
+	receiver  string
+	line      int
+	isMember  bool
+	isDynamic bool
+	isNew     bool
+	expr      *sitter.Node
+	argCount  *basetypes.ArityRange
 }
 
 // deferredVar a variable declaration deferred for processing

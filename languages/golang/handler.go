@@ -368,6 +368,9 @@ func (h *GoHandler) ProcessCalls(src []byte, em *tsemitter.NodeEmitter, ctx *bas
 			em.Result.AddEdge(em.PrepareEdge(edge))
 			continue
 		}
+		if h.emitGoDynamicCallEdge(c, callerID, tenv, src, em) {
+			continue
+		}
 		h.emitGoCallEdgeWithTempAdvanced(c, callerID, imports, tenv, paramsByFunc, src, paramNamesByFunc, recvNameByID, lookupRecvType, em)
 	}
 }

@@ -20,6 +20,9 @@ func (h *CSharpHandler) ProcessCalls(src []byte, em *tsemitter.NodeEmitter, ctx 
 		if callerID == "" {
 			continue
 		}
+		if h.emitCSharpReflectionCall(c, callerID, src, em) {
+			continue
+		}
 		if c.isMember {
 			var receiverNode *sitter.Node
 			if c.node != nil {

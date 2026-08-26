@@ -116,6 +116,8 @@ func (h *JSHandler) handleJSQueryMatch(m prequery.QueryResult, state *jsExtracti
 		h.emitRequire(m, em, src)
 	case m.Captures["callm.expr"] != nil:
 		state.calls = append(state.calls, jsMemberCallFromMatch(m))
+	case m.Captures["callx.expr"] != nil:
+		state.calls = append(state.calls, jsDynamicCallFromMatch(m))
 	case m.Captures["call.expr"] != nil:
 		state.calls = append(state.calls, jsPlainCallFromMatch(m))
 	case m.Captures["new.expr"] != nil:
@@ -152,6 +154,18 @@ func jsMemberCallFromMatch(m prequery.QueryResult) jsDeferredCall {
 		isMember: true,
 		expr:     expr.Node,
 		argCount: jsCallArgCount(expr.Node),
+	}
+}
+
+func jsDynamicCallFromMatch(m prequery.QueryResult) jsDeferredCall {
+	expr := m.Captures["callx.expr"]
+	return jsDeferredCall{
+		key:       m.Captures["callx.key"].Text,
+		receiver:  m.Captures["callx.receiver"].Text,
+		line:      expr.StartLine + 1,
+		isDynamic: true,
+		expr:      expr.Node,
+		argCount:  jsCallArgCount(expr.Node),
 	}
 }
 

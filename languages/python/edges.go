@@ -1,6 +1,7 @@
 package python
 
 import (
+	"strconv"
 	"strings"
 
 	"github.com/winezer0/parser/basetypes"
@@ -15,6 +16,7 @@ type pyDeferredCall struct {
 	line      int
 	isAttr    bool
 	isDynamic bool
+	mechanism basetypes.DynamicCallMechanism
 	key       string
 	expr      *sitter.Node
 	src       []byte
@@ -56,13 +58,45 @@ func (h *PyHandler) resolveDynamicCall(
 	toNode.ArgCount = c.argCount
 	edge := basetypes.MakeEdge(callerID, toNode, basetypes.EdgeCalls, filePath, c.line)
 	edge.Source = basetypes.SourceUnknown
-	edge.Origin = basetypes.OriginASTInferred
+	edge.Origin = basetypes.OriginSpeculative
+	key, keyKind := normalizeDynamicKey(c.key)
+	mechanism := c.mechanism
+	if mechanism == "" {
+		mechanism = basetypes.DynamicMechanismDynamicProperty
+	}
 	edge.Meta = map[string]any{
 		basetypes.MetaDynShape:    "subscript",
-		basetypes.MetaDynKey:      c.key,
+		basetypes.MetaDynKey:      key,
 		basetypes.MetaDynReceiver: c.receiver,
 	}
+	basetypes.StampDynamicCallFact(edge, basetypes.DynamicCallFact{
+		Mechanism: mechanism, Expression: boundedDynamicExpression(c),
+		Key: key, KeyKind: keyKind, Receiver: c.receiver,
+		FilePath: filePath, Line: c.line,
+	})
 	result.AddEdge(edge)
+}
+
+func normalizeDynamicKey(raw string) (string, basetypes.DynamicKeyKind) {
+	trimmed := strings.TrimSpace(raw)
+	if trimmed == "" {
+		return "", basetypes.DynamicKeyUnknown
+	}
+	if value, err := strconv.Unquote(trimmed); err == nil && value != "" {
+		return value, basetypes.DynamicKeyLiteral
+	}
+	return trimmed, basetypes.DynamicKeyUnknown
+}
+
+func boundedDynamicExpression(call pyDeferredCall) string {
+	if call.expr == nil || len(call.src) == 0 {
+		return ""
+	}
+	text := call.expr.Content(call.src)
+	if len(text) > 512 {
+		return text[:512]
+	}
+	return text
 }
 
 func (h *PyHandler) resolveAttrCall(

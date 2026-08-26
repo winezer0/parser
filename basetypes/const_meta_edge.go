@@ -19,6 +19,9 @@ const (
 	MetaReceiverType       = "receiver_type"        // Receiver type name matched by the edge.
 	MetaReceiverEvidence   = "receiver_evidence"    // Canonical receiver evidence: explicit/typed/none.
 	MetaReceiverTypeSource = "receiver_type_source" // Deprecated compatibility key; read only.
+	MetaDynamicMechanism   = "dyn_mechanism"        // Dynamic dispatch mechanism.
+	MetaDynamicExpression  = "dyn_expression"       // Bounded source expression for the dynamic call.
+	MetaDynamicKeyKind     = "dyn_key_kind"         // Literal, constant, or unknown dynamic key.
 	MetaCalleeTarget       = "callee_target"        // Symbol name or path of the callee target, used for data-flow tracing.
 	MetaReturnPosition     = "return_position"      // Positional index of a return value in the call result (int).
 	MetaChainType          = "chain_type"           // Type propagation path for chained calls.

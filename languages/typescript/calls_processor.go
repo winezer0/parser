@@ -1,9 +1,12 @@
 package typescript
 
 import (
+	"strings"
+
 	"github.com/winezer0/parser/basetypes"
 	"github.com/winezer0/parser/languages/langutils"
 	"github.com/winezer0/parser/tsemitter"
+	sitter "github.com/winezer0/parser/tsitter"
 )
 
 // ProcessCalls emits deferred call edges and top-level variable nodes
@@ -19,6 +22,10 @@ func (h *TSHandler) ProcessCalls(src []byte, em *tsemitter.NodeEmitter, ctx *bas
 	for _, c := range hc.calls {
 		callerID := funcRangeIndex.FindEnclosingFunc(c.line)
 		if callerID == "" {
+			continue
+		}
+		if c.isDynamic {
+			emitTSDynamicCall(callerID, c, hc, src, em)
 			continue
 		}
 		if c.isNew {
@@ -108,6 +115,46 @@ func (h *TSHandler) ProcessCalls(src []byte, em *tsemitter.NodeEmitter, ctx *bas
 		em.Result.AddNode(nodeAuto80)
 		em.Result.AddEdge(em.Edge(tsemitter.EdgeSpec{From: em.FileID, To: basetypes.ToNode{ID: nodeAuto80.ID, IsResolved: true}, Kind: basetypes.EdgeDefines, Line: v.startLn + 1}))
 	}
+}
+
+func emitTSDynamicCall(callerID string, call deferredCall, hc *tsHandlerContext, src []byte, em *tsemitter.NodeEmitter) {
+	key, keyKind := dynamicTSKey(call.key)
+	toNode := basetypes.ToNode{Method: key, NodeKind: basetypes.KindMethod, Language: basetypes.LanguageTypeScript, IsResolved: false, ArgCount: call.argCount}
+	if key == "" {
+		toNode.Method = "*"
+	}
+	edge := basetypes.MakeEdge(callerID, toNode, basetypes.EdgeCalls, em.FilePath, call.line)
+	edge.Source = basetypes.SourceUnknown
+	basetypes.StampDynamicCallFact(edge, basetypes.DynamicCallFact{
+		Mechanism:  basetypes.DynamicMechanismDynamicProperty,
+		Expression: boundedTSExpression(call.expr, src), Key: key, KeyKind: keyKind,
+		Receiver: call.receiver, FilePath: em.FilePath, Line: call.line,
+	})
+	if hc != nil {
+		if receiverType := hc.tenv[call.receiver]; receiverType != "" {
+			basetypes.StampReceiverTypeEvidence(edge.Meta, em.Result, receiverType, basetypes.ReceiverEvidenceTyped)
+		}
+	}
+	em.Result.AddEdge(em.PrepareEdge(edge))
+}
+
+func dynamicTSKey(raw string) (string, basetypes.DynamicKeyKind) {
+	value := strings.TrimSpace(raw)
+	if len(value) >= 2 && ((value[0] == '"' && value[len(value)-1] == '"') || (value[0] == '\'' && value[len(value)-1] == '\'')) {
+		return strings.TrimSpace(value[1 : len(value)-1]), basetypes.DynamicKeyLiteral
+	}
+	return value, basetypes.DynamicKeyUnknown
+}
+
+func boundedTSExpression(node *sitter.Node, src []byte) string {
+	if node == nil {
+		return ""
+	}
+	value := node.Content(src)
+	if len(value) > 512 {
+		return value[:512]
+	}
+	return value
 }
 
 func tsImportBindingFor(result *basetypes.ExtractionResult, localName string) (basetypes.ImportBindingFact, bool) {
