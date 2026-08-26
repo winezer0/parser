@@ -99,7 +99,8 @@ func (h *CppHandler) emitCppNewCallEdge(em *tsemitter.NodeEmitter, call cppDefer
 	edge.ArgCount = call.argCount
 	receiverType := cppNormalizeTypeName(call.name)
 	if typeIndex[receiverType] {
-		edge.Meta = map[string]any{basetypes.MetaReceiverType: receiverType}
+		edge.Meta = map[string]any{}
+		basetypes.StampReceiverTypeEvidence(edge.Meta, result, receiverType, basetypes.ReceiverEvidenceExplicit)
 	}
 	result.AddEdge(em.PrepareEdge(edge))
 }

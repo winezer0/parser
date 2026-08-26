@@ -18,7 +18,7 @@ func StampReceiverTypeEvidence(meta map[string]any, result *ExtractionResult, re
 		meta[MetaReceiverEvidence] = ReceiverEvidenceNone
 		return
 	}
-	if receiverTypeIsInterface(result, receiverType) {
+	if receiverTypeIsNonConcrete(result, receiverType) {
 		meta[MetaReceiverEvidence] = ReceiverEvidenceNone
 		return
 	}
@@ -41,7 +41,11 @@ func canonicalReceiverEvidenceFromLegacy(value any) string {
 	return canonicalReceiverEvidence(source)
 }
 
-func receiverTypeIsInterface(result *ExtractionResult, receiverType string) bool {
+func receiverTypeIsNonConcrete(result *ExtractionResult, receiverType string) bool {
+	raw := strings.TrimSpace(receiverType)
+	if raw == "" || strings.ContainsAny(raw, "|(){}[]") || strings.Contains(raw, "->") || strings.Contains(raw, "=>") {
+		return true
+	}
 	name := simpleReceiverTypeName(receiverType)
 	if name == "" {
 		return true

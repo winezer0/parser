@@ -29,3 +29,13 @@ func TestStampReceiverTypeEvidenceDemotesKnownInterface(t *testing.T) {
 		t.Fatalf("interface evidence = %v, want none", got)
 	}
 }
+
+func TestStampReceiverTypeEvidenceDemotesUnsupportedTypes(t *testing.T) {
+	for _, receiverType := range []string{"interface{}", "Runner|Worker", "func()"} {
+		meta := map[string]any{}
+		StampReceiverTypeEvidence(meta, nil, receiverType, ReceiverEvidenceTyped)
+		if got := meta[MetaReceiverEvidence]; got != ReceiverEvidenceNone {
+			t.Fatalf("type %q evidence = %v, want none", receiverType, got)
+		}
+	}
+}

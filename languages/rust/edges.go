@@ -61,7 +61,9 @@ func (h *RustHandler) buildRustPathCallTarget(result *basetypes.ExtractionResult
 		receiverType, methodName := splitRustPathReceiverAndMethod(resolveRustTypeAlias(call.path, aliases))
 		if receiverType != "" && methodName != "" {
 			if methodID := findRustMethodNodeID(methodIndex, receiverType, methodName); methodID != "" {
-				return basetypes.ToNode{ID: methodID, IsResolved: true, ArgCount: rustMethodArgCount(result, methodID)}, map[string]any{basetypes.MetaReceiverType: receiverType, basetypes.MetaRustPath: call.path}
+				meta := map[string]any{basetypes.MetaRustPath: call.path}
+				basetypes.StampReceiverTypeEvidence(meta, result, receiverType, basetypes.ReceiverEvidenceExplicit)
+				return basetypes.ToNode{ID: methodID, IsResolved: true, ArgCount: rustMethodArgCount(result, methodID)}, meta
 			}
 		}
 		toNode := basetypes.ToNode{Name: call.name, Language: basetypes.LanguageRust, NodeKind: basetypes.KindFunction, IsResolved: false, ArgCount: rustArgCountByName(result, call.name)}
