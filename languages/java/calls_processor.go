@@ -19,6 +19,9 @@ func (h *JavaHandler) ProcessCalls(src []byte, em *tsemitter.NodeEmitter, ctx *b
 		if callerID == "" {
 			continue
 		}
+		if h.emitJavaReflectionTypeLookup(c, callerID, src, em) {
+			continue
+		}
 		if h.emitJavaReflectionCall(c, callerID, src, em) {
 			continue
 		}

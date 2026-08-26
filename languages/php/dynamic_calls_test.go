@@ -21,6 +21,10 @@ function invoke($obj, $name, $closure) { $obj->$name(); call_user_func("run"); c
 		if mechanism, ok := edge.Meta[basetypes.MetaDynamicMechanism].(string); ok {
 			mechanisms[mechanism] = true
 		}
+		fact := basetypes.DynamicCallFactFromEdge(edge)
+		if fact.Mechanism == basetypes.DynamicMechanismDynamicProperty && fact.KeyKind != basetypes.DynamicKeyUnknown {
+			t.Fatalf("dynamic member key kind = %s, want unknown", fact.KeyKind)
+		}
 	}
 	if !mechanisms[string(basetypes.DynamicMechanismDynamicProperty)] || !mechanisms[string(basetypes.DynamicMechanismFunctionPointer)] {
 		t.Fatalf("dynamic mechanisms = %#v", mechanisms)

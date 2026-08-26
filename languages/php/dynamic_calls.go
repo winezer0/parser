@@ -16,6 +16,7 @@ func phpCaptureDynamicMemberCall(node *tsitter.Node, src []byte) phpDeferredCall
 	call.isDynamic = true
 	call.dynamicMechanism = basetypes.DynamicMechanismDynamicProperty
 	call.dynamicKey = strings.Trim(strings.TrimSpace(call.name), "$")
+	call.dynamicKeyKind = basetypes.DynamicKeyUnknown
 	return call
 }
 
@@ -52,9 +53,12 @@ func emitPhpDynamicCall(em *tsemitter.NodeEmitter, call phpDeferredCall, callerI
 	}
 	edge := basetypes.MakeEdge(callerID, toNode, basetypes.EdgeCalls, em.FilePath, call.line)
 	edge.Source = basetypes.SourceUnknown
-	keyKind := basetypes.DynamicKeyLiteral
-	if call.dynamicKey == "" {
-		keyKind = basetypes.DynamicKeyUnknown
+	keyKind := call.dynamicKeyKind
+	if keyKind == "" {
+		keyKind = basetypes.DynamicKeyLiteral
+		if call.dynamicKey == "" {
+			keyKind = basetypes.DynamicKeyUnknown
+		}
 	}
 	basetypes.StampDynamicCallFact(edge, basetypes.DynamicCallFact{
 		Mechanism: call.dynamicMechanism, Expression: nodeContent(call.node, src),

@@ -6,6 +6,7 @@ type DynamicCallMechanism string
 
 const (
 	DynamicMechanismReflection      DynamicCallMechanism = "reflection"
+	DynamicMechanismTypeLookup      DynamicCallMechanism = "type_lookup"
 	DynamicMechanismDynamicProperty DynamicCallMechanism = "dynamic_property"
 	DynamicMechanismSymbolLookup    DynamicCallMechanism = "symbol_lookup"
 	DynamicMechanismFunctionPointer DynamicCallMechanism = "function_pointer"

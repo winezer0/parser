@@ -8,6 +8,30 @@ import (
 	"github.com/winezer0/parser/tsemitter"
 )
 
+func (h *JavaHandler) emitJavaReflectionTypeLookup(c javaDeferredCall, callerID string, src []byte, em *tsemitter.NodeEmitter) bool {
+	if c.callNode == nil || !c.isSelector || c.name != "forName" {
+		return false
+	}
+	expression := c.callNode.Content(src)
+	key, keyKind, ok := javaReflectionLookupKey(expression)
+	if !ok {
+		return false
+	}
+	toNode := basetypes.ToNode{
+		NodeKind: basetypes.KindType, Name: key, Language: basetypes.LanguageJava,
+		IsResolved: false, ArgCount: c.argCount,
+	}
+	edge := basetypes.MakeEdge(callerID, toNode, basetypes.EdgeCalls, em.FilePath, c.line)
+	edge.Source = basetypes.SourceUnknown
+	basetypes.StampDynamicCallFact(edge, basetypes.DynamicCallFact{
+		Mechanism: basetypes.DynamicMechanismTypeLookup, Expression: expression,
+		Key: key, KeyKind: keyKind, Receiver: c.receiver,
+		FilePath: em.FilePath, Line: c.line,
+	})
+	em.Result.AddEdge(em.PrepareEdge(edge))
+	return true
+}
+
 // emitJavaReflectionCall emits getMethod(...).invoke(...) as one dynamic fact.
 func (h *JavaHandler) emitJavaReflectionCall(c javaDeferredCall, callerID string, src []byte, em *tsemitter.NodeEmitter) bool {
 	if c.callNode == nil || !c.isSelector || c.name != "invoke" {
@@ -28,6 +52,23 @@ func (h *JavaHandler) emitJavaReflectionCall(c javaDeferredCall, callerID string
 	})
 	em.Result.AddEdge(em.PrepareEdge(edge))
 	return true
+}
+
+func javaReflectionLookupKey(expression string) (string, basetypes.DynamicKeyKind, bool) {
+	marker := "forName("
+	start := strings.Index(expression, marker)
+	if start < 0 {
+		return "", basetypes.DynamicKeyUnknown, false
+	}
+	value := javaReflectionFirstArgument(expression[start+len(marker):])
+	if isJavaIdentifier(value) {
+		return value, basetypes.DynamicKeyConstant, true
+	}
+	if len(value) < 2 || value[0] != '"' {
+		return "", basetypes.DynamicKeyUnknown, false
+	}
+	key, err := strconv.Unquote(value)
+	return key, basetypes.DynamicKeyLiteral, err == nil && key != ""
 }
 
 func javaReflectionKey(expression string) (string, basetypes.DynamicKeyKind, bool) {

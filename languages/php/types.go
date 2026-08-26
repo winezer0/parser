@@ -15,6 +15,7 @@ type phpDeferredCall struct {
 	isNew            bool // Whether this is a new constructor call.
 	isDynamic        bool
 	dynamicKey       string
+	dynamicKeyKind   basetypes.DynamicKeyKind
 	dynamicMechanism basetypes.DynamicCallMechanism
 	node             *sitter.Node
 	argCount         *basetypes.ArityRange

@@ -55,3 +55,27 @@ func TestJavaReflectionCallWithVariableArgumentsEmitsNestedFacts(t *testing.T) {
 		t.Fatalf("dynamic reflection edge count = %d, want 2", count)
 	}
 }
+
+func TestJavaReflectionTypeLookupEmitsDynamicTypeBoundary(t *testing.T) {
+	src := []byte(`class Demo {
+  void load(String className) {
+    Class<?> target = Class.forName(className);
+  }
+}`)
+	result, err := NewJavaExtractor().Extract("Demo.java", src, nil)
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, edge := range result.Edges {
+		if edge.Kind != basetypes.EdgeCalls || edge.Meta[basetypes.MetaDynamicMechanism] != string(basetypes.DynamicMechanismTypeLookup) {
+			continue
+		}
+		fact := basetypes.DynamicCallFactFromEdge(edge)
+		toNode := basetypes.ParseUnifiedNodeID(edge.To)
+		if fact.Key != "className" || fact.KeyKind != basetypes.DynamicKeyConstant || toNode.NodeKind != basetypes.KindType || !basetypes.IsUnresolvedTarget(edge.To) {
+			t.Fatalf("dynamic type lookup = %+v, edge = %+v", fact, edge)
+		}
+		return
+	}
+	t.Fatal("dynamic type lookup edge not found")
+}
