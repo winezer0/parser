@@ -521,6 +521,9 @@ func TestExtractRuntimeExecReceiverType(t *testing.T) {
 		if edge.Meta == nil || edge.Meta[basetypes.MetaReceiverType] != "Runtime" {
 			t.Fatalf("expected Runtime.exec receiver_type=Runtime, got meta=%#v to=%s", edge.Meta, edge.To)
 		}
+		if got := edge.Meta[basetypes.MetaReceiverEvidence]; got != basetypes.ReceiverEvidenceExplicit {
+			t.Fatalf("expected explicit receiver evidence, got %v", got)
+		}
 		return
 	}
 	t.Fatal("expected Runtime.exec call edge not found")
@@ -552,6 +555,9 @@ public class Application {
 		}
 		if edge.Meta == nil || edge.Meta[basetypes.MetaReceiverType] != "SpringApplication" {
 			t.Fatalf("expected SpringApplication.run receiver_type=SpringApplication, got meta=%#v to=%s", edge.Meta, edge.To)
+		}
+		if got := edge.Meta[basetypes.MetaReceiverEvidence]; got != basetypes.ReceiverEvidenceExplicit {
+			t.Fatalf("expected explicit receiver evidence, got %v", got)
 		}
 		return
 	}

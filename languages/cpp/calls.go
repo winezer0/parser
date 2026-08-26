@@ -65,7 +65,8 @@ func (h *CppHandler) emitCppDeferredCalls(em *tsemitter.NodeEmitter, src []byte,
 			if method := findCppMethodInfo(methodIndex, receiverType, call.name, cppCallArity(call.node)); method.id != "" {
 				toNode := basetypes.ToNode{ID: method.id, IsResolved: true, ArgCount: call.argCount}
 				edge := basetypes.MakeEdge(callerID, toNode, basetypes.EdgeCalls, filePath, call.line)
-				edge.Meta = map[string]any{basetypes.MetaReceiverType: receiverType}
+				edge.Meta = map[string]any{}
+				basetypes.StampReceiverTypeEvidence(edge.Meta, result, receiverType, basetypes.ReceiverEvidenceTyped)
 				result.AddEdge(em.PrepareEdge(edge))
 				continue
 			}
@@ -83,7 +84,8 @@ func (h *CppHandler) emitCppDeferredCalls(em *tsemitter.NodeEmitter, src []byte,
 			edge.Origin = basetypes.OriginASTInferred
 		}
 		if receiverType != "" {
-			edge.Meta = map[string]any{basetypes.MetaReceiverType: receiverType}
+			edge.Meta = map[string]any{}
+			basetypes.StampReceiverTypeEvidence(edge.Meta, result, receiverType, basetypes.ReceiverEvidenceTyped)
 		}
 		result.AddEdge(em.PrepareEdge(edge))
 	}
@@ -103,7 +105,8 @@ func (h *CppHandler) emitCppNewCallEdge(em *tsemitter.NodeEmitter, call cppDefer
 	edge.ArgCount = call.argCount
 	receiverType := cppNormalizeTypeName(call.name)
 	if typeIndex[receiverType] {
-		edge.Meta = map[string]any{basetypes.MetaReceiverType: receiverType}
+		edge.Meta = map[string]any{}
+		basetypes.StampReceiverTypeEvidence(edge.Meta, result, receiverType, basetypes.ReceiverEvidenceExplicit)
 	}
 	result.AddEdge(em.PrepareEdge(edge))
 }

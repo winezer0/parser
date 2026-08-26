@@ -101,6 +101,9 @@ func main() {
 	if rt, ok := saveCall.Meta[basetypes.MetaReceiverType].(string); !ok || rt != "User" {
 		t.Errorf("expected receiver_type 'User', got %v", saveCall.Meta[basetypes.MetaReceiverType])
 	}
+	if got := saveCall.Meta[basetypes.MetaReceiverEvidence]; got != basetypes.ReceiverEvidenceTyped {
+		t.Errorf("expected typed receiver evidence, got %v", got)
+	}
 }
 
 // TestTypeEnv_CompositeLiteral composite literal type inference

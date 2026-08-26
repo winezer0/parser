@@ -81,10 +81,10 @@ func (h *PhpHandler) emitLaravelMiddleware(methodNodes map[string]*sitter.Node, 
 							actionBasenode = em.PrepareNode(actionBasenode)
 							toNode := basetypes.ToNode{TypeName: mw.class, Method: "handle", Language: basetypes.LanguagePHP, NodeKind: basetypes.KindMethod, IsResolved: false}
 							meta := map[string]any{
-								basetypes.MetaReceiverType:      mw.class,
 								basetypes.MetaDispatchMacro:     "middleware",
 								basetypes.MetaLaravelMiddleware: mw.class,
 							}
+							basetypes.StampReceiverTypeEvidence(meta, result, mw.class, basetypes.ReceiverEvidenceExplicit)
 							edge := basetypes.MakeEdgeWithMeta(actionBasenode.ID, toNode, basetypes.EdgeCalls, filePath, int(n.StartPoint().Row)+1, meta)
 							result.AddEdge(em.PrepareEdge(edge))
 						}

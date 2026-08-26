@@ -17,7 +17,8 @@ const (
 	MetaMode               = "mode"                 // Async or sync execution mode of the relation; values: sync/async/goroutine.
 	MetaIsStaticAccess     = "is_static_access"     // Whether the edge targets static member access.
 	MetaReceiverType       = "receiver_type"        // Receiver type name matched by the edge.
-	MetaReceiverTypeSource = "receiver_type_source" // Evidence source for receiver_type constraint.
+	MetaReceiverEvidence   = "receiver_evidence"    // Canonical receiver evidence: explicit/typed/none.
+	MetaReceiverTypeSource = "receiver_type_source" // Deprecated compatibility key; read only.
 	MetaCalleeTarget       = "callee_target"        // Symbol name or path of the callee target, used for data-flow tracing.
 	MetaReturnPosition     = "return_position"      // Positional index of a return value in the call result (int).
 	MetaChainType          = "chain_type"           // Type propagation path for chained calls.
@@ -32,7 +33,14 @@ const (
 	MetaSide     = "side"      // Relation side marker.
 )
 
-// Receiver type evidence levels are ordered from authoritative to unavailable.
+// Canonical receiver evidence values. Only explicit and typed enable exact matching.
+const (
+	ReceiverEvidenceExplicit = "explicit"
+	ReceiverEvidenceTyped    = "typed"
+	ReceiverEvidenceNone     = "none"
+)
+
+// Deprecated receiver evidence values kept for compatibility with persisted graphs.
 const (
 	ReceiverEvidenceExplicitAnnotation = "explicit_annotation"
 	ReceiverEvidenceTypedBinding       = "typed_binding"

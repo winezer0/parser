@@ -33,17 +33,20 @@ func (h *KtHandler) emitDeferredCalls(em *tsemitter.NodeEmitter, tenv typeEnv, a
 			continue
 		}
 		if call.receiverType != "" {
-			edge.Meta = map[string]any{basetypes.MetaReceiverType: call.receiverType}
+			edge.Meta = map[string]any{}
+			basetypes.StampReceiverTypeEvidence(edge.Meta, result, call.receiverType, basetypes.ReceiverEvidenceTyped)
 			result.AddEdge(edge)
 			continue
 		}
 		if recvType, ok := tenv[call.receiver]; ok {
-			edge.Meta = map[string]any{basetypes.MetaReceiverType: recvType}
+			edge.Meta = map[string]any{}
+			basetypes.StampReceiverTypeEvidence(edge.Meta, result, recvType, basetypes.ReceiverEvidenceTyped)
 			result.AddEdge(edge)
 			continue
 		}
 		if recvType := kotlinReceiverRootType(call.receiver, aliases); recvType != "" && kotlinLooksLikeTypeName(recvType) {
-			edge.Meta = map[string]any{basetypes.MetaReceiverType: recvType, basetypes.MetaDispatch: basetypes.MetaDispatchStatic}
+			edge.Meta = map[string]any{basetypes.MetaDispatch: basetypes.MetaDispatchStatic}
+			basetypes.StampReceiverTypeEvidence(edge.Meta, result, recvType, basetypes.ReceiverEvidenceExplicit)
 		}
 		result.AddEdge(edge)
 	}
