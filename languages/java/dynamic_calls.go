@@ -37,22 +37,39 @@ func javaReflectionKey(expression string) (string, basetypes.DynamicKeyKind, boo
 			continue
 		}
 		value := strings.TrimSpace(expression[start+len(marker):])
-		if isJavaIdentifier(value) {
-			return value, basetypes.DynamicKeyConstant, true
+		firstArg := javaReflectionFirstArgument(value)
+		if isJavaIdentifier(firstArg) {
+			return firstArg, basetypes.DynamicKeyConstant, true
 		}
-		if len(value) < 2 || value[0] != '"' {
+		if len(firstArg) < 2 || firstArg[0] != '"' {
 			continue
 		}
-		end := strings.IndexByte(value[1:], '"')
-		if end < 0 {
-			continue
-		}
-		key, err := strconv.Unquote(value[:end+2])
+		key, err := strconv.Unquote(firstArg)
 		if err == nil && key != "" {
 			return key, basetypes.DynamicKeyLiteral, true
 		}
 	}
 	return "", basetypes.DynamicKeyUnknown, false
+}
+
+func javaReflectionFirstArgument(value string) string {
+	value = strings.TrimSpace(value)
+	if value == "" {
+		return ""
+	}
+	if value[0] == '"' {
+		for i := 1; i < len(value); i++ {
+			if value[i] != '"' || value[i-1] == '\\' {
+				continue
+			}
+			return value[:i+1]
+		}
+		return ""
+	}
+	if end := strings.IndexAny(value, ",)"); end >= 0 {
+		return strings.TrimSpace(value[:end])
+	}
+	return value
 }
 
 func isJavaIdentifier(value string) bool {

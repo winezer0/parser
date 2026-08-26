@@ -24,7 +24,7 @@ func phpDynamicFunctionCall(name, expression string) (string, basetypes.DynamicC
 	case "call_user_func", "call_user_func_array", "forward_static_call", "forward_static_call_array":
 		matches := phpDynamicStringPattern.FindAllStringSubmatch(expression, -1)
 		if len(matches) == 0 {
-			return "", "", false
+			return "", basetypes.DynamicMechanismFunctionPointer, true
 		}
 		key := matches[0][1]
 		if len(matches) > 1 && (strings.Contains(expression, "[") || strings.Contains(expression, "array(")) {
@@ -37,20 +37,28 @@ func phpDynamicFunctionCall(name, expression string) (string, basetypes.DynamicC
 }
 
 func emitPhpDynamicCall(em *tsemitter.NodeEmitter, call phpDeferredCall, callerID string, src []byte) bool {
-	if !call.isDynamic || call.dynamicKey == "" {
+	if !call.isDynamic || (call.dynamicKey == "" && call.dynamicMechanism != basetypes.DynamicMechanismFunctionPointer) {
 		return false
 	}
 	kind := basetypes.KindFunction
-	toNode := basetypes.ToNode{Name: call.dynamicKey, NodeKind: kind, Language: basetypes.LanguagePHP, IsResolved: false, ArgCount: call.argCount}
+	name := call.dynamicKey
+	if name == "" {
+		name = "*"
+	}
+	toNode := basetypes.ToNode{Name: name, NodeKind: kind, Language: basetypes.LanguagePHP, IsResolved: false, ArgCount: call.argCount}
 	if call.isMember {
 		kind = basetypes.KindMethod
-		toNode = basetypes.ToNode{Name: call.dynamicKey, Method: call.dynamicKey, TypeName: "*", NodeKind: kind, Language: basetypes.LanguagePHP, IsResolved: false, ArgCount: call.argCount}
+		toNode = basetypes.ToNode{Name: name, Method: name, TypeName: "*", NodeKind: kind, Language: basetypes.LanguagePHP, IsResolved: false, ArgCount: call.argCount}
 	}
 	edge := basetypes.MakeEdge(callerID, toNode, basetypes.EdgeCalls, em.FilePath, call.line)
 	edge.Source = basetypes.SourceUnknown
+	keyKind := basetypes.DynamicKeyLiteral
+	if call.dynamicKey == "" {
+		keyKind = basetypes.DynamicKeyUnknown
+	}
 	basetypes.StampDynamicCallFact(edge, basetypes.DynamicCallFact{
 		Mechanism: call.dynamicMechanism, Expression: nodeContent(call.node, src),
-		Key: call.dynamicKey, KeyKind: basetypes.DynamicKeyLiteral, Receiver: call.receiver,
+		Key: call.dynamicKey, KeyKind: keyKind, Receiver: call.receiver,
 		FilePath: em.FilePath, Line: call.line,
 	})
 	em.Result.AddEdge(em.PrepareEdge(edge))
