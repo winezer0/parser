@@ -124,7 +124,7 @@ func fastapiRouterPrefixes(source string) map[string]string {
 // emitPyFastAPIRouterFacts emits include_router mount facts for resolver propagation.
 func emitPyFastAPIRouterFacts(source string, em *tsemitter.NodeEmitter) {
 	for _, match := range fastapiIncludeRouterRe.FindAllStringSubmatch(source, -1) {
-		fact := basetypes.RouterFact{Framework: basetypes.FrameworkFastAPI, FrameworkProof: "include_router_mount", RouterSymbol: match[2], ParentRouter: match[1], Operation: basetypes.RouterOperationMount, RawPath: match[3], NormalizedPath: match[3], ScopeID: em.FileID, Confidence: 0.9, ResolutionState: basetypes.RouterResolutionResolved}
+		fact := basetypes.RouterFact{Framework: basetypes.FrameworkFastAPI, FrameworkProof: "include_router_mount", RouterSymbol: match[2], ParentRouter: match[1], Operation: basetypes.RouterOperationMount, RawPath: match[3], NormalizedPath: match[3], ScopeID: em.FileID, Origin: basetypes.OriginASTResolved, ResolutionState: basetypes.RouterResolutionResolved}
 		name := basetypes.EventKindRouterFact + ":mount:" + match[1] + ":" + match[2] + ":" + match[3]
 		id := basetypes.ToNodeIDWithContext(basetypes.ToNode{NodeKind: basetypes.KindEvent, Ecosys: basetypes.FrameworkFastAPI, Name: name, FilePath: em.FilePath, IsResolved: true}, em.Context)
 		node := &basetypes.Node{ID: id, Kind: basetypes.KindEvent, Name: name, FilePath: em.FilePath, Language: basetypes.LanguagePython, Meta: fact.Meta()}

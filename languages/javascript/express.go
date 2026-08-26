@@ -176,7 +176,7 @@ func (h *JSHandler) mineJSExpressRoutes(src []byte, em *tsemitter.NodeEmitter, i
 func emitJSExpressRouterFacts(source string, em *tsemitter.NodeEmitter) {
 	facts := jsExpressExportFacts(source, em.FilePath)
 	for _, match := range jsExpressMountRe.FindAllStringSubmatch(source, -1) {
-		facts = append(facts, basetypes.RouterFact{Framework: basetypes.FrameworkExpress, FrameworkProof: "use_mount", RouterSymbol: match[3], ParentRouter: match[1], Operation: basetypes.RouterOperationMount, RawPath: match[2], NormalizedPath: match[2], Confidence: 0.9, ResolutionState: basetypes.RouterResolutionResolved})
+		facts = append(facts, basetypes.RouterFact{Framework: basetypes.FrameworkExpress, FrameworkProof: "use_mount", RouterSymbol: match[3], ParentRouter: match[1], Operation: basetypes.RouterOperationMount, RawPath: match[2], NormalizedPath: match[2], Origin: basetypes.OriginASTResolved, ResolutionState: basetypes.RouterResolutionResolved})
 	}
 	seen := map[string]bool{}
 	for _, fact := range facts {
@@ -202,10 +202,10 @@ func jsExpressExportFacts(source, filePath string) []basetypes.RouterFact {
 		if match[1] == "async" || match[1] == "function" {
 			continue
 		}
-		facts = append(facts, basetypes.RouterFact{Framework: basetypes.FrameworkExpress, FrameworkProof: "export_router", RouterSymbol: alias, ParentRouter: match[1], Operation: basetypes.RouterOperationExport, Confidence: 0.9, ResolutionState: basetypes.RouterResolutionResolved})
+		facts = append(facts, basetypes.RouterFact{Framework: basetypes.FrameworkExpress, FrameworkProof: "export_router", RouterSymbol: alias, ParentRouter: match[1], Operation: basetypes.RouterOperationExport, Origin: basetypes.OriginASTResolved, ResolutionState: basetypes.RouterResolutionResolved})
 	}
 	if len(facts) == 0 && strings.Contains(source, "export default") {
-		facts = append(facts, basetypes.RouterFact{Framework: basetypes.FrameworkExpress, FrameworkProof: "export_router", RouterSymbol: alias, ParentRouter: alias, Operation: basetypes.RouterOperationExport, Confidence: 0.75, ResolutionState: basetypes.RouterResolutionCandidate})
+		facts = append(facts, basetypes.RouterFact{Framework: basetypes.FrameworkExpress, FrameworkProof: "export_router", RouterSymbol: alias, ParentRouter: alias, Operation: basetypes.RouterOperationExport, Origin: basetypes.OriginASTInferredFallback, ResolutionState: basetypes.RouterResolutionCandidate})
 	}
 	return facts
 }
