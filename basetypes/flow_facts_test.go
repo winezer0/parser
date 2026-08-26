@@ -12,7 +12,7 @@ func TestDataflowFactRoundTripPreservesSemanticProjection(t *testing.T) {
 			MetaSemanticCategory: "query", MetaQueryKey: "id", MetaBindingVar: "value",
 			MetaHelper: "bind", MetaCalleeTarget: "lookup", MetaSemanticType: "string",
 			MetaMode: "sync", MetaDispatch: MetaDispatchStatic, MetaBinding: "direct",
-			MetaReceiverType: "Runtime", MetaReceiverTypeSource: ReceiverEvidenceExplicitAnnotation,
+			MetaReceiverType: "Runtime", MetaReceiverEvidence: ReceiverEvidenceExplicit,
 			MetaReturnUsage: "query-result", MetaReturnsToCall: true,
 			MetaRefContext: "assignment",
 		},
@@ -27,7 +27,7 @@ func TestDataflowFactRoundTripPreservesSemanticProjection(t *testing.T) {
 		MetaSemanticCategory: "query", MetaQueryKey: "id", MetaBindingVar: "value",
 		MetaHelper: "bind", MetaCalleeTarget: "lookup", MetaSemanticType: "string",
 		MetaMode: "sync", MetaDispatch: MetaDispatchStatic, MetaBinding: "direct",
-		MetaReceiverType: "Runtime", MetaReceiverTypeSource: ReceiverEvidenceExplicitAnnotation,
+		MetaReceiverType: "Runtime", MetaReceiverEvidence: ReceiverEvidenceExplicit,
 	} {
 		if got.Meta[key] != want {
 			t.Fatalf("metadata %s = %#v, want %#v", key, got.Meta[key], want)

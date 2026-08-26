@@ -33,7 +33,8 @@ func (h *RustHandler) emitRustDeferredCalls(em *tsemitter.NodeEmitter, tenv type
 				if methodID != "" {
 					toNode := basetypes.ToNode{ID: methodID, IsResolved: true, ArgCount: rustMethodArgCount(result, methodID)}
 					edge := basetypes.MakeEdge(callerID, toNode, basetypes.EdgeCalls, filePath, c.line)
-					edge.Meta = map[string]any{basetypes.MetaReceiverType: recvType}
+					edge.Meta = map[string]any{}
+					basetypes.StampReceiverTypeEvidence(edge.Meta, result, recvType, basetypes.ReceiverEvidenceTyped)
 					result.AddEdge(edge)
 					continue
 				}
@@ -41,7 +42,8 @@ func (h *RustHandler) emitRustDeferredCalls(em *tsemitter.NodeEmitter, tenv type
 			toNode := basetypes.ToNode{TypeName: "*", Method: c.name, Language: basetypes.LanguageRust, NodeKind: basetypes.KindMethod, IsResolved: false}
 			toNode.ArgCount = rustArgCountByName(result, c.name)
 			edge := basetypes.MakeEdge(callerID, toNode, basetypes.EdgeCalls, filePath, c.line)
-			edge.Meta = map[string]any{basetypes.MetaReceiverType: recvType, basetypes.MetaRustRecv: c.receiver}
+			edge.Meta = map[string]any{basetypes.MetaRustRecv: c.receiver}
+			basetypes.StampReceiverTypeEvidence(edge.Meta, result, recvType, basetypes.ReceiverEvidenceTyped)
 			result.AddEdge(edge)
 			continue
 		}

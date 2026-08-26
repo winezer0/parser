@@ -24,7 +24,7 @@ func (h *GoHandler) emitGoCallEdge(c goDeferredCall, callerID string, imports ma
 			if edge.Meta == nil {
 				edge.Meta = map[string]any{}
 			}
-			edge.Meta[basetypes.MetaReceiverType] = recvType
+			basetypes.StampReceiverTypeEvidence(edge.Meta, em.Result, recvType, basetypes.ReceiverEvidenceTypedBinding)
 		}
 	}
 
@@ -224,7 +224,7 @@ func applyGoReceiverType(edge *basetypes.Edge, c goDeferredCall, ctx goAdvancedC
 		return
 	}
 	if recvType, ok := ctx.lookupRecvType(ctx.callerID, c.receiver); ok {
-		ensureGoEdgeMeta(edge)[basetypes.MetaReceiverType] = recvType
+		basetypes.StampReceiverTypeEvidence(ensureGoEdgeMeta(edge), ctx.em.Result, recvType, basetypes.ReceiverEvidenceTypedBinding)
 		return
 	}
 	if !strings.Contains(c.receiver, ".") && !strings.Contains(c.receiver, "(") {
@@ -232,14 +232,15 @@ func applyGoReceiverType(edge *basetypes.Edge, c goDeferredCall, ctx goAdvancedC
 	}
 	if factory, ok := goStdlibChainFactory(c.receiver, ctx.imports); ok {
 		meta := ensureGoEdgeMeta(edge)
-		meta[basetypes.MetaReceiverType] = factory.ReturnType
+		basetypes.StampReceiverTypeEvidence(meta, ctx.em.Result, factory.ReturnType, basetypes.ReceiverEvidenceNone)
 		meta[basetypes.MetaImportPath] = factory.PackagePath
 		return
 	}
 	// Chain type resolution fallback
 	composed := composeGoCallTypeEnv(ctx.tenv, ctx.paramsByFunc[ctx.callerID])
 	if chainType := langutils.ResolveChainType(c.receiver, composed, ctx.em.Result); chainType != "" {
-		ensureGoEdgeMeta(edge)[basetypes.MetaReceiverType] = chainType
+		meta := ensureGoEdgeMeta(edge)
+		basetypes.StampReceiverTypeEvidence(meta, ctx.em.Result, chainType, basetypes.ReceiverEvidenceUnavailable)
 	}
 }
 

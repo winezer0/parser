@@ -84,7 +84,8 @@ func (h *PyHandler) resolveAttrCall(
 	edge.Source = basetypes.SourceUnknown
 	edge.Origin = basetypes.OriginASTInferred
 	if recvType, ok := tenv[c.receiver]; ok {
-		edge.Meta = map[string]any{basetypes.MetaReceiverType: recvType}
+		edge.Meta = map[string]any{}
+		basetypes.StampReceiverTypeEvidence(edge.Meta, result, recvType, basetypes.ReceiverEvidenceTyped)
 	}
 	chainType := langutils.ResolveChainType(c.receiver, tenv, result)
 	if chainType != "" {

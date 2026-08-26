@@ -127,7 +127,8 @@ func (h *PhpHandler) emitPhpCallEdges(em *tsemitter.NodeEmitter, calls []phpDefe
 			toNode.ArgCount = c.argCount
 			edge := basetypes.MakeEdge(callerID, toNode, basetypes.EdgeCalls, em.FilePath, c.line)
 			if receiverType != "" {
-				edge.Meta = map[string]any{basetypes.MetaReceiverType: receiverType}
+				edge.Meta = map[string]any{}
+				basetypes.StampReceiverTypeEvidence(edge.Meta, em.Result, receiverType, basetypes.ReceiverEvidenceTyped)
 			}
 			em.Result.AddEdge(em.PrepareEdge(edge))
 			continue

@@ -71,19 +71,19 @@ func normalizeJavaTypeName(t string) string {
 	return t
 }
 
-func (h *JavaHandler) resolveJavaCallReceiverType(receiver string, callNode *sitter.Node, src []byte, tenv typeEnv, result *basetypes.ExtractionResult) string {
+func (h *JavaHandler) resolveJavaCallReceiverType(receiver string, callNode *sitter.Node, src []byte, tenv typeEnv, result *basetypes.ExtractionResult) (string, string) {
 	if recvType, ok := tenv[receiver]; ok {
-		return recvType
+		return recvType, basetypes.ReceiverEvidenceTypedBinding
 	}
 	if recvType := javaCallParameterType(receiver, callNode, src); recvType != "" {
-		return recvType
+		return recvType, basetypes.ReceiverEvidenceTypedBinding
 	}
 	if strings.Contains(receiver, ".") || strings.Contains(receiver, "(") {
 		if chainType := langutils.ResolveChainType(receiver, tenv, result); chainType != "" {
-			return chainType
+			return chainType, basetypes.ReceiverEvidenceUnavailable
 		}
 	}
-	return javaReceiverRootType(receiver)
+	return javaReceiverRootType(receiver), basetypes.ReceiverEvidenceExplicitAnnotation
 }
 
 // javaCallParameterType resolves a receiver from the enclosing method signature.

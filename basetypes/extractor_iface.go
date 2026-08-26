@@ -182,6 +182,10 @@ func DataflowFactFromEdge(edge *Edge) DataflowFact {
 	fact.ReturnUsage, _ = edge.Meta[MetaReturnUsage].(string)
 	fact.ReturnsToCall, _ = edge.Meta[MetaReturnsToCall].(bool)
 	fact.ReceiverType, _ = edge.Meta[MetaReceiverType].(string)
+	fact.ReceiverEvidence, _ = edge.Meta[MetaReceiverEvidence].(string)
+	if fact.ReceiverEvidence == "" {
+		fact.ReceiverEvidence = canonicalReceiverEvidenceFromLegacy(edge.Meta[MetaReceiverTypeSource])
+	}
 	fact.ReceiverTypeSource, _ = edge.Meta[MetaReceiverTypeSource].(string)
 	return fact
 }
