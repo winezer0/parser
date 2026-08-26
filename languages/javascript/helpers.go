@@ -8,13 +8,15 @@ import (
 )
 
 type jsDeferredCall struct {
-	name     string
-	receiver string
-	line     int
-	isMember bool
-	isNew    bool
-	expr     *sitter.Node
-	argCount *basetypes.ArityRange
+	name      string
+	key       string
+	receiver  string
+	line      int
+	isMember  bool
+	isDynamic bool
+	isNew     bool
+	expr      *sitter.Node
+	argCount  *basetypes.ArityRange
 }
 
 type jsDeferredVar struct {
@@ -73,6 +75,17 @@ func findEnclosingJSContainer(node *sitter.Node, src []byte) string {
 }
 
 func appendJSCall(calls []jsDeferredCall, m prequery.QueryResult) []jsDeferredCall {
+	if m.Captures["callx.expr"] != nil {
+		expr := m.Captures["callx.expr"]
+		return append(calls, jsDeferredCall{
+			key:       m.Captures["callx.key"].Text,
+			receiver:  m.Captures["callx.receiver"].Text,
+			line:      expr.StartLine + 1,
+			isDynamic: true,
+			expr:      expr.Node,
+			argCount:  jsCallArgCount(expr.Node),
+		})
+	}
 	if m.Captures["callm.expr"] != nil {
 		expr := m.Captures["callm.expr"]
 		return append(calls, jsDeferredCall{
@@ -126,6 +139,20 @@ func collectCallsInSubtree(node *sitter.Node, src []byte, calls *[]jsDeferredCal
 						receiver = obj.Content(src)
 					}
 					*calls = append(*calls, jsDeferredCall{name: prop.Content(src), receiver: receiver, line: int(node.StartPoint().Row) + 1, isMember: true, expr: node, argCount: jsCallArgCount(node)})
+				}
+			} else if fn.Type() == "subscript_expression" {
+				obj := fn.ChildByFieldName("object")
+				index := fn.ChildByFieldName("index")
+				receiver := ""
+				if obj != nil {
+					receiver = obj.Content(src)
+				}
+				if index != nil {
+					*calls = append(*calls, jsDeferredCall{
+						key: index.Content(src), receiver: receiver,
+						line: int(node.StartPoint().Row) + 1, isDynamic: true,
+						expr: node, argCount: jsCallArgCount(node),
+					})
 				}
 			}
 		}

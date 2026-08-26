@@ -8,10 +8,25 @@ import (
 )
 
 var nonIdentityEdgeMetaKeys = map[string]struct{}{
-	MetaSemanticSource: {},
-	MetaRefContext:     {},
-	MetaReturnUsage:    {},
-	MetaOrigin:         {},
+	MetaSemanticSource:    {},
+	MetaRefContext:        {},
+	MetaReturnUsage:       {},
+	MetaOrigin:            {},
+	MetaDynamicMechanism:  {},
+	MetaDynamicExpression: {},
+	MetaDynamicKeyKind:    {},
+	MetaDynShape:          {},
+	MetaDynKey:            {},
+	MetaDynReceiver:       {},
+	MetaCandidateCount:    {},
+	MetaCandidateIDs:      {},
+	MetaCandidateSource:   {},
+	MetaCandidateEvidence: {},
+	MetaResolverReason:    {},
+	MetaSpeculative:       {},
+	MetaSynthetic:         {},
+	MetaProvenance:        {},
+	MetaSynthesizedBy:     {},
 }
 
 // NormalizeEdge normalizes the edge before indexing or deduplication.

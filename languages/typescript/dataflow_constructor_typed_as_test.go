@@ -71,6 +71,41 @@ function main(cmd: string): void {
 	t.Fatal("expected member call receiver meta")
 }
 
+func TestTypeScriptMethods_PreserveSameNameAcrossClasses(t *testing.T) {
+	src := []byte(`class ConsoleService {
+  run(value: string): void {}
+}
+class AuditService {
+  run(value: string): void {}
+}
+`)
+	result, err := NewTypeScriptExtractor().Extract("same-name.ts", src, nil)
+	if err != nil {
+		t.Fatal(err)
+	}
+	var types []string
+	for _, node := range result.Nodes {
+		if node.Kind == basetypes.KindMethod && node.Name == "run" {
+			types = append(types, node.TypeName)
+		}
+	}
+	if len(types) != 2 {
+		t.Fatalf("same-name methods = %#v, want two methods", types)
+	}
+	if !containsString(types, "ConsoleService") || !containsString(types, "AuditService") {
+		t.Fatalf("same-name method owners = %#v", types)
+	}
+}
+
+func containsString(values []string, want string) bool {
+	for _, value := range values {
+		if value == want {
+			return true
+		}
+	}
+	return false
+}
+
 func tsFindNode(result *basetypes.ExtractionResult, kind basetypes.NodeKind, name string) *basetypes.Node {
 	for _, node := range result.Nodes {
 		if node.Kind == kind && node.Name == name {

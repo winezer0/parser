@@ -58,6 +58,12 @@ type NodeHandler interface {
 	ExtractNodes(src []byte, em *tsemitter.NodeEmitter, ctx *basetypes.HandlerCtx)
 }
 
+// CapabilityProvider is an optional language capability contract. It keeps
+// language-specific support declarations out of the mandatory NodeHandler API.
+type CapabilityProvider interface {
+	Capabilities() basetypes.LanguageCapabilities
+}
+
 // GrammarRouter is the multi-grammar routing interface.
 // Languages like TypeScript (with dual grammars) implement this interface. Pipeline detects it
 // before parsing and replaces the default grammar. The handler uses em.FilePath to select
@@ -178,6 +184,25 @@ func (p *ExtractPipeline) SupportedStages() []StageID {
 		}
 	}
 	return stages
+}
+
+// Capabilities returns the optional semantic capabilities declared by the
+// language handler. A handler that does not implement CapabilityProvider has
+// no declared optional capabilities.
+func (p *ExtractPipeline) Capabilities() basetypes.LanguageCapabilities {
+	if p == nil || p.handler == nil {
+		return nil
+	}
+	provider, ok := p.handler.(CapabilityProvider)
+	if !ok {
+		return nil
+	}
+	return provider.Capabilities().Copy()
+}
+
+// SupportsCapability reports whether the language handler declares capability.
+func (p *ExtractPipeline) SupportsCapability(capability basetypes.Capability) bool {
+	return p.Capabilities().Has(capability)
 }
 
 func (p *ExtractPipeline) supportsStage(stage StageID) bool {

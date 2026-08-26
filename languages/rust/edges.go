@@ -7,7 +7,7 @@ import (
 	"github.com/winezer0/parser/tsemitter"
 )
 
-func (h *RustHandler) emitRustDeferredCalls(em *tsemitter.NodeEmitter, tenv typeEnv, aliases rustAliasMap, calls []rustDeferredCall) {
+func (h *RustHandler) emitRustDeferredCalls(em *tsemitter.NodeEmitter, tenv typeEnv, aliases rustAliasMap, calls []rustDeferredCall, src []byte) {
 	filePath := em.FilePath
 	result := em.Result
 	funcRanges := h.buildRustFuncRanges(result)
@@ -15,6 +15,9 @@ func (h *RustHandler) emitRustDeferredCalls(em *tsemitter.NodeEmitter, tenv type
 	for _, c := range calls {
 		callerID := findEnclosingRustFunc(funcRanges, c.line)
 		if callerID == "" {
+			continue
+		}
+		if h.emitRustDynamicCall(em, c, callerID, src) {
 			continue
 		}
 		if c.isConsole {

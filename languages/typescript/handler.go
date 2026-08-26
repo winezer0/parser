@@ -220,10 +220,24 @@ func handleTSCallMatch(m prequery.QueryResult, st *tsExtractState) bool {
 		st.calls = append(st.calls, tsDeferredCall(m, "new", true, false))
 	case m.Captures["callm.expr"] != nil:
 		st.calls = append(st.calls, tsDeferredCall(m, "callm", false, true))
+	case m.Captures["callx.expr"] != nil:
+		st.calls = append(st.calls, tsDynamicDeferredCall(m))
 	default:
 		return false
 	}
 	return true
+}
+
+func tsDynamicDeferredCall(m prequery.QueryResult) deferredCall {
+	expr := m.Captures["callx.expr"]
+	return deferredCall{
+		key:       m.Captures["callx.key"].Text,
+		receiver:  m.Captures["callx.receiver"].Text,
+		line:      expr.StartLine + 1,
+		isDynamic: true,
+		expr:      expr.Node,
+		argCount:  langutils.CountFieldArguments(expr.Node, "arguments"),
+	}
 }
 
 func tsDeferredCall(m prequery.QueryResult, prefix string, isNew, isMember bool) deferredCall {

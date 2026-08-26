@@ -1,9 +1,12 @@
 package javascript
 
 import (
+	"strings"
+
 	"github.com/winezer0/parser/basetypes"
 	"github.com/winezer0/parser/languages/langutils"
 	"github.com/winezer0/parser/tsemitter"
+	sitter "github.com/winezer0/parser/tsitter"
 )
 
 // ProcessCalls emits the calling edge: member call, new expression, RN Native call, ordinary function call
@@ -17,6 +20,10 @@ func (h *JSHandler) ProcessCalls(src []byte, em *tsemitter.NodeEmitter, ctx *bas
 	for _, c := range hc.calls {
 		callerID := funcRangeIndex.FindEnclosingFunc(c.line)
 		if callerID == "" {
+			continue
+		}
+		if c.isDynamic {
+			emitJSDynamicCall(callerID, c, src, em)
 			continue
 		}
 		if c.isMember {
@@ -80,21 +87,71 @@ func (h *JSHandler) ProcessCalls(src []byte, em *tsemitter.NodeEmitter, ctx *bas
 	}
 }
 
+func emitJSDynamicCall(callerID string, call jsDeferredCall, src []byte, em *tsemitter.NodeEmitter) {
+	key, keyKind := dynamicJSKey(call.key)
+	toNode := basetypes.ToNode{Method: key, NodeKind: basetypes.KindMethod, Language: basetypes.LanguageJavaScript, IsResolved: false, ArgCount: call.argCount}
+	if key == "" {
+		toNode.Method = "*"
+	}
+	binding, importedReceiver := jsImportBindingFor(em.Result, call.receiver)
+	if importedReceiver {
+		toNode.PkgName = binding.ImportPath
+		toNode.ImportType = basetypes.ImportTypeModule
+		toNode.TypeName = jsImportedReceiverType(binding)
+	}
+	edge := basetypes.MakeEdge(callerID, toNode, basetypes.EdgeCalls, em.FilePath, call.line)
+	edge.Source = basetypes.SourceUnknown
+	basetypes.StampDynamicCallFact(edge, basetypes.DynamicCallFact{
+		Mechanism:  basetypes.DynamicMechanismDynamicProperty,
+		Expression: boundedJSExpression(call.expr, src), Key: key, KeyKind: keyKind,
+		Receiver: call.receiver, FilePath: em.FilePath, Line: call.line,
+	})
+	if importedReceiver {
+		stampJSImportCallCandidate(edge, call.receiver, binding.ImportedName, binding.ImportPath)
+	}
+	em.Result.AddEdge(em.PrepareEdge(edge))
+}
+
+func dynamicJSKey(raw string) (string, basetypes.DynamicKeyKind) {
+	value := strings.TrimSpace(raw)
+	if len(value) >= 2 && ((value[0] == '"' && value[len(value)-1] == '"') || (value[0] == '\'' && value[len(value)-1] == '\'')) {
+		return value[1 : len(value)-1], basetypes.DynamicKeyLiteral
+	}
+	if isDynamicIdentifier(value) {
+		return value, basetypes.DynamicKeyConstant
+	}
+	return value, basetypes.DynamicKeyUnknown
+}
+
+func isDynamicIdentifier(value string) bool {
+	if value == "" || (value[0] < 'A' || value[0] > 'Z') && (value[0] < 'a' || value[0] > 'z') && value[0] != '_' {
+		return false
+	}
+	for i := 1; i < len(value); i++ {
+		ch := value[i]
+		if (ch < 'A' || ch > 'Z') && (ch < 'a' || ch > 'z') && (ch < '0' || ch > '9') && ch != '_' {
+			return false
+		}
+	}
+	return true
+}
+
+func boundedJSExpression(node *sitter.Node, src []byte) string {
+	if node == nil {
+		return ""
+	}
+	value := node.Content(src)
+	if len(value) > 512 {
+		return value[:512]
+	}
+	return value
+}
+
 func jsImportBindingFor(result *basetypes.ExtractionResult, localName string) (basetypes.ImportBindingFact, bool) {
-	if result == nil || localName == "" {
+	if result == nil {
 		return basetypes.ImportBindingFact{}, false
 	}
-	var found basetypes.ImportBindingFact
-	for _, binding := range result.ImportBindingFacts {
-		if binding.LocalName != localName {
-			continue
-		}
-		if found.LocalName != "" && (found.ImportPath != binding.ImportPath || found.ImportedName != binding.ImportedName) {
-			return basetypes.ImportBindingFact{}, false
-		}
-		found = binding
-	}
-	return found, found.LocalName != ""
+	return basetypes.UniqueImportBindingForLocalName(result.ImportBindingFacts, localName)
 }
 
 func jsImportedReceiverType(binding basetypes.ImportBindingFact) string {

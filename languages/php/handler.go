@@ -74,6 +74,9 @@ func (h *PhpHandler) ExtractNodes(src []byte, em *tsemitter.NodeEmitter, ctx *ba
 		case m.Captures["call.expr"] != nil:
 			expr := m.Captures["call.expr"]
 			calls = append(calls, phpCaptureFunctionCall(expr.Node, src))
+		case m.Captures["dcall.expr"] != nil:
+			expr := m.Captures["dcall.expr"]
+			calls = append(calls, phpCaptureDynamicMemberCall(expr.Node, src))
 		case m.Captures["callm.expr"] != nil:
 			expr := m.Captures["callm.expr"]
 			calls = append(calls, phpCaptureMemberCall(expr.Node, src))

@@ -18,6 +18,10 @@ func (h *KtHandler) emitDeferredCalls(em *tsemitter.NodeEmitter, tenv typeEnv, a
 		if callerID == "" {
 			continue
 		}
+		if call.isDynamic {
+			h.emitKotlinDynamicCall(em, call, callerID)
+			continue
+		}
 		if call.isConstructor {
 			toNode := basetypes.ToNode{Name: call.name, Language: basetypes.LanguageKotlin, NodeKind: basetypes.KindType, IsResolved: false, ArgCount: kotlinArgCountByName(result, callerID, call.name)}
 			edge := basetypes.MakeEdge(callerID, toNode, basetypes.EdgeCalls, filePath, call.line)

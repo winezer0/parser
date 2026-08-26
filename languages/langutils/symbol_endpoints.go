@@ -33,7 +33,7 @@ func ResolveFileSymbolEndpoints(em *tsemitter.NodeEmitter) {
 	}
 	index := buildSymbolEndpointIndex(em)
 	for _, edge := range em.Result.Edges {
-		if edge == nil {
+		if edge == nil || basetypes.IsDynamicCallEdge(edge) {
 			continue
 		}
 		edge.From = resolveSymbolEndpoint(edge.From, index, em.Language, edge)

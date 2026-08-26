@@ -1,6 +1,7 @@
 package python
 
 import (
+	"strconv"
 	"strings"
 
 	"github.com/winezer0/parser/basetypes"
@@ -15,6 +16,7 @@ type pyDeferredCall struct {
 	line      int
 	isAttr    bool
 	isDynamic bool
+	mechanism basetypes.DynamicCallMechanism
 	key       string
 	expr      *sitter.Node
 	src       []byte
@@ -56,13 +58,61 @@ func (h *PyHandler) resolveDynamicCall(
 	toNode.ArgCount = c.argCount
 	edge := basetypes.MakeEdge(callerID, toNode, basetypes.EdgeCalls, filePath, c.line)
 	edge.Source = basetypes.SourceUnknown
-	edge.Origin = basetypes.OriginASTInferred
+	edge.Origin = basetypes.OriginSpeculative
+	key, keyKind := normalizeDynamicKey(c.key)
+	mechanism := c.mechanism
+	if mechanism == "" {
+		mechanism = basetypes.DynamicMechanismDynamicProperty
+	}
 	edge.Meta = map[string]any{
 		basetypes.MetaDynShape:    "subscript",
-		basetypes.MetaDynKey:      c.key,
+		basetypes.MetaDynKey:      key,
 		basetypes.MetaDynReceiver: c.receiver,
 	}
+	basetypes.StampDynamicCallFact(edge, basetypes.DynamicCallFact{
+		Mechanism: mechanism, Expression: boundedDynamicExpression(c),
+		Key: key, KeyKind: keyKind, Receiver: c.receiver,
+		FilePath: filePath, Line: c.line,
+	})
 	result.AddEdge(edge)
+}
+
+func normalizeDynamicKey(raw string) (string, basetypes.DynamicKeyKind) {
+	trimmed := strings.TrimSpace(raw)
+	if trimmed == "" {
+		return "", basetypes.DynamicKeyUnknown
+	}
+	if value, err := strconv.Unquote(trimmed); err == nil && value != "" {
+		return value, basetypes.DynamicKeyLiteral
+	}
+	if isDynamicIdentifier(trimmed) {
+		return trimmed, basetypes.DynamicKeyConstant
+	}
+	return trimmed, basetypes.DynamicKeyUnknown
+}
+
+func isDynamicIdentifier(value string) bool {
+	if value == "" || (value[0] < 'A' || value[0] > 'Z') && (value[0] < 'a' || value[0] > 'z') && value[0] != '_' {
+		return false
+	}
+	for i := 1; i < len(value); i++ {
+		ch := value[i]
+		if (ch < 'A' || ch > 'Z') && (ch < 'a' || ch > 'z') && (ch < '0' || ch > '9') && ch != '_' {
+			return false
+		}
+	}
+	return true
+}
+
+func boundedDynamicExpression(call pyDeferredCall) string {
+	if call.expr == nil || len(call.src) == 0 {
+		return ""
+	}
+	text := call.expr.Content(call.src)
+	if len(text) > 512 {
+		return text[:512]
+	}
+	return text
 }
 
 func (h *PyHandler) resolveAttrCall(
@@ -86,6 +136,9 @@ func (h *PyHandler) resolveAttrCall(
 	if recvType, ok := tenv[c.receiver]; ok {
 		edge.Meta = map[string]any{}
 		basetypes.StampReceiverTypeEvidence(edge.Meta, result, recvType, basetypes.ReceiverEvidenceTyped)
+	} else if recvType := pyReceiverFieldCallType(c, callerID, result); recvType != "" {
+		edge.Meta = map[string]any{}
+		basetypes.StampReceiverTypeEvidence(edge.Meta, result, recvType, basetypes.ReceiverEvidenceTyped)
 	}
 	chainType := langutils.ResolveChainType(c.receiver, tenv, result)
 	if chainType != "" {
@@ -96,6 +149,74 @@ func (h *PyHandler) resolveAttrCall(
 	}
 	h.stampPyReturnUsage(edge, c.expr, c.src)
 	result.AddEdge(edge)
+}
+
+func pyReceiverFieldCallType(call pyDeferredCall, callerID string, result *basetypes.ExtractionResult) string {
+	parts := strings.Split(call.receiver, ".")
+	if len(parts) != 2 || (parts[0] != "self" && parts[0] != "cls") || result == nil {
+		return ""
+	}
+	ownerType := pyCallerReceiverType(callerID, result)
+	if ownerType == "" {
+		return ""
+	}
+	classNode := pyEnclosingClass(call.expr)
+	if classNode == nil {
+		return ""
+	}
+	return pyConstructorFieldType(classNode, parts[0], parts[1], call.src)
+}
+
+func pyEnclosingClass(node *sitter.Node) *sitter.Node {
+	for current := node; current != nil; current = current.Parent() {
+		if current.Type() == "class_definition" {
+			return current
+		}
+	}
+	return nil
+}
+
+func pyConstructorFieldType(classNode *sitter.Node, selfName, fieldName string, src []byte) string {
+	body := classNode.ChildByFieldName("body")
+	if body == nil {
+		return ""
+	}
+	for i := 0; i < int(body.NamedChildCount()); i++ {
+		constructor := body.NamedChild(i)
+		if constructor == nil || constructor.Type() != "function_definition" {
+			continue
+		}
+		name := constructor.ChildByFieldName("name")
+		if name == nil || name.Content(src) != "__init__" {
+			continue
+		}
+		paramType := ""
+		params := constructor.ChildByFieldName("parameters")
+		for j := 0; params != nil && j < int(params.NamedChildCount()); j++ {
+			param := params.NamedChild(j)
+			if extractPyParamName(param, src) == fieldName {
+				paramType = canonicalizePyTypeRef(extractPyParamTypeText(param, src))
+			}
+		}
+		if paramType == "" {
+			return ""
+		}
+		assigned := false
+		walkPyTree(constructor.ChildByFieldName("body"), func(node *sitter.Node) {
+			if node.Type() != "assignment" {
+				return
+			}
+			left, right := node.ChildByFieldName("left"), node.ChildByFieldName("right")
+			if left != nil && right != nil && strings.TrimSpace(left.Content(src)) == selfName+"."+fieldName &&
+				strings.TrimSpace(right.Content(src)) == fieldName {
+				assigned = true
+			}
+		})
+		if assigned {
+			return paramType
+		}
+	}
+	return ""
 }
 
 func (h *PyHandler) resolvePlainCall(

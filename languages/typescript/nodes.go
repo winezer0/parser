@@ -177,7 +177,10 @@ func (h *TSHandler) emitMethod(m prequery.QueryResult, em *tsemitter.NodeEmitter
 	name := m.Captures["method.name"].Text
 	def := m.Captures["method.def"]
 	className := findEnclosingTSContainer(def.Node, src)
-	if !em.TryAdd(em.DupeKey(name)) {
+	// Methods with the same name in different classes are distinct symbols.
+	// Include the enclosing container so a backend registry can retain all
+	// implementations for later dynamic-dispatch candidate resolution.
+	if !em.TryAdd(em.DupeKey("method:" + className + ":" + name)) {
 		return ""
 	}
 	meta := tsMethodMeta(def.Node, src, className)

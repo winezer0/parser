@@ -34,6 +34,13 @@ const qPyAll = `
       value: (_) @subcall.receiver
       subscript: (_) @subcall.key)) @subcall.expr
 
+  (call
+    function: (call
+      function: (identifier) @getattr.name
+      arguments: (argument_list
+        (_) @getattr.receiver
+        (_) @getattr.key))) @getattr.expr
+
   (assignment
     left: (identifier) @var.name) @var.def
 

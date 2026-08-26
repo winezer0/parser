@@ -39,6 +39,10 @@ const qPhpAll = `
     object: (_) @callm.receiver
     name: (name) @callm.method) @callm.expr
 
+  (member_call_expression
+    object: (_) @dcall.receiver
+    name: (variable_name) @dcall.method) @dcall.expr
+
   (scoped_call_expression
     scope: (_) @calls.scope
     name: (name) @calls.name) @calls.expr

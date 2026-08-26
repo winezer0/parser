@@ -2,6 +2,29 @@ package basetypes
 
 import "testing"
 
+func TestUniqueImportBindingForLocalName(t *testing.T) {
+	tests := []struct {
+		name      string
+		facts     []ImportBindingFact
+		localName string
+		wantPath  string
+		want      bool
+	}{
+		{name: "unique", facts: []ImportBindingFact{{ImportPath: "./a", LocalName: "api", ImportedName: "*"}}, localName: "api", wantPath: "./a", want: true},
+		{name: "duplicate same target", facts: []ImportBindingFact{{ImportPath: "./a", LocalName: "api", ImportedName: "*"}, {ImportPath: "./a", LocalName: "api", ImportedName: "*"}}, localName: "api", wantPath: "./a", want: true},
+		{name: "conflict", facts: []ImportBindingFact{{ImportPath: "./a", LocalName: "api", ImportedName: "*"}, {ImportPath: "./b", LocalName: "api", ImportedName: "*"}}, localName: "api", want: false},
+		{name: "missing", facts: []ImportBindingFact{{ImportPath: "./a", LocalName: "api", ImportedName: "*"}}, localName: "other", want: false},
+	}
+	for _, test := range tests {
+		t.Run(test.name, func(t *testing.T) {
+			got, ok := UniqueImportBindingForLocalName(test.facts, test.localName)
+			if ok != test.want || got.ImportPath != test.wantPath {
+				t.Fatalf("binding = %#v, found = %v, want path %q, found %v", got, ok, test.wantPath, test.want)
+			}
+		})
+	}
+}
+
 func TestNormalizeImportBindingFactsAssignsStableOrdinals(t *testing.T) {
 	facts, err := NormalizeImportBindingFacts([]ImportBindingFact{
 		{ImportPath: "pkg", LocalName: "b", ImportedName: "b", StartLine: 1},

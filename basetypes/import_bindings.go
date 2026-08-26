@@ -6,6 +6,27 @@ import (
 	"strings"
 )
 
+// UniqueImportBindingForLocalName returns the only binding for a file-local
+// import name. Conflicting bindings remain unresolved instead of selecting an
+// input-order-dependent target.
+func UniqueImportBindingForLocalName(facts []ImportBindingFact, localName string) (ImportBindingFact, bool) {
+	localName = strings.TrimSpace(localName)
+	if localName == "" {
+		return ImportBindingFact{}, false
+	}
+	var found ImportBindingFact
+	for _, binding := range facts {
+		if binding.LocalName != localName {
+			continue
+		}
+		if found.LocalName != "" && (found.ImportPath != binding.ImportPath || found.ImportedName != binding.ImportedName) {
+			return ImportBindingFact{}, false
+		}
+		found = binding
+	}
+	return found, found.LocalName != ""
+}
+
 // NormalizeImportBindingFacts validates and assigns deterministic ordinals to parser-owned facts.
 // Import binding facts must be emitted by the language extractor; edge metadata is not a fallback source.
 func NormalizeImportBindingFacts(facts []ImportBindingFact) ([]ImportBindingFact, error) {

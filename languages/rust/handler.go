@@ -15,6 +15,7 @@ import (
 type rustHandlerContext struct {
 	tenv           typeEnv
 	aliases        rustAliasMap
+	dynamicSymbols map[string]string
 	calls          []rustDeferredCall
 	reads          []rustDeferredRead
 	writes         []rustDeferredWrite
@@ -74,8 +75,9 @@ func (h *RustHandler) ExtractNodes(src []byte, em *tsemitter.NodeEmitter, ctx *b
 
 func newRustHandlerContext() *rustHandlerContext {
 	return &rustHandlerContext{
-		tenv:    make(typeEnv),
-		aliases: make(rustAliasMap),
+		tenv:           make(typeEnv),
+		aliases:        make(rustAliasMap),
+		dynamicSymbols: make(map[string]string),
 	}
 }
 
@@ -134,6 +136,11 @@ func (h *RustHandler) handleRustImportOrTypeMatch(m prequery.QueryResult, em *ts
 		if t, ok := m.Captures["lvar.type"]; ok {
 			hc.tenv[m.Captures["lvar.name"].Text] = resolveRustTypeForMembers(resolveRustTypeAlias(t.Text, hc.aliases))
 		}
+		if value, ok := m.Captures["lvar.value"]; ok && value.Node != nil {
+			if key, found := rustDynamicSymbolKey(value.Node.Content(src)); found {
+				hc.dynamicSymbols[m.Captures["lvar.name"].Text] = key
+			}
+		}
 	default:
 		return false
 	}
@@ -146,7 +153,13 @@ func handleRustCallMatch(m prequery.QueryResult, src []byte, hc *rustHandlerCont
 	}
 	switch {
 	case m.Captures["callm.expr"] != nil:
-		hc.calls = append(hc.calls, rustSelectorCall(m))
+		call := rustSelectorCall(m)
+		if key := hc.dynamicSymbols[call.receiver]; key != "" {
+			call.isDynamic = true
+			call.dynamicKey = key
+			call.dynamicExpression = m.Captures["callm.expr"].Node.Content(src)
+		}
+		hc.calls = append(hc.calls, call)
 	case m.Captures["callp.expr"] != nil:
 		hc.calls = append(hc.calls, rustPathCall(m, src))
 	case m.Captures["call.expr"] != nil:
@@ -180,6 +193,7 @@ func rustSelectorCall(m prequery.QueryResult) rustDeferredCall {
 		receiver:   m.Captures["callm.receiver"].Text,
 		line:       expr.StartLine + 1,
 		isSelector: true,
+		node:       expr.Node,
 	}
 }
 

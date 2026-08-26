@@ -134,6 +134,18 @@ func (h *PyHandler) ExtractNodes(src []byte, em *tsemitter.NodeEmitter, ctx *bas
 				src:       src,
 			})
 
+		case m.Captures["getattr.expr"] != nil:
+			hc.calls = append(hc.calls, pyDeferredCall{
+				receiver:  m.Captures["getattr.receiver"].Text,
+				key:       m.Captures["getattr.key"].Text,
+				line:      m.Captures["getattr.expr"].StartLine + 1,
+				isDynamic: true,
+				mechanism: basetypes.DynamicMechanismReflection,
+				expr:      m.Captures["getattr.expr"].Node,
+				src:       src,
+				argCount:  pyCallArgCount(m.Captures["getattr.expr"].Node),
+			})
+
 		case m.Captures["tvar.def"] != nil:
 			name := m.Captures["tvar.name"].Text
 			typeName := normalizePyTypeName(m.Captures["tvar.type"].Text)
