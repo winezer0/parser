@@ -136,6 +136,9 @@ func (h *PyHandler) resolveAttrCall(
 	if recvType, ok := tenv[c.receiver]; ok {
 		edge.Meta = map[string]any{}
 		basetypes.StampReceiverTypeEvidence(edge.Meta, result, recvType, basetypes.ReceiverEvidenceTyped)
+	} else if recvType := pyReceiverFieldCallType(c, callerID, result); recvType != "" {
+		edge.Meta = map[string]any{}
+		basetypes.StampReceiverTypeEvidence(edge.Meta, result, recvType, basetypes.ReceiverEvidenceTyped)
 	}
 	chainType := langutils.ResolveChainType(c.receiver, tenv, result)
 	if chainType != "" {
@@ -146,6 +149,74 @@ func (h *PyHandler) resolveAttrCall(
 	}
 	h.stampPyReturnUsage(edge, c.expr, c.src)
 	result.AddEdge(edge)
+}
+
+func pyReceiverFieldCallType(call pyDeferredCall, callerID string, result *basetypes.ExtractionResult) string {
+	parts := strings.Split(call.receiver, ".")
+	if len(parts) != 2 || (parts[0] != "self" && parts[0] != "cls") || result == nil {
+		return ""
+	}
+	ownerType := pyCallerReceiverType(callerID, result)
+	if ownerType == "" {
+		return ""
+	}
+	classNode := pyEnclosingClass(call.expr)
+	if classNode == nil {
+		return ""
+	}
+	return pyConstructorFieldType(classNode, parts[0], parts[1], call.src)
+}
+
+func pyEnclosingClass(node *sitter.Node) *sitter.Node {
+	for current := node; current != nil; current = current.Parent() {
+		if current.Type() == "class_definition" {
+			return current
+		}
+	}
+	return nil
+}
+
+func pyConstructorFieldType(classNode *sitter.Node, selfName, fieldName string, src []byte) string {
+	body := classNode.ChildByFieldName("body")
+	if body == nil {
+		return ""
+	}
+	for i := 0; i < int(body.NamedChildCount()); i++ {
+		constructor := body.NamedChild(i)
+		if constructor == nil || constructor.Type() != "function_definition" {
+			continue
+		}
+		name := constructor.ChildByFieldName("name")
+		if name == nil || name.Content(src) != "__init__" {
+			continue
+		}
+		paramType := ""
+		params := constructor.ChildByFieldName("parameters")
+		for j := 0; params != nil && j < int(params.NamedChildCount()); j++ {
+			param := params.NamedChild(j)
+			if extractPyParamName(param, src) == fieldName {
+				paramType = canonicalizePyTypeRef(extractPyParamTypeText(param, src))
+			}
+		}
+		if paramType == "" {
+			return ""
+		}
+		assigned := false
+		walkPyTree(constructor.ChildByFieldName("body"), func(node *sitter.Node) {
+			if node.Type() != "assignment" {
+				return
+			}
+			left, right := node.ChildByFieldName("left"), node.ChildByFieldName("right")
+			if left != nil && right != nil && strings.TrimSpace(left.Content(src)) == selfName+"."+fieldName &&
+				strings.TrimSpace(right.Content(src)) == fieldName {
+				assigned = true
+			}
+		})
+		if assigned {
+			return paramType
+		}
+	}
+	return ""
 }
 
 func (h *PyHandler) resolvePlainCall(

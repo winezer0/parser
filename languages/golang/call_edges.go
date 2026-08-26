@@ -227,6 +227,10 @@ func applyGoReceiverType(edge *basetypes.Edge, c goDeferredCall, ctx goAdvancedC
 		basetypes.StampReceiverTypeEvidence(ensureGoEdgeMeta(edge), ctx.em.Result, recvType, basetypes.ReceiverEvidenceTyped)
 		return
 	}
+	if fieldType := goReceiverFieldCallType(c.receiver, ctx); fieldType != "" {
+		basetypes.StampReceiverTypeEvidence(ensureGoEdgeMeta(edge), ctx.em.Result, fieldType, basetypes.ReceiverEvidenceTyped)
+		return
+	}
 	if !strings.Contains(c.receiver, ".") && !strings.Contains(c.receiver, "(") {
 		return
 	}
