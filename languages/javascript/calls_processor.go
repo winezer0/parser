@@ -100,7 +100,7 @@ func emitJSDynamicCall(callerID string, call jsDeferredCall, src []byte, em *tse
 		toNode.TypeName = jsImportedReceiverType(binding)
 	}
 	edge := basetypes.MakeEdge(callerID, toNode, basetypes.EdgeCalls, em.FilePath, call.line)
-	edge.Source = basetypes.SourceUnknown
+	edge.ResolutionState = basetypes.ResolutionUnresolved
 	basetypes.StampDynamicCallFact(edge, basetypes.DynamicCallFact{
 		Mechanism:  basetypes.DynamicMechanismDynamicProperty,
 		Expression: boundedJSExpression(call.expr, src), Key: key, KeyKind: keyKind,
@@ -165,7 +165,7 @@ func stampJSImportCallCandidate(edge *basetypes.Edge, localName, importedName, i
 	if edge == nil || importPath == "" {
 		return
 	}
-	edge.Source = jsImportSource(importPath)
+	basetypes.ImportTargetClassification(jsImportSource(importPath)).ApplyToEdge(edge)
 	if edge.Meta == nil {
 		edge.Meta = make(map[string]any)
 	}

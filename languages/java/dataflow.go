@@ -129,12 +129,12 @@ func (w *javaFlowWalker) seedParams(fn *sitter.Node) {
 			continue
 		}
 		paramID := basetypes.ToNodeIDWithContext(basetypes.ToNode{
-			NodeKind: basetypes.KindParam,
-			Name: name,
-			FilePath: w.filePath,
-			StartLine: int(decl.StartPoint().Row) + 1,
-			StartCol: int(decl.StartPoint().Column),
-			Language: basetypes.LanguageJava,
+			NodeKind:   basetypes.KindParam,
+			Name:       name,
+			FilePath:   w.filePath,
+			StartLine:  int(decl.StartPoint().Row) + 1,
+			StartCol:   int(decl.StartPoint().Column),
+			Language:   basetypes.LanguageJava,
 			IsResolved: true,
 		}, w.em.Context)
 		pos++

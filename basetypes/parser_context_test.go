@@ -37,7 +37,7 @@ func TestParserContextNormalizeImportPath(t *testing.T) {
 	}
 }
 
-func TestParserContextClassifyImportSource(t *testing.T) {
+func TestParserContextClassifyImportModule(t *testing.T) {
 	pc := &ParserContext{
 		Module: &ModuleContext{
 			Dependencies:  map[string]string{"github.com/acme/lib": "v1.0.0", "serde": "1.0.0"},
@@ -48,22 +48,22 @@ func TestParserContextClassifyImportSource(t *testing.T) {
 	tests := []struct {
 		name   string
 		input  string
-		expect string
+		expect ModuleClass
 	}{
-		{name: "workspace package", input: "internal/app", expect: SourceLocal},
-		{name: "workspace package prefix", input: "internal/app/service", expect: SourceLocal},
-		{name: "workspace dotted package", input: "com/example/User", expect: SourceLocal},
-		{name: "workspace php namespace", input: "App\\Service\\User", expect: SourceLocal},
-		{name: "dependency", input: "github.com/acme/lib", expect: SourceDep},
-		{name: "dependency prefix", input: "github.com/acme/lib/subpkg", expect: SourceDep},
-		{name: "dependency rust prefix", input: "serde::Deserialize", expect: SourceDep},
-		{name: "unknown import", input: "net/http", expect: SourceImport},
+		{name: "workspace package", input: "internal/app", expect: ModuleLocalProject},
+		{name: "workspace package prefix", input: "internal/app/service", expect: ModuleLocalProject},
+		{name: "workspace dotted package", input: "com/example/User", expect: ModuleLocalProject},
+		{name: "workspace php namespace", input: "App\\Service\\User", expect: ModuleLocalProject},
+		{name: "dependency", input: "github.com/acme/lib", expect: ModuleDependency},
+		{name: "dependency prefix", input: "github.com/acme/lib/subpkg", expect: ModuleDependency},
+		{name: "dependency rust prefix", input: "serde::Deserialize", expect: ModuleDependency},
+		{name: "unknown import", input: "net/http", expect: ModuleUnknown},
 	}
 
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
-			if got := pc.ClassifyImportSource(tt.input); got != tt.expect {
-				t.Fatalf("ClassifyImportSource() = %q, want %q", got, tt.expect)
+			if got := pc.ClassifyImportModule(tt.input); got != tt.expect {
+				t.Fatalf("ClassifyImportModule() = %d, want %d", got, tt.expect)
 			}
 		})
 	}

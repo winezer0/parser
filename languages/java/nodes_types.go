@@ -60,17 +60,17 @@ func (h *JavaHandler) emitClass(m prequery.QueryResult, em *tsemitter.NodeEmitte
 	if parent := extractJavaParentClass(def.Node, src); parent != "" {
 		meta[basetypes.MetaScopeParent] = parent
 		var toNode basetypes.ToNode
-		edgeSource := basetypes.SourceUnknown
+		classification := basetypes.UnresolvedTargetClassification()
 		if imp, ok := importsByName[parent]; ok && imp != "" {
 			// Preserve the type meaning of the inheritance target; the package
 			// remains available for cross-file resolution.
 			toNode = basetypes.ToNode{NodeKind: basetypes.KindType, PkgName: imp, Name: parent, Language: basetypes.LanguageJava, IsResolved: false}
-			edgeSource = basetypes.SourceImport
+			classification = basetypes.ImportTargetClassification(basetypes.ModuleUnknown)
 		} else {
 			toNode = basetypes.ToNode{NodeKind: basetypes.KindType, Name: parent, Language: basetypes.LanguageJava, IsResolved: false}
 		}
 		edge := basetypes.MakeEdge(id, toNode, basetypes.EdgeExtends, em.FilePath, def.StartLine+1)
-		edge.Source = edgeSource
+		classification.ApplyToEdge(edge)
 		em.Result.AddEdge(em.PrepareEdge(edge))
 	}
 	h.extractJavaImplements(def.Node, src, em.FilePath, id, importsByName, em.Result)

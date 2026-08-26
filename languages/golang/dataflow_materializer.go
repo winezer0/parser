@@ -37,7 +37,7 @@ func materializeGoCallFact(fact basetypes.CallFact, em *tsemitter.NodeEmitter) {
 			continue
 		}
 		edge := basetypes.MakeEdge(argument.Source, fact.CalleeNode, basetypes.EdgeArgOf, em.FilePath, fact.CallLine)
-		edge.Source = fact.CallSource
+		fact.CallClassification.ApplyToEdge(edge)
 		edge.Origin = basetypes.OriginASTInferred
 		edge.Meta = cloneGoFactMeta(argument.Meta)
 		edge.Meta[basetypes.MetaArgPosition] = argument.Position

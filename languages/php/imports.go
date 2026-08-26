@@ -68,13 +68,13 @@ func phpGroupUseClauses(node *sitter.Node, src []byte) []string {
 }
 
 func (h *PhpHandler) emitPHPImport(em *tsemitter.NodeEmitter, line int, fullPath, importedName, alias, importType string) {
-	importSource := basetypes.SourceImport
+	importSource := basetypes.ModuleUnknown
 	fullPath, importSource = em.ApplyImportContext(fullPath, importSource)
 	displayName := importedName
 	if alias != "" {
 		displayName = alias
 	}
-	meta := basetypes.ApplyImportSourceMeta(map[string]any{basetypes.MetaPath: fullPath, basetypes.MetaImportType: importType}, importSource)
+	meta := basetypes.ApplyImportClassificationMeta(map[string]any{basetypes.MetaPath: fullPath, basetypes.MetaImportType: importType}, importSource)
 	importNode := &basetypes.Node{
 		Kind:      basetypes.KindImport,
 		Name:      displayName,
@@ -92,7 +92,7 @@ func (h *PhpHandler) emitPHPImport(em *tsemitter.NodeEmitter, line int, fullPath
 	importToNode := basetypes.ToNode{NodeKind: basetypes.KindImport, PkgName: fullPath, Name: importedName, ImportType: importType, Language: basetypes.LanguagePHP, IsResolved: false, Alias: alias}
 	basetypes.ApplyParserContextToToNode(&importToNode, em.Context)
 	importEdge := basetypes.MakeEdge(em.FileID, importToNode, basetypes.EdgeImports, em.FilePath, line)
-	importEdge.Source = importSource
+	basetypes.ImportTargetClassification(importSource).ApplyToEdge(importEdge)
 	importEdge.Alias = alias
 	localName := alias
 	if localName == "" {
@@ -155,7 +155,7 @@ func (h *PhpHandler) extractRequireInclude(node *sitter.Node, src []byte, em *ts
 		StartLine: line,
 		EndLine:   line,
 		Language:  basetypes.LanguagePHP,
-		Meta:      basetypes.ApplyImportSourceMeta(map[string]any{basetypes.MetaPath: path}, importSource),
+		Meta:      basetypes.ApplyImportClassificationMeta(map[string]any{basetypes.MetaPath: path}, importSource),
 	}
 	em.PrepareNode(importNode)
 	em.Result.AddNode(em.PrepareNode(importNode))
@@ -165,8 +165,9 @@ func (h *PhpHandler) extractRequireInclude(node *sitter.Node, src []byte, em *ts
 	importsEdge := &basetypes.Edge{
 		// TODO: replace the hardcoded "include" string.
 		From: em.FileID, To: basetypes.ToNodeIDWithContext(basetypes.ToNode{NodeKind: basetypes.KindImport, PkgName: path, Name: basetypes.LanguagePHP, ImportType: "include", IsResolved: true}, em.Context),
-		Kind: basetypes.EdgeImports, Source: importSource, SourceFile: em.FilePath, Line: line,
+		Kind: basetypes.EdgeImports, SourceFile: em.FilePath, Line: line,
 	}
+	basetypes.ImportTargetClassification(importSource).ApplyToEdge(importsEdge)
 	em.Result.AddEdge(em.PrepareEdge(importsEdge))
 }
 
@@ -183,9 +184,9 @@ func phpExtractStringContent(node *sitter.Node, src []byte) string {
 	return ""
 }
 
-func phpIncludeSource(path string) string {
+func phpIncludeSource(path string) basetypes.ModuleClass {
 	if strings.HasPrefix(path, ".") || strings.HasPrefix(path, "/") {
-		return basetypes.SourceLocal
+		return basetypes.ModuleLocalProject
 	}
-	return basetypes.SourceImport
+	return basetypes.ModuleUnknown
 }

@@ -116,7 +116,7 @@ func (e *NodeEmitter) PrepareNode(node *basetypes.Node) *basetypes.Node {
 	if node.Meta == nil {
 		node.Meta = map[string]any{}
 	}
-	promoteImportNodeSource(node)
+	promoteImportNodeClassification(node)
 	basetypes.ApplyParserContextToNode(node, e.Context)
 	node.InitID()
 	node.UpdateQualName(node.Name, node.Kind)
@@ -136,21 +136,21 @@ func (e *NodeEmitter) PrepareEdge(edge *basetypes.Edge) *basetypes.Edge {
 		edge.To = target.ToNodeID()
 	}
 	basetypes.ApplyParserContextToEdge(edge, e.Context)
-	clearImportEdgeSourceMeta(edge)
+	clearImportEdgeClassificationMeta(edge)
 	return edge
 }
 
-// promoteImportNodeSource promotes temporary import metadata into Node.Source.
-// Implemented in basetypes (PromoteImportNodeSource) to keep Edge/Node helpers
+// promoteImportNodeClassification promotes temporary import metadata into typed fields.
+// Implemented in basetypes to keep Edge/Node helpers
 // in the pure constants package; NodeEmitter calls it here.
-func promoteImportNodeSource(node *basetypes.Node) {
-	basetypes.PromoteImportNodeSource(node)
+func promoteImportNodeClassification(node *basetypes.Node) {
+	basetypes.PromoteImportNodeClassification(node)
 }
 
-// clearImportEdgeSourceMeta removes mirrored source metadata from import edges.
-// Implemented in basetypes (ClearImportEdgeSourceMeta).
-func clearImportEdgeSourceMeta(edge *basetypes.Edge) {
-	basetypes.ClearImportEdgeSourceMeta(edge)
+// clearImportEdgeClassificationMeta removes mirrored classification metadata from import edges.
+// Implemented in basetypes (ClearImportClassificationMeta).
+func clearImportEdgeClassificationMeta(edge *basetypes.Edge) {
+	basetypes.ClearImportClassificationMeta(edge)
 }
 
 // DupeKey builds a file-local deduplication key in the form filePath::name.

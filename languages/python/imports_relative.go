@@ -164,7 +164,8 @@ func (e *pyRelativeImportEmitter) emitModuleImportNode() {
 	toNode.Language = basetypes.LanguagePython
 	edge := &basetypes.Edge{
 		From: e.em.FileID, To: basetypes.ToNodeIDWithContext(toNode, e.em.Context),
-		Kind: basetypes.EdgeImports, Source: basetypes.SourceLocal, SourceFile: e.em.FilePath,
+		Kind: basetypes.EdgeImports, TargetModuleClass: basetypes.ModuleLocalProject, ResolutionState: basetypes.ResolutionUnresolved,
+		ResolutionEvidence: basetypes.EvidenceExplicitImport, SourceFile: e.em.FilePath,
 		Line: e.info.line, Meta: map[string]any{basetypes.MetaBindingKind: basetypes.ImportBindingKindSideEffect},
 	}
 	e.em.Result.AddEdge(e.em.PrepareEdge(edge))
@@ -191,13 +192,13 @@ func (e *pyRelativeImportEmitter) emitSubmodule(name, alias string) {
 	}
 	toNode.Language = basetypes.LanguagePython
 	toNode.Alias = alias
-	e.emitImportEdge(toNode, alias, basetypes.SourceLocal)
+	e.emitImportEdge(toNode, alias, basetypes.ModuleLocalProject)
 }
 
 func (e *pyRelativeImportEmitter) newImportNode(name, metaPath, alias string) *basetypes.Node {
-	meta := basetypes.ApplyImportSourceMeta(map[string]any{
+	meta := basetypes.ApplyImportClassificationMeta(map[string]any{
 		basetypes.MetaPath: metaPath,
-	}, basetypes.SourceLocal)
+	}, basetypes.ModuleLocalProject)
 	node := &basetypes.Node{
 		Kind:      basetypes.KindImport,
 		Name:      name,
@@ -222,16 +223,16 @@ func (e *pyRelativeImportEmitter) emitContainsEdge(nodeID string) {
 	e.em.Result.AddEdge(e.em.PrepareEdge(edge))
 }
 
-func (e *pyRelativeImportEmitter) emitImportEdge(toNode basetypes.ToNode, alias, source string) {
+func (e *pyRelativeImportEmitter) emitImportEdge(toNode basetypes.ToNode, alias string, source basetypes.ModuleClass) {
 	edge := &basetypes.Edge{
 		From:       e.em.FileID,
 		To:         basetypes.ToNodeIDWithContext(toNode, e.em.Context),
 		Kind:       basetypes.EdgeImports,
-		Source:     source,
 		SourceFile: e.em.FilePath,
 		Line:       e.info.line,
 		Alias:      alias,
 	}
+	basetypes.ImportTargetClassification(source).ApplyToEdge(edge)
 	e.em.Result.AddEdge(e.em.PrepareEdge(edge))
 }
 

@@ -75,7 +75,7 @@ func (h *PyHandler) emitPyClosureCaptures(
 			Language: basetypes.LanguagePython, IsResolved: false,
 		}
 		edge := basetypes.MakeEdge(ownerID, toNode, basetypes.EdgeCaptures, filePath, line)
-		edge.Source = basetypes.SourceUnknown
+		edge.ResolutionState = basetypes.ResolutionUnresolved
 		edge.Origin = basetypes.OriginASTInferred
 		edge.Meta = map[string]any{basetypes.MetaCapturedVar: varName}
 		result.AddEdge(edge)

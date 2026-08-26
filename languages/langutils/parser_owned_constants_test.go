@@ -32,7 +32,7 @@ func TestMaterializeParserOwnedEndpointsCreatesConstantNode(t *testing.T) {
 
 	wantID := basetypes.ToNode{
 		NodeKind: basetypes.KindConstant, Name: "\"whoami\"", FilePath: "main.go",
-		StartLine: 6, StartCol: 0, PkgName: basetypes.SourceInline,
+		StartLine: 6, StartCol: 0, PkgName: "inline",
 		Language: basetypes.LanguageGo, IsResolved: true,
 	}.ToNodeID()
 	if result.Edges[0].From != wantID {

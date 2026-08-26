@@ -50,7 +50,7 @@ func goConfigMethod(receiver, method string) (source, op string, ok bool) {
 	return "", "", false
 }
 
-// goConfigSourceImported checks whether the file imports the configuration source package
+// goConfigSourceImported checks whether the file imports the configuration source package.
 func goConfigSourceImported(source string, imports map[string]string) bool {
 	switch source {
 	case "viper":

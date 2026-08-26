@@ -10,10 +10,10 @@ func TestImportSourceClassification(t *testing.T) {
 	tests := []struct {
 		name string
 		path string
-		want string
+		want basetypes.ModuleClass
 	}{
-		{name: "stdlib", path: "os", want: basetypes.SourceStd},
-		{name: "third_party", path: "requests", want: basetypes.SourceDep},
+		{name: "stdlib", path: "os", want: basetypes.ModuleStandardLibrary},
+		{name: "third_party", path: "requests", want: basetypes.ModuleDependency},
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
@@ -39,8 +39,8 @@ func TestPythonImportSourceFromParserContext(t *testing.T) {
 		if edge.Kind != basetypes.EdgeImports {
 			continue
 		}
-		if edge.Source != basetypes.SourceLocal {
-			t.Fatalf("import edge Source = %q, want %q", edge.Source, basetypes.SourceLocal)
+		if edge.TargetModuleClass != basetypes.ModuleLocalProject {
+			t.Fatalf("import edge Source = %q, want %q", edge.TargetModuleClass, basetypes.ModuleLocalProject)
 		}
 		foundImportNode := false
 		for _, node := range result.Nodes {
@@ -48,8 +48,8 @@ func TestPythonImportSourceFromParserContext(t *testing.T) {
 				continue
 			}
 			foundImportNode = true
-			if node.Source != basetypes.SourceLocal {
-				t.Fatalf("import node Source = %v, want %q", node.Source, basetypes.SourceLocal)
+			if node.ModuleClass != basetypes.ModuleLocalProject {
+				t.Fatalf("import node Source = %v, want %q", node.ModuleClass, basetypes.ModuleLocalProject)
 			}
 		}
 		if !foundImportNode {

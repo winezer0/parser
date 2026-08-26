@@ -21,15 +21,17 @@ type jsonNode struct {
 }
 
 type jsonEdge struct {
-	From     string                `json:"from"`
-	To       string                `json:"to"`
-	Kind     string                `json:"kind"`
-	Source   string                `json:"source,omitempty"`
-	Origin   string                `json:"origin,omitempty"`
-	Alias    string                `json:"alias,omitempty"`
-	ArgCount *basetypes.ArityRange `json:"arg_count,omitempty"`
-	Line     int                   `json:"line"`
-	Meta     map[string]any        `json:"meta,omitempty"`
+	From               string                       `json:"from"`
+	To                 string                       `json:"to"`
+	Kind               string                       `json:"kind"`
+	ModuleClass        basetypes.ModuleClass        `json:"target_module_class,omitempty"`
+	ResolutionState    basetypes.ResolutionState    `json:"resolution_state,omitempty"`
+	ResolutionEvidence basetypes.ResolutionEvidence `json:"resolution_evidence,omitempty"`
+	Origin             string                       `json:"origin,omitempty"`
+	Alias              string                       `json:"alias,omitempty"`
+	ArgCount           *basetypes.ArityRange        `json:"arg_count,omitempty"`
+	Line               int                          `json:"line"`
+	Meta               map[string]any               `json:"meta,omitempty"`
 }
 
 type jsonFileResult struct {
@@ -119,15 +121,17 @@ func walkTestdata(t *testing.T, relDir string) {
 			}
 			for _, e := range result.Edges {
 				fr.Edges = append(fr.Edges, jsonEdge{
-					From:     e.From,
-					To:       e.To,
-					Kind:     string(e.Kind),
-					Source:   e.Source,
-					Origin:   e.Origin,
-					Alias:    e.Alias,
-					ArgCount: e.ArgCount,
-					Line:     e.Line,
-					Meta:     e.Meta,
+					From:               e.From,
+					To:                 e.To,
+					Kind:               string(e.Kind),
+					ModuleClass:        e.TargetModuleClass,
+					ResolutionState:    e.ResolutionState,
+					ResolutionEvidence: e.ResolutionEvidence,
+					Origin:             e.Origin,
+					Alias:              e.Alias,
+					ArgCount:           e.ArgCount,
+					Line:               e.Line,
+					Meta:               e.Meta,
 				})
 			}
 			if issue := checkParseResult(result); issue != "" {
@@ -426,11 +430,8 @@ func assertImportSourceSemantics(t *testing.T, result *basetypes.ExtractionResul
 		if edge == nil || edge.Kind != basetypes.EdgeImports {
 			continue
 		}
-		if edge.Source == "" {
-			t.Fatalf("%s: import edge missing source: from=%q to=%q", file, edge.From, edge.To)
-		}
-		if basetypes.NormalizeImportSource(edge.Source) != edge.Source {
-			t.Fatalf("%s: import edge has invalid source %q", file, edge.Source)
+		if edge.ResolutionState == basetypes.ResolutionUnspecified || edge.ResolutionEvidence&basetypes.EvidenceExplicitImport == 0 {
+			t.Fatalf("%s: import edge missing structured classification: %#v", file, edge)
 		}
 		if edge.Origin == "" {
 			t.Fatalf("%s: import edge missing origin: from=%q to=%q", file, edge.From, edge.To)
@@ -440,15 +441,8 @@ func assertImportSourceSemantics(t *testing.T, result *basetypes.ExtractionResul
 		if node == nil || node.Kind != basetypes.KindImport || node.Meta == nil {
 			continue
 		}
-		source := node.Source
-		if source == "" {
-			t.Fatalf("%s: import node %q missing structured source", file, node.Name)
-		}
-		if basetypes.NormalizeImportSource(source) != source {
-			t.Fatalf("%s: import node %q has invalid structured source %q", file, node.Name, source)
-		}
-		if _, ok := node.Meta[basetypes.MetaSource]; ok {
-			t.Fatalf("%s: import node %q must not mirror source in meta", file, node.Name)
+		if node.ResolutionState == basetypes.ResolutionUnspecified {
+			t.Fatalf("%s: import node %q missing structured classification", file, node.Name)
 		}
 	}
 }

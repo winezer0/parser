@@ -49,7 +49,7 @@ func (h *KtHandler) emitKotlinDynamicCall(em *tsemitter.NodeEmitter, call kotlin
 		ArgCount: kotlinArgCountByName(em.Result, callerID, call.dynamicKey),
 	}
 	edge := basetypes.MakeEdge(callerID, toNode, basetypes.EdgeCalls, em.FilePath, call.line)
-	edge.Source = basetypes.SourceUnknown
+	edge.ResolutionState = basetypes.ResolutionUnresolved
 	basetypes.StampDynamicCallFact(edge, basetypes.DynamicCallFact{
 		Mechanism:  basetypes.DynamicCallMechanism(call.dynamicMechanism),
 		Expression: call.dynamicExpression, Key: call.dynamicKey, KeyKind: basetypes.DynamicKeyLiteral,

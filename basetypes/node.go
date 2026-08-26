@@ -19,8 +19,6 @@ type Node struct {
 	Version   string   `json:"version,omitempty"` // Module or package version used in canonical module identity.
 	// ModuleClass identifies where the declaration belongs.
 	ModuleClass ModuleClass `json:"module_class,omitempty"`
-	// Source is retained only while producers migrate to structured classification.
-	Source string `json:"source,omitempty"`
 	// ResolutionState is set only for placeholder or external nodes.
 	ResolutionState ResolutionState `json:"resolution_state,omitempty"`
 	// DeclarationOrigin identifies whether the node comes from source, inline,

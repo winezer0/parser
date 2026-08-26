@@ -2,68 +2,37 @@ package basetypes
 
 import "testing"
 
-func TestApplyLegacyNodeSourceSeparatesClassification(t *testing.T) {
+func TestImportTargetClassificationSeparatesDimensions(t *testing.T) {
 	tests := []struct {
-		name        string
-		source      string
-		module      ModuleClass
-		state       ResolutionState
-		boundary    CallBoundaryKind
-		declaration DeclarationOrigin
-	}{
-		{name: "local", source: SourceLocal, module: ModuleLocalProject},
-		{name: "dependency", source: SourceDep, module: ModuleDependency},
-		{name: "standard library", source: SourceStd, module: ModuleStandardLibrary},
-		{name: "rpc", source: SourceRpc, state: ResolutionExternal, boundary: BoundaryRPC},
-		{name: "inline", source: SourceInline, declaration: DeclarationInline},
-		{name: "missing", source: SourceMiss, state: ResolutionMissing},
-	}
-	for _, test := range tests {
-		t.Run(test.name, func(t *testing.T) {
-			node := &Node{}
-			ApplyLegacyNodeSource(node, test.source)
-			if node.ModuleClass != test.module || node.ResolutionState != test.state ||
-				node.BoundaryKind != test.boundary || node.DeclarationOrigin != test.declaration {
-				t.Fatalf("classification = %#v", node)
-			}
-		})
-	}
-}
-
-func TestApplyLegacyEdgeSourceSeparatesClassification(t *testing.T) {
-	tests := []struct {
-		name     string
-		source   string
-		module   ModuleClass
+		class    ModuleClass
 		state    ResolutionState
-		evidence ResolutionEvidence
+		relation TargetRelation
 	}{
-		{name: "local", source: SourceLocal, module: ModuleLocalProject},
-		{name: "dependency", source: SourceDep, module: ModuleDependency},
-		{name: "standard library", source: SourceStd, module: ModuleStandardLibrary},
-		{name: "import", source: SourceImport, state: ResolutionUnresolved, evidence: EvidenceExplicitImport},
-		{name: "missing", source: SourceMiss, state: ResolutionMissing},
+		{ModuleUnknown, ResolutionUnresolved, RelationUnknown},
+		{ModuleLocalProject, ResolutionUnresolved, RelationUnknown},
+		{ModuleDependency, ResolutionExternal, RelationExternalModule},
+		{ModuleStandardLibrary, ResolutionExternal, RelationExternalModule},
 	}
 	for _, test := range tests {
-		t.Run(test.name, func(t *testing.T) {
-			edge := &Edge{}
-			ApplyLegacyEdgeSource(edge, test.source)
-			if edge.TargetModuleClass != test.module || edge.ResolutionState != test.state ||
-				edge.ResolutionEvidence != test.evidence {
-				t.Fatalf("classification = %#v", edge)
-			}
-		})
+		edge := &Edge{}
+		ImportTargetClassification(test.class).ApplyToEdge(edge)
+		if edge.TargetModuleClass != test.class || edge.ResolutionState != test.state || edge.TargetRelation != test.relation || edge.ResolutionEvidence&EvidenceExplicitImport == 0 {
+			t.Fatalf("classification for %d = %#v", test.class, edge)
+		}
 	}
 }
 
-func TestExternalClassificationUsesIndependentDimensions(t *testing.T) {
-	if IsExternalNode(&Node{ResolutionState: ResolutionMissing}) {
-		t.Fatal("missing node must not be classified as external")
-	}
-	if !IsExternalNode(&Node{ModuleClass: ModuleDependency}) {
-		t.Fatal("dependency node must be external")
-	}
-	if !IsExternalEdge(&Edge{BoundaryKind: BoundaryHTTP}) {
-		t.Fatal("HTTP edge must be external")
+func TestTargetClassificationPreservesIndependentEvidence(t *testing.T) {
+	edge := &Edge{ResolutionEvidence: EvidenceLexicalScope}
+	TargetClassification{
+		ModuleClass: ModuleWorkspace,
+		State:       ResolutionResolved,
+		Relation:    RelationSameWorkspace,
+		Evidence:    EvidenceReceiverType | EvidenceExplicitImport,
+		Boundary:    BoundaryRPC,
+	}.ApplyToEdge(edge)
+	wantEvidence := EvidenceLexicalScope | EvidenceReceiverType | EvidenceExplicitImport
+	if edge.TargetModuleClass != ModuleWorkspace || edge.ResolutionState != ResolutionResolved || edge.TargetRelation != RelationSameWorkspace || edge.BoundaryKind != BoundaryRPC || edge.ResolutionEvidence != wantEvidence {
+		t.Fatalf("classification = %#v", edge)
 	}
 }

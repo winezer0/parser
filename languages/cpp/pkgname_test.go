@@ -234,7 +234,7 @@ enum Color { RED, GREEN };
 	}
 }
 
-// TestPkgName_CppQualName verifies the correct format of fully qualified names 
+// TestPkgName_CppQualName verifies the correct format of fully qualified names
 func TestPkgName_CppQualName(t *testing.T) {
 	src := []byte(`namespace ns {
 class User {

@@ -94,7 +94,7 @@ func (h *JavaHandler) emitJavaThrowsEdges(methodNode *sitter.Node, src []byte, f
 			// throws edge (using ToNode)
 			toNode := basetypes.ToNode{NodeKind: basetypes.KindType, Name: exceptionType, Language: basetypes.LanguageJava, IsResolved: false}
 			edge := basetypes.MakeEdge(fromID, toNode, basetypes.EdgeThrows, filePath, line)
-			edge.Source = basetypes.SourceUnknown
+			edge.ResolutionState = basetypes.ResolutionUnresolved
 			result.AddEdge(edge)
 		}
 	}

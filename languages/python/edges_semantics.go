@@ -41,7 +41,7 @@ func (h *PyHandler) emitPyExtendsEdges(
 			Language: basetypes.LanguagePython, IsResolved: false,
 		}
 		edge := basetypes.MakeEdge(classID, toNode, basetypes.EdgeExtends, filePath, line)
-		edge.Source = basetypes.SourceUnknown
+		edge.ResolutionState = basetypes.ResolutionUnresolved
 		edge.Origin = basetypes.OriginASTResolved
 		result.AddEdge(edge)
 	}
@@ -153,7 +153,7 @@ func pyWalkRaises(
 				Language: basetypes.LanguagePython, IsResolved: false,
 			}
 			edge := basetypes.MakeEdge(callerID, toNode, basetypes.EdgeThrows, filePath, line)
-			edge.Source = basetypes.SourceUnknown
+			edge.ResolutionState = basetypes.ResolutionUnresolved
 			em.Result.AddEdge(em.PrepareEdge(edge))
 		}
 		return

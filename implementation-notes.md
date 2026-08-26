@@ -29,4 +29,10 @@ edges remain unresolved until codeindex confirms the cross-file class method.
 - JavaScript/TypeScript dynamic calls on directly imported receivers now reuse the canonical `ImportBindingFact` to preserve `PkgName`, `ImportType`, and existing import edge metadata on the unresolved target. A shared unique-local-name lookup replaces language-local duplicate scans. `BindingOrdinal` was not added to dynamic metadata because it is only unique within one import position and is assigned after call processing; the existing file path plus dynamic receiver is the compact binding lookup key.
 ## 2026-08-27 structured resolution classification
 
-- Added compact structured classifications for module ownership, target relation, resolution state and evidence, external call boundaries, and declaration origin. Node and Edge normalization currently project legacy mixed Source values into these fields so downstream storage and resolver consumers can migrate without changing parser semantics mid-refactor. Source remains a temporary migration input and will be deleted after all consumers switch.
+- Added compact structured classifications for module ownership, target relation, resolution state and evidence, external call boundaries, and declaration origin. All producers and consumers now write these fields directly; the temporary legacy Source projection has been removed.
+
+## 2026-08-27：结构化解析分类完全迁移
+
+- 删除 `Node.Source`、`Edge.Source`、旧 Source 常量与兼容辅助函数。
+- Parser 统一产出 `ModuleClass`、`ResolutionState`、`DeclarationOrigin`、`TargetRelation`、`ResolutionEvidence` 和 `BoundaryKind`；导入临时 metadata 在 NodeEmitter 阶段提升为类型字段并立即清理。
+- 11 种语言解析器及动态调用、数据流事实、快照基线已迁移；全量测试 2488 项通过，`go vet ./...` 通过。

@@ -10,10 +10,10 @@ func TestImportSourceClassification(t *testing.T) {
 	tests := []struct {
 		name string
 		path string
-		want string
+		want basetypes.ModuleClass
 	}{
-		{name: "relative", path: "./user", want: basetypes.SourceLocal},
-		{name: "third_party", path: "react", want: basetypes.SourceDep},
+		{name: "relative", path: "./user", want: basetypes.ModuleLocalProject},
+		{name: "third_party", path: "react", want: basetypes.ModuleDependency},
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
@@ -43,8 +43,8 @@ const value = User;
 			continue
 		}
 		toNode := basetypes.ParseToNode(edge.To)
-		if edge.Source != basetypes.SourceLocal || toNode.PkgName != "src/app/user" {
-			t.Fatalf("import edge = (%q, %q), want (%q, %q)", edge.Source, toNode.PkgName, basetypes.SourceLocal, "src/app/user")
+		if edge.TargetModuleClass != basetypes.ModuleLocalProject || toNode.PkgName != "src/app/user" {
+			t.Fatalf("import edge = (%q, %q), want (%q, %q)", edge.TargetModuleClass, toNode.PkgName, basetypes.ModuleLocalProject, "src/app/user")
 		}
 		foundImportNode := false
 		for _, node := range result.Nodes {
@@ -52,8 +52,8 @@ const value = User;
 				continue
 			}
 			foundImportNode = true
-			if node.Source != basetypes.SourceLocal {
-				t.Fatalf("import node Source = %v, want %q", node.Source, basetypes.SourceLocal)
+			if node.ModuleClass != basetypes.ModuleLocalProject {
+				t.Fatalf("import node Source = %v, want %q", node.ModuleClass, basetypes.ModuleLocalProject)
 			}
 		}
 		if !foundImportNode {

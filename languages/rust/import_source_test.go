@@ -10,11 +10,11 @@ func TestImportSourceClassification(t *testing.T) {
 	tests := []struct {
 		name string
 		path string
-		want string
+		want basetypes.ModuleClass
 	}{
-		{name: "crate", path: "crate::mod::Thing", want: basetypes.SourceLocal},
-		{name: "std", path: "std::io", want: basetypes.SourceStd},
-		{name: "unknown", path: "serde::Deserialize", want: basetypes.SourceImport},
+		{name: "crate", path: "crate::mod::Thing", want: basetypes.ModuleLocalProject},
+		{name: "std", path: "std::io", want: basetypes.ModuleStandardLibrary},
+		{name: "unknown", path: "serde::Deserialize", want: basetypes.ModuleUnknown},
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
@@ -42,8 +42,8 @@ fn main() {}
 		if edge.Kind != basetypes.EdgeImports {
 			continue
 		}
-		if edge.Source != basetypes.SourceDep {
-			t.Fatalf("import edge Source = %q, want %q", edge.Source, basetypes.SourceDep)
+		if edge.TargetModuleClass != basetypes.ModuleDependency {
+			t.Fatalf("import edge Source = %q, want %q", edge.TargetModuleClass, basetypes.ModuleDependency)
 		}
 		foundImportNode := false
 		for _, node := range result.Nodes {
@@ -51,8 +51,8 @@ fn main() {}
 				continue
 			}
 			foundImportNode = true
-			if node.Source != basetypes.SourceDep {
-				t.Fatalf("import node Source = %v, want %q", node.Source, basetypes.SourceDep)
+			if node.ModuleClass != basetypes.ModuleDependency {
+				t.Fatalf("import node Source = %v, want %q", node.ModuleClass, basetypes.ModuleDependency)
 			}
 		}
 		if !foundImportNode {

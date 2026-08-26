@@ -32,7 +32,7 @@ func TestNormalizeNodeLocation(t *testing.T) {
 		line int
 	}{
 		{name: "synthetic", node: Node{FilePath: `./UNRS::target`, StartLine: 8, EndLine: 9}},
-		{name: "external without line", node: Node{FilePath: ".", Source: SourceStd}},
+		{name: "external without line", node: Node{FilePath: ".", ModuleClass: ModuleStandardLibrary, ResolutionState: ResolutionExternal}},
 		{name: "real path", node: Node{FilePath: `pkg\handler.go`, StartLine: 8, EndLine: 9}, path: "pkg/handler.go", line: 8},
 		{name: "invalid range", node: Node{FilePath: "handler.go", StartLine: 8, EndLine: 3}, path: "handler.go", line: 8},
 		{name: "negative start", node: Node{FilePath: "handler.go", StartLine: -1, EndLine: 3}, path: "handler.go", line: 0},

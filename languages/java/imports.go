@@ -38,7 +38,7 @@ func (h *JavaHandler) emitImport(m prequery.QueryResult, em *tsemitter.NodeEmitt
 	node := &basetypes.Node{
 		ID: importID, Kind: basetypes.KindImport, Name: importPath,
 		FilePath: em.FilePath, StartLine: line, EndLine: line, Language: basetypes.LanguageJava,
-		Meta: basetypes.ApplyImportSourceMeta(map[string]any{basetypes.MetaPath: importPath}, importSource),
+		Meta: basetypes.ApplyImportClassificationMeta(map[string]any{basetypes.MetaPath: importPath}, importSource),
 	}
 	em.Result.AddNode(em.PrepareNode(node))
 
@@ -50,7 +50,7 @@ func (h *JavaHandler) emitImport(m prequery.QueryResult, em *tsemitter.NodeEmitt
 	toNode.PkgName = importPath
 	basetypes.ApplyParserContextToToNode(&toNode, em.Context)
 	edgeImport := basetypes.MakeEdge(em.FileID, toNode, basetypes.EdgeImports, em.FilePath, line)
-	edgeImport.Source = importSource
+	basetypes.ImportTargetClassification(importSource).ApplyToEdge(edgeImport)
 	edgeImport.Meta = map[string]any{basetypes.MetaBindingKind: bindingKind}
 	em.Result.AddEdge(em.PrepareEdge(edgeImport))
 	if importedName != "" {
@@ -86,9 +86,9 @@ func javaImportBinding(importPath string) (string, string, string) {
 	return importPath, name, kind
 }
 
-func javaImportSource(path string) string {
+func javaImportSource(path string) basetypes.ModuleClass {
 	if strings.HasPrefix(path, "java.") || strings.HasPrefix(path, "javax.") {
-		return basetypes.SourceStd
+		return basetypes.ModuleStandardLibrary
 	}
-	return basetypes.SourceImport
+	return basetypes.ModuleUnknown
 }

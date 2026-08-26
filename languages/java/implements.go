@@ -86,12 +86,12 @@ func (h *JavaHandler) emitJavaImplementsEdge(node *sitter.Node, ifaceName, fileP
 	// Build implements edge using ToNode
 	var toNode basetypes.ToNode
 	if imp, ok := importsByName[ifaceName]; ok && imp != "" {
-		edgeSource := basetypes.SourceImport
+		classification := basetypes.ImportTargetClassification(basetypes.ModuleUnknown)
 		// Keep the semantic endpoint kind even when the target is imported.
 		// PkgName retains the unresolved package identity for later resolution.
 		toNode = basetypes.ToNode{NodeKind: basetypes.KindInterface, PkgName: imp, Name: ifaceName, Language: basetypes.LanguageJava, IsResolved: false}
 		edge := basetypes.MakeEdge(classID, toNode, basetypes.EdgeImplements, filePath, int(node.StartPoint().Row)+1)
-		edge.Source = edgeSource
+		classification.ApplyToEdge(edge)
 		basetypes.SetRelationSubtype(edge, basetypes.RelationSubtypeInterfaceImpl)
 		result.AddEdge(edge)
 		return
@@ -99,7 +99,7 @@ func (h *JavaHandler) emitJavaImplementsEdge(node *sitter.Node, ifaceName, fileP
 		toNode = basetypes.ToNode{NodeKind: basetypes.KindType, Name: ifaceName, Language: basetypes.LanguageJava, IsResolved: false}
 	}
 	edge := basetypes.MakeEdge(classID, toNode, basetypes.EdgeImplements, filePath, int(node.StartPoint().Row)+1)
-	edge.Source = basetypes.SourceUnknown
+	edge.ResolutionState = basetypes.ResolutionUnresolved
 	basetypes.SetRelationSubtype(edge, basetypes.RelationSubtypeInterfaceImpl)
 	result.AddEdge(edge)
 }

@@ -37,16 +37,14 @@ func TestAddEdge_MergesDuplicateOrigin(t *testing.T) {
 	base := &Edge{
 		From: "NODE::[file]::[a.go]::[a.go]::[1]::[0]",
 		To:   "UNRS::[import]::[./x]::[]::[-1]::[-1]",
-		Kind: EdgeImports, Source: SourceLocal, SourceFile: "a.go", Line: 3,
+		Kind: EdgeImports, TargetModuleClass: ModuleLocalProject, ResolutionState: ResolutionUnresolved, ResolutionEvidence: EvidenceExplicitImport, SourceFile: "a.go", Line: 3,
 		Origin: OriginASTInferred,
-		Meta:   map[string]any{MetaSource: SourceLocal},
 	}
 	upgrade := &Edge{
 		From: "NODE::[file]::[a.go]::[a.go]::[1]::[0]",
 		To:   "UNRS::[import]::[./x]::[]::[-1]::[-1]",
-		Kind: EdgeImports, Source: SourceLocal, SourceFile: "a.go", Line: 3,
+		Kind: EdgeImports, TargetModuleClass: ModuleLocalProject, ResolutionState: ResolutionUnresolved, ResolutionEvidence: EvidenceExplicitImport, SourceFile: "a.go", Line: 3,
 		Origin: OriginASTResolved,
-		Meta:   map[string]any{MetaSource: SourceLocal},
 	}
 
 	result.AddEdge(base)
@@ -57,9 +55,6 @@ func TestAddEdge_MergesDuplicateOrigin(t *testing.T) {
 	}
 	if result.Edges[0].Origin != OriginASTResolved {
 		t.Fatalf("origin = %q, want %q", result.Edges[0].Origin, OriginASTResolved)
-	}
-	if _, ok := result.Edges[0].Meta[MetaSource]; ok {
-		t.Fatal("import edge must not mirror Source in MetaSource")
 	}
 }
 

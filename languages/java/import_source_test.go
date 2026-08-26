@@ -10,11 +10,11 @@ func TestImportSourceClassification(t *testing.T) {
 	tests := []struct {
 		name string
 		path string
-		want string
+		want basetypes.ModuleClass
 	}{
-		{name: "stdlib", path: "java.util.List", want: basetypes.SourceStd},
-		{name: "javax_stdlib", path: "javax.servlet.http.HttpServlet", want: basetypes.SourceStd},
-		{name: "unknown", path: "com.example.Foo", want: basetypes.SourceImport},
+		{name: "stdlib", path: "java.util.List", want: basetypes.ModuleStandardLibrary},
+		{name: "javax_stdlib", path: "javax.servlet.http.HttpServlet", want: basetypes.ModuleStandardLibrary},
+		{name: "unknown", path: "com.example.Foo", want: basetypes.ModuleUnknown},
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
@@ -43,8 +43,8 @@ class App {}
 		if edge.Kind != basetypes.EdgeImports {
 			continue
 		}
-		if edge.Source != basetypes.SourceLocal {
-			t.Fatalf("import edge Source = %q, want %q", edge.Source, basetypes.SourceLocal)
+		if edge.TargetModuleClass != basetypes.ModuleLocalProject {
+			t.Fatalf("import edge Source = %q, want %q", edge.TargetModuleClass, basetypes.ModuleLocalProject)
 		}
 		foundImportNode := false
 		for _, node := range result.Nodes {
@@ -52,8 +52,8 @@ class App {}
 				continue
 			}
 			foundImportNode = true
-			if node.Source != basetypes.SourceLocal {
-				t.Fatalf("import node Source = %v, want %q", node.Source, basetypes.SourceLocal)
+			if node.ModuleClass != basetypes.ModuleLocalProject {
+				t.Fatalf("import node Source = %v, want %q", node.ModuleClass, basetypes.ModuleLocalProject)
 			}
 		}
 		if !foundImportNode {

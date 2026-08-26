@@ -17,7 +17,7 @@ type rustUseInfo struct {
 	alias        string
 	bindingKind  string
 	isExternal   bool
-	source       string
+	source       basetypes.ModuleClass
 }
 
 func parseRustUse(text string) rustUseInfo {
@@ -60,7 +60,7 @@ func parseRustUses(text string) []rustUseInfo {
 			path: path, importedName: importedName, alias: alias,
 			bindingKind: bindingKind, source: rustImportSource(path),
 		}
-		info.isExternal = basetypes.IsExternalSource(info.source)
+		info.isExternal = basetypes.IsExternalModuleClass(info.source)
 		info.displayName = importedName
 		if info.alias != "" {
 			info.displayName = info.alias
@@ -143,14 +143,14 @@ func splitRustUseItems(value string) []string {
 	return result
 }
 
-func rustImportSource(path string) string {
+func rustImportSource(path string) basetypes.ModuleClass {
 	if strings.HasPrefix(path, "crate::") || strings.HasPrefix(path, "super::") || strings.HasPrefix(path, "self::") {
-		return basetypes.SourceLocal
+		return basetypes.ModuleLocalProject
 	}
 	if path == "std" || strings.HasPrefix(path, "std::") || path == "core" || strings.HasPrefix(path, "core::") || path == "alloc" || strings.HasPrefix(path, "alloc::") {
-		return basetypes.SourceStd
+		return basetypes.ModuleStandardLibrary
 	}
-	return basetypes.SourceImport
+	return basetypes.ModuleUnknown
 }
 
 func (h *RustHandler) emitUse(m prequery.QueryResult, em *tsemitter.NodeEmitter, src []byte, aliases rustAliasMap) {
@@ -167,7 +167,7 @@ func (h *RustHandler) emitUse(m prequery.QueryResult, em *tsemitter.NodeEmitter,
 			aliases[info.alias] = normalizeRustTypeName(info.path)
 		}
 		line := def.StartLine + 1
-		meta := basetypes.ApplyImportSourceMeta(map[string]any{basetypes.MetaPath: info.path}, info.source)
+		meta := basetypes.ApplyImportClassificationMeta(map[string]any{basetypes.MetaPath: info.path}, info.source)
 		node := &basetypes.Node{
 			Kind: basetypes.KindImport, Name: info.displayName, FilePath: em.FilePath,
 			StartLine: line, EndLine: line, Language: basetypes.LanguageRust,
@@ -179,7 +179,7 @@ func (h *RustHandler) emitUse(m prequery.QueryResult, em *tsemitter.NodeEmitter,
 		toNode := basetypes.ToNode{NodeKind: basetypes.KindImport, PkgName: info.path, Name: info.importedName, ImportType: basetypes.ImportTypeModule, Alias: info.alias, IsResolved: true}
 		basetypes.ApplyParserContextToToNode(&toNode, em.Context)
 		edge := basetypes.MakeEdge(em.FileID, toNode, basetypes.EdgeImports, em.FilePath, line)
-		edge.Source = info.source
+		basetypes.ImportTargetClassification(info.source).ApplyToEdge(edge)
 		edge.Meta = map[string]any{
 			basetypes.MetaImportedName: info.importedName,
 			basetypes.MetaImportPath:   rustImportModulePath(info.path, info.importedName),

@@ -25,8 +25,8 @@ func requireStdNode(t *testing.T, result *basetypes.ExtractionResult, id string,
 	if node == nil {
 		t.Fatalf("std node missing: %s", id)
 	}
-	if node.Meta[basetypes.MetaSource] != basetypes.SourceStd {
-		t.Fatalf("std node source mismatch: %#v", node.Meta)
+	if node.ModuleClass != basetypes.ModuleStandardLibrary || node.ResolutionState != basetypes.ResolutionExternal || node.DeclarationOrigin != basetypes.DeclarationSynthetic {
+		t.Fatalf("std node classification mismatch: %#v", node)
 	}
 	if node.Meta[basetypes.MetaBuiltin] != true {
 		t.Fatalf("std node builtin marker mismatch: %#v", node.Meta)

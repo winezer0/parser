@@ -25,7 +25,7 @@ func collectGoImportAliases(root *sitter.Node, src []byte, em *tsemitter.NodeEmi
 		if pathNode == nil {
 			return true
 		}
-		importPath, _ := em.ApplyImportContext(strings.Trim(pathNode.Content(src), `"`), "")
+		importPath, _ := em.ApplyImportContext(strings.Trim(pathNode.Content(src), `"`), basetypes.ModuleUnknown)
 		alias := ""
 		if aliasNode := node.ChildByFieldName("name"); aliasNode != nil {
 			alias = strings.TrimSpace(aliasNode.Content(src))
@@ -96,7 +96,7 @@ func (h *GoHandler) emitImport(m prequery.QueryResult, em *tsemitter.NodeEmitter
 		importedName = configuredName
 	}
 
-	importMeta := basetypes.ApplyImportSourceMeta(map[string]any{
+	importMeta := basetypes.ApplyImportClassificationMeta(map[string]any{
 		basetypes.MetaPath: importPath,
 	}, importSource)
 	node := &basetypes.Node{
@@ -120,7 +120,7 @@ func (h *GoHandler) emitImport(m prequery.QueryResult, em *tsemitter.NodeEmitter
 	importToNode.PkgName = importPath
 	basetypes.ApplyParserContextToToNode(&importToNode, em.Context)
 	importEdge := basetypes.MakeEdge(em.FileID, importToNode, basetypes.EdgeImports, em.FilePath, line)
-	importEdge.Source = importSource
+	basetypes.ImportTargetClassification(importSource).ApplyToEdge(importEdge)
 	importEdge.Alias = rawAlias
 	importEdge.Meta = map[string]any{
 		basetypes.MetaImportPath:     importPath,
@@ -159,14 +159,14 @@ func goImportBindingOrigin(ctx *basetypes.ParserContext, importPath string) stri
 	return basetypes.OriginASTInferredFallback
 }
 
-func goImportSource(importPath string) string {
+func goImportSource(importPath string) basetypes.ModuleClass {
 	if stdlib.IsStdLib(basetypes.LanguageGo, importPath) {
-		return basetypes.SourceStd
+		return basetypes.ModuleStandardLibrary
 	}
 	if isExternalGoImport(importPath) {
-		return basetypes.SourceDep
+		return basetypes.ModuleDependency
 	}
-	return basetypes.SourceImport
+	return basetypes.ModuleUnknown
 }
 
 // goWorkflowReceiverAlias ​​returns the local alias of the Temporal workflow package within the file

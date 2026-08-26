@@ -34,7 +34,7 @@ func emitCppDynamicCall(em *tsemitter.NodeEmitter, call cppDeferredCall, callerI
 	}
 	toNode := basetypes.ToNode{Name: key, Language: basetypes.LanguageCpp, NodeKind: basetypes.KindFunction, IsResolved: false, ArgCount: call.argCount}
 	edge := basetypes.MakeEdge(callerID, toNode, basetypes.EdgeCalls, em.FilePath, call.line)
-	edge.Source = basetypes.SourceUnknown
+	edge.ResolutionState = basetypes.ResolutionUnresolved
 	basetypes.StampDynamicCallFact(edge, basetypes.DynamicCallFact{
 		Mechanism: mechanism, Expression: expression, Key: key,
 		KeyKind: basetypes.DynamicKeyLiteral, FilePath: em.FilePath, Line: call.line,

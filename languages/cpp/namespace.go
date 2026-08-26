@@ -6,10 +6,10 @@ import (
 	sitter "github.com/winezer0/parser/tsitter"
 )
 
-// cppNamespaceMap records using namespace prefix list  using namespace 
+// cppNamespaceMap records using namespace prefix list  using namespace
 type cppNamespaceMap []string
 
-// buildCppNamespaceMap collects all using namespace directives from the AST root node  AST  using namespace 
+// buildCppNamespaceMap collects all using namespace directives from the AST root node  AST  using namespace
 func buildCppNamespaceMap(root *sitter.Node, src []byte) cppNamespaceMap {
 	var ns []string
 	var walk func(*sitter.Node)

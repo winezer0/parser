@@ -48,7 +48,7 @@ func (h *RustHandler) emitRustDynamicCall(em *tsemitter.NodeEmitter, call rustDe
 	}
 	toNode := basetypes.ToNode{NodeKind: basetypes.KindFunction, Name: key, Language: basetypes.LanguageRust, IsResolved: false}
 	edge := basetypes.MakeEdge(callerID, toNode, basetypes.EdgeCalls, em.FilePath, call.line)
-	edge.Source = basetypes.SourceUnknown
+	edge.ResolutionState = basetypes.ResolutionUnresolved
 	edge.ArgCount = rustArgCountByName(em.Result, key)
 	basetypes.StampDynamicCallFact(edge, basetypes.DynamicCallFact{
 		Mechanism: mechanism, Expression: call.node.Content(src), Key: key,

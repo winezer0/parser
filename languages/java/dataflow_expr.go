@@ -274,7 +274,7 @@ func (w *javaFlowWalker) emitJavaArgOf(argSources []string, callee string, argIn
 			continue
 		}
 		edge := basetypes.MakeEdge(src, calleeNode, basetypes.EdgeArgOf, w.filePath, line)
-		edge.Source = basetypes.SourceUnknown
+		edge.ResolutionState = basetypes.ResolutionUnresolved
 		edge.Meta = map[string]any{basetypes.MetaArgIndex: argIndex}
 		w.em.Result.AddEdge(w.em.PrepareEdge(edge))
 	}
@@ -289,7 +289,7 @@ func (w *javaFlowWalker) emitJavaTaggedArgOf(argSources []string, callee string,
 			continue
 		}
 		edge := basetypes.MakeEdge(src, calleeNode, basetypes.EdgeArgOf, w.filePath, line)
-		edge.Source = basetypes.SourceUnknown
+		edge.ResolutionState = basetypes.ResolutionUnresolved
 		edge.Meta = map[string]any{
 			basetypes.MetaArgIndex:         argIndex,
 			basetypes.MetaSemanticCategory: category,

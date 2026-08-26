@@ -20,7 +20,7 @@ func (m *parserOwnedNodeMaterializer) constantNodeID(edge *basetypes.Edge, tn ba
 		FilePath:   m.em.FilePath,
 		StartLine:  line,
 		StartCol:   col,
-		PkgName:    basetypes.SourceInline,
+		PkgName:    "inline",
 		Language:   lang,
 		IsResolved: true,
 	}
@@ -34,17 +34,17 @@ func (m *parserOwnedNodeMaterializer) constantNodeID(edge *basetypes.Edge, tn ba
 
 func (m *parserOwnedNodeMaterializer) addConstantNode(id, name string, line, col int, lang string) {
 	node := &basetypes.Node{
-		ID:        id,
-		Kind:      basetypes.KindConstant,
-		Name:      name,
-		FilePath:  m.em.FilePath,
-		StartLine: line,
-		StartCol:  col,
-		Language:  lang,
-		PkgName:   basetypes.SourceInline,
+		ID:                id,
+		Kind:              basetypes.KindConstant,
+		Name:              name,
+		FilePath:          m.em.FilePath,
+		StartLine:         line,
+		StartCol:          col,
+		Language:          lang,
+		PkgName:           "inline",
+		DeclarationOrigin: basetypes.DeclarationInline,
 		Meta: map[string]any{
-			basetypes.MetaSource: basetypes.SourceInline,
-			basetypes.MetaValue:  name,
+			basetypes.MetaValue: name,
 		},
 	}
 	node = m.em.PrepareNode(node)

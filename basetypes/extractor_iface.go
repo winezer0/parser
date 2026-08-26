@@ -91,7 +91,6 @@ func (r *ExtractionResult) AddNode(n *Node) string {
 	if r == nil || n == nil {
 		return ""
 	}
-	ApplyLegacyNodeSource(n, n.Source)
 	if n.ID != "" && (n.Kind == KindLocal || n.Kind == KindParam) {
 		r.ensureNodeIndex()
 		if existing := r.nodeIndex[n.ID]; existing != nil {
@@ -160,7 +159,9 @@ func DataflowFactFromEdge(edge *Edge) DataflowFact {
 	}
 	fact.Kind, fact.SourceKey, fact.TargetID = edge.Kind, edge.From, edge.To
 	fact.SourceFile, fact.Line, fact.ArgCount = edge.SourceFile, edge.Line, cloneArityRange(edge.ArgCount)
-	fact.Origin, fact.Source = edge.Origin, edge.Source
+	fact.Origin = edge.Origin
+	fact.TargetModuleClass, fact.ResolutionState = edge.TargetModuleClass, edge.ResolutionState
+	fact.TargetRelation, fact.ResolutionEvidence, fact.BoundaryKind = edge.TargetRelation, edge.ResolutionEvidence, edge.BoundaryKind
 	fact.Vias = NormalizeVias(edge.Vias)
 	if edge.Meta == nil {
 		return fact

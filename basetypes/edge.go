@@ -13,8 +13,6 @@ type Edge struct {
 	Kind EdgeKind `json:"kind"`
 	// TargetModuleClass classifies the target module when it is known.
 	TargetModuleClass ModuleClass `json:"target_module_class,omitempty"`
-	// Source is retained only while producers migrate to structured classification.
-	Source string `json:"source,omitempty"`
 	// ResolutionState records non-default target resolution outcomes.
 	ResolutionState ResolutionState `json:"resolution_state,omitempty"`
 	// TargetRelation records the resolved structural relationship to the target.

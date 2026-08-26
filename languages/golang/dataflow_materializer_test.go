@@ -60,7 +60,7 @@ func TestMaterializeGoCallFact(t *testing.T) {
 	em := tsemitter.NewNodeEmitter(nil, "main.go", "file", basetypes.LanguageGo, result)
 	callee := basetypes.ToNode{NodeKind: basetypes.KindFunction, Name: "Sink", Language: basetypes.LanguageGo, IsResolved: false}
 	facts := &basetypes.FlowFactBuilder{Calls: []basetypes.CallFact{{
-		Callee: callee.ToNodeID(), CalleeNode: callee, CallLine: 8, CallSource: basetypes.SourceUnknown,
+		Callee: callee.ToNodeID(), CalleeNode: callee, CallLine: 8, CallClassification: basetypes.UnresolvedTargetClassification(),
 		ArgumentFacts: []basetypes.CallArgumentFact{{Source: "input", Position: 0, Meta: map[string]any{
 			basetypes.MetaSemanticCategory: "form_value",
 		}}},

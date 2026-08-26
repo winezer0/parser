@@ -57,7 +57,7 @@ func (h *PyHandler) resolveDynamicCall(
 	toNode := pyCallCandidate(scopeID, filePath, c, basetypes.KindFunction, "*", "")
 	toNode.ArgCount = c.argCount
 	edge := basetypes.MakeEdge(callerID, toNode, basetypes.EdgeCalls, filePath, c.line)
-	edge.Source = basetypes.SourceUnknown
+	edge.ResolutionState = basetypes.ResolutionUnresolved
 	edge.Origin = basetypes.OriginSpeculative
 	key, keyKind := normalizeDynamicKey(c.key)
 	mechanism := c.mechanism
@@ -123,7 +123,8 @@ func (h *PyHandler) resolveAttrCall(
 	if importPath, ok := lookupPyImport(c.receiver, imports); ok {
 		toNode := pyCallCandidate(scopeID, filePath, c, basetypes.KindFunction, c.name, importPath)
 		edge := basetypes.MakeEdge(callerID, toNode, basetypes.EdgeCalls, filePath, c.line)
-		edge.Source = basetypes.SourceImport
+		edge.ResolutionState = basetypes.ResolutionUnresolved
+		edge.ResolutionEvidence |= basetypes.EvidenceExplicitImport
 		stampPyImportCallCandidate(edge, c.receiver, c.name, importPath)
 		h.stampPyReturnUsage(edge, c.expr, c.src)
 		result.AddEdge(edge)
@@ -131,7 +132,7 @@ func (h *PyHandler) resolveAttrCall(
 	}
 	toNode := pyCallCandidate(scopeID, filePath, c, basetypes.KindMethod, c.name, "")
 	edge := basetypes.MakeEdge(callerID, toNode, basetypes.EdgeCalls, filePath, c.line)
-	edge.Source = basetypes.SourceUnknown
+	edge.ResolutionState = basetypes.ResolutionUnresolved
 	edge.Origin = basetypes.OriginASTInferred
 	if recvType, ok := tenv[c.receiver]; ok {
 		edge.Meta = map[string]any{}
@@ -228,7 +229,8 @@ func (h *PyHandler) resolvePlainCall(
 		importedName := pyImportedName(result, c.name, importPath)
 		toNode := pyCallCandidate(scopeID, filePath, c, basetypes.KindFunction, importedName, importPath)
 		edge := basetypes.MakeEdge(callerID, toNode, basetypes.EdgeCalls, filePath, c.line)
-		edge.Source = basetypes.SourceImport
+		edge.ResolutionState = basetypes.ResolutionUnresolved
+		edge.ResolutionEvidence |= basetypes.EvidenceExplicitImport
 		stampPyImportCallCandidate(edge, c.name, importedName, importPath)
 		h.stampPyReturnUsage(edge, c.expr, c.src)
 		result.AddEdge(edge)
@@ -239,7 +241,7 @@ func (h *PyHandler) resolvePlainCall(
 	}
 	toNode := pyCallCandidate(scopeID, filePath, c, basetypes.KindFunction, c.name, "")
 	edge := basetypes.MakeEdge(callerID, toNode, basetypes.EdgeCalls, filePath, c.line)
-	edge.Source = basetypes.SourceUnknown
+	edge.ResolutionState = basetypes.ResolutionUnresolved
 	edge.Origin = basetypes.OriginASTInferred
 	h.stampPyReturnUsage(edge, c.expr, c.src)
 	result.AddEdge(edge)
@@ -311,7 +313,7 @@ func (h *PyHandler) emitFastAPIDependsEdge(
 	}
 	toNode.ArgCount = c.argCount
 	edge := basetypes.MakeEdge(callerID, toNode, basetypes.EdgeCalls, filePath, c.line)
-	edge.Source = basetypes.SourceUnknown
+	edge.ResolutionState = basetypes.ResolutionUnresolved
 	edge.Origin = basetypes.OriginASTInferred
 	edge.Vias = []string{basetypes.ViaFastAPIDepends}
 	result.AddEdge(edge)

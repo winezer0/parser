@@ -135,7 +135,7 @@ func emitTSDynamicCall(callerID string, call deferredCall, hc *tsHandlerContext,
 		}
 	}
 	edge := basetypes.MakeEdge(callerID, toNode, basetypes.EdgeCalls, em.FilePath, call.line)
-	edge.Source = basetypes.SourceUnknown
+	edge.ResolutionState = basetypes.ResolutionUnresolved
 	basetypes.StampDynamicCallFact(edge, basetypes.DynamicCallFact{
 		Mechanism:  basetypes.DynamicMechanismDynamicProperty,
 		Expression: boundedTSExpression(call.expr, src), Key: key, KeyKind: keyKind,
@@ -201,7 +201,7 @@ func stampTSImportCallCandidate(edge *basetypes.Edge, localName, importedName, i
 	if edge == nil || importPath == "" {
 		return
 	}
-	edge.Source = tsImportSource(importPath)
+	basetypes.ImportTargetClassification(tsImportSource(importPath)).ApplyToEdge(edge)
 	if edge.Meta == nil {
 		edge.Meta = make(map[string]any)
 	}

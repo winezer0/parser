@@ -3,9 +3,9 @@ package golang
 import "github.com/winezer0/parser/basetypes"
 
 // emitCallArgument emits one argument edge for a complex-flow call.
-func (w *goFlowWalker) emitCallArgument(source string, callee basetypes.ToNode, line, position int, callSource string, cs callSemantics, queryKey string, statementCall bool) {
+func (w *goFlowWalker) emitCallArgument(source string, callee basetypes.ToNode, line, position int, classification basetypes.TargetClassification, cs callSemantics, queryKey string, statementCall bool) {
 	edge := basetypes.MakeEdge(source, callee, basetypes.EdgeArgOf, w.filePath, line)
-	edge.Source = callSource
+	classification.ApplyToEdge(edge)
 	edge.Origin = basetypes.OriginASTInferred
 	edge.Meta = goCallArgumentMeta(cs, queryKey, statementCall)
 	edge.Meta[basetypes.MetaArgPosition] = position

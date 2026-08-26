@@ -175,7 +175,7 @@ func (h *GoHandler) emitGoImportedValueSel(callerID string, value goDeferredValu
 		IsResolved: false,
 	}
 	edge := basetypes.MakeEdge(callerID, toNode, value.kind, em.FilePath, value.line)
-	edge.Source = goImportSource(importPath)
+	basetypes.ImportTargetClassification(goImportSource(importPath)).ApplyToEdge(edge)
 	edge.Origin = basetypes.OriginASTInferred
 	em.Result.AddEdge(em.PrepareEdge(edge))
 }
@@ -204,7 +204,7 @@ func (h *GoHandler) emitGoValueIdents(valueIdents []goDeferredValueIdent, funcRa
 			}
 		}
 		edge := basetypes.MakeEdge(callerID, toNode, basetypes.EdgeReads, filePath, v.line)
-		edge.Source = basetypes.SourceUnknown
+		edge.ResolutionState = basetypes.ResolutionUnresolved
 		em.Result.AddEdge(em.PrepareEdge(edge))
 	}
 }
@@ -222,7 +222,7 @@ func (h *GoHandler) emitGoWrites(writes []goDeferredValueSel, funcRangeIndex *ba
 		}
 		toNode := basetypes.ToNode{Name: w.field, NodeKind: basetypes.KindField}
 		edge := basetypes.MakeEdgeWithMeta(callerID, toNode, w.kind, filePath, w.line, meta)
-		edge.Source = basetypes.SourceLocal
+		edge.TargetModuleClass = basetypes.ModuleLocalProject
 		em.Result.AddEdge(em.PrepareEdge(edge))
 	}
 }
@@ -361,7 +361,8 @@ func (h *GoHandler) ProcessCalls(src []byte, em *tsemitter.NodeEmitter, ctx *bas
 				ArgCount: langutils.CountFieldArguments(c.callNode, "arguments"),
 			}
 			edge := basetypes.MakeEdge(callerID, toNode, basetypes.EdgeCalls, em.FilePath, c.line)
-			edge.Source = basetypes.SourceImport
+			edge.ResolutionState = basetypes.ResolutionUnresolved
+			edge.ResolutionEvidence |= basetypes.EvidenceExplicitImport
 			edge.Vias = []string{basetypes.ViaGRPCStub}
 			edge.Meta = map[string]any{basetypes.MetaGRPCService: svc, basetypes.MetaGRPCMethod: c.method}
 			h.stampGoReturnUsage(edge, c, callerID, src, paramNamesByFunc)

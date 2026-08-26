@@ -22,7 +22,7 @@ func (h *JavaHandler) emitJavaReflectionTypeLookup(c javaDeferredCall, callerID 
 		IsResolved: false, ArgCount: c.argCount,
 	}
 	edge := basetypes.MakeEdge(callerID, toNode, basetypes.EdgeCalls, em.FilePath, c.line)
-	edge.Source = basetypes.SourceUnknown
+	edge.ResolutionState = basetypes.ResolutionUnresolved
 	basetypes.StampDynamicCallFact(edge, basetypes.DynamicCallFact{
 		Mechanism: basetypes.DynamicMechanismTypeLookup, Expression: expression,
 		Key: key, KeyKind: keyKind, Receiver: c.receiver,
@@ -44,7 +44,7 @@ func (h *JavaHandler) emitJavaReflectionCall(c javaDeferredCall, callerID string
 	}
 	toNode := basetypes.ToNode{NodeKind: basetypes.KindMethod, Name: key, Method: key, Language: basetypes.LanguageJava, IsResolved: false, ArgCount: c.argCount}
 	edge := basetypes.MakeEdge(callerID, toNode, basetypes.EdgeCalls, em.FilePath, c.line)
-	edge.Source = basetypes.SourceUnknown
+	edge.ResolutionState = basetypes.ResolutionUnresolved
 	basetypes.StampDynamicCallFact(edge, basetypes.DynamicCallFact{
 		Mechanism: basetypes.DynamicMechanismReflection, Expression: expression,
 		Key: key, KeyKind: keyKind, Receiver: c.receiver,

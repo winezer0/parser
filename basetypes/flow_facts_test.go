@@ -6,7 +6,7 @@ func TestDataflowFactRoundTripPreservesSemanticProjection(t *testing.T) {
 	edge := &Edge{
 		From: "UNRS::From::literal", To: "NODE::target", Kind: EdgeArgOf,
 		SourceFile: "main.go", Line: 12, ArgCount: ArityPtr(ExactArity(2)),
-		Origin: OriginASTInferred, Source: SourceLocal, Vias: []string{"parser"},
+		Origin: OriginASTInferred, TargetModuleClass: ModuleLocalProject, ResolutionState: ResolutionResolved, TargetRelation: RelationSameProject, ResolutionEvidence: EvidenceLexicalScope, Vias: []string{"parser"},
 		Meta: map[string]any{
 			MetaArgIndex: int64(1), MetaArgPosition: 1, MetaSemanticSource: "go",
 			MetaSemanticCategory: "query", MetaQueryKey: "id", MetaBindingVar: "value",
@@ -33,7 +33,7 @@ func TestDataflowFactRoundTripPreservesSemanticProjection(t *testing.T) {
 			t.Fatalf("metadata %s = %#v, want %#v", key, got.Meta[key], want)
 		}
 	}
-	if got.Source != edge.Source || len(got.Vias) != 1 || got.Vias[0] != "parser" {
+	if got.TargetModuleClass != edge.TargetModuleClass || got.ResolutionState != edge.ResolutionState || got.TargetRelation != edge.TargetRelation || got.ResolutionEvidence != edge.ResolutionEvidence || len(got.Vias) != 1 || got.Vias[0] != "parser" {
 		t.Fatalf("edge evidence was not retained: %#v", got)
 	}
 	if got.ArgCount == nil || *got.ArgCount != *edge.ArgCount {
@@ -53,12 +53,12 @@ func TestPendingFactDedupPreservesDistinctEvidence(t *testing.T) {
 	result := &ExtractionResult{}
 	result.AddPendingDataflowFact(&Edge{
 		From: "UNRS::From::x", To: "NODE::target", Kind: EdgeValueFlow,
-		Origin: OriginASTInferred, Source: SourceLocal, Vias: []string{"parser"},
+		Origin: OriginASTInferred, TargetModuleClass: ModuleLocalProject, ResolutionState: ResolutionResolved, Vias: []string{"parser"},
 		ArgCount: ArityPtr(ExactArity(1)),
 	})
 	result.AddPendingDataflowFact(&Edge{
 		From: "UNRS::From::x", To: "NODE::target", Kind: EdgeValueFlow,
-		Origin: OriginSpeculative, Source: SourceDep, Vias: []string{"semantic"},
+		Origin: OriginSpeculative, TargetModuleClass: ModuleDependency, ResolutionState: ResolutionExternal, Vias: []string{"semantic"},
 		ArgCount: ArityPtr(ExactArity(2)),
 	})
 	if len(result.PendingDataflowFacts) != 2 {

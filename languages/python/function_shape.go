@@ -156,7 +156,7 @@ func (h *PyHandler) emitPyParamTypeEdge(paramID string, param *sitter.Node, src 
 		Language: basetypes.LanguagePython, IsResolved: false,
 	}
 	edge := basetypes.MakeEdge(paramID, toNode, basetypes.EdgeTypedAs, filePath, line)
-	edge.Source = basetypes.SourceUnknown
+	edge.ResolutionState = basetypes.ResolutionUnresolved
 	edge.Origin = basetypes.OriginASTInferred
 	result.AddEdge(em.PrepareEdge(edge))
 }
@@ -191,7 +191,7 @@ func (h *PyHandler) emitPyReturnEdges(ownerID, returnType string, line int, em *
 			Language: basetypes.LanguagePython, IsResolved: false,
 		}
 		edge := basetypes.MakeEdge(ownerID, toNode, basetypes.EdgeReturns, filePath, line)
-		edge.Source = basetypes.SourceUnknown
+		edge.ResolutionState = basetypes.ResolutionUnresolved
 		edge.Origin = basetypes.OriginASTInferred
 		result.AddEdge(em.PrepareEdge(edge))
 		return
@@ -206,7 +206,7 @@ func (h *PyHandler) emitPyReturnEdges(ownerID, returnType string, line int, em *
 			Language: basetypes.LanguagePython, IsResolved: false,
 		}
 		edge := basetypes.MakeEdge(ownerID, toNode, basetypes.EdgeReturns, filePath, line)
-		edge.Source = basetypes.SourceUnknown
+		edge.ResolutionState = basetypes.ResolutionUnresolved
 		edge.Origin = basetypes.OriginASTInferred
 		edge.Meta = map[string]any{basetypes.MetaPosition: i}
 		result.AddEdge(em.PrepareEdge(edge))
@@ -259,7 +259,7 @@ func (h *PyHandler) emitPyGenericParamNodes(ownerID string, funcNode *sitter.Nod
 			Language: basetypes.LanguagePython, IsResolved: false,
 		}
 		edgeGP := basetypes.MakeEdge(gpID, toNodeGP, basetypes.EdgeTypedAs, filePath, line)
-		edgeGP.Source = basetypes.SourceUnknown
+		edgeGP.ResolutionState = basetypes.ResolutionUnresolved
 		edgeGP.Origin = basetypes.OriginASTInferred
 		result.AddEdge(edgeGP)
 	}

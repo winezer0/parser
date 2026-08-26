@@ -25,7 +25,7 @@ func assertJavaFuncCallE2E(t *testing.T, result *basetypes.ExtractionResult) {
 	runByChild := e2eRequireNode(t, result, basetypes.KindMethod, "runByChild")
 	e2eRequireMeta(t, runByChild.Meta, basetypes.MetaReturnType, "String")
 	e2eRequireStdNode(t, result, basetypes.KindType, "String")
-	e2eRequireImportSource(t, result, "testdata/java/cmd_exec/InterfaceImpl", basetypes.SourceImport)
+	e2eRequireImportSource(t, result, "testdata/java/cmd_exec/InterfaceImpl", basetypes.ModuleUnknown)
 	e2eRequireEdgeToName(t, result, basetypes.EdgeReturns, runByChild.ID, basetypes.KindType, "String")
 	e2eRequireResolverEdgeTo(t, result, basetypes.EdgeCalls, basetypes.KindMethod, "run")
 }
@@ -41,20 +41,20 @@ func assertJavaCmdControllerE2E(t *testing.T, result *basetypes.ExtractionResult
 }
 
 func assertPythonFuncCallE2E(t *testing.T, result *basetypes.ExtractionResult) {
-	e2eRequireImportSource(t, result, ".common.vuln_child", basetypes.SourceLocal)
+	e2eRequireImportSource(t, result, ".common.vuln_child", basetypes.ModuleLocalProject)
 	e2eRequireStdNode(t, result, basetypes.KindType, "any")
 	e2eRequireStdNode(t, result, basetypes.KindType, "str")
 	host := e2eRequireNode(t, result, basetypes.KindField, "host")
 	e2eRequireMeta(t, host.Meta, basetypes.MetaReceiverType, "ConfigReader")
-	e2eRequireMeta(t, host.Meta, basetypes.MetaSource, basetypes.SourceLocal)
+	e2eRequireMeta(t, host.Meta, basetypes.MetaSource, "local")
 	e2eRequireInlineConst(t, result, "\"localhost\"")
 	e2eRequireEdgeToName(t, result, basetypes.EdgeReads, "", basetypes.KindField, "host")
 	e2eRequireResolverEdgeTo(t, result, basetypes.EdgeCalls, basetypes.KindMethod, "run")
 }
 
 func assertPythonMainE2E(t *testing.T, result *basetypes.ExtractionResult) {
-	e2eRequireImportSource(t, result, "sys", basetypes.SourceStd)
-	e2eRequireImportSource(t, result, "func_call", basetypes.SourceDep)
+	e2eRequireImportSource(t, result, "sys", basetypes.ModuleStandardLibrary)
+	e2eRequireImportSource(t, result, "func_call", basetypes.ModuleDependency)
 	e2eRequireResolverEdgeTo(t, result, basetypes.EdgeImports, basetypes.KindImport, "run_by_child")
 }
 
@@ -66,7 +66,7 @@ func assertPythonFullDemoE2E(t *testing.T, result *basetypes.ExtractionResult) {
 }
 
 func assertKotlinFuncCallE2E(t *testing.T, result *basetypes.ExtractionResult) {
-	e2eRequireImportSource(t, result, "VulnRunner", basetypes.SourceImport)
+	e2eRequireImportSource(t, result, "VulnRunner", basetypes.ModuleUnknown)
 	e2eRequireStdNode(t, result, basetypes.KindType, "String")
 	field := e2eRequireNode(t, result, basetypes.KindField, "runner")
 	e2eRequireMeta(t, field.Meta, basetypes.MetaReceiver, "FuncCall")
@@ -82,7 +82,7 @@ func assertKotlinMainE2E(t *testing.T, result *basetypes.ExtractionResult) {
 }
 
 func assertPHPFuncCallE2E(t *testing.T, result *basetypes.ExtractionResult) {
-	e2eRequireImportSource(t, result, "/cmd_exec/InterfaceImpl.php", basetypes.SourceLocal)
+	e2eRequireImportSource(t, result, "/cmd_exec/InterfaceImpl.php", basetypes.ModuleLocalProject)
 	e2eRequireStdNode(t, result, basetypes.KindType, "string")
 	runByChild := e2eRequireNode(t, result, basetypes.KindMethod, "runByChild")
 	e2eRequireMeta(t, runByChild.Meta, basetypes.MetaReturnType, "string")
@@ -99,7 +99,7 @@ func assertPHPVulnParentE2E(t *testing.T, result *basetypes.ExtractionResult) {
 }
 
 func assertRustFuncCallE2E(t *testing.T, result *basetypes.ExtractionResult) {
-	e2eRequireImportSource(t, result, "VulnChild", basetypes.SourceLocal)
+	e2eRequireImportSource(t, result, "VulnChild", basetypes.ModuleLocalProject)
 	e2eRequireStdNode(t, result, basetypes.KindType, "u16")
 	e2eRequireStdNode(t, result, basetypes.KindFunction, "to_string")
 	host := e2eRequireNode(t, result, basetypes.KindField, "host")
@@ -110,7 +110,7 @@ func assertRustFuncCallE2E(t *testing.T, result *basetypes.ExtractionResult) {
 }
 
 func assertRustMainE2E(t *testing.T, result *basetypes.ExtractionResult) {
-	e2eRequireImportSource(t, result, "env", basetypes.SourceStd)
+	e2eRequireImportSource(t, result, "env", basetypes.ModuleStandardLibrary)
 	for _, name := range []string{"args", "collect", "get", "map", "as_str", "unwrap_or"} {
 		e2eRequireStdNode(t, result, basetypes.KindFunction, name)
 	}
@@ -130,31 +130,32 @@ func e2eRequireNode(t *testing.T, result *basetypes.ExtractionResult, kind baset
 func e2eRequireStdNode(t *testing.T, result *basetypes.ExtractionResult, kind basetypes.NodeKind, name string) {
 	t.Helper()
 	node := e2eRequireNode(t, result, kind, name)
-	if node.Source != basetypes.SourceStd {
-		t.Fatalf("structured source mismatch: want %s, got %s", basetypes.SourceStd, node.Source)
+	if node.ModuleClass != basetypes.ModuleStandardLibrary {
+		t.Fatalf("module classification mismatch: want %d, got %d", basetypes.ModuleStandardLibrary, node.ModuleClass)
 	}
-	e2eRequireMeta(t, node.Meta, basetypes.MetaSource, basetypes.SourceStd)
 	e2eRequireMeta(t, node.Meta, basetypes.MetaBuiltin, true)
 }
 
 func e2eRequireInlineConst(t *testing.T, result *basetypes.ExtractionResult, value string) {
 	t.Helper()
 	node := e2eRequireNode(t, result, basetypes.KindConstant, value)
-	e2eRequireMeta(t, node.Meta, basetypes.MetaSource, basetypes.SourceInline)
+	if node.DeclarationOrigin != basetypes.DeclarationInline {
+		t.Fatalf("inline declaration origin mismatch: %#v", node)
+	}
 	e2eRequireMeta(t, node.Meta, basetypes.MetaValue, value)
 }
 
-func e2eRequireImportSource(t *testing.T, result *basetypes.ExtractionResult, name string, source string) {
+func e2eRequireImportSource(t *testing.T, result *basetypes.ExtractionResult, name string, moduleClass basetypes.ModuleClass) {
 	t.Helper()
 	node := e2eRequireNode(t, result, basetypes.KindImport, name)
-	if node.Source != source {
-		t.Fatalf("structured source mismatch: want %s, got %s", source, node.Source)
+	if node.ModuleClass != moduleClass {
+		t.Fatalf("module classification mismatch: want %d, got %d", moduleClass, node.ModuleClass)
 	}
 	if _, ok := node.Meta[basetypes.MetaSource]; ok {
 		t.Fatal("ordinary import node must not mirror source in MetaSource")
 	}
 	for _, edge := range result.Edges {
-		if edge == nil || edge.Kind != basetypes.EdgeImports || edge.Source != source {
+		if edge == nil || edge.Kind != basetypes.EdgeImports || edge.TargetModuleClass != moduleClass {
 			continue
 		}
 		tn := basetypes.ParseToNode(edge.To)
@@ -162,7 +163,7 @@ func e2eRequireImportSource(t *testing.T, result *basetypes.ExtractionResult, na
 			return
 		}
 	}
-	t.Fatalf("missing import edge source %q for %q", source, name)
+	t.Fatalf("missing import edge module class %d for %q", moduleClass, name)
 }
 
 func e2eImportEndpointMatches(tn basetypes.ToNode, name string) bool {

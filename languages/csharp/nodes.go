@@ -236,7 +236,7 @@ func (h *CSharpHandler) emitUsing(m prequery.QueryResult, em *tsemitter.NodeEmit
 		aliases[info.alias] = resolveCSharpTypeReference(info.path, nil)
 	}
 	line := def.StartLine + 1
-	meta := basetypes.ApplyImportSourceMeta(map[string]any{basetypes.MetaPath: info.path}, info.source)
+	meta := basetypes.ApplyImportClassificationMeta(map[string]any{basetypes.MetaPath: info.path}, info.source)
 	node := &basetypes.Node{
 		Kind:      basetypes.KindImport,
 		Name:      info.displayName,
@@ -253,7 +253,7 @@ func (h *CSharpHandler) emitUsing(m prequery.QueryResult, em *tsemitter.NodeEmit
 	toNode := buildCSharpImportToNode(info)
 	basetypes.ApplyParserContextToToNode(&toNode, em.Context)
 	edge := basetypes.MakeEdge(em.FileID, toNode, basetypes.EdgeImports, em.FilePath, line)
-	edge.Source = info.source
+	basetypes.ImportTargetClassification(info.source).ApplyToEdge(edge)
 	if info.alias != "" {
 		edge.Alias = info.alias
 	}

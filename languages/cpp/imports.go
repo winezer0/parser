@@ -26,7 +26,7 @@ func (h *CppHandler) emitInclude(m prequery.QueryResult, em *tsemitter.NodeEmitt
 	node := &basetypes.Node{
 		Kind: basetypes.KindImport, Name: displayName,
 		FilePath: em.FilePath, StartLine: line, EndLine: line, Language: basetypes.LanguageCpp, PkgName: path,
-		Meta:     basetypes.ApplyImportSourceMeta(map[string]any{basetypes.MetaPath: path}, importSource),
+		Meta:     basetypes.ApplyImportClassificationMeta(map[string]any{basetypes.MetaPath: path}, importSource),
 		StartCol: pathCap.StartCol, EndCol: pathCap.EndCol,
 	}
 	em.Result.AddNode(em.PrepareNode(node))
@@ -41,8 +41,8 @@ func (h *CppHandler) emitInclude(m prequery.QueryResult, em *tsemitter.NodeEmitt
 	}
 	basetypes.ApplyParserContextToToNode(&importTarget, em.Context)
 	importsEdge := basetypes.MakeEdge(em.FileID, importTarget, basetypes.EdgeImports, em.FilePath, line)
-	importsEdge.Source = importSource
-	importsEdge.Meta = basetypes.ApplyImportSourceMeta(map[string]any{basetypes.MetaPath: path}, importSource)
+	basetypes.ImportTargetClassification(importSource).ApplyToEdge(importsEdge)
+	importsEdge.Meta = basetypes.ApplyImportClassificationMeta(map[string]any{basetypes.MetaPath: path}, importSource)
 	em.Result.AddImportBindingFact(basetypes.ImportBindingFact{
 		ImportPath: path, LocalName: path, ImportedName: path,
 		StartLine: line, StartCol: pathCap.StartCol,
@@ -80,7 +80,7 @@ func cppAnnotateStandardLibraryCalls(result *basetypes.ExtractionResult, calls [
 			continue
 		}
 		call.packagePath = packagePath
-		call.source = basetypes.SourceStd
+		call.moduleClass = basetypes.ModuleStandardLibrary
 	}
 }
 
@@ -95,9 +95,9 @@ func hasLocalCppCallable(result *basetypes.ExtractionResult, name string) bool {
 	}
 	return false
 }
-func cppIncludeSource(rawPath string) string {
+func cppIncludeSource(rawPath string) basetypes.ModuleClass {
 	if strings.HasPrefix(strings.TrimSpace(rawPath), "\"") {
-		return basetypes.SourceLocal
+		return basetypes.ModuleLocalProject
 	}
-	return basetypes.SourceStd
+	return basetypes.ModuleStandardLibrary
 }

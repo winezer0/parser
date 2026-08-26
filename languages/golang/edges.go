@@ -108,7 +108,7 @@ func (h *GoHandler) emitGoThrowsEdges(node *basetypes.Node, resultCap *prequery.
 	node.Meta[basetypes.MetaThrowsError] = true
 	toNode := basetypes.ToNode{NodeKind: basetypes.KindType, Name: errType, Language: basetypes.LanguageGo, IsResolved: false}
 	edge := basetypes.MakeEdge(node.ID, toNode, basetypes.EdgeThrows, filePath, node.StartLine)
-	edge.Source = basetypes.SourceUnknown
+	edge.ResolutionState = basetypes.ResolutionUnresolved
 	edge.Origin = basetypes.OriginASTInferred
 	em.Result.AddEdge(em.PrepareEdge(edge))
 }

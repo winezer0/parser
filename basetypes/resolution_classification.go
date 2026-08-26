@@ -77,6 +77,45 @@ const (
 	DeclarationSynthetic
 )
 
+// TargetClassification is the parser/resolver hand-off for target identity.
+// It keeps orthogonal module, resolution, relation, evidence, and boundary
+// dimensions together without collapsing them into a string tag.
+type TargetClassification struct {
+	ModuleClass ModuleClass
+	State       ResolutionState
+	Relation    TargetRelation
+	Evidence    ResolutionEvidence
+	Boundary    CallBoundaryKind
+}
+
+// ApplyToEdge copies a target classification to an edge.
+func (classification TargetClassification) ApplyToEdge(edge *Edge) {
+	if edge == nil {
+		return
+	}
+	edge.TargetModuleClass = classification.ModuleClass
+	edge.ResolutionState = classification.State
+	edge.TargetRelation = classification.Relation
+	edge.ResolutionEvidence |= classification.Evidence
+	edge.BoundaryKind = classification.Boundary
+}
+
+// ImportTargetClassification constructs the common explicit-import shape.
+func ImportTargetClassification(class ModuleClass) TargetClassification {
+	state := ResolutionUnresolved
+	relation := RelationUnknown
+	if IsExternalModuleClass(class) {
+		state = ResolutionExternal
+		relation = RelationExternalModule
+	}
+	return TargetClassification{ModuleClass: class, State: state, Relation: relation, Evidence: EvidenceExplicitImport}
+}
+
+// UnresolvedTargetClassification constructs an unresolved parser target.
+func UnresolvedTargetClassification() TargetClassification {
+	return TargetClassification{State: ResolutionUnresolved}
+}
+
 // IsExternalModuleClass reports whether a module class is outside the workspace.
 func IsExternalModuleClass(class ModuleClass) bool {
 	switch class {
@@ -90,51 +129,6 @@ func IsExternalModuleClass(class ModuleClass) bool {
 // IsLocalModuleClass reports whether a module class belongs to local code.
 func IsLocalModuleClass(class ModuleClass) bool {
 	return class == ModuleLocalProject || class == ModuleWorkspace
-}
-
-// ApplyLegacyNodeSource maps the former mixed source value into node fields.
-func ApplyLegacyNodeSource(node *Node, source string) {
-	if node == nil {
-		return
-	}
-	switch source {
-	case SourceLocal, SourcePkg, SourceRepo:
-		node.ModuleClass = ModuleLocalProject
-	case SourceDep:
-		node.ModuleClass = ModuleDependency
-	case SourceStd:
-		node.ModuleClass = ModuleStandardLibrary
-	case SourceRpc:
-		node.BoundaryKind = BoundaryRPC
-		node.ResolutionState = ResolutionExternal
-	case SourceInline:
-		node.DeclarationOrigin = DeclarationInline
-	case SourceMiss:
-		node.ResolutionState = ResolutionMissing
-	}
-}
-
-// ApplyLegacyEdgeSource maps the former mixed source value into edge fields.
-func ApplyLegacyEdgeSource(edge *Edge, source string) {
-	if edge == nil {
-		return
-	}
-	switch source {
-	case SourceLocal, SourcePkg, SourceRepo:
-		edge.TargetModuleClass = ModuleLocalProject
-	case SourceDep:
-		edge.TargetModuleClass = ModuleDependency
-	case SourceStd:
-		edge.TargetModuleClass = ModuleStandardLibrary
-	case SourceImport:
-		edge.ResolutionState = ResolutionUnresolved
-		edge.ResolutionEvidence |= EvidenceExplicitImport
-	case SourceMiss:
-		edge.ResolutionState = ResolutionMissing
-	case SourceRpc:
-		edge.BoundaryKind = BoundaryRPC
-		edge.ResolutionState = ResolutionExternal
-	}
 }
 
 // IsExternalNode reports whether a node belongs to an external module or boundary.

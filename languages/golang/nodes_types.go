@@ -72,7 +72,7 @@ func (h *GoHandler) emitTypeDecl(m prequery.QueryResult, em *tsemitter.NodeEmitt
 			}
 			toNode := basetypes.ToNode{NodeKind: basetypes.KindType, Name: target, PkgName: alias, Language: basetypes.LanguageGo, IsResolved: false}
 			edgeComposes := basetypes.MakeEdge(node.ID, toNode, basetypes.EdgeComposes, em.FilePath, def.StartLine+1)
-			edgeComposes.Source = basetypes.SourceUnknown
+			edgeComposes.ResolutionState = basetypes.ResolutionUnresolved
 			edgeComposes.Origin = basetypes.OriginASTInferred
 			edgeComposes.Meta = map[string]any{
 				basetypes.MetaCompositionKind: basetypes.CompositionKindEmbedded,
@@ -88,7 +88,7 @@ func (h *GoHandler) emitTypeDecl(m prequery.QueryResult, em *tsemitter.NodeEmitt
 			if target := canonicalizeGoTypeRef(body.Text); target != "" {
 				toNode := basetypes.ToNode{NodeKind: basetypes.KindType, Name: target, Language: basetypes.LanguageGo, IsResolved: false}
 				edge := basetypes.MakeEdge(node.ID, toNode, basetypes.EdgeExtends, em.FilePath, def.StartLine+1)
-				edge.Source = basetypes.SourceUnknown
+				edge.ResolutionState = basetypes.ResolutionUnresolved
 				edge.Origin = basetypes.OriginASTInferred
 				em.Result.AddEdge(em.PrepareEdge(edge))
 			}
@@ -131,7 +131,7 @@ func (h *GoHandler) emitTypeAlias(m prequery.QueryResult, em *tsemitter.NodeEmit
 		if target := canonicalizeGoTypeRef(aliasType.Text); target != "" {
 			toNode := basetypes.ToNode{NodeKind: basetypes.KindType, Name: target, Language: basetypes.LanguageGo, IsResolved: false}
 			edge := basetypes.MakeEdge(node.ID, toNode, basetypes.EdgeAliases, em.FilePath, def.StartLine+1)
-			edge.Source = basetypes.SourceUnknown
+			edge.ResolutionState = basetypes.ResolutionUnresolved
 			edge.Origin = basetypes.OriginASTInferred
 			em.Result.AddEdge(em.PrepareEdge(edge))
 		}

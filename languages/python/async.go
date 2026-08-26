@@ -40,7 +40,7 @@ func (h *PyHandler) emitPyAsyncSpawns(
 					Language: basetypes.LanguagePython, IsResolved: false,
 				}
 				edge := basetypes.MakeEdge(ownerID, toNode, basetypes.EdgeSpawns, filePath, line)
-				edge.Source = basetypes.SourceUnknown
+				edge.ResolutionState = basetypes.ResolutionUnresolved
 				edge.Origin = basetypes.OriginASTInferred
 				edge.Meta = map[string]any{basetypes.MetaMode: "async", basetypes.MetaTarget: target}
 				result.AddEdge(edge)
@@ -57,7 +57,7 @@ func (h *PyHandler) emitPyAsyncSpawns(
 						Language: basetypes.LanguagePython, IsResolved: false,
 					}
 					edge := basetypes.MakeEdge(ownerID, toNode, basetypes.EdgeSpawns, filePath, line)
-					edge.Source = basetypes.SourceUnknown
+					edge.ResolutionState = basetypes.ResolutionUnresolved
 					edge.Origin = basetypes.OriginASTInferred
 					edge.Meta = map[string]any{basetypes.MetaMode: "async", basetypes.MetaTarget: target}
 					result.AddEdge(edge)

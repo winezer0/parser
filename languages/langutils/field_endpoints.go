@@ -233,7 +233,7 @@ func addParserOwnedFieldNode(em *tsemitter.NodeEmitter, name, receiver string, l
 		Language:  em.Language,
 		Meta: map[string]any{
 			basetypes.MetaReceiverType: receiver,
-			basetypes.MetaSource:       basetypes.SourceLocal,
+			basetypes.MetaSource:       "local",
 		},
 	}
 	node = em.PrepareNode(node)

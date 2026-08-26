@@ -6,36 +6,40 @@ import "strconv"
 // It contains the semantic projection needed to reconstruct a canonical Edge,
 // without retaining a full Edge or arbitrary metadata map.
 type DataflowFact struct {
-	Kind             EdgeKind
-	SourceKey        string
-	TargetID         string
-	SourceFile       string
-	Line             int
-	ArgIndex         int
-	HasArgIndex      bool
-	ArgPosition      int
-	HasArgPosition   bool
-	ReturnIndex      int
-	HasReturnIndex   bool
-	ArgCount         *ArityRange
-	Origin           string
-	Source           string
-	Vias             []string
-	SemanticSource   string
-	SemanticCategory string
-	QueryKey         string
-	BindingVar       string
-	Helper           string
-	CalleeTarget     string
-	SemanticType     string
-	Mode             string
-	Dispatch         string
-	Binding          string
-	RefContext       string
-	ReturnUsage      string
-	ReturnsToCall    bool
-	ReceiverType     string
-	ReceiverEvidence string
+	Kind               EdgeKind
+	SourceKey          string
+	TargetID           string
+	SourceFile         string
+	Line               int
+	ArgIndex           int
+	HasArgIndex        bool
+	ArgPosition        int
+	HasArgPosition     bool
+	ReturnIndex        int
+	HasReturnIndex     bool
+	ArgCount           *ArityRange
+	Origin             string
+	TargetModuleClass  ModuleClass
+	ResolutionState    ResolutionState
+	TargetRelation     TargetRelation
+	ResolutionEvidence ResolutionEvidence
+	BoundaryKind       CallBoundaryKind
+	Vias               []string
+	SemanticSource     string
+	SemanticCategory   string
+	QueryKey           string
+	BindingVar         string
+	Helper             string
+	CalleeTarget       string
+	SemanticType       string
+	Mode               string
+	Dispatch           string
+	Binding            string
+	RefContext         string
+	ReturnUsage        string
+	ReturnsToCall      bool
+	ReceiverType       string
+	ReceiverEvidence   string
 	// ReceiverTypeSource is deprecated and retained for source compatibility.
 	ReceiverTypeSource string
 }
@@ -114,23 +118,25 @@ func (fact DataflowFact) ToEdge(from string) *Edge {
 	return &Edge{
 		From: from, To: fact.TargetID, Kind: fact.Kind, SourceFile: fact.SourceFile,
 		Line: fact.Line, ArgCount: cloneArityRange(fact.ArgCount), Origin: fact.Origin,
-		Source: fact.Source, Vias: append([]string(nil), fact.Vias...), Meta: meta,
+		TargetModuleClass: fact.TargetModuleClass, ResolutionState: fact.ResolutionState,
+		TargetRelation: fact.TargetRelation, ResolutionEvidence: fact.ResolutionEvidence, BoundaryKind: fact.BoundaryKind,
+		Vias: append([]string(nil), fact.Vias...), Meta: meta,
 	}
 }
 
 // CallFact stores the materialized call relationships for one source file.
 type CallFact struct {
-	Caller        string
-	Callee        string
-	CalleeNode    ToNode
-	CallSource    string
-	Arguments     []string
-	ResultTargets []string
-	ArgumentFacts []CallArgumentFact
-	ResultFacts   []CallResultFact
-	CallLine      int
-	BaseComplete  bool
-	Semantic      FlowSemanticFact
+	Caller             string
+	Callee             string
+	CalleeNode         ToNode
+	CallClassification TargetClassification
+	Arguments          []string
+	ResultTargets      []string
+	ArgumentFacts      []CallArgumentFact
+	ResultFacts        []CallResultFact
+	CallLine           int
+	BaseComplete       bool
+	Semantic           FlowSemanticFact
 }
 
 // FlowSemanticFact stores optional call classification metadata.
@@ -380,8 +386,8 @@ func mergeCallFact(dst *CallFact, src CallFact) {
 	if dst.CalleeNode.Name == "" && dst.CalleeNode.ID == "" {
 		dst.CalleeNode = src.CalleeNode
 	}
-	if dst.CallSource == "" {
-		dst.CallSource = src.CallSource
+	if dst.CallClassification == (TargetClassification{}) {
+		dst.CallClassification = src.CallClassification
 	}
 	dst.BaseComplete = dst.BaseComplete && src.BaseComplete
 	dst.Arguments = appendUniqueStrings(dst.Arguments, src.Arguments...)

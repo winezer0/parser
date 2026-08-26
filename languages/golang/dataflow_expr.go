@@ -51,14 +51,14 @@ func (w *goFlowWalker) handleCall(n *sitter.Node, lhsLocals []string) {
 					continue
 				}
 				if w.mode != goFlowBase {
-					w.emitCallArgument(src, calleeToNode, line, i, w.calleeRefSource(n), cs, queryKey, len(lhsLocals) == 0)
+					w.emitCallArgument(src, calleeToNode, line, i, w.calleeRefClassification(n), cs, queryKey, len(lhsLocals) == 0)
 				}
 			}
 		}
 		if w.mode == goFlowBase && w.facts != nil {
 			fact := basetypes.CallFact{
 				Caller: w.ownerID, Callee: calleeText, CalleeNode: calleeToNode,
-				CallSource: w.calleeRefSource(n), CallLine: line, BaseComplete: baseComplete,
+				CallClassification: w.calleeRefClassification(n), CallLine: line, BaseComplete: baseComplete,
 				Semantic: basetypes.FlowSemanticFact{Category: cs.category, Helper: cs.helper, QueryKey: queryKey},
 			}
 			for i, arg := range args {
@@ -398,25 +398,25 @@ func (w *goFlowWalker) importPathFor(name string) string {
 	return w.imports[name]
 }
 
-func (w *goFlowWalker) calleeRefSource(call *sitter.Node) string {
+func (w *goFlowWalker) calleeRefClassification(call *sitter.Node) basetypes.TargetClassification {
 	if call == nil {
-		return ""
+		return basetypes.TargetClassification{}
 	}
 	fn := call.ChildByFieldName("function")
 	if fn == nil {
-		return ""
+		return basetypes.TargetClassification{}
 	}
 	switch fn.Type() {
 	case "identifier", "generic_function":
-		return basetypes.SourceUnknown
+		return basetypes.UnresolvedTargetClassification()
 	case "selector_expression":
 		recv := fn.ChildByFieldName("operand")
 		if recv != nil && recv.Type() == "identifier" {
 			if importPath := w.importPathFor(recv.Content(w.src)); importPath != "" {
-				return basetypes.SourceImport
+				return basetypes.ImportTargetClassification(basetypes.ModuleUnknown)
 			}
 		}
-		return basetypes.SourceUnknown
+		return basetypes.UnresolvedTargetClassification()
 	}
-	return ""
+	return basetypes.TargetClassification{}
 }

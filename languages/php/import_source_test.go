@@ -10,11 +10,11 @@ func TestImportSourceClassification(t *testing.T) {
 	tests := []struct {
 		name string
 		path string
-		want string
+		want basetypes.ModuleClass
 	}{
-		{name: "relative", path: "./vendor/autoload.php", want: basetypes.SourceLocal},
-		{name: "absolute", path: "/app/Controller.php", want: basetypes.SourceLocal},
-		{name: "unknown", path: "vendor/autoload.php", want: basetypes.SourceImport},
+		{name: "relative", path: "./vendor/autoload.php", want: basetypes.ModuleLocalProject},
+		{name: "absolute", path: "/app/Controller.php", want: basetypes.ModuleLocalProject},
+		{name: "unknown", path: "vendor/autoload.php", want: basetypes.ModuleUnknown},
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
@@ -42,8 +42,8 @@ use App\Service\Foo;
 		if edge.Kind != basetypes.EdgeImports {
 			continue
 		}
-		if edge.Source != basetypes.SourceLocal {
-			t.Fatalf("import edge Source = %q, want %q", edge.Source, basetypes.SourceLocal)
+		if edge.TargetModuleClass != basetypes.ModuleLocalProject {
+			t.Fatalf("import edge Source = %q, want %q", edge.TargetModuleClass, basetypes.ModuleLocalProject)
 		}
 		foundImportNode := false
 		for _, node := range result.Nodes {
@@ -51,8 +51,8 @@ use App\Service\Foo;
 				continue
 			}
 			foundImportNode = true
-			if node.Source != basetypes.SourceLocal {
-				t.Fatalf("import node Source = %v, want %q", node.Source, basetypes.SourceLocal)
+			if node.ModuleClass != basetypes.ModuleLocalProject {
+				t.Fatalf("import node Source = %v, want %q", node.ModuleClass, basetypes.ModuleLocalProject)
 			}
 		}
 		if !foundImportNode {

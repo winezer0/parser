@@ -30,7 +30,7 @@ func (h *GoHandler) resolveTypeToNode(typeName, pkg, filePath string, em *tsemit
 func (h *GoHandler) emitTypeRefEdge(callerID, typeName, pkg, filePath string, line int, kind basetypes.EdgeKind, em *tsemitter.NodeEmitter) {
 	toNode := h.resolveTypeToNode(typeName, pkg, filePath, em)
 	edge := basetypes.MakeEdge(callerID, toNode, kind, filePath, line)
-	edge.Source = goTypeEdgeSource(pkg, toNode)
+	goTypeEdgeClassification(pkg, toNode).ApplyToEdge(edge)
 	edge.Origin = basetypes.OriginASTInferred
 	em.Result.AddEdge(em.PrepareEdge(edge))
 }
@@ -39,7 +39,7 @@ func (h *GoHandler) emitTypeRefEdge(callerID, typeName, pkg, filePath string, li
 func (h *GoHandler) emitInstantiatesEdge(callerID, typeName, pkg, filePath string, line int, em *tsemitter.NodeEmitter) {
 	toNode := h.resolveTypeToNode(typeName, pkg, filePath, em)
 	edge := basetypes.MakeEdge(callerID, toNode, basetypes.EdgeInstantiates, filePath, line)
-	edge.Source = goTypeEdgeSource(pkg, toNode)
+	goTypeEdgeClassification(pkg, toNode).ApplyToEdge(edge)
 	em.Result.AddEdge(em.PrepareEdge(edge))
 }
 
@@ -54,7 +54,7 @@ func (h *GoHandler) emitValueRefEdge(callerID, fieldName, filePath string, line 
 		meta = map[string]any{}
 	}
 	edge := basetypes.MakeEdgeWithMeta(callerID, toNode, kind, filePath, line, meta)
-	edge.Source = basetypes.SourceLocal
+	edge.TargetModuleClass = basetypes.ModuleLocalProject
 	em.Result.AddEdge(em.PrepareEdge(edge))
 }
 
@@ -87,12 +87,12 @@ func resolveReceiverTypeWithParams(receiver string, tenv typeEnv, paramsByFunc m
 	return resolveReceiverType(receiver, tenv)
 }
 
-func goTypeEdgeSource(pkg string, toNode basetypes.ToNode) string {
+func goTypeEdgeClassification(pkg string, toNode basetypes.ToNode) basetypes.TargetClassification {
 	if toNode.IsResolved {
-		return ""
+		return basetypes.TargetClassification{State: basetypes.ResolutionResolved}
 	}
 	if pkg != "" {
-		return basetypes.SourceImport
+		return basetypes.ImportTargetClassification(basetypes.ModuleUnknown)
 	}
-	return basetypes.SourceUnknown
+	return basetypes.UnresolvedTargetClassification()
 }

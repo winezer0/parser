@@ -10,12 +10,12 @@ func TestImportSourceClassification(t *testing.T) {
 	tests := []struct {
 		name string
 		path string
-		want string
+		want basetypes.ModuleClass
 	}{
-		{name: "stdlib", path: "kotlin.collections.List", want: basetypes.SourceStd},
-		{name: "java_stdlib", path: "java.util.List", want: basetypes.SourceStd},
-		{name: "workspace_relative", path: ".local.Foo", want: basetypes.SourceLocal},
-		{name: "unknown", path: "com.example.Foo", want: basetypes.SourceImport},
+		{name: "stdlib", path: "kotlin.collections.List", want: basetypes.ModuleStandardLibrary},
+		{name: "java_stdlib", path: "java.util.List", want: basetypes.ModuleStandardLibrary},
+		{name: "workspace_relative", path: ".local.Foo", want: basetypes.ModuleLocalProject},
+		{name: "unknown", path: "com.example.Foo", want: basetypes.ModuleUnknown},
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {

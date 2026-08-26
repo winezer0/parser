@@ -93,12 +93,12 @@ func TestGoImportSource(t *testing.T) {
 	tests := []struct {
 		name       string
 		importPath string
-		want       string
+		want       basetypes.ModuleClass
 	}{
-		{name: "stdlib", importPath: "fmt", want: basetypes.SourceStd},
-		{name: "stdlib subpackage", importPath: "net/http", want: basetypes.SourceStd},
-		{name: "third party", importPath: "github.com/acme/sdk", want: basetypes.SourceDep},
-		{name: "workspace internal", importPath: "myapp/internal/user", want: basetypes.SourceImport},
+		{name: "stdlib", importPath: "fmt", want: basetypes.ModuleStandardLibrary},
+		{name: "stdlib subpackage", importPath: "net/http", want: basetypes.ModuleStandardLibrary},
+		{name: "third party", importPath: "github.com/acme/sdk", want: basetypes.ModuleDependency},
+		{name: "workspace internal", importPath: "myapp/internal/user", want: basetypes.ModuleUnknown},
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
@@ -126,8 +126,8 @@ import "myapp/internal/user"
 	}
 	for _, edge := range result.Edges {
 		if edge.Kind == basetypes.EdgeImports {
-			if edge.Source != basetypes.SourceLocal {
-				t.Fatalf("import edge Source = %q, want %q", edge.Source, basetypes.SourceLocal)
+			if edge.TargetModuleClass != basetypes.ModuleLocalProject {
+				t.Fatalf("import edge Source = %q, want %q", edge.TargetModuleClass, basetypes.ModuleLocalProject)
 			}
 			return
 		}

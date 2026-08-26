@@ -113,42 +113,42 @@ func sortedAliasKeys(aliases map[string]string) []string {
 	return keys
 }
 
-// ClassifyImportSource classifies the source of an import using module hints.
+// ClassifyImportModule classifies an import target using module hints.
 //
 // Parameter notes:
 //   - importPath is the extracted import path.
 //
-// Return notes: it only returns basetypes.Source* values that can be determined
-// from parser context. When it cannot decide, it returns SourceImport.
-func (c *ParserContext) ClassifyImportSource(importPath string) string {
-	if source, ok := c.LookupImportSource(importPath); ok {
-		return source
+// Return notes: unknown imports remain ModuleUnknown until resolver bindings
+// provide stronger project or dependency evidence.
+func (c *ParserContext) ClassifyImportModule(importPath string) ModuleClass {
+	if class, ok := c.LookupImportModule(importPath); ok {
+		return class
 	}
-	return SourceImport
+	return ModuleUnknown
 }
 
-// LookupImportSource looks up the source of an import using module hints.
+// LookupImportModule looks up the module class of an import using module hints.
 //
 // Parameter notes:
 //   - importPath is the extracted or normalized import path.
 //
-// Return notes: it returns the source and true when the path explicitly matches
+// Return notes: it returns the class and true when the path explicitly matches
 // a workspace package or dependency; otherwise it returns false.
-func (c *ParserContext) LookupImportSource(importPath string) (string, bool) {
+func (c *ParserContext) LookupImportModule(importPath string) (ModuleClass, bool) {
 	if c == nil || c.Module == nil {
-		return "", false
+		return ModuleUnknown, false
 	}
 	for pkg := range c.Module.WorkspacePkgs {
 		if matchImportPath(importPath, pkg) {
-			return SourceLocal, true
+			return ModuleLocalProject, true
 		}
 	}
 	for dep := range c.Module.Dependencies {
 		if matchImportPath(importPath, dep) {
-			return SourceDep, true
+			return ModuleDependency, true
 		}
 	}
-	return "", false
+	return ModuleUnknown, false
 }
 
 func matchImportPath(importPath, prefix string) bool {

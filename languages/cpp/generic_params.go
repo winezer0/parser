@@ -64,7 +64,7 @@ func (h *CppHandler) emitCppTemplateParams(declNode *sitter.Node, ownerID string
 			for _, constraintName := range constraints {
 				toNode2 := basetypes.ToNode{NodeKind: basetypes.KindType, Name: constraintName, Language: basetypes.LanguageCpp, IsResolved: false}
 				edge2 := basetypes.MakeEdge(gpID, toNode2, basetypes.EdgeTypedAs, filePath, line)
-				edge2.Source = basetypes.SourceUnknown
+				edge2.ResolutionState = basetypes.ResolutionUnresolved
 				edge2.Origin = basetypes.OriginASTInferred
 				basetypes.ApplyParserContextToEdge(edge2, pc)
 				result.AddEdge(edge2)

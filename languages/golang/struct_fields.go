@@ -184,7 +184,7 @@ func (h *GoHandler) emitGoEmbeddedComposeEdge(field goStructFieldDecl, ctx goStr
 	}
 	edge := basetypes.MakeEdge(ctx.ownerID, toNode, basetypes.EdgeComposes, ctx.em.FilePath, int(field.typeNode.StartPoint().Row)+1)
 	if !toNode.IsResolved {
-		edge.Source = basetypes.SourceUnknown
+		edge.ResolutionState = basetypes.ResolutionUnresolved
 	}
 	edge.Origin = basetypes.OriginASTInferred
 	edge.Meta = map[string]any{

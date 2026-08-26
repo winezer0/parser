@@ -101,10 +101,10 @@ func Now() time.Time {
 			continue
 		}
 		to := basetypes.ParseToNode(edge.To)
-		if to.IsResolved && to.NodeKind == basetypes.KindType && to.Name == "time.Time" && to.PkgName == basetypes.SourceStd {
+		if to.IsResolved && to.NodeKind == basetypes.KindType && to.Name == "time.Time" && to.PkgName == "std" {
 			found = true
-			if edge.Source != basetypes.SourceStd {
-				t.Fatalf("expected std source for time.Time return edge, got %q", edge.Source)
+			if edge.TargetModuleClass != basetypes.ModuleStandardLibrary || edge.ResolutionState != basetypes.ResolutionExternal {
+				t.Fatalf("expected std classification for time.Time return edge, got %#v", edge)
 			}
 			break
 		}

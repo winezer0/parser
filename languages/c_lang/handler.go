@@ -318,7 +318,7 @@ func (h *CHandler) emitInclude(m prequery.QueryResult, em *tsemitter.NodeEmitter
 		StartLine: line,
 		EndLine:   line,
 		Language:  basetypes.LanguageC,
-		Meta:      basetypes.ApplyImportSourceMeta(map[string]any{basetypes.MetaPath: includePath}, importSource),
+		Meta:      basetypes.ApplyImportClassificationMeta(map[string]any{basetypes.MetaPath: includePath}, importSource),
 		StartCol:  pathCap.StartCol, EndCol: pathCap.EndCol,
 	}
 	em.PrepareNode(node)
@@ -330,8 +330,8 @@ func (h *CHandler) emitInclude(m prequery.QueryResult, em *tsemitter.NodeEmitter
 
 	toNode2 := basetypes.ToNode{NodeKind: basetypes.KindImport, PkgName: includePath, Name: includePath, ImportType: importType, Language: basetypes.LanguageC, IsResolved: false}
 	edge2 := basetypes.MakeEdge(em.FileID, toNode2, basetypes.EdgeImports, em.FilePath, line)
-	edge2.Source = importSource
-	edge2.Meta = basetypes.ApplyImportSourceMeta(map[string]any{basetypes.MetaIncludeKind: importType}, importSource)
+	basetypes.ImportTargetClassification(importSource).ApplyToEdge(edge2)
+	edge2.Meta = basetypes.ApplyImportClassificationMeta(map[string]any{basetypes.MetaIncludeKind: importType}, importSource)
 	em.Result.AddImportBindingFact(basetypes.ImportBindingFact{
 		ImportPath: includePath, LocalName: includePath, ImportedName: includePath,
 		StartLine: line, StartCol: pathCap.StartCol,
@@ -407,9 +407,9 @@ func cConstLiteralValue(decl *tsitter.Node, src []byte) (string, bool) {
 	return "", false
 }
 
-func cIncludeSource(importType string) string {
+func cIncludeSource(importType string) basetypes.ModuleClass {
 	if importType == "quoted" {
-		return basetypes.SourceLocal
+		return basetypes.ModuleLocalProject
 	}
-	return basetypes.SourceStd
+	return basetypes.ModuleStandardLibrary
 }

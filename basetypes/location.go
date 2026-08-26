@@ -30,7 +30,7 @@ func NormalizeNodeLocation(node *Node) {
 		return
 	}
 	node.FilePath = strings.TrimSpace(NormalizePhysicalPath(node.FilePath))
-	if !HasSourcePath(node.FilePath) || (IsExternalSource(node.Source) && node.StartLine <= 0) {
+	if !HasSourcePath(node.FilePath) || (IsExternalNode(node) && node.StartLine <= 0) {
 		node.FilePath = ""
 		node.StartLine = 0
 		node.StartCol = 0

@@ -30,7 +30,7 @@ var nonIdentityEdgeMetaKeys = map[string]struct{}{
 }
 
 // NormalizeEdge normalizes the edge before indexing or deduplication.
-// It fixes import-source fields and fills the derived origin value.
+// It canonicalizes structured resolution fields and fills the derived origin value.
 func (e *Edge) NormalizeEdge() {
 	if e == nil {
 		return
@@ -43,10 +43,11 @@ func (e *Edge) NormalizeEdge() {
 	e.Vias = NormalizeVias(e.Vias)
 	e.Alias = CanonicalEdgeAlias(e)
 	if e.Kind == EdgeImports {
-		e.Source = NormalizeImportSource(e.Source)
-		ClearImportEdgeSourceMeta(e)
+		e.ResolutionEvidence |= EvidenceExplicitImport
+		if e.ResolutionState == ResolutionUnspecified {
+			e.ResolutionState = ResolutionUnresolved
+		}
 	}
-	ApplyLegacyEdgeSource(e, e.Source)
 	if e.Origin == "" {
 		e.Origin = OriginForEdgeEvidence(e.Kind, 0)
 	}
@@ -71,26 +72,39 @@ func (e *Edge) NormalizeEdge() {
 	}
 }
 
-// ClearImportEdgeSourceMeta removes mirrored source metadata from import edges.
-// Exported so the tsemitter.NodeEmitter helper can call it without duplicating logic.
-func ClearImportEdgeSourceMeta(edge *Edge) {
+const metaImportModuleClass = "_import_module_class"
+
+// ClearImportClassificationMeta removes parser-only import classification metadata.
+func ClearImportClassificationMeta(edge *Edge) {
 	if edge == nil || edge.Kind != EdgeImports || edge.Meta == nil {
 		return
 	}
-	delete(edge.Meta, MetaSource)
+	delete(edge.Meta, metaImportModuleClass)
 }
 
-// PromoteImportNodeSource promotes temporary import metadata into Node.Source.
-// Exported so the tsemitter.NodeEmitter helper can call it without duplicating logic.
-func PromoteImportNodeSource(node *Node) {
+// PromoteImportNodeClassification promotes parser-only import metadata into typed fields.
+func PromoteImportNodeClassification(node *Node) {
 	if node == nil || node.Kind != KindImport || node.Meta == nil {
 		return
 	}
-	if source, ok := node.Meta[MetaSource].(string); ok {
-		node.Source = NormalizeImportSource(source)
-		ApplyLegacyNodeSource(node, node.Source)
+	if class, ok := node.Meta[metaImportModuleClass].(ModuleClass); ok {
+		node.ModuleClass = class
+		if IsExternalModuleClass(class) {
+			node.ResolutionState = ResolutionExternal
+		} else {
+			node.ResolutionState = ResolutionUnresolved
+		}
 	}
-	delete(node.Meta, MetaSource)
+	delete(node.Meta, metaImportModuleClass)
+}
+
+// ApplyImportClassificationMeta carries typed import classification through node construction.
+func ApplyImportClassificationMeta(meta map[string]any, class ModuleClass) map[string]any {
+	if meta == nil {
+		meta = map[string]any{}
+	}
+	meta[metaImportModuleClass] = class
+	return meta
 }
 
 // NormalizeEdges normalizes all edges in the extraction result.
@@ -167,9 +181,10 @@ func StableEdgeSignature(edge *Edge) string {
 		argCount = edge.ArgCount.String()
 	}
 	meta, _ := json.Marshal(nonIdentityEdgeMeta(edge.Meta))
-	return fmt.Sprintf("%s\x00%s\x00%s\x00%s\x00%d\x00%s\x00%s\x00%s",
+	return fmt.Sprintf("%s\x00%s\x00%s\x00%s\x00%d\x00%d\x00%d\x00%d\x00%d\x00%d\x00%s\x00%s",
 		edge.From, edge.To, edge.Kind, edge.SourceFile, edge.Line,
-		edge.Source, CanonicalEdgeAlias(edge), argCount+string(meta))
+		edge.TargetModuleClass, edge.ResolutionState, edge.TargetRelation, edge.ResolutionEvidence, edge.BoundaryKind,
+		CanonicalEdgeAlias(edge), argCount+string(meta))
 }
 
 func mergeDuplicateEdge(existing, incoming *Edge) {
@@ -177,6 +192,7 @@ func mergeDuplicateEdge(existing, incoming *Edge) {
 		return
 	}
 	existing.Vias = MergeVias(existing.Vias, incoming.Vias)
+	mergeEdgeResolution(existing, incoming)
 	mergeDerivedEdgeMeta(existing, incoming)
 	if OriginScore(incoming.Origin) > OriginScore(existing.Origin) {
 		existing.Origin = incoming.Origin
@@ -185,6 +201,22 @@ func mergeDuplicateEdge(existing, incoming *Edge) {
 		mergeLowConfidenceEdgeMeta(existing, incoming)
 	} else if existing.Meta != nil {
 		delete(existing.Meta, MetaSpeculative)
+	}
+}
+
+func mergeEdgeResolution(existing, incoming *Edge) {
+	if existing.TargetModuleClass == ModuleUnknown {
+		existing.TargetModuleClass = incoming.TargetModuleClass
+	}
+	if existing.ResolutionState == ResolutionUnspecified {
+		existing.ResolutionState = incoming.ResolutionState
+	}
+	if existing.TargetRelation == RelationUnknown {
+		existing.TargetRelation = incoming.TargetRelation
+	}
+	existing.ResolutionEvidence |= incoming.ResolutionEvidence
+	if existing.BoundaryKind == BoundaryCode {
+		existing.BoundaryKind = incoming.BoundaryKind
 	}
 }
 

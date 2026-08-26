@@ -29,8 +29,8 @@ void run(std::string cmd) {
 		if target.PkgName != "cstdlib" || target.Language != basetypes.LanguageCpp || target.IsResolved {
 			t.Fatalf("unexpected C++ standard-library target: %#v", target)
 		}
-		if edge.Source != basetypes.SourceStd || edge.Origin != basetypes.OriginASTInferred {
-			t.Fatalf("unexpected C++ standard-library provenance: source=%q origin=%q", edge.Source, edge.Origin)
+		if edge.TargetModuleClass != basetypes.ModuleStandardLibrary || edge.Origin != basetypes.OriginASTInferred {
+			t.Fatalf("unexpected C++ standard-library provenance: source=%q origin=%q", edge.TargetModuleClass, edge.Origin)
 		}
 		return
 	}

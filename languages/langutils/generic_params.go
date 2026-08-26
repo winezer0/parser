@@ -65,7 +65,7 @@ func EmitGenericParams(ownerID string, typeParamsNode *sitter.Node, src []byte, 
 			}
 			basetypes.ApplyParserContextToToNode(&toNode, em.Context)
 			edge := basetypes.MakeEdge(paramID, toNode, basetypes.EdgeTypedAs, em.FilePath, line)
-			edge.Source = basetypes.SourceUnknown
+			edge.ResolutionState = basetypes.ResolutionUnresolved
 			edge.Origin = basetypes.OriginASTInferred
 			em.Result.AddEdge(em.PrepareEdge(edge))
 		}

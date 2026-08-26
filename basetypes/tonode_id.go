@@ -6,18 +6,18 @@ import (
 )
 
 const (
-	QualNameMark     = "QualName"
-	PkgNameMark      = "PkgName"
-	ScopeIDMark      = "ScopeID"
-	TypeNameMark     = "TypeName"
-	MethodMark       = "Method"
-	ImportTypeMark   = "ImportType"
-	LanguageMark     = "Language"
-	EcosysMark       = "Ecosys"
-	PosIndexMark     = "PosIndex"
-	ArgCountMark     = "ArgCount"
-	AliasMark        = "Alias"
-	VersionMark      = "Version"
+	QualNameMark   = "QualName"
+	PkgNameMark    = "PkgName"
+	ScopeIDMark    = "ScopeID"
+	TypeNameMark   = "TypeName"
+	MethodMark     = "Method"
+	ImportTypeMark = "ImportType"
+	LanguageMark   = "Language"
+	EcosysMark     = "Ecosys"
+	PosIndexMark   = "PosIndex"
+	ArgCountMark   = "ArgCount"
+	AliasMark      = "Alias"
+	VersionMark    = "Version"
 )
 
 // ToNodeID encodes a ToNode into the unified format.

@@ -52,7 +52,7 @@ func emitPhpDynamicCall(em *tsemitter.NodeEmitter, call phpDeferredCall, callerI
 		toNode = basetypes.ToNode{Name: name, Method: name, TypeName: "*", NodeKind: kind, Language: basetypes.LanguagePHP, IsResolved: false, ArgCount: call.argCount}
 	}
 	edge := basetypes.MakeEdge(callerID, toNode, basetypes.EdgeCalls, em.FilePath, call.line)
-	edge.Source = basetypes.SourceUnknown
+	edge.ResolutionState = basetypes.ResolutionUnresolved
 	keyKind := call.dynamicKeyKind
 	if keyKind == "" {
 		keyKind = basetypes.DynamicKeyLiteral

@@ -17,7 +17,7 @@ type kotlinImportInfo struct {
 	alias        string
 	bindingKind  string
 	isExternal   bool
-	source       string
+	source       basetypes.ModuleClass
 }
 
 // emitImport emits import nodes and import edges.
@@ -35,7 +35,7 @@ func (h *KtHandler) emitImport(m prequery.QueryResult, em *tsemitter.NodeEmitter
 	}
 	line := def.StartLine + 1
 	info.path, info.source = em.ApplyImportContext(info.path, info.source)
-	meta := basetypes.ApplyImportSourceMeta(map[string]any{basetypes.MetaPath: info.path}, info.source)
+	meta := basetypes.ApplyImportClassificationMeta(map[string]any{basetypes.MetaPath: info.path}, info.source)
 	node := &basetypes.Node{Kind: basetypes.KindImport, Name: info.displayName, FilePath: em.FilePath, StartLine: line, StartCol: def.StartCol, EndLine: line, EndCol: def.EndCol, Language: basetypes.LanguageKotlin, PkgName: em.PkgName, Meta: meta}
 	em.PrepareNode(node)
 	em.Result.AddNode(em.PrepareNode(node))
@@ -48,7 +48,7 @@ func (h *KtHandler) emitImport(m prequery.QueryResult, em *tsemitter.NodeEmitter
 	}
 	basetypes.ApplyParserContextToToNode(&toNode, em.Context)
 	edge := basetypes.MakeEdge(em.FileID, toNode, basetypes.EdgeImports, em.FilePath, line)
-	edge.Source = info.source
+	basetypes.ImportTargetClassification(info.source).ApplyToEdge(edge)
 	edge.Meta = map[string]any{
 		basetypes.MetaImportedName: info.importedName,
 		basetypes.MetaImportPath:   kotlinImportModulePath(info.path, info.importedName),
@@ -87,7 +87,7 @@ func parseKotlinImport(text string) kotlinImportInfo {
 		return kotlinImportInfo{}
 	}
 	info := kotlinImportInfo{source: kotlinImportSource(raw)}
-	info.isExternal = basetypes.IsExternalSource(info.source)
+	info.isExternal = basetypes.IsExternalModuleClass(info.source)
 	if idx := strings.LastIndex(raw, " as "); idx >= 0 {
 		info.alias = strings.TrimSpace(raw[idx+4:])
 		raw = strings.TrimSpace(raw[:idx])
@@ -108,12 +108,12 @@ func parseKotlinImport(text string) kotlinImportInfo {
 	return info
 }
 
-func kotlinImportSource(path string) string {
+func kotlinImportSource(path string) basetypes.ModuleClass {
 	if strings.HasPrefix(path, ".") {
-		return basetypes.SourceLocal
+		return basetypes.ModuleLocalProject
 	}
 	if strings.HasPrefix(path, "kotlin.") || strings.HasPrefix(path, "java.") || strings.HasPrefix(path, "javax.") {
-		return basetypes.SourceStd
+		return basetypes.ModuleStandardLibrary
 	}
-	return basetypes.SourceImport
+	return basetypes.ModuleUnknown
 }

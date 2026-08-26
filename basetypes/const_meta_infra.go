@@ -28,9 +28,9 @@ const (
 	MetaOperation = "operation" // Generic operation type.
 
 	// Workspace and manifest metadata.
-	MetaManifest    = "manifest"     // Manifest path.
-	MetaMemberDir   = "member_dir"   // Workspace member directory.
-	MetaIndirect    = "indirect"     // Indirect dependency marker.
+	MetaManifest         = "manifest"          // Manifest path.
+	MetaMemberDir        = "member_dir"        // Workspace member directory.
+	MetaIndirect         = "indirect"          // Indirect dependency marker.
 	MetaPackageWorkspace = "package_workspace" // Package workspace marker.
 
 	// Notebook cell metadata.

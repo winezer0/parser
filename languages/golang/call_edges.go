@@ -14,7 +14,7 @@ import (
 func (h *GoHandler) emitGoCallEdge(c goDeferredCall, callerID string, imports map[string]string, tenv typeEnv, em *tsemitter.NodeEmitter) {
 	toNode := buildCallTarget(c, imports, parserContextScopeID(em.Context), em.FilePath)
 	edge := basetypes.MakeEdge(callerID, toNode, basetypes.EdgeCalls, em.FilePath, c.line)
-	edge.Source = goCallTargetSource(c, imports)
+	goCallTargetClassification(c, imports).ApplyToEdge(edge)
 	stampGoImportCallCandidate(edge, c, imports)
 	applyGoReceiverName(edge, c, imports)
 
@@ -34,7 +34,7 @@ func (h *GoHandler) emitGoCallEdge(c goDeferredCall, callerID string, imports ma
 		spawnToNode := h.resolveSpawnTarget(c, em.Result, tenv)
 		spawnEdge := basetypes.MakeEdge(callerID, spawnToNode, basetypes.EdgeSpawns, em.FilePath, c.line)
 		if !spawnToNode.IsResolved {
-			spawnEdge.Source = basetypes.SourceUnknown
+			spawnEdge.ResolutionState = basetypes.ResolutionUnresolved
 		}
 		spawnEdge.Meta = map[string]any{basetypes.MetaMode: "goroutine"}
 		em.Result.AddEdge(em.PrepareEdge(spawnEdge))
@@ -179,7 +179,7 @@ type goAdvancedCallCtx struct {
 func (h *GoHandler) buildGoAdvancedCallEdge(c goDeferredCall, ctx goAdvancedCallCtx) *basetypes.Edge {
 	toNode := buildCallTarget(c, ctx.imports, parserContextScopeID(ctx.em.Context), ctx.em.FilePath)
 	edge := basetypes.MakeEdge(ctx.callerID, toNode, basetypes.EdgeCalls, ctx.em.FilePath, c.line)
-	edge.Source = goCallTargetSource(c, ctx.imports)
+	goCallTargetClassification(c, ctx.imports).ApplyToEdge(edge)
 	stampGoImportCallCandidate(edge, c, ctx.imports)
 	applyGoReceiverName(edge, c, ctx.imports)
 	applyGoReceiverOwnership(edge, c, ctx)
@@ -375,7 +375,7 @@ func (h *GoHandler) emitGoSpawnEdgeIfNeeded(c goDeferredCall, ctx goAdvancedCall
 	spawnToNode := h.resolveSpawnTarget(c, ctx.em.Result, ctx.tenv)
 	spawnEdge := basetypes.MakeEdge(ctx.callerID, spawnToNode, basetypes.EdgeSpawns, ctx.em.FilePath, c.line)
 	if !spawnToNode.IsResolved {
-		spawnEdge.Source = basetypes.SourceUnknown
+		spawnEdge.ResolutionState = basetypes.ResolutionUnresolved
 	}
 	spawnEdge.Meta = map[string]any{basetypes.MetaMode: "goroutine"}
 	ctx.em.Result.AddEdge(ctx.em.PrepareEdge(spawnEdge))
@@ -436,12 +436,12 @@ func (h *GoHandler) emitGoCallEdgeWithTemp(c goDeferredCall, callerID string, im
 	}
 }
 
-func goCallTargetSource(c goDeferredCall, imports map[string]string) string {
+func goCallTargetClassification(c goDeferredCall, imports map[string]string) basetypes.TargetClassification {
 	if !c.isSelector {
-		return basetypes.SourceUnknown
+		return basetypes.UnresolvedTargetClassification()
 	}
 	if _, ok := imports[c.receiver]; ok {
-		return basetypes.SourceImport
+		return basetypes.ImportTargetClassification(basetypes.ModuleUnknown)
 	}
-	return basetypes.SourceUnknown
+	return basetypes.UnresolvedTargetClassification()
 }

@@ -72,16 +72,17 @@ func (m *parserOwnedNodeMaterializer) stdPackageSymbolNodeID(tn basetypes.ToNode
 
 func (m *parserOwnedNodeMaterializer) addStdSymbolNode(id string, sym knownStdSymbol) string {
 	node := &basetypes.Node{
-		ID:       id,
-		Kind:     sym.Kind,
-		Name:     sym.Name,
-		Language: sym.Lang,
-		PkgName:  sym.Pkg,
-		TypeName: sym.TypeName,
-		Source:   basetypes.SourceStd,
+		ID:                id,
+		Kind:              sym.Kind,
+		Name:              sym.Name,
+		Language:          sym.Lang,
+		PkgName:           sym.Pkg,
+		TypeName:          sym.TypeName,
+		ModuleClass:       basetypes.ModuleStandardLibrary,
+		ResolutionState:   basetypes.ResolutionExternal,
+		DeclarationOrigin: basetypes.DeclarationSynthetic,
 		Meta: map[string]any{
 			basetypes.MetaBuiltin: true,
-			basetypes.MetaSource:  basetypes.SourceStd,
 		},
 	}
 	node = m.em.PrepareNode(node)

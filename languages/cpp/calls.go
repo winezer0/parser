@@ -24,7 +24,7 @@ type cppDeferredCall struct {
 	name        string
 	receiver    string
 	packagePath string
-	source      string
+	moduleClass basetypes.ModuleClass
 	line        int
 	isMember    bool
 	isNew       bool
@@ -82,8 +82,8 @@ func (h *CppHandler) emitCppDeferredCalls(em *tsemitter.NodeEmitter, src []byte,
 		}
 		edge := basetypes.MakeEdge(callerID, target, basetypes.EdgeCalls, filePath, call.line)
 		edge.ArgCount = call.argCount
-		if call.source != "" {
-			edge.Source = call.source
+		if call.moduleClass != basetypes.ModuleUnknown {
+			basetypes.ImportTargetClassification(call.moduleClass).ApplyToEdge(edge)
 			edge.Origin = basetypes.OriginASTInferred
 		}
 		if receiverType != "" {

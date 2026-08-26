@@ -13,7 +13,7 @@ func (m *parserOwnedNodeMaterializer) builtinTypeNodeID(tn basetypes.ToNode) str
 	toNode := basetypes.ToNode{
 		NodeKind:   basetypes.KindType,
 		Name:       name,
-		PkgName:    basetypes.SourceStd,
+		PkgName:    "std",
 		Language:   lang,
 		IsResolved: true,
 	}
@@ -26,15 +26,16 @@ func (m *parserOwnedNodeMaterializer) builtinTypeNodeID(tn basetypes.ToNode) str
 
 func (m *parserOwnedNodeMaterializer) addBuiltinTypeNode(id, name, lang string) string {
 	node := &basetypes.Node{
-		ID:       id,
-		Kind:     basetypes.KindType,
-		Name:     name,
-		Language: lang,
-		PkgName:  basetypes.SourceStd,
-		Source:   basetypes.SourceStd,
+		ID:                id,
+		Kind:              basetypes.KindType,
+		Name:              name,
+		Language:          lang,
+		PkgName:           "std",
+		ModuleClass:       basetypes.ModuleStandardLibrary,
+		ResolutionState:   basetypes.ResolutionExternal,
+		DeclarationOrigin: basetypes.DeclarationSynthetic,
 		Meta: map[string]any{
 			basetypes.MetaBuiltin: true,
-			basetypes.MetaSource:  basetypes.SourceStd,
 		},
 	}
 	node = m.em.PrepareNode(node)
@@ -54,7 +55,7 @@ func (m *parserOwnedNodeMaterializer) builtinFunctionNodeID(tn basetypes.ToNode)
 	toNode := basetypes.ToNode{
 		NodeKind:   basetypes.KindFunction,
 		Name:       name,
-		PkgName:    basetypes.SourceStd,
+		PkgName:    "std",
 		Language:   lang,
 		IsResolved: true,
 	}
@@ -67,15 +68,16 @@ func (m *parserOwnedNodeMaterializer) builtinFunctionNodeID(tn basetypes.ToNode)
 
 func (m *parserOwnedNodeMaterializer) addBuiltinFunctionNode(id, name, lang string) string {
 	node := &basetypes.Node{
-		ID:       id,
-		Kind:     basetypes.KindFunction,
-		Name:     name,
-		Language: lang,
-		PkgName:  basetypes.SourceStd,
-		Source:   basetypes.SourceStd,
+		ID:                id,
+		Kind:              basetypes.KindFunction,
+		Name:              name,
+		Language:          lang,
+		PkgName:           "std",
+		ModuleClass:       basetypes.ModuleStandardLibrary,
+		ResolutionState:   basetypes.ResolutionExternal,
+		DeclarationOrigin: basetypes.DeclarationSynthetic,
 		Meta: map[string]any{
 			basetypes.MetaBuiltin: true,
-			basetypes.MetaSource:  basetypes.SourceStd,
 		},
 	}
 	node = m.em.PrepareNode(node)

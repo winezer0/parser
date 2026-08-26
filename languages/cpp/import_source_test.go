@@ -10,10 +10,10 @@ func TestImportSourceClassification(t *testing.T) {
 	tests := []struct {
 		name string
 		path string
-		want string
+		want basetypes.ModuleClass
 	}{
-		{name: "quoted", path: "\"local.h\"", want: basetypes.SourceLocal},
-		{name: "system", path: "<vector>", want: basetypes.SourceStd},
+		{name: "quoted", path: "\"local.h\"", want: basetypes.ModuleLocalProject},
+		{name: "system", path: "<vector>", want: basetypes.ModuleStandardLibrary},
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {

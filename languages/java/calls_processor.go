@@ -32,7 +32,7 @@ func (h *JavaHandler) ProcessCalls(src []byte, em *tsemitter.NodeEmitter, ctx *b
 		toNode.Name = c.name
 		toNode.ArgCount = c.argCount
 		edge := basetypes.MakeEdge(callerID, toNode, basetypes.EdgeCalls, em.FilePath, c.line)
-		edge.Source = basetypes.SourceUnknown
+		edge.ResolutionState = basetypes.ResolutionUnresolved
 		if c.isSelector {
 			if recvType, evidence := h.resolveJavaCallReceiverType(c.receiver, c.callNode, src, hc.tenv, em.Result); recvType != "" {
 				edge.Meta = map[string]any{}
@@ -52,7 +52,7 @@ func (h *JavaHandler) ProcessCalls(src []byte, em *tsemitter.NodeEmitter, ctx *b
 				basetypes.MetaTemporalName: c.tempStartWorkflow,
 			}
 			startEdge := basetypes.MakeEdge(callerID, startToNode, basetypes.EdgeCalls, em.FilePath, c.line)
-			startEdge.Source = basetypes.SourceUnknown
+			startEdge.ResolutionState = basetypes.ResolutionUnresolved
 			startEdge.Vias = []string{basetypes.ViaTemporalStart}
 			startEdge.Meta = meta
 
@@ -68,7 +68,7 @@ func (h *JavaHandler) ProcessCalls(src []byte, em *tsemitter.NodeEmitter, ctx *b
 			signalToNode.Name = c.name
 			signalToNode.ArgCount = c.argCount
 			signalEdge := basetypes.MakeEdge(callerID, signalToNode, basetypes.EdgeCalls, em.FilePath, c.line)
-			signalEdge.Source = basetypes.SourceUnknown
+			signalEdge.ResolutionState = basetypes.ResolutionUnresolved
 			signalEdge.Vias = []string{via}
 			signalEdge.Meta = map[string]any{basetypes.MetaTemporalKind: c.tempSignalKind, basetypes.MetaTemporalName: c.tempSignalName}
 			langutils.StampReturnUsage(signalEdge, c.returnUsage)

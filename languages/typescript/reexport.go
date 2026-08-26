@@ -29,7 +29,7 @@ func (h *TSHandler) emitReExport(m prequery.QueryResult, em *tsemitter.NodeEmitt
 	node := &basetypes.Node{
 		ID: reexportNodeID, Kind: basetypes.KindImport, Name: path,
 		FilePath: em.FilePath, StartLine: line, StartCol: 0, EndLine: line, EndCol: 0, Language: basetypes.LanguageTypeScript,
-		Meta: basetypes.ApplyImportSourceMeta(map[string]any{basetypes.MetaPath: path, basetypes.MetaIsReexport: true}, importSource),
+		Meta: basetypes.ApplyImportClassificationMeta(map[string]any{basetypes.MetaPath: path, basetypes.MetaIsReexport: true}, importSource),
 	}
 	em.Result.AddNode(em.PrepareNode(node))
 	containsToNode := basetypes.ToNode{ID: reexportNodeID, IsResolved: true}
@@ -39,7 +39,7 @@ func (h *TSHandler) emitReExport(m prequery.QueryResult, em *tsemitter.NodeEmitt
 		toNode2 := basetypes.ToNode{NodeKind: basetypes.KindImport, PkgName: path, Name: binding.imported, ImportType: basetypes.ImportTypeModule, Language: basetypes.LanguageTypeScript, IsResolved: false}
 		reexportEdge := basetypes.MakeEdge(em.FileID, toNode2, basetypes.EdgeReExports, em.FilePath, line)
 		reexportEdge.Alias = binding.exported
-		reexportEdge.Source = importSource
+		basetypes.ImportTargetClassification(importSource).ApplyToEdge(reexportEdge)
 		reexportEdge.Meta = map[string]any{
 			basetypes.MetaImportPath: path, basetypes.MetaImportedName: binding.imported,
 			basetypes.MetaBindingKind:   basetypes.ImportBindingKindReExport,
