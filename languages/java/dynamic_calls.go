@@ -14,7 +14,7 @@ func (h *JavaHandler) emitJavaReflectionCall(c javaDeferredCall, callerID string
 		return false
 	}
 	expression := c.callNode.Content(src)
-	key, ok := javaReflectionKey(expression)
+	key, keyKind, ok := javaReflectionKey(expression)
 	if !ok {
 		return false
 	}
@@ -23,20 +23,23 @@ func (h *JavaHandler) emitJavaReflectionCall(c javaDeferredCall, callerID string
 	edge.Source = basetypes.SourceUnknown
 	basetypes.StampDynamicCallFact(edge, basetypes.DynamicCallFact{
 		Mechanism: basetypes.DynamicMechanismReflection, Expression: expression,
-		Key: key, KeyKind: basetypes.DynamicKeyLiteral, Receiver: c.receiver,
+		Key: key, KeyKind: keyKind, Receiver: c.receiver,
 		FilePath: em.FilePath, Line: c.line,
 	})
 	em.Result.AddEdge(em.PrepareEdge(edge))
 	return true
 }
 
-func javaReflectionKey(expression string) (string, bool) {
+func javaReflectionKey(expression string) (string, basetypes.DynamicKeyKind, bool) {
 	for _, marker := range []string{"getMethod(", "getDeclaredMethod("} {
 		start := strings.Index(expression, marker)
 		if start < 0 {
 			continue
 		}
 		value := strings.TrimSpace(expression[start+len(marker):])
+		if isJavaIdentifier(value) {
+			return value, basetypes.DynamicKeyConstant, true
+		}
 		if len(value) < 2 || value[0] != '"' {
 			continue
 		}
@@ -46,8 +49,21 @@ func javaReflectionKey(expression string) (string, bool) {
 		}
 		key, err := strconv.Unquote(value[:end+2])
 		if err == nil && key != "" {
-			return key, true
+			return key, basetypes.DynamicKeyLiteral, true
 		}
 	}
-	return "", false
+	return "", basetypes.DynamicKeyUnknown, false
+}
+
+func isJavaIdentifier(value string) bool {
+	if value == "" || (value[0] < 'A' || value[0] > 'Z') && (value[0] < 'a' || value[0] > 'z') && value[0] != '_' {
+		return false
+	}
+	for i := 1; i < len(value); i++ {
+		ch := value[i]
+		if (ch < 'A' || ch > 'Z') && (ch < 'a' || ch > 'z') && (ch < '0' || ch > '9') && ch != '_' {
+			return false
+		}
+	}
+	return true
 }

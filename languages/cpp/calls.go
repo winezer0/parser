@@ -56,6 +56,9 @@ func (h *CppHandler) emitCppDeferredCalls(em *tsemitter.NodeEmitter, src []byte,
 		if callerID == "" {
 			continue
 		}
+		if emitCppDynamicCall(em, call, callerID, src) {
+			continue
+		}
 		if call.isNew {
 			h.emitCppNewCallEdge(em, call, callerID, typeIndex)
 			continue

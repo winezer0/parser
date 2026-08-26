@@ -2,16 +2,22 @@ package kotlin
 
 import (
 	"github.com/winezer0/parser/pipeline"
+	"github.com/winezer0/parser/tsitter"
 )
 
 // kotlinDeferredCall deferred function call processing
 type kotlinDeferredCall struct {
-	name          string
-	receiver      string
-	receiverType  string
-	line          int
-	isMember      bool
-	isConstructor bool
+	name              string
+	receiver          string
+	receiverType      string
+	line              int
+	isMember          bool
+	isConstructor     bool
+	isDynamic         bool
+	dynamicKey        string
+	dynamicMechanism  string
+	dynamicExpression string
+	node              *tsitter.Node
 }
 
 // kotlinDeferredRead deferred processing of field reading

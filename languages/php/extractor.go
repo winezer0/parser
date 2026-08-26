@@ -32,12 +32,18 @@ func phpCaptureFunctionCall(node *sitter.Node, src []byte) phpDeferredCall {
 		name = fnNode.Content(src)
 	}
 	argsNode := node.ChildByFieldName("arguments")
-	return phpDeferredCall{
+	call := phpDeferredCall{
 		name:     name,
 		line:     int(node.StartPoint().Row) + 1,
 		node:     node,
 		argCount: phpCountArguments(argsNode),
 	}
+	if key, mechanism, ok := phpDynamicFunctionCall(name, node.Content(src)); ok {
+		call.isDynamic = true
+		call.dynamicKey = key
+		call.dynamicMechanism = mechanism
+	}
+	return call
 }
 
 // phpCaptureMemberCall captures a member method call expression such as $obj->method(...).
@@ -114,6 +120,9 @@ func (h *PhpHandler) emitPhpCallEdges(em *tsemitter.NodeEmitter, calls []phpDefe
 		callerID := funcRangeIndex.FindEnclosingFunc(c.line)
 		if callerID == "" {
 			callerID = em.FileID
+		}
+		if emitPhpDynamicCall(em, c, callerID, src) {
+			continue
 		}
 		var toNode basetypes.ToNode
 		switch {

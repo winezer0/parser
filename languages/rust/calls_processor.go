@@ -12,5 +12,5 @@ func (h *RustHandler) ProcessCalls(src []byte, em *tsemitter.NodeEmitter, ctx *b
 	if !ok {
 		return
 	}
-	h.emitRustDeferredCalls(em, hc.tenv, hc.aliases, hc.calls)
+	h.emitRustDeferredCalls(em, hc.tenv, hc.aliases, hc.calls, src)
 }

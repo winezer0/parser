@@ -85,7 +85,23 @@ func normalizeDynamicKey(raw string) (string, basetypes.DynamicKeyKind) {
 	if value, err := strconv.Unquote(trimmed); err == nil && value != "" {
 		return value, basetypes.DynamicKeyLiteral
 	}
+	if isDynamicIdentifier(trimmed) {
+		return trimmed, basetypes.DynamicKeyConstant
+	}
 	return trimmed, basetypes.DynamicKeyUnknown
+}
+
+func isDynamicIdentifier(value string) bool {
+	if value == "" || (value[0] < 'A' || value[0] > 'Z') && (value[0] < 'a' || value[0] > 'z') && value[0] != '_' {
+		return false
+	}
+	for i := 1; i < len(value); i++ {
+		ch := value[i]
+		if (ch < 'A' || ch > 'Z') && (ch < 'a' || ch > 'z') && (ch < '0' || ch > '9') && ch != '_' {
+			return false
+		}
+	}
+	return true
 }
 
 func boundedDynamicExpression(call pyDeferredCall) string {

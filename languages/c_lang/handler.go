@@ -16,6 +16,7 @@ type cDeferredCall struct {
 	name     string
 	line     int
 	argCount *basetypes.ArityRange
+	node     *tsitter.Node
 }
 
 // cDeferredFieldExpr deferred processing field expression
@@ -104,6 +105,7 @@ func (h *CHandler) ExtractNodes(src []byte, em *tsemitter.NodeEmitter, ctx *base
 				name:     m.Captures["call.name"].Text,
 				line:     expr.StartLine + 1,
 				argCount: cCallArgCount(expr.Node),
+				node:     expr.Node,
 			})
 		case m.Captures["var.def"] != nil:
 			h.emitVar(m, em, src)

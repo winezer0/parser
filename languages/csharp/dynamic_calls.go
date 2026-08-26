@@ -14,7 +14,7 @@ func (h *CSharpHandler) emitCSharpReflectionCall(c csharpDeferredCall, callerID 
 		return false
 	}
 	expression := c.node.Content(src)
-	key, ok := csharpReflectionKey(expression)
+	key, keyKind, ok := csharpReflectionKey(expression)
 	if !ok {
 		return false
 	}
@@ -23,26 +23,45 @@ func (h *CSharpHandler) emitCSharpReflectionCall(c csharpDeferredCall, callerID 
 	edge.Source = basetypes.SourceUnknown
 	basetypes.StampDynamicCallFact(edge, basetypes.DynamicCallFact{
 		Mechanism: basetypes.DynamicMechanismReflection, Expression: expression,
-		Key: key, KeyKind: basetypes.DynamicKeyLiteral, Receiver: c.receiver,
+		Key: key, KeyKind: keyKind, Receiver: c.receiver,
 		FilePath: em.FilePath, Line: c.line,
 	})
 	em.Result.AddEdge(em.PrepareEdge(edge))
 	return true
 }
 
-func csharpReflectionKey(expression string) (string, bool) {
+func csharpReflectionKey(expression string) (string, basetypes.DynamicKeyKind, bool) {
 	start := strings.Index(expression, "GetMethod(")
 	if start < 0 {
-		return "", false
+		return "", basetypes.DynamicKeyUnknown, false
 	}
 	value := strings.TrimSpace(expression[start+len("GetMethod("):])
+	if isCSharpIdentifier(value) {
+		return value, basetypes.DynamicKeyConstant, true
+	}
 	if len(value) < 2 || value[0] != '"' {
-		return "", false
+		return "", basetypes.DynamicKeyUnknown, false
 	}
 	end := strings.IndexByte(value[1:], '"')
 	if end < 0 {
-		return "", false
+		return "", basetypes.DynamicKeyUnknown, false
 	}
 	key, err := strconv.Unquote(value[:end+2])
-	return key, err == nil && key != ""
+	if err == nil && key != "" {
+		return key, basetypes.DynamicKeyLiteral, true
+	}
+	return "", basetypes.DynamicKeyUnknown, false
+}
+
+func isCSharpIdentifier(value string) bool {
+	if value == "" || (value[0] < 'A' || value[0] > 'Z') && (value[0] < 'a' || value[0] > 'z') && value[0] != '_' {
+		return false
+	}
+	for i := 1; i < len(value); i++ {
+		ch := value[i]
+		if (ch < 'A' || ch > 'Z') && (ch < 'a' || ch > 'z') && (ch < '0' || ch > '9') && ch != '_' {
+			return false
+		}
+	}
+	return true
 }

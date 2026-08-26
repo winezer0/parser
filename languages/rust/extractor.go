@@ -2,16 +2,21 @@ package rust
 
 import (
 	"github.com/winezer0/parser/pipeline"
+	"github.com/winezer0/parser/tsitter"
 )
 
 // rustDeferredCall Function call deferred for processing
 type rustDeferredCall struct {
-	name       string
-	receiver   string
-	line       int
-	isSelector bool
-	isConsole  bool
-	path       string
+	name              string
+	receiver          string
+	line              int
+	isSelector        bool
+	isConsole         bool
+	path              string
+	node              *tsitter.Node
+	isDynamic         bool
+	dynamicKey        string
+	dynamicExpression string
 }
 
 // rustDeferredRead Field read deferred for processing

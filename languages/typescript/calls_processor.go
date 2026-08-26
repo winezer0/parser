@@ -143,7 +143,23 @@ func dynamicTSKey(raw string) (string, basetypes.DynamicKeyKind) {
 	if len(value) >= 2 && ((value[0] == '"' && value[len(value)-1] == '"') || (value[0] == '\'' && value[len(value)-1] == '\'')) {
 		return strings.TrimSpace(value[1 : len(value)-1]), basetypes.DynamicKeyLiteral
 	}
+	if isDynamicIdentifier(value) {
+		return value, basetypes.DynamicKeyConstant
+	}
 	return value, basetypes.DynamicKeyUnknown
+}
+
+func isDynamicIdentifier(value string) bool {
+	if value == "" || (value[0] < 'A' || value[0] > 'Z') && (value[0] < 'a' || value[0] > 'z') && value[0] != '_' {
+		return false
+	}
+	for i := 1; i < len(value); i++ {
+		ch := value[i]
+		if (ch < 'A' || ch > 'Z') && (ch < 'a' || ch > 'z') && (ch < '0' || ch > '9') && ch != '_' {
+			return false
+		}
+	}
+	return true
 }
 
 func boundedTSExpression(node *sitter.Node, src []byte) string {

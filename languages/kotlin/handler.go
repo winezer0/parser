@@ -114,12 +114,19 @@ func (h *KtHandler) ExtractNodes(src []byte, em *tsemitter.NodeEmitter, ctx *bas
 		case m.Captures["callm.expr"] != nil:
 			expr := m.Captures["callm.expr"]
 			receiver := m.Captures["callm.receiver"].Text
+			callName := m.Captures["callm.method"].Text
+			dynamicKey, dynamicMechanism := kotlinDynamicCallKey(expr.Node, callName, src)
 			calls = append(calls, kotlinDeferredCall{
-				name:         m.Captures["callm.method"].Text,
-				receiver:     receiver,
-				receiverType: kotlinReceiverTypeForCall(expr.Node, receiver, tenv, aliases, src),
-				line:         expr.StartLine + 1,
-				isMember:     true,
+				name:              callName,
+				receiver:          receiver,
+				receiverType:      kotlinReceiverTypeForCall(expr.Node, receiver, tenv, aliases, src),
+				line:              expr.StartLine + 1,
+				isMember:          true,
+				isDynamic:         dynamicKey != "",
+				dynamicKey:        dynamicKey,
+				dynamicMechanism:  dynamicMechanism,
+				dynamicExpression: expr.Node.Content(src),
+				node:              expr.Node,
 			})
 		case m.Captures["call.expr"] != nil:
 			expr := m.Captures["call.expr"]
