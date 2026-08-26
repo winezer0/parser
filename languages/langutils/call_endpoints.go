@@ -119,6 +119,9 @@ func (idx *callableEndpointIndex) recordLocalType(localID, typeID string) {
 }
 
 func resolveCallableEdge(edge *basetypes.Edge, index *callableEndpointIndex) {
+	if basetypes.IsDynamicCallEdge(edge) {
+		return
+	}
 	edge.From = resolveCallableEndpoint(edge.From, edge, index)
 	edge.To = resolveCallableEndpoint(edge.To, edge, index)
 }
@@ -165,7 +168,7 @@ func resolveCallableCallTargetsFromResultSources(result *basetypes.ExtractionRes
 		return
 	}
 	for _, edge := range result.Edges {
-		if edge == nil || edge.Kind != basetypes.EdgeCalls {
+		if edge == nil || edge.Kind != basetypes.EdgeCalls || basetypes.IsDynamicCallEdge(edge) {
 			continue
 		}
 		edge.To = resolveCallableCallTargetFromLine(edge.To, edge, index)

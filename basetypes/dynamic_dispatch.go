@@ -71,6 +71,21 @@ func (f DynamicCallFact) IsDynamic() bool {
 	return f.Mechanism != ""
 }
 
+// IsDynamicCallEdge reports whether an edge is a dynamic call fact owned by the resolver.
+func IsDynamicCallEdge(edge *Edge) bool {
+	if edge == nil || edge.Kind != EdgeCalls {
+		return false
+	}
+	if DynamicCallFactFromEdge(edge).IsDynamic() {
+		return true
+	}
+	if edge.Meta == nil {
+		return false
+	}
+	_, ok := edge.Meta[MetaDynShape].(string)
+	return ok
+}
+
 // Capability identifies an optional language extraction or semantic feature.
 type Capability string
 

@@ -20,7 +20,7 @@ func MaterializeParserOwnedEndpoints(em *tsemitter.NodeEmitter) {
 	}
 	m := newParserOwnedNodeMaterializer(em)
 	for _, edge := range em.Result.Edges {
-		if edge == nil {
+		if edge == nil || basetypes.IsDynamicCallEdge(edge) {
 			continue
 		}
 		edge.From = m.materialize(edge, edge.From)
