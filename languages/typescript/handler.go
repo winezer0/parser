@@ -23,6 +23,7 @@ type tsHandlerContext struct {
 	annotationSeen     map[string]bool
 	functionBodies     *langutils.FunctionBodyIndex
 	closureFunctionIDs map[string]string
+	receiverTypes      *tsCallTypeIndex
 }
 
 const tsCtxKey = "tsHandlerContext"

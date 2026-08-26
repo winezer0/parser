@@ -30,17 +30,11 @@ func (h *TSHandler) emitConstructorParamProp(m prequery.QueryResult, em *tsemitt
 		meta[basetypes.MetaFieldType] = normalizeTypeName(typeText)
 	}
 	id := em.Result.AddNode(em.Node(tsemitter.NodeSpec{Kind: basetypes.KindField, Name: name, StartLine: def.StartLine + 1, StartCol: def.StartCol, EndLine: def.EndLine + 1, EndCol: def.EndCol, TypeName: className, Meta: meta, ArgCount: nil}))
-	typeID := basetypes.ToNodeIDWithContext(basetypes.ToNode{
-		FilePath:   em.FilePath,
-		Name:       className,
-		NodeKind:   basetypes.KindType,
-		StartLine:  def.StartLine + 1,
-		StartCol:   0,
-		PkgName:    em.PkgName,
-		IsResolved: true,
-	}, em.Context)
-	toNode := basetypes.ToNode{ID: typeID, IsResolved: true}
-	em.Result.AddEdge(em.PrepareEdge(basetypes.MakeEdge(id, toNode, basetypes.EdgeMemberOf, em.FilePath, def.StartLine+1)))
+	owner := findTSTypeOwnerID(em, em.Root, className, src)
+	if owner.ID == "" && owner.Name == "" {
+		return
+	}
+	em.Result.AddEdge(em.PrepareEdge(basetypes.MakeEdge(id, owner, basetypes.EdgeMemberOf, em.FilePath, def.StartLine+1)))
 }
 
 // extractTSParamType extracts type text from a required_parameter node

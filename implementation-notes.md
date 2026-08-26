@@ -36,3 +36,8 @@ edges remain unresolved until codeindex confirms the cross-file class method.
 - 删除 `Node.Source`、`Edge.Source`、旧 Source 常量与兼容辅助函数。
 - Parser 统一产出 `ModuleClass`、`ResolutionState`、`DeclarationOrigin`、`TargetRelation`、`ResolutionEvidence` 和 `BoundaryKind`；导入临时 metadata 在 NodeEmitter 阶段提升为类型字段并立即清理。
 - 11 种语言解析器及动态调用、数据流事实、快照基线已迁移；全量测试 2488 项通过，`go vet ./...` 通过。
+
+## 2026-08-27：TypeScript 构造参数属性调用
+
+- 构造参数属性的 `member_of` 边改为复用已发射的 canonical 类型节点，避免使用参数行号重建不存在的类型 ID。
+- `this.field.method()` 通过调用者类型和字段 `field_type` 形成 typed receiver 证据；该规则适用于普通属性和构造参数属性，不依赖特定业务类名。

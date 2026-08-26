@@ -84,7 +84,12 @@ func TestTSFieldEdge_ConstructorParamProps(t *testing.T) {
 	}
 
 	var found int
+	var ownerID string
+	fieldIDs := make(map[string]string, len(expected))
 	for _, n := range result.Nodes {
+		if n.Kind == basetypes.KindType && n.Name == "UserService" {
+			ownerID = n.ID
+		}
 		if n.Kind != basetypes.KindField {
 			continue
 		}
@@ -93,6 +98,7 @@ func TestTSFieldEdge_ConstructorParamProps(t *testing.T) {
 			continue
 		}
 		found++
+		fieldIDs[n.Name] = n.ID
 		if n.Meta[basetypes.MetaIsConstructorParam] != true {
 			t.Errorf("%s: expected is_constructor_param=true, got %v", n.Name, n.Meta[basetypes.MetaIsConstructorParam])
 		}
@@ -108,6 +114,21 @@ func TestTSFieldEdge_ConstructorParamProps(t *testing.T) {
 	}
 	if found != len(expected) {
 		t.Fatalf("expected %d constructor param props, found %d", len(expected), found)
+	}
+	if ownerID == "" {
+		t.Fatal("expected UserService type node")
+	}
+	for name, fieldID := range fieldIDs {
+		foundOwner := false
+		for _, edge := range result.Edges {
+			if edge.From == fieldID && edge.To == ownerID && edge.Kind == basetypes.EdgeMemberOf {
+				foundOwner = true
+				break
+			}
+		}
+		if !foundOwner {
+			t.Errorf("%s: expected member_of edge to canonical UserService node", name)
+		}
 	}
 }
 

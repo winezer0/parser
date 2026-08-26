@@ -19,6 +19,7 @@ func (h *TSHandler) ProcessCalls(src []byte, em *tsemitter.NodeEmitter, ctx *bas
 
 	rnVars := langutils.RNNativeModuleVars(src)
 	funcRangeIndex := basetypes.BuildFuncRangeIndex(em.Result)
+	hc.receiverTypes = newTSCallTypeIndex(em.Result, hc.tenv)
 	for _, c := range hc.calls {
 		callerID := funcRangeIndex.FindEnclosingFunc(c.line)
 		if callerID == "" {
@@ -89,7 +90,7 @@ func (h *TSHandler) ProcessCalls(src []byte, em *tsemitter.NodeEmitter, ctx *bas
 		toNode.ArgCount = c.argCount
 		edge := basetypes.MakeEdge(callerID, toNode, basetypes.EdgeCalls, em.FilePath, c.line)
 		edge.Meta = map[string]any{basetypes.MetaReceiver: c.receiver}
-		if recvType, ok := hc.tenv[c.receiver]; ok {
+		if recvType := hc.receiverTypes.receiverType(callerID, c.receiver); recvType != "" {
 			basetypes.StampReceiverTypeEvidence(edge.Meta, em.Result, recvType, basetypes.ReceiverEvidenceTyped)
 		} else {
 			edge.Meta[basetypes.MetaReceiverEvidence] = basetypes.ReceiverEvidenceNone
@@ -148,11 +149,53 @@ func emitTSDynamicCall(callerID string, call deferredCall, hc *tsHandlerContext,
 		stampTSImportCallCandidate(edge, call.receiver, binding.ImportedName, binding.ImportPath)
 	}
 	if hc != nil {
-		if receiverType := hc.tenv[call.receiver]; receiverType != "" {
+		if receiverType := hc.receiverTypes.receiverType(callerID, call.receiver); receiverType != "" {
 			basetypes.StampReceiverTypeEvidence(edge.Meta, em.Result, receiverType, basetypes.ReceiverEvidenceTyped)
 		}
 	}
 	em.Result.AddEdge(em.PrepareEdge(edge))
+}
+
+type tsCallTypeIndex struct {
+	directTypes typeEnv
+	callerTypes map[string]string
+	fieldTypes  map[string]string
+}
+
+// newTSCallTypeIndex indexes typed call receivers once per source file.
+func newTSCallTypeIndex(result *basetypes.ExtractionResult, directTypes typeEnv) *tsCallTypeIndex {
+	index := &tsCallTypeIndex{directTypes: directTypes, callerTypes: make(map[string]string), fieldTypes: make(map[string]string)}
+	if result == nil {
+		return index
+	}
+	for _, node := range result.Nodes {
+		if node == nil {
+			continue
+		}
+		if node.Kind == basetypes.KindFunction || node.Kind == basetypes.KindMethod || node.Kind == basetypes.KindClosure {
+			index.callerTypes[node.ID] = node.TypeName
+		}
+		if node.Kind == basetypes.KindField && node.TypeName != "" && node.Name != "" {
+			fieldType, _ := node.Meta[basetypes.MetaFieldType].(string)
+			index.fieldTypes[node.TypeName+"\x00"+node.Name] = normalizeTypeName(fieldType)
+		}
+	}
+	return index
+}
+
+// receiverType resolves direct variables and this.field receivers from typed parser facts.
+func (index *tsCallTypeIndex) receiverType(callerID, receiver string) string {
+	if index == nil {
+		return ""
+	}
+	if receiverType := index.directTypes[receiver]; receiverType != "" {
+		return receiverType
+	}
+	fieldName, ok := strings.CutPrefix(strings.TrimSpace(receiver), "this.")
+	if !ok || fieldName == "" || strings.Contains(fieldName, ".") {
+		return ""
+	}
+	return index.fieldTypes[index.callerTypes[callerID]+"\x00"+fieldName]
 }
 
 func dynamicTSKey(raw string) (string, basetypes.DynamicKeyKind) {
