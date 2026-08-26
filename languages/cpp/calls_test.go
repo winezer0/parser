@@ -58,7 +58,7 @@ func TestExtractUnresolvedCallEdgeArgCount(t *testing.T) {
 	}
 
 	for _, edge := range result.Edges {
-		if edge.Kind == basetypes.EdgeCalls && edge.From == findCppFuncNodeID(result, "run") && edge.To == (basetypes.ToNode{NodeKind: basetypes.KindFunction, Name: "ping", IsResolved: false}.ToNodeID()) {
+		if edge.Kind == basetypes.EdgeCalls && edge.From == findCppFuncNodeID(result, "run") && edge.To == (basetypes.ToNode{NodeKind: basetypes.KindFunction, Name: "ping", Language: basetypes.LanguageCpp, IsResolved: false}.ToNodeID()) {
 			if edge.ArgCount == nil || !edge.ArgCount.Contains(2) {
 				t.Fatalf("expected unresolved edge arg count 2, got %#v", edge.ArgCount)
 			}

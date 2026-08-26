@@ -21,13 +21,15 @@ type cppMethodIndex map[string][]cppMethodInfo
 
 // cppDeferredCall is a deferred call
 type cppDeferredCall struct {
-	name     string
-	receiver string
-	line     int
-	isMember bool
-	isNew    bool
-	node     *sitter.Node
-	argCount *basetypes.ArityRange
+	name        string
+	receiver    string
+	packagePath string
+	source      string
+	line        int
+	isMember    bool
+	isNew       bool
+	node        *sitter.Node
+	argCount    *basetypes.ArityRange
 }
 
 // emitCppDeferredCalls emits deferred call edges
@@ -72,10 +74,14 @@ func (h *CppHandler) emitCppDeferredCalls(em *tsemitter.NodeEmitter, src []byte,
 		if call.isMember {
 			target = basetypes.ToNode{TypeName: "*", Method: call.name, Language: basetypes.LanguageCpp, NodeKind: basetypes.KindMethod, IsResolved: false}
 		} else {
-			target = basetypes.ToNode{NodeKind: basetypes.KindFunction, Name: call.name, IsResolved: false}
+			target = basetypes.ToNode{NodeKind: basetypes.KindFunction, Name: call.name, Language: basetypes.LanguageCpp, PkgName: call.packagePath, IsResolved: false}
 		}
 		edge := basetypes.MakeEdge(callerID, target, basetypes.EdgeCalls, filePath, call.line)
 		edge.ArgCount = call.argCount
+		if call.source != "" {
+			edge.Source = call.source
+			edge.Origin = basetypes.OriginASTInferred
+		}
 		if receiverType != "" {
 			edge.Meta = map[string]any{basetypes.MetaReceiverType: receiverType}
 		}

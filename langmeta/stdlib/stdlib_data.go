@@ -87,7 +87,7 @@ var stdlibTable = []stdlibEntry{
 		"dart:",
 	}},
 	{Language: basetypes.LanguageCpp, Prefixes: []string{
-		"std::", "boost::",
+		"std::", "boost::", "cstdlib", "stdlib.h",
 	}},
 	{Language: basetypes.LanguagePHP, Prefixes: []string{
 		"\\",

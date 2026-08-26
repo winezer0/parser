@@ -4,6 +4,7 @@ import (
 	"strings"
 
 	"github.com/winezer0/parser/basetypes"
+	"github.com/winezer0/parser/langmeta/stdlib"
 	"github.com/winezer0/parser/prequery"
 	"github.com/winezer0/parser/tsemitter"
 )
@@ -48,6 +49,51 @@ func (h *CppHandler) emitInclude(m prequery.QueryResult, em *tsemitter.NodeEmitt
 		BindingKind: basetypes.ImportBindingKindSideEffect,
 	})
 	em.Result.AddEdge(em.PrepareEdge(importsEdge))
+}
+
+func cppAnnotateStandardLibraryCalls(result *basetypes.ExtractionResult, calls []cppDeferredCall) {
+	if result == nil || len(calls) == 0 {
+		return
+	}
+	includes := make(map[string]struct{})
+	for _, node := range result.Nodes {
+		if node == nil || node.Kind != basetypes.KindImport {
+			continue
+		}
+		includes[node.PkgName] = struct{}{}
+	}
+	packagePath := ""
+	if _, ok := includes["cstdlib"]; ok {
+		packagePath = "cstdlib"
+	} else if _, ok := includes["stdlib.h"]; ok {
+		packagePath = "cstdlib"
+	}
+	if packagePath == "" {
+		return
+	}
+	for index := range calls {
+		call := &calls[index]
+		if call.isMember || call.name == "" || hasLocalCppCallable(result, call.name) {
+			continue
+		}
+		if _, ok := stdlib.LookupFunction(basetypes.LanguageCpp, packagePath, call.name); !ok {
+			continue
+		}
+		call.packagePath = packagePath
+		call.source = basetypes.SourceStd
+	}
+}
+
+func hasLocalCppCallable(result *basetypes.ExtractionResult, name string) bool {
+	for _, node := range result.Nodes {
+		if node == nil || (node.Kind != basetypes.KindFunction && node.Kind != basetypes.KindMethod) {
+			continue
+		}
+		if node.Name == name {
+			return true
+		}
+	}
+	return false
 }
 func cppIncludeSource(rawPath string) string {
 	if strings.HasPrefix(strings.TrimSpace(rawPath), "\"") {

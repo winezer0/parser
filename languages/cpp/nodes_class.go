@@ -155,7 +155,6 @@ func (h *CppHandler) emitClassMethod(m prequery.QueryResult, em *tsemitter.NodeE
 	em.Seen[id] = true
 	meta := map[string]any{basetypes.MetaReceiver: className}
 	stampCppFunctionShape(def.Node, src, meta)
-	ns := id
 	node := &basetypes.Node{
 		ID: id, Kind: basetypes.KindMethod, Name: name, TypeName: className,
 		FilePath: em.FilePath, StartLine: def.StartLine + 1, EndLine: def.EndLine + 1,
@@ -163,19 +162,10 @@ func (h *CppHandler) emitClassMethod(m prequery.QueryResult, em *tsemitter.NodeE
 		StartCol: def.StartCol, EndCol: def.EndCol,
 	}
 	em.Result.AddNode(em.PrepareNode(node))
-	typeID := basetypes.ToNodeIDWithContext(basetypes.ToNode{
-		FilePath:   em.FilePath,
-		Name:       className,
-		NodeKind:   basetypes.KindType,
-		StartLine:  def.StartLine + 1,
-		StartCol:   def.StartCol,
-		PkgName:    em.PkgName,
-		IsResolved: true,
-	}, em.Context)
-	edge := &basetypes.Edge{
-		From: ns, To: typeID, Kind: basetypes.EdgeMemberOf, SourceFile: em.FilePath, Line: def.StartLine + 1,
-	}
-	em.Result.AddEdge(em.PrepareEdge(edge))
+	// An out-of-line definition does not emit its owning type node in this
+	// file. The declaration/header extraction supplies the canonical type and
+	// method identity; emitting a file-local member_of edge here would create a
+	// dangling persisted endpoint and cause codeindex to reject the whole file.
 	h.emitCppFunctionShapeSubGraph(id, def.Node, src, em.FilePath, def.StartLine+1, em.Result, em.Context)
 }
 func (h *CppHandler) isCppClassMethod(m prequery.QueryResult, src []byte) bool {

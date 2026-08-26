@@ -126,6 +126,7 @@ func (h *CppHandler) ExtractNodes(src []byte, em *tsemitter.NodeEmitter, ctx *ba
 	})
 
 	nsMap := buildCppNamespaceMap(em.Root, src)
+	cppAnnotateStandardLibraryCalls(em.Result, calls)
 	funcRanges := buildFuncRanges(em.Result)
 	ctx.Set(cppCtxKey, &cppHandlerContext{
 		calls:          calls,

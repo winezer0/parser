@@ -3,6 +3,8 @@ package stdlib
 import "github.com/winezer0/parser/basetypes"
 
 var standardFunctionsAdditional = []Function{
+	{Language: basetypes.LanguageCpp, PackagePath: "cstdlib", Name: "system", Kind: basetypes.KindFunction, ArgCount: exactArity(1)},
+	{Language: basetypes.LanguageCpp, PackagePath: "cstdlib", Name: "popen", Kind: basetypes.KindFunction, ArgCount: exactArity(2)},
 	{Language: basetypes.LanguagePython, PackagePath: "os", Name: "system", Kind: basetypes.KindFunction, ArgCount: exactArity(1)},
 	{Language: basetypes.LanguagePython, PackagePath: "os", Name: "popen", Kind: basetypes.KindFunction, ArgCount: arityRange(1, exactArityPtr(2))},
 	{Language: basetypes.LanguagePython, PackagePath: "os", Name: "execv", Kind: basetypes.KindFunction, ArgCount: exactArity(2)},

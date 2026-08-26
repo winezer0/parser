@@ -128,6 +128,17 @@ func TestStandardLibraryCatalogCoversCrossLanguageProcessAPIs(t *testing.T) {
 	}
 }
 
+func TestStandardLibraryCatalogCoversCppProcessAPIs(t *testing.T) {
+	for _, name := range []string{"system", "popen"} {
+		t.Run(name, func(t *testing.T) {
+			function, ok := LookupFunction(basetypes.LanguageCpp, "cstdlib", name)
+			if !ok || function.ArgCount == nil {
+				t.Fatalf("missing C++ standard-library function %q: %#v, %v", name, function, ok)
+			}
+		})
+	}
+}
+
 func TestStandardLibraryCatalogCoversAdditionalAuditAPIs(t *testing.T) {
 	functions := []struct {
 		language, packagePath, name string
