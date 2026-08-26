@@ -93,6 +93,12 @@ func emitJSDynamicCall(callerID string, call jsDeferredCall, src []byte, em *tse
 	if key == "" {
 		toNode.Method = "*"
 	}
+	binding, importedReceiver := jsImportBindingFor(em.Result, call.receiver)
+	if importedReceiver {
+		toNode.PkgName = binding.ImportPath
+		toNode.ImportType = basetypes.ImportTypeModule
+		toNode.TypeName = jsImportedReceiverType(binding)
+	}
 	edge := basetypes.MakeEdge(callerID, toNode, basetypes.EdgeCalls, em.FilePath, call.line)
 	edge.Source = basetypes.SourceUnknown
 	basetypes.StampDynamicCallFact(edge, basetypes.DynamicCallFact{
@@ -100,6 +106,9 @@ func emitJSDynamicCall(callerID string, call jsDeferredCall, src []byte, em *tse
 		Expression: boundedJSExpression(call.expr, src), Key: key, KeyKind: keyKind,
 		Receiver: call.receiver, FilePath: em.FilePath, Line: call.line,
 	})
+	if importedReceiver {
+		stampJSImportCallCandidate(edge, call.receiver, binding.ImportedName, binding.ImportPath)
+	}
 	em.Result.AddEdge(em.PrepareEdge(edge))
 }
 
@@ -139,20 +148,10 @@ func boundedJSExpression(node *sitter.Node, src []byte) string {
 }
 
 func jsImportBindingFor(result *basetypes.ExtractionResult, localName string) (basetypes.ImportBindingFact, bool) {
-	if result == nil || localName == "" {
+	if result == nil {
 		return basetypes.ImportBindingFact{}, false
 	}
-	var found basetypes.ImportBindingFact
-	for _, binding := range result.ImportBindingFacts {
-		if binding.LocalName != localName {
-			continue
-		}
-		if found.LocalName != "" && (found.ImportPath != binding.ImportPath || found.ImportedName != binding.ImportedName) {
-			return basetypes.ImportBindingFact{}, false
-		}
-		found = binding
-	}
-	return found, found.LocalName != ""
+	return basetypes.UniqueImportBindingForLocalName(result.ImportBindingFacts, localName)
 }
 
 func jsImportedReceiverType(binding basetypes.ImportBindingFact) string {

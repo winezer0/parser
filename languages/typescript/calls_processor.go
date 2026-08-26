@@ -123,6 +123,14 @@ func emitTSDynamicCall(callerID string, call deferredCall, hc *tsHandlerContext,
 	if key == "" {
 		toNode.Method = "*"
 	}
+	binding, importedReceiver := tsImportBindingFor(em.Result, call.receiver)
+	if importedReceiver {
+		toNode.PkgName = binding.ImportPath
+		toNode.ImportType = basetypes.ImportTypeModule
+		if binding.ImportedName != "" && binding.ImportedName != "*" && binding.ImportedName != "default" {
+			toNode.TypeName = binding.ImportedName
+		}
+	}
 	edge := basetypes.MakeEdge(callerID, toNode, basetypes.EdgeCalls, em.FilePath, call.line)
 	edge.Source = basetypes.SourceUnknown
 	basetypes.StampDynamicCallFact(edge, basetypes.DynamicCallFact{
@@ -130,6 +138,9 @@ func emitTSDynamicCall(callerID string, call deferredCall, hc *tsHandlerContext,
 		Expression: boundedTSExpression(call.expr, src), Key: key, KeyKind: keyKind,
 		Receiver: call.receiver, FilePath: em.FilePath, Line: call.line,
 	})
+	if importedReceiver {
+		stampTSImportCallCandidate(edge, call.receiver, binding.ImportedName, binding.ImportPath)
+	}
 	if hc != nil {
 		if receiverType := hc.tenv[call.receiver]; receiverType != "" {
 			basetypes.StampReceiverTypeEvidence(edge.Meta, em.Result, receiverType, basetypes.ReceiverEvidenceTyped)
@@ -174,20 +185,10 @@ func boundedTSExpression(node *sitter.Node, src []byte) string {
 }
 
 func tsImportBindingFor(result *basetypes.ExtractionResult, localName string) (basetypes.ImportBindingFact, bool) {
-	if result == nil || localName == "" {
+	if result == nil {
 		return basetypes.ImportBindingFact{}, false
 	}
-	var found basetypes.ImportBindingFact
-	for _, binding := range result.ImportBindingFacts {
-		if binding.LocalName != localName {
-			continue
-		}
-		if found.LocalName != "" && (found.ImportPath != binding.ImportPath || found.ImportedName != binding.ImportedName) {
-			return basetypes.ImportBindingFact{}, false
-		}
-		found = binding
-	}
-	return found, found.LocalName != ""
+	return basetypes.UniqueImportBindingForLocalName(result.ImportBindingFacts, localName)
 }
 
 func stampTSImportCallCandidate(edge *basetypes.Edge, localName, importedName, importPath string) {

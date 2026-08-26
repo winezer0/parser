@@ -131,6 +131,33 @@ function handler() {
 	t.Fatal("expected imported call edge")
 }
 
+func TestExtractDynamicImportedCallCarriesExactBinding(t *testing.T) {
+	src := []byte(`import * as api from "./lib";
+function handler() {
+    api["run"]();
+}
+`)
+	result, err := NewJavaScriptExtractor().Extract("test.js", src, nil)
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, edge := range result.Edges {
+		fact := basetypes.DynamicCallFactFromEdge(edge)
+		if edge.Kind != basetypes.EdgeCalls || fact.Key != "run" {
+			continue
+		}
+		target := basetypes.ParseToNode(edge.To)
+		if target.IsResolved || target.PkgName != "./lib" || target.Method != "run" || target.ImportType != basetypes.ImportTypeModule {
+			t.Fatalf("dynamic target = %#v", target)
+		}
+		if edge.Meta[basetypes.MetaImportPath] != "./lib" || edge.Meta[basetypes.MetaImportLocalName] != "api" || edge.Meta[basetypes.MetaImportedName] != "*" {
+			t.Fatalf("dynamic import metadata = %#v", edge.Meta)
+		}
+		return
+	}
+	t.Fatal("expected dynamic imported call edge")
+}
+
 // assertJSImportBindingFact verifies the parser-owned structured binding fact.
 func assertJSImportBindingFact(t *testing.T, facts []basetypes.ImportBindingFact, path, alias, imported string) {
 	t.Helper()
