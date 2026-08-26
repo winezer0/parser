@@ -124,6 +124,9 @@ func emitTSDynamicCall(callerID string, call deferredCall, hc *tsHandlerContext,
 		toNode.Method = "*"
 	}
 	binding, importedReceiver := tsImportBindingFor(em.Result, call.receiver)
+	if importedReceiver && !tsImportVisibleAtCall(call.expr, call.receiver, src) {
+		importedReceiver = false
+	}
 	if importedReceiver {
 		toNode.PkgName = binding.ImportPath
 		toNode.ImportType = basetypes.ImportTypeModule
@@ -138,6 +141,9 @@ func emitTSDynamicCall(callerID string, call deferredCall, hc *tsHandlerContext,
 		Expression: boundedTSExpression(call.expr, src), Key: key, KeyKind: keyKind,
 		Receiver: call.receiver, FilePath: em.FilePath, Line: call.line,
 	})
+	if _, imported := tsImportBindingFor(em.Result, call.receiver); imported && !importedReceiver {
+		edge.Meta[basetypes.MetaImportShadowed] = true
+	}
 	if importedReceiver {
 		stampTSImportCallCandidate(edge, call.receiver, binding.ImportedName, binding.ImportPath)
 	}
