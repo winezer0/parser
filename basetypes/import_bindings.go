@@ -23,8 +23,8 @@ func NormalizeImportBindingFacts(facts []ImportBindingFact) ([]ImportBindingFact
 		if fact.ResolutionSource == "" {
 			fact.ResolutionSource = ImportBindingSourceParserHeuristic
 		}
-		if fact.Confidence == "" {
-			fact.Confidence = ImportBindingConfidenceExact
+		if fact.Origin == "" {
+			fact.Origin = OriginASTResolved
 		}
 		valid = append(valid, fact)
 	}

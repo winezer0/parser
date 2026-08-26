@@ -12,7 +12,4 @@ const (
 	ImportBindingSourceUserConfig      = "user_config"
 	ImportBindingSourceParserHeuristic = "parser_heuristic"
 	ImportBindingSourceGoPackages      = "go_packages"
-
-	ImportBindingConfidenceExact     = "exact"
-	ImportBindingConfidenceHeuristic = "heuristic"
 )

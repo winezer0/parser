@@ -197,7 +197,7 @@ func (h *RustHandler) emitUse(m prequery.QueryResult, em *tsemitter.NodeEmitter,
 			LocalName:  localName, ImportedName: info.importedName,
 			StartLine: line, StartCol: def.StartCol,
 			BindingKind: info.bindingKind, ResolutionSource: basetypes.ImportBindingSourceParserHeuristic,
-			Confidence: basetypes.ImportBindingConfidenceExact,
+			Origin: basetypes.OriginASTResolved,
 		})
 		em.Result.AddEdge(em.PrepareEdge(edge))
 	}

@@ -67,7 +67,7 @@ func (h *KtHandler) emitImport(m prequery.QueryResult, em *tsemitter.NodeEmitter
 		StartLine: line, StartCol: def.StartCol,
 		BindingKind:      info.bindingKind,
 		ResolutionSource: basetypes.ImportBindingSourceParserHeuristic,
-		Confidence:       basetypes.ImportBindingConfidenceExact,
+		Origin:           basetypes.OriginASTResolved,
 	})
 	em.Result.AddEdge(em.PrepareEdge(edge))
 }

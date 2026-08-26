@@ -168,7 +168,7 @@ func stampPyImportCallCandidate(edge *basetypes.Edge, localName, importedName, i
 	edge.Meta[basetypes.MetaImportPath] = importPath
 	edge.Meta[basetypes.MetaImportLocalName] = localName
 	edge.Meta[basetypes.MetaImportedName] = importedName
-	edge.Meta[basetypes.MetaBindingConfidence] = basetypes.ImportBindingConfidenceExact
+	edge.Meta[basetypes.MetaBindingOrigin] = basetypes.OriginASTResolved
 	edge.Meta[basetypes.MetaResolverReason] = basetypes.ResolverReasonCrossFileOrDynamic
 }
 

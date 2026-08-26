@@ -21,3 +21,8 @@ edges remain unresolved until codeindex confirms the cross-file class method.
 - The catalog currently covers representative Go factories/receiver methods and Python/JavaScript/TypeScript package functions used for resolver enrichment.
 - `CatalogFingerprint` hashes only the external catalog contents, and codeindex analysis contracts persist that fingerprint directly rather than deriving it from the standard-library fingerprint.
 - An uncatalogued dependency remains a possible structured edge; catalog misses are not rejection evidence.
+
+## 2026-08-26 Origin-only router and import evidence
+
+- Replaced `RouterFact.Confidence` with `Origin`; parser route facts now emit AST-resolved, AST-inferred-fallback, or speculative origins and persist them through router metadata.
+- Replaced structured import-binding `Confidence` and `binding_confidence` metadata with `Origin` and `binding_origin`. Exact parser bindings use `OriginASTResolved`; heuristic bindings use `OriginASTInferredFallback`.

@@ -54,12 +54,12 @@ func (h *PyHandler) emitImport(
 		localName = name[:i]
 	}
 	importEdge.Meta = map[string]any{
-		basetypes.MetaImportPath:        name,
-		basetypes.MetaImportedName:      localName,
-		basetypes.MetaBindingKind:       basetypes.ImportBindingKindParser,
-		basetypes.MetaBindingSource:     basetypes.ImportBindingSourceParserHeuristic,
-		basetypes.MetaBindingConfidence: basetypes.ImportBindingConfidenceExact,
-		basetypes.MetaImportStartCol:    int(stmt.StartPoint().Column),
+		basetypes.MetaImportPath:     name,
+		basetypes.MetaImportedName:   localName,
+		basetypes.MetaBindingKind:    basetypes.ImportBindingKindParser,
+		basetypes.MetaBindingSource:  basetypes.ImportBindingSourceParserHeuristic,
+		basetypes.MetaBindingOrigin:  basetypes.OriginASTResolved,
+		basetypes.MetaImportStartCol: int(stmt.StartPoint().Column),
 	}
 	em.Result.AddImportBindingFact(basetypes.ImportBindingFact{ImportPath: name, LocalName: localName, ImportedName: localName, StartLine: line, StartCol: int(stmt.StartPoint().Column)})
 	em.Result.AddEdge(em.PrepareEdge(importEdge))

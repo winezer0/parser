@@ -18,15 +18,15 @@ const (
 	MetaNativeLang     = "native_language" // Native language, for example React Native method context.
 
 	// Import bindings.
-	MetaAlias             = "alias"              // Import alias; example: np.
-	MetaImportLocalName   = "import_local_name"  // Local source name used to reference an import binding.
-	MetaImportedName      = "imported_name"      // Original symbol name corresponding to an import alias.
-	MetaPath              = "path"               // Import path or module path; example: numpy.
-	MetaImportPath        = "import_path"        // Import path.
-	MetaBindingKind       = "binding_kind"       // Import binding kind.
-	MetaBindingSource     = "binding_source"     // Import binding source.
-	MetaBindingConfidence = "binding_confidence" // Import binding confidence.
-	MetaImportStartCol    = "import_start_col"   // Import source start column.
+	MetaAlias           = "alias"             // Import alias; example: np.
+	MetaImportLocalName = "import_local_name" // Local source name used to reference an import binding.
+	MetaImportedName    = "imported_name"     // Original symbol name corresponding to an import alias.
+	MetaPath            = "path"              // Import path or module path; example: numpy.
+	MetaImportPath      = "import_path"       // Import path.
+	MetaBindingKind     = "binding_kind"      // Import binding kind.
+	MetaBindingSource   = "binding_source"    // Import binding source.
+	MetaBindingOrigin   = "binding_origin"    // Import binding evidence origin.
+	MetaImportStartCol  = "import_start_col"  // Import source start column.
 
 	// Symbol identity and external references.
 	MetaSymbolID    = "symbol_id"    // Semantic symbol ID.
