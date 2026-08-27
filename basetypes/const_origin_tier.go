@@ -48,10 +48,10 @@ func KnownOrigins() []string {
 
 // IsKnownOrigin reports whether origin belongs to the public evidence contract.
 func IsKnownOrigin(origin string) bool {
-	for _, known := range KnownOrigins() {
-		if origin == known {
-			return true
-		}
+	switch origin {
+	case OriginLSPResolved, OriginLSPDispatch, OriginASTResolved, OriginASTInferred,
+		OriginTextMatched, OriginASTInferredFallback, OriginSpeculative, OriginUnknown:
+		return true
 	}
 	return false
 }

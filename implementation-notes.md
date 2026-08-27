@@ -64,3 +64,4 @@ edges remain unresolved until codeindex confirms the cross-file class method.
 
 - `KnownOrigins` and `IsKnownOrigin` expose the complete evidence-origin vocabulary from its authoritative parser definition.
 - The returned list follows confidence order and is recreated per call so callers cannot mutate shared contract state.
+- `IsKnownOrigin` uses a switch over the authoritative constants and performs no per-call slice allocation.
