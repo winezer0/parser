@@ -12,6 +12,7 @@ const (
 	MetaCandidateIDs         = "candidate_ids"          // Candidate node ID list.
 	MetaCandidateSource      = "candidate_source"       // Candidate source description.
 	MetaCandidateEvidence    = "candidate_evidence"     // Structured resolver candidate evidence.
+	MetaCandidateStatus      = "candidate_status"       // Candidate decision status.
 	MetaQueryCandidateBranch = "query_candidate_branch" // Transient query-only candidate projection.
 	MetaConsumerCount        = "consumer_count"         // Consumer count.
 	MetaProviderCount        = "provider_count"         // Provider count.
@@ -31,6 +32,15 @@ const (
 	ResolverReasonUnresolvedTarget = "unresolved_target"
 	// ResolverReasonSpeculativeDispatch indicates a dynamic dispatch candidate synthesized by the resolver.
 	ResolverReasonSpeculativeDispatch = "speculative_dispatch"
+
+	// CandidateStatusActive indicates a persisted non-empty call-target candidate set.
+	CandidateStatusActive = "active"
+	// CandidateStatusConflict indicates that new evidence was disjoint from the persisted candidates.
+	CandidateStatusConflict = "conflict"
+	// CandidateStatusTruncated indicates that candidates exceeded the configured persistence boundary.
+	CandidateStatusTruncated = "truncated"
+	// CandidateStatusUnresolved indicates that no call-target candidate was admitted.
+	CandidateStatusUnresolved = "unresolved"
 	// RelationSubtypeInterfaceImpl indicates an explicit interface implementation relation.
 	RelationSubtypeInterfaceImpl = "interface_impl"
 	// RelationSubtypeInferredMethodSet indicates an interface implementation inferred from a method set.

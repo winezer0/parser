@@ -24,3 +24,26 @@ func TestResolverReasonConstants(t *testing.T) {
 		})
 	}
 }
+
+// TestCandidateStatusConstants verifies stable candidate decision status values.
+func TestCandidateStatusConstants(t *testing.T) {
+	t.Parallel()
+
+	tests := []struct {
+		name string
+		got  string
+		want string
+	}{
+		{name: "active", got: CandidateStatusActive, want: "active"},
+		{name: "conflict", got: CandidateStatusConflict, want: "conflict"},
+		{name: "truncated", got: CandidateStatusTruncated, want: "truncated"},
+		{name: "unresolved", got: CandidateStatusUnresolved, want: "unresolved"},
+	}
+	for _, test := range tests {
+		t.Run(test.name, func(t *testing.T) {
+			if test.got != test.want {
+				t.Fatalf("candidate status = %q, want %q", test.got, test.want)
+			}
+		})
+	}
+}

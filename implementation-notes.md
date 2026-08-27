@@ -1,3 +1,7 @@
+## 2026-08-27 candidate decision status
+
+- Added the canonical `candidate_status` metadata key with `active`, `conflict`, `truncated`, and `unresolved` values. Candidate status participates in semantic metadata merging so parser and codeindex preserve the same call-target decision state.
+
 ## 2026-08-24 receiver type propagation
 
 - Java receiver metadata already covered explicit locals and constructor inference. Kotlin call edges now additionally scan the enclosing function in source order for explicit local types, constructor initializers, and simple assignments. Unknown factory return types remain unresolved rather than being guessed.
