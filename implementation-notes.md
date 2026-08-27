@@ -60,6 +60,10 @@ edges remain unresolved until codeindex confirms the cross-file class method.
 - Origin remains the single evidence-source field, while OriginScore is derived for display and ordering only.
 - Fixed Kotlin interface methods so `member_of` targets the canonical interface node instead of a non-existent type node, with a focused regression assertion.
 
+## 2026-08-27: 统一运行时日志
+
+- `crashpool.Config.Logger` 已统一为标准库 `*slog.Logger`；parser 业务代码不依赖 `slogs` 或 zap 日志 API。
+
 ## 2026-08-27: Origin contract constants
 
 - `KnownOrigins` and `IsKnownOrigin` expose the complete evidence-origin vocabulary from its authoritative parser definition.

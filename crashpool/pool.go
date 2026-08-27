@@ -5,6 +5,7 @@ import (
 	"errors"
 	"fmt"
 	"io"
+	"log/slog"
 	"os"
 	"os/exec"
 	"sync"
@@ -13,7 +14,6 @@ import (
 
 	"github.com/winezer0/parser/basetypes"
 	"github.com/winezer0/parser/pipeline"
-	"go.uber.org/zap"
 )
 
 // defaultRequestTimeout is the default timeout for a single parsing request.
@@ -37,7 +37,7 @@ type Config struct {
 	// When set to 0, the default value defaultRequestTimeout is used.
 	RequestTimeout time.Duration
 	// Logger is the diagnostic logger for process crashes, restarts, etc. May be nil.
-	Logger *zap.Logger
+	Logger *slog.Logger
 	// ExtractOptions controls optional parser stages in each worker request.
 	ExtractOptions pipeline.ExtractOptions
 }
@@ -281,7 +281,7 @@ func (p *Pool) replace(dead *procWorker, reason string) Result {
 	p.crashes.Add(1)
 	dead.kill()
 	if p.cfg.Logger != nil {
-		p.cfg.Logger.Warn("crashpool: worker died, respawning", zap.String("reason", reason))
+		p.cfg.Logger.Warn("crashpool: worker died, respawning", slog.String("reason", reason))
 	}
 
 	p.mu.Lock()
@@ -329,7 +329,7 @@ func (p *Pool) replace(dead *procWorker, reason string) Result {
 		}
 		failures := p.consecutiveFailures.Add(1)
 		if p.cfg.Logger != nil {
-			p.cfg.Logger.Error("crashpool: respawn failed", zap.Error(err), zap.Int64("consecutiveFailures", failures))
+			p.cfg.Logger.Error("crashpool: respawn failed", slog.Any("error", err), slog.Int64("consecutiveFailures", failures))
 		}
 		if failures >= maxConsecutiveFailures {
 			p.unavailableOnce.Do(func() { close(p.unavailable) })
