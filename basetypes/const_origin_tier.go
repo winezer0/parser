@@ -29,9 +29,8 @@ const (
 	// It is generated from identifier-name matching without syntax or structural validation, so false positives are possible.
 	OriginTextMatched = "text_matched"
 
-	// OriginSpeculative represents speculative or hidden dispatch inference with the lowest confidence.
+	// OriginSpeculative represents speculative dispatch inference with the lowest confidence.
 	// It covers guessed relationships such as dynamic calls, reflection, decorators, or registry-driven implicit dispatch.
-	// It is hidden by default and only shown when explicitly requested; nodes may also set Meta[MetaSpeculative]=true.
 	OriginSpeculative = "speculative"
 
 	// OriginUnknown represents an edge whose provenance is not available.

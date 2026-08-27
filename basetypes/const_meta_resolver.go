@@ -24,8 +24,8 @@ const (
 	// Resolver scope and reason value constants.
 	// ResolverReasonCrossFileOrDynamic indicates the parser cannot determine a cross-file or dynamic target.
 	ResolverReasonCrossFileOrDynamic = "cross_file_or_dynamic"
-	// ResolverReasonAmbiguousFallback indicates the resolver selected a fallback target from multiple downgraded candidates.
-	ResolverReasonAmbiguousFallback = "ambiguous_fallback"
+	// ResolverReasonAmbiguousFallback indicates multiple candidates prevented an authoritative target.
+	ResolverReasonAmbiguousFallback = "ambiguous_candidates"
 	// ResolverReasonLocalMiss indicates a local-looking target could not be matched to a workspace node.
 	ResolverReasonLocalMiss = "local_miss"
 	// ResolverReasonUnresolvedTarget indicates that relation structure is known but its target is unresolved.

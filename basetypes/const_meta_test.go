@@ -12,7 +12,7 @@ func TestResolverReasonConstants(t *testing.T) {
 		want string
 	}{
 		{name: "cross file or dynamic", got: ResolverReasonCrossFileOrDynamic, want: "cross_file_or_dynamic"},
-		{name: "ambiguous fallback", got: ResolverReasonAmbiguousFallback, want: "ambiguous_fallback"},
+		{name: "ambiguous candidates", got: ResolverReasonAmbiguousFallback, want: "ambiguous_candidates"},
 		{name: "local miss", got: ResolverReasonLocalMiss, want: "local_miss"},
 		{name: "speculative dispatch", got: ResolverReasonSpeculativeDispatch, want: "speculative_dispatch"},
 	}

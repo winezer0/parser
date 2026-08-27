@@ -13,7 +13,6 @@ func MakeEdge(from string, toNode ToNode, kind EdgeKind, filePath string, line i
 	if !toNode.IsResolved {
 		meta = map[string]any{
 			MetaSynthetic:      true,
-			MetaSpeculative:    true,
 			MetaResolverReason: ResolverReasonUnresolvedTarget,
 		}
 	}

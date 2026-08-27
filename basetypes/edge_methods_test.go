@@ -18,8 +18,8 @@ func TestEdge_IsSpeculative(t *testing.T) {
 	if (&Edge{}).IsSpeculative() {
 		t.Errorf("plain edge must not be speculative")
 	}
-	e := &Edge{Meta: map[string]any{MetaSpeculative: true}}
+	e := &Edge{Origin: OriginSpeculative}
 	if !e.IsSpeculative() {
-		t.Errorf("edge with MetaSpeculative=true must be speculative")
+		t.Errorf("edge with OriginSpeculative must be speculative")
 	}
 }

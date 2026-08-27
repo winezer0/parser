@@ -29,10 +29,7 @@ func StampDynamicCallFact(edge *Edge, fact DynamicCallFact) {
 	if fact.ReceiverType.Name != "" {
 		StampReceiverTypeEvidence(edge.Meta, nil, fact.ReceiverType.Name, receiverEvidenceFromLevel(fact.ReceiverType.Level))
 	}
-	edge.Meta[MetaSpeculative] = true
-	if edge.Origin == "" || edge.Origin == OriginASTInferred || edge.Origin == OriginASTInferredFallback {
-		edge.Origin = OriginSpeculative
-	}
+	edge.Origin = OriginSpeculative
 	if edge.Meta[MetaResolverReason] == nil {
 		edge.Meta[MetaResolverReason] = ResolverReasonSpeculativeDispatch
 	}

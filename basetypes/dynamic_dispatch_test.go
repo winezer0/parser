@@ -17,7 +17,7 @@ func TestDynamicCallFactStampRoundTrip(t *testing.T) {
 	if fact.Receiver != "value" || fact.ReceiverType.Name != "Runner" || fact.ReceiverType.Level != TypeEvidenceInferred {
 		t.Fatalf("receiver evidence = %+v", fact)
 	}
-	if edge.Origin != OriginSpeculative || edge.Meta[MetaSpeculative] != true {
+	if edge.Origin != OriginSpeculative {
 		t.Fatalf("edge metadata = %+v", edge.Meta)
 	}
 }

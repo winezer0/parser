@@ -51,6 +51,8 @@ type extractResponse struct {
 	Edges                []*basetypes.Edge
 	PendingDataflowFacts []basetypes.DataflowFact
 	Timing               basetypes.ExtractionTiming
+	FullValueFlow        basetypes.FullValueFlowStats
+	Quality              basetypes.FileQualitySummary
 	ParseErrors          int
 	HasParseErr          bool
 	// Err: a normal error from the extractor, or the description of a caught panic.
@@ -66,6 +68,8 @@ type Result struct {
 	Edges                []*basetypes.Edge
 	PendingDataflowFacts []basetypes.DataflowFact
 	Timing               basetypes.ExtractionTiming
+	FullValueFlow        basetypes.FullValueFlowStats
+	Quality              basetypes.FileQualitySummary
 	// PoolWait is the time spent waiting for an idle parser worker.
 	PoolWait time.Duration
 	// IPC is request/response transport overhead excluding parser execution time.

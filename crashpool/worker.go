@@ -6,6 +6,7 @@ import (
 	"io"
 	"runtime/debug"
 
+	"github.com/winezer0/parser/basetypes"
 	"github.com/winezer0/parser/pipeline"
 	"github.com/winezer0/parser/tsmgr"
 )
@@ -79,22 +80,22 @@ func serveOne(reg *tsmgr.Registry, req extractRequest) (resp extractResponse) {
 	}
 	configured := pipeline.ApplyExtractOptions(ext, req.Options)
 	result, err := configured.Extract(req.RelPath, req.Content, req.Context)
-	if err != nil {
-		resp.Err = err.Error()
-		return resp
-	}
 	if result != nil {
 		resp.Nodes = result.Nodes
 		resp.Edges = result.Edges
 		resp.PendingDataflowFacts = result.PendingDataflowFacts
 		resp.Timing = result.Timing
+		resp.FullValueFlow = result.FullValueFlow
+		resp.Quality = result.Quality
+		resp.ParseErrors = result.Quality.DiagnosticCount(basetypes.DiagnosticParseError)
+		resp.HasParseErr = resp.ParseErrors > 0
 		if result.Tree != nil {
-			if result.Tree.HasParseErrors() {
-				resp.HasParseErr = true
-				resp.ParseErrors = result.Tree.CountParseErrors()
-			}
 			result.Tree.Release()
 		}
+	}
+	if err != nil {
+		resp.Err = err.Error()
+		return resp
 	}
 	return resp
 }

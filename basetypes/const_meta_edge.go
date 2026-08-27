@@ -8,7 +8,7 @@ const (
 	MetaRefContext = "ref_context" // Manually assigned reference context with higher priority than auto inference; example: parameter_type.
 	// Allowed constants for MetaReturnUsage are defined in basetypes/const_return_usage.go.
 	MetaReturnUsage = "return_usage" // Stores the usage scenario of a function return value; example: discarded/assigned.
-	MetaSpeculative = "speculative"  // Low-confidence speculative edge; true means filtered by default unless manually enabled.
+	MetaSpeculative = "speculative"  // Legacy input marker normalized to OriginSpeculative.
 	MetaOrigin      = "origin"       // Source marker.
 	MetaDispatch    = "dispatch"     // Dispatch type such as static or subclass.
 	MetaBinding     = "binding"      // Dependency injection binding type such as gorm, annotation, or decorator.

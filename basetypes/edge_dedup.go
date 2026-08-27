@@ -43,6 +43,12 @@ func (e *Edge) NormalizeEdge() {
 	}
 	e.Vias = NormalizeVias(e.Vias)
 	e.Alias = CanonicalEdgeAlias(e)
+	if e.Meta != nil {
+		if speculative, ok := e.Meta[MetaSpeculative].(bool); ok && speculative {
+			e.Origin = OriginSpeculative
+		}
+		delete(e.Meta, MetaSpeculative)
+	}
 	if e.Kind == EdgeImports {
 		e.ResolutionEvidence |= EvidenceExplicitImport
 		if e.ResolutionState == ResolutionUnspecified {
@@ -59,7 +65,6 @@ func (e *Edge) NormalizeEdge() {
 		if e.Meta == nil {
 			e.Meta = make(map[string]any)
 		}
-		e.Meta[MetaSpeculative] = true
 		if _, exists := e.Meta[MetaResolverReason]; !exists {
 			if e.Origin == OriginSpeculative {
 				e.Meta[MetaResolverReason] = ResolverReasonCrossFileOrDynamic
@@ -67,9 +72,6 @@ func (e *Edge) NormalizeEdge() {
 				e.Meta[MetaResolverReason] = ResolverReasonUnresolvedTarget
 			}
 		}
-	}
-	if e.Meta != nil && OriginScore(e.Origin) > OriginScore(OriginTextMatched) {
-		delete(e.Meta, MetaSpeculative)
 	}
 }
 
@@ -200,8 +202,6 @@ func mergeDuplicateEdge(existing, incoming *Edge) {
 	}
 	if OriginScore(existing.Origin) <= OriginScore(OriginTextMatched) {
 		mergeLowConfidenceEdgeMeta(existing, incoming)
-	} else if existing.Meta != nil {
-		delete(existing.Meta, MetaSpeculative)
 	}
 }
 
@@ -228,7 +228,7 @@ func mergeLowConfidenceEdgeMeta(existing, incoming *Edge) {
 	if existing.Meta == nil {
 		existing.Meta = make(map[string]any)
 	}
-	for _, key := range []string{MetaSynthetic, MetaSpeculative, MetaResolverReason} {
+	for _, key := range []string{MetaSynthetic, MetaResolverReason} {
 		if _, exists := existing.Meta[key]; exists {
 			continue
 		}

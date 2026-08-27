@@ -62,11 +62,26 @@ var stageDescriptors = []stageDescriptor{
 func (p *ExtractPipeline) optionalStages(src []byte, em *tsemitter.NodeEmitter, ctx *basetypes.HandlerCtx) []pipelineStage {
 	stages := make([]pipelineStage, 0, len(stageDescriptors))
 	for _, descriptor := range stageDescriptors {
-		if !p.options.StageEnabled(descriptor.id) || !descriptor.supports(p.handler) {
+		supported := descriptor.supports(p.handler)
+		enabled := p.options.StageEnabled(descriptor.id)
+		if supported && !enabled {
+			stages = append(stages, pipelineStage{
+				id: descriptor.id, status: basetypes.StageStatusSkipped,
+				diagnostics: []basetypes.StageDiagnostic{{Code: basetypes.DiagnosticStageDisabled, Message: "stage disabled by extraction options"}},
+			})
+			continue
+		}
+		if !supported {
+			if p.options.EnabledStages[descriptor.id] {
+				stages = append(stages, pipelineStage{
+					id: descriptor.id, status: basetypes.StageStatusUnsupported,
+					diagnostics: []basetypes.StageDiagnostic{{Code: basetypes.DiagnosticStageUnsupported, Message: "requested stage is not supported by the language handler"}},
+				})
+			}
 			continue
 		}
 		d := descriptor
-		stages = append(stages, pipelineStage{id: d.id, run: func() { d.run(p.handler, src, em, ctx) }})
+		stages = append(stages, pipelineStage{id: d.id, status: basetypes.StageStatusSuccess, run: func() { d.run(p.handler, src, em, ctx) }})
 	}
 	return stages
 }
@@ -98,13 +113,20 @@ func supportsFramework(h NodeHandler) bool     { _, ok := h.(FrameworkProcessor)
 // runStages executes stages, updates facts, applies budgets, and records timing snapshots.
 func runStages(stages []pipelineStage, timing *basetypes.ExtractionTiming, result *basetypes.ExtractionResult, options ExtractOptions, ctx *basetypes.HandlerCtx) {
 	for _, stage := range stages {
+		if stage.run == nil {
+			result.Quality.AddStage(basetypes.StageReport{Stage: stage.id, Status: stage.status, Diagnostics: stage.diagnostics})
+			continue
+		}
 		started := time.Now()
+		beforeNodes := len(result.Nodes)
 		beforeEdges := len(result.Edges)
 		if stage.id == StageFullValueFlow {
 			prepareFactsForFullValueFlow(result, ctx)
 			result.BeginFullValueFlowBudget(options.MaxFullValueFlowEdges)
 			result.FullValueFlow.ExecutedCandidateCount = fullValueFlowExecutionCount(result, ctx)
-			result.FullValueFlow.CandidateCount = result.FullValueFlow.ExecutedCandidateCount
+			if result.FullValueFlow.CandidateCount == 0 {
+				result.FullValueFlow.CandidateCount = result.FullValueFlow.ExecutedCandidateCount
+			}
 		}
 		stage.run()
 		if stage.id == StageFullValueFlow {
@@ -114,7 +136,45 @@ func runStages(stages []pipelineStage, timing *basetypes.ExtractionTiming, resul
 			result.FullValueFlow.BudgetRejectedEdgeCount = result.FullValueFlowBudgetRejected()
 			result.FullValueFlow.EdgeBudgetHit = result.FullValueFlowBudgetHit()
 		}
-		timing.Record(stage.id, time.Since(started), len(result.Nodes), len(result.Edges))
+		elapsed := time.Since(started)
+		timing.Record(stage.id, elapsed, len(result.Nodes), len(result.Edges))
+		report := basetypes.StageReport{
+			Stage: stage.id, Status: basetypes.StageStatusSuccess, Duration: elapsed,
+			NodesEmitted: len(result.Nodes) - beforeNodes, EdgesEmitted: len(result.Edges) - beforeEdges,
+		}
+		if stage.id == StageFullValueFlow {
+			applyFullValueFlowQuality(&report, result.FullValueFlow, options.MaxFullValueFlowEdges)
+		}
+		result.Quality.AddStage(report)
+	}
+}
+
+func applyFullValueFlowQuality(report *basetypes.StageReport, stats basetypes.FullValueFlowStats, edgeLimit int) {
+	if report == nil {
+		return
+	}
+	report.BudgetUsed = stats.ValueFlowEdgeCount
+	report.BudgetLimit = edgeLimit
+	if stats.CandidateBudgetHit {
+		report.Status = basetypes.StageStatusPartial
+		report.Truncated = true
+		report.Diagnostics = append(report.Diagnostics, basetypes.StageDiagnostic{
+			Code: basetypes.DiagnosticCandidateBudget, Message: "full value flow candidate budget exhausted", Count: stats.CandidateRejectedCount,
+		})
+	}
+	if stats.ComplexityRejectedCount > 0 {
+		report.Status = basetypes.StageStatusPartial
+		report.Truncated = true
+		report.Diagnostics = append(report.Diagnostics, basetypes.StageDiagnostic{
+			Code: basetypes.DiagnosticComplexityBudget, Message: "full value flow complexity budget rejected candidates", Count: stats.ComplexityRejectedCount,
+		})
+	}
+	if stats.EdgeBudgetHit {
+		report.Status = basetypes.StageStatusPartial
+		report.Truncated = true
+		report.Diagnostics = append(report.Diagnostics, basetypes.StageDiagnostic{
+			Code: basetypes.DiagnosticEdgeBudget, Message: "full value flow edge budget exhausted", Count: stats.BudgetRejectedEdgeCount,
+		})
 	}
 }
 

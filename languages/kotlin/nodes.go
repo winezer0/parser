@@ -119,6 +119,9 @@ func (h *KtHandler) emitMethod(m prequery.QueryResult, em *tsemitter.NodeEmitter
 	h.emitKotlinAnnotationEdges(def.Node, id, src, em, annotationSeen)
 	ownerKind := basetypes.KindType
 	ownerNode := container
+	if kotlinNodeHasChildType(container, "interface") {
+		ownerKind = basetypes.KindInterface
+	}
 	if kotlinIsCompanionObject(container, src) {
 		if owner := findEnclosingKotlinTypeOwner(container); owner != nil {
 			ownerNode = owner
