@@ -38,6 +38,24 @@ const (
 	OriginUnknown = "unknown"
 )
 
+// KnownOrigins returns every supported edge evidence origin in confidence order.
+func KnownOrigins() []string {
+	return []string{
+		OriginLSPResolved, OriginLSPDispatch, OriginASTResolved, OriginASTInferred,
+		OriginTextMatched, OriginASTInferredFallback, OriginSpeculative, OriginUnknown,
+	}
+}
+
+// IsKnownOrigin reports whether origin belongs to the public evidence contract.
+func IsKnownOrigin(origin string) bool {
+	for _, known := range KnownOrigins() {
+		if origin == known {
+			return true
+		}
+	}
+	return false
+}
+
 // OriginScore converts an edge Origin into its sole derived 0..1 confidence
 // weight. Edge kind is deliberately excluded: relation semantics and
 // provenance are separate dimensions, and a second edge-kind score would

@@ -59,3 +59,8 @@ edges remain unresolved until codeindex confirms the cross-file class method.
 - `MetaSpeculative=true` is accepted only as a legacy input marker and normalized to `OriginSpeculative`; producers now write Origin directly.
 - Origin remains the single evidence-source field, while OriginScore is derived for display and ordering only.
 - Fixed Kotlin interface methods so `member_of` targets the canonical interface node instead of a non-existent type node, with a focused regression assertion.
+
+## 2026-08-27: Origin contract constants
+
+- `KnownOrigins` and `IsKnownOrigin` expose the complete evidence-origin vocabulary from its authoritative parser definition.
+- The returned list follows confidence order and is recreated per call so callers cannot mutate shared contract state.
