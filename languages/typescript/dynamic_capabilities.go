@@ -1,8 +1,30 @@
 package typescript
 
-import "github.com/winezer0/parser/basetypes"
+import (
+	"github.com/winezer0/parser/basetypes"
+	"github.com/winezer0/parser/languages/langutils"
+	"github.com/winezer0/parser/pipeline"
+	"github.com/winezer0/parser/tsemitter"
+)
 
 // Capabilities declares semantic evidence that the TypeScript handler can emit.
 func (h *TSHandler) Capabilities() basetypes.LanguageCapabilities {
 	return basetypes.LanguageCapabilities{basetypes.CapabilityDynamicDispatch, basetypes.CapabilityReceiverEvidence}
+}
+
+// NewTypeScriptExtractor creates a new TypeScript extractor.
+func NewTypeScriptExtractor() *pipeline.ExtractPipeline {
+	return pipeline.NewExtractPipeline(NewTSHandler())
+}
+
+// NewTypeScriptExtractorWithOptions creates a TypeScript extractor with stage options.
+func NewTypeScriptExtractorWithOptions(options pipeline.ExtractOptions) *pipeline.ExtractPipeline {
+	return pipeline.NewExtractPipelineWithOptions(NewTSHandler(), options)
+}
+
+// ProcessSQL emits SQL call-site edges.
+func (h *TSHandler) ProcessSQL(src []byte, em *tsemitter.NodeEmitter, ctx *basetypes.HandlerCtx) {
+	funcRangeIndex := ctx.GetFuncRangeIndex()
+	callerFor := func(line int) string { return funcRangeIndex.FindEnclosingFunc(line) }
+	langutils.EmitSQLCallsiteEdges(src, callerFor, em)
 }

@@ -19,6 +19,11 @@
 - Kept the `basetypes -> tsitter` dependency limited to syntax-fact construction and handler-context adapters; removing it still requires a shared syntax-node API redesign.
 - Added one-contract tests for every Tree-sitter grammar wrapper so wrapper packages no longer have an untested public `GetLanguage` function.
 
+## 2026-08-28 production file-size refactor
+
+- Split the oversized production files in `basetypes`, `pipeline`, MyBatis, C, Go, SQL utilities, Kotlin, and Rust by responsibility; every non-test Go file is now at or below 400 lines.
+- Package-level file-count limits remain a separate migration because `basetypes` and language packages share unexported same-package contracts. The migration must preserve those contracts through explicit subpackage APIs and is not hidden behind a generic helper package.
+
 ## 2026-08-27 candidate decision status
 
 - Added the canonical `candidate_status` metadata key with `active`, `conflict`, `truncated`, and `unresolved` values. Candidate status participates in semantic metadata merging so parser and codeindex preserve the same call-target decision state.
