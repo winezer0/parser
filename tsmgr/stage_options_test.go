@@ -3,14 +3,15 @@ package tsmgr
 import (
 	"testing"
 
+	"github.com/stretchr/testify/require"
 	"github.com/winezer0/parser/pipeline"
 )
 
 func TestRegisterAllWithOptions_DisablesValueFlowForPipelineExtractors(t *testing.T) {
 	reg := NewRegistry()
-	reg.RegisterAllWithOptions(pipeline.ExtractOptions{DisabledStages: map[pipeline.StageID]bool{
+	require.NoError(t, reg.RegisterAllWithOptions(pipeline.ExtractOptions{DisabledStages: map[pipeline.StageID]bool{
 		pipeline.StageFullValueFlow: true,
-	}})
+	}}))
 
 	cases := []struct {
 		language          string

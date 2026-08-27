@@ -2,6 +2,7 @@ package tsitter
 
 import (
 	"errors"
+	"sync"
 
 	ts "github.com/tree-sitter/go-tree-sitter"
 )
@@ -9,6 +10,7 @@ import (
 // Query wraps a compiled Tree-sitter query rule.
 // Capture names are pre-cached so that looking up a name by ID is O(1) and requires no CGO.
 type Query struct {
+	mu    sync.RWMutex
 	inner *ts.Query // underlying native query instance
 	names []string  // pre-cached list of capture names
 }
@@ -32,12 +34,19 @@ func (q *Query) Inner() *ts.Query {
 	if q == nil {
 		return nil
 	}
+	q.mu.RLock()
+	defer q.mu.RUnlock()
 	return q.inner
 }
 
 // Close releases the underlying C resources held by the query object.
 func (q *Query) Close() {
-	if q != nil && q.inner != nil {
+	if q == nil {
+		return
+	}
+	q.mu.Lock()
+	defer q.mu.Unlock()
+	if q.inner != nil {
 		q.inner.Close()
 		q.inner = nil
 	}
@@ -48,6 +57,8 @@ func (q *Query) CaptureNameForId(id uint32) string {
 	if q == nil {
 		return ""
 	}
+	q.mu.RLock()
+	defer q.mu.RUnlock()
 	if int(id) >= len(q.names) {
 		return ""
 	}

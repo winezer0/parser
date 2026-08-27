@@ -5,6 +5,7 @@ import (
 	"testing"
 
 	"github.com/stretchr/testify/assert"
+	"github.com/stretchr/testify/require"
 	"github.com/winezer0/parser/basetypes"
 )
 
@@ -13,7 +14,7 @@ import (
 // or loses language registrations intentionally.
 func TestRegisterAll_Count(t *testing.T) {
 	reg := NewRegistry()
-	reg.RegisterAll()
+	require.NoError(t, reg.RegisterAll())
 
 	langs := reg.SupportedLanguages()
 	want := append([]string(nil), basetypes.BuiltInLanguageNames...)

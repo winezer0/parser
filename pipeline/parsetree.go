@@ -1,6 +1,7 @@
 package pipeline
 
 import (
+	"errors"
 	"sync"
 
 	"github.com/winezer0/parser/basetypes"
@@ -17,9 +18,7 @@ import (
 // Release when finished. One-shot read-and-discard scenarios need not touch the count — the
 // creator releases it uniformly.
 //
-// Concurrency safety: the syntax tree data is immutable after parsing and supports concurrent
-// reads; concurrent Close operations are not allowed. Reference-count changes use atomic operations,
-// so when the count reaches zero the resource is closed and released exactly once.
+// Concurrency safety: reference-count changes and native tree access are serialized with mu.
 type ParseTree struct {
 	tree   *tsitter.Tree // tree-sitter native syntax tree
 	src    []byte        // associated source bytes
@@ -36,13 +35,13 @@ var _ basetypes.ParseTreeHandle = (*ParseTree)(nil)
 // The returned handle starts with a reference count of 1; the creator must call Close or Release
 // to free the resource when done.
 func NewParseTree(tree *tsitter.Tree, src []byte, lang string) *ParseTree {
-	pt := &ParseTree{tree: tree, src: src, lang: lang}
+	pt := &ParseTree{tree: tree, src: append([]byte(nil), src...), lang: lang}
 	pt.refs = 1
 	return pt
 }
 
-// Tree returns the underlying native syntax tree instance.
-// Returns nil if this parse tree has been closed.
+// Tree returns a borrowed native syntax tree instance.
+// Callers must keep this ParseTree alive; WithTree is preferred for bounded access.
 func (pt *ParseTree) Tree() *tsitter.Tree {
 	if pt == nil {
 		return nil
@@ -55,13 +54,30 @@ func (pt *ParseTree) Tree() *tsitter.Tree {
 	return pt.tree
 }
 
-// Source returns the raw source byte slice for this parse tree.
-// The slice is the original reference; modification is forbidden.
+// WithTree invokes fn while the parse tree remains open and protected from Release.
+func (pt *ParseTree) WithTree(fn func(*tsitter.Tree) error) error {
+	if pt == nil {
+		return errors.New("parse tree is nil")
+	}
+	if fn == nil {
+		return errors.New("parse tree callback is nil")
+	}
+	pt.mu.RLock()
+	defer pt.mu.RUnlock()
+	if pt.closed || pt.tree == nil {
+		return errors.New("parse tree is closed")
+	}
+	return fn(pt.tree)
+}
+
+// Source returns a copy of the source bytes associated with this parse tree.
 func (pt *ParseTree) Source() []byte {
 	if pt == nil {
 		return nil
 	}
-	return pt.src
+	pt.mu.RLock()
+	defer pt.mu.RUnlock()
+	return append([]byte(nil), pt.src...)
 }
 
 // Lang returns the language identifier for this parse tree (e.g. go, typescript, etc.).
@@ -69,6 +85,8 @@ func (pt *ParseTree) Lang() string {
 	if pt == nil {
 		return ""
 	}
+	pt.mu.RLock()
+	defer pt.mu.RUnlock()
 	return pt.lang
 }
 
@@ -123,16 +141,17 @@ func (pt *ParseTree) HasParseErrors() bool {
 	if pt == nil {
 		return false
 	}
-	pt.mu.RLock()
-	defer pt.mu.RUnlock()
-	if pt.closed || pt.tree == nil {
+	hasErrors := false
+	if err := pt.WithTree(func(tree *tsitter.Tree) error {
+		root := tree.RootNode()
+		if root != nil {
+			hasErrors = root.HasError()
+		}
+		return nil
+	}); err != nil {
 		return false
 	}
-	root := pt.tree.RootNode()
-	if root == nil {
-		return false
-	}
-	return root.HasError()
+	return hasErrors
 }
 
 // CountParseErrors counts all ERROR and MISSING error nodes in the syntax tree.
@@ -142,17 +161,16 @@ func (pt *ParseTree) CountParseErrors() int {
 	if pt == nil {
 		return 0
 	}
-	pt.mu.RLock()
-	defer pt.mu.RUnlock()
-	if pt.closed || pt.tree == nil {
-		return 0
-	}
-	root := pt.tree.RootNode()
-	if root == nil {
-		return 0
-	}
 	count := 0
-	walkParseErrors(root, &count)
+	if err := pt.WithTree(func(tree *tsitter.Tree) error {
+		root := tree.RootNode()
+		if root != nil {
+			walkParseErrors(root, &count)
+		}
+		return nil
+	}); err != nil {
+		return 0
+	}
 	return count
 }
 

@@ -303,3 +303,8 @@ Open -> Closing -> Closed
 5. 运行 `go test ./...`、`go test -tags full ./...`、`go test -race ./...` 和 `go vet ./...`。
 
 完成标准：所有公开资源都有单一 owner、明确借用边界和幂等关闭行为；关闭后不再访问 native 指针；异常路径返回可检查错误；普通、full、race 和 CGO 生命周期测试全部通过。
+## 2026-08-28 第一阶段修复状态
+
+- 已在 `fix/parser-compliance` worktree 完成 Registry 并发保护、重复注册/映射冲突校验、显式 `Replace` 和幂等 `Close`。
+- 已串行化 Tree-sitter Parser 的 native 操作；ParseTree 改为持有源码副本，并提供 `WithTree` 受控访问。
+- 本阶段通过默认构建、`full` 构建、定向 race 测试和 `go vet`；其余文件超限、覆盖率和 parser/codeindex 边界问题继续按后续阶段处理。

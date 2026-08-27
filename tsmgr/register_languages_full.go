@@ -3,6 +3,7 @@
 package tsmgr
 
 import (
+	"github.com/winezer0/parser/basetypes"
 	"github.com/winezer0/parser/direct/mybatis"
 	"github.com/winezer0/parser/languages/c_lang"
 	"github.com/winezer0/parser/languages/cpp"
@@ -15,31 +16,35 @@ import (
 	"github.com/winezer0/parser/languages/python"
 	"github.com/winezer0/parser/languages/rust"
 	"github.com/winezer0/parser/languages/typescript"
+	"github.com/winezer0/parser/pipeline"
 )
 
 // registerLanguages registers the 12 semantic extractors supported by full build.
 // This function is called by RegisterAll() in register.go.
-func registerLanguages(reg *Registry) {
-	registerFullLanguages(reg)
+func registerLanguages(reg *Registry, options *pipeline.ExtractOptions) error {
+	return registerFullLanguages(reg, options)
 }
 
-func registerFullLanguages(reg *Registry) {
+func registerFullLanguages(reg *Registry, options *pipeline.ExtractOptions) error {
 	// The full tag currently has the same semantic extractor set as slim.
-	reg.Register(golang.NewGoExtractor())
-	reg.Register(python.NewPythonExtractor())
-	reg.Register(java.NewJavaExtractor())
-	reg.Register(typescript.NewTypeScriptExtractor())
-	reg.Register(javascript.NewJavaScriptExtractor())
-
-	// Second priority: mainstream languages (migrated to standalone packages).
-	reg.Register(php.NewPHPExtractor())
-	reg.Register(rust.NewRustExtractor())
-	reg.Register(kotlin.NewKotlinExtractor())
-	reg.Register(csharp.NewCSharpExtractor())
-	reg.Register(cpp.NewCppExtractor())
-	reg.Register(c_lang.NewCExtractor())
-
-	// MyBatis SQL Mapper
-	reg.Register(mybatis.NewMyBatisExtractor())
-
+	extractors := []basetypes.Extractor{
+		golang.NewGoExtractor(),
+		python.NewPythonExtractor(),
+		java.NewJavaExtractor(),
+		typescript.NewTypeScriptExtractor(),
+		javascript.NewJavaScriptExtractor(),
+		php.NewPHPExtractor(),
+		rust.NewRustExtractor(),
+		kotlin.NewKotlinExtractor(),
+		csharp.NewCSharpExtractor(),
+		cpp.NewCppExtractor(),
+		c_lang.NewCExtractor(),
+		mybatis.NewMyBatisExtractor(),
+	}
+	for _, extractor := range extractors {
+		if err := reg.registerWithOptions(extractor, options, false); err != nil {
+			return err
+		}
+	}
+	return nil
 }

@@ -172,18 +172,21 @@ func NewGoExtractor() *pipeline.ExtractPipeline {
 | 函数                                                  | 说明            |
 |-----------------------------------------------------|---------------|
 | `NewRegistry()`                                     | 创建空注册表        |
-| `Registry.Register(e)`                              | 注册提取器，自动映射扩展名 |
+| `Registry.Register(e)`                              | 注册提取器，冲突时返回错误 |
+| `Registry.Replace(e)`                               | 显式替换同语言提取器并返回错误 |
 | `Registry.GetByLanguage(lang)`                      | 按语言名查找        |
 | `Registry.GetByExtension(ext)`                      | 按文件扩展名查找      |
 | `Registry.DetectLanguage(filePath)`                 | 纯文件名检测        |
 | `Registry.DetectLanguageContent(filePath, content)` | 内容感知检测        |
-| `Registry.RegisterAll()`                            | 注册所有内置语言      |
+| `Registry.RegisterAll()`                            | 注册所有内置语言，返回错误 |
 
 **使用示例：**
 
 ```go
 reg := tsmgr.NewRegistry()
-reg.RegisterAll()
+if err := reg.RegisterAll(); err != nil {
+	panic(err)
+}
 ext, _ := reg.GetByLanguage("go")
 result, _ := ext.Extract("main.go", src)
 ```
@@ -281,7 +284,9 @@ import (
 func main() {
 	// 1. 创建注册表并注册所有语言
 	reg := tsmgr.NewRegistry()
-	reg.RegisterAll()
+	if err := reg.RegisterAll(); err != nil {
+		panic(err)
+	}
 
 	// 2. 读取源文件
 	src, _ := os.ReadFile("example.go")
@@ -323,7 +328,9 @@ import (
 
 func main() {
 	reg := tsmgr.NewRegistry()
-	reg.RegisterAll()
+	if err := reg.RegisterAll(); err != nil {
+		panic(err)
+	}
 
 	pool, _ := crashpool.NewPool(crashpool.Config{
 		Workers: 4, RequestTimeout: 30,

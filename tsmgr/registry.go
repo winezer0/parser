@@ -1,12 +1,14 @@
 package tsmgr
 
 import (
+	"errors"
 	"fmt"
 	"io"
 	"path/filepath"
 	"reflect"
 	"sort"
 	"strings"
+	"sync"
 
 	"github.com/winezer0/parser/basetypes"
 	detect "github.com/winezer0/parser/langmeta/detect"
@@ -16,10 +18,11 @@ import (
 // Registry is a registration manager that maintains mappings between programming languages,
 // file extensions, exact file names, and code extractors.
 type Registry struct {
+	mu         sync.RWMutex
 	extractors map[string]basetypes.Extractor // language name -> corresponding extractor
 	extMap     map[string]string              // file extension (with leading dot) -> language name
 	nameMap    map[string]string              // exact file name (e.g. Makefile, Dockerfile) -> language name
-	options    *pipeline.ExtractOptions
+	closed     bool
 }
 
 // NewRegistry creates an empty Registry instance.
@@ -31,38 +34,129 @@ func NewRegistry() *Registry {
 	}
 }
 
-// Register registers an extractor and associates it with its file matching rules.
-// Iterates over the extractor's configured extensions: entries starting with a dot are treated
-// as file extensions; the rest are treated as exact file names (e.g. Makefile, CMakeLists.txt).
-// Each is mapped accordingly.
-func (r *Registry) Register(e basetypes.Extractor) {
-	if r == nil || e == nil {
-		return
+// Register adds an extractor and rejects duplicate languages or matching rules.
+func (r *Registry) Register(e basetypes.Extractor) error {
+	return r.registerWithOptions(e, nil, false)
+}
+
+// Replace explicitly replaces the extractor for an already registered language.
+func (r *Registry) Replace(e basetypes.Extractor) error {
+	return r.registerWithOptions(e, nil, true)
+}
+
+func (r *Registry) registerWithOptions(e basetypes.Extractor, options *pipeline.ExtractOptions, replace bool) error {
+	if r == nil {
+		return errors.New("registry is nil")
 	}
-	if r.options != nil {
-		e = pipeline.ApplyExtractOptions(e, *r.options)
+	if isNilExtractor(e) {
+		return errors.New("extractor is nil")
+	}
+	if options != nil {
+		e = pipeline.ApplyExtractOptions(e, *options)
 	}
 	lang := strings.ToLower(strings.TrimSpace(e.Language()))
 	if lang == "" {
-		return
+		return errors.New("extractor language is empty")
 	}
-	if previous, exists := r.extractors[lang]; exists && !sameExtractor(previous, e) {
-		if closer, ok := previous.(io.Closer); ok {
-			_ = closer.Close()
-		}
+	exts, names := extractorMappings(e)
+
+	r.mu.Lock()
+	if r.closed {
+		r.mu.Unlock()
+		return errors.New("registry is closed")
+	}
+	previous, exists := r.extractors[lang]
+	if exists && !replace {
+		r.mu.Unlock()
+		return fmt.Errorf("language %q is already registered", lang)
+	}
+	if replace && !exists {
+		r.mu.Unlock()
+		return fmt.Errorf("language %q is not registered", lang)
+	}
+	if err := validateMappings(r.extMap, exts, lang, "extension"); err != nil {
+		r.mu.Unlock()
+		return err
+	}
+	if err := validateMappings(r.nameMap, names, lang, "file name"); err != nil {
+		r.mu.Unlock()
+		return err
+	}
+	if exists {
+		removeMappings(r.extMap, lang)
+		removeMappings(r.nameMap, lang)
 	}
 	r.extractors[lang] = e
-	for _, s := range e.Extensions() {
-		s = strings.ToLower(strings.TrimSpace(s))
-		if s == "" {
+	for ext := range exts {
+		r.extMap[ext] = lang
+	}
+	for name := range names {
+		r.nameMap[name] = lang
+	}
+	r.mu.Unlock()
+
+	if exists && !sameExtractor(previous, e) {
+		return closeExtractor(lang, previous)
+	}
+	return nil
+}
+
+func extractorMappings(e basetypes.Extractor) (map[string]struct{}, map[string]struct{}) {
+	exts := make(map[string]struct{})
+	names := make(map[string]struct{})
+	for _, raw := range e.Extensions() {
+		value := strings.ToLower(strings.TrimSpace(raw))
+		if value == "" {
 			continue
 		}
-		if strings.HasPrefix(s, ".") {
-			r.extMap[s] = lang
-		} else {
-			r.nameMap[s] = lang
+		if strings.HasPrefix(value, ".") {
+			exts[value] = struct{}{}
+			continue
+		}
+		names[value] = struct{}{}
+	}
+	return exts, names
+}
+
+func isNilExtractor(e basetypes.Extractor) bool {
+	if e == nil {
+		return true
+	}
+	value := reflect.ValueOf(e)
+	switch value.Kind() {
+	case reflect.Ptr, reflect.Interface, reflect.Map, reflect.Func, reflect.Slice:
+		return value.IsNil()
+	default:
+		return false
+	}
+}
+
+func validateMappings(current map[string]string, mappings map[string]struct{}, lang, kind string) error {
+	for value := range mappings {
+		if owner, exists := current[value]; exists && owner != lang {
+			return fmt.Errorf("%s %q is already mapped to language %q", kind, value, owner)
 		}
 	}
+	return nil
+}
+
+func removeMappings(current map[string]string, lang string) {
+	for value, owner := range current {
+		if owner == lang {
+			delete(current, value)
+		}
+	}
+}
+
+func closeExtractor(lang string, extractor basetypes.Extractor) error {
+	closer, ok := extractor.(io.Closer)
+	if !ok {
+		return nil
+	}
+	if err := closer.Close(); err != nil {
+		return fmt.Errorf("close extractor %q: %w", lang, err)
+	}
+	return nil
 }
 
 // sameExtractor reports whether two pointer-backed extractors refer to the same instance.
@@ -76,21 +170,33 @@ func sameExtractor(a, b basetypes.Extractor) bool {
 	return av.Pointer() == bv.Pointer()
 }
 
-// Close releases resources owned by all registered extractors.
-// Call Close only after all extraction using this registry has completed.
-// Repeated calls are safe because the built-in handlers close idempotently.
+// Close releases resources owned by all registered extractors. Repeated calls are safe.
+// Call Close only after all extraction using this registry has completed; lookups return borrowed extractors.
 func (r *Registry) Close() error {
 	if r == nil {
 		return nil
 	}
+	r.mu.Lock()
+	if r.closed {
+		r.mu.Unlock()
+		return nil
+	}
+	r.closed = true
+	extractors := r.extractors
+	r.extractors = make(map[string]basetypes.Extractor)
+	r.extMap = make(map[string]string)
+	r.nameMap = make(map[string]string)
+	r.mu.Unlock()
+
+	langs := make([]string, 0, len(extractors))
+	for lang := range extractors {
+		langs = append(langs, lang)
+	}
+	sort.Strings(langs)
 	var firstErr error
-	for lang, extractor := range r.extractors {
-		closer, ok := extractor.(io.Closer)
-		if !ok {
-			continue
-		}
-		if err := closer.Close(); err != nil && firstErr == nil {
-			firstErr = fmt.Errorf("close extractor %q: %w", lang, err)
+	for _, lang := range langs {
+		if err := closeExtractor(lang, extractors[lang]); err != nil && firstErr == nil {
+			firstErr = err
 		}
 	}
 	return firstErr
@@ -101,6 +207,11 @@ func (r *Registry) GetByLanguage(lang string) (basetypes.Extractor, bool) {
 	if r == nil {
 		return nil, false
 	}
+	r.mu.RLock()
+	defer r.mu.RUnlock()
+	if r.closed {
+		return nil, false
+	}
 	e, ok := r.extractors[strings.ToLower(strings.TrimSpace(lang))]
 	return e, ok
 }
@@ -109,6 +220,11 @@ func (r *Registry) GetByLanguage(lang string) (basetypes.Extractor, bool) {
 // Automatically prepends a leading dot if the caller passes an extension without one.
 func (r *Registry) GetByExtension(ext string) (basetypes.Extractor, bool) {
 	if r == nil {
+		return nil, false
+	}
+	r.mu.RLock()
+	defer r.mu.RUnlock()
+	if r.closed {
 		return nil, false
 	}
 	ext = strings.ToLower(strings.TrimSpace(ext))
@@ -141,6 +257,11 @@ func (r *Registry) DetectLanguage(filePath string) (string, bool) {
 // Passing nil content performs name-only detection, identical to DetectLanguage.
 func (r *Registry) DetectLanguageContent(filePath string, content []byte) (string, bool) {
 	if r == nil {
+		return "", false
+	}
+	r.mu.RLock()
+	defer r.mu.RUnlock()
+	if r.closed {
 		return "", false
 	}
 	// Extract the bare file name.
@@ -185,6 +306,11 @@ func (r *Registry) SupportedLanguages() []string {
 	if r == nil {
 		return nil
 	}
+	r.mu.RLock()
+	defer r.mu.RUnlock()
+	if r.closed {
+		return nil
+	}
 	langs := make([]string, 0, len(r.extractors))
 	for lang := range r.extractors {
 		langs = append(langs, lang)
@@ -200,17 +326,14 @@ func (r *Registry) SupportedLanguages() []string {
 //
 // Logically identical to the package-level RegisterAll function; provided as a Registry method
 // for chaining convenience.
-func (r *Registry) RegisterAll() {
-	r.RegisterAllWithOptions(pipeline.DefaultExtractOptions())
+func (r *Registry) RegisterAll() error {
+	return r.RegisterAllWithOptions(pipeline.DefaultExtractOptions())
 }
 
-// RegisterAllWithOptions 注册全部内置语言提取器，并将可选解析阶段配置传给支持该配置的提取器。
-// options 为解析阶段配置；无返回值。
-func (r *Registry) RegisterAllWithOptions(options pipeline.ExtractOptions) {
+// RegisterAllWithOptions registers built-in extractors with the supplied options.
+func (r *Registry) RegisterAllWithOptions(options pipeline.ExtractOptions) error {
 	if r == nil {
-		return
+		return errors.New("registry is nil")
 	}
-	r.options = &options
-	defer func() { r.options = nil }()
-	registerLanguages(r)
+	return registerLanguages(r, &options)
 }

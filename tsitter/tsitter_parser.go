@@ -4,6 +4,7 @@ import (
 	"context"
 	"errors"
 	"fmt"
+	"sync"
 
 	ts "github.com/tree-sitter/go-tree-sitter"
 )
@@ -12,6 +13,7 @@ import (
 // cancellation-capable ParseCtx method that leverages the new API's progress callback
 // mechanism to respond to context termination signals.
 type Parser struct {
+	mu    sync.Mutex
 	inner *ts.Parser
 }
 
@@ -21,7 +23,12 @@ func NewParser() *Parser { return &Parser{inner: ts.NewParser()} }
 
 // Close releases the underlying C resources held by the parser.
 func (p *Parser) Close() {
-	if p != nil && p.inner != nil {
+	if p == nil {
+		return
+	}
+	p.mu.Lock()
+	defer p.mu.Unlock()
+	if p.inner != nil {
 		p.inner.Close()
 		p.inner = nil
 	}
@@ -29,11 +36,16 @@ func (p *Parser) Close() {
 
 // SetLanguage binds the parser to the specified grammar.
 func (p *Parser) SetLanguage(lang *Language) error {
-	if p == nil || p.inner == nil {
+	if p == nil {
 		return errors.New("tree-sitter: parser is closed")
 	}
 	if lang == nil {
 		return errors.New("tree-sitter: language is nil")
+	}
+	p.mu.Lock()
+	defer p.mu.Unlock()
+	if p.inner == nil {
+		return errors.New("tree-sitter: parser is closed")
 	}
 	return p.inner.SetLanguage(lang)
 }
@@ -50,7 +62,12 @@ func (p *Parser) SetLanguage(lang *Language) error {
 // resetting them for reuse is forbidden.
 // Reference implementation: parser.ParseFile
 func (p *Parser) Reset() {
-	if p != nil && p.inner != nil {
+	if p == nil {
+		return
+	}
+	p.mu.Lock()
+	defer p.mu.Unlock()
+	if p.inner != nil {
 		p.inner.Reset()
 	}
 }
@@ -61,7 +78,12 @@ func (p *Parser) Reset() {
 // callback to decide whether to abort. Note: parse interruption cannot be precise to a single
 // byte; callback timing is determined by Tree-sitter's internal scheduling.
 func (p *Parser) ParseCtx(ctx context.Context, old *Tree, src []byte) (*Tree, error) {
-	if p == nil || p.inner == nil {
+	if p == nil {
+		return nil, errors.New("tree-sitter: parser is closed")
+	}
+	p.mu.Lock()
+	defer p.mu.Unlock()
+	if p.inner == nil {
 		return nil, errors.New("tree-sitter: parser is closed")
 	}
 	if ctx == nil {

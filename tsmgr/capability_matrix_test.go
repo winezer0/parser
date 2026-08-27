@@ -16,8 +16,8 @@ type languageCapabilityCase struct {
 
 func TestBuiltInLanguageCapabilityMatrix(t *testing.T) {
 	reg := NewRegistry()
-	reg.RegisterAll()
-	defer reg.Close()
+	require.NoError(t, reg.RegisterAll())
+	defer func() { require.NoError(t, reg.Close()) }()
 
 	common := []pipeline.StageID{
 		pipeline.StageStructuralFacts,

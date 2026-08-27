@@ -4,31 +4,32 @@ import (
 	"testing"
 
 	"github.com/stretchr/testify/assert"
+	"github.com/stretchr/testify/require"
 )
 
 // ambiguityRegistry builds a registry whose extension mapping handles ambiguous extensions
 // (e.g. .h -> c, .m -> objc) and registers each language the content probe can resolve.
-func ambiguityRegistry() *Registry {
+func ambiguityRegistry(t *testing.T) *Registry {
 	r := NewRegistry()
-	r.Register(&mockExtractor{lang: "c", exts: []string{".c", ".h"}})
-	r.Register(&mockExtractor{lang: "objc", exts: []string{".m", ".mm"}})
-	r.Register(&mockExtractor{lang: "cpp", exts: []string{".cpp", ".hpp"}})
-	r.Register(&mockExtractor{lang: "matlab", exts: []string{".mlx"}})
-	r.Register(&mockExtractor{lang: "mathematica", exts: []string{".wl"}})
-	r.Register(&mockExtractor{lang: "perl", exts: []string{".pl"}})
-	r.Register(&mockExtractor{lang: "python", exts: []string{".py"}})
-	r.Register(&mockExtractor{lang: "bash", exts: []string{".sh"}})
+	require.NoError(t, r.Register(&mockExtractor{lang: "c", exts: []string{".c", ".h"}}))
+	require.NoError(t, r.Register(&mockExtractor{lang: "objc", exts: []string{".m", ".mm"}}))
+	require.NoError(t, r.Register(&mockExtractor{lang: "cpp", exts: []string{".cpp", ".hpp"}}))
+	require.NoError(t, r.Register(&mockExtractor{lang: "matlab", exts: []string{".mlx"}}))
+	require.NoError(t, r.Register(&mockExtractor{lang: "mathematica", exts: []string{".wl"}}))
+	require.NoError(t, r.Register(&mockExtractor{lang: "perl", exts: []string{".pl"}}))
+	require.NoError(t, r.Register(&mockExtractor{lang: "python", exts: []string{".py"}}))
+	require.NoError(t, r.Register(&mockExtractor{lang: "bash", exts: []string{".sh"}}))
 	// .xml defaults to the generic xml extractor; a MyBatis mapper is
 	// content-routed to "mybatis" (which claims no extension here, so it
 	// never overrides the .xml default).
-	r.Register(&mockExtractor{lang: "mybatis"})
-	r.Register(&mockExtractor{lang: "spring"})
-	r.Register(&mockExtractor{lang: "xml", exts: []string{".xml"}})
+	require.NoError(t, r.Register(&mockExtractor{lang: "mybatis"}))
+	require.NoError(t, r.Register(&mockExtractor{lang: "spring"}))
+	require.NoError(t, r.Register(&mockExtractor{lang: "xml", exts: []string{".xml"}}))
 	return r
 }
 
 func TestDetectLanguageContent_Shebang(t *testing.T) {
-	r := ambiguityRegistry()
+	r := ambiguityRegistry(t)
 
 	// A .cgi file has no extension mapping — the shebang resolves it.
 	lang, ok := r.DetectLanguageContent("cgi-bin/handler.cgi", []byte("#!/usr/bin/perl\nprint \"hi\";\n"))
@@ -46,13 +47,13 @@ func TestDetectLanguageContent_Shebang(t *testing.T) {
 
 	// A shebang mapping to an unregistered language is ignored.
 	bare := NewRegistry()
-	bare.Register(&mockExtractor{lang: "go", exts: []string{".go"}})
+	require.NoError(t, bare.Register(&mockExtractor{lang: "go", exts: []string{".go"}}))
 	_, ok = bare.DetectLanguageContent("x.cgi", []byte("#!/usr/bin/perl\n"))
 	assert.False(t, ok)
 }
 
 func TestDetectLanguageContent_AmbiguousHeader(t *testing.T) {
-	r := ambiguityRegistry()
+	r := ambiguityRegistry(t)
 
 	// Plain C header — no probe signal, keeps the extension default.
 	lang, ok := r.DetectLanguageContent("inc/list.h", []byte("int list_len(struct list *l);\n"))
@@ -76,7 +77,7 @@ func TestDetectLanguageContent_AmbiguousHeader(t *testing.T) {
 }
 
 func TestDetectLanguageContent_AmbiguousDotM(t *testing.T) {
-	r := ambiguityRegistry()
+	r := ambiguityRegistry(t)
 
 	// Objective-C implementation.
 	lang, ok := r.DetectLanguageContent("View.m", []byte("#import \"View.h\"\n@implementation View\n@end\n"))
@@ -105,7 +106,7 @@ func TestDetectLanguageContent_AmbiguousDotM(t *testing.T) {
 }
 
 func TestDetectLanguageContent_MyBatisMapper(t *testing.T) {
-	r := ambiguityRegistry()
+	r := ambiguityRegistry(t)
 
 	mapper := []byte(`<?xml version="1.0"?>
 <!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "...">
@@ -132,7 +133,7 @@ func TestDetectLanguageContent_MyBatisMapper(t *testing.T) {
 }
 
 func TestDetectLanguageContent_NilContentMatchesNameOnly(t *testing.T) {
-	r := ambiguityRegistry()
+	r := ambiguityRegistry(t)
 
 	// With nil content, DetectLanguageContent must agree with the
 	// name-only DetectLanguage for every kind of path.

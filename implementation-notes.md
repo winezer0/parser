@@ -1,3 +1,8 @@
+## 2026-08-28 parser lifecycle and Registry contracts
+
+- Registry registration is synchronized, rejects duplicate languages and mapping conflicts, and exposes `Replace` for explicit replacement. `Close` is idempotent and clears lookup state before releasing extractors.
+- Tree-sitter parsers serialize native parser operations; ParseTree owns a copy of source bytes and exposes `WithTree` for bounded native-tree access.
+
 ## 2026-08-27 candidate decision status
 
 - Added the canonical `candidate_status` metadata key with `active`, `conflict`, `truncated`, and `unresolved` values. Candidate status participates in semantic metadata merging so parser and codeindex preserve the same call-target decision state.
