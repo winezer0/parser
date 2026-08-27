@@ -1,13 +1,17 @@
 package testparser
 
 import (
-	"path/filepath"
 	"testing"
 )
 
-// TestBasedemoProjects verifies every basedemo file and its core extracted symbols.
+// TestBasedemoProjects verifies every shared easy fixture file.
 func TestBasedemoProjects(t *testing.T) {
-	testFixtureProjects(t, "basedemo", basedemoProjectSpecs())
+	for _, project := range basedemoProjectSpecs() {
+		project := project
+		t.Run(project.name, func(t *testing.T) {
+			walkTestdata(t, parserEasyLanguage(project.name))
+		})
+	}
 }
 
 // TestFulldemoProjects verifies every fulldemo file and its feature-specific symbols.
@@ -24,7 +28,7 @@ func testFixtureProjects(t *testing.T, fixtureRoot string, projects []projectSpe
 	for _, project := range projects {
 		project := project
 		t.Run(project.name, func(t *testing.T) {
-			root := filepath.Join("..", "testdata", fixtureRoot, project.name)
+			root := parserFixtureRoot(fixtureRoot, project.name)
 			assertProjectFiles(t, registry, root, project)
 		})
 	}
