@@ -31,6 +31,12 @@ edges remain unresolved until codeindex confirms the cross-file class method.
 
 - Added compact structured classifications for module ownership, target relation, resolution state and evidence, external call boundaries, and declaration origin. All producers and consumers now write these fields directly; the temporary legacy Source projection has been removed.
 
+## 2026-08-27 PHP property receiver types
+
+- PHP property receiver evidence is class-scoped and prioritized as native or promoted declarations, typed constructor assignments, then PHPDoc `@var` declarations. Nullable single types normalize to one class name; union, intersection, and conflicting same-priority types remain untyped.
+- Property fields now carry the normalized `field_type` and `typed_as` facts, including constructor-promoted and typed-assignment properties. Explicit non-`$this` member receivers are preserved so downstream resolution cannot treat an unknown property call as an implicit current-class call.
+- PHP interface methods are emitted as normal method nodes with `member_of` edges, allowing typed interface property calls to retain the interface declaration as their exact target.
+
 ## 2026-08-27：结构化解析分类完全迁移
 
 - 删除 `Node.Source`、`Edge.Source`、旧 Source 常量与兼容辅助函数。

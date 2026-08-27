@@ -28,7 +28,7 @@ func (h *PhpHandler) emitPHPFunctionShapeSubGraph(ownerID string, declNode *sitt
 	pos := 0
 	for i := 0; i < int(params.NamedChildCount()); i++ {
 		param := params.NamedChild(i)
-		if param == nil || param.Type() != "simple_parameter" {
+		if param == nil || !phpIsParameterNode(param) {
 			continue
 		}
 		nameNode := findPHPParamName(param)
@@ -122,7 +122,7 @@ func phpParamNames(node *sitter.Node, src []byte) []string {
 	params := make([]string, 0)
 	for i := 0; i < int(paramsNode.NamedChildCount()); i++ {
 		param := paramsNode.NamedChild(i)
-		if param == nil || param.Type() != "simple_parameter" {
+		if param == nil || !phpIsParameterNode(param) {
 			continue
 		}
 		nameNode := findPHPParamName(param)
@@ -138,6 +138,17 @@ func phpParamNames(node *sitter.Node, src []byte) []string {
 }
 
 func findPHPParamName(node *sitter.Node) *sitter.Node {
+	if node == nil {
+		return nil
+	}
+	if nameNode := node.ChildByFieldName("name"); nameNode != nil {
+		if nameNode.Type() == "variable_name" {
+			return nameNode
+		}
+		if nameNode.Type() == "by_ref" {
+			return phpFindNamedChild(nameNode, "variable_name")
+		}
+	}
 	for i := 0; i < int(node.NamedChildCount()); i++ {
 		child := node.NamedChild(i)
 		if child == nil {
@@ -148,6 +159,19 @@ func findPHPParamName(node *sitter.Node) *sitter.Node {
 		}
 	}
 	return nil
+}
+
+// phpIsParameterNode reports whether a node declares a supported PHP parameter.
+func phpIsParameterNode(node *sitter.Node) bool {
+	if node == nil {
+		return false
+	}
+	switch node.Type() {
+	case "simple_parameter", "property_promotion_parameter":
+		return true
+	default:
+		return false
+	}
 }
 
 func phpReturnType(node *sitter.Node, src []byte) string {

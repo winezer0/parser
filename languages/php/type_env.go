@@ -19,7 +19,8 @@ type phpTypeScope struct {
 }
 
 type phpTypeEnv struct {
-	scopes []phpTypeScope
+	scopes     []phpTypeScope
+	properties []phpPropertyScope
 }
 
 // phpBuildTypeEnv builds type bindings separately for each PHP lexical function scope.
@@ -29,6 +30,7 @@ func phpBuildTypeEnv(root *sitter.Node, src []byte) *phpTypeEnv {
 	}
 	env := &phpTypeEnv{scopes: []phpTypeScope{{start: 1, end: phpNodeEndLine(root)}}}
 	phpWalkTypeEnv(root, src, 0, env)
+	phpCollectPropertyScopes(root, src, env)
 	return env
 }
 
@@ -39,7 +41,7 @@ func phpWalkTypeEnv(node *sitter.Node, src []byte, scopeIndex int, env *phpTypeE
 	if scopeIndex == 0 && phpIsTypeScope(node) {
 		scopeIndex = phpAddTypeScope(env, node)
 	}
-	if node.Type() == "simple_parameter" {
+	if node.Type() == "simple_parameter" || node.Type() == "property_promotion_parameter" {
 		phpAddParamBinding(node, src, &env.scopes[scopeIndex])
 	}
 	if node.Type() == "assignment_expression" {

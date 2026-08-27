@@ -28,6 +28,22 @@ interface Reader {
 	if ifaceNode == nil {
 		t.Fatal("expected interface node 'Reader' not found")
 	}
+	var methodNode *basetypes.Node
+	for _, node := range result.Nodes {
+		if node.Kind == basetypes.KindMethod && node.Name == "read" && node.TypeName == "Reader" {
+			methodNode = node
+			break
+		}
+	}
+	if methodNode == nil {
+		t.Fatal("expected interface method 'Reader.read' not found")
+	}
+	for _, edge := range result.Edges {
+		if edge.Kind == basetypes.EdgeMemberOf && edge.From == methodNode.ID && edge.To == ifaceNode.ID {
+			return
+		}
+	}
+	t.Fatal("expected interface method member_of edge not found")
 }
 
 func TestExtractTrait(t *testing.T) {

@@ -121,6 +121,9 @@ func (h *PhpHandler) extractMethod(node *sitter.Node, src []byte, em *tsemitter.
 	em.Result.AddEdge(em.Edge(tsemitter.EdgeSpec{From: em.FileID, To: basetypes.ToNode{ID: methodNode.ID, IsResolved: true}, Kind: basetypes.EdgeDefines, Line: int(node.StartPoint().Row) + 1}))
 	em.Result.AddEdge(em.Edge(tsemitter.EdgeSpec{From: methodNode.ID, To: basetypes.ToNode{ID: ownerID, IsResolved: true}, Kind: basetypes.EdgeMemberOf, Line: int(node.StartPoint().Row) + 1}))
 	h.emitPHPFunctionShapeSubGraph(methodNode.ID, node, src, em, int(node.StartPoint().Row)+1)
+	if name == "__construct" {
+		h.extractPromotedProperties(node, src, em, ownerName, ownerID)
+	}
 	attrs := collectPHPAttributes(node, src)
 	h.emitPHPAttributeEdges(attrs, methodNode.ID, em.FilePath, em.Result)
 	h.emitPHPAttributeSemanticEdges(attrs, methodNode.ID, em.FilePath, em.Result)
@@ -128,45 +131,169 @@ func (h *PhpHandler) extractMethod(node *sitter.Node, src []byte, em *tsemitter.
 
 // extractProperty extracts a property.
 func (h *PhpHandler) extractProperty(node *sitter.Node, src []byte, em *tsemitter.NodeEmitter, ownerName string, ownerID string) {
+	rawType, typePriority := phpPropertyType(node, src)
+	fieldType := phpNormalizeClassName(rawType)
+	var container *sitter.Node
+	if parent := node.Parent(); parent != nil {
+		container = parent.Parent()
+	}
+	propertyScope := phpBuildPropertyScope(container, src)
 	for i := 0; i < int(node.NamedChildCount()); i++ {
 		pe := node.NamedChild(i)
-		if pe.Type() != "property_element" {
+		if pe == nil || pe.Type() != "property_element" {
 			continue
 		}
-		vn := h.findChildByType(pe, "variable_name")
-		if vn == nil {
+		meta := map[string]any{basetypes.MetaReceiver: ownerName}
+		if visibility := phpVisibility(node, src); visibility != "" {
+			meta[basetypes.MetaVisibility] = visibility
+		}
+		propertyType, propertyPriority := fieldType, typePriority
+		if propertyType == "" && rawType == "" {
+			propertyType, propertyPriority = propertyScope.lookup(phpPropertyElementName(pe, src))
+		}
+		h.emitPHPProperty(phpPropertyEmission{
+			node: pe, src: src, em: em, ownerName: ownerName, ownerID: ownerID,
+			fieldType: propertyType, typePriority: propertyPriority, meta: meta,
+		})
+	}
+}
+
+// extractPromotedProperties emits fields declared through constructor promotion.
+func (h *PhpHandler) extractPromotedProperties(node *sitter.Node, src []byte, em *tsemitter.NodeEmitter, ownerName, ownerID string) {
+	params := node.ChildByFieldName("parameters")
+	if params == nil {
+		return
+	}
+	for i := 0; i < int(params.NamedChildCount()); i++ {
+		param := params.NamedChild(i)
+		if param == nil || param.Type() != "property_promotion_parameter" {
 			continue
 		}
-		nameNode := h.findChildByType(vn, "name")
-		if nameNode == nil {
-			continue
+		typeName := ""
+		if typeNode := param.ChildByFieldName("type"); typeNode != nil {
+			typeName = phpNormalizeClassName(typeNode.Content(src))
 		}
-		name := nameNode.Content(src)
-		line := int(pe.StartPoint().Row) + 1
-		id := basetypes.ToNodeIDWithContext(basetypes.ToNode{
-			FilePath:   em.FilePath,
-			Name:       name,
-			NodeKind:   basetypes.KindField,
-			StartLine:  line,
-			StartCol:   0,
-			PkgName:    em.PkgName,
-			TypeName:   ownerName,
-			ArgCount:   nil,
-			IsResolved: true,
-		}, em.Context)
-		if !em.TryAddID(id) {
-			continue
+		meta := map[string]any{
+			basetypes.MetaReceiver:           ownerName,
+			basetypes.MetaIsConstructorParam: true,
 		}
-		fieldNode := &basetypes.Node{
-			ID: id, Kind: basetypes.KindField, Name: name, TypeName: ownerName,
-			PkgName: em.PkgName, FilePath: em.FilePath,
-			StartLine: line, EndLine: line, Language: basetypes.LanguagePHP,
-			Meta: map[string]any{basetypes.MetaReceiver: ownerName},
+		if visibility := phpVisibility(param, src); visibility != "" {
+			meta[basetypes.MetaVisibility] = visibility
 		}
-		fieldNode.UpdateQualName(name, basetypes.KindField)
-		em.Result.AddNode(em.PrepareNode(fieldNode))
-		em.Result.AddEdge(em.Edge(tsemitter.EdgeSpec{From: em.FileID, To: basetypes.ToNode{ID: id, IsResolved: true}, Kind: basetypes.EdgeDefines, Line: line}))
-		em.Result.AddEdge(em.Edge(tsemitter.EdgeSpec{From: id, To: basetypes.ToNode{ID: ownerID, IsResolved: true}, Kind: basetypes.EdgeMemberOf, Line: line}))
-		h.emitPHPDocPropertyTypeEdge(node, src, em.FilePath, id, em.Result)
+		h.emitPHPProperty(phpPropertyEmission{
+			node: param, src: src, em: em, ownerName: ownerName, ownerID: ownerID,
+			fieldType: typeName, typePriority: phpPropertyTypeDeclared, meta: meta,
+		})
+	}
+}
+
+type phpPropertyEmission struct {
+	node         *sitter.Node
+	src          []byte
+	em           *tsemitter.NodeEmitter
+	ownerName    string
+	ownerID      string
+	fieldType    string
+	typePriority int
+	meta         map[string]any
+}
+
+// emitPHPProperty emits a PHP field node and its structural and type edges.
+func (h *PhpHandler) emitPHPProperty(input phpPropertyEmission) {
+	name := phpPropertyNodeName(input.node, input.src)
+	if name == "" {
+		return
+	}
+	line := int(input.node.StartPoint().Row) + 1
+	id := basetypes.ToNodeIDWithContext(basetypes.ToNode{
+		FilePath:   input.em.FilePath,
+		Name:       name,
+		NodeKind:   basetypes.KindField,
+		StartLine:  line,
+		StartCol:   int(input.node.StartPoint().Column),
+		PkgName:    input.em.PkgName,
+		TypeName:   input.ownerName,
+		ArgCount:   nil,
+		IsResolved: true,
+	}, input.em.Context)
+	if !input.em.TryAddID(id) {
+		return
+	}
+	if input.meta == nil {
+		input.meta = map[string]any{}
+	}
+	if input.fieldType != "" {
+		input.meta[basetypes.MetaFieldType] = input.fieldType
+	}
+	fieldNode := &basetypes.Node{
+		ID: id, Kind: basetypes.KindField, Name: name, TypeName: input.ownerName,
+		PkgName: input.em.PkgName, FilePath: input.em.FilePath,
+		StartLine: line, EndLine: int(input.node.EndPoint().Row) + 1,
+		StartCol: int(input.node.StartPoint().Column), EndCol: int(input.node.EndPoint().Column),
+		Language: basetypes.LanguagePHP, Meta: input.meta,
+	}
+	fieldNode.UpdateQualName(name, basetypes.KindField)
+	input.em.Result.AddNode(input.em.PrepareNode(fieldNode))
+	input.em.Result.AddEdge(input.em.Edge(tsemitter.EdgeSpec{From: input.em.FileID, To: basetypes.ToNode{ID: id, IsResolved: true}, Kind: basetypes.EdgeDefines, Line: line}))
+	input.em.Result.AddEdge(input.em.Edge(tsemitter.EdgeSpec{From: id, To: basetypes.ToNode{ID: input.ownerID, IsResolved: true}, Kind: basetypes.EdgeMemberOf, Line: line}))
+	phpEmitPropertyTypeEdge(id, input.fieldType, input.typePriority, line, input.em)
+}
+
+// phpEmitPropertyTypeEdge emits the declared or documented property type fact.
+func phpEmitPropertyTypeEdge(fieldID, fieldType string, typePriority, line int, em *tsemitter.NodeEmitter) {
+	if fieldID == "" || strings.TrimSpace(fieldType) == "" || em == nil {
+		return
+	}
+	edge := basetypes.MakeEdge(fieldID, basetypes.ToNode{
+		Name: strings.TrimSpace(fieldType), Language: basetypes.LanguagePHP,
+		NodeKind: basetypes.KindType, IsResolved: false,
+	}, basetypes.EdgeTypedAs, em.FilePath, line)
+	if typePriority == phpPropertyTypeDeclared {
+		edge.Origin = basetypes.OriginASTResolved
+	} else {
+		edge.Origin = basetypes.OriginASTInferred
+	}
+	em.Result.AddEdge(em.PrepareEdge(edge))
+}
+
+// phpPropertyNodeName extracts a static field name from a property or promoted parameter node.
+func phpPropertyNodeName(node *sitter.Node, src []byte) string {
+	if node == nil {
+		return ""
+	}
+	nameNode := node.ChildByFieldName("name")
+	if nameNode == nil {
+		return ""
+	}
+	if nameNode.Type() == "by_ref" {
+		nameNode = phpFindNamedChild(nameNode, "variable_name")
+	}
+	if nameNode == nil || nameNode.Type() != "variable_name" {
+		return ""
+	}
+	return strings.TrimPrefix(strings.TrimSpace(nameNode.Content(src)), "$")
+}
+
+// phpVisibility returns the canonical visibility declared on a PHP node.
+func phpVisibility(node *sitter.Node, src []byte) string {
+	if node == nil {
+		return ""
+	}
+	visibility := node.ChildByFieldName("visibility")
+	if visibility == nil {
+		visibility = phpFindNamedChild(node, "visibility_modifier")
+	}
+	if visibility == nil {
+		return ""
+	}
+	switch strings.TrimSpace(visibility.Content(src)) {
+	case basetypes.VisibilityPublic:
+		return basetypes.VisibilityPublic
+	case basetypes.VisibilityPrivate:
+		return basetypes.VisibilityPrivate
+	case basetypes.VisibilityProtected:
+		return basetypes.VisibilityProtected
+	default:
+		return ""
 	}
 }

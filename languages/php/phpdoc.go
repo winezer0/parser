@@ -159,18 +159,3 @@ func (h *PhpHandler) emitPHPDocCallableTypeEdges(node *sitter.Node, src []byte, 
 		result.AddEdge(edge)
 	}
 }
-
-// emitPHPDocPropertyTypeEdge extracts property types from PHPDoc @var and generates TypedAs edges.
-func (h *PhpHandler) emitPHPDocPropertyTypeEdge(node *sitter.Node, src []byte, filePath string, ownerID string, result *basetypes.ExtractionResult) {
-	startLine := int(node.StartPoint().Row)
-	doc := extractPHPDocAbove(src, startLine)
-	if doc == "" {
-		return
-	}
-	pinfo := parsePHPDoc(doc)
-	if pinfo.varType != "" {
-		toNode := basetypes.ToNode{Name: pinfo.varType, Language: basetypes.LanguagePHP, NodeKind: basetypes.KindType, IsResolved: false}
-		edge := basetypes.MakeEdge(ownerID, toNode, basetypes.EdgeTypedAs, filePath, startLine+1)
-		result.AddEdge(edge)
-	}
-}

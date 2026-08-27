@@ -39,6 +39,9 @@ func (h *PhpHandler) extractInterface(node *sitter.Node, src []byte, em *tsemitt
 	attrs := collectPHPAttributes(node, src)
 	h.emitPHPAttributeEdges(attrs, id, em.FilePath, em.Result)
 	h.emitPHPAttributeSemanticEdges(attrs, id, em.FilePath, em.Result)
+	if body := h.findChildByType(node, "declaration_list"); body != nil {
+		h.extractPhpMembers(body, src, em, name, id)
+	}
 }
 
 // extractTrait extracts a trait.

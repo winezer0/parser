@@ -135,8 +135,13 @@ func (h *PhpHandler) emitPhpCallEdges(em *tsemitter.NodeEmitter, calls []phpDefe
 			toNode = basetypes.ToNode{TypeName: phpCallReceiverTarget(receiverType), Method: c.name, Language: basetypes.LanguagePHP, NodeKind: basetypes.KindMethod, IsResolved: false}
 			toNode.ArgCount = c.argCount
 			edge := basetypes.MakeEdge(callerID, toNode, basetypes.EdgeCalls, em.FilePath, c.line)
+			if receiver := phpCallReceiverHint(c.receiver); receiver != "" {
+				edge.Meta = map[string]any{basetypes.MetaReceiver: receiver}
+			}
 			if receiverType != "" {
-				edge.Meta = map[string]any{}
+				if edge.Meta == nil {
+					edge.Meta = map[string]any{}
+				}
 				basetypes.StampReceiverTypeEvidence(edge.Meta, em.Result, receiverType, basetypes.ReceiverEvidenceTyped)
 			}
 			em.Result.AddEdge(em.PrepareEdge(edge))
@@ -148,6 +153,15 @@ func (h *PhpHandler) emitPhpCallEdges(em *tsemitter.NodeEmitter, calls []phpDefe
 		edge := basetypes.MakeEdge(callerID, toNode, basetypes.EdgeCalls, em.FilePath, c.line)
 		em.Result.AddEdge(em.PrepareEdge(edge))
 	}
+}
+
+// phpCallReceiverHint preserves explicit non-this receivers for later resolution guards.
+func phpCallReceiverHint(receiver string) string {
+	receiver = strings.TrimSpace(receiver)
+	if receiver == "" || receiver == "$this" {
+		return ""
+	}
+	return receiver
 }
 
 func phpCallReceiverTarget(receiverType string) string {
@@ -180,6 +194,8 @@ func phpReceiverTypeFromNode(node *sitter.Node, tenv *phpTypeEnv, line int, src 
 		return extractPHPNewClassName(node, src)
 	case "variable", "variable_name":
 		return tenv.lookup(strings.TrimSpace(node.Content(src)), line)
+	case "member_access_expression", "nullsafe_member_access_expression":
+		return tenv.lookupProperty(phpThisPropertyName(node, src), line)
 	case "parenthesized_expression":
 		if node.NamedChildCount() == 1 {
 			return phpReceiverTypeFromNode(node.NamedChild(0), tenv, line, src)
