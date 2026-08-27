@@ -23,7 +23,7 @@ func (h *GoHandler) emitGoStructFields(structNode *sitter.Node, src []byte, owne
 		fileID:    fileID,
 		em:        em,
 	}
-	shape := &basetypes.Shape{Kind: "struct"}
+	shape := &basetypes.Shape{Kind: basetypes.SubKindStruct}
 	for i := 0; i < int(fieldList.NamedChildCount()); i++ {
 		h.emitGoStructFieldDecl(fieldList.NamedChild(i), ctx, shape)
 	}

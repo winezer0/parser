@@ -28,7 +28,7 @@ func (h *CSharpHandler) buildCSharpShapes(em *tsemitter.NodeEmitter) {
 
 	for typeName, fields := range byType {
 		shape := &basetypes.Shape{
-			Kind:   "class",
+			Kind:   basetypes.SubKindClass,
 			Fields: make([]basetypes.ShapeField, 0, len(fields)),
 		}
 		for _, f := range fields {

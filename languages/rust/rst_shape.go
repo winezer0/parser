@@ -24,7 +24,7 @@ func (h *RustHandler) buildRustShapes(em *tsemitter.NodeEmitter) {
 
 	for typeName, fields := range byType {
 		shape := &basetypes.Shape{
-			Kind:   "struct",
+			Kind:   basetypes.SubKindStruct,
 			Fields: make([]basetypes.ShapeField, 0, len(fields)),
 		}
 		for _, f := range fields {

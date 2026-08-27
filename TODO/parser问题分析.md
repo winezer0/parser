@@ -315,3 +315,9 @@ Open -> Closing -> Closed
 - MyBatis 已纳入内置能力契约测试；Registry、ParseTree、Tree-sitter wrapper 和 prequery 的边界测试已补齐。
 - 非测试 Go 注释已统一为英文；共享 `vulndemo` fixture 改为 worktree 可移植定位，测试 JSON 改写入临时目录并处理全部错误。
 - 受影响公共包覆盖率已达到 80% 以上；语言实现和 `basetypes` 的整体覆盖率仍受历史大体量分支影响，后续需按语言逐包补齐。
+
+## 2026-08-28 后续实施状态
+
+- 已增加可重复执行的 `check_spec.ps1`，覆盖类型常量、ToNode 目标、测试路径、边界依赖和规模限制检查。
+- 已为全部 Tree-sitter grammar wrapper 增加 `GetLanguage` 契约测试。
+- 规模重构前先提交本阶段成果；随后按职责拆分超限生产文件和超限包，并以全量测试作为回退验证点。

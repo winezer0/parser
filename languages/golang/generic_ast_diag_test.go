@@ -4,6 +4,7 @@ import (
 	"context"
 	"fmt"
 	"os"
+	"path/filepath"
 	"strings"
 	"testing"
 
@@ -92,9 +93,12 @@ type Container[T any] struct {
 	}
 	walk(root, 0)
 
-	// Write to file so we can see it
+	// Write the optional diagnostic dump to an isolated temporary directory.
 	t.Log("\n" + buf)
-	_ = os.WriteFile("C:\\Users\\windows\\AppData\\Local\\Temp\\generic_ast_dump.txt", []byte(buf), 0644)
+	dumpPath := filepath.Join(t.TempDir(), "generic_ast_dump.txt")
+	if err := os.WriteFile(dumpPath, []byte(buf), 0644); err != nil {
+		t.Fatal(err)
+	}
 }
 
 // TestGenericParamConstraintEdge verifies the two-layer scheme of generic parameters:

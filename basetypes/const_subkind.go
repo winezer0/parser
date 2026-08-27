@@ -6,6 +6,8 @@ const (
 	SubKindStruct          = "struct"           // Struct type node.
 	SubKindEnum            = "enum"             // Enum type node.
 	SubKindClass           = "class"            // Class type node.
+	SubKindInterface       = "interface"        // Interface type node.
+	SubKindType            = "type"             // Type alias shape.
 	SubKindTrait           = "trait"            // Trait type node.
 	SubKindObject          = "object"           // Object type node such as Kotlin object declaration.
 	SubKindCompanionObject = "companion_object" // Kotlin companion object.

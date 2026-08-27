@@ -47,18 +47,24 @@ func defaultGormTableName(className string) string {
 	return name
 }
 
-// ormTableNodeAlreadyEmitted checks if a table node has already been emitted
-func ormTableNodeAlreadyEmitted(result *basetypes.ExtractionResult, tableName string) bool {
+// ormTableNode returns an already emitted table node with the requested name.
+func ormTableNode(result *basetypes.ExtractionResult, tableName string) *basetypes.Node {
 	for _, n := range result.Nodes {
 		if n.Kind == basetypes.KindTable && n.Name == tableName {
-			return true
+			return n
 		}
 	}
-	return false
+	return nil
+}
+
+type javaORMModel struct {
+	tableName string
+	line      int
+	meta      map[string]any
 }
 
 // detectJavaORMModel detects JPA entity models
-func detectJavaORMModel(classNode *sitter.Node, src []byte, classID, className, filePath string) []*basetypes.Edge {
+func detectJavaORMModel(classNode *sitter.Node, src []byte, className string) []javaORMModel {
 	if classNode == nil {
 		return nil
 	}
@@ -94,41 +100,30 @@ func detectJavaORMModel(classNode *sitter.Node, src []byte, classID, className, 
 		return nil
 	}
 	startLine := int(classNode.StartPoint().Row) + 1
-	out := []*basetypes.Edge{
-		{
-			From:       classID,
-			To:         "",
-			Kind:       basetypes.EdgeModelsTable,
-			SourceFile: filePath,
-			Line:       startLine,
-			Origin:     basetypes.OriginASTResolved,
-			Meta: map[string]any{
-				basetypes.MetaORM:        "jpa",
-				basetypes.MetaBinding:    "annotation",
-				basetypes.MetaTableName:  tableName,
-				basetypes.MetaDerivation: derivation,
-				basetypes.MetaSourceAttr: source,
-			},
+	return []javaORMModel{{
+		tableName: tableName,
+		line:      startLine,
+		meta: map[string]any{
+			basetypes.MetaORM:        "jpa",
+			basetypes.MetaBinding:    "annotation",
+			basetypes.MetaTableName:  tableName,
+			basetypes.MetaDerivation: derivation,
+			basetypes.MetaSourceAttr: source,
 		},
-	}
-	return out
+	}}
 }
 
 // emitJavaORMEdges emits ORM edges and table nodes
 func (h *JavaHandler) emitJavaORMEdges(classNode *sitter.Node, src []byte, classID, className string, em *tsemitter.NodeEmitter) {
-	filePath := em.FilePath
 	result := em.Result
-	edges := detectJavaORMModel(classNode, src, classID, className, filePath)
-	for _, e := range edges {
-		if e == nil {
-			continue
-		}
-		tableName := e.Meta[basetypes.MetaTableName].(string)
-		if !ormTableNodeAlreadyEmitted(result, tableName) {
+	models := detectJavaORMModel(classNode, src, className)
+	for _, model := range models {
+		table := ormTableNode(result, model.tableName)
+		if table == nil {
 			node := &basetypes.Node{
 				Kind:     basetypes.KindTable,
-				Name:     tableName,
-				FilePath: filePath,
+				Name:     model.tableName,
+				FilePath: em.FilePath,
 				Language: basetypes.LanguageJava,
 				Meta: map[string]any{
 					basetypes.MetaDialect: "orm",
@@ -137,9 +132,16 @@ func (h *JavaHandler) emitJavaORMEdges(classNode *sitter.Node, src []byte, class
 				},
 			}
 			node = em.PrepareNode(node)
-			e.To = node.ID
 			result.AddNode(node)
+			table = node
 		}
-		result.AddEdge(em.PrepareEdge(e))
+		edge := em.Edge(tsemitter.EdgeSpec{
+			From: classID,
+			To:   basetypes.ToNode{ID: table.ID, IsResolved: true},
+			Kind: basetypes.EdgeModelsTable,
+			Line: model.line,
+		})
+		edge.Meta = model.meta
+		result.AddEdge(edge)
 	}
 }

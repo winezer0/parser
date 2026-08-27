@@ -46,7 +46,7 @@ func buildPyShape(classNode *sitter.Node, src []byte) *basetypes.Shape {
 	if len(fields) == 0 {
 		return nil
 	}
-	return &basetypes.Shape{Kind: "class", Fields: fields}
+	return &basetypes.Shape{Kind: basetypes.SubKindClass, Fields: fields}
 }
 
 // extractPyTypedField extracts field information from typed assignment or expression statements.

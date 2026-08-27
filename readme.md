@@ -503,3 +503,16 @@ ExtractPipeline.Run(filePath, src):
 4. **Build tag 编译**：当前 slim/full 都注册 12 种语义提取器；full 仅保留扩展点，不额外承诺 grammar 的语义提取能力
 5. **崩溃隔离**：子进程运行 Tree-sitter，崩溃文件自动隔离
 6. **对象池化**：解析器、游标、查询缓冲区复用
+# Parser
+
+Parser package documentation and implementation live in this module.
+
+## Specification checks
+
+Run the parser compliance checks from the module root:
+
+```powershell
+powershell -NoProfile -ExecutionPolicy Bypass -File .\check_spec.ps1 -SkipSize
+```
+
+Omit `-SkipSize` after the file and package restructuring is complete.

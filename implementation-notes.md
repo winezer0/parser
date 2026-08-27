@@ -13,6 +13,12 @@
 - MyBatis is tested as a direct extractor capability because it does not implement the Tree-sitter pipeline stage interface.
 - Coverage work prioritizes modified public lifecycle APIs and keeps full fixture tests as release gates; broad historical language branches remain separate from lifecycle correctness.
 
+## 2026-08-28 compliance checks and boundary guard
+
+- Added `check_spec.ps1` for repeatable checks of parser type literals, direct string edge targets, test-machine paths, the documented `basetypes -> tsitter` exception, and optional file/package size limits.
+- Kept the `basetypes -> tsitter` dependency limited to syntax-fact construction and handler-context adapters; removing it still requires a shared syntax-node API redesign.
+- Added one-contract tests for every Tree-sitter grammar wrapper so wrapper packages no longer have an untested public `GetLanguage` function.
+
 ## 2026-08-27 candidate decision status
 
 - Added the canonical `candidate_status` metadata key with `active`, `conflict`, `truncated`, and `unresolved` values. Candidate status participates in semantic metadata merging so parser and codeindex preserve the same call-target decision state.
