@@ -164,6 +164,8 @@ func TestPool_NormalExtraction(t *testing.T) {
 	require.NotEmpty(t, res.Nodes)
 	require.NotEmpty(t, res.Timing.Stages)
 	require.Positive(t, res.Timing.Total)
+	require.Equal(t, basetypes.StageStatusSuccess, res.Quality.OverallStatus)
+	require.NotEmpty(t, res.Quality.StageReports)
 	require.GreaterOrEqual(t, res.PoolWait, time.Duration(0))
 	require.GreaterOrEqual(t, res.IPC, time.Duration(0))
 }

@@ -57,7 +57,7 @@ func TestApplyFullValueFlowComplexityBudgetSelectsFileWideCandidates(t *testing.
 
 // TestRunStagesReportsUnboundedFullValueFlowCandidates verifies stats for file-wide flow.
 func TestRunStagesReportsUnboundedFullValueFlowCandidates(t *testing.T) {
-	result := &basetypes.ExtractionResult{Nodes: []*basetypes.Node{
+	result := &basetypes.ExtractionResult{Quality: basetypes.NewFileQualitySummary("main.go", basetypes.LanguageGo), Nodes: []*basetypes.Node{
 		{ID: "first", Kind: basetypes.KindFunction},
 		{ID: "second", Kind: basetypes.KindMethod},
 	}}
@@ -66,5 +66,24 @@ func TestRunStagesReportsUnboundedFullValueFlowCandidates(t *testing.T) {
 	runStages(stages, &result.Timing, result, ExtractOptions{}, ctx)
 	if result.FullValueFlow.CandidateCount != 2 || result.FullValueFlow.ExecutedCandidateCount != 2 {
 		t.Fatalf("full-flow stats = %#v, want two candidates", result.FullValueFlow)
+	}
+	if len(result.Quality.StageReports) != 1 || result.Quality.StageReports[0].Status != basetypes.StageStatusSuccess {
+		t.Fatalf("stage reports = %#v, want one successful full-flow stage", result.Quality.StageReports)
+	}
+}
+
+// TestRunStagesReportsFullValueFlowTruncation verifies budget loss is explicit partial evidence.
+func TestRunStagesReportsFullValueFlowTruncation(t *testing.T) {
+	result := &basetypes.ExtractionResult{Quality: basetypes.NewFileQualitySummary("main.go", basetypes.LanguageGo)}
+	ctx := basetypes.NewHandlerCtx()
+	stages := []pipelineStage{{id: StageFullValueFlow, run: func() {
+		result.AddEdge(&basetypes.Edge{From: "a", To: "b", Kind: basetypes.EdgeValueFlow})
+		result.AddEdge(&basetypes.Edge{From: "a", To: "c", Kind: basetypes.EdgeValueFlow})
+	}}}
+	runStages(stages, &result.Timing, result, ExtractOptions{MaxFullValueFlowEdges: 1}, ctx)
+
+	report := result.Quality.StageReports[0]
+	if report.Status != basetypes.StageStatusPartial || !report.Truncated || report.Diagnostics[0].Code != basetypes.DiagnosticEdgeBudget {
+		t.Fatalf("full-flow report = %#v, want partial edge-budget evidence", report)
 	}
 }

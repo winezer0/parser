@@ -228,13 +228,23 @@ func (p *ExtractPipeline) Run(filePath string, src []byte, pc *basetypes.ParserC
 	if gr, ok := p.handler.(GrammarRouter); ok {
 		lang = gr.GrammarFor(filePath)
 	}
+	result := &basetypes.ExtractionResult{
+		Quality: basetypes.NewFileQualitySummary(filePath, p.handler.Language()),
+	}
 	parseStarted := time.Now()
 	tree, err := prequery.ParseFile(src, lang)
 	if err != nil {
 		if tree != nil {
 			tree.Close()
 		}
-		return nil, err
+		elapsed := time.Since(parseStarted)
+		result.Timing.Record(basetypes.StageParse, elapsed, 0, 0)
+		result.Timing.Total = time.Since(started)
+		result.Quality.AddStage(basetypes.StageReport{
+			Stage: basetypes.StageParse, Status: basetypes.StageStatusFailed, Duration: elapsed,
+			Diagnostics: []basetypes.StageDiagnostic{{Code: basetypes.DiagnosticExtractionFailed, Message: err.Error(), FilePath: filePath}},
+		})
+		return result, err
 	}
 
 	root := tree.RootNode()
@@ -248,11 +258,19 @@ func (p *ExtractPipeline) Run(filePath string, src []byte, pc *basetypes.ParserC
 			parseTree.Close()
 		}
 	}()
-	result := &basetypes.ExtractionResult{
-		Tree: parseTree,
+	result.Tree = parseTree
+	parseElapsed := time.Since(parseStarted)
+	parseReport := basetypes.StageReport{Stage: basetypes.StageParse, Status: basetypes.StageStatusSuccess, Duration: parseElapsed}
+	if parseErrors := parseTree.CountParseErrors(); parseErrors > 0 {
+		parseReport.Status = basetypes.StageStatusPartial
+		parseReport.Diagnostics = []basetypes.StageDiagnostic{{
+			Code: basetypes.DiagnosticParseError, Message: "syntax tree contains parse errors", FilePath: filePath, Count: parseErrors,
+		}}
 	}
-	result.Timing.Record(basetypes.StageParse, time.Since(parseStarted), 0, 0)
+	result.Timing.Record(basetypes.StageParse, parseElapsed, 0, 0)
+	result.Quality.AddStage(parseReport)
 	nodesStarted := time.Now()
+	beforeNodes, beforeEdges := len(result.Nodes), len(result.Edges)
 	pkgName := langutils.DerivePackageName(filePath, p.handler.Language(), root, src)
 	fileNode := basetypes.PrepareFileNode(basetypes.FileNodeSpec{
 		Name:     filePath,
@@ -271,6 +289,8 @@ func (p *ExtractPipeline) Run(filePath string, src []byte, pc *basetypes.ParserC
 	ctx.FullValueFlowMaxLoopDepth = p.options.MaxFullValueFlowLoopDepth
 	for index, ownerID := range p.options.FullValueFlowCandidates {
 		if p.options.MaxFullValueFlowCandidates > 0 && index >= p.options.MaxFullValueFlowCandidates {
+			result.FullValueFlow.CandidateRejectedCount += len(p.options.FullValueFlowCandidates) - index
+			result.FullValueFlow.CandidateBudgetHit = true
 			break
 		}
 		if ownerID != "" {
@@ -289,12 +309,30 @@ func (p *ExtractPipeline) Run(filePath string, src []byte, pc *basetypes.ParserC
 	result.FileFactIndex = fileFactBuilder.View()
 	ctx.SetFileFactIndex(result.FileFactIndex)
 	applyFullValueFlowComplexityBudget(result, ctx)
-	result.Timing.Record(basetypes.StageExtractNodes, time.Since(nodesStarted), len(result.Nodes), len(result.Edges))
+	nodesElapsed := time.Since(nodesStarted)
+	result.Timing.Record(basetypes.StageExtractNodes, nodesElapsed, len(result.Nodes), len(result.Edges))
+	result.Quality.AddStage(basetypes.StageReport{
+		Stage: basetypes.StageExtractNodes, Status: basetypes.StageStatusSuccess, Duration: nodesElapsed,
+		NodesEmitted: len(result.Nodes) - beforeNodes, EdgesEmitted: len(result.Edges) - beforeEdges,
+	})
 
 	// Step 3: P2 post-processing is assembled once and executed in stage order.
 	runStages(p.optionalStages(src, &em, ctx), &result.Timing, result, p.options, ctx)
 
 	finalizeStarted := time.Now()
+	finalizeNodes, finalizeEdges := len(result.Nodes), len(result.Edges)
+	finalizeFailure := func(failure error) (*basetypes.ExtractionResult, error) {
+		elapsed := time.Since(finalizeStarted)
+		result.Timing.Record(basetypes.StageFinalize, elapsed, len(result.Nodes), len(result.Edges))
+		result.Timing.Total = time.Since(started)
+		result.Quality.AddStage(basetypes.StageReport{
+			Stage: basetypes.StageFinalize, Status: basetypes.StageStatusFailed, Duration: elapsed,
+			NodesEmitted: len(result.Nodes) - finalizeNodes, EdgesEmitted: len(result.Edges) - finalizeEdges,
+			Diagnostics: []basetypes.StageDiagnostic{{Code: basetypes.DiagnosticExtractionFailed, Message: failure.Error(), FilePath: filePath}},
+		})
+		result.Tree = nil
+		return result, failure
+	}
 	// Unified post-processing: first resolve in-file local binding endpoints, then fill empty
 	// PkgName/QualName (consistent with LightweightPipeline).
 	langutils.ResolveFileLocalBindings(&em)
@@ -308,28 +346,34 @@ func (p *ExtractPipeline) Run(filePath string, src []byte, pc *basetypes.ParserC
 	langutils.FillPkgNames(&em)
 	basetypes.CanonicalizeNodeIDs(result)
 	if err := basetypes.ValidateCanonicalNodeIDs(result); err != nil {
-		return nil, fmt.Errorf("pipeline: canonical node contract: %w", err)
+		return finalizeFailure(fmt.Errorf("pipeline: canonical node contract: %w", err))
 	}
 	langutils.MarkResolverOwnedUnresolvedEdges(result)
 	graphrelations.NormalizeFrameworkMetadata(result)
 	graphrelations.EnsureRouteProvides(result)
 	result.DeduplicateEdges()
 	if err := graphrelations.ValidateRouteEdgeContracts(result); err != nil {
-		return nil, fmt.Errorf("pipeline: route edge contract: %w", err)
+		return finalizeFailure(fmt.Errorf("pipeline: route edge contract: %w", err))
 	}
 	if err := basetypes.ValidateEdgeSemanticContracts(result.Edges); err != nil {
-		return nil, fmt.Errorf("pipeline: edge semantic contract: %w", err)
+		return finalizeFailure(fmt.Errorf("pipeline: edge semantic contract: %w", err))
 	}
 	var bindingErr error
 	result.ImportBindingFacts, bindingErr = basetypes.NormalizeImportBindingFacts(result.ImportBindingFacts)
 	if bindingErr != nil {
-		return nil, bindingErr
+		return finalizeFailure(bindingErr)
 	}
 	fileFactBuilder.Rebuild(result, src)
 	result.FileFactIndex = fileFactBuilder.Freeze(ctx.GetFlowFactBuilder(), result.ImportBindingFacts)
 	ctx.SetFileFactIndex(result.FileFactIndex)
-	result.Timing.Record(basetypes.StageFinalize, time.Since(finalizeStarted), len(result.Nodes), len(result.Edges))
+	finalizeElapsed := time.Since(finalizeStarted)
+	result.Timing.Record(basetypes.StageFinalize, finalizeElapsed, len(result.Nodes), len(result.Edges))
+	result.Quality.AddStage(basetypes.StageReport{
+		Stage: basetypes.StageFinalize, Status: basetypes.StageStatusSuccess, Duration: finalizeElapsed,
+		NodesEmitted: len(result.Nodes) - finalizeNodes, EdgesEmitted: len(result.Edges) - finalizeEdges,
+	})
 	result.Timing.Total = time.Since(started)
+	result.Quality.Finalize()
 	keepParseTree = true
 	return result, nil
 }
@@ -349,7 +393,9 @@ func applyFullValueFlowComplexityBudget(result *basetypes.ExtractionResult, ctx 
 				continue
 			}
 			if ctx.FullValueFlowMaxCandidates > 0 && len(ctx.FullValueFlowCandidates) >= ctx.FullValueFlowMaxCandidates {
-				break
+				result.FullValueFlow.CandidateRejectedCount++
+				result.FullValueFlow.CandidateBudgetHit = true
+				continue
 			}
 			ctx.FullValueFlowCandidates[node.ID] = true
 		}
@@ -357,7 +403,7 @@ func applyFullValueFlowComplexityBudget(result *basetypes.ExtractionResult, ctx 
 	if len(ctx.FullValueFlowCandidates) == 0 {
 		return
 	}
-	result.FullValueFlow.CandidateCount = len(ctx.FullValueFlowCandidates)
+	result.FullValueFlow.CandidateCount = len(ctx.FullValueFlowCandidates) + result.FullValueFlow.CandidateRejectedCount
 	for _, node := range result.Nodes {
 		if node == nil || !ctx.FullValueFlowCandidates[node.ID] || node.Meta == nil {
 			continue

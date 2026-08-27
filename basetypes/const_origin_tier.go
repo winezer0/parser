@@ -29,15 +29,32 @@ const (
 	// It is generated from identifier-name matching without syntax or structural validation, so false positives are possible.
 	OriginTextMatched = "text_matched"
 
-	// OriginSpeculative represents speculative or hidden dispatch inference with the lowest confidence.
+	// OriginSpeculative represents speculative dispatch inference with the lowest confidence.
 	// It covers guessed relationships such as dynamic calls, reflection, decorators, or registry-driven implicit dispatch.
-	// It is hidden by default and only shown when explicitly requested; nodes may also set Meta[MetaSpeculative]=true.
 	OriginSpeculative = "speculative"
 
 	// OriginUnknown represents an edge whose provenance is not available.
 	// It remains queryable but must never receive a neutral or high score.
 	OriginUnknown = "unknown"
 )
+
+// KnownOrigins returns every supported edge evidence origin in confidence order.
+func KnownOrigins() []string {
+	return []string{
+		OriginLSPResolved, OriginLSPDispatch, OriginASTResolved, OriginASTInferred,
+		OriginTextMatched, OriginASTInferredFallback, OriginSpeculative, OriginUnknown,
+	}
+}
+
+// IsKnownOrigin reports whether origin belongs to the public evidence contract.
+func IsKnownOrigin(origin string) bool {
+	switch origin {
+	case OriginLSPResolved, OriginLSPDispatch, OriginASTResolved, OriginASTInferred,
+		OriginTextMatched, OriginASTInferredFallback, OriginSpeculative, OriginUnknown:
+		return true
+	}
+	return false
+}
 
 // OriginScore converts an edge Origin into its sole derived 0..1 confidence
 // weight. Edge kind is deliberately excluded: relation semantics and

@@ -135,16 +135,22 @@ func TestKotlinInterfaceNode(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	var found bool
+	var interfaceID, methodID string
 	for _, n := range result.Nodes {
 		if n.Kind == basetypes.KindInterface && n.Name == "Runner" {
-			found = true
-			break
+			interfaceID = n.ID
+		}
+		if n.Kind == basetypes.KindMethod && n.Name == "run" {
+			methodID = n.ID
 		}
 	}
-	if !found {
+	if interfaceID == "" {
 		t.Fatal("expected interface node 'Runner' not found")
 	}
+	if methodID == "" {
+		t.Fatal("expected interface method 'run' not found")
+	}
+	assertKotlinEdge(t, result, basetypes.EdgeMemberOf, methodID, interfaceID)
 }
 
 // TestKotlinDefinesEdge test defines edges

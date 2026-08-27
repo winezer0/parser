@@ -60,6 +60,8 @@ type ExtractionResult struct {
 	Timing ExtractionTiming
 	// FullValueFlow contains bounded-work counters for the optional full-flow stage.
 	FullValueFlow FullValueFlowStats
+	// Quality records stage completeness and stable diagnostics for this file.
+	Quality FileQualitySummary
 
 	// ConstValues stores the literal values of all constant nodes with KindConstant.
 	// It only records constants whose right-hand side is a string or numeric literal.

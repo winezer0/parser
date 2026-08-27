@@ -104,3 +104,22 @@ func (h *stageCapabilityHandler) ProcessBaseValueFlow([]byte, *tsemitter.NodeEmi
 
 func (h *stageCapabilityHandler) ProcessCalls([]byte, *tsemitter.NodeEmitter, *basetypes.HandlerCtx) {
 }
+
+// TestOptionalStagesReportsExplicitCapabilityBoundaries verifies skipped and unsupported stages are not silent.
+func TestOptionalStagesReportsExplicitCapabilityBoundaries(t *testing.T) {
+	pipeline := NewExtractPipelineWithOptions(&stageCapabilityHandler{}, ExtractOptions{
+		DisabledStages: map[StageID]bool{StageBaseValueFlow: true},
+		EnabledStages:  map[StageID]bool{StageFullValueFlow: true},
+	})
+	stages := pipeline.optionalStages(nil, nil, basetypes.NewHandlerCtx())
+	statuses := make(map[StageID]basetypes.StageStatus)
+	for _, stage := range stages {
+		statuses[stage.id] = stage.status
+	}
+	if statuses[StageBaseValueFlow] != basetypes.StageStatusSkipped {
+		t.Fatalf("base value flow status = %s, want skipped", statuses[StageBaseValueFlow])
+	}
+	if statuses[StageFullValueFlow] != basetypes.StageStatusUnsupported {
+		t.Fatalf("full value flow status = %s, want unsupported", statuses[StageFullValueFlow])
+	}
+}

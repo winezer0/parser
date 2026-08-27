@@ -1,8 +1,27 @@
 package basetypes
 
 import (
+	"reflect"
 	"testing"
 )
+
+func TestKnownOriginsContract(t *testing.T) {
+	want := []string{
+		OriginLSPResolved, OriginLSPDispatch, OriginASTResolved, OriginASTInferred,
+		OriginTextMatched, OriginASTInferredFallback, OriginSpeculative, OriginUnknown,
+	}
+	if got := KnownOrigins(); !reflect.DeepEqual(got, want) {
+		t.Fatalf("KnownOrigins() = %#v, want %#v", got, want)
+	}
+	for _, origin := range want {
+		if !IsKnownOrigin(origin) {
+			t.Errorf("IsKnownOrigin(%q) = false", origin)
+		}
+	}
+	if IsKnownOrigin("") || IsKnownOrigin("unsupported") {
+		t.Fatal("unknown origins must not satisfy the public contract")
+	}
+}
 
 func TestOriginScore_Ordering(t *testing.T) {
 	// The ordering expresses the design contract: LSP-verified evidence
@@ -52,6 +71,20 @@ func TestNormalizeEdgeDoesNotInferOriginFromSemanticSource(t *testing.T) {
 	edge.NormalizeEdge()
 	if edge.Origin != OriginTextMatched {
 		t.Fatalf("semantic_source inferred origin %q, want %q", edge.Origin, OriginTextMatched)
+	}
+}
+
+func TestNormalizeEdgeConvertsLegacySpeculativeMetaToOrigin(t *testing.T) {
+	edge := &Edge{
+		From: "caller", To: "target", Kind: EdgeCalls, Origin: OriginASTResolved,
+		Meta: map[string]any{MetaSpeculative: true},
+	}
+	edge.NormalizeEdge()
+	if edge.Origin != OriginSpeculative {
+		t.Fatalf("origin = %q, want %q", edge.Origin, OriginSpeculative)
+	}
+	if _, exists := edge.Meta[MetaSpeculative]; exists {
+		t.Fatal("legacy speculative metadata survived normalization")
 	}
 }
 

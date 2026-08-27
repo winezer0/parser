@@ -63,6 +63,8 @@ type FullValueFlowProcessor interface {
 }
 
 type pipelineStage struct {
-	id  StageID
-	run func()
+	id          StageID
+	status      basetypes.StageStatus
+	diagnostics []basetypes.StageDiagnostic
+	run         func()
 }

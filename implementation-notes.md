@@ -51,3 +51,17 @@ edges remain unresolved until codeindex confirms the cross-file class method.
 
 - 构造参数属性的 `member_of` 边改为复用已发射的 canonical 类型节点，避免使用参数行号重建不存在的类型 ID。
 - `this.field.method()` 通过调用者类型和字段 `field_type` 形成 typed receiver 证据；该规则适用于普通属性和构造参数属性，不依赖特定业务类名。
+
+## 2026-08-27: Extraction quality and speculative-origin normalization
+
+- Added stage and file quality summaries at the pipeline boundary and preserved them through crashpool results.
+- Full value-flow budget exhaustion is reported as partial and truncated instead of being inferred from edge counts.
+- `MetaSpeculative=true` is accepted only as a legacy input marker and normalized to `OriginSpeculative`; producers now write Origin directly.
+- Origin remains the single evidence-source field, while OriginScore is derived for display and ordering only.
+- Fixed Kotlin interface methods so `member_of` targets the canonical interface node instead of a non-existent type node, with a focused regression assertion.
+
+## 2026-08-27: Origin contract constants
+
+- `KnownOrigins` and `IsKnownOrigin` expose the complete evidence-origin vocabulary from its authoritative parser definition.
+- The returned list follows confidence order and is recreated per call so callers cannot mutate shared contract state.
+- `IsKnownOrigin` uses a switch over the authoritative constants and performs no per-call slice allocation.

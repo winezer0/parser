@@ -20,14 +20,9 @@ func (e *Edge) IdentityHash() EdgeHash {
 	return HashEdgeIdentity(EdgeKeyOf(e), e.Origin)
 }
 
-// IsSpeculative reports whether the current edge is speculative.
-// Such edges are hidden from ordinary query results unless explicitly enabled.
+// IsSpeculative reports whether Origin identifies speculative evidence.
 func (e *Edge) IsSpeculative() bool {
-	if e == nil || e.Meta == nil {
-		return false
-	}
-	v, _ := e.Meta[MetaSpeculative].(bool)
-	return v
+	return e != nil && e.Origin == OriginSpeculative
 }
 
 // MetaReturnUsage returns the recorded return-value usage marker for a call
