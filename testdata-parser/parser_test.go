@@ -4,11 +4,11 @@ import (
 	"encoding/json"
 	"os"
 	"path/filepath"
+	"runtime"
 	"strings"
 	"testing"
 
 	"github.com/winezer0/parser/basetypes"
-	"github.com/winezer0/parser/tsmgr"
 )
 
 type jsonNode struct {
@@ -48,7 +48,27 @@ type jsonReport struct {
 	Pass     bool             `json:"pass"`
 }
 
-const vulnDemoRoot = `C:\ISEC\Deving\mgcodesec\vulndemo`
+var vulnDemoRoot = locateVulnDemoRoot()
+
+// locateVulnDemoRoot finds the shared fixture project from either the main parser checkout or a worktree.
+func locateVulnDemoRoot() string {
+	_, filename, _, ok := runtime.Caller(0)
+	if !ok {
+		panic("cannot locate parser fixture root")
+	}
+	for current := filepath.Dir(filename); ; current = filepath.Dir(current) {
+		candidate := filepath.Join(current, "vulndemo")
+		info, err := os.Stat(candidate)
+		if err == nil && info.IsDir() {
+			return filepath.Clean(candidate)
+		}
+		parent := filepath.Dir(current)
+		if parent == current {
+			break
+		}
+	}
+	panic("cannot locate parser fixture root")
+}
 
 func parserFixtureRoot(fixtureRoot, relDir string) string {
 	if fixtureRoot == "fulldemo" {
@@ -73,8 +93,7 @@ func parserEasyLanguage(name string) string {
 }
 
 func walkTestdata(t *testing.T, relDir string) {
-	reg := tsmgr.NewRegistry()
-	reg.RegisterAll()
+	reg := newTestRegistry(t)
 
 	// Auto-select the shared fixture area: full demos use others/parser-fulldemo; language demos use easy/<language>.
 	subDir := "basedemo"
@@ -93,7 +112,7 @@ func walkTestdata(t *testing.T, relDir string) {
 	report := jsonReport{Language: relDir}
 	allResults := map[string]*basetypes.ExtractionResult{}
 
-	filepath.Walk(root, func(path string, fi os.FileInfo, err error) error {
+	if err := filepath.Walk(root, func(path string, fi os.FileInfo, err error) error {
 		if err != nil {
 			return err
 		}
@@ -167,7 +186,9 @@ func walkTestdata(t *testing.T, relDir string) {
 		}
 		report.Files = append(report.Files, fr)
 		return nil
-	})
+	}); err != nil {
+		t.Fatalf("walk fixture %s: %v", root, err)
+	}
 
 	// Cross-file assertions: verify UNRS references can be resolved within the group.
 	runGroupAssertions(t, relDir, allResults)
@@ -185,11 +206,18 @@ func walkTestdata(t *testing.T, relDir string) {
 	}
 
 	// Write JSON to file.
-	jsonDir := filepath.Join("..", "testdata-parser-results")
-	os.MkdirAll(jsonDir, 0755)
+	jsonDir := t.TempDir()
+	if err := os.MkdirAll(jsonDir, 0755); err != nil {
+		t.Fatalf("create JSON output directory: %v", err)
+	}
 	jsonPath := filepath.Join(jsonDir, relDir+".json")
-	jdata, _ := json.MarshalIndent(report, "", "  ")
-	os.WriteFile(jsonPath, jdata, 0644)
+	jdata, err := json.MarshalIndent(report, "", "  ")
+	if err != nil {
+		t.Fatalf("marshal JSON report: %v", err)
+	}
+	if err := os.WriteFile(jsonPath, jdata, 0644); err != nil {
+		t.Fatalf("write JSON report: %v", err)
+	}
 
 	// Print summary.
 	t.Logf("=== %s (%d files) JSON: %s ===", relDir, len(report.Files), jsonPath)

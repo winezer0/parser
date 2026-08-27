@@ -308,3 +308,10 @@ Open -> Closing -> Closed
 - 已在 `fix/parser-compliance` worktree 完成 Registry 并发保护、重复注册/映射冲突校验、显式 `Replace` 和幂等 `Close`。
 - 已串行化 Tree-sitter Parser 的 native 操作；ParseTree 改为持有源码副本，并提供 `WithTree` 受控访问。
 - 本阶段通过默认构建、`full` 构建、定向 race 测试和 `go vet`；其余文件超限、覆盖率和 parser/codeindex 边界问题继续按后续阶段处理。
+
+## 2026-08-28 第二阶段修复状态
+
+- Query/Tree native 指针已提供受锁保护的回调访问，prequery 查询路径不再直接持有裸 Query 指针。
+- MyBatis 已纳入内置能力契约测试；Registry、ParseTree、Tree-sitter wrapper 和 prequery 的边界测试已补齐。
+- 非测试 Go 注释已统一为英文；共享 `vulndemo` fixture 改为 worktree 可移植定位，测试 JSON 改写入临时目录并处理全部错误。
+- 受影响公共包覆盖率已达到 80% 以上；语言实现和 `basetypes` 的整体覆盖率仍受历史大体量分支影响，后续需按语言逐包补齐。

@@ -94,7 +94,7 @@ func routeHandlerNames(meta map[string]any) []string {
 	return nil
 }
 
-// indexNodes 建立节点 ID 到节点的索引。
+// indexNodes builds an index from node IDs to nodes.
 func indexNodes(nodes []*basetypes.Node) map[string]*basetypes.Node {
 	indexed := make(map[string]*basetypes.Node, len(nodes))
 	for _, node := range nodes {
@@ -105,7 +105,7 @@ func indexNodes(nodes []*basetypes.Node) map[string]*basetypes.Node {
 	return indexed
 }
 
-// isRouteNode 判断节点是否表示路由合同或兼容的路由事件。
+// isRouteNode reports whether a node represents a route contract or compatible route event.
 func isRouteNode(node *basetypes.Node) bool {
 	if node == nil {
 		return false
@@ -127,7 +127,7 @@ func isRouteNode(node *basetypes.Node) bool {
 	return role == "" || role == basetypes.ContractRoleProvider
 }
 
-// isDispatchableContractType 判断合同类型是否支持路由派生关系。
+// isDispatchableContractType reports whether a contract type supports derived route relations.
 func isDispatchableContractType(contractType string) bool {
 	switch contractType {
 	case basetypes.ContractHTTP, basetypes.ContractGRPC, basetypes.ContractGraphQL, basetypes.ContractWS, basetypes.ContractThrift:
@@ -137,7 +137,7 @@ func isDispatchableContractType(contractType string) bool {
 	}
 }
 
-// isRouteHandlerNode 判断节点是否可作为路由处理函数目标。
+// isRouteHandlerNode reports whether a node can be a route handler target.
 func isRouteHandlerNode(node *basetypes.Node) bool {
 	if node == nil {
 		return false

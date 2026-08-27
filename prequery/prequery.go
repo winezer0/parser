@@ -4,6 +4,7 @@ import (
 	"fmt"
 	"sync"
 
+	ts "github.com/tree-sitter/go-tree-sitter"
 	"github.com/winezer0/parser/tsitter"
 )
 
@@ -51,7 +52,7 @@ func NewPreparedQuery(pattern string, lang *tsitter.Language) (*PreparedQuery, e
 		return nil, fmt.Errorf("tree-sitter query compile: %w", err)
 	}
 	// Compile the query and pre-cache all capture names for faster subsequent queries.
-	return &PreparedQuery{q: q, names: q.Inner().CaptureNames()}, nil
+	return &PreparedQuery{q: q, names: q.CaptureNames()}, nil
 }
 
 // MustPreparedQuery is the asserted version of NewPreparedQuery.
@@ -69,13 +70,12 @@ func MustPreparedQuery(pattern string, lang *tsitter.Language) *PreparedQuery {
 
 // captureName returns the name for a given capture index.
 // It reads from the local cache slice first; only when the index is out of range
-// (e.g. a query instance whose cache was not properly built) does it fall back
-// to the native CGO call.
+// (e.g. a query instance whose cache was not properly built) does it return an empty name.
 func (pq *PreparedQuery) captureName(id uint32) string {
 	if int(id) < len(pq.names) {
 		return pq.names[id]
 	}
-	return pq.q.CaptureNameForId(id)
+	return ""
 }
 
 // Close releases the underlying query. After Close the PreparedQuery
@@ -103,34 +103,39 @@ func runQuery(pq *PreparedQuery, node *tsitter.Node, src []byte) []QueryResult {
 	cursor := getCursor()
 	defer putCursor(cursor)
 
-	iter := cursor.Matches(pq.q.Inner(), node.Inner(), src)
 	var results []QueryResult
-	for {
-		match := iter.Next()
-		if match == nil {
-			break
-		}
-		if len(match.Captures) == 0 {
-			continue
-		}
-		qr := QueryResult{Captures: make(map[string]*CapturedNode, len(match.Captures))}
-		for _, c := range match.Captures {
-			// c.Node is a value type; copying it detaches from the cursor's
-			// per-match buffer so the pointer stays valid after Next().
-			nodeCopy := c.Node
-			name := pq.captureName(c.Index)
-			sp := nodeCopy.StartPosition()
-			ep := nodeCopy.EndPosition()
-			qr.Captures[name] = &CapturedNode{
-				Text:      nodeCopy.Utf8Text(src),
-				StartLine: int(sp.Row),
-				EndLine:   int(ep.Row),
-				StartCol:  int(sp.Column),
-				EndCol:    int(ep.Column),
-				Node:      node.WrapVal(nodeCopy),
+	if err := pq.q.WithInner(func(query *ts.Query) error {
+		iter := cursor.Matches(query, node.Inner(), src)
+		for {
+			match := iter.Next()
+			if match == nil {
+				break
 			}
+			if len(match.Captures) == 0 {
+				continue
+			}
+			qr := QueryResult{Captures: make(map[string]*CapturedNode, len(match.Captures))}
+			for _, c := range match.Captures {
+				// c.Node is a value type; copying it detaches from the cursor's
+				// per-match buffer so the pointer stays valid after Next().
+				nodeCopy := c.Node
+				name := pq.captureName(c.Index)
+				sp := nodeCopy.StartPosition()
+				ep := nodeCopy.EndPosition()
+				qr.Captures[name] = &CapturedNode{
+					Text:      nodeCopy.Utf8Text(src),
+					StartLine: int(sp.Row),
+					EndLine:   int(ep.Row),
+					StartCol:  int(sp.Column),
+					EndCol:    int(ep.Column),
+					Node:      node.WrapVal(nodeCopy),
+				}
+			}
+			results = append(results, qr)
 		}
-		results = append(results, qr)
+		return nil
+	}); err != nil {
+		return nil
 	}
 	return results
 }
@@ -145,7 +150,7 @@ func RunQuery(pattern string, lang *tsitter.Language, node *tsitter.Node, src []
 	}
 	defer q.Close()
 	// Wrap in a PreparedQuery struct and delegate to the core query logic.
-	return runQuery(&PreparedQuery{q: q, names: q.Inner().CaptureNames()}, node, src), nil
+	return runQuery(&PreparedQuery{q: q, names: q.CaptureNames()}, node, src), nil
 }
 
 // RunPrepared executes a match query against the given syntax node using a precompiled

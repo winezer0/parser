@@ -78,3 +78,26 @@ func TestBuiltInLanguageCapabilityMatrix(t *testing.T) {
 		})
 	}
 }
+
+func TestBuiltInMyBatisCapability(t *testing.T) {
+	reg := NewRegistry()
+	require.NoError(t, reg.RegisterAll())
+	defer func() { require.NoError(t, reg.Close()) }()
+
+	extractor, ok := reg.GetByLanguage("mybatis")
+	require.True(t, ok)
+	src := []byte(`<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.acme.UserMapper">
+  <select id="findUser">SELECT * FROM users WHERE id = #{id}</select>
+</mapper>`)
+	result, err := extractor.Extract("UserMapper.xml", src, nil)
+	require.NoError(t, err)
+	require.NotEmpty(t, result.Nodes)
+	require.Equal(t, basetypes.KindFile, result.Nodes[0].Kind)
+	require.NotEmpty(t, result.Edges)
+	for index, edge := range result.Edges {
+		require.NotNil(t, edge, "edge[%d]", index)
+		require.NoError(t, basetypes.ValidateEdgeSemanticContract(edge), "edge[%d]", index)
+		require.NotEmpty(t, edge.To, "edge[%d] target", index)
+	}
+}

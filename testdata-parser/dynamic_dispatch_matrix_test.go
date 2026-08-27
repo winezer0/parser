@@ -5,7 +5,6 @@ import (
 	"testing"
 
 	"github.com/winezer0/parser/basetypes"
-	"github.com/winezer0/parser/tsmgr"
 )
 
 // TestDynamicDispatchMatrix is the parser-side baseline for supported bounded
@@ -51,8 +50,7 @@ function invoke() { call_user_func("run"); }`, mechanism: basetypes.DynamicMecha
 }`, mechanism: basetypes.DynamicMechanismSymbolLookup, key: "run", keyKind: basetypes.DynamicKeyLiteral},
 		{name: "typescript-property", path: "lookup.ts", src: `function run(service: any) { service["save"](); }`, mechanism: basetypes.DynamicMechanismDynamicProperty, key: "save", keyKind: basetypes.DynamicKeyLiteral},
 	}
-	registry := tsmgr.NewRegistry()
-	registry.RegisterAll()
+	registry := newTestRegistry(t)
 	baseline := make(map[string]basetypes.DynamicDispatchMetrics, len(cases))
 	for _, tc := range cases {
 		t.Run(tc.name, func(t *testing.T) {

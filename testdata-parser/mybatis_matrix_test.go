@@ -5,7 +5,6 @@ import (
 	"testing"
 
 	"github.com/winezer0/parser/basetypes"
-	"github.com/winezer0/parser/tsmgr"
 )
 
 func TestMyBatisParserMatrix(t *testing.T) {
@@ -42,8 +41,7 @@ func TestMyBatisParserMatrix(t *testing.T) {
 		},
 	}
 
-	registry := tsmgr.NewRegistry()
-	registry.RegisterAll()
+	registry := newTestRegistry(t)
 	language, ok := registry.DetectLanguageContent(path, src)
 	if !ok || language != "mybatis" {
 		t.Fatalf("MyBatis content detection = (%q, %v)", language, ok)
@@ -162,8 +160,7 @@ func TestMyBatisParserMatrix(t *testing.T) {
 }
 
 func TestMyBatisParserMatrix_NonMapperAndMalformedXML(t *testing.T) {
-	registry := tsmgr.NewRegistry()
-	registry.RegisterAll()
+	registry := newTestRegistry(t)
 	cases := []struct {
 		name      string
 		path      string

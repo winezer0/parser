@@ -184,8 +184,8 @@ func (m *MemoryStore) SetEdgeProvenance(e *basetypes.Edge, newOrigin string) boo
 	return true
 }
 
-// PersistEdgeAttributes 持久化既有关联边的可变属性。
-// MemoryStore 直接保存边指针，调用方对边属性的修改已实时可见。
+// PersistEdgeAttributes persists mutable attributes of an existing edge.
+// MemoryStore stores edge pointers directly, so caller mutations are immediately visible.
 func (m *MemoryStore) PersistEdgeAttributes(e *basetypes.Edge) {
 }
 

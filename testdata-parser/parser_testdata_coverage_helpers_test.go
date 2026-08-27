@@ -12,9 +12,16 @@ import (
 	"github.com/winezer0/parser/tsmgr"
 )
 
-func newTestRegistry() *tsmgr.Registry {
+func newTestRegistry(t *testing.T) *tsmgr.Registry {
 	registry := tsmgr.NewRegistry()
-	registry.RegisterAll()
+	if err := registry.RegisterAll(); err != nil {
+		t.Fatalf("register built-in extractors: %v", err)
+	}
+	t.Cleanup(func() {
+		if err := registry.Close(); err != nil {
+			t.Errorf("close test registry: %v", err)
+		}
+	})
 	return registry
 }
 

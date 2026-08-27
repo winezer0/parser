@@ -1,6 +1,7 @@
 package prequery
 
 import (
+	ts "github.com/tree-sitter/go-tree-sitter"
 	sitter "github.com/winezer0/parser/tsitter"
 )
 
@@ -59,41 +60,46 @@ func EachMatch(pq *PreparedQuery, node *sitter.Node, src []byte, fn func(QueryRe
 	scratch := getMatchScratch()
 	defer putMatchScratch(scratch)
 
-	iter := cursor.Matches(pq.q.Inner(), node.Inner(), src)
-	for {
-		match := iter.Next()
-		if match == nil {
-			break
-		}
-		if len(match.Captures) == 0 {
-			continue
-		}
-
-		// Clear the current match result container in place: the map and node slice
-		// memory are reused. clear runs in linear time, but capture counts are typically
-		// very small (usually fewer than 8), so the cost is negligible.
-		clear(scratch.captures)
-		if cap(scratch.nodes) < len(match.Captures) {
-			scratch.nodes = make([]CapturedNode, len(match.Captures))
-		} else {
-			scratch.nodes = scratch.nodes[:len(match.Captures)]
-		}
-
-		for i, c := range match.Captures {
-			nodeCopy := c.Node
-			name := pq.captureName(c.Index)
-			sp := nodeCopy.StartPosition()
-			ep := nodeCopy.EndPosition()
-			scratch.nodes[i] = CapturedNode{
-				Text:      nodeCopy.Utf8Text(src),
-				StartLine: int(sp.Row),
-				EndLine:   int(ep.Row),
-				StartCol:  int(sp.Column),
-				EndCol:    int(ep.Column),
-				Node:      node.WrapVal(nodeCopy),
+	if err := pq.q.WithInner(func(query *ts.Query) error {
+		iter := cursor.Matches(query, node.Inner(), src)
+		for {
+			match := iter.Next()
+			if match == nil {
+				break
 			}
-			scratch.captures[name] = &scratch.nodes[i]
+			if len(match.Captures) == 0 {
+				continue
+			}
+
+			// Clear the current match result container in place: the map and node slice
+			// memory are reused. clear runs in linear time, but capture counts are typically
+			// very small (usually fewer than 8), so the cost is negligible.
+			clear(scratch.captures)
+			if cap(scratch.nodes) < len(match.Captures) {
+				scratch.nodes = make([]CapturedNode, len(match.Captures))
+			} else {
+				scratch.nodes = scratch.nodes[:len(match.Captures)]
+			}
+
+			for i, c := range match.Captures {
+				nodeCopy := c.Node
+				name := pq.captureName(c.Index)
+				sp := nodeCopy.StartPosition()
+				ep := nodeCopy.EndPosition()
+				scratch.nodes[i] = CapturedNode{
+					Text:      nodeCopy.Utf8Text(src),
+					StartLine: int(sp.Row),
+					EndLine:   int(ep.Row),
+					StartCol:  int(sp.Column),
+					EndCol:    int(ep.Column),
+					Node:      node.WrapVal(nodeCopy),
+				}
+				scratch.captures[name] = &scratch.nodes[i]
+			}
+			fn(QueryResult{Captures: scratch.captures})
 		}
-		fn(QueryResult{Captures: scratch.captures})
+		return nil
+	}); err != nil {
+		return
 	}
 }

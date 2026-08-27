@@ -1,6 +1,7 @@
 package tsitter
 
 import (
+	"errors"
 	"sync"
 	"unsafe"
 
@@ -39,6 +40,10 @@ func (t *Tree) RootNode() *Node {
 	if t.inner == nil {
 		return nil
 	}
+	return t.rootNodeLocked()
+}
+
+func (t *Tree) rootNodeLocked() *Node {
 	root := t.inner.RootNode()
 	if root == nil {
 		return nil
@@ -48,6 +53,26 @@ func (t *Tree) RootNode() *Node {
 		valid:   true,
 		langKey: unsafe.Pointer(root.Language().Inner),
 	}
+}
+
+// WithRootNode invokes fn while the native tree remains open and protected from Close.
+func (t *Tree) WithRootNode(fn func(*Node) error) error {
+	if t == nil {
+		return errors.New("tree-sitter tree: tree is nil")
+	}
+	if fn == nil {
+		return errors.New("tree-sitter tree: callback is nil")
+	}
+	t.mu.RLock()
+	defer t.mu.RUnlock()
+	if t.inner == nil {
+		return errors.New("tree-sitter tree: tree is closed")
+	}
+	root := t.rootNodeLocked()
+	if root == nil {
+		return errors.New("tree-sitter tree: root node is nil")
+	}
+	return fn(root)
 }
 
 // Close releases the C-layer resources held by the syntax tree to avoid memory leaks.

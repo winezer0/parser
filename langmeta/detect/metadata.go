@@ -5,7 +5,7 @@ import (
 	"strings"
 )
 
-// NormalizeLanguage 将语言别名转换为 langmeta 使用的规范名称。
+// NormalizeLanguage converts a language alias to the canonical langmeta name.
 func NormalizeLanguage(language string) string {
 	normalized := strings.ToLower(strings.TrimSpace(language))
 	if canonical, ok := languageAliases[normalized]; ok {
@@ -14,7 +14,7 @@ func NormalizeLanguage(language string) string {
 	return normalized
 }
 
-// Extensions 返回规范语言对应的扩展名；空语言返回全部已知扩展名。
+// Extensions returns extensions for a canonical language; an empty language returns all known extensions.
 func Extensions(language string) []string {
 	canonical := NormalizeLanguage(language)
 	seen := make(map[string]struct{})
@@ -38,7 +38,7 @@ func Extensions(language string) []string {
 	return result
 }
 
-// MatchesLanguage 判断检测结果是否匹配允许的语言名称或别名。
+// MatchesLanguage reports whether a detected language matches an allowed name or alias.
 func MatchesLanguage(detected string, allowed []string) bool {
 	if len(allowed) == 0 {
 		return true

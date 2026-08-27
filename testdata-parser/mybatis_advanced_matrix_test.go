@@ -5,7 +5,6 @@ import (
 	"testing"
 
 	"github.com/winezer0/parser/basetypes"
-	"github.com/winezer0/parser/tsmgr"
 )
 
 func TestMyBatisAdvancedDynamicDialectMatrix(t *testing.T) {
@@ -35,8 +34,7 @@ func TestMyBatisAdvancedDynamicDialectMatrix(t *testing.T) {
     </update>
 </mapper>`)
 
-	registry := tsmgr.NewRegistry()
-	registry.RegisterAll()
+	registry := newTestRegistry(t)
 	extractor, ok := registry.GetByLanguage("mybatis")
 	if !ok {
 		t.Fatal("MyBatis extractor is not registered")

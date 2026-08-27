@@ -4,7 +4,6 @@ import (
 	"testing"
 
 	"github.com/winezer0/parser/basetypes"
-	"github.com/winezer0/parser/tsmgr"
 )
 
 // TestSingleFileLoopValueFlowMatrix verifies that control-flow nesting does
@@ -23,8 +22,7 @@ func TestSingleFileLoopValueFlowMatrix(t *testing.T) {
 		{name: "typescript", path: "sample.ts", src: "function source(x: number): number { return x; }\nfunction driver(items: number[]): number { let result = 0; for (const item of items) { if (item > 0) { result = source(item); } } return result; }\n"},
 	}
 
-	registry := tsmgr.NewRegistry()
-	registry.RegisterAll()
+	registry := newTestRegistry(t)
 	for _, tc := range cases {
 		t.Run(tc.name, func(t *testing.T) {
 			language, ok := registry.DetectLanguageContent(tc.path, []byte(tc.src))

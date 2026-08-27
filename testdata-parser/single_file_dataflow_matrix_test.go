@@ -4,7 +4,6 @@ import (
 	"testing"
 
 	"github.com/winezer0/parser/basetypes"
-	"github.com/winezer0/parser/tsmgr"
 )
 
 // TestSingleFileEdgeSemanticMatrix validates every generated edge, not only the
@@ -30,8 +29,7 @@ func TestSingleFileEdgeSemanticMatrix(t *testing.T) {
 		{name: "typescript", path: "sample.ts", src: "class Box { value = 0; }\nfunction source(x: number): number { return x; }\nfunction run(box: Box) { box.value = source(box.value); }\n"},
 	}
 
-	registry := tsmgr.NewRegistry()
-	registry.RegisterAll()
+	registry := newTestRegistry(t)
 	for _, tc := range cases {
 		t.Run(tc.name, func(t *testing.T) {
 			language, ok := registry.DetectLanguageContent(tc.path, []byte(tc.src))
@@ -75,8 +73,7 @@ func TestSingleFileArgOfMatrix(t *testing.T) {
 		{name: "typescript", path: "sample.ts", src: "function sink(x: number) {}\nfunction run() { const value = 1; sink(value); }\n"},
 	}
 
-	registry := tsmgr.NewRegistry()
-	registry.RegisterAll()
+	registry := newTestRegistry(t)
 	for _, tc := range cases {
 		t.Run(tc.name, func(t *testing.T) {
 			language, ok := registry.DetectLanguageContent(tc.path, []byte(tc.src))
@@ -136,8 +133,7 @@ func TestSingleFileReturnsToMatrix(t *testing.T) {
 		{name: "typescript", path: "sample.ts", src: "function source(): number { return 1; }\nfunction driver() { const value = source(); }\n"},
 	}
 
-	registry := tsmgr.NewRegistry()
-	registry.RegisterAll()
+	registry := newTestRegistry(t)
 	for _, tc := range cases {
 		t.Run(tc.name, func(t *testing.T) {
 			language, ok := registry.DetectLanguageContent(tc.path, []byte(tc.src))
@@ -190,8 +186,7 @@ func TestSingleFileAccessMatrix(t *testing.T) {
 		{name: "typescript", path: "sample.ts", src: "class Box { value = 0; }\nfunction run(box: Box, input: number) { box.value = input; input = box.value; }\n"},
 	}
 
-	registry := tsmgr.NewRegistry()
-	registry.RegisterAll()
+	registry := newTestRegistry(t)
 	for _, tc := range cases {
 		t.Run(tc.name, func(t *testing.T) {
 			language, ok := registry.DetectLanguageContent(tc.path, []byte(tc.src))
@@ -249,8 +244,7 @@ func TestSingleFileGenericConstraintMatrix(t *testing.T) {
 		{name: "typescript", path: "sample.ts", src: "function identity<T extends Record<string, unknown>>(value: T): T { return value; }\n", minBoundCount: 1},
 	}
 
-	registry := tsmgr.NewRegistry()
-	registry.RegisterAll()
+	registry := newTestRegistry(t)
 	for _, tc := range cases {
 		t.Run(tc.name, func(t *testing.T) {
 			language, ok := registry.DetectLanguageContent(tc.path, []byte(tc.src))
@@ -310,8 +304,7 @@ func TestSingleFileClosureMatrix(t *testing.T) {
 		{name: "typescript", path: "sample.ts", src: "function run(prefix: string) { const fn = (value: string) => prefix + value; return fn; }\n"},
 	}
 
-	registry := tsmgr.NewRegistry()
-	registry.RegisterAll()
+	registry := newTestRegistry(t)
 	for _, tc := range cases {
 		t.Run(tc.name, func(t *testing.T) {
 			language, ok := registry.DetectLanguageContent(tc.path, []byte(tc.src))

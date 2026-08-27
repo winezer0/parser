@@ -24,7 +24,7 @@ func TestFulldemoProjects(t *testing.T) {
 
 // testFixtureProjects parses each expected fixture file and applies its exact coverage contract.
 func testFixtureProjects(t *testing.T, fixtureRoot string, projects []projectSpec) {
-	registry := newTestRegistry()
+	registry := newTestRegistry(t)
 	for _, project := range projects {
 		project := project
 		t.Run(project.name, func(t *testing.T) {

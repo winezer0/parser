@@ -2,7 +2,7 @@ package basetypes
 
 import "time"
 
-// StageID 标识单文件解析中的一个稳定执行阶段。
+// StageID identifies a stable stage in single-file extraction.
 type StageID string
 
 const (
@@ -25,7 +25,7 @@ const (
 	StageFramework       StageID = "framework"
 )
 
-// StageTiming 记录单个解析阶段的执行耗时。
+// StageTiming records the elapsed time for one extraction stage.
 type StageTiming struct {
 	ID      StageID
 	Elapsed time.Duration
@@ -33,14 +33,14 @@ type StageTiming struct {
 	Edges   int
 }
 
-// ExtractionTiming 记录单文件解析的总耗时和按执行顺序排列的阶段耗时。
+// ExtractionTiming records total extraction time and ordered stage timings.
 type ExtractionTiming struct {
 	Total  time.Duration
 	Stages []StageTiming
 }
 
-// Record 追加一个已完成阶段的耗时记录。
-// id 为阶段标识，elapsed 为该阶段的执行耗时。
+// Record appends the elapsed time for a completed stage.
+// id identifies the stage and elapsed is its duration.
 
 // Record appends a completed stage timing and optional node/edge snapshots.
 func (t *ExtractionTiming) Record(id StageID, elapsed time.Duration, snapshots ...int) {

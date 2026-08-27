@@ -3,6 +3,16 @@
 - Registry registration is synchronized, rejects duplicate languages and mapping conflicts, and exposes `Replace` for explicit replacement. `Close` is idempotent and clears lookup state before releasing extractors.
 - Tree-sitter parsers serialize native parser operations; ParseTree owns a copy of source bytes and exposes `WithTree` for bounded native-tree access.
 
+## 2026-08-28 parser boundary review
+
+- `pipeline` keeps the `graphrelations` calls because they only normalize parser-emitted metadata and derive same-file route `Provides` facts; they do not resolve cross-file or workspace targets.
+- `basetypes` syntax facts intentionally expose Tree-sitter nodes to language handlers, so removing its `tsitter` dependency would require changing the shared handler API. This remains a tracked architectural refactor rather than an implicit compatibility shim.
+
+## 2026-08-28 contract and coverage verification
+
+- MyBatis is tested as a direct extractor capability because it does not implement the Tree-sitter pipeline stage interface.
+- Coverage work prioritizes modified public lifecycle APIs and keeps full fixture tests as release gates; broad historical language branches remain separate from lifecycle correctness.
+
 ## 2026-08-27 candidate decision status
 
 - Added the canonical `candidate_status` metadata key with `active`, `conflict`, `truncated`, and `unresolved` values. Candidate status participates in semantic metadata merging so parser and codeindex preserve the same call-target decision state.

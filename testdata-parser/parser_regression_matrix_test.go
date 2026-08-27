@@ -4,7 +4,6 @@ import (
 	"testing"
 
 	"github.com/winezer0/parser/basetypes"
-	"github.com/winezer0/parser/tsmgr"
 )
 
 // TestParserRegressionMatrix is the compact release gate for parser-owned
@@ -53,8 +52,7 @@ func TestParserRegressionMatrix(t *testing.T) {
 		},
 	}
 
-	registry := tsmgr.NewRegistry()
-	registry.RegisterAll()
+	registry := newTestRegistry(t)
 	for _, tc := range cases {
 		t.Run(tc.name, func(t *testing.T) {
 			language, ok := registry.DetectLanguageContent(tc.path, []byte(tc.src))
