@@ -382,34 +382,3 @@ func (h *CHandler) emitVar(m prequery.QueryResult, em *tsemitter.NodeEmitter, sr
 		}
 	}
 }
-
-// cConstLiteralValue extracts a string or numeric literal value from a C const declaration
-func cConstLiteralValue(decl *tsitter.Node, src []byte) (string, bool) {
-	if decl == nil {
-		return "", false
-	}
-	for i := 0; i < int(decl.NamedChildCount()); i++ {
-		c := decl.NamedChild(i)
-		if c == nil || c.Type() != "init_declarator" {
-			continue
-		}
-		if val := c.ChildByFieldName("value"); val != nil {
-			switch val.Type() {
-			case "string_literal":
-				return val.Content(src), true
-			case "number_literal":
-				return val.Content(src), true
-			case "char_literal":
-				return val.Content(src), true
-			}
-		}
-	}
-	return "", false
-}
-
-func cIncludeSource(importType string) basetypes.ModuleClass {
-	if importType == "quoted" {
-		return basetypes.ModuleLocalProject
-	}
-	return basetypes.ModuleStandardLibrary
-}
