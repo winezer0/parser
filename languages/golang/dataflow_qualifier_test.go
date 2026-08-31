@@ -3,6 +3,8 @@ package golang
 import (
 	"strings"
 	"testing"
+
+	"github.com/winezer0/parser/basetypes"
 )
 
 // TestGoDataflow_SelectorCallPreservesPackageQualifier verifies the package qualification call preservation qualifier
@@ -82,6 +84,22 @@ func Run(buf *Buffer, data []byte) {
 	if !seen {
 		t.Error("the walker must still emit local method form for non-import receivers")
 	}
+}
+
+// TestGoDataflow_UnresolvedMethodEndpointKeepsCallsite verifies query-only anchors remain file scoped.
+func TestGoDataflow_UnresolvedMethodEndpointKeepsCallsite(t *testing.T) {
+	src := []byte("package foo\nfunc Handler(c *Context) { value := c.Query(\"id\"); sink(value) }\n")
+	result, err := NewGoExtractor().Extract("handler.go", src, nil)
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, edge := range result.Edges {
+		endpoint := basetypes.ParseToNode(edge.From)
+		if endpoint.SymbolName() == "Query" && endpoint.FilePath == "handler.go" && endpoint.StartLine == 2 {
+			return
+		}
+	}
+	t.Fatal("Query dataflow endpoint must retain its callsite location")
 }
 
 // TestGoDataflow_SelectorValuePreservesQualifier validates selector value access preservation qualifiers

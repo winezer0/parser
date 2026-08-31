@@ -187,8 +187,12 @@ func (w *goFlowWalker) calleeRef(call *sitter.Node) basetypes.ToNode {
 				return toNode
 			}
 		}
-		toNode := basetypes.ToNode{NodeKind: basetypes.KindMethod, Method: method, Language: basetypes.LanguageGo, IsResolved: false}
-		toNode.Name = method
+		toNode := basetypes.ToNode{
+			NodeKind: basetypes.KindMethod, Name: method, Method: method,
+			FilePath: w.filePath, StartLine: int(call.StartPoint().Row) + 1,
+			StartCol: int(call.StartPoint().Column), ScopeID: parserContextScopeID(w.em.Context),
+			Language: basetypes.LanguageGo, IsResolved: false,
+		}
 		return toNode
 	case "generic_function":
 		for i := 0; i < int(fn.NamedChildCount()); i++ {
