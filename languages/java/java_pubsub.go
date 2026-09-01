@@ -10,8 +10,10 @@ import (
 	"github.com/winezer0/parser/tsemitter"
 )
 
-var javaPubSubMethods = map[string]bool{
-	"send": true, "publish": true, "subscribe": true, "produce": true, "consume": true,
+var javaPubSubMethods = map[string]string{
+	"send": basetypes.PubSubRolePublish, "publish": basetypes.PubSubRolePublish,
+	"produce": basetypes.PubSubRolePublish, "subscribe": basetypes.PubSubRoleSubscribe,
+	"consume": basetypes.PubSubRoleSubscribe,
 }
 
 var javaPubSubPrefixes = []string{"kafkaTemplate", "redisTemplate", "jmsTemplate", "rabbitTemplate",
@@ -20,8 +22,10 @@ var javaPubSubPrefixes = []string{"kafkaTemplate", "redisTemplate", "jmsTemplate
 var javaTopicRe = regexp.MustCompile(`"([^"]+)"`)
 
 type javaPubSubEvent struct {
-	topic string
-	line  int
+	topic  string
+	method string
+	role   string
+	line   int
 }
 
 func (h *JavaHandler) ProcessPubSub(src []byte, em *tsemitter.NodeEmitter, ctx *basetypes.HandlerCtx) {
@@ -34,10 +38,10 @@ func (h *JavaHandler) ProcessPubSub(src []byte, em *tsemitter.NodeEmitter, ctx *
 			if !strings.Contains(trimmed, p+".") {
 				continue
 			}
-			for method := range javaPubSubMethods {
+			for method, role := range javaPubSubMethods {
 				if strings.Contains(trimmed, "."+method+"(") {
 					if m := javaTopicRe.FindStringSubmatch(trimmed); m != nil {
-						events = append(events, javaPubSubEvent{topic: m[1], line: langutils.LineAt(src, strings.Index(text, trimmed))})
+						events = append(events, javaPubSubEvent{topic: m[1], method: method, role: role, line: langutils.LineAt(src, strings.Index(text, trimmed))})
 						break
 					}
 				}
@@ -53,8 +57,8 @@ func (h *JavaHandler) ProcessPubSub(src []byte, em *tsemitter.NodeEmitter, ctx *
 		if callerID == "" {
 			continue
 		}
-		contractID := graphrelations.BuildContractID("topic", "pub", e.topic)
-		transport := detectJavaTransport(text)
+		transport := graphrelations.NormalizeTopicTransport(detectJavaTransport(text))
+		contractID := graphrelations.BuildTopicContractID(transport, "", e.topic)
 		node := &basetypes.Node{
 			Kind:     basetypes.KindEvent,
 			Name:     e.topic,
@@ -63,6 +67,7 @@ func (h *JavaHandler) ProcessPubSub(src []byte, em *tsemitter.NodeEmitter, ctx *
 				basetypes.MetaEventKind:  basetypes.EventKindPubSub,
 				basetypes.MetaTopic:      e.topic,
 				basetypes.MetaTransport:  transport,
+				basetypes.MetaRole:       basetypes.PubSubRoleUnknown,
 				basetypes.MetaContractID: contractID,
 			},
 		}
@@ -71,9 +76,14 @@ func (h *JavaHandler) ProcessPubSub(src []byte, em *tsemitter.NodeEmitter, ctx *
 			seen[node.ID] = struct{}{}
 			em.Result.AddNode(em.PrepareNode(node))
 		}
+		edgeKind := basetypes.EdgeEmits
+		if e.role == basetypes.PubSubRoleSubscribe {
+			edgeKind = basetypes.EdgeListensOn
+		}
 		edge := &basetypes.Edge{
-			From: callerID, To: node.ID, Kind: basetypes.EdgeEmits,
+			From: callerID, To: node.ID, Kind: edgeKind,
 			SourceFile: em.FilePath, Line: e.line, Origin: basetypes.OriginASTInferred,
+			Meta: map[string]any{basetypes.MetaTransport: transport, basetypes.MetaRole: e.role, basetypes.MetaMethod: e.method},
 		}
 		em.Result.AddEdge(em.PrepareEdge(edge))
 	}
@@ -93,5 +103,5 @@ func detectJavaTransport(text string) string {
 	case strings.Contains(lower, "pulsar"):
 		return "pulsar"
 	}
-	return "pubsub"
+	return "unknown"
 }

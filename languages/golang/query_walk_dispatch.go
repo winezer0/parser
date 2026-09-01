@@ -4,6 +4,7 @@ import (
 	"github.com/winezer0/parser/basetypes"
 	"github.com/winezer0/parser/prequery"
 	"github.com/winezer0/parser/tsemitter"
+	sitter "github.com/winezer0/parser/tsitter"
 )
 
 type goQueryWalkCtx struct {
@@ -94,13 +95,16 @@ func handleGoTypeRefMatch(m prequery.QueryResult, state *goQueryState) bool {
 	case m.Captures["compq.expr"] != nil:
 		state.instantiates = append(state.instantiates, goQualifiedTypeRef(m, "compq", "expr", "type", basetypes.EdgeInstantiates))
 	case m.Captures["ftype.decl"] != nil:
+		if fieldDecl := m.Captures["ftype.decl"]; fieldDecl != nil && goFieldDeclarationHasName(fieldDecl.Node) {
+			return true
+		}
 		state.typeRefs = append(state.typeRefs, goTypeRef(m, "ftype", "decl", "name", basetypes.EdgeReferences))
 	case m.Captures["ctype.decl"] != nil:
-		state.typeRefs = append(state.typeRefs, goTypeRef(m, "ctype", "decl", "name", basetypes.EdgeReferences))
+		return true
 	case m.Captures["vtype.decl"] != nil:
-		state.typeRefs = append(state.typeRefs, goTypeRef(m, "vtype", "decl", "name", basetypes.EdgeReferences))
+		return true
 	case m.Captures["ptype.decl"] != nil:
-		state.typeRefs = append(state.typeRefs, goTypeRef(m, "ptype", "decl", "name", basetypes.EdgeReferences))
+		return true
 	case m.Captures["assert.decl"] != nil:
 		state.typeRefs = append(state.typeRefs, goTypeRef(m, "assert", "decl", "name", basetypes.EdgeReferences))
 	case m.Captures["assertq.decl"] != nil:
@@ -109,6 +113,22 @@ func handleGoTypeRefMatch(m prequery.QueryResult, state *goQueryState) bool {
 		return false
 	}
 	return true
+}
+
+func goFieldDeclarationHasName(node interface {
+	NamedChildCount() uint32
+	NamedChild(int) *sitter.Node
+}) bool {
+	if node == nil {
+		return false
+	}
+	for i := 0; i < int(node.NamedChildCount()); i++ {
+		child := node.NamedChild(i)
+		if child != nil && child.Type() == "field_identifier" {
+			return true
+		}
+	}
+	return false
 }
 
 func goTypeRef(m prequery.QueryResult, prefix, capture, nameCap string, kind basetypes.EdgeKind) goDeferredTypeRef {

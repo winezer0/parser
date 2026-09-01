@@ -4,6 +4,7 @@ import (
 	"strings"
 
 	"github.com/winezer0/parser/basetypes"
+	"github.com/winezer0/parser/graphrelations"
 	"github.com/winezer0/parser/tsemitter"
 	sitter "github.com/winezer0/parser/tsitter"
 )
@@ -107,9 +108,10 @@ func (h *PyHandler) detectPyPubsubCall(
 		if t, ok := inferPyPubsubTransport(importPaths); ok {
 			transport = t
 		} else {
-			transport = "generic"
+			transport = "unknown"
 		}
 	}
+	transport = graphrelations.NormalizeTopicTransport(transport)
 	topic := firstPyPubsubTopicArg(callNode, src)
 	if topic == "" {
 		return
@@ -122,9 +124,11 @@ func (h *PyHandler) detectPyPubsubCall(
 		EndLine:   line,
 		Language:  basetypes.LanguagePython,
 		Meta: map[string]any{
-			basetypes.MetaTransport: transport,
-			basetypes.MetaRole:      info.role,
-			basetypes.MetaMethod:    methodName,
+			basetypes.MetaEventKind:  basetypes.EventKindPubSub,
+			basetypes.MetaTopic:      topic,
+			basetypes.MetaTransport:  transport,
+			basetypes.MetaRole:       basetypes.PubSubRoleUnknown,
+			basetypes.MetaContractID: graphrelations.BuildTopicContractID(transport, "", topic),
 		},
 	}
 	node = em.PrepareNode(node)
@@ -141,6 +145,7 @@ func (h *PyHandler) detectPyPubsubCall(
 			basetypes.MetaTransport: transport,
 			basetypes.MetaRole:      info.role,
 			basetypes.MetaTopic:     topic,
+			basetypes.MetaMethod:    methodName,
 		},
 	}
 	result.AddEdge(em.PrepareEdge(edge))

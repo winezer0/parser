@@ -3,6 +3,7 @@ package golang
 import (
 	"github.com/winezer0/parser/basetypes"
 	"github.com/winezer0/parser/tsemitter"
+	sitter "github.com/winezer0/parser/tsitter"
 )
 
 // resolveTypeToNode constructs a type reference ToNode, giving priority to matching the resolved node of the current file.
@@ -31,8 +32,32 @@ func (h *GoHandler) emitTypeRefEdge(callerID, typeName, pkg, filePath string, li
 	toNode := h.resolveTypeToNode(typeName, pkg, filePath, em)
 	edge := basetypes.MakeEdge(callerID, toNode, kind, filePath, line)
 	goTypeEdgeClassification(pkg, toNode).ApplyToEdge(edge)
+	if kind == basetypes.EdgeReferences {
+		edge.Meta = map[string]any{basetypes.MetaRefContext: basetypes.RefContextType}
+	}
 	edge.Origin = basetypes.OriginASTInferred
 	em.Result.AddEdge(em.PrepareEdge(edge))
+}
+
+// emitGoTypedAsEdge emits a declaration-to-type binding for a concrete Go type.
+func (h *GoHandler) emitGoTypedAsEdge(sourceID, typeName, filePath string, line int, em *tsemitter.NodeEmitter) {
+	typeName = canonicalizeGoTypeRef(typeName)
+	if sourceID == "" || typeName == "" {
+		return
+	}
+	toNode := basetypes.ToNode{NodeKind: basetypes.KindType, Name: typeName, Language: basetypes.LanguageGo, IsResolved: false}
+	edge := basetypes.MakeEdge(sourceID, toNode, basetypes.EdgeTypedAs, filePath, line)
+	edge.ResolutionState = basetypes.ResolutionUnresolved
+	edge.Origin = basetypes.OriginASTInferred
+	em.Result.AddEdge(em.PrepareEdge(edge))
+}
+
+// isGoDirectNamedType reports whether a type node names a single concrete type.
+func isGoDirectNamedType(node *sitter.Node) bool {
+	if node == nil {
+		return false
+	}
+	return node.Type() == "type_identifier" || node.Type() == "qualified_type"
 }
 
 // emitInstantiatesEdge emits instantiated edges (using ToNode)

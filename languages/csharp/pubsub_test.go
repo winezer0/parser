@@ -32,6 +32,22 @@ func TestCSharpPubSubTopicUsesResolvedEventID(t *testing.T) {
 	}
 }
 
+func TestCSharpPubSubSubscriberUsesListensOn(t *testing.T) {
+	src := []byte(`class Consumer {
+    void Subscribe() { KafkaConsumer.Subscribe("orders.created"); }
+}`)
+	result, err := NewCSharpExtractor().Extract("Consumer.cs", src, nil)
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, edge := range result.Edges {
+		if edge != nil && edge.Kind == basetypes.EdgeListensOn && edge.Meta[basetypes.MetaRole] == basetypes.PubSubRoleSubscribe {
+			return
+		}
+	}
+	t.Fatal("expected subscriber EdgeListensOn")
+}
+
 func findCSharpPubSubNode(nodes []*basetypes.Node, name string) *basetypes.Node {
 	for _, node := range nodes {
 		if node != nil && node.Kind == basetypes.KindEvent && node.Name == name {

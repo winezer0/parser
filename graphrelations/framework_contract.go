@@ -36,14 +36,15 @@ func NormalizeFrameworkMetadata(result *basetypes.ExtractionResult) {
 					node.Meta[basetypes.MetaTopic] = topic
 				}
 			}
-			if _, ok := node.Meta[basetypes.MetaContractID]; !ok {
-				if topic, _ := node.Meta[basetypes.MetaTopic].(string); topic != "" {
-					method, _ := node.Meta[basetypes.MetaMethod].(string)
-					if method == "" {
-						method = "pub"
-					}
-					node.Meta[basetypes.MetaContractID] = BuildContractID("topic", method, topic)
-				}
+			if role, _ := node.Meta[basetypes.MetaRole].(string); role == "" {
+				node.Meta[basetypes.MetaRole] = basetypes.PubSubRoleUnknown
+			}
+			if topic, _ := node.Meta[basetypes.MetaTopic].(string); topic != "" {
+				transport, _ := node.Meta[basetypes.MetaTransport].(string)
+				namespace, _ := node.Meta[basetypes.MetaTopicNamespace].(string)
+				node.Meta[basetypes.MetaTransport] = NormalizeTopicTransport(transport)
+				node.Meta[basetypes.MetaTopic] = NormalizeTopicName(topic)
+				node.Meta[basetypes.MetaContractID] = BuildTopicContractID(transport, namespace, topic)
 			}
 		}
 	}

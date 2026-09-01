@@ -104,7 +104,6 @@ func TestNodeKindClassificationHelpers(t *testing.T) {
 		{KindLocal, false, false, true, true, false, false, false},
 		{KindTable, false, false, false, false, false, true, false},
 		{KindContract, false, false, false, false, false, false, true},
-		{KindTopic, false, false, false, false, false, true, true},
 	}
 	for _, test := range tests {
 		if got := IsCallableNodeKind(test.kind); got != test.callable {

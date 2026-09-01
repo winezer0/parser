@@ -176,3 +176,33 @@ func TestBuildContractID(t *testing.T) {
 		})
 	}
 }
+
+func TestBuildTopicContractID(t *testing.T) {
+	tests := []struct {
+		name, transport, namespace, topic, want string
+	}{
+		{"kafka topic", "Kafka", "", ` "Orders.Created" `, "topic::kafka::Orders.Created"},
+		{"rabbit alias", "amqp", "billing", "orders", "topic::rabbitmq::billing::orders"},
+		{"unknown transport", "pubsub", "", "events", "topic::unknown::events"},
+	}
+	for _, test := range tests {
+		t.Run(test.name, func(t *testing.T) {
+			if got := BuildTopicContractID(test.transport, test.namespace, test.topic); got != test.want {
+				t.Fatalf("BuildTopicContractID() = %q, want %q", got, test.want)
+			}
+		})
+	}
+}
+
+func TestPubSubRoleForMethod(t *testing.T) {
+	tests := map[string]string{
+		"PublishAsync": basetypes.PubSubRolePublish,
+		"consume":      basetypes.PubSubRoleSubscribe,
+		"unknown":      basetypes.PubSubRoleUnknown,
+	}
+	for method, want := range tests {
+		if got := PubSubRoleForMethod(method); got != want {
+			t.Fatalf("PubSubRoleForMethod(%q) = %q, want %q", method, got, want)
+		}
+	}
+}

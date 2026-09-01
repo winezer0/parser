@@ -24,10 +24,11 @@ func TestMaterializePersistedEndpointsUsesWhitelist(t *testing.T) {
 	importTarget := ToNode{NodeKind: KindImport, Name: "./dep", FilePath: "dep.go", IsResolved: true}
 	methodTarget := ToNode{NodeKind: KindMethod, Method: "Run", TypeName: "Worker", FilePath: "dep.go", Ecosys: "grpc", ArgCount: &arity, IsResolved: true}
 	ordinaryTarget := ToNode{NodeKind: KindFunction, Name: "helper", FilePath: "dep.go", IsResolved: true}
+	fromID := ToNode{NodeKind: KindFile, Name: "from", FilePath: "main.go", IsResolved: true}.ToNodeID()
 	result := &ExtractionResult{Edges: []*Edge{
-		{From: "NODE::from", To: importTarget.ToNodeID(), Kind: EdgeImports},
-		{From: "NODE::from", To: methodTarget.ToNodeID(), Kind: EdgeEmits},
-		{From: "NODE::from", To: ordinaryTarget.ToNodeID(), Kind: EdgeReferences},
+		{From: fromID, To: importTarget.ToNodeID(), Kind: EdgeImports},
+		{From: fromID, To: methodTarget.ToNodeID(), Kind: EdgeEmits},
+		{From: fromID, To: ordinaryTarget.ToNodeID(), Kind: EdgeReferences},
 	}}
 
 	result.MaterializePersistedEndpoints()
@@ -49,7 +50,7 @@ func TestDetachPendingDataflowFactsRemovesOnlyPendingDataflow(t *testing.T) {
 		From: "UNRS::[method]::[Exec]::[]::[-1]::[-1]::[Method:Exec]::[Language:go]",
 		To:   "UNRS::[function]::[target]::[]::[-1]::[-1]", Kind: EdgeValueFlow,
 	}
-	call := &Edge{From: "NODE::from", To: "UNRS::[function]::[call]::[]::[-1]::[-1]", Kind: EdgeCalls}
+	call := &Edge{From: ToNode{NodeKind: KindFile, Name: "from", IsResolved: true}.ToNodeID(), To: ToNode{NodeKind: KindFunction, Name: "call", IsResolved: false}.ToNodeID(), Kind: EdgeCalls}
 	result := &ExtractionResult{Edges: []*Edge{dataflow, call}}
 
 	result.DetachPendingDataflowFacts()

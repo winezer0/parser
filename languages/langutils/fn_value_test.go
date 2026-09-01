@@ -34,4 +34,7 @@ func TestEmitFnValueCandidates_UsesASTInferredOrigin(t *testing.T) {
 	if edge.Meta[basetypes.MetaFnValueName] != "handler" {
 		t.Fatalf("expected fn value meta, got %v", edge.Meta[basetypes.MetaFnValueName])
 	}
+	if edge.Meta[basetypes.MetaRefContext] != basetypes.RefContextCallback {
+		t.Fatalf("expected callback reference context, got %v", edge.Meta[basetypes.MetaRefContext])
+	}
 }

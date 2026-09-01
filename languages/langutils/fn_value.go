@@ -93,6 +93,7 @@ func EmitFnValueCandidates(result *basetypes.ExtractionResult, cands []FnValueCa
 			Vias:       []string{basetypes.ViaCallbackCandidate},
 			Meta: map[string]any{
 				basetypes.MetaFnValueName: c.Name,
+				basetypes.MetaRefContext:  basetypes.RefContextCallback,
 			},
 		}
 		result.AddEdge(edge)

@@ -66,7 +66,7 @@ func IsScopeNodeKind(kind NodeKind) bool {
 func IsResourceNodeKind(kind NodeKind) bool {
 	switch kind {
 	case KindTable, KindColumn, KindConfigKey, KindFlag, KindModule,
-		KindResource, KindImage, KindEvent, KindTopic, KindString,
+		KindResource, KindImage, KindEvent, KindString,
 		KindFixture, KindArtifact:
 		return true
 	default:
@@ -78,7 +78,7 @@ func IsResourceNodeKind(kind NodeKind) bool {
 // messaging contract relations.
 func IsContractNodeKind(kind NodeKind) bool {
 	switch kind {
-	case KindContract, KindEvent, KindTopic:
+	case KindContract, KindEvent:
 		return true
 	default:
 		return false

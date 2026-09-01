@@ -58,9 +58,9 @@ const (
 	// Used to analyze inheritance trees and type extension relationships.
 	EdgeExtends EdgeKind = "extends"
 
-	// EdgeReferences is the generic symbol reference relation: code location references identifier, variable, or type.
+	// EdgeReferences is the fallback symbol reference relation used when a more specific relation cannot be proven.
 	// Direction: referencing node -> referenced symbol
-	// It covers broad code references such as variables, constants, and custom types.
+	// It should carry MetaRefContext or a specific Via when the reference scenario is known.
 	EdgeReferences EdgeKind = "references"
 
 	// EdgeMemberOf is the membership relation: member belongs to host node.
@@ -81,7 +81,7 @@ const (
 	// EdgeMatches links a consumer contract node with a matched provider contract node.
 	// It supports cross-repository matching, for example when both sides use the same `http:GET:/v1/tucks` endpoint.
 	// Cross-service path traversal:
-	// consumer <- (EdgeConsumesTopic) <- consumer contract -> (EdgeMatches) -> provider contract -> (EdgeProducesTopic) -> service handler.
+	// consumer -> consumer contract -> (EdgeMatches) -> provider contract <- provider.
 	EdgeMatches EdgeKind = "matches"
 
 	// EdgeAnnotated links a code symbol to an annotation or decorator node.
@@ -109,7 +109,7 @@ const (
 	// EdgeReads and EdgeWrites split variable and field access into read and write reference relations.
 	// Left-hand-side operations such as assignment, increment, and compound assignment generate EdgeWrites.
 	// Other identifier reads generate EdgeReads.
-	// EdgeReferences is reserved for **type references** only.
+	// Type references that are not declaration bindings remain EdgeReferences with RefContextType.
 	// These two edge families support precise queries such as "which functions modified this field".
 	// Go, TypeScript, and Python are currently supported, with Rust and Java planned next.
 	EdgeReads  EdgeKind = "reads"

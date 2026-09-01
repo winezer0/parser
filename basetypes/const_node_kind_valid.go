@@ -13,7 +13,7 @@ var validNodeKinds = map[NodeKind]bool{
 	KindFixture: true, KindTodo: true, KindTeam: true,
 	KindRelease: true, KindLicense: true, KindString: true,
 	KindResource: true, KindKustomization: true, KindImage: true,
-	KindArtifact: true, KindDoc: true, KindTopic: true,
+	KindArtifact: true, KindDoc: true,
 	KindMacro: true, KindAgent: true,
 }
 

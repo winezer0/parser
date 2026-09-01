@@ -40,9 +40,9 @@ func FlowDirOf(profile FlowProfile, kind EdgeKind) FlowDir {
 		}
 	case FlowEvent:
 		switch kind {
-		case EdgeEmits, EdgeProducesTopic:
+		case EdgeEmits, EdgeProvides:
 			return FlowForward
-		case EdgeListensOn, EdgeConsumesTopic:
+		case EdgeListensOn, EdgeConsumes, EdgeMatches:
 			return FlowReverse
 		}
 	case FlowContract:
@@ -66,7 +66,7 @@ func FlowKinds(profile FlowProfile) []EdgeKind {
 	case FlowData:
 		return []EdgeKind{EdgeValueFlow, EdgeArgOf, EdgeReturnsTo, EdgeCaptures, EdgeWrites, EdgeReads, EdgeSends, EdgeRecvs}
 	case FlowEvent:
-		return []EdgeKind{EdgeEmits, EdgeListensOn, EdgeProducesTopic, EdgeConsumesTopic}
+		return []EdgeKind{EdgeEmits, EdgeListensOn, EdgeProvides, EdgeConsumes, EdgeMatches}
 	case FlowContract:
 		return []EdgeKind{EdgeProvides, EdgeConsumes, EdgeMatches}
 	case FlowRelation:

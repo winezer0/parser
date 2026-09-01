@@ -168,7 +168,7 @@ func TestMyBatisExtract_DynamicDialectAndResultMapMetadata(t *testing.T) {
 	}
 	var resultMapRef bool
 	for _, edge := range result.Edges {
-		if edge.Kind == basetypes.EdgeReferences && edge.From == statement.ID && len(edge.Vias) == 0 {
+		if edge.Kind == basetypes.EdgeReferences && edge.From == statement.ID && len(edge.Vias) == 1 && edge.Vias[0] == basetypes.ViaMybatisMapper {
 			target := basetypes.ParseToNode(edge.To)
 			if target.NodeKind == basetypes.KindResource && target.Name == "userMap" {
 				resultMapRef = true

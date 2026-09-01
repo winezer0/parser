@@ -10,12 +10,15 @@ import (
 )
 
 const (
-	testFileA   = "src/a.go"
-	testFileB   = "src/b.go"
-	testRepo    = "repo1"
-	testNodeIDA = "a.go::A"
-	testNodeIDB = "b.go::B"
-	testNodeIDC = "b.go::C"
+	testFileA = "src/a.go"
+	testFileB = "src/b.go"
+	testRepo  = "repo1"
+)
+
+var (
+	testNodeIDA = basetypes.ToNode{NodeKind: basetypes.KindFunction, Name: "A", FilePath: testFileA, Language: basetypes.LanguageGo, IsResolved: true}.ToNodeID()
+	testNodeIDB = basetypes.ToNode{NodeKind: basetypes.KindFunction, Name: "B", FilePath: testFileB, Language: basetypes.LanguageGo, IsResolved: true}.ToNodeID()
+	testNodeIDC = basetypes.ToNode{NodeKind: basetypes.KindType, Name: "C", FilePath: testFileB, Language: basetypes.LanguageGo, IsResolved: true}.ToNodeID()
 )
 
 func testNodeA() *basetypes.Node {

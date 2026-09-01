@@ -124,8 +124,8 @@ func TestOriginForEdgeEvidence_ConfidenceBuckets(t *testing.T) {
 // pure function of (From, To, Kind, FilePath, Line, Origin): two
 // separately-constructed edges with identical fields hash equal.
 func TestEdgeIdentityHash_StableForFixedOrigin(t *testing.T) {
-	a := &Edge{From: "p/a.go::A", To: "p/b.go::B", Kind: EdgeCalls, SourceFile: "p/a.go", Line: 12, Origin: OriginASTResolved}
-	b := &Edge{From: "p/a.go::A", To: "p/b.go::B", Kind: EdgeCalls, SourceFile: "p/a.go", Line: 12, Origin: OriginASTResolved}
+	a := &Edge{From: canonicalTestNodeID(KindFunction, "A", "p/a.go"), To: canonicalTestNodeID(KindFunction, "B", "p/b.go"), Kind: EdgeCalls, SourceFile: "p/a.go", Line: 12, Origin: OriginASTResolved}
+	b := &Edge{From: canonicalTestNodeID(KindFunction, "A", "p/a.go"), To: canonicalTestNodeID(KindFunction, "B", "p/b.go"), Kind: EdgeCalls, SourceFile: "p/a.go", Line: 12, Origin: OriginASTResolved}
 
 	if a.IdentityHash() != b.IdentityHash() {
 		t.Fatal("edges with identical fields must share an identity hash")
@@ -138,7 +138,7 @@ func TestEdgeIdentityHash_StableForFixedOrigin(t *testing.T) {
 // logical key alone (Origin-free) is NOT enough to pin the identity.
 func TestEdgeIdentityHash_DiffersOnlyByOrigin(t *testing.T) {
 	base := func(origin string) *Edge {
-		return &Edge{From: "p/a.go::A", To: "p/b.go::B", Kind: EdgeCalls, SourceFile: "p/a.go", Line: 12, Origin: origin}
+		return &Edge{From: canonicalTestNodeID(KindFunction, "A", "p/a.go"), To: canonicalTestNodeID(KindFunction, "B", "p/b.go"), Kind: EdgeCalls, SourceFile: "p/a.go", Line: 12, Origin: origin}
 	}
 	origins := []string{
 		OriginLSPResolved, OriginLSPDispatch, OriginASTResolved,
@@ -170,13 +170,13 @@ func TestEdgeIdentityHash_DiffersOnlyByOrigin(t *testing.T) {
 // superset of edgeKey's discrimination, not a replacement that only
 // looks at Origin.
 func TestEdgeIdentityHash_DiffersOnLogicalFields(t *testing.T) {
-	ref := &Edge{From: "p/a.go::A", To: "p/b.go::B", Kind: EdgeCalls, SourceFile: "p/a.go", Line: 12, Origin: OriginASTResolved}
+	ref := &Edge{From: canonicalTestNodeID(KindFunction, "A", "p/a.go"), To: canonicalTestNodeID(KindFunction, "B", "p/b.go"), Kind: EdgeCalls, SourceFile: "p/a.go", Line: 12, Origin: OriginASTResolved}
 	variants := []*Edge{
-		{From: "p/a.go::X", To: "p/b.go::B", Kind: EdgeCalls, SourceFile: "p/a.go", Line: 12, Origin: OriginASTResolved},
-		{From: "p/a.go::A", To: "p/b.go::X", Kind: EdgeCalls, SourceFile: "p/a.go", Line: 12, Origin: OriginASTResolved},
-		{From: "p/a.go::A", To: "p/b.go::B", Kind: EdgeReferences, SourceFile: "p/a.go", Line: 12, Origin: OriginASTResolved},
-		{From: "p/a.go::A", To: "p/b.go::B", Kind: EdgeCalls, SourceFile: "p/c.go", Line: 12, Origin: OriginASTResolved},
-		{From: "p/a.go::A", To: "p/b.go::B", Kind: EdgeCalls, SourceFile: "p/a.go", Line: 99, Origin: OriginASTResolved},
+		{From: canonicalTestNodeID(KindFunction, "X", "p/a.go"), To: canonicalTestNodeID(KindFunction, "B", "p/b.go"), Kind: EdgeCalls, SourceFile: "p/a.go", Line: 12, Origin: OriginASTResolved},
+		{From: canonicalTestNodeID(KindFunction, "A", "p/a.go"), To: canonicalTestNodeID(KindFunction, "X", "p/b.go"), Kind: EdgeCalls, SourceFile: "p/a.go", Line: 12, Origin: OriginASTResolved},
+		{From: canonicalTestNodeID(KindFunction, "A", "p/a.go"), To: canonicalTestNodeID(KindFunction, "B", "p/b.go"), Kind: EdgeReferences, SourceFile: "p/a.go", Line: 12, Origin: OriginASTResolved},
+		{From: canonicalTestNodeID(KindFunction, "A", "p/a.go"), To: canonicalTestNodeID(KindFunction, "B", "p/b.go"), Kind: EdgeCalls, SourceFile: "p/c.go", Line: 12, Origin: OriginASTResolved},
+		{From: canonicalTestNodeID(KindFunction, "A", "p/a.go"), To: canonicalTestNodeID(KindFunction, "B", "p/b.go"), Kind: EdgeCalls, SourceFile: "p/a.go", Line: 99, Origin: OriginASTResolved},
 	}
 	for i, v := range variants {
 		if ref.IdentityHash() == v.IdentityHash() {

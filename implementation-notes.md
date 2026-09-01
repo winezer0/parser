@@ -1,3 +1,9 @@
+## 2026-09-01 unified topic contract facts
+
+- Pub/sub event nodes now carry only shared topic identity; publish/subscribe roles and original methods live on `EdgeEmits`/`EdgeListensOn` facts so one topic can retain multiple producers and consumers without node metadata conflicts.
+- Topic matching keys use normalized transport, optional namespace, and topic name. API method names, source locations, and provider/consumer roles no longer split one logical topic contract.
+- Removed the unused `KindTopic`, `EdgeProducesTopic`, and `EdgeConsumesTopic` model. Contract synthesis uses `KindContract` with generic `EdgeProvides`/`EdgeConsumes` bindings.
+
 ## 2026-08-28 parser lifecycle and Registry contracts
 
 - Registry registration is synchronized, rejects duplicate languages and mapping conflicts, and exposes `Replace` for explicit replacement. `Close` is idempotent and clears lookup state before releasing extractors.
@@ -99,3 +105,9 @@ edges remain unresolved until codeindex confirms the cross-file class method.
 ## 2026-08-30: Go unresolved callsite identity
 
 - Unresolved non-import selector calls retain file, line, column, scope, and language on their endpoint node, so query-time virtual anchors remain tied to the originating callsite.
+
+## 2026-09-01: references 渐进具体化
+
+- Go 显式变量、常量和命名结构体字段发射 `typed_as`；纯类型使用和嵌入字段保留 `references`/`composes`，并补充类型上下文。
+- 模板组件关系复用 `renders_child`，函数值关系保留 callback 引用上下文；MyBatis 映射关系继续通过 `Via` 区分。
+- 删除无调用的模板组件扫描函数；保留被测试复用的组件名称规范化函数，JavaScript/TypeScript JSX 关系仍由各自语言处理器直接发射。

@@ -10,9 +10,11 @@ import (
 	"github.com/winezer0/parser/tsemitter"
 )
 
-var pyPubSubMethods = map[string]bool{
-	"publish": true, "subscribe": true, "send": true, "emit": true,
-	"produce": true, "consume": true, "pub": true, "sub": true,
+var pyPubSubMethods = map[string]string{
+	"publish": basetypes.PubSubRolePublish, "subscribe": basetypes.PubSubRoleSubscribe,
+	"send": basetypes.PubSubRolePublish, "emit": basetypes.PubSubRolePublish,
+	"produce": basetypes.PubSubRolePublish, "consume": basetypes.PubSubRoleSubscribe,
+	"pub": basetypes.PubSubRolePublish, "sub": basetypes.PubSubRoleSubscribe,
 }
 
 var pyPubSubPrefixes = []string{"redis", "kafka", "nats", "pika", "pulsar", "mqtt", "celery"}
@@ -20,8 +22,10 @@ var pyPubSubPrefixes = []string{"redis", "kafka", "nats", "pika", "pulsar", "mqt
 var pyTopicRe = regexp.MustCompile(`['"]([^'"]+)['"]`)
 
 type pyPubSubEvent struct {
-	topic string
-	line  int
+	topic  string
+	method string
+	role   string
+	line   int
 }
 
 // ProcessPubSub detects Python message queue events.
@@ -41,12 +45,12 @@ func (h *PyHandler) ProcessPubSub(src []byte, em *tsemitter.NodeEmitter, ctx *ba
 		if !hasPrefix {
 			continue
 		}
-		for method := range pyPubSubMethods {
+		for method, role := range pyPubSubMethods {
 			if strings.Contains(trimmed, "."+method+"(") {
 				if m := pyTopicRe.FindStringSubmatch(trimmed); m != nil {
 					topic := m[1]
 					lineNum := langutils.LineAt(src, strings.Index(text, trimmed))
-					events = append(events, pyPubSubEvent{topic: topic, line: lineNum})
+					events = append(events, pyPubSubEvent{topic: topic, method: method, role: role, line: lineNum})
 					break
 				}
 			}
@@ -61,8 +65,8 @@ func (h *PyHandler) ProcessPubSub(src []byte, em *tsemitter.NodeEmitter, ctx *ba
 		if callerID == "" {
 			continue
 		}
-		transport := detectPyTransport(text, e.line)
-		contractID := graphrelations.BuildContractID("topic", "pub", e.topic)
+		transport := graphrelations.NormalizeTopicTransport(detectPyTransport(text, e.line))
+		contractID := graphrelations.BuildTopicContractID(transport, "", e.topic)
 		topicNode := &basetypes.Node{
 			Kind:     basetypes.KindEvent,
 			Name:     e.topic,
@@ -72,6 +76,7 @@ func (h *PyHandler) ProcessPubSub(src []byte, em *tsemitter.NodeEmitter, ctx *ba
 				basetypes.MetaEventKind:  basetypes.EventKindPubSub,
 				basetypes.MetaTopic:      e.topic,
 				basetypes.MetaTransport:  transport,
+				basetypes.MetaRole:       basetypes.PubSubRoleUnknown,
 				basetypes.MetaContractID: contractID,
 			},
 		}
@@ -80,10 +85,14 @@ func (h *PyHandler) ProcessPubSub(src []byte, em *tsemitter.NodeEmitter, ctx *ba
 			seen[topicNode.ID] = struct{}{}
 			em.Result.AddNode(em.PrepareNode(topicNode))
 		}
+		edgeKind := basetypes.EdgeEmits
+		if e.role == basetypes.PubSubRoleSubscribe {
+			edgeKind = basetypes.EdgeListensOn
+		}
 		edge := &basetypes.Edge{
-			From: callerID, To: topicNode.ID, Kind: basetypes.EdgeEmits,
+			From: callerID, To: topicNode.ID, Kind: edgeKind,
 			SourceFile: em.FilePath, Line: e.line, Origin: basetypes.OriginASTInferred,
-			Meta: map[string]any{basetypes.MetaTransport: transport},
+			Meta: map[string]any{basetypes.MetaTransport: transport, basetypes.MetaRole: e.role, basetypes.MetaMethod: e.method},
 		}
 		em.Result.AddEdge(em.PrepareEdge(edge))
 	}
@@ -111,5 +120,5 @@ func detectPyTransport(text string, line int) string {
 			}
 		}
 	}
-	return "pubsub"
+	return "unknown"
 }

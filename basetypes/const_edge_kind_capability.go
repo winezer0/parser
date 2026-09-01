@@ -25,23 +25,6 @@ const (
 	// It uses the same observable-data confidence tier as EdgeEmits.
 	EdgeListensOn EdgeKind = "listens_on"
 
-	// EdgeProducesTopic links a message producer function to the target topic node (KindTopic).
-	// It is the messaging counterpart of EdgeRouteDispatches in middleware scenarios.
-	// During contract matching, if a Kafka, RabbitMQ, NATS, or Redis topic contract matches at least one consumer in the current workspace,
-	// this edge is generated; topics with only producers and no consumers remain isolated records.
-	// As a specialized edge, architecture analysis can traverse it directly without loading the broader EdgeProvides graph.
-	// The target topic node records middleware type and topic name, so graph traversal does not need to parse virtual node IDs again.
-	// The relation is generated statically from contract matching with confidence ast_resolved.
-	EdgeProducesTopic EdgeKind = "produces_topic"
-
-	// EdgeConsumesTopic is the consumption-side counterpart of EdgeProducesTopic.
-	// It links a consumer function or method to the topic node (KindTopic) it subscribes to.
-	// Supported middleware kinds, contract matching flow, and static confidence level ast_resolved all match EdgeProducesTopic.
-	// Broadcast fan-out is handled naturally: if one topic has one producer and N consumers,
-	// the graph contains one EdgeProducesTopic edge and N EdgeConsumesTopic edges,
-	// all pointing to the same topic node.
-	EdgeConsumesTopic EdgeKind = "consumes_topic"
-
 	// EdgeRendersChild links a parent component to the child component rendered in its template.
 	// It supports frontend template syntaxes such as JSX, TSX, Vue, and Svelte.
 	// This edge can reconstruct the component dependency tree without a global component-name search,

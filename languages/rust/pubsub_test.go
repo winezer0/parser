@@ -30,6 +30,22 @@ func TestRustPubSubTopicUsesResolvedEventID(t *testing.T) {
 	}
 }
 
+func TestRustPubSubSubscriberUsesListensOn(t *testing.T) {
+	src := []byte(`fn subscribe() {
+    kafka.subscribe("orders.created");
+}`)
+	result, err := NewRustExtractor().Extract("consumer.rs", src, nil)
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, edge := range result.Edges {
+		if edge != nil && edge.Kind == basetypes.EdgeListensOn && edge.Meta[basetypes.MetaRole] == basetypes.PubSubRoleSubscribe {
+			return
+		}
+	}
+	t.Fatal("expected subscriber EdgeListensOn")
+}
+
 func findRustPubSubNode(nodes []*basetypes.Node, name string) *basetypes.Node {
 	for _, node := range nodes {
 		if node != nil && node.Kind == basetypes.KindEvent && node.Name == name {

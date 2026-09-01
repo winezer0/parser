@@ -66,19 +66,19 @@ function calculateTotal($price, $quantity) {
 		t.Fatal("expected TypedAs edge to 'int' (from @param int $quantity)")
 	}
 
-	// Find References edges emitted from the function (pointing to the @return type).
-	var foundReturnRef bool
+	// Find the returns edge emitted from the function (pointing to the @return type).
+	var foundReturnEdge bool
 	for _, e := range result.Edges {
-		if e.Kind == basetypes.EdgeReferences && e.From == funcNode.ID {
+		if e.Kind == basetypes.EdgeReturns && e.From == funcNode.ID {
 			toNode := basetypes.ParseToNode(e.To)
 			if toNode.Name == "float" {
-				foundReturnRef = true
+				foundReturnEdge = true
 				break
 			}
 		}
 	}
-	if !foundReturnRef {
-		t.Fatal("expected References edge from function to 'float' (from @return float)")
+	if !foundReturnEdge {
+		t.Fatal("expected returns edge from function to 'float' (from @return float)")
 	}
 }
 

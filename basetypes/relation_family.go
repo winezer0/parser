@@ -64,15 +64,13 @@ var relationFamilyByEdgeKind = map[EdgeKind]RelationFamily{
 	EdgeArgOf:     RelationDataFlow,
 	EdgeReturnsTo: RelationDataFlow,
 
-	EdgeProvides:      RelationContract,
-	EdgeConsumes:      RelationContract,
-	EdgeMatches:       RelationContract,
-	EdgeEmits:         RelationContract,
-	EdgeListensOn:     RelationContract,
-	EdgeProducesTopic: RelationContract,
-	EdgeConsumesTopic: RelationContract,
-	EdgeTests:         RelationContract,
-	EdgeCoveredBy:     RelationContract,
+	EdgeProvides:  RelationContract,
+	EdgeConsumes:  RelationContract,
+	EdgeMatches:   RelationContract,
+	EdgeEmits:     RelationContract,
+	EdgeListensOn: RelationContract,
+	EdgeTests:     RelationContract,
+	EdgeCoveredBy: RelationContract,
 
 	EdgeTogglesFlag: RelationConfiguration,
 
@@ -102,8 +100,8 @@ var knownEdgeKinds = []EdgeKind{
 	EdgeArgOf, EdgeReturnsTo, EdgeOwns, EdgeAuthored, EdgeCoveredBy, EdgeAliases,
 	EdgeComposes, EdgeLicensedAs,
 	EdgeReadsConfig, EdgeWritesConfig, EdgeReadsEnv, EdgeUsesEnv, EdgeTogglesFlag,
-	EdgeAccessesField, EdgeEmits, EdgeListensOn, EdgeRouteDispatches, EdgeDispatchesTo, EdgeProducesTopic,
-	EdgeConsumesTopic, EdgeRendersChild, EdgeGeneratedBy, EdgeQueries, EdgeReadsCol,
+	EdgeAccessesField, EdgeEmits, EdgeListensOn, EdgeRouteDispatches, EdgeDispatchesTo,
+	EdgeRendersChild, EdgeGeneratedBy, EdgeQueries, EdgeReadsCol,
 	EdgeWritesCol, EdgeModelsTable, EdgeConfigures, EdgeMounts, EdgeExposes, EdgeDependsOn,
 	EdgeDependsOnModule, EdgePackageWorkspaceMember,
 }

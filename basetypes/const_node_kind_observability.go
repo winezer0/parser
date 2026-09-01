@@ -12,19 +12,6 @@ const (
 	// Publishers bind through EdgeEmits, and subscribers bind through EdgeListensOn.
 	KindEvent NodeKind = "event"
 
-	// KindTopic represents a middleware topic, subscription target, channel, or exchange.
-	// In Kafka, RabbitMQ, NATS, or Redis pub/sub scenarios, it is the contract-layer relation node.
-	// Node ID convention: `topic::<middleware-kind>::<name>`.
-	// Supported middleware values include kafka, rabbitmq, nats, and redis.
-	// Metadata records the middleware type and the original topic, channel, or exchange name.
-	// Producers bind through EdgeProducesTopic, and consumers bind through EdgeConsumesTopic.
-	// Cross-service event flow becomes a two-step chain:
-	// producer --produces_topic--> topic node <--consumes_topic-- consumer.
-	// This kind differs from KindEvent even though both can be derived from publish/subscribe code.
-	// KindEvent is inferred from code call sites and is more heuristic.
-	// KindTopic is emitted by the contract matcher as a structured post-AST node.
-	KindTopic NodeKind = "topic"
-
 	// KindString represents string literals that need first-class tracking,
 	// such as native HTTP route paths. It may later include HTML class names and IDs.
 	// Node ID convention: `string::<usage-scenario>::<string-content-or-hash>`.

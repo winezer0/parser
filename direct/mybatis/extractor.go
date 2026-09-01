@@ -321,6 +321,7 @@ func (s *myBatisExtractionState) handleStatement(se xml.StartElement, local stri
 	s.emitStatementEdges(stmtID, stmtNodeID, startLine)
 	if resultMap := myBatisAttr(se, "resultMap"); resultMap != "" {
 		edge := basetypes.MakeEdgeWithMeta(stmtNodeID, myBatisToNode(s.namespace, resultMap, basetypes.KindResource, s.pc), basetypes.EdgeReferences, s.filePath, startLine, map[string]any{basetypes.MetaMybatisResultMap: resultMap})
+		edge.Vias = []string{basetypes.ViaMybatisMapper}
 		basetypes.ApplyParserContextToEdge(edge, s.pc)
 		s.result.AddEdge(edge)
 	}

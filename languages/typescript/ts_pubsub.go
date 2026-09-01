@@ -11,10 +11,12 @@ import (
 )
 
 // pubsubMethods TS message queue method/function names
-var tsPubSubMethods = map[string]bool{
-	"publish": true, "subscribe": true, "emit": true, "on": true,
-	"send": true, "produce": true, "consume": true,
-	"pub": true, "sub": true, "push": true,
+var tsPubSubMethods = map[string]string{
+	"publish": basetypes.PubSubRolePublish, "subscribe": basetypes.PubSubRoleSubscribe,
+	"emit": basetypes.PubSubRolePublish, "on": basetypes.PubSubRoleSubscribe,
+	"send": basetypes.PubSubRolePublish, "produce": basetypes.PubSubRolePublish,
+	"consume": basetypes.PubSubRoleSubscribe, "pub": basetypes.PubSubRolePublish,
+	"sub": basetypes.PubSubRoleSubscribe, "push": basetypes.PubSubRolePublish,
 }
 
 // message queue library/object prefixes
@@ -22,8 +24,10 @@ var tsPubSubPrefixes = []string{"redis", "kafka", "nats", "amqp", "rabbit", "mqt
 
 // tsPubSubEvent TS pub/sub event
 type tsPubSubEvent struct {
-	topic string
-	line  int
+	topic  string
+	method string
+	role   string
+	line   int
 }
 
 var tsTopicStrRe = regexp.MustCompile(`['"\x60]([^'"\x60]+)['"\x60]`)
@@ -46,12 +50,12 @@ func (h *TSHandler) ProcessPubSub(src []byte, em *tsemitter.NodeEmitter, ctx *ba
 			continue
 		}
 		// check if a pub/sub method is called
-		for method := range tsPubSubMethods {
+		for method, role := range tsPubSubMethods {
 			if strings.Contains(trimmed, "."+method+"(") {
 				if m := tsTopicStrRe.FindStringSubmatch(trimmed); m != nil {
 					topic := m[1]
 					lineNum := langutils.LineAt(src, strings.Index(text, trimmed))
-					events = append(events, tsPubSubEvent{topic: topic, line: lineNum})
+					events = append(events, tsPubSubEvent{topic: topic, method: method, role: role, line: lineNum})
 					break
 				}
 			}
@@ -66,11 +70,11 @@ func (h *TSHandler) ProcessPubSub(src []byte, em *tsemitter.NodeEmitter, ctx *ba
 		if callerID == "" {
 			continue
 		}
-		transport := detectTSTransport(text, e.line)
+		transport := graphrelations.NormalizeTopicTransport(detectTSTransport(text, e.line))
 		topicID := basetypes.ToNodeIDWithContext(basetypes.ToNode{NodeKind: basetypes.KindEvent, Name: e.topic, Ecosys: "pubsub", IsResolved: true}, em.Context)
 		if _, ok := seen[topicID]; !ok {
 			seen[topicID] = struct{}{}
-			contractID := graphrelations.BuildContractID("topic", "pub", e.topic)
+			contractID := graphrelations.BuildTopicContractID(transport, "", e.topic)
 			node := &basetypes.Node{
 				ID: topicID, Kind: basetypes.KindEvent, Name: e.topic,
 				FilePath: em.FilePath, Language: basetypes.LanguageTypeScript, Ecosys: "pubsub",
@@ -78,15 +82,20 @@ func (h *TSHandler) ProcessPubSub(src []byte, em *tsemitter.NodeEmitter, ctx *ba
 					basetypes.MetaEventKind:  basetypes.EventKindPubSub,
 					basetypes.MetaTopic:      e.topic,
 					basetypes.MetaTransport:  transport,
+					basetypes.MetaRole:       basetypes.PubSubRoleUnknown,
 					basetypes.MetaContractID: contractID,
 				},
 			}
 			em.Result.AddNode(em.PrepareNode(node))
 		}
+		edgeKind := basetypes.EdgeEmits
+		if e.role == basetypes.PubSubRoleSubscribe {
+			edgeKind = basetypes.EdgeListensOn
+		}
 		edge := &basetypes.Edge{
-			From: callerID, To: topicID, Kind: basetypes.EdgeEmits,
+			From: callerID, To: topicID, Kind: edgeKind,
 			SourceFile: em.FilePath, Line: e.line, Origin: basetypes.OriginASTInferred,
-			Meta: map[string]any{basetypes.MetaTransport: transport},
+			Meta: map[string]any{basetypes.MetaTransport: transport, basetypes.MetaRole: e.role, basetypes.MetaMethod: e.method},
 		}
 		em.Result.AddEdge(em.PrepareEdge(edge))
 	}
@@ -110,5 +119,5 @@ func detectTSTransport(text string, line int) string {
 			}
 		}
 	}
-	return "pubsub"
+	return "unknown"
 }

@@ -21,8 +21,8 @@ var pubsubMethods = map[string]bool{
 
 // pubsubRole role constants
 const (
-	pubsubRolePublish   = "publish"
-	pubsubRoleSubscribe = "subscribe"
+	pubsubRolePublish   = basetypes.PubSubRolePublish
+	pubsubRoleSubscribe = basetypes.PubSubRoleSubscribe
 )
 
 // pubsubEvent Delayed logging of pub/sub events
@@ -99,14 +99,14 @@ func (h *GoHandler) emitGoPubsubEvents(events []pubsubEvent, callerLookup func(l
 		if callerID == "" {
 			continue
 		}
+		transport := graphrelations.NormalizeTopicTransport(detectPubSubTransport(e.method))
 		meta := map[string]any{
 			basetypes.MetaEventKind: basetypes.EventKindPubSub,
 			basetypes.MetaTopic:     e.topic,
-			basetypes.MetaRole:      e.role,
-			basetypes.MetaMethod:    e.method,
-			basetypes.MetaTransport: detectPubSubTransport(e.method),
+			basetypes.MetaRole:      basetypes.PubSubRoleUnknown,
+			basetypes.MetaTransport: transport,
 		}
-		contractID := graphrelations.BuildContractID("topic", e.method, e.topic)
+		contractID := graphrelations.BuildTopicContractID(transport, "", e.topic)
 		meta[basetypes.MetaContractID] = contractID
 		node := &basetypes.Node{
 			Kind:     basetypes.KindEvent,
@@ -126,7 +126,7 @@ func (h *GoHandler) emitGoPubsubEvents(events []pubsubEvent, callerLookup func(l
 		edge := &basetypes.Edge{
 			From: callerID, To: node.ID, Kind: edgeKind,
 			SourceFile: em.FilePath, Line: e.line, Origin: basetypes.OriginASTInferred,
-			Meta: map[string]any{basetypes.MetaMethod: e.method, basetypes.MetaRole: e.role},
+			Meta: map[string]any{basetypes.MetaMethod: e.method, basetypes.MetaRole: e.role, basetypes.MetaTransport: transport},
 		}
 		em.Result.AddEdge(em.PrepareEdge(edge))
 	}
@@ -160,5 +160,5 @@ func detectPubSubTransport(method string) string {
 	case "SubscribeTopics":
 		return "rabbitmq"
 	}
-	return "pubsub"
+	return "unknown"
 }

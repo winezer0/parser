@@ -4,7 +4,8 @@ import "testing"
 
 func TestDataflowFactRoundTripPreservesSemanticProjection(t *testing.T) {
 	edge := &Edge{
-		From: "UNRS::From::literal", To: "NODE::target", Kind: EdgeArgOf,
+		From: ToNode{NodeKind: KindLocal, Name: "From", IsResolved: false}.ToNodeID(),
+		To:   ToNode{NodeKind: KindParam, Name: "target", IsResolved: true}.ToNodeID(), Kind: EdgeArgOf,
 		SourceFile: "main.go", Line: 12, ArgCount: ArityPtr(ExactArity(2)),
 		Origin: OriginASTInferred, TargetModuleClass: ModuleLocalProject, ResolutionState: ResolutionResolved, TargetRelation: RelationSameProject, ResolutionEvidence: EvidenceLexicalScope, Vias: []string{"parser"},
 		Meta: map[string]any{
@@ -18,8 +19,9 @@ func TestDataflowFactRoundTripPreservesSemanticProjection(t *testing.T) {
 		},
 	}
 	fact := DataflowFactFromEdge(edge)
-	got := fact.ToEdge("NODE::source")
-	if got.From != "NODE::source" || got.To != edge.To || got.Kind != edge.Kind {
+	sourceID := ToNode{NodeKind: KindLocal, Name: "source", IsResolved: true}.ToNodeID()
+	got := fact.ToEdge(sourceID)
+	if got.From != sourceID || got.To != edge.To || got.Kind != edge.Kind {
 		t.Fatalf("endpoint projection mismatch: %#v", got)
 	}
 	for key, want := range map[string]any{
@@ -52,12 +54,14 @@ func TestDataflowFactRoundTripPreservesSemanticProjection(t *testing.T) {
 func TestPendingFactDedupPreservesDistinctEvidence(t *testing.T) {
 	result := &ExtractionResult{}
 	result.AddPendingDataflowFact(&Edge{
-		From: "UNRS::From::x", To: "NODE::target", Kind: EdgeValueFlow,
+		From: ToNode{NodeKind: KindLocal, Name: "From", IsResolved: false}.ToNodeID(),
+		To:   ToNode{NodeKind: KindLocal, Name: "target", IsResolved: true}.ToNodeID(), Kind: EdgeValueFlow,
 		Origin: OriginASTInferred, TargetModuleClass: ModuleLocalProject, ResolutionState: ResolutionResolved, Vias: []string{"parser"},
 		ArgCount: ArityPtr(ExactArity(1)),
 	})
 	result.AddPendingDataflowFact(&Edge{
-		From: "UNRS::From::x", To: "NODE::target", Kind: EdgeValueFlow,
+		From: ToNode{NodeKind: KindLocal, Name: "From", IsResolved: false}.ToNodeID(),
+		To:   ToNode{NodeKind: KindLocal, Name: "target", IsResolved: true}.ToNodeID(), Kind: EdgeValueFlow,
 		Origin: OriginSpeculative, TargetModuleClass: ModuleDependency, ResolutionState: ResolutionExternal, Vias: []string{"semantic"},
 		ArgCount: ArityPtr(ExactArity(2)),
 	})

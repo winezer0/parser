@@ -155,7 +155,7 @@ func (h *PhpHandler) emitPHPDocCallableTypeEdges(node *sitter.Node, src []byte, 
 	}
 	if pinfo.returnType != "" {
 		toNode := basetypes.ToNode{Name: pinfo.returnType, Language: basetypes.LanguagePHP, NodeKind: basetypes.KindType, IsResolved: false}
-		edge := basetypes.MakeEdge(ownerID, toNode, basetypes.EdgeReferences, filePath, line)
+		edge := basetypes.MakeEdge(ownerID, toNode, basetypes.EdgeReturns, filePath, line)
 		result.AddEdge(edge)
 	}
 }

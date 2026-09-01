@@ -109,3 +109,53 @@ func BuildContractID(typ, method, canonicalPath string) string {
 	}
 	return fmt.Sprintf("%s::%s::%s", typ, method, canonicalPath)
 }
+
+// NormalizeTopicTransport canonicalizes transport aliases used by topic contracts.
+func NormalizeTopicTransport(transport string) string {
+	switch strings.ToLower(strings.TrimSpace(transport)) {
+	case "", "generic", "pubsub", "unknown":
+		return "unknown"
+	case "amqp", "lapin", "rabbit", "rabbit-mq", "rabbitmq":
+		return "rabbitmq"
+	case "rdkafka", "kafka":
+		return "kafka"
+	case "servicebus", "service-bus", "azure", "azure-service-bus":
+		return "azure-service-bus"
+	default:
+		return strings.ToLower(strings.TrimSpace(transport))
+	}
+}
+
+// NormalizeTopicName removes source-literal decoration while preserving broker-sensitive casing.
+func NormalizeTopicName(topic string) string {
+	return strings.Trim(strings.TrimSpace(topic), "\"'`")
+}
+
+// BuildTopicContractID builds the canonical matching key for a topic contract.
+func BuildTopicContractID(transport, namespace, topic string) string {
+	parts := []string{"topic", NormalizeTopicTransport(transport)}
+	if namespace = strings.TrimSpace(namespace); namespace != "" {
+		parts = append(parts, namespace)
+	}
+	parts = append(parts, NormalizeTopicName(topic))
+	return strings.Join(parts, "::")
+}
+
+// PubSubRoleForMethod classifies a transport-gated messaging method.
+func PubSubRoleForMethod(method string) string {
+	normalized := strings.ToLower(strings.TrimSpace(method))
+	normalized = strings.TrimSuffix(normalized, "async")
+	normalized = strings.TrimSuffix(normalized, "sync")
+	switch normalized {
+	case "publish", "publishmsg", "publishrequest", "produce", "send", "sendmessage",
+		"sendmessages", "writemessages", "emit", "dispatch", "basic_publish", "lpush",
+		"rpush", "xadd", "push", "pub":
+		return basetypes.PubSubRolePublish
+	case "subscribe", "queuesubscribe", "chansubscribe", "psubscribe", "subscribetopics",
+		"consume", "basic_consume", "receive", "recv", "poll", "on", "once",
+		"add_listener", "remove_listener", "blpop", "brpop", "xread", "sub":
+		return basetypes.PubSubRoleSubscribe
+	default:
+		return basetypes.PubSubRoleUnknown
+	}
+}

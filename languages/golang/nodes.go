@@ -264,10 +264,12 @@ func (h *GoHandler) emitVar(m prequery.QueryResult, em *tsemitter.NodeEmitter, t
 		From: em.FileID, To: node.ID, Kind: basetypes.EdgeDefines, SourceFile: em.FilePath, Line: def.StartLine + 1,
 	}
 	em.Result.AddEdge(em.PrepareEdge(edge))
+	if typeCap, ok := m.Captures["var.type"]; ok && isGoDirectNamedType(typeCap.Node) {
+		h.emitGoTypedAsEdge(node.ID, typeCap.Text, em.FilePath, def.StartLine+1, em)
+	}
 	if valueCap, ok := m.Captures["var.value"]; ok && valueCap.Node != nil {
 		if typeName := inferTypeFromGoExpr(valueCap.Node, src); typeName != "" {
 			tenv[name] = typeName
-			return
 		}
 	}
 	if typeCap, ok := m.Captures["var.type"]; ok && typeCap.Text != "" {
@@ -310,6 +312,13 @@ func (h *GoHandler) emitConst(m prequery.QueryResult, em *tsemitter.NodeEmitter,
 		From: em.FileID, To: node.ID, Kind: basetypes.EdgeDefines, SourceFile: em.FilePath, Line: def.StartLine + 1,
 	}
 	em.Result.AddEdge(em.PrepareEdge(edge))
+	if kind != basetypes.KindEnumMember {
+		if constSpec := nameCap.Node.Parent(); constSpec != nil {
+			if typeNode := constSpec.ChildByFieldName("type"); isGoDirectNamedType(typeNode) {
+				h.emitGoTypedAsEdge(node.ID, typeNode.Content(src), em.FilePath, startLine, em)
+			}
+		}
+	}
 	// Extract a constant literal value (string, numeric value) or alias reference
 	if lit, ok := goConstLiteralValue(def.Node, name, src); ok {
 		constValue := &basetypes.ConstValue{NodeID: node.ID, FilePath: em.FilePath, Value: lit}

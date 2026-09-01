@@ -128,7 +128,8 @@ func (h *GoHandler) emitNamedGoStructFields(field goStructFieldDecl, ctx goStruc
 	// Export fields are added to the Shape only (lowercase fields do not appear in the serialized output)
 	for _, nm := range field.nameNodes {
 		fieldName := nm.Content(ctx.src)
-		h.emitGoFieldNode(field.decl, nm, fieldName, field.fieldType, ctx.ownerID, ctx.ownerName, ctx.fileID, ctx.src, ctx.em)
+		fieldID := h.emitGoFieldNode(field.decl, nm, fieldName, field.fieldType, ctx.ownerID, ctx.ownerName, ctx.fileID, ctx.src, ctx.em)
+		h.emitGoFieldTypeEdge(fieldID, field.typeNode, ctx)
 		if isExportedGoName(fieldName) {
 			appendGoStructShapeField(shape, field, fieldName, nm, ctx.src)
 		}
@@ -265,7 +266,7 @@ func truncateFieldComment(s string) string {
 }
 
 // emitGoFieldNode emits a single field node
-func (h *GoHandler) emitGoFieldNode(decl, anchor *sitter.Node, fieldName, fieldType, ownerID, ownerName, fileID string, src []byte, em *tsemitter.NodeEmitter) {
+func (h *GoHandler) emitGoFieldNode(decl, anchor *sitter.Node, fieldName, fieldType, ownerID, ownerName, fileID string, src []byte, em *tsemitter.NodeEmitter) string {
 	startLine := int(anchor.StartPoint().Row) + 1
 	endLine := int(decl.EndPoint().Row) + 1
 	meta := map[string]any{
@@ -296,6 +297,21 @@ func (h *GoHandler) emitGoFieldNode(decl, anchor *sitter.Node, fieldName, fieldT
 		From: node.ID, To: ownerID, Kind: basetypes.EdgeMemberOf, SourceFile: em.FilePath, Line: startLine,
 	}
 	em.Result.AddEdge(em.PrepareEdge(memberOfEdge))
+	return node.ID
+}
+
+// emitGoFieldTypeEdge emits typed_as for named struct field types.
+func (h *GoHandler) emitGoFieldTypeEdge(fieldID string, typeNode *sitter.Node, ctx goStructFieldEmitCtx) {
+	if fieldID == "" || !isGoDirectNamedType(typeNode) {
+		return
+	}
+	typeName := typeNode.Content(ctx.src)
+	alias, target := splitGoQualifiedType(typeName)
+	if target != "" {
+		h.emitTypeRefEdge(fieldID, target, alias, ctx.em.FilePath, int(typeNode.StartPoint().Row)+1, basetypes.EdgeTypedAs, ctx.em)
+		return
+	}
+	h.emitGoTypedAsEdge(fieldID, typeName, ctx.em.FilePath, int(typeNode.StartPoint().Row)+1, ctx.em)
 }
 
 // embeddedFieldName returns the trailing identifier of the embedded field type
