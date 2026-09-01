@@ -196,9 +196,11 @@ func TestBuildTopicContractID(t *testing.T) {
 
 func TestPubSubRoleForMethod(t *testing.T) {
 	tests := map[string]string{
-		"PublishAsync": basetypes.PubSubRolePublish,
-		"consume":      basetypes.PubSubRoleSubscribe,
-		"unknown":      basetypes.PubSubRoleUnknown,
+		"PublishAsync":    basetypes.PubSubRolePublish,
+		"consume":         basetypes.PubSubRoleSubscribe,
+		"remove_listener": basetypes.PubSubRoleUnknown,
+		"Flush":           basetypes.PubSubRoleUnknown,
+		"unknown":         basetypes.PubSubRoleUnknown,
 	}
 	for method, want := range tests {
 		if got := PubSubRoleForMethod(method); got != want {

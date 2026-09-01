@@ -153,7 +153,7 @@ func PubSubRoleForMethod(method string) string {
 		return basetypes.PubSubRolePublish
 	case "subscribe", "queuesubscribe", "chansubscribe", "psubscribe", "subscribetopics",
 		"consume", "basic_consume", "receive", "recv", "poll", "on", "once",
-		"add_listener", "remove_listener", "blpop", "brpop", "xread", "sub":
+		"add_listener", "blpop", "brpop", "xread", "sub":
 		return basetypes.PubSubRoleSubscribe
 	default:
 		return basetypes.PubSubRoleUnknown

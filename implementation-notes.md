@@ -4,6 +4,11 @@
 - Topic matching keys use normalized transport, optional namespace, and topic name. API method names, source locations, and provider/consumer roles no longer split one logical topic contract.
 - Removed the unused `KindTopic`, `EdgeProducesTopic`, and `EdgeConsumesTopic` model. Contract synthesis uses `KindContract` with generic `EdgeProvides`/`EdgeConsumes` bindings.
 
+## 2026-09-01 relation layer dimension
+
+- Added query-only `RelationLayer` to distinguish fact edges from contract-binding edges without changing `EdgeKind` or `RelationFamily`.
+- `EdgeProvides`/`EdgeConsumes`/`EdgeMatches` are contract-layer; `EdgeEmits`/`EdgeListensOn` and other atomic edges remain fact-layer.
+
 ## 2026-08-28 parser lifecycle and Registry contracts
 
 - Registry registration is synchronized, rejects duplicate languages and mapping conflicts, and exposes `Replace` for explicit replacement. `Close` is idempotent and clears lookup state before releasing extractors.

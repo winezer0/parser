@@ -87,6 +87,31 @@ func TestNonCallRelationContractMatrix(t *testing.T) {
 	}
 }
 
+func TestRelationLayerSeparatesFactsFromContractBindings(t *testing.T) {
+	tests := []struct {
+		kind  EdgeKind
+		layer RelationLayer
+	}{
+		{EdgeProvides, RelationLayerContract},
+		{EdgeConsumes, RelationLayerContract},
+		{EdgeMatches, RelationLayerContract},
+		{EdgeEmits, RelationLayerFact},
+		{EdgeListensOn, RelationLayerFact},
+		{EdgeCalls, RelationLayerFact},
+	}
+	for _, test := range tests {
+		if got := EdgeKindLayer(test.kind); got != test.layer {
+			t.Errorf("EdgeKindLayer(%q) = %q, want %q", test.kind, got, test.layer)
+		}
+	}
+	if got := EdgeKindsForLayers([]RelationLayer{RelationLayerContract}); len(got) != 3 {
+		t.Fatalf("contract layer expanded to %d kinds, want 3: %v", len(got), got)
+	}
+	if !IsKnownRelationLayer(RelationLayerFact) || IsKnownRelationLayer("future") {
+		t.Fatal("relation layer validation is incorrect")
+	}
+}
+
 func TestNodeKindClassificationHelpers(t *testing.T) {
 	tests := []struct {
 		kind                     NodeKind

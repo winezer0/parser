@@ -36,7 +36,6 @@ var pyPubsubMethods = map[string]pubsubClassification{
 	"on":                   {"subscribe", true, ""},
 	"once":                 {"subscribe", true, ""},
 	"add_listener":         {"subscribe", true, ""},
-	"remove_listener":      {"subscribe", true, ""},
 	basetypes.MetaDispatch: {"publish", true, ""},
 	// NATS
 	"Publish":        {"publish", true, ""},
@@ -47,17 +46,14 @@ var pyPubsubMethods = map[string]pubsubClassification{
 	"Subscribe":      {"subscribe", true, ""},
 	"subscribe":      {"subscribe", true, ""},
 	"ChanSubscribe":  {"subscribe", false, "nats"},
-	"Flush":          {"publish", false, "nats"},
 	// Kafka (confluent-kafka / aiokafka / kafka-python)
 	"produce": {"publish", false, "kafka"},
 	"poll":    {"subscribe", false, "kafka"},
 	"consume": {"subscribe", false, "kafka"},
 	"send":    {"publish", true, ""},
 	// RabbitMQ (pika / aio-pika)
-	"basic_publish":    {"publish", false, "rabbitmq"},
-	"basic_consume":    {"subscribe", false, "rabbitmq"},
-	"queue_declare":    {"subscribe", false, "rabbitmq"},
-	"exchange_declare": {"publish", false, "rabbitmq"},
+	"basic_publish": {"publish", false, "rabbitmq"},
+	"basic_consume": {"subscribe", false, "rabbitmq"},
 	// Redis (redis-py / aioredis)
 	"psubscribe": {"subscribe", false, "redis"},
 	"lpush":      {"publish", false, "redis"},

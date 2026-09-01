@@ -129,3 +129,41 @@ class Worker:
 		t.Fatal("expected EdgeEmits for send() with pika import")
 	}
 }
+
+func TestPyPubsubUnsubscribeAndFlushDoNotCreateFacts(t *testing.T) {
+	src := []byte(`import nats
+
+class Worker:
+    def run(self):
+        self.remove_listener("orders.created", handler)
+        self.Flush()
+`)
+	result, err := NewPythonExtractor().Extract("worker.py", src, nil)
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, e := range result.Edges {
+		if e.Kind == basetypes.EdgeEmits || e.Kind == basetypes.EdgeListensOn {
+			t.Fatalf("expected no publish/subscribe fact for unsubscribe or flush, got %s", e.Kind)
+		}
+	}
+}
+
+func TestPyPubsubDeclarationsDoNotCreateFacts(t *testing.T) {
+	src := []byte(`import pika
+
+class Worker:
+    def setup(self):
+        self.queue_declare("orders")
+        self.exchange_declare("events")
+`)
+	result, err := NewPythonExtractor().Extract("worker.py", src, nil)
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, e := range result.Edges {
+		if e.Kind == basetypes.EdgeEmits || e.Kind == basetypes.EdgeListensOn {
+			t.Fatalf("expected no publish/subscribe fact for broker declarations, got %s", e.Kind)
+		}
+	}
+}
