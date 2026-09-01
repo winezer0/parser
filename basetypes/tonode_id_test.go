@@ -274,3 +274,103 @@ func TestStrictCanonicalIDStructureValidation(t *testing.T) {
 		})
 	}
 }
+
+func TestRescopeToNodeIDPreservesExtensions(t *testing.T) {
+	id := ToNode{
+		NodeKind: KindMethod, Name: "", Method: "Run", FilePath: "worker.go",
+		StartLine: 7, StartCol: 2, PkgName: "pkg", TypeName: "Worker",
+		ImportType: ImportTypeModule, Alias: "w", Version: "v1", ScopeID: "old",
+		Language: LanguageGo, IsResolved: true,
+	}.ToNodeID()
+
+	got := ParseToNode(RescopeToNodeID(id, "new"))
+	if got.ID == "" || got.ScopeID != "new" {
+		t.Fatalf("rescoping failed: %#v", got)
+	}
+	if got.Method != "Run" || got.ImportType != ImportTypeModule || got.Alias != "w" || got.Version != "v1" {
+		t.Fatalf("ToNode extensions were lost: %#v", got)
+	}
+}
+
+func TestRescopeToNodeIDRejectsOpaqueID(t *testing.T) {
+	if got := RescopeToNodeID("legacy-node", "scope"); got != "" {
+		t.Fatalf("opaque ID was res-coped: %q", got)
+	}
+}
+
+func TestToNodeSymbolNamePrefersMethod(t *testing.T) {
+	if got := (ToNode{Name: "Receiver.Run", Method: "Run"}).SymbolName(); got != "Run" {
+		t.Fatalf("SymbolName = %q, want Run", got)
+	}
+	if got := (ToNode{Name: "Run"}).SymbolName(); got != "Run" {
+		t.Fatalf("SymbolName fallback = %q, want Run", got)
+	}
+}
+func TestToNodeFromIDPreservesCanonicalState(t *testing.T) {
+	cases := []struct {
+		name     string
+		id       string
+		resolved bool
+	}{
+		{
+			name:     "resolved target",
+			id:       "NODE::[local]::[value]::[main.go]::[4]::[8]::[Language:go]",
+			resolved: true,
+		},
+		{
+			name:     "unresolved target",
+			id:       "UNRS::[function]::[helper]::[]::[-1]::[-1]::[Language:go]",
+			resolved: false,
+		},
+	}
+
+	for _, tc := range cases {
+		t.Run(tc.name, func(t *testing.T) {
+			got := ToNodeFromID(tc.id)
+			if got.ID != tc.id {
+				t.Fatalf("ID = %q, want %q", got.ID, tc.id)
+			}
+			if got.IsResolved != tc.resolved {
+				t.Fatalf("IsResolved = %v, want %v", got.IsResolved, tc.resolved)
+			}
+			if got.ToNodeID() != tc.id {
+				t.Fatalf("round-trip ID = %q, want %q", got.ToNodeID(), tc.id)
+			}
+		})
+	}
+}
+
+func TestToNodeFromIDRejectsOpaqueTarget(t *testing.T) {
+	got := ToNodeFromID("legacy:value")
+	if got.ID != "" || got.IsResolved {
+		t.Fatalf("opaque target was accepted: got=%#v", got)
+	}
+}
+
+func TestMakeEdgeUsesTargetResolutionState(t *testing.T) {
+	cases := []struct {
+		name   string
+		id     string
+		origin string
+	}{
+		{
+			name:   "resolved target",
+			id:     "NODE::[local]::[value]::[main.go]::[4]::[8]::[Language:go]",
+			origin: OriginASTResolved,
+		},
+		{
+			name:   "unresolved target",
+			id:     "UNRS::[function]::[helper]::[]::[-1]::[-1]::[Language:go]",
+			origin: OriginASTInferredFallback,
+		},
+	}
+
+	for _, tc := range cases {
+		t.Run(tc.name, func(t *testing.T) {
+			edge := MakeEdge("source", ToNodeFromID(tc.id), EdgeValueFlow, "main.go", 4)
+			if edge.To != tc.id || edge.Origin != tc.origin {
+				t.Fatalf("edge = %#v, want target=%q origin=%q", edge, tc.id, tc.origin)
+			}
+		})
+	}
+}

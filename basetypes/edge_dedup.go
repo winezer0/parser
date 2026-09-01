@@ -148,6 +148,18 @@ func (r *ExtractionResult) DetachPendingDataflowFacts() {
 	r.edgeIndex = nil
 }
 
+func isPendingDataflowEdge(edge *Edge) bool {
+	if edge == nil || !IsCanonicalUnresolvedTarget(edge.From) {
+		return false
+	}
+	switch edge.Kind {
+	case EdgeArgOf, EdgeReturnsTo, EdgeValueFlow:
+		return true
+	default:
+		return false
+	}
+}
+
 // DeduplicateEdges merges duplicate edges in the extraction result.
 // Duplicate detection ignores origin so better parse results can upgrade existing edges.
 func (r *ExtractionResult) DeduplicateEdges() {
@@ -238,6 +250,41 @@ func mergeLowConfidenceEdgeMeta(existing, incoming *Edge) {
 	}
 }
 
+func nonIdentityEdgeMeta(meta map[string]any) map[string]any {
+	if len(meta) == 0 {
+		return nil
+	}
+	filtered := make(map[string]any, len(meta))
+	for key, value := range meta {
+		if _, excluded := nonIdentityEdgeMetaKeys[key]; !excluded {
+			filtered[key] = value
+		}
+	}
+	if len(filtered) == 0 {
+		return nil
+	}
+	return filtered
+}
+
+func mergeDerivedEdgeMeta(existing, incoming *Edge) {
+	if existing == nil || incoming == nil || len(incoming.Meta) == 0 {
+		return
+	}
+	if existing.Meta == nil {
+		existing.Meta = make(map[string]any)
+	}
+	for _, key := range []string{MetaRefContext, MetaReturnUsage} {
+		incomingValue, incomingOK := incoming.Meta[key].(string)
+		if !incomingOK || incomingValue == "" {
+			continue
+		}
+		existingValue, existingOK := existing.Meta[key].(string)
+		if !existingOK || existingValue == "" || incomingValue < existingValue {
+			existing.Meta[key] = incomingValue
+		}
+	}
+}
+
 // NormalizeVias returns a sorted, deduplicated copy of generation mechanisms.
 // Empty and whitespace-only values are discarded, and an empty result is nil.
 func NormalizeVias(vias []string) []string {
@@ -274,44 +321,4 @@ func MergeVias(left, right []string) []string {
 	merged = append(merged, left...)
 	merged = append(merged, right...)
 	return NormalizeVias(merged)
-}
-
-// CloneVias returns an independent normalized copy of a generation-mechanism set.
-func CloneVias(vias []string) []string {
-	return NormalizeVias(vias)
-}
-
-func nonIdentityEdgeMeta(meta map[string]any) map[string]any {
-	if len(meta) == 0 {
-		return nil
-	}
-	filtered := make(map[string]any, len(meta))
-	for key, value := range meta {
-		if _, excluded := nonIdentityEdgeMetaKeys[key]; !excluded {
-			filtered[key] = value
-		}
-	}
-	if len(filtered) == 0 {
-		return nil
-	}
-	return filtered
-}
-
-func mergeDerivedEdgeMeta(existing, incoming *Edge) {
-	if existing == nil || incoming == nil || len(incoming.Meta) == 0 {
-		return
-	}
-	if existing.Meta == nil {
-		existing.Meta = make(map[string]any)
-	}
-	for _, key := range []string{MetaRefContext, MetaReturnUsage} {
-		incomingValue, incomingOK := incoming.Meta[key].(string)
-		if !incomingOK || incomingValue == "" {
-			continue
-		}
-		existingValue, existingOK := existing.Meta[key].(string)
-		if !existingOK || existingValue == "" || incomingValue < existingValue {
-			existing.Meta[key] = incomingValue
-		}
-	}
 }

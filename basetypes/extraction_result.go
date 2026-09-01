@@ -2,42 +2,6 @@ package basetypes
 
 import "encoding/json"
 
-// Extractor defines the code extractor interface for parsing a single source file into graph nodes and related edges.
-// Only implement facts that support cross-file linking. Do not guess cross-file relationships.
-type Extractor interface {
-	// Language returns the programming language handled by the current extractor.
-	Language() string
-	// Extensions returns the matching rules for the language, such as file suffixes or specific file names.
-	Extensions() []string
-	// Extract parses a file and returns extracted nodes, edges, and related results.
-	Extract(filePath string, src []byte, pc *ParserContext) (*ExtractionResult, error)
-}
-
-// ConstValue stores the persisted literal value data for a single constant.
-// It includes the constant node ID, the owning file path used for file-level cleanup, and the raw literal text.
-type ConstValue struct {
-	NodeID   string // Unique constant node ID.
-	FilePath string // File path that contains the constant.
-	Value    string // Constant literal text.
-}
-
-// ImportBindingFact is the parser-owned representation of one import binding.
-// It intentionally does not depend on graph storage types; the indexer maps it
-// to graph_store.ImportBinding before persistence.
-type ImportBindingFact struct {
-	ImportPath       string
-	LocalName        string
-	ImportedName     string
-	StartLine        int
-	StartCol         int
-	BindingOrdinal   int
-	BindingKind      string
-	ResolutionSource string
-	Origin           string
-	ModuleClass      ModuleClass
-	ResolutionState  ResolutionState
-}
-
 // ExtractionResult is the single-file extraction result container.
 // It stores parsed graph nodes, relationship edges, and an optional parse tree handle.
 //
@@ -78,6 +42,43 @@ type ExtractionResult struct {
 	fullValueFlowEdgeCount int
 	fullValueFlowBudgetHit bool
 	fullValueFlowRejected  int
+}
+
+// ConstValue stores the persisted literal value data for a single constant.
+// It includes the constant node ID, the owning file path used for file-level cleanup, and the raw literal text.
+type ConstValue struct {
+	NodeID   string // Unique constant node ID.
+	FilePath string // File path that contains the constant.
+	Value    string // Constant literal text.
+}
+
+// ImportBindingFact is the parser-owned representation of one import binding.
+// It intentionally does not depend on graph storage types; the indexer maps it
+// to graph_store.ImportBinding before persistence.
+type ImportBindingFact struct {
+	ImportPath       string
+	LocalName        string
+	ImportedName     string
+	StartLine        int
+	StartCol         int
+	BindingOrdinal   int
+	BindingKind      string
+	ResolutionSource string
+	Origin           string
+	ModuleClass      ModuleClass
+	ResolutionState  ResolutionState
+}
+
+// FullValueFlowStats describes the bounded full-flow work performed for one file.
+type FullValueFlowStats struct {
+	CandidateCount          int
+	CandidateRejectedCount  int
+	ComplexityRejectedCount int
+	ExecutedCandidateCount  int
+	ValueFlowEdgeCount      int
+	BudgetRejectedEdgeCount int
+	CandidateBudgetHit      bool
+	EdgeBudgetHit           bool
 }
 
 // AddImportBindingFact appends one parser-owned import binding fact.
@@ -153,96 +154,12 @@ func (r *ExtractionResult) AddPendingDataflowFact(edge *Edge) {
 	r.PendingDataflowFacts = append(r.PendingDataflowFacts, fact)
 }
 
-// DataflowFactFromEdge extracts only metadata required to rebuild a final edge.
-func DataflowFactFromEdge(edge *Edge) DataflowFact {
-	fact := DataflowFact{}
-	if edge == nil {
-		return fact
-	}
-	fact.Kind, fact.SourceKey, fact.TargetID = edge.Kind, edge.From, edge.To
-	fact.SourceFile, fact.Line, fact.ArgCount = edge.SourceFile, edge.Line, cloneArityRange(edge.ArgCount)
-	fact.Origin = edge.Origin
-	fact.TargetModuleClass, fact.ResolutionState = edge.TargetModuleClass, edge.ResolutionState
-	fact.TargetRelation, fact.ResolutionEvidence, fact.BoundaryKind = edge.TargetRelation, edge.ResolutionEvidence, edge.BoundaryKind
-	fact.Vias = NormalizeVias(edge.Vias)
-	if edge.Meta == nil {
-		return fact
-	}
-	fact.ArgIndex = metaInt(edge.Meta[MetaArgIndex])
-	_, fact.HasArgIndex = edge.Meta[MetaArgIndex]
-	fact.ArgPosition = metaInt(edge.Meta[MetaArgPosition])
-	_, fact.HasArgPosition = edge.Meta[MetaArgPosition]
-	fact.ReturnIndex = metaInt(edge.Meta[MetaReturnPosition])
-	_, fact.HasReturnIndex = edge.Meta[MetaReturnPosition]
-	fact.SemanticSource, _ = edge.Meta[MetaSemanticSource].(string)
-	fact.SemanticCategory, _ = edge.Meta[MetaSemanticCategory].(string)
-	fact.QueryKey, _ = edge.Meta[MetaQueryKey].(string)
-	fact.BindingVar, _ = edge.Meta[MetaBindingVar].(string)
-	fact.Helper, _ = edge.Meta[MetaHelper].(string)
-	fact.CalleeTarget, _ = edge.Meta[MetaCalleeTarget].(string)
-	fact.SemanticType, _ = edge.Meta[MetaSemanticType].(string)
-	fact.Mode, _ = edge.Meta[MetaMode].(string)
-	fact.Dispatch, _ = edge.Meta[MetaDispatch].(string)
-	fact.Binding, _ = edge.Meta[MetaBinding].(string)
-	fact.RefContext, _ = edge.Meta[MetaRefContext].(string)
-	fact.ReturnUsage, _ = edge.Meta[MetaReturnUsage].(string)
-	fact.ReturnsToCall, _ = edge.Meta[MetaReturnsToCall].(bool)
-	fact.ReceiverType, _ = edge.Meta[MetaReceiverType].(string)
-	fact.ReceiverEvidence, _ = edge.Meta[MetaReceiverEvidence].(string)
-	if fact.ReceiverEvidence == "" {
-		fact.ReceiverEvidence = canonicalReceiverEvidenceFromLegacy(edge.Meta[MetaReceiverTypeSource])
-	}
-	fact.ReceiverTypeSource, _ = edge.Meta[MetaReceiverTypeSource].(string)
-	return fact
-}
-
-func metaInt(value any) int {
-	switch typed := value.(type) {
-	case int:
-		return typed
-	case int8:
-		return int(typed)
-	case int16:
-		return int(typed)
-	case int32:
-		return int(typed)
-	case int64:
-		return int(typed)
-	case uint:
-		return int(typed)
-	case uint8:
-		return int(typed)
-	case uint16:
-		return int(typed)
-	case uint32:
-		return int(typed)
-	case uint64:
-		return int(typed)
-	case float64:
-		return int(typed)
-	default:
-		return 0
-	}
-}
-
 func factSignature(fact DataflowFact) string {
 	encoded, err := json.Marshal(fact)
 	if err != nil {
 		return ""
 	}
 	return string(encoded)
-}
-
-func isPendingDataflowEdge(edge *Edge) bool {
-	if edge == nil || !IsCanonicalUnresolvedTarget(edge.From) {
-		return false
-	}
-	switch edge.Kind {
-	case EdgeArgOf, EdgeReturnsTo, EdgeValueFlow:
-		return true
-	default:
-		return false
-	}
 }
 
 // BeginFullValueFlowBudget enables immediate value-flow edge admission control.

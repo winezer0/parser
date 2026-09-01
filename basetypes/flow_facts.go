@@ -42,6 +42,78 @@ type DataflowFact struct {
 	ReceiverTypeSource string
 }
 
+// DataflowFactFromEdge extracts only metadata required to rebuild a final edge.
+func DataflowFactFromEdge(edge *Edge) DataflowFact {
+	fact := DataflowFact{}
+	if edge == nil {
+		return fact
+	}
+	fact.Kind, fact.SourceKey, fact.TargetID = edge.Kind, edge.From, edge.To
+	fact.SourceFile, fact.Line, fact.ArgCount = edge.SourceFile, edge.Line, cloneArityRange(edge.ArgCount)
+	fact.Origin = edge.Origin
+	fact.TargetModuleClass, fact.ResolutionState = edge.TargetModuleClass, edge.ResolutionState
+	fact.TargetRelation, fact.ResolutionEvidence, fact.BoundaryKind = edge.TargetRelation, edge.ResolutionEvidence, edge.BoundaryKind
+	fact.Vias = NormalizeVias(edge.Vias)
+	if edge.Meta == nil {
+		return fact
+	}
+	fact.ArgIndex = metaInt(edge.Meta[MetaArgIndex])
+	_, fact.HasArgIndex = edge.Meta[MetaArgIndex]
+	fact.ArgPosition = metaInt(edge.Meta[MetaArgPosition])
+	_, fact.HasArgPosition = edge.Meta[MetaArgPosition]
+	fact.ReturnIndex = metaInt(edge.Meta[MetaReturnPosition])
+	_, fact.HasReturnIndex = edge.Meta[MetaReturnPosition]
+	fact.SemanticSource, _ = edge.Meta[MetaSemanticSource].(string)
+	fact.SemanticCategory, _ = edge.Meta[MetaSemanticCategory].(string)
+	fact.QueryKey, _ = edge.Meta[MetaQueryKey].(string)
+	fact.BindingVar, _ = edge.Meta[MetaBindingVar].(string)
+	fact.Helper, _ = edge.Meta[MetaHelper].(string)
+	fact.CalleeTarget, _ = edge.Meta[MetaCalleeTarget].(string)
+	fact.SemanticType, _ = edge.Meta[MetaSemanticType].(string)
+	fact.Mode, _ = edge.Meta[MetaMode].(string)
+	fact.Dispatch, _ = edge.Meta[MetaDispatch].(string)
+	fact.Binding, _ = edge.Meta[MetaBinding].(string)
+	fact.RefContext, _ = edge.Meta[MetaRefContext].(string)
+	fact.ReturnUsage, _ = edge.Meta[MetaReturnUsage].(string)
+	fact.ReturnsToCall, _ = edge.Meta[MetaReturnsToCall].(bool)
+	fact.ReceiverType, _ = edge.Meta[MetaReceiverType].(string)
+	fact.ReceiverEvidence, _ = edge.Meta[MetaReceiverEvidence].(string)
+	if fact.ReceiverEvidence == "" {
+		fact.ReceiverEvidence = canonicalReceiverEvidenceFromLegacy(edge.Meta[MetaReceiverTypeSource])
+	}
+	fact.ReceiverTypeSource, _ = edge.Meta[MetaReceiverTypeSource].(string)
+	return fact
+}
+
+func metaInt(value any) int {
+	switch typed := value.(type) {
+	case int:
+		return typed
+	case int8:
+		return int(typed)
+	case int16:
+		return int(typed)
+	case int32:
+		return int(typed)
+	case int64:
+		return int(typed)
+	case uint:
+		return int(typed)
+	case uint8:
+		return int(typed)
+	case uint16:
+		return int(typed)
+	case uint32:
+		return int(typed)
+	case uint64:
+		return int(typed)
+	case float64:
+		return int(typed)
+	default:
+		return 0
+	}
+}
+
 // CloneDataflowFact copies a fact without retaining mutable slices or arity storage.
 func CloneDataflowFact(fact DataflowFact) DataflowFact {
 	fact.ArgCount = cloneArityRange(fact.ArgCount)
@@ -226,7 +298,7 @@ func (f *FlowFacts) Assignments() []AssignmentFact {
 	return cloneAssignmentFacts(f.assignments)
 }
 
-// Returns returns a copy of the collected return facts.
+// Returns a copy of the collected return facts.
 func (f *FlowFacts) Returns() []ReturnFact {
 	if f == nil {
 		return nil
