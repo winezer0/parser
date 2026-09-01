@@ -2,19 +2,19 @@ package basetypes
 
 import "testing"
 
-func TestRelationFamilyMappingCoversEveryEdgeKind(t *testing.T) {
+func TestRelationDescriptorCatalogCoversEveryEdgeKind(t *testing.T) {
 	seen := make(map[EdgeKind]struct{}, len(knownEdgeKinds))
 	for _, kind := range knownEdgeKinds {
 		if _, duplicate := seen[kind]; duplicate {
 			t.Fatalf("duplicate known edge kind %q", kind)
 		}
 		seen[kind] = struct{}{}
-		if family := EdgeKindFamily(kind); family == "" {
-			t.Errorf("edge kind %q has no relation family", kind)
+		if descriptor, ok := DescribeRelation(kind); !ok || descriptor.Family == "" || descriptor.Layer == "" {
+			t.Errorf("edge kind %q has incomplete relation descriptor", kind)
 		}
 	}
-	if len(relationFamilyByEdgeKind) != len(knownEdgeKinds) {
-		t.Fatalf("relation mapping has %d entries, known edge list has %d", len(relationFamilyByEdgeKind), len(knownEdgeKinds))
+	if len(relationDescriptorsByEdgeKind) != len(knownEdgeKinds) {
+		t.Fatalf("relation descriptor catalog has %d entries, known edge list has %d", len(relationDescriptorsByEdgeKind), len(knownEdgeKinds))
 	}
 }
 
@@ -62,6 +62,8 @@ func TestNonCallRelationContractMatrix(t *testing.T) {
 		{EdgeImplements, KindType, KindInterface, RelationType},
 		{EdgeMemberOf, KindField, KindType, RelationStructural},
 		{EdgeProvides, KindFile, KindType, RelationContract},
+		{EdgeEmits, KindFunction, KindEvent, RelationEvent},
+		{EdgeListensOn, KindFunction, KindEvent, RelationEvent},
 		{EdgeRouteDispatches, KindEvent, KindFunction, RelationExecution},
 		{EdgeValueFlow, KindLocal, KindParam, RelationDataFlow},
 		{EdgeArgOf, KindLocal, KindParam, RelationDataFlow},
@@ -77,8 +79,9 @@ func TestNonCallRelationContractMatrix(t *testing.T) {
 				To:   ToNode{NodeKind: test.to, Name: "to", IsResolved: false}.ToNodeID(),
 				Kind: test.kind,
 			}
-			if got := EdgeKindFamily(test.kind); got != test.family {
-				t.Fatalf("family = %q, want %q", got, test.family)
+			descriptor, ok := DescribeRelation(test.kind)
+			if !ok || descriptor.Family != test.family {
+				t.Fatalf("descriptor = %+v, want family %q", descriptor, test.family)
 			}
 			if err := ValidateEdgeSemanticContract(edge); err != nil {
 				t.Fatalf("invalid contract: %v", err)
@@ -87,7 +90,7 @@ func TestNonCallRelationContractMatrix(t *testing.T) {
 	}
 }
 
-func TestRelationLayerSeparatesFactsFromContractBindings(t *testing.T) {
+func TestRelationDescriptorSeparatesFactsFromContractBindings(t *testing.T) {
 	tests := []struct {
 		kind  EdgeKind
 		layer RelationLayer
@@ -100,8 +103,9 @@ func TestRelationLayerSeparatesFactsFromContractBindings(t *testing.T) {
 		{EdgeCalls, RelationLayerFact},
 	}
 	for _, test := range tests {
-		if got := EdgeKindLayer(test.kind); got != test.layer {
-			t.Errorf("EdgeKindLayer(%q) = %q, want %q", test.kind, got, test.layer)
+		descriptor, ok := DescribeRelation(test.kind)
+		if !ok || descriptor.Layer != test.layer {
+			t.Errorf("DescribeRelation(%q) = %+v, want layer %q", test.kind, descriptor, test.layer)
 		}
 	}
 	if got := EdgeKindsForLayers([]RelationLayer{RelationLayerContract}); len(got) != 3 {
