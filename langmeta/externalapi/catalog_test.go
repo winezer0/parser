@@ -34,3 +34,16 @@ func TestLookupMethodAndArity(t *testing.T) {
 		t.Fatal("zero-argument call must not match gorm Exec")
 	}
 }
+
+func TestLookupReceiverMethodsByName(t *testing.T) {
+	methods := LookupReceiverMethodsByName(basetypes.LanguageGo, "Set")
+	if len(methods) == 0 {
+		t.Fatal("expected external Set methods")
+	}
+	for _, method := range methods {
+		if method.PackagePath == "github.com/go-redis/redis/v8" && method.ReceiverType == "Client" {
+			return
+		}
+	}
+	t.Fatalf("missing redis Client.Set: %#v", methods)
+}

@@ -9,6 +9,7 @@ import (
 	"crypto/sha256"
 	"encoding/hex"
 	"encoding/json"
+	"sort"
 	"strings"
 	"sync"
 
@@ -41,6 +42,7 @@ type Method struct {
 	Name         string
 	Kind         basetypes.NodeKind
 	ArgCount     *basetypes.ArityRange
+	ParamTypes   []string
 }
 
 var (
@@ -49,12 +51,14 @@ var (
 	functionIndex   map[string]Function
 	factoryIndex    map[string]Factory
 	methodIndex     map[string]Method
+	methodsByName   map[string][]Method
 )
 
 func init() {
 	functionIndex = makeIndex(externalFunctions)
 	factoryIndex = makeFactoryIndex(externalFactories)
 	methodIndex = makeMethodIndex(externalMethods)
+	methodsByName = makeMethodsByNameIndex(methodIndex)
 }
 
 // CatalogFingerprint returns the stable identity of the effective catalog.
@@ -91,6 +95,33 @@ func LookupFactoryReturn(language, packagePath, name string) (Factory, bool) {
 func LookupReceiverMethod(language, packagePath, receiverType, name string) (Method, bool) {
 	value, ok := methodIndex[symbolKey(language, packagePath, receiverType, name)]
 	return value, ok
+}
+
+// LookupReceiverMethodsByName returns all catalogued receiver methods with the
+// given language and method name. Results are deterministic.
+func LookupReceiverMethodsByName(language, name string) []Method {
+	if language == "" || name == "" {
+		return nil
+	}
+	methods := methodsByName[symbolKey(language, name)]
+	return append([]Method(nil), methods...)
+}
+
+func makeMethodsByNameIndex(methods map[string]Method) map[string][]Method {
+	byName := make(map[string][]Method)
+	for _, method := range methods {
+		key := symbolKey(method.Language, method.Name)
+		byName[key] = append(byName[key], method)
+	}
+	for key := range byName {
+		sort.Slice(byName[key], func(i, j int) bool {
+			if byName[key][i].PackagePath != byName[key][j].PackagePath {
+				return byName[key][i].PackagePath < byName[key][j].PackagePath
+			}
+			return byName[key][i].ReceiverType < byName[key][j].ReceiverType
+		})
+	}
+	return byName
 }
 
 // ArityCompatible reports whether two optional argument ranges intersect.

@@ -272,6 +272,7 @@ func main() {
 	svc.GetUser().Save()
 }
 `)
+
 	extractor := NewGoExtractor()
 	result, err := extractor.Extract("main.go", src, nil)
 	if err != nil {
@@ -296,6 +297,43 @@ func main() {
 		t.Errorf("expected return_type 'User', got %v", getUserNode.Meta[basetypes.MetaReturnType])
 	}
 	// Note: Complete chain resolution requires chaintype resolver, the current implementation supports basic tenv lookup
+}
+
+func TestGoCallArgumentTypesIncludePointersAndConstructors(t *testing.T) {
+	src := []byte(`package main
+
+type Item struct{}
+
+func NewItem() *Item { return nil }
+func consume(value any) {}
+
+func Handle(text string) {
+	item := NewItem()
+	consume(&Item{})
+	consume(item)
+	consume("text")
+}
+`)
+	result, err := NewGoExtractor().Extract("main.go", src, nil)
+	if err != nil {
+		t.Fatal(err)
+	}
+	var hints [][]string
+	for _, edge := range result.Edges {
+		if edge.Kind != basetypes.EdgeCalls || !strings.Contains(edge.From, "Handle") || !strings.Contains(edge.To, "consume") {
+			continue
+		}
+		types, ok := edge.Meta[basetypes.MetaArgTypes].([]string)
+		if ok {
+			hints = append(hints, types)
+		}
+	}
+	if len(hints) != 3 {
+		t.Fatalf("consume argument hints = %#v, want three calls", hints)
+	}
+	if hints[0][0] != "*Item" || hints[1][0] != "Item" || hints[2][0] != "string" {
+		t.Fatalf("consume argument hints = %#v", hints)
+	}
 }
 
 // TestReturnTypeNonPrimitive return type extraction (non-basic type)

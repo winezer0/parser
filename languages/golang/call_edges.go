@@ -182,6 +182,7 @@ func (h *GoHandler) buildGoAdvancedCallEdge(c goDeferredCall, ctx goAdvancedCall
 	goCallTargetClassification(c, ctx.imports).ApplyToEdge(edge)
 	stampGoImportCallCandidate(edge, c, ctx.imports)
 	applyGoReceiverName(edge, c, ctx.imports)
+	stampGoArgumentTypes(edge, c, ctx.tenv, ctx.src)
 	applyGoReceiverOwnership(edge, c, ctx)
 	applyGoReceiverType(edge, c, ctx)
 	// Return value usage classification

@@ -69,6 +69,41 @@ func TestStandardLibraryCallableArity(t *testing.T) {
 	}
 }
 
+func TestLookupReceiverMethodsByName(t *testing.T) {
+	methods := LookupReceiverMethodsByName(basetypes.LanguageGo, "Write")
+	if len(methods) == 0 {
+		t.Fatal("expected standard-library Write methods")
+	}
+	if methods[0].PackagePath > methods[len(methods)-1].PackagePath {
+		t.Fatalf("methods are not deterministic: %#v", methods)
+	}
+	setMethods := LookupReceiverMethodsByName(basetypes.LanguageGo, "Set")
+	for _, method := range setMethods {
+		if method.PackagePath == "net/http" && method.ReceiverType == "Header" && method.ArgCount != nil && method.ArgCount.Contains(2) {
+			return
+		}
+	}
+	t.Fatalf("missing net/http.Header.Set: %#v", setMethods)
+}
+
+func TestStandardLibraryCommonWriterMethods(t *testing.T) {
+	checks := []struct {
+		pkg, receiver, name string
+		args                int
+	}{
+		{"bytes", "Buffer", "Write", 1},
+		{"os", "File", "Write", 1},
+		{"strings", "Builder", "WriteString", 1},
+		{"net/http", "Header", "WriteSubset", 2},
+	}
+	for _, check := range checks {
+		method, ok := LookupReceiverMethod(basetypes.LanguageGo, check.pkg, check.receiver, check.name)
+		if !ok || method.ArgCount == nil || !method.ArgCount.Contains(check.args) {
+			t.Fatalf("missing %s.%s.%s(%d): %#v, %v", check.pkg, check.receiver, check.name, check.args, method, ok)
+		}
+	}
+}
+
 func TestStandardLibraryCatalogCoversFactoryAndSecurityMethods(t *testing.T) {
 	factory, ok := LookupFactoryReturn(basetypes.LanguageGo, "database/sql", "OpenDB")
 	if !ok || factory.ReturnType != "DB" || factory.ArgCount == nil || !factory.ArgCount.IsExact() || !factory.ArgCount.Contains(1) {

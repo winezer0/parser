@@ -4,6 +4,7 @@ import (
 	"crypto/sha256"
 	"encoding/hex"
 	"encoding/json"
+	"sort"
 	"strings"
 	"sync"
 
@@ -61,12 +62,14 @@ type Method struct {
 	Name         string
 	Kind         basetypes.NodeKind
 	ArgCount     *basetypes.ArityRange
+	ParamTypes   []string
 }
 
 var (
 	functionIndex = map[string]Function{}
 	factoryIndex  = map[string]Factory{}
 	methodIndex   = map[string]Method{}
+	methodsByName = map[string][]Method{}
 )
 
 // LookupFunction returns an exact standard-library function.
@@ -79,6 +82,16 @@ func LookupFunction(language, packagePath, name string) (Function, bool) {
 func LookupReceiverMethod(language, packagePath, receiverType, method string) (Method, bool) {
 	methodValue, ok := methodIndex[symbolKey(language, canonicalPackagePath(language, packagePath), receiverType, method)]
 	return methodValue, ok
+}
+
+// LookupReceiverMethodsByName returns all standard-library receiver methods
+// with the given language and method name. Results are deterministic.
+func LookupReceiverMethodsByName(language, name string) []Method {
+	if language == "" || name == "" {
+		return nil
+	}
+	methods := methodsByName[symbolKey(language, name)]
+	return append([]Method(nil), methods...)
 }
 
 // LookupFactoryReturn returns the receiver type produced by an exact standard-library factory.
@@ -148,5 +161,15 @@ func init() {
 			panic("duplicate standard-library method metadata")
 		}
 		methodIndex[key] = method
+		nameKey := symbolKey(method.Language, method.Name)
+		methodsByName[nameKey] = append(methodsByName[nameKey], method)
+	}
+	for key := range methodsByName {
+		sort.Slice(methodsByName[key], func(i, j int) bool {
+			if methodsByName[key][i].PackagePath != methodsByName[key][j].PackagePath {
+				return methodsByName[key][i].PackagePath < methodsByName[key][j].PackagePath
+			}
+			return methodsByName[key][i].ReceiverType < methodsByName[key][j].ReceiverType
+		})
 	}
 }

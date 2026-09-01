@@ -24,6 +24,7 @@ const (
 	MetaDispatchAttribute  = "dispatch_attribute"  // Dispatch attribute name.
 	MetaDispatchDecorator  = "dispatch_decorator"  // Dispatch decorator name.
 	MetaMethods            = "methods"             // Interface method list.
+	MetaArgTypes           = "arg_types"           // Best-effort call argument type hints.
 
 	// C++ specific parameter metadata.
 	MetaCPPParamTypes  = "cpp_param_types"  // C++ parameter type signature.

@@ -341,7 +341,7 @@ go test ./...
 - `parserctx.Build` 使用 `ModuleIndex` 提供模块身份和依赖；文件实际语言仍由 indexer 传入，避免 package.json 将 TypeScript 错判为 JavaScript。
 - `codeindex/indexer` 已将上下文契约重建接入 scoped shadow load，不再在解析前直接 `EvictRepo`。
 - SQLite 的 scoped shadow 事务现在同时提交图数据、生成的 ImportBinding、file mtime 和 RepoIndexState；非 SQLite 持久化后端必须实现同等 scoped replacement 契约，不能回退为先删除旧图。
-- `ExtractorVersions` 已记录上下文契约和各语言 extractor revision；extractor 改变节点身份或 scope 语义时必须递增对应版本。
+- `AnalysisContractSnapshot` 已记录上下文契约和各语言 extractor revision；extractor 改变节点身份或 scope 语义时必须递增对应版本。
 - 已补充 Ruby `Gemfile` 与 Elixir `mix.exs` 的模块名和依赖扫描。
 - `ScopeRepairStats` 已按节点、边、目标和路径分类统计，作为未来删除 `applyIdentityScope` 的量化依据。
 - 回归测试覆盖 sidecar 清理、Shadow abort 保留旧图、语言模块矩阵、TS 文件语言和 Windows 路径分隔符。
