@@ -311,11 +311,11 @@ func TestExtractConsoleMacroCall(t *testing.T) {
 		}
 		target := basetypes.ParseUnifiedNodeID(edge.To)
 		if target.NodeKind == basetypes.KindFunction && target.Name == "println" &&
-			target.PkgName == "std" && target.Language == basetypes.LanguageRust {
+			target.PkgName == basetypes.SyntheticStdlibPkgName && target.Language == basetypes.LanguageRust {
 			return
 		}
 	}
-	t.Fatal("expected println! to emit a std builtin call")
+	t.Fatal("expected println! to emit a synthetic stdlib call")
 }
 
 func TestExtractTracingErrorEvent(t *testing.T) {

@@ -7,39 +7,46 @@ import (
 	"github.com/winezer0/parser/langmeta/stdlib"
 )
 
-func (m *parserOwnedNodeMaterializer) builtinTypeNodeID(tn basetypes.ToNode) string {
+func (m *parserOwnedNodeMaterializer) parserOwnedTypeNodeID(tn basetypes.ToNode) string {
 	lang := nonEmptyString(tn.Language, m.em.Language)
 	name := builtinTypeName(lang, tn)
+	builtin := isBuiltinTypeName(lang, tn.Name) && !isStdTypeName(lang, tn)
+	pkgName := basetypes.SyntheticStdlibPkgName
+	if builtin {
+		pkgName = basetypes.BuiltinPkgName
+	}
 	toNode := basetypes.ToNode{
 		NodeKind:   basetypes.KindType,
 		Name:       name,
-		PkgName:    "std",
+		PkgName:    pkgName,
 		Language:   lang,
 		IsResolved: true,
 	}
 	id := basetypes.ToNodeIDWithContext(toNode, m.em.Context)
 	if !m.seen[id] {
-		id = m.addBuiltinTypeNode(id, name, lang)
+		id = m.addParserOwnedTypeNode(id, name, lang, pkgName, builtin)
 	}
 	return id
 }
 
-func (m *parserOwnedNodeMaterializer) addBuiltinTypeNode(id, name, lang string) string {
+func (m *parserOwnedNodeMaterializer) addParserOwnedTypeNode(id, name, lang, pkgName string, builtin bool) string {
+	meta := map[string]any{}
+	if builtin {
+		meta[basetypes.MetaBuiltin] = true
+	}
 	node := &basetypes.Node{
 		ID:                id,
 		Kind:              basetypes.KindType,
 		Name:              name,
 		Language:          lang,
-		PkgName:           "std",
+		PkgName:           pkgName,
 		ModuleClass:       basetypes.ModuleStandardLibrary,
 		ResolutionState:   basetypes.ResolutionExternal,
 		DeclarationOrigin: basetypes.DeclarationSynthetic,
-		Meta: map[string]any{
-			basetypes.MetaBuiltin: true,
-		},
+		Meta:              meta,
 	}
 	node = m.em.PrepareNode(node)
-	// Builtin identities are intentionally file-less; PrepareNode fills the
+	// Parser-owned identities are intentionally file-less; PrepareNode fills the
 	// parser file for ordinary declarations, which must not leak into this ID.
 	node.FilePath = ""
 	node.QualName = ""
@@ -55,7 +62,7 @@ func (m *parserOwnedNodeMaterializer) builtinFunctionNodeID(tn basetypes.ToNode)
 	toNode := basetypes.ToNode{
 		NodeKind:   basetypes.KindFunction,
 		Name:       name,
-		PkgName:    "std",
+		PkgName:    basetypes.BuiltinPkgName,
 		Language:   lang,
 		IsResolved: true,
 	}
@@ -72,7 +79,7 @@ func (m *parserOwnedNodeMaterializer) addBuiltinFunctionNode(id, name, lang stri
 		Kind:              basetypes.KindFunction,
 		Name:              name,
 		Language:          lang,
-		PkgName:           "std",
+		PkgName:           basetypes.BuiltinPkgName,
 		ModuleClass:       basetypes.ModuleStandardLibrary,
 		ResolutionState:   basetypes.ResolutionExternal,
 		DeclarationOrigin: basetypes.DeclarationSynthetic,

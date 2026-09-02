@@ -33,3 +33,18 @@ func requireStdNode(t *testing.T, result *basetypes.ExtractionResult, id string,
 	}
 	return node
 }
+
+func requireSyntheticStdlibNode(t *testing.T, result *basetypes.ExtractionResult, id string, kind basetypes.NodeKind) *basetypes.Node {
+	t.Helper()
+	node := findNode(result, id, kind)
+	if node == nil {
+		t.Fatalf("synthetic stdlib node missing: %s", id)
+	}
+	if node.ModuleClass != basetypes.ModuleStandardLibrary || node.ResolutionState != basetypes.ResolutionExternal || node.DeclarationOrigin != basetypes.DeclarationSynthetic {
+		t.Fatalf("synthetic stdlib node classification mismatch: %#v", node)
+	}
+	if node.Meta[basetypes.MetaBuiltin] == true {
+		t.Fatalf("synthetic stdlib node must not be marked builtin: %#v", node.Meta)
+	}
+	return node
+}
