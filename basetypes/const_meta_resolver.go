@@ -13,6 +13,7 @@ const (
 	MetaCandidateSource      = "candidate_source"       // Candidate source description.
 	MetaCandidateEvidence    = "candidate_evidence"     // Structured resolver candidate evidence.
 	MetaCandidateStatus      = "candidate_status"       // Candidate decision status.
+	MetaCandidate            = "candidate"              // Non-authoritative candidate node marker.
 	MetaQueryCandidateBranch = "query_candidate_branch" // Transient query-only candidate projection.
 	MetaConsumerCount        = "consumer_count"         // Consumer count.
 	MetaProviderCount        = "provider_count"         // Provider count.

@@ -74,3 +74,12 @@ type Node struct {
 	ProjectID string `json:"project_id,omitempty"`
 	ScopeID   string `json:"scope_id,omitempty"`
 }
+
+// IsCandidateNode reports whether a node is a non-authoritative resolver candidate.
+func IsCandidateNode(node *Node) bool {
+	if node == nil || node.Meta == nil {
+		return false
+	}
+	candidate, _ := node.Meta[MetaCandidate].(bool)
+	return candidate
+}
