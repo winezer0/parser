@@ -25,8 +25,7 @@ func FlowDirOf(profile FlowProfile, kind EdgeKind) FlowDir {
 	switch profile {
 	case FlowCall:
 		switch kind {
-		case EdgeCalls, EdgeInstantiates, EdgeSpawns, EdgeFrameworkEntry,
-			EdgeDispatchesTo, EdgeRouteDispatches:
+		case EdgeCalls, EdgeInstantiates, EdgeSpawns, EdgeFrameworkEntry, EdgeDispatchesTo, EdgeRouteDispatches:
 			return FlowForward
 		case EdgeImplements, EdgeExtends, EdgeProvides:
 			return FlowReverse

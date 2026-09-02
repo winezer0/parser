@@ -10,6 +10,10 @@ func TestFlowDirOf(t *testing.T) {
 	}{
 		{FlowCall, EdgeCalls, FlowForward},
 		{FlowCall, EdgeImplements, FlowReverse},
+		{FlowCall, EdgeExtends, FlowReverse},
+		{FlowCall, EdgeDispatchesTo, FlowForward},
+		{FlowCall, EdgeRouteDispatches, FlowForward},
+		{FlowCall, EdgeProvides, FlowReverse},
 		{FlowCall, EdgeImports, FlowNone},
 		{FlowData, EdgeWrites, FlowForward},
 		{FlowData, EdgeReads, FlowReverse},
@@ -18,6 +22,26 @@ func TestFlowDirOf(t *testing.T) {
 	for _, test := range tests {
 		if got := FlowDirOf(test.profile, test.kind); got != test.want {
 			t.Fatalf("FlowDirOf(%q, %q) = %q, want %q", test.profile, test.kind, got, test.want)
+		}
+	}
+}
+
+func TestFlowKindsCallIncludesRuntimeAndDispatchEdges(t *testing.T) {
+	kinds := make(map[EdgeKind]struct{})
+	for _, kind := range FlowKinds(FlowCall) {
+		kinds[kind] = struct{}{}
+	}
+	for _, kind := range []EdgeKind{EdgeCalls, EdgeInstantiates, EdgeSpawns, EdgeFrameworkEntry, EdgeDispatchesTo, EdgeRouteDispatches} {
+		if _, ok := kinds[kind]; !ok {
+			t.Fatalf("FlowKinds(FlowCall) does not contain %q", kind)
+		}
+	}
+	if _, ok := kinds[EdgeProvides]; ok {
+		t.Fatal("FlowKinds(FlowCall) must not contain provides")
+	}
+	for _, kind := range []EdgeKind{EdgeExtends, EdgeImplements} {
+		if _, ok := kinds[kind]; ok {
+			t.Fatalf("FlowKinds(FlowCall) must not contain structural edge %q", kind)
 		}
 	}
 }
