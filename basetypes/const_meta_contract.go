@@ -3,6 +3,7 @@ package basetypes
 // Contract and route specification metadata keys.
 const (
 	MetaContractID       = "contract_id"       // Canonical contract identifier such as http::GET::/api/users/{p1}.
+	MetaHTTPHost         = "http_host"         // Host extracted from an absolute HTTP URL.
 	MetaPathParams       = "path_params"       // List of path parameter names.
 	MetaPathParamNames   = "path_param_names"  // Canonicalized list of path parameter names.
 	MetaResponseEnvelope = "response_envelope" // Response envelope structure.
