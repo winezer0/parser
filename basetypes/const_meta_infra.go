@@ -40,6 +40,5 @@ const (
 	MetaCellLanguage = "cell_language" // Notebook cell language.
 
 	// Builtin and external markers.
-	MetaBuiltin  = "builtin"  // Built-in symbol marker.
 	MetaExternal = "external" // External symbol marker.
 )

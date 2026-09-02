@@ -81,9 +81,6 @@ func (m *parserOwnedNodeMaterializer) addStdSymbolNode(id string, sym knownStdSy
 		ModuleClass:       basetypes.ModuleStandardLibrary,
 		ResolutionState:   basetypes.ResolutionExternal,
 		DeclarationOrigin: basetypes.DeclarationSynthetic,
-		Meta: map[string]any{
-			basetypes.MetaBuiltin: true,
-		},
 	}
 	node = m.em.PrepareNode(node)
 	node.FilePath = ""

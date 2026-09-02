@@ -24,16 +24,12 @@ func (m *parserOwnedNodeMaterializer) parserOwnedTypeNodeID(tn basetypes.ToNode)
 	}
 	id := basetypes.ToNodeIDWithContext(toNode, m.em.Context)
 	if !m.seen[id] {
-		id = m.addParserOwnedTypeNode(id, name, lang, pkgName, builtin)
+		id = m.addParserOwnedTypeNode(id, name, lang, pkgName)
 	}
 	return id
 }
 
-func (m *parserOwnedNodeMaterializer) addParserOwnedTypeNode(id, name, lang, pkgName string, builtin bool) string {
-	meta := map[string]any{}
-	if builtin {
-		meta[basetypes.MetaBuiltin] = true
-	}
+func (m *parserOwnedNodeMaterializer) addParserOwnedTypeNode(id, name, lang, pkgName string) string {
 	node := &basetypes.Node{
 		ID:                id,
 		Kind:              basetypes.KindType,
@@ -43,7 +39,6 @@ func (m *parserOwnedNodeMaterializer) addParserOwnedTypeNode(id, name, lang, pkg
 		ModuleClass:       basetypes.ModuleStandardLibrary,
 		ResolutionState:   basetypes.ResolutionExternal,
 		DeclarationOrigin: basetypes.DeclarationSynthetic,
-		Meta:              meta,
 	}
 	node = m.em.PrepareNode(node)
 	// Parser-owned identities are intentionally file-less; PrepareNode fills the
@@ -83,9 +78,6 @@ func (m *parserOwnedNodeMaterializer) addBuiltinFunctionNode(id, name, lang stri
 		ModuleClass:       basetypes.ModuleStandardLibrary,
 		ResolutionState:   basetypes.ResolutionExternal,
 		DeclarationOrigin: basetypes.DeclarationSynthetic,
-		Meta: map[string]any{
-			basetypes.MetaBuiltin: true,
-		},
 	}
 	node = m.em.PrepareNode(node)
 	node.FilePath = ""

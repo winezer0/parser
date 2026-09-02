@@ -119,7 +119,9 @@ func e2eRequireStdNode(t *testing.T, result *basetypes.ExtractionResult, kind ba
 	if node.ModuleClass != basetypes.ModuleStandardLibrary {
 		t.Fatalf("module classification mismatch: want %d, got %d", basetypes.ModuleStandardLibrary, node.ModuleClass)
 	}
-	e2eRequireMeta(t, node.Meta, basetypes.MetaBuiltin, true)
+	if node.PkgName != basetypes.XBuiltinPkgName {
+		t.Fatalf("builtin node package mismatch: %#v", node)
+	}
 }
 
 func e2eRequireInlineConst(t *testing.T, result *basetypes.ExtractionResult, value string) {
