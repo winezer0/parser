@@ -46,6 +46,45 @@ func TestFlowKindsCallIncludesRuntimeAndDispatchEdges(t *testing.T) {
 	}
 }
 
+func TestFlowKindSetUsesProfileKinds(t *testing.T) {
+	callKinds := FlowKindSet(FlowCall)
+	if _, ok := callKinds[string(EdgeCalls)]; !ok {
+		t.Fatal("FlowKindSet(FlowCall) must contain calls")
+	}
+	if _, ok := callKinds[string(EdgeArgOf)]; ok {
+		t.Fatal("FlowKindSet(FlowCall) must not contain data-flow edges")
+	}
+}
+
+func TestEdgeKindStringsConvertsCanonicalKinds(t *testing.T) {
+	got := EdgeKindStrings([]EdgeKind{EdgeCalls, EdgeValueFlow})
+	want := []string{"calls", "value_flow"}
+	if len(got) != len(want) || got[0] != want[0] || got[1] != want[1] {
+		t.Fatalf("EdgeKindStrings() = %#v, want %#v", got, want)
+	}
+}
+
+func TestGetVisualEdgeKindsReturnsStringKinds(t *testing.T) {
+	got := GetVisualEdgeKinds()
+	if len(got) != len(VisualEdgeKinds) || got[0] != string(EdgeCalls) {
+		t.Fatalf("GetVisualEdgeKinds() = %#v", got)
+	}
+}
+
+func TestFlowKindGroupsUseCanonicalNames(t *testing.T) {
+	groups := FlowKindGroups(map[string]bool{
+		string(EdgeCalls):    true,
+		string(EdgeArgOf):    true,
+		string(EdgeProvides): true,
+	})
+	if len(groups[FlowControlFlow]) != 1 || groups[FlowControlFlow][0] != string(EdgeCalls) {
+		t.Fatalf("control-flow group = %#v", groups[FlowControlFlow])
+	}
+	if len(groups[FlowDataFlow]) != 1 || groups[FlowDataFlow][0] != string(EdgeArgOf) {
+		t.Fatalf("data-flow group = %#v", groups[FlowDataFlow])
+	}
+}
+
 func TestProjectionEdges(t *testing.T) {
 	if !IsProjectionEdge(EdgeDispatchesTo) || !IsProjectionEdge(EdgeRouteDispatches) {
 		t.Fatal("query projection edges must be classified")

@@ -1,5 +1,10 @@
 package basetypes
 
+import (
+	"sort"
+	"strings"
+)
+
 // FlowDir describes the semantic direction of an edge in a flow profile.
 type FlowDir string
 
@@ -18,6 +23,9 @@ const (
 	FlowEvent    FlowProfile = "event"
 	FlowContract FlowProfile = "contract"
 	FlowRelation FlowProfile = "relation"
+
+	FlowControlFlow = "controlflow"
+	FlowDataFlow    = "dataflow"
 )
 
 // FlowDirOf returns the semantic direction of kind in profile.
@@ -73,4 +81,57 @@ func FlowKinds(profile FlowProfile) []EdgeKind {
 	default:
 		return nil
 	}
+}
+
+// VisualEdgeKinds lists the canonical edge kinds used by the graph visualization.
+var VisualEdgeKinds = []EdgeKind{
+	EdgeCalls, EdgeImports, EdgeReferences,
+	EdgeExtends, EdgeImplements, EdgeTypedAs,
+	EdgeReturns, EdgeInstantiates, EdgeReExports,
+	EdgeValueFlow, EdgeArgOf, EdgeReturnsTo,
+	EdgeReads, EdgeDependsOnModule,
+}
+
+// EdgeKindStrings converts edge kinds to their canonical string values.
+func EdgeKindStrings(kinds []EdgeKind) []string {
+	result := make([]string, 0, len(kinds))
+	for _, kind := range kinds {
+		result = append(result, string(kind))
+	}
+	return result
+}
+
+// GetVisualEdgeKinds returns the canonical string kinds used by graph visualization.
+func GetVisualEdgeKinds() []string {
+	return EdgeKindStrings(VisualEdgeKinds)
+}
+
+// FlowKindSet returns the canonical string keys for a flow profile.
+func FlowKindSet(profile FlowProfile) map[string]struct{} {
+	result := make(map[string]struct{})
+	for _, kind := range FlowKinds(profile) {
+		result[string(kind)] = struct{}{}
+	}
+	return result
+}
+
+// FlowKindGroups groups available edge kinds under the control-flow and data-flow categories.
+func FlowKindGroups(available map[string]bool) map[string][]string {
+	callKinds := FlowKindSet(FlowCall)
+	dataKinds := FlowKindSet(FlowData)
+	groups := map[string][]string{FlowControlFlow: {}, FlowDataFlow: {}}
+	for kind := range available {
+		normalized := strings.ToLower(kind)
+		if _, ok := callKinds[normalized]; ok {
+			groups[FlowControlFlow] = append(groups[FlowControlFlow], kind)
+			continue
+		}
+		if _, ok := dataKinds[normalized]; ok {
+			groups[FlowDataFlow] = append(groups[FlowDataFlow], kind)
+		}
+	}
+	for _, kinds := range groups {
+		sort.Strings(kinds)
+	}
+	return groups
 }
