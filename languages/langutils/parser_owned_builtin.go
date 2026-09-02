@@ -11,9 +11,9 @@ func (m *parserOwnedNodeMaterializer) parserOwnedTypeNodeID(tn basetypes.ToNode)
 	lang := nonEmptyString(tn.Language, m.em.Language)
 	name := builtinTypeName(lang, tn)
 	builtin := isBuiltinTypeName(lang, tn.Name) && !isStdTypeName(lang, tn)
-	pkgName := basetypes.SyntheticStdlibPkgName
+	pkgName := basetypes.XStdlibPkgName
 	if builtin {
-		pkgName = basetypes.BuiltinPkgName
+		pkgName = basetypes.XBuiltinPkgName
 	}
 	toNode := basetypes.ToNode{
 		NodeKind:   basetypes.KindType,
@@ -62,7 +62,7 @@ func (m *parserOwnedNodeMaterializer) builtinFunctionNodeID(tn basetypes.ToNode)
 	toNode := basetypes.ToNode{
 		NodeKind:   basetypes.KindFunction,
 		Name:       name,
-		PkgName:    basetypes.BuiltinPkgName,
+		PkgName:    basetypes.XBuiltinPkgName,
 		Language:   lang,
 		IsResolved: true,
 	}
@@ -79,7 +79,7 @@ func (m *parserOwnedNodeMaterializer) addBuiltinFunctionNode(id, name, lang stri
 		Kind:              basetypes.KindFunction,
 		Name:              name,
 		Language:          lang,
-		PkgName:           basetypes.BuiltinPkgName,
+		PkgName:           basetypes.XBuiltinPkgName,
 		ModuleClass:       basetypes.ModuleStandardLibrary,
 		ResolutionState:   basetypes.ResolutionExternal,
 		DeclarationOrigin: basetypes.DeclarationSynthetic,

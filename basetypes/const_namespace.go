@@ -1,7 +1,9 @@
 package basetypes
 
-// Synthetic package-name markers identify parser-owned symbols without source files.
+// Reserved package-name markers used for parser-owned namespaces.
 const (
-	BuiltinPkgName         = "_x_builtin_"
-	SyntheticStdlibPkgName = "_x_stdlib_"
+	// XBuiltinPkgName identifies language builtins without a source package.
+	XBuiltinPkgName = "_x_builtin_"
+	// XStdlibPkgName identifies synthetic stdlib targets without source files.
+	XStdlibPkgName = "_x_stdlib_"
 )

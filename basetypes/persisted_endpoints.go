@@ -31,7 +31,7 @@ func shouldMaterializePersistedEndpoint(edge *Edge) bool {
 
 // isPersistedSyntheticStdlibTarget reports whether a parser-owned standard-library target is approved for persistence.
 func isPersistedSyntheticStdlibTarget(target ToNode) bool {
-	return target.FilePath == "" && target.PkgName == SyntheticStdlibPkgName && target.Language == LanguageRust
+	return target.FilePath == "" && target.PkgName == XStdlibPkgName && target.Language == LanguageRust
 }
 
 // isPersistedGoExternalTarget reports whether a Go external target is approved for persistence.
