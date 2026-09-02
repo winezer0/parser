@@ -116,9 +116,67 @@ type Holder struct {
 	t.Fatalf("expected typed_as edge from %q to Widget", fieldNode.ID)
 }
 
+func TestGoUserTypeReferencesUseTypeEdgesNotCalls(t *testing.T) {
+	src := []byte(`package unsafe
+
+type User struct {
+	Name string
+}
+
+type Handler struct {
+	Owner User
+}
+
+func Build(user User) User {
+	var local User
+	return local
+}
+`)
+	result, err := NewGoExtractor().Extract("user_relations.go", src, nil)
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	userNode := firstGoNodeMatching(result.Nodes, func(node *basetypes.Node) bool {
+		return node.Kind == basetypes.KindType && node.Name == "User"
+	})
+	if userNode == nil {
+		t.Fatal("expected User type node")
+	}
+
+	typeEdges := 0
+	for _, edge := range result.Edges {
+		if edge == nil {
+			continue
+		}
+		target := basetypes.ParseToNode(edge.To)
+		if target.Name != "User" && edge.To != userNode.ID {
+			continue
+		}
+		switch edge.Kind {
+		case basetypes.EdgeTypedAs, basetypes.EdgeReturns:
+			typeEdges++
+		case basetypes.EdgeCalls:
+			t.Fatalf("User type reference must not be represented as Calls: %#v", edge)
+		}
+	}
+	if typeEdges < 3 {
+		t.Fatalf("expected User parameter, field, and return type edges, got %d", typeEdges)
+	}
+}
+
 func firstGoNodeOfKind(nodes []*basetypes.Node, kind basetypes.NodeKind) *basetypes.Node {
 	for _, node := range nodes {
 		if node != nil && node.Kind == kind {
+			return node
+		}
+	}
+	return nil
+}
+
+func firstGoNodeMatching(nodes []*basetypes.Node, match func(*basetypes.Node) bool) *basetypes.Node {
+	for _, node := range nodes {
+		if node != nil && match(node) {
 			return node
 		}
 	}

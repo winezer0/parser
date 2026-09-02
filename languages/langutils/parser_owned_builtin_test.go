@@ -61,6 +61,7 @@ func TestMaterializeParserOwnedEndpointsMarksBuiltinType(t *testing.T) {
 		t.Fatalf("expected Go builtin type endpoint, got %s", result.Edges[0].To)
 	}
 	node := findNode(result, result.Edges[0].To, basetypes.KindType)
+<<<<<<< HEAD
 	if node == nil || node.PkgName != basetypes.XBuiltinPkgName || len(node.Meta) != 0 {
 		t.Fatalf("expected builtin type namespace without marker metadata, got %#v", node)
 	}
