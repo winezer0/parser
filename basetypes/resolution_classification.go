@@ -25,6 +25,39 @@ const (
 	ResolutionExternal
 )
 
+const (
+	// ResolutionStateUnspecifiedName is the display name for an unset state.
+	ResolutionStateUnspecifiedName = "unspecified"
+	// ResolutionStateUnresolvedName is the display name for an unresolved state.
+	ResolutionStateUnresolvedName = "unresolved"
+	// ResolutionStateResolvedName is the display name for a resolved state.
+	ResolutionStateResolvedName = "resolved"
+	// ResolutionStateAmbiguousName is the display name for an ambiguous state.
+	ResolutionStateAmbiguousName = "ambiguous"
+	// ResolutionStateMissingName is the display name for a missing state.
+	ResolutionStateMissingName = "missing"
+	// ResolutionStateExternalName is the display name for an external state.
+	ResolutionStateExternalName = "external"
+)
+
+// ResolutionStateName returns the canonical display name for a resolution state.
+func ResolutionStateName(state ResolutionState) string {
+	switch state {
+	case ResolutionResolved:
+		return ResolutionStateResolvedName
+	case ResolutionUnresolved:
+		return ResolutionStateUnresolvedName
+	case ResolutionAmbiguous:
+		return ResolutionStateAmbiguousName
+	case ResolutionMissing:
+		return ResolutionStateMissingName
+	case ResolutionExternal:
+		return ResolutionStateExternalName
+	default:
+		return ResolutionStateUnspecifiedName
+	}
+}
+
 // TargetRelation identifies the structural relationship between caller and target.
 type TargetRelation uint8
 

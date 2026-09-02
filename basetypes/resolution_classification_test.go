@@ -36,3 +36,23 @@ func TestTargetClassificationPreservesIndependentEvidence(t *testing.T) {
 		t.Fatalf("classification = %#v", edge)
 	}
 }
+
+func TestResolutionStateName(t *testing.T) {
+	tests := []struct {
+		state ResolutionState
+		want  string
+	}{
+		{ResolutionUnspecified, ResolutionStateUnspecifiedName},
+		{ResolutionUnresolved, ResolutionStateUnresolvedName},
+		{ResolutionResolved, ResolutionStateResolvedName},
+		{ResolutionAmbiguous, ResolutionStateAmbiguousName},
+		{ResolutionMissing, ResolutionStateMissingName},
+		{ResolutionExternal, ResolutionStateExternalName},
+		{ResolutionState(255), ResolutionStateUnspecifiedName},
+	}
+	for _, test := range tests {
+		if got := ResolutionStateName(test.state); got != test.want {
+			t.Fatalf("ResolutionStateName(%d) = %q, want %q", test.state, got, test.want)
+		}
+	}
+}

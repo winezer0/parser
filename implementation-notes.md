@@ -116,3 +116,13 @@ edges remain unresolved until codeindex confirms the cross-file class method.
 - Go 显式变量、常量和命名结构体字段发射 `typed_as`；纯类型使用和嵌入字段保留 `references`/`composes`，并补充类型上下文。
 - 模板组件关系复用 `renders_child`，函数值关系保留 callback 引用上下文；MyBatis 映射关系继续通过 `Via` 区分。
 - 删除无调用的模板组件扫描函数；保留被测试复用的组件名称规范化函数，JavaScript/TypeScript JSX 关系仍由各自语言处理器直接发射。
+
+## 2026-09-01: 统一关系描述目录
+
+- `EdgeKind` 是持久化关系的唯一原子键；`RelationDescriptor` 统一提供 family 与 layer，删除独立的 family/layer 映射源。
+- `emits` 与 `listens_on` 归入 `event/fact`，`provides`、`consumes` 与 `matches` 归入 `contract/contract`；`tests` 与 `covered_by` 归入 `analysis/fact`。
+- 本次为开发阶段 breaking change，不保留旧分类函数或双写字段。
+
+## 2026-09-02: 解析状态展示名称
+
+- 在 `basetypes` 集中定义解析状态的规范展示名称，并由 `ResolutionStateName` 统一转换，供 WebUI 统计等跨模块消费者复用。
