@@ -18,8 +18,11 @@ const (
 type FlowProfile string
 
 const (
-	FlowCall     FlowProfile = "call"
-	FlowData     FlowProfile = "data"
+	FlowCall FlowProfile = "call"
+	FlowData FlowProfile = "data"
+	// FlowTaint combines execution-context edges with data-flow edges. A
+	// taint path still needs at least one data-flow edge to be reportable.
+	FlowTaint    FlowProfile = "taint"
 	FlowEvent    FlowProfile = "event"
 	FlowContract FlowProfile = "contract"
 	FlowRelation FlowProfile = "relation"
@@ -44,6 +47,13 @@ func FlowDirOf(profile FlowProfile, kind EdgeKind) FlowDir {
 			return FlowForward
 		case EdgeReads, EdgeRecvs:
 			return FlowReverse
+		}
+	case FlowTaint:
+		if IsCallFlowKind(kind) {
+			return FlowDirOf(FlowCall, kind)
+		}
+		if IsDataFlowKind(kind) {
+			return FlowDirOf(FlowData, kind)
 		}
 	case FlowEvent:
 		switch kind {
@@ -72,6 +82,8 @@ func FlowKinds(profile FlowProfile) []EdgeKind {
 		return []EdgeKind{EdgeCalls, EdgeInstantiates, EdgeSpawns, EdgeFrameworkEntry, EdgeDispatchesTo, EdgeRouteDispatches}
 	case FlowData:
 		return []EdgeKind{EdgeValueFlow, EdgeArgOf, EdgeReturnsTo, EdgeCaptures, EdgeWrites, EdgeReads, EdgeSends, EdgeRecvs}
+	case FlowTaint:
+		return mergeEdgeKinds(FlowKinds(FlowCall), FlowKinds(FlowData))
 	case FlowEvent:
 		return []EdgeKind{EdgeEmits, EdgeListensOn, EdgeProvides, EdgeConsumes, EdgeMatches}
 	case FlowContract:
@@ -81,6 +93,41 @@ func FlowKinds(profile FlowProfile) []EdgeKind {
 	default:
 		return nil
 	}
+}
+
+// IsFlowKind reports whether kind belongs to profile's default edge set.
+func IsFlowKind(profile FlowProfile, kind EdgeKind) bool {
+	for _, candidate := range FlowKinds(profile) {
+		if candidate == kind {
+			return true
+		}
+	}
+	return false
+}
+
+// IsCallFlowKind reports whether kind is a regular call-flow edge.
+func IsCallFlowKind(kind EdgeKind) bool {
+	return IsFlowKind(FlowCall, kind)
+}
+
+// IsDataFlowKind reports whether kind is a regular data-flow edge.
+func IsDataFlowKind(kind EdgeKind) bool {
+	return IsFlowKind(FlowData, kind)
+}
+
+func mergeEdgeKinds(groups ...[]EdgeKind) []EdgeKind {
+	seen := make(map[EdgeKind]struct{})
+	result := make([]EdgeKind, 0)
+	for _, group := range groups {
+		for _, kind := range group {
+			if _, ok := seen[kind]; ok {
+				continue
+			}
+			seen[kind] = struct{}{}
+			result = append(result, kind)
+		}
+	}
+	return result
 }
 
 // VisualEdgeKinds lists the canonical edge kinds used by the graph visualization.

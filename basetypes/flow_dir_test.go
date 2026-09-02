@@ -17,12 +17,54 @@ func TestFlowDirOf(t *testing.T) {
 		{FlowCall, EdgeImports, FlowNone},
 		{FlowData, EdgeWrites, FlowForward},
 		{FlowData, EdgeReads, FlowReverse},
+		{FlowTaint, EdgeDispatchesTo, FlowForward},
+		{FlowTaint, EdgeRouteDispatches, FlowForward},
+		{FlowTaint, EdgeValueFlow, FlowForward},
+		{FlowTaint, EdgeReads, FlowReverse},
 		{FlowEvent, EdgeRecvs, FlowNone},
 	}
 	for _, test := range tests {
 		if got := FlowDirOf(test.profile, test.kind); got != test.want {
 			t.Fatalf("FlowDirOf(%q, %q) = %q, want %q", test.profile, test.kind, got, test.want)
 		}
+	}
+}
+
+func TestFlowKindsTaintIncludesContextAndDataEdges(t *testing.T) {
+	kinds := make(map[EdgeKind]struct{})
+	for _, kind := range FlowKinds(FlowTaint) {
+		kinds[kind] = struct{}{}
+	}
+	for _, kind := range []EdgeKind{EdgeCalls, EdgeDispatchesTo, EdgeRouteDispatches, EdgeValueFlow, EdgeArgOf} {
+		if _, ok := kinds[kind]; !ok {
+			t.Fatalf("FlowKinds(FlowTaint) does not contain %q", kind)
+		}
+	}
+	for _, kind := range []EdgeKind{EdgeProvides, EdgeImplements, EdgeExtends} {
+		if _, ok := kinds[kind]; ok {
+			t.Fatalf("FlowKinds(FlowTaint) must not contain structural edge %q", kind)
+		}
+	}
+}
+
+func TestFlowKindClassification(t *testing.T) {
+	if !IsCallFlowKind(EdgeDispatchesTo) || IsCallFlowKind(EdgeValueFlow) {
+		t.Fatal("call-flow classification is incorrect")
+	}
+	if !IsDataFlowKind(EdgeValueFlow) || IsDataFlowKind(EdgeCalls) {
+		t.Fatal("data-flow classification is incorrect")
+	}
+	if !IsFlowKind(FlowTaint, EdgeRouteDispatches) || IsFlowKind(FlowTaint, EdgeProvides) {
+		t.Fatal("taint-flow classification is incorrect")
+	}
+}
+
+func TestFlowTaintKeepsProfileSpecificDirections(t *testing.T) {
+	if got := FlowDirOf(FlowTaint, EdgeProvides); got != FlowNone {
+		t.Fatalf("FlowDirOf(FlowTaint, provides) = %q, want none", got)
+	}
+	if got := FlowDirOf(FlowTaint, EdgeImplements); got != FlowNone {
+		t.Fatalf("FlowDirOf(FlowTaint, implements) = %q, want none", got)
 	}
 }
 
