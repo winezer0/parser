@@ -40,5 +40,5 @@ const (
 	MetaCellLanguage = "cell_language" // Notebook cell language.
 
 	// Builtin and external markers.
-	MetaExternal = "external" // External symbol marker.
+	MetaHTTPExternal = "http_external" // HTTP external target marker.
 )
