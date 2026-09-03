@@ -202,8 +202,8 @@ source -> ... -> target
 
 ### 6.3 必须覆盖的混合路径
 
-- `provides -> route_dispatches -> calls`；
-- `implements -> dispatches_to -> calls`；
+- `provides -> route_to_handler -> calls`；
+- `implements -> method_dispatch_to -> calls`；
 - `writes -> value_flow -> arg_of`；
 - `imports -> references -> aliases`；
 - 正向和反向的同一 family 查询；
@@ -317,8 +317,8 @@ ProjectionSource EdgeKind/metadata
 
 至少建立以下 fixture：
 
-1. route：`provides -> route_dispatches -> calls`；
-2. inheritance：`implements -> dispatches_to -> calls`；
+1. route：`provides -> route_to_handler -> calls`；
+2. inheritance：`implements -> method_dispatch_to -> calls`；
 3. dataflow：`writes -> value_flow -> arg_of`；
 4. type：`imports -> aliases -> typed_as`；
 5. unresolved：未解析目标仍可按 family 遍历；
@@ -439,4 +439,4 @@ Policy/edgeAllowed
 ```
 
 不要在 `AllowedFamilies` 和统一过滤器稳定前直接修改双向搜索或扩大默认遍历范围。
-> RouteDispatches note: `route_dispatches` is a query-time projection derived from `provides`; it is not persisted by parser or codeindex.
+> RouteToHandler note: `route_to_handler` is a query-time projection derived from `provides`; it is not persisted by parser or codeindex.

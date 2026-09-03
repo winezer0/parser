@@ -3,7 +3,7 @@
 // Unlike builtin and stdlib, this package contains no standard-library domain knowledge.
 // Instead, it offers cross-language heuristic detection (declaration-line recognition,
 // project-config-file listing).
-package decl
+package declare
 
 import "strings"
 

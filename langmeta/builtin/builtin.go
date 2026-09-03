@@ -50,7 +50,7 @@ func Lookup(lang, name string) (basetypes.NodeKind, bool) {
 			return kind, ok
 		}
 	}
-	return basetypes.NodeKind(""), false
+	return "", false
 }
 
 // IsBuiltin reports whether a symbol is a built-in of the given language.
@@ -112,11 +112,6 @@ func MakeToNode(lang, name string) basetypes.ToNode {
 // Parameter lang is the language name; name is the symbol name.
 func MakeToNodeID(lang, name string) string {
 	return MakeToNode(lang, name).ToNodeID()
-}
-
-// MakeToNodeIDWithContext generates a built-in symbol node ID with ParserContext.
-func MakeToNodeIDWithContext(lang, name string, pc *basetypes.ParserContext) string {
-	return basetypes.ToNodeIDWithContext(MakeToNode(lang, name), pc)
 }
 
 // LookupAndMakeToNode finds a built-in symbol and generates its ToNode.

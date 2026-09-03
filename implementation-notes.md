@@ -126,3 +126,9 @@ edges remain unresolved until codeindex confirms the cross-file class method.
 ## 2026-09-02: 解析状态展示名称
 
 - 在 `basetypes` 集中定义解析状态的规范展示名称，并由 `ResolutionStateName` 统一转换，供 WebUI 统计等跨模块消费者复用。
+
+## 2026-09-03: Parser-owned callable namespace classification
+
+- `langmeta/builtin` now owns the explicit language-intrinsic function classification used for `_x_builtin_` endpoints; its existing security-oriented builtin registry keeps its original meaning.
+- `langmeta/stdlib` now owns parser-materialized standard-library callable names used for `_x_stdlib_` endpoints.
+- `langutils` only coordinates endpoint recognition and materialization; it no longer maintains a duplicate function namespace catalog.

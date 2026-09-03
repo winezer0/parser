@@ -64,7 +64,7 @@ func TestNonCallRelationContractMatrix(t *testing.T) {
 		{EdgeProvides, KindFile, KindType, RelationContract},
 		{EdgeEmits, KindFunction, KindEvent, RelationEvent},
 		{EdgeListensOn, KindFunction, KindEvent, RelationEvent},
-		{EdgeRouteDispatches, KindEvent, KindFunction, RelationExecution},
+		{EdgeRouteToHandler, KindEvent, KindFunction, RelationExecution},
 		{EdgeValueFlow, KindLocal, KindParam, RelationDataFlow},
 		{EdgeArgOf, KindLocal, KindParam, RelationDataFlow},
 		{EdgeReturnsTo, KindFunction, KindLocal, RelationDataFlow},

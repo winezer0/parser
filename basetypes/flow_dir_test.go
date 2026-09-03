@@ -11,14 +11,14 @@ func TestFlowDirOf(t *testing.T) {
 		{FlowCall, EdgeCalls, FlowForward},
 		{FlowCall, EdgeImplements, FlowReverse},
 		{FlowCall, EdgeExtends, FlowReverse},
-		{FlowCall, EdgeDispatchesTo, FlowForward},
-		{FlowCall, EdgeRouteDispatches, FlowForward},
+		{FlowCall, EdgeMethodDispatchTo, FlowForward},
+		{FlowCall, EdgeRouteToHandler, FlowForward},
 		{FlowCall, EdgeProvides, FlowReverse},
 		{FlowCall, EdgeImports, FlowNone},
 		{FlowData, EdgeWrites, FlowForward},
 		{FlowData, EdgeReads, FlowReverse},
-		{FlowTaint, EdgeDispatchesTo, FlowForward},
-		{FlowTaint, EdgeRouteDispatches, FlowForward},
+		{FlowTaint, EdgeMethodDispatchTo, FlowForward},
+		{FlowTaint, EdgeRouteToHandler, FlowForward},
 		{FlowTaint, EdgeValueFlow, FlowForward},
 		{FlowTaint, EdgeReads, FlowReverse},
 		{FlowEvent, EdgeRecvs, FlowNone},
@@ -35,7 +35,7 @@ func TestFlowKindsTaintIncludesContextAndDataEdges(t *testing.T) {
 	for _, kind := range FlowKinds(FlowTaint) {
 		kinds[kind] = struct{}{}
 	}
-	for _, kind := range []EdgeKind{EdgeCalls, EdgeDispatchesTo, EdgeRouteDispatches, EdgeValueFlow, EdgeArgOf} {
+	for _, kind := range []EdgeKind{EdgeCalls, EdgeMethodDispatchTo, EdgeRouteToHandler, EdgeValueFlow, EdgeArgOf} {
 		if _, ok := kinds[kind]; !ok {
 			t.Fatalf("FlowKinds(FlowTaint) does not contain %q", kind)
 		}
@@ -48,13 +48,13 @@ func TestFlowKindsTaintIncludesContextAndDataEdges(t *testing.T) {
 }
 
 func TestFlowKindClassification(t *testing.T) {
-	if !IsCallFlowKind(EdgeDispatchesTo) || IsCallFlowKind(EdgeValueFlow) {
+	if !IsCallFlowKind(EdgeMethodDispatchTo) || IsCallFlowKind(EdgeValueFlow) {
 		t.Fatal("call-flow classification is incorrect")
 	}
 	if !IsDataFlowKind(EdgeValueFlow) || IsDataFlowKind(EdgeCalls) {
 		t.Fatal("data-flow classification is incorrect")
 	}
-	if !IsFlowKind(FlowTaint, EdgeRouteDispatches) || IsFlowKind(FlowTaint, EdgeProvides) {
+	if !IsFlowKind(FlowTaint, EdgeRouteToHandler) || IsFlowKind(FlowTaint, EdgeProvides) {
 		t.Fatal("taint-flow classification is incorrect")
 	}
 }
@@ -73,7 +73,7 @@ func TestFlowKindsCallIncludesRuntimeAndDispatchEdges(t *testing.T) {
 	for _, kind := range FlowKinds(FlowCall) {
 		kinds[kind] = struct{}{}
 	}
-	for _, kind := range []EdgeKind{EdgeCalls, EdgeInstantiates, EdgeSpawns, EdgeFrameworkEntry, EdgeDispatchesTo, EdgeRouteDispatches} {
+	for _, kind := range []EdgeKind{EdgeCalls, EdgeInstantiates, EdgeSpawns, EdgeFrameworkEntry, EdgeMethodDispatchTo, EdgeRouteToHandler} {
 		if _, ok := kinds[kind]; !ok {
 			t.Fatalf("FlowKinds(FlowCall) does not contain %q", kind)
 		}
@@ -128,7 +128,7 @@ func TestFlowKindGroupsUseCanonicalNames(t *testing.T) {
 }
 
 func TestProjectionEdges(t *testing.T) {
-	if !IsProjectionEdge(EdgeDispatchesTo) || !IsProjectionEdge(EdgeRouteDispatches) {
+	if !IsProjectionEdge(EdgeMethodDispatchTo) || !IsProjectionEdge(EdgeRouteToHandler) {
 		t.Fatal("query projection edges must be classified")
 	}
 	if IsProjectionEdge(EdgeCalls) {

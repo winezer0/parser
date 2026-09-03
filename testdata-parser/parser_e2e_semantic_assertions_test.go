@@ -23,7 +23,7 @@ func init() {
 func assertJavaFuncCallE2E(t *testing.T, result *basetypes.ExtractionResult) {
 	runByChild := e2eRequireNode(t, result, basetypes.KindMethod, "runByChild")
 	e2eRequireMeta(t, runByChild.Meta, basetypes.MetaReturnType, "String")
-	e2eRequireStdNode(t, result, basetypes.KindType, "String")
+	e2eRequireBuiltinNode(t, result, basetypes.KindType, "String")
 	e2eRequireImportSource(t, result, "testdata/java/cmd_exec/InterfaceImpl", basetypes.ModuleUnknown)
 	e2eRequireEdgeToName(t, result, basetypes.EdgeReturns, runByChild.ID, basetypes.KindType, "String")
 	e2eRequireResolverEdgeTo(t, result, basetypes.EdgeCalls, basetypes.KindMethod, "run")
@@ -33,7 +33,7 @@ func assertJavaCmdControllerE2E(t *testing.T, result *basetypes.ExtractionResult
 	event := e2eRequireNode(t, result, basetypes.KindEvent, "/exec")
 	e2eRequireMeta(t, event.Meta, basetypes.MetaFramework, "spring")
 	e2eRequireMeta(t, event.Meta, basetypes.MetaHTTPMethod, "GET")
-	e2eRequireStdNode(t, result, basetypes.KindFunction, "equals")
+	e2eRequireStdlibNode(t, result, basetypes.KindFunction, "equals")
 	field := e2eRequireNode(t, result, basetypes.KindField, "funcCall")
 	e2eRequireMeta(t, field.Meta, basetypes.MetaFieldType, "FuncCall")
 	e2eRequireResolverEdgeTo(t, result, basetypes.EdgeCalls, basetypes.KindMethod, "runByInterface")
@@ -52,7 +52,7 @@ func assertPythonMainE2E(t *testing.T, result *basetypes.ExtractionResult) {
 }
 
 func assertPythonFullDemoE2E(t *testing.T, result *basetypes.ExtractionResult) {
-	e2eRequireStdNode(t, result, basetypes.KindType, "ValueError")
+	e2eRequireBuiltinNode(t, result, basetypes.KindType, "ValueError")
 	e2eRequireEdgeToName(t, result, basetypes.EdgeThrows, "", basetypes.KindType, "ValueError")
 	e2eRequireEdgeToName(t, result, basetypes.EdgeCalls, "", basetypes.KindType, "ValueError")
 	e2eRequireResolverEdgeTo(t, result, basetypes.EdgeCalls, basetypes.KindMethod, "get")
@@ -60,7 +60,7 @@ func assertPythonFullDemoE2E(t *testing.T, result *basetypes.ExtractionResult) {
 
 func assertKotlinFuncCallE2E(t *testing.T, result *basetypes.ExtractionResult) {
 	e2eRequireImportSource(t, result, "VulnRunner", basetypes.ModuleUnknown)
-	e2eRequireStdNode(t, result, basetypes.KindType, "String")
+	e2eRequireBuiltinNode(t, result, basetypes.KindType, "String")
 	field := e2eRequireNode(t, result, basetypes.KindField, "runner")
 	e2eRequireMeta(t, field.Meta, basetypes.MetaReceiver, "FuncCall")
 	e2eRequireResolverEdgeTo(t, result, basetypes.EdgeTypedAs, basetypes.KindType, "VulnRunner")
@@ -68,14 +68,14 @@ func assertKotlinFuncCallE2E(t *testing.T, result *basetypes.ExtractionResult) {
 }
 
 func assertKotlinMainE2E(t *testing.T, result *basetypes.ExtractionResult) {
-	e2eRequireStdNode(t, result, basetypes.KindFunction, "println")
+	e2eRequireStdlibNode(t, result, basetypes.KindFunction, "println")
 	e2eRequireEdgeToName(t, result, basetypes.EdgeValueFlow, "", basetypes.KindLocal, "cmd")
 	e2eRequireResolverEdgeTo(t, result, basetypes.EdgeCalls, basetypes.KindMethod, "runByInterface")
 }
 
 func assertPHPFuncCallE2E(t *testing.T, result *basetypes.ExtractionResult) {
 	e2eRequireImportSource(t, result, "/cmd_exec/InterfaceImpl.php", basetypes.ModuleLocalProject)
-	e2eRequireStdNode(t, result, basetypes.KindType, "string")
+	e2eRequireBuiltinNode(t, result, basetypes.KindType, "string")
 	runByChild := e2eRequireNode(t, result, basetypes.KindMethod, "runByChild")
 	e2eRequireMeta(t, runByChild.Meta, basetypes.MetaReturnType, "string")
 	e2eRequireEdgeToName(t, result, basetypes.EdgeReturns, runByChild.ID, basetypes.KindType, "string")
@@ -83,8 +83,8 @@ func assertPHPFuncCallE2E(t *testing.T, result *basetypes.ExtractionResult) {
 }
 
 func assertPHPVulnParentE2E(t *testing.T, result *basetypes.ExtractionResult) {
-	e2eRequireStdNode(t, result, basetypes.KindFunction, "shell_exec")
-	e2eRequireStdNode(t, result, basetypes.KindType, "string")
+	e2eRequireBuiltinNode(t, result, basetypes.KindFunction, "shell_exec")
+	e2eRequireBuiltinNode(t, result, basetypes.KindType, "string")
 	e2eRequireInlineConst(t, result, "''")
 	e2eRequireEdgeToName(t, result, basetypes.EdgeCalls, "", basetypes.KindFunction, "shell_exec")
 	e2eRequireEdgeToName(t, result, basetypes.EdgeArgOf, "", basetypes.KindFunction, "shell_exec")
@@ -100,7 +100,7 @@ func assertRustFuncCallE2E(t *testing.T, result *basetypes.ExtractionResult) {
 func assertRustMainE2E(t *testing.T, result *basetypes.ExtractionResult) {
 	e2eRequireImportSource(t, result, "env", basetypes.ModuleStandardLibrary)
 	for _, name := range []string{"args", "collect"} {
-		e2eRequireStdNode(t, result, basetypes.KindFunction, name)
+		e2eRequireStdlibNode(t, result, basetypes.KindFunction, name)
 	}
 }
 
@@ -113,7 +113,7 @@ func e2eRequireNode(t *testing.T, result *basetypes.ExtractionResult, kind baset
 	return nil
 }
 
-func e2eRequireStdNode(t *testing.T, result *basetypes.ExtractionResult, kind basetypes.NodeKind, name string) {
+func e2eRequireBuiltinNode(t *testing.T, result *basetypes.ExtractionResult, kind basetypes.NodeKind, name string) {
 	t.Helper()
 	node := e2eRequireNode(t, result, kind, name)
 	if node.ModuleClass != basetypes.ModuleStandardLibrary {
@@ -121,6 +121,17 @@ func e2eRequireStdNode(t *testing.T, result *basetypes.ExtractionResult, kind ba
 	}
 	if node.PkgName != basetypes.XBuiltinPkgName {
 		t.Fatalf("builtin node package mismatch: %#v", node)
+	}
+}
+
+func e2eRequireStdlibNode(t *testing.T, result *basetypes.ExtractionResult, kind basetypes.NodeKind, name string) {
+	t.Helper()
+	node := e2eRequireNode(t, result, kind, name)
+	if node.ModuleClass != basetypes.ModuleStandardLibrary {
+		t.Fatalf("module classification mismatch: want %d, got %d", basetypes.ModuleStandardLibrary, node.ModuleClass)
+	}
+	if node.PkgName != basetypes.XStdlibPkgName {
+		t.Fatalf("stdlib node package mismatch: %#v", node)
 	}
 }
 

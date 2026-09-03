@@ -1,6 +1,6 @@
 # EdgeKind, NodeKind, and GraphQuery Optimization Plan
 
-> RouteDispatches note: `route_dispatches` is a query-time projection derived from `provides`; it is not persisted by parser or codeindex.
+> RouteToHandler note: `route_to_handler` is a query-time projection derived from `provides`; it is not persisted by parser or codeindex.
 
 ## Scope
 
@@ -150,7 +150,7 @@ Recommended initial mapping:
 - structural: imports, re-exports, contains, defines, member_of, param_of,
   annotated;
 - execution: calls, instantiates, spawns, framework_entry,
-  route_dispatches;
+  route_to_handler;
 - access: reads, writes, reads_config, writes_config, reads_env, uses_env,
   reads_col, writes_col, accesses_field;
 - type: implements, extends, composes, aliases, typed_as, returns;
@@ -222,8 +222,8 @@ should:
 - ensure the combined path honors the global depth and state budgets;
 - propagate truncation from either frontier;
 - apply the same family selector independently to both frontiers;
-- test mixed paths such as `provides -> route_dispatches -> calls`,
-  `implements -> dispatches_to -> calls`, and `writes -> value_flow -> arg_of`.
+- test mixed paths such as `provides -> route_to_handler -> calls`,
+  `implements -> method_dispatch_to -> calls`, and `writes -> value_flow -> arg_of`.
 
 `ReturnTopPaths` should use path enumeration and retain multiple distinct node
 and edge sequences up to `MaxPaths`; it must not collapse paths solely because
@@ -250,7 +250,7 @@ must be separated from general graph traversal:
    rules as persisted edges.
 5. Documentation and tests currently use mostly `EdgeCalls`. Add a relation-
    neutral test matrix covering calls, instantiates, reads, writes, extends,
-   implements, member_of, provides, route dispatch, value_flow, arg_of, and
+   implements, member_of, provides, route-handler, value_flow, arg_of, and
    returns_to.
 
 ## Parser convergence rules

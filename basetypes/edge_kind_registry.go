@@ -3,8 +3,8 @@ package basetypes
 var projectionEdgeKindSet = map[EdgeKind]struct{}{
 	EdgeCoveredBy:       {},
 	EdgeAccessesField:   {},
-	EdgeRouteDispatches: {},
-	EdgeDispatchesTo:    {},
+	EdgeRouteToHandler: {},
+	EdgeMethodDispatchTo:    {},
 }
 
 // KnownPersistedEdgeKinds returns all edge kinds that may be persisted.

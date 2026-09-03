@@ -36,7 +36,7 @@ func FlowDirOf(profile FlowProfile, kind EdgeKind) FlowDir {
 	switch profile {
 	case FlowCall:
 		switch kind {
-		case EdgeCalls, EdgeInstantiates, EdgeSpawns, EdgeFrameworkEntry, EdgeDispatchesTo, EdgeRouteDispatches:
+		case EdgeCalls, EdgeInstantiates, EdgeSpawns, EdgeFrameworkEntry, EdgeMethodDispatchTo, EdgeRouteToHandler:
 			return FlowForward
 		case EdgeImplements, EdgeExtends, EdgeProvides:
 			return FlowReverse
@@ -79,7 +79,7 @@ func FlowDirOf(profile FlowProfile, kind EdgeKind) FlowDir {
 func FlowKinds(profile FlowProfile) []EdgeKind {
 	switch profile {
 	case FlowCall:
-		return []EdgeKind{EdgeCalls, EdgeInstantiates, EdgeSpawns, EdgeFrameworkEntry, EdgeDispatchesTo, EdgeRouteDispatches}
+		return []EdgeKind{EdgeCalls, EdgeInstantiates, EdgeSpawns, EdgeFrameworkEntry, EdgeMethodDispatchTo, EdgeRouteToHandler}
 	case FlowData:
 		return []EdgeKind{EdgeValueFlow, EdgeArgOf, EdgeReturnsTo, EdgeCaptures, EdgeWrites, EdgeReads, EdgeSends, EdgeRecvs}
 	case FlowTaint:

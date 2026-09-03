@@ -149,7 +149,7 @@ func TestMaterializeParserOwnedEndpointsMaterializesBuiltinCall(t *testing.T) {
 	}
 }
 
-func TestMaterializeParserOwnedEndpointsCreatesCrossLanguageBuiltinFunctionNode(t *testing.T) {
+func TestMaterializeParserOwnedEndpointsCreatesCrossLanguageStdlibFunctionNode(t *testing.T) {
 	result := &basetypes.ExtractionResult{}
 	localID := basetypes.ToNode{
 		NodeKind: basetypes.KindLocal, Name: "trimmed", FilePath: "App.kt",
@@ -168,9 +168,10 @@ func TestMaterializeParserOwnedEndpointsCreatesCrossLanguageBuiltinFunctionNode(
 	MaterializeParserOwnedEndpoints(&em)
 
 	target := basetypes.ParseToNode(result.Edges[0].From)
-	if !target.IsResolved || target.NodeKind != basetypes.KindFunction || target.Name != "trim" || target.PkgName != basetypes.XBuiltinPkgName {
-		t.Fatalf("expected resolved Kotlin std function endpoint, got %s", result.Edges[0].From)
+	if !target.IsResolved || target.NodeKind != basetypes.KindFunction || target.Name != "trim" || target.PkgName != basetypes.XStdlibPkgName {
+		t.Fatalf("expected resolved Kotlin stdlib function endpoint, got %s", result.Edges[0].From)
 	}
+	requireSyntheticStdlibNode(t, result, result.Edges[0].From, basetypes.KindFunction)
 }
 
 func TestMaterializeParserOwnedEndpointsCreatesPythonAnyTypeNode(t *testing.T) {

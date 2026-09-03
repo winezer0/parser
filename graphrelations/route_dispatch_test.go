@@ -115,7 +115,7 @@ func TestEnsureRouteProvidesFromHandlerMetadata(t *testing.T) {
 		if edge.Kind == basetypes.EdgeProvides {
 			provides++
 		}
-		if edge.Kind == basetypes.EdgeRouteDispatches {
+		if edge.Kind == basetypes.EdgeRouteToHandler {
 			dispatches++
 		}
 	}

@@ -367,7 +367,7 @@ public class UserController {
 	}
 }
 
-func TestExtractSpringRouteDispatches(t *testing.T) {
+func TestExtractSpringRouteToHandler(t *testing.T) {
 	src := []byte(`import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.RestController;
 

@@ -113,7 +113,7 @@ func OriginForEdgeEvidence(kind EdgeKind, confidence float64) string {
 		// Framework-layer edges:
 		// routes, message queues, ORM relations, and rendered-child structure
 		// are all extracted by dedicated extractors with explicit structural evidence.
-		EdgeFrameworkEntry, EdgeRouteDispatches, EdgeDispatchesTo,
+		EdgeFrameworkEntry, EdgeRouteToHandler, EdgeMethodDispatchTo,
 		EdgeModelsTable, EdgeRendersChild,
 
 		// Data-flow edges: variable flow, arguments, and return-value links.

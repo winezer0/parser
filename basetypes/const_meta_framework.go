@@ -34,7 +34,7 @@ const (
 	MetaSpringConfigKeys = "spring_config_keys" // Spring configuration key list.
 
 	// Gin.
-	MetaGinDispatcher = "gin_dispatcher" // Gin route dispatcher marker.
+	MetaGinDispatcher = "gin_dispatcher" // Gin route-handlerer marker.
 	MetaGinHandlers   = "gin_handlers"   // Gin handler function list.
 
 	// React Native.

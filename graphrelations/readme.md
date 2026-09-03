@@ -18,7 +18,7 @@ codeindex / mgsast
 
 `graphrelations` 适合放：
 
-- `Provides → RouteDispatches` 派生；
+- `Provides → RouteToHandler` 派生；
 - Contract 与代码节点绑定；
 - 路由、消息、配置等关系投影；
 - 边方向统一；
@@ -51,7 +51,7 @@ handler ── Provides ──> route
 
 ```text
 handler ── Provides ──> route
-route ── RouteDispatches ──> handler
+route ── RouteToHandler ──> handler
 ```
 
 与 `langutils` 的区别：

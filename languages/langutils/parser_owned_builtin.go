@@ -4,6 +4,7 @@ import (
 	"strings"
 
 	"github.com/winezer0/parser/basetypes"
+	"github.com/winezer0/parser/langmeta/builtin"
 	"github.com/winezer0/parser/langmeta/stdlib"
 )
 
@@ -54,27 +55,28 @@ func (m *parserOwnedNodeMaterializer) addParserOwnedTypeNode(id, name, lang, pkg
 func (m *parserOwnedNodeMaterializer) builtinFunctionNodeID(tn basetypes.ToNode) string {
 	lang := nonEmptyString(tn.Language, m.em.Language)
 	name := builtinFunctionName(nonEmptyString(tn.Method, tn.Name))
+	pkgName := parserOwnedFunctionPackage(lang, name)
 	toNode := basetypes.ToNode{
 		NodeKind:   basetypes.KindFunction,
 		Name:       name,
-		PkgName:    basetypes.XBuiltinPkgName,
+		PkgName:    pkgName,
 		Language:   lang,
 		IsResolved: true,
 	}
 	id := basetypes.ToNodeIDWithContext(toNode, m.em.Context)
 	if !m.seen[id] {
-		id = m.addBuiltinFunctionNode(id, name, lang)
+		id = m.addBuiltinFunctionNode(id, name, lang, pkgName)
 	}
 	return id
 }
 
-func (m *parserOwnedNodeMaterializer) addBuiltinFunctionNode(id, name, lang string) string {
+func (m *parserOwnedNodeMaterializer) addBuiltinFunctionNode(id, name, lang, pkgName string) string {
 	node := &basetypes.Node{
 		ID:                id,
 		Kind:              basetypes.KindFunction,
 		Name:              name,
 		Language:          lang,
-		PkgName:           basetypes.XBuiltinPkgName,
+		PkgName:           pkgName,
 		ModuleClass:       basetypes.ModuleStandardLibrary,
 		ResolutionState:   basetypes.ResolutionExternal,
 		DeclarationOrigin: basetypes.DeclarationSynthetic,
@@ -86,6 +88,13 @@ func (m *parserOwnedNodeMaterializer) addBuiltinFunctionNode(id, name, lang stri
 	m.em.Result.AddNode(node)
 	m.seen[node.ID] = true
 	return node.ID
+}
+
+func parserOwnedFunctionPackage(language, name string) string {
+	if builtin.IsLanguageIntrinsic(language, name) {
+		return basetypes.XBuiltinPkgName
+	}
+	return basetypes.XStdlibPkgName
 }
 
 func isBuiltinTypeEndpoint(edge *basetypes.Edge, tn basetypes.ToNode, fallbackLang string) bool {
@@ -108,7 +117,7 @@ func isBuiltinFunctionEndpoint(edge *basetypes.Edge, tn basetypes.ToNode, fallba
 	}
 	lang := nonEmptyString(tn.Language, fallbackLang)
 	name := builtinFunctionName(nonEmptyString(tn.Method, tn.Name))
-	return builtinFunctionNames[lang][name]
+	return builtin.IsLanguageIntrinsic(lang, name) || stdlib.IsParserOwnedFunction(lang, name)
 }
 
 func isBuiltinConstructorEndpoint(edge *basetypes.Edge, tn basetypes.ToNode, fallbackLang string) bool {
