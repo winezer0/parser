@@ -121,7 +121,7 @@ func goRouteFramework(receiver string, imports map[string]string, src []byte, de
 
 // goFrameworkImportAliases returns configured and canonical package aliases.
 func goFrameworkImportAliases(discovered, framework string) []string {
-	canonical := map[string]string{basetypes.FrameworkGin: "gin", basetypes.FrameworkEcho: "echo", basetypes.FrameworkChi: "chi", basetypes.FrameworkFiber: "fiber"}[framework]
+	canonical := map[string]string{basetypes.FrameworkGin: "gin", basetypes.FrameworkEcho: "echo", basetypes.FrameworkChi: "chi", basetypes.FrameworkFiber: "fiber", basetypes.FrameworkGorillaMux: "mux"}[framework]
 	if canonical == "" || canonical == discovered {
 		return []string{discovered}
 	}
@@ -139,6 +139,8 @@ func goFrameworkForImport(importPath string) string {
 		return basetypes.FrameworkChi
 	case goImportPathMatches(importPath, "github.com/gofiber/fiber"):
 		return basetypes.FrameworkFiber
+	case goImportPathMatches(importPath, "github.com/gorilla/mux"):
+		return basetypes.FrameworkGorillaMux
 	case hasNetHTTPServeMuxAPI(importPath):
 		return basetypes.FrameworkNetHTTP
 	}

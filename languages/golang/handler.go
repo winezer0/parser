@@ -353,6 +353,9 @@ func (h *GoHandler) ProcessCalls(src []byte, em *tsemitter.NodeEmitter, ctx *bas
 			if _, _, _, ok := detectGoFrameworkRoute(c.callNode, c.receiver, c.method, src, imports); ok {
 				continue
 			}
+			if isGoGorillaRouteCall(c.receiver, c.method, src, imports) {
+				continue
+			}
 		}
 		if svc, ok := goGRPCStubService(c, state.grpcStubVars); ok {
 			toNode := basetypes.ToNode{

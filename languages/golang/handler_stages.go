@@ -37,4 +37,7 @@ func (h *GoHandler) ProcessRoutes(src []byte, em *tsemitter.NodeEmitter, ctx *ba
 		h.emitGoRouterFacts(goRouterExportFacts(src, em.Result, bodies),
 			func(line int) string { return funcRangeIndex.FindEnclosingFunc(line) }, em)
 	}
+	if imports, ok := basetypes.GetTyped[map[string]string](ctx, goImportsKey); ok && imports != nil {
+		h.emitGoGorillaRoutes(src, *imports, funcRangeIndex, em)
+	}
 }

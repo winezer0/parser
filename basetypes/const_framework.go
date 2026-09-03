@@ -9,6 +9,7 @@ const (
 	FrameworkChi        = "chi"          // Chi router for Go.
 	FrameworkFiber      = "fiber"        // Fiber web framework for Go.
 	FrameworkNetHTTP    = "net/http"     // Go standard library HTTP server.
+	FrameworkGorillaMux = "gorilla/mux"  // Gorilla mux router for Go.
 	FrameworkGinEchoChi = "gin/echo/chi" // Compound scanner label for Go HTTP routers.
 
 	// JavaScript / TypeScript.
