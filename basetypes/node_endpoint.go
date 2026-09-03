@@ -135,7 +135,8 @@ func nodeIdentityWithoutQualName(node *Node) string {
 	return ToNode{
 		FilePath: node.FilePath, Name: node.Name, NodeKind: node.Kind,
 		StartLine: node.StartLine, StartCol: node.StartCol, PkgName: node.PkgName,
-		TypeName: node.TypeName, Language: node.Language, Ecosys: node.Ecosys,
+		SystemLayer: node.SystemLayer,
+		TypeName:    node.TypeName, Language: node.Language, Ecosys: node.Ecosys,
 		Version: node.Version,
 		ScopeID: node.ScopeID, ArgCount: node.ArgCount, IsResolved: true,
 	}.InitID()

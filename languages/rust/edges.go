@@ -21,7 +21,7 @@ func (h *RustHandler) emitRustDeferredCalls(em *tsemitter.NodeEmitter, tenv type
 			continue
 		}
 		if c.isConsole {
-			toNode := basetypes.ToNode{NodeKind: basetypes.KindFunction, Name: c.name, PkgName: basetypes.XStdlibPkgName, Language: basetypes.LanguageRust, IsResolved: true}
+			toNode := basetypes.ToNode{NodeKind: basetypes.KindFunction, Name: c.name, SystemLayer: basetypes.SystemLayerStdlib, Language: basetypes.LanguageRust, IsResolved: true}
 			edge := basetypes.MakeEdge(callerID, toNode, basetypes.EdgeCalls, filePath, c.line)
 			result.AddEdge(edge)
 			continue

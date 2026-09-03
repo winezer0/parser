@@ -101,7 +101,7 @@ func Now() time.Time {
 			continue
 		}
 		to := basetypes.ParseToNode(edge.To)
-		if to.IsResolved && to.NodeKind == basetypes.KindType && to.Name == "time.Time" && to.PkgName == basetypes.XStdlibPkgName {
+		if to.IsResolved && to.NodeKind == basetypes.KindType && to.Name == "time.Time" && to.SystemLayer == basetypes.SystemLayerStdlib {
 			found = true
 			if edge.TargetModuleClass != basetypes.ModuleStandardLibrary || edge.ResolutionState != basetypes.ResolutionExternal {
 				t.Fatalf("expected std classification for time.Time return edge, got %#v", edge)

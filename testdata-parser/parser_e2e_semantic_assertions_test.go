@@ -119,8 +119,8 @@ func e2eRequireBuiltinNode(t *testing.T, result *basetypes.ExtractionResult, kin
 	if node.ModuleClass != basetypes.ModuleStandardLibrary {
 		t.Fatalf("module classification mismatch: want %d, got %d", basetypes.ModuleStandardLibrary, node.ModuleClass)
 	}
-	if node.PkgName != basetypes.XBuiltinPkgName {
-		t.Fatalf("builtin node package mismatch: %#v", node)
+	if node.SystemLayer != basetypes.SystemLayerBuiltin || node.PkgName != "" {
+		t.Fatalf("builtin node classification mismatch: %#v", node)
 	}
 }
 
@@ -130,8 +130,8 @@ func e2eRequireStdlibNode(t *testing.T, result *basetypes.ExtractionResult, kind
 	if node.ModuleClass != basetypes.ModuleStandardLibrary {
 		t.Fatalf("module classification mismatch: want %d, got %d", basetypes.ModuleStandardLibrary, node.ModuleClass)
 	}
-	if node.PkgName != basetypes.XStdlibPkgName {
-		t.Fatalf("stdlib node package mismatch: %#v", node)
+	if node.SystemLayer != basetypes.SystemLayerStdlib || node.PkgName != "" {
+		t.Fatalf("stdlib node classification mismatch: %#v", node)
 	}
 }
 

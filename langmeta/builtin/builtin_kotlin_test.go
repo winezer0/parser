@@ -13,9 +13,9 @@ func TestLookup_KotlinBuiltins(t *testing.T) {
 		wantKind basetypes.NodeKind
 		wantOk   bool
 	}{
-		{name: "Kotlin dangerous function", symbol: "Runtime.exec", wantKind: basetypes.KindFunction, wantOk: true},
-		{name: "Kotlin runtime factory", symbol: "Runtime.getRuntime", wantKind: basetypes.KindFunction, wantOk: true},
-		{name: "Kotlin common type", symbol: "String", wantKind: basetypes.KindType, wantOk: true},
+		{name: "Kotlin primitive type", symbol: "Int", wantKind: basetypes.KindType, wantOk: true},
+		{name: "Kotlin unit type", symbol: "Unit", wantKind: basetypes.KindType, wantOk: true},
+		{name: "Kotlin runtime API is not builtin", symbol: "Runtime.exec", wantKind: "", wantOk: false},
 	}
 
 	for _, tt := range tests {

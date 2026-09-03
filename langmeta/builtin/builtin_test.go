@@ -146,9 +146,9 @@ func TestLookup_WildcardBuiltinMethods(t *testing.T) {
 		lang   string
 		symbol string
 	}{
-		{name: "Java receiver method", lang: testJavaLang, symbol: "Object.equals"},
-		{name: "Rust receiver method", lang: "rust", symbol: "Vec.len"},
-		{name: "C++ receiver method", lang: "cpp", symbol: "std::string.c_str"},
+		{name: "Python receiver method", lang: testPythonLang, symbol: "list.append"},
+		{name: "JavaScript receiver method", lang: testJSLang, symbol: "Array.push"},
+		{name: "TypeScript receiver method", lang: testTSLang, symbol: "Promise.then"},
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
@@ -186,7 +186,7 @@ func TestLookup_PHPBuiltins(t *testing.T) {
 		wantKind basetypes.NodeKind
 		wantOk   bool
 	}{
-		{name: "PHP dangerous func", symbol: testPHPFunc, wantKind: basetypes.KindFunction, wantOk: true},
+		{name: "PHP language function", symbol: testPHPFunc, wantKind: basetypes.KindFunction, wantOk: true},
 		{name: "PHP serialize func", symbol: "unserialize", wantKind: basetypes.KindFunction, wantOk: true},
 		{name: "PHP database func", symbol: "mysqli_query", wantKind: basetypes.KindFunction, wantOk: true},
 		{name: "PHP console dump func", symbol: "var_dump", wantKind: basetypes.KindFunction, wantOk: true},
@@ -213,9 +213,9 @@ func TestLookup_JavaBuiltins(t *testing.T) {
 		wantKind basetypes.NodeKind
 		wantOk   bool
 	}{
-		{name: "Java dangerous func", symbol: testJavaFunc, wantKind: basetypes.KindFunction, wantOk: true},
-		{name: "Java reflection func", symbol: "Class.forName", wantKind: basetypes.KindFunction, wantOk: true},
-		{name: "Java common type", symbol: "String", wantKind: basetypes.KindType, wantOk: true},
+		{name: "Java primitive type", symbol: "int", wantKind: basetypes.KindType, wantOk: true},
+		{name: "Java standard API is not builtin", symbol: "Runtime.exec", wantKind: "", wantOk: false},
+		{name: "Java reflection API is not builtin", symbol: "Class.forName", wantKind: "", wantOk: false},
 	}
 
 	for _, tt := range tests {
@@ -238,9 +238,8 @@ func TestLookup_CSharpBuiltins(t *testing.T) {
 		wantKind basetypes.NodeKind
 		wantOk   bool
 	}{
-		{name: "C# dangerous func", symbol: testCSharpFunc, wantKind: basetypes.KindFunction, wantOk: true},
-		{name: "C# reflection func", symbol: "Type.GetType", wantKind: basetypes.KindFunction, wantOk: true},
-		{name: "C# common type", symbol: "String", wantKind: basetypes.KindType, wantOk: true},
+		{name: "C# primitive type", symbol: "int", wantKind: basetypes.KindType, wantOk: true},
+		{name: "C# standard API is not builtin", symbol: "Process.Start", wantKind: "", wantOk: false},
 	}
 
 	for _, tt := range tests {
@@ -264,7 +263,8 @@ func TestLookup_RubyBuiltins(t *testing.T) {
 		wantOk   bool
 	}{
 		{name: "Ruby dangerous func", symbol: testRubyFunc, wantKind: basetypes.KindFunction, wantOk: true},
-		{name: "Ruby serialize", symbol: "Marshal.load", wantKind: basetypes.KindFunction, wantOk: true},
+		{name: "Ruby global function", symbol: "puts", wantKind: basetypes.KindFunction, wantOk: true},
+		{name: "Ruby standard API is not builtin", symbol: "Marshal.load", wantKind: "", wantOk: false},
 		{name: "Ruby common type", symbol: "String", wantKind: basetypes.KindType, wantOk: true},
 	}
 

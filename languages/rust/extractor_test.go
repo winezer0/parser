@@ -311,7 +311,7 @@ func TestExtractConsoleMacroCall(t *testing.T) {
 		}
 		target := basetypes.ParseUnifiedNodeID(edge.To)
 		if target.NodeKind == basetypes.KindFunction && target.Name == "println" &&
-			target.PkgName == basetypes.XStdlibPkgName && target.Language == basetypes.LanguageRust {
+			target.SystemLayer == basetypes.SystemLayerStdlib && target.PkgName == "" && target.Language == basetypes.LanguageRust {
 			return
 		}
 	}

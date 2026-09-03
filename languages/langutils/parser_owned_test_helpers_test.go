@@ -34,8 +34,8 @@ func requireStdNode(t *testing.T, result *basetypes.ExtractionResult, id string,
 func requireBuiltinNode(t *testing.T, result *basetypes.ExtractionResult, id string, kind basetypes.NodeKind) *basetypes.Node {
 	t.Helper()
 	node := requireStdNode(t, result, id, kind)
-	if node.PkgName != basetypes.XBuiltinPkgName {
-		t.Fatalf("builtin node package mismatch: %#v", node)
+	if node.SystemLayer != basetypes.SystemLayerBuiltin || node.PkgName != "" {
+		t.Fatalf("builtin node classification mismatch: %#v", node)
 	}
 	return node
 }
@@ -49,8 +49,8 @@ func requireSyntheticStdlibNode(t *testing.T, result *basetypes.ExtractionResult
 	if node.ModuleClass != basetypes.ModuleStandardLibrary || node.ResolutionState != basetypes.ResolutionExternal || node.DeclarationOrigin != basetypes.DeclarationSynthetic {
 		t.Fatalf("synthetic stdlib node classification mismatch: %#v", node)
 	}
-	if node.PkgName != basetypes.XStdlibPkgName {
-		t.Fatalf("synthetic stdlib node package mismatch: %#v", node)
+	if node.SystemLayer != basetypes.SystemLayerStdlib || node.PkgName != "" {
+		t.Fatalf("synthetic stdlib node classification mismatch: %#v", node)
 	}
 	return node
 }

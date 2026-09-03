@@ -3,7 +3,7 @@ package builtin
 import "github.com/winezer0/parser/basetypes"
 
 func init() {
-	Register(basetypes.LanguagePHP, map[string]basetypes.NodeKind{
+	entries := map[string]basetypes.NodeKind{
 		// Dangerous functions (security-analysis focus).
 		"exec":         basetypes.KindFunction,
 		"system":       basetypes.KindFunction,
@@ -74,5 +74,6 @@ func init() {
 		"int":         basetypes.KindType,
 		"bool":        basetypes.KindType,
 		"void":        basetypes.KindType,
-	})
+	}
+	Register(basetypes.LanguagePHP, entries)
 }

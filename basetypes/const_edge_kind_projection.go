@@ -12,9 +12,9 @@ const (
 	// Metadata access distinguishes read and write operations.
 	EdgeAccessesField EdgeKind = "accesses_field"
 
-// EdgeRouteToHandler projects a route contract to its handler.
+	// EdgeRouteToHandler projects a route contract to its handler.
 	EdgeRouteToHandler EdgeKind = "route_to_handler"
 
-// EdgeMethodDispatchTo projects an abstract or parent method to a possible dispatch target.
+	// EdgeMethodDispatchTo projects an abstract or parent method to a possible dispatch target.
 	EdgeMethodDispatchTo EdgeKind = "method_dispatch_to"
 )

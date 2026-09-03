@@ -1,0 +1,7 @@
+package stdlib
+
+import "github.com/winezer0/parser/basetypes"
+
+func init() {
+	registerStdlib(basetypes.LanguageTypeScript, "node:", "@types/node", "console")
+}

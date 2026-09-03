@@ -78,6 +78,20 @@ func LookupFunction(language, packagePath, name string) (Function, bool) {
 	return function, ok
 }
 
+// LookupFunctionByName returns a function only when its package is unambiguous.
+func LookupFunctionByName(language, name string) (Function, bool) {
+	var found Function
+	count := 0
+	for _, function := range functionIndex {
+		if function.Language != language || function.Name != name {
+			continue
+		}
+		found = function
+		count++
+	}
+	return found, count == 1
+}
+
 // LookupReceiverMethod returns an exact standard-library receiver method.
 func LookupReceiverMethod(language, packagePath, receiverType, method string) (Method, bool) {
 	methodValue, ok := methodIndex[symbolKey(language, canonicalPackagePath(language, packagePath), receiverType, method)]
@@ -92,6 +106,21 @@ func LookupReceiverMethodsByName(language, name string) []Method {
 	}
 	methods := methodsByName[symbolKey(language, name)]
 	return append([]Method(nil), methods...)
+}
+
+// LookupReceiverMethodByReceiver returns a method when its package is
+// unambiguous for the language, receiver, and method name.
+func LookupReceiverMethodByReceiver(language, receiverType, name string) (Method, bool) {
+	var found Method
+	count := 0
+	for _, method := range methodsByName[symbolKey(language, name)] {
+		if method.ReceiverType != receiverType {
+			continue
+		}
+		found = method
+		count++
+	}
+	return found, count == 1
 }
 
 // LookupFactoryReturn returns the receiver type produced by an exact standard-library factory.
@@ -134,7 +163,15 @@ func canonicalPackagePath(language, packagePath string) string {
 }
 
 func init() {
-	functions := append(append([]Function(nil), standardFunctions...), standardFunctionsAdditional...)
+	functions := append([]Function(nil), standardFunctions...)
+	for _, values := range [][]Function{
+		standardFunctionsC, standardFunctionsCpp, standardFunctionsCSharp,
+		standardFunctionsJava, standardFunctionsJavaScript, standardFunctionsTypeScript,
+		standardFunctionsPython, standardFunctionsPHP, standardFunctionsKotlin,
+		standardFunctionsRust, standardFunctionsRuby,
+	} {
+		functions = append(functions, values...)
+	}
 	for _, function := range functions {
 		key := symbolKey(function.Language, function.PackagePath, function.Name)
 		if _, exists := functionIndex[key]; exists {
@@ -142,7 +179,15 @@ func init() {
 		}
 		functionIndex[key] = function
 	}
-	factories := append(append([]Factory(nil), standardFactories...), standardFactoriesAdditional...)
+	factories := append([]Factory(nil), standardFactories...)
+	for _, values := range [][]Factory{
+		standardFactoriesC, standardFactoriesCpp, standardFactoriesCSharp,
+		standardFactoriesJava, standardFactoriesJavaScript, standardFactoriesTypeScript,
+		standardFactoriesPython, standardFactoriesPHP, standardFactoriesKotlin,
+		standardFactoriesRust, standardFactoriesRuby,
+	} {
+		factories = append(factories, values...)
+	}
 	for _, factory := range factories {
 		key := symbolKey(factory.Language, factory.PackagePath, factory.Name)
 		if _, exists := factoryIndex[key]; exists {
@@ -154,7 +199,15 @@ func init() {
 		}
 		functionIndex[key] = factory.Function
 	}
-	methods := append(append([]Method(nil), standardMethods...), standardMethodsAdditional...)
+	methods := append([]Method(nil), standardMethods...)
+	for _, values := range [][]Method{
+		standardMethodsC, standardMethodsCpp, standardMethodsCSharp,
+		standardMethodsJava, standardMethodsJavaScript, standardMethodsTypeScript,
+		standardMethodsPython, standardMethodsPHP, standardMethodsKotlin,
+		standardMethodsRust, standardMethodsRuby,
+	} {
+		methods = append(methods, values...)
+	}
 	for _, method := range methods {
 		key := symbolKey(method.Language, method.PackagePath, method.ReceiverType, method.Name)
 		if _, exists := methodIndex[key]; exists {

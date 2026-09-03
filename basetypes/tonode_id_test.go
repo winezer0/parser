@@ -347,6 +347,22 @@ func TestToNodeFromIDRejectsOpaqueTarget(t *testing.T) {
 	}
 }
 
+func TestToNodeIDRoundTripsSystemLayer(t *testing.T) {
+	original := ToNode{
+		NodeKind: KindFunction, Name: "Println", Language: LanguageGo,
+		PkgName: "fmt", SystemLayer: SystemLayerStdlib, IsResolved: true,
+	}
+	parsed := ToNodeFromID(original.ToNodeID())
+	if parsed.SystemLayer != SystemLayerStdlib || parsed.PkgName != "fmt" {
+		t.Fatalf("system identity = %#v", parsed)
+	}
+
+	builtin := ToNode{NodeKind: KindFunction, Name: "len", Language: LanguageGo, SystemLayer: SystemLayerBuiltin, IsResolved: true}
+	if got := ToNodeFromID(builtin.ToNodeID()); got.SystemLayer != SystemLayerBuiltin || got.PkgName != "" {
+		t.Fatalf("builtin identity = %#v", got)
+	}
+}
+
 func TestMakeEdgeUsesTargetResolutionState(t *testing.T) {
 	cases := []struct {
 		name   string

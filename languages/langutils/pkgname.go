@@ -51,6 +51,9 @@ func FillPkgNames(em *tsemitter.NodeEmitter) {
 		return
 	}
 	for _, n := range em.Result.Nodes {
+		if n.SystemLayer != basetypes.SystemLayerNone {
+			continue
+		}
 		if n.PkgName == "" {
 			n.PkgName = em.PkgName
 		}

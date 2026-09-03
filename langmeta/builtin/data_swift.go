@@ -3,7 +3,7 @@ package builtin
 import "github.com/winezer0/parser/basetypes"
 
 func init() {
-	Register(basetypes.LanguageSwift, map[string]basetypes.NodeKind{
+	entries := map[string]basetypes.NodeKind{
 		// Built-in functions.
 		"print":        basetypes.KindFunction,
 		"println":      basetypes.KindFunction,
@@ -37,5 +37,6 @@ func init() {
 		"nil":   basetypes.KindConstant,
 		"true":  basetypes.KindConstant,
 		"false": basetypes.KindConstant,
-	})
+	}
+	Register(basetypes.LanguageSwift, entries)
 }

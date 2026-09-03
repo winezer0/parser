@@ -11,32 +11,34 @@ import (
 func (m *parserOwnedNodeMaterializer) parserOwnedTypeNodeID(tn basetypes.ToNode) string {
 	lang := nonEmptyString(tn.Language, m.em.Language)
 	name := builtinTypeName(lang, tn)
-	builtin := isBuiltinTypeName(lang, tn.Name) && !isStdTypeName(lang, tn)
-	pkgName := basetypes.XStdlibPkgName
-	if builtin {
-		pkgName = basetypes.XBuiltinPkgName
+	layer := basetypes.SystemLayerStdlib
+	if isBuiltinTypeName(lang, tn.Name) && !isStdTypeName(lang, tn) {
+		layer = basetypes.SystemLayerBuiltin
 	}
+	pkgName := systemPackageName(lang, tn.PkgName, layer)
 	toNode := basetypes.ToNode{
-		NodeKind:   basetypes.KindType,
-		Name:       name,
-		PkgName:    pkgName,
-		Language:   lang,
-		IsResolved: true,
+		NodeKind:    basetypes.KindType,
+		Name:        name,
+		PkgName:     pkgName,
+		SystemLayer: layer,
+		Language:    lang,
+		IsResolved:  true,
 	}
 	id := basetypes.ToNodeIDWithContext(toNode, m.em.Context)
 	if !m.seen[id] {
-		id = m.addParserOwnedTypeNode(id, name, lang, pkgName)
+		id = m.addParserOwnedTypeNode(id, name, lang, pkgName, layer)
 	}
 	return id
 }
 
-func (m *parserOwnedNodeMaterializer) addParserOwnedTypeNode(id, name, lang, pkgName string) string {
+func (m *parserOwnedNodeMaterializer) addParserOwnedTypeNode(id, name, lang, pkgName string, layer basetypes.SystemLayer) string {
 	node := &basetypes.Node{
 		ID:                id,
 		Kind:              basetypes.KindType,
 		Name:              name,
 		Language:          lang,
 		PkgName:           pkgName,
+		SystemLayer:       layer,
 		ModuleClass:       basetypes.ModuleStandardLibrary,
 		ResolutionState:   basetypes.ResolutionExternal,
 		DeclarationOrigin: basetypes.DeclarationSynthetic,
@@ -46,6 +48,7 @@ func (m *parserOwnedNodeMaterializer) addParserOwnedTypeNode(id, name, lang, pkg
 	// parser file for ordinary declarations, which must not leak into this ID.
 	node.FilePath = ""
 	node.QualName = ""
+	node.PkgName = pkgName
 	node.InitID()
 	m.em.Result.AddNode(node)
 	m.seen[node.ID] = true
@@ -55,28 +58,31 @@ func (m *parserOwnedNodeMaterializer) addParserOwnedTypeNode(id, name, lang, pkg
 func (m *parserOwnedNodeMaterializer) builtinFunctionNodeID(tn basetypes.ToNode) string {
 	lang := nonEmptyString(tn.Language, m.em.Language)
 	name := builtinFunctionName(nonEmptyString(tn.Method, tn.Name))
-	pkgName := parserOwnedFunctionPackage(lang, name)
+	layer := parserOwnedFunctionLayer(lang, name)
+	pkgName := systemPackageName(lang, tn.PkgName, layer)
 	toNode := basetypes.ToNode{
-		NodeKind:   basetypes.KindFunction,
-		Name:       name,
-		PkgName:    pkgName,
-		Language:   lang,
-		IsResolved: true,
+		NodeKind:    basetypes.KindFunction,
+		Name:        name,
+		PkgName:     pkgName,
+		SystemLayer: layer,
+		Language:    lang,
+		IsResolved:  true,
 	}
 	id := basetypes.ToNodeIDWithContext(toNode, m.em.Context)
 	if !m.seen[id] {
-		id = m.addBuiltinFunctionNode(id, name, lang, pkgName)
+		id = m.addBuiltinFunctionNode(id, name, lang, pkgName, layer)
 	}
 	return id
 }
 
-func (m *parserOwnedNodeMaterializer) addBuiltinFunctionNode(id, name, lang, pkgName string) string {
+func (m *parserOwnedNodeMaterializer) addBuiltinFunctionNode(id, name, lang, pkgName string, layer basetypes.SystemLayer) string {
 	node := &basetypes.Node{
 		ID:                id,
 		Kind:              basetypes.KindFunction,
 		Name:              name,
 		Language:          lang,
 		PkgName:           pkgName,
+		SystemLayer:       layer,
 		ModuleClass:       basetypes.ModuleStandardLibrary,
 		ResolutionState:   basetypes.ResolutionExternal,
 		DeclarationOrigin: basetypes.DeclarationSynthetic,
@@ -84,17 +90,25 @@ func (m *parserOwnedNodeMaterializer) addBuiltinFunctionNode(id, name, lang, pkg
 	node = m.em.PrepareNode(node)
 	node.FilePath = ""
 	node.QualName = ""
+	node.PkgName = pkgName
 	node.InitID()
 	m.em.Result.AddNode(node)
 	m.seen[node.ID] = true
 	return node.ID
 }
 
-func parserOwnedFunctionPackage(language, name string) string {
-	if builtin.IsLanguageIntrinsic(language, name) {
-		return basetypes.XBuiltinPkgName
+func parserOwnedFunctionLayer(language, name string) basetypes.SystemLayer {
+	if builtin.IsBuiltin(language, name) {
+		return basetypes.SystemLayerBuiltin
 	}
-	return basetypes.XStdlibPkgName
+	return basetypes.SystemLayerStdlib
+}
+
+func systemPackageName(language, pkgName string, layer basetypes.SystemLayer) string {
+	if layer != basetypes.SystemLayerStdlib || !stdlib.IsStdLib(language, pkgName) {
+		return ""
+	}
+	return pkgName
 }
 
 func isBuiltinTypeEndpoint(edge *basetypes.Edge, tn basetypes.ToNode, fallbackLang string) bool {
@@ -117,7 +131,7 @@ func isBuiltinFunctionEndpoint(edge *basetypes.Edge, tn basetypes.ToNode, fallba
 	}
 	lang := nonEmptyString(tn.Language, fallbackLang)
 	name := builtinFunctionName(nonEmptyString(tn.Method, tn.Name))
-	return builtin.IsLanguageIntrinsic(lang, name) || stdlib.IsParserOwnedFunction(lang, name)
+	return builtin.IsBuiltin(lang, name) || IsParserOwnedFunction(lang, name)
 }
 
 func isBuiltinConstructorEndpoint(edge *basetypes.Edge, tn basetypes.ToNode, fallbackLang string) bool {

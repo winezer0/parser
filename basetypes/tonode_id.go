@@ -6,18 +6,19 @@ import (
 )
 
 const (
-	QualNameMark   = "QualName"
-	PkgNameMark    = "PkgName"
-	ScopeIDMark    = "ScopeID"
-	TypeNameMark   = "TypeName"
-	MethodMark     = "Method"
-	ImportTypeMark = "ImportType"
-	LanguageMark   = "Language"
-	EcosysMark     = "Ecosys"
-	PosIndexMark   = "PosIndex"
-	ArgCountMark   = "ArgCount"
-	AliasMark      = "Alias"
-	VersionMark    = "Version"
+	QualNameMark    = "QualName"
+	PkgNameMark     = "PkgName"
+	ScopeIDMark     = "ScopeID"
+	TypeNameMark    = "TypeName"
+	MethodMark      = "Method"
+	ImportTypeMark  = "ImportType"
+	LanguageMark    = "Language"
+	EcosysMark      = "Ecosys"
+	PosIndexMark    = "PosIndex"
+	ArgCountMark    = "ArgCount"
+	AliasMark       = "Alias"
+	VersionMark     = "Version"
+	SystemLayerMark = "SystemLayer"
 )
 
 // ToNodeID encodes a ToNode into the unified format.
@@ -69,7 +70,7 @@ func isAllowedIdentityKey(key string) bool {
 	switch key {
 	case QualNameMark, PkgNameMark, ScopeIDMark, TypeNameMark, MethodMark,
 		ImportTypeMark, LanguageMark, EcosysMark, PosIndexMark, ArgCountMark,
-		AliasMark, VersionMark:
+		AliasMark, VersionMark, SystemLayerMark:
 		return true
 	default:
 		return false
@@ -143,6 +144,9 @@ func (t ToNode) encodeToNode() string {
 	}
 	if t.PkgName != "" {
 		fmt.Fprintf(&b, "::[%s:%s]", PkgNameMark, t.PkgName)
+	}
+	if t.SystemLayer != SystemLayerNone {
+		fmt.Fprintf(&b, "::[%s:%s]", SystemLayerMark, t.SystemLayer)
 	}
 	if t.ScopeID != "" {
 		fmt.Fprintf(&b, "::[%s:%s]", ScopeIDMark, t.ScopeID)
@@ -250,6 +254,8 @@ func ParseUnifiedNodeID(id string) ToNode {
 			tn.QualName = valStr
 		case PkgNameMark:
 			tn.PkgName = valStr
+		case SystemLayerMark:
+			tn.SystemLayer = SystemLayer(valStr)
 		case ScopeIDMark:
 			tn.ScopeID = valStr
 		case TypeNameMark:

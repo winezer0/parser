@@ -21,6 +21,7 @@ func CanonicalNodeFromToNode(target ToNode) (*Node, error) {
 		StartLine:   target.StartLine,
 		StartCol:    target.StartCol,
 		PkgName:     target.PkgName,
+		SystemLayer: target.SystemLayer,
 		TypeName:    target.TypeName,
 		Language:    target.Language,
 		Ecosys:      target.Ecosys,

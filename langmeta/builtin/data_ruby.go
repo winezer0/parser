@@ -20,22 +20,6 @@ var rubyBuiltins = map[string]basetypes.NodeKind{
 	"Kernel.load":             basetypes.KindFunction,
 	"Kernel.require":          basetypes.KindFunction,
 	"Kernel.require_relative": basetypes.KindFunction,
-	"Marshal.load":            basetypes.KindFunction,
-	"YAML.load":               basetypes.KindFunction,
-	"YAML.safe_load":          basetypes.KindFunction,
-	"JSON.parse":              basetypes.KindFunction,
-	"IO.popen":                basetypes.KindFunction,
-	"Open3.popen3":            basetypes.KindFunction,
-	"Open3.popen2":            basetypes.KindFunction,
-	"Open3.popen2e":           basetypes.KindFunction,
-
-	// File operations.
-	"File.read":  basetypes.KindFunction,
-	"File.write": basetypes.KindFunction,
-	"File.open":  basetypes.KindFunction,
-	"IO.read":    basetypes.KindFunction,
-	"IO.write":   basetypes.KindFunction,
-
 	// Common methods (via Object/Kernel).
 	"puts":          basetypes.KindFunction,
 	"print":         basetypes.KindFunction,

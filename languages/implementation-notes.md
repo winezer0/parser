@@ -429,5 +429,5 @@ All modified packages build and test clean:
 
 ## 2026-09-03: Parser-owned function namespace
 
-- Parser-owned functions now distinguish intrinsic language functions from standard-library APIs. Go, Python, and PHP intrinsic functions retain `_x_builtin_`; C, C++, C#, Java, Kotlin, Rust, JavaScript, and TypeScript catalog functions use `_x_stdlib_`.
-- The distinction is applied when materializing parser-owned function nodes, preserving `_x_builtin_` for true language builtins while giving standard-library calls one canonical namespace.
+- Parser-owned functions now distinguish intrinsic language functions from standard-library APIs through `SystemLayerBuiltin` and `SystemLayerStdlib`.
+- Synthetic system nodes keep an empty package unless the parser has a verified real standard-library package path; no pseudo namespace is generated.

@@ -41,6 +41,9 @@ type Node struct {
 	// For TypeScript: package.json name plus the module path.
 	// It is filled automatically by the language extractor through NodeEmitter.
 	PkgName string `json:"pkg_name,omitempty"`
+	// SystemLayer identifies whether the node is a language builtin, standard
+	// library symbol, common third-party package, or an ordinary project symbol.
+	SystemLayer SystemLayer `json:"system_layer,omitempty"`
 
 	// TypeName is the owning type name. It is only meaningful for member-like nodes:
 	//   KindMethod     -> owning class, interface, or trait

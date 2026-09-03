@@ -96,7 +96,7 @@ func MakeToNode(lang, name string) basetypes.ToNode {
 		// builtin even when it is not present in the registry.
 		kind = basetypes.KindFunction
 	}
-	tn := basetypes.ToNode{NodeKind: kind, Language: lang, Name: name, IsResolved: true}
+	tn := basetypes.ToNode{NodeKind: kind, Language: lang, Name: name, SystemLayer: basetypes.SystemLayerBuiltin, IsResolved: true}
 	if kind == basetypes.KindMethod {
 		if dot := strings.LastIndexByte(name, '.'); dot > 0 && dot+1 < len(name) && name[dot-1] != '*' {
 			tn.TypeName = name[:dot]

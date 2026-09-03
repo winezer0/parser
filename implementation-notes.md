@@ -129,6 +129,6 @@ edges remain unresolved until codeindex confirms the cross-file class method.
 
 ## 2026-09-03: Parser-owned callable namespace classification
 
-- `langmeta/builtin` now owns the explicit language-intrinsic function classification used for `_x_builtin_` endpoints; its existing security-oriented builtin registry keeps its original meaning.
-- `langmeta/stdlib` now owns parser-materialized standard-library callable names used for `_x_stdlib_` endpoints.
+- `langmeta/builtin` now owns language-provided symbols only; parser-owned callable names live with their parser helpers.
+- `langmeta/stdlib` now owns standard-library package/API metadata with real package paths and per-language Go data files.
 - `langutils` only coordinates endpoint recognition and materialization; it no longer maintains a duplicate function namespace catalog.

@@ -24,21 +24,22 @@ func (n *Node) NodeID() string {
 
 func (n *Node) identityToNode() ToNode {
 	return ToNode{
-		ID:         n.ID,
-		FilePath:   n.FilePath,
-		Name:       n.Name,
-		NodeKind:   n.Kind,
-		StartLine:  n.StartLine,
-		StartCol:   n.StartCol,
-		PkgName:    n.PkgName,
-		TypeName:   n.TypeName,
-		QualName:   n.QualName,
-		Language:   n.Language,
-		Ecosys:     n.Ecosys,
-		Version:    n.Version,
-		ScopeID:    n.ScopeID,
-		ArgCount:   n.ArgCount,
-		IsResolved: true,
+		ID:          n.ID,
+		FilePath:    n.FilePath,
+		Name:        n.Name,
+		NodeKind:    n.Kind,
+		StartLine:   n.StartLine,
+		StartCol:    n.StartCol,
+		PkgName:     n.PkgName,
+		SystemLayer: n.SystemLayer,
+		TypeName:    n.TypeName,
+		QualName:    n.QualName,
+		Language:    n.Language,
+		Ecosys:      n.Ecosys,
+		Version:     n.Version,
+		ScopeID:     n.ScopeID,
+		ArgCount:    n.ArgCount,
+		IsResolved:  true,
 	}
 }
 

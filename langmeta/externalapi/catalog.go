@@ -46,12 +46,15 @@ type Method struct {
 }
 
 var (
-	fingerprintOnce sync.Once
-	fingerprint     string
-	functionIndex   map[string]Function
-	factoryIndex    map[string]Factory
-	methodIndex     map[string]Method
-	methodsByName   map[string][]Method
+	externalFunctions = append(append(append(append([]Function{}, externalFunctionsGo...), externalFunctionsPython...), externalFunctionsJavaScript...), externalFunctionsTypeScript...)
+	externalFactories = append(append(append([]Factory{}, externalFactoriesGo...), externalFactoriesPython...), externalFactoriesJavaScript...)
+	externalMethods   = append(append(append([]Method{}, externalMethodsGo...), externalMethodsPython...), externalMethodsJavaScript...)
+	fingerprintOnce   sync.Once
+	fingerprint       string
+	functionIndex     map[string]Function
+	factoryIndex      map[string]Factory
+	methodIndex       map[string]Method
+	methodsByName     map[string][]Method
 )
 
 func init() {

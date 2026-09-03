@@ -1,8 +1,8 @@
-package stdlib
+package langutils
 
 import "github.com/winezer0/parser/basetypes"
 
-// parserOwnedFunctionNames lists standard-library callables materialized without source packages.
+// parserOwnedFunctionNames lists callables materialized by a parser without a source package.
 var parserOwnedFunctionNames = map[string]map[string]bool{
 	basetypes.LanguageC: {
 		"printf": true, "strcmp": true, "fprintf": true, "sprintf": true,
@@ -38,7 +38,7 @@ var parserOwnedFunctionNames = map[string]map[string]bool{
 	},
 }
 
-// IsParserOwnedFunction reports whether a callable is a synthetic standard-library endpoint.
+// IsParserOwnedFunction reports whether a callable is materialized without a source package.
 func IsParserOwnedFunction(language, name string) bool {
 	return parserOwnedFunctionNames[language][name]
 }

@@ -3,7 +3,7 @@ package builtin
 import "github.com/winezer0/parser/basetypes"
 
 func init() {
-	Register(basetypes.LanguagePython, map[string]basetypes.NodeKind{
+	entries := map[string]basetypes.NodeKind{
 		// Built-in functions.
 		"abs":          basetypes.KindFunction,
 		"all":          basetypes.KindFunction,
@@ -117,5 +117,6 @@ func init() {
 		"set.add":        basetypes.KindMethod,
 		"set.discard":    basetypes.KindMethod,
 		"set.union":      basetypes.KindMethod,
-	})
+	}
+	Register(basetypes.LanguagePython, entries)
 }
