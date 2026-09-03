@@ -204,6 +204,7 @@ func (h *CSharpHandler) ProcessBaseValueFlow(src []byte, em *tsemitter.NodeEmitt
 // ProcessFramework emits C# framework semantic edges (AspNet/EFCore)
 func (h *CSharpHandler) ProcessFramework(src []byte, em *tsemitter.NodeEmitter, ctx *basetypes.HandlerCtx) {
 	index := ctx.GetSyntaxFacts(em.Root)
+	h.emitAzureFunctionRoutes(em, src)
 	h.emitAspNetEdges(em, src, ctx)
 	h.emitAspNetMinimalRoutes(src, em)
 	h.emitEFCoreEdgesWithIndex(index, src, em.FilePath, em.Result)

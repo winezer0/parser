@@ -1,6 +1,7 @@
 package csharp
 
 import (
+	"regexp"
 	"strings"
 
 	"github.com/winezer0/parser/basetypes"
@@ -18,6 +19,12 @@ var aspnetRouteAttrs = map[string]string{
 	"HttpHead":    "HEAD",
 	"HttpOptions": "OPTIONS",
 }
+
+var (
+	azureHTTPTriggerRe = regexp.MustCompile(`(?s)\[HttpTrigger\s*\((.*?)\)\]`)
+	azureHTTPMethodRe  = regexp.MustCompile(`(?i)["'](GET|POST|PUT|DELETE|PATCH|HEAD|OPTIONS)["']`)
+	azureHTTPRouteRe   = regexp.MustCompile(`(?i)\bRoute\s*=\s*["']([^"']+)["']`)
+)
 
 func (h *CSharpHandler) emitAspNetEdges(em *tsemitter.NodeEmitter, src []byte, ctx *basetypes.HandlerCtx) {
 	result := em.Result
@@ -46,6 +53,61 @@ func (h *CSharpHandler) emitAspNetEdges(em *tsemitter.NodeEmitter, src []byte, c
 			h.emitAspNetActionAttr(n, parent, src, em, funcRanges)
 		}
 	}
+}
+
+// emitAzureFunctionRoutes extracts explicit Azure Functions HTTP trigger routes.
+func (h *CSharpHandler) emitAzureFunctionRoutes(em *tsemitter.NodeEmitter, src []byte) {
+	text := string(src)
+	for _, match := range azureHTTPTriggerRe.FindAllStringSubmatchIndex(text, -1) {
+		body := text[match[2]:match[3]]
+		routeMatch := azureHTTPRouteRe.FindStringSubmatch(body)
+		if len(routeMatch) != 2 || routeMatch[1] == "" {
+			continue
+		}
+		line := lineAtCSharpOffset(text, match[0])
+		methodNode := findCSharpMethodAtLine(em.Result, line)
+		if methodNode == nil {
+			continue
+		}
+		methods := azureHTTPMethods(body)
+		if len(methods) == 0 {
+			methods = []string{"ANY"}
+		}
+		canonical, _ := graphrelations.NormalizeRoutePath(routeMatch[1])
+		for _, method := range methods {
+			contractID := graphrelations.BuildContractID("http", method, canonical)
+			emitCSharpRouteEventWithProof(canonical, method, contractID, methodNode.ID, line, basetypes.FrameworkASPNet, methodNode.Name, "azure_functions_http_trigger", em)
+		}
+	}
+}
+
+func azureHTTPMethods(body string) []string {
+	seen := make(map[string]struct{})
+	var methods []string
+	for _, match := range azureHTTPMethodRe.FindAllStringSubmatch(body, -1) {
+		method := strings.ToUpper(match[1])
+		if _, exists := seen[method]; exists {
+			continue
+		}
+		seen[method] = struct{}{}
+		methods = append(methods, method)
+	}
+	return methods
+}
+
+func findCSharpMethodAtLine(result *basetypes.ExtractionResult, line int) *basetypes.Node {
+	if result == nil {
+		return nil
+	}
+	for _, node := range result.Nodes {
+		if node == nil || node.Kind != basetypes.KindMethod || node.StartLine > line {
+			continue
+		}
+		if node.EndLine == 0 || node.EndLine >= line {
+			return node
+		}
+	}
+	return nil
 }
 
 func (h *CSharpHandler) emitAspNetControllerAttr(attrList *sitter.Node, classNode *sitter.Node, src []byte, result *basetypes.ExtractionResult) {
@@ -138,6 +200,10 @@ func (h *CSharpHandler) emitAspNetActionAttr(attrList *sitter.Node, methodNode *
 
 // emitCSharpRouteEvent emits a C# ASP.NET routing event KindEvent node
 func emitCSharpRouteEvent(path, method, contractID, callerID string, line int, framework, handler string, em *tsemitter.NodeEmitter) {
+	emitCSharpRouteEventWithProof(path, method, contractID, callerID, line, framework, handler, "", em)
+}
+
+func emitCSharpRouteEventWithProof(path, method, contractID, callerID string, line int, framework, handler, proof string, em *tsemitter.NodeEmitter) {
 	filePath := em.FilePath
 	result := em.Result
 	node := &basetypes.Node{
@@ -154,6 +220,10 @@ func emitCSharpRouteEvent(path, method, contractID, callerID string, line int, f
 			basetypes.MetaFramework:  framework,
 			basetypes.MetaContractID: contractID,
 		},
+	}
+	if proof != "" {
+		node.Meta[basetypes.MetaRouterFrameworkProof] = proof
+		node.Meta[basetypes.MetaRouterResolutionState] = basetypes.RouterResolutionResolved
 	}
 	if handler != "" {
 		node.Meta[basetypes.MetaRouteHandlers] = []string{handler}

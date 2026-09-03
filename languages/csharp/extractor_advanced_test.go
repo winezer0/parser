@@ -328,6 +328,40 @@ public class UsersController {
 	}
 }
 
+func TestCSharpAzureFunctionHTTPTrigger(t *testing.T) {
+	src := []byte(`using Microsoft.Azure.Functions.Worker;
+
+public class UserFunctions {
+    [Function("Users")]
+    public string Run([HttpTrigger(AuthorizationLevel.Function, "get", "post", Route = "users/{id}")] object request) {
+        return "ok";
+    }
+}
+`)
+	result, err := NewCSharpExtractor().Extract("UserFunctions.cs", src, nil)
+	if err != nil {
+		t.Fatal(err)
+	}
+	want := map[string]bool{"GET": false, "POST": false}
+	for _, node := range result.Nodes {
+		if node == nil || node.Kind != basetypes.KindEvent || node.Meta[basetypes.MetaFramework] != basetypes.FrameworkASPNet {
+			continue
+		}
+		if node.Meta[basetypes.MetaPath] != "/users/{p1}" || node.Meta[basetypes.MetaRouterFrameworkProof] != "azure_functions_http_trigger" {
+			continue
+		}
+		method, _ := node.Meta[basetypes.MetaHTTPMethod].(string)
+		if _, ok := want[method]; ok {
+			want[method] = true
+		}
+	}
+	for method, found := range want {
+		if !found {
+			t.Fatalf("missing Azure Functions %s route", method)
+		}
+	}
+}
+
 func TestCSharpAspNetRouteRegistrationDoesNotEmitCall(t *testing.T) {
 	result, err := NewCSharpExtractor().Extract("UsersController.cs", []byte(`using Microsoft.AspNetCore.Mvc;
 
