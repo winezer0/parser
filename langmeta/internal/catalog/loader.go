@@ -32,6 +32,22 @@ type CallableGroups struct {
 	Methods   []metaconfig.CallableSpec
 }
 
+// LoadPackageRules loads package classification rules from language YAML files.
+func LoadPackageRules(files fs.FS, pattern string) (map[string]matcher.RuleSet, error) {
+	catalogs, err := LoadLanguageCatalog(files, pattern)
+	if err != nil {
+		return nil, err
+	}
+	result := make(map[string]matcher.RuleSet, len(catalogs))
+	for _, languageCatalog := range catalogs {
+		result[languageCatalog.Language] = matcher.RuleSet{
+			Normalization: languageCatalog.Normalization,
+			Rules:         languageCatalog.PackageRules,
+		}
+	}
+	return result, nil
+}
+
 // GroupCallables partitions callables using the shared callable vocabulary.
 func GroupCallables(specs []metaconfig.CallableSpec) CallableGroups {
 	var groups CallableGroups

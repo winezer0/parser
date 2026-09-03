@@ -140,3 +140,4 @@ edges remain unresolved until codeindex confirms the cross-file class method.
 - Extracted callable YAML loading and data-file language validation into `langmeta/internal/catalog`; strict schema and duplicate-entry validation remain centralized in `metaconfig`.
 - `stdlib` now uses one shared catalog pass to decode package rules and callable symbols together; `externalapi` reuses the same callable grouping path without sharing its data source or indexes.
 - Omitted `normalization` now consistently means `identity`, so redundant identity entries were removed from standard-library YAML. Matcher tests cover exact, prefix, root, custom separators, normalization, and boundary cases.
+- `thirdparty` now reuses `internal/catalog.LoadPackageRules`, and package-rule `match` values are trimmed before validation so stdlib and common-package sources share the same loading contract.

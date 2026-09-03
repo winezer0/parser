@@ -31,6 +31,10 @@ func TestLoadLanguageCatalogDecodesPackageRulesAndCallablesTogether(t *testing.T
 	if len(catalogs) != 1 || catalogs[0].Language != "python" || catalogs[0].Normalization != "top_level" || len(catalogs[0].PackageRules) != 1 || len(catalogs[0].Callables) != 1 {
 		t.Fatalf("LoadLanguageCatalog() = %#v, want one normalized catalog with one rule and callable", catalogs)
 	}
+	rules, err := LoadPackageRules(files, "data_*.yaml")
+	if err != nil || len(rules) != 1 || len(rules["python"].Rules) != 1 {
+		t.Fatalf("LoadPackageRules() = %#v, %v; want one language with one rule", rules, err)
+	}
 }
 
 func TestGroupCallables(t *testing.T) {

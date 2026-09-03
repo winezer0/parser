@@ -56,6 +56,16 @@ func TestCompilePackageRulesRejectsDuplicates(t *testing.T) {
 	}
 }
 
+func TestCompilePackageRulesTrimsMatch(t *testing.T) {
+	rules, err := CompilePackageRules([]PackageRule{{Pattern: "fmt", Match: " prefix "}}, "test")
+	if err != nil {
+		t.Fatalf("CompilePackageRules() error = %v", err)
+	}
+	if len(rules) != 1 || rules[0].Mode != "prefix" {
+		t.Fatalf("CompilePackageRules() = %#v, want one prefix rule", rules)
+	}
+}
+
 func TestParseNormalization(t *testing.T) {
 	tests := []struct {
 		name    string

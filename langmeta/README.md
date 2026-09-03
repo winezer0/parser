@@ -168,7 +168,7 @@ Go、Python、JavaScript、PHP、Java、C#、Ruby、Swift
 该包只负责判断导入路径是否属于已登记的常用第三方包：
 
 - `IsCommonPackage(lang, packagePath)`：判断是否属于已登记的常用第三方包；
-- `data_<lang>.yaml` 保存包规则，并使用统一的严格加载与匹配机制。
+- `data_<lang>.yaml` 保存包规则，并使用 `internal/catalog.LoadPackageRules` 的统一严格加载与匹配机制。
 
 该判断结果用于生成 `SystemLayerCommon`，不表示包内具体 API 一定存在。
 

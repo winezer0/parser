@@ -177,7 +177,7 @@ func CompilePackageRules(values []PackageRule, context string) ([]matcher.Packag
 	seen := make(map[string]struct{}, len(values))
 	for _, value := range values {
 		pattern := strings.TrimSpace(value.Pattern)
-		mode := matcher.Mode(value.Match)
+		mode := matcher.Mode(strings.TrimSpace(value.Match))
 		if pattern == "" || (mode != matcher.Exact && mode != matcher.Prefix && mode != matcher.Root) {
 			return nil, fmt.Errorf("%s package rule has invalid pattern %q or match %q", context, value.Pattern, value.Match)
 		}
