@@ -9,7 +9,9 @@ import (
 	"github.com/winezer0/parser/tsemitter"
 )
 
-var flaskRouteRe = regexp.MustCompile(`([A-Za-z_]\w*)\.((?:route|get|post|put|delete|patch))\s*\(\s*['"](\/[^'"]*)['"]`)
+var flaskRouteRe = regexp.MustCompile(`([A-Za-z_]\w*)\.((?:route|get|post|put|delete|patch))\s*\(\s*['"](\/[^'"]*)['"]([^)]*)\)`)
+var flaskMethodsRe = regexp.MustCompile(`\bmethods\s*=\s*[\[(]([^\])}]*)[\])]`)
+var flaskHTTPMethodRe = regexp.MustCompile(`["']([A-Za-z]+)["']`)
 var flaskBlueprintPrefixRe = regexp.MustCompile(`(?ms)\b([A-Za-z_]\w*)\s*=\s*Blueprint\s*\([^)]*?\burl_prefix\s*=\s*['"]([^'"]+)['"]`)
 var flaskBlueprintMountRe = regexp.MustCompile(`(?ms)\b([A-Za-z_]\w*)\.register_blueprint\s*\(\s*([A-Za-z_]\w*)[^)]*?\burl_prefix\s*=\s*['"]([^'"]+)['"]`)
 
@@ -19,6 +21,7 @@ var flaskRouteMethods = map[string]bool{
 }
 
 type flaskRouteEvent struct {
+	method  string
 	path    string
 	router  string
 	handler string
@@ -39,12 +42,15 @@ func (h *PyHandler) detectPyFlaskRoutes(index *basetypes.SyntaxFacts, src []byte
 		if prefix := prefixes[m[1]]; prefix != "" {
 			path = strings.TrimRight(prefix, "/") + "/" + strings.TrimLeft(path, "/")
 		}
-		events = append(events, flaskRouteEvent{
-			path:    path,
-			router:  m[1],
-			handler: pyDecoratorHandlerName(n, src),
-			line:    int(n.StartPoint().Row) + 1,
-		})
+		for _, method := range flaskRouteMethodsFromArgs(m[2], m[4]) {
+			events = append(events, flaskRouteEvent{
+				method:  method,
+				path:    path,
+				router:  m[1],
+				handler: pyDecoratorHandlerName(n, src),
+				line:    int(n.StartPoint().Row) + 1,
+			})
+		}
 	}
 	return events
 }
@@ -56,15 +62,16 @@ func (h *PyHandler) emitPyFlaskRoutes(events []flaskRouteEvent, em *tsemitter.No
 	seen := make(map[string]struct{}, len(events))
 	for _, e := range events {
 		canonical, paramNames := graphrelations.NormalizeRoutePath(e.path)
-		contractID := graphrelations.BuildContractID("http", "ANY", canonical)
+		contractID := graphrelations.BuildContractID("http", e.method, canonical)
 
-		if _, ok := seen[canonical]; ok {
+		if _, ok := seen[e.method+":"+canonical]; ok {
 			continue
 		}
-		seen[canonical] = struct{}{}
+		seen[e.method+":"+canonical] = struct{}{}
 		meta := map[string]any{
 			basetypes.MetaEventKind:       basetypes.EventKindRoute,
 			basetypes.MetaPath:            canonical,
+			basetypes.MetaHTTPMethod:      e.method,
 			basetypes.MetaFramework:       basetypes.FrameworkFlask,
 			basetypes.MetaContractID:      contractID,
 			basetypes.MetaRouterOperation: basetypes.RouterOperationRoute,
@@ -100,6 +107,24 @@ func (h *PyHandler) emitPyFlaskRoutes(events []flaskRouteEvent, em *tsemitter.No
 		}
 		em.Result.AddEdge(em.PrepareEdge(edge))
 	}
+}
+
+func flaskRouteMethodsFromArgs(routeMethod, args string) []string {
+	if routeMethod != "route" {
+		return []string{strings.ToUpper(routeMethod)}
+	}
+	match := flaskMethodsRe.FindStringSubmatch(args)
+	if len(match) != 2 {
+		return []string{"ANY"}
+	}
+	var methods []string
+	for _, method := range flaskHTTPMethodRe.FindAllStringSubmatch(match[1], -1) {
+		methods = append(methods, strings.ToUpper(method[1]))
+	}
+	if len(methods) == 0 {
+		return []string{"ANY"}
+	}
+	return methods
 }
 
 func (h *PyHandler) minePyFlaskRoutes(src []byte, em *tsemitter.NodeEmitter, index *basetypes.SyntaxFacts) {

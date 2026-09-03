@@ -59,6 +59,34 @@ def list_users():
 	}
 }
 
+func TestPyFlaskRouteMethods(t *testing.T) {
+	src := []byte(`from flask import Flask
+app = Flask(__name__)
+
+@app.route('/users', methods=['GET', 'POST'])
+def users():
+    return 'ok'
+`)
+	result, err := NewPythonExtractor().Extract("app.py", src, nil)
+	if err != nil {
+		t.Fatal(err)
+	}
+	want := map[string]bool{"GET": false, "POST": false}
+	for _, node := range result.Nodes {
+		if node == nil || node.Meta[basetypes.MetaFramework] != basetypes.FrameworkFlask || node.Meta[basetypes.MetaEventKind] != basetypes.EventKindRoute {
+			continue
+		}
+		if method, _ := node.Meta[basetypes.MetaHTTPMethod].(string); method != "" {
+			want[method] = true
+		}
+	}
+	for method, found := range want {
+		if !found {
+			t.Fatalf("missing Flask %s route", method)
+		}
+	}
+}
+
 func TestPyFlaskBlueprintMountFacts(t *testing.T) {
 	plugin := []byte(`from flask import Blueprint
 bp = Blueprint('api', __name__)
@@ -143,6 +171,34 @@ def create_item():
 	}
 	if !foundHandler {
 		t.Fatal("expected FastAPI route handler metadata")
+	}
+}
+
+func TestPyFastAPIApiRouteMethods(t *testing.T) {
+	src := []byte(`from fastapi import FastAPI
+app = FastAPI()
+
+@app.api_route('/items', methods=['GET', 'POST'])
+def items():
+    return []
+`)
+	result, err := NewPythonExtractor().Extract("main.py", src, nil)
+	if err != nil {
+		t.Fatal(err)
+	}
+	want := map[string]bool{"GET": false, "POST": false}
+	for _, node := range result.Nodes {
+		if node == nil || node.Meta[basetypes.MetaFramework] != basetypes.FrameworkFastAPI || node.Meta[basetypes.MetaEventKind] != basetypes.EventKindRoute {
+			continue
+		}
+		if method, _ := node.Meta[basetypes.MetaHTTPMethod].(string); method != "" {
+			want[method] = true
+		}
+	}
+	for method, found := range want {
+		if !found {
+			t.Fatalf("missing FastAPI api_route %s route", method)
+		}
 	}
 }
 

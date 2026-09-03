@@ -10,6 +10,9 @@ import (
 )
 
 var fastapiRouteRe = regexp.MustCompile(`([A-Za-z_]\w*)\.((?:get|post|put|delete|patch|options|head|trace))\s*\(\s*['"](\/[^'"]*)['"]`)
+var fastapiAPIRouteRe = regexp.MustCompile(`([A-Za-z_]\w*)\.api_route\s*\(\s*['"]([^'"]*)['"]([^)]*)\)`)
+var fastapiMethodsRe = regexp.MustCompile(`\bmethods\s*=\s*[\[(]([^\])}]*)[\])]`)
+var fastapiHTTPMethodRe = regexp.MustCompile(`["']([A-Za-z]+)["']`)
 var fastapiRouterPrefixRe = regexp.MustCompile(`(?ms)\b([A-Za-z_]\w*)\s*=\s*APIRouter\s*\([^)]*?\bprefix\s*=\s*['"]([^'"]+)['"]`)
 var fastapiIncludeRouterRe = regexp.MustCompile(`(?ms)\b([A-Za-z_]\w*)\.include_router\s*\(\s*([A-Za-z_]\w*)\s*,[^)]*?\bprefix\s*=\s*['"]([^'"]+)['"]`)
 
@@ -34,20 +37,38 @@ func (h *PyHandler) detectPyFastAPIRoutes(index *basetypes.SyntaxFacts, src []by
 		text := strings.TrimSpace(n.Content(src))
 		text = strings.TrimPrefix(text, "@")
 		m := fastapiRouteRe.FindStringSubmatch(text)
+		if m != nil {
+			path := m[3]
+			if prefix := prefixes[m[1]]; prefix != "" {
+				path = strings.TrimRight(prefix, "/") + "/" + strings.TrimLeft(path, "/")
+			}
+			events = append(events, fastapiRouteEvent{
+				method:  m[2],
+				path:    path,
+				router:  m[1],
+				handler: pyDecoratorHandlerName(n, src),
+				line:    int(n.StartPoint().Row) + 1,
+			})
+			continue
+		}
+		m = fastapiAPIRouteRe.FindStringSubmatch(text)
 		if m == nil {
 			continue
 		}
-		path := m[3]
+		methods := fastapiRouteMethodsFromArgs(m[3])
+		path := m[2]
 		if prefix := prefixes[m[1]]; prefix != "" {
 			path = strings.TrimRight(prefix, "/") + "/" + strings.TrimLeft(path, "/")
 		}
-		events = append(events, fastapiRouteEvent{
-			method:  m[2],
-			path:    path,
-			router:  m[1],
-			handler: pyDecoratorHandlerName(n, src),
-			line:    int(n.StartPoint().Row) + 1,
-		})
+		for _, method := range methods {
+			events = append(events, fastapiRouteEvent{
+				method:  method,
+				path:    path,
+				router:  m[1],
+				handler: pyDecoratorHandlerName(n, src),
+				line:    int(n.StartPoint().Row) + 1,
+			})
+		}
 	}
 	return events
 }
@@ -119,6 +140,24 @@ func fastapiRouterPrefixes(source string) map[string]string {
 		prefixes[match[1]] = match[2]
 	}
 	return prefixes
+}
+
+func fastapiRouteMethodsFromArgs(args string) []string {
+	match := fastapiMethodsRe.FindStringSubmatch(args)
+	if len(match) != 2 {
+		return []string{"GET"}
+	}
+	var methods []string
+	for _, method := range fastapiHTTPMethodRe.FindAllStringSubmatch(match[1], -1) {
+		name := strings.ToUpper(method[1])
+		if fastapiRouteMethods[strings.ToLower(name)] {
+			methods = append(methods, name)
+		}
+	}
+	if len(methods) == 0 {
+		return []string{"GET"}
+	}
+	return methods
 }
 
 // emitPyFastAPIRouterFacts emits include_router mount facts for resolver propagation.
