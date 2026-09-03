@@ -232,6 +232,25 @@ app.include_router(router, prefix='/api')
 	}
 }
 
+func TestPyFastAPIWebSocketRoute(t *testing.T) {
+	result, err := NewPythonExtractor().Extract("main.py", []byte(`from fastapi import FastAPI
+app = FastAPI()
+
+@app.websocket("/ws")
+async def websocket_endpoint(websocket):
+    pass
+`), nil)
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, node := range result.Nodes {
+		if node != nil && node.Meta[basetypes.MetaEventKind] == basetypes.EventKindWebSocket && node.Meta[basetypes.MetaFramework] == basetypes.FrameworkFastAPI {
+			return
+		}
+	}
+	t.Fatal("missing FastAPI WebSocket route")
+}
+
 func hasPyFastAPIRoute(result *basetypes.ExtractionResult, path, router string) bool {
 	for _, node := range result.Nodes {
 		if node != nil && node.Meta[basetypes.MetaFramework] == basetypes.FrameworkFastAPI && node.Meta[basetypes.MetaPath] == path && node.Meta[basetypes.MetaRouterSymbol] == router {
