@@ -14,6 +14,7 @@ var djangoURLPatternRe = regexp.MustCompile(`(?:path|re_path|url)\s*\(\s*['"]?([
 type djangoRouteEvent struct {
 	pattern string
 	view    string
+	method  string
 	line    int
 }
 
@@ -36,11 +37,10 @@ func (h *PyHandler) detectPyDjangoRoutes(index *basetypes.SyntaxFacts, src []byt
 		pattern := strings.Trim(m[1], "'\"")
 		view := m[2]
 		events = append(events, djangoRouteEvent{
-			pattern: pattern,
-			view:    view,
-			line:    int(n.StartPoint().Row) + 1,
+			pattern: pattern, view: view, method: "ANY", line: int(n.StartPoint().Row) + 1,
 		})
 	}
+	events = append(events, detectPyDRFRoutes(src)...)
 	return events
 }
 
@@ -50,19 +50,27 @@ func (h *PyHandler) emitPyDjangoRoutes(events []djangoRouteEvent, em *tsemitter.
 	}
 	seen := make(map[string]struct{}, len(events))
 	for _, e := range events {
+		method := strings.ToUpper(e.method)
+		if method == "" {
+			method = "ANY"
+		}
 		canonical, paramNames := graphrelations.NormalizeRoutePath(e.pattern)
-		contractID := graphrelations.BuildContractID("http", "ANY", canonical)
+		contractID := graphrelations.BuildContractID("http", method, canonical)
 
-		if _, ok := seen[canonical]; ok {
+		if _, ok := seen[method+":"+canonical]; ok {
 			continue
 		}
-		seen[canonical] = struct{}{}
+		seen[method+":"+canonical] = struct{}{}
 		meta := map[string]any{
-			basetypes.MetaEventKind:     basetypes.EventKindRoute,
-			basetypes.MetaPath:          canonical,
-			basetypes.MetaFramework:     basetypes.FrameworkDjango,
-			basetypes.MetaContractID:    contractID,
-			basetypes.MetaRouteHandlers: []string{e.view},
+			basetypes.MetaEventKind:             basetypes.EventKindRoute,
+			basetypes.MetaPath:                  canonical,
+			basetypes.MetaHTTPMethod:            method,
+			basetypes.MetaFramework:             basetypes.FrameworkDjango,
+			basetypes.MetaContractID:            contractID,
+			basetypes.MetaRouteHandlers:         []string{e.view},
+			basetypes.MetaRouterOperation:       basetypes.RouterOperationRoute,
+			basetypes.MetaRouterRawPath:         e.pattern,
+			basetypes.MetaRouterResolutionState: basetypes.RouterResolutionResolved,
 		}
 		if len(paramNames) > 0 {
 			meta[basetypes.MetaPathParams] = paramNames

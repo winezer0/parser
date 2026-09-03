@@ -251,6 +251,44 @@ async def websocket_endpoint(websocket):
 	t.Fatal("missing FastAPI WebSocket route")
 }
 
+func TestPyDjangoRESTFrameworkRouterRoutes(t *testing.T) {
+	result, err := NewPythonExtractor().Extract("urls.py", []byte(`from rest_framework.routers import DefaultRouter
+from rest_framework.viewsets import ViewSet
+from rest_framework.viewsets import ModelViewSet
+
+class UserViewSet(ViewSet):
+    def list(self, request): pass
+    def retrieve(self, request, pk=None): pass
+    def destroy(self, request, pk=None): pass
+
+class OrderViewSet(ModelViewSet):
+    pass
+
+router = DefaultRouter()
+router.register("users", UserViewSet)
+router.register("orders", OrderViewSet)
+`), nil)
+	if err != nil {
+		t.Fatal(err)
+	}
+	want := map[string]bool{"GET:/users": false, "GET:/users/{p1}": false, "DELETE:/users/{p1}": false,
+		"POST:/orders": false, "DELETE:/orders/{p1}": false}
+	for _, node := range result.Nodes {
+		if node == nil || node.Meta[basetypes.MetaFramework] != basetypes.FrameworkDjango || node.Meta[basetypes.MetaEventKind] != basetypes.EventKindRoute {
+			continue
+		}
+		key := node.Meta[basetypes.MetaHTTPMethod].(string) + ":" + node.Meta[basetypes.MetaPath].(string)
+		if _, ok := want[key]; ok {
+			want[key] = true
+		}
+	}
+	for key, found := range want {
+		if !found {
+			t.Fatalf("missing DRF route %s", key)
+		}
+	}
+}
+
 func hasPyFastAPIRoute(result *basetypes.ExtractionResult, path, router string) bool {
 	for _, node := range result.Nodes {
 		if node != nil && node.Meta[basetypes.MetaFramework] == basetypes.FrameworkFastAPI && node.Meta[basetypes.MetaPath] == path && node.Meta[basetypes.MetaRouterSymbol] == router {
