@@ -289,6 +289,32 @@ router.register("orders", OrderViewSet)
 	}
 }
 
+func TestPyDjangoChannelsWebSocketRoutes(t *testing.T) {
+	src := []byte(`from channels.routing import ProtocolTypeRouter, URLRouter
+from django.urls import re_path
+from . import consumers
+
+websocket_urlpatterns = [
+    re_path(r"ws/chat/$", consumers.ChatConsumer.as_asgi()),
+]
+
+application = ProtocolTypeRouter({"websocket": URLRouter(websocket_urlpatterns)})
+`)
+	result, err := NewPythonExtractor().Extract("routing.py", src, nil)
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, node := range result.Nodes {
+		if node == nil || node.Meta[basetypes.MetaEventKind] != basetypes.EventKindWebSocket {
+			continue
+		}
+		if node.Meta[basetypes.MetaFramework] == basetypes.FrameworkDjango && node.Meta[basetypes.MetaPath] == "ws/chat/$" {
+			return
+		}
+	}
+	t.Fatal("missing Django Channels WebSocket route")
+}
+
 func hasPyFastAPIRoute(result *basetypes.ExtractionResult, path, router string) bool {
 	for _, node := range result.Nodes {
 		if node != nil && node.Meta[basetypes.MetaFramework] == basetypes.FrameworkFastAPI && node.Meta[basetypes.MetaPath] == path && node.Meta[basetypes.MetaRouterSymbol] == router {
