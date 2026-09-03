@@ -507,3 +507,21 @@ async fn handler() -> &'static str { "ok" }`), nil)
 		}
 	}
 }
+
+func TestRustActixResourceRoute(t *testing.T) {
+	result, err := NewRustExtractor().Extract("main.rs", []byte(`use actix_web::{web, App};
+
+fn handler() -> &'static str { "ok" }
+fn configure(cfg: &mut web::ServiceConfig) {
+    cfg.service(web::resource("/users").route(web::get().to(handler)));
+}`), nil)
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, node := range result.Nodes {
+		if node != nil && node.Meta[basetypes.MetaFramework] == basetypes.FrameworkActix && node.Meta[basetypes.MetaHTTPMethod] == "GET" {
+			return
+		}
+	}
+	t.Fatal("missing Actix resource route")
+}

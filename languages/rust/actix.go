@@ -28,6 +28,7 @@ func (h *RustHandler) emitActixEdges(src []byte, em *tsemitter.NodeEmitter, ctx 
 	for _, n := range index.Nodes("attribute_item") {
 		h.emitActixRouteAttr(n, src, em, funcRanges)
 	}
+	h.emitActixBuilderRoutes(src, em, funcRanges)
 	for _, n := range index.Nodes("call_expression") {
 		h.emitActixServerRun(n, src, em, funcRanges)
 	}
