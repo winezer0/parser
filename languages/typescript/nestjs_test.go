@@ -346,3 +346,30 @@ class CatsModule {
 	}
 	t.Fatal("expected DI event node")
 }
+
+func TestNestJS_WebSocketGatewayMessages(t *testing.T) {
+	src := []byte(`import { SubscribeMessage, WebSocketGateway } from '@nestjs/websockets';
+
+@WebSocketGateway('chat')
+export class ChatGateway {
+  @SubscribeMessage('message')
+  handleMessage(client: unknown, payload: unknown) { return payload; }
+}
+`)
+	result, err := NewTypeScriptExtractor().Extract("chat.gateway.ts", src, nil)
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, node := range result.Nodes {
+		if node == nil || node.Meta[basetypes.MetaEventKind] != basetypes.EventKindWebSocket {
+			continue
+		}
+		if node.Meta[basetypes.MetaFramework] == basetypes.FrameworkNestJS && node.Meta[basetypes.MetaPath] == "/chat/message" {
+			handlers, _ := node.Meta[basetypes.MetaRouteHandlers].([]string)
+			if len(handlers) == 1 && handlers[0] == "handleMessage" {
+				return
+			}
+		}
+	}
+	t.Fatal("missing NestJS WebSocket gateway message")
+}
