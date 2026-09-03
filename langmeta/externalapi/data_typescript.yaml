@@ -1,0 +1,12 @@
+schema_version: 1
+symbols:
+    - package: axios
+      name: get
+      kind: function
+      arity:
+        min: 1
+    - package: axios
+      name: post
+      kind: function
+      arity:
+        min: 1

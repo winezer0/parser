@@ -1,0 +1,116 @@
+schema_version: 1
+symbols:
+    - name: DateTime
+      kind: type
+    - name: Exception
+      kind: type
+    - name: PDO
+      kind: type
+    - name: PDO::exec
+      kind: function
+    - name: PDO::query
+      kind: function
+    - name: PHP_EOL
+      kind: constant
+    - name: PHP_INT_MAX
+      kind: constant
+    - name: array_key_exists
+      kind: function
+    - name: array_merge
+      kind: function
+    - name: array_push
+      kind: function
+    - name: assert
+      kind: function
+    - name: bool
+      kind: type
+    - name: curl_exec
+      kind: function
+    - name: curl_init
+      kind: function
+    - name: empty
+      kind: function
+    - name: eval
+      kind: function
+    - name: exec
+      kind: function
+    - name: "false"
+      kind: constant
+    - name: fclose
+      kind: function
+    - name: file
+      kind: function
+    - name: file_get_contents
+      kind: function
+    - name: file_get_contents_http
+      kind: function
+    - name: file_put_contents
+      kind: function
+    - name: fopen
+      kind: function
+    - name: fread
+      kind: function
+    - name: fwrite
+      kind: function
+    - name: in_array
+      kind: function
+    - name: include
+      kind: function
+    - name: include_once
+      kind: function
+    - name: int
+      kind: type
+    - name: isset
+      kind: function
+    - name: json_decode
+      kind: function
+    - name: json_encode
+      kind: function
+    - name: mysqli
+      kind: type
+    - name: mysqli_connect
+      kind: function
+    - name: mysqli_query
+      kind: function
+    - name: "null"
+      kind: constant
+    - name: passthru
+      kind: function
+    - name: pcntl_exec
+      kind: function
+    - name: popen
+      kind: function
+    - name: preg_match
+      kind: function
+    - name: preg_replace
+      kind: function
+    - name: print_r
+      kind: function
+    - name: proc_open
+      kind: function
+    - name: require
+      kind: function
+    - name: require_once
+      kind: function
+    - name: shell_exec
+      kind: function
+    - name: stdClass
+      kind: type
+    - name: str_replace
+      kind: function
+    - name: string
+      kind: type
+    - name: strlen
+      kind: function
+    - name: substr
+      kind: function
+    - name: system
+      kind: function
+    - name: "true"
+      kind: constant
+    - name: unserialize
+      kind: function
+    - name: var_dump
+      kind: function
+    - name: void
+      kind: type

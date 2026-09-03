@@ -1,0 +1,41 @@
+schema_version: 1
+package_rules:
+    - pattern: \
+      match: prefix
+symbols:
+    - package: builtins
+      name: exec
+      kind: function
+      arity:
+        min: 1
+        max: 3
+    - package: builtins
+      name: passthru
+      kind: function
+      arity:
+        min: 1
+        max: 2
+    - package: builtins
+      name: popen
+      kind: function
+      arity:
+        min: 2
+        max: 2
+    - package: builtins
+      name: proc_open
+      kind: function
+      arity:
+        min: 3
+        max: 6
+    - package: builtins
+      name: shell_exec
+      kind: function
+      arity:
+        min: 1
+        max: 1
+    - package: builtins
+      name: system
+      kind: function
+      arity:
+        min: 1
+        max: 1

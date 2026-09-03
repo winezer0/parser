@@ -1,0 +1,130 @@
+schema_version: 1
+normalization: node_core
+package_rules:
+    - pattern: assert
+      match: prefix
+    - pattern: async_hooks
+      match: prefix
+    - pattern: buffer
+      match: prefix
+    - pattern: child_process
+      match: prefix
+    - pattern: cluster
+      match: prefix
+    - pattern: console
+      match: prefix
+    - pattern: constants
+      match: prefix
+    - pattern: crypto
+      match: prefix
+    - pattern: dgram
+      match: prefix
+    - pattern: diagnostics_channel
+      match: prefix
+    - pattern: dns
+      match: prefix
+    - pattern: domain
+      match: prefix
+    - pattern: events
+      match: prefix
+    - pattern: fs
+      match: prefix
+    - pattern: http
+      match: prefix
+    - pattern: http2
+      match: prefix
+    - pattern: https
+      match: prefix
+    - pattern: inspector
+      match: prefix
+    - pattern: module
+      match: prefix
+    - pattern: net
+      match: prefix
+    - pattern: os
+      match: prefix
+    - pattern: path
+      match: prefix
+    - pattern: perf_hooks
+      match: prefix
+    - pattern: process
+      match: prefix
+    - pattern: punycode
+      match: prefix
+    - pattern: querystring
+      match: prefix
+    - pattern: readline
+      match: prefix
+    - pattern: repl
+      match: prefix
+    - pattern: stream
+      match: prefix
+    - pattern: string_decoder
+      match: prefix
+    - pattern: sys
+      match: prefix
+    - pattern: timers
+      match: prefix
+    - pattern: tls
+      match: prefix
+    - pattern: trace_events
+      match: prefix
+    - pattern: tty
+      match: prefix
+    - pattern: url
+      match: prefix
+    - pattern: util
+      match: prefix
+    - pattern: v8
+      match: prefix
+    - pattern: vm
+      match: prefix
+    - pattern: wasi
+      match: prefix
+    - pattern: worker_threads
+      match: prefix
+    - pattern: zlib
+      match: prefix
+symbols:
+    - package: child_process
+      name: exec
+      kind: function
+      arity:
+        min: 1
+        max: 3
+    - package: child_process
+      name: execFile
+      kind: function
+      arity:
+        min: 1
+        max: 4
+    - package: child_process
+      name: execFileSync
+      kind: function
+      arity:
+        min: 1
+        max: 3
+    - package: child_process
+      name: execSync
+      kind: function
+      arity:
+        min: 1
+        max: 2
+    - package: child_process
+      name: fork
+      kind: function
+      arity:
+        min: 1
+        max: 3
+    - package: child_process
+      name: spawn
+      kind: function
+      arity:
+        min: 1
+        max: 3
+    - package: child_process
+      name: spawnSync
+      kind: function
+      arity:
+        min: 1
+        max: 3

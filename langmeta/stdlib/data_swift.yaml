@@ -1,0 +1,10 @@
+schema_version: 1
+package_rules:
+    - pattern: Dispatch
+      match: prefix
+    - pattern: Foundation
+      match: prefix
+    - pattern: Swift
+      match: prefix
+    - pattern: XCTest
+      match: prefix

@@ -1,0 +1,117 @@
+// Package catalog provides shared loaders for exact callable metadata.
+package catalog
+
+import (
+	"fmt"
+	"io/fs"
+	"path"
+	"strings"
+
+	"github.com/winezer0/parser/langmeta/internal/matcher"
+	"github.com/winezer0/parser/langmeta/internal/metaconfig"
+)
+
+type yamlSymbolData struct {
+	SchemaVersion             int `yaml:"schema_version"`
+	metaconfig.PackageCatalog `yaml:",inline"`
+	metaconfig.SymbolCatalog  `yaml:",inline"`
+}
+
+// LanguageCatalog contains all metadata decoded from one language YAML file.
+type LanguageCatalog struct {
+	Language      string
+	Normalization matcher.Normalization
+	PackageRules  []matcher.PackageRule
+	Callables     []metaconfig.CallableSpec
+}
+
+// CallableGroups partitions normalized callables by their runtime role.
+type CallableGroups struct {
+	Functions []metaconfig.CallableSpec
+	Factories []metaconfig.CallableSpec
+	Methods   []metaconfig.CallableSpec
+}
+
+// GroupCallables partitions callables using the shared callable vocabulary.
+func GroupCallables(specs []metaconfig.CallableSpec) CallableGroups {
+	var groups CallableGroups
+	for _, spec := range specs {
+		switch spec.Kind {
+		case metaconfig.CallableFunction:
+			groups.Functions = append(groups.Functions, spec)
+		case metaconfig.CallableFactory:
+			groups.Factories = append(groups.Factories, spec)
+		case metaconfig.CallableMethod:
+			groups.Methods = append(groups.Methods, spec)
+		}
+	}
+	return groups
+}
+
+// LoadLanguageCatalog loads each language YAML file once and returns both its
+// package rules and exact callable metadata.
+func LoadLanguageCatalog(files fs.FS, pattern string) ([]LanguageCatalog, error) {
+	var result []LanguageCatalog
+	err := metaconfig.LoadFS(files, pattern, func(name string, raw []byte) error {
+		var data yamlSymbolData
+		if err := metaconfig.DecodeStrict(raw, name, &data); err != nil {
+			return err
+		}
+		if err := metaconfig.ValidateSchema(data.SchemaVersion); err != nil {
+			return err
+		}
+		language, err := LanguageFromDataFilename(name)
+		if err != nil {
+			return err
+		}
+		normalization, err := metaconfig.ParseNormalization(data.Normalization, name)
+		if err != nil {
+			return err
+		}
+		rules, err := metaconfig.CompilePackageRules(data.PackageRules, name)
+		if err != nil {
+			return err
+		}
+		callables, err := data.SymbolCatalog.Callables(language)
+		if err != nil {
+			return err
+		}
+		for index := range callables {
+			callables[index].Language = language
+		}
+		result = append(result, LanguageCatalog{
+			Language: language, Normalization: normalization, PackageRules: rules, Callables: callables,
+		})
+		return nil
+	})
+	if err != nil {
+		return nil, err
+	}
+	return result, nil
+}
+
+// LoadCallableSpecs loads and validates callable metadata from sorted YAML files.
+func LoadCallableSpecs(files fs.FS, pattern string) ([]metaconfig.CallableSpec, error) {
+	var result []metaconfig.CallableSpec
+	catalogs, err := LoadLanguageCatalog(files, pattern)
+	if err != nil {
+		return nil, err
+	}
+	for _, languageCatalog := range catalogs {
+		result = append(result, languageCatalog.Callables...)
+	}
+	return result, nil
+}
+
+// LanguageFromDataFilename extracts a language identifier from data_<lang>.yaml.
+func LanguageFromDataFilename(name string) (string, error) {
+	base := path.Base(name)
+	if !strings.HasPrefix(base, "data_") || !strings.HasSuffix(base, ".yaml") {
+		return "", fmt.Errorf("invalid catalog filename %q", name)
+	}
+	language := strings.TrimSuffix(strings.TrimPrefix(base, "data_"), ".yaml")
+	if language == "" {
+		return "", fmt.Errorf("catalog filename %q has empty language", name)
+	}
+	return language, nil
+}

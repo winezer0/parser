@@ -1,0 +1,55 @@
+schema_version: 1
+package_rules:
+    - pattern: Microsoft.
+      match: prefix
+    - pattern: System
+      match: prefix
+    - pattern: mscorlib
+      match: prefix
+    - pattern: netstandard
+      match: prefix
+symbols:
+    - package: System
+      receiver: Type
+      name: GetType
+      kind: method
+    - package: System.Data.SqlClient
+      receiver: SqlCommand
+      name: ExecuteNonQuery
+      kind: method
+    - package: System.Data.SqlClient
+      receiver: SqlConnection
+      name: Open
+      kind: method
+    - package: System.Diagnostics
+      receiver: Process
+      name: Start
+      kind: method
+    - package: System.IO
+      receiver: File
+      name: ReadAllBytes
+      kind: method
+    - package: System.IO
+      receiver: File
+      name: ReadAllText
+      kind: method
+    - package: System.IO
+      receiver: File
+      name: WriteAllBytes
+      kind: method
+    - package: System.IO
+      receiver: File
+      name: WriteAllText
+      kind: method
+    - package: System.IO
+      receiver: StreamReader
+      name: ReadToEnd
+      kind: method
+    - package: System.Reflection
+      receiver: MethodInfo
+      name: Invoke
+      kind: method
+    - package: System.Runtime.Serialization.Formatters.Binary
+      receiver: BinaryFormatter
+      name: Deserialize
+      kind: method

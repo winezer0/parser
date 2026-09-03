@@ -1,0 +1,32 @@
+schema_version: 1
+symbols:
+    - name: bool
+      kind: type
+    - name: char
+      kind: type
+    - name: f32
+      kind: type
+    - name: f64
+      kind: type
+    - name: i16
+      kind: type
+    - name: i32
+      kind: type
+    - name: i64
+      kind: type
+    - name: i8
+      kind: type
+    - name: isize
+      kind: type
+    - name: str
+      kind: type
+    - name: u16
+      kind: type
+    - name: u32
+      kind: type
+    - name: u64
+      kind: type
+    - name: u8
+      kind: type
+    - name: usize
+      kind: type

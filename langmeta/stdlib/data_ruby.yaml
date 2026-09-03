@@ -1,0 +1,116 @@
+schema_version: 1
+package_rules:
+    - pattern: Benchmark
+      match: prefix
+    - pattern: CGI
+      match: prefix
+    - pattern: Date
+      match: prefix
+    - pattern: ERB
+      match: prefix
+    - pattern: English
+      match: prefix
+    - pattern: File
+      match: prefix
+    - pattern: FileUtils
+      match: prefix
+    - pattern: IO
+      match: prefix
+    - pattern: JSON
+      match: prefix
+    - pattern: Logger
+      match: prefix
+    - pattern: Marshal
+      match: prefix
+    - pattern: Monitor
+      match: prefix
+    - pattern: OStruct
+      match: prefix
+    - pattern: Open3
+      match: prefix
+    - pattern: OpenSSL
+      match: prefix
+    - pattern: OptionParser
+      match: prefix
+    - pattern: PP
+      match: prefix
+    - pattern: PStore
+      match: prefix
+    - pattern: Pathname
+      match: prefix
+    - pattern: PrettyPrint
+      match: prefix
+    - pattern: RDoc
+      match: prefix
+    - pattern: Rake
+      match: prefix
+    - pattern: RbConfig
+      match: prefix
+    - pattern: Readline
+      match: prefix
+    - pattern: Resolv
+      match: prefix
+    - pattern: Rinda
+      match: prefix
+    - pattern: Ripper
+      match: prefix
+    - pattern: Set
+      match: prefix
+    - pattern: Socket
+      match: prefix
+    - pattern: StringIO
+      match: prefix
+    - pattern: Tempfile
+      match: prefix
+    - pattern: Timeout
+      match: prefix
+    - pattern: Tracer
+      match: prefix
+    - pattern: URI
+      match: prefix
+    - pattern: WEBrick
+      match: prefix
+    - pattern: WeakRef
+      match: prefix
+    - pattern: YAML
+      match: prefix
+symbols:
+    - package: File
+      name: open
+      kind: function
+    - package: File
+      name: read
+      kind: function
+    - package: File
+      name: write
+      kind: function
+    - package: IO
+      name: popen
+      kind: function
+    - package: IO
+      name: read
+      kind: function
+    - package: IO
+      name: write
+      kind: function
+    - package: JSON
+      name: parse
+      kind: function
+    - package: Marshal
+      name: load
+      kind: function
+    - package: Open3
+      name: popen2
+      kind: function
+    - package: Open3
+      name: popen2e
+      kind: function
+    - package: Open3
+      name: popen3
+      kind: function
+    - package: YAML
+      name: load
+      kind: function
+    - package: YAML
+      name: safe_load
+      kind: function

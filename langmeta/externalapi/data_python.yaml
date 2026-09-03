@@ -1,0 +1,17 @@
+schema_version: 1
+symbols:
+    - package: requests
+      name: get
+      kind: function
+      arity:
+        min: 1
+    - package: requests
+      name: post
+      kind: function
+      arity:
+        min: 1
+    - package: requests
+      name: request
+      kind: function
+      arity:
+        min: 2

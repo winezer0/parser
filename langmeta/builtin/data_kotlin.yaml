@@ -1,0 +1,32 @@
+schema_version: 1
+symbols:
+    - name: Any
+      kind: type
+    - name: Array<String>
+      kind: type
+    - name: Boolean
+      kind: type
+    - name: Byte
+      kind: type
+    - name: Char
+      kind: type
+    - name: Double
+      kind: type
+    - name: Float
+      kind: type
+    - name: Int
+      kind: type
+    - name: Long
+      kind: type
+    - name: Nothing
+      kind: type
+    - name: Short
+      kind: type
+    - name: Unit
+      kind: type
+    - name: "false"
+      kind: constant
+    - name: "null"
+      kind: constant
+    - name: "true"
+      kind: constant

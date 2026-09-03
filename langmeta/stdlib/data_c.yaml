@@ -1,0 +1,15 @@
+schema_version: 1
+package_rules:
+    - pattern: stdio.h
+      match: prefix
+    - pattern: stdlib.h
+      match: prefix
+    - pattern: string.h
+      match: prefix
+symbols:
+    - package: stdio.h
+      name: popen
+      kind: function
+    - package: stdlib.h
+      name: system
+      kind: function

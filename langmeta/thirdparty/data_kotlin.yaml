@@ -1,0 +1,4 @@
+schema_version: 1
+package_rules:
+    - pattern: com.fasterxml.jackson
+      match: prefix

@@ -1,0 +1,20 @@
+schema_version: 1
+symbols:
+    - name: bool
+      kind: type
+    - name: "false"
+      kind: constant
+    - name: int
+      kind: type
+    - name: "null"
+      kind: constant
+    - name: object
+      kind: type
+    - name: string
+      kind: type
+    - name: string[]
+      kind: type
+    - name: "true"
+      kind: constant
+    - name: void
+      kind: type

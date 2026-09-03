@@ -1,0 +1,287 @@
+schema_version: 1
+normalization: top_level
+package_rules:
+    - pattern: abc
+      match: prefix
+    - pattern: argparse
+      match: prefix
+    - pattern: array
+      match: prefix
+    - pattern: ast
+      match: prefix
+    - pattern: asyncio
+      match: prefix
+    - pattern: base64
+      match: prefix
+    - pattern: binascii
+      match: prefix
+    - pattern: bisect
+      match: prefix
+    - pattern: builtins
+      match: prefix
+    - pattern: bz2
+      match: prefix
+    - pattern: calendar
+      match: prefix
+    - pattern: collections
+      match: prefix
+    - pattern: concurrent
+      match: prefix
+    - pattern: contextlib
+      match: prefix
+    - pattern: copy
+      match: prefix
+    - pattern: csv
+      match: prefix
+    - pattern: ctypes
+      match: prefix
+    - pattern: dataclasses
+      match: prefix
+    - pattern: datetime
+      match: prefix
+    - pattern: decimal
+      match: prefix
+    - pattern: difflib
+      match: prefix
+    - pattern: dis
+      match: prefix
+    - pattern: enum
+      match: prefix
+    - pattern: errno
+      match: prefix
+    - pattern: fnmatch
+      match: prefix
+    - pattern: fractions
+      match: prefix
+    - pattern: functools
+      match: prefix
+    - pattern: gc
+      match: prefix
+    - pattern: getpass
+      match: prefix
+    - pattern: glob
+      match: prefix
+    - pattern: gzip
+      match: prefix
+    - pattern: hashlib
+      match: prefix
+    - pattern: heapq
+      match: prefix
+    - pattern: hmac
+      match: prefix
+    - pattern: html
+      match: prefix
+    - pattern: http
+      match: prefix
+    - pattern: importlib
+      match: prefix
+    - pattern: inspect
+      match: prefix
+    - pattern: io
+      match: prefix
+    - pattern: ipaddress
+      match: prefix
+    - pattern: itertools
+      match: prefix
+    - pattern: json
+      match: prefix
+    - pattern: logging
+      match: prefix
+    - pattern: lzma
+      match: prefix
+    - pattern: math
+      match: prefix
+    - pattern: mmap
+      match: prefix
+    - pattern: multiprocessing
+      match: prefix
+    - pattern: operator
+      match: prefix
+    - pattern: os
+      match: prefix
+    - pattern: pathlib
+      match: prefix
+    - pattern: pickle
+      match: prefix
+    - pattern: platform
+      match: prefix
+    - pattern: pprint
+      match: prefix
+    - pattern: queue
+      match: prefix
+    - pattern: random
+      match: prefix
+    - pattern: re
+      match: prefix
+    - pattern: secrets
+      match: prefix
+    - pattern: select
+      match: prefix
+    - pattern: shlex
+      match: prefix
+    - pattern: shutil
+      match: prefix
+    - pattern: signal
+      match: prefix
+    - pattern: socket
+      match: prefix
+    - pattern: sqlite3
+      match: prefix
+    - pattern: ssl
+      match: prefix
+    - pattern: stat
+      match: prefix
+    - pattern: statistics
+      match: prefix
+    - pattern: string
+      match: prefix
+    - pattern: struct
+      match: prefix
+    - pattern: subprocess
+      match: prefix
+    - pattern: sys
+      match: prefix
+    - pattern: tempfile
+      match: prefix
+    - pattern: textwrap
+      match: prefix
+    - pattern: threading
+      match: prefix
+    - pattern: time
+      match: prefix
+    - pattern: timeit
+      match: prefix
+    - pattern: traceback
+      match: prefix
+    - pattern: types
+      match: prefix
+    - pattern: typing
+      match: prefix
+    - pattern: unittest
+      match: prefix
+    - pattern: urllib
+      match: prefix
+    - pattern: uuid
+      match: prefix
+    - pattern: warnings
+      match: prefix
+    - pattern: weakref
+      match: prefix
+    - pattern: xml
+      match: prefix
+    - pattern: zipfile
+      match: prefix
+    - pattern: zlib
+      match: prefix
+    - pattern: zoneinfo
+      match: prefix
+symbols:
+    - package: builtins
+      name: eval
+      kind: function
+      arity:
+        min: 1
+        max: 3
+    - package: builtins
+      name: exec
+      kind: function
+      arity:
+        min: 1
+        max: 3
+    - package: os
+      name: execv
+      kind: function
+      arity:
+        min: 2
+        max: 2
+    - package: os
+      name: execve
+      kind: function
+      arity:
+        min: 3
+        max: 3
+    - package: os
+      name: popen
+      kind: function
+      arity:
+        min: 1
+        max: 2
+    - package: os
+      name: system
+      kind: function
+      arity:
+        min: 1
+        max: 1
+    - package: subprocess
+      name: call
+      kind: function
+      arity:
+        min: 1
+    - package: subprocess
+      name: check_call
+      kind: function
+      arity:
+        min: 1
+    - package: subprocess
+      name: check_output
+      kind: function
+      arity:
+        min: 1
+    - package: subprocess
+      name: run
+      kind: function
+      arity:
+        min: 1
+    - package: urllib.request
+      name: urlopen
+      kind: function
+      arity:
+        min: 1
+    - package: subprocess
+      name: Popen
+      kind: factory
+      return_type: Popen
+      arity:
+        min: 1
+    - package: subprocess
+      receiver: Popen
+      name: communicate
+      kind: method
+      arity:
+        min: 0
+        max: 2
+    - package: subprocess
+      receiver: Popen
+      name: kill
+      kind: method
+      arity:
+        min: 0
+        max: 0
+    - package: subprocess
+      receiver: Popen
+      name: poll
+      kind: method
+      arity:
+        min: 0
+        max: 0
+    - package: subprocess
+      receiver: Popen
+      name: send_signal
+      kind: method
+      arity:
+        min: 1
+        max: 1
+    - package: subprocess
+      receiver: Popen
+      name: terminate
+      kind: method
+      arity:
+        min: 0
+        max: 0
+    - package: subprocess
+      receiver: Popen
+      name: wait
+      kind: method
+      arity:
+        min: 0
+        max: 1

@@ -3,7 +3,7 @@
 // hardcoded strings.
 //
 // This package maintains a global built-in symbol registry per language, auto-populated by each
-// data_<lang>.go file's init(). All public APIs are concurrency-safe.
+// data_<lang>.yaml file's loader. All public APIs are concurrency-safe.
 package builtin
 
 import (

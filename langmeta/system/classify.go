@@ -6,8 +6,8 @@ import (
 
 	"github.com/winezer0/parser/basetypes"
 	"github.com/winezer0/parser/langmeta/builtin"
-	"github.com/winezer0/parser/langmeta/common"
 	"github.com/winezer0/parser/langmeta/stdlib"
+	"github.com/winezer0/parser/langmeta/thirdparty"
 )
 
 // Classify returns the source layer for a symbol with its real package name.
@@ -23,7 +23,7 @@ func Classify(language, packageName, symbol string) basetypes.SystemLayer {
 	if packageName != "" && stdlib.IsStdLib(language, packageName) {
 		return basetypes.SystemLayerStdlib
 	}
-	if packageName != "" && common.IsCommon(language, packageName) {
+	if packageName != "" && thirdparty.IsCommonPackage(language, packageName) {
 		return basetypes.SystemLayerCommon
 	}
 	return basetypes.SystemLayerNone

@@ -1,0 +1,26 @@
+schema_version: 1
+symbols:
+    - name: boolean
+      kind: type
+    - name: byte
+      kind: type
+    - name: char
+      kind: type
+    - name: double
+      kind: type
+    - name: "false"
+      kind: constant
+    - name: float
+      kind: type
+    - name: int
+      kind: type
+    - name: long
+      kind: type
+    - name: "null"
+      kind: constant
+    - name: short
+      kind: type
+    - name: "true"
+      kind: constant
+    - name: void
+      kind: type

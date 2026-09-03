@@ -1,0 +1,58 @@
+schema_version: 1
+symbols:
+    - name: Any
+      kind: type
+    - name: AnyObject
+      kind: type
+    - name: Array
+      kind: type
+    - name: Bool
+      kind: type
+    - name: Character
+      kind: type
+    - name: Dictionary
+      kind: type
+    - name: Double
+      kind: type
+    - name: Float
+      kind: type
+    - name: Int
+      kind: type
+    - name: Optional
+      kind: type
+    - name: Range
+      kind: type
+    - name: Set
+      kind: type
+    - name: String
+      kind: type
+    - name: Void
+      kind: type
+    - name: abs
+      kind: function
+    - name: assert
+      kind: function
+    - name: "false"
+      kind: constant
+    - name: fatalError
+      kind: function
+    - name: max
+      kind: function
+    - name: min
+      kind: function
+    - name: nil
+      kind: constant
+    - name: precondition
+      kind: function
+    - name: print
+      kind: function
+    - name: println
+      kind: function
+    - name: readLine
+      kind: function
+    - name: stride
+      kind: function
+    - name: swap
+      kind: function
+    - name: "true"
+      kind: constant

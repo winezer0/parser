@@ -162,31 +162,13 @@ func canonicalPackagePath(language, packagePath string) string {
 	return packagePath
 }
 
-func init() {
-	functions := append([]Function(nil), standardFunctions...)
-	for _, values := range [][]Function{
-		standardFunctionsC, standardFunctionsCpp, standardFunctionsCSharp,
-		standardFunctionsJava, standardFunctionsJavaScript, standardFunctionsTypeScript,
-		standardFunctionsPython, standardFunctionsPHP, standardFunctionsKotlin,
-		standardFunctionsRust, standardFunctionsRuby,
-	} {
-		functions = append(functions, values...)
-	}
+func buildIndexes(functions []Function, factories []Factory, methods []Method) {
 	for _, function := range functions {
 		key := symbolKey(function.Language, function.PackagePath, function.Name)
 		if _, exists := functionIndex[key]; exists {
 			panic("duplicate standard-library function metadata")
 		}
 		functionIndex[key] = function
-	}
-	factories := append([]Factory(nil), standardFactories...)
-	for _, values := range [][]Factory{
-		standardFactoriesC, standardFactoriesCpp, standardFactoriesCSharp,
-		standardFactoriesJava, standardFactoriesJavaScript, standardFactoriesTypeScript,
-		standardFactoriesPython, standardFactoriesPHP, standardFactoriesKotlin,
-		standardFactoriesRust, standardFactoriesRuby,
-	} {
-		factories = append(factories, values...)
 	}
 	for _, factory := range factories {
 		key := symbolKey(factory.Language, factory.PackagePath, factory.Name)
@@ -198,15 +180,6 @@ func init() {
 			panic("duplicate standard-library function metadata")
 		}
 		functionIndex[key] = factory.Function
-	}
-	methods := append([]Method(nil), standardMethods...)
-	for _, values := range [][]Method{
-		standardMethodsC, standardMethodsCpp, standardMethodsCSharp,
-		standardMethodsJava, standardMethodsJavaScript, standardMethodsTypeScript,
-		standardMethodsPython, standardMethodsPHP, standardMethodsKotlin,
-		standardMethodsRust, standardMethodsRuby,
-	} {
-		methods = append(methods, values...)
 	}
 	for _, method := range methods {
 		key := symbolKey(method.Language, method.PackagePath, method.ReceiverType, method.Name)

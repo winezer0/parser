@@ -7,9 +7,11 @@
 1. **某行代码是不是声明？** — `decl` 包
 2. **某个符号是不是语言内置？** — `builtin` 包
 3. **某个导入路径是不是标准库？** — `stdlib` 包
-4. **某文件是什么语言？** — `detect` 包
+4. **某个导入路径是不是常用第三方包？** — `thirdparty` 包
+5. **某个第三方 API 是否有精确元数据？** — `externalapi` 包
+6. **某文件是什么语言？** — `detect` 包
 
-这四个判断独立于 Tree-sitter 语法解析，可在提取流水线的各个阶段（P0 节点识别 → P2 边解析 → 图后处理）按需调用。
+这些判断独立于 Tree-sitter 语法解析，可在提取流水线的各个阶段（P0 节点识别 → P2 边解析 → 图后处理）按需调用。
 
 ---
 
@@ -17,30 +19,41 @@
 
 ```
 langmeta/
+├── internal/
+│   ├── catalog/     共享 YAML catalog 加载与 callable 分组
+│   ├── matcher/     统一 exact / prefix / root 匹配与归一化
+│   └── metaconfig/  严格 schema、重复项和 arity 校验
 ├── decl/          声明行检测 + 项目配置文件识别
 │   ├── decl.go        核心函数 IsTypeDeclLine
-│   └── decl_data.go   跨语言声明关键字前缀表
+│   ├── loader.go      YAML 数据加载
+│   └── data.yaml       公共规则与各语言声明关键字配置
 │
 ├── builtin/       语言内置符号表（func / type / const / method）
 │   ├── builtin.go     注册表 + 查询 API + ToNode 生成
-│   ├── data_go.go     Go 内置函数、类型、常量
-│   ├── data_python.go Python 内置符号
-│   ├── data_javascript.go JavaScript 内置符号
-│   ├── data_php.go    PHP 内置符号
-│   ├── data_java.go   Java 内置符号
-│   ├── data_csharp.go C# 内置符号
-│   ├── data_ruby.go   Ruby 内置符号
-│   └── data_swift.go  Swift 内置符号
+│   ├── loader.go      YAML 数据加载
+│   └── data_*.yaml    按语言拆分的内置符号配置
 │
 ├── detect/         文件级语言检测（路径 + 内容综合判断）
-│   ├── detect.go       DetectFile 统一入口 + 静态映射表 + 内容探测
+│   ├── detect.go       DetectFile 统一入口 + 内容探测
+│   ├── loader.go       YAML 数据加载
+│   └── data.yaml        各语言文件名、扩展名和解释器配置
 │   └── detect_test.go  表驱动 + 子测试
 │
-└── stdlib/        标准库导入路径检测
-    ├── stdlib.go      核心函数 IsStdLib + 各语言专用检测
-    ├── stdlib_data.go 静态前缀匹配表（14 种语言）
-    ├── symbols.go     精确标准库函数、工厂和 receiver 方法查询
-    └── symbols_go.go  Go 标准库 API 目录
+├── stdlib/        标准库导入路径检测
+    ├── stdlib.go       核心函数 IsStdLib + 各语言专用检测
+    ├── loader.go       YAML 数据加载与索引构建
+    ├── symbols.go      精确标准库函数、工厂和 receiver 方法查询
+    └── data_*.yaml      按语言拆分的标准库配置
+
+├── thirdparty/     常用第三方包分类
+│   ├── package.go      常用包匹配 API
+│   ├── loader.go       YAML 数据加载与索引构建
+│   └── data_*.yaml      按语言拆分的包规则配置
+│
+└── externalapi/   第三方 API 精确目录
+    ├── catalog.go      Function / Factory / Method 查询 API
+    ├── loader.go       YAML 数据加载与索引构建
+    └── data_*.yaml      按语言拆分的 API 配置
 ```
 
 ---
@@ -78,7 +91,7 @@ langmeta/
 
 #### 构建方式
 
-每种语言一个 `data_<lang>.go` 文件，在 `init()` 时调用 `Register()` 一次性写入全局注册表。所有注册是**启动时一次性**完成，运行时只读查询，通过 `sync.RWMutex` 保证并发安全。
+每种语言一个 `data_<lang>.yaml` 文件，通过 `go:embed` 在包初始化时加载。配置只负责声明数据，加载器统一校验 schema、匹配模式和重复项，再构建只读索引。
 
 #### 符号分类
 
@@ -125,7 +138,7 @@ Go、Python、JavaScript、PHP、Java、C#、Ruby、Swift
 | Python | 顶层模块名查静态表（`os`、`json`、`re` 等 60+ 模块） |
 | JavaScript | Node.js 核心模块静态表（`fs`、`path`、`http` 等 30+ 模块） |
 | Rust | 根 crate 名查静态表（`std`、`core`、`alloc` 等） |
-| 其他 10 种语言 | 前缀匹配静态表（Java / Kotlin / Scala / C# / F# / C++ / PHP / Dart / TypeScript / Ruby） |
+| 其他 10 种语言 | YAML 前缀匹配表（Java / Kotlin / Scala / C# / F# / C++ / PHP / Dart / TypeScript / Ruby） |
 
 #### 核心 API
 
@@ -148,9 +161,30 @@ Go、Python、JavaScript、PHP、Java、C#、Ruby、Swift
 
 标准库符号按职责分为 `Function`、`Factory` 和 `Method` 三种模型，并通过不可变索引执行精确查询。当前 Go 目录优先覆盖 `database/sql`、`net/http` 和 `os/exec` 的审计相关 API。
 
+标准库 YAML 按语言拆分，但由 `internal/catalog.LoadLanguageCatalog` 一次严格解码，同时生成包规则和 callable 元数据，避免同一文件被重复读取和解析。`normalization` 可省略，省略时默认为 `identity`；只有 Python、Rust、Node.js 等需要特殊包路径归一化的语言显式配置对应模式。
+
+### 4. `thirdparty` — 常用第三方包分类
+
+该包只负责判断导入路径是否属于已登记的常用第三方包：
+
+- `IsCommonPackage(lang, packagePath)`：判断是否属于已登记的常用第三方包；
+- `data_<lang>.yaml` 保存包规则，并使用统一的严格加载与匹配机制。
+
+该判断结果用于生成 `SystemLayerCommon`，不表示包内具体 API 一定存在。
+
+### 5. `externalapi` — 第三方 API 精确目录
+
+该包独立维护选定第三方 API 的结构化元数据：
+
+- `LookupFunction`、`LookupFactoryReturn`、`LookupReceiverMethod`：精确查询第三方 API；
+- `data_<lang>.yaml` 只保存 `symbols`；
+- API 命中是 enrichment 信息，不会因为未收录而拒绝依赖边。
+
+它与 `stdlib` 共用 catalog 解码、callable 校验和 function/factory/method 分组逻辑，但不共用数据源或运行时索引。
+
 ---
 
-### 4. `detect` — 文件级语言检测
+### 6. `detect` — 文件级语言检测
 
 综合文件路径与文件内容判断编程语言，是语言区分的高层统一入口。
 
@@ -194,7 +228,7 @@ fmt.Println(lang, ok)  // objc true
 ---
 
 ## 设计原则
-1. **零依赖**：四个子包都不依赖 Tree-sitter（无 CGO），可在 `CGO_ENABLED=0` 环境编译
+1. **零依赖**：这些子包都不依赖 Tree-sitter（无 CGO），可在 `CGO_ENABLED=0` 环境编译
 2. **纯函数 + 内部注册表**：除 `builtin` 的全局注册表外，所有函数无副作用，并发安全
-3. **数据驱动**：新增语言支持只需添加 `data_<lang>.go` 或在前缀表追加条目，无需修改核心逻辑
+3. **数据驱动**：新增语言支持只需在对应的 `data.yaml` 或 `data_<lang>.yaml` 中添加配置，无需修改核心逻辑；可选字段使用统一默认值
 4. **独立可测试**：每个子包自带 `_test.go`，全部表驱动 + `t.Run()` 子测试

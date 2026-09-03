@@ -1,0 +1,6 @@
+schema_version: 1
+package_rules:
+    - pattern: com.fasterxml.jackson
+      match: prefix
+    - pattern: com.google.gson
+      match: prefix

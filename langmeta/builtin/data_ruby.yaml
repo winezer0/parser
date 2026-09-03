@@ -1,0 +1,161 @@
+schema_version: 1
+symbols:
+    - name: Array
+      kind: type
+    - name: Class
+      kind: type
+    - name: Date
+      kind: type
+    - name: DateTime
+      kind: type
+    - name: Dir
+      kind: type
+    - name: Exception
+      kind: type
+    - name: FalseClass
+      kind: type
+    - name: File
+      kind: type
+    - name: Float
+      kind: type
+    - name: Hash
+      kind: type
+    - name: IO
+      kind: type
+    - name: Integer
+      kind: type
+    - name: load
+      receiver: Kernel
+      kind: function
+    - name: require
+      receiver: Kernel
+      kind: function
+    - name: require_relative
+      receiver: Kernel
+      kind: function
+    - name: Method
+      kind: type
+    - name: Module
+      kind: type
+    - name: NilClass
+      kind: type
+    - name: Numeric
+      kind: type
+    - name: Object
+      kind: type
+    - name: Proc
+      kind: type
+    - name: Range
+      kind: type
+    - name: Regexp
+      kind: type
+    - name: RuntimeError
+      kind: type
+    - name: StandardError
+      kind: type
+    - name: String
+      kind: type
+    - name: Symbol
+      kind: type
+    - name: Time
+      kind: type
+    - name: TrueClass
+      kind: type
+    - name: __FILE__
+      kind: constant
+    - name: __LINE__
+      kind: constant
+    - name: __dir__
+      kind: constant
+    - name: __send__
+      kind: function
+    - name: '`%x'
+      kind: function
+    - name: block_given?
+      kind: function
+    - name: class << self
+      kind: function
+    - name: class_eval
+      kind: function
+    - name: clone
+      kind: function
+    - name: define_method
+      kind: function
+    - name: dup
+      kind: function
+    - name: eval
+      kind: function
+    - name: exec
+      kind: function
+    - name: exit
+      kind: function
+    - name: exit!
+      kind: function
+    - name: fail
+      kind: function
+    - name: "false"
+      kind: constant
+    - name: freeze
+      kind: function
+    - name: gets
+      kind: function
+    - name: inspect
+      kind: function
+    - name: instance_eval
+      kind: function
+    - name: instance_of?
+      kind: function
+    - name: is_a?
+      kind: function
+    - name: kind_of?
+      kind: function
+    - name: lambda
+      kind: function
+    - name: loop
+      kind: function
+    - name: method
+      kind: function
+    - name: module_eval
+      kind: function
+    - name: nil
+      kind: constant
+    - name: p
+      kind: function
+    - name: pp
+      kind: function
+    - name: print
+      kind: function
+    - name: proc
+      kind: function
+    - name: public_send
+      kind: function
+    - name: puts
+      kind: function
+    - name: raise
+      kind: function
+    - name: respond_to?
+      kind: function
+    - name: self
+      kind: constant
+    - name: send
+      kind: function
+    - name: sleep
+      kind: function
+    - name: system
+      kind: function
+    - name: to_a
+      kind: function
+    - name: to_f
+      kind: function
+    - name: to_h
+      kind: function
+    - name: to_i
+      kind: function
+    - name: to_proc
+      kind: function
+    - name: to_s
+      kind: function
+    - name: to_sym
+      kind: function
+    - name: "true"
+      kind: constant

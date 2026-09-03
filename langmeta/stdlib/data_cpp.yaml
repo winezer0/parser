@@ -1,0 +1,27 @@
+schema_version: 1
+package_rules:
+    - pattern: 'boost::'
+      match: prefix
+    - pattern: cstdlib
+      match: prefix
+    - pattern: 'std::'
+      match: prefix
+    - pattern: stdlib.h
+      match: prefix
+symbols:
+    - package: cstdlib
+      name: popen
+      kind: function
+      arity:
+        min: 2
+        max: 2
+    - package: cstdlib
+      name: system
+      kind: function
+      arity:
+        min: 1
+        max: 1
+    - package: std::string
+      receiver: string
+      name: c_str
+      kind: method

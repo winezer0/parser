@@ -1,0 +1,6 @@
+schema_version: 1
+package_rules:
+    - pattern: axios
+      match: prefix
+    - pattern: lodash
+      match: prefix

@@ -1,0 +1,88 @@
+schema_version: 1
+symbols:
+    - name: append
+      kind: function
+    - name: bool
+      kind: type
+    - name: byte
+      kind: type
+    - name: cap
+      kind: function
+    - name: clear
+      kind: function
+    - name: close
+      kind: function
+    - name: complex
+      kind: function
+    - name: complex128
+      kind: type
+    - name: complex64
+      kind: type
+    - name: copy
+      kind: function
+    - name: delete
+      kind: function
+    - name: error
+      kind: type
+    - name: "false"
+      kind: constant
+    - name: float32
+      kind: type
+    - name: float64
+      kind: type
+    - name: imag
+      kind: function
+    - name: int
+      kind: type
+    - name: int16
+      kind: type
+    - name: int32
+      kind: type
+    - name: int64
+      kind: type
+    - name: int8
+      kind: type
+    - name: iota
+      kind: constant
+    - name: len
+      kind: function
+    - name: make
+      kind: function
+    - name: max
+      kind: function
+    - name: min
+      kind: function
+    - name: new
+      kind: function
+    - name: nil
+      kind: constant
+    - name: panic
+      kind: function
+    - name: pointer
+      kind: type
+    - name: print
+      kind: function
+    - name: println
+      kind: function
+    - name: real
+      kind: function
+    - name: recover
+      kind: function
+    - name: rune
+      kind: type
+    - name: string
+      kind: type
+    - name: "true"
+      kind: constant
+    - name: uint
+      kind: type
+    - name: uint16
+      kind: type
+    - name: uint32
+      kind: type
+    - name: uint64
+      kind: type
+    - name: uint8
+      kind: type
+    - name: uintptr
+      kind: type

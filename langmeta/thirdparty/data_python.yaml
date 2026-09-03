@@ -1,0 +1,6 @@
+schema_version: 1
+package_rules:
+    - pattern: requests
+      match: prefix
+    - pattern: yaml
+      match: prefix

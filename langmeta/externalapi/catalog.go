@@ -46,21 +46,24 @@ type Method struct {
 }
 
 var (
-	externalFunctions = append(append(append(append([]Function{}, externalFunctionsGo...), externalFunctionsPython...), externalFunctionsJavaScript...), externalFunctionsTypeScript...)
-	externalFactories = append(append(append([]Factory{}, externalFactoriesGo...), externalFactoriesPython...), externalFactoriesJavaScript...)
-	externalMethods   = append(append(append([]Method{}, externalMethodsGo...), externalMethodsPython...), externalMethodsJavaScript...)
-	fingerprintOnce   sync.Once
-	fingerprint       string
-	functionIndex     map[string]Function
-	factoryIndex      map[string]Factory
-	methodIndex       map[string]Method
-	methodsByName     map[string][]Method
+	thirdPartyFunctions []Function
+	thirdPartyFactories []Factory
+	thirdPartyMethods   []Method
+	fingerprintOnce     sync.Once
+	fingerprint         string
+	functionIndex       map[string]Function
+	factoryIndex        map[string]Factory
+	methodIndex         map[string]Method
+	methodsByName       map[string][]Method
 )
 
-func init() {
-	functionIndex = makeIndex(externalFunctions)
-	factoryIndex = makeFactoryIndex(externalFactories)
-	methodIndex = makeMethodIndex(externalMethods)
+func buildCatalog(functions []Function, factories []Factory, methods []Method) {
+	thirdPartyFunctions = append([]Function(nil), functions...)
+	thirdPartyFactories = append([]Factory(nil), factories...)
+	thirdPartyMethods = append([]Method(nil), methods...)
+	functionIndex = makeIndex(thirdPartyFunctions, thirdPartyFactories)
+	factoryIndex = makeFactoryIndex(thirdPartyFactories)
+	methodIndex = makeMethodIndex(thirdPartyMethods)
 	methodsByName = makeMethodsByNameIndex(methodIndex)
 }
 
@@ -71,7 +74,7 @@ func CatalogFingerprint() string {
 			Functions []Function `json:"functions"`
 			Factories []Factory  `json:"factories"`
 			Methods   []Method   `json:"methods"`
-		}{externalFunctions, externalFactories, externalMethods})
+		}{thirdPartyFunctions, thirdPartyFactories, thirdPartyMethods})
 		if err != nil {
 			fingerprint = "unavailable"
 			return
@@ -139,19 +142,19 @@ func symbolKey(parts ...string) string {
 	return strings.Join(parts, "\x00")
 }
 
-func makeIndex(values []Function) map[string]Function {
-	index := make(map[string]Function, len(values)+len(externalFactories))
+func makeIndex(values []Function, factories []Factory) map[string]Function {
+	index := make(map[string]Function, len(values)+len(factories))
 	for _, value := range values {
 		key := symbolKey(value.Language, value.PackagePath, value.Name)
 		if _, exists := index[key]; exists {
-			panic("duplicate external API function metadata")
+			panic("duplicate third-party function metadata")
 		}
 		index[key] = value
 	}
-	for _, value := range externalFactories {
+	for _, value := range factories {
 		key := symbolKey(value.Language, value.PackagePath, value.Name)
 		if _, exists := index[key]; exists {
-			panic("duplicate external API function metadata")
+			panic("duplicate third-party function metadata")
 		}
 		index[key] = value.Function
 	}
@@ -163,7 +166,7 @@ func makeFactoryIndex(values []Factory) map[string]Factory {
 	for _, value := range values {
 		key := symbolKey(value.Language, value.PackagePath, value.Name)
 		if _, exists := index[key]; exists {
-			panic("duplicate external API factory metadata")
+			panic("duplicate third-party factory metadata")
 		}
 		index[key] = value
 	}
@@ -175,7 +178,7 @@ func makeMethodIndex(values []Method) map[string]Method {
 	for _, value := range values {
 		key := symbolKey(value.Language, value.PackagePath, value.ReceiverType, value.Name)
 		if _, exists := index[key]; exists {
-			panic("duplicate external API method metadata")
+			panic("duplicate third-party method metadata")
 		}
 		index[key] = value
 	}

@@ -57,7 +57,7 @@ edges remain unresolved until codeindex confirms the cross-file class method.
 
 ## 2026-08-23 independent external API catalog
 
-- Third-party API metadata is kept in `langmeta/externalapi`, separate from `langmeta/stdlib`.
+- Third-party API metadata is kept in `langmeta/externalapi`, separate from `langmeta/stdlib` and `langmeta/thirdparty`.
 - Entries use exact language, package path, symbol name, receiver type, and argument ranges; similar package paths never match.
 - The catalog currently covers representative Go factories/receiver methods and Python/JavaScript/TypeScript package functions used for resolver enrichment.
 - `CatalogFingerprint` hashes only the external catalog contents, and codeindex analysis contracts persist that fingerprint directly rather than deriving it from the standard-library fingerprint.
@@ -132,3 +132,11 @@ edges remain unresolved until codeindex confirms the cross-file class method.
 - `langmeta/builtin` now owns language-provided symbols only; parser-owned callable names live with their parser helpers.
 - `langmeta/stdlib` now owns standard-library package/API metadata with real package paths and per-language Go data files.
 - `langutils` only coordinates endpoint recognition and materialization; it no longer maintains a duplicate function namespace catalog.
+
+## 2026-09-03: Third-party catalog boundary and shared loader
+
+- Restored `langmeta/externalapi` as an independent Go package and YAML data source; `langmeta/thirdparty` now only classifies common third-party packages.
+- Added `thirdparty.PackageRulesFingerprint` and included it in the codeindex analysis contract, because package classification changes affect system-layer decisions independently from external API metadata.
+- Extracted callable YAML loading and data-file language validation into `langmeta/internal/catalog`; strict schema and duplicate-entry validation remain centralized in `metaconfig`.
+- `stdlib` now uses one shared catalog pass to decode package rules and callable symbols together; `externalapi` reuses the same callable grouping path without sharing its data source or indexes.
+- Omitted `normalization` now consistently means `identity`, so redundant identity entries were removed from standard-library YAML. Matcher tests cover exact, prefix, root, custom separators, normalization, and boundary cases.

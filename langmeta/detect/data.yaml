@@ -1,0 +1,214 @@
+schema_version: 1
+languages:
+    bash:
+        interpreters:
+            - ash
+            - bash
+            - dash
+            - ksh
+            - sh
+            - zsh
+        aliases:
+            - sh
+            - shell
+    c:
+        extensions:
+            - .c
+            - .h
+    cm:
+        file_names:
+            - CMakeLists.txt
+    cpp:
+        extensions:
+            - .c++
+            - .cc
+            - .cpp
+            - .cxx
+            - .hh
+            - .hpp
+            - .hxx
+        aliases:
+            - c++
+            - cplusplus
+        shared_extensions:
+            - .h
+    csharp:
+        extensions:
+            - .cs
+        file_names:
+            - Directory.Build.props
+            - Directory.Build.targets
+            - packages.config
+        aliases:
+            - c#
+            - cs
+    dart:
+        extensions:
+            - .dart
+    dockerfile:
+        file_names:
+            - Dockerfile
+    elixir:
+        file_names:
+            - mix.exs
+        interpreters:
+            - elixir
+    go:
+        extensions:
+            - .go
+            - .mod
+        file_names:
+            - go.mod
+            - go.sum
+        aliases:
+            - golang
+    graphql:
+        extensions:
+            - .graphql
+    groovy:
+        extensions:
+            - .groovy
+            - .gsh
+            - .gvy
+            - .gy
+        interpreters:
+            - groovy
+    java:
+        extensions:
+            - .java
+        file_names:
+            - build.gradle
+            - pom.xml
+    javascript:
+        extensions:
+            - .cjs
+            - .js
+            - .jsx
+            - .mjs
+        file_names:
+            - package.json
+        interpreters:
+            - node
+            - nodejs
+        aliases:
+            - js
+            - jsx
+            - node
+            - nodejs
+    julia:
+        interpreters:
+            - julia
+    kotlin:
+        extensions:
+            - .kt
+            - .ktm
+            - .kts
+        file_names:
+            - build.gradle.kts
+        aliases:
+            - kt
+    lua:
+        interpreters:
+            - lua
+    make:
+        file_names:
+            - Makefile
+    matlab:
+        shared_extensions:
+            - .m
+    objc:
+        extensions:
+            - .m
+        aliases:
+            - objective-c
+    perl:
+        interpreters:
+            - perl
+    php:
+        extensions:
+            - .php
+            - .php3
+            - .php4
+            - .php5
+            - .php7
+            - .phps
+            - .phtml
+        interpreters:
+            - php
+    powershell:
+        interpreters:
+            - powershell
+            - pwsh
+    protobuf:
+        extensions:
+            - .proto
+    python:
+        extensions:
+            - .py
+            - .pyw
+        file_names:
+            - pyproject.toml
+            - setup.py
+        interpreters:
+            - python
+            - python2
+            - python3
+        aliases:
+            - py
+    r:
+        interpreters:
+            - rscript
+    ruby:
+        extensions:
+            - .rb
+            - .rbw
+        file_names:
+            - Gemfile
+        interpreters:
+            - ruby
+        aliases:
+            - rb
+    rust:
+        extensions:
+            - .rs
+        file_names:
+            - Cargo.toml
+        aliases:
+            - rs
+    scala:
+        extensions:
+            - .sc
+            - .scala
+    swift:
+        extensions:
+            - .swift
+    tcl:
+        interpreters:
+            - tclsh
+            - wish
+    thrift:
+        extensions:
+            - .thrift
+    typescript:
+        extensions:
+            - .cts
+            - .mts
+            - .svelte
+            - .ts
+            - .tsx
+        interpreters:
+            - bun
+            - deno
+        aliases:
+            - ts
+            - tsx
+    xml:
+        extensions:
+            - .xml
+    yaml:
+        extensions:
+            - .yaml
+            - .yml
+    zig:
+        extensions:
+            - .zig

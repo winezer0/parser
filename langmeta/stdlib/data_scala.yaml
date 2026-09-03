@@ -1,0 +1,14 @@
+schema_version: 1
+package_rules:
+    - pattern: com.sun.
+      match: prefix
+    - pattern: jakarta.
+      match: prefix
+    - pattern: java.
+      match: prefix
+    - pattern: javax.
+      match: prefix
+    - pattern: jdk.
+      match: prefix
+    - pattern: sun.
+      match: prefix

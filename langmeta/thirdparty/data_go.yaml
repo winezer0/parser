@@ -1,0 +1,12 @@
+schema_version: 1
+package_rules:
+    - pattern: github.com/gin-gonic/gin
+      match: prefix
+    - pattern: github.com/gorilla/mux
+      match: prefix
+    - pattern: github.com/go-redis/redis
+      match: prefix
+    - pattern: gorm.io/gorm
+      match: prefix
+    - pattern: gopkg.in/yaml.v3
+      match: prefix

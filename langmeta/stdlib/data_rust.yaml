@@ -1,0 +1,69 @@
+schema_version: 1
+normalization: rust_root
+package_rules:
+    - pattern: alloc
+      match: prefix
+    - pattern: core
+      match: prefix
+    - pattern: proc_macro
+      match: prefix
+    - pattern: std
+      match: prefix
+    - pattern: test
+      match: prefix
+symbols:
+    - package: std::process
+      name: new
+      kind: factory
+      return_type: Command
+      arity:
+        min: 1
+    - package: std::process
+      receiver: Command
+      name: arg
+      kind: method
+      arity:
+        min: 1
+        max: 1
+    - package: std::process
+      receiver: Command
+      name: args
+      kind: method
+      arity:
+        min: 1
+        max: 1
+    - package: std::process
+      receiver: Command
+      name: kill
+      kind: method
+      arity:
+        min: 0
+        max: 0
+    - package: std::process
+      receiver: Command
+      name: output
+      kind: method
+      arity:
+        min: 0
+        max: 0
+    - package: std::process
+      receiver: Command
+      name: spawn
+      kind: method
+      arity:
+        min: 0
+        max: 0
+    - package: std::process
+      receiver: Command
+      name: status
+      kind: method
+      arity:
+        min: 0
+        max: 0
+    - package: std::process
+      receiver: Command
+      name: wait
+      kind: method
+      arity:
+        min: 0
+        max: 0

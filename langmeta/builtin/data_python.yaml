@@ -1,0 +1,233 @@
+schema_version: 1
+symbols:
+    - name: Ellipsis
+      kind: constant
+    - name: "False"
+      kind: constant
+    - name: None
+      kind: constant
+    - name: NotImplemented
+      kind: constant
+    - name: "True"
+      kind: constant
+    - name: __import__
+      kind: function
+    - name: abs
+      kind: function
+    - name: all
+      kind: function
+    - name: any
+      kind: function
+    - name: bin
+      kind: function
+    - name: bool
+      kind: function
+    - name: bool_type
+      kind: type
+    - name: breakpoint
+      kind: function
+    - name: bytearray
+      kind: function
+    - name: bytes
+      kind: function
+    - name: bytes_type
+      kind: type
+    - name: callable
+      kind: function
+    - name: chr
+      kind: function
+    - name: classmethod
+      kind: function
+    - name: compile
+      kind: function
+    - name: complex
+      kind: function
+    - name: complex_type
+      kind: type
+    - name: delattr
+      kind: function
+    - name: dict
+      kind: function
+    - name: get
+      receiver: dict
+      kind: method
+    - name: items
+      receiver: dict
+      kind: method
+    - name: keys
+      receiver: dict
+      kind: method
+    - name: values
+      receiver: dict
+      kind: method
+    - name: dict_type
+      kind: type
+    - name: dir
+      kind: function
+    - name: divmod
+      kind: function
+    - name: enumerate
+      kind: function
+    - name: eval
+      kind: function
+    - name: exec
+      kind: function
+    - name: filter
+      kind: function
+    - name: float
+      kind: function
+    - name: float_type
+      kind: type
+    - name: format
+      kind: function
+    - name: frozenset
+      kind: function
+    - name: frozenset_type
+      kind: type
+    - name: getattr
+      kind: function
+    - name: globals
+      kind: function
+    - name: hasattr
+      kind: function
+    - name: hash
+      kind: function
+    - name: help
+      kind: function
+    - name: hex
+      kind: function
+    - name: id
+      kind: function
+    - name: input
+      kind: function
+    - name: int
+      kind: function
+    - name: int_type
+      kind: type
+    - name: isinstance
+      kind: function
+    - name: issubclass
+      kind: function
+    - name: iter
+      kind: function
+    - name: len
+      kind: function
+    - name: list
+      kind: function
+    - name: append
+      receiver: list
+      kind: method
+    - name: extend
+      receiver: list
+      kind: method
+    - name: pop
+      receiver: list
+      kind: method
+    - name: remove
+      receiver: list
+      kind: method
+    - name: reverse
+      receiver: list
+      kind: method
+    - name: sort
+      receiver: list
+      kind: method
+    - name: list_type
+      kind: type
+    - name: locals
+      kind: function
+    - name: map
+      kind: function
+    - name: max
+      kind: function
+    - name: memoryview
+      kind: function
+    - name: min
+      kind: function
+    - name: next
+      kind: function
+    - name: object
+      kind: function
+    - name: oct
+      kind: function
+    - name: open
+      kind: function
+    - name: ord
+      kind: function
+    - name: pow
+      kind: function
+    - name: print
+      kind: function
+    - name: property
+      kind: function
+    - name: range
+      kind: function
+    - name: repr
+      kind: function
+    - name: reversed
+      kind: function
+    - name: round
+      kind: function
+    - name: set
+      kind: function
+    - name: add
+      receiver: set
+      kind: method
+    - name: discard
+      receiver: set
+      kind: method
+    - name: union
+      receiver: set
+      kind: method
+    - name: set_type
+      kind: type
+    - name: setattr
+      kind: function
+    - name: slice
+      kind: function
+    - name: sorted
+      kind: function
+    - name: staticmethod
+      kind: function
+    - name: str
+      kind: function
+    - name: endswith
+      receiver: str
+      kind: method
+    - name: join
+      receiver: str
+      kind: method
+    - name: lower
+      receiver: str
+      kind: method
+    - name: replace
+      receiver: str
+      kind: method
+    - name: split
+      receiver: str
+      kind: method
+    - name: startswith
+      receiver: str
+      kind: method
+    - name: strip
+      receiver: str
+      kind: method
+    - name: upper
+      receiver: str
+      kind: method
+    - name: str_type
+      kind: type
+    - name: sum
+      kind: function
+    - name: super
+      kind: function
+    - name: tuple
+      kind: function
+    - name: tuple_type
+      kind: type
+    - name: type
+      kind: function
+    - name: vars
+      kind: function
+    - name: zip
+      kind: function

@@ -1,0 +1,6 @@
+schema_version: 1
+package_rules:
+    - pattern: serde
+      match: root
+    - pattern: serde_json
+      match: root

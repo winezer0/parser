@@ -1,0 +1,147 @@
+schema_version: 1
+symbols:
+    - name: Array
+      kind: type
+    - name: concat
+      receiver: Array
+      kind: method
+    - name: filter
+      receiver: Array
+      kind: method
+    - name: forEach
+      receiver: Array
+      kind: method
+    - name: includes
+      receiver: Array
+      kind: method
+    - name: indexOf
+      receiver: Array
+      kind: method
+    - name: map
+      receiver: Array
+      kind: method
+    - name: pop
+      receiver: Array
+      kind: method
+    - name: push
+      receiver: Array
+      kind: method
+    - name: reduce
+      receiver: Array
+      kind: method
+    - name: shift
+      receiver: Array
+      kind: method
+    - name: slice
+      receiver: Array
+      kind: method
+    - name: unshift
+      receiver: Array
+      kind: method
+    - name: Boolean
+      kind: type
+    - name: Date
+      kind: type
+    - name: Error
+      kind: type
+    - name: Function
+      kind: type
+    - name: Infinity
+      kind: constant
+    - name: JSON
+      kind: type
+    - name: Map
+      kind: type
+    - name: NaN
+      kind: constant
+    - name: Number
+      kind: type
+    - name: Object
+      kind: type
+    - name: Promise
+      kind: type
+    - name: catch
+      receiver: Promise
+      kind: method
+    - name: finally
+      receiver: Promise
+      kind: method
+    - name: then
+      receiver: Promise
+      kind: method
+    - name: Proxy
+      kind: type
+    - name: RegExp
+      kind: type
+    - name: Set
+      kind: type
+    - name: String
+      kind: type
+    - name: charAt
+      receiver: String
+      kind: method
+    - name: concat
+      receiver: String
+      kind: method
+    - name: includes
+      receiver: String
+      kind: method
+    - name: indexOf
+      receiver: String
+      kind: method
+    - name: slice
+      receiver: String
+      kind: method
+    - name: split
+      receiver: String
+      kind: method
+    - name: substring
+      receiver: String
+      kind: method
+    - name: toLowerCase
+      receiver: String
+      kind: method
+    - name: toUpperCase
+      receiver: String
+      kind: method
+    - name: trim
+      receiver: String
+      kind: method
+    - name: Symbol
+      kind: type
+    - name: WeakMap
+      kind: type
+    - name: WeakSet
+      kind: type
+    - name: any
+      kind: type
+    - name: boolean
+      kind: type
+    - name: decodeURI
+      kind: function
+    - name: decodeURIComponent
+      kind: function
+    - name: encodeURI
+      kind: function
+    - name: encodeURIComponent
+      kind: function
+    - name: eval
+      kind: function
+    - name: globalThis
+      kind: constant
+    - name: isFinite
+      kind: function
+    - name: isNaN
+      kind: function
+    - name: number
+      kind: type
+    - name: parseFloat
+      kind: function
+    - name: parseInt
+      kind: function
+    - name: string
+      kind: type
+    - name: undefined
+      kind: constant
+    - name: void
+      kind: type

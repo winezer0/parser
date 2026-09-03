@@ -1,0 +1,63 @@
+schema_version: 1
+package_rules:
+    - pattern: com.sun.
+      match: prefix
+    - pattern: jakarta.
+      match: prefix
+    - pattern: java.
+      match: prefix
+    - pattern: javax.
+      match: prefix
+    - pattern: jdk.
+      match: prefix
+    - pattern: sun.
+      match: prefix
+symbols:
+    - package: java.io
+      name: ObjectInputStream.readObject
+      kind: function
+    - package: java.lang
+      name: Class.forName
+      kind: function
+    - package: java.lang
+      name: Method.invoke
+      kind: function
+    - package: java.lang
+      name: getRuntime
+      kind: factory
+      return_type: Runtime
+      arity:
+        min: 0
+        max: 0
+    - package: java.lang
+      receiver: Class
+      name: forName
+      kind: method
+    - package: java.lang
+      receiver: Process
+      name: destroy
+      kind: method
+      arity:
+        min: 0
+        max: 0
+    - package: java.lang
+      receiver: Process
+      name: waitFor
+      kind: method
+      arity:
+        min: 0
+        max: 0
+    - package: java.lang
+      receiver: ProcessBuilder
+      name: start
+      kind: method
+      arity:
+        min: 0
+        max: 0
+    - package: java.lang
+      receiver: Runtime
+      name: exec
+      kind: method
+      arity:
+        min: 1
+        max: 6

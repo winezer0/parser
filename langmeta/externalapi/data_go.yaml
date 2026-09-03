@@ -1,0 +1,106 @@
+schema_version: 1
+symbols:
+    - package: github.com/gin-gonic/gin
+      name: Default
+      kind: factory
+      arity:
+        min: 0
+        max: 0
+      return_type: Engine
+    - package: github.com/gin-gonic/gin
+      name: New
+      kind: factory
+      arity:
+        min: 0
+        max: 0
+      return_type: Engine
+    - package: github.com/go-redis/redis/v8
+      name: NewClient
+      kind: factory
+      arity:
+        min: 1
+        max: 1
+      return_type: Client
+    - package: github.com/gorilla/mux
+      name: NewRouter
+      kind: factory
+      arity:
+        min: 0
+        max: 0
+      return_type: Router
+    - package: gorm.io/gorm
+      name: Open
+      kind: factory
+      arity:
+        min: 2
+        max: 2
+      return_type: DB
+    - package: github.com/gin-gonic/gin
+      receiver: Engine
+      name: GET
+      kind: method
+      arity:
+        min: 2
+    - package: github.com/gin-gonic/gin
+      receiver: Engine
+      name: POST
+      kind: method
+      arity:
+        min: 2
+    - package: github.com/gin-gonic/gin
+      receiver: Engine
+      name: Run
+      kind: method
+      arity:
+        min: 0
+    - package: github.com/gin-gonic/gin
+      receiver: Engine
+      name: Use
+      kind: method
+      arity:
+        min: 1
+    - package: github.com/go-redis/redis/v8
+      receiver: Client
+      name: Get
+      kind: method
+      arity:
+        min: 2
+        max: 2
+    - package: github.com/go-redis/redis/v8
+      receiver: Client
+      name: Set
+      kind: method
+      arity:
+        min: 3
+        max: 4
+    - package: github.com/gorilla/mux
+      receiver: Router
+      name: HandleFunc
+      kind: method
+      arity:
+        min: 2
+        max: 2
+    - package: github.com/gorilla/mux
+      receiver: Router
+      name: Methods
+      kind: method
+      arity:
+        min: 1
+    - package: gorm.io/gorm
+      receiver: DB
+      name: Exec
+      kind: method
+      arity:
+        min: 1
+    - package: gorm.io/gorm
+      receiver: DB
+      name: Raw
+      kind: method
+      arity:
+        min: 1
+    - package: gorm.io/gorm
+      receiver: DB
+      name: Where
+      kind: method
+      arity:
+        min: 1

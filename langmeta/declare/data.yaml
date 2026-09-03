@@ -1,0 +1,55 @@
+schema_version: 1
+common:
+    non_decl_keywords:
+        - 'if '
+        - 'for '
+        - 'switch '
+        - 'while '
+        - 'return '
+        - 'catch '
+        - 'else if '
+languages:
+    csharp:
+        prefixes:
+            - 'public '
+            - 'private '
+            - 'protected '
+            - 'internal '
+    go:
+        prefixes:
+            - 'func '
+            - 'type '
+            - 'var '
+            - 'const '
+    java:
+        prefixes:
+            - 'public '
+            - 'private '
+            - 'protected '
+    javascript:
+        prefixes:
+            - 'function '
+            - 'async function '
+            - 'interface '
+            - 'enum '
+    python:
+        prefixes:
+            - 'def '
+            - 'class '
+            - 'async def '
+    rust:
+        prefixes:
+            - 'fn '
+            - 'struct '
+            - 'trait '
+            - 'impl '
+    swift:
+        prefixes:
+            - 'protocol '
+            - 'extension '
+    typescript:
+        prefixes:
+            - 'function '
+            - 'async function '
+            - 'interface '
+            - 'enum '

@@ -13,15 +13,19 @@ import (
 	"strings"
 
 	"github.com/winezer0/parser/basetypes"
+	"github.com/winezer0/parser/langmeta/internal/matcher"
 )
+
+const stdlibSeparators = matcher.DefaultSeparators
 
 // IsStdLib reports whether pkgPath belongs to the standard library of lang.
 // Parameter lang is the language name; pkgPath is the import path.
 func IsStdLib(lang, pkgPath string) bool {
+	lang = strings.TrimSpace(lang)
+	pkgPath = strings.TrimSpace(pkgPath)
 	if pkgPath == "" {
 		return false
 	}
-
 	// Languages with a dedicated handler function return immediately without falling through.
 	switch lang {
 	case basetypes.LanguageGo:
@@ -40,50 +44,19 @@ func IsStdLib(lang, pkgPath string) bool {
 
 // isStdLibByPrefix checks whether pkgPath matches any prefix in stdlibTable for the given language.
 func isStdLibByPrefix(lang, pkgPath string) bool {
-	for _, entry := range stdlibTable {
-		if entry.Language != lang {
-			continue
-		}
-		for _, prefix := range entry.Prefixes {
-			if pkgPath == prefix {
-				return true
-			}
-
-			if hasSepSuffix(prefix) {
-				if strings.HasPrefix(pkgPath, prefix) {
-					return true
-				}
-			} else {
-				for _, sep := range stdlibSeparators {
-					if strings.HasPrefix(pkgPath, prefix+sep) {
-						return true
-					}
-				}
-			}
-		}
-	}
-	return false
+	rules, ok := stdlibTable[lang]
+	return ok && rules.Match(pkgPath)
 }
 
 // isInStdlibTable checks whether name exactly equals any prefix registered for the given language.
 func isInStdlibTable(lang, name string) bool {
-	for _, entry := range stdlibTable {
-		if entry.Language != lang {
-			continue
-		}
-		for _, prefix := range entry.Prefixes {
-			if name == prefix {
-				return true
-			}
-		}
-	}
-	return false
+	return isStdLibByPrefix(lang, name)
 }
 
 // hasSepSuffix reports whether s ends with a namespace separator character.
 func hasSepSuffix(s string) bool {
 	for _, sep := range stdlibSeparators {
-		if strings.HasSuffix(s, sep) {
+		if strings.HasSuffix(s, string(sep)) {
 			return true
 		}
 	}
@@ -94,7 +67,7 @@ func hasSepSuffix(s string) bool {
 // Provided for external callers that require dotted namespace matching.
 func hasDottedPrefix(importPath string, roots ...string) bool {
 	for _, r := range roots {
-		if importPath == r || strings.HasPrefix(importPath, r+".") {
+		if matcher.MatchPackage(matcher.PackageRule{Pattern: r, Mode: matcher.Prefix}, importPath, ".") {
 			return true
 		}
 	}
@@ -121,14 +94,13 @@ func rustRootModule(path string) string {
 // Checks both the JavaScript and TypeScript tables because TypeScript is a superset of JS
 // and also resolves to @types/node.
 func isNodeCoreModule(spec string) bool {
-	s := strings.TrimPrefix(spec, "node:")
-	if i := strings.IndexByte(s, '/'); i >= 0 {
-		s = s[:i]
+	if strings.TrimPrefix(spec, "node:") == "" {
+		return false
 	}
-	if isInStdlibTable(basetypes.LanguageJavaScript, s) {
+	if isStdLibByPrefix(basetypes.LanguageJavaScript, spec) {
 		return true
 	}
-	return isInStdlibTable(basetypes.LanguageTypeScript, s)
+	return isStdLibByPrefix(basetypes.LanguageTypeScript, spec)
 }
 
 // isGoStdlib reports whether path is a Go standard-library package.
@@ -141,11 +113,10 @@ func isGoStdlib(path string) bool {
 
 // isRustStdlib reports whether pkgPath is a Rust standard-library crate.
 func isRustStdlib(pkgPath string) bool {
-	pkgPath = rustRootModule(pkgPath)
-	return isInStdlibTable(basetypes.LanguageRust, pkgPath)
+	return isStdLibByPrefix(basetypes.LanguageRust, pkgPath)
 }
 
 // isPythonStdlib reports whether pkgPath is a Python standard-library module.
 func isPythonStdlib(pkgPath string) bool {
-	return isInStdlibTable(basetypes.LanguagePython, pyTopLevelModule(pkgPath))
+	return isStdLibByPrefix(basetypes.LanguagePython, pkgPath)
 }

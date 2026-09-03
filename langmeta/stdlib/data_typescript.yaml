@@ -1,0 +1,51 @@
+schema_version: 1
+package_rules:
+    - pattern: '@types/node'
+      match: prefix
+    - pattern: console
+      match: prefix
+    - pattern: 'node:'
+      match: prefix
+symbols:
+    - package: child_process
+      name: exec
+      kind: function
+      arity:
+        min: 1
+        max: 3
+    - package: child_process
+      name: execFile
+      kind: function
+      arity:
+        min: 1
+        max: 4
+    - package: child_process
+      name: execFileSync
+      kind: function
+      arity:
+        min: 1
+        max: 3
+    - package: child_process
+      name: execSync
+      kind: function
+      arity:
+        min: 1
+        max: 2
+    - package: child_process
+      name: fork
+      kind: function
+      arity:
+        min: 1
+        max: 3
+    - package: child_process
+      name: spawn
+      kind: function
+      arity:
+        min: 1
+        max: 3
+    - package: child_process
+      name: spawnSync
+      kind: function
+      arity:
+        min: 1
+        max: 3

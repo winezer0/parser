@@ -1,0 +1,745 @@
+schema_version: 1
+package_rules:
+    - pattern: archive/
+      match: prefix
+    - pattern: bufio/
+      match: prefix
+    - pattern: bytes/
+      match: prefix
+    - pattern: compress/
+      match: prefix
+    - pattern: container/
+      match: prefix
+    - pattern: context/
+      match: prefix
+    - pattern: crypto/
+      match: prefix
+    - pattern: database/
+      match: prefix
+    - pattern: debug/
+      match: prefix
+    - pattern: encoding/
+      match: prefix
+    - pattern: errors
+      match: prefix
+    - pattern: expvar/
+      match: prefix
+    - pattern: flag
+      match: prefix
+    - pattern: fmt
+      match: prefix
+    - pattern: go/
+      match: prefix
+    - pattern: hash/
+      match: prefix
+    - pattern: html/
+      match: prefix
+    - pattern: image/
+      match: prefix
+    - pattern: index/
+      match: prefix
+    - pattern: io
+      match: prefix
+    - pattern: log
+      match: prefix
+    - pattern: math/
+      match: prefix
+    - pattern: mime/
+      match: prefix
+    - pattern: net/
+      match: prefix
+    - pattern: os
+      match: prefix
+    - pattern: path/
+      match: prefix
+    - pattern: plugin/
+      match: prefix
+    - pattern: reflect
+      match: prefix
+    - pattern: regexp
+      match: prefix
+    - pattern: runtime/
+      match: prefix
+    - pattern: sort
+      match: prefix
+    - pattern: strconv
+      match: prefix
+    - pattern: strings
+      match: prefix
+    - pattern: sync
+      match: prefix
+    - pattern: syscall/
+      match: prefix
+    - pattern: testing/
+      match: prefix
+    - pattern: text/
+      match: prefix
+    - pattern: time
+      match: prefix
+    - pattern: time/
+      match: prefix
+    - pattern: unicode/
+      match: prefix
+    - pattern: unsafe
+      match: prefix
+symbols:
+    - package: io
+      name: Copy
+      kind: function
+      arity:
+        min: 2
+        max: 2
+    - package: net
+      name: Dial
+      kind: function
+      arity:
+        min: 2
+        max: 2
+    - package: net
+      name: DialTimeout
+      kind: function
+      arity:
+        min: 3
+        max: 3
+    - package: net/http
+      name: Get
+      kind: function
+      arity:
+        min: 1
+        max: 1
+    - package: net/http
+      name: Head
+      kind: function
+      arity:
+        min: 1
+        max: 1
+    - package: net/http
+      name: ListenAndServe
+      kind: function
+      arity:
+        min: 2
+        max: 2
+    - package: net/http
+      name: ListenAndServeTLS
+      kind: function
+      arity:
+        min: 4
+        max: 4
+    - package: net/http
+      name: NewRequest
+      kind: function
+      arity:
+        min: 3
+        max: 3
+    - package: net/http
+      name: NewRequestWithContext
+      kind: function
+      arity:
+        min: 4
+        max: 4
+    - package: net/http
+      name: NewServeMux
+      kind: function
+      arity:
+        min: 0
+        max: 0
+    - package: net/http
+      name: Post
+      kind: function
+      arity:
+        min: 3
+        max: 3
+    - package: os
+      name: Create
+      kind: function
+      arity:
+        min: 1
+        max: 1
+    - package: os
+      name: Mkdir
+      kind: function
+      arity:
+        min: 2
+        max: 2
+    - package: os
+      name: MkdirAll
+      kind: function
+      arity:
+        min: 2
+        max: 2
+    - package: os
+      name: Open
+      kind: function
+      arity:
+        min: 1
+        max: 1
+    - package: os
+      name: Remove
+      kind: function
+      arity:
+        min: 1
+        max: 1
+    - package: os
+      name: StartProcess
+      kind: function
+      arity:
+        min: 3
+        max: 3
+    - package: os/exec
+      name: Command
+      kind: function
+      arity:
+        min: 1
+    - package: os/exec
+      name: CommandContext
+      kind: function
+      arity:
+        min: 2
+    - package: os/exec
+      name: LookPath
+      kind: function
+      arity:
+        min: 1
+        max: 1
+    - package: path
+      name: Dir
+      kind: function
+      arity:
+        min: 1
+        max: 1
+    - package: syscall
+      name: Exec
+      kind: function
+      arity:
+        min: 3
+        max: 3
+    - package: database/sql
+      name: Open
+      kind: factory
+      return_type: DB
+      arity:
+        min: 2
+        max: 2
+    - package: database/sql
+      name: OpenDB
+      kind: factory
+      return_type: DB
+      arity:
+        min: 1
+        max: 1
+    - package: html/template
+      name: New
+      kind: factory
+      return_type: Template
+      arity:
+        min: 1
+        max: 1
+    - package: text/template
+      name: New
+      kind: factory
+      return_type: Template
+      arity:
+        min: 1
+        max: 1
+    - package: bufio
+      receiver: Writer
+      name: Write
+      kind: method
+      arity:
+        min: 1
+        max: 1
+      param_types:
+        - '[]byte'
+    - package: bufio
+      receiver: Writer
+      name: WriteByte
+      kind: method
+      arity:
+        min: 1
+        max: 1
+      param_types:
+        - byte
+    - package: bufio
+      receiver: Writer
+      name: WriteRune
+      kind: method
+      arity:
+        min: 1
+        max: 1
+      param_types:
+        - rune
+    - package: bufio
+      receiver: Writer
+      name: WriteString
+      kind: method
+      arity:
+        min: 1
+        max: 1
+      param_types:
+        - string
+    - package: bytes
+      receiver: Buffer
+      name: Write
+      kind: method
+      arity:
+        min: 1
+        max: 1
+      param_types:
+        - '[]byte'
+    - package: bytes
+      receiver: Buffer
+      name: WriteByte
+      kind: method
+      arity:
+        min: 1
+        max: 1
+      param_types:
+        - byte
+    - package: bytes
+      receiver: Buffer
+      name: WriteRune
+      kind: method
+      arity:
+        min: 1
+        max: 1
+      param_types:
+        - rune
+    - package: bytes
+      receiver: Buffer
+      name: WriteString
+      kind: method
+      arity:
+        min: 1
+        max: 1
+      param_types:
+        - string
+    - package: database/sql
+      receiver: DB
+      name: Begin
+      kind: method
+      arity:
+        min: 0
+        max: 0
+    - package: database/sql
+      receiver: DB
+      name: BeginTx
+      kind: method
+      arity:
+        min: 2
+        max: 2
+    - package: database/sql
+      receiver: DB
+      name: Close
+      kind: method
+      arity:
+        min: 0
+        max: 0
+    - package: database/sql
+      receiver: DB
+      name: Exec
+      kind: method
+      arity:
+        min: 1
+    - package: database/sql
+      receiver: DB
+      name: ExecContext
+      kind: method
+      arity:
+        min: 2
+    - package: database/sql
+      receiver: DB
+      name: Ping
+      kind: method
+      arity:
+        min: 0
+        max: 0
+    - package: database/sql
+      receiver: DB
+      name: PingContext
+      kind: method
+      arity:
+        min: 1
+        max: 1
+    - package: database/sql
+      receiver: DB
+      name: Prepare
+      kind: method
+      arity:
+        min: 1
+        max: 1
+    - package: database/sql
+      receiver: DB
+      name: PrepareContext
+      kind: method
+      arity:
+        min: 2
+        max: 2
+    - package: database/sql
+      receiver: DB
+      name: Query
+      kind: method
+      arity:
+        min: 1
+    - package: database/sql
+      receiver: DB
+      name: QueryContext
+      kind: method
+      arity:
+        min: 2
+    - package: database/sql
+      receiver: DB
+      name: QueryRow
+      kind: method
+      arity:
+        min: 1
+    - package: database/sql
+      receiver: DB
+      name: QueryRowContext
+      kind: method
+      arity:
+        min: 2
+    - package: html/template
+      receiver: Template
+      name: Execute
+      kind: method
+      arity:
+        min: 2
+        max: 2
+    - package: html/template
+      receiver: Template
+      name: Parse
+      kind: method
+      arity:
+        min: 1
+        max: 1
+    - package: io
+      receiver: PipeWriter
+      name: Write
+      kind: method
+      arity:
+        min: 1
+        max: 1
+      param_types:
+        - '[]byte'
+    - package: net/http
+      receiver: Client
+      name: CloseIdleConnections
+      kind: method
+      arity:
+        min: 0
+        max: 0
+    - package: net/http
+      receiver: Client
+      name: Do
+      kind: method
+      arity:
+        min: 1
+        max: 1
+    - package: net/http
+      receiver: Client
+      name: Get
+      kind: method
+      arity:
+        min: 1
+        max: 1
+    - package: net/http
+      receiver: Client
+      name: Head
+      kind: method
+      arity:
+        min: 1
+        max: 1
+    - package: net/http
+      receiver: Client
+      name: Post
+      kind: method
+      arity:
+        min: 3
+        max: 3
+    - package: net/http
+      receiver: Client
+      name: PostForm
+      kind: method
+      arity:
+        min: 2
+        max: 2
+    - package: net/http
+      receiver: Header
+      name: Add
+      kind: method
+      arity:
+        min: 2
+        max: 2
+      param_types:
+        - string
+        - string
+    - package: net/http
+      receiver: Header
+      name: Del
+      kind: method
+      arity:
+        min: 1
+        max: 1
+      param_types:
+        - string
+    - package: net/http
+      receiver: Header
+      name: Get
+      kind: method
+      arity:
+        min: 1
+        max: 1
+      param_types:
+        - string
+    - package: net/http
+      receiver: Header
+      name: Set
+      kind: method
+      arity:
+        min: 2
+        max: 2
+      param_types:
+        - string
+        - string
+    - package: net/http
+      receiver: Header
+      name: Values
+      kind: method
+      arity:
+        min: 1
+        max: 1
+      param_types:
+        - string
+    - package: net/http
+      receiver: Header
+      name: Write
+      kind: method
+      arity:
+        min: 1
+        max: 1
+      param_types:
+        - io.Writer
+    - package: net/http
+      receiver: Header
+      name: WriteSubset
+      kind: method
+      arity:
+        min: 2
+        max: 2
+    - package: net/http
+      receiver: Request
+      name: BasicAuth
+      kind: method
+      arity:
+        min: 0
+        max: 0
+    - package: net/http
+      receiver: Request
+      name: Cookie
+      kind: method
+      arity:
+        min: 1
+        max: 1
+    - package: net/http
+      receiver: Request
+      name: FormValue
+      kind: method
+      arity:
+        min: 1
+        max: 1
+    - package: net/http
+      receiver: Request
+      name: ParseForm
+      kind: method
+      arity:
+        min: 0
+        max: 0
+    - package: net/http
+      receiver: Request
+      name: ParseMultipartForm
+      kind: method
+      arity:
+        min: 1
+        max: 1
+    - package: net/http
+      receiver: Request
+      name: PathValue
+      kind: method
+      arity:
+        min: 1
+        max: 1
+    - package: net/http
+      receiver: Request
+      name: PostFormValue
+      kind: method
+      arity:
+        min: 1
+        max: 1
+    - package: net/http
+      receiver: ResponseWriter
+      name: Header
+      kind: method
+      arity:
+        min: 0
+        max: 0
+    - package: net/http
+      receiver: ResponseWriter
+      name: Write
+      kind: method
+      arity:
+        min: 1
+        max: 1
+      param_types:
+        - '[]byte'
+    - package: net/http
+      receiver: ResponseWriter
+      name: WriteHeader
+      kind: method
+      arity:
+        min: 1
+        max: 1
+    - package: net/http
+      receiver: ServeMux
+      name: Handle
+      kind: method
+      arity:
+        min: 2
+        max: 2
+    - package: net/http
+      receiver: ServeMux
+      name: HandleFunc
+      kind: method
+      arity:
+        min: 2
+        max: 2
+    - package: os
+      receiver: File
+      name: Write
+      kind: method
+      arity:
+        min: 1
+        max: 1
+      param_types:
+        - '[]byte'
+    - package: os
+      receiver: File
+      name: WriteAt
+      kind: method
+      arity:
+        min: 2
+        max: 2
+    - package: os
+      receiver: File
+      name: WriteString
+      kind: method
+      arity:
+        min: 1
+        max: 1
+      param_types:
+        - string
+    - package: os/exec
+      receiver: Cmd
+      name: CombinedOutput
+      kind: method
+      arity:
+        min: 0
+        max: 0
+    - package: os/exec
+      receiver: Cmd
+      name: Output
+      kind: method
+      arity:
+        min: 0
+        max: 0
+    - package: os/exec
+      receiver: Cmd
+      name: Run
+      kind: method
+      arity:
+        min: 0
+        max: 0
+    - package: os/exec
+      receiver: Cmd
+      name: Start
+      kind: method
+      arity:
+        min: 0
+        max: 0
+    - package: os/exec
+      receiver: Cmd
+      name: StderrPipe
+      kind: method
+      arity:
+        min: 0
+        max: 0
+    - package: os/exec
+      receiver: Cmd
+      name: StdinPipe
+      kind: method
+      arity:
+        min: 0
+        max: 0
+    - package: os/exec
+      receiver: Cmd
+      name: StdoutPipe
+      kind: method
+      arity:
+        min: 0
+        max: 0
+    - package: os/exec
+      receiver: Cmd
+      name: Wait
+      kind: method
+      arity:
+        min: 0
+        max: 0
+    - package: strings
+      receiver: Builder
+      name: Write
+      kind: method
+      arity:
+        min: 1
+        max: 1
+      param_types:
+        - '[]byte'
+    - package: strings
+      receiver: Builder
+      name: WriteByte
+      kind: method
+      arity:
+        min: 1
+        max: 1
+      param_types:
+        - byte
+    - package: strings
+      receiver: Builder
+      name: WriteRune
+      kind: method
+      arity:
+        min: 1
+        max: 1
+      param_types:
+        - rune
+    - package: strings
+      receiver: Builder
+      name: WriteString
+      kind: method
+      arity:
+        min: 1
+        max: 1
+      param_types:
+        - string
+    - package: text/template
+      receiver: Template
+      name: Execute
+      kind: method
+      arity:
+        min: 2
+        max: 2
+    - package: text/template
+      receiver: Template
+      name: Parse
+      kind: method
+      arity:
+        min: 1
+        max: 1
