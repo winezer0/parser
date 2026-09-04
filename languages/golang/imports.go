@@ -99,23 +99,16 @@ func (h *GoHandler) emitImport(m prequery.QueryResult, em *tsemitter.NodeEmitter
 	importMeta := basetypes.ApplyImportClassificationMeta(map[string]any{
 		basetypes.MetaPath: importPath,
 	}, importSource)
-	node := &basetypes.Node{
-		Kind:      basetypes.KindImport,
-		Name:      displayName,
-		FilePath:  em.FilePath,
-		StartLine: line,
-		EndLine:   line,
-		Language:  basetypes.LanguageGo,
-		PkgName:   em.PkgName,
-		Meta:      importMeta,
-	}
-	em.PrepareNode(node)
-	em.Result.AddNode(em.PrepareNode(node))
-	edge := &basetypes.Edge{
-		From: em.FileID, To: node.ID,
+	node := em.Node(tsemitter.NodeSpec{
+		Kind: basetypes.KindImport, Name: displayName,
+		FilePath: em.FilePath, Language: basetypes.LanguageGo, PkgName: em.PkgName,
+		StartLine: line, EndLine: line, Meta: importMeta,
+	})
+	em.Result.AddNode(node)
+	em.Result.AddEdge(em.Edge(tsemitter.EdgeSpec{
+		From: em.FileID, To: basetypes.ToNodeFromID(node.ID),
 		Kind: basetypes.EdgeContains, SourceFile: em.FilePath, Line: line,
-	}
-	em.Result.AddEdge(em.PrepareEdge(edge))
+	}))
 	importToNode := basetypes.ToNode{NodeKind: basetypes.KindImport, PkgName: importPath, Name: "", ImportType: basetypes.ImportTypePackage, Alias: rawAlias, IsResolved: true}
 	importToNode.PkgName = importPath
 	basetypes.ApplyParserContextToToNode(&importToNode, em.Context)
