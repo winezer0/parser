@@ -1,6 +1,7 @@
 package kotlin
 
 import (
+	"github.com/winezer0/parser/tsemitter"
 	"strings"
 
 	"github.com/winezer0/parser/basetypes"
@@ -247,9 +248,11 @@ func (w *ktFlowWalker) handleKotlinCall(node *sitter.Node) {
 				baseFact.ArgumentFacts = append(baseFact.ArgumentFacts, basetypes.CallArgumentFact{Source: srcID, Position: i, Meta: map[string]any{basetypes.MetaArgIndex: i}})
 				continue
 			}
-			edge := basetypes.MakeEdge(srcID, callee, basetypes.EdgeArgOf, w.filePath, line)
-			edge.Meta = map[string]any{basetypes.MetaArgIndex: i}
-			w.em.Result.AddEdge(w.em.PrepareEdge(edge))
+			edge := w.em.Edge(tsemitter.EdgeSpec{
+				From: srcID, To: callee, Kind: basetypes.EdgeArgOf, Line: line,
+				Meta: map[string]any{basetypes.MetaArgIndex: i},
+			})
+			w.em.Result.AddEdge(edge)
 		}
 		if w.mode == ktFlowBase && len(sources) == 0 && !isKotlinBaseSource(argExpr) {
 			baseFact.BaseComplete = false
@@ -363,14 +366,10 @@ func (w *ktFlowWalker) handleKotlinJumpExpression(node *sitter.Node) {
 				w.facts.AddReturn(basetypes.ReturnFact{Source: srcID, Target: w.ownerID, Line: line, Kind: kind})
 				continue
 			}
-			edge := &basetypes.Edge{
-				From:       srcID,
-				To:         w.ownerID,
-				Kind:       kind,
-				SourceFile: w.filePath,
-				Line:       line,
-			}
-			w.em.Result.AddEdge(w.em.PrepareEdge(edge))
+			w.em.Result.AddEdge(w.em.Edge(tsemitter.EdgeSpec{
+				From: srcID, To: basetypes.ToNodeFromID(w.ownerID), Kind: kind,
+				SourceFile: w.filePath, Line: line,
+			}))
 		}
 	}
 }

@@ -29,12 +29,12 @@ func (w *rsFlowWalker) ensureRsLocalNode(name string, line, col int) string {
 		return id
 	}
 	w.emittedLocals[id] = struct{}{}
-	node := &basetypes.Node{
+	node := w.em.Node(tsemitter.NodeSpec{
 		ID: id, Kind: basetypes.KindLocal, Name: name,
 		FilePath: w.filePath, StartLine: line, EndLine: line, Language: basetypes.LanguageRust,
 		StartCol: col, EndCol: col + len(name),
-	}
-	w.em.Result.AddNode(w.em.PrepareNode(node))
+	})
+	w.em.Result.AddNode(node)
 	edge := w.em.Edge(tsemitter.EdgeSpec{
 		From: id, To: basetypes.ToNode{ID: w.ownerID, IsResolved: true},
 		Kind: basetypes.EdgeMemberOf, Line: line,
@@ -66,9 +66,8 @@ func (w *rsFlowWalker) handleRsReturnsToExpr(node *tsitter.Node, localID string,
 	edge := w.em.Edge(tsemitter.EdgeSpec{
 		From: basetypes.ToNodeIDWithContext(calleeNode, w.em.Context),
 		To:   basetypes.ToNode{ID: localID, IsResolved: true},
-		Kind: basetypes.EdgeReturnsTo, Line: line,
+		Kind: basetypes.EdgeReturnsTo, Line: line, Meta: map[string]any{basetypes.MetaCalleeTarget: callee},
 	})
-	edge.Meta = map[string]any{basetypes.MetaCalleeTarget: callee}
 	w.em.Result.AddEdge(edge)
 }
 

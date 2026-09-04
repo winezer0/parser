@@ -4,6 +4,7 @@ import (
 	"strings"
 
 	"github.com/winezer0/parser/basetypes"
+	"github.com/winezer0/parser/tsemitter"
 	sitter "github.com/winezer0/parser/tsitter"
 )
 
@@ -107,13 +108,10 @@ func (w *pyFlowWalker) handleCall(node *sitter.Node) {
 				fact.ArgumentFacts = append(fact.ArgumentFacts, basetypes.CallArgumentFact{Source: srcID, Position: i, Meta: meta})
 				continue
 			}
-			edge := &basetypes.Edge{
-				From: srcID,
-				To:   calleeTo,
-				Kind: basetypes.EdgeArgOf, SourceFile: w.filePath, Line: line,
-				Meta: meta,
-			}
-			w.em.Result.AddEdge(w.em.PrepareEdge(edge))
+			w.em.Result.AddEdge(w.em.Edge(tsemitter.EdgeSpec{
+				From: srcID, To: fact.CalleeNode, Kind: basetypes.EdgeArgOf,
+				SourceFile: w.filePath, Line: line, Meta: meta,
+			}))
 		}
 		if w.mode == pyFlowBase && len(w.flowSources(arg)) == 0 && !isPyBaseSource(arg) {
 			fact.BaseComplete = false
@@ -154,12 +152,10 @@ func (w *pyFlowWalker) handleReturn(node *sitter.Node) {
 			}
 			continue
 		}
-		edge := &basetypes.Edge{
-			From: srcID,
-			To:   w.ownerID,
-			Kind: kind, SourceFile: w.filePath, Line: line,
-		}
-		w.em.Result.AddEdge(w.em.PrepareEdge(edge))
+		w.em.Result.AddEdge(w.em.Edge(tsemitter.EdgeSpec{
+			From: srcID, To: basetypes.ToNodeFromID(w.ownerID), Kind: kind,
+			SourceFile: w.filePath, Line: line,
+		}))
 	}
 }
 

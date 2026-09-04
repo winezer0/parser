@@ -25,8 +25,8 @@ func (h *GoHandler) ProcessStructuralFacts(src []byte, em *tsemitter.NodeEmitter
 	}, em)
 	h.emitGoValueIdents(state.valueIdents, funcRangeIndex, em.FilePath, em)
 	h.emitGoWrites(state.writes, funcRangeIndex, tenv, paramsByFunc, em.FilePath, em)
-	langutils.CaptureFnValueCandidates(em.Result, em.Root, em.FilePath, src, em.Context)
-	langutils.CaptureValueRefCandidates(em.Result, em.Root, em.FilePath, src, em.Context)
+	langutils.CaptureFnValueCandidates(em, src)
+	langutils.CaptureValueRefCandidates(em, src)
 }
 
 // ProcessFullValueFlow emits complex intra-file value propagation edges.

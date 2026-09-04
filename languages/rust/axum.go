@@ -66,13 +66,9 @@ func (h *RustHandler) emitAxumRouteEdge(node *sitter.Node, src []byte, em *tsemi
 func emitRustRouteEvent(path, method, contractID, callerID string, line int, framework, handler string, em *tsemitter.NodeEmitter) {
 	filePath := em.FilePath
 	result := em.Result
-	routeNode := &basetypes.Node{
-		Kind:      basetypes.KindEvent,
-		Name:      path,
-		FilePath:  filePath,
-		Language:  basetypes.LanguageRust,
-		StartLine: line,
-		EndLine:   line,
+	routeSpec := tsemitter.NodeSpec{
+		Kind: basetypes.KindEvent, Name: path, FilePath: filePath,
+		Language: basetypes.LanguageRust, StartLine: line, EndLine: line,
 		Meta: map[string]any{
 			basetypes.MetaEventKind:  basetypes.EventKindRoute,
 			basetypes.MetaPath:       path,
@@ -82,13 +78,14 @@ func emitRustRouteEvent(path, method, contractID, callerID string, line int, fra
 		},
 	}
 	if handler != "" {
-		routeNode.Meta[basetypes.MetaRouteHandlers] = []string{handler}
+		routeSpec.Meta[basetypes.MetaRouteHandlers] = []string{handler}
 	}
-	routeNode = em.PrepareNode(routeNode)
+	routeNode := em.Node(routeSpec)
+	routeNode = routeNode
 	result.AddNode(routeNode)
-	result.AddEdge(em.PrepareEdge(&basetypes.Edge{
-		From: callerID, To: routeNode.ID, Kind: basetypes.EdgeEmits,
-		SourceFile: filePath, Line: line, Origin: basetypes.OriginASTInferred,
+	result.AddEdge(em.Edge(tsemitter.EdgeSpec{
+		From: callerID, To: basetypes.ToNode{ID: routeNode.ID, IsResolved: true},
+		Kind: basetypes.EdgeEmits, SourceFile: filePath, Line: line, Origin: basetypes.OriginASTInferred,
 	}))
 }
 

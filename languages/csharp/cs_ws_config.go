@@ -29,21 +29,19 @@ func (h *CSharpHandler) ProcessConfigKeys(src []byte, em *tsemitter.NodeEmitter,
 		}
 		seen[keyID] = struct{}{}
 		contractID := graphrelations.BuildContractID("env", "read", key)
-		node := &basetypes.Node{
-			ID: keyID, Kind: basetypes.KindConfigKey, Name: key,
-			FilePath: em.FilePath, Language: basetypes.LanguageCSharp, Ecosys: "env",
+		node := em.Node(tsemitter.NodeSpec{
+			Kind: basetypes.KindConfigKey, Name: key, Language: basetypes.LanguageCSharp, Ecosys: "env",
 			StartLine: line, EndLine: line,
 			Meta: map[string]any{
 				basetypes.MetaSource:     "env",
 				basetypes.MetaKey:        key,
 				basetypes.MetaContractID: contractID,
 			},
-		}
-		em.Result.AddNode(em.PrepareNode(node))
-		edge := &basetypes.Edge{
-			From: callerID, To: keyID, Kind: basetypes.EdgeReadsConfig,
-			SourceFile: em.FilePath, Line: line, Origin: basetypes.OriginASTInferred,
-		}
-		em.Result.AddEdge(em.PrepareEdge(edge))
+		})
+		em.Result.AddNode(node)
+		em.Result.AddEdge(em.Edge(tsemitter.EdgeSpec{
+			From: callerID, To: basetypes.ToNode{ID: node.ID, IsResolved: true},
+			Kind: basetypes.EdgeReadsConfig, Line: line, Origin: basetypes.OriginASTInferred,
+		}))
 	}
 }

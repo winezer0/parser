@@ -136,26 +136,14 @@ func (h *JSHandler) emitJSExpressRoutes(events []expressRouteEvent, em *tsemitte
 		if len(paramNames) > 0 {
 			meta[basetypes.MetaPathParams] = paramNames
 		}
-		routeNode := &basetypes.Node{
-			ID:        routeID,
-			Kind:      basetypes.KindEvent,
-			Name:      canonical,
-			FilePath:  em.FilePath,
-			Language:  basetypes.LanguageJavaScript,
-			StartLine: e.line,
-			EndLine:   e.line,
-			Meta:      meta,
-		}
-		em.Result.AddNode(em.PrepareNode(routeNode))
-		edge := &basetypes.Edge{
-			From:       em.FileID,
-			To:         routeNode.ID,
-			Kind:       basetypes.EdgeDefines,
-			SourceFile: em.FilePath,
-			Line:       e.line,
-			Origin:     basetypes.OriginASTInferred,
-		}
-		em.Result.AddEdge(em.PrepareEdge(edge))
+		em.Result.AddNode(em.Node(tsemitter.NodeSpec{
+			ID: routeID, Kind: basetypes.KindEvent, Name: canonical, FilePath: em.FilePath,
+			Language: basetypes.LanguageJavaScript, StartLine: e.line, EndLine: e.line, Meta: meta,
+		}))
+		em.Result.AddEdge(em.Edge(tsemitter.EdgeSpec{
+			From: em.FileID, To: basetypes.ToNodeFromID(routeID), Kind: basetypes.EdgeDefines,
+			SourceFile: em.FilePath, Line: e.line, Origin: basetypes.OriginASTInferred,
+		}))
 	}
 }
 
@@ -188,9 +176,8 @@ func emitJSExpressRouterFacts(source string, em *tsemitter.NodeEmitter) {
 		}
 		seen[name] = true
 		id := basetypes.ToNodeIDWithContext(basetypes.ToNode{NodeKind: basetypes.KindEvent, Ecosys: basetypes.FrameworkExpress, Name: name, FilePath: em.FilePath, IsResolved: true}, em.Context)
-		node := &basetypes.Node{ID: id, Kind: basetypes.KindEvent, Name: name, FilePath: em.FilePath, Language: basetypes.LanguageJavaScript, StartLine: fact.Line, EndLine: fact.Line, Meta: fact.Meta()}
-		em.Result.AddNode(em.PrepareNode(node))
-		em.Result.AddEdge(em.PrepareEdge(&basetypes.Edge{From: em.FileID, To: id, Kind: basetypes.EdgeEmits, SourceFile: em.FilePath, Line: fact.Line, Origin: basetypes.OriginASTInferred}))
+		em.Result.AddNode(em.Node(tsemitter.NodeSpec{ID: id, Kind: basetypes.KindEvent, Name: name, FilePath: em.FilePath, Language: basetypes.LanguageJavaScript, StartLine: fact.Line, EndLine: fact.Line, Meta: fact.Meta()}))
+		em.Result.AddEdge(em.Edge(tsemitter.EdgeSpec{From: em.FileID, To: basetypes.ToNodeFromID(id), Kind: basetypes.EdgeEmits, SourceFile: em.FilePath, Line: fact.Line, Origin: basetypes.OriginASTInferred}))
 	}
 }
 

@@ -218,8 +218,8 @@ func (h *PyHandler) ProcessStructuralFacts(src []byte, em *tsemitter.NodeEmitter
 	}
 	h.emitPythonReads(em, src, hc.tenv)
 	h.emitPythonWrites(em, src, hc.tenv)
-	langutils.CaptureFnValueCandidates(em.Result, em.Root, em.FilePath, src, em.Context)
-	langutils.CaptureValueRefCandidates(em.Result, em.Root, em.FilePath, src, em.Context)
+	langutils.CaptureFnValueCandidates(em, src)
+	langutils.CaptureValueRefCandidates(em, src)
 	langutils.MaybeEnrichDatabricks(src, em)
 }
 
@@ -289,7 +289,7 @@ func (h *PyHandler) ProcessFramework(src []byte, em *tsemitter.NodeEmitter, ctx 
 
 	// Detect ORM models by walking class definitions collected in phase P0.
 	for _, dc := range hc.classes {
-		h.detectPythonORMModel(dc.classNode, src, em.FilePath, dc.classID, em.Result, em.Context)
+		h.detectPythonORMModel(dc.classNode, src, em)
 	}
 
 	// Detect PubSub usage by walking call expressions collected in phase P0.

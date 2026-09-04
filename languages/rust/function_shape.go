@@ -17,7 +17,6 @@ import (
 func (h *RustHandler) emitRustFunctionShapeSubGraph(ownerID string, declNode *sitter.Node, src []byte, em *tsemitter.NodeEmitter, declLine int) {
 	filePath := em.FilePath
 	result := em.Result
-	pc := em.Context
 	if declNode == nil {
 		return
 	}
@@ -39,55 +38,37 @@ func (h *RustHandler) emitRustFunctionShapeSubGraph(ownerID string, declNode *si
 		if startLine == 0 {
 			startLine = declLine
 		}
-		node := &basetypes.Node{
-			Kind:      basetypes.KindParam,
-			Name:      name,
-			FilePath:  filePath,
-			StartLine: startLine,
-			EndLine:   startLine,
-			Language:  basetypes.LanguageRust,
-			Meta:      map[string]any{basetypes.MetaPosition: pos},
-			StartCol:  int(param.StartPoint().Column), EndCol: int(param.StartPoint().Column) + len(name),
-		}
-		node = em.PrepareNode(node)
+		node := em.Node(tsemitter.NodeSpec{
+			Kind: basetypes.KindParam, Name: name, FilePath: filePath,
+			StartLine: startLine, EndLine: startLine, Language: basetypes.LanguageRust,
+			Meta:     map[string]any{basetypes.MetaPosition: pos},
+			StartCol: int(param.StartPoint().Column), EndCol: int(param.StartPoint().Column) + len(name),
+		})
 		result.AddNode(node)
-		edge := &basetypes.Edge{
-			From:       node.ID,
-			To:         ownerID,
-			Kind:       basetypes.EdgeParamOf,
-			SourceFile: filePath,
-			Line:       startLine,
-			Origin:     basetypes.OriginASTResolved,
-		}
-		result.AddEdge(em.PrepareEdge(edge))
+		result.AddEdge(em.Edge(tsemitter.EdgeSpec{
+			From: node.ID, To: basetypes.ToNode{ID: ownerID, IsResolved: true},
+			Kind: basetypes.EdgeParamOf, Line: startLine, Origin: basetypes.OriginASTResolved,
+		}))
 		// Extract parameter type and emit typed_as edge
 		if typeNode := param.ChildByFieldName("type"); typeNode != nil {
 			typeName := normalizeRustTypeName(typeNode.Content(src))
 			if typeName != "" {
-				edgeTypedAs := &basetypes.Edge{
-					From:       node.ID,
-					To:         basetypes.ToNodeIDWithContext(basetypes.ToNode{NodeKind: basetypes.KindType, Name: typeName, Language: basetypes.LanguageRust, IsResolved: false}, pc),
-					Kind:       basetypes.EdgeTypedAs,
-					SourceFile: filePath,
-					Line:       startLine,
-					Origin:     basetypes.OriginASTInferred,
-				}
-				result.AddEdge(em.PrepareEdge(edgeTypedAs))
+				result.AddEdge(em.Edge(tsemitter.EdgeSpec{
+					From: node.ID,
+					To:   basetypes.ToNode{NodeKind: basetypes.KindType, Name: typeName, Language: basetypes.LanguageRust, IsResolved: false},
+					Kind: basetypes.EdgeTypedAs, Line: startLine, Origin: basetypes.OriginASTInferred,
+				}))
 			}
 		}
 		pos++
 	}
 	// Emit return type edge
 	if ret := rustReturnType(declNode, src); ret != "" {
-		edge := &basetypes.Edge{
-			From:       ownerID,
-			To:         basetypes.ToNodeIDWithContext(basetypes.ToNode{NodeKind: basetypes.KindType, Name: ret, Language: basetypes.LanguageRust, IsResolved: false}, pc),
-			Kind:       basetypes.EdgeReturns,
-			SourceFile: filePath,
-			Line:       declLine,
-			Origin:     basetypes.OriginASTInferred,
-		}
-		result.AddEdge(em.PrepareEdge(edge))
+		result.AddEdge(em.Edge(tsemitter.EdgeSpec{
+			From: ownerID,
+			To:   basetypes.ToNode{NodeKind: basetypes.KindType, Name: ret, Language: basetypes.LanguageRust, IsResolved: false},
+			Kind: basetypes.EdgeReturns, Line: declLine, Origin: basetypes.OriginASTInferred,
+		}))
 	}
 }
 

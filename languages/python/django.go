@@ -75,27 +75,16 @@ func (h *PyHandler) emitPyDjangoRoutes(events []djangoRouteEvent, em *tsemitter.
 		if len(paramNames) > 0 {
 			meta[basetypes.MetaPathParams] = paramNames
 		}
-		routeNode := &basetypes.Node{
-			Kind:      basetypes.KindEvent,
-			Name:      canonical,
-			FilePath:  em.FilePath,
-			Language:  basetypes.LanguagePython,
-			StartLine: e.line,
-			EndLine:   e.line,
-			Meta:      meta,
-		}
-		em.PrepareNode(routeNode)
-		em.Result.AddNode(em.PrepareNode(routeNode))
-		edge := &basetypes.Edge{
-			From:       em.FileID,
-			To:         routeNode.ID,
-			Kind:       basetypes.EdgeDefines,
-			SourceFile: em.FilePath,
-			Line:       e.line,
-			Origin:     basetypes.OriginASTInferred,
-			Meta:       map[string]any{basetypes.MetaContractID: contractID},
-		}
-		em.Result.AddEdge(em.PrepareEdge(edge))
+		routeNode := em.Node(tsemitter.NodeSpec{
+			Kind: basetypes.KindEvent, Name: canonical, FilePath: em.FilePath,
+			Language: basetypes.LanguagePython, StartLine: e.line, EndLine: e.line, Meta: meta,
+		})
+		em.Result.AddNode(routeNode)
+		em.Result.AddEdge(em.Edge(tsemitter.EdgeSpec{
+			From: em.FileID, To: basetypes.ToNodeFromID(routeNode.ID), Kind: basetypes.EdgeDefines,
+			SourceFile: em.FilePath, Line: e.line, Origin: basetypes.OriginASTInferred,
+			Meta: map[string]any{basetypes.MetaContractID: contractID},
+		}))
 	}
 }
 

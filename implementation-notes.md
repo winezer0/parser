@@ -140,6 +140,13 @@ edges remain unresolved until codeindex confirms the cross-file class method.
 - These are parser-owned syntax facts; entrypoint classification remains a downstream query concern and does not emit duplicate entry edges.
 - The 11 local code extractors now share one end-to-end extraction matrix covering callable shape, arity, C#/Java static facts, and parser stability.
 
+## 2026-09-04: NodeEmitter migration completion
+
+- Parser language extractors and shared language helpers now emit graph nodes and edges through the existing `NodeEmitter`; legacy DI entrypoints that accepted a result and parser context were changed to require an emitter directly, with no compatibility wrapper retained.
+- `semantic` and `codeindex` remain graph post-processing modules and intentionally do not depend on `NodeEmitter` or the tree-sitter-backed parser layer.
+- `PrepareNode` and `PrepareEdge` were removed completely. `NodeEmitter.Node` and `NodeEmitter.Edge` now own construction-time defaults, parser context, canonical endpoint normalization, argument metadata normalization, and import classification cleanup.
+- Known metadata, vias, source-file overrides, and import classifications are passed through `NodeSpec`/`EdgeSpec`; only dynamic inference enrichment mutates an already-created edge.
+
 ## 2026-09-03: Third-party catalog boundary and shared loader
 
 - Restored `langmeta/externalapi` as an independent Go package and YAML data source; `langmeta/thirdparty` now only classifies common third-party packages.

@@ -1,6 +1,7 @@
 package csharp
 
 import (
+	"github.com/winezer0/parser/tsemitter"
 	"strings"
 
 	"github.com/winezer0/parser/basetypes"
@@ -299,21 +300,12 @@ func (w *csFlowWalker) ensureParamNode(paramID, name string, line, col int) {
 			return
 		}
 	}
-	node := &basetypes.Node{
-		ID:        paramID,
-		Kind:      basetypes.KindParam,
-		Name:      name,
-		FilePath:  w.filePath,
-		StartLine: line,
-		StartCol:  col,
-		EndLine:   line,
-		EndCol:    col + len(name),
-		Language:  basetypes.LanguageCSharp,
-	}
-	w.em.Result.AddNode(w.em.PrepareNode(node))
-	toNode := basetypes.ToNode{ID: w.ownerID, IsResolved: true}
-	edge := basetypes.MakeEdge(paramID, toNode, basetypes.EdgeMemberOf, w.filePath, line)
-	w.em.Result.AddEdge(w.em.PrepareEdge(edge))
+	w.em.Result.AddNode(w.em.Node(tsemitter.NodeSpec{
+		ID: paramID, Kind: basetypes.KindParam, Name: name, FilePath: w.filePath,
+		StartLine: line, StartCol: col, EndLine: line, EndCol: col + len(name),
+		Language: basetypes.LanguageCSharp,
+	}))
+	w.em.Result.AddEdge(w.em.Edge(tsemitter.EdgeSpec{From: paramID, To: basetypes.ToNodeFromID(w.ownerID), Kind: basetypes.EdgeMemberOf, Line: line}))
 }
 
 func (w *csFlowWalker) ensureLocalNode(name string, line, col int) string {
@@ -322,21 +314,12 @@ func (w *csFlowWalker) ensureLocalNode(name string, line, col int) string {
 		return id
 	}
 	w.emittedLocals[id] = struct{}{}
-	node := &basetypes.Node{
-		ID:        id,
-		Kind:      basetypes.KindLocal,
-		Name:      name,
-		FilePath:  w.filePath,
-		StartLine: line,
-		StartCol:  col,
-		EndLine:   line,
-		EndCol:    col + len(name),
-		Language:  basetypes.LanguageCSharp,
-	}
-	w.em.Result.AddNode(w.em.PrepareNode(node))
-	toNode := basetypes.ToNode{ID: w.ownerID, IsResolved: true}
-	edge := basetypes.MakeEdge(id, toNode, basetypes.EdgeMemberOf, w.filePath, line)
-	w.em.Result.AddEdge(w.em.PrepareEdge(edge))
+	w.em.Result.AddNode(w.em.Node(tsemitter.NodeSpec{
+		ID: id, Kind: basetypes.KindLocal, Name: name, FilePath: w.filePath,
+		StartLine: line, StartCol: col, EndLine: line, EndCol: col + len(name),
+		Language: basetypes.LanguageCSharp,
+	}))
+	w.em.Result.AddEdge(w.em.Edge(tsemitter.EdgeSpec{From: id, To: basetypes.ToNodeFromID(w.ownerID), Kind: basetypes.EdgeMemberOf, Line: line}))
 	return id
 }
 
@@ -345,8 +328,8 @@ func (w *csFlowWalker) emitValueFlow(fromID, toID string, line int) {
 		return
 	}
 	toNode := basetypes.ToNode{ID: toID, IsResolved: true}
-	edge := basetypes.MakeEdge(fromID, toNode, basetypes.EdgeValueFlow, w.filePath, line)
-	w.em.Result.AddEdge(w.em.PrepareEdge(edge))
+	edge := w.em.Edge(tsemitter.EdgeSpec{From: fromID, To: toNode, Kind: basetypes.EdgeValueFlow, Line: line})
+	w.em.Result.AddEdge(edge)
 }
 
 func csLocalNodeID(name string, line int, filePath string, pc *basetypes.ParserContext) string {
@@ -365,9 +348,9 @@ func (w *csFlowWalker) handleReturnsToExpr(node *sitter.Node, localID string, li
 		return
 	}
 	toNode := basetypes.ToNode{ID: localID, IsResolved: true}
-	edge := basetypes.MakeEdge(w.ownerID, toNode, basetypes.EdgeReturnsTo, w.filePath, line)
+	edge := w.em.Edge(tsemitter.EdgeSpec{From: w.ownerID, To: toNode, Kind: basetypes.EdgeReturnsTo, Line: line})
 	edge.Meta = map[string]any{basetypes.MetaCalleeTarget: callee.Name}
-	w.em.Result.AddEdge(w.em.PrepareEdge(edge))
+	w.em.Result.AddEdge(edge)
 }
 
 func dedupeStrings(list []string) []string {

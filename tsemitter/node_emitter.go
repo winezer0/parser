@@ -28,31 +28,56 @@ type NodeEmitter struct {
 
 // NodeSpec describes the structured input used to construct a node.
 type NodeSpec struct {
-	Kind      basetypes.NodeKind
-	Name      string
-	StartLine int
-	StartCol  int
-	EndLine   int
-	EndCol    int
-	TypeName  string
-	Meta      map[string]any
-	ArgCount  *basetypes.ArityRange
+	// ID preserves a precomputed canonical or unresolved node identity when required.
+	ID                string
+	Kind              basetypes.NodeKind
+	Name              string
+	FilePath          string
+	Language          string
+	PkgName           string
+	QualName          string
+	StartLine         int
+	StartCol          int
+	EndLine           int
+	EndCol            int
+	TypeName          string
+	Ecosys            string
+	Version           string
+	ModuleClass       basetypes.ModuleClass
+	ResolutionState   basetypes.ResolutionState
+	DeclarationOrigin basetypes.DeclarationOrigin
+	BoundaryKind      basetypes.CallBoundaryKind
+	SystemLayer       basetypes.SystemLayer
+	Meta              map[string]any
+	ArgCount          *basetypes.ArityRange
 }
 
 // EdgeSpec describes the structured input used to construct an edge.
 type EdgeSpec struct {
-	From string
-	To   basetypes.ToNode
-	Kind basetypes.EdgeKind
-	Line int
-	Vias []string
+	From               string
+	To                 basetypes.ToNode
+	Kind               basetypes.EdgeKind
+	TargetModuleClass  basetypes.ModuleClass
+	ResolutionState    basetypes.ResolutionState
+	TargetRelation     basetypes.TargetRelation
+	ResolutionEvidence basetypes.ResolutionEvidence
+	BoundaryKind       basetypes.CallBoundaryKind
+	// SourceFile overrides the emitter file path for cross-file derived edges.
+	SourceFile string
+	Line       int
+	ArgCount   *basetypes.ArityRange
+	Origin     string
+	CrossRepo  bool
+	Vias       []string
+	Alias      string
+	Meta       map[string]any
 }
 
 // NewNodeEmitter creates an emitter and automatically prepares file-level emission state.
-func NewNodeEmitter(root *sitter.Node, filePath, fileID, language string, result *basetypes.ExtractionResult) NodeEmitter {
+func NewNodeEmitter(root *sitter.Node, filePath, fileID, language string, result *basetypes.ExtractionResult) *NodeEmitter {
 	filePath = basetypes.NormalizePhysicalPath(filePath)
 	fileID = basetypes.NormalizePhysicalPath(fileID)
-	return NodeEmitter{
+	return &NodeEmitter{
 		Root:     root,
 		FilePath: filePath,
 		FileID:   fileID,
@@ -65,22 +90,50 @@ func NewNodeEmitter(root *sitter.Node, filePath, fileID, language string, result
 // Node constructs a node object but does not append it to the result set.
 // spec provides the node input fields, and the returned node includes default context and ID values.
 func (e *NodeEmitter) Node(spec NodeSpec) *basetypes.Node {
-	node := &basetypes.Node{
-		Kind:      spec.Kind,
-		Name:      spec.Name,
-		FilePath:  e.FilePath,
-		StartLine: spec.StartLine,
-		StartCol:  spec.StartCol,
-		EndLine:   spec.EndLine,
-		EndCol:    spec.EndCol,
-		Language:  e.Language,
-		Meta:      spec.Meta,
-		ArgCount:  spec.ArgCount,
-		PkgName:   e.PkgName,
-		TypeName:  spec.TypeName,
+	filePath := e.FilePath
+	if spec.FilePath != "" {
+		filePath = basetypes.NormalizePhysicalPath(spec.FilePath)
 	}
+	language := e.Language
+	if spec.Language != "" {
+		language = spec.Language
+	}
+	pkgName := e.PkgName
+	if spec.PkgName != "" {
+		pkgName = spec.PkgName
+	}
+	node := &basetypes.Node{
+		Kind:              spec.Kind,
+		Name:              spec.Name,
+		FilePath:          filePath,
+		StartLine:         spec.StartLine,
+		StartCol:          spec.StartCol,
+		EndLine:           spec.EndLine,
+		EndCol:            spec.EndCol,
+		Language:          language,
+		Meta:              spec.Meta,
+		ArgCount:          spec.ArgCount,
+		PkgName:           pkgName,
+		QualName:          spec.QualName,
+		TypeName:          spec.TypeName,
+		Ecosys:            spec.Ecosys,
+		Version:           spec.Version,
+		ModuleClass:       spec.ModuleClass,
+		ResolutionState:   spec.ResolutionState,
+		DeclarationOrigin: spec.DeclarationOrigin,
+		BoundaryKind:      spec.BoundaryKind,
+		SystemLayer:       spec.SystemLayer,
+	}
+	if node.Meta == nil {
+		node.Meta = make(map[string]any)
+	}
+	promoteImportNodeClassification(node)
 	basetypes.ApplyParserContextToNode(node, e.Context)
-	node.InitNodeID()
+	if spec.ID != "" {
+		node.ID = spec.ID
+	} else {
+		node.InitNodeID()
+	}
 	node.UpdateQualName(spec.Name, spec.Kind)
 	return node
 }
@@ -92,49 +145,51 @@ func (e *NodeEmitter) Edge(spec EdgeSpec) *basetypes.Edge {
 		spec.To.Language = e.Language
 	}
 	basetypes.ApplyParserContextToToNode(&spec.To, e.Context)
-	edge := basetypes.MakeEdge(spec.From, spec.To, spec.Kind, e.FilePath, spec.Line)
+	origin := basetypes.OriginASTResolved
+	meta := map[string]any(nil)
+	if !spec.To.IsResolved {
+		origin = basetypes.OriginASTInferredFallback
+		meta = map[string]any{
+			basetypes.MetaSynthetic:      true,
+			basetypes.MetaResolverReason: basetypes.ResolverReasonUnresolvedTarget,
+		}
+	}
+	if len(spec.Meta) > 0 {
+		if meta == nil {
+			meta = make(map[string]any, len(spec.Meta))
+		}
+		for key, value := range spec.Meta {
+			meta[key] = value
+		}
+	}
+	sourceFile := e.FilePath
+	if spec.SourceFile != "" {
+		sourceFile = basetypes.NormalizePhysicalPath(spec.SourceFile)
+	}
+	edge := &basetypes.Edge{
+		From:               spec.From,
+		To:                 spec.To.ToNodeID(),
+		Kind:               spec.Kind,
+		TargetModuleClass:  spec.TargetModuleClass,
+		ResolutionState:    spec.ResolutionState,
+		TargetRelation:     spec.TargetRelation,
+		ResolutionEvidence: spec.ResolutionEvidence,
+		BoundaryKind:       spec.BoundaryKind,
+		SourceFile:         sourceFile,
+		Line:               spec.Line,
+		ArgCount:           spec.ArgCount,
+		Origin:             origin,
+		CrossRepo:          spec.CrossRepo,
+		Alias:              spec.Alias,
+		Meta:               meta,
+	}
+	if spec.Origin != "" {
+		edge.Origin = spec.Origin
+	}
+	if edge.ArgCount == nil {
+		edge.ArgCount = spec.To.ArgCount
+	}
 	edge.Vias = append([]string(nil), spec.Vias...)
-	basetypes.ApplyParserContextToEdge(edge, e.Context)
-	return edge
-}
-
-// PrepareNode fills default fields on a prebuilt node without appending it to the result set.
-// node is updated in place and returned. Nil input returns nil.
-func (e *NodeEmitter) PrepareNode(node *basetypes.Node) *basetypes.Node {
-	if node == nil {
-		return nil
-	}
-	if node.PkgName == "" {
-		node.PkgName = e.PkgName
-	}
-	if node.Language == "" {
-		node.Language = e.Language
-	}
-	if node.FilePath == "" {
-		node.FilePath = e.FilePath
-	}
-	if node.Meta == nil {
-		node.Meta = map[string]any{}
-	}
-	promoteImportNodeClassification(node)
-	basetypes.ApplyParserContextToNode(node, e.Context)
-	node.InitNodeID()
-	node.UpdateQualName(node.Name, node.Kind)
-	return node
-}
-
-// PrepareEdge fills default fields on a prebuilt edge without appending it to the result set.
-// edge is updated in place and returned. Nil input returns nil.
-func (e *NodeEmitter) PrepareEdge(edge *basetypes.Edge) *basetypes.Edge {
-	if edge == nil {
-		return nil
-	}
-	if edge.SourceFile == "" {
-		edge.SourceFile = e.FilePath
-	}
-	if target := basetypes.ToNodeFromID(edge.To); target.NodeKind != "" {
-		edge.To = target.ToNodeID()
-	}
 	basetypes.ApplyParserContextToEdge(edge, e.Context)
 	clearImportEdgeClassificationMeta(edge)
 	return edge

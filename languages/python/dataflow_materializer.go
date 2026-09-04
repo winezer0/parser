@@ -60,28 +60,28 @@ func materializePyBaseFacts(facts *basetypes.FlowFactBuilder, em *tsemitter.Node
 		emitPyFactValueFlow(fact, em)
 	}
 	for _, fact := range facts.Returns {
-		edge := basetypes.MakeEdge(fact.Source, basetypes.ToNodeFromID(fact.Target), fact.Kind, em.FilePath, fact.Line)
-		em.Result.AddEdge(em.PrepareEdge(edge))
+		edge := em.Edge(tsemitter.EdgeSpec{From: fact.Source, To: basetypes.ToNodeFromID(fact.Target), Kind: fact.Kind, Line: fact.Line})
+		em.Result.AddEdge(edge)
 	}
 	for _, fact := range facts.Calls {
 		for _, argument := range fact.ArgumentFacts {
-			edge := basetypes.MakeEdge(argument.Source, fact.CalleeNode, basetypes.EdgeArgOf, em.FilePath, fact.CallLine)
-			edge.Meta = clonePyFactMeta(argument.Meta)
-			em.Result.AddEdge(em.PrepareEdge(edge))
+			edge := em.Edge(tsemitter.EdgeSpec{
+				From: argument.Source, To: fact.CalleeNode, Kind: basetypes.EdgeArgOf, Line: fact.CallLine,
+				Meta: clonePyFactMeta(argument.Meta),
+			})
+			em.Result.AddEdge(edge)
 		}
 		for _, result := range fact.ResultFacts {
-			edge := basetypes.MakeEdge(result.Source, basetypes.ToNodeFromID(result.Target), basetypes.EdgeReturnsTo, em.FilePath, fact.CallLine)
-			edge.Meta = clonePyFactMeta(result.Meta)
-			em.Result.AddEdge(em.PrepareEdge(edge))
+			edge := em.Edge(tsemitter.EdgeSpec{From: result.Source, To: basetypes.ToNodeFromID(result.Target), Kind: basetypes.EdgeReturnsTo, Line: fact.CallLine, Meta: clonePyFactMeta(result.Meta)})
+			em.Result.AddEdge(edge)
 		}
 	}
 }
 
 // emitPyFactValueFlow emits one collected Python value-flow fact.
 func emitPyFactValueFlow(fact basetypes.AssignmentFact, em *tsemitter.NodeEmitter) {
-	edge := basetypes.MakeEdge(fact.Source, basetypes.ToNodeFromID(fact.Target), basetypes.EdgeValueFlow, em.FilePath, fact.Line)
-	edge.Meta = clonePyFactMeta(fact.Meta)
-	em.Result.AddEdge(em.PrepareEdge(edge))
+	edge := em.Edge(tsemitter.EdgeSpec{From: fact.Source, To: basetypes.ToNodeFromID(fact.Target), Kind: basetypes.EdgeValueFlow, Line: fact.Line, Meta: clonePyFactMeta(fact.Meta)})
+	em.Result.AddEdge(edge)
 }
 
 // clonePyFactMeta copies optional fact metadata before edge emission.

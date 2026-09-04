@@ -2,6 +2,7 @@ package langutils
 
 import (
 	"github.com/winezer0/parser/basetypes"
+	"github.com/winezer0/parser/tsemitter"
 )
 
 const (
@@ -72,19 +73,12 @@ func (m *parserOwnedNodeMaterializer) stdPackageSymbolNodeID(tn basetypes.ToNode
 }
 
 func (m *parserOwnedNodeMaterializer) addStdSymbolNode(id string, sym knownStdSymbol) string {
-	node := &basetypes.Node{
-		ID:                id,
-		Kind:              sym.Kind,
-		Name:              sym.Name,
-		Language:          sym.Lang,
-		PkgName:           sym.Pkg,
-		SystemLayer:       basetypes.SystemLayerStdlib,
-		TypeName:          sym.TypeName,
-		ModuleClass:       basetypes.ModuleStandardLibrary,
-		ResolutionState:   basetypes.ResolutionExternal,
+	node := m.em.Node(tsemitter.NodeSpec{
+		ID: id, Kind: sym.Kind, Name: sym.Name, Language: sym.Lang, PkgName: sym.Pkg,
+		SystemLayer: basetypes.SystemLayerStdlib, TypeName: sym.TypeName,
+		ModuleClass: basetypes.ModuleStandardLibrary, ResolutionState: basetypes.ResolutionExternal,
 		DeclarationOrigin: basetypes.DeclarationSynthetic,
-	}
-	node = m.em.PrepareNode(node)
+	})
 	node.FilePath = ""
 	if sym.TypeName == "" {
 		node.QualName = ""

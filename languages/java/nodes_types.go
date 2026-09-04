@@ -69,11 +69,11 @@ func (h *JavaHandler) emitClass(m prequery.QueryResult, em *tsemitter.NodeEmitte
 		} else {
 			toNode = basetypes.ToNode{NodeKind: basetypes.KindType, Name: parent, Language: basetypes.LanguageJava, IsResolved: false}
 		}
-		edge := basetypes.MakeEdge(id, toNode, basetypes.EdgeExtends, em.FilePath, def.StartLine+1)
+		edge := em.Edge(tsemitter.EdgeSpec{From: id, To: toNode, Kind: basetypes.EdgeExtends, Line: def.StartLine + 1})
 		classification.ApplyToEdge(edge)
-		em.Result.AddEdge(em.PrepareEdge(edge))
+		em.Result.AddEdge(edge)
 	}
-	h.extractJavaImplements(def.Node, src, em.FilePath, id, importsByName, em.Result)
+	h.extractJavaImplements(def.Node, src, em.FilePath, id, importsByName, em.Result, em)
 	h.emitJavaAnnotationEdges(javaCollectAnnotations(def.Node, src), id, em, annotationSeen)
 	h.emitJavaGenericParamNodes(id, def.Node, src, em, def.StartLine+1)
 	h.emitJavaORMEdges(def.Node, src, id, name, em)

@@ -34,18 +34,12 @@ func (h *JSHandler) emitJSClosureNodes(ownerID string, body *sitter.Node, src []
 		}
 		startLine := int(n.StartPoint().Row) + 1
 		closureName := basetypes.MakeClosureName(startLine)
-		node := &basetypes.Node{
-			Kind:      basetypes.KindClosure,
-			Name:      closureName,
-			FilePath:  filePath,
-			StartLine: startLine,
-			StartCol:  int(n.StartPoint().Column),
-			EndLine:   int(n.EndPoint().Row) + 1,
-			EndCol:    int(n.EndPoint().Column),
-			Language:  basetypes.LanguageJavaScript,
-			Meta:      map[string]any{basetypes.MetaIsClosure: true},
-		}
-		node = em.PrepareNode(node)
+		node := em.Node(tsemitter.NodeSpec{
+			Kind: basetypes.KindClosure, Name: closureName,
+			StartLine: startLine, StartCol: int(n.StartPoint().Column),
+			EndLine: int(n.EndPoint().Row) + 1, EndCol: int(n.EndPoint().Column),
+			Language: basetypes.LanguageJavaScript, Meta: map[string]any{basetypes.MetaIsClosure: true},
+		})
 		closureID := node.ID
 		result.AddNode(node)
 		if closureFunctionIDs != nil {
@@ -64,15 +58,10 @@ func (h *JSHandler) emitJSClosureNodes(ownerID string, body *sitter.Node, src []
 				closureFunctionIDs[bestID] = closureID
 			}
 		}
-		edge := &basetypes.Edge{
-			From:       closureID,
-			To:         ownerID,
-			Kind:       basetypes.EdgeMemberOf,
-			SourceFile: filePath,
-			Line:       startLine,
-			Origin:     basetypes.OriginASTResolved,
-		}
-		result.AddEdge(em.PrepareEdge(edge))
+		result.AddEdge(em.Edge(tsemitter.EdgeSpec{
+			From: closureID, To: basetypes.ToNode{ID: ownerID, IsResolved: true},
+			Kind: basetypes.EdgeMemberOf, Line: startLine, Origin: basetypes.OriginASTResolved,
+		}))
 		h.emitJSClosureCaptures(closureID, n, src, em)
 		return false
 	})
@@ -130,14 +119,13 @@ func (h *JSHandler) emitJSClosureCaptures(closureID string, arrowFn *sitter.Node
 			return true
 		}
 		seen[name] = true
-		edge := &basetypes.Edge{
+		em.Result.AddEdge(em.Edge(tsemitter.EdgeSpec{
 			From: closureID,
-			To:   basetypes.ToNodeIDWithContext(basetypes.ToNode{NodeKind: basetypes.KindVariable, Name: name, Language: basetypes.LanguageJavaScript, IsResolved: false}, em.Context),
-			Kind: basetypes.EdgeCaptures, SourceFile: em.FilePath,
-			Line: int(node.StartPoint().Row) + 1, Origin: basetypes.OriginASTInferred,
-			Meta: map[string]any{basetypes.MetaCapturedVar: name, basetypes.MetaName: name},
-		}
-		em.Result.AddEdge(em.PrepareEdge(edge))
+			To:   basetypes.ToNode{NodeKind: basetypes.KindVariable, Name: name, Language: basetypes.LanguageJavaScript, IsResolved: false},
+			Kind: basetypes.EdgeCaptures, Line: int(node.StartPoint().Row) + 1,
+			Origin: basetypes.OriginASTInferred,
+			Meta:   map[string]any{basetypes.MetaCapturedVar: name, basetypes.MetaName: name},
+		}))
 		return true
 	})
 }

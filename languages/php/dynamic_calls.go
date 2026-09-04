@@ -51,7 +51,7 @@ func emitPhpDynamicCall(em *tsemitter.NodeEmitter, call phpDeferredCall, callerI
 		kind = basetypes.KindMethod
 		toNode = basetypes.ToNode{Name: name, Method: name, TypeName: "*", NodeKind: kind, Language: basetypes.LanguagePHP, IsResolved: false, ArgCount: call.argCount}
 	}
-	edge := basetypes.MakeEdge(callerID, toNode, basetypes.EdgeCalls, em.FilePath, call.line)
+	edge := em.Edge(tsemitter.EdgeSpec{From: callerID, To: toNode, Kind: basetypes.EdgeCalls, Line: call.line})
 	edge.ResolutionState = basetypes.ResolutionUnresolved
 	keyKind := call.dynamicKeyKind
 	if keyKind == "" {
@@ -65,7 +65,7 @@ func emitPhpDynamicCall(em *tsemitter.NodeEmitter, call phpDeferredCall, callerI
 		Key: call.dynamicKey, KeyKind: keyKind, Receiver: call.receiver,
 		FilePath: em.FilePath, Line: call.line,
 	})
-	em.Result.AddEdge(em.PrepareEdge(edge))
+	em.Result.AddEdge(edge)
 	return true
 }
 

@@ -14,23 +14,22 @@ func materializeRsBaseFacts(facts *basetypes.FlowFactBuilder, em *tsemitter.Node
 		if fact.Source == "" || fact.Target == "" || fact.Source == fact.Target {
 			continue
 		}
-		em.Result.AddEdge(em.PrepareEdge(basetypes.MakeEdge(fact.Source, basetypes.ToNodeFromID(fact.Target), basetypes.EdgeValueFlow, em.FilePath, fact.Line)))
+		em.Result.AddEdge(em.Edge(tsemitter.EdgeSpec{From: fact.Source, To: basetypes.ToNodeFromID(fact.Target), Kind: basetypes.EdgeValueFlow, Line: fact.Line}))
 	}
 	for _, fact := range facts.Returns {
-		em.Result.AddEdge(em.PrepareEdge(basetypes.MakeEdge(fact.Source, basetypes.ToNodeFromID(fact.Target), fact.Kind, em.FilePath, fact.Line)))
+		em.Result.AddEdge(em.Edge(tsemitter.EdgeSpec{From: fact.Source, To: basetypes.ToNodeFromID(fact.Target), Kind: fact.Kind, Line: fact.Line}))
 	}
 	for _, fact := range facts.Calls {
 		for _, argument := range fact.ArgumentFacts {
-			edge := basetypes.MakeEdge(argument.Source, fact.CalleeNode, basetypes.EdgeArgOf, em.FilePath, fact.CallLine)
-			edge.Meta = cloneRsFactMeta(argument.Meta)
-			edge.Meta[basetypes.MetaArgIndex] = argument.Position
-			edge.Meta[basetypes.MetaArgPosition] = argument.Position
-			em.Result.AddEdge(em.PrepareEdge(edge))
+			meta := cloneRsFactMeta(argument.Meta)
+			meta[basetypes.MetaArgIndex] = argument.Position
+			meta[basetypes.MetaArgPosition] = argument.Position
+			edge := em.Edge(tsemitter.EdgeSpec{From: argument.Source, To: fact.CalleeNode, Kind: basetypes.EdgeArgOf, Line: fact.CallLine, Meta: meta})
+			em.Result.AddEdge(edge)
 		}
 		for _, result := range fact.ResultFacts {
-			edge := basetypes.MakeEdge(result.Source, basetypes.ToNodeFromID(result.Target), basetypes.EdgeReturnsTo, em.FilePath, fact.CallLine)
-			edge.Meta = cloneRsFactMeta(result.Meta)
-			em.Result.AddEdge(em.PrepareEdge(edge))
+			edge := em.Edge(tsemitter.EdgeSpec{From: result.Source, To: basetypes.ToNodeFromID(result.Target), Kind: basetypes.EdgeReturnsTo, Line: fact.CallLine, Meta: cloneRsFactMeta(result.Meta)})
+			em.Result.AddEdge(edge)
 		}
 	}
 }

@@ -195,22 +195,15 @@ func (h *PhpHandler) emitPhpRouteEvent(method, rawPath, callerID string, line in
 	if len(paramNames) > 0 {
 		meta[basetypes.MetaPathParams] = paramNames
 	}
-	node := &basetypes.Node{
-		Kind:      basetypes.KindEvent,
-		Name:      canonical,
-		FilePath:  em.FilePath,
-		Language:  basetypes.LanguagePHP,
-		StartLine: line,
-		EndLine:   line,
-		Meta:      meta,
-	}
-	em.PrepareNode(node)
-	em.Result.AddNode(em.PrepareNode(node))
-	edge := &basetypes.Edge{
-		From: callerID, To: node.ID, Kind: basetypes.EdgeEmits,
+	node := em.Node(tsemitter.NodeSpec{
+		Kind: basetypes.KindEvent, Name: canonical, FilePath: em.FilePath,
+		Language: basetypes.LanguagePHP, StartLine: line, EndLine: line, Meta: meta,
+	})
+	em.Result.AddNode(node)
+	em.Result.AddEdge(em.Edge(tsemitter.EdgeSpec{
+		From: callerID, To: basetypes.ToNodeFromID(node.ID), Kind: basetypes.EdgeEmits,
 		SourceFile: em.FilePath, Line: line, Origin: basetypes.OriginASTInferred,
-	}
-	em.Result.AddEdge(em.PrepareEdge(edge))
+	}))
 }
 
 // phpExtractRoutePath extracts the path string from a route call.

@@ -35,7 +35,7 @@ func (h *TSHandler) emitClassIndexSignature(m prequery.QueryResult, em *tsemitte
 		IsResolved: true,
 	}, em.Context)
 	toNode := basetypes.ToNode{ID: typeID, IsResolved: true}
-	em.Result.AddEdge(em.PrepareEdge(basetypes.MakeEdge(id, toNode, basetypes.EdgeMemberOf, em.FilePath, def.StartLine+1)))
+	em.Result.AddEdge(em.Edge(tsemitter.EdgeSpec{From: id, To: toNode, Kind: basetypes.EdgeMemberOf, Line: def.StartLine + 1}))
 }
 
 // extractTSTypeAnnotation extracts type text from a node type_annotation child

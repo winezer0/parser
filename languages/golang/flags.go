@@ -75,20 +75,18 @@ func (h *GoHandler) emitGoFlagChecks(events []goFlagEvent, callerLookup func(lin
 		flagID := goFlagNodeID(e.provider, e.name, em.Context)
 		if _, ok := seen[flagID]; !ok {
 			seen[flagID] = struct{}{}
-			node := &basetypes.Node{
+			em.Result.AddNode(em.Node(tsemitter.NodeSpec{
 				ID: flagID, Kind: basetypes.KindFlag, Name: e.name,
 				FilePath: em.FilePath, Language: basetypes.LanguageGo,
 				StartLine: e.line, EndLine: e.line,
 				Meta: map[string]any{basetypes.MetaProvider: e.provider, basetypes.MetaName: e.name},
-			}
-			em.Result.AddNode(em.PrepareNode(node))
+			}))
 		}
-		edge := &basetypes.Edge{
-			From: callerID, To: flagID, Kind: basetypes.EdgeTogglesFlag,
+		em.Result.AddEdge(em.Edge(tsemitter.EdgeSpec{
+			From: callerID, To: basetypes.ToNodeFromID(flagID), Kind: basetypes.EdgeTogglesFlag,
 			SourceFile: em.FilePath, Line: e.line, Origin: basetypes.OriginASTInferred,
 			Meta: map[string]any{basetypes.MetaOp: goFlagOpByMethod(e.method), basetypes.MetaMethod: e.method},
-		}
-		em.Result.AddEdge(em.PrepareEdge(edge))
+		}))
 	}
 }
 

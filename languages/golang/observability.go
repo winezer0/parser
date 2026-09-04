@@ -64,20 +64,18 @@ func (h *GoHandler) emitGoObservabilityEvents(events []goObservabilityEvent, cal
 		eventID := goEventNodeID(e.name, em.Context)
 		if _, ok := seen[eventID]; !ok {
 			seen[eventID] = struct{}{}
-			node := &basetypes.Node{
+			em.Result.AddNode(em.Node(tsemitter.NodeSpec{
 				ID: eventID, Kind: basetypes.KindEvent, Name: e.name,
 				FilePath: em.FilePath, Language: basetypes.LanguageGo,
 				StartLine: e.line, EndLine: e.line,
 				Meta: map[string]any{basetypes.MetaEventKind: basetypes.EventKindLog, basetypes.MetaName: e.name},
-			}
-			em.Result.AddNode(em.PrepareNode(node))
+			}))
 		}
-		edge := &basetypes.Edge{
-			From: callerID, To: eventID, Kind: basetypes.EdgeEmits,
+		em.Result.AddEdge(em.Edge(tsemitter.EdgeSpec{
+			From: callerID, To: basetypes.ToNodeFromID(eventID), Kind: basetypes.EdgeEmits,
 			SourceFile: em.FilePath, Line: e.line, Origin: basetypes.OriginASTInferred,
 			Meta: map[string]any{basetypes.MetaMethod: e.method},
-		}
-		em.Result.AddEdge(em.PrepareEdge(edge))
+		}))
 	}
 }
 

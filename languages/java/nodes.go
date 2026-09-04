@@ -78,13 +78,12 @@ func (h *JavaHandler) emitClassMethod(m prequery.QueryResult, em *tsemitter.Node
 	if def.Node != nil && javaMethodHasAnnotation(def.Node, src, "Bean") {
 		if rt, ok := meta[basetypes.MetaReturnType].(string); ok && rt != "" {
 			toNode := basetypes.ToNode{ID: id, IsResolved: true}
-			edge := basetypes.MakeEdge(classID, toNode, basetypes.EdgeProvides, em.FilePath, startLine1)
-			edge.Meta = map[string]any{basetypes.MetaProvidesFor: rt, basetypes.MetaBinding: "bean"}
-			em.Result.AddEdge(em.PrepareEdge(edge))
+			edge := em.Edge(tsemitter.EdgeSpec{From: classID, To: toNode, Kind: basetypes.EdgeProvides, Line: startLine1, Meta: map[string]any{basetypes.MetaProvidesFor: rt, basetypes.MetaBinding: "bean"}})
+			em.Result.AddEdge(edge)
 		}
 	}
 	h.emitJavaAnnotationEdges(javaCollectAnnotations(def.Node, src), id, em, annotationSeen)
-	h.emitJavaThrowsEdges(def.Node, src, id, em.FilePath, startLine1, em.Result)
+	h.emitJavaThrowsEdges(def.Node, src, id, startLine1, em)
 	h.emitJavaFunctionShape(id, def.Node, src, em, startLine1)
 }
 
@@ -133,7 +132,7 @@ func (h *JavaHandler) emitInterfaceMethod(m prequery.QueryResult, em *tsemitter.
 	}, em.Context)
 	em.Result.AddEdge(em.Edge(tsemitter.EdgeSpec{From: id, To: basetypes.ToNode{ID: ifaceID, IsResolved: true}, Kind: basetypes.EdgeMemberOf, Line: startLine1}))
 	h.emitJavaAnnotationEdges(javaCollectAnnotations(def.Node, src), id, em, annotationSeen)
-	h.emitJavaThrowsEdges(def.Node, src, id, em.FilePath, startLine1, em.Result)
+	h.emitJavaThrowsEdges(def.Node, src, id, startLine1, em)
 	h.emitJavaFunctionShape(id, def.Node, src, em, startLine1)
 }
 
@@ -179,7 +178,7 @@ func (h *JavaHandler) emitConstructor(m prequery.QueryResult, em *tsemitter.Node
 		em.Result.AddEdge(em.Edge(tsemitter.EdgeSpec{From: id, To: basetypes.ToNode{ID: typeID, IsResolved: true}, Kind: basetypes.EdgeMemberOf, Line: def.StartLine + 1}))
 	}
 	h.emitJavaAnnotationEdges(javaCollectAnnotations(def.Node, src), id, em, annotationSeen)
-	h.emitJavaThrowsEdges(def.Node, src, id, em.FilePath, def.StartLine+1, em.Result)
+	h.emitJavaThrowsEdges(def.Node, src, id, def.StartLine+1, em)
 	h.emitJavaFunctionShape(id, def.Node, src, em, def.StartLine+1)
 }
 

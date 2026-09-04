@@ -1,6 +1,9 @@
 package graphrelations
 
-import "github.com/winezer0/parser/basetypes"
+import (
+	"github.com/winezer0/parser/basetypes"
+	"github.com/winezer0/parser/tsemitter"
+)
 
 // EnsureRouteProvides derives authoritative handler-to-route Provides edges.
 func EnsureRouteProvides(result *basetypes.ExtractionResult) {
@@ -23,6 +26,7 @@ func DeduplicateProvides(result *basetypes.ExtractionResult) {
 }
 
 func deriveRouteHandlerProvides(result *basetypes.ExtractionResult, nodes map[string]*basetypes.Node) {
+	em := tsemitter.NewNodeEmitter(nil, "", "", "", result)
 	byName := make(map[string][]*basetypes.Node)
 	for _, node := range result.Nodes {
 		if node == nil || !isRouteHandlerNode(node) || node.Name == "" {
@@ -46,7 +50,7 @@ func deriveRouteHandlerProvides(result *basetypes.ExtractionResult, nodes map[st
 			if hasRouteEdge(result.Edges, handler.ID, route.ID, basetypes.EdgeProvides) {
 				continue
 			}
-			provides := basetypes.MakeEdge(handler.ID, basetypes.ToNodeFromID(route.ID), basetypes.EdgeProvides, route.FilePath, route.StartLine)
+			provides := em.Edge(tsemitter.EdgeSpec{From: handler.ID, To: basetypes.ToNodeFromID(route.ID), Kind: basetypes.EdgeProvides, Line: route.StartLine, SourceFile: route.FilePath})
 			provides.Origin = basetypes.OriginASTInferred
 			result.AddEdge(provides)
 		}

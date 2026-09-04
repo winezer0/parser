@@ -26,7 +26,7 @@ func TestResolveFileSymbolEndpointsUsesEmitterLanguageFallback(t *testing.T) {
 	})
 
 	em := tsemitter.NewNodeEmitter(nil, "func_call.c", "func_call.c", basetypes.LanguageC, result)
-	ResolveFileSymbolEndpoints(&em)
+	ResolveFileSymbolEndpoints(em)
 
 	if result.Edges[0].From != fnID {
 		t.Fatalf("expected language fallback resolution, got %s", result.Edges[0].From)

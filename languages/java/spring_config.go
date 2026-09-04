@@ -118,18 +118,16 @@ func emitSpringConfigKey(typeID, key string, em *tsemitter.NodeEmitter) {
 	contractID := graphrelations.BuildContractID("env", "read", key)
 	for _, n := range result.Nodes {
 		if n.ID == typeID {
-			node := &basetypes.Node{
-				Kind:     basetypes.KindConfigKey,
-				Name:     key,
-				FilePath: n.FilePath, Language: basetypes.LanguageJava, StartLine: n.StartLine, EndLine: n.EndLine,
+			node := em.Node(tsemitter.NodeSpec{
+				Kind: basetypes.KindConfigKey, Name: key, FilePath: n.FilePath,
+				StartLine: n.StartLine, EndLine: n.EndLine, Language: basetypes.LanguageJava,
 				Meta: map[string]any{
 					basetypes.MetaSource: "spring", basetypes.MetaKey: key, basetypes.MetaContractID: contractID,
 				},
-			}
-			node = em.PrepareNode(node)
+			})
 			result.AddNode(node)
-			result.AddEdge(em.PrepareEdge(&basetypes.Edge{
-				From: typeID, To: node.ID, Kind: basetypes.EdgeReadsConfig,
+			result.AddEdge(em.Edge(tsemitter.EdgeSpec{
+				From: typeID, To: basetypes.ToNode{ID: node.ID, IsResolved: true}, Kind: basetypes.EdgeReadsConfig,
 				SourceFile: n.FilePath, Line: n.StartLine, Origin: basetypes.OriginASTInferred,
 			}))
 			break

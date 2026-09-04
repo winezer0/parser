@@ -66,7 +66,7 @@ func (h *TSHandler) emitClass(m prequery.QueryResult, em *tsemitter.NodeEmitter,
 	em.Result.AddNode(nodeAuto55)
 	em.Result.AddEdge(em.Edge(tsemitter.EdgeSpec{From: em.FileID, To: basetypes.ToNode{ID: nodeAuto55.ID, IsResolved: true}, Kind: basetypes.EdgeDefines, Line: def.StartLine + 1}))
 	id := nodeAuto55.ID
-	h.emitTSClassHeritage(def.Node, src, em.FilePath, id, em.Result)
+	h.emitTSClassHeritage(def.Node, src, em.FilePath, id, em.Result, em)
 	h.emitTSGenericParamNodes(id, def.Node, src, em, def.StartLine+1)
 	return id
 }
@@ -83,7 +83,7 @@ func (h *TSHandler) emitInterface(m prequery.QueryResult, em *tsemitter.NodeEmit
 	em.Result.AddNode(nodeAuto69)
 	em.Result.AddEdge(em.Edge(tsemitter.EdgeSpec{From: em.FileID, To: basetypes.ToNode{ID: nodeAuto69.ID, IsResolved: true}, Kind: basetypes.EdgeDefines, Line: def.StartLine + 1}))
 	id := nodeAuto69.ID
-	h.emitTSInterfaceHeritage(def.Node, src, em.FilePath, id, em.Result)
+	h.emitTSInterfaceHeritage(def.Node, src, em.FilePath, id, em.Result, em)
 	h.emitTSGenericParamNodes(id, def.Node, src, em, def.StartLine+1)
 }
 
@@ -102,9 +102,9 @@ func (h *TSHandler) emitTypeAlias(m prequery.QueryResult, em *tsemitter.NodeEmit
 	h.emitTSGenericParamNodes(id, def.Node, src, em, def.StartLine+1)
 	for _, target := range tsTypeAliasTargets(def.Node, src) {
 		toNode := basetypes.ToNode{NodeKind: basetypes.KindType, Name: target, Language: basetypes.LanguageTypeScript, IsResolved: false}
-		edge := basetypes.MakeEdge(id, toNode, basetypes.EdgeAliases, em.FilePath, def.StartLine+1)
+		edge := em.Edge(tsemitter.EdgeSpec{From: id, To: toNode, Kind: basetypes.EdgeAliases, Line: def.StartLine + 1})
 		edge.Origin = basetypes.OriginASTInferred
-		em.Result.AddEdge(em.PrepareEdge(edge))
+		em.Result.AddEdge(edge)
 	}
 }
 
@@ -193,8 +193,8 @@ func (h *TSHandler) emitMethod(m prequery.QueryResult, em *tsemitter.NodeEmitter
 		return id
 	}
 	toNode := basetypes.ToNode{ID: typeID, IsResolved: true}
-	edge := basetypes.MakeEdge(id, toNode, basetypes.EdgeMemberOf, em.FilePath, def.StartLine+1)
-	em.Result.AddEdge(em.PrepareEdge(edge))
+	edge := em.Edge(tsemitter.EdgeSpec{From: id, To: toNode, Kind: basetypes.EdgeMemberOf, Line: def.StartLine + 1})
+	em.Result.AddEdge(edge)
 	return id
 }
 
@@ -219,8 +219,8 @@ func (h *TSHandler) emitClassProperty(m prequery.QueryResult, em *tsemitter.Node
 		if owner.IsResolved {
 			em.Result.AddEdge(em.Edge(tsemitter.EdgeSpec{From: id, To: basetypes.ToNode{ID: owner.ID, IsResolved: true}, Kind: basetypes.EdgeMemberOf, Line: def.StartLine + 1}))
 		} else {
-			edge := basetypes.MakeEdge(id, owner, basetypes.EdgeMemberOf, em.FilePath, def.StartLine+1)
-			em.Result.AddEdge(em.PrepareEdge(edge))
+			edge := em.Edge(tsemitter.EdgeSpec{From: id, To: owner, Kind: basetypes.EdgeMemberOf, Line: def.StartLine + 1})
+			em.Result.AddEdge(edge)
 		}
 	}
 }

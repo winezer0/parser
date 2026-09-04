@@ -2,6 +2,7 @@ package java
 
 import (
 	"github.com/winezer0/parser/basetypes"
+	"github.com/winezer0/parser/tsemitter"
 )
 
 // buildJavaFieldIndex builds an index of className::fieldName → fieldNodeID
@@ -57,7 +58,7 @@ func (h *JavaHandler) resolveJavaFieldReceiver(receiver string, tenv typeEnv, re
 }
 
 // emitJavaFieldEdges processes all field access events and emits reads/writes edges
-func (h *JavaHandler) emitJavaFieldEdges(accesses []javaDeferredFieldAccess, funcRanges *funcRange, result *basetypes.ExtractionResult, tenv typeEnv, filePath string) {
+func (h *JavaHandler) emitJavaFieldEdges(accesses []javaDeferredFieldAccess, funcRanges *funcRange, result *basetypes.ExtractionResult, tenv typeEnv, filePath string, em *tsemitter.NodeEmitter) {
 	if len(accesses) == 0 {
 		return
 	}
@@ -81,8 +82,7 @@ func (h *JavaHandler) emitJavaFieldEdges(accesses []javaDeferredFieldAccess, fun
 		if fa.isWrite() {
 			kind = basetypes.EdgeWrites
 		}
-		edge := basetypes.MakeEdge(callerID, toNode, kind, filePath, fa.line)
-		edge.Meta = map[string]any{basetypes.MetaReceiverType: recvType}
+		edge := em.Edge(tsemitter.EdgeSpec{From: callerID, To: toNode, Kind: kind, Line: fa.line, Meta: map[string]any{basetypes.MetaReceiverType: recvType}})
 		result.AddEdge(edge)
 	}
 }

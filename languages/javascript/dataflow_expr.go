@@ -2,6 +2,7 @@ package javascript
 
 import (
 	"github.com/winezer0/parser/basetypes"
+	"github.com/winezer0/parser/tsemitter"
 	sitter "github.com/winezer0/parser/tsitter"
 )
 
@@ -228,21 +229,12 @@ func (w *jsFlowWalker) ensureParamNode(paramID, name string, line, col int) {
 		}
 	}
 
-	node := &basetypes.Node{
-		ID:        paramID,
-		Kind:      basetypes.KindParam,
-		Name:      name,
-		FilePath:  w.filePath,
-		StartLine: line,
-		StartCol:  col,
-		EndLine:   line,
-		EndCol:    col + len(name),
-		Language:  basetypes.LanguageJavaScript,
-	}
-	w.em.Result.AddNode(w.em.PrepareNode(node))
-	toNode := basetypes.ToNode{ID: w.ownerID, IsResolved: true}
-	edge := basetypes.MakeEdge(node.ID, toNode, basetypes.EdgeMemberOf, w.filePath, line)
-	w.em.Result.AddEdge(w.em.PrepareEdge(edge))
+	w.em.Result.AddNode(w.em.Node(tsemitter.NodeSpec{
+		ID: paramID, Kind: basetypes.KindParam, Name: name, FilePath: w.filePath,
+		StartLine: line, StartCol: col, EndLine: line, EndCol: col + len(name),
+		Language: basetypes.LanguageJavaScript,
+	}))
+	w.em.Result.AddEdge(w.em.Edge(tsemitter.EdgeSpec{From: paramID, To: basetypes.ToNodeFromID(w.ownerID), Kind: basetypes.EdgeMemberOf, Line: line}))
 }
 
 // TODO Improve the column value passing of ensureLocalNode
@@ -252,21 +244,12 @@ func (w *jsFlowWalker) ensureLocalNode(name string, line, col int) string {
 		return id
 	}
 	w.emittedLocals[id] = struct{}{}
-	node := &basetypes.Node{
-		ID:        id,
-		Kind:      basetypes.KindLocal,
-		Name:      name,
-		FilePath:  w.filePath,
-		StartLine: line,
-		StartCol:  col,
-		EndLine:   line,
-		EndCol:    col + len(name),
-		Language:  basetypes.LanguageJavaScript,
-	}
-	w.em.Result.AddNode(w.em.PrepareNode(node))
-	toNode := basetypes.ToNode{ID: w.ownerID, IsResolved: true}
-	edge := basetypes.MakeEdge(node.ID, toNode, basetypes.EdgeMemberOf, w.filePath, line)
-	w.em.Result.AddEdge(w.em.PrepareEdge(edge))
+	w.em.Result.AddNode(w.em.Node(tsemitter.NodeSpec{
+		ID: id, Kind: basetypes.KindLocal, Name: name, FilePath: w.filePath,
+		StartLine: line, StartCol: col, EndLine: line, EndCol: col + len(name),
+		Language: basetypes.LanguageJavaScript,
+	}))
+	w.em.Result.AddEdge(w.em.Edge(tsemitter.EdgeSpec{From: id, To: basetypes.ToNodeFromID(w.ownerID), Kind: basetypes.EdgeMemberOf, Line: line}))
 	return id
 }
 
@@ -275,8 +258,8 @@ func (w *jsFlowWalker) emitValueFlow(fromID, toID string, line int) {
 		return
 	}
 	toNode := basetypes.ToNode{ID: toID, IsResolved: true}
-	edge := basetypes.MakeEdge(fromID, toNode, basetypes.EdgeValueFlow, w.filePath, line)
-	w.em.Result.AddEdge(w.em.PrepareEdge(edge))
+	edge := w.em.Edge(tsemitter.EdgeSpec{From: fromID, To: toNode, Kind: basetypes.EdgeValueFlow, Line: line})
+	w.em.Result.AddEdge(edge)
 }
 
 func (w *jsFlowWalker) emitReturnsToExpr(node *sitter.Node, localID string, line int) {
@@ -296,7 +279,6 @@ func (w *jsFlowWalker) emitReturnsTo(call *sitter.Node, localID string, line int
 	}
 	callTarget := basetypes.ToNode{NodeKind: basetypes.KindFunction, Name: callee.Name, IsResolved: false}
 	toNode := basetypes.ToNode{ID: localID, IsResolved: true}
-	edge := basetypes.MakeEdge(basetypes.ToNodeIDWithContext(callTarget, w.em.Context), toNode, basetypes.EdgeReturnsTo, w.filePath, line)
-	edge.Meta = map[string]any{basetypes.MetaCalleeTarget: callee.Name}
-	w.em.Result.AddEdge(w.em.PrepareEdge(edge))
+	edge := w.em.Edge(tsemitter.EdgeSpec{From: basetypes.ToNodeIDWithContext(callTarget, w.em.Context), To: toNode, Kind: basetypes.EdgeReturnsTo, Line: line, Meta: map[string]any{basetypes.MetaCalleeTarget: callee.Name}})
+	w.em.Result.AddEdge(edge)
 }

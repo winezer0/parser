@@ -6,6 +6,7 @@ import (
 	"github.com/winezer0/parser/basetypes"
 	"github.com/winezer0/parser/langmeta/builtin"
 	"github.com/winezer0/parser/langmeta/stdlib"
+	"github.com/winezer0/parser/tsemitter"
 )
 
 func (m *parserOwnedNodeMaterializer) parserOwnedTypeNodeID(tn basetypes.ToNode) string {
@@ -32,18 +33,11 @@ func (m *parserOwnedNodeMaterializer) parserOwnedTypeNodeID(tn basetypes.ToNode)
 }
 
 func (m *parserOwnedNodeMaterializer) addParserOwnedTypeNode(id, name, lang, pkgName string, layer basetypes.SystemLayer) string {
-	node := &basetypes.Node{
-		ID:                id,
-		Kind:              basetypes.KindType,
-		Name:              name,
-		Language:          lang,
-		PkgName:           pkgName,
-		SystemLayer:       layer,
-		ModuleClass:       basetypes.ModuleStandardLibrary,
-		ResolutionState:   basetypes.ResolutionExternal,
-		DeclarationOrigin: basetypes.DeclarationSynthetic,
-	}
-	node = m.em.PrepareNode(node)
+	node := m.em.Node(tsemitter.NodeSpec{
+		ID: id, Kind: basetypes.KindType, Name: name, Language: lang,
+		PkgName: pkgName, SystemLayer: layer, ModuleClass: basetypes.ModuleStandardLibrary,
+		ResolutionState: basetypes.ResolutionExternal, DeclarationOrigin: basetypes.DeclarationSynthetic,
+	})
 	// Parser-owned identities are intentionally file-less; PrepareNode fills the
 	// parser file for ordinary declarations, which must not leak into this ID.
 	node.FilePath = ""
@@ -76,18 +70,11 @@ func (m *parserOwnedNodeMaterializer) builtinFunctionNodeID(tn basetypes.ToNode)
 }
 
 func (m *parserOwnedNodeMaterializer) addBuiltinFunctionNode(id, name, lang, pkgName string, layer basetypes.SystemLayer) string {
-	node := &basetypes.Node{
-		ID:                id,
-		Kind:              basetypes.KindFunction,
-		Name:              name,
-		Language:          lang,
-		PkgName:           pkgName,
-		SystemLayer:       layer,
-		ModuleClass:       basetypes.ModuleStandardLibrary,
-		ResolutionState:   basetypes.ResolutionExternal,
-		DeclarationOrigin: basetypes.DeclarationSynthetic,
-	}
-	node = m.em.PrepareNode(node)
+	node := m.em.Node(tsemitter.NodeSpec{
+		ID: id, Kind: basetypes.KindFunction, Name: name, Language: lang,
+		PkgName: pkgName, SystemLayer: layer, ModuleClass: basetypes.ModuleStandardLibrary,
+		ResolutionState: basetypes.ResolutionExternal, DeclarationOrigin: basetypes.DeclarationSynthetic,
+	})
 	node.FilePath = ""
 	node.QualName = ""
 	node.PkgName = pkgName

@@ -34,26 +34,16 @@ func (h *PhpHandler) emitPhpClosureNodes(ownerID string, body *sitter.Node, src 
 			return true
 		}
 		startLine := int(n.StartPoint().Row) + 1
-		node := &basetypes.Node{
-			Kind:      basetypes.KindClosure,
-			Name:      basetypes.MakeClosureName(startLine),
-			FilePath:  filePath,
-			StartLine: startLine,
-			EndLine:   int(n.EndPoint().Row) + 1,
-			Language:  basetypes.LanguagePHP,
-			Meta:      map[string]any{basetypes.MetaIsClosure: true},
-		}
-		node = em.PrepareNode(node)
+		node := em.Node(tsemitter.NodeSpec{
+			Kind: basetypes.KindClosure, Name: basetypes.MakeClosureName(startLine), FilePath: filePath,
+			StartLine: startLine, EndLine: int(n.EndPoint().Row) + 1,
+			Language: basetypes.LanguagePHP, Meta: map[string]any{basetypes.MetaIsClosure: true},
+		})
 		result.AddNode(node)
-		edge := &basetypes.Edge{
-			From:       node.ID,
-			To:         ownerID,
-			Kind:       basetypes.EdgeMemberOf,
-			SourceFile: filePath,
-			Line:       startLine,
-			Origin:     basetypes.OriginASTResolved,
-		}
-		result.AddEdge(em.PrepareEdge(edge))
+		result.AddEdge(em.Edge(tsemitter.EdgeSpec{
+			From: node.ID, To: basetypes.ToNodeFromID(ownerID), Kind: basetypes.EdgeMemberOf,
+			SourceFile: filePath, Line: startLine, Origin: basetypes.OriginASTResolved,
+		}))
 		if closureBodies != nil {
 			closureBodies[node.ID] = n
 		}
@@ -69,12 +59,12 @@ func indexPhpClosureBodies(root *sitter.Node, em *tsemitter.NodeEmitter) map[str
 			return true
 		}
 		startLine := int(n.StartPoint().Row) + 1
-		node := &basetypes.Node{
-			Kind: basetypes.KindClosure, Name: basetypes.MakeClosureName(startLine),
-			FilePath: em.FilePath, StartLine: startLine, EndLine: int(n.EndPoint().Row) + 1,
+		node := em.Node(tsemitter.NodeSpec{
+			Kind: basetypes.KindClosure, Name: basetypes.MakeClosureName(startLine), FilePath: em.FilePath,
+			StartLine: startLine, EndLine: int(n.EndPoint().Row) + 1,
 			Language: basetypes.LanguagePHP, Meta: map[string]any{basetypes.MetaIsClosure: true},
-		}
-		bodies[em.PrepareNode(node).ID] = n
+		})
+		bodies[node.ID] = n
 		return false
 	})
 	return bodies
@@ -126,10 +116,9 @@ func (h *PhpHandler) emitPhpClosureCaptures(closureID string, closure *sitter.No
 		target := basetypes.ToNodeIDWithContext(basetypes.ToNode{
 			NodeKind: basetypes.KindVariable, Name: name, Language: basetypes.LanguagePHP, IsResolved: false,
 		}, em.Context)
-		edge := basetypes.MakeEdge(closureID, basetypes.ToNodeFromID(target), basetypes.EdgeCaptures, em.FilePath, int(closure.StartPoint().Row)+1)
+		edge := em.Edge(tsemitter.EdgeSpec{From: closureID, To: basetypes.ToNodeFromID(target), Kind: basetypes.EdgeCaptures, Line: int(closure.StartPoint().Row) + 1, Meta: map[string]any{basetypes.MetaCapturedVar: name, basetypes.MetaName: name}})
 		edge.Origin = basetypes.OriginASTInferred
-		edge.Meta = map[string]any{basetypes.MetaCapturedVar: name, basetypes.MetaName: name}
-		em.Result.AddEdge(em.PrepareEdge(edge))
+		em.Result.AddEdge(edge)
 	}
 }
 

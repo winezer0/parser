@@ -204,15 +204,10 @@ func emitCSharpRouteEvent(path, method, contractID, callerID string, line int, f
 }
 
 func emitCSharpRouteEventWithProof(path, method, contractID, callerID string, line int, framework, handler, proof string, em *tsemitter.NodeEmitter) {
-	filePath := em.FilePath
 	result := em.Result
-	node := &basetypes.Node{
-		Kind:      basetypes.KindEvent,
-		Name:      path,
-		FilePath:  filePath,
-		Language:  basetypes.LanguageCSharp,
-		StartLine: line,
-		EndLine:   line,
+	node := em.Node(tsemitter.NodeSpec{
+		Kind: basetypes.KindEvent, Name: path, StartLine: line, EndLine: line,
+		Language: basetypes.LanguageCSharp,
 		Meta: map[string]any{
 			basetypes.MetaEventKind:  basetypes.EventKindRoute,
 			basetypes.MetaPath:       path,
@@ -220,7 +215,7 @@ func emitCSharpRouteEventWithProof(path, method, contractID, callerID string, li
 			basetypes.MetaFramework:  framework,
 			basetypes.MetaContractID: contractID,
 		},
-	}
+	})
 	if proof != "" {
 		node.Meta[basetypes.MetaRouterFrameworkProof] = proof
 		node.Meta[basetypes.MetaRouterResolutionState] = basetypes.RouterResolutionResolved
@@ -228,11 +223,10 @@ func emitCSharpRouteEventWithProof(path, method, contractID, callerID string, li
 	if handler != "" {
 		node.Meta[basetypes.MetaRouteHandlers] = []string{handler}
 	}
-	node = em.PrepareNode(node)
 	result.AddNode(node)
-	result.AddEdge(em.PrepareEdge(&basetypes.Edge{
-		From: callerID, To: node.ID, Kind: basetypes.EdgeEmits,
-		SourceFile: filePath, Line: line, Origin: basetypes.OriginASTInferred,
+	result.AddEdge(em.Edge(tsemitter.EdgeSpec{
+		From: callerID, To: basetypes.ToNode{ID: node.ID, IsResolved: true},
+		Kind: basetypes.EdgeEmits, Line: line, Origin: basetypes.OriginASTInferred,
 	}))
 }
 

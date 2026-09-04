@@ -120,19 +120,12 @@ func (h *JavaHandler) emitJavaORMEdges(classNode *sitter.Node, src []byte, class
 	for _, model := range models {
 		table := ormTableNode(result, model.tableName)
 		if table == nil {
-			node := &basetypes.Node{
-				Kind:      basetypes.KindTable,
-				Name:      model.tableName,
-				FilePath:  em.FilePath,
-				Language:  basetypes.LanguageJava,
-				StartLine: model.line, EndLine: int(classNode.EndPoint().Row) + 1,
-				Meta: map[string]any{
-					basetypes.MetaDialect: "orm",
-					basetypes.MetaSchema:  "",
-					basetypes.MetaSource:  "java-orm",
-				},
-			}
-			node = em.PrepareNode(node)
+			node := em.Node(tsemitter.NodeSpec{
+				Kind: basetypes.KindTable, Name: model.tableName, FilePath: em.FilePath,
+				Language: basetypes.LanguageJava, StartLine: model.line,
+				EndLine: int(classNode.EndPoint().Row) + 1,
+				Meta:    map[string]any{basetypes.MetaDialect: "orm", basetypes.MetaSchema: "", basetypes.MetaSource: "java-orm"},
+			})
 			result.AddNode(node)
 			table = node
 		}
@@ -141,8 +134,8 @@ func (h *JavaHandler) emitJavaORMEdges(classNode *sitter.Node, src []byte, class
 			To:   basetypes.ToNode{ID: table.ID, IsResolved: true},
 			Kind: basetypes.EdgeModelsTable,
 			Line: model.line,
+			Meta: model.meta,
 		})
-		edge.Meta = model.meta
 		result.AddEdge(edge)
 	}
 }

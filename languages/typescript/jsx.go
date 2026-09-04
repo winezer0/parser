@@ -13,7 +13,6 @@ import (
 
 // emitJSXRenderEdges emits JSX render edges
 func (h *TSHandler) emitJSXRenderEdges(parentID string, body *sitter.Node, src []byte, em *tsemitter.NodeEmitter) {
-	filePath := em.FilePath
 	result := em.Result
 	if body == nil || parentID == "" {
 		return
@@ -46,9 +45,8 @@ func (h *TSHandler) emitJSXRenderEdges(parentID string, body *sitter.Node, src [
 			continue
 		}
 		toNode := basetypes.ToNode{Name: name, Language: basetypes.LanguageTypeScript, NodeKind: basetypes.KindType, IsResolved: false}
-		edge := basetypes.MakeEdge(parentID, toNode, basetypes.EdgeRendersChild, filePath, line)
+		edge := em.Edge(tsemitter.EdgeSpec{From: parentID, To: toNode, Kind: basetypes.EdgeRendersChild, Line: line, Meta: map[string]any{basetypes.MetaChildName: name}})
 		edge.Origin = basetypes.OriginASTInferred
-		edge.Meta = map[string]any{basetypes.MetaChildName: name}
 		result.AddEdge(edge)
 	}
 }

@@ -133,17 +133,14 @@ func emitKotlinRouteEvent(rawPath, method, callerID string, line int, framework,
 	if len(paramNames) > 0 {
 		meta[basetypes.MetaPathParams] = paramNames
 	}
-	eventNode := &basetypes.Node{
-		Kind:     basetypes.KindEvent,
-		Name:     canonical,
-		FilePath: filePath, Language: basetypes.LanguageKotlin,
-		StartLine: line, EndLine: line, Meta: meta,
-	}
-	eventNode = em.PrepareNode(eventNode)
+	eventNode := em.Node(tsemitter.NodeSpec{
+		Kind: basetypes.KindEvent, Name: canonical, FilePath: filePath,
+		Language: basetypes.LanguageKotlin, StartLine: line, EndLine: line, Meta: meta,
+	})
 	result.AddNode(eventNode)
-	result.AddEdge(em.PrepareEdge(&basetypes.Edge{
-		From: callerID, To: eventNode.ID, Kind: basetypes.EdgeEmits,
-		SourceFile: filePath, Line: line, Origin: basetypes.OriginASTInferred,
+	result.AddEdge(em.Edge(tsemitter.EdgeSpec{
+		From: callerID, To: basetypes.ToNode{ID: eventNode.ID, IsResolved: true},
+		Kind: basetypes.EdgeEmits, SourceFile: filePath, Line: line, Origin: basetypes.OriginASTInferred,
 	}))
 }
 
@@ -198,7 +195,6 @@ func springAnnotationToHTTP(ann string) string {
 
 // emitSpringInjectEdge emits Spring dependency injection edge
 func (h *KtHandler) emitSpringInjectEdge(ann *sitter.Node, src []byte, em *tsemitter.NodeEmitter, funcRanges *funcRange) {
-	filePath := em.FilePath
 	result := em.Result
 	parent := ann.Parent()
 	if parent == nil {
@@ -225,9 +221,8 @@ func (h *KtHandler) emitSpringInjectEdge(ann *sitter.Node, src []byte, em *tsemi
 		basetypes.MetaInjection: "field",
 	}
 	toNode := basetypes.ToNode{Name: fieldName, Language: basetypes.LanguageKotlin, NodeKind: basetypes.KindField, IsResolved: false}
-	edge := basetypes.MakeEdgeWithMeta(callerID, toNode, basetypes.EdgeConsumes, filePath, line, meta)
-	edge.Vias = []string{basetypes.ViaSpringDI}
-	result.AddEdge(em.PrepareEdge(edge))
+	edge := em.Edge(tsemitter.EdgeSpec{From: callerID, To: toNode, Kind: basetypes.EdgeConsumes, Line: line, Vias: []string{basetypes.ViaSpringDI}, Meta: meta})
+	result.AddEdge(edge)
 }
 
 // emitSpringEntityMeta tags Spring Data entities

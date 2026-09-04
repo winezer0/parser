@@ -29,7 +29,7 @@ func (h *RustHandler) ProcessConfigKeys(src []byte, em *tsemitter.NodeEmitter, c
 		}
 		seen[keyID] = struct{}{}
 		contractID := graphrelations.BuildContractID("env", "read", key)
-		node := &basetypes.Node{
+		node := em.Node(tsemitter.NodeSpec{
 			ID: keyID, Kind: basetypes.KindConfigKey, Name: key,
 			FilePath: em.FilePath, Language: basetypes.LanguageRust, Ecosys: "env",
 			StartLine: line, EndLine: line,
@@ -38,12 +38,11 @@ func (h *RustHandler) ProcessConfigKeys(src []byte, em *tsemitter.NodeEmitter, c
 				basetypes.MetaKey:        key,
 				basetypes.MetaContractID: contractID,
 			},
-		}
-		em.Result.AddNode(em.PrepareNode(node))
-		edge := &basetypes.Edge{
-			From: callerID, To: keyID, Kind: basetypes.EdgeReadsConfig,
-			SourceFile: em.FilePath, Line: line, Origin: basetypes.OriginASTInferred,
-		}
-		em.Result.AddEdge(em.PrepareEdge(edge))
+		})
+		em.Result.AddNode(node)
+		em.Result.AddEdge(em.Edge(tsemitter.EdgeSpec{
+			From: callerID, To: basetypes.ToNode{ID: keyID, IsResolved: true},
+			Kind: basetypes.EdgeReadsConfig, Line: line, Origin: basetypes.OriginASTInferred,
+		}))
 	}
 }

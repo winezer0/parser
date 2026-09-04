@@ -2,6 +2,7 @@ package cpp
 
 import (
 	"github.com/winezer0/parser/basetypes"
+	"github.com/winezer0/parser/tsemitter"
 	sitter "github.com/winezer0/parser/tsitter"
 )
 
@@ -148,22 +149,15 @@ func (w *cppFlowWalker) ensureParamNode(paramID, name string, line, col int) {
 			return
 		}
 	}
-	node := &basetypes.Node{
-		ID:        paramID,
-		Kind:      basetypes.KindParam,
-		Name:      name,
-		FilePath:  w.filePath,
-		StartLine: line,
-		StartCol:  col,
-		EndLine:   line,
-		EndCol:    col + len(name),
-		Language:  basetypes.LanguageCpp,
-	}
-	w.em.Result.AddNode(w.em.PrepareNode(node))
+	w.em.Result.AddNode(w.em.Node(tsemitter.NodeSpec{
+		ID: paramID, Kind: basetypes.KindParam, Name: name,
+		FilePath: w.filePath, StartLine: line, StartCol: col,
+		EndLine: line, EndCol: col + len(name), Language: basetypes.LanguageCpp,
+	}))
 
 	toNode := basetypes.ToNode{ID: w.ownerID, IsResolved: true}
-	edge := basetypes.MakeEdge(paramID, toNode, basetypes.EdgeMemberOf, w.filePath, line)
-	w.em.Result.AddEdge(w.em.PrepareEdge(edge))
+	edge := w.em.Edge(tsemitter.EdgeSpec{From: paramID, To: toNode, Kind: basetypes.EdgeMemberOf, Line: line})
+	w.em.Result.AddEdge(edge)
 }
 
 func (w *cppFlowWalker) ensureLocalNode(name string, line, col int) string {
@@ -172,21 +166,14 @@ func (w *cppFlowWalker) ensureLocalNode(name string, line, col int) string {
 		return id
 	}
 	w.emittedLocals[id] = struct{}{}
-	node := &basetypes.Node{
-		ID:        id,
-		Kind:      basetypes.KindLocal,
-		Name:      name,
-		FilePath:  w.filePath,
-		StartLine: line,
-		StartCol:  col,
-		EndLine:   line,
-		EndCol:    col + len(name),
-		Language:  basetypes.LanguageCpp,
-	}
-	w.em.Result.AddNode(w.em.PrepareNode(node))
+	w.em.Result.AddNode(w.em.Node(tsemitter.NodeSpec{
+		ID: id, Kind: basetypes.KindLocal, Name: name,
+		FilePath: w.filePath, StartLine: line, StartCol: col,
+		EndLine: line, EndCol: col + len(name), Language: basetypes.LanguageCpp,
+	}))
 	toNode := basetypes.ToNode{ID: w.ownerID, IsResolved: true}
-	edge := basetypes.MakeEdge(id, toNode, basetypes.EdgeMemberOf, w.filePath, line)
-	w.em.Result.AddEdge(w.em.PrepareEdge(edge))
+	edge := w.em.Edge(tsemitter.EdgeSpec{From: id, To: toNode, Kind: basetypes.EdgeMemberOf, Line: line})
+	w.em.Result.AddEdge(edge)
 	return id
 }
 
@@ -195,8 +182,8 @@ func (w *cppFlowWalker) emitValueFlow(fromID, toID string, line int) {
 		return
 	}
 	toNode := basetypes.ToNode{ID: toID, IsResolved: true}
-	edge := basetypes.MakeEdge(fromID, toNode, basetypes.EdgeValueFlow, w.filePath, line)
-	w.em.Result.AddEdge(w.em.PrepareEdge(edge))
+	edge := w.em.Edge(tsemitter.EdgeSpec{From: fromID, To: toNode, Kind: basetypes.EdgeValueFlow, Line: line})
+	w.em.Result.AddEdge(edge)
 }
 
 // emitCppAssignment records or emits a direct C++ assignment.
@@ -251,9 +238,8 @@ func (w *cppFlowWalker) emitReturnsTo(call *sitter.Node, localID string, line in
 
 	callTarget := basetypes.ToNode{NodeKind: basetypes.KindFunction, Name: callee.Name, IsResolved: false}
 	toNode := basetypes.ToNode{ID: localID, IsResolved: true}
-	edge := basetypes.MakeEdge(basetypes.ToNodeIDWithContext(callTarget, w.em.Context), toNode, basetypes.EdgeReturnsTo, w.filePath, line)
-	edge.Meta = map[string]any{basetypes.MetaCalleeTarget: callee.Name}
-	w.em.Result.AddEdge(w.em.PrepareEdge(edge))
+	edge := w.em.Edge(tsemitter.EdgeSpec{From: basetypes.ToNodeIDWithContext(callTarget, w.em.Context), To: toNode, Kind: basetypes.EdgeReturnsTo, Line: line, Meta: map[string]any{basetypes.MetaCalleeTarget: callee.Name}})
+	w.em.Result.AddEdge(edge)
 }
 
 func cppStringLiteralFieldName(node *sitter.Node, src []byte) string {

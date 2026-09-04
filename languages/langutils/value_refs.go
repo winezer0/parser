@@ -2,14 +2,16 @@ package langutils
 
 import (
 	"github.com/winezer0/parser/basetypes"
+	"github.com/winezer0/parser/tsemitter"
 	sitter "github.com/winezer0/parser/tsitter"
 )
 
 // CaptureValueRefCandidates records candidate value-reference reads.
-func CaptureValueRefCandidates(result *basetypes.ExtractionResult, root *sitter.Node, filePath string, src []byte, pc *basetypes.ParserContext) {
-	if root == nil || result == nil {
+func CaptureValueRefCandidates(em *tsemitter.NodeEmitter, src []byte) {
+	if em == nil || em.Root == nil || em.Result == nil {
 		return
 	}
+	result, root, filePath := em.Result, em.Root, em.FilePath
 	consts := map[string]bool{}
 	for _, n := range result.Nodes {
 		if n == nil || n.FilePath != filePath {
@@ -48,14 +50,12 @@ func CaptureValueRefCandidates(result *basetypes.ExtractionResult, root *sitter.
 			return
 		}
 		seen[key] = true
-		toNode := basetypes.ToNode{NodeKind: basetypes.KindVariable, Name: name, IsResolved: false}
-		edge := &basetypes.Edge{
-			From: fromID, To: basetypes.ToNodeIDWithContext(toNode, pc), Kind: basetypes.EdgeReads,
-			SourceFile: filePath, Line: line, Origin: basetypes.OriginSpeculative,
-			Vias: []string{basetypes.ViaValueRefCandidate},
-			Meta: map[string]any{basetypes.MetaName: name},
-		}
-		result.AddEdge(edge)
+		result.AddEdge(em.Edge(tsemitter.EdgeSpec{
+			From: fromID,
+			To:   basetypes.ToNode{NodeKind: basetypes.KindVariable, Name: name, IsResolved: false},
+			Kind: basetypes.EdgeReads, SourceFile: filePath, Line: line, Origin: basetypes.OriginSpeculative,
+			Vias: []string{basetypes.ViaValueRefCandidate}, Meta: map[string]any{basetypes.MetaName: name},
+		}))
 	})
 }
 

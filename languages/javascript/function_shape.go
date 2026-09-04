@@ -43,29 +43,17 @@ func (h *JSHandler) emitJSFunctionShapeSubGraph(ownerID string, declNode *sitter
 			startLine = declLine
 		}
 		paramID := jsParamNodeID(name, pos, filePath, startLine, pc)
-		node := &basetypes.Node{
-			ID:        paramID,
-			Kind:      basetypes.KindParam,
-			Name:      name,
-			FilePath:  filePath,
-			StartLine: startLine,
-			StartCol:  int(param.StartPoint().Column),
-			EndLine:   int(param.EndPoint().Row) + 1,
-			EndCol:    int(param.EndPoint().Column),
-			Language:  "javascript",
-			Meta:      map[string]any{basetypes.MetaPosition: pos},
-		}
-		node = em.PrepareNode(node)
+		node := em.Node(tsemitter.NodeSpec{
+			ID: paramID, Kind: basetypes.KindParam, Name: name, FilePath: filePath,
+			StartLine: startLine, StartCol: int(param.StartPoint().Column),
+			EndLine: int(param.EndPoint().Row) + 1, EndCol: int(param.EndPoint().Column),
+			Language: "javascript", Meta: map[string]any{basetypes.MetaPosition: pos},
+		})
 		result.AddNode(node)
-		edgeParamOf := &basetypes.Edge{
-			From:       paramID,
-			To:         ownerID,
-			Kind:       basetypes.EdgeParamOf,
-			SourceFile: filePath,
-			Line:       startLine,
-			Origin:     basetypes.OriginASTResolved,
-		}
-		result.AddEdge(em.PrepareEdge(edgeParamOf))
+		result.AddEdge(em.Edge(tsemitter.EdgeSpec{
+			From: paramID, To: basetypes.ToNodeFromID(ownerID), Kind: basetypes.EdgeParamOf,
+			SourceFile: filePath, Line: startLine, Origin: basetypes.OriginASTResolved,
+		}))
 		// Extract parameter type declarations and emit the typed_as edge
 		// The any type is used by default when there is no explicit type annotation (JS dynamic language feature)
 		typeName := basetypes.TypeNameAny
@@ -74,15 +62,12 @@ func (h *JSHandler) emitJSFunctionShapeSubGraph(ownerID string, declNode *sitter
 				typeName = tn
 			}
 		}
-		edgeTypedAs := &basetypes.Edge{
-			From:       paramID,
-			To:         basetypes.ToNodeIDWithContext(basetypes.ToNode{NodeKind: basetypes.KindFunction, Name: typeName, IsResolved: false}, pc),
-			Kind:       basetypes.EdgeTypedAs,
-			SourceFile: filePath,
-			Line:       startLine,
-			Origin:     basetypes.OriginASTInferred,
-		}
-		result.AddEdge(em.PrepareEdge(edgeTypedAs))
+		result.AddEdge(em.Edge(tsemitter.EdgeSpec{
+			From: paramID,
+			To:   basetypes.ToNode{NodeKind: basetypes.KindFunction, Name: typeName, IsResolved: false},
+			Kind: basetypes.EdgeTypedAs, SourceFile: filePath, Line: startLine,
+			Origin: basetypes.OriginASTInferred,
+		}))
 		pos++
 	}
 	// Emit return type edge
@@ -91,19 +76,21 @@ func (h *JSHandler) emitJSFunctionShapeSubGraph(ownerID string, declNode *sitter
 	if retType == "" {
 		retType = basetypes.TypeNameAny
 	}
-	edge := &basetypes.Edge{
-		From:       ownerID,
-		To:         basetypes.ToNodeIDWithContext(basetypes.ToNode{NodeKind: basetypes.KindFunction, Name: retType, IsResolved: false}, pc),
-		Kind:       basetypes.EdgeReturns,
-		SourceFile: filePath,
-		Line:       declLine,
-		Origin:     basetypes.OriginASTInferred,
-	}
-	result.AddEdge(em.PrepareEdge(edge))
+	result.AddEdge(em.Edge(tsemitter.EdgeSpec{
+		From: ownerID,
+		To:   basetypes.ToNode{NodeKind: basetypes.KindFunction, Name: retType, IsResolved: false},
+		Kind: basetypes.EdgeReturns, SourceFile: filePath, Line: declLine,
+		Origin: basetypes.OriginASTInferred,
+	}))
+}
+
+type jsFunctionShape struct {
+	Meta     map[string]any
+	ArgCount *basetypes.ArityRange
 }
 
 // emitJSFunctionShape extracts parameter and return type metadata of JS/TS functions/methods.
-func (h *JSHandler) emitJSFunctionShape(node *sitter.Node, src []byte, target *basetypes.Node) {
+func (h *JSHandler) emitJSFunctionShape(node *sitter.Node, src []byte, target *jsFunctionShape) {
 	if node == nil || target == nil {
 		return
 	}

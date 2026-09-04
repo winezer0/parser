@@ -82,7 +82,7 @@ func (h *PyHandler) emitMethodNode(
 	h.emitPyAnnotationEdges(defNode, id, startLine, src, em, annotationSeen)
 	h.emitPyFunctionShape(id, defNode, src, em, startLine)
 	if body != nil {
-		h.emitPyAsyncSpawns(id, body, src, em.FilePath, em.Result)
+		h.emitPyAsyncSpawns(id, body, src, em)
 	}
 	return id
 }
@@ -125,7 +125,7 @@ func (h *PyHandler) emitFunctionNode(
 	h.emitPyAnnotationEdges(defNode, id, startLine, src, em, annotationSeen)
 	h.emitPyFunctionShape(id, defNode, src, em, startLine)
 	if body != nil {
-		h.emitPyAsyncSpawns(id, body, src, em.FilePath, em.Result)
+		h.emitPyAsyncSpawns(id, body, src, em)
 	}
 	return id
 }
@@ -166,7 +166,7 @@ func (h *PyHandler) emitClass(
 	em.Result.AddNode(nodeAuto156)
 	em.Result.AddEdge(em.Edge(tsemitter.EdgeSpec{From: em.FileID, To: basetypes.ToNode{ID: nodeAuto156.ID, IsResolved: true}, Kind: basetypes.EdgeDefines, Line: startLine}))
 	id := nodeAuto156.ID
-	h.emitPyExtendsEdges(classNode, src, em.FilePath, id, em.Result)
+	h.emitPyExtendsEdges(classNode, src, em.FilePath, id, em.Result, em)
 	h.emitPyAnnotationEdges(classNode, id, startLine, src, em, annotationSeen)
 	h.emitPyGenericParamNodes(id, classNode, src, em, startLine)
 

@@ -23,13 +23,13 @@ func (h *CppHandler) emitInclude(m prequery.QueryResult, em *tsemitter.NodeEmitt
 	if i := strings.LastIndex(path, "/"); i >= 0 {
 		displayName = path[i+1:]
 	}
-	node := &basetypes.Node{
-		Kind: basetypes.KindImport, Name: displayName,
-		FilePath: em.FilePath, StartLine: line, EndLine: line, Language: basetypes.LanguageCpp, PkgName: path,
+	node := em.Node(tsemitter.NodeSpec{
+		Kind: basetypes.KindImport, Name: displayName, PkgName: path,
+		StartLine: line, EndLine: line, Language: basetypes.LanguageCpp,
 		Meta:     basetypes.ApplyImportClassificationMeta(map[string]any{basetypes.MetaPath: path}, importSource),
 		StartCol: pathCap.StartCol, EndCol: pathCap.EndCol,
-	}
-	em.Result.AddNode(em.PrepareNode(node))
+	})
+	em.Result.AddNode(node)
 	em.Result.AddEdge(em.Edge(tsemitter.EdgeSpec{
 		From: em.FileID, To: basetypes.ToNode{ID: node.ID, IsResolved: true},
 		Kind: basetypes.EdgeContains, Line: line,
@@ -40,15 +40,20 @@ func (h *CppHandler) emitInclude(m prequery.QueryResult, em *tsemitter.NodeEmitt
 		IsResolved: false,
 	}
 	basetypes.ApplyParserContextToToNode(&importTarget, em.Context)
-	importsEdge := basetypes.MakeEdge(em.FileID, importTarget, basetypes.EdgeImports, em.FilePath, line)
-	basetypes.ImportTargetClassification(importSource).ApplyToEdge(importsEdge)
-	importsEdge.Meta = basetypes.ApplyImportClassificationMeta(map[string]any{basetypes.MetaPath: path}, importSource)
+	classification := basetypes.ImportTargetClassification(importSource)
+	importsEdge := em.Edge(tsemitter.EdgeSpec{
+		From: em.FileID, To: importTarget, Kind: basetypes.EdgeImports, Line: line,
+		TargetModuleClass: classification.ModuleClass, ResolutionState: classification.State,
+		TargetRelation: classification.Relation, ResolutionEvidence: classification.Evidence,
+		BoundaryKind: classification.Boundary,
+		Meta:         basetypes.ApplyImportClassificationMeta(map[string]any{basetypes.MetaPath: path}, importSource),
+	})
 	em.Result.AddImportBindingFact(basetypes.ImportBindingFact{
 		ImportPath: path, LocalName: path, ImportedName: path,
 		StartLine: line, StartCol: pathCap.StartCol,
 		BindingKind: basetypes.ImportBindingKindSideEffect,
 	})
-	em.Result.AddEdge(em.PrepareEdge(importsEdge))
+	em.Result.AddEdge(importsEdge)
 }
 
 func cppAnnotateStandardLibraryCalls(result *basetypes.ExtractionResult, calls []cppDeferredCall) {

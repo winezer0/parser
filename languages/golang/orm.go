@@ -37,17 +37,15 @@ func (h *GoHandler) detectGoORMModel(structNode *sitter.Node, src []byte, ownerI
 	} else {
 		binding = "tag"
 	}
-	node := &basetypes.Node{
+	em.Result.AddNode(em.Node(tsemitter.NodeSpec{
 		ID: tableID, Kind: basetypes.KindTable, Name: tableName,
 		FilePath: firstFilePath(em.Result), Language: basetypes.LanguageGo,
 		StartLine: startLine, EndLine: int(structNode.EndPoint().Row) + 1,
 		Meta: map[string]any{basetypes.MetaORM: "gorm", basetypes.MetaTableName: tableName, basetypes.MetaDerivation: binding, basetypes.MetaSource: "go-orm", basetypes.MetaDialect: "orm"},
-	}
-	em.Result.AddNode(em.PrepareNode(node))
-	edge := &basetypes.Edge{
-		From: ownerID, To: tableID, Kind: basetypes.EdgeModelsTable,
+	}))
+	em.Result.AddEdge(em.Edge(tsemitter.EdgeSpec{
+		From: ownerID, To: basetypes.ToNodeFromID(tableID), Kind: basetypes.EdgeModelsTable,
 		SourceFile: em.FilePath, Line: startLine, Origin: basetypes.OriginASTResolved,
 		Meta: map[string]any{basetypes.MetaORM: "gorm", basetypes.MetaBinding: binding, basetypes.MetaTableName: tableName, basetypes.MetaDerivation: "convention", basetypes.MetaDialect: "orm"},
-	}
-	em.Result.AddEdge(em.PrepareEdge(edge))
+	}))
 }

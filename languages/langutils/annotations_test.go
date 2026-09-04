@@ -19,7 +19,7 @@ func TestEmitAnnotationEdgeCreatesResolvedNode(t *testing.T) {
 		IsResolved: true,
 	}.ToNodeID()
 
-	EmitAnnotationEdge(fromID, basetypes.LanguagePython, "abstractmethod", "", 3, &em, nil)
+	EmitAnnotationEdge(fromID, basetypes.LanguagePython, "abstractmethod", "", 3, em, nil)
 
 	if len(result.Nodes) != 1 {
 		t.Fatalf("expected one annotation node, got %d", len(result.Nodes))

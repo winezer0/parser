@@ -164,10 +164,8 @@ func (h *TSHandler) emitInjectFromDecorator(dec *sitter.Node, src []byte, classI
 	}
 	seenInject[tok] = struct{}{}
 	toNode := basetypes.ToNode{Name: tok, Language: basetypes.LanguageTypeScript, NodeKind: basetypes.KindType, IsResolved: false}
-	edge := em.Edge(tsemitter.EdgeSpec{From: classID, To: toNode, Kind: basetypes.EdgeConsumes, Line: int(dec.StartPoint().Row) + 1})
-	edge.Vias = []string{basetypes.ViaInjectDecorator}
-	edge.Meta = map[string]any{basetypes.MetaDIToken: tok}
-	em.Result.AddEdge(em.PrepareEdge(edge))
+	edge := em.Edge(tsemitter.EdgeSpec{From: classID, To: toNode, Kind: basetypes.EdgeConsumes, Line: int(dec.StartPoint().Row) + 1, Vias: []string{basetypes.ViaInjectDecorator}, Meta: map[string]any{basetypes.MetaDIToken: tok}})
+	em.Result.AddEdge(edge)
 	// emit DI contract event (Consumer)
 	h.emitDIContractEvent(tok, "consumer", classID, int(dec.StartPoint().Row)+1, em)
 }
@@ -207,9 +205,8 @@ func (h *TSHandler) emitProvidersFromObject(config *sitter.Node, src []byte, cla
 		}
 		if concrete := objectFieldIdentifier(entry, src, "useClass"); concrete != "" {
 			toNode := basetypes.ToNode{Name: concrete, Language: basetypes.LanguageTypeScript, NodeKind: basetypes.KindType, IsResolved: false}
-			edge := em.Edge(tsemitter.EdgeSpec{From: classID, To: toNode, Kind: basetypes.EdgeProvides, Line: int(entry.StartPoint().Row) + 1})
-			edge.Meta = map[string]any{basetypes.MetaProvidesFor: abstract, basetypes.MetaBinding: "useClass"}
-			em.Result.AddEdge(em.PrepareEdge(edge))
+			edge := em.Edge(tsemitter.EdgeSpec{From: classID, To: toNode, Kind: basetypes.EdgeProvides, Line: int(entry.StartPoint().Row) + 1, Meta: map[string]any{basetypes.MetaProvidesFor: abstract, basetypes.MetaBinding: "useClass"}})
+			em.Result.AddEdge(edge)
 			h.emitDIContractEvent(abstract, "provider", classID, int(entry.StartPoint().Row)+1, em)
 			continue
 		}
@@ -218,9 +215,8 @@ func (h *TSHandler) emitProvidersFromObject(config *sitter.Node, src []byte, cla
 				continue
 			}
 			toNode := basetypes.ToNode{Name: abstract, Language: basetypes.LanguageTypeScript, NodeKind: basetypes.KindType, IsResolved: false}
-			edge := em.Edge(tsemitter.EdgeSpec{From: classID, To: toNode, Kind: basetypes.EdgeProvides, Line: int(entry.StartPoint().Row) + 1})
-			edge.Meta = map[string]any{basetypes.MetaDIToken: abstract, basetypes.MetaBinding: variant}
-			em.Result.AddEdge(em.PrepareEdge(edge))
+			edge := em.Edge(tsemitter.EdgeSpec{From: classID, To: toNode, Kind: basetypes.EdgeProvides, Line: int(entry.StartPoint().Row) + 1, Meta: map[string]any{basetypes.MetaDIToken: abstract, basetypes.MetaBinding: variant}})
+			em.Result.AddEdge(edge)
 			h.emitDIContractEvent(abstract, "provider", classID, int(entry.StartPoint().Row)+1, em)
 			break
 		}
@@ -255,10 +251,10 @@ func (h *TSHandler) emitDispatchFromDecorator(dec *sitter.Node, src []byte, meth
 		argClass := arg.Content(src)
 		toNode := basetypes.ToNode{TypeName: "*", Method: entryMethod, Language: basetypes.LanguageTypeScript, NodeKind: basetypes.KindMethod, IsResolved: false}
 		toNode.ArgCount = argCount
-		edge := em.Edge(tsemitter.EdgeSpec{From: methodID, To: toNode, Kind: basetypes.EdgeCalls, Line: int(dec.StartPoint().Row) + 1})
-		edge.Meta = map[string]any{basetypes.MetaDispatchDecorator: decoratorName}
-		basetypes.StampReceiverTypeEvidence(edge.Meta, em.Result, argClass, basetypes.ReceiverEvidenceExplicit)
-		em.Result.AddEdge(em.PrepareEdge(edge))
+		meta := map[string]any{basetypes.MetaDispatchDecorator: decoratorName}
+		basetypes.StampReceiverTypeEvidence(meta, em.Result, argClass, basetypes.ReceiverEvidenceExplicit)
+		edge := em.Edge(tsemitter.EdgeSpec{From: methodID, To: toNode, Kind: basetypes.EdgeCalls, Line: int(dec.StartPoint().Row) + 1, Meta: meta})
+		em.Result.AddEdge(edge)
 	}
 }
 
@@ -290,18 +286,16 @@ func (h *TSHandler) emitDIContractEvent(token, role, classID string, line int, e
 		IsResolved: true,
 	}
 	eventID := basetypes.ToNodeIDWithContext(eventTo, em.Context)
-	em.Result.AddNode(em.PrepareNode(&basetypes.Node{
+	em.Result.AddNode(em.Node(tsemitter.NodeSpec{
 		ID: eventID, Kind: basetypes.KindEvent, Name: token,
 		FilePath: em.FilePath, Language: basetypes.LanguageTypeScript,
 		StartLine: line, EndLine: line,
 		Meta: map[string]any{
-			basetypes.MetaEventKind:  basetypes.EventKindDI,
-			basetypes.MetaDIToken:    token,
-			basetypes.MetaRole:       role,
-			basetypes.MetaFramework:  basetypes.FrameworkNestJS,
+			basetypes.MetaEventKind: basetypes.EventKindDI, basetypes.MetaDIToken: token,
+			basetypes.MetaRole: role, basetypes.MetaFramework: basetypes.FrameworkNestJS,
 			basetypes.MetaContractID: contractID,
 		},
 	}))
 	edge := em.Edge(tsemitter.EdgeSpec{From: classID, To: eventTo, Kind: basetypes.EdgeEmits, Line: line})
-	em.Result.AddEdge(em.PrepareEdge(edge))
+	em.Result.AddEdge(edge)
 }

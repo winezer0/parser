@@ -22,18 +22,12 @@ func (h *TSHandler) emitTSClosureNodes(ownerID string, body *sitter.Node, src []
 		}
 		startLine := int(n.StartPoint().Row) + 1
 		closureName := basetypes.MakeClosureName(startLine)
-		node := &basetypes.Node{
-			Kind:      basetypes.KindClosure,
-			Name:      closureName,
-			FilePath:  filePath,
-			StartLine: startLine,
-			StartCol:  int(n.StartPoint().Column),
-			EndLine:   int(n.EndPoint().Row) + 1,
-			EndCol:    int(n.EndPoint().Column),
-			Language:  basetypes.LanguageTypeScript,
-			Meta:      map[string]any{basetypes.MetaIsClosure: true},
-		}
-		node = em.PrepareNode(node)
+		node := em.Node(tsemitter.NodeSpec{
+			Kind: basetypes.KindClosure, Name: closureName, FilePath: filePath,
+			StartLine: startLine, StartCol: int(n.StartPoint().Column),
+			EndLine: int(n.EndPoint().Row) + 1, EndCol: int(n.EndPoint().Column),
+			Language: basetypes.LanguageTypeScript, Meta: map[string]any{basetypes.MetaIsClosure: true},
+		})
 		closureID := node.ID
 		result.AddNode(node)
 		if closureFunctionIDs != nil {
@@ -52,22 +46,17 @@ func (h *TSHandler) emitTSClosureNodes(ownerID string, body *sitter.Node, src []
 				closureFunctionIDs[bestID] = closureID
 			}
 		}
-		edge := &basetypes.Edge{
-			From:       closureID,
-			To:         ownerID,
-			Kind:       basetypes.EdgeMemberOf,
-			SourceFile: filePath,
-			Line:       startLine,
-			Origin:     basetypes.OriginASTResolved,
-		}
-		result.AddEdge(em.PrepareEdge(edge))
-		h.emitTSClosureCaptures(closureID, n, src, filePath, result, em.Context)
+		result.AddEdge(em.Edge(tsemitter.EdgeSpec{
+			From: closureID, To: basetypes.ToNodeFromID(ownerID), Kind: basetypes.EdgeMemberOf,
+			SourceFile: filePath, Line: startLine, Origin: basetypes.OriginASTResolved,
+		}))
+		h.emitTSClosureCaptures(closureID, n, src, filePath, result, em)
 		return false
 	})
 }
 
 // emitTSClosureCaptures detects free variables in closures and emits EdgeCaptures
-func (h *TSHandler) emitTSClosureCaptures(closureID string, arrowFn *sitter.Node, src []byte, filePath string, result *basetypes.ExtractionResult, pc *basetypes.ParserContext) {
+func (h *TSHandler) emitTSClosureCaptures(closureID string, arrowFn *sitter.Node, src []byte, filePath string, result *basetypes.ExtractionResult, em *tsemitter.NodeEmitter) {
 	if arrowFn == nil {
 		return
 	}
@@ -104,16 +93,12 @@ func (h *TSHandler) emitTSClosureCaptures(closureID string, arrowFn *sitter.Node
 			return true
 		}
 		seen[name] = true
-		edge := &basetypes.Edge{
-			From:       closureID,
-			To:         basetypes.ToNodeIDWithContext(basetypes.ToNode{NodeKind: basetypes.KindVariable, Name: name, Language: basetypes.LanguageTypeScript, IsResolved: false}, pc),
-			Kind:       basetypes.EdgeCaptures,
-			SourceFile: filePath,
-			Line:       int(n.StartPoint().Row) + 1,
-			Origin:     basetypes.OriginASTInferred,
-			Meta:       map[string]any{basetypes.MetaName: name},
-		}
-		result.AddEdge(edge)
+		result.AddEdge(em.Edge(tsemitter.EdgeSpec{
+			From: closureID,
+			To:   basetypes.ToNode{NodeKind: basetypes.KindVariable, Name: name, Language: basetypes.LanguageTypeScript, IsResolved: false},
+			Kind: basetypes.EdgeCaptures, SourceFile: filePath, Line: int(n.StartPoint().Row) + 1,
+			Origin: basetypes.OriginASTInferred, Meta: map[string]any{basetypes.MetaName: name},
+		}))
 		return true
 	})
 }

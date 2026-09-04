@@ -24,7 +24,6 @@ func (h *JSHandler) walkClassBodyForFields(bodyNode *sitter.Node, src []byte, cl
 
 // emitFieldDefinition emits a single field definition node and member_of edge
 func (h *JSHandler) emitFieldDefinition(node *sitter.Node, src []byte, classID string, className string, em *tsemitter.NodeEmitter) {
-	filePath := em.FilePath
 	result := em.Result
 	if node == nil {
 		return
@@ -38,27 +37,16 @@ func (h *JSHandler) emitFieldDefinition(node *sitter.Node, src []byte, classID s
 		return
 	}
 
-	fieldNode := &basetypes.Node{
-		Kind:      basetypes.KindField,
-		Name:      name,
-		TypeName:  className,
-		PkgName:   em.PkgName,
-		FilePath:  filePath,
-		StartLine: int(propNode.StartPoint().Row) + 1,
-		StartCol:  int(propNode.StartPoint().Column),
-		EndLine:   int(propNode.EndPoint().Row) + 1,
-		EndCol:    int(propNode.EndPoint().Column),
-		Language:  basetypes.LanguageJavaScript,
-		Meta:      map[string]any{basetypes.MetaReceiver: className},
-	}
-	fieldNode = em.PrepareNode(fieldNode)
+	fieldNode := em.Node(tsemitter.NodeSpec{
+		Kind: basetypes.KindField, Name: name, TypeName: className,
+		StartLine: int(propNode.StartPoint().Row) + 1, StartCol: int(propNode.StartPoint().Column),
+		EndLine: int(propNode.EndPoint().Row) + 1, EndCol: int(propNode.EndPoint().Column),
+		Language: basetypes.LanguageJavaScript, Meta: map[string]any{basetypes.MetaReceiver: className},
+	})
 	result.AddNode(fieldNode)
 
-	result.AddEdge(em.PrepareEdge(&basetypes.Edge{
-		From:       fieldNode.ID,
-		To:         classID,
-		Kind:       basetypes.EdgeMemberOf,
-		SourceFile: fieldNode.FilePath,
-		Line:       fieldNode.StartLine,
+	result.AddEdge(em.Edge(tsemitter.EdgeSpec{
+		From: fieldNode.ID, To: basetypes.ToNode{ID: classID, IsResolved: true},
+		Kind: basetypes.EdgeMemberOf, Line: fieldNode.StartLine,
 	}))
 }

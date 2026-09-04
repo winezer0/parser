@@ -1,6 +1,7 @@
 package python
 
 import (
+	"github.com/winezer0/parser/tsemitter"
 	"strings"
 
 	"github.com/winezer0/parser/basetypes"
@@ -10,7 +11,7 @@ import (
 // emitPyAsyncSpawns detects await and asyncio calls in a function body and emits EdgeSpawns edges.
 func (h *PyHandler) emitPyAsyncSpawns(
 	ownerID string, body *sitter.Node, src []byte,
-	filePath string, result *basetypes.ExtractionResult,
+	em *tsemitter.NodeEmitter,
 ) {
 	if body == nil {
 		return
@@ -39,11 +40,11 @@ func (h *PyHandler) emitPyAsyncSpawns(
 					NodeKind: basetypes.KindType, Name: target,
 					Language: basetypes.LanguagePython, IsResolved: false,
 				}
-				edge := basetypes.MakeEdge(ownerID, toNode, basetypes.EdgeSpawns, filePath, line)
-				edge.ResolutionState = basetypes.ResolutionUnresolved
-				edge.Origin = basetypes.OriginASTInferred
-				edge.Meta = map[string]any{basetypes.MetaMode: "async", basetypes.MetaTarget: target}
-				result.AddEdge(edge)
+				em.Result.AddEdge(em.Edge(tsemitter.EdgeSpec{
+					From: ownerID, To: toNode, Kind: basetypes.EdgeSpawns, Line: line,
+					ResolutionState: basetypes.ResolutionUnresolved, Origin: basetypes.OriginASTInferred,
+					Meta: map[string]any{basetypes.MetaMode: "async", basetypes.MetaTarget: target},
+				}))
 			}
 			return false // Do not descend into await children.
 		case "call":
@@ -56,11 +57,11 @@ func (h *PyHandler) emitPyAsyncSpawns(
 						NodeKind: basetypes.KindType, Name: target,
 						Language: basetypes.LanguagePython, IsResolved: false,
 					}
-					edge := basetypes.MakeEdge(ownerID, toNode, basetypes.EdgeSpawns, filePath, line)
-					edge.ResolutionState = basetypes.ResolutionUnresolved
-					edge.Origin = basetypes.OriginASTInferred
-					edge.Meta = map[string]any{basetypes.MetaMode: "async", basetypes.MetaTarget: target}
-					result.AddEdge(edge)
+					em.Result.AddEdge(em.Edge(tsemitter.EdgeSpec{
+						From: ownerID, To: toNode, Kind: basetypes.EdgeSpawns, Line: line,
+						ResolutionState: basetypes.ResolutionUnresolved, Origin: basetypes.OriginASTInferred,
+						Meta: map[string]any{basetypes.MetaMode: "async", basetypes.MetaTarget: target},
+					}))
 				}
 			}
 			return true

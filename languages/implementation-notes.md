@@ -231,7 +231,7 @@ All modified packages build and test clean:
 - Canonical `NODE::` and `UNRS::` IDs are parsed back into `ToNode`, preserving their resolved state and optional identity fields before edge construction.
 - Non-canonical non-empty IDs remain treated as resolved opaque IDs for compatibility, then follow the existing `ToNodeID` normalization behavior.
 - Replaced direct value-flow edge target assignment in Go and direct `ToNode{ID: ...}` materialization in all built-in language handlers with the shared conversion path.
-- `MakeEdge` now receives the correct target state, so unresolved value-flow endpoints retain `OriginASTInferred` instead of being promoted to `OriginASTResolved`.
+- `NodeEmitter.Edge` now receives the target state directly, so unresolved value-flow endpoints retain `OriginASTInferred` instead of being promoted to `OriginASTResolved`.
 
 ## 2026-08-13 Pipeline stage capability reporting
 

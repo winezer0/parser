@@ -5,8 +5,13 @@ import (
 	"testing"
 
 	"github.com/winezer0/parser/basetypes"
+	"github.com/winezer0/parser/tsemitter"
 	"gopkg.in/yaml.v3"
 )
+
+func diTestEmitter(filePath string, result *basetypes.ExtractionResult) *tsemitter.NodeEmitter {
+	return tsemitter.NewNodeEmitter(nil, filePath, filePath, "", result)
+}
 
 func TestDIContainerShortName(t *testing.T) {
 	tests := []struct {
@@ -85,7 +90,7 @@ func TestExtractSymfonyServicesYAML_Basic(t *testing.T) {
 		Name: "services.yaml", FilePath: "services.yaml",
 	}
 	result.AddNode(node)
-	ExtractSymfonyServicesYAML("services.yaml", "services.yaml", src, result, nil)
+	ExtractSymfonyServicesYAML(src, diTestEmitter("services.yaml", result))
 
 	var found bool
 	for _, e := range result.Edges {
@@ -113,7 +118,7 @@ func TestExtractSymfonyServicesYAML_Alias(t *testing.T) {
 		Name: "services.yaml", FilePath: "services.yaml",
 	}
 	result.AddNode(node)
-	ExtractSymfonyServicesYAML("services.yaml", "services.yaml", src, result, nil)
+	ExtractSymfonyServicesYAML(src, diTestEmitter("services.yaml", result))
 
 	var found bool
 	for _, e := range result.Edges {
@@ -178,7 +183,7 @@ func TestParseSpringBeans_RefBased(t *testing.T) {
 	}
 	result.AddNode(node)
 	beans := ParseSpringBeans(src, "context.xml")
-	EmitSpringBeanBindings("context.xml", "context.xml", beans, result, nil)
+	EmitSpringBeanBindings(beans, diTestEmitter("context.xml", result))
 
 	var refFound bool
 	for _, e := range result.Edges {
@@ -200,7 +205,7 @@ func TestDIContainerProvidesUsesTypeTarget(t *testing.T) {
 `)
 	result := &basetypes.ExtractionResult{}
 	result.AddNode(&basetypes.Node{ID: "services.yaml", Kind: basetypes.KindFile, Name: "services.yaml", FilePath: "services.yaml"})
-	ExtractSymfonyServicesYAML("services.yaml", "services.yaml", src, result, nil)
+	ExtractSymfonyServicesYAML(src, diTestEmitter("services.yaml", result))
 	for _, edge := range result.Edges {
 		if edge == nil || edge.Kind != basetypes.EdgeProvides || edge.Meta[basetypes.MetaDI] != "symfony" {
 			continue
@@ -218,7 +223,7 @@ func TestDIContainer_NonBoundService(t *testing.T) {
     App\ConcreteImpl: ~
 `)
 	result := &basetypes.ExtractionResult{}
-	ExtractSymfonyServicesYAML("services.yaml", "services.yaml", src, result, nil)
+	ExtractSymfonyServicesYAML(src, diTestEmitter("services.yaml", result))
 
 	for _, e := range result.Edges {
 		if e.Kind == basetypes.EdgeProvides {

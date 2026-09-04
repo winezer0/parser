@@ -40,33 +40,30 @@ func EmitAnnotationEdge(
 	annoID := AnnotationNodeIDWithContext(lang, name, em.Context)
 	if !seen[annoID] {
 		seen[annoID] = true
-		node := &basetypes.Node{
-			ID:        annoID,
-			Kind:      basetypes.KindType,
-			Name:      name,
-			FilePath:  em.FilePath,
-			StartLine: line,
-			EndLine:   line,
-			Language:  lang,
+		node := em.Node(tsemitter.NodeSpec{
+			ID: annoID, Kind: basetypes.KindType, Name: name, FilePath: em.FilePath,
+			StartLine: line, EndLine: line, Language: lang,
 			Meta: map[string]any{
 				basetypes.MetaKind:      basetypes.SubKindAnnotation,
 				basetypes.MetaSynthetic: true,
 			},
-		}
-		em.Result.AddNode(em.PrepareNode(node))
+		})
+		em.Result.AddNode(node)
 	}
-	edge := &basetypes.Edge{
+	var edgeMeta map[string]any
+	if trimmed := truncateAnnotationArgs(args); trimmed != "" {
+		edgeMeta = map[string]any{basetypes.MetaArgs: trimmed}
+	}
+	edge := em.Edge(tsemitter.EdgeSpec{
 		From:       fromID,
-		To:         annoID,
+		To:         basetypes.ToNode{ID: annoID, IsResolved: true},
 		Kind:       basetypes.EdgeAnnotated,
 		SourceFile: em.FilePath,
 		Line:       line,
-		Origin:     basetypes.OriginASTResolved,
-	}
-	if trimmed := truncateAnnotationArgs(args); trimmed != "" {
-		edge.Meta = map[string]any{basetypes.MetaArgs: trimmed}
-	}
-	em.Result.AddEdge(em.PrepareEdge(edge))
+		Meta:       edgeMeta,
+	})
+	edge.Origin = basetypes.OriginASTResolved
+	em.Result.AddEdge(edge)
 	basetypes.CanonicalizeKnownNodeEndpoints(em.Result)
 }
 

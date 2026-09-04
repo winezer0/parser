@@ -35,24 +35,23 @@ func (h *JavaHandler) emitImport(m prequery.QueryResult, em *tsemitter.NodeEmitt
 		IsResolved: true,
 	}, em.Context)
 
-	node := &basetypes.Node{
+	node := em.Node(tsemitter.NodeSpec{
 		ID: importID, Kind: basetypes.KindImport, Name: importPath,
-		FilePath: em.FilePath, StartLine: line, EndLine: line, Language: basetypes.LanguageJava,
+		StartLine: line, EndLine: line, Language: basetypes.LanguageJava,
 		Meta: basetypes.ApplyImportClassificationMeta(map[string]any{basetypes.MetaPath: importPath}, importSource),
-	}
-	em.Result.AddNode(em.PrepareNode(node))
+	})
+	em.Result.AddNode(node)
 
 	toNode1 := basetypes.ToNode{ID: importID, IsResolved: true}
-	edge := basetypes.MakeEdge(em.FileID, toNode1, basetypes.EdgeContains, em.FilePath, line)
-	em.Result.AddEdge(em.PrepareEdge(edge))
+	edge := em.Edge(tsemitter.EdgeSpec{From: em.FileID, To: toNode1, Kind: basetypes.EdgeContains, Line: line})
+	em.Result.AddEdge(edge)
 
 	toNode := basetypes.ToNode{NodeKind: basetypes.KindImport, PkgName: importPath, Name: "", ImportType: basetypes.ImportTypePackage, IsResolved: true}
 	toNode.PkgName = importPath
 	basetypes.ApplyParserContextToToNode(&toNode, em.Context)
-	edgeImport := basetypes.MakeEdge(em.FileID, toNode, basetypes.EdgeImports, em.FilePath, line)
+	edgeImport := em.Edge(tsemitter.EdgeSpec{From: em.FileID, To: toNode, Kind: basetypes.EdgeImports, Line: line, Meta: map[string]any{basetypes.MetaBindingKind: bindingKind}})
 	basetypes.ImportTargetClassification(importSource).ApplyToEdge(edgeImport)
-	edgeImport.Meta = map[string]any{basetypes.MetaBindingKind: bindingKind}
-	em.Result.AddEdge(em.PrepareEdge(edgeImport))
+	em.Result.AddEdge(edgeImport)
 	if importedName != "" {
 		em.Result.AddImportBindingFact(basetypes.ImportBindingFact{
 			ImportPath: packagePath, LocalName: importedName, ImportedName: importedName,

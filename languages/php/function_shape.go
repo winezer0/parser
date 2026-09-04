@@ -17,7 +17,6 @@ import (
 func (h *PhpHandler) emitPHPFunctionShapeSubGraph(ownerID string, declNode *sitter.Node, src []byte, em *tsemitter.NodeEmitter, declLine int) {
 	filePath := em.FilePath
 	result := em.Result
-	pc := em.Context
 	if declNode == nil {
 		return
 	}
@@ -43,39 +42,24 @@ func (h *PhpHandler) emitPHPFunctionShapeSubGraph(ownerID string, declNode *sitt
 		if startLine == 0 {
 			startLine = declLine
 		}
-		node := &basetypes.Node{
-			Kind:      basetypes.KindParam,
-			Name:      name,
-			FilePath:  filePath,
-			StartLine: startLine,
-			EndLine:   startLine,
-			Language:  basetypes.LanguagePHP,
-			Meta:      map[string]any{basetypes.MetaPosition: pos},
-		}
-		node = em.PrepareNode(node)
+		node := em.Node(tsemitter.NodeSpec{
+			Kind: basetypes.KindParam, Name: name, FilePath: filePath,
+			StartLine: startLine, EndLine: startLine, Language: basetypes.LanguagePHP,
+			Meta: map[string]any{basetypes.MetaPosition: pos},
+		})
 		result.AddNode(node)
-		edge := &basetypes.Edge{
-			From:       node.ID,
-			To:         ownerID,
-			Kind:       basetypes.EdgeParamOf,
-			SourceFile: filePath,
-			Line:       startLine,
-			Origin:     basetypes.OriginASTResolved,
-		}
-		result.AddEdge(em.PrepareEdge(edge))
+		result.AddEdge(em.Edge(tsemitter.EdgeSpec{
+			From: node.ID, To: basetypes.ToNodeFromID(ownerID), Kind: basetypes.EdgeParamOf,
+			SourceFile: filePath, Line: startLine, Origin: basetypes.OriginASTResolved,
+		}))
 		// Extract parameter type declarations and emit typed_as edges.
 		if typeNode := param.ChildByFieldName("type"); typeNode != nil {
 			typeName := strings.TrimSpace(typeNode.Content(src))
 			if typeName != "" {
-				edgeTypedAs := &basetypes.Edge{
-					From:       node.ID,
-					To:         basetypes.ToNodeIDWithContext(basetypes.ToNode{NodeKind: basetypes.KindType, Name: typeName, IsResolved: false}, pc),
-					Kind:       basetypes.EdgeTypedAs,
-					SourceFile: filePath,
-					Line:       startLine,
-					Origin:     basetypes.OriginASTInferred,
-				}
-				result.AddEdge(em.PrepareEdge(edgeTypedAs))
+				result.AddEdge(em.Edge(tsemitter.EdgeSpec{
+					From: node.ID, To: basetypes.ToNode{NodeKind: basetypes.KindType, Name: typeName, IsResolved: false},
+					Kind: basetypes.EdgeTypedAs, SourceFile: filePath, Line: startLine, Origin: basetypes.OriginASTInferred,
+				}))
 			}
 		}
 		pos++
@@ -83,15 +67,10 @@ func (h *PhpHandler) emitPHPFunctionShapeSubGraph(ownerID string, declNode *sitt
 	// Emit the return type edge.
 	if ret := phpReturnType(declNode, src); ret != "" {
 		line := declLine
-		edge := &basetypes.Edge{
-			From:       ownerID,
-			To:         basetypes.ToNodeIDWithContext(basetypes.ToNode{NodeKind: basetypes.KindFunction, Name: ret, IsResolved: false}, pc),
-			Kind:       basetypes.EdgeReturns,
-			SourceFile: filePath,
-			Line:       line,
-			Origin:     basetypes.OriginASTInferred,
-		}
-		result.AddEdge(em.PrepareEdge(edge))
+		result.AddEdge(em.Edge(tsemitter.EdgeSpec{
+			From: ownerID, To: basetypes.ToNode{NodeKind: basetypes.KindFunction, Name: ret, IsResolved: false},
+			Kind: basetypes.EdgeReturns, SourceFile: filePath, Line: line, Origin: basetypes.OriginASTInferred,
+		}))
 	}
 }
 

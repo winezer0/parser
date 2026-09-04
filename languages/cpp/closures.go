@@ -35,35 +35,22 @@ func cppFuncBody(n *basetypes.Node, root *sitter.Node, src []byte) *sitter.Node 
 //   - KindClosure node
 //   - EdgeMemberOf pointing to the outer function
 func (h *CppHandler) emitCppClosureNodes(ownerID string, body *sitter.Node, src []byte, em *tsemitter.NodeEmitter) {
-	filePath := em.FilePath
 	result := em.Result
 	walkCppNodes(body, func(n *sitter.Node) bool {
 		if n.Type() != "lambda_expression" {
 			return true
 		}
 		startLine := int(n.StartPoint().Row) + 1
-		node := &basetypes.Node{
-			Kind:      basetypes.KindClosure,
-			Name:      basetypes.MakeClosureName(startLine),
-			FilePath:  filePath,
-			StartLine: startLine,
-			EndLine:   int(n.EndPoint().Row) + 1,
-			Language:  basetypes.LanguageCpp,
-			Meta:      map[string]any{basetypes.MetaIsClosure: true},
-			StartCol:  0,
-			EndCol:    0,
-		}
-		node = em.PrepareNode(node)
+		node := em.Node(tsemitter.NodeSpec{
+			Kind: basetypes.KindClosure, Name: basetypes.MakeClosureName(startLine),
+			StartLine: startLine, EndLine: int(n.EndPoint().Row) + 1,
+			Language: basetypes.LanguageCpp, Meta: map[string]any{basetypes.MetaIsClosure: true},
+		})
 		result.AddNode(node)
-		edge := &basetypes.Edge{
-			From:       node.ID,
-			To:         ownerID,
-			Kind:       basetypes.EdgeMemberOf,
-			SourceFile: filePath,
-			Line:       startLine,
-			Origin:     basetypes.OriginASTResolved,
-		}
-		result.AddEdge(em.PrepareEdge(edge))
+		result.AddEdge(em.Edge(tsemitter.EdgeSpec{
+			From: node.ID, To: basetypes.ToNode{ID: ownerID, IsResolved: true},
+			Kind: basetypes.EdgeMemberOf, Line: startLine, Origin: basetypes.OriginASTResolved,
+		}))
 		return false
 	})
 }

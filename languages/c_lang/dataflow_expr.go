@@ -4,6 +4,7 @@ import (
 	"strings"
 
 	"github.com/winezer0/parser/basetypes"
+	"github.com/winezer0/parser/tsemitter"
 	sitter "github.com/winezer0/parser/tsitter"
 )
 
@@ -184,17 +185,15 @@ func (w *cFlowWalker) ensureCLocalNode(name string, line, col int) string {
 		return id
 	}
 	w.emittedLocals[id] = struct{}{}
-	node := &basetypes.Node{
+	w.em.Result.AddNode(w.em.Node(tsemitter.NodeSpec{
 		ID: id, Kind: basetypes.KindLocal, Name: name,
 		FilePath: w.filePath, StartLine: line, EndLine: line, Language: basetypes.LanguageC,
 		StartCol: col, EndCol: col + len(name),
-	}
-	w.em.Result.AddNode(w.em.PrepareNode(node))
-	edge := &basetypes.Edge{
-		From: id, To: w.ownerID,
+	}))
+	w.em.Result.AddEdge(w.em.Edge(tsemitter.EdgeSpec{
+		From: id, To: basetypes.ToNodeFromID(w.ownerID),
 		Kind: basetypes.EdgeMemberOf, SourceFile: w.filePath, Line: line,
-	}
-	w.em.Result.AddEdge(w.em.PrepareEdge(edge))
+	}))
 	return id
 }
 
@@ -202,11 +201,10 @@ func (w *cFlowWalker) emitCValueFlow(fromID, toID string, line int) {
 	if fromID == "" || toID == "" {
 		return
 	}
-	edge := &basetypes.Edge{
-		From: fromID, To: toID,
+	w.em.Result.AddEdge(w.em.Edge(tsemitter.EdgeSpec{
+		From: fromID, To: basetypes.ToNodeFromID(toID),
 		Kind: basetypes.EdgeValueFlow, SourceFile: w.filePath, Line: line,
-	}
-	w.em.Result.AddEdge(w.em.PrepareEdge(edge))
+	}))
 }
 
 func (w *cFlowWalker) handleCReturnsToExpr(node *sitter.Node, localID string, line int) {
@@ -218,12 +216,11 @@ func (w *cFlowWalker) handleCReturnsToExpr(node *sitter.Node, localID string, li
 		return
 	}
 	calleeNode := basetypes.ToNode{NodeKind: basetypes.KindFunction, Name: callee, IsResolved: false}
-	edge := &basetypes.Edge{
-		From: basetypes.ToNodeIDWithContext(calleeNode, w.em.Context), To: localID,
+	w.em.Result.AddEdge(w.em.Edge(tsemitter.EdgeSpec{
+		From: basetypes.ToNodeIDWithContext(calleeNode, w.em.Context), To: basetypes.ToNodeFromID(localID),
 		Kind: basetypes.EdgeReturnsTo, SourceFile: w.filePath, Line: line,
 		Meta: map[string]any{basetypes.MetaCalleeTarget: callee},
-	}
-	w.em.Result.AddEdge(w.em.PrepareEdge(edge))
+	}))
 }
 
 func dedupeCStrings(list []string) []string {

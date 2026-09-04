@@ -28,7 +28,7 @@ func (h *KtHandler) emitClass(m prequery.QueryResult, em *tsemitter.NodeEmitter,
 	em.Result.AddEdge(em.Edge(tsemitter.EdgeSpec{From: em.FileID, To: basetypes.ToNode{ID: nodeAuto25.ID, IsResolved: true}, Kind: basetypes.EdgeDefines, Line: def.StartLine + 1}))
 	id := nodeAuto25.ID
 	h.emitKotlinAnnotationEdges(def.Node, id, src, em, annotationSeen)
-	h.emitKotlinTypeRelations(def.Node, src, em.FilePath, id, em.Result)
+	h.emitKotlinTypeRelations(def.Node, src, id, em)
 	h.emitKotlinEnumMembers(def.Node, src, id, name, em)
 }
 
@@ -69,8 +69,8 @@ func (h *KtHandler) emitObject(m prequery.QueryResult, em *tsemitter.NodeEmitter
 			IsResolved: true,
 		}, em.Context)
 		toNode := basetypes.ToNode{ID: ownerID, IsResolved: true}
-		edge := basetypes.MakeEdge(id, toNode, basetypes.EdgeMemberOf, em.FilePath, def.StartLine+1)
-		em.Result.AddEdge(em.PrepareEdge(edge))
+		edge := em.Edge(tsemitter.EdgeSpec{From: id, To: toNode, Kind: basetypes.EdgeMemberOf, Line: def.StartLine + 1})
+		em.Result.AddEdge(edge)
 	}
 }
 
@@ -137,8 +137,8 @@ func (h *KtHandler) emitMethod(m prequery.QueryResult, em *tsemitter.NodeEmitter
 		IsResolved: true,
 	}, em.Context)
 	toNode := basetypes.ToNode{ID: ownerID, IsResolved: true}
-	edge := basetypes.MakeEdge(id, toNode, basetypes.EdgeMemberOf, em.FilePath, def.StartLine+1)
-	em.Result.AddEdge(em.PrepareEdge(edge))
+	edge := em.Edge(tsemitter.EdgeSpec{From: id, To: toNode, Kind: basetypes.EdgeMemberOf, Line: def.StartLine + 1})
+	em.Result.AddEdge(edge)
 }
 
 // emitFunction?
@@ -251,10 +251,10 @@ func (h *KtHandler) emitProperty(m prequery.QueryResult, em *tsemitter.NodeEmitt
 			IsResolved: true,
 		}, em.Context)
 		toNode := basetypes.ToNode{ID: ownerID, IsResolved: true}
-		edge := basetypes.MakeEdge(id, toNode, basetypes.EdgeMemberOf, em.FilePath, def.StartLine+1)
-		em.Result.AddEdge(em.PrepareEdge(edge))
+		edge := em.Edge(tsemitter.EdgeSpec{From: id, To: toNode, Kind: basetypes.EdgeMemberOf, Line: def.StartLine + 1})
+		em.Result.AddEdge(edge)
 	}
 	if fieldType, ok := meta[basetypes.MetaFieldType].(string); ok {
-		h.emitKotlinTypedAsEdge(id, fieldType, em.FilePath, def.StartLine+1, em.Result)
+		h.emitKotlinTypedAsEdge(id, fieldType, def.StartLine+1, em)
 	}
 }

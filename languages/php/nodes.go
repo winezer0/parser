@@ -37,8 +37,8 @@ func (h *PhpHandler) extractInterface(node *sitter.Node, src []byte, em *tsemitt
 	em.Result.AddEdge(em.Edge(tsemitter.EdgeSpec{From: em.FileID, To: basetypes.ToNode{ID: nodeAuto32.ID, IsResolved: true}, Kind: basetypes.EdgeDefines, Line: int(node.StartPoint().Row) + 1}))
 	id := nodeAuto32.ID
 	attrs := collectPHPAttributes(node, src)
-	h.emitPHPAttributeEdges(attrs, id, em.FilePath, em.Result)
-	h.emitPHPAttributeSemanticEdges(attrs, id, em.FilePath, em.Result)
+	h.emitPHPAttributeEdges(attrs, id, em.FilePath, em.Result, em)
+	h.emitPHPAttributeSemanticEdges(attrs, id, em.FilePath, em.Result, em)
 	if body := h.findChildByType(node, "declaration_list"); body != nil {
 		h.extractPhpMembers(body, src, em, name, id)
 	}

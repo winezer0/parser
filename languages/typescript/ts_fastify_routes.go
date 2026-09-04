@@ -84,13 +84,11 @@ func (h *TSHandler) emitFastifyRoutes(index *basetypes.SyntaxFacts, src []byte, 
 			}
 			routeID := basetypes.ToNodeIDWithContext(basetypes.ToNode{NodeKind: basetypes.KindEvent, Ecosys: basetypes.FrameworkFastify, Name: method + ":" + canonical, IsResolved: true}, em.Context)
 			line := int(call.StartPoint().Row) + 1
-			node := &basetypes.Node{
+			em.Result.AddNode(em.Node(tsemitter.NodeSpec{
 				ID: routeID, Kind: basetypes.KindEvent, Name: canonical,
 				FilePath: em.FilePath, Language: basetypes.LanguageTypeScript,
-				StartLine: line, EndLine: line,
-				Meta: meta,
-			}
-			em.Result.AddNode(em.PrepareNode(node))
+				StartLine: line, EndLine: line, Meta: meta,
+			}))
 		}
 	}
 	searchFrom := 0
@@ -122,8 +120,7 @@ func (h *TSHandler) emitFastifyRoutes(index *basetypes.SyntaxFacts, src []byte, 
 			meta[basetypes.MetaPathParams] = paramNames
 		}
 		routeID := basetypes.ToNodeIDWithContext(basetypes.ToNode{NodeKind: basetypes.KindEvent, Ecosys: basetypes.FrameworkFastify, Name: method + ":" + canonical, IsResolved: true}, em.Context)
-		node := &basetypes.Node{ID: routeID, Kind: basetypes.KindEvent, Name: canonical, FilePath: em.FilePath, Language: basetypes.LanguageTypeScript, StartLine: line, EndLine: line, Meta: meta}
-		em.Result.AddNode(em.PrepareNode(node))
+		em.Result.AddNode(em.Node(tsemitter.NodeSpec{ID: routeID, Kind: basetypes.KindEvent, Name: canonical, FilePath: em.FilePath, Language: basetypes.LanguageTypeScript, StartLine: line, EndLine: line, Meta: meta}))
 	}
 	emitTSFastifyRouterFacts(text, em)
 }
@@ -197,9 +194,8 @@ func emitTSFastifyRouterFacts(source string, em *tsemitter.NodeEmitter) {
 		}
 		seen[name] = true
 		id := basetypes.ToNodeIDWithContext(basetypes.ToNode{NodeKind: basetypes.KindEvent, Ecosys: basetypes.FrameworkFastify, Name: name, FilePath: em.FilePath, IsResolved: true}, em.Context)
-		node := &basetypes.Node{ID: id, Kind: basetypes.KindEvent, Name: name, FilePath: em.FilePath, Language: basetypes.LanguageTypeScript, StartLine: fact.Line, EndLine: fact.Line, Meta: fact.Meta()}
-		em.Result.AddNode(em.PrepareNode(node))
-		em.Result.AddEdge(em.PrepareEdge(&basetypes.Edge{From: em.FileID, To: id, Kind: basetypes.EdgeEmits, SourceFile: em.FilePath, Line: fact.Line, Origin: basetypes.OriginASTInferred}))
+		em.Result.AddNode(em.Node(tsemitter.NodeSpec{ID: id, Kind: basetypes.KindEvent, Name: name, FilePath: em.FilePath, Language: basetypes.LanguageTypeScript, StartLine: fact.Line, EndLine: fact.Line, Meta: fact.Meta()}))
+		em.Result.AddEdge(em.Edge(tsemitter.EdgeSpec{From: em.FileID, To: basetypes.ToNodeFromID(id), Kind: basetypes.EdgeEmits, SourceFile: em.FilePath, Line: fact.Line, Origin: basetypes.OriginASTInferred}))
 	}
 }
 

@@ -37,14 +37,14 @@ func TestResolveFileLocalBindingsNormalizesNodesAndEdges(t *testing.T) {
 		ID: localID, Kind: basetypes.KindLocal, Name: "out",
 		FilePath: "handler.go", StartLine: 4, StartCol: 2, Language: basetypes.LanguageGo,
 	})
-	result.AddEdge(basetypes.MakeEdge(paramID, callee, basetypes.EdgeArgOf, "handler.go", 4))
+	result.AddEdge(tsemitter.NewNodeEmitter(nil, "handler.go", "", "", nil).Edge(tsemitter.EdgeSpec{From: paramID, To: callee, Kind: basetypes.EdgeArgOf, Line: 4}))
 	result.AddEdge(&basetypes.Edge{
 		From: localID, To: paramID, Kind: basetypes.EdgeValueFlow,
 		SourceFile: "handler.go", Line: 5,
 	})
 
 	em := tsemitter.NewNodeEmitter(nil, "handler.go", "handler.go", basetypes.LanguageGo, result)
-	ResolveFileLocalBindings(&em)
+	ResolveFileLocalBindings(em)
 
 	wantParamID := basetypes.ToNode{
 		NodeKind:   basetypes.KindParam,
@@ -110,7 +110,7 @@ func TestResolveFileLocalBindingsResolvesEndpointByCurrentFileNode(t *testing.T)
 	})
 
 	em := tsemitter.NewNodeEmitter(nil, "app.ts", "app.ts", basetypes.LanguageTypeScript, result)
-	ResolveFileLocalBindings(&em)
+	ResolveFileLocalBindings(em)
 
 	if result.Edges[0].From != resolvedID {
 		t.Fatalf("expected endpoint resolved to current-file local node, got %s", result.Edges[0].From)
@@ -148,7 +148,7 @@ func TestResolveFileLocalBindingsIgnoresUnknownEndpointColumn(t *testing.T) {
 	})
 
 	em := tsemitter.NewNodeEmitter(nil, "main.go", "main.go", basetypes.LanguageGo, result)
-	ResolveFileLocalBindings(&em)
+	ResolveFileLocalBindings(em)
 
 	if result.Edges[0].From != resolvedID {
 		t.Fatalf("expected endpoint with unknown column to resolve, got %s", result.Edges[0].From)

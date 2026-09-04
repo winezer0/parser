@@ -33,23 +33,13 @@ func (h *TSHandler) detectTypeScriptORMModel(classNode *sitter.Node, src []byte,
 	}
 	tableID := tsOrmTableNodeID(tableName, em.Context)
 	if !tsOrmTableNodeAlreadyEmitted(result, tableID) {
-		node := &basetypes.Node{
-			ID:        tableID,
-			Kind:      basetypes.KindTable,
-			Name:      tableName,
-			FilePath:  filePath,
-			StartLine: int(classNode.StartPoint().Row) + 1,
-			StartCol:  int(classNode.StartPoint().Column),
-			EndLine:   int(classNode.EndPoint().Row) + 1,
-			EndCol:    int(classNode.EndPoint().Column),
-			Language:  basetypes.LanguageTypeScript,
-			Meta: map[string]any{
-				basetypes.MetaDialect: "orm",
-				basetypes.MetaSchema:  "",
-				basetypes.MetaSource:  "typescript-orm",
-			},
-		}
-		result.AddNode(em.PrepareNode(node))
+		result.AddNode(em.Node(tsemitter.NodeSpec{
+			ID: tableID, Kind: basetypes.KindTable, Name: tableName, FilePath: filePath,
+			StartLine: int(classNode.StartPoint().Row) + 1, StartCol: int(classNode.StartPoint().Column),
+			EndLine: int(classNode.EndPoint().Row) + 1, EndCol: int(classNode.EndPoint().Column),
+			Language: basetypes.LanguageTypeScript,
+			Meta:     map[string]any{basetypes.MetaDialect: "orm", basetypes.MetaSchema: "", basetypes.MetaSource: "typescript-orm"},
+		}))
 	}
 	startLine := int(classNode.StartPoint().Row) + 1
 	meta := map[string]any{
@@ -62,10 +52,9 @@ func (h *TSHandler) detectTypeScriptORMModel(classNode *sitter.Node, src []byte,
 		meta[basetypes.MetaSourceAttr] = source
 	}
 	toNode := basetypes.ToNode{ID: tableID, IsResolved: true}
-	edge := basetypes.MakeEdge(classID, toNode, basetypes.EdgeModelsTable, filePath, startLine)
+	edge := em.Edge(tsemitter.EdgeSpec{From: classID, To: toNode, Kind: basetypes.EdgeModelsTable, Line: startLine, Meta: meta})
 	edge.Origin = basetypes.OriginASTResolved
-	edge.Meta = meta
-	result.AddEdge(em.PrepareEdge(edge))
+	result.AddEdge(edge)
 }
 
 // tsEntityDecoratorTableName scans class decorators to get the @Entity table name

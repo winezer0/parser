@@ -92,18 +92,16 @@ func (w *rsFlowWalker) seedRsParams(fn *sitter.Node) {
 		paramID := basetypes.ToNodeIDWithContext(basetypes.ToNode{NodeKind: basetypes.KindParam, Name: name, PosIndex: 0, FilePath: w.filePath, StartLine: int(p.StartPoint().Row) + 1, IsResolved: false}, w.em.Context)
 		if _, ok := w.emittedParams[paramID]; !ok {
 			w.emittedParams[paramID] = struct{}{}
-			node := &basetypes.Node{
+			node := w.em.Node(tsemitter.NodeSpec{
 				ID: paramID, Kind: basetypes.KindParam, Name: name,
 				FilePath: w.filePath, StartLine: int(p.StartPoint().Row) + 1,
 				EndLine: int(p.EndPoint().Row) + 1, Language: basetypes.LanguageRust,
-				StartCol: 0, EndCol: 0,
-			}
-			w.em.Result.AddNode(w.em.PrepareNode(node))
-			edge := &basetypes.Edge{
-				From: paramID, To: w.ownerID,
-				Kind: basetypes.EdgeMemberOf, SourceFile: w.filePath, Line: int(p.StartPoint().Row) + 1,
-			}
-			w.em.Result.AddEdge(w.em.PrepareEdge(edge))
+			})
+			w.em.Result.AddNode(node)
+			w.em.Result.AddEdge(w.em.Edge(tsemitter.EdgeSpec{
+				From: paramID, To: basetypes.ToNode{ID: w.ownerID, IsResolved: true},
+				Kind: basetypes.EdgeMemberOf, Line: int(p.StartPoint().Row) + 1,
+			}))
 		}
 		w.scope.bindings[name] = []string{paramID}
 	}

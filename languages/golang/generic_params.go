@@ -34,9 +34,7 @@ func (h *GoHandler) emitGoGenericParamNodes(ownerID string, declNode *sitter.Nod
 		if name == "" {
 			continue
 		}
-		tn := basetypes.ToNode{NodeKind: basetypes.KindGenericParam, FilePath: em.FilePath, TypeName: "", Name: name, IsResolved: true}
-		tn.StartLine = line
-		paramID := basetypes.ToNodeIDWithContext(tn, em.Context)
+		// TypeName not set; owner tracked via EdgeMemberOf below.
 		// TypeName not set — owner tracked via EdgeMemberOf below.
 		// StartLine (function's declaration line) ensures uniqueness.
 
@@ -47,26 +45,25 @@ func (h *GoHandler) emitGoGenericParamNodes(ownerID string, declNode *sitter.Nod
 		if bound != "" {
 			meta[basetypes.MetaBound] = bound
 		}
-		node := &basetypes.Node{
-			ID: paramID, Kind: basetypes.KindGenericParam, Name: name,
-			FilePath: em.FilePath, StartLine: line, EndLine: line,
+		node := em.Node(tsemitter.NodeSpec{
+			Kind: basetypes.KindGenericParam, Name: name, StartLine: line, EndLine: line,
 			Language: basetypes.LanguageGo, Meta: meta,
-		}
-		em.Result.AddNode(em.PrepareNode(node))
-		edge := &basetypes.Edge{
-			From: paramID, To: ownerID,
-			Kind: basetypes.EdgeMemberOf, SourceFile: em.FilePath, Line: line,
-		}
-		em.Result.AddEdge(em.PrepareEdge(edge))
+		})
+		paramID := node.ID
+		em.Result.AddNode(node)
+		em.Result.AddEdge(em.Edge(tsemitter.EdgeSpec{
+			From: paramID, To: basetypes.ToNode{ID: ownerID, IsResolved: true},
+			Kind: basetypes.EdgeMemberOf, Line: line,
+		}))
 		if len(constraints) == 0 {
 			constraints = []string{basetypes.TypeNameAny}
 		}
 		for _, c := range constraints {
 			toNode := basetypes.ToNode{NodeKind: basetypes.KindType, Name: c, Language: basetypes.LanguageGo, IsResolved: false}
-			typedAsEdge := basetypes.MakeEdge(paramID, toNode, basetypes.EdgeTypedAs, em.FilePath, line)
+			typedAsEdge := em.Edge(tsemitter.EdgeSpec{From: paramID, To: toNode, Kind: basetypes.EdgeTypedAs, Line: line})
 			typedAsEdge.ResolutionState = basetypes.ResolutionUnresolved
 			typedAsEdge.Origin = basetypes.OriginASTInferred
-			em.Result.AddEdge(em.PrepareEdge(typedAsEdge))
+			em.Result.AddEdge(typedAsEdge)
 		}
 	}
 }

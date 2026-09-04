@@ -18,14 +18,6 @@ var (
 	sqlRustRe      = regexp.MustCompile(`\b(query|query_as|execute|sqlx::query|diesel::sql_query)!?\s*\(\s*['"]`)
 )
 
-// SQLCallPlaceholderWithContext generates a placeholder node ID for an SQL function call with ParserContext.
-func SQLCallPlaceholderWithContext(fn string, pc *basetypes.ParserContext) string {
-	return basetypes.ToNodeIDWithContext(
-		basetypes.ToNode{NodeKind: basetypes.KindFunction, Name: fn, QualName: "sqlfn", IsResolved: false},
-		pc,
-	)
-}
-
 // EmitSQLCallsiteEdges emits SQL callsite edges whose targets use ParserContext-aware unresolved ToNode values.
 func EmitSQLCallsiteEdges(src []byte, callerFor func(line int) string, em *tsemitter.NodeEmitter) {
 	if em == nil || em.Result == nil || callerFor == nil {
@@ -34,7 +26,6 @@ func EmitSQLCallsiteEdges(src []byte, callerFor func(line int) string, em *tsemi
 	language := em.Language
 	filePath := em.FilePath
 	result := em.Result
-	pc := em.Context
 	type site struct {
 		fn   string
 		line int
@@ -75,12 +66,12 @@ func EmitSQLCallsiteEdges(src []byte, callerFor func(line int) string, em *tsemi
 		if caller == "" {
 			continue
 		}
-		edge := &basetypes.Edge{
-			From: caller, To: SQLCallPlaceholderWithContext(s.fn, pc), Kind: basetypes.EdgeCalls,
-			SourceFile: filePath, Line: s.line, Origin: basetypes.OriginASTInferred,
-			Vias: []string{SQLCallsiteVia},
+		result.AddEdge(em.Edge(tsemitter.EdgeSpec{
+			From: caller,
+			To:   basetypes.ToNode{NodeKind: basetypes.KindFunction, Name: s.fn, QualName: "sqlfn", IsResolved: false},
+			Kind: basetypes.EdgeCalls, SourceFile: filePath, Line: s.line,
+			Origin: basetypes.OriginASTInferred, Vias: []string{SQLCallsiteVia},
 			Meta: map[string]any{basetypes.MetaSQLFunction: s.fn},
-		}
-		result.AddEdge(em.PrepareEdge(edge))
+		}))
 	}
 }

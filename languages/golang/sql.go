@@ -123,19 +123,17 @@ func (h *GoHandler) emitGoSQLEvents(events []goSQLEvent, dialect string, callerL
 				if ref.Schema != "" {
 					meta[basetypes.MetaSchema] = ref.Schema
 				}
-				node := &basetypes.Node{
+				em.Result.AddNode(em.Node(tsemitter.NodeSpec{
 					ID: tableID, Kind: basetypes.KindTable, Name: ref.Table,
 					FilePath: em.FilePath, Language: basetypes.LanguageGo, Meta: meta,
 					StartLine: e.line, EndLine: e.line,
-				}
-				em.Result.AddNode(em.PrepareNode(node))
+				}))
 			}
-			edge := &basetypes.Edge{
-				From: callerID, To: tableID, Kind: basetypes.EdgeQueries,
+			em.Result.AddEdge(em.Edge(tsemitter.EdgeSpec{
+				From: callerID, To: basetypes.ToNodeFromID(tableID), Kind: basetypes.EdgeQueries,
 				SourceFile: em.FilePath, Line: e.line, Origin: basetypes.OriginTextMatched,
 				Meta: map[string]any{basetypes.MetaOp: ref.Op, basetypes.MetaMethod: e.method},
-			}
-			em.Result.AddEdge(em.PrepareEdge(edge))
+			}))
 		}
 		for _, col := range e.columns {
 			colID := sqlutils2.ColumnNodeID(dialect, col.Schema, col.Table, col.Column)
@@ -149,23 +147,21 @@ func (h *GoHandler) emitGoSQLEvents(events []goSQLEvent, dialect string, callerL
 				if col.Schema != "" {
 					meta[basetypes.MetaSchema] = col.Schema
 				}
-				node := &basetypes.Node{
+				em.Result.AddNode(em.Node(tsemitter.NodeSpec{
 					ID: colID, Kind: basetypes.KindColumn, Name: col.Column,
 					FilePath: em.FilePath, Language: basetypes.LanguageGo, Meta: meta,
 					StartLine: e.line, EndLine: e.line,
-				}
-				em.Result.AddNode(em.PrepareNode(node))
+				}))
 			}
 			edgeKind := basetypes.EdgeReadsCol
 			if col.Op == "write" {
 				edgeKind = basetypes.EdgeWritesCol
 			}
-			edge := &basetypes.Edge{
-				From: callerID, To: colID, Kind: edgeKind,
+			em.Result.AddEdge(em.Edge(tsemitter.EdgeSpec{
+				From: callerID, To: basetypes.ToNodeFromID(colID), Kind: edgeKind,
 				SourceFile: em.FilePath, Line: e.line, Origin: basetypes.OriginTextMatched,
 				Meta: map[string]any{basetypes.MetaMethod: e.method},
-			}
-			em.Result.AddEdge(em.PrepareEdge(edge))
+			}))
 		}
 	}
 }
@@ -196,11 +192,9 @@ func (h *GoHandler) emitGoSQLCallsiteEdges(src []byte, callerLookup func(line in
 			continue
 		}
 		toNode := basetypes.ToNode{NodeKind: basetypes.KindFunction, Name: s.fn, QualName: "sqlfn", IsResolved: false}
-		edge := basetypes.MakeEdge(callerID, toNode, basetypes.EdgeCalls, em.FilePath, s.line)
+		edge := em.Edge(tsemitter.EdgeSpec{From: callerID, To: toNode, Kind: basetypes.EdgeCalls, Line: s.line, Vias: []string{goSQLCallsiteVia}, Meta: map[string]any{basetypes.MetaSQLFunction: s.fn}})
 		edge.Origin = basetypes.OriginASTInferred
-		edge.Vias = []string{goSQLCallsiteVia}
-		edge.Meta = map[string]any{basetypes.MetaSQLFunction: s.fn}
-		em.Result.AddEdge(em.PrepareEdge(edge))
+		em.Result.AddEdge(edge)
 	}
 }
 

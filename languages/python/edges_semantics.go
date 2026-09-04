@@ -11,7 +11,7 @@ import (
 
 func (h *PyHandler) emitPyExtendsEdges(
 	classNode *sitter.Node, src []byte, filePath, classID string,
-	result *basetypes.ExtractionResult,
+	result *basetypes.ExtractionResult, em *tsemitter.NodeEmitter,
 ) {
 	superclasses := classNode.ChildByFieldName("superclasses")
 	if superclasses == nil {
@@ -40,10 +40,10 @@ func (h *PyHandler) emitPyExtendsEdges(
 			NodeKind: basetypes.KindType, Name: parentName,
 			Language: basetypes.LanguagePython, IsResolved: false,
 		}
-		edge := basetypes.MakeEdge(classID, toNode, basetypes.EdgeExtends, filePath, line)
-		edge.ResolutionState = basetypes.ResolutionUnresolved
-		edge.Origin = basetypes.OriginASTResolved
-		result.AddEdge(edge)
+		result.AddEdge(em.Edge(tsemitter.EdgeSpec{
+			From: classID, To: toNode, Kind: basetypes.EdgeExtends, Line: line,
+			ResolutionState: basetypes.ResolutionUnresolved, Origin: basetypes.OriginASTResolved,
+		}))
 	}
 }
 
@@ -152,9 +152,9 @@ func pyWalkRaises(
 				NodeKind: basetypes.KindType, Name: excName,
 				Language: basetypes.LanguagePython, IsResolved: false,
 			}
-			edge := basetypes.MakeEdge(callerID, toNode, basetypes.EdgeThrows, filePath, line)
+			edge := em.Edge(tsemitter.EdgeSpec{From: callerID, To: toNode, Kind: basetypes.EdgeThrows, Line: line})
 			edge.ResolutionState = basetypes.ResolutionUnresolved
-			em.Result.AddEdge(em.PrepareEdge(edge))
+			em.Result.AddEdge(edge)
 		}
 		return
 	}

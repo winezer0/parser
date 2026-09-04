@@ -31,7 +31,7 @@ func (h *JavaHandler) ProcessCalls(src []byte, em *tsemitter.NodeEmitter, ctx *b
 		toNode := basetypes.ToNode{NodeKind: basetypes.KindMethod, Method: c.name, PkgName: "*", Language: basetypes.LanguageJava, IsResolved: false}
 		toNode.Name = c.name
 		toNode.ArgCount = c.argCount
-		edge := basetypes.MakeEdge(callerID, toNode, basetypes.EdgeCalls, em.FilePath, c.line)
+		edge := em.Edge(tsemitter.EdgeSpec{From: callerID, To: toNode, Kind: basetypes.EdgeCalls, Line: c.line})
 		edge.ResolutionState = basetypes.ResolutionUnresolved
 		if c.isSelector {
 			if recvType, evidence := h.resolveJavaCallReceiverType(c.receiver, c.callNode, src, hc.tenv, em.Result); recvType != "" {
@@ -40,7 +40,7 @@ func (h *JavaHandler) ProcessCalls(src []byte, em *tsemitter.NodeEmitter, ctx *b
 			}
 		}
 		langutils.StampReturnUsage(edge, c.returnUsage)
-		em.Result.AddEdge(em.PrepareEdge(edge))
+		em.Result.AddEdge(edge)
 
 		if c.tempStartWorkflow != "" {
 			startToNode := basetypes.ToNode{NodeKind: basetypes.KindType, Name: c.tempStartWorkflow, Language: basetypes.LanguageJava, IsResolved: false}
@@ -51,13 +51,14 @@ func (h *JavaHandler) ProcessCalls(src []byte, em *tsemitter.NodeEmitter, ctx *b
 				basetypes.MetaTemporalKind: "workflow",
 				basetypes.MetaTemporalName: c.tempStartWorkflow,
 			}
-			startEdge := basetypes.MakeEdge(callerID, startToNode, basetypes.EdgeCalls, em.FilePath, c.line)
+			startEdge := em.Edge(tsemitter.EdgeSpec{
+				From: callerID, To: startToNode, Kind: basetypes.EdgeCalls, Line: c.line,
+				Vias: []string{basetypes.ViaTemporalStart}, Meta: meta,
+			})
 			startEdge.ResolutionState = basetypes.ResolutionUnresolved
-			startEdge.Vias = []string{basetypes.ViaTemporalStart}
-			startEdge.Meta = meta
 
 			langutils.StampReturnUsage(startEdge, c.returnUsage)
-			em.Result.AddEdge(em.PrepareEdge(startEdge))
+			em.Result.AddEdge(startEdge)
 		}
 		if c.tempSignalKind != "" && hc.tenv[c.receiver] == "WorkflowStub" {
 			via := basetypes.ViaTemporalSignalSend
@@ -67,12 +68,13 @@ func (h *JavaHandler) ProcessCalls(src []byte, em *tsemitter.NodeEmitter, ctx *b
 			signalToNode := basetypes.ToNode{NodeKind: basetypes.KindMethod, Method: c.name, PkgName: "*", Language: basetypes.LanguageJava, IsResolved: false}
 			signalToNode.Name = c.name
 			signalToNode.ArgCount = c.argCount
-			signalEdge := basetypes.MakeEdge(callerID, signalToNode, basetypes.EdgeCalls, em.FilePath, c.line)
+			signalEdge := em.Edge(tsemitter.EdgeSpec{
+				From: callerID, To: signalToNode, Kind: basetypes.EdgeCalls, Line: c.line,
+				Vias: []string{via}, Meta: map[string]any{basetypes.MetaTemporalKind: c.tempSignalKind, basetypes.MetaTemporalName: c.tempSignalName},
+			})
 			signalEdge.ResolutionState = basetypes.ResolutionUnresolved
-			signalEdge.Vias = []string{via}
-			signalEdge.Meta = map[string]any{basetypes.MetaTemporalKind: c.tempSignalKind, basetypes.MetaTemporalName: c.tempSignalName}
 			langutils.StampReturnUsage(signalEdge, c.returnUsage)
-			em.Result.AddEdge(em.PrepareEdge(signalEdge))
+			em.Result.AddEdge(signalEdge)
 		}
 	}
 }

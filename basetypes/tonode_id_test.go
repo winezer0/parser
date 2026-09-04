@@ -362,31 +362,3 @@ func TestToNodeIDRoundTripsSystemLayer(t *testing.T) {
 		t.Fatalf("builtin identity = %#v", got)
 	}
 }
-
-func TestMakeEdgeUsesTargetResolutionState(t *testing.T) {
-	cases := []struct {
-		name   string
-		id     string
-		origin string
-	}{
-		{
-			name:   "resolved target",
-			id:     "NODE::[local]::[value]::[main.go]::[4]::[8]::[Language:go]",
-			origin: OriginASTResolved,
-		},
-		{
-			name:   "unresolved target",
-			id:     "UNRS::[function]::[helper]::[]::[-1]::[-1]::[Language:go]",
-			origin: OriginASTInferredFallback,
-		},
-	}
-
-	for _, tc := range cases {
-		t.Run(tc.name, func(t *testing.T) {
-			edge := MakeEdge("source", ToNodeFromID(tc.id), EdgeValueFlow, "main.go", 4)
-			if edge.To != tc.id || edge.Origin != tc.origin {
-				t.Fatalf("edge = %#v, want target=%q origin=%q", edge, tc.id, tc.origin)
-			}
-		})
-	}
-}

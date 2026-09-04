@@ -168,23 +168,21 @@ func (h *RustHandler) emitUse(m prequery.QueryResult, em *tsemitter.NodeEmitter,
 		}
 		line := def.StartLine + 1
 		meta := basetypes.ApplyImportClassificationMeta(map[string]any{basetypes.MetaPath: info.path}, info.source)
-		node := &basetypes.Node{
+		node := em.Node(tsemitter.NodeSpec{
 			Kind: basetypes.KindImport, Name: info.displayName, FilePath: em.FilePath,
 			StartLine: line, EndLine: line, Language: basetypes.LanguageRust,
 			Meta: meta, StartCol: def.StartCol, EndCol: def.EndCol,
-		}
-		em.PrepareNode(node)
-		em.Result.AddNode(em.PrepareNode(node))
+		})
+		em.Result.AddNode(node)
 		em.Result.AddEdge(em.Edge(tsemitter.EdgeSpec{From: em.FileID, To: basetypes.ToNode{ID: node.ID, IsResolved: true}, Kind: basetypes.EdgeContains, Line: line}))
 		toNode := basetypes.ToNode{NodeKind: basetypes.KindImport, PkgName: info.path, Name: info.importedName, ImportType: basetypes.ImportTypeModule, Alias: info.alias, IsResolved: true}
 		basetypes.ApplyParserContextToToNode(&toNode, em.Context)
-		edge := basetypes.MakeEdge(em.FileID, toNode, basetypes.EdgeImports, em.FilePath, line)
-		basetypes.ImportTargetClassification(info.source).ApplyToEdge(edge)
-		edge.Meta = map[string]any{
+		edge := em.Edge(tsemitter.EdgeSpec{From: em.FileID, To: toNode, Kind: basetypes.EdgeImports, Line: line, Meta: map[string]any{
 			basetypes.MetaImportedName: info.importedName,
 			basetypes.MetaImportPath:   rustImportModulePath(info.path, info.importedName),
 			basetypes.MetaBindingKind:  info.bindingKind,
-		}
+		}})
+		basetypes.ImportTargetClassification(info.source).ApplyToEdge(edge)
 		if info.alias != "" {
 			edge.Alias = info.alias
 		}
@@ -199,7 +197,7 @@ func (h *RustHandler) emitUse(m prequery.QueryResult, em *tsemitter.NodeEmitter,
 			BindingKind: info.bindingKind, ResolutionSource: basetypes.ImportBindingSourceParserHeuristic,
 			Origin: basetypes.OriginASTResolved,
 		})
-		em.Result.AddEdge(em.PrepareEdge(edge))
+		em.Result.AddEdge(edge)
 	}
 }
 

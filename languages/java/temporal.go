@@ -123,7 +123,6 @@ func (h *JavaHandler) isInvokerMethod(name string) bool {
 func (h *JavaHandler) emitJavaTemporalInvoker(c javaDeferredCall, callerID string, tenv typeEnv, valueFields map[string]string, src []byte, em *tsemitter.NodeEmitter) bool {
 	filePath := em.FilePath
 	result := em.Result
-	pc := em.Context
 	if len(h.javaInvokers) == 0 || !c.isSelector || c.callNode == nil {
 		return false
 	}
@@ -166,26 +165,13 @@ func (h *JavaHandler) emitJavaTemporalInvoker(c javaDeferredCall, callerID strin
 			meta[basetypes.MetaTemporalSignalName] = sn
 		}
 	}
-	edge := &basetypes.Edge{
-		From:       callerID,
-		To:         temporalJavaStubPlaceholder(kind, name, pc),
-		Kind:       basetypes.EdgeCalls,
-		SourceFile: filePath,
-		Line:       c.line,
-		Origin:     basetypes.OriginASTResolved,
-		Vias:       []string{basetypes.ViaTemporalStub},
-		Meta:       meta,
-	}
-	result.AddEdge(em.PrepareEdge(edge))
+	result.AddEdge(em.Edge(tsemitter.EdgeSpec{
+		From: callerID,
+		To:   basetypes.ToNode{NodeKind: basetypes.KindFunction, Name: name, QualName: "temporal::" + kind, IsResolved: false},
+		Kind: basetypes.EdgeCalls, SourceFile: filePath, Line: c.line,
+		Origin: basetypes.OriginASTResolved, Vias: []string{basetypes.ViaTemporalStub}, Meta: meta,
+	}))
 	return true
-}
-
-// temporalJavaStubPlaceholder generates a Temporal stub placeholder
-func temporalJavaStubPlaceholder(kind, name string, pc *basetypes.ParserContext) string {
-	return basetypes.ToNodeIDWithContext(
-		basetypes.ToNode{NodeKind: basetypes.KindFunction, Name: name, QualName: "temporal::" + kind, IsResolved: false},
-		pc,
-	)
 }
 
 // javaInvokerDispatchName extracts workflow/activity name from invoker parameters

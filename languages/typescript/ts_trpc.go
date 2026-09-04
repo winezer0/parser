@@ -44,19 +44,16 @@ func emitTRPCProviders(index *basetypes.SyntaxFacts, text string, src []byte, em
 			continue
 		}
 		seen[key] = struct{}{}
-		node := &basetypes.Node{
+		em.Result.AddNode(em.Node(tsemitter.NodeSpec{
 			ID: contractID, Kind: basetypes.KindEvent, Name: proc,
 			FilePath: em.FilePath, Language: basetypes.LanguageTypeScript,
 			StartLine: line, EndLine: line,
 			Meta: map[string]any{
-				basetypes.MetaEventKind:  basetypes.EventKindRoute,
-				basetypes.MetaPath:       router + "." + proc,
-				basetypes.MetaHTTPMethod: "RPC",
-				basetypes.MetaFramework:  basetypes.FrameworkTRPC,
+				basetypes.MetaEventKind: basetypes.EventKindRoute, basetypes.MetaPath: router + "." + proc,
+				basetypes.MetaHTTPMethod: "RPC", basetypes.MetaFramework: basetypes.FrameworkTRPC,
 				basetypes.MetaContractID: contractID,
 			},
-		}
-		em.Result.AddNode(em.PrepareNode(node))
+		}))
 	}
 }
 
@@ -81,19 +78,16 @@ func emitTRPCConsumers(index *basetypes.SyntaxFacts, src []byte, em *tsemitter.N
 			continue
 		}
 		seen[key] = struct{}{}
-		node := &basetypes.Node{
+		em.Result.AddNode(em.Node(tsemitter.NodeSpec{
 			ID: contractID, Kind: basetypes.KindEvent, Name: proc,
 			FilePath: em.FilePath, Language: basetypes.LanguageTypeScript,
 			StartLine: line, EndLine: line,
 			Meta: map[string]any{
-				basetypes.MetaEventKind:  basetypes.EventKindRoute,
-				basetypes.MetaPath:       router + "." + proc,
-				basetypes.MetaHTTPMethod: "RPC",
-				basetypes.MetaFramework:  basetypes.FrameworkTRPC,
+				basetypes.MetaEventKind: basetypes.EventKindRoute, basetypes.MetaPath: router + "." + proc,
+				basetypes.MetaHTTPMethod: "RPC", basetypes.MetaFramework: basetypes.FrameworkTRPC,
 				basetypes.MetaContractID: contractID,
 			},
-		}
-		em.Result.AddNode(em.PrepareNode(node))
+		}))
 	}
 }
 

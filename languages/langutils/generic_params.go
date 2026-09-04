@@ -39,21 +39,16 @@ func EmitGenericParams(ownerID string, typeParamsNode *sitter.Node, src []byte, 
 		constraint := extractFirstTypeName(child, src)
 		bound := extractGenericBoundText(child, src)
 
-		paramNode := &basetypes.Node{
-			ID: paramID, Kind: basetypes.KindGenericParam, Name: name,
-			FilePath: em.FilePath, StartLine: line, EndLine: line,
-			Language: em.Language,
-		}
+		var paramMeta map[string]any
 		if bound != "" {
-			paramNode.Meta = map[string]any{basetypes.MetaBound: bound}
+			paramMeta = map[string]any{basetypes.MetaBound: bound}
 		}
-		paramNode = em.PrepareNode(paramNode)
+		paramNode := em.Node(tsemitter.NodeSpec{Kind: basetypes.KindGenericParam, Name: name, StartLine: line, EndLine: line, Language: em.Language, Meta: paramMeta})
 		em.Result.AddNode(paramNode)
-		node := &basetypes.Edge{
-			From: paramID, To: ownerID,
-			Kind: basetypes.EdgeMemberOf, SourceFile: em.FilePath, Line: line,
-		}
-		em.Result.AddEdge(em.PrepareEdge(node))
+		em.Result.AddEdge(em.Edge(tsemitter.EdgeSpec{
+			From: paramNode.ID, To: basetypes.ToNode{ID: ownerID, IsResolved: true},
+			Kind: basetypes.EdgeMemberOf, Line: line,
+		}))
 		constraints := genericBoundNames(bound, constraint)
 		if len(constraints) == 0 {
 			constraints = []string{basetypes.TypeNameAny}
@@ -64,10 +59,10 @@ func EmitGenericParams(ownerID string, typeParamsNode *sitter.Node, src []byte, 
 				Language: em.Language, IsResolved: false,
 			}
 			basetypes.ApplyParserContextToToNode(&toNode, em.Context)
-			edge := basetypes.MakeEdge(paramID, toNode, basetypes.EdgeTypedAs, em.FilePath, line)
+			edge := em.Edge(tsemitter.EdgeSpec{From: paramID, To: toNode, Kind: basetypes.EdgeTypedAs, Line: line})
 			edge.ResolutionState = basetypes.ResolutionUnresolved
 			edge.Origin = basetypes.OriginASTInferred
-			em.Result.AddEdge(em.PrepareEdge(edge))
+			em.Result.AddEdge(edge)
 		}
 	}
 }

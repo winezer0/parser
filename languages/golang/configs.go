@@ -110,7 +110,7 @@ func (h *GoHandler) emitGoConfigKeys(events []goConfigEvent, callerLookup func(l
 		if _, ok := seen[keyID]; !ok {
 			seen[keyID] = struct{}{}
 			contractID := graphrelations.BuildContractID("env", e.op, e.key)
-			node := &basetypes.Node{
+			em.Result.AddNode(em.Node(tsemitter.NodeSpec{
 				ID: keyID, Kind: basetypes.KindConfigKey, Name: e.key,
 				FilePath: em.FilePath, Language: basetypes.LanguageGo, Ecosys: e.source,
 				StartLine: e.line, EndLine: e.line,
@@ -119,19 +119,17 @@ func (h *GoHandler) emitGoConfigKeys(events []goConfigEvent, callerLookup func(l
 					basetypes.MetaKey:        e.key,
 					basetypes.MetaContractID: contractID,
 				},
-			}
-			em.Result.AddNode(em.PrepareNode(node))
+			}))
 		}
 		edgeKind := basetypes.EdgeReadsConfig
 		if e.op == "write" {
 			edgeKind = basetypes.EdgeWritesConfig
 		}
-		edge := &basetypes.Edge{
-			From: callerID, To: keyID, Kind: edgeKind,
+		em.Result.AddEdge(em.Edge(tsemitter.EdgeSpec{
+			From: callerID, To: basetypes.ToNodeFromID(keyID), Kind: edgeKind,
 			SourceFile: em.FilePath, Line: e.line, Origin: basetypes.OriginASTInferred,
 			Meta: map[string]any{basetypes.MetaOp: e.op, basetypes.MetaMethod: e.method},
-		}
-		em.Result.AddEdge(em.PrepareEdge(edge))
+		}))
 	}
 }
 

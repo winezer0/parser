@@ -41,10 +41,10 @@ func TestSQLCallsite_SupabaseRPC(t *testing.T) {
 
 	funcRanges := BuildFuncRanges(result)
 	callerFor := func(line int) string { return FindEnclosingFunc(funcRanges, line) }
-	EmitSQLCallsiteEdges(src, callerFor, &em)
+	EmitSQLCallsiteEdges(src, callerFor, em)
 
 	targets := sqlCallTargets(result.Edges)
-	want := SQLCallPlaceholderWithContext("get_user_stats", em.Context)
+	want := basetypes.ToNodeIDWithContext(basetypes.ToNode{NodeKind: basetypes.KindFunction, Name: "get_user_stats", QualName: "sqlfn", Language: "typescript", IsResolved: false}, em.Context)
 	if !hasTarget(targets, want) {
 		t.Errorf("supabase.rpc call not captured: got %v, want %s", targets, want)
 	}
@@ -62,10 +62,10 @@ func TestSQLCallsite_SQLAlchemyFunc(t *testing.T) {
 
 	funcRanges := BuildFuncRanges(result)
 	callerFor := func(line int) string { return FindEnclosingFunc(funcRanges, line) }
-	EmitSQLCallsiteEdges(src, callerFor, &em)
+	EmitSQLCallsiteEdges(src, callerFor, em)
 
 	targets := sqlCallTargets(result.Edges)
-	want := SQLCallPlaceholderWithContext("calc_total", em.Context)
+	want := basetypes.ToNodeIDWithContext(basetypes.ToNode{NodeKind: basetypes.KindFunction, Name: "calc_total", QualName: "sqlfn", Language: "python", IsResolved: false}, em.Context)
 	if !hasTarget(targets, want) {
 		t.Errorf("SQLAlchemy func.calc_total not captured: got %v, want %s", targets, want)
 	}
@@ -83,7 +83,7 @@ func TestSQLCallsite_NoMatch(t *testing.T) {
 
 	funcRanges := BuildFuncRanges(result)
 	callerFor := func(line int) string { return FindEnclosingFunc(funcRanges, line) }
-	EmitSQLCallsiteEdges(src, callerFor, &em)
+	EmitSQLCallsiteEdges(src, callerFor, em)
 
 	targets := sqlCallTargets(result.Edges)
 	if len(targets) != 0 {
@@ -110,7 +110,7 @@ func TestSQLCallsite_FrameworkLanguagePatterns(t *testing.T) {
 			fn := em.Node(tsemitter.NodeSpec{Kind: basetypes.KindFunction, Name: "load", StartLine: 1, EndLine: 2})
 			em.Result.AddNode(fn)
 			funcRanges := BuildFuncRanges(result)
-			EmitSQLCallsiteEdges([]byte(tt.source), func(line int) string { return FindEnclosingFunc(funcRanges, line) }, &em)
+			EmitSQLCallsiteEdges([]byte(tt.source), func(line int) string { return FindEnclosingFunc(funcRanges, line) }, em)
 			if len(sqlCallTargets(result.Edges)) == 0 {
 				t.Fatalf("missing SQL callsite for %s", tt.name)
 			}
@@ -206,7 +206,7 @@ export default codegenNativeComponent<NativeProps>('RCTMyView');
 	}
 	result.AddNode(node)
 	em := tsemitter.NewNodeEmitter(nil, fileID, fileID, "typescript", result)
-	EmitFabricComponentNodes(src, &em)
+	EmitFabricComponentNodes(src, em)
 
 	var found bool
 	for _, n := range result.Nodes {
@@ -231,7 +231,7 @@ func TestEmitFabricComponentNodes_NoMatch(t *testing.T) {
 	src := []byte(`const x = 42;`)
 	result := &basetypes.ExtractionResult{}
 	em := tsemitter.NewNodeEmitter(nil, "test.ts", "test.ts", "typescript", result)
-	EmitFabricComponentNodes(src, &em)
+	EmitFabricComponentNodes(src, em)
 
 	for _, n := range result.Nodes {
 		if n.Meta != nil && n.Meta[basetypes.MetaFabricComponent] != nil {

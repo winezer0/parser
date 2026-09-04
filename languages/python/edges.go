@@ -41,22 +41,22 @@ func (h *PyHandler) resolveCallEdges(
 		}
 		switch {
 		case c.isDynamic:
-			h.resolveDynamicCall(callerID, parserContextScopeID(em.Context), c, filePath, result)
+			h.resolveDynamicCall(em, callerID, parserContextScopeID(em.Context), c, filePath, result)
 		case c.isAttr:
-			h.resolveAttrCall(callerID, parserContextScopeID(em.Context), c, filePath, imports, tenv, result)
+			h.resolveAttrCall(em, callerID, parserContextScopeID(em.Context), c, filePath, imports, tenv, result)
 		default:
-			h.resolvePlainCall(callerID, parserContextScopeID(em.Context), c, filePath, imports, result)
+			h.resolvePlainCall(em, callerID, parserContextScopeID(em.Context), c, filePath, imports, result)
 		}
 	}
 }
 
 func (h *PyHandler) resolveDynamicCall(
-	callerID, scopeID string, c pyDeferredCall, filePath string,
+	em *tsemitter.NodeEmitter, callerID, scopeID string, c pyDeferredCall, filePath string,
 	result *basetypes.ExtractionResult,
 ) {
 	toNode := pyCallCandidate(scopeID, filePath, c, basetypes.KindFunction, "*", "")
 	toNode.ArgCount = c.argCount
-	edge := basetypes.MakeEdge(callerID, toNode, basetypes.EdgeCalls, filePath, c.line)
+	edge := em.Edge(tsemitter.EdgeSpec{From: callerID, To: toNode, Kind: basetypes.EdgeCalls, Line: c.line})
 	edge.ResolutionState = basetypes.ResolutionUnresolved
 	edge.Origin = basetypes.OriginSpeculative
 	key, keyKind := normalizeDynamicKey(c.key)
@@ -116,13 +116,13 @@ func boundedDynamicExpression(call pyDeferredCall) string {
 }
 
 func (h *PyHandler) resolveAttrCall(
-	callerID, scopeID string, c pyDeferredCall, filePath string,
+	em *tsemitter.NodeEmitter, callerID, scopeID string, c pyDeferredCall, filePath string,
 	imports map[string]string, tenv typeEnv,
 	result *basetypes.ExtractionResult,
 ) {
 	if importPath, ok := lookupPyImport(c.receiver, imports); ok {
 		toNode := pyCallCandidate(scopeID, filePath, c, basetypes.KindFunction, c.name, importPath)
-		edge := basetypes.MakeEdge(callerID, toNode, basetypes.EdgeCalls, filePath, c.line)
+		edge := em.Edge(tsemitter.EdgeSpec{From: callerID, To: toNode, Kind: basetypes.EdgeCalls, Line: c.line})
 		edge.ResolutionState = basetypes.ResolutionUnresolved
 		edge.ResolutionEvidence |= basetypes.EvidenceExplicitImport
 		stampPyImportCallCandidate(edge, c.receiver, c.name, importPath)
@@ -131,7 +131,7 @@ func (h *PyHandler) resolveAttrCall(
 		return
 	}
 	toNode := pyCallCandidate(scopeID, filePath, c, basetypes.KindMethod, c.name, "")
-	edge := basetypes.MakeEdge(callerID, toNode, basetypes.EdgeCalls, filePath, c.line)
+	edge := em.Edge(tsemitter.EdgeSpec{From: callerID, To: toNode, Kind: basetypes.EdgeCalls, Line: c.line})
 	edge.ResolutionState = basetypes.ResolutionUnresolved
 	edge.Origin = basetypes.OriginASTInferred
 	if recvType, ok := tenv[c.receiver]; ok {
@@ -221,32 +221,32 @@ func pyConstructorFieldType(classNode *sitter.Node, selfName, fieldName string, 
 }
 
 func (h *PyHandler) resolvePlainCall(
-	callerID, scopeID string, c pyDeferredCall, filePath string,
+	em *tsemitter.NodeEmitter, callerID, scopeID string, c pyDeferredCall, filePath string,
 	imports map[string]string,
 	result *basetypes.ExtractionResult,
 ) {
 	if importPath, ok := lookupPyImport(c.name, imports); ok {
 		importedName := pyImportedName(result, c.name, importPath)
 		toNode := pyCallCandidate(scopeID, filePath, c, basetypes.KindFunction, importedName, importPath)
-		edge := basetypes.MakeEdge(callerID, toNode, basetypes.EdgeCalls, filePath, c.line)
+		edge := em.Edge(tsemitter.EdgeSpec{From: callerID, To: toNode, Kind: basetypes.EdgeCalls, Line: c.line})
 		edge.ResolutionState = basetypes.ResolutionUnresolved
 		edge.ResolutionEvidence |= basetypes.EvidenceExplicitImport
 		stampPyImportCallCandidate(edge, c.name, importedName, importPath)
 		h.stampPyReturnUsage(edge, c.expr, c.src)
 		result.AddEdge(edge)
 		if c.name == "Depends" {
-			h.emitFastAPIDependsEdge(callerID, c, filePath, result)
+			h.emitFastAPIDependsEdge(em, callerID, c, filePath, result)
 		}
 		return
 	}
 	toNode := pyCallCandidate(scopeID, filePath, c, basetypes.KindFunction, c.name, "")
-	edge := basetypes.MakeEdge(callerID, toNode, basetypes.EdgeCalls, filePath, c.line)
+	edge := em.Edge(tsemitter.EdgeSpec{From: callerID, To: toNode, Kind: basetypes.EdgeCalls, Line: c.line})
 	edge.ResolutionState = basetypes.ResolutionUnresolved
 	edge.Origin = basetypes.OriginASTInferred
 	h.stampPyReturnUsage(edge, c.expr, c.src)
 	result.AddEdge(edge)
 	if c.name == "Depends" {
-		h.emitFastAPIDependsEdge(callerID, c, filePath, result)
+		h.emitFastAPIDependsEdge(em, callerID, c, filePath, result)
 	}
 }
 
@@ -297,7 +297,7 @@ func stampPyImportCallCandidate(edge *basetypes.Edge, localName, importedName, i
 }
 
 func (h *PyHandler) emitFastAPIDependsEdge(
-	callerID string, c pyDeferredCall, filePath string,
+	em *tsemitter.NodeEmitter, callerID string, c pyDeferredCall, filePath string,
 	result *basetypes.ExtractionResult,
 ) {
 	if c.expr == nil {
@@ -312,10 +312,9 @@ func (h *PyHandler) emitFastAPIDependsEdge(
 		Language: basetypes.LanguagePython, IsResolved: false,
 	}
 	toNode.ArgCount = c.argCount
-	edge := basetypes.MakeEdge(callerID, toNode, basetypes.EdgeCalls, filePath, c.line)
+	edge := em.Edge(tsemitter.EdgeSpec{From: callerID, To: toNode, Kind: basetypes.EdgeCalls, Line: c.line, Vias: []string{basetypes.ViaFastAPIDepends}})
 	edge.ResolutionState = basetypes.ResolutionUnresolved
 	edge.Origin = basetypes.OriginASTInferred
-	edge.Vias = []string{basetypes.ViaFastAPIDepends}
 	result.AddEdge(edge)
 }
 

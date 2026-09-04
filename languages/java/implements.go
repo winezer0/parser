@@ -1,6 +1,7 @@
 package java
 
 import (
+	"github.com/winezer0/parser/tsemitter"
 	"strings"
 
 	"github.com/winezer0/parser/basetypes"
@@ -8,7 +9,7 @@ import (
 )
 
 // extractJavaImplements extracts implements edges
-func (h *JavaHandler) extractJavaImplements(classNode *sitter.Node, src []byte, filePath, classID string, importsByName map[string]string, result *basetypes.ExtractionResult) {
+func (h *JavaHandler) extractJavaImplements(classNode *sitter.Node, src []byte, filePath, classID string, importsByName map[string]string, result *basetypes.ExtractionResult, em *tsemitter.NodeEmitter) {
 	if classNode == nil {
 		return
 	}
@@ -26,14 +27,14 @@ func (h *JavaHandler) extractJavaImplements(classNode *sitter.Node, src []byte, 
 		}
 	}
 	if typeList == nil {
-		h.extractJavaImplementsFromChildren(interfaces, src, filePath, classID, importsByName, result)
+		h.extractJavaImplementsFromChildren(interfaces, src, filePath, classID, importsByName, result, em)
 		return
 	}
-	h.extractJavaImplementsFromTypeList(typeList, src, filePath, classID, importsByName, result)
+	h.extractJavaImplementsFromTypeList(typeList, src, filePath, classID, importsByName, result, em)
 }
 
 // extractJavaImplementsFromChildren extracts implements edges from children of interfaces
-func (h *JavaHandler) extractJavaImplementsFromChildren(interfaces *sitter.Node, src []byte, filePath, classID string, importsByName map[string]string, result *basetypes.ExtractionResult) {
+func (h *JavaHandler) extractJavaImplementsFromChildren(interfaces *sitter.Node, src []byte, filePath, classID string, importsByName map[string]string, result *basetypes.ExtractionResult, em *tsemitter.NodeEmitter) {
 	for i := 0; i < int(interfaces.NamedChildCount()); i++ {
 		child := interfaces.NamedChild(i)
 		if child == nil {
@@ -43,12 +44,12 @@ func (h *JavaHandler) extractJavaImplementsFromChildren(interfaces *sitter.Node,
 		if ifaceName == "" {
 			continue
 		}
-		h.emitJavaImplementsEdge(child, ifaceName, filePath, classID, importsByName, result)
+		h.emitJavaImplementsEdge(child, ifaceName, filePath, classID, importsByName, result, em)
 	}
 }
 
 // extractJavaImplementsFromTypeList extracts implements edges from type_list nodes
-func (h *JavaHandler) extractJavaImplementsFromTypeList(typeList *sitter.Node, src []byte, filePath, classID string, importsByName map[string]string, result *basetypes.ExtractionResult) {
+func (h *JavaHandler) extractJavaImplementsFromTypeList(typeList *sitter.Node, src []byte, filePath, classID string, importsByName map[string]string, result *basetypes.ExtractionResult, em *tsemitter.NodeEmitter) {
 	for i := 0; i < int(typeList.NamedChildCount()); i++ {
 		child := typeList.NamedChild(i)
 		if child == nil {
@@ -58,7 +59,7 @@ func (h *JavaHandler) extractJavaImplementsFromTypeList(typeList *sitter.Node, s
 		if ifaceName == "" {
 			continue
 		}
-		h.emitJavaImplementsEdge(child, ifaceName, filePath, classID, importsByName, result)
+		h.emitJavaImplementsEdge(child, ifaceName, filePath, classID, importsByName, result, em)
 	}
 }
 
@@ -82,7 +83,7 @@ func extractJavaInterfaceName(node *sitter.Node, src []byte) string {
 }
 
 // emitJavaImplementsEdge emits implements edge
-func (h *JavaHandler) emitJavaImplementsEdge(node *sitter.Node, ifaceName, filePath, classID string, importsByName map[string]string, result *basetypes.ExtractionResult) {
+func (h *JavaHandler) emitJavaImplementsEdge(node *sitter.Node, ifaceName, filePath, classID string, importsByName map[string]string, result *basetypes.ExtractionResult, em *tsemitter.NodeEmitter) {
 	// Build implements edge using ToNode
 	var toNode basetypes.ToNode
 	if imp, ok := importsByName[ifaceName]; ok && imp != "" {
@@ -90,17 +91,21 @@ func (h *JavaHandler) emitJavaImplementsEdge(node *sitter.Node, ifaceName, fileP
 		// Keep the semantic endpoint kind even when the target is imported.
 		// PkgName retains the unresolved package identity for later resolution.
 		toNode = basetypes.ToNode{NodeKind: basetypes.KindInterface, PkgName: imp, Name: ifaceName, Language: basetypes.LanguageJava, IsResolved: false}
-		edge := basetypes.MakeEdge(classID, toNode, basetypes.EdgeImplements, filePath, int(node.StartPoint().Row)+1)
+		edge := em.Edge(tsemitter.EdgeSpec{
+			From: classID, To: toNode, Kind: basetypes.EdgeImplements, Line: int(node.StartPoint().Row) + 1,
+			Meta: basetypes.RelationSubtypeMeta(basetypes.RelationSubtypeInterfaceImpl),
+		})
 		classification.ApplyToEdge(edge)
-		basetypes.SetRelationSubtype(edge, basetypes.RelationSubtypeInterfaceImpl)
 		result.AddEdge(edge)
 		return
 	} else {
 		toNode = basetypes.ToNode{NodeKind: basetypes.KindType, Name: ifaceName, Language: basetypes.LanguageJava, IsResolved: false}
 	}
-	edge := basetypes.MakeEdge(classID, toNode, basetypes.EdgeImplements, filePath, int(node.StartPoint().Row)+1)
-	edge.ResolutionState = basetypes.ResolutionUnresolved
-	basetypes.SetRelationSubtype(edge, basetypes.RelationSubtypeInterfaceImpl)
+	edge := em.Edge(tsemitter.EdgeSpec{
+		From: classID, To: toNode, Kind: basetypes.EdgeImplements, Line: int(node.StartPoint().Row) + 1,
+		ResolutionState: basetypes.ResolutionUnresolved,
+		Meta:            basetypes.RelationSubtypeMeta(basetypes.RelationSubtypeInterfaceImpl),
+	})
 	result.AddEdge(edge)
 }
 

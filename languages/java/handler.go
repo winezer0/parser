@@ -87,8 +87,10 @@ func (h *JavaHandler) ExtractNodes(src []byte, em *tsemitter.NodeEmitter, ctx *b
 	if em.PkgName != "" {
 		stampScopePkg(em.Result, em.PkgName)
 	}
-	langutils.CaptureValueRefCandidates(em.Result, em.Root, em.FilePath, src, em.Context)
-	langutils.CaptureFnValueCandidates(em.Result, em.Root, em.FilePath, src, em.Context)
+	// Post-processing: aggregate Shape from emitted field nodes to type nodes
+	h.buildJavaShapes(em)
+	langutils.CaptureValueRefCandidates(em, src)
+	langutils.CaptureFnValueCandidates(em, src)
 
 	ctx.Set(javaCtxKey, &javaHandlerContext{
 		calls:          st.calls,
@@ -275,12 +277,11 @@ func (h *JavaHandler) emitJavaFabricManager(em *tsemitter.NodeEmitter, fm javaFa
 	if len(fm.props) > 0 {
 		meta[basetypes.MetaFabricProps] = fm.props
 	}
-	node := &basetypes.Node{
+	em.Result.AddNode(em.Node(tsemitter.NodeSpec{
 		ID: id, Kind: basetypes.KindType, Name: fm.component,
 		FilePath: em.FilePath, StartLine: fm.line, EndLine: fm.line,
 		Language: basetypes.LanguageJava, Meta: meta,
-	}
-	em.Result.AddNode(em.PrepareNode(node))
+	}))
 	em.Result.AddEdge(em.Edge(tsemitter.EdgeSpec{From: em.FileID, To: basetypes.ToNode{ID: id, IsResolved: true}, Kind: basetypes.EdgeDefines, Line: fm.line}))
 }
 
@@ -290,7 +291,7 @@ func (h *JavaHandler) ProcessStructuralFacts(src []byte, em *tsemitter.NodeEmitt
 	if !ok {
 		return
 	}
-	h.emitJavaFieldEdges(hc.fieldAccesses, hc.funcRanges, em.Result, hc.tenv, em.FilePath)
+	h.emitJavaFieldEdges(hc.fieldAccesses, hc.funcRanges, em.Result, hc.tenv, em.FilePath, em)
 }
 
 // ProcessFullValueFlow emits complex Java value propagation.

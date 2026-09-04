@@ -66,28 +66,28 @@ func materializeTSBaseFacts(facts *basetypes.FlowFactBuilder, em *tsemitter.Node
 		emitTSFactValueFlow(fact, em)
 	}
 	for _, fact := range facts.Returns {
-		edge := basetypes.MakeEdge(fact.Source, basetypes.ToNodeFromID(fact.Target), fact.Kind, em.FilePath, fact.Line)
-		em.Result.AddEdge(em.PrepareEdge(edge))
+		edge := em.Edge(tsemitter.EdgeSpec{From: fact.Source, To: basetypes.ToNodeFromID(fact.Target), Kind: fact.Kind, Line: fact.Line})
+		em.Result.AddEdge(edge)
 	}
 	for _, fact := range facts.Calls {
 		for _, argument := range fact.ArgumentFacts {
-			edge := basetypes.MakeEdge(argument.Source, fact.CalleeNode, basetypes.EdgeArgOf, em.FilePath, fact.CallLine)
-			edge.Meta = cloneTSFactMeta(argument.Meta)
-			em.Result.AddEdge(em.PrepareEdge(edge))
+			edge := em.Edge(tsemitter.EdgeSpec{
+				From: argument.Source, To: fact.CalleeNode, Kind: basetypes.EdgeArgOf, Line: fact.CallLine,
+				Meta: cloneTSFactMeta(argument.Meta),
+			})
+			em.Result.AddEdge(edge)
 		}
 		for _, result := range fact.ResultFacts {
-			edge := basetypes.MakeEdge(fact.Callee, basetypes.ToNodeFromID(result.Target), basetypes.EdgeReturnsTo, em.FilePath, fact.CallLine)
-			edge.Meta = map[string]any{basetypes.MetaCalleeTarget: fact.Callee}
-			em.Result.AddEdge(em.PrepareEdge(edge))
+			edge := em.Edge(tsemitter.EdgeSpec{From: fact.Callee, To: basetypes.ToNodeFromID(result.Target), Kind: basetypes.EdgeReturnsTo, Line: fact.CallLine, Meta: map[string]any{basetypes.MetaCalleeTarget: fact.Callee}})
+			em.Result.AddEdge(edge)
 		}
 	}
 }
 
 // emitTSFactValueFlow emits one collected TypeScript value-flow fact.
 func emitTSFactValueFlow(fact basetypes.AssignmentFact, em *tsemitter.NodeEmitter) {
-	edge := basetypes.MakeEdge(fact.Source, basetypes.ToNodeFromID(fact.Target), basetypes.EdgeValueFlow, em.FilePath, fact.Line)
-	edge.Meta = cloneTSFactMeta(fact.Meta)
-	em.Result.AddEdge(em.PrepareEdge(edge))
+	edge := em.Edge(tsemitter.EdgeSpec{From: fact.Source, To: basetypes.ToNodeFromID(fact.Target), Kind: basetypes.EdgeValueFlow, Line: fact.Line, Meta: cloneTSFactMeta(fact.Meta)})
+	em.Result.AddEdge(edge)
 }
 
 // cloneTSFactMeta copies optional fact metadata before edge emission.

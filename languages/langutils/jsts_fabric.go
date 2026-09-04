@@ -32,22 +32,19 @@ func EmitFabricComponentNodes(src []byte, em *tsemitter.NodeEmitter) {
 	for _, m := range fabricEventRe.FindAllStringSubmatch(s, -1) {
 		events = append(events, m[1])
 	}
-	node := &basetypes.Node{
-		Kind:      basetypes.KindType,
-		Name:      component,
-		FilePath:  filePath,
-		StartLine: line,
-		EndLine:   line,
-		Language:  language,
-		Meta:      map[string]any{basetypes.MetaFabricComponent: component},
+	nodeSpec := tsemitter.NodeSpec{
+		Kind: basetypes.KindType, Name: component, FilePath: filePath,
+		StartLine: line, EndLine: line, Language: language,
+		Meta: map[string]any{basetypes.MetaFabricComponent: component},
 	}
 	if len(events) > 0 {
-		node.Meta[basetypes.MetaFabricEvents] = events
+		nodeSpec.Meta[basetypes.MetaFabricEvents] = events
 	}
-	node = em.PrepareNode(node)
+	node := em.Node(nodeSpec)
+	node = node
 	result.AddNode(node)
-	edge := &basetypes.Edge{
-		From: fileID, To: node.ID, Kind: basetypes.EdgeDefines, SourceFile: filePath, Line: line,
-	}
-	result.AddEdge(em.PrepareEdge(edge))
+	result.AddEdge(em.Edge(tsemitter.EdgeSpec{
+		From: fileID, To: basetypes.ToNode{ID: node.ID, IsResolved: true},
+		Kind: basetypes.EdgeDefines, SourceFile: filePath, Line: line,
+	}))
 }

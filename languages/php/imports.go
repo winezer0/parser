@@ -75,23 +75,17 @@ func (h *PhpHandler) emitPHPImport(em *tsemitter.NodeEmitter, line int, fullPath
 		displayName = alias
 	}
 	meta := basetypes.ApplyImportClassificationMeta(map[string]any{basetypes.MetaPath: fullPath, basetypes.MetaImportType: importType}, importSource)
-	importNode := &basetypes.Node{
-		Kind:      basetypes.KindImport,
-		Name:      displayName,
-		FilePath:  em.FilePath,
-		StartLine: line,
-		EndLine:   line,
-		Language:  basetypes.LanguagePHP,
-		Meta:      meta,
-	}
-	em.PrepareNode(importNode)
-	em.Result.AddNode(em.PrepareNode(importNode))
+	importNode := em.Node(tsemitter.NodeSpec{
+		Kind: basetypes.KindImport, Name: displayName, FilePath: em.FilePath,
+		StartLine: line, EndLine: line, Language: basetypes.LanguagePHP, Meta: meta,
+	})
+	em.Result.AddNode(importNode)
 	toNode := basetypes.ToNode{ID: importNode.ID, IsResolved: true}
-	edge := basetypes.MakeEdge(em.FileID, toNode, basetypes.EdgeContains, em.FilePath, line)
-	em.Result.AddEdge(em.PrepareEdge(edge))
+	edge := em.Edge(tsemitter.EdgeSpec{From: em.FileID, To: toNode, Kind: basetypes.EdgeContains, Line: line})
+	em.Result.AddEdge(edge)
 	importToNode := basetypes.ToNode{NodeKind: basetypes.KindImport, PkgName: fullPath, Name: importedName, ImportType: importType, Language: basetypes.LanguagePHP, IsResolved: false, Alias: alias}
 	basetypes.ApplyParserContextToToNode(&importToNode, em.Context)
-	importEdge := basetypes.MakeEdge(em.FileID, importToNode, basetypes.EdgeImports, em.FilePath, line)
+	importEdge := em.Edge(tsemitter.EdgeSpec{From: em.FileID, To: importToNode, Kind: basetypes.EdgeImports, Line: line})
 	basetypes.ImportTargetClassification(importSource).ApplyToEdge(importEdge)
 	importEdge.Alias = alias
 	localName := alias
@@ -104,7 +98,7 @@ func (h *PhpHandler) emitPHPImport(em *tsemitter.NodeEmitter, line int, fullPath
 		ResolutionSource: basetypes.ImportBindingSourceParserHeuristic,
 		Origin:           basetypes.OriginASTResolved,
 	})
-	em.Result.AddEdge(em.PrepareEdge(importEdge))
+	em.Result.AddEdge(importEdge)
 }
 
 func (h *PhpHandler) extractUseImport(node *sitter.Node, src []byte, em *tsemitter.NodeEmitter) {
@@ -148,27 +142,22 @@ func (h *PhpHandler) extractRequireInclude(node *sitter.Node, src []byte, em *ts
 	line := int(node.StartPoint().Row) + 1
 	importSource := phpIncludeSource(path)
 	path, importSource = em.ApplyImportContext(path, importSource)
-	importNode := &basetypes.Node{
-		Kind:      basetypes.KindImport,
-		Name:      path,
-		FilePath:  em.FilePath,
-		StartLine: line,
-		EndLine:   line,
-		Language:  basetypes.LanguagePHP,
-		Meta:      basetypes.ApplyImportClassificationMeta(map[string]any{basetypes.MetaPath: path}, importSource),
-	}
-	em.PrepareNode(importNode)
-	em.Result.AddNode(em.PrepareNode(importNode))
+	importNode := em.Node(tsemitter.NodeSpec{
+		Kind: basetypes.KindImport, Name: path, FilePath: em.FilePath,
+		StartLine: line, EndLine: line, Language: basetypes.LanguagePHP,
+		Meta: basetypes.ApplyImportClassificationMeta(map[string]any{basetypes.MetaPath: path}, importSource),
+	})
+	em.Result.AddNode(importNode)
 	toNode := basetypes.ToNode{ID: importNode.ID, IsResolved: true}
-	edge := basetypes.MakeEdge(em.FileID, toNode, basetypes.EdgeContains, em.FilePath, line)
-	em.Result.AddEdge(em.PrepareEdge(edge))
-	importsEdge := &basetypes.Edge{
+	edge := em.Edge(tsemitter.EdgeSpec{From: em.FileID, To: toNode, Kind: basetypes.EdgeContains, Line: line})
+	em.Result.AddEdge(edge)
+	importsEdge := em.Edge(tsemitter.EdgeSpec{
 		// TODO: replace the hardcoded "include" string.
-		From: em.FileID, To: basetypes.ToNodeIDWithContext(basetypes.ToNode{NodeKind: basetypes.KindImport, PkgName: path, Name: basetypes.LanguagePHP, ImportType: "include", IsResolved: true}, em.Context),
+		From: em.FileID, To: basetypes.ToNode{NodeKind: basetypes.KindImport, PkgName: path, Name: basetypes.LanguagePHP, ImportType: "include", IsResolved: true},
 		Kind: basetypes.EdgeImports, SourceFile: em.FilePath, Line: line,
-	}
+	})
 	basetypes.ImportTargetClassification(importSource).ApplyToEdge(importsEdge)
-	em.Result.AddEdge(em.PrepareEdge(importsEdge))
+	em.Result.AddEdge(importsEdge)
 }
 
 // phpExtractStringContent recursively finds the first string_content node in the AST node and returns its text.

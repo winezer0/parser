@@ -135,17 +135,15 @@ func (w *phpFlowWalker) seedPhpParams(fn *sitter.Node) {
 		paramID := basetypes.ToNodeIDWithContext(basetypes.ToNode{NodeKind: basetypes.KindParam, Name: name, PosIndex: 0, FilePath: w.filePath, StartLine: int(p.StartPoint().Row) + 1, IsResolved: false}, w.em.Context)
 		if _, ok := w.emittedParams[paramID]; !ok {
 			w.emittedParams[paramID] = struct{}{}
-			node := &basetypes.Node{
+			w.em.Result.AddNode(w.em.Node(tsemitter.NodeSpec{
 				ID: paramID, Kind: basetypes.KindParam, Name: name,
 				FilePath: w.filePath, StartLine: int(p.StartPoint().Row) + 1,
 				EndLine: int(p.EndPoint().Row) + 1, Language: basetypes.LanguagePHP,
-			}
-			w.em.Result.AddNode(w.em.PrepareNode(node))
-			edge := &basetypes.Edge{
-				From: paramID, To: w.ownerID,
+			}))
+			w.em.Result.AddEdge(w.em.Edge(tsemitter.EdgeSpec{
+				From: paramID, To: basetypes.ToNodeFromID(w.ownerID),
 				Kind: basetypes.EdgeMemberOf, SourceFile: w.filePath, Line: int(p.StartPoint().Row) + 1,
-			}
-			w.em.Result.AddEdge(w.em.PrepareEdge(edge))
+			}))
 		}
 		w.scope.bindings[name] = []string{paramID}
 	}

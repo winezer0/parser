@@ -34,7 +34,7 @@ func TestResolveFileFieldEndpointsUsesReceiverType(t *testing.T) {
 	})
 
 	em := tsemitter.NewNodeEmitter(nil, "model.go", "model.go", basetypes.LanguageGo, result)
-	ResolveFileFieldEndpoints(&em)
+	ResolveFileFieldEndpoints(em)
 
 	if result.Edges[0].To != fieldID {
 		t.Fatalf("field endpoint mismatch: want %s, got %s", fieldID, result.Edges[0].To)
@@ -72,7 +72,7 @@ func TestResolveFileFieldEndpointsRewritesSameLineValueSource(t *testing.T) {
 	})
 
 	em := tsemitter.NewNodeEmitter(nil, "model.go", "model.go", basetypes.LanguageGo, result)
-	ResolveFileFieldEndpoints(&em)
+	ResolveFileFieldEndpoints(em)
 
 	if result.Edges[1].From != fieldID {
 		t.Fatalf("field value source mismatch: want %s, got %s", fieldID, result.Edges[1].From)
@@ -105,7 +105,7 @@ func TestResolveFileFieldEndpointsUsesSelfReceiverFromMethod(t *testing.T) {
 	result.AddEdge(edge)
 
 	em := tsemitter.NewNodeEmitter(nil, "config.js", "config.js", basetypes.LanguageJavaScript, result)
-	ResolveFileFieldEndpoints(&em)
+	ResolveFileFieldEndpoints(em)
 
 	if edge.To != fieldID {
 		t.Fatalf("self field endpoint mismatch: want %s, got %s", fieldID, edge.To)
@@ -145,7 +145,7 @@ func TestResolveFileFieldEndpointsRewritesSameLineValueTarget(t *testing.T) {
 	result.AddEdge(flow)
 
 	em := tsemitter.NewNodeEmitter(nil, "config.py", "config.py", basetypes.LanguagePython, result)
-	ResolveFileFieldEndpoints(&em)
+	ResolveFileFieldEndpoints(em)
 
 	if flow.To != fieldID {
 		t.Fatalf("field value target mismatch: want %s, got %s", fieldID, flow.To)

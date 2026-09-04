@@ -243,13 +243,9 @@ func MaybeEnrichDatabricks(src []byte, em *tsemitter.NodeEmitter) bool {
 			endLine = cell.startLine + n - 1
 		}
 		cellName := fmt.Sprintf("dbx_cell_%d", i)
-		node := &basetypes.Node{
-			Kind:      kind,
-			Name:      cellName,
-			FilePath:  filePath,
-			StartLine: cell.startLine,
-			EndLine:   endLine,
-			Language:  cellLang,
+		node := em.Node(tsemitter.NodeSpec{
+			Kind: kind, Name: cellName, FilePath: filePath,
+			StartLine: cell.startLine, EndLine: endLine, Language: cellLang,
 			Meta: map[string]any{
 				basetypes.MetaCellIndex:    i,
 				basetypes.MetaCellKind:     cellKind,
@@ -257,14 +253,13 @@ func MaybeEnrichDatabricks(src []byte, em *tsemitter.NodeEmitter) bool {
 				basetypes.MetaNotebook:     "databricks",
 				basetypes.MetaHostLanguage: hostLang,
 			},
-		}
-		node = em.PrepareNode(node)
+		})
+		node = node
 		result.AddNode(node)
-		edge := &basetypes.Edge{
-			From: fileID, To: node.ID, Kind: basetypes.EdgeDefines,
-			SourceFile: filePath, Line: cell.startLine,
-		}
-		result.AddEdge(em.PrepareEdge(edge))
+		result.AddEdge(em.Edge(tsemitter.EdgeSpec{
+			From: fileID, To: basetypes.ToNode{ID: node.ID, IsResolved: true},
+			Kind: basetypes.EdgeDefines, SourceFile: filePath, Line: cell.startLine,
+		}))
 	}
 	return len(cells) > 0
 }

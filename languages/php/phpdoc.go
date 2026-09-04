@@ -2,6 +2,7 @@ package php
 
 import (
 	"bytes"
+	"github.com/winezer0/parser/tsemitter"
 	"strings"
 
 	"github.com/winezer0/parser/basetypes"
@@ -137,7 +138,7 @@ done:
 }
 
 // emitPHPDocCallableTypeEdges extracts parameter and return types for functions and methods from PHPDoc and generates TypedAs/References edges.
-func (h *PhpHandler) emitPHPDocCallableTypeEdges(node *sitter.Node, src []byte, filePath string, ownerID string, result *basetypes.ExtractionResult) {
+func (h *PhpHandler) emitPHPDocCallableTypeEdges(node *sitter.Node, src []byte, filePath string, ownerID string, result *basetypes.ExtractionResult, em *tsemitter.NodeEmitter) {
 	startLine := int(node.StartPoint().Row)
 	doc := extractPHPDocAbove(src, startLine)
 	if doc == "" {
@@ -150,12 +151,12 @@ func (h *PhpHandler) emitPHPDocCallableTypeEdges(node *sitter.Node, src []byte, 
 			continue
 		}
 		toNode := basetypes.ToNode{Name: p.typ, Language: basetypes.LanguagePHP, NodeKind: basetypes.KindType, IsResolved: false}
-		edge := basetypes.MakeEdge(ownerID, toNode, basetypes.EdgeTypedAs, filePath, line)
+		edge := em.Edge(tsemitter.EdgeSpec{From: ownerID, To: toNode, Kind: basetypes.EdgeTypedAs, Line: line})
 		result.AddEdge(edge)
 	}
 	if pinfo.returnType != "" {
 		toNode := basetypes.ToNode{Name: pinfo.returnType, Language: basetypes.LanguagePHP, NodeKind: basetypes.KindType, IsResolved: false}
-		edge := basetypes.MakeEdge(ownerID, toNode, basetypes.EdgeReturns, filePath, line)
+		edge := em.Edge(tsemitter.EdgeSpec{From: ownerID, To: toNode, Kind: basetypes.EdgeReturns, Line: line})
 		result.AddEdge(edge)
 	}
 }

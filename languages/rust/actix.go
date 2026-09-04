@@ -74,7 +74,6 @@ func (h *RustHandler) emitActixRouteAttr(node *sitter.Node, src []byte, em *tsem
 }
 
 func (h *RustHandler) emitActixServerRun(node *sitter.Node, src []byte, em *tsemitter.NodeEmitter, funcRanges *basetypes.FuncRangeIndex) {
-	filePath := em.FilePath
 	result := em.Result
 	function := node.ChildByFieldName("function")
 	if function == nil {
@@ -90,7 +89,6 @@ func (h *RustHandler) emitActixServerRun(node *sitter.Node, src []byte, em *tsem
 		return
 	}
 	toNode := basetypes.ToNode{Name: "HttpServer::run", Language: basetypes.LanguageRust, NodeKind: basetypes.KindFunction, IsResolved: false} //TODO uses hardcoded string
-	edge := basetypes.MakeEdge(callerID, toNode, basetypes.EdgeSpawns, filePath, line)
-	edge.Vias = []string{basetypes.ViaActixServer}
-	result.AddEdge(em.PrepareEdge(edge))
+	edge := em.Edge(tsemitter.EdgeSpec{From: callerID, To: toNode, Kind: basetypes.EdgeSpawns, Line: line, Vias: []string{basetypes.ViaActixServer}})
+	result.AddEdge(edge)
 }

@@ -14,9 +14,8 @@ func materializeJavaBaseFacts(facts *basetypes.FlowFactBuilder, em *tsemitter.No
 		emitJavaFactValueFlow(fact.Source, fact.Target, fact.Line, fact.Meta, em)
 	}
 	for _, fact := range facts.Returns {
-		edge := basetypes.MakeEdge(fact.Source, basetypes.ToNodeFromID(fact.Target), fact.Kind, em.FilePath, fact.Line)
-		edge.Meta = cloneJavaFactMeta(fact.Meta)
-		em.Result.AddEdge(em.PrepareEdge(edge))
+		edge := em.Edge(tsemitter.EdgeSpec{From: fact.Source, To: basetypes.ToNodeFromID(fact.Target), Kind: fact.Kind, Line: fact.Line, Meta: cloneJavaFactMeta(fact.Meta)})
+		em.Result.AddEdge(edge)
 	}
 	for _, fact := range facts.Calls {
 		materializeJavaCallFact(fact, em)
@@ -29,26 +28,30 @@ func materializeJavaCallFact(fact basetypes.CallFact, em *tsemitter.NodeEmitter)
 		if argument.Source == "" {
 			continue
 		}
-		edge := basetypes.MakeEdge(argument.Source, fact.CalleeNode, basetypes.EdgeArgOf, em.FilePath, fact.CallLine)
-		edge.ResolutionState = basetypes.ResolutionUnresolved
-		edge.Origin = basetypes.OriginASTInferred
-		edge.Meta = cloneJavaFactMeta(argument.Meta)
-		edge.Meta[basetypes.MetaArgPosition] = argument.Position
-		applyJavaSemanticMeta(edge.Meta, fact.Semantic)
-		em.Result.AddEdge(em.PrepareEdge(edge))
+		meta := cloneJavaFactMeta(argument.Meta)
+		meta[basetypes.MetaArgPosition] = argument.Position
+		meta[basetypes.MetaArgIndex] = argument.Position
+		applyJavaSemanticMeta(meta, fact.Semantic)
+		edge := em.Edge(tsemitter.EdgeSpec{
+			From: argument.Source, To: fact.CalleeNode, Kind: basetypes.EdgeArgOf, Line: fact.CallLine,
+			ResolutionState: basetypes.ResolutionUnresolved, Origin: basetypes.OriginASTInferred, Meta: meta,
+		})
+		em.Result.AddEdge(edge)
 	}
 	for _, result := range fact.ResultFacts {
 		if result.Target == "" {
 			continue
 		}
-		edge := basetypes.MakeEdge(fact.Callee, basetypes.ToNodeFromID(result.Target), basetypes.EdgeReturnsTo, em.FilePath, fact.CallLine)
-		edge.Origin = basetypes.OriginASTInferred
-		edge.Meta = cloneJavaFactMeta(result.Meta)
-		edge.Meta[basetypes.MetaReturnsToCall] = true
-		edge.Meta[basetypes.MetaCallLine] = fact.CallLine
-		edge.Meta[basetypes.MetaReturnPosition] = result.Position
-		edge.Meta[basetypes.MetaCalleeTarget] = fact.Callee
-		em.Result.AddEdge(em.PrepareEdge(edge))
+		meta := cloneJavaFactMeta(result.Meta)
+		meta[basetypes.MetaReturnsToCall] = true
+		meta[basetypes.MetaCallLine] = fact.CallLine
+		meta[basetypes.MetaReturnPosition] = result.Position
+		meta[basetypes.MetaCalleeTarget] = fact.Callee
+		edge := em.Edge(tsemitter.EdgeSpec{
+			From: fact.Callee, To: basetypes.ToNodeFromID(result.Target), Kind: basetypes.EdgeReturnsTo, Line: fact.CallLine,
+			Origin: basetypes.OriginASTInferred, Meta: meta,
+		})
+		em.Result.AddEdge(edge)
 	}
 }
 
@@ -57,9 +60,8 @@ func emitJavaFactValueFlow(source, target string, line int, meta map[string]any,
 	if source == "" || target == "" || source == target {
 		return
 	}
-	edge := basetypes.MakeEdge(source, basetypes.ToNodeFromID(target), basetypes.EdgeValueFlow, em.FilePath, line)
-	edge.Meta = cloneJavaFactMeta(meta)
-	em.Result.AddEdge(em.PrepareEdge(edge))
+	edge := em.Edge(tsemitter.EdgeSpec{From: source, To: basetypes.ToNodeFromID(target), Kind: basetypes.EdgeValueFlow, Line: line, Meta: cloneJavaFactMeta(meta)})
+	em.Result.AddEdge(edge)
 }
 
 // applyJavaSemanticMeta copies semantic call metadata to an edge.

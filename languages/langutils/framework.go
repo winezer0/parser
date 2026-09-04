@@ -5,6 +5,7 @@ import (
 	"strings"
 
 	"github.com/winezer0/parser/basetypes"
+	"github.com/winezer0/parser/tsemitter"
 )
 
 // Framework-provided identifier suppression and template handler mining
@@ -86,7 +87,12 @@ var (
 )
 
 // MineTemplateHandlers emit template event handlers referencing edges
-func MineTemplateHandlers(src []byte, filePath, componentID, lang string, result *basetypes.ExtractionResult, pc *basetypes.ParserContext) {
+func MineTemplateHandlers(src []byte, componentID, lang string, em *tsemitter.NodeEmitter) {
+	if em == nil || em.Result == nil {
+		return
+	}
+	filePath := em.FilePath
+	result := em.Result
 	var re *regexp.Regexp
 	switch lang {
 	case "svelte":
@@ -120,14 +126,12 @@ func MineTemplateHandlers(src []byte, filePath, componentID, lang string, result
 			toNode = basetypes.ToNode{ID: id, IsResolved: true}
 			origin = basetypes.OriginASTResolved
 		}
-		edge := &basetypes.Edge{
-			From: componentID, To: basetypes.ToNodeIDWithContext(toNode, pc), Kind: basetypes.EdgeReferences,
+		result.AddEdge(em.Edge(tsemitter.EdgeSpec{
+			From: componentID, To: toNode, Kind: basetypes.EdgeReferences,
 			SourceFile: filePath, Line: 1 + strings.Count(string(tmpl[:m[0]]), "\n"),
-			Origin: origin,
-			Vias:   []string{basetypes.ViaTemplateHandler},
-			Meta:   map[string]any{basetypes.MetaRefContext: basetypes.RefContextCallback},
-		}
-		result.AddEdge(edge)
+			Origin: origin, Vias: []string{basetypes.ViaTemplateHandler},
+			Meta: map[string]any{basetypes.MetaRefContext: basetypes.RefContextCallback},
+		}))
 	}
 }
 
@@ -144,7 +148,10 @@ func blankPreservingNewlines(b []byte) []byte {
 }
 
 // ApplyFrameworkTemplatePasses runs the framework template processing pass
-func ApplyFrameworkTemplatePasses(src []byte, filePath, componentID, lang string, result *basetypes.ExtractionResult, pc *basetypes.ParserContext) {
-	SuppressFrameworkIdents(result, lang)
-	MineTemplateHandlers(src, filePath, componentID, lang, result, pc)
+func ApplyFrameworkTemplatePasses(src []byte, componentID, lang string, em *tsemitter.NodeEmitter) {
+	if em == nil {
+		return
+	}
+	SuppressFrameworkIdents(em.Result, lang)
+	MineTemplateHandlers(src, componentID, lang, em)
 }

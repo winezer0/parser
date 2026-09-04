@@ -69,7 +69,7 @@ func (h *JavaHandler) emitJavaAnnotationEdges(annotations []javaAnnotation, owne
 }
 
 // emitJavaThrowsEdges emits throws edges
-func (h *JavaHandler) emitJavaThrowsEdges(methodNode *sitter.Node, src []byte, fromID, filePath string, line int, result *basetypes.ExtractionResult) {
+func (h *JavaHandler) emitJavaThrowsEdges(methodNode *sitter.Node, src []byte, fromID string, line int, em *tsemitter.NodeEmitter) {
 	if methodNode == nil {
 		return
 	}
@@ -93,9 +93,10 @@ func (h *JavaHandler) emitJavaThrowsEdges(methodNode *sitter.Node, src []byte, f
 			}
 			// throws edge (using ToNode)
 			toNode := basetypes.ToNode{NodeKind: basetypes.KindType, Name: exceptionType, Language: basetypes.LanguageJava, IsResolved: false}
-			edge := basetypes.MakeEdge(fromID, toNode, basetypes.EdgeThrows, filePath, line)
-			edge.ResolutionState = basetypes.ResolutionUnresolved
-			result.AddEdge(edge)
+			em.Result.AddEdge(em.Edge(tsemitter.EdgeSpec{
+				From: fromID, To: toNode, Kind: basetypes.EdgeThrows, Line: line,
+				ResolutionState: basetypes.ResolutionUnresolved,
+			}))
 		}
 	}
 }

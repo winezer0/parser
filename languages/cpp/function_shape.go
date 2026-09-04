@@ -1,6 +1,7 @@
 package cpp
 
 import (
+	"github.com/winezer0/parser/tsemitter"
 	"strings"
 
 	"github.com/winezer0/parser/basetypes"
@@ -13,7 +14,7 @@ import (
 //   - EdgeReturns (return type)
 //
 // Runs independently from stampCppFunctionShape (metadata filling), non-interfering
-func (h *CppHandler) emitCppFunctionShapeSubGraph(ownerID string, declNode *sitter.Node, src []byte, filePath string, declLine int, result *basetypes.ExtractionResult, pc *basetypes.ParserContext) {
+func (h *CppHandler) emitCppFunctionShapeSubGraph(ownerID string, declNode *sitter.Node, src []byte, filePath string, declLine int, result *basetypes.ExtractionResult, pc *basetypes.ParserContext, em *tsemitter.NodeEmitter) {
 	if declNode == nil {
 		return
 	}
@@ -38,49 +39,47 @@ func (h *CppHandler) emitCppFunctionShapeSubGraph(ownerID string, declNode *sitt
 		if name == "" {
 			continue
 		}
-		paramID := basetypes.ToNodeIDWithContext(basetypes.ToNode{NodeKind: basetypes.KindParam, Name: name, PosIndex: pos, FilePath: filePath, StartLine: declLine, IsResolved: false}, pc)
+		paramID := basetypes.ToNodeIDWithContext(basetypes.ToNode{
+			NodeKind: basetypes.KindParam, Name: name, PosIndex: pos,
+			FilePath: filePath, StartLine: declLine, IsResolved: false,
+		}, pc)
 		startLine := int(p.StartPoint().Row) + 1
 		if startLine == 0 {
 			startLine = declLine
 		}
-		node := &basetypes.Node{
-			ID:        paramID,
-			Kind:      basetypes.KindParam,
-			Name:      name,
-			FilePath:  filePath,
-			StartLine: startLine,
-			EndLine:   int(p.EndPoint().Row) + 1,
-			Language:  basetypes.LanguageCpp,
-			Meta:      map[string]any{basetypes.MetaPosition: pos},
-			StartCol:  int(p.StartPoint().Column), EndCol: int(p.EndPoint().Column),
-		}
+		meta := map[string]any{basetypes.MetaPosition: pos}
 		if declaredType := cppParameterTypeText(p, src); declaredType != "" {
-			node.Meta[basetypes.MetaFieldType] = declaredType
+			meta[basetypes.MetaFieldType] = declaredType
 		}
-		basetypes.ApplyParserContextToNode(node, pc)
+		node := em.Node(tsemitter.NodeSpec{
+			ID: paramID, Kind: basetypes.KindParam, Name: name, FilePath: filePath,
+			StartLine: startLine, EndLine: int(p.EndPoint().Row) + 1,
+			Language: basetypes.LanguageCpp, Meta: meta,
+			StartCol: int(p.StartPoint().Column), EndCol: int(p.EndPoint().Column),
+		})
 		result.AddNode(node)
-		edge := basetypes.MakeEdge(paramID, basetypes.ToNode{ID: ownerID, IsResolved: true}, basetypes.EdgeParamOf, filePath, startLine)
-		edge.Origin = basetypes.OriginASTResolved
-		basetypes.ApplyParserContextToEdge(edge, pc)
-		result.AddEdge(edge)
+		result.AddEdge(em.Edge(tsemitter.EdgeSpec{
+			From: node.ID, To: basetypes.ToNode{ID: ownerID, IsResolved: true}, Kind: basetypes.EdgeParamOf,
+			Line: startLine, Origin: basetypes.OriginASTResolved,
+		}))
 		// Extract parameter type declaration and emit typed_as edge
 		if typeNode := p.ChildByFieldName("type"); typeNode != nil {
 			typeName := cppNormalizeTypeName(typeNode.Content(src))
 			if typeName != "" {
-				typedAsEdge := basetypes.MakeEdge(paramID, basetypes.ToNode{NodeKind: basetypes.KindType, Name: typeName, IsResolved: false}, basetypes.EdgeTypedAs, filePath, startLine)
-				typedAsEdge.Origin = basetypes.OriginASTInferred
-				basetypes.ApplyParserContextToEdge(typedAsEdge, pc)
-				result.AddEdge(typedAsEdge)
+				result.AddEdge(em.Edge(tsemitter.EdgeSpec{
+					From: node.ID, To: basetypes.ToNode{NodeKind: basetypes.KindType, Name: typeName, IsResolved: false},
+					Kind: basetypes.EdgeTypedAs, Line: startLine, Origin: basetypes.OriginASTInferred,
+				}))
 			}
 		}
 		pos++
 	}
 	// Emit return type edge
 	if ret := cppReturnType(declNode, src); ret != "" {
-		edgeReturns := basetypes.MakeEdge(ownerID, basetypes.ToNode{NodeKind: basetypes.KindType, Name: cppNormalizeTypeName(ret), IsResolved: false}, basetypes.EdgeReturns, filePath, declLine)
-		edgeReturns.Origin = basetypes.OriginASTInferred
-		basetypes.ApplyParserContextToEdge(edgeReturns, pc)
-		result.AddEdge(edgeReturns)
+		result.AddEdge(em.Edge(tsemitter.EdgeSpec{
+			From: ownerID, To: basetypes.ToNode{NodeKind: basetypes.KindType, Name: cppNormalizeTypeName(ret), IsResolved: false},
+			Kind: basetypes.EdgeReturns, Line: declLine, Origin: basetypes.OriginASTInferred,
+		}))
 	}
 }
 

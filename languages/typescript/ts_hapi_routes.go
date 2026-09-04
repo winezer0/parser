@@ -61,13 +61,12 @@ func (h *TSHandler) emitHapiRoutes(index *basetypes.SyntaxFacts, src []byte, em 
 			if len(paramNames) > 0 {
 				meta[basetypes.MetaPathParams] = paramNames
 			}
-			node := &basetypes.Node{
+			em.Result.AddNode(em.Node(tsemitter.NodeSpec{
 				ID: contractID, Kind: basetypes.KindEvent, Name: canonical,
 				FilePath: em.FilePath, Language: basetypes.LanguageTypeScript,
 				StartLine: int(call.StartPoint().Row) + 1, EndLine: int(call.StartPoint().Row) + 1,
 				Meta: meta,
-			}
-			em.Result.AddNode(em.PrepareNode(node))
+			}))
 		}
 	}
 }

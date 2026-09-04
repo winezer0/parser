@@ -23,37 +23,22 @@ func (h *GoHandler) emitGoClosureNodes(ownerID string, ownerName string, ownerSt
 		}
 		startLine := int(n.StartPoint().Row) + 1
 		closureName := basetypes.MakeClosureName(startLine)
-		node := &basetypes.Node{
-			Kind:     basetypes.KindClosure,
-			Name:     closureName,
-			TypeName: ownerName,
-			FilePath: em.FilePath, StartLine: startLine,
-			EndLine:  int(n.EndPoint().Row) + 1,
-			Language: basetypes.LanguageGo,
-			Meta:     map[string]any{basetypes.MetaIsClosure: true},
-		}
-		em.PrepareNode(node)
-		em.Result.AddNode(em.PrepareNode(node))
-		memberOfEdge := &basetypes.Edge{
-			From:       node.ID,
-			To:         ownerID,
-			Kind:       basetypes.EdgeMemberOf,
-			SourceFile: em.FilePath,
-			Line:       startLine,
-			Origin:     basetypes.OriginASTResolved,
-		}
-		em.Result.AddEdge(em.PrepareEdge(memberOfEdge))
+		node := em.Node(tsemitter.NodeSpec{
+			Kind: basetypes.KindClosure, Name: closureName, TypeName: ownerName,
+			StartLine: startLine, EndLine: int(n.EndPoint().Row) + 1,
+			Language: basetypes.LanguageGo, Meta: map[string]any{basetypes.MetaIsClosure: true},
+		})
+		em.Result.AddNode(node)
+		em.Result.AddEdge(em.Edge(tsemitter.EdgeSpec{
+			From: node.ID, To: basetypes.ToNode{ID: ownerID, IsResolved: true},
+			Kind: basetypes.EdgeMemberOf, Line: startLine, Origin: basetypes.OriginASTResolved,
+		}))
 		if isGoroutineSpawnedClosure(n) {
-			spawnsEdge := &basetypes.Edge{
-				From:       ownerID,
-				To:         node.ID,
-				Kind:       basetypes.EdgeSpawns,
-				SourceFile: em.FilePath,
-				Line:       startLine,
-				Origin:     basetypes.OriginASTResolved,
-				Meta:       map[string]any{basetypes.MetaMode: basetypes.MetaModeGoroutine},
-			}
-			em.Result.AddEdge(em.PrepareEdge(spawnsEdge))
+			em.Result.AddEdge(em.Edge(tsemitter.EdgeSpec{
+				From: ownerID, To: basetypes.ToNode{ID: node.ID, IsResolved: true},
+				Kind: basetypes.EdgeSpawns, Line: startLine, Origin: basetypes.OriginASTResolved,
+				Meta: map[string]any{basetypes.MetaMode: basetypes.MetaModeGoroutine},
+			}))
 		}
 		h.emitGoClosureCaptures(node.ID, n, src, em, imports)
 		return false
@@ -102,16 +87,15 @@ func (h *GoHandler) emitGoClosureCaptures(closureID string, funcLit *sitter.Node
 		// Parameters, fields, and functions require scope resolution
 		// which may not be available at this point.
 		kind := basetypes.KindVariable
-		edge := &basetypes.Edge{
+		em.Result.AddEdge(em.Edge(tsemitter.EdgeSpec{
 			From:       closureID,
-			To:         basetypes.ToNodeIDWithContext(basetypes.ToNode{NodeKind: kind, Name: name, IsResolved: false}, em.Context),
+			To:         basetypes.ToNode{NodeKind: kind, Name: name, IsResolved: false},
 			Kind:       basetypes.EdgeCaptures,
 			SourceFile: em.FilePath,
 			Line:       int(n.StartPoint().Row) + 1,
 			Origin:     basetypes.OriginASTInferred,
 			Meta:       map[string]any{basetypes.MetaName: name},
-		}
-		em.Result.AddEdge(em.PrepareEdge(edge))
+		}))
 		return true
 	})
 }

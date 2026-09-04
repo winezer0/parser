@@ -34,17 +34,17 @@ type snapshotFixture struct {
 // TestRepeatedExtractionPreservesNodeAndEdgeSnapshot verifies deterministic semantic output after index reuse.
 func TestRepeatedExtractionPreservesNodeAndEdgeSnapshot(t *testing.T) {
 	fixtures := []snapshotFixture{
-		{"main.c", []byte("int main() { int value = 1; return value; }\n"), "30a3af8176c4f93c790ca9127a6be9bce88996635aae6f6f468f409c46be5f24", func() *pipeline.ExtractPipeline { return c_lang.NewCExtractor() }},
+		{"main.c", []byte("int main() { int value = 1; return value; }\n"), "1ee16056be812f7a52569a1d3f8feafa3ca09c6284068146463281ee0036198d", func() *pipeline.ExtractPipeline { return c_lang.NewCExtractor() }},
 		{"main.cpp", []byte("int main() { int value = 1; return value; }\n"), "8dc43c8416228a83fc21396b7f48a8a6c8ff53b9346e13376522f0044e59daea", func() *pipeline.ExtractPipeline { return cpp.NewCppExtractor() }},
-		{"Program.cs", []byte("class Program { static int Main() { int value = 1; return value; } }\n"), "a3cbf03f27b166485c5e123a9a582a6bbc65de8879b5caa5a895152c85ae1c43", func() *pipeline.ExtractPipeline { return csharp.NewCSharpExtractor() }},
+		{"Program.cs", []byte("class Program { static int Main() { int value = 1; return value; } }\n"), "ea1a8f48a626605c5197ac31205caaa3e3ff64f1e979b9150c01c90c236453e9", func() *pipeline.ExtractPipeline { return csharp.NewCSharpExtractor() }},
 		{"main.go", []byte("package main\nfunc main() { value := 1; _ = value }\n"), "701c30592294251a3f3af733f3942b8835a1c2bab56a3ee85ad7cc1dddafd1a9", func() *pipeline.ExtractPipeline { return golang.NewGoExtractor() }},
-		{"Main.java", []byte("class Main { int run() { int value = 1; return value; } }\n"), "4b614f793915abea7d5d75e294115048d5283b0385818c92c8ec85da3c9452c8", func() *pipeline.ExtractPipeline { return java.NewJavaExtractor() }},
-		{"main.js", []byte("function main() { const value = 1; return value; }\n"), "8809b618f66c8207e093257f58a6fd2337b717966ce5224e7a35cc5bffdd9b4a", func() *pipeline.ExtractPipeline { return javascript.NewJavaScriptExtractor() }},
-		{"Main.kt", []byte("fun main() { val value = 1; println(value) }\n"), "788832f08cb797819efb2c281548edd3654e61c356167917e297a574d10ae1bd", func() *pipeline.ExtractPipeline { return kotlin.NewKotlinExtractor() }},
+		{"Main.java", []byte("class Main { int run() { int value = 1; return value; } }\n"), "3939d558696d5c4d907dfdd824aeb8b4d0bcbabb5808a74d76c5c9c128707aec", func() *pipeline.ExtractPipeline { return java.NewJavaExtractor() }},
+		{"main.js", []byte("function main() { const value = 1; return value; }\n"), "5a489e4ce184a2a27ef707ac76cae793ad3120bc76d5d1b13b9b8c036649eb10", func() *pipeline.ExtractPipeline { return javascript.NewJavaScriptExtractor() }},
+		{"Main.kt", []byte("fun main() { val value = 1; println(value) }\n"), "9b52635d6a3a64a872a1075236e344a51d3e8d95d969b35747f351ecb3e29221", func() *pipeline.ExtractPipeline { return kotlin.NewKotlinExtractor() }},
 		{"main.php", []byte("<?php function main() { $value = 1; return $value; }\n"), "2a193e957764dd985372cf5c91ef56751a2ee98bd96b898b89734bda81eb967e", func() *pipeline.ExtractPipeline { return php.NewPHPExtractor() }},
-		{"main.py", []byte("def main():\n    value = 1\n    return value\n"), "3a17ff0551065cfd2f70969f6e7befce3badf1c190d26dff2e946ccf33ceb83b", func() *pipeline.ExtractPipeline { return python.NewPythonExtractor() }},
+		{"main.py", []byte("def main():\n    value = 1\n    return value\n"), "559911ed8b3d9fcfbd50755c3e8598ef96a63edc0fcf365b17cca87a84647abb", func() *pipeline.ExtractPipeline { return python.NewPythonExtractor() }},
 		{"main.rs", []byte("fn main() { let value = 1; println!(\"{}\", value); }\n"), "179645687644a96c8b9ed12fdd4cbbcad817aaee7e15f4305a37910fd1ac98d7", func() *pipeline.ExtractPipeline { return rust.NewRustExtractor() }},
-		{"main.ts", []byte("function main(): number { const value = 1; return value; }\n"), "471286d6a516fff43e9b2c50c5a58da738f655e82518059166d3dcc4abc5b966", func() *pipeline.ExtractPipeline { return typescript.NewTypeScriptExtractor() }},
+		{"main.ts", []byte("function main(): number { const value = 1; return value; }\n"), "96f52383ed0c2a03f6ddb34a45cdea18c95208252d62d42109c91ec4b087e048", func() *pipeline.ExtractPipeline { return typescript.NewTypeScriptExtractor() }},
 	}
 
 	for _, fixture := range fixtures {

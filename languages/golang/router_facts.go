@@ -199,8 +199,14 @@ func (h *GoHandler) emitGoRouterFacts(events []goRouterFactEvent, callerLookup f
 			continue
 		}
 		seen[id] = true
-		node := &basetypes.Node{ID: id, Kind: basetypes.KindEvent, Name: name, FilePath: em.FilePath, Language: basetypes.LanguageGo, StartLine: fact.Line, EndLine: fact.Line, Meta: fact.Meta()}
-		em.Result.AddNode(em.PrepareNode(node))
-		em.Result.AddEdge(em.PrepareEdge(&basetypes.Edge{From: fact.ScopeID, To: id, Kind: basetypes.EdgeEmits, SourceFile: em.FilePath, Line: fact.Line, Origin: basetypes.OriginASTInferred}))
+		em.Result.AddNode(em.Node(tsemitter.NodeSpec{
+			ID: id, Kind: basetypes.KindEvent, Name: name, FilePath: em.FilePath,
+			Language: basetypes.LanguageGo, StartLine: fact.Line, EndLine: fact.Line,
+			Meta: fact.Meta(),
+		}))
+		em.Result.AddEdge(em.Edge(tsemitter.EdgeSpec{
+			From: fact.ScopeID, To: basetypes.ToNodeFromID(id), Kind: basetypes.EdgeEmits,
+			SourceFile: em.FilePath, Line: fact.Line, Origin: basetypes.OriginASTInferred,
+		}))
 	}
 }

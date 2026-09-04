@@ -255,8 +255,8 @@ func (h *JSHandler) ProcessStructuralFacts(src []byte, em *tsemitter.NodeEmitter
 	}
 	tenv := jsBuildTypeEnv(em.Root, src)
 	funcRangeIndex := ctx.GetFuncRangeIndex()
-	h.jsEmitFieldReads(em.FilePath, em.Result, hc.propExprs, funcRangeIndex, tenv, em.Context)
-	h.jsEmitFieldWrites(em.FilePath, em.Result, hc.propExprs, funcRangeIndex, tenv, em.Context)
+	h.jsEmitFieldReads(em.FilePath, em.Result, hc.propExprs, funcRangeIndex, tenv, em)
+	h.jsEmitFieldWrites(em.FilePath, em.Result, hc.propExprs, funcRangeIndex, tenv, em)
 }
 
 // ProcessFullValueFlow emits JavaScript complex value propagation.
@@ -300,10 +300,10 @@ func (h *JSHandler) ProcessFramework(src []byte, em *tsemitter.NodeEmitter, ctx 
 			continue
 		}
 		if entry, ok := functionBodies.ByID[n.ID]; ok && entry.Body != nil {
-			h.emitJSXRenderEdges(n.ID, entry.Body, src, em.FilePath, em.Result)
+			h.emitJSXRenderEdges(n.ID, entry.Body, src, em.FilePath, em.Result, em)
 		}
 	}
-	langutils.ApplyFrameworkTemplatePasses(src, em.FilePath, em.FileID, basetypes.LanguageJavaScript, em.Result, em.Context)
+	langutils.ApplyFrameworkTemplatePasses(src, em.FileID, basetypes.LanguageJavaScript, em)
 	langutils.EmitFabricComponentNodes(src, em)
 }
 

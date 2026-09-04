@@ -22,7 +22,7 @@ func TestMaterializeGoBaseFacts(t *testing.T) {
 				{Source: "source", Target: "target", Line: 4},
 			}},
 			wantKind: basetypes.EdgeValueFlow, wantFrom: "source",
-			wantTo: (basetypes.ToNode{}).ToNodeID(),
+			wantTo: (basetypes.ToNode{Language: basetypes.LanguageGo}).ToNodeID(),
 		},
 		{
 			name: "return fact keeps position",
@@ -30,7 +30,7 @@ func TestMaterializeGoBaseFacts(t *testing.T) {
 				{Source: "source", Target: "function", Line: 5, Position: 1},
 			}},
 			wantKind: basetypes.EdgeValueFlow, wantFrom: "source",
-			wantTo:   (basetypes.ToNode{}).ToNodeID(),
+			wantTo:   (basetypes.ToNode{Language: basetypes.LanguageGo}).ToNodeID(),
 			wantMeta: map[string]any{basetypes.MetaReturnPosition: 1},
 		},
 	}
@@ -38,7 +38,7 @@ func TestMaterializeGoBaseFacts(t *testing.T) {
 		t.Run(tt.name, func(t *testing.T) {
 			result := &basetypes.ExtractionResult{}
 			em := tsemitter.NewNodeEmitter(nil, "main.go", "file", basetypes.LanguageGo, result)
-			materializeGoBaseFacts(tt.facts, &em)
+			materializeGoBaseFacts(tt.facts, em)
 			if len(result.Edges) != 1 {
 				t.Fatalf("edge count = %d, want 1", len(result.Edges))
 			}
@@ -68,7 +68,7 @@ func TestMaterializeGoCallFact(t *testing.T) {
 		Semantic:    basetypes.FlowSemanticFact{Category: "form_value", Helper: "FormValue", QueryKey: "name"},
 	}}}
 
-	materializeGoBaseFacts(facts, &em)
+	materializeGoBaseFacts(facts, em)
 	if len(result.Edges) != 2 {
 		t.Fatalf("edge count = %d, want 2", len(result.Edges))
 	}
@@ -76,7 +76,7 @@ func TestMaterializeGoCallFact(t *testing.T) {
 	if arg.Kind != basetypes.EdgeArgOf || arg.From != "input" || arg.Meta[basetypes.MetaArgPosition] != 0 {
 		t.Fatalf("argument edge = %#v", arg)
 	}
-	wantResultTo := (basetypes.ToNode{}).ToNodeID()
+	wantResultTo := (basetypes.ToNode{Language: basetypes.LanguageGo}).ToNodeID()
 	if ret.Kind != basetypes.EdgeReturnsTo || ret.To != wantResultTo {
 		t.Fatalf("return edge = %#v", ret)
 	}
@@ -89,7 +89,7 @@ func TestMaterializeGoBaseFactsHandlesNilInputs(t *testing.T) {
 	materializeGoBaseFacts(nil, nil)
 	result := &basetypes.ExtractionResult{}
 	em := tsemitter.NewNodeEmitter(nil, "main.go", "file", basetypes.LanguageGo, result)
-	materializeGoBaseFacts(&basetypes.FlowFactBuilder{}, &em)
+	materializeGoBaseFacts(&basetypes.FlowFactBuilder{}, em)
 	if len(result.Edges) != 0 {
 		t.Fatalf("edge count = %d, want 0", len(result.Edges))
 	}

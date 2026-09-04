@@ -8,7 +8,6 @@ import (
 
 // emitRustClosureNodes Searches for closure_expression within the body node, emits closure nodes and member edges
 func (h *RustHandler) emitRustClosureNodes(ownerID string, body *sitter.Node, src []byte, em *tsemitter.NodeEmitter) {
-	filePath := em.FilePath
 	result := em.Result
 	if body == nil {
 		return
@@ -18,21 +17,16 @@ func (h *RustHandler) emitRustClosureNodes(ownerID string, body *sitter.Node, sr
 			return true
 		}
 		startLine := int(n.StartPoint().Row) + 1
-		node := &basetypes.Node{
-			Kind:     basetypes.KindClosure,
-			Name:     basetypes.MakeClosureName(startLine),
-			FilePath: filePath, StartLine: startLine, EndLine: int(n.EndPoint().Row) + 1,
+		node := em.Node(tsemitter.NodeSpec{
+			Kind: basetypes.KindClosure, Name: basetypes.MakeClosureName(startLine),
+			StartLine: startLine, EndLine: int(n.EndPoint().Row) + 1,
 			Language: basetypes.LanguageRust, Meta: map[string]any{basetypes.MetaIsClosure: true},
-			StartCol: 0, EndCol: 0,
-		}
-		node = em.PrepareNode(node)
+		})
 		result.AddNode(node)
-		edge := &basetypes.Edge{
-			From: node.ID, To: ownerID,
-			Kind: basetypes.EdgeMemberOf, SourceFile: filePath, Line: startLine,
-			Origin: basetypes.OriginASTResolved,
-		}
-		result.AddEdge(em.PrepareEdge(edge))
+		result.AddEdge(em.Edge(tsemitter.EdgeSpec{
+			From: node.ID, To: basetypes.ToNode{ID: ownerID, IsResolved: true},
+			Kind: basetypes.EdgeMemberOf, Line: startLine, Origin: basetypes.OriginASTResolved,
+		}))
 		return false
 	})
 }

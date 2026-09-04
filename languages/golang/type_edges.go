@@ -30,13 +30,14 @@ func (h *GoHandler) resolveTypeToNode(typeName, pkg, filePath string, em *tsemit
 // emitTypeRefEdge emit type reference edge (using ToNode)
 func (h *GoHandler) emitTypeRefEdge(callerID, typeName, pkg, filePath string, line int, kind basetypes.EdgeKind, em *tsemitter.NodeEmitter) {
 	toNode := h.resolveTypeToNode(typeName, pkg, filePath, em)
-	edge := basetypes.MakeEdge(callerID, toNode, kind, filePath, line)
-	goTypeEdgeClassification(pkg, toNode).ApplyToEdge(edge)
+	meta := map[string]any(nil)
 	if kind == basetypes.EdgeReferences {
-		edge.Meta = map[string]any{basetypes.MetaRefContext: basetypes.RefContextType}
+		meta = map[string]any{basetypes.MetaRefContext: basetypes.RefContextType}
 	}
+	edge := em.Edge(tsemitter.EdgeSpec{From: callerID, To: toNode, Kind: kind, Line: line, Meta: meta})
+	goTypeEdgeClassification(pkg, toNode).ApplyToEdge(edge)
 	edge.Origin = basetypes.OriginASTInferred
-	em.Result.AddEdge(em.PrepareEdge(edge))
+	em.Result.AddEdge(edge)
 }
 
 // emitGoTypedAsEdge emits a declaration-to-type binding for a concrete Go type.
@@ -46,10 +47,10 @@ func (h *GoHandler) emitGoTypedAsEdge(sourceID, typeName, filePath string, line 
 		return
 	}
 	toNode := basetypes.ToNode{NodeKind: basetypes.KindType, Name: typeName, Language: basetypes.LanguageGo, IsResolved: false}
-	edge := basetypes.MakeEdge(sourceID, toNode, basetypes.EdgeTypedAs, filePath, line)
+	edge := em.Edge(tsemitter.EdgeSpec{From: sourceID, To: toNode, Kind: basetypes.EdgeTypedAs, Line: line})
 	edge.ResolutionState = basetypes.ResolutionUnresolved
 	edge.Origin = basetypes.OriginASTInferred
-	em.Result.AddEdge(em.PrepareEdge(edge))
+	em.Result.AddEdge(edge)
 }
 
 // isGoDirectNamedType reports whether a type node names a single concrete type.
@@ -63,9 +64,9 @@ func isGoDirectNamedType(node *sitter.Node) bool {
 // emitInstantiatesEdge emits instantiated edges (using ToNode)
 func (h *GoHandler) emitInstantiatesEdge(callerID, typeName, pkg, filePath string, line int, em *tsemitter.NodeEmitter) {
 	toNode := h.resolveTypeToNode(typeName, pkg, filePath, em)
-	edge := basetypes.MakeEdge(callerID, toNode, basetypes.EdgeInstantiates, filePath, line)
+	edge := em.Edge(tsemitter.EdgeSpec{From: callerID, To: toNode, Kind: basetypes.EdgeInstantiates, Line: line})
 	goTypeEdgeClassification(pkg, toNode).ApplyToEdge(edge)
-	em.Result.AddEdge(em.PrepareEdge(edge))
+	em.Result.AddEdge(edge)
 }
 
 // emitValueRefEdge emit value reference edge (using ToNode)
@@ -78,9 +79,9 @@ func (h *GoHandler) emitValueRefEdge(callerID, fieldName, filePath string, line 
 	if meta == nil {
 		meta = map[string]any{}
 	}
-	edge := basetypes.MakeEdgeWithMeta(callerID, toNode, kind, filePath, line, meta)
+	edge := em.Edge(tsemitter.EdgeSpec{From: callerID, To: toNode, Kind: kind, Line: line, Meta: meta})
 	edge.TargetModuleClass = basetypes.ModuleLocalProject
-	em.Result.AddEdge(em.PrepareEdge(edge))
+	em.Result.AddEdge(edge)
 }
 
 // resolveReceiverType Find receiver type from tenv

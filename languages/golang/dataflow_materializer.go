@@ -18,9 +18,8 @@ func materializeGoBaseFacts(facts *basetypes.FlowFactBuilder, em *tsemitter.Node
 			basetypes.MetaReturnPosition: fact.Position,
 		}
 		if fact.Kind == basetypes.EdgeReturnsTo {
-			edge := basetypes.MakeEdge(fact.Source, basetypes.ToNodeFromID(fact.Target), basetypes.EdgeReturnsTo, em.FilePath, fact.Line)
-			edge.Meta = meta
-			em.Result.AddEdge(em.PrepareEdge(edge))
+			edge := em.Edge(tsemitter.EdgeSpec{From: fact.Source, To: basetypes.ToNodeFromID(fact.Target), Kind: basetypes.EdgeReturnsTo, Line: fact.Line, Meta: meta})
+			em.Result.AddEdge(edge)
 			continue
 		}
 		emitGoMaterializedValueFlow(fact.Source, fact.Target, fact.Line, meta, em)
@@ -36,12 +35,16 @@ func materializeGoCallFact(fact basetypes.CallFact, em *tsemitter.NodeEmitter) {
 		if argument.Source == "" {
 			continue
 		}
-		edge := basetypes.MakeEdge(argument.Source, fact.CalleeNode, basetypes.EdgeArgOf, em.FilePath, fact.CallLine)
-		fact.CallClassification.ApplyToEdge(edge)
-		edge.Origin = basetypes.OriginASTInferred
-		edge.Meta = cloneGoFactMeta(argument.Meta)
-		edge.Meta[basetypes.MetaArgPosition] = argument.Position
-		em.Result.AddEdge(em.PrepareEdge(edge))
+		meta := cloneGoFactMeta(argument.Meta)
+		meta[basetypes.MetaArgIndex] = argument.Position
+		meta[basetypes.MetaArgPosition] = argument.Position
+		edge := em.Edge(tsemitter.EdgeSpec{
+			From: argument.Source, To: fact.CalleeNode, Kind: basetypes.EdgeArgOf, Line: fact.CallLine,
+			TargetModuleClass: fact.CallClassification.ModuleClass, ResolutionState: fact.CallClassification.State,
+			TargetRelation: fact.CallClassification.Relation, ResolutionEvidence: fact.CallClassification.Evidence,
+			BoundaryKind: fact.CallClassification.Boundary, Origin: basetypes.OriginASTInferred, Meta: meta,
+		})
+		em.Result.AddEdge(edge)
 	}
 	for _, result := range fact.ResultFacts {
 		if result.Target == "" {
@@ -54,16 +57,15 @@ func materializeGoCallFact(fact basetypes.CallFact, em *tsemitter.NodeEmitter) {
 // emitGoReturnsTo emits a call result binding from a materialized fact.
 func emitGoReturnsTo(fact basetypes.CallFact, result basetypes.CallResultFact, em *tsemitter.NodeEmitter) {
 	toNode := basetypes.ToNodeFromID(result.Target)
-	edge := basetypes.MakeEdge(fact.Callee, toNode, basetypes.EdgeReturnsTo, em.FilePath, fact.CallLine)
-	edge.Origin = basetypes.OriginASTInferred
-	edge.Meta = map[string]any{
+	meta := map[string]any{
 		basetypes.MetaReturnsToCall:  true,
 		basetypes.MetaCallLine:       fact.CallLine,
 		basetypes.MetaReturnPosition: result.Position,
 		basetypes.MetaCalleeTarget:   fact.Callee,
 	}
-	applyGoSemanticMeta(edge.Meta, fact.Semantic)
-	em.Result.AddEdge(em.PrepareEdge(edge))
+	applyGoSemanticMeta(meta, fact.Semantic)
+	edge := em.Edge(tsemitter.EdgeSpec{From: fact.Callee, To: toNode, Kind: basetypes.EdgeReturnsTo, Line: fact.CallLine, Origin: basetypes.OriginASTInferred, Meta: meta})
+	em.Result.AddEdge(edge)
 }
 
 // emitGoMaterializedValueFlow emits a basic value flow edge from a collected fact.
@@ -71,9 +73,8 @@ func emitGoMaterializedValueFlow(source, target string, line int, meta map[strin
 	if source == "" || target == "" || source == target {
 		return
 	}
-	edge := basetypes.MakeEdge(source, basetypes.ToNodeFromID(target), basetypes.EdgeValueFlow, em.FilePath, line)
-	edge.Meta = cloneGoFactMeta(meta)
-	em.Result.AddEdge(em.PrepareEdge(edge))
+	edge := em.Edge(tsemitter.EdgeSpec{From: source, To: basetypes.ToNodeFromID(target), Kind: basetypes.EdgeValueFlow, Line: line, Meta: cloneGoFactMeta(meta)})
+	em.Result.AddEdge(edge)
 }
 
 // applyGoSemanticMeta copies semantic call metadata to an edge.
