@@ -292,7 +292,7 @@ func (h *JavaHandler) ProcessStructuralFacts(src []byte, em *tsemitter.NodeEmitt
 	if !ok {
 		return
 	}
-	h.emitJavaFieldEdges(hc.fieldAccesses, hc.funcRanges, em.Result, hc.tenv, em.FilePath)
+	h.emitJavaFieldEdges(hc.fieldAccesses, hc.funcRanges, em.Result, hc.tenv, em.FilePath, em)
 }
 
 // ProcessFullValueFlow emits complex Java value propagation.

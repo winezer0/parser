@@ -58,8 +58,7 @@ func (h *JavaHandler) resolveJavaFieldReceiver(receiver string, tenv typeEnv, re
 }
 
 // emitJavaFieldEdges processes all field access events and emits reads/writes edges
-func (h *JavaHandler) emitJavaFieldEdges(accesses []javaDeferredFieldAccess, funcRanges *funcRange, result *basetypes.ExtractionResult, tenv typeEnv, filePath string) {
-	em := tsemitter.NewNodeEmitter(nil, filePath, "", basetypes.LanguageJava, result)
+func (h *JavaHandler) emitJavaFieldEdges(accesses []javaDeferredFieldAccess, funcRanges *funcRange, result *basetypes.ExtractionResult, tenv typeEnv, filePath string, em *tsemitter.NodeEmitter) {
 	if len(accesses) == 0 {
 		return
 	}

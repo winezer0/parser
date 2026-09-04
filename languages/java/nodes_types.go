@@ -73,7 +73,7 @@ func (h *JavaHandler) emitClass(m prequery.QueryResult, em *tsemitter.NodeEmitte
 		classification.ApplyToEdge(edge)
 		em.Result.AddEdge(em.PrepareEdge(edge))
 	}
-	h.extractJavaImplements(def.Node, src, em.FilePath, id, importsByName, em.Result)
+	h.extractJavaImplements(def.Node, src, em.FilePath, id, importsByName, em.Result, em)
 	h.emitJavaAnnotationEdges(javaCollectAnnotations(def.Node, src), id, em, annotationSeen)
 	h.emitJavaGenericParamNodes(id, def.Node, src, em, def.StartLine+1)
 	h.emitJavaORMEdges(def.Node, src, id, name, em)
