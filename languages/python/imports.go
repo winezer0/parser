@@ -27,22 +27,15 @@ func (h *PyHandler) emitImport(
 	meta := basetypes.ApplyImportClassificationMeta(map[string]any{
 		basetypes.MetaPath: name,
 	}, importSource)
-	node := &basetypes.Node{
-		Kind:      basetypes.KindImport,
-		Name:      displayName,
-		FilePath:  em.FilePath,
-		StartLine: line,
-		EndLine:   line,
-		Language:  basetypes.LanguagePython,
-		Meta:      meta,
-	}
-	em.PrepareNode(node)
-	em.Result.AddNode(em.PrepareNode(node))
-	edge := &basetypes.Edge{
-		From: em.FileID, To: node.ID, Kind: basetypes.EdgeContains,
+	node := em.Node(tsemitter.NodeSpec{
+		Kind: basetypes.KindImport, Name: displayName, FilePath: em.FilePath,
+		StartLine: line, EndLine: line, Language: basetypes.LanguagePython, Meta: meta,
+	})
+	em.Result.AddNode(node)
+	em.Result.AddEdge(em.Edge(tsemitter.EdgeSpec{
+		From: em.FileID, To: basetypes.ToNodeFromID(node.ID), Kind: basetypes.EdgeContains,
 		SourceFile: em.FilePath, Line: line,
-	}
-	em.Result.AddEdge(em.PrepareEdge(edge))
+	}))
 	importToNode := basetypes.ToNode{NodeKind: basetypes.KindImport, PkgName: name, Name: name, ImportType: basetypes.ImportTypeModule, Language: basetypes.LanguagePython, IsResolved: false, Alias: alias}
 	localName := displayName
 	if alias != "" {
@@ -133,22 +126,15 @@ func (h *PyHandler) emitImportFrom(
 	meta := basetypes.ApplyImportClassificationMeta(map[string]any{
 		basetypes.MetaPath: module,
 	}, importSource)
-	node := &basetypes.Node{
-		Kind:      basetypes.KindImport,
-		Name:      module,
-		FilePath:  em.FilePath,
-		StartLine: line,
-		EndLine:   line,
-		Language:  basetypes.LanguagePython,
-		Meta:      meta,
-	}
-	em.PrepareNode(node)
-	em.Result.AddNode(em.PrepareNode(node))
-	containsEdge := &basetypes.Edge{
-		From: em.FileID, To: node.ID, Kind: basetypes.EdgeContains,
+	node := em.Node(tsemitter.NodeSpec{
+		Kind: basetypes.KindImport, Name: module, FilePath: em.FilePath,
+		StartLine: line, EndLine: line, Language: basetypes.LanguagePython, Meta: meta,
+	})
+	em.Result.AddNode(node)
+	em.Result.AddEdge(em.Edge(tsemitter.EdgeSpec{
+		From: em.FileID, To: basetypes.ToNodeFromID(node.ID), Kind: basetypes.EdgeContains,
 		SourceFile: em.FilePath, Line: line,
-	}
-	em.Result.AddEdge(em.PrepareEdge(containsEdge))
+	}))
 	moduleToNode := basetypes.ToNode{NodeKind: basetypes.KindImport, PkgName: module, Name: module, ImportType: basetypes.ImportTypeModule, Language: basetypes.LanguagePython, IsResolved: false}
 	edgeMeta := map[string]any(nil)
 	if len(bindings) == 0 && pyImportFromHasWildcard(stmt, src) {
