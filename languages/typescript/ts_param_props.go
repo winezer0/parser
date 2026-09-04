@@ -34,7 +34,7 @@ func (h *TSHandler) emitConstructorParamProp(m prequery.QueryResult, em *tsemitt
 	if owner.ID == "" && owner.Name == "" {
 		return
 	}
-	em.Result.AddEdge(em.PrepareEdge(em.Edge(tsemitter.EdgeSpec{From: id, To: owner, Kind: basetypes.EdgeMemberOf, Line: def.StartLine + 1})))
+	em.Result.AddEdge(em.Edge(tsemitter.EdgeSpec{From: id, To: owner, Kind: basetypes.EdgeMemberOf, Line: def.StartLine + 1}))
 }
 
 // extractTSParamType extracts type text from a required_parameter node

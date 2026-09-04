@@ -218,7 +218,7 @@ func (w *csFlowWalker) handleReturn(node *sitter.Node) {
 			w.facts.AddReturn(basetypes.ReturnFact{Source: srcID, Target: w.ownerID, Line: line, Kind: kind})
 			continue
 		}
-		w.em.Result.AddEdge(w.em.PrepareEdge(w.em.Edge(tsemitter.EdgeSpec{From: srcID, To: ownerNode, Kind: kind, Line: line})))
+		w.em.Result.AddEdge(w.em.Edge(tsemitter.EdgeSpec{From: srcID, To: ownerNode, Kind: kind, Line: line}))
 	}
 }
 

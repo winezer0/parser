@@ -18,14 +18,6 @@ var (
 	sqlRustRe      = regexp.MustCompile(`\b(query|query_as|execute|sqlx::query|diesel::sql_query)!?\s*\(\s*['"]`)
 )
 
-// SQLCallPlaceholderWithContext generates a placeholder node ID for an SQL function call with ParserContext.
-func SQLCallPlaceholderWithContext(fn string, pc *basetypes.ParserContext) string {
-	return basetypes.ToNodeIDWithContext(
-		basetypes.ToNode{NodeKind: basetypes.KindFunction, Name: fn, QualName: "sqlfn", IsResolved: false},
-		pc,
-	)
-}
-
 // EmitSQLCallsiteEdges emits SQL callsite edges whose targets use ParserContext-aware unresolved ToNode values.
 func EmitSQLCallsiteEdges(src []byte, callerFor func(line int) string, em *tsemitter.NodeEmitter) {
 	if em == nil || em.Result == nil || callerFor == nil {

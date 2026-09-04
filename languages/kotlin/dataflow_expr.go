@@ -282,7 +282,7 @@ func (w *ktFlowWalker) emitKotlinValueFlow(fromID, toID string, line int) {
 		return
 	}
 	toNode := basetypes.ToNode{ID: toID, IsResolved: true}
-	w.em.Result.AddEdge(w.em.PrepareEdge(w.em.Edge(tsemitter.EdgeSpec{From: fromID, To: toNode, Kind: basetypes.EdgeValueFlow, Line: line})))
+	w.em.Result.AddEdge(w.em.Edge(tsemitter.EdgeSpec{From: fromID, To: toNode, Kind: basetypes.EdgeValueFlow, Line: line}))
 }
 
 // emitKotlinReturnsToExpr Emits if the expression contains a call to EdgeReturnsTo

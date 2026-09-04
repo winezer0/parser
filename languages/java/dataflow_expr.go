@@ -298,6 +298,6 @@ func (w *javaFlowWalker) emitJavaReturnsTo(fromNodes []string, line int) {
 		if from == "" {
 			continue
 		}
-		w.em.Result.AddEdge(w.em.PrepareEdge(w.em.Edge(tsemitter.EdgeSpec{From: from, To: ownerNode, Kind: basetypes.EdgeReturnsTo, Line: line})))
+		w.em.Result.AddEdge(w.em.Edge(tsemitter.EdgeSpec{From: from, To: ownerNode, Kind: basetypes.EdgeReturnsTo, Line: line}))
 	}
 }

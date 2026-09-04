@@ -66,7 +66,7 @@ func (h *JSHandler) emitClass(m prequery.QueryResult, em *tsemitter.NodeEmitter,
 					text = text[idx+1:]
 				}
 				toNode := basetypes.ToNode{Name: text, Language: basetypes.LanguageJavaScript, NodeKind: basetypes.KindType, IsResolved: false}
-				em.Result.AddEdge(em.PrepareEdge(em.Edge(tsemitter.EdgeSpec{From: id, To: toNode, Kind: basetypes.EdgeExtends, Line: def.StartLine + 1})))
+				em.Result.AddEdge(em.Edge(tsemitter.EdgeSpec{From: id, To: toNode, Kind: basetypes.EdgeExtends, Line: def.StartLine + 1}))
 			}
 		}
 	}
