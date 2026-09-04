@@ -28,7 +28,7 @@ func (h *KtHandler) emitClass(m prequery.QueryResult, em *tsemitter.NodeEmitter,
 	em.Result.AddEdge(em.Edge(tsemitter.EdgeSpec{From: em.FileID, To: basetypes.ToNode{ID: nodeAuto25.ID, IsResolved: true}, Kind: basetypes.EdgeDefines, Line: def.StartLine + 1}))
 	id := nodeAuto25.ID
 	h.emitKotlinAnnotationEdges(def.Node, id, src, em, annotationSeen)
-	h.emitKotlinTypeRelations(def.Node, src, em.FilePath, id, em.Result)
+	h.emitKotlinTypeRelations(def.Node, src, id, em)
 	h.emitKotlinEnumMembers(def.Node, src, id, name, em)
 }
 
@@ -255,6 +255,6 @@ func (h *KtHandler) emitProperty(m prequery.QueryResult, em *tsemitter.NodeEmitt
 		em.Result.AddEdge(em.PrepareEdge(edge))
 	}
 	if fieldType, ok := meta[basetypes.MetaFieldType].(string); ok {
-		h.emitKotlinTypedAsEdge(id, fieldType, em.FilePath, def.StartLine+1, em.Result)
+		h.emitKotlinTypedAsEdge(id, fieldType, def.StartLine+1, em)
 	}
 }
