@@ -77,28 +77,20 @@ func EmitExpoModuleNodes(src []byte, em *tsemitter.NodeEmitter, seen map[string]
 			continue
 		}
 		seen[dedupKey] = true
-		node := &basetypes.Node{
-			Kind:      basetypes.KindMethod,
-			Name:      ex.Method,
-			FilePath:  filePath,
-			StartLine: line,
-			EndLine:   line,
-			Language:  language,
+		node := em.Node(tsemitter.NodeSpec{
+			Kind: basetypes.KindMethod, Name: ex.Method, FilePath: filePath,
+			StartLine: line, EndLine: line, Language: language,
 			Meta: map[string]any{
 				basetypes.MetaExpoModule: ex.Module,
 				basetypes.MetaExpoMethod: ex.Method,
 				basetypes.MetaExpoAsync:  ex.Async,
 			},
-		}
+		})
 		node = em.PrepareNode(node)
 		result.AddNode(node)
-		edge := &basetypes.Edge{
-			From:       fileID,
-			To:         node.ID,
-			Kind:       basetypes.EdgeDefines,
-			SourceFile: filePath,
-			Line:       line,
-		}
-		result.AddEdge(em.PrepareEdge(edge))
+		result.AddEdge(em.Edge(tsemitter.EdgeSpec{
+			From: fileID, To: basetypes.ToNode{ID: node.ID, IsResolved: true},
+			Kind: basetypes.EdgeDefines, SourceFile: filePath, Line: line,
+		}))
 	}
 }

@@ -4,6 +4,7 @@ import (
 	"testing"
 
 	"github.com/winezer0/parser/basetypes"
+	"github.com/winezer0/parser/tsemitter"
 )
 
 // TestEmitFnValueCandidates_UsesASTInferredOrigin Verifies that function value reference candidates use a structured AST origin.
@@ -16,7 +17,8 @@ func TestEmitFnValueCandidates_UsesASTInferredOrigin(t *testing.T) {
 		Line:     8,
 	}}
 
-	EmitFnValueCandidates(result, cands, nil)
+	em := tsemitter.NewNodeEmitter(nil, "router.go", "router.go", basetypes.LanguageGo, result)
+	EmitFnValueCandidates(em, cands)
 
 	if len(result.Edges) != 1 {
 		t.Fatalf("expected 1 edge, got %d", len(result.Edges))

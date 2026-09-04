@@ -328,7 +328,7 @@ func (h *TSHandler) ProcessBaseValueFlow(src []byte, em *tsemitter.NodeEmitter, 
 
 // ProcessFramework emits TypeScript framework templates and Fabric component facts.
 func (h *TSHandler) ProcessFramework(src []byte, em *tsemitter.NodeEmitter, ctx *basetypes.HandlerCtx) {
-	langutils.ApplyFrameworkTemplatePasses(src, em.FilePath, em.FileID, basetypes.LanguageTypeScript, em.Result, em.Context)
+	langutils.ApplyFrameworkTemplatePasses(src, em.FileID, basetypes.LanguageTypeScript, em)
 	langutils.EmitFabricComponentNodes(src, em)
 }
 

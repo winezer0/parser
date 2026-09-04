@@ -52,19 +52,14 @@ func mineRNNativeEmits(src []byte, re *regexp.Regexp, callerLookup func(line int
 		if caller == "" {
 			continue
 		}
-		eventNode := &basetypes.Node{
-			Kind:      basetypes.KindEvent,
-			Name:      name,
-			FilePath:  filePath,
-			Language:  language,
-			StartLine: line,
-			EndLine:   line,
-			Meta: map[string]any{
+		eventNode := em.Node(tsemitter.NodeSpec{
+			Kind: basetypes.KindEvent, Name: name, FilePath: filePath, Language: language,
+			StartLine: line, EndLine: line, Meta: map[string]any{
 				basetypes.MetaEventKind: basetypes.EventKindPubSub,
 				basetypes.MetaTransport: RNNativeEventTransport,
 				basetypes.MetaName:      name,
 			},
-		}
+		})
 		eventNode = em.PrepareNode(eventNode)
 		// Deduplicate event node by ID
 		var exists bool
@@ -77,18 +72,14 @@ func mineRNNativeEmits(src []byte, re *regexp.Regexp, callerLookup func(line int
 		if !exists {
 			result.AddNode(eventNode)
 		}
-		edge := &basetypes.Edge{
-			From:       caller,
-			To:         eventNode.ID,
-			Kind:       basetypes.EdgeListensOn,
-			SourceFile: filePath,
-			Line:       line,
-			Origin:     basetypes.OriginASTInferred,
-			Meta: map[string]any{
+		edge := em.Edge(tsemitter.EdgeSpec{
+			From: caller, To: basetypes.ToNode{ID: eventNode.ID, IsResolved: true},
+			Kind: basetypes.EdgeListensOn, SourceFile: filePath, Line: line,
+			Origin: basetypes.OriginASTInferred, Meta: map[string]any{
 				basetypes.MetaMethod:    "sendEventWithName",
 				basetypes.MetaTransport: RNNativeEventTransport,
 			},
-		}
+		})
 		result.AddEdge(em.PrepareEdge(edge))
 	}
 }

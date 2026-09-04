@@ -218,8 +218,8 @@ func (h *PyHandler) ProcessStructuralFacts(src []byte, em *tsemitter.NodeEmitter
 	}
 	h.emitPythonReads(em, src, hc.tenv)
 	h.emitPythonWrites(em, src, hc.tenv)
-	langutils.CaptureFnValueCandidates(em.Result, em.Root, em.FilePath, src, em.Context)
-	langutils.CaptureValueRefCandidates(em.Result, em.Root, em.FilePath, src, em.Context)
+	langutils.CaptureFnValueCandidates(em, src)
+	langutils.CaptureValueRefCandidates(em, src)
 	langutils.MaybeEnrichDatabricks(src, em)
 }
 

@@ -84,8 +84,13 @@ func (h *JSHandler) emitJSFunctionShapeSubGraph(ownerID string, declNode *sitter
 	}))
 }
 
+type jsFunctionShape struct {
+	Meta     map[string]any
+	ArgCount *basetypes.ArityRange
+}
+
 // emitJSFunctionShape extracts parameter and return type metadata of JS/TS functions/methods.
-func (h *JSHandler) emitJSFunctionShape(node *sitter.Node, src []byte, target *basetypes.Node) {
+func (h *JSHandler) emitJSFunctionShape(node *sitter.Node, src []byte, target *jsFunctionShape) {
 	if node == nil || target == nil {
 		return
 	}

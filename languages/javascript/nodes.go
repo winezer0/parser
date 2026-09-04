@@ -14,7 +14,7 @@ func (h *JSHandler) emitFunction(m prequery.QueryResult, em *tsemitter.NodeEmitt
 	if !em.TryAdd(em.DupeKey(name)) {
 		return
 	}
-	temp := &basetypes.Node{ArgCount: jsCallableArgCount(def.Node, src)}
+	temp := &jsFunctionShape{ArgCount: jsCallableArgCount(def.Node, src)}
 	h.emitJSFunctionShape(def.Node, src, temp)
 	nodeAuto18 := em.Node(tsemitter.NodeSpec{Kind: basetypes.KindFunction, Name: name, StartLine: def.StartLine + 1, StartCol: def.StartCol, EndLine: def.EndLine + 1, EndCol: def.EndCol, TypeName: "", Meta: temp.Meta, ArgCount: temp.ArgCount})
 	em.Result.AddNode(nodeAuto18)
@@ -29,7 +29,7 @@ func (h *JSHandler) emitArrow(m prequery.QueryResult, em *tsemitter.NodeEmitter,
 	if !em.TryAdd(em.DupeKey(name)) {
 		return ""
 	}
-	temp := &basetypes.Node{ArgCount: jsCallableArgCount(def.Node, src)}
+	temp := &jsFunctionShape{ArgCount: jsCallableArgCount(def.Node, src)}
 	h.emitJSFunctionShape(def.Node, src, temp)
 	nodeAuto30 := em.Node(tsemitter.NodeSpec{Kind: basetypes.KindFunction, Name: name, StartLine: def.StartLine + 1, StartCol: def.StartCol, EndLine: def.EndLine + 1, EndCol: def.EndCol, TypeName: "", Meta: temp.Meta, ArgCount: temp.ArgCount})
 	em.Result.AddNode(nodeAuto30)
@@ -76,7 +76,7 @@ func (h *JSHandler) emitClass(m prequery.QueryResult, em *tsemitter.NodeEmitter,
 func (h *JSHandler) emitArrowField(m prequery.QueryResult, em *tsemitter.NodeEmitter, src []byte) {
 	name := m.Captures["objfn.name"].Text
 	def := m.Captures["objfn.def"]
-	temp := &basetypes.Node{ArgCount: jsCallableArgCount(def.Node, src)}
+	temp := &jsFunctionShape{ArgCount: jsCallableArgCount(def.Node, src)}
 	h.emitJSFunctionShape(def.Node, src, temp)
 	nodeAuto71 := em.Node(tsemitter.NodeSpec{Kind: basetypes.KindFunction, Name: name, StartLine: def.StartLine + 1, StartCol: def.StartCol, EndLine: def.EndLine + 1, EndCol: def.EndCol, TypeName: "", Meta: temp.Meta, ArgCount: temp.ArgCount})
 	em.Result.AddNode(nodeAuto71)
@@ -92,7 +92,7 @@ func (h *JSHandler) emitMethod(m prequery.QueryResult, em *tsemitter.NodeEmitter
 	if !em.TryAdd(em.DupeKey(name)) {
 		return ""
 	}
-	temp := &basetypes.Node{ArgCount: jsCallableArgCount(def.Node, src)}
+	temp := &jsFunctionShape{ArgCount: jsCallableArgCount(def.Node, src)}
 	if className != "" {
 		if temp.Meta == nil {
 			temp.Meta = map[string]any{}
@@ -119,7 +119,7 @@ func (h *JSHandler) emitClassArrowField(m prequery.QueryResult, em *tsemitter.No
 	if className == "" {
 		return
 	}
-	temp := &basetypes.Node{ArgCount: jsCallableArgCount(def.Node, src), Meta: map[string]any{basetypes.MetaReceiver: className}}
+	temp := &jsFunctionShape{ArgCount: jsCallableArgCount(def.Node, src), Meta: map[string]any{basetypes.MetaReceiver: className}}
 	h.emitJSFunctionShape(def.Node, src, temp)
 	methodID := em.Result.AddNode(em.Node(tsemitter.NodeSpec{Kind: basetypes.KindMethod, Name: name, StartLine: def.StartLine + 1, StartCol: def.StartCol, EndLine: def.EndLine + 1, EndCol: def.EndCol, TypeName: className, Meta: temp.Meta, ArgCount: temp.ArgCount}))
 	h.emitJSFunctionShapeSubGraph(methodID, def.Node, src, em, def.StartLine+1)
@@ -149,7 +149,7 @@ func (h *JSHandler) emitAnonymousArrow(m prequery.QueryResult, em *tsemitter.Nod
 	if !em.TryAddID(id) {
 		return
 	}
-	temp := &basetypes.Node{ArgCount: jsCallableArgCount(def.Node, src)}
+	temp := &jsFunctionShape{ArgCount: jsCallableArgCount(def.Node, src)}
 	h.emitJSFunctionShape(def.Node, src, temp)
 	nodeAuto141 := em.Node(tsemitter.NodeSpec{Kind: basetypes.KindFunction, Name: "<anonymous>", StartLine: def.StartLine + 1, StartCol: def.StartCol, EndLine: def.EndLine + 1, EndCol: def.EndCol, TypeName: "", Meta: temp.Meta, ArgCount: temp.ArgCount})
 	em.Result.AddNode(nodeAuto141)
@@ -167,7 +167,7 @@ func (h *JSHandler) emitAnonymousArrowPair(m prequery.QueryResult, em *tsemitter
 	if !em.TryAdd(em.DupeKey(key.Text)) {
 		return
 	}
-	temp := &basetypes.Node{ArgCount: jsCallableArgCount(def.Node, src)}
+	temp := &jsFunctionShape{ArgCount: jsCallableArgCount(def.Node, src)}
 	h.emitJSFunctionShape(def.Node, src, temp)
 	nodeAuto156 := em.Node(tsemitter.NodeSpec{Kind: basetypes.KindFunction, Name: key.Text, StartLine: def.StartLine + 1, StartCol: def.StartCol, EndLine: def.EndLine + 1, EndCol: def.EndCol, TypeName: "", Meta: temp.Meta, ArgCount: temp.ArgCount})
 	em.Result.AddNode(nodeAuto156)
@@ -182,7 +182,7 @@ func (h *JSHandler) emitObjectMethod(m prequery.QueryResult, em *tsemitter.NodeE
 	if !em.TryAdd(em.DupeKey(name)) {
 		return
 	}
-	temp := &basetypes.Node{ArgCount: jsCallableArgCount(def.Node, src)}
+	temp := &jsFunctionShape{ArgCount: jsCallableArgCount(def.Node, src)}
 	h.emitJSFunctionShape(def.Node, src, temp)
 	nodeAuto168 := em.Node(tsemitter.NodeSpec{Kind: basetypes.KindFunction, Name: name, StartLine: def.StartLine + 1, StartCol: def.StartCol, EndLine: def.EndLine + 1, EndCol: def.EndCol, TypeName: "", Meta: temp.Meta, ArgCount: temp.ArgCount})
 	em.Result.AddNode(nodeAuto168)

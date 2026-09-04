@@ -89,8 +89,8 @@ func (h *JavaHandler) ExtractNodes(src []byte, em *tsemitter.NodeEmitter, ctx *b
 	}
 	// Post-processing: aggregate Shape from emitted field nodes to type nodes
 	h.buildJavaShapes(em)
-	langutils.CaptureValueRefCandidates(em.Result, em.Root, em.FilePath, src, em.Context)
-	langutils.CaptureFnValueCandidates(em.Result, em.Root, em.FilePath, src, em.Context)
+	langutils.CaptureValueRefCandidates(em, src)
+	langutils.CaptureFnValueCandidates(em, src)
 
 	ctx.Set(javaCtxKey, &javaHandlerContext{
 		calls:          st.calls,

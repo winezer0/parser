@@ -40,19 +40,14 @@ func EmitAnnotationEdge(
 	annoID := AnnotationNodeIDWithContext(lang, name, em.Context)
 	if !seen[annoID] {
 		seen[annoID] = true
-		node := &basetypes.Node{
-			ID:        annoID,
-			Kind:      basetypes.KindType,
-			Name:      name,
-			FilePath:  em.FilePath,
-			StartLine: line,
-			EndLine:   line,
-			Language:  lang,
+		node := em.Node(tsemitter.NodeSpec{
+			ID: annoID, Kind: basetypes.KindType, Name: name, FilePath: em.FilePath,
+			StartLine: line, EndLine: line, Language: lang,
 			Meta: map[string]any{
 				basetypes.MetaKind:      basetypes.SubKindAnnotation,
 				basetypes.MetaSynthetic: true,
 			},
-		}
+		})
 		em.Result.AddNode(em.PrepareNode(node))
 	}
 	var edgeMeta map[string]any

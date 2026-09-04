@@ -222,22 +222,15 @@ func addParserOwnedFieldNode(em *tsemitter.NodeEmitter, name, receiver string, l
 	if em.HasNode(id) {
 		return id
 	}
-	node := &basetypes.Node{
-		ID:        id,
-		Kind:      basetypes.KindField,
-		Name:      name,
-		FilePath:  em.FilePath,
-		StartLine: line,
-		EndLine:   line,
-		PkgName:   em.PkgName,
-		TypeName:  receiver,
-		Language:  em.Language,
+	node := em.Node(tsemitter.NodeSpec{
+		ID: id, Kind: basetypes.KindField, Name: name, FilePath: em.FilePath,
+		StartLine: line, EndLine: line, PkgName: em.PkgName,
+		TypeName: receiver, Language: em.Language,
 		Meta: map[string]any{
 			basetypes.MetaReceiverType: receiver,
 			basetypes.MetaSource:       "local",
 		},
-	}
-	node = em.PrepareNode(node)
+	})
 	em.Result.AddNode(node)
 	return id
 }

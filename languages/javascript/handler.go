@@ -303,7 +303,7 @@ func (h *JSHandler) ProcessFramework(src []byte, em *tsemitter.NodeEmitter, ctx 
 			h.emitJSXRenderEdges(n.ID, entry.Body, src, em.FilePath, em.Result, em)
 		}
 	}
-	langutils.ApplyFrameworkTemplatePasses(src, em.FilePath, em.FileID, basetypes.LanguageJavaScript, em.Result, em.Context)
+	langutils.ApplyFrameworkTemplatePasses(src, em.FileID, basetypes.LanguageJavaScript, em)
 	langutils.EmitFabricComponentNodes(src, em)
 }
 

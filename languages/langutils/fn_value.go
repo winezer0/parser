@@ -2,6 +2,7 @@ package langutils
 
 import (
 	"github.com/winezer0/parser/basetypes"
+	"github.com/winezer0/parser/tsemitter"
 	sitter "github.com/winezer0/parser/tsitter"
 )
 
@@ -14,10 +15,11 @@ type FnValueCandidate struct {
 }
 
 // CaptureFnValueCandidates records functions as candidates for value references
-func CaptureFnValueCandidates(result *basetypes.ExtractionResult, root *sitter.Node, filePath string, src []byte, pc *basetypes.ParserContext) {
-	if root == nil || result == nil {
+func CaptureFnValueCandidates(em *tsemitter.NodeEmitter, src []byte) {
+	if em == nil || em.Root == nil || em.Result == nil {
 		return
 	}
+	result, root, filePath := em.Result, em.Root, em.FilePath
 	funcs := map[string]bool{}
 	for _, n := range result.Nodes {
 		if n == nil || n.FilePath != filePath {
@@ -59,7 +61,7 @@ func CaptureFnValueCandidates(result *basetypes.ExtractionResult, root *sitter.N
 		seen[key] = true
 		cands = append(cands, FnValueCandidate{FromID: fromID, Name: name, FilePath: filePath, Line: line})
 	})
-	EmitFnValueCandidates(result, cands, pc)
+	EmitFnValueCandidates(em, cands)
 }
 
 func byteAfterIdentStartsCall(src []byte, i int) bool {
@@ -77,25 +79,23 @@ func byteAfterIdentStartsCall(src []byte, i int) bool {
 }
 
 // EmitFnValueCandidates appends placeholder reference edges
-func EmitFnValueCandidates(result *basetypes.ExtractionResult, cands []FnValueCandidate, pc *basetypes.ParserContext) {
+func EmitFnValueCandidates(em *tsemitter.NodeEmitter, cands []FnValueCandidate) {
+	if em == nil || em.Result == nil {
+		return
+	}
 	for _, c := range cands {
 		if c.FromID == "" || c.Name == "" {
 			continue
 		}
-		toNode := basetypes.ToNode{NodeKind: basetypes.KindFunction, Name: c.Name, IsResolved: false}
-		edge := &basetypes.Edge{
-			From:       c.FromID,
-			To:         basetypes.ToNodeIDWithContext(toNode, pc),
-			Kind:       basetypes.EdgeReferences,
-			SourceFile: c.FilePath,
-			Line:       c.Line,
-			Origin:     basetypes.OriginASTInferred,
-			Vias:       []string{basetypes.ViaCallbackCandidate},
+		em.Result.AddEdge(em.Edge(tsemitter.EdgeSpec{
+			From: c.FromID,
+			To:   basetypes.ToNode{NodeKind: basetypes.KindFunction, Name: c.Name, IsResolved: false},
+			Kind: basetypes.EdgeReferences, SourceFile: c.FilePath, Line: c.Line,
+			Origin: basetypes.OriginASTInferred, Vias: []string{basetypes.ViaCallbackCandidate},
 			Meta: map[string]any{
 				basetypes.MetaFnValueName: c.Name,
 				basetypes.MetaRefContext:  basetypes.RefContextCallback,
 			},
-		}
-		result.AddEdge(edge)
+		}))
 	}
 }

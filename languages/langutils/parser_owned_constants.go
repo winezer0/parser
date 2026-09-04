@@ -4,6 +4,7 @@ import (
 	"strings"
 
 	"github.com/winezer0/parser/basetypes"
+	"github.com/winezer0/parser/tsemitter"
 )
 
 func (m *parserOwnedNodeMaterializer) constantNodeID(edge *basetypes.Edge, tn basetypes.ToNode) string {
@@ -33,22 +34,13 @@ func (m *parserOwnedNodeMaterializer) constantNodeID(edge *basetypes.Edge, tn ba
 }
 
 func (m *parserOwnedNodeMaterializer) addConstantNode(id, name string, line, col int, lang string) {
-	node := &basetypes.Node{
-		ID:                id,
-		Kind:              basetypes.KindConstant,
-		Name:              name,
-		FilePath:          m.em.FilePath,
-		StartLine:         line,
-		EndLine:           line,
-		StartCol:          col,
-		Language:          lang,
-		PkgName:           "inline",
-		DeclarationOrigin: basetypes.DeclarationInline,
-		Meta: map[string]any{
+	node := m.em.Node(tsemitter.NodeSpec{
+		ID: id, Kind: basetypes.KindConstant, Name: name, FilePath: m.em.FilePath,
+		StartLine: line, EndLine: line, StartCol: col, Language: lang, PkgName: "inline",
+		DeclarationOrigin: basetypes.DeclarationInline, Meta: map[string]any{
 			basetypes.MetaValue: name,
 		},
-	}
-	node = m.em.PrepareNode(node)
+	})
 	m.em.Result.AddNode(node)
 	m.seen[id] = true
 	if !m.consts[id] {
