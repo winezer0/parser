@@ -111,24 +111,21 @@ func (h *GoHandler) emitGoGinRoutes(events []goGinEvent, callerLookup func(line 
 			if len(paramNames) > 0 {
 				meta[basetypes.MetaPathParams] = paramNames
 			}
-			node := &basetypes.Node{
+			em.Result.AddNode(em.Node(tsemitter.NodeSpec{
 				ID: routeID, Kind: basetypes.KindEvent, Name: canonical,
 				FilePath: em.FilePath, Language: basetypes.LanguageGo,
-				StartLine: e.line, EndLine: e.line,
-				Meta: meta,
-			}
-			em.Result.AddNode(em.PrepareNode(node))
+				StartLine: e.line, EndLine: e.line, Meta: meta,
+			}))
 		}
-		edge := &basetypes.Edge{
-			From: callerID, To: routeID, Kind: basetypes.EdgeEmits,
+		em.Result.AddEdge(em.Edge(tsemitter.EdgeSpec{
+			From: callerID, To: basetypes.ToNodeFromID(routeID), Kind: basetypes.EdgeEmits,
 			SourceFile: em.FilePath, Line: e.line, Origin: basetypes.OriginASTInferred,
 			Meta: map[string]any{
 				basetypes.MetaMethod:     e.method,
 				basetypes.MetaFramework:  e.framework,
 				basetypes.MetaContractID: contractID,
 			},
-		}
-		em.Result.AddEdge(em.PrepareEdge(edge))
+		}))
 	}
 }
 

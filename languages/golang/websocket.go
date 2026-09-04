@@ -60,9 +60,8 @@ func (h *GoHandler) emitGoWebSocketEvents(events []goGinEvent, callerLookup func
 			continue
 		}
 		contractID := graphrelations.BuildContractID("ws", "", e.path)
-		node := &basetypes.Node{
-			Kind:     basetypes.KindEvent,
-			Name:     e.path,
+		node := em.Node(tsemitter.NodeSpec{
+			Kind: basetypes.KindEvent, Name: e.path,
 			FilePath: em.FilePath, Language: basetypes.LanguageGo,
 			StartLine: e.line, EndLine: e.line,
 			Meta: map[string]any{
@@ -70,18 +69,16 @@ func (h *GoHandler) emitGoWebSocketEvents(events []goGinEvent, callerLookup func
 				basetypes.MetaPath:       e.path,
 				basetypes.MetaContractID: contractID,
 			},
-		}
-		em.PrepareNode(node)
+		})
 		if _, ok := seen[node.ID]; !ok {
 			seen[node.ID] = struct{}{}
-			em.Result.AddNode(em.PrepareNode(node))
+			em.Result.AddNode(node)
 		}
-		edge := &basetypes.Edge{
-			From: callerID, To: node.ID, Kind: basetypes.EdgeEmits,
+		em.Result.AddEdge(em.Edge(tsemitter.EdgeSpec{
+			From: callerID, To: basetypes.ToNodeFromID(node.ID), Kind: basetypes.EdgeEmits,
 			SourceFile: em.FilePath, Line: e.line, Origin: basetypes.OriginASTInferred,
 			Meta: map[string]any{basetypes.MetaMethod: e.method, basetypes.MetaFramework: basetypes.FrameworkWebSocket},
-		}
-		em.Result.AddEdge(em.PrepareEdge(edge))
+		}))
 	}
 }
 
@@ -123,19 +120,17 @@ func (h *GoHandler) emitGoWebSocketEdges(src []byte, em *tsemitter.NodeEmitter, 
 		nodeID := basetypes.ToNodeIDWithContext(basetypes.ToNode{NodeKind: basetypes.KindEvent, Name: topic, Ecosys: "pubsub", QualName: transportWebSocket, IsResolved: true}, em.Context)
 		if !seenNode[nodeID] {
 			seenNode[nodeID] = true
-			node := &basetypes.Node{
+			em.Result.AddNode(em.Node(tsemitter.NodeSpec{
 				ID: nodeID, Kind: basetypes.KindEvent, Name: topic,
 				FilePath: em.FilePath, Language: basetypes.LanguageGo, Ecosys: "pubsub",
 				StartLine: line, EndLine: line,
 				Meta: map[string]any{basetypes.MetaEventKind: basetypes.EventKindPubSub, basetypes.MetaTransport: transportWebSocket, basetypes.MetaName: topic},
-			}
-			em.Result.AddNode(em.PrepareNode(node))
+			}))
 		}
-		edge := &basetypes.Edge{
-			From: callerID, To: nodeID, Kind: basetypes.EdgeListensOn,
+		em.Result.AddEdge(em.Edge(tsemitter.EdgeSpec{
+			From: callerID, To: basetypes.ToNodeFromID(nodeID), Kind: basetypes.EdgeListensOn,
 			SourceFile: em.FilePath, Line: line, Origin: basetypes.OriginASTInferred,
 			Meta: map[string]any{basetypes.MetaMethod: "upgrade", basetypes.MetaTransport: transportWebSocket},
-		}
-		em.Result.AddEdge(em.PrepareEdge(edge))
+		}))
 	}
 }
