@@ -24,7 +24,7 @@ func (h *CppHandler) emitClass(m prequery.QueryResult, em *tsemitter.NodeEmitter
 	}
 	em.Seen[classID] = true
 	node := em.Node(tsemitter.NodeSpec{
-		Kind: basetypes.KindType, Name: className, StartLine: def.StartLine + 1, EndLine: def.EndLine + 1,
+		ID: classID, Kind: basetypes.KindType, Name: className, StartLine: def.StartLine + 1, EndLine: def.EndLine + 1,
 		Language: basetypes.LanguageCpp, StartCol: def.StartCol, EndCol: def.EndCol,
 	})
 	em.Result.AddNode(node)
@@ -101,7 +101,7 @@ func (h *CppHandler) addMethodFromNode(funcNode *sitter.Node, src []byte, filePa
 	h.emitCppTemplateParams(funcNode, id, src, filePath, result, pc, em)
 	stampCppFunctionShape(funcNode, src, meta)
 	node := em.Node(tsemitter.NodeSpec{
-		Kind: basetypes.KindMethod, Name: methodName, TypeName: className,
+		ID: id, Kind: basetypes.KindMethod, Name: methodName, TypeName: className,
 		FilePath: filePath, StartLine: startLine, EndLine: endLine,
 		Language: basetypes.LanguageCpp, ArgCount: cppCallableArgCount(funcNode, src), Meta: meta,
 		StartCol: int(funcNode.StartPoint().Column), EndCol: int(funcNode.EndPoint().Column),
@@ -141,7 +141,7 @@ func (h *CppHandler) emitClassMethod(m prequery.QueryResult, em *tsemitter.NodeE
 	meta := map[string]any{basetypes.MetaReceiver: className}
 	stampCppFunctionShape(def.Node, src, meta)
 	node := em.Node(tsemitter.NodeSpec{
-		Kind: basetypes.KindMethod, Name: name, TypeName: className,
+		ID: id, Kind: basetypes.KindMethod, Name: name, TypeName: className,
 		StartLine: def.StartLine + 1, EndLine: def.EndLine + 1,
 		Language: basetypes.LanguageCpp, ArgCount: cppCallableArgCount(def.Node, src), Meta: meta,
 		StartCol: def.StartCol, EndCol: def.EndCol,

@@ -220,6 +220,23 @@ func TestNodeEmitterSpecsCarryStaticFields(t *testing.T) {
 	}
 }
 
+func TestNodeEmitterNodePreservesExplicitID(t *testing.T) {
+	result := &basetypes.ExtractionResult{}
+	em := NewNodeEmitter(nil, "main.go", "main.go", basetypes.LanguageGo, result)
+	expected := basetypes.ToNode{
+		NodeKind: basetypes.KindParam, Name: "value", FilePath: "main.go",
+		StartLine: 3, PosIndex: 1, Language: basetypes.LanguageGo, IsResolved: false,
+	}.ToNodeID()
+
+	node := em.Node(NodeSpec{
+		ID: expected, Kind: basetypes.KindParam, Name: "value", FilePath: "main.go",
+		StartLine: 3, Language: basetypes.LanguageGo,
+	})
+	if node.ID != expected {
+		t.Fatalf("Node ID = %q, want explicit ID %q", node.ID, expected)
+	}
+}
+
 func TestNodeEmitterPrepareEdgeAppliesContextToUnresolvedTo(t *testing.T) {
 	result := &basetypes.ExtractionResult{}
 	em := NewNodeEmitter(nil, "main.go", "file-id", "go", result)

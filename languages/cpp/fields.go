@@ -56,7 +56,7 @@ func (h *CppHandler) addFieldFromNode(node *sitter.Node, src []byte, filePath, c
 			meta[basetypes.MetaFieldType] = typeName
 		}
 		fieldNode := em.Node(tsemitter.NodeSpec{
-			Kind: basetypes.KindField, Name: name, TypeName: className, FilePath: filePath,
+			ID: id, Kind: basetypes.KindField, Name: name, TypeName: className, FilePath: filePath,
 			StartLine: int(child.StartPoint().Row) + 1, EndLine: int(child.EndPoint().Row) + 1,
 			Language: basetypes.LanguageCpp, Meta: meta, StartCol: 0, EndCol: 0,
 		})

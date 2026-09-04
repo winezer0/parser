@@ -28,6 +28,8 @@ type NodeEmitter struct {
 
 // NodeSpec describes the structured input used to construct a node.
 type NodeSpec struct {
+	// ID preserves a precomputed canonical or unresolved node identity when required.
+	ID                string
 	Kind              basetypes.NodeKind
 	Name              string
 	FilePath          string
@@ -123,7 +125,11 @@ func (e *NodeEmitter) Node(spec NodeSpec) *basetypes.Node {
 		SystemLayer:       spec.SystemLayer,
 	}
 	basetypes.ApplyParserContextToNode(node, e.Context)
-	node.InitNodeID()
+	if spec.ID != "" {
+		node.ID = spec.ID
+	} else {
+		node.InitNodeID()
+	}
 	node.UpdateQualName(spec.Name, spec.Kind)
 	return node
 }

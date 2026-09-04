@@ -37,12 +37,16 @@ func (h *CppHandler) emitCppTemplateParams(declNode *sitter.Node, ownerID string
 				continue
 			}
 			line := int(param.StartPoint().Row) + 1
+			gpID := basetypes.ToNodeIDWithContext(basetypes.ToNode{
+				NodeKind: basetypes.KindGenericParam, FilePath: filePath,
+				Name: paramName, StartLine: line, IsResolved: true,
+			}, pc)
 			meta := map[string]any{}
 			if constraint := cppTemplateParamConstraint(param, src); constraint != "" {
 				meta[basetypes.MetaBound] = constraint
 			}
 			paramNode := em.Node(tsemitter.NodeSpec{
-				Kind: basetypes.KindGenericParam, Name: paramName, FilePath: filePath,
+				ID: gpID, Kind: basetypes.KindGenericParam, Name: paramName, FilePath: filePath,
 				StartLine: line, EndLine: line, Language: basetypes.LanguageCpp,
 				StartCol: 0, EndCol: 0, Meta: meta,
 			})
