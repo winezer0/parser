@@ -100,26 +100,18 @@ func (h *PhpHandler) extractMethod(node *sitter.Node, src []byte, em *tsemitter.
 		return
 	}
 	name := nameNode.Content(src)
-	methodNode := &basetypes.Node{
-		Kind:      basetypes.KindMethod,
-		Name:      name,
-		TypeName:  ownerName,
-		PkgName:   em.PkgName,
-		FilePath:  em.FilePath,
-		StartLine: int(node.StartPoint().Row) + 1,
-		EndLine:   int(node.EndPoint().Row) + 1,
-		StartCol:  int(node.StartPoint().Column),
-		Language:  basetypes.LanguagePHP,
-		Meta:      map[string]any{basetypes.MetaReceiver: ownerName},
-	}
-	em.PrepareNode(methodNode)
+	methodNode := em.Node(tsemitter.NodeSpec{
+		Kind: basetypes.KindMethod, Name: name, TypeName: ownerName, PkgName: em.PkgName,
+		FilePath: em.FilePath, StartLine: int(node.StartPoint().Row) + 1,
+		EndLine: int(node.EndPoint().Row) + 1, StartCol: int(node.StartPoint().Column),
+		Language: basetypes.LanguagePHP, Meta: map[string]any{basetypes.MetaReceiver: ownerName},
+	})
 	if !em.TryAddID(methodNode.ID) {
 		return
 	}
-	methodNode.UpdateQualName(name, basetypes.KindMethod)
 	h.emitPHPFunctionShape(node, src, methodNode)
 	h.emitPHPDocCallableTypeEdges(node, src, em.FilePath, methodNode.ID, em.Result, em)
-	em.Result.AddNode(em.PrepareNode(methodNode))
+	em.Result.AddNode(methodNode)
 	em.Result.AddEdge(em.Edge(tsemitter.EdgeSpec{From: em.FileID, To: basetypes.ToNode{ID: methodNode.ID, IsResolved: true}, Kind: basetypes.EdgeDefines, Line: int(node.StartPoint().Row) + 1}))
 	em.Result.AddEdge(em.Edge(tsemitter.EdgeSpec{From: methodNode.ID, To: basetypes.ToNode{ID: ownerID, IsResolved: true}, Kind: basetypes.EdgeMemberOf, Line: int(node.StartPoint().Row) + 1}))
 	h.emitPHPFunctionShapeSubGraph(methodNode.ID, node, src, em, int(node.StartPoint().Row)+1)
@@ -227,14 +219,12 @@ func (h *PhpHandler) emitPHPProperty(input phpPropertyEmission) {
 	if input.fieldType != "" {
 		input.meta[basetypes.MetaFieldType] = input.fieldType
 	}
-	fieldNode := &basetypes.Node{
+	fieldNode := input.em.Node(tsemitter.NodeSpec{
 		ID: id, Kind: basetypes.KindField, Name: name, TypeName: input.ownerName,
-		PkgName: input.em.PkgName, FilePath: input.em.FilePath,
 		StartLine: line, EndLine: int(input.node.EndPoint().Row) + 1,
 		StartCol: int(input.node.StartPoint().Column), EndCol: int(input.node.EndPoint().Column),
 		Language: basetypes.LanguagePHP, Meta: input.meta,
-	}
-	fieldNode.UpdateQualName(name, basetypes.KindField)
+	})
 	input.em.Result.AddNode(input.em.PrepareNode(fieldNode))
 	input.em.Result.AddEdge(input.em.Edge(tsemitter.EdgeSpec{From: input.em.FileID, To: basetypes.ToNode{ID: id, IsResolved: true}, Kind: basetypes.EdgeDefines, Line: line}))
 	input.em.Result.AddEdge(input.em.Edge(tsemitter.EdgeSpec{From: id, To: basetypes.ToNode{ID: input.ownerID, IsResolved: true}, Kind: basetypes.EdgeMemberOf, Line: line}))

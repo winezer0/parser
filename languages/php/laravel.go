@@ -68,18 +68,11 @@ func (h *PhpHandler) emitLaravelMiddleware(methodNodes map[string]*sitter.Node, 
 							if !ok {
 								continue
 							}
-							actionBasenode := &basetypes.Node{
-								Kind:      basetypes.KindMethod,
-								Name:      action,
-								FilePath:  filePath,
+							actionBasenode := em.Node(tsemitter.NodeSpec{
+								Kind: basetypes.KindMethod, Name: action, FilePath: filePath,
 								StartLine: int(actionNode.StartPoint().Row) + 1,
 								EndLine:   int(actionNode.EndPoint().Row) + 1,
-								StartCol:  0,
-								PkgName:   "",
-								TypeName:  "",
-								ArgCount:  nil,
-							}
-							actionBasenode = em.PrepareNode(actionBasenode)
+							})
 							toNode := basetypes.ToNode{TypeName: mw.class, Method: "handle", Language: basetypes.LanguagePHP, NodeKind: basetypes.KindMethod, IsResolved: false}
 							meta := map[string]any{
 								basetypes.MetaDispatchMacro:     "middleware",

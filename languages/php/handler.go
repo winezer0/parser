@@ -124,8 +124,8 @@ func (h *PhpHandler) ProcessStructuralFacts(src []byte, em *tsemitter.NodeEmitte
 		return
 	}
 	tenv := phpBuildTypeEnv(em.Root, src)
-	h.phpEmitFieldReads(em.FilePath, em.Result, hc.propExprs, tenv, em.Context, hc.closureBodies)
-	h.phpEmitFieldWrites(em.FilePath, em.Result, hc.propExprs, tenv, em.Context, hc.closureBodies)
+	h.phpEmitFieldReads(hc.propExprs, tenv, em, hc.closureBodies)
+	h.phpEmitFieldWrites(hc.propExprs, tenv, em, hc.closureBodies)
 }
 
 // ProcessFullValueFlow emits complex PHP value propagation.

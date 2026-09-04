@@ -114,7 +114,7 @@ func (h *PhpHandler) emitSymfonyRoute(route phpSymfonyRoute, filePath string, em
 	node := h.buildSymfonyRouteNode(route, filePath, em)
 	if !phpResultHasNode(em.Result, node.ID) {
 		em.Result.AddNode(em.PrepareNode(node))
-		em.Result.AddEdge(em.PrepareEdge(phpDefinesEdge(em.FileID, node.ID, filePath, route.line)))
+		em.Result.AddEdge(em.PrepareEdge(phpDefinesEdge(em, em.FileID, node.ID, filePath, route.line)))
 	}
 }
 
@@ -133,16 +133,11 @@ func (h *PhpHandler) buildSymfonyRouteNode(route phpSymfonyRoute, filePath strin
 	if len(paramNames) > 0 {
 		meta[basetypes.MetaPathParams] = paramNames
 	}
-	node := &basetypes.Node{
-		Kind:      basetypes.KindEvent,
-		Name:      canonical,
-		FilePath:  filePath,
-		Language:  basetypes.LanguagePHP,
-		StartLine: route.line,
-		EndLine:   route.line,
-		Meta:      meta,
-	}
-	return em.PrepareNode(node)
+	return em.Node(tsemitter.NodeSpec{
+		Kind: basetypes.KindEvent, Name: canonical, FilePath: filePath,
+		Language: basetypes.LanguagePHP, StartLine: route.line, EndLine: route.line,
+		Meta: meta,
+	})
 }
 
 func (h *PhpHandler) emitSymfonyDoctrineEntities(root *sitter.Node, src []byte, filePath string, em *tsemitter.NodeEmitter) {
@@ -228,27 +223,23 @@ func phpDoctrineTableName(attrs []phpAttribute, tableName, className string) str
 func (h *PhpHandler) emitDoctrineEntity(entity phpDoctrineEntity, filePath string, em *tsemitter.NodeEmitter) {
 	tableID := basetypes.ToNodeIDWithContext(basetypes.ToNode{NodeKind: basetypes.KindTable, Name: entity.tableName, PkgName: "orm", IsResolved: true}, em.Context)
 	if !phpResultHasNode(em.Result, tableID) {
-		em.Result.AddNode(em.PrepareNode(phpDoctrineTableNode(tableID, entity, filePath)))
+		em.Result.AddNode(em.PrepareNode(phpDoctrineTableNode(tableID, entity, filePath, em)))
 	}
 	em.Result.AddEdge(em.PrepareEdge(phpDoctrineModelsEdge(entity, tableID, filePath, em)))
 }
 
 // phpDoctrineTableNode builds a Doctrine table node.
-func phpDoctrineTableNode(tableID string, entity phpDoctrineEntity, filePath string) *basetypes.Node {
-	return &basetypes.Node{
-		ID:        tableID,
-		Kind:      basetypes.KindTable,
-		Name:      entity.tableName,
-		FilePath:  filePath,
-		Language:  basetypes.LanguagePHP,
-		StartLine: entity.line,
-		EndLine:   entity.endLine,
+func phpDoctrineTableNode(tableID string, entity phpDoctrineEntity, filePath string, em *tsemitter.NodeEmitter) *basetypes.Node {
+	return em.Node(tsemitter.NodeSpec{
+		ID: tableID, Kind: basetypes.KindTable, Name: entity.tableName,
+		FilePath: filePath, Language: basetypes.LanguagePHP,
+		StartLine: entity.line, EndLine: entity.endLine,
 		Meta: map[string]any{
 			basetypes.MetaDialect: "orm",
 			basetypes.MetaSchema:  "",
 			basetypes.MetaSource:  "php-doctrine",
 		},
-	}
+	})
 }
 
 // phpDoctrineModelsEdge builds the mapping edge from a Doctrine class to its table.
@@ -264,20 +255,16 @@ func phpDoctrineModelsEdge(entity phpDoctrineEntity, tableID string, filePath st
 		ArgCount:   nil,
 		IsResolved: true,
 	}, em.Context)
-	return &basetypes.Edge{
-		From:       classID,
-		To:         tableID,
-		Kind:       basetypes.EdgeModelsTable,
-		SourceFile: filePath,
-		Line:       entity.line,
-		Origin:     basetypes.OriginASTInferred,
-		Meta: map[string]any{
+	return em.Edge(tsemitter.EdgeSpec{
+		From: classID, To: basetypes.ToNode{ID: tableID, IsResolved: true},
+		Kind: basetypes.EdgeModelsTable, SourceFile: filePath, Line: entity.line,
+		Origin: basetypes.OriginASTInferred, Meta: map[string]any{
 			basetypes.MetaORM:        "doctrine",
 			basetypes.MetaBinding:    "attribute",
 			basetypes.MetaTableName:  entity.tableName,
 			basetypes.MetaDerivation: "attribute",
 		},
-	}
+	})
 }
 
 // phpNodeName returns the text of the node's name field.
@@ -300,15 +287,12 @@ func isDoctrineTableAttribute(name string) bool {
 }
 
 // phpDefinesEdge builds a file defines edge.
-func phpDefinesEdge(fromID, toID, filePath string, line int) *basetypes.Edge {
-	return &basetypes.Edge{
-		From:       fromID,
-		To:         toID,
-		Kind:       basetypes.EdgeDefines,
-		SourceFile: filePath,
-		Line:       line,
-		Origin:     basetypes.OriginASTInferred,
-	}
+func phpDefinesEdge(em *tsemitter.NodeEmitter, fromID, toID, filePath string, line int) *basetypes.Edge {
+	return em.Edge(tsemitter.EdgeSpec{
+		From: fromID, To: basetypes.ToNode{ID: toID, IsResolved: true},
+		Kind: basetypes.EdgeDefines, SourceFile: filePath, Line: line,
+		Origin: basetypes.OriginASTInferred,
+	})
 }
 
 // phpResultHasNode checks whether a node already exists in the result set.

@@ -2,6 +2,7 @@ package php
 
 import (
 	"github.com/winezer0/parser/basetypes"
+	"github.com/winezer0/parser/tsemitter"
 	sitter "github.com/winezer0/parser/tsitter"
 )
 
@@ -44,8 +45,8 @@ func phpCapturePropExpr(node *sitter.Node, src []byte) phpDeferredPropExpr {
 	}
 }
 
-func (h *PhpHandler) phpEmitFieldReads(filePath string, result *basetypes.ExtractionResult, propExprs []phpDeferredPropExpr, tenv *phpTypeEnv, pc *basetypes.ParserContext, closureBodies map[string]*sitter.Node) {
-	funcRangeIndex := basetypes.BuildFuncRangeIndex(result)
+func (h *PhpHandler) phpEmitFieldReads(propExprs []phpDeferredPropExpr, tenv *phpTypeEnv, em *tsemitter.NodeEmitter, closureBodies map[string]*sitter.Node) {
+	funcRangeIndex := basetypes.BuildFuncRangeIndex(em.Result)
 	for _, expr := range propExprs {
 		if expr.isWrite {
 			continue
@@ -62,21 +63,17 @@ func (h *PhpHandler) phpEmitFieldReads(filePath string, result *basetypes.Extrac
 		if receiverType != "" {
 			recv = receiverType
 		}
-		toTarget := basetypes.ToNodeIDWithContext(basetypes.ToNode{NodeKind: basetypes.KindField, Name: expr.name, TypeName: recv, IsResolved: false}, pc)
-		edge := &basetypes.Edge{
-			Kind: basetypes.EdgeReads, SourceFile: filePath, Line: expr.line,
-			From: callerID,
-			To:   toTarget,
-		}
+		toTarget := basetypes.ToNode{NodeKind: basetypes.KindField, Name: expr.name, TypeName: recv, Language: basetypes.LanguagePHP, IsResolved: false}
+		edge := em.Edge(tsemitter.EdgeSpec{Kind: basetypes.EdgeReads, Line: expr.line, From: callerID, To: toTarget})
 		if receiverType != "" {
-			edge.Meta = map[string]any{basetypes.MetaReceiverType: receiverType}
+			edge.Meta[basetypes.MetaReceiverType] = receiverType
 		}
-		result.AddEdge(edge)
+		em.Result.AddEdge(edge)
 	}
 }
 
-func (h *PhpHandler) phpEmitFieldWrites(filePath string, result *basetypes.ExtractionResult, propExprs []phpDeferredPropExpr, tenv *phpTypeEnv, pc *basetypes.ParserContext, closureBodies map[string]*sitter.Node) {
-	funcRangeIndex := basetypes.BuildFuncRangeIndex(result)
+func (h *PhpHandler) phpEmitFieldWrites(propExprs []phpDeferredPropExpr, tenv *phpTypeEnv, em *tsemitter.NodeEmitter, closureBodies map[string]*sitter.Node) {
+	funcRangeIndex := basetypes.BuildFuncRangeIndex(em.Result)
 	for _, expr := range propExprs {
 		if !expr.isWrite {
 			continue
@@ -93,16 +90,12 @@ func (h *PhpHandler) phpEmitFieldWrites(filePath string, result *basetypes.Extra
 		if receiverType != "" {
 			recv = receiverType
 		}
-		toTarget := basetypes.ToNodeIDWithContext(basetypes.ToNode{NodeKind: basetypes.KindField, Name: expr.name, TypeName: recv, IsResolved: false}, pc)
-		edge := &basetypes.Edge{
-			Kind: basetypes.EdgeWrites, SourceFile: filePath, Line: expr.line,
-			From: callerID,
-			To:   toTarget,
-		}
+		toTarget := basetypes.ToNode{NodeKind: basetypes.KindField, Name: expr.name, TypeName: recv, Language: basetypes.LanguagePHP, IsResolved: false}
+		edge := em.Edge(tsemitter.EdgeSpec{Kind: basetypes.EdgeWrites, Line: expr.line, From: callerID, To: toTarget})
 		if receiverType != "" {
-			edge.Meta = map[string]any{basetypes.MetaReceiverType: receiverType}
+			edge.Meta[basetypes.MetaReceiverType] = receiverType
 		}
-		result.AddEdge(edge)
+		em.Result.AddEdge(edge)
 	}
 }
 
