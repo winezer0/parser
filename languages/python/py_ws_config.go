@@ -35,25 +35,24 @@ func (h *PyHandler) ProcessWebSocket(src []byte, em *tsemitter.NodeEmitter, ctx 
 			callerID = em.FileID
 		}
 		contractID := graphrelations.BuildContractID("ws", "", path)
-		wsNode := &basetypes.Node{Kind: basetypes.KindEvent, Name: path, FilePath: em.FilePath,
+		wsNode := em.Node(tsemitter.NodeSpec{Kind: basetypes.KindEvent, Name: path, FilePath: em.FilePath,
 			Language: basetypes.LanguagePython, StartLine: line, EndLine: line, Meta: map[string]any{
 				basetypes.MetaEventKind: basetypes.EventKindWebSocket, basetypes.MetaPath: path,
 				basetypes.MetaContractID: contractID, basetypes.MetaFramework: basetypes.FrameworkFastAPI,
 				basetypes.MetaRouteHandlers: []string{handler}, basetypes.MetaRouterSymbol: matchString(text, match, 1),
 				basetypes.MetaRouterFrameworkProof:  "fastapi_websocket_decorator",
 				basetypes.MetaRouterResolutionState: basetypes.RouterResolutionResolved,
-			}}
-		em.PrepareNode(wsNode)
+			}})
 		if _, ok := seen[wsNode.ID]; ok {
 			continue
 		}
 		seen[wsNode.ID] = struct{}{}
-		em.Result.AddNode(em.PrepareNode(wsNode))
+		em.Result.AddNode(wsNode)
 		edgeKind := basetypes.EdgeEmits
 		if callerID == em.FileID {
 			edgeKind = basetypes.EdgeDefines
 		}
-		em.Result.AddEdge(em.PrepareEdge(&basetypes.Edge{From: callerID, To: wsNode.ID, Kind: edgeKind,
+		em.Result.AddEdge(em.Edge(tsemitter.EdgeSpec{From: callerID, To: basetypes.ToNodeFromID(wsNode.ID), Kind: edgeKind,
 			SourceFile: em.FilePath, Line: line, Origin: basetypes.OriginASTResolved}))
 	}
 	for _, match := range pyWSRe.FindAllStringSubmatchIndex(text, -1) {
@@ -70,29 +69,22 @@ func (h *PyHandler) ProcessWebSocket(src []byte, em *tsemitter.NodeEmitter, ctx 
 			continue
 		}
 		contractID := graphrelations.BuildContractID("ws", "", path)
-		wsNode := &basetypes.Node{
-			Kind:     basetypes.KindEvent,
-			Name:     path,
-			FilePath: em.FilePath,
+		wsNode := em.Node(tsemitter.NodeSpec{
+			Kind: basetypes.KindEvent, Name: path, FilePath: em.FilePath,
 			Language: basetypes.LanguagePython, StartLine: line, EndLine: line,
-			QualName: "route::ws",
-			Meta: map[string]any{
+			QualName: "route::ws", Meta: map[string]any{
 				basetypes.MetaEventKind:  basetypes.EventKindWebSocket,
 				basetypes.MetaPath:       path,
 				basetypes.MetaContractID: contractID,
 			},
-		}
-		em.PrepareNode(wsNode)
+		})
 		if _, ok := seen[wsNode.ID]; ok {
 			continue
 		}
 		seen[wsNode.ID] = struct{}{}
-		em.Result.AddNode(em.PrepareNode(wsNode))
-		edge := &basetypes.Edge{
-			From: callerID, To: wsNode.ID, Kind: basetypes.EdgeEmits,
-			SourceFile: em.FilePath, Line: line, Origin: basetypes.OriginASTInferred,
-		}
-		em.Result.AddEdge(em.PrepareEdge(edge))
+		em.Result.AddNode(wsNode)
+		em.Result.AddEdge(em.Edge(tsemitter.EdgeSpec{From: callerID, To: basetypes.ToNodeFromID(wsNode.ID), Kind: basetypes.EdgeEmits,
+			SourceFile: em.FilePath, Line: line, Origin: basetypes.OriginASTInferred}))
 	}
 }
 
@@ -130,14 +122,14 @@ func (h *PyHandler) emitPyDjangoChannelsWebSockets(src []byte, em *tsemitter.Nod
 				basetypes.MetaRouterFrameworkProof:  "django_channels_websocket_urlpatterns",
 				basetypes.MetaRouterResolutionState: basetypes.RouterResolutionResolved,
 			}
-			wsNode := &basetypes.Node{Kind: basetypes.KindEvent, Name: path, FilePath: em.FilePath,
-				Language: basetypes.LanguagePython, StartLine: line, EndLine: line, Meta: meta}
-			em.Result.AddNode(em.PrepareNode(wsNode))
+			wsNode := em.Node(tsemitter.NodeSpec{Kind: basetypes.KindEvent, Name: path, FilePath: em.FilePath,
+				Language: basetypes.LanguagePython, StartLine: line, EndLine: line, Meta: meta})
+			em.Result.AddNode(wsNode)
 			callerID := funcRangeIndex.FindEnclosingFunc(line)
 			if callerID == "" {
 				callerID = em.FileID
 			}
-			em.Result.AddEdge(em.PrepareEdge(&basetypes.Edge{From: callerID, To: wsNode.ID, Kind: basetypes.EdgeDefines,
+			em.Result.AddEdge(em.Edge(tsemitter.EdgeSpec{From: callerID, To: basetypes.ToNodeFromID(wsNode.ID), Kind: basetypes.EdgeDefines,
 				SourceFile: em.FilePath, Line: line, Origin: basetypes.OriginASTInferred}))
 		}
 	}
@@ -178,28 +170,21 @@ func (h *PyHandler) ProcessConfigKeys(src []byte, em *tsemitter.NodeEmitter, ctx
 			continue
 		}
 		contractID := graphrelations.BuildContractID("env", "read", key)
-		configNode := &basetypes.Node{
-			Kind:      basetypes.KindConfigKey,
-			Name:      key,
-			FilePath:  em.FilePath,
-			Language:  basetypes.LanguagePython,
-			StartLine: line, EndLine: line,
+		configNode := em.Node(tsemitter.NodeSpec{
+			Kind: basetypes.KindConfigKey, Name: key, FilePath: em.FilePath,
+			Language: basetypes.LanguagePython, StartLine: line, EndLine: line,
 			Meta: map[string]any{
 				basetypes.MetaSource:     "env",
 				basetypes.MetaKey:        key,
 				basetypes.MetaContractID: contractID,
 			},
-		}
-		em.PrepareNode(configNode)
+		})
 		if _, ok := seen[configNode.ID]; ok {
 			continue
 		}
 		seen[configNode.ID] = struct{}{}
-		em.Result.AddNode(em.PrepareNode(configNode))
-		edge := &basetypes.Edge{
-			From: callerID, To: configNode.ID, Kind: basetypes.EdgeReadsConfig,
-			SourceFile: em.FilePath, Line: line, Origin: basetypes.OriginASTInferred,
-		}
-		em.Result.AddEdge(em.PrepareEdge(edge))
+		em.Result.AddNode(configNode)
+		em.Result.AddEdge(em.Edge(tsemitter.EdgeSpec{From: callerID, To: basetypes.ToNodeFromID(configNode.ID), Kind: basetypes.EdgeReadsConfig,
+			SourceFile: em.FilePath, Line: line, Origin: basetypes.OriginASTInferred}))
 	}
 }

@@ -41,29 +41,13 @@ func (h *PyHandler) emitPyCeleryTasks(events []celeryTaskEvent, em *tsemitter.No
 			continue
 		}
 		seen["task"] = struct{}{}
-		taskNode := &basetypes.Node{
-			Kind:      basetypes.KindEvent,
-			Name:      "celery_task",
-			FilePath:  em.FilePath,
-			Language:  basetypes.LanguagePython,
-			StartLine: e.line,
-			EndLine:   e.line,
-			Meta: map[string]any{
-				basetypes.MetaEventKind: basetypes.EventKindTask,
-				basetypes.MetaFramework: basetypes.FrameworkCelery,
-			},
-		}
-		em.PrepareNode(taskNode)
-		em.Result.AddNode(em.PrepareNode(taskNode))
-		edge := &basetypes.Edge{
-			From:       em.FileID,
-			To:         taskNode.ID,
-			Kind:       basetypes.EdgeDefines,
-			SourceFile: em.FilePath,
-			Line:       e.line,
-			Origin:     basetypes.OriginASTInferred,
-		}
-		em.Result.AddEdge(em.PrepareEdge(edge))
+		taskNode := em.Node(tsemitter.NodeSpec{
+			Kind: basetypes.KindEvent, Name: "celery_task", FilePath: em.FilePath,
+			Language: basetypes.LanguagePython, StartLine: e.line, EndLine: e.line,
+			Meta: map[string]any{basetypes.MetaEventKind: basetypes.EventKindTask, basetypes.MetaFramework: basetypes.FrameworkCelery},
+		})
+		em.Result.AddNode(taskNode)
+		em.Result.AddEdge(em.Edge(tsemitter.EdgeSpec{From: em.FileID, To: basetypes.ToNodeFromID(taskNode.ID), Kind: basetypes.EdgeDefines, SourceFile: em.FilePath, Line: e.line, Origin: basetypes.OriginASTInferred}))
 	}
 }
 

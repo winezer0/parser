@@ -67,35 +67,28 @@ func (h *PyHandler) ProcessPubSub(src []byte, em *tsemitter.NodeEmitter, ctx *ba
 		}
 		transport := graphrelations.NormalizeTopicTransport(detectPyTransport(text, e.line))
 		contractID := graphrelations.BuildTopicContractID(transport, "", e.topic)
-		topicNode := &basetypes.Node{
-			Kind:      basetypes.KindEvent,
-			Name:      e.topic,
-			FilePath:  em.FilePath,
-			Language:  basetypes.LanguagePython,
-			StartLine: e.line, EndLine: e.line,
+		topicNode := em.Node(tsemitter.NodeSpec{
+			Kind: basetypes.KindEvent, Name: e.topic, FilePath: em.FilePath,
+			Language: basetypes.LanguagePython, StartLine: e.line, EndLine: e.line,
 			Meta: map[string]any{
-				basetypes.MetaEventKind:  basetypes.EventKindPubSub,
-				basetypes.MetaTopic:      e.topic,
-				basetypes.MetaTransport:  transport,
-				basetypes.MetaRole:       basetypes.PubSubRoleUnknown,
+				basetypes.MetaEventKind: basetypes.EventKindPubSub, basetypes.MetaTopic: e.topic,
+				basetypes.MetaTransport: transport, basetypes.MetaRole: basetypes.PubSubRoleUnknown,
 				basetypes.MetaContractID: contractID,
 			},
-		}
-		em.PrepareNode(topicNode)
+		})
 		if _, ok := seen[topicNode.ID]; !ok {
 			seen[topicNode.ID] = struct{}{}
-			em.Result.AddNode(em.PrepareNode(topicNode))
+			em.Result.AddNode(topicNode)
 		}
 		edgeKind := basetypes.EdgeEmits
 		if e.role == basetypes.PubSubRoleSubscribe {
 			edgeKind = basetypes.EdgeListensOn
 		}
-		edge := &basetypes.Edge{
-			From: callerID, To: topicNode.ID, Kind: edgeKind,
+		em.Result.AddEdge(em.Edge(tsemitter.EdgeSpec{
+			From: callerID, To: basetypes.ToNodeFromID(topicNode.ID), Kind: edgeKind,
 			SourceFile: em.FilePath, Line: e.line, Origin: basetypes.OriginASTInferred,
 			Meta: map[string]any{basetypes.MetaTransport: transport, basetypes.MetaRole: e.role, basetypes.MetaMethod: e.method},
-		}
-		em.Result.AddEdge(em.PrepareEdge(edge))
+		}))
 	}
 }
 
