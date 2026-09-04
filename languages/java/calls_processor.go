@@ -31,7 +31,7 @@ func (h *JavaHandler) ProcessCalls(src []byte, em *tsemitter.NodeEmitter, ctx *b
 		toNode := basetypes.ToNode{NodeKind: basetypes.KindMethod, Method: c.name, PkgName: "*", Language: basetypes.LanguageJava, IsResolved: false}
 		toNode.Name = c.name
 		toNode.ArgCount = c.argCount
-		edge := em.Edge(tsemitter.EdgeSpec{From: callerID, To: toNode, Kind: basetypes.EdgeCalls, Line: c.line})
+		edge := em.Edge(tsemitter.EdgeSpec{From: callerID, To: toNode, Kind: basetypes.EdgeCalls, Line: c.line, SourceNode: c.callNode})
 		edge.ResolutionState = basetypes.ResolutionUnresolved
 		if c.isSelector {
 			if recvType, evidence := h.resolveJavaCallReceiverType(c.receiver, c.callNode, src, hc.tenv, em.Result); recvType != "" {
@@ -52,7 +52,7 @@ func (h *JavaHandler) ProcessCalls(src []byte, em *tsemitter.NodeEmitter, ctx *b
 				basetypes.MetaTemporalName: c.tempStartWorkflow,
 			}
 			startEdge := em.Edge(tsemitter.EdgeSpec{
-				From: callerID, To: startToNode, Kind: basetypes.EdgeCalls, Line: c.line,
+				From: callerID, To: startToNode, Kind: basetypes.EdgeCalls, Line: c.line, SourceNode: c.callNode,
 				Vias: []string{basetypes.ViaTemporalStart}, Meta: meta,
 			})
 			startEdge.ResolutionState = basetypes.ResolutionUnresolved
@@ -69,7 +69,7 @@ func (h *JavaHandler) ProcessCalls(src []byte, em *tsemitter.NodeEmitter, ctx *b
 			signalToNode.Name = c.name
 			signalToNode.ArgCount = c.argCount
 			signalEdge := em.Edge(tsemitter.EdgeSpec{
-				From: callerID, To: signalToNode, Kind: basetypes.EdgeCalls, Line: c.line,
+				From: callerID, To: signalToNode, Kind: basetypes.EdgeCalls, Line: c.line, SourceNode: c.callNode,
 				Vias: []string{via}, Meta: map[string]any{basetypes.MetaTemporalKind: c.tempSignalKind, basetypes.MetaTemporalName: c.tempSignalName},
 			})
 			signalEdge.ResolutionState = basetypes.ResolutionUnresolved

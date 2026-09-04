@@ -114,7 +114,7 @@ func (h *GoHandler) emitImport(m prequery.QueryResult, em *tsemitter.NodeEmitter
 	importToNode := basetypes.ToNode{NodeKind: basetypes.KindImport, PkgName: importPath, Name: "", ImportType: basetypes.ImportTypePackage, Alias: rawAlias, IsResolved: true}
 	importToNode.PkgName = importPath
 	importEdge := em.Edge(tsemitter.EdgeSpec{
-		From: em.FileID, To: importToNode, Kind: basetypes.EdgeImports, Line: line,
+		From: em.FileID, To: importToNode, Kind: basetypes.EdgeImports, Line: line, SourceNode: pathCap.Node,
 		Meta: map[string]any{
 			basetypes.MetaImportPath:     importPath,
 			basetypes.MetaImportedName:   importedName,

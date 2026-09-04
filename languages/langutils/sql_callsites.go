@@ -29,14 +29,15 @@ func EmitSQLCallsiteEdges(src []byte, callerFor func(line int) string, em *tsemi
 	type site struct {
 		fn   string
 		line int
+		col  int
 	}
 	var sites []site
 	for _, m := range sqlRPCRe.FindAllSubmatchIndex(src, -1) {
-		sites = append(sites, site{fn: string(src[m[2]:m[3]]), line: LineAt(src, m[0])})
+		sites = append(sites, site{fn: string(src[m[2]:m[3]]), line: LineAt(src, m[0]), col: ColumnAt(src, m[0])})
 	}
 	if language == "python" { // TODO: the language string is hardcoded here.
 		for _, m := range sqlAlchemyFnRe.FindAllSubmatchIndex(src, -1) {
-			sites = append(sites, site{fn: string(src[m[2]:m[3]]), line: LineAt(src, m[0])})
+			sites = append(sites, site{fn: string(src[m[2]:m[3]]), line: LineAt(src, m[0]), col: ColumnAt(src, m[0])})
 		}
 	}
 	var frameworkSQLRe *regexp.Regexp
@@ -55,7 +56,7 @@ func EmitSQLCallsiteEdges(src []byte, callerFor func(line int) string, em *tsemi
 			if len(m) < 4 {
 				continue
 			}
-			sites = append(sites, site{fn: string(src[m[2]:m[3]]), line: LineAt(src, m[0])})
+			sites = append(sites, site{fn: string(src[m[2]:m[3]]), line: LineAt(src, m[0]), col: ColumnAt(src, m[0])})
 		}
 	}
 	for _, s := range sites {
@@ -69,7 +70,7 @@ func EmitSQLCallsiteEdges(src []byte, callerFor func(line int) string, em *tsemi
 		result.AddEdge(em.Edge(tsemitter.EdgeSpec{
 			From: caller,
 			To:   basetypes.ToNode{NodeKind: basetypes.KindFunction, Name: s.fn, QualName: "sqlfn", IsResolved: false},
-			Kind: basetypes.EdgeCalls, SourceFile: filePath, Line: s.line,
+			Kind: basetypes.EdgeCalls, SourceFile: filePath, Line: s.line, SourceCol: s.col,
 			Origin: basetypes.OriginASTInferred, Vias: []string{SQLCallsiteVia},
 			Meta: map[string]any{basetypes.MetaSQLFunction: s.fn},
 		}))

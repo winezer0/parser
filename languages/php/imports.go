@@ -67,7 +67,8 @@ func phpGroupUseClauses(node *sitter.Node, src []byte) []string {
 	return clauses
 }
 
-func (h *PhpHandler) emitPHPImport(em *tsemitter.NodeEmitter, line int, fullPath, importedName, alias, importType string) {
+func (h *PhpHandler) emitPHPImport(em *tsemitter.NodeEmitter, sourceNode *sitter.Node, fullPath, importedName, alias, importType string) {
+	line := int(sourceNode.StartPoint().Row) + 1
 	importSource := basetypes.ModuleUnknown
 	fullPath, importSource = em.ApplyImportContext(fullPath, importSource)
 	displayName := importedName
@@ -84,7 +85,7 @@ func (h *PhpHandler) emitPHPImport(em *tsemitter.NodeEmitter, line int, fullPath
 	edge := em.Edge(tsemitter.EdgeSpec{From: em.FileID, To: toNode, Kind: basetypes.EdgeContains, Line: line})
 	em.Result.AddEdge(edge)
 	importToNode := basetypes.ToNode{NodeKind: basetypes.KindImport, PkgName: fullPath, Name: importedName, ImportType: importType, Language: basetypes.LanguagePHP, IsResolved: false, Alias: alias}
-	importEdge := em.Edge(tsemitter.EdgeSpec{From: em.FileID, To: importToNode, Kind: basetypes.EdgeImports, Line: line})
+	importEdge := em.Edge(tsemitter.EdgeSpec{From: em.FileID, To: importToNode, Kind: basetypes.EdgeImports, Line: line, SourceNode: sourceNode})
 	basetypes.ImportTargetClassification(importSource).ApplyToEdge(importEdge)
 	importEdge.Alias = alias
 	localName := alias
@@ -102,12 +103,11 @@ func (h *PhpHandler) emitPHPImport(em *tsemitter.NodeEmitter, line int, fullPath
 
 func (h *PhpHandler) extractUseImport(node *sitter.Node, src []byte, em *tsemitter.NodeEmitter) {
 	importType := phpUseImportType(node, src)
-	line := int(node.StartPoint().Row) + 1
 	groupClauses := phpGroupUseClauses(node, src)
 	if len(groupClauses) > 0 {
 		for _, clause := range groupClauses {
 			fullPath, importedName, alias := phpUseImportPartsFromText(clause)
-			h.emitPHPImport(em, line, fullPath, importedName, alias, importType)
+			h.emitPHPImport(em, node, fullPath, importedName, alias, importType)
 		}
 		return
 	}
@@ -115,7 +115,7 @@ func (h *PhpHandler) extractUseImport(node *sitter.Node, src []byte, em *tsemitt
 	if fullPath == "" {
 		return
 	}
-	h.emitPHPImport(em, line, fullPath, importedName, alias, importType)
+	h.emitPHPImport(em, node, fullPath, importedName, alias, importType)
 }
 
 func phpUseImportPartsFromText(text string) (string, string, string) {
@@ -153,7 +153,7 @@ func (h *PhpHandler) extractRequireInclude(node *sitter.Node, src []byte, em *ts
 	importsEdge := em.Edge(tsemitter.EdgeSpec{
 		// TODO: replace the hardcoded "include" string.
 		From: em.FileID, To: basetypes.ToNode{NodeKind: basetypes.KindImport, PkgName: path, Name: basetypes.LanguagePHP, ImportType: "include", IsResolved: true},
-		Kind: basetypes.EdgeImports, SourceFile: em.FilePath, Line: line,
+		Kind: basetypes.EdgeImports, SourceFile: em.FilePath, Line: line, SourceNode: node,
 	})
 	basetypes.ImportTargetClassification(importSource).ApplyToEdge(importsEdge)
 	em.Result.AddEdge(importsEdge)

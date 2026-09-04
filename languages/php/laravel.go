@@ -79,7 +79,7 @@ func (h *PhpHandler) emitLaravelMiddleware(methodNodes map[string]*sitter.Node, 
 								basetypes.MetaLaravelMiddleware: mw.class,
 							}
 							basetypes.StampReceiverTypeEvidence(meta, result, mw.class, basetypes.ReceiverEvidenceExplicit)
-							edge := em.Edge(tsemitter.EdgeSpec{From: actionBasenode.ID, To: toNode, Kind: basetypes.EdgeCalls, Line: int(n.StartPoint().Row) + 1, Meta: meta})
+							edge := em.Edge(tsemitter.EdgeSpec{From: actionBasenode.ID, To: toNode, Kind: basetypes.EdgeCalls, SourceNode: n, Meta: meta})
 							result.AddEdge(edge)
 						}
 					}

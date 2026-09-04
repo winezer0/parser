@@ -172,3 +172,5 @@ edges remain unresolved until codeindex confirms the cross-file class method.
 - Import bindings now use explicit language-neutral kinds (`package`, `default`, `named`, `namespace`, `static_member`, `include`, and `wildcard`); the ambiguous `parser` and Go-only `go_default` kinds were removed.
 - C/C++ includes remain structured dependency projections with the dedicated `include` kind because existing resolution consumes them. Side-effect imports and re-exports remain edge facts rather than local bindings.
 - `NodeEmitter.ToNodeID` centralizes context-aware target identity. Narrow `ScopeID` and `ImportName` readers replace common full-context snapshot access while remaining callers are migrated.
+- `ContextSnapshot` was removed after all language helpers moved to narrow emitter capabilities; a static AST check prevents direct Context application from returning.
+- Call and import edges across every supported tree-sitter language now pass their source AST occurrence (or an explicit regex-derived column) through `EdgeSpec`. `NodeEmitter.Edge` no longer guesses a source column from the target definition.

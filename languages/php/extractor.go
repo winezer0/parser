@@ -138,7 +138,7 @@ func (h *PhpHandler) emitPhpCallEdges(em *tsemitter.NodeEmitter, calls []phpDefe
 			if receiver := phpCallReceiverHint(c.receiver); receiver != "" {
 				edgeMeta = map[string]any{basetypes.MetaReceiver: receiver}
 			}
-			edge := em.Edge(tsemitter.EdgeSpec{From: callerID, To: toNode, Kind: basetypes.EdgeCalls, Line: c.line, Meta: edgeMeta})
+			edge := em.Edge(tsemitter.EdgeSpec{From: callerID, To: toNode, Kind: basetypes.EdgeCalls, Line: c.line, SourceNode: c.node, Meta: edgeMeta})
 			if receiverType != "" {
 				if edge.Meta == nil {
 					edge.Meta = map[string]any{}
@@ -151,7 +151,7 @@ func (h *PhpHandler) emitPhpCallEdges(em *tsemitter.NodeEmitter, calls []phpDefe
 			toNode = basetypes.ToNode{Name: c.name, Language: basetypes.LanguagePHP, NodeKind: basetypes.KindFunction, IsResolved: false}
 		}
 		toNode.ArgCount = c.argCount
-		edge := em.Edge(tsemitter.EdgeSpec{From: callerID, To: toNode, Kind: basetypes.EdgeCalls, Line: c.line})
+		edge := em.Edge(tsemitter.EdgeSpec{From: callerID, To: toNode, Kind: basetypes.EdgeCalls, Line: c.line, SourceNode: c.node})
 		em.Result.AddEdge(edge)
 	}
 }

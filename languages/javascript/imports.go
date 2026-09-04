@@ -171,7 +171,7 @@ func (h *JSHandler) emitImport(m prequery.QueryResult, em *tsemitter.NodeEmitter
 	if len(bindings) == 0 {
 		edgeMeta = map[string]any{basetypes.MetaBindingKind: basetypes.ImportBindingKindSideEffect}
 	}
-	edge := em.Edge(tsemitter.EdgeSpec{From: em.FileID, To: moduleImportToNode, Kind: basetypes.EdgeImports, Line: line, Meta: edgeMeta})
+	edge := em.Edge(tsemitter.EdgeSpec{From: em.FileID, To: moduleImportToNode, Kind: basetypes.EdgeImports, Line: line, SourceNode: pathCap.Node, Meta: edgeMeta})
 	basetypes.ImportTargetClassification(importSource).ApplyToEdge(edge)
 	em.Result.AddEdge(edge)
 	for _, binding := range bindings {
@@ -191,7 +191,7 @@ func (h *JSHandler) emitImport(m prequery.QueryResult, em *tsemitter.NodeEmitter
 				basetypes.MetaImportPath:   path,
 			}
 		}
-		bindingEdge := em.Edge(tsemitter.EdgeSpec{From: em.FileID, To: bindingImportToNode, Kind: basetypes.EdgeImports, Line: line, Meta: bindingMeta})
+		bindingEdge := em.Edge(tsemitter.EdgeSpec{From: em.FileID, To: bindingImportToNode, Kind: basetypes.EdgeImports, Line: line, SourceNode: pathCap.Node, Meta: bindingMeta})
 		basetypes.ImportTargetClassification(importSource).ApplyToEdge(bindingEdge)
 		bindingEdge.Alias = binding.Alias
 		em.Result.AddEdge(bindingEdge)
@@ -229,7 +229,7 @@ func (h *JSHandler) emitDynamicImport(m prequery.QueryResult, em *tsemitter.Node
 	em.Result.AddEdge(em.Edge(tsemitter.EdgeSpec{From: em.FileID, To: basetypes.ToNode{ID: importNodeID, IsResolved: true}, Kind: basetypes.EdgeContains, Line: line}))
 
 	toNode := basetypes.ToNode{NodeKind: basetypes.KindImport, PkgName: path, Name: path, ImportType: basetypes.ImportTypeModule, Language: basetypes.LanguageJavaScript, IsResolved: false}
-	edge := em.Edge(tsemitter.EdgeSpec{From: em.FileID, To: toNode, Kind: basetypes.EdgeImports, Line: line, Meta: map[string]any{basetypes.MetaBindingKind: basetypes.ImportBindingKindDynamic}})
+	edge := em.Edge(tsemitter.EdgeSpec{From: em.FileID, To: toNode, Kind: basetypes.EdgeImports, Line: line, SourceNode: pathCap.Node, Meta: map[string]any{basetypes.MetaBindingKind: basetypes.ImportBindingKindDynamic}})
 	basetypes.ImportTargetClassification(importSource).ApplyToEdge(edge)
 	em.Result.AddEdge(edge)
 }
@@ -365,7 +365,7 @@ func (h *JSHandler) emitRequire(m prequery.QueryResult, em *tsemitter.NodeEmitte
 	if alias == "" {
 		edgeMeta = map[string]any{basetypes.MetaBindingKind: basetypes.ImportBindingKindSideEffect}
 	}
-	importEdge := em.Edge(tsemitter.EdgeSpec{From: em.FileID, To: importToNode, Kind: basetypes.EdgeImports, Line: line, Meta: edgeMeta})
+	importEdge := em.Edge(tsemitter.EdgeSpec{From: em.FileID, To: importToNode, Kind: basetypes.EdgeImports, Line: line, SourceNode: reqCap.Node, Meta: edgeMeta})
 	basetypes.ImportTargetClassification(importSource).ApplyToEdge(importEdge)
 	importEdge.Alias = alias
 	em.Result.AddEdge(importEdge)

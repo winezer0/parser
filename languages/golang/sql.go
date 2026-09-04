@@ -6,6 +6,7 @@ import (
 
 	"github.com/winezer0/parser/basetypes"
 	sqlutils2 "github.com/winezer0/parser/languages/gosqlutils"
+	"github.com/winezer0/parser/languages/langutils"
 	"github.com/winezer0/parser/tsemitter"
 	sitter "github.com/winezer0/parser/tsitter"
 )
@@ -178,10 +179,11 @@ func (h *GoHandler) emitGoSQLCallsiteEdges(src []byte, callerLookup func(line in
 	type site struct {
 		fn   string
 		line int
+		col  int
 	}
 	var sites []site
 	for _, m := range goSQLRPCPattern.FindAllSubmatchIndex(src, -1) {
-		sites = append(sites, site{fn: string(src[m[2]:m[3]]), line: goLineAt(src, m[0])})
+		sites = append(sites, site{fn: string(src[m[2]:m[3]]), line: goLineAt(src, m[0]), col: langutils.ColumnAt(src, m[0])})
 	}
 	for _, s := range sites {
 		if s.fn == "" {
@@ -192,7 +194,7 @@ func (h *GoHandler) emitGoSQLCallsiteEdges(src []byte, callerLookup func(line in
 			continue
 		}
 		toNode := basetypes.ToNode{NodeKind: basetypes.KindFunction, Name: s.fn, QualName: "sqlfn", IsResolved: false}
-		edge := em.Edge(tsemitter.EdgeSpec{From: callerID, To: toNode, Kind: basetypes.EdgeCalls, Line: s.line, Vias: []string{goSQLCallsiteVia}, Meta: map[string]any{basetypes.MetaSQLFunction: s.fn}})
+		edge := em.Edge(tsemitter.EdgeSpec{From: callerID, To: toNode, Kind: basetypes.EdgeCalls, Line: s.line, SourceCol: s.col, Vias: []string{goSQLCallsiteVia}, Meta: map[string]any{basetypes.MetaSQLFunction: s.fn}})
 		edge.Origin = basetypes.OriginASTInferred
 		em.Result.AddEdge(edge)
 	}

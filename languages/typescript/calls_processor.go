@@ -36,7 +36,7 @@ func (h *TSHandler) ProcessCalls(src []byte, em *tsemitter.NodeEmitter, ctx *bas
 				toNode.PkgName = binding.ImportPath
 				toNode.ImportType = basetypes.ImportTypeModule
 			}
-			edge := em.Edge(tsemitter.EdgeSpec{From: callerID, To: toNode, Kind: basetypes.EdgeCalls, Line: c.line, Meta: map[string]any{basetypes.MetaIsConstructor: true}})
+			edge := em.Edge(tsemitter.EdgeSpec{From: callerID, To: toNode, Kind: basetypes.EdgeCalls, Line: c.line, SourceNode: c.expr, Meta: map[string]any{basetypes.MetaIsConstructor: true}})
 			if binding, ok := tsImportBindingFor(em.Result, c.name); ok {
 				stampTSImportCallCandidate(edge, c.name, binding.ImportPath)
 			}
@@ -45,7 +45,7 @@ func (h *TSHandler) ProcessCalls(src []byte, em *tsemitter.NodeEmitter, ctx *bas
 		}
 		if !c.isMember {
 			toNode := basetypes.ToNode{Name: c.name, Language: basetypes.LanguageTypeScript, NodeKind: basetypes.KindFunction, IsResolved: false, ArgCount: c.argCount}
-			edge := em.Edge(tsemitter.EdgeSpec{From: callerID, To: toNode, Kind: basetypes.EdgeCalls, Line: c.line})
+			edge := em.Edge(tsemitter.EdgeSpec{From: callerID, To: toNode, Kind: basetypes.EdgeCalls, Line: c.line, SourceNode: c.expr})
 			if binding, ok := tsImportBindingFor(em.Result, c.name); ok {
 				targetName := binding.ImportedName
 				if targetName == "" || targetName == "*" {
@@ -59,7 +59,7 @@ func (h *TSHandler) ProcessCalls(src []byte, em *tsemitter.NodeEmitter, ctx *bas
 		}
 		if module := langutils.DetectRNNativeModule(c.receiver, rnVars); module != "" {
 			toNode := basetypes.ToNode{Name: c.method, TypeName: module, Language: basetypes.LanguageTypeScript, NodeKind: basetypes.KindMethod, IsResolved: false, ArgCount: c.argCount}
-			edge := em.Edge(tsemitter.EdgeSpec{From: callerID, To: toNode, Kind: basetypes.EdgeCalls, Line: c.line, Vias: []string{basetypes.ViaRNNative}, Meta: map[string]any{basetypes.MetaRNModule: module, basetypes.MetaRNMethod: c.method, basetypes.MetaBridge: "rn"}})
+			edge := em.Edge(tsemitter.EdgeSpec{From: callerID, To: toNode, Kind: basetypes.EdgeCalls, Line: c.line, SourceNode: c.expr, Vias: []string{basetypes.ViaRNNative}, Meta: map[string]any{basetypes.MetaRNModule: module, basetypes.MetaRNMethod: c.method, basetypes.MetaBridge: "rn"}})
 			em.Result.AddEdge(edge)
 			continue
 		}
@@ -72,7 +72,7 @@ func (h *TSHandler) ProcessCalls(src []byte, em *tsemitter.NodeEmitter, ctx *bas
 				IsResolved: false,
 				ArgCount:   c.argCount,
 			}
-			edge := em.Edge(tsemitter.EdgeSpec{From: callerID, To: toNode, Kind: basetypes.EdgeCalls, Line: c.line})
+			edge := em.Edge(tsemitter.EdgeSpec{From: callerID, To: toNode, Kind: basetypes.EdgeCalls, Line: c.line, SourceNode: c.expr})
 			if binding, ok := tsImportBindingFor(em.Result, c.receiver); ok {
 				if binding.ImportedName != "" && binding.ImportedName != "*" && binding.ImportedName != "default" {
 					toNode.TypeName = binding.ImportedName
@@ -85,7 +85,7 @@ func (h *TSHandler) ProcessCalls(src []byte, em *tsemitter.NodeEmitter, ctx *bas
 		}
 		toNode := basetypes.ToNode{TypeName: "*", Method: c.method, Language: basetypes.LanguageTypeScript, NodeKind: basetypes.KindMethod, IsResolved: false}
 		toNode.ArgCount = c.argCount
-		edge := em.Edge(tsemitter.EdgeSpec{From: callerID, To: toNode, Kind: basetypes.EdgeCalls, Line: c.line, Meta: map[string]any{basetypes.MetaReceiver: c.receiver}})
+		edge := em.Edge(tsemitter.EdgeSpec{From: callerID, To: toNode, Kind: basetypes.EdgeCalls, Line: c.line, SourceNode: c.expr, Meta: map[string]any{basetypes.MetaReceiver: c.receiver}})
 		if recvType := hc.receiverTypes.receiverType(callerID, c.receiver); recvType != "" {
 			basetypes.StampReceiverTypeEvidence(edge.Meta, em.Result, recvType, basetypes.ReceiverEvidenceTyped)
 		} else {
@@ -131,7 +131,7 @@ func emitTSDynamicCall(callerID string, call deferredCall, hc *tsHandlerContext,
 			toNode.TypeName = binding.ImportedName
 		}
 	}
-	edge := em.Edge(tsemitter.EdgeSpec{From: callerID, To: toNode, Kind: basetypes.EdgeCalls, Line: call.line})
+	edge := em.Edge(tsemitter.EdgeSpec{From: callerID, To: toNode, Kind: basetypes.EdgeCalls, Line: call.line, SourceNode: call.expr})
 	edge.ResolutionState = basetypes.ResolutionUnresolved
 	basetypes.StampDynamicCallFact(edge, basetypes.DynamicCallFact{
 		Mechanism:  basetypes.DynamicMechanismDynamicProperty,

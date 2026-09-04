@@ -324,7 +324,7 @@ func (h *CHandler) emitInclude(m prequery.QueryResult, em *tsemitter.NodeEmitter
 	toNode2 := basetypes.ToNode{NodeKind: basetypes.KindImport, PkgName: includePath, Name: includePath, ImportType: importType, Language: basetypes.LanguageC, IsResolved: false}
 	classification := basetypes.ImportTargetClassification(importSource)
 	edge2 := em.Edge(tsemitter.EdgeSpec{
-		From: em.FileID, To: toNode2, Kind: basetypes.EdgeImports, Line: line,
+		From: em.FileID, To: toNode2, Kind: basetypes.EdgeImports, Line: line, SourceNode: pathCap.Node,
 		TargetModuleClass: classification.ModuleClass, ResolutionState: classification.State,
 		TargetRelation: classification.Relation, ResolutionEvidence: classification.Evidence,
 		BoundaryKind: classification.Boundary,

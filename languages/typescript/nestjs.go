@@ -256,7 +256,7 @@ func (h *TSHandler) emitDispatchFromDecorator(dec *sitter.Node, src []byte, meth
 		toNode.ArgCount = argCount
 		meta := map[string]any{basetypes.MetaDispatchDecorator: decoratorName}
 		basetypes.StampReceiverTypeEvidence(meta, em.Result, argClass, basetypes.ReceiverEvidenceExplicit)
-		edge := em.Edge(tsemitter.EdgeSpec{From: methodID, To: toNode, Kind: basetypes.EdgeCalls, Line: int(dec.StartPoint().Row) + 1, Meta: meta})
+		edge := em.Edge(tsemitter.EdgeSpec{From: methodID, To: toNode, Kind: basetypes.EdgeCalls, SourceNode: dec, Meta: meta})
 		em.Result.AddEdge(edge)
 	}
 }

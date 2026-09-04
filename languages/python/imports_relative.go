@@ -36,6 +36,7 @@ type pyRelativeImportInfo struct {
 	stem    string
 	relPath string
 	line    int
+	col     int
 }
 
 type pyRelativeImportEmitter struct {
@@ -63,6 +64,7 @@ func pyRelativeImportInfoFromNode(filePath string, relNode *sitter.Node, src []b
 		stem:    stem,
 		relPath: relNode.Content(src),
 		line:    int(relNode.StartPoint().Row) + 1,
+		col:     int(relNode.StartPoint().Column),
 	}, true
 }
 
@@ -166,7 +168,7 @@ func (e *pyRelativeImportEmitter) emitModuleImportNode() {
 		From: e.em.FileID, To: toNode, Kind: basetypes.EdgeImports,
 		TargetModuleClass: basetypes.ModuleLocalProject, ResolutionState: basetypes.ResolutionUnresolved,
 		ResolutionEvidence: basetypes.EvidenceExplicitImport, SourceFile: e.em.FilePath,
-		Line: e.info.line, Meta: map[string]any{basetypes.MetaBindingKind: basetypes.ImportBindingKindSideEffect},
+		Line: e.info.line, SourceCol: e.info.col, Meta: map[string]any{basetypes.MetaBindingKind: basetypes.ImportBindingKindSideEffect},
 	}))
 }
 
@@ -215,7 +217,7 @@ func (e *pyRelativeImportEmitter) emitContainsEdge(nodeID string) {
 func (e *pyRelativeImportEmitter) emitImportEdge(toNode basetypes.ToNode, alias string, source basetypes.ModuleClass) {
 	edge := e.em.Edge(tsemitter.EdgeSpec{
 		From: e.em.FileID, To: toNode, Kind: basetypes.EdgeImports,
-		SourceFile: e.em.FilePath, Line: e.info.line, Alias: alias,
+		SourceFile: e.em.FilePath, Line: e.info.line, SourceCol: e.info.col, Alias: alias,
 	})
 	basetypes.ImportTargetClassification(source).ApplyToEdge(edge)
 	e.em.Result.AddEdge(edge)

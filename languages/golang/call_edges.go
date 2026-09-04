@@ -13,7 +13,7 @@ import (
 // tenv is used to look up the receiver type and set receiver_type metadata
 func (h *GoHandler) emitGoCallEdge(c goDeferredCall, callerID string, imports map[string]string, tenv typeEnv, em *tsemitter.NodeEmitter) {
 	toNode := buildCallTarget(c, imports, em.ScopeID(), em.FilePath)
-	edge := em.Edge(tsemitter.EdgeSpec{From: callerID, To: toNode, Kind: basetypes.EdgeCalls, Line: c.line})
+	edge := em.Edge(tsemitter.EdgeSpec{From: callerID, To: toNode, Kind: basetypes.EdgeCalls, Line: c.line, SourceNode: c.callNode})
 	goCallTargetClassification(c, imports).ApplyToEdge(edge)
 	stampGoImportCallCandidate(edge, c, imports)
 	applyGoReceiverName(edge, c, imports)
@@ -32,7 +32,7 @@ func (h *GoHandler) emitGoCallEdge(c goDeferredCall, callerID string, imports ma
 
 	if c.spawn {
 		spawnToNode := h.resolveSpawnTarget(c, em.Result, tenv)
-		spawnEdge := em.Edge(tsemitter.EdgeSpec{From: callerID, To: spawnToNode, Kind: basetypes.EdgeSpawns, Line: c.line, Meta: map[string]any{basetypes.MetaMode: "goroutine"}})
+		spawnEdge := em.Edge(tsemitter.EdgeSpec{From: callerID, To: spawnToNode, Kind: basetypes.EdgeSpawns, Line: c.line, SourceNode: c.callNode, Meta: map[string]any{basetypes.MetaMode: "goroutine"}})
 		if !spawnToNode.IsResolved {
 			spawnEdge.ResolutionState = basetypes.ResolutionUnresolved
 		}
@@ -177,7 +177,7 @@ type goAdvancedCallCtx struct {
 // buildGoAdvancedCallEdge constructs an advanced call edge and fills in non-Temporal-wrapper metadata
 func (h *GoHandler) buildGoAdvancedCallEdge(c goDeferredCall, ctx goAdvancedCallCtx) *basetypes.Edge {
 	toNode := buildCallTarget(c, ctx.imports, ctx.em.ScopeID(), ctx.em.FilePath)
-	edge := ctx.em.Edge(tsemitter.EdgeSpec{From: ctx.callerID, To: toNode, Kind: basetypes.EdgeCalls, Line: c.line})
+	edge := ctx.em.Edge(tsemitter.EdgeSpec{From: ctx.callerID, To: toNode, Kind: basetypes.EdgeCalls, Line: c.line, SourceNode: c.callNode})
 	goCallTargetClassification(c, ctx.imports).ApplyToEdge(edge)
 	stampGoImportCallCandidate(edge, c, ctx.imports)
 	applyGoReceiverName(edge, c, ctx.imports)
@@ -326,7 +326,7 @@ func buildGoTemporalWrapperEdge(c goDeferredCall, ctx goAdvancedCallCtx) *basety
 	}
 	wrapperEdge := ctx.em.Edge(tsemitter.EdgeSpec{
 		From: ctx.callerID, To: wrapperTarget,
-		Kind: basetypes.EdgeCalls, SourceFile: ctx.em.FilePath, Line: c.line,
+		Kind: basetypes.EdgeCalls, SourceFile: ctx.em.FilePath, Line: c.line, SourceNode: c.callNode,
 		Vias: []string{basetypes.ViaTemporalStub}, Meta: wrapperMeta,
 	})
 	attachGoTemporalWrapperArgNames(wrapperEdge, c, ctx)
@@ -372,7 +372,7 @@ func (h *GoHandler) emitGoSpawnEdgeIfNeeded(c goDeferredCall, ctx goAdvancedCall
 		return
 	}
 	spawnToNode := h.resolveSpawnTarget(c, ctx.em.Result, ctx.tenv)
-	spawnEdge := ctx.em.Edge(tsemitter.EdgeSpec{From: ctx.callerID, To: spawnToNode, Kind: basetypes.EdgeSpawns, Line: c.line, Meta: map[string]any{basetypes.MetaMode: "goroutine"}})
+	spawnEdge := ctx.em.Edge(tsemitter.EdgeSpec{From: ctx.callerID, To: spawnToNode, Kind: basetypes.EdgeSpawns, Line: c.line, SourceNode: c.callNode, Meta: map[string]any{basetypes.MetaMode: "goroutine"}})
 	if !spawnToNode.IsResolved {
 		spawnEdge.ResolutionState = basetypes.ResolutionUnresolved
 	}

@@ -74,6 +74,8 @@ type EdgeSpec struct {
 	BoundaryKind       basetypes.CallBoundaryKind
 	// SourceFile overrides the emitter file path for cross-file derived edges.
 	SourceFile string
+	// SourceNode identifies the AST occurrence that emitted the relation.
+	SourceNode *sitter.Node
 	Line       int
 	SourceCol  int
 	ArgCount   *basetypes.ArityRange
@@ -204,7 +206,13 @@ func (e *NodeEmitter) Edge(spec EdgeSpec) *basetypes.Edge {
 		sourceFile = basetypes.NormalizePhysicalPath(spec.SourceFile)
 	}
 	sourceCol := spec.SourceCol
-	if sourceCol == 0 && spec.To.FilePath == sourceFile && spec.To.StartLine == spec.Line {
+	line := spec.Line
+	if spec.SourceNode != nil {
+		line = int(spec.SourceNode.StartPoint().Row) + 1
+		sourceCol = int(spec.SourceNode.StartPoint().Column)
+	} else if sourceCol == 0 && spec.Kind != basetypes.EdgeCalls && spec.Kind != basetypes.EdgeImports && spec.To.FilePath == sourceFile && spec.To.StartLine == line {
+		// Declaration relations share the target declaration occurrence. Calls and
+		// imports must always provide their independent source occurrence.
 		sourceCol = spec.To.StartCol
 	}
 	edge := &basetypes.Edge{
@@ -217,7 +225,7 @@ func (e *NodeEmitter) Edge(spec EdgeSpec) *basetypes.Edge {
 		ResolutionEvidence: spec.ResolutionEvidence,
 		BoundaryKind:       spec.BoundaryKind,
 		SourceFile:         sourceFile,
-		Line:               spec.Line,
+		Line:               line,
 		SourceCol:          sourceCol,
 		ArgCount:           spec.ArgCount,
 		Origin:             origin,

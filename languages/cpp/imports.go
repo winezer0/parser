@@ -41,7 +41,7 @@ func (h *CppHandler) emitInclude(m prequery.QueryResult, em *tsemitter.NodeEmitt
 	}
 	classification := basetypes.ImportTargetClassification(importSource)
 	importsEdge := em.Edge(tsemitter.EdgeSpec{
-		From: em.FileID, To: importTarget, Kind: basetypes.EdgeImports, Line: line,
+		From: em.FileID, To: importTarget, Kind: basetypes.EdgeImports, Line: line, SourceNode: pathCap.Node,
 		TargetModuleClass: classification.ModuleClass, ResolutionState: classification.State,
 		TargetRelation: classification.Relation, ResolutionEvidence: classification.Evidence,
 		BoundaryKind: classification.Boundary,

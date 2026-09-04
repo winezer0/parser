@@ -208,14 +208,14 @@ func TestNodeEmitterEdgeSpecCarriesSourceFile(t *testing.T) {
 	}
 }
 
-func TestNodeEmitterEdgeUsesTargetOccurrenceColumn(t *testing.T) {
+func TestNodeEmitterEdgeDoesNotTreatTargetColumnAsSourceOccurrence(t *testing.T) {
 	em := NewNodeEmitter(NodeEmitterConfig{FilePath: "caller.go", Language: basetypes.LanguageGo})
 	edge := em.Edge(EdgeSpec{
 		From: "from-id", Kind: basetypes.EdgeCalls, Line: 7,
 		To: basetypes.ToNode{NodeKind: basetypes.KindFunction, Name: "Target", FilePath: "caller.go", StartLine: 7, StartCol: 13},
 	})
-	if edge.SourceCol != 13 {
-		t.Fatalf("edge SourceCol = %d, want 13", edge.SourceCol)
+	if edge.SourceCol != 0 {
+		t.Fatalf("edge SourceCol = %d, want independent source occurrence", edge.SourceCol)
 	}
 }
 
@@ -238,10 +238,10 @@ func TestNodeEmitterSpecsCarryStaticFields(t *testing.T) {
 		From: "caller", To: basetypes.ToNode{ID: node.ID, IsResolved: true}, Kind: basetypes.EdgeCalls,
 		TargetModuleClass: basetypes.ModuleDependency, ResolutionState: basetypes.ResolutionExternal,
 		TargetRelation: basetypes.RelationExternalModule, ResolutionEvidence: basetypes.EvidenceExplicitImport,
-		BoundaryKind: basetypes.BoundaryRPC, SourceFile: "generated/target.go", Line: 8,
+		BoundaryKind: basetypes.BoundaryRPC, SourceFile: "generated/target.go", Line: 8, SourceCol: 13,
 		Origin: basetypes.OriginASTResolved, CrossRepo: true, Alias: "run",
 	})
-	if edge.TargetModuleClass != basetypes.ModuleDependency || edge.ResolutionState != basetypes.ResolutionExternal || edge.TargetRelation != basetypes.RelationExternalModule || edge.ResolutionEvidence != basetypes.EvidenceExplicitImport || edge.SourceFile != "generated/target.go" || edge.Origin != basetypes.OriginASTResolved || !edge.CrossRepo || edge.Alias != "run" || edge.BoundaryKind != basetypes.BoundaryRPC {
+	if edge.TargetModuleClass != basetypes.ModuleDependency || edge.ResolutionState != basetypes.ResolutionExternal || edge.TargetRelation != basetypes.RelationExternalModule || edge.ResolutionEvidence != basetypes.EvidenceExplicitImport || edge.SourceFile != "generated/target.go" || edge.SourceCol != 13 || edge.Origin != basetypes.OriginASTResolved || !edge.CrossRepo || edge.Alias != "run" || edge.BoundaryKind != basetypes.BoundaryRPC {
 		t.Fatalf("edge static fields were not carried by EdgeSpec: %#v", edge)
 	}
 }

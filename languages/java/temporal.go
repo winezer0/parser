@@ -168,7 +168,7 @@ func (h *JavaHandler) emitJavaTemporalInvoker(c javaDeferredCall, callerID strin
 	result.AddEdge(em.Edge(tsemitter.EdgeSpec{
 		From: callerID,
 		To:   basetypes.ToNode{NodeKind: basetypes.KindFunction, Name: name, QualName: "temporal::" + kind, IsResolved: false},
-		Kind: basetypes.EdgeCalls, SourceFile: filePath, Line: c.line,
+		Kind: basetypes.EdgeCalls, SourceFile: filePath, Line: c.line, SourceNode: c.callNode,
 		Origin: basetypes.OriginASTResolved, Vias: []string{basetypes.ViaTemporalStub}, Meta: meta,
 	}))
 	return true
