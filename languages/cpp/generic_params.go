@@ -11,8 +11,7 @@ import (
 
 // emitCppTemplateParams extracts template parameters from template_declaration and generates KindGenericParam nodes  template_declaration  KindGenericParam
 // Traverses upward through parent nodes to find the template_declaration containing the current declaration
-func (h *CppHandler) emitCppTemplateParams(declNode *sitter.Node, ownerID string, src []byte, filePath string, result *basetypes.ExtractionResult, pc *basetypes.ParserContext) {
-	em := tsemitter.NewNodeEmitter(nil, filePath, "", basetypes.LanguageCpp, result)
+func (h *CppHandler) emitCppTemplateParams(declNode *sitter.Node, ownerID string, src []byte, filePath string, result *basetypes.ExtractionResult, pc *basetypes.ParserContext, em *tsemitter.NodeEmitter) {
 	if declNode == nil {
 		return
 	}
@@ -38,25 +37,19 @@ func (h *CppHandler) emitCppTemplateParams(declNode *sitter.Node, ownerID string
 				continue
 			}
 			line := int(param.StartPoint().Row) + 1
-			tn := basetypes.ToNode{NodeKind: basetypes.KindGenericParam, FilePath: filePath, TypeName: "", Name: paramName, IsResolved: true}
-			tn.StartLine = line
-			gpID := basetypes.ToNodeIDWithContext(tn, pc)
 			meta := map[string]any{}
 			if constraint := cppTemplateParamConstraint(param, src); constraint != "" {
 				meta[basetypes.MetaBound] = constraint
 			}
-			paramNode := &basetypes.Node{
-				ID: gpID, Kind: basetypes.KindGenericParam, Name: paramName,
-				FilePath: filePath, StartLine: line, EndLine: line,
-				Language: basetypes.LanguageCpp, StartCol: 0, EndCol: 0, Meta: meta,
-			}
-			basetypes.ApplyParserContextToNode(paramNode, pc)
+			paramNode := em.Node(tsemitter.NodeSpec{
+				Kind: basetypes.KindGenericParam, Name: paramName, FilePath: filePath,
+				StartLine: line, EndLine: line, Language: basetypes.LanguageCpp,
+				StartCol: 0, EndCol: 0, Meta: meta,
+			})
 			result.AddNode(paramNode)
 
 			toNode1 := basetypes.ToNode{ID: ownerID, IsResolved: true}
-			edge1 := em.Edge(tsemitter.EdgeSpec{From: gpID, To: toNode1, Kind: basetypes.EdgeMemberOf, Line: line})
-			basetypes.ApplyParserContextToEdge(edge1, pc)
-			result.AddEdge(edge1)
+			result.AddEdge(em.Edge(tsemitter.EdgeSpec{From: paramNode.ID, To: toNode1, Kind: basetypes.EdgeMemberOf, Line: line}))
 
 			constraint := cppTemplateParamConstraint(param, src)
 			constraints := langutils.GenericBoundNames(constraint, "")
@@ -65,11 +58,10 @@ func (h *CppHandler) emitCppTemplateParams(declNode *sitter.Node, ownerID string
 			}
 			for _, constraintName := range constraints {
 				toNode2 := basetypes.ToNode{NodeKind: basetypes.KindType, Name: constraintName, Language: basetypes.LanguageCpp, IsResolved: false}
-				edge2 := em.Edge(tsemitter.EdgeSpec{From: gpID, To: toNode2, Kind: basetypes.EdgeTypedAs, Line: line})
-				edge2.ResolutionState = basetypes.ResolutionUnresolved
-				edge2.Origin = basetypes.OriginASTInferred
-				basetypes.ApplyParserContextToEdge(edge2, pc)
-				result.AddEdge(edge2)
+				result.AddEdge(em.Edge(tsemitter.EdgeSpec{
+					From: paramNode.ID, To: toNode2, Kind: basetypes.EdgeTypedAs, Line: line,
+					ResolutionState: basetypes.ResolutionUnresolved, Origin: basetypes.OriginASTInferred,
+				}))
 			}
 		}
 	}

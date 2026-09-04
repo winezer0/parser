@@ -17,25 +17,23 @@ func (h *GoHandler) emitTypeDecl(m prequery.QueryResult, em *tsemitter.NodeEmitt
 	def := m.Captures["typedef.def"]
 	body := m.Captures["typedef.body"]
 
-	node := &basetypes.Node{
-		Name:     name,
-		FilePath: em.FilePath, StartLine: def.StartLine + 1, EndLine: def.EndLine + 1,
-		Language: basetypes.LanguageGo, PkgName: em.PkgName,
-	}
 	isStruct := false
 	isInterface := false
+	kind := basetypes.KindType
+	meta := map[string]any{}
 	if body != nil && body.Node != nil && body.Node.Type() == "interface_type" {
-		node.Kind = basetypes.KindInterface
-		node.Meta = map[string]any{basetypes.MetaMethods: extractInterfaceMethods(body.Node, src)}
+		kind = basetypes.KindInterface
+		meta[basetypes.MetaMethods] = extractInterfaceMethods(body.Node, src)
 		isInterface = true
 	} else {
-		node.Kind = basetypes.KindType
-		node.Meta = map[string]any{}
 		if body != nil && body.Node != nil && body.Node.Type() == "struct_type" {
 			isStruct = true
 		}
 	}
-	em.PrepareNode(node)
+	node := em.Node(tsemitter.NodeSpec{
+		Kind: kind, Name: name, StartLine: def.StartLine + 1, EndLine: def.EndLine + 1,
+		Language: basetypes.LanguageGo, Meta: meta,
+	})
 	if doc := ExtractDocAbove(src, def.StartLine, DocLangSlashSlash); doc != "" {
 		node.Meta[basetypes.MetaDoc] = doc
 	}
@@ -48,11 +46,10 @@ func (h *GoHandler) emitTypeDecl(m prequery.QueryResult, em *tsemitter.NodeEmitt
 			h.emitGoGenericParamNodes(node.ID, typeSpecNode, src, em, def.StartLine+1)
 		}
 	}
-	em.Result.AddNode(em.PrepareNode(node))
-	edgeDefines := &basetypes.Edge{
-		From: em.FileID, To: node.ID, Kind: basetypes.EdgeDefines, SourceFile: em.FilePath, Line: def.StartLine + 1,
-	}
-	em.Result.AddEdge(em.PrepareEdge(edgeDefines))
+	em.Result.AddNode(node)
+	em.Result.AddEdge(em.Edge(tsemitter.EdgeSpec{
+		From: em.FileID, To: basetypes.ToNode{ID: node.ID, IsResolved: true}, Kind: basetypes.EdgeDefines, Line: def.StartLine + 1,
+	}))
 	if isStruct {
 		shape := h.emitGoStructFields(body.Node, src, node.ID, name, em.FileID, em)
 		if shape != nil {
@@ -71,15 +68,16 @@ func (h *GoHandler) emitTypeDecl(m prequery.QueryResult, em *tsemitter.NodeEmitt
 				target = embed
 			}
 			toNode := basetypes.ToNode{NodeKind: basetypes.KindType, Name: target, PkgName: alias, Language: basetypes.LanguageGo, IsResolved: false}
-			edgeComposes := em.Edge(tsemitter.EdgeSpec{From: node.ID, To: toNode, Kind: basetypes.EdgeComposes, Line: def.StartLine + 1})
-			edgeComposes.ResolutionState = basetypes.ResolutionUnresolved
-			edgeComposes.Origin = basetypes.OriginASTInferred
-			edgeComposes.Meta = map[string]any{
-				basetypes.MetaCompositionKind: basetypes.CompositionKindEmbedded,
-				basetypes.MetaPromotesMethods: true,
-				basetypes.MetaEmbeddedPointer: false,
-			}
-			em.Result.AddEdge(em.PrepareEdge(edgeComposes))
+			edgeComposes := em.Edge(tsemitter.EdgeSpec{
+				From: node.ID, To: toNode, Kind: basetypes.EdgeComposes, Line: def.StartLine + 1,
+				ResolutionState: basetypes.ResolutionUnresolved, Origin: basetypes.OriginASTInferred,
+				Meta: map[string]any{
+					basetypes.MetaCompositionKind: basetypes.CompositionKindEmbedded,
+					basetypes.MetaPromotesMethods: true,
+					basetypes.MetaEmbeddedPointer: false,
+				},
+			})
+			em.Result.AddEdge(edgeComposes)
 		}
 	}
 	// Newtype inherits edges (using ToNode)
@@ -87,10 +85,10 @@ func (h *GoHandler) emitTypeDecl(m prequery.QueryResult, em *tsemitter.NodeEmitt
 		if isExtendsNewtypeBody(body.Node.Type()) {
 			if target := canonicalizeGoTypeRef(body.Text); target != "" {
 				toNode := basetypes.ToNode{NodeKind: basetypes.KindType, Name: target, Language: basetypes.LanguageGo, IsResolved: false}
-				edge := em.Edge(tsemitter.EdgeSpec{From: node.ID, To: toNode, Kind: basetypes.EdgeExtends, Line: def.StartLine + 1})
-				edge.ResolutionState = basetypes.ResolutionUnresolved
-				edge.Origin = basetypes.OriginASTInferred
-				em.Result.AddEdge(em.PrepareEdge(edge))
+				em.Result.AddEdge(em.Edge(tsemitter.EdgeSpec{
+					From: node.ID, To: toNode, Kind: basetypes.EdgeExtends, Line: def.StartLine + 1,
+					ResolutionState: basetypes.ResolutionUnresolved, Origin: basetypes.OriginASTInferred,
+				}))
 			}
 		}
 	}
@@ -105,14 +103,10 @@ func (h *GoHandler) emitTypeAlias(m prequery.QueryResult, em *tsemitter.NodeEmit
 	}
 	seen[name] = true
 	def := m.Captures["alias.def"]
-	node := &basetypes.Node{
-		Kind:     basetypes.KindType,
-		Name:     name,
-		FilePath: em.FilePath, StartLine: def.StartLine + 1, EndLine: def.EndLine + 1,
-		Language: basetypes.LanguageGo, PkgName: em.PkgName,
-		Meta: map[string]any{basetypes.MetaTypeAlias: true},
-	}
-	em.PrepareNode(node)
+	node := em.Node(tsemitter.NodeSpec{
+		Kind: basetypes.KindType, Name: name, StartLine: def.StartLine + 1, EndLine: def.EndLine + 1,
+		Language: basetypes.LanguageGo, Meta: map[string]any{basetypes.MetaTypeAlias: true},
+	})
 	if doc := ExtractDocAbove(src, def.StartLine, DocLangSlashSlash); doc != "" {
 		node.Meta[basetypes.MetaDoc] = doc
 	}
@@ -121,19 +115,18 @@ func (h *GoHandler) emitTypeAlias(m prequery.QueryResult, em *tsemitter.NodeEmit
 		node.Meta[basetypes.MetaTypeParams] = tparams
 		h.emitGoGenericParamNodes(node.ID, def.Node, src, em, def.StartLine+1)
 	}
-	em.Result.AddNode(em.PrepareNode(node))
-	edgeDefines := &basetypes.Edge{
-		From: em.FileID, To: node.ID, Kind: basetypes.EdgeDefines, SourceFile: em.FilePath, Line: def.StartLine + 1,
-	}
-	em.Result.AddEdge(em.PrepareEdge(edgeDefines))
+	em.Result.AddNode(node)
+	em.Result.AddEdge(em.Edge(tsemitter.EdgeSpec{
+		From: em.FileID, To: basetypes.ToNode{ID: node.ID, IsResolved: true}, Kind: basetypes.EdgeDefines, Line: def.StartLine + 1,
+	}))
 	// Type alias edge (using ToNode)
 	if aliasType, ok := m.Captures["alias.type"]; ok && aliasType != nil {
 		if target := canonicalizeGoTypeRef(aliasType.Text); target != "" {
 			toNode := basetypes.ToNode{NodeKind: basetypes.KindType, Name: target, Language: basetypes.LanguageGo, IsResolved: false}
-			edge := em.Edge(tsemitter.EdgeSpec{From: node.ID, To: toNode, Kind: basetypes.EdgeAliases, Line: def.StartLine + 1})
-			edge.ResolutionState = basetypes.ResolutionUnresolved
-			edge.Origin = basetypes.OriginASTInferred
-			em.Result.AddEdge(em.PrepareEdge(edge))
+			em.Result.AddEdge(em.Edge(tsemitter.EdgeSpec{
+				From: node.ID, To: toNode, Kind: basetypes.EdgeAliases, Line: def.StartLine + 1,
+				ResolutionState: basetypes.ResolutionUnresolved, Origin: basetypes.OriginASTInferred,
+			}))
 		}
 	}
 }
