@@ -4,6 +4,7 @@ import (
 	"strings"
 
 	"github.com/winezer0/parser/basetypes"
+	"github.com/winezer0/parser/tsemitter"
 	sitter "github.com/winezer0/parser/tsitter"
 )
 
@@ -46,12 +47,11 @@ func (w *phpFlowWalker) handlePhpAssignment(node *sitter.Node) {
 		fieldPath := w.phpFieldPath(left)
 		if fieldPath != "" {
 			line := int(left.StartPoint().Row) + 1
-			edge := &basetypes.Edge{
+			w.em.Result.AddEdge(w.em.Edge(tsemitter.EdgeSpec{
 				From: w.ownerID,
-				To:   basetypes.ToNodeIDWithContext(basetypes.ToNode{NodeKind: basetypes.KindField, Name: fieldPath, Language: basetypes.LanguagePHP, IsResolved: false}, w.em.Context),
+				To:   basetypes.ToNode{NodeKind: basetypes.KindField, Name: fieldPath, Language: basetypes.LanguagePHP, IsResolved: false},
 				Kind: basetypes.EdgeWrites, SourceFile: w.filePath, Line: line,
-			}
-			w.em.Result.AddEdge(w.em.PrepareEdge(edge))
+			}))
 		}
 	}
 }
@@ -84,13 +84,10 @@ func (w *phpFlowWalker) handlePhpCall(node *sitter.Node) {
 				}
 				continue
 			}
-			edge := &basetypes.Edge{
-				From: srcID,
-				To:   calleeTo,
-				Kind: basetypes.EdgeArgOf, SourceFile: w.filePath, Line: line,
-				Meta: map[string]any{basetypes.MetaArgIndex: i},
-			}
-			w.em.Result.AddEdge(w.em.PrepareEdge(edge))
+			w.em.Result.AddEdge(w.em.Edge(tsemitter.EdgeSpec{
+				From: srcID, To: calleeNode, Kind: basetypes.EdgeArgOf,
+				SourceFile: w.filePath, Line: line, Meta: map[string]any{basetypes.MetaArgIndex: i},
+			}))
 		}
 		if w.mode == phpFlowBase && len(sources) == 0 && !w.isPhpBaseSource(arg) && w.facts != nil {
 			w.facts.AddCall(basetypes.CallFact{Caller: w.ownerID, Callee: calleeTo, CalleeNode: calleeNode, CallLine: line, BaseComplete: false})
@@ -128,12 +125,10 @@ func (w *phpFlowWalker) handlePhpReturn(node *sitter.Node) {
 			w.facts.AddReturn(basetypes.ReturnFact{Source: srcID, Target: w.ownerID, Line: line, Kind: kind})
 			continue
 		}
-		edge := &basetypes.Edge{
-			From: srcID,
-			To:   w.ownerID,
-			Kind: kind, SourceFile: w.filePath, Line: line,
-		}
-		w.em.Result.AddEdge(w.em.PrepareEdge(edge))
+		w.em.Result.AddEdge(w.em.Edge(tsemitter.EdgeSpec{
+			From: srcID, To: basetypes.ToNodeFromID(w.ownerID), Kind: kind,
+			SourceFile: w.filePath, Line: line,
+		}))
 	}
 }
 
