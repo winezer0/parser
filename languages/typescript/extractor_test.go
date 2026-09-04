@@ -79,7 +79,7 @@ func TestExtractNamedImportAlias(t *testing.T) {
 	assertTSImportBindingFact(t, result.ImportBindingFacts, "./lib", "bar", "foo")
 	for _, e := range result.Edges {
 		if e.Kind == basetypes.EdgeImports && e.Alias == "bar" {
-			toNode := basetypes.ParseToNode(e.To)
+			toNode := basetypes.ToNodeFromID(e.To)
 			if toNode.Name != "foo" {
 				t.Fatalf("expected imported name foo, got %q", toNode.Name)
 			}
@@ -106,7 +106,7 @@ function handler() {
 		if edge.Kind != basetypes.EdgeCalls || edge.Meta[basetypes.MetaImportPath] != "./lib" {
 			continue
 		}
-		target := basetypes.ParseToNode(edge.To)
+		target := basetypes.ToNodeFromID(edge.To)
 		if target.PkgName != "./lib" || target.Name != "run" || edge.Meta[basetypes.MetaImportedName] != "run" {
 			t.Fatalf("imported call = target=%#v edge=%#v", target, edge)
 		}
@@ -130,7 +130,7 @@ function handler() {
 		if edge.Kind != basetypes.EdgeCalls || fact.Key != "run" {
 			continue
 		}
-		target := basetypes.ParseToNode(edge.To)
+		target := basetypes.ToNodeFromID(edge.To)
 		if target.IsResolved || target.PkgName != "./lib" || target.Method != "run" || target.ImportType != basetypes.ImportTypeModule {
 			t.Fatalf("dynamic target = %#v", target)
 		}
@@ -163,7 +163,7 @@ func TestExtractNamespaceImportAlias(t *testing.T) {
 	}
 	for _, e := range result.Edges {
 		if e.Kind == basetypes.EdgeImports && e.Alias == "ns" {
-			toNode := basetypes.ParseToNode(e.To)
+			toNode := basetypes.ToNodeFromID(e.To)
 			if toNode.Name != "*" {
 				t.Fatalf("expected imported name *, got %q", toNode.Name)
 			}
@@ -365,7 +365,7 @@ func TestExtractTypeAlias(t *testing.T) {
 		if edge == nil || edge.Kind != basetypes.EdgeAliases || edge.From != typeNode.ID {
 			continue
 		}
-		name := basetypes.ParseToNode(edge.To).Name
+		name := basetypes.ToNodeFromID(edge.To).Name
 		if _, ok := want[name]; ok {
 			want[name] = true
 		}
@@ -401,8 +401,8 @@ func TestExtractTypeAliasGenericUnionConstraint(t *testing.T) {
 		if edge == nil || edge.Kind != basetypes.EdgeTypedAs || edge.From != genericID {
 			continue
 		}
-		if _, ok := want[basetypes.ParseToNode(edge.To).Name]; ok {
-			want[basetypes.ParseToNode(edge.To).Name] = true
+		if _, ok := want[basetypes.ToNodeFromID(edge.To).Name]; ok {
+			want[basetypes.ToNodeFromID(edge.To).Name] = true
 		}
 	}
 	for name, found := range want {
@@ -465,7 +465,7 @@ func requireTSUnresolvedTargetForTest(t *testing.T, result *basetypes.Extraction
 		if edge == nil || edge.From != from || edge.Kind != kind {
 			continue
 		}
-		toNode := basetypes.ParseToNode(edge.To)
+		toNode := basetypes.ToNodeFromID(edge.To)
 		if !toNode.IsResolved && toNode.Name == targetName {
 			return
 		}

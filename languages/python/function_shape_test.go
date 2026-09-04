@@ -165,7 +165,7 @@ func TestThrowsEdge(t *testing.T) {
 	var found bool
 	for _, e := range result.Edges {
 		if e.Kind == basetypes.EdgeThrows {
-			toNode := basetypes.ParseToNode(e.To)
+			toNode := basetypes.ToNodeFromID(e.To)
 			if toNode.Name == "ValueError" {
 				found = true
 				break

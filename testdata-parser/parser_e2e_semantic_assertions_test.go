@@ -157,7 +157,7 @@ func e2eRequireImportSource(t *testing.T, result *basetypes.ExtractionResult, na
 		if edge == nil || edge.Kind != basetypes.EdgeImports || edge.TargetModuleClass != moduleClass {
 			continue
 		}
-		tn := basetypes.ParseToNode(edge.To)
+		tn := basetypes.ToNodeFromID(edge.To)
 		if e2eImportEndpointMatches(tn, name) {
 			return
 		}
@@ -183,7 +183,7 @@ func e2eRequireEdgeToName(t *testing.T, result *basetypes.ExtractionResult, kind
 		if fromID != "" && edge.From != fromID {
 			continue
 		}
-		tn := basetypes.ParseToNode(edge.To)
+		tn := basetypes.ToNodeFromID(edge.To)
 		if tn.NodeKind == toKind && tn.Name == toName {
 			return
 		}
@@ -197,7 +197,7 @@ func e2eRequireResolverEdgeTo(t *testing.T, result *basetypes.ExtractionResult, 
 		if edge == nil || edge.Kind != kind {
 			continue
 		}
-		tn := basetypes.ParseToNode(edge.To)
+		tn := basetypes.ToNodeFromID(edge.To)
 		if tn.NodeKind != toKind || tn.Name != toName {
 			continue
 		}

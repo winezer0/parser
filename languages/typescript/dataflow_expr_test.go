@@ -45,7 +45,7 @@ func TestTypeScriptDataflow_DirectReturnUsesValueFlow(t *testing.T) {
 		t.Fatal(err)
 	}
 	for _, edge := range result.Edges {
-		if edge.Kind == basetypes.EdgeValueFlow && basetypes.ParseToNode(edge.To).Name == "identity" {
+		if edge.Kind == basetypes.EdgeValueFlow && basetypes.ToNodeFromID(edge.To).Name == "identity" {
 			return
 		}
 	}
@@ -405,7 +405,7 @@ async function driver() {
 			if edge.Kind != basetypes.EdgeReturnsTo || edge.To != locals[name] {
 				continue
 			}
-			if basetypes.ParseToNode(edge.From).NodeKind == basetypes.KindFunction {
+			if basetypes.ToNodeFromID(edge.From).NodeKind == basetypes.KindFunction {
 				found = true
 				break
 			}
@@ -415,8 +415,8 @@ async function driver() {
 		}
 	}
 	for _, edge := range result.Edges {
-		if edge.Kind == basetypes.EdgeReturnsTo && basetypes.ParseToNode(edge.To).Name == "driver" {
-			if strings.Contains(basetypes.ParseToNode(edge.From).Name, "source") {
+		if edge.Kind == basetypes.EdgeReturnsTo && basetypes.ToNodeFromID(edge.To).Name == "driver" {
+			if strings.Contains(basetypes.ToNodeFromID(edge.From).Name, "source") {
 				return
 			}
 		}
@@ -437,8 +437,8 @@ function driver() {
 		t.Fatal(err)
 	}
 	for _, edge := range tsEdgesOfKind(result.Edges, basetypes.EdgeReturnsTo) {
-		from := basetypes.ParseToNode(edge.From)
-		to := basetypes.ParseToNode(edge.To)
+		from := basetypes.ToNodeFromID(edge.From)
+		to := basetypes.ToNodeFromID(edge.To)
 		if from.Name == "source" && from.NodeKind == basetypes.KindFunction && to.Name == "driver" {
 			return
 		}
@@ -503,8 +503,8 @@ async function driver(flag: boolean, input: string): Promise<string> {
 		if edge == nil || edge.Kind != basetypes.EdgeReturnsTo {
 			continue
 		}
-		from := basetypes.ParseToNode(edge.From)
-		to := basetypes.ParseToNode(edge.To)
+		from := basetypes.ToNodeFromID(edge.From)
+		to := basetypes.ToNodeFromID(edge.To)
 		if _, ok := want[from.Name]; !ok {
 			continue
 		}

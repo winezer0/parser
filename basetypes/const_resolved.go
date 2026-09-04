@@ -11,13 +11,13 @@ const (
 
 // IsResolvedTarget reports whether id is a canonical resolved ToNode ID.
 func IsResolvedTarget(id string) bool {
-	target := ParseUnifiedNodeID(id)
+	target := ToNodeFromID(id)
 	return target.ID != "" && target.IsResolved
 }
 
 // IsCanonicalUnresolvedTarget reports whether id is a canonical unresolved ToNode ID.
 func IsCanonicalUnresolvedTarget(id string) bool {
-	target := ParseUnifiedNodeID(id)
+	target := ToNodeFromID(id)
 	return target.ID != "" && !target.IsResolved
 }
 
@@ -29,7 +29,7 @@ func IsUnresolvedTarget(id string) bool {
 // It parses the canonical unified format and returns the Name field.
 func UnresolvedName(id string) string {
 	if IsCanonicalUnresolvedTarget(id) {
-		return ParseUnifiedNodeID(id).Name
+		return ToNodeFromID(id).Name
 	}
 	return ""
 }

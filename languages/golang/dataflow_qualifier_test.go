@@ -94,7 +94,7 @@ func TestGoDataflow_UnresolvedMethodEndpointKeepsCallsite(t *testing.T) {
 		t.Fatal(err)
 	}
 	for _, edge := range result.Edges {
-		endpoint := basetypes.ParseToNode(edge.From)
+		endpoint := basetypes.ToNodeFromID(edge.From)
 		if endpoint.SymbolName() == "Query" && endpoint.FilePath == "handler.go" && endpoint.StartLine == 2 {
 			return
 		}

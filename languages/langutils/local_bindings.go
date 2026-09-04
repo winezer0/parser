@@ -43,7 +43,7 @@ func normalizeLocalBindingNodes(em *tsemitter.NodeEmitter) map[string]string {
 		if !isCurrentFileLocalBinding(node, em.FilePath) {
 			continue
 		}
-		tn := basetypes.ParseToNode(node.ID)
+		tn := basetypes.ToNodeFromID(node.ID)
 		if tn.IsResolved {
 			continue
 		}
@@ -63,7 +63,7 @@ func buildLocalBindingIndex(em *tsemitter.NodeEmitter) *localBindingIndex {
 		if !isCurrentFileLocalBinding(node, em.FilePath) {
 			continue
 		}
-		tn := basetypes.ParseToNode(node.ID)
+		tn := basetypes.ToNodeFromID(node.ID)
 		index.add(localBindingKeyOf(tn, node), node.ID)
 	}
 	return index
@@ -76,7 +76,7 @@ func resolveLocalBindingEndpoint(id string, rewrites map[string]string, index *l
 	if next, ok := rewrites[id]; ok {
 		return next
 	}
-	tn := basetypes.ParseToNode(id)
+	tn := basetypes.ToNodeFromID(id)
 	if tn.IsResolved || !isLocalBindingKind(tn.NodeKind) {
 		return id
 	}

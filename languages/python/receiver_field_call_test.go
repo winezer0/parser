@@ -23,7 +23,7 @@ class UserController:
 		t.Fatal(err)
 	}
 	for _, edge := range result.Edges {
-		target := basetypes.ParseToNode(edge.To)
+		target := basetypes.ToNodeFromID(edge.To)
 		if edge.Kind != basetypes.EdgeCalls || edge.Line != 10 || target.Name != "create" {
 			continue
 		}

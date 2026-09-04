@@ -13,7 +13,7 @@ func MakeClosureName(line int) string {
 
 // EnclosingFromID extracts the enclosing owner identifier from a unified node ID.
 // The id argument must be a unified node identifier such as NODE::... or UNRS::...
-// and is parsed through ParseUnifiedNodeID.
+// and is parsed through ToNodeFromID.
 // The kind argument is the kind of the current node.
 //
 // Extraction rules by node kind:
@@ -25,7 +25,7 @@ func MakeClosureName(line int) string {
 // line or column is available, it is emitted as an unresolved-style ID.
 // ownerName is the display short name of the owner, taken as the last dot-separated segment.
 func EnclosingFromID(id string, kind NodeKind) (ownerID, ownerName string) {
-	tn := ParseUnifiedNodeID(id)
+	tn := ToNodeFromID(id)
 
 	// Only Method, Field, EnumMember, and Closure can have enclosing owners.
 	switch kind {
@@ -63,7 +63,7 @@ func ownerKindFor(kind NodeKind) NodeKind {
 // EnclosingShortName extracts the display short name from a node ID.
 // It parses the unified format and returns the last dot-separated segment of the Name field.
 func EnclosingShortName(id string) string {
-	tn := ParseUnifiedNodeID(id)
+	tn := ToNodeFromID(id)
 	if tn.Name != "" {
 		return lastIDSegment(tn.Name)
 	}

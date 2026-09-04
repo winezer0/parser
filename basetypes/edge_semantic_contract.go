@@ -109,8 +109,8 @@ func ValidateEdgeSemanticContract(edge *Edge) error {
 	if !ok {
 		return nil
 	}
-	from := ParseToNode(edge.From)
-	to := ParseToNode(edge.To)
+	from := ToNodeFromID(edge.From)
+	to := ToNodeFromID(edge.To)
 	if !containsNodeKind(contract.From, from.NodeKind) {
 		return fmt.Errorf("%s from kind %q is not allowed", edge.Kind, from.NodeKind)
 	}

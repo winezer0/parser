@@ -113,7 +113,7 @@ fun run(box: Box, input: Int) {
 				if edge == nil || (edge.Kind != basetypes.EdgeReads && edge.Kind != basetypes.EdgeWrites) {
 					continue
 				}
-				target := basetypes.ParseToNode(edge.To)
+				target := basetypes.ToNodeFromID(edge.To)
 				if target.NodeKind != basetypes.KindField {
 					t.Fatalf("property access target kind = %q, edge=%#v", target.NodeKind, edge)
 				}
@@ -235,7 +235,7 @@ func TestKotlinClosureNode(t *testing.T) {
 	if strings.Contains(closureNode.ID, "#closure@+") {
 		t.Fatalf("expected canonical closure ID, got %s", closureNode.ID)
 	}
-	toNode := basetypes.ParseToNode(closureNode.ID)
+	toNode := basetypes.ToNodeFromID(closureNode.ID)
 	if toNode.NodeKind != basetypes.KindClosure {
 		t.Fatalf("closure ID kind mismatch: got %q", toNode.NodeKind)
 	}

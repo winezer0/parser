@@ -59,7 +59,7 @@ func TestModuleNodeID(t *testing.T) {
 				IsResolved: true,
 			}.ToNodeID()
 			// ParseUnifiedNodeID validates fields after a round trip without depending on string field order.
-			tn := ParseUnifiedNodeID(got)
+			tn := ToNodeFromID(got)
 			if tn.NodeKind != KindModule {
 				t.Errorf("ParseUnifiedNodeID().NodeKind = %q, want %q", tn.NodeKind, KindModule)
 			}

@@ -20,7 +20,7 @@ func TestNormalizeEmptyKindEndpointsRewritesBareArgTarget(t *testing.T) {
 
 	NormalizeEmptyKindEndpoints(em)
 
-	target := basetypes.ParseToNode(edge.To)
+	target := basetypes.ToNodeFromID(edge.To)
 	if target.IsResolved || target.NodeKind != basetypes.KindFunction || target.Name != "println" {
 		t.Fatalf("expected unresolved function target, got %s", edge.To)
 	}
@@ -39,7 +39,7 @@ func TestNormalizeEmptyKindEndpointsRewritesMethodName(t *testing.T) {
 
 	NormalizeEmptyKindEndpoints(em)
 
-	target := basetypes.ParseToNode(edge.To)
+	target := basetypes.ToNodeFromID(edge.To)
 	if target.NodeKind != basetypes.KindMethod || target.Name != "trim" || target.Method != "trim" {
 		t.Fatalf("expected method name normalization, got %s", edge.To)
 	}

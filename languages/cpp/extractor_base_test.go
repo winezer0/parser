@@ -143,7 +143,7 @@ int main() {
 		if edge.Kind != basetypes.EdgeImports {
 			continue
 		}
-		toNode := basetypes.ParseToNode(edge.To)
+		toNode := basetypes.ToNodeFromID(edge.To)
 		imports[toNode.PkgName] = toNode
 	}
 	if imports["iostream"].ImportType != basetypes.ImportTypeFile {
@@ -156,7 +156,7 @@ int main() {
 		if edge.Kind != basetypes.EdgeImports {
 			continue
 		}
-		to := basetypes.ParseToNode(edge.To)
+		to := basetypes.ToNodeFromID(edge.To)
 		if to.IsResolved {
 			t.Fatalf("import target must remain unresolved until binding: %#v", to)
 		}
@@ -168,7 +168,7 @@ int main() {
 		if edge.Kind != basetypes.EdgeContains {
 			continue
 		}
-		to := basetypes.ParseToNode(edge.To)
+		to := basetypes.ToNodeFromID(edge.To)
 		if to.NodeKind != basetypes.KindImport || !to.IsResolved {
 			continue
 		}
@@ -291,7 +291,7 @@ private:
 		t.Fatal("expected generic param node 'T' not found")
 	}
 	// Parse ID via ParseToNode to verify key fields ID
-	tn := basetypes.ParseToNode(tparamNode.ID)
+	tn := basetypes.ToNodeFromID(tparamNode.ID)
 	if tn.NodeKind != basetypes.KindGenericParam {
 		t.Fatalf("expected KindGenericParam, got %q", tn.NodeKind)
 	}
@@ -341,7 +341,7 @@ struct Map {
 	}
 	// Verify fields via ParseToNode instead of hardcoded ID format ID
 	for _, expect := range []string{"Key", "Value"} {
-		tn := basetypes.ParseToNode(params[expect].ID)
+		tn := basetypes.ToNodeFromID(params[expect].ID)
 		if tn.NodeKind != basetypes.KindGenericParam {
 			t.Fatalf("expected KindGenericParam for %q, got %q", expect, tn.NodeKind)
 		}
@@ -388,7 +388,7 @@ T max(T a, T b) {
 		t.Fatal("expected generic param node 'T' for function not found")
 	}
 	// Verify fields via ParseToNode instead of hardcoded ID format
-	tn := basetypes.ParseToNode(tparamNode.ID)
+	tn := basetypes.ToNodeFromID(tparamNode.ID)
 	if tn.NodeKind != basetypes.KindGenericParam {
 		t.Fatalf("expected KindGenericParam, got %q", tn.NodeKind)
 	}

@@ -20,7 +20,7 @@ export class UserController {
 		t.Fatal(err)
 	}
 	for _, edge := range result.Edges {
-		if edge == nil || edge.Kind != basetypes.EdgeCalls || basetypes.ParseToNode(edge.To).Method != "create" {
+		if edge == nil || edge.Kind != basetypes.EdgeCalls || basetypes.ToNodeFromID(edge.To).Method != "create" {
 			continue
 		}
 		if edge.Meta[basetypes.MetaReceiverType] != "UserService" {
@@ -48,7 +48,7 @@ export class UserController {
 		t.Fatal(err)
 	}
 	for _, edge := range result.Edges {
-		if edge == nil || edge.Kind != basetypes.EdgeCalls || basetypes.ParseToNode(edge.To).Method != "create" {
+		if edge == nil || edge.Kind != basetypes.EdgeCalls || basetypes.ToNodeFromID(edge.To).Method != "create" {
 			continue
 		}
 		if edge.Meta[basetypes.MetaReceiverType] != "UserService" {

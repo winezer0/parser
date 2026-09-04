@@ -123,13 +123,13 @@ func TestMyBatisParserMatrix(t *testing.T) {
 			if edge.From != fileNode.ID {
 				t.Errorf("defines edge source = %q, want file %q", edge.From, fileNode.ID)
 			}
-			target := basetypes.ParseToNode(edge.To)
+			target := basetypes.ToNodeFromID(edge.To)
 			if target.NodeKind != basetypes.KindFunction && target.NodeKind != basetypes.KindMethod {
 				t.Errorf("defines target kind = %q, edge = %#v", target.NodeKind, edge)
 			}
 			defines++
 		case basetypes.EdgeCalls:
-			target := basetypes.ParseToNode(edge.To)
+			target := basetypes.ToNodeFromID(edge.To)
 			if target.NodeKind != basetypes.KindFunction || len(edge.Vias) != 1 || edge.Vias[0] != basetypes.ViaMybatisMapper {
 				t.Errorf("MyBatis call edge = %#v, target = %#v", edge, target)
 			}
@@ -141,7 +141,7 @@ func TestMyBatisParserMatrix(t *testing.T) {
 			if len(edge.Vias) != 1 || edge.Vias[0] != basetypes.ViaMybatisInclude || edge.From != statementNodes["findUser"].ID {
 				t.Errorf("MyBatis include edge = %#v", edge)
 			}
-			target := basetypes.ParseToNode(edge.To)
+			target := basetypes.ToNodeFromID(edge.To)
 			if target.NodeKind != basetypes.KindFunction || target.Name != "columns" || edge.Meta[basetypes.MetaMybatisRefID] != "columns" {
 				t.Errorf("include target/meta = %#v / %#v", target, edge.Meta)
 			}

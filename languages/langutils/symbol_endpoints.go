@@ -100,7 +100,7 @@ func resolveSymbolEndpoint(id string, index *symbolEndpointIndex, fallbackLang s
 	if id == "" || index == nil || !basetypes.IsUnresolvedTarget(id) {
 		return id
 	}
-	tn := basetypes.ParseToNode(id)
+	tn := basetypes.ToNodeFromID(id)
 	if !isResolvableSymbolKind(tn.NodeKind) || tn.Name == "" {
 		return id
 	}
@@ -162,7 +162,7 @@ func endpointNeedsResolver(id string) bool {
 	if !basetypes.IsUnresolvedTarget(id) {
 		return false
 	}
-	tn := basetypes.ParseToNode(id)
+	tn := basetypes.ToNodeFromID(id)
 	return isResolverOwnedKind(tn.NodeKind)
 }
 

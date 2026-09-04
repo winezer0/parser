@@ -26,7 +26,7 @@ func TestCSharpLocalVariableEmitted(t *testing.T) {
 		if n.Kind == basetypes.KindVariable && n.Name == "cmd" {
 			foundVar = true
 			// Verify that the ID is in the correct format
-			parsed := basetypes.ParseUnifiedNodeID(n.ID)
+			parsed := basetypes.ToNodeFromID(n.ID)
 			if parsed.NodeKind != basetypes.KindVariable {
 				t.Errorf("expected KindVariable, got %s", parsed.NodeKind)
 			}

@@ -22,7 +22,7 @@ void run(std::string cmd) {
 		if edge == nil || edge.Kind != basetypes.EdgeCalls {
 			continue
 		}
-		target := basetypes.ParseToNode(edge.To)
+		target := basetypes.ToNodeFromID(edge.To)
 		if target.Name != "system" {
 			continue
 		}
@@ -57,7 +57,7 @@ void run(std::string cmd) {
 		if edge == nil || edge.Kind != basetypes.EdgeCalls {
 			continue
 		}
-		target := basetypes.ParseToNode(edge.To)
+		target := basetypes.ToNodeFromID(edge.To)
 		if target.Name == "system" && target.PkgName == "cstdlib" {
 			t.Fatal("local system must not be annotated as cstdlib")
 		}
@@ -89,7 +89,7 @@ namespace common {
 		if edge == nil || edge.Kind != basetypes.EdgeCalls {
 			continue
 		}
-		target := basetypes.ParseToNode(edge.To)
+		target := basetypes.ToNodeFromID(edge.To)
 		if target.Name == "system" && target.PkgName == "cstdlib" {
 			call = true
 		}
@@ -117,7 +117,7 @@ namespace common {
 		if edge == nil || edge.Kind != basetypes.EdgeCalls {
 			continue
 		}
-		target := basetypes.ParseToNode(edge.To)
+		target := basetypes.ToNodeFromID(edge.To)
 		if target.Name == "system" && target.PkgName == "cstdlib" {
 			return
 		}

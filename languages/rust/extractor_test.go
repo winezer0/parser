@@ -309,7 +309,7 @@ func TestExtractConsoleMacroCall(t *testing.T) {
 		if edge == nil || edge.Kind != basetypes.EdgeCalls {
 			continue
 		}
-		target := basetypes.ParseUnifiedNodeID(edge.To)
+		target := basetypes.ToNodeFromID(edge.To)
 		if target.NodeKind == basetypes.KindFunction && target.Name == "println" &&
 			target.SystemLayer == basetypes.SystemLayerStdlib && target.PkgName == "" && target.Language == basetypes.LanguageRust {
 			return

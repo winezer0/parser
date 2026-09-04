@@ -42,7 +42,7 @@ const value = User;
 		if edge.Kind != basetypes.EdgeImports {
 			continue
 		}
-		toNode := basetypes.ParseToNode(edge.To)
+		toNode := basetypes.ToNodeFromID(edge.To)
 		if edge.TargetModuleClass != basetypes.ModuleLocalProject || toNode.PkgName != "src/app/user" {
 			t.Fatalf("import edge = (%q, %q), want (%q, %q)", edge.TargetModuleClass, toNode.PkgName, basetypes.ModuleLocalProject, "src/app/user")
 		}

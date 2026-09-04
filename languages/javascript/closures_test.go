@@ -119,7 +119,7 @@ func TestJSClosureCapturesOuterVariable(t *testing.T) {
 		if edge.Kind != basetypes.EdgeCaptures || edge.From != closureID {
 			continue
 		}
-		if target := basetypes.ParseToNode(edge.To); target.Name == "prefix" && (target.NodeKind == basetypes.KindVariable || target.NodeKind == basetypes.KindParam || target.NodeKind == basetypes.KindLocal || target.NodeKind == basetypes.KindField) {
+		if target := basetypes.ToNodeFromID(edge.To); target.Name == "prefix" && (target.NodeKind == basetypes.KindVariable || target.NodeKind == basetypes.KindParam || target.NodeKind == basetypes.KindLocal || target.NodeKind == basetypes.KindField) {
 			return
 		}
 	}

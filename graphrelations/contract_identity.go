@@ -24,7 +24,7 @@ func NormalizeRouteOwnerID(candidate string) (string, bool) {
 	if candidate == "" {
 		return "", false
 	}
-	parsed := basetypes.ParseToNode(candidate)
+	parsed := basetypes.ToNodeFromID(candidate)
 	if parsed.NodeKind == "" || parsed.ToNodeID() != candidate {
 		return "", false
 	}

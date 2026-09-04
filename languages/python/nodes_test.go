@@ -147,7 +147,7 @@ class Child(Base):
 	var foundExtends bool
 	for _, e := range result.Edges {
 		if e.Kind == basetypes.EdgeExtends {
-			toNode := basetypes.ParseToNode(e.To)
+			toNode := basetypes.ToNodeFromID(e.To)
 			if toNode.Name == "Base" {
 				foundExtends = true
 				break
@@ -255,7 +255,7 @@ func TestMemberOfEdge(t *testing.T) {
 	var found bool
 	for _, e := range result.Edges {
 		if e.Kind == basetypes.EdgeMemberOf && e.From == methodID {
-			toNode := basetypes.ParseToNode(e.To)
+			toNode := basetypes.ToNodeFromID(e.To)
 			if toNode.Name == "Calc" {
 				found = true
 				break

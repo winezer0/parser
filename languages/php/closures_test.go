@@ -239,7 +239,7 @@ function outer() {
 		if name, ok := edge.Meta[basetypes.MetaCapturedVar].(string); ok {
 			captured[name] = true
 		}
-		target := basetypes.ParseToNode(edge.To)
+		target := basetypes.ToNodeFromID(edge.To)
 		if target.NodeKind != basetypes.KindVariable && target.NodeKind != basetypes.KindLocal {
 			t.Fatalf("capture target kind = %q, want variable or local", target.NodeKind)
 		}

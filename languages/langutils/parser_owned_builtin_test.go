@@ -56,7 +56,7 @@ func TestMaterializeParserOwnedEndpointsMarksBuiltinType(t *testing.T) {
 	em := tsemitter.NewNodeEmitter(nil, "main.go", "main.go", basetypes.LanguageGo, result)
 	MaterializeParserOwnedEndpoints(&em)
 
-	target := basetypes.ParseToNode(result.Edges[0].To)
+	target := basetypes.ToNodeFromID(result.Edges[0].To)
 	if target.SystemLayer != basetypes.SystemLayerBuiltin || !target.IsResolved {
 		t.Fatalf("expected Go builtin type endpoint, got %s", result.Edges[0].To)
 	}
@@ -88,7 +88,7 @@ func TestMaterializeParserOwnedEndpointsAppliesParserContext(t *testing.T) {
 	}
 	MaterializeParserOwnedEndpoints(&em)
 
-	target := basetypes.ParseToNode(result.Edges[0].To)
+	target := basetypes.ToNodeFromID(result.Edges[0].To)
 	if target.ScopeID != "scope-1" {
 		t.Fatalf("expected context in materialized endpoint, got %s", result.Edges[0].To)
 	}
@@ -118,7 +118,7 @@ func TestMaterializeParserOwnedEndpointsCreatesGoBuiltinFunctionNode(t *testing.
 
 	MaterializeParserOwnedEndpoints(em)
 
-	target := basetypes.ParseToNode(edge.From)
+	target := basetypes.ToNodeFromID(edge.From)
 	if !target.IsResolved || target.NodeKind != basetypes.KindFunction || target.Name != "len" || target.SystemLayer != basetypes.SystemLayerBuiltin {
 		t.Fatalf("expected resolved Go builtin function endpoint, got %s", edge.From)
 	}
@@ -143,7 +143,7 @@ func TestMaterializeParserOwnedEndpointsMaterializesBuiltinCall(t *testing.T) {
 	em := tsemitter.NewNodeEmitter(nil, "main.go", "main.go", basetypes.LanguageGo, result)
 	MaterializeParserOwnedEndpoints(&em)
 
-	target := basetypes.ParseToNode(result.Edges[0].To)
+	target := basetypes.ToNodeFromID(result.Edges[0].To)
 	if !target.IsResolved || target.NodeKind != basetypes.KindFunction || target.Name != "len" {
 		t.Fatalf("call endpoint should resolve to builtin function: got %s", result.Edges[0].To)
 	}
@@ -167,7 +167,7 @@ func TestMaterializeParserOwnedEndpointsCreatesCrossLanguageStdlibFunctionNode(t
 	em := tsemitter.NewNodeEmitter(nil, "App.kt", "App.kt", basetypes.LanguageKotlin, result)
 	MaterializeParserOwnedEndpoints(&em)
 
-	target := basetypes.ParseToNode(result.Edges[0].From)
+	target := basetypes.ToNodeFromID(result.Edges[0].From)
 	if !target.IsResolved || target.NodeKind != basetypes.KindFunction || target.Name != "trim" || target.SystemLayer != basetypes.SystemLayerStdlib {
 		t.Fatalf("expected resolved Kotlin stdlib function endpoint, got %s", result.Edges[0].From)
 	}
@@ -193,7 +193,7 @@ func TestMaterializeParserOwnedEndpointsCreatesPythonAnyTypeNode(t *testing.T) {
 	em := tsemitter.NewNodeEmitter(nil, "sample.py", "sample.py", basetypes.LanguagePython, result)
 	MaterializeParserOwnedEndpoints(&em)
 
-	target := basetypes.ParseToNode(result.Edges[0].To)
+	target := basetypes.ToNodeFromID(result.Edges[0].To)
 	if !target.IsResolved || target.NodeKind != basetypes.KindType || target.Name != "any" || target.SystemLayer != basetypes.SystemLayerBuiltin {
 		t.Fatalf("expected resolved Python any type endpoint, got %s", result.Edges[0].To)
 	}
@@ -221,7 +221,7 @@ func TestMaterializeParserOwnedEndpointsCreatesPythonBuiltinExceptionTypeNode(t 
 	em := tsemitter.NewNodeEmitter(nil, "sample.py", "sample.py", basetypes.LanguagePython, result)
 	MaterializeParserOwnedEndpoints(&em)
 
-	target := basetypes.ParseToNode(result.Edges[0].To)
+	target := basetypes.ToNodeFromID(result.Edges[0].To)
 	if !target.IsResolved || target.NodeKind != basetypes.KindType || target.Name != "ValueError" || target.SystemLayer != basetypes.SystemLayerBuiltin {
 		t.Fatalf("expected resolved Python builtin exception type endpoint, got %s", result.Edges[0].To)
 	}
@@ -250,7 +250,7 @@ func TestMaterializeParserOwnedEndpointsCreatesTypeScriptGenericBuiltinTypeNode(
 	em := tsemitter.NewNodeEmitter(nil, "sample.ts", "sample.ts", basetypes.LanguageTypeScript, result)
 	MaterializeParserOwnedEndpoints(&em)
 
-	target := basetypes.ParseToNode(result.Edges[0].To)
+	target := basetypes.ToNodeFromID(result.Edges[0].To)
 	if !target.IsResolved || target.NodeKind != basetypes.KindType || target.Name != "Promise<string>" || target.SystemLayer != basetypes.SystemLayerBuiltin {
 		t.Fatalf("expected resolved TypeScript generic builtin type endpoint, got %s", result.Edges[0].To)
 	}
@@ -291,7 +291,7 @@ func TestMaterializeParserOwnedEndpointsCreatesBuiltinConstructorTypeNode(t *tes
 			em := tsemitter.NewNodeEmitter(nil, "sample", "sample", tc.lang, result)
 			MaterializeParserOwnedEndpoints(&em)
 
-			target := basetypes.ParseToNode(result.Edges[0].To)
+			target := basetypes.ToNodeFromID(result.Edges[0].To)
 			if !target.IsResolved || target.NodeKind != basetypes.KindType || target.Name != tc.typeName || target.SystemLayer != basetypes.SystemLayerBuiltin {
 				t.Fatalf("expected resolved builtin constructor type endpoint, got %s", result.Edges[0].To)
 			}
@@ -332,7 +332,7 @@ func TestMaterializeParserOwnedEndpointsKeepsBarePythonDynamicMethodsUnresolved(
 			em := tsemitter.NewNodeEmitter(nil, "sample.py", "sample.py", basetypes.LanguagePython, result)
 			MaterializeParserOwnedEndpoints(&em)
 
-			target := basetypes.ParseToNode(edge.From)
+			target := basetypes.ToNodeFromID(edge.From)
 			if target.IsResolved {
 				t.Fatalf("bare Python method %q should remain unresolved without receiver proof: %s", tc.method, edge.From)
 			}
@@ -359,7 +359,7 @@ func TestMaterializeParserOwnedEndpointsCreatesGoSlicePseudoTypeNode(t *testing.
 	em := tsemitter.NewNodeEmitter(nil, "sample.go", "sample.go", basetypes.LanguageGo, result)
 	MaterializeParserOwnedEndpoints(&em)
 
-	target := basetypes.ParseToNode(result.Edges[0].To)
+	target := basetypes.ToNodeFromID(result.Edges[0].To)
 	if !target.IsResolved || target.NodeKind != basetypes.KindType || target.Name != "slice" || target.SystemLayer != basetypes.SystemLayerBuiltin {
 		t.Fatalf("expected resolved Go slice pseudo type endpoint, got %s", result.Edges[0].To)
 	}

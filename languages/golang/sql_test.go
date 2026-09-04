@@ -40,7 +40,7 @@ func GetUser(db *sql.DB) {
 	if len(queries) == 0 {
 		t.Fatal("expected EdgeQueries edge")
 	}
-	queryTarget := basetypes.ParseToNode(queries[0].To)
+	queryTarget := basetypes.ToNodeFromID(queries[0].To)
 	if queryTarget.NodeKind != basetypes.KindTable || queryTarget.Name != "users" || !queryTarget.IsResolved {
 		t.Fatalf("query target parsed as %+v", queryTarget)
 	}
@@ -173,7 +173,7 @@ func GetUser(db *sql.DB) {
 		t.Fatal("expected EdgeReadsCol edges")
 	}
 	for _, edge := range readColumns {
-		toNode := basetypes.ParseToNode(edge.To)
+		toNode := basetypes.ToNodeFromID(edge.To)
 		if toNode.NodeKind != basetypes.KindColumn || !toNode.IsResolved {
 			t.Fatalf("reads_col target parsed as %+v", toNode)
 		}

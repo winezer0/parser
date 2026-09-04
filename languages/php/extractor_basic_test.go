@@ -46,7 +46,7 @@ func TestExtractUseImports(t *testing.T) {
 				if e.Kind != basetypes.EdgeImports {
 					continue
 				}
-				toNode := basetypes.ParseToNode(e.To)
+				toNode := basetypes.ToNodeFromID(e.To)
 				if toNode.Name != tt.importedName || toNode.ImportType != tt.importType || (tt.alias != "" && e.Alias != tt.alias) {
 					continue
 				}
@@ -177,7 +177,7 @@ function run() {
 		if e.From != runFunc.ID {
 			continue
 		}
-		toNode := basetypes.ParseToNode(e.To)
+		toNode := basetypes.ToNodeFromID(e.To)
 		if toNode.Name != "greet" {
 			continue
 		}
@@ -231,7 +231,7 @@ function run() {
 		if e.Kind != basetypes.EdgeCalls || e.From != runFunc.ID {
 			continue
 		}
-		toNode := basetypes.ParseToNode(e.To)
+		toNode := basetypes.ToNodeFromID(e.To)
 		// The method name of a member method call is stored in the Method field.
 		methodName := toNode.Method
 		if methodName == "" {
@@ -292,7 +292,7 @@ function run() {
 		if e.Kind != basetypes.EdgeCalls || e.From != runFunc.ID {
 			continue
 		}
-		toNode := basetypes.ParseToNode(e.To)
+		toNode := basetypes.ToNodeFromID(e.To)
 		methodName := toNode.Method
 		if methodName == "" {
 			methodName = toNode.Name
@@ -339,7 +339,7 @@ function run() {
 		if e.Kind != basetypes.EdgeCalls || e.From != runFunc.ID {
 			continue
 		}
-		toNode := basetypes.ParseToNode(e.To)
+		toNode := basetypes.ToNodeFromID(e.To)
 		if toNode.Name == "User" && e.ArgCount != nil && e.ArgCount.Contains(2) {
 			foundCall = true
 			break

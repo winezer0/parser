@@ -121,7 +121,7 @@ func Handler(x int) int {
 	// Each local/param ID must be successfully parsed by ParseToNode and have the correct type
 	for id := range origIDs {
 		if strings.HasPrefix(id, "UNRS::[local]") {
-			tn := basetypes.ParseToNode(id)
+			tn := basetypes.ToNodeFromID(id)
 			if tn.NodeKind != basetypes.KindLocal {
 				t.Errorf("local id %q parsed with wrong kind: %q", id, tn.NodeKind)
 			}

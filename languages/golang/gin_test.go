@@ -67,7 +67,7 @@ func handler() {}
 		t.Fatal(err)
 	}
 	for _, edge := range edgesOfKind(result.Edges, basetypes.EdgeCalls) {
-		target := basetypes.ParseToNode(edge.To)
+		target := basetypes.ToNodeFromID(edge.To)
 		if target.Name == "GET" {
 			t.Fatalf("route registration emitted EdgeCalls: %#v", edge)
 		}
@@ -95,7 +95,7 @@ func SetupRouter(e *gin.Engine) {
 
 	var found bool
 	for _, edge := range edgesOfKind(result.Edges, basetypes.EdgeReads) {
-		to := basetypes.ParseToNode(edge.To)
+		to := basetypes.ToNodeFromID(edge.To)
 		if to.Name != "DigHost" {
 			continue
 		}

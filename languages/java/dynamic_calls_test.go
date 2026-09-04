@@ -71,7 +71,7 @@ func TestJavaReflectionTypeLookupEmitsDynamicTypeBoundary(t *testing.T) {
 			continue
 		}
 		fact := basetypes.DynamicCallFactFromEdge(edge)
-		toNode := basetypes.ParseUnifiedNodeID(edge.To)
+		toNode := basetypes.ToNodeFromID(edge.To)
 		if fact.Key != "className" || fact.KeyKind != basetypes.DynamicKeyConstant || toNode.NodeKind != basetypes.KindType || !basetypes.IsUnresolvedTarget(edge.To) {
 			t.Fatalf("dynamic type lookup = %+v, edge = %+v", fact, edge)
 		}

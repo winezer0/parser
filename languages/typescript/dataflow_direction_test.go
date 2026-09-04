@@ -26,8 +26,8 @@ function compute(): string {
 	var foundCorrectDirection bool
 	for _, e := range result.Edges {
 		if e.Kind == basetypes.EdgeReturnsTo {
-			fromParsed := basetypes.ParseToNode(e.From)
-			toParsed := basetypes.ParseToNode(e.To)
+			fromParsed := basetypes.ToNodeFromID(e.From)
+			toParsed := basetypes.ToNodeFromID(e.To)
 			// From should be the function, To should be the return value source
 			if fromParsed.NodeKind == basetypes.KindFunction && toParsed.NodeKind != "" {
 				foundCorrectDirection = true

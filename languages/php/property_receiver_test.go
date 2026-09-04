@@ -108,7 +108,7 @@ class Subject {
 		if edge == nil || edge.Kind != basetypes.EdgeCalls {
 			continue
 		}
-		target := basetypes.ParseToNode(edge.To)
+		target := basetypes.ToNodeFromID(edge.To)
 		if target.Method != "upload" && target.Name != "upload" {
 			continue
 		}
@@ -168,7 +168,7 @@ func assertPHPPropertyCallReceiver(t *testing.T, result *basetypes.ExtractionRes
 		if edge == nil || edge.Kind != basetypes.EdgeCalls {
 			continue
 		}
-		target := basetypes.ParseToNode(edge.To)
+		target := basetypes.ToNodeFromID(edge.To)
 		if target.Method != "execute" && target.Name != "execute" {
 			continue
 		}
@@ -221,7 +221,7 @@ func assertPHPPropertyTypedAs(t *testing.T, result *basetypes.ExtractionResult, 
 		if edge == nil || edge.Kind != basetypes.EdgeTypedAs || edge.From != fieldID {
 			continue
 		}
-		target := basetypes.ParseToNode(edge.To)
+		target := basetypes.ToNodeFromID(edge.To)
 		if target.Name != want {
 			t.Fatalf("typed_as target = %q, want %q", target.Name, want)
 		}

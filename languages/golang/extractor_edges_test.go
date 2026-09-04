@@ -43,7 +43,7 @@ func convert(value []byte) string { return string(value) }
 		t.Fatal(err)
 	}
 	for _, edge := range result.Edges {
-		if edge.Kind == basetypes.EdgeCalls && basetypes.ParseToNode(edge.To).Name == "string" {
+		if edge.Kind == basetypes.EdgeCalls && basetypes.ToNodeFromID(edge.To).Name == "string" {
 			t.Fatalf("type conversion emitted a call edge: %s", edge.To)
 		}
 	}
@@ -64,7 +64,7 @@ func main() { fmt.Println("hello") }
 		if edge.Kind != basetypes.EdgeCalls {
 			continue
 		}
-		target := basetypes.ParseToNode(edge.To)
+		target := basetypes.ToNodeFromID(edge.To)
 		if target.Name != "Println" || target.PkgName != "fmt" {
 			continue
 		}
@@ -547,11 +547,11 @@ func TestCompositeParamTypes(t *testing.T) {
 			var composesTargets []string
 			for _, e := range result.Edges {
 				if e.Kind == basetypes.EdgeTypedAs {
-					toNode := basetypes.ParseToNode(e.To)
+					toNode := basetypes.ToNodeFromID(e.To)
 					typedAsTargets = append(typedAsTargets, toNode.Name)
 				}
 				if e.Kind == basetypes.EdgeComposes {
-					toNode := basetypes.ParseToNode(e.To)
+					toNode := basetypes.ToNodeFromID(e.To)
 					composesTargets = append(composesTargets, toNode.Name)
 				}
 			}

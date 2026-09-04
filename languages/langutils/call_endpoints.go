@@ -108,7 +108,7 @@ func (idx *callableEndpointIndex) collectLocalTypeFromEdge(edge *basetypes.Edge)
 }
 
 func (idx *callableEndpointIndex) recordLocalType(localID, typeID string) {
-	local := basetypes.ParseToNode(localID)
+	local := basetypes.ToNodeFromID(localID)
 	if !isCallableLocalKind(local.NodeKind) || local.Name == "" {
 		return
 	}
@@ -151,7 +151,7 @@ func recordCallableResultLine(edge *basetypes.Edge, index map[callableLineKey]st
 	if edge == nil || !isCallableResultSourceEdge(edge.Kind) {
 		return
 	}
-	tn := basetypes.ParseToNode(edge.From)
+	tn := basetypes.ToNodeFromID(edge.From)
 	if !tn.IsResolved || !isCallableEndpointKind(tn.NodeKind) || tn.Name == "" {
 		return
 	}
@@ -179,7 +179,7 @@ func resolveCallableCallTargetFromLine(id string, edge *basetypes.Edge, index ma
 	if id == "" || !basetypes.IsUnresolvedTarget(id) {
 		return id
 	}
-	tn := basetypes.ParseToNode(id)
+	tn := basetypes.ToNodeFromID(id)
 	if !isCallableEndpointKind(tn.NodeKind) {
 		return id
 	}
@@ -199,7 +199,7 @@ func resolveCallableEndpoint(id string, edge *basetypes.Edge, index *callableEnd
 	if id == "" || index == nil || !basetypes.IsUnresolvedTarget(id) {
 		return id
 	}
-	tn := basetypes.ParseToNode(id)
+	tn := basetypes.ToNodeFromID(id)
 	if !isCallableEndpointKind(tn.NodeKind) {
 		return id
 	}
@@ -259,7 +259,7 @@ func splitReceiverCallName(name string) (string, string, bool) {
 
 func enclosingMethodReceiver(edge *basetypes.Edge) string {
 	for _, id := range []string{edgeFrom(edge), edgeTo(edge)} {
-		tn := basetypes.ParseToNode(id)
+		tn := basetypes.ToNodeFromID(id)
 		if tn.NodeKind == basetypes.KindMethod && tn.TypeName != "" {
 			return normalizeCallableReceiver(tn.TypeName)
 		}
@@ -282,7 +282,7 @@ func edgeTo(edge *basetypes.Edge) string {
 }
 
 func callableTypeName(id string) string {
-	tn := basetypes.ParseToNode(id)
+	tn := basetypes.ToNodeFromID(id)
 	switch tn.NodeKind {
 	case basetypes.KindType, basetypes.KindFunction:
 		return normalizeCallableReceiver(nonEmptyString(tn.TypeName, tn.Name))

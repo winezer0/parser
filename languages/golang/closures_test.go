@@ -32,7 +32,7 @@ func Outer() {
 		t.Fatal("expected KindClosure node")
 	}
 	// Parse IDs via ParseToNode, validating key fields instead of hard-coded format strings
-	tn := basetypes.ParseToNode(closureNode.ID)
+	tn := basetypes.ToNodeFromID(closureNode.ID)
 	if tn.NodeKind != basetypes.KindClosure {
 		t.Fatalf("closure ID kind mismatch: got %q", tn.NodeKind)
 	}

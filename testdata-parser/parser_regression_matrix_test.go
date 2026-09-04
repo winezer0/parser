@@ -92,8 +92,8 @@ func hasRegressionEdge(edges []*basetypes.Edge, want regressionEdge) bool {
 		if edge == nil || edge.Kind != want.kind {
 			continue
 		}
-		from := basetypes.ParseToNode(edge.From)
-		to := basetypes.ParseToNode(edge.To)
+		from := basetypes.ToNodeFromID(edge.From)
+		to := basetypes.ToNodeFromID(edge.To)
 		if (want.from == "" || from.Name == want.from) && (want.to == "" || to.Name == want.to) {
 			return true
 		}

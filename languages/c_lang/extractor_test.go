@@ -188,7 +188,7 @@ func TestExtractCallEdgeArgCount(t *testing.T) {
 		if edge.Kind != basetypes.EdgeCalls {
 			continue
 		}
-		toNode := basetypes.ParseToNode(edge.To)
+		toNode := basetypes.ToNodeFromID(edge.To)
 		if toNode.Name == "ping" {
 			if edge.ArgCount == nil || !edge.ArgCount.Contains(2) {
 				t.Fatalf("expected call edge arg count 2, got %#v", edge.ArgCount)

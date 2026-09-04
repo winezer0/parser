@@ -205,7 +205,7 @@ func TestDIContainerProvidesUsesTypeTarget(t *testing.T) {
 		if edge == nil || edge.Kind != basetypes.EdgeProvides || edge.Meta[basetypes.MetaDI] != "symfony" {
 			continue
 		}
-		if target := basetypes.ParseToNode(edge.To); target.NodeKind != basetypes.KindType {
+		if target := basetypes.ToNodeFromID(edge.To); target.NodeKind != basetypes.KindType {
 			t.Fatalf("DI provider target kind = %q, want %q", target.NodeKind, basetypes.KindType)
 		}
 		return

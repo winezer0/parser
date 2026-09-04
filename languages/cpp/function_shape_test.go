@@ -93,7 +93,7 @@ AppConfig make_config(const AppConfig& cfg) {
 		if edge.Kind != basetypes.EdgeTypedAs && edge.Kind != basetypes.EdgeReturns {
 			continue
 		}
-		to := basetypes.ParseToNode(edge.To)
+		to := basetypes.ToNodeFromID(edge.To)
 		if to.Name != "AppConfig" {
 			continue
 		}
@@ -137,7 +137,7 @@ T identity(T value) { return value; }
 		if edge.From != genericID || edge.Kind != basetypes.EdgeTypedAs {
 			continue
 		}
-		to := basetypes.ParseToNode(edge.To)
+		to := basetypes.ToNodeFromID(edge.To)
 		if to.NodeKind == basetypes.KindType && to.Name == "Sortable" {
 			return
 		}
@@ -177,8 +177,8 @@ void invoke(Callback cb, int (&values)[4], const char* name) {
 		if edge.Kind != basetypes.EdgeTypedAs {
 			continue
 		}
-		if basetypes.ParseToNode(edge.To).NodeKind != basetypes.KindType {
-			t.Fatalf("typed_as target kind = %q, edge=%#v", basetypes.ParseToNode(edge.To).NodeKind, edge)
+		if basetypes.ToNodeFromID(edge.To).NodeKind != basetypes.KindType {
+			t.Fatalf("typed_as target kind = %q, edge=%#v", basetypes.ToNodeFromID(edge.To).NodeKind, edge)
 		}
 	}
 }

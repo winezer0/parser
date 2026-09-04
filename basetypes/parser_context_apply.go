@@ -97,7 +97,7 @@ func applyParserContextToEdgeTo(e *Edge, pc *ParserContext) {
 	if e.To == "" || !IsCanonicalUnresolvedTarget(e.To) {
 		return
 	}
-	toNode := ParseToNode(e.To)
+	toNode := ToNodeFromID(e.To)
 	if toNode.ID == "" || toNode.IsResolved {
 		return
 	}

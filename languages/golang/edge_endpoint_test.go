@@ -28,7 +28,7 @@ type Child struct {
 		t.Fatal("file node not found")
 	}
 	for _, edge := range edgesOfKind(result.Edges, basetypes.EdgeReferences) {
-		fromNode := basetypes.ParseToNode(edge.From)
+		fromNode := basetypes.ToNodeFromID(edge.From)
 		if edge.From != fileNode.ID || fromNode.NodeKind != basetypes.KindFile {
 			t.Fatalf("reference edge from = %q, want file node %q", edge.From, fileNode.ID)
 		}
@@ -73,7 +73,7 @@ const limit int = 3
 			if edge.From != fromID || edge.Kind != basetypes.EdgeTypedAs {
 				continue
 			}
-			if target := basetypes.ParseToNode(edge.To); target.Name == targetName {
+			if target := basetypes.ToNodeFromID(edge.To); target.Name == targetName {
 				return
 			}
 		}
@@ -109,7 +109,7 @@ type Holder struct {
 		if edge.From != fieldNode.ID || edge.Kind != basetypes.EdgeTypedAs {
 			continue
 		}
-		if basetypes.ParseToNode(edge.To).Name == "Widget" {
+		if basetypes.ToNodeFromID(edge.To).Name == "Widget" {
 			return
 		}
 	}
@@ -149,7 +149,7 @@ func Build(user User) User {
 		if edge == nil {
 			continue
 		}
-		target := basetypes.ParseToNode(edge.To)
+		target := basetypes.ToNodeFromID(edge.To)
 		if target.Name != "User" && edge.To != userNode.ID {
 			continue
 		}

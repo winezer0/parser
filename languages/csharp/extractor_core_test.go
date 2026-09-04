@@ -140,7 +140,7 @@ namespace common {
 		if edge.Kind != basetypes.EdgeCalls {
 			continue
 		}
-		target := basetypes.ParseToNode(edge.To)
+		target := basetypes.ToNodeFromID(edge.To)
 		if target.Method == "Start" || target.Name == "Start" {
 			if target.TypeName != "Process" {
 				t.Fatalf("Process.Start target type = %q, want Process", target.TypeName)
@@ -168,7 +168,7 @@ func TestExtractParameterReceiverCallPreservesDeclaredType(t *testing.T) {
 		if edge.Kind != basetypes.EdgeCalls {
 			continue
 		}
-		target := basetypes.ParseToNode(edge.To)
+		target := basetypes.ToNodeFromID(edge.To)
 		if target.Method != "Run" {
 			continue
 		}

@@ -62,7 +62,7 @@ func TestExtractCallArgCount(t *testing.T) {
 		if edge.Kind != basetypes.EdgeCalls {
 			continue
 		}
-		toNode := basetypes.ParseToNode(edge.To)
+		toNode := basetypes.ToNodeFromID(edge.To)
 		if toNode.Name == "target" {
 			if edge.ArgCount == nil || edge.ArgCount.String() != "2" {
 				t.Fatalf("target ArgCount = %#v, want 2", edge.ArgCount)
@@ -87,7 +87,7 @@ def run(value):
 		if edge.Kind != basetypes.EdgeCalls {
 			continue
 		}
-		target := basetypes.ParseToNode(edge.To)
+		target := basetypes.ToNodeFromID(edge.To)
 		if target.Name != "join" || target.PkgName != "os.path" {
 			continue
 		}
@@ -157,7 +157,7 @@ func TestImportAliasBinding(t *testing.T) {
 		if e.Kind != basetypes.EdgeImports {
 			continue
 		}
-		toNode := basetypes.ParseToNode(e.To)
+		toNode := basetypes.ToNodeFromID(e.To)
 		if toNode.Name == "path" && toNode.ImportType == basetypes.ImportTypeModule {
 			if e.Meta[basetypes.MetaImportedName] != "path" || e.Meta[basetypes.MetaImportPath] != "os" {
 				t.Fatalf("unexpected alias binding meta: %#v", e.Meta)
@@ -182,7 +182,7 @@ func TestImportFromMultipleBindings(t *testing.T) {
 		if e.Kind != basetypes.EdgeImports {
 			continue
 		}
-		toNode := basetypes.ParseToNode(e.To)
+		toNode := basetypes.ToNodeFromID(e.To)
 		if toNode.Name == "OrderedDict" && toNode.ImportType == basetypes.ImportTypeModule {
 			foundOrderedDict = true
 		}
@@ -227,7 +227,7 @@ func TestRelativeImport(t *testing.T) {
 		if e.Kind != basetypes.EdgeImports {
 			continue
 		}
-		toNode := basetypes.ParseToNode(e.To)
+		toNode := basetypes.ToNodeFromID(e.To)
 		if toNode.PkgName == "app/utils" && toNode.ImportType == basetypes.ImportTypeModule {
 			return
 		}
@@ -247,7 +247,7 @@ func TestRelativeImportWithModule(t *testing.T) {
 		if e.Kind != basetypes.EdgeImports {
 			continue
 		}
-		toNode := basetypes.ParseToNode(e.To)
+		toNode := basetypes.ToNodeFromID(e.To)
 		if toNode.PkgName == "app/sub" && toNode.ImportType == basetypes.ImportTypeModule {
 			return
 		}
@@ -267,7 +267,7 @@ func TestRelativeImportAlias(t *testing.T) {
 		if e.Kind != basetypes.EdgeImports {
 			continue
 		}
-		toNode := basetypes.ParseToNode(e.To)
+		toNode := basetypes.ToNodeFromID(e.To)
 		if toNode.PkgName == "app/utils" && toNode.Name == "utils" && e.Alias == "u" {
 			return
 		}

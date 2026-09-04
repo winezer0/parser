@@ -80,7 +80,7 @@ func TestNodeEmitterPrepareNodeRegeneratesCanonicalID(t *testing.T) {
 
 	id := em.Result.AddNode(em.PrepareNode(node))
 
-	parsed := basetypes.ParseToNode(id)
+	parsed := basetypes.ToNodeFromID(id)
 	if id == "custom-id" || node.ID != id || parsed.Name != "Run" || parsed.ScopeID != "scope-1" {
 		t.Fatalf("expected canonical id to be regenerated, got %q/%q", id, node.ID)
 	}

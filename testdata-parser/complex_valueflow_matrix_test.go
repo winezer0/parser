@@ -42,8 +42,8 @@ func TestSingleFileLoopValueFlowMatrix(t *testing.T) {
 				if edge == nil || edge.Kind != basetypes.EdgeReturnsTo {
 					continue
 				}
-				from := basetypes.ParseToNode(edge.From)
-				to := basetypes.ParseToNode(edge.To)
+				from := basetypes.ToNodeFromID(edge.From)
+				to := basetypes.ToNodeFromID(edge.To)
 				if from.Name == "source" && to.Name == "result" {
 					found = true
 					break

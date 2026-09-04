@@ -13,7 +13,7 @@ func TestNodeIDConsistency(t *testing.T) {
 	if firstID != secondID {
 		t.Fatalf("equal nodes generated different IDs: %q != %q", firstID, secondID)
 	}
-	parsed := ParseUnifiedNodeID(firstID)
+	parsed := ToNodeFromID(firstID)
 	if parsed.ToNodeID() != firstID {
 		t.Fatalf("Node ID round trip changed: %q != %q", parsed.ToNodeID(), firstID)
 	}
@@ -34,7 +34,7 @@ func TestNodeIDRecomputesAfterIdentityChange(t *testing.T) {
 	if first == second {
 		t.Fatalf("NodeID returned stale ID after identity change: %q", second)
 	}
-	if got := ParseUnifiedNodeID(second).Name; got != "Serve" {
+	if got := ToNodeFromID(second).Name; got != "Serve" {
 		t.Fatalf("recomputed NodeID name = %q, want Serve", got)
 	}
 }

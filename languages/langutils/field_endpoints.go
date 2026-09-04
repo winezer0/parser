@@ -113,7 +113,7 @@ func resolveFieldEndpoint(id string, edge *basetypes.Edge, index *fieldEndpointI
 	if id == "" || index == nil || !basetypes.IsUnresolvedTarget(id) {
 		return id
 	}
-	tn := basetypes.ParseToNode(id)
+	tn := basetypes.ToNodeFromID(id)
 	if tn.NodeKind != basetypes.KindField || tn.Name == "" {
 		return id
 	}
@@ -156,7 +156,7 @@ func materializeParserOwnedFieldEdges(em *tsemitter.NodeEmitter, index *fieldEnd
 		if !isParserOwnedFieldEdge(em.Language, edge) {
 			continue
 		}
-		tn := basetypes.ParseToNode(edge.To)
+		tn := basetypes.ToNodeFromID(edge.To)
 		if tn.NodeKind != basetypes.KindField || tn.Name == "" {
 			continue
 		}
@@ -195,12 +195,12 @@ func isParserOwnedFieldEdge(language string, edge *basetypes.Edge) bool {
 func parserOwnedFieldReceiver(edge *basetypes.Edge, tn basetypes.ToNode) string {
 	receiver := fieldReceiver(edge, tn)
 	if receiver != "this" && receiver != "self" && receiver != "" {
-		if basetypes.ParseToNode(edge.From).NodeKind == basetypes.KindMethod {
+		if basetypes.ToNodeFromID(edge.From).NodeKind == basetypes.KindMethod {
 			return normalizeFieldReceiver(receiver)
 		}
 		return ""
 	}
-	from := basetypes.ParseToNode(edge.From)
+	from := basetypes.ToNodeFromID(edge.From)
 	if from.NodeKind != basetypes.KindMethod {
 		return ""
 	}
@@ -276,7 +276,7 @@ func buildSameLineFieldIndex(em *tsemitter.NodeEmitter) map[string]string {
 		if edge == nil || !isSameLineFieldAnchor(edge.Kind) {
 			continue
 		}
-		tn := basetypes.ParseToNode(edge.To)
+		tn := basetypes.ToNodeFromID(edge.To)
 		if !tn.IsResolved || tn.NodeKind != basetypes.KindField || tn.Name == "" {
 			continue
 		}
@@ -301,7 +301,7 @@ func resolveSameLineFieldEndpoint(id string, edge *basetypes.Edge, index map[str
 	if id == "" || !basetypes.IsUnresolvedTarget(id) {
 		return id
 	}
-	tn := basetypes.ParseToNode(id)
+	tn := basetypes.ToNodeFromID(id)
 	if tn.Name == "" || (tn.NodeKind != basetypes.KindFunction && tn.NodeKind != basetypes.KindVariable) {
 		return id
 	}
@@ -315,7 +315,7 @@ func resolveSameLineFieldTarget(id string, edge *basetypes.Edge, index map[strin
 	if id == "" || !basetypes.IsUnresolvedTarget(id) {
 		return id
 	}
-	tn := basetypes.ParseToNode(id)
+	tn := basetypes.ToNodeFromID(id)
 	if tn.Name == "" || tn.NodeKind != basetypes.KindField {
 		return id
 	}

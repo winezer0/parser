@@ -26,7 +26,7 @@ func main() { fmt.Println("hello") }
 			if e.To == "" {
 				t.Error("edge To field should not be empty")
 			}
-			toNode := basetypes.ParseToNode(e.To)
+			toNode := basetypes.ToNodeFromID(e.To)
 			if toNode.Name == "" {
 				t.Error("edge ToNode.Name should not be empty")
 			}
@@ -52,7 +52,7 @@ func main() { fmt.Println("hello") }
 	for _, e := range result.Edges {
 		if e.Kind == basetypes.EdgeCalls {
 			// Verify that ToNode is set
-			toNode := basetypes.ParseToNode(e.To)
+			toNode := basetypes.ToNodeFromID(e.To)
 			if toNode.Name == "" && toNode.PkgName == "" {
 				t.Error("call edge ToNode should have Name or Package set")
 			}

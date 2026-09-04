@@ -28,7 +28,7 @@ func TestEcosysRoundTrip(t *testing.T) {
 				IsResolved: true,
 			}
 			id := tn.ToNodeID()
-			parsed := ParseUnifiedNodeID(id)
+			parsed := ToNodeFromID(id)
 			if parsed.Ecosys != tc.ecosys {
 				t.Errorf("Ecosys round-trip failed: got %q, want %q", parsed.Ecosys, tc.ecosys)
 			}
@@ -65,7 +65,7 @@ func TestNegativePositionRoundTrip(t *testing.T) {
 				IsResolved: tc.resolved,
 			}
 			id := tn.ToNodeID()
-			parsed := ParseUnifiedNodeID(id)
+			parsed := ToNodeFromID(id)
 			if parsed.StartLine != tc.wantLine {
 				t.Errorf("StartLine round-trip failed: got %d, want %d (id=%s)", parsed.StartLine, tc.wantLine, id)
 			}
@@ -95,7 +95,7 @@ func TestArgCountErrorHandling(t *testing.T) {
 	}
 	for _, tc := range cases {
 		t.Run(tc.name, func(t *testing.T) {
-			tn := ParseUnifiedNodeID(tc.id)
+			tn := ToNodeFromID(tc.id)
 			if tc.wantNil {
 				if tn.ArgCount != nil {
 					t.Errorf("ArgCount should be nil, got %s", tn.ArgCount.String())
@@ -256,7 +256,7 @@ func TestStrictCanonicalIDStructureValidation(t *testing.T) {
 				return
 			}
 
-			parsed := ParseUnifiedNodeID(got)
+			parsed := ToNodeFromID(got)
 			if parsed.Ecosys != tc.wantEcosys {
 				t.Fatalf("Ecosys = %q, want %q", parsed.Ecosys, tc.wantEcosys)
 			}
@@ -283,7 +283,7 @@ func TestRescopeToNodeIDPreservesExtensions(t *testing.T) {
 		Language: LanguageGo, IsResolved: true,
 	}.ToNodeID()
 
-	got := ParseToNode(RescopeToNodeID(id, "new"))
+	got := ToNodeFromID(RescopeToNodeID(id, "new"))
 	if got.ID == "" || got.ScopeID != "new" {
 		t.Fatalf("rescoping failed: %#v", got)
 	}

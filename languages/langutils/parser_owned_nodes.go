@@ -52,7 +52,7 @@ func (m *parserOwnedNodeMaterializer) materialize(edge *basetypes.Edge, id strin
 	if id == "" || !basetypes.IsUnresolvedTarget(id) {
 		return id
 	}
-	tn := basetypes.ParseToNode(id)
+	tn := basetypes.ToNodeFromID(id)
 	for _, rule := range parserOwnedRules {
 		if rule.match(edge, tn, m.em.Language) {
 			return rule.build(m, edge, tn)

@@ -148,7 +148,7 @@ func Handler(w http.ResponseWriter) {
 		if edge.Kind != basetypes.EdgeCalls || !strings.Contains(edge.To, "Write") {
 			continue
 		}
-		toNode := basetypes.ParseToNode(edge.To)
+		toNode := basetypes.ToNodeFromID(edge.To)
 		if toNode.IsResolved || toNode.NodeKind != basetypes.KindMethod || toNode.Name != "Write" {
 			t.Fatalf("expected unresolved ResponseWriter.Write candidate, got %+v", toNode)
 		}

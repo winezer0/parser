@@ -94,7 +94,7 @@ func TestEnclosingFromID(t *testing.T) {
 				return
 			}
 			// Parse ownerID and assert by fields instead of depending on string layout order.
-			tn := ParseUnifiedNodeID(gotID)
+			tn := ToNodeFromID(gotID)
 			if tn.NodeKind != tc.wantOwnerKind || tn.Name != tc.wantNodeName || tn.FilePath != tc.wantFilePath {
 				t.Fatalf("EnclosingFromID(%q, %v) ownerID=%q\n  got  ToNode: NodeKind=%q Name=%q FilePath=%q\n  want ToNode: NodeKind=%q Name=%q FilePath=%q",
 					tc.id, tc.kind, gotID,
@@ -130,7 +130,7 @@ func TestNodeBrief_Enclosing(t *testing.T) {
 		t.Errorf("method enclosing name = %v, want Decoder", gotName)
 	}
 	// Parse ownerID and validate fields.
-	tn := ParseUnifiedNodeID(gotID)
+	tn := ToNodeFromID(gotID)
 	if tn.NodeKind != KindType {
 		t.Errorf("method enclosing NodeKind = %v, want %v", tn.NodeKind, KindType)
 	}

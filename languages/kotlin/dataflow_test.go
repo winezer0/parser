@@ -346,8 +346,8 @@ fun run() {
 			continue
 		}
 		position, _ := edge.Meta[basetypes.MetaArgPosition].(int)
-		to := basetypes.ParseToNode(edge.To)
-		from := basetypes.ParseToNode(edge.From)
+		to := basetypes.ToNodeFromID(edge.To)
+		from := basetypes.ToNodeFromID(edge.From)
 		if to.Name == "apply" && position == 0 && from.Name == "inc" && from.NodeKind == basetypes.KindFunction {
 			applyFunctionRef = true
 		}
@@ -365,7 +365,7 @@ fun run() {
 		if edge == nil || edge.Kind != basetypes.EdgeReads {
 			continue
 		}
-		if from := basetypes.ParseToNode(edge.From); from.Name == "run" && strings.Contains(edge.To, "bump") {
+		if from := basetypes.ToNodeFromID(edge.From); from.Name == "run" && strings.Contains(edge.To, "bump") {
 			t.Fatalf("extension call target was emitted as a field read: %#v", edge)
 		}
 	}

@@ -143,7 +143,7 @@ func nodeIdentityWithoutQualName(node *Node) string {
 }
 
 func canonicalKnownEndpoint(id string, nodes []*Node) string {
-	parsed := ParseToNode(id)
+	parsed := ToNodeFromID(id)
 	if parsed.ID == "" {
 		return id
 	}

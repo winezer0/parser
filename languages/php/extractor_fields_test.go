@@ -319,7 +319,7 @@ class User {
 	var foundTypedAs bool
 	for _, e := range result.Edges {
 		if e.Kind == basetypes.EdgeTypedAs && e.From == fieldNode.ID {
-			toNode := basetypes.ParseToNode(e.To)
+			toNode := basetypes.ToNodeFromID(e.To)
 			if toNode.Name == "string" {
 				foundTypedAs = true
 				break

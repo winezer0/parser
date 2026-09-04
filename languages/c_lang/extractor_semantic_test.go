@@ -73,7 +73,7 @@ int apply(Callback cb) { return cb(1); }
 		if edge == nil || edge.Kind != basetypes.EdgeCalls {
 			continue
 		}
-		target := basetypes.ParseToNode(edge.To)
+		target := basetypes.ToNodeFromID(edge.To)
 		if target.Name == "cb" {
 			if target.NodeKind != basetypes.KindFunction && target.NodeKind != basetypes.KindMethod {
 				t.Fatalf("function pointer call target kind = %q", target.NodeKind)
@@ -159,7 +159,7 @@ func TestCFunctionShapeUsesTypeTargets(t *testing.T) {
 			continue
 		}
 		checked++
-		if target := basetypes.ParseToNode(edge.To); target.NodeKind != basetypes.KindType {
+		if target := basetypes.ToNodeFromID(edge.To); target.NodeKind != basetypes.KindType {
 			t.Fatalf("%s target kind = %q, want %q", edge.Kind, target.NodeKind, basetypes.KindType)
 		}
 	}
@@ -200,8 +200,8 @@ void invoke(Callback cb, int values[4], const char *restrict name) {
 		if edge.Kind != basetypes.EdgeTypedAs {
 			continue
 		}
-		if basetypes.ParseToNode(edge.To).NodeKind != basetypes.KindType {
-			t.Fatalf("typed_as target kind = %q, edge=%#v", basetypes.ParseToNode(edge.To).NodeKind, edge)
+		if basetypes.ToNodeFromID(edge.To).NodeKind != basetypes.KindType {
+			t.Fatalf("typed_as target kind = %q, edge=%#v", basetypes.ToNodeFromID(edge.To).NodeKind, edge)
 		}
 	}
 }
@@ -264,7 +264,7 @@ func TestExtractTypedefEmitsAliasTarget(t *testing.T) {
 		if edge == nil || edge.Kind != basetypes.EdgeAliases {
 			continue
 		}
-		if basetypes.ParseToNode(edge.From).Name == "UserID" && basetypes.ParseToNode(edge.To).Name == "unsigned long" {
+		if basetypes.ToNodeFromID(edge.From).Name == "UserID" && basetypes.ToNodeFromID(edge.To).Name == "unsigned long" {
 			return
 		}
 	}

@@ -31,7 +31,7 @@ func Add(a, b int) int { return a + b }
 			if node == nil {
 				t.Fatalf("param %s not found", tc.name)
 			}
-			parsed := basetypes.ParseToNode(node.ID)
+			parsed := basetypes.ToNodeFromID(node.ID)
 			if !parsed.IsResolved {
 				t.Fatalf("param %s ID is unresolved: %s", tc.name, node.ID)
 			}
@@ -68,8 +68,8 @@ func Driver(input string) {
 		t.Fatal("param input not found")
 	}
 	for _, edge := range edgesOfKind(result.Edges, basetypes.EdgeArgOf) {
-		from := basetypes.ParseToNode(edge.From)
-		to := basetypes.ParseToNode(edge.To)
+		from := basetypes.ToNodeFromID(edge.From)
+		to := basetypes.ToNodeFromID(edge.To)
 		if from.Name == "input" && to.Name == "Sink" && edge.From == param.ID {
 			if !from.IsResolved || from.StartCol != 12 || from.Language != basetypes.LanguageGo {
 				t.Fatalf("arg_of source parsed as %+v", from)
@@ -100,7 +100,7 @@ func Now() time.Time {
 		if edge == nil || edge.Kind != basetypes.EdgeReturns {
 			continue
 		}
-		to := basetypes.ParseToNode(edge.To)
+		to := basetypes.ToNodeFromID(edge.To)
 		if to.IsResolved && to.NodeKind == basetypes.KindType && to.Name == "time.Time" && to.SystemLayer == basetypes.SystemLayerStdlib {
 			found = true
 			if edge.TargetModuleClass != basetypes.ModuleStandardLibrary || edge.ResolutionState != basetypes.ResolutionExternal {

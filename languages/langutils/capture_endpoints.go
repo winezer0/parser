@@ -75,7 +75,7 @@ func captureName(id string, edge *basetypes.Edge) string {
 			return name
 		}
 	}
-	return basetypes.ParseToNode(id).Name
+	return basetypes.ToNodeFromID(id).Name
 }
 
 func nearestCaptureBinding(name string, line int, bindings []captureBinding) string {

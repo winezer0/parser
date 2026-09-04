@@ -505,7 +505,7 @@ func TestMakeToNodeID_IsComplete(t *testing.T) {
 		t.Run(tt.name, func(t *testing.T) {
 			tn := MakeToNode(tt.lang, tt.sym)
 			nodeID := tn.ToNodeID()
-			parsed := basetypes.ParseToNode(nodeID)
+			parsed := basetypes.ToNodeFromID(nodeID)
 			if parsed.Name != tt.sym {
 				t.Errorf("ParseToNode(%q).Name = %q, want %q", nodeID, parsed.Name, tt.sym)
 			}
@@ -538,7 +538,7 @@ func TestLookupAndMakeToNode(t *testing.T) {
 				if tn.NodeKind != basetypes.KindFunction {
 					t.Errorf("NodeKind = %q, want %q", tn.NodeKind, basetypes.KindFunction)
 				}
-				parsed := basetypes.ParseToNode(tn.ToNodeID())
+				parsed := basetypes.ToNodeFromID(tn.ToNodeID())
 				if parsed.Name != tt.symbol {
 					t.Errorf("roundtrip Name = %q, want %q", parsed.Name, tt.symbol)
 				}
@@ -567,7 +567,7 @@ func TestParseToNodeID_RoundTrip(t *testing.T) {
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
 			nodeID := MakeToNodeID(tt.lang, tt.sym)
-			parsed := basetypes.ParseToNode(nodeID)
+			parsed := basetypes.ToNodeFromID(nodeID)
 
 			if parsed.NodeKind != tt.kind {
 				t.Errorf("parsed NodeKind = %q, want %q", parsed.NodeKind, tt.kind)

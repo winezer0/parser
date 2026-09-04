@@ -24,7 +24,7 @@ func TestExtractDynamicImportedCallRespectsLexicalShadowing(t *testing.T) {
 				t.Fatal(err)
 			}
 			edge := findTSDynamicCallEdge(t, result, "run")
-			target := basetypes.ParseToNode(edge.To)
+			target := basetypes.ToNodeFromID(edge.To)
 			if target.PkgName != "" || target.ImportType != "" {
 				t.Fatalf("shadowed target retained import binding: %#v", target)
 			}
@@ -53,7 +53,7 @@ function handler() {
 		t.Fatal(err)
 	}
 	edge := findTSDynamicCallEdge(t, result, "run")
-	target := basetypes.ParseToNode(edge.To)
+	target := basetypes.ToNodeFromID(edge.To)
 	if target.PkgName != "./lib" || edge.Meta[basetypes.MetaImportPath] != "./lib" {
 		t.Fatalf("visible import binding was lost: target=%#v meta=%#v", target, edge.Meta)
 	}

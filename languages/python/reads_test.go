@@ -227,7 +227,7 @@ func TestPyFieldReadWriteNoDuplicate(t *testing.T) {
 
 		if e.Kind == basetypes.EdgeReads {
 
-			toNode := basetypes.ParseToNode(e.To)
+			toNode := basetypes.ToNodeFromID(e.To)
 
 			if toNode.Name == "name" {
 
@@ -239,7 +239,7 @@ func TestPyFieldReadWriteNoDuplicate(t *testing.T) {
 
 		if e.Kind == basetypes.EdgeWrites {
 
-			toNode := basetypes.ParseToNode(e.To)
+			toNode := basetypes.ToNodeFromID(e.To)
 
 			if toNode.Name == "name" {
 
@@ -293,7 +293,7 @@ class Use:
 		if e.Kind != basetypes.EdgeReads {
 			continue
 		}
-		toNode := basetypes.ParseToNode(e.To)
+		toNode := basetypes.ToNodeFromID(e.To)
 		if toNode.NodeKind == basetypes.KindField && toNode.Name == "fetch" {
 			readCount++
 		}
@@ -318,7 +318,7 @@ func TestPyFieldReadWrite_AugmentedAssignmentNoDuplicateReadWrite(t *testing.T) 
 	readCount := 0
 	writeCount := 0
 	for _, e := range result.Edges {
-		toNode := basetypes.ParseToNode(e.To)
+		toNode := basetypes.ToNodeFromID(e.To)
 		if toNode.NodeKind != basetypes.KindField || toNode.Name != "value" {
 			continue
 		}

@@ -28,7 +28,7 @@ func TestMaterializeParserOwnedEndpointsKeepsStdPackageCallUnresolved(t *testing
 	em := tsemitter.NewNodeEmitter(nil, "main.go", "main.go", basetypes.LanguageGo, result)
 	MaterializeParserOwnedEndpoints(&em)
 
-	target := basetypes.ParseToNode(result.Edges[0].From)
+	target := basetypes.ToNodeFromID(result.Edges[0].From)
 	if target.IsResolved || target.NodeKind != basetypes.KindMethod || target.Name != "CombinedOutput" || target.PkgName != "os/exec" {
 		t.Fatalf("expected unresolved Go std package method endpoint, got %s", result.Edges[0].From)
 	}
@@ -58,7 +58,7 @@ func TestMaterializeParserOwnedEndpointsCreatesGoStdPackageVariableNode(t *testi
 	em := tsemitter.NewNodeEmitter(nil, "main.go", "main.go", basetypes.LanguageGo, result)
 	MaterializeParserOwnedEndpoints(&em)
 
-	target := basetypes.ParseToNode(result.Edges[0].From)
+	target := basetypes.ToNodeFromID(result.Edges[0].From)
 	if !target.IsResolved || target.NodeKind != basetypes.KindVariable || target.Name != goVarUTC || target.PkgName != goPkgTime {
 		t.Fatalf("expected resolved Go std package variable endpoint, got %s", result.Edges[0].From)
 	}
@@ -87,7 +87,7 @@ func TestMaterializeParserOwnedEndpointsCreatesGoQueryGetNode(t *testing.T) {
 	em := tsemitter.NewNodeEmitter(nil, "main.go", "main.go", basetypes.LanguageGo, result)
 	MaterializeParserOwnedEndpoints(&em)
 
-	target := basetypes.ParseToNode(result.Edges[0].From)
+	target := basetypes.ToNodeFromID(result.Edges[0].From)
 	if !target.IsResolved || target.NodeKind != basetypes.KindMethod || target.Name != goMethodGet || target.PkgName != goPkgNetURL || target.TypeName != goTypeURLVals {
 		t.Fatalf("expected resolved Go query Get endpoint, got %s", result.Edges[0].From)
 	}

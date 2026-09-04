@@ -259,7 +259,7 @@ func assertEdgeSemanticContracts(t *testing.T, result *basetypes.ExtractionResul
 			if basetypes.IsUnresolvedTarget(endpoint) {
 				continue
 			}
-			parsed := basetypes.ParseToNode(endpoint)
+			parsed := basetypes.ToNodeFromID(endpoint)
 			if actual, ok := nodeKinds[endpoint]; ok && actual != parsed.NodeKind {
 				t.Errorf("%s: %s endpoint kind mismatch: node=%q parsed=%q id=%q", file, label, actual, parsed.NodeKind, endpoint)
 			}
@@ -286,7 +286,7 @@ func assertClosureAndAccessSemantics(t *testing.T, result *basetypes.ExtractionR
 		}
 		if edge.Kind == basetypes.EdgeMemberOf && closures[edge.From] {
 			memberOf[edge.From] = true
-			target := basetypes.ParseToNode(edge.To)
+			target := basetypes.ToNodeFromID(edge.To)
 			if target.NodeKind != basetypes.KindFunction && target.NodeKind != basetypes.KindMethod && target.NodeKind != basetypes.KindType && target.NodeKind != basetypes.KindInterface {
 				t.Errorf("%s: closure member_of target kind %q is invalid", file, target.NodeKind)
 			}
@@ -295,13 +295,13 @@ func assertClosureAndAccessSemantics(t *testing.T, result *basetypes.ExtractionR
 			t.Errorf("%s: captures edge source %q is not a closure", file, edge.From)
 		}
 		if edge.Kind == basetypes.EdgeCaptures {
-			target := basetypes.ParseToNode(edge.To)
+			target := basetypes.ToNodeFromID(edge.To)
 			if target.NodeKind != basetypes.KindLocal && target.NodeKind != basetypes.KindVariable && target.NodeKind != basetypes.KindField && target.NodeKind != basetypes.KindParam {
 				t.Errorf("%s: closure captures target kind %q is invalid", file, target.NodeKind)
 			}
 		}
 		if (edge.Kind == basetypes.EdgeReads || edge.Kind == basetypes.EdgeWrites) && edge.From != "" {
-			from := basetypes.ParseToNode(edge.From)
+			from := basetypes.ToNodeFromID(edge.From)
 			if from.NodeKind != basetypes.KindFunction && from.NodeKind != basetypes.KindMethod && from.NodeKind != basetypes.KindClosure {
 				t.Errorf("%s: %s source kind %q is not callable", file, edge.Kind, from.NodeKind)
 			}
@@ -327,7 +327,7 @@ func assertGenericConstraintSemantics(t *testing.T, result *basetypes.Extraction
 				continue
 			}
 			found = true
-			target := basetypes.ParseToNode(edge.To)
+			target := basetypes.ToNodeFromID(edge.To)
 			if target.NodeKind != basetypes.KindType && target.NodeKind != basetypes.KindInterface && target.NodeKind != basetypes.KindGenericParam {
 				t.Errorf("%s: generic parameter %q typed_as target kind %q is invalid", file, node.Name, target.NodeKind)
 			}
@@ -352,15 +352,15 @@ func assertPhysicalPathSeparators(t *testing.T, result *basetypes.ExtractionResu
 			continue
 		}
 		check("node file path", node.FilePath)
-		check("node ID file path", basetypes.ParseToNode(node.ID).FilePath)
+		check("node ID file path", basetypes.ToNodeFromID(node.ID).FilePath)
 	}
 	for _, edge := range result.Edges {
 		if edge == nil {
 			continue
 		}
 		check("edge source file", edge.SourceFile)
-		check("edge from file path", basetypes.ParseToNode(edge.From).FilePath)
-		check("edge to file path", basetypes.ParseToNode(edge.To).FilePath)
+		check("edge from file path", basetypes.ToNodeFromID(edge.From).FilePath)
+		check("edge to file path", basetypes.ToNodeFromID(edge.To).FilePath)
 	}
 }
 
@@ -427,7 +427,7 @@ func assertEndpointKindNotEmpty(t *testing.T, file string, kind basetypes.EdgeKi
 	if !isUnifiedEndpoint(id) {
 		return
 	}
-	tn := basetypes.ParseToNode(id)
+	tn := basetypes.ToNodeFromID(id)
 	if tn.NodeKind == "" {
 		t.Fatalf("%s: edge %s has empty endpoint kind %q", file, kind, id)
 	}
@@ -456,7 +456,7 @@ func endpointIsResolverOwned(id string) bool {
 	if !basetypes.IsUnresolvedTarget(id) {
 		return false
 	}
-	switch basetypes.ParseToNode(id).NodeKind {
+	switch basetypes.ToNodeFromID(id).NodeKind {
 	case basetypes.KindFunction, basetypes.KindMethod, basetypes.KindType,
 		basetypes.KindInterface, basetypes.KindField, basetypes.KindImport:
 		return true

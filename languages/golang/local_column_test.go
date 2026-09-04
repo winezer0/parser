@@ -23,7 +23,7 @@ func Handler(cmd string) {
 
 	for _, n := range result.Nodes {
 		if n.Kind == basetypes.KindLocal {
-			parsed := basetypes.ParseUnifiedNodeID(n.ID)
+			parsed := basetypes.ToNodeFromID(n.ID)
 			if parsed.StartCol < 0 {
 				t.Errorf("local node %q has column=%d, expected >= 0", n.Name, parsed.StartCol)
 			}

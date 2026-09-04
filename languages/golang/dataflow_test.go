@@ -146,7 +146,7 @@ func Driver() {
 		assertNoNestedGoUnresolvedEndpoint(t, e.From)
 		if strings.Contains(e.To, "::[v]::[") {
 			if ct, ok := e.Meta[basetypes.MetaCalleeTarget].(string); ok && strings.Contains(ct, "[Source]") {
-				fromNode := basetypes.ParseToNode(e.From)
+				fromNode := basetypes.ToNodeFromID(e.From)
 				if fromNode.NodeKind != basetypes.KindFunction {
 					t.Fatalf("returns_to source kind = %s, want function", fromNode.NodeKind)
 				}
@@ -176,8 +176,8 @@ func Wrapper() string { return Source().Name }
 		if edge == nil || edge.Kind != basetypes.EdgeReturnsTo {
 			continue
 		}
-		from := basetypes.ParseToNode(edge.From)
-		to := basetypes.ParseToNode(edge.To)
+		from := basetypes.ToNodeFromID(edge.From)
+		to := basetypes.ToNodeFromID(edge.To)
 		if from.Name == "Source" && to.Name == "Wrapper" {
 			return
 		}

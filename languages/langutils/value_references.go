@@ -67,7 +67,7 @@ func resolveValueReferenceEndpoint(id string, line int, bindings []valueBinding,
 	if id == "" || !basetypes.IsUnresolvedTarget(id) {
 		return id
 	}
-	tn := basetypes.ParseToNode(id)
+	tn := basetypes.ToNodeFromID(id)
 	if tn.Name == "" || !kinds[tn.NodeKind] {
 		return id
 	}

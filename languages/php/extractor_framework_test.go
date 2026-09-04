@@ -51,7 +51,7 @@ function calculateTotal($price, $quantity) {
 	// Verify @param float.
 	var foundFloat, foundInt bool
 	for _, e := range typedAsEdges {
-		toNode := basetypes.ParseToNode(e.To)
+		toNode := basetypes.ToNodeFromID(e.To)
 		if toNode.Name == "float" {
 			foundFloat = true
 		}
@@ -70,7 +70,7 @@ function calculateTotal($price, $quantity) {
 	var foundReturnEdge bool
 	for _, e := range result.Edges {
 		if e.Kind == basetypes.EdgeReturns && e.From == funcNode.ID {
-			toNode := basetypes.ParseToNode(e.To)
+			toNode := basetypes.ToNodeFromID(e.To)
 			if toNode.Name == "float" {
 				foundReturnEdge = true
 				break

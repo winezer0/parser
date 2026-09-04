@@ -22,7 +22,7 @@ func shouldMaterializePersistedEndpoint(edge *Edge) bool {
 	case EdgeImports, EdgeEmits:
 		return true
 	case EdgeCalls:
-		target := ParseToNode(edge.To)
+		target := ToNodeFromID(edge.To)
 		return isPersistedSyntheticStdlibTarget(target) || isPersistedGoExternalTarget(target)
 	default:
 		return false

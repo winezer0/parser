@@ -23,7 +23,7 @@ func assertUNRSFormat(t *testing.T, result *basetypes.ExtractionResult,
 			continue
 		}
 		if strings.HasPrefix(e.To, basetypes.UnresolvedNodePrefix) {
-			parsed := basetypes.ParseUnifiedNodeID(e.To)
+			parsed := basetypes.ToNodeFromID(e.To)
 			if parsed.Name == "" {
 				t.Errorf("UNRS edge %q has empty name", e.To)
 			}
@@ -84,7 +84,7 @@ func assertGoCrossFileResolution(t *testing.T, results map[string]*basetypes.Ext
 			if !strings.HasPrefix(e.To, basetypes.UnresolvedNodePrefix) {
 				continue
 			}
-			parsed := basetypes.ParseUnifiedNodeID(e.To)
+			parsed := basetypes.ToNodeFromID(e.To)
 			if parsed.Name == "" {
 				continue
 			}
@@ -146,7 +146,7 @@ func verifyCrossFileCall(t *testing.T, results map[string]*basetypes.ExtractionR
 			if e.From != fromNodeID || e.Kind != basetypes.EdgeCalls {
 				continue
 			}
-			parsed := basetypes.ParseUnifiedNodeID(e.To)
+			parsed := basetypes.ToNodeFromID(e.To)
 			if strings.EqualFold(parsed.Name, toFunc) || strings.EqualFold(parsed.Method, toFunc) {
 				found = true
 				t.Logf("  [CROSS-FILE OK] %s::%s -> %s", fromFile, fromFunc, toFunc)

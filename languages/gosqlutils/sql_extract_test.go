@@ -331,7 +331,7 @@ func TestColumnNodeID(t *testing.T) {
 	}
 	for _, c := range cases {
 		got := ColumnNodeID(c.dialect, c.schema, c.table, c.column)
-		parsed := basetypes.ParseToNode(got)
+		parsed := basetypes.ToNodeFromID(got)
 		if parsed.NodeKind != basetypes.KindColumn || parsed.Name != c.column || !parsed.IsResolved {
 			t.Fatalf("ColumnNodeID parsed as %+v", parsed)
 		}
@@ -352,7 +352,7 @@ func TestTableNodeID(t *testing.T) {
 	}
 	for _, c := range cases {
 		got := TableNodeID(c.dialect, c.schema, c.table)
-		parsed := basetypes.ParseToNode(got)
+		parsed := basetypes.ToNodeFromID(got)
 		if parsed.NodeKind != basetypes.KindTable || parsed.Name != c.table || !parsed.IsResolved {
 			t.Fatalf("TableNodeID parsed as %+v", parsed)
 		}

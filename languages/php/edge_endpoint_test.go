@@ -24,7 +24,7 @@ new FuncCall();
 		if edge.Kind != basetypes.EdgeCalls {
 			continue
 		}
-		fromNode := basetypes.ParseToNode(edge.From)
+		fromNode := basetypes.ToNodeFromID(edge.From)
 		if edge.From != fileNode.ID || fromNode.NodeKind != basetypes.KindFile {
 			t.Fatalf("call edge from = %q, want file node %q", edge.From, fileNode.ID)
 		}

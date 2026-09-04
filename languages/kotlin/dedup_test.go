@@ -46,7 +46,7 @@ func TestKotlinMethodNotDuplicatedAsFunction(t *testing.T) {
 	// Verification method node ID resolvable
 	for _, n := range result.Nodes {
 		if n.Name == "getUser" && n.Kind == basetypes.KindMethod {
-			parsed := basetypes.ParseUnifiedNodeID(n.ID)
+			parsed := basetypes.ToNodeFromID(n.ID)
 			if parsed.NodeKind != basetypes.KindMethod {
 				t.Errorf("expected KindMethod, got %s", parsed.NodeKind)
 			}

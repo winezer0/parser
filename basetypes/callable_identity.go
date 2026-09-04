@@ -26,7 +26,7 @@ func CallableIdentityFromID(id string) string {
 	if id == "" {
 		return ""
 	}
-	node := ParseUnifiedNodeID(id)
+	node := ToNodeFromID(id)
 	if node.NodeKind == "" || node.Name == "" || node.FilePath == "" {
 		return ""
 	}

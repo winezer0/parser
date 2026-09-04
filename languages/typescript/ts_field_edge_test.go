@@ -32,7 +32,7 @@ func TestTSFieldEdge_IndexSignature(t *testing.T) {
 				t.Errorf("expected field_type any, got %v", n.Meta[basetypes.MetaFieldType])
 			}
 			// verify ID format
-			parsed := basetypes.ParseUnifiedNodeID(n.ID)
+			parsed := basetypes.ToNodeFromID(n.ID)
 			if parsed.NodeKind != basetypes.KindField {
 				t.Errorf("expected KindField, got %s", parsed.NodeKind)
 			}
@@ -47,7 +47,7 @@ func TestTSFieldEdge_IndexSignature(t *testing.T) {
 	var foundEdge bool
 	for _, e := range result.Edges {
 		if e.Kind == basetypes.EdgeMemberOf {
-			to := basetypes.ParseToNode(e.To)
+			to := basetypes.ToNodeFromID(e.To)
 			if to.NodeKind == basetypes.KindType && to.Name == "DynamicConfig" {
 				foundEdge = true
 			}

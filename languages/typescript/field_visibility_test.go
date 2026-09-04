@@ -45,7 +45,7 @@ func TestTSFieldExtractionWithVisibility(t *testing.T) {
 			t.Errorf("name: expected receiver User, got %#v", f.Meta[basetypes.MetaReceiver])
 		}
 		// verify ID is parseable
-		parsed := basetypes.ParseUnifiedNodeID(f.ID)
+		parsed := basetypes.ToNodeFromID(f.ID)
 		if parsed.NodeKind != basetypes.KindField {
 			t.Errorf("name: expected KindField, got %s", parsed.NodeKind)
 		}
@@ -73,7 +73,7 @@ func TestTSFieldExtractionWithVisibility(t *testing.T) {
 	// verify member_of edge (field -> type)
 	for _, e := range result.Edges {
 		if e.Kind == basetypes.EdgeMemberOf {
-			fromParsed := basetypes.ParseToNode(e.From)
+			fromParsed := basetypes.ToNodeFromID(e.From)
 			if fromParsed.NodeKind == basetypes.KindField {
 				return // found field -> type member_of edge
 			}
@@ -104,7 +104,7 @@ class Internal {
 				t.Errorf("Config: expected visibility public (exported), got %#v", n.Meta[basetypes.MetaVisibility])
 			}
 			// verify ID is parseable
-			parsed := basetypes.ParseUnifiedNodeID(n.ID)
+			parsed := basetypes.ToNodeFromID(n.ID)
 			if parsed.NodeKind != basetypes.KindType {
 				t.Errorf("Config: expected KindType, got %s", parsed.NodeKind)
 			}

@@ -110,7 +110,7 @@ func hasMyBatisIncludeEdge(edges []*basetypes.Edge, from, name string) bool {
 		if edge == nil || edge.Kind != basetypes.EdgeReferences || len(edge.Vias) != 1 || edge.Vias[0] != basetypes.ViaMybatisInclude || edge.From != from {
 			continue
 		}
-		if target := basetypes.ParseToNode(edge.To); target.Name == name {
+		if target := basetypes.ToNodeFromID(edge.To); target.Name == name {
 			return true
 		}
 	}

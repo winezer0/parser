@@ -44,7 +44,7 @@ impl InterfaceImpl {
 	}
 
 	// Verify that the method node ID format is correct
-	parsed := basetypes.ParseUnifiedNodeID(methodNode.ID)
+	parsed := basetypes.ToNodeFromID(methodNode.ID)
 	if parsed.NodeKind != basetypes.KindMethod {
 		t.Errorf("expected NodeKind=method, got %s", parsed.NodeKind)
 	}
@@ -108,7 +108,7 @@ impl Foo {
 		StartCol:   funcNode.StartCol,
 		IsResolved: true,
 	}.ToNodeID()
-	parsed := basetypes.ParseUnifiedNodeID(expectedFuncID)
+	parsed := basetypes.ToNodeFromID(expectedFuncID)
 	if parsed.NodeKind != basetypes.KindFunction {
 		t.Errorf("expected KindFunction from BuildNodeID, got %s", parsed.NodeKind)
 	}
@@ -153,7 +153,7 @@ impl Outer {
 	}
 
 	// Verify that the method node ID can be parsed correctly
-	parsed := basetypes.ParseUnifiedNodeID(methodNode.ID)
+	parsed := basetypes.ToNodeFromID(methodNode.ID)
 	if parsed.NodeKind != basetypes.KindMethod {
 		t.Errorf("expected KindMethod, got %s", parsed.NodeKind)
 	}

@@ -61,7 +61,7 @@ func findMyBatisStatementDefineEdge(edges []*basetypes.Edge, name string) *baset
 		if edge == nil || edge.Kind != basetypes.EdgeDefines {
 			continue
 		}
-		toNode := basetypes.ParseToNode(edge.To)
+		toNode := basetypes.ToNodeFromID(edge.To)
 		if toNode.NodeKind == basetypes.KindMethod && toNode.Name == name && toNode.Language == "mybatis" {
 			return edge
 		}

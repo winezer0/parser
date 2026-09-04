@@ -186,11 +186,11 @@ func assertEdgePresent(t *testing.T, path string, result *basetypes.ExtractionRe
 		if edge == nil || edge.Kind != want.kind {
 			continue
 		}
-		from := basetypes.ParseToNode(edge.From)
+		from := basetypes.ToNodeFromID(edge.From)
 		if from.Name != want.from || from.FilePath != basetypes.NormalizePhysicalPath(path) {
 			continue
 		}
-		to := basetypes.ParseToNode(edge.To)
+		to := basetypes.ToNodeFromID(edge.To)
 		if endpointMatches(to, want.toKind, want.to) {
 			return
 		}

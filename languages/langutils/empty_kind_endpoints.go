@@ -26,7 +26,7 @@ func normalizeEmptyKindEndpoint(id string, edge *basetypes.Edge, lang string, fr
 	if id == "" {
 		return id
 	}
-	tn := basetypes.ParseToNode(id)
+	tn := basetypes.ToNodeFromID(id)
 	if tn.NodeKind != "" && tn.Name != "" {
 		return id
 	}

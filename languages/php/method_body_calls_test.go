@@ -45,7 +45,7 @@ function trim($str) {
 		if e.Kind != basetypes.EdgeCalls || e.From != getNameNode.ID {
 			continue
 		}
-		toNode := basetypes.ParseToNode(e.To)
+		toNode := basetypes.ToNodeFromID(e.To)
 		methodName := toNode.Method
 		if methodName == "" {
 			methodName = toNode.Name
@@ -89,7 +89,7 @@ class VulnParent
 		if edge.Kind != basetypes.EdgeCalls || edge.From != execID {
 			continue
 		}
-		target := basetypes.ParseToNode(edge.To)
+		target := basetypes.ToNodeFromID(edge.To)
 		if target.Name == "shell_exec" {
 			return
 		}

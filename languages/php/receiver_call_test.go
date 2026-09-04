@@ -64,7 +64,7 @@ function callTyped(TypedRunner $runner) {
 				if edge.Kind != basetypes.EdgeCalls || edge.Line != tt.line {
 					continue
 				}
-				target := basetypes.ParseToNode(edge.To)
+				target := basetypes.ToNodeFromID(edge.To)
 				if target.Method != "run" && target.Name != "run" {
 					continue
 				}

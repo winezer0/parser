@@ -514,7 +514,7 @@ func TestExtractRuntimeExecReceiverType(t *testing.T) {
 		if edge.Kind != basetypes.EdgeCalls || edge.Line != 3 {
 			continue
 		}
-		target := basetypes.ParseUnifiedNodeID(edge.To)
+		target := basetypes.ToNodeFromID(edge.To)
 		if target.Method != "exec" {
 			continue
 		}
@@ -549,7 +549,7 @@ public class Application {
 		if edge.Kind != basetypes.EdgeCalls || edge.Line != 5 {
 			continue
 		}
-		target := basetypes.ParseUnifiedNodeID(edge.To)
+		target := basetypes.ToNodeFromID(edge.To)
 		if target.Method != "run" {
 			continue
 		}

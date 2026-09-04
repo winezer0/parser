@@ -16,7 +16,7 @@ func TestPyDataflow_LoopCallReturnsToLocal(t *testing.T) {
 		if edge == nil || edge.Kind != basetypes.EdgeReturnsTo {
 			continue
 		}
-		if basetypes.ParseToNode(edge.From).Name == "source" && basetypes.ParseToNode(edge.To).Name == "result" {
+		if basetypes.ToNodeFromID(edge.From).Name == "source" && basetypes.ToNodeFromID(edge.To).Name == "result" {
 			return
 		}
 	}

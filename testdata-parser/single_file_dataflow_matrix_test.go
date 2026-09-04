@@ -102,7 +102,7 @@ func TestSingleFileArgOfMatrix(t *testing.T) {
 				if !indexOK || !positionOK || index != position || position < 0 {
 					t.Fatalf("arg_of edge has invalid argument position: %#v", edge.Meta)
 				}
-				target := basetypes.ParseToNode(edge.To)
+				target := basetypes.ToNodeFromID(edge.To)
 				if target.NodeKind != basetypes.KindFunction && target.NodeKind != basetypes.KindMethod && target.NodeKind != basetypes.KindType && target.NodeKind != basetypes.KindParam {
 					t.Fatalf("arg_of target kind = %q, edge=%#v", target.NodeKind, edge)
 				}
@@ -206,8 +206,8 @@ func TestSingleFileAccessMatrix(t *testing.T) {
 				if edge == nil || (edge.Kind != basetypes.EdgeReads && edge.Kind != basetypes.EdgeWrites) {
 					continue
 				}
-				from := basetypes.ParseToNode(edge.From)
-				to := basetypes.ParseToNode(edge.To)
+				from := basetypes.ToNodeFromID(edge.From)
+				to := basetypes.ToNodeFromID(edge.To)
 				if from.NodeKind != basetypes.KindFunction && from.NodeKind != basetypes.KindMethod && from.NodeKind != basetypes.KindClosure {
 					t.Fatalf("access edge source kind = %q, edge=%#v", from.NodeKind, edge)
 				}
@@ -275,7 +275,7 @@ func TestSingleFileGenericConstraintMatrix(t *testing.T) {
 				if edge == nil || edge.From != genericID || edge.Kind != basetypes.EdgeTypedAs {
 					continue
 				}
-				if basetypes.ParseToNode(edge.To).NodeKind == basetypes.KindType {
+				if basetypes.ToNodeFromID(edge.To).NodeKind == basetypes.KindType {
 					typedAs = true
 					boundCount++
 				}
@@ -341,7 +341,7 @@ func TestSingleFileClosureMatrix(t *testing.T) {
 					memberOf = true
 				}
 				if edge.From == closureID && edge.Kind == basetypes.EdgeCaptures {
-					target := basetypes.ParseToNode(edge.To)
+					target := basetypes.ToNodeFromID(edge.To)
 					if target.NodeKind != basetypes.KindLocal && target.NodeKind != basetypes.KindVariable && target.NodeKind != basetypes.KindField && target.NodeKind != basetypes.KindParam {
 						t.Fatalf("capture target kind = %q, edge=%#v", target.NodeKind, edge)
 					}

@@ -44,7 +44,7 @@ func TestMaterializeParserOwnedEndpointsNormalizesBuiltinArrayType(t *testing.T)
 
 	MaterializeParserOwnedEndpoints(em)
 
-	target := basetypes.ParseToNode(edge.To)
+	target := basetypes.ToNodeFromID(edge.To)
 	if !target.IsResolved || target.NodeKind != basetypes.KindType || target.Name != "string[]" {
 		t.Fatalf("expected resolved builtin array type, got %s", edge.To)
 	}
@@ -87,7 +87,7 @@ func TestMaterializeParserOwnedEndpointsNormalizesNamedGoReturnType(t *testing.T
 
 	MaterializeParserOwnedEndpoints(em)
 
-	target := basetypes.ParseToNode(edge.To)
+	target := basetypes.ToNodeFromID(edge.To)
 	if !target.IsResolved || target.NodeKind != basetypes.KindType || target.Name != "string" {
 		t.Fatalf("expected resolved builtin return type, got %s", edge.To)
 	}

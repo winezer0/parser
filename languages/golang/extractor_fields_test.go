@@ -209,7 +209,7 @@ type Base struct{}
 		if edge.Meta[basetypes.MetaCompositionKind] != basetypes.CompositionKindEmbedded || edge.Meta[basetypes.MetaPromotesMethods] != true {
 			t.Errorf("expected embedded method-promotion metadata, got %v", edge.Meta)
 		}
-		target := basetypes.ParseUnifiedNodeID(edge.To)
+		target := basetypes.ToNodeFromID(edge.To)
 		wantPointer := target.Name == "Base"
 		if edge.Meta[basetypes.MetaEmbeddedPointer] != wantPointer {
 			t.Errorf("embedded pointer metadata for %q = %v, want %v", target.Name, edge.Meta[basetypes.MetaEmbeddedPointer], wantPointer)
@@ -284,7 +284,7 @@ func (s *Server) SetPort(p int) {
 	hasPort, hasAddr := false, false
 	hasRecvType := false
 	for _, w := range writes {
-		toNode := basetypes.ParseToNode(w.To)
+		toNode := basetypes.ToNodeFromID(w.To)
 		if toNode.NodeKind == basetypes.KindField && toNode.Name == "port" {
 			hasPort = true
 		}
@@ -332,7 +332,7 @@ func (s *Server) Snapshot() (int, string) {
 	hasPort, hasAddr := false, false
 	hasRecvType := false
 	for _, r := range reads {
-		toNode := basetypes.ParseToNode(r.To)
+		toNode := basetypes.ToNodeFromID(r.To)
 		if toNode.NodeKind == basetypes.KindField && toNode.Name == "port" {
 			hasPort = true
 		}
