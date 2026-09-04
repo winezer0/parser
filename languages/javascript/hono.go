@@ -85,26 +85,14 @@ func (h *JSHandler) emitJSHonoRoutes(events []expressRouteEvent, em *tsemitter.N
 		if len(paramNames) > 0 {
 			meta[basetypes.MetaPathParams] = paramNames
 		}
-		routeNode := &basetypes.Node{
-			ID:        routeID,
-			Kind:      basetypes.KindEvent,
-			Name:      canonical,
-			FilePath:  em.FilePath,
-			Language:  basetypes.LanguageJavaScript,
-			StartLine: e.line,
-			EndLine:   e.line,
-			Meta:      meta,
-		}
-		em.Result.AddNode(em.PrepareNode(routeNode))
-		edge := &basetypes.Edge{
-			From:       em.FileID,
-			To:         routeNode.ID,
-			Kind:       basetypes.EdgeDefines,
-			SourceFile: em.FilePath,
-			Line:       e.line,
-			Origin:     basetypes.OriginASTInferred,
-		}
-		em.Result.AddEdge(em.PrepareEdge(edge))
+		em.Result.AddNode(em.Node(tsemitter.NodeSpec{
+			ID: routeID, Kind: basetypes.KindEvent, Name: canonical, FilePath: em.FilePath,
+			Language: basetypes.LanguageJavaScript, StartLine: e.line, EndLine: e.line, Meta: meta,
+		}))
+		em.Result.AddEdge(em.Edge(tsemitter.EdgeSpec{
+			From: em.FileID, To: basetypes.ToNodeFromID(routeID), Kind: basetypes.EdgeDefines,
+			SourceFile: em.FilePath, Line: e.line, Origin: basetypes.OriginASTInferred,
+		}))
 	}
 }
 
