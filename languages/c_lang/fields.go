@@ -48,27 +48,21 @@ func (h *CHandler) cEmitField(node *sitter.Node, src []byte, classID, className 
 		if fieldType != "" {
 			meta[basetypes.MetaFieldType] = fieldType
 		}
-		fieldNode := &basetypes.Node{
-			Kind:      basetypes.KindField,
-			Name:      name,
-			FilePath:  filePath,
-			StartLine: startLine,
-			EndLine:   int(child.EndPoint().Row) + 1,
-			Language:  basetypes.LanguageC,
-			Meta:      meta,
-			StartCol:  int(child.StartPoint().Column), EndCol: int(child.EndPoint().Column),
-		}
-		fieldNode = em.PrepareNode(fieldNode)
+		fieldNode := em.Node(tsemitter.NodeSpec{
+			Kind: basetypes.KindField, Name: name, FilePath: filePath,
+			StartLine: startLine, EndLine: int(child.EndPoint().Row) + 1,
+			Language: basetypes.LanguageC, Meta: meta,
+			StartCol: int(child.StartPoint().Column), EndCol: int(child.EndPoint().Column),
+		})
 		if seen[fieldNode.ID] {
 			continue
 		}
 		seen[fieldNode.ID] = true
 		result.AddNode(fieldNode)
-		edge := &basetypes.Edge{
-			From: fieldNode.ID, To: classID,
+		result.AddEdge(em.Edge(tsemitter.EdgeSpec{
+			From: fieldNode.ID, To: basetypes.ToNodeFromID(classID),
 			Kind: basetypes.EdgeMemberOf, SourceFile: filePath, Line: int(child.StartPoint().Row) + 1,
-		}
-		result.AddEdge(em.PrepareEdge(edge))
+		}))
 	}
 }
 

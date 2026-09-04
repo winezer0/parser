@@ -145,8 +145,8 @@ func (h *CHandler) ProcessStructuralFacts(src []byte, em *tsemitter.NodeEmitter,
 	if !ok {
 		return
 	}
-	h.cEmitFieldReads(em.FilePath, em.Result, hc.fieldExprs, hc.funcRanges, hc.tenv, em.Context)
-	h.cEmitFieldWrites(em.FilePath, em.Result, hc.fieldExprs, hc.funcRanges, hc.tenv, em.Context)
+	h.cEmitFieldReads(em.FilePath, em.Result, hc.fieldExprs, hc.funcRanges, hc.tenv, em)
+	h.cEmitFieldWrites(em.FilePath, em.Result, hc.fieldExprs, hc.funcRanges, hc.tenv, em)
 }
 
 // ProcessFullValueFlow emits complex C value propagation.
@@ -311,22 +311,15 @@ func (h *CHandler) emitInclude(m prequery.QueryResult, em *tsemitter.NodeEmitter
 	line := pathCap.StartLine + 1
 	importSource := cIncludeSource(importType)
 	includePath, importSource = em.ApplyImportContext(includePath, importSource)
-	node := &basetypes.Node{
-		Kind:      basetypes.KindImport,
-		Name:      includePath,
-		FilePath:  em.FilePath,
-		StartLine: line,
-		EndLine:   line,
-		Language:  basetypes.LanguageC,
-		Meta:      basetypes.ApplyImportClassificationMeta(map[string]any{basetypes.MetaPath: includePath}, importSource),
-		StartCol:  pathCap.StartCol, EndCol: pathCap.EndCol,
-	}
-	em.PrepareNode(node)
-	em.Result.AddNode(em.PrepareNode(node))
+	node := em.Node(tsemitter.NodeSpec{
+		Kind: basetypes.KindImport, Name: includePath, FilePath: em.FilePath,
+		StartLine: line, EndLine: line, Language: basetypes.LanguageC,
+		Meta:     basetypes.ApplyImportClassificationMeta(map[string]any{basetypes.MetaPath: includePath}, importSource),
+		StartCol: pathCap.StartCol, EndCol: pathCap.EndCol,
+	})
+	em.Result.AddNode(node)
 
-	toNode1 := basetypes.ToNode{ID: node.ID, IsResolved: true}
-	edge1 := em.Edge(tsemitter.EdgeSpec{From: em.FileID, To: toNode1, Kind: basetypes.EdgeContains, Line: line})
-	em.Result.AddEdge(em.PrepareEdge(edge1))
+	em.Result.AddEdge(em.Edge(tsemitter.EdgeSpec{From: em.FileID, To: basetypes.ToNodeFromID(node.ID), Kind: basetypes.EdgeContains, Line: line}))
 
 	toNode2 := basetypes.ToNode{NodeKind: basetypes.KindImport, PkgName: includePath, Name: includePath, ImportType: importType, Language: basetypes.LanguageC, IsResolved: false}
 	edge2 := em.Edge(tsemitter.EdgeSpec{From: em.FileID, To: toNode2, Kind: basetypes.EdgeImports, Line: line})

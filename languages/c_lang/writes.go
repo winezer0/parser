@@ -2,10 +2,11 @@ package c_lang
 
 import (
 	"github.com/winezer0/parser/basetypes"
+	"github.com/winezer0/parser/tsemitter"
 )
 
 // cEmitFieldWrites emits write edges from a deferred field expression (write context)
-func (h *CHandler) cEmitFieldWrites(filePath string, result *basetypes.ExtractionResult, exprs []cDeferredFieldExpr, funcRanges *funcRange, tenv map[string]map[string]string, pc *basetypes.ParserContext) {
+func (h *CHandler) cEmitFieldWrites(filePath string, result *basetypes.ExtractionResult, exprs []cDeferredFieldExpr, funcRanges *funcRange, tenv map[string]map[string]string, em *tsemitter.NodeEmitter) {
 	for _, expr := range exprs {
 		if !expr.isWrite {
 			continue
@@ -15,20 +16,17 @@ func (h *CHandler) cEmitFieldWrites(filePath string, result *basetypes.Extractio
 			continue
 		}
 		receiverType := h.cResolveReceiver(expr.argName, callerID, tenv)
-		edge := &basetypes.Edge{
-			Kind: basetypes.EdgeWrites, SourceFile: filePath, Line: expr.line,
-			From: callerID,
-		}
+		toNode := basetypes.ToNode{}
 		if resolvedID := h.cResolveFieldID(filePath, receiverType, expr.name, result); resolvedID != "" {
-			edge.To = resolvedID
+			toNode = basetypes.ToNodeFromID(resolvedID)
 		} else {
-			toNode := basetypes.ToNode{Name: receiverType + "." + expr.name, Language: "c", NodeKind: basetypes.KindField, IsResolved: false}
-			edge.To = basetypes.ToNodeIDWithContext(toNode, pc)
+			toNode = basetypes.ToNode{Name: receiverType + "." + expr.name, Language: "c", NodeKind: basetypes.KindField, IsResolved: false}
 		}
+		meta := map[string]any(nil)
 		if receiverType != "" {
-			edge.Meta = map[string]any{basetypes.MetaReceiverType: receiverType}
+			meta = map[string]any{basetypes.MetaReceiverType: receiverType}
 		}
-		result.AddEdge(edge)
+		result.AddEdge(em.Edge(tsemitter.EdgeSpec{From: callerID, To: toNode, Kind: basetypes.EdgeWrites, SourceFile: filePath, Line: expr.line, Meta: meta}))
 	}
 }
 

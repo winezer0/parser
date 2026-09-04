@@ -4,6 +4,7 @@ import (
 	"strings"
 
 	"github.com/winezer0/parser/basetypes"
+	"github.com/winezer0/parser/tsemitter"
 	sitter "github.com/winezer0/parser/tsitter"
 )
 
@@ -82,12 +83,11 @@ func (w *cFlowWalker) handleCAssignment(node *sitter.Node) {
 		receiver := strings.TrimSpace(receiverNode.Content(w.src))
 		field := strings.TrimSpace(fieldNode.Content(w.src))
 		if receiver != "" && field != "" {
-			edge := &basetypes.Edge{
+			w.em.Result.AddEdge(w.em.Edge(tsemitter.EdgeSpec{
 				From: w.ownerID,
-				To:   basetypes.ToNodeIDWithContext(basetypes.ToNode{NodeKind: basetypes.KindField, Name: field, TypeName: receiver, IsResolved: false}, w.em.Context),
+				To:   basetypes.ToNode{NodeKind: basetypes.KindField, Name: field, TypeName: receiver, IsResolved: false},
 				Kind: basetypes.EdgeWrites, SourceFile: w.filePath, Line: line,
-			}
-			w.em.Result.AddEdge(w.em.PrepareEdge(edge))
+			}))
 		}
 	}
 }
@@ -123,13 +123,11 @@ func (w *cFlowWalker) handleCCall(node *sitter.Node) {
 				}
 				continue
 			}
-			edge := &basetypes.Edge{
-				From: srcID,
-				To:   calleeTo,
-				Kind: basetypes.EdgeArgOf, SourceFile: w.filePath, Line: line,
+			w.em.Result.AddEdge(w.em.Edge(tsemitter.EdgeSpec{
+				From: srcID, To: calleeNode, Kind: basetypes.EdgeArgOf,
+				SourceFile: w.filePath, Line: line,
 				Meta: map[string]any{basetypes.MetaArgIndex: i},
-			}
-			w.em.Result.AddEdge(w.em.PrepareEdge(edge))
+			}))
 		}
 	}
 }
@@ -163,10 +161,9 @@ func (w *cFlowWalker) handleCReturn(node *sitter.Node) {
 			w.facts.AddReturn(basetypes.ReturnFact{Source: srcID, Target: w.ownerID, Line: line, Kind: kind})
 			continue
 		}
-		edge := &basetypes.Edge{
-			From: srcID, To: w.ownerID,
+		w.em.Result.AddEdge(w.em.Edge(tsemitter.EdgeSpec{
+			From: srcID, To: basetypes.ToNodeFromID(w.ownerID),
 			Kind: kind, SourceFile: w.filePath, Line: line,
-		}
-		w.em.Result.AddEdge(w.em.PrepareEdge(edge))
+		}))
 	}
 }

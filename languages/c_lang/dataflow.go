@@ -152,30 +152,25 @@ func (w *cFlowWalker) seedCParams(fn *sitter.Node) {
 		if paramID == "" {
 			paramID = basetypes.ToNodeIDWithContext(basetypes.ToNode{NodeKind: basetypes.KindParam, Name: name, PosIndex: 0, FilePath: w.filePath, StartLine: int(p.StartPoint().Row) + 1, IsResolved: false}, w.em.Context)
 			startLine := int(p.StartPoint().Row) + 1
-			node := &basetypes.Node{
+			w.em.Result.AddNode(w.em.Node(tsemitter.NodeSpec{
 				ID: paramID, Kind: basetypes.KindParam, Name: name,
 				FilePath: w.filePath, StartLine: startLine,
 				EndLine: int(p.EndPoint().Row) + 1, Language: basetypes.LanguageC,
 				StartCol: 0, EndCol: 0,
-			}
-			w.em.Result.AddNode(w.em.PrepareNode(node))
-			edge := &basetypes.Edge{
-				From: paramID, To: w.ownerID,
+			}))
+			w.em.Result.AddEdge(w.em.Edge(tsemitter.EdgeSpec{
+				From: paramID, To: basetypes.ToNodeFromID(w.ownerID),
 				Kind: basetypes.EdgeParamOf, SourceFile: w.filePath, Line: startLine,
-			}
-			w.em.Result.AddEdge(w.em.PrepareEdge(edge))
+			}))
 			if typeNode := p.ChildByFieldName("type"); typeNode != nil {
 				typeName := strings.TrimSpace(typeNode.Content(w.src))
 				if typeName != "" {
-					typeAsEdge := &basetypes.Edge{
-						From:       paramID,
-						To:         basetypes.ToNodeIDWithContext(basetypes.ToNode{NodeKind: basetypes.KindFunction, Name: typeName, IsResolved: false}, w.em.Context),
-						Kind:       basetypes.EdgeTypedAs,
-						SourceFile: w.filePath,
-						Line:       startLine,
-						Origin:     basetypes.OriginASTInferred,
-					}
-					w.em.Result.AddEdge(w.em.PrepareEdge(typeAsEdge))
+					w.em.Result.AddEdge(w.em.Edge(tsemitter.EdgeSpec{
+						From: paramID,
+						To:   basetypes.ToNode{NodeKind: basetypes.KindFunction, Name: typeName, IsResolved: false},
+						Kind: basetypes.EdgeTypedAs, SourceFile: w.filePath, Line: startLine,
+						Origin: basetypes.OriginASTInferred,
+					}))
 				}
 			}
 		}

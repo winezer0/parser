@@ -16,7 +16,6 @@ import (
 func (h *CHandler) emitCFunctionShapeSubGraph(ownerID string, declNode *sitter.Node, src []byte, em *tsemitter.NodeEmitter, declLine int) {
 	filePath := em.FilePath
 	result := em.Result
-	pc := em.Context
 	if declNode == nil {
 		return
 	}
@@ -46,58 +45,43 @@ func (h *CHandler) emitCFunctionShapeSubGraph(ownerID string, declNode *sitter.N
 		if startLine == 0 {
 			startLine = declLine
 		}
-		node := &basetypes.Node{
-			Kind:      basetypes.KindParam,
-			Name:      name,
-			FilePath:  filePath,
-			StartLine: startLine,
-			EndLine:   int(p.EndPoint().Row) + 1,
-			Language:  basetypes.LanguageC,
-			Meta:      map[string]any{basetypes.MetaPosition: pos},
-			StartCol:  int(p.StartPoint().Column), EndCol: int(p.EndPoint().Column),
+		nodeSpec := tsemitter.NodeSpec{
+			Kind: basetypes.KindParam, Name: name, FilePath: filePath,
+			StartLine: startLine, EndLine: int(p.EndPoint().Row) + 1,
+			Language: basetypes.LanguageC, Meta: map[string]any{basetypes.MetaPosition: pos},
+			StartCol: int(p.StartPoint().Column), EndCol: int(p.EndPoint().Column),
 		}
 		if declaredType := cParameterTypeText(p, src); declaredType != "" {
-			node.Meta[basetypes.MetaFieldType] = declaredType
+			nodeSpec.Meta[basetypes.MetaFieldType] = declaredType
 		}
-		node = em.PrepareNode(node)
+		node := em.Node(nodeSpec)
 		result.AddNode(node)
-		edge := &basetypes.Edge{
-			From:       node.ID,
-			To:         ownerID,
-			Kind:       basetypes.EdgeParamOf,
-			SourceFile: filePath,
-			Line:       startLine,
-			Origin:     basetypes.OriginASTResolved,
-		}
-		result.AddEdge(em.PrepareEdge(edge))
+		result.AddEdge(em.Edge(tsemitter.EdgeSpec{
+			From: node.ID, To: basetypes.ToNodeFromID(ownerID), Kind: basetypes.EdgeParamOf,
+			SourceFile: filePath, Line: startLine, Origin: basetypes.OriginASTResolved,
+		}))
 		// Extract parameter type declarations and emit the typed_as edge
 		if typeNode := p.ChildByFieldName("type"); typeNode != nil {
 			typeName := strings.TrimSpace(typeNode.Content(src))
 			if typeName != "" {
-				typedAsEdge := &basetypes.Edge{
-					From:       node.ID,
-					To:         basetypes.ToNodeIDWithContext(basetypes.ToNode{NodeKind: basetypes.KindType, Name: typeName, Language: basetypes.LanguageC, IsResolved: false}, pc),
-					Kind:       basetypes.EdgeTypedAs,
-					SourceFile: filePath,
-					Line:       startLine,
-					Origin:     basetypes.OriginASTInferred,
-				}
-				result.AddEdge(em.PrepareEdge(typedAsEdge))
+				result.AddEdge(em.Edge(tsemitter.EdgeSpec{
+					From: node.ID,
+					To:   basetypes.ToNode{NodeKind: basetypes.KindType, Name: typeName, Language: basetypes.LanguageC, IsResolved: false},
+					Kind: basetypes.EdgeTypedAs, SourceFile: filePath, Line: startLine,
+					Origin: basetypes.OriginASTInferred,
+				}))
 			}
 		}
 		pos++
 	}
 	// Emit return type edge
 	if ret := cReturnType(declNode, src); ret != "" {
-		edge := &basetypes.Edge{
-			From:       ownerID,
-			To:         basetypes.ToNodeIDWithContext(basetypes.ToNode{NodeKind: basetypes.KindType, Name: ret, Language: basetypes.LanguageC, IsResolved: false}, pc),
-			Kind:       basetypes.EdgeReturns,
-			SourceFile: filePath,
-			Line:       declLine,
-			Origin:     basetypes.OriginASTInferred,
-		}
-		result.AddEdge(em.PrepareEdge(edge))
+		result.AddEdge(em.Edge(tsemitter.EdgeSpec{
+			From: ownerID,
+			To:   basetypes.ToNode{NodeKind: basetypes.KindType, Name: ret, Language: basetypes.LanguageC, IsResolved: false},
+			Kind: basetypes.EdgeReturns, SourceFile: filePath, Line: declLine,
+			Origin: basetypes.OriginASTInferred,
+		}))
 	}
 }
 
