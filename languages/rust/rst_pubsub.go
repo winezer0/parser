@@ -57,7 +57,7 @@ func (h *RustHandler) ProcessPubSub(src []byte, em *tsemitter.NodeEmitter, ctx *
 		if _, ok := seen[topicID]; !ok {
 			seen[topicID] = struct{}{}
 			contractID := graphrelations.BuildTopicContractID(transport, "", e.topic)
-			node := &basetypes.Node{
+			node := em.Node(tsemitter.NodeSpec{
 				ID: topicID, Kind: basetypes.KindEvent, Name: e.topic,
 				FilePath: em.FilePath, Language: basetypes.LanguageRust, Ecosys: "pubsub",
 				StartLine: e.line, EndLine: e.line,
@@ -68,7 +68,7 @@ func (h *RustHandler) ProcessPubSub(src []byte, em *tsemitter.NodeEmitter, ctx *
 					basetypes.MetaRole:       basetypes.PubSubRoleUnknown,
 					basetypes.MetaContractID: contractID,
 				},
-			}
+			})
 			em.Result.AddNode(em.PrepareNode(node))
 		}
 		if e.role == basetypes.PubSubRoleUnknown {
@@ -78,12 +78,11 @@ func (h *RustHandler) ProcessPubSub(src []byte, em *tsemitter.NodeEmitter, ctx *
 		if e.role == basetypes.PubSubRoleSubscribe {
 			edgeKind = basetypes.EdgeListensOn
 		}
-		edge := &basetypes.Edge{
-			From: callerID, To: topicID, Kind: edgeKind,
-			SourceFile: em.FilePath, Line: e.line, Origin: basetypes.OriginASTInferred,
+		em.Result.AddEdge(em.Edge(tsemitter.EdgeSpec{
+			From: callerID, To: basetypes.ToNode{ID: topicID, IsResolved: true}, Kind: edgeKind,
+			Line: e.line, Origin: basetypes.OriginASTInferred,
 			Meta: map[string]any{basetypes.MetaTransport: transport, basetypes.MetaRole: e.role, basetypes.MetaMethod: e.method},
-		}
-		em.Result.AddEdge(em.PrepareEdge(edge))
+		}))
 	}
 }
 

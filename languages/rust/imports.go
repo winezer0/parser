@@ -168,12 +168,11 @@ func (h *RustHandler) emitUse(m prequery.QueryResult, em *tsemitter.NodeEmitter,
 		}
 		line := def.StartLine + 1
 		meta := basetypes.ApplyImportClassificationMeta(map[string]any{basetypes.MetaPath: info.path}, info.source)
-		node := &basetypes.Node{
+		node := em.Node(tsemitter.NodeSpec{
 			Kind: basetypes.KindImport, Name: info.displayName, FilePath: em.FilePath,
 			StartLine: line, EndLine: line, Language: basetypes.LanguageRust,
 			Meta: meta, StartCol: def.StartCol, EndCol: def.EndCol,
-		}
-		em.PrepareNode(node)
+		})
 		em.Result.AddNode(em.PrepareNode(node))
 		em.Result.AddEdge(em.Edge(tsemitter.EdgeSpec{From: em.FileID, To: basetypes.ToNode{ID: node.ID, IsResolved: true}, Kind: basetypes.EdgeContains, Line: line}))
 		toNode := basetypes.ToNode{NodeKind: basetypes.KindImport, PkgName: info.path, Name: info.importedName, ImportType: basetypes.ImportTypeModule, Alias: info.alias, IsResolved: true}
