@@ -66,8 +66,6 @@ func (h *RustHandler) ExtractNodes(src []byte, em *tsemitter.NodeEmitter, ctx *b
 	hc.hasAxumImport = strings.Contains(string(src), "use axum")
 	h.collectRustMatches(src, em, hc)
 
-	// Post-processing: aggregate Shape from emitted field nodes to type nodes
-	h.buildRustShapes(em)
 	hc.functionBodies = langutils.BuildFunctionBodyIndex(em.Root, basetypes.BuildFuncRangeIndex(em.Result), "function_item", "function_signature_item")
 
 	ctx.Set(rustCtxKey, hc)

@@ -54,13 +54,7 @@ func (h *GoHandler) emitTypeDecl(m prequery.QueryResult, em *tsemitter.NodeEmitt
 	}
 	em.Result.AddEdge(em.PrepareEdge(edgeDefines))
 	if isStruct {
-		shape := h.emitGoStructFields(body.Node, src, node.ID, name, em.FileID, em)
-		if shape != nil {
-			if node.Meta == nil {
-				node.Meta = map[string]any{}
-			}
-			node.Meta[basetypes.MetaShape] = shape
-		}
+		h.emitGoStructFields(body.Node, src, node.ID, name, em.FileID, em)
 		h.detectGoORMModel(body.Node, src, node.ID, name, em)
 	}
 	// Interface embedded edges (using ToNode)

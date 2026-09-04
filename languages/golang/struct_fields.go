@@ -9,12 +9,11 @@ import (
 )
 
 // emitGoStructFields traverses the field_declaration list of struct_type nodes
-// And emit a KindField node for each declared field, while collecting field-level Shape information
-// Return value: the externally visible field structure of the type, nil means it cannot be extracted
-func (h *GoHandler) emitGoStructFields(structNode *sitter.Node, src []byte, ownerID, ownerName, fileID string, em *tsemitter.NodeEmitter) *basetypes.Shape {
+// and emits a KindField node for each declared field.
+func (h *GoHandler) emitGoStructFields(structNode *sitter.Node, src []byte, ownerID, ownerName, fileID string, em *tsemitter.NodeEmitter) {
 	fieldList := goStructDeclarationFieldList(structNode)
 	if fieldList == nil {
-		return nil
+		return
 	}
 	ctx := goStructFieldEmitCtx{
 		src:       src,
@@ -23,14 +22,9 @@ func (h *GoHandler) emitGoStructFields(structNode *sitter.Node, src []byte, owne
 		fileID:    fileID,
 		em:        em,
 	}
-	shape := &basetypes.Shape{Kind: basetypes.SubKindStruct}
 	for i := 0; i < int(fieldList.NamedChildCount()); i++ {
-		h.emitGoStructFieldDecl(fieldList.NamedChild(i), ctx, shape)
+		h.emitGoStructFieldDecl(fieldList.NamedChild(i), ctx)
 	}
-	if len(shape.Fields) == 0 {
-		return nil
-	}
-	return shape
 }
 
 // goStructFieldEmitCtx aggregate structure field emission context
@@ -48,10 +42,7 @@ type goStructFieldDecl struct {
 	nameNodes []*sitter.Node
 	typeNode  *sitter.Node
 	fieldType string
-	jsonTag   string
-	required  bool
 	pointer   bool
-	repeated  bool
 }
 
 // goStructDeclarationFieldList finds field_declaration_list under struct_type
@@ -69,13 +60,13 @@ func goStructDeclarationFieldList(structNode *sitter.Node) *sitter.Node {
 }
 
 // emitGoStructFieldDecl handles a single Go struct field declaration
-func (h *GoHandler) emitGoStructFieldDecl(decl *sitter.Node, ctx goStructFieldEmitCtx, shape *basetypes.Shape) {
+func (h *GoHandler) emitGoStructFieldDecl(decl *sitter.Node, ctx goStructFieldEmitCtx) {
 	field := parseGoStructFieldDecl(decl, ctx.src)
 	if field.decl == nil {
 		return
 	}
 	if len(field.nameNodes) > 0 {
-		h.emitNamedGoStructFields(field, ctx, shape)
+		h.emitNamedGoStructFields(field, ctx)
 		return
 	}
 	h.emitEmbeddedGoStructField(field, ctx)
@@ -87,23 +78,19 @@ func parseGoStructFieldDecl(decl *sitter.Node, src []byte) goStructFieldDecl {
 		return goStructFieldDecl{}
 	}
 	field := goStructFieldDecl{decl: decl}
-	var tagNode *sitter.Node
 	for j := 0; j < int(decl.NamedChildCount()); j++ {
-		collectGoStructFieldChild(decl.NamedChild(j), src, &field, &tagNode)
+		collectGoStructFieldChild(decl.NamedChild(j), &field)
 	}
 	if field.typeNode != nil {
 		field.fieldType = strings.TrimSpace(field.typeNode.Content(src))
-		field.pointer, field.repeated = parseGoFieldFlags(field.typeNode)
+		field.pointer = parseGoFieldFlags(field.typeNode)
 		field.pointer = field.pointer || strings.HasPrefix(strings.TrimSpace(decl.Content(src)), "*")
-	}
-	if tagNode != nil {
-		field.jsonTag, field.required = parseGoJSONTag(strings.Trim(tagNode.Content(src), "\"`"))
 	}
 	return field
 }
 
-// collectGoStructFieldChild collects the name, type, and tag nodes in the field declaration
-func collectGoStructFieldChild(c *sitter.Node, src []byte, field *goStructFieldDecl, tagNode **sitter.Node) {
+// collectGoStructFieldChild collects the name and type nodes in the field declaration
+func collectGoStructFieldChild(c *sitter.Node, field *goStructFieldDecl) {
 	if c == nil {
 		return
 	}
@@ -116,42 +103,16 @@ func collectGoStructFieldChild(c *sitter.Node, src []byte, field *goStructFieldD
 		if field.typeNode == nil {
 			field.typeNode = c
 		}
-	case "interpreted_string_literal", "raw_string_literal":
-		if *tagNode == nil && strings.Contains(c.Content(src), ":") {
-			*tagNode = c
-		}
 	}
 }
 
-// emitNamedGoStructFields emits named field nodes and collects Shape
-func (h *GoHandler) emitNamedGoStructFields(field goStructFieldDecl, ctx goStructFieldEmitCtx, shape *basetypes.Shape) {
-	// Export fields are added to the Shape only (lowercase fields do not appear in the serialized output)
+// emitNamedGoStructFields emits named field nodes.
+func (h *GoHandler) emitNamedGoStructFields(field goStructFieldDecl, ctx goStructFieldEmitCtx) {
 	for _, nm := range field.nameNodes {
 		fieldName := nm.Content(ctx.src)
 		fieldID := h.emitGoFieldNode(field.decl, nm, fieldName, field.fieldType, ctx.ownerID, ctx.ownerName, ctx.fileID, ctx.src, ctx.em)
 		h.emitGoFieldTypeEdge(fieldID, field.typeNode, ctx)
-		if isExportedGoName(fieldName) {
-			appendGoStructShapeField(shape, field, fieldName, nm, ctx.src)
-		}
 	}
-}
-
-// appendGoStructShapeField appends structure Shape field information
-func appendGoStructShapeField(shape *basetypes.Shape, field goStructFieldDecl, fieldName string, nameNode *sitter.Node, src []byte) {
-	wireName := field.jsonTag
-	if wireName == "" {
-		wireName = fieldName
-	}
-	comment := ExtractDocAbove(src, int(nameNode.StartPoint().Row), DocLangSlashSlash)
-	shape.Fields = append(shape.Fields, basetypes.ShapeField{
-		Name:     fieldName,
-		Type:     stripPointerPrefix(field.fieldType),
-		JSONTag:  field.jsonTag,
-		Required: field.required,
-		Repeated: field.repeated,
-		Comment:  truncateFieldComment(comment),
-	})
-	_ = wireName // Preserve the semantic value for potential future MetaWireName usage
 }
 
 // emitEmbeddedGoStructField emits embedded fields and combination relationships
@@ -196,73 +157,9 @@ func (h *GoHandler) emitGoEmbeddedComposeEdge(field goStructFieldDecl, ctx goStr
 	ctx.em.Result.AddEdge(ctx.em.PrepareEdge(edge))
 }
 
-// parseGoFieldFlags parses pointer/slice flags of field types
-func parseGoFieldFlags(typeNode *sitter.Node) (isPointer, isRepeated bool) {
-	cur := typeNode
-	if cur.Type() == "pointer_type" {
-		isPointer = true
-		// Continue to look at the bottom layer
-		for i := 0; i < int(cur.NamedChildCount()); i++ {
-			c := cur.NamedChild(i)
-			if c != nil && c.Type() != "type_identifier" {
-				_, subRepeated := parseGoFieldFlags(c)
-				isRepeated = isRepeated || subRepeated
-			}
-		}
-		return
-	}
-	if cur.Type() == "slice_type" || cur.Type() == "array_type" {
-		isRepeated = true
-	}
-	return
-}
-
-// parseGoJSONTag parses tags in json:"name,omitempty" format and returns the json name and whether it is required
-func parseGoJSONTag(rawTag string) (name string, required bool) {
-	idx := strings.Index(rawTag, "json:\"")
-	if idx < 0 {
-		return "", false
-	}
-	start := idx + 6 // len("json:\"")
-	end := strings.IndexByte(rawTag[start:], '"')
-	if end < 0 {
-		return "", false
-	}
-	parts := strings.Split(rawTag[start:start+end], ",")
-	if len(parts) > 0 && parts[0] != "" {
-		name = parts[0]
-	}
-	// Go requires fields to exist by default unless there is omitempty and it is not a pointer
-	hasOmitempty := false
-	for _, p := range parts[1:] {
-		if strings.TrimSpace(p) == "omitempty" {
-			hasOmitempty = true
-		}
-	}
-	required = !hasOmitempty
-	return
-}
-
-// isExportedGoName determines whether the Go identifier is exported (the first letter is capitalized)
-func isExportedGoName(name string) bool {
-	if len(name) == 0 {
-		return false
-	}
-	return name[0] >= 'A' && name[0] <= 'Z'
-}
-
-// stripPointerPrefix removes the leading * from type expressions for Shape.Type
-func stripPointerPrefix(typ string) string {
-	return strings.TrimLeft(typ, "*")
-}
-
-// truncateFieldComment truncates field comments to a reasonable length
-func truncateFieldComment(s string) string {
-	s = strings.TrimSpace(s)
-	if len(s) > 120 {
-		s = s[:117] + "..."
-	}
-	return s
+// parseGoFieldFlags reports whether a field type is a pointer or contains a pointer.
+func parseGoFieldFlags(typeNode *sitter.Node) bool {
+	return typeNode != nil && typeNode.Type() == "pointer_type"
 }
 
 // emitGoFieldNode emits a single field node

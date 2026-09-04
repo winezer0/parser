@@ -151,9 +151,6 @@ func (h *CSharpHandler) ExtractNodes(src []byte, em *tsemitter.NodeEmitter, ctx 
 		}
 	}
 
-	// Post-processing: Aggregate Shapes from emitted field nodes to type nodes
-	h.buildCSharpShapes(em)
-
 	ctx.Set(csharpCtxKey, &csharpHandlerContext{
 		calls:           calls,
 		events:          events,

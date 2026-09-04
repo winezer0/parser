@@ -405,7 +405,6 @@ cid := basetypes.BuildContractID("http", "GET", "/api/users/{p1}")
 | BaseValueFlowProcessor（基础值流） | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ |
 | FullValueFlowProcessor（完整值流，显式开启） | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ |
 | 语义分类（Edge Meta） | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ |
-| Shape 提取（类型字段级结构） | ✅ struct | ✅ iface/class/type | ✅ class | ✅ class | ✅ struct | ✅ class |
 
 语义分类标签通过数据流边 `EdgeArgOf.Meta` 传递：
 
@@ -413,23 +412,6 @@ cid := basetypes.BuildContractID("http", "GET", "/api/users/{p1}")
 semantic_category = "query_get" | "response_encode" | "request_binding" | "status_write" | ...
 helper           = "request.args.get" | "c.JSON" | "WriteJSON" | ...
 query_key        = "name"（form/query/header 参数名）
-```
-
-Shape 提取产出存入类型节点的 `Meta["shape"]`：
-
-```go
-type Shape struct {
-    Kind   string       // "struct" | "interface" | "class" | "type"
-    Fields []ShapeField
-}
-type ShapeField struct {
-    Name     string  // 字段声明名
-    Type     string  // 类型表达式文本
-    JSONTag  string  // 序列化标签
-    Required bool    // 是否必须
-    Repeated bool    // 是否列表/数组
-    Comment  string  // 文档注释
-}
 ```
 
 ---

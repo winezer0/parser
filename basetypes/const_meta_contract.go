@@ -9,7 +9,6 @@ const (
 	MetaResponseEnvelope = "response_envelope" // Response envelope structure.
 	MetaQueryParams      = "query_params"      // List of query parameter names.
 	MetaStatusCodes      = "status_codes"      // List of HTTP status codes.
-	MetaShape            = "shape"             // Field-level type structure, using the Shape struct.
 	MetaJSONTag          = "json_tag"          // JSON serialization tag.
 	MetaWireName         = "wire_name"         // Serialized field name.
 	MetaIsRequired       = "is_required"       // Whether a field is required.

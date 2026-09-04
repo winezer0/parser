@@ -96,9 +96,6 @@ func (h *TSHandler) ExtractNodes(src []byte, em *tsemitter.NodeEmitter, ctx *bas
 	h.walkTSClassCarries(src, em, st)
 	functionBodies := langutils.BuildFunctionBodyIndex(em.Root, basetypes.BuildFuncRangeIndex(em.Result), "function_declaration", "generator_function_declaration", "method_definition", "arrow_function", "generator_function", "function_expression")
 
-	// post-processing: aggregate Shapes from emitted field nodes to type/interface nodes
-	h.buildTSShapes(em)
-
 	ctx.Set(tsCtxKey, &tsHandlerContext{
 		calls:          st.calls,
 		classCarries:   st.classCarries,

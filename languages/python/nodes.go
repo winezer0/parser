@@ -170,16 +170,6 @@ func (h *PyHandler) emitClass(
 	h.emitPyAnnotationEdges(classNode, id, startLine, src, em, annotationSeen)
 	h.emitPyGenericParamNodes(id, classNode, src, em, startLine)
 
-	// Attach extracted Shape metadata to the emitted type node.
-	if shape := buildPyShape(classNode, src); shape != nil {
-		// The last emitted node is the current type node; attach shape metadata there.
-		typeNode := em.Result.Nodes[len(em.Result.Nodes)-1]
-		if typeNode.Meta == nil {
-			typeNode.Meta = map[string]any{}
-		}
-		typeNode.Meta[basetypes.MetaShape] = shape
-	}
-
 	return id
 }
 
