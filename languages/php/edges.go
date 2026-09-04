@@ -9,8 +9,7 @@ import (
 )
 
 // extractPhpExtends extracts extends edges.
-func (h *PhpHandler) extractPhpExtends(classNode *sitter.Node, src []byte, filePath string, classID string, result *basetypes.ExtractionResult) {
-	em := tsemitter.NewNodeEmitter(nil, filePath, "", basetypes.LanguagePHP, result)
+func (h *PhpHandler) extractPhpExtends(classNode *sitter.Node, src []byte, filePath string, classID string, result *basetypes.ExtractionResult, em *tsemitter.NodeEmitter) {
 	if classNode == nil {
 		return
 	}
@@ -43,8 +42,7 @@ func (h *PhpHandler) extractPhpExtends(classNode *sitter.Node, src []byte, fileP
 }
 
 // extractPhpImplements extracts implements edges.
-func (h *PhpHandler) extractPhpImplements(classNode *sitter.Node, src []byte, filePath string, classID string, result *basetypes.ExtractionResult) {
-	em := tsemitter.NewNodeEmitter(nil, filePath, "", basetypes.LanguagePHP, result)
+func (h *PhpHandler) extractPhpImplements(classNode *sitter.Node, src []byte, filePath string, classID string, result *basetypes.ExtractionResult, em *tsemitter.NodeEmitter) {
 	if classNode == nil {
 		return
 	}
@@ -67,8 +65,10 @@ func (h *PhpHandler) extractPhpImplements(classNode *sitter.Node, src []byte, fi
 					continue
 				}
 				node := basetypes.ToNode{Name: ifaceName, Language: basetypes.LanguagePHP, NodeKind: basetypes.KindInterface, IsResolved: false}
-				edge := em.Edge(tsemitter.EdgeSpec{From: classID, To: node, Kind: basetypes.EdgeImplements, Line: int(classNode.StartPoint().Row) + 1})
-				basetypes.SetRelationSubtype(edge, basetypes.RelationSubtypeInterfaceImpl)
+				edge := em.Edge(tsemitter.EdgeSpec{
+					From: classID, To: node, Kind: basetypes.EdgeImplements, Line: int(classNode.StartPoint().Row) + 1,
+					Meta: basetypes.RelationSubtypeMeta(basetypes.RelationSubtypeInterfaceImpl),
+				})
 				result.AddEdge(edge)
 			}
 		}
@@ -118,7 +118,7 @@ func (h *PhpHandler) extractMethod(node *sitter.Node, src []byte, em *tsemitter.
 	}
 	methodNode.UpdateQualName(name, basetypes.KindMethod)
 	h.emitPHPFunctionShape(node, src, methodNode)
-	h.emitPHPDocCallableTypeEdges(node, src, em.FilePath, methodNode.ID, em.Result)
+	h.emitPHPDocCallableTypeEdges(node, src, em.FilePath, methodNode.ID, em.Result, em)
 	em.Result.AddNode(em.PrepareNode(methodNode))
 	em.Result.AddEdge(em.Edge(tsemitter.EdgeSpec{From: em.FileID, To: basetypes.ToNode{ID: methodNode.ID, IsResolved: true}, Kind: basetypes.EdgeDefines, Line: int(node.StartPoint().Row) + 1}))
 	em.Result.AddEdge(em.Edge(tsemitter.EdgeSpec{From: methodNode.ID, To: basetypes.ToNode{ID: ownerID, IsResolved: true}, Kind: basetypes.EdgeMemberOf, Line: int(node.StartPoint().Row) + 1}))
@@ -127,8 +127,8 @@ func (h *PhpHandler) extractMethod(node *sitter.Node, src []byte, em *tsemitter.
 		h.extractPromotedProperties(node, src, em, ownerName, ownerID)
 	}
 	attrs := collectPHPAttributes(node, src)
-	h.emitPHPAttributeEdges(attrs, methodNode.ID, em.FilePath, em.Result)
-	h.emitPHPAttributeSemanticEdges(attrs, methodNode.ID, em.FilePath, em.Result)
+	h.emitPHPAttributeEdges(attrs, methodNode.ID, em.FilePath, em.Result, em)
+	h.emitPHPAttributeSemanticEdges(attrs, methodNode.ID, em.FilePath, em.Result, em)
 }
 
 // extractProperty extracts a property.

@@ -138,8 +138,7 @@ done:
 }
 
 // emitPHPDocCallableTypeEdges extracts parameter and return types for functions and methods from PHPDoc and generates TypedAs/References edges.
-func (h *PhpHandler) emitPHPDocCallableTypeEdges(node *sitter.Node, src []byte, filePath string, ownerID string, result *basetypes.ExtractionResult) {
-	em := tsemitter.NewNodeEmitter(nil, filePath, "", basetypes.LanguagePHP, result)
+func (h *PhpHandler) emitPHPDocCallableTypeEdges(node *sitter.Node, src []byte, filePath string, ownerID string, result *basetypes.ExtractionResult, em *tsemitter.NodeEmitter) {
 	startLine := int(node.StartPoint().Row)
 	doc := extractPHPDocAbove(src, startLine)
 	if doc == "" {

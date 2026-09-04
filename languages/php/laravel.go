@@ -136,8 +136,7 @@ func parseLaravelMiddlewareCall(outer *sitter.Node, src []byte) (laravelMiddlewa
 }
 
 // emitLaravelBindings scans bind/singleton/instance calls in the register() method of a service provider.
-func (h *PhpHandler) emitLaravelBindings(methodNodes map[string]*sitter.Node, src []byte, filePath string, classID string, result *basetypes.ExtractionResult) {
-	em := tsemitter.NewNodeEmitter(nil, filePath, "", basetypes.LanguagePHP, result)
+func (h *PhpHandler) emitLaravelBindings(methodNodes map[string]*sitter.Node, src []byte, filePath string, classID string, result *basetypes.ExtractionResult, em *tsemitter.NodeEmitter) {
 	register, ok := methodNodes["register"]
 	if !ok {
 		return

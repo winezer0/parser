@@ -222,16 +222,16 @@ func (h *PhpHandler) extractClassQuery(m prequery.QueryResult, src []byte, em *t
 	em.Result.AddEdge(em.Edge(tsemitter.EdgeSpec{From: em.FileID, To: basetypes.ToNode{ID: nodeAuto130.ID, IsResolved: true}, Kind: basetypes.EdgeDefines, Line: int(node.StartPoint().Row) + 1}))
 	id := nodeAuto130.ID
 	attrs := collectPHPAttributes(node, src)
-	h.emitPHPAttributeEdges(attrs, id, em.FilePath, em.Result)
-	h.emitPHPAttributeSemanticEdges(attrs, id, em.FilePath, em.Result)
-	h.extractPhpExtends(node, src, em.FilePath, id, em.Result)
-	h.extractPhpImplements(node, src, em.FilePath, id, em.Result)
+	h.emitPHPAttributeEdges(attrs, id, em.FilePath, em.Result, em)
+	h.emitPHPAttributeSemanticEdges(attrs, id, em.FilePath, em.Result, em)
+	h.extractPhpExtends(node, src, em.FilePath, id, em.Result, em)
+	h.extractPhpImplements(node, src, em.FilePath, id, em.Result, em)
 	var methodNodes map[string]*tsitter.Node
 	if body := h.findChildByType(node, "declaration_list"); body != nil {
 		methodNodes = h.extractPhpMembers(body, src, em, name, id)
 	}
 	h.emitLaravelMiddleware(methodNodes, src, name, em)
-	h.emitLaravelBindings(methodNodes, src, em.FilePath, id, em.Result)
+	h.emitLaravelBindings(methodNodes, src, em.FilePath, id, em.Result, em)
 }
 
 // extractFunctionNode extracts functions using query captures instead of the old walkNode approach.
@@ -249,7 +249,7 @@ func (h *PhpHandler) extractFunctionNode(node *tsitter.Node, src []byte, em *tse
 	id := em.Result.AddNode(em.Node(tsemitter.NodeSpec{Kind: basetypes.KindFunction, Name: name, StartLine: startLine, StartCol: int(node.StartPoint().Column), EndLine: endLine, EndCol: int(node.EndPoint().Column), TypeName: "", Meta: nil, ArgCount: nil}))
 	funcNode := em.Result.Nodes[len(em.Result.Nodes)-1]
 	h.emitPHPFunctionShape(node, src, funcNode)
-	h.emitPHPDocCallableTypeEdges(node, src, em.FilePath, id, em.Result)
+	h.emitPHPDocCallableTypeEdges(node, src, em.FilePath, id, em.Result, em)
 	em.Result.AddEdge(em.Edge(tsemitter.EdgeSpec{From: em.FileID, To: basetypes.ToNode{ID: id, IsResolved: true}, Kind: basetypes.EdgeDefines, Line: startLine}))
 	h.emitPHPFunctionShapeSubGraph(id, node, src, em, startLine)
 }
