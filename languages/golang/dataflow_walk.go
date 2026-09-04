@@ -2,6 +2,7 @@ package golang
 
 import (
 	"github.com/winezer0/parser/basetypes"
+	"github.com/winezer0/parser/tsemitter"
 	sitter "github.com/winezer0/parser/tsitter"
 )
 
@@ -14,16 +15,14 @@ func (w *goFlowWalker) bindLocal(name string, line int, col int) string {
 		return id
 	}
 	w.emittedLocals[id] = struct{}{}
-	node := &basetypes.Node{
+	w.em.Result.AddNode(w.em.Node(tsemitter.NodeSpec{
 		ID: id, Kind: basetypes.KindLocal, Name: name,
 		FilePath: w.filePath, StartLine: line, EndLine: line, Language: basetypes.LanguageGo,
-	}
-	w.em.Result.AddNode(w.em.PrepareNode(node))
-	edge := &basetypes.Edge{
-		From: id, To: w.ownerID, Kind: basetypes.EdgeMemberOf,
+	}))
+	w.em.Result.AddEdge(w.em.Edge(tsemitter.EdgeSpec{
+		From: id, To: basetypes.ToNodeFromID(w.ownerID), Kind: basetypes.EdgeMemberOf,
 		SourceFile: w.filePath, Line: line, Origin: basetypes.OriginASTResolved,
-	}
-	w.em.Result.AddEdge(w.em.PrepareEdge(edge))
+	}))
 	return id
 }
 
@@ -249,13 +248,12 @@ func (w *goFlowWalker) handleReturn(n *sitter.Node) {
 				w.facts.AddReturn(basetypes.ReturnFact{Source: src, Target: w.ownerID, Line: int(e.StartPoint().Row) + 1, Position: i, Kind: kind})
 				continue
 			}
-			edge := &basetypes.Edge{
-				From: src, To: w.ownerID, Kind: kind,
+			w.em.Result.AddEdge(w.em.Edge(tsemitter.EdgeSpec{
+				From: src, To: basetypes.ToNodeFromID(w.ownerID), Kind: kind,
 				SourceFile: w.filePath, Line: int(e.StartPoint().Row) + 1,
 				Origin: basetypes.OriginASTResolved,
 				Meta:   map[string]any{basetypes.MetaReturnPosition: i},
-			}
-			w.em.Result.AddEdge(w.em.PrepareEdge(edge))
+			}))
 		}
 	}
 }

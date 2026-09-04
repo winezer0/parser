@@ -315,7 +315,7 @@ func (h *GoHandler) emitGoTemporalWrapperIfNeeded(c goDeferredCall, ctx goAdvanc
 // buildGoTemporalWrapperEdge constructs a Temporal wrapper call edge
 func buildGoTemporalWrapperEdge(c goDeferredCall, ctx goAdvancedCallCtx) *basetypes.Edge {
 	// Wrapper edge: use the parameter name as temporal_name_param
-	wrapperTarget := basetypes.ToNodeIDWithContext(basetypes.ToNode{NodeKind: basetypes.KindFunction, Name: c.tempName, QualName: "temporal::" + c.tempKind, IsResolved: false}, ctx.em.Context)
+	wrapperTarget := basetypes.ToNode{NodeKind: basetypes.KindFunction, Name: c.tempName, QualName: "temporal::" + c.tempKind, IsResolved: false}
 	wrapperMeta := map[string]any{
 		basetypes.MetaTemporalKind:      c.tempKind,
 		basetypes.MetaTemporalName:      c.tempName,
@@ -324,12 +324,11 @@ func buildGoTemporalWrapperEdge(c goDeferredCall, ctx goAdvancedCallCtx) *basety
 	if c.tempLocal {
 		wrapperMeta[basetypes.MetaTemporalLocal] = true
 	}
-	wrapperEdge := &basetypes.Edge{
+	wrapperEdge := ctx.em.Edge(tsemitter.EdgeSpec{
 		From: ctx.callerID, To: wrapperTarget,
 		Kind: basetypes.EdgeCalls, SourceFile: ctx.em.FilePath, Line: c.line,
-		Vias: []string{basetypes.ViaTemporalStub},
-		Meta: wrapperMeta,
-	}
+		Vias: []string{basetypes.ViaTemporalStub}, Meta: wrapperMeta,
+	})
 	attachGoTemporalWrapperArgNames(wrapperEdge, c, ctx)
 	return wrapperEdge
 }

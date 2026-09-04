@@ -281,24 +281,21 @@ func (h *GoHandler) emitGoFieldNode(decl, anchor *sitter.Node, fieldName, fieldT
 	if doc := ExtractDocAbove(src, int(anchor.StartPoint().Row), DocLangSlashSlash); doc != "" {
 		meta[basetypes.MetaDoc] = doc
 	}
-	node := &basetypes.Node{
-		Kind:     basetypes.KindField,
-		Name:     fieldName,
+	node := em.Node(tsemitter.NodeSpec{
+		Kind: basetypes.KindField, Name: fieldName,
 		TypeName: ownerName, PkgName: em.PkgName,
 		FilePath: em.FilePath, StartLine: startLine, EndLine: endLine,
 		Language: basetypes.LanguageGo, Meta: meta,
-	}
-	em.PrepareNode(node)
-	node.UpdateQualName(fieldName, basetypes.KindField)
-	em.Result.AddNode(em.PrepareNode(node))
-	definesEdge := &basetypes.Edge{
-		From: fileID, To: node.ID, Kind: basetypes.EdgeDefines, SourceFile: em.FilePath, Line: startLine,
-	}
-	em.Result.AddEdge(em.PrepareEdge(definesEdge))
-	memberOfEdge := &basetypes.Edge{
-		From: node.ID, To: ownerID, Kind: basetypes.EdgeMemberOf, SourceFile: em.FilePath, Line: startLine,
-	}
-	em.Result.AddEdge(em.PrepareEdge(memberOfEdge))
+	})
+	em.Result.AddNode(node)
+	em.Result.AddEdge(em.Edge(tsemitter.EdgeSpec{
+		From: fileID, To: basetypes.ToNodeFromID(node.ID), Kind: basetypes.EdgeDefines,
+		SourceFile: em.FilePath, Line: startLine,
+	}))
+	em.Result.AddEdge(em.Edge(tsemitter.EdgeSpec{
+		From: node.ID, To: basetypes.ToNodeFromID(ownerID), Kind: basetypes.EdgeMemberOf,
+		SourceFile: em.FilePath, Line: startLine,
+	}))
 	return node.ID
 }
 

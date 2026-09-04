@@ -62,19 +62,17 @@ func (h *GoHandler) emitSingleParam(ctx *goParamEmitCtx, decl *sitter.Node) {
 		}
 		line := int(c.StartPoint().Row) + 1
 		col := int(c.StartPoint().Column)
-		node := &basetypes.Node{
-			Kind:     basetypes.KindParam,
-			Name:     name,
-			FilePath: ctx.em.FilePath, StartLine: line, StartCol: col, EndLine: line, EndCol: int(c.EndPoint().Column),
+		node := ctx.em.Node(tsemitter.NodeSpec{
+			Kind: basetypes.KindParam, Name: name,
+			FilePath: ctx.em.FilePath, StartLine: line, StartCol: col,
+			EndLine: line, EndCol: int(c.EndPoint().Column),
 			Language: basetypes.LanguageGo, Meta: map[string]any{basetypes.MetaPosition: ctx.nextPos},
-		}
-		ctx.em.PrepareNode(node)
-		ctx.em.Result.AddNode(ctx.em.PrepareNode(node))
-		edge := &basetypes.Edge{
-			From: node.ID, To: ctx.ownerID, Kind: basetypes.EdgeParamOf,
+		})
+		ctx.em.Result.AddNode(node)
+		ctx.em.Result.AddEdge(ctx.em.Edge(tsemitter.EdgeSpec{
+			From: node.ID, To: basetypes.ToNodeFromID(ctx.ownerID), Kind: basetypes.EdgeParamOf,
 			SourceFile: ctx.em.FilePath, Line: ctx.ownerLine,
-		}
-		ctx.em.Result.AddEdge(ctx.em.PrepareEdge(edge))
+		}))
 		h.emitParamTypeEdge(node.ID, typeNode, ctx.src, ctx.em, line)
 		ctx.nextPos++
 	}

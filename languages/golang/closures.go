@@ -87,16 +87,15 @@ func (h *GoHandler) emitGoClosureCaptures(closureID string, funcLit *sitter.Node
 		// Parameters, fields, and functions require scope resolution
 		// which may not be available at this point.
 		kind := basetypes.KindVariable
-		edge := &basetypes.Edge{
+		em.Result.AddEdge(em.Edge(tsemitter.EdgeSpec{
 			From:       closureID,
-			To:         basetypes.ToNodeIDWithContext(basetypes.ToNode{NodeKind: kind, Name: name, IsResolved: false}, em.Context),
+			To:         basetypes.ToNode{NodeKind: kind, Name: name, IsResolved: false},
 			Kind:       basetypes.EdgeCaptures,
 			SourceFile: em.FilePath,
 			Line:       int(n.StartPoint().Row) + 1,
 			Origin:     basetypes.OriginASTInferred,
 			Meta:       map[string]any{basetypes.MetaName: name},
-		}
-		em.Result.AddEdge(em.PrepareEdge(edge))
+		}))
 		return true
 	})
 }
