@@ -69,7 +69,7 @@ func (h *KtHandler) emitObject(m prequery.QueryResult, em *tsemitter.NodeEmitter
 			IsResolved: true,
 		}, em.Context)
 		toNode := basetypes.ToNode{ID: ownerID, IsResolved: true}
-		edge := basetypes.MakeEdge(id, toNode, basetypes.EdgeMemberOf, em.FilePath, def.StartLine+1)
+		edge := em.Edge(tsemitter.EdgeSpec{From: id, To: toNode, Kind: basetypes.EdgeMemberOf, Line: def.StartLine + 1})
 		em.Result.AddEdge(em.PrepareEdge(edge))
 	}
 }
@@ -137,7 +137,7 @@ func (h *KtHandler) emitMethod(m prequery.QueryResult, em *tsemitter.NodeEmitter
 		IsResolved: true,
 	}, em.Context)
 	toNode := basetypes.ToNode{ID: ownerID, IsResolved: true}
-	edge := basetypes.MakeEdge(id, toNode, basetypes.EdgeMemberOf, em.FilePath, def.StartLine+1)
+	edge := em.Edge(tsemitter.EdgeSpec{From: id, To: toNode, Kind: basetypes.EdgeMemberOf, Line: def.StartLine + 1})
 	em.Result.AddEdge(em.PrepareEdge(edge))
 }
 
@@ -251,7 +251,7 @@ func (h *KtHandler) emitProperty(m prequery.QueryResult, em *tsemitter.NodeEmitt
 			IsResolved: true,
 		}, em.Context)
 		toNode := basetypes.ToNode{ID: ownerID, IsResolved: true}
-		edge := basetypes.MakeEdge(id, toNode, basetypes.EdgeMemberOf, em.FilePath, def.StartLine+1)
+		edge := em.Edge(tsemitter.EdgeSpec{From: id, To: toNode, Kind: basetypes.EdgeMemberOf, Line: def.StartLine + 1})
 		em.Result.AddEdge(em.PrepareEdge(edge))
 	}
 	if fieldType, ok := meta[basetypes.MetaFieldType].(string); ok {

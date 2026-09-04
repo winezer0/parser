@@ -23,6 +23,36 @@ func parserContextFixture() *basetypes.ParserContext {
 	}
 }
 
+func TestNodeEmitterEdgeUsesTargetResolutionState(t *testing.T) {
+	cases := []struct {
+		name   string
+		to     basetypes.ToNode
+		origin string
+	}{
+		{name: "resolved target", to: basetypes.ToNodeFromID("NODE::[local]::[value]::[main.go]::[4]::[8]::[Language:go]"), origin: basetypes.OriginASTResolved},
+		{name: "unresolved target", to: basetypes.ToNodeFromID("UNRS::[function]::[helper]::[]::[-1]::[-1]::[Language:go]"), origin: basetypes.OriginASTInferredFallback},
+	}
+
+	for _, tc := range cases {
+		t.Run(tc.name, func(t *testing.T) {
+			edge := NewNodeEmitter(nil, "main.go", "", basetypes.LanguageGo, nil).Edge(EdgeSpec{From: "source", To: tc.to, Kind: basetypes.EdgeValueFlow, Line: 4})
+			if edge.To != tc.to.ToNodeID() || edge.Origin != tc.origin {
+				t.Fatalf("edge = %#v, want target=%q origin=%q", edge, tc.to.ToNodeID(), tc.origin)
+			}
+		})
+	}
+}
+
+func TestNodeEmitterEdgeMergesMetadata(t *testing.T) {
+	edge := NewNodeEmitter(nil, "main.go", "", basetypes.LanguageGo, nil).Edge(EdgeSpec{
+		To:   basetypes.ToNodeFromID("UNRS::[function]::[helper]::[]::[-1]::[-1]::[Language:go]"),
+		Meta: map[string]any{"custom": "value"},
+	})
+	if edge.Meta["custom"] != "value" || edge.Meta[basetypes.MetaSynthetic] != true || edge.Meta[basetypes.MetaResolverReason] != basetypes.ResolverReasonUnresolvedTarget {
+		t.Fatalf("edge metadata = %#v", edge.Meta)
+	}
+}
+
 func TestApplyParserContextToNodeFillsFieldsAndMeta(t *testing.T) {
 	node := &basetypes.Node{Name: "Run", Kind: basetypes.KindFunction, Meta: map[string]any{basetypes.MetaModuleName: "custom"}}
 
@@ -145,6 +175,48 @@ func TestNodeEmitterEdgeSpecCarriesVia(t *testing.T) {
 
 	if len(edge.Vias) != 1 || edge.Vias[0] != basetypes.ViaGRPCStub {
 		t.Fatalf("edge Vias = %#v, want %q", edge.Vias, basetypes.ViaGRPCStub)
+	}
+}
+
+func TestNodeEmitterEdgeSpecCarriesSourceFile(t *testing.T) {
+	em := NewNodeEmitter(nil, "caller.go", "", basetypes.LanguageGo, nil)
+	edge := em.Edge(EdgeSpec{
+		From:       "from-id",
+		To:         basetypes.ToNode{Name: "Target", NodeKind: basetypes.KindFunction, IsResolved: true},
+		Kind:       basetypes.EdgeCalls,
+		Line:       7,
+		SourceFile: "generated/target.go",
+	})
+
+	if edge.SourceFile != "generated/target.go" {
+		t.Fatalf("edge SourceFile = %q, want %q", edge.SourceFile, "generated/target.go")
+	}
+}
+
+func TestNodeEmitterSpecsCarryStaticFields(t *testing.T) {
+	em := NewNodeEmitter(nil, "caller.go", "", basetypes.LanguageGo, nil)
+	em.PkgName = "caller"
+
+	node := em.Node(NodeSpec{
+		Kind: basetypes.KindFunction, Name: "Target", FilePath: "generated/target.go",
+		Language: basetypes.LanguageJava, PkgName: "generated", QualName: "generated.Target",
+		Ecosys: "spring", Version: "1.0", ModuleClass: basetypes.ModuleDependency,
+		ResolutionState: basetypes.ResolutionExternal, DeclarationOrigin: basetypes.DeclarationGenerated,
+		SystemLayer: basetypes.SystemLayerStdlib,
+	})
+	if node.FilePath != "generated/target.go" || node.Language != basetypes.LanguageJava || node.PkgName != "generated" || node.QualName != "generated.Target" || node.Ecosys != "spring" || node.Version != "1.0" || node.ModuleClass != basetypes.ModuleDependency || node.ResolutionState != basetypes.ResolutionExternal || node.DeclarationOrigin != basetypes.DeclarationGenerated || node.SystemLayer != basetypes.SystemLayerStdlib {
+		t.Fatalf("node static fields were not carried by NodeSpec: %#v", node)
+	}
+
+	edge := em.Edge(EdgeSpec{
+		From: "caller", To: basetypes.ToNode{ID: node.ID, IsResolved: true}, Kind: basetypes.EdgeCalls,
+		TargetModuleClass: basetypes.ModuleDependency, ResolutionState: basetypes.ResolutionExternal,
+		TargetRelation: basetypes.RelationExternalModule, ResolutionEvidence: basetypes.EvidenceExplicitImport,
+		BoundaryKind: basetypes.BoundaryRPC, SourceFile: "generated/target.go", Line: 8,
+		Origin: basetypes.OriginASTResolved, CrossRepo: true, Alias: "run",
+	})
+	if edge.TargetModuleClass != basetypes.ModuleDependency || edge.ResolutionState != basetypes.ResolutionExternal || edge.TargetRelation != basetypes.RelationExternalModule || edge.ResolutionEvidence != basetypes.EvidenceExplicitImport || edge.SourceFile != "generated/target.go" || edge.Origin != basetypes.OriginASTResolved || !edge.CrossRepo || edge.Alias != "run" || edge.BoundaryKind != basetypes.BoundaryRPC {
+		t.Fatalf("edge static fields were not carried by EdgeSpec: %#v", edge)
 	}
 }
 

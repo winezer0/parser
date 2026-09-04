@@ -66,9 +66,8 @@ func (w *rsFlowWalker) handleRsReturnsToExpr(node *tsitter.Node, localID string,
 	edge := w.em.Edge(tsemitter.EdgeSpec{
 		From: basetypes.ToNodeIDWithContext(calleeNode, w.em.Context),
 		To:   basetypes.ToNode{ID: localID, IsResolved: true},
-		Kind: basetypes.EdgeReturnsTo, Line: line,
+		Kind: basetypes.EdgeReturnsTo, Line: line, Meta: map[string]any{basetypes.MetaCalleeTarget: callee},
 	})
-	edge.Meta = map[string]any{basetypes.MetaCalleeTarget: callee}
 	w.em.Result.AddEdge(edge)
 }
 

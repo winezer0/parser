@@ -18,7 +18,7 @@ func materializeGoBaseFacts(facts *basetypes.FlowFactBuilder, em *tsemitter.Node
 			basetypes.MetaReturnPosition: fact.Position,
 		}
 		if fact.Kind == basetypes.EdgeReturnsTo {
-			edge := basetypes.MakeEdge(fact.Source, basetypes.ToNodeFromID(fact.Target), basetypes.EdgeReturnsTo, em.FilePath, fact.Line)
+			edge := em.Edge(tsemitter.EdgeSpec{From: fact.Source, To: basetypes.ToNodeFromID(fact.Target), Kind: basetypes.EdgeReturnsTo, Line: fact.Line})
 			edge.Meta = meta
 			em.Result.AddEdge(em.PrepareEdge(edge))
 			continue
@@ -36,7 +36,7 @@ func materializeGoCallFact(fact basetypes.CallFact, em *tsemitter.NodeEmitter) {
 		if argument.Source == "" {
 			continue
 		}
-		edge := basetypes.MakeEdge(argument.Source, fact.CalleeNode, basetypes.EdgeArgOf, em.FilePath, fact.CallLine)
+		edge := em.Edge(tsemitter.EdgeSpec{From: argument.Source, To: fact.CalleeNode, Kind: basetypes.EdgeArgOf, Line: fact.CallLine})
 		fact.CallClassification.ApplyToEdge(edge)
 		edge.Origin = basetypes.OriginASTInferred
 		edge.Meta = cloneGoFactMeta(argument.Meta)
@@ -54,7 +54,7 @@ func materializeGoCallFact(fact basetypes.CallFact, em *tsemitter.NodeEmitter) {
 // emitGoReturnsTo emits a call result binding from a materialized fact.
 func emitGoReturnsTo(fact basetypes.CallFact, result basetypes.CallResultFact, em *tsemitter.NodeEmitter) {
 	toNode := basetypes.ToNodeFromID(result.Target)
-	edge := basetypes.MakeEdge(fact.Callee, toNode, basetypes.EdgeReturnsTo, em.FilePath, fact.CallLine)
+	edge := em.Edge(tsemitter.EdgeSpec{From: fact.Callee, To: toNode, Kind: basetypes.EdgeReturnsTo, Line: fact.CallLine})
 	edge.Origin = basetypes.OriginASTInferred
 	edge.Meta = map[string]any{
 		basetypes.MetaReturnsToCall:  true,
@@ -71,7 +71,7 @@ func emitGoMaterializedValueFlow(source, target string, line int, meta map[strin
 	if source == "" || target == "" || source == target {
 		return
 	}
-	edge := basetypes.MakeEdge(source, basetypes.ToNodeFromID(target), basetypes.EdgeValueFlow, em.FilePath, line)
+	edge := em.Edge(tsemitter.EdgeSpec{From: source, To: basetypes.ToNodeFromID(target), Kind: basetypes.EdgeValueFlow, Line: line})
 	edge.Meta = cloneGoFactMeta(meta)
 	em.Result.AddEdge(em.PrepareEdge(edge))
 }

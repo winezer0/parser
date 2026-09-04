@@ -8,6 +8,7 @@ import (
 	"strings"
 
 	"github.com/winezer0/parser/basetypes"
+	"github.com/winezer0/parser/tsemitter"
 )
 
 // MyBatisExtractor is a MyBatis Mapper extractor based on XML parsing.
@@ -28,7 +29,7 @@ var myBatisStatementElems = map[string]bool{
 // myBatisFragKeyPrefix is the deduplication key prefix for SQL fragments.
 const myBatisFragKeyPrefix = "sql:"
 
-// myBatisToNode constructs a ToNode for a MyBatis entity (used as the edge target in MakeEdge).
+// myBatisToNode constructs a ToNode for a MyBatis entity used as an edge target.
 // Does not include FilePath/StartLine; intended for edge references only.
 // A node's own ID should use myBatisResolvedNodeID (includes full position info → RSV prefix).
 func myBatisToNode(namespace, id string, kind basetypes.NodeKind, pc *basetypes.ParserContext) basetypes.ToNode {
@@ -59,7 +60,7 @@ func myBatisResolvedNodeID(filePath, namespace, id string, kind basetypes.NodeKi
 }
 
 // myBatisUnresolvedToNode constructs a ToNode for an unresolved MyBatis reference
-// (creates edges uniformly via MakeEdge).
+// (creates edges uniformly via NodeEmitter.Edge).
 func myBatisUnresolvedToNode(namespace, id string, pc *basetypes.ParserContext) basetypes.ToNode {
 	toNode := basetypes.ToNode{
 		NodeKind:   basetypes.KindFunction,
@@ -108,6 +109,7 @@ type myBatisExtractionState struct {
 	pc          *basetypes.ParserContext
 	result      *basetypes.ExtractionResult
 	fileNode    *basetypes.Node
+	em          *tsemitter.NodeEmitter
 	decoder     *xml.Decoder
 	namespace   string
 	currentStmt string
@@ -124,6 +126,8 @@ func newMyBatisExtractionState(filePath string, src []byte, pc *basetypes.Parser
 		Language: "mybatis",
 	}, pc)
 	result.AddNode(fileNode)
+	em := tsemitter.NewNodeEmitter(nil, filePath, "", "mybatis", result)
+	em.Context = pc
 
 	dec := xml.NewDecoder(bytes.NewReader(src))
 	dec.Strict = false
@@ -133,6 +137,7 @@ func newMyBatisExtractionState(filePath string, src []byte, pc *basetypes.Parser
 		pc:       pc,
 		result:   result,
 		fileNode: fileNode,
+		em:       em,
 		decoder:  dec,
 		seenID:   map[string]bool{},
 	}
@@ -246,8 +251,7 @@ func (s *myBatisExtractionState) emitSQLFragment(fragID, fragNodeID string, elem
 	basetypes.ApplyParserContextToNode(node, s.pc)
 	s.result.AddNode(node)
 	toNode := myBatisToNode(s.namespace, fragID, basetypes.KindFunction, s.pc)
-	edge := basetypes.MakeEdge(s.fileNode.ID, toNode, basetypes.EdgeDefines, s.filePath, elemLine)
-	basetypes.ApplyParserContextToEdge(edge, s.pc)
+	edge := s.em.Edge(tsemitter.EdgeSpec{From: s.fileNode.ID, To: toNode, Kind: basetypes.EdgeDefines, Line: elemLine})
 	s.result.AddEdge(edge)
 }
 
@@ -273,8 +277,7 @@ func (s *myBatisExtractionState) handleResultMap(se xml.StartElement, elemLine i
 	}
 	basetypes.ApplyParserContextToNode(node, s.pc)
 	s.result.AddNode(node)
-	edge := basetypes.MakeEdge(s.fileNode.ID, myBatisToNode(s.namespace, id, basetypes.KindResource, s.pc), basetypes.EdgeDefines, s.filePath, elemLine)
-	basetypes.ApplyParserContextToEdge(edge, s.pc)
+	edge := s.em.Edge(tsemitter.EdgeSpec{From: s.fileNode.ID, To: myBatisToNode(s.namespace, id, basetypes.KindResource, s.pc), Kind: basetypes.EdgeDefines, Line: elemLine})
 	s.result.AddEdge(edge)
 }
 
@@ -284,13 +287,12 @@ func (s *myBatisExtractionState) handleInclude(se xml.StartElement, elemLine int
 		return
 	}
 	ns, id := myBatisSplitRefID(s.namespace, refid)
-	edge := basetypes.MakeEdgeWithMeta(
-		s.currentStmt, myBatisToNode(ns, id, basetypes.KindFunction, s.pc),
-		basetypes.EdgeReferences, s.filePath, elemLine,
-		map[string]any{basetypes.MetaMybatisRefID: refid},
-	)
-	edge.Vias = []string{basetypes.ViaMybatisInclude}
-	basetypes.ApplyParserContextToEdge(edge, s.pc)
+	edge := s.em.Edge(tsemitter.EdgeSpec{
+		From: s.currentStmt, To: myBatisToNode(ns, id, basetypes.KindFunction, s.pc),
+		Kind: basetypes.EdgeReferences, Line: elemLine,
+		Vias: []string{basetypes.ViaMybatisInclude},
+		Meta: map[string]any{basetypes.MetaMybatisRefID: refid},
+	})
 	s.result.AddEdge(edge)
 }
 
@@ -321,9 +323,7 @@ func (s *myBatisExtractionState) handleStatement(se xml.StartElement, local stri
 	s.currentStmt = stmtNodeID
 	s.emitStatementEdges(stmtID, stmtNodeID, startLine)
 	if resultMap := myBatisAttr(se, "resultMap"); resultMap != "" {
-		edge := basetypes.MakeEdgeWithMeta(stmtNodeID, myBatisToNode(s.namespace, resultMap, basetypes.KindResource, s.pc), basetypes.EdgeReferences, s.filePath, startLine, map[string]any{basetypes.MetaMybatisResultMap: resultMap})
-		edge.Vias = []string{basetypes.ViaMybatisMapper}
-		basetypes.ApplyParserContextToEdge(edge, s.pc)
+		edge := s.em.Edge(tsemitter.EdgeSpec{From: stmtNodeID, To: myBatisToNode(s.namespace, resultMap, basetypes.KindResource, s.pc), Kind: basetypes.EdgeReferences, Line: startLine, Vias: []string{basetypes.ViaMybatisMapper}, Meta: map[string]any{basetypes.MetaMybatisResultMap: resultMap}})
 		s.result.AddEdge(edge)
 	}
 }
@@ -372,19 +372,17 @@ func (s *myBatisExtractionState) enrichStatementMeta(stmt *basetypes.Node, se xm
 
 func (s *myBatisExtractionState) emitStatementEdges(stmtID, stmtNodeID string, startLine int) {
 	stmtToNode := myBatisToNode(s.namespace, stmtID, basetypes.KindMethod, s.pc)
-	definesEdge := basetypes.MakeEdge(s.fileNode.ID, stmtToNode, basetypes.EdgeDefines, s.filePath, startLine)
-	basetypes.ApplyParserContextToEdge(definesEdge, s.pc)
+	definesEdge := s.em.Edge(tsemitter.EdgeSpec{From: s.fileNode.ID, To: stmtToNode, Kind: basetypes.EdgeDefines, Line: startLine})
 	s.result.AddEdge(definesEdge)
-	edge := basetypes.MakeEdgeWithMeta(
-		stmtNodeID, myBatisUnresolvedToNode(s.namespace, stmtID, s.pc),
-		basetypes.EdgeCalls, s.filePath, startLine,
-		map[string]any{
+	edge := s.em.Edge(tsemitter.EdgeSpec{
+		From: stmtNodeID, To: myBatisUnresolvedToNode(s.namespace, stmtID, s.pc),
+		Kind: basetypes.EdgeCalls, Line: startLine,
+		Vias: []string{basetypes.ViaMybatisMapper},
+		Meta: map[string]any{
 			basetypes.MetaMybatisNamespace: s.namespace,
 			basetypes.MetaMybatisStatement: stmtID,
 		},
-	)
-	edge.Vias = []string{basetypes.ViaMybatisMapper}
-	basetypes.ApplyParserContextToEdge(edge, s.pc)
+	})
 	s.result.AddEdge(edge)
 }
 

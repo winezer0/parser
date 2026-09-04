@@ -1,6 +1,7 @@
 package csharp
 
 import (
+	"github.com/winezer0/parser/tsemitter"
 	"strings"
 
 	"github.com/winezer0/parser/basetypes"
@@ -312,7 +313,7 @@ func (w *csFlowWalker) ensureParamNode(paramID, name string, line, col int) {
 	}
 	w.em.Result.AddNode(w.em.PrepareNode(node))
 	toNode := basetypes.ToNode{ID: w.ownerID, IsResolved: true}
-	edge := basetypes.MakeEdge(paramID, toNode, basetypes.EdgeMemberOf, w.filePath, line)
+	edge := w.em.Edge(tsemitter.EdgeSpec{From: paramID, To: toNode, Kind: basetypes.EdgeMemberOf, Line: line})
 	w.em.Result.AddEdge(w.em.PrepareEdge(edge))
 }
 
@@ -335,7 +336,7 @@ func (w *csFlowWalker) ensureLocalNode(name string, line, col int) string {
 	}
 	w.em.Result.AddNode(w.em.PrepareNode(node))
 	toNode := basetypes.ToNode{ID: w.ownerID, IsResolved: true}
-	edge := basetypes.MakeEdge(id, toNode, basetypes.EdgeMemberOf, w.filePath, line)
+	edge := w.em.Edge(tsemitter.EdgeSpec{From: id, To: toNode, Kind: basetypes.EdgeMemberOf, Line: line})
 	w.em.Result.AddEdge(w.em.PrepareEdge(edge))
 	return id
 }
@@ -345,7 +346,7 @@ func (w *csFlowWalker) emitValueFlow(fromID, toID string, line int) {
 		return
 	}
 	toNode := basetypes.ToNode{ID: toID, IsResolved: true}
-	edge := basetypes.MakeEdge(fromID, toNode, basetypes.EdgeValueFlow, w.filePath, line)
+	edge := w.em.Edge(tsemitter.EdgeSpec{From: fromID, To: toNode, Kind: basetypes.EdgeValueFlow, Line: line})
 	w.em.Result.AddEdge(w.em.PrepareEdge(edge))
 }
 
@@ -365,7 +366,7 @@ func (w *csFlowWalker) handleReturnsToExpr(node *sitter.Node, localID string, li
 		return
 	}
 	toNode := basetypes.ToNode{ID: localID, IsResolved: true}
-	edge := basetypes.MakeEdge(w.ownerID, toNode, basetypes.EdgeReturnsTo, w.filePath, line)
+	edge := w.em.Edge(tsemitter.EdgeSpec{From: w.ownerID, To: toNode, Kind: basetypes.EdgeReturnsTo, Line: line})
 	edge.Meta = map[string]any{basetypes.MetaCalleeTarget: callee.Name}
 	w.em.Result.AddEdge(w.em.PrepareEdge(edge))
 }

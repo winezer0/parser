@@ -1,6 +1,7 @@
 package cpp
 
 import (
+	"github.com/winezer0/parser/tsemitter"
 	"strings"
 
 	"github.com/winezer0/parser/basetypes"
@@ -14,6 +15,7 @@ import (
 //
 // Runs independently from stampCppFunctionShape (metadata filling), non-interfering
 func (h *CppHandler) emitCppFunctionShapeSubGraph(ownerID string, declNode *sitter.Node, src []byte, filePath string, declLine int, result *basetypes.ExtractionResult, pc *basetypes.ParserContext) {
+	em := tsemitter.NewNodeEmitter(nil, filePath, "", basetypes.LanguageCpp, result)
 	if declNode == nil {
 		return
 	}
@@ -59,7 +61,7 @@ func (h *CppHandler) emitCppFunctionShapeSubGraph(ownerID string, declNode *sitt
 		}
 		basetypes.ApplyParserContextToNode(node, pc)
 		result.AddNode(node)
-		edge := basetypes.MakeEdge(paramID, basetypes.ToNode{ID: ownerID, IsResolved: true}, basetypes.EdgeParamOf, filePath, startLine)
+		edge := em.Edge(tsemitter.EdgeSpec{From: paramID, To: basetypes.ToNode{ID: ownerID, IsResolved: true}, Kind: basetypes.EdgeParamOf, Line: startLine})
 		edge.Origin = basetypes.OriginASTResolved
 		basetypes.ApplyParserContextToEdge(edge, pc)
 		result.AddEdge(edge)
@@ -67,7 +69,7 @@ func (h *CppHandler) emitCppFunctionShapeSubGraph(ownerID string, declNode *sitt
 		if typeNode := p.ChildByFieldName("type"); typeNode != nil {
 			typeName := cppNormalizeTypeName(typeNode.Content(src))
 			if typeName != "" {
-				typedAsEdge := basetypes.MakeEdge(paramID, basetypes.ToNode{NodeKind: basetypes.KindType, Name: typeName, IsResolved: false}, basetypes.EdgeTypedAs, filePath, startLine)
+				typedAsEdge := em.Edge(tsemitter.EdgeSpec{From: paramID, To: basetypes.ToNode{NodeKind: basetypes.KindType, Name: typeName, IsResolved: false}, Kind: basetypes.EdgeTypedAs, Line: startLine})
 				typedAsEdge.Origin = basetypes.OriginASTInferred
 				basetypes.ApplyParserContextToEdge(typedAsEdge, pc)
 				result.AddEdge(typedAsEdge)
@@ -77,7 +79,7 @@ func (h *CppHandler) emitCppFunctionShapeSubGraph(ownerID string, declNode *sitt
 	}
 	// Emit return type edge
 	if ret := cppReturnType(declNode, src); ret != "" {
-		edgeReturns := basetypes.MakeEdge(ownerID, basetypes.ToNode{NodeKind: basetypes.KindType, Name: cppNormalizeTypeName(ret), IsResolved: false}, basetypes.EdgeReturns, filePath, declLine)
+		edgeReturns := em.Edge(tsemitter.EdgeSpec{From: ownerID, To: basetypes.ToNode{NodeKind: basetypes.KindType, Name: cppNormalizeTypeName(ret), IsResolved: false}, Kind: basetypes.EdgeReturns, Line: declLine})
 		edgeReturns.Origin = basetypes.OriginASTInferred
 		basetypes.ApplyParserContextToEdge(edgeReturns, pc)
 		result.AddEdge(edgeReturns)

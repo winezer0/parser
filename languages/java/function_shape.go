@@ -106,14 +106,14 @@ func (h *JavaHandler) emitJavaParamNodes(ownerID string, params *sitter.Node, sr
 		result.AddNode(node)
 		// EdgeParamOf edge (using ToNode)
 		toNode1 := basetypes.ToNode{ID: ownerID, IsResolved: true}
-		edge1 := basetypes.MakeEdge(node.ID, toNode1, basetypes.EdgeParamOf, filePath, startLine)
+		edge1 := em.Edge(tsemitter.EdgeSpec{From: node.ID, To: toNode1, Kind: basetypes.EdgeParamOf, Line: startLine})
 		edge1.Origin = basetypes.OriginASTResolved
 		result.AddEdge(em.PrepareEdge(edge1))
 
 		if canon := canonicalizeJavaTypeRef(typeRaw); canon != "" && !isJavaPrimitive(canon) {
 			// EdgeTypedAs edge (using ToNode)
 			toNode2 := basetypes.ToNode{NodeKind: basetypes.KindType, Name: canon, Language: basetypes.LanguageJava, IsResolved: false}
-			edge2 := basetypes.MakeEdge(node.ID, toNode2, basetypes.EdgeTypedAs, filePath, startLine)
+			edge2 := em.Edge(tsemitter.EdgeSpec{From: node.ID, To: toNode2, Kind: basetypes.EdgeTypedAs, Line: startLine})
 			edge2.ResolutionState = basetypes.ResolutionUnresolved
 			edge2.Origin = basetypes.OriginASTInferred
 			result.AddEdge(em.PrepareEdge(edge2))
@@ -132,7 +132,6 @@ func javaReturnTypeRaw(methodNode *sitter.Node, src []byte) string {
 
 // emitJavaReturnEdges emits return type edges
 func (h *JavaHandler) emitJavaReturnEdges(ownerID, returnText string, line int, em *tsemitter.NodeEmitter) {
-	filePath := em.FilePath
 	result := em.Result
 	if returnText == "" {
 		return
@@ -143,9 +142,8 @@ func (h *JavaHandler) emitJavaReturnEdges(ownerID, returnText string, line int, 
 	}
 	// EdgeReturns edge (using ToNode)
 	toNode := basetypes.ToNode{NodeKind: basetypes.KindType, Name: t, Language: basetypes.LanguageJava, IsResolved: false}
-	edge := basetypes.MakeEdge(ownerID, toNode, basetypes.EdgeReturns, filePath, line)
+	edge := em.Edge(tsemitter.EdgeSpec{From: ownerID, To: toNode, Kind: basetypes.EdgeReturns, Line: line, Meta: map[string]any{basetypes.MetaPosition: 0}})
 	edge.ResolutionState = basetypes.ResolutionUnresolved
-	edge.Meta = map[string]any{basetypes.MetaPosition: 0}
 	edge.Origin = basetypes.OriginASTInferred
 	result.AddEdge(em.PrepareEdge(edge))
 }
@@ -211,7 +209,7 @@ func (h *JavaHandler) emitJavaGenericParamNodes(ownerID string, methodNode *sitt
 		result.AddNode(node)
 		// EdgeMemberOf edge (using ToNode)
 		toNode := basetypes.ToNode{ID: ownerID, IsResolved: true}
-		edge := basetypes.MakeEdge(gpID, toNode, basetypes.EdgeMemberOf, filePath, line)
+		edge := em.Edge(tsemitter.EdgeSpec{From: gpID, To: toNode, Kind: basetypes.EdgeMemberOf, Line: line})
 		edge.Origin = basetypes.OriginASTResolved
 		result.AddEdge(em.PrepareEdge(edge))
 		constraints := langutils.GenericBoundNames(bound, "")
@@ -225,12 +223,12 @@ func (h *JavaHandler) emitJavaGenericParamNodes(ownerID string, methodNode *sitt
 			}
 			toNode := basetypes.ToNode{NodeKind: basetypes.KindType, Name: canonical, Language: basetypes.LanguageJava, IsResolved: false}
 			if bound != "" {
-				edgeExtends := basetypes.MakeEdge(gpID, toNode, basetypes.EdgeExtends, filePath, line)
+				edgeExtends := em.Edge(tsemitter.EdgeSpec{From: gpID, To: toNode, Kind: basetypes.EdgeExtends, Line: line})
 				edgeExtends.ResolutionState = basetypes.ResolutionUnresolved
 				edgeExtends.Origin = basetypes.OriginASTInferred
 				result.AddEdge(em.PrepareEdge(edgeExtends))
 			}
-			edgeTypedAs := basetypes.MakeEdge(gpID, toNode, basetypes.EdgeTypedAs, filePath, line)
+			edgeTypedAs := em.Edge(tsemitter.EdgeSpec{From: gpID, To: toNode, Kind: basetypes.EdgeTypedAs, Line: line})
 			edgeTypedAs.ResolutionState = basetypes.ResolutionUnresolved
 			edgeTypedAs.Origin = basetypes.OriginASTInferred
 			result.AddEdge(em.PrepareEdge(edgeTypedAs))

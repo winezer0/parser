@@ -23,21 +23,12 @@ func (h *CppHandler) emitClass(m prequery.QueryResult, em *tsemitter.NodeEmitter
 		return
 	}
 	em.Seen[classID] = true
-	node := &basetypes.Node{
-		ID:        classID,
-		Kind:      basetypes.KindType,
-		Name:      className,
-		FilePath:  em.FilePath,
-		StartLine: def.StartLine + 1,
-		EndLine:   def.EndLine + 1,
-		Language:  basetypes.LanguageCpp,
-		StartCol:  def.StartCol, EndCol: def.EndCol,
-	}
-	em.Result.AddNode(em.PrepareNode(node))
-	edge := &basetypes.Edge{
-		From: em.FileID, To: classID, Kind: basetypes.EdgeDefines, SourceFile: em.FilePath, Line: def.StartLine + 1,
-	}
-	em.Result.AddEdge(em.PrepareEdge(edge))
+	node := em.Node(tsemitter.NodeSpec{
+		Kind: basetypes.KindType, Name: className, StartLine: def.StartLine + 1, EndLine: def.EndLine + 1,
+		Language: basetypes.LanguageCpp, StartCol: def.StartCol, EndCol: def.EndCol,
+	})
+	em.Result.AddNode(node)
+	em.Result.AddEdge(em.Edge(tsemitter.EdgeSpec{From: em.FileID, To: basetypes.ToNode{ID: node.ID, IsResolved: true}, Kind: basetypes.EdgeDefines, Line: def.StartLine + 1}))
 	h.emitCppTemplateParams(def.Node, classID, src, em.FilePath, em.Result, em.Context)
 	h.extractCppInheritance(def.Node, src, em.FilePath, classID, em.Result, em.Context)
 	h.walkClassBody(def.Node, src, em.FilePath, em.FileID, className, classID, em.Seen, em.Result, em.Context)

@@ -1,6 +1,7 @@
 package javascript
 
 import (
+	"github.com/winezer0/parser/tsemitter"
 	"strings"
 
 	"github.com/winezer0/parser/basetypes"
@@ -63,7 +64,7 @@ func (w *jsFlowWalker) emitLocalTypedAs(localID, typeName string, line int) {
 		Name:     typeName,
 		Language: basetypes.LanguageJavaScript,
 	}
-	edge := basetypes.MakeEdge(localID, toNode, basetypes.EdgeTypedAs, w.filePath, line)
+	edge := w.em.Edge(tsemitter.EdgeSpec{From: localID, To: toNode, Kind: basetypes.EdgeTypedAs, Line: line})
 	w.em.Result.AddEdge(w.em.PrepareEdge(edge))
 }
 
@@ -164,7 +165,7 @@ func (w *jsFlowWalker) handleCall(node *sitter.Node) {
 				fact.ArgumentFacts = append(fact.ArgumentFacts, basetypes.CallArgumentFact{Source: srcID, Position: i, Meta: map[string]any{basetypes.MetaArgIndex: i}})
 				continue
 			}
-			edge := basetypes.MakeEdge(srcID, callee, basetypes.EdgeArgOf, w.filePath, line)
+			edge := w.em.Edge(tsemitter.EdgeSpec{From: srcID, To: callee, Kind: basetypes.EdgeArgOf, Line: line})
 			edge.Meta = map[string]any{basetypes.MetaArgIndex: i}
 			w.em.Result.AddEdge(w.em.PrepareEdge(edge))
 		}
@@ -344,7 +345,7 @@ func (w *jsFlowWalker) emitMemberRead(node *sitter.Node) {
 	}
 	line := int(node.StartPoint().Row) + 1
 	toNode := basetypes.ToNode{ID: field.id, IsResolved: true}
-	edge := basetypes.MakeEdge(w.ownerID, toNode, basetypes.EdgeReads, w.filePath, line)
+	edge := w.em.Edge(tsemitter.EdgeSpec{From: w.ownerID, To: toNode, Kind: basetypes.EdgeReads, Line: line})
 	edge.Meta = map[string]any{basetypes.MetaReceiverType: receiverType}
 	if field.isStatic {
 		edge.Meta[basetypes.MetaIsStaticAccess] = true
@@ -359,7 +360,7 @@ func (w *jsFlowWalker) emitMemberWrite(node *sitter.Node) {
 	}
 	line := int(node.StartPoint().Row) + 1
 	toNode := basetypes.ToNode{ID: field.id, IsResolved: true}
-	edge := basetypes.MakeEdge(w.ownerID, toNode, basetypes.EdgeWrites, w.filePath, line)
+	edge := w.em.Edge(tsemitter.EdgeSpec{From: w.ownerID, To: toNode, Kind: basetypes.EdgeWrites, Line: line})
 	edge.Meta = map[string]any{basetypes.MetaReceiverType: receiverType}
 	if field.isStatic {
 		edge.Meta[basetypes.MetaIsStaticAccess] = true

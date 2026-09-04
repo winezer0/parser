@@ -78,8 +78,7 @@ func (h *JavaHandler) emitClassMethod(m prequery.QueryResult, em *tsemitter.Node
 	if def.Node != nil && javaMethodHasAnnotation(def.Node, src, "Bean") {
 		if rt, ok := meta[basetypes.MetaReturnType].(string); ok && rt != "" {
 			toNode := basetypes.ToNode{ID: id, IsResolved: true}
-			edge := basetypes.MakeEdge(classID, toNode, basetypes.EdgeProvides, em.FilePath, startLine1)
-			edge.Meta = map[string]any{basetypes.MetaProvidesFor: rt, basetypes.MetaBinding: "bean"}
+			edge := em.Edge(tsemitter.EdgeSpec{From: classID, To: toNode, Kind: basetypes.EdgeProvides, Line: startLine1, Meta: map[string]any{basetypes.MetaProvidesFor: rt, basetypes.MetaBinding: "bean"}})
 			em.Result.AddEdge(em.PrepareEdge(edge))
 		}
 	}

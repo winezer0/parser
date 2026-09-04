@@ -1,6 +1,7 @@
 package kotlin
 
 import (
+	"github.com/winezer0/parser/tsemitter"
 	"strings"
 
 	"github.com/winezer0/parser/basetypes"
@@ -247,7 +248,7 @@ func (w *ktFlowWalker) handleKotlinCall(node *sitter.Node) {
 				baseFact.ArgumentFacts = append(baseFact.ArgumentFacts, basetypes.CallArgumentFact{Source: srcID, Position: i, Meta: map[string]any{basetypes.MetaArgIndex: i}})
 				continue
 			}
-			edge := basetypes.MakeEdge(srcID, callee, basetypes.EdgeArgOf, w.filePath, line)
+			edge := w.em.Edge(tsemitter.EdgeSpec{From: srcID, To: callee, Kind: basetypes.EdgeArgOf, Line: line})
 			edge.Meta = map[string]any{basetypes.MetaArgIndex: i}
 			w.em.Result.AddEdge(w.em.PrepareEdge(edge))
 		}

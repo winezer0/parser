@@ -10,7 +10,6 @@ import (
 
 // emitDeferredCalls emits deferred collection of call edges.
 func (h *KtHandler) emitDeferredCalls(em *tsemitter.NodeEmitter, tenv typeEnv, aliases kotlinAliasMap, calls []kotlinDeferredCall) {
-	filePath := em.FilePath
 	result := em.Result
 	funcRanges := buildFuncRanges(result)
 	for _, call := range calls {
@@ -24,41 +23,45 @@ func (h *KtHandler) emitDeferredCalls(em *tsemitter.NodeEmitter, tenv typeEnv, a
 		}
 		if call.isConstructor {
 			toNode := basetypes.ToNode{Name: call.name, Language: basetypes.LanguageKotlin, NodeKind: basetypes.KindType, IsResolved: false, ArgCount: kotlinArgCountByName(result, callerID, call.name)}
-			edge := basetypes.MakeEdge(callerID, toNode, basetypes.EdgeCalls, filePath, call.line)
-			edge.Meta = map[string]any{basetypes.MetaIsConstructor: true}
+			edge := em.Edge(tsemitter.EdgeSpec{From: callerID, To: toNode, Kind: basetypes.EdgeCalls, Line: call.line, Meta: map[string]any{basetypes.MetaIsConstructor: true}})
 			result.AddEdge(edge)
 			continue
 		}
 		toNode := basetypes.ToNode{TypeName: "*", Method: call.name, Language: basetypes.LanguageKotlin, NodeKind: basetypes.KindMethod, IsResolved: false}
 		toNode.ArgCount = kotlinArgCountByName(result, callerID, call.name)
-		edge := basetypes.MakeEdge(callerID, toNode, basetypes.EdgeCalls, filePath, call.line)
 		if !call.isMember {
+			edge := em.Edge(tsemitter.EdgeSpec{From: callerID, To: toNode, Kind: basetypes.EdgeCalls, Line: call.line})
 			result.AddEdge(edge)
 			continue
 		}
 		if call.receiverType != "" {
-			edge.Meta = map[string]any{}
-			basetypes.StampReceiverTypeEvidence(edge.Meta, result, call.receiverType, basetypes.ReceiverEvidenceTyped)
+			meta := map[string]any{}
+			basetypes.StampReceiverTypeEvidence(meta, result, call.receiverType, basetypes.ReceiverEvidenceTyped)
+			edge := em.Edge(tsemitter.EdgeSpec{From: callerID, To: toNode, Kind: basetypes.EdgeCalls, Line: call.line, Meta: meta})
 			result.AddEdge(edge)
 			continue
 		}
 		if recvType, ok := tenv[call.receiver]; ok {
-			edge.Meta = map[string]any{}
-			basetypes.StampReceiverTypeEvidence(edge.Meta, result, recvType, basetypes.ReceiverEvidenceTyped)
+			meta := map[string]any{}
+			basetypes.StampReceiverTypeEvidence(meta, result, recvType, basetypes.ReceiverEvidenceTyped)
+			edge := em.Edge(tsemitter.EdgeSpec{From: callerID, To: toNode, Kind: basetypes.EdgeCalls, Line: call.line, Meta: meta})
 			result.AddEdge(edge)
 			continue
 		}
 		if recvType := kotlinReceiverRootType(call.receiver, aliases); recvType != "" && kotlinLooksLikeTypeName(recvType) {
-			edge.Meta = map[string]any{basetypes.MetaDispatch: basetypes.MetaDispatchStatic}
-			basetypes.StampReceiverTypeEvidence(edge.Meta, result, recvType, basetypes.ReceiverEvidenceExplicit)
+			meta := map[string]any{basetypes.MetaDispatch: basetypes.MetaDispatchStatic}
+			basetypes.StampReceiverTypeEvidence(meta, result, recvType, basetypes.ReceiverEvidenceExplicit)
+			edge := em.Edge(tsemitter.EdgeSpec{From: callerID, To: toNode, Kind: basetypes.EdgeCalls, Line: call.line, Meta: meta})
+			result.AddEdge(edge)
+			continue
 		}
+		edge := em.Edge(tsemitter.EdgeSpec{From: callerID, To: toNode, Kind: basetypes.EdgeCalls, Line: call.line})
 		result.AddEdge(edge)
 	}
 }
 
 // emitDeferredReads emits deferred collection of field read edges.
 func (h *KtHandler) emitDeferredReads(em *tsemitter.NodeEmitter, tenv typeEnv, aliases kotlinAliasMap, reads []kotlinDeferredRead, calls []kotlinDeferredCall) {
-	filePath := em.FilePath
 	result := em.Result
 	funcRanges := buildFuncRanges(result)
 	for _, read := range reads {
@@ -78,25 +81,23 @@ func (h *KtHandler) emitDeferredReads(em *tsemitter.NodeEmitter, tenv typeEnv, a
 		}
 		if recvType, ok := tenv[read.receiver]; ok {
 			toNode := h.kotlinFieldTarget(result, recvType, read.receiver, read.name)
-			edge := basetypes.MakeEdge(callerID, toNode, basetypes.EdgeReads, filePath, read.line)
-			edge.Meta = map[string]any{basetypes.MetaReceiverType: recvType}
+			edge := em.Edge(tsemitter.EdgeSpec{From: callerID, To: toNode, Kind: basetypes.EdgeReads, Line: read.line, Meta: map[string]any{basetypes.MetaReceiverType: recvType}})
 			result.AddEdge(edge)
 			continue
 		}
 		recvType := resolveKotlinTypeName(read.receiver, aliases)
 		toNode := h.kotlinFieldTarget(result, recvType, read.receiver, read.name)
-		edge := basetypes.MakeEdge(callerID, toNode, basetypes.EdgeReads, filePath, read.line)
-		edge.Meta = map[string]any{basetypes.MetaReceiverType: recvType}
+		meta := map[string]any{basetypes.MetaReceiverType: recvType}
 		if recvType != "" && kotlinLooksLikeTypeName(recvType) {
-			edge.Meta[basetypes.MetaDispatch] = basetypes.MetaDispatchStatic
+			meta[basetypes.MetaDispatch] = basetypes.MetaDispatchStatic
 		}
+		edge := em.Edge(tsemitter.EdgeSpec{From: callerID, To: toNode, Kind: basetypes.EdgeReads, Line: read.line, Meta: meta})
 		result.AddEdge(edge)
 	}
 }
 
 // emitDeferredWrites emits deferred collection of field write edges.
 func (h *KtHandler) emitDeferredWrites(em *tsemitter.NodeEmitter, tenv typeEnv, aliases kotlinAliasMap, writes []kotlinDeferredWrite) {
-	filePath := em.FilePath
 	result := em.Result
 	funcRanges := buildFuncRanges(result)
 	for _, write := range writes {
@@ -106,18 +107,17 @@ func (h *KtHandler) emitDeferredWrites(em *tsemitter.NodeEmitter, tenv typeEnv, 
 		}
 		if recvType, ok := tenv[write.receiver]; ok {
 			toNode := h.kotlinFieldTarget(result, recvType, write.receiver, write.name)
-			edge := basetypes.MakeEdge(callerID, toNode, basetypes.EdgeWrites, filePath, write.line)
-			edge.Meta = map[string]any{basetypes.MetaReceiverType: recvType}
+			edge := em.Edge(tsemitter.EdgeSpec{From: callerID, To: toNode, Kind: basetypes.EdgeWrites, Line: write.line, Meta: map[string]any{basetypes.MetaReceiverType: recvType}})
 			result.AddEdge(edge)
 			continue
 		}
 		recvType := resolveKotlinTypeName(write.receiver, aliases)
 		toNode := h.kotlinFieldTarget(result, recvType, write.receiver, write.name)
-		edge := basetypes.MakeEdge(callerID, toNode, basetypes.EdgeWrites, filePath, write.line)
-		edge.Meta = map[string]any{basetypes.MetaReceiverType: recvType}
+		meta := map[string]any{basetypes.MetaReceiverType: recvType}
 		if recvType != "" && kotlinLooksLikeTypeName(recvType) {
-			edge.Meta[basetypes.MetaDispatch] = basetypes.MetaDispatchStatic
+			meta[basetypes.MetaDispatch] = basetypes.MetaDispatchStatic
 		}
+		edge := em.Edge(tsemitter.EdgeSpec{From: callerID, To: toNode, Kind: basetypes.EdgeWrites, Line: write.line, Meta: meta})
 		result.AddEdge(edge)
 	}
 }

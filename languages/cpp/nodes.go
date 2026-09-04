@@ -22,16 +22,12 @@ func (h *CppHandler) emitNamespace(m prequery.QueryResult, em *tsemitter.NodeEmi
 		PkgName:    em.PkgName,
 		IsResolved: true,
 	}, em.Context)
-	node := &basetypes.Node{
-		ID: id, Kind: basetypes.KindPackage, Name: name,
-		FilePath: em.FilePath, StartLine: def.StartLine + 1, EndLine: def.EndLine + 1,
+	node := em.Node(tsemitter.NodeSpec{
+		Kind: basetypes.KindPackage, Name: name, StartLine: def.StartLine + 1, EndLine: def.EndLine + 1,
 		Language: basetypes.LanguageCpp, StartCol: def.StartCol, EndCol: def.EndCol,
-	}
-	em.Result.AddNode(em.PrepareNode(node))
-	edge := &basetypes.Edge{
-		From: em.FileID, To: id, Kind: basetypes.EdgeDefines, SourceFile: em.FilePath, Line: def.StartLine + 1,
-	}
-	em.Result.AddEdge(em.PrepareEdge(edge))
+	})
+	em.Result.AddNode(node)
+	em.Result.AddEdge(em.Edge(tsemitter.EdgeSpec{From: em.FileID, To: basetypes.ToNode{ID: id, IsResolved: true}, Kind: basetypes.EdgeDefines, Line: def.StartLine + 1}))
 }
 func (h *CppHandler) emitStruct(m prequery.QueryResult, em *tsemitter.NodeEmitter, src []byte) {
 	name := m.Captures["struct.name"].Text
@@ -49,17 +45,13 @@ func (h *CppHandler) emitStruct(m prequery.QueryResult, em *tsemitter.NodeEmitte
 		return
 	}
 	em.Seen[id] = true
-	node := &basetypes.Node{
-		ID: id, Kind: basetypes.KindType, Name: name,
-		FilePath: em.FilePath, StartLine: def.StartLine + 1, EndLine: def.EndLine + 1,
+	node := em.Node(tsemitter.NodeSpec{
+		Kind: basetypes.KindType, Name: name, StartLine: def.StartLine + 1, EndLine: def.EndLine + 1,
 		Language: basetypes.LanguageCpp, Meta: map[string]any{basetypes.MetaKind: basetypes.SubKindStruct},
 		StartCol: def.StartCol, EndCol: def.EndCol,
-	}
-	em.Result.AddNode(em.PrepareNode(node))
-	edge := &basetypes.Edge{
-		From: em.FileID, To: id, Kind: basetypes.EdgeDefines, SourceFile: em.FilePath, Line: def.StartLine + 1,
-	}
-	em.Result.AddEdge(em.PrepareEdge(edge))
+	})
+	em.Result.AddNode(node)
+	em.Result.AddEdge(em.Edge(tsemitter.EdgeSpec{From: em.FileID, To: basetypes.ToNode{ID: id, IsResolved: true}, Kind: basetypes.EdgeDefines, Line: def.StartLine + 1}))
 	h.emitCppTemplateParams(def.Node, id, src, em.FilePath, em.Result, em.Context)
 }
 func (h *CppHandler) emitEnum(m prequery.QueryResult, em *tsemitter.NodeEmitter) {
@@ -78,17 +70,13 @@ func (h *CppHandler) emitEnum(m prequery.QueryResult, em *tsemitter.NodeEmitter)
 		return
 	}
 	em.Seen[id] = true
-	node := &basetypes.Node{
-		ID: id, Kind: basetypes.KindType, Name: name,
-		FilePath: em.FilePath, StartLine: def.StartLine + 1, EndLine: def.EndLine + 1,
+	node := em.Node(tsemitter.NodeSpec{
+		Kind: basetypes.KindType, Name: name, StartLine: def.StartLine + 1, EndLine: def.EndLine + 1,
 		Language: basetypes.LanguageCpp, Meta: map[string]any{basetypes.MetaKind: basetypes.SubKindEnum},
 		StartCol: def.StartCol, EndCol: def.EndCol,
-	}
-	em.Result.AddNode(em.PrepareNode(node))
-	edge := &basetypes.Edge{
-		From: em.FileID, To: id, Kind: basetypes.EdgeDefines, SourceFile: em.FilePath, Line: def.StartLine + 1,
-	}
-	em.Result.AddEdge(em.PrepareEdge(edge))
+	})
+	em.Result.AddNode(node)
+	em.Result.AddEdge(em.Edge(tsemitter.EdgeSpec{From: em.FileID, To: basetypes.ToNode{ID: id, IsResolved: true}, Kind: basetypes.EdgeDefines, Line: def.StartLine + 1}))
 }
 
 func (h *CppHandler) emitTypeAlias(m prequery.QueryResult, em *tsemitter.NodeEmitter, src []byte) {
@@ -106,13 +94,12 @@ func (h *CppHandler) emitTypeAlias(m prequery.QueryResult, em *tsemitter.NodeEmi
 		return
 	}
 	em.Seen[id] = true
-	node := &basetypes.Node{
-		ID: id, Kind: basetypes.KindType, Name: name, FilePath: em.FilePath,
-		StartLine: def.StartLine + 1, EndLine: def.EndLine + 1,
+	node := em.Node(tsemitter.NodeSpec{
+		Kind: basetypes.KindType, Name: name, StartLine: def.StartLine + 1, EndLine: def.EndLine + 1,
 		Language: basetypes.LanguageCpp, StartCol: def.StartCol, EndCol: def.EndCol,
 		Meta: map[string]any{basetypes.MetaTypeAlias: true, basetypes.MetaFieldType: target},
-	}
-	em.Result.AddNode(em.PrepareNode(node))
+	})
+	em.Result.AddNode(node)
 	em.Result.AddEdge(em.Edge(tsemitter.EdgeSpec{
 		From: em.FileID,
 		To:   basetypes.ToNode{ID: id, IsResolved: true},
@@ -120,9 +107,7 @@ func (h *CppHandler) emitTypeAlias(m prequery.QueryResult, em *tsemitter.NodeEmi
 		Line: def.StartLine + 1,
 	}))
 	toNode := basetypes.ToNode{NodeKind: basetypes.KindType, Name: target, Language: basetypes.LanguageCpp, IsResolved: false}
-	edge := basetypes.MakeEdge(id, toNode, basetypes.EdgeAliases, em.FilePath, def.StartLine+1)
-	edge.Origin = basetypes.OriginASTInferred
-	em.Result.AddEdge(em.PrepareEdge(edge))
+	em.Result.AddEdge(em.Edge(tsemitter.EdgeSpec{From: id, To: toNode, Kind: basetypes.EdgeAliases, Line: def.StartLine + 1, Origin: basetypes.OriginASTInferred}))
 }
 
 func cppAliasParts(node *sitter.Node, src []byte) (string, string) {
@@ -163,17 +148,13 @@ func (h *CppHandler) emitFunction(m prequery.QueryResult, em *tsemitter.NodeEmit
 	em.Seen[id] = true
 	meta := map[string]any{}
 	stampCppFunctionShape(def.Node, src, meta)
-	node := &basetypes.Node{
-		ID: id, Kind: basetypes.KindFunction, Name: name,
-		FilePath: em.FilePath, StartLine: def.StartLine + 1, EndLine: def.EndLine + 1,
+	node := em.Node(tsemitter.NodeSpec{
+		Kind: basetypes.KindFunction, Name: name, StartLine: def.StartLine + 1, EndLine: def.EndLine + 1,
 		Language: basetypes.LanguageCpp, ArgCount: cppCallableArgCount(def.Node, src), Meta: meta,
 		StartCol: def.StartCol, EndCol: def.EndCol,
-	}
-	em.Result.AddNode(em.PrepareNode(node))
-	edge := &basetypes.Edge{
-		From: em.FileID, To: id, Kind: basetypes.EdgeDefines, SourceFile: em.FilePath, Line: def.StartLine + 1,
-	}
-	em.Result.AddEdge(em.PrepareEdge(edge))
+	})
+	em.Result.AddNode(node)
+	em.Result.AddEdge(em.Edge(tsemitter.EdgeSpec{From: em.FileID, To: basetypes.ToNode{ID: id, IsResolved: true}, Kind: basetypes.EdgeDefines, Line: def.StartLine + 1}))
 	h.emitCppTemplateParams(def.Node, id, src, em.FilePath, em.Result, em.Context)
 	h.emitCppFunctionShapeSubGraph(id, def.Node, src, em.FilePath, def.StartLine+1, em.Result, em.Context)
 }
@@ -200,16 +181,12 @@ func (h *CppHandler) emitMacro(m prequery.QueryResult, em *tsemitter.NodeEmitter
 		return
 	}
 	em.Seen[id] = true
-	node := &basetypes.Node{
-		ID: id, Kind: basetypes.KindMacro, Name: name,
-		FilePath: em.FilePath, StartLine: def.StartLine + 1, EndLine: def.EndLine + 1,
+	node := em.Node(tsemitter.NodeSpec{
+		Kind: basetypes.KindMacro, Name: name, StartLine: def.StartLine + 1, EndLine: def.EndLine + 1,
 		Language: basetypes.LanguageCpp, StartCol: def.StartCol, EndCol: def.EndCol,
-	}
-	em.Result.AddNode(em.PrepareNode(node))
-	edge := &basetypes.Edge{
-		From: em.FileID, To: id, Kind: basetypes.EdgeDefines, SourceFile: em.FilePath, Line: def.StartLine + 1,
-	}
-	em.Result.AddEdge(em.PrepareEdge(edge))
+	})
+	em.Result.AddNode(node)
+	em.Result.AddEdge(em.Edge(tsemitter.EdgeSpec{From: em.FileID, To: basetypes.ToNode{ID: id, IsResolved: true}, Kind: basetypes.EdgeDefines, Line: def.StartLine + 1}))
 }
 func (h *CppHandler) emitOperator(m prequery.QueryResult, em *tsemitter.NodeEmitter, src []byte) {
 	name := m.Captures["op.name"].Text
@@ -229,16 +206,12 @@ func (h *CppHandler) emitOperator(m prequery.QueryResult, em *tsemitter.NodeEmit
 	em.Seen[id] = true
 	meta := map[string]any{basetypes.MetaIsOperator: true}
 	stampCppFunctionShape(def.Node, src, meta)
-	node := &basetypes.Node{
-		ID: id, Kind: basetypes.KindFunction, Name: name,
-		FilePath: em.FilePath, StartLine: def.StartLine + 1, EndLine: def.EndLine + 1,
+	node := em.Node(tsemitter.NodeSpec{
+		Kind: basetypes.KindFunction, Name: name, StartLine: def.StartLine + 1, EndLine: def.EndLine + 1,
 		Language: basetypes.LanguageCpp, ArgCount: cppCallableArgCount(def.Node, src), Meta: meta,
 		StartCol: def.StartCol, EndCol: def.EndCol,
-	}
-	em.Result.AddNode(em.PrepareNode(node))
-	edge := &basetypes.Edge{
-		From: em.FileID, To: id, Kind: basetypes.EdgeDefines, SourceFile: em.FilePath, Line: def.StartLine + 1,
-	}
-	em.Result.AddEdge(em.PrepareEdge(edge))
+	})
+	em.Result.AddNode(node)
+	em.Result.AddEdge(em.Edge(tsemitter.EdgeSpec{From: em.FileID, To: basetypes.ToNode{ID: id, IsResolved: true}, Kind: basetypes.EdgeDefines, Line: def.StartLine + 1}))
 	h.emitCppTemplateParams(def.Node, id, src, em.FilePath, em.Result, em.Context)
 }

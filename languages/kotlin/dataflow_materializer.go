@@ -14,15 +14,15 @@ func materializeKotlinBaseFacts(facts *basetypes.FlowFactBuilder, em *tsemitter.
 		if fact.Source == "" || fact.Target == "" || fact.Source == fact.Target {
 			continue
 		}
-		em.Result.AddEdge(em.PrepareEdge(basetypes.MakeEdge(fact.Source, basetypes.ToNodeFromID(fact.Target), basetypes.EdgeValueFlow, em.FilePath, fact.Line)))
+		em.Result.AddEdge(em.PrepareEdge(em.Edge(tsemitter.EdgeSpec{From: fact.Source, To: basetypes.ToNodeFromID(fact.Target), Kind: basetypes.EdgeValueFlow, Line: fact.Line})))
 	}
 	for _, fact := range facts.Returns {
-		edge := basetypes.MakeEdge(fact.Source, basetypes.ToNodeFromID(fact.Target), fact.Kind, em.FilePath, fact.Line)
+		edge := em.Edge(tsemitter.EdgeSpec{From: fact.Source, To: basetypes.ToNodeFromID(fact.Target), Kind: fact.Kind, Line: fact.Line})
 		em.Result.AddEdge(em.PrepareEdge(edge))
 	}
 	for _, fact := range facts.Calls {
 		for _, argument := range fact.ArgumentFacts {
-			edge := basetypes.MakeEdge(argument.Source, fact.CalleeNode, basetypes.EdgeArgOf, em.FilePath, fact.CallLine)
+			edge := em.Edge(tsemitter.EdgeSpec{From: argument.Source, To: fact.CalleeNode, Kind: basetypes.EdgeArgOf, Line: fact.CallLine})
 			edge.Meta = cloneKotlinFactMeta(argument.Meta)
 			edge.Meta[basetypes.MetaArgIndex] = argument.Position
 			edge.Meta[basetypes.MetaArgPosition] = argument.Position
@@ -33,7 +33,7 @@ func materializeKotlinBaseFacts(facts *basetypes.FlowFactBuilder, em *tsemitter.
 			if source == "" {
 				source = fact.Callee
 			}
-			edge := basetypes.MakeEdge(source, basetypes.ToNodeFromID(result.Target), basetypes.EdgeReturnsTo, em.FilePath, fact.CallLine)
+			edge := em.Edge(tsemitter.EdgeSpec{From: source, To: basetypes.ToNodeFromID(result.Target), Kind: basetypes.EdgeReturnsTo, Line: fact.CallLine})
 			edge.Meta = cloneKotlinFactMeta(result.Meta)
 			em.Result.AddEdge(em.PrepareEdge(edge))
 		}

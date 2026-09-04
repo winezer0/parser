@@ -54,7 +54,7 @@ func TestMaterializeParserOwnedEndpointsKeepsCrossFileDynamicTargetUnresolved(t 
 			})
 
 			em := tsemitter.NewNodeEmitter(nil, "app.ts", "app.ts", basetypes.LanguageTypeScript, result)
-			MaterializeParserOwnedEndpoints(&em)
+			MaterializeParserOwnedEndpoints(em)
 
 			if result.Edges[0].To != targetID {
 				t.Fatalf("resolver-owned endpoint should remain unresolved: want %s, got %s", targetID, result.Edges[0].To)

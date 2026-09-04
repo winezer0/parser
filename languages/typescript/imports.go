@@ -106,14 +106,15 @@ func (h *TSHandler) emitImport(m prequery.QueryResult, em *tsemitter.NodeEmitter
 	em.Result.AddNode(em.PrepareNode(node))
 	bindings := tsImportBindings(m.Captures["import.def"].Node, src)
 	containsToNode := basetypes.ToNode{ID: importNodeID, IsResolved: true}
-	containsEdge := basetypes.MakeEdge(em.FileID, containsToNode, basetypes.EdgeContains, em.FilePath, line)
+	containsEdge := em.Edge(tsemitter.EdgeSpec{From: em.FileID, To: containsToNode, Kind: basetypes.EdgeContains, Line: line})
 	em.Result.AddEdge(em.PrepareEdge(containsEdge))
 	importToNode := basetypes.ToNode{NodeKind: basetypes.KindImport, PkgName: path, Name: path, ImportType: basetypes.ImportTypeModule, Language: basetypes.LanguageTypeScript, IsResolved: false}
-	importEdge := basetypes.MakeEdge(em.FileID, importToNode, basetypes.EdgeImports, em.FilePath, line)
-	basetypes.ImportTargetClassification(importSource).ApplyToEdge(importEdge)
+	var importMeta map[string]any
 	if len(bindings) == 0 {
-		importEdge.Meta = map[string]any{basetypes.MetaBindingKind: basetypes.ImportBindingKindSideEffect}
+		importMeta = map[string]any{basetypes.MetaBindingKind: basetypes.ImportBindingKindSideEffect}
 	}
+	importEdge := em.Edge(tsemitter.EdgeSpec{From: em.FileID, To: importToNode, Kind: basetypes.EdgeImports, Line: line, Meta: importMeta})
+	basetypes.ImportTargetClassification(importSource).ApplyToEdge(importEdge)
 	em.Result.AddEdge(em.PrepareEdge(importEdge))
 	for _, binding := range bindings {
 		importedName := binding.ImportedName
@@ -128,22 +129,24 @@ func (h *TSHandler) emitImport(m prequery.QueryResult, em *tsemitter.NodeEmitter
 		}
 		if binding.ImportedName == "default" {
 			toNode3 := basetypes.ToNode{NodeKind: basetypes.KindImport, PkgName: path, Name: path, ImportType: basetypes.ImportTypeModule, Language: basetypes.LanguageTypeScript, IsResolved: false}
-			edge3 := basetypes.MakeEdge(em.FileID, toNode3, basetypes.EdgeImports, em.FilePath, line)
+			edge3 := em.Edge(tsemitter.EdgeSpec{From: em.FileID, To: toNode3, Kind: basetypes.EdgeImports, Line: line})
 			basetypes.ImportTargetClassification(importSource).ApplyToEdge(edge3)
 			edge3.Alias = binding.Alias
 			em.Result.AddEdge(em.PrepareEdge(edge3))
 			continue
 		}
 		toNode := basetypes.ToNode{NodeKind: basetypes.KindImport, PkgName: path, Name: binding.ImportedName, ImportType: basetypes.ImportTypeModule, Language: basetypes.LanguageTypeScript, IsResolved: false}
-		edge := basetypes.MakeEdge(em.FileID, toNode, basetypes.EdgeImports, em.FilePath, line)
+		aliasMeta := map[string]any(nil)
+		if binding.Alias != "" && binding.Alias != binding.ImportedName {
+			aliasMeta = map[string]any{
+				basetypes.MetaImportedName: binding.ImportedName,
+				basetypes.MetaImportPath:   path,
+			}
+		}
+		edge := em.Edge(tsemitter.EdgeSpec{From: em.FileID, To: toNode, Kind: basetypes.EdgeImports, Line: line, Meta: aliasMeta})
 		basetypes.ImportTargetClassification(importSource).ApplyToEdge(edge)
 		if binding.Alias != "" && binding.Alias != binding.ImportedName {
 			edge.Alias = binding.Alias
-			if edge.Meta == nil {
-				edge.Meta = map[string]any{}
-			}
-			edge.Meta[basetypes.MetaImportedName] = binding.ImportedName
-			edge.Meta[basetypes.MetaImportPath] = path
 		}
 		em.Result.AddEdge(em.PrepareEdge(edge))
 	}

@@ -1,6 +1,7 @@
 package java
 
 import (
+	"github.com/winezer0/parser/tsemitter"
 	"strings"
 
 	"github.com/winezer0/parser/basetypes"
@@ -72,6 +73,7 @@ func isJavaFieldAccessWritable(node *sitter.Node) bool {
 
 // emitJavaReadWriteEdge resolves field access and emits a read or write edge
 func (h *JavaHandler) emitJavaReadWriteEdge(node *sitter.Node, src []byte, filePath string, result *basetypes.ExtractionResult, tenv typeEnv, funcRanges *funcRange, fieldIndex map[string]string, kind basetypes.EdgeKind) {
+	em := tsemitter.NewNodeEmitter(nil, filePath, "", basetypes.LanguageJava, result)
 	callerID := findEnclosingFunc(funcRanges, int(node.StartPoint().Row)+1)
 	if callerID == "" {
 		return
@@ -94,8 +96,7 @@ func (h *JavaHandler) emitJavaReadWriteEdge(node *sitter.Node, src []byte, fileP
 		return
 	}
 	toNode := basetypes.ToNode{ID: fieldID, IsResolved: true}
-	edge := basetypes.MakeEdge(callerID, toNode, kind, filePath, int(node.StartPoint().Row)+1)
-	edge.Meta = map[string]any{basetypes.MetaReceiverType: recvType}
+	edge := em.Edge(tsemitter.EdgeSpec{From: callerID, To: toNode, Kind: kind, Line: int(node.StartPoint().Row) + 1, Meta: map[string]any{basetypes.MetaReceiverType: recvType}})
 	result.AddEdge(edge)
 }
 

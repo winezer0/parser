@@ -87,11 +87,11 @@ func (h *PhpHandler) emitPHPImport(em *tsemitter.NodeEmitter, line int, fullPath
 	em.PrepareNode(importNode)
 	em.Result.AddNode(em.PrepareNode(importNode))
 	toNode := basetypes.ToNode{ID: importNode.ID, IsResolved: true}
-	edge := basetypes.MakeEdge(em.FileID, toNode, basetypes.EdgeContains, em.FilePath, line)
+	edge := em.Edge(tsemitter.EdgeSpec{From: em.FileID, To: toNode, Kind: basetypes.EdgeContains, Line: line})
 	em.Result.AddEdge(em.PrepareEdge(edge))
 	importToNode := basetypes.ToNode{NodeKind: basetypes.KindImport, PkgName: fullPath, Name: importedName, ImportType: importType, Language: basetypes.LanguagePHP, IsResolved: false, Alias: alias}
 	basetypes.ApplyParserContextToToNode(&importToNode, em.Context)
-	importEdge := basetypes.MakeEdge(em.FileID, importToNode, basetypes.EdgeImports, em.FilePath, line)
+	importEdge := em.Edge(tsemitter.EdgeSpec{From: em.FileID, To: importToNode, Kind: basetypes.EdgeImports, Line: line})
 	basetypes.ImportTargetClassification(importSource).ApplyToEdge(importEdge)
 	importEdge.Alias = alias
 	localName := alias
@@ -160,7 +160,7 @@ func (h *PhpHandler) extractRequireInclude(node *sitter.Node, src []byte, em *ts
 	em.PrepareNode(importNode)
 	em.Result.AddNode(em.PrepareNode(importNode))
 	toNode := basetypes.ToNode{ID: importNode.ID, IsResolved: true}
-	edge := basetypes.MakeEdge(em.FileID, toNode, basetypes.EdgeContains, em.FilePath, line)
+	edge := em.Edge(tsemitter.EdgeSpec{From: em.FileID, To: toNode, Kind: basetypes.EdgeContains, Line: line})
 	em.Result.AddEdge(em.PrepareEdge(edge))
 	importsEdge := &basetypes.Edge{
 		// TODO: replace the hardcoded "include" string.

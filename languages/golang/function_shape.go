@@ -112,7 +112,7 @@ func (h *GoHandler) emitParamSimpleType(paramID string, typeNode *sitter.Node, s
 		return
 	}
 	toNode := basetypes.ToNode{NodeKind: basetypes.KindType, Name: typeName, Language: basetypes.LanguageGo, IsResolved: false}
-	edge := basetypes.MakeEdge(paramID, toNode, basetypes.EdgeTypedAs, em.FilePath, line)
+	edge := em.Edge(tsemitter.EdgeSpec{From: paramID, To: toNode, Kind: basetypes.EdgeTypedAs, Line: line})
 	edge.ResolutionState = basetypes.ResolutionUnresolved
 	edge.Origin = basetypes.OriginASTInferred
 	em.Result.AddEdge(em.PrepareEdge(edge))
@@ -125,7 +125,7 @@ func (h *GoHandler) emitTypedAsConcept(paramID, concept string, typeNode *sitter
 		return
 	}
 	containerNode := basetypes.ToNode{NodeKind: basetypes.KindType, Name: concept, Language: basetypes.LanguageGo, IsResolved: false}
-	edge := basetypes.MakeEdge(paramID, containerNode, basetypes.EdgeTypedAs, em.FilePath, line)
+	edge := em.Edge(tsemitter.EdgeSpec{From: paramID, To: containerNode, Kind: basetypes.EdgeTypedAs, Line: line})
 	edge.ResolutionState = basetypes.ResolutionUnresolved
 	edge.Origin = basetypes.OriginASTInferred
 	em.Result.AddEdge(em.PrepareEdge(edge))
@@ -138,7 +138,7 @@ func (h *GoHandler) emitTypedAsConceptPtr(paramID, concept string, typeNode *sit
 		return
 	}
 	containerNode := basetypes.ToNode{NodeKind: basetypes.KindType, Name: concept, Language: basetypes.LanguageGo, IsResolved: false}
-	edge := basetypes.MakeEdge(paramID, containerNode, basetypes.EdgeTypedAs, em.FilePath, line)
+	edge := em.Edge(tsemitter.EdgeSpec{From: paramID, To: containerNode, Kind: basetypes.EdgeTypedAs, Line: line})
 	edge.ResolutionState = basetypes.ResolutionUnresolved
 	edge.Origin = basetypes.OriginASTInferred
 	em.Result.AddEdge(em.PrepareEdge(edge))
@@ -149,7 +149,7 @@ func (h *GoHandler) emitTypedAsConceptPtr(paramID, concept string, typeNode *sit
 // param --typed_as--> [concept]; [concept] --composes--> [child1], [concept] --composes--> [child2]
 func (h *GoHandler) emitTypedAsConceptMulti(paramID, concept string, typeNode *sitter.Node, src []byte, em *tsemitter.NodeEmitter, line int) {
 	containerNode := basetypes.ToNode{NodeKind: basetypes.KindType, Name: concept, Language: basetypes.LanguageGo, IsResolved: false}
-	edge := basetypes.MakeEdge(paramID, containerNode, basetypes.EdgeTypedAs, em.FilePath, line)
+	edge := em.Edge(tsemitter.EdgeSpec{From: paramID, To: containerNode, Kind: basetypes.EdgeTypedAs, Line: line})
 	edge.ResolutionState = basetypes.ResolutionUnresolved
 	edge.Origin = basetypes.OriginASTInferred
 	em.Result.AddEdge(em.PrepareEdge(edge))
@@ -174,14 +174,14 @@ func (h *GoHandler) emitGoCompositeType(parentNode basetypes.ToNode, typeNode *s
 			return
 		}
 		childNode := basetypes.ToNode{NodeKind: basetypes.KindType, Name: typeName, Language: basetypes.LanguageGo, IsResolved: false}
-		edge := basetypes.MakeEdge(basetypes.ToNodeIDWithContext(parentNode, em.Context), childNode, basetypes.EdgeComposes, em.FilePath, line)
+		edge := em.Edge(tsemitter.EdgeSpec{From: basetypes.ToNodeIDWithContext(parentNode, em.Context), To: childNode, Kind: basetypes.EdgeComposes, Line: line})
 		edge.ResolutionState = basetypes.ResolutionUnresolved
 		edge.Origin = basetypes.OriginASTInferred
 		em.Result.AddEdge(em.PrepareEdge(edge))
 
 	case "pointer_type":
 		childNode := basetypes.ToNode{NodeKind: basetypes.KindType, Name: "pointer", Language: basetypes.LanguageGo, IsResolved: false}
-		edge := basetypes.MakeEdge(basetypes.ToNodeIDWithContext(parentNode, em.Context), childNode, basetypes.EdgeComposes, em.FilePath, line)
+		edge := em.Edge(tsemitter.EdgeSpec{From: basetypes.ToNodeIDWithContext(parentNode, em.Context), To: childNode, Kind: basetypes.EdgeComposes, Line: line})
 		edge.ResolutionState = basetypes.ResolutionUnresolved
 		edge.Origin = basetypes.OriginASTInferred
 		em.Result.AddEdge(em.PrepareEdge(edge))
@@ -191,7 +191,7 @@ func (h *GoHandler) emitGoCompositeType(parentNode basetypes.ToNode, typeNode *s
 
 	case "slice_type":
 		childNode := basetypes.ToNode{NodeKind: basetypes.KindType, Name: "slice", Language: basetypes.LanguageGo, IsResolved: false}
-		edge := basetypes.MakeEdge(basetypes.ToNodeIDWithContext(parentNode, em.Context), childNode, basetypes.EdgeComposes, em.FilePath, line)
+		edge := em.Edge(tsemitter.EdgeSpec{From: basetypes.ToNodeIDWithContext(parentNode, em.Context), To: childNode, Kind: basetypes.EdgeComposes, Line: line})
 		edge.ResolutionState = basetypes.ResolutionUnresolved
 		edge.Origin = basetypes.OriginASTInferred
 		em.Result.AddEdge(em.PrepareEdge(edge))
@@ -201,7 +201,7 @@ func (h *GoHandler) emitGoCompositeType(parentNode basetypes.ToNode, typeNode *s
 
 	case "array_type":
 		childNode := basetypes.ToNode{NodeKind: basetypes.KindType, Name: "array", Language: basetypes.LanguageGo, IsResolved: false}
-		edge := basetypes.MakeEdge(basetypes.ToNodeIDWithContext(parentNode, em.Context), childNode, basetypes.EdgeComposes, em.FilePath, line)
+		edge := em.Edge(tsemitter.EdgeSpec{From: basetypes.ToNodeIDWithContext(parentNode, em.Context), To: childNode, Kind: basetypes.EdgeComposes, Line: line})
 		edge.ResolutionState = basetypes.ResolutionUnresolved
 		edge.Origin = basetypes.OriginASTInferred
 		em.Result.AddEdge(em.PrepareEdge(edge))
@@ -211,7 +211,7 @@ func (h *GoHandler) emitGoCompositeType(parentNode basetypes.ToNode, typeNode *s
 
 	case "map_type":
 		childNode := basetypes.ToNode{NodeKind: basetypes.KindType, Name: "map", Language: basetypes.LanguageGo, IsResolved: false}
-		edge := basetypes.MakeEdge(basetypes.ToNodeIDWithContext(parentNode, em.Context), childNode, basetypes.EdgeComposes, em.FilePath, line)
+		edge := em.Edge(tsemitter.EdgeSpec{From: basetypes.ToNodeIDWithContext(parentNode, em.Context), To: childNode, Kind: basetypes.EdgeComposes, Line: line})
 		edge.ResolutionState = basetypes.ResolutionUnresolved
 		edge.Origin = basetypes.OriginASTInferred
 		em.Result.AddEdge(em.PrepareEdge(edge))
@@ -228,7 +228,7 @@ func (h *GoHandler) emitGoCompositeType(parentNode basetypes.ToNode, typeNode *s
 			return
 		}
 		childNode := basetypes.ToNode{NodeKind: basetypes.KindType, Name: typeName, Language: basetypes.LanguageGo, IsResolved: false}
-		edge := basetypes.MakeEdge(basetypes.ToNodeIDWithContext(parentNode, em.Context), childNode, basetypes.EdgeComposes, em.FilePath, line)
+		edge := em.Edge(tsemitter.EdgeSpec{From: basetypes.ToNodeIDWithContext(parentNode, em.Context), To: childNode, Kind: basetypes.EdgeComposes, Line: line})
 		edge.ResolutionState = basetypes.ResolutionUnresolved
 		edge.Origin = basetypes.OriginASTInferred
 		em.Result.AddEdge(em.PrepareEdge(edge))
@@ -246,15 +246,13 @@ func (h *GoHandler) emitGoReturnEdges(ownerID string, resultCap *prequery.Captur
 		if toNode.Name == "" {
 			continue
 		}
-		edge := basetypes.MakeEdge(ownerID, toNode, basetypes.EdgeReturns, em.FilePath, line)
+		meta := map[string]any(nil)
+		if len(types) > 1 {
+			meta = map[string]any{basetypes.MetaReturnPosition: i}
+		}
+		edge := em.Edge(tsemitter.EdgeSpec{From: ownerID, To: toNode, Kind: basetypes.EdgeReturns, Line: line, Meta: meta})
 		classification.ApplyToEdge(edge)
 		edge.Origin = basetypes.OriginASTInferred
-		if len(types) > 1 {
-			if edge.Meta == nil {
-				edge.Meta = map[string]any{}
-			}
-			edge.Meta[basetypes.MetaReturnPosition] = i
-		}
 		em.Result.AddEdge(em.PrepareEdge(edge))
 	}
 }

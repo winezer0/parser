@@ -74,13 +74,13 @@ func materializeJSBaseFacts(facts *basetypes.FlowFactBuilder, em *tsemitter.Node
 	}
 	for _, fact := range facts.Calls {
 		for _, argument := range fact.ArgumentFacts {
-			edge := basetypes.MakeEdge(argument.Source, fact.CalleeNode, basetypes.EdgeArgOf, em.FilePath, fact.CallLine)
+			edge := em.Edge(tsemitter.EdgeSpec{From: argument.Source, To: fact.CalleeNode, Kind: basetypes.EdgeArgOf, Line: fact.CallLine})
 			edge.Meta = cloneJSFactMeta(argument.Meta)
 			em.Result.AddEdge(em.PrepareEdge(edge))
 		}
 		for _, result := range fact.ResultFacts {
 			toNode := basetypes.ToNodeFromID(result.Target)
-			edge := basetypes.MakeEdge(fact.Callee, toNode, basetypes.EdgeReturnsTo, em.FilePath, fact.CallLine)
+			edge := em.Edge(tsemitter.EdgeSpec{From: fact.Callee, To: toNode, Kind: basetypes.EdgeReturnsTo, Line: fact.CallLine})
 			edge.Meta = map[string]any{basetypes.MetaCalleeTarget: fact.Callee}
 			em.Result.AddEdge(em.PrepareEdge(edge))
 		}
@@ -89,14 +89,14 @@ func materializeJSBaseFacts(facts *basetypes.FlowFactBuilder, em *tsemitter.Node
 
 // emitJSFactValueFlow emits one collected JavaScript value-flow fact.
 func emitJSFactValueFlow(fact basetypes.AssignmentFact, em *tsemitter.NodeEmitter) {
-	edge := basetypes.MakeEdge(fact.Source, basetypes.ToNodeFromID(fact.Target), basetypes.EdgeValueFlow, em.FilePath, fact.Line)
+	edge := em.Edge(tsemitter.EdgeSpec{From: fact.Source, To: basetypes.ToNodeFromID(fact.Target), Kind: basetypes.EdgeValueFlow, Line: fact.Line})
 	edge.Meta = cloneJSFactMeta(fact.Meta)
 	em.Result.AddEdge(em.PrepareEdge(edge))
 }
 
 // emitJSFactReturn emits a collected direct return fact.
 func emitJSFactReturn(fact basetypes.ReturnFact, em *tsemitter.NodeEmitter) {
-	edge := basetypes.MakeEdge(fact.Source, basetypes.ToNodeFromID(fact.Target), basetypes.EdgeReturnsTo, em.FilePath, fact.Line)
+	edge := em.Edge(tsemitter.EdgeSpec{From: fact.Source, To: basetypes.ToNodeFromID(fact.Target), Kind: basetypes.EdgeReturnsTo, Line: fact.Line})
 	edge.Meta = cloneJSFactMeta(fact.Meta)
 	em.Result.AddEdge(em.PrepareEdge(edge))
 }

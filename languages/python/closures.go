@@ -51,6 +51,7 @@ func (h *PyHandler) emitPyClosureCaptures(
 	filePath string, line int,
 	result *basetypes.ExtractionResult,
 ) {
+	em := tsemitter.NewNodeEmitter(nil, filePath, "", basetypes.LanguagePython, result)
 	body := funcNode.ChildByFieldName("body")
 	if body == nil {
 		return
@@ -74,10 +75,9 @@ func (h *PyHandler) emitPyClosureCaptures(
 			NodeKind: basetypes.KindVariable, Name: varName,
 			Language: basetypes.LanguagePython, IsResolved: false,
 		}
-		edge := basetypes.MakeEdge(ownerID, toNode, basetypes.EdgeCaptures, filePath, line)
+		edge := em.Edge(tsemitter.EdgeSpec{From: ownerID, To: toNode, Kind: basetypes.EdgeCaptures, Line: line, Meta: map[string]any{basetypes.MetaCapturedVar: varName}})
 		edge.ResolutionState = basetypes.ResolutionUnresolved
 		edge.Origin = basetypes.OriginASTInferred
-		edge.Meta = map[string]any{basetypes.MetaCapturedVar: varName}
 		result.AddEdge(edge)
 	}
 }

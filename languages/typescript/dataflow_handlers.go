@@ -1,6 +1,7 @@
 package typescript
 
 import (
+	"github.com/winezer0/parser/tsemitter"
 	"strings"
 
 	"github.com/winezer0/parser/basetypes"
@@ -70,7 +71,7 @@ func (w *tsFlowWalker) emitLocalTypedAs(localID, typeName string, line int) {
 		Name:     typeName,
 		Language: basetypes.LanguageTypeScript,
 	}
-	edge := basetypes.MakeEdge(localID, toNode, basetypes.EdgeTypedAs, w.filePath, line)
+	edge := w.em.Edge(tsemitter.EdgeSpec{From: localID, To: toNode, Kind: basetypes.EdgeTypedAs, Line: line})
 	w.em.Result.AddEdge(w.em.PrepareEdge(edge))
 }
 
@@ -181,7 +182,7 @@ func (w *tsFlowWalker) handleCall(node *sitter.Node) {
 				fact.ArgumentFacts = append(fact.ArgumentFacts, basetypes.CallArgumentFact{Source: srcID, Position: i, Meta: meta})
 				continue
 			}
-			edge := basetypes.MakeEdge(srcID, callee, basetypes.EdgeArgOf, w.filePath, line)
+			edge := w.em.Edge(tsemitter.EdgeSpec{From: srcID, To: callee, Kind: basetypes.EdgeArgOf, Line: line})
 			edge.Meta = meta
 			w.em.Result.AddEdge(w.em.PrepareEdge(edge))
 		}
@@ -294,7 +295,7 @@ func (w *tsFlowWalker) emitMemberRead(node *sitter.Node) {
 	}
 	line := int(node.StartPoint().Row) + 1
 	toNode := basetypes.ToNode{ID: field.id, IsResolved: true}
-	edge := basetypes.MakeEdge(w.ownerID, toNode, basetypes.EdgeReads, w.filePath, line)
+	edge := w.em.Edge(tsemitter.EdgeSpec{From: w.ownerID, To: toNode, Kind: basetypes.EdgeReads, Line: line})
 	edge.Meta = map[string]any{basetypes.MetaReceiverType: receiverType}
 	if field.isStatic {
 		edge.Meta[basetypes.MetaIsStaticAccess] = true
@@ -379,7 +380,7 @@ func (w *tsFlowWalker) emitMemberWrite(node *sitter.Node) {
 	}
 	line := int(node.StartPoint().Row) + 1
 	toNode := basetypes.ToNode{ID: field.id, IsResolved: true}
-	edge := basetypes.MakeEdge(w.ownerID, toNode, basetypes.EdgeWrites, w.filePath, line)
+	edge := w.em.Edge(tsemitter.EdgeSpec{From: w.ownerID, To: toNode, Kind: basetypes.EdgeWrites, Line: line})
 	edge.Meta = map[string]any{basetypes.MetaReceiverType: receiverType}
 	if field.isStatic {
 		edge.Meta[basetypes.MetaIsStaticAccess] = true

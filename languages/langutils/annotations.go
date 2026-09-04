@@ -55,17 +55,19 @@ func EmitAnnotationEdge(
 		}
 		em.Result.AddNode(em.PrepareNode(node))
 	}
-	edge := &basetypes.Edge{
+	var edgeMeta map[string]any
+	if trimmed := truncateAnnotationArgs(args); trimmed != "" {
+		edgeMeta = map[string]any{basetypes.MetaArgs: trimmed}
+	}
+	edge := em.Edge(tsemitter.EdgeSpec{
 		From:       fromID,
-		To:         annoID,
+		To:         basetypes.ToNode{ID: annoID, IsResolved: true},
 		Kind:       basetypes.EdgeAnnotated,
 		SourceFile: em.FilePath,
 		Line:       line,
-		Origin:     basetypes.OriginASTResolved,
-	}
-	if trimmed := truncateAnnotationArgs(args); trimmed != "" {
-		edge.Meta = map[string]any{basetypes.MetaArgs: trimmed}
-	}
+		Meta:       edgeMeta,
+	})
+	edge.Origin = basetypes.OriginASTResolved
 	em.Result.AddEdge(em.PrepareEdge(edge))
 	basetypes.CanonicalizeKnownNodeEndpoints(em.Result)
 }

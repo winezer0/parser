@@ -64,7 +64,7 @@ func (h *CSharpHandler) emitCSharpEvents(em *tsemitter.NodeEmitter, events []csh
 		containerID := findContainerIDAtLine(result, ev.line)
 		if containerID != "" {
 			toNode := basetypes.ToNode{ID: containerID, IsResolved: true}
-			edge := basetypes.MakeEdge(node.ID, toNode, basetypes.EdgeMemberOf, filePath, ev.line)
+			edge := em.Edge(tsemitter.EdgeSpec{From: node.ID, To: toNode, Kind: basetypes.EdgeMemberOf, Line: ev.line})
 			result.AddEdge(em.PrepareEdge(edge))
 		}
 		var existing *basetypes.Node
@@ -113,7 +113,7 @@ func (h *CSharpHandler) emitCSharpIndexers(em *tsemitter.NodeEmitter, indexers [
 		containerID := findContainerIDAtLine(result, idx.line)
 		if containerID != "" {
 			toNode := basetypes.ToNode{ID: containerID, IsResolved: true}
-			edge := basetypes.MakeEdge(node.ID, toNode, basetypes.EdgeMemberOf, filePath, idx.line)
+			edge := em.Edge(tsemitter.EdgeSpec{From: node.ID, To: toNode, Kind: basetypes.EdgeMemberOf, Line: idx.line})
 			result.AddEdge(em.PrepareEdge(edge))
 		}
 		var existing *basetypes.Node

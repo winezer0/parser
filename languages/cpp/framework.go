@@ -60,7 +60,6 @@ func (h *CppHandler) markQtObjectClasses(root *sitter.Node, src []byte, result *
 
 // emitQtSignalCalls uses regex to detect signal calls initiated by the emit keyword  emit
 func (h *CppHandler) emitQtSignalCalls(src []byte, em *tsemitter.NodeEmitter, funcRanges *funcRange) {
-	filePath := em.FilePath
 	result := em.Result
 	lineIndex := newCppLineIndex(src)
 	for _, m := range qtEmitRe.FindAllSubmatchIndex(src, -1) {
@@ -79,9 +78,7 @@ func (h *CppHandler) emitQtSignalCalls(src []byte, em *tsemitter.NodeEmitter, fu
 			Language:   basetypes.LanguageCpp,
 			IsResolved: false,
 		}
-		edge := basetypes.MakeEdge(callerID, toNode, basetypes.EdgeEmits, filePath, line)
-		edge.Vias = []string{basetypes.ViaQtSignal}
-		edge.Meta = map[string]any{basetypes.MetaSignalName: signalName}
+		edge := em.Edge(tsemitter.EdgeSpec{From: callerID, To: toNode, Kind: basetypes.EdgeEmits, Line: line, Vias: []string{basetypes.ViaQtSignal}, Meta: map[string]any{basetypes.MetaSignalName: signalName}})
 		result.AddEdge(em.PrepareEdge(edge))
 	}
 }

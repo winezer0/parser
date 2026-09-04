@@ -42,7 +42,7 @@ func TestResolveFileCaptureEndpointsUsesNearestPreviousBinding(t *testing.T) {
 	})
 
 	em := tsemitter.NewNodeEmitter(nil, "closure.go", "closure.go", basetypes.LanguageGo, result)
-	ResolveFileCaptureEndpoints(&em)
+	ResolveFileCaptureEndpoints(em)
 
 	if result.Edges[0].To != wantID {
 		t.Fatalf("capture endpoint mismatch: want %s, got %s", wantID, result.Edges[0].To)

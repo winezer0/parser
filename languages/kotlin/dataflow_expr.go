@@ -2,6 +2,7 @@ package kotlin
 
 import (
 	"github.com/winezer0/parser/basetypes"
+	"github.com/winezer0/parser/tsemitter"
 	sitter "github.com/winezer0/parser/tsitter"
 )
 
@@ -266,7 +267,7 @@ func (w *ktFlowWalker) ensureKotlinParamNode(paramID, name string, line, col int
 	}
 	w.em.Result.AddNode(w.em.PrepareNode(node))
 	toNode := basetypes.ToNode{ID: w.ownerID, IsResolved: true}
-	w.em.Result.AddEdge(w.em.PrepareEdge(basetypes.MakeEdge(paramID, toNode, basetypes.EdgeMemberOf, w.filePath, line)))
+	w.em.Result.AddEdge(w.em.PrepareEdge(w.em.Edge(tsemitter.EdgeSpec{From: paramID, To: toNode, Kind: basetypes.EdgeMemberOf, Line: line})))
 }
 
 // ensureKotlinLocalNode ensures that the local variable node exists, if it does not exist, create it
@@ -289,7 +290,7 @@ func (w *ktFlowWalker) ensureKotlinLocalNode(name string, line, col int) string 
 	}
 	w.em.Result.AddNode(w.em.PrepareNode(node))
 	toNode := basetypes.ToNode{ID: w.ownerID, IsResolved: true}
-	w.em.Result.AddEdge(w.em.PrepareEdge(basetypes.MakeEdge(id, toNode, basetypes.EdgeMemberOf, w.filePath, line)))
+	w.em.Result.AddEdge(w.em.PrepareEdge(w.em.Edge(tsemitter.EdgeSpec{From: id, To: toNode, Kind: basetypes.EdgeMemberOf, Line: line})))
 	return id
 }
 
@@ -299,7 +300,7 @@ func (w *ktFlowWalker) emitKotlinValueFlow(fromID, toID string, line int) {
 		return
 	}
 	toNode := basetypes.ToNode{ID: toID, IsResolved: true}
-	w.em.Result.AddEdge(w.em.PrepareEdge(basetypes.MakeEdge(fromID, toNode, basetypes.EdgeValueFlow, w.filePath, line)))
+	w.em.Result.AddEdge(w.em.PrepareEdge(w.em.Edge(tsemitter.EdgeSpec{From: fromID, To: toNode, Kind: basetypes.EdgeValueFlow, Line: line})))
 }
 
 // emitKotlinReturnsToExpr Emits if the expression contains a call to EdgeReturnsTo
@@ -322,7 +323,7 @@ func (w *ktFlowWalker) emitKotlinReturnsTo(call *sitter.Node, localID string, li
 	}
 	callTarget := w.kotlinCallSourceToNode(callee.Name)
 	toNode := basetypes.ToNode{ID: localID, IsResolved: true}
-	edge := basetypes.MakeEdge(basetypes.ToNodeIDWithContext(callTarget, w.em.Context), toNode, basetypes.EdgeReturnsTo, w.filePath, line)
+	edge := w.em.Edge(tsemitter.EdgeSpec{From: basetypes.ToNodeIDWithContext(callTarget, w.em.Context), To: toNode, Kind: basetypes.EdgeReturnsTo, Line: line})
 	edge.Meta = map[string]any{basetypes.MetaCalleeTarget: callee.Name}
 	w.em.Result.AddEdge(w.em.PrepareEdge(edge))
 }

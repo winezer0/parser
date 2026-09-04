@@ -302,7 +302,7 @@ func (p *ExtractPipeline) Run(filePath string, src []byte, pc *basetypes.ParserC
 	}
 
 	// Step 2: P0 node extraction (language controls the flow).
-	p.handler.ExtractNodes(src, &em, ctx)
+	p.handler.ExtractNodes(src, em, ctx)
 	// Build the shared file index after node extraction and before any optional stage.
 	ctx.SetFuncRangeIndex(basetypes.BuildFuncRangeIndex(result))
 	fileFactBuilder := basetypes.NewFileFactIndexBuilder(result, src, root)
@@ -317,7 +317,7 @@ func (p *ExtractPipeline) Run(filePath string, src []byte, pc *basetypes.ParserC
 	})
 
 	// Step 3: P2 post-processing is assembled once and executed in stage order.
-	runStages(p.optionalStages(src, &em, ctx), &result.Timing, result, p.options, ctx)
+	runStages(p.optionalStages(src, em, ctx), &result.Timing, result, p.options, ctx)
 
 	finalizeStarted := time.Now()
 	finalizeNodes, finalizeEdges := len(result.Nodes), len(result.Edges)
@@ -335,15 +335,15 @@ func (p *ExtractPipeline) Run(filePath string, src []byte, pc *basetypes.ParserC
 	}
 	// Unified post-processing: first resolve in-file local binding endpoints, then fill empty
 	// PkgName/QualName (consistent with LightweightPipeline).
-	langutils.ResolveFileLocalBindings(&em)
-	langutils.NormalizeEmptyKindEndpoints(&em)
-	langutils.ResolveFileSymbolEndpoints(&em)
-	langutils.ResolveFileCallableEndpoints(&em)
-	langutils.ResolveFileValueReferenceEndpoints(&em)
-	langutils.ResolveFileFieldEndpoints(&em)
-	langutils.ResolveFileCaptureEndpoints(&em)
-	langutils.MaterializeParserOwnedEndpoints(&em)
-	langutils.FillPkgNames(&em)
+	langutils.ResolveFileLocalBindings(em)
+	langutils.NormalizeEmptyKindEndpoints(em)
+	langutils.ResolveFileSymbolEndpoints(em)
+	langutils.ResolveFileCallableEndpoints(em)
+	langutils.ResolveFileValueReferenceEndpoints(em)
+	langutils.ResolveFileFieldEndpoints(em)
+	langutils.ResolveFileCaptureEndpoints(em)
+	langutils.MaterializeParserOwnedEndpoints(em)
+	langutils.FillPkgNames(em)
 	basetypes.CanonicalizeNodeIDs(result)
 	if err := basetypes.ValidateCanonicalNodeIDs(result); err != nil {
 		return finalizeFailure(fmt.Errorf("pipeline: canonical node contract: %w", err))

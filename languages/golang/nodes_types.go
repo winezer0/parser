@@ -71,7 +71,7 @@ func (h *GoHandler) emitTypeDecl(m prequery.QueryResult, em *tsemitter.NodeEmitt
 				target = embed
 			}
 			toNode := basetypes.ToNode{NodeKind: basetypes.KindType, Name: target, PkgName: alias, Language: basetypes.LanguageGo, IsResolved: false}
-			edgeComposes := basetypes.MakeEdge(node.ID, toNode, basetypes.EdgeComposes, em.FilePath, def.StartLine+1)
+			edgeComposes := em.Edge(tsemitter.EdgeSpec{From: node.ID, To: toNode, Kind: basetypes.EdgeComposes, Line: def.StartLine + 1})
 			edgeComposes.ResolutionState = basetypes.ResolutionUnresolved
 			edgeComposes.Origin = basetypes.OriginASTInferred
 			edgeComposes.Meta = map[string]any{
@@ -87,7 +87,7 @@ func (h *GoHandler) emitTypeDecl(m prequery.QueryResult, em *tsemitter.NodeEmitt
 		if isExtendsNewtypeBody(body.Node.Type()) {
 			if target := canonicalizeGoTypeRef(body.Text); target != "" {
 				toNode := basetypes.ToNode{NodeKind: basetypes.KindType, Name: target, Language: basetypes.LanguageGo, IsResolved: false}
-				edge := basetypes.MakeEdge(node.ID, toNode, basetypes.EdgeExtends, em.FilePath, def.StartLine+1)
+				edge := em.Edge(tsemitter.EdgeSpec{From: node.ID, To: toNode, Kind: basetypes.EdgeExtends, Line: def.StartLine + 1})
 				edge.ResolutionState = basetypes.ResolutionUnresolved
 				edge.Origin = basetypes.OriginASTInferred
 				em.Result.AddEdge(em.PrepareEdge(edge))
@@ -130,7 +130,7 @@ func (h *GoHandler) emitTypeAlias(m prequery.QueryResult, em *tsemitter.NodeEmit
 	if aliasType, ok := m.Captures["alias.type"]; ok && aliasType != nil {
 		if target := canonicalizeGoTypeRef(aliasType.Text); target != "" {
 			toNode := basetypes.ToNode{NodeKind: basetypes.KindType, Name: target, Language: basetypes.LanguageGo, IsResolved: false}
-			edge := basetypes.MakeEdge(node.ID, toNode, basetypes.EdgeAliases, em.FilePath, def.StartLine+1)
+			edge := em.Edge(tsemitter.EdgeSpec{From: node.ID, To: toNode, Kind: basetypes.EdgeAliases, Line: def.StartLine + 1})
 			edge.ResolutionState = basetypes.ResolutionUnresolved
 			edge.Origin = basetypes.OriginASTInferred
 			em.Result.AddEdge(em.PrepareEdge(edge))

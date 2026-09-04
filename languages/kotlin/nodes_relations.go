@@ -10,6 +10,7 @@ import (
 
 // emitKotlinTypeRelations emits extends/implements relationships of Kotlin types.
 func (h *KtHandler) emitKotlinTypeRelations(node *sitter.Node, src []byte, filePath string, fromID string, result *basetypes.ExtractionResult) {
+	em := tsemitter.NewNodeEmitter(nil, filePath, "", basetypes.LanguageKotlin, result)
 	if node == nil {
 		return
 	}
@@ -31,7 +32,7 @@ func (h *KtHandler) emitKotlinTypeRelations(node *sitter.Node, src []byte, fileP
 			targetKind = basetypes.KindInterface
 		}
 		toNode := basetypes.ToNode{Name: typeName, Language: basetypes.LanguageKotlin, NodeKind: targetKind, IsResolved: false}
-		edge := basetypes.MakeEdge(fromID, toNode, kind, filePath, int(child.StartPoint().Row)+1)
+		edge := em.Edge(tsemitter.EdgeSpec{From: fromID, To: toNode, Kind: kind, Line: int(child.StartPoint().Row) + 1})
 		if kind == basetypes.EdgeImplements {
 			basetypes.SetRelationSubtype(edge, basetypes.RelationSubtypeInterfaceImpl)
 		}
@@ -91,7 +92,7 @@ func (h *KtHandler) emitKotlinEnumMembers(node *sitter.Node, src []byte, ownerID
 		enumMemberNode = em.PrepareNode(enumMemberNode)
 		result.AddNode(enumMemberNode)
 		toNode := basetypes.ToNode{ID: ownerID, IsResolved: true}
-		edge := basetypes.MakeEdge(enumMemberNode.ID, toNode, basetypes.EdgeMemberOf, filePath, int(entry.StartPoint().Row)+1)
+		edge := em.Edge(tsemitter.EdgeSpec{From: enumMemberNode.ID, To: toNode, Kind: basetypes.EdgeMemberOf, Line: int(entry.StartPoint().Row) + 1})
 		result.AddEdge(em.PrepareEdge(edge))
 	}
 }

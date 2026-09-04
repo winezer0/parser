@@ -1,10 +1,12 @@
 package golang
 
+import "github.com/winezer0/parser/tsemitter"
+
 import "github.com/winezer0/parser/basetypes"
 
 // emitCallArgument emits one argument edge for a complex-flow call.
 func (w *goFlowWalker) emitCallArgument(source string, callee basetypes.ToNode, line, position int, classification basetypes.TargetClassification, cs callSemantics, queryKey string, statementCall bool) {
-	edge := basetypes.MakeEdge(source, callee, basetypes.EdgeArgOf, w.filePath, line)
+	edge := w.em.Edge(tsemitter.EdgeSpec{From: source, To: callee, Kind: basetypes.EdgeArgOf, Line: line})
 	classification.ApplyToEdge(edge)
 	edge.Origin = basetypes.OriginASTInferred
 	edge.Meta = goCallArgumentMeta(cs, queryKey, statementCall)
@@ -33,7 +35,7 @@ func (w *goFlowWalker) emitReturnsTo(calleeText string, lhsLocals []string, line
 			continue
 		}
 		toNode := basetypes.ToNode{ID: lhs, IsResolved: true}
-		edge := basetypes.MakeEdge(calleeText, toNode, basetypes.EdgeReturnsTo, w.filePath, line)
+		edge := w.em.Edge(tsemitter.EdgeSpec{From: calleeText, To: toNode, Kind: basetypes.EdgeReturnsTo, Line: line})
 		edge.Origin = basetypes.OriginASTInferred
 		edge.Meta = map[string]any{
 			basetypes.MetaReturnsToCall: true, basetypes.MetaCallLine: line,

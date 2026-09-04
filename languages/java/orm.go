@@ -141,8 +141,8 @@ func (h *JavaHandler) emitJavaORMEdges(classNode *sitter.Node, src []byte, class
 			To:   basetypes.ToNode{ID: table.ID, IsResolved: true},
 			Kind: basetypes.EdgeModelsTable,
 			Line: model.line,
+			Meta: model.meta,
 		})
-		edge.Meta = model.meta
 		result.AddEdge(edge)
 	}
 }

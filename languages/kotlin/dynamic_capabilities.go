@@ -24,12 +24,13 @@ func (h *KtHandler) ProcessCalls(src []byte, em *tsemitter.NodeEmitter, ctx *bas
 }
 
 func (h *KtHandler) emitKotlinTypedAsEdge(fromID string, rawType, filePath string, line int, result *basetypes.ExtractionResult) {
+	em := tsemitter.NewNodeEmitter(nil, filePath, "", basetypes.LanguageKotlin, result)
 	typeName := normalizeKotlinTypeName(rawType)
 	if typeName == "" {
 		return
 	}
 	toNode := basetypes.ToNode{NodeKind: basetypes.KindType, Name: typeName, Language: basetypes.LanguageKotlin, IsResolved: false}
-	edge := basetypes.MakeEdge(fromID, toNode, basetypes.EdgeTypedAs, filePath, line)
+	edge := em.Edge(tsemitter.EdgeSpec{From: fromID, To: toNode, Kind: basetypes.EdgeTypedAs, Line: line})
 	edge.ResolutionState = basetypes.ResolutionUnresolved
 	edge.Origin = basetypes.OriginASTInferred
 	result.AddEdge(edge)

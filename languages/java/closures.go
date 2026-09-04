@@ -21,7 +21,6 @@ func walkJavaNodes(node *sitter.Node, fn func(*sitter.Node) bool) {
 
 // emitJavaClosureNodes traverses lambda_expression closures in function body, emits KindClosure + EdgeMemberOf
 func (h *JavaHandler) emitJavaClosureNodes(ownerID string, ownerStartLine int, body *sitter.Node, src []byte, em *tsemitter.NodeEmitter) {
-	filePath := em.FilePath
 	result := em.Result
 	if body == nil {
 		return
@@ -32,28 +31,17 @@ func (h *JavaHandler) emitJavaClosureNodes(ownerID string, ownerStartLine int, b
 		}
 		startLine := int(n.StartPoint().Row) + 1
 		closureName := basetypes.MakeClosureName(startLine)
-		node := &basetypes.Node{
-			Kind:      basetypes.KindClosure,
-			Name:      closureName,
-			TypeName:  basetypes.ShortModuleName(ownerID),
-			FilePath:  filePath,
-			StartLine: startLine,
-			EndLine:   int(n.EndPoint().Row) + 1,
-			Language:  basetypes.LanguageJava,
-			Meta:      map[string]any{basetypes.MetaIsClosure: true},
-		}
-		node = em.PrepareNode(node)
+		node := em.Node(tsemitter.NodeSpec{
+			Kind: basetypes.KindClosure, Name: closureName, TypeName: basetypes.ShortModuleName(ownerID),
+			StartLine: startLine, EndLine: int(n.EndPoint().Row) + 1,
+			Language: basetypes.LanguageJava, Meta: map[string]any{basetypes.MetaIsClosure: true},
+		})
 		closureID := node.ID
 		result.AddNode(node)
-		edge := &basetypes.Edge{
-			From:       closureID,
-			To:         ownerID,
-			Kind:       basetypes.EdgeMemberOf,
-			SourceFile: filePath,
-			Line:       startLine,
-			Origin:     basetypes.OriginASTResolved,
-		}
-		result.AddEdge(em.PrepareEdge(edge))
+		result.AddEdge(em.Edge(tsemitter.EdgeSpec{
+			From: closureID, To: basetypes.ToNode{ID: ownerID, IsResolved: true},
+			Kind: basetypes.EdgeMemberOf, Line: startLine, Origin: basetypes.OriginASTResolved,
+		}))
 		return false
 	})
 }

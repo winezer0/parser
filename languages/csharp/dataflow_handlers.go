@@ -1,6 +1,7 @@
 package csharp
 
 import (
+	"github.com/winezer0/parser/tsemitter"
 	"strings"
 
 	"github.com/winezer0/parser/basetypes"
@@ -172,7 +173,7 @@ func (w *csFlowWalker) handleCall(node *sitter.Node) {
 				meta[basetypes.MetaSemanticCategory] = cs.category
 				meta[basetypes.MetaHelper] = cs.helper
 			}
-			edge := basetypes.MakeEdge(srcID, calleeToNode, basetypes.EdgeArgOf, w.filePath, line)
+			edge := w.em.Edge(tsemitter.EdgeSpec{From: srcID, To: calleeToNode, Kind: basetypes.EdgeArgOf, Line: line})
 			edge.Meta = meta
 			w.em.Result.AddEdge(w.em.PrepareEdge(edge))
 		}
@@ -217,7 +218,7 @@ func (w *csFlowWalker) handleReturn(node *sitter.Node) {
 			w.facts.AddReturn(basetypes.ReturnFact{Source: srcID, Target: w.ownerID, Line: line, Kind: kind})
 			continue
 		}
-		w.em.Result.AddEdge(w.em.PrepareEdge(basetypes.MakeEdge(srcID, ownerNode, kind, w.filePath, line)))
+		w.em.Result.AddEdge(w.em.PrepareEdge(w.em.Edge(tsemitter.EdgeSpec{From: srcID, To: ownerNode, Kind: kind, Line: line})))
 	}
 }
 
@@ -231,7 +232,7 @@ func (w *csFlowWalker) handleMemberRead(node *sitter.Node) {
 	}
 	line := int(node.StartPoint().Row) + 1
 	toNode := basetypes.ToNode{ID: fieldID, IsResolved: true}
-	edge := basetypes.MakeEdge(w.ownerID, toNode, basetypes.EdgeReads, w.filePath, line)
+	edge := w.em.Edge(tsemitter.EdgeSpec{From: w.ownerID, To: toNode, Kind: basetypes.EdgeReads, Line: line})
 	edge.Meta = map[string]any{basetypes.MetaReceiverType: receiverType}
 	if f, ok := w.fieldIndex[receiverType+"::"+extractMemberName(node, w.src)]; ok && f.isStatic {
 		edge.Meta[basetypes.MetaIsStaticAccess] = true

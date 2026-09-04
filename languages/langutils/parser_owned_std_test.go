@@ -26,7 +26,7 @@ func TestMaterializeParserOwnedEndpointsKeepsStdPackageCallUnresolved(t *testing
 	})
 
 	em := tsemitter.NewNodeEmitter(nil, "main.go", "main.go", basetypes.LanguageGo, result)
-	MaterializeParserOwnedEndpoints(&em)
+	MaterializeParserOwnedEndpoints(em)
 
 	target := basetypes.ToNodeFromID(result.Edges[0].From)
 	if target.IsResolved || target.NodeKind != basetypes.KindMethod || target.Name != "CombinedOutput" || target.PkgName != "os/exec" {
@@ -56,7 +56,7 @@ func TestMaterializeParserOwnedEndpointsCreatesGoStdPackageVariableNode(t *testi
 	})
 
 	em := tsemitter.NewNodeEmitter(nil, "main.go", "main.go", basetypes.LanguageGo, result)
-	MaterializeParserOwnedEndpoints(&em)
+	MaterializeParserOwnedEndpoints(em)
 
 	target := basetypes.ToNodeFromID(result.Edges[0].From)
 	if !target.IsResolved || target.NodeKind != basetypes.KindVariable || target.Name != goVarUTC || target.PkgName != goPkgTime {
@@ -85,7 +85,7 @@ func TestMaterializeParserOwnedEndpointsCreatesGoQueryGetNode(t *testing.T) {
 	})
 
 	em := tsemitter.NewNodeEmitter(nil, "main.go", "main.go", basetypes.LanguageGo, result)
-	MaterializeParserOwnedEndpoints(&em)
+	MaterializeParserOwnedEndpoints(em)
 
 	target := basetypes.ToNodeFromID(result.Edges[0].From)
 	if !target.IsResolved || target.NodeKind != basetypes.KindMethod || target.Name != goMethodGet || target.PkgName != goPkgNetURL || target.TypeName != goTypeURLVals {
@@ -117,7 +117,7 @@ func TestMaterializeParserOwnedEndpointsDoesNotMaterializeGenericStdArgOfSelecto
 	})
 
 	em := tsemitter.NewNodeEmitter(nil, "main.go", "main.go", basetypes.LanguageGo, result)
-	MaterializeParserOwnedEndpoints(&em)
+	MaterializeParserOwnedEndpoints(em)
 
 	if result.Edges[0].From != fromID {
 		t.Fatalf("generic std selector arg_of should remain unresolved: got %s", result.Edges[0].From)

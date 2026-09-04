@@ -178,13 +178,12 @@ func (h *RustHandler) emitUse(m prequery.QueryResult, em *tsemitter.NodeEmitter,
 		em.Result.AddEdge(em.Edge(tsemitter.EdgeSpec{From: em.FileID, To: basetypes.ToNode{ID: node.ID, IsResolved: true}, Kind: basetypes.EdgeContains, Line: line}))
 		toNode := basetypes.ToNode{NodeKind: basetypes.KindImport, PkgName: info.path, Name: info.importedName, ImportType: basetypes.ImportTypeModule, Alias: info.alias, IsResolved: true}
 		basetypes.ApplyParserContextToToNode(&toNode, em.Context)
-		edge := basetypes.MakeEdge(em.FileID, toNode, basetypes.EdgeImports, em.FilePath, line)
-		basetypes.ImportTargetClassification(info.source).ApplyToEdge(edge)
-		edge.Meta = map[string]any{
+		edge := em.Edge(tsemitter.EdgeSpec{From: em.FileID, To: toNode, Kind: basetypes.EdgeImports, Line: line, Meta: map[string]any{
 			basetypes.MetaImportedName: info.importedName,
 			basetypes.MetaImportPath:   rustImportModulePath(info.path, info.importedName),
 			basetypes.MetaBindingKind:  info.bindingKind,
-		}
+		}})
+		basetypes.ImportTargetClassification(info.source).ApplyToEdge(edge)
 		if info.alias != "" {
 			edge.Alias = info.alias
 		}

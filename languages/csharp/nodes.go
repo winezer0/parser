@@ -255,7 +255,7 @@ func (h *CSharpHandler) emitUsing(m prequery.QueryResult, em *tsemitter.NodeEmit
 	em.Result.AddEdge(em.Edge(tsemitter.EdgeSpec{From: em.FileID, To: basetypes.ToNode{ID: node.ID, IsResolved: true}, Kind: basetypes.EdgeContains, Line: line}))
 	toNode := buildCSharpImportToNode(info)
 	basetypes.ApplyParserContextToToNode(&toNode, em.Context)
-	edge := basetypes.MakeEdge(em.FileID, toNode, basetypes.EdgeImports, em.FilePath, line)
+	edge := em.Edge(tsemitter.EdgeSpec{From: em.FileID, To: toNode, Kind: basetypes.EdgeImports, Line: line})
 	basetypes.ImportTargetClassification(info.source).ApplyToEdge(edge)
 	if info.alias != "" {
 		edge.Alias = info.alias
@@ -273,6 +273,7 @@ func (h *CSharpHandler) emitUsing(m prequery.QueryResult, em *tsemitter.NodeEmit
 }
 
 func (h *CSharpHandler) emitContainerTypeRelations(node *sitter.Node, src []byte, filePath string, fromID string, kind string, result *basetypes.ExtractionResult) {
+	em := tsemitter.NewNodeEmitter(nil, filePath, "", basetypes.LanguageCSharp, result)
 	baseList := node.ChildByFieldName("base_list")
 	if baseList == nil {
 		for index := 0; index < int(node.NamedChildCount()); index++ {
@@ -307,7 +308,7 @@ func (h *CSharpHandler) emitContainerTypeRelations(node *sitter.Node, src []byte
 			toKind = basetypes.KindInterface
 		}
 		toNode := basetypes.ToNode{Name: name, Language: basetypes.LanguageCSharp, NodeKind: toKind, IsResolved: false}
-		edge := basetypes.MakeEdge(fromID, toNode, edgeKind, filePath, int(baseList.StartPoint().Row)+1)
+		edge := em.Edge(tsemitter.EdgeSpec{From: fromID, To: toNode, Kind: edgeKind, Line: int(baseList.StartPoint().Row) + 1})
 		if edgeKind == basetypes.EdgeImplements {
 			basetypes.SetRelationSubtype(edge, basetypes.RelationSubtypeInterfaceImpl)
 		}

@@ -66,7 +66,7 @@ func (h *JSHandler) emitClass(m prequery.QueryResult, em *tsemitter.NodeEmitter,
 					text = text[idx+1:]
 				}
 				toNode := basetypes.ToNode{Name: text, Language: basetypes.LanguageJavaScript, NodeKind: basetypes.KindType, IsResolved: false}
-				em.Result.AddEdge(em.PrepareEdge(basetypes.MakeEdge(id, toNode, basetypes.EdgeExtends, em.FilePath, def.StartLine+1)))
+				em.Result.AddEdge(em.PrepareEdge(em.Edge(tsemitter.EdgeSpec{From: id, To: toNode, Kind: basetypes.EdgeExtends, Line: def.StartLine + 1})))
 			}
 		}
 	}
@@ -105,7 +105,7 @@ func (h *JSHandler) emitMethod(m prequery.QueryResult, em *tsemitter.NodeEmitter
 	if className != "" {
 		// Where is the level
 		if owner := findJSClassOwnerID(em, em.Root, className, src); owner.ID != "" {
-			edge := basetypes.MakeEdge(methodID, owner, basetypes.EdgeMemberOf, em.FilePath, def.StartLine+1)
+			edge := em.Edge(tsemitter.EdgeSpec{From: methodID, To: owner, Kind: basetypes.EdgeMemberOf, Line: def.StartLine + 1})
 			em.Result.AddEdge(em.PrepareEdge(edge))
 		}
 	}
@@ -125,7 +125,7 @@ func (h *JSHandler) emitClassArrowField(m prequery.QueryResult, em *tsemitter.No
 	h.emitJSFunctionShapeSubGraph(methodID, def.Node, src, em, def.StartLine+1)
 	// Where is the level
 	if owner := findJSClassOwnerID(em, em.Root, className, src); owner.ID != "" {
-		edge := basetypes.MakeEdge(methodID, owner, basetypes.EdgeMemberOf, em.FilePath, def.StartLine+1)
+		edge := em.Edge(tsemitter.EdgeSpec{From: methodID, To: owner, Kind: basetypes.EdgeMemberOf, Line: def.StartLine + 1})
 		em.Result.AddEdge(em.PrepareEdge(edge))
 	}
 }

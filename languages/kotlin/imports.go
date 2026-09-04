@@ -40,20 +40,19 @@ func (h *KtHandler) emitImport(m prequery.QueryResult, em *tsemitter.NodeEmitter
 	em.PrepareNode(node)
 	em.Result.AddNode(em.PrepareNode(node))
 	toNode1 := basetypes.ToNode{ID: node.ID, IsResolved: true}
-	edge1 := basetypes.MakeEdge(em.FileID, toNode1, basetypes.EdgeContains, em.FilePath, line)
+	edge1 := em.Edge(tsemitter.EdgeSpec{From: em.FileID, To: toNode1, Kind: basetypes.EdgeContains, Line: line})
 	em.Result.AddEdge(em.PrepareEdge(edge1))
 	toNode := basetypes.ToNode{NodeKind: basetypes.KindImport, PkgName: info.path, Name: info.importedName, ImportType: basetypes.ImportTypeModule, Alias: info.alias, IsResolved: true}
 	if info.alias == "" {
 		toNode = basetypes.ToNode{NodeKind: basetypes.KindImport, PkgName: info.path, Name: info.importedName, ImportType: basetypes.ImportTypeModule, Language: basetypes.LanguageKotlin, IsResolved: false}
 	}
 	basetypes.ApplyParserContextToToNode(&toNode, em.Context)
-	edge := basetypes.MakeEdge(em.FileID, toNode, basetypes.EdgeImports, em.FilePath, line)
-	basetypes.ImportTargetClassification(info.source).ApplyToEdge(edge)
-	edge.Meta = map[string]any{
+	edge := em.Edge(tsemitter.EdgeSpec{From: em.FileID, To: toNode, Kind: basetypes.EdgeImports, Line: line, Meta: map[string]any{
 		basetypes.MetaImportedName: info.importedName,
 		basetypes.MetaImportPath:   kotlinImportModulePath(info.path, info.importedName),
 		basetypes.MetaBindingKind:  info.bindingKind,
-	}
+	}})
+	basetypes.ImportTargetClassification(info.source).ApplyToEdge(edge)
 	if info.alias != "" {
 		edge.Alias = info.alias
 	}

@@ -2,6 +2,7 @@ package java
 
 import (
 	"github.com/winezer0/parser/basetypes"
+	"github.com/winezer0/parser/tsemitter"
 	sitter "github.com/winezer0/parser/tsitter"
 )
 
@@ -250,7 +251,7 @@ func (w *javaFlowWalker) javaEnsureLocalNode(name string, line int, typeName str
 	}
 	w.em.Result.AddNode(w.em.PrepareNode(node))
 	toNode := basetypes.ToNode{ID: w.ownerID, IsResolved: true}
-	edge := basetypes.MakeEdge(idStr, toNode, basetypes.EdgeMemberOf, w.filePath, line)
+	edge := w.em.Edge(tsemitter.EdgeSpec{From: idStr, To: toNode, Kind: basetypes.EdgeMemberOf, Line: line})
 	w.em.Result.AddEdge(w.em.PrepareEdge(edge))
 	return idStr
 }
@@ -261,7 +262,7 @@ func (w *javaFlowWalker) emitJavaValueFlow(fromNodes []string, toNodeID string, 
 			continue
 		}
 		toNode := basetypes.ToNode{ID: toNodeID, IsResolved: true}
-		edge := basetypes.MakeEdge(from, toNode, basetypes.EdgeValueFlow, w.filePath, line)
+		edge := w.em.Edge(tsemitter.EdgeSpec{From: from, To: toNode, Kind: basetypes.EdgeValueFlow, Line: line})
 		w.em.Result.AddEdge(w.em.PrepareEdge(edge))
 	}
 }
@@ -273,9 +274,8 @@ func (w *javaFlowWalker) emitJavaArgOf(argSources []string, callee string, argIn
 		if src == "" {
 			continue
 		}
-		edge := basetypes.MakeEdge(src, calleeNode, basetypes.EdgeArgOf, w.filePath, line)
+		edge := w.em.Edge(tsemitter.EdgeSpec{From: src, To: calleeNode, Kind: basetypes.EdgeArgOf, Line: line, Meta: map[string]any{basetypes.MetaArgIndex: argIndex}})
 		edge.ResolutionState = basetypes.ResolutionUnresolved
-		edge.Meta = map[string]any{basetypes.MetaArgIndex: argIndex}
 		w.em.Result.AddEdge(w.em.PrepareEdge(edge))
 	}
 }
@@ -288,13 +288,10 @@ func (w *javaFlowWalker) emitJavaTaggedArgOf(argSources []string, callee string,
 		if src == "" {
 			continue
 		}
-		edge := basetypes.MakeEdge(src, calleeNode, basetypes.EdgeArgOf, w.filePath, line)
+		edge := w.em.Edge(tsemitter.EdgeSpec{From: src, To: calleeNode, Kind: basetypes.EdgeArgOf, Line: line, Meta: map[string]any{
+			basetypes.MetaArgIndex: argIndex, basetypes.MetaSemanticCategory: category, basetypes.MetaHelper: helper,
+		}})
 		edge.ResolutionState = basetypes.ResolutionUnresolved
-		edge.Meta = map[string]any{
-			basetypes.MetaArgIndex:         argIndex,
-			basetypes.MetaSemanticCategory: category,
-			basetypes.MetaHelper:           helper,
-		}
 		w.em.Result.AddEdge(w.em.PrepareEdge(edge))
 	}
 }
@@ -305,6 +302,6 @@ func (w *javaFlowWalker) emitJavaReturnsTo(fromNodes []string, line int) {
 		if from == "" {
 			continue
 		}
-		w.em.Result.AddEdge(w.em.PrepareEdge(basetypes.MakeEdge(from, ownerNode, basetypes.EdgeReturnsTo, w.filePath, line)))
+		w.em.Result.AddEdge(w.em.PrepareEdge(w.em.Edge(tsemitter.EdgeSpec{From: from, To: ownerNode, Kind: basetypes.EdgeReturnsTo, Line: line})))
 	}
 }

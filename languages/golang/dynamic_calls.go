@@ -24,7 +24,7 @@ func (h *GoHandler) emitGoDynamicCallEdge(c goDeferredCall, callerID string, ten
 		Language: basetypes.LanguageGo, ScopeID: parserContextScopeID(em.Context), IsResolved: false,
 		ArgCount: langutils.CountFieldArguments(c.callNode, "arguments"),
 	}
-	edge := basetypes.MakeEdge(callerID, toNode, basetypes.EdgeCalls, em.FilePath, c.line)
+	edge := em.Edge(tsemitter.EdgeSpec{From: callerID, To: toNode, Kind: basetypes.EdgeCalls, Line: c.line})
 	edge.ResolutionState = basetypes.ResolutionUnresolved
 	fact := basetypes.DynamicCallFact{
 		Mechanism: basetypes.DynamicMechanismReflection, Expression: expression,

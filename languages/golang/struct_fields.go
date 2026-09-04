@@ -183,16 +183,18 @@ func (h *GoHandler) emitGoEmbeddedComposeEdge(field goStructFieldDecl, ctx goStr
 			toNode = basetypes.ToNode{ID: existingID, IsResolved: true}
 		}
 	}
-	edge := basetypes.MakeEdge(ctx.ownerID, toNode, basetypes.EdgeComposes, ctx.em.FilePath, int(field.typeNode.StartPoint().Row)+1)
+	edge := ctx.em.Edge(tsemitter.EdgeSpec{
+		From: ctx.ownerID, To: toNode, Kind: basetypes.EdgeComposes, Line: int(field.typeNode.StartPoint().Row) + 1,
+		Meta: map[string]any{
+			basetypes.MetaCompositionKind: basetypes.CompositionKindEmbedded,
+			basetypes.MetaPromotesMethods: true,
+			basetypes.MetaEmbeddedPointer: field.pointer,
+		},
+	})
 	if !toNode.IsResolved {
 		edge.ResolutionState = basetypes.ResolutionUnresolved
 	}
 	edge.Origin = basetypes.OriginASTInferred
-	edge.Meta = map[string]any{
-		basetypes.MetaCompositionKind: basetypes.CompositionKindEmbedded,
-		basetypes.MetaPromotesMethods: true,
-		basetypes.MetaEmbeddedPointer: field.pointer,
-	}
 	ctx.em.Result.AddEdge(ctx.em.PrepareEdge(edge))
 }
 

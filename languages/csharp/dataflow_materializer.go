@@ -12,21 +12,21 @@ func materializeCSBaseFacts(facts *basetypes.FlowFactBuilder, em *tsemitter.Node
 	}
 	for _, fact := range facts.Assignments {
 		if fact.Source != "" && fact.Target != "" {
-			em.Result.AddEdge(em.PrepareEdge(basetypes.MakeEdge(fact.Source, basetypes.ToNodeFromID(fact.Target), basetypes.EdgeValueFlow, em.FilePath, fact.Line)))
+			em.Result.AddEdge(em.PrepareEdge(em.Edge(tsemitter.EdgeSpec{From: fact.Source, To: basetypes.ToNodeFromID(fact.Target), Kind: basetypes.EdgeValueFlow, Line: fact.Line})))
 		}
 	}
 	for _, fact := range facts.Returns {
-		em.Result.AddEdge(em.PrepareEdge(basetypes.MakeEdge(fact.Source, basetypes.ToNodeFromID(fact.Target), fact.Kind, em.FilePath, fact.Line)))
+		em.Result.AddEdge(em.PrepareEdge(em.Edge(tsemitter.EdgeSpec{From: fact.Source, To: basetypes.ToNodeFromID(fact.Target), Kind: fact.Kind, Line: fact.Line})))
 	}
 	for _, fact := range facts.Calls {
 		for _, arg := range fact.ArgumentFacts {
-			edge := basetypes.MakeEdge(arg.Source, fact.CalleeNode, basetypes.EdgeArgOf, em.FilePath, fact.CallLine)
+			edge := em.Edge(tsemitter.EdgeSpec{From: arg.Source, To: fact.CalleeNode, Kind: basetypes.EdgeArgOf, Line: fact.CallLine})
 			edge.Meta = arg.Meta
 			edge.Meta[basetypes.MetaArgPosition] = arg.Position
 			em.Result.AddEdge(em.PrepareEdge(edge))
 		}
 		for _, result := range fact.ResultFacts {
-			edge := basetypes.MakeEdge(result.Source, basetypes.ToNodeFromID(result.Target), basetypes.EdgeReturnsTo, em.FilePath, fact.CallLine)
+			edge := em.Edge(tsemitter.EdgeSpec{From: result.Source, To: basetypes.ToNodeFromID(result.Target), Kind: basetypes.EdgeReturnsTo, Line: fact.CallLine})
 			edge.Meta = result.Meta
 			em.Result.AddEdge(em.PrepareEdge(edge))
 		}

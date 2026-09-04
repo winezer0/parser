@@ -119,7 +119,6 @@ func extractPyParamName(param *sitter.Node, src []byte) string {
 // When a parameter has no type annotation, such as identifier/default_parameter/list_splat_pattern,
 // it falls back to TypeNameAny so every parameter still has a type edge.
 func (h *PyHandler) emitPyParamTypeEdge(paramID string, param *sitter.Node, src []byte, em *tsemitter.NodeEmitter, line int) {
-	filePath := em.FilePath
 	result := em.Result
 	if param == nil {
 		return
@@ -155,7 +154,7 @@ func (h *PyHandler) emitPyParamTypeEdge(paramID string, param *sitter.Node, src 
 		NodeKind: basetypes.KindType, Name: typeName,
 		Language: basetypes.LanguagePython, IsResolved: false,
 	}
-	edge := basetypes.MakeEdge(paramID, toNode, basetypes.EdgeTypedAs, filePath, line)
+	edge := em.Edge(tsemitter.EdgeSpec{From: paramID, To: toNode, Kind: basetypes.EdgeTypedAs, Line: line})
 	edge.ResolutionState = basetypes.ResolutionUnresolved
 	edge.Origin = basetypes.OriginASTInferred
 	result.AddEdge(em.PrepareEdge(edge))
@@ -177,7 +176,6 @@ func pyReturnTypeRaw(funcNode *sitter.Node, src []byte) string {
 
 // emitPyReturnEdges emits return edges and supports PEP-604 union splitting.
 func (h *PyHandler) emitPyReturnEdges(ownerID, returnType string, line int, em *tsemitter.NodeEmitter) {
-	filePath := em.FilePath
 	result := em.Result
 	types := pyResolveUnionType(returnType)
 	if len(types) == 0 {
@@ -190,7 +188,7 @@ func (h *PyHandler) emitPyReturnEdges(ownerID, returnType string, line int, em *
 			NodeKind: basetypes.KindType, Name: rt,
 			Language: basetypes.LanguagePython, IsResolved: false,
 		}
-		edge := basetypes.MakeEdge(ownerID, toNode, basetypes.EdgeReturns, filePath, line)
+		edge := em.Edge(tsemitter.EdgeSpec{From: ownerID, To: toNode, Kind: basetypes.EdgeReturns, Line: line})
 		edge.ResolutionState = basetypes.ResolutionUnresolved
 		edge.Origin = basetypes.OriginASTInferred
 		result.AddEdge(em.PrepareEdge(edge))
@@ -205,10 +203,9 @@ func (h *PyHandler) emitPyReturnEdges(ownerID, returnType string, line int, em *
 			NodeKind: basetypes.KindType, Name: rt,
 			Language: basetypes.LanguagePython, IsResolved: false,
 		}
-		edge := basetypes.MakeEdge(ownerID, toNode, basetypes.EdgeReturns, filePath, line)
+		edge := em.Edge(tsemitter.EdgeSpec{From: ownerID, To: toNode, Kind: basetypes.EdgeReturns, Line: line, Meta: map[string]any{basetypes.MetaPosition: i}})
 		edge.ResolutionState = basetypes.ResolutionUnresolved
 		edge.Origin = basetypes.OriginASTInferred
-		edge.Meta = map[string]any{basetypes.MetaPosition: i}
 		result.AddEdge(em.PrepareEdge(edge))
 	}
 }
@@ -258,7 +255,7 @@ func (h *PyHandler) emitPyGenericParamNodes(ownerID string, funcNode *sitter.Nod
 			NodeKind: basetypes.KindType, Name: basetypes.TypeNameAny,
 			Language: basetypes.LanguagePython, IsResolved: false,
 		}
-		edgeGP := basetypes.MakeEdge(gpID, toNodeGP, basetypes.EdgeTypedAs, filePath, line)
+		edgeGP := em.Edge(tsemitter.EdgeSpec{From: gpID, To: toNodeGP, Kind: basetypes.EdgeTypedAs, Line: line})
 		edgeGP.ResolutionState = basetypes.ResolutionUnresolved
 		edgeGP.Origin = basetypes.OriginASTInferred
 		result.AddEdge(edgeGP)

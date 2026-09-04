@@ -249,7 +249,7 @@ func (h *CHandler) emitKindType(m prequery.QueryResult, prefix string, em *tsemi
 	if prefix == "typedef" {
 		if target := cTypedefUnderlyingType(def.Node, name, src); target != "" {
 			toNode := basetypes.ToNode{NodeKind: basetypes.KindType, Name: target, Language: basetypes.LanguageC, IsResolved: false}
-			edge := basetypes.MakeEdge(nodeAuto168.ID, toNode, basetypes.EdgeAliases, em.FilePath, def.StartLine+1)
+			edge := em.Edge(tsemitter.EdgeSpec{From: nodeAuto168.ID, To: toNode, Kind: basetypes.EdgeAliases, Line: def.StartLine + 1})
 			edge.Origin = basetypes.OriginASTInferred
 			em.Result.AddEdge(em.PrepareEdge(edge))
 		}
@@ -325,11 +325,11 @@ func (h *CHandler) emitInclude(m prequery.QueryResult, em *tsemitter.NodeEmitter
 	em.Result.AddNode(em.PrepareNode(node))
 
 	toNode1 := basetypes.ToNode{ID: node.ID, IsResolved: true}
-	edge1 := basetypes.MakeEdge(em.FileID, toNode1, basetypes.EdgeContains, em.FilePath, line)
+	edge1 := em.Edge(tsemitter.EdgeSpec{From: em.FileID, To: toNode1, Kind: basetypes.EdgeContains, Line: line})
 	em.Result.AddEdge(em.PrepareEdge(edge1))
 
 	toNode2 := basetypes.ToNode{NodeKind: basetypes.KindImport, PkgName: includePath, Name: includePath, ImportType: importType, Language: basetypes.LanguageC, IsResolved: false}
-	edge2 := basetypes.MakeEdge(em.FileID, toNode2, basetypes.EdgeImports, em.FilePath, line)
+	edge2 := em.Edge(tsemitter.EdgeSpec{From: em.FileID, To: toNode2, Kind: basetypes.EdgeImports, Line: line})
 	basetypes.ImportTargetClassification(importSource).ApplyToEdge(edge2)
 	edge2.Meta = basetypes.ApplyImportClassificationMeta(map[string]any{basetypes.MetaIncludeKind: importType}, importSource)
 	em.Result.AddImportBindingFact(basetypes.ImportBindingFact{

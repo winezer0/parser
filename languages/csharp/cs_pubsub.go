@@ -57,9 +57,8 @@ func (h *CSharpHandler) ProcessPubSub(src []byte, em *tsemitter.NodeEmitter, ctx
 		if _, ok := seen[topicID]; !ok {
 			seen[topicID] = struct{}{}
 			contractID := graphrelations.BuildTopicContractID(transport, "", e.topic)
-			node := &basetypes.Node{
-				ID: topicID, Kind: basetypes.KindEvent, Name: e.topic,
-				FilePath: em.FilePath, Language: basetypes.LanguageCSharp, Ecosys: "pubsub",
+			node := em.Node(tsemitter.NodeSpec{
+				Kind: basetypes.KindEvent, Name: e.topic, Language: basetypes.LanguageCSharp, Ecosys: "pubsub",
 				StartLine: e.line, EndLine: e.line,
 				Meta: map[string]any{
 					basetypes.MetaEventKind:  basetypes.EventKindPubSub,
@@ -68,8 +67,8 @@ func (h *CSharpHandler) ProcessPubSub(src []byte, em *tsemitter.NodeEmitter, ctx
 					basetypes.MetaRole:       basetypes.PubSubRoleUnknown,
 					basetypes.MetaContractID: contractID,
 				},
-			}
-			em.Result.AddNode(em.PrepareNode(node))
+			})
+			em.Result.AddNode(node)
 		}
 		if e.role == basetypes.PubSubRoleUnknown {
 			continue
@@ -78,12 +77,11 @@ func (h *CSharpHandler) ProcessPubSub(src []byte, em *tsemitter.NodeEmitter, ctx
 		if e.role == basetypes.PubSubRoleSubscribe {
 			edgeKind = basetypes.EdgeListensOn
 		}
-		edge := &basetypes.Edge{
-			From: callerID, To: topicID, Kind: edgeKind,
-			SourceFile: em.FilePath, Line: e.line, Origin: basetypes.OriginASTInferred,
+		em.Result.AddEdge(em.Edge(tsemitter.EdgeSpec{
+			From: callerID, To: basetypes.ToNode{ID: topicID, IsResolved: true}, Kind: edgeKind,
+			Line: e.line, Origin: basetypes.OriginASTInferred,
 			Meta: map[string]any{basetypes.MetaTransport: transport, basetypes.MetaRole: e.role, basetypes.MetaMethod: e.method},
-		}
-		em.Result.AddEdge(em.PrepareEdge(edge))
+		}))
 	}
 }
 

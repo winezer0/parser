@@ -196,10 +196,8 @@ func (h *GoHandler) emitGoSQLCallsiteEdges(src []byte, callerLookup func(line in
 			continue
 		}
 		toNode := basetypes.ToNode{NodeKind: basetypes.KindFunction, Name: s.fn, QualName: "sqlfn", IsResolved: false}
-		edge := basetypes.MakeEdge(callerID, toNode, basetypes.EdgeCalls, em.FilePath, s.line)
+		edge := em.Edge(tsemitter.EdgeSpec{From: callerID, To: toNode, Kind: basetypes.EdgeCalls, Line: s.line, Vias: []string{goSQLCallsiteVia}, Meta: map[string]any{basetypes.MetaSQLFunction: s.fn}})
 		edge.Origin = basetypes.OriginASTInferred
-		edge.Vias = []string{goSQLCallsiteVia}
-		edge.Meta = map[string]any{basetypes.MetaSQLFunction: s.fn}
 		em.Result.AddEdge(em.PrepareEdge(edge))
 	}
 }

@@ -1,6 +1,7 @@
 package cpp
 
 import (
+	"github.com/winezer0/parser/tsemitter"
 	"strings"
 
 	"github.com/winezer0/parser/basetypes"
@@ -24,6 +25,7 @@ func (h *CppHandler) walkNodeForFields(node *sitter.Node, src []byte, filePath, 
 }
 
 func (h *CppHandler) addFieldFromNode(node *sitter.Node, src []byte, filePath, classID, className string, seen map[string]bool, result *basetypes.ExtractionResult, pc *basetypes.ParserContext) {
+	em := tsemitter.NewNodeEmitter(nil, filePath, "", basetypes.LanguageCpp, result)
 	if node == nil {
 		return
 	}
@@ -69,7 +71,7 @@ func (h *CppHandler) addFieldFromNode(node *sitter.Node, src []byte, filePath, c
 		basetypes.ApplyParserContextToNode(fieldNode, pc)
 		result.AddNode(fieldNode)
 		toNode := basetypes.ToNode{ID: classID, IsResolved: true}
-		edge := basetypes.MakeEdge(id, toNode, basetypes.EdgeMemberOf, filePath, int(child.StartPoint().Row)+1)
+		edge := em.Edge(tsemitter.EdgeSpec{From: id, To: toNode, Kind: basetypes.EdgeMemberOf, Line: int(child.StartPoint().Row) + 1})
 		basetypes.ApplyParserContextToEdge(edge, pc)
 		result.AddEdge(edge)
 	}

@@ -134,10 +134,11 @@ func (h *PhpHandler) emitPhpCallEdges(em *tsemitter.NodeEmitter, calls []phpDefe
 			receiverType := phpResolveCallReceiverType(c, tenv, src)
 			toNode = basetypes.ToNode{TypeName: phpCallReceiverTarget(receiverType), Method: c.name, Language: basetypes.LanguagePHP, NodeKind: basetypes.KindMethod, IsResolved: false}
 			toNode.ArgCount = c.argCount
-			edge := basetypes.MakeEdge(callerID, toNode, basetypes.EdgeCalls, em.FilePath, c.line)
+			var edgeMeta map[string]any
 			if receiver := phpCallReceiverHint(c.receiver); receiver != "" {
-				edge.Meta = map[string]any{basetypes.MetaReceiver: receiver}
+				edgeMeta = map[string]any{basetypes.MetaReceiver: receiver}
 			}
+			edge := em.Edge(tsemitter.EdgeSpec{From: callerID, To: toNode, Kind: basetypes.EdgeCalls, Line: c.line, Meta: edgeMeta})
 			if receiverType != "" {
 				if edge.Meta == nil {
 					edge.Meta = map[string]any{}
@@ -150,7 +151,7 @@ func (h *PhpHandler) emitPhpCallEdges(em *tsemitter.NodeEmitter, calls []phpDefe
 			toNode = basetypes.ToNode{Name: c.name, Language: basetypes.LanguagePHP, NodeKind: basetypes.KindFunction, IsResolved: false}
 		}
 		toNode.ArgCount = c.argCount
-		edge := basetypes.MakeEdge(callerID, toNode, basetypes.EdgeCalls, em.FilePath, c.line)
+		edge := em.Edge(tsemitter.EdgeSpec{From: callerID, To: toNode, Kind: basetypes.EdgeCalls, Line: c.line})
 		em.Result.AddEdge(em.PrepareEdge(edge))
 	}
 }

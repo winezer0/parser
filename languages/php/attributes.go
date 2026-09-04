@@ -1,6 +1,7 @@
 package php
 
 import (
+	"github.com/winezer0/parser/tsemitter"
 	"strings"
 
 	"github.com/winezer0/parser/basetypes"
@@ -125,19 +126,19 @@ func phpAttributeArgumentValue(node *sitter.Node, src []byte) string {
 }
 
 func (h *PhpHandler) emitPHPAttributeEdges(attrs []phpAttribute, fromID string, filePath string, result *basetypes.ExtractionResult) {
+	em := tsemitter.NewNodeEmitter(nil, filePath, "", basetypes.LanguagePHP, result)
 	for _, attr := range attrs {
 		if attr.name == "" {
 			continue
 		}
 		toNode := basetypes.ToNode{Name: attr.name, Language: basetypes.LanguagePHP, NodeKind: basetypes.KindType, IsResolved: false}
-		edge := basetypes.MakeEdge(fromID, toNode, basetypes.EdgeAnnotated, filePath, attr.line)
-		edge.Vias = []string{basetypes.ViaPHP8Attribute}
+		edge := em.Edge(tsemitter.EdgeSpec{From: fromID, To: toNode, Kind: basetypes.EdgeAnnotated, Line: attr.line, Vias: []string{basetypes.ViaPHP8Attribute}, Meta: map[string]any{basetypes.MetaAttribute: attr.name, basetypes.MetaRaw: attr.raw}})
 		result.AddEdge(edge)
-		result.Edges[len(result.Edges)-1].Meta = map[string]any{basetypes.MetaAttribute: attr.name, basetypes.MetaRaw: attr.raw}
 	}
 }
 
 func (h *PhpHandler) emitPHPAttributeSemanticEdges(attrs []phpAttribute, fromID string, filePath string, result *basetypes.ExtractionResult) {
+	em := tsemitter.NewNodeEmitter(nil, filePath, "", basetypes.LanguagePHP, result)
 	for _, attr := range attrs {
 		switch attr.name {
 		case "AsEventListener":
@@ -149,8 +150,7 @@ func (h *PhpHandler) emitPHPAttributeSemanticEdges(attrs []phpAttribute, fromID 
 				continue
 			}
 			toNode := basetypes.ToNode{Name: eventClass, Language: basetypes.LanguagePHP, NodeKind: basetypes.KindType, IsResolved: false}
-			edge := basetypes.MakeEdge(fromID, toNode, basetypes.EdgeConsumes, filePath, attr.line)
-			edge.Meta = map[string]any{basetypes.MetaDispatchAttribute: attr.name, basetypes.MetaSymfonyEvent: eventClass}
+			edge := em.Edge(tsemitter.EdgeSpec{From: fromID, To: toNode, Kind: basetypes.EdgeConsumes, Line: attr.line, Meta: map[string]any{basetypes.MetaDispatchAttribute: attr.name, basetypes.MetaSymfonyEvent: eventClass}})
 			result.AddEdge(edge)
 		case "AsMessageHandler":
 			messageClass := attr.args["handles"]
@@ -161,8 +161,7 @@ func (h *PhpHandler) emitPHPAttributeSemanticEdges(attrs []phpAttribute, fromID 
 				continue
 			}
 			toNode := basetypes.ToNode{Name: messageClass, Language: basetypes.LanguagePHP, NodeKind: basetypes.KindType, IsResolved: false}
-			edge := basetypes.MakeEdge(fromID, toNode, basetypes.EdgeConsumes, filePath, attr.line)
-			edge.Meta = map[string]any{basetypes.MetaDispatchAttribute: attr.name, basetypes.MetaSymfonyMessage: messageClass}
+			edge := em.Edge(tsemitter.EdgeSpec{From: fromID, To: toNode, Kind: basetypes.EdgeConsumes, Line: attr.line, Meta: map[string]any{basetypes.MetaDispatchAttribute: attr.name, basetypes.MetaSymfonyMessage: messageClass}})
 			result.AddEdge(edge)
 		case "ObservedBy":
 			observerClass := attr.args[""]
@@ -173,8 +172,7 @@ func (h *PhpHandler) emitPHPAttributeSemanticEdges(attrs []phpAttribute, fromID 
 				continue
 			}
 			toNode := basetypes.ToNode{Name: observerClass, Language: basetypes.LanguagePHP, NodeKind: basetypes.KindType, IsResolved: false}
-			edge := basetypes.MakeEdge(fromID, toNode, basetypes.EdgeAnnotated, filePath, attr.line)
-			edge.Meta = map[string]any{basetypes.MetaFrameworkAttribute: attr.name, basetypes.MetaLaravelObserver: observerClass}
+			edge := em.Edge(tsemitter.EdgeSpec{From: fromID, To: toNode, Kind: basetypes.EdgeAnnotated, Line: attr.line, Meta: map[string]any{basetypes.MetaFrameworkAttribute: attr.name, basetypes.MetaLaravelObserver: observerClass}})
 			result.AddEdge(edge)
 		}
 	}

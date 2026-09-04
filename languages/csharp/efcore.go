@@ -1,6 +1,7 @@
 package csharp
 
 import (
+	"github.com/winezer0/parser/tsemitter"
 	"strings"
 
 	"github.com/winezer0/parser/basetypes"
@@ -116,6 +117,7 @@ func (h *CSharpHandler) markDbContext(classNode *sitter.Node, className string, 
 }
 
 func (h *CSharpHandler) emitDbSetProperties(classNode *sitter.Node, src []byte, filePath string, className string, result *basetypes.ExtractionResult) {
+	em := tsemitter.NewNodeEmitter(nil, filePath, "", basetypes.LanguageCSharp, result)
 	var body *sitter.Node
 	for i := 0; i < int(classNode.NamedChildCount()); i++ {
 		c := classNode.NamedChild(i)
@@ -158,8 +160,7 @@ func (h *CSharpHandler) emitDbSetProperties(classNode *sitter.Node, src []byte, 
 				line := int(member.StartPoint().Row) + 1
 				meta := map[string]any{basetypes.MetaEntityType: entityType, basetypes.MetaDbContext: className}
 				toNode := basetypes.ToNode{Name: entityType, Language: basetypes.LanguageCSharp, NodeKind: basetypes.KindType, IsResolved: false}
-				edge := basetypes.MakeEdgeWithMeta(n.ID, toNode, basetypes.EdgeConsumes, filePath, line, meta)
-				edge.Vias = []string{basetypes.ViaEFCoreDbSet}
+				edge := em.Edge(tsemitter.EdgeSpec{From: n.ID, To: toNode, Kind: basetypes.EdgeConsumes, Line: line, Vias: []string{basetypes.ViaEFCoreDbSet}, Meta: meta})
 				result.AddEdge(edge)
 				break
 			}

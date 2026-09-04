@@ -33,19 +33,21 @@ func (h *TSHandler) emitReExport(m prequery.QueryResult, em *tsemitter.NodeEmitt
 	}
 	em.Result.AddNode(em.PrepareNode(node))
 	containsToNode := basetypes.ToNode{ID: reexportNodeID, IsResolved: true}
-	containsEdge := basetypes.MakeEdge(em.FileID, containsToNode, basetypes.EdgeContains, em.FilePath, line)
+	containsEdge := em.Edge(tsemitter.EdgeSpec{From: em.FileID, To: containsToNode, Kind: basetypes.EdgeContains, Line: line})
 	em.Result.AddEdge(em.PrepareEdge(containsEdge))
 	for _, binding := range tsReExportBindings(m.Captures["reexport.def"].Node.Content(src)) {
 		toNode2 := basetypes.ToNode{NodeKind: basetypes.KindImport, PkgName: path, Name: binding.imported, ImportType: basetypes.ImportTypeModule, Language: basetypes.LanguageTypeScript, IsResolved: false}
-		reexportEdge := basetypes.MakeEdge(em.FileID, toNode2, basetypes.EdgeReExports, em.FilePath, line)
+		reexportEdge := em.Edge(tsemitter.EdgeSpec{
+			From: em.FileID, To: toNode2, Kind: basetypes.EdgeReExports, Line: line,
+			Meta: map[string]any{
+				basetypes.MetaImportPath: path, basetypes.MetaImportedName: binding.imported,
+				basetypes.MetaBindingKind:   basetypes.ImportBindingKindReExport,
+				basetypes.MetaBindingSource: basetypes.ImportBindingSourceParserHeuristic,
+				basetypes.MetaBindingOrigin: basetypes.OriginASTResolved,
+			},
+		})
 		reexportEdge.Alias = binding.exported
 		basetypes.ImportTargetClassification(importSource).ApplyToEdge(reexportEdge)
-		reexportEdge.Meta = map[string]any{
-			basetypes.MetaImportPath: path, basetypes.MetaImportedName: binding.imported,
-			basetypes.MetaBindingKind:   basetypes.ImportBindingKindReExport,
-			basetypes.MetaBindingSource: basetypes.ImportBindingSourceParserHeuristic,
-			basetypes.MetaBindingOrigin: basetypes.OriginASTResolved,
-		}
 		em.Result.AddEdge(em.PrepareEdge(reexportEdge))
 	}
 }

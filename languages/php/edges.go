@@ -10,6 +10,7 @@ import (
 
 // extractPhpExtends extracts extends edges.
 func (h *PhpHandler) extractPhpExtends(classNode *sitter.Node, src []byte, filePath string, classID string, result *basetypes.ExtractionResult) {
+	em := tsemitter.NewNodeEmitter(nil, filePath, "", basetypes.LanguagePHP, result)
 	if classNode == nil {
 		return
 	}
@@ -33,7 +34,7 @@ func (h *PhpHandler) extractPhpExtends(classNode *sitter.Node, src []byte, fileP
 					return
 				}
 				toNode := basetypes.ToNode{Name: parentName, Language: basetypes.LanguagePHP, NodeKind: basetypes.KindType, IsResolved: false}
-				edge := basetypes.MakeEdge(classID, toNode, basetypes.EdgeExtends, filePath, int(classNode.StartPoint().Row)+1)
+				edge := em.Edge(tsemitter.EdgeSpec{From: classID, To: toNode, Kind: basetypes.EdgeExtends, Line: int(classNode.StartPoint().Row) + 1})
 				result.AddEdge(edge)
 				return
 			}
@@ -43,6 +44,7 @@ func (h *PhpHandler) extractPhpExtends(classNode *sitter.Node, src []byte, fileP
 
 // extractPhpImplements extracts implements edges.
 func (h *PhpHandler) extractPhpImplements(classNode *sitter.Node, src []byte, filePath string, classID string, result *basetypes.ExtractionResult) {
+	em := tsemitter.NewNodeEmitter(nil, filePath, "", basetypes.LanguagePHP, result)
 	if classNode == nil {
 		return
 	}
@@ -65,7 +67,7 @@ func (h *PhpHandler) extractPhpImplements(classNode *sitter.Node, src []byte, fi
 					continue
 				}
 				node := basetypes.ToNode{Name: ifaceName, Language: basetypes.LanguagePHP, NodeKind: basetypes.KindInterface, IsResolved: false}
-				edge := basetypes.MakeEdge(classID, node, basetypes.EdgeImplements, filePath, int(classNode.StartPoint().Row)+1)
+				edge := em.Edge(tsemitter.EdgeSpec{From: classID, To: node, Kind: basetypes.EdgeImplements, Line: int(classNode.StartPoint().Row) + 1})
 				basetypes.SetRelationSubtype(edge, basetypes.RelationSubtypeInterfaceImpl)
 				result.AddEdge(edge)
 			}
@@ -244,10 +246,10 @@ func phpEmitPropertyTypeEdge(fieldID, fieldType string, typePriority, line int, 
 	if fieldID == "" || strings.TrimSpace(fieldType) == "" || em == nil {
 		return
 	}
-	edge := basetypes.MakeEdge(fieldID, basetypes.ToNode{
+	edge := em.Edge(tsemitter.EdgeSpec{From: fieldID, To: basetypes.ToNode{
 		Name: strings.TrimSpace(fieldType), Language: basetypes.LanguagePHP,
 		NodeKind: basetypes.KindType, IsResolved: false,
-	}, basetypes.EdgeTypedAs, em.FilePath, line)
+	}, Kind: basetypes.EdgeTypedAs, Line: line})
 	if typePriority == phpPropertyTypeDeclared {
 		edge.Origin = basetypes.OriginASTResolved
 	} else {

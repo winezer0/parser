@@ -62,9 +62,9 @@ func emitAspNetMinimalRoute(router, method, path, handler string, filters []stri
 	if len(params) > 0 {
 		meta[basetypes.MetaPathParams] = params
 	}
-	node := &basetypes.Node{ID: basetypes.ToNodeIDWithContext(basetypes.ToNode{NodeKind: basetypes.KindEvent, Name: canonical, Method: method, FilePath: em.FilePath, IsResolved: true}, em.Context), Kind: basetypes.KindEvent, Name: canonical, FilePath: em.FilePath, Language: basetypes.LanguageCSharp, StartLine: line, EndLine: line, Meta: meta}
-	em.Result.AddNode(em.PrepareNode(node))
-	em.Result.AddEdge(em.PrepareEdge(&basetypes.Edge{From: em.FileID, To: node.ID, Kind: basetypes.EdgeDefines, SourceFile: em.FilePath, Line: line, Origin: basetypes.OriginASTInferred}))
+	node := em.Node(tsemitter.NodeSpec{Kind: basetypes.KindEvent, Name: canonical, StartLine: line, EndLine: line, Language: basetypes.LanguageCSharp, Meta: meta})
+	em.Result.AddNode(node)
+	em.Result.AddEdge(em.Edge(tsemitter.EdgeSpec{From: em.FileID, To: basetypes.ToNode{ID: node.ID, IsResolved: true}, Kind: basetypes.EdgeDefines, Line: line, Origin: basetypes.OriginASTInferred}))
 }
 
 // aspnetMinimalHandler resolves a method handler or creates a stable lambda node.
@@ -80,9 +80,9 @@ func aspnetMinimalHandler(source string, match []int, group, line int, em *tsemi
 		return ""
 	}
 	name := basetypes.MakeClosureName(line)
-	node := em.PrepareNode(&basetypes.Node{Kind: basetypes.KindClosure, Name: name, FilePath: em.FilePath, StartLine: line, EndLine: line, Language: basetypes.LanguageCSharp, Meta: map[string]any{basetypes.MetaIsClosure: true}})
+	node := em.Node(tsemitter.NodeSpec{Kind: basetypes.KindClosure, Name: name, StartLine: line, EndLine: line, Language: basetypes.LanguageCSharp, Meta: map[string]any{basetypes.MetaIsClosure: true}})
 	em.Result.AddNode(node)
-	em.Result.AddEdge(em.PrepareEdge(&basetypes.Edge{From: em.FileID, To: node.ID, Kind: basetypes.EdgeDefines, SourceFile: em.FilePath, Line: line, Origin: basetypes.OriginASTResolved}))
+	em.Result.AddEdge(em.Edge(tsemitter.EdgeSpec{From: em.FileID, To: basetypes.ToNode{ID: node.ID, IsResolved: true}, Kind: basetypes.EdgeDefines, Line: line, Origin: basetypes.OriginASTResolved}))
 	return node.ID
 }
 
@@ -115,10 +115,9 @@ func emitAspNetMinimalGroupFacts(source string, em *tsemitter.NodeEmitter) {
 			Line: line, Origin: basetypes.OriginASTResolved, ResolutionState: basetypes.RouterResolutionResolved,
 		}
 		name := fact.Operation + ":" + parent + ":" + child + ":" + prefix
-		id := basetypes.ToNodeIDWithContext(basetypes.ToNode{NodeKind: basetypes.KindEvent, Ecosys: basetypes.FrameworkASPNet, Name: name, FilePath: em.FilePath, IsResolved: true}, em.Context)
-		node := &basetypes.Node{ID: id, Kind: basetypes.KindEvent, Name: name, FilePath: em.FilePath, Language: basetypes.LanguageCSharp, StartLine: line, EndLine: line, Meta: fact.Meta()}
-		em.Result.AddNode(em.PrepareNode(node))
-		em.Result.AddEdge(em.PrepareEdge(&basetypes.Edge{From: em.FileID, To: id, Kind: basetypes.EdgeEmits, SourceFile: em.FilePath, Line: line, Origin: basetypes.OriginASTInferred}))
+		node := em.Node(tsemitter.NodeSpec{Kind: basetypes.KindEvent, Name: name, StartLine: line, EndLine: line, Language: basetypes.LanguageCSharp, Meta: fact.Meta()})
+		em.Result.AddNode(node)
+		em.Result.AddEdge(em.Edge(tsemitter.EdgeSpec{From: em.FileID, To: basetypes.ToNode{ID: node.ID, IsResolved: true}, Kind: basetypes.EdgeEmits, Line: line, Origin: basetypes.OriginASTInferred}))
 	}
 }
 

@@ -40,9 +40,11 @@ func (h *CppHandler) emitInclude(m prequery.QueryResult, em *tsemitter.NodeEmitt
 		IsResolved: false,
 	}
 	basetypes.ApplyParserContextToToNode(&importTarget, em.Context)
-	importsEdge := basetypes.MakeEdge(em.FileID, importTarget, basetypes.EdgeImports, em.FilePath, line)
+	importsEdge := em.Edge(tsemitter.EdgeSpec{
+		From: em.FileID, To: importTarget, Kind: basetypes.EdgeImports, Line: line,
+		Meta: basetypes.ApplyImportClassificationMeta(map[string]any{basetypes.MetaPath: path}, importSource),
+	})
 	basetypes.ImportTargetClassification(importSource).ApplyToEdge(importsEdge)
-	importsEdge.Meta = basetypes.ApplyImportClassificationMeta(map[string]any{basetypes.MetaPath: path}, importSource)
 	em.Result.AddImportBindingFact(basetypes.ImportBindingFact{
 		ImportPath: path, LocalName: path, ImportedName: path,
 		StartLine: line, StartCol: pathCap.StartCol,

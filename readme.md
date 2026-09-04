@@ -128,7 +128,7 @@ parser/
 **关键辅助函数：**
 
 - `GetTyped[T](ctx, key)` — 类型安全地从 HandlerCtx 获取语言扩展数据
-- `MakeEdge(from, to, kind, filePath, line)` — 创建边
+- `NodeEmitter.Edge(EdgeSpec{...})` — 创建边并统一应用目标解析状态、元数据和上下文
 - `BuildNodeID(filePath, line, col, kind, name)` — 构建节点 ID
 
 ---

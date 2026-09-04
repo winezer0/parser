@@ -249,7 +249,7 @@ func TestFillPkgNames(t *testing.T) {
 	em := tsemitter.NewNodeEmitter(nil, "test.py", fileNode.ID, "python", result)
 	em.PkgName = "app"
 
-	FillPkgNames(&em)
+	FillPkgNames(em)
 
 	// Verify that an empty PkgName is filled.
 	if funcNode.PkgName != "app" {
@@ -274,7 +274,7 @@ func TestFillPkgNames_EmptyPkg(t *testing.T) {
 
 	em := tsemitter.NewNodeEmitter(nil, "test.py", fileNode.ID, "python", result)
 	// Empty PkgName -> FillPkgNames should skip.
-	FillPkgNames(&em)
+	FillPkgNames(em)
 
 	if funcNode.PkgName != "" {
 		t.Errorf("expected PkgName empty, got %q", funcNode.PkgName)

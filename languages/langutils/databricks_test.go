@@ -67,7 +67,7 @@ data.show()
 	}
 	result.AddNode(node)
 	em := tsemitter.NewNodeEmitter(nil, filePath, filePath, basetypes.LanguagePython, result)
-	ok := MaybeEnrichDatabricks(src, &em)
+	ok := MaybeEnrichDatabricks(src, em)
 	if !ok {
 		t.Fatal("expected Databricks enrichment")
 	}
@@ -109,7 +109,7 @@ x = os.getenv("HOME")
 	}
 	result.AddNode(node)
 	em := tsemitter.NewNodeEmitter(nil, "lib.py", "lib.py", basetypes.LanguagePython, result)
-	ok := MaybeEnrichDatabricks(src, &em)
+	ok := MaybeEnrichDatabricks(src, em)
 	if ok {
 		t.Fatal("expected no enrichment for non-Databricks file")
 	}
@@ -127,7 +127,7 @@ data = spark.read.csv("data.csv")
 	}
 	result.AddNode(node)
 	em := tsemitter.NewNodeEmitter(nil, "etl/job.py", "etl/job.py", basetypes.LanguagePython, result)
-	ok := MaybeEnrichDatabricks(src, &em)
+	ok := MaybeEnrichDatabricks(src, em)
 	if !ok {
 		t.Fatal("expected enrichment even without COMMAND separators")
 	}

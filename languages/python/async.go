@@ -1,6 +1,7 @@
 package python
 
 import (
+	"github.com/winezer0/parser/tsemitter"
 	"strings"
 
 	"github.com/winezer0/parser/basetypes"
@@ -12,6 +13,7 @@ func (h *PyHandler) emitPyAsyncSpawns(
 	ownerID string, body *sitter.Node, src []byte,
 	filePath string, result *basetypes.ExtractionResult,
 ) {
+	em := tsemitter.NewNodeEmitter(nil, filePath, "", basetypes.LanguagePython, result)
 	if body == nil {
 		return
 	}
@@ -39,10 +41,9 @@ func (h *PyHandler) emitPyAsyncSpawns(
 					NodeKind: basetypes.KindType, Name: target,
 					Language: basetypes.LanguagePython, IsResolved: false,
 				}
-				edge := basetypes.MakeEdge(ownerID, toNode, basetypes.EdgeSpawns, filePath, line)
+				edge := em.Edge(tsemitter.EdgeSpec{From: ownerID, To: toNode, Kind: basetypes.EdgeSpawns, Line: line, Meta: map[string]any{basetypes.MetaMode: "async", basetypes.MetaTarget: target}})
 				edge.ResolutionState = basetypes.ResolutionUnresolved
 				edge.Origin = basetypes.OriginASTInferred
-				edge.Meta = map[string]any{basetypes.MetaMode: "async", basetypes.MetaTarget: target}
 				result.AddEdge(edge)
 			}
 			return false // Do not descend into await children.
@@ -56,10 +57,9 @@ func (h *PyHandler) emitPyAsyncSpawns(
 						NodeKind: basetypes.KindType, Name: target,
 						Language: basetypes.LanguagePython, IsResolved: false,
 					}
-					edge := basetypes.MakeEdge(ownerID, toNode, basetypes.EdgeSpawns, filePath, line)
+					edge := em.Edge(tsemitter.EdgeSpec{From: ownerID, To: toNode, Kind: basetypes.EdgeSpawns, Line: line, Meta: map[string]any{basetypes.MetaMode: "async", basetypes.MetaTarget: target}})
 					edge.ResolutionState = basetypes.ResolutionUnresolved
 					edge.Origin = basetypes.OriginASTInferred
-					edge.Meta = map[string]any{basetypes.MetaMode: "async", basetypes.MetaTarget: target}
 					result.AddEdge(edge)
 				}
 			}

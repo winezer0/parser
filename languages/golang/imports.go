@@ -119,17 +119,19 @@ func (h *GoHandler) emitImport(m prequery.QueryResult, em *tsemitter.NodeEmitter
 	importToNode := basetypes.ToNode{NodeKind: basetypes.KindImport, PkgName: importPath, Name: "", ImportType: basetypes.ImportTypePackage, Alias: rawAlias, IsResolved: true}
 	importToNode.PkgName = importPath
 	basetypes.ApplyParserContextToToNode(&importToNode, em.Context)
-	importEdge := basetypes.MakeEdge(em.FileID, importToNode, basetypes.EdgeImports, em.FilePath, line)
+	importEdge := em.Edge(tsemitter.EdgeSpec{
+		From: em.FileID, To: importToNode, Kind: basetypes.EdgeImports, Line: line,
+		Meta: map[string]any{
+			basetypes.MetaImportPath:     importPath,
+			basetypes.MetaImportedName:   importedName,
+			basetypes.MetaBindingKind:    basetypes.ImportBindingKindGoDefault,
+			basetypes.MetaBindingSource:  goImportBindingSource(em.Context, importPath),
+			basetypes.MetaBindingOrigin:  goImportBindingOrigin(em.Context, importPath),
+			basetypes.MetaImportStartCol: pathCap.StartCol,
+		},
+	})
 	basetypes.ImportTargetClassification(importSource).ApplyToEdge(importEdge)
 	importEdge.Alias = rawAlias
-	importEdge.Meta = map[string]any{
-		basetypes.MetaImportPath:     importPath,
-		basetypes.MetaImportedName:   importedName,
-		basetypes.MetaBindingKind:    basetypes.ImportBindingKindGoDefault,
-		basetypes.MetaBindingSource:  goImportBindingSource(em.Context, importPath),
-		basetypes.MetaBindingOrigin:  goImportBindingOrigin(em.Context, importPath),
-		basetypes.MetaImportStartCol: pathCap.StartCol,
-	}
 	em.Result.AddEdge(em.PrepareEdge(importEdge))
 
 	if rawAlias == "_" || rawAlias == "." {

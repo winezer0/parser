@@ -43,13 +43,13 @@ func (h *JavaHandler) emitImport(m prequery.QueryResult, em *tsemitter.NodeEmitt
 	em.Result.AddNode(em.PrepareNode(node))
 
 	toNode1 := basetypes.ToNode{ID: importID, IsResolved: true}
-	edge := basetypes.MakeEdge(em.FileID, toNode1, basetypes.EdgeContains, em.FilePath, line)
+	edge := em.Edge(tsemitter.EdgeSpec{From: em.FileID, To: toNode1, Kind: basetypes.EdgeContains, Line: line})
 	em.Result.AddEdge(em.PrepareEdge(edge))
 
 	toNode := basetypes.ToNode{NodeKind: basetypes.KindImport, PkgName: importPath, Name: "", ImportType: basetypes.ImportTypePackage, IsResolved: true}
 	toNode.PkgName = importPath
 	basetypes.ApplyParserContextToToNode(&toNode, em.Context)
-	edgeImport := basetypes.MakeEdge(em.FileID, toNode, basetypes.EdgeImports, em.FilePath, line)
+	edgeImport := em.Edge(tsemitter.EdgeSpec{From: em.FileID, To: toNode, Kind: basetypes.EdgeImports, Line: line})
 	basetypes.ImportTargetClassification(importSource).ApplyToEdge(edgeImport)
 	edgeImport.Meta = map[string]any{basetypes.MetaBindingKind: bindingKind}
 	em.Result.AddEdge(em.PrepareEdge(edgeImport))

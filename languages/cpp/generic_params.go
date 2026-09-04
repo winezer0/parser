@@ -1,6 +1,7 @@
 package cpp
 
 import (
+	"github.com/winezer0/parser/tsemitter"
 	"strings"
 
 	"github.com/winezer0/parser/basetypes"
@@ -11,6 +12,7 @@ import (
 // emitCppTemplateParams extracts template parameters from template_declaration and generates KindGenericParam nodes  template_declaration  KindGenericParam
 // Traverses upward through parent nodes to find the template_declaration containing the current declaration
 func (h *CppHandler) emitCppTemplateParams(declNode *sitter.Node, ownerID string, src []byte, filePath string, result *basetypes.ExtractionResult, pc *basetypes.ParserContext) {
+	em := tsemitter.NewNodeEmitter(nil, filePath, "", basetypes.LanguageCpp, result)
 	if declNode == nil {
 		return
 	}
@@ -52,7 +54,7 @@ func (h *CppHandler) emitCppTemplateParams(declNode *sitter.Node, ownerID string
 			result.AddNode(paramNode)
 
 			toNode1 := basetypes.ToNode{ID: ownerID, IsResolved: true}
-			edge1 := basetypes.MakeEdge(gpID, toNode1, basetypes.EdgeMemberOf, filePath, line)
+			edge1 := em.Edge(tsemitter.EdgeSpec{From: gpID, To: toNode1, Kind: basetypes.EdgeMemberOf, Line: line})
 			basetypes.ApplyParserContextToEdge(edge1, pc)
 			result.AddEdge(edge1)
 
@@ -63,7 +65,7 @@ func (h *CppHandler) emitCppTemplateParams(declNode *sitter.Node, ownerID string
 			}
 			for _, constraintName := range constraints {
 				toNode2 := basetypes.ToNode{NodeKind: basetypes.KindType, Name: constraintName, Language: basetypes.LanguageCpp, IsResolved: false}
-				edge2 := basetypes.MakeEdge(gpID, toNode2, basetypes.EdgeTypedAs, filePath, line)
+				edge2 := em.Edge(tsemitter.EdgeSpec{From: gpID, To: toNode2, Kind: basetypes.EdgeTypedAs, Line: line})
 				edge2.ResolutionState = basetypes.ResolutionUnresolved
 				edge2.Origin = basetypes.OriginASTInferred
 				basetypes.ApplyParserContextToEdge(edge2, pc)

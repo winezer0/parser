@@ -9,7 +9,6 @@ import (
 )
 
 func (h *CppHandler) emitCppReads(em *tsemitter.NodeEmitter, src []byte, nsMap cppNamespaceMap, funcRanges *funcRange, localTypeEnvs map[string]cppTypeEnv) {
-	filePath := em.FilePath
 	result := em.Result
 	root := em.Root
 	if root == nil {
@@ -47,8 +46,7 @@ func (h *CppHandler) emitCppReads(em *tsemitter.NodeEmitter, src []byte, nsMap c
 		}
 
 		toNode := basetypes.ToNode{ID: field.id, IsResolved: true}
-		edge := basetypes.MakeEdge(callerID, toNode, basetypes.EdgeReads, filePath, int(node.StartPoint().Row)+1)
-		edge.Meta = map[string]any{basetypes.MetaReceiverType: receiverType}
+		edge := em.Edge(tsemitter.EdgeSpec{From: callerID, To: toNode, Kind: basetypes.EdgeReads, Line: int(node.StartPoint().Row) + 1, Meta: map[string]any{basetypes.MetaReceiverType: receiverType}})
 		result.AddEdge(em.PrepareEdge(edge))
 	})
 }
