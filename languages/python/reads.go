@@ -164,7 +164,7 @@ func (h *PyHandler) emitPythonReads(em *tsemitter.NodeEmitter, src []byte, tenv 
 
 		}
 
-		h.emitPyPropEdge(filePath, result, callerID, expr, basetypes.EdgeReads, tenv, em.Context)
+		h.emitPyPropEdge(filePath, result, callerID, expr, basetypes.EdgeReads, tenv, em)
 
 	})
 
@@ -216,7 +216,7 @@ func (h *PyHandler) emitPythonWrites(em *tsemitter.NodeEmitter, src []byte, tenv
 
 		}
 
-		h.emitPyPropEdge(filePath, result, callerID, expr, basetypes.EdgeWrites, tenv, em.Context)
+		h.emitPyPropEdge(filePath, result, callerID, expr, basetypes.EdgeWrites, tenv, em)
 
 	})
 
@@ -254,7 +254,7 @@ func pyCapturePropExpr(node *sitter.Node, src []byte) pythonDeferredPropExpr {
 }
 
 // emitPyPropEdge emits read-write edges based on property expression and edge type
-func (h *PyHandler) emitPyPropEdge(filePath string, result *basetypes.ExtractionResult, callerID string, expr pythonDeferredPropExpr, kind basetypes.EdgeKind, tenv typeEnv, pc *basetypes.ParserContext) {
+func (h *PyHandler) emitPyPropEdge(filePath string, result *basetypes.ExtractionResult, callerID string, expr pythonDeferredPropExpr, kind basetypes.EdgeKind, tenv typeEnv, em *tsemitter.NodeEmitter) {
 
 	receiverType := resolvePyReceiverType(expr.objName, callerID, tenv, result)
 
@@ -266,27 +266,13 @@ func (h *PyHandler) emitPyPropEdge(filePath string, result *basetypes.Extraction
 
 	}
 
-	toTarget := basetypes.ToNodeIDWithContext(basetypes.ToNode{NodeKind: basetypes.KindField, Name: expr.name, TypeName: recv, IsResolved: false}, pc)
-
-	edge := &basetypes.Edge{
-
-		Kind: kind,
-
-		SourceFile: filePath,
-
-		Line: expr.line,
-
-		From: callerID,
-
-		To: toTarget,
-	}
-
+	meta := map[string]any(nil)
 	if receiverType != "" {
-
-		edge.Meta = map[string]any{basetypes.MetaReceiverType: receiverType}
-
+		meta = map[string]any{basetypes.MetaReceiverType: receiverType}
 	}
-
-	result.AddEdge(edge)
+	result.AddEdge(em.Edge(tsemitter.EdgeSpec{
+		From: callerID, To: basetypes.ToNode{NodeKind: basetypes.KindField, Name: expr.name, TypeName: recv, IsResolved: false},
+		Kind: kind, SourceFile: filePath, Line: expr.line, Meta: meta,
+	}))
 
 }

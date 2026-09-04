@@ -4,6 +4,7 @@ import (
 	"strings"
 
 	"github.com/winezer0/parser/basetypes"
+	"github.com/winezer0/parser/tsemitter"
 	sitter "github.com/winezer0/parser/tsitter"
 )
 
@@ -61,10 +62,9 @@ func isPythonBuiltin(name string) bool {
 }
 
 // detectPythonORMModel detects an ORM model class and emits an EdgeModelsTable edge.
-func (h *PyHandler) detectPythonORMModel(
-	classNode *sitter.Node, src []byte, filePath, classID string,
-	result *basetypes.ExtractionResult, pc *basetypes.ParserContext,
-) {
+func (h *PyHandler) detectPythonORMModel(classNode *sitter.Node, src []byte, em *tsemitter.NodeEmitter) {
+	filePath, result, pc := em.FilePath, em.Result, em.Context
+	classID := em.FindNodeID(basetypes.KindType, pyClassName(classNode, src))
 	className := pyClassName(classNode, src)
 	// Filter abstract base classes: Base, DeclarativeBase, and Model do not emit table nodes.
 	if pyClassLooksLikeAbstractBase(className) {
@@ -87,30 +87,19 @@ func (h *PyHandler) detectPythonORMModel(
 	if pyTableNodeAlreadyEmitted(result, tableID) {
 		return
 	}
-	node := &basetypes.Node{
-		ID: tableID, Kind: basetypes.KindTable, Name: tableName,
-		FilePath: filePath, StartLine: int(classNode.StartPoint().Row) + 1,
-		EndLine:  int(classNode.EndPoint().Row) + 1,
+	result.AddNode(em.Node(tsemitter.NodeSpec{
+		ID: tableID, Kind: basetypes.KindTable, Name: tableName, FilePath: filePath,
+		StartLine: int(classNode.StartPoint().Row) + 1, EndLine: int(classNode.EndPoint().Row) + 1,
 		Language: basetypes.LanguagePython,
-		Meta: map[string]any{
-			basetypes.MetaDialect: "orm", basetypes.MetaSchema: "", basetypes.MetaSource: "python-orm",
-		},
-	}
-	result.AddNode(node)
+		Meta:     map[string]any{basetypes.MetaDialect: "orm", basetypes.MetaSchema: "", basetypes.MetaSource: "python-orm"},
+	}))
 	flavor := pyORMFlavor(bases)
 	line := int(classNode.StartPoint().Row) + 1
-	edge := &basetypes.Edge{
-		From: classID, To: tableID,
-		Kind: basetypes.EdgeModelsTable, SourceFile: filePath, Line: line,
-		Origin: basetypes.OriginASTInferred,
-		Meta: map[string]any{
-			basetypes.MetaORM:        flavor,
-			basetypes.MetaBinding:    "subclass",
-			basetypes.MetaTableName:  tableName,
-			basetypes.MetaDerivation: derivation,
-		},
-	}
-	result.AddEdge(edge)
+	result.AddEdge(em.Edge(tsemitter.EdgeSpec{
+		From: classID, To: basetypes.ToNodeFromID(tableID), Kind: basetypes.EdgeModelsTable,
+		SourceFile: filePath, Line: line, Origin: basetypes.OriginASTInferred,
+		Meta: map[string]any{basetypes.MetaORM: flavor, basetypes.MetaBinding: "subclass", basetypes.MetaTableName: tableName, basetypes.MetaDerivation: derivation},
+	}))
 }
 
 // pyClassBaseNames extracts the list of base class names.
