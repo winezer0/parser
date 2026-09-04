@@ -255,8 +255,8 @@ func (h *JSHandler) ProcessStructuralFacts(src []byte, em *tsemitter.NodeEmitter
 	}
 	tenv := jsBuildTypeEnv(em.Root, src)
 	funcRangeIndex := ctx.GetFuncRangeIndex()
-	h.jsEmitFieldReads(em.FilePath, em.Result, hc.propExprs, funcRangeIndex, tenv, em.Context)
-	h.jsEmitFieldWrites(em.FilePath, em.Result, hc.propExprs, funcRangeIndex, tenv, em.Context)
+	h.jsEmitFieldReads(em.FilePath, em.Result, hc.propExprs, funcRangeIndex, tenv, em)
+	h.jsEmitFieldWrites(em.FilePath, em.Result, hc.propExprs, funcRangeIndex, tenv, em)
 }
 
 // ProcessFullValueFlow emits JavaScript complex value propagation.

@@ -2,6 +2,7 @@ package javascript
 
 import (
 	"github.com/winezer0/parser/basetypes"
+	"github.com/winezer0/parser/tsemitter"
 	sitter "github.com/winezer0/parser/tsitter"
 )
 
@@ -30,7 +31,7 @@ func jsIsPropExprWrite(node *sitter.Node) bool {
 }
 
 // jsEmitFieldReads emits a read edge from a deferred property expression (read context)
-func (h *JSHandler) jsEmitFieldReads(filePath string, result *basetypes.ExtractionResult, exprs []jsDeferredPropExpr, funcRangeIndex *basetypes.FuncRangeIndex, tenv map[string]string, pc *basetypes.ParserContext) {
+func (h *JSHandler) jsEmitFieldReads(filePath string, result *basetypes.ExtractionResult, exprs []jsDeferredPropExpr, funcRangeIndex *basetypes.FuncRangeIndex, tenv map[string]string, em *tsemitter.NodeEmitter) {
 	for _, expr := range exprs {
 		if expr.isWrite {
 			continue
@@ -44,20 +45,16 @@ func (h *JSHandler) jsEmitFieldReads(filePath string, result *basetypes.Extracti
 		if receiverType != "" {
 			recv = receiverType
 		}
-		edge := &basetypes.Edge{
-			Kind: basetypes.EdgeReads, SourceFile: filePath, Line: expr.line,
-			From: callerID,
-			To:   basetypes.ToNodeIDWithContext(basetypes.ToNode{NodeKind: basetypes.KindField, Name: expr.name, TypeName: recv, IsResolved: false}, pc),
-		}
+		meta := map[string]any(nil)
 		if receiverType != "" {
-			edge.Meta = map[string]any{basetypes.MetaReceiverType: receiverType}
+			meta = map[string]any{basetypes.MetaReceiverType: receiverType}
 		}
-		result.AddEdge(edge)
+		result.AddEdge(em.Edge(tsemitter.EdgeSpec{From: callerID, To: basetypes.ToNode{NodeKind: basetypes.KindField, Name: expr.name, TypeName: recv, IsResolved: false}, Kind: basetypes.EdgeReads, SourceFile: filePath, Line: expr.line, Meta: meta}))
 	}
 }
 
 // jsEmitFieldWrites emits write edges from a deferred property expression (write context)
-func (h *JSHandler) jsEmitFieldWrites(filePath string, result *basetypes.ExtractionResult, exprs []jsDeferredPropExpr, funcRangeIndex *basetypes.FuncRangeIndex, tenv map[string]string, pc *basetypes.ParserContext) {
+func (h *JSHandler) jsEmitFieldWrites(filePath string, result *basetypes.ExtractionResult, exprs []jsDeferredPropExpr, funcRangeIndex *basetypes.FuncRangeIndex, tenv map[string]string, em *tsemitter.NodeEmitter) {
 	for _, expr := range exprs {
 		if !expr.isWrite {
 			continue
@@ -71,14 +68,10 @@ func (h *JSHandler) jsEmitFieldWrites(filePath string, result *basetypes.Extract
 		if receiverType != "" {
 			recv = receiverType
 		}
-		edge := &basetypes.Edge{
-			Kind: basetypes.EdgeWrites, SourceFile: filePath, Line: expr.line,
-			From: callerID,
-			To:   basetypes.ToNodeIDWithContext(basetypes.ToNode{NodeKind: basetypes.KindField, Name: expr.name, TypeName: recv, IsResolved: false}, pc),
-		}
+		meta := map[string]any(nil)
 		if receiverType != "" {
-			edge.Meta = map[string]any{basetypes.MetaReceiverType: receiverType}
+			meta = map[string]any{basetypes.MetaReceiverType: receiverType}
 		}
-		result.AddEdge(edge)
+		result.AddEdge(em.Edge(tsemitter.EdgeSpec{From: callerID, To: basetypes.ToNode{NodeKind: basetypes.KindField, Name: expr.name, TypeName: recv, IsResolved: false}, Kind: basetypes.EdgeWrites, SourceFile: filePath, Line: expr.line, Meta: meta}))
 	}
 }
