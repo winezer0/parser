@@ -12,7 +12,7 @@ import (
 // --- Edge generation logic ---
 
 // emitTSClassHeritage emits class inheritance edges
-func (h *TSHandler) emitTSClassHeritage(classNode *sitter.Node, src []byte, filePath string, classID string, result *basetypes.ExtractionResult) {
+func (h *TSHandler) emitTSClassHeritage(classNode *sitter.Node, src []byte, filePath string, classID string, result *basetypes.ExtractionResult, em *tsemitter.NodeEmitter) {
 	if classNode == nil {
 		return
 	}
@@ -23,22 +23,22 @@ func (h *TSHandler) emitTSClassHeritage(classNode *sitter.Node, src []byte, file
 		}
 		switch child.Type() {
 		case "class_heritage", "extends_type_clause", "implements_type_clause":
-			h.emitTSHeritageClause(child, src, filePath, classID, result)
+			h.emitTSHeritageClause(child, src, filePath, classID, result, em)
 		}
 	}
 }
 
 // emitTSInterfaceHeritage emits interface inheritance edges
-func (h *TSHandler) emitTSInterfaceHeritage(interfaceNode *sitter.Node, src []byte, filePath string, interfaceID string, result *basetypes.ExtractionResult) {
+func (h *TSHandler) emitTSInterfaceHeritage(interfaceNode *sitter.Node, src []byte, filePath string, interfaceID string, result *basetypes.ExtractionResult, em *tsemitter.NodeEmitter) {
 	if interfaceNode == nil {
 		return
 	}
 	if clause, line, ok := tsInterfaceExtendsClauseFromAST(interfaceNode, src); ok {
-		h.emitTSClauseTargets(clause, basetypes.EdgeExtends, filePath, interfaceID, line, result)
+		h.emitTSClauseTargets(clause, basetypes.EdgeExtends, filePath, interfaceID, line, result, em)
 		return
 	}
 	if clause, line, ok := tsInterfaceExtendsClauseFromText(interfaceNode, src); ok {
-		h.emitTSClauseTargets(clause, basetypes.EdgeExtends, filePath, interfaceID, line, result)
+		h.emitTSClauseTargets(clause, basetypes.EdgeExtends, filePath, interfaceID, line, result, em)
 	}
 }
 
@@ -79,7 +79,7 @@ func tsInterfaceExtendsClauseFromText(interfaceNode *sitter.Node, src []byte) (s
 }
 
 // emitTSHeritageClause emits heritage clause edges
-func (h *TSHandler) emitTSHeritageClause(heritage *sitter.Node, src []byte, filePath string, fromID string, result *basetypes.ExtractionResult) {
+func (h *TSHandler) emitTSHeritageClause(heritage *sitter.Node, src []byte, filePath string, fromID string, result *basetypes.ExtractionResult, em *tsemitter.NodeEmitter) {
 	if heritage == nil {
 		return
 	}
@@ -90,8 +90,8 @@ func (h *TSHandler) emitTSHeritageClause(heritage *sitter.Node, src []byte, file
 	line := int(heritage.StartPoint().Row) + 1
 
 	if idx := strings.Index(text, " implements "); idx >= 0 {
-		h.emitTSClauseTargets(text[:idx], basetypes.EdgeExtends, filePath, fromID, line, result)
-		h.emitTSClauseTargets(text[idx+1:], basetypes.EdgeImplements, filePath, fromID, line, result)
+		h.emitTSClauseTargets(text[:idx], basetypes.EdgeExtends, filePath, fromID, line, result, em)
+		h.emitTSClauseTargets(text[idx+1:], basetypes.EdgeImplements, filePath, fromID, line, result, em)
 		return
 	}
 
@@ -99,12 +99,11 @@ func (h *TSHandler) emitTSHeritageClause(heritage *sitter.Node, src []byte, file
 	if strings.HasPrefix(text, "implements ") || heritage.Type() == "implements_type_clause" {
 		kind = basetypes.EdgeImplements
 	}
-	h.emitTSClauseTargets(text, kind, filePath, fromID, line, result)
+	h.emitTSClauseTargets(text, kind, filePath, fromID, line, result, em)
 }
 
 // emitTSClauseTargets emits clause target edges
-func (h *TSHandler) emitTSClauseTargets(clause string, kind basetypes.EdgeKind, filePath string, fromID string, line int, result *basetypes.ExtractionResult) {
-	em := tsemitter.NewNodeEmitter(nil, filePath, "", basetypes.LanguageTypeScript, result)
+func (h *TSHandler) emitTSClauseTargets(clause string, kind basetypes.EdgeKind, filePath string, fromID string, line int, result *basetypes.ExtractionResult, em *tsemitter.NodeEmitter) {
 	clause = strings.TrimSpace(clause)
 	clause = strings.TrimPrefix(clause, "extends ")
 	clause = strings.TrimPrefix(clause, "implements ")
@@ -115,8 +114,7 @@ func (h *TSHandler) emitTSClauseTargets(clause string, kind basetypes.EdgeKind, 
 		}
 		if targetID := findTSHeritageTargetID(result, filePath, name); targetID != "" {
 			toNode := basetypes.ToNode{ID: targetID, IsResolved: true}
-			edge := em.Edge(tsemitter.EdgeSpec{From: fromID, To: toNode, Kind: kind, Line: line})
-			setTSHeritageRelationSubtype(edge, kind)
+			edge := em.Edge(tsemitter.EdgeSpec{From: fromID, To: toNode, Kind: kind, Line: line, Meta: tsHeritageRelationMeta(kind)})
 			result.AddEdge(edge)
 			continue
 		}
@@ -125,16 +123,16 @@ func (h *TSHandler) emitTSClauseTargets(clause string, kind basetypes.EdgeKind, 
 			targetKind = basetypes.KindInterface
 		}
 		toNode := basetypes.ToNode{Name: name, Language: basetypes.LanguageTypeScript, NodeKind: targetKind, IsResolved: false}
-		edge := em.Edge(tsemitter.EdgeSpec{From: fromID, To: toNode, Kind: kind, Line: line})
-		setTSHeritageRelationSubtype(edge, kind)
+		edge := em.Edge(tsemitter.EdgeSpec{From: fromID, To: toNode, Kind: kind, Line: line, Meta: tsHeritageRelationMeta(kind)})
 		result.AddEdge(edge)
 	}
 }
 
-func setTSHeritageRelationSubtype(edge *basetypes.Edge, kind basetypes.EdgeKind) {
+func tsHeritageRelationMeta(kind basetypes.EdgeKind) map[string]any {
 	if kind == basetypes.EdgeImplements {
-		basetypes.SetRelationSubtype(edge, basetypes.RelationSubtypeInterfaceImpl)
+		return basetypes.RelationSubtypeMeta(basetypes.RelationSubtypeInterfaceImpl)
 	}
+	return nil
 }
 
 func findTSHeritageTargetID(result *basetypes.ExtractionResult, filePath, name string) string {
