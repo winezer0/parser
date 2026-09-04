@@ -146,18 +146,14 @@ func (w *cppFlowWalker) handleReturnStatement(node *sitter.Node) {
 			if value.Type() == "call_expression" {
 				kind = basetypes.EdgeReturnsTo
 			}
-			edge := &basetypes.Edge{
-				From:       srcID,
-				To:         w.ownerID,
-				Kind:       kind,
-				SourceFile: w.filePath,
-				Line:       line,
-			}
 			if w.mode == cppFlowBase && w.facts != nil {
 				w.facts.AddReturn(basetypes.ReturnFact{Source: srcID, Target: w.ownerID, Line: line, Kind: kind})
 				continue
 			}
-			w.em.Result.AddEdge(w.em.PrepareEdge(edge))
+			w.em.Result.AddEdge(w.em.Edge(tsemitter.EdgeSpec{
+				From: srcID, To: basetypes.ToNodeFromID(w.ownerID), Kind: kind,
+				SourceFile: w.filePath, Line: line,
+			}))
 		}
 	}
 }

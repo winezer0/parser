@@ -149,18 +149,11 @@ func (w *cppFlowWalker) ensureParamNode(paramID, name string, line, col int) {
 			return
 		}
 	}
-	node := &basetypes.Node{
-		ID:        paramID,
-		Kind:      basetypes.KindParam,
-		Name:      name,
-		FilePath:  w.filePath,
-		StartLine: line,
-		StartCol:  col,
-		EndLine:   line,
-		EndCol:    col + len(name),
-		Language:  basetypes.LanguageCpp,
-	}
-	w.em.Result.AddNode(w.em.PrepareNode(node))
+	w.em.Result.AddNode(w.em.Node(tsemitter.NodeSpec{
+		ID: paramID, Kind: basetypes.KindParam, Name: name,
+		FilePath: w.filePath, StartLine: line, StartCol: col,
+		EndLine: line, EndCol: col + len(name), Language: basetypes.LanguageCpp,
+	}))
 
 	toNode := basetypes.ToNode{ID: w.ownerID, IsResolved: true}
 	edge := w.em.Edge(tsemitter.EdgeSpec{From: paramID, To: toNode, Kind: basetypes.EdgeMemberOf, Line: line})
@@ -173,18 +166,11 @@ func (w *cppFlowWalker) ensureLocalNode(name string, line, col int) string {
 		return id
 	}
 	w.emittedLocals[id] = struct{}{}
-	node := &basetypes.Node{
-		ID:        id,
-		Kind:      basetypes.KindLocal,
-		Name:      name,
-		FilePath:  w.filePath,
-		StartLine: line,
-		StartCol:  col,
-		EndLine:   line,
-		EndCol:    col + len(name),
-		Language:  basetypes.LanguageCpp,
-	}
-	w.em.Result.AddNode(w.em.PrepareNode(node))
+	w.em.Result.AddNode(w.em.Node(tsemitter.NodeSpec{
+		ID: id, Kind: basetypes.KindLocal, Name: name,
+		FilePath: w.filePath, StartLine: line, StartCol: col,
+		EndLine: line, EndCol: col + len(name), Language: basetypes.LanguageCpp,
+	}))
 	toNode := basetypes.ToNode{ID: w.ownerID, IsResolved: true}
 	edge := w.em.Edge(tsemitter.EdgeSpec{From: id, To: toNode, Kind: basetypes.EdgeMemberOf, Line: line})
 	w.em.Result.AddEdge(w.em.PrepareEdge(edge))
