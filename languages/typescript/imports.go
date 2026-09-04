@@ -98,16 +98,16 @@ func (h *TSHandler) emitImport(m prequery.QueryResult, em *tsemitter.NodeEmitter
 		PkgName:    em.PkgName,
 		IsResolved: true,
 	}, em.Context)
-	node := &basetypes.Node{
+	node := em.Node(tsemitter.NodeSpec{
 		ID: importNodeID, Kind: basetypes.KindImport, Name: path,
-		FilePath: em.FilePath, StartLine: line, StartCol: 0, EndLine: line, EndCol: 0, Language: basetypes.LanguageTypeScript,
+		StartLine: line, StartCol: 0, EndLine: line, EndCol: 0, Language: basetypes.LanguageTypeScript,
 		Meta: basetypes.ApplyImportClassificationMeta(map[string]any{basetypes.MetaPath: path}, importSource),
-	}
-	em.Result.AddNode(em.PrepareNode(node))
+	})
+	em.Result.AddNode(node)
 	bindings := tsImportBindings(m.Captures["import.def"].Node, src)
 	containsToNode := basetypes.ToNode{ID: importNodeID, IsResolved: true}
 	containsEdge := em.Edge(tsemitter.EdgeSpec{From: em.FileID, To: containsToNode, Kind: basetypes.EdgeContains, Line: line})
-	em.Result.AddEdge(em.PrepareEdge(containsEdge))
+	em.Result.AddEdge(containsEdge)
 	importToNode := basetypes.ToNode{NodeKind: basetypes.KindImport, PkgName: path, Name: path, ImportType: basetypes.ImportTypeModule, Language: basetypes.LanguageTypeScript, IsResolved: false}
 	var importMeta map[string]any
 	if len(bindings) == 0 {
@@ -115,7 +115,7 @@ func (h *TSHandler) emitImport(m prequery.QueryResult, em *tsemitter.NodeEmitter
 	}
 	importEdge := em.Edge(tsemitter.EdgeSpec{From: em.FileID, To: importToNode, Kind: basetypes.EdgeImports, Line: line, Meta: importMeta})
 	basetypes.ImportTargetClassification(importSource).ApplyToEdge(importEdge)
-	em.Result.AddEdge(em.PrepareEdge(importEdge))
+	em.Result.AddEdge(importEdge)
 	for _, binding := range bindings {
 		importedName := binding.ImportedName
 		if importedName == "" {

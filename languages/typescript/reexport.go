@@ -26,19 +26,20 @@ func (h *TSHandler) emitReExport(m prequery.QueryResult, em *tsemitter.NodeEmitt
 		PkgName:    em.PkgName,
 		IsResolved: true,
 	}, em.Context)
-	node := &basetypes.Node{
+	node := em.Node(tsemitter.NodeSpec{
 		ID: reexportNodeID, Kind: basetypes.KindImport, Name: path,
-		FilePath: em.FilePath, StartLine: line, StartCol: 0, EndLine: line, EndCol: 0, Language: basetypes.LanguageTypeScript,
+		StartLine: line, StartCol: 0, EndLine: line, EndCol: 0, Language: basetypes.LanguageTypeScript,
 		Meta: basetypes.ApplyImportClassificationMeta(map[string]any{basetypes.MetaPath: path, basetypes.MetaIsReexport: true}, importSource),
-	}
-	em.Result.AddNode(em.PrepareNode(node))
+	})
+	em.Result.AddNode(node)
 	containsToNode := basetypes.ToNode{ID: reexportNodeID, IsResolved: true}
 	containsEdge := em.Edge(tsemitter.EdgeSpec{From: em.FileID, To: containsToNode, Kind: basetypes.EdgeContains, Line: line})
-	em.Result.AddEdge(em.PrepareEdge(containsEdge))
+	em.Result.AddEdge(containsEdge)
 	for _, binding := range tsReExportBindings(m.Captures["reexport.def"].Node.Content(src)) {
 		toNode2 := basetypes.ToNode{NodeKind: basetypes.KindImport, PkgName: path, Name: binding.imported, ImportType: basetypes.ImportTypeModule, Language: basetypes.LanguageTypeScript, IsResolved: false}
 		reexportEdge := em.Edge(tsemitter.EdgeSpec{
 			From: em.FileID, To: toNode2, Kind: basetypes.EdgeReExports, Line: line,
+			Alias: binding.exported,
 			Meta: map[string]any{
 				basetypes.MetaImportPath: path, basetypes.MetaImportedName: binding.imported,
 				basetypes.MetaBindingKind:   basetypes.ImportBindingKindReExport,
@@ -46,9 +47,8 @@ func (h *TSHandler) emitReExport(m prequery.QueryResult, em *tsemitter.NodeEmitt
 				basetypes.MetaBindingOrigin: basetypes.OriginASTResolved,
 			},
 		})
-		reexportEdge.Alias = binding.exported
 		basetypes.ImportTargetClassification(importSource).ApplyToEdge(reexportEdge)
-		em.Result.AddEdge(em.PrepareEdge(reexportEdge))
+		em.Result.AddEdge(reexportEdge)
 	}
 }
 

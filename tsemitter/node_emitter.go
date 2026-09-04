@@ -124,6 +124,7 @@ func (e *NodeEmitter) Node(spec NodeSpec) *basetypes.Node {
 		BoundaryKind:      spec.BoundaryKind,
 		SystemLayer:       spec.SystemLayer,
 	}
+	promoteImportNodeClassification(node)
 	basetypes.ApplyParserContextToNode(node, e.Context)
 	if spec.ID != "" {
 		node.ID = spec.ID
