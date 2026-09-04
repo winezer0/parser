@@ -167,3 +167,8 @@ edges remain unresolved until codeindex confirms the cross-file class method.
 - Edge context no longer rewrites targets or argument metadata. `MetaArgIndex` is the sole argument-position key.
 - Edge occurrences include `SourceCol`; unresolved symbol cache keys intentionally exclude source location.
 - Import binding facts separate explicit imported symbols from declared package names, and ordinary call edges no longer carry `MetaImportedName`.
+# Import binding and emitter convergence (2026-09-05)
+
+- Import bindings now use explicit language-neutral kinds (`package`, `default`, `named`, `namespace`, `static_member`, `include`, and `wildcard`); the ambiguous `parser` and Go-only `go_default` kinds were removed.
+- C/C++ includes remain structured dependency projections with the dedicated `include` kind because existing resolution consumes them. Side-effect imports and re-exports remain edge facts rather than local bindings.
+- `NodeEmitter.ToNodeID` centralizes context-aware target identity. Narrow `ScopeID` and `ImportName` readers replace common full-context snapshot access while remaining callers are migrated.

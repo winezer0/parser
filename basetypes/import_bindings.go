@@ -39,8 +39,8 @@ func NormalizeImportBindingFacts(facts []ImportBindingFact) ([]ImportBindingFact
 		if fact.ImportPath == "" || fact.LocalName == "" {
 			return nil, fmt.Errorf("import binding: import path and local name are required")
 		}
-		if fact.BindingKind == "" {
-			fact.BindingKind = ImportBindingKindParser
+		if !IsImportBindingKind(fact.BindingKind) {
+			return nil, fmt.Errorf("import binding: unsupported binding kind %q", fact.BindingKind)
 		}
 		if fact.ResolutionSource == "" {
 			fact.ResolutionSource = ImportBindingSourceParserHeuristic

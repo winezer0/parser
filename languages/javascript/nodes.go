@@ -135,17 +135,20 @@ func (h *JSHandler) emitAnonymousArrow(m prequery.QueryResult, em *tsemitter.Nod
 	if def == nil {
 		return
 	}
-	id := basetypes.ToNodeIDWithContext(basetypes.ToNode{
-		FilePath:   em.FilePath,
-		Name:       "<anonymous>",
-		NodeKind:   basetypes.KindFunction,
-		StartLine:  def.StartLine + 1,
-		StartCol:   0,
-		PkgName:    em.PkgName,
-		TypeName:   "",
-		ArgCount:   nil,
-		IsResolved: true,
-	}, em.ContextSnapshot())
+	id :=
+
+		em.ToNodeID(basetypes.ToNode{
+			FilePath:   em.FilePath,
+			Name:       "<anonymous>",
+			NodeKind:   basetypes.KindFunction,
+			StartLine:  def.StartLine + 1,
+			StartCol:   0,
+			PkgName:    em.PkgName,
+			TypeName:   "",
+			ArgCount:   nil,
+			IsResolved: true,
+		})
+
 	if !em.TryAddID(id) {
 		return
 	}

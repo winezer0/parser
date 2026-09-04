@@ -41,11 +41,11 @@ func (h *PyHandler) resolveCallEdges(
 		}
 		switch {
 		case c.isDynamic:
-			h.resolveDynamicCall(em, callerID, parserContextScopeID(em.ContextSnapshot()), c, filePath, result)
+			h.resolveDynamicCall(em, callerID, em.ScopeID(), c, filePath, result)
 		case c.isAttr:
-			h.resolveAttrCall(em, callerID, parserContextScopeID(em.ContextSnapshot()), c, filePath, imports, tenv, result)
+			h.resolveAttrCall(em, callerID, em.ScopeID(), c, filePath, imports, tenv, result)
 		default:
-			h.resolvePlainCall(em, callerID, parserContextScopeID(em.ContextSnapshot()), c, filePath, imports, result)
+			h.resolvePlainCall(em, callerID, em.ScopeID(), c, filePath, imports, result)
 		}
 	}
 }

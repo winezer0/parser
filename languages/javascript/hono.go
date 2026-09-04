@@ -67,7 +67,7 @@ func (h *JSHandler) emitJSHonoRoutes(events []expressRouteEvent, em *tsemitter.N
 	for _, e := range events {
 		canonical, paramNames := graphrelations.NormalizeRoutePath(e.path)
 		contractID := graphrelations.BuildContractID("http", e.method, canonical)
-		routeID := basetypes.ToNodeIDWithContext(basetypes.ToNode{NodeKind: basetypes.KindEvent, Ecosys: "hono", Name: e.method + ":" + canonical, IsResolved: true}, em.ContextSnapshot())
+		routeID := em.ToNodeID(basetypes.ToNode{NodeKind: basetypes.KindEvent, Ecosys: "hono", Name: e.method + ":" + canonical, IsResolved: true})
 		if _, ok := seen[routeID]; ok {
 			continue
 		}

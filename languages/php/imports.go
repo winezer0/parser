@@ -93,7 +93,7 @@ func (h *PhpHandler) emitPHPImport(em *tsemitter.NodeEmitter, line int, fullPath
 	}
 	em.Result.AddImportBindingFact(basetypes.ImportBindingFact{
 		ImportPath: fullPath, LocalName: localName, ImportedName: importedName,
-		StartLine: line, BindingKind: basetypes.ImportBindingKindParser,
+		StartLine: line, BindingKind: basetypes.ImportBindingKindNamed,
 		ResolutionSource: basetypes.ImportBindingSourceParserHeuristic,
 		Origin:           basetypes.OriginASTResolved,
 	})

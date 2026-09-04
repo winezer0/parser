@@ -23,7 +23,7 @@ func (h *CSharpHandler) ProcessConfigKeys(src []byte, em *tsemitter.NodeEmitter,
 		if callerID == "" {
 			continue
 		}
-		keyID := basetypes.ToNodeIDWithContext(basetypes.ToNode{NodeKind: basetypes.KindConfigKey, Ecosys: "env", Name: key, IsResolved: true}, em.ContextSnapshot())
+		keyID := em.ToNodeID(basetypes.ToNode{NodeKind: basetypes.KindConfigKey, Ecosys: "env", Name: key, IsResolved: true})
 		if _, ok := seen[keyID]; ok {
 			continue
 		}

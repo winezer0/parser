@@ -41,12 +41,12 @@ func (w *csFlowWalker) exprSources(node *sitter.Node) []string {
 	case "invocation_expression":
 		callee := csCallTarget(node, w.src)
 		if callee.Name != "" {
-			return []string{basetypes.ToNodeIDWithContext(basetypes.ToNode{NodeKind: basetypes.KindFunction, Name: callee.Name, IsResolved: false}, w.em.ContextSnapshot())}
+			return []string{w.em.ToNodeID(basetypes.ToNode{NodeKind: basetypes.KindFunction, Name: callee.Name, IsResolved: false})}
 		}
 	case "object_creation_expression":
 		typeNode := node.ChildByFieldName("type")
 		if typeNode != nil {
-			return []string{basetypes.ToNodeIDWithContext(basetypes.ToNode{NodeKind: basetypes.KindType, Name: normalizeCSharpTypeName(typeNode.Content(w.src)), TypeName: normalizeCSharpTypeName(typeNode.Content(w.src)), IsResolved: false}, w.em.ContextSnapshot())}
+			return []string{w.em.ToNodeID(basetypes.ToNode{NodeKind: basetypes.KindType, Name: normalizeCSharpTypeName(typeNode.Content(w.src)), TypeName: normalizeCSharpTypeName(typeNode.Content(w.src)), IsResolved: false})}
 		}
 	case "element_access_expression":
 		expr := node.ChildByFieldName("expression")
@@ -94,11 +94,11 @@ func (w *csFlowWalker) exprSources(node *sitter.Node) []string {
 		}
 		return dedupeStrings(sources)
 	case "integer_literal", "real_literal", "string_literal", "character_literal":
-		return []string{basetypes.ToNodeIDWithContext(basetypes.ToNode{NodeKind: basetypes.KindConstant, Name: strings.TrimSpace(node.Content(w.src)), Language: basetypes.LanguageCSharp, IsResolved: false}, w.em.ContextSnapshot())}
+		return []string{w.em.ToNodeID(basetypes.ToNode{NodeKind: basetypes.KindConstant, Name: strings.TrimSpace(node.Content(w.src)), Language: basetypes.LanguageCSharp, IsResolved: false})}
 	case "boolean_literal":
-		return []string{basetypes.ToNodeIDWithContext(basetypes.ToNode{NodeKind: basetypes.KindConstant, Name: strings.TrimSpace(node.Content(w.src)), Language: basetypes.LanguageCSharp, IsResolved: false}, w.em.ContextSnapshot())}
+		return []string{w.em.ToNodeID(basetypes.ToNode{NodeKind: basetypes.KindConstant, Name: strings.TrimSpace(node.Content(w.src)), Language: basetypes.LanguageCSharp, IsResolved: false})}
 	case "null_literal":
-		return []string{basetypes.ToNodeIDWithContext(basetypes.ToNode{NodeKind: basetypes.KindConstant, Name: "null", Language: basetypes.LanguageCSharp, IsResolved: false}, w.em.ContextSnapshot())}
+		return []string{w.em.ToNodeID(basetypes.ToNode{NodeKind: basetypes.KindConstant, Name: "null", Language: basetypes.LanguageCSharp, IsResolved: false})}
 	case "predefined_type":
 		return nil
 	}
@@ -161,7 +161,7 @@ func (w *csFlowWalker) recordCSCallResult(node *sitter.Node, target string, line
 		return
 	}
 	calleeNode := basetypes.ToNode{NodeKind: basetypes.KindFunction, Name: callee.Name, IsResolved: false}
-	calleeID := basetypes.ToNodeIDWithContext(calleeNode, w.em.ContextSnapshot())
+	calleeID := w.em.ToNodeID(calleeNode)
 	fact := basetypes.CallFact{Caller: w.ownerID, Callee: calleeID, CalleeNode: calleeNode, CallLine: line, BaseComplete: true, ResultFacts: []basetypes.CallResultFact{{Source: calleeID, Target: target, Position: 0, Meta: map[string]any{basetypes.MetaCalleeTarget: callee.Name}}}}
 	if args := call.ChildByFieldName("arguments"); args != nil {
 		for i := 0; i < int(args.NamedChildCount()); i++ {

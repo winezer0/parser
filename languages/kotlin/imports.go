@@ -98,7 +98,7 @@ func parseKotlinImport(text string) kotlinImportInfo {
 	if info.alias != "" {
 		info.displayName = info.alias
 	}
-	info.bindingKind = basetypes.ImportBindingKindParser
+	info.bindingKind = basetypes.ImportBindingKindNamed
 	if info.importedName == "*" {
 		info.bindingKind = basetypes.ImportBindingKindWildcard
 	}

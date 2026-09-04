@@ -30,7 +30,7 @@ func (h *JavaHandler) emitAnonymousClass(m prequery.QueryResult, em *tsemitter.N
 		ArgCount:   nil,
 		IsResolved: true,
 	}
-	id := basetypes.ToNodeIDWithContext(idNode, em.ContextSnapshot())
+	id := em.ToNodeID(idNode)
 	if em.Seen[id] {
 		return
 	}

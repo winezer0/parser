@@ -51,17 +51,20 @@ func (h *TSHandler) walkClassMembers(classNode *sitter.Node, src []byte, classID
 				v := int(params.NamedChildCount())
 				ac = basetypes.ArityPtr(basetypes.ExactArity(v))
 			}
-			methodID := basetypes.ToNodeIDWithContext(basetypes.ToNode{
-				FilePath:   filePath,
-				Name:       nameNode.Content(src),
-				NodeKind:   basetypes.KindMethod,
-				StartLine:  int(methodNode.StartPoint().Row) + 1,
-				StartCol:   int(methodNode.StartPoint().Column),
-				PkgName:    em.PkgName,
-				TypeName:   className,
-				ArgCount:   ac,
-				IsResolved: true,
-			}, em.ContextSnapshot())
+			methodID :=
+
+				em.ToNodeID(basetypes.ToNode{
+					FilePath:   filePath,
+					Name:       nameNode.Content(src),
+					NodeKind:   basetypes.KindMethod,
+					StartLine:  int(methodNode.StartPoint().Row) + 1,
+					StartCol:   int(methodNode.StartPoint().Column),
+					PkgName:    em.PkgName,
+					TypeName:   className,
+					ArgCount:   ac,
+					IsResolved: true,
+				})
+
 			h.emitDispatchFromDecorator(n, src, methodID, em)
 		case "method_definition":
 			nameNode := n.ChildByFieldName("name")
@@ -285,7 +288,7 @@ func (h *TSHandler) emitDIContractEvent(token, role, classID string, line int, e
 		Language:   basetypes.LanguageTypeScript,
 		IsResolved: true,
 	}
-	eventID := basetypes.ToNodeIDWithContext(eventTo, em.ContextSnapshot())
+	eventID := em.ToNodeID(eventTo)
 	em.Result.AddNode(em.Node(tsemitter.NodeSpec{
 		ID: eventID, Kind: basetypes.KindEvent, Name: token,
 		FilePath: em.FilePath, Language: basetypes.LanguageTypeScript,

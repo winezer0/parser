@@ -15,7 +15,7 @@ use \App\Service\Foo;
 	}
 	for _, fact := range result.ImportBindingFacts {
 		if fact.ImportedName == "Foo" {
-			if fact.ImportPath != `App\Service\Foo` || fact.LocalName != "Foo" || fact.BindingKind != basetypes.ImportBindingKindParser {
+			if fact.ImportPath != `App\Service\Foo` || fact.LocalName != "Foo" || fact.BindingKind != basetypes.ImportBindingKindNamed {
 				t.Fatalf("fully qualified PHP binding = %#v", fact)
 			}
 			return

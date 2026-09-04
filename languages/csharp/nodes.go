@@ -244,7 +244,7 @@ func (h *CSharpHandler) emitUsing(m prequery.QueryResult, em *tsemitter.NodeEmit
 	em.Result.AddImportBindingFact(basetypes.ImportBindingFact{
 		ImportPath: info.path, LocalName: localName, ImportedName: info.importedName,
 		StartLine: line, StartCol: def.StartCol,
-		BindingKind: basetypes.ImportBindingKindParser,
+		BindingKind: basetypes.ImportBindingKindNamed,
 	})
 	em.Result.AddEdge(edge)
 }

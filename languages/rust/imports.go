@@ -52,7 +52,7 @@ func parseRustUses(text string) []rustUseInfo {
 		if idx := strings.LastIndex(importedName, "::"); idx >= 0 {
 			importedName = strings.TrimSpace(importedName[idx+2:])
 		}
-		bindingKind := basetypes.ImportBindingKindParser
+		bindingKind := basetypes.ImportBindingKindNamed
 		if importedName == "*" {
 			bindingKind = basetypes.ImportBindingKindWildcard
 		}

@@ -225,7 +225,7 @@ func (w *ktFlowWalker) handleKotlinCall(node *sitter.Node) {
 		return
 	}
 	line := int(node.StartPoint().Row) + 1
-	calleeID := basetypes.ToNodeIDWithContext(callee, w.em.ContextSnapshot())
+	calleeID := w.em.ToNodeID(callee)
 	if w.mode == ktFlowFull && w.facts != nil && w.facts.HasBaseCompleteCall(w.ownerID, calleeID, line) {
 		return
 	}

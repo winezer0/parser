@@ -128,7 +128,7 @@ func (w *csFlowWalker) handleCall(node *sitter.Node) {
 	if callee.ID != "" {
 		calleeToNode = basetypes.ToNode{ID: callee.ID, IsResolved: true}
 	} else {
-		calleeToNode = basetypes.ToNode{ID: basetypes.ToNodeIDWithContext(basetypes.ToNode{NodeKind: basetypes.KindFunction, Name: callee.Name, IsResolved: false}, w.em.ContextSnapshot()), IsResolved: true}
+		calleeToNode = basetypes.ToNode{ID: w.em.ToNodeID(basetypes.ToNode{NodeKind: basetypes.KindFunction, Name: callee.Name, IsResolved: false}), IsResolved: true}
 	}
 	args := node.ChildByFieldName("arguments")
 	if args == nil {
@@ -146,7 +146,7 @@ func (w *csFlowWalker) handleCall(node *sitter.Node) {
 	line := int(node.StartPoint().Row) + 1
 	calleeID := calleeToNode.ID
 	if calleeID == "" {
-		calleeID = basetypes.ToNodeIDWithContext(calleeToNode, w.em.ContextSnapshot())
+		calleeID = w.em.ToNodeID(calleeToNode)
 	}
 	if w.mode == csFlowFull && w.facts != nil && w.facts.HasBaseCompleteCall(w.ownerID, calleeID, line) {
 		return

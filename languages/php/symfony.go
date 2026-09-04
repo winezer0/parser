@@ -221,7 +221,7 @@ func phpDoctrineTableName(attrs []phpAttribute, tableName, className string) str
 
 // emitDoctrineEntity emits Doctrine table nodes and model mapping edges.
 func (h *PhpHandler) emitDoctrineEntity(entity phpDoctrineEntity, filePath string, em *tsemitter.NodeEmitter) {
-	tableID := basetypes.ToNodeIDWithContext(basetypes.ToNode{NodeKind: basetypes.KindTable, Name: entity.tableName, PkgName: "orm", IsResolved: true}, em.ContextSnapshot())
+	tableID := em.ToNodeID(basetypes.ToNode{NodeKind: basetypes.KindTable, Name: entity.tableName, PkgName: "orm", IsResolved: true})
 	if !phpResultHasNode(em.Result, tableID) {
 		em.Result.AddNode(phpDoctrineTableNode(tableID, entity, filePath, em))
 	}
@@ -244,17 +244,20 @@ func phpDoctrineTableNode(tableID string, entity phpDoctrineEntity, filePath str
 
 // phpDoctrineModelsEdge builds the mapping edge from a Doctrine class to its table.
 func phpDoctrineModelsEdge(entity phpDoctrineEntity, tableID string, filePath string, em *tsemitter.NodeEmitter) *basetypes.Edge {
-	classID := basetypes.ToNodeIDWithContext(basetypes.ToNode{
-		FilePath:   filePath,
-		Name:       entity.className,
-		NodeKind:   basetypes.KindType,
-		StartLine:  entity.line,
-		StartCol:   0,
-		PkgName:    "",
-		TypeName:   "",
-		ArgCount:   nil,
-		IsResolved: true,
-	}, em.ContextSnapshot())
+	classID :=
+
+		em.ToNodeID(basetypes.ToNode{
+			FilePath:   filePath,
+			Name:       entity.className,
+			NodeKind:   basetypes.KindType,
+			StartLine:  entity.line,
+			StartCol:   0,
+			PkgName:    "",
+			TypeName:   "",
+			ArgCount:   nil,
+			IsResolved: true,
+		})
+
 	return em.Edge(tsemitter.EdgeSpec{
 		From: classID, To: basetypes.ToNode{ID: tableID, IsResolved: true},
 		Kind: basetypes.EdgeModelsTable, SourceFile: filePath, Line: entity.line,

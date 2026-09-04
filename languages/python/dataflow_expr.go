@@ -21,18 +21,18 @@ func (w *pyFlowWalker) exprSources(node *sitter.Node) []string {
 	case "call":
 		callee := w.pyCallExprTarget(node)
 		if callee != "" {
-			return []string{basetypes.ToNodeIDWithContext(basetypes.ToNode{NodeKind: basetypes.KindFunction, Name: callee, IsResolved: false}, w.em.ContextSnapshot())}
+			return []string{w.em.ToNodeID(basetypes.ToNode{NodeKind: basetypes.KindFunction, Name: callee, IsResolved: false})}
 		}
 	case "integer", "float":
-		return []string{basetypes.ToNodeIDWithContext(basetypes.ToNode{NodeKind: basetypes.KindConstant, Name: strings.TrimSpace(node.Content(w.src)), Language: basetypes.LanguagePython, IsResolved: false}, w.em.ContextSnapshot())}
+		return []string{w.em.ToNodeID(basetypes.ToNode{NodeKind: basetypes.KindConstant, Name: strings.TrimSpace(node.Content(w.src)), Language: basetypes.LanguagePython, IsResolved: false})}
 	case "string", "concatenated_string":
 		return w.pyStringLiteralSources(node)
 	case "true":
-		return []string{basetypes.ToNodeIDWithContext(basetypes.ToNode{NodeKind: basetypes.KindConstant, Name: "true", Language: basetypes.LanguagePython, IsResolved: false}, w.em.ContextSnapshot())}
+		return []string{w.em.ToNodeID(basetypes.ToNode{NodeKind: basetypes.KindConstant, Name: "true", Language: basetypes.LanguagePython, IsResolved: false})}
 	case "false":
-		return []string{basetypes.ToNodeIDWithContext(basetypes.ToNode{NodeKind: basetypes.KindConstant, Name: "false", Language: basetypes.LanguagePython, IsResolved: false}, w.em.ContextSnapshot())}
+		return []string{w.em.ToNodeID(basetypes.ToNode{NodeKind: basetypes.KindConstant, Name: "false", Language: basetypes.LanguagePython, IsResolved: false})}
 	case "none":
-		return []string{basetypes.ToNodeIDWithContext(basetypes.ToNode{NodeKind: basetypes.KindConstant, Name: "none", Language: basetypes.LanguagePython, IsResolved: false}, w.em.ContextSnapshot())}
+		return []string{w.em.ToNodeID(basetypes.ToNode{NodeKind: basetypes.KindConstant, Name: "none", Language: basetypes.LanguagePython, IsResolved: false})}
 	case "parenthesized_expression":
 		if node.NamedChildCount() > 0 {
 			return w.exprSources(node.NamedChild(0))
@@ -155,7 +155,7 @@ func (w *pyFlowWalker) isSimpleFlowRoot(node *sitter.Node) bool {
 
 func (w *pyFlowWalker) pyStringLiteralSources(node *sitter.Node) []string {
 	text := node.Content(w.src)
-	return []string{basetypes.ToNodeIDWithContext(basetypes.ToNode{NodeKind: basetypes.KindConstant, Name: text, Language: basetypes.LanguagePython, IsResolved: false}, w.em.ContextSnapshot())}
+	return []string{w.em.ToNodeID(basetypes.ToNode{NodeKind: basetypes.KindConstant, Name: text, Language: basetypes.LanguagePython, IsResolved: false})}
 }
 
 func (w *pyFlowWalker) pyCallExprTarget(node *sitter.Node) string {
@@ -178,7 +178,7 @@ func (w *pyFlowWalker) pyCallExprTarget(node *sitter.Node) string {
 }
 
 func (w *pyFlowWalker) ensureLocalNode(name string, line, col int) string {
-	id := basetypes.ToNodeIDWithContext(basetypes.ToNode{NodeKind: basetypes.KindLocal, Name: name, StartLine: line, FilePath: w.filePath, IsResolved: true}, w.em.ContextSnapshot())
+	id := w.em.ToNodeID(basetypes.ToNode{NodeKind: basetypes.KindLocal, Name: name, StartLine: line, FilePath: w.filePath, IsResolved: true})
 	if _, ok := w.emittedLocals[id]; ok {
 		return id
 	}
@@ -214,7 +214,7 @@ func (w *pyFlowWalker) handleReturnsToExpr(node *sitter.Node, localID string, li
 	}
 	calleeNode := basetypes.ToNode{NodeKind: basetypes.KindFunction, Name: callee, Language: basetypes.LanguagePython, IsResolved: false}
 	w.em.Result.AddEdge(w.em.Edge(tsemitter.EdgeSpec{
-		From: basetypes.ToNodeIDWithContext(calleeNode, w.em.ContextSnapshot()), To: basetypes.ToNodeFromID(localID),
+		From: w.em.ToNodeID(calleeNode), To: basetypes.ToNodeFromID(localID),
 		Kind: basetypes.EdgeReturnsTo, SourceFile: w.filePath, Line: line,
 		Meta: map[string]any{basetypes.MetaCalleeTarget: callee},
 	}))

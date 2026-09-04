@@ -135,8 +135,8 @@ int main() {
 	if len(result.ImportBindingFacts) != 2 {
 		t.Fatalf("expected two structured include facts, got %#v", result.ImportBindingFacts)
 	}
-	if result.ImportBindingFacts[0].BindingKind != basetypes.ImportBindingKindSideEffect {
-		t.Fatalf("include binding kind = %q, want side_effect", result.ImportBindingFacts[0].BindingKind)
+	if result.ImportBindingFacts[0].BindingKind != basetypes.ImportBindingKindInclude {
+		t.Fatalf("include binding kind = %q, want include", result.ImportBindingFacts[0].BindingKind)
 	}
 	imports := make(map[string]basetypes.ToNode)
 	for _, edge := range result.Edges {

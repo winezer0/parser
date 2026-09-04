@@ -113,17 +113,20 @@ func (h *RustHandler) emitTrait(m prequery.QueryResult, em *tsemitter.NodeEmitte
 			continue
 		}
 		ac := rustArgCount(child)
-		methodID := basetypes.ToNodeIDWithContext(basetypes.ToNode{
-			FilePath:   em.FilePath,
-			Name:       methodName,
-			NodeKind:   basetypes.KindMethod,
-			StartLine:  int(child.StartPoint().Row) + 1,
-			StartCol:   int(child.StartPoint().Column),
-			PkgName:    em.PkgName,
-			TypeName:   name,
-			ArgCount:   ac,
-			IsResolved: true,
-		}, em.ContextSnapshot())
+		methodID :=
+
+			em.ToNodeID(basetypes.ToNode{
+				FilePath:   em.FilePath,
+				Name:       methodName,
+				NodeKind:   basetypes.KindMethod,
+				StartLine:  int(child.StartPoint().Row) + 1,
+				StartCol:   int(child.StartPoint().Column),
+				PkgName:    em.PkgName,
+				TypeName:   name,
+				ArgCount:   ac,
+				IsResolved: true,
+			})
+
 		if !em.TryAddID(methodID) {
 			continue
 		}
@@ -179,17 +182,20 @@ func (h *RustHandler) emitImpl(m prequery.QueryResult, em *tsemitter.NodeEmitter
 			continue
 		}
 		ac := rustArgCount(child)
-		methodID := basetypes.ToNodeIDWithContext(basetypes.ToNode{
-			FilePath:   em.FilePath,
-			Name:       name,
-			NodeKind:   basetypes.KindMethod,
-			StartLine:  int(child.StartPoint().Row) + 1,
-			StartCol:   int(child.StartPoint().Column),
-			PkgName:    em.PkgName,
-			TypeName:   typeName,
-			ArgCount:   ac,
-			IsResolved: true,
-		}, em.ContextSnapshot())
+		methodID :=
+
+			em.ToNodeID(basetypes.ToNode{
+				FilePath:   em.FilePath,
+				Name:       name,
+				NodeKind:   basetypes.KindMethod,
+				StartLine:  int(child.StartPoint().Row) + 1,
+				StartCol:   int(child.StartPoint().Column),
+				PkgName:    em.PkgName,
+				TypeName:   typeName,
+				ArgCount:   ac,
+				IsResolved: true,
+			})
+
 		if !em.TryAddID(methodID) {
 			continue
 		}
@@ -227,25 +233,31 @@ func (h *RustHandler) emitVariant(m prequery.QueryResult, em *tsemitter.NodeEmit
 	if enumName == "" {
 		return
 	}
-	variantID := basetypes.ToNodeIDWithContext(basetypes.ToNode{
-		FilePath:   em.FilePath,
-		Name:       name,
-		NodeKind:   basetypes.KindEnumMember,
-		StartLine:  def.StartLine + 1,
-		StartCol:   def.StartCol,
-		PkgName:    em.PkgName,
-		TypeName:   enumName,
-		IsResolved: true,
-	}, em.ContextSnapshot())
-	enumID := basetypes.ToNodeIDWithContext(basetypes.ToNode{
-		FilePath:   em.FilePath,
-		Name:       enumName,
-		NodeKind:   basetypes.KindType,
-		StartLine:  int(enumNode.StartPoint().Row) + 1,
-		StartCol:   int(enumNode.StartPoint().Column),
-		PkgName:    em.PkgName,
-		IsResolved: true,
-	}, em.ContextSnapshot())
+	variantID :=
+
+		em.ToNodeID(basetypes.ToNode{
+			FilePath:   em.FilePath,
+			Name:       name,
+			NodeKind:   basetypes.KindEnumMember,
+			StartLine:  def.StartLine + 1,
+			StartCol:   def.StartCol,
+			PkgName:    em.PkgName,
+			TypeName:   enumName,
+			IsResolved: true,
+		})
+
+	enumID :=
+
+		em.ToNodeID(basetypes.ToNode{
+			FilePath:   em.FilePath,
+			Name:       enumName,
+			NodeKind:   basetypes.KindType,
+			StartLine:  int(enumNode.StartPoint().Row) + 1,
+			StartCol:   int(enumNode.StartPoint().Column),
+			PkgName:    em.PkgName,
+			IsResolved: true,
+		})
+
 	em.Result.AddNode(em.Node(tsemitter.NodeSpec{Kind: basetypes.KindEnumMember, Name: name, StartLine: def.StartLine + 1, StartCol: def.StartCol, EndLine: def.EndLine + 1, EndCol: def.EndCol, TypeName: enumName, Meta: map[string]any{basetypes.MetaReceiver: enumName}, ArgCount: nil}))
 	em.Result.AddEdge(em.Edge(tsemitter.EdgeSpec{From: variantID, To: basetypes.ToNode{ID: enumID, IsResolved: true}, Kind: basetypes.EdgeMemberOf, Line: def.StartLine + 1}))
 }
@@ -271,25 +283,31 @@ func (h *RustHandler) emitField(m prequery.QueryResult, em *tsemitter.NodeEmitte
 	if structName == "" {
 		return
 	}
-	fieldID := basetypes.ToNodeIDWithContext(basetypes.ToNode{
-		FilePath:   em.FilePath,
-		Name:       name,
-		NodeKind:   basetypes.KindField,
-		StartLine:  def.StartLine + 1,
-		StartCol:   def.StartCol,
-		PkgName:    em.PkgName,
-		TypeName:   structName,
-		IsResolved: true,
-	}, em.ContextSnapshot())
-	structID := basetypes.ToNodeIDWithContext(basetypes.ToNode{
-		FilePath:   em.FilePath,
-		Name:       structName,
-		NodeKind:   basetypes.KindType,
-		StartLine:  int(structNode.StartPoint().Row) + 1,
-		StartCol:   int(structNode.StartPoint().Column),
-		PkgName:    em.PkgName,
-		IsResolved: true,
-	}, em.ContextSnapshot())
+	fieldID :=
+
+		em.ToNodeID(basetypes.ToNode{
+			FilePath:   em.FilePath,
+			Name:       name,
+			NodeKind:   basetypes.KindField,
+			StartLine:  def.StartLine + 1,
+			StartCol:   def.StartCol,
+			PkgName:    em.PkgName,
+			TypeName:   structName,
+			IsResolved: true,
+		})
+
+	structID :=
+
+		em.ToNodeID(basetypes.ToNode{
+			FilePath:   em.FilePath,
+			Name:       structName,
+			NodeKind:   basetypes.KindType,
+			StartLine:  int(structNode.StartPoint().Row) + 1,
+			StartCol:   int(structNode.StartPoint().Column),
+			PkgName:    em.PkgName,
+			IsResolved: true,
+		})
+
 	meta := map[string]any{basetypes.MetaReceiver: structName}
 	if typeNode := def.Node.ChildByFieldName("type"); typeNode != nil {
 		if typeName := normalizeRustTypeName(typeNode.Content(src)); typeName != "" {

@@ -18,10 +18,13 @@ func (w *ktFlowWalker) exprSources(node *sitter.Node) []string {
 	case "function_reference", "callable_reference":
 		return w.kotlinFunctionReferenceSources(node)
 	case "integer_literal", "long_literal", "real_literal", "character_literal", "string_literal", "boolean_literal", "null_literal":
-		return []string{basetypes.ToNodeIDWithContext(basetypes.ToNode{
-			NodeKind: basetypes.KindConstant, Name: node.Content(w.src), Language: basetypes.LanguageKotlin,
-			IsResolved: false,
-		}, w.em.ContextSnapshot())}
+		return []string{
+
+			w.em.ToNodeID(basetypes.ToNode{
+				NodeKind: basetypes.KindConstant, Name: node.Content(w.src), Language: basetypes.LanguageKotlin,
+				IsResolved: false,
+			}),
+		}
 	case "navigation_expression":
 		field, _ := w.resolveKotlinFieldAccess(node)
 		if field.id != "" {
@@ -31,7 +34,7 @@ func (w *ktFlowWalker) exprSources(node *sitter.Node) []string {
 		w.handleKotlinCall(node)
 		target := w.kotlinCallTarget(node)
 		if target.Name != "" {
-			return []string{basetypes.ToNodeIDWithContext(w.kotlinCallSourceToNode(target.Name), w.em.ContextSnapshot())}
+			return []string{w.em.ToNodeID(w.kotlinCallSourceToNode(target.Name))}
 		}
 	case "parenthesized_expression":
 		if node.NamedChildCount() > 0 {
@@ -132,7 +135,7 @@ func (w *ktFlowWalker) recordKotlinCallResult(node *sitter.Node, target string, 
 	if callee.Name == "" && callee.ID == "" {
 		return
 	}
-	calleeID := basetypes.ToNodeIDWithContext(callee, w.em.ContextSnapshot())
+	calleeID := w.em.ToNodeID(callee)
 	w.facts.AddCall(basetypes.CallFact{Caller: w.ownerID, Callee: calleeID, CalleeNode: callee, CallLine: line, BaseComplete: true, ResultFacts: []basetypes.CallResultFact{{Source: calleeID, Target: target, Position: 0, Meta: map[string]any{basetypes.MetaCalleeTarget: callee.Name}}}})
 }
 
@@ -263,7 +266,7 @@ func (w *ktFlowWalker) ensureKotlinParamNode(paramID, name string, line, col int
 
 // ensureKotlinLocalNode ensures that the local variable node exists, if it does not exist, create it
 func (w *ktFlowWalker) ensureKotlinLocalNode(name string, line, col int) string {
-	id := basetypes.ToNodeIDWithContext(basetypes.ToNode{NodeKind: basetypes.KindLocal, Name: name, StartLine: line, FilePath: w.filePath, IsResolved: false}, w.em.ContextSnapshot())
+	id := w.em.ToNodeID(basetypes.ToNode{NodeKind: basetypes.KindLocal, Name: name, StartLine: line, FilePath: w.filePath, IsResolved: false})
 	if _, ok := w.emittedLocals[id]; ok {
 		return id
 	}
@@ -305,7 +308,7 @@ func (w *ktFlowWalker) emitKotlinReturnsTo(call *sitter.Node, localID string, li
 	}
 	callTarget := w.kotlinCallSourceToNode(callee.Name)
 	toNode := basetypes.ToNode{ID: localID, IsResolved: true}
-	edge := w.em.Edge(tsemitter.EdgeSpec{From: basetypes.ToNodeIDWithContext(callTarget, w.em.ContextSnapshot()), To: toNode, Kind: basetypes.EdgeReturnsTo, Line: line})
+	edge := w.em.Edge(tsemitter.EdgeSpec{From: w.em.ToNodeID(callTarget), To: toNode, Kind: basetypes.EdgeReturnsTo, Line: line})
 	edge.Meta = map[string]any{basetypes.MetaCalleeTarget: callee.Name}
 	w.em.Result.AddEdge(edge)
 }

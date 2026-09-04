@@ -23,17 +23,19 @@ func (h *JavaHandler) emitImport(m prequery.QueryResult, em *tsemitter.NodeEmitt
 	importSource := javaImportSource(pathCap.Text)
 	importPath, importSource = em.ApplyImportContext(importPath, importSource)
 	packagePath, importedName, bindingKind := javaImportBinding(importPath)
-	importID := basetypes.ToNodeIDWithContext(basetypes.ToNode{
-		FilePath:   em.FilePath,
-		Name:       importPath,
-		NodeKind:   basetypes.KindImport,
-		StartLine:  line,
-		StartCol:   0,
-		PkgName:    em.PkgName,
-		TypeName:   "",
-		ArgCount:   nil,
-		IsResolved: true,
-	}, em.ContextSnapshot())
+	importID :=
+
+		em.ToNodeID(basetypes.ToNode{
+			FilePath:   em.FilePath,
+			Name:       importPath,
+			NodeKind:   basetypes.KindImport,
+			StartLine:  line,
+			StartCol:   0,
+			PkgName:    em.PkgName,
+			TypeName:   "",
+			ArgCount:   nil,
+			IsResolved: true,
+		})
 
 	node := em.Node(tsemitter.NodeSpec{
 		ID: importID, Kind: basetypes.KindImport, Name: importPath,
@@ -54,7 +56,7 @@ func (h *JavaHandler) emitImport(m prequery.QueryResult, em *tsemitter.NodeEmitt
 	if importedName != "" {
 		em.Result.AddImportBindingFact(basetypes.ImportBindingFact{
 			ImportPath: packagePath, LocalName: importedName, ImportedName: importedName,
-			StartLine: line, BindingKind: bindingKind,
+			StartLine: line, StartCol: pathCap.StartCol, BindingKind: bindingKind,
 			ResolutionSource: basetypes.ImportBindingSourceParserHeuristic,
 			Origin:           basetypes.OriginASTResolved,
 		})
@@ -74,10 +76,10 @@ func javaImportPath(declaration, fallback string) string {
 func javaImportBinding(importPath string) (string, string, string) {
 	last := strings.LastIndex(importPath, "/")
 	if last < 0 || last == len(importPath)-1 {
-		return importPath, "", basetypes.ImportBindingKindParser
+		return importPath, "", basetypes.ImportBindingKindNamed
 	}
 	name := importPath[last+1:]
-	kind := basetypes.ImportBindingKindParser
+	kind := basetypes.ImportBindingKindNamed
 	if name == "*" {
 		kind = basetypes.ImportBindingKindWildcard
 	}

@@ -48,9 +48,9 @@ func (h *CppHandler) emitInclude(m prequery.QueryResult, em *tsemitter.NodeEmitt
 		Meta:         basetypes.ApplyImportClassificationMeta(map[string]any{basetypes.MetaPath: path}, importSource),
 	})
 	em.Result.AddImportBindingFact(basetypes.ImportBindingFact{
-		ImportPath: path, LocalName: path, ImportedName: "",
+		ImportPath: path, LocalName: path,
 		StartLine: line, StartCol: pathCap.StartCol,
-		BindingKind: basetypes.ImportBindingKindSideEffect,
+		BindingKind: basetypes.ImportBindingKindInclude,
 	})
 	em.Result.AddEdge(importsEdge)
 }

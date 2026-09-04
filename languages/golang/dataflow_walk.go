@@ -28,7 +28,7 @@ func (w *goFlowWalker) bindLocal(name string, line int, col int) string {
 
 // localID returns the locally bound synthetic ID, passing in the column number to generate a precise ID
 func (w *goFlowWalker) localID(name string, line int, col int) string {
-	return basetypes.ToNodeIDWithContext(basetypes.ToNode{NodeKind: basetypes.KindLocal, Name: name, StartLine: line, FilePath: w.filePath, StartCol: col, IsResolved: false}, w.em.ContextSnapshot())
+	return w.em.ToNodeID(basetypes.ToNode{NodeKind: basetypes.KindLocal, Name: name, StartLine: line, FilePath: w.filePath, StartCol: col, IsResolved: false})
 }
 
 // walk traverses AST nodes
@@ -178,7 +178,7 @@ func (w *goFlowWalker) declareTarget(lhs *sitter.Node, decl bool, line int) (str
 		if fieldName == "" {
 			return "", false
 		}
-		return basetypes.ToNodeIDWithContext(basetypes.ToNode{NodeKind: basetypes.KindField, Name: fieldName, TypeName: "*", IsResolved: false}, w.em.ContextSnapshot()), true
+		return w.em.ToNodeID(basetypes.ToNode{NodeKind: basetypes.KindField, Name: fieldName, TypeName: "*", IsResolved: false}), true
 	case "index_expression":
 		operand := lhs.ChildByFieldName("operand")
 		if operand == nil {

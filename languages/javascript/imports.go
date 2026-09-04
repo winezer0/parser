@@ -12,6 +12,7 @@ import (
 type jsImportBinding struct {
 	ImportedName string
 	Alias        string
+	BindingKind  string
 }
 
 func jsImportBindings(importNode *sitter.Node, src []byte) []jsImportBinding {
@@ -28,14 +29,14 @@ func jsImportBindings(importNode *sitter.Node, src []byte) []jsImportBinding {
 		case "namespace_import":
 			alias := lastIdentifier(node, src)
 			if alias != "" {
-				bindings = append(bindings, jsImportBinding{ImportedName: "*", Alias: alias})
+				bindings = append(bindings, jsImportBinding{ImportedName: "*", Alias: alias, BindingKind: basetypes.ImportBindingKindNamespace})
 			}
 			return
 		case "import_specifier":
 			first := firstIdentifier(node, src)
 			last := lastIdentifier(node, src)
 			if last != "" {
-				binding := jsImportBinding{ImportedName: first, Alias: last}
+				binding := jsImportBinding{ImportedName: first, Alias: last, BindingKind: basetypes.ImportBindingKindNamed}
 				if binding.ImportedName == "" {
 					binding.ImportedName = last
 				}
@@ -46,7 +47,7 @@ func jsImportBindings(importNode *sitter.Node, src []byte) []jsImportBinding {
 			if parent := node.Parent(); parent != nil && parent.Type() == "import_clause" {
 				alias := strings.TrimSpace(node.Content(src))
 				if alias != "" {
-					bindings = append(bindings, jsImportBinding{Alias: alias})
+					bindings = append(bindings, jsImportBinding{Alias: alias, BindingKind: basetypes.ImportBindingKindDefault})
 				}
 				return
 			}
@@ -145,17 +146,20 @@ func (h *JSHandler) emitImport(m prequery.QueryResult, em *tsemitter.NodeEmitter
 	path, importSource = em.ApplyImportContext(path, importSource)
 	bindings := jsImportBindings(m.Captures["import.def"].Node, src)
 	meta := basetypes.ApplyImportClassificationMeta(map[string]any{basetypes.MetaPath: path}, importSource)
-	importNodeID := basetypes.ToNodeIDWithContext(basetypes.ToNode{
-		FilePath:   em.FilePath,
-		Name:       path,
-		NodeKind:   basetypes.KindImport,
-		StartLine:  line,
-		StartCol:   0,
-		PkgName:    em.PkgName,
-		TypeName:   "",
-		ArgCount:   nil,
-		IsResolved: true,
-	}, em.ContextSnapshot())
+	importNodeID :=
+
+		em.ToNodeID(basetypes.ToNode{
+			FilePath:   em.FilePath,
+			Name:       path,
+			NodeKind:   basetypes.KindImport,
+			StartLine:  line,
+			StartCol:   0,
+			PkgName:    em.PkgName,
+			TypeName:   "",
+			ArgCount:   nil,
+			IsResolved: true,
+		})
+
 	em.Result.AddNode(em.Node(tsemitter.NodeSpec{
 		ID: importNodeID, Kind: basetypes.KindImport, Name: path, FilePath: em.FilePath,
 		StartLine: line, StartCol: 0, EndLine: line, EndCol: 0,
@@ -178,7 +182,7 @@ func (h *JSHandler) emitImport(m prequery.QueryResult, em *tsemitter.NodeEmitter
 		if importedName == "" {
 			importedName = "default"
 		}
-		em.Result.AddImportBindingFact(basetypes.ImportBindingFact{ImportPath: path, LocalName: binding.Alias, ImportedName: importedName, StartLine: line})
+		em.Result.AddImportBindingFact(basetypes.ImportBindingFact{ImportPath: path, LocalName: binding.Alias, ImportedName: importedName, StartLine: line, BindingKind: binding.BindingKind})
 		bindingImportToNode := basetypes.ToNode{NodeKind: basetypes.KindImport, PkgName: path, Name: binding.ImportedName, ImportType: basetypes.ImportTypeModule, Language: basetypes.LanguageJavaScript, IsResolved: false, Alias: binding.Alias}
 		bindingMeta := map[string]any(nil)
 		if binding.ImportedName != "" && binding.ImportedName != binding.Alias {
@@ -203,17 +207,20 @@ func (h *JSHandler) emitDynamicImport(m prequery.QueryResult, em *tsemitter.Node
 	line := pathCap.StartLine + 1
 	importSource := jsImportSource(path)
 	path, importSource = em.ApplyImportContext(path, importSource)
-	importNodeID := basetypes.ToNodeIDWithContext(basetypes.ToNode{
-		FilePath:   em.FilePath,
-		Name:       path,
-		NodeKind:   basetypes.KindImport,
-		StartLine:  line,
-		StartCol:   0,
-		PkgName:    em.PkgName,
-		TypeName:   "",
-		ArgCount:   nil,
-		IsResolved: true,
-	}, em.ContextSnapshot())
+	importNodeID :=
+
+		em.ToNodeID(basetypes.ToNode{
+			FilePath:   em.FilePath,
+			Name:       path,
+			NodeKind:   basetypes.KindImport,
+			StartLine:  line,
+			StartCol:   0,
+			PkgName:    em.PkgName,
+			TypeName:   "",
+			ArgCount:   nil,
+			IsResolved: true,
+		})
+
 	em.Result.AddNode(em.Node(tsemitter.NodeSpec{
 		ID: importNodeID, Kind: basetypes.KindImport, Name: path, FilePath: em.FilePath,
 		StartLine: line, StartCol: 0, EndLine: line, EndCol: 0, Language: basetypes.LanguageJavaScript,
@@ -236,17 +243,20 @@ func (h *JSHandler) emitReExport(m prequery.QueryResult, em *tsemitter.NodeEmitt
 	line := pathCap.StartLine + 1
 	importSource := jsImportSource(path)
 	path, importSource = em.ApplyImportContext(path, importSource)
-	reexportNodeID := basetypes.ToNodeIDWithContext(basetypes.ToNode{
-		FilePath:   em.FilePath,
-		Name:       path,
-		NodeKind:   basetypes.KindImport,
-		StartLine:  line,
-		StartCol:   0,
-		PkgName:    em.PkgName,
-		TypeName:   "",
-		ArgCount:   nil,
-		IsResolved: true,
-	}, em.ContextSnapshot())
+	reexportNodeID :=
+
+		em.ToNodeID(basetypes.ToNode{
+			FilePath:   em.FilePath,
+			Name:       path,
+			NodeKind:   basetypes.KindImport,
+			StartLine:  line,
+			StartCol:   0,
+			PkgName:    em.PkgName,
+			TypeName:   "",
+			ArgCount:   nil,
+			IsResolved: true,
+		})
+
 	em.Result.AddNode(em.Node(tsemitter.NodeSpec{
 		ID: reexportNodeID, Kind: basetypes.KindImport, Name: path, FilePath: em.FilePath,
 		StartLine: line, StartCol: 0, EndLine: line, EndCol: 0, Language: basetypes.LanguageJavaScript,
@@ -330,17 +340,20 @@ func (h *JSHandler) emitRequire(m prequery.QueryResult, em *tsemitter.NodeEmitte
 	path, importSource = em.ApplyImportContext(path, importSource)
 	alias := jsRequireAlias(m.Captures["req.def"].Node, src)
 	meta := basetypes.ApplyImportClassificationMeta(map[string]any{basetypes.MetaPath: path}, importSource)
-	importNodeID := basetypes.ToNodeIDWithContext(basetypes.ToNode{
-		FilePath:   em.FilePath,
-		Name:       path,
-		NodeKind:   basetypes.KindImport,
-		StartLine:  line,
-		StartCol:   0,
-		PkgName:    em.PkgName,
-		TypeName:   "",
-		ArgCount:   nil,
-		IsResolved: true,
-	}, em.ContextSnapshot())
+	importNodeID :=
+
+		em.ToNodeID(basetypes.ToNode{
+			FilePath:   em.FilePath,
+			Name:       path,
+			NodeKind:   basetypes.KindImport,
+			StartLine:  line,
+			StartCol:   0,
+			PkgName:    em.PkgName,
+			TypeName:   "",
+			ArgCount:   nil,
+			IsResolved: true,
+		})
+
 	em.Result.AddNode(em.Node(tsemitter.NodeSpec{
 		ID: importNodeID, Kind: basetypes.KindImport, Name: path, FilePath: em.FilePath,
 		StartLine: line, StartCol: 0, EndLine: line, EndCol: 0,
@@ -357,7 +370,7 @@ func (h *JSHandler) emitRequire(m prequery.QueryResult, em *tsemitter.NodeEmitte
 	importEdge.Alias = alias
 	em.Result.AddEdge(importEdge)
 	if alias != "" {
-		em.Result.AddImportBindingFact(basetypes.ImportBindingFact{ImportPath: path, LocalName: alias, ImportedName: alias, StartLine: line, StartCol: reqCap.StartCol})
+		em.Result.AddImportBindingFact(basetypes.ImportBindingFact{ImportPath: path, LocalName: alias, ImportedName: "", StartLine: line, StartCol: reqCap.StartCol, BindingKind: basetypes.ImportBindingKindNamespace})
 	}
 }
 

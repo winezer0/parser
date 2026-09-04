@@ -59,15 +59,18 @@ func (h *KtHandler) emitObject(m prequery.QueryResult, em *tsemitter.NodeEmitter
 	id := nodeAuto52.ID
 	h.emitKotlinAnnotationEdges(def.Node, id, src, em, annotationSeen)
 	if ownerName, ok := meta[basetypes.MetaReceiver].(string); ok && ownerName != "" && owner != nil {
-		ownerID := basetypes.ToNodeIDWithContext(basetypes.ToNode{
-			FilePath:   em.FilePath,
-			Name:       ownerName,
-			NodeKind:   basetypes.KindType,
-			StartLine:  int(owner.StartPoint().Row) + 1,
-			StartCol:   0,
-			PkgName:    em.PkgName,
-			IsResolved: true,
-		}, em.ContextSnapshot())
+		ownerID :=
+
+			em.ToNodeID(basetypes.ToNode{
+				FilePath:   em.FilePath,
+				Name:       ownerName,
+				NodeKind:   basetypes.KindType,
+				StartLine:  int(owner.StartPoint().Row) + 1,
+				StartCol:   0,
+				PkgName:    em.PkgName,
+				IsResolved: true,
+			})
+
 		toNode := basetypes.ToNode{ID: ownerID, IsResolved: true}
 		edge := em.Edge(tsemitter.EdgeSpec{From: id, To: toNode, Kind: basetypes.EdgeMemberOf, Line: def.StartLine + 1})
 		em.Result.AddEdge(edge)
@@ -127,15 +130,18 @@ func (h *KtHandler) emitMethod(m prequery.QueryResult, em *tsemitter.NodeEmitter
 			ownerNode = owner
 		}
 	}
-	ownerID := basetypes.ToNodeIDWithContext(basetypes.ToNode{
-		FilePath:   em.FilePath,
-		Name:       containerName,
-		NodeKind:   ownerKind,
-		StartLine:  int(ownerNode.StartPoint().Row) + 1,
-		StartCol:   0,
-		PkgName:    em.PkgName,
-		IsResolved: true,
-	}, em.ContextSnapshot())
+	ownerID :=
+
+		em.ToNodeID(basetypes.ToNode{
+			FilePath:   em.FilePath,
+			Name:       containerName,
+			NodeKind:   ownerKind,
+			StartLine:  int(ownerNode.StartPoint().Row) + 1,
+			StartCol:   0,
+			PkgName:    em.PkgName,
+			IsResolved: true,
+		})
+
 	toNode := basetypes.ToNode{ID: ownerID, IsResolved: true}
 	edge := em.Edge(tsemitter.EdgeSpec{From: id, To: toNode, Kind: basetypes.EdgeMemberOf, Line: def.StartLine + 1})
 	em.Result.AddEdge(edge)
@@ -241,15 +247,18 @@ func (h *KtHandler) emitProperty(m prequery.QueryResult, em *tsemitter.NodeEmitt
 				ownerNode = owner
 			}
 		}
-		ownerID := basetypes.ToNodeIDWithContext(basetypes.ToNode{
-			FilePath:   em.FilePath,
-			Name:       kotlinContainerName(container, src),
-			NodeKind:   ownerKind,
-			StartLine:  int(ownerNode.StartPoint().Row) + 1,
-			StartCol:   0,
-			PkgName:    em.PkgName,
-			IsResolved: true,
-		}, em.ContextSnapshot())
+		ownerID :=
+
+			em.ToNodeID(basetypes.ToNode{
+				FilePath:   em.FilePath,
+				Name:       kotlinContainerName(container, src),
+				NodeKind:   ownerKind,
+				StartLine:  int(ownerNode.StartPoint().Row) + 1,
+				StartCol:   0,
+				PkgName:    em.PkgName,
+				IsResolved: true,
+			})
+
 		toNode := basetypes.ToNode{ID: ownerID, IsResolved: true}
 		edge := em.Edge(tsemitter.EdgeSpec{From: id, To: toNode, Kind: basetypes.EdgeMemberOf, Line: def.StartLine + 1})
 		em.Result.AddEdge(edge)

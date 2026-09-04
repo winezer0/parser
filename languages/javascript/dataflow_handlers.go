@@ -144,7 +144,7 @@ func (w *jsFlowWalker) handleCall(node *sitter.Node) {
 	if callee.Name == "" && callee.ID == "" {
 		return
 	}
-	calleeText := basetypes.ToNodeIDWithContext(callee, w.em.ContextSnapshot())
+	calleeText := w.em.ToNodeID(callee)
 	line := int(node.StartPoint().Row) + 1
 	if w.mode == jsFlowFull && w.facts != nil && w.facts.HasBaseCompleteCall(w.ownerID, calleeText, line) {
 		return
@@ -246,9 +246,12 @@ func (w *jsFlowWalker) returnSources(node *sitter.Node) []string {
 	if callee.Name == "" && callee.ID == "" {
 		return w.flowSources(node)
 	}
-	return []string{basetypes.ToNodeIDWithContext(basetypes.ToNode{
-		NodeKind: basetypes.KindFunction, Name: callee.Name, IsResolved: false,
-	}, w.em.ContextSnapshot())}
+	return []string{
+
+		w.em.ToNodeID(basetypes.ToNode{
+			NodeKind: basetypes.KindFunction, Name: callee.Name, IsResolved: false,
+		}),
+	}
 }
 
 func (w *jsFlowWalker) bindPatternValue(patternNode, valueNode *sitter.Node) {

@@ -107,6 +107,31 @@ func (e *NodeEmitter) ContextSnapshot() *basetypes.ParserContext {
 	return basetypes.CloneParserContext(e.context)
 }
 
+// ToNodeID applies the emitter context and returns the canonical target identity.
+func (e *NodeEmitter) ToNodeID(target basetypes.ToNode) string {
+	if e == nil {
+		return target.ToNodeID()
+	}
+	basetypes.ApplyParserContextToToNode(&target, e.context)
+	return target.ToNodeID()
+}
+
+// ScopeID returns the immutable parser scope attached to the emitter.
+func (e *NodeEmitter) ScopeID() string {
+	if e == nil || e.context == nil {
+		return ""
+	}
+	return e.context.Workspace.ScopeID
+}
+
+// ImportName returns the configured local name for an import path.
+func (e *NodeEmitter) ImportName(importPath string) (string, bool) {
+	if e == nil || e.context == nil {
+		return "", false
+	}
+	return e.context.ImportName(importPath)
+}
+
 // Node constructs a node object but does not append it to the result set.
 // spec provides the node input fields, and the returned node includes default context and ID values.
 func (e *NodeEmitter) Node(spec NodeSpec) *basetypes.Node {

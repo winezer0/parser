@@ -117,7 +117,7 @@ func (h *GoHandler) emitGoWebSocketEdges(src []byte, em *tsemitter.NodeEmitter, 
 		if i := strings.LastIndexAny(topic, ":./"); i >= 0 {
 			topic = topic[i+1:]
 		}
-		nodeID := basetypes.ToNodeIDWithContext(basetypes.ToNode{NodeKind: basetypes.KindEvent, Name: topic, Ecosys: "pubsub", QualName: transportWebSocket, IsResolved: true}, em.ContextSnapshot())
+		nodeID := em.ToNodeID(basetypes.ToNode{NodeKind: basetypes.KindEvent, Name: topic, Ecosys: "pubsub", QualName: transportWebSocket, IsResolved: true})
 		if !seenNode[nodeID] {
 			seenNode[nodeID] = true
 			em.Result.AddNode(em.Node(tsemitter.NodeSpec{

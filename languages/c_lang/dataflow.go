@@ -150,7 +150,7 @@ func (w *cFlowWalker) seedCParams(fn *sitter.Node) {
 		}
 		// If the node created by P0 is not found, create it here (cover the bottom line)
 		if paramID == "" {
-			paramID = basetypes.ToNodeIDWithContext(basetypes.ToNode{NodeKind: basetypes.KindParam, Name: name, PosIndex: 0, FilePath: w.filePath, StartLine: int(p.StartPoint().Row) + 1, IsResolved: false}, w.em.ContextSnapshot())
+			paramID = w.em.ToNodeID(basetypes.ToNode{NodeKind: basetypes.KindParam, Name: name, PosIndex: 0, FilePath: w.filePath, StartLine: int(p.StartPoint().Row) + 1, IsResolved: false})
 			startLine := int(p.StartPoint().Row) + 1
 			w.em.Result.AddNode(w.em.Node(tsemitter.NodeSpec{
 				ID: paramID, Kind: basetypes.KindParam, Name: name,

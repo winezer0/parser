@@ -119,12 +119,15 @@ func (w *ktFlowWalker) kotlinFunctionReferenceSources(node *sitter.Node) []strin
 			return []string{local.ID}
 		}
 	}
-	return []string{basetypes.ToNodeIDWithContext(basetypes.ToNode{
-		NodeKind:   basetypes.KindFunction,
-		Name:       name,
-		Language:   basetypes.LanguageKotlin,
-		IsResolved: false,
-	}, w.em.ContextSnapshot())}
+	return []string{
+
+		w.em.ToNodeID(basetypes.ToNode{
+			NodeKind:   basetypes.KindFunction,
+			Name:       name,
+			Language:   basetypes.LanguageKotlin,
+			IsResolved: false,
+		}),
+	}
 }
 
 // kotlinNavigationReceiver gets the receiver node of navigation_expression.

@@ -145,7 +145,7 @@ func emitJSFastifyRouterFacts(source string, em *tsemitter.NodeEmitter) {
 			continue
 		}
 		seen[name] = true
-		id := basetypes.ToNodeIDWithContext(basetypes.ToNode{NodeKind: basetypes.KindEvent, Ecosys: basetypes.FrameworkFastify, Name: name, FilePath: em.FilePath, IsResolved: true}, em.ContextSnapshot())
+		id := em.ToNodeID(basetypes.ToNode{NodeKind: basetypes.KindEvent, Ecosys: basetypes.FrameworkFastify, Name: name, FilePath: em.FilePath, IsResolved: true})
 		em.Result.AddNode(em.Node(tsemitter.NodeSpec{ID: id, Kind: basetypes.KindEvent, Name: name, FilePath: em.FilePath, Language: basetypes.LanguageJavaScript, StartLine: fact.Line, EndLine: fact.Line, Meta: fact.Meta()}))
 		em.Result.AddEdge(em.Edge(tsemitter.EdgeSpec{From: em.FileID, To: basetypes.ToNodeFromID(id), Kind: basetypes.EdgeEmits, SourceFile: em.FilePath, Line: fact.Line, Origin: basetypes.OriginASTInferred}))
 	}
@@ -255,7 +255,7 @@ func emitJSFrameworkRoutes(events []expressRouteEvent, framework string, em *tse
 		if len(params) > 0 {
 			meta[basetypes.MetaPathParams] = params
 		}
-		routeID := basetypes.ToNodeIDWithContext(basetypes.ToNode{NodeKind: basetypes.KindEvent, Ecosys: framework, Name: method + ":" + canonical, IsResolved: true}, em.ContextSnapshot())
+		routeID := em.ToNodeID(basetypes.ToNode{NodeKind: basetypes.KindEvent, Ecosys: framework, Name: method + ":" + canonical, IsResolved: true})
 		em.Result.AddNode(em.Node(tsemitter.NodeSpec{ID: routeID, Kind: basetypes.KindEvent, Name: canonical, FilePath: em.FilePath, Language: basetypes.LanguageJavaScript, StartLine: event.line, EndLine: event.line, Meta: meta}))
 	}
 }

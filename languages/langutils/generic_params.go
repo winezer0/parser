@@ -33,7 +33,7 @@ func EmitGenericParams(ownerID string, typeParamsNode *sitter.Node, src []byte, 
 		}
 		tn := basetypes.ToNode{NodeKind: basetypes.KindGenericParam, FilePath: em.FilePath, TypeName: "", Name: name, IsResolved: true}
 		tn.StartLine = line
-		paramID := basetypes.ToNodeIDWithContext(tn, em.ContextSnapshot())
+		paramID := em.ToNodeID(tn)
 
 		// Try to extract constraint type name
 		constraint := extractFirstTypeName(child, src)

@@ -40,21 +40,21 @@ func (w *javaFlowWalker) javaExprSources(expr *sitter.Node) []string {
 		case "method_invocation":
 			name := javaCallMethodName(n, w.src)
 			if name != "" {
-				out = append(out, basetypes.ToNodeIDWithContext(basetypes.ToNode{NodeKind: basetypes.KindFunction, Name: name, IsResolved: false}, w.em.ContextSnapshot()))
+				out = append(out, w.em.ToNodeID(basetypes.ToNode{NodeKind: basetypes.KindFunction, Name: name, IsResolved: false}))
 			}
 		case "object_creation_expression":
 			typeName := inferTypeFromJavaNewExpr(n, w.src)
 			if typeName != "" {
-				out = append(out, basetypes.ToNodeIDWithContext(basetypes.ToNode{NodeKind: basetypes.KindType, Name: typeName, TypeName: typeName, IsResolved: false}, w.em.ContextSnapshot()))
+				out = append(out, w.em.ToNodeID(basetypes.ToNode{NodeKind: basetypes.KindType, Name: typeName, TypeName: typeName, IsResolved: false}))
 			}
 		case "string_literal":
-			out = append(out, basetypes.ToNodeIDWithContext(basetypes.ToNode{NodeKind: basetypes.KindConstant, Name: javaStringLiteralText(n, w.src), Language: basetypes.LanguageJava, IsResolved: false}, w.em.ContextSnapshot()))
+			out = append(out, w.em.ToNodeID(basetypes.ToNode{NodeKind: basetypes.KindConstant, Name: javaStringLiteralText(n, w.src), Language: basetypes.LanguageJava, IsResolved: false}))
 		case "decimal_integer_literal", "decimal_floating_point_literal", "hex_integer_literal", "octal_integer_literal", "binary_integer_literal":
-			out = append(out, basetypes.ToNodeIDWithContext(basetypes.ToNode{NodeKind: basetypes.KindConstant, Name: n.Content(w.src), Language: basetypes.LanguageJava, IsResolved: false}, w.em.ContextSnapshot()))
+			out = append(out, w.em.ToNodeID(basetypes.ToNode{NodeKind: basetypes.KindConstant, Name: n.Content(w.src), Language: basetypes.LanguageJava, IsResolved: false}))
 		case "true", "false":
-			out = append(out, basetypes.ToNodeIDWithContext(basetypes.ToNode{NodeKind: basetypes.KindConstant, Name: n.Content(w.src), Language: basetypes.LanguageJava, IsResolved: false}, w.em.ContextSnapshot()))
+			out = append(out, w.em.ToNodeID(basetypes.ToNode{NodeKind: basetypes.KindConstant, Name: n.Content(w.src), Language: basetypes.LanguageJava, IsResolved: false}))
 		case "null_literal":
-			out = append(out, basetypes.ToNodeIDWithContext(basetypes.ToNode{NodeKind: basetypes.KindConstant, Name: "null", Language: basetypes.LanguageJava, IsResolved: false}, w.em.ContextSnapshot()))
+			out = append(out, w.em.ToNodeID(basetypes.ToNode{NodeKind: basetypes.KindConstant, Name: "null", Language: basetypes.LanguageJava, IsResolved: false}))
 		case "parenthesized_expression":
 			inner := n.ChildByFieldName("expression")
 			if inner != nil {
@@ -155,7 +155,7 @@ func (w *javaFlowWalker) recordJavaCallResult(expr *sitter.Node, target string, 
 	calleeNode := basetypes.ToNode{NodeKind: basetypes.KindFunction, Name: name, Language: basetypes.LanguageJava, IsResolved: false}
 	calleeNode.ArgCount = javaCallArgCount(call)
 	w.facts.AddCall(basetypes.CallFact{
-		Caller: w.ownerID, Callee: basetypes.ToNodeIDWithContext(calleeNode, w.em.ContextSnapshot()), CalleeNode: calleeNode,
+		Caller: w.ownerID, Callee: w.em.ToNodeID(calleeNode), CalleeNode: calleeNode,
 		CallLine: line, BaseComplete: true,
 		ResultFacts: []basetypes.CallResultFact{{Target: target, Position: 0}},
 	})
@@ -234,7 +234,7 @@ func javaResolveTypeFromResult(result *basetypes.ExtractionResult, nodeID string
 }
 
 func (w *javaFlowWalker) javaEnsureLocalNode(name string, line int, typeName string) string {
-	idStr := basetypes.ToNodeIDWithContext(basetypes.ToNode{NodeKind: basetypes.KindLocal, Name: name, StartLine: line, FilePath: w.filePath, IsResolved: true}, w.em.ContextSnapshot())
+	idStr := w.em.ToNodeID(basetypes.ToNode{NodeKind: basetypes.KindLocal, Name: name, StartLine: line, FilePath: w.filePath, IsResolved: true})
 	key := idStr
 	if _, ok := w.emittedLocals[key]; ok {
 		return idStr

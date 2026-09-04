@@ -13,15 +13,18 @@ func (h *CppHandler) emitNamespace(m prequery.QueryResult, em *tsemitter.NodeEmi
 	name := m.Captures["ns.name"].Text
 	def := m.Captures["ns.def"]
 	// BuildNodeID uses def.StartCol instead of 0  def.StartCol  0
-	id := basetypes.ToNodeIDWithContext(basetypes.ToNode{
-		FilePath:   em.FilePath,
-		Name:       name,
-		NodeKind:   basetypes.KindPackage,
-		StartLine:  def.StartLine + 1,
-		StartCol:   def.StartCol,
-		PkgName:    em.PkgName,
-		IsResolved: true,
-	}, em.ContextSnapshot())
+	id :=
+
+		em.ToNodeID(basetypes.ToNode{
+			FilePath:   em.FilePath,
+			Name:       name,
+			NodeKind:   basetypes.KindPackage,
+			StartLine:  def.StartLine + 1,
+			StartCol:   def.StartCol,
+			PkgName:    em.PkgName,
+			IsResolved: true,
+		})
+
 	node := em.Node(tsemitter.NodeSpec{
 		Kind: basetypes.KindPackage, Name: name, StartLine: def.StartLine + 1, EndLine: def.EndLine + 1,
 		Language: basetypes.LanguageCpp, StartCol: def.StartCol, EndCol: def.EndCol,
@@ -32,15 +35,18 @@ func (h *CppHandler) emitNamespace(m prequery.QueryResult, em *tsemitter.NodeEmi
 func (h *CppHandler) emitStruct(m prequery.QueryResult, em *tsemitter.NodeEmitter, src []byte) {
 	name := m.Captures["struct.name"].Text
 	def := m.Captures["struct.def"]
-	id := basetypes.ToNodeIDWithContext(basetypes.ToNode{
-		FilePath:   em.FilePath,
-		Name:       name,
-		NodeKind:   basetypes.KindType,
-		StartLine:  def.StartLine + 1,
-		StartCol:   def.StartCol,
-		PkgName:    em.PkgName,
-		IsResolved: true,
-	}, em.ContextSnapshot())
+	id :=
+
+		em.ToNodeID(basetypes.ToNode{
+			FilePath:   em.FilePath,
+			Name:       name,
+			NodeKind:   basetypes.KindType,
+			StartLine:  def.StartLine + 1,
+			StartCol:   def.StartCol,
+			PkgName:    em.PkgName,
+			IsResolved: true,
+		})
+
 	if em.Seen[id] {
 		return
 	}
@@ -57,15 +63,18 @@ func (h *CppHandler) emitStruct(m prequery.QueryResult, em *tsemitter.NodeEmitte
 func (h *CppHandler) emitEnum(m prequery.QueryResult, em *tsemitter.NodeEmitter) {
 	name := m.Captures["enum.name"].Text
 	def := m.Captures["enum.def"]
-	id := basetypes.ToNodeIDWithContext(basetypes.ToNode{
-		FilePath:   em.FilePath,
-		Name:       name,
-		NodeKind:   basetypes.KindType,
-		StartLine:  def.StartLine + 1,
-		StartCol:   def.StartCol,
-		PkgName:    em.PkgName,
-		IsResolved: true,
-	}, em.ContextSnapshot())
+	id :=
+
+		em.ToNodeID(basetypes.ToNode{
+			FilePath:   em.FilePath,
+			Name:       name,
+			NodeKind:   basetypes.KindType,
+			StartLine:  def.StartLine + 1,
+			StartCol:   def.StartCol,
+			PkgName:    em.PkgName,
+			IsResolved: true,
+		})
+
 	if em.Seen[id] {
 		return
 	}
@@ -85,11 +94,14 @@ func (h *CppHandler) emitTypeAlias(m prequery.QueryResult, em *tsemitter.NodeEmi
 	if name == "" || target == "" {
 		return
 	}
-	id := basetypes.ToNodeIDWithContext(basetypes.ToNode{
-		FilePath: em.FilePath, Name: name, NodeKind: basetypes.KindType,
-		StartLine: def.StartLine + 1, StartCol: def.StartCol,
-		PkgName: em.PkgName, IsResolved: true,
-	}, em.ContextSnapshot())
+	id :=
+
+		em.ToNodeID(basetypes.ToNode{
+			FilePath: em.FilePath, Name: name, NodeKind: basetypes.KindType,
+			StartLine: def.StartLine + 1, StartCol: def.StartCol,
+			PkgName: em.PkgName, IsResolved: true,
+		})
+
 	if em.Seen[id] {
 		return
 	}
@@ -133,15 +145,18 @@ func cppAliasParts(node *sitter.Node, src []byte) (string, string) {
 func (h *CppHandler) emitFunction(m prequery.QueryResult, em *tsemitter.NodeEmitter, src []byte) {
 	name := m.Captures["func.name"].Text
 	def := m.Captures["func.def"]
-	id := basetypes.ToNodeIDWithContext(basetypes.ToNode{
-		FilePath:   em.FilePath,
-		Name:       name,
-		NodeKind:   basetypes.KindFunction,
-		StartLine:  def.StartLine + 1,
-		StartCol:   def.StartCol,
-		PkgName:    em.PkgName,
-		IsResolved: true,
-	}, em.ContextSnapshot())
+	id :=
+
+		em.ToNodeID(basetypes.ToNode{
+			FilePath:   em.FilePath,
+			Name:       name,
+			NodeKind:   basetypes.KindFunction,
+			StartLine:  def.StartLine + 1,
+			StartCol:   def.StartCol,
+			PkgName:    em.PkgName,
+			IsResolved: true,
+		})
+
 	if em.Seen[id] {
 		return
 	}
@@ -168,15 +183,18 @@ func (h *CppHandler) emitMacro(m prequery.QueryResult, em *tsemitter.NodeEmitter
 		name = m.Captures["macro.name"].Text
 		def = m.Captures["macro.def"]
 	}
-	id := basetypes.ToNodeIDWithContext(basetypes.ToNode{
-		FilePath:   em.FilePath,
-		Name:       name,
-		NodeKind:   basetypes.KindMacro,
-		StartLine:  def.StartLine + 1,
-		StartCol:   def.StartCol,
-		PkgName:    em.PkgName,
-		IsResolved: true,
-	}, em.ContextSnapshot())
+	id :=
+
+		em.ToNodeID(basetypes.ToNode{
+			FilePath:   em.FilePath,
+			Name:       name,
+			NodeKind:   basetypes.KindMacro,
+			StartLine:  def.StartLine + 1,
+			StartCol:   def.StartCol,
+			PkgName:    em.PkgName,
+			IsResolved: true,
+		})
+
 	if em.Seen[id] {
 		return
 	}
@@ -191,15 +209,18 @@ func (h *CppHandler) emitMacro(m prequery.QueryResult, em *tsemitter.NodeEmitter
 func (h *CppHandler) emitOperator(m prequery.QueryResult, em *tsemitter.NodeEmitter, src []byte) {
 	name := m.Captures["op.name"].Text
 	def := m.Captures["op.def"]
-	id := basetypes.ToNodeIDWithContext(basetypes.ToNode{
-		FilePath:   em.FilePath,
-		Name:       name,
-		NodeKind:   basetypes.KindFunction,
-		StartLine:  def.StartLine + 1,
-		StartCol:   def.StartCol,
-		PkgName:    em.PkgName,
-		IsResolved: true,
-	}, em.ContextSnapshot())
+	id :=
+
+		em.ToNodeID(basetypes.ToNode{
+			FilePath:   em.FilePath,
+			Name:       name,
+			NodeKind:   basetypes.KindFunction,
+			StartLine:  def.StartLine + 1,
+			StartCol:   def.StartCol,
+			PkgName:    em.PkgName,
+			IsResolved: true,
+		})
+
 	if em.Seen[id] {
 		return
 	}

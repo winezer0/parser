@@ -24,7 +24,7 @@ func rsNodeContent(node *tsitter.Node, src []byte) string {
 }
 
 func (w *rsFlowWalker) ensureRsLocalNode(name string, line, col int) string {
-	id := basetypes.ToNodeIDWithContext(basetypes.ToNode{NodeKind: basetypes.KindLocal, Name: name, StartLine: line, FilePath: w.filePath, IsResolved: false}, w.em.ContextSnapshot())
+	id := w.em.ToNodeID(basetypes.ToNode{NodeKind: basetypes.KindLocal, Name: name, StartLine: line, FilePath: w.filePath, IsResolved: false})
 	if _, ok := w.emittedLocals[id]; ok {
 		return id
 	}
@@ -64,7 +64,7 @@ func (w *rsFlowWalker) handleRsReturnsToExpr(node *tsitter.Node, localID string,
 	}
 	calleeNode := basetypes.ToNode{NodeKind: basetypes.KindFunction, Name: callee, IsResolved: false}
 	edge := w.em.Edge(tsemitter.EdgeSpec{
-		From: basetypes.ToNodeIDWithContext(calleeNode, w.em.ContextSnapshot()),
+		From: w.em.ToNodeID(calleeNode),
 		To:   basetypes.ToNode{ID: localID, IsResolved: true},
 		Kind: basetypes.EdgeReturnsTo, Line: line, Meta: map[string]any{basetypes.MetaCalleeTarget: callee},
 	})

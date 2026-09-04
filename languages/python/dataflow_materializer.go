@@ -45,7 +45,7 @@ func (w *pyFlowWalker) recordPyCallResult(node *sitter.Node, target string, line
 		return
 	}
 	calleeNode := basetypes.ToNode{NodeKind: basetypes.KindFunction, Name: callee, Language: basetypes.LanguagePython, IsResolved: false}
-	calleeID := basetypes.ToNodeIDWithContext(calleeNode, w.em.ContextSnapshot())
+	calleeID := w.em.ToNodeID(calleeNode)
 	fact := basetypes.CallFact{Caller: w.ownerID, Callee: calleeID, CalleeNode: calleeNode, CallLine: line, BaseComplete: true}
 	fact.ResultFacts = []basetypes.CallResultFact{{Source: calleeID, Target: target, Position: 0, Meta: map[string]any{basetypes.MetaCalleeTarget: callee}}}
 	w.facts.AddCall(fact)

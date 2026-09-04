@@ -88,7 +88,7 @@ func (w *tsFlowWalker) exprSources(node *sitter.Node) []string {
 		if functionNode != nil {
 			callee := tsCallTarget(functionNode, w.src)
 			if callee.Name != "" {
-				return []string{basetypes.ToNodeIDWithContext(basetypes.ToNode{NodeKind: basetypes.KindFunction, Name: callee.Name, IsResolved: false}, w.em.ContextSnapshot())}
+				return []string{w.em.ToNodeID(basetypes.ToNode{NodeKind: basetypes.KindFunction, Name: callee.Name, IsResolved: false})}
 			}
 		}
 	}
@@ -279,6 +279,6 @@ func (w *tsFlowWalker) emitReturnsTo(call *sitter.Node, localID string, line int
 	}
 	callTarget := basetypes.ToNode{NodeKind: basetypes.KindFunction, Name: callee.Name, IsResolved: false}
 	toNode := basetypes.ToNode{ID: localID, IsResolved: true}
-	edge := w.em.Edge(tsemitter.EdgeSpec{From: basetypes.ToNodeIDWithContext(callTarget, w.em.ContextSnapshot()), To: toNode, Kind: basetypes.EdgeReturnsTo, Line: line, Meta: map[string]any{basetypes.MetaCalleeTarget: callee.Name}})
+	edge := w.em.Edge(tsemitter.EdgeSpec{From: w.em.ToNodeID(callTarget), To: toNode, Kind: basetypes.EdgeReturnsTo, Line: line, Meta: map[string]any{basetypes.MetaCalleeTarget: callee.Name}})
 	w.em.Result.AddEdge(edge)
 }

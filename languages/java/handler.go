@@ -259,15 +259,18 @@ func (h *JavaHandler) emitJavaFabricManagers(em *tsemitter.NodeEmitter, src []by
 }
 
 func (h *JavaHandler) emitJavaFabricManager(em *tsemitter.NodeEmitter, fm javaFabricManager) {
-	id := basetypes.ToNodeIDWithContext(basetypes.ToNode{
-		FilePath:   em.FilePath,
-		Name:       "fabric:" + fm.component,
-		NodeKind:   basetypes.KindType,
-		StartLine:  fm.line,
-		StartCol:   0,
-		PkgName:    em.PkgName,
-		IsResolved: true,
-	}, em.ContextSnapshot())
+	id :=
+
+		em.ToNodeID(basetypes.ToNode{
+			FilePath:   em.FilePath,
+			Name:       "fabric:" + fm.component,
+			NodeKind:   basetypes.KindType,
+			StartLine:  fm.line,
+			StartCol:   0,
+			PkgName:    em.PkgName,
+			IsResolved: true,
+		})
+
 	if !em.TryAddID(id) {
 		return
 	}

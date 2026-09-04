@@ -341,7 +341,7 @@ func findRustTypeOwnerID(em *tsemitter.NodeEmitter, root *sitter.Node, typeName 
 				shortName = typeName[idx+2:]
 			}
 			return basetypes.ToNode{
-				ID: basetypes.ToNodeIDWithContext(basetypes.ToNode{
+				ID: em.ToNodeID(basetypes.ToNode{
 					FilePath:   em.FilePath,
 					Name:       shortName,
 					NodeKind:   kind,
@@ -349,7 +349,8 @@ func findRustTypeOwnerID(em *tsemitter.NodeEmitter, root *sitter.Node, typeName 
 					StartCol:   col,
 					PkgName:    em.PkgName,
 					IsResolved: true,
-				}, em.ContextSnapshot()),
+				}),
+
 				Name:       shortName,
 				NodeKind:   kind,
 				FilePath:   em.FilePath,

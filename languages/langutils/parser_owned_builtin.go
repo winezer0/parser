@@ -25,7 +25,7 @@ func (m *parserOwnedNodeMaterializer) parserOwnedTypeNodeID(tn basetypes.ToNode)
 		Language:    lang,
 		IsResolved:  true,
 	}
-	id := basetypes.ToNodeIDWithContext(toNode, m.em.ContextSnapshot())
+	id := m.em.ToNodeID(toNode)
 	if !m.seen[id] {
 		id = m.addParserOwnedTypeNode(id, name, lang, pkgName, layer)
 	}
@@ -62,7 +62,7 @@ func (m *parserOwnedNodeMaterializer) builtinFunctionNodeID(tn basetypes.ToNode)
 		Language:    lang,
 		IsResolved:  true,
 	}
-	id := basetypes.ToNodeIDWithContext(toNode, m.em.ContextSnapshot())
+	id := m.em.ToNodeID(toNode)
 	if !m.seen[id] {
 		id = m.addBuiltinFunctionNode(id, name, lang, pkgName, layer)
 	}

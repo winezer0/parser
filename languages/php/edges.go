@@ -199,17 +199,20 @@ func (h *PhpHandler) emitPHPProperty(input phpPropertyEmission) {
 		return
 	}
 	line := int(input.node.StartPoint().Row) + 1
-	id := basetypes.ToNodeIDWithContext(basetypes.ToNode{
-		FilePath:   input.em.FilePath,
-		Name:       name,
-		NodeKind:   basetypes.KindField,
-		StartLine:  line,
-		StartCol:   int(input.node.StartPoint().Column),
-		PkgName:    input.em.PkgName,
-		TypeName:   input.ownerName,
-		ArgCount:   nil,
-		IsResolved: true,
-	}, input.em.ContextSnapshot())
+	id :=
+
+		input.em.ToNodeID(basetypes.ToNode{
+			FilePath:   input.em.FilePath,
+			Name:       name,
+			NodeKind:   basetypes.KindField,
+			StartLine:  line,
+			StartCol:   int(input.node.StartPoint().Column),
+			PkgName:    input.em.PkgName,
+			TypeName:   input.ownerName,
+			ArgCount:   nil,
+			IsResolved: true,
+		})
+
 	if !input.em.TryAddID(id) {
 		return
 	}

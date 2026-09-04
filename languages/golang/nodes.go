@@ -11,15 +11,18 @@ import (
 func (h *GoHandler) emitFunction(m prequery.QueryResult, em *tsemitter.NodeEmitter, src []byte, paramsByFunc map[string]typeEnv, paramNamesByFunc map[string]map[string]bool, imports map[string]string) {
 	name := m.Captures["func.name"].Text
 	def := m.Captures["func.def"]
-	baseID := basetypes.ToNodeIDWithContext(basetypes.ToNode{
-		FilePath:   em.FilePath,
-		Name:       name,
-		NodeKind:   basetypes.KindFunction,
-		StartLine:  def.StartLine + 1,
-		StartCol:   0,
-		PkgName:    em.PkgName,
-		IsResolved: true,
-	}, em.ContextSnapshot())
+	baseID :=
+
+		em.ToNodeID(basetypes.ToNode{
+			FilePath:   em.FilePath,
+			Name:       name,
+			NodeKind:   basetypes.KindFunction,
+			StartLine:  def.StartLine + 1,
+			StartCol:   0,
+			PkgName:    em.PkgName,
+			IsResolved: true,
+		})
+
 	id, ok := disambiguateID(em.Seen, baseID, def.StartLine+1)
 	if !ok {
 		return
@@ -126,16 +129,19 @@ func goMethodInfoFromMatch(m prequery.QueryResult, em *tsemitter.NodeEmitter, sr
 	if info.recvIsPtr {
 		info.recvTypeFull = "*" + recvType
 	}
-	baseID := basetypes.ToNodeIDWithContext(basetypes.ToNode{
-		FilePath:   em.FilePath,
-		Name:       name,
-		NodeKind:   basetypes.KindMethod,
-		StartLine:  def.StartLine + 1,
-		StartCol:   0,
-		PkgName:    em.PkgName,
-		TypeName:   recvType,
-		IsResolved: true,
-	}, em.ContextSnapshot())
+	baseID :=
+
+		em.ToNodeID(basetypes.ToNode{
+			FilePath:   em.FilePath,
+			Name:       name,
+			NodeKind:   basetypes.KindMethod,
+			StartLine:  def.StartLine + 1,
+			StartCol:   0,
+			PkgName:    em.PkgName,
+			TypeName:   recvType,
+			IsResolved: true,
+		})
+
 	id, ok := disambiguateID(em.Seen, baseID, def.StartLine+1)
 	if !ok {
 		return goMethodInfo{}, false
@@ -211,15 +217,18 @@ func (h *GoHandler) emitGoMethodMemberOf(info goMethodInfo, em *tsemitter.NodeEm
 		return
 	}
 	if _, line, col, kind := findGoTypeNodeInAST(em.Root, info.recvType, src); kind != "" {
-		resolvedOwnerID := basetypes.ToNodeIDWithContext(basetypes.ToNode{
-			FilePath:   em.FilePath,
-			Name:       info.recvType,
-			NodeKind:   kind,
-			StartLine:  line + 1,
-			StartCol:   col,
-			PkgName:    em.PkgName,
-			IsResolved: true,
-		}, em.ContextSnapshot())
+		resolvedOwnerID :=
+
+			em.ToNodeID(basetypes.ToNode{
+				FilePath:   em.FilePath,
+				Name:       info.recvType,
+				NodeKind:   kind,
+				StartLine:  line + 1,
+				StartCol:   col,
+				PkgName:    em.PkgName,
+				IsResolved: true,
+			})
+
 		em.Result.AddEdge(em.Edge(tsemitter.EdgeSpec{
 			From: info.id, To: basetypes.ToNode{ID: resolvedOwnerID, IsResolved: true},
 			Kind: basetypes.EdgeMemberOf, Line: info.def.StartLine + 1,

@@ -10,15 +10,18 @@ import (
 func (h *CppHandler) emitClass(m prequery.QueryResult, em *tsemitter.NodeEmitter, src []byte) {
 	className := m.Captures["class.name"].Text
 	def := m.Captures["class.def"]
-	classID := basetypes.ToNodeIDWithContext(basetypes.ToNode{
-		FilePath:   em.FilePath,
-		Name:       className,
-		NodeKind:   basetypes.KindType,
-		StartLine:  def.StartLine + 1,
-		StartCol:   def.StartCol,
-		PkgName:    em.PkgName,
-		IsResolved: true,
-	}, em.ContextSnapshot())
+	classID :=
+
+		em.ToNodeID(basetypes.ToNode{
+			FilePath:   em.FilePath,
+			Name:       className,
+			NodeKind:   basetypes.KindType,
+			StartLine:  def.StartLine + 1,
+			StartCol:   def.StartCol,
+			PkgName:    em.PkgName,
+			IsResolved: true,
+		})
+
 	if em.Seen[classID] {
 		return
 	}
@@ -124,16 +127,19 @@ func (h *CppHandler) emitClassMethod(m prequery.QueryResult, em *tsemitter.NodeE
 	if className == "" {
 		return
 	}
-	id := basetypes.ToNodeIDWithContext(basetypes.ToNode{
-		FilePath:   em.FilePath,
-		Name:       name,
-		NodeKind:   basetypes.KindMethod,
-		StartLine:  def.StartLine + 1,
-		StartCol:   def.StartCol,
-		PkgName:    em.PkgName,
-		TypeName:   className,
-		IsResolved: true,
-	}, em.ContextSnapshot())
+	id :=
+
+		em.ToNodeID(basetypes.ToNode{
+			FilePath:   em.FilePath,
+			Name:       name,
+			NodeKind:   basetypes.KindMethod,
+			StartLine:  def.StartLine + 1,
+			StartCol:   def.StartCol,
+			PkgName:    em.PkgName,
+			TypeName:   className,
+			IsResolved: true,
+		})
+
 	if em.Seen[id] {
 		return
 	}

@@ -71,7 +71,7 @@ func (h *TSHandler) ProcessPubSub(src []byte, em *tsemitter.NodeEmitter, ctx *ba
 			continue
 		}
 		transport := graphrelations.NormalizeTopicTransport(detectTSTransport(text, e.line))
-		topicID := basetypes.ToNodeIDWithContext(basetypes.ToNode{NodeKind: basetypes.KindEvent, Name: e.topic, Ecosys: "pubsub", IsResolved: true}, em.ContextSnapshot())
+		topicID := em.ToNodeID(basetypes.ToNode{NodeKind: basetypes.KindEvent, Name: e.topic, Ecosys: "pubsub", IsResolved: true})
 		if _, ok := seen[topicID]; !ok {
 			seen[topicID] = struct{}{}
 			contractID := graphrelations.BuildTopicContractID(transport, "", e.topic)

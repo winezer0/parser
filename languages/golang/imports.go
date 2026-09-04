@@ -38,7 +38,7 @@ func collectGoImportAliases(root *sitter.Node, src []byte, em *tsemitter.NodeEmi
 			if index := strings.LastIndex(importPath, "/"); index >= 0 {
 				alias = importPath[index+1:]
 			}
-			if configured, ok := em.ContextSnapshot().ImportName(importPath); ok {
+			if configured, ok := em.ImportName(importPath); ok {
 				alias = configured
 			}
 		}
@@ -86,14 +86,14 @@ func (h *GoHandler) emitImport(m prequery.QueryResult, em *tsemitter.NodeEmitter
 		if i := strings.LastIndex(importPath, "/"); i >= 0 {
 			displayName = importPath[i+1:]
 		}
-		if configuredName, ok := em.ContextSnapshot().ImportName(importPath); ok {
+		if configuredName, ok := em.ImportName(importPath); ok {
 			displayName = configuredName
 		}
 		mapAlias = displayName
 	}
 	importedName := displayName
 	declaredPackageName := ""
-	if configuredName, ok := em.ContextSnapshot().ImportName(importPath); ok {
+	if configuredName, ok := em.ImportName(importPath); ok {
 		importedName = configuredName
 		declaredPackageName = configuredName
 	}
@@ -118,7 +118,7 @@ func (h *GoHandler) emitImport(m prequery.QueryResult, em *tsemitter.NodeEmitter
 		Meta: map[string]any{
 			basetypes.MetaImportPath:     importPath,
 			basetypes.MetaImportedName:   importedName,
-			basetypes.MetaBindingKind:    basetypes.ImportBindingKindGoDefault,
+			basetypes.MetaBindingKind:    basetypes.ImportBindingKindPackage,
 			basetypes.MetaBindingSource:  goImportBindingSource(em.ContextSnapshot(), importPath),
 			basetypes.MetaBindingOrigin:  goImportBindingOrigin(em.ContextSnapshot(), importPath),
 			basetypes.MetaImportStartCol: pathCap.StartCol,
@@ -134,7 +134,7 @@ func (h *GoHandler) emitImport(m prequery.QueryResult, em *tsemitter.NodeEmitter
 	em.Result.AddImportBindingFact(basetypes.ImportBindingFact{
 		ImportPath: importPath, LocalName: mapAlias, ImportedName: "", DeclaredPackageName: declaredPackageName,
 		StartLine: line, StartCol: pathCap.StartCol,
-		BindingKind:      basetypes.ImportBindingKindGoDefault,
+		BindingKind:      basetypes.ImportBindingKindPackage,
 		ResolutionSource: goImportBindingSource(em.ContextSnapshot(), importPath),
 		Origin:           goImportBindingOrigin(em.ContextSnapshot(), importPath),
 	})

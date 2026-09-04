@@ -111,15 +111,18 @@ func (w *ktFlowWalker) seedKotlinParams(fn *sitter.Node) {
 			pos++
 			continue
 		}
-		paramID := basetypes.ToNodeIDWithContext(basetypes.ToNode{
-			NodeKind:   basetypes.KindParam,
-			Name:       name,
-			FilePath:   w.filePath,
-			StartLine:  int(param.StartPoint().Row) + 1,
-			StartCol:   int(param.StartPoint().Column),
-			Language:   basetypes.LanguageKotlin,
-			IsResolved: true,
-		}, w.em.ContextSnapshot())
+		paramID :=
+
+			w.em.ToNodeID(basetypes.ToNode{
+				NodeKind:   basetypes.KindParam,
+				Name:       name,
+				FilePath:   w.filePath,
+				StartLine:  int(param.StartPoint().Row) + 1,
+				StartCol:   int(param.StartPoint().Column),
+				Language:   basetypes.LanguageKotlin,
+				IsResolved: true,
+			})
+
 		pos++
 		w.ensureKotlinParamNode(paramID, name, int(param.StartPoint().Row)+1, int(param.StartPoint().Column))
 		w.scope.bindings[name] = []string{paramID}

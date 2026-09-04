@@ -96,7 +96,7 @@ func (w *javaFlowWalker) handleCall(node *sitter.Node) {
 	lineNum := int(node.StartPoint().Row) + 1
 	calleeNode := basetypes.ToNode{NodeKind: basetypes.KindFunction, Name: name, Language: basetypes.LanguageJava, IsResolved: false}
 	calleeNode.ArgCount = javaCallArgCount(node)
-	calleeID := basetypes.ToNodeIDWithContext(calleeNode, w.em.ContextSnapshot())
+	calleeID := w.em.ToNodeID(calleeNode)
 	if w.mode == javaFlowFull && w.facts != nil && w.facts.HasBaseCompleteCall(w.ownerID, calleeID, lineNum) {
 		return
 	}
@@ -141,7 +141,7 @@ func (w *javaFlowWalker) skipJavaBaseCallResult(expr *sitter.Node, line int) boo
 		return false
 	}
 	callee := basetypes.ToNode{NodeKind: basetypes.KindFunction, Name: name, Language: basetypes.LanguageJava, IsResolved: false}
-	calleeID := basetypes.ToNodeIDWithContext(callee, w.em.ContextSnapshot())
+	calleeID := w.em.ToNodeID(callee)
 	return w.facts.HasBaseCompleteCall(w.ownerID, calleeID, line)
 }
 

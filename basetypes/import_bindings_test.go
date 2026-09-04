@@ -27,8 +27,8 @@ func TestUniqueImportBindingForLocalName(t *testing.T) {
 
 func TestNormalizeImportBindingFactsAssignsStableOrdinals(t *testing.T) {
 	facts, err := NormalizeImportBindingFacts([]ImportBindingFact{
-		{ImportPath: "pkg", LocalName: "b", ImportedName: "b", StartLine: 1},
-		{ImportPath: "pkg", LocalName: "a", ImportedName: "a", StartLine: 1},
+		{ImportPath: "pkg", LocalName: "b", ImportedName: "b", StartLine: 1, BindingKind: ImportBindingKindNamed},
+		{ImportPath: "pkg", LocalName: "a", ImportedName: "a", StartLine: 1, BindingKind: ImportBindingKindNamed},
 	})
 	if err != nil {
 		t.Fatal(err)
@@ -49,11 +49,11 @@ func TestNormalizeImportBindingFactsRejectsLocalConflict(t *testing.T) {
 }
 
 func TestNormalizeImportBindingFactsDefaultsMetadata(t *testing.T) {
-	facts, err := NormalizeImportBindingFacts([]ImportBindingFact{{ImportPath: "sdk", LocalName: "client", ImportedName: "default"}})
+	facts, err := NormalizeImportBindingFacts([]ImportBindingFact{{ImportPath: "sdk", LocalName: "client", ImportedName: "default", BindingKind: ImportBindingKindDefault}})
 	if err != nil || len(facts) != 1 {
 		t.Fatalf("facts=%+v err=%v", facts, err)
 	}
-	if facts[0].BindingKind != ImportBindingKindParser || facts[0].ResolutionSource != ImportBindingSourceParserHeuristic || facts[0].Origin != OriginASTResolved {
+	if facts[0].BindingKind != ImportBindingKindDefault || facts[0].ResolutionSource != ImportBindingSourceParserHeuristic || facts[0].Origin != OriginASTResolved {
 		t.Fatalf("defaults=%+v", facts[0])
 	}
 }

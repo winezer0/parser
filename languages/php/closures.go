@@ -113,9 +113,12 @@ func (h *PhpHandler) emitPhpClosureCaptures(closureID string, closure *sitter.No
 			continue
 		}
 		seen[name] = true
-		target := basetypes.ToNodeIDWithContext(basetypes.ToNode{
-			NodeKind: basetypes.KindVariable, Name: name, Language: basetypes.LanguagePHP, IsResolved: false,
-		}, em.ContextSnapshot())
+		target :=
+
+			em.ToNodeID(basetypes.ToNode{
+				NodeKind: basetypes.KindVariable, Name: name, Language: basetypes.LanguagePHP, IsResolved: false,
+			})
+
 		edge := em.Edge(tsemitter.EdgeSpec{From: closureID, To: basetypes.ToNodeFromID(target), Kind: basetypes.EdgeCaptures, Line: int(closure.StartPoint().Row) + 1, Meta: map[string]any{basetypes.MetaCapturedVar: name, basetypes.MetaName: name}})
 		edge.Origin = basetypes.OriginASTInferred
 		em.Result.AddEdge(edge)

@@ -12,6 +12,7 @@ import (
 type tsImportBinding struct {
 	ImportedName string
 	Alias        string
+	BindingKind  string
 }
 
 func tsCollectChildren(node *sitter.Node, t string) []*sitter.Node {
@@ -52,10 +53,10 @@ func tsImportBindings(importNode *sitter.Node, src []byte) []tsImportBinding {
 			}
 			switch child.Type() {
 			case "identifier":
-				bindings = append(bindings, tsImportBinding{ImportedName: "default", Alias: child.Content(src)})
+				bindings = append(bindings, tsImportBinding{ImportedName: "default", Alias: child.Content(src), BindingKind: basetypes.ImportBindingKindDefault})
 			case "namespace_import":
 				if id := tsFindChildByType(child, "identifier"); id != nil {
-					bindings = append(bindings, tsImportBinding{ImportedName: "*", Alias: id.Content(src)})
+					bindings = append(bindings, tsImportBinding{ImportedName: "*", Alias: id.Content(src), BindingKind: basetypes.ImportBindingKindNamespace})
 				}
 			case "named_imports":
 				for _, spec := range tsCollectChildren(child, "import_specifier") {
@@ -68,7 +69,7 @@ func tsImportBindings(importNode *sitter.Node, src []byte) []tsImportBinding {
 					if len(ids) == 0 {
 						continue
 					}
-					binding := tsImportBinding{ImportedName: ids[0].Content(src), Alias: ids[0].Content(src)}
+					binding := tsImportBinding{ImportedName: ids[0].Content(src), Alias: ids[0].Content(src), BindingKind: basetypes.ImportBindingKindNamed}
 					if len(ids) > 1 {
 						binding.Alias = ids[1].Content(src)
 					}
@@ -89,15 +90,18 @@ func (h *TSHandler) emitImport(m prequery.QueryResult, em *tsemitter.NodeEmitter
 	line := pathCap.StartLine + 1
 	importSource := tsImportSource(path)
 	path, importSource = em.ApplyImportContext(path, importSource)
-	importNodeID := basetypes.ToNodeIDWithContext(basetypes.ToNode{
-		FilePath:   em.FilePath,
-		Name:       path,
-		NodeKind:   basetypes.KindImport,
-		StartLine:  line,
-		StartCol:   0,
-		PkgName:    em.PkgName,
-		IsResolved: true,
-	}, em.ContextSnapshot())
+	importNodeID :=
+
+		em.ToNodeID(basetypes.ToNode{
+			FilePath:   em.FilePath,
+			Name:       path,
+			NodeKind:   basetypes.KindImport,
+			StartLine:  line,
+			StartCol:   0,
+			PkgName:    em.PkgName,
+			IsResolved: true,
+		})
+
 	node := em.Node(tsemitter.NodeSpec{
 		ID: importNodeID, Kind: basetypes.KindImport, Name: path,
 		StartLine: line, StartCol: 0, EndLine: line, EndCol: 0, Language: basetypes.LanguageTypeScript,
@@ -122,7 +126,7 @@ func (h *TSHandler) emitImport(m prequery.QueryResult, em *tsemitter.NodeEmitter
 			importedName = "default"
 		}
 		if binding.Alias != "" {
-			em.Result.AddImportBindingFact(basetypes.ImportBindingFact{ImportPath: path, LocalName: binding.Alias, ImportedName: importedName, StartLine: line, StartCol: pathCap.StartCol})
+			em.Result.AddImportBindingFact(basetypes.ImportBindingFact{ImportPath: path, LocalName: binding.Alias, ImportedName: importedName, StartLine: line, StartCol: pathCap.StartCol, BindingKind: binding.BindingKind})
 		}
 		if binding.Alias != "" {
 			imports[binding.Alias] = path

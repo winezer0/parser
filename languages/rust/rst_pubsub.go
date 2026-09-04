@@ -52,7 +52,7 @@ func (h *RustHandler) ProcessPubSub(src []byte, em *tsemitter.NodeEmitter, ctx *
 		if callerID == "" {
 			continue
 		}
-		topicID := basetypes.ToNodeIDWithContext(basetypes.ToNode{NodeKind: basetypes.KindEvent, Name: e.topic, Ecosys: "pubsub", IsResolved: true}, em.ContextSnapshot())
+		topicID := em.ToNodeID(basetypes.ToNode{NodeKind: basetypes.KindEvent, Name: e.topic, Ecosys: "pubsub", IsResolved: true})
 		transport := graphrelations.NormalizeTopicTransport(detectRustTransport(text))
 		if _, ok := seen[topicID]; !ok {
 			seen[topicID] = struct{}{}

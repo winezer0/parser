@@ -50,7 +50,7 @@ func (w *pyFlowWalker) handleAssignment(node *sitter.Node) {
 				// EdgeWrites is now emitted by emitPythonWrites in reads.go.
 				// Dataflow only tracks value flow here.
 				for _, srcID := range w.flowSources(right) {
-					w.emitValueFlow(srcID, basetypes.ToNodeIDWithContext(basetypes.ToNode{NodeKind: basetypes.KindField, Name: attrText, TypeName: objText, IsResolved: false}, w.em.ContextSnapshot()), line)
+					w.emitValueFlow(srcID, w.em.ToNodeID(basetypes.ToNode{NodeKind: basetypes.KindField, Name: attrText, TypeName: objText, IsResolved: false}), line)
 				}
 			}
 		}
@@ -69,7 +69,7 @@ func (w *pyFlowWalker) handleCall(node *sitter.Node) {
 	if callee == "" {
 		return
 	}
-	calleeTo := basetypes.ToNodeIDWithContext(basetypes.ToNode{NodeKind: basetypes.KindFunction, Name: callee, IsResolved: false}, w.em.ContextSnapshot())
+	calleeTo := w.em.ToNodeID(basetypes.ToNode{NodeKind: basetypes.KindFunction, Name: callee, IsResolved: false})
 	line := int(node.StartPoint().Row) + 1
 	if w.mode == pyFlowFull && w.facts != nil && w.facts.HasBaseCompleteCall(w.ownerID, calleeTo, line) {
 		return

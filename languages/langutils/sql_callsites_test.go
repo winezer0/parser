@@ -44,7 +44,7 @@ func TestSQLCallsite_SupabaseRPC(t *testing.T) {
 	EmitSQLCallsiteEdges(src, callerFor, em)
 
 	targets := sqlCallTargets(result.Edges)
-	want := basetypes.ToNodeIDWithContext(basetypes.ToNode{NodeKind: basetypes.KindFunction, Name: "get_user_stats", QualName: "sqlfn", Language: "typescript", IsResolved: false}, em.ContextSnapshot())
+	want := em.ToNodeID(basetypes.ToNode{NodeKind: basetypes.KindFunction, Name: "get_user_stats", QualName: "sqlfn", Language: "typescript", IsResolved: false})
 	if !hasTarget(targets, want) {
 		t.Errorf("supabase.rpc call not captured: got %v, want %s", targets, want)
 	}
@@ -65,7 +65,7 @@ func TestSQLCallsite_SQLAlchemyFunc(t *testing.T) {
 	EmitSQLCallsiteEdges(src, callerFor, em)
 
 	targets := sqlCallTargets(result.Edges)
-	want := basetypes.ToNodeIDWithContext(basetypes.ToNode{NodeKind: basetypes.KindFunction, Name: "calc_total", QualName: "sqlfn", Language: "python", IsResolved: false}, em.ContextSnapshot())
+	want := em.ToNodeID(basetypes.ToNode{NodeKind: basetypes.KindFunction, Name: "calc_total", QualName: "sqlfn", Language: "python", IsResolved: false})
 	if !hasTarget(targets, want) {
 		t.Errorf("SQLAlchemy func.calc_total not captured: got %v, want %s", targets, want)
 	}
