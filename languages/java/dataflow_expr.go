@@ -244,15 +244,11 @@ func (w *javaFlowWalker) javaEnsureLocalNode(name string, line int, typeName str
 	if typeName != "" {
 		meta[basetypes.MetaType] = typeName //todo hardcoded type string
 	}
-	node := &basetypes.Node{
-		ID: idStr, Kind: basetypes.KindLocal, Name: name,
-		FilePath: w.filePath, StartLine: line, EndLine: line,
-		Language: basetypes.LanguageJava, Meta: meta,
-	}
-	w.em.Result.AddNode(w.em.PrepareNode(node))
-	toNode := basetypes.ToNode{ID: w.ownerID, IsResolved: true}
-	edge := w.em.Edge(tsemitter.EdgeSpec{From: idStr, To: toNode, Kind: basetypes.EdgeMemberOf, Line: line})
-	w.em.Result.AddEdge(w.em.PrepareEdge(edge))
+	w.em.Result.AddNode(w.em.Node(tsemitter.NodeSpec{
+		ID: idStr, Kind: basetypes.KindLocal, Name: name, FilePath: w.filePath,
+		StartLine: line, EndLine: line, Language: basetypes.LanguageJava, Meta: meta,
+	}))
+	w.em.Result.AddEdge(w.em.Edge(tsemitter.EdgeSpec{From: idStr, To: basetypes.ToNodeFromID(w.ownerID), Kind: basetypes.EdgeMemberOf, Line: line}))
 	return idStr
 }
 

@@ -59,34 +59,28 @@ func (h *JavaHandler) ProcessPubSub(src []byte, em *tsemitter.NodeEmitter, ctx *
 		}
 		transport := graphrelations.NormalizeTopicTransport(detectJavaTransport(text))
 		contractID := graphrelations.BuildTopicContractID(transport, "", e.topic)
-		node := &basetypes.Node{
-			Kind:     basetypes.KindEvent,
-			Name:     e.topic,
-			FilePath: em.FilePath, Language: basetypes.LanguageJava,
-			StartLine: e.line, EndLine: e.line,
+		node := em.Node(tsemitter.NodeSpec{
+			Kind: basetypes.KindEvent, Name: e.topic, FilePath: em.FilePath,
+			Language: basetypes.LanguageJava, StartLine: e.line, EndLine: e.line,
 			Meta: map[string]any{
-				basetypes.MetaEventKind:  basetypes.EventKindPubSub,
-				basetypes.MetaTopic:      e.topic,
-				basetypes.MetaTransport:  transport,
-				basetypes.MetaRole:       basetypes.PubSubRoleUnknown,
+				basetypes.MetaEventKind: basetypes.EventKindPubSub, basetypes.MetaTopic: e.topic,
+				basetypes.MetaTransport: transport, basetypes.MetaRole: basetypes.PubSubRoleUnknown,
 				basetypes.MetaContractID: contractID,
 			},
-		}
-		em.PrepareNode(node)
+		})
 		if _, ok := seen[node.ID]; !ok {
 			seen[node.ID] = struct{}{}
-			em.Result.AddNode(em.PrepareNode(node))
+			em.Result.AddNode(node)
 		}
 		edgeKind := basetypes.EdgeEmits
 		if e.role == basetypes.PubSubRoleSubscribe {
 			edgeKind = basetypes.EdgeListensOn
 		}
-		edge := &basetypes.Edge{
-			From: callerID, To: node.ID, Kind: edgeKind,
+		em.Result.AddEdge(em.Edge(tsemitter.EdgeSpec{
+			From: callerID, To: basetypes.ToNodeFromID(node.ID), Kind: edgeKind,
 			SourceFile: em.FilePath, Line: e.line, Origin: basetypes.OriginASTInferred,
 			Meta: map[string]any{basetypes.MetaTransport: transport, basetypes.MetaRole: e.role, basetypes.MetaMethod: e.method},
-		}
-		em.Result.AddEdge(em.PrepareEdge(edge))
+		}))
 	}
 }
 

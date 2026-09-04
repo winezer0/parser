@@ -193,18 +193,15 @@ func (h *JavaHandler) emitSpringAnnotationRoute(n *sitter.Node, src []byte, em *
 		if len(paramNames) > 0 {
 			meta[basetypes.MetaPathParams] = paramNames
 		}
-		node := &basetypes.Node{
-			Kind:     basetypes.KindEvent,
-			Name:     canonical,
-			FilePath: em.FilePath, Language: basetypes.LanguageJava,
-			StartLine: line, EndLine: line, Meta: meta,
-		}
-		em.PrepareNode(node)
+		node := em.Node(tsemitter.NodeSpec{
+			Kind: basetypes.KindEvent, Name: canonical, FilePath: em.FilePath,
+			Language: basetypes.LanguageJava, StartLine: line, EndLine: line, Meta: meta,
+		})
 		if _, ok := seen[node.ID]; ok {
 			return
 		}
 		seen[node.ID] = struct{}{}
-		em.Result.AddNode(em.PrepareNode(node))
+		em.Result.AddNode(node)
 		h.emitSpringRouteHandlerEdge(n, src, em, node.ID)
 		return
 	}

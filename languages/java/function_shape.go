@@ -92,17 +92,11 @@ func (h *JavaHandler) emitJavaParamNodes(ownerID string, params *sitter.Node, sr
 		if startLine == 0 {
 			startLine = declLine
 		}
-		node := &basetypes.Node{
-			Kind:      basetypes.KindParam,
-			Name:      name,
-			FilePath:  filePath,
-			StartLine: startLine,
-			EndLine:   int(decl.EndPoint().Row) + 1,
-			StartCol:  int(decl.StartPoint().Column),
-			Language:  basetypes.LanguageJava,
-			Meta:      meta,
-		}
-		node = em.PrepareNode(node)
+		node := em.Node(tsemitter.NodeSpec{
+			Kind: basetypes.KindParam, Name: name, FilePath: filePath,
+			StartLine: startLine, EndLine: int(decl.EndPoint().Row) + 1,
+			StartCol: int(decl.StartPoint().Column), Language: basetypes.LanguageJava, Meta: meta,
+		})
 		result.AddNode(node)
 		// EdgeParamOf edge (using ToNode)
 		toNode1 := basetypes.ToNode{ID: ownerID, IsResolved: true}
@@ -196,17 +190,11 @@ func (h *JavaHandler) emitJavaGenericParamNodes(ownerID string, methodNode *sitt
 		if bound != "" {
 			meta[basetypes.MetaBound] = bound
 		}
-		node := &basetypes.Node{
-			ID:        gpID,
-			Kind:      basetypes.KindGenericParam,
-			Name:      name,
-			FilePath:  filePath,
-			StartLine: line,
-			EndLine:   line,
-			Language:  basetypes.LanguageJava,
-			Meta:      meta,
-		}
-		result.AddNode(node)
+		result.AddNode(em.Node(tsemitter.NodeSpec{
+			ID: gpID, Kind: basetypes.KindGenericParam, Name: name,
+			FilePath: filePath, StartLine: line, EndLine: line,
+			Language: basetypes.LanguageJava, Meta: meta,
+		}))
 		// EdgeMemberOf edge (using ToNode)
 		toNode := basetypes.ToNode{ID: ownerID, IsResolved: true}
 		edge := em.Edge(tsemitter.EdgeSpec{From: gpID, To: toNode, Kind: basetypes.EdgeMemberOf, Line: line})
