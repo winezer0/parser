@@ -17,7 +17,6 @@ import (
 func (h *KtHandler) emitKotlinFunctionShapeSubGraph(ownerID string, declNode *sitter.Node, src []byte, em *tsemitter.NodeEmitter, declLine int) {
 	filePath := em.FilePath
 	result := em.Result
-	pc := em.Context
 	if declNode == nil {
 		return
 	}
@@ -28,53 +27,30 @@ func (h *KtHandler) emitKotlinFunctionShapeSubGraph(ownerID string, declNode *si
 	pos := 0
 	for _, name := range params {
 		startLine := declLine
-		paramNode := &basetypes.Node{
-			Kind:     basetypes.KindParam,
-			Name:     name,
-			FilePath: filePath, StartLine: startLine,
-			StartCol: int(declNode.StartPoint().Column),
-			EndLine:  startLine,
-			EndCol:   int(declNode.StartPoint().Column) + len(name),
-			Language: basetypes.LanguageKotlin,
-			Meta:     map[string]any{basetypes.MetaPosition: pos},
-		}
-		paramNode = em.PrepareNode(paramNode)
+		paramNode := em.Node(tsemitter.NodeSpec{
+			Kind: basetypes.KindParam, Name: name, FilePath: filePath, StartLine: startLine,
+			StartCol: int(declNode.StartPoint().Column), EndLine: startLine,
+			EndCol: int(declNode.StartPoint().Column) + len(name), Language: basetypes.LanguageKotlin,
+			Meta: map[string]any{basetypes.MetaPosition: pos},
+		})
 		result.AddNode(paramNode)
-		edgeParamOf := &basetypes.Edge{
-			From:       paramNode.ID,
-			To:         ownerID,
-			Kind:       basetypes.EdgeParamOf,
-			SourceFile: filePath,
-			Line:       startLine,
-			Origin:     basetypes.OriginASTResolved,
-		}
-		result.AddEdge(em.PrepareEdge(edgeParamOf))
+		result.AddEdge(em.Edge(tsemitter.EdgeSpec{From: paramNode.ID, To: basetypes.ToNodeFromID(ownerID), Kind: basetypes.EdgeParamOf, SourceFile: filePath, Line: startLine, Origin: basetypes.OriginASTResolved}))
 		// Extract the parameter type and emit the typed_as edge
 		typeName := kotlinParamType(declNode, name, src)
 		if typeName != "" {
-			edgeTypedAs := &basetypes.Edge{
-				From:       paramNode.ID,
-				To:         basetypes.ToNodeIDWithContext(basetypes.ToNode{NodeKind: basetypes.KindType, Name: typeName, Language: basetypes.LanguageKotlin, IsResolved: false}, pc),
-				Kind:       basetypes.EdgeTypedAs,
-				SourceFile: filePath,
-				Line:       startLine,
-				Origin:     basetypes.OriginASTInferred,
-			}
-			result.AddEdge(em.PrepareEdge(edgeTypedAs))
+			result.AddEdge(em.Edge(tsemitter.EdgeSpec{
+				From: paramNode.ID, To: basetypes.ToNode{NodeKind: basetypes.KindType, Name: typeName, Language: basetypes.LanguageKotlin, IsResolved: false},
+				Kind: basetypes.EdgeTypedAs, SourceFile: filePath, Line: startLine, Origin: basetypes.OriginASTInferred,
+			}))
 		}
 		pos++
 	}
 	// Emit return type edge
 	if ret := kotlinReturnType(declNode, src); ret != "" {
-		edgeReturns := &basetypes.Edge{
-			From:       ownerID,
-			To:         basetypes.ToNodeIDWithContext(basetypes.ToNode{NodeKind: basetypes.KindType, Name: ret, Language: basetypes.LanguageKotlin, IsResolved: false}, pc),
-			Kind:       basetypes.EdgeReturns,
-			SourceFile: filePath,
-			Line:       declLine,
-			Origin:     basetypes.OriginASTInferred,
-		}
-		result.AddEdge(em.PrepareEdge(edgeReturns))
+		result.AddEdge(em.Edge(tsemitter.EdgeSpec{
+			From: ownerID, To: basetypes.ToNode{NodeKind: basetypes.KindType, Name: ret, Language: basetypes.LanguageKotlin, IsResolved: false},
+			Kind: basetypes.EdgeReturns, SourceFile: filePath, Line: declLine, Origin: basetypes.OriginASTInferred,
+		}))
 	}
 }
 
