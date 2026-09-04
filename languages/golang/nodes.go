@@ -31,17 +31,11 @@ func (h *GoHandler) emitFunction(m prequery.QueryResult, em *tsemitter.NodeEmitt
 			paramNamesByFunc[id] = names
 		}
 	}
-	node := &basetypes.Node{
-		ID:        id,
-		Kind:      basetypes.KindFunction,
-		Name:      name,
-		FilePath:  em.FilePath,
-		StartLine: def.StartLine + 1,
-		EndLine:   def.EndLine + 1,
-		Language:  basetypes.LanguageGo,
-		ArgCount:  argCount,
-		Meta:      make(map[string]any),
-	}
+	node := em.Node(tsemitter.NodeSpec{
+		ID: id, Kind: basetypes.KindFunction, Name: name,
+		StartLine: def.StartLine + 1, EndLine: def.EndLine + 1,
+		Language: basetypes.LanguageGo, ArgCount: argCount, Meta: make(map[string]any),
+	})
 	node.Meta[basetypes.MetaSignature] = buildFuncSignature(name, m.Captures["func.params"], m.Captures["func.result"])
 	if paramsCap, ok := m.Captures["func.params"]; ok && paramsCap != nil {
 		if scope := extractGoParamTypes(paramsCap.Node, src); len(scope) > 0 {
@@ -61,15 +55,14 @@ func (h *GoHandler) emitFunction(m prequery.QueryResult, em *tsemitter.NodeEmitt
 		StampFunctionMetrics(node, body, basetypes.LanguageGo)
 	}
 	h.scanGoPragmas(src, def.StartLine, node)
-	em.Result.AddNode(em.PrepareNode(node))
+	em.Result.AddNode(node)
 	if v, ok := goFuncSingleReturnLiteral(def.Node, src); ok {
 		constValue := &basetypes.ConstValue{NodeID: id, FilePath: em.FilePath, Value: v}
 		em.Result.AddConstValue(constValue)
 	}
-	edge := &basetypes.Edge{
-		From: em.FileID, To: id, Kind: basetypes.EdgeDefines, SourceFile: em.FilePath, Line: def.StartLine + 1,
-	}
-	em.Result.AddEdge(em.PrepareEdge(edge))
+	em.Result.AddEdge(em.Edge(tsemitter.EdgeSpec{
+		From: em.FileID, To: basetypes.ToNode{ID: id, IsResolved: true}, Kind: basetypes.EdgeDefines, Line: def.StartLine + 1,
+	}))
 	if tparams := goTypeParamNames(def.Node, src); len(tparams) > 0 {
 		node.Meta[basetypes.MetaTypeParams] = tparams
 	}
@@ -86,16 +79,15 @@ func (h *GoHandler) emitMethod(m prequery.QueryResult, em *tsemitter.NodeEmitter
 	}
 	node := h.buildGoMethodNode(info, m, src, em)
 	recordGoMethodParamTypes(info, m, src, paramsByFunc)
-	em.Result.AddNode(em.PrepareNode(node))
+	em.Result.AddNode(node)
 	h.emitGoMethodMemberOf(info, em, src)
 	if v, ok := goFuncSingleReturnLiteral(info.def.Node, src); ok {
 		constValue := &basetypes.ConstValue{NodeID: info.id, FilePath: em.FilePath, Value: v}
 		em.Result.AddConstValue(constValue)
 	}
-	edge := &basetypes.Edge{
-		From: em.FileID, To: info.id, Kind: basetypes.EdgeDefines, SourceFile: em.FilePath, Line: info.def.StartLine + 1,
-	}
-	em.Result.AddEdge(em.PrepareEdge(edge))
+	em.Result.AddEdge(em.Edge(tsemitter.EdgeSpec{
+		From: em.FileID, To: basetypes.ToNode{ID: info.id, IsResolved: true}, Kind: basetypes.EdgeDefines, Line: info.def.StartLine + 1,
+	}))
 	if tparams := goTypeParamNames(info.def.Node, src); len(tparams) > 0 {
 		node.Meta[basetypes.MetaTypeParams] = tparams
 	}
@@ -168,16 +160,10 @@ func goMethodArgCount(m prequery.QueryResult, src []byte, id string, paramNamesB
 
 // buildGoMethodNode constructs a Go method node and supplements node-level metadata
 func (h *GoHandler) buildGoMethodNode(info goMethodInfo, m prequery.QueryResult, src []byte, em *tsemitter.NodeEmitter) *basetypes.Node {
-	node := &basetypes.Node{
-		ID:        info.id,
-		Kind:      basetypes.KindMethod,
-		Name:      info.name,
-		TypeName:  info.recvType,
-		FilePath:  em.FilePath,
-		StartLine: info.def.StartLine + 1,
-		EndLine:   info.def.EndLine + 1,
-		Language:  basetypes.LanguageGo,
-		ArgCount:  info.argCount,
+	node := em.Node(tsemitter.NodeSpec{
+		ID: info.id, Kind: basetypes.KindMethod, Name: info.name, TypeName: info.recvType,
+		StartLine: info.def.StartLine + 1, EndLine: info.def.EndLine + 1,
+		Language: basetypes.LanguageGo, ArgCount: info.argCount,
 		Meta: map[string]any{
 			basetypes.MetaReceiver:   info.recvType,
 			basetypes.MetaRecvName:   info.recvName,
@@ -185,7 +171,7 @@ func (h *GoHandler) buildGoMethodNode(info goMethodInfo, m prequery.QueryResult,
 			basetypes.MetaVisibility: VisibilityByCase(info.name),
 			basetypes.MetaRecvIsPtr:  info.recvIsPtr,
 		},
-	}
+	})
 	enrichGoMethodNode(node, info, m, src)
 	h.scanGoPragmas(src, info.def.StartLine, node)
 	return node
@@ -234,11 +220,10 @@ func (h *GoHandler) emitGoMethodMemberOf(info goMethodInfo, em *tsemitter.NodeEm
 			PkgName:    em.PkgName,
 			IsResolved: true,
 		}, em.Context)
-		memberOfEdge := &basetypes.Edge{
-			From: info.id, To: resolvedOwnerID, Kind: basetypes.EdgeMemberOf,
-			SourceFile: em.FilePath, Line: info.def.StartLine + 1,
-		}
-		em.Result.AddEdge(em.PrepareEdge(memberOfEdge))
+		em.Result.AddEdge(em.Edge(tsemitter.EdgeSpec{
+			From: info.id, To: basetypes.ToNode{ID: resolvedOwnerID, IsResolved: true},
+			Kind: basetypes.EdgeMemberOf, Line: info.def.StartLine + 1,
+		}))
 	}
 }
 
@@ -251,19 +236,14 @@ func (h *GoHandler) emitVar(m prequery.QueryResult, em *tsemitter.NodeEmitter, t
 		return
 	}
 	name := nameCap.Text
-	node := &basetypes.Node{
-		Kind:     basetypes.KindVariable,
-		Name:     name,
-		FilePath: em.FilePath, StartLine: def.StartLine + 1, EndLine: def.EndLine + 1,
-		Language: basetypes.LanguageGo, PkgName: em.PkgName,
-		Meta: map[string]any{basetypes.MetaVisibility: VisibilityByCase(name)},
-	}
-	em.PrepareNode(node)
-	em.Result.AddNode(em.PrepareNode(node))
-	edge := &basetypes.Edge{
-		From: em.FileID, To: node.ID, Kind: basetypes.EdgeDefines, SourceFile: em.FilePath, Line: def.StartLine + 1,
-	}
-	em.Result.AddEdge(em.PrepareEdge(edge))
+	node := em.Node(tsemitter.NodeSpec{
+		Kind: basetypes.KindVariable, Name: name, StartLine: def.StartLine + 1, EndLine: def.EndLine + 1,
+		Language: basetypes.LanguageGo, Meta: map[string]any{basetypes.MetaVisibility: VisibilityByCase(name)},
+	})
+	em.Result.AddNode(node)
+	em.Result.AddEdge(em.Edge(tsemitter.EdgeSpec{
+		From: em.FileID, To: basetypes.ToNode{ID: node.ID, IsResolved: true}, Kind: basetypes.EdgeDefines, Line: def.StartLine + 1,
+	}))
 	if typeCap, ok := m.Captures["var.type"]; ok && isGoDirectNamedType(typeCap.Node) {
 		h.emitGoTypedAsEdge(node.ID, typeCap.Text, em.FilePath, def.StartLine+1, em)
 	}
@@ -299,19 +279,14 @@ func (h *GoHandler) emitConst(m prequery.QueryResult, em *tsemitter.NodeEmitter,
 		endLine = int(constSpec.EndPoint().Row) + 1
 	}
 	meta := map[string]any{basetypes.MetaVisibility: VisibilityByCase(name)}
-	node := &basetypes.Node{
-		Kind:     kind,
-		Name:     name,
-		FilePath: em.FilePath, StartLine: startLine, EndLine: endLine,
-		Language: basetypes.LanguageGo, PkgName: em.PkgName,
-		Meta: meta,
-	}
-	em.PrepareNode(node)
-	em.Result.AddNode(em.PrepareNode(node))
-	edge := &basetypes.Edge{
-		From: em.FileID, To: node.ID, Kind: basetypes.EdgeDefines, SourceFile: em.FilePath, Line: def.StartLine + 1,
-	}
-	em.Result.AddEdge(em.PrepareEdge(edge))
+	node := em.Node(tsemitter.NodeSpec{
+		Kind: kind, Name: name, StartLine: startLine, EndLine: endLine,
+		Language: basetypes.LanguageGo, Meta: meta,
+	})
+	em.Result.AddNode(node)
+	em.Result.AddEdge(em.Edge(tsemitter.EdgeSpec{
+		From: em.FileID, To: basetypes.ToNode{ID: node.ID, IsResolved: true}, Kind: basetypes.EdgeDefines, Line: def.StartLine + 1,
+	}))
 	if kind != basetypes.KindEnumMember {
 		if constSpec := nameCap.Node.Parent(); constSpec != nil {
 			if typeNode := constSpec.ChildByFieldName("type"); isGoDirectNamedType(typeNode) {
