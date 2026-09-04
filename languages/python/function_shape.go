@@ -48,19 +48,12 @@ func (h *PyHandler) emitPyParamNodes(ownerID string, paramList *sitter.Node, src
 		if typeText := extractPyParamTypeText(param, src); typeText != "" {
 			meta[basetypes.MetaType] = canonicalizePyTypeRef(typeText)
 		}
-		node := &basetypes.Node{
-			Kind: basetypes.KindParam, Name: name,
-			FilePath: filePath, StartLine: line, EndLine: line,
-			StartCol: int(param.StartPoint().Column),
-			Language: basetypes.LanguagePython, Meta: meta,
-		}
-		node = em.PrepareNode(node)
+		node := em.Node(tsemitter.NodeSpec{
+			Kind: basetypes.KindParam, Name: name, FilePath: filePath, StartLine: line, EndLine: line,
+			StartCol: int(param.StartPoint().Column), Language: basetypes.LanguagePython, Meta: meta,
+		})
 		result.AddNode(node)
-		edge := &basetypes.Edge{
-			From: node.ID, To: ownerID, Kind: basetypes.EdgeParamOf,
-			SourceFile: filePath, Line: line,
-		}
-		result.AddEdge(em.PrepareEdge(edge))
+		result.AddEdge(em.Edge(tsemitter.EdgeSpec{From: node.ID, To: basetypes.ToNodeFromID(ownerID), Kind: basetypes.EdgeParamOf, SourceFile: filePath, Line: line}))
 		h.emitPyParamTypeEdge(node.ID, param, src, em, line)
 		pos++
 	}
@@ -238,17 +231,14 @@ func (h *PyHandler) emitPyGenericParamNodes(ownerID string, funcNode *sitter.Nod
 		tn := basetypes.ToNode{NodeKind: basetypes.KindGenericParam, FilePath: filePath, TypeName: "", Name: name, IsResolved: true}
 		tn.StartLine = line
 		gpID := basetypes.ToNodeIDWithContext(tn, pc)
-		node := &basetypes.Node{
+		result.AddNode(em.Node(tsemitter.NodeSpec{
 			ID: gpID, Kind: basetypes.KindGenericParam, Name: name,
-			FilePath: filePath, StartLine: line, EndLine: line,
-			Language: basetypes.LanguagePython,
-		}
-		result.AddNode(node)
-		edge := &basetypes.Edge{
-			From: gpID, To: ownerID, Kind: basetypes.EdgeMemberOf,
+			FilePath: filePath, StartLine: line, EndLine: line, Language: basetypes.LanguagePython,
+		}))
+		result.AddEdge(em.Edge(tsemitter.EdgeSpec{
+			From: gpID, To: basetypes.ToNodeFromID(ownerID), Kind: basetypes.EdgeMemberOf,
 			SourceFile: filePath, Line: line, Origin: basetypes.OriginASTResolved,
-		}
-		result.AddEdge(em.PrepareEdge(edge))
+		}))
 		// typed_as edge: Python generic parameters have no explicit constraint syntax in PEP-695,
 		// so they consistently fall back to TypeNameAny to ensure every generic parameter has a type edge.
 		toNodeGP := basetypes.ToNode{
