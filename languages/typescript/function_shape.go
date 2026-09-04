@@ -93,43 +93,27 @@ func (h *TSHandler) emitTSParamNodes(ownerID string, params *sitter.Node, src []
 		if startLine == 0 {
 			startLine = declLine
 		}
-		node := &basetypes.Node{
-			ID:        paramID,
-			Kind:      basetypes.KindParam,
-			Name:      name,
-			FilePath:  filePath,
-			StartLine: startLine,
-			StartCol:  int(decl.StartPoint().Column),
-			EndLine:   int(decl.EndPoint().Row) + 1,
-			EndCol:    int(decl.EndPoint().Column),
-			Language:  "typescript",
-			Meta:      meta,
-		}
-		node = em.PrepareNode(node)
+		node := em.Node(tsemitter.NodeSpec{
+			ID: paramID, Kind: basetypes.KindParam, Name: name, FilePath: filePath,
+			StartLine: startLine, StartCol: int(decl.StartPoint().Column),
+			EndLine: int(decl.EndPoint().Row) + 1, EndCol: int(decl.EndPoint().Column),
+			Language: "typescript", Meta: meta,
+		})
 		result.AddNode(node)
-		edge := &basetypes.Edge{
-			From:       paramID,
-			To:         ownerID,
-			Kind:       basetypes.EdgeParamOf,
-			SourceFile: filePath,
-			Line:       startLine,
-			Origin:     basetypes.OriginASTResolved,
-		}
-		result.AddEdge(em.PrepareEdge(edge))
+		result.AddEdge(em.Edge(tsemitter.EdgeSpec{
+			From: paramID, To: basetypes.ToNodeFromID(ownerID), Kind: basetypes.EdgeParamOf,
+			SourceFile: filePath, Line: startLine, Origin: basetypes.OriginASTResolved,
+		}))
 		// use TypeNameAny as fallback when no type annotation exists, so downstream resolver triggers type inference
 		typedTarget := basetypes.TypeNameAny
 		if canon := canonicalizeTSTypeRef(typeName); canon != "" {
 			typedTarget = canon
 		}
-		edgeTypedAs := &basetypes.Edge{
-			From:       paramID,
-			To:         basetypes.ToNodeIDWithContext(basetypes.ToNode{NodeKind: basetypes.KindType, Name: typedTarget, IsResolved: false}, pc),
-			Kind:       basetypes.EdgeTypedAs,
-			SourceFile: filePath,
-			Line:       startLine,
-			Origin:     basetypes.OriginASTInferred,
-		}
-		result.AddEdge(em.PrepareEdge(edgeTypedAs))
+		result.AddEdge(em.Edge(tsemitter.EdgeSpec{
+			From: paramID, To: basetypes.ToNode{NodeKind: basetypes.KindType, Name: typedTarget, IsResolved: false},
+			Kind: basetypes.EdgeTypedAs, SourceFile: filePath, Line: startLine,
+			Origin: basetypes.OriginASTInferred,
+		}))
 		pos++
 	}
 }
@@ -138,7 +122,6 @@ func (h *TSHandler) emitTSParamNodes(ownerID string, params *sitter.Node, src []
 func (h *TSHandler) emitTSReturnEdges(ownerID, returnText string, line int, em *tsemitter.NodeEmitter) {
 	filePath := em.FilePath
 	result := em.Result
-	pc := em.Context
 	if returnText == "" {
 		return
 	}
@@ -148,18 +131,11 @@ func (h *TSHandler) emitTSReturnEdges(ownerID, returnText string, line int, em *
 		if t == "" {
 			continue
 		}
-		edgeReturns := &basetypes.Edge{
-			From:       ownerID,
-			To:         basetypes.ToNodeIDWithContext(basetypes.ToNode{NodeKind: basetypes.KindType, Name: t, IsResolved: false}, pc),
-			Kind:       basetypes.EdgeReturns,
-			SourceFile: filePath,
-			Line:       line,
-			Origin:     basetypes.OriginASTInferred,
-			Meta: map[string]any{
-				basetypes.MetaPosition: i,
-			},
-		}
-		result.AddEdge(em.PrepareEdge(edgeReturns))
+		result.AddEdge(em.Edge(tsemitter.EdgeSpec{
+			From: ownerID, To: basetypes.ToNode{NodeKind: basetypes.KindType, Name: t, IsResolved: false},
+			Kind: basetypes.EdgeReturns, SourceFile: filePath, Line: line,
+			Origin: basetypes.OriginASTInferred, Meta: map[string]any{basetypes.MetaPosition: i},
+		}))
 	}
 }
 
@@ -187,29 +163,15 @@ func (h *TSHandler) emitTSGenericParamNodes(ownerID string, decl *sitter.Node, s
 		if d := tp["default"]; d != "" {
 			meta[basetypes.MetaDefault] = d
 		}
-		node := &basetypes.Node{
-			ID:        gpID,
-			Kind:      basetypes.KindGenericParam,
-			Name:      name,
-			FilePath:  filePath,
-			StartLine: line,
-			StartCol:  int(decl.StartPoint().Column),
-			EndLine:   line,
-			EndCol:    int(decl.StartPoint().Column) + len(name),
-			Language:  "typescript",
-			Meta:      meta,
-		}
-		node = em.PrepareNode(node)
-		result.AddNode(node)
-		edge := &basetypes.Edge{
-			From:       gpID,
-			To:         ownerID,
-			Kind:       basetypes.EdgeMemberOf,
-			SourceFile: filePath,
-			Line:       line,
-			Origin:     basetypes.OriginASTResolved,
-		}
-		result.AddEdge(em.PrepareEdge(edge))
+		result.AddNode(em.Node(tsemitter.NodeSpec{
+			ID: gpID, Kind: basetypes.KindGenericParam, Name: name, FilePath: filePath,
+			StartLine: line, StartCol: int(decl.StartPoint().Column), EndLine: line,
+			EndCol: int(decl.StartPoint().Column) + len(name), Language: "typescript", Meta: meta,
+		}))
+		result.AddEdge(em.Edge(tsemitter.EdgeSpec{
+			From: gpID, To: basetypes.ToNodeFromID(ownerID), Kind: basetypes.EdgeMemberOf,
+			SourceFile: filePath, Line: line, Origin: basetypes.OriginASTResolved,
+		}))
 		// generic constraint type reference: <T extends SomeType> where SomeType is the typed_as target
 		if b := tp["bound"]; b != "" {
 			for _, boundName := range langutils.GenericBoundNames(b, "") {
@@ -217,15 +179,11 @@ func (h *TSHandler) emitTSGenericParamNodes(ownerID string, decl *sitter.Node, s
 				if canon == "" {
 					continue
 				}
-				edgeTypedAs := &basetypes.Edge{
-					From:       gpID,
-					To:         basetypes.ToNodeIDWithContext(basetypes.ToNode{NodeKind: basetypes.KindType, Name: canon, IsResolved: false}, pc),
-					Kind:       basetypes.EdgeTypedAs,
-					SourceFile: filePath,
-					Line:       line,
-					Origin:     basetypes.OriginASTInferred,
-				}
-				result.AddEdge(em.PrepareEdge(edgeTypedAs))
+				result.AddEdge(em.Edge(tsemitter.EdgeSpec{
+					From: gpID, To: basetypes.ToNode{NodeKind: basetypes.KindType, Name: canon, IsResolved: false},
+					Kind: basetypes.EdgeTypedAs, SourceFile: filePath, Line: line,
+					Origin: basetypes.OriginASTInferred,
+				}))
 			}
 		}
 	}

@@ -75,30 +75,26 @@ func (h *TSHandler) ProcessPubSub(src []byte, em *tsemitter.NodeEmitter, ctx *ba
 		if _, ok := seen[topicID]; !ok {
 			seen[topicID] = struct{}{}
 			contractID := graphrelations.BuildTopicContractID(transport, "", e.topic)
-			node := &basetypes.Node{
+			em.Result.AddNode(em.Node(tsemitter.NodeSpec{
 				ID: topicID, Kind: basetypes.KindEvent, Name: e.topic,
 				FilePath: em.FilePath, Language: basetypes.LanguageTypeScript, Ecosys: "pubsub",
 				StartLine: e.line, EndLine: e.line,
 				Meta: map[string]any{
-					basetypes.MetaEventKind:  basetypes.EventKindPubSub,
-					basetypes.MetaTopic:      e.topic,
-					basetypes.MetaTransport:  transport,
-					basetypes.MetaRole:       basetypes.PubSubRoleUnknown,
+					basetypes.MetaEventKind: basetypes.EventKindPubSub, basetypes.MetaTopic: e.topic,
+					basetypes.MetaTransport: transport, basetypes.MetaRole: basetypes.PubSubRoleUnknown,
 					basetypes.MetaContractID: contractID,
 				},
-			}
-			em.Result.AddNode(em.PrepareNode(node))
+			}))
 		}
 		edgeKind := basetypes.EdgeEmits
 		if e.role == basetypes.PubSubRoleSubscribe {
 			edgeKind = basetypes.EdgeListensOn
 		}
-		edge := &basetypes.Edge{
-			From: callerID, To: topicID, Kind: edgeKind,
+		em.Result.AddEdge(em.Edge(tsemitter.EdgeSpec{
+			From: callerID, To: basetypes.ToNodeFromID(topicID), Kind: edgeKind,
 			SourceFile: em.FilePath, Line: e.line, Origin: basetypes.OriginASTInferred,
 			Meta: map[string]any{basetypes.MetaTransport: transport, basetypes.MetaRole: e.role, basetypes.MetaMethod: e.method},
-		}
-		em.Result.AddEdge(em.PrepareEdge(edge))
+		}))
 	}
 }
 

@@ -286,15 +286,13 @@ func (h *TSHandler) emitDIContractEvent(token, role, classID string, line int, e
 		IsResolved: true,
 	}
 	eventID := basetypes.ToNodeIDWithContext(eventTo, em.Context)
-	em.Result.AddNode(em.PrepareNode(&basetypes.Node{
+	em.Result.AddNode(em.Node(tsemitter.NodeSpec{
 		ID: eventID, Kind: basetypes.KindEvent, Name: token,
 		FilePath: em.FilePath, Language: basetypes.LanguageTypeScript,
 		StartLine: line, EndLine: line,
 		Meta: map[string]any{
-			basetypes.MetaEventKind:  basetypes.EventKindDI,
-			basetypes.MetaDIToken:    token,
-			basetypes.MetaRole:       role,
-			basetypes.MetaFramework:  basetypes.FrameworkNestJS,
+			basetypes.MetaEventKind: basetypes.EventKindDI, basetypes.MetaDIToken: token,
+			basetypes.MetaRole: role, basetypes.MetaFramework: basetypes.FrameworkNestJS,
 			basetypes.MetaContractID: contractID,
 		},
 	}))

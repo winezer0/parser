@@ -25,29 +25,24 @@ func (h *TSHandler) ProcessWebSocket(src []byte, em *tsemitter.NodeEmitter, ctx 
 		if callerID == "" {
 			continue
 		}
-		node := &basetypes.Node{
-			Kind:     basetypes.KindEvent,
-			Name:     path,
-			FilePath: em.FilePath,
-			QualName: "route::ws",
-			Language: basetypes.LanguageTypeScript, StartLine: line, EndLine: line,
+		node := em.Node(tsemitter.NodeSpec{
+			Kind: basetypes.KindEvent, Name: path, FilePath: em.FilePath,
+			QualName: "route::ws", Language: basetypes.LanguageTypeScript,
+			StartLine: line, EndLine: line,
 			Meta: map[string]any{
-				basetypes.MetaEventKind:  basetypes.EventKindWebSocket,
-				basetypes.MetaPath:       path,
+				basetypes.MetaEventKind: basetypes.EventKindWebSocket, basetypes.MetaPath: path,
 				basetypes.MetaContractID: graphrelations.BuildContractID("ws", "", path),
 			},
-		}
-		em.PrepareNode(node)
+		})
 		if _, ok := seen[node.ID]; ok {
 			continue
 		}
 		seen[node.ID] = struct{}{}
-		em.Result.AddNode(em.PrepareNode(node))
-		edge := &basetypes.Edge{
-			From: callerID, To: node.ID, Kind: basetypes.EdgeEmits,
+		em.Result.AddNode(node)
+		em.Result.AddEdge(em.Edge(tsemitter.EdgeSpec{
+			From: callerID, To: basetypes.ToNodeFromID(node.ID), Kind: basetypes.EdgeEmits,
 			SourceFile: em.FilePath, Line: line, Origin: basetypes.OriginASTInferred,
-		}
-		em.Result.AddEdge(em.PrepareEdge(edge))
+		}))
 	}
 }
 
@@ -100,9 +95,11 @@ func (h *TSHandler) emitNestWebSocketRoutes(index *basetypes.SyntaxFacts, src []
 		if handler := tsDecoratorHandlerName(decorator, src); handler != "" {
 			meta[basetypes.MetaRouteHandlers] = []string{handler}
 		}
-		node := &basetypes.Node{Kind: basetypes.KindEvent, Name: path, FilePath: em.FilePath,
-			Language: basetypes.LanguageTypeScript, StartLine: line, EndLine: line, Ecosys: "nestjs", Meta: meta}
-		em.Result.AddNode(em.PrepareNode(node))
+		em.Result.AddNode(em.Node(tsemitter.NodeSpec{
+			Kind: basetypes.KindEvent, Name: path, FilePath: em.FilePath,
+			Language: basetypes.LanguageTypeScript, StartLine: line, EndLine: line,
+			Ecosys: "nestjs", Meta: meta,
+		}))
 	}
 }
 
@@ -167,21 +164,17 @@ func (h *TSHandler) ProcessConfigKeys(src []byte, em *tsemitter.NodeEmitter, ctx
 		}
 		seen[keyID] = struct{}{}
 		contractID := graphrelations.BuildContractID("env", "read", key)
-		node := &basetypes.Node{
+		em.Result.AddNode(em.Node(tsemitter.NodeSpec{
 			ID: keyID, Kind: basetypes.KindConfigKey, Name: key,
 			FilePath: em.FilePath, Language: basetypes.LanguageTypeScript, Ecosys: "env",
 			StartLine: line, EndLine: line,
 			Meta: map[string]any{
-				basetypes.MetaSource:     "env",
-				basetypes.MetaKey:        key,
-				basetypes.MetaContractID: contractID,
+				basetypes.MetaSource: "env", basetypes.MetaKey: key, basetypes.MetaContractID: contractID,
 			},
-		}
-		em.Result.AddNode(em.PrepareNode(node))
-		edge := &basetypes.Edge{
-			From: callerID, To: keyID, Kind: basetypes.EdgeReadsConfig,
+		}))
+		em.Result.AddEdge(em.Edge(tsemitter.EdgeSpec{
+			From: callerID, To: basetypes.ToNodeFromID(keyID), Kind: basetypes.EdgeReadsConfig,
 			SourceFile: em.FilePath, Line: line, Origin: basetypes.OriginASTInferred,
-		}
-		em.Result.AddEdge(em.PrepareEdge(edge))
+		}))
 	}
 }
