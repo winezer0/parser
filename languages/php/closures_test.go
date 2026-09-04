@@ -55,7 +55,7 @@ func expectedPHPClosureID(filePath string, startLine, endLine int) string {
 		Language:  basetypes.LanguagePHP,
 		Meta:      map[string]any{basetypes.MetaIsClosure: true},
 	}
-	return node.InitID()
+	return node.InitNodeID()
 }
 
 func TestPhpClosureNode(t *testing.T) {

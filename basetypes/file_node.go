@@ -31,7 +31,7 @@ func PrepareFileNode(spec FileNodeSpec, pc *ParserContext) *Node {
 	}
 	ApplyParserContextToNode(node, pc)
 	node.UpdateQualName(node.Name, node.Kind)
-	node.InitID()
+	node.InitNodeID()
 	return node
 }
 

@@ -51,7 +51,7 @@ func TestRustClosureNodeUsesCanonicalID(t *testing.T) {
 		Language:  basetypes.LanguageRust,
 		StartCol:  0,
 	}
-	expectedID := expectedNode.InitID()
+	expectedID := expectedNode.InitNodeID()
 	if closureNode.ID != expectedID {
 		t.Fatalf("unexpected closure ID, got %s want %s", closureNode.ID, expectedID)
 	}

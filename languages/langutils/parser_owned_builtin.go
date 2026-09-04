@@ -49,7 +49,7 @@ func (m *parserOwnedNodeMaterializer) addParserOwnedTypeNode(id, name, lang, pkg
 	node.FilePath = ""
 	node.QualName = ""
 	node.PkgName = pkgName
-	node.InitID()
+	node.InitNodeID()
 	m.em.Result.AddNode(node)
 	m.seen[node.ID] = true
 	return node.ID
@@ -91,7 +91,7 @@ func (m *parserOwnedNodeMaterializer) addBuiltinFunctionNode(id, name, lang, pkg
 	node.FilePath = ""
 	node.QualName = ""
 	node.PkgName = pkgName
-	node.InitID()
+	node.InitNodeID()
 	m.em.Result.AddNode(node)
 	m.seen[node.ID] = true
 	return node.ID

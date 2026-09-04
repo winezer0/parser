@@ -80,7 +80,7 @@ func (e *NodeEmitter) Node(spec NodeSpec) *basetypes.Node {
 		TypeName:  spec.TypeName,
 	}
 	basetypes.ApplyParserContextToNode(node, e.Context)
-	node.InitID()
+	node.InitNodeID()
 	node.UpdateQualName(spec.Name, spec.Kind)
 	return node
 }
@@ -118,7 +118,7 @@ func (e *NodeEmitter) PrepareNode(node *basetypes.Node) *basetypes.Node {
 	}
 	promoteImportNodeClassification(node)
 	basetypes.ApplyParserContextToNode(node, e.Context)
-	node.InitID()
+	node.InitNodeID()
 	node.UpdateQualName(node.Name, node.Kind)
 	return node
 }

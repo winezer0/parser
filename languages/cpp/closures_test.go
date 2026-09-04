@@ -37,7 +37,7 @@ func TestCppClosureNode(t *testing.T) {
 		EndLine:   2,
 		Language:  basetypes.LanguageCpp,
 		Meta:      map[string]any{basetypes.MetaIsClosure: true},
-	}).InitID()
+	}).InitNodeID()
 	if closureNode.ID != expectedID {
 		t.Fatalf("closure ID mismatch, got %s want %s", closureNode.ID, expectedID)
 	}

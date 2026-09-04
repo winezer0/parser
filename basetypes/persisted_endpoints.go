@@ -64,7 +64,7 @@ func (r *ExtractionResult) ensureResolvedTargetNode(edge *Edge) {
 			node.ProjectID = value
 		}
 	}
-	node.InitID()
+	node.InitNodeID()
 	for _, existing := range r.Nodes {
 		if existing != nil && existing.ID == node.ID {
 			edge.To = node.ID

@@ -1,25 +1,14 @@
 package basetypes
 
-// CanonicalizeID generates the strict persisted-node ID from the node's own fields.
+// InitNodeID generates the strict persisted-node ID from the node's own fields.
 // It always recomputes the ID so changes to identity fields cannot leave a stale
 // canonical ID in place.
-func (n *Node) CanonicalizeID() string {
+func (n *Node) InitNodeID() string {
 	if n == nil {
 		return ""
 	}
-	n.ID = n.identityToNode().InitID()
+	n.ID = n.identityToNode().InitToNodeID()
 	return n.ID
-}
-
-// InitID is the compatibility entry point for canonicalizing a persisted node.
-func (n *Node) InitID() string {
-	return n.CanonicalizeID()
-}
-
-// NodeID is kept for compatibility with callers that use it as a mutating ID
-// initializer. New code should prefer CanonicalizeID or InitID.
-func (n *Node) NodeID() string {
-	return n.CanonicalizeID()
 }
 
 func (n *Node) identityToNode() ToNode {

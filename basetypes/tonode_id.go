@@ -21,11 +21,11 @@ func (t ToNode) ToNodeID() string {
 	if t.IsResolved && t.ID != "" && isCanonicalID(t.ID) {
 		return t.ID
 	}
-	return t.InitID()
+	return t.InitToNodeID()
 }
 
-// InitID initializes a ToNode as a unified-format ID.
-func (t ToNode) InitID() string {
+// InitToNodeID initializes a ToNode as a unified-format ID.
+func (t ToNode) InitToNodeID() string {
 	t.ID = t.encodeToNode()
 	return t.ID
 }
@@ -40,7 +40,7 @@ func RescopeToNodeID(id, scopeID string) string {
 	}
 	toNode.ID = ""
 	toNode.ScopeID = scopeID
-	return toNode.InitID()
+	return toNode.InitToNodeID()
 }
 
 // isCanonicalID verifies canonical form by decoding and re-encoding the ID.

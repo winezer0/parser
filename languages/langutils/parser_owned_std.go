@@ -89,7 +89,7 @@ func (m *parserOwnedNodeMaterializer) addStdSymbolNode(id string, sym knownStdSy
 	if sym.TypeName == "" {
 		node.QualName = ""
 	}
-	node.InitID()
+	node.InitNodeID()
 	m.em.Result.AddNode(node)
 	m.seen[node.ID] = true
 	return node.ID

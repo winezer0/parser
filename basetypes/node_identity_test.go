@@ -8,8 +8,8 @@ func TestNodeIDConsistency(t *testing.T) {
 	argCount := ExactArity(2)
 	first := &Node{Kind: KindMethod, Name: "Run", QualName: "pkg.Worker.Run", FilePath: "pkg/worker.go", StartLine: 7, StartCol: 3, Language: LanguageGo, PkgName: "pkg", TypeName: "Worker", ScopeID: "scope-1", ArgCount: &argCount}
 	second := *first
-	firstID := first.InitID()
-	secondID := second.InitID()
+	firstID := first.InitNodeID()
+	secondID := second.InitNodeID()
 	if firstID != secondID {
 		t.Fatalf("equal nodes generated different IDs: %q != %q", firstID, secondID)
 	}
@@ -28,9 +28,9 @@ func TestNodeIDRecomputesAfterIdentityChange(t *testing.T) {
 		Language:  LanguageGo,
 		ScopeID:   "scope-a",
 	}
-	first := node.NodeID()
+	first := node.InitNodeID()
 	node.Name = "Serve"
-	second := node.NodeID()
+	second := node.InitNodeID()
 	if first == second {
 		t.Fatalf("NodeID returned stale ID after identity change: %q", second)
 	}
@@ -41,7 +41,7 @@ func TestNodeIDRecomputesAfterIdentityChange(t *testing.T) {
 
 func TestValidateCanonicalNodeIDsRejectsUnresolvedOrMismatchedNodes(t *testing.T) {
 	valid := &Node{Kind: KindFunction, Name: "Run", FilePath: "main.go", StartLine: 1, Language: LanguageGo}
-	valid.InitID()
+	valid.InitNodeID()
 	if err := ValidateCanonicalNodeIDs(&ExtractionResult{Nodes: []*Node{valid}}); err != nil {
 		t.Fatalf("valid canonical node rejected: %v", err)
 	}
@@ -72,7 +72,7 @@ func TestNodeIDCollisionDimensions(t *testing.T) {
 	seen := make(map[string]string, len(tests))
 	for _, test := range tests {
 		t.Run(test.name, func(t *testing.T) {
-			id := test.node.InitID()
+			id := test.node.InitNodeID()
 			if previous, exists := seen[id]; exists {
 				t.Fatalf("Node ID collision between %s and %s: %q", previous, test.name, id)
 			}

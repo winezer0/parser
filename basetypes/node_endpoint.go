@@ -37,7 +37,7 @@ func CanonicalizeNodeIDs(result *ExtractionResult) {
 			continue
 		}
 		oldID := node.ID
-		node.InitID()
+		node.InitNodeID()
 		if oldID != "" {
 			idMap[oldID] = node.ID
 		}
@@ -84,7 +84,7 @@ func ValidateCanonicalNodeIDs(result *ExtractionResult) error {
 		if !IsResolvedTarget(node.ID) {
 			return fmt.Errorf("node %d has non-canonical persisted ID %q", index, node.ID)
 		}
-		if expected := node.identityToNode().InitID(); expected != node.ID {
+		if expected := node.identityToNode().InitToNodeID(); expected != node.ID {
 			return fmt.Errorf("node %d ID %q does not match canonical identity %q", index, node.ID, expected)
 		}
 	}
@@ -139,7 +139,7 @@ func nodeIdentityWithoutQualName(node *Node) string {
 		TypeName:    node.TypeName, Language: node.Language, Ecosys: node.Ecosys,
 		Version: node.Version,
 		ScopeID: node.ScopeID, ArgCount: node.ArgCount, IsResolved: true,
-	}.InitID()
+	}.InitToNodeID()
 }
 
 func canonicalKnownEndpoint(id string, nodes []*Node) string {

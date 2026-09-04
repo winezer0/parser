@@ -32,7 +32,7 @@ func CanonicalNodeFromToNode(target ToNode) (*Node, error) {
 		RepoPrefix:  target.RepoPrefix,
 		ProjectID:   target.ProjectID,
 	}
-	node.InitID()
+	node.InitNodeID()
 	return node, nil
 }
 
