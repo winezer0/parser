@@ -235,7 +235,7 @@ func (h *CSharpHandler) ProcessFramework(src []byte, em *tsemitter.NodeEmitter, 
 	h.emitAzureFunctionRoutes(em, src)
 	h.emitAspNetEdges(em, src, ctx)
 	h.emitAspNetMinimalRoutes(src, em)
-	h.emitEFCoreEdgesWithIndex(index, src, em.FilePath, em.Result)
+	h.emitEFCoreEdgesWithIndex(index, src, em)
 }
 
 // ProcessClosures emits C# closure nodes (lambda_expression → KindClosure)

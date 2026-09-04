@@ -8,16 +8,19 @@ import (
 	sitter "github.com/winezer0/parser/tsitter"
 )
 
-func (h *CSharpHandler) emitEFCoreEdges(root *sitter.Node, src []byte, filePath string, result *basetypes.ExtractionResult) {
+func (h *CSharpHandler) emitEFCoreEdges(root *sitter.Node, src []byte, em *tsemitter.NodeEmitter) {
 	var index *basetypes.SyntaxFacts
-	if result != nil && result.FileFactIndex != nil && result.FileFactIndex.SyntaxFacts() != nil {
-		index = result.FileFactIndex.SyntaxFacts()
+	if em != nil && em.Result != nil && em.Result.FileFactIndex != nil && em.Result.FileFactIndex.SyntaxFacts() != nil {
+		index = em.Result.FileFactIndex.SyntaxFacts()
 	}
-	h.emitEFCoreEdgesWithIndex(index, src, filePath, result)
+	h.emitEFCoreEdgesWithIndex(index, src, em)
 }
 
 // emitEFCoreEdgesWithIndex emits EF Core facts from a shared syntax index.
-func (h *CSharpHandler) emitEFCoreEdgesWithIndex(index *basetypes.SyntaxFacts, src []byte, filePath string, result *basetypes.ExtractionResult) {
+func (h *CSharpHandler) emitEFCoreEdgesWithIndex(index *basetypes.SyntaxFacts, src []byte, em *tsemitter.NodeEmitter) {
+	if em == nil || em.Result == nil || index == nil {
+		return
+	}
 	hasEFCore := false
 	for _, n := range index.Nodes("using_directive") {
 		if strings.Contains(n.Content(src), "Microsoft.EntityFrameworkCore") {
@@ -36,11 +39,11 @@ func (h *CSharpHandler) emitEFCoreEdgesWithIndex(index *basetypes.SyntaxFacts, s
 			continue
 		}
 		if isDbContextClass(n, src) {
-			h.markDbContext(n, className, filePath, result)
-			h.emitDbSetProperties(n, src, filePath, className, result)
+			h.markDbContext(n, className, em.FilePath, em.Result)
+			h.emitDbSetProperties(n, src, className, em)
 		}
 		if isEntityModel(n, src, dbContextNames) {
-			h.markEntityModel(n, className, filePath, result)
+			h.markEntityModel(n, className, em.FilePath, em.Result)
 		}
 	}
 }
@@ -116,8 +119,10 @@ func (h *CSharpHandler) markDbContext(classNode *sitter.Node, className string, 
 	}
 }
 
-func (h *CSharpHandler) emitDbSetProperties(classNode *sitter.Node, src []byte, filePath string, className string, result *basetypes.ExtractionResult) {
-	em := tsemitter.NewNodeEmitter(nil, filePath, "", basetypes.LanguageCSharp, result)
+func (h *CSharpHandler) emitDbSetProperties(classNode *sitter.Node, src []byte, className string, em *tsemitter.NodeEmitter) {
+	if em == nil || em.Result == nil {
+		return
+	}
 	var body *sitter.Node
 	for i := 0; i < int(classNode.NamedChildCount()); i++ {
 		c := classNode.NamedChild(i)
@@ -155,13 +160,13 @@ func (h *CSharpHandler) emitDbSetProperties(classNode *sitter.Node, src []byte, 
 			continue
 		}
 
-		for _, n := range result.Nodes {
+		for _, n := range em.Result.Nodes {
 			if n.Name == className && n.Kind == basetypes.KindType {
 				line := int(member.StartPoint().Row) + 1
 				meta := map[string]any{basetypes.MetaEntityType: entityType, basetypes.MetaDbContext: className}
 				toNode := basetypes.ToNode{Name: entityType, Language: basetypes.LanguageCSharp, NodeKind: basetypes.KindType, IsResolved: false}
 				edge := em.Edge(tsemitter.EdgeSpec{From: n.ID, To: toNode, Kind: basetypes.EdgeConsumes, Line: line, Vias: []string{basetypes.ViaEFCoreDbSet}, Meta: meta})
-				result.AddEdge(edge)
+				em.Result.AddEdge(edge)
 				break
 			}
 		}
