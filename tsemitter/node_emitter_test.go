@@ -53,6 +53,26 @@ func TestNodeEmitterEdgeMergesMetadata(t *testing.T) {
 	}
 }
 
+func TestNodeEmitterEdgeConsumesImportClassification(t *testing.T) {
+	em := NewNodeEmitter(nil, "main.go", "", basetypes.LanguageGo, nil)
+	classification := basetypes.ImportTargetClassification(basetypes.ModuleStandardLibrary)
+	edge := em.Edge(EdgeSpec{
+		From: "file-id", To: basetypes.ToNode{NodeKind: basetypes.KindImport, Name: "fmt", IsResolved: false},
+		Kind:              basetypes.EdgeImports,
+		TargetModuleClass: classification.ModuleClass, ResolutionState: classification.State,
+		TargetRelation: classification.Relation, ResolutionEvidence: classification.Evidence,
+		BoundaryKind: classification.Boundary,
+		Meta:         basetypes.ApplyImportClassificationMeta(map[string]any{basetypes.MetaPath: "fmt"}, basetypes.ModuleStandardLibrary),
+	})
+
+	if edge.TargetModuleClass != basetypes.ModuleStandardLibrary || edge.ResolutionState != basetypes.ResolutionExternal || edge.TargetRelation != basetypes.RelationExternalModule {
+		t.Fatalf("edge classification = %#v", edge)
+	}
+	if len(edge.Meta) != 3 || edge.Meta[basetypes.MetaPath] != "fmt" {
+		t.Fatalf("parser-only import metadata was not consumed: %#v", edge.Meta)
+	}
+}
+
 func TestApplyParserContextToNodeFillsFieldsAndMeta(t *testing.T) {
 	node := &basetypes.Node{Name: "Run", Kind: basetypes.KindFunction, Meta: map[string]any{basetypes.MetaModuleName: "custom"}}
 
@@ -102,13 +122,13 @@ func TestNodeEmitterNewNodeAppliesParserContext(t *testing.T) {
 	}
 }
 
-func TestNodeEmitterPrepareNodeRegeneratesCanonicalID(t *testing.T) {
+func TestNodeEmitterNodeBuildsCanonicalID(t *testing.T) {
 	result := &basetypes.ExtractionResult{}
 	em := NewNodeEmitter(nil, "main.go", "file-id", "go", result)
 	em.Context = parserContextFixture()
-	node := &basetypes.Node{ID: "custom-id", Kind: basetypes.KindFunction, Name: "Run"}
+	node := em.Node(NodeSpec{Kind: basetypes.KindFunction, Name: "Run"})
 
-	id := em.Result.AddNode(em.PrepareNode(node))
+	id := em.Result.AddNode(node)
 
 	parsed := basetypes.ToNodeFromID(id)
 	if id == "custom-id" || node.ID != id || parsed.Name != "Run" || parsed.ScopeID != "scope-1" {
@@ -119,14 +139,14 @@ func TestNodeEmitterPrepareNodeRegeneratesCanonicalID(t *testing.T) {
 	}
 }
 
-func TestNodeEmitterInitNodeIDAppliesParserContext(t *testing.T) {
+func TestNodeEmitterNodeIDAppliesParserContext(t *testing.T) {
 	result := &basetypes.ExtractionResult{}
 	em := NewNodeEmitter(nil, "main.go", "file-id", "go", result)
 	em.Context = parserContextFixture()
 	em.PkgName = "main"
-	node := &basetypes.Node{Kind: basetypes.KindImport, Name: "fmt", StartLine: 1}
+	node := em.Node(NodeSpec{Kind: basetypes.KindImport, Name: "fmt", StartLine: 1})
 
-	id := em.PrepareNode(node).ID
+	id := node.ID
 
 	if node.ID != id || !strings.Contains(id, "[ScopeID:scope-1]") {
 		t.Fatalf("expected context-aware node id, got %q node=%#v", id, node)
@@ -237,18 +257,15 @@ func TestNodeEmitterNodePreservesExplicitID(t *testing.T) {
 	}
 }
 
-func TestNodeEmitterPrepareEdgeAppliesContextToUnresolvedTo(t *testing.T) {
+func TestNodeEmitterEdgeAppliesContextToUnresolvedTo(t *testing.T) {
 	result := &basetypes.ExtractionResult{}
 	em := NewNodeEmitter(nil, "main.go", "file-id", "go", result)
 	em.Context = parserContextFixture()
-	originalTo := basetypes.ToNode{Name: "Target", NodeKind: basetypes.KindFunction, IsResolved: false}.ToNodeID()
-	edge := &basetypes.Edge{From: "from-id", To: originalTo, Kind: basetypes.EdgeCalls}
+	toNode := basetypes.ToNode{Name: "Target", NodeKind: basetypes.KindFunction, IsResolved: false}
+	edge := em.Edge(EdgeSpec{From: "from-id", To: toNode, Kind: basetypes.EdgeCalls})
 
-	em.Result.AddEdge(em.PrepareEdge(edge))
+	em.Result.AddEdge(edge)
 
-	if edge.To == originalTo {
-		t.Fatalf("expected PrepareEdge to enrich unresolved To, got unchanged %q", edge.To)
-	}
 	if !strings.Contains(edge.To, "[ScopeID:scope-1]") {
 		t.Fatalf("expected enriched To to contain scope ID, got %q", edge.To)
 	}

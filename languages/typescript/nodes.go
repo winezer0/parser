@@ -104,7 +104,7 @@ func (h *TSHandler) emitTypeAlias(m prequery.QueryResult, em *tsemitter.NodeEmit
 		toNode := basetypes.ToNode{NodeKind: basetypes.KindType, Name: target, Language: basetypes.LanguageTypeScript, IsResolved: false}
 		edge := em.Edge(tsemitter.EdgeSpec{From: id, To: toNode, Kind: basetypes.EdgeAliases, Line: def.StartLine + 1})
 		edge.Origin = basetypes.OriginASTInferred
-		em.Result.AddEdge(em.PrepareEdge(edge))
+		em.Result.AddEdge(edge)
 	}
 }
 
@@ -194,7 +194,7 @@ func (h *TSHandler) emitMethod(m prequery.QueryResult, em *tsemitter.NodeEmitter
 	}
 	toNode := basetypes.ToNode{ID: typeID, IsResolved: true}
 	edge := em.Edge(tsemitter.EdgeSpec{From: id, To: toNode, Kind: basetypes.EdgeMemberOf, Line: def.StartLine + 1})
-	em.Result.AddEdge(em.PrepareEdge(edge))
+	em.Result.AddEdge(edge)
 	return id
 }
 
@@ -220,7 +220,7 @@ func (h *TSHandler) emitClassProperty(m prequery.QueryResult, em *tsemitter.Node
 			em.Result.AddEdge(em.Edge(tsemitter.EdgeSpec{From: id, To: basetypes.ToNode{ID: owner.ID, IsResolved: true}, Kind: basetypes.EdgeMemberOf, Line: def.StartLine + 1}))
 		} else {
 			edge := em.Edge(tsemitter.EdgeSpec{From: id, To: owner, Kind: basetypes.EdgeMemberOf, Line: def.StartLine + 1})
-			em.Result.AddEdge(em.PrepareEdge(edge))
+			em.Result.AddEdge(edge)
 		}
 	}
 }

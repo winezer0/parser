@@ -106,7 +106,7 @@ func (h *JSHandler) emitMethod(m prequery.QueryResult, em *tsemitter.NodeEmitter
 		// Where is the level
 		if owner := findJSClassOwnerID(em, em.Root, className, src); owner.ID != "" {
 			edge := em.Edge(tsemitter.EdgeSpec{From: methodID, To: owner, Kind: basetypes.EdgeMemberOf, Line: def.StartLine + 1})
-			em.Result.AddEdge(em.PrepareEdge(edge))
+			em.Result.AddEdge(edge)
 		}
 	}
 	return name
@@ -126,7 +126,7 @@ func (h *JSHandler) emitClassArrowField(m prequery.QueryResult, em *tsemitter.No
 	// Where is the level
 	if owner := findJSClassOwnerID(em, em.Root, className, src); owner.ID != "" {
 		edge := em.Edge(tsemitter.EdgeSpec{From: methodID, To: owner, Kind: basetypes.EdgeMemberOf, Line: def.StartLine + 1})
-		em.Result.AddEdge(em.PrepareEdge(edge))
+		em.Result.AddEdge(edge)
 	}
 }
 

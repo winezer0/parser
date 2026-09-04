@@ -79,7 +79,7 @@ func (h *JavaHandler) emitClassMethod(m prequery.QueryResult, em *tsemitter.Node
 		if rt, ok := meta[basetypes.MetaReturnType].(string); ok && rt != "" {
 			toNode := basetypes.ToNode{ID: id, IsResolved: true}
 			edge := em.Edge(tsemitter.EdgeSpec{From: classID, To: toNode, Kind: basetypes.EdgeProvides, Line: startLine1, Meta: map[string]any{basetypes.MetaProvidesFor: rt, basetypes.MetaBinding: "bean"}})
-			em.Result.AddEdge(em.PrepareEdge(edge))
+			em.Result.AddEdge(edge)
 		}
 	}
 	h.emitJavaAnnotationEdges(javaCollectAnnotations(def.Node, src), id, em, annotationSeen)

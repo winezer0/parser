@@ -69,7 +69,7 @@ func (h *CppHandler) emitCppDeferredCalls(em *tsemitter.NodeEmitter, src []byte,
 				meta := map[string]any{}
 				basetypes.StampReceiverTypeEvidence(meta, result, receiverType, basetypes.ReceiverEvidenceTyped)
 				edge := em.Edge(tsemitter.EdgeSpec{From: callerID, To: toNode, Kind: basetypes.EdgeCalls, Line: call.line, Meta: meta})
-				result.AddEdge(em.PrepareEdge(edge))
+				result.AddEdge(edge)
 				continue
 			}
 		}
@@ -89,7 +89,7 @@ func (h *CppHandler) emitCppDeferredCalls(em *tsemitter.NodeEmitter, src []byte,
 			basetypes.ImportTargetClassification(call.moduleClass).ApplyToEdge(edge)
 			edge.Origin = basetypes.OriginASTInferred
 		}
-		result.AddEdge(em.PrepareEdge(edge))
+		result.AddEdge(edge)
 	}
 }
 
@@ -109,7 +109,7 @@ func (h *CppHandler) emitCppNewCallEdge(em *tsemitter.NodeEmitter, call cppDefer
 		basetypes.StampReceiverTypeEvidence(meta, result, receiverType, basetypes.ReceiverEvidenceExplicit)
 	}
 	edge := em.Edge(tsemitter.EdgeSpec{From: callerID, To: target, Kind: basetypes.EdgeCalls, Line: call.line, ArgCount: call.argCount, Meta: meta})
-	result.AddEdge(em.PrepareEdge(edge))
+	result.AddEdge(edge)
 }
 
 // buildCppMethodIndex builds the method index

@@ -251,7 +251,7 @@ func (h *CHandler) emitKindType(m prequery.QueryResult, prefix string, em *tsemi
 			toNode := basetypes.ToNode{NodeKind: basetypes.KindType, Name: target, Language: basetypes.LanguageC, IsResolved: false}
 			edge := em.Edge(tsemitter.EdgeSpec{From: nodeAuto168.ID, To: toNode, Kind: basetypes.EdgeAliases, Line: def.StartLine + 1})
 			edge.Origin = basetypes.OriginASTInferred
-			em.Result.AddEdge(em.PrepareEdge(edge))
+			em.Result.AddEdge(edge)
 		}
 	}
 	return nodeAuto168.ID
@@ -322,15 +322,20 @@ func (h *CHandler) emitInclude(m prequery.QueryResult, em *tsemitter.NodeEmitter
 	em.Result.AddEdge(em.Edge(tsemitter.EdgeSpec{From: em.FileID, To: basetypes.ToNodeFromID(node.ID), Kind: basetypes.EdgeContains, Line: line}))
 
 	toNode2 := basetypes.ToNode{NodeKind: basetypes.KindImport, PkgName: includePath, Name: includePath, ImportType: importType, Language: basetypes.LanguageC, IsResolved: false}
-	edge2 := em.Edge(tsemitter.EdgeSpec{From: em.FileID, To: toNode2, Kind: basetypes.EdgeImports, Line: line})
-	basetypes.ImportTargetClassification(importSource).ApplyToEdge(edge2)
-	edge2.Meta = basetypes.ApplyImportClassificationMeta(map[string]any{basetypes.MetaIncludeKind: importType}, importSource)
+	classification := basetypes.ImportTargetClassification(importSource)
+	edge2 := em.Edge(tsemitter.EdgeSpec{
+		From: em.FileID, To: toNode2, Kind: basetypes.EdgeImports, Line: line,
+		TargetModuleClass: classification.ModuleClass, ResolutionState: classification.State,
+		TargetRelation: classification.Relation, ResolutionEvidence: classification.Evidence,
+		BoundaryKind: classification.Boundary,
+		Meta:         basetypes.ApplyImportClassificationMeta(map[string]any{basetypes.MetaIncludeKind: importType}, importSource),
+	})
 	em.Result.AddImportBindingFact(basetypes.ImportBindingFact{
 		ImportPath: includePath, LocalName: includePath, ImportedName: includePath,
 		StartLine: line, StartCol: pathCap.StartCol,
 		BindingKind: basetypes.ImportBindingKindSideEffect,
 	})
-	em.Result.AddEdge(em.PrepareEdge(edge2))
+	em.Result.AddEdge(edge2)
 }
 
 // emitMacro emits a macro node

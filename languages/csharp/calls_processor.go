@@ -45,7 +45,7 @@ func (h *CSharpHandler) ProcessCalls(src []byte, em *tsemitter.NodeEmitter, ctx 
 					edge := em.Edge(tsemitter.EdgeSpec{From: callerID, To: toNode, Kind: basetypes.EdgeCalls, Line: c.line})
 					edge.Meta = map[string]any{}
 					basetypes.StampReceiverTypeEvidence(edge.Meta, em.Result, recvType, basetypes.ReceiverEvidenceTyped)
-					em.Result.AddEdge(em.PrepareEdge(edge))
+					em.Result.AddEdge(edge)
 					continue
 				}
 				toNode := basetypes.ToNode{TypeName: recvType, Method: c.name, Language: basetypes.LanguageCSharp, NodeKind: basetypes.KindMethod, IsResolved: false}
@@ -53,13 +53,13 @@ func (h *CSharpHandler) ProcessCalls(src []byte, em *tsemitter.NodeEmitter, ctx 
 				edge := em.Edge(tsemitter.EdgeSpec{From: callerID, To: toNode, Kind: basetypes.EdgeCalls, Line: c.line})
 				edge.Meta = map[string]any{}
 				basetypes.StampReceiverTypeEvidence(edge.Meta, em.Result, recvType, basetypes.ReceiverEvidenceTyped)
-				em.Result.AddEdge(em.PrepareEdge(edge))
+				em.Result.AddEdge(edge)
 				continue
 			}
 		}
 		toNode := basetypes.ToNode{TypeName: "*", Method: c.name, Language: basetypes.LanguageCSharp, NodeKind: basetypes.KindMethod, IsResolved: false}
 		toNode.ArgCount = c.argCount
 		edge := em.Edge(tsemitter.EdgeSpec{From: callerID, To: toNode, Kind: basetypes.EdgeCalls, Line: c.line})
-		em.Result.AddEdge(em.PrepareEdge(edge))
+		em.Result.AddEdge(edge)
 	}
 }

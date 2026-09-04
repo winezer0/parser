@@ -113,8 +113,8 @@ func phpSymfonyRouteMethods(methods string) string {
 func (h *PhpHandler) emitSymfonyRoute(route phpSymfonyRoute, filePath string, em *tsemitter.NodeEmitter) {
 	node := h.buildSymfonyRouteNode(route, filePath, em)
 	if !phpResultHasNode(em.Result, node.ID) {
-		em.Result.AddNode(em.PrepareNode(node))
-		em.Result.AddEdge(em.PrepareEdge(phpDefinesEdge(em, em.FileID, node.ID, filePath, route.line)))
+		em.Result.AddNode(node)
+		em.Result.AddEdge(phpDefinesEdge(em, em.FileID, node.ID, filePath, route.line))
 	}
 }
 
@@ -223,9 +223,9 @@ func phpDoctrineTableName(attrs []phpAttribute, tableName, className string) str
 func (h *PhpHandler) emitDoctrineEntity(entity phpDoctrineEntity, filePath string, em *tsemitter.NodeEmitter) {
 	tableID := basetypes.ToNodeIDWithContext(basetypes.ToNode{NodeKind: basetypes.KindTable, Name: entity.tableName, PkgName: "orm", IsResolved: true}, em.Context)
 	if !phpResultHasNode(em.Result, tableID) {
-		em.Result.AddNode(em.PrepareNode(phpDoctrineTableNode(tableID, entity, filePath, em)))
+		em.Result.AddNode(phpDoctrineTableNode(tableID, entity, filePath, em))
 	}
-	em.Result.AddEdge(em.PrepareEdge(phpDoctrineModelsEdge(entity, tableID, filePath, em)))
+	em.Result.AddEdge(phpDoctrineModelsEdge(entity, tableID, filePath, em))
 }
 
 // phpDoctrineTableNode builds a Doctrine table node.

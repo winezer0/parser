@@ -86,7 +86,7 @@ func EmitExpoModuleNodes(src []byte, em *tsemitter.NodeEmitter, seen map[string]
 				basetypes.MetaExpoAsync:  ex.Async,
 			},
 		})
-		node = em.PrepareNode(node)
+		node = node
 		result.AddNode(node)
 		result.AddEdge(em.Edge(tsemitter.EdgeSpec{
 			From: fileID, To: basetypes.ToNode{ID: node.ID, IsResolved: true},

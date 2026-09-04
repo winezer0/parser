@@ -40,17 +40,20 @@ func (h *CppHandler) emitInclude(m prequery.QueryResult, em *tsemitter.NodeEmitt
 		IsResolved: false,
 	}
 	basetypes.ApplyParserContextToToNode(&importTarget, em.Context)
+	classification := basetypes.ImportTargetClassification(importSource)
 	importsEdge := em.Edge(tsemitter.EdgeSpec{
 		From: em.FileID, To: importTarget, Kind: basetypes.EdgeImports, Line: line,
-		Meta: basetypes.ApplyImportClassificationMeta(map[string]any{basetypes.MetaPath: path}, importSource),
+		TargetModuleClass: classification.ModuleClass, ResolutionState: classification.State,
+		TargetRelation: classification.Relation, ResolutionEvidence: classification.Evidence,
+		BoundaryKind: classification.Boundary,
+		Meta:         basetypes.ApplyImportClassificationMeta(map[string]any{basetypes.MetaPath: path}, importSource),
 	})
-	basetypes.ImportTargetClassification(importSource).ApplyToEdge(importsEdge)
 	em.Result.AddImportBindingFact(basetypes.ImportBindingFact{
 		ImportPath: path, LocalName: path, ImportedName: path,
 		StartLine: line, StartCol: pathCap.StartCol,
 		BindingKind: basetypes.ImportBindingKindSideEffect,
 	})
-	em.Result.AddEdge(em.PrepareEdge(importsEdge))
+	em.Result.AddEdge(importsEdge)
 }
 
 func cppAnnotateStandardLibraryCalls(result *basetypes.ExtractionResult, calls []cppDeferredCall) {

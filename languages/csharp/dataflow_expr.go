@@ -329,7 +329,7 @@ func (w *csFlowWalker) emitValueFlow(fromID, toID string, line int) {
 	}
 	toNode := basetypes.ToNode{ID: toID, IsResolved: true}
 	edge := w.em.Edge(tsemitter.EdgeSpec{From: fromID, To: toNode, Kind: basetypes.EdgeValueFlow, Line: line})
-	w.em.Result.AddEdge(w.em.PrepareEdge(edge))
+	w.em.Result.AddEdge(edge)
 }
 
 func csLocalNodeID(name string, line int, filePath string, pc *basetypes.ParserContext) string {
@@ -350,7 +350,7 @@ func (w *csFlowWalker) handleReturnsToExpr(node *sitter.Node, localID string, li
 	toNode := basetypes.ToNode{ID: localID, IsResolved: true}
 	edge := w.em.Edge(tsemitter.EdgeSpec{From: w.ownerID, To: toNode, Kind: basetypes.EdgeReturnsTo, Line: line})
 	edge.Meta = map[string]any{basetypes.MetaCalleeTarget: callee.Name}
-	w.em.Result.AddEdge(w.em.PrepareEdge(edge))
+	w.em.Result.AddEdge(edge)
 }
 
 func dedupeStrings(list []string) []string {

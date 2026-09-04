@@ -222,7 +222,7 @@ func (h *KtHandler) emitSpringInjectEdge(ann *sitter.Node, src []byte, em *tsemi
 	}
 	toNode := basetypes.ToNode{Name: fieldName, Language: basetypes.LanguageKotlin, NodeKind: basetypes.KindField, IsResolved: false}
 	edge := em.Edge(tsemitter.EdgeSpec{From: callerID, To: toNode, Kind: basetypes.EdgeConsumes, Line: line, Vias: []string{basetypes.ViaSpringDI}, Meta: meta})
-	result.AddEdge(em.PrepareEdge(edge))
+	result.AddEdge(edge)
 }
 
 // emitSpringEntityMeta tags Spring Data entities

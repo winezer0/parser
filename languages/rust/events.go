@@ -56,7 +56,7 @@ func (h *RustHandler) emitRustTracingEvents(em *tsemitter.NodeEmitter, matches [
 				Meta:     map[string]any{basetypes.MetaLevel: level, basetypes.MetaMessage: msg},
 				QualName: level, PkgName: "log",
 			})
-			node = em.PrepareNode(node)
+			node = node
 			result.AddNode(node)
 			callerID := findEnclosingRustFunc(funcRanges, m.line)
 			if callerID == "" {
@@ -104,7 +104,7 @@ func (h *RustHandler) emitRustChannelEvents(em *tsemitter.NodeEmitter, calls []r
 			Meta:     map[string]any{basetypes.MetaChannel: channelName, basetypes.MetaOperation: c.name},
 			QualName: channelName, PkgName: "channel",
 		})
-		node = em.PrepareNode(node)
+		node = node
 		if _, already := h.findNodeByID(result, node.ID); !already {
 			result.AddNode(node)
 		}

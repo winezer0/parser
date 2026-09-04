@@ -150,7 +150,7 @@ func (h *PyHandler) emitPyParamTypeEdge(paramID string, param *sitter.Node, src 
 	edge := em.Edge(tsemitter.EdgeSpec{From: paramID, To: toNode, Kind: basetypes.EdgeTypedAs, Line: line})
 	edge.ResolutionState = basetypes.ResolutionUnresolved
 	edge.Origin = basetypes.OriginASTInferred
-	result.AddEdge(em.PrepareEdge(edge))
+	result.AddEdge(edge)
 }
 
 // pyReturnTypeRaw gets the raw return type text of a Python function.
@@ -184,7 +184,7 @@ func (h *PyHandler) emitPyReturnEdges(ownerID, returnType string, line int, em *
 		edge := em.Edge(tsemitter.EdgeSpec{From: ownerID, To: toNode, Kind: basetypes.EdgeReturns, Line: line})
 		edge.ResolutionState = basetypes.ResolutionUnresolved
 		edge.Origin = basetypes.OriginASTInferred
-		result.AddEdge(em.PrepareEdge(edge))
+		result.AddEdge(edge)
 		return
 	}
 	for i, t := range types {
@@ -199,7 +199,7 @@ func (h *PyHandler) emitPyReturnEdges(ownerID, returnType string, line int, em *
 		edge := em.Edge(tsemitter.EdgeSpec{From: ownerID, To: toNode, Kind: basetypes.EdgeReturns, Line: line, Meta: map[string]any{basetypes.MetaPosition: i}})
 		edge.ResolutionState = basetypes.ResolutionUnresolved
 		edge.Origin = basetypes.OriginASTInferred
-		result.AddEdge(em.PrepareEdge(edge))
+		result.AddEdge(edge)
 	}
 }
 

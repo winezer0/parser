@@ -55,7 +55,7 @@ func (h *PyHandler) emitImport(
 	basetypes.ImportTargetClassification(importSource).ApplyToEdge(importEdge)
 	importEdge.Alias = alias
 	em.Result.AddImportBindingFact(basetypes.ImportBindingFact{ImportPath: name, LocalName: localName, ImportedName: localName, StartLine: line, StartCol: int(stmt.StartPoint().Column)})
-	em.Result.AddEdge(em.PrepareEdge(importEdge))
+	em.Result.AddEdge(importEdge)
 	firstSegment := displayName
 	if alias != "" {
 		firstSegment = alias
@@ -152,7 +152,7 @@ func (h *PyHandler) emitImportFrom(
 		}
 		em.Result.AddImportBindingFact(basetypes.ImportBindingFact{ImportPath: module, LocalName: binding.Alias, ImportedName: importedName, StartLine: line})
 	}
-	em.Result.AddEdge(em.PrepareEdge(edge))
+	em.Result.AddEdge(edge)
 	for _, binding := range bindings {
 		bindingToNode := basetypes.ToNode{NodeKind: basetypes.KindImport, PkgName: module, Name: binding.ImportedName, ImportType: basetypes.ImportTypeModule, Language: basetypes.LanguagePython, IsResolved: false, Alias: binding.Alias}
 		var bindingMeta map[string]any
@@ -165,7 +165,7 @@ func (h *PyHandler) emitImportFrom(
 		bindingEdge := em.Edge(tsemitter.EdgeSpec{From: em.FileID, To: bindingToNode, Kind: basetypes.EdgeImports, Line: line, Meta: bindingMeta})
 		basetypes.ImportTargetClassification(importSource).ApplyToEdge(bindingEdge)
 		bindingEdge.Alias = binding.Alias
-		em.Result.AddEdge(em.PrepareEdge(bindingEdge))
+		em.Result.AddEdge(bindingEdge)
 	}
 	_pyImportFromWalkChildren(stmt, src, module, imports)
 }

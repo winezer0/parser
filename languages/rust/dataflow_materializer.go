@@ -21,16 +21,15 @@ func materializeRsBaseFacts(facts *basetypes.FlowFactBuilder, em *tsemitter.Node
 	}
 	for _, fact := range facts.Calls {
 		for _, argument := range fact.ArgumentFacts {
-			edge := em.Edge(tsemitter.EdgeSpec{From: argument.Source, To: fact.CalleeNode, Kind: basetypes.EdgeArgOf, Line: fact.CallLine})
-			edge.Meta = cloneRsFactMeta(argument.Meta)
-			edge.Meta[basetypes.MetaArgIndex] = argument.Position
-			edge.Meta[basetypes.MetaArgPosition] = argument.Position
-			em.Result.AddEdge(em.PrepareEdge(edge))
+			meta := cloneRsFactMeta(argument.Meta)
+			meta[basetypes.MetaArgIndex] = argument.Position
+			meta[basetypes.MetaArgPosition] = argument.Position
+			edge := em.Edge(tsemitter.EdgeSpec{From: argument.Source, To: fact.CalleeNode, Kind: basetypes.EdgeArgOf, Line: fact.CallLine, Meta: meta})
+			em.Result.AddEdge(edge)
 		}
 		for _, result := range fact.ResultFacts {
-			edge := em.Edge(tsemitter.EdgeSpec{From: result.Source, To: basetypes.ToNodeFromID(result.Target), Kind: basetypes.EdgeReturnsTo, Line: fact.CallLine})
-			edge.Meta = cloneRsFactMeta(result.Meta)
-			em.Result.AddEdge(em.PrepareEdge(edge))
+			edge := em.Edge(tsemitter.EdgeSpec{From: result.Source, To: basetypes.ToNodeFromID(result.Target), Kind: basetypes.EdgeReturnsTo, Line: fact.CallLine, Meta: cloneRsFactMeta(result.Meta)})
+			em.Result.AddEdge(edge)
 		}
 	}
 }

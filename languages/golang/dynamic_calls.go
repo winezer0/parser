@@ -35,7 +35,7 @@ func (h *GoHandler) emitGoDynamicCallEdge(c goDeferredCall, callerID string, ten
 		fact.ReceiverType = basetypes.TypeEvidence{Name: receiverType, Level: basetypes.TypeEvidenceInferred, Source: "go_type_env", Language: basetypes.LanguageGo}
 	}
 	basetypes.StampDynamicCallFact(edge, fact)
-	em.Result.AddEdge(em.PrepareEdge(edge))
+	em.Result.AddEdge(edge)
 	return true
 }
 

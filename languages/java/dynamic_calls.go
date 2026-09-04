@@ -28,7 +28,7 @@ func (h *JavaHandler) emitJavaReflectionTypeLookup(c javaDeferredCall, callerID 
 		Key: key, KeyKind: keyKind, Receiver: c.receiver,
 		FilePath: em.FilePath, Line: c.line,
 	})
-	em.Result.AddEdge(em.PrepareEdge(edge))
+	em.Result.AddEdge(edge)
 	return true
 }
 
@@ -50,7 +50,7 @@ func (h *JavaHandler) emitJavaReflectionCall(c javaDeferredCall, callerID string
 		Key: key, KeyKind: keyKind, Receiver: c.receiver,
 		FilePath: em.FilePath, Line: c.line,
 	})
-	em.Result.AddEdge(em.PrepareEdge(edge))
+	em.Result.AddEdge(edge)
 	return true
 }
 

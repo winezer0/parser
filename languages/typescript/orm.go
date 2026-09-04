@@ -54,7 +54,7 @@ func (h *TSHandler) detectTypeScriptORMModel(classNode *sitter.Node, src []byte,
 	toNode := basetypes.ToNode{ID: tableID, IsResolved: true}
 	edge := em.Edge(tsemitter.EdgeSpec{From: classID, To: toNode, Kind: basetypes.EdgeModelsTable, Line: startLine, Meta: meta})
 	edge.Origin = basetypes.OriginASTResolved
-	result.AddEdge(em.PrepareEdge(edge))
+	result.AddEdge(edge)
 }
 
 // tsEntityDecoratorTableName scans class decorators to get the @Entity table name

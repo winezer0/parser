@@ -55,5 +55,5 @@ func (h *KtHandler) emitKotlinDynamicCall(em *tsemitter.NodeEmitter, call kotlin
 		Expression: call.dynamicExpression, Key: call.dynamicKey, KeyKind: basetypes.DynamicKeyLiteral,
 		Receiver: call.receiver, FilePath: em.FilePath, Line: call.line,
 	})
-	em.Result.AddEdge(em.PrepareEdge(edge))
+	em.Result.AddEdge(edge)
 }

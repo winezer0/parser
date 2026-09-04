@@ -82,7 +82,7 @@ func (h *PhpHandler) emitPHPImport(em *tsemitter.NodeEmitter, line int, fullPath
 	em.Result.AddNode(importNode)
 	toNode := basetypes.ToNode{ID: importNode.ID, IsResolved: true}
 	edge := em.Edge(tsemitter.EdgeSpec{From: em.FileID, To: toNode, Kind: basetypes.EdgeContains, Line: line})
-	em.Result.AddEdge(em.PrepareEdge(edge))
+	em.Result.AddEdge(edge)
 	importToNode := basetypes.ToNode{NodeKind: basetypes.KindImport, PkgName: fullPath, Name: importedName, ImportType: importType, Language: basetypes.LanguagePHP, IsResolved: false, Alias: alias}
 	basetypes.ApplyParserContextToToNode(&importToNode, em.Context)
 	importEdge := em.Edge(tsemitter.EdgeSpec{From: em.FileID, To: importToNode, Kind: basetypes.EdgeImports, Line: line})
@@ -98,7 +98,7 @@ func (h *PhpHandler) emitPHPImport(em *tsemitter.NodeEmitter, line int, fullPath
 		ResolutionSource: basetypes.ImportBindingSourceParserHeuristic,
 		Origin:           basetypes.OriginASTResolved,
 	})
-	em.Result.AddEdge(em.PrepareEdge(importEdge))
+	em.Result.AddEdge(importEdge)
 }
 
 func (h *PhpHandler) extractUseImport(node *sitter.Node, src []byte, em *tsemitter.NodeEmitter) {
@@ -150,14 +150,14 @@ func (h *PhpHandler) extractRequireInclude(node *sitter.Node, src []byte, em *ts
 	em.Result.AddNode(importNode)
 	toNode := basetypes.ToNode{ID: importNode.ID, IsResolved: true}
 	edge := em.Edge(tsemitter.EdgeSpec{From: em.FileID, To: toNode, Kind: basetypes.EdgeContains, Line: line})
-	em.Result.AddEdge(em.PrepareEdge(edge))
+	em.Result.AddEdge(edge)
 	importsEdge := em.Edge(tsemitter.EdgeSpec{
 		// TODO: replace the hardcoded "include" string.
 		From: em.FileID, To: basetypes.ToNode{NodeKind: basetypes.KindImport, PkgName: path, Name: basetypes.LanguagePHP, ImportType: "include", IsResolved: true},
 		Kind: basetypes.EdgeImports, SourceFile: em.FilePath, Line: line,
 	})
 	basetypes.ImportTargetClassification(importSource).ApplyToEdge(importsEdge)
-	em.Result.AddEdge(em.PrepareEdge(importsEdge))
+	em.Result.AddEdge(importsEdge)
 }
 
 // phpExtractStringContent recursively finds the first string_content node in the AST node and returns its text.

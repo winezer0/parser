@@ -60,7 +60,7 @@ func mineRNNativeEmits(src []byte, re *regexp.Regexp, callerLookup func(line int
 				basetypes.MetaName:      name,
 			},
 		})
-		eventNode = em.PrepareNode(eventNode)
+		eventNode = eventNode
 		// Deduplicate event node by ID
 		var exists bool
 		for _, n := range result.Nodes {
@@ -80,6 +80,6 @@ func mineRNNativeEmits(src []byte, re *regexp.Regexp, callerLookup func(line int
 				basetypes.MetaTransport: RNNativeEventTransport,
 			},
 		})
-		result.AddEdge(em.PrepareEdge(edge))
+		result.AddEdge(edge)
 	}
 }

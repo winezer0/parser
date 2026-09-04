@@ -41,7 +41,7 @@ func EmitFabricComponentNodes(src []byte, em *tsemitter.NodeEmitter) {
 		nodeSpec.Meta[basetypes.MetaFabricEvents] = events
 	}
 	node := em.Node(nodeSpec)
-	node = em.PrepareNode(node)
+	node = node
 	result.AddNode(node)
 	result.AddEdge(em.Edge(tsemitter.EdgeSpec{
 		From: fileID, To: basetypes.ToNode{ID: node.ID, IsResolved: true},

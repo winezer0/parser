@@ -248,9 +248,11 @@ func (w *ktFlowWalker) handleKotlinCall(node *sitter.Node) {
 				baseFact.ArgumentFacts = append(baseFact.ArgumentFacts, basetypes.CallArgumentFact{Source: srcID, Position: i, Meta: map[string]any{basetypes.MetaArgIndex: i}})
 				continue
 			}
-			edge := w.em.Edge(tsemitter.EdgeSpec{From: srcID, To: callee, Kind: basetypes.EdgeArgOf, Line: line})
-			edge.Meta = map[string]any{basetypes.MetaArgIndex: i}
-			w.em.Result.AddEdge(w.em.PrepareEdge(edge))
+			edge := w.em.Edge(tsemitter.EdgeSpec{
+				From: srcID, To: callee, Kind: basetypes.EdgeArgOf, Line: line,
+				Meta: map[string]any{basetypes.MetaArgIndex: i},
+			})
+			w.em.Result.AddEdge(edge)
 		}
 		if w.mode == ktFlowBase && len(sources) == 0 && !isKotlinBaseSource(argExpr) {
 			baseFact.BaseComplete = false

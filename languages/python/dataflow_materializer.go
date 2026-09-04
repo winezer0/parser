@@ -61,27 +61,27 @@ func materializePyBaseFacts(facts *basetypes.FlowFactBuilder, em *tsemitter.Node
 	}
 	for _, fact := range facts.Returns {
 		edge := em.Edge(tsemitter.EdgeSpec{From: fact.Source, To: basetypes.ToNodeFromID(fact.Target), Kind: fact.Kind, Line: fact.Line})
-		em.Result.AddEdge(em.PrepareEdge(edge))
+		em.Result.AddEdge(edge)
 	}
 	for _, fact := range facts.Calls {
 		for _, argument := range fact.ArgumentFacts {
-			edge := em.Edge(tsemitter.EdgeSpec{From: argument.Source, To: fact.CalleeNode, Kind: basetypes.EdgeArgOf, Line: fact.CallLine})
-			edge.Meta = clonePyFactMeta(argument.Meta)
-			em.Result.AddEdge(em.PrepareEdge(edge))
+			edge := em.Edge(tsemitter.EdgeSpec{
+				From: argument.Source, To: fact.CalleeNode, Kind: basetypes.EdgeArgOf, Line: fact.CallLine,
+				Meta: clonePyFactMeta(argument.Meta),
+			})
+			em.Result.AddEdge(edge)
 		}
 		for _, result := range fact.ResultFacts {
-			edge := em.Edge(tsemitter.EdgeSpec{From: result.Source, To: basetypes.ToNodeFromID(result.Target), Kind: basetypes.EdgeReturnsTo, Line: fact.CallLine})
-			edge.Meta = clonePyFactMeta(result.Meta)
-			em.Result.AddEdge(em.PrepareEdge(edge))
+			edge := em.Edge(tsemitter.EdgeSpec{From: result.Source, To: basetypes.ToNodeFromID(result.Target), Kind: basetypes.EdgeReturnsTo, Line: fact.CallLine, Meta: clonePyFactMeta(result.Meta)})
+			em.Result.AddEdge(edge)
 		}
 	}
 }
 
 // emitPyFactValueFlow emits one collected Python value-flow fact.
 func emitPyFactValueFlow(fact basetypes.AssignmentFact, em *tsemitter.NodeEmitter) {
-	edge := em.Edge(tsemitter.EdgeSpec{From: fact.Source, To: basetypes.ToNodeFromID(fact.Target), Kind: basetypes.EdgeValueFlow, Line: fact.Line})
-	edge.Meta = clonePyFactMeta(fact.Meta)
-	em.Result.AddEdge(em.PrepareEdge(edge))
+	edge := em.Edge(tsemitter.EdgeSpec{From: fact.Source, To: basetypes.ToNodeFromID(fact.Target), Kind: basetypes.EdgeValueFlow, Line: fact.Line, Meta: clonePyFactMeta(fact.Meta)})
+	em.Result.AddEdge(edge)
 }
 
 // clonePyFactMeta copies optional fact metadata before edge emission.

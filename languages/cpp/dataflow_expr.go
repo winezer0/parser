@@ -157,7 +157,7 @@ func (w *cppFlowWalker) ensureParamNode(paramID, name string, line, col int) {
 
 	toNode := basetypes.ToNode{ID: w.ownerID, IsResolved: true}
 	edge := w.em.Edge(tsemitter.EdgeSpec{From: paramID, To: toNode, Kind: basetypes.EdgeMemberOf, Line: line})
-	w.em.Result.AddEdge(w.em.PrepareEdge(edge))
+	w.em.Result.AddEdge(edge)
 }
 
 func (w *cppFlowWalker) ensureLocalNode(name string, line, col int) string {
@@ -173,7 +173,7 @@ func (w *cppFlowWalker) ensureLocalNode(name string, line, col int) string {
 	}))
 	toNode := basetypes.ToNode{ID: w.ownerID, IsResolved: true}
 	edge := w.em.Edge(tsemitter.EdgeSpec{From: id, To: toNode, Kind: basetypes.EdgeMemberOf, Line: line})
-	w.em.Result.AddEdge(w.em.PrepareEdge(edge))
+	w.em.Result.AddEdge(edge)
 	return id
 }
 
@@ -183,7 +183,7 @@ func (w *cppFlowWalker) emitValueFlow(fromID, toID string, line int) {
 	}
 	toNode := basetypes.ToNode{ID: toID, IsResolved: true}
 	edge := w.em.Edge(tsemitter.EdgeSpec{From: fromID, To: toNode, Kind: basetypes.EdgeValueFlow, Line: line})
-	w.em.Result.AddEdge(w.em.PrepareEdge(edge))
+	w.em.Result.AddEdge(edge)
 }
 
 // emitCppAssignment records or emits a direct C++ assignment.
@@ -239,7 +239,7 @@ func (w *cppFlowWalker) emitReturnsTo(call *sitter.Node, localID string, line in
 	callTarget := basetypes.ToNode{NodeKind: basetypes.KindFunction, Name: callee.Name, IsResolved: false}
 	toNode := basetypes.ToNode{ID: localID, IsResolved: true}
 	edge := w.em.Edge(tsemitter.EdgeSpec{From: basetypes.ToNodeIDWithContext(callTarget, w.em.Context), To: toNode, Kind: basetypes.EdgeReturnsTo, Line: line, Meta: map[string]any{basetypes.MetaCalleeTarget: callee.Name}})
-	w.em.Result.AddEdge(w.em.PrepareEdge(edge))
+	w.em.Result.AddEdge(edge)
 }
 
 func cppStringLiteralFieldName(node *sitter.Node, src []byte) string {

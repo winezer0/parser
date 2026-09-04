@@ -165,7 +165,6 @@ func (h *GoHandler) rewireORMTableNameOverrides(root *sitter.Node, src []byte, e
 				n.Meta = map[string]any{}
 			}
 			n.Meta[basetypes.MetaDerivation] = "override"
-			em.PrepareNode(n)
 			for _, e := range result.Edges {
 				if e.To == oldID {
 					e.To = newID

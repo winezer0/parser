@@ -144,7 +144,8 @@ edges remain unresolved until codeindex confirms the cross-file class method.
 
 - Parser language extractors and shared language helpers now emit graph nodes and edges through the existing `NodeEmitter`; legacy DI entrypoints that accepted a result and parser context were changed to require an emitter directly, with no compatibility wrapper retained.
 - `semantic` and `codeindex` remain graph post-processing modules and intentionally do not depend on `NodeEmitter` or the tree-sitter-backed parser layer.
-- Redundant preparation around edges already created by `NodeEmitter.Edge` was removed; dynamic post-processing remains allowed where edge facts are enriched after inference.
+- `PrepareNode` and `PrepareEdge` were removed completely. `NodeEmitter.Node` and `NodeEmitter.Edge` now own construction-time defaults, parser context, canonical endpoint normalization, argument metadata normalization, and import classification cleanup.
+- Known metadata, vias, source-file overrides, and import classifications are passed through `NodeSpec`/`EdgeSpec`; only dynamic inference enrichment mutates an already-created edge.
 
 ## 2026-09-03: Third-party catalog boundary and shared loader
 

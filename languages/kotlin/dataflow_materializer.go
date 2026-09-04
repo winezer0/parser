@@ -18,24 +18,23 @@ func materializeKotlinBaseFacts(facts *basetypes.FlowFactBuilder, em *tsemitter.
 	}
 	for _, fact := range facts.Returns {
 		edge := em.Edge(tsemitter.EdgeSpec{From: fact.Source, To: basetypes.ToNodeFromID(fact.Target), Kind: fact.Kind, Line: fact.Line})
-		em.Result.AddEdge(em.PrepareEdge(edge))
+		em.Result.AddEdge(edge)
 	}
 	for _, fact := range facts.Calls {
 		for _, argument := range fact.ArgumentFacts {
-			edge := em.Edge(tsemitter.EdgeSpec{From: argument.Source, To: fact.CalleeNode, Kind: basetypes.EdgeArgOf, Line: fact.CallLine})
-			edge.Meta = cloneKotlinFactMeta(argument.Meta)
-			edge.Meta[basetypes.MetaArgIndex] = argument.Position
-			edge.Meta[basetypes.MetaArgPosition] = argument.Position
-			em.Result.AddEdge(em.PrepareEdge(edge))
+			meta := cloneKotlinFactMeta(argument.Meta)
+			meta[basetypes.MetaArgIndex] = argument.Position
+			meta[basetypes.MetaArgPosition] = argument.Position
+			edge := em.Edge(tsemitter.EdgeSpec{From: argument.Source, To: fact.CalleeNode, Kind: basetypes.EdgeArgOf, Line: fact.CallLine, Meta: meta})
+			em.Result.AddEdge(edge)
 		}
 		for _, result := range fact.ResultFacts {
 			source := result.Source
 			if source == "" {
 				source = fact.Callee
 			}
-			edge := em.Edge(tsemitter.EdgeSpec{From: source, To: basetypes.ToNodeFromID(result.Target), Kind: basetypes.EdgeReturnsTo, Line: fact.CallLine})
-			edge.Meta = cloneKotlinFactMeta(result.Meta)
-			em.Result.AddEdge(em.PrepareEdge(edge))
+			edge := em.Edge(tsemitter.EdgeSpec{From: source, To: basetypes.ToNodeFromID(result.Target), Kind: basetypes.EdgeReturnsTo, Line: fact.CallLine, Meta: cloneKotlinFactMeta(result.Meta)})
+			em.Result.AddEdge(edge)
 		}
 	}
 }

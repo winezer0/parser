@@ -40,7 +40,7 @@ func (routeEdgeHandler) Extensions() []string       { return []string{".go"} }
 func (routeEdgeHandler) Grammar() *tsitter.Language { return golang.GetLanguage() }
 func (h routeEdgeHandler) ExtractNodes(_ []byte, em *tsemitter.NodeEmitter, _ *basetypes.HandlerCtx) {
 	route := basetypes.ToNode{NodeKind: basetypes.KindEvent, Name: "/users", FilePath: em.FilePath, IsResolved: true}
-	routeNode := em.PrepareNode(&basetypes.Node{
+	routeNode := em.Node(tsemitter.NodeSpec{
 		ID: route.ToNodeID(), Kind: basetypes.KindEvent, Name: route.Name, FilePath: em.FilePath,
 		Meta: map[string]any{basetypes.MetaEventKind: basetypes.EventKindRoute},
 	})

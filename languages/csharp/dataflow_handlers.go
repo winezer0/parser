@@ -173,9 +173,8 @@ func (w *csFlowWalker) handleCall(node *sitter.Node) {
 				meta[basetypes.MetaSemanticCategory] = cs.category
 				meta[basetypes.MetaHelper] = cs.helper
 			}
-			edge := w.em.Edge(tsemitter.EdgeSpec{From: srcID, To: calleeToNode, Kind: basetypes.EdgeArgOf, Line: line})
-			edge.Meta = meta
-			w.em.Result.AddEdge(w.em.PrepareEdge(edge))
+			edge := w.em.Edge(tsemitter.EdgeSpec{From: srcID, To: calleeToNode, Kind: basetypes.EdgeArgOf, Line: line, Meta: meta})
+			w.em.Result.AddEdge(edge)
 		}
 	}
 }
@@ -237,7 +236,7 @@ func (w *csFlowWalker) handleMemberRead(node *sitter.Node) {
 	if f, ok := w.fieldIndex[receiverType+"::"+extractMemberName(node, w.src)]; ok && f.isStatic {
 		edge.Meta[basetypes.MetaIsStaticAccess] = true
 	}
-	w.em.Result.AddEdge(w.em.PrepareEdge(edge))
+	w.em.Result.AddEdge(edge)
 }
 
 func extractMemberName(node *sitter.Node, src []byte) string {

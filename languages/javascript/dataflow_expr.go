@@ -259,7 +259,7 @@ func (w *jsFlowWalker) emitValueFlow(fromID, toID string, line int) {
 	}
 	toNode := basetypes.ToNode{ID: toID, IsResolved: true}
 	edge := w.em.Edge(tsemitter.EdgeSpec{From: fromID, To: toNode, Kind: basetypes.EdgeValueFlow, Line: line})
-	w.em.Result.AddEdge(w.em.PrepareEdge(edge))
+	w.em.Result.AddEdge(edge)
 }
 
 func (w *jsFlowWalker) emitReturnsToExpr(node *sitter.Node, localID string, line int) {
@@ -280,5 +280,5 @@ func (w *jsFlowWalker) emitReturnsTo(call *sitter.Node, localID string, line int
 	callTarget := basetypes.ToNode{NodeKind: basetypes.KindFunction, Name: callee.Name, IsResolved: false}
 	toNode := basetypes.ToNode{ID: localID, IsResolved: true}
 	edge := w.em.Edge(tsemitter.EdgeSpec{From: basetypes.ToNodeIDWithContext(callTarget, w.em.Context), To: toNode, Kind: basetypes.EdgeReturnsTo, Line: line, Meta: map[string]any{basetypes.MetaCalleeTarget: callee.Name}})
-	w.em.Result.AddEdge(w.em.PrepareEdge(edge))
+	w.em.Result.AddEdge(edge)
 }

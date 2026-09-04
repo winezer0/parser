@@ -20,15 +20,17 @@ func materializeCSBaseFacts(facts *basetypes.FlowFactBuilder, em *tsemitter.Node
 	}
 	for _, fact := range facts.Calls {
 		for _, arg := range fact.ArgumentFacts {
-			edge := em.Edge(tsemitter.EdgeSpec{From: arg.Source, To: fact.CalleeNode, Kind: basetypes.EdgeArgOf, Line: fact.CallLine})
-			edge.Meta = arg.Meta
-			edge.Meta[basetypes.MetaArgPosition] = arg.Position
-			em.Result.AddEdge(em.PrepareEdge(edge))
+			meta := arg.Meta
+			if meta == nil {
+				meta = map[string]any{}
+			}
+			meta[basetypes.MetaArgPosition] = arg.Position
+			edge := em.Edge(tsemitter.EdgeSpec{From: arg.Source, To: fact.CalleeNode, Kind: basetypes.EdgeArgOf, Line: fact.CallLine, Meta: meta})
+			em.Result.AddEdge(edge)
 		}
 		for _, result := range fact.ResultFacts {
-			edge := em.Edge(tsemitter.EdgeSpec{From: result.Source, To: basetypes.ToNodeFromID(result.Target), Kind: basetypes.EdgeReturnsTo, Line: fact.CallLine})
-			edge.Meta = result.Meta
-			em.Result.AddEdge(em.PrepareEdge(edge))
+			edge := em.Edge(tsemitter.EdgeSpec{From: result.Source, To: basetypes.ToNodeFromID(result.Target), Kind: basetypes.EdgeReturnsTo, Line: fact.CallLine, Meta: result.Meta})
+			em.Result.AddEdge(edge)
 		}
 	}
 }

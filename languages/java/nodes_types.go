@@ -71,7 +71,7 @@ func (h *JavaHandler) emitClass(m prequery.QueryResult, em *tsemitter.NodeEmitte
 		}
 		edge := em.Edge(tsemitter.EdgeSpec{From: id, To: toNode, Kind: basetypes.EdgeExtends, Line: def.StartLine + 1})
 		classification.ApplyToEdge(edge)
-		em.Result.AddEdge(em.PrepareEdge(edge))
+		em.Result.AddEdge(edge)
 	}
 	h.extractJavaImplements(def.Node, src, em.FilePath, id, importsByName, em.Result, em)
 	h.emitJavaAnnotationEdges(javaCollectAnnotations(def.Node, src), id, em, annotationSeen)

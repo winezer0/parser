@@ -63,7 +63,7 @@ func (h *GoHandler) emitGoGenericParamNodes(ownerID string, declNode *sitter.Nod
 			typedAsEdge := em.Edge(tsemitter.EdgeSpec{From: paramID, To: toNode, Kind: basetypes.EdgeTypedAs, Line: line})
 			typedAsEdge.ResolutionState = basetypes.ResolutionUnresolved
 			typedAsEdge.Origin = basetypes.OriginASTInferred
-			em.Result.AddEdge(em.PrepareEdge(typedAsEdge))
+			em.Result.AddEdge(typedAsEdge)
 		}
 	}
 }

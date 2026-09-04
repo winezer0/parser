@@ -12,7 +12,7 @@ func (w *ktFlowWalker) emitKotlinMemberRead(node *sitter.Node, line int) {
 	if field.id != "" && receiverType != "" {
 		edge := w.em.Edge(tsemitter.EdgeSpec{From: w.ownerID, To: basetypes.ToNode{ID: field.id, IsResolved: true}, Kind: basetypes.EdgeReads, Line: line})
 		edge.Meta = map[string]any{basetypes.MetaReceiverType: receiverType}
-		w.em.Result.AddEdge(w.em.PrepareEdge(edge))
+		w.em.Result.AddEdge(edge)
 		return
 	}
 	receiverNode := kotlinNavigationReceiver(node)
@@ -29,7 +29,7 @@ func (w *ktFlowWalker) emitKotlinMemberRead(node *sitter.Node, line int) {
 		refName = receiverType + "." + fieldName
 	}
 	edge := w.em.Edge(tsemitter.EdgeSpec{From: w.ownerID, To: basetypes.ToNode{NodeKind: basetypes.KindField, Name: refName, Language: basetypes.LanguageKotlin, IsResolved: false}, Kind: basetypes.EdgeReads, Line: line})
-	w.em.Result.AddEdge(w.em.PrepareEdge(edge))
+	w.em.Result.AddEdge(edge)
 }
 
 // emitKotlinMemberWrite emits a resolved or unresolved Kotlin field write.
@@ -39,7 +39,7 @@ func (w *ktFlowWalker) emitKotlinMemberWrite(receiver *sitter.Node, fieldName st
 		if field, ok := w.fieldIndex[receiverType+"::"+fieldName]; ok && field.id != "" {
 			edge := w.em.Edge(tsemitter.EdgeSpec{From: w.ownerID, To: basetypes.ToNode{ID: field.id, IsResolved: true}, Kind: basetypes.EdgeWrites, Line: line})
 			edge.Meta = map[string]any{basetypes.MetaReceiverType: receiverType}
-			w.em.Result.AddEdge(w.em.PrepareEdge(edge))
+			w.em.Result.AddEdge(edge)
 			return
 		}
 	}
@@ -55,5 +55,5 @@ func (w *ktFlowWalker) emitKotlinMemberWrite(receiver *sitter.Node, fieldName st
 		refName = receiverType + "." + fieldName
 	}
 	edge := w.em.Edge(tsemitter.EdgeSpec{From: w.ownerID, To: basetypes.ToNode{NodeKind: basetypes.KindField, Name: refName, Language: basetypes.LanguageKotlin, IsResolved: false}, Kind: basetypes.EdgeWrites, Line: line})
-	w.em.Result.AddEdge(w.em.PrepareEdge(edge))
+	w.em.Result.AddEdge(edge)
 }

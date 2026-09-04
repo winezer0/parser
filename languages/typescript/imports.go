@@ -132,7 +132,7 @@ func (h *TSHandler) emitImport(m prequery.QueryResult, em *tsemitter.NodeEmitter
 			edge3 := em.Edge(tsemitter.EdgeSpec{From: em.FileID, To: toNode3, Kind: basetypes.EdgeImports, Line: line})
 			basetypes.ImportTargetClassification(importSource).ApplyToEdge(edge3)
 			edge3.Alias = binding.Alias
-			em.Result.AddEdge(em.PrepareEdge(edge3))
+			em.Result.AddEdge(edge3)
 			continue
 		}
 		toNode := basetypes.ToNode{NodeKind: basetypes.KindImport, PkgName: path, Name: binding.ImportedName, ImportType: basetypes.ImportTypeModule, Language: basetypes.LanguageTypeScript, IsResolved: false}
@@ -148,7 +148,7 @@ func (h *TSHandler) emitImport(m prequery.QueryResult, em *tsemitter.NodeEmitter
 		if binding.Alias != "" && binding.Alias != binding.ImportedName {
 			edge.Alias = binding.Alias
 		}
-		em.Result.AddEdge(em.PrepareEdge(edge))
+		em.Result.AddEdge(edge)
 	}
 }
 

@@ -254,7 +254,7 @@ func MaybeEnrichDatabricks(src []byte, em *tsemitter.NodeEmitter) bool {
 				basetypes.MetaHostLanguage: hostLang,
 			},
 		})
-		node = em.PrepareNode(node)
+		node = node
 		result.AddNode(node)
 		result.AddEdge(em.Edge(tsemitter.EdgeSpec{
 			From: fileID, To: basetypes.ToNode{ID: node.ID, IsResolved: true},

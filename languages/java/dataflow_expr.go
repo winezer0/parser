@@ -259,7 +259,7 @@ func (w *javaFlowWalker) emitJavaValueFlow(fromNodes []string, toNodeID string, 
 		}
 		toNode := basetypes.ToNode{ID: toNodeID, IsResolved: true}
 		edge := w.em.Edge(tsemitter.EdgeSpec{From: from, To: toNode, Kind: basetypes.EdgeValueFlow, Line: line})
-		w.em.Result.AddEdge(w.em.PrepareEdge(edge))
+		w.em.Result.AddEdge(edge)
 	}
 }
 
@@ -272,7 +272,7 @@ func (w *javaFlowWalker) emitJavaArgOf(argSources []string, callee string, argIn
 		}
 		edge := w.em.Edge(tsemitter.EdgeSpec{From: src, To: calleeNode, Kind: basetypes.EdgeArgOf, Line: line, Meta: map[string]any{basetypes.MetaArgIndex: argIndex}})
 		edge.ResolutionState = basetypes.ResolutionUnresolved
-		w.em.Result.AddEdge(w.em.PrepareEdge(edge))
+		w.em.Result.AddEdge(edge)
 	}
 }
 
@@ -288,7 +288,7 @@ func (w *javaFlowWalker) emitJavaTaggedArgOf(argSources []string, callee string,
 			basetypes.MetaArgIndex: argIndex, basetypes.MetaSemanticCategory: category, basetypes.MetaHelper: helper,
 		}})
 		edge.ResolutionState = basetypes.ResolutionUnresolved
-		w.em.Result.AddEdge(w.em.PrepareEdge(edge))
+		w.em.Result.AddEdge(edge)
 	}
 }
 

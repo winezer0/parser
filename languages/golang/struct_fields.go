@@ -195,7 +195,7 @@ func (h *GoHandler) emitGoEmbeddedComposeEdge(field goStructFieldDecl, ctx goStr
 		edge.ResolutionState = basetypes.ResolutionUnresolved
 	}
 	edge.Origin = basetypes.OriginASTInferred
-	ctx.em.Result.AddEdge(ctx.em.PrepareEdge(edge))
+	ctx.em.Result.AddEdge(edge)
 }
 
 // parseGoFieldFlags parses pointer/slice flags of field types

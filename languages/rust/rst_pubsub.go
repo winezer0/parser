@@ -69,7 +69,7 @@ func (h *RustHandler) ProcessPubSub(src []byte, em *tsemitter.NodeEmitter, ctx *
 					basetypes.MetaContractID: contractID,
 				},
 			})
-			em.Result.AddNode(em.PrepareNode(node))
+			em.Result.AddNode(node)
 		}
 		if e.role == basetypes.PubSubRoleUnknown {
 			continue

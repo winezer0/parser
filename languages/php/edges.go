@@ -225,7 +225,7 @@ func (h *PhpHandler) emitPHPProperty(input phpPropertyEmission) {
 		StartCol: int(input.node.StartPoint().Column), EndCol: int(input.node.EndPoint().Column),
 		Language: basetypes.LanguagePHP, Meta: input.meta,
 	})
-	input.em.Result.AddNode(input.em.PrepareNode(fieldNode))
+	input.em.Result.AddNode(fieldNode)
 	input.em.Result.AddEdge(input.em.Edge(tsemitter.EdgeSpec{From: input.em.FileID, To: basetypes.ToNode{ID: id, IsResolved: true}, Kind: basetypes.EdgeDefines, Line: line}))
 	input.em.Result.AddEdge(input.em.Edge(tsemitter.EdgeSpec{From: id, To: basetypes.ToNode{ID: input.ownerID, IsResolved: true}, Kind: basetypes.EdgeMemberOf, Line: line}))
 	phpEmitPropertyTypeEdge(id, input.fieldType, input.typePriority, line, input.em)
@@ -245,7 +245,7 @@ func phpEmitPropertyTypeEdge(fieldID, fieldType string, typePriority, line int, 
 	} else {
 		edge.Origin = basetypes.OriginASTInferred
 	}
-	em.Result.AddEdge(em.PrepareEdge(edge))
+	em.Result.AddEdge(edge)
 }
 
 // phpPropertyNodeName extracts a static field name from a property or promoted parameter node.

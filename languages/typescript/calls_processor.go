@@ -40,7 +40,7 @@ func (h *TSHandler) ProcessCalls(src []byte, em *tsemitter.NodeEmitter, ctx *bas
 			if binding, ok := tsImportBindingFor(em.Result, c.name); ok {
 				stampTSImportCallCandidate(edge, c.name, binding.ImportedName, binding.ImportPath)
 			}
-			em.Result.AddEdge(em.PrepareEdge(edge))
+			em.Result.AddEdge(edge)
 			continue
 		}
 		if !c.isMember {
@@ -54,13 +54,13 @@ func (h *TSHandler) ProcessCalls(src []byte, em *tsemitter.NodeEmitter, ctx *bas
 				edge.To = basetypes.ToNode{NodeKind: basetypes.KindFunction, Name: targetName, PkgName: binding.ImportPath, ImportType: basetypes.ImportTypeModule, Language: basetypes.LanguageTypeScript, IsResolved: false, ArgCount: c.argCount}.ToNodeID()
 				stampTSImportCallCandidate(edge, c.name, targetName, binding.ImportPath)
 			}
-			em.Result.AddEdge(em.PrepareEdge(edge))
+			em.Result.AddEdge(edge)
 			continue
 		}
 		if module := langutils.DetectRNNativeModule(c.receiver, rnVars); module != "" {
 			toNode := basetypes.ToNode{Name: c.method, TypeName: module, Language: basetypes.LanguageTypeScript, NodeKind: basetypes.KindMethod, IsResolved: false, ArgCount: c.argCount}
 			edge := em.Edge(tsemitter.EdgeSpec{From: callerID, To: toNode, Kind: basetypes.EdgeCalls, Line: c.line, Vias: []string{basetypes.ViaRNNative}, Meta: map[string]any{basetypes.MetaRNModule: module, basetypes.MetaRNMethod: c.method, basetypes.MetaBridge: "rn"}})
-			em.Result.AddEdge(em.PrepareEdge(edge))
+			em.Result.AddEdge(edge)
 			continue
 		}
 		if importPath, ok := hc.imports[c.receiver]; ok {
@@ -80,7 +80,7 @@ func (h *TSHandler) ProcessCalls(src []byte, em *tsemitter.NodeEmitter, ctx *bas
 				}
 				stampTSImportCallCandidate(edge, c.receiver, c.method, binding.ImportPath)
 			}
-			em.Result.AddEdge(em.PrepareEdge(edge))
+			em.Result.AddEdge(edge)
 			continue
 		}
 		toNode := basetypes.ToNode{TypeName: "*", Method: c.method, Language: basetypes.LanguageTypeScript, NodeKind: basetypes.KindMethod, IsResolved: false}
@@ -91,7 +91,7 @@ func (h *TSHandler) ProcessCalls(src []byte, em *tsemitter.NodeEmitter, ctx *bas
 		} else {
 			edge.Meta[basetypes.MetaReceiverEvidence] = basetypes.ReceiverEvidenceNone
 		}
-		em.Result.AddEdge(em.PrepareEdge(edge))
+		em.Result.AddEdge(edge)
 	}
 
 	for _, v := range hc.vars {
@@ -149,7 +149,7 @@ func emitTSDynamicCall(callerID string, call deferredCall, hc *tsHandlerContext,
 			basetypes.StampReceiverTypeEvidence(edge.Meta, em.Result, receiverType, basetypes.ReceiverEvidenceTyped)
 		}
 	}
-	em.Result.AddEdge(em.PrepareEdge(edge))
+	em.Result.AddEdge(edge)
 }
 
 type tsCallTypeIndex struct {

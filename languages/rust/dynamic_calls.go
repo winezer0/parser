@@ -54,7 +54,7 @@ func (h *RustHandler) emitRustDynamicCall(em *tsemitter.NodeEmitter, call rustDe
 		Mechanism: mechanism, Expression: call.node.Content(src), Key: key,
 		KeyKind: basetypes.DynamicKeyLiteral, FilePath: em.FilePath, Line: call.line,
 	})
-	em.Result.AddEdge(em.PrepareEdge(edge))
+	em.Result.AddEdge(edge)
 	return true
 }
 

@@ -247,7 +247,7 @@ func (h *CSharpHandler) emitUsing(m prequery.QueryResult, em *tsemitter.NodeEmit
 		StartLine: line, StartCol: def.StartCol,
 		BindingKind: basetypes.ImportBindingKindParser,
 	})
-	em.Result.AddEdge(em.PrepareEdge(edge))
+	em.Result.AddEdge(edge)
 }
 
 func (h *CSharpHandler) emitContainerTypeRelations(node *sitter.Node, src []byte, fromID string, kind string, em *tsemitter.NodeEmitter) {

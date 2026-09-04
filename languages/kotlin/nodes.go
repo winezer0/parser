@@ -70,7 +70,7 @@ func (h *KtHandler) emitObject(m prequery.QueryResult, em *tsemitter.NodeEmitter
 		}, em.Context)
 		toNode := basetypes.ToNode{ID: ownerID, IsResolved: true}
 		edge := em.Edge(tsemitter.EdgeSpec{From: id, To: toNode, Kind: basetypes.EdgeMemberOf, Line: def.StartLine + 1})
-		em.Result.AddEdge(em.PrepareEdge(edge))
+		em.Result.AddEdge(edge)
 	}
 }
 
@@ -138,7 +138,7 @@ func (h *KtHandler) emitMethod(m prequery.QueryResult, em *tsemitter.NodeEmitter
 	}, em.Context)
 	toNode := basetypes.ToNode{ID: ownerID, IsResolved: true}
 	edge := em.Edge(tsemitter.EdgeSpec{From: id, To: toNode, Kind: basetypes.EdgeMemberOf, Line: def.StartLine + 1})
-	em.Result.AddEdge(em.PrepareEdge(edge))
+	em.Result.AddEdge(edge)
 }
 
 // emitFunction?
@@ -252,7 +252,7 @@ func (h *KtHandler) emitProperty(m prequery.QueryResult, em *tsemitter.NodeEmitt
 		}, em.Context)
 		toNode := basetypes.ToNode{ID: ownerID, IsResolved: true}
 		edge := em.Edge(tsemitter.EdgeSpec{From: id, To: toNode, Kind: basetypes.EdgeMemberOf, Line: def.StartLine + 1})
-		em.Result.AddEdge(em.PrepareEdge(edge))
+		em.Result.AddEdge(edge)
 	}
 	if fieldType, ok := meta[basetypes.MetaFieldType].(string); ok {
 		h.emitKotlinTypedAsEdge(id, fieldType, def.StartLine+1, em)

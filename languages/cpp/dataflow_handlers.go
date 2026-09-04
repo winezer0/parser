@@ -111,7 +111,7 @@ func (w *cppFlowWalker) handleCall(node *sitter.Node) {
 		sources := w.flowSources(arg)
 		for _, srcID := range sources {
 			edge := w.em.Edge(tsemitter.EdgeSpec{From: srcID, To: callee, Kind: basetypes.EdgeArgOf, Line: line, Meta: map[string]any{basetypes.MetaArgIndex: i}})
-			w.em.Result.AddEdge(w.em.PrepareEdge(edge))
+			w.em.Result.AddEdge(edge)
 		}
 	}
 }
@@ -190,7 +190,7 @@ func (w *cppFlowWalker) emitMemberRead(node *sitter.Node) {
 	line := int(node.StartPoint().Row) + 1
 	toNode := basetypes.ToNode{ID: field.id, IsResolved: true}
 	edge := w.em.Edge(tsemitter.EdgeSpec{From: w.ownerID, To: toNode, Kind: basetypes.EdgeReads, Line: line, Meta: map[string]any{basetypes.MetaReceiverType: receiverType}})
-	w.em.Result.AddEdge(w.em.PrepareEdge(edge))
+	w.em.Result.AddEdge(edge)
 }
 
 func (w *cppFlowWalker) emitMemberWrite(node *sitter.Node) {
@@ -201,5 +201,5 @@ func (w *cppFlowWalker) emitMemberWrite(node *sitter.Node) {
 	line := int(node.StartPoint().Row) + 1
 	toNode := basetypes.ToNode{ID: field.id, IsResolved: true}
 	edge := w.em.Edge(tsemitter.EdgeSpec{From: w.ownerID, To: toNode, Kind: basetypes.EdgeWrites, Line: line, Meta: map[string]any{basetypes.MetaReceiverType: receiverType}})
-	w.em.Result.AddEdge(w.em.PrepareEdge(edge))
+	w.em.Result.AddEdge(edge)
 }

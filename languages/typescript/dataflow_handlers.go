@@ -72,7 +72,7 @@ func (w *tsFlowWalker) emitLocalTypedAs(localID, typeName string, line int) {
 		Language: basetypes.LanguageTypeScript,
 	}
 	edge := w.em.Edge(tsemitter.EdgeSpec{From: localID, To: toNode, Kind: basetypes.EdgeTypedAs, Line: line})
-	w.em.Result.AddEdge(w.em.PrepareEdge(edge))
+	w.em.Result.AddEdge(edge)
 }
 
 func (w *tsFlowWalker) hasCurrentFileType(typeName string) bool {
@@ -182,9 +182,10 @@ func (w *tsFlowWalker) handleCall(node *sitter.Node) {
 				fact.ArgumentFacts = append(fact.ArgumentFacts, basetypes.CallArgumentFact{Source: srcID, Position: i, Meta: meta})
 				continue
 			}
-			edge := w.em.Edge(tsemitter.EdgeSpec{From: srcID, To: callee, Kind: basetypes.EdgeArgOf, Line: line})
-			edge.Meta = meta
-			w.em.Result.AddEdge(w.em.PrepareEdge(edge))
+			edge := w.em.Edge(tsemitter.EdgeSpec{
+				From: srcID, To: callee, Kind: basetypes.EdgeArgOf, Line: line, Meta: meta,
+			})
+			w.em.Result.AddEdge(edge)
 		}
 		if w.mode == tsFlowBase && len(w.flowSources(arg)) == 0 && !isTSBaseSource(arg) {
 			fact.BaseComplete = false
@@ -300,7 +301,7 @@ func (w *tsFlowWalker) emitMemberRead(node *sitter.Node) {
 	if field.isStatic {
 		edge.Meta[basetypes.MetaIsStaticAccess] = true
 	}
-	w.em.Result.AddEdge(w.em.PrepareEdge(edge))
+	w.em.Result.AddEdge(edge)
 }
 
 // handleReturnStatement processes return statements as intra-function value flow.
@@ -380,5 +381,5 @@ func (w *tsFlowWalker) emitMemberWrite(node *sitter.Node) {
 	if field.isStatic {
 		edge.Meta[basetypes.MetaIsStaticAccess] = true
 	}
-	w.em.Result.AddEdge(w.em.PrepareEdge(edge))
+	w.em.Result.AddEdge(edge)
 }

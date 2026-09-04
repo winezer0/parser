@@ -65,7 +65,7 @@ func emitPhpDynamicCall(em *tsemitter.NodeEmitter, call phpDeferredCall, callerI
 		Key: call.dynamicKey, KeyKind: keyKind, Receiver: call.receiver,
 		FilePath: em.FilePath, Line: call.line,
 	})
-	em.Result.AddEdge(em.PrepareEdge(edge))
+	em.Result.AddEdge(edge)
 	return true
 }
 

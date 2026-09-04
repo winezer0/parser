@@ -177,7 +177,7 @@ func (h *GoHandler) emitGoImportedValueSel(callerID string, value goDeferredValu
 	edge := em.Edge(tsemitter.EdgeSpec{From: callerID, To: toNode, Kind: value.kind, Line: value.line})
 	basetypes.ImportTargetClassification(goImportSource(importPath)).ApplyToEdge(edge)
 	edge.Origin = basetypes.OriginASTInferred
-	em.Result.AddEdge(em.PrepareEdge(edge))
+	em.Result.AddEdge(edge)
 }
 
 // emitGoValueIdents emit value identifier read edge
@@ -205,7 +205,7 @@ func (h *GoHandler) emitGoValueIdents(valueIdents []goDeferredValueIdent, funcRa
 		}
 		edge := em.Edge(tsemitter.EdgeSpec{From: callerID, To: toNode, Kind: basetypes.EdgeReads, Line: v.line})
 		edge.ResolutionState = basetypes.ResolutionUnresolved
-		em.Result.AddEdge(em.PrepareEdge(edge))
+		em.Result.AddEdge(edge)
 	}
 }
 
@@ -223,7 +223,7 @@ func (h *GoHandler) emitGoWrites(writes []goDeferredValueSel, funcRangeIndex *ba
 		toNode := basetypes.ToNode{Name: w.field, NodeKind: basetypes.KindField}
 		edge := em.Edge(tsemitter.EdgeSpec{From: callerID, To: toNode, Kind: w.kind, Line: w.line, Meta: meta})
 		edge.TargetModuleClass = basetypes.ModuleLocalProject
-		em.Result.AddEdge(em.PrepareEdge(edge))
+		em.Result.AddEdge(edge)
 	}
 }
 
@@ -367,7 +367,7 @@ func (h *GoHandler) ProcessCalls(src []byte, em *tsemitter.NodeEmitter, ctx *bas
 			edge.ResolutionState = basetypes.ResolutionUnresolved
 			edge.ResolutionEvidence |= basetypes.EvidenceExplicitImport
 			h.stampGoReturnUsage(edge, c, callerID, src, paramNamesByFunc)
-			em.Result.AddEdge(em.PrepareEdge(edge))
+			em.Result.AddEdge(edge)
 			continue
 		}
 		if h.emitGoDynamicCallEdge(c, callerID, tenv, src, em) {

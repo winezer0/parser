@@ -90,5 +90,5 @@ func (h *RustHandler) emitActixServerRun(node *sitter.Node, src []byte, em *tsem
 	}
 	toNode := basetypes.ToNode{Name: "HttpServer::run", Language: basetypes.LanguageRust, NodeKind: basetypes.KindFunction, IsResolved: false} //TODO uses hardcoded string
 	edge := em.Edge(tsemitter.EdgeSpec{From: callerID, To: toNode, Kind: basetypes.EdgeSpawns, Line: line, Vias: []string{basetypes.ViaActixServer}})
-	result.AddEdge(em.PrepareEdge(edge))
+	result.AddEdge(edge)
 }

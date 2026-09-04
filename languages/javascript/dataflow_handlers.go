@@ -65,7 +65,7 @@ func (w *jsFlowWalker) emitLocalTypedAs(localID, typeName string, line int) {
 		Language: basetypes.LanguageJavaScript,
 	}
 	edge := w.em.Edge(tsemitter.EdgeSpec{From: localID, To: toNode, Kind: basetypes.EdgeTypedAs, Line: line})
-	w.em.Result.AddEdge(w.em.PrepareEdge(edge))
+	w.em.Result.AddEdge(edge)
 }
 
 func (w *jsFlowWalker) handleAssignment(node *sitter.Node) {
@@ -165,9 +165,11 @@ func (w *jsFlowWalker) handleCall(node *sitter.Node) {
 				fact.ArgumentFacts = append(fact.ArgumentFacts, basetypes.CallArgumentFact{Source: srcID, Position: i, Meta: map[string]any{basetypes.MetaArgIndex: i}})
 				continue
 			}
-			edge := w.em.Edge(tsemitter.EdgeSpec{From: srcID, To: callee, Kind: basetypes.EdgeArgOf, Line: line})
-			edge.Meta = map[string]any{basetypes.MetaArgIndex: i}
-			w.em.Result.AddEdge(w.em.PrepareEdge(edge))
+			edge := w.em.Edge(tsemitter.EdgeSpec{
+				From: srcID, To: callee, Kind: basetypes.EdgeArgOf, Line: line,
+				Meta: map[string]any{basetypes.MetaArgIndex: i},
+			})
+			w.em.Result.AddEdge(edge)
 		}
 		if w.mode == jsFlowBase && len(w.flowSources(arg)) == 0 && !isJSBaseSource(arg) {
 			baseComplete = false
@@ -345,7 +347,7 @@ func (w *jsFlowWalker) emitMemberRead(node *sitter.Node) {
 	if field.isStatic {
 		edge.Meta[basetypes.MetaIsStaticAccess] = true
 	}
-	w.em.Result.AddEdge(w.em.PrepareEdge(edge))
+	w.em.Result.AddEdge(edge)
 }
 
 func (w *jsFlowWalker) emitMemberWrite(node *sitter.Node) {
@@ -360,5 +362,5 @@ func (w *jsFlowWalker) emitMemberWrite(node *sitter.Node) {
 	if field.isStatic {
 		edge.Meta[basetypes.MetaIsStaticAccess] = true
 	}
-	w.em.Result.AddEdge(w.em.PrepareEdge(edge))
+	w.em.Result.AddEdge(edge)
 }

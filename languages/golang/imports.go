@@ -125,7 +125,7 @@ func (h *GoHandler) emitImport(m prequery.QueryResult, em *tsemitter.NodeEmitter
 	})
 	basetypes.ImportTargetClassification(importSource).ApplyToEdge(importEdge)
 	importEdge.Alias = rawAlias
-	em.Result.AddEdge(em.PrepareEdge(importEdge))
+	em.Result.AddEdge(importEdge)
 
 	if rawAlias == "_" || rawAlias == "." {
 		return

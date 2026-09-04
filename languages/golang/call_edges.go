@@ -28,7 +28,7 @@ func (h *GoHandler) emitGoCallEdge(c goDeferredCall, callerID string, imports ma
 		}
 	}
 
-	em.Result.AddEdge(em.PrepareEdge(edge))
+	em.Result.AddEdge(edge)
 
 	if c.spawn {
 		spawnToNode := h.resolveSpawnTarget(c, em.Result, tenv)
@@ -36,7 +36,7 @@ func (h *GoHandler) emitGoCallEdge(c goDeferredCall, callerID string, imports ma
 		if !spawnToNode.IsResolved {
 			spawnEdge.ResolutionState = basetypes.ResolutionUnresolved
 		}
-		em.Result.AddEdge(em.PrepareEdge(spawnEdge))
+		em.Result.AddEdge(spawnEdge)
 	}
 }
 
@@ -157,7 +157,7 @@ func (h *GoHandler) emitGoCallEdgeWithTempAdvanced(
 		return
 	}
 	h.applyGoTemporalAdvancedMeta(edge, c)
-	em.Result.AddEdge(em.PrepareEdge(edge))
+	em.Result.AddEdge(edge)
 	h.emitGoSpawnEdgeIfNeeded(c, ctx)
 }
 
@@ -308,7 +308,7 @@ func (h *GoHandler) emitGoTemporalWrapperIfNeeded(c goDeferredCall, ctx goAdvanc
 		return false
 	}
 	h.markGoTemporalWrapper(ctx.em, ctx.callerID, c.tempKind, c.tempName)
-	ctx.em.Result.AddEdge(ctx.em.PrepareEdge(buildGoTemporalWrapperEdge(c, ctx)))
+	ctx.em.Result.AddEdge(buildGoTemporalWrapperEdge(c, ctx))
 	return true
 }
 
@@ -376,5 +376,5 @@ func (h *GoHandler) emitGoSpawnEdgeIfNeeded(c goDeferredCall, ctx goAdvancedCall
 	if !spawnToNode.IsResolved {
 		spawnEdge.ResolutionState = basetypes.ResolutionUnresolved
 	}
-	ctx.em.Result.AddEdge(ctx.em.PrepareEdge(spawnEdge))
+	ctx.em.Result.AddEdge(spawnEdge)
 }

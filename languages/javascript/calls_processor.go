@@ -30,7 +30,7 @@ func (h *JSHandler) ProcessCalls(src []byte, em *tsemitter.NodeEmitter, ctx *bas
 			if module := langutils.DetectRNNativeModule(c.receiver, hc.rnVars); module != "" {
 				toNode := basetypes.ToNode{Name: c.name, TypeName: module, Language: basetypes.LanguageJavaScript, NodeKind: basetypes.KindMethod, IsResolved: false, ArgCount: c.argCount}
 				edge := em.Edge(tsemitter.EdgeSpec{From: callerID, To: toNode, Kind: basetypes.EdgeCalls, Line: c.line, Vias: []string{basetypes.ViaRNNative}, Meta: map[string]any{basetypes.MetaRNModule: module, basetypes.MetaRNMethod: c.name, basetypes.MetaBridge: "rn"}})
-				em.Result.AddEdge(em.PrepareEdge(edge))
+				em.Result.AddEdge(edge)
 				continue
 			}
 		}
@@ -40,13 +40,13 @@ func (h *JSHandler) ProcessCalls(src []byte, em *tsemitter.NodeEmitter, ctx *bas
 				toNode := basetypes.ToNode{TypeName: jsImportedReceiverType(binding), Method: c.name, PkgName: binding.ImportPath, ImportType: basetypes.ImportTypeModule, Language: basetypes.LanguageJavaScript, NodeKind: basetypes.KindMethod, IsResolved: false, ArgCount: c.argCount}
 				edge := em.Edge(tsemitter.EdgeSpec{From: callerID, To: toNode, Kind: basetypes.EdgeCalls, Line: c.line})
 				stampJSImportCallCandidate(edge, c.receiver, c.name, binding.ImportPath)
-				em.Result.AddEdge(em.PrepareEdge(edge))
+				em.Result.AddEdge(edge)
 				continue
 			}
 			toNode := basetypes.ToNode{TypeName: "*", Method: c.name, Language: basetypes.LanguageJavaScript, NodeKind: basetypes.KindMethod, IsResolved: false}
 			toNode.ArgCount = c.argCount
 			edge := em.Edge(tsemitter.EdgeSpec{From: callerID, To: toNode, Kind: basetypes.EdgeCalls, Line: c.line, Meta: map[string]any{basetypes.MetaReceiver: c.receiver}})
-			em.Result.AddEdge(em.PrepareEdge(edge))
+			em.Result.AddEdge(edge)
 			continue
 		}
 
@@ -65,7 +65,7 @@ func (h *JSHandler) ProcessCalls(src []byte, em *tsemitter.NodeEmitter, ctx *bas
 			if binding, ok := jsImportBindingFor(em.Result, c.name); ok {
 				stampJSImportCallCandidate(edge, c.name, binding.ImportedName, binding.ImportPath)
 			}
-			em.Result.AddEdge(em.PrepareEdge(edge))
+			em.Result.AddEdge(edge)
 			continue
 		}
 
@@ -79,7 +79,7 @@ func (h *JSHandler) ProcessCalls(src []byte, em *tsemitter.NodeEmitter, ctx *bas
 			edge.To = basetypes.ToNode{NodeKind: basetypes.KindFunction, Name: targetName, PkgName: binding.ImportPath, ImportType: basetypes.ImportTypeModule, Language: basetypes.LanguageJavaScript, IsResolved: false, ArgCount: c.argCount}.ToNodeID()
 			stampJSImportCallCandidate(edge, c.name, targetName, binding.ImportPath)
 		}
-		em.Result.AddEdge(em.PrepareEdge(edge))
+		em.Result.AddEdge(edge)
 	}
 }
 
@@ -105,7 +105,7 @@ func emitJSDynamicCall(callerID string, call jsDeferredCall, src []byte, em *tse
 	if importedReceiver {
 		stampJSImportCallCandidate(edge, call.receiver, binding.ImportedName, binding.ImportPath)
 	}
-	em.Result.AddEdge(em.PrepareEdge(edge))
+	em.Result.AddEdge(edge)
 }
 
 func dynamicJSKey(raw string) (string, basetypes.DynamicKeyKind) {

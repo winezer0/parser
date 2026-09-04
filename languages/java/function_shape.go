@@ -102,7 +102,7 @@ func (h *JavaHandler) emitJavaParamNodes(ownerID string, params *sitter.Node, sr
 		toNode1 := basetypes.ToNode{ID: ownerID, IsResolved: true}
 		edge1 := em.Edge(tsemitter.EdgeSpec{From: node.ID, To: toNode1, Kind: basetypes.EdgeParamOf, Line: startLine})
 		edge1.Origin = basetypes.OriginASTResolved
-		result.AddEdge(em.PrepareEdge(edge1))
+		result.AddEdge(edge1)
 
 		if canon := canonicalizeJavaTypeRef(typeRaw); canon != "" && !isJavaPrimitive(canon) {
 			// EdgeTypedAs edge (using ToNode)
@@ -110,7 +110,7 @@ func (h *JavaHandler) emitJavaParamNodes(ownerID string, params *sitter.Node, sr
 			edge2 := em.Edge(tsemitter.EdgeSpec{From: node.ID, To: toNode2, Kind: basetypes.EdgeTypedAs, Line: startLine})
 			edge2.ResolutionState = basetypes.ResolutionUnresolved
 			edge2.Origin = basetypes.OriginASTInferred
-			result.AddEdge(em.PrepareEdge(edge2))
+			result.AddEdge(edge2)
 		}
 		pos++
 	}
@@ -139,7 +139,7 @@ func (h *JavaHandler) emitJavaReturnEdges(ownerID, returnText string, line int, 
 	edge := em.Edge(tsemitter.EdgeSpec{From: ownerID, To: toNode, Kind: basetypes.EdgeReturns, Line: line, Meta: map[string]any{basetypes.MetaPosition: 0}})
 	edge.ResolutionState = basetypes.ResolutionUnresolved
 	edge.Origin = basetypes.OriginASTInferred
-	result.AddEdge(em.PrepareEdge(edge))
+	result.AddEdge(edge)
 }
 
 // emitJavaGenericParamNodes emits generic parameter nodes
@@ -199,7 +199,7 @@ func (h *JavaHandler) emitJavaGenericParamNodes(ownerID string, methodNode *sitt
 		toNode := basetypes.ToNode{ID: ownerID, IsResolved: true}
 		edge := em.Edge(tsemitter.EdgeSpec{From: gpID, To: toNode, Kind: basetypes.EdgeMemberOf, Line: line})
 		edge.Origin = basetypes.OriginASTResolved
-		result.AddEdge(em.PrepareEdge(edge))
+		result.AddEdge(edge)
 		constraints := langutils.GenericBoundNames(bound, "")
 		if len(constraints) == 0 {
 			constraints = []string{basetypes.TypeNameAny}
@@ -214,12 +214,12 @@ func (h *JavaHandler) emitJavaGenericParamNodes(ownerID string, methodNode *sitt
 				edgeExtends := em.Edge(tsemitter.EdgeSpec{From: gpID, To: toNode, Kind: basetypes.EdgeExtends, Line: line})
 				edgeExtends.ResolutionState = basetypes.ResolutionUnresolved
 				edgeExtends.Origin = basetypes.OriginASTInferred
-				result.AddEdge(em.PrepareEdge(edgeExtends))
+				result.AddEdge(edgeExtends)
 			}
 			edgeTypedAs := em.Edge(tsemitter.EdgeSpec{From: gpID, To: toNode, Kind: basetypes.EdgeTypedAs, Line: line})
 			edgeTypedAs.ResolutionState = basetypes.ResolutionUnresolved
 			edgeTypedAs.Origin = basetypes.OriginASTInferred
-			result.AddEdge(em.PrepareEdge(edgeTypedAs))
+			result.AddEdge(edgeTypedAs)
 		}
 	}
 }

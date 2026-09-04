@@ -40,7 +40,7 @@ func (h *JavaHandler) ProcessCalls(src []byte, em *tsemitter.NodeEmitter, ctx *b
 			}
 		}
 		langutils.StampReturnUsage(edge, c.returnUsage)
-		em.Result.AddEdge(em.PrepareEdge(edge))
+		em.Result.AddEdge(edge)
 
 		if c.tempStartWorkflow != "" {
 			startToNode := basetypes.ToNode{NodeKind: basetypes.KindType, Name: c.tempStartWorkflow, Language: basetypes.LanguageJava, IsResolved: false}
@@ -58,7 +58,7 @@ func (h *JavaHandler) ProcessCalls(src []byte, em *tsemitter.NodeEmitter, ctx *b
 			startEdge.ResolutionState = basetypes.ResolutionUnresolved
 
 			langutils.StampReturnUsage(startEdge, c.returnUsage)
-			em.Result.AddEdge(em.PrepareEdge(startEdge))
+			em.Result.AddEdge(startEdge)
 		}
 		if c.tempSignalKind != "" && hc.tenv[c.receiver] == "WorkflowStub" {
 			via := basetypes.ViaTemporalSignalSend
@@ -74,7 +74,7 @@ func (h *JavaHandler) ProcessCalls(src []byte, em *tsemitter.NodeEmitter, ctx *b
 			})
 			signalEdge.ResolutionState = basetypes.ResolutionUnresolved
 			langutils.StampReturnUsage(signalEdge, c.returnUsage)
-			em.Result.AddEdge(em.PrepareEdge(signalEdge))
+			em.Result.AddEdge(signalEdge)
 		}
 	}
 }

@@ -39,7 +39,7 @@ func (h *RustHandler) ProcessConfigKeys(src []byte, em *tsemitter.NodeEmitter, c
 				basetypes.MetaContractID: contractID,
 			},
 		})
-		em.Result.AddNode(em.PrepareNode(node))
+		em.Result.AddNode(node)
 		em.Result.AddEdge(em.Edge(tsemitter.EdgeSpec{
 			From: callerID, To: basetypes.ToNode{ID: keyID, IsResolved: true},
 			Kind: basetypes.EdgeReadsConfig, Line: line, Origin: basetypes.OriginASTInferred,

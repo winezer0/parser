@@ -124,6 +124,9 @@ func (e *NodeEmitter) Node(spec NodeSpec) *basetypes.Node {
 		BoundaryKind:      spec.BoundaryKind,
 		SystemLayer:       spec.SystemLayer,
 	}
+	if node.Meta == nil {
+		node.Meta = make(map[string]any)
+	}
 	promoteImportNodeClassification(node)
 	basetypes.ApplyParserContextToNode(node, e.Context)
 	if spec.ID != "" {
@@ -187,47 +190,6 @@ func (e *NodeEmitter) Edge(spec EdgeSpec) *basetypes.Edge {
 		edge.ArgCount = spec.To.ArgCount
 	}
 	edge.Vias = append([]string(nil), spec.Vias...)
-	basetypes.ApplyParserContextToEdge(edge, e.Context)
-	return edge
-}
-
-// PrepareNode fills default fields on a prebuilt node without appending it to the result set.
-// node is updated in place and returned. Nil input returns nil.
-func (e *NodeEmitter) PrepareNode(node *basetypes.Node) *basetypes.Node {
-	if node == nil {
-		return nil
-	}
-	if node.PkgName == "" {
-		node.PkgName = e.PkgName
-	}
-	if node.Language == "" {
-		node.Language = e.Language
-	}
-	if node.FilePath == "" {
-		node.FilePath = e.FilePath
-	}
-	if node.Meta == nil {
-		node.Meta = map[string]any{}
-	}
-	promoteImportNodeClassification(node)
-	basetypes.ApplyParserContextToNode(node, e.Context)
-	node.InitNodeID()
-	node.UpdateQualName(node.Name, node.Kind)
-	return node
-}
-
-// PrepareEdge fills default fields on a prebuilt edge without appending it to the result set.
-// edge is updated in place and returned. Nil input returns nil.
-func (e *NodeEmitter) PrepareEdge(edge *basetypes.Edge) *basetypes.Edge {
-	if edge == nil {
-		return nil
-	}
-	if edge.SourceFile == "" {
-		edge.SourceFile = e.FilePath
-	}
-	if target := basetypes.ToNodeFromID(edge.To); target.NodeKind != "" {
-		edge.To = target.ToNodeID()
-	}
 	basetypes.ApplyParserContextToEdge(edge, e.Context)
 	clearImportEdgeClassificationMeta(edge)
 	return edge

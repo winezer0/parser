@@ -169,7 +169,7 @@ func (h *JSHandler) emitImport(m prequery.QueryResult, em *tsemitter.NodeEmitter
 	}
 	edge := em.Edge(tsemitter.EdgeSpec{From: em.FileID, To: moduleImportToNode, Kind: basetypes.EdgeImports, Line: line, Meta: edgeMeta})
 	basetypes.ImportTargetClassification(importSource).ApplyToEdge(edge)
-	em.Result.AddEdge(em.PrepareEdge(edge))
+	em.Result.AddEdge(edge)
 	for _, binding := range bindings {
 		if binding.Alias == "" {
 			continue
@@ -190,7 +190,7 @@ func (h *JSHandler) emitImport(m prequery.QueryResult, em *tsemitter.NodeEmitter
 		bindingEdge := em.Edge(tsemitter.EdgeSpec{From: em.FileID, To: bindingImportToNode, Kind: basetypes.EdgeImports, Line: line, Meta: bindingMeta})
 		basetypes.ImportTargetClassification(importSource).ApplyToEdge(bindingEdge)
 		bindingEdge.Alias = binding.Alias
-		em.Result.AddEdge(em.PrepareEdge(bindingEdge))
+		em.Result.AddEdge(bindingEdge)
 	}
 }
 
@@ -224,7 +224,7 @@ func (h *JSHandler) emitDynamicImport(m prequery.QueryResult, em *tsemitter.Node
 	toNode := basetypes.ToNode{NodeKind: basetypes.KindImport, PkgName: path, Name: path, ImportType: basetypes.ImportTypeModule, Language: basetypes.LanguageJavaScript, IsResolved: false}
 	edge := em.Edge(tsemitter.EdgeSpec{From: em.FileID, To: toNode, Kind: basetypes.EdgeImports, Line: line, Meta: map[string]any{basetypes.MetaBindingKind: basetypes.ImportBindingKindDynamic}})
 	basetypes.ImportTargetClassification(importSource).ApplyToEdge(edge)
-	em.Result.AddEdge(em.PrepareEdge(edge))
+	em.Result.AddEdge(edge)
 }
 
 func (h *JSHandler) emitReExport(m prequery.QueryResult, em *tsemitter.NodeEmitter, src []byte) {
@@ -268,7 +268,7 @@ func (h *JSHandler) emitReExport(m prequery.QueryResult, em *tsemitter.NodeEmitt
 		})
 		reexportEdge.Alias = binding.exported
 		basetypes.ImportTargetClassification(importSource).ApplyToEdge(reexportEdge)
-		em.Result.AddEdge(em.PrepareEdge(reexportEdge))
+		em.Result.AddEdge(reexportEdge)
 	}
 }
 
@@ -355,7 +355,7 @@ func (h *JSHandler) emitRequire(m prequery.QueryResult, em *tsemitter.NodeEmitte
 	importEdge := em.Edge(tsemitter.EdgeSpec{From: em.FileID, To: importToNode, Kind: basetypes.EdgeImports, Line: line, Meta: edgeMeta})
 	basetypes.ImportTargetClassification(importSource).ApplyToEdge(importEdge)
 	importEdge.Alias = alias
-	em.Result.AddEdge(em.PrepareEdge(importEdge))
+	em.Result.AddEdge(importEdge)
 	if alias != "" {
 		em.Result.AddImportBindingFact(basetypes.ImportBindingFact{ImportPath: path, LocalName: alias, ImportedName: alias, StartLine: line, StartCol: reqCap.StartCol})
 	}

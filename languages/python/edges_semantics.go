@@ -154,7 +154,7 @@ func pyWalkRaises(
 			}
 			edge := em.Edge(tsemitter.EdgeSpec{From: callerID, To: toNode, Kind: basetypes.EdgeThrows, Line: line})
 			edge.ResolutionState = basetypes.ResolutionUnresolved
-			em.Result.AddEdge(em.PrepareEdge(edge))
+			em.Result.AddEdge(edge)
 		}
 		return
 	}

@@ -48,7 +48,7 @@ func EmitAnnotationEdge(
 				basetypes.MetaSynthetic: true,
 			},
 		})
-		em.Result.AddNode(em.PrepareNode(node))
+		em.Result.AddNode(node)
 	}
 	var edgeMeta map[string]any
 	if trimmed := truncateAnnotationArgs(args); trimmed != "" {
@@ -63,7 +63,7 @@ func EmitAnnotationEdge(
 		Meta:       edgeMeta,
 	})
 	edge.Origin = basetypes.OriginASTResolved
-	em.Result.AddEdge(em.PrepareEdge(edge))
+	em.Result.AddEdge(edge)
 	basetypes.CanonicalizeKnownNodeEndpoints(em.Result)
 }
 

@@ -39,6 +39,6 @@ func emitCppDynamicCall(em *tsemitter.NodeEmitter, call cppDeferredCall, callerI
 		Mechanism: mechanism, Expression: expression, Key: key,
 		KeyKind: basetypes.DynamicKeyLiteral, FilePath: em.FilePath, Line: call.line,
 	})
-	em.Result.AddEdge(em.PrepareEdge(edge))
+	em.Result.AddEdge(edge)
 	return true
 }

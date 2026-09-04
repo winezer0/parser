@@ -74,31 +74,30 @@ func materializeJSBaseFacts(facts *basetypes.FlowFactBuilder, em *tsemitter.Node
 	}
 	for _, fact := range facts.Calls {
 		for _, argument := range fact.ArgumentFacts {
-			edge := em.Edge(tsemitter.EdgeSpec{From: argument.Source, To: fact.CalleeNode, Kind: basetypes.EdgeArgOf, Line: fact.CallLine})
-			edge.Meta = cloneJSFactMeta(argument.Meta)
-			em.Result.AddEdge(em.PrepareEdge(edge))
+			edge := em.Edge(tsemitter.EdgeSpec{
+				From: argument.Source, To: fact.CalleeNode, Kind: basetypes.EdgeArgOf, Line: fact.CallLine,
+				Meta: cloneJSFactMeta(argument.Meta),
+			})
+			em.Result.AddEdge(edge)
 		}
 		for _, result := range fact.ResultFacts {
 			toNode := basetypes.ToNodeFromID(result.Target)
-			edge := em.Edge(tsemitter.EdgeSpec{From: fact.Callee, To: toNode, Kind: basetypes.EdgeReturnsTo, Line: fact.CallLine})
-			edge.Meta = map[string]any{basetypes.MetaCalleeTarget: fact.Callee}
-			em.Result.AddEdge(em.PrepareEdge(edge))
+			edge := em.Edge(tsemitter.EdgeSpec{From: fact.Callee, To: toNode, Kind: basetypes.EdgeReturnsTo, Line: fact.CallLine, Meta: map[string]any{basetypes.MetaCalleeTarget: fact.Callee}})
+			em.Result.AddEdge(edge)
 		}
 	}
 }
 
 // emitJSFactValueFlow emits one collected JavaScript value-flow fact.
 func emitJSFactValueFlow(fact basetypes.AssignmentFact, em *tsemitter.NodeEmitter) {
-	edge := em.Edge(tsemitter.EdgeSpec{From: fact.Source, To: basetypes.ToNodeFromID(fact.Target), Kind: basetypes.EdgeValueFlow, Line: fact.Line})
-	edge.Meta = cloneJSFactMeta(fact.Meta)
-	em.Result.AddEdge(em.PrepareEdge(edge))
+	edge := em.Edge(tsemitter.EdgeSpec{From: fact.Source, To: basetypes.ToNodeFromID(fact.Target), Kind: basetypes.EdgeValueFlow, Line: fact.Line, Meta: cloneJSFactMeta(fact.Meta)})
+	em.Result.AddEdge(edge)
 }
 
 // emitJSFactReturn emits a collected direct return fact.
 func emitJSFactReturn(fact basetypes.ReturnFact, em *tsemitter.NodeEmitter) {
-	edge := em.Edge(tsemitter.EdgeSpec{From: fact.Source, To: basetypes.ToNodeFromID(fact.Target), Kind: basetypes.EdgeReturnsTo, Line: fact.Line})
-	edge.Meta = cloneJSFactMeta(fact.Meta)
-	em.Result.AddEdge(em.PrepareEdge(edge))
+	edge := em.Edge(tsemitter.EdgeSpec{From: fact.Source, To: basetypes.ToNodeFromID(fact.Target), Kind: basetypes.EdgeReturnsTo, Line: fact.Line, Meta: cloneJSFactMeta(fact.Meta)})
+	em.Result.AddEdge(edge)
 }
 
 // cloneJSFactMeta copies optional fact metadata before edge emission.

@@ -79,7 +79,7 @@ func (h *CppHandler) emitQtSignalCalls(src []byte, em *tsemitter.NodeEmitter, fu
 			IsResolved: false,
 		}
 		edge := em.Edge(tsemitter.EdgeSpec{From: callerID, To: toNode, Kind: basetypes.EdgeEmits, Line: line, Vias: []string{basetypes.ViaQtSignal}, Meta: map[string]any{basetypes.MetaSignalName: signalName}})
-		result.AddEdge(em.PrepareEdge(edge))
+		result.AddEdge(edge)
 	}
 }
 
