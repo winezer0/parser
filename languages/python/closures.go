@@ -8,8 +8,6 @@ import (
 
 // emitPyClosureNodes walks a function body and emits lambda and nested function definitions as closure nodes.
 func (h *PyHandler) emitPyClosureNodes(ownerID string, body *sitter.Node, src []byte, em *tsemitter.NodeEmitter) {
-	filePath := em.FilePath
-	result := em.Result
 	if body == nil {
 		return
 	}
@@ -18,28 +16,18 @@ func (h *PyHandler) emitPyClosureNodes(ownerID string, body *sitter.Node, src []
 			return true
 		}
 		startLine := int(n.StartPoint().Row) + 1
-		node := &basetypes.Node{
-			Kind:      basetypes.KindClosure,
-			Name:      basetypes.MakeClosureName(startLine),
-			FilePath:  filePath,
-			StartLine: startLine,
-			EndLine:   int(n.EndPoint().Row) + 1,
-			Language:  basetypes.LanguagePython,
-			Meta:      map[string]any{basetypes.MetaIsClosure: true},
-		}
-		node = em.PrepareNode(node)
+		node := em.Node(tsemitter.NodeSpec{
+			Kind: basetypes.KindClosure, Name: basetypes.MakeClosureName(startLine),
+			StartLine: startLine, EndLine: int(n.EndPoint().Row) + 1,
+			Language: basetypes.LanguagePython, Meta: map[string]any{basetypes.MetaIsClosure: true},
+		})
 		closureID := node.ID
-		result.AddNode(node)
-		edge := &basetypes.Edge{
-			From:       closureID,
-			To:         ownerID,
-			Kind:       basetypes.EdgeMemberOf,
-			SourceFile: filePath,
-			Line:       startLine,
-			Origin:     basetypes.OriginASTResolved,
-		}
-		result.AddEdge(em.PrepareEdge(edge))
-		h.emitPyClosureCaptures(closureID, n, src, filePath, startLine, result)
+		em.Result.AddNode(node)
+		em.Result.AddEdge(em.Edge(tsemitter.EdgeSpec{
+			From: closureID, To: basetypes.ToNode{ID: ownerID, IsResolved: true}, Kind: basetypes.EdgeMemberOf,
+			Line: startLine, Origin: basetypes.OriginASTResolved,
+		}))
+		h.emitPyClosureCaptures(closureID, n, src, startLine, em)
 		// Do not enter nested function children to avoid duplicate detection.
 		return n.Type() == "lambda"
 	})
@@ -48,10 +36,8 @@ func (h *PyHandler) emitPyClosureNodes(ownerID string, body *sitter.Node, src []
 // emitPyClosureCaptures detects outer variables captured by nested functions or lambdas and emits EdgeCaptures edges.
 func (h *PyHandler) emitPyClosureCaptures(
 	ownerID string, funcNode *sitter.Node, src []byte,
-	filePath string, line int,
-	result *basetypes.ExtractionResult,
+	line int, em *tsemitter.NodeEmitter,
 ) {
-	em := tsemitter.NewNodeEmitter(nil, filePath, "", basetypes.LanguagePython, result)
 	body := funcNode.ChildByFieldName("body")
 	if body == nil {
 		return
@@ -75,10 +61,11 @@ func (h *PyHandler) emitPyClosureCaptures(
 			NodeKind: basetypes.KindVariable, Name: varName,
 			Language: basetypes.LanguagePython, IsResolved: false,
 		}
-		edge := em.Edge(tsemitter.EdgeSpec{From: ownerID, To: toNode, Kind: basetypes.EdgeCaptures, Line: line, Meta: map[string]any{basetypes.MetaCapturedVar: varName}})
-		edge.ResolutionState = basetypes.ResolutionUnresolved
-		edge.Origin = basetypes.OriginASTInferred
-		result.AddEdge(edge)
+		em.Result.AddEdge(em.Edge(tsemitter.EdgeSpec{
+			From: ownerID, To: toNode, Kind: basetypes.EdgeCaptures, Line: line,
+			ResolutionState: basetypes.ResolutionUnresolved, Origin: basetypes.OriginASTInferred,
+			Meta: map[string]any{basetypes.MetaCapturedVar: varName},
+		}))
 	}
 }
 

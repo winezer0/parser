@@ -11,9 +11,8 @@ import (
 
 func (h *PyHandler) emitPyExtendsEdges(
 	classNode *sitter.Node, src []byte, filePath, classID string,
-	result *basetypes.ExtractionResult,
+	result *basetypes.ExtractionResult, em *tsemitter.NodeEmitter,
 ) {
-	em := tsemitter.NewNodeEmitter(nil, filePath, "", basetypes.LanguagePython, result)
 	superclasses := classNode.ChildByFieldName("superclasses")
 	if superclasses == nil {
 		for i := 0; i < int(classNode.ChildCount()); i++ {
@@ -41,10 +40,10 @@ func (h *PyHandler) emitPyExtendsEdges(
 			NodeKind: basetypes.KindType, Name: parentName,
 			Language: basetypes.LanguagePython, IsResolved: false,
 		}
-		edge := em.Edge(tsemitter.EdgeSpec{From: classID, To: toNode, Kind: basetypes.EdgeExtends, Line: line})
-		edge.ResolutionState = basetypes.ResolutionUnresolved
-		edge.Origin = basetypes.OriginASTResolved
-		result.AddEdge(edge)
+		result.AddEdge(em.Edge(tsemitter.EdgeSpec{
+			From: classID, To: toNode, Kind: basetypes.EdgeExtends, Line: line,
+			ResolutionState: basetypes.ResolutionUnresolved, Origin: basetypes.OriginASTResolved,
+		}))
 	}
 }
 
