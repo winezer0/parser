@@ -25,6 +25,9 @@ func TestRustPubSubTopicUsesResolvedEventID(t *testing.T) {
 	if strings.HasPrefix(node.ID, "UNRS::") {
 		t.Fatalf("expected resolved event node ID, got %q", node.ID)
 	}
+	if node.StartLine != 2 || node.EndLine != 2 {
+		t.Fatalf("event node location = %d-%d, want 2-2", node.StartLine, node.EndLine)
+	}
 	if !hasRustPubSubEdgeTo(result.Edges, node.ID) {
 		t.Fatalf("expected EdgeEmits to %q", node.ID)
 	}

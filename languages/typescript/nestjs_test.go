@@ -365,6 +365,9 @@ export class ChatGateway {
 			continue
 		}
 		if node.Meta[basetypes.MetaFramework] == basetypes.FrameworkNestJS && node.Meta[basetypes.MetaPath] == "/chat/message" {
+			if node.StartLine <= 0 || node.EndLine != node.StartLine {
+				t.Fatalf("NestJS WebSocket location = %d-%d, want a valid single-line location", node.StartLine, node.EndLine)
+			}
 			handlers, _ := node.Meta[basetypes.MetaRouteHandlers].([]string)
 			if len(handlers) == 1 && handlers[0] == "handleMessage" {
 				return

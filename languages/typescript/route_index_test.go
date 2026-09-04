@@ -51,6 +51,14 @@ server.route({
 			if !hasRouteEvent(result, test.framework, test.path) {
 				t.Fatalf("missing %s route %s", test.framework, test.path)
 			}
+			for _, node := range result.Nodes {
+				if node == nil || node.Kind != basetypes.KindEvent || node.Meta[basetypes.MetaFramework] != test.framework || node.Meta[basetypes.MetaPath] != test.path {
+					continue
+				}
+				if node.StartLine <= 0 || node.EndLine != node.StartLine {
+					t.Fatalf("route %s location = %d-%d, want a valid single-line location", test.path, node.StartLine, node.EndLine)
+				}
+			}
 		})
 	}
 }
@@ -155,6 +163,9 @@ func hasTSRouterFact(result *basetypes.ExtractionResult, framework, operation, s
 			continue
 		}
 		if node.Meta[basetypes.MetaRouterOperation] == operation && node.Meta[basetypes.MetaRouterSymbol] == symbol && node.Meta[basetypes.MetaRouterParent] == parent && node.Meta[basetypes.MetaPath] == path {
+			if node.StartLine <= 0 || node.EndLine != node.StartLine {
+				return false
+			}
 			return true
 		}
 	}
@@ -223,7 +234,7 @@ func hasRouteEvent(result *basetypes.ExtractionResult, framework, path string) b
 		if node == nil || node.Kind != basetypes.KindEvent || node.Meta == nil {
 			continue
 		}
-		if node.Meta[basetypes.MetaFramework] == framework && node.Meta[basetypes.MetaPath] == path {
+		if node.Meta[basetypes.MetaFramework] == framework && node.Meta[basetypes.MetaPath] == path && node.StartLine > 0 && node.EndLine == node.StartLine {
 			return true
 		}
 	}

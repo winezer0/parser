@@ -126,6 +126,7 @@ func (h *GoHandler) emitGoSQLEvents(events []goSQLEvent, dialect string, callerL
 				node := &basetypes.Node{
 					ID: tableID, Kind: basetypes.KindTable, Name: ref.Table,
 					FilePath: em.FilePath, Language: basetypes.LanguageGo, Meta: meta,
+					StartLine: e.line, EndLine: e.line,
 				}
 				em.Result.AddNode(em.PrepareNode(node))
 			}
@@ -151,6 +152,7 @@ func (h *GoHandler) emitGoSQLEvents(events []goSQLEvent, dialect string, callerL
 				node := &basetypes.Node{
 					ID: colID, Kind: basetypes.KindColumn, Name: col.Column,
 					FilePath: em.FilePath, Language: basetypes.LanguageGo, Meta: meta,
+					StartLine: e.line, EndLine: e.line,
 				}
 				em.Result.AddNode(em.PrepareNode(node))
 			}

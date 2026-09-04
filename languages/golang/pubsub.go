@@ -112,6 +112,7 @@ func (h *GoHandler) emitGoPubsubEvents(events []pubsubEvent, callerLookup func(l
 			Kind:     basetypes.KindEvent,
 			Name:     e.topic,
 			FilePath: em.FilePath, Language: basetypes.LanguageGo,
+			StartLine: e.line, EndLine: e.line,
 			Meta: meta,
 		}
 		em.PrepareNode(node)

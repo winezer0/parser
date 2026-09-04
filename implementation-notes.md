@@ -133,6 +133,13 @@ edges remain unresolved until codeindex confirms the cross-file class method.
 - `langmeta/stdlib` now owns standard-library package/API metadata with real package paths and per-language Go data files.
 - `langutils` only coordinates endpoint recognition and materialization; it no longer maintains a duplicate function namespace catalog.
 
+## 2026-09-04: Entrypoint syntax facts
+
+- Python records `script_entrypoint=true` on the file node only when the AST contains the explicit `__name__ == "__main__"` guard. A function merely named `main` is not a script-entry fact.
+- C# records `top_level_statements=true` when the grammar contains `global_statement`. `Program.cs` is not treated as executable by filename alone.
+- These are parser-owned syntax facts; entrypoint classification remains a downstream query concern and does not emit duplicate entry edges.
+- The 11 local code extractors now share one end-to-end extraction matrix covering callable shape, arity, C#/Java static facts, and parser stability.
+
 ## 2026-09-03: Third-party catalog boundary and shared loader
 
 - Restored `langmeta/externalapi` as an independent Go package and YAML data source; `langmeta/thirdparty` now only classifies common third-party packages.

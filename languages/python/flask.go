@@ -144,12 +144,32 @@ func flaskBlueprintPrefixes(source string) map[string]string {
 
 // emitPyFlaskBlueprintFacts emits register_blueprint mount facts for resolver propagation.
 func emitPyFlaskBlueprintFacts(source string, em *tsemitter.NodeEmitter) {
+	searchFrom := 0
 	for _, match := range flaskBlueprintMountRe.FindAllStringSubmatch(source, -1) {
-		fact := basetypes.RouterFact{Framework: basetypes.FrameworkFlask, FrameworkProof: "register_blueprint_mount", RouterSymbol: match[2], ParentRouter: match[1], Operation: basetypes.RouterOperationMount, RawPath: match[3], NormalizedPath: match[3], ScopeID: em.FileID, Origin: basetypes.OriginASTResolved, ResolutionState: basetypes.RouterResolutionResolved}
+		fact := basetypes.RouterFact{Framework: basetypes.FrameworkFlask, FrameworkProof: "register_blueprint_mount", RouterSymbol: match[2], ParentRouter: match[1], Operation: basetypes.RouterOperationMount, RawPath: match[3], NormalizedPath: match[3], ScopeID: em.FileID, Line: pyRouteMatchLine(source, match[0], &searchFrom), Origin: basetypes.OriginASTResolved, ResolutionState: basetypes.RouterResolutionResolved}
 		name := basetypes.EventKindRouterFact + ":mount:" + match[1] + ":" + match[2] + ":" + match[3]
 		id := basetypes.ToNodeIDWithContext(basetypes.ToNode{NodeKind: basetypes.KindEvent, Ecosys: basetypes.FrameworkFlask, Name: name, FilePath: em.FilePath, IsResolved: true}, em.Context)
-		node := &basetypes.Node{ID: id, Kind: basetypes.KindEvent, Name: name, FilePath: em.FilePath, Language: basetypes.LanguagePython, Meta: fact.Meta()}
+		node := &basetypes.Node{ID: id, Kind: basetypes.KindEvent, Name: name, FilePath: em.FilePath, Language: basetypes.LanguagePython, StartLine: fact.Line, EndLine: fact.Line, Meta: fact.Meta()}
 		em.Result.AddNode(em.PrepareNode(node))
-		em.Result.AddEdge(em.PrepareEdge(&basetypes.Edge{From: em.FileID, To: id, Kind: basetypes.EdgeEmits, SourceFile: em.FilePath, Origin: basetypes.OriginASTInferred}))
+		em.Result.AddEdge(em.PrepareEdge(&basetypes.Edge{From: em.FileID, To: id, Kind: basetypes.EdgeEmits, SourceFile: em.FilePath, Line: fact.Line, Origin: basetypes.OriginASTInferred}))
 	}
+}
+
+func pyRouteMatchLine(source, match string, searchFrom *int) int {
+	start := 0
+	if searchFrom != nil && *searchFrom >= 0 {
+		start = *searchFrom
+	}
+	if start > len(source) {
+		return 0
+	}
+	offset := strings.Index(source[start:], match)
+	if offset < 0 {
+		return 0
+	}
+	offset += start
+	if searchFrom != nil {
+		*searchFrom = offset + len(match)
+	}
+	return strings.Count(source[:offset], "\n") + 1
 }

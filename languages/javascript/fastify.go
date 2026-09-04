@@ -156,39 +156,43 @@ func emitJSFastifyRouterFacts(source string, em *tsemitter.NodeEmitter) {
 func jsFastifyExportFacts(source, filePath string) []basetypes.RouterFact {
 	name := jsFastifyModuleName(filePath)
 	var facts []basetypes.RouterFact
+	searchFrom := 0
 	for _, match := range jsFastifyExportFunctionRe.FindAllStringSubmatch(source, -1) {
 		if match[1] != "" {
 			name = match[1]
 		}
-		facts = append(facts, jsFastifyExportFact(name, match[2]))
+		facts = append(facts, jsFastifyExportFact(name, match[2], jsRouteMatchLine(source, match[0], &searchFrom)))
 	}
+	searchFrom = 0
 	for _, match := range jsFastifyESExportFunctionRe.FindAllStringSubmatch(source, -1) {
 		alias := name
 		if match[1] != "" {
 			alias = match[1]
 		}
-		facts = append(facts, jsFastifyExportFact(alias, match[2]))
+		facts = append(facts, jsFastifyExportFact(alias, match[2], jsRouteMatchLine(source, match[0], &searchFrom)))
 	}
+	searchFrom = 0
 	for _, match := range jsFastifyExportArrowRe.FindAllStringSubmatch(source, -1) {
-		facts = append(facts, jsFastifyExportFact(name, match[1]))
+		facts = append(facts, jsFastifyExportFact(name, match[1], jsRouteMatchLine(source, match[0], &searchFrom)))
 	}
 	return facts
 }
 
 // jsFastifyExportFact builds an exported plugin RouterFact.
-func jsFastifyExportFact(name, receiver string) basetypes.RouterFact {
-	return basetypes.RouterFact{Framework: basetypes.FrameworkFastify, FrameworkProof: "export_function", RouterSymbol: name, ParentRouter: receiver, Operation: basetypes.RouterOperationExport, Origin: basetypes.OriginASTResolved, ResolutionState: basetypes.RouterResolutionResolved}
+func jsFastifyExportFact(name, receiver string, line int) basetypes.RouterFact {
+	return basetypes.RouterFact{Framework: basetypes.FrameworkFastify, FrameworkProof: "export_function", RouterSymbol: name, ParentRouter: receiver, Operation: basetypes.RouterOperationExport, Line: line, Origin: basetypes.OriginASTResolved, ResolutionState: basetypes.RouterResolutionResolved}
 }
 
 // jsFastifyMountFacts extracts register prefix facts from one file.
 func jsFastifyMountFacts(source string) []basetypes.RouterFact {
 	var facts []basetypes.RouterFact
+	searchFrom := 0
 	for _, match := range jsFastifyPluginMountRe.FindAllStringSubmatch(source, -1) {
 		plugin := jsFastifyPluginSymbol(match[2])
 		if plugin == "" {
 			continue
 		}
-		facts = append(facts, basetypes.RouterFact{Framework: basetypes.FrameworkFastify, FrameworkProof: "register_plugin_prefix", RouterSymbol: plugin, ParentRouter: match[1], Operation: basetypes.RouterOperationMount, RawPath: match[3], NormalizedPath: match[3], Origin: basetypes.OriginASTResolved, ResolutionState: basetypes.RouterResolutionResolved})
+		facts = append(facts, basetypes.RouterFact{Framework: basetypes.FrameworkFastify, FrameworkProof: "register_plugin_prefix", RouterSymbol: plugin, ParentRouter: match[1], Operation: basetypes.RouterOperationMount, RawPath: match[3], NormalizedPath: match[3], Line: jsRouteMatchLine(source, match[0], &searchFrom), Origin: basetypes.OriginASTResolved, ResolutionState: basetypes.RouterResolutionResolved})
 	}
 	return facts
 }

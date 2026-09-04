@@ -78,6 +78,7 @@ func (h *TSHandler) ProcessPubSub(src []byte, em *tsemitter.NodeEmitter, ctx *ba
 			node := &basetypes.Node{
 				ID: topicID, Kind: basetypes.KindEvent, Name: e.topic,
 				FilePath: em.FilePath, Language: basetypes.LanguageTypeScript, Ecosys: "pubsub",
+				StartLine: e.line, EndLine: e.line,
 				Meta: map[string]any{
 					basetypes.MetaEventKind:  basetypes.EventKindPubSub,
 					basetypes.MetaTopic:      e.topic,

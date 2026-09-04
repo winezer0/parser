@@ -35,6 +35,9 @@ func TestGoRouteFrameworkIdentity(t *testing.T) {
 					if node.Meta[basetypes.MetaHTTPMethod] != test.method {
 						t.Fatalf("route %s method = %v, want %s", test.path, node.Meta[basetypes.MetaHTTPMethod], test.method)
 					}
+					if node.StartLine <= 0 || node.EndLine != node.StartLine {
+						t.Fatalf("route %s location = %d-%d, want a valid single-line location", test.path, node.StartLine, node.EndLine)
+					}
 					routeFound = true
 				}
 			}

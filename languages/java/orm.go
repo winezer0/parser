@@ -121,10 +121,11 @@ func (h *JavaHandler) emitJavaORMEdges(classNode *sitter.Node, src []byte, class
 		table := ormTableNode(result, model.tableName)
 		if table == nil {
 			node := &basetypes.Node{
-				Kind:     basetypes.KindTable,
-				Name:     model.tableName,
-				FilePath: em.FilePath,
-				Language: basetypes.LanguageJava,
+				Kind:      basetypes.KindTable,
+				Name:      model.tableName,
+				FilePath:  em.FilePath,
+				Language:  basetypes.LanguageJava,
+				StartLine: model.line, EndLine: int(classNode.EndPoint().Row) + 1,
 				Meta: map[string]any{
 					basetypes.MetaDialect: "orm",
 					basetypes.MetaSchema:  "",

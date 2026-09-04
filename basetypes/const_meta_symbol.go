@@ -46,6 +46,10 @@ const (
 	MetaThrowsError        = "throws_error"         // Marks that a function may return or throw an error.
 	MetaEventKind          = "event_kind"           // Event kind, for example C# event.
 
+	// Parser-owned file facts. These are syntax facts, not entrypoint conclusions.
+	MetaScriptEntrypoint   = "script_entrypoint"    // File contains an explicit script launcher guard.
+	MetaTopLevelStatements = "top_level_statements" // File contains executable top-level statements.
+
 	// Framework-specific node properties.
 	MetaFabricProps  = "fabric_props"  // Fabric property mapping.
 	MetaFabricEvents = "fabric_events" // Fabric event list.

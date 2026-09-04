@@ -37,7 +37,9 @@ func (h *TSHandler) emitExpressRoutes(src []byte, em *tsemitter.NodeEmitter) {
 	text := string(src)
 	receivers := tsExpressReceivers(text)
 	seen := make(map[string]struct{})
+	searchFrom := 0
 	for _, m := range expressRouteRe.FindAllStringSubmatch(text, -1) {
+		line := tsRouteMatchLine(text, m[0], &searchFrom)
 		if !receivers[m[1]] {
 			continue
 		}
@@ -76,11 +78,33 @@ func (h *TSHandler) emitExpressRoutes(src []byte, em *tsemitter.NodeEmitter) {
 		node := &basetypes.Node{
 			ID: routeID, Kind: basetypes.KindEvent, Name: canonical,
 			FilePath: em.FilePath, Language: basetypes.LanguageTypeScript,
+			StartLine: line, EndLine: line,
 			Meta: meta,
 		}
 		em.Result.AddNode(em.PrepareNode(node))
 	}
 	emitTSExpressRouterFacts(text, em)
+}
+
+// tsRouteMatchLine returns the one-based line for a regex match while preserving
+// the scan order when identical route registrations occur more than once.
+func tsRouteMatchLine(source, match string, searchFrom *int) int {
+	start := 0
+	if searchFrom != nil && *searchFrom >= 0 {
+		start = *searchFrom
+	}
+	if start > len(source) {
+		return 0
+	}
+	offset := strings.Index(source[start:], match)
+	if offset < 0 {
+		return 0
+	}
+	offset += start
+	if searchFrom != nil {
+		*searchFrom = offset + len(match)
+	}
+	return strings.Count(source[:offset], "\n") + 1
 }
 
 // tsExpressReceivers resolves variables created by Express and Express.Router factories.
@@ -96,8 +120,9 @@ func tsExpressReceivers(source string) map[string]bool {
 // emitTSExpressRouterFacts emits local export and mount facts for cross-file resolution.
 func emitTSExpressRouterFacts(source string, em *tsemitter.NodeEmitter) {
 	facts := tsExpressExportFacts(source, em.FilePath)
+	searchFrom := 0
 	for _, match := range tsExpressMountRe.FindAllStringSubmatch(source, -1) {
-		facts = append(facts, basetypes.RouterFact{Framework: basetypes.FrameworkExpress, FrameworkProof: "use_mount", RouterSymbol: match[3], ParentRouter: match[1], Operation: basetypes.RouterOperationMount, RawPath: match[2], NormalizedPath: match[2], Origin: basetypes.OriginASTResolved, ResolutionState: basetypes.RouterResolutionResolved})
+		facts = append(facts, basetypes.RouterFact{Framework: basetypes.FrameworkExpress, FrameworkProof: "use_mount", RouterSymbol: match[3], ParentRouter: match[1], Operation: basetypes.RouterOperationMount, RawPath: match[2], NormalizedPath: match[2], Line: tsRouteMatchLine(source, match[0], &searchFrom), Origin: basetypes.OriginASTResolved, ResolutionState: basetypes.RouterResolutionResolved})
 	}
 	seen := map[string]bool{}
 	for _, fact := range facts {
@@ -108,9 +133,9 @@ func emitTSExpressRouterFacts(source string, em *tsemitter.NodeEmitter) {
 		}
 		seen[name] = true
 		id := basetypes.ToNodeIDWithContext(basetypes.ToNode{NodeKind: basetypes.KindEvent, Ecosys: basetypes.FrameworkExpress, Name: name, FilePath: em.FilePath, IsResolved: true}, em.Context)
-		node := &basetypes.Node{ID: id, Kind: basetypes.KindEvent, Name: name, FilePath: em.FilePath, Language: basetypes.LanguageTypeScript, Meta: fact.Meta()}
+		node := &basetypes.Node{ID: id, Kind: basetypes.KindEvent, Name: name, FilePath: em.FilePath, Language: basetypes.LanguageTypeScript, StartLine: fact.Line, EndLine: fact.Line, Meta: fact.Meta()}
 		em.Result.AddNode(em.PrepareNode(node))
-		em.Result.AddEdge(em.PrepareEdge(&basetypes.Edge{From: em.FileID, To: id, Kind: basetypes.EdgeEmits, SourceFile: em.FilePath, Origin: basetypes.OriginASTInferred}))
+		em.Result.AddEdge(em.PrepareEdge(&basetypes.Edge{From: em.FileID, To: id, Kind: basetypes.EdgeEmits, SourceFile: em.FilePath, Line: fact.Line, Origin: basetypes.OriginASTInferred}))
 	}
 }
 
@@ -119,17 +144,20 @@ func tsExpressExportFacts(source, filePath string) []basetypes.RouterFact {
 	var facts []basetypes.RouterFact
 	alias := filepath.Base(filePath)
 	alias = strings.TrimSuffix(alias, filepath.Ext(alias))
+	searchFrom := 0
 	for _, match := range tsExpressExportRe.FindAllStringSubmatch(source, -1) {
+		line := tsRouteMatchLine(source, match[0], &searchFrom)
 		if match[1] == "async" || match[1] == "function" {
 			continue
 		}
-		facts = append(facts, basetypes.RouterFact{Framework: basetypes.FrameworkExpress, FrameworkProof: "export_router", RouterSymbol: alias, ParentRouter: match[1], Operation: basetypes.RouterOperationExport, Origin: basetypes.OriginASTResolved, ResolutionState: basetypes.RouterResolutionResolved})
+		facts = append(facts, basetypes.RouterFact{Framework: basetypes.FrameworkExpress, FrameworkProof: "export_router", RouterSymbol: alias, ParentRouter: match[1], Operation: basetypes.RouterOperationExport, Line: line, Origin: basetypes.OriginASTResolved, ResolutionState: basetypes.RouterResolutionResolved})
 	}
+	searchFrom = 0
 	for _, match := range tsExpressESExportRe.FindAllStringSubmatch(source, -1) {
-		facts = append(facts, basetypes.RouterFact{Framework: basetypes.FrameworkExpress, FrameworkProof: "export_router", RouterSymbol: alias, ParentRouter: match[1], Operation: basetypes.RouterOperationExport, Origin: basetypes.OriginASTResolved, ResolutionState: basetypes.RouterResolutionResolved})
+		facts = append(facts, basetypes.RouterFact{Framework: basetypes.FrameworkExpress, FrameworkProof: "export_router", RouterSymbol: alias, ParentRouter: match[1], Operation: basetypes.RouterOperationExport, Line: tsRouteMatchLine(source, match[0], &searchFrom), Origin: basetypes.OriginASTResolved, ResolutionState: basetypes.RouterResolutionResolved})
 	}
 	if len(facts) == 0 && strings.Contains(source, "export default") {
-		facts = append(facts, basetypes.RouterFact{Framework: basetypes.FrameworkExpress, FrameworkProof: "export_router", RouterSymbol: alias, ParentRouter: alias, Operation: basetypes.RouterOperationExport, Origin: basetypes.OriginASTInferredFallback, ResolutionState: basetypes.RouterResolutionCandidate})
+		facts = append(facts, basetypes.RouterFact{Framework: basetypes.FrameworkExpress, FrameworkProof: "export_router", RouterSymbol: alias, ParentRouter: alias, Operation: basetypes.RouterOperationExport, Line: strings.Count(source[:strings.Index(source, "export default")], "\n") + 1, Origin: basetypes.OriginASTInferredFallback, ResolutionState: basetypes.RouterResolutionCandidate})
 	}
 	return facts
 }

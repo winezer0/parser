@@ -228,6 +228,7 @@ func addParserOwnedFieldNode(em *tsemitter.NodeEmitter, name, receiver string, l
 		Name:      name,
 		FilePath:  em.FilePath,
 		StartLine: line,
+		EndLine:   line,
 		PkgName:   em.PkgName,
 		TypeName:  receiver,
 		Language:  em.Language,

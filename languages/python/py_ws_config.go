@@ -74,7 +74,7 @@ func (h *PyHandler) ProcessWebSocket(src []byte, em *tsemitter.NodeEmitter, ctx 
 			Kind:     basetypes.KindEvent,
 			Name:     path,
 			FilePath: em.FilePath,
-			Language: basetypes.LanguagePython,
+			Language: basetypes.LanguagePython, StartLine: line, EndLine: line,
 			QualName: "route::ws",
 			Meta: map[string]any{
 				basetypes.MetaEventKind:  basetypes.EventKindWebSocket,
@@ -179,10 +179,11 @@ func (h *PyHandler) ProcessConfigKeys(src []byte, em *tsemitter.NodeEmitter, ctx
 		}
 		contractID := graphrelations.BuildContractID("env", "read", key)
 		configNode := &basetypes.Node{
-			Kind:     basetypes.KindConfigKey,
-			Name:     key,
-			FilePath: em.FilePath,
-			Language: basetypes.LanguagePython,
+			Kind:      basetypes.KindConfigKey,
+			Name:      key,
+			FilePath:  em.FilePath,
+			Language:  basetypes.LanguagePython,
+			StartLine: line, EndLine: line,
 			Meta: map[string]any{
 				basetypes.MetaSource:     "env",
 				basetypes.MetaKey:        key,

@@ -162,12 +162,13 @@ func fastapiRouteMethodsFromArgs(args string) []string {
 
 // emitPyFastAPIRouterFacts emits include_router mount facts for resolver propagation.
 func emitPyFastAPIRouterFacts(source string, em *tsemitter.NodeEmitter) {
+	searchFrom := 0
 	for _, match := range fastapiIncludeRouterRe.FindAllStringSubmatch(source, -1) {
-		fact := basetypes.RouterFact{Framework: basetypes.FrameworkFastAPI, FrameworkProof: "include_router_mount", RouterSymbol: match[2], ParentRouter: match[1], Operation: basetypes.RouterOperationMount, RawPath: match[3], NormalizedPath: match[3], ScopeID: em.FileID, Origin: basetypes.OriginASTResolved, ResolutionState: basetypes.RouterResolutionResolved}
+		fact := basetypes.RouterFact{Framework: basetypes.FrameworkFastAPI, FrameworkProof: "include_router_mount", RouterSymbol: match[2], ParentRouter: match[1], Operation: basetypes.RouterOperationMount, RawPath: match[3], NormalizedPath: match[3], ScopeID: em.FileID, Line: pyRouteMatchLine(source, match[0], &searchFrom), Origin: basetypes.OriginASTResolved, ResolutionState: basetypes.RouterResolutionResolved}
 		name := basetypes.EventKindRouterFact + ":mount:" + match[1] + ":" + match[2] + ":" + match[3]
 		id := basetypes.ToNodeIDWithContext(basetypes.ToNode{NodeKind: basetypes.KindEvent, Ecosys: basetypes.FrameworkFastAPI, Name: name, FilePath: em.FilePath, IsResolved: true}, em.Context)
-		node := &basetypes.Node{ID: id, Kind: basetypes.KindEvent, Name: name, FilePath: em.FilePath, Language: basetypes.LanguagePython, Meta: fact.Meta()}
+		node := &basetypes.Node{ID: id, Kind: basetypes.KindEvent, Name: name, FilePath: em.FilePath, Language: basetypes.LanguagePython, StartLine: fact.Line, EndLine: fact.Line, Meta: fact.Meta()}
 		em.Result.AddNode(em.PrepareNode(node))
-		em.Result.AddEdge(em.PrepareEdge(&basetypes.Edge{From: em.FileID, To: id, Kind: basetypes.EdgeEmits, SourceFile: em.FilePath, Origin: basetypes.OriginASTInferred}))
+		em.Result.AddEdge(em.PrepareEdge(&basetypes.Edge{From: em.FileID, To: id, Kind: basetypes.EdgeEmits, SourceFile: em.FilePath, Line: fact.Line, Origin: basetypes.OriginASTInferred}))
 	}
 }

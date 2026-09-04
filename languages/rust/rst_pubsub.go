@@ -60,6 +60,7 @@ func (h *RustHandler) ProcessPubSub(src []byte, em *tsemitter.NodeEmitter, ctx *
 			node := &basetypes.Node{
 				ID: topicID, Kind: basetypes.KindEvent, Name: e.topic,
 				FilePath: em.FilePath, Language: basetypes.LanguageRust, Ecosys: "pubsub",
+				StartLine: e.line, EndLine: e.line,
 				Meta: map[string]any{
 					basetypes.MetaEventKind:  basetypes.EventKindPubSub,
 					basetypes.MetaTopic:      e.topic,

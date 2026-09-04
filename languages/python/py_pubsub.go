@@ -68,10 +68,11 @@ func (h *PyHandler) ProcessPubSub(src []byte, em *tsemitter.NodeEmitter, ctx *ba
 		transport := graphrelations.NormalizeTopicTransport(detectPyTransport(text, e.line))
 		contractID := graphrelations.BuildTopicContractID(transport, "", e.topic)
 		topicNode := &basetypes.Node{
-			Kind:     basetypes.KindEvent,
-			Name:     e.topic,
-			FilePath: em.FilePath,
-			Language: basetypes.LanguagePython,
+			Kind:      basetypes.KindEvent,
+			Name:      e.topic,
+			FilePath:  em.FilePath,
+			Language:  basetypes.LanguagePython,
+			StartLine: e.line, EndLine: e.line,
 			Meta: map[string]any{
 				basetypes.MetaEventKind:  basetypes.EventKindPubSub,
 				basetypes.MetaTopic:      e.topic,

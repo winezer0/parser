@@ -32,6 +32,7 @@ func (h *CSharpHandler) ProcessConfigKeys(src []byte, em *tsemitter.NodeEmitter,
 		node := &basetypes.Node{
 			ID: keyID, Kind: basetypes.KindConfigKey, Name: key,
 			FilePath: em.FilePath, Language: basetypes.LanguageCSharp, Ecosys: "env",
+			StartLine: line, EndLine: line,
 			Meta: map[string]any{
 				basetypes.MetaSource:     "env",
 				basetypes.MetaKey:        key,

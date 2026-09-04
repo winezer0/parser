@@ -152,6 +152,9 @@ func GetUser(db *sql.DB) {
 
 	foundID, foundName := false, false
 	for _, n := range columns {
+		if n.StartLine != 4 || n.EndLine != 4 {
+			t.Errorf("column %q location = %d-%d, want 4-4", n.Name, n.StartLine, n.EndLine)
+		}
 		if n.Name == "id" {
 			foundID = true
 		}

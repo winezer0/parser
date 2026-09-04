@@ -194,3 +194,22 @@ func (e *NodeEmitter) HasNode(id string) bool {
 	}
 	return false
 }
+
+// SetFileMeta records a parser-owned fact on the already-emitted file node.
+// Facts describe syntax observed in the file; semantic consumers derive their
+// own classifications from them later.
+func (e *NodeEmitter) SetFileMeta(key string, value any) {
+	if e == nil || e.Result == nil || e.FileID == "" || key == "" {
+		return
+	}
+	for _, node := range e.Result.Nodes {
+		if node == nil || node.ID != e.FileID {
+			continue
+		}
+		if node.Meta == nil {
+			node.Meta = make(map[string]any)
+		}
+		node.Meta[key] = value
+		return
+	}
+}

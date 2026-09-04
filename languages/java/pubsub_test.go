@@ -15,6 +15,13 @@ func TestJavaPubSubSeparatesPublisherAndSubscriberRoles(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
+	for _, node := range result.Nodes {
+		if node != nil && node.Kind == basetypes.KindEvent && node.Name == "orders.created" {
+			if node.StartLine <= 0 || node.EndLine < node.StartLine {
+				t.Fatalf("event node location = %d-%d, want a valid range", node.StartLine, node.EndLine)
+			}
+		}
+	}
 	assertJavaPubSubRoleEdge(t, result.Edges, basetypes.EdgeEmits, basetypes.PubSubRolePublish)
 	assertJavaPubSubRoleEdge(t, result.Edges, basetypes.EdgeListensOn, basetypes.PubSubRoleSubscribe)
 }

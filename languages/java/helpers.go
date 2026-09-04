@@ -314,6 +314,19 @@ func javaStaticFinalStringValue(decl *sitter.Node, src []byte) (string, bool) {
 	return "", false
 }
 
+func javaMethodIsStatic(methodNode *sitter.Node, src []byte) bool {
+	if methodNode == nil {
+		return false
+	}
+	for i := 0; i < int(methodNode.NamedChildCount()); i++ {
+		child := methodNode.NamedChild(i)
+		if child != nil && child.Type() == "modifiers" && strings.Contains(child.Content(src), "static") {
+			return true
+		}
+	}
+	return false
+}
+
 // javaMethodHasAnnotation checks if a method has a specific annotation
 func javaMethodHasAnnotation(methodNode *sitter.Node, src []byte, name string) bool {
 	for i := 0; i < int(methodNode.NamedChildCount()); i++ {

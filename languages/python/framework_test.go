@@ -245,6 +245,9 @@ async def websocket_endpoint(websocket):
 	}
 	for _, node := range result.Nodes {
 		if node != nil && node.Meta[basetypes.MetaEventKind] == basetypes.EventKindWebSocket && node.Meta[basetypes.MetaFramework] == basetypes.FrameworkFastAPI {
+			if node.StartLine <= 0 || node.EndLine != node.StartLine {
+				t.Fatalf("FastAPI WebSocket location = %d-%d, want a valid single-line location", node.StartLine, node.EndLine)
+			}
 			return
 		}
 	}
@@ -309,6 +312,9 @@ application = ProtocolTypeRouter({"websocket": URLRouter(websocket_urlpatterns)}
 			continue
 		}
 		if node.Meta[basetypes.MetaFramework] == basetypes.FrameworkDjango && node.Meta[basetypes.MetaPath] == "ws/chat/$" {
+			if node.StartLine <= 0 || node.EndLine != node.StartLine {
+				t.Fatalf("Django Channels WebSocket location = %d-%d, want a valid single-line location", node.StartLine, node.EndLine)
+			}
 			return
 		}
 	}
@@ -317,7 +323,7 @@ application = ProtocolTypeRouter({"websocket": URLRouter(websocket_urlpatterns)}
 
 func hasPyFastAPIRoute(result *basetypes.ExtractionResult, path, router string) bool {
 	for _, node := range result.Nodes {
-		if node != nil && node.Meta[basetypes.MetaFramework] == basetypes.FrameworkFastAPI && node.Meta[basetypes.MetaPath] == path && node.Meta[basetypes.MetaRouterSymbol] == router {
+		if node != nil && node.Meta[basetypes.MetaFramework] == basetypes.FrameworkFastAPI && node.Meta[basetypes.MetaPath] == path && node.Meta[basetypes.MetaRouterSymbol] == router && node.StartLine > 0 && node.EndLine == node.StartLine {
 			return true
 		}
 	}
@@ -330,6 +336,9 @@ func hasPyFastAPIMount(result *basetypes.ExtractionResult, symbol, parent, path 
 			continue
 		}
 		if node.Meta[basetypes.MetaRouterOperation] == basetypes.RouterOperationMount && node.Meta[basetypes.MetaRouterSymbol] == symbol && node.Meta[basetypes.MetaRouterParent] == parent && node.Meta[basetypes.MetaPath] == path {
+			if node.StartLine <= 0 || node.EndLine != node.StartLine {
+				return false
+			}
 			return true
 		}
 	}

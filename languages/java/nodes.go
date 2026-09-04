@@ -41,6 +41,9 @@ func (h *JavaHandler) emitClassMethod(m prequery.QueryResult, em *tsemitter.Node
 		basetypes.MetaScopeClass: className,
 		basetypes.MetaVisibility: extractJavaVisibility(def.Node, src),
 	}
+	if javaMethodIsStatic(def.Node, src) {
+		meta[basetypes.MetaIsStatic] = true
+	}
 	if rt := javaReturnTypeRaw(def.Node, src); rt != "" {
 		meta[basetypes.MetaReturnType] = rt
 	}

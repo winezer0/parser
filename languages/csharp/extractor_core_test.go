@@ -24,6 +24,26 @@ public class UserService { }
 	t.Fatal("expected class node not found")
 }
 
+func TestExtractTopLevelStatementsFact(t *testing.T) {
+	result, err := NewCSharpExtractor().Extract("Program.cs", []byte("using System;\nConsole.WriteLine(\"hello\");\n"), nil)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if len(result.Nodes) == 0 || result.Nodes[0].Meta[basetypes.MetaTopLevelStatements] != true {
+		t.Fatalf("file metadata = %#v, want top-level statements fact", result.Nodes[0].Meta)
+	}
+}
+
+func TestExtractClassWithoutTopLevelStatementsHasNoFact(t *testing.T) {
+	result, err := NewCSharpExtractor().Extract("Program.cs", []byte("public class Program { static void Main() {} }\n"), nil)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if len(result.Nodes) == 0 || result.Nodes[0].Meta[basetypes.MetaTopLevelStatements] == true {
+		t.Fatalf("file metadata = %#v, class-only file must not have top-level fact", result.Nodes[0].Meta)
+	}
+}
+
 func TestExtractMethodFunctionShape(t *testing.T) {
 	src := []byte(`public class UserService {
     public string GetUser(int id, bool active) {

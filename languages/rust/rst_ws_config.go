@@ -32,6 +32,7 @@ func (h *RustHandler) ProcessConfigKeys(src []byte, em *tsemitter.NodeEmitter, c
 		node := &basetypes.Node{
 			ID: keyID, Kind: basetypes.KindConfigKey, Name: key,
 			FilePath: em.FilePath, Language: basetypes.LanguageRust, Ecosys: "env",
+			StartLine: line, EndLine: line,
 			Meta: map[string]any{
 				basetypes.MetaSource:     "env",
 				basetypes.MetaKey:        key,

@@ -113,6 +113,7 @@ func (h *GoHandler) emitGoConfigKeys(events []goConfigEvent, callerLookup func(l
 			node := &basetypes.Node{
 				ID: keyID, Kind: basetypes.KindConfigKey, Name: e.key,
 				FilePath: em.FilePath, Language: basetypes.LanguageGo, Ecosys: e.source,
+				StartLine: e.line, EndLine: e.line,
 				Meta: map[string]any{
 					basetypes.MetaSource:     e.source,
 					basetypes.MetaKey:        e.key,

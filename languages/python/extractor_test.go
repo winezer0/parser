@@ -30,6 +30,26 @@ func TestExtractFunction(t *testing.T) {
 	}
 }
 
+func TestExtractPythonMainGuardFact(t *testing.T) {
+	result, err := NewPythonExtractor().Extract("cli.py", []byte("if __name__ == \"__main__\":\n    run()\n"), nil)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if len(result.Nodes) == 0 || result.Nodes[0].Meta[basetypes.MetaScriptEntrypoint] != true {
+		t.Fatalf("file metadata = %#v, want script entrypoint fact", result.Nodes[0].Meta)
+	}
+}
+
+func TestExtractPythonMainFunctionIsNotScriptFact(t *testing.T) {
+	result, err := NewPythonExtractor().Extract("library.py", []byte("def main():\n    pass\n"), nil)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if len(result.Nodes) == 0 || result.Nodes[0].Meta[basetypes.MetaScriptEntrypoint] == true {
+		t.Fatalf("file metadata = %#v, arbitrary main function must not be a script fact", result.Nodes[0].Meta)
+	}
+}
+
 func TestExtractCallArgCount(t *testing.T) {
 	src := []byte(`def run():
     target(1, 2)

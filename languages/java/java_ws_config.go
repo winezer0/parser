@@ -28,6 +28,7 @@ func (h *JavaHandler) ProcessConfigKeys(src []byte, em *tsemitter.NodeEmitter, c
 			Kind:     basetypes.KindConfigKey,
 			Name:     key,
 			FilePath: em.FilePath, Language: basetypes.LanguageJava,
+			StartLine: line, EndLine: line,
 			Meta: map[string]any{
 				basetypes.MetaSource:     "env",
 				basetypes.MetaKey:        key,

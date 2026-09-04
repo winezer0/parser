@@ -39,6 +39,7 @@ func (m *parserOwnedNodeMaterializer) addConstantNode(id, name string, line, col
 		Name:              name,
 		FilePath:          m.em.FilePath,
 		StartLine:         line,
+		EndLine:           line,
 		StartCol:          col,
 		Language:          lang,
 		PkgName:           "inline",

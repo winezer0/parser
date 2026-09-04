@@ -70,6 +70,9 @@ func (h *CSharpHandler) Grammar() *tsitter.Language { return csharp.GetLanguage(
 // EachMatch runs once; local-variable captures are retained as node pointers for deferred type inference.
 func (h *CSharpHandler) ExtractNodes(src []byte, em *tsemitter.NodeEmitter, ctx *basetypes.HandlerCtx) {
 	em.PkgName = langutils.DerivePackageName(em.FilePath, em.Language, em.Root, src)
+	if hasCSharpTopLevelStatements(em.Root) {
+		em.SetFileMeta(basetypes.MetaTopLevelStatements, true)
+	}
 
 	seenCalls := make(map[string]bool)
 	tenv := make(typeEnv)
@@ -162,6 +165,31 @@ func (h *CSharpHandler) ExtractNodes(src []byte, em *tsemitter.NodeEmitter, ctx 
 		functionBodies:  functionBodies,
 		parameterTypes:  parameterTypes,
 	})
+}
+
+// hasCSharpTopLevelStatements detects the grammar fact emitted for executable
+// compilation-unit statements. It does not infer a Main method or framework
+// entrypoint from the file name.
+func hasCSharpTopLevelStatements(root *tsitter.Node) bool {
+	if root == nil {
+		return false
+	}
+	var walk func(*tsitter.Node) bool
+	walk = func(node *tsitter.Node) bool {
+		if node == nil {
+			return false
+		}
+		if node.Type() == "global_statement" {
+			return true
+		}
+		for i := 0; i < int(node.NamedChildCount()); i++ {
+			if walk(node.NamedChild(i)) {
+				return true
+			}
+		}
+		return false
+	}
+	return walk(root)
 }
 
 // ProcessStructuralFacts emits C# reads, writes, events, and indexers.

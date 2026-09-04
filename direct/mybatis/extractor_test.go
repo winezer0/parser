@@ -43,6 +43,9 @@ func TestMyBatisExtract_Basic(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
+	if len(result.Nodes) == 0 || result.Nodes[0].StartLine != 1 || result.Nodes[0].EndLine != 4 {
+		t.Fatalf("file node location = %d-%d, want 1-4", result.Nodes[0].StartLine, result.Nodes[0].EndLine)
+	}
 
 	var stmtCount int
 	for _, n := range result.Nodes {

@@ -120,6 +120,7 @@ func newMyBatisExtractionState(filePath string, src []byte, pc *basetypes.Parser
 	fileNode := basetypes.PrepareFileNode(basetypes.FileNodeSpec{
 		Name:     path.Base(filePath),
 		FilePath: filePath,
+		EndLine:  bytes.Count(src, []byte{'\n'}) + 1,
 		Language: "mybatis",
 	}, pc)
 	result.AddNode(fileNode)

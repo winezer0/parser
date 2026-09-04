@@ -32,6 +32,9 @@ type User struct {
 	for _, n := range tables {
 		tableNames = append(tableNames, n.Name)
 		if n.Name == "users" {
+			if n.StartLine != 3 || n.EndLine != 6 {
+				t.Errorf("table node location = %d-%d, want 3-6", n.StartLine, n.EndLine)
+			}
 			found = true
 		}
 	}

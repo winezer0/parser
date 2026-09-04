@@ -63,6 +63,7 @@ func (h *JavaHandler) ProcessPubSub(src []byte, em *tsemitter.NodeEmitter, ctx *
 			Kind:     basetypes.KindEvent,
 			Name:     e.topic,
 			FilePath: em.FilePath, Language: basetypes.LanguageJava,
+			StartLine: e.line, EndLine: e.line,
 			Meta: map[string]any{
 				basetypes.MetaEventKind:  basetypes.EventKindPubSub,
 				basetypes.MetaTopic:      e.topic,

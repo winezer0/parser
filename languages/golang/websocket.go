@@ -64,6 +64,7 @@ func (h *GoHandler) emitGoWebSocketEvents(events []goGinEvent, callerLookup func
 			Kind:     basetypes.KindEvent,
 			Name:     e.path,
 			FilePath: em.FilePath, Language: basetypes.LanguageGo,
+			StartLine: e.line, EndLine: e.line,
 			Meta: map[string]any{
 				basetypes.MetaEventKind:  basetypes.EventKindWebSocket,
 				basetypes.MetaPath:       e.path,
@@ -125,6 +126,7 @@ func (h *GoHandler) emitGoWebSocketEdges(src []byte, em *tsemitter.NodeEmitter, 
 			node := &basetypes.Node{
 				ID: nodeID, Kind: basetypes.KindEvent, Name: topic,
 				FilePath: em.FilePath, Language: basetypes.LanguageGo, Ecosys: "pubsub",
+				StartLine: line, EndLine: line,
 				Meta: map[string]any{basetypes.MetaEventKind: basetypes.EventKindPubSub, basetypes.MetaTransport: transportWebSocket, basetypes.MetaName: topic},
 			}
 			em.Result.AddNode(em.PrepareNode(node))

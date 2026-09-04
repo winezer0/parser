@@ -83,14 +83,19 @@ func (h *TSHandler) emitFastifyRoutes(index *basetypes.SyntaxFacts, src []byte, 
 				meta[basetypes.MetaPathParams] = paramNames
 			}
 			routeID := basetypes.ToNodeIDWithContext(basetypes.ToNode{NodeKind: basetypes.KindEvent, Ecosys: basetypes.FrameworkFastify, Name: method + ":" + canonical, IsResolved: true}, em.Context)
+			line := int(call.StartPoint().Row) + 1
 			node := &basetypes.Node{
 				ID: routeID, Kind: basetypes.KindEvent, Name: canonical,
-				FilePath: em.FilePath, Language: basetypes.LanguageTypeScript, Meta: meta,
+				FilePath: em.FilePath, Language: basetypes.LanguageTypeScript,
+				StartLine: line, EndLine: line,
+				Meta: meta,
 			}
 			em.Result.AddNode(em.PrepareNode(node))
 		}
 	}
+	searchFrom := 0
 	for _, match := range fastifyCallRe.FindAllStringSubmatch(text, -1) {
+		line := tsRouteMatchLine(text, match[0], &searchFrom)
 		router, method, rawPath := match[1], strings.ToUpper(match[2]), match[3]
 		if !receivers[router] {
 			continue
@@ -117,7 +122,7 @@ func (h *TSHandler) emitFastifyRoutes(index *basetypes.SyntaxFacts, src []byte, 
 			meta[basetypes.MetaPathParams] = paramNames
 		}
 		routeID := basetypes.ToNodeIDWithContext(basetypes.ToNode{NodeKind: basetypes.KindEvent, Ecosys: basetypes.FrameworkFastify, Name: method + ":" + canonical, IsResolved: true}, em.Context)
-		node := &basetypes.Node{ID: routeID, Kind: basetypes.KindEvent, Name: canonical, FilePath: em.FilePath, Language: basetypes.LanguageTypeScript, Meta: meta}
+		node := &basetypes.Node{ID: routeID, Kind: basetypes.KindEvent, Name: canonical, FilePath: em.FilePath, Language: basetypes.LanguageTypeScript, StartLine: line, EndLine: line, Meta: meta}
 		em.Result.AddNode(em.PrepareNode(node))
 	}
 	emitTSFastifyRouterFacts(text, em)
@@ -192,9 +197,9 @@ func emitTSFastifyRouterFacts(source string, em *tsemitter.NodeEmitter) {
 		}
 		seen[name] = true
 		id := basetypes.ToNodeIDWithContext(basetypes.ToNode{NodeKind: basetypes.KindEvent, Ecosys: basetypes.FrameworkFastify, Name: name, FilePath: em.FilePath, IsResolved: true}, em.Context)
-		node := &basetypes.Node{ID: id, Kind: basetypes.KindEvent, Name: name, FilePath: em.FilePath, Language: basetypes.LanguageTypeScript, Meta: fact.Meta()}
+		node := &basetypes.Node{ID: id, Kind: basetypes.KindEvent, Name: name, FilePath: em.FilePath, Language: basetypes.LanguageTypeScript, StartLine: fact.Line, EndLine: fact.Line, Meta: fact.Meta()}
 		em.Result.AddNode(em.PrepareNode(node))
-		em.Result.AddEdge(em.PrepareEdge(&basetypes.Edge{From: em.FileID, To: id, Kind: basetypes.EdgeEmits, SourceFile: em.FilePath, Origin: basetypes.OriginASTInferred}))
+		em.Result.AddEdge(em.PrepareEdge(&basetypes.Edge{From: em.FileID, To: id, Kind: basetypes.EdgeEmits, SourceFile: em.FilePath, Line: fact.Line, Origin: basetypes.OriginASTInferred}))
 	}
 }
 
@@ -202,40 +207,44 @@ func emitTSFastifyRouterFacts(source string, em *tsemitter.NodeEmitter) {
 func tsFastifyExportFacts(source, filePath string) []basetypes.RouterFact {
 	name := tsFastifyModuleName(filePath)
 	var facts []basetypes.RouterFact
+	searchFrom := 0
 	for _, match := range fastifyExportFunctionRe.FindAllStringSubmatch(source, -1) {
 		alias := name
 		if match[1] != "" {
 			alias = match[1]
 		}
-		facts = append(facts, tsFastifyExportFact(alias, match[2]))
+		facts = append(facts, tsFastifyExportFact(alias, match[2], tsRouteMatchLine(source, match[0], &searchFrom)))
 	}
+	searchFrom = 0
 	for _, match := range fastifyESExportFunctionRe.FindAllStringSubmatch(source, -1) {
 		alias := name
 		if match[1] != "" {
 			alias = match[1]
 		}
-		facts = append(facts, tsFastifyExportFact(alias, match[2]))
+		facts = append(facts, tsFastifyExportFact(alias, match[2], tsRouteMatchLine(source, match[0], &searchFrom)))
 	}
+	searchFrom = 0
 	for _, match := range fastifyExportArrowRe.FindAllStringSubmatch(source, -1) {
-		facts = append(facts, tsFastifyExportFact(name, match[1]))
+		facts = append(facts, tsFastifyExportFact(name, match[1], tsRouteMatchLine(source, match[0], &searchFrom)))
 	}
 	return facts
 }
 
 // tsFastifyExportFact builds an exported plugin RouterFact.
-func tsFastifyExportFact(name, receiver string) basetypes.RouterFact {
-	return basetypes.RouterFact{Framework: basetypes.FrameworkFastify, FrameworkProof: "export_function", RouterSymbol: name, ParentRouter: receiver, Operation: basetypes.RouterOperationExport, Origin: basetypes.OriginASTResolved, ResolutionState: basetypes.RouterResolutionResolved}
+func tsFastifyExportFact(name, receiver string, line int) basetypes.RouterFact {
+	return basetypes.RouterFact{Framework: basetypes.FrameworkFastify, FrameworkProof: "export_function", RouterSymbol: name, ParentRouter: receiver, Operation: basetypes.RouterOperationExport, Line: line, Origin: basetypes.OriginASTResolved, ResolutionState: basetypes.RouterResolutionResolved}
 }
 
 // tsFastifyMountFacts extracts register prefix facts from one file.
 func tsFastifyMountFacts(source string) []basetypes.RouterFact {
 	var facts []basetypes.RouterFact
+	searchFrom := 0
 	for _, match := range fastifyPluginMountRe.FindAllStringSubmatch(source, -1) {
 		plugin := tsFastifyPluginSymbol(match[2])
 		if plugin == "" {
 			continue
 		}
-		facts = append(facts, basetypes.RouterFact{Framework: basetypes.FrameworkFastify, FrameworkProof: "register_plugin_prefix", RouterSymbol: plugin, ParentRouter: match[1], Operation: basetypes.RouterOperationMount, RawPath: match[3], NormalizedPath: match[3], Origin: basetypes.OriginASTResolved, ResolutionState: basetypes.RouterResolutionResolved})
+		facts = append(facts, basetypes.RouterFact{Framework: basetypes.FrameworkFastify, FrameworkProof: "register_plugin_prefix", RouterSymbol: plugin, ParentRouter: match[1], Operation: basetypes.RouterOperationMount, RawPath: match[3], NormalizedPath: match[3], Line: tsRouteMatchLine(source, match[0], &searchFrom), Origin: basetypes.OriginASTResolved, ResolutionState: basetypes.RouterResolutionResolved})
 	}
 	return facts
 }

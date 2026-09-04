@@ -36,6 +36,15 @@ func TestMineRNNativeEmitsObjC(t *testing.T) {
 	if !found {
 		t.Fatal("expected EdgeListensOn for RN native event")
 	}
+	for _, node := range result.Nodes {
+		if node != nil && node.Kind == basetypes.KindEvent && node.Name == "onProgress" {
+			if node.StartLine != 2 || node.EndLine != 2 {
+				t.Fatalf("RN event location = %d-%d, want 2-2", node.StartLine, node.EndLine)
+			}
+			return
+		}
+	}
+	t.Fatal("expected RN native event node")
 }
 
 func TestMineRNNativeEmitsSwift(t *testing.T) {

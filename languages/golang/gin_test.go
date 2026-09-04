@@ -227,6 +227,9 @@ func SetupWS() {
 	for _, n := range events {
 		if n.Name == "/ws" {
 			found = true
+			if n.StartLine <= 0 || n.EndLine != n.StartLine {
+				t.Fatalf("WebSocket route location = %d-%d, want a valid single-line location", n.StartLine, n.EndLine)
+			}
 			break
 		}
 	}

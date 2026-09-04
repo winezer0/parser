@@ -121,7 +121,7 @@ func emitSpringConfigKey(typeID, key string, em *tsemitter.NodeEmitter) {
 			node := &basetypes.Node{
 				Kind:     basetypes.KindConfigKey,
 				Name:     key,
-				FilePath: n.FilePath, Language: basetypes.LanguageJava, StartLine: n.StartLine,
+				FilePath: n.FilePath, Language: basetypes.LanguageJava, StartLine: n.StartLine, EndLine: n.EndLine,
 				Meta: map[string]any{
 					basetypes.MetaSource: "spring", basetypes.MetaKey: key, basetypes.MetaContractID: contractID,
 				},

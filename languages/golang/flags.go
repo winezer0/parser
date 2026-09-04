@@ -78,6 +78,7 @@ func (h *GoHandler) emitGoFlagChecks(events []goFlagEvent, callerLookup func(lin
 			node := &basetypes.Node{
 				ID: flagID, Kind: basetypes.KindFlag, Name: e.name,
 				FilePath: em.FilePath, Language: basetypes.LanguageGo,
+				StartLine: e.line, EndLine: e.line,
 				Meta: map[string]any{basetypes.MetaProvider: e.provider, basetypes.MetaName: e.name},
 			}
 			em.Result.AddNode(em.PrepareNode(node))

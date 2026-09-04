@@ -40,6 +40,7 @@ func (h *GoHandler) detectGoORMModel(structNode *sitter.Node, src []byte, ownerI
 	node := &basetypes.Node{
 		ID: tableID, Kind: basetypes.KindTable, Name: tableName,
 		FilePath: firstFilePath(em.Result), Language: basetypes.LanguageGo,
+		StartLine: startLine, EndLine: int(structNode.EndPoint().Row) + 1,
 		Meta: map[string]any{basetypes.MetaORM: "gorm", basetypes.MetaTableName: tableName, basetypes.MetaDerivation: binding, basetypes.MetaSource: "go-orm", basetypes.MetaDialect: "orm"},
 	}
 	em.Result.AddNode(em.PrepareNode(node))

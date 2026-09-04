@@ -53,10 +53,12 @@ func mineRNNativeEmits(src []byte, re *regexp.Regexp, callerLookup func(line int
 			continue
 		}
 		eventNode := &basetypes.Node{
-			Kind:     basetypes.KindEvent,
-			Name:     name,
-			FilePath: filePath,
-			Language: language,
+			Kind:      basetypes.KindEvent,
+			Name:      name,
+			FilePath:  filePath,
+			Language:  language,
+			StartLine: line,
+			EndLine:   line,
 			Meta: map[string]any{
 				basetypes.MetaEventKind: basetypes.EventKindPubSub,
 				basetypes.MetaTransport: RNNativeEventTransport,

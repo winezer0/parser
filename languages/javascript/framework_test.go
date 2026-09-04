@@ -195,6 +195,9 @@ func hasJSRouterFact(result *basetypes.ExtractionResult, framework, operation, s
 			continue
 		}
 		if node.Meta[basetypes.MetaRouterOperation] == operation && node.Meta[basetypes.MetaRouterSymbol] == symbol && node.Meta[basetypes.MetaRouterParent] == parent && node.Meta[basetypes.MetaPath] == path {
+			if node.StartLine <= 0 || node.EndLine != node.StartLine {
+				return false
+			}
 			return true
 		}
 	}
@@ -203,7 +206,7 @@ func hasJSRouterFact(result *basetypes.ExtractionResult, framework, operation, s
 
 func hasJSFastifyRoute(result *basetypes.ExtractionResult, path, router string) bool {
 	for _, node := range result.Nodes {
-		if node != nil && node.Meta[basetypes.MetaFramework] == basetypes.FrameworkFastify && node.Meta[basetypes.MetaPath] == path && node.Meta[basetypes.MetaRouterSymbol] == router {
+		if node != nil && node.Meta[basetypes.MetaFramework] == basetypes.FrameworkFastify && node.Meta[basetypes.MetaPath] == path && node.Meta[basetypes.MetaRouterSymbol] == router && node.StartLine > 0 && node.EndLine == node.StartLine {
 			return true
 		}
 	}

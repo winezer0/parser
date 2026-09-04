@@ -29,6 +29,9 @@ func GetPort() int {
 	found := false
 	for _, n := range configKeys {
 		if n.Name == "server.port" {
+			if n.StartLine != 6 || n.EndLine != 6 {
+				t.Errorf("config node location = %d-%d, want 6-6", n.StartLine, n.EndLine)
+			}
 			found = true
 			break
 		}

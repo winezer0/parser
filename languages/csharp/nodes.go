@@ -111,6 +111,9 @@ func (h *CSharpHandler) emitMethod(m prequery.QueryResult, em *tsemitter.NodeEmi
 		return
 	}
 	meta := map[string]any{basetypes.MetaReceiver: className}
+	if isStaticMember(def.Node, src) {
+		meta[basetypes.MetaIsStatic] = true
+	}
 	stampCSharpFunctionShape(def.Node, src, meta)
 	id := csAddMemberNode(em, name, basetypes.KindMethod, def.StartLine+1, def.EndLine+1,
 		langutils.CountFieldParameterRange(def.Node, "parameters", src), meta, className)

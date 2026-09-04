@@ -114,6 +114,7 @@ func (h *GoHandler) emitGoGinRoutes(events []goGinEvent, callerLookup func(line 
 			node := &basetypes.Node{
 				ID: routeID, Kind: basetypes.KindEvent, Name: canonical,
 				FilePath: em.FilePath, Language: basetypes.LanguageGo,
+				StartLine: e.line, EndLine: e.line,
 				Meta: meta,
 			}
 			em.Result.AddNode(em.PrepareNode(node))

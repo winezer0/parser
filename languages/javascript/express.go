@@ -175,8 +175,9 @@ func (h *JSHandler) mineJSExpressRoutes(src []byte, em *tsemitter.NodeEmitter, i
 // emitJSExpressRouterFacts emits local export and mount facts for cross-file resolution.
 func emitJSExpressRouterFacts(source string, em *tsemitter.NodeEmitter) {
 	facts := jsExpressExportFacts(source, em.FilePath)
+	searchFrom := 0
 	for _, match := range jsExpressMountRe.FindAllStringSubmatch(source, -1) {
-		facts = append(facts, basetypes.RouterFact{Framework: basetypes.FrameworkExpress, FrameworkProof: "use_mount", RouterSymbol: match[3], ParentRouter: match[1], Operation: basetypes.RouterOperationMount, RawPath: match[2], NormalizedPath: match[2], Origin: basetypes.OriginASTResolved, ResolutionState: basetypes.RouterResolutionResolved})
+		facts = append(facts, basetypes.RouterFact{Framework: basetypes.FrameworkExpress, FrameworkProof: "use_mount", RouterSymbol: match[3], ParentRouter: match[1], Operation: basetypes.RouterOperationMount, RawPath: match[2], NormalizedPath: match[2], Line: jsRouteMatchLine(source, match[0], &searchFrom), Origin: basetypes.OriginASTResolved, ResolutionState: basetypes.RouterResolutionResolved})
 	}
 	seen := map[string]bool{}
 	for _, fact := range facts {
@@ -187,9 +188,9 @@ func emitJSExpressRouterFacts(source string, em *tsemitter.NodeEmitter) {
 		}
 		seen[name] = true
 		id := basetypes.ToNodeIDWithContext(basetypes.ToNode{NodeKind: basetypes.KindEvent, Ecosys: basetypes.FrameworkExpress, Name: name, FilePath: em.FilePath, IsResolved: true}, em.Context)
-		node := &basetypes.Node{ID: id, Kind: basetypes.KindEvent, Name: name, FilePath: em.FilePath, Language: basetypes.LanguageJavaScript, Meta: fact.Meta()}
+		node := &basetypes.Node{ID: id, Kind: basetypes.KindEvent, Name: name, FilePath: em.FilePath, Language: basetypes.LanguageJavaScript, StartLine: fact.Line, EndLine: fact.Line, Meta: fact.Meta()}
 		em.Result.AddNode(em.PrepareNode(node))
-		em.Result.AddEdge(em.PrepareEdge(&basetypes.Edge{From: em.FileID, To: id, Kind: basetypes.EdgeEmits, SourceFile: em.FilePath, Origin: basetypes.OriginASTInferred}))
+		em.Result.AddEdge(em.PrepareEdge(&basetypes.Edge{From: em.FileID, To: id, Kind: basetypes.EdgeEmits, SourceFile: em.FilePath, Line: fact.Line, Origin: basetypes.OriginASTInferred}))
 	}
 }
 
@@ -198,14 +199,35 @@ func jsExpressExportFacts(source, filePath string) []basetypes.RouterFact {
 	var facts []basetypes.RouterFact
 	alias := filepath.Base(filePath)
 	alias = strings.TrimSuffix(alias, filepath.Ext(alias))
+	searchFrom := 0
 	for _, match := range jsExpressExportRe.FindAllStringSubmatch(source, -1) {
+		line := jsRouteMatchLine(source, match[0], &searchFrom)
 		if match[1] == "async" || match[1] == "function" {
 			continue
 		}
-		facts = append(facts, basetypes.RouterFact{Framework: basetypes.FrameworkExpress, FrameworkProof: "export_router", RouterSymbol: alias, ParentRouter: match[1], Operation: basetypes.RouterOperationExport, Origin: basetypes.OriginASTResolved, ResolutionState: basetypes.RouterResolutionResolved})
+		facts = append(facts, basetypes.RouterFact{Framework: basetypes.FrameworkExpress, FrameworkProof: "export_router", RouterSymbol: alias, ParentRouter: match[1], Operation: basetypes.RouterOperationExport, Line: line, Origin: basetypes.OriginASTResolved, ResolutionState: basetypes.RouterResolutionResolved})
 	}
 	if len(facts) == 0 && strings.Contains(source, "export default") {
-		facts = append(facts, basetypes.RouterFact{Framework: basetypes.FrameworkExpress, FrameworkProof: "export_router", RouterSymbol: alias, ParentRouter: alias, Operation: basetypes.RouterOperationExport, Origin: basetypes.OriginASTInferredFallback, ResolutionState: basetypes.RouterResolutionCandidate})
+		facts = append(facts, basetypes.RouterFact{Framework: basetypes.FrameworkExpress, FrameworkProof: "export_router", RouterSymbol: alias, ParentRouter: alias, Operation: basetypes.RouterOperationExport, Line: strings.Count(source[:strings.Index(source, "export default")], "\n") + 1, Origin: basetypes.OriginASTInferredFallback, ResolutionState: basetypes.RouterResolutionCandidate})
 	}
 	return facts
+}
+
+func jsRouteMatchLine(source, match string, searchFrom *int) int {
+	start := 0
+	if searchFrom != nil && *searchFrom >= 0 {
+		start = *searchFrom
+	}
+	if start > len(source) {
+		return 0
+	}
+	offset := strings.Index(source[start:], match)
+	if offset < 0 {
+		return 0
+	}
+	offset += start
+	if searchFrom != nil {
+		*searchFrom = offset + len(match)
+	}
+	return strings.Count(source[:offset], "\n") + 1
 }

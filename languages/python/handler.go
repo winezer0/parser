@@ -1,6 +1,7 @@
 package python
 
 import (
+	"strings"
 	"unicode"
 
 	"github.com/winezer0/parser/basetypes"
@@ -68,6 +69,9 @@ func (h *PyHandler) Grammar() *tsitter.Language { return python.GetLanguage() }
 // ExtractNodes extracts graph nodes and edges from a Python source file.
 func (h *PyHandler) ExtractNodes(src []byte, em *tsemitter.NodeEmitter, ctx *basetypes.HandlerCtx) {
 	em.PkgName = langutils.DerivePackageName(em.FilePath, em.Language, em.Root, src)
+	if hasPythonMainGuard(em.Root, src) {
+		em.SetFileMeta(basetypes.MetaScriptEntrypoint, true)
+	}
 	hc := &pyHandlerContext{
 		tenv:            make(typeEnv),
 		imports:         make(map[string]string),
@@ -174,6 +178,36 @@ func (h *PyHandler) ExtractNodes(src []byte, em *tsemitter.NodeEmitter, ctx *bas
 
 	ctx.Set(pyCtxKey, hc)
 	hc.functionBodies = langutils.BuildFunctionBodyIndex(em.Root, basetypes.BuildFuncRangeIndex(em.Result), "function_definition")
+}
+
+// hasPythonMainGuard recognizes the AST-level script launcher idiom without
+// classifying an arbitrary function named main as a process entrypoint.
+func hasPythonMainGuard(root *tsitter.Node, src []byte) bool {
+	if root == nil {
+		return false
+	}
+	var walk func(*tsitter.Node) bool
+	walk = func(node *tsitter.Node) bool {
+		if node == nil {
+			return false
+		}
+		if node.Type() == "if_statement" {
+			condition := node.ChildByFieldName("condition")
+			text := strings.Join(strings.Fields(condition.Content(src)), " ")
+			text = strings.Trim(text, "()")
+			if text == `__name__ == "__main__"` || text == `__name__ == '__main__'` ||
+				text == `"__main__" == __name__` || text == `'__main__' == __name__` {
+				return true
+			}
+		}
+		for i := 0; i < int(node.NamedChildCount()); i++ {
+			if walk(node.NamedChild(i)) {
+				return true
+			}
+		}
+		return false
+	}
+	return walk(root)
 }
 
 // ProcessStructuralFacts emits Python reads, writes, and value-reference facts.

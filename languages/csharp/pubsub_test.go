@@ -27,6 +27,9 @@ func TestCSharpPubSubTopicUsesResolvedEventID(t *testing.T) {
 	if strings.HasPrefix(node.ID, "UNRS::") {
 		t.Fatalf("expected resolved event node ID, got %q", node.ID)
 	}
+	if node.StartLine != 3 || node.EndLine != 3 {
+		t.Fatalf("event node location = %d-%d, want 3-3", node.StartLine, node.EndLine)
+	}
 	if !hasCSharpPubSubEdgeTo(result.Edges, node.ID) {
 		t.Fatalf("expected EdgeEmits to %q", node.ID)
 	}

@@ -30,7 +30,7 @@ func (h *TSHandler) ProcessWebSocket(src []byte, em *tsemitter.NodeEmitter, ctx 
 			Name:     path,
 			FilePath: em.FilePath,
 			QualName: "route::ws",
-			Language: basetypes.LanguageTypeScript,
+			Language: basetypes.LanguageTypeScript, StartLine: line, EndLine: line,
 			Meta: map[string]any{
 				basetypes.MetaEventKind:  basetypes.EventKindWebSocket,
 				basetypes.MetaPath:       path,
@@ -170,6 +170,7 @@ func (h *TSHandler) ProcessConfigKeys(src []byte, em *tsemitter.NodeEmitter, ctx
 		node := &basetypes.Node{
 			ID: keyID, Kind: basetypes.KindConfigKey, Name: key,
 			FilePath: em.FilePath, Language: basetypes.LanguageTypeScript, Ecosys: "env",
+			StartLine: line, EndLine: line,
 			Meta: map[string]any{
 				basetypes.MetaSource:     "env",
 				basetypes.MetaKey:        key,
