@@ -156,19 +156,11 @@ func (h *JSHandler) emitImport(m prequery.QueryResult, em *tsemitter.NodeEmitter
 		ArgCount:   nil,
 		IsResolved: true,
 	}, em.Context)
-	node := &basetypes.Node{
-		ID:        importNodeID,
-		Kind:      basetypes.KindImport,
-		Name:      path,
-		FilePath:  em.FilePath,
-		StartLine: line,
-		StartCol:  0,
-		EndLine:   line,
-		EndCol:    0,
-		Language:  basetypes.LanguageJavaScript,
-		Meta:      meta,
-	}
-	em.Result.AddNode(em.PrepareNode(node))
+	em.Result.AddNode(em.Node(tsemitter.NodeSpec{
+		ID: importNodeID, Kind: basetypes.KindImport, Name: path, FilePath: em.FilePath,
+		StartLine: line, StartCol: 0, EndLine: line, EndCol: 0,
+		Language: basetypes.LanguageJavaScript, Meta: meta,
+	}))
 	em.Result.AddEdge(em.Edge(tsemitter.EdgeSpec{From: em.FileID, To: basetypes.ToNode{ID: importNodeID, IsResolved: true}, Kind: basetypes.EdgeContains, Line: line}))
 	moduleImportToNode := basetypes.ToNode{NodeKind: basetypes.KindImport, PkgName: path, Name: path, ImportType: basetypes.ImportTypeModule, Language: basetypes.LanguageJavaScript, IsResolved: false}
 	edgeMeta := map[string]any(nil)
@@ -222,12 +214,11 @@ func (h *JSHandler) emitDynamicImport(m prequery.QueryResult, em *tsemitter.Node
 		ArgCount:   nil,
 		IsResolved: true,
 	}, em.Context)
-	node := &basetypes.Node{
+	em.Result.AddNode(em.Node(tsemitter.NodeSpec{
 		ID: importNodeID, Kind: basetypes.KindImport, Name: path, FilePath: em.FilePath,
 		StartLine: line, StartCol: 0, EndLine: line, EndCol: 0, Language: basetypes.LanguageJavaScript,
 		Meta: basetypes.ApplyImportClassificationMeta(map[string]any{basetypes.MetaPath: path}, importSource),
-	}
-	em.Result.AddNode(em.PrepareNode(node))
+	}))
 	em.Result.AddEdge(em.Edge(tsemitter.EdgeSpec{From: em.FileID, To: basetypes.ToNode{ID: importNodeID, IsResolved: true}, Kind: basetypes.EdgeContains, Line: line}))
 
 	toNode := basetypes.ToNode{NodeKind: basetypes.KindImport, PkgName: path, Name: path, ImportType: basetypes.ImportTypeModule, Language: basetypes.LanguageJavaScript, IsResolved: false}
@@ -256,15 +247,13 @@ func (h *JSHandler) emitReExport(m prequery.QueryResult, em *tsemitter.NodeEmitt
 		ArgCount:   nil,
 		IsResolved: true,
 	}, em.Context)
-	node := &basetypes.Node{
+	em.Result.AddNode(em.Node(tsemitter.NodeSpec{
 		ID: reexportNodeID, Kind: basetypes.KindImport, Name: path, FilePath: em.FilePath,
 		StartLine: line, StartCol: 0, EndLine: line, EndCol: 0, Language: basetypes.LanguageJavaScript,
 		Meta: basetypes.ApplyImportClassificationMeta(map[string]any{
-			basetypes.MetaPath:       path,
-			basetypes.MetaIsReexport: true,
+			basetypes.MetaPath: path, basetypes.MetaIsReexport: true,
 		}, importSource),
-	}
-	em.Result.AddNode(em.PrepareNode(node))
+	}))
 	em.Result.AddEdge(em.Edge(tsemitter.EdgeSpec{From: em.FileID, To: basetypes.ToNode{ID: reexportNodeID, IsResolved: true}, Kind: basetypes.EdgeContains, Line: line}))
 	for _, binding := range jsReExportBindings(m.Captures["reexport.def"].Node.Content(src)) {
 		toNode := basetypes.ToNode{NodeKind: basetypes.KindImport, PkgName: path, Name: binding.imported, ImportType: basetypes.ImportTypeModule, Language: basetypes.LanguageJavaScript, IsResolved: false}
@@ -352,11 +341,11 @@ func (h *JSHandler) emitRequire(m prequery.QueryResult, em *tsemitter.NodeEmitte
 		ArgCount:   nil,
 		IsResolved: true,
 	}, em.Context)
-	node := &basetypes.Node{
+	em.Result.AddNode(em.Node(tsemitter.NodeSpec{
 		ID: importNodeID, Kind: basetypes.KindImport, Name: path, FilePath: em.FilePath,
 		StartLine: line, StartCol: 0, EndLine: line, EndCol: 0,
-		Language: basetypes.LanguageJavaScript, Meta: meta}
-	em.Result.AddNode(em.PrepareNode(node))
+		Language: basetypes.LanguageJavaScript, Meta: meta,
+	}))
 	em.Result.AddEdge(em.Edge(tsemitter.EdgeSpec{From: em.FileID, To: basetypes.ToNode{ID: importNodeID, IsResolved: true}, Kind: basetypes.EdgeContains, Line: line}))
 	importToNode := basetypes.ToNode{NodeKind: basetypes.KindImport, PkgName: path, Name: path, ImportType: basetypes.ImportTypeModule, Language: basetypes.LanguageJavaScript, IsResolved: false, Alias: alias}
 	var edgeMeta map[string]any
