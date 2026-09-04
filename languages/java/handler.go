@@ -87,8 +87,6 @@ func (h *JavaHandler) ExtractNodes(src []byte, em *tsemitter.NodeEmitter, ctx *b
 	if em.PkgName != "" {
 		stampScopePkg(em.Result, em.PkgName)
 	}
-	// Post-processing: aggregate Shape from emitted field nodes to type nodes
-	h.buildJavaShapes(em)
 	langutils.CaptureValueRefCandidates(em, src)
 	langutils.CaptureFnValueCandidates(em, src)
 
