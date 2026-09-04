@@ -10,8 +10,7 @@ import (
 )
 
 // emitJSXRenderEdges emits JSX render edges
-func (h *JSHandler) emitJSXRenderEdges(parentID string, body *sitter.Node, src []byte, filePath string, result *basetypes.ExtractionResult) {
-	em := tsemitter.NewNodeEmitter(nil, filePath, "", basetypes.LanguageJavaScript, result)
+func (h *JSHandler) emitJSXRenderEdges(parentID string, body *sitter.Node, src []byte, filePath string, result *basetypes.ExtractionResult, em *tsemitter.NodeEmitter) {
 	if body == nil || parentID == "" {
 		return
 	}
@@ -43,9 +42,10 @@ func (h *JSHandler) emitJSXRenderEdges(parentID string, body *sitter.Node, src [
 			continue
 		}
 		toNode := basetypes.ToNode{Name: name, Language: basetypes.LanguageJavaScript, NodeKind: basetypes.KindType, IsResolved: false}
-		edge := em.Edge(tsemitter.EdgeSpec{From: parentID, To: toNode, Kind: basetypes.EdgeRendersChild, Line: line, Meta: map[string]any{basetypes.MetaChildName: name}})
-		edge.Origin = basetypes.OriginASTInferred
-		result.AddEdge(edge)
+		result.AddEdge(em.Edge(tsemitter.EdgeSpec{
+			From: parentID, To: toNode, Kind: basetypes.EdgeRendersChild, Line: line,
+			Origin: basetypes.OriginASTInferred, Meta: map[string]any{basetypes.MetaChildName: name},
+		}))
 	}
 }
 

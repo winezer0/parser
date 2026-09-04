@@ -300,7 +300,7 @@ func (h *JSHandler) ProcessFramework(src []byte, em *tsemitter.NodeEmitter, ctx 
 			continue
 		}
 		if entry, ok := functionBodies.ByID[n.ID]; ok && entry.Body != nil {
-			h.emitJSXRenderEdges(n.ID, entry.Body, src, em.FilePath, em.Result)
+			h.emitJSXRenderEdges(n.ID, entry.Body, src, em.FilePath, em.Result, em)
 		}
 	}
 	langutils.ApplyFrameworkTemplatePasses(src, em.FilePath, em.FileID, basetypes.LanguageJavaScript, em.Result, em.Context)
