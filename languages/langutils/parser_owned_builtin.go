@@ -38,7 +38,7 @@ func (m *parserOwnedNodeMaterializer) addParserOwnedTypeNode(id, name, lang, pkg
 		PkgName: pkgName, SystemLayer: layer, ModuleClass: basetypes.ModuleStandardLibrary,
 		ResolutionState: basetypes.ResolutionExternal, DeclarationOrigin: basetypes.DeclarationSynthetic,
 	})
-	// Parser-owned identities are intentionally file-less; PrepareNode fills the
+	// Parser-owned identities are intentionally file-less; NodeEmitter fills the
 	// parser file for ordinary declarations, which must not leak into this ID.
 	node.FilePath = ""
 	node.QualName = ""
