@@ -112,39 +112,28 @@ func (h *PyHandler) detectPyPubsubCall(
 	if topic == "" {
 		return
 	}
-	node := &basetypes.Node{
-		Kind:      basetypes.KindEvent,
-		Name:      topic,
-		FilePath:  filePath,
-		StartLine: line,
-		EndLine:   line,
-		Language:  basetypes.LanguagePython,
+	node := em.Node(tsemitter.NodeSpec{
+		Kind: basetypes.KindEvent, Name: topic, FilePath: filePath,
+		StartLine: line, EndLine: line, Language: basetypes.LanguagePython,
 		Meta: map[string]any{
-			basetypes.MetaEventKind:  basetypes.EventKindPubSub,
-			basetypes.MetaTopic:      topic,
-			basetypes.MetaTransport:  transport,
-			basetypes.MetaRole:       basetypes.PubSubRoleUnknown,
+			basetypes.MetaEventKind: basetypes.EventKindPubSub, basetypes.MetaTopic: topic,
+			basetypes.MetaTransport: transport, basetypes.MetaRole: basetypes.PubSubRoleUnknown,
 			basetypes.MetaContractID: graphrelations.BuildTopicContractID(transport, "", topic),
 		},
-	}
-	node = em.PrepareNode(node)
+	})
 	result.AddNode(node)
 	edgeKind := basetypes.EdgeEmits
 	if info.role == "subscribe" {
 		edgeKind = basetypes.EdgeListensOn
 	}
-	edge := &basetypes.Edge{
-		From: callerID, To: node.ID,
-		Kind: edgeKind, SourceFile: filePath, Line: line,
-		Origin: basetypes.OriginASTInferred,
+	result.AddEdge(em.Edge(tsemitter.EdgeSpec{
+		From: callerID, To: basetypes.ToNodeFromID(node.ID), Kind: edgeKind,
+		SourceFile: filePath, Line: line, Origin: basetypes.OriginASTInferred,
 		Meta: map[string]any{
-			basetypes.MetaTransport: transport,
-			basetypes.MetaRole:      info.role,
-			basetypes.MetaTopic:     topic,
-			basetypes.MetaMethod:    methodName,
+			basetypes.MetaTransport: transport, basetypes.MetaRole: info.role,
+			basetypes.MetaTopic: topic, basetypes.MetaMethod: methodName,
 		},
-	}
-	result.AddEdge(em.PrepareEdge(edge))
+	}))
 }
 
 // hasPyPubsubImport checks whether the file imports include a known publish or subscribe library.
