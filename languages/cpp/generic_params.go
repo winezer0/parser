@@ -11,7 +11,7 @@ import (
 
 // emitCppTemplateParams extracts template parameters from template_declaration and generates KindGenericParam nodes  template_declaration  KindGenericParam
 // Traverses upward through parent nodes to find the template_declaration containing the current declaration
-func (h *CppHandler) emitCppTemplateParams(declNode *sitter.Node, ownerID string, src []byte, filePath string, result *basetypes.ExtractionResult, pc *basetypes.ParserContext, em *tsemitter.NodeEmitter) {
+func (h *CppHandler) emitCppTemplateParams(declNode *sitter.Node, ownerID string, src []byte, filePath string, result *basetypes.ExtractionResult, em *tsemitter.NodeEmitter) {
 	if declNode == nil {
 		return
 	}
@@ -37,10 +37,10 @@ func (h *CppHandler) emitCppTemplateParams(declNode *sitter.Node, ownerID string
 				continue
 			}
 			line := int(param.StartPoint().Row) + 1
-			gpID := basetypes.ToNodeIDWithContext(basetypes.ToNode{
+			gpID := em.ToNodeID(basetypes.ToNode{
 				NodeKind: basetypes.KindGenericParam, FilePath: filePath,
 				Name: paramName, StartLine: line, IsResolved: true,
-			}, pc)
+			})
 			meta := map[string]any{}
 			if constraint := cppTemplateParamConstraint(param, src); constraint != "" {
 				meta[basetypes.MetaBound] = constraint

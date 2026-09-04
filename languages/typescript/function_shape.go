@@ -55,7 +55,6 @@ func (h *TSHandler) emitTSFunctionShape(node *sitter.Node, src []byte, target *b
 func (h *TSHandler) emitTSParamNodes(ownerID string, params *sitter.Node, src []byte, em *tsemitter.NodeEmitter, declLine int) {
 	filePath := em.FilePath
 	result := em.Result
-	pc := em.ContextSnapshot()
 	if params == nil {
 		return
 	}
@@ -81,7 +80,7 @@ func (h *TSHandler) emitTSParamNodes(ownerID string, params *sitter.Node, src []
 			continue
 		}
 		typeName := tsParamTypeRaw(decl, src)
-		paramID := tsParamNodeID(name, pos, filePath, declLine, pc)
+		paramID := tsParamNodeID(name, pos, filePath, declLine, em)
 		meta := map[string]any{basetypes.MetaPosition: pos}
 		if isVariadic {
 			meta[basetypes.MetaVariadic] = true
@@ -143,7 +142,6 @@ func (h *TSHandler) emitTSReturnEdges(ownerID, returnText string, line int, em *
 func (h *TSHandler) emitTSGenericParamNodes(ownerID string, decl *sitter.Node, src []byte, em *tsemitter.NodeEmitter, line int) {
 	filePath := em.FilePath
 	result := em.Result
-	pc := em.ContextSnapshot()
 	tparams := tsTypeParams(decl, src)
 	if len(tparams) == 0 {
 		return
@@ -155,7 +153,7 @@ func (h *TSHandler) emitTSGenericParamNodes(ownerID string, decl *sitter.Node, s
 		}
 		tn := basetypes.ToNode{NodeKind: basetypes.KindGenericParam, FilePath: filePath, TypeName: "", Name: name, IsResolved: true}
 		tn.StartLine = line
-		gpID := basetypes.ToNodeIDWithContext(tn, pc)
+		gpID := em.ToNodeID(tn)
 		meta := map[string]any{}
 		if b := tp["bound"]; b != "" {
 			meta[basetypes.MetaBound] = b

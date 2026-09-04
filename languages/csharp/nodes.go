@@ -105,7 +105,7 @@ func (h *CSharpHandler) emitMethod(m prequery.QueryResult, em *tsemitter.NodeEmi
 	if id == "" {
 		return
 	}
-	typeID := csharpContainerID(em.FilePath, container, src, em.PkgName, em.ContextSnapshot())
+	typeID := csharpContainerID(em.FilePath, container, src, em.PkgName, em)
 	em.Result.AddEdge(em.Edge(tsemitter.EdgeSpec{From: id, To: basetypes.ToNode{ID: typeID, IsResolved: true}, Kind: basetypes.EdgeMemberOf, Line: def.StartLine + 1}))
 	if tp := m.Captures["method.type_params"]; tp != nil {
 		langutils.EmitGenericParams(id, tp.Node, src, em, def.StartLine+1, "type_parameter")
@@ -131,7 +131,7 @@ func (h *CSharpHandler) emitConstructor(m prequery.QueryResult, em *tsemitter.No
 	if id == "" {
 		return
 	}
-	typeID := csharpContainerID(em.FilePath, container, src, em.PkgName, em.ContextSnapshot())
+	typeID := csharpContainerID(em.FilePath, container, src, em.PkgName, em)
 	em.Result.AddEdge(em.Edge(tsemitter.EdgeSpec{From: id, To: basetypes.ToNode{ID: typeID, IsResolved: true}, Kind: basetypes.EdgeMemberOf, Line: def.StartLine + 1}))
 	h.emitCSFunctionShapeSubGraph(id, def.Node, src, em.FilePath, def.StartLine+1, em)
 }
@@ -160,7 +160,7 @@ func (h *CSharpHandler) emitField(m prequery.QueryResult, em *tsemitter.NodeEmit
 	if id == "" {
 		return
 	}
-	typeID := csharpContainerID(em.FilePath, container, src, em.PkgName, em.ContextSnapshot())
+	typeID := csharpContainerID(em.FilePath, container, src, em.PkgName, em)
 	em.Result.AddEdge(em.Edge(tsemitter.EdgeSpec{From: id, To: basetypes.ToNode{ID: typeID, IsResolved: true}, Kind: basetypes.EdgeMemberOf, Line: def.StartLine + 1}))
 }
 
@@ -188,7 +188,7 @@ func (h *CSharpHandler) emitProperty(m prequery.QueryResult, em *tsemitter.NodeE
 	if id == "" {
 		return
 	}
-	typeID := csharpContainerID(em.FilePath, container, src, em.PkgName, em.ContextSnapshot())
+	typeID := csharpContainerID(em.FilePath, container, src, em.PkgName, em)
 	em.Result.AddEdge(em.Edge(tsemitter.EdgeSpec{From: id, To: basetypes.ToNode{ID: typeID, IsResolved: true}, Kind: basetypes.EdgeMemberOf, Line: def.StartLine + 1}))
 }
 

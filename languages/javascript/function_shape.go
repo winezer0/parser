@@ -16,7 +16,6 @@ import (
 func (h *JSHandler) emitJSFunctionShapeSubGraph(ownerID string, declNode *sitter.Node, src []byte, em *tsemitter.NodeEmitter, declLine int) {
 	filePath := em.FilePath
 	result := em.Result
-	pc := em.ContextSnapshot()
 	if declNode == nil {
 		return
 	}
@@ -42,7 +41,7 @@ func (h *JSHandler) emitJSFunctionShapeSubGraph(ownerID string, declNode *sitter
 		if startLine == 0 {
 			startLine = declLine
 		}
-		paramID := jsParamNodeID(name, pos, filePath, startLine, pc)
+		paramID := jsParamNodeID(name, pos, filePath, startLine, em)
 		node := em.Node(tsemitter.NodeSpec{
 			ID: paramID, Kind: basetypes.KindParam, Name: name, FilePath: filePath,
 			StartLine: startLine, StartCol: int(param.StartPoint().Column),

@@ -26,9 +26,9 @@ func ApplyParserContextToToNode(t *ToNode, pc *ParserContext)
 func ApplyParserContextToEdge(e *Edge, pc *ParserContext)
 ```
 
-合并基线分支后仍需处理：
+实施前基线存在以下问题（当前均已收敛）：
 
-1. `pipeline` 在创建 emitter 后通过 `em.Context = pc` 注入上下文，初始化仍可遗漏，原始 Context 也可在 emitter 生命周期内被外部修改；
+1. `pipeline` 曾在创建 emitter 后通过 `em.Context = pc` 注入上下文，初始化可遗漏，原始 Context 也可在 emitter 生命周期内被外部修改；
 2. Go、Java、Kotlin、C#、C++、PHP、Rust 和 `langutils` 仍存在直接调用 `ApplyParserContextToToNode` 的路径；
 3. `NodeEmitter.Edge` 已在序列化前处理 ToNode，但 `ApplyParserContextToEdge` 又解析并重编码 `Edge.To`，形成重复目标处理；
 4. `ApplyParserContextToEdge` 还同步参数位置键，与 Context 职责无关；
@@ -239,7 +239,7 @@ edge := em.Edge(EdgeSpec{To: target, ...})
 ### 8.3 基础入口
 
 - `PrepareFileNode` 可继续调用 `ApplyParserContextToNode`，但必须在最终 QualName 和 ID 生成前执行；
-- `ToNodeIDWithContext` 仅保留给非 emitter 边界，并检查是否仍有真实调用；
+- `ToNodeIDWithContext` 仅属于 basetypes/Direct Parser 边界；语言层使用已有 emitter 的 `ToNodeID`，无调用的旧包装直接删除；
 - 无调用的包装函数直接删除，不保留 deprecated 兼容入口。
 
 ### 8.4 静态检查边界
@@ -247,9 +247,10 @@ edge := em.Edge(EdgeSpec{To: target, ...})
 生产代码静态检查新增以下规则：
 
 1. 禁止 `parser/languages` 直接调用三个 `ApplyParserContextToXxx`；
-2. 禁止任何生产代码执行 `em.Context = ...` 或访问可写 Context 字段；
-3. 允许 `basetypes`、`tsemitter` 内部实现和明确的 Direct Parser/基础入口调用类型安全函数；
-4. 测试可直接调用 basetypes 函数验证契约，但不得恢复旧构造 API。
+2. 禁止 `parser/languages` 调用 `ContextSnapshot` 或 `ToNodeIDWithContext`，也不得恢复完整 Context 读取能力；
+3. 禁止任何生产代码执行 `em.Context = ...` 或访问可写 Context 字段；
+4. 允许 `basetypes`、`tsemitter` 内部实现和明确的 Direct Parser/基础入口调用类型安全函数；
+5. 测试可直接调用 basetypes 函数验证契约，但不得恢复旧构造 API。
 
 ## 九、实施阶段
 

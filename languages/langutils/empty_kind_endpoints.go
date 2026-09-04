@@ -17,12 +17,12 @@ func NormalizeEmptyKindEndpoints(em *tsemitter.NodeEmitter) {
 		if edge == nil {
 			continue
 		}
-		edge.From = normalizeEmptyKindEndpoint(edge.From, edge, em.Language, true, em.ContextSnapshot())
-		edge.To = normalizeEmptyKindEndpoint(edge.To, edge, em.Language, false, em.ContextSnapshot())
+		edge.From = normalizeEmptyKindEndpoint(edge.From, edge, em.Language, true, em)
+		edge.To = normalizeEmptyKindEndpoint(edge.To, edge, em.Language, false, em)
 	}
 }
 
-func normalizeEmptyKindEndpoint(id string, edge *basetypes.Edge, lang string, fromSide bool, pc *basetypes.ParserContext) string {
+func normalizeEmptyKindEndpoint(id string, edge *basetypes.Edge, lang string, fromSide bool, em *tsemitter.NodeEmitter) string {
 	if id == "" {
 		return id
 	}
@@ -33,12 +33,12 @@ func normalizeEmptyKindEndpoint(id string, edge *basetypes.Edge, lang string, fr
 	if tn.NodeKind != "" && tn.Name == "" && tn.Method != "" {
 		tn.Name = tn.Method
 		tn.IsResolved = false
-		return basetypes.ToNodeIDWithContext(tn, pc)
+		return em.ToNodeID(tn)
 	}
 	if tn.NodeKind != "" || tn.Name == "" || !shouldNormalizeCallableSlot(edge, fromSide) {
 		return id
 	}
-	return basetypes.ToNodeIDWithContext(callableToNode(tn.Name, edge, lang), pc)
+	return em.ToNodeID(callableToNode(tn.Name, edge, lang))
 }
 
 func shouldNormalizeCallableSlot(edge *basetypes.Edge, fromSide bool) bool {

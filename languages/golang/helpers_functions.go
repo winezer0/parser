@@ -61,14 +61,6 @@ func disambiguateIDSimple(seen map[string]bool, baseID string, _ int) (string, b
 	return "", false
 }
 
-// goParamNodeID returns the canonical ID of the Go parameter node
-func goParamNodeID(name string, _ int, filePath string, line int) string {
-	return basetypes.ToNodeIDWithContext(
-		basetypes.ToNode{NodeKind: basetypes.KindParam, Name: name, PosIndex: 0, FilePath: filePath, StartLine: line, IsResolved: false},
-		nil,
-	)
-}
-
 // indexGoFunctionBodies indexes Go function and method bodies by their start line.
 func indexGoFunctionBodies(root *sitter.Node) map[int]*sitter.Node {
 	index := make(map[int]*sitter.Node)

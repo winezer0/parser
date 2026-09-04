@@ -61,7 +61,7 @@ func (h *GoHandler) emitGoObservabilityEvents(events []goObservabilityEvent, cal
 		if callerID == "" {
 			continue
 		}
-		eventID := goEventNodeID(e.name, em.ContextSnapshot())
+		eventID := goEventNodeID(e.name, em)
 		if _, ok := seen[eventID]; !ok {
 			seen[eventID] = struct{}{}
 			em.Result.AddNode(em.Node(tsemitter.NodeSpec{
@@ -80,10 +80,9 @@ func (h *GoHandler) emitGoObservabilityEvents(events []goObservabilityEvent, cal
 }
 
 // goEventNodeID returns the canonical ID of the event node
-func goEventNodeID(name string, pc *basetypes.ParserContext) string {
-	return basetypes.ToNodeIDWithContext(
+func goEventNodeID(name string, em *tsemitter.NodeEmitter) string {
+	return em.ToNodeID(
 		basetypes.ToNode{NodeKind: basetypes.KindEvent, Name: name, Language: "log", IsResolved: true},
-		pc,
 	)
 }
 

@@ -4,6 +4,7 @@ import (
 	"strings"
 
 	"github.com/winezer0/parser/basetypes"
+	"github.com/winezer0/parser/tsemitter"
 	sitter "github.com/winezer0/parser/tsitter"
 )
 
@@ -23,12 +24,12 @@ func jsParamName(node *sitter.Node, src []byte) string {
 	return ""
 }
 
-func jsParamNodeID(name string, pos int, filePath string, line int, pc *basetypes.ParserContext) string {
-	return basetypes.ToNodeIDWithContext(basetypes.ToNode{NodeKind: basetypes.KindParam, Name: name, PosIndex: pos, FilePath: filePath, StartLine: line, IsResolved: false}, pc)
+func jsParamNodeID(name string, pos int, filePath string, line int, em *tsemitter.NodeEmitter) string {
+	return em.ToNodeID(basetypes.ToNode{NodeKind: basetypes.KindParam, Name: name, PosIndex: pos, FilePath: filePath, StartLine: line, IsResolved: false})
 }
 
-func jsLocalNodeID(name string, line int, filePath string, pc *basetypes.ParserContext) string {
-	return basetypes.ToNodeIDWithContext(basetypes.ToNode{NodeKind: basetypes.KindLocal, Name: name, StartLine: line, FilePath: filePath, IsResolved: false}, pc)
+func jsLocalNodeID(name string, line int, filePath string, em *tsemitter.NodeEmitter) string {
+	return em.ToNodeID(basetypes.ToNode{NodeKind: basetypes.KindLocal, Name: name, StartLine: line, FilePath: filePath, IsResolved: false})
 }
 
 func jsIsPatternNode(node *sitter.Node) bool {

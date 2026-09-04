@@ -4,6 +4,7 @@ import (
 	"strings"
 
 	"github.com/winezer0/parser/basetypes"
+	"github.com/winezer0/parser/tsemitter"
 	sitter "github.com/winezer0/parser/tsitter"
 )
 
@@ -334,12 +335,12 @@ func tsCallTarget(node *sitter.Node, src []byte) basetypes.ToNode {
 	return basetypes.ToNode{ID: "[" + name + "]", Name: name, IsResolved: true}
 }
 
-func tsParamNodeID(name string, pos int, filePath string, line int, pc *basetypes.ParserContext) string {
-	return basetypes.ToNodeIDWithContext(basetypes.ToNode{NodeKind: basetypes.KindParam, Name: name, PosIndex: pos, FilePath: filePath, StartLine: line, IsResolved: false}, pc)
+func tsParamNodeID(name string, pos int, filePath string, line int, em *tsemitter.NodeEmitter) string {
+	return em.ToNodeID(basetypes.ToNode{NodeKind: basetypes.KindParam, Name: name, PosIndex: pos, FilePath: filePath, StartLine: line, IsResolved: false})
 }
 
-func tsLocalNodeID(name string, line int, filePath string, pc *basetypes.ParserContext) string {
-	return basetypes.ToNodeIDWithContext(basetypes.ToNode{NodeKind: basetypes.KindLocal, Name: name, StartLine: line, FilePath: filePath, IsResolved: false}, pc)
+func tsLocalNodeID(name string, line int, filePath string, em *tsemitter.NodeEmitter) string {
+	return em.ToNodeID(basetypes.ToNode{NodeKind: basetypes.KindLocal, Name: name, StartLine: line, FilePath: filePath, IsResolved: false})
 }
 
 func dedupeStrings(values []string) []string {

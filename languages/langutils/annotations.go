@@ -10,9 +10,8 @@ import (
 // annotationArgsMaxLen limits the length of annotation parameter metadata to avoid large response expansion.
 const annotationArgsMaxLen = 200
 
-// AnnotationNodeIDWithContext Returns the canonical annotation node ID with ParserContext.
-func AnnotationNodeIDWithContext(lang, name string, pc *basetypes.ParserContext) string {
-	return basetypes.ToNodeIDWithContext(
+func annotationNodeID(em *tsemitter.NodeEmitter, lang, name string) string {
+	return em.ToNodeID(
 		basetypes.ToNode{
 			NodeKind:   basetypes.KindType,
 			Name:       name,
@@ -20,7 +19,6 @@ func AnnotationNodeIDWithContext(lang, name string, pc *basetypes.ParserContext)
 			QualName:   "annotation",
 			IsResolved: true,
 		},
-		pc,
 	)
 }
 
@@ -37,7 +35,7 @@ func EmitAnnotationEdge(
 	if seen == nil {
 		seen = make(map[string]bool)
 	}
-	annoID := AnnotationNodeIDWithContext(lang, name, em.ContextSnapshot())
+	annoID := annotationNodeID(em, lang, name)
 	if !seen[annoID] {
 		seen[annoID] = true
 		node := em.Node(tsemitter.NodeSpec{

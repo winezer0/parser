@@ -72,7 +72,7 @@ func (h *GoHandler) emitGoFlagChecks(events []goFlagEvent, callerLookup func(lin
 		if callerID == "" {
 			continue
 		}
-		flagID := goFlagNodeID(e.provider, e.name, em.ContextSnapshot())
+		flagID := goFlagNodeID(e.provider, e.name, em)
 		if _, ok := seen[flagID]; !ok {
 			seen[flagID] = struct{}{}
 			em.Result.AddNode(em.Node(tsemitter.NodeSpec{
@@ -91,13 +91,12 @@ func (h *GoHandler) emitGoFlagChecks(events []goFlagEvent, callerLookup func(lin
 }
 
 // goFlagNodeID returns the canonical ID of the flag node
-func goFlagNodeID(provider, name string, pc *basetypes.ParserContext) string {
+func goFlagNodeID(provider, name string, em *tsemitter.NodeEmitter) string {
 	if provider == "" {
 		provider = "internal"
 	}
-	return basetypes.ToNodeIDWithContext(
+	return em.ToNodeID(
 		basetypes.ToNode{NodeKind: basetypes.KindFlag, Language: provider, Name: name, IsResolved: true},
-		pc,
 	)
 }
 

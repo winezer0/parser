@@ -1,14 +1,14 @@
 package cpp
 
 import (
-	"github.com/winezer0/parser/tsemitter"
 	"strings"
 
 	"github.com/winezer0/parser/basetypes"
+	"github.com/winezer0/parser/tsemitter"
 	sitter "github.com/winezer0/parser/tsitter"
 )
 
-func (h *CppHandler) walkNodeForFields(node *sitter.Node, src []byte, filePath, classID, className string, seen map[string]bool, result *basetypes.ExtractionResult, pc *basetypes.ParserContext, em *tsemitter.NodeEmitter) {
+func (h *CppHandler) walkNodeForFields(node *sitter.Node, src []byte, filePath, classID, className string, seen map[string]bool, result *basetypes.ExtractionResult, em *tsemitter.NodeEmitter) {
 	if node == nil {
 		return
 	}
@@ -16,15 +16,15 @@ func (h *CppHandler) walkNodeForFields(node *sitter.Node, src []byte, filePath, 
 		return
 	}
 	if node.Type() == "field_declaration" {
-		h.addFieldFromNode(node, src, filePath, classID, className, seen, result, pc, em)
+		h.addFieldFromNode(node, src, filePath, classID, className, seen, result, em)
 		return
 	}
 	for index := 0; index < int(node.NamedChildCount()); index++ {
-		h.walkNodeForFields(node.NamedChild(index), src, filePath, classID, className, seen, result, pc, em)
+		h.walkNodeForFields(node.NamedChild(index), src, filePath, classID, className, seen, result, em)
 	}
 }
 
-func (h *CppHandler) addFieldFromNode(node *sitter.Node, src []byte, filePath, classID, className string, seen map[string]bool, result *basetypes.ExtractionResult, pc *basetypes.ParserContext, em *tsemitter.NodeEmitter) {
+func (h *CppHandler) addFieldFromNode(node *sitter.Node, src []byte, filePath, classID, className string, seen map[string]bool, result *basetypes.ExtractionResult, em *tsemitter.NodeEmitter) {
 	if node == nil {
 		return
 	}
@@ -38,7 +38,7 @@ func (h *CppHandler) addFieldFromNode(node *sitter.Node, src []byte, filePath, c
 		if name == "" {
 			continue
 		}
-		id := basetypes.ToNodeIDWithContext(basetypes.ToNode{
+		id := em.ToNodeID(basetypes.ToNode{
 			FilePath:   filePath,
 			Name:       name,
 			NodeKind:   basetypes.KindField,
@@ -46,7 +46,7 @@ func (h *CppHandler) addFieldFromNode(node *sitter.Node, src []byte, filePath, c
 			StartCol:   int(child.StartPoint().Column),
 			TypeName:   className,
 			IsResolved: true,
-		}, pc)
+		})
 		if seen[id] {
 			continue
 		}

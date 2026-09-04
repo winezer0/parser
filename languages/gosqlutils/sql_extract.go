@@ -16,42 +16,32 @@ import (
 // different databases within the same relation graph. When the caller cannot
 // determine the dialect, "generic" is used as the default.
 func TableNodeID(dialect, schema, table string) string {
-	return TableNodeIDWithContext(dialect, schema, table, nil)
-}
-
-// TableNodeIDWithContext generates a table node ID with the given ParserContext.
-func TableNodeIDWithContext(dialect, schema, table string, pc *basetypes.ParserContext) string {
 	if dialect == "" {
 		dialect = "generic"
 	}
-	return basetypes.ToNodeIDWithContext(basetypes.ToNode{
+	return basetypes.ToNode{
 		NodeKind:   basetypes.KindTable,
 		Name:       table,
 		QualName:   sqlQualifiedName(schema, table),
 		PkgName:    dialect,
 		IsResolved: true,
-	}, pc)
+	}.ToNodeID()
 }
 
 // ColumnNodeID generates a canonical unique identifier for a column.
 func ColumnNodeID(dialect, schema, table, column string) string {
-	return ColumnNodeIDWithContext(dialect, schema, table, column, nil)
-}
-
-// ColumnNodeIDWithContext generates a column node ID with the given ParserContext.
-func ColumnNodeIDWithContext(dialect, schema, table, column string, pc *basetypes.ParserContext) string {
 	if dialect == "" {
 		dialect = "generic"
 	}
 	tableName := sqlQualifiedName(schema, table)
-	return basetypes.ToNodeIDWithContext(basetypes.ToNode{
+	return basetypes.ToNode{
 		NodeKind:   basetypes.KindColumn,
 		Name:       column,
 		QualName:   sqlQualifiedName(tableName, column),
 		PkgName:    dialect,
 		TypeName:   tableName,
 		IsResolved: true,
-	}, pc)
+	}.ToNodeID()
 }
 
 func sqlQualifiedName(parts ...string) string {

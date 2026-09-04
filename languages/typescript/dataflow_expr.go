@@ -239,7 +239,7 @@ func (w *tsFlowWalker) ensureParamNode(paramID, name string, line, col int) {
 
 // TODO improve column value passing in ensureLocalNode
 func (w *tsFlowWalker) ensureLocalNode(name string, line, col int) string {
-	id := tsLocalNodeID(name, line, w.filePath, w.em.ContextSnapshot())
+	id := tsLocalNodeID(name, line, w.filePath, w.em)
 	if _, ok := w.emittedLocals[id]; ok {
 		return id
 	}

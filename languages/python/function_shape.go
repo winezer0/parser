@@ -207,7 +207,6 @@ func (h *PyHandler) emitPyReturnEdges(ownerID, returnType string, line int, em *
 func (h *PyHandler) emitPyGenericParamNodes(ownerID string, funcNode *sitter.Node, src []byte, em *tsemitter.NodeEmitter, line int) {
 	filePath := em.FilePath
 	result := em.Result
-	pc := em.ContextSnapshot()
 	if funcNode == nil {
 		return
 	}
@@ -230,7 +229,7 @@ func (h *PyHandler) emitPyGenericParamNodes(ownerID string, funcNode *sitter.Nod
 		}
 		tn := basetypes.ToNode{NodeKind: basetypes.KindGenericParam, FilePath: filePath, TypeName: "", Name: name, IsResolved: true}
 		tn.StartLine = line
-		gpID := basetypes.ToNodeIDWithContext(tn, pc)
+		gpID := em.ToNodeID(tn)
 		result.AddNode(em.Node(tsemitter.NodeSpec{
 			ID: gpID, Kind: basetypes.KindGenericParam, Name: name,
 			FilePath: filePath, StartLine: line, EndLine: line, Language: basetypes.LanguagePython,

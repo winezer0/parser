@@ -11,8 +11,8 @@ import (
 )
 
 type contextProbeHandler struct {
-	seen     *basetypes.ParserContext
-	stageCtx *basetypes.HandlerCtx
+	seenScope string
+	stageCtx  *basetypes.HandlerCtx
 }
 
 func (h *contextProbeHandler) Language() string { return "go" }
@@ -22,7 +22,7 @@ func (h *contextProbeHandler) Extensions() []string { return []string{".go"} }
 func (h *contextProbeHandler) Grammar() *tsitter.Language { return golang.GetLanguage() }
 
 func (h *contextProbeHandler) ExtractNodes(src []byte, em *tsemitter.NodeEmitter, ctx *basetypes.HandlerCtx) {
-	h.seen = em.ContextSnapshot()
+	h.seenScope = em.ScopeID()
 	em.Result.AddNode(&basetypes.Node{
 		ID: "probe-function", Kind: basetypes.KindFunction, Name: "probe",
 		FilePath: em.FilePath, StartLine: 2, EndLine: 4,
@@ -53,8 +53,8 @@ func TestRunWithContextPassesParserContextToEmitter(t *testing.T) {
 	if result == nil {
 		t.Fatal("expected extraction result")
 	}
-	if handler.seen == pc || handler.seen.Workspace.ScopeID != pc.Workspace.ScopeID {
-		t.Fatal("expected an isolated parser context snapshot in NodeEmitter")
+	if handler.seenScope != pc.Workspace.ScopeID {
+		t.Fatal("expected parser scope to be available through NodeEmitter")
 	}
 	fileNode := result.Nodes[0]
 	if fileNode.RepoPrefix != "repo-a" || fileNode.WorkspaceID != "ws-1" || fileNode.ProjectID != "proj-1" {
@@ -76,8 +76,8 @@ func TestRunKeepsNilParserContext(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if handler.seen != nil {
-		t.Fatal("expected Run to keep parser context nil")
+	if handler.seenScope != "" {
+		t.Fatal("expected nil parser context to keep an empty emitter scope")
 	}
 	if strings.Contains(result.Nodes[0].ID, "[RepoPrefix:") || result.Nodes[0].RepoPrefix != "" {
 		t.Fatalf("expected nil parser context to keep old file node identity, got %#v", result.Nodes[0])

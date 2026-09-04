@@ -106,7 +106,7 @@ func (h *GoHandler) emitGoConfigKeys(events []goConfigEvent, callerLookup func(l
 		if callerID == "" {
 			continue
 		}
-		keyID := goConfigNodeID(e.source, e.key, em.ContextSnapshot())
+		keyID := goConfigNodeID(e.source, e.key, em)
 		if _, ok := seen[keyID]; !ok {
 			seen[keyID] = struct{}{}
 			contractID := graphrelations.BuildContractID("env", e.op, e.key)
@@ -134,13 +134,12 @@ func (h *GoHandler) emitGoConfigKeys(events []goConfigEvent, callerLookup func(l
 }
 
 // goConfigNodeID returns the canonical ID of the configuration key node
-func goConfigNodeID(source, key string, pc *basetypes.ParserContext) string {
+func goConfigNodeID(source, key string, em *tsemitter.NodeEmitter) string {
 	if source == "" {
 		source = "internal"
 	}
-	return basetypes.ToNodeIDWithContext(
+	return em.ToNodeID(
 		basetypes.ToNode{NodeKind: basetypes.KindConfigKey, Ecosys: source, Name: key, IsResolved: true},
-		pc,
 	)
 }
 

@@ -99,14 +99,6 @@ func NewNodeEmitter(config NodeEmitterConfig) *NodeEmitter {
 	}
 }
 
-// ContextSnapshot returns an isolated read snapshot for parser-local identity helpers.
-func (e *NodeEmitter) ContextSnapshot() *basetypes.ParserContext {
-	if e == nil {
-		return nil
-	}
-	return basetypes.CloneParserContext(e.context)
-}
-
 // ToNodeID applies the emitter context and returns the canonical target identity.
 func (e *NodeEmitter) ToNodeID(target basetypes.ToNode) string {
 	if e == nil {

@@ -119,8 +119,8 @@ func (h *GoHandler) emitImport(m prequery.QueryResult, em *tsemitter.NodeEmitter
 			basetypes.MetaImportPath:     importPath,
 			basetypes.MetaImportedName:   importedName,
 			basetypes.MetaBindingKind:    basetypes.ImportBindingKindPackage,
-			basetypes.MetaBindingSource:  goImportBindingSource(em.ContextSnapshot(), importPath),
-			basetypes.MetaBindingOrigin:  goImportBindingOrigin(em.ContextSnapshot(), importPath),
+			basetypes.MetaBindingSource:  goImportBindingSource(em, importPath),
+			basetypes.MetaBindingOrigin:  goImportBindingOrigin(em, importPath),
 			basetypes.MetaImportStartCol: pathCap.StartCol,
 		},
 	})
@@ -135,21 +135,21 @@ func (h *GoHandler) emitImport(m prequery.QueryResult, em *tsemitter.NodeEmitter
 		ImportPath: importPath, LocalName: mapAlias, ImportedName: "", DeclaredPackageName: declaredPackageName,
 		StartLine: line, StartCol: pathCap.StartCol,
 		BindingKind:      basetypes.ImportBindingKindPackage,
-		ResolutionSource: goImportBindingSource(em.ContextSnapshot(), importPath),
-		Origin:           goImportBindingOrigin(em.ContextSnapshot(), importPath),
+		ResolutionSource: goImportBindingSource(em, importPath),
+		Origin:           goImportBindingOrigin(em, importPath),
 	})
 	imports[mapAlias] = importPath
 }
 
-func goImportBindingSource(ctx *basetypes.ParserContext, importPath string) string {
-	if _, ok := ctx.ImportName(importPath); ok {
+func goImportBindingSource(em *tsemitter.NodeEmitter, importPath string) string {
+	if _, ok := em.ImportName(importPath); ok {
 		return basetypes.ImportBindingSourceUserConfig
 	}
 	return basetypes.ImportBindingSourceParserHeuristic
 }
 
-func goImportBindingOrigin(ctx *basetypes.ParserContext, importPath string) string {
-	if _, ok := ctx.ImportName(importPath); ok {
+func goImportBindingOrigin(em *tsemitter.NodeEmitter, importPath string) string {
+	if _, ok := em.ImportName(importPath); ok {
 		return basetypes.OriginASTResolved
 	}
 	return basetypes.OriginASTInferredFallback

@@ -309,7 +309,7 @@ func (w *csFlowWalker) ensureParamNode(paramID, name string, line, col int) {
 }
 
 func (w *csFlowWalker) ensureLocalNode(name string, line, col int) string {
-	id := csLocalNodeID(name, line, w.filePath, w.em.ContextSnapshot())
+	id := csLocalNodeID(name, line, w.filePath, w.em)
 	if _, ok := w.emittedLocals[id]; ok {
 		return id
 	}
@@ -332,8 +332,8 @@ func (w *csFlowWalker) emitValueFlow(fromID, toID string, line int) {
 	w.em.Result.AddEdge(edge)
 }
 
-func csLocalNodeID(name string, line int, filePath string, pc *basetypes.ParserContext) string {
-	return basetypes.ToNodeIDWithContext(basetypes.ToNode{NodeKind: basetypes.KindLocal, Name: name, StartLine: line, FilePath: filePath, IsResolved: false}, pc)
+func csLocalNodeID(name string, line int, filePath string, em *tsemitter.NodeEmitter) string {
+	return em.ToNodeID(basetypes.ToNode{NodeKind: basetypes.KindLocal, Name: name, StartLine: line, FilePath: filePath, IsResolved: false})
 }
 
 func (w *csFlowWalker) handleReturnsToExpr(node *sitter.Node, localID string, line int) {

@@ -129,10 +129,9 @@ func isVowelByte(b byte) bool {
 	return false
 }
 
-func ormTableNodeID(tableName string, pc *basetypes.ParserContext) string {
-	return basetypes.ToNodeIDWithContext(
+func ormTableNodeID(tableName string, em *tsemitter.NodeEmitter) string {
+	return em.ToNodeID(
 		basetypes.ToNode{NodeKind: basetypes.KindTable, Name: tableName, PkgName: "orm", IsResolved: true},
-		pc,
 	)
 }
 
@@ -147,7 +146,6 @@ func ormTableNodeAlreadyEmitted(result *basetypes.ExtractionResult, id string) b
 
 func (h *GoHandler) rewireORMTableNameOverrides(root *sitter.Node, src []byte, em *tsemitter.NodeEmitter) {
 	result := em.Result
-	pc := em.ContextSnapshot()
 	overrides := collectGoTableNameOverrides(root, src)
 	if len(overrides) == 0 {
 		return
@@ -158,7 +156,7 @@ func (h *GoHandler) rewireORMTableNameOverrides(root *sitter.Node, src []byte, e
 		}
 		if override, ok := overrides[n.Name]; ok {
 			oldID := n.ID
-			newID := ormTableNodeID(override, pc)
+			newID := ormTableNodeID(override, em)
 			n.ID = newID
 			n.Name = override
 			if n.Meta == nil {

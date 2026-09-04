@@ -157,7 +157,7 @@ func TestNodeEmitterToNodeIDAppliesParserContext(t *testing.T) {
 	result := &basetypes.ExtractionResult{}
 	em := NewNodeEmitter(NodeEmitterConfig{FilePath: "main.go", FileID: "file-id", Language: "go", Result: result, Context: parserContextFixture()})
 
-	id := basetypes.ToNodeIDWithContext(basetypes.ToNode{NodeKind: basetypes.KindImport, Name: "fmt", IsResolved: false}, em.ContextSnapshot())
+	id := em.ToNodeID(basetypes.ToNode{NodeKind: basetypes.KindImport, Name: "fmt", IsResolved: false})
 
 	if !strings.Contains(id, "[ScopeID:scope-1]") {
 		t.Fatalf("expected context-aware ToNode ID, got %q", id)

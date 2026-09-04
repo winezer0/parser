@@ -5,6 +5,7 @@ import (
 	"strings"
 
 	"github.com/winezer0/parser/basetypes"
+	"github.com/winezer0/parser/tsemitter"
 	sitter "github.com/winezer0/parser/tsitter"
 )
 
@@ -165,7 +166,7 @@ func csharpContainerKind(node *sitter.Node) basetypes.NodeKind {
 	return basetypes.KindType
 }
 
-func csharpContainerID(filePath string, node *sitter.Node, src []byte, pkgName string, pc *basetypes.ParserContext) string {
+func csharpContainerID(filePath string, node *sitter.Node, src []byte, pkgName string, em *tsemitter.NodeEmitter) string {
 	name := csharpContainerName(node, src)
 	if name == "" {
 		return ""
@@ -181,7 +182,7 @@ func csharpContainerID(filePath string, node *sitter.Node, src []byte, pkgName s
 		Language:   basetypes.LanguageCSharp,
 		IsResolved: true,
 	}
-	return basetypes.ToNodeIDWithContext(toNode, pc)
+	return em.ToNodeID(toNode)
 }
 
 // funcRange is the shared read-only function range index.

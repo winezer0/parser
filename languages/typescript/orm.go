@@ -31,7 +31,7 @@ func (h *TSHandler) detectTypeScriptORMModel(classNode *sitter.Node, src []byte,
 	if tableName == "" {
 		return
 	}
-	tableID := tsOrmTableNodeID(tableName, em.ContextSnapshot())
+	tableID := tsOrmTableNodeID(tableName, em)
 	if !tsOrmTableNodeAlreadyEmitted(result, tableID) {
 		result.AddNode(em.Node(tsemitter.NodeSpec{
 			ID: tableID, Kind: basetypes.KindTable, Name: tableName, FilePath: filePath,
@@ -152,10 +152,9 @@ func tsDefaultGormTableName(className string) string {
 }
 
 // tsOrmTableNodeID generates the table node ID
-func tsOrmTableNodeID(tableName string, pc *basetypes.ParserContext) string {
-	return basetypes.ToNodeIDWithContext(
+func tsOrmTableNodeID(tableName string, em *tsemitter.NodeEmitter) string {
+	return em.ToNodeID(
 		basetypes.ToNode{NodeKind: basetypes.KindTable, Name: tableName, PkgName: "orm", IsResolved: true},
-		pc,
 	)
 }
 

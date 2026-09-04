@@ -60,15 +60,7 @@ func DetectRNNativeModule(receiver string, varMap map[string]string) string {
 }
 
 func RNNativePlaceholder(module, method string) string {
-	return RNNativePlaceholderWithContext(module, method, nil)
-}
-
-// RNNativePlaceholderWithContext generates the React Native native method placeholder node ID with ParserContext.
-func RNNativePlaceholderWithContext(module, method string, pc *basetypes.ParserContext) string {
-	return basetypes.ToNodeIDWithContext(
-		basetypes.ToNode{NodeKind: basetypes.KindFunction, Name: method, PkgName: module, QualName: "rn", IsResolved: false},
-		pc,
-	)
+	return basetypes.ToNode{NodeKind: basetypes.KindFunction, Name: method, PkgName: module, QualName: "rn", IsResolved: false}.ToNodeID()
 }
 
 func rnTrimIdent(s string) string {

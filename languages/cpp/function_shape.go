@@ -14,7 +14,7 @@ import (
 //   - EdgeReturns (return type)
 //
 // Runs independently from stampCppFunctionShape (metadata filling), non-interfering
-func (h *CppHandler) emitCppFunctionShapeSubGraph(ownerID string, declNode *sitter.Node, src []byte, filePath string, declLine int, result *basetypes.ExtractionResult, pc *basetypes.ParserContext, em *tsemitter.NodeEmitter) {
+func (h *CppHandler) emitCppFunctionShapeSubGraph(ownerID string, declNode *sitter.Node, src []byte, filePath string, declLine int, result *basetypes.ExtractionResult, em *tsemitter.NodeEmitter) {
 	if declNode == nil {
 		return
 	}
@@ -39,10 +39,10 @@ func (h *CppHandler) emitCppFunctionShapeSubGraph(ownerID string, declNode *sitt
 		if name == "" {
 			continue
 		}
-		paramID := basetypes.ToNodeIDWithContext(basetypes.ToNode{
+		paramID := em.ToNodeID(basetypes.ToNode{
 			NodeKind: basetypes.KindParam, Name: name, PosIndex: pos,
 			FilePath: filePath, StartLine: declLine, IsResolved: false,
-		}, pc)
+		})
 		startLine := int(p.StartPoint().Row) + 1
 		if startLine == 0 {
 			startLine = declLine
