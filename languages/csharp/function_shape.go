@@ -63,15 +63,11 @@ func (h *CSharpHandler) emitCSFunctionShapeSubGraph(ownerID string, declNode *si
 	if paramsNode == nil {
 		// Parameterless methods that can still emit return type edges
 		if ret := csharpReturnType(declNode, src); ret != "" {
-			edge := &basetypes.Edge{
-				From:       ownerID,
-				To:         basetypes.ToNodeIDWithContext(basetypes.ToNode{NodeKind: basetypes.KindType, Name: ret, IsResolved: false}, em.Context),
-				Kind:       basetypes.EdgeReturns,
-				SourceFile: filePath,
-				Line:       declLine,
-				Origin:     basetypes.OriginASTInferred,
-			}
-			em.Result.AddEdge(em.PrepareEdge(edge))
+			em.Result.AddEdge(em.Edge(tsemitter.EdgeSpec{
+				From: ownerID, To: basetypes.ToNode{NodeKind: basetypes.KindType, Name: ret, IsResolved: false},
+				Kind: basetypes.EdgeReturns, SourceFile: filePath, Line: declLine,
+				Origin: basetypes.OriginASTInferred,
+			}))
 		}
 		return
 	}
@@ -94,53 +90,34 @@ func (h *CSharpHandler) emitCSFunctionShapeSubGraph(ownerID string, declNode *si
 		if startLine == 0 {
 			startLine = declLine
 		}
-		node := &basetypes.Node{
-			ID:        paramID,
-			Kind:      basetypes.KindParam,
-			Name:      name,
-			FilePath:  filePath,
-			StartLine: startLine,
-			EndLine:   int(param.EndPoint().Row) + 1,
-			Language:  basetypes.LanguageCSharp,
-			Meta:      map[string]any{basetypes.MetaPosition: pos},
-		}
-		em.Result.AddNode(em.PrepareNode(node))
-		edge := &basetypes.Edge{
-			From:       paramID,
-			To:         ownerID,
-			Kind:       basetypes.EdgeParamOf,
-			SourceFile: filePath,
-			Line:       startLine,
-			Origin:     basetypes.OriginASTResolved,
-		}
-		em.Result.AddEdge(em.PrepareEdge(edge))
+		em.Result.AddNode(em.Node(tsemitter.NodeSpec{
+			ID: paramID, Kind: basetypes.KindParam, Name: name, FilePath: filePath,
+			StartLine: startLine, EndLine: int(param.EndPoint().Row) + 1,
+			Language: basetypes.LanguageCSharp, Meta: map[string]any{basetypes.MetaPosition: pos},
+		}))
+		em.Result.AddEdge(em.Edge(tsemitter.EdgeSpec{
+			From: paramID, To: basetypes.ToNodeFromID(ownerID), Kind: basetypes.EdgeParamOf,
+			SourceFile: filePath, Line: startLine, Origin: basetypes.OriginASTResolved,
+		}))
 		// Extract parameter type declarations and emit the typed_as edge
 		if typeNode := param.ChildByFieldName("type"); typeNode != nil {
 			typeName := normalizeCSharpTypeName(typeNode.Content(src))
 			if typeName != "" {
-				edgeTypedAs := &basetypes.Edge{
-					From:       paramID,
-					To:         basetypes.ToNodeIDWithContext(basetypes.ToNode{NodeKind: basetypes.KindType, Name: typeName, IsResolved: false}, em.Context),
-					Kind:       basetypes.EdgeTypedAs,
-					SourceFile: filePath,
-					Line:       startLine,
-					Origin:     basetypes.OriginASTInferred,
-				}
-				em.Result.AddEdge(em.PrepareEdge(edgeTypedAs))
+				em.Result.AddEdge(em.Edge(tsemitter.EdgeSpec{
+					From: paramID, To: basetypes.ToNode{NodeKind: basetypes.KindType, Name: typeName, IsResolved: false},
+					Kind: basetypes.EdgeTypedAs, SourceFile: filePath, Line: startLine,
+					Origin: basetypes.OriginASTInferred,
+				}))
 			}
 		}
 		pos++
 	}
 	// Emit return type edge
 	if ret := csharpReturnType(declNode, src); ret != "" {
-		edgeReturns := &basetypes.Edge{
-			From:       ownerID,
-			To:         basetypes.ToNodeIDWithContext(basetypes.ToNode{NodeKind: basetypes.KindType, Name: ret, IsResolved: false}, em.Context),
-			Kind:       basetypes.EdgeReturns,
-			SourceFile: filePath,
-			Line:       declLine,
-			Origin:     basetypes.OriginASTInferred,
-		}
-		em.Result.AddEdge(em.PrepareEdge(edgeReturns))
+		em.Result.AddEdge(em.Edge(tsemitter.EdgeSpec{
+			From: ownerID, To: basetypes.ToNode{NodeKind: basetypes.KindType, Name: ret, IsResolved: false},
+			Kind: basetypes.EdgeReturns, SourceFile: filePath, Line: declLine,
+			Origin: basetypes.OriginASTInferred,
+		}))
 	}
 }

@@ -300,21 +300,12 @@ func (w *csFlowWalker) ensureParamNode(paramID, name string, line, col int) {
 			return
 		}
 	}
-	node := &basetypes.Node{
-		ID:        paramID,
-		Kind:      basetypes.KindParam,
-		Name:      name,
-		FilePath:  w.filePath,
-		StartLine: line,
-		StartCol:  col,
-		EndLine:   line,
-		EndCol:    col + len(name),
-		Language:  basetypes.LanguageCSharp,
-	}
-	w.em.Result.AddNode(w.em.PrepareNode(node))
-	toNode := basetypes.ToNode{ID: w.ownerID, IsResolved: true}
-	edge := w.em.Edge(tsemitter.EdgeSpec{From: paramID, To: toNode, Kind: basetypes.EdgeMemberOf, Line: line})
-	w.em.Result.AddEdge(w.em.PrepareEdge(edge))
+	w.em.Result.AddNode(w.em.Node(tsemitter.NodeSpec{
+		ID: paramID, Kind: basetypes.KindParam, Name: name, FilePath: w.filePath,
+		StartLine: line, StartCol: col, EndLine: line, EndCol: col + len(name),
+		Language: basetypes.LanguageCSharp,
+	}))
+	w.em.Result.AddEdge(w.em.Edge(tsemitter.EdgeSpec{From: paramID, To: basetypes.ToNodeFromID(w.ownerID), Kind: basetypes.EdgeMemberOf, Line: line}))
 }
 
 func (w *csFlowWalker) ensureLocalNode(name string, line, col int) string {
@@ -323,21 +314,12 @@ func (w *csFlowWalker) ensureLocalNode(name string, line, col int) string {
 		return id
 	}
 	w.emittedLocals[id] = struct{}{}
-	node := &basetypes.Node{
-		ID:        id,
-		Kind:      basetypes.KindLocal,
-		Name:      name,
-		FilePath:  w.filePath,
-		StartLine: line,
-		StartCol:  col,
-		EndLine:   line,
-		EndCol:    col + len(name),
-		Language:  basetypes.LanguageCSharp,
-	}
-	w.em.Result.AddNode(w.em.PrepareNode(node))
-	toNode := basetypes.ToNode{ID: w.ownerID, IsResolved: true}
-	edge := w.em.Edge(tsemitter.EdgeSpec{From: id, To: toNode, Kind: basetypes.EdgeMemberOf, Line: line})
-	w.em.Result.AddEdge(w.em.PrepareEdge(edge))
+	w.em.Result.AddNode(w.em.Node(tsemitter.NodeSpec{
+		ID: id, Kind: basetypes.KindLocal, Name: name, FilePath: w.filePath,
+		StartLine: line, StartCol: col, EndLine: line, EndCol: col + len(name),
+		Language: basetypes.LanguageCSharp,
+	}))
+	w.em.Result.AddEdge(w.em.Edge(tsemitter.EdgeSpec{From: id, To: basetypes.ToNodeFromID(w.ownerID), Kind: basetypes.EdgeMemberOf, Line: line}))
 	return id
 }
 
