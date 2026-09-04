@@ -33,7 +33,7 @@ func TestResolveFileFieldEndpointsUsesReceiverType(t *testing.T) {
 		},
 	})
 
-	em := tsemitter.NewNodeEmitter(nil, "model.go", "model.go", basetypes.LanguageGo, result)
+	em := tsemitter.NewNodeEmitter(tsemitter.NodeEmitterConfig{Root: nil, FilePath: "model.go", FileID: "model.go", Language: basetypes.LanguageGo, Result: result})
 	ResolveFileFieldEndpoints(em)
 
 	if result.Edges[0].To != fieldID {
@@ -71,7 +71,7 @@ func TestResolveFileFieldEndpointsRewritesSameLineValueSource(t *testing.T) {
 		SourceFile: "model.go", Line: 9,
 	})
 
-	em := tsemitter.NewNodeEmitter(nil, "model.go", "model.go", basetypes.LanguageGo, result)
+	em := tsemitter.NewNodeEmitter(tsemitter.NodeEmitterConfig{Root: nil, FilePath: "model.go", FileID: "model.go", Language: basetypes.LanguageGo, Result: result})
 	ResolveFileFieldEndpoints(em)
 
 	if result.Edges[1].From != fieldID {
@@ -104,7 +104,7 @@ func TestResolveFileFieldEndpointsUsesSelfReceiverFromMethod(t *testing.T) {
 	}
 	result.AddEdge(edge)
 
-	em := tsemitter.NewNodeEmitter(nil, "config.js", "config.js", basetypes.LanguageJavaScript, result)
+	em := tsemitter.NewNodeEmitter(tsemitter.NodeEmitterConfig{Root: nil, FilePath: "config.js", FileID: "config.js", Language: basetypes.LanguageJavaScript, Result: result})
 	ResolveFileFieldEndpoints(em)
 
 	if edge.To != fieldID {
@@ -144,7 +144,7 @@ func TestResolveFileFieldEndpointsRewritesSameLineValueTarget(t *testing.T) {
 	}
 	result.AddEdge(flow)
 
-	em := tsemitter.NewNodeEmitter(nil, "config.py", "config.py", basetypes.LanguagePython, result)
+	em := tsemitter.NewNodeEmitter(tsemitter.NodeEmitterConfig{Root: nil, FilePath: "config.py", FileID: "config.py", Language: basetypes.LanguagePython, Result: result})
 	ResolveFileFieldEndpoints(em)
 
 	if flow.To != fieldID {

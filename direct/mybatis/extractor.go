@@ -126,8 +126,7 @@ func newMyBatisExtractionState(filePath string, src []byte, pc *basetypes.Parser
 		Language: "mybatis",
 	}, pc)
 	result.AddNode(fileNode)
-	em := tsemitter.NewNodeEmitter(nil, filePath, "", "mybatis", result)
-	em.Context = pc
+	em := tsemitter.NewNodeEmitter(tsemitter.NodeEmitterConfig{FilePath: filePath, Language: "mybatis", Result: result, Context: pc})
 
 	dec := xml.NewDecoder(bytes.NewReader(src))
 	dec.Strict = false

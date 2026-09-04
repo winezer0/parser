@@ -33,7 +33,7 @@ func (h *JavaHandler) emitImport(m prequery.QueryResult, em *tsemitter.NodeEmitt
 		TypeName:   "",
 		ArgCount:   nil,
 		IsResolved: true,
-	}, em.Context)
+	}, em.ContextSnapshot())
 
 	node := em.Node(tsemitter.NodeSpec{
 		ID: importID, Kind: basetypes.KindImport, Name: importPath,
@@ -48,7 +48,6 @@ func (h *JavaHandler) emitImport(m prequery.QueryResult, em *tsemitter.NodeEmitt
 
 	toNode := basetypes.ToNode{NodeKind: basetypes.KindImport, PkgName: importPath, Name: "", ImportType: basetypes.ImportTypePackage, IsResolved: true}
 	toNode.PkgName = importPath
-	basetypes.ApplyParserContextToToNode(&toNode, em.Context)
 	edgeImport := em.Edge(tsemitter.EdgeSpec{From: em.FileID, To: toNode, Kind: basetypes.EdgeImports, Line: line, Meta: map[string]any{basetypes.MetaBindingKind: bindingKind}})
 	basetypes.ImportTargetClassification(importSource).ApplyToEdge(edgeImport)
 	em.Result.AddEdge(edgeImport)

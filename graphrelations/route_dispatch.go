@@ -26,7 +26,7 @@ func DeduplicateProvides(result *basetypes.ExtractionResult) {
 }
 
 func deriveRouteHandlerProvides(result *basetypes.ExtractionResult, nodes map[string]*basetypes.Node) {
-	em := tsemitter.NewNodeEmitter(nil, "", "", "", result)
+	em := tsemitter.NewNodeEmitter(tsemitter.NodeEmitterConfig{Root: nil, FilePath: "", FileID: "", Language: "", Result: result})
 	byName := make(map[string][]*basetypes.Node)
 	for _, node := range result.Nodes {
 		if node == nil || !isRouteHandlerNode(node) || node.Name == "" {

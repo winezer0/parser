@@ -37,13 +37,13 @@ func TestResolveFileLocalBindingsNormalizesNodesAndEdges(t *testing.T) {
 		ID: localID, Kind: basetypes.KindLocal, Name: "out",
 		FilePath: "handler.go", StartLine: 4, StartCol: 2, Language: basetypes.LanguageGo,
 	})
-	result.AddEdge(tsemitter.NewNodeEmitter(nil, "handler.go", "", "", nil).Edge(tsemitter.EdgeSpec{From: paramID, To: callee, Kind: basetypes.EdgeArgOf, Line: 4}))
+	result.AddEdge(tsemitter.NewNodeEmitter(tsemitter.NodeEmitterConfig{Root: nil, FilePath: "handler.go", FileID: "", Language: "", Result: nil}).Edge(tsemitter.EdgeSpec{From: paramID, To: callee, Kind: basetypes.EdgeArgOf, Line: 4}))
 	result.AddEdge(&basetypes.Edge{
 		From: localID, To: paramID, Kind: basetypes.EdgeValueFlow,
 		SourceFile: "handler.go", Line: 5,
 	})
 
-	em := tsemitter.NewNodeEmitter(nil, "handler.go", "handler.go", basetypes.LanguageGo, result)
+	em := tsemitter.NewNodeEmitter(tsemitter.NodeEmitterConfig{Root: nil, FilePath: "handler.go", FileID: "handler.go", Language: basetypes.LanguageGo, Result: result})
 	ResolveFileLocalBindings(em)
 
 	wantParamID := basetypes.ToNode{
@@ -109,7 +109,7 @@ func TestResolveFileLocalBindingsResolvesEndpointByCurrentFileNode(t *testing.T)
 		SourceFile: "app.ts", Line: 8,
 	})
 
-	em := tsemitter.NewNodeEmitter(nil, "app.ts", "app.ts", basetypes.LanguageTypeScript, result)
+	em := tsemitter.NewNodeEmitter(tsemitter.NodeEmitterConfig{Root: nil, FilePath: "app.ts", FileID: "app.ts", Language: basetypes.LanguageTypeScript, Result: result})
 	ResolveFileLocalBindings(em)
 
 	if result.Edges[0].From != resolvedID {
@@ -147,7 +147,7 @@ func TestResolveFileLocalBindingsIgnoresUnknownEndpointColumn(t *testing.T) {
 		SourceFile: "main.go", Line: 13,
 	})
 
-	em := tsemitter.NewNodeEmitter(nil, "main.go", "main.go", basetypes.LanguageGo, result)
+	em := tsemitter.NewNodeEmitter(tsemitter.NodeEmitterConfig{Root: nil, FilePath: "main.go", FileID: "main.go", Language: basetypes.LanguageGo, Result: result})
 	ResolveFileLocalBindings(em)
 
 	if result.Edges[0].From != resolvedID {

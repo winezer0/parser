@@ -55,7 +55,7 @@ func (h *TSHandler) emitTSFunctionShape(node *sitter.Node, src []byte, target *b
 func (h *TSHandler) emitTSParamNodes(ownerID string, params *sitter.Node, src []byte, em *tsemitter.NodeEmitter, declLine int) {
 	filePath := em.FilePath
 	result := em.Result
-	pc := em.Context
+	pc := em.ContextSnapshot()
 	if params == nil {
 		return
 	}
@@ -143,7 +143,7 @@ func (h *TSHandler) emitTSReturnEdges(ownerID, returnText string, line int, em *
 func (h *TSHandler) emitTSGenericParamNodes(ownerID string, decl *sitter.Node, src []byte, em *tsemitter.NodeEmitter, line int) {
 	filePath := em.FilePath
 	result := em.Result
-	pc := em.Context
+	pc := em.ContextSnapshot()
 	tparams := tsTypeParams(decl, src)
 	if len(tparams) == 0 {
 		return

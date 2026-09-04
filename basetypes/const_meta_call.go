@@ -2,11 +2,10 @@ package basetypes
 
 // Call, parameter, and data-flow metadata keys.
 const (
-	MetaArgIndex    = "arg_index"    // Argument index.
-	MetaArgPosition = "arg_position" // Argument position.
-	MetaArgs        = "args"         // Argument list.
-	MetaCallee      = "callee"       // Callee function name.
-	MetaVariadic    = "variadic"     // Variadic marker.
+	MetaArgIndex = "arg_index" // Argument index.
+	MetaArgs     = "args"      // Argument list.
+	MetaCallee   = "callee"    // Callee function name.
+	MetaVariadic = "variadic"  // Variadic marker.
 
 	// Data-flow and type-constraint metadata.
 	MetaBound           = "bound"            // Type constraint bound, for example Java generics.

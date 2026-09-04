@@ -34,7 +34,7 @@ func TestSQLCallsite_SupabaseRPC(t *testing.T) {
   return data;
 }`)
 	result := &basetypes.ExtractionResult{}
-	em := tsemitter.NewNodeEmitter(nil, "load.ts", "load.ts", "typescript", result)
+	em := tsemitter.NewNodeEmitter(tsemitter.NodeEmitterConfig{Root: nil, FilePath: "load.ts", FileID: "load.ts", Language: "typescript", Result: result})
 	nodeAuto37 := em.Node(tsemitter.NodeSpec{Kind: basetypes.KindFunction, Name: "load", StartLine: 1, StartCol: 0, EndLine: 4, EndCol: 0, TypeName: "", Meta: nil, ArgCount: nil})
 	em.Result.AddNode(nodeAuto37)
 	em.Result.AddEdge(em.Edge(tsemitter.EdgeSpec{From: em.FileID, To: basetypes.ToNode{ID: nodeAuto37.ID, IsResolved: true}, Kind: basetypes.EdgeDefines, Line: 1}))
@@ -44,7 +44,7 @@ func TestSQLCallsite_SupabaseRPC(t *testing.T) {
 	EmitSQLCallsiteEdges(src, callerFor, em)
 
 	targets := sqlCallTargets(result.Edges)
-	want := basetypes.ToNodeIDWithContext(basetypes.ToNode{NodeKind: basetypes.KindFunction, Name: "get_user_stats", QualName: "sqlfn", Language: "typescript", IsResolved: false}, em.Context)
+	want := basetypes.ToNodeIDWithContext(basetypes.ToNode{NodeKind: basetypes.KindFunction, Name: "get_user_stats", QualName: "sqlfn", Language: "typescript", IsResolved: false}, em.ContextSnapshot())
 	if !hasTarget(targets, want) {
 		t.Errorf("supabase.rpc call not captured: got %v, want %s", targets, want)
 	}
@@ -55,7 +55,7 @@ func TestSQLCallsite_SQLAlchemyFunc(t *testing.T) {
     db.execute(select(func.calc_total(Order.id)))
 `)
 	result := &basetypes.ExtractionResult{}
-	em := tsemitter.NewNodeEmitter(nil, "report.py", "report.py", "python", result)
+	em := tsemitter.NewNodeEmitter(tsemitter.NodeEmitterConfig{Root: nil, FilePath: "report.py", FileID: "report.py", Language: "python", Result: result})
 	nodeAuto56 := em.Node(tsemitter.NodeSpec{Kind: basetypes.KindFunction, Name: "report", StartLine: 1, StartCol: 0, EndLine: 2, EndCol: 0, TypeName: "", Meta: nil, ArgCount: nil})
 	em.Result.AddNode(nodeAuto56)
 	em.Result.AddEdge(em.Edge(tsemitter.EdgeSpec{From: em.FileID, To: basetypes.ToNode{ID: nodeAuto56.ID, IsResolved: true}, Kind: basetypes.EdgeDefines, Line: 1}))
@@ -65,7 +65,7 @@ func TestSQLCallsite_SQLAlchemyFunc(t *testing.T) {
 	EmitSQLCallsiteEdges(src, callerFor, em)
 
 	targets := sqlCallTargets(result.Edges)
-	want := basetypes.ToNodeIDWithContext(basetypes.ToNode{NodeKind: basetypes.KindFunction, Name: "calc_total", QualName: "sqlfn", Language: "python", IsResolved: false}, em.Context)
+	want := basetypes.ToNodeIDWithContext(basetypes.ToNode{NodeKind: basetypes.KindFunction, Name: "calc_total", QualName: "sqlfn", Language: "python", IsResolved: false}, em.ContextSnapshot())
 	if !hasTarget(targets, want) {
 		t.Errorf("SQLAlchemy func.calc_total not captured: got %v, want %s", targets, want)
 	}
@@ -76,7 +76,7 @@ func TestSQLCallsite_NoMatch(t *testing.T) {
     const x = 1 + 2;
 }`)
 	result := &basetypes.ExtractionResult{}
-	em := tsemitter.NewNodeEmitter(nil, "hello.js", "hello.js", "javascript", result)
+	em := tsemitter.NewNodeEmitter(tsemitter.NodeEmitterConfig{Root: nil, FilePath: "hello.js", FileID: "hello.js", Language: "javascript", Result: result})
 	nodeAuto75 := em.Node(tsemitter.NodeSpec{Kind: basetypes.KindFunction, Name: "hello", StartLine: 1, StartCol: 0, EndLine: 3, EndCol: 0, TypeName: "", Meta: nil, ArgCount: nil})
 	em.Result.AddNode(nodeAuto75)
 	em.Result.AddEdge(em.Edge(tsemitter.EdgeSpec{From: em.FileID, To: basetypes.ToNode{ID: nodeAuto75.ID, IsResolved: true}, Kind: basetypes.EdgeDefines, Line: 1}))
@@ -106,7 +106,7 @@ func TestSQLCallsite_FrameworkLanguagePatterns(t *testing.T) {
 	for _, tt := range tests {
 		t.Run(tt.language, func(t *testing.T) {
 			result := &basetypes.ExtractionResult{}
-			em := tsemitter.NewNodeEmitter(nil, tt.file, tt.file, tt.language, result)
+			em := tsemitter.NewNodeEmitter(tsemitter.NodeEmitterConfig{Root: nil, FilePath: tt.file, FileID: tt.file, Language: tt.language, Result: result})
 			fn := em.Node(tsemitter.NodeSpec{Kind: basetypes.KindFunction, Name: "load", StartLine: 1, EndLine: 2})
 			em.Result.AddNode(fn)
 			funcRanges := BuildFuncRanges(result)
@@ -205,7 +205,7 @@ export default codegenNativeComponent<NativeProps>('RCTMyView');
 		FilePath: fileID, Language: "typescript",
 	}
 	result.AddNode(node)
-	em := tsemitter.NewNodeEmitter(nil, fileID, fileID, "typescript", result)
+	em := tsemitter.NewNodeEmitter(tsemitter.NodeEmitterConfig{Root: nil, FilePath: fileID, FileID: fileID, Language: "typescript", Result: result})
 	EmitFabricComponentNodes(src, em)
 
 	var found bool
@@ -230,7 +230,7 @@ export default codegenNativeComponent<NativeProps>('RCTMyView');
 func TestEmitFabricComponentNodes_NoMatch(t *testing.T) {
 	src := []byte(`const x = 42;`)
 	result := &basetypes.ExtractionResult{}
-	em := tsemitter.NewNodeEmitter(nil, "test.ts", "test.ts", "typescript", result)
+	em := tsemitter.NewNodeEmitter(tsemitter.NodeEmitterConfig{Root: nil, FilePath: "test.ts", FileID: "test.ts", Language: "typescript", Result: result})
 	EmitFabricComponentNodes(src, em)
 
 	for _, n := range result.Nodes {

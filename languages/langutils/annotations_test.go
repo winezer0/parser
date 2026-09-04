@@ -9,7 +9,7 @@ import (
 
 func TestEmitAnnotationEdgeCreatesResolvedNode(t *testing.T) {
 	result := &basetypes.ExtractionResult{}
-	em := tsemitter.NewNodeEmitter(nil, "app.py", "file-id", basetypes.LanguagePython, result)
+	em := tsemitter.NewNodeEmitter(tsemitter.NodeEmitterConfig{Root: nil, FilePath: "app.py", FileID: "file-id", Language: basetypes.LanguagePython, Result: result})
 	fromID := basetypes.ToNode{
 		NodeKind:   basetypes.KindFunction,
 		Name:       "run",

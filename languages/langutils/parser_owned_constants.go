@@ -25,7 +25,7 @@ func (m *parserOwnedNodeMaterializer) constantNodeID(edge *basetypes.Edge, tn ba
 		Language:   lang,
 		IsResolved: true,
 	}
-	id := basetypes.ToNodeIDWithContext(toNode, m.em.Context)
+	id := basetypes.ToNodeIDWithContext(toNode, m.em.ContextSnapshot())
 	m.created[key] = id
 	if !m.seen[id] {
 		m.addConstantNode(id, tn.Name, line, col, lang)

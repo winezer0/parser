@@ -12,7 +12,7 @@ import (
 // emitGoCallEdge emits a function call edge (using ToNode)
 // tenv is used to look up the receiver type and set receiver_type metadata
 func (h *GoHandler) emitGoCallEdge(c goDeferredCall, callerID string, imports map[string]string, tenv typeEnv, em *tsemitter.NodeEmitter) {
-	toNode := buildCallTarget(c, imports, parserContextScopeID(em.Context), em.FilePath)
+	toNode := buildCallTarget(c, imports, parserContextScopeID(em.ContextSnapshot()), em.FilePath)
 	edge := em.Edge(tsemitter.EdgeSpec{From: callerID, To: toNode, Kind: basetypes.EdgeCalls, Line: c.line})
 	goCallTargetClassification(c, imports).ApplyToEdge(edge)
 	stampGoImportCallCandidate(edge, c, imports)
@@ -176,7 +176,7 @@ type goAdvancedCallCtx struct {
 
 // buildGoAdvancedCallEdge constructs an advanced call edge and fills in non-Temporal-wrapper metadata
 func (h *GoHandler) buildGoAdvancedCallEdge(c goDeferredCall, ctx goAdvancedCallCtx) *basetypes.Edge {
-	toNode := buildCallTarget(c, ctx.imports, parserContextScopeID(ctx.em.Context), ctx.em.FilePath)
+	toNode := buildCallTarget(c, ctx.imports, parserContextScopeID(ctx.em.ContextSnapshot()), ctx.em.FilePath)
 	edge := ctx.em.Edge(tsemitter.EdgeSpec{From: ctx.callerID, To: toNode, Kind: basetypes.EdgeCalls, Line: c.line})
 	goCallTargetClassification(c, ctx.imports).ApplyToEdge(edge)
 	stampGoImportCallCandidate(edge, c, ctx.imports)

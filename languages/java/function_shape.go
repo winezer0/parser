@@ -146,7 +146,7 @@ func (h *JavaHandler) emitJavaReturnEdges(ownerID, returnText string, line int, 
 func (h *JavaHandler) emitJavaGenericParamNodes(ownerID string, methodNode *sitter.Node, src []byte, em *tsemitter.NodeEmitter, line int) {
 	filePath := em.FilePath
 	result := em.Result
-	pc := em.Context
+	pc := em.ContextSnapshot()
 	tparams := methodNode.ChildByFieldName("type_parameters")
 	if tparams == nil {
 		// Look for unnamed type_parameters child node

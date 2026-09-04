@@ -16,7 +16,7 @@ func (w *goFlowWalker) handleCall(n *sitter.Node, lhsLocals []string) {
 		}
 		return
 	}
-	calleeText := basetypes.ToNodeIDWithContext(calleeToNode, w.em.Context)
+	calleeText := basetypes.ToNodeIDWithContext(calleeToNode, w.em.ContextSnapshot())
 	args := w.callArguments(n)
 	line := int(n.StartPoint().Row) + 1
 
@@ -181,7 +181,7 @@ func (w *goFlowWalker) calleeRef(call *sitter.Node) basetypes.ToNode {
 			if importPath := w.importPathFor(recv.Content(w.src)); importPath != "" {
 				toNode := basetypes.ToNode{
 					NodeKind: basetypes.KindFunction, Name: method, PkgName: importPath,
-					FilePath: w.filePath, StartLine: int(call.StartPoint().Row) + 1, StartCol: int(call.StartPoint().Column), ScopeID: parserContextScopeID(w.em.Context),
+					FilePath: w.filePath, StartLine: int(call.StartPoint().Row) + 1, StartCol: int(call.StartPoint().Column), ScopeID: parserContextScopeID(w.em.ContextSnapshot()),
 					Language: basetypes.LanguageGo, IsResolved: false,
 				}
 				return toNode
@@ -190,7 +190,7 @@ func (w *goFlowWalker) calleeRef(call *sitter.Node) basetypes.ToNode {
 		toNode := basetypes.ToNode{
 			NodeKind: basetypes.KindMethod, Name: method, Method: method,
 			FilePath: w.filePath, StartLine: int(call.StartPoint().Row) + 1,
-			StartCol: int(call.StartPoint().Column), ScopeID: parserContextScopeID(w.em.Context),
+			StartCol: int(call.StartPoint().Column), ScopeID: parserContextScopeID(w.em.ContextSnapshot()),
 			Language: basetypes.LanguageGo, IsResolved: false,
 		}
 		return toNode
@@ -266,7 +266,7 @@ func (w *goFlowWalker) exprSourcesIdentifier(n *sitter.Node) []string {
 		copy(out, bindings)
 		return out
 	}
-	return []string{basetypes.ToNodeIDWithContext(basetypes.ToNode{NodeKind: basetypes.KindFunction, Name: name, Language: basetypes.LanguageGo, IsResolved: false}, w.em.Context)}
+	return []string{basetypes.ToNodeIDWithContext(basetypes.ToNode{NodeKind: basetypes.KindFunction, Name: name, Language: basetypes.LanguageGo, IsResolved: false}, w.em.ContextSnapshot())}
 }
 
 // exprSourcesSelector returns the data flow source of the selector expression
@@ -282,10 +282,10 @@ func (w *goFlowWalker) exprSourcesSelector(n *sitter.Node) []string {
 	operand := n.ChildByFieldName("operand")
 	if operand != nil && operand.Type() == "identifier" {
 		if importPath := w.importPathFor(operand.Content(w.src)); importPath != "" {
-			return []string{basetypes.ToNodeIDWithContext(basetypes.ToNode{NodeKind: basetypes.KindFunction, Name: fieldName, PkgName: importPath, QualName: "extern", IsResolved: false}, w.em.Context)}
+			return []string{basetypes.ToNodeIDWithContext(basetypes.ToNode{NodeKind: basetypes.KindFunction, Name: fieldName, PkgName: importPath, QualName: "extern", IsResolved: false}, w.em.ContextSnapshot())}
 		}
 	}
-	return []string{basetypes.ToNodeIDWithContext(basetypes.ToNode{NodeKind: basetypes.KindFunction, Name: fieldName, QualName: "*", IsResolved: false}, w.em.Context)}
+	return []string{basetypes.ToNodeIDWithContext(basetypes.ToNode{NodeKind: basetypes.KindFunction, Name: fieldName, QualName: "*", IsResolved: false}, w.em.ContextSnapshot())}
 }
 
 // exprSourcesCall returns the data flow sources of the calling expression, preserving call-side side effects
@@ -294,7 +294,7 @@ func (w *goFlowWalker) exprSourcesCall(n *sitter.Node) []string {
 	if !validCalleeTarget(ref) {
 		return nil
 	}
-	refText := basetypes.ToNodeIDWithContext(ref, w.em.Context)
+	refText := basetypes.ToNodeIDWithContext(ref, w.em.ContextSnapshot())
 	if refText == "" {
 		return nil
 	}
@@ -337,7 +337,7 @@ func (w *goFlowWalker) returnSources(n *sitter.Node) []string {
 	if !validCalleeTarget(callee) {
 		return w.flowSources(n)
 	}
-	return []string{basetypes.ToNodeIDWithContext(callee, w.em.Context)}
+	return []string{basetypes.ToNodeIDWithContext(callee, w.em.ContextSnapshot())}
 }
 
 // exprSourcesFirstNonEmptyChild returns the first non-empty subexpression source

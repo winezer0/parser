@@ -119,7 +119,7 @@ func (w *ktFlowWalker) seedKotlinParams(fn *sitter.Node) {
 			StartCol:   int(param.StartPoint().Column),
 			Language:   basetypes.LanguageKotlin,
 			IsResolved: true,
-		}, w.em.Context)
+		}, w.em.ContextSnapshot())
 		pos++
 		w.ensureKotlinParamNode(paramID, name, int(param.StartPoint().Row)+1, int(param.StartPoint().Column))
 		w.scope.bindings[name] = []string{paramID}

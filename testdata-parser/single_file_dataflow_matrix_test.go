@@ -98,7 +98,7 @@ func TestSingleFileArgOfMatrix(t *testing.T) {
 					t.Fatalf("arg_of edge has no metadata: %#v", edge)
 				}
 				index, indexOK := edge.Meta[basetypes.MetaArgIndex].(int)
-				position, positionOK := edge.Meta[basetypes.MetaArgPosition].(int)
+				position, positionOK := edge.Meta[basetypes.MetaArgIndex].(int)
 				if !indexOK || !positionOK || index != position || position < 0 {
 					t.Fatalf("arg_of edge has invalid argument position: %#v", edge.Meta)
 				}

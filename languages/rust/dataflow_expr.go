@@ -25,7 +25,7 @@ func (w *rsFlowWalker) exprSources(node *sitter.Node) []string {
 	case "integer_literal", "float_literal":
 		return w.rsLiteralSources(node)
 	case "string_literal":
-		return []string{basetypes.ToNodeIDWithContext(basetypes.ToNode{NodeKind: basetypes.KindConstant, Name: node.Content(w.src), Language: basetypes.LanguageRust, IsResolved: false}, w.em.Context)}
+		return []string{basetypes.ToNodeIDWithContext(basetypes.ToNode{NodeKind: basetypes.KindConstant, Name: node.Content(w.src), Language: basetypes.LanguageRust, IsResolved: false}, w.em.ContextSnapshot())}
 	case "boolean_literal":
 		return w.rsLiteralSources(node)
 	case "char_literal":
@@ -135,7 +135,7 @@ func (w *rsFlowWalker) recordRsCallResult(node *sitter.Node, target string, line
 		return
 	}
 	calleeNode := basetypes.ToNode{NodeKind: basetypes.KindFunction, Name: callee, IsResolved: false}
-	calleeID := basetypes.ToNodeIDWithContext(calleeNode, w.em.Context)
+	calleeID := basetypes.ToNodeIDWithContext(calleeNode, w.em.ContextSnapshot())
 	w.facts.AddCall(basetypes.CallFact{Caller: w.ownerID, Callee: calleeID, CalleeNode: calleeNode, CallLine: line, BaseComplete: true, ResultFacts: []basetypes.CallResultFact{{Source: calleeID, Target: target, Position: 0, Meta: map[string]any{basetypes.MetaCalleeTarget: callee}}}})
 }
 
@@ -169,7 +169,7 @@ func (w *rsFlowWalker) exprSourcesCall(node *sitter.Node) []string {
 	if callee == "" {
 		return nil
 	}
-	return []string{basetypes.ToNodeIDWithContext(basetypes.ToNode{NodeKind: basetypes.KindFunction, Name: callee, IsResolved: false}, w.em.Context)}
+	return []string{basetypes.ToNodeIDWithContext(basetypes.ToNode{NodeKind: basetypes.KindFunction, Name: callee, IsResolved: false}, w.em.ContextSnapshot())}
 }
 
 // rsUnderlyingCallExpression returns the call that provides the value of a
@@ -209,7 +209,7 @@ func (w *rsFlowWalker) returnSources(node *sitter.Node) []string {
 	}
 	return []string{basetypes.ToNodeIDWithContext(basetypes.ToNode{
 		NodeKind: basetypes.KindFunction, Name: callee, Language: basetypes.LanguageRust, IsResolved: false,
-	}, w.em.Context)}
+	}, w.em.ContextSnapshot())}
 }
 
 // exprSourcesScopedIdentifier Returns scoped identifier sources
@@ -225,7 +225,7 @@ func (w *rsFlowWalker) exprSourcesScopedIdentifier(node *sitter.Node) []string {
 
 // rsLiteralSources Returns Rust literal source nodes
 func (w *rsFlowWalker) rsLiteralSources(node *sitter.Node) []string {
-	return []string{basetypes.ToNodeIDWithContext(basetypes.ToNode{NodeKind: basetypes.KindConstant, Name: strings.TrimSpace(node.Content(w.src)), Language: basetypes.LanguageRust, IsResolved: false}, w.em.Context)}
+	return []string{basetypes.ToNodeIDWithContext(basetypes.ToNode{NodeKind: basetypes.KindConstant, Name: strings.TrimSpace(node.Content(w.src)), Language: basetypes.LanguageRust, IsResolved: false}, w.em.ContextSnapshot())}
 }
 
 // exprSourcesFirstChild Returns the source of the first named child

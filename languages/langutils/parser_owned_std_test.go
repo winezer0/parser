@@ -25,7 +25,7 @@ func TestMaterializeParserOwnedEndpointsKeepsStdPackageCallUnresolved(t *testing
 		To: localID, Kind: basetypes.EdgeReturnsTo, SourceFile: "main.go", Line: 8,
 	})
 
-	em := tsemitter.NewNodeEmitter(nil, "main.go", "main.go", basetypes.LanguageGo, result)
+	em := tsemitter.NewNodeEmitter(tsemitter.NodeEmitterConfig{Root: nil, FilePath: "main.go", FileID: "main.go", Language: basetypes.LanguageGo, Result: result})
 	MaterializeParserOwnedEndpoints(em)
 
 	target := basetypes.ToNodeFromID(result.Edges[0].From)
@@ -55,7 +55,7 @@ func TestMaterializeParserOwnedEndpointsCreatesGoStdPackageVariableNode(t *testi
 		To: dateID, Kind: basetypes.EdgeArgOf, SourceFile: "main.go", Line: 12,
 	})
 
-	em := tsemitter.NewNodeEmitter(nil, "main.go", "main.go", basetypes.LanguageGo, result)
+	em := tsemitter.NewNodeEmitter(tsemitter.NodeEmitterConfig{Root: nil, FilePath: "main.go", FileID: "main.go", Language: basetypes.LanguageGo, Result: result})
 	MaterializeParserOwnedEndpoints(em)
 
 	target := basetypes.ToNodeFromID(result.Edges[0].From)
@@ -84,7 +84,7 @@ func TestMaterializeParserOwnedEndpointsCreatesGoQueryGetNode(t *testing.T) {
 		Meta: map[string]any{basetypes.MetaSemanticCategory: semanticQueryGet},
 	})
 
-	em := tsemitter.NewNodeEmitter(nil, "main.go", "main.go", basetypes.LanguageGo, result)
+	em := tsemitter.NewNodeEmitter(tsemitter.NodeEmitterConfig{Root: nil, FilePath: "main.go", FileID: "main.go", Language: basetypes.LanguageGo, Result: result})
 	MaterializeParserOwnedEndpoints(em)
 
 	target := basetypes.ToNodeFromID(result.Edges[0].From)
@@ -116,7 +116,7 @@ func TestMaterializeParserOwnedEndpointsDoesNotMaterializeGenericStdArgOfSelecto
 		SourceFile: "main.go", Line: 9,
 	})
 
-	em := tsemitter.NewNodeEmitter(nil, "main.go", "main.go", basetypes.LanguageGo, result)
+	em := tsemitter.NewNodeEmitter(tsemitter.NodeEmitterConfig{Root: nil, FilePath: "main.go", FileID: "main.go", Language: basetypes.LanguageGo, Result: result})
 	MaterializeParserOwnedEndpoints(em)
 
 	if result.Edges[0].From != fromID {

@@ -85,7 +85,7 @@ func (h *CSharpHandler) emitCSFunctionShapeSubGraph(ownerID string, declNode *si
 		if name == "" {
 			continue
 		}
-		paramID := basetypes.ToNodeIDWithContext(basetypes.ToNode{NodeKind: basetypes.KindParam, Name: name, PosIndex: pos, FilePath: filePath, StartLine: declLine, IsResolved: false}, em.Context)
+		paramID := basetypes.ToNodeIDWithContext(basetypes.ToNode{NodeKind: basetypes.KindParam, Name: name, PosIndex: pos, FilePath: filePath, StartLine: declLine, IsResolved: false}, em.ContextSnapshot())
 		startLine := int(param.StartPoint().Row) + 1
 		if startLine == 0 {
 			startLine = declLine

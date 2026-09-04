@@ -7,7 +7,7 @@ import (
 )
 
 func TestNodeEmitterApplyImportContext(t *testing.T) {
-	em := &NodeEmitter{
+	em := NewNodeEmitter(NodeEmitterConfig{
 		Context: &basetypes.ParserContext{
 			Module: &basetypes.ModuleContext{
 				Dependencies:  map[string]string{"requests": "2.0.0"},
@@ -15,7 +15,7 @@ func TestNodeEmitterApplyImportContext(t *testing.T) {
 				PathAliases:   map[string]string{"@app": "src/app"},
 			},
 		},
-	}
+	})
 
 	path, source := em.ApplyImportContext("@app/service", basetypes.ModuleUnknown)
 	if path != "src/app/service" || source != basetypes.ModuleLocalProject {

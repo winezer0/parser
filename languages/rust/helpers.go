@@ -349,7 +349,7 @@ func findRustTypeOwnerID(em *tsemitter.NodeEmitter, root *sitter.Node, typeName 
 					StartCol:   col,
 					PkgName:    em.PkgName,
 					IsResolved: true,
-				}, em.Context),
+				}, em.ContextSnapshot()),
 				Name:       shortName,
 				NodeKind:   kind,
 				FilePath:   em.FilePath,

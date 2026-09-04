@@ -61,7 +61,7 @@ func (h *GoHandler) emitGoObservabilityEvents(events []goObservabilityEvent, cal
 		if callerID == "" {
 			continue
 		}
-		eventID := goEventNodeID(e.name, em.Context)
+		eventID := goEventNodeID(e.name, em.ContextSnapshot())
 		if _, ok := seen[eventID]; !ok {
 			seen[eventID] = struct{}{}
 			em.Result.AddNode(em.Node(tsemitter.NodeSpec{

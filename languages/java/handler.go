@@ -267,7 +267,7 @@ func (h *JavaHandler) emitJavaFabricManager(em *tsemitter.NodeEmitter, fm javaFa
 		StartCol:   0,
 		PkgName:    em.PkgName,
 		IsResolved: true,
-	}, em.Context)
+	}, em.ContextSnapshot())
 	if !em.TryAddID(id) {
 		return
 	}

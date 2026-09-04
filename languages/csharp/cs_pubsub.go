@@ -52,7 +52,7 @@ func (h *CSharpHandler) ProcessPubSub(src []byte, em *tsemitter.NodeEmitter, ctx
 		if callerID == "" {
 			continue
 		}
-		topicID := basetypes.ToNodeIDWithContext(basetypes.ToNode{NodeKind: basetypes.KindEvent, Name: e.topic, Ecosys: "pubsub", IsResolved: true}, em.Context)
+		topicID := basetypes.ToNodeIDWithContext(basetypes.ToNode{NodeKind: basetypes.KindEvent, Name: e.topic, Ecosys: "pubsub", IsResolved: true}, em.ContextSnapshot())
 		transport := graphrelations.NormalizeTopicTransport(detectCSTransport(text))
 		if _, ok := seen[topicID]; !ok {
 			seen[topicID] = struct{}{}

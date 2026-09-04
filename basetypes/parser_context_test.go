@@ -107,21 +107,45 @@ func TestApplyParserContextToNodeUsesStructuredScopeFields(t *testing.T) {
 	}
 }
 
-func TestApplyParserContextToEdgeNormalizesArgumentPosition(t *testing.T) {
-	for _, tc := range []struct {
-		name string
-		meta map[string]any
-		want int
-	}{
-		{name: "index", meta: map[string]any{MetaArgIndex: 2}, want: 2},
-		{name: "position", meta: map[string]any{MetaArgPosition: 3}, want: 3},
-	} {
-		t.Run(tc.name, func(t *testing.T) {
-			e := &Edge{Kind: EdgeArgOf, Meta: tc.meta}
-			ApplyParserContextToEdge(e, nil)
-			if e.Meta[MetaArgIndex] != tc.want || e.Meta[MetaArgPosition] != tc.want {
-				t.Fatalf("argument metadata = %#v, want both keys=%d", e.Meta, tc.want)
-			}
-		})
+func TestApplyParserContextToEdgeDoesNotChangeArgumentMetadata(t *testing.T) {
+	e := &Edge{Kind: EdgeArgOf, Meta: map[string]any{MetaArgIndex: 2}}
+	ApplyParserContextToEdge(e, nil)
+	if e.Meta[MetaArgIndex] != 2 || len(e.Meta) != 1 {
+		t.Fatalf("argument metadata changed: %#v", e.Meta)
+	}
+}
+
+func TestCloneParserContextDeepCopiesNestedMaps(t *testing.T) {
+	original := &ParserContext{
+		Workspace: &WorkspaceContext{ScopeID: "scope-a"},
+		Module: &ModuleContext{
+			Dependencies:  map[string]string{"dep": "v1"},
+			WorkspacePkgs: map[string]bool{"pkg": true},
+			PathAliases:   map[string]string{"@": "src"},
+			ImportNames:   ImportNames{ByPath: map[string]string{"dep": "declared"}},
+		},
+	}
+	clone := CloneParserContext(original)
+	original.Workspace.ScopeID = "scope-b"
+	original.Module.Dependencies["dep"] = "v2"
+	original.Module.WorkspacePkgs["pkg"] = false
+	original.Module.PathAliases["@"] = "other"
+	original.Module.ImportNames.ByPath["dep"] = "changed"
+	if clone.Workspace.ScopeID != "scope-a" || clone.Module.Dependencies["dep"] != "v1" ||
+		!clone.Module.WorkspacePkgs["pkg"] || clone.Module.PathAliases["@"] != "src" ||
+		clone.Module.ImportNames.ByPath["dep"] != "declared" {
+		t.Fatalf("clone changed with original: %#v", clone)
+	}
+}
+
+func TestApplyParserContextToEdgeNeverRewritesTarget(t *testing.T) {
+	target := ToNode{NodeKind: KindFunction, Name: "run", IsResolved: false}.ToNodeID()
+	edge := &Edge{To: target}
+	ApplyParserContextToEdge(edge, &ParserContext{Workspace: &WorkspaceContext{ScopeID: "scope-a"}})
+	if edge.To != target {
+		t.Fatalf("edge target changed: got %q want %q", edge.To, target)
+	}
+	if edge.Meta[MetaScopeID] != "scope-a" {
+		t.Fatalf("edge context metadata missing: %#v", edge.Meta)
 	}
 }

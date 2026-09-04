@@ -196,8 +196,8 @@ func StableEdgeSignature(edge *Edge) string {
 		argCount = edge.ArgCount.String()
 	}
 	meta, _ := json.Marshal(nonIdentityEdgeMeta(edge.Meta))
-	return fmt.Sprintf("%s\x00%s\x00%s\x00%s\x00%d\x00%d\x00%d\x00%d\x00%d\x00%d\x00%s\x00%s",
-		edge.From, edge.To, edge.Kind, edge.SourceFile, edge.Line,
+	return fmt.Sprintf("%s\x00%s\x00%s\x00%s\x00%d\x00%d\x00%d\x00%d\x00%d\x00%d\x00%d\x00%s\x00%s",
+		edge.From, edge.To, edge.Kind, edge.SourceFile, edge.Line, edge.SourceCol,
 		edge.TargetModuleClass, edge.ResolutionState, edge.TargetRelation, edge.ResolutionEvidence, edge.BoundaryKind,
 		CanonicalEdgeAlias(edge), argCount+string(meta))
 }

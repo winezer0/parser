@@ -218,7 +218,7 @@ func addParserOwnedFieldNode(em *tsemitter.NodeEmitter, name, receiver string, l
 		Language:   em.Language,
 		IsResolved: true,
 	}
-	id := basetypes.ToNodeIDWithContext(toNode, em.Context)
+	id := basetypes.ToNodeIDWithContext(toNode, em.ContextSnapshot())
 	if em.HasNode(id) {
 		return id
 	}

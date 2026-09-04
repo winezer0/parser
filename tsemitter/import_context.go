@@ -11,14 +11,14 @@ import "github.com/winezer0/parser/basetypes"
 // Return notes: it returns the normalized import path and final module class.
 // Explicit parser context matches take priority over language heuristics.
 func (e *NodeEmitter) ApplyImportContext(importPath string, moduleClass basetypes.ModuleClass) (string, basetypes.ModuleClass) {
-	if e == nil || e.Context == nil {
+	if e == nil || e.context == nil {
 		return importPath, moduleClass
 	}
-	if class, ok := e.Context.LookupImportModule(importPath); ok {
-		return e.Context.NormalizeImportPath(importPath), class
+	if class, ok := e.context.LookupImportModule(importPath); ok {
+		return e.context.NormalizeImportPath(importPath), class
 	}
-	normalized := e.Context.NormalizeImportPath(importPath)
-	if class, ok := e.Context.LookupImportModule(normalized); ok {
+	normalized := e.context.NormalizeImportPath(importPath)
+	if class, ok := e.context.LookupImportModule(normalized); ok {
 		return normalized, class
 	}
 	return normalized, moduleClass

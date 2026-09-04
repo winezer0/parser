@@ -362,3 +362,17 @@ func TestToNodeIDRoundTripsSystemLayer(t *testing.T) {
 		t.Fatalf("builtin identity = %#v", got)
 	}
 }
+
+func TestUnresolvedSymbolKeyIgnoresOccurrenceLocation(t *testing.T) {
+	first := ToNode{NodeKind: KindMethod, Name: "Client.Run", Method: "Run", TypeName: "Client", PkgName: "example/service", Language: LanguageGo, FilePath: "a.go", StartLine: 10, StartCol: 4, ScopeID: "scope", IsResolved: false}
+	second := first
+	second.FilePath = "b.go"
+	second.StartLine = 30
+	second.StartCol = 12
+	if got, want := UnresolvedSymbolKey(first), UnresolvedSymbolKey(second); got != want {
+		t.Fatalf("location-independent keys differ: %q != %q", got, want)
+	}
+	if UnresolvedSymbolKey(first) == first.ToNodeID() {
+		t.Fatal("symbol key must differ from occurrence identity")
+	}
+}

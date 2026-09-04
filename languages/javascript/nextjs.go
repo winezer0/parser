@@ -63,7 +63,7 @@ func (h *JSHandler) emitJSNextJSRoutes(events []expressRouteEvent, em *tsemitter
 	for _, e := range events {
 		canonical, paramNames := graphrelations.NormalizeRoutePath(e.path)
 		contractID := graphrelations.BuildContractID("http", e.method, canonical)
-		routeID := basetypes.ToNodeIDWithContext(basetypes.ToNode{NodeKind: basetypes.KindEvent, Ecosys: "nextjs", Name: e.method + ":" + canonical, IsResolved: true}, em.Context)
+		routeID := basetypes.ToNodeIDWithContext(basetypes.ToNode{NodeKind: basetypes.KindEvent, Ecosys: "nextjs", Name: e.method + ":" + canonical, IsResolved: true}, em.ContextSnapshot())
 		if _, ok := seen[routeID]; ok {
 			continue
 		}

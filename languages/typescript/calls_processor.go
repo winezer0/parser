@@ -38,7 +38,7 @@ func (h *TSHandler) ProcessCalls(src []byte, em *tsemitter.NodeEmitter, ctx *bas
 			}
 			edge := em.Edge(tsemitter.EdgeSpec{From: callerID, To: toNode, Kind: basetypes.EdgeCalls, Line: c.line, Meta: map[string]any{basetypes.MetaIsConstructor: true}})
 			if binding, ok := tsImportBindingFor(em.Result, c.name); ok {
-				stampTSImportCallCandidate(edge, c.name, binding.ImportedName, binding.ImportPath)
+				stampTSImportCallCandidate(edge, c.name, binding.ImportPath)
 			}
 			em.Result.AddEdge(edge)
 			continue
@@ -52,7 +52,7 @@ func (h *TSHandler) ProcessCalls(src []byte, em *tsemitter.NodeEmitter, ctx *bas
 					targetName = c.name
 				}
 				edge.To = basetypes.ToNode{NodeKind: basetypes.KindFunction, Name: targetName, PkgName: binding.ImportPath, ImportType: basetypes.ImportTypeModule, Language: basetypes.LanguageTypeScript, IsResolved: false, ArgCount: c.argCount}.ToNodeID()
-				stampTSImportCallCandidate(edge, c.name, targetName, binding.ImportPath)
+				stampTSImportCallCandidate(edge, c.name, binding.ImportPath)
 			}
 			em.Result.AddEdge(edge)
 			continue
@@ -78,7 +78,7 @@ func (h *TSHandler) ProcessCalls(src []byte, em *tsemitter.NodeEmitter, ctx *bas
 					toNode.TypeName = binding.ImportedName
 					edge.To = toNode.ToNodeID()
 				}
-				stampTSImportCallCandidate(edge, c.receiver, c.method, binding.ImportPath)
+				stampTSImportCallCandidate(edge, c.receiver, binding.ImportPath)
 			}
 			em.Result.AddEdge(edge)
 			continue
@@ -142,7 +142,7 @@ func emitTSDynamicCall(callerID string, call deferredCall, hc *tsHandlerContext,
 		edge.Meta[basetypes.MetaImportShadowed] = true
 	}
 	if importedReceiver {
-		stampTSImportCallCandidate(edge, call.receiver, binding.ImportedName, binding.ImportPath)
+		stampTSImportCallCandidate(edge, call.receiver, binding.ImportPath)
 	}
 	if hc != nil {
 		if receiverType := hc.receiverTypes.receiverType(callerID, call.receiver); receiverType != "" {
@@ -236,7 +236,7 @@ func tsImportBindingFor(result *basetypes.ExtractionResult, localName string) (b
 	return basetypes.UniqueImportBindingForLocalName(result.ImportBindingFacts, localName)
 }
 
-func stampTSImportCallCandidate(edge *basetypes.Edge, localName, importedName, importPath string) {
+func stampTSImportCallCandidate(edge *basetypes.Edge, localName, importPath string) {
 	if edge == nil || importPath == "" {
 		return
 	}
@@ -246,6 +246,5 @@ func stampTSImportCallCandidate(edge *basetypes.Edge, localName, importedName, i
 	}
 	edge.Meta[basetypes.MetaImportPath] = importPath
 	edge.Meta[basetypes.MetaImportLocalName] = localName
-	edge.Meta[basetypes.MetaImportedName] = importedName
 	edge.Meta[basetypes.MetaBindingOrigin] = basetypes.OriginASTResolved
 }

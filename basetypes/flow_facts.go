@@ -9,10 +9,9 @@ type DataflowFact struct {
 	TargetID           string
 	SourceFile         string
 	Line               int
+	SourceCol          int
 	ArgIndex           int
 	HasArgIndex        bool
-	ArgPosition        int
-	HasArgPosition     bool
 	ReturnIndex        int
 	HasReturnIndex     bool
 	ArgCount           *ArityRange
@@ -49,7 +48,7 @@ func DataflowFactFromEdge(edge *Edge) DataflowFact {
 		return fact
 	}
 	fact.Kind, fact.SourceKey, fact.TargetID = edge.Kind, edge.From, edge.To
-	fact.SourceFile, fact.Line, fact.ArgCount = edge.SourceFile, edge.Line, cloneArityRange(edge.ArgCount)
+	fact.SourceFile, fact.Line, fact.SourceCol, fact.ArgCount = edge.SourceFile, edge.Line, edge.SourceCol, cloneArityRange(edge.ArgCount)
 	fact.Origin = edge.Origin
 	fact.TargetModuleClass, fact.ResolutionState = edge.TargetModuleClass, edge.ResolutionState
 	fact.TargetRelation, fact.ResolutionEvidence, fact.BoundaryKind = edge.TargetRelation, edge.ResolutionEvidence, edge.BoundaryKind
@@ -59,8 +58,6 @@ func DataflowFactFromEdge(edge *Edge) DataflowFact {
 	}
 	fact.ArgIndex = metaInt(edge.Meta[MetaArgIndex])
 	_, fact.HasArgIndex = edge.Meta[MetaArgIndex]
-	fact.ArgPosition = metaInt(edge.Meta[MetaArgPosition])
-	_, fact.HasArgPosition = edge.Meta[MetaArgPosition]
 	fact.ReturnIndex = metaInt(edge.Meta[MetaReturnPosition])
 	_, fact.HasReturnIndex = edge.Meta[MetaReturnPosition]
 	fact.SemanticSource, _ = edge.Meta[MetaSemanticSource].(string)
@@ -129,9 +126,6 @@ func (fact DataflowFact) ToEdge(from string) *Edge {
 	if fact.HasArgIndex || fact.ArgIndex != 0 {
 		meta[MetaArgIndex] = fact.ArgIndex
 	}
-	if fact.HasArgPosition || fact.ArgPosition != 0 {
-		meta[MetaArgPosition] = fact.ArgPosition
-	}
 	if fact.HasReturnIndex || fact.ReturnIndex != 0 {
 		meta[MetaReturnPosition] = fact.ReturnIndex
 	}
@@ -187,7 +181,7 @@ func (fact DataflowFact) ToEdge(from string) *Edge {
 	}
 	return &Edge{
 		From: from, To: fact.TargetID, Kind: fact.Kind, SourceFile: fact.SourceFile,
-		Line: fact.Line, ArgCount: cloneArityRange(fact.ArgCount), Origin: fact.Origin,
+		Line: fact.Line, SourceCol: fact.SourceCol, ArgCount: cloneArityRange(fact.ArgCount), Origin: fact.Origin,
 		TargetModuleClass: fact.TargetModuleClass, ResolutionState: fact.ResolutionState,
 		TargetRelation: fact.TargetRelation, ResolutionEvidence: fact.ResolutionEvidence, BoundaryKind: fact.BoundaryKind,
 		Vias: append([]string(nil), fact.Vias...), Meta: meta,

@@ -51,7 +51,7 @@ func (h *TSHandler) emitExpressRoutes(src []byte, em *tsemitter.NodeEmitter) {
 		canonical, paramNames := graphrelations.NormalizeRoutePath(rawPath)
 		contractID := graphrelations.BuildContractID("http", method, canonical)
 
-		routeID := basetypes.ToNodeIDWithContext(basetypes.ToNode{NodeKind: basetypes.KindEvent, Ecosys: "express", Name: method + ":" + canonical, IsResolved: true}, em.Context)
+		routeID := basetypes.ToNodeIDWithContext(basetypes.ToNode{NodeKind: basetypes.KindEvent, Ecosys: "express", Name: method + ":" + canonical, IsResolved: true}, em.ContextSnapshot())
 		if _, ok := seen[routeID]; ok {
 			continue
 		}
@@ -130,7 +130,7 @@ func emitTSExpressRouterFacts(source string, em *tsemitter.NodeEmitter) {
 			continue
 		}
 		seen[name] = true
-		id := basetypes.ToNodeIDWithContext(basetypes.ToNode{NodeKind: basetypes.KindEvent, Ecosys: basetypes.FrameworkExpress, Name: name, FilePath: em.FilePath, IsResolved: true}, em.Context)
+		id := basetypes.ToNodeIDWithContext(basetypes.ToNode{NodeKind: basetypes.KindEvent, Ecosys: basetypes.FrameworkExpress, Name: name, FilePath: em.FilePath, IsResolved: true}, em.ContextSnapshot())
 		em.Result.AddNode(em.Node(tsemitter.NodeSpec{ID: id, Kind: basetypes.KindEvent, Name: name, FilePath: em.FilePath, Language: basetypes.LanguageTypeScript, StartLine: fact.Line, EndLine: fact.Line, Meta: fact.Meta()}))
 		em.Result.AddEdge(em.Edge(tsemitter.EdgeSpec{From: em.FileID, To: basetypes.ToNodeFromID(id), Kind: basetypes.EdgeEmits, SourceFile: em.FilePath, Line: fact.Line, Origin: basetypes.OriginASTInferred}))
 	}
@@ -186,7 +186,7 @@ func (h *TSHandler) emitNestJSRoutes(index *basetypes.SyntaxFacts, src []byte, e
 		canonical, paramNames := graphrelations.NormalizeRoutePath(path)
 		contractID := graphrelations.BuildContractID("http", e.method, canonical)
 
-		routeID := basetypes.ToNodeIDWithContext(basetypes.ToNode{NodeKind: basetypes.KindEvent, Ecosys: "nestjs", Name: e.method + ":" + canonical, IsResolved: true}, em.Context)
+		routeID := basetypes.ToNodeIDWithContext(basetypes.ToNode{NodeKind: basetypes.KindEvent, Ecosys: "nestjs", Name: e.method + ":" + canonical, IsResolved: true}, em.ContextSnapshot())
 		if _, ok := seen[routeID]; ok {
 			continue
 		}

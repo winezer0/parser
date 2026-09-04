@@ -23,7 +23,6 @@ func materializePhpBaseFacts(facts *basetypes.FlowFactBuilder, em *tsemitter.Nod
 		for _, argument := range fact.ArgumentFacts {
 			meta := clonePhpFactMeta(argument.Meta)
 			meta[basetypes.MetaArgIndex] = argument.Position
-			meta[basetypes.MetaArgPosition] = argument.Position
 			edge := em.Edge(tsemitter.EdgeSpec{From: argument.Source, To: fact.CalleeNode, Kind: basetypes.EdgeArgOf, Line: fact.CallLine, Meta: meta})
 			em.Result.AddEdge(edge)
 		}

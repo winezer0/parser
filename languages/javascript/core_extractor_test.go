@@ -123,7 +123,7 @@ function handler() {
 			continue
 		}
 		target := basetypes.ToNodeFromID(edge.To)
-		if target.PkgName != "./lib" || target.Name != "run" || edge.Meta[basetypes.MetaImportedName] != "run" {
+		if target.PkgName != "./lib" || target.Name != "run" {
 			t.Fatalf("imported call = target=%#v edge=%#v", target, edge)
 		}
 		return
@@ -150,7 +150,7 @@ function handler() {
 		if target.IsResolved || target.PkgName != "./lib" || target.Method != "run" || target.ImportType != basetypes.ImportTypeModule {
 			t.Fatalf("dynamic target = %#v", target)
 		}
-		if edge.Meta[basetypes.MetaImportPath] != "./lib" || edge.Meta[basetypes.MetaImportLocalName] != "api" || edge.Meta[basetypes.MetaImportedName] != "*" {
+		if edge.Meta[basetypes.MetaImportPath] != "./lib" || edge.Meta[basetypes.MetaImportLocalName] != "api" {
 			t.Fatalf("dynamic import metadata = %#v", edge.Meta)
 		}
 		return

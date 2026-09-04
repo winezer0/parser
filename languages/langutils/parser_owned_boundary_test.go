@@ -53,7 +53,7 @@ func TestMaterializeParserOwnedEndpointsKeepsCrossFileDynamicTargetUnresolved(t 
 				SourceFile: "app.ts", Line: 2,
 			})
 
-			em := tsemitter.NewNodeEmitter(nil, "app.ts", "app.ts", basetypes.LanguageTypeScript, result)
+			em := tsemitter.NewNodeEmitter(tsemitter.NodeEmitterConfig{Root: nil, FilePath: "app.ts", FileID: "app.ts", Language: basetypes.LanguageTypeScript, Result: result})
 			MaterializeParserOwnedEndpoints(em)
 
 			if result.Edges[0].To != targetID {

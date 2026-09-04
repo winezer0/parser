@@ -16,7 +16,7 @@ import (
 func (h *JSHandler) emitJSFunctionShapeSubGraph(ownerID string, declNode *sitter.Node, src []byte, em *tsemitter.NodeEmitter, declLine int) {
 	filePath := em.FilePath
 	result := em.Result
-	pc := em.Context
+	pc := em.ContextSnapshot()
 	if declNode == nil {
 		return
 	}

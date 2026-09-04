@@ -33,7 +33,7 @@ func EmitGenericParams(ownerID string, typeParamsNode *sitter.Node, src []byte, 
 		}
 		tn := basetypes.ToNode{NodeKind: basetypes.KindGenericParam, FilePath: em.FilePath, TypeName: "", Name: name, IsResolved: true}
 		tn.StartLine = line
-		paramID := basetypes.ToNodeIDWithContext(tn, em.Context)
+		paramID := basetypes.ToNodeIDWithContext(tn, em.ContextSnapshot())
 
 		// Try to extract constraint type name
 		constraint := extractFirstTypeName(child, src)
@@ -58,7 +58,6 @@ func EmitGenericParams(ownerID string, typeParamsNode *sitter.Node, src []byte, 
 				NodeKind: basetypes.KindType, Name: constraintName,
 				Language: em.Language, IsResolved: false,
 			}
-			basetypes.ApplyParserContextToToNode(&toNode, em.Context)
 			edge := em.Edge(tsemitter.EdgeSpec{From: paramID, To: toNode, Kind: basetypes.EdgeTypedAs, Line: line})
 			edge.ResolutionState = basetypes.ResolutionUnresolved
 			edge.Origin = basetypes.OriginASTInferred

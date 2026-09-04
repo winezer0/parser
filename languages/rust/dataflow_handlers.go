@@ -87,7 +87,7 @@ func (w *rsFlowWalker) handleRsCall(node *sitter.Node) {
 	// Semantic classification
 	fn := node.ChildByFieldName("function")
 	cs := classifyRustCall(fn, w.src)
-	calleeTo := basetypes.ToNodeIDWithContext(basetypes.ToNode{NodeKind: basetypes.KindFunction, Name: callee, IsResolved: false}, w.em.Context)
+	calleeTo := basetypes.ToNodeIDWithContext(basetypes.ToNode{NodeKind: basetypes.KindFunction, Name: callee, IsResolved: false}, w.em.ContextSnapshot())
 	if w.mode == rsFlowFull && w.facts != nil && w.facts.HasBaseCompleteCall(w.ownerID, calleeTo, int(node.StartPoint().Row)+1) {
 		return
 	}

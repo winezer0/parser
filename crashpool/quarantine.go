@@ -59,9 +59,9 @@ type Quarantine struct {
 
 // LoadQuarantine reads the local quarantine record file and initializes the manager.
 // Features:
-// 1. If the file does not exist, is corrupted, or fails to parse, it is treated as an
-//    empty quarantine list without returning an error.
-// 2. Passing an empty path enables memory-only mode; Save performs no disk I/O.
+//  1. If the file does not exist, is corrupted, or fails to parse, it is treated as an
+//     empty quarantine list without returning an error.
+//  2. Passing an empty path enables memory-only mode; Save performs no disk I/O.
 func LoadQuarantine(path string) *Quarantine {
 	q := &Quarantine{path: path, entries: map[string]*QuarantineEntry{}}
 	if path == "" {
@@ -85,10 +85,10 @@ func LoadQuarantine(path string) *Quarantine {
 
 // IsQuarantined determines whether a file should be skipped during parsing.
 // Rules:
-// 1. File is in the quarantine list AND its current mtime matches the recorded mtime
-//    (file unchanged) → quarantined, skip parsing.
-// 2. File has been modified (mtime differs) → automatically un-quarantined, one retry allowed.
-// 3. q is nil → isolation disabled, returns false directly.
+//  1. File is in the quarantine list AND its current mtime matches the recorded mtime
+//     (file unchanged) → quarantined, skip parsing.
+//  2. File has been modified (mtime differs) → automatically un-quarantined, one retry allowed.
+//  3. q is nil → isolation disabled, returns false directly.
 func (q *Quarantine) IsQuarantined(relPath string, mtimeNano int64) bool {
 	if q == nil {
 		return false
@@ -165,10 +165,10 @@ func (q *Quarantine) Len() int {
 
 // Save persists the in-memory quarantine records to a JSON file.
 // Core optimizations:
-// 1. Write to a temporary file first, then atomically rename, avoiding concurrent
-//    write corruption and file damage.
-// 2. Auto-retry on Windows file-locking/permission temporary errors (up to 10 times).
-// 3. Random jitter backoff to prevent thundering-herd retries.
+//  1. Write to a temporary file first, then atomically rename, avoiding concurrent
+//     write corruption and file damage.
+//  2. Auto-retry on Windows file-locking/permission temporary errors (up to 10 times).
+//  3. Random jitter backoff to prevent thundering-herd retries.
 func (q *Quarantine) Save() error {
 	if q == nil || q.path == "" {
 		return nil

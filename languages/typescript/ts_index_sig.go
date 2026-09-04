@@ -33,7 +33,7 @@ func (h *TSHandler) emitClassIndexSignature(m prequery.QueryResult, em *tsemitte
 		StartCol:   0,
 		PkgName:    em.PkgName,
 		IsResolved: true,
-	}, em.Context)
+	}, em.ContextSnapshot())
 	toNode := basetypes.ToNode{ID: typeID, IsResolved: true}
 	em.Result.AddEdge(em.Edge(tsemitter.EdgeSpec{From: id, To: toNode, Kind: basetypes.EdgeMemberOf, Line: def.StartLine + 1}))
 }

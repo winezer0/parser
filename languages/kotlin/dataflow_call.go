@@ -124,7 +124,7 @@ func (w *ktFlowWalker) kotlinFunctionReferenceSources(node *sitter.Node) []strin
 		Name:       name,
 		Language:   basetypes.LanguageKotlin,
 		IsResolved: false,
-	}, w.em.Context)}
+	}, w.em.ContextSnapshot())}
 }
 
 // kotlinNavigationReceiver gets the receiver node of navigation_expression.

@@ -137,7 +137,7 @@ func emitPyFlaskBlueprintFacts(source string, em *tsemitter.NodeEmitter) {
 	for _, match := range flaskBlueprintMountRe.FindAllStringSubmatch(source, -1) {
 		fact := basetypes.RouterFact{Framework: basetypes.FrameworkFlask, FrameworkProof: "register_blueprint_mount", RouterSymbol: match[2], ParentRouter: match[1], Operation: basetypes.RouterOperationMount, RawPath: match[3], NormalizedPath: match[3], ScopeID: em.FileID, Line: pyRouteMatchLine(source, match[0], &searchFrom), Origin: basetypes.OriginASTResolved, ResolutionState: basetypes.RouterResolutionResolved}
 		name := basetypes.EventKindRouterFact + ":mount:" + match[1] + ":" + match[2] + ":" + match[3]
-		id := basetypes.ToNodeIDWithContext(basetypes.ToNode{NodeKind: basetypes.KindEvent, Ecosys: basetypes.FrameworkFlask, Name: name, FilePath: em.FilePath, IsResolved: true}, em.Context)
+		id := basetypes.ToNodeIDWithContext(basetypes.ToNode{NodeKind: basetypes.KindEvent, Ecosys: basetypes.FrameworkFlask, Name: name, FilePath: em.FilePath, IsResolved: true}, em.ContextSnapshot())
 		em.Result.AddNode(em.Node(tsemitter.NodeSpec{ID: id, Kind: basetypes.KindEvent, Name: name, FilePath: em.FilePath, Language: basetypes.LanguagePython, StartLine: fact.Line, EndLine: fact.Line, Meta: fact.Meta()}))
 		em.Result.AddEdge(em.Edge(tsemitter.EdgeSpec{From: em.FileID, To: basetypes.ToNodeFromID(id), Kind: basetypes.EdgeEmits, SourceFile: em.FilePath, Line: fact.Line, Origin: basetypes.OriginASTInferred}))
 	}

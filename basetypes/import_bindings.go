@@ -19,7 +19,7 @@ func UniqueImportBindingForLocalName(facts []ImportBindingFact, localName string
 		if binding.LocalName != localName {
 			continue
 		}
-		if found.LocalName != "" && (found.ImportPath != binding.ImportPath || found.ImportedName != binding.ImportedName) {
+		if found.LocalName != "" && (found.ImportPath != binding.ImportPath || found.ImportedName != binding.ImportedName || found.DeclaredPackageName != binding.DeclaredPackageName) {
 			return ImportBindingFact{}, false
 		}
 		found = binding
@@ -35,8 +35,9 @@ func NormalizeImportBindingFacts(facts []ImportBindingFact) ([]ImportBindingFact
 		fact.ImportPath = strings.TrimSpace(fact.ImportPath)
 		fact.LocalName = strings.TrimSpace(fact.LocalName)
 		fact.ImportedName = strings.TrimSpace(fact.ImportedName)
-		if fact.ImportPath == "" || fact.LocalName == "" || fact.ImportedName == "" {
-			return nil, fmt.Errorf("import binding: import path, local name, and imported name are required")
+		fact.DeclaredPackageName = strings.TrimSpace(fact.DeclaredPackageName)
+		if fact.ImportPath == "" || fact.LocalName == "" {
+			return nil, fmt.Errorf("import binding: import path and local name are required")
 		}
 		if fact.BindingKind == "" {
 			fact.BindingKind = ImportBindingKindParser
@@ -69,13 +70,13 @@ func NormalizeImportBindingFacts(facts []ImportBindingFact) ([]ImportBindingFact
 	result := make([]ImportBindingFact, 0, len(valid))
 	byLocal := make(map[string]ImportBindingFact)
 	for _, fact := range valid {
-		identity := fact.ImportPath + "\x00" + fact.LocalName + "\x00" + fact.ImportedName + "\x00" + fmt.Sprintf("%d:%d", fact.StartLine, fact.StartCol)
+		identity := fact.ImportPath + "\x00" + fact.LocalName + "\x00" + fact.ImportedName + "\x00" + fact.DeclaredPackageName + "\x00" + fmt.Sprintf("%d:%d", fact.StartLine, fact.StartCol)
 		if _, ok := seen[identity]; ok {
 			continue
 		}
 		seen[identity] = struct{}{}
 		localKey := fmt.Sprintf("%d:%d:%s", fact.StartLine, fact.StartCol, fact.LocalName)
-		if prior, exists := byLocal[localKey]; exists && (prior.ImportPath != fact.ImportPath || prior.ImportedName != fact.ImportedName) {
+		if prior, exists := byLocal[localKey]; exists && (prior.ImportPath != fact.ImportPath || prior.ImportedName != fact.ImportedName || prior.DeclaredPackageName != fact.DeclaredPackageName) {
 			return nil, fmt.Errorf("import binding conflict: local name %q maps to both %s/%s and %s/%s", fact.LocalName, prior.ImportPath, prior.ImportedName, fact.ImportPath, fact.ImportedName)
 		}
 		byLocal[localKey] = fact

@@ -25,7 +25,7 @@ func TestResolveFileSymbolEndpointsUsesEmitterLanguageFallback(t *testing.T) {
 		SourceFile: "func_call.c", Line: 5,
 	})
 
-	em := tsemitter.NewNodeEmitter(nil, "func_call.c", "func_call.c", basetypes.LanguageC, result)
+	em := tsemitter.NewNodeEmitter(tsemitter.NodeEmitterConfig{Root: nil, FilePath: "func_call.c", FileID: "func_call.c", Language: basetypes.LanguageC, Result: result})
 	ResolveFileSymbolEndpoints(em)
 
 	if result.Edges[0].From != fnID {

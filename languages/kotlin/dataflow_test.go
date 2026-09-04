@@ -345,7 +345,7 @@ fun run() {
 		if edge == nil || edge.Kind != basetypes.EdgeArgOf || edge.Meta == nil {
 			continue
 		}
-		position, _ := edge.Meta[basetypes.MetaArgPosition].(int)
+		position, _ := edge.Meta[basetypes.MetaArgIndex].(int)
 		to := basetypes.ToNodeFromID(edge.To)
 		from := basetypes.ToNodeFromID(edge.From)
 		if to.Name == "apply" && position == 0 && from.Name == "inc" && from.NodeKind == basetypes.KindFunction {

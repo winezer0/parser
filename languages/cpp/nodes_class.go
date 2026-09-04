@@ -18,7 +18,7 @@ func (h *CppHandler) emitClass(m prequery.QueryResult, em *tsemitter.NodeEmitter
 		StartCol:   def.StartCol,
 		PkgName:    em.PkgName,
 		IsResolved: true,
-	}, em.Context)
+	}, em.ContextSnapshot())
 	if em.Seen[classID] {
 		return
 	}
@@ -29,9 +29,9 @@ func (h *CppHandler) emitClass(m prequery.QueryResult, em *tsemitter.NodeEmitter
 	})
 	em.Result.AddNode(node)
 	em.Result.AddEdge(em.Edge(tsemitter.EdgeSpec{From: em.FileID, To: basetypes.ToNode{ID: node.ID, IsResolved: true}, Kind: basetypes.EdgeDefines, Line: def.StartLine + 1}))
-	h.emitCppTemplateParams(def.Node, classID, src, em.FilePath, em.Result, em.Context, em)
-	h.extractCppInheritance(def.Node, src, em.FilePath, classID, em.Result, em.Context, em)
-	h.walkClassBody(def.Node, src, em.FilePath, em.FileID, className, classID, em.Seen, em.Result, em.Context, em)
+	h.emitCppTemplateParams(def.Node, classID, src, em.FilePath, em.Result, em.ContextSnapshot(), em)
+	h.extractCppInheritance(def.Node, src, em.FilePath, classID, em.Result, em.ContextSnapshot(), em)
+	h.walkClassBody(def.Node, src, em.FilePath, em.FileID, className, classID, em.Seen, em.Result, em.ContextSnapshot(), em)
 }
 func (h *CppHandler) walkClassBody(classNode *sitter.Node, src []byte, filePath string, fileID string, className, classID string, seen map[string]bool, result *basetypes.ExtractionResult, pc *basetypes.ParserContext, em *tsemitter.NodeEmitter) {
 	var body *sitter.Node
@@ -133,7 +133,7 @@ func (h *CppHandler) emitClassMethod(m prequery.QueryResult, em *tsemitter.NodeE
 		PkgName:    em.PkgName,
 		TypeName:   className,
 		IsResolved: true,
-	}, em.Context)
+	}, em.ContextSnapshot())
 	if em.Seen[id] {
 		return
 	}
@@ -151,7 +151,7 @@ func (h *CppHandler) emitClassMethod(m prequery.QueryResult, em *tsemitter.NodeE
 	// file. The declaration/header extraction supplies the canonical type and
 	// method identity; emitting a file-local member_of edge here would create a
 	// dangling persisted endpoint and cause codeindex to reject the whole file.
-	h.emitCppFunctionShapeSubGraph(node.ID, def.Node, src, em.FilePath, def.StartLine+1, em.Result, em.Context, em)
+	h.emitCppFunctionShapeSubGraph(node.ID, def.Node, src, em.FilePath, def.StartLine+1, em.Result, em.ContextSnapshot(), em)
 }
 func (h *CppHandler) isCppClassMethod(m prequery.QueryResult, src []byte) bool {
 	def := m.Captures["func.def"]

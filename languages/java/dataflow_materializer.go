@@ -29,7 +29,6 @@ func materializeJavaCallFact(fact basetypes.CallFact, em *tsemitter.NodeEmitter)
 			continue
 		}
 		meta := cloneJavaFactMeta(argument.Meta)
-		meta[basetypes.MetaArgPosition] = argument.Position
 		meta[basetypes.MetaArgIndex] = argument.Position
 		applyJavaSemanticMeta(meta, fact.Semantic)
 		edge := em.Edge(tsemitter.EdgeSpec{

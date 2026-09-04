@@ -37,7 +37,6 @@ func materializeGoCallFact(fact basetypes.CallFact, em *tsemitter.NodeEmitter) {
 		}
 		meta := cloneGoFactMeta(argument.Meta)
 		meta[basetypes.MetaArgIndex] = argument.Position
-		meta[basetypes.MetaArgPosition] = argument.Position
 		edge := em.Edge(tsemitter.EdgeSpec{
 			From: argument.Source, To: fact.CalleeNode, Kind: basetypes.EdgeArgOf, Line: fact.CallLine,
 			TargetModuleClass: fact.CallClassification.ModuleClass, ResolutionState: fact.CallClassification.State,

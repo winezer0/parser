@@ -331,7 +331,7 @@ func (h *CHandler) emitInclude(m prequery.QueryResult, em *tsemitter.NodeEmitter
 		Meta:         basetypes.ApplyImportClassificationMeta(map[string]any{basetypes.MetaIncludeKind: importType}, importSource),
 	})
 	em.Result.AddImportBindingFact(basetypes.ImportBindingFact{
-		ImportPath: includePath, LocalName: includePath, ImportedName: includePath,
+		ImportPath: includePath, LocalName: includePath, ImportedName: "",
 		StartLine: line, StartCol: pathCap.StartCol,
 		BindingKind: basetypes.ImportBindingKindSideEffect,
 	})

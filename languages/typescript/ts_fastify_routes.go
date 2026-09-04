@@ -82,7 +82,7 @@ func (h *TSHandler) emitFastifyRoutes(index *basetypes.SyntaxFacts, src []byte, 
 			if len(paramNames) > 0 {
 				meta[basetypes.MetaPathParams] = paramNames
 			}
-			routeID := basetypes.ToNodeIDWithContext(basetypes.ToNode{NodeKind: basetypes.KindEvent, Ecosys: basetypes.FrameworkFastify, Name: method + ":" + canonical, IsResolved: true}, em.Context)
+			routeID := basetypes.ToNodeIDWithContext(basetypes.ToNode{NodeKind: basetypes.KindEvent, Ecosys: basetypes.FrameworkFastify, Name: method + ":" + canonical, IsResolved: true}, em.ContextSnapshot())
 			line := int(call.StartPoint().Row) + 1
 			em.Result.AddNode(em.Node(tsemitter.NodeSpec{
 				ID: routeID, Kind: basetypes.KindEvent, Name: canonical,
@@ -119,7 +119,7 @@ func (h *TSHandler) emitFastifyRoutes(index *basetypes.SyntaxFacts, src []byte, 
 		if len(paramNames) > 0 {
 			meta[basetypes.MetaPathParams] = paramNames
 		}
-		routeID := basetypes.ToNodeIDWithContext(basetypes.ToNode{NodeKind: basetypes.KindEvent, Ecosys: basetypes.FrameworkFastify, Name: method + ":" + canonical, IsResolved: true}, em.Context)
+		routeID := basetypes.ToNodeIDWithContext(basetypes.ToNode{NodeKind: basetypes.KindEvent, Ecosys: basetypes.FrameworkFastify, Name: method + ":" + canonical, IsResolved: true}, em.ContextSnapshot())
 		em.Result.AddNode(em.Node(tsemitter.NodeSpec{ID: routeID, Kind: basetypes.KindEvent, Name: canonical, FilePath: em.FilePath, Language: basetypes.LanguageTypeScript, StartLine: line, EndLine: line, Meta: meta}))
 	}
 	emitTSFastifyRouterFacts(text, em)
@@ -193,7 +193,7 @@ func emitTSFastifyRouterFacts(source string, em *tsemitter.NodeEmitter) {
 			continue
 		}
 		seen[name] = true
-		id := basetypes.ToNodeIDWithContext(basetypes.ToNode{NodeKind: basetypes.KindEvent, Ecosys: basetypes.FrameworkFastify, Name: name, FilePath: em.FilePath, IsResolved: true}, em.Context)
+		id := basetypes.ToNodeIDWithContext(basetypes.ToNode{NodeKind: basetypes.KindEvent, Ecosys: basetypes.FrameworkFastify, Name: name, FilePath: em.FilePath, IsResolved: true}, em.ContextSnapshot())
 		em.Result.AddNode(em.Node(tsemitter.NodeSpec{ID: id, Kind: basetypes.KindEvent, Name: name, FilePath: em.FilePath, Language: basetypes.LanguageTypeScript, StartLine: fact.Line, EndLine: fact.Line, Meta: fact.Meta()}))
 		em.Result.AddEdge(em.Edge(tsemitter.EdgeSpec{From: em.FileID, To: basetypes.ToNodeFromID(id), Kind: basetypes.EdgeEmits, SourceFile: em.FilePath, Line: fact.Line, Origin: basetypes.OriginASTInferred}))
 	}

@@ -17,7 +17,7 @@ func TestEmitFnValueCandidates_UsesASTInferredOrigin(t *testing.T) {
 		Line:     8,
 	}}
 
-	em := tsemitter.NewNodeEmitter(nil, "router.go", "router.go", basetypes.LanguageGo, result)
+	em := tsemitter.NewNodeEmitter(tsemitter.NodeEmitterConfig{Root: nil, FilePath: "router.go", FileID: "router.go", Language: basetypes.LanguageGo, Result: result})
 	EmitFnValueCandidates(em, cands)
 
 	if len(result.Edges) != 1 {

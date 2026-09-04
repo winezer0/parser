@@ -30,6 +30,16 @@ func (t ToNode) InitToNodeID() string {
 	return t.ID
 }
 
+// UnresolvedSymbolKey returns a location-independent key for unresolved target aggregation.
+func UnresolvedSymbolKey(target ToNode) string {
+	target.ID = ""
+	target.IsResolved = false
+	target.FilePath = ""
+	target.StartLine = 0
+	target.StartCol = 0
+	return target.InitToNodeID()
+}
+
 // RescopeToNodeID rebuilds a canonical ToNode ID with a new scope while
 // preserving every extension encoded in the original ID, including Method,
 // ImportType, Alias, and Version. Non-canonical IDs return an empty string.

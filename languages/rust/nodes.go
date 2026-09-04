@@ -123,7 +123,7 @@ func (h *RustHandler) emitTrait(m prequery.QueryResult, em *tsemitter.NodeEmitte
 			TypeName:   name,
 			ArgCount:   ac,
 			IsResolved: true,
-		}, em.Context)
+		}, em.ContextSnapshot())
 		if !em.TryAddID(methodID) {
 			continue
 		}
@@ -189,7 +189,7 @@ func (h *RustHandler) emitImpl(m prequery.QueryResult, em *tsemitter.NodeEmitter
 			TypeName:   typeName,
 			ArgCount:   ac,
 			IsResolved: true,
-		}, em.Context)
+		}, em.ContextSnapshot())
 		if !em.TryAddID(methodID) {
 			continue
 		}
@@ -236,7 +236,7 @@ func (h *RustHandler) emitVariant(m prequery.QueryResult, em *tsemitter.NodeEmit
 		PkgName:    em.PkgName,
 		TypeName:   enumName,
 		IsResolved: true,
-	}, em.Context)
+	}, em.ContextSnapshot())
 	enumID := basetypes.ToNodeIDWithContext(basetypes.ToNode{
 		FilePath:   em.FilePath,
 		Name:       enumName,
@@ -245,7 +245,7 @@ func (h *RustHandler) emitVariant(m prequery.QueryResult, em *tsemitter.NodeEmit
 		StartCol:   int(enumNode.StartPoint().Column),
 		PkgName:    em.PkgName,
 		IsResolved: true,
-	}, em.Context)
+	}, em.ContextSnapshot())
 	em.Result.AddNode(em.Node(tsemitter.NodeSpec{Kind: basetypes.KindEnumMember, Name: name, StartLine: def.StartLine + 1, StartCol: def.StartCol, EndLine: def.EndLine + 1, EndCol: def.EndCol, TypeName: enumName, Meta: map[string]any{basetypes.MetaReceiver: enumName}, ArgCount: nil}))
 	em.Result.AddEdge(em.Edge(tsemitter.EdgeSpec{From: variantID, To: basetypes.ToNode{ID: enumID, IsResolved: true}, Kind: basetypes.EdgeMemberOf, Line: def.StartLine + 1}))
 }
@@ -280,7 +280,7 @@ func (h *RustHandler) emitField(m prequery.QueryResult, em *tsemitter.NodeEmitte
 		PkgName:    em.PkgName,
 		TypeName:   structName,
 		IsResolved: true,
-	}, em.Context)
+	}, em.ContextSnapshot())
 	structID := basetypes.ToNodeIDWithContext(basetypes.ToNode{
 		FilePath:   em.FilePath,
 		Name:       structName,
@@ -289,7 +289,7 @@ func (h *RustHandler) emitField(m prequery.QueryResult, em *tsemitter.NodeEmitte
 		StartCol:   int(structNode.StartPoint().Column),
 		PkgName:    em.PkgName,
 		IsResolved: true,
-	}, em.Context)
+	}, em.ContextSnapshot())
 	meta := map[string]any{basetypes.MetaReceiver: structName}
 	if typeNode := def.Node.ChildByFieldName("type"); typeNode != nil {
 		if typeName := normalizeRustTypeName(typeNode.Content(src)); typeName != "" {

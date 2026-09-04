@@ -38,7 +38,7 @@ func collectGoImportAliases(root *sitter.Node, src []byte, em *tsemitter.NodeEmi
 			if index := strings.LastIndex(importPath, "/"); index >= 0 {
 				alias = importPath[index+1:]
 			}
-			if configured, ok := em.Context.ImportName(importPath); ok {
+			if configured, ok := em.ContextSnapshot().ImportName(importPath); ok {
 				alias = configured
 			}
 		}
@@ -86,14 +86,16 @@ func (h *GoHandler) emitImport(m prequery.QueryResult, em *tsemitter.NodeEmitter
 		if i := strings.LastIndex(importPath, "/"); i >= 0 {
 			displayName = importPath[i+1:]
 		}
-		if configuredName, ok := em.Context.ImportName(importPath); ok {
+		if configuredName, ok := em.ContextSnapshot().ImportName(importPath); ok {
 			displayName = configuredName
 		}
 		mapAlias = displayName
 	}
 	importedName := displayName
-	if configuredName, ok := em.Context.ImportName(importPath); ok {
+	declaredPackageName := ""
+	if configuredName, ok := em.ContextSnapshot().ImportName(importPath); ok {
 		importedName = configuredName
+		declaredPackageName = configuredName
 	}
 
 	importMeta := basetypes.ApplyImportClassificationMeta(map[string]any{
@@ -111,15 +113,14 @@ func (h *GoHandler) emitImport(m prequery.QueryResult, em *tsemitter.NodeEmitter
 	}))
 	importToNode := basetypes.ToNode{NodeKind: basetypes.KindImport, PkgName: importPath, Name: "", ImportType: basetypes.ImportTypePackage, Alias: rawAlias, IsResolved: true}
 	importToNode.PkgName = importPath
-	basetypes.ApplyParserContextToToNode(&importToNode, em.Context)
 	importEdge := em.Edge(tsemitter.EdgeSpec{
 		From: em.FileID, To: importToNode, Kind: basetypes.EdgeImports, Line: line,
 		Meta: map[string]any{
 			basetypes.MetaImportPath:     importPath,
 			basetypes.MetaImportedName:   importedName,
 			basetypes.MetaBindingKind:    basetypes.ImportBindingKindGoDefault,
-			basetypes.MetaBindingSource:  goImportBindingSource(em.Context, importPath),
-			basetypes.MetaBindingOrigin:  goImportBindingOrigin(em.Context, importPath),
+			basetypes.MetaBindingSource:  goImportBindingSource(em.ContextSnapshot(), importPath),
+			basetypes.MetaBindingOrigin:  goImportBindingOrigin(em.ContextSnapshot(), importPath),
 			basetypes.MetaImportStartCol: pathCap.StartCol,
 		},
 	})
@@ -131,11 +132,11 @@ func (h *GoHandler) emitImport(m prequery.QueryResult, em *tsemitter.NodeEmitter
 		return
 	}
 	em.Result.AddImportBindingFact(basetypes.ImportBindingFact{
-		ImportPath: importPath, LocalName: mapAlias, ImportedName: importedName,
+		ImportPath: importPath, LocalName: mapAlias, ImportedName: "", DeclaredPackageName: declaredPackageName,
 		StartLine: line, StartCol: pathCap.StartCol,
 		BindingKind:      basetypes.ImportBindingKindGoDefault,
-		ResolutionSource: goImportBindingSource(em.Context, importPath),
-		Origin:           goImportBindingOrigin(em.Context, importPath),
+		ResolutionSource: goImportBindingSource(em.ContextSnapshot(), importPath),
+		Origin:           goImportBindingOrigin(em.ContextSnapshot(), importPath),
 	})
 	imports[mapAlias] = importPath
 }

@@ -136,7 +136,7 @@ func (w *javaFlowWalker) seedParams(fn *sitter.Node) {
 			StartCol:   int(decl.StartPoint().Column),
 			Language:   basetypes.LanguageJava,
 			IsResolved: true,
-		}, w.em.Context)
+		}, w.em.ContextSnapshot())
 		pos++
 		w.scope.bindings[name] = []string{paramID}
 		typeName := javaParamTypeName(decl, w.src)

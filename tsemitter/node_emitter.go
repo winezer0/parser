@@ -21,9 +21,19 @@ type NodeEmitter struct {
 	Language string // Language identifier, such as "go", "python", or "csharp".
 	PkgName  string // Code-level package name, set by the language extractor in ExtractNodes.
 	Result   *basetypes.ExtractionResult
-	Seen     map[string]bool          // File-local deduplication set.
-	Root     *sitter.Node             // Root AST node of the current file.
-	Context  *basetypes.ParserContext // Read-only parser context from the caller.
+	Seen     map[string]bool // File-local deduplication set.
+	Root     *sitter.Node    // Root AST node of the current file.
+	context  *basetypes.ParserContext
+}
+
+// NodeEmitterConfig contains immutable construction inputs for NodeEmitter.
+type NodeEmitterConfig struct {
+	Root     *sitter.Node
+	FilePath string
+	FileID   string
+	Language string
+	Result   *basetypes.ExtractionResult
+	Context  *basetypes.ParserContext
 }
 
 // NodeSpec describes the structured input used to construct a node.
@@ -65,6 +75,7 @@ type EdgeSpec struct {
 	// SourceFile overrides the emitter file path for cross-file derived edges.
 	SourceFile string
 	Line       int
+	SourceCol  int
 	ArgCount   *basetypes.ArityRange
 	Origin     string
 	CrossRepo  bool
@@ -74,17 +85,26 @@ type EdgeSpec struct {
 }
 
 // NewNodeEmitter creates an emitter and automatically prepares file-level emission state.
-func NewNodeEmitter(root *sitter.Node, filePath, fileID, language string, result *basetypes.ExtractionResult) *NodeEmitter {
-	filePath = basetypes.NormalizePhysicalPath(filePath)
-	fileID = basetypes.NormalizePhysicalPath(fileID)
+func NewNodeEmitter(config NodeEmitterConfig) *NodeEmitter {
+	filePath := basetypes.NormalizePhysicalPath(config.FilePath)
+	fileID := basetypes.NormalizePhysicalPath(config.FileID)
 	return &NodeEmitter{
-		Root:     root,
+		Root:     config.Root,
 		FilePath: filePath,
 		FileID:   fileID,
-		Language: language,
-		Result:   result,
+		Language: config.Language,
+		Result:   config.Result,
 		Seen:     make(map[string]bool),
+		context:  basetypes.CloneParserContext(config.Context),
 	}
+}
+
+// ContextSnapshot returns an isolated read snapshot for parser-local identity helpers.
+func (e *NodeEmitter) ContextSnapshot() *basetypes.ParserContext {
+	if e == nil {
+		return nil
+	}
+	return basetypes.CloneParserContext(e.context)
 }
 
 // Node constructs a node object but does not append it to the result set.
@@ -128,13 +148,13 @@ func (e *NodeEmitter) Node(spec NodeSpec) *basetypes.Node {
 		node.Meta = make(map[string]any)
 	}
 	promoteImportNodeClassification(node)
-	basetypes.ApplyParserContextToNode(node, e.Context)
+	basetypes.ApplyParserContextToNode(node, e.context)
+	node.UpdateQualName(spec.Name, spec.Kind)
 	if spec.ID != "" {
 		node.ID = spec.ID
 	} else {
 		node.InitNodeID()
 	}
-	node.UpdateQualName(spec.Name, spec.Kind)
 	return node
 }
 
@@ -144,7 +164,7 @@ func (e *NodeEmitter) Edge(spec EdgeSpec) *basetypes.Edge {
 	if spec.To.Language == "" {
 		spec.To.Language = e.Language
 	}
-	basetypes.ApplyParserContextToToNode(&spec.To, e.Context)
+	basetypes.ApplyParserContextToToNode(&spec.To, e.context)
 	origin := basetypes.OriginASTResolved
 	meta := map[string]any(nil)
 	if !spec.To.IsResolved {
@@ -166,6 +186,10 @@ func (e *NodeEmitter) Edge(spec EdgeSpec) *basetypes.Edge {
 	if spec.SourceFile != "" {
 		sourceFile = basetypes.NormalizePhysicalPath(spec.SourceFile)
 	}
+	sourceCol := spec.SourceCol
+	if sourceCol == 0 && spec.To.FilePath == sourceFile && spec.To.StartLine == spec.Line {
+		sourceCol = spec.To.StartCol
+	}
 	edge := &basetypes.Edge{
 		From:               spec.From,
 		To:                 spec.To.ToNodeID(),
@@ -177,6 +201,7 @@ func (e *NodeEmitter) Edge(spec EdgeSpec) *basetypes.Edge {
 		BoundaryKind:       spec.BoundaryKind,
 		SourceFile:         sourceFile,
 		Line:               spec.Line,
+		SourceCol:          sourceCol,
 		ArgCount:           spec.ArgCount,
 		Origin:             origin,
 		CrossRepo:          spec.CrossRepo,
@@ -190,7 +215,7 @@ func (e *NodeEmitter) Edge(spec EdgeSpec) *basetypes.Edge {
 		edge.ArgCount = spec.To.ArgCount
 	}
 	edge.Vias = append([]string(nil), spec.Vias...)
-	basetypes.ApplyParserContextToEdge(edge, e.Context)
+	basetypes.ApplyParserContextToEdge(edge, e.context)
 	clearImportEdgeClassificationMeta(edge)
 	return edge
 }

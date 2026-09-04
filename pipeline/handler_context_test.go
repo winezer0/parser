@@ -22,7 +22,7 @@ func (h *contextProbeHandler) Extensions() []string { return []string{".go"} }
 func (h *contextProbeHandler) Grammar() *tsitter.Language { return golang.GetLanguage() }
 
 func (h *contextProbeHandler) ExtractNodes(src []byte, em *tsemitter.NodeEmitter, ctx *basetypes.HandlerCtx) {
-	h.seen = em.Context
+	h.seen = em.ContextSnapshot()
 	em.Result.AddNode(&basetypes.Node{
 		ID: "probe-function", Kind: basetypes.KindFunction, Name: "probe",
 		FilePath: em.FilePath, StartLine: 2, EndLine: 4,
@@ -53,8 +53,8 @@ func TestRunWithContextPassesParserContextToEmitter(t *testing.T) {
 	if result == nil {
 		t.Fatal("expected extraction result")
 	}
-	if handler.seen != pc {
-		t.Fatal("expected parser context to be passed through NodeEmitter")
+	if handler.seen == pc || handler.seen.Workspace.ScopeID != pc.Workspace.ScopeID {
+		t.Fatal("expected an isolated parser context snapshot in NodeEmitter")
 	}
 	fileNode := result.Nodes[0]
 	if fileNode.RepoPrefix != "repo-a" || fileNode.WorkspaceID != "ws-1" || fileNode.ProjectID != "proj-1" {

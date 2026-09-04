@@ -7,6 +7,23 @@ import (
 	"github.com/winezer0/parser/basetypes"
 )
 
+func TestSameLineCallsKeepDistinctSourceColumns(t *testing.T) {
+	result, err := NewGoExtractor().Extract("main.go", []byte("package main\nfunc main() { run(); run() }\n"), nil)
+	if err != nil {
+		t.Fatal(err)
+	}
+	columns := make(map[int]struct{})
+	for _, edge := range result.Edges {
+		if edge.Kind != basetypes.EdgeCalls || basetypes.ToNodeFromID(edge.To).Name != "run" {
+			continue
+		}
+		columns[edge.SourceCol] = struct{}{}
+	}
+	if len(columns) != 2 {
+		t.Fatalf("same-line call columns = %#v, want two distinct occurrences", columns)
+	}
+}
+
 // TestExtractCallEdges test call edge extraction
 func TestExtractCallEdges(t *testing.T) {
 	src := []byte(`package main
@@ -80,8 +97,11 @@ func main() { fmt.Println("hello") }
 		if target.FilePath != "test.go" || target.StartLine != 5 {
 			t.Fatalf("fmt.Println target location = %#v, want call-site location", target)
 		}
-		if edge.Meta[basetypes.MetaImportPath] != "fmt" || edge.Meta[basetypes.MetaImportLocalName] != "fmt" || edge.Meta[basetypes.MetaImportedName] != "Println" {
+		if target.Name != "Println" || edge.Meta[basetypes.MetaImportPath] != "fmt" || edge.Meta[basetypes.MetaImportLocalName] != "fmt" {
 			t.Fatalf("fmt.Println import metadata = %#v", edge.Meta)
+		}
+		if _, exists := edge.Meta[basetypes.MetaImportedName]; exists {
+			t.Fatalf("ordinary call must not carry imported_name: %#v", edge.Meta)
 		}
 		return
 	}

@@ -106,7 +106,7 @@ func (h *GoHandler) emitGoConfigKeys(events []goConfigEvent, callerLookup func(l
 		if callerID == "" {
 			continue
 		}
-		keyID := goConfigNodeID(e.source, e.key, em.Context)
+		keyID := goConfigNodeID(e.source, e.key, em.ContextSnapshot())
 		if _, ok := seen[keyID]; !ok {
 			seen[keyID] = struct{}{}
 			contractID := graphrelations.BuildContractID("env", e.op, e.key)

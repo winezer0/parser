@@ -62,20 +62,20 @@ func (w *jsFlowWalker) exprSources(node *sitter.Node) []string {
 		if functionNode != nil {
 			callee := jsCallTarget(functionNode, w.src)
 			if callee.Name != "" {
-				return []string{basetypes.ToNodeIDWithContext(basetypes.ToNode{NodeKind: basetypes.KindFunction, Name: callee.Name, IsResolved: false}, w.em.Context)}
+				return []string{basetypes.ToNodeIDWithContext(basetypes.ToNode{NodeKind: basetypes.KindFunction, Name: callee.Name, IsResolved: false}, w.em.ContextSnapshot())}
 			}
 		}
 	case "number":
-		return []string{basetypes.ToNodeIDWithContext(basetypes.ToNode{NodeKind: basetypes.KindConstant, Name: node.Content(w.src), Language: basetypes.LanguageJavaScript, IsResolved: false}, w.em.Context)}
+		return []string{basetypes.ToNodeIDWithContext(basetypes.ToNode{NodeKind: basetypes.KindConstant, Name: node.Content(w.src), Language: basetypes.LanguageJavaScript, IsResolved: false}, w.em.ContextSnapshot())}
 	case "string":
-		return []string{basetypes.ToNodeIDWithContext(basetypes.ToNode{NodeKind: basetypes.KindConstant, Name: node.Content(w.src), Language: basetypes.LanguageJavaScript, IsResolved: false}, w.em.Context)}
+		return []string{basetypes.ToNodeIDWithContext(basetypes.ToNode{NodeKind: basetypes.KindConstant, Name: node.Content(w.src), Language: basetypes.LanguageJavaScript, IsResolved: false}, w.em.ContextSnapshot())}
 	case "true", "false", "null":
-		return []string{basetypes.ToNodeIDWithContext(basetypes.ToNode{NodeKind: basetypes.KindConstant, Name: node.Content(w.src), Language: basetypes.LanguageJavaScript, IsResolved: false}, w.em.Context)}
+		return []string{basetypes.ToNodeIDWithContext(basetypes.ToNode{NodeKind: basetypes.KindConstant, Name: node.Content(w.src), Language: basetypes.LanguageJavaScript, IsResolved: false}, w.em.ContextSnapshot())}
 	case "this":
 		if w.ownerReceiver == "" {
 			return nil
 		}
-		return []string{basetypes.ToNodeIDWithContext(basetypes.ToNode{NodeKind: basetypes.KindVariable, Name: w.ownerReceiver, Language: basetypes.LanguageJavaScript, IsResolved: false}, w.em.Context)}
+		return []string{basetypes.ToNodeIDWithContext(basetypes.ToNode{NodeKind: basetypes.KindVariable, Name: w.ownerReceiver, Language: basetypes.LanguageJavaScript, IsResolved: false}, w.em.ContextSnapshot())}
 	}
 	var sources []string
 	for i := 0; i < int(node.NamedChildCount()); i++ {
@@ -239,7 +239,7 @@ func (w *jsFlowWalker) ensureParamNode(paramID, name string, line, col int) {
 
 // TODO Improve the column value passing of ensureLocalNode
 func (w *jsFlowWalker) ensureLocalNode(name string, line, col int) string {
-	id := jsLocalNodeID(name, line, w.filePath, w.em.Context)
+	id := jsLocalNodeID(name, line, w.filePath, w.em.ContextSnapshot())
 	if _, ok := w.emittedLocals[id]; ok {
 		return id
 	}
@@ -279,6 +279,6 @@ func (w *jsFlowWalker) emitReturnsTo(call *sitter.Node, localID string, line int
 	}
 	callTarget := basetypes.ToNode{NodeKind: basetypes.KindFunction, Name: callee.Name, IsResolved: false}
 	toNode := basetypes.ToNode{ID: localID, IsResolved: true}
-	edge := w.em.Edge(tsemitter.EdgeSpec{From: basetypes.ToNodeIDWithContext(callTarget, w.em.Context), To: toNode, Kind: basetypes.EdgeReturnsTo, Line: line, Meta: map[string]any{basetypes.MetaCalleeTarget: callee.Name}})
+	edge := w.em.Edge(tsemitter.EdgeSpec{From: basetypes.ToNodeIDWithContext(callTarget, w.em.ContextSnapshot()), To: toNode, Kind: basetypes.EdgeReturnsTo, Line: line, Meta: map[string]any{basetypes.MetaCalleeTarget: callee.Name}})
 	w.em.Result.AddEdge(edge)
 }

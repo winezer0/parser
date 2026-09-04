@@ -209,7 +209,7 @@ func (h *PhpHandler) emitPHPProperty(input phpPropertyEmission) {
 		TypeName:   input.ownerName,
 		ArgCount:   nil,
 		IsResolved: true,
-	}, input.em.Context)
+	}, input.em.ContextSnapshot())
 	if !input.em.TryAddID(id) {
 		return
 	}

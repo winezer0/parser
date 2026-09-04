@@ -8,7 +8,6 @@ import "github.com/winezer0/parser/basetypes"
 func (w *goFlowWalker) emitCallArgument(source string, callee basetypes.ToNode, line, position int, classification basetypes.TargetClassification, cs callSemantics, queryKey string, statementCall bool) {
 	meta := goCallArgumentMeta(cs, queryKey, statementCall)
 	meta[basetypes.MetaArgIndex] = position
-	meta[basetypes.MetaArgPosition] = position
 	edge := w.em.Edge(tsemitter.EdgeSpec{
 		From: source, To: callee, Kind: basetypes.EdgeArgOf, Line: line,
 		TargetModuleClass: classification.ModuleClass, ResolutionState: classification.State,

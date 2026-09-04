@@ -41,7 +41,7 @@ func TestResolveFileCaptureEndpointsUsesNearestPreviousBinding(t *testing.T) {
 		},
 	})
 
-	em := tsemitter.NewNodeEmitter(nil, "closure.go", "closure.go", basetypes.LanguageGo, result)
+	em := tsemitter.NewNodeEmitter(tsemitter.NodeEmitterConfig{Root: nil, FilePath: "closure.go", FileID: "closure.go", Language: basetypes.LanguageGo, Result: result})
 	ResolveFileCaptureEndpoints(em)
 
 	if result.Edges[0].To != wantID {

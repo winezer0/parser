@@ -207,7 +207,7 @@ func (h *PyHandler) emitPyReturnEdges(ownerID, returnType string, line int, em *
 func (h *PyHandler) emitPyGenericParamNodes(ownerID string, funcNode *sitter.Node, src []byte, em *tsemitter.NodeEmitter, line int) {
 	filePath := em.FilePath
 	result := em.Result
-	pc := em.Context
+	pc := em.ContextSnapshot()
 	if funcNode == nil {
 		return
 	}

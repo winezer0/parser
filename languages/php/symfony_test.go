@@ -35,7 +35,7 @@ class UserController
 	}
 	result.AddNode(node)
 	result.FileFactIndex = basetypes.BuildFileFactIndexWithSourceAndRoot(result, src, tree.RootNode())
-	em := tsemitter.NewNodeEmitter(tree.RootNode(), "UserController.php", "UserController.php", basetypes.LanguagePHP, result)
+	em := tsemitter.NewNodeEmitter(tsemitter.NodeEmitterConfig{Root: tree.RootNode(), FilePath: "UserController.php", FileID: "UserController.php", Language: basetypes.LanguagePHP, Result: result})
 	NewPhpHandler().emitSymfonyRoutes(src, "UserController.php", em)
 
 	var count int
@@ -76,7 +76,7 @@ class ApiController
 	}
 	result.AddNode(node)
 	result.FileFactIndex = basetypes.BuildFileFactIndexWithSourceAndRoot(result, src, tree.RootNode())
-	em := tsemitter.NewNodeEmitter(tree.RootNode(), "ApiController.php", "ApiController.php", basetypes.LanguagePHP, result)
+	em := tsemitter.NewNodeEmitter(tsemitter.NodeEmitterConfig{Root: tree.RootNode(), FilePath: "ApiController.php", FileID: "ApiController.php", Language: basetypes.LanguagePHP, Result: result})
 	NewPhpHandler().emitSymfonyRoutes(src, "ApiController.php", em)
 
 	var found bool
@@ -113,7 +113,7 @@ class PlainController
 	}
 	result.AddNode(node)
 	result.FileFactIndex = basetypes.BuildFileFactIndexWithSourceAndRoot(result, src, tree.RootNode())
-	em := tsemitter.NewNodeEmitter(tree.RootNode(), "PlainController.php", "PlainController.php", basetypes.LanguagePHP, result)
+	em := tsemitter.NewNodeEmitter(tsemitter.NodeEmitterConfig{Root: tree.RootNode(), FilePath: "PlainController.php", FileID: "PlainController.php", Language: basetypes.LanguagePHP, Result: result})
 	NewPhpHandler().emitSymfonyRoutes(src, "PlainController.php", em)
 
 	for _, n := range result.Nodes {
@@ -143,7 +143,7 @@ class ProductController
 	}
 	result.AddNode(node)
 	result.FileFactIndex = basetypes.BuildFileFactIndexWithSourceAndRoot(result, src, tree.RootNode())
-	em := tsemitter.NewNodeEmitter(tree.RootNode(), "ProductController.php", "ProductController.php", basetypes.LanguagePHP, result)
+	em := tsemitter.NewNodeEmitter(tsemitter.NodeEmitterConfig{Root: tree.RootNode(), FilePath: "ProductController.php", FileID: "ProductController.php", Language: basetypes.LanguagePHP, Result: result})
 	NewPhpHandler().emitSymfonyRoutes(src, "ProductController.php", em)
 
 	var found bool
@@ -182,7 +182,7 @@ class User
 	}
 	result.AddNode(node)
 	result.FileFactIndex = basetypes.BuildFileFactIndexWithSourceAndRoot(result, src, tree.RootNode())
-	em := tsemitter.NewNodeEmitter(tree.RootNode(), "User.php", "User.php", basetypes.LanguagePHP, result)
+	em := tsemitter.NewNodeEmitter(tsemitter.NodeEmitterConfig{Root: tree.RootNode(), FilePath: "User.php", FileID: "User.php", Language: basetypes.LanguagePHP, Result: result})
 	NewPhpHandler().emitSymfonyDoctrineEntities(tree.RootNode(), src, "User.php", em)
 
 	t.Logf("result nodes: %d", len(result.Nodes))
@@ -239,7 +239,7 @@ class BlogPost
 	}
 	result.AddNode(node)
 	result.FileFactIndex = basetypes.BuildFileFactIndexWithSourceAndRoot(result, src, tree.RootNode())
-	em := tsemitter.NewNodeEmitter(tree.RootNode(), "BlogPost.php", "BlogPost.php", basetypes.LanguagePHP, result)
+	em := tsemitter.NewNodeEmitter(tsemitter.NodeEmitterConfig{Root: tree.RootNode(), FilePath: "BlogPost.php", FileID: "BlogPost.php", Language: basetypes.LanguagePHP, Result: result})
 	NewPhpHandler().emitSymfonyDoctrineEntities(tree.RootNode(), src, "BlogPost.php", em)
 
 	var found bool
@@ -273,7 +273,7 @@ class NotAnEntity
 	}
 	result.AddNode(node)
 	result.FileFactIndex = basetypes.BuildFileFactIndexWithSourceAndRoot(result, src, tree.RootNode())
-	em := tsemitter.NewNodeEmitter(tree.RootNode(), "NotAnEntity.php", "NotAnEntity.php", basetypes.LanguagePHP, result)
+	em := tsemitter.NewNodeEmitter(tsemitter.NodeEmitterConfig{Root: tree.RootNode(), FilePath: "NotAnEntity.php", FileID: "NotAnEntity.php", Language: basetypes.LanguagePHP, Result: result})
 	NewPhpHandler().emitSymfonyDoctrineEntities(tree.RootNode(), src, "NotAnEntity.php", em)
 
 	for _, n := range result.Nodes {

@@ -39,7 +39,7 @@ func (h *JSHandler) ProcessCalls(src []byte, em *tsemitter.NodeEmitter, ctx *bas
 			if binding, ok := jsImportBindingFor(em.Result, c.receiver); ok {
 				toNode := basetypes.ToNode{TypeName: jsImportedReceiverType(binding), Method: c.name, PkgName: binding.ImportPath, ImportType: basetypes.ImportTypeModule, Language: basetypes.LanguageJavaScript, NodeKind: basetypes.KindMethod, IsResolved: false, ArgCount: c.argCount}
 				edge := em.Edge(tsemitter.EdgeSpec{From: callerID, To: toNode, Kind: basetypes.EdgeCalls, Line: c.line})
-				stampJSImportCallCandidate(edge, c.receiver, c.name, binding.ImportPath)
+				stampJSImportCallCandidate(edge, c.receiver, binding.ImportPath)
 				em.Result.AddEdge(edge)
 				continue
 			}
@@ -63,7 +63,7 @@ func (h *JSHandler) ProcessCalls(src []byte, em *tsemitter.NodeEmitter, ctx *bas
 			}
 			edge := em.Edge(tsemitter.EdgeSpec{From: callerID, To: toNode, Kind: basetypes.EdgeInstantiates, Line: c.line, Meta: map[string]any{basetypes.MetaIsConstructor: true}})
 			if binding, ok := jsImportBindingFor(em.Result, c.name); ok {
-				stampJSImportCallCandidate(edge, c.name, binding.ImportedName, binding.ImportPath)
+				stampJSImportCallCandidate(edge, c.name, binding.ImportPath)
 			}
 			em.Result.AddEdge(edge)
 			continue
@@ -77,7 +77,7 @@ func (h *JSHandler) ProcessCalls(src []byte, em *tsemitter.NodeEmitter, ctx *bas
 				targetName = c.name
 			}
 			edge.To = basetypes.ToNode{NodeKind: basetypes.KindFunction, Name: targetName, PkgName: binding.ImportPath, ImportType: basetypes.ImportTypeModule, Language: basetypes.LanguageJavaScript, IsResolved: false, ArgCount: c.argCount}.ToNodeID()
-			stampJSImportCallCandidate(edge, c.name, targetName, binding.ImportPath)
+			stampJSImportCallCandidate(edge, c.name, binding.ImportPath)
 		}
 		em.Result.AddEdge(edge)
 	}
@@ -103,7 +103,7 @@ func emitJSDynamicCall(callerID string, call jsDeferredCall, src []byte, em *tse
 		Receiver: call.receiver, FilePath: em.FilePath, Line: call.line,
 	})
 	if importedReceiver {
-		stampJSImportCallCandidate(edge, call.receiver, binding.ImportedName, binding.ImportPath)
+		stampJSImportCallCandidate(edge, call.receiver, binding.ImportPath)
 	}
 	em.Result.AddEdge(edge)
 }
@@ -157,7 +157,7 @@ func jsImportedReceiverType(binding basetypes.ImportBindingFact) string {
 	return binding.ImportedName
 }
 
-func stampJSImportCallCandidate(edge *basetypes.Edge, localName, importedName, importPath string) {
+func stampJSImportCallCandidate(edge *basetypes.Edge, localName, importPath string) {
 	if edge == nil || importPath == "" {
 		return
 	}
@@ -167,6 +167,5 @@ func stampJSImportCallCandidate(edge *basetypes.Edge, localName, importedName, i
 	}
 	edge.Meta[basetypes.MetaImportPath] = importPath
 	edge.Meta[basetypes.MetaImportLocalName] = localName
-	edge.Meta[basetypes.MetaImportedName] = importedName
 	edge.Meta[basetypes.MetaBindingOrigin] = basetypes.OriginASTResolved
 }

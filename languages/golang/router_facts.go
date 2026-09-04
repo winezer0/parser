@@ -194,7 +194,7 @@ func (h *GoHandler) emitGoRouterFacts(events []goRouterFactEvent, callerLookup f
 		canonical, _ := graphrelations.NormalizeRoutePath(fact.NormalizedPath)
 		fact.NormalizedPath = canonical
 		name := basetypes.EventKindRouterFact + ":" + fact.Operation + ":" + fact.ParentRouter + ":" + fact.RouterSymbol + ":" + canonical
-		id := basetypes.ToNodeIDWithContext(basetypes.ToNode{NodeKind: basetypes.KindEvent, Ecosys: fact.Framework, Name: name, FilePath: em.FilePath, IsResolved: true}, em.Context)
+		id := basetypes.ToNodeIDWithContext(basetypes.ToNode{NodeKind: basetypes.KindEvent, Ecosys: fact.Framework, Name: name, FilePath: em.FilePath, IsResolved: true}, em.ContextSnapshot())
 		if seen[id] {
 			continue
 		}

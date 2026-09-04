@@ -12,15 +12,9 @@ func ApplyParserContextToNode(n *Node, pc *ParserContext) {
 	if n == nil || pc == nil {
 		return
 	}
-	if pc.Workspace != nil {
-		applyWorkspaceToNode(n, pc.Workspace)
-	}
-	if pc.Module != nil {
-		if n.Language == "" {
-			n.Language = pc.Module.Language
-		}
-	}
-	applyParserContextNodeMeta(&n.Meta, pc)
+	values := parserContextValuesFrom(pc)
+	applyContextToNodeFields(n, values)
+	applyContextToNodeMeta(&n.Meta, values)
 }
 
 // ApplyParserContextToToNode fills ToNode fields from parser context.
@@ -35,117 +29,99 @@ func ApplyParserContextToToNode(t *ToNode, pc *ParserContext) {
 	if t == nil || pc == nil {
 		return
 	}
-	if pc.Workspace != nil {
-		if t.RepoPrefix == "" {
-			t.RepoPrefix = pc.Workspace.RepoPrefix
-		}
-		if t.WorkspaceID == "" {
-			t.WorkspaceID = pc.Workspace.WorkspaceID
-		}
-		if t.ProjectID == "" {
-			t.ProjectID = pc.Workspace.ProjectID
-		}
-		if t.ScopeID == "" {
-			t.ScopeID = pc.Workspace.ScopeID
-		}
-	}
-	if pc.Module != nil {
-		if t.Language == "" {
-			t.Language = pc.Module.Language
-		}
-	}
+	applyContextToTargetFields(t, parserContextValuesFrom(pc))
 }
 
-// ApplyParserContextToEdge fills edge metadata and unresolved targets from parser context.
+// ApplyParserContextToEdge fills edge metadata from parser context.
 //
 // Parameter notes:
 //   - e is the edge to enrich and may be nil.
 //   - pc is the read-only parser context and may be nil.
 //
-// Return notes: this function only rewrites unresolved To values that can be
-// safely reserialized. It does not modify From or resolved To values.
+// Return notes: this function never modifies edge endpoints or argument metadata.
 func ApplyParserContextToEdge(e *Edge, pc *ParserContext) {
-	if e == nil {
+	if e == nil || pc == nil {
 		return
 	}
-	normalizeArgumentEdgeMeta(e)
+	applyContextToEdgeMeta(&e.Meta, parserContextValuesFrom(pc))
+}
+
+type parserContextValues struct {
+	repoPrefix, workspaceID, projectID, scopeID           string
+	workspaceRoot, moduleName, moduleRoot, moduleLanguage string
+}
+
+func parserContextValuesFrom(pc *ParserContext) parserContextValues {
+	values := parserContextValues{}
 	if pc == nil {
-		return
+		return values
 	}
-	applyParserContextToEdgeTo(e, pc)
-	applyParserContextMeta(&e.Meta, pc)
+	if pc.Workspace != nil {
+		values.repoPrefix = pc.Workspace.RepoPrefix
+		values.workspaceID = pc.Workspace.WorkspaceID
+		values.projectID = pc.Workspace.ProjectID
+		values.scopeID = pc.Workspace.ScopeID
+		values.workspaceRoot = pc.Workspace.Root
+	}
+	if pc.Module != nil {
+		values.moduleName = pc.Module.ModuleName
+		values.moduleRoot = pc.Module.Root
+		values.moduleLanguage = pc.Module.Language
+	}
+	return values
 }
 
-// normalizeArgumentEdgeMeta keeps both historical argument-position keys in
-// sync. Parsers may emit either key, while downstream consumers can use one
-// canonical shape without breaking older language handlers.
-func normalizeArgumentEdgeMeta(e *Edge) {
-	if e.Kind != EdgeArgOf || e.Meta == nil {
-		return
-	}
-	index, hasIndex := e.Meta[MetaArgIndex].(int)
-	position, hasPosition := e.Meta[MetaArgPosition].(int)
-	if hasIndex && !hasPosition {
-		e.Meta[MetaArgPosition] = index
-	}
-	if hasPosition && !hasIndex {
-		e.Meta[MetaArgIndex] = position
-	}
-}
-
-func applyParserContextToEdgeTo(e *Edge, pc *ParserContext) {
-	if e.To == "" || !IsCanonicalUnresolvedTarget(e.To) {
-		return
-	}
-	toNode := ToNodeFromID(e.To)
-	if toNode.ID == "" || toNode.IsResolved {
-		return
-	}
-	ApplyParserContextToToNode(&toNode, pc)
-	e.To = toNode.ToNodeID()
-}
-
-func applyWorkspaceToNode(n *Node, wc *WorkspaceContext) {
+func applyContextToNodeFields(n *Node, values parserContextValues) {
 	if n.RepoPrefix == "" {
-		n.RepoPrefix = wc.RepoPrefix
+		n.RepoPrefix = values.repoPrefix
 	}
 	if n.WorkspaceID == "" {
-		n.WorkspaceID = wc.WorkspaceID
+		n.WorkspaceID = values.workspaceID
 	}
 	if n.ProjectID == "" {
-		n.ProjectID = wc.ProjectID
+		n.ProjectID = values.projectID
 	}
 	if n.ScopeID == "" {
-		n.ScopeID = wc.ScopeID
+		n.ScopeID = values.scopeID
+	}
+	if n.Language == "" {
+		n.Language = values.moduleLanguage
 	}
 }
 
-func applyParserContextMeta(meta *map[string]any, pc *ParserContext) {
-	if pc.Workspace != nil {
-		setContextMeta(meta, MetaRepoPrefix, pc.Workspace.RepoPrefix)
-		setContextMeta(meta, MetaWorkspaceID, pc.Workspace.WorkspaceID)
-		setContextMeta(meta, MetaProjectID, pc.Workspace.ProjectID)
-		setContextMeta(meta, MetaScopeID, pc.Workspace.ScopeID)
-		setContextMeta(meta, MetaWorkspaceRoot, pc.Workspace.Root)
+func applyContextToTargetFields(t *ToNode, values parserContextValues) {
+	if t.RepoPrefix == "" {
+		t.RepoPrefix = values.repoPrefix
 	}
-	if pc.Module != nil {
-		setContextMeta(meta, MetaModuleName, pc.Module.ModuleName)
-		setContextMeta(meta, MetaModuleRoot, pc.Module.Root)
-		setContextMeta(meta, MetaModuleLanguage, pc.Module.Language)
+	if t.WorkspaceID == "" {
+		t.WorkspaceID = values.workspaceID
+	}
+	if t.ProjectID == "" {
+		t.ProjectID = values.projectID
+	}
+	if t.ScopeID == "" {
+		t.ScopeID = values.scopeID
+	}
+	if t.Language == "" {
+		t.Language = values.moduleLanguage
 	}
 }
 
-func applyParserContextNodeMeta(meta *map[string]any, pc *ParserContext) {
-	if pc == nil {
-		return
-	}
-	if pc.Workspace != nil {
-		setContextMeta(meta, MetaWorkspaceRoot, pc.Workspace.Root)
-	}
-	if pc.Module != nil {
-		setContextMeta(meta, MetaModuleName, pc.Module.ModuleName)
-		setContextMeta(meta, MetaModuleRoot, pc.Module.Root)
-		setContextMeta(meta, MetaModuleLanguage, pc.Module.Language)
+func applyContextToNodeMeta(meta *map[string]any, values parserContextValues) {
+	setContextMeta(meta, MetaWorkspaceRoot, values.workspaceRoot)
+	setContextMeta(meta, MetaModuleName, values.moduleName)
+	setContextMeta(meta, MetaModuleRoot, values.moduleRoot)
+	setContextMeta(meta, MetaModuleLanguage, values.moduleLanguage)
+}
+
+func applyContextToEdgeMeta(meta *map[string]any, values parserContextValues) {
+	for _, entry := range []struct{ key, value string }{
+		{MetaRepoPrefix, values.repoPrefix}, {MetaWorkspaceID, values.workspaceID},
+		{MetaProjectID, values.projectID}, {MetaScopeID, values.scopeID},
+		{MetaWorkspaceRoot, values.workspaceRoot}, {MetaModuleName, values.moduleName},
+		{MetaModuleRoot, values.moduleRoot}, {MetaModuleLanguage, values.moduleLanguage},
+	} {
+		setContextMeta(meta, entry.key, entry.value)
 	}
 }
 

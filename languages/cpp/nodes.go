@@ -21,7 +21,7 @@ func (h *CppHandler) emitNamespace(m prequery.QueryResult, em *tsemitter.NodeEmi
 		StartCol:   def.StartCol,
 		PkgName:    em.PkgName,
 		IsResolved: true,
-	}, em.Context)
+	}, em.ContextSnapshot())
 	node := em.Node(tsemitter.NodeSpec{
 		Kind: basetypes.KindPackage, Name: name, StartLine: def.StartLine + 1, EndLine: def.EndLine + 1,
 		Language: basetypes.LanguageCpp, StartCol: def.StartCol, EndCol: def.EndCol,
@@ -40,7 +40,7 @@ func (h *CppHandler) emitStruct(m prequery.QueryResult, em *tsemitter.NodeEmitte
 		StartCol:   def.StartCol,
 		PkgName:    em.PkgName,
 		IsResolved: true,
-	}, em.Context)
+	}, em.ContextSnapshot())
 	if em.Seen[id] {
 		return
 	}
@@ -52,7 +52,7 @@ func (h *CppHandler) emitStruct(m prequery.QueryResult, em *tsemitter.NodeEmitte
 	})
 	em.Result.AddNode(node)
 	em.Result.AddEdge(em.Edge(tsemitter.EdgeSpec{From: em.FileID, To: basetypes.ToNode{ID: id, IsResolved: true}, Kind: basetypes.EdgeDefines, Line: def.StartLine + 1}))
-	h.emitCppTemplateParams(def.Node, id, src, em.FilePath, em.Result, em.Context, em)
+	h.emitCppTemplateParams(def.Node, id, src, em.FilePath, em.Result, em.ContextSnapshot(), em)
 }
 func (h *CppHandler) emitEnum(m prequery.QueryResult, em *tsemitter.NodeEmitter) {
 	name := m.Captures["enum.name"].Text
@@ -65,7 +65,7 @@ func (h *CppHandler) emitEnum(m prequery.QueryResult, em *tsemitter.NodeEmitter)
 		StartCol:   def.StartCol,
 		PkgName:    em.PkgName,
 		IsResolved: true,
-	}, em.Context)
+	}, em.ContextSnapshot())
 	if em.Seen[id] {
 		return
 	}
@@ -89,7 +89,7 @@ func (h *CppHandler) emitTypeAlias(m prequery.QueryResult, em *tsemitter.NodeEmi
 		FilePath: em.FilePath, Name: name, NodeKind: basetypes.KindType,
 		StartLine: def.StartLine + 1, StartCol: def.StartCol,
 		PkgName: em.PkgName, IsResolved: true,
-	}, em.Context)
+	}, em.ContextSnapshot())
 	if em.Seen[id] {
 		return
 	}
@@ -141,7 +141,7 @@ func (h *CppHandler) emitFunction(m prequery.QueryResult, em *tsemitter.NodeEmit
 		StartCol:   def.StartCol,
 		PkgName:    em.PkgName,
 		IsResolved: true,
-	}, em.Context)
+	}, em.ContextSnapshot())
 	if em.Seen[id] {
 		return
 	}
@@ -155,8 +155,8 @@ func (h *CppHandler) emitFunction(m prequery.QueryResult, em *tsemitter.NodeEmit
 	})
 	em.Result.AddNode(node)
 	em.Result.AddEdge(em.Edge(tsemitter.EdgeSpec{From: em.FileID, To: basetypes.ToNode{ID: id, IsResolved: true}, Kind: basetypes.EdgeDefines, Line: def.StartLine + 1}))
-	h.emitCppTemplateParams(def.Node, id, src, em.FilePath, em.Result, em.Context, em)
-	h.emitCppFunctionShapeSubGraph(id, def.Node, src, em.FilePath, def.StartLine+1, em.Result, em.Context, em)
+	h.emitCppTemplateParams(def.Node, id, src, em.FilePath, em.Result, em.ContextSnapshot(), em)
+	h.emitCppFunctionShapeSubGraph(id, def.Node, src, em.FilePath, def.StartLine+1, em.Result, em.ContextSnapshot(), em)
 }
 func (h *CppHandler) emitMacro(m prequery.QueryResult, em *tsemitter.NodeEmitter, src []byte, isFunc bool) {
 	var name string
@@ -176,7 +176,7 @@ func (h *CppHandler) emitMacro(m prequery.QueryResult, em *tsemitter.NodeEmitter
 		StartCol:   def.StartCol,
 		PkgName:    em.PkgName,
 		IsResolved: true,
-	}, em.Context)
+	}, em.ContextSnapshot())
 	if em.Seen[id] {
 		return
 	}
@@ -199,7 +199,7 @@ func (h *CppHandler) emitOperator(m prequery.QueryResult, em *tsemitter.NodeEmit
 		StartCol:   def.StartCol,
 		PkgName:    em.PkgName,
 		IsResolved: true,
-	}, em.Context)
+	}, em.ContextSnapshot())
 	if em.Seen[id] {
 		return
 	}
@@ -213,5 +213,5 @@ func (h *CppHandler) emitOperator(m prequery.QueryResult, em *tsemitter.NodeEmit
 	})
 	em.Result.AddNode(node)
 	em.Result.AddEdge(em.Edge(tsemitter.EdgeSpec{From: em.FileID, To: basetypes.ToNode{ID: id, IsResolved: true}, Kind: basetypes.EdgeDefines, Line: def.StartLine + 1}))
-	h.emitCppTemplateParams(def.Node, id, src, em.FilePath, em.Result, em.Context, em)
+	h.emitCppTemplateParams(def.Node, id, src, em.FilePath, em.Result, em.ContextSnapshot(), em)
 }

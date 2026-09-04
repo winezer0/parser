@@ -45,7 +45,6 @@ func (h *KtHandler) emitImport(m prequery.QueryResult, em *tsemitter.NodeEmitter
 	if info.alias == "" {
 		toNode = basetypes.ToNode{NodeKind: basetypes.KindImport, PkgName: info.path, Name: info.importedName, ImportType: basetypes.ImportTypeModule, Language: basetypes.LanguageKotlin, IsResolved: false}
 	}
-	basetypes.ApplyParserContextToToNode(&toNode, em.Context)
 	edge := em.Edge(tsemitter.EdgeSpec{From: em.FileID, To: toNode, Kind: basetypes.EdgeImports, Line: line, Meta: map[string]any{
 		basetypes.MetaImportedName: info.importedName,
 		basetypes.MetaImportPath:   kotlinImportModulePath(info.path, info.importedName),

@@ -73,7 +73,7 @@ func (h *JavaHandler) emitClassMethod(m prequery.QueryResult, em *tsemitter.Node
 		TypeName:   "",
 		ArgCount:   nil,
 		IsResolved: true,
-	}, em.Context)
+	}, em.ContextSnapshot())
 	em.Result.AddEdge(em.Edge(tsemitter.EdgeSpec{From: id, To: basetypes.ToNode{ID: classID, IsResolved: true}, Kind: basetypes.EdgeMemberOf, Line: startLine1}))
 	if def.Node != nil && javaMethodHasAnnotation(def.Node, src, "Bean") {
 		if rt, ok := meta[basetypes.MetaReturnType].(string); ok && rt != "" {
@@ -129,7 +129,7 @@ func (h *JavaHandler) emitInterfaceMethod(m prequery.QueryResult, em *tsemitter.
 		TypeName:   "",
 		ArgCount:   nil,
 		IsResolved: true,
-	}, em.Context)
+	}, em.ContextSnapshot())
 	em.Result.AddEdge(em.Edge(tsemitter.EdgeSpec{From: id, To: basetypes.ToNode{ID: ifaceID, IsResolved: true}, Kind: basetypes.EdgeMemberOf, Line: startLine1}))
 	h.emitJavaAnnotationEdges(javaCollectAnnotations(def.Node, src), id, em, annotationSeen)
 	h.emitJavaThrowsEdges(def.Node, src, id, startLine1, em)
@@ -172,7 +172,7 @@ func (h *JavaHandler) emitConstructor(m prequery.QueryResult, em *tsemitter.Node
 			TypeName:   "",
 			ArgCount:   nil,
 			IsResolved: true,
-		}, em.Context)
+		}, em.ContextSnapshot())
 	}
 	if typeID != "" {
 		em.Result.AddEdge(em.Edge(tsemitter.EdgeSpec{From: id, To: basetypes.ToNode{ID: typeID, IsResolved: true}, Kind: basetypes.EdgeMemberOf, Line: def.StartLine + 1}))
@@ -222,7 +222,7 @@ func (h *JavaHandler) emitEnumMember(m prequery.QueryResult, em *tsemitter.NodeE
 		TypeName:   "",
 		ArgCount:   nil,
 		IsResolved: true,
-	}, em.Context)
+	}, em.ContextSnapshot())
 	meta := map[string]any{basetypes.MetaReceiver: enumName}
 	id := em.Result.AddNode(em.Node(tsemitter.NodeSpec{Kind: basetypes.KindEnumMember, Name: name, StartLine: def.StartLine + 1, StartCol: def.StartCol, EndLine: def.EndLine + 1, EndCol: def.EndCol, TypeName: enumName, Meta: meta, ArgCount: nil}))
 	em.Result.AddEdge(em.Edge(tsemitter.EdgeSpec{From: id, To: basetypes.ToNode{ID: enumID, IsResolved: true}, Kind: basetypes.EdgeMemberOf, Line: def.StartLine + 1}))
@@ -279,7 +279,7 @@ func (h *JavaHandler) emitField(m prequery.QueryResult, em *tsemitter.NodeEmitte
 			TypeName:   "",
 			ArgCount:   nil,
 			IsResolved: true,
-		}, em.Context)
+		}, em.ContextSnapshot())
 	}
 	if typeID != "" {
 		em.Result.AddEdge(em.Edge(tsemitter.EdgeSpec{From: id, To: basetypes.ToNode{ID: typeID, IsResolved: true}, Kind: basetypes.EdgeMemberOf, Line: def.StartLine + 1}))

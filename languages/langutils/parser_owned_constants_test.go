@@ -27,7 +27,7 @@ func TestMaterializeParserOwnedEndpointsCreatesConstantNode(t *testing.T) {
 		SourceFile: "main.go", Line: 6,
 	})
 
-	em := tsemitter.NewNodeEmitter(nil, "main.go", "main.go", basetypes.LanguageGo, result)
+	em := tsemitter.NewNodeEmitter(tsemitter.NodeEmitterConfig{Root: nil, FilePath: "main.go", FileID: "main.go", Language: basetypes.LanguageGo, Result: result})
 	MaterializeParserOwnedEndpoints(em)
 
 	wantID := basetypes.ToNode{

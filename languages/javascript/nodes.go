@@ -145,7 +145,7 @@ func (h *JSHandler) emitAnonymousArrow(m prequery.QueryResult, em *tsemitter.Nod
 		TypeName:   "",
 		ArgCount:   nil,
 		IsResolved: true,
-	}, em.Context)
+	}, em.ContextSnapshot())
 	if !em.TryAddID(id) {
 		return
 	}

@@ -160,3 +160,10 @@ edges remain unresolved until codeindex confirms the cross-file class method.
 - 2026-09-03: Django Channels `websocket_urlpatterns` entries now emit resolved Django WebSocket facts, including `path`/`re_path`, handler candidates, and the `URLRouter` configuration proof.
 - 2026-09-03: C# Azure Functions `HttpTrigger` attributes now emit ASP.NET-compatible HTTP route events. Explicit `Route` values are normalized, quoted HTTP methods are expanded, and the trigger proof is preserved in route metadata.
 - 2026-09-03: NestJS `WebSocketGateway`/`SubscribeMessage` decorators now emit namespaced WebSocket events with handler metadata.
+
+## 2026-09-05 ParserContext and unresolved-symbol contracts
+
+- `NodeEmitterConfig` captures a deep-cloned parser context at construction; node identity is finalized after context and qualified-name application.
+- Edge context no longer rewrites targets or argument metadata. `MetaArgIndex` is the sole argument-position key.
+- Edge occurrences include `SourceCol`; unresolved symbol cache keys intentionally exclude source location.
+- Import binding facts separate explicit imported symbols from declared package names, and ordinary call edges no longer carry `MetaImportedName`.

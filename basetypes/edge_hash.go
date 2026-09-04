@@ -76,6 +76,8 @@ func fnv1aEdge(seed uint64, k EdgeKey, reversed bool) uint64 {
 	}
 	h ^= uint64(k.Line)
 	h *= fnvPrime64
+	h ^= uint64(k.SourceCol)
+	h *= fnvPrime64
 	return h
 }
 

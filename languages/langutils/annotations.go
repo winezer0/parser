@@ -37,7 +37,7 @@ func EmitAnnotationEdge(
 	if seen == nil {
 		seen = make(map[string]bool)
 	}
-	annoID := AnnotationNodeIDWithContext(lang, name, em.Context)
+	annoID := AnnotationNodeIDWithContext(lang, name, em.ContextSnapshot())
 	if !seen[annoID] {
 		seen[annoID] = true
 		node := em.Node(tsemitter.NodeSpec{

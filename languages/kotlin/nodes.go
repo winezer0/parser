@@ -67,7 +67,7 @@ func (h *KtHandler) emitObject(m prequery.QueryResult, em *tsemitter.NodeEmitter
 			StartCol:   0,
 			PkgName:    em.PkgName,
 			IsResolved: true,
-		}, em.Context)
+		}, em.ContextSnapshot())
 		toNode := basetypes.ToNode{ID: ownerID, IsResolved: true}
 		edge := em.Edge(tsemitter.EdgeSpec{From: id, To: toNode, Kind: basetypes.EdgeMemberOf, Line: def.StartLine + 1})
 		em.Result.AddEdge(edge)
@@ -135,7 +135,7 @@ func (h *KtHandler) emitMethod(m prequery.QueryResult, em *tsemitter.NodeEmitter
 		StartCol:   0,
 		PkgName:    em.PkgName,
 		IsResolved: true,
-	}, em.Context)
+	}, em.ContextSnapshot())
 	toNode := basetypes.ToNode{ID: ownerID, IsResolved: true}
 	edge := em.Edge(tsemitter.EdgeSpec{From: id, To: toNode, Kind: basetypes.EdgeMemberOf, Line: def.StartLine + 1})
 	em.Result.AddEdge(edge)
@@ -249,7 +249,7 @@ func (h *KtHandler) emitProperty(m prequery.QueryResult, em *tsemitter.NodeEmitt
 			StartCol:   0,
 			PkgName:    em.PkgName,
 			IsResolved: true,
-		}, em.Context)
+		}, em.ContextSnapshot())
 		toNode := basetypes.ToNode{ID: ownerID, IsResolved: true}
 		edge := em.Edge(tsemitter.EdgeSpec{From: id, To: toNode, Kind: basetypes.EdgeMemberOf, Line: def.StartLine + 1})
 		em.Result.AddEdge(edge)

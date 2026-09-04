@@ -246,7 +246,7 @@ func TestFillPkgNames(t *testing.T) {
 	classNode := &basetypes.Node{ID: "cls1", Name: "User", Kind: basetypes.KindType, QualName: "custom.User"}
 	result.AddNode(classNode)
 
-	em := tsemitter.NewNodeEmitter(nil, "test.py", fileNode.ID, "python", result)
+	em := tsemitter.NewNodeEmitter(tsemitter.NodeEmitterConfig{Root: nil, FilePath: "test.py", FileID: fileNode.ID, Language: "python", Result: result})
 	em.PkgName = "app"
 
 	FillPkgNames(em)
@@ -272,7 +272,7 @@ func TestFillPkgNames_EmptyPkg(t *testing.T) {
 	funcNode := &basetypes.Node{ID: "fn1", Name: "hello", Kind: basetypes.KindFunction}
 	result.AddNode(funcNode)
 
-	em := tsemitter.NewNodeEmitter(nil, "test.py", fileNode.ID, "python", result)
+	em := tsemitter.NewNodeEmitter(tsemitter.NodeEmitterConfig{Root: nil, FilePath: "test.py", FileID: fileNode.ID, Language: "python", Result: result})
 	// Empty PkgName -> FillPkgNames should skip.
 	FillPkgNames(em)
 

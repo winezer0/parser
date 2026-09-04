@@ -41,11 +41,11 @@ func (h *PyHandler) resolveCallEdges(
 		}
 		switch {
 		case c.isDynamic:
-			h.resolveDynamicCall(em, callerID, parserContextScopeID(em.Context), c, filePath, result)
+			h.resolveDynamicCall(em, callerID, parserContextScopeID(em.ContextSnapshot()), c, filePath, result)
 		case c.isAttr:
-			h.resolveAttrCall(em, callerID, parserContextScopeID(em.Context), c, filePath, imports, tenv, result)
+			h.resolveAttrCall(em, callerID, parserContextScopeID(em.ContextSnapshot()), c, filePath, imports, tenv, result)
 		default:
-			h.resolvePlainCall(em, callerID, parserContextScopeID(em.Context), c, filePath, imports, result)
+			h.resolvePlainCall(em, callerID, parserContextScopeID(em.ContextSnapshot()), c, filePath, imports, result)
 		}
 	}
 }
@@ -125,7 +125,7 @@ func (h *PyHandler) resolveAttrCall(
 		edge := em.Edge(tsemitter.EdgeSpec{From: callerID, To: toNode, Kind: basetypes.EdgeCalls, Line: c.line})
 		edge.ResolutionState = basetypes.ResolutionUnresolved
 		edge.ResolutionEvidence |= basetypes.EvidenceExplicitImport
-		stampPyImportCallCandidate(edge, c.receiver, c.name, importPath)
+		stampPyImportCallCandidate(edge, c.receiver, importPath)
 		h.stampPyReturnUsage(edge, c.expr, c.src)
 		result.AddEdge(edge)
 		return
@@ -231,7 +231,7 @@ func (h *PyHandler) resolvePlainCall(
 		edge := em.Edge(tsemitter.EdgeSpec{From: callerID, To: toNode, Kind: basetypes.EdgeCalls, Line: c.line})
 		edge.ResolutionState = basetypes.ResolutionUnresolved
 		edge.ResolutionEvidence |= basetypes.EvidenceExplicitImport
-		stampPyImportCallCandidate(edge, c.name, importedName, importPath)
+		stampPyImportCallCandidate(edge, c.name, importPath)
 		h.stampPyReturnUsage(edge, c.expr, c.src)
 		result.AddEdge(edge)
 		if c.name == "Depends" {
@@ -282,7 +282,7 @@ func parserContextScopeID(ctx *basetypes.ParserContext) string {
 }
 
 // stampPyImportCallCandidate records the import binding evidence carried by a Python call.
-func stampPyImportCallCandidate(edge *basetypes.Edge, localName, importedName, importPath string) {
+func stampPyImportCallCandidate(edge *basetypes.Edge, localName, importPath string) {
 	if edge == nil {
 		return
 	}
@@ -291,7 +291,6 @@ func stampPyImportCallCandidate(edge *basetypes.Edge, localName, importedName, i
 	}
 	edge.Meta[basetypes.MetaImportPath] = importPath
 	edge.Meta[basetypes.MetaImportLocalName] = localName
-	edge.Meta[basetypes.MetaImportedName] = importedName
 	edge.Meta[basetypes.MetaBindingOrigin] = basetypes.OriginASTResolved
 	edge.Meta[basetypes.MetaResolverReason] = basetypes.ResolverReasonCrossFileOrDynamic
 }

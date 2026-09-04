@@ -10,7 +10,7 @@ import (
 )
 
 func diTestEmitter(filePath string, result *basetypes.ExtractionResult) *tsemitter.NodeEmitter {
-	return tsemitter.NewNodeEmitter(nil, filePath, filePath, "", result)
+	return tsemitter.NewNodeEmitter(tsemitter.NodeEmitterConfig{Root: nil, FilePath: filePath, FileID: filePath, Language: "", Result: result})
 }
 
 func TestDIContainerShortName(t *testing.T) {

@@ -72,7 +72,7 @@ func (h *GoHandler) emitGoFlagChecks(events []goFlagEvent, callerLookup func(lin
 		if callerID == "" {
 			continue
 		}
-		flagID := goFlagNodeID(e.provider, e.name, em.Context)
+		flagID := goFlagNodeID(e.provider, e.name, em.ContextSnapshot())
 		if _, ok := seen[flagID]; !ok {
 			seen[flagID] = struct{}{}
 			em.Result.AddNode(em.Node(tsemitter.NodeSpec{

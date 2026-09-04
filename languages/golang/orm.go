@@ -25,7 +25,7 @@ func (h *GoHandler) detectGoORMModel(structNode *sitter.Node, src []byte, ownerI
 	if !hasExplicitName {
 		tableName = defaultGormTableName(ownerName)
 	}
-	tableID := ormTableNodeID(tableName, em.Context)
+	tableID := ormTableNodeID(tableName, em.ContextSnapshot())
 	if ormTableNodeAlreadyEmitted(em.Result, tableID) {
 		return
 	}

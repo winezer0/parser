@@ -88,7 +88,7 @@ func (w *tsFlowWalker) exprSources(node *sitter.Node) []string {
 		if functionNode != nil {
 			callee := tsCallTarget(functionNode, w.src)
 			if callee.Name != "" {
-				return []string{basetypes.ToNodeIDWithContext(basetypes.ToNode{NodeKind: basetypes.KindFunction, Name: callee.Name, IsResolved: false}, w.em.Context)}
+				return []string{basetypes.ToNodeIDWithContext(basetypes.ToNode{NodeKind: basetypes.KindFunction, Name: callee.Name, IsResolved: false}, w.em.ContextSnapshot())}
 			}
 		}
 	}
@@ -239,7 +239,7 @@ func (w *tsFlowWalker) ensureParamNode(paramID, name string, line, col int) {
 
 // TODO improve column value passing in ensureLocalNode
 func (w *tsFlowWalker) ensureLocalNode(name string, line, col int) string {
-	id := tsLocalNodeID(name, line, w.filePath, w.em.Context)
+	id := tsLocalNodeID(name, line, w.filePath, w.em.ContextSnapshot())
 	if _, ok := w.emittedLocals[id]; ok {
 		return id
 	}
@@ -279,6 +279,6 @@ func (w *tsFlowWalker) emitReturnsTo(call *sitter.Node, localID string, line int
 	}
 	callTarget := basetypes.ToNode{NodeKind: basetypes.KindFunction, Name: callee.Name, IsResolved: false}
 	toNode := basetypes.ToNode{ID: localID, IsResolved: true}
-	edge := w.em.Edge(tsemitter.EdgeSpec{From: basetypes.ToNodeIDWithContext(callTarget, w.em.Context), To: toNode, Kind: basetypes.EdgeReturnsTo, Line: line, Meta: map[string]any{basetypes.MetaCalleeTarget: callee.Name}})
+	edge := w.em.Edge(tsemitter.EdgeSpec{From: basetypes.ToNodeIDWithContext(callTarget, w.em.ContextSnapshot()), To: toNode, Kind: basetypes.EdgeReturnsTo, Line: line, Meta: map[string]any{basetypes.MetaCalleeTarget: callee.Name}})
 	w.em.Result.AddEdge(edge)
 }

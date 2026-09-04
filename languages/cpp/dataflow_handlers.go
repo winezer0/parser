@@ -89,7 +89,7 @@ func (w *cppFlowWalker) handleCall(node *sitter.Node) {
 		return
 	}
 	line := int(node.StartPoint().Row) + 1
-	calleeID := basetypes.ToNodeIDWithContext(callee, w.em.Context)
+	calleeID := basetypes.ToNodeIDWithContext(callee, w.em.ContextSnapshot())
 	if w.mode == cppFlowFull && w.facts != nil && w.facts.HasBaseCompleteCall(w.ownerID, calleeID, line) {
 		return
 	}

@@ -17,8 +17,8 @@ func NormalizeEmptyKindEndpoints(em *tsemitter.NodeEmitter) {
 		if edge == nil {
 			continue
 		}
-		edge.From = normalizeEmptyKindEndpoint(edge.From, edge, em.Language, true, em.Context)
-		edge.To = normalizeEmptyKindEndpoint(edge.To, edge, em.Language, false, em.Context)
+		edge.From = normalizeEmptyKindEndpoint(edge.From, edge, em.Language, true, em.ContextSnapshot())
+		edge.To = normalizeEmptyKindEndpoint(edge.To, edge, em.Language, false, em.ContextSnapshot())
 	}
 }
 

@@ -280,9 +280,8 @@ func (p *ExtractPipeline) Run(filePath string, src []byte, pc *basetypes.ParserC
 		PkgName:  pkgName,
 	}, pc)
 	result.AddNode(fileNode)
-	em := tsemitter.NewNodeEmitter(root, filePath, fileNode.ID, p.handler.Language(), result)
+	em := tsemitter.NewNodeEmitter(tsemitter.NodeEmitterConfig{Root: root, FilePath: filePath, FileID: fileNode.ID, Language: p.handler.Language(), Result: result, Context: pc})
 	em.PkgName = pkgName
-	em.Context = pc
 	ctx := basetypes.NewHandlerCtx()
 	ctx.FullValueFlowMaxCandidates = p.options.MaxFullValueFlowCandidates
 	ctx.FullValueFlowMaxComplexity = p.options.MaxFullValueFlowComplexity

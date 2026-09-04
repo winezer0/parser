@@ -22,7 +22,7 @@ func materializeCBaseFacts(facts *basetypes.FlowFactBuilder, em *tsemitter.NodeE
 		for _, arg := range fact.ArgumentFacts {
 			edge := em.Edge(tsemitter.EdgeSpec{
 				From: arg.Source, To: fact.CalleeNode, Kind: basetypes.EdgeArgOf, Line: fact.CallLine,
-				Meta: map[string]any{basetypes.MetaArgIndex: arg.Position, basetypes.MetaArgPosition: arg.Position},
+				Meta: map[string]any{basetypes.MetaArgIndex: arg.Position},
 			})
 			em.Result.AddEdge(edge)
 		}

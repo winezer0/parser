@@ -77,7 +77,7 @@ func (h *PyHandler) emitMethodNode(
 		TypeName:   "",
 		ArgCount:   nil,
 		IsResolved: true,
-	}, em.Context)
+	}, em.ContextSnapshot())
 	em.Result.AddEdge(em.Edge(tsemitter.EdgeSpec{From: id, To: basetypes.ToNode{ID: typeID, IsResolved: true}, Kind: basetypes.EdgeMemberOf, Line: startLine}))
 	h.emitPyAnnotationEdges(defNode, id, startLine, src, em, annotationSeen)
 	h.emitPyFunctionShape(id, defNode, src, em, startLine)
@@ -154,7 +154,7 @@ func (h *PyHandler) emitClass(
 			TypeName:   "",
 			ArgCount:   nil,
 			IsResolved: true,
-		}, em.Context)
+		}, em.ContextSnapshot())
 		h.emitPyAnnotationEdges(classNode, id, startLine, src, em, annotationSeen)
 		return ""
 	}

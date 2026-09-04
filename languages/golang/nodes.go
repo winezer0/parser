@@ -19,7 +19,7 @@ func (h *GoHandler) emitFunction(m prequery.QueryResult, em *tsemitter.NodeEmitt
 		StartCol:   0,
 		PkgName:    em.PkgName,
 		IsResolved: true,
-	}, em.Context)
+	}, em.ContextSnapshot())
 	id, ok := disambiguateID(em.Seen, baseID, def.StartLine+1)
 	if !ok {
 		return
@@ -135,7 +135,7 @@ func goMethodInfoFromMatch(m prequery.QueryResult, em *tsemitter.NodeEmitter, sr
 		PkgName:    em.PkgName,
 		TypeName:   recvType,
 		IsResolved: true,
-	}, em.Context)
+	}, em.ContextSnapshot())
 	id, ok := disambiguateID(em.Seen, baseID, def.StartLine+1)
 	if !ok {
 		return goMethodInfo{}, false
@@ -219,7 +219,7 @@ func (h *GoHandler) emitGoMethodMemberOf(info goMethodInfo, em *tsemitter.NodeEm
 			StartCol:   col,
 			PkgName:    em.PkgName,
 			IsResolved: true,
-		}, em.Context)
+		}, em.ContextSnapshot())
 		em.Result.AddEdge(em.Edge(tsemitter.EdgeSpec{
 			From: info.id, To: basetypes.ToNode{ID: resolvedOwnerID, IsResolved: true},
 			Kind: basetypes.EdgeMemberOf, Line: info.def.StartLine + 1,

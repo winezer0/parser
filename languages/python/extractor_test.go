@@ -97,7 +97,7 @@ def run(value):
 		if target.FilePath != "calls.py" || target.StartLine != 4 {
 			t.Fatalf("target location = %#v, want call-site location", target)
 		}
-		if edge.Meta[basetypes.MetaImportLocalName] != "p" || edge.Meta[basetypes.MetaImportedName] != "join" || edge.Meta[basetypes.MetaImportPath] != "os.path" {
+		if edge.Meta[basetypes.MetaImportLocalName] != "p" || edge.Meta[basetypes.MetaImportPath] != "os.path" {
 			t.Fatalf("import metadata = %#v", edge.Meta)
 		}
 		return

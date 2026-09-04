@@ -147,7 +147,7 @@ func ormTableNodeAlreadyEmitted(result *basetypes.ExtractionResult, id string) b
 
 func (h *GoHandler) rewireORMTableNameOverrides(root *sitter.Node, src []byte, em *tsemitter.NodeEmitter) {
 	result := em.Result
-	pc := em.Context
+	pc := em.ContextSnapshot()
 	overrides := collectGoTableNameOverrides(root, src)
 	if len(overrides) == 0 {
 		return

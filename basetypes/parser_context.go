@@ -62,6 +62,49 @@ type ImportNames struct {
 	ByPath map[string]string
 }
 
+// CloneParserContext returns a deep copy suitable for immutable parser use.
+func CloneParserContext(pc *ParserContext) *ParserContext {
+	if pc == nil {
+		return nil
+	}
+	clone := &ParserContext{}
+	if pc.Workspace != nil {
+		workspace := *pc.Workspace
+		clone.Workspace = &workspace
+	}
+	if pc.Module != nil {
+		module := *pc.Module
+		module.Dependencies = cloneStringMap(pc.Module.Dependencies)
+		module.WorkspacePkgs = cloneBoolMap(pc.Module.WorkspacePkgs)
+		module.PathAliases = cloneStringMap(pc.Module.PathAliases)
+		module.ImportNames.ByPath = cloneStringMap(pc.Module.ImportNames.ByPath)
+		clone.Module = &module
+	}
+	return clone
+}
+
+func cloneStringMap(input map[string]string) map[string]string {
+	if input == nil {
+		return nil
+	}
+	output := make(map[string]string, len(input))
+	for key, value := range input {
+		output[key] = value
+	}
+	return output
+}
+
+func cloneBoolMap(input map[string]bool) map[string]bool {
+	if input == nil {
+		return nil
+	}
+	output := make(map[string]bool, len(input))
+	for key, value := range input {
+		output[key] = value
+	}
+	return output
+}
+
 // ImportName returns the configured declared name for an import path.
 func (c *ParserContext) ImportName(importPath string) (string, bool) {
 	if c == nil || c.Module == nil {

@@ -61,7 +61,7 @@ func (h *TSHandler) walkClassMembers(classNode *sitter.Node, src []byte, classID
 				TypeName:   className,
 				ArgCount:   ac,
 				IsResolved: true,
-			}, em.Context)
+			}, em.ContextSnapshot())
 			h.emitDispatchFromDecorator(n, src, methodID, em)
 		case "method_definition":
 			nameNode := n.ChildByFieldName("name")
@@ -285,7 +285,7 @@ func (h *TSHandler) emitDIContractEvent(token, role, classID string, line int, e
 		Language:   basetypes.LanguageTypeScript,
 		IsResolved: true,
 	}
-	eventID := basetypes.ToNodeIDWithContext(eventTo, em.Context)
+	eventID := basetypes.ToNodeIDWithContext(eventTo, em.ContextSnapshot())
 	em.Result.AddNode(em.Node(tsemitter.NodeSpec{
 		ID: eventID, Kind: basetypes.KindEvent, Name: token,
 		FilePath: em.FilePath, Language: basetypes.LanguageTypeScript,

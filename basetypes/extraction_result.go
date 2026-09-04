@@ -56,17 +56,18 @@ type ConstValue struct {
 // It intentionally does not depend on graph storage types; the indexer maps it
 // to graph_store.ImportBinding before persistence.
 type ImportBindingFact struct {
-	ImportPath       string
-	LocalName        string
-	ImportedName     string
-	StartLine        int
-	StartCol         int
-	BindingOrdinal   int
-	BindingKind      string
-	ResolutionSource string
-	Origin           string
-	ModuleClass      ModuleClass
-	ResolutionState  ResolutionState
+	ImportPath          string
+	LocalName           string
+	ImportedName        string
+	DeclaredPackageName string
+	StartLine           int
+	StartCol            int
+	BindingOrdinal      int
+	BindingKind         string
+	ResolutionSource    string
+	Origin              string
+	ModuleClass         ModuleClass
+	ResolutionState     ResolutionState
 }
 
 // FullValueFlowStats describes the bounded full-flow work performed for one file.

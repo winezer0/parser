@@ -35,7 +35,7 @@ func TestNodeEmitterEdgeUsesTargetResolutionState(t *testing.T) {
 
 	for _, tc := range cases {
 		t.Run(tc.name, func(t *testing.T) {
-			edge := NewNodeEmitter(nil, "main.go", "", basetypes.LanguageGo, nil).Edge(EdgeSpec{From: "source", To: tc.to, Kind: basetypes.EdgeValueFlow, Line: 4})
+			edge := NewNodeEmitter(NodeEmitterConfig{Root: nil, FilePath: "main.go", FileID: "", Language: basetypes.LanguageGo, Result: nil}).Edge(EdgeSpec{From: "source", To: tc.to, Kind: basetypes.EdgeValueFlow, Line: 4})
 			if edge.To != tc.to.ToNodeID() || edge.Origin != tc.origin {
 				t.Fatalf("edge = %#v, want target=%q origin=%q", edge, tc.to.ToNodeID(), tc.origin)
 			}
@@ -44,7 +44,7 @@ func TestNodeEmitterEdgeUsesTargetResolutionState(t *testing.T) {
 }
 
 func TestNodeEmitterEdgeMergesMetadata(t *testing.T) {
-	edge := NewNodeEmitter(nil, "main.go", "", basetypes.LanguageGo, nil).Edge(EdgeSpec{
+	edge := NewNodeEmitter(NodeEmitterConfig{Root: nil, FilePath: "main.go", FileID: "", Language: basetypes.LanguageGo, Result: nil}).Edge(EdgeSpec{
 		To:   basetypes.ToNodeFromID("UNRS::[function]::[helper]::[]::[-1]::[-1]::[Language:go]"),
 		Meta: map[string]any{"custom": "value"},
 	})
@@ -54,7 +54,7 @@ func TestNodeEmitterEdgeMergesMetadata(t *testing.T) {
 }
 
 func TestNodeEmitterEdgeConsumesImportClassification(t *testing.T) {
-	em := NewNodeEmitter(nil, "main.go", "", basetypes.LanguageGo, nil)
+	em := NewNodeEmitter(NodeEmitterConfig{Root: nil, FilePath: "main.go", FileID: "", Language: basetypes.LanguageGo, Result: nil})
 	classification := basetypes.ImportTargetClassification(basetypes.ModuleStandardLibrary)
 	edge := em.Edge(EdgeSpec{
 		From: "file-id", To: basetypes.ToNode{NodeKind: basetypes.KindImport, Name: "fmt", IsResolved: false},
@@ -104,8 +104,7 @@ func TestApplyParserContextToToNodeAffectsGeneratedID(t *testing.T) {
 
 func TestNodeEmitterNewNodeAppliesParserContext(t *testing.T) {
 	result := &basetypes.ExtractionResult{}
-	em := NewNodeEmitter(nil, "main.go", "file-id", "go", result)
-	em.Context = parserContextFixture()
+	em := NewNodeEmitter(NodeEmitterConfig{FilePath: "main.go", FileID: "file-id", Language: "go", Result: result, Context: parserContextFixture()})
 	em.PkgName = "main"
 
 	id := em.Result.AddNode(em.Node(NodeSpec{Kind: basetypes.KindFunction, Name: "Run", StartLine: 2, StartCol: 1, EndLine: 4, EndCol: 1, TypeName: "", Meta: nil, ArgCount: nil}))
@@ -124,8 +123,7 @@ func TestNodeEmitterNewNodeAppliesParserContext(t *testing.T) {
 
 func TestNodeEmitterNodeBuildsCanonicalID(t *testing.T) {
 	result := &basetypes.ExtractionResult{}
-	em := NewNodeEmitter(nil, "main.go", "file-id", "go", result)
-	em.Context = parserContextFixture()
+	em := NewNodeEmitter(NodeEmitterConfig{FilePath: "main.go", FileID: "file-id", Language: "go", Result: result, Context: parserContextFixture()})
 	node := em.Node(NodeSpec{Kind: basetypes.KindFunction, Name: "Run"})
 
 	id := em.Result.AddNode(node)
@@ -141,8 +139,7 @@ func TestNodeEmitterNodeBuildsCanonicalID(t *testing.T) {
 
 func TestNodeEmitterNodeIDAppliesParserContext(t *testing.T) {
 	result := &basetypes.ExtractionResult{}
-	em := NewNodeEmitter(nil, "main.go", "file-id", "go", result)
-	em.Context = parserContextFixture()
+	em := NewNodeEmitter(NodeEmitterConfig{FilePath: "main.go", FileID: "file-id", Language: "go", Result: result, Context: parserContextFixture()})
 	em.PkgName = "main"
 	node := em.Node(NodeSpec{Kind: basetypes.KindImport, Name: "fmt", StartLine: 1})
 
@@ -158,10 +155,9 @@ func TestNodeEmitterNodeIDAppliesParserContext(t *testing.T) {
 
 func TestNodeEmitterToNodeIDAppliesParserContext(t *testing.T) {
 	result := &basetypes.ExtractionResult{}
-	em := NewNodeEmitter(nil, "main.go", "file-id", "go", result)
-	em.Context = parserContextFixture()
+	em := NewNodeEmitter(NodeEmitterConfig{FilePath: "main.go", FileID: "file-id", Language: "go", Result: result, Context: parserContextFixture()})
 
-	id := basetypes.ToNodeIDWithContext(basetypes.ToNode{NodeKind: basetypes.KindImport, Name: "fmt", IsResolved: false}, em.Context)
+	id := basetypes.ToNodeIDWithContext(basetypes.ToNode{NodeKind: basetypes.KindImport, Name: "fmt", IsResolved: false}, em.ContextSnapshot())
 
 	if !strings.Contains(id, "[ScopeID:scope-1]") {
 		t.Fatalf("expected context-aware ToNode ID, got %q", id)
@@ -170,8 +166,7 @@ func TestNodeEmitterToNodeIDAppliesParserContext(t *testing.T) {
 
 func TestNodeEmitterNewEdgeAppliesParserContext(t *testing.T) {
 	result := &basetypes.ExtractionResult{}
-	em := NewNodeEmitter(nil, "main.go", "file-id", "go", result)
-	em.Context = parserContextFixture()
+	em := NewNodeEmitter(NodeEmitterConfig{FilePath: "main.go", FileID: "file-id", Language: "go", Result: result, Context: parserContextFixture()})
 
 	em.Result.AddEdge(em.Edge(EdgeSpec{From: "from-id", To: basetypes.ToNode{Name: "Target", NodeKind: basetypes.KindFunction, IsResolved: false}, Kind: basetypes.EdgeCalls, Line: 3}))
 
@@ -186,7 +181,7 @@ func TestNodeEmitterNewEdgeAppliesParserContext(t *testing.T) {
 
 func TestNodeEmitterEdgeSpecCarriesVia(t *testing.T) {
 	result := &basetypes.ExtractionResult{}
-	em := NewNodeEmitter(nil, "main.go", "file-id", "go", result)
+	em := NewNodeEmitter(NodeEmitterConfig{Root: nil, FilePath: "main.go", FileID: "file-id", Language: "go", Result: result})
 
 	edge := em.Edge(EdgeSpec{
 		From: "from-id", To: basetypes.ToNode{Name: "Target", NodeKind: basetypes.KindFunction, IsResolved: true},
@@ -199,7 +194,7 @@ func TestNodeEmitterEdgeSpecCarriesVia(t *testing.T) {
 }
 
 func TestNodeEmitterEdgeSpecCarriesSourceFile(t *testing.T) {
-	em := NewNodeEmitter(nil, "caller.go", "", basetypes.LanguageGo, nil)
+	em := NewNodeEmitter(NodeEmitterConfig{Root: nil, FilePath: "caller.go", FileID: "", Language: basetypes.LanguageGo, Result: nil})
 	edge := em.Edge(EdgeSpec{
 		From:       "from-id",
 		To:         basetypes.ToNode{Name: "Target", NodeKind: basetypes.KindFunction, IsResolved: true},
@@ -213,8 +208,19 @@ func TestNodeEmitterEdgeSpecCarriesSourceFile(t *testing.T) {
 	}
 }
 
+func TestNodeEmitterEdgeUsesTargetOccurrenceColumn(t *testing.T) {
+	em := NewNodeEmitter(NodeEmitterConfig{FilePath: "caller.go", Language: basetypes.LanguageGo})
+	edge := em.Edge(EdgeSpec{
+		From: "from-id", Kind: basetypes.EdgeCalls, Line: 7,
+		To: basetypes.ToNode{NodeKind: basetypes.KindFunction, Name: "Target", FilePath: "caller.go", StartLine: 7, StartCol: 13},
+	})
+	if edge.SourceCol != 13 {
+		t.Fatalf("edge SourceCol = %d, want 13", edge.SourceCol)
+	}
+}
+
 func TestNodeEmitterSpecsCarryStaticFields(t *testing.T) {
-	em := NewNodeEmitter(nil, "caller.go", "", basetypes.LanguageGo, nil)
+	em := NewNodeEmitter(NodeEmitterConfig{Root: nil, FilePath: "caller.go", FileID: "", Language: basetypes.LanguageGo, Result: nil})
 	em.PkgName = "caller"
 
 	node := em.Node(NodeSpec{
@@ -242,7 +248,7 @@ func TestNodeEmitterSpecsCarryStaticFields(t *testing.T) {
 
 func TestNodeEmitterNodePreservesExplicitID(t *testing.T) {
 	result := &basetypes.ExtractionResult{}
-	em := NewNodeEmitter(nil, "main.go", "main.go", basetypes.LanguageGo, result)
+	em := NewNodeEmitter(NodeEmitterConfig{Root: nil, FilePath: "main.go", FileID: "main.go", Language: basetypes.LanguageGo, Result: result})
 	expected := basetypes.ToNode{
 		NodeKind: basetypes.KindParam, Name: "value", FilePath: "main.go",
 		StartLine: 3, PosIndex: 1, Language: basetypes.LanguageGo, IsResolved: false,
@@ -259,8 +265,7 @@ func TestNodeEmitterNodePreservesExplicitID(t *testing.T) {
 
 func TestNodeEmitterEdgeAppliesContextToUnresolvedTo(t *testing.T) {
 	result := &basetypes.ExtractionResult{}
-	em := NewNodeEmitter(nil, "main.go", "file-id", "go", result)
-	em.Context = parserContextFixture()
+	em := NewNodeEmitter(NodeEmitterConfig{FilePath: "main.go", FileID: "file-id", Language: "go", Result: result, Context: parserContextFixture()})
 	toNode := basetypes.ToNode{Name: "Target", NodeKind: basetypes.KindFunction, IsResolved: false}
 	edge := em.Edge(EdgeSpec{From: "from-id", To: toNode, Kind: basetypes.EdgeCalls})
 

@@ -52,7 +52,7 @@ func (h *GoHandler) emitGoDataflow(ownerID string, ownerStartLine int, body *sit
 			scope.bindings[name] = append([]string(nil), ids...)
 			continue
 		}
-		scope.bindings[name] = []string{goFallbackParamNodeID(name, em.FilePath, ownerStartLine, em.Context)}
+		scope.bindings[name] = []string{goFallbackParamNodeID(name, em.FilePath, ownerStartLine, em.ContextSnapshot())}
 	}
 	walker := &goFlowWalker{
 		handler:        h,

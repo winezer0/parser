@@ -17,7 +17,7 @@ func TestMineRNNativeEmitsObjC(t *testing.T) {
 		Name: "RCTModule.m", FilePath: "RCTModule.m",
 	}
 	result.AddNode(node)
-	em := tsemitter.NewNodeEmitter(nil, "RCTModule.m", "RCTModule.m", "objc", result)
+	em := tsemitter.NewNodeEmitter(tsemitter.NodeEmitterConfig{Root: nil, FilePath: "RCTModule.m", FileID: "RCTModule.m", Language: "objc", Result: result})
 	nodeAuto20 := em.Node(tsemitter.NodeSpec{Kind: basetypes.KindMethod, Name: "sendEventWithName:body:", StartLine: 1, StartCol: 0, EndLine: 3, EndCol: 0, TypeName: "", Meta: nil, ArgCount: nil})
 	em.Result.AddNode(nodeAuto20)
 	em.Result.AddEdge(em.Edge(tsemitter.EdgeSpec{From: em.FileID, To: basetypes.ToNode{ID: nodeAuto20.ID, IsResolved: true}, Kind: basetypes.EdgeDefines, Line: 1}))
@@ -57,7 +57,7 @@ func TestMineRNNativeEmitsSwift(t *testing.T) {
 		Name: "RCTModule.swift", FilePath: "RCTModule.swift",
 	}
 	result.AddNode(node)
-	em := tsemitter.NewNodeEmitter(nil, "RCTModule.swift", "RCTModule.swift", "swift", result)
+	em := tsemitter.NewNodeEmitter(tsemitter.NodeEmitterConfig{Root: nil, FilePath: "RCTModule.swift", FileID: "RCTModule.swift", Language: "swift", Result: result})
 	nodeAuto49 := em.Node(tsemitter.NodeSpec{Kind: basetypes.KindFunction, Name: "startObserving", StartLine: 1, StartCol: 0, EndLine: 3, EndCol: 0, TypeName: "", Meta: nil, ArgCount: nil})
 	em.Result.AddNode(nodeAuto49)
 	em.Result.AddEdge(em.Edge(tsemitter.EdgeSpec{From: em.FileID, To: basetypes.ToNode{ID: nodeAuto49.ID, IsResolved: true}, Kind: basetypes.EdgeDefines, Line: 1}))
@@ -81,7 +81,7 @@ func TestMineRNNativeEmitsSwift(t *testing.T) {
 func TestMineRNNativeEmits_NoMatch(t *testing.T) {
 	src := []byte(`func noop() {}`)
 	result := &basetypes.ExtractionResult{}
-	em := tsemitter.NewNodeEmitter(nil, "test.m", "test.m", "objc", result)
+	em := tsemitter.NewNodeEmitter(tsemitter.NodeEmitterConfig{Root: nil, FilePath: "test.m", FileID: "test.m", Language: "objc", Result: result})
 	MineRNNativeEmitsObjC(src, nil, em)
 	if len(result.Edges) != 0 {
 		t.Fatal("expected no edges for non-RN file")
@@ -135,7 +135,7 @@ func TestEmitExpoModuleNodes(t *testing.T) {
 	}
 	result.AddNode(node)
 	seen := make(map[string]bool)
-	em := tsemitter.NewNodeEmitter(nil, fileID, fileID, "swift", result)
+	em := tsemitter.NewNodeEmitter(tsemitter.NodeEmitterConfig{Root: nil, FilePath: fileID, FileID: fileID, Language: "swift", Result: result})
 	EmitExpoModuleNodes(src, em, seen)
 
 	var found bool
@@ -166,7 +166,7 @@ func TestEmitExpoModuleNodes_Dedup(t *testing.T) {
 	}
 	result.AddNode(node)
 	seen := make(map[string]bool)
-	em := tsemitter.NewNodeEmitter(nil, fileID, fileID, "swift", result)
+	em := tsemitter.NewNodeEmitter(tsemitter.NodeEmitterConfig{Root: nil, FilePath: fileID, FileID: fileID, Language: "swift", Result: result})
 	EmitExpoModuleNodes(src, em, seen)
 
 	var count int

@@ -47,7 +47,7 @@ func normalizeLocalBindingNodes(em *tsemitter.NodeEmitter) map[string]string {
 		if tn.IsResolved {
 			continue
 		}
-		newID := resolvedLocalBindingID(node, tn, em.Context)
+		newID := resolvedLocalBindingID(node, tn, em.ContextSnapshot())
 		if newID == "" || newID == node.ID {
 			continue
 		}

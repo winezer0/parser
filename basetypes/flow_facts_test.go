@@ -6,10 +6,10 @@ func TestDataflowFactRoundTripPreservesSemanticProjection(t *testing.T) {
 	edge := &Edge{
 		From: ToNode{NodeKind: KindLocal, Name: "From", IsResolved: false}.ToNodeID(),
 		To:   ToNode{NodeKind: KindParam, Name: "target", IsResolved: true}.ToNodeID(), Kind: EdgeArgOf,
-		SourceFile: "main.go", Line: 12, ArgCount: ArityPtr(ExactArity(2)),
+		SourceFile: "main.go", Line: 12, SourceCol: 9, ArgCount: ArityPtr(ExactArity(2)),
 		Origin: OriginASTInferred, TargetModuleClass: ModuleLocalProject, ResolutionState: ResolutionResolved, TargetRelation: RelationSameProject, ResolutionEvidence: EvidenceLexicalScope, Vias: []string{"parser"},
 		Meta: map[string]any{
-			MetaArgIndex: int64(1), MetaArgPosition: 1, MetaSemanticSource: "go",
+			MetaArgIndex: int64(1), MetaSemanticSource: "go",
 			MetaSemanticCategory: "query", MetaQueryKey: "id", MetaBindingVar: "value",
 			MetaHelper: "bind", MetaCalleeTarget: "lookup", MetaSemanticType: "string",
 			MetaMode: "sync", MetaDispatch: MetaDispatchStatic, MetaBinding: "direct",
@@ -24,8 +24,11 @@ func TestDataflowFactRoundTripPreservesSemanticProjection(t *testing.T) {
 	if got.From != sourceID || got.To != edge.To || got.Kind != edge.Kind {
 		t.Fatalf("endpoint projection mismatch: %#v", got)
 	}
+	if got.SourceFile != edge.SourceFile || got.Line != edge.Line || got.SourceCol != edge.SourceCol {
+		t.Fatalf("occurrence projection mismatch: %#v", got)
+	}
 	for key, want := range map[string]any{
-		MetaArgIndex: 1, MetaArgPosition: 1, MetaSemanticSource: "go",
+		MetaArgIndex: 1, MetaSemanticSource: "go",
 		MetaSemanticCategory: "query", MetaQueryKey: "id", MetaBindingVar: "value",
 		MetaHelper: "bind", MetaCalleeTarget: "lookup", MetaSemanticType: "string",
 		MetaMode: "sync", MetaDispatch: MetaDispatchStatic, MetaBinding: "direct",

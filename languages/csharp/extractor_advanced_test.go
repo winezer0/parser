@@ -417,7 +417,7 @@ public class UsersController {
 
 	result := &basetypes.ExtractionResult{}
 	fileID := basetypes.ToNode{NodeKind: basetypes.KindFile, Name: "UsersController.cs", FilePath: "UsersController.cs", IsResolved: true}.ToNodeID()
-	em := tsemitter.NewNodeEmitter(tree.RootNode(), "UsersController.cs", fileID, basetypes.LanguageCSharp, result)
+	em := tsemitter.NewNodeEmitter(tsemitter.NodeEmitterConfig{Root: tree.RootNode(), FilePath: "UsersController.cs", FileID: fileID, Language: basetypes.LanguageCSharp, Result: result})
 	NewCSharpHandler().emitAspNetActionAttr(attrList, methodNode, src, em, buildFuncRanges(result))
 	for _, edge := range result.Edges {
 		if edge != nil && edge.Kind == basetypes.EdgeEmits {

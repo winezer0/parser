@@ -63,7 +63,7 @@ func isPythonBuiltin(name string) bool {
 
 // detectPythonORMModel detects an ORM model class and emits an EdgeModelsTable edge.
 func (h *PyHandler) detectPythonORMModel(classNode *sitter.Node, src []byte, em *tsemitter.NodeEmitter) {
-	filePath, result, pc := em.FilePath, em.Result, em.Context
+	filePath, result, pc := em.FilePath, em.Result, em.ContextSnapshot()
 	classID := em.FindNodeID(basetypes.KindType, pyClassName(classNode, src))
 	className := pyClassName(classNode, src)
 	// Filter abstract base classes: Base, DeclarativeBase, and Model do not emit table nodes.
