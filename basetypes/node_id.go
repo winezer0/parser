@@ -11,6 +11,13 @@ func (n *Node) InitNodeID() string {
 	return n.ID
 }
 
+func (t *Node) NodeID() string {
+	if t.ID != "" && isCanonicalID(t.ID) {
+		return t.ID
+	}
+	return t.InitNodeID()
+}
+
 func (n *Node) identityToNode() ToNode {
 	return ToNode{
 		ID:          n.ID,
