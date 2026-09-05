@@ -24,13 +24,8 @@ func (h *PhpHandler) emitPHPFunctionShapeSubGraph(ownerID string, declNode *sitt
 	if params == nil {
 		return
 	}
-	pos := 0
-	for i := 0; i < int(params.NamedChildCount()); i++ {
-		param := params.NamedChild(i)
-		declaration, ok := parsePHPParameterDeclaration(param, pos, src)
-		if !ok {
-			continue
-		}
+	for _, declaration := range parsePHPParameterDeclarations(params, src) {
+		param := declaration.node
 		startLine := declaration.startLine
 		if startLine == 0 {
 			startLine = declLine
@@ -55,7 +50,6 @@ func (h *PhpHandler) emitPHPFunctionShapeSubGraph(ownerID string, declNode *sitt
 				}))
 			}
 		}
-		pos++
 	}
 	// Emit the return type edge.
 	if ret := phpReturnType(declNode, src); ret != "" {
@@ -91,25 +85,35 @@ func phpParamNames(node *sitter.Node, src []byte) []string {
 	if paramsNode == nil {
 		return nil
 	}
-	params := make([]string, 0)
-	for i := 0; i < int(paramsNode.NamedChildCount()); i++ {
-		param := paramsNode.NamedChild(i)
-		if param == nil || !phpIsParameterNode(param) {
-			continue
-		}
-		declaration, ok := parsePHPParameterDeclaration(param, len(params), src)
-		if ok {
-			params = append(params, declaration.name)
-		}
+	declarations := parsePHPParameterDeclarations(paramsNode, src)
+	params := make([]string, 0, len(declarations))
+	for _, declaration := range declarations {
+		params = append(params, declaration.name)
 	}
 	return params
 }
 
 type phpParameterDeclaration struct {
+	node                *sitter.Node
 	name                string
 	ordinal             int
 	startLine, startCol int
 	endLine, endCol     int
+}
+
+// parsePHPParameterDeclarations returns the canonical supported parameter sequence.
+func parsePHPParameterDeclarations(parameters *sitter.Node, src []byte) []phpParameterDeclaration {
+	if parameters == nil {
+		return nil
+	}
+	declarations := make([]phpParameterDeclaration, 0, parameters.NamedChildCount())
+	for i := 0; i < int(parameters.NamedChildCount()); i++ {
+		declaration, ok := parsePHPParameterDeclaration(parameters.NamedChild(i), len(declarations), src)
+		if ok {
+			declarations = append(declarations, declaration)
+		}
+	}
+	return declarations
 }
 
 func parsePHPParameterDeclaration(node *sitter.Node, ordinal int, src []byte) (phpParameterDeclaration, bool) {
@@ -125,7 +129,7 @@ func parsePHPParameterDeclaration(node *sitter.Node, ordinal int, src []byte) (p
 		return phpParameterDeclaration{}, false
 	}
 	return phpParameterDeclaration{
-		name: name, ordinal: ordinal,
+		node: node, name: name, ordinal: ordinal,
 		startLine: int(nameNode.StartPoint().Row) + 1, startCol: int(nameNode.StartPoint().Column),
 		endLine: int(nameNode.EndPoint().Row) + 1, endCol: int(nameNode.EndPoint().Column),
 	}, true
@@ -161,7 +165,7 @@ func phpIsParameterNode(node *sitter.Node) bool {
 		return false
 	}
 	switch node.Type() {
-	case "simple_parameter", "property_promotion_parameter":
+	case "simple_parameter", "property_promotion_parameter", "variadic_parameter":
 		return true
 	default:
 		return false

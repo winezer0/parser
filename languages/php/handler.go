@@ -96,7 +96,14 @@ func (h *PhpHandler) ExtractNodes(src []byte, em *tsemitter.NodeEmitter, ctx *ba
 	})
 
 	functionBodies := langutils.BuildFunctionBodyIndex(em.Root, basetypes.BuildFuncRangeIndex(em.Result), "function_definition", "method_declaration")
-	closureBodies := indexPhpClosureBodies(em.Root, em)
+	closureBodies := make(map[string]*tsitter.Node)
+	h.emitPhpClosureDeclarations(em.FileID, em.Root, src, em, closureBodies)
+	for _, ownerID := range functionBodies.Order {
+		entry := functionBodies.ByID[ownerID]
+		if entry.Body != nil {
+			h.emitPhpClosureDeclarations(ownerID, entry.Body, src, em, closureBodies)
+		}
+	}
 	ctx.Set(phpCtxKey, &phpHandlerContext{calls: calls, propExprs: propExprs, functionBodies: functionBodies, closureBodies: closureBodies})
 }
 
@@ -135,7 +142,7 @@ func (h *PhpHandler) ProcessFullValueFlow(src []byte, em *tsemitter.NodeEmitter,
 	if ctx != nil {
 		facts, candidates = ctx.GetFlowFactBuilder(), ctx.FullValueFlowCandidates
 	}
-	h.emitPhpDataflow(em.FilePath, src, em, phpFlowFull, facts, candidates, h.phpFunctionBodies(em, ctx), h.phpClosureBodies(em, ctx))
+	h.emitPhpDataflow(phpDataflowInput{filePath: em.FilePath, src: src, em: em, mode: phpFlowFull, facts: facts, candidates: candidates, functionBodies: h.phpFunctionBodies(em, ctx), closureBodies: h.phpClosureBodies(em, ctx), ctx: ctx})
 }
 
 // ProcessBaseValueFlow emits bounded PHP assignments, arguments, and returns.
@@ -147,7 +154,7 @@ func (h *PhpHandler) ProcessBaseValueFlow(src []byte, em *tsemitter.NodeEmitter,
 	if ctx != nil {
 		facts = ctx.GetFlowFactBuilder()
 	}
-	h.emitPhpDataflow(em.FilePath, src, em, phpFlowBase, facts, nil, h.phpFunctionBodies(em, ctx), h.phpClosureBodies(em, ctx))
+	h.emitPhpDataflow(phpDataflowInput{filePath: em.FilePath, src: src, em: em, mode: phpFlowBase, facts: facts, functionBodies: h.phpFunctionBodies(em, ctx), closureBodies: h.phpClosureBodies(em, ctx), ctx: ctx})
 	materializePhpBaseFacts(facts, em)
 }
 
@@ -157,31 +164,12 @@ func (h *PhpHandler) ProcessFramework(src []byte, em *tsemitter.NodeEmitter, ctx
 	h.emitSymfonyDoctrineEntitiesWithIndex(index, src, em.FilePath, em)
 }
 
-// ProcessClosures walks function and method bodies to emit closure capture nodes and edges.
+// ProcessClosures emits capture edges for the P0 closure declarations.
 func (h *PhpHandler) ProcessClosures(src []byte, em *tsemitter.NodeEmitter, ctx *basetypes.HandlerCtx) {
-	functionBodies := h.phpFunctionBodies(em, ctx)
-	nodes := em.Result.Nodes
-	if em.Result.FileFactIndex != nil {
-		nodes = em.Result.FileFactIndex.Functions()
-	}
-	for _, n := range nodes {
-		if n.Kind != basetypes.KindFunction && n.Kind != basetypes.KindMethod {
-			continue
-		}
-		if n.FilePath != em.FilePath {
-			continue
-		}
-		if entry, ok := functionBodies.ByID[n.ID]; ok && entry.Body != nil {
-			hc, _ := basetypes.GetTyped[phpHandlerContext](ctx, phpCtxKey)
-			if hc != nil && hc.closureBodies == nil {
-				hc.closureBodies = map[string]*tsitter.Node{}
-			}
-			var closureBodies map[string]*tsitter.Node
-			if hc != nil {
-				closureBodies = hc.closureBodies
-			}
-			h.emitPhpClosureNodes(n.ID, entry.Body, src, em, closureBodies)
-		}
+	closureBodies := h.phpClosureBodies(em, ctx)
+	for _, closureID := range phpOrderedClosureIDs(closureBodies) {
+		closure := closureBodies[closureID]
+		h.emitPhpClosureCaptures(closureID, closure, src, em)
 	}
 	langutils.ResolveFileCaptureEndpoints(em)
 }

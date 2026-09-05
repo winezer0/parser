@@ -33,49 +33,64 @@ type phpFlowWalker struct {
 	emittedLocals  map[string]struct{}
 	mode           phpFlowMode
 	facts          *basetypes.FlowFactBuilder
+	ctx            *basetypes.HandlerCtx
 }
 
-func (h *PhpHandler) emitPhpDataflow(filePath string, src []byte, em *tsemitter.NodeEmitter, mode phpFlowMode, facts *basetypes.FlowFactBuilder, candidates map[string]bool, functionBodies *langutils.FunctionBodyIndex, closureBodies map[string]*sitter.Node) {
-	root := em.Root
+type phpDataflowInput struct {
+	filePath       string
+	src            []byte
+	em             *tsemitter.NodeEmitter
+	mode           phpFlowMode
+	facts          *basetypes.FlowFactBuilder
+	candidates     map[string]bool
+	functionBodies *langutils.FunctionBodyIndex
+	closureBodies  map[string]*sitter.Node
+	ctx            *basetypes.HandlerCtx
+}
+
+func (h *PhpHandler) emitPhpDataflow(input phpDataflowInput) {
+	root := input.em.Root
 	if root == nil {
 		return
 	}
-	if em.Result.FileFactIndex == nil {
-		reportPHPBindingLookupFailure(em.Result, "", 0, 0, "PHP dataflow requires the P0 file fact index")
+	if input.em.Result.FileFactIndex == nil {
+		reportPHPBindingLookupFailure(input.ctx, input.filePath, "", 0, 0, "PHP dataflow requires the P0 file fact index")
 		return
 	}
-	funcRangeIndex := basetypes.BuildFuncRangeIndex(em.Result)
-	if functionBodies == nil {
-		functionBodies = langutils.BuildFunctionBodyIndex(root, funcRangeIndex, "function_definition", "method_declaration")
+	funcRangeIndex := basetypes.BuildFuncRangeIndex(input.em.Result)
+	if input.functionBodies == nil {
+		input.functionBodies = langutils.BuildFunctionBodyIndex(root, funcRangeIndex, "function_definition", "method_declaration")
 	}
-	for _, ownerID := range functionBodies.Order {
-		entry := functionBodies.ByID[ownerID]
+	for _, ownerID := range input.functionBodies.Order {
+		entry := input.functionBodies.ByID[ownerID]
 		fn := entry.Declaration
-		if mode == phpFlowFull && len(candidates) > 0 && !candidates[ownerID] {
+		if input.mode == phpFlowFull && len(input.candidates) > 0 && !input.candidates[ownerID] {
 			continue
 		}
 		body := entry.Body
 		if body == nil {
 			continue
 		}
-		receiver := phpCallerReceiverLookup(ownerID, em.Result)
+		receiver := phpCallerReceiverLookup(ownerID, input.em.Result)
 		walker := &phpFlowWalker{
 			ownerID:        ownerID,
 			ownerStartLine: entry.StartLine,
 			ownerReceiver:  receiver,
-			filePath:       filePath,
-			src:            src,
+			filePath:       input.filePath,
+			src:            input.src,
 			scope:          newPhpFlowScope(),
-			em:             em,
+			em:             input.em,
 			emittedLocals:  map[string]struct{}{},
-			mode:           mode,
-			facts:          facts,
+			mode:           input.mode,
+			facts:          input.facts,
+			ctx:            input.ctx,
 		}
 		walker.seedPhpParams(fn)
 		walker.walk(body)
 	}
-	for closureID, closure := range closureBodies {
-		if closure == nil || (mode == phpFlowFull && len(candidates) > 0 && !candidates[closureID]) {
+	for _, closureID := range phpOrderedClosureIDs(input.closureBodies) {
+		closure := input.closureBodies[closureID]
+		if closure == nil || (input.mode == phpFlowFull && len(input.candidates) > 0 && !input.candidates[closureID]) {
 			continue
 		}
 		body := closure.ChildByFieldName("body")
@@ -85,14 +100,15 @@ func (h *PhpHandler) emitPhpDataflow(filePath string, src []byte, em *tsemitter.
 		walker := &phpFlowWalker{
 			ownerID:        closureID,
 			ownerStartLine: int(closure.StartPoint().Row) + 1,
-			ownerReceiver:  phpClosureOwnerReceiver(closureID, em.Result),
-			filePath:       filePath,
-			src:            src,
+			ownerReceiver:  phpClosureOwnerReceiver(closureID, input.em.Result),
+			filePath:       input.filePath,
+			src:            input.src,
 			scope:          newPhpFlowScope(),
-			em:             em,
+			em:             input.em,
 			emittedLocals:  map[string]struct{}{},
-			mode:           mode,
-			facts:          facts,
+			mode:           input.mode,
+			facts:          input.facts,
+			ctx:            input.ctx,
 		}
 		walker.seedPhpParams(closure)
 		walker.walk(body)
@@ -117,14 +133,10 @@ func (w *phpFlowWalker) seedPhpParams(fn *sitter.Node) {
 	if params == nil {
 		return
 	}
-	for i := 0; i < int(params.NamedChildCount()); i++ {
-		declaration, ok := parsePHPParameterDeclaration(params.NamedChild(i), i, w.src)
-		if !ok {
-			continue
-		}
+	for _, declaration := range parsePHPParameterDeclarations(params, w.src) {
 		existing := phpIndexedParameter(w.em.Result.FileFactIndex, w.ownerID, declaration)
 		if existing == nil {
-			reportPHPBindingLookupFailure(w.em.Result, declaration.name, declaration.startLine, declaration.startCol, "PHP parameter is missing from the P0 file fact index")
+			reportPHPBindingLookupFailure(w.ctx, w.filePath, declaration.name, declaration.startLine, declaration.startCol, "PHP parameter is missing from the P0 file fact index")
 			continue
 		}
 		w.scope.bindings[declaration.name] = []string{existing.ID}
@@ -148,15 +160,14 @@ func phpIndexedParameter(index *basetypes.FileFactIndex, ownerID string, declara
 	return nil
 }
 
-func reportPHPBindingLookupFailure(result *basetypes.ExtractionResult, symbol string, line, col int, message string) {
-	if result == nil {
+func reportPHPBindingLookupFailure(ctx *basetypes.HandlerCtx, filePath, symbol string, line, col int, message string) {
+	if ctx == nil {
 		return
 	}
-	result.Quality.AddDiagnostic(basetypes.StageDiagnostic{
+	ctx.ReportStageDiagnostic(basetypes.StageDiagnostic{
 		Code: basetypes.DiagnosticBindingLookupFailed, Message: message,
-		FilePath: result.Quality.FilePath, Symbol: symbol, Line: line, Column: col,
+		FilePath: filePath, Symbol: symbol, Line: line, Column: col,
 	})
-	result.Quality.SetOverallStatus(basetypes.StageStatusPartial)
 }
 
 func phpCallerReceiverLookup(callerID string, result *basetypes.ExtractionResult) string {

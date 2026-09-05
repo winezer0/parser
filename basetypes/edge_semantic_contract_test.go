@@ -48,6 +48,10 @@ func TestValidateEdgeSemanticContract(t *testing.T) {
 			valid: true,
 		},
 		{
+			name: "rejects parameter member ownership",
+			edge: &Edge{From: ToNode{NodeKind: KindParam, Name: "value", IsResolved: true}.ToNodeID(), To: ToNode{NodeKind: KindFunction, Name: "run", IsResolved: true}.ToNodeID(), Kind: EdgeMemberOf},
+		},
+		{
 			name: "rejects type as query source",
 			edge: &Edge{From: ToNode{NodeKind: KindType, Name: "User", IsResolved: true}.ToNodeID(), To: ToNode{NodeKind: KindTable, Name: "users", IsResolved: true}.ToNodeID(), Kind: EdgeQueries},
 		},
@@ -67,6 +71,25 @@ func TestValidateEdgeSemanticContract(t *testing.T) {
 				t.Fatal("expected validation error")
 			}
 		})
+	}
+}
+
+func TestValidateParameterOwnership(t *testing.T) {
+	param := ToNode{NodeKind: KindParam, Name: "value", IsResolved: true}.ToNodeID()
+	first := ToNode{NodeKind: KindFunction, Name: "first", IsResolved: true}.ToNodeID()
+	second := ToNode{NodeKind: KindFunction, Name: "second", IsResolved: true}.ToNodeID()
+	nodes := []*Node{{ID: param, Kind: KindParam, Name: "value"}}
+	if err := ValidateParameterOwnership(nodes, []*Edge{{From: param, To: first, Kind: EdgeParamOf}}); err != nil {
+		t.Fatalf("valid ownership rejected: %v", err)
+	}
+	for _, edges := range [][]*Edge{
+		nil,
+		{{From: param, To: first, Kind: EdgeParamOf}, {From: param, To: second, Kind: EdgeParamOf}},
+		{{From: param, To: first, Kind: EdgeMemberOf}},
+	} {
+		if err := ValidateParameterOwnership(nodes, edges); err == nil {
+			t.Fatalf("invalid ownership accepted: %#v", edges)
+		}
 	}
 }
 

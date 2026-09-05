@@ -72,6 +72,25 @@ func TestRunStagesReportsUnboundedFullValueFlowCandidates(t *testing.T) {
 	}
 }
 
+func TestRunStagesOwnsHandlerDiagnostics(t *testing.T) {
+	result := &basetypes.ExtractionResult{Quality: basetypes.NewFileQualitySummary("main.php", basetypes.LanguagePHP)}
+	ctx := basetypes.NewHandlerCtx()
+	stages := []pipelineStage{{id: StageBaseValueFlow, run: func() {
+		ctx.ReportStageDiagnostic(basetypes.StageDiagnostic{Code: basetypes.DiagnosticBindingLookupFailed, Message: "missing binding"})
+	}}}
+	runStages(stages, &result.Timing, result, ExtractOptions{}, ctx)
+	if len(result.Quality.StageReports) != 1 {
+		t.Fatalf("stage reports=%#v, want one", result.Quality.StageReports)
+	}
+	report := result.Quality.StageReports[0]
+	if report.Status != basetypes.StageStatusPartial || len(report.Diagnostics) != 1 || report.Diagnostics[0].Code != basetypes.DiagnosticBindingLookupFailed {
+		t.Fatalf("stage report=%#v, want partial binding diagnostic", report)
+	}
+	if result.Quality.DiagnosticCount(basetypes.DiagnosticBindingLookupFailed) != 1 || result.Quality.OverallStatus != basetypes.StageStatusPartial {
+		t.Fatalf("quality=%#v, want one aggregated partial diagnostic", result.Quality)
+	}
+}
+
 // TestRunStagesReportsFullValueFlowTruncation verifies budget loss is explicit partial evidence.
 func TestRunStagesReportsFullValueFlowTruncation(t *testing.T) {
 	result := &basetypes.ExtractionResult{Quality: basetypes.NewFileQualitySummary("main.go", basetypes.LanguageGo)}

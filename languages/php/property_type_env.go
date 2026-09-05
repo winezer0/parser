@@ -109,7 +109,7 @@ func phpAddConstructorPropertyBindings(node *sitter.Node, src []byte, scope *php
 	if params != nil {
 		for i := 0; i < int(params.NamedChildCount()); i++ {
 			param := params.NamedChild(i)
-			if param == nil || (param.Type() != "simple_parameter" && param.Type() != "property_promotion_parameter") {
+			if !phpIsParameterNode(param) {
 				continue
 			}
 			nameNode := findPHPParamName(param)

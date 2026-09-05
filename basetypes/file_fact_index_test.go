@@ -25,6 +25,21 @@ func TestHandlerCtxStoresFileFactIndexFromFactTest(t *testing.T) {
 	}
 }
 
+func TestHandlerCtxCollectsStageDiagnostics(t *testing.T) {
+	ctx := NewHandlerCtx()
+	ctx.ReportStageDiagnostic(StageDiagnostic{Code: DiagnosticBindingLookupFailed, Message: "first"})
+	diagnostics := ctx.TakeStageDiagnostics()
+	if len(diagnostics) != 1 || diagnostics[0].Message != "first" {
+		t.Fatalf("diagnostics=%#v, want first diagnostic", diagnostics)
+	}
+	diagnostics[0].Message = "changed"
+	ctx.ReportStageDiagnostic(StageDiagnostic{Code: DiagnosticBindingLookupFailed, Message: "discarded"})
+	ctx.BeginStageDiagnostics()
+	if remaining := ctx.TakeStageDiagnostics(); len(remaining) != 0 {
+		t.Fatalf("remaining diagnostics=%#v, want reset stage", remaining)
+	}
+}
+
 func TestFileFactIndexFreezesFlowFacts(t *testing.T) {
 	index := &FileFactIndex{}
 	builder := &FlowFactBuilder{}

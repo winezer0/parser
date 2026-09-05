@@ -41,7 +41,7 @@ func phpWalkTypeEnv(node *sitter.Node, src []byte, scopeIndex int, env *phpTypeE
 	if scopeIndex == 0 && phpIsTypeScope(node) {
 		scopeIndex = phpAddTypeScope(env, node)
 	}
-	if node.Type() == "simple_parameter" || node.Type() == "property_promotion_parameter" {
+	if phpIsParameterNode(node) {
 		phpAddParamBinding(node, src, &env.scopes[scopeIndex])
 	}
 	if node.Type() == "assignment_expression" {

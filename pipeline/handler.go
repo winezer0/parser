@@ -357,6 +357,9 @@ func (p *ExtractPipeline) Run(filePath string, src []byte, pc *basetypes.ParserC
 	if err := basetypes.ValidateEdgeSemanticContracts(result.Edges); err != nil {
 		return finalizeFailure(fmt.Errorf("pipeline: edge semantic contract: %w", err))
 	}
+	if err := basetypes.ValidateParameterOwnership(result.Nodes, result.Edges); err != nil {
+		return finalizeFailure(fmt.Errorf("pipeline: parameter ownership contract: %w", err))
+	}
 	var bindingErr error
 	result.ImportBindingFacts, bindingErr = basetypes.NormalizeImportBindingFacts(result.ImportBindingFacts)
 	if bindingErr != nil {

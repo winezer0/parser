@@ -16,7 +16,34 @@ type HandlerCtx struct {
 	FullValueFlowMaxCandidates int
 	FullValueFlowMaxComplexity int
 	FullValueFlowMaxLoopDepth  int
+	stageDiagnostics           []StageDiagnostic
 	extras                     map[string]any // Language-specific extension data.
+}
+
+// BeginStageDiagnostics resets diagnostics collected for one pipeline stage.
+func (c *HandlerCtx) BeginStageDiagnostics() {
+	if c == nil {
+		return
+	}
+	c.stageDiagnostics = c.stageDiagnostics[:0]
+}
+
+// ReportStageDiagnostic records a diagnostic owned by the active pipeline stage.
+func (c *HandlerCtx) ReportStageDiagnostic(diagnostic StageDiagnostic) {
+	if c == nil || diagnostic.Code == "" {
+		return
+	}
+	c.stageDiagnostics = append(c.stageDiagnostics, diagnostic)
+}
+
+// TakeStageDiagnostics returns and clears diagnostics from the active stage.
+func (c *HandlerCtx) TakeStageDiagnostics() []StageDiagnostic {
+	if c == nil || len(c.stageDiagnostics) == 0 {
+		return nil
+	}
+	diagnostics := append([]StageDiagnostic(nil), c.stageDiagnostics...)
+	c.stageDiagnostics = c.stageDiagnostics[:0]
+	return diagnostics
 }
 
 // SetFileFactIndex attaches the file-scoped read-only fact index.

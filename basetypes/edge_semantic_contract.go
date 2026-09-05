@@ -20,11 +20,11 @@ var edgeSemanticContracts = map[EdgeKind]EdgeSemanticContract{
 	EdgeInstantiates:           {From: []NodeKind{KindFunction, KindMethod, KindClosure}, To: []NodeKind{KindType, KindInterface}},
 	EdgeImplements:             {From: []NodeKind{KindType}, To: []NodeKind{KindInterface, KindType}},
 	EdgeExtends:                {From: []NodeKind{KindType, KindInterface, KindGenericParam}, To: []NodeKind{KindFunction, KindMethod, KindType, KindInterface, KindGenericParam}},
-	EdgeMemberOf:               {From: []NodeKind{KindMethod, KindField, KindParam, KindGenericParam, KindLocal, KindVariable, KindConstant, KindClosure, KindEnumMember}, To: []NodeKind{KindFunction, KindMethod, KindType, KindInterface, KindTable, KindClosure}},
+	EdgeMemberOf:               {From: []NodeKind{KindMethod, KindField, KindGenericParam, KindLocal, KindVariable, KindConstant, KindClosure, KindEnumMember}, To: []NodeKind{KindFunction, KindMethod, KindType, KindInterface, KindTable, KindClosure}},
 	EdgeReads:                  {From: []NodeKind{KindFunction, KindMethod, KindClosure}, To: []NodeKind{KindFunction, KindMethod, KindType, KindInterface, KindField, KindVariable, KindLocal, KindParam, KindConstant, KindColumn, KindConfigKey}},
 	EdgeWrites:                 {From: []NodeKind{KindFunction, KindMethod, KindClosure}, To: []NodeKind{KindField, KindVariable, KindLocal, KindParam, KindConstant, KindColumn, KindConfigKey}},
 	EdgeParamOf:                {From: []NodeKind{KindParam, KindGenericParam}, To: []NodeKind{KindFunction, KindMethod, KindClosure, KindType, KindInterface}},
-	EdgeReturns:                {From: []NodeKind{KindFunction, KindMethod}, To: []NodeKind{KindType, KindInterface, KindGenericParam}},
+	EdgeReturns:                {From: []NodeKind{KindFunction, KindMethod, KindClosure}, To: []NodeKind{KindType, KindInterface, KindGenericParam}},
 	EdgeTypedAs:                {From: []NodeKind{KindFunction, KindMethod, KindParam, KindField, KindLocal, KindVariable, KindConstant, KindGenericParam}, To: []NodeKind{KindType, KindInterface, KindGenericParam}},
 	EdgeValueFlow:              {From: valueFlowNodeKinds(), To: valueFlowNodeKinds()},
 	EdgeArgOf:                  {From: valueFlowNodeKinds(), To: []NodeKind{KindParam, KindFunction, KindMethod, KindType}},
@@ -135,6 +135,38 @@ func ValidateEdgeSemanticContracts(edges []*Edge) error {
 	for index, edge := range edges {
 		if err := ValidateEdgeSemanticContract(edge); err != nil {
 			return fmt.Errorf("edge[%d]: %w", index, err)
+		}
+	}
+	return nil
+}
+
+// ValidateParameterOwnership requires every formal parameter to have one canonical owner.
+func ValidateParameterOwnership(nodes []*Node, edges []*Edge) error {
+	parameters := make(map[string]struct{})
+	for _, node := range nodes {
+		if node != nil && node.Kind == KindParam {
+			parameters[node.ID] = struct{}{}
+		}
+	}
+	owners := make(map[string]map[string]struct{})
+	for _, edge := range edges {
+		if edge == nil {
+			continue
+		}
+		_, isParameter := parameters[edge.From]
+		if edge.Kind == EdgeMemberOf && isParameter {
+			return fmt.Errorf("parameter %q uses forbidden member_of ownership", edge.From)
+		}
+		if edge.Kind == EdgeParamOf && isParameter {
+			if owners[edge.From] == nil {
+				owners[edge.From] = make(map[string]struct{})
+			}
+			owners[edge.From][edge.To] = struct{}{}
+		}
+	}
+	for parameterID := range parameters {
+		if len(owners[parameterID]) != 1 {
+			return fmt.Errorf("parameter %q has %d param_of owners, want exactly one", parameterID, len(owners[parameterID]))
 		}
 	}
 	return nil

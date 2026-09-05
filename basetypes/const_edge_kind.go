@@ -127,7 +127,7 @@ const (
 	// Coverage-related edges are generated only when `index.coverage.[category].enabled` is enabled.
 	// Unknown categories are downgraded through confidence handling.
 
-	// EdgeParamOf links a generic parameter node to its owning function or type.
+	// EdgeParamOf links a formal or generic parameter node to its owning callable or type.
 	// It is distinct from EdgeMemberOf, which is used for enum members and ordinary fields.
 	// This edge is generated from AST parsing.
 	EdgeParamOf EdgeKind = "param_of"

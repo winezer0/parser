@@ -45,15 +45,18 @@ class Counter {
 	}
 }
 
-func expectedPHPClosureID(filePath string, startLine, endLine int) string {
+func expectedPHPClosureID(filePath string, startLine, startCol, endLine int) string {
+	argCount := basetypes.ExactArity(0)
 	node := &basetypes.Node{
 		Kind:      basetypes.KindClosure,
 		Name:      basetypes.MakeClosureName(startLine),
 		FilePath:  filePath,
 		StartLine: startLine,
+		StartCol:  startCol,
 		EndLine:   endLine,
 		Language:  basetypes.LanguagePHP,
 		Meta:      map[string]any{basetypes.MetaIsClosure: true},
+		ArgCount:  &argCount,
 	}
 	return node.InitNodeID()
 }
@@ -80,7 +83,7 @@ function outer() {
 	if closureNode == nil {
 		t.Fatal("expected KindClosure node for anonymous function")
 	}
-	expectedID := expectedPHPClosureID("test.php", 3, 3)
+	expectedID := expectedPHPClosureID("test.php", 3, 10, 3)
 	if closureNode.ID != expectedID {
 		t.Fatalf("closure ID mismatch, want %s got %s", expectedID, closureNode.ID)
 	}
@@ -147,7 +150,7 @@ function outer() {
 	if closureNode == nil {
 		t.Fatal("expected KindClosure node for arrow function")
 	}
-	expectedID := expectedPHPClosureID("test.php", 3, 3)
+	expectedID := expectedPHPClosureID("test.php", 3, 10, 3)
 	if closureNode.ID != expectedID {
 		t.Fatalf("closure ID mismatch, want %s got %s", expectedID, closureNode.ID)
 	}
@@ -168,8 +171,8 @@ function outer() {
 	}
 
 	expectedIDs := map[string]bool{
-		expectedPHPClosureID("test.php", 3, 3): false,
-		expectedPHPClosureID("test.php", 4, 4): false,
+		expectedPHPClosureID("test.php", 3, 9, 3): false,
+		expectedPHPClosureID("test.php", 4, 9, 4): false,
 	}
 	for _, n := range result.Nodes {
 		if n.Kind == basetypes.KindClosure {
@@ -185,6 +188,71 @@ function outer() {
 	}
 }
 
+func TestPHPClosuresOnSameLineHaveDistinctIdentity(t *testing.T) {
+	result, err := NewPHPExtractor().Extract("same_line.php", []byte(`<?php function run() { $a = fn($x) => $x; $b = fn($x) => $x; }`), nil)
+	if err != nil {
+		t.Fatal(err)
+	}
+	ids := map[string]bool{}
+	owners := map[string]bool{}
+	for _, node := range result.Nodes {
+		if node != nil && node.Kind == basetypes.KindClosure {
+			ids[node.ID] = true
+			if node.StartCol <= 0 {
+				t.Fatalf("closure %q has invalid column %d", node.ID, node.StartCol)
+			}
+		}
+	}
+	if len(ids) != 2 {
+		t.Fatalf("closure IDs=%v, want two distinct same-line closures", ids)
+	}
+	for _, edge := range result.Edges {
+		if edge != nil && edge.Kind == basetypes.EdgeParamOf && ids[edge.To] {
+			owners[edge.To] = true
+		}
+	}
+	if len(owners) != 2 {
+		t.Fatalf("parameter owners=%v, want both same-line closures", owners)
+	}
+}
+
+func TestPHPNestedClosureParameterOwners(t *testing.T) {
+	src := []byte(`<?php function run() { $outer = function($a) { return function($b) { return $b; }; }; }`)
+	result, err := NewPHPExtractor().Extract("nested.php", src, nil)
+	if err != nil {
+		t.Fatal(err)
+	}
+	closures := make([]*basetypes.Node, 0, 2)
+	for _, node := range result.Nodes {
+		if node != nil && node.Kind == basetypes.KindClosure {
+			closures = append(closures, node)
+		}
+	}
+	if len(closures) != 2 {
+		t.Fatalf("closures=%v, want outer and inner closure", closures)
+	}
+	if closures[0].StartCol > closures[1].StartCol {
+		closures[0], closures[1] = closures[1], closures[0]
+	}
+	assertPHPEdge(t, result, basetypes.EdgeMemberOf, closures[1].ID, closures[0].ID)
+	for _, tc := range []struct {
+		name  string
+		owner string
+	}{{"a", closures[0].ID}, {"b", closures[1].ID}} {
+		assertPHPEdge(t, result, basetypes.EdgeParamOf, nodeIDByKindAndName(result, basetypes.KindParam, tc.name), tc.owner)
+	}
+}
+
+func assertPHPEdge(t *testing.T, result *basetypes.ExtractionResult, kind basetypes.EdgeKind, from, to string) {
+	t.Helper()
+	for _, edge := range result.Edges {
+		if edge != nil && edge.Kind == kind && edge.From == from && edge.To == to {
+			return
+		}
+	}
+	t.Fatalf("missing %s edge %q -> %q", kind, from, to)
+}
+
 func TestPhpArrowFunctionCapturesOuterVariable(t *testing.T) {
 	src := []byte(`<?php
 function outer() {
@@ -195,6 +263,19 @@ function outer() {
 	result, err := NewPHPExtractor().Extract("test.php", src, nil)
 	if err != nil {
 		t.Fatal(err)
+	}
+	var closureID, parameterID string
+	for _, node := range result.Nodes {
+		if node != nil && node.Kind == basetypes.KindClosure {
+			closureID = node.ID
+		}
+		if node != nil && node.Kind == basetypes.KindParam && node.Name == "value" {
+			parameterID = node.ID
+		}
+	}
+	assertPHPEdge(t, result, basetypes.EdgeParamOf, parameterID, closureID)
+	if result.Quality.DiagnosticCount(basetypes.DiagnosticBindingLookupFailed) != 0 {
+		t.Fatalf("unexpected binding diagnostics: %#v", result.Quality.Diagnostics)
 	}
 	for _, edge := range result.Edges {
 		if edge.Kind == basetypes.EdgeCaptures && edge.Meta[basetypes.MetaCapturedVar] == "offset" {

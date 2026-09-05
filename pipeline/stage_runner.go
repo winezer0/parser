@@ -120,6 +120,7 @@ func runStages(stages []pipelineStage, timing *basetypes.ExtractionTiming, resul
 		started := time.Now()
 		beforeNodes := len(result.Nodes)
 		beforeEdges := len(result.Edges)
+		ctx.BeginStageDiagnostics()
 		if stage.id == StageFullValueFlow {
 			prepareFactsForFullValueFlow(result, ctx)
 			result.BeginFullValueFlowBudget(options.MaxFullValueFlowEdges)
@@ -141,6 +142,10 @@ func runStages(stages []pipelineStage, timing *basetypes.ExtractionTiming, resul
 		report := basetypes.StageReport{
 			Stage: stage.id, Status: basetypes.StageStatusSuccess, Duration: elapsed,
 			NodesEmitted: len(result.Nodes) - beforeNodes, EdgesEmitted: len(result.Edges) - beforeEdges,
+		}
+		if diagnostics := ctx.TakeStageDiagnostics(); len(diagnostics) > 0 {
+			report.Status = basetypes.StageStatusPartial
+			report.Diagnostics = append(report.Diagnostics, diagnostics...)
 		}
 		if stage.id == StageFullValueFlow {
 			applyFullValueFlowQuality(&report, result.FullValueFlow, options.MaxFullValueFlowEdges)
