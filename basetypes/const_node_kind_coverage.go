@@ -9,7 +9,7 @@ package basetypes
 // instead of breaking the extraction pipeline.
 const (
 	// KindParam represents a single function or method parameter.
-	// Node ID convention: `<function-id>#param:<param-name>`.
+	// Its ID is generated from ToNode; ownership is represented by EdgeParamOf.
 	// EdgeParamOf binds the parameter node to its owning function.
 	// EdgeTypedAs binds the parameter to its declared type.
 	// This kind is only emitted when `index.function_shape.enabled` is enabled.
@@ -26,9 +26,7 @@ const (
 	// KindLocal represents a local variable inside a function body.
 	// This includes variables declared by `x := ...`, `var x = ...`,
 	// range clauses, type-switch clauses, and `for` initializer statements.
-	// Node ID convention: `<owner-id>#local:<name>@+<relative-line-offset>`.
-	// The `+` prefix means the number is a relative line offset, which keeps
-	// the ID stable even if the outer function moves in the file.
+	// Its ID is generated from ToNode and includes its source occurrence.
 	// EdgeMemberOf binds the local variable to its owning function or method.
 	// Based on the shouldIndexForSearch rules, KindLocal nodes are excluded
 	// from the BM25 search index to avoid flooding name searches with common

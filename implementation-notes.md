@@ -178,3 +178,7 @@ edges remain unresolved until codeindex confirms the cross-file class method.
 - `EdgeSpec.Classification` carries the complete parser/resolver target classification, and a static AST test rejects language-layer post-construction classification calls.
 - Go Temporal, gRPC, argument, receiver, import, and return-usage enrichment now fills one `EdgeSpec` before `NodeEmitter.Edge`; Java, C#, PHP, and Python call/field metadata follows the same construction-time rule.
 - The unused `StampReturnUsage` and gRPC edge mutators were removed. Static AST checks now reserve constructed-edge mutation and `*basetypes.Edge` parameters for the explicit `langutils` endpoint resolution/materialization boundary; dynamic call fact stamping remains the sole language-stage exception.
+
+## Canonical local and parameter identity (2026-09-05)
+
+- Local and parameter nodes use canonical `ToNode` IDs. Ownership is represented only by `EdgeMemberOf` and `EdgeParamOf`; legacy owner-encoded ID conventions are no longer documented or supported downstream.

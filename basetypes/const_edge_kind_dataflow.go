@@ -20,23 +20,11 @@ const (
 	// These edges build a data dependency layer on top of the call graph,
 	// allowing agents to trace data flow through graph traversal without line-by-line source inspection.
 	//
-	// Local variable ID rules:
-	// data-flow extraction does not create a standalone graph node for every local variable.
-	// Instead, it uses a virtual target ID with the format:
-	//
-	//	<ownerID>#local:<name>@+<offsetFromOwnerStartLine>
-	//	<owning object ID>#local:<variable name>@+<relative line offset>
-	//
-	// The owning object ID is the node ID of the function, method, or closure containing the variable.
-	// Offset = local variable line number (1-based) - owning code object's start line number, and `+` marks relative offset.
-	// This keeps local variable IDs stable when the whole function moves as a block.
-	// The ID changes only when edits occur above the variable definition line inside the function body.
-	//
-	// The system also generates a KindLocal node for each such virtual ID,
-	// and links it to the owning code object with EdgeMemberOf.
+	// Local variables use canonical ToNode IDs and are materialized as KindLocal nodes.
+	// EdgeMemberOf records their owning function, method, or closure; ownership is
+	// never encoded into or recovered from the node ID.
 	// Search indexing filters local nodes to avoid polluting normal name queries.
-	// These virtual IDs are valid edge endpoints and support BFS traversal,
-	// while avoiding redundant extra nodes for temporary function-local variables.
+	// Canonical local IDs are valid edge endpoints and support BFS traversal.
 
 	// EdgeValueFlow links a value-producing location to a value-consuming location inside the same function, method, or closure.
 	// It captures internal program data dependencies such as:
