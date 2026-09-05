@@ -182,3 +182,4 @@ edges remain unresolved until codeindex confirms the cross-file class method.
 ## Canonical local and parameter identity (2026-09-05)
 
 - Local and parameter nodes use canonical `ToNode` IDs. Ownership is represented only by `EdgeMemberOf` and `EdgeParamOf`; legacy owner-encoded ID conventions are no longer documented or supported downstream.
+- JavaScript and TypeScript binding IDs include the declaration column, preserving distinct parameters and locals when multiple functions occur on one source line without encoding ownership into the ID.

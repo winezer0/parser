@@ -24,12 +24,12 @@ func jsParamName(node *sitter.Node, src []byte) string {
 	return ""
 }
 
-func jsParamNodeID(name string, pos int, filePath string, line int, em *tsemitter.NodeEmitter) string {
-	return em.ToNodeID(basetypes.ToNode{NodeKind: basetypes.KindParam, Name: name, PosIndex: pos, FilePath: filePath, StartLine: line, IsResolved: false})
+func jsParamNodeID(name string, pos int, filePath string, line, col int, em *tsemitter.NodeEmitter) string {
+	return em.ToNodeID(basetypes.ToNode{NodeKind: basetypes.KindParam, Name: name, PosIndex: pos, FilePath: filePath, StartLine: line, StartCol: col, IsResolved: false})
 }
 
-func jsLocalNodeID(name string, line int, filePath string, em *tsemitter.NodeEmitter) string {
-	return em.ToNodeID(basetypes.ToNode{NodeKind: basetypes.KindLocal, Name: name, StartLine: line, FilePath: filePath, IsResolved: false})
+func jsLocalNodeID(name string, line, col int, filePath string, em *tsemitter.NodeEmitter) string {
+	return em.ToNodeID(basetypes.ToNode{NodeKind: basetypes.KindLocal, Name: name, StartLine: line, StartCol: col, FilePath: filePath, IsResolved: false})
 }
 
 func jsIsPatternNode(node *sitter.Node) bool {

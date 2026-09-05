@@ -239,7 +239,7 @@ func (w *jsFlowWalker) ensureParamNode(paramID, name string, line, col int) {
 
 // TODO Improve the column value passing of ensureLocalNode
 func (w *jsFlowWalker) ensureLocalNode(name string, line, col int) string {
-	id := jsLocalNodeID(name, line, w.filePath, w.em)
+	id := jsLocalNodeID(name, line, col, w.filePath, w.em)
 	if _, ok := w.emittedLocals[id]; ok {
 		return id
 	}

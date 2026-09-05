@@ -128,7 +128,7 @@ func (w *jsFlowWalker) seedParams(fn *sitter.Node) {
 		if name == "" {
 			continue
 		}
-		paramID := jsParamNodeID(name, pos, w.filePath, int(param.StartPoint().Row)+1, w.em)
+		paramID := jsParamNodeID(name, pos, w.filePath, int(param.StartPoint().Row)+1, int(param.StartPoint().Column), w.em)
 		pos++
 		w.ensureParamNode(paramID, name, int(param.StartPoint().Row)+1, int(param.StartPoint().Column))
 		w.scope.bindings[name] = []string{paramID}

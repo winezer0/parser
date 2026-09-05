@@ -41,7 +41,7 @@ func (h *JSHandler) emitJSFunctionShapeSubGraph(ownerID string, declNode *sitter
 		if startLine == 0 {
 			startLine = declLine
 		}
-		paramID := jsParamNodeID(name, pos, filePath, startLine, em)
+		paramID := jsParamNodeID(name, pos, filePath, startLine, int(param.StartPoint().Column), em)
 		node := em.Node(tsemitter.NodeSpec{
 			ID: paramID, Kind: basetypes.KindParam, Name: name, FilePath: filePath,
 			StartLine: startLine, StartCol: int(param.StartPoint().Column),

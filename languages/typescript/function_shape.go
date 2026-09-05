@@ -80,17 +80,17 @@ func (h *TSHandler) emitTSParamNodes(ownerID string, params *sitter.Node, src []
 			continue
 		}
 		typeName := tsParamTypeRaw(decl, src)
-		paramID := tsParamNodeID(name, pos, filePath, declLine, em)
+		startLine := int(decl.StartPoint().Row) + 1
+		if startLine == 0 {
+			startLine = declLine
+		}
+		paramID := tsParamNodeID(name, pos, filePath, startLine, int(decl.StartPoint().Column), em)
 		meta := map[string]any{basetypes.MetaPosition: pos}
 		if isVariadic {
 			meta[basetypes.MetaVariadic] = true
 		}
 		if typeName != "" {
 			meta[basetypes.MetaType] = typeName
-		}
-		startLine := int(decl.StartPoint().Row) + 1
-		if startLine == 0 {
-			startLine = declLine
 		}
 		node := em.Node(tsemitter.NodeSpec{
 			ID: paramID, Kind: basetypes.KindParam, Name: name, FilePath: filePath,
