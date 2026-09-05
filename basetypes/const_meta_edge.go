@@ -8,27 +8,25 @@ const (
 	MetaRefContext = "ref_context" // Manually assigned reference context with higher priority than auto inference; example: parameter_type.
 	// Allowed constants for MetaReturnUsage are defined in basetypes/const_return_usage.go.
 	MetaReturnUsage = "return_usage" // Stores the usage scenario of a function return value; example: discarded/assigned.
-	MetaSpeculative = "speculative"  // Legacy input marker normalized to OriginSpeculative.
 	MetaOrigin      = "origin"       // Source marker.
 	MetaDispatch    = "dispatch"     // Dispatch type such as static or subclass.
 	MetaBinding     = "binding"      // Dependency injection binding type such as gorm, annotation, or decorator.
 
 	// Execution mode and call behavior.
-	MetaMode               = "mode"                 // Async or sync execution mode of the relation; values: sync/async/goroutine.
-	MetaIsStaticAccess     = "is_static_access"     // Whether the edge targets static member access.
-	MetaReceiverType       = "receiver_type"        // Receiver type name matched by the edge.
-	MetaReceiverEvidence   = "receiver_evidence"    // Canonical receiver evidence: explicit/typed/none.
-	MetaReceiverTypeSource = "receiver_type_source" // Deprecated compatibility key; read only.
-	MetaDynamicMechanism   = "dyn_mechanism"        // Dynamic dispatch mechanism.
-	MetaDynamicExpression  = "dyn_expression"       // Bounded source expression for the dynamic call.
-	MetaDynamicKeyKind     = "dyn_key_kind"         // Literal, constant, or unknown dynamic key.
-	MetaCalleeTarget       = "callee_target"        // Symbol name or path of the callee target, used for data-flow tracing.
-	MetaReturnPosition     = "return_position"      // Positional index of a return value in the call result (int).
-	MetaChainType          = "chain_type"           // Type propagation path for chained calls.
-	MetaExternalCall       = "external_call"        // External call marker.
-	MetaReturnsToCall      = "returns_to_call"      // Marker that a return value flows to a call result.
-	MetaSynthetic          = "synthetic"            // Synthetic node or edge marker.
-	MetaSemanticType       = "semantic_type"        // Semantic type string.
+	MetaMode              = "mode"              // Async or sync execution mode of the relation; values: sync/async/goroutine.
+	MetaIsStaticAccess    = "is_static_access"  // Whether the edge targets static member access.
+	MetaReceiverType      = "receiver_type"     // Receiver type name matched by the edge.
+	MetaReceiverEvidence  = "receiver_evidence" // Canonical receiver evidence: explicit/typed/none.
+	MetaDynamicMechanism  = "dyn_mechanism"     // Dynamic dispatch mechanism.
+	MetaDynamicExpression = "dyn_expression"    // Bounded source expression for the dynamic call.
+	MetaDynamicKeyKind    = "dyn_key_kind"      // Literal, constant, or unknown dynamic key.
+	MetaCalleeTarget      = "callee_target"     // Symbol name or path of the callee target, used for data-flow tracing.
+	MetaReturnPosition    = "return_position"   // Positional index of a return value in the call result (int).
+	MetaChainType         = "chain_type"        // Type propagation path for chained calls.
+	MetaExternalCall      = "external_call"     // External call marker.
+	MetaReturnsToCall     = "returns_to_call"   // Marker that a return value flows to a call result.
+	MetaSynthetic         = "synthetic"         // Synthetic node or edge marker.
+	MetaSemanticType      = "semantic_type"     // Semantic type string.
 
 	// Position and provenance.
 	MetaLine     = "line"      // Source line number metadata.
@@ -41,16 +39,6 @@ const (
 	ReceiverEvidenceExplicit = "explicit"
 	ReceiverEvidenceTyped    = "typed"
 	ReceiverEvidenceNone     = "none"
-)
-
-// Deprecated receiver evidence values kept for compatibility with persisted graphs.
-const (
-	ReceiverEvidenceExplicitAnnotation = "explicit_annotation"
-	ReceiverEvidenceTypedBinding       = "typed_binding"
-	ReceiverEvidenceFactoryReturn      = "factory_return"
-	ReceiverEvidenceSemantic           = "semantic"
-	ReceiverEvidenceWeakText           = "weak_text"
-	ReceiverEvidenceUnavailable        = "unavailable"
 )
 
 // Edge mode and dispatch value constants.

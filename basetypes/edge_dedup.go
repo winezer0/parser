@@ -24,7 +24,6 @@ var nonIdentityEdgeMetaKeys = map[string]struct{}{
 	MetaCandidateEvidence: {},
 	MetaCandidateStatus:   {},
 	MetaResolverReason:    {},
-	MetaSpeculative:       {},
 	MetaSynthetic:         {},
 	MetaProvenance:        {},
 	MetaSynthesizedBy:     {},
@@ -43,11 +42,8 @@ func (e *Edge) NormalizeEdge() {
 	}
 	e.Vias = NormalizeVias(e.Vias)
 	e.Alias = CanonicalEdgeAlias(e)
-	if e.Meta != nil {
-		if speculative, ok := e.Meta[MetaSpeculative].(bool); ok && speculative {
-			e.Origin = OriginSpeculative
-		}
-		delete(e.Meta, MetaSpeculative)
+	if e.Meta != nil && len(e.Meta) == 0 {
+		e.Meta = nil
 	}
 	if e.Kind == EdgeImports {
 		e.ResolutionEvidence |= EvidenceExplicitImport

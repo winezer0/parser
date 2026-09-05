@@ -7,10 +7,9 @@ func TestStampReceiverTypeEvidenceCanonicalizesSources(t *testing.T) {
 		source string
 		want   string
 	}{
-		{ReceiverEvidenceExplicitAnnotation, ReceiverEvidenceExplicit},
-		{ReceiverEvidenceTypedBinding, ReceiverEvidenceTyped},
-		{ReceiverEvidenceFactoryReturn, ReceiverEvidenceNone},
-		{ReceiverEvidenceWeakText, ReceiverEvidenceNone},
+		{ReceiverEvidenceExplicit, ReceiverEvidenceExplicit},
+		{ReceiverEvidenceTyped, ReceiverEvidenceTyped},
+		{"unsupported", ReceiverEvidenceNone},
 		{"", ReceiverEvidenceNone},
 	} {
 		meta := map[string]any{}

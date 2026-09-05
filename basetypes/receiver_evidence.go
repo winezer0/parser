@@ -27,18 +27,13 @@ func StampReceiverTypeEvidence(meta map[string]any, result *ExtractionResult, re
 
 func canonicalReceiverEvidence(source string) string {
 	switch source {
-	case ReceiverEvidenceExplicit, ReceiverEvidenceExplicitAnnotation:
+	case ReceiverEvidenceExplicit:
 		return ReceiverEvidenceExplicit
-	case ReceiverEvidenceTyped, ReceiverEvidenceTypedBinding:
+	case ReceiverEvidenceTyped:
 		return ReceiverEvidenceTyped
 	default:
 		return ReceiverEvidenceNone
 	}
-}
-
-func canonicalReceiverEvidenceFromLegacy(value any) string {
-	source, _ := value.(string)
-	return canonicalReceiverEvidence(source)
 }
 
 func receiverTypeIsNonConcrete(result *ExtractionResult, receiverType string) bool {

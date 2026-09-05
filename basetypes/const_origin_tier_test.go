@@ -74,17 +74,16 @@ func TestNormalizeEdgeDoesNotInferOriginFromSemanticSource(t *testing.T) {
 	}
 }
 
-func TestNormalizeEdgeConvertsLegacySpeculativeMetaToOrigin(t *testing.T) {
+func TestNormalizeEdgePreservesCanonicalSpeculativeOrigin(t *testing.T) {
 	edge := &Edge{
-		From: "caller", To: "target", Kind: EdgeCalls, Origin: OriginASTResolved,
-		Meta: map[string]any{MetaSpeculative: true},
+		From: "caller", To: "target", Kind: EdgeCalls, Origin: OriginSpeculative,
 	}
 	edge.NormalizeEdge()
 	if edge.Origin != OriginSpeculative {
 		t.Fatalf("origin = %q, want %q", edge.Origin, OriginSpeculative)
 	}
-	if _, exists := edge.Meta[MetaSpeculative]; exists {
-		t.Fatal("legacy speculative metadata survived normalization")
+	if edge.Meta[MetaResolverReason] == nil {
+		t.Fatal("speculative edge is missing resolver reason")
 	}
 }
 

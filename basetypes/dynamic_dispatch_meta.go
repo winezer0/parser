@@ -95,9 +95,9 @@ func receiverEvidenceFromLevel(level TypeEvidenceLevel) string {
 
 func typeEvidenceLevelFromReceiver(value any) TypeEvidenceLevel {
 	switch value {
-	case ReceiverEvidenceExplicit, ReceiverEvidenceExplicitAnnotation:
+	case ReceiverEvidenceExplicit:
 		return TypeEvidenceDeclared
-	case ReceiverEvidenceTyped, ReceiverEvidenceTypedBinding:
+	case ReceiverEvidenceTyped:
 		return TypeEvidenceInferred
 	default:
 		return TypeEvidenceUnavailable

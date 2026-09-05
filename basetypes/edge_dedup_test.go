@@ -64,9 +64,6 @@ func TestNormalizeEdgeDoesNotInventReceiverEvidence(t *testing.T) {
 		Meta: map[string]any{MetaReceiverType: "Runtime"},
 	}
 	edge.NormalizeEdge()
-	if _, ok := edge.Meta[MetaReceiverTypeSource]; ok {
-		t.Fatal("receiver evidence source must be supplied by the parser, not inferred by normalization")
-	}
 	if _, ok := edge.Meta[MetaReceiverEvidence]; ok {
 		t.Fatal("receiver evidence must be supplied by the parser, not inferred by normalization")
 	}

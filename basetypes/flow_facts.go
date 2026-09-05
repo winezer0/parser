@@ -37,8 +37,6 @@ type DataflowFact struct {
 	ReturnsToCall      bool
 	ReceiverType       string
 	ReceiverEvidence   string
-	// ReceiverTypeSource is deprecated and retained for source compatibility.
-	ReceiverTypeSource string
 }
 
 // DataflowFactFromEdge extracts only metadata required to rebuild a final edge.
@@ -76,9 +74,8 @@ func DataflowFactFromEdge(edge *Edge) DataflowFact {
 	fact.ReceiverType, _ = edge.Meta[MetaReceiverType].(string)
 	fact.ReceiverEvidence, _ = edge.Meta[MetaReceiverEvidence].(string)
 	if fact.ReceiverEvidence == "" {
-		fact.ReceiverEvidence = canonicalReceiverEvidenceFromLegacy(edge.Meta[MetaReceiverTypeSource])
+		fact.ReceiverEvidence = ReceiverEvidenceNone
 	}
-	fact.ReceiverTypeSource, _ = edge.Meta[MetaReceiverTypeSource].(string)
 	return fact
 }
 
@@ -169,11 +166,7 @@ func (fact DataflowFact) ToEdge(from string) *Edge {
 	}
 	if fact.ReceiverType != "" {
 		meta[MetaReceiverType] = fact.ReceiverType
-		evidence := fact.ReceiverEvidence
-		if evidence == "" {
-			evidence = fact.ReceiverTypeSource
-		}
-		meta[MetaReceiverEvidence] = canonicalReceiverEvidence(evidence)
+		meta[MetaReceiverEvidence] = canonicalReceiverEvidence(fact.ReceiverEvidence)
 	}
 	if len(meta) == 0 {
 		meta = nil
