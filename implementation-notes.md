@@ -93,7 +93,7 @@ edges remain unresolved until codeindex confirms the cross-file class method.
 
 - Added stage and file quality summaries at the pipeline boundary and preserved them through crashpool results.
 - Full value-flow budget exhaustion is reported as partial and truncated instead of being inferred from edge counts.
-- `MetaSpeculative=true` is accepted only as a legacy input marker and normalized to `OriginSpeculative`; producers now write Origin directly.
+- Speculative edge state is represented only by `OriginSpeculative`; the removed `MetaSpeculative` compatibility marker is no longer accepted.
 - Origin remains the single evidence-source field, while OriginScore is derived for display and ordering only.
 - Fixed Kotlin interface methods so `member_of` targets the canonical interface node instead of a non-existent type node, with a focused regression assertion.
 
