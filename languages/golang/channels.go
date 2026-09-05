@@ -35,12 +35,14 @@ func (h *GoHandler) emitGoChannelSend(ownerID string, n *sitter.Node, src []byte
 		NodeKind: basetypes.KindVariable,
 	}
 	line := int(n.StartPoint().Row) + 1
-	edge := em.Edge(tsemitter.EdgeSpec{From: ownerID, To: toNode, Kind: basetypes.EdgeSends, Line: line, TargetModuleClass: basetypes.ModuleLocalProject, Origin: basetypes.OriginASTResolved})
+	edge := em.Edge(tsemitter.EdgeSpec{From: ownerID, To: toNode, Kind: basetypes.EdgeSends, Line: line, Origin: basetypes.OriginASTResolved, Classification: basetypes.TargetClassification{
+
+		// emitGoChannelRecv emits a channel receive edge (<-ch)
+		ModuleClass: basetypes.ModuleLocalProject}})
 
 	em.Result.AddEdge(edge)
 }
 
-// emitGoChannelRecv emits a channel receive edge (<-ch)
 func (h *GoHandler) emitGoChannelRecv(ownerID string, n *sitter.Node, src []byte, filePath string, em *tsemitter.NodeEmitter) {
 	op := n.ChildByFieldName("operator")
 	if op == nil || op.Content(src) != "<-" {
@@ -59,7 +61,7 @@ func (h *GoHandler) emitGoChannelRecv(ownerID string, n *sitter.Node, src []byte
 		NodeKind: basetypes.KindVariable,
 	}
 	line := int(n.StartPoint().Row) + 1
-	edge := em.Edge(tsemitter.EdgeSpec{From: ownerID, To: toNode, Kind: basetypes.EdgeRecvs, Line: line, TargetModuleClass: basetypes.ModuleLocalProject, Origin: basetypes.OriginASTResolved})
+	edge := em.Edge(tsemitter.EdgeSpec{From: ownerID, To: toNode, Kind: basetypes.EdgeRecvs, Line: line, Origin: basetypes.OriginASTResolved, Classification: basetypes.TargetClassification{ModuleClass: basetypes.ModuleLocalProject}})
 
 	em.Result.AddEdge(edge)
 }

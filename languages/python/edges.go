@@ -61,11 +61,12 @@ func (h *PyHandler) resolveDynamicCall(
 	if mechanism == "" {
 		mechanism = basetypes.DynamicMechanismDynamicProperty
 	}
-	edge := em.Edge(tsemitter.EdgeSpec{From: callerID, To: toNode, Kind: basetypes.EdgeCalls, Line: c.line, SourceNode: c.expr, ResolutionState: basetypes.ResolutionUnresolved, Origin: basetypes.OriginSpeculative, Meta: map[string]any{
+	edge := em.Edge(tsemitter.EdgeSpec{From: callerID, To: toNode, Kind: basetypes.EdgeCalls, Line: c.line, SourceNode: c.expr, Origin: basetypes.OriginSpeculative, Meta: map[string]any{
 		basetypes.MetaDynShape:    "subscript",
 		basetypes.MetaDynKey:      key,
 		basetypes.MetaDynReceiver: c.receiver,
-	}})
+	}, Classification: basetypes.TargetClassification{State: basetypes.ResolutionUnresolved},
+	})
 	basetypes.StampDynamicCallFact(edge, basetypes.DynamicCallFact{
 		Mechanism: mechanism, Expression: boundedDynamicExpression(c),
 		Key: key, KeyKind: keyKind, Receiver: c.receiver,
@@ -136,7 +137,7 @@ func (h *PyHandler) resolveAttrCall(
 	if chainType != "" {
 		meta[basetypes.MetaChainType] = chainType
 	}
-	edge := em.Edge(tsemitter.EdgeSpec{From: callerID, To: toNode, Kind: basetypes.EdgeCalls, Line: c.line, SourceNode: c.expr, ResolutionState: basetypes.ResolutionUnresolved, Origin: basetypes.OriginASTInferred, Meta: meta})
+	edge := em.Edge(tsemitter.EdgeSpec{From: callerID, To: toNode, Kind: basetypes.EdgeCalls, Line: c.line, SourceNode: c.expr, Origin: basetypes.OriginASTInferred, Meta: meta, Classification: basetypes.TargetClassification{State: basetypes.ResolutionUnresolved}})
 	h.stampPyReturnUsage(edge, c.expr, c.src)
 	result.AddEdge(edge)
 }
@@ -227,7 +228,7 @@ func (h *PyHandler) resolvePlainCall(
 		return
 	}
 	toNode := pyCallCandidate(scopeID, filePath, c, basetypes.KindFunction, c.name, "")
-	edge := em.Edge(tsemitter.EdgeSpec{From: callerID, To: toNode, Kind: basetypes.EdgeCalls, Line: c.line, SourceNode: c.expr, ResolutionState: basetypes.ResolutionUnresolved, Origin: basetypes.OriginASTInferred})
+	edge := em.Edge(tsemitter.EdgeSpec{From: callerID, To: toNode, Kind: basetypes.EdgeCalls, Line: c.line, SourceNode: c.expr, Origin: basetypes.OriginASTInferred, Classification: basetypes.TargetClassification{State: basetypes.ResolutionUnresolved}})
 
 	h.stampPyReturnUsage(edge, c.expr, c.src)
 	result.AddEdge(edge)
@@ -292,7 +293,7 @@ func (h *PyHandler) emitFastAPIDependsEdge(
 		Language: basetypes.LanguagePython, IsResolved: false,
 	}
 	toNode.ArgCount = c.argCount
-	edge := em.Edge(tsemitter.EdgeSpec{From: callerID, To: toNode, Kind: basetypes.EdgeCalls, Line: c.line, SourceNode: c.expr, Vias: []string{basetypes.ViaFastAPIDepends}, ResolutionState: basetypes.ResolutionUnresolved, Origin: basetypes.OriginASTInferred})
+	edge := em.Edge(tsemitter.EdgeSpec{From: callerID, To: toNode, Kind: basetypes.EdgeCalls, Line: c.line, SourceNode: c.expr, Vias: []string{basetypes.ViaFastAPIDepends}, Origin: basetypes.OriginASTInferred, Classification: basetypes.TargetClassification{State: basetypes.ResolutionUnresolved}})
 
 	result.AddEdge(edge)
 }

@@ -31,6 +31,6 @@ func (h *KtHandler) emitKotlinTypedAsEdge(fromID string, rawType string, line in
 	toNode := basetypes.ToNode{NodeKind: basetypes.KindType, Name: typeName, Language: basetypes.LanguageKotlin, IsResolved: false}
 	em.Result.AddEdge(em.Edge(tsemitter.EdgeSpec{
 		From: fromID, To: toNode, Kind: basetypes.EdgeTypedAs, Line: line,
-		ResolutionState: basetypes.ResolutionUnresolved, Origin: basetypes.OriginASTInferred,
+		Origin: basetypes.OriginASTInferred, Classification: basetypes.TargetClassification{State: basetypes.ResolutionUnresolved},
 	}))
 }

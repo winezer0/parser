@@ -102,13 +102,15 @@ func (h *JavaHandler) emitJavaImplementsEdge(node *sitter.Node, ifaceName, fileP
 	}
 	edge := em.Edge(tsemitter.EdgeSpec{
 		From: classID, To: toNode, Kind: basetypes.EdgeImplements, Line: int(node.StartPoint().Row) + 1,
-		ResolutionState: basetypes.ResolutionUnresolved,
-		Meta:            basetypes.RelationSubtypeMeta(basetypes.RelationSubtypeInterfaceImpl),
+
+		Meta: basetypes.RelationSubtypeMeta(basetypes.RelationSubtypeInterfaceImpl), Classification: basetypes.TargetClassification{
+
+			// isJavaNodeDefined checks if a node is already defined
+			State: basetypes.ResolutionUnresolved},
 	})
 	result.AddEdge(edge)
 }
 
-// isJavaNodeDefined checks if a node is already defined
 func isJavaNodeDefined(result *basetypes.ExtractionResult, nodeID string) bool {
 	for _, n := range result.Nodes {
 		if n.ID == nodeID {

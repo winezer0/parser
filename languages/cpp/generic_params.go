@@ -64,16 +64,18 @@ func (h *CppHandler) emitCppTemplateParams(declNode *sitter.Node, ownerID string
 				toNode2 := basetypes.ToNode{NodeKind: basetypes.KindType, Name: constraintName, Language: basetypes.LanguageCpp, IsResolved: false}
 				result.AddEdge(em.Edge(tsemitter.EdgeSpec{
 					From: paramNode.ID, To: toNode2, Kind: basetypes.EdgeTypedAs, Line: line,
-					ResolutionState: basetypes.ResolutionUnresolved, Origin: basetypes.OriginASTInferred,
+					Origin: basetypes.OriginASTInferred, Classification: basetypes.
+
+						// cppTemplateParamName extracts the name of a single template parameter
+						// Supports type_parameter_declaration (typename T) and parameter_declaration (int N)typename Tparameter_declarationint N
+						// Note: tree-sitter-cpp's type_parameter_declaration has no name field; type_identifier is the first named child node  type_parameter_declaration  name type_identifier
+						TargetClassification{State: basetypes.ResolutionUnresolved},
 				}))
 			}
 		}
 	}
 }
 
-// cppTemplateParamName extracts the name of a single template parameter
-// Supports type_parameter_declaration (typename T) and parameter_declaration (int N)typename Tparameter_declarationint N
-// Note: tree-sitter-cpp's type_parameter_declaration has no name field; type_identifier is the first named child node  type_parameter_declaration  name type_identifier
 func cppTemplateParamName(param *sitter.Node, src []byte) string {
 	if param == nil {
 		return ""

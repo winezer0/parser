@@ -234,9 +234,11 @@ func TestNodeEmitterSpecsCarryStaticFields(t *testing.T) {
 
 	edge := em.Edge(EdgeSpec{
 		From: "caller", To: basetypes.ToNode{ID: node.ID, IsResolved: true}, Kind: basetypes.EdgeCalls,
-		TargetModuleClass: basetypes.ModuleDependency, ResolutionState: basetypes.ResolutionExternal,
-		TargetRelation: basetypes.RelationExternalModule, ResolutionEvidence: basetypes.EvidenceExplicitImport,
-		BoundaryKind: basetypes.BoundaryRPC, SourceFile: "generated/target.go", Line: 8, SourceCol: 13,
+		Classification: basetypes.TargetClassification{
+			ModuleClass: basetypes.ModuleDependency, State: basetypes.ResolutionExternal,
+			Relation: basetypes.RelationExternalModule, Evidence: basetypes.EvidenceExplicitImport,
+			Boundary: basetypes.BoundaryRPC,
+		}, SourceFile: "generated/target.go", Line: 8, SourceCol: 13,
 		Origin: basetypes.OriginASTResolved, CrossRepo: true, Alias: "run",
 	})
 	if edge.TargetModuleClass != basetypes.ModuleDependency || edge.ResolutionState != basetypes.ResolutionExternal || edge.TargetRelation != basetypes.RelationExternalModule || edge.ResolutionEvidence != basetypes.EvidenceExplicitImport || edge.SourceFile != "generated/target.go" || edge.SourceCol != 13 || edge.Origin != basetypes.OriginASTResolved || !edge.CrossRepo || edge.Alias != "run" || edge.BoundaryKind != basetypes.BoundaryRPC {

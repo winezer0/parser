@@ -58,14 +58,16 @@ func EmitGenericParams(ownerID string, typeParamsNode *sitter.Node, src []byte, 
 				NodeKind: basetypes.KindType, Name: constraintName,
 				Language: em.Language, IsResolved: false,
 			}
-			edge := em.Edge(tsemitter.EdgeSpec{From: paramID, To: toNode, Kind: basetypes.EdgeTypedAs, Line: line, ResolutionState: basetypes.ResolutionUnresolved, Origin: basetypes.OriginASTInferred})
+			edge := em.Edge(tsemitter.EdgeSpec{From: paramID, To: toNode, Kind: basetypes.EdgeTypedAs, Line: line, Origin: basetypes.OriginASTInferred, Classification: basetypes.TargetClassification{
+
+				// extractGenericBoundText preserves the source-level bound when the grammar does not expose a type node.
+				State: basetypes.ResolutionUnresolved}})
 
 			em.Result.AddEdge(edge)
 		}
 	}
 }
 
-// extractGenericBoundText preserves the source-level bound when the grammar does not expose a type node.
 func extractGenericBoundText(paramNode *sitter.Node, src []byte) string {
 	if paramNode == nil {
 		return ""

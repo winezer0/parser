@@ -42,11 +42,14 @@ func (h *PyHandler) emitPyAsyncSpawns(
 				}
 				em.Result.AddEdge(em.Edge(tsemitter.EdgeSpec{
 					From: ownerID, To: toNode, Kind: basetypes.EdgeSpawns, Line: line,
-					ResolutionState: basetypes.ResolutionUnresolved, Origin: basetypes.OriginASTInferred,
-					Meta: map[string]any{basetypes.MetaMode: "async", basetypes.MetaTarget: target},
+					Origin: basetypes.OriginASTInferred,
+					Meta:   map[string]any{basetypes.MetaMode: "async", basetypes.MetaTarget: target}, Classification: basetypes.TargetClassification{
+
+						// Do not descend into await children.
+						State: basetypes.ResolutionUnresolved},
 				}))
 			}
-			return false // Do not descend into await children.
+			return false
 		case "call":
 			// asyncio.gather / asyncio.create_task / asyncio.ensure_future / asyncio.run
 			if isAsyncioCall(n, src) {
@@ -59,8 +62,8 @@ func (h *PyHandler) emitPyAsyncSpawns(
 					}
 					em.Result.AddEdge(em.Edge(tsemitter.EdgeSpec{
 						From: ownerID, To: toNode, Kind: basetypes.EdgeSpawns, Line: line,
-						ResolutionState: basetypes.ResolutionUnresolved, Origin: basetypes.OriginASTInferred,
-						Meta: map[string]any{basetypes.MetaMode: "async", basetypes.MetaTarget: target},
+						Origin: basetypes.OriginASTInferred,
+						Meta:   map[string]any{basetypes.MetaMode: "async", basetypes.MetaTarget: target}, Classification: basetypes.TargetClassification{State: basetypes.ResolutionUnresolved},
 					}))
 				}
 			}

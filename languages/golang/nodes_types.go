@@ -64,12 +64,12 @@ func (h *GoHandler) emitTypeDecl(m prequery.QueryResult, em *tsemitter.NodeEmitt
 			toNode := basetypes.ToNode{NodeKind: basetypes.KindType, Name: target, PkgName: alias, Language: basetypes.LanguageGo, IsResolved: false}
 			edgeComposes := em.Edge(tsemitter.EdgeSpec{
 				From: node.ID, To: toNode, Kind: basetypes.EdgeComposes, Line: def.StartLine + 1,
-				ResolutionState: basetypes.ResolutionUnresolved, Origin: basetypes.OriginASTInferred,
+				Origin: basetypes.OriginASTInferred,
 				Meta: map[string]any{
 					basetypes.MetaCompositionKind: basetypes.CompositionKindEmbedded,
 					basetypes.MetaPromotesMethods: true,
 					basetypes.MetaEmbeddedPointer: false,
-				},
+				}, Classification: basetypes.TargetClassification{State: basetypes.ResolutionUnresolved},
 			})
 			em.Result.AddEdge(edgeComposes)
 		}
@@ -81,15 +81,17 @@ func (h *GoHandler) emitTypeDecl(m prequery.QueryResult, em *tsemitter.NodeEmitt
 				toNode := basetypes.ToNode{NodeKind: basetypes.KindType, Name: target, Language: basetypes.LanguageGo, IsResolved: false}
 				em.Result.AddEdge(em.Edge(tsemitter.EdgeSpec{
 					From: node.ID, To: toNode, Kind: basetypes.EdgeExtends, Line: def.StartLine + 1,
-					ResolutionState: basetypes.ResolutionUnresolved, Origin: basetypes.OriginASTInferred,
+					Origin: basetypes.OriginASTInferred, Classification: basetypes.
+
+						// emitTypeAlias ​​handles type aliases type X = Y
+						// emitTypeAlias ​​handles type aliases type X = Y
+						TargetClassification{State: basetypes.ResolutionUnresolved},
 				}))
 			}
 		}
 	}
 }
 
-// emitTypeAlias ​​handles type aliases type X = Y
-// emitTypeAlias ​​handles type aliases type X = Y
 func (h *GoHandler) emitTypeAlias(m prequery.QueryResult, em *tsemitter.NodeEmitter, src []byte, seen map[string]bool) {
 	name := m.Captures["alias.name"].Text
 	if seen[name] {
@@ -119,14 +121,16 @@ func (h *GoHandler) emitTypeAlias(m prequery.QueryResult, em *tsemitter.NodeEmit
 			toNode := basetypes.ToNode{NodeKind: basetypes.KindType, Name: target, Language: basetypes.LanguageGo, IsResolved: false}
 			em.Result.AddEdge(em.Edge(tsemitter.EdgeSpec{
 				From: node.ID, To: toNode, Kind: basetypes.EdgeAliases, Line: def.StartLine + 1,
-				ResolutionState: basetypes.ResolutionUnresolved, Origin: basetypes.OriginASTInferred,
+				Origin: basetypes.OriginASTInferred, Classification: basetypes.
+
+					// emitVar emit variable node
+					// isExtendsNewtypeBody determines whether the declaration body should generate EdgeExtends edges
+					TargetClassification{State: basetypes.ResolutionUnresolved},
 			}))
 		}
 	}
 }
 
-// emitVar emit variable node
-// isExtendsNewtypeBody determines whether the declaration body should generate EdgeExtends edges
 func isExtendsNewtypeBody(t string) bool {
 	switch t {
 	case "type_identifier", "qualified_type", "pointer_type",

@@ -46,12 +46,14 @@ func (h *GoHandler) emitGoTypedAsEdge(sourceID, typeName, filePath string, line 
 		return
 	}
 	toNode := basetypes.ToNode{NodeKind: basetypes.KindType, Name: typeName, Language: basetypes.LanguageGo, IsResolved: false}
-	edge := em.Edge(tsemitter.EdgeSpec{From: sourceID, To: toNode, Kind: basetypes.EdgeTypedAs, Line: line, ResolutionState: basetypes.ResolutionUnresolved, Origin: basetypes.OriginASTInferred})
+	edge := em.Edge(tsemitter.EdgeSpec{From: sourceID, To: toNode, Kind: basetypes.EdgeTypedAs, Line: line, Origin: basetypes.OriginASTInferred, Classification: basetypes.TargetClassification{
+
+		// isGoDirectNamedType reports whether a type node names a single concrete type.
+		State: basetypes.ResolutionUnresolved}})
 
 	em.Result.AddEdge(edge)
 }
 
-// isGoDirectNamedType reports whether a type node names a single concrete type.
 func isGoDirectNamedType(node *sitter.Node) bool {
 	if node == nil {
 		return false
@@ -77,7 +79,7 @@ func (h *GoHandler) emitValueRefEdge(callerID, fieldName, filePath string, line 
 	if meta == nil {
 		meta = map[string]any{}
 	}
-	edge := em.Edge(tsemitter.EdgeSpec{From: callerID, To: toNode, Kind: kind, Line: line, Meta: meta, TargetModuleClass: basetypes.ModuleLocalProject})
+	edge := em.Edge(tsemitter.EdgeSpec{From: callerID, To: toNode, Kind: kind, Line: line, Meta: meta, Classification: basetypes.TargetClassification{ModuleClass: basetypes.ModuleLocalProject}})
 
 	em.Result.AddEdge(edge)
 }

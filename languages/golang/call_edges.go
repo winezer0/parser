@@ -36,7 +36,7 @@ func (h *GoHandler) emitGoCallEdge(c goDeferredCall, callerID string, imports ma
 		if !spawnToNode.IsResolved {
 			resolutionState = basetypes.ResolutionUnresolved
 		}
-		spawnEdge := em.Edge(tsemitter.EdgeSpec{From: callerID, To: spawnToNode, Kind: basetypes.EdgeSpawns, Line: c.line, SourceNode: c.callNode, Meta: map[string]any{basetypes.MetaMode: "goroutine"}, ResolutionState: resolutionState})
+		spawnEdge := em.Edge(tsemitter.EdgeSpec{From: callerID, To: spawnToNode, Kind: basetypes.EdgeSpawns, Line: c.line, SourceNode: c.callNode, Meta: map[string]any{basetypes.MetaMode: "goroutine"}, Classification: basetypes.TargetClassification{State: resolutionState}})
 		em.Result.AddEdge(spawnEdge)
 	}
 }
@@ -377,6 +377,6 @@ func (h *GoHandler) emitGoSpawnEdgeIfNeeded(c goDeferredCall, ctx goAdvancedCall
 	if !spawnToNode.IsResolved {
 		resolutionState = basetypes.ResolutionUnresolved
 	}
-	spawnEdge := ctx.em.Edge(tsemitter.EdgeSpec{From: ctx.callerID, To: spawnToNode, Kind: basetypes.EdgeSpawns, Line: c.line, SourceNode: c.callNode, Meta: map[string]any{basetypes.MetaMode: "goroutine"}, ResolutionState: resolutionState})
+	spawnEdge := ctx.em.Edge(tsemitter.EdgeSpec{From: ctx.callerID, To: spawnToNode, Kind: basetypes.EdgeSpawns, Line: c.line, SourceNode: c.callNode, Meta: map[string]any{basetypes.MetaMode: "goroutine"}, Classification: basetypes.TargetClassification{State: resolutionState}})
 	ctx.em.Result.AddEdge(spawnEdge)
 }

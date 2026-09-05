@@ -33,7 +33,7 @@ func materializeJavaCallFact(fact basetypes.CallFact, em *tsemitter.NodeEmitter)
 		applyJavaSemanticMeta(meta, fact.Semantic)
 		edge := em.Edge(tsemitter.EdgeSpec{
 			From: argument.Source, To: fact.CalleeNode, Kind: basetypes.EdgeArgOf, Line: fact.CallLine,
-			ResolutionState: basetypes.ResolutionUnresolved, Origin: basetypes.OriginASTInferred, Meta: meta,
+			Origin: basetypes.OriginASTInferred, Meta: meta, Classification: basetypes.TargetClassification{State: basetypes.ResolutionUnresolved},
 		})
 		em.Result.AddEdge(edge)
 	}

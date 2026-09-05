@@ -107,12 +107,14 @@ func (h *GoHandler) emitGoThrowsEdges(node *basetypes.Node, resultCap *prequery.
 	}
 	node.Meta[basetypes.MetaThrowsError] = true
 	toNode := basetypes.ToNode{NodeKind: basetypes.KindType, Name: errType, Language: basetypes.LanguageGo, IsResolved: false}
-	edge := em.Edge(tsemitter.EdgeSpec{From: node.ID, To: toNode, Kind: basetypes.EdgeThrows, Line: node.StartLine, ResolutionState: basetypes.ResolutionUnresolved, Origin: basetypes.OriginASTInferred})
+	edge := em.Edge(tsemitter.EdgeSpec{From: node.ID, To: toNode, Kind: basetypes.EdgeThrows, Line: node.StartLine, Origin: basetypes.OriginASTInferred, Classification: basetypes.TargetClassification{
+
+		// recordGoGRPCStubVar records gRPC stub variables
+		State: basetypes.ResolutionUnresolved}})
 
 	em.Result.AddEdge(edge)
 }
 
-// recordGoGRPCStubVar records gRPC stub variables
 func (h *GoHandler) recordGoGRPCStubVar(m prequery.QueryResult, src []byte, grpcStubVars map[string]string) {
 	nameCap := m.Captures["svar.name"]
 	valueCap := m.Captures["svar.value"]

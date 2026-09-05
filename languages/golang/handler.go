@@ -202,7 +202,7 @@ func (h *GoHandler) emitGoValueIdents(valueIdents []goDeferredValueIdent, funcRa
 				break
 			}
 		}
-		edge := em.Edge(tsemitter.EdgeSpec{From: callerID, To: toNode, Kind: basetypes.EdgeReads, Line: v.line, ResolutionState: basetypes.ResolutionUnresolved})
+		edge := em.Edge(tsemitter.EdgeSpec{From: callerID, To: toNode, Kind: basetypes.EdgeReads, Line: v.line, Classification: basetypes.TargetClassification{State: basetypes.ResolutionUnresolved}})
 
 		em.Result.AddEdge(edge)
 	}
@@ -220,7 +220,7 @@ func (h *GoHandler) emitGoWrites(writes []goDeferredValueSel, funcRangeIndex *ba
 			meta[basetypes.MetaReceiverType] = recvType
 		}
 		toNode := basetypes.ToNode{Name: w.field, NodeKind: basetypes.KindField}
-		edge := em.Edge(tsemitter.EdgeSpec{From: callerID, To: toNode, Kind: w.kind, Line: w.line, Meta: meta, TargetModuleClass: basetypes.ModuleLocalProject})
+		edge := em.Edge(tsemitter.EdgeSpec{From: callerID, To: toNode, Kind: w.kind, Line: w.line, Meta: meta, Classification: basetypes.TargetClassification{ModuleClass: basetypes.ModuleLocalProject}})
 
 		em.Result.AddEdge(edge)
 	}

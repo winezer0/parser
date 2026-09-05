@@ -42,7 +42,7 @@ func (h *PyHandler) emitPyExtendsEdges(
 		}
 		result.AddEdge(em.Edge(tsemitter.EdgeSpec{
 			From: classID, To: toNode, Kind: basetypes.EdgeExtends, Line: line,
-			ResolutionState: basetypes.ResolutionUnresolved, Origin: basetypes.OriginASTResolved,
+			Origin: basetypes.OriginASTResolved, Classification: basetypes.TargetClassification{State: basetypes.ResolutionUnresolved},
 		}))
 	}
 }
@@ -152,7 +152,7 @@ func pyWalkRaises(
 				NodeKind: basetypes.KindType, Name: excName,
 				Language: basetypes.LanguagePython, IsResolved: false,
 			}
-			edge := em.Edge(tsemitter.EdgeSpec{From: callerID, To: toNode, Kind: basetypes.EdgeThrows, Line: line, ResolutionState: basetypes.ResolutionUnresolved})
+			edge := em.Edge(tsemitter.EdgeSpec{From: callerID, To: toNode, Kind: basetypes.EdgeThrows, Line: line, Classification: basetypes.TargetClassification{State: basetypes.ResolutionUnresolved}})
 
 			em.Result.AddEdge(edge)
 		}

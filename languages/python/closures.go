@@ -63,13 +63,15 @@ func (h *PyHandler) emitPyClosureCaptures(
 		}
 		em.Result.AddEdge(em.Edge(tsemitter.EdgeSpec{
 			From: ownerID, To: toNode, Kind: basetypes.EdgeCaptures, Line: line,
-			ResolutionState: basetypes.ResolutionUnresolved, Origin: basetypes.OriginASTInferred,
-			Meta: map[string]any{basetypes.MetaCapturedVar: varName},
+			Origin: basetypes.OriginASTInferred,
+			Meta:   map[string]any{basetypes.MetaCapturedVar: varName}, Classification:
+
+			// collectPyParamNames collects function parameter names.
+			basetypes.TargetClassification{State: basetypes.ResolutionUnresolved},
 		}))
 	}
 }
 
-// collectPyParamNames collects function parameter names.
 func collectPyParamNames(funcNode *sitter.Node, src []byte) []string {
 	params := funcNode.ChildByFieldName("parameters")
 	if params == nil {

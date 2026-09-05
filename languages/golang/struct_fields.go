@@ -154,12 +154,14 @@ func (h *GoHandler) emitGoEmbeddedComposeEdge(field goStructFieldDecl, ctx goStr
 			basetypes.MetaCompositionKind: basetypes.CompositionKindEmbedded,
 			basetypes.MetaPromotesMethods: true,
 			basetypes.MetaEmbeddedPointer: field.pointer,
-		}, ResolutionState: resolutionState, Origin: basetypes.OriginASTInferred,
+		}, Origin: basetypes.OriginASTInferred, Classification: basetypes.TargetClassification{
+
+			// parseGoFieldFlags reports whether a field type is a pointer or contains a pointer.
+			State: resolutionState},
 	})
 	ctx.em.Result.AddEdge(edge)
 }
 
-// parseGoFieldFlags reports whether a field type is a pointer or contains a pointer.
 func parseGoFieldFlags(typeNode *sitter.Node) bool {
 	return typeNode != nil && typeNode.Type() == "pointer_type"
 }

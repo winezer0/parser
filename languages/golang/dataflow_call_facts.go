@@ -10,14 +10,15 @@ func (w *goFlowWalker) emitCallArgument(source string, callee basetypes.ToNode, 
 	meta[basetypes.MetaArgIndex] = position
 	edge := w.em.Edge(tsemitter.EdgeSpec{
 		From: source, To: callee, Kind: basetypes.EdgeArgOf, Line: line,
-		TargetModuleClass: classification.ModuleClass, ResolutionState: classification.State,
-		TargetRelation: classification.Relation, ResolutionEvidence: classification.Evidence,
-		BoundaryKind: classification.Boundary, Origin: basetypes.OriginASTInferred, Meta: meta,
+
+		Origin: basetypes.OriginASTInferred, Meta: meta, Classification: basetypes.TargetClassification{
+
+		// goCallArgumentMeta creates semantic metadata for argument facts and edges.
+		ModuleClass: classification.ModuleClass, State: classification.State, Relation: classification.Relation, Evidence: classification.Evidence, Boundary: classification.Boundary},
 	})
 	w.em.Result.AddEdge(edge)
 }
 
-// goCallArgumentMeta creates semantic metadata for argument facts and edges.
 func goCallArgumentMeta(cs callSemantics, queryKey string, statementCall bool) map[string]any {
 	meta := map[string]any{}
 	if cs.category == "" || !statementCall {

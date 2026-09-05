@@ -64,16 +64,10 @@ type NodeSpec struct {
 
 // EdgeSpec describes the structured input used to construct an edge.
 type EdgeSpec struct {
-	From               string
-	To                 basetypes.ToNode
-	Kind               basetypes.EdgeKind
-	TargetModuleClass  basetypes.ModuleClass
-	ResolutionState    basetypes.ResolutionState
-	TargetRelation     basetypes.TargetRelation
-	ResolutionEvidence basetypes.ResolutionEvidence
-	BoundaryKind       basetypes.CallBoundaryKind
-	// Classification carries a target classification known before construction.
-	// Its non-zero dimensions override the corresponding explicit fields above.
+	From string
+	To   basetypes.ToNode
+	Kind basetypes.EdgeKind
+	// Classification carries the complete target classification known before construction.
 	Classification basetypes.TargetClassification
 	// SourceFile overrides the emitter file path for cross-file derived edges.
 	SourceFile string
@@ -222,11 +216,11 @@ func (e *NodeEmitter) Edge(spec EdgeSpec) *basetypes.Edge {
 		From:               spec.From,
 		To:                 spec.To.ToNodeID(),
 		Kind:               spec.Kind,
-		TargetModuleClass:  spec.TargetModuleClass,
-		ResolutionState:    spec.ResolutionState,
-		TargetRelation:     spec.TargetRelation,
-		ResolutionEvidence: spec.ResolutionEvidence,
-		BoundaryKind:       spec.BoundaryKind,
+		TargetModuleClass:  spec.Classification.ModuleClass,
+		ResolutionState:    spec.Classification.State,
+		TargetRelation:     spec.Classification.Relation,
+		ResolutionEvidence: spec.Classification.Evidence,
+		BoundaryKind:       spec.Classification.Boundary,
 		SourceFile:         sourceFile,
 		Line:               line,
 		SourceCol:          sourceCol,
@@ -235,13 +229,6 @@ func (e *NodeEmitter) Edge(spec EdgeSpec) *basetypes.Edge {
 		CrossRepo:          spec.CrossRepo,
 		Alias:              spec.Alias,
 		Meta:               meta,
-	}
-	if spec.Classification != (basetypes.TargetClassification{}) {
-		edge.TargetModuleClass = spec.Classification.ModuleClass
-		edge.ResolutionState = spec.Classification.State
-		edge.TargetRelation = spec.Classification.Relation
-		edge.ResolutionEvidence |= spec.Classification.Evidence
-		edge.BoundaryKind = spec.Classification.Boundary
 	}
 	if spec.Origin != "" {
 		edge.Origin = spec.Origin

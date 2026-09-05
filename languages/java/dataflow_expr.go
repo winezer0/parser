@@ -270,7 +270,7 @@ func (w *javaFlowWalker) emitJavaArgOf(argSources []string, callee string, argIn
 		if src == "" {
 			continue
 		}
-		edge := w.em.Edge(tsemitter.EdgeSpec{From: src, To: calleeNode, Kind: basetypes.EdgeArgOf, Line: line, Meta: map[string]any{basetypes.MetaArgIndex: argIndex}, ResolutionState: basetypes.ResolutionUnresolved})
+		edge := w.em.Edge(tsemitter.EdgeSpec{From: src, To: calleeNode, Kind: basetypes.EdgeArgOf, Line: line, Meta: map[string]any{basetypes.MetaArgIndex: argIndex}, Classification: basetypes.TargetClassification{State: basetypes.ResolutionUnresolved}})
 
 		w.em.Result.AddEdge(edge)
 	}
@@ -286,7 +286,7 @@ func (w *javaFlowWalker) emitJavaTaggedArgOf(argSources []string, callee string,
 		}
 		edge := w.em.Edge(tsemitter.EdgeSpec{From: src, To: calleeNode, Kind: basetypes.EdgeArgOf, Line: line, Meta: map[string]any{
 			basetypes.MetaArgIndex: argIndex, basetypes.MetaSemanticCategory: category, basetypes.MetaHelper: helper,
-		}, ResolutionState: basetypes.ResolutionUnresolved})
+		}, Classification: basetypes.TargetClassification{State: basetypes.ResolutionUnresolved}})
 
 		w.em.Result.AddEdge(edge)
 	}

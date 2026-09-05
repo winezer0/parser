@@ -31,7 +31,7 @@ func (h *JavaHandler) ProcessCalls(src []byte, em *tsemitter.NodeEmitter, ctx *b
 		toNode := basetypes.ToNode{NodeKind: basetypes.KindMethod, Method: c.name, PkgName: "*", Language: basetypes.LanguageJava, IsResolved: false}
 		toNode.Name = c.name
 		toNode.ArgCount = c.argCount
-		edge := em.Edge(tsemitter.EdgeSpec{From: callerID, To: toNode, Kind: basetypes.EdgeCalls, Line: c.line, SourceNode: c.callNode, ResolutionState: basetypes.ResolutionUnresolved})
+		edge := em.Edge(tsemitter.EdgeSpec{From: callerID, To: toNode, Kind: basetypes.EdgeCalls, Line: c.line, SourceNode: c.callNode, Classification: basetypes.TargetClassification{State: basetypes.ResolutionUnresolved}})
 
 		if c.isSelector {
 			if recvType, evidence := h.resolveJavaCallReceiverType(c.receiver, c.callNode, src, hc.tenv, em.Result); recvType != "" {
@@ -53,7 +53,7 @@ func (h *JavaHandler) ProcessCalls(src []byte, em *tsemitter.NodeEmitter, ctx *b
 			}
 			startEdge := em.Edge(tsemitter.EdgeSpec{
 				From: callerID, To: startToNode, Kind: basetypes.EdgeCalls, Line: c.line, SourceNode: c.callNode,
-				Vias: []string{basetypes.ViaTemporalStart}, Meta: meta, ResolutionState: basetypes.ResolutionUnresolved})
+				Vias: []string{basetypes.ViaTemporalStart}, Meta: meta, Classification: basetypes.TargetClassification{State: basetypes.ResolutionUnresolved}})
 
 			langutils.StampReturnUsage(startEdge, c.returnUsage)
 			em.Result.AddEdge(startEdge)
@@ -68,7 +68,7 @@ func (h *JavaHandler) ProcessCalls(src []byte, em *tsemitter.NodeEmitter, ctx *b
 			signalToNode.ArgCount = c.argCount
 			signalEdge := em.Edge(tsemitter.EdgeSpec{
 				From: callerID, To: signalToNode, Kind: basetypes.EdgeCalls, Line: c.line, SourceNode: c.callNode,
-				Vias: []string{via}, Meta: map[string]any{basetypes.MetaTemporalKind: c.tempSignalKind, basetypes.MetaTemporalName: c.tempSignalName}, ResolutionState: basetypes.ResolutionUnresolved})
+				Vias: []string{via}, Meta: map[string]any{basetypes.MetaTemporalKind: c.tempSignalKind, basetypes.MetaTemporalName: c.tempSignalName}, Classification: basetypes.TargetClassification{State: basetypes.ResolutionUnresolved}})
 
 			langutils.StampReturnUsage(signalEdge, c.returnUsage)
 			em.Result.AddEdge(signalEdge)
