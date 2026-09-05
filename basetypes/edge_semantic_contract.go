@@ -23,7 +23,7 @@ var edgeSemanticContracts = map[EdgeKind]EdgeSemanticContract{
 	EdgeMemberOf:               {From: []NodeKind{KindMethod, KindField, KindParam, KindGenericParam, KindLocal, KindVariable, KindConstant, KindClosure, KindEnumMember}, To: []NodeKind{KindFunction, KindMethod, KindType, KindInterface, KindTable, KindClosure}},
 	EdgeReads:                  {From: []NodeKind{KindFunction, KindMethod, KindClosure}, To: []NodeKind{KindFunction, KindMethod, KindType, KindInterface, KindField, KindVariable, KindLocal, KindParam, KindConstant, KindColumn, KindConfigKey}},
 	EdgeWrites:                 {From: []NodeKind{KindFunction, KindMethod, KindClosure}, To: []NodeKind{KindField, KindVariable, KindLocal, KindParam, KindConstant, KindColumn, KindConfigKey}},
-	EdgeParamOf:                {From: []NodeKind{KindParam, KindGenericParam}, To: []NodeKind{KindFunction, KindMethod, KindType, KindInterface}},
+	EdgeParamOf:                {From: []NodeKind{KindParam, KindGenericParam}, To: []NodeKind{KindFunction, KindMethod, KindClosure, KindType, KindInterface}},
 	EdgeReturns:                {From: []NodeKind{KindFunction, KindMethod}, To: []NodeKind{KindType, KindInterface, KindGenericParam}},
 	EdgeTypedAs:                {From: []NodeKind{KindFunction, KindMethod, KindParam, KindField, KindLocal, KindVariable, KindConstant, KindGenericParam}, To: []NodeKind{KindType, KindInterface, KindGenericParam}},
 	EdgeValueFlow:              {From: valueFlowNodeKinds(), To: valueFlowNodeKinds()},

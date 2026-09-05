@@ -27,25 +27,18 @@ func (h *PhpHandler) emitPHPFunctionShapeSubGraph(ownerID string, declNode *sitt
 	pos := 0
 	for i := 0; i < int(params.NamedChildCount()); i++ {
 		param := params.NamedChild(i)
-		if param == nil || !phpIsParameterNode(param) {
+		declaration, ok := parsePHPParameterDeclaration(param, pos, src)
+		if !ok {
 			continue
 		}
-		nameNode := findPHPParamName(param)
-		if nameNode == nil {
-			continue
-		}
-		name := strings.TrimPrefix(strings.TrimSpace(nameNode.Content(src)), "$")
-		if name == "" {
-			continue
-		}
-		startLine := int(param.StartPoint().Row) + 1
+		startLine := declaration.startLine
 		if startLine == 0 {
 			startLine = declLine
 		}
 		node := em.Node(tsemitter.NodeSpec{
-			Kind: basetypes.KindParam, Name: name, FilePath: filePath,
-			StartLine: startLine, StartCol: int(param.StartPoint().Column), EndLine: startLine, EndCol: int(param.EndPoint().Column), Language: basetypes.LanguagePHP,
-			Meta: map[string]any{basetypes.MetaPosition: pos},
+			Kind: basetypes.KindParam, Name: declaration.name, FilePath: filePath,
+			StartLine: startLine, StartCol: declaration.startCol, EndLine: declaration.endLine, EndCol: declaration.endCol, Language: basetypes.LanguagePHP,
+			Meta: map[string]any{basetypes.MetaPosition: declaration.ordinal},
 		})
 		result.AddNode(node)
 		result.AddEdge(em.Edge(tsemitter.EdgeSpec{
@@ -104,16 +97,38 @@ func phpParamNames(node *sitter.Node, src []byte) []string {
 		if param == nil || !phpIsParameterNode(param) {
 			continue
 		}
-		nameNode := findPHPParamName(param)
-		if nameNode == nil {
-			continue
-		}
-		name := strings.TrimPrefix(strings.TrimSpace(nameNode.Content(src)), "$")
-		if name != "" {
-			params = append(params, name)
+		declaration, ok := parsePHPParameterDeclaration(param, len(params), src)
+		if ok {
+			params = append(params, declaration.name)
 		}
 	}
 	return params
+}
+
+type phpParameterDeclaration struct {
+	name                string
+	ordinal             int
+	startLine, startCol int
+	endLine, endCol     int
+}
+
+func parsePHPParameterDeclaration(node *sitter.Node, ordinal int, src []byte) (phpParameterDeclaration, bool) {
+	if node == nil || !phpIsParameterNode(node) {
+		return phpParameterDeclaration{}, false
+	}
+	nameNode := findPHPParamName(node)
+	if nameNode == nil {
+		return phpParameterDeclaration{}, false
+	}
+	name := strings.TrimPrefix(strings.TrimSpace(nameNode.Content(src)), "$")
+	if name == "" {
+		return phpParameterDeclaration{}, false
+	}
+	return phpParameterDeclaration{
+		name: name, ordinal: ordinal,
+		startLine: int(nameNode.StartPoint().Row) + 1, startCol: int(nameNode.StartPoint().Column),
+		endLine: int(nameNode.EndPoint().Row) + 1, endCol: int(nameNode.EndPoint().Column),
+	}, true
 }
 
 func findPHPParamName(node *sitter.Node) *sitter.Node {

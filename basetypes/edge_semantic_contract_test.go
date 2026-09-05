@@ -43,6 +43,11 @@ func TestValidateEdgeSemanticContract(t *testing.T) {
 			valid: true,
 		},
 		{
+			name:  "parameter belongs to closure",
+			edge:  &Edge{From: ToNode{NodeKind: KindParam, Name: "value", IsResolved: true}.ToNodeID(), To: ToNode{NodeKind: KindClosure, Name: "callback", IsResolved: true}.ToNodeID(), Kind: EdgeParamOf},
+			valid: true,
+		},
+		{
 			name: "rejects type as query source",
 			edge: &Edge{From: ToNode{NodeKind: KindType, Name: "User", IsResolved: true}.ToNodeID(), To: ToNode{NodeKind: KindTable, Name: "users", IsResolved: true}.ToNodeID(), Kind: EdgeQueries},
 		},

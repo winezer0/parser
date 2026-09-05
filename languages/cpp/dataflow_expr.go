@@ -156,7 +156,7 @@ func (w *cppFlowWalker) ensureParamNode(paramID, name string, line, col int) {
 	}))
 
 	toNode := basetypes.ToNode{ID: w.ownerID, IsResolved: true}
-	edge := w.em.Edge(tsemitter.EdgeSpec{From: paramID, To: toNode, Kind: basetypes.EdgeMemberOf, Line: line})
+	edge := w.em.Edge(tsemitter.EdgeSpec{From: paramID, To: toNode, Kind: basetypes.EdgeParamOf, Line: line})
 	w.em.Result.AddEdge(edge)
 }
 

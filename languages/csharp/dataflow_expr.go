@@ -305,7 +305,7 @@ func (w *csFlowWalker) ensureParamNode(paramID, name string, line, col int) {
 		StartLine: line, StartCol: col, EndLine: line, EndCol: col + len(name),
 		Language: basetypes.LanguageCSharp,
 	}))
-	w.em.Result.AddEdge(w.em.Edge(tsemitter.EdgeSpec{From: paramID, To: basetypes.ToNodeFromID(w.ownerID), Kind: basetypes.EdgeMemberOf, Line: line}))
+	w.em.Result.AddEdge(w.em.Edge(tsemitter.EdgeSpec{From: paramID, To: basetypes.ToNodeFromID(w.ownerID), Kind: basetypes.EdgeParamOf, Line: line}))
 }
 
 func (w *csFlowWalker) ensureLocalNode(name string, line, col int) string {

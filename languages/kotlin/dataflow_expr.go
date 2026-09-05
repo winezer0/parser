@@ -261,7 +261,7 @@ func (w *ktFlowWalker) ensureKotlinParamNode(paramID, name string, line, col int
 		ID: paramID, Kind: basetypes.KindParam, Name: name, FilePath: w.filePath,
 		StartLine: line, StartCol: col, EndLine: line, EndCol: col + len(name), Language: basetypes.LanguageKotlin,
 	}))
-	w.em.Result.AddEdge(w.em.Edge(tsemitter.EdgeSpec{From: paramID, To: basetypes.ToNodeFromID(w.ownerID), Kind: basetypes.EdgeMemberOf, Line: line}))
+	w.em.Result.AddEdge(w.em.Edge(tsemitter.EdgeSpec{From: paramID, To: basetypes.ToNodeFromID(w.ownerID), Kind: basetypes.EdgeParamOf, Line: line}))
 }
 
 // ensureKotlinLocalNode ensures that the local variable node exists, if it does not exist, create it

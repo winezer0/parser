@@ -1,8 +1,6 @@
 package php
 
 import (
-	"strings"
-
 	"github.com/winezer0/parser/basetypes"
 	"github.com/winezer0/parser/languages/langutils"
 	"github.com/winezer0/parser/tsemitter"
@@ -33,7 +31,6 @@ type phpFlowWalker struct {
 	scope          *phpFlowScope
 	em             *tsemitter.NodeEmitter
 	emittedLocals  map[string]struct{}
-	emittedParams  map[string]struct{}
 	mode           phpFlowMode
 	facts          *basetypes.FlowFactBuilder
 }
@@ -41,6 +38,10 @@ type phpFlowWalker struct {
 func (h *PhpHandler) emitPhpDataflow(filePath string, src []byte, em *tsemitter.NodeEmitter, mode phpFlowMode, facts *basetypes.FlowFactBuilder, candidates map[string]bool, functionBodies *langutils.FunctionBodyIndex, closureBodies map[string]*sitter.Node) {
 	root := em.Root
 	if root == nil {
+		return
+	}
+	if em.Result.FileFactIndex == nil {
+		reportPHPBindingLookupFailure(em.Result, "", 0, 0, "PHP dataflow requires the P0 file fact index")
 		return
 	}
 	funcRangeIndex := basetypes.BuildFuncRangeIndex(em.Result)
@@ -67,7 +68,6 @@ func (h *PhpHandler) emitPhpDataflow(filePath string, src []byte, em *tsemitter.
 			scope:          newPhpFlowScope(),
 			em:             em,
 			emittedLocals:  map[string]struct{}{},
-			emittedParams:  map[string]struct{}{},
 			mode:           mode,
 			facts:          facts,
 		}
@@ -91,7 +91,6 @@ func (h *PhpHandler) emitPhpDataflow(filePath string, src []byte, em *tsemitter.
 			scope:          newPhpFlowScope(),
 			em:             em,
 			emittedLocals:  map[string]struct{}{},
-			emittedParams:  map[string]struct{}{},
 			mode:           mode,
 			facts:          facts,
 		}
@@ -119,60 +118,45 @@ func (w *phpFlowWalker) seedPhpParams(fn *sitter.Node) {
 		return
 	}
 	for i := 0; i < int(params.NamedChildCount()); i++ {
-		p := params.NamedChild(i)
-		if p == nil || p.Type() != "simple_parameter" {
+		declaration, ok := parsePHPParameterDeclaration(params.NamedChild(i), i, w.src)
+		if !ok {
 			continue
 		}
-		variableNode := p.ChildByFieldName("variable_name")
-		if variableNode == nil {
-			variableNode = findPhpParamVariableName(p)
-		}
-		nameNode := findPhpNameInVariable(variableNode, w.src)
-		name := strings.TrimPrefix(nameNode, "$")
-		if name == "" {
+		existing := phpIndexedParameter(w.em.Result.FileFactIndex, w.ownerID, declaration)
+		if existing == nil {
+			reportPHPBindingLookupFailure(w.em.Result, declaration.name, declaration.startLine, declaration.startCol, "PHP parameter is missing from the P0 file fact index")
 			continue
 		}
-		paramID := ""
-		if index := w.em.Result.FileFactIndex; index != nil {
-			if existing := index.Params(w.ownerID, name); len(existing) > 0 && existing[0] != nil {
-				paramID = existing[0].ID
-			}
-		}
-		if paramID == "" {
-			paramID = w.em.ToNodeID(basetypes.ToNode{NodeKind: basetypes.KindParam, Name: name, PosIndex: 0, FilePath: w.filePath, StartLine: int(p.StartPoint().Row) + 1, StartCol: int(p.StartPoint().Column), IsResolved: false})
-		}
-		if _, ok := w.emittedParams[paramID]; !ok {
-			w.emittedParams[paramID] = struct{}{}
-			w.em.Result.AddNode(w.em.Node(tsemitter.NodeSpec{
-				ID: paramID, Kind: basetypes.KindParam, Name: name,
-				FilePath: w.filePath, StartLine: int(p.StartPoint().Row) + 1,
-				EndLine: int(p.EndPoint().Row) + 1, Language: basetypes.LanguagePHP,
-			}))
-			w.em.Result.AddEdge(w.em.Edge(tsemitter.EdgeSpec{
-				From: paramID, To: basetypes.ToNodeFromID(w.ownerID),
-				Kind: basetypes.EdgeMemberOf, SourceFile: w.filePath, Line: int(p.StartPoint().Row) + 1,
-			}))
-		}
-		w.scope.bindings[name] = []string{paramID}
+		w.scope.bindings[declaration.name] = []string{existing.ID}
 	}
 }
 
-func findPhpParamVariableName(node *sitter.Node) *sitter.Node {
-	for i := 0; i < int(node.NamedChildCount()); i++ {
-		c := node.NamedChild(i)
-		if c != nil && c.Type() == "variable_name" {
-			return c
+// phpIndexedParameter resolves one P0 parameter by owner, name, and ordinal.
+func phpIndexedParameter(index *basetypes.FileFactIndex, ownerID string, declaration phpParameterDeclaration) *basetypes.Node {
+	if index == nil {
+		return nil
+	}
+	for _, node := range index.Params(ownerID, declaration.name) {
+		if node == nil {
+			continue
+		}
+		position, ok := node.Meta[basetypes.MetaPosition].(int)
+		if ok && position == declaration.ordinal {
+			return node
 		}
 	}
 	return nil
 }
 
-func findPhpNameInVariable(node *sitter.Node, src []byte) string {
-	if node == nil {
-		return ""
+func reportPHPBindingLookupFailure(result *basetypes.ExtractionResult, symbol string, line, col int, message string) {
+	if result == nil {
+		return
 	}
-	text := strings.TrimSpace(node.Content(src))
-	return text
+	result.Quality.AddDiagnostic(basetypes.StageDiagnostic{
+		Code: basetypes.DiagnosticBindingLookupFailed, Message: message,
+		FilePath: result.Quality.FilePath, Symbol: symbol, Line: line, Column: col,
+	})
+	result.Quality.SetOverallStatus(basetypes.StageStatusPartial)
 }
 
 func phpCallerReceiverLookup(callerID string, result *basetypes.ExtractionResult) string {

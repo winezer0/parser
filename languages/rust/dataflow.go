@@ -100,7 +100,7 @@ func (w *rsFlowWalker) seedRsParams(fn *sitter.Node) {
 			w.em.Result.AddNode(node)
 			w.em.Result.AddEdge(w.em.Edge(tsemitter.EdgeSpec{
 				From: paramID, To: basetypes.ToNode{ID: w.ownerID, IsResolved: true},
-				Kind: basetypes.EdgeMemberOf, Line: int(p.StartPoint().Row) + 1,
+				Kind: basetypes.EdgeParamOf, Line: int(p.StartPoint().Row) + 1,
 			}))
 		}
 		w.scope.bindings[name] = []string{paramID}

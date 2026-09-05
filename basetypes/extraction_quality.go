@@ -29,6 +29,7 @@ const (
 	DiagnosticParserTimeout       = "parser_timeout"
 	DiagnosticGraphWriteFailed    = "graph_write_failed"
 	DiagnosticBindingWriteFailed  = "binding_write_failed"
+	DiagnosticBindingLookupFailed = "binding_lookup_failed"
 )
 
 // StageDiagnostic records one stable quality issue and optional source location.
