@@ -147,9 +147,8 @@ func (h *PyHandler) emitPyParamTypeEdge(paramID string, param *sitter.Node, src 
 		NodeKind: basetypes.KindType, Name: typeName,
 		Language: basetypes.LanguagePython, IsResolved: false,
 	}
-	edge := em.Edge(tsemitter.EdgeSpec{From: paramID, To: toNode, Kind: basetypes.EdgeTypedAs, Line: line})
-	edge.ResolutionState = basetypes.ResolutionUnresolved
-	edge.Origin = basetypes.OriginASTInferred
+	edge := em.Edge(tsemitter.EdgeSpec{From: paramID, To: toNode, Kind: basetypes.EdgeTypedAs, Line: line, ResolutionState: basetypes.ResolutionUnresolved, Origin: basetypes.OriginASTInferred})
+
 	result.AddEdge(edge)
 }
 
@@ -181,9 +180,8 @@ func (h *PyHandler) emitPyReturnEdges(ownerID, returnType string, line int, em *
 			NodeKind: basetypes.KindType, Name: rt,
 			Language: basetypes.LanguagePython, IsResolved: false,
 		}
-		edge := em.Edge(tsemitter.EdgeSpec{From: ownerID, To: toNode, Kind: basetypes.EdgeReturns, Line: line})
-		edge.ResolutionState = basetypes.ResolutionUnresolved
-		edge.Origin = basetypes.OriginASTInferred
+		edge := em.Edge(tsemitter.EdgeSpec{From: ownerID, To: toNode, Kind: basetypes.EdgeReturns, Line: line, ResolutionState: basetypes.ResolutionUnresolved, Origin: basetypes.OriginASTInferred})
+
 		result.AddEdge(edge)
 		return
 	}
@@ -196,9 +194,8 @@ func (h *PyHandler) emitPyReturnEdges(ownerID, returnType string, line int, em *
 			NodeKind: basetypes.KindType, Name: rt,
 			Language: basetypes.LanguagePython, IsResolved: false,
 		}
-		edge := em.Edge(tsemitter.EdgeSpec{From: ownerID, To: toNode, Kind: basetypes.EdgeReturns, Line: line, Meta: map[string]any{basetypes.MetaPosition: i}})
-		edge.ResolutionState = basetypes.ResolutionUnresolved
-		edge.Origin = basetypes.OriginASTInferred
+		edge := em.Edge(tsemitter.EdgeSpec{From: ownerID, To: toNode, Kind: basetypes.EdgeReturns, Line: line, Meta: map[string]any{basetypes.MetaPosition: i}, ResolutionState: basetypes.ResolutionUnresolved, Origin: basetypes.OriginASTInferred})
+
 		result.AddEdge(edge)
 	}
 }
@@ -244,9 +241,8 @@ func (h *PyHandler) emitPyGenericParamNodes(ownerID string, funcNode *sitter.Nod
 			NodeKind: basetypes.KindType, Name: basetypes.TypeNameAny,
 			Language: basetypes.LanguagePython, IsResolved: false,
 		}
-		edgeGP := em.Edge(tsemitter.EdgeSpec{From: gpID, To: toNodeGP, Kind: basetypes.EdgeTypedAs, Line: line})
-		edgeGP.ResolutionState = basetypes.ResolutionUnresolved
-		edgeGP.Origin = basetypes.OriginASTInferred
+		edgeGP := em.Edge(tsemitter.EdgeSpec{From: gpID, To: toNodeGP, Kind: basetypes.EdgeTypedAs, Line: line, ResolutionState: basetypes.ResolutionUnresolved, Origin: basetypes.OriginASTInferred})
+
 		result.AddEdge(edgeGP)
 	}
 }

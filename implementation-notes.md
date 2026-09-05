@@ -174,3 +174,5 @@ edges remain unresolved until codeindex confirms the cross-file class method.
 - `NodeEmitter.ToNodeID` centralizes context-aware target identity. Narrow `ScopeID` and `ImportName` readers replace common full-context snapshot access while remaining callers are migrated.
 - `ContextSnapshot` was removed after all language helpers moved to narrow emitter capabilities; a static AST check prevents direct Context application from returning.
 - Call and import edges across every supported tree-sitter language now pass their source AST occurrence (or an explicit regex-derived column) through `EdgeSpec`. `NodeEmitter.Edge` no longer guesses a source column from the target definition.
+- Static edge facts now place alias, origin, resolution state, target classification, vias, and known metadata in `EdgeSpec` before construction. `TargetClassification.ApplyToEdge` was removed; dynamic endpoint and call inference remain the only post-construction enrichment stages.
+- `EdgeSpec.Classification` carries the complete parser/resolver target classification, and a static AST test rejects language-layer post-construction classification calls.

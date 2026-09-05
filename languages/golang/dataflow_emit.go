@@ -17,9 +17,8 @@ func (w *goFlowWalker) emitValueFlow(src, dst string, line int) {
 	}
 	edge := w.em.Edge(tsemitter.EdgeSpec{
 		From: src, To: basetypes.ToNode{ID: dst, IsResolved: true},
-		Kind: basetypes.EdgeValueFlow, Line: line,
-	})
-	edge.Origin = basetypes.OriginASTResolved
+		Kind: basetypes.EdgeValueFlow, Line: line, Origin: basetypes.OriginASTResolved})
+
 	w.em.Result.AddEdge(edge)
 }
 

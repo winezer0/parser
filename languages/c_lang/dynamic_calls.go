@@ -33,8 +33,8 @@ func emitCDynamicCall(em *tsemitter.NodeEmitter, call cDeferredCall, callerID st
 		return false
 	}
 	toNode := basetypes.ToNode{Name: key, Language: basetypes.LanguageC, NodeKind: basetypes.KindFunction, IsResolved: false, ArgCount: call.argCount}
-	edge := em.Edge(tsemitter.EdgeSpec{From: callerID, To: toNode, Kind: basetypes.EdgeCalls, Line: call.line, SourceNode: call.node})
-	edge.ResolutionState = basetypes.ResolutionUnresolved
+	edge := em.Edge(tsemitter.EdgeSpec{From: callerID, To: toNode, Kind: basetypes.EdgeCalls, Line: call.line, SourceNode: call.node, ResolutionState: basetypes.ResolutionUnresolved})
+
 	basetypes.StampDynamicCallFact(edge, basetypes.DynamicCallFact{
 		Mechanism: mechanism, Expression: expression, Key: key,
 		KeyKind: basetypes.DynamicKeyLiteral, FilePath: em.FilePath, Line: call.line,

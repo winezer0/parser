@@ -10,8 +10,8 @@ import (
 func (w *ktFlowWalker) emitKotlinMemberRead(node *sitter.Node, line int) {
 	field, receiverType := w.resolveKotlinFieldAccess(node)
 	if field.id != "" && receiverType != "" {
-		edge := w.em.Edge(tsemitter.EdgeSpec{From: w.ownerID, To: basetypes.ToNode{ID: field.id, IsResolved: true}, Kind: basetypes.EdgeReads, Line: line})
-		edge.Meta = map[string]any{basetypes.MetaReceiverType: receiverType}
+		edge := w.em.Edge(tsemitter.EdgeSpec{From: w.ownerID, To: basetypes.ToNode{ID: field.id, IsResolved: true}, Kind: basetypes.EdgeReads, Line: line, Meta: map[string]any{basetypes.MetaReceiverType: receiverType}})
+
 		w.em.Result.AddEdge(edge)
 		return
 	}
@@ -37,8 +37,8 @@ func (w *ktFlowWalker) emitKotlinMemberWrite(receiver *sitter.Node, fieldName st
 	receiverType := w.resolveKotlinExprType(receiver)
 	if receiverType != "" {
 		if field, ok := w.fieldIndex[receiverType+"::"+fieldName]; ok && field.id != "" {
-			edge := w.em.Edge(tsemitter.EdgeSpec{From: w.ownerID, To: basetypes.ToNode{ID: field.id, IsResolved: true}, Kind: basetypes.EdgeWrites, Line: line})
-			edge.Meta = map[string]any{basetypes.MetaReceiverType: receiverType}
+			edge := w.em.Edge(tsemitter.EdgeSpec{From: w.ownerID, To: basetypes.ToNode{ID: field.id, IsResolved: true}, Kind: basetypes.EdgeWrites, Line: line, Meta: map[string]any{basetypes.MetaReceiverType: receiverType}})
+
 			w.em.Result.AddEdge(edge)
 			return
 		}

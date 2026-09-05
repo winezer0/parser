@@ -58,9 +58,8 @@ func EmitGenericParams(ownerID string, typeParamsNode *sitter.Node, src []byte, 
 				NodeKind: basetypes.KindType, Name: constraintName,
 				Language: em.Language, IsResolved: false,
 			}
-			edge := em.Edge(tsemitter.EdgeSpec{From: paramID, To: toNode, Kind: basetypes.EdgeTypedAs, Line: line})
-			edge.ResolutionState = basetypes.ResolutionUnresolved
-			edge.Origin = basetypes.OriginASTInferred
+			edge := em.Edge(tsemitter.EdgeSpec{From: paramID, To: toNode, Kind: basetypes.EdgeTypedAs, Line: line, ResolutionState: basetypes.ResolutionUnresolved, Origin: basetypes.OriginASTInferred})
+
 			em.Result.AddEdge(edge)
 		}
 	}

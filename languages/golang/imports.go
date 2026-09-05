@@ -122,10 +122,8 @@ func (h *GoHandler) emitImport(m prequery.QueryResult, em *tsemitter.NodeEmitter
 			basetypes.MetaBindingSource:  goImportBindingSource(em, importPath),
 			basetypes.MetaBindingOrigin:  goImportBindingOrigin(em, importPath),
 			basetypes.MetaImportStartCol: pathCap.StartCol,
-		},
-	})
-	basetypes.ImportTargetClassification(importSource).ApplyToEdge(importEdge)
-	importEdge.Alias = rawAlias
+		}, Classification: basetypes.ImportTargetClassification(importSource), Alias: rawAlias})
+
 	em.Result.AddEdge(importEdge)
 
 	if rawAlias == "_" || rawAlias == "." {

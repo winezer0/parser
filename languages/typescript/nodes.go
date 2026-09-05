@@ -102,8 +102,8 @@ func (h *TSHandler) emitTypeAlias(m prequery.QueryResult, em *tsemitter.NodeEmit
 	h.emitTSGenericParamNodes(id, def.Node, src, em, def.StartLine+1)
 	for _, target := range tsTypeAliasTargets(def.Node, src) {
 		toNode := basetypes.ToNode{NodeKind: basetypes.KindType, Name: target, Language: basetypes.LanguageTypeScript, IsResolved: false}
-		edge := em.Edge(tsemitter.EdgeSpec{From: id, To: toNode, Kind: basetypes.EdgeAliases, Line: def.StartLine + 1})
-		edge.Origin = basetypes.OriginASTInferred
+		edge := em.Edge(tsemitter.EdgeSpec{From: id, To: toNode, Kind: basetypes.EdgeAliases, Line: def.StartLine + 1, Origin: basetypes.OriginASTInferred})
+
 		em.Result.AddEdge(edge)
 	}
 }

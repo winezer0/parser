@@ -121,18 +121,6 @@ type TargetClassification struct {
 	Boundary    CallBoundaryKind
 }
 
-// ApplyToEdge copies a target classification to an edge.
-func (classification TargetClassification) ApplyToEdge(edge *Edge) {
-	if edge == nil {
-		return
-	}
-	edge.TargetModuleClass = classification.ModuleClass
-	edge.ResolutionState = classification.State
-	edge.TargetRelation = classification.Relation
-	edge.ResolutionEvidence |= classification.Evidence
-	edge.BoundaryKind = classification.Boundary
-}
-
 // ImportTargetClassification constructs the common explicit-import shape.
 func ImportTargetClassification(class ModuleClass) TargetClassification {
 	state := ResolutionUnresolved

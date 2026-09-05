@@ -19,8 +19,8 @@ func (h *CSharpHandler) emitCSharpReflectionCall(c csharpDeferredCall, callerID 
 		return false
 	}
 	toNode := basetypes.ToNode{NodeKind: basetypes.KindMethod, Name: key, Method: key, Language: basetypes.LanguageCSharp, IsResolved: false, ArgCount: c.argCount}
-	edge := em.Edge(tsemitter.EdgeSpec{From: callerID, To: toNode, Kind: basetypes.EdgeCalls, Line: c.line, SourceNode: c.node})
-	edge.ResolutionState = basetypes.ResolutionUnresolved
+	edge := em.Edge(tsemitter.EdgeSpec{From: callerID, To: toNode, Kind: basetypes.EdgeCalls, Line: c.line, SourceNode: c.node, ResolutionState: basetypes.ResolutionUnresolved})
+
 	basetypes.StampDynamicCallFact(edge, basetypes.DynamicCallFact{
 		Mechanism: basetypes.DynamicMechanismReflection, Expression: expression,
 		Key: key, KeyKind: keyKind, Receiver: c.receiver,

@@ -52,8 +52,8 @@ func (h *TSHandler) detectTypeScriptORMModel(classNode *sitter.Node, src []byte,
 		meta[basetypes.MetaSourceAttr] = source
 	}
 	toNode := basetypes.ToNode{ID: tableID, IsResolved: true}
-	edge := em.Edge(tsemitter.EdgeSpec{From: classID, To: toNode, Kind: basetypes.EdgeModelsTable, Line: startLine, Meta: meta})
-	edge.Origin = basetypes.OriginASTResolved
+	edge := em.Edge(tsemitter.EdgeSpec{From: classID, To: toNode, Kind: basetypes.EdgeModelsTable, Line: startLine, Meta: meta, Origin: basetypes.OriginASTResolved})
+
 	result.AddEdge(edge)
 }
 

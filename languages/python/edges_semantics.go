@@ -152,8 +152,8 @@ func pyWalkRaises(
 				NodeKind: basetypes.KindType, Name: excName,
 				Language: basetypes.LanguagePython, IsResolved: false,
 			}
-			edge := em.Edge(tsemitter.EdgeSpec{From: callerID, To: toNode, Kind: basetypes.EdgeThrows, Line: line})
-			edge.ResolutionState = basetypes.ResolutionUnresolved
+			edge := em.Edge(tsemitter.EdgeSpec{From: callerID, To: toNode, Kind: basetypes.EdgeThrows, Line: line, ResolutionState: basetypes.ResolutionUnresolved})
+
 			em.Result.AddEdge(edge)
 		}
 		return

@@ -93,9 +93,8 @@ func (h *JavaHandler) emitJavaImplementsEdge(node *sitter.Node, ifaceName, fileP
 		toNode = basetypes.ToNode{NodeKind: basetypes.KindInterface, PkgName: imp, Name: ifaceName, Language: basetypes.LanguageJava, IsResolved: false}
 		edge := em.Edge(tsemitter.EdgeSpec{
 			From: classID, To: toNode, Kind: basetypes.EdgeImplements, Line: int(node.StartPoint().Row) + 1,
-			Meta: basetypes.RelationSubtypeMeta(basetypes.RelationSubtypeInterfaceImpl),
-		})
-		classification.ApplyToEdge(edge)
+			Meta: basetypes.RelationSubtypeMeta(basetypes.RelationSubtypeInterfaceImpl), Classification: classification})
+
 		result.AddEdge(edge)
 		return
 	} else {

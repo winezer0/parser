@@ -58,11 +58,9 @@ func TestNodeEmitterEdgeConsumesImportClassification(t *testing.T) {
 	classification := basetypes.ImportTargetClassification(basetypes.ModuleStandardLibrary)
 	edge := em.Edge(EdgeSpec{
 		From: "file-id", To: basetypes.ToNode{NodeKind: basetypes.KindImport, Name: "fmt", IsResolved: false},
-		Kind:              basetypes.EdgeImports,
-		TargetModuleClass: classification.ModuleClass, ResolutionState: classification.State,
-		TargetRelation: classification.Relation, ResolutionEvidence: classification.Evidence,
-		BoundaryKind: classification.Boundary,
-		Meta:         basetypes.ApplyImportClassificationMeta(map[string]any{basetypes.MetaPath: "fmt"}, basetypes.ModuleStandardLibrary),
+		Kind:           basetypes.EdgeImports,
+		Classification: classification,
+		Meta:           basetypes.ApplyImportClassificationMeta(map[string]any{basetypes.MetaPath: "fmt"}, basetypes.ModuleStandardLibrary),
 	})
 
 	if edge.TargetModuleClass != basetypes.ModuleStandardLibrary || edge.ResolutionState != basetypes.ResolutionExternal || edge.TargetRelation != basetypes.RelationExternalModule {

@@ -45,8 +45,8 @@ func (h *TSHandler) emitJSXRenderEdges(parentID string, body *sitter.Node, src [
 			continue
 		}
 		toNode := basetypes.ToNode{Name: name, Language: basetypes.LanguageTypeScript, NodeKind: basetypes.KindType, IsResolved: false}
-		edge := em.Edge(tsemitter.EdgeSpec{From: parentID, To: toNode, Kind: basetypes.EdgeRendersChild, Line: line, Meta: map[string]any{basetypes.MetaChildName: name}})
-		edge.Origin = basetypes.OriginASTInferred
+		edge := em.Edge(tsemitter.EdgeSpec{From: parentID, To: toNode, Kind: basetypes.EdgeRendersChild, Line: line, Meta: map[string]any{basetypes.MetaChildName: name}, Origin: basetypes.OriginASTInferred})
+
 		result.AddEdge(edge)
 	}
 }

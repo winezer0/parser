@@ -174,9 +174,8 @@ func (h *GoHandler) emitGoImportedValueSel(callerID string, value goDeferredValu
 		Language:   basetypes.LanguageGo,
 		IsResolved: false,
 	}
-	edge := em.Edge(tsemitter.EdgeSpec{From: callerID, To: toNode, Kind: value.kind, Line: value.line})
-	basetypes.ImportTargetClassification(goImportSource(importPath)).ApplyToEdge(edge)
-	edge.Origin = basetypes.OriginASTInferred
+	edge := em.Edge(tsemitter.EdgeSpec{From: callerID, To: toNode, Kind: value.kind, Line: value.line, Classification: basetypes.ImportTargetClassification(goImportSource(importPath)), Origin: basetypes.OriginASTInferred})
+
 	em.Result.AddEdge(edge)
 }
 
@@ -203,8 +202,8 @@ func (h *GoHandler) emitGoValueIdents(valueIdents []goDeferredValueIdent, funcRa
 				break
 			}
 		}
-		edge := em.Edge(tsemitter.EdgeSpec{From: callerID, To: toNode, Kind: basetypes.EdgeReads, Line: v.line})
-		edge.ResolutionState = basetypes.ResolutionUnresolved
+		edge := em.Edge(tsemitter.EdgeSpec{From: callerID, To: toNode, Kind: basetypes.EdgeReads, Line: v.line, ResolutionState: basetypes.ResolutionUnresolved})
+
 		em.Result.AddEdge(edge)
 	}
 }
@@ -221,8 +220,8 @@ func (h *GoHandler) emitGoWrites(writes []goDeferredValueSel, funcRangeIndex *ba
 			meta[basetypes.MetaReceiverType] = recvType
 		}
 		toNode := basetypes.ToNode{Name: w.field, NodeKind: basetypes.KindField}
-		edge := em.Edge(tsemitter.EdgeSpec{From: callerID, To: toNode, Kind: w.kind, Line: w.line, Meta: meta})
-		edge.TargetModuleClass = basetypes.ModuleLocalProject
+		edge := em.Edge(tsemitter.EdgeSpec{From: callerID, To: toNode, Kind: w.kind, Line: w.line, Meta: meta, TargetModuleClass: basetypes.ModuleLocalProject})
+
 		em.Result.AddEdge(edge)
 	}
 }
@@ -363,9 +362,7 @@ func (h *GoHandler) ProcessCalls(src []byte, em *tsemitter.NodeEmitter, ctx *bas
 				NodeKind: basetypes.KindMethod,
 				ArgCount: langutils.CountFieldArguments(c.callNode, "arguments"),
 			}
-			edge := em.Edge(tsemitter.EdgeSpec{From: callerID, To: toNode, Kind: basetypes.EdgeCalls, Line: c.line, SourceNode: c.callNode, Vias: []string{basetypes.ViaGRPCStub}, Meta: map[string]any{basetypes.MetaGRPCService: svc, basetypes.MetaGRPCMethod: c.method}})
-			edge.ResolutionState = basetypes.ResolutionUnresolved
-			edge.ResolutionEvidence |= basetypes.EvidenceExplicitImport
+			edge := em.Edge(tsemitter.EdgeSpec{From: callerID, To: toNode, Kind: basetypes.EdgeCalls, Line: c.line, SourceNode: c.callNode, Vias: []string{basetypes.ViaGRPCStub}, Meta: map[string]any{basetypes.MetaGRPCService: svc, basetypes.MetaGRPCMethod: c.method}, Classification: basetypes.TargetClassification{State: basetypes.ResolutionUnresolved, Evidence: basetypes.EvidenceExplicitImport}})
 			h.stampGoReturnUsage(edge, c, callerID, src, paramNamesByFunc)
 			em.Result.AddEdge(edge)
 			continue

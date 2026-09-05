@@ -49,11 +49,7 @@ func (h *KtHandler) emitImport(m prequery.QueryResult, em *tsemitter.NodeEmitter
 		basetypes.MetaImportedName: info.importedName,
 		basetypes.MetaImportPath:   kotlinImportModulePath(info.path, info.importedName),
 		basetypes.MetaBindingKind:  info.bindingKind,
-	}})
-	basetypes.ImportTargetClassification(info.source).ApplyToEdge(edge)
-	if info.alias != "" {
-		edge.Alias = info.alias
-	}
+	}, Classification: basetypes.ImportTargetClassification(info.source), Alias: info.alias})
 	localName := info.alias
 	if localName == "" {
 		localName = info.importedName

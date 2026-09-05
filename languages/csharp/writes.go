@@ -50,11 +50,11 @@ func (h *CSharpHandler) emitCSharpWrites(filePath string, src []byte, result *ba
 			continue
 		}
 		toNode := basetypes.ToNode{ID: field.id, IsResolved: true}
-		edge := em.Edge(tsemitter.EdgeSpec{From: callerID, To: toNode, Kind: basetypes.EdgeWrites, Line: int(node.StartPoint().Row) + 1})
-		edge.Meta = map[string]any{basetypes.MetaReceiverType: receiverType}
+		meta := map[string]any{basetypes.MetaReceiverType: receiverType}
 		if field.isStatic {
-			edge.Meta[basetypes.MetaIsStaticAccess] = true
+			meta[basetypes.MetaIsStaticAccess] = true
 		}
+		edge := em.Edge(tsemitter.EdgeSpec{From: callerID, To: toNode, Kind: basetypes.EdgeWrites, Line: int(node.StartPoint().Row) + 1, Meta: meta})
 		result.AddEdge(edge)
 	}
 }

@@ -58,9 +58,8 @@ func EmitAnnotationEdge(
 		Kind:       basetypes.EdgeAnnotated,
 		SourceFile: em.FilePath,
 		Line:       line,
-		Meta:       edgeMeta,
-	})
-	edge.Origin = basetypes.OriginASTResolved
+		Meta:       edgeMeta, Origin: basetypes.OriginASTResolved})
+
 	em.Result.AddEdge(edge)
 	basetypes.CanonicalizeKnownNodeEndpoints(em.Result)
 }

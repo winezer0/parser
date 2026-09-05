@@ -84,11 +84,13 @@ func (h *CppHandler) emitCppDeferredCalls(em *tsemitter.NodeEmitter, src []byte,
 			meta = map[string]any{}
 			basetypes.StampReceiverTypeEvidence(meta, result, receiverType, basetypes.ReceiverEvidenceTyped)
 		}
-		edge := em.Edge(tsemitter.EdgeSpec{From: callerID, To: target, Kind: basetypes.EdgeCalls, Line: call.line, SourceNode: call.node, ArgCount: call.argCount, Meta: meta})
+		classification := basetypes.TargetClassification{}
+		origin := ""
 		if call.moduleClass != basetypes.ModuleUnknown {
-			basetypes.ImportTargetClassification(call.moduleClass).ApplyToEdge(edge)
-			edge.Origin = basetypes.OriginASTInferred
+			classification = basetypes.ImportTargetClassification(call.moduleClass)
+			origin = basetypes.OriginASTInferred
 		}
+		edge := em.Edge(tsemitter.EdgeSpec{From: callerID, To: target, Kind: basetypes.EdgeCalls, Line: call.line, SourceNode: call.node, ArgCount: call.argCount, Meta: meta, Classification: classification, Origin: origin})
 		result.AddEdge(edge)
 	}
 }

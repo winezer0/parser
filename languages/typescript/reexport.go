@@ -48,9 +48,8 @@ func (h *TSHandler) emitReExport(m prequery.QueryResult, em *tsemitter.NodeEmitt
 				basetypes.MetaBindingKind:   basetypes.ImportBindingKindReExport,
 				basetypes.MetaBindingSource: basetypes.ImportBindingSourceParserHeuristic,
 				basetypes.MetaBindingOrigin: basetypes.OriginASTResolved,
-			},
-		})
-		basetypes.ImportTargetClassification(importSource).ApplyToEdge(reexportEdge)
+			}, Classification: basetypes.ImportTargetClassification(importSource)})
+
 		em.Result.AddEdge(reexportEdge)
 	}
 }

@@ -348,8 +348,8 @@ func (w *csFlowWalker) handleReturnsToExpr(node *sitter.Node, localID string, li
 		return
 	}
 	toNode := basetypes.ToNode{ID: localID, IsResolved: true}
-	edge := w.em.Edge(tsemitter.EdgeSpec{From: w.ownerID, To: toNode, Kind: basetypes.EdgeReturnsTo, Line: line})
-	edge.Meta = map[string]any{basetypes.MetaCalleeTarget: callee.Name}
+	edge := w.em.Edge(tsemitter.EdgeSpec{From: w.ownerID, To: toNode, Kind: basetypes.EdgeReturnsTo, Line: line, Meta: map[string]any{basetypes.MetaCalleeTarget: callee.Name}})
+
 	w.em.Result.AddEdge(edge)
 }
 

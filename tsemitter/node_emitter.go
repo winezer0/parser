@@ -72,6 +72,9 @@ type EdgeSpec struct {
 	TargetRelation     basetypes.TargetRelation
 	ResolutionEvidence basetypes.ResolutionEvidence
 	BoundaryKind       basetypes.CallBoundaryKind
+	// Classification carries a target classification known before construction.
+	// Its non-zero dimensions override the corresponding explicit fields above.
+	Classification basetypes.TargetClassification
 	// SourceFile overrides the emitter file path for cross-file derived edges.
 	SourceFile string
 	// SourceNode identifies the AST occurrence that emitted the relation.
@@ -232,6 +235,13 @@ func (e *NodeEmitter) Edge(spec EdgeSpec) *basetypes.Edge {
 		CrossRepo:          spec.CrossRepo,
 		Alias:              spec.Alias,
 		Meta:               meta,
+	}
+	if spec.Classification != (basetypes.TargetClassification{}) {
+		edge.TargetModuleClass = spec.Classification.ModuleClass
+		edge.ResolutionState = spec.Classification.State
+		edge.TargetRelation = spec.Classification.Relation
+		edge.ResolutionEvidence |= spec.Classification.Evidence
+		edge.BoundaryKind = spec.Classification.Boundary
 	}
 	if spec.Origin != "" {
 		edge.Origin = spec.Origin

@@ -94,6 +94,38 @@ func TestLanguageCodeDoesNotBypassEmitterContext(t *testing.T) {
 	}
 }
 
+func TestLanguageCodeDoesNotApplyClassificationAfterEdgeConstruction(t *testing.T) {
+	_, current, _, ok := runtime.Caller(0)
+	if !ok {
+		t.Fatal("locate test source")
+	}
+	languagesRoot := filepath.Join(filepath.Dir(filepath.Dir(current)), "languages")
+	err := filepath.WalkDir(languagesRoot, func(path string, entry fs.DirEntry, walkErr error) error {
+		if walkErr != nil {
+			return walkErr
+		}
+		if entry.IsDir() || !strings.HasSuffix(path, ".go") || strings.HasSuffix(path, "_test.go") {
+			return nil
+		}
+		fset := token.NewFileSet()
+		file, err := parser.ParseFile(fset, path, nil, 0)
+		if err != nil {
+			return err
+		}
+		ast.Inspect(file, func(node ast.Node) bool {
+			selector, ok := node.(*ast.SelectorExpr)
+			if ok && selector.Sel.Name == "ApplyToEdge" {
+				t.Errorf("language code applies target classification after Edge construction: %s:%d", path, fset.Position(selector.Pos()).Line)
+			}
+			return true
+		})
+		return nil
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
+}
+
 func TestLanguageCallAndImportEdgesDeclareSourceOccurrence(t *testing.T) {
 	_, current, _, ok := runtime.Caller(0)
 	if !ok {

@@ -38,8 +38,8 @@ func (h *JSHandler) ProcessCalls(src []byte, em *tsemitter.NodeEmitter, ctx *bas
 		if c.isMember {
 			if binding, ok := jsImportBindingFor(em.Result, c.receiver); ok {
 				toNode := basetypes.ToNode{TypeName: jsImportedReceiverType(binding), Method: c.name, PkgName: binding.ImportPath, ImportType: basetypes.ImportTypeModule, Language: basetypes.LanguageJavaScript, NodeKind: basetypes.KindMethod, IsResolved: false, ArgCount: c.argCount}
-				edge := em.Edge(tsemitter.EdgeSpec{From: callerID, To: toNode, Kind: basetypes.EdgeCalls, Line: c.line, SourceNode: c.expr})
-				stampJSImportCallCandidate(edge, c.receiver, binding.ImportPath)
+				classification, meta := jsImportCallSpec(c.receiver, binding.ImportPath)
+				edge := em.Edge(tsemitter.EdgeSpec{From: callerID, To: toNode, Kind: basetypes.EdgeCalls, Line: c.line, SourceNode: c.expr, Classification: classification, Meta: meta})
 				em.Result.AddEdge(edge)
 				continue
 			}
@@ -56,29 +56,35 @@ func (h *JSHandler) ProcessCalls(src []byte, em *tsemitter.NodeEmitter, ctx *bas
 			// import and inheritance binding after all files are indexed.
 			toNode := basetypes.ToNode{Name: c.name, Language: basetypes.LanguageJavaScript, NodeKind: basetypes.KindType, IsResolved: false}
 			toNode.ArgCount = c.argCount
-			if binding, ok := jsImportBindingFor(em.Result, c.name); ok {
+			binding, imported := jsImportBindingFor(em.Result, c.name)
+			if imported {
 				toNode.Name = binding.ImportedName
 				toNode.PkgName = binding.ImportPath
 				toNode.ImportType = basetypes.ImportTypeModule
 			}
-			edge := em.Edge(tsemitter.EdgeSpec{From: callerID, To: toNode, Kind: basetypes.EdgeInstantiates, Line: c.line, SourceNode: c.expr, Meta: map[string]any{basetypes.MetaIsConstructor: true}})
-			if binding, ok := jsImportBindingFor(em.Result, c.name); ok {
-				stampJSImportCallCandidate(edge, c.name, binding.ImportPath)
+			meta := map[string]any{basetypes.MetaIsConstructor: true}
+			classification := basetypes.TargetClassification{}
+			if imported {
+				classification, meta = jsImportCallSpec(c.name, binding.ImportPath)
+				meta[basetypes.MetaIsConstructor] = true
 			}
+			edge := em.Edge(tsemitter.EdgeSpec{From: callerID, To: toNode, Kind: basetypes.EdgeInstantiates, Line: c.line, SourceNode: c.expr, Meta: meta, Classification: classification})
 			em.Result.AddEdge(edge)
 			continue
 		}
 
 		toNode := basetypes.ToNode{Name: c.name, Language: basetypes.LanguageJavaScript, NodeKind: basetypes.KindFunction, IsResolved: false, ArgCount: c.argCount}
-		edge := em.Edge(tsemitter.EdgeSpec{From: callerID, To: toNode, Kind: basetypes.EdgeCalls, Line: c.line, SourceNode: c.expr})
+		classification := basetypes.TargetClassification{}
+		var meta map[string]any
 		if binding, ok := jsImportBindingFor(em.Result, c.name); ok {
 			targetName := binding.ImportedName
 			if targetName == "" || targetName == "*" {
 				targetName = c.name
 			}
-			edge.To = basetypes.ToNode{NodeKind: basetypes.KindFunction, Name: targetName, PkgName: binding.ImportPath, ImportType: basetypes.ImportTypeModule, Language: basetypes.LanguageJavaScript, IsResolved: false, ArgCount: c.argCount}.ToNodeID()
-			stampJSImportCallCandidate(edge, c.name, binding.ImportPath)
+			toNode = basetypes.ToNode{NodeKind: basetypes.KindFunction, Name: targetName, PkgName: binding.ImportPath, ImportType: basetypes.ImportTypeModule, Language: basetypes.LanguageJavaScript, IsResolved: false, ArgCount: c.argCount}
+			classification, meta = jsImportCallSpec(c.name, binding.ImportPath)
 		}
+		edge := em.Edge(tsemitter.EdgeSpec{From: callerID, To: toNode, Kind: basetypes.EdgeCalls, Line: c.line, SourceNode: c.expr, Classification: classification, Meta: meta})
 		em.Result.AddEdge(edge)
 	}
 }
@@ -95,16 +101,18 @@ func emitJSDynamicCall(callerID string, call jsDeferredCall, src []byte, em *tse
 		toNode.ImportType = basetypes.ImportTypeModule
 		toNode.TypeName = jsImportedReceiverType(binding)
 	}
-	edge := em.Edge(tsemitter.EdgeSpec{From: callerID, To: toNode, Kind: basetypes.EdgeCalls, Line: call.line, SourceNode: call.expr})
-	edge.ResolutionState = basetypes.ResolutionUnresolved
+	classification := basetypes.TargetClassification{State: basetypes.ResolutionUnresolved}
+	var meta map[string]any
+	if importedReceiver {
+		classification, meta = jsImportCallSpec(call.receiver, binding.ImportPath)
+	}
+	edge := em.Edge(tsemitter.EdgeSpec{From: callerID, To: toNode, Kind: basetypes.EdgeCalls, Line: call.line, SourceNode: call.expr, Classification: classification, Meta: meta})
+
 	basetypes.StampDynamicCallFact(edge, basetypes.DynamicCallFact{
 		Mechanism:  basetypes.DynamicMechanismDynamicProperty,
 		Expression: boundedJSExpression(call.expr, src), Key: key, KeyKind: keyKind,
 		Receiver: call.receiver, FilePath: em.FilePath, Line: call.line,
 	})
-	if importedReceiver {
-		stampJSImportCallCandidate(edge, call.receiver, binding.ImportPath)
-	}
 	em.Result.AddEdge(edge)
 }
 
@@ -157,15 +165,9 @@ func jsImportedReceiverType(binding basetypes.ImportBindingFact) string {
 	return binding.ImportedName
 }
 
-func stampJSImportCallCandidate(edge *basetypes.Edge, localName, importPath string) {
-	if edge == nil || importPath == "" {
-		return
+func jsImportCallSpec(localName, importPath string) (basetypes.TargetClassification, map[string]any) {
+	return basetypes.ImportTargetClassification(jsImportSource(importPath)), map[string]any{
+		basetypes.MetaImportPath: importPath, basetypes.MetaImportLocalName: localName,
+		basetypes.MetaBindingOrigin: basetypes.OriginASTResolved,
 	}
-	basetypes.ImportTargetClassification(jsImportSource(importPath)).ApplyToEdge(edge)
-	if edge.Meta == nil {
-		edge.Meta = make(map[string]any)
-	}
-	edge.Meta[basetypes.MetaImportPath] = importPath
-	edge.Meta[basetypes.MetaImportLocalName] = localName
-	edge.Meta[basetypes.MetaBindingOrigin] = basetypes.OriginASTResolved
 }

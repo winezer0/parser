@@ -217,9 +217,8 @@ func (e *pyRelativeImportEmitter) emitContainsEdge(nodeID string) {
 func (e *pyRelativeImportEmitter) emitImportEdge(toNode basetypes.ToNode, alias string, source basetypes.ModuleClass) {
 	edge := e.em.Edge(tsemitter.EdgeSpec{
 		From: e.em.FileID, To: toNode, Kind: basetypes.EdgeImports,
-		SourceFile: e.em.FilePath, Line: e.info.line, SourceCol: e.info.col, Alias: alias,
-	})
-	basetypes.ImportTargetClassification(source).ApplyToEdge(edge)
+		SourceFile: e.em.FilePath, Line: e.info.line, SourceCol: e.info.col, Alias: alias, Classification: basetypes.ImportTargetClassification(source)})
+
 	e.em.Result.AddEdge(edge)
 }
 

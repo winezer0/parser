@@ -31,29 +31,35 @@ func (h *TSHandler) ProcessCalls(src []byte, em *tsemitter.NodeEmitter, ctx *bas
 		}
 		if c.isNew {
 			toNode := basetypes.ToNode{Name: c.name, Language: basetypes.LanguageTypeScript, NodeKind: basetypes.KindType, IsResolved: false, ArgCount: c.argCount}
-			if binding, ok := tsImportBindingFor(em.Result, c.name); ok {
+			binding, imported := tsImportBindingFor(em.Result, c.name)
+			if imported {
 				toNode.Name = binding.ImportedName
 				toNode.PkgName = binding.ImportPath
 				toNode.ImportType = basetypes.ImportTypeModule
 			}
-			edge := em.Edge(tsemitter.EdgeSpec{From: callerID, To: toNode, Kind: basetypes.EdgeCalls, Line: c.line, SourceNode: c.expr, Meta: map[string]any{basetypes.MetaIsConstructor: true}})
-			if binding, ok := tsImportBindingFor(em.Result, c.name); ok {
-				stampTSImportCallCandidate(edge, c.name, binding.ImportPath)
+			meta := map[string]any{basetypes.MetaIsConstructor: true}
+			classification := basetypes.TargetClassification{}
+			if imported {
+				classification, meta = tsImportCallSpec(c.name, binding.ImportPath)
+				meta[basetypes.MetaIsConstructor] = true
 			}
+			edge := em.Edge(tsemitter.EdgeSpec{From: callerID, To: toNode, Kind: basetypes.EdgeCalls, Line: c.line, SourceNode: c.expr, Meta: meta, Classification: classification})
 			em.Result.AddEdge(edge)
 			continue
 		}
 		if !c.isMember {
 			toNode := basetypes.ToNode{Name: c.name, Language: basetypes.LanguageTypeScript, NodeKind: basetypes.KindFunction, IsResolved: false, ArgCount: c.argCount}
-			edge := em.Edge(tsemitter.EdgeSpec{From: callerID, To: toNode, Kind: basetypes.EdgeCalls, Line: c.line, SourceNode: c.expr})
+			classification := basetypes.TargetClassification{}
+			var meta map[string]any
 			if binding, ok := tsImportBindingFor(em.Result, c.name); ok {
 				targetName := binding.ImportedName
 				if targetName == "" || targetName == "*" {
 					targetName = c.name
 				}
-				edge.To = basetypes.ToNode{NodeKind: basetypes.KindFunction, Name: targetName, PkgName: binding.ImportPath, ImportType: basetypes.ImportTypeModule, Language: basetypes.LanguageTypeScript, IsResolved: false, ArgCount: c.argCount}.ToNodeID()
-				stampTSImportCallCandidate(edge, c.name, binding.ImportPath)
+				toNode = basetypes.ToNode{NodeKind: basetypes.KindFunction, Name: targetName, PkgName: binding.ImportPath, ImportType: basetypes.ImportTypeModule, Language: basetypes.LanguageTypeScript, IsResolved: false, ArgCount: c.argCount}
+				classification, meta = tsImportCallSpec(c.name, binding.ImportPath)
 			}
+			edge := em.Edge(tsemitter.EdgeSpec{From: callerID, To: toNode, Kind: basetypes.EdgeCalls, Line: c.line, SourceNode: c.expr, Classification: classification, Meta: meta})
 			em.Result.AddEdge(edge)
 			continue
 		}
@@ -72,25 +78,27 @@ func (h *TSHandler) ProcessCalls(src []byte, em *tsemitter.NodeEmitter, ctx *bas
 				IsResolved: false,
 				ArgCount:   c.argCount,
 			}
-			edge := em.Edge(tsemitter.EdgeSpec{From: callerID, To: toNode, Kind: basetypes.EdgeCalls, Line: c.line, SourceNode: c.expr})
+			classification := basetypes.TargetClassification{}
+			var meta map[string]any
 			if binding, ok := tsImportBindingFor(em.Result, c.receiver); ok {
 				if binding.ImportedName != "" && binding.ImportedName != "*" && binding.ImportedName != "default" {
 					toNode.TypeName = binding.ImportedName
-					edge.To = toNode.ToNodeID()
 				}
-				stampTSImportCallCandidate(edge, c.receiver, binding.ImportPath)
+				classification, meta = tsImportCallSpec(c.receiver, binding.ImportPath)
 			}
+			edge := em.Edge(tsemitter.EdgeSpec{From: callerID, To: toNode, Kind: basetypes.EdgeCalls, Line: c.line, SourceNode: c.expr, Classification: classification, Meta: meta})
 			em.Result.AddEdge(edge)
 			continue
 		}
 		toNode := basetypes.ToNode{TypeName: "*", Method: c.method, Language: basetypes.LanguageTypeScript, NodeKind: basetypes.KindMethod, IsResolved: false}
 		toNode.ArgCount = c.argCount
-		edge := em.Edge(tsemitter.EdgeSpec{From: callerID, To: toNode, Kind: basetypes.EdgeCalls, Line: c.line, SourceNode: c.expr, Meta: map[string]any{basetypes.MetaReceiver: c.receiver}})
+		meta := map[string]any{basetypes.MetaReceiver: c.receiver}
 		if recvType := hc.receiverTypes.receiverType(callerID, c.receiver); recvType != "" {
-			basetypes.StampReceiverTypeEvidence(edge.Meta, em.Result, recvType, basetypes.ReceiverEvidenceTyped)
+			basetypes.StampReceiverTypeEvidence(meta, em.Result, recvType, basetypes.ReceiverEvidenceTyped)
 		} else {
-			edge.Meta[basetypes.MetaReceiverEvidence] = basetypes.ReceiverEvidenceNone
+			meta[basetypes.MetaReceiverEvidence] = basetypes.ReceiverEvidenceNone
 		}
+		edge := em.Edge(tsemitter.EdgeSpec{From: callerID, To: toNode, Kind: basetypes.EdgeCalls, Line: c.line, SourceNode: c.expr, Meta: meta})
 		em.Result.AddEdge(edge)
 	}
 
@@ -131,24 +139,32 @@ func emitTSDynamicCall(callerID string, call deferredCall, hc *tsHandlerContext,
 			toNode.TypeName = binding.ImportedName
 		}
 	}
-	edge := em.Edge(tsemitter.EdgeSpec{From: callerID, To: toNode, Kind: basetypes.EdgeCalls, Line: call.line, SourceNode: call.expr})
-	edge.ResolutionState = basetypes.ResolutionUnresolved
+	classification := basetypes.TargetClassification{State: basetypes.ResolutionUnresolved}
+	var meta map[string]any
+	if importedReceiver {
+		classification, meta = tsImportCallSpec(call.receiver, binding.ImportPath)
+	}
+	if _, imported := tsImportBindingFor(em.Result, call.receiver); imported && !importedReceiver {
+		if meta == nil {
+			meta = make(map[string]any)
+		}
+		meta[basetypes.MetaImportShadowed] = true
+	}
+	if hc != nil {
+		if receiverType := hc.receiverTypes.receiverType(callerID, call.receiver); receiverType != "" {
+			if meta == nil {
+				meta = make(map[string]any)
+			}
+			basetypes.StampReceiverTypeEvidence(meta, em.Result, receiverType, basetypes.ReceiverEvidenceTyped)
+		}
+	}
+	edge := em.Edge(tsemitter.EdgeSpec{From: callerID, To: toNode, Kind: basetypes.EdgeCalls, Line: call.line, SourceNode: call.expr, Classification: classification, Meta: meta})
+
 	basetypes.StampDynamicCallFact(edge, basetypes.DynamicCallFact{
 		Mechanism:  basetypes.DynamicMechanismDynamicProperty,
 		Expression: boundedTSExpression(call.expr, src), Key: key, KeyKind: keyKind,
 		Receiver: call.receiver, FilePath: em.FilePath, Line: call.line,
 	})
-	if _, imported := tsImportBindingFor(em.Result, call.receiver); imported && !importedReceiver {
-		edge.Meta[basetypes.MetaImportShadowed] = true
-	}
-	if importedReceiver {
-		stampTSImportCallCandidate(edge, call.receiver, binding.ImportPath)
-	}
-	if hc != nil {
-		if receiverType := hc.receiverTypes.receiverType(callerID, call.receiver); receiverType != "" {
-			basetypes.StampReceiverTypeEvidence(edge.Meta, em.Result, receiverType, basetypes.ReceiverEvidenceTyped)
-		}
-	}
 	em.Result.AddEdge(edge)
 }
 
@@ -236,15 +252,9 @@ func tsImportBindingFor(result *basetypes.ExtractionResult, localName string) (b
 	return basetypes.UniqueImportBindingForLocalName(result.ImportBindingFacts, localName)
 }
 
-func stampTSImportCallCandidate(edge *basetypes.Edge, localName, importPath string) {
-	if edge == nil || importPath == "" {
-		return
+func tsImportCallSpec(localName, importPath string) (basetypes.TargetClassification, map[string]any) {
+	return basetypes.ImportTargetClassification(tsImportSource(importPath)), map[string]any{
+		basetypes.MetaImportPath: importPath, basetypes.MetaImportLocalName: localName,
+		basetypes.MetaBindingOrigin: basetypes.OriginASTResolved,
 	}
-	basetypes.ImportTargetClassification(tsImportSource(importPath)).ApplyToEdge(edge)
-	if edge.Meta == nil {
-		edge.Meta = make(map[string]any)
-	}
-	edge.Meta[basetypes.MetaImportPath] = importPath
-	edge.Meta[basetypes.MetaImportLocalName] = localName
-	edge.Meta[basetypes.MetaBindingOrigin] = basetypes.OriginASTResolved
 }

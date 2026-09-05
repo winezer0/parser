@@ -249,8 +249,8 @@ func (h *CHandler) emitKindType(m prequery.QueryResult, prefix string, em *tsemi
 	if prefix == "typedef" {
 		if target := cTypedefUnderlyingType(def.Node, name, src); target != "" {
 			toNode := basetypes.ToNode{NodeKind: basetypes.KindType, Name: target, Language: basetypes.LanguageC, IsResolved: false}
-			edge := em.Edge(tsemitter.EdgeSpec{From: nodeAuto168.ID, To: toNode, Kind: basetypes.EdgeAliases, Line: def.StartLine + 1})
-			edge.Origin = basetypes.OriginASTInferred
+			edge := em.Edge(tsemitter.EdgeSpec{From: nodeAuto168.ID, To: toNode, Kind: basetypes.EdgeAliases, Line: def.StartLine + 1, Origin: basetypes.OriginASTInferred})
+
 			em.Result.AddEdge(edge)
 		}
 	}

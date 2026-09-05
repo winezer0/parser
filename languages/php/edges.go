@@ -239,15 +239,14 @@ func phpEmitPropertyTypeEdge(fieldID, fieldType string, typePriority, line int, 
 	if fieldID == "" || strings.TrimSpace(fieldType) == "" || em == nil {
 		return
 	}
+	origin := basetypes.OriginASTInferred
+	if typePriority == phpPropertyTypeDeclared {
+		origin = basetypes.OriginASTResolved
+	}
 	edge := em.Edge(tsemitter.EdgeSpec{From: fieldID, To: basetypes.ToNode{
 		Name: strings.TrimSpace(fieldType), Language: basetypes.LanguagePHP,
 		NodeKind: basetypes.KindType, IsResolved: false,
-	}, Kind: basetypes.EdgeTypedAs, Line: line})
-	if typePriority == phpPropertyTypeDeclared {
-		edge.Origin = basetypes.OriginASTResolved
-	} else {
-		edge.Origin = basetypes.OriginASTInferred
-	}
+	}, Kind: basetypes.EdgeTypedAs, Line: line, Origin: origin})
 	em.Result.AddEdge(edge)
 }
 

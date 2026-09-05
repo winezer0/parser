@@ -345,11 +345,11 @@ func (w *jsFlowWalker) emitMemberRead(node *sitter.Node) {
 	}
 	line := int(node.StartPoint().Row) + 1
 	toNode := basetypes.ToNode{ID: field.id, IsResolved: true}
-	edge := w.em.Edge(tsemitter.EdgeSpec{From: w.ownerID, To: toNode, Kind: basetypes.EdgeReads, Line: line})
-	edge.Meta = map[string]any{basetypes.MetaReceiverType: receiverType}
+	meta := map[string]any{basetypes.MetaReceiverType: receiverType}
 	if field.isStatic {
-		edge.Meta[basetypes.MetaIsStaticAccess] = true
+		meta[basetypes.MetaIsStaticAccess] = true
 	}
+	edge := w.em.Edge(tsemitter.EdgeSpec{From: w.ownerID, To: toNode, Kind: basetypes.EdgeReads, Line: line, Meta: meta})
 	w.em.Result.AddEdge(edge)
 }
 
@@ -360,10 +360,10 @@ func (w *jsFlowWalker) emitMemberWrite(node *sitter.Node) {
 	}
 	line := int(node.StartPoint().Row) + 1
 	toNode := basetypes.ToNode{ID: field.id, IsResolved: true}
-	edge := w.em.Edge(tsemitter.EdgeSpec{From: w.ownerID, To: toNode, Kind: basetypes.EdgeWrites, Line: line})
-	edge.Meta = map[string]any{basetypes.MetaReceiverType: receiverType}
+	meta := map[string]any{basetypes.MetaReceiverType: receiverType}
 	if field.isStatic {
-		edge.Meta[basetypes.MetaIsStaticAccess] = true
+		meta[basetypes.MetaIsStaticAccess] = true
 	}
+	edge := w.em.Edge(tsemitter.EdgeSpec{From: w.ownerID, To: toNode, Kind: basetypes.EdgeWrites, Line: line, Meta: meta})
 	w.em.Result.AddEdge(edge)
 }

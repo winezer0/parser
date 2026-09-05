@@ -21,8 +21,8 @@ func (h *JavaHandler) emitJavaReflectionTypeLookup(c javaDeferredCall, callerID 
 		NodeKind: basetypes.KindType, Name: key, Language: basetypes.LanguageJava,
 		IsResolved: false, ArgCount: c.argCount,
 	}
-	edge := em.Edge(tsemitter.EdgeSpec{From: callerID, To: toNode, Kind: basetypes.EdgeCalls, Line: c.line, SourceNode: c.callNode})
-	edge.ResolutionState = basetypes.ResolutionUnresolved
+	edge := em.Edge(tsemitter.EdgeSpec{From: callerID, To: toNode, Kind: basetypes.EdgeCalls, Line: c.line, SourceNode: c.callNode, ResolutionState: basetypes.ResolutionUnresolved})
+
 	basetypes.StampDynamicCallFact(edge, basetypes.DynamicCallFact{
 		Mechanism: basetypes.DynamicMechanismTypeLookup, Expression: expression,
 		Key: key, KeyKind: keyKind, Receiver: c.receiver,
@@ -43,8 +43,8 @@ func (h *JavaHandler) emitJavaReflectionCall(c javaDeferredCall, callerID string
 		return false
 	}
 	toNode := basetypes.ToNode{NodeKind: basetypes.KindMethod, Name: key, Method: key, Language: basetypes.LanguageJava, IsResolved: false, ArgCount: c.argCount}
-	edge := em.Edge(tsemitter.EdgeSpec{From: callerID, To: toNode, Kind: basetypes.EdgeCalls, Line: c.line, SourceNode: c.callNode})
-	edge.ResolutionState = basetypes.ResolutionUnresolved
+	edge := em.Edge(tsemitter.EdgeSpec{From: callerID, To: toNode, Kind: basetypes.EdgeCalls, Line: c.line, SourceNode: c.callNode, ResolutionState: basetypes.ResolutionUnresolved})
+
 	basetypes.StampDynamicCallFact(edge, basetypes.DynamicCallFact{
 		Mechanism: basetypes.DynamicMechanismReflection, Expression: expression,
 		Key: key, KeyKind: keyKind, Receiver: c.receiver,
