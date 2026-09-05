@@ -178,7 +178,7 @@ func (w *pyFlowWalker) pyCallExprTarget(node *sitter.Node) string {
 }
 
 func (w *pyFlowWalker) ensureLocalNode(name string, line, col int) string {
-	id := w.em.ToNodeID(basetypes.ToNode{NodeKind: basetypes.KindLocal, Name: name, StartLine: line, FilePath: w.filePath, IsResolved: true})
+	id := w.em.ToNodeID(basetypes.ToNode{NodeKind: basetypes.KindLocal, Name: name, StartLine: line, StartCol: col, FilePath: w.filePath, IsResolved: true})
 	if _, ok := w.emittedLocals[id]; ok {
 		return id
 	}

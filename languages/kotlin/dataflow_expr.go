@@ -266,7 +266,7 @@ func (w *ktFlowWalker) ensureKotlinParamNode(paramID, name string, line, col int
 
 // ensureKotlinLocalNode ensures that the local variable node exists, if it does not exist, create it
 func (w *ktFlowWalker) ensureKotlinLocalNode(name string, line, col int) string {
-	id := w.em.ToNodeID(basetypes.ToNode{NodeKind: basetypes.KindLocal, Name: name, StartLine: line, FilePath: w.filePath, IsResolved: false})
+	id := w.em.ToNodeID(basetypes.ToNode{NodeKind: basetypes.KindLocal, Name: name, StartLine: line, StartCol: col, FilePath: w.filePath, IsResolved: false})
 	if _, ok := w.emittedLocals[id]; ok {
 		return id
 	}

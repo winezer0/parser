@@ -182,4 +182,5 @@ edges remain unresolved until codeindex confirms the cross-file class method.
 ## Canonical local and parameter identity (2026-09-05)
 
 - Local and parameter nodes use canonical `ToNode` IDs. Ownership is represented only by `EdgeMemberOf` and `EdgeParamOf`; legacy owner-encoded ID conventions are no longer documented or supported downstream.
-- JavaScript and TypeScript binding IDs include the declaration column, preserving distinct parameters and locals when multiple functions occur on one source line without encoding ownership into the ID.
+- Every language dataflow extractor now includes the binding declaration column in local and parameter IDs whenever it materializes an ID. P0 function-shape and dataflow stages use the same AST parameter location, preserving distinct bindings on one source line without encoding ownership into the ID.
+- Go no longer fabricates a parameter ID from an owner line when the canonical P0 parameter is unavailable; an absent canonical binding is omitted from the dataflow scope instead of creating a conflicting identity.

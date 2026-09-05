@@ -20,17 +20,33 @@ func (h *KtHandler) emitKotlinFunctionShapeSubGraph(ownerID string, declNode *si
 	if declNode == nil {
 		return
 	}
-	params := kotlinParamNames(declNode, src)
-	if len(params) == 0 {
+	paramsNode := kotlinFindChild(declNode, "function_value_parameters")
+	if paramsNode == nil {
 		return
 	}
 	pos := 0
-	for _, name := range params {
-		startLine := declLine
+	for i := 0; i < int(paramsNode.NamedChildCount()); i++ {
+		param := paramsNode.NamedChild(i)
+		if param == nil || param.Type() != "parameter" {
+			continue
+		}
+		nameNode := kotlinParameterNameNode(param)
+		if nameNode == nil {
+			continue
+		}
+		name := strings.TrimSpace(nameNode.Content(src))
+		if name == "" {
+			continue
+		}
+		startLine := int(param.StartPoint().Row) + 1
+		if startLine == 0 {
+			startLine = declLine
+		}
+		startCol := int(param.StartPoint().Column)
 		paramNode := em.Node(tsemitter.NodeSpec{
 			Kind: basetypes.KindParam, Name: name, FilePath: filePath, StartLine: startLine,
-			StartCol: int(declNode.StartPoint().Column), EndLine: startLine,
-			EndCol: int(declNode.StartPoint().Column) + len(name), Language: basetypes.LanguageKotlin,
+			StartCol: startCol, EndLine: int(param.EndPoint().Row) + 1,
+			EndCol: int(param.EndPoint().Column), Language: basetypes.LanguageKotlin,
 			Meta: map[string]any{basetypes.MetaPosition: pos},
 		})
 		result.AddNode(paramNode)
@@ -52,6 +68,16 @@ func (h *KtHandler) emitKotlinFunctionShapeSubGraph(ownerID string, declNode *si
 			Kind: basetypes.EdgeReturns, SourceFile: filePath, Line: declLine, Origin: basetypes.OriginASTInferred,
 		}))
 	}
+}
+
+func kotlinParameterNameNode(param *sitter.Node) *sitter.Node {
+	for i := 0; i < int(param.NamedChildCount()); i++ {
+		child := param.NamedChild(i)
+		if child != nil && child.Type() == "simple_identifier" {
+			return child
+		}
+	}
+	return nil
 }
 
 // kotlinParamType extracts the type of the specified parameter name

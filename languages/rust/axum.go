@@ -81,7 +81,6 @@ func emitRustRouteEvent(path, method, contractID, callerID string, line int, fra
 		routeSpec.Meta[basetypes.MetaRouteHandlers] = []string{handler}
 	}
 	routeNode := em.Node(routeSpec)
-	routeNode = routeNode
 	result.AddNode(routeNode)
 	result.AddEdge(em.Edge(tsemitter.EdgeSpec{
 		From: callerID, To: basetypes.ToNode{ID: routeNode.ID, IsResolved: true},

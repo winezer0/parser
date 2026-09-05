@@ -132,7 +132,15 @@ func (w *phpFlowWalker) seedPhpParams(fn *sitter.Node) {
 		if name == "" {
 			continue
 		}
-		paramID := w.em.ToNodeID(basetypes.ToNode{NodeKind: basetypes.KindParam, Name: name, PosIndex: 0, FilePath: w.filePath, StartLine: int(p.StartPoint().Row) + 1, IsResolved: false})
+		paramID := ""
+		if index := w.em.Result.FileFactIndex; index != nil {
+			if existing := index.Params(w.ownerID, name); len(existing) > 0 && existing[0] != nil {
+				paramID = existing[0].ID
+			}
+		}
+		if paramID == "" {
+			paramID = w.em.ToNodeID(basetypes.ToNode{NodeKind: basetypes.KindParam, Name: name, PosIndex: 0, FilePath: w.filePath, StartLine: int(p.StartPoint().Row) + 1, StartCol: int(p.StartPoint().Column), IsResolved: false})
+		}
 		if _, ok := w.emittedParams[paramID]; !ok {
 			w.emittedParams[paramID] = struct{}{}
 			w.em.Result.AddNode(w.em.Node(tsemitter.NodeSpec{

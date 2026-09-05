@@ -17,7 +17,7 @@ func (w *goFlowWalker) bindLocal(name string, line int, col int) string {
 	w.emittedLocals[id] = struct{}{}
 	w.em.Result.AddNode(w.em.Node(tsemitter.NodeSpec{
 		ID: id, Kind: basetypes.KindLocal, Name: name,
-		FilePath: w.filePath, StartLine: line, EndLine: line, Language: basetypes.LanguageGo,
+		FilePath: w.filePath, StartLine: line, StartCol: col, EndLine: line, EndCol: col + len(name), Language: basetypes.LanguageGo,
 	}))
 	w.em.Result.AddEdge(w.em.Edge(tsemitter.EdgeSpec{
 		From: id, To: basetypes.ToNodeFromID(w.ownerID), Kind: basetypes.EdgeMemberOf,

@@ -44,7 +44,7 @@ func (h *PhpHandler) emitPHPFunctionShapeSubGraph(ownerID string, declNode *sitt
 		}
 		node := em.Node(tsemitter.NodeSpec{
 			Kind: basetypes.KindParam, Name: name, FilePath: filePath,
-			StartLine: startLine, EndLine: startLine, Language: basetypes.LanguagePHP,
+			StartLine: startLine, StartCol: int(param.StartPoint().Column), EndLine: startLine, EndCol: int(param.EndPoint().Column), Language: basetypes.LanguagePHP,
 			Meta: map[string]any{basetypes.MetaPosition: pos},
 		})
 		result.AddNode(node)

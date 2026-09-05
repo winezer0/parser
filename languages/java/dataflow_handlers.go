@@ -24,7 +24,7 @@ func (w *javaFlowWalker) handleLocalVarDecl(node *sitter.Node) {
 			continue
 		}
 		line := int(d.StartPoint().Row) + 1
-		localID := w.javaEnsureLocalNode(name, line, typeName)
+		localID := w.javaEnsureLocalNode(name, line, int(d.StartPoint().Column), typeName)
 		w.scope.bindings[name] = []string{localID}
 		if typeName != "" {
 			w.scope.types[name] = typeName

@@ -28,7 +28,7 @@ func (w *phpFlowWalker) handlePhpAssignment(node *sitter.Node) {
 		if ids, ok := w.scope.bindings[name]; ok && len(ids) > 0 {
 			localID = ids[0]
 		} else {
-			localID = w.ensurePhpLocalNode(name, line)
+			localID = w.ensurePhpLocalNode(name, line, int(left.StartPoint().Column))
 		}
 		sources := w.flowSources(right)
 		for _, srcID := range sources {

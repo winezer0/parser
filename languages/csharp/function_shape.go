@@ -85,14 +85,16 @@ func (h *CSharpHandler) emitCSFunctionShapeSubGraph(ownerID string, declNode *si
 		if name == "" {
 			continue
 		}
-		paramID := em.ToNodeID(basetypes.ToNode{NodeKind: basetypes.KindParam, Name: name, PosIndex: pos, FilePath: filePath, StartLine: declLine, IsResolved: false})
 		startLine := int(param.StartPoint().Row) + 1
 		if startLine == 0 {
 			startLine = declLine
 		}
+		startCol := int(param.StartPoint().Column)
+		paramID := em.ToNodeID(basetypes.ToNode{NodeKind: basetypes.KindParam, Name: name, PosIndex: pos, FilePath: filePath, StartLine: startLine, StartCol: startCol, IsResolved: false})
 		em.Result.AddNode(em.Node(tsemitter.NodeSpec{
 			ID: paramID, Kind: basetypes.KindParam, Name: name, FilePath: filePath,
 			StartLine: startLine, EndLine: int(param.EndPoint().Row) + 1,
+			StartCol: startCol, EndCol: int(param.EndPoint().Column),
 			Language: basetypes.LanguageCSharp, Meta: map[string]any{basetypes.MetaPosition: pos},
 		}))
 		em.Result.AddEdge(em.Edge(tsemitter.EdgeSpec{

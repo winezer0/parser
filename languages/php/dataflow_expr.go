@@ -271,15 +271,15 @@ func (w *phpFlowWalker) phpUnaryArg(node *sitter.Node) *sitter.Node {
 	return nil
 }
 
-func (w *phpFlowWalker) ensurePhpLocalNode(name string, line int) string {
-	id := w.em.ToNodeID(basetypes.ToNode{NodeKind: basetypes.KindLocal, Name: name, StartLine: line, FilePath: w.filePath, IsResolved: false})
+func (w *phpFlowWalker) ensurePhpLocalNode(name string, line, col int) string {
+	id := w.em.ToNodeID(basetypes.ToNode{NodeKind: basetypes.KindLocal, Name: name, StartLine: line, StartCol: col, FilePath: w.filePath, IsResolved: false})
 	if _, ok := w.emittedLocals[id]; ok {
 		return id
 	}
 	w.emittedLocals[id] = struct{}{}
 	w.em.Result.AddNode(w.em.Node(tsemitter.NodeSpec{
 		ID: id, Kind: basetypes.KindLocal, Name: name, FilePath: w.filePath,
-		StartLine: line, EndLine: line, Language: basetypes.LanguagePHP,
+		StartLine: line, StartCol: col, EndLine: line, EndCol: col + len(name), Language: basetypes.LanguagePHP,
 	}))
 	w.em.Result.AddEdge(w.em.Edge(tsemitter.EdgeSpec{
 		From: id, To: basetypes.ToNodeFromID(w.ownerID), Kind: basetypes.EdgeMemberOf,

@@ -233,8 +233,8 @@ func javaResolveTypeFromResult(result *basetypes.ExtractionResult, nodeID string
 	return ""
 }
 
-func (w *javaFlowWalker) javaEnsureLocalNode(name string, line int, typeName string) string {
-	idStr := w.em.ToNodeID(basetypes.ToNode{NodeKind: basetypes.KindLocal, Name: name, StartLine: line, FilePath: w.filePath, IsResolved: true})
+func (w *javaFlowWalker) javaEnsureLocalNode(name string, line, col int, typeName string) string {
+	idStr := w.em.ToNodeID(basetypes.ToNode{NodeKind: basetypes.KindLocal, Name: name, StartLine: line, StartCol: col, FilePath: w.filePath, IsResolved: true})
 	key := idStr
 	if _, ok := w.emittedLocals[key]; ok {
 		return idStr
@@ -246,7 +246,7 @@ func (w *javaFlowWalker) javaEnsureLocalNode(name string, line int, typeName str
 	}
 	w.em.Result.AddNode(w.em.Node(tsemitter.NodeSpec{
 		ID: idStr, Kind: basetypes.KindLocal, Name: name, FilePath: w.filePath,
-		StartLine: line, EndLine: line, Language: basetypes.LanguageJava, Meta: meta,
+		StartLine: line, StartCol: col, EndLine: line, EndCol: col + len(name), Language: basetypes.LanguageJava, Meta: meta,
 	}))
 	w.em.Result.AddEdge(w.em.Edge(tsemitter.EdgeSpec{From: idStr, To: basetypes.ToNodeFromID(w.ownerID), Kind: basetypes.EdgeMemberOf, Line: line}))
 	return idStr

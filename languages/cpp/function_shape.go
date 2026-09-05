@@ -39,14 +39,15 @@ func (h *CppHandler) emitCppFunctionShapeSubGraph(ownerID string, declNode *sitt
 		if name == "" {
 			continue
 		}
-		paramID := em.ToNodeID(basetypes.ToNode{
-			NodeKind: basetypes.KindParam, Name: name, PosIndex: pos,
-			FilePath: filePath, StartLine: declLine, IsResolved: false,
-		})
 		startLine := int(p.StartPoint().Row) + 1
 		if startLine == 0 {
 			startLine = declLine
 		}
+		startCol := int(p.StartPoint().Column)
+		paramID := em.ToNodeID(basetypes.ToNode{
+			NodeKind: basetypes.KindParam, Name: name, PosIndex: pos,
+			FilePath: filePath, StartLine: startLine, StartCol: startCol, IsResolved: false,
+		})
 		meta := map[string]any{basetypes.MetaPosition: pos}
 		if declaredType := cppParameterTypeText(p, src); declaredType != "" {
 			meta[basetypes.MetaFieldType] = declaredType
@@ -55,7 +56,7 @@ func (h *CppHandler) emitCppFunctionShapeSubGraph(ownerID string, declNode *sitt
 			ID: paramID, Kind: basetypes.KindParam, Name: name, FilePath: filePath,
 			StartLine: startLine, EndLine: int(p.EndPoint().Row) + 1,
 			Language: basetypes.LanguageCpp, Meta: meta,
-			StartCol: int(p.StartPoint().Column), EndCol: int(p.EndPoint().Column),
+			StartCol: startCol, EndCol: int(p.EndPoint().Column),
 		})
 		result.AddNode(node)
 		result.AddEdge(em.Edge(tsemitter.EdgeSpec{
