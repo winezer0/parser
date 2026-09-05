@@ -5,18 +5,25 @@ import (
 	"go/parser"
 	"go/token"
 	"io/fs"
+	"os"
 	"path/filepath"
+	"regexp"
 	"runtime"
 	"strings"
 	"testing"
 )
 
-func TestProductionCodeDoesNotCreateTemporaryEmitterForEdge(t *testing.T) {
+func TestProductionCodeUsesOnlyApprovedEdgeConstruction(t *testing.T) {
 	_, current, _, ok := runtime.Caller(0)
 	if !ok {
 		t.Fatal("locate test source")
 	}
 	root := filepath.Dir(filepath.Dir(current))
+	forbidden := map[string]*regexp.Regexp{
+		"direct Edge passed to AddEdge": regexp.MustCompile(`(?s)AddEdge\s*\(\s*&(?:basetypes\.)?Edge\s*\{`),
+		"temporary emitter":             regexp.MustCompile(`(?s)NewNodeEmitter\s*\([^)]*\)\s*\.Edge\s*\(`),
+		"legacy edge constructor":       regexp.MustCompile(`\bMakeEdge(?:WithMeta)?\s*\(`),
+	}
 	err := filepath.WalkDir(root, func(path string, entry fs.DirEntry, walkErr error) error {
 		if walkErr != nil {
 			return walkErr
@@ -24,31 +31,15 @@ func TestProductionCodeDoesNotCreateTemporaryEmitterForEdge(t *testing.T) {
 		if entry.IsDir() || !strings.HasSuffix(path, ".go") || strings.HasSuffix(path, "_test.go") {
 			return nil
 		}
-		file, err := parser.ParseFile(token.NewFileSet(), path, nil, 0)
+		source, err := os.ReadFile(path)
 		if err != nil {
 			return err
 		}
-		ast.Inspect(file, func(node ast.Node) bool {
-			selector, ok := node.(*ast.SelectorExpr)
-			if !ok || selector.Sel.Name != "Edge" {
-				return true
+		for description, pattern := range forbidden {
+			if pattern.Match(source) {
+				t.Errorf("production code uses %s: %s", description, path)
 			}
-			call, ok := selector.X.(*ast.CallExpr)
-			if !ok {
-				return true
-			}
-			name := ""
-			switch fun := call.Fun.(type) {
-			case *ast.Ident:
-				name = fun.Name
-			case *ast.SelectorExpr:
-				name = fun.Sel.Name
-			}
-			if name == "NewNodeEmitter" {
-				t.Errorf("production code creates a temporary emitter for Edge: %s", path)
-			}
-			return true
-		})
+		}
 		return nil
 	})
 	if err != nil {

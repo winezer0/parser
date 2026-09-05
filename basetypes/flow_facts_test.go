@@ -2,7 +2,7 @@ package basetypes
 
 import "testing"
 
-func TestDataflowFactRoundTripPreservesSemanticProjection(t *testing.T) {
+func TestDataflowFactFromEdgePreservesSemanticProjection(t *testing.T) {
 	edge := &Edge{
 		From: ToNode{NodeKind: KindLocal, Name: "From", IsResolved: false}.ToNodeID(),
 		To:   ToNode{NodeKind: KindParam, Name: "target", IsResolved: true}.ToNodeID(), Kind: EdgeArgOf,
@@ -19,38 +19,45 @@ func TestDataflowFactRoundTripPreservesSemanticProjection(t *testing.T) {
 		},
 	}
 	fact := DataflowFactFromEdge(edge)
-	sourceID := ToNode{NodeKind: KindLocal, Name: "source", IsResolved: true}.ToNodeID()
-	got := fact.ToEdge(sourceID)
-	if got.From != sourceID || got.To != edge.To || got.Kind != edge.Kind {
-		t.Fatalf("endpoint projection mismatch: %#v", got)
+	if fact.SourceKey != edge.From || fact.TargetID != edge.To || fact.Kind != edge.Kind {
+		t.Fatalf("endpoint projection mismatch: %#v", fact)
 	}
-	if got.SourceFile != edge.SourceFile || got.Line != edge.Line || got.SourceCol != edge.SourceCol {
-		t.Fatalf("occurrence projection mismatch: %#v", got)
+	if fact.SourceFile != edge.SourceFile || fact.Line != edge.Line || fact.SourceCol != edge.SourceCol {
+		t.Fatalf("occurrence projection mismatch: %#v", fact)
 	}
-	for key, want := range map[string]any{
-		MetaArgIndex: 1, MetaSemanticSource: "go",
-		MetaSemanticCategory: "query", MetaQueryKey: "id", MetaBindingVar: "value",
-		MetaHelper: "bind", MetaCalleeTarget: "lookup", MetaSemanticType: "string",
-		MetaMode: "sync", MetaDispatch: MetaDispatchStatic, MetaBinding: "direct",
-		MetaReceiverType: "Runtime", MetaReceiverEvidence: ReceiverEvidenceExplicit,
-	} {
-		if got.Meta[key] != want {
-			t.Fatalf("metadata %s = %#v, want %#v", key, got.Meta[key], want)
-		}
+	if fact.ArgIndex != 1 || !fact.HasArgIndex || fact.SemanticSource != "go" || fact.SemanticCategory != "query" || fact.QueryKey != "id" || fact.BindingVar != "value" || fact.Helper != "bind" || fact.CalleeTarget != "lookup" || fact.SemanticType != "string" || fact.Mode != "sync" || fact.Dispatch != MetaDispatchStatic || fact.Binding != "direct" || fact.ReceiverType != "Runtime" || fact.ReceiverEvidence != ReceiverEvidenceExplicit {
+		t.Fatalf("semantic projection mismatch: %#v", fact)
 	}
-	if got.TargetModuleClass != edge.TargetModuleClass || got.ResolutionState != edge.ResolutionState || got.TargetRelation != edge.TargetRelation || got.ResolutionEvidence != edge.ResolutionEvidence || len(got.Vias) != 1 || got.Vias[0] != "parser" {
-		t.Fatalf("edge evidence was not retained: %#v", got)
+	if fact.TargetModuleClass != edge.TargetModuleClass || fact.ResolutionState != edge.ResolutionState || fact.TargetRelation != edge.TargetRelation || fact.ResolutionEvidence != edge.ResolutionEvidence || len(fact.Vias) != 1 || fact.Vias[0] != "parser" {
+		t.Fatalf("edge evidence was not retained: %#v", fact)
 	}
-	if got.ArgCount == nil || *got.ArgCount != *edge.ArgCount {
-		t.Fatalf("argument count was not retained: %#v", got.ArgCount)
+	if fact.ArgCount == nil || *fact.ArgCount != *edge.ArgCount {
+		t.Fatalf("argument count was not retained: %#v", fact.ArgCount)
 	}
-	for key, want := range map[string]any{MetaReturnUsage: "query-result", MetaReturnsToCall: true, MetaRefContext: "assignment"} {
-		if got.Meta[key] != want {
-			t.Fatalf("derived metadata %s = %#v, want %#v", key, got.Meta[key], want)
-		}
+	if fact.ReturnUsage != "query-result" || !fact.ReturnsToCall || fact.RefContext != "assignment" {
+		t.Fatalf("derived metadata was not retained: %#v", fact)
 	}
-	if got.Meta[MetaArgIndex] != 1 {
-		t.Fatalf("zero-based argument metadata was not retained: %#v", got.Meta)
+}
+
+func TestDataflowFactToEdgeMaterializesResolverEdge(t *testing.T) {
+	fact := DataflowFact{
+		Kind: EdgeArgOf, TargetID: "target", SourceFile: "main.go", Line: 12, SourceCol: 9,
+		ArgIndex: 0, HasArgIndex: true, ReturnIndex: 0, HasReturnIndex: true,
+		ArgCount: ArityPtr(ExactArity(2)), Origin: OriginASTInferred,
+		TargetModuleClass: ModuleLocalProject, ResolutionState: ResolutionResolved,
+		TargetRelation: RelationSameProject, ResolutionEvidence: EvidenceLexicalScope,
+		BoundaryKind: BoundaryRPC, Vias: []string{"parser"},
+		SemanticSource: "go", ReceiverType: "Runtime", ReceiverEvidence: ReceiverEvidenceExplicit,
+	}
+	edge := fact.ToEdge("resolved-source")
+	if edge.From != "resolved-source" || edge.To != "target" || edge.SourceFile != "main.go" || edge.Line != 12 || edge.SourceCol != 9 {
+		t.Fatalf("resolver edge occurrence mismatch: %#v", edge)
+	}
+	if edge.Meta[MetaArgIndex] != 0 || edge.Meta[MetaReturnPosition] != 0 || edge.Meta[MetaSemanticSource] != "go" || edge.Meta[MetaReceiverEvidence] != ReceiverEvidenceExplicit {
+		t.Fatalf("resolver edge metadata mismatch: %#v", edge.Meta)
+	}
+	if edge.ArgCount == fact.ArgCount || *edge.ArgCount != *fact.ArgCount || len(edge.Vias) != 1 || edge.Vias[0] != "parser" {
+		t.Fatalf("resolver edge mutable fields were not copied: %#v", edge)
 	}
 }
 

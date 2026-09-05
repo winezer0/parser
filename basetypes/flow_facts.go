@@ -118,9 +118,8 @@ func CloneDataflowFact(fact DataflowFact) DataflowFact {
 	return fact
 }
 
-// ToEdge reconstructs the semantic edge after the resolver proves SourceKey.
-// The returned edge is not persisted until its source is replaced by a
-// canonical node ID.
+// ToEdge materializes a resolver-owned edge after SourceKey is resolved.
+// Language extractors must construct their edges through NodeEmitter.Edge.
 func (fact DataflowFact) ToEdge(from string) *Edge {
 	meta := make(map[string]any)
 	if fact.HasArgIndex || fact.ArgIndex != 0 {
