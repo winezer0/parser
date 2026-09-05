@@ -121,8 +121,8 @@ func (h *PyHandler) resolveAttrCall(
 	if importPath, ok := lookupPyImport(c.receiver, imports); ok {
 		toNode := pyCallCandidate(scopeID, filePath, c, basetypes.KindFunction, c.name, importPath)
 		classification, meta := pyImportCallSpec(c.receiver, importPath)
+		meta = pyReturnUsageMeta(meta, c.expr, c.src)
 		edge := em.Edge(tsemitter.EdgeSpec{From: callerID, To: toNode, Kind: basetypes.EdgeCalls, Line: c.line, SourceNode: c.expr, Classification: classification, Meta: meta})
-		h.stampPyReturnUsage(edge, c.expr, c.src)
 		result.AddEdge(edge)
 		return
 	}
@@ -137,8 +137,8 @@ func (h *PyHandler) resolveAttrCall(
 	if chainType != "" {
 		meta[basetypes.MetaChainType] = chainType
 	}
+	meta = pyReturnUsageMeta(meta, c.expr, c.src)
 	edge := em.Edge(tsemitter.EdgeSpec{From: callerID, To: toNode, Kind: basetypes.EdgeCalls, Line: c.line, SourceNode: c.expr, Origin: basetypes.OriginASTInferred, Meta: meta, Classification: basetypes.TargetClassification{State: basetypes.ResolutionUnresolved}})
-	h.stampPyReturnUsage(edge, c.expr, c.src)
 	result.AddEdge(edge)
 }
 
@@ -219,8 +219,8 @@ func (h *PyHandler) resolvePlainCall(
 		importedName := pyImportedName(result, c.name, importPath)
 		toNode := pyCallCandidate(scopeID, filePath, c, basetypes.KindFunction, importedName, importPath)
 		classification, meta := pyImportCallSpec(c.name, importPath)
+		meta = pyReturnUsageMeta(meta, c.expr, c.src)
 		edge := em.Edge(tsemitter.EdgeSpec{From: callerID, To: toNode, Kind: basetypes.EdgeCalls, Line: c.line, SourceNode: c.expr, Classification: classification, Meta: meta})
-		h.stampPyReturnUsage(edge, c.expr, c.src)
 		result.AddEdge(edge)
 		if c.name == "Depends" {
 			h.emitFastAPIDependsEdge(em, callerID, c, filePath, result)
@@ -228,9 +228,8 @@ func (h *PyHandler) resolvePlainCall(
 		return
 	}
 	toNode := pyCallCandidate(scopeID, filePath, c, basetypes.KindFunction, c.name, "")
-	edge := em.Edge(tsemitter.EdgeSpec{From: callerID, To: toNode, Kind: basetypes.EdgeCalls, Line: c.line, SourceNode: c.expr, Origin: basetypes.OriginASTInferred, Classification: basetypes.TargetClassification{State: basetypes.ResolutionUnresolved}})
-
-	h.stampPyReturnUsage(edge, c.expr, c.src)
+	meta := pyReturnUsageMeta(nil, c.expr, c.src)
+	edge := em.Edge(tsemitter.EdgeSpec{From: callerID, To: toNode, Kind: basetypes.EdgeCalls, Line: c.line, SourceNode: c.expr, Origin: basetypes.OriginASTInferred, Meta: meta, Classification: basetypes.TargetClassification{State: basetypes.ResolutionUnresolved}})
 	result.AddEdge(edge)
 	if c.name == "Depends" {
 		h.emitFastAPIDependsEdge(em, callerID, c, filePath, result)
@@ -326,10 +325,17 @@ func pyFirstIdentifierArg(callNode *sitter.Node, src []byte) string {
 	return ""
 }
 
-func (h *PyHandler) stampPyReturnUsage(edge *basetypes.Edge, callNode *sitter.Node, src []byte) {
-	if edge == nil || callNode == nil {
-		return
+func pyReturnUsageMeta(meta map[string]any, callNode *sitter.Node, src []byte) map[string]any {
+	if callNode == nil {
+		return meta
 	}
 	usage := langutils.ClassifyReturnUsage(callNode, src, langutils.PyReturnUsageSpec)
-	langutils.StampReturnUsage(edge, usage)
+	if usage == "" {
+		return meta
+	}
+	if meta == nil {
+		meta = make(map[string]any)
+	}
+	meta[basetypes.MetaReturnUsage] = usage
+	return meta
 }

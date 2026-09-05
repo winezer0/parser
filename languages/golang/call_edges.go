@@ -13,21 +13,17 @@ import (
 // tenv is used to look up the receiver type and set receiver_type metadata
 func (h *GoHandler) emitGoCallEdge(c goDeferredCall, callerID string, imports map[string]string, tenv typeEnv, em *tsemitter.NodeEmitter) {
 	toNode := buildCallTarget(c, imports, em.ScopeID(), em.FilePath)
-	edge := em.Edge(tsemitter.EdgeSpec{From: callerID, To: toNode, Kind: basetypes.EdgeCalls, Line: c.line, SourceNode: c.callNode, Classification: goCallTargetClassification(c, imports)})
-
-	stampGoImportCallCandidate(edge, c, imports)
-	applyGoReceiverName(edge, c, imports)
+	spec := tsemitter.EdgeSpec{From: callerID, To: toNode, Kind: basetypes.EdgeCalls, Line: c.line, SourceNode: c.callNode, Classification: goCallTargetClassification(c, imports)}
+	stampGoImportCallCandidate(&spec, c, imports)
+	applyGoReceiverName(&spec, c, imports)
 
 	// Set receiver_type metadata (type environment inference)
 	if c.isSelector && tenv != nil {
 		if recvType, ok := tenv[c.receiver]; ok {
-			if edge.Meta == nil {
-				edge.Meta = map[string]any{}
-			}
-			basetypes.StampReceiverTypeEvidence(edge.Meta, em.Result, recvType, basetypes.ReceiverEvidenceTyped)
+			basetypes.StampReceiverTypeEvidence(ensureGoEdgeSpecMeta(&spec), em.Result, recvType, basetypes.ReceiverEvidenceTyped)
 		}
 	}
-
+	edge := em.Edge(spec)
 	em.Result.AddEdge(edge)
 
 	if c.spawn {
@@ -153,11 +149,10 @@ func (h *GoHandler) emitGoCallEdgeWithTempAdvanced(
 		lookupRecvType:   lookupRecvType,
 		em:               em,
 	}
-	edge := h.buildGoAdvancedCallEdge(c, ctx)
 	if h.emitGoTemporalWrapperIfNeeded(c, ctx) {
 		return
 	}
-	h.applyGoTemporalAdvancedMeta(edge, c)
+	edge := h.buildGoAdvancedCallEdge(c, ctx)
 	em.Result.AddEdge(edge)
 	h.emitGoSpawnEdgeIfNeeded(c, ctx)
 }
@@ -178,65 +173,65 @@ type goAdvancedCallCtx struct {
 // buildGoAdvancedCallEdge constructs an advanced call edge and fills in non-Temporal-wrapper metadata
 func (h *GoHandler) buildGoAdvancedCallEdge(c goDeferredCall, ctx goAdvancedCallCtx) *basetypes.Edge {
 	toNode := buildCallTarget(c, ctx.imports, ctx.em.ScopeID(), ctx.em.FilePath)
-	edge := ctx.em.Edge(tsemitter.EdgeSpec{From: ctx.callerID, To: toNode, Kind: basetypes.EdgeCalls, Line: c.line, SourceNode: c.callNode, Classification: goCallTargetClassification(c, ctx.imports)})
-
-	stampGoImportCallCandidate(edge, c, ctx.imports)
-	applyGoReceiverName(edge, c, ctx.imports)
-	stampGoArgumentTypes(edge, c, ctx.tenv, ctx.src)
-	applyGoReceiverOwnership(edge, c, ctx)
-	applyGoReceiverType(edge, c, ctx)
+	spec := tsemitter.EdgeSpec{From: ctx.callerID, To: toNode, Kind: basetypes.EdgeCalls, Line: c.line, SourceNode: c.callNode, Classification: goCallTargetClassification(c, ctx.imports)}
+	stampGoImportCallCandidate(&spec, c, ctx.imports)
+	applyGoReceiverName(&spec, c, ctx.imports)
+	stampGoArgumentTypes(&spec, c, ctx.tenv, ctx.src)
+	applyGoReceiverOwnership(&spec, c, ctx)
+	applyGoReceiverType(&spec, c, ctx)
 	// Return value usage classification
-	h.stampGoReturnUsage(edge, c, ctx.callerID, ctx.src, ctx.paramNamesByFunc)
-	attachGoTemporalArgNamesForCaller(h, edge, c, ctx)
-	return edge
+	h.stampGoReturnUsage(&spec, c, ctx.callerID, ctx.src, ctx.paramNamesByFunc)
+	attachGoTemporalArgNamesForCaller(h, &spec, c, ctx)
+	h.applyGoTemporalAdvancedMeta(&spec, c)
+	return ctx.em.Edge(spec)
 }
 
 // applyGoReceiverName preserves a local selector receiver for resolver-side value-flow binding.
 // Imported package qualifiers are not object receivers and remain represented by import metadata.
-func applyGoReceiverName(edge *basetypes.Edge, c goDeferredCall, imports map[string]string) {
-	if edge == nil || !c.isSelector || c.receiver == "" || strings.ContainsAny(c.receiver, ".()[]") {
+func applyGoReceiverName(spec *tsemitter.EdgeSpec, c goDeferredCall, imports map[string]string) {
+	if spec == nil || !c.isSelector || c.receiver == "" || strings.ContainsAny(c.receiver, ".()[]") {
 		return
 	}
 	if _, imported := imports[c.receiver]; imported {
 		return
 	}
-	ensureGoEdgeMeta(edge)[basetypes.MetaReceiver] = c.receiver
+	ensureGoEdgeSpecMeta(spec)[basetypes.MetaReceiver] = c.receiver
 }
 
 // applyGoReceiverOwnership marks whether the call acts on the current method receiver or its fields
-func applyGoReceiverOwnership(edge *basetypes.Edge, c goDeferredCall, ctx goAdvancedCallCtx) {
+func applyGoReceiverOwnership(spec *tsemitter.EdgeSpec, c goDeferredCall, ctx goAdvancedCallCtx) {
 	// recv_self/recv_field attribution: determine if the call acts on the current method receiver
 	recvName := ctx.recvNameByID[ctx.callerID]
 	if recvName == "" || !c.isSelector {
 		return
 	}
 	if c.receiver == recvName {
-		ensureGoEdgeMeta(edge)[basetypes.MetaRecvSelf] = true
+		ensureGoEdgeSpecMeta(spec)[basetypes.MetaRecvSelf] = true
 		return
 	}
 	if f, ok := ownReceiverField(c.receiver, recvName); ok {
-		ensureGoEdgeMeta(edge)[basetypes.MetaRecvField] = f
+		ensureGoEdgeSpecMeta(spec)[basetypes.MetaRecvField] = f
 	}
 }
 
 // applyGoReceiverType supplements receiver_type metadata for selector calls
-func applyGoReceiverType(edge *basetypes.Edge, c goDeferredCall, ctx goAdvancedCallCtx) {
+func applyGoReceiverType(spec *tsemitter.EdgeSpec, c goDeferredCall, ctx goAdvancedCallCtx) {
 	if !c.isSelector {
 		return
 	}
 	if recvType, ok := ctx.lookupRecvType(ctx.callerID, c.receiver); ok {
-		basetypes.StampReceiverTypeEvidence(ensureGoEdgeMeta(edge), ctx.em.Result, recvType, basetypes.ReceiverEvidenceTyped)
+		basetypes.StampReceiverTypeEvidence(ensureGoEdgeSpecMeta(spec), ctx.em.Result, recvType, basetypes.ReceiverEvidenceTyped)
 		return
 	}
 	if fieldType := goReceiverFieldCallType(c.receiver, ctx); fieldType != "" {
-		basetypes.StampReceiverTypeEvidence(ensureGoEdgeMeta(edge), ctx.em.Result, fieldType, basetypes.ReceiverEvidenceTyped)
+		basetypes.StampReceiverTypeEvidence(ensureGoEdgeSpecMeta(spec), ctx.em.Result, fieldType, basetypes.ReceiverEvidenceTyped)
 		return
 	}
 	if !strings.Contains(c.receiver, ".") && !strings.Contains(c.receiver, "(") {
 		return
 	}
 	if factory, ok := goStdlibChainFactory(c.receiver, ctx.imports); ok {
-		meta := ensureGoEdgeMeta(edge)
+		meta := ensureGoEdgeSpecMeta(spec)
 		basetypes.StampReceiverTypeEvidence(meta, ctx.em.Result, factory.ReturnType, basetypes.ReceiverEvidenceNone)
 		meta[basetypes.MetaImportPath] = factory.PackagePath
 		return
@@ -244,7 +239,7 @@ func applyGoReceiverType(edge *basetypes.Edge, c goDeferredCall, ctx goAdvancedC
 	// Chain type resolution fallback
 	composed := composeGoCallTypeEnv(ctx.tenv, ctx.paramsByFunc[ctx.callerID])
 	if chainType := langutils.ResolveChainType(c.receiver, composed, ctx.em.Result); chainType != "" {
-		meta := ensureGoEdgeMeta(edge)
+		meta := ensureGoEdgeSpecMeta(spec)
 		basetypes.StampReceiverTypeEvidence(meta, ctx.em.Result, chainType, basetypes.ReceiverEvidenceNone)
 	}
 }
@@ -290,11 +285,11 @@ func composeGoCallTypeEnv(base, scope typeEnv) typeEnv {
 }
 
 // attachGoTemporalArgNamesForCaller supplements argument name metadata for Temporal wrapper tracking
-func attachGoTemporalArgNamesForCaller(h *GoHandler, edge *basetypes.Edge, c goDeferredCall, ctx goAdvancedCallCtx) {
+func attachGoTemporalArgNamesForCaller(h *GoHandler, spec *tsemitter.EdgeSpec, c goDeferredCall, ctx goAdvancedCallCtx) {
 	// Call argument name metadata (for wrapper tracking)
 	callerParams := ctx.paramNamesByFunc[ctx.callerID]
 	if len(callerParams) > 0 {
-		h.attachGoTemporalCallArgNames(edge, c, c.callNode, ctx.src, callerParams)
+		h.attachGoTemporalCallArgNames(spec, c, c.callNode, ctx.src, callerParams)
 	}
 }
 
@@ -325,45 +320,45 @@ func buildGoTemporalWrapperEdge(c goDeferredCall, ctx goAdvancedCallCtx) *basety
 	if c.tempLocal {
 		wrapperMeta[basetypes.MetaTemporalLocal] = true
 	}
-	wrapperEdge := ctx.em.Edge(tsemitter.EdgeSpec{
+	spec := tsemitter.EdgeSpec{
 		From: ctx.callerID, To: wrapperTarget,
 		Kind: basetypes.EdgeCalls, SourceFile: ctx.em.FilePath, Line: c.line, SourceNode: c.callNode,
 		Vias: []string{basetypes.ViaTemporalStub}, Meta: wrapperMeta,
-	})
-	attachGoTemporalWrapperArgNames(wrapperEdge, c, ctx)
-	return wrapperEdge
+	}
+	attachGoTemporalWrapperArgNames(&spec, c, ctx)
+	return ctx.em.Edge(spec)
 }
 
 // attachGoTemporalWrapperArgNames supplements the call argument names on the Temporal wrapper edge
-func attachGoTemporalWrapperArgNames(edge *basetypes.Edge, c goDeferredCall, ctx goAdvancedCallCtx) {
+func attachGoTemporalWrapperArgNames(spec *tsemitter.EdgeSpec, c goDeferredCall, ctx goAdvancedCallCtx) {
 	// Attach arg_names metadata to the wrapper edge
 	callerParams, ok := ctx.paramNamesByFunc[ctx.callerID]
 	if !ok || len(callerParams) == 0 {
 		return
 	}
 	if names, ok := goTemporalCallArgNames(c.callNode, ctx.src, callerParams); ok {
-		edge.Meta[basetypes.MetaArgNames] = names
+		spec.Meta[basetypes.MetaArgNames] = names
 		if c.isSelector {
-			edge.Meta[basetypes.MetaCallee] = c.method
+			spec.Meta[basetypes.MetaCallee] = c.method
 		} else if c.callName != "" {
-			edge.Meta[basetypes.MetaCallee] = c.callName
+			spec.Meta[basetypes.MetaCallee] = c.callName
 		}
 	}
 }
 
 // applyGoTemporalAdvancedMeta supplements Temporal metadata based on the matching branch
-func (h *GoHandler) applyGoTemporalAdvancedMeta(edge *basetypes.Edge, c goDeferredCall) {
+func (h *GoHandler) applyGoTemporalAdvancedMeta(spec *tsemitter.EdgeSpec, c goDeferredCall) {
 	// Temporal metadata: only apply the matching branch
 	if c.tempKind != "" && !strings.HasPrefix(c.tempKind, "register_") {
-		h.applyGoTemporalDispatchMeta(edge, c)
+		h.applyGoTemporalDispatchMeta(spec, c)
 	} else if c.tempRegisteredName != "" || strings.HasPrefix(c.tempKind, "register_") {
-		h.applyGoTemporalRegisterMeta(edge, c)
+		h.applyGoTemporalRegisterMeta(spec, c)
 	} else if c.tempHandlerKind != "" {
-		h.applyGoTemporalHandlerMeta(edge, c)
+		h.applyGoTemporalHandlerMeta(spec, c)
 	} else if c.tempOutKind != "" {
-		h.applyGoTemporalSignalQueryMeta(edge, c)
+		h.applyGoTemporalSignalQueryMeta(spec, c)
 	} else if c.tempStartName != "" {
-		h.applyGoTemporalStartMeta(edge, c)
+		h.applyGoTemporalStartMeta(spec, c)
 	}
 }
 

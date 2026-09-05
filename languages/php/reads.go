@@ -64,10 +64,11 @@ func (h *PhpHandler) phpEmitFieldReads(propExprs []phpDeferredPropExpr, tenv *ph
 			recv = receiverType
 		}
 		toTarget := basetypes.ToNode{NodeKind: basetypes.KindField, Name: expr.name, TypeName: recv, Language: basetypes.LanguagePHP, IsResolved: false}
-		edge := em.Edge(tsemitter.EdgeSpec{Kind: basetypes.EdgeReads, Line: expr.line, From: callerID, To: toTarget})
+		var meta map[string]any
 		if receiverType != "" {
-			edge.Meta[basetypes.MetaReceiverType] = receiverType
+			meta = map[string]any{basetypes.MetaReceiverType: receiverType}
 		}
+		edge := em.Edge(tsemitter.EdgeSpec{Kind: basetypes.EdgeReads, Line: expr.line, From: callerID, To: toTarget, Meta: meta})
 		em.Result.AddEdge(edge)
 	}
 }
@@ -91,10 +92,11 @@ func (h *PhpHandler) phpEmitFieldWrites(propExprs []phpDeferredPropExpr, tenv *p
 			recv = receiverType
 		}
 		toTarget := basetypes.ToNode{NodeKind: basetypes.KindField, Name: expr.name, TypeName: recv, Language: basetypes.LanguagePHP, IsResolved: false}
-		edge := em.Edge(tsemitter.EdgeSpec{Kind: basetypes.EdgeWrites, Line: expr.line, From: callerID, To: toTarget})
+		var meta map[string]any
 		if receiverType != "" {
-			edge.Meta[basetypes.MetaReceiverType] = receiverType
+			meta = map[string]any{basetypes.MetaReceiverType: receiverType}
 		}
+		edge := em.Edge(tsemitter.EdgeSpec{Kind: basetypes.EdgeWrites, Line: expr.line, From: callerID, To: toTarget, Meta: meta})
 		em.Result.AddEdge(edge)
 	}
 }

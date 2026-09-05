@@ -126,6 +126,109 @@ func TestLanguageCodeDoesNotApplyClassificationAfterEdgeConstruction(t *testing.
 	}
 }
 
+func TestOnlyEndpointResolutionMayMutateConstructedEdges(t *testing.T) {
+	_, current, _, ok := runtime.Caller(0)
+	if !ok {
+		t.Fatal("locate test source")
+	}
+	languagesRoot := filepath.Join(filepath.Dir(filepath.Dir(current)), "languages")
+	mutationAllowed := map[string]bool{
+		"call_endpoints.go":       true,
+		"capture_endpoints.go":    true,
+		"empty_kind_endpoints.go": true,
+		"field_endpoints.go":      true,
+		"local_bindings.go":       true,
+		"parser_owned_nodes.go":   true,
+		"symbol_endpoints.go":     true,
+		"value_references.go":     true,
+	}
+	edgeParameterAllowed := map[string]bool{
+		"call_endpoints.go":         true,
+		"capture_endpoints.go":      true,
+		"empty_kind_endpoints.go":   true,
+		"field_endpoints.go":        true,
+		"parser_owned_builtin.go":   true,
+		"parser_owned_constants.go": true,
+		"parser_owned_helpers.go":   true,
+		"parser_owned_nodes.go":     true,
+		"parser_owned_std.go":       true,
+		"symbol_endpoints.go":       true,
+		"value_references.go":       true,
+	}
+	mutableFields := map[string]bool{
+		"From": true, "To": true, "TargetModuleClass": true, "ResolutionState": true,
+		"TargetRelation": true, "ResolutionEvidence": true, "BoundaryKind": true,
+		"SourceFile": true, "Line": true, "SourceCol": true, "ArgCount": true,
+		"Origin": true, "CrossRepo": true, "Vias": true, "Alias": true, "Meta": true,
+	}
+	fset := token.NewFileSet()
+	err := filepath.WalkDir(languagesRoot, func(path string, entry fs.DirEntry, walkErr error) error {
+		if walkErr != nil {
+			return walkErr
+		}
+		if entry.IsDir() || !strings.HasSuffix(path, ".go") || strings.HasSuffix(path, "_test.go") {
+			return nil
+		}
+		baseName := filepath.Base(path)
+		file, err := parser.ParseFile(fset, path, nil, 0)
+		if err != nil {
+			return err
+		}
+		ast.Inspect(file, func(node ast.Node) bool {
+			switch current := node.(type) {
+			case *ast.FuncDecl:
+				if current.Type.Params != nil {
+					for _, parameter := range current.Type.Params.List {
+						if isBaseTypesEdgePointer(parameter.Type) && !edgeParameterAllowed[baseName] {
+							t.Errorf("non-endpoint language code accepts a constructed Edge: %s:%d", path, fset.Position(parameter.Pos()).Line)
+						}
+					}
+				}
+			case *ast.AssignStmt:
+				for _, target := range current.Lhs {
+					field, root := assignedEdgeField(target)
+					if mutableFields[field] && strings.Contains(strings.ToLower(root), "edge") && !mutationAllowed[baseName] {
+						t.Errorf("non-endpoint language code mutates Edge.%s: %s:%d", field, path, fset.Position(target.Pos()).Line)
+					}
+				}
+			}
+			return true
+		})
+		return nil
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
+}
+
+func isBaseTypesEdgePointer(expr ast.Expr) bool {
+	pointer, ok := expr.(*ast.StarExpr)
+	if !ok {
+		return false
+	}
+	selector, ok := pointer.X.(*ast.SelectorExpr)
+	if !ok {
+		return false
+	}
+	packageName, packageOK := selector.X.(*ast.Ident)
+	return packageOK && packageName.Name == "basetypes" && selector.Sel.Name == "Edge"
+}
+
+func assignedEdgeField(expr ast.Expr) (string, string) {
+	if index, ok := expr.(*ast.IndexExpr); ok {
+		expr = index.X
+	}
+	selector, ok := expr.(*ast.SelectorExpr)
+	if !ok {
+		return "", ""
+	}
+	root, _ := selector.X.(*ast.Ident)
+	if root == nil {
+		return "", ""
+	}
+	return selector.Sel.Name, root.Name
+}
+
 func TestLanguageCallAndImportEdgesDeclareSourceOccurrence(t *testing.T) {
 	_, current, _, ok := runtime.Caller(0)
 	if !ok {

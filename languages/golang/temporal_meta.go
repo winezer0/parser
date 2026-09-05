@@ -2,6 +2,7 @@ package golang
 
 import (
 	"github.com/winezer0/parser/basetypes"
+	"github.com/winezer0/parser/tsemitter"
 	sitter "github.com/winezer0/parser/tsitter"
 )
 
@@ -58,22 +59,20 @@ func goTemporalNthArgName(callNode *sitter.Node, n int, src []byte) string {
 
 // applyGoTemporalHandlerMeta marks the Temporal handler metadata on the call side
 // via=temporal.handler, temporal_kind=query/signal/update, temporal_name=handler name
-func (h *GoHandler) applyGoTemporalHandlerMeta(edge *basetypes.Edge, c goDeferredCall) {
-	if edge == nil || c.tempHandlerKind == "" || c.tempName == "" {
+func (h *GoHandler) applyGoTemporalHandlerMeta(spec *tsemitter.EdgeSpec, c goDeferredCall) {
+	if spec == nil || c.tempHandlerKind == "" || c.tempName == "" {
 		return
 	}
-	if edge.Meta == nil {
-		edge.Meta = make(map[string]any)
-	}
-	edge.Vias = []string{basetypes.ViaTemporalHandler}
-	edge.Meta[basetypes.MetaTemporalKind] = c.tempHandlerKind
-	edge.Meta[basetypes.MetaTemporalName] = c.tempName
+	meta := ensureGoEdgeSpecMeta(spec)
+	spec.Vias = []string{basetypes.ViaTemporalHandler}
+	meta[basetypes.MetaTemporalKind] = c.tempHandlerKind
+	meta[basetypes.MetaTemporalName] = c.tempName
 }
 
 // applyGoTemporalSignalQueryMeta marks outbound signal/query metadata on the call side
 // via=temporal.signal-send or temporal.query-call
-func (h *GoHandler) applyGoTemporalSignalQueryMeta(edge *basetypes.Edge, c goDeferredCall) {
-	if edge == nil || c.tempOutKind == "" || c.tempName == "" {
+func (h *GoHandler) applyGoTemporalSignalQueryMeta(spec *tsemitter.EdgeSpec, c goDeferredCall) {
+	if spec == nil || c.tempOutKind == "" || c.tempName == "" {
 		return
 	}
 	var via string
@@ -85,26 +84,22 @@ func (h *GoHandler) applyGoTemporalSignalQueryMeta(edge *basetypes.Edge, c goDef
 	default:
 		return
 	}
-	if edge.Meta == nil {
-		edge.Meta = make(map[string]any)
-	}
-	edge.Vias = []string{via}
-	edge.Meta[basetypes.MetaTemporalKind] = c.tempOutKind
-	edge.Meta[basetypes.MetaTemporalName] = c.tempName
+	meta := ensureGoEdgeSpecMeta(spec)
+	spec.Vias = []string{via}
+	meta[basetypes.MetaTemporalKind] = c.tempOutKind
+	meta[basetypes.MetaTemporalName] = c.tempName
 }
 
 // applyGoTemporalStartMeta marks the workflow start metadata on the call side
 // via=temporal.start, temporal_kind=workflow, temporal_name=Started workflow name
-func (h *GoHandler) applyGoTemporalStartMeta(edge *basetypes.Edge, c goDeferredCall) {
-	if edge == nil || c.tempStartName == "" {
+func (h *GoHandler) applyGoTemporalStartMeta(spec *tsemitter.EdgeSpec, c goDeferredCall) {
+	if spec == nil || c.tempStartName == "" {
 		return
 	}
-	if edge.Meta == nil {
-		edge.Meta = make(map[string]any)
-	}
-	edge.Vias = []string{basetypes.ViaTemporalStart}
-	edge.Meta[basetypes.MetaTemporalKind] = "workflow"
-	edge.Meta[basetypes.MetaTemporalName] = c.tempStartName
+	meta := ensureGoEdgeSpecMeta(spec)
+	spec.Vias = []string{basetypes.ViaTemporalStart}
+	meta[basetypes.MetaTemporalKind] = "workflow"
+	meta[basetypes.MetaTemporalName] = c.tempStartName
 }
 
 // goTemporalCallArgNames extracts the call parameter name list for wrapper-following
@@ -152,18 +147,16 @@ func goTemporalCallArgNames(callNode *sitter.Node, src []byte, callerParams map[
 }
 
 // attachGoTemporalCallArgNames attaches arg_names + callee metadata to the call side
-func (h *GoHandler) attachGoTemporalCallArgNames(edge *basetypes.Edge, c goDeferredCall, callNode *sitter.Node, src []byte, callerParams map[string]bool) {
+func (h *GoHandler) attachGoTemporalCallArgNames(spec *tsemitter.EdgeSpec, c goDeferredCall, callNode *sitter.Node, src []byte, callerParams map[string]bool) {
 	names, ok := goTemporalCallArgNames(callNode, src, callerParams)
 	if !ok {
 		return
 	}
-	if edge.Meta == nil {
-		edge.Meta = make(map[string]any)
-	}
-	edge.Meta[basetypes.MetaArgNames] = names
+	meta := ensureGoEdgeSpecMeta(spec)
+	meta[basetypes.MetaArgNames] = names
 	if c.isSelector {
-		edge.Meta[basetypes.MetaCallee] = c.method
+		meta[basetypes.MetaCallee] = c.method
 	} else if c.callName != "" {
-		edge.Meta[basetypes.MetaCallee] = c.callName
+		meta[basetypes.MetaCallee] = c.callName
 	}
 }

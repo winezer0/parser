@@ -3,7 +3,6 @@ package golang
 import (
 	"strings"
 
-	"github.com/winezer0/parser/basetypes"
 	sitter "github.com/winezer0/parser/tsitter"
 )
 
@@ -116,20 +115,4 @@ func goGRPCImplType(node *sitter.Node, src []byte, tenv typeEnv) string {
 		return normalizeGoTypeName(tenv[node.Content(src)])
 	}
 	return ""
-}
-
-// applyGoGRPCRegisterMeta resolves the implementation type of the gRPC server registration call
-func (h *GoHandler) applyGoGRPCRegisterMeta(edge *basetypes.Edge, c goDeferredCall, src []byte, tenv typeEnv) {
-	if edge == nil || c.grpcRegService == "" || c.grpcRegArgNode == nil {
-		return
-	}
-	impl := goGRPCImplType(c.grpcRegArgNode, src, tenv)
-	if impl == "" {
-		return
-	}
-	if edge.Meta == nil {
-		edge.Meta = map[string]any{}
-	}
-	edge.Meta[basetypes.MetaGRPCRegisterService] = c.grpcRegService
-	edge.Meta[basetypes.MetaGRPCRegisterImpl] = impl
 }

@@ -181,17 +181,6 @@ func isLastNamedChild(parent, child *sitter.Node) bool {
 	return last != nil && sameSpan(last, child)
 }
 
-// StampReturnUsage records the return-value usage label on the call edge Meta.
-func StampReturnUsage(e *basetypes.Edge, usage string) {
-	if e == nil || usage == "" {
-		return
-	}
-	if e.Meta == nil {
-		e.Meta = map[string]any{}
-	}
-	e.Meta[basetypes.MetaReturnUsage] = usage
-}
-
 func kindSet(kinds ...string) map[string]bool {
 	m := make(map[string]bool, len(kinds))
 	for _, k := range kinds {

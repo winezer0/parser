@@ -362,8 +362,9 @@ func (h *GoHandler) ProcessCalls(src []byte, em *tsemitter.NodeEmitter, ctx *bas
 				NodeKind: basetypes.KindMethod,
 				ArgCount: langutils.CountFieldArguments(c.callNode, "arguments"),
 			}
-			edge := em.Edge(tsemitter.EdgeSpec{From: callerID, To: toNode, Kind: basetypes.EdgeCalls, Line: c.line, SourceNode: c.callNode, Vias: []string{basetypes.ViaGRPCStub}, Meta: map[string]any{basetypes.MetaGRPCService: svc, basetypes.MetaGRPCMethod: c.method}, Classification: basetypes.TargetClassification{State: basetypes.ResolutionUnresolved, Evidence: basetypes.EvidenceExplicitImport}})
-			h.stampGoReturnUsage(edge, c, callerID, src, paramNamesByFunc)
+			spec := tsemitter.EdgeSpec{From: callerID, To: toNode, Kind: basetypes.EdgeCalls, Line: c.line, SourceNode: c.callNode, Vias: []string{basetypes.ViaGRPCStub}, Meta: map[string]any{basetypes.MetaGRPCService: svc, basetypes.MetaGRPCMethod: c.method}, Classification: basetypes.TargetClassification{State: basetypes.ResolutionUnresolved, Evidence: basetypes.EvidenceExplicitImport}}
+			h.stampGoReturnUsage(&spec, c, callerID, src, paramNamesByFunc)
+			edge := em.Edge(spec)
 			em.Result.AddEdge(edge)
 			continue
 		}

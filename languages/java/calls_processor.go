@@ -2,7 +2,6 @@ package java
 
 import (
 	"github.com/winezer0/parser/basetypes"
-	"github.com/winezer0/parser/languages/langutils"
 	"github.com/winezer0/parser/tsemitter"
 )
 
@@ -31,15 +30,16 @@ func (h *JavaHandler) ProcessCalls(src []byte, em *tsemitter.NodeEmitter, ctx *b
 		toNode := basetypes.ToNode{NodeKind: basetypes.KindMethod, Method: c.name, PkgName: "*", Language: basetypes.LanguageJava, IsResolved: false}
 		toNode.Name = c.name
 		toNode.ArgCount = c.argCount
-		edge := em.Edge(tsemitter.EdgeSpec{From: callerID, To: toNode, Kind: basetypes.EdgeCalls, Line: c.line, SourceNode: c.callNode, Classification: basetypes.TargetClassification{State: basetypes.ResolutionUnresolved}})
-
+		meta := map[string]any{}
 		if c.isSelector {
 			if recvType, evidence := h.resolveJavaCallReceiverType(c.receiver, c.callNode, src, hc.tenv, em.Result); recvType != "" {
-				edge.Meta = map[string]any{}
-				basetypes.StampReceiverTypeEvidence(edge.Meta, em.Result, recvType, evidence)
+				basetypes.StampReceiverTypeEvidence(meta, em.Result, recvType, evidence)
 			}
 		}
-		langutils.StampReturnUsage(edge, c.returnUsage)
+		if c.returnUsage != "" {
+			meta[basetypes.MetaReturnUsage] = c.returnUsage
+		}
+		edge := em.Edge(tsemitter.EdgeSpec{From: callerID, To: toNode, Kind: basetypes.EdgeCalls, Line: c.line, SourceNode: c.callNode, Meta: meta, Classification: basetypes.TargetClassification{State: basetypes.ResolutionUnresolved}})
 		em.Result.AddEdge(edge)
 
 		if c.tempStartWorkflow != "" {
@@ -51,11 +51,13 @@ func (h *JavaHandler) ProcessCalls(src []byte, em *tsemitter.NodeEmitter, ctx *b
 				basetypes.MetaTemporalKind: "workflow",
 				basetypes.MetaTemporalName: c.tempStartWorkflow,
 			}
+			if c.returnUsage != "" {
+				meta[basetypes.MetaReturnUsage] = c.returnUsage
+			}
 			startEdge := em.Edge(tsemitter.EdgeSpec{
 				From: callerID, To: startToNode, Kind: basetypes.EdgeCalls, Line: c.line, SourceNode: c.callNode,
 				Vias: []string{basetypes.ViaTemporalStart}, Meta: meta, Classification: basetypes.TargetClassification{State: basetypes.ResolutionUnresolved}})
 
-			langutils.StampReturnUsage(startEdge, c.returnUsage)
 			em.Result.AddEdge(startEdge)
 		}
 		if c.tempSignalKind != "" && hc.tenv[c.receiver] == "WorkflowStub" {
@@ -66,11 +68,14 @@ func (h *JavaHandler) ProcessCalls(src []byte, em *tsemitter.NodeEmitter, ctx *b
 			signalToNode := basetypes.ToNode{NodeKind: basetypes.KindMethod, Method: c.name, PkgName: "*", Language: basetypes.LanguageJava, IsResolved: false}
 			signalToNode.Name = c.name
 			signalToNode.ArgCount = c.argCount
+			meta := map[string]any{basetypes.MetaTemporalKind: c.tempSignalKind, basetypes.MetaTemporalName: c.tempSignalName}
+			if c.returnUsage != "" {
+				meta[basetypes.MetaReturnUsage] = c.returnUsage
+			}
 			signalEdge := em.Edge(tsemitter.EdgeSpec{
 				From: callerID, To: signalToNode, Kind: basetypes.EdgeCalls, Line: c.line, SourceNode: c.callNode,
-				Vias: []string{via}, Meta: map[string]any{basetypes.MetaTemporalKind: c.tempSignalKind, basetypes.MetaTemporalName: c.tempSignalName}, Classification: basetypes.TargetClassification{State: basetypes.ResolutionUnresolved}})
+				Vias: []string{via}, Meta: meta, Classification: basetypes.TargetClassification{State: basetypes.ResolutionUnresolved}})
 
-			langutils.StampReturnUsage(signalEdge, c.returnUsage)
 			em.Result.AddEdge(signalEdge)
 		}
 	}

@@ -167,8 +167,8 @@ func goTemporalNameFromExpr(node *sitter.Node, src []byte) string {
 
 // applyGoTemporalRegisterMeta marks the Temporal registration metadata on the call side
 // Derive kind from c.tempKind("register_activity" / "register_workflow")
-func (h *GoHandler) applyGoTemporalRegisterMeta(edge *basetypes.Edge, c goDeferredCall) {
-	if edge == nil || c.tempKind == "" || c.tempName == "" {
+func (h *GoHandler) applyGoTemporalRegisterMeta(spec *tsemitter.EdgeSpec, c goDeferredCall) {
+	if spec == nil || c.tempKind == "" || c.tempName == "" {
 		return
 	}
 	var kind string
@@ -180,31 +180,27 @@ func (h *GoHandler) applyGoTemporalRegisterMeta(edge *basetypes.Edge, c goDeferr
 	default:
 		return
 	}
-	if edge.Meta == nil {
-		edge.Meta = make(map[string]any)
-	}
-	edge.Vias = []string{basetypes.ViaTemporalRegister}
-	edge.Meta[basetypes.MetaTemporalKind] = kind
-	edge.Meta[basetypes.MetaTemporalName] = c.tempName
+	meta := ensureGoEdgeSpecMeta(spec)
+	spec.Vias = []string{basetypes.ViaTemporalRegister}
+	meta[basetypes.MetaTemporalKind] = kind
+	meta[basetypes.MetaTemporalName] = c.tempName
 	if c.tempRegisteredName != "" {
-		edge.Meta[basetypes.MetaTemporalRegisteredName] = c.tempRegisteredName
+		meta[basetypes.MetaTemporalRegisteredName] = c.tempRegisteredName
 	}
 	if c.tempRegisterPlural {
-		edge.Meta[basetypes.MetaTemporalRegisterPlural] = true
+		meta[basetypes.MetaTemporalRegisterPlural] = true
 	}
 
 }
 
-func (h *GoHandler) applyGoTemporalDispatchMeta(edge *basetypes.Edge, c goDeferredCall) {
-	if edge.Meta == nil {
-		edge.Meta = make(map[string]any)
-	}
-	edge.Vias = []string{basetypes.ViaTemporalDispatch}
+func (h *GoHandler) applyGoTemporalDispatchMeta(spec *tsemitter.EdgeSpec, c goDeferredCall) {
+	meta := ensureGoEdgeSpecMeta(spec)
+	spec.Vias = []string{basetypes.ViaTemporalDispatch}
 	if c.tempKind != "" {
-		edge.Meta[basetypes.MetaTemporalKind] = c.tempKind
+		meta[basetypes.MetaTemporalKind] = c.tempKind
 	}
 	if c.returnUsage != "" {
-		edge.Meta[basetypes.MetaTemporalReturn] = c.returnUsage
+		meta[basetypes.MetaTemporalReturn] = c.returnUsage
 	}
 }
 

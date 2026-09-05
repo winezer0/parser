@@ -4,13 +4,14 @@ import (
 	"strings"
 
 	"github.com/winezer0/parser/basetypes"
+	"github.com/winezer0/parser/tsemitter"
 	sitter "github.com/winezer0/parser/tsitter"
 )
 
 // stampGoArgumentTypes records only syntax- or environment-proven type hints.
 // Unknown arguments remain empty and never reject a candidate by themselves.
-func stampGoArgumentTypes(edge *basetypes.Edge, call goDeferredCall, tenv typeEnv, src []byte) {
-	if edge == nil || call.callNode == nil {
+func stampGoArgumentTypes(spec *tsemitter.EdgeSpec, call goDeferredCall, tenv typeEnv, src []byte) {
+	if spec == nil || call.callNode == nil {
 		return
 	}
 	arguments := call.callNode.ChildByFieldName("arguments")
@@ -21,12 +22,7 @@ func stampGoArgumentTypes(edge *basetypes.Edge, call goDeferredCall, tenv typeEn
 	for i := 0; i < int(arguments.NamedChildCount()); i++ {
 		types = append(types, goArgumentTypeHint(arguments.NamedChild(i), tenv, src))
 	}
-	meta := edge.Meta
-	if meta == nil {
-		meta = make(map[string]any)
-		edge.Meta = meta
-	}
-	meta[basetypes.MetaArgTypes] = types
+	ensureGoEdgeSpecMeta(spec)[basetypes.MetaArgTypes] = types
 }
 
 func goArgumentTypeHint(node *sitter.Node, tenv typeEnv, src []byte) string {
