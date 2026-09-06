@@ -259,7 +259,7 @@ class User { List<String> values; }
 	}
 	for _, fact := range result.ImportBindingFacts {
 		if fact.ImportPath == "java/util/*" {
-			if fact.BindingKind != basetypes.ImportBindingKindWildcard || fact.LocalName != "*" || fact.ImportedName != "*" {
+			if fact.BindingKind != basetypes.ImportBindingKindWildcard || fact.LocalName != "" || fact.ImportedName != "*" {
 				t.Fatalf("wildcard binding = %#v", fact)
 			}
 			return

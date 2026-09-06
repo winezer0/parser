@@ -32,15 +32,23 @@ func UniqueImportBindingForLocalName(facts []ImportBindingFact, localName string
 func NormalizeImportBindingFacts(facts []ImportBindingFact) ([]ImportBindingFact, error) {
 	valid := make([]ImportBindingFact, 0, len(facts))
 	for _, fact := range facts {
+		fact.RawImportPath = strings.TrimSpace(fact.RawImportPath)
 		fact.ImportPath = strings.TrimSpace(fact.ImportPath)
 		fact.LocalName = strings.TrimSpace(fact.LocalName)
 		fact.ImportedName = strings.TrimSpace(fact.ImportedName)
+		fact.ExportedName = strings.TrimSpace(fact.ExportedName)
 		fact.DeclaredPackageName = strings.TrimSpace(fact.DeclaredPackageName)
-		if fact.ImportPath == "" || fact.LocalName == "" {
-			return nil, fmt.Errorf("import binding: import path and local name are required")
-		}
 		if !IsImportBindingKind(fact.BindingKind) {
 			return nil, fmt.Errorf("import binding: unsupported binding kind %q", fact.BindingKind)
+		}
+		if fact.BindingKind != ImportBindingKindDynamic && fact.ImportPath == "" {
+			return nil, fmt.Errorf("import binding: import path is required for %s", fact.BindingKind)
+		}
+		if fact.BindingKind == ImportBindingKindDynamic && fact.ImportPath == "" && fact.RawImportPath == "" {
+			return nil, fmt.Errorf("import binding: dynamic import requires raw import path")
+		}
+		if importBindingFactRequiresLocalName(fact.BindingKind) && fact.LocalName == "" {
+			return nil, fmt.Errorf("import binding: local name is required for %s", fact.BindingKind)
 		}
 		if fact.ResolutionSource == "" {
 			fact.ResolutionSource = ImportBindingSourceParserHeuristic
@@ -70,12 +78,16 @@ func NormalizeImportBindingFacts(facts []ImportBindingFact) ([]ImportBindingFact
 	result := make([]ImportBindingFact, 0, len(valid))
 	byLocal := make(map[string]ImportBindingFact)
 	for _, fact := range valid {
-		identity := fact.ImportPath + "\x00" + fact.LocalName + "\x00" + fact.ImportedName + "\x00" + fact.DeclaredPackageName + "\x00" + fmt.Sprintf("%d:%d", fact.StartLine, fact.StartCol)
+		identity := fact.RawImportPath + "\x00" + fact.ImportPath + "\x00" + fact.LocalName + "\x00" + fact.ImportedName + "\x00" + fact.ExportedName + "\x00" + fact.DeclaredPackageName + "\x00" + fmt.Sprintf("%d:%d", fact.StartLine, fact.StartCol)
 		if _, ok := seen[identity]; ok {
 			continue
 		}
 		seen[identity] = struct{}{}
 		localKey := fmt.Sprintf("%d:%d:%s", fact.StartLine, fact.StartCol, fact.LocalName)
+		if fact.LocalName == "" {
+			result = append(result, fact)
+			continue
+		}
 		if prior, exists := byLocal[localKey]; exists && (prior.ImportPath != fact.ImportPath || prior.ImportedName != fact.ImportedName || prior.DeclaredPackageName != fact.DeclaredPackageName) {
 			return nil, fmt.Errorf("import binding conflict: local name %q maps to both %s/%s and %s/%s", fact.LocalName, prior.ImportPath, prior.ImportedName, fact.ImportPath, fact.ImportedName)
 		}
@@ -89,4 +101,14 @@ func NormalizeImportBindingFacts(facts []ImportBindingFact) ([]ImportBindingFact
 		ordinals[location]++
 	}
 	return result, nil
+}
+
+func importBindingFactRequiresLocalName(kind string) bool {
+	switch kind {
+	case ImportBindingKindPackage, ImportBindingKindDefault, ImportBindingKindNamed,
+		ImportBindingKindNamespace, ImportBindingKindStaticMember:
+		return true
+	default:
+		return false
+	}
 }

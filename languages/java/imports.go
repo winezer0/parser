@@ -15,14 +15,16 @@ func (h *JavaHandler) emitImport(m prequery.QueryResult, em *tsemitter.NodeEmitt
 	}
 	importPath := strings.ReplaceAll(pathCap.Text, ".", "/")
 	declaration := ""
+	isStatic := false
 	if def := m.Captures["import.def"]; def != nil && def.Node != nil {
 		declaration = strings.TrimSpace(def.Node.Content(src))
+		isStatic = strings.HasPrefix(declaration, "import static")
 		importPath = javaImportPath(declaration, importPath)
 	}
 	line := pathCap.StartLine + 1
 	importSource := javaImportSource(pathCap.Text)
 	importPath, importSource = em.ApplyImportContext(importPath, importSource)
-	packagePath, importedName, bindingKind := javaImportBinding(importPath)
+	packagePath, importedName, bindingKind := javaImportBinding(importPath, isStatic)
 	importID :=
 
 		em.ToNodeID(basetypes.ToNode{
@@ -54,8 +56,13 @@ func (h *JavaHandler) emitImport(m prequery.QueryResult, em *tsemitter.NodeEmitt
 
 	em.Result.AddEdge(edgeImport)
 	if importedName != "" {
+		localName := importedName
+		if bindingKind == basetypes.ImportBindingKindWildcard {
+			localName = ""
+		}
 		em.Result.AddImportBindingFact(basetypes.ImportBindingFact{
-			ImportPath: packagePath, LocalName: importedName, ImportedName: importedName,
+			RawImportPath: importPath, ImportPath: importPath, LocalName: localName, ImportedName: importedName,
+			UnitHint:  basetypes.CodeUnitHint{UnitKind: basetypes.CodeUnitKindNamespace, LogicalPath: packagePath},
 			StartLine: line, StartCol: pathCap.StartCol, BindingKind: bindingKind,
 			ResolutionSource: basetypes.ImportBindingSourceParserHeuristic,
 			Origin:           basetypes.OriginASTResolved,
@@ -73,17 +80,20 @@ func javaImportPath(declaration, fallback string) string {
 	return strings.ReplaceAll(declaration, ".", "/")
 }
 
-func javaImportBinding(importPath string) (string, string, string) {
+func javaImportBinding(importPath string, isStatic bool) (string, string, string) {
 	last := strings.LastIndex(importPath, "/")
 	if last < 0 || last == len(importPath)-1 {
 		return importPath, "", basetypes.ImportBindingKindNamed
 	}
 	name := importPath[last+1:]
 	kind := basetypes.ImportBindingKindNamed
+	if isStatic {
+		kind = basetypes.ImportBindingKindStaticMember
+	}
 	if name == "*" {
 		kind = basetypes.ImportBindingKindWildcard
 	}
-	return importPath, name, kind
+	return importPath[:last], name, kind
 }
 
 func javaImportSource(path string) basetypes.ModuleClass {

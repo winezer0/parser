@@ -116,6 +116,7 @@ func (h *TSHandler) emitImport(m prequery.QueryResult, em *tsemitter.NodeEmitter
 	var importMeta map[string]any
 	if len(bindings) == 0 {
 		importMeta = map[string]any{basetypes.MetaBindingKind: basetypes.ImportBindingKindSideEffect}
+		em.Result.AddImportBindingFact(basetypes.ImportBindingFact{RawImportPath: strings.Trim(pathCap.Text, "\"'`"), ImportPath: path, StartLine: line, StartCol: pathCap.StartCol, BindingKind: basetypes.ImportBindingKindSideEffect})
 	}
 	importEdge := em.Edge(tsemitter.EdgeSpec{From: em.FileID, To: importToNode, Kind: basetypes.EdgeImports, Line: line, SourceNode: pathCap.Node, Meta: importMeta, Classification: basetypes.ImportTargetClassification(importSource)})
 
@@ -126,7 +127,7 @@ func (h *TSHandler) emitImport(m prequery.QueryResult, em *tsemitter.NodeEmitter
 			importedName = "default"
 		}
 		if binding.Alias != "" {
-			em.Result.AddImportBindingFact(basetypes.ImportBindingFact{ImportPath: path, LocalName: binding.Alias, ImportedName: importedName, StartLine: line, StartCol: pathCap.StartCol, BindingKind: binding.BindingKind})
+			em.Result.AddImportBindingFact(basetypes.ImportBindingFact{RawImportPath: strings.Trim(pathCap.Text, "\"'`"), ImportPath: path, LocalName: binding.Alias, ImportedName: importedName, StartLine: line, StartCol: pathCap.StartCol, BindingKind: binding.BindingKind})
 		}
 		if binding.Alias != "" {
 			imports[binding.Alias] = path

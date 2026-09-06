@@ -56,10 +56,13 @@ type ConstValue struct {
 // It intentionally does not depend on graph storage types; the indexer maps it
 // to graph_store.ImportBinding before persistence.
 type ImportBindingFact struct {
+	RawImportPath       string
 	ImportPath          string
 	LocalName           string
 	ImportedName        string
+	ExportedName        string
 	DeclaredPackageName string
+	UnitHint            CodeUnitHint
 	StartLine           int
 	StartCol            int
 	BindingOrdinal      int

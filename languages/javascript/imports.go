@@ -170,6 +170,7 @@ func (h *JSHandler) emitImport(m prequery.QueryResult, em *tsemitter.NodeEmitter
 	edgeMeta := map[string]any(nil)
 	if len(bindings) == 0 {
 		edgeMeta = map[string]any{basetypes.MetaBindingKind: basetypes.ImportBindingKindSideEffect}
+		em.Result.AddImportBindingFact(basetypes.ImportBindingFact{RawImportPath: strings.Trim(pathCap.Text, "\"'`"), ImportPath: path, StartLine: line, StartCol: pathCap.StartCol, BindingKind: basetypes.ImportBindingKindSideEffect})
 	}
 	edge := em.Edge(tsemitter.EdgeSpec{From: em.FileID, To: moduleImportToNode, Kind: basetypes.EdgeImports, Line: line, SourceNode: pathCap.Node, Meta: edgeMeta, Classification: basetypes.ImportTargetClassification(importSource)})
 
@@ -182,7 +183,7 @@ func (h *JSHandler) emitImport(m prequery.QueryResult, em *tsemitter.NodeEmitter
 		if importedName == "" {
 			importedName = "default"
 		}
-		em.Result.AddImportBindingFact(basetypes.ImportBindingFact{ImportPath: path, LocalName: binding.Alias, ImportedName: importedName, StartLine: line, BindingKind: binding.BindingKind})
+		em.Result.AddImportBindingFact(basetypes.ImportBindingFact{RawImportPath: strings.Trim(pathCap.Text, "\"'`"), ImportPath: path, LocalName: binding.Alias, ImportedName: importedName, StartLine: line, BindingKind: binding.BindingKind})
 		bindingImportToNode := basetypes.ToNode{NodeKind: basetypes.KindImport, PkgName: path, Name: binding.ImportedName, ImportType: basetypes.ImportTypeModule, Language: basetypes.LanguageJavaScript, IsResolved: false, Alias: binding.Alias}
 		bindingMeta := map[string]any(nil)
 		if binding.ImportedName != "" && binding.ImportedName != binding.Alias {
@@ -231,6 +232,7 @@ func (h *JSHandler) emitDynamicImport(m prequery.QueryResult, em *tsemitter.Node
 	edge := em.Edge(tsemitter.EdgeSpec{From: em.FileID, To: toNode, Kind: basetypes.EdgeImports, Line: line, SourceNode: pathCap.Node, Meta: map[string]any{basetypes.MetaBindingKind: basetypes.ImportBindingKindDynamic}, Classification: basetypes.ImportTargetClassification(importSource)})
 
 	em.Result.AddEdge(edge)
+	em.Result.AddImportBindingFact(basetypes.ImportBindingFact{RawImportPath: strings.Trim(pathCap.Text, "\"'`"), ImportPath: path, StartLine: line, StartCol: pathCap.StartCol, BindingKind: basetypes.ImportBindingKindDynamic})
 }
 
 func (h *JSHandler) emitReExport(m prequery.QueryResult, em *tsemitter.NodeEmitter, src []byte) {
@@ -265,6 +267,11 @@ func (h *JSHandler) emitReExport(m prequery.QueryResult, em *tsemitter.NodeEmitt
 	}))
 	em.Result.AddEdge(em.Edge(tsemitter.EdgeSpec{From: em.FileID, To: basetypes.ToNode{ID: reexportNodeID, IsResolved: true}, Kind: basetypes.EdgeContains, Line: line}))
 	for _, binding := range jsReExportBindings(m.Captures["reexport.def"].Node.Content(src)) {
+		em.Result.AddImportBindingFact(basetypes.ImportBindingFact{
+			RawImportPath: strings.Trim(pathCap.Text, "\"'`"), ImportPath: path,
+			ImportedName: binding.imported, ExportedName: binding.exported,
+			StartLine: line, StartCol: pathCap.StartCol, BindingKind: basetypes.ImportBindingKindReExport,
+		})
 		toNode := basetypes.ToNode{NodeKind: basetypes.KindImport, PkgName: path, Name: binding.imported, ImportType: basetypes.ImportTypeModule, Language: basetypes.LanguageJavaScript, IsResolved: false}
 		reexportEdge := em.Edge(tsemitter.EdgeSpec{
 			From: em.FileID, To: toNode, Kind: basetypes.EdgeReExports, Line: line,

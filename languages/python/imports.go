@@ -53,7 +53,7 @@ func (h *PyHandler) emitImport(
 	}
 	importEdge := em.Edge(tsemitter.EdgeSpec{From: em.FileID, To: importToNode, Kind: basetypes.EdgeImports, Line: line, SourceNode: stmt, Meta: importMeta, Classification: basetypes.ImportTargetClassification(importSource), Alias: alias})
 
-	em.Result.AddImportBindingFact(basetypes.ImportBindingFact{ImportPath: name, LocalName: localName, ImportedName: "", StartLine: line, StartCol: int(stmt.StartPoint().Column), BindingKind: basetypes.ImportBindingKindPackage})
+	em.Result.AddImportBindingFact(basetypes.ImportBindingFact{RawImportPath: name, ImportPath: name, LocalName: localName, ImportedName: "", StartLine: line, StartCol: int(stmt.StartPoint().Column), BindingKind: basetypes.ImportBindingKindPackage})
 	em.Result.AddEdge(importEdge)
 	firstSegment := displayName
 	if alias != "" {
@@ -138,6 +138,10 @@ func (h *PyHandler) emitImportFrom(
 	edgeMeta := map[string]any(nil)
 	if len(bindings) == 0 && pyImportFromHasWildcard(stmt, src) {
 		edgeMeta = map[string]any{basetypes.MetaBindingKind: basetypes.ImportBindingKindWildcard}
+		em.Result.AddImportBindingFact(basetypes.ImportBindingFact{
+			RawImportPath: moduleCap.Content(src), ImportPath: module, ImportedName: "*",
+			StartLine: line, StartCol: int(moduleCap.StartPoint().Column), BindingKind: basetypes.ImportBindingKindWildcard,
+		})
 	}
 	edge := em.Edge(tsemitter.EdgeSpec{From: em.FileID, To: moduleToNode, Kind: basetypes.EdgeImports, Line: line, SourceNode: stmt, Meta: edgeMeta, Classification: basetypes.ImportTargetClassification(importSource)})
 
@@ -150,7 +154,7 @@ func (h *PyHandler) emitImportFrom(
 			importedName = binding.Alias
 		}
 		if importedName != "*" {
-			em.Result.AddImportBindingFact(basetypes.ImportBindingFact{ImportPath: module, LocalName: binding.Alias, ImportedName: importedName, StartLine: line, BindingKind: basetypes.ImportBindingKindNamed})
+			em.Result.AddImportBindingFact(basetypes.ImportBindingFact{RawImportPath: moduleCap.Content(src), ImportPath: module, LocalName: binding.Alias, ImportedName: importedName, StartLine: line, BindingKind: basetypes.ImportBindingKindNamed})
 		}
 	}
 	em.Result.AddEdge(edge)

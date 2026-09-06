@@ -137,6 +137,7 @@ func (h *PhpHandler) extractRequireInclude(node *sitter.Node, src []byte, em *ts
 	if path == "" {
 		return
 	}
+	rawPath := path
 	line := int(node.StartPoint().Row) + 1
 	importSource := phpIncludeSource(path)
 	path, importSource = em.ApplyImportContext(path, importSource)
@@ -155,6 +156,10 @@ func (h *PhpHandler) extractRequireInclude(node *sitter.Node, src []byte, em *ts
 		Kind: basetypes.EdgeImports, SourceFile: em.FilePath, Line: line, SourceNode: node, Classification: basetypes.ImportTargetClassification(importSource)})
 
 	em.Result.AddEdge(importsEdge)
+	em.Result.AddImportBindingFact(basetypes.ImportBindingFact{
+		RawImportPath: rawPath, ImportPath: path, StartLine: line,
+		StartCol: int(node.StartPoint().Column), BindingKind: basetypes.ImportBindingKindInclude,
+	})
 }
 
 // phpExtractStringContent recursively finds the first string_content node in the AST node and returns its text.

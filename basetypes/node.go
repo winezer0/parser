@@ -41,6 +41,10 @@ type Node struct {
 	// For TypeScript: package.json name plus the module path.
 	// It is filled automatically by the language extractor through NodeEmitter.
 	PkgName string `json:"pkg_name,omitempty"`
+	// UnitID is the stable identity of the language-level code unit that owns the node.
+	UnitID string `json:"unit_id,omitempty"`
+	// UnitKind classifies the owning unit, for example package, module, namespace, crate, or header.
+	UnitKind string `json:"unit_kind,omitempty"`
 	// SystemLayer identifies whether the node is a language builtin, standard
 	// library symbol, common third-party package, or an ordinary project symbol.
 	SystemLayer SystemLayer `json:"system_layer,omitempty"`

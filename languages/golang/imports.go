@@ -127,10 +127,21 @@ func (h *GoHandler) emitImport(m prequery.QueryResult, em *tsemitter.NodeEmitter
 	em.Result.AddEdge(importEdge)
 
 	if rawAlias == "_" || rawAlias == "." {
+		bindingKind := basetypes.ImportBindingKindSideEffect
+		if rawAlias == "." {
+			bindingKind = basetypes.ImportBindingKindWildcard
+		}
+		em.Result.AddImportBindingFact(basetypes.ImportBindingFact{
+			RawImportPath: strings.Trim(pathCap.Text, `"`), ImportPath: importPath,
+			ImportedName: importedName, DeclaredPackageName: declaredPackageName,
+			StartLine: line, StartCol: pathCap.StartCol, BindingKind: bindingKind,
+			ResolutionSource: goImportBindingSource(em, importPath), Origin: goImportBindingOrigin(em, importPath),
+		})
 		return
 	}
 	em.Result.AddImportBindingFact(basetypes.ImportBindingFact{
-		ImportPath: importPath, LocalName: mapAlias, ImportedName: "", DeclaredPackageName: declaredPackageName,
+		RawImportPath: strings.Trim(pathCap.Text, `"`), ImportPath: importPath,
+		LocalName: mapAlias, ImportedName: "", DeclaredPackageName: declaredPackageName,
 		StartLine: line, StartCol: pathCap.StartCol,
 		BindingKind:      basetypes.ImportBindingKindPackage,
 		ResolutionSource: goImportBindingSource(em, importPath),

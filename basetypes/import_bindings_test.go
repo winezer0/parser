@@ -57,3 +57,27 @@ func TestNormalizeImportBindingFactsDefaultsMetadata(t *testing.T) {
 		t.Fatalf("defaults=%+v", facts[0])
 	}
 }
+
+func TestNormalizeImportBindingFactsAllowsBindinglessImports(t *testing.T) {
+	facts, err := NormalizeImportBindingFacts([]ImportBindingFact{
+		{RawImportPath: "pkg/setup", ImportPath: "pkg/setup", BindingKind: ImportBindingKindSideEffect},
+		{RawImportPath: "expression", BindingKind: ImportBindingKindDynamic},
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
+	kinds := map[string]bool{}
+	for _, fact := range facts {
+		kinds[fact.BindingKind] = true
+	}
+	if len(facts) != 2 || !kinds[ImportBindingKindSideEffect] || !kinds[ImportBindingKindDynamic] {
+		t.Fatalf("facts=%+v", facts)
+	}
+}
+
+func TestNormalizeImportBindingFactsRequiresLocalNameForNamedImport(t *testing.T) {
+	_, err := NormalizeImportBindingFacts([]ImportBindingFact{{ImportPath: "pkg", ImportedName: "Run", BindingKind: ImportBindingKindNamed}})
+	if err == nil {
+		t.Fatal("expected named import local-name validation error")
+	}
+}
