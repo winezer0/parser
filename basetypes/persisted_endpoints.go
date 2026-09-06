@@ -23,7 +23,7 @@ func shouldMaterializePersistedEndpoint(edge *Edge) bool {
 		return true
 	case EdgeCalls:
 		target := ToNodeFromID(edge.To)
-		return isPersistedSyntheticStdlibTarget(target) || isPersistedGoExternalTarget(target)
+		return isPersistedSyntheticStdlibTarget(target)
 	default:
 		return false
 	}
@@ -32,11 +32,6 @@ func shouldMaterializePersistedEndpoint(edge *Edge) bool {
 // isPersistedSyntheticStdlibTarget reports whether a parser-owned standard-library target is approved for persistence.
 func isPersistedSyntheticStdlibTarget(target ToNode) bool {
 	return target.FilePath == "" && target.PkgName == "" && target.SystemLayer == SystemLayerStdlib && target.Language == LanguageRust
-}
-
-// isPersistedGoExternalTarget reports whether a Go external target is approved for persistence.
-func isPersistedGoExternalTarget(target ToNode) bool {
-	return target.Language == LanguageGo && target.FilePath == "" && target.PkgName != ""
 }
 
 // ensureResolvedTargetNode converts one explicitly approved resolved target

@@ -123,6 +123,13 @@ func (c *ParserContext) ImportModuleID(importPath string) string {
 	if isRelativeImportPath(importPath) {
 		return c.Module.ModuleName
 	}
+	// Prefer the current module root for one of its workspace packages. A
+	// workspace package path is not a module identity; returning it here makes
+	// the same package use a different code-unit key from its declarations.
+	if moduleName := strings.TrimSpace(c.Module.ModuleName); moduleName != "" &&
+		importPathHasPrefix(normalized, moduleName) {
+		return moduleName
+	}
 	best := ""
 	for moduleID := range c.Module.Dependencies {
 		if importPathHasPrefix(normalized, moduleID) && len(moduleID) > len(best) {

@@ -69,6 +69,16 @@ func TestParserContextClassifyImportModule(t *testing.T) {
 	}
 }
 
+func TestParserContextImportModuleIDUsesCurrentModuleRoot(t *testing.T) {
+	pc := &ParserContext{Module: &ModuleContext{
+		ModuleName:    "example.com/app",
+		WorkspacePkgs: map[string]bool{"example.com/app/internal/service": true},
+	}}
+	if got := pc.ImportModuleID("example.com/app/internal/service"); got != "example.com/app" {
+		t.Fatalf("ImportModuleID() = %q, want current module root", got)
+	}
+}
+
 func TestApplyParserContextFillsOnlyMissingLanguage(t *testing.T) {
 	pc := &ParserContext{Module: &ModuleContext{Language: "go", ModuleName: "example.com/app"}}
 	node := &Node{}

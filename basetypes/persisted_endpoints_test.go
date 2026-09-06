@@ -45,6 +45,24 @@ func TestMaterializePersistedEndpointsUsesWhitelist(t *testing.T) {
 	}
 }
 
+func TestMaterializePersistedEndpointsDefersGoExternalCallTarget(t *testing.T) {
+	result := &ExtractionResult{Edges: []*Edge{{
+		Kind: EdgeCalls,
+		To: ToNode{
+			NodeKind:    KindFunction,
+			Name:        "Command",
+			PkgName:     "os/exec",
+			Language:    LanguageGo,
+			SystemLayer: SystemLayerStdlib,
+			IsResolved:  true,
+		}.ToNodeID(),
+	}}}
+	result.MaterializePersistedEndpoints()
+	if len(result.Nodes) != 0 {
+		t.Fatalf("unclassified Go target was materialized: %#v", result.Nodes)
+	}
+}
+
 func TestDetachPendingDataflowFactsRemovesOnlyPendingDataflow(t *testing.T) {
 	dataflow := &Edge{
 		From: "UNRS::[method]::[Exec]::[]::[-1]::[-1]::[Method:Exec]::[Language:go]",
