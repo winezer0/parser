@@ -205,6 +205,23 @@ fn main() {
 	t.Fatal("expected use imports edge not found")
 }
 
+func TestExtractExternalModuleDeclaration(t *testing.T) {
+	extractor := NewRustExtractor()
+	result, err := extractor.Extract("main.rs", []byte("mod alpha;\nfn main() { alpha::run(); }\n"), nil)
+	if err != nil {
+		t.Fatal(err)
+	}
+	want := basetypes.ImportBindingFact{
+		RawImportPath: "alpha", ImportPath: "alpha", LocalName: "alpha",
+		UnitHint:  basetypes.CodeUnitHint{UnitKind: basetypes.CodeUnitKindModule, LogicalPath: "alpha", DisplayName: "alpha"},
+		StartLine: 1, StartCol: 0, BindingKind: basetypes.ImportBindingKindNamespace,
+		ResolutionSource: basetypes.ImportBindingSourceParserHeuristic, Origin: basetypes.OriginASTResolved,
+	}
+	if len(result.ImportBindingFacts) != 1 || result.ImportBindingFacts[0] != want {
+		t.Fatalf("external module binding = %#v, want %#v", result.ImportBindingFacts, want)
+	}
+}
+
 func TestExtractUseAlias(t *testing.T) {
 	src := []byte(`use crate::model::User as Account;
 

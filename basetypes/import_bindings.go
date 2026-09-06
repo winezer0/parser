@@ -44,6 +44,12 @@ func NormalizeImportBindingFacts(facts []ImportBindingFact) ([]ImportBindingFact
 		if fact.BindingKind != ImportBindingKindDynamic && fact.ImportPath == "" {
 			return nil, fmt.Errorf("import binding: import path is required for %s", fact.BindingKind)
 		}
+		if fact.BindingKind != ImportBindingKindDynamic && fact.RawImportPath == "" {
+			return nil, fmt.Errorf("import binding: raw import path is required for %s", fact.BindingKind)
+		}
+		if fact.BindingKind != ImportBindingKindDynamic && !IsCodeUnitKind(fact.UnitHint.UnitKind) {
+			return nil, fmt.Errorf("import binding: valid unit hint kind is required for %s", fact.BindingKind)
+		}
 		if fact.BindingKind == ImportBindingKindDynamic && fact.ImportPath == "" && fact.RawImportPath == "" {
 			return nil, fmt.Errorf("import binding: dynamic import requires raw import path")
 		}

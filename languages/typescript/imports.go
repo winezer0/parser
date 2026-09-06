@@ -116,7 +116,7 @@ func (h *TSHandler) emitImport(m prequery.QueryResult, em *tsemitter.NodeEmitter
 	var importMeta map[string]any
 	if len(bindings) == 0 {
 		importMeta = map[string]any{basetypes.MetaBindingKind: basetypes.ImportBindingKindSideEffect}
-		em.Result.AddImportBindingFact(basetypes.ImportBindingFact{RawImportPath: strings.Trim(pathCap.Text, "\"'`"), ImportPath: path, StartLine: line, StartCol: pathCap.StartCol, BindingKind: basetypes.ImportBindingKindSideEffect})
+		em.Result.AddImportBindingFact(basetypes.ImportBindingFact{RawImportPath: strings.Trim(pathCap.Text, "\"'`"), ImportPath: path, UnitHint: em.ImportCodeUnitHint(basetypes.LanguageTypeScript, path, "", basetypes.ImportBindingKindSideEffect), StartLine: line, StartCol: pathCap.StartCol, BindingKind: basetypes.ImportBindingKindSideEffect})
 	}
 	importEdge := em.Edge(tsemitter.EdgeSpec{From: em.FileID, To: importToNode, Kind: basetypes.EdgeImports, Line: line, SourceNode: pathCap.Node, Meta: importMeta, Classification: basetypes.ImportTargetClassification(importSource)})
 
@@ -127,7 +127,7 @@ func (h *TSHandler) emitImport(m prequery.QueryResult, em *tsemitter.NodeEmitter
 			importedName = "default"
 		}
 		if binding.Alias != "" {
-			em.Result.AddImportBindingFact(basetypes.ImportBindingFact{RawImportPath: strings.Trim(pathCap.Text, "\"'`"), ImportPath: path, LocalName: binding.Alias, ImportedName: importedName, StartLine: line, StartCol: pathCap.StartCol, BindingKind: binding.BindingKind})
+			em.Result.AddImportBindingFact(basetypes.ImportBindingFact{RawImportPath: strings.Trim(pathCap.Text, "\"'`"), ImportPath: path, LocalName: binding.Alias, ImportedName: importedName, UnitHint: em.ImportCodeUnitHint(basetypes.LanguageTypeScript, path, importedName, binding.BindingKind), StartLine: line, StartCol: pathCap.StartCol, BindingKind: binding.BindingKind})
 		}
 		if binding.Alias != "" {
 			imports[binding.Alias] = path
@@ -154,6 +154,40 @@ func (h *TSHandler) emitImport(m prequery.QueryResult, em *tsemitter.NodeEmitter
 		edge := em.Edge(tsemitter.EdgeSpec{From: em.FileID, To: toNode, Kind: basetypes.EdgeImports, Line: line, SourceNode: pathCap.Node, Meta: aliasMeta, Classification: basetypes.ImportTargetClassification(importSource), Alias: alias})
 		em.Result.AddEdge(edge)
 	}
+}
+
+func (h *TSHandler) emitDynamicImport(m prequery.QueryResult, em *tsemitter.NodeEmitter) {
+	pathCap := m.Captures["dynamic_import.path"]
+	if pathCap == nil {
+		return
+	}
+	rawPath := strings.TrimSpace(pathCap.Text)
+	importPath := ""
+	if pathCap.Node != nil && (pathCap.Node.Type() == "string" || pathCap.Node.Type() == "template_string") {
+		importPath = strings.Trim(rawPath, "\"'`")
+	}
+	line := pathCap.StartLine + 1
+	importSource := tsImportSource(importPath)
+	if importPath != "" {
+		importPath, importSource = em.ApplyImportContext(importPath, importSource)
+	}
+	importNodeID := em.ToNodeID(basetypes.ToNode{
+		FilePath: em.FilePath, Name: rawPath, NodeKind: basetypes.KindImport,
+		StartLine: line, PkgName: em.PkgName, IsResolved: true,
+	})
+	em.Result.AddNode(em.Node(tsemitter.NodeSpec{
+		ID: importNodeID, Kind: basetypes.KindImport, Name: rawPath,
+		StartLine: line, Language: basetypes.LanguageTypeScript,
+		Meta: basetypes.ApplyImportClassificationMeta(map[string]any{basetypes.MetaPath: importPath}, importSource),
+	}))
+	em.Result.AddEdge(em.Edge(tsemitter.EdgeSpec{From: em.FileID, To: basetypes.ToNode{ID: importNodeID, IsResolved: true}, Kind: basetypes.EdgeContains, Line: line}))
+	target := basetypes.ToNode{NodeKind: basetypes.KindImport, PkgName: importPath, Name: rawPath, ImportType: basetypes.ImportTypeModule, Language: basetypes.LanguageTypeScript, IsResolved: false}
+	em.Result.AddEdge(em.Edge(tsemitter.EdgeSpec{From: em.FileID, To: target, Kind: basetypes.EdgeImports, Line: line, SourceNode: pathCap.Node, Meta: map[string]any{basetypes.MetaBindingKind: basetypes.ImportBindingKindDynamic}, Classification: basetypes.ImportTargetClassification(importSource)}))
+	em.Result.AddImportBindingFact(basetypes.ImportBindingFact{
+		RawImportPath: rawPath, ImportPath: importPath,
+		UnitHint:  em.ImportCodeUnitHint(basetypes.LanguageTypeScript, importPath, "", basetypes.ImportBindingKindDynamic),
+		StartLine: line, StartCol: pathCap.StartCol, BindingKind: basetypes.ImportBindingKindDynamic,
+	})
 }
 
 func tsImportSource(path string) basetypes.ModuleClass {

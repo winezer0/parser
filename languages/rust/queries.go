@@ -37,6 +37,9 @@ const qRustAll = `
   (use_declaration
     argument: (_) @use.path) @use.def
 
+  (mod_item
+    name: (identifier) @mod.name) @mod.def
+
   (let_declaration
     pattern: (identifier) @lvar.name
     type: (_)? @lvar.type

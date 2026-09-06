@@ -92,7 +92,8 @@ func (h *PhpHandler) emitPHPImport(em *tsemitter.NodeEmitter, sourceNode *sitter
 		localName = importedName
 	}
 	em.Result.AddImportBindingFact(basetypes.ImportBindingFact{
-		ImportPath: fullPath, LocalName: localName, ImportedName: importedName,
+		RawImportPath: fullPath, ImportPath: fullPath, LocalName: localName, ImportedName: importedName,
+		UnitHint:  em.ImportCodeUnitHint(basetypes.LanguagePHP, fullPath, importedName, basetypes.ImportBindingKindNamed),
 		StartLine: line, BindingKind: basetypes.ImportBindingKindNamed,
 		ResolutionSource: basetypes.ImportBindingSourceParserHeuristic,
 		Origin:           basetypes.OriginASTResolved,
@@ -158,6 +159,7 @@ func (h *PhpHandler) extractRequireInclude(node *sitter.Node, src []byte, em *ts
 	em.Result.AddEdge(importsEdge)
 	em.Result.AddImportBindingFact(basetypes.ImportBindingFact{
 		RawImportPath: rawPath, ImportPath: path, StartLine: line,
+		UnitHint: em.ImportCodeUnitHint(basetypes.LanguagePHP, path, "", basetypes.ImportBindingKindInclude),
 		StartCol: int(node.StartPoint().Column), BindingKind: basetypes.ImportBindingKindInclude,
 	})
 }

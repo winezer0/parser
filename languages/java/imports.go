@@ -61,8 +61,8 @@ func (h *JavaHandler) emitImport(m prequery.QueryResult, em *tsemitter.NodeEmitt
 			localName = ""
 		}
 		em.Result.AddImportBindingFact(basetypes.ImportBindingFact{
-			RawImportPath: importPath, ImportPath: importPath, LocalName: localName, ImportedName: importedName,
-			UnitHint:  basetypes.CodeUnitHint{UnitKind: basetypes.CodeUnitKindNamespace, LogicalPath: packagePath},
+			RawImportPath: pathCap.Text, ImportPath: importPath, LocalName: localName, ImportedName: importedName,
+			UnitHint:  em.ImportCodeUnitHint(basetypes.LanguageJava, packagePath, "", bindingKind),
 			StartLine: line, StartCol: pathCap.StartCol, BindingKind: bindingKind,
 			ResolutionSource: basetypes.ImportBindingSourceParserHeuristic,
 			Origin:           basetypes.OriginASTResolved,

@@ -51,6 +51,12 @@ func (h *TSHandler) emitReExport(m prequery.QueryResult, em *tsemitter.NodeEmitt
 			}, Classification: basetypes.ImportTargetClassification(importSource)})
 
 		em.Result.AddEdge(reexportEdge)
+		em.Result.AddImportBindingFact(basetypes.ImportBindingFact{
+			RawImportPath: strings.Trim(pathCap.Text, "\"'`"), ImportPath: path,
+			ImportedName: binding.imported, ExportedName: binding.exported,
+			UnitHint:  em.ImportCodeUnitHint(basetypes.LanguageTypeScript, path, binding.imported, basetypes.ImportBindingKindReExport),
+			StartLine: line, StartCol: pathCap.StartCol, BindingKind: basetypes.ImportBindingKindReExport,
+		})
 	}
 }
 

@@ -112,6 +112,8 @@ func (h *JSHandler) handleJSQueryMatch(m prequery.QueryResult, state *jsExtracti
 		h.emitImport(m, em, src)
 	case m.Captures["reexport.def"] != nil:
 		h.emitReExport(m, em, src)
+	case m.Captures["dynamic_import.def"] != nil:
+		h.emitDynamicImport(m, em)
 	case m.Captures["req.def"] != nil:
 		h.emitRequire(m, em, src)
 	case m.Captures["callm.expr"] != nil:

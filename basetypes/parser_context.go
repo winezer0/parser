@@ -114,6 +114,46 @@ func (c *ParserContext) ImportName(importPath string) (string, bool) {
 	return name, ok && name != ""
 }
 
+// ImportModuleID returns the explicitly configured module that owns an import path.
+func (c *ParserContext) ImportModuleID(importPath string) string {
+	if c == nil || c.Module == nil {
+		return ""
+	}
+	normalized := c.NormalizeImportPath(importPath)
+	if isRelativeImportPath(importPath) {
+		return c.Module.ModuleName
+	}
+	best := ""
+	for moduleID := range c.Module.Dependencies {
+		if importPathHasPrefix(normalized, moduleID) && len(moduleID) > len(best) {
+			best = moduleID
+		}
+	}
+	for moduleID := range c.Module.WorkspacePkgs {
+		if importPathHasPrefix(normalized, moduleID) && len(moduleID) > len(best) {
+			best = moduleID
+		}
+	}
+	return best
+}
+
+func isRelativeImportPath(value string) bool {
+	value = strings.TrimSpace(value)
+	return strings.HasPrefix(value, ".")
+}
+
+func importPathHasPrefix(importPath, moduleID string) bool {
+	left := normalizeImportLookupPath(importPath)
+	right := normalizeImportLookupPath(moduleID)
+	return right != "" && (left == right || strings.HasPrefix(left, right+"/"))
+}
+
+func normalizeImportLookupPath(value string) string {
+	value = strings.ReplaceAll(strings.TrimSpace(value), "::", "/")
+	value = strings.NewReplacer("\\", "/", ".", "/").Replace(value)
+	return strings.Trim(value, "/")
+}
+
 // NormalizeImportPath normalizes an import path using module alias hints.
 //
 // Parameter notes:

@@ -46,7 +46,8 @@ func (h *CppHandler) emitInclude(m prequery.QueryResult, em *tsemitter.NodeEmitt
 		Meta: basetypes.ApplyImportClassificationMeta(map[string]any{basetypes.MetaPath: path}, importSource), Classification: basetypes.TargetClassification{ModuleClass: classification.ModuleClass, State: classification.State, Relation: classification.Relation, Evidence: classification.Evidence, Boundary: classification.Boundary},
 	})
 	em.Result.AddImportBindingFact(basetypes.ImportBindingFact{
-		ImportPath: path, LocalName: path,
+		RawImportPath: path, ImportPath: path, LocalName: path,
+		UnitHint:  em.ImportCodeUnitHint(basetypes.LanguageCpp, path, "", basetypes.ImportBindingKindInclude),
 		StartLine: line, StartCol: pathCap.StartCol,
 		BindingKind: basetypes.ImportBindingKindInclude,
 	})

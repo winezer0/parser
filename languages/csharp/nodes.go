@@ -238,7 +238,8 @@ func (h *CSharpHandler) emitUsing(m prequery.QueryResult, em *tsemitter.NodeEmit
 		localName = info.importedName
 	}
 	em.Result.AddImportBindingFact(basetypes.ImportBindingFact{
-		ImportPath: info.path, LocalName: localName, ImportedName: info.importedName,
+		RawImportPath: info.path, ImportPath: info.path, LocalName: localName, ImportedName: info.importedName,
+		UnitHint:  em.ImportCodeUnitHint(basetypes.LanguageCSharp, info.path, info.importedName, basetypes.ImportBindingKindNamed),
 		StartLine: line, StartCol: def.StartCol,
 		BindingKind: basetypes.ImportBindingKindNamed,
 	})

@@ -183,6 +183,8 @@ func (h *TSHandler) handleTSImportMatch(m prequery.QueryResult, em *tsemitter.No
 		h.emitImport(m, em, src, st.imports)
 	case m.Captures["reexport.def"] != nil:
 		h.emitReExport(m, em, src)
+	case m.Captures["dynamic_import.def"] != nil:
+		h.emitDynamicImport(m, em)
 	default:
 		return false
 	}

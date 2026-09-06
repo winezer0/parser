@@ -27,8 +27,8 @@ func TestUniqueImportBindingForLocalName(t *testing.T) {
 
 func TestNormalizeImportBindingFactsAssignsStableOrdinals(t *testing.T) {
 	facts, err := NormalizeImportBindingFacts([]ImportBindingFact{
-		{ImportPath: "pkg", LocalName: "b", ImportedName: "b", StartLine: 1, BindingKind: ImportBindingKindNamed},
-		{ImportPath: "pkg", LocalName: "a", ImportedName: "a", StartLine: 1, BindingKind: ImportBindingKindNamed},
+		{RawImportPath: "pkg", ImportPath: "pkg", LocalName: "b", ImportedName: "b", UnitHint: CodeUnitHint{UnitKind: CodeUnitKindModule}, StartLine: 1, BindingKind: ImportBindingKindNamed},
+		{RawImportPath: "pkg", ImportPath: "pkg", LocalName: "a", ImportedName: "a", UnitHint: CodeUnitHint{UnitKind: CodeUnitKindModule}, StartLine: 1, BindingKind: ImportBindingKindNamed},
 	})
 	if err != nil {
 		t.Fatal(err)
@@ -49,7 +49,7 @@ func TestNormalizeImportBindingFactsRejectsLocalConflict(t *testing.T) {
 }
 
 func TestNormalizeImportBindingFactsDefaultsMetadata(t *testing.T) {
-	facts, err := NormalizeImportBindingFacts([]ImportBindingFact{{ImportPath: "sdk", LocalName: "client", ImportedName: "default", BindingKind: ImportBindingKindDefault}})
+	facts, err := NormalizeImportBindingFacts([]ImportBindingFact{{RawImportPath: "sdk", ImportPath: "sdk", LocalName: "client", ImportedName: "default", UnitHint: CodeUnitHint{UnitKind: CodeUnitKindModule}, BindingKind: ImportBindingKindDefault}})
 	if err != nil || len(facts) != 1 {
 		t.Fatalf("facts=%+v err=%v", facts, err)
 	}
@@ -60,7 +60,7 @@ func TestNormalizeImportBindingFactsDefaultsMetadata(t *testing.T) {
 
 func TestNormalizeImportBindingFactsAllowsBindinglessImports(t *testing.T) {
 	facts, err := NormalizeImportBindingFacts([]ImportBindingFact{
-		{RawImportPath: "pkg/setup", ImportPath: "pkg/setup", BindingKind: ImportBindingKindSideEffect},
+		{RawImportPath: "pkg/setup", ImportPath: "pkg/setup", UnitHint: CodeUnitHint{UnitKind: CodeUnitKindModule}, BindingKind: ImportBindingKindSideEffect},
 		{RawImportPath: "expression", BindingKind: ImportBindingKindDynamic},
 	})
 	if err != nil {

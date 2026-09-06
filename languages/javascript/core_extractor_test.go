@@ -169,6 +169,24 @@ func assertJSImportBindingFact(t *testing.T, facts []basetypes.ImportBindingFact
 	t.Fatalf("expected import binding %s -> %s for %s", alias, imported, path)
 }
 
+func TestExtractDynamicImportBindingFacts(t *testing.T) {
+	result, err := NewJavaScriptExtractor().Extract("src/main.js", []byte("import('./literal.js'); import(moduleName);"), nil)
+	if err != nil {
+		t.Fatal(err)
+	}
+	var literal, expression bool
+	for _, fact := range result.ImportBindingFacts {
+		if fact.BindingKind != basetypes.ImportBindingKindDynamic {
+			continue
+		}
+		literal = literal || fact.ImportPath == "./literal.js"
+		expression = expression || (fact.RawImportPath == "moduleName" && fact.ImportPath == "")
+	}
+	if !literal || !expression {
+		t.Fatalf("dynamic import bindings = %+v", result.ImportBindingFacts)
+	}
+}
+
 func TestExtractNamespaceImportAlias(t *testing.T) {
 	src := []byte(`import * as ns from "./lib";
 `)

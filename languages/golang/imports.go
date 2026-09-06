@@ -134,6 +134,7 @@ func (h *GoHandler) emitImport(m prequery.QueryResult, em *tsemitter.NodeEmitter
 		em.Result.AddImportBindingFact(basetypes.ImportBindingFact{
 			RawImportPath: strings.Trim(pathCap.Text, `"`), ImportPath: importPath,
 			ImportedName: importedName, DeclaredPackageName: declaredPackageName,
+			UnitHint:  em.ImportCodeUnitHint(basetypes.LanguageGo, importPath, importedName, bindingKind),
 			StartLine: line, StartCol: pathCap.StartCol, BindingKind: bindingKind,
 			ResolutionSource: goImportBindingSource(em, importPath), Origin: goImportBindingOrigin(em, importPath),
 		})
@@ -142,6 +143,7 @@ func (h *GoHandler) emitImport(m prequery.QueryResult, em *tsemitter.NodeEmitter
 	em.Result.AddImportBindingFact(basetypes.ImportBindingFact{
 		RawImportPath: strings.Trim(pathCap.Text, `"`), ImportPath: importPath,
 		LocalName: mapAlias, ImportedName: "", DeclaredPackageName: declaredPackageName,
+		UnitHint:  em.ImportCodeUnitHint(basetypes.LanguageGo, importPath, "", basetypes.ImportBindingKindPackage),
 		StartLine: line, StartCol: pathCap.StartCol,
 		BindingKind:      basetypes.ImportBindingKindPackage,
 		ResolutionSource: goImportBindingSource(em, importPath),

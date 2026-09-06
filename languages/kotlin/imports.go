@@ -54,9 +54,11 @@ func (h *KtHandler) emitImport(m prequery.QueryResult, em *tsemitter.NodeEmitter
 	if localName == "" {
 		localName = info.importedName
 	}
+	importPath := kotlinImportModulePath(info.path, info.importedName)
 	em.Result.AddImportBindingFact(basetypes.ImportBindingFact{
-		ImportPath: kotlinImportModulePath(info.path, info.importedName),
-		LocalName:  localName, ImportedName: info.importedName,
+		RawImportPath: info.path, ImportPath: importPath,
+		LocalName: localName, ImportedName: info.importedName,
+		UnitHint:  em.ImportCodeUnitHint(basetypes.LanguageKotlin, importPath, info.importedName, info.bindingKind),
 		StartLine: line, StartCol: def.StartCol,
 		BindingKind:      info.bindingKind,
 		ResolutionSource: basetypes.ImportBindingSourceParserHeuristic,

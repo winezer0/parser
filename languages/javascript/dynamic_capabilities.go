@@ -1,9 +1,12 @@
 package javascript
 
 import (
+	"strings"
+
 	"github.com/winezer0/parser/basetypes"
 	"github.com/winezer0/parser/languages/langutils"
 	"github.com/winezer0/parser/pipeline"
+	"github.com/winezer0/parser/prequery"
 	"github.com/winezer0/parser/tsemitter"
 )
 
@@ -36,4 +39,38 @@ func (h *JSHandler) ProcessRoutes(src []byte, em *tsemitter.NodeEmitter, ctx *ba
 	h.emitJSFastifyRoutes(index, src, em)
 	h.mineJSHonoRoutes(src, em, index)
 	h.mineJSNextJSRoutes(src, em, index)
+}
+
+func (h *JSHandler) emitDynamicImport(m prequery.QueryResult, em *tsemitter.NodeEmitter) {
+	pathCap := m.Captures["dynamic_import.path"]
+	if pathCap == nil {
+		return
+	}
+	rawPath := strings.TrimSpace(pathCap.Text)
+	importPath := ""
+	if pathCap.Node != nil && (pathCap.Node.Type() == "string" || pathCap.Node.Type() == "template_string") {
+		importPath = strings.Trim(rawPath, "\"'`")
+	}
+	line := pathCap.StartLine + 1
+	importSource := jsImportSource(importPath)
+	if importPath != "" {
+		importPath, importSource = em.ApplyImportContext(importPath, importSource)
+	}
+	importNodeID := em.ToNodeID(basetypes.ToNode{
+		FilePath: em.FilePath, Name: rawPath, NodeKind: basetypes.KindImport,
+		StartLine: line, PkgName: em.PkgName, IsResolved: true,
+	})
+	em.Result.AddNode(em.Node(tsemitter.NodeSpec{
+		ID: importNodeID, Kind: basetypes.KindImport, Name: rawPath, FilePath: em.FilePath,
+		StartLine: line, Language: basetypes.LanguageJavaScript,
+		Meta: basetypes.ApplyImportClassificationMeta(map[string]any{basetypes.MetaPath: importPath}, importSource),
+	}))
+	em.Result.AddEdge(em.Edge(tsemitter.EdgeSpec{From: em.FileID, To: basetypes.ToNode{ID: importNodeID, IsResolved: true}, Kind: basetypes.EdgeContains, Line: line}))
+	target := basetypes.ToNode{NodeKind: basetypes.KindImport, PkgName: importPath, Name: rawPath, ImportType: basetypes.ImportTypeModule, Language: basetypes.LanguageJavaScript, IsResolved: false}
+	em.Result.AddEdge(em.Edge(tsemitter.EdgeSpec{From: em.FileID, To: target, Kind: basetypes.EdgeImports, Line: line, SourceNode: pathCap.Node, Meta: map[string]any{basetypes.MetaBindingKind: basetypes.ImportBindingKindDynamic}, Classification: basetypes.ImportTargetClassification(importSource)}))
+	em.Result.AddImportBindingFact(basetypes.ImportBindingFact{
+		RawImportPath: rawPath, ImportPath: importPath,
+		UnitHint:  em.ImportCodeUnitHint(basetypes.LanguageJavaScript, importPath, "", basetypes.ImportBindingKindDynamic),
+		StartLine: line, StartCol: pathCap.StartCol, BindingKind: basetypes.ImportBindingKindDynamic,
+	})
 }

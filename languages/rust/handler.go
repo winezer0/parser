@@ -130,6 +130,8 @@ func (h *RustHandler) handleRustImportOrTypeMatch(m prequery.QueryResult, em *ts
 	switch {
 	case m.Captures["use.def"] != nil:
 		h.emitUse(m, em, src, hc.aliases)
+	case m.Captures["mod.def"] != nil:
+		h.emitExternalModule(m, em)
 	case m.Captures["lvar.def"] != nil:
 		if t, ok := m.Captures["lvar.type"]; ok {
 			hc.tenv[m.Captures["lvar.name"].Text] = resolveRustTypeForMembers(resolveRustTypeAlias(t.Text, hc.aliases))

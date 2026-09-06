@@ -47,6 +47,10 @@ const qJSAll = `
     source: (string (string_fragment) @reexport.path)) @reexport.def
 
   (call_expression
+    function: (import)
+    arguments: (arguments (_) @dynamic_import.path)) @dynamic_import.def
+
+  (call_expression
     function: (identifier) @req.name
     arguments: (arguments (string (string_fragment) @req.path))) @req.def
 

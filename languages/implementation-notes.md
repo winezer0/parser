@@ -431,3 +431,9 @@ All modified packages build and test clean:
 
 - Parser-owned functions now distinguish intrinsic language functions from standard-library APIs through `SystemLayerBuiltin` and `SystemLayerStdlib`.
 - Synthetic system nodes keep an empty package unless the parser has a verified real standard-library package path; no pseudo namespace is generated.
+
+## 2026-09-06: Unified import bindings
+
+- All supported extractors emit parser-owned import bindings with raw and normalized paths plus code-unit hints.
+- A cross-language contract test covers C, C++, C#, Go, Java, JavaScript, Kotlin, PHP, Python, Rust, and TypeScript.
+- Module identity comes only from explicit `ParserContext.Module` declarations; parsers do not infer package-manager ownership from basenames.
