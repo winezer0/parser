@@ -1,3 +1,10 @@
+## 2026-09-07 Go parameter type edges
+
+- Go parameter `typed_as` edges target the underlying named type directly; pointer depth and the original declaration are retained as edge/node metadata.
+- Imported types use their full import path (for example `net/http.Request`) so external nodes have stable package-qualified identities.
+- Unnamed composite declarations such as slices and maps keep their raw declaration metadata but do not create pseudo `pointer`/`slice` type nodes or `composes` edges.
+- `composes` remains reserved for semantic struct embedding and interface composition.
+
 ## Python receiver evidence capability (2026-09-07)
 
 - Python declares receiver-evidence capability because its AST call extraction already emits typed receiver evidence; the declaration now matches the existing output contract.

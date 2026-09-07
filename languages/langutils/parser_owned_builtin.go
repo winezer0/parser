@@ -42,6 +42,9 @@ func (m *parserOwnedNodeMaterializer) addParserOwnedTypeNode(id, name, lang, pkg
 	// parser file for ordinary declarations, which must not leak into this ID.
 	node.FilePath = ""
 	node.QualName = ""
+	if pkgName != "" {
+		node.QualName = name
+	}
 	node.PkgName = pkgName
 	node.InitNodeID()
 	m.em.Result.AddNode(node)

@@ -9,7 +9,7 @@ var builtinTypeNames = map[string]map[string]bool{
 		"int8": true, "int16": true, "int32": true, "int64": true,
 		"rune": true, "string": true, "uint": true, "uint8": true,
 		"uint16": true, "uint32": true, "uint64": true, "uintptr": true,
-		"any": true, "comparable": true, "pointer": true, "slice": true,
+		"any": true, "comparable": true,
 	},
 	basetypes.LanguageC: {
 		"void": true, "char": true, "short": true, "int": true, "long": true,

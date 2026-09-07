@@ -11,6 +11,9 @@ const (
 
 	// Type and structure.
 	MetaFieldType     = "field_type"     // Raw declared field type string; example: []int or *User.
+	MetaDeclaredType  = "declared_type"  // Raw declared type string; example: *http.Request.
+	MetaTypeModifier  = "type_modifier"  // Lightweight type modifier such as pointer.
+	MetaPointerDepth  = "pointer_depth"  // Number of pointer indirections in a declared type.
 	MetaReturnType    = "return_type"    // Return type string declared by a method or function.
 	MetaParams        = "params"         // List of method or function parameter names.
 	MetaSignature     = "signature"      // Function or method signature description.

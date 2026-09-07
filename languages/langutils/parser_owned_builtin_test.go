@@ -340,27 +340,68 @@ func TestMaterializeParserOwnedEndpointsKeepsBarePythonDynamicMethodsUnresolved(
 	}
 }
 
-func TestMaterializeParserOwnedEndpointsCreatesGoSlicePseudoTypeNode(t *testing.T) {
+func TestMaterializeParserOwnedEndpointsKeepsGoTypeModifiersUnresolved(t *testing.T) {
+	for _, modifier := range []string{"pointer", "slice"} {
+		t.Run(modifier, func(t *testing.T) {
+			result := &basetypes.ExtractionResult{}
+			localID := basetypes.ToNode{
+				NodeKind: basetypes.KindLocal, Name: "value", FilePath: "sample.go",
+				StartLine: 4, Language: basetypes.LanguageGo, IsResolved: true,
+			}.ToNodeID()
+			result.AddNode(&basetypes.Node{
+				ID: localID, Kind: basetypes.KindLocal, Name: "value",
+				FilePath: "sample.go", StartLine: 4, Language: basetypes.LanguageGo,
+			})
+			result.AddEdge(&basetypes.Edge{
+				From: localID,
+				To: basetypes.ToNode{
+					NodeKind: basetypes.KindType, Name: modifier, Language: basetypes.LanguageGo,
+				}.ToNodeID(),
+				Kind: basetypes.EdgeTypedAs, SourceFile: "sample.go", Line: 4,
+			})
+
+			em := tsemitter.NewNodeEmitter(tsemitter.NodeEmitterConfig{Root: nil, FilePath: "sample.go", FileID: "sample.go", Language: basetypes.LanguageGo, Result: result})
+			MaterializeParserOwnedEndpoints(em)
+
+			target := basetypes.ToNodeFromID(result.Edges[0].To)
+			if target.IsResolved || target.Name != modifier {
+				t.Fatalf("expected unresolved Go type modifier endpoint, got %s", result.Edges[0].To)
+			}
+			if len(result.Nodes) != 1 {
+				t.Fatalf("type modifier materialized an extra node: %#v", result.Nodes)
+			}
+		})
+	}
+}
+
+func TestMaterializeParserOwnedEndpointsQualifiesGoStdlibType(t *testing.T) {
 	result := &basetypes.ExtractionResult{}
 	localID := basetypes.ToNode{
-		NodeKind: basetypes.KindLocal, Name: "values", FilePath: "sample.go",
+		NodeKind: basetypes.KindLocal, Name: "request", FilePath: "sample.go",
 		StartLine: 4, Language: basetypes.LanguageGo, IsResolved: true,
 	}.ToNodeID()
 	result.AddNode(&basetypes.Node{
-		ID: localID, Kind: basetypes.KindLocal, Name: "values",
+		ID: localID, Kind: basetypes.KindLocal, Name: "request",
 		FilePath: "sample.go", StartLine: 4, Language: basetypes.LanguageGo,
 	})
 	result.AddEdge(&basetypes.Edge{
 		From: localID,
-		To:   basetypes.ToNode{NodeKind: basetypes.KindType, Name: "slice", Language: basetypes.LanguageGo}.ToNodeID(),
+		To: basetypes.ToNode{
+			NodeKind: basetypes.KindType, Name: "net/http.Request", PkgName: "net/http",
+			Language: basetypes.LanguageGo,
+		}.ToNodeID(),
 		Kind: basetypes.EdgeTypedAs, SourceFile: "sample.go", Line: 4,
 	})
 
 	em := tsemitter.NewNodeEmitter(tsemitter.NodeEmitterConfig{Root: nil, FilePath: "sample.go", FileID: "sample.go", Language: basetypes.LanguageGo, Result: result})
 	MaterializeParserOwnedEndpoints(em)
 
-	target := basetypes.ToNodeFromID(result.Edges[0].To)
-	if !target.IsResolved || target.NodeKind != basetypes.KindType || target.Name != "slice" || target.SystemLayer != basetypes.SystemLayerBuiltin {
-		t.Fatalf("expected resolved Go slice pseudo type endpoint, got %s", result.Edges[0].To)
+	targetID := result.Edges[0].To
+	target := findNode(result, targetID, basetypes.KindType)
+	if target == nil {
+		t.Fatalf("expected materialized stdlib type node for %s", targetID)
+	}
+	if target.PkgName != "net/http" || target.QualName != "net/http.Request" {
+		t.Fatalf("unexpected stdlib type identity: package=%q qualified=%q", target.PkgName, target.QualName)
 	}
 }

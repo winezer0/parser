@@ -491,8 +491,8 @@ type MyString string
 	}
 }
 
-// TestExtractParamTypeEdge test parameter type edge (using ToNode)
-func TestExtractParamTypeEdge(t *testing.T) {
+// TestExtractCompositeParamKeepsDeclaredType verifies the lightweight fallback for unnamed types.
+func TestExtractCompositeParamKeepsDeclaredType(t *testing.T) {
 	src := []byte(`package main
 
 func Process(data []byte) error { return nil }
@@ -503,55 +503,61 @@ func Process(data []byte) error { return nil }
 		t.Fatal(err)
 	}
 
-	hasTypedAsEdge := false
-	for _, e := range result.Edges {
-		if e.Kind == basetypes.EdgeTypedAs {
-			hasTypedAsEdge = true
+	var param *basetypes.Node
+	for _, node := range result.Nodes {
+		if node != nil && node.Kind == basetypes.KindParam && node.Name == "data" {
+			param = node
 			break
 		}
 	}
-	if !hasTypedAsEdge {
-		t.Error("expected typed_as edge not found")
+	if param == nil || param.Meta[basetypes.MetaDeclaredType] != "[]byte" {
+		t.Fatalf("parameter declared type not preserved: %#v", param)
+	}
+	for _, e := range result.Edges {
+		if e.Kind == basetypes.EdgeTypedAs && e.From == param.ID {
+			t.Fatalf("unnamed composite type emitted typed_as edge: %#v", e)
+		}
+		if e.Kind == basetypes.EdgeComposes {
+			t.Fatalf("parameter type emitted composes edge: %#v", e)
+		}
 	}
 }
 
-// TestCompositeParamTypes tests the typed_as + composes side of composite parameter types
+// TestCompositeParamTypes verifies lightweight parameter type bindings.
 func TestCompositeParamTypes(t *testing.T) {
 	tests := []struct {
-		name         string
-		src          string
-		wantTyped    string   // Expected target type name of typed_as
-		wantComposes []string // Expected target type names of composes edges (unordered)
+		name             string
+		src              string
+		paramName        string
+		wantTyped        string
+		wantPkg          string
+		wantDeclaredType string
+		wantModifier     string
+		wantPointerDepth int
 	}{
 		{
-			name:         "slice_of_byte",
-			src:          `package main\nfunc F(p []byte) {}`,
-			wantTyped:    "slice",
-			wantComposes: []string{"byte"},
+			name: "slice_of_byte", src: "package main\nfunc F(p []byte) {}", paramName: "p",
+			wantDeclaredType: "[]byte",
 		},
 		{
-			name:         "pointer_to_user",
-			src:          "package main\nfunc F(p *User) {}",
-			wantTyped:    "pointer",
-			wantComposes: []string{"User"},
+			name: "pointer_to_user", src: "package main\nfunc F(p *User) {}", paramName: "p",
+			wantTyped: "User", wantDeclaredType: "*User", wantModifier: "pointer", wantPointerDepth: 1,
 		},
 		{
-			name:         "map_string_int",
-			src:          "package main\nfunc F(m map[string]int) {}",
-			wantTyped:    "map",
-			wantComposes: []string{"string", "int"},
+			name: "qualified_pointer", src: "package main\nimport \"net/http\"\nfunc F(r *http.Request) {}", paramName: "r",
+			wantTyped: "net/http.Request", wantPkg: "net/http", wantDeclaredType: "*http.Request", wantModifier: "pointer", wantPointerDepth: 1,
 		},
 		{
-			name:         "pointer_to_slice_byte",
-			src:          "package main\nfunc F(p *[]byte) {}",
-			wantTyped:    "pointer",
-			wantComposes: []string{"slice", "byte"},
+			name: "map_string_int", src: "package main\nfunc F(m map[string]int) {}", paramName: "m",
+			wantDeclaredType: "map[string]int",
 		},
 		{
-			name:         "simple_type_still_works",
-			src:          "package main\nfunc F(s string) {}",
-			wantTyped:    "string",
-			wantComposes: nil,
+			name: "pointer_to_slice_byte", src: "package main\nfunc F(p *[]byte) {}", paramName: "p",
+			wantDeclaredType: "*[]byte",
+		},
+		{
+			name: "simple_type", src: "package main\nfunc F(s string) {}", paramName: "s",
+			wantTyped: "string", wantDeclaredType: "string",
 		},
 	}
 	for _, tt := range tests {
@@ -562,57 +568,53 @@ func TestCompositeParamTypes(t *testing.T) {
 				t.Fatal(err)
 			}
 
-			// Collect typed_as and composes edges
-			var typedAsTargets []string
-			var composesTargets []string
-			for _, e := range result.Edges {
-				if e.Kind == basetypes.EdgeTypedAs {
-					toNode := basetypes.ToNodeFromID(e.To)
-					typedAsTargets = append(typedAsTargets, toNode.Name)
-				}
-				if e.Kind == basetypes.EdgeComposes {
-					toNode := basetypes.ToNodeFromID(e.To)
-					composesTargets = append(composesTargets, toNode.Name)
-				}
-			}
-
-			// Verify typed_as
-			found := false
-			for _, target := range typedAsTargets {
-				if target == tt.wantTyped {
-					found = true
+			var param *basetypes.Node
+			for _, node := range result.Nodes {
+				if node != nil && node.Kind == basetypes.KindParam && node.Name == tt.paramName {
+					param = node
 					break
 				}
 			}
-			if !found {
-				t.Errorf("typed_as to %q not found, got %v", tt.wantTyped, typedAsTargets)
+			if param == nil {
+				t.Fatalf("parameter %q not found", tt.paramName)
+			}
+			if got := param.Meta[basetypes.MetaDeclaredType]; got != tt.wantDeclaredType {
+				t.Fatalf("declared type = %#v, want %q", got, tt.wantDeclaredType)
 			}
 
-			// Verify composes
-			if tt.wantComposes != nil {
-				for _, want := range tt.wantComposes {
-					found = false
-					for _, got := range composesTargets {
-						if got == want {
-							found = true
-							break
-						}
-					}
-					if !found {
-						t.Errorf("composes to %q not found, got %v", want, composesTargets)
-					}
+			var typedAs *basetypes.Edge
+			for _, e := range result.Edges {
+				if e.Kind == basetypes.EdgeComposes {
+					t.Fatalf("parameter type emitted unexpected composes edge: %s -> %s", e.From, e.To)
 				}
-				// Verify that the number of composes is consistent
-				if len(composesTargets) != len(tt.wantComposes) {
-					t.Errorf("expected %d composes edges, got %d: %v", len(tt.wantComposes), len(composesTargets), composesTargets)
+				if e.Kind == basetypes.EdgeTypedAs && e.From == param.ID {
+					typedAs = e
 				}
-			} else {
-				// Simple types should not have composes edges
-				for _, e := range result.Edges {
-					if e.Kind == basetypes.EdgeComposes {
-						t.Errorf("unexpected composes edge for simple type: %v -> %v", e.From, e.To)
-					}
+			}
+			if tt.wantTyped == "" {
+				if typedAs != nil {
+					t.Fatalf("unexpected typed_as edge: %#v", typedAs)
 				}
+				return
+			}
+			if typedAs == nil {
+				t.Fatalf("typed_as edge to %q not found", tt.wantTyped)
+			}
+			target := basetypes.ToNodeFromID(typedAs.To)
+			if target.Name != tt.wantTyped || target.PkgName != tt.wantPkg {
+				t.Fatalf("typed_as target = name %q pkg %q, want name %q pkg %q", target.Name, target.PkgName, tt.wantTyped, tt.wantPkg)
+			}
+			if got := typedAs.Meta[basetypes.MetaDeclaredType]; got != tt.wantDeclaredType {
+				t.Errorf("edge declared type = %#v, want %q", got, tt.wantDeclaredType)
+			}
+			if got := typedAs.Meta[basetypes.MetaTypeModifier]; got != nil && got != tt.wantModifier {
+				t.Errorf("type modifier = %#v, want %q", got, tt.wantModifier)
+			}
+			if tt.wantModifier != "" && typedAs.Meta[basetypes.MetaTypeModifier] != tt.wantModifier {
+				t.Errorf("type modifier = %#v, want %q", typedAs.Meta[basetypes.MetaTypeModifier], tt.wantModifier)
+			}
+			if tt.wantPointerDepth > 0 && typedAs.Meta[basetypes.MetaPointerDepth] != tt.wantPointerDepth {
+				t.Errorf("pointer depth = %#v, want %d", typedAs.Meta[basetypes.MetaPointerDepth], tt.wantPointerDepth)
 			}
 		})
 	}
