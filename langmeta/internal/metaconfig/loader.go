@@ -50,6 +50,15 @@ type SymbolSpec struct {
 // SymbolCatalog is the shared YAML shape for exact symbol metadata.
 type SymbolCatalog struct {
 	Symbols []SymbolSpec `yaml:"symbols,omitempty"`
+	Fields  []FieldSpec  `yaml:"fields,omitempty"`
+}
+
+// FieldSpec is the shared YAML shape for a typed receiver field.
+type FieldSpec struct {
+	Package  string `yaml:"package,omitempty"`
+	Receiver string `yaml:"receiver,omitempty"`
+	Name     string `yaml:"name"`
+	Type     string `yaml:"type"`
 }
 
 // CallableKind identifies the normalized kind of a callable specification.
@@ -109,10 +118,32 @@ func (c SymbolCatalog) Callables(context string) ([]CallableSpec, error) {
 				return nil, fmt.Errorf("%s method requires package, receiver, and name", context)
 			}
 			seen[key] = struct{}{}
-			result = append(result, CallableSpec{Kind: CallableMethod, Package: value.Package, Name: value.Name, Receiver: value.Receiver, Arity: arity, ParamTypes: append([]string(nil), value.ParamTypes...)})
+			result = append(result, CallableSpec{Kind: CallableMethod, Package: value.Package, Name: value.Name, Receiver: value.Receiver, ReturnType: value.ReturnType, Arity: arity, ParamTypes: append([]string(nil), value.ParamTypes...)})
 		default:
 			return nil, fmt.Errorf("%s symbol %s.%s has unsupported callable kind %q", context, value.Package, value.Name, value.Kind)
 		}
+	}
+	return result, nil
+}
+
+// Fields validates and normalizes typed receiver field metadata.
+func (c SymbolCatalog) TypedFields(context string) ([]FieldSpec, error) {
+	result := make([]FieldSpec, 0, len(c.Fields))
+	seen := make(map[string]struct{}, len(c.Fields))
+	for _, value := range c.Fields {
+		value.Package = strings.TrimSpace(value.Package)
+		value.Receiver = strings.TrimSpace(value.Receiver)
+		value.Name = strings.TrimSpace(value.Name)
+		value.Type = strings.TrimSpace(value.Type)
+		if value.Package == "" || value.Receiver == "" || value.Name == "" || value.Type == "" {
+			return nil, fmt.Errorf("%s field requires package, receiver, name, and type", context)
+		}
+		key := strings.Join([]string{value.Package, value.Receiver, value.Name}, "\x00")
+		if _, exists := seen[key]; exists {
+			return nil, fmt.Errorf("%s field %s.%s is duplicated", context, value.Receiver, value.Name)
+		}
+		seen[key] = struct{}{}
+		result = append(result, value)
 	}
 	return result, nil
 }

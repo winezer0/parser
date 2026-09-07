@@ -45,6 +45,11 @@ type Method struct {
 	ParamTypes   []string
 }
 
+// MethodCandidate is a non-authoritative third-party receiver-method discovery result.
+type MethodCandidate struct {
+	Method Method
+}
+
 var (
 	thirdPartyFunctions []Function
 	thirdPartyFactories []Factory
@@ -103,14 +108,17 @@ func LookupReceiverMethod(language, packagePath, receiverType, name string) (Met
 	return value, ok
 }
 
-// LookupReceiverMethodsByName returns all catalogued receiver methods with the
-// given language and method name. Results are deterministic.
-func LookupReceiverMethodsByName(language, name string) []Method {
+// FindReceiverMethodCandidatesByName returns deterministic non-authoritative candidates.
+func FindReceiverMethodCandidatesByName(language, name string) []MethodCandidate {
 	if language == "" || name == "" {
 		return nil
 	}
 	methods := methodsByName[symbolKey(language, name)]
-	return append([]Method(nil), methods...)
+	result := make([]MethodCandidate, 0, len(methods))
+	for _, method := range methods {
+		result = append(result, MethodCandidate{Method: method})
+	}
+	return result
 }
 
 func makeMethodsByNameIndex(methods map[string]Method) map[string][]Method {

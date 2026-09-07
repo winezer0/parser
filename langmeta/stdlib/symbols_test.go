@@ -41,6 +41,17 @@ func TestLookupStandardLibrarySymbolsRequiresExactIdentity(t *testing.T) {
 	}
 }
 
+// TestLookupFieldTypeAndMethodReturnType verifies chain metadata used by typed receiver extraction.
+func TestLookupFieldTypeAndMethodReturnType(t *testing.T) {
+	if fieldType, ok := LookupFieldType(basetypes.LanguageGo, "net/http", "Request", "URL"); !ok || fieldType != "net/url.URL" {
+		t.Fatalf("Request.URL field = %q, %v", fieldType, ok)
+	}
+	method, ok := LookupReceiverMethod(basetypes.LanguageGo, "net/url", "URL", "Query")
+	if !ok || method.ReturnType != "net/url.Values" {
+		t.Fatalf("URL.Query method = %#v, %v", method, ok)
+	}
+}
+
 func TestLookupStandardLibraryExecutionAPI(t *testing.T) {
 	function, ok := LookupFunction(basetypes.LanguageGo, "os/exec", "Command")
 	if !ok || function.Name != "Command" {
@@ -52,6 +63,19 @@ func TestLookupStandardLibraryExecutionAPI(t *testing.T) {
 	}
 	if function, ok := LookupFunction(basetypes.LanguageGo, "database/sql", "Open"); !ok || function.ArgCount == nil || !function.ArgCount.Contains(2) {
 		t.Fatalf("factory function lookup = %#v, %v", function, ok)
+	}
+}
+
+// TestFindFunctionCandidatesByNameDoesNotConfirmIdentity verifies the candidate-only API.
+func TestFindFunctionCandidatesByNameDoesNotConfirmIdentity(t *testing.T) {
+	candidates := FindFunctionCandidatesByName(basetypes.LanguagePython, "system")
+	if len(candidates) == 0 || candidates[0].Function.Name != "system" || candidates[0].Function.PackagePath == "" {
+		t.Fatalf("system candidates = %#v", candidates)
+	}
+	for index := 1; index < len(candidates); index++ {
+		if candidates[index-1].Function.PackagePath > candidates[index].Function.PackagePath {
+			t.Fatalf("candidates are not deterministic: %#v", candidates)
+		}
 	}
 }
 
@@ -69,16 +93,18 @@ func TestStandardLibraryCallableArity(t *testing.T) {
 	}
 }
 
-func TestLookupReceiverMethodsByName(t *testing.T) {
-	methods := LookupReceiverMethodsByName(basetypes.LanguageGo, "Write")
+// TestFindReceiverMethodCandidatesByName verifies deterministic candidate discovery.
+func TestFindReceiverMethodCandidatesByName(t *testing.T) {
+	methods := FindReceiverMethodCandidatesByName(basetypes.LanguageGo, "Write")
 	if len(methods) == 0 {
 		t.Fatal("expected standard-library Write methods")
 	}
-	if methods[0].PackagePath > methods[len(methods)-1].PackagePath {
+	if methods[0].Method.PackagePath > methods[len(methods)-1].Method.PackagePath {
 		t.Fatalf("methods are not deterministic: %#v", methods)
 	}
-	setMethods := LookupReceiverMethodsByName(basetypes.LanguageGo, "Set")
-	for _, method := range setMethods {
+	setMethods := FindReceiverMethodCandidatesByName(basetypes.LanguageGo, "Set")
+	for _, candidate := range setMethods {
+		method := candidate.Method
 		if method.PackagePath == "net/http" && method.ReceiverType == "Header" && method.ArgCount != nil && method.ArgCount.Contains(2) {
 			return
 		}

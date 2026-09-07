@@ -9,7 +9,10 @@ import (
 
 // Capabilities declares semantic evidence that the Python handler can emit.
 func (h *PyHandler) Capabilities() basetypes.LanguageCapabilities {
-	return basetypes.LanguageCapabilities{basetypes.CapabilityDynamicDispatch}
+	return basetypes.LanguageCapabilities{
+		basetypes.CapabilityDynamicDispatch,
+		basetypes.CapabilityReceiverEvidence,
+	}
 }
 
 // NewPythonExtractor creates a new Python extractor.

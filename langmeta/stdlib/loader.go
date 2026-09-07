@@ -19,6 +19,7 @@ func init() {
 	var functions []Function
 	var factories []Factory
 	var methods []Method
+	var fields []Field
 	catalogs, err := catalog.LoadLanguageCatalog(dataFiles, "data_*.yaml")
 	if err != nil {
 		panic(err)
@@ -33,8 +34,11 @@ func init() {
 			factories = append(factories, Factory{Function: Function{Language: spec.Language, PackagePath: spec.Package, Name: spec.Name, Kind: basetypes.KindFunction, ArgCount: spec.Arity}, ReturnType: spec.ReturnType})
 		}
 		for _, spec := range groups.Methods {
-			methods = append(methods, Method{Language: spec.Language, PackagePath: spec.Package, ReceiverType: spec.Receiver, Name: spec.Name, Kind: basetypes.KindMethod, ArgCount: spec.Arity, ParamTypes: append([]string(nil), spec.ParamTypes...)})
+			methods = append(methods, Method{Language: spec.Language, PackagePath: spec.Package, ReceiverType: spec.Receiver, Name: spec.Name, Kind: basetypes.KindMethod, ArgCount: spec.Arity, ReturnType: spec.ReturnType, ParamTypes: append([]string(nil), spec.ParamTypes...)})
+		}
+		for _, spec := range languageCatalog.Fields {
+			fields = append(fields, Field{Language: languageCatalog.Language, PackagePath: spec.Package, ReceiverType: spec.Receiver, Name: spec.Name, Type: spec.Type})
 		}
 	}
-	buildIndexes(functions, factories, methods)
+	buildIndexes(functions, factories, methods, fields)
 }

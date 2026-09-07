@@ -187,12 +187,14 @@ symbols:
         max: 3
     - package: os/exec
       name: Command
-      kind: function
+      kind: factory
+      return_type: Cmd
       arity:
         min: 1
     - package: os/exec
       name: CommandContext
-      kind: function
+      kind: factory
+      return_type: Cmd
       arity:
         min: 2
     - package: os/exec
@@ -575,6 +577,24 @@ symbols:
       arity:
         min: 1
         max: 1
+    - package: net/url
+      receiver: URL
+      name: Query
+      kind: method
+      return_type: net/url.Values
+      arity:
+        min: 0
+        max: 0
+    - package: net/url
+      receiver: Values
+      name: Get
+      kind: method
+      return_type: string
+      arity:
+        min: 1
+        max: 1
+      param_types:
+        - string
     - package: net/http
       receiver: ResponseWriter
       name: Header
@@ -743,3 +763,8 @@ symbols:
       arity:
         min: 1
         max: 1
+fields:
+    - package: net/http
+      receiver: Request
+      name: URL
+      type: net/url.URL

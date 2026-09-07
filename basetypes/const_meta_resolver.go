@@ -8,11 +8,14 @@ const (
 	MetaContractMeta    = "contract_meta"    // Supplemental contract metadata.
 	MetaContractOrigin  = "contract_origin"  // Contract matching evidence origin; score is derived at query time.
 
-	MetaCandidateCount       = "candidate_count"        // Candidate count.
+	MetaCandidateCount       = "candidate_count"        // Number of candidates actually persisted.
 	MetaCandidateIDs         = "candidate_ids"          // Candidate node ID list.
 	MetaCandidateSource      = "candidate_source"       // Candidate source description.
 	MetaCandidateEvidence    = "candidate_evidence"     // Structured resolver candidate evidence.
 	MetaCandidateStatus      = "candidate_status"       // Candidate decision status.
+	MetaCandidateTotal       = "candidate_total"        // Total candidates before the candidate limit is applied.
+	MetaCandidateLimit       = "candidate_limit"        // Maximum number of candidates that can be persisted.
+	MetaCandidateTruncated   = "candidate_truncated"    // Whether all candidates were discarded because the limit was exceeded.
 	MetaCandidate            = "candidate"              // Non-authoritative candidate node marker.
 	MetaQueryCandidateBranch = "query_candidate_branch" // Transient query-only candidate projection.
 	MetaConsumerCount        = "consumer_count"         // Consumer count.
@@ -33,6 +36,8 @@ const (
 	ResolverReasonUnresolvedTarget = "unresolved_target"
 	// ResolverReasonSpeculativeDispatch indicates a dynamic dispatch candidate synthesized by the resolver.
 	ResolverReasonSpeculativeDispatch = "speculative_dispatch"
+	// ResolverReasonCandidateLimitExceeded indicates that possible candidates exceeded the persistence limit.
+	ResolverReasonCandidateLimitExceeded = "candidate_limit_exceeded"
 
 	// CandidateStatusActive indicates a persisted non-empty call-target candidate set.
 	CandidateStatusActive = "active"
@@ -42,6 +47,18 @@ const (
 	CandidateStatusTruncated = "truncated"
 	// CandidateStatusUnresolved indicates that no call-target candidate was admitted.
 	CandidateStatusUnresolved = "unresolved"
+	// CandidateMatchMethodNameArity identifies method-name and arity candidate matching.
+	CandidateMatchMethodNameArity = "method_name_arity"
+	// CandidateMatchMethodNameArityArgTypes adds compatible argument-type evidence.
+	CandidateMatchMethodNameArityArgTypes = "method_name_arity_arg_types"
+	// CandidateMatchFunctionNameArity identifies fallback function-name and arity matching.
+	CandidateMatchFunctionNameArity = "function_name_arity"
+	// ResolverReasonAPIMethodNameArity identifies API candidates admitted by method name and arity.
+	ResolverReasonAPIMethodNameArity = "resolve_api_method_name_arity"
+	// ResolverReasonAPIMethodNameArityArgTypes adds compatible argument-type evidence.
+	ResolverReasonAPIMethodNameArityArgTypes = "resolve_api_method_name_arity_arg_types"
+	// ResolverReasonAPIFunctionNameArity identifies candidate-only catalog function matching.
+	ResolverReasonAPIFunctionNameArity = "resolve_api_function_name_arity"
 	// RelationSubtypeInterfaceImpl indicates an explicit interface implementation relation.
 	RelationSubtypeInterfaceImpl = "interface_impl"
 	// RelationSubtypeInferredMethodSet indicates an interface implementation inferred from a method set.
@@ -51,6 +68,7 @@ const (
 // CandidateEvidence describes one non-authoritative resolver candidate.
 type CandidateEvidence struct {
 	CandidateID  string `json:"candidate_id"`
+	Rank         int    `json:"rank,omitempty"`
 	MatchType    string `json:"match_type"`
 	Reason       string `json:"reason"`
 	ImportPath   string `json:"import_path,omitempty"`

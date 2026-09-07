@@ -1,3 +1,10 @@
+## Python receiver evidence capability (2026-09-07)
+
+- Python declares receiver-evidence capability because its AST call extraction already emits typed receiver evidence; the declaration now matches the existing output contract.
+- Shared candidate evidence constants distinguish method-name/arity matching from compatible argument-type evidence. The unused standard-library function name-only lookup was removed so catalog consumers require package identity for confirmation.
+- Standard-library name lookup is split into exact confirmation and deterministic discovery APIs; discovery returns dedicated `FunctionCandidate` or `MethodCandidate` types that cannot be consumed as exact lookup results accidentally.
+- Third-party receiver discovery follows the same dedicated `MethodCandidate` boundary; exact package/receiver lookup remains a separate API.
+
 ## 2026-09-01 unified topic contract facts
 
 - Pub/sub event nodes now carry only shared topic identity; publish/subscribe roles and original methods live on `EdgeEmits`/`EdgeListensOn` facts so one topic can retain multiple producers and consumers without node metadata conflicts.
@@ -195,3 +202,9 @@ edges remain unresolved until codeindex confirms the cross-file class method.
 - Every language extractor now emits `RawImportPath` and a canonical `CodeUnitHint`; `NodeEmitter.ImportCodeUnitHint` enriches the shared rule only with explicitly configured dependency/workspace module identity.
 - Java/Kotlin, JavaScript/TypeScript, and C/C++ share interoperability families. Python dotted/relative imports, Rust module paths, and C/C++ headers use language-specific logical paths.
 - JavaScript and TypeScript emit binding facts for literal and expression-form dynamic `import()` calls; expression targets remain raw-only and unresolved.
+
+## 2026-09-07 Typed standard-library chain facts
+
+- The shared callable catalog now accepts typed receiver fields and method return types. Go extraction uses these facts to propagate receiver types through local parameters, fields, factory calls, and chained method calls.
+- `os/exec.Command` and `CommandContext` are catalogued as `Cmd` factories; `net/http.Request.URL`, `net/url.URL.Query`, and `net/url.Values.Get` provide the request-query chain facts.
+- The chain resolver remains pure AST/catalog based: it does not execute code or infer a receiver from a name-only candidate.

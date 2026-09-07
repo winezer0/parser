@@ -236,8 +236,16 @@ func applyGoReceiverType(spec *tsemitter.EdgeSpec, c goDeferredCall, ctx goAdvan
 		meta[basetypes.MetaImportPath] = factory.PackagePath
 		return
 	}
-	// Chain type resolution fallback
 	composed := composeGoCallTypeEnv(ctx.tenv, ctx.paramsByFunc[ctx.callerID])
+	if chain, ok := resolveGoStdlibChainType(c.receiver, composed, ctx.imports); ok {
+		meta := ensureGoEdgeSpecMeta(spec)
+		basetypes.StampReceiverTypeEvidence(meta, ctx.em.Result, chain.name, basetypes.ReceiverEvidenceNone)
+		if chain.packagePath != "" {
+			meta[basetypes.MetaImportPath] = chain.packagePath
+		}
+		return
+	}
+	// Chain type resolution fallback
 	if chainType := langutils.ResolveChainType(c.receiver, composed, ctx.em.Result); chainType != "" {
 		meta := ensureGoEdgeSpecMeta(spec)
 		basetypes.StampReceiverTypeEvidence(meta, ctx.em.Result, chainType, basetypes.ReceiverEvidenceNone)

@@ -62,14 +62,36 @@ type Method struct {
 	Name         string
 	Kind         basetypes.NodeKind
 	ArgCount     *basetypes.ArityRange
+	ReturnType   string
 	ParamTypes   []string
 }
 
+// Field describes a typed standard-library receiver field.
+type Field struct {
+	Language     string
+	PackagePath  string
+	ReceiverType string
+	Name         string
+	Type         string
+}
+
+// FunctionCandidate is a non-authoritative standard-library function discovery result.
+type FunctionCandidate struct {
+	Function Function
+}
+
+// MethodCandidate is a non-authoritative standard-library receiver-method discovery result.
+type MethodCandidate struct {
+	Method Method
+}
+
 var (
-	functionIndex = map[string]Function{}
-	factoryIndex  = map[string]Factory{}
-	methodIndex   = map[string]Method{}
-	methodsByName = map[string][]Method{}
+	functionIndex   = map[string]Function{}
+	functionsByName = map[string][]Function{}
+	factoryIndex    = map[string]Factory{}
+	methodIndex     = map[string]Method{}
+	methodsByName   = map[string][]Method{}
+	fieldIndex      = map[string]Field{}
 )
 
 // LookupFunction returns an exact standard-library function.
@@ -78,18 +100,17 @@ func LookupFunction(language, packagePath, name string) (Function, bool) {
 	return function, ok
 }
 
-// LookupFunctionByName returns a function only when its package is unambiguous.
-func LookupFunctionByName(language, name string) (Function, bool) {
-	var found Function
-	count := 0
-	for _, function := range functionIndex {
-		if function.Language != language || function.Name != name {
-			continue
-		}
-		found = function
-		count++
+// FindFunctionCandidatesByName returns deterministic non-authoritative candidates.
+func FindFunctionCandidatesByName(language, name string) []FunctionCandidate {
+	if language == "" || name == "" {
+		return nil
 	}
-	return found, count == 1
+	functions := functionsByName[symbolKey(language, name)]
+	result := make([]FunctionCandidate, 0, len(functions))
+	for _, function := range functions {
+		result = append(result, FunctionCandidate{Function: function})
+	}
+	return result
 }
 
 // LookupReceiverMethod returns an exact standard-library receiver method.
@@ -98,14 +119,17 @@ func LookupReceiverMethod(language, packagePath, receiverType, method string) (M
 	return methodValue, ok
 }
 
-// LookupReceiverMethodsByName returns all standard-library receiver methods
-// with the given language and method name. Results are deterministic.
-func LookupReceiverMethodsByName(language, name string) []Method {
+// FindReceiverMethodCandidatesByName returns deterministic non-authoritative method candidates.
+func FindReceiverMethodCandidatesByName(language, name string) []MethodCandidate {
 	if language == "" || name == "" {
 		return nil
 	}
 	methods := methodsByName[symbolKey(language, name)]
-	return append([]Method(nil), methods...)
+	result := make([]MethodCandidate, 0, len(methods))
+	for _, method := range methods {
+		result = append(result, MethodCandidate{Method: method})
+	}
+	return result
 }
 
 // LookupReceiverMethodByReceiver returns a method when its package is
@@ -147,6 +171,12 @@ func ArityCompatible(expected, actual *basetypes.ArityRange) bool {
 	return expected.Intersects(*actual)
 }
 
+// LookupFieldType returns the exact standard-library receiver field type.
+func LookupFieldType(language, packagePath, receiverType, name string) (string, bool) {
+	field, ok := fieldIndex[symbolKey(language, canonicalPackagePath(language, packagePath), receiverType, name)]
+	return field.Type, ok
+}
+
 func symbolKey(parts ...string) string {
 	key := ""
 	for _, part := range parts {
@@ -162,13 +192,14 @@ func canonicalPackagePath(language, packagePath string) string {
 	return packagePath
 }
 
-func buildIndexes(functions []Function, factories []Factory, methods []Method) {
+func buildIndexes(functions []Function, factories []Factory, methods []Method, fields []Field) {
 	for _, function := range functions {
 		key := symbolKey(function.Language, function.PackagePath, function.Name)
 		if _, exists := functionIndex[key]; exists {
 			panic("duplicate standard-library function metadata")
 		}
 		functionIndex[key] = function
+		functionsByName[symbolKey(function.Language, function.Name)] = append(functionsByName[symbolKey(function.Language, function.Name)], function)
 	}
 	for _, factory := range factories {
 		key := symbolKey(factory.Language, factory.PackagePath, factory.Name)
@@ -180,6 +211,7 @@ func buildIndexes(functions []Function, factories []Factory, methods []Method) {
 			panic("duplicate standard-library function metadata")
 		}
 		functionIndex[key] = factory.Function
+		functionsByName[symbolKey(factory.Language, factory.Name)] = append(functionsByName[symbolKey(factory.Language, factory.Name)], factory.Function)
 	}
 	for _, method := range methods {
 		key := symbolKey(method.Language, method.PackagePath, method.ReceiverType, method.Name)
@@ -190,12 +222,24 @@ func buildIndexes(functions []Function, factories []Factory, methods []Method) {
 		nameKey := symbolKey(method.Language, method.Name)
 		methodsByName[nameKey] = append(methodsByName[nameKey], method)
 	}
+	for _, field := range fields {
+		key := symbolKey(field.Language, field.PackagePath, field.ReceiverType, field.Name)
+		if _, exists := fieldIndex[key]; exists {
+			panic("duplicate standard-library field metadata")
+		}
+		fieldIndex[key] = field
+	}
 	for key := range methodsByName {
 		sort.Slice(methodsByName[key], func(i, j int) bool {
 			if methodsByName[key][i].PackagePath != methodsByName[key][j].PackagePath {
 				return methodsByName[key][i].PackagePath < methodsByName[key][j].PackagePath
 			}
 			return methodsByName[key][i].ReceiverType < methodsByName[key][j].ReceiverType
+		})
+	}
+	for key := range functionsByName {
+		sort.Slice(functionsByName[key], func(i, j int) bool {
+			return functionsByName[key][i].PackagePath < functionsByName[key][j].PackagePath
 		})
 	}
 }
