@@ -212,3 +212,9 @@ edges remain unresolved until codeindex confirms the cross-file class method.
 
 - `FlowGraph` is the canonical visualization/search profile combining execution and data-flow edges. Unlike `FlowTaint`, it does not require a data-flow edge, so pure route-to-handler-to-call paths remain reportable.
 - Structural ownership edges remain excluded; route and method-dispatch edges are query-time execution projections.
+
+## 2026-09-07 Language-aware qualified identity
+
+- `BuildCanonicalQualName` is the shared fallback for nodes assembled from package, owner type, and symbol fields. Explicit extractor-provided qualified names remain authoritative.
+- Module identities use the complete native import path. Symbol components retain the graph-wide dot separator, so package spellings such as `std::process` and `net/http` remain intact.
+- Existing extractor behavior is unchanged; resolver and semantic synthetic materializers use the shared external-target normalizer only when an extractor or catalog did not provide a qualified name.
