@@ -208,3 +208,7 @@ edges remain unresolved until codeindex confirms the cross-file class method.
 - The shared callable catalog now accepts typed receiver fields and method return types. Go extraction uses these facts to propagate receiver types through local parameters, fields, factory calls, and chained method calls.
 - `os/exec.Command` and `CommandContext` are catalogued as `Cmd` factories; `net/http.Request.URL`, `net/url.URL.Query`, and `net/url.Values.Get` provide the request-query chain facts.
 - The chain resolver remains pure AST/catalog based: it does not execute code or infer a receiver from a name-only candidate.
+# 2026-09-07 Generic graph flow profile
+
+- `FlowGraph` is the canonical visualization/search profile combining execution and data-flow edges. Unlike `FlowTaint`, it does not require a data-flow edge, so pure route-to-handler-to-call paths remain reportable.
+- Structural ownership edges remain excluded; route and method-dispatch edges are query-time execution projections.

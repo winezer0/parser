@@ -20,6 +20,8 @@ type FlowProfile string
 const (
 	FlowCall FlowProfile = "call"
 	FlowData FlowProfile = "data"
+	// FlowGraph combines execution and data-flow edges without requiring data evidence.
+	FlowGraph FlowProfile = "graph"
 	// FlowTaint combines execution-context edges with data-flow edges. A
 	// taint path still needs at least one data-flow edge to be reportable.
 	FlowTaint    FlowProfile = "taint"
@@ -48,7 +50,7 @@ func FlowDirOf(profile FlowProfile, kind EdgeKind) FlowDir {
 		case EdgeReads, EdgeRecvs:
 			return FlowReverse
 		}
-	case FlowTaint:
+	case FlowGraph, FlowTaint:
 		if IsCallFlowKind(kind) {
 			return FlowDirOf(FlowCall, kind)
 		}
@@ -82,7 +84,7 @@ func FlowKinds(profile FlowProfile) []EdgeKind {
 		return []EdgeKind{EdgeCalls, EdgeInstantiates, EdgeSpawns, EdgeFrameworkEntry, EdgeMethodDispatchTo, EdgeRouteToHandler}
 	case FlowData:
 		return []EdgeKind{EdgeValueFlow, EdgeArgOf, EdgeReturnsTo, EdgeCaptures, EdgeWrites, EdgeReads, EdgeSends, EdgeRecvs}
-	case FlowTaint:
+	case FlowGraph, FlowTaint:
 		return mergeEdgeKinds(FlowKinds(FlowCall), FlowKinds(FlowData))
 	case FlowEvent:
 		return []EdgeKind{EdgeEmits, EdgeListensOn, EdgeProvides, EdgeConsumes, EdgeMatches}

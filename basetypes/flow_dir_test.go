@@ -17,6 +17,8 @@ func TestFlowDirOf(t *testing.T) {
 		{FlowCall, EdgeImports, FlowNone},
 		{FlowData, EdgeWrites, FlowForward},
 		{FlowData, EdgeReads, FlowReverse},
+		{FlowGraph, EdgeRouteToHandler, FlowForward},
+		{FlowGraph, EdgeValueFlow, FlowForward},
 		{FlowTaint, EdgeMethodDispatchTo, FlowForward},
 		{FlowTaint, EdgeRouteToHandler, FlowForward},
 		{FlowTaint, EdgeValueFlow, FlowForward},
@@ -26,6 +28,19 @@ func TestFlowDirOf(t *testing.T) {
 	for _, test := range tests {
 		if got := FlowDirOf(test.profile, test.kind); got != test.want {
 			t.Fatalf("FlowDirOf(%q, %q) = %q, want %q", test.profile, test.kind, got, test.want)
+		}
+	}
+}
+
+func TestFlowGraphIncludesCallAndDataWithoutStructuralEdges(t *testing.T) {
+	for _, kind := range []EdgeKind{EdgeCalls, EdgeRouteToHandler, EdgeMethodDispatchTo, EdgeValueFlow, EdgeArgOf} {
+		if !IsFlowKind(FlowGraph, kind) {
+			t.Fatalf("FlowGraph does not contain %q", kind)
+		}
+	}
+	for _, kind := range []EdgeKind{EdgeProvides, EdgeImplements, EdgeExtends} {
+		if IsFlowKind(FlowGraph, kind) {
+			t.Fatalf("FlowGraph must not contain structural edge %q", kind)
 		}
 	}
 }
