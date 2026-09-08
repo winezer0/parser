@@ -41,6 +41,18 @@ func TestCandidateEvidenceConstants(t *testing.T) {
 		{name: "argument type reason", got: ResolverReasonAPIMethodNameArityArgTypes, want: "resolve_api_method_name_arity_arg_types"},
 		{name: "function name and arity", got: CandidateMatchFunctionNameArity, want: "function_name_arity"},
 		{name: "function reason", got: ResolverReasonAPIFunctionNameArity, want: "resolve_api_function_name_arity"},
+		{name: "code unit", got: CandidateMatchCodeUnit, want: "code_unit"},
+		{name: "global name", got: CandidateMatchName, want: "name"},
+		{name: "ambiguous code unit", got: ResolverReasonByNameCodeUnitAmbiguous, want: "resolve_by_name_code_unit_ambiguous"},
+		{name: "name requires code unit", got: ResolverReasonByNameRequiresCodeUnit, want: "resolve_by_name_requires_code_unit"},
+		{name: "reachable path", got: CandidateMatchReachablePath, want: "reachable_path"},
+		{name: "repository", got: CandidateMatchRepository, want: "repository"},
+		{name: "workspace", got: CandidateMatchWorkspace, want: "workspace"},
+		{name: "receiver type", got: CandidateMatchReceiverType, want: "receiver_type"},
+		{name: "dynamic dispatch", got: CandidateMatchDynamicDispatch, want: "dynamic_dispatch"},
+		{name: "import fallback", got: ResolverReasonImportedCallFallback, want: "resolve_imported_call_fallback"},
+		{name: "typed receiver", got: ResolverReasonTypedReceiver, want: "typed_receiver"},
+		{name: "type relation", got: ResolverReasonTypeRelation, want: "type_relation"},
 	}
 	for _, test := range tests {
 		t.Run(test.name, func(t *testing.T) {

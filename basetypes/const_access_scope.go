@@ -9,3 +9,12 @@ const (
 	AccessScopeProject          = "project"
 	AccessScopeDirectorySubtree = "directory_subtree"
 )
+
+// Rust access-root markers are resolved to physical module paths during indexing.
+const (
+	AccessRootCurrentModule = "rust:current_module"
+	AccessRootParentModule  = "rust:parent_module"
+	AccessRootCratePrefix   = "rust:crate:"
+	AccessRootCurrentPrefix = "rust:current:"
+	AccessRootParentPrefix  = "rust:parent:"
+)

@@ -26,9 +26,13 @@ func (h *CppHandler) emitClass(m prequery.QueryResult, em *tsemitter.NodeEmitter
 		return
 	}
 	em.Seen[classID] = true
+	meta := map[string]any{}
+	if friends := cppFriendOwners(def.Node, src); len(friends) > 0 {
+		meta[basetypes.MetaFriendOwners] = friends
+	}
 	node := em.Node(tsemitter.NodeSpec{
 		ID: classID, Kind: basetypes.KindType, Name: className, StartLine: def.StartLine + 1, EndLine: def.EndLine + 1,
-		Language: basetypes.LanguageCpp, StartCol: def.StartCol, EndCol: def.EndCol,
+		Language: basetypes.LanguageCpp, StartCol: def.StartCol, EndCol: def.EndCol, Meta: meta,
 	})
 	em.Result.AddNode(node)
 	em.Result.AddEdge(em.Edge(tsemitter.EdgeSpec{From: em.FileID, To: basetypes.ToNode{ID: node.ID, IsResolved: true}, Kind: basetypes.EdgeDefines, Line: def.StartLine + 1}))

@@ -8,22 +8,26 @@ const (
 	MetaContractMeta    = "contract_meta"    // Supplemental contract metadata.
 	MetaContractOrigin  = "contract_origin"  // Contract matching evidence origin; score is derived at query time.
 
-	MetaCandidateCount       = "candidate_count"        // Number of candidates actually persisted.
-	MetaCandidateIDs         = "candidate_ids"          // Candidate node ID list.
-	MetaCandidateSource      = "candidate_source"       // Candidate source description.
-	MetaCandidateEvidence    = "candidate_evidence"     // Structured resolver candidate evidence.
-	MetaCandidateStatus      = "candidate_status"       // Candidate decision status.
-	MetaCandidateTotal       = "candidate_total"        // Total candidates before the candidate limit is applied.
-	MetaCandidateLimit       = "candidate_limit"        // Maximum number of candidates that can be persisted.
-	MetaCandidateTruncated   = "candidate_truncated"    // Whether all candidates were discarded because the limit was exceeded.
-	MetaCandidate            = "candidate"              // Non-authoritative candidate node marker.
-	MetaQueryCandidateBranch = "query_candidate_branch" // Transient query-only candidate projection.
-	MetaConsumerCount        = "consumer_count"         // Consumer count.
-	MetaProviderCount        = "provider_count"         // Provider count.
-	MetaContractType         = "contract_type"          // Contract type.
-	MetaProvenance           = "provenance"             // Generation source description.
-	MetaSynthesizedBy        = "synthesized_by"         // Component that synthesized the value.
-	MetaCanonicalKey         = "canonical_key"          // Canonicalized key.
+	MetaCandidateCount                     = "candidate_count"                       // Number of candidates actually persisted.
+	MetaCandidateIDs                       = "candidate_ids"                         // Candidate node ID list.
+	MetaCandidateSource                    = "candidate_source"                      // Candidate source description.
+	MetaCandidateEvidence                  = "candidate_evidence"                    // Structured resolver candidate evidence.
+	MetaCandidateStatus                    = "candidate_status"                      // Candidate decision status.
+	MetaCandidateTotal                     = "candidate_total"                       // Total candidates before the candidate limit is applied.
+	MetaCandidateLimit                     = "candidate_limit"                       // Maximum number of candidates that can be persisted.
+	MetaCandidateTruncated                 = "candidate_truncated"                   // Whether all candidates were discarded because the limit was exceeded.
+	MetaCallablePolicyRejectedReasons      = "callable_policy_rejected_reasons"      // Callable-policy rejection reasons observed during filtering.
+	MetaCallablePolicyIndeterminateReasons = "callable_policy_indeterminate_reasons" // Callable-policy uncertainty reasons observed during filtering.
+	MetaCallablePolicyRejectedCount        = "callable_policy_rejected_count"        // Number of candidates rejected during filtering.
+	MetaCallablePolicyIndeterminateCount   = "callable_policy_indeterminate_count"   // Number of candidates retained with uncertain policy facts.
+	MetaCandidate                          = "candidate"                             // Non-authoritative candidate node marker.
+	MetaQueryCandidateBranch               = "query_candidate_branch"                // Transient query-only candidate projection.
+	MetaConsumerCount                      = "consumer_count"                        // Consumer count.
+	MetaProviderCount                      = "provider_count"                        // Provider count.
+	MetaContractType                       = "contract_type"                         // Contract type.
+	MetaProvenance                         = "provenance"                            // Generation source description.
+	MetaSynthesizedBy                      = "synthesized_by"                        // Component that synthesized the value.
+	MetaCanonicalKey                       = "canonical_key"                         // Canonicalized key.
 
 	// Resolver scope and reason value constants.
 	// ResolverReasonCrossFileOrDynamic indicates the parser cannot determine a cross-file or dynamic target.
@@ -53,12 +57,66 @@ const (
 	CandidateMatchMethodNameArityArgTypes = "method_name_arity_arg_types"
 	// CandidateMatchFunctionNameArity identifies fallback function-name and arity matching.
 	CandidateMatchFunctionNameArity = "function_name_arity"
+	// CandidateMatchCodeUnit identifies candidates found in the caller's code unit.
+	CandidateMatchCodeUnit = "code_unit"
+	// CandidateMatchName identifies candidates found by global name lookup.
+	CandidateMatchName = "name"
+	// CandidateMatchImportPath identifies an exact import-path match.
+	CandidateMatchImportPath = "import_path"
+	// CandidateMatchImportPathOrBasename identifies import-path or basename evidence.
+	CandidateMatchImportPathOrBasename = "import_path_or_basename"
+	// CandidateMatchReachablePath identifies a reachable import-path match.
+	CandidateMatchReachablePath = "reachable_path"
+	// CandidateMatchRepository identifies a same-repository match.
+	CandidateMatchRepository = "repository"
+	// CandidateMatchWorkspace identifies a same-workspace match.
+	CandidateMatchWorkspace = "workspace"
+	// CandidateMatchNameOrPath identifies combined name-or-path evidence.
+	CandidateMatchNameOrPath = "name_or_path"
+	// CandidateMatchReceiverType identifies exact receiver-type evidence.
+	CandidateMatchReceiverType = "receiver_type"
+	// CandidateMatchDynamicDispatch identifies dynamic-dispatch evidence.
+	CandidateMatchDynamicDispatch = "dynamic_dispatch"
+	// CandidateMatchFinalGuard identifies final target validation evidence.
+	CandidateMatchFinalGuard = "final_guard"
 	// ResolverReasonAPIMethodNameArity identifies API candidates admitted by method name and arity.
 	ResolverReasonAPIMethodNameArity = "resolve_api_method_name_arity"
 	// ResolverReasonAPIMethodNameArityArgTypes adds compatible argument-type evidence.
 	ResolverReasonAPIMethodNameArityArgTypes = "resolve_api_method_name_arity_arg_types"
 	// ResolverReasonAPIFunctionNameArity identifies candidate-only catalog function matching.
 	ResolverReasonAPIFunctionNameArity = "resolve_api_function_name_arity"
+	// ResolverReasonByNameCodeUnitAmbiguous indicates that code-unit lookup found multiple candidates.
+	ResolverReasonByNameCodeUnitAmbiguous = "resolve_by_name_code_unit_ambiguous"
+	// ResolverReasonByNameRequiresCodeUnit indicates that global name evidence lacks a code-unit match.
+	ResolverReasonByNameRequiresCodeUnit = "resolve_by_name_requires_code_unit"
+	// ResolverReasonImportAliasWeakPath indicates weak import-path alias evidence.
+	ResolverReasonImportAliasWeakPath = "resolve_import_alias_weak_path"
+	// ResolverReasonImportedExternalUnresolved indicates an unresolved external import target.
+	ResolverReasonImportedExternalUnresolved = "resolve_imported_external_unresolved"
+	// ResolverReasonImportedCallReachablePath indicates reachable-path import resolution.
+	ResolverReasonImportedCallReachablePath = "resolve_imported_call_reachable_path"
+	// ResolverReasonImportedCallRepoFallback indicates same-repository fallback resolution.
+	ResolverReasonImportedCallRepoFallback = "resolve_imported_call_repo_fallback"
+	// ResolverReasonImportedCallWorkspace indicates same-workspace resolution.
+	ResolverReasonImportedCallWorkspace = "resolve_imported_call_workspace"
+	// ResolverReasonImportedCallWorkspaceFallback indicates workspace fallback resolution.
+	ResolverReasonImportedCallWorkspaceFallback = "resolve_imported_call_workspace_fallback"
+	// ResolverReasonImportedCallFallback indicates non-authoritative imported-call fallback.
+	ResolverReasonImportedCallFallback = "resolve_imported_call_fallback"
+	// ResolverReasonInterfaceReceiver indicates interface receiver evidence.
+	ResolverReasonInterfaceReceiver = "interface_receiver"
+	// ResolverReasonTypedReceiver indicates explicitly typed receiver evidence.
+	ResolverReasonTypedReceiver = "typed_receiver"
+	// ResolverReasonImplicitReceiver indicates implicit receiver evidence.
+	ResolverReasonImplicitReceiver = "implicit_receiver"
+	// ResolverReasonTypeRelation indicates type-relation evidence.
+	ResolverReasonTypeRelation = "type_relation"
+	// ResolverReasonImportAlias indicates import-alias resolution.
+	ResolverReasonImportAlias = "import_alias"
+	// ResolverReasonResolvedTarget indicates validation of an already resolved target.
+	ResolverReasonResolvedTarget = "resolved_target"
+	// ResolverReasonCandidateTargetRejected indicates final candidate rejection.
+	ResolverReasonCandidateTargetRejected = "candidate_target_rejected"
 	// RelationSubtypeInterfaceImpl indicates an explicit interface implementation relation.
 	RelationSubtypeInterfaceImpl = "interface_impl"
 	// RelationSubtypeInferredMethodSet indicates an interface implementation inferred from a method set.

@@ -12,6 +12,9 @@ func cppFunctionVisibility(node *sitter.Node, src []byte) string {
 	if node == nil {
 		return basetypes.VisibilityPublic
 	}
+	if insideCppAnonymousNamespace(node) {
+		return basetypes.VisibilityPrivate
+	}
 	header := node.Content(src)
 	if index := strings.Index(header, "("); index >= 0 {
 		header = header[:index]
@@ -22,6 +25,46 @@ func cppFunctionVisibility(node *sitter.Node, src []byte) string {
 		}
 	}
 	return basetypes.VisibilityPublic
+}
+
+// insideCppAnonymousNamespace reports whether a declaration has internal namespace linkage.
+func insideCppAnonymousNamespace(node *sitter.Node) bool {
+	for parent := node.Parent(); parent != nil; parent = parent.Parent() {
+		if parent.Type() != "namespace_definition" {
+			continue
+		}
+		return parent.ChildByFieldName("name") == nil
+	}
+	return false
+}
+
+// cppFriendOwners extracts type friends declared by a class or struct.
+func cppFriendOwners(node *sitter.Node, src []byte) []string {
+	result := make([]string, 0)
+	seen := make(map[string]struct{})
+	var walk func(*sitter.Node)
+	walk = func(current *sitter.Node) {
+		if current == nil {
+			return
+		}
+		if current.Type() == "friend_declaration" {
+			fields := strings.FieldsFunc(current.Content(src), func(r rune) bool {
+				return !(r >= 'a' && r <= 'z') && !(r >= 'A' && r <= 'Z') && !(r >= '0' && r <= '9') && r != '_'
+			})
+			if len(fields) >= 3 && fields[0] == "friend" && (fields[1] == "class" || fields[1] == "struct") {
+				if _, ok := seen[fields[2]]; !ok {
+					seen[fields[2]] = struct{}{}
+					result = append(result, fields[2])
+				}
+			}
+			return
+		}
+		for index := 0; index < int(current.NamedChildCount()); index++ {
+			walk(current.NamedChild(index))
+		}
+	}
+	walk(node)
+	return result
 }
 
 // cppMemberVisibility resolves the nearest effective class access specifier.

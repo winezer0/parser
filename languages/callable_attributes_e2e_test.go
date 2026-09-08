@@ -17,24 +17,29 @@ import (
 
 func TestCallableDeclarationAttributesAcrossLanguages(t *testing.T) {
 	tests := []struct {
-		name        string
-		file        string
-		source      string
-		newPipe     func() *pipeline.ExtractPipeline
-		nodeKind    basetypes.NodeKind
-		nodeName    string
-		visibility  string
-		static      bool
-		exported    bool
-		constructor bool
+		name         string
+		file         string
+		source       string
+		newPipe      func() *pipeline.ExtractPipeline
+		nodeKind     basetypes.NodeKind
+		nodeName     string
+		visibility   string
+		static       bool
+		exported     bool
+		constructor  bool
+		accessScope  string
+		accessRoot   string
+		friendOwners []string
 	}{
 		{name: "csharp private static", file: "Program.cs", source: "class Program { private static void Run() {} }", newPipe: csharp.NewCSharpExtractor, nodeKind: basetypes.KindMethod, nodeName: "Run", visibility: basetypes.VisibilityPrivate, static: true},
 		{name: "csharp protected internal", file: "Program.cs", source: "class Program { protected internal void Run() {} }", newPipe: csharp.NewCSharpExtractor, nodeKind: basetypes.KindMethod, nodeName: "Run", visibility: basetypes.VisibilityProtectedInternal},
 		{name: "csharp private protected", file: "Program.cs", source: "class Program { private protected void Run() {} }", newPipe: csharp.NewCSharpExtractor, nodeKind: basetypes.KindMethod, nodeName: "Run", visibility: basetypes.VisibilityPrivateProtected},
 		{name: "c file static", file: "main.c", source: "static void run(void) {}", newPipe: c_lang.NewCExtractor, nodeKind: basetypes.KindFunction, nodeName: "run", visibility: basetypes.VisibilityPrivate},
 		{name: "cpp file static", file: "main.cpp", source: "static void run() {}", newPipe: cpp.NewCppExtractor, nodeKind: basetypes.KindFunction, nodeName: "run", visibility: basetypes.VisibilityPrivate},
+		{name: "cpp anonymous namespace", file: "main.cpp", source: "namespace { void run() {} }", newPipe: cpp.NewCppExtractor, nodeKind: basetypes.KindFunction, nodeName: "run", visibility: basetypes.VisibilityPrivate},
 		{name: "cpp private method", file: "main.cpp", source: "class Service { void run() {} };", newPipe: cpp.NewCppExtractor, nodeKind: basetypes.KindMethod, nodeName: "run", visibility: basetypes.VisibilityPrivate},
 		{name: "cpp public method", file: "main.cpp", source: "class Service { public: void run() {} };", newPipe: cpp.NewCppExtractor, nodeKind: basetypes.KindMethod, nodeName: "run", visibility: basetypes.VisibilityPublic},
+		{name: "cpp friend type", file: "main.cpp", source: "class Service { friend class Helper; private: void run() {} };", newPipe: cpp.NewCppExtractor, nodeKind: basetypes.KindType, nodeName: "Service", friendOwners: []string{"Helper"}},
 		{name: "kotlin internal function", file: "Main.kt", source: "internal fun run() {}", newPipe: kotlin.NewKotlinExtractor, nodeKind: basetypes.KindFunction, nodeName: "run", visibility: basetypes.VisibilityInternal},
 		{name: "php protected static", file: "main.php", source: "<?php class Service { protected static function run() {} }", newPipe: php.NewPHPExtractor, nodeKind: basetypes.KindMethod, nodeName: "run", visibility: basetypes.VisibilityProtected, static: true},
 		{name: "php constructor", file: "main.php", source: "<?php class Service { public function __construct() {} }", newPipe: php.NewPHPExtractor, nodeKind: basetypes.KindMethod, nodeName: "__construct", visibility: basetypes.VisibilityPublic, constructor: true},
@@ -52,6 +57,10 @@ func TestCallableDeclarationAttributesAcrossLanguages(t *testing.T) {
 		{name: "javascript unexported function", file: "main.js", source: "function run() {}", newPipe: javascript.NewJavaScriptExtractor, nodeKind: basetypes.KindFunction, nodeName: "run"},
 		{name: "rust public function", file: "main.rs", source: "pub fn run() {}", newPipe: rust.NewRustExtractor, nodeKind: basetypes.KindFunction, nodeName: "run", visibility: basetypes.VisibilityPublic},
 		{name: "rust crate function", file: "main.rs", source: "pub(crate) fn run() {}", newPipe: rust.NewRustExtractor, nodeKind: basetypes.KindFunction, nodeName: "run", visibility: basetypes.VisibilityInternal},
+		{name: "rust super function", file: "api/service.rs", source: "pub(super) fn run() {}", newPipe: rust.NewRustExtractor, nodeKind: basetypes.KindFunction, nodeName: "run", visibility: basetypes.VisibilityPublic, accessScope: basetypes.AccessScopeDirectorySubtree, accessRoot: basetypes.AccessRootParentModule},
+		{name: "rust in function", file: "api/service.rs", source: "pub(in crate::api) fn run() {}", newPipe: rust.NewRustExtractor, nodeKind: basetypes.KindFunction, nodeName: "run", visibility: basetypes.VisibilityPublic, accessScope: basetypes.AccessScopeDirectorySubtree, accessRoot: basetypes.AccessRootCratePrefix + "api"},
+		{name: "rust in parent function", file: "api/service.rs", source: "pub(in super::shared) fn run() {}", newPipe: rust.NewRustExtractor, nodeKind: basetypes.KindFunction, nodeName: "run", visibility: basetypes.VisibilityPublic, accessScope: basetypes.AccessScopeDirectorySubtree, accessRoot: basetypes.AccessRootParentPrefix + "shared"},
+		{name: "rust private function", file: "api/service.rs", source: "fn run() {}", newPipe: rust.NewRustExtractor, nodeKind: basetypes.KindFunction, nodeName: "run", visibility: basetypes.VisibilityPrivate},
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
@@ -71,6 +80,18 @@ func TestCallableDeclarationAttributesAcrossLanguages(t *testing.T) {
 			}
 			if got, _ := found.Meta[basetypes.MetaVisibility].(string); got != tt.visibility {
 				t.Fatalf("visibility = %q, want %q", got, tt.visibility)
+			}
+			if got, _ := found.Meta[basetypes.MetaAccessScope].(string); got != tt.accessScope {
+				t.Fatalf("access scope = %q, want %q", got, tt.accessScope)
+			}
+			if got, _ := found.Meta[basetypes.MetaAccessRoot].(string); got != tt.accessRoot {
+				t.Fatalf("access root = %q, want %q", got, tt.accessRoot)
+			}
+			if tt.friendOwners != nil {
+				got, _ := found.Meta[basetypes.MetaFriendOwners].([]string)
+				if len(got) != 1 || got[0] != tt.friendOwners[0] {
+					t.Fatalf("friend owners = %#v, want %#v", got, tt.friendOwners)
+				}
 			}
 			assertCallableBool(t, found, basetypes.MetaIsStatic, tt.static)
 			assertCallableBool(t, found, basetypes.MetaIsExported, tt.exported)
