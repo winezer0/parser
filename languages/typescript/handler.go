@@ -93,6 +93,7 @@ func (h *TSHandler) ExtractNodes(src []byte, em *tsemitter.NodeEmitter, ctx *bas
 
 	st := newTSExtractState()
 	h.collectTSMatches(h.queryForFile(em.FilePath), src, em, st)
+	langutils.StampCallableExports(em.Root, src, em.Result.Nodes, false)
 	h.walkTSClassCarries(src, em, st)
 	functionBodies := langutils.BuildFunctionBodyIndex(em.Root, basetypes.BuildFuncRangeIndex(em.Result), "function_declaration", "generator_function_declaration", "method_definition", "arrow_function", "generator_function", "function_expression")
 

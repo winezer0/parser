@@ -215,6 +215,15 @@ edges remain unresolved until codeindex confirms the cross-file class method.
 - The shared callable catalog now accepts typed receiver fields and method return types. Go extraction uses these facts to propagate receiver types through local parameters, fields, factory calls, and chained method calls.
 - `os/exec.Command` and `CommandContext` are catalogued as `Cmd` factories; `net/http.Request.URL`, `net/url.URL.Query`, and `net/url.Values.Get` provide the request-query chain facts.
 - The chain resolver remains pure AST/catalog based: it does not execute code or infer a receiver from a name-only candidate.
+
+## 2026-09-08 Callable declaration attributes
+
+- `MetaVisibility`, `MetaIsStatic`, `MetaIsConstructor`, and `MetaIsExported` are canonical declaration facts consumed by call-target resolution.
+- C#, Kotlin, PHP, and TypeScript callable extraction now records language defaults as well as explicit modifiers. Existing Go, Java, Python, and TypeScript member facts use the same metadata contract.
+- Missing facts remain unknown; extractors must not synthesize a restrictive modifier that the source language cannot prove.
+- JavaScript and TypeScript top-level functions record both exported and unexported states. Rust distinguishes public and crate-visible functions; restricted module visibility remains conservative when the exact module boundary is unavailable.
+- Named ESM exports, exported TypeScript arrows, and common CommonJS function assignments update the declaration export fact after node extraction.
+- C and C++ top-level static functions use file-private visibility. C++ class methods record access-section visibility, while C# preserves `protected internal` and `private protected` as distinct canonical values.
 # 2026-09-07 Generic graph flow profile
 
 - `FlowGraph` is the canonical visualization/search profile combining execution and data-flow edges. Unlike `FlowTaint`, it does not require a data-flow edge, so pure route-to-handler-to-call paths remain reportable.
@@ -225,3 +234,8 @@ edges remain unresolved until codeindex confirms the cross-file class method.
 - `BuildCanonicalQualName` is the shared fallback for nodes assembled from package, owner type, and symbol fields. Explicit extractor-provided qualified names remain authoritative.
 - Module identities use the complete native import path. Symbol components retain the graph-wide dot separator, so package spellings such as `std::process` and `net/http` remain intact.
 - Existing extractor behavior is unchanged; resolver and semantic synthetic materializers use the shared external-target normalizer only when an extractor or catalog did not provide a qualified name.
+## Callable export completion
+
+- Shared metadata now distinguishes declaration visibility from container access scope, root, and identity; indexers may attach these facts without overloading `protected`.
+- CommonJS exports are collected only from assignment-expression AST nodes, preventing comment and string-literal false positives.
+- CommonJS callable extraction supports named assignments, direct value assignments, object shorthand, and object aliases.

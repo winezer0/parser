@@ -98,6 +98,9 @@ func (h *CppHandler) addMethodFromNode(funcNode *sitter.Node, src []byte, filePa
 	}
 	seen[id] = true
 	meta := map[string]any{basetypes.MetaReceiver: className}
+	if visibility := cppMemberVisibility(funcNode, src); visibility != "" {
+		meta[basetypes.MetaVisibility] = visibility
+	}
 	if isCppStaticMethod(funcNode) {
 		meta[basetypes.MetaIsStatic] = true
 	}

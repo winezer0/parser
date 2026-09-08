@@ -5,6 +5,9 @@ package basetypes
 const (
 	// Allowed constants for MetaVisibility are defined in basetypes/const_visibility.go.
 	MetaVisibility  = "visibility"   // Symbol visibility marker; values: public/private/protected.
+	MetaAccessScope = "access_scope" // Container or declaration access-boundary kind.
+	MetaAccessRoot  = "access_root"  // Canonical path root used by subtree access boundaries.
+	MetaAccessID    = "access_id"    // Canonical identity used by package, module, or project boundaries.
 	MetaDoc         = "doc"          // Temporarily stores a documentation comment string.
 	MetaDocstring   = "docstring"    // Docstring.
 	MetaSectionText = "section_text" // Descriptive text for a code section, used for grouped display.
@@ -36,6 +39,7 @@ const (
 	MetaTestRunner         = "test_runner"          // Test runner marker; example: go_test/jest.
 	MetaIsTestFile         = "is_test_file"         // Whether the file is a test file, such as xxx_test.go or *.test.ts.
 	MetaIsStatic           = "is_static"            // Whether the node is a static member.
+	MetaIsExported         = "is_exported"          // Whether the declaration is explicitly exported by its source language.
 	MetaIsClosure          = "is_closure"           // Marks a closure or anonymous function node.
 	MetaIsConstructor      = "is_constructor"       // Marks a constructor.
 	MetaIsReexport         = "is_reexport"          // Marks a re-export such as a barrel-file export.

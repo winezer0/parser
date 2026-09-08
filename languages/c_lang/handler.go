@@ -202,7 +202,7 @@ func (h *CHandler) emitFunction(m prequery.QueryResult, em *tsemitter.NodeEmitte
 	if !em.TryAdd(em.DupeKey(name)) {
 		return
 	}
-	meta := map[string]any{basetypes.MetaSignature: extractCSignature(def.Node, src)}
+	meta := map[string]any{basetypes.MetaSignature: extractCSignature(def.Node, src), basetypes.MetaVisibility: cFunctionVisibility(def.Node, src)}
 	stampCFunctionShape(def.Node, src, meta)
 	nodeAuto142 := em.Node(tsemitter.NodeSpec{Kind: basetypes.KindFunction, Name: name, StartLine: def.StartLine + 1, StartCol: def.StartCol, EndLine: def.EndLine + 1, EndCol: def.EndCol, TypeName: "", Meta: meta, ArgCount: cCallableArgCount(def.Node, src)})
 	em.Result.AddNode(nodeAuto142)
@@ -219,8 +219,9 @@ func (h *CHandler) emitPrototype(m prequery.QueryResult, em *tsemitter.NodeEmitt
 		return
 	}
 	meta := map[string]any{
-		basetypes.MetaSignature: extractCSignature(def.Node, src),
-		basetypes.MetaPrototype: true,
+		basetypes.MetaSignature:  extractCSignature(def.Node, src),
+		basetypes.MetaPrototype:  true,
+		basetypes.MetaVisibility: cFunctionVisibility(def.Node, src),
 	}
 	nodeAuto157 := em.Node(tsemitter.NodeSpec{Kind: basetypes.KindFunction, Name: name, StartLine: def.StartLine + 1, StartCol: def.StartCol, EndLine: def.EndLine + 1, EndCol: def.EndCol, TypeName: "", Meta: meta, ArgCount: cCallableArgCount(def.Node, src)})
 	em.Result.AddNode(nodeAuto157)

@@ -161,7 +161,7 @@ func (h *CppHandler) emitFunction(m prequery.QueryResult, em *tsemitter.NodeEmit
 		return
 	}
 	em.Seen[id] = true
-	meta := map[string]any{}
+	meta := map[string]any{basetypes.MetaVisibility: cppFunctionVisibility(def.Node, src)}
 	stampCppFunctionShape(def.Node, src, meta)
 	node := em.Node(tsemitter.NodeSpec{
 		Kind: basetypes.KindFunction, Name: name, StartLine: def.StartLine + 1, EndLine: def.EndLine + 1,

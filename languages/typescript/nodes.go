@@ -17,7 +17,8 @@ func (h *TSHandler) emitFunction(m prequery.QueryResult, em *tsemitter.NodeEmitt
 	if !em.TryAdd(em.DupeKey(name)) {
 		return
 	}
-	nodeAuto19 := em.Node(tsemitter.NodeSpec{Kind: basetypes.KindFunction, Name: name, StartLine: def.StartLine + 1, StartCol: def.StartCol, EndLine: def.EndLine + 1, EndCol: def.EndCol, TypeName: "", Meta: nil, ArgCount: langutils.CountFieldParameterRange(def.Node, "parameters", src)})
+	meta := tsExportMeta(def.Node)
+	nodeAuto19 := em.Node(tsemitter.NodeSpec{Kind: basetypes.KindFunction, Name: name, StartLine: def.StartLine + 1, StartCol: def.StartCol, EndLine: def.EndLine + 1, EndCol: def.EndCol, TypeName: "", Meta: meta, ArgCount: langutils.CountFieldParameterRange(def.Node, "parameters", src)})
 	em.Result.AddNode(nodeAuto19)
 	em.Result.AddEdge(em.Edge(tsemitter.EdgeSpec{From: em.FileID, To: basetypes.ToNode{ID: nodeAuto19.ID, IsResolved: true}, Kind: basetypes.EdgeDefines, Line: def.StartLine + 1}))
 	id := nodeAuto19.ID
@@ -32,7 +33,9 @@ func (h *TSHandler) emitArrow(m prequery.QueryResult, em *tsemitter.NodeEmitter,
 	if !em.TryAdd(em.DupeKey(name)) {
 		return ""
 	}
-	nodeAuto31 := em.Node(tsemitter.NodeSpec{Kind: basetypes.KindFunction, Name: name, StartLine: def.StartLine + 1, StartCol: def.StartCol, EndLine: def.EndLine + 1, EndCol: def.EndCol, TypeName: "", Meta: map[string]any{basetypes.MetaFunctionShape: basetypes.FunctionShapeArrow}, ArgCount: langutils.CountFieldParameterRange(def.Node, "parameters", src)})
+	meta := tsExportMeta(def.Node)
+	meta[basetypes.MetaFunctionShape] = basetypes.FunctionShapeArrow
+	nodeAuto31 := em.Node(tsemitter.NodeSpec{Kind: basetypes.KindFunction, Name: name, StartLine: def.StartLine + 1, StartCol: def.StartCol, EndLine: def.EndLine + 1, EndCol: def.EndCol, TypeName: "", Meta: meta, ArgCount: langutils.CountFieldParameterRange(def.Node, "parameters", src)})
 	em.Result.AddNode(nodeAuto31)
 	em.Result.AddEdge(em.Edge(tsemitter.EdgeSpec{From: em.FileID, To: basetypes.ToNode{ID: nodeAuto31.ID, IsResolved: true}, Kind: basetypes.EdgeDefines, Line: def.StartLine + 1}))
 	id := nodeAuto31.ID
@@ -61,6 +64,7 @@ func (h *TSHandler) emitClass(m prequery.QueryResult, em *tsemitter.NodeEmitter,
 	meta := map[string]any{}
 	if isExported(def.Node) {
 		meta[basetypes.MetaVisibility] = basetypes.VisibilityPublic
+		meta[basetypes.MetaIsExported] = true
 	}
 	nodeAuto55 := em.Node(tsemitter.NodeSpec{Kind: basetypes.KindType, Name: name, StartLine: def.StartLine + 1, StartCol: def.StartCol, EndLine: def.EndLine + 1, EndCol: def.EndCol, TypeName: "", Meta: meta, ArgCount: nil})
 	em.Result.AddNode(nodeAuto55)
@@ -78,6 +82,7 @@ func (h *TSHandler) emitInterface(m prequery.QueryResult, em *tsemitter.NodeEmit
 	meta := map[string]any{}
 	if isExported(def.Node) {
 		meta[basetypes.MetaVisibility] = basetypes.VisibilityPublic
+		meta[basetypes.MetaIsExported] = true
 	}
 	nodeAuto69 := em.Node(tsemitter.NodeSpec{Kind: basetypes.KindInterface, Name: name, StartLine: def.StartLine + 1, StartCol: def.StartCol, EndLine: def.EndLine + 1, EndCol: def.EndCol, TypeName: "", Meta: meta, ArgCount: nil})
 	em.Result.AddNode(nodeAuto69)
@@ -94,6 +99,7 @@ func (h *TSHandler) emitTypeAlias(m prequery.QueryResult, em *tsemitter.NodeEmit
 	meta := map[string]any{basetypes.MetaTypeAlias: true}
 	if isExported(def.Node) {
 		meta[basetypes.MetaVisibility] = basetypes.VisibilityPublic
+		meta[basetypes.MetaIsExported] = true
 	}
 	nodeAuto82 := em.Node(tsemitter.NodeSpec{Kind: basetypes.KindType, Name: name, StartLine: def.StartLine + 1, StartCol: def.StartCol, EndLine: def.EndLine + 1, EndCol: def.EndCol, TypeName: "", Meta: meta, ArgCount: nil})
 	em.Result.AddNode(nodeAuto82)
@@ -147,10 +153,21 @@ func (h *TSHandler) emitEnum(m prequery.QueryResult, em *tsemitter.NodeEmitter, 
 	meta := map[string]any{basetypes.MetaEnum: true}
 	if isExported(def.Node) {
 		meta[basetypes.MetaVisibility] = basetypes.VisibilityPublic
+		meta[basetypes.MetaIsExported] = true
 	}
 	nodeAuto94 := em.Node(tsemitter.NodeSpec{Kind: basetypes.KindType, Name: name, StartLine: def.StartLine + 1, StartCol: def.StartCol, EndLine: def.EndLine + 1, EndCol: def.EndCol, TypeName: "", Meta: meta, ArgCount: nil})
 	em.Result.AddNode(nodeAuto94)
 	em.Result.AddEdge(em.Edge(tsemitter.EdgeSpec{From: em.FileID, To: basetypes.ToNode{ID: nodeAuto94.ID, IsResolved: true}, Kind: basetypes.EdgeDefines, Line: def.StartLine + 1}))
+}
+
+func tsExportMeta(node *sitter.Node) map[string]any {
+	if !isExported(node) {
+		return map[string]any{basetypes.MetaIsExported: false}
+	}
+	return map[string]any{
+		basetypes.MetaVisibility: basetypes.VisibilityPublic,
+		basetypes.MetaIsExported: true,
+	}
 }
 
 // isExported checks if a node is inside an export_statement

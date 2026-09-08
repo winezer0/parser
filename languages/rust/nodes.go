@@ -21,7 +21,7 @@ func (h *RustHandler) emitFunction(m prequery.QueryResult, em *tsemitter.NodeEmi
 	if !em.TryAdd(em.DupeKey(name)) {
 		return
 	}
-	meta := map[string]any{}
+	meta := map[string]any{basetypes.MetaVisibility: rustVisibility(def.Node, src)}
 	h.stampRustFunctionShape(def.Node, src, meta)
 	nodeAuto25 := em.Node(tsemitter.NodeSpec{Kind: basetypes.KindFunction, Name: name, StartLine: def.StartLine + 1, StartCol: def.StartCol, EndLine: def.EndLine + 1, EndCol: def.EndCol, TypeName: "", Meta: meta, ArgCount: rustArgCount(def.Node)})
 	em.Result.AddNode(nodeAuto25)
@@ -130,7 +130,7 @@ func (h *RustHandler) emitTrait(m prequery.QueryResult, em *tsemitter.NodeEmitte
 		if !em.TryAddID(methodID) {
 			continue
 		}
-		meta := map[string]any{basetypes.MetaReceiver: name, basetypes.MetaImplTrait: name}
+		meta := map[string]any{basetypes.MetaReceiver: name, basetypes.MetaImplTrait: name, basetypes.MetaVisibility: basetypes.VisibilityPublic}
 		h.stampRustFunctionShape(child, src, meta)
 		em.Result.AddNode(em.Node(tsemitter.NodeSpec{Kind: basetypes.KindMethod, Name: methodName, StartLine: int(child.StartPoint().Row) + 1, StartCol: int(child.StartPoint().Column), EndLine: int(child.EndPoint().Row) + 1, EndCol: int(child.EndPoint().Column), TypeName: name, Meta: meta, ArgCount: ac}))
 		em.Result.AddEdge(em.Edge(tsemitter.EdgeSpec{From: methodID, To: basetypes.ToNode{ID: traitID, IsResolved: true}, Kind: basetypes.EdgeMemberOf, Line: int(child.StartPoint().Row) + 1}))
@@ -199,7 +199,7 @@ func (h *RustHandler) emitImpl(m prequery.QueryResult, em *tsemitter.NodeEmitter
 		if !em.TryAddID(methodID) {
 			continue
 		}
-		meta := map[string]any{basetypes.MetaReceiver: typeName}
+		meta := map[string]any{basetypes.MetaReceiver: typeName, basetypes.MetaVisibility: rustVisibility(child, src)}
 		if traitName != "" {
 			meta[basetypes.MetaImplTrait] = traitName
 		}

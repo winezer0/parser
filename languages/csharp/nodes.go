@@ -68,6 +68,7 @@ func (h *CSharpHandler) emitContainer(m prequery.QueryResult, kind string, nodeK
 	}
 	name := nameCap.Text
 	meta := map[string]any{basetypes.MetaKind: kind}
+	meta[basetypes.MetaVisibility] = csharpVisibility(def.Node, src, basetypes.VisibilityInternal)
 	elems := em.Node(tsemitter.NodeSpec{
 		Kind: nodeKind, Name: name, StartLine: def.StartLine + 1, EndLine: def.EndLine + 1,
 		Language: basetypes.LanguageCSharp, Meta: meta,
@@ -95,7 +96,7 @@ func (h *CSharpHandler) emitMethod(m prequery.QueryResult, em *tsemitter.NodeEmi
 	if className == "" {
 		return
 	}
-	meta := map[string]any{basetypes.MetaReceiver: className}
+	meta := map[string]any{basetypes.MetaReceiver: className, basetypes.MetaVisibility: csharpMemberVisibility(def.Node, container, src)}
 	if isStaticMember(def.Node, src) {
 		meta[basetypes.MetaIsStatic] = true
 	}
@@ -124,7 +125,7 @@ func (h *CSharpHandler) emitConstructor(m prequery.QueryResult, em *tsemitter.No
 	if className == "" {
 		return
 	}
-	meta := map[string]any{basetypes.MetaReceiver: className, basetypes.MetaIsConstructor: true}
+	meta := map[string]any{basetypes.MetaReceiver: className, basetypes.MetaIsConstructor: true, basetypes.MetaVisibility: csharpMemberVisibility(def.Node, container, src)}
 	stampCSharpFunctionShape(def.Node, src, meta)
 	id := csAddMemberNode(em, name, basetypes.KindMethod, def.StartLine+1, def.EndLine+1,
 		langutils.CountFieldParameterRange(def.Node, "parameters", src), meta, className)
@@ -147,7 +148,7 @@ func (h *CSharpHandler) emitField(m prequery.QueryResult, em *tsemitter.NodeEmit
 	if className == "" {
 		return
 	}
-	meta := map[string]any{basetypes.MetaReceiver: className}
+	meta := map[string]any{basetypes.MetaReceiver: className, basetypes.MetaVisibility: csharpMemberVisibility(def.Node, container, src)}
 	if isStaticMember(m.Captures["field.def"].Node, src) {
 		meta[basetypes.MetaIsStatic] = true
 	}
@@ -175,7 +176,7 @@ func (h *CSharpHandler) emitProperty(m prequery.QueryResult, em *tsemitter.NodeE
 	if className == "" {
 		return
 	}
-	meta := map[string]any{basetypes.MetaReceiver: className}
+	meta := map[string]any{basetypes.MetaReceiver: className, basetypes.MetaVisibility: csharpMemberVisibility(def.Node, container, src)}
 	if isStaticMember(m.Captures["prop.def"].Node, src) {
 		meta[basetypes.MetaIsStatic] = true
 	}

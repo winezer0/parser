@@ -69,6 +69,7 @@ func (h *JSHandler) ExtractNodes(src []byte, em *tsemitter.NodeEmitter, ctx *bas
 		h.handleJSQueryMatch(m, state, em, src)
 	})
 	h.emitJSTopLevelVars(state, em)
+	langutils.StampCallableExports(em.Root, src, em.Result.Nodes, true)
 	functionBodies := langutils.BuildFunctionBodyIndex(em.Root, basetypes.BuildFuncRangeIndex(em.Result), "function_declaration", "generator_function_declaration", "method_definition", "arrow_function", "generator_function")
 	h.storeJSHandlerContext(state, src, ctx)
 	if hc, ok := basetypes.GetTyped[jsHandlerContext](ctx, jsCtxKey); ok && hc != nil {

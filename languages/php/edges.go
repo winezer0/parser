@@ -104,7 +104,7 @@ func (h *PhpHandler) extractMethod(node *sitter.Node, src []byte, em *tsemitter.
 		Kind: basetypes.KindMethod, Name: name, TypeName: ownerName, PkgName: em.PkgName,
 		FilePath: em.FilePath, StartLine: int(node.StartPoint().Row) + 1,
 		EndLine: int(node.EndPoint().Row) + 1, StartCol: int(node.StartPoint().Column),
-		Language: basetypes.LanguagePHP, Meta: map[string]any{basetypes.MetaReceiver: ownerName},
+		Language: basetypes.LanguagePHP, Meta: phpMethodMeta(node, src, ownerName, name),
 	})
 	if !em.TryAddID(methodNode.ID) {
 		return
@@ -121,6 +121,30 @@ func (h *PhpHandler) extractMethod(node *sitter.Node, src []byte, em *tsemitter.
 	attrs := collectPHPAttributes(node, src)
 	h.emitPHPAttributeEdges(attrs, methodNode.ID, em.FilePath, em.Result, em)
 	h.emitPHPAttributeSemanticEdges(attrs, methodNode.ID, em.FilePath, em.Result, em)
+}
+
+func phpMethodMeta(node *sitter.Node, src []byte, ownerName, name string) map[string]any {
+	meta := map[string]any{
+		basetypes.MetaReceiver:   ownerName,
+		basetypes.MetaVisibility: basetypes.VisibilityPublic,
+	}
+	if visibility := phpVisibility(node, src); visibility != "" {
+		meta[basetypes.MetaVisibility] = visibility
+	}
+	header := node.Content(src)
+	if index := strings.Index(header, "function"); index >= 0 {
+		header = header[:index]
+	}
+	for _, token := range strings.Fields(header) {
+		if token == "static" {
+			meta[basetypes.MetaIsStatic] = true
+			break
+		}
+	}
+	if name == "__construct" {
+		meta[basetypes.MetaIsConstructor] = true
+	}
+	return meta
 }
 
 // extractProperty extracts a property.

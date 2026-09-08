@@ -13,7 +13,7 @@ func (h *KtHandler) emitClass(m prequery.QueryResult, em *tsemitter.NodeEmitter,
 	name := m.Captures["class.name"].Text
 	def := m.Captures["class.def"]
 	kind := basetypes.KindType
-	meta := map[string]any{}
+	meta := map[string]any{basetypes.MetaVisibility: kotlinVisibility(def.Node, src)}
 	if kotlinNodeHasChildType(def.Node, "interface") {
 		kind = basetypes.KindInterface
 	}
@@ -42,7 +42,7 @@ func (h *KtHandler) emitObject(m prequery.QueryResult, em *tsemitter.NodeEmitter
 	if name == "" {
 		return
 	}
-	meta := map[string]any{basetypes.MetaKind: basetypes.SubKindObject}
+	meta := map[string]any{basetypes.MetaKind: basetypes.SubKindObject, basetypes.MetaVisibility: kotlinVisibility(def.Node, src)}
 	owner := findEnclosingKotlinTypeOwner(def.Node)
 	if kotlinIsCompanionObject(def.Node, src) {
 		meta[basetypes.MetaKind] = basetypes.SubKindCompanionObject
@@ -101,7 +101,10 @@ func (h *KtHandler) emitMethod(m prequery.QueryResult, em *tsemitter.NodeEmitter
 	if !em.TryAdd(em.DupeKey(dedupKey)) {
 		return
 	}
-	meta := map[string]any{basetypes.MetaReceiver: containerName}
+	meta := map[string]any{basetypes.MetaReceiver: containerName, basetypes.MetaVisibility: kotlinVisibility(def.Node, src)}
+	if kotlinIsCompanionObject(container, src) || container.Type() == "object_declaration" || strings.Contains(def.Node.Content(src), "@JvmStatic") {
+		meta[basetypes.MetaIsStatic] = true
+	}
 	if kotlinIsCompanionObject(container, src) {
 		meta[basetypes.MetaDispatch] = basetypes.MetaDispatchStatic
 		meta[basetypes.MetaOwnerObject] = kotlinObjectName(container, src)
@@ -159,23 +162,17 @@ func (h *KtHandler) emitFunction(m prequery.QueryResult, em *tsemitter.NodeEmitt
 		return
 	}
 	params := kotlinParamNames(def.Node, src)
-	var meta map[string]any
+	meta := map[string]any{basetypes.MetaVisibility: kotlinVisibility(def.Node, src)}
 	if len(params) > 0 {
-		meta = map[string]any{basetypes.MetaParams: params}
+		meta[basetypes.MetaParams] = params
 	}
 	argCount := kotlinArgCount(def.Node, src)
 	ret := kotlinReturnType(def.Node, src)
 	if ret != "" {
-		if meta == nil {
-			meta = map[string]any{}
-		}
 		meta[basetypes.MetaReturnType] = ret
 	}
 	if receiver := kotlinFindChild(def.Node, "receiver_type"); receiver != nil {
 		if receiverName := strings.TrimSpace(receiver.Content(src)); receiverName != "" {
-			if meta == nil {
-				meta = map[string]any{}
-			}
 			meta[basetypes.MetaReceiver] = receiverName
 		}
 	}
