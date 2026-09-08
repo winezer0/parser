@@ -4,15 +4,12 @@ package basetypes
 // These describe what a code symbol IS: its visibility, type, structure, modifiers, and classification.
 const (
 	// Allowed constants for MetaVisibility are defined in basetypes/const_visibility.go.
-	MetaVisibility   = "visibility"    // Symbol visibility marker; values: public/private/protected.
-	MetaAccessScope  = "access_scope"  // Container or declaration access-boundary kind.
-	MetaAccessRoot   = "access_root"   // Canonical path root used by subtree access boundaries.
-	MetaAccessID     = "access_id"     // Canonical identity used by package, module, or project boundaries.
-	MetaFriendUnits  = "friend_units"  // Unit identities granted access to an internal declaration.
-	MetaFriendOwners = "friend_owners" // Type identities granted member access by the declaration owner.
-	MetaDoc          = "doc"           // Temporarily stores a documentation comment string.
-	MetaDocstring    = "docstring"     // Docstring.
-	MetaSectionText  = "section_text"  // Descriptive text for a code section, used for grouped display.
+	MetaVisibility       = "visibility"        // Symbol visibility marker; values: public/private/protected.
+	MetaAccessBoundaries = "access_boundaries" // Ordered independent declaration and container boundaries.
+	MetaFriendOwners     = "friend_owners"     // Type identities granted member access by the declaration owner.
+	MetaDoc              = "doc"               // Temporarily stores a documentation comment string.
+	MetaDocstring        = "docstring"         // Docstring.
+	MetaSectionText      = "section_text"      // Descriptive text for a code section, used for grouped display.
 
 	// Type and structure.
 	MetaFieldType     = "field_type"     // Raw declared field type string; example: []int or *User.

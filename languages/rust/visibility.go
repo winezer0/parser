@@ -18,8 +18,7 @@ func rustCallableVisibilityMeta(node *sitter.Node, src []byte) map[string]any {
 	visibility, scope, root := rustVisibilityFacts(node, src)
 	meta := map[string]any{basetypes.MetaVisibility: visibility}
 	if scope != "" {
-		meta[basetypes.MetaAccessScope] = scope
-		meta[basetypes.MetaAccessRoot] = root
+		meta[basetypes.MetaAccessBoundaries] = []basetypes.AccessBoundaryFact{{Scope: scope, Root: root, Origin: basetypes.AccessBoundaryOriginDeclaration}}
 	}
 	return meta
 }

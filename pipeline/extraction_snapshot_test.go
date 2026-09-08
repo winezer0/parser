@@ -36,15 +36,15 @@ func TestRepeatedExtractionPreservesNodeAndEdgeSnapshot(t *testing.T) {
 	fixtures := []snapshotFixture{
 		{"main.c", []byte("int main() { int value = 1; return value; }\n"), "81abdbce4c194a8fe0ed15e9953654ad40fd4e43cf94e74f41400e2a5c5f610b", func() *pipeline.ExtractPipeline { return c_lang.NewCExtractor() }},
 		{"main.cpp", []byte("int main() { int value = 1; return value; }\n"), "ff70f84485bdc691158f359e369df3ecc1719b3ec5ab9ce397c45b91c69e522f", func() *pipeline.ExtractPipeline { return cpp.NewCppExtractor() }},
-		{"Program.cs", []byte("class Program { static int Main() { int value = 1; return value; } }\n"), "d9505651c43ffcd6972953f9f36f81eecee8fe82e0c2cb85f148801581a29886", func() *pipeline.ExtractPipeline { return csharp.NewCSharpExtractor() }},
-		{"main.go", []byte("package main\nfunc main() { value := 1; _ = value }\n"), "17a72158a9cda5473bbfe97c51f3a1d998afd3b6b79c5a0dea46939ce7c51809", func() *pipeline.ExtractPipeline { return golang.NewGoExtractor() }},
-		{"Main.java", []byte("class Main { int run() { int value = 1; return value; } }\n"), "fa6197d5cce2e3a2e3675f653d24f5c6c7466702c0900c6f46574a93e9875c4e", func() *pipeline.ExtractPipeline { return java.NewJavaExtractor() }},
-		{"main.js", []byte("function main() { const value = 1; return value; }\n"), "5ff9557d4d0d47594c19a949dc18516deba44b0fe253a0283b4c248b06b094ed", func() *pipeline.ExtractPipeline { return javascript.NewJavaScriptExtractor() }},
+		{"Program.cs", []byte("class Program { static int Main() { int value = 1; return value; } }\n"), "9d80d74ad770944683db9b05fe36c0e41807ac2e142cf6cb96b288359b639612", func() *pipeline.ExtractPipeline { return csharp.NewCSharpExtractor() }},
+		{"main.go", []byte("package main\nfunc main() { value := 1; _ = value }\n"), "d0d6ba8c470b603e87d4df45ab2fbbb41b431a0dc2594580f1c7236a97e5abb9", func() *pipeline.ExtractPipeline { return golang.NewGoExtractor() }},
+		{"Main.java", []byte("class Main { int run() { int value = 1; return value; } }\n"), "65457d7c0f14a4071c5e4c42a293e931528218cc57bd3b7e1b9f67032e251b7c", func() *pipeline.ExtractPipeline { return java.NewJavaExtractor() }},
+		{"main.js", []byte("function main() { const value = 1; return value; }\n"), "42052a1179225353209d019448181c6faaf0a52b66f50e4176c8a460db8bc95d", func() *pipeline.ExtractPipeline { return javascript.NewJavaScriptExtractor() }},
 		{"Main.kt", []byte("fun main() { val value = 1; println(value) }\n"), "4fda83b0c2a3c38fc0f544fdd50bf848fb7f7e8220cce47bb1a7ac074c0f4b9b", func() *pipeline.ExtractPipeline { return kotlin.NewKotlinExtractor() }},
 		{"main.php", []byte("<?php function main() { $value = 1; return $value; }\n"), "bf2b6955dc82f5fe7b34f6248ac4282c68444323d04019ac9ada6ebdd133eb66", func() *pipeline.ExtractPipeline { return php.NewPHPExtractor() }},
 		{"main.py", []byte("def main():\n    value = 1\n    return value\n"), "6b7c73a8ebca54d2ede6a1052c8da874931d0ed3705328fefcd5ecb66c3a9c8b", func() *pipeline.ExtractPipeline { return python.NewPythonExtractor() }},
-		{"main.rs", []byte("fn main() { let value = 1; println!(\"{}\", value); }\n"), "4cdf8d9bf84a499fc108f6269f16bea4f21063ce225e92866643e8a04c972973", func() *pipeline.ExtractPipeline { return rust.NewRustExtractor() }},
-		{"main.ts", []byte("function main(): number { const value = 1; return value; }\n"), "1277d9ef4cfad079bf5cc4b79ced84a8e36409a51a7cdcd1f834c6e4f31afc70", func() *pipeline.ExtractPipeline { return typescript.NewTypeScriptExtractor() }},
+		{"main.rs", []byte("fn main() { let value = 1; println!(\"{}\", value); }\n"), "90d3d5f53f974a4ddfd55c2eb8e3cc40de664725510835144c3e9a50aab0bb38", func() *pipeline.ExtractPipeline { return rust.NewRustExtractor() }},
+		{"main.ts", []byte("function main(): number { const value = 1; return value; }\n"), "e4ebb4210e92f1cbaec17b534e74ce7f33aa3b998d97603497c2c84b6091be69", func() *pipeline.ExtractPipeline { return typescript.NewTypeScriptExtractor() }},
 	}
 
 	for _, fixture := range fixtures {

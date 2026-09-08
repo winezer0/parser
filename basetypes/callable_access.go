@@ -2,93 +2,141 @@ package basetypes
 
 import "strings"
 
-// NormalizeDeclarationAccess stamps the access-scope protocol implied by source-language declaration facts.
+// AccessBoundaryFact describes one independently required declaration or container boundary.
+type AccessBoundaryFact struct {
+	Scope            string   `json:"scope"`
+	Root             string   `json:"root,omitempty"`
+	Identity         string   `json:"identity,omitempty"`
+	FriendIdentities []string `json:"friend_identities,omitempty"`
+	Origin           string   `json:"origin"`
+}
+
+// NormalizeDeclarationAccess emits unresolved declaration boundaries from parser facts.
 func NormalizeDeclarationAccess(node *Node) {
+	if node == nil {
+		return
+	}
+	boundary, ok := declarationAccessBoundary(node)
+	if ok {
+		AppendAccessBoundary(node, boundary)
+	}
+}
+
+// AccessBoundaries returns a defensive copy of normalized boundary facts.
+func AccessBoundaries(node *Node) []AccessBoundaryFact {
+	if node == nil || node.Meta == nil {
+		return nil
+	}
+	switch value := node.Meta[MetaAccessBoundaries].(type) {
+	case []AccessBoundaryFact:
+		return cloneAccessBoundaries(value)
+	case []any:
+		boundaries := make([]AccessBoundaryFact, 0, len(value))
+		for _, item := range value {
+			if boundary, ok := decodeAccessBoundary(item); ok {
+				boundaries = append(boundaries, boundary)
+			}
+		}
+		return boundaries
+	default:
+		return nil
+	}
+}
+
+// SetAccessBoundaries replaces normalized boundary facts.
+func SetAccessBoundaries(node *Node, boundaries []AccessBoundaryFact) {
 	if node == nil {
 		return
 	}
 	if node.Meta == nil {
 		node.Meta = make(map[string]any)
 	}
-	if scope, _ := node.Meta[MetaAccessScope].(string); scope == "" {
-		if scope = declarationAccessScope(node); scope != "" {
-			node.Meta[MetaAccessScope] = scope
+	if len(boundaries) == 0 {
+		delete(node.Meta, MetaAccessBoundaries)
+		return
+	}
+	node.Meta[MetaAccessBoundaries] = cloneAccessBoundaries(boundaries)
+}
+
+// AppendAccessBoundary appends a unique normalized boundary fact.
+func AppendAccessBoundary(node *Node, boundary AccessBoundaryFact) {
+	boundaries := AccessBoundaries(node)
+	for index, current := range boundaries {
+		if current.Scope == boundary.Scope && current.Root == boundary.Root && current.Identity == boundary.Identity && current.Origin == boundary.Origin {
+			boundaries[index].FriendIdentities = mergeBoundaryFriends(current.FriendIdentities, boundary.FriendIdentities)
+			SetAccessBoundaries(node, boundaries)
+			return
 		}
 	}
-	FillDeclarationAccessIdentity(node)
+	SetAccessBoundaries(node, append(boundaries, boundary))
 }
 
-// FillDeclarationAccessIdentity completes an access boundary after stable code-unit identities are available.
-func FillDeclarationAccessIdentity(node *Node) {
-	if node == nil || node.Meta == nil {
-		return
+func mergeBoundaryFriends(current, incoming []string) []string {
+	merged := append([]string(nil), current...)
+	seen := make(map[string]struct{}, len(merged)+len(incoming))
+	for _, friend := range merged {
+		seen[friend] = struct{}{}
 	}
-	if identity, _ := node.Meta[MetaAccessID].(string); identity != "" {
-		return
+	for _, friend := range incoming {
+		friend = strings.TrimSpace(friend)
+		if friend == "" {
+			continue
+		}
+		if _, exists := seen[friend]; exists {
+			continue
+		}
+		seen[friend] = struct{}{}
+		merged = append(merged, friend)
 	}
-	scope, _ := node.Meta[MetaAccessScope].(string)
-	identity := declarationAccessIdentity(node, scope)
-	if identity != "" {
-		node.Meta[MetaAccessID] = identity
-	}
+	return merged
 }
 
-func declarationAccessScope(node *Node) string {
+func declarationAccessBoundary(node *Node) (AccessBoundaryFact, bool) {
 	visibility, _ := node.Meta[MetaVisibility].(string)
 	if (node.Language == LanguageJavaScript || node.Language == LanguageTypeScript) && !declarationHasOwner(node) {
 		if exported, known := node.Meta[MetaIsExported].(bool); known && !exported {
-			return AccessScopeModule
+			return AccessBoundaryFact{Scope: AccessScopeModule, Origin: AccessBoundaryOriginDeclaration}, true
 		}
 	}
+	scope, root := declarationAccessScope(node, visibility)
+	return AccessBoundaryFact{Scope: scope, Root: root, Origin: AccessBoundaryOriginDeclaration}, scope != ""
+}
+
+func declarationAccessScope(node *Node, visibility string) (string, string) {
 	switch visibility {
 	case VisibilityPackage:
-		return AccessScopePackage
+		return AccessScopePackage, ""
 	case VisibilityInternal:
-		return internalAccessScope(node.Language)
-	case VisibilityPrivate:
-		return privateAccessScope(node)
-	case VisibilityPrivateProtected:
-		return AccessScopeProject
-	default:
-		return ""
-	}
-}
-
-func internalAccessScope(language string) string {
-	switch language {
-	case LanguageJava, LanguageGo:
-		return AccessScopePackage
-	case LanguageKotlin, LanguageCSharp, LanguageRust:
-		return AccessScopeProject
-	default:
-		return ""
-	}
-}
-
-func privateAccessScope(node *Node) string {
-	if node.Language == LanguageGo {
-		return AccessScopePackage
-	}
-	if declarationHasOwner(node) {
-		return ""
-	}
-	switch node.Language {
-	case LanguageC, LanguageCpp, LanguageKotlin:
-		return AccessScopeFile
-	case LanguageRust:
-		if _, exists := node.Meta[MetaAccessRoot]; !exists {
-			node.Meta[MetaAccessRoot] = AccessRootCurrentModule
+		switch node.Language {
+		case LanguageJava, LanguageGo:
+			return AccessScopePackage, ""
+		case LanguageKotlin:
+			return AccessScopeCompilationModule, ""
+		case LanguageCSharp:
+			return AccessScopeAssembly, ""
+		case LanguageRust:
+			return AccessScopeCrate, ""
 		}
-		return AccessScopeDirectorySubtree
-	default:
-		return ""
+	case VisibilityPrivateProtected:
+		return AccessScopeAssembly, ""
+	case VisibilityPrivate:
+		if node.Language == LanguageGo {
+			return AccessScopePackage, ""
+		}
+		if declarationHasOwner(node) {
+			return "", ""
+		}
+		switch node.Language {
+		case LanguageC, LanguageCpp, LanguageKotlin:
+			return AccessScopeFile, ""
+		case LanguageRust:
+			return AccessScopeDirectorySubtree, AccessRootCurrentModule
+		}
 	}
+	return "", ""
 }
 
 func declarationHasOwner(node *Node) bool {
-	if node == nil {
-		return false
-	}
 	if node.Kind == KindMethod || node.TypeName != "" {
 		return true
 	}
@@ -96,18 +144,36 @@ func declarationHasOwner(node *Node) bool {
 	return strings.TrimSpace(receiver) != ""
 }
 
-func declarationAccessIdentity(node *Node, scope string) string {
-	switch scope {
-	case AccessScopeFile:
-		return NormalizePhysicalPath(node.FilePath)
-	case AccessScopePackage, AccessScopeModule:
-		return node.UnitID
-	case AccessScopeProject, AccessScopeDirectorySubtree:
-		if node.ProjectID == "" {
-			return ""
-		}
-		return strings.Join([]string{node.WorkspaceID, node.RepoPrefix, node.ProjectID}, "::")
-	default:
-		return ""
+func cloneAccessBoundaries(boundaries []AccessBoundaryFact) []AccessBoundaryFact {
+	result := make([]AccessBoundaryFact, len(boundaries))
+	copy(result, boundaries)
+	for index := range result {
+		result[index].FriendIdentities = append([]string(nil), result[index].FriendIdentities...)
 	}
+	return result
+}
+
+func decodeAccessBoundary(value any) (AccessBoundaryFact, bool) {
+	boundary, ok := value.(map[string]any)
+	if !ok {
+		return AccessBoundaryFact{Scope: AccessScopeInvalid}, true
+	}
+	fact := AccessBoundaryFact{Scope: stringValue(boundary["scope"]), Root: stringValue(boundary["root"]),
+		Identity: stringValue(boundary["identity"]), Origin: stringValue(boundary["origin"])}
+	if friends, ok := boundary["friend_identities"].([]any); ok {
+		for _, friend := range friends {
+			if value := stringValue(friend); value != "" {
+				fact.FriendIdentities = append(fact.FriendIdentities, value)
+			}
+		}
+	}
+	if fact.Scope == "" || fact.Origin == "" {
+		fact.Scope = AccessScopeInvalid
+	}
+	return fact, true
+}
+
+func stringValue(value any) string {
+	result, _ := value.(string)
+	return result
 }

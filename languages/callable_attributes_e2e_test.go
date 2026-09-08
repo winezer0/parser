@@ -36,7 +36,7 @@ func TestCallableDeclarationAttributesAcrossLanguages(t *testing.T) {
 	}{
 		{name: "csharp private static", file: "Program.cs", source: "class Program { private static void Run() {} }", newPipe: csharp.NewCSharpExtractor, nodeKind: basetypes.KindMethod, nodeName: "Run", visibility: basetypes.VisibilityPrivate, static: true},
 		{name: "csharp protected internal", file: "Program.cs", source: "class Program { protected internal void Run() {} }", newPipe: csharp.NewCSharpExtractor, nodeKind: basetypes.KindMethod, nodeName: "Run", visibility: basetypes.VisibilityProtectedInternal},
-		{name: "csharp private protected", file: "Program.cs", source: "class Program { private protected void Run() {} }", newPipe: csharp.NewCSharpExtractor, nodeKind: basetypes.KindMethod, nodeName: "Run", visibility: basetypes.VisibilityPrivateProtected, accessScope: basetypes.AccessScopeProject},
+		{name: "csharp private protected", file: "Program.cs", source: "class Program { private protected void Run() {} }", newPipe: csharp.NewCSharpExtractor, nodeKind: basetypes.KindMethod, nodeName: "Run", visibility: basetypes.VisibilityPrivateProtected, accessScope: basetypes.AccessScopeAssembly},
 		{name: "c file static", file: "main.c", source: "static void run(void) {}", newPipe: c_lang.NewCExtractor, nodeKind: basetypes.KindFunction, nodeName: "run", visibility: basetypes.VisibilityPrivate, accessScope: basetypes.AccessScopeFile},
 		{name: "cpp file static", file: "main.cpp", source: "static void run() {}", newPipe: cpp.NewCppExtractor, nodeKind: basetypes.KindFunction, nodeName: "run", visibility: basetypes.VisibilityPrivate, accessScope: basetypes.AccessScopeFile},
 		{name: "cpp anonymous namespace", file: "main.cpp", source: "namespace { void run() {} }", newPipe: cpp.NewCppExtractor, nodeKind: basetypes.KindFunction, nodeName: "run", visibility: basetypes.VisibilityPrivate, accessScope: basetypes.AccessScopeFile},
@@ -46,7 +46,7 @@ func TestCallableDeclarationAttributesAcrossLanguages(t *testing.T) {
 		{name: "go exported function", file: "main.go", source: "package main\nfunc Run() {}", newPipe: golang.NewGoExtractor, nodeKind: basetypes.KindFunction, nodeName: "Run", visibility: basetypes.VisibilityPublic},
 		{name: "go package function", file: "main.go", source: "package main\nfunc run() {}", newPipe: golang.NewGoExtractor, nodeKind: basetypes.KindFunction, nodeName: "run", visibility: basetypes.VisibilityPrivate, accessScope: basetypes.AccessScopePackage},
 		{name: "java package method", file: "Main.java", source: "class Main { void run() {} }", newPipe: java.NewJavaExtractor, nodeKind: basetypes.KindMethod, nodeName: "run", visibility: basetypes.VisibilityPackage, accessScope: basetypes.AccessScopePackage},
-		{name: "kotlin internal function", file: "Main.kt", source: "internal fun run() {}", newPipe: kotlin.NewKotlinExtractor, nodeKind: basetypes.KindFunction, nodeName: "run", visibility: basetypes.VisibilityInternal, accessScope: basetypes.AccessScopeProject},
+		{name: "kotlin internal function", file: "Main.kt", source: "internal fun run() {}", newPipe: kotlin.NewKotlinExtractor, nodeKind: basetypes.KindFunction, nodeName: "run", visibility: basetypes.VisibilityInternal, accessScope: basetypes.AccessScopeCompilationModule},
 		{name: "kotlin private function", file: "Main.kt", source: "private fun run() {}", newPipe: kotlin.NewKotlinExtractor, nodeKind: basetypes.KindFunction, nodeName: "run", visibility: basetypes.VisibilityPrivate, accessScope: basetypes.AccessScopeFile},
 		{name: "php protected static", file: "main.php", source: "<?php class Service { protected static function run() {} }", newPipe: php.NewPHPExtractor, nodeKind: basetypes.KindMethod, nodeName: "run", visibility: basetypes.VisibilityProtected, static: true},
 		{name: "php constructor", file: "main.php", source: "<?php class Service { public function __construct() {} }", newPipe: php.NewPHPExtractor, nodeKind: basetypes.KindMethod, nodeName: "__construct", visibility: basetypes.VisibilityPublic, constructor: true},
@@ -65,7 +65,7 @@ func TestCallableDeclarationAttributesAcrossLanguages(t *testing.T) {
 		{name: "typescript unexported function", file: "main.ts", source: "function run(): void {}", newPipe: typescript.NewTypeScriptExtractor, nodeKind: basetypes.KindFunction, nodeName: "run", accessScope: basetypes.AccessScopeModule},
 		{name: "python function", file: "main.py", source: "def run():\n    pass\n", newPipe: python.NewPythonExtractor, nodeKind: basetypes.KindFunction, nodeName: "run", visibility: basetypes.VisibilityPublic},
 		{name: "rust public function", file: "main.rs", source: "pub fn run() {}", newPipe: rust.NewRustExtractor, nodeKind: basetypes.KindFunction, nodeName: "run", visibility: basetypes.VisibilityPublic},
-		{name: "rust crate function", file: "main.rs", source: "pub(crate) fn run() {}", newPipe: rust.NewRustExtractor, nodeKind: basetypes.KindFunction, nodeName: "run", visibility: basetypes.VisibilityInternal, accessScope: basetypes.AccessScopeProject},
+		{name: "rust crate function", file: "main.rs", source: "pub(crate) fn run() {}", newPipe: rust.NewRustExtractor, nodeKind: basetypes.KindFunction, nodeName: "run", visibility: basetypes.VisibilityInternal, accessScope: basetypes.AccessScopeCrate},
 		{name: "rust super function", file: "api/service.rs", source: "pub(super) fn run() {}", newPipe: rust.NewRustExtractor, nodeKind: basetypes.KindFunction, nodeName: "run", visibility: basetypes.VisibilityPublic, accessScope: basetypes.AccessScopeDirectorySubtree, accessRoot: basetypes.AccessRootParentModule},
 		{name: "rust in function", file: "api/service.rs", source: "pub(in crate::api) fn run() {}", newPipe: rust.NewRustExtractor, nodeKind: basetypes.KindFunction, nodeName: "run", visibility: basetypes.VisibilityPublic, accessScope: basetypes.AccessScopeDirectorySubtree, accessRoot: basetypes.AccessRootCratePrefix + "api"},
 		{name: "rust in parent function", file: "api/service.rs", source: "pub(in super::shared) fn run() {}", newPipe: rust.NewRustExtractor, nodeKind: basetypes.KindFunction, nodeName: "run", visibility: basetypes.VisibilityPublic, accessScope: basetypes.AccessScopeDirectorySubtree, accessRoot: basetypes.AccessRootParentPrefix + "shared"},
@@ -90,10 +90,15 @@ func TestCallableDeclarationAttributesAcrossLanguages(t *testing.T) {
 			if got, _ := found.Meta[basetypes.MetaVisibility].(string); got != tt.visibility {
 				t.Fatalf("visibility = %q, want %q", got, tt.visibility)
 			}
-			if got, _ := found.Meta[basetypes.MetaAccessScope].(string); got != tt.accessScope {
+			boundaries := basetypes.AccessBoundaries(found)
+			gotScope, gotRoot := "", ""
+			if len(boundaries) == 1 {
+				gotScope, gotRoot = boundaries[0].Scope, boundaries[0].Root
+			}
+			if got := gotScope; got != tt.accessScope {
 				t.Fatalf("access scope = %q, want %q", got, tt.accessScope)
 			}
-			if got, _ := found.Meta[basetypes.MetaAccessRoot].(string); got != tt.accessRoot {
+			if got := gotRoot; got != tt.accessRoot {
 				t.Fatalf("access root = %q, want %q", got, tt.accessRoot)
 			}
 			if tt.friendOwners != nil {
