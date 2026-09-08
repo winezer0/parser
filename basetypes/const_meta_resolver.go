@@ -42,6 +42,14 @@ const (
 	ResolverReasonSpeculativeDispatch = "speculative_dispatch"
 	// ResolverReasonCandidateLimitExceeded indicates that possible candidates exceeded the persistence limit.
 	ResolverReasonCandidateLimitExceeded = "candidate_limit_exceeded"
+	// ResolverReasonArgOfCallsite identifies a callsite derived from an argument relation.
+	ResolverReasonArgOfCallsite = "arg_of_callsite"
+	// ResolverReasonMaterializedTarget identifies a parser-materialized target.
+	ResolverReasonMaterializedTarget = "materialized_target"
+	// ResolverReasonStructuralTarget identifies a structurally resolved target.
+	ResolverReasonStructuralTarget = "structural_target"
+	// CandidateSourceSyntheticUnresolved identifies a synthetic unresolved candidate source.
+	CandidateSourceSyntheticUnresolved = "synthetic_unresolved"
 
 	// CandidateStatusActive indicates a persisted non-empty call-target candidate set.
 	CandidateStatusActive = "active"

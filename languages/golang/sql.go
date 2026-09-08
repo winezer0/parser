@@ -170,9 +170,6 @@ func (h *GoHandler) emitGoSQLEvents(events []goSQLEvent, dialect string, callerL
 // goSQLRPCPattern matches SQL function calls of client.rpc('fn_name', ...)
 var goSQLRPCPattern = regexp.MustCompile(`\.rpc\s*\(\s*['"\x60]([A-Za-z_][\w]*)['"\x60]`)
 
-// goSQLCallsiteVia tag SQL callsite source
-const goSQLCallsiteVia = basetypes.ViaSQLCallsite
-
 // emitGoSQLCallsiteEdges scans the SQL function call site (such as client.rpc('fn')) in the source code,
 // Emit placeholder EdgeCalls to sqlfn::<name> in UNRS::format for subsequent indexing stages to parse and land on the SQL function node
 func (h *GoHandler) emitGoSQLCallsiteEdges(src []byte, callerLookup func(line int) string, em *tsemitter.NodeEmitter) {
@@ -194,7 +191,7 @@ func (h *GoHandler) emitGoSQLCallsiteEdges(src []byte, callerLookup func(line in
 			continue
 		}
 		toNode := basetypes.ToNode{NodeKind: basetypes.KindFunction, Name: s.fn, QualName: "sqlfn", IsResolved: false}
-		edge := em.Edge(tsemitter.EdgeSpec{From: callerID, To: toNode, Kind: basetypes.EdgeCalls, Line: s.line, SourceCol: s.col, Vias: []string{goSQLCallsiteVia}, Meta: map[string]any{basetypes.MetaSQLFunction: s.fn}, Origin: basetypes.OriginASTInferred})
+		edge := em.Edge(tsemitter.EdgeSpec{From: callerID, To: toNode, Kind: basetypes.EdgeCalls, Line: s.line, SourceCol: s.col, Vias: []string{basetypes.ViaSQLCallsite}, Meta: map[string]any{basetypes.MetaSQLFunction: s.fn}, Origin: basetypes.OriginASTInferred})
 
 		em.Result.AddEdge(edge)
 	}

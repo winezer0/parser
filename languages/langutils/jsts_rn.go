@@ -7,9 +7,6 @@ import (
 	"github.com/winezer0/parser/basetypes"
 )
 
-// RNNativeVia is compatible with aliases. For new codes, please use basetypes.ViaRNNative directly.
-const RNNativeVia = basetypes.ViaRNNative
-
 var (
 	rnVarNativeModulesRe    = regexp.MustCompile(`(?:const|let|var)\s+([A-Za-z_$][\w$]*)\s*=\s*NativeModules\.([A-Za-z_$][\w$]*)`)
 	rnVarRequireRe          = regexp.MustCompile(`(?:const|let|var)\s+([A-Za-z_$][\w$]*)\s*=\s*(?:requireNativeModule|TurboModuleRegistry\.(?:get|getEnforcing))\(\s*['"]([^'"]+)['"]`)

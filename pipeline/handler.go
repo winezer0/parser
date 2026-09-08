@@ -350,6 +350,9 @@ func (p *ExtractPipeline) Run(filePath string, src []byte, pc *basetypes.ParserC
 	langutils.MarkResolverOwnedUnresolvedEdges(result)
 	graphrelations.NormalizeFrameworkMetadata(result)
 	graphrelations.EnsureRouteProvides(result)
+	for _, node := range result.Nodes {
+		basetypes.NormalizeDeclarationAccess(node)
+	}
 	result.DeduplicateEdges()
 	if err := graphrelations.ValidateRouteEdgeContracts(result); err != nil {
 		return finalizeFailure(fmt.Errorf("pipeline: route edge contract: %w", err))

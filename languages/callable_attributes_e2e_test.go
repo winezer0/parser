@@ -7,9 +7,12 @@ import (
 	"github.com/winezer0/parser/languages/c_lang"
 	"github.com/winezer0/parser/languages/cpp"
 	"github.com/winezer0/parser/languages/csharp"
+	"github.com/winezer0/parser/languages/golang"
+	"github.com/winezer0/parser/languages/java"
 	"github.com/winezer0/parser/languages/javascript"
 	"github.com/winezer0/parser/languages/kotlin"
 	"github.com/winezer0/parser/languages/php"
+	"github.com/winezer0/parser/languages/python"
 	"github.com/winezer0/parser/languages/rust"
 	"github.com/winezer0/parser/languages/typescript"
 	"github.com/winezer0/parser/pipeline"
@@ -33,14 +36,18 @@ func TestCallableDeclarationAttributesAcrossLanguages(t *testing.T) {
 	}{
 		{name: "csharp private static", file: "Program.cs", source: "class Program { private static void Run() {} }", newPipe: csharp.NewCSharpExtractor, nodeKind: basetypes.KindMethod, nodeName: "Run", visibility: basetypes.VisibilityPrivate, static: true},
 		{name: "csharp protected internal", file: "Program.cs", source: "class Program { protected internal void Run() {} }", newPipe: csharp.NewCSharpExtractor, nodeKind: basetypes.KindMethod, nodeName: "Run", visibility: basetypes.VisibilityProtectedInternal},
-		{name: "csharp private protected", file: "Program.cs", source: "class Program { private protected void Run() {} }", newPipe: csharp.NewCSharpExtractor, nodeKind: basetypes.KindMethod, nodeName: "Run", visibility: basetypes.VisibilityPrivateProtected},
-		{name: "c file static", file: "main.c", source: "static void run(void) {}", newPipe: c_lang.NewCExtractor, nodeKind: basetypes.KindFunction, nodeName: "run", visibility: basetypes.VisibilityPrivate},
-		{name: "cpp file static", file: "main.cpp", source: "static void run() {}", newPipe: cpp.NewCppExtractor, nodeKind: basetypes.KindFunction, nodeName: "run", visibility: basetypes.VisibilityPrivate},
-		{name: "cpp anonymous namespace", file: "main.cpp", source: "namespace { void run() {} }", newPipe: cpp.NewCppExtractor, nodeKind: basetypes.KindFunction, nodeName: "run", visibility: basetypes.VisibilityPrivate},
+		{name: "csharp private protected", file: "Program.cs", source: "class Program { private protected void Run() {} }", newPipe: csharp.NewCSharpExtractor, nodeKind: basetypes.KindMethod, nodeName: "Run", visibility: basetypes.VisibilityPrivateProtected, accessScope: basetypes.AccessScopeProject},
+		{name: "c file static", file: "main.c", source: "static void run(void) {}", newPipe: c_lang.NewCExtractor, nodeKind: basetypes.KindFunction, nodeName: "run", visibility: basetypes.VisibilityPrivate, accessScope: basetypes.AccessScopeFile},
+		{name: "cpp file static", file: "main.cpp", source: "static void run() {}", newPipe: cpp.NewCppExtractor, nodeKind: basetypes.KindFunction, nodeName: "run", visibility: basetypes.VisibilityPrivate, accessScope: basetypes.AccessScopeFile},
+		{name: "cpp anonymous namespace", file: "main.cpp", source: "namespace { void run() {} }", newPipe: cpp.NewCppExtractor, nodeKind: basetypes.KindFunction, nodeName: "run", visibility: basetypes.VisibilityPrivate, accessScope: basetypes.AccessScopeFile},
 		{name: "cpp private method", file: "main.cpp", source: "class Service { void run() {} };", newPipe: cpp.NewCppExtractor, nodeKind: basetypes.KindMethod, nodeName: "run", visibility: basetypes.VisibilityPrivate},
 		{name: "cpp public method", file: "main.cpp", source: "class Service { public: void run() {} };", newPipe: cpp.NewCppExtractor, nodeKind: basetypes.KindMethod, nodeName: "run", visibility: basetypes.VisibilityPublic},
 		{name: "cpp friend type", file: "main.cpp", source: "class Service { friend class Helper; private: void run() {} };", newPipe: cpp.NewCppExtractor, nodeKind: basetypes.KindType, nodeName: "Service", friendOwners: []string{"Helper"}},
-		{name: "kotlin internal function", file: "Main.kt", source: "internal fun run() {}", newPipe: kotlin.NewKotlinExtractor, nodeKind: basetypes.KindFunction, nodeName: "run", visibility: basetypes.VisibilityInternal},
+		{name: "go exported function", file: "main.go", source: "package main\nfunc Run() {}", newPipe: golang.NewGoExtractor, nodeKind: basetypes.KindFunction, nodeName: "Run", visibility: basetypes.VisibilityPublic},
+		{name: "go package function", file: "main.go", source: "package main\nfunc run() {}", newPipe: golang.NewGoExtractor, nodeKind: basetypes.KindFunction, nodeName: "run", visibility: basetypes.VisibilityPrivate, accessScope: basetypes.AccessScopePackage},
+		{name: "java package method", file: "Main.java", source: "class Main { void run() {} }", newPipe: java.NewJavaExtractor, nodeKind: basetypes.KindMethod, nodeName: "run", visibility: basetypes.VisibilityPackage, accessScope: basetypes.AccessScopePackage},
+		{name: "kotlin internal function", file: "Main.kt", source: "internal fun run() {}", newPipe: kotlin.NewKotlinExtractor, nodeKind: basetypes.KindFunction, nodeName: "run", visibility: basetypes.VisibilityInternal, accessScope: basetypes.AccessScopeProject},
+		{name: "kotlin private function", file: "Main.kt", source: "private fun run() {}", newPipe: kotlin.NewKotlinExtractor, nodeKind: basetypes.KindFunction, nodeName: "run", visibility: basetypes.VisibilityPrivate, accessScope: basetypes.AccessScopeFile},
 		{name: "php protected static", file: "main.php", source: "<?php class Service { protected static function run() {} }", newPipe: php.NewPHPExtractor, nodeKind: basetypes.KindMethod, nodeName: "run", visibility: basetypes.VisibilityProtected, static: true},
 		{name: "php constructor", file: "main.php", source: "<?php class Service { public function __construct() {} }", newPipe: php.NewPHPExtractor, nodeKind: basetypes.KindMethod, nodeName: "__construct", visibility: basetypes.VisibilityPublic, constructor: true},
 		{name: "typescript exported function", file: "main.ts", source: "export function run(): void {}", newPipe: typescript.NewTypeScriptExtractor, nodeKind: basetypes.KindFunction, nodeName: "run", visibility: basetypes.VisibilityPublic, exported: true},
@@ -52,15 +59,17 @@ func TestCallableDeclarationAttributesAcrossLanguages(t *testing.T) {
 		{name: "javascript commonjs named alias", file: "main.js", source: "function run() {} exports.execute = run", newPipe: javascript.NewJavaScriptExtractor, nodeKind: basetypes.KindFunction, nodeName: "run", visibility: basetypes.VisibilityPublic, exported: true},
 		{name: "javascript commonjs object shorthand", file: "main.js", source: "function run() {} module.exports = { run }", newPipe: javascript.NewJavaScriptExtractor, nodeKind: basetypes.KindFunction, nodeName: "run", visibility: basetypes.VisibilityPublic, exported: true},
 		{name: "javascript commonjs object alias", file: "main.js", source: "function run() {} module.exports = { execute: run }", newPipe: javascript.NewJavaScriptExtractor, nodeKind: basetypes.KindFunction, nodeName: "run", visibility: basetypes.VisibilityPublic, exported: true},
-		{name: "javascript commonjs comment ignored", file: "main.js", source: "function run() {} // module.exports = run", newPipe: javascript.NewJavaScriptExtractor, nodeKind: basetypes.KindFunction, nodeName: "run"},
-		{name: "javascript commonjs string ignored", file: "main.js", source: "function run() {} const text = 'module.exports = run'", newPipe: javascript.NewJavaScriptExtractor, nodeKind: basetypes.KindFunction, nodeName: "run"},
-		{name: "javascript unexported function", file: "main.js", source: "function run() {}", newPipe: javascript.NewJavaScriptExtractor, nodeKind: basetypes.KindFunction, nodeName: "run"},
+		{name: "javascript commonjs comment ignored", file: "main.js", source: "function run() {} // module.exports = run", newPipe: javascript.NewJavaScriptExtractor, nodeKind: basetypes.KindFunction, nodeName: "run", accessScope: basetypes.AccessScopeModule},
+		{name: "javascript commonjs string ignored", file: "main.js", source: "function run() {} const text = 'module.exports = run'", newPipe: javascript.NewJavaScriptExtractor, nodeKind: basetypes.KindFunction, nodeName: "run", accessScope: basetypes.AccessScopeModule},
+		{name: "javascript unexported function", file: "main.js", source: "function run() {}", newPipe: javascript.NewJavaScriptExtractor, nodeKind: basetypes.KindFunction, nodeName: "run", accessScope: basetypes.AccessScopeModule},
+		{name: "typescript unexported function", file: "main.ts", source: "function run(): void {}", newPipe: typescript.NewTypeScriptExtractor, nodeKind: basetypes.KindFunction, nodeName: "run", accessScope: basetypes.AccessScopeModule},
+		{name: "python function", file: "main.py", source: "def run():\n    pass\n", newPipe: python.NewPythonExtractor, nodeKind: basetypes.KindFunction, nodeName: "run", visibility: basetypes.VisibilityPublic},
 		{name: "rust public function", file: "main.rs", source: "pub fn run() {}", newPipe: rust.NewRustExtractor, nodeKind: basetypes.KindFunction, nodeName: "run", visibility: basetypes.VisibilityPublic},
-		{name: "rust crate function", file: "main.rs", source: "pub(crate) fn run() {}", newPipe: rust.NewRustExtractor, nodeKind: basetypes.KindFunction, nodeName: "run", visibility: basetypes.VisibilityInternal},
+		{name: "rust crate function", file: "main.rs", source: "pub(crate) fn run() {}", newPipe: rust.NewRustExtractor, nodeKind: basetypes.KindFunction, nodeName: "run", visibility: basetypes.VisibilityInternal, accessScope: basetypes.AccessScopeProject},
 		{name: "rust super function", file: "api/service.rs", source: "pub(super) fn run() {}", newPipe: rust.NewRustExtractor, nodeKind: basetypes.KindFunction, nodeName: "run", visibility: basetypes.VisibilityPublic, accessScope: basetypes.AccessScopeDirectorySubtree, accessRoot: basetypes.AccessRootParentModule},
 		{name: "rust in function", file: "api/service.rs", source: "pub(in crate::api) fn run() {}", newPipe: rust.NewRustExtractor, nodeKind: basetypes.KindFunction, nodeName: "run", visibility: basetypes.VisibilityPublic, accessScope: basetypes.AccessScopeDirectorySubtree, accessRoot: basetypes.AccessRootCratePrefix + "api"},
 		{name: "rust in parent function", file: "api/service.rs", source: "pub(in super::shared) fn run() {}", newPipe: rust.NewRustExtractor, nodeKind: basetypes.KindFunction, nodeName: "run", visibility: basetypes.VisibilityPublic, accessScope: basetypes.AccessScopeDirectorySubtree, accessRoot: basetypes.AccessRootParentPrefix + "shared"},
-		{name: "rust private function", file: "api/service.rs", source: "fn run() {}", newPipe: rust.NewRustExtractor, nodeKind: basetypes.KindFunction, nodeName: "run", visibility: basetypes.VisibilityPrivate},
+		{name: "rust private function", file: "api/service.rs", source: "fn run() {}", newPipe: rust.NewRustExtractor, nodeKind: basetypes.KindFunction, nodeName: "run", visibility: basetypes.VisibilityPrivate, accessScope: basetypes.AccessScopeDirectorySubtree, accessRoot: basetypes.AccessRootCurrentModule},
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {

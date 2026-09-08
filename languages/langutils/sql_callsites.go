@@ -7,8 +7,6 @@ import (
 	"github.com/winezer0/parser/tsemitter"
 )
 
-const SQLCallsiteVia = basetypes.ViaSQLCallsite
-
 var (
 	sqlRPCRe       = regexp.MustCompile(`\.rpc\s*\(\s*['"` + "`" + `]([A-Za-z_][\w]*)['"` + "`" + `]`)
 	sqlAlchemyFnRe = regexp.MustCompile(`\bfunc\.([A-Za-z_]\w*)\s*\(`)
@@ -71,7 +69,7 @@ func EmitSQLCallsiteEdges(src []byte, callerFor func(line int) string, em *tsemi
 			From: caller,
 			To:   basetypes.ToNode{NodeKind: basetypes.KindFunction, Name: s.fn, QualName: "sqlfn", IsResolved: false},
 			Kind: basetypes.EdgeCalls, SourceFile: filePath, Line: s.line, SourceCol: s.col,
-			Origin: basetypes.OriginASTInferred, Vias: []string{SQLCallsiteVia},
+			Origin: basetypes.OriginASTInferred, Vias: []string{basetypes.ViaSQLCallsite},
 			Meta: map[string]any{basetypes.MetaSQLFunction: s.fn},
 		}))
 	}
