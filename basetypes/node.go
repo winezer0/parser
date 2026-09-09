@@ -1,5 +1,7 @@
 package basetypes
 
+import "encoding/json"
+
 type Node struct {
 	// ID is the global unique primary key, encoded as NODE::[kind]::[name]::[file]::[line]::[col]...
 	// It includes the node kind, so the ID changes if the node is reclassified.
@@ -78,8 +80,10 @@ type Node struct {
 	// It is inferred by walking upward from the file path to find project config files
 	// such as go.mod, package.json, Cargo.toml, pyproject.toml, or composer.json.
 	// Configuration can also override it explicitly.
-	ProjectID string `json:"project_id,omitempty"`
-	ScopeID   string `json:"scope_id,omitempty"`
+	ProjectID           string               `json:"project_id,omitempty"`
+	ScopeID             string               `json:"scope_id,omitempty"`
+	AccessBoundaries    []AccessBoundaryFact `json:"access_boundaries,omitempty"`
+	AccessBoundaryState AccessBoundaryState  `json:"access_boundary_state,omitempty"`
 }
 
 // IsCandidateNode reports whether a node is a non-authoritative resolver candidate.
@@ -89,4 +93,18 @@ func IsCandidateNode(node *Node) bool {
 	}
 	candidate, _ := node.Meta[MetaCandidate].(bool)
 	return candidate
+}
+
+// UnmarshalJSON restores missing access state as unknown instead of inferring unrestricted access.
+func (n *Node) UnmarshalJSON(data []byte) error {
+	type nodeAlias Node
+	var decoded nodeAlias
+	if err := json.Unmarshal(data, &decoded); err != nil {
+		return err
+	}
+	*n = Node(decoded)
+	if n.AccessBoundaryState == "" {
+		n.AccessBoundaryState = AccessBoundaryStateUnknown
+	}
+	return nil
 }

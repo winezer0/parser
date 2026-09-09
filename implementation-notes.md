@@ -210,6 +210,12 @@ edges remain unresolved until codeindex confirms the cross-file class method.
 - Java/Kotlin, JavaScript/TypeScript, and C/C++ share interoperability families. Python dotted/relative imports, Rust module paths, and C/C++ headers use language-specific logical paths.
 - JavaScript and TypeScript emit binding facts for literal and expression-form dynamic `import()` calls; expression targets remain raw-only and unresolved.
 
+## 2026-09-09 Access-boundary validation hardening
+
+- `NormalizeAccessBoundaries` now validates roots before sorting, rejects absolute and parent-traversal paths, preserves Rust parser markers, and merges duplicate boundary grants deterministically.
+- Empty grant identities are rejected by the authoritative normalization/validation path. The legacy append helper remains allocation-only and does not claim to validate input; callers must normalize before persistence.
+- Indexed incomplete state must carry at least one incomplete fact. This prevents an empty incomplete snapshot from being mistaken for a valid unresolved boundary set.
+
 ## 2026-09-07 Typed standard-library chain facts
 
 - The shared callable catalog now accepts typed receiver fields and method return types. Go extraction uses these facts to propagate receiver types through local parameters, fields, factory calls, and chained method calls.
@@ -239,3 +245,5 @@ edges remain unresolved until codeindex confirms the cross-file class method.
 - Shared metadata now distinguishes declaration visibility from container access scope, root, and identity; indexers may attach these facts without overloading `protected`.
 - CommonJS exports are collected only from assignment-expression AST nodes, preventing comment and string-literal false positives.
 - CommonJS callable extraction supports named assignments, direct value assignments, object shorthand, and object aliases.
+- Access visibility facts are emitted into `Node.AccessBoundaries` as typed parser facts. The parser sets `AccessBoundaryState=parsed`; indexer identity completion is intentionally outside parser ownership. Rust module markers are passed through `NodeSpec.AccessBoundaries`, not dynamic metadata.
+- Rust marker materialization is intentionally implemented by `codeindex/indexer/language`; `basetypes` only defines marker values and generic validation.

@@ -5,7 +5,6 @@ package basetypes
 const (
 	// Allowed constants for MetaVisibility are defined in basetypes/const_visibility.go.
 	MetaVisibility       = "visibility"        // Symbol visibility marker; values: public/private/protected.
-	MetaAccessBoundaries = "access_boundaries" // Ordered independent declaration and container boundaries.
 	MetaFriendOwners     = "friend_owners"     // Type identities granted member access by the declaration owner.
 	MetaDoc              = "doc"               // Temporarily stores a documentation comment string.
 	MetaDocstring        = "docstring"         // Docstring.

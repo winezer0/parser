@@ -91,11 +91,12 @@ func TestCallableDeclarationAttributesAcrossLanguages(t *testing.T) {
 				t.Fatalf("visibility = %q, want %q", got, tt.visibility)
 			}
 			boundaries := basetypes.AccessBoundaries(found)
-			gotScope, gotRoot := "", ""
+			var gotScope basetypes.AccessBoundaryScope
+			gotRoot := ""
 			if len(boundaries) == 1 {
 				gotScope, gotRoot = boundaries[0].Scope, boundaries[0].Root
 			}
-			if got := gotScope; got != tt.accessScope {
+			if got := string(gotScope); got != tt.accessScope {
 				t.Fatalf("access scope = %q, want %q", got, tt.accessScope)
 			}
 			if got := gotRoot; got != tt.accessRoot {

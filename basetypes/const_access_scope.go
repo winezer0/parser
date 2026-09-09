@@ -1,10 +1,13 @@
 package basetypes
 
+type AccessBoundaryScope string
+type AccessBoundaryOrigin string
+type AccessGrantOrigin string
+type AccessBoundaryState string
+
 // Access-scope constants describe declaration and container reachability.
 const (
 	AccessScopeInvalid              = "invalid"
-	AccessBoundaryOriginDeclaration = "declaration"
-	AccessBoundaryOriginContainer   = "container"
 	AccessScopeUnrestricted         = "unrestricted"
 	AccessScopeFile                 = "file"
 	AccessScopePackage              = "package"
@@ -14,6 +17,14 @@ const (
 	AccessScopeAssembly             = "assembly"
 	AccessScopeCrate                = "crate"
 	AccessScopeDirectorySubtree     = "directory_subtree"
+	AccessBoundaryOriginDeclaration = "declaration"
+	AccessBoundaryOriginContainer   = "container"
+	AccessGrantOriginDeclaration    = "declaration"
+	AccessGrantOriginConfiguration  = "configuration"
+	AccessBoundaryStateUnknown      = "unknown"
+	AccessBoundaryStateParsed       = "parsed"
+	AccessBoundaryStateComplete     = "complete"
+	AccessBoundaryStateIncomplete   = "incomplete"
 )
 
 // Rust access-root markers are resolved to physical module paths during indexing.

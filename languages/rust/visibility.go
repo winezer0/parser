@@ -14,17 +14,18 @@ func rustVisibility(node *sitter.Node, src []byte) string {
 }
 
 // rustCallableVisibilityMeta returns normalized visibility and restricted module facts.
-func rustCallableVisibilityMeta(node *sitter.Node, src []byte) map[string]any {
+func rustCallableVisibilityMeta(node *sitter.Node, src []byte) (map[string]any, []basetypes.AccessBoundaryFact) {
 	visibility, scope, root := rustVisibilityFacts(node, src)
 	meta := map[string]any{basetypes.MetaVisibility: visibility}
+	var boundaries []basetypes.AccessBoundaryFact
 	if scope != "" {
-		meta[basetypes.MetaAccessBoundaries] = []basetypes.AccessBoundaryFact{{Scope: scope, Root: root, Origin: basetypes.AccessBoundaryOriginDeclaration}}
+		boundaries = []basetypes.AccessBoundaryFact{{Scope: scope, Root: root, Origin: basetypes.AccessBoundaryOriginDeclaration}}
 	}
-	return meta
+	return meta, boundaries
 }
 
 // rustVisibilityFacts normalizes Rust visibility and deferred module boundaries.
-func rustVisibilityFacts(node *sitter.Node, src []byte) (string, string, string) {
+func rustVisibilityFacts(node *sitter.Node, src []byte) (string, basetypes.AccessBoundaryScope, string) {
 	if node == nil {
 		return basetypes.VisibilityPrivate, "", ""
 	}
@@ -34,7 +35,7 @@ func rustVisibilityFacts(node *sitter.Node, src []byte) (string, string, string)
 	}
 	header = strings.TrimSpace(header)
 	if strings.HasPrefix(header, "pub(crate)") {
-		return basetypes.VisibilityInternal, "", ""
+		return basetypes.VisibilityInternal, basetypes.AccessScopeCrate, ""
 	}
 	if strings.HasPrefix(header, "pub(super)") {
 		return basetypes.VisibilityPublic, basetypes.AccessScopeDirectorySubtree, basetypes.AccessRootParentModule
@@ -44,7 +45,7 @@ func rustVisibilityFacts(node *sitter.Node, src []byte) (string, string, string)
 			module := strings.TrimSpace(header[len("pub(in "):end])
 			switch {
 			case module == "crate":
-				return basetypes.VisibilityInternal, "", ""
+				return basetypes.VisibilityInternal, basetypes.AccessScopeCrate, ""
 			case strings.HasPrefix(module, "crate::"):
 				return basetypes.VisibilityPublic, basetypes.AccessScopeDirectorySubtree, basetypes.AccessRootCratePrefix + rustModulePath(strings.TrimPrefix(module, "crate::"))
 			case module == "self":
