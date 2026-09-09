@@ -165,6 +165,14 @@ edges remain unresolved until codeindex confirms the cross-file class method.
 
 - Restored `langmeta/externalapi` as an independent Go package and YAML data source; `langmeta/thirdparty` now only classifies common third-party packages.
 - Added `thirdparty.PackageRulesFingerprint` and included it in the codeindex analysis contract, because package classification changes affect system-layer decisions independently from external API metadata.
+
+## 2026-09-09: Parser package dependency boundary check
+
+- Extended `check_spec.ps1` to reject imports from `basetypes` into
+  `languages/langutils`.
+- The allowed direction remains `languages/langutils/* -> basetypes`; this
+  prevents future helper extraction from creating a package cycle or moving
+  graph data-contract ownership into the language utility layer.
 - Extracted callable YAML loading and data-file language validation into `langmeta/internal/catalog`; strict schema and duplicate-entry validation remain centralized in `metaconfig`.
 - `stdlib` now uses one shared catalog pass to decode package rules and callable symbols together; `externalapi` reuses the same callable grouping path without sharing its data source or indexes.
 - Omitted `normalization` now consistently means `identity`, so redundant identity entries were removed from standard-library YAML. Matcher tests cover exact, prefix, root, custom separators, normalization, and boundary cases.

@@ -61,6 +61,9 @@ foreach ($file in $baseTypesFiles) {
     if ($content -match 'github\.com/winezer0/parser/tsitter' -and $allowedBaseTypesTreeSitter -notcontains $file.FullName) {
         Add-Violation ("unexpected basetypes -> tsitter dependency: {0}" -f $file.FullName)
     }
+    if ($content -match 'github\.com/winezer0/parser/languages/langutils') {
+        Add-Violation ("unexpected basetypes -> langutils dependency: {0}" -f $file.FullName)
+    }
 }
 
 if ($violations.Count -gt 0) {
