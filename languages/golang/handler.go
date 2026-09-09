@@ -5,6 +5,7 @@ import (
 
 	"github.com/winezer0/parser/basetypes"
 	"github.com/winezer0/parser/languages/langutils"
+	"github.com/winezer0/parser/languages/langutils/callable"
 	"github.com/winezer0/parser/prequery"
 	"github.com/winezer0/parser/tsemitter"
 	"github.com/winezer0/parser/tsitter"
@@ -274,7 +275,7 @@ func goFullFlowCandidateSelected(node *basetypes.Node, candidates map[string]boo
 	if candidates[node.ID] {
 		return true
 	}
-	identity := basetypes.CallableIdentity(node)
+	identity := callable.CallableIdentity(node)
 	return identity != "" && candidates[identity]
 }
 

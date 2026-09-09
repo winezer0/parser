@@ -11,6 +11,7 @@ import (
 	"github.com/winezer0/parser/languages/java"
 	"github.com/winezer0/parser/languages/javascript"
 	"github.com/winezer0/parser/languages/kotlin"
+	"github.com/winezer0/parser/languages/langutils/callable"
 	"github.com/winezer0/parser/languages/php"
 	"github.com/winezer0/parser/languages/python"
 	"github.com/winezer0/parser/languages/rust"
@@ -90,7 +91,7 @@ func TestCallableDeclarationAttributesAcrossLanguages(t *testing.T) {
 			if got, _ := found.Meta[basetypes.MetaVisibility].(string); got != tt.visibility {
 				t.Fatalf("visibility = %q, want %q", got, tt.visibility)
 			}
-			boundaries := basetypes.AccessBoundaries(found)
+			boundaries := callable.AccessBoundaries(found)
 			var gotScope basetypes.AccessBoundaryScope
 			gotRoot := ""
 			if len(boundaries) == 1 {

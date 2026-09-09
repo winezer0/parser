@@ -1,4 +1,10 @@
-package langutils
+package callable
+
+import (
+	"strings"
+
+	"github.com/winezer0/parser/basetypes"
+)
 
 // MarkParsedAccessBoundaries marks parser output before index identities are available.
 func MarkParsedAccessBoundaries(node *basetypes.Node) {

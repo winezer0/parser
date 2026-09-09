@@ -5,6 +5,7 @@ import (
 	"testing"
 
 	"github.com/winezer0/parser/basetypes"
+	"github.com/winezer0/parser/languages/langutils/callable"
 )
 
 // TestMaterializeDeclarationBoundary verifies every language-owned declaration mapping.
@@ -42,7 +43,7 @@ func TestMaterializeDeclarationBoundary(t *testing.T) {
 				node.Meta[basetypes.MetaIsExported] = test.exported
 			}
 			MaterializeDeclarationBoundary(node)
-			boundaries := basetypes.AccessBoundaries(node)
+			boundaries := callable.AccessBoundaries(node)
 			if test.wantScope == "" {
 				if len(boundaries) != 0 {
 					t.Fatalf("boundaries = %#v, want none", boundaries)
@@ -65,7 +66,7 @@ func TestDeclarationHasOwnerSupportsReceiverMetadata(t *testing.T) {
 		basetypes.MetaReceiver:   "Service",
 	}}
 	MaterializeDeclarationBoundary(node)
-	if boundaries := basetypes.AccessBoundaries(node); len(boundaries) != 0 {
+	if boundaries := callable.AccessBoundaries(node); len(boundaries) != 0 {
 		t.Fatalf("boundaries = %#v, want none", boundaries)
 	}
 }

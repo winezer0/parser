@@ -8,6 +8,7 @@ import (
 	"github.com/winezer0/parser/basetypes"
 	"github.com/winezer0/parser/graphrelations"
 	"github.com/winezer0/parser/languages/langutils"
+	"github.com/winezer0/parser/languages/langutils/callable"
 	langendpoints "github.com/winezer0/parser/languages/langutils/endpoints"
 	langimports "github.com/winezer0/parser/languages/langutils/imports"
 	langparserowned "github.com/winezer0/parser/languages/langutils/parserowned"
@@ -298,7 +299,7 @@ func (p *ExtractPipeline) Run(filePath string, src []byte, pc *basetypes.ParserC
 		}
 		if ownerID != "" {
 			ctx.FullValueFlowCandidates[ownerID] = true
-			if identity := basetypes.CallableIdentityFromID(ownerID); identity != "" {
+			if identity := callable.CallableIdentityFromID(ownerID); identity != "" {
 				ctx.FullValueFlowCandidates[identity] = true
 			}
 		}
@@ -356,8 +357,8 @@ func (p *ExtractPipeline) Run(filePath string, src []byte, pc *basetypes.ParserC
 	graphrelations.EnsureRouteProvides(result)
 	for _, node := range result.Nodes {
 		langendpoints.MaterializeDeclarationBoundary(node)
-		basetypes.MarkParsedAccessBoundaries(node)
-		if err := basetypes.ValidateParsedAccessBoundaries(node); err != nil {
+		callable.MarkParsedAccessBoundaries(node)
+		if err := callable.ValidateParsedAccessBoundaries(node); err != nil {
 			return finalizeFailure(fmt.Errorf("pipeline: parsed access boundary contract: %w", err))
 		}
 	}

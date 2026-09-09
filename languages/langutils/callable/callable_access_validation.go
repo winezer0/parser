@@ -1,4 +1,4 @@
-package langutils
+package callable
 
 import (
 	"crypto/sha256"
@@ -63,7 +63,7 @@ func NormalizeAccessBoundaries(node *basetypes.Node) error {
 			}
 			boundary.Root = root
 		} else if boundary.Root != "" {
-			return fmt.Errorf("access boundary root is only valid for directory subtree scope")
+			return invalidAccessBoundaryf("access boundary root is only valid for directory subtree scope")
 		}
 		boundary.Grants = normalizeAccessGrants(boundary.Grants)
 		if err := validateBoundaryShape(*boundary); err != nil {
@@ -142,11 +142,11 @@ func validateBoundaryFacts(node *basetypes.Node, indexed bool) error {
 		}
 		key := boundaryKey(boundary)
 		if _, exists := seen[key]; exists {
-			return fmt.Errorf("duplicate access boundary %q", key)
+			return invalidAccessBoundaryf("duplicate access boundary %q", key)
 		}
 		seen[key] = struct{}{}
 		if indexed && boundary.Scope == basetypes.AccessScopeDirectorySubtree && boundary.Root == "" {
-			return fmt.Errorf("directory subtree boundary has empty root")
+			return invalidAccessBoundaryf("directory subtree boundary has empty root")
 		}
 		if boundary.Scope == basetypes.AccessScopeDirectorySubtree {
 			if indexed {
@@ -157,7 +157,7 @@ func validateBoundaryFacts(node *basetypes.Node, indexed bool) error {
 				return err
 			}
 		} else if boundary.Root != "" {
-			return fmt.Errorf("access boundary root is only valid for directory subtree scope")
+			return invalidAccessBoundaryf("access boundary root is only valid for directory subtree scope")
 		}
 	}
 	return nil
@@ -168,20 +168,20 @@ func validateBoundaryShape(boundary basetypes.AccessBoundaryFact) error {
 	case basetypes.AccessScopeUnrestricted, basetypes.AccessScopeFile, basetypes.AccessScopePackage, basetypes.AccessScopeModule, basetypes.AccessScopeProject,
 		basetypes.AccessScopeCompilationModule, basetypes.AccessScopeAssembly, basetypes.AccessScopeCrate, basetypes.AccessScopeDirectorySubtree:
 	default:
-		return fmt.Errorf("invalid access boundary scope %q", boundary.Scope)
+		return invalidAccessBoundaryf("invalid access boundary scope %q", boundary.Scope)
 	}
 	if boundary.Origin != basetypes.AccessBoundaryOriginDeclaration && boundary.Origin != basetypes.AccessBoundaryOriginContainer {
-		return fmt.Errorf("invalid access boundary origin %q", boundary.Origin)
+		return invalidAccessBoundaryf("invalid access boundary origin %q", boundary.Origin)
 	}
 	if len(boundary.Grants) > 0 && (boundary.Scope == basetypes.AccessScopeFile || boundary.Scope == basetypes.AccessScopeDirectorySubtree) {
-		return fmt.Errorf("grants are not supported for %s boundaries", boundary.Scope)
+		return invalidAccessBoundaryf("grants are not supported for %s boundaries", boundary.Scope)
 	}
 	for _, grant := range boundary.Grants {
 		if strings.TrimSpace(grant.Identity) == "" {
-			return fmt.Errorf("access grant identity is empty")
+			return invalidAccessBoundaryf("access grant identity is empty")
 		}
 		if grant.Origin != basetypes.AccessGrantOriginDeclaration && grant.Origin != basetypes.AccessGrantOriginConfiguration {
-			return fmt.Errorf("invalid access grant origin %q", grant.Origin)
+			return invalidAccessBoundaryf("invalid access grant origin %q", grant.Origin)
 		}
 	}
 	return nil
@@ -191,13 +191,13 @@ func validateBoundaryShape(boundary basetypes.AccessBoundaryFact) error {
 func NormalizeAccessBoundaryRoot(value string) (string, error) {
 	value = strings.TrimSpace(strings.ReplaceAll(value, "\\", "/"))
 	if value == "" {
-		return "", fmt.Errorf("directory subtree boundary root is empty")
+		return "", invalidAccessBoundaryf("directory subtree boundary root is empty")
 	}
 	if isAccessRootMarker(value) {
 		return normalizeAccessRootMarker(value)
 	}
 	if strings.HasPrefix(value, "/") || strings.HasPrefix(value, "//") || isWindowsAbsolutePath(value) {
-		return "", fmt.Errorf("directory subtree boundary root %q is absolute", value)
+		return "", invalidAccessBoundaryf("directory subtree boundary root %q is absolute", value)
 	}
 	parts := strings.Split(value, "/")
 	clean := make([]string, 0, len(parts))
@@ -206,7 +206,7 @@ func NormalizeAccessBoundaryRoot(value string) (string, error) {
 		case "", ".":
 			continue
 		case "..":
-			return "", fmt.Errorf("directory subtree boundary root %q contains parent path", value)
+			return "", invalidAccessBoundaryf("directory subtree boundary root %q contains parent path", value)
 		default:
 			clean = append(clean, part)
 		}
@@ -226,7 +226,7 @@ func validateIndexedBoundaryRoot(root string) error {
 		return err
 	}
 	if normalized != root {
-		return fmt.Errorf("directory subtree boundary root %q is not normalized", root)
+		return invalidAccessBoundaryf("directory subtree boundary root %q is not normalized", root)
 	}
 	return nil
 }
@@ -234,10 +234,10 @@ func validateIndexedBoundaryRoot(root string) error {
 func validateGrantInput(grants []basetypes.AccessGrant) error {
 	for _, grant := range grants {
 		if strings.TrimSpace(grant.Identity) == "" {
-			return fmt.Errorf("access grant identity is empty")
+			return invalidAccessBoundaryf("access grant identity is empty")
 		}
 		if grant.Origin != basetypes.AccessGrantOriginDeclaration && grant.Origin != basetypes.AccessGrantOriginConfiguration {
-			return fmt.Errorf("invalid access grant origin %q", grant.Origin)
+			return invalidAccessBoundaryf("invalid access grant origin %q", grant.Origin)
 		}
 	}
 	return nil
@@ -255,19 +255,23 @@ func normalizeAccessRootMarker(value string) (string, error) {
 	case strings.HasPrefix(value, basetypes.AccessRootCratePrefix), strings.HasPrefix(value, basetypes.AccessRootCurrentPrefix), strings.HasPrefix(value, basetypes.AccessRootParentPrefix):
 		prefix, payload := splitAccessRootMarker(value)
 		if payload == "" {
-			return "", fmt.Errorf("access root marker %q has empty path", value)
+			return "", invalidAccessBoundaryf("access root marker %q has empty path", value)
 		}
 		normalized, err := NormalizeAccessBoundaryRoot(payload)
 		if err != nil || normalized == "." {
 			if err != nil {
 				return "", err
 			}
-			return "", fmt.Errorf("access root marker %q has invalid path", value)
+			return "", invalidAccessBoundaryf("access root marker %q has invalid path", value)
 		}
 		return prefix + normalized, nil
 	default:
-		return "", fmt.Errorf("unknown access root marker %q", value)
+		return "", invalidAccessBoundaryf("unknown access root marker %q", value)
 	}
+}
+
+func invalidAccessBoundaryf(format string, args ...any) error {
+	return fmt.Errorf("%w: %s", ErrAccessBoundaryInvalid, fmt.Sprintf(format, args...))
 }
 
 func splitAccessRootMarker(value string) (string, string) {

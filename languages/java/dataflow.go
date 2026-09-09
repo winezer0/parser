@@ -2,6 +2,7 @@ package java
 
 import (
 	"github.com/winezer0/parser/basetypes"
+	"github.com/winezer0/parser/languages/langutils/callable"
 	"github.com/winezer0/parser/tsemitter"
 	sitter "github.com/winezer0/parser/tsitter"
 )
@@ -95,7 +96,7 @@ func javaCandidateSelected(candidates map[string]bool, ownerID string) bool {
 	if candidates[ownerID] {
 		return true
 	}
-	identity := basetypes.CallableIdentityFromID(ownerID)
+	identity := callable.CallableIdentityFromID(ownerID)
 	return identity != "" && candidates[identity]
 }
 

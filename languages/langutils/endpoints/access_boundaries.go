@@ -4,6 +4,7 @@ import (
 	"strings"
 
 	"github.com/winezer0/parser/basetypes"
+	"github.com/winezer0/parser/languages/langutils/callable"
 )
 
 // MaterializeDeclarationBoundary derives parser-owned declaration facts from language visibility metadata.
@@ -12,7 +13,7 @@ func MaterializeDeclarationBoundary(node *basetypes.Node) {
 		return
 	}
 	if boundary, ok := declarationBoundary(node); ok {
-		basetypes.AppendAccessBoundary(node, boundary)
+		callable.AppendAccessBoundary(node, boundary)
 	}
 }
 
