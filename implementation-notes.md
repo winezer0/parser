@@ -248,3 +248,4 @@ edges remain unresolved until codeindex confirms the cross-file class method.
 - Access visibility facts are emitted into `Node.AccessBoundaries` as typed parser facts. The parser sets `AccessBoundaryState=parsed`; indexer identity completion is intentionally outside parser ownership. Rust module markers are passed through `NodeSpec.AccessBoundaries`, not dynamic metadata.
 - Rust marker materialization is intentionally implemented by `codeindex/indexer/language`; `basetypes` only defines marker values and generic validation.
 - Access-boundary validation now exposes typed sentinel errors for malformed facts, invalid states, incomplete identities, and unmaterialized parser markers while preserving the existing human-readable error text.
+- Assembly and compilation-module identities use dedicated metadata keys; namespace, package, and generic module names are not substitutes for build identities.

@@ -13,6 +13,8 @@ const (
 	MetaProjectID      = "project_id"      // Project ID from parser context.
 	MetaScopeID        = "scope_id"        // Compact scope ID from parser context.
 	MetaRepoPrefix     = "repo_prefix"     // Repository prefix from parser context.
+	MetaAssemblyID     = "assembly_id"     // Canonical build assembly identity.
+	MetaCompilationID  = "compilation_module_id" // Canonical compilation-module identity.
 	MetaEcosystem      = "ecosystem"       // Package ecosystem identifier.
 	MetaLanguage       = "language"        // Language identifier.
 	MetaNativeLang     = "native_language" // Native language, for example React Native method context.
