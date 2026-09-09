@@ -351,7 +351,8 @@ func (p *ExtractPipeline) Run(filePath string, src []byte, pc *basetypes.ParserC
 	graphrelations.NormalizeFrameworkMetadata(result)
 	graphrelations.EnsureRouteProvides(result)
 	for _, node := range result.Nodes {
-		basetypes.NormalizeDeclarationAccess(node)
+		langutils.MaterializeDeclarationBoundary(node)
+		basetypes.MarkParsedAccessBoundaries(node)
 		if err := basetypes.ValidateParsedAccessBoundaries(node); err != nil {
 			return finalizeFailure(fmt.Errorf("pipeline: parsed access boundary contract: %w", err))
 		}

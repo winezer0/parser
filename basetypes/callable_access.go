@@ -17,17 +17,13 @@ type AccessBoundaryFact struct {
 	Origin   AccessBoundaryOrigin `json:"origin"`
 }
 
-// NormalizeDeclarationAccess emits unresolved declaration boundaries from parser facts.
-func NormalizeDeclarationAccess(node *Node) {
+// MarkParsedAccessBoundaries marks parser output before index identities are available.
+func MarkParsedAccessBoundaries(node *Node) {
 	if node == nil {
 		return
 	}
 	if node.AccessBoundaryState == "" || node.AccessBoundaryState == AccessBoundaryStateUnknown {
 		node.AccessBoundaryState = AccessBoundaryStateParsed
-	}
-	boundary, ok := declarationAccessBoundary(node)
-	if ok {
-		AppendAccessBoundary(node, boundary)
 	}
 }
 
@@ -79,59 +75,6 @@ func mergeBoundaryGrants(current, incoming []AccessGrant) []AccessGrant {
 		merged = append(merged, grant)
 	}
 	return merged
-}
-
-func declarationAccessBoundary(node *Node) (AccessBoundaryFact, bool) {
-	visibility, _ := node.Meta[MetaVisibility].(string)
-	if (node.Language == LanguageJavaScript || node.Language == LanguageTypeScript) && !declarationHasOwner(node) {
-		if exported, known := node.Meta[MetaIsExported].(bool); known && !exported {
-			return AccessBoundaryFact{Scope: AccessScopeModule, Origin: AccessBoundaryOriginDeclaration}, true
-		}
-	}
-	scope, root := declarationAccessScope(node, visibility)
-	return AccessBoundaryFact{Scope: scope, Root: root, Origin: AccessBoundaryOriginDeclaration}, scope != ""
-}
-
-func declarationAccessScope(node *Node, visibility string) (AccessBoundaryScope, string) {
-	switch visibility {
-	case VisibilityPackage:
-		return AccessScopePackage, ""
-	case VisibilityInternal:
-		switch node.Language {
-		case LanguageJava, LanguageGo:
-			return AccessScopePackage, ""
-		case LanguageKotlin:
-			return AccessScopeCompilationModule, ""
-		case LanguageCSharp:
-			return AccessScopeAssembly, ""
-		case LanguageRust:
-			return AccessScopeCrate, ""
-		}
-	case VisibilityPrivateProtected:
-		return AccessScopeAssembly, ""
-	case VisibilityPrivate:
-		if node.Language == LanguageGo {
-			return AccessScopePackage, ""
-		}
-		if declarationHasOwner(node) {
-			return "", ""
-		}
-		switch node.Language {
-		case LanguageC, LanguageCpp, LanguageKotlin:
-			return AccessScopeFile, ""
-		case LanguageRust:
-			return AccessScopeDirectorySubtree, AccessRootCurrentModule
-		}
-	}
-	return "", ""
-}
-
-func declarationHasOwner(node *Node) bool {
-	if node.Kind == KindMethod || node.TypeName != "" {
-		return true
-	}
-	receiver, _ := node.Meta[MetaReceiver].(string)
-	return strings.TrimSpace(receiver) != ""
 }
 
 func cloneAccessBoundaries(boundaries []AccessBoundaryFact) []AccessBoundaryFact {

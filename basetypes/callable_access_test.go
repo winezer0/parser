@@ -6,51 +6,6 @@ import (
 	"testing"
 )
 
-// TestNormalizeDeclarationAccess verifies language modifiers become explicit access scopes.
-func TestNormalizeDeclarationAccess(t *testing.T) {
-	tests := []struct {
-		name, language, visibility, owner, root string
-		scope                                   AccessBoundaryScope
-		exported                                any
-	}{
-		{name: "go private method", language: LanguageGo, visibility: VisibilityPrivate, owner: "Service", scope: AccessScopePackage},
-		{name: "java package", language: LanguageJava, visibility: VisibilityPackage, scope: AccessScopePackage},
-		{name: "java internal", language: LanguageJava, visibility: VisibilityInternal, scope: AccessScopePackage},
-		{name: "go internal", language: LanguageGo, visibility: VisibilityInternal, scope: AccessScopePackage},
-		{name: "kotlin internal", language: LanguageKotlin, visibility: VisibilityInternal, scope: AccessScopeCompilationModule},
-		{name: "csharp internal", language: LanguageCSharp, visibility: VisibilityInternal, scope: AccessScopeAssembly},
-		{name: "rust internal", language: LanguageRust, visibility: VisibilityInternal, scope: AccessScopeCrate},
-		{name: "csharp private protected", language: LanguageCSharp, visibility: VisibilityPrivateProtected, scope: AccessScopeAssembly},
-		{name: "c file private", language: LanguageC, visibility: VisibilityPrivate, scope: AccessScopeFile},
-		{name: "cpp file private", language: LanguageCpp, visibility: VisibilityPrivate, scope: AccessScopeFile},
-		{name: "kotlin file private", language: LanguageKotlin, visibility: VisibilityPrivate, scope: AccessScopeFile},
-		{name: "csharp member private", language: LanguageCSharp, visibility: VisibilityPrivate, owner: "Service"},
-		{name: "rust private", language: LanguageRust, visibility: VisibilityPrivate, scope: AccessScopeDirectorySubtree, root: AccessRootCurrentModule},
-		{name: "javascript unexported", language: LanguageJavaScript, exported: false, scope: AccessScopeModule},
-		{name: "typescript exported", language: LanguageTypeScript, exported: true},
-		{name: "public unrestricted", language: LanguagePython, visibility: VisibilityPublic},
-		{name: "unknown internal", language: LanguagePython, visibility: VisibilityInternal},
-	}
-	for _, test := range tests {
-		t.Run(test.name, func(t *testing.T) {
-			node := &Node{Language: test.language, TypeName: test.owner, FilePath: "src/service.ext", Meta: map[string]any{MetaVisibility: test.visibility}}
-			if test.exported != nil {
-				node.Meta[MetaIsExported] = test.exported
-			}
-			NormalizeDeclarationAccess(node)
-			boundaries := AccessBoundaries(node)
-			var gotScope AccessBoundaryScope
-			gotRoot := ""
-			if len(boundaries) == 1 {
-				gotScope, gotRoot = boundaries[0].Scope, boundaries[0].Root
-			}
-			if gotScope != test.scope || gotRoot != test.root {
-				t.Fatalf("access metadata = (%q, %q), want (%q, %q)", gotScope, gotRoot, test.scope, test.root)
-			}
-		})
-	}
-}
-
 // TestAccessBoundariesPreserveIndependentFacts verifies append, deduplication, and defensive reads.
 func TestAccessBoundariesPreserveIndependentFacts(t *testing.T) {
 	node := &Node{}
@@ -88,7 +43,7 @@ func TestAccessBoundariesDecodeSerializedFacts(t *testing.T) {
 
 // TestAccessBoundaryNilOperations verifies optional boundary metadata is safe.
 func TestAccessBoundaryNilOperations(t *testing.T) {
-	NormalizeDeclarationAccess(nil)
+	MarkParsedAccessBoundaries(nil)
 	SetAccessBoundaries(nil, nil)
 	AppendAccessBoundary(nil, AccessBoundaryFact{Scope: AccessScopeFile})
 	if AccessBoundaries(nil) != nil {
