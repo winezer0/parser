@@ -5,6 +5,7 @@ import (
 
 	"github.com/winezer0/parser/basetypes"
 	"github.com/winezer0/parser/languages/langutils"
+	langnaming "github.com/winezer0/parser/languages/langutils/naming"
 	"github.com/winezer0/parser/tsemitter"
 	sitter "github.com/winezer0/parser/tsitter"
 )
@@ -58,7 +59,7 @@ func (h *KtHandler) emitKotlinClosureNodes(ownerID string, root *sitter.Node, sr
 			}
 			startLine := int(node.StartPoint().Row) + 1
 			closureNode := em.Node(tsemitter.NodeSpec{
-				Kind: basetypes.KindClosure, Name: basetypes.MakeClosureName(startLine), FilePath: filePath,
+				Kind: basetypes.KindClosure, Name: langnaming.MakeClosureName(startLine), FilePath: filePath,
 				StartLine: startLine, StartCol: int(node.StartPoint().Column),
 				EndLine: int(node.EndPoint().Row) + 1, EndCol: int(node.EndPoint().Column),
 				Language: basetypes.LanguageKotlin, Meta: map[string]any{basetypes.MetaIsClosure: true},

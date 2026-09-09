@@ -5,6 +5,7 @@ import (
 	"testing"
 
 	"github.com/winezer0/parser/basetypes"
+	langnaming "github.com/winezer0/parser/languages/langutils/naming"
 	"github.com/winezer0/parser/pipeline"
 )
 
@@ -49,7 +50,7 @@ func expectedPHPClosureID(filePath string, startLine, startCol, endLine int) str
 	argCount := basetypes.ExactArity(0)
 	node := &basetypes.Node{
 		Kind:      basetypes.KindClosure,
-		Name:      basetypes.MakeClosureName(startLine),
+		Name:      langnaming.MakeClosureName(startLine),
 		FilePath:  filePath,
 		StartLine: startLine,
 		StartCol:  startCol,

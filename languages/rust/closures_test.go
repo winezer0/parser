@@ -5,6 +5,7 @@ import (
 	"testing"
 
 	"github.com/winezer0/parser/basetypes"
+	langnaming "github.com/winezer0/parser/languages/langutils/naming"
 )
 
 func TestRustClosureNodeUsesCanonicalID(t *testing.T) {
@@ -39,13 +40,13 @@ func TestRustClosureNodeUsesCanonicalID(t *testing.T) {
 	if closureNode.Meta == nil || closureNode.Meta[basetypes.MetaIsClosure] != true {
 		t.Fatalf("expected is_closure meta on closure node")
 	}
-	if closureNode.Name != basetypes.MakeClosureName(2) {
+	if closureNode.Name != langnaming.MakeClosureName(2) {
 		t.Fatalf("unexpected closure name, got %s", closureNode.Name)
 	}
 
 	expectedNode := &basetypes.Node{
 		Kind:      basetypes.KindClosure,
-		Name:      basetypes.MakeClosureName(2),
+		Name:      langnaming.MakeClosureName(2),
 		FilePath:  "test.rs",
 		StartLine: 2,
 		Language:  basetypes.LanguageRust,

@@ -2,6 +2,7 @@ package java
 
 import (
 	"github.com/winezer0/parser/basetypes"
+	langnaming "github.com/winezer0/parser/languages/langutils/naming"
 	"github.com/winezer0/parser/tsemitter"
 	sitter "github.com/winezer0/parser/tsitter"
 )
@@ -30,7 +31,7 @@ func (h *JavaHandler) emitJavaClosureNodes(ownerID string, ownerStartLine int, b
 			return true
 		}
 		startLine := int(n.StartPoint().Row) + 1
-		closureName := basetypes.MakeClosureName(startLine)
+		closureName := langnaming.MakeClosureName(startLine)
 		node := em.Node(tsemitter.NodeSpec{
 			Kind: basetypes.KindClosure, Name: closureName, TypeName: basetypes.ShortModuleName(ownerID),
 			StartLine: startLine, EndLine: int(n.EndPoint().Row) + 1,

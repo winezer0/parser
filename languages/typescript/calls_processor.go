@@ -4,6 +4,7 @@ import (
 	"strings"
 
 	"github.com/winezer0/parser/basetypes"
+	langimports "github.com/winezer0/parser/languages/langutils/imports"
 	langreactnative "github.com/winezer0/parser/languages/langutils/reactnative"
 	"github.com/winezer0/parser/tsemitter"
 	sitter "github.com/winezer0/parser/tsitter"
@@ -249,7 +250,7 @@ func tsImportBindingFor(result *basetypes.ExtractionResult, localName string) (b
 	if result == nil {
 		return basetypes.ImportBindingFact{}, false
 	}
-	return basetypes.UniqueImportBindingForLocalName(result.ImportBindingFacts, localName)
+	return langimports.UniqueImportBindingForLocalName(result.ImportBindingFacts, localName)
 }
 
 func tsImportCallSpec(localName, importPath string) (basetypes.TargetClassification, map[string]any) {

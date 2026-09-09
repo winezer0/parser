@@ -1,15 +1,6 @@
 package basetypes
 
-import (
-	"fmt"
-	"strings"
-)
-
-const closurePrefix = "closure@"
-
-func MakeClosureName(line int) string {
-	return fmt.Sprintf("%s%d", closurePrefix, line)
-}
+import "strings"
 
 // EnclosingFromID extracts the enclosing owner identifier from a unified node ID.
 // The id argument must be a unified node identifier such as NODE::... or UNRS::...

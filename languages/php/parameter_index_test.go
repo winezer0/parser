@@ -4,6 +4,7 @@ import (
 	"testing"
 
 	"github.com/winezer0/parser/basetypes"
+	langnaming "github.com/winezer0/parser/languages/langutils/naming"
 	"github.com/winezer0/parser/prequery"
 	"github.com/winezer0/parser/tsemitter"
 	sitter "github.com/winezer0/parser/tsitter"
@@ -99,7 +100,7 @@ func TestPHPTopLevelClosureParameterDataflowConsumesP0Binding(t *testing.T) {
 	}
 	paramID := nodeIDByKindAndName(result, basetypes.KindParam, "input")
 	localID := nodeIDByKindAndName(result, basetypes.KindLocal, "value")
-	closureID := nodeIDByKindAndName(result, basetypes.KindClosure, basetypes.MakeClosureName(1))
+	closureID := nodeIDByKindAndName(result, basetypes.KindClosure, langnaming.MakeClosureName(1))
 	if paramID == "" || localID == "" || closureID == "" {
 		t.Fatalf("closure=%q param=%q local=%q, want complete top-level closure facts", closureID, paramID, localID)
 	}

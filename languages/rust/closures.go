@@ -2,6 +2,7 @@ package rust
 
 import (
 	"github.com/winezer0/parser/basetypes"
+	langnaming "github.com/winezer0/parser/languages/langutils/naming"
 	"github.com/winezer0/parser/tsemitter"
 	sitter "github.com/winezer0/parser/tsitter"
 )
@@ -18,7 +19,7 @@ func (h *RustHandler) emitRustClosureNodes(ownerID string, body *sitter.Node, sr
 		}
 		startLine := int(n.StartPoint().Row) + 1
 		node := em.Node(tsemitter.NodeSpec{
-			Kind: basetypes.KindClosure, Name: basetypes.MakeClosureName(startLine),
+			Kind: basetypes.KindClosure, Name: langnaming.MakeClosureName(startLine),
 			StartLine: startLine, EndLine: int(n.EndPoint().Row) + 1,
 			Language: basetypes.LanguageRust, Meta: map[string]any{basetypes.MetaIsClosure: true},
 		})

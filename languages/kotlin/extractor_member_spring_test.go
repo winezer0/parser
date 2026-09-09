@@ -5,6 +5,7 @@ import (
 	"testing"
 
 	"github.com/winezer0/parser/basetypes"
+	langnaming "github.com/winezer0/parser/languages/langutils/naming"
 	"github.com/winezer0/parser/pipeline"
 )
 
@@ -239,7 +240,7 @@ func TestKotlinClosureNode(t *testing.T) {
 	if toNode.NodeKind != basetypes.KindClosure {
 		t.Fatalf("closure ID kind mismatch: got %q", toNode.NodeKind)
 	}
-	if toNode.Name != basetypes.MakeClosureName(2) {
+	if toNode.Name != langnaming.MakeClosureName(2) {
 		t.Fatalf("closure ID name mismatch: got %q", toNode.Name)
 	}
 	if toNode.FilePath != "test.kt" {

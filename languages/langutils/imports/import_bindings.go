@@ -1,26 +1,28 @@
-package basetypes
+package imports
 
 import (
 	"fmt"
 	"sort"
 	"strings"
+
+	"github.com/winezer0/parser/basetypes"
 )
 
 // UniqueImportBindingForLocalName returns the only binding for a file-local
 // import name. Conflicting bindings remain unresolved instead of selecting an
 // input-order-dependent target.
-func UniqueImportBindingForLocalName(facts []ImportBindingFact, localName string) (ImportBindingFact, bool) {
+func UniqueImportBindingForLocalName(facts []basetypes.ImportBindingFact, localName string) (basetypes.ImportBindingFact, bool) {
 	localName = strings.TrimSpace(localName)
 	if localName == "" {
-		return ImportBindingFact{}, false
+		return basetypes.ImportBindingFact{}, false
 	}
-	var found ImportBindingFact
+	var found basetypes.ImportBindingFact
 	for _, binding := range facts {
 		if binding.LocalName != localName {
 			continue
 		}
 		if found.LocalName != "" && (found.ImportPath != binding.ImportPath || found.ImportedName != binding.ImportedName || found.DeclaredPackageName != binding.DeclaredPackageName) {
-			return ImportBindingFact{}, false
+			return basetypes.ImportBindingFact{}, false
 		}
 		found = binding
 	}
@@ -29,8 +31,8 @@ func UniqueImportBindingForLocalName(facts []ImportBindingFact, localName string
 
 // NormalizeImportBindingFacts validates and assigns deterministic ordinals to parser-owned facts.
 // Import binding facts must be emitted by the language extractor; edge metadata is not a fallback source.
-func NormalizeImportBindingFacts(facts []ImportBindingFact) ([]ImportBindingFact, error) {
-	valid := make([]ImportBindingFact, 0, len(facts))
+func NormalizeImportBindingFacts(facts []basetypes.ImportBindingFact) ([]basetypes.ImportBindingFact, error) {
+	valid := make([]basetypes.ImportBindingFact, 0, len(facts))
 	for _, fact := range facts {
 		fact.RawImportPath = strings.TrimSpace(fact.RawImportPath)
 		fact.ImportPath = strings.TrimSpace(fact.ImportPath)
@@ -38,29 +40,29 @@ func NormalizeImportBindingFacts(facts []ImportBindingFact) ([]ImportBindingFact
 		fact.ImportedName = strings.TrimSpace(fact.ImportedName)
 		fact.ExportedName = strings.TrimSpace(fact.ExportedName)
 		fact.DeclaredPackageName = strings.TrimSpace(fact.DeclaredPackageName)
-		if !IsImportBindingKind(fact.BindingKind) {
+		if !basetypes.IsImportBindingKind(fact.BindingKind) {
 			return nil, fmt.Errorf("import binding: unsupported binding kind %q", fact.BindingKind)
 		}
-		if fact.BindingKind != ImportBindingKindDynamic && fact.ImportPath == "" {
+		if fact.BindingKind != basetypes.ImportBindingKindDynamic && fact.ImportPath == "" {
 			return nil, fmt.Errorf("import binding: import path is required for %s", fact.BindingKind)
 		}
-		if fact.BindingKind != ImportBindingKindDynamic && fact.RawImportPath == "" {
+		if fact.BindingKind != basetypes.ImportBindingKindDynamic && fact.RawImportPath == "" {
 			return nil, fmt.Errorf("import binding: raw import path is required for %s", fact.BindingKind)
 		}
-		if fact.BindingKind != ImportBindingKindDynamic && !IsCodeUnitKind(fact.UnitHint.UnitKind) {
+		if fact.BindingKind != basetypes.ImportBindingKindDynamic && !basetypes.IsCodeUnitKind(fact.UnitHint.UnitKind) {
 			return nil, fmt.Errorf("import binding: valid unit hint kind is required for %s", fact.BindingKind)
 		}
-		if fact.BindingKind == ImportBindingKindDynamic && fact.ImportPath == "" && fact.RawImportPath == "" {
+		if fact.BindingKind == basetypes.ImportBindingKindDynamic && fact.ImportPath == "" && fact.RawImportPath == "" {
 			return nil, fmt.Errorf("import binding: dynamic import requires raw import path")
 		}
 		if importBindingFactRequiresLocalName(fact.BindingKind) && fact.LocalName == "" {
 			return nil, fmt.Errorf("import binding: local name is required for %s", fact.BindingKind)
 		}
 		if fact.ResolutionSource == "" {
-			fact.ResolutionSource = ImportBindingSourceParserHeuristic
+			fact.ResolutionSource = basetypes.ImportBindingSourceParserHeuristic
 		}
 		if fact.Origin == "" {
-			fact.Origin = OriginASTResolved
+			fact.Origin = basetypes.OriginASTResolved
 		}
 		valid = append(valid, fact)
 	}
@@ -81,8 +83,8 @@ func NormalizeImportBindingFacts(facts []ImportBindingFact) ([]ImportBindingFact
 		return left.ImportedName < right.ImportedName
 	})
 	seen := make(map[string]struct{}, len(valid))
-	result := make([]ImportBindingFact, 0, len(valid))
-	byLocal := make(map[string]ImportBindingFact)
+	result := make([]basetypes.ImportBindingFact, 0, len(valid))
+	byLocal := make(map[string]basetypes.ImportBindingFact)
 	for _, fact := range valid {
 		identity := fact.RawImportPath + "\x00" + fact.ImportPath + "\x00" + fact.LocalName + "\x00" + fact.ImportedName + "\x00" + fact.ExportedName + "\x00" + fact.DeclaredPackageName + "\x00" + fmt.Sprintf("%d:%d", fact.StartLine, fact.StartCol)
 		if _, ok := seen[identity]; ok {
@@ -111,8 +113,8 @@ func NormalizeImportBindingFacts(facts []ImportBindingFact) ([]ImportBindingFact
 
 func importBindingFactRequiresLocalName(kind string) bool {
 	switch kind {
-	case ImportBindingKindPackage, ImportBindingKindDefault, ImportBindingKindNamed,
-		ImportBindingKindNamespace, ImportBindingKindStaticMember:
+	case basetypes.ImportBindingKindPackage, basetypes.ImportBindingKindDefault, basetypes.ImportBindingKindNamed,
+		basetypes.ImportBindingKindNamespace, basetypes.ImportBindingKindStaticMember:
 		return true
 	default:
 		return false

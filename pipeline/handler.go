@@ -9,6 +9,7 @@ import (
 	"github.com/winezer0/parser/graphrelations"
 	"github.com/winezer0/parser/languages/langutils"
 	langendpoints "github.com/winezer0/parser/languages/langutils/endpoints"
+	langimports "github.com/winezer0/parser/languages/langutils/imports"
 	langparserowned "github.com/winezer0/parser/languages/langutils/parserowned"
 	langreferences "github.com/winezer0/parser/languages/langutils/references"
 	"github.com/winezer0/parser/prequery"
@@ -371,7 +372,7 @@ func (p *ExtractPipeline) Run(filePath string, src []byte, pc *basetypes.ParserC
 		return finalizeFailure(fmt.Errorf("pipeline: parameter ownership contract: %w", err))
 	}
 	var bindingErr error
-	result.ImportBindingFacts, bindingErr = basetypes.NormalizeImportBindingFacts(result.ImportBindingFacts)
+	result.ImportBindingFacts, bindingErr = langimports.NormalizeImportBindingFacts(result.ImportBindingFacts)
 	if bindingErr != nil {
 		return finalizeFailure(bindingErr)
 	}

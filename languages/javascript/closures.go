@@ -4,6 +4,7 @@ import (
 	"strings"
 
 	"github.com/winezer0/parser/basetypes"
+	langnaming "github.com/winezer0/parser/languages/langutils/naming"
 	"github.com/winezer0/parser/tsemitter"
 	sitter "github.com/winezer0/parser/tsitter"
 )
@@ -33,7 +34,7 @@ func (h *JSHandler) emitJSClosureNodes(ownerID string, body *sitter.Node, src []
 			return true
 		}
 		startLine := int(n.StartPoint().Row) + 1
-		closureName := basetypes.MakeClosureName(startLine)
+		closureName := langnaming.MakeClosureName(startLine)
 		node := em.Node(tsemitter.NodeSpec{
 			Kind: basetypes.KindClosure, Name: closureName,
 			StartLine: startLine, StartCol: int(n.StartPoint().Column),

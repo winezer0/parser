@@ -6,6 +6,7 @@ import (
 
 	"github.com/winezer0/parser/basetypes"
 	"github.com/winezer0/parser/graphrelations"
+	langnaming "github.com/winezer0/parser/languages/langutils/naming"
 	"github.com/winezer0/parser/tsemitter"
 )
 
@@ -79,7 +80,7 @@ func aspnetMinimalHandler(source string, match []int, group, line int, em *tsemi
 	if !strings.Contains(statement, "=>") {
 		return ""
 	}
-	name := basetypes.MakeClosureName(line)
+	name := langnaming.MakeClosureName(line)
 	node := em.Node(tsemitter.NodeSpec{Kind: basetypes.KindClosure, Name: name, StartLine: line, EndLine: line, Language: basetypes.LanguageCSharp, Meta: map[string]any{basetypes.MetaIsClosure: true}})
 	em.Result.AddNode(node)
 	em.Result.AddEdge(em.Edge(tsemitter.EdgeSpec{From: em.FileID, To: basetypes.ToNode{ID: node.ID, IsResolved: true}, Kind: basetypes.EdgeDefines, Line: line, Origin: basetypes.OriginASTResolved}))

@@ -456,3 +456,18 @@ All modified packages build and test clean:
 - This is a source-layout refactor only. No graph IDs, edge direction,
   `ToNode` construction, parser phase ownership, or persistence contract was
   intentionally changed.
+
+## 2026-09-09: basetypes parser-helper extraction
+
+- Moved import normalization and lookup algorithms into
+  `languages/langutils/imports`: `ImportCodeUnitHint`,
+  `CodeUnitLanguageFamily`, `NormalizeImportBindingFacts`, and
+  `UniqueImportBindingForLocalName`.
+- Kept `CodeUnitHint`, `CodeUnitIdentity`, `ImportBindingFact`, binding kinds,
+  and code-unit kinds in `basetypes` because they are part of the extraction
+  data contract.
+- Moved generated closure naming into `languages/langutils/naming`; closure
+  node kinds and IDs remain unchanged.
+- This migration intentionally removes the old `basetypes` helper APIs rather
+  than adding forwarding wrappers, avoiding a `basetypes -> langutils` import
+  cycle. All in-repository call sites were updated.

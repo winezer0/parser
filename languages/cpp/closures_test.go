@@ -5,6 +5,7 @@ import (
 	"testing"
 
 	"github.com/winezer0/parser/basetypes"
+	langnaming "github.com/winezer0/parser/languages/langutils/naming"
 )
 
 func TestCppClosureNode(t *testing.T) {
@@ -31,7 +32,7 @@ func TestCppClosureNode(t *testing.T) {
 	}
 	expectedID := (&basetypes.Node{
 		Kind:      basetypes.KindClosure,
-		Name:      basetypes.MakeClosureName(2),
+		Name:      langnaming.MakeClosureName(2),
 		FilePath:  "test.cpp",
 		StartLine: 2,
 		EndLine:   2,

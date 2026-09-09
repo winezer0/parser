@@ -1,6 +1,9 @@
 package tsemitter
 
-import "github.com/winezer0/parser/basetypes"
+import (
+	"github.com/winezer0/parser/basetypes"
+	langimports "github.com/winezer0/parser/languages/langutils/imports"
+)
 
 // ApplyImportContext applies parser context to an import path and module class.
 //
@@ -26,7 +29,7 @@ func (e *NodeEmitter) ApplyImportContext(importPath string, moduleClass basetype
 
 // ImportCodeUnitHint derives a target unit hint and enriches it with configured module identity.
 func (e *NodeEmitter) ImportCodeUnitHint(language, importPath, importedName, bindingKind string) basetypes.CodeUnitHint {
-	hint := basetypes.ImportCodeUnitHint(language, importPath, importedName, bindingKind)
+	hint := langimports.ImportCodeUnitHint(language, importPath, importedName, bindingKind)
 	if e != nil && e.context != nil {
 		hint.ModuleID = e.context.ImportModuleID(importPath)
 	}
