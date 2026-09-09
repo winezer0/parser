@@ -1,7 +1,7 @@
 package java
 
 import (
-	"github.com/winezer0/parser/languages/langutils"
+	langreferences "github.com/winezer0/parser/languages/langutils/references"
 	sitter "github.com/winezer0/parser/tsitter"
 )
 
@@ -48,7 +48,7 @@ func inferJavaLocalTypes(tenv typeEnv, varBuf []javaDeferredVar, src []byte) {
 		if len(vars) == 0 {
 			continue
 		}
-		langutils.WalkNodes(vars[0].defNode, func(n *sitter.Node) {
+		langreferences.WalkNodes(vars[0].defNode, func(n *sitter.Node) {
 			if n.Type() != "object_creation_expression" {
 				return
 			}

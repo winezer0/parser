@@ -3,6 +3,7 @@ package java
 import (
 	"github.com/winezer0/parser/basetypes"
 	"github.com/winezer0/parser/languages/langutils"
+	langreferences "github.com/winezer0/parser/languages/langutils/references"
 	"github.com/winezer0/parser/prequery"
 	"github.com/winezer0/parser/tsemitter"
 	"github.com/winezer0/parser/tsitter"
@@ -87,8 +88,8 @@ func (h *JavaHandler) ExtractNodes(src []byte, em *tsemitter.NodeEmitter, ctx *b
 	if em.PkgName != "" {
 		stampScopePkg(em.Result, em.PkgName)
 	}
-	langutils.CaptureValueRefCandidates(em, src)
-	langutils.CaptureFnValueCandidates(em, src)
+	langreferences.CaptureValueRefCandidates(em, src)
+	langreferences.CaptureFnValueCandidates(em, src)
 
 	ctx.Set(javaCtxKey, &javaHandlerContext{
 		calls:          st.calls,

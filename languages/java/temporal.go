@@ -4,7 +4,7 @@ import (
 	"strings"
 
 	"github.com/winezer0/parser/basetypes"
-	"github.com/winezer0/parser/languages/langutils"
+	langreferences "github.com/winezer0/parser/languages/langutils/references"
 	"github.com/winezer0/parser/tsemitter"
 	sitter "github.com/winezer0/parser/tsitter"
 )
@@ -225,7 +225,7 @@ func javaCollectValueFields(varBuf []javaDeferredVar, src []byte) map[string]str
 func javaFieldValueDefault(fieldDecl *sitter.Node, src []byte) (string, bool) {
 	var def string
 	var found bool
-	langutils.WalkNodes(fieldDecl, func(n *sitter.Node) {
+	langreferences.WalkNodes(fieldDecl, func(n *sitter.Node) {
 		if found || n == nil {
 			return
 		}
@@ -236,7 +236,7 @@ func javaFieldValueDefault(fieldDecl *sitter.Node, src []byte) (string, bool) {
 		if nameNode == nil || nameNode.Content(src) != "Value" {
 			return
 		}
-		langutils.WalkNodes(n, func(c *sitter.Node) {
+		langreferences.WalkNodes(n, func(c *sitter.Node) {
 			if found || c == nil || c.Type() != "string_literal" {
 				return
 			}

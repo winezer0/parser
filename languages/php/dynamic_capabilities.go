@@ -2,7 +2,7 @@ package php
 
 import (
 	"github.com/winezer0/parser/basetypes"
-	"github.com/winezer0/parser/languages/langutils"
+	langframeworks "github.com/winezer0/parser/languages/langutils/frameworks"
 	"github.com/winezer0/parser/tsemitter"
 	sitter "github.com/winezer0/parser/tsitter"
 )
@@ -31,7 +31,7 @@ func (h *PhpHandler) ProcessSQL(src []byte, em *tsemitter.NodeEmitter, ctx *base
 		return
 	}
 	funcRangeIndex := ctx.GetFuncRangeIndex()
-	langutils.EmitSQLCallsiteEdges(src, func(line int) string { return funcRangeIndex.FindEnclosingFunc(line) }, em)
+	langframeworks.EmitSQLCallsiteEdges(src, func(line int) string { return funcRangeIndex.FindEnclosingFunc(line) }, em)
 }
 
 // ProcessCalls emits call edges collected for deferred processing.

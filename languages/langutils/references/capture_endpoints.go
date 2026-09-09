@@ -1,0 +1,92 @@
+package references
+
+import (
+	"github.com/winezer0/parser/basetypes"
+	"github.com/winezer0/parser/tsemitter"
+)
+
+type captureBinding struct {
+	id        string
+	name      string
+	startLine int
+}
+
+// ResolveFileCaptureEndpoints Resolve closure capture endpoints to the nearest local binding node within the current file.
+// Parameters: em is the current file emitter; the return value is empty, and the captures edge is directly updated in place.
+func ResolveFileCaptureEndpoints(em *tsemitter.NodeEmitter) {
+	if em == nil || em.Result == nil {
+		return
+	}
+	bindings := collectCaptureBindings(em)
+	for _, edge := range em.Result.Edges {
+		if edge == nil || edge.Kind != basetypes.EdgeCaptures {
+			continue
+		}
+		edge.To = resolveCaptureEndpoint(edge.To, edge, bindings)
+	}
+}
+
+func collectCaptureBindings(em *tsemitter.NodeEmitter) []captureBinding {
+	var bindings []captureBinding
+	for _, node := range em.Result.Nodes {
+		if !isCaptureBindingNode(node, em.FilePath) {
+			continue
+		}
+		bindings = append(bindings, captureBinding{
+			id:        node.ID,
+			name:      node.Name,
+			startLine: node.StartLine,
+		})
+	}
+	return bindings
+}
+
+func isCaptureBindingNode(node *basetypes.Node, filePath string) bool {
+	if node == nil || node.FilePath != filePath || node.Name == "" || node.ID == "" {
+		return false
+	}
+	switch node.Kind {
+	case basetypes.KindLocal, basetypes.KindParam, basetypes.KindVariable:
+		return true
+	}
+	return false
+}
+
+func resolveCaptureEndpoint(id string, edge *basetypes.Edge, bindings []captureBinding) string {
+	if id == "" || !basetypes.IsUnresolvedTarget(id) {
+		return id
+	}
+	name := captureName(id, edge)
+	if name == "" {
+		return id
+	}
+	if next := nearestCaptureBinding(name, edge.Line, bindings); next != "" {
+		return next
+	}
+	return id
+}
+
+func captureName(id string, edge *basetypes.Edge) string {
+	if edge != nil && edge.Meta != nil {
+		if name, ok := edge.Meta[basetypes.MetaName].(string); ok && name != "" {
+			return name
+		}
+		if name, ok := edge.Meta[basetypes.MetaCapturedVar].(string); ok && name != "" {
+			return name
+		}
+	}
+	return basetypes.ToNodeFromID(id).Name
+}
+
+func nearestCaptureBinding(name string, line int, bindings []captureBinding) string {
+	var best captureBinding
+	for _, binding := range bindings {
+		if binding.name != name || binding.startLine > line {
+			continue
+		}
+		if best.id == "" || binding.startLine > best.startLine {
+			best = binding
+		}
+	}
+	return best.id
+}

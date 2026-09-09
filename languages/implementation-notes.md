@@ -437,3 +437,22 @@ All modified packages build and test clean:
 - All supported extractors emit parser-owned import bindings with raw and normalized paths plus code-unit hints.
 - A cross-language contract test covers C, C++, C#, Go, Java, JavaScript, Kotlin, PHP, Python, Rust, and TypeScript.
 - Module identity comes only from explicit `ParserContext.Module` declarations; parsers do not infer package-manager ownership from basenames.
+
+## 2026-09-09: langutils capability split
+
+- Split `languages/langutils` into the root shared parsing package plus
+  `endpoints`, `references`, `parserowned`, `frameworks`, `jsts`, and
+  `reactnative` capability packages.
+- Kept source-position, syntax-shape, documentation, package-name, visibility,
+  return-usage, type-chain, and annotation APIs in the root package because
+  they have broad cross-language fan-out.
+- Moved file-local endpoint normalization, value-reference handling,
+  parser-owned endpoint materialization, framework integrations, JavaScript/
+  TypeScript features, and React Native features into their respective
+  packages. Language packages now import only the capability they use.
+- Added root `SplitReceiverCallName` and `BuiltinFunctionName` as the shared
+  naming contract used by endpoint and parser-owned packages; node/edge
+  construction and unresolved-target semantics are unchanged.
+- This is a source-layout refactor only. No graph IDs, edge direction,
+  `ToNode` construction, parser phase ownership, or persistence contract was
+  intentionally changed.

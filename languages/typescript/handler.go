@@ -5,6 +5,9 @@ import (
 
 	"github.com/winezer0/parser/basetypes"
 	"github.com/winezer0/parser/languages/langutils"
+	langframeworks "github.com/winezer0/parser/languages/langutils/frameworks"
+	langjsts "github.com/winezer0/parser/languages/langutils/jsts"
+	langreactnative "github.com/winezer0/parser/languages/langutils/reactnative"
 	"github.com/winezer0/parser/prequery"
 	"github.com/winezer0/parser/tsemitter"
 	"github.com/winezer0/parser/tsitter"
@@ -93,7 +96,7 @@ func (h *TSHandler) ExtractNodes(src []byte, em *tsemitter.NodeEmitter, ctx *bas
 
 	st := newTSExtractState()
 	h.collectTSMatches(h.queryForFile(em.FilePath), src, em, st)
-	langutils.StampCallableExports(em.Root, src, em.Result.Nodes, false)
+	langjsts.StampCallableExports(em.Root, src, em.Result.Nodes, false)
 	h.walkTSClassCarries(src, em, st)
 	functionBodies := langutils.BuildFunctionBodyIndex(em.Root, basetypes.BuildFuncRangeIndex(em.Result), "function_declaration", "generator_function_declaration", "method_definition", "arrow_function", "generator_function", "function_expression")
 
@@ -328,8 +331,8 @@ func (h *TSHandler) ProcessBaseValueFlow(src []byte, em *tsemitter.NodeEmitter, 
 
 // ProcessFramework emits TypeScript framework templates and Fabric component facts.
 func (h *TSHandler) ProcessFramework(src []byte, em *tsemitter.NodeEmitter, ctx *basetypes.HandlerCtx) {
-	langutils.ApplyFrameworkTemplatePasses(src, em.FileID, basetypes.LanguageTypeScript, em)
-	langutils.EmitFabricComponentNodes(src, em)
+	langframeworks.ApplyFrameworkTemplatePasses(src, em.FileID, basetypes.LanguageTypeScript, em)
+	langreactnative.EmitFabricComponentNodes(src, em)
 }
 
 // ProcessClosures traverses function/method bodies to emit closure capture nodes and edges

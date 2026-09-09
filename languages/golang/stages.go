@@ -3,6 +3,7 @@ package golang
 import (
 	"github.com/winezer0/parser/basetypes"
 	"github.com/winezer0/parser/languages/langutils"
+	langreferences "github.com/winezer0/parser/languages/langutils/references"
 	"github.com/winezer0/parser/tsemitter"
 )
 
@@ -25,8 +26,8 @@ func (h *GoHandler) ProcessStructuralFacts(src []byte, em *tsemitter.NodeEmitter
 	}, em)
 	h.emitGoValueIdents(state.valueIdents, funcRangeIndex, em.FilePath, em)
 	h.emitGoWrites(state.writes, funcRangeIndex, tenv, paramsByFunc, em.FilePath, em)
-	langutils.CaptureFnValueCandidates(em, src)
-	langutils.CaptureValueRefCandidates(em, src)
+	langreferences.CaptureFnValueCandidates(em, src)
+	langreferences.CaptureValueRefCandidates(em, src)
 }
 
 // ProcessFullValueFlow emits complex intra-file value propagation edges.

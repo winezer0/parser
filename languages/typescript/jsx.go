@@ -4,7 +4,7 @@ import (
 	"strings"
 
 	"github.com/winezer0/parser/basetypes"
-	"github.com/winezer0/parser/languages/langutils"
+	langreferences "github.com/winezer0/parser/languages/langutils/references"
 	"github.com/winezer0/parser/tsemitter"
 	sitter "github.com/winezer0/parser/tsitter"
 )
@@ -18,7 +18,7 @@ func (h *TSHandler) emitJSXRenderEdges(parentID string, body *sitter.Node, src [
 		return
 	}
 	seen := make(map[string]int)
-	langutils.WalkNodes(body, func(n *sitter.Node) {
+	langreferences.WalkNodes(body, func(n *sitter.Node) {
 		if n == nil {
 			return
 		}

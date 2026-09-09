@@ -4,7 +4,7 @@ import (
 	"strings"
 
 	"github.com/winezer0/parser/basetypes"
-	"github.com/winezer0/parser/languages/langutils"
+	langreactnative "github.com/winezer0/parser/languages/langutils/reactnative"
 	"github.com/winezer0/parser/tsemitter"
 	sitter "github.com/winezer0/parser/tsitter"
 )
@@ -17,7 +17,7 @@ func (h *TSHandler) ProcessCalls(src []byte, em *tsemitter.NodeEmitter, ctx *bas
 		return
 	}
 
-	rnVars := langutils.RNNativeModuleVars(src)
+	rnVars := langreactnative.RNNativeModuleVars(src)
 	funcRangeIndex := basetypes.BuildFuncRangeIndex(em.Result)
 	hc.receiverTypes = newTSCallTypeIndex(em.Result, hc.tenv)
 	for _, c := range hc.calls {
@@ -63,7 +63,7 @@ func (h *TSHandler) ProcessCalls(src []byte, em *tsemitter.NodeEmitter, ctx *bas
 			em.Result.AddEdge(edge)
 			continue
 		}
-		if module := langutils.DetectRNNativeModule(c.receiver, rnVars); module != "" {
+		if module := langreactnative.DetectRNNativeModule(c.receiver, rnVars); module != "" {
 			toNode := basetypes.ToNode{Name: c.method, TypeName: module, Language: basetypes.LanguageTypeScript, NodeKind: basetypes.KindMethod, IsResolved: false, ArgCount: c.argCount}
 			edge := em.Edge(tsemitter.EdgeSpec{From: callerID, To: toNode, Kind: basetypes.EdgeCalls, Line: c.line, SourceNode: c.expr, Vias: []string{basetypes.ViaRNNative}, Meta: map[string]any{basetypes.MetaRNModule: module, basetypes.MetaRNMethod: c.method, basetypes.MetaBridge: "rn"}})
 			em.Result.AddEdge(edge)

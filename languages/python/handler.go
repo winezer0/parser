@@ -6,6 +6,8 @@ import (
 
 	"github.com/winezer0/parser/basetypes"
 	"github.com/winezer0/parser/languages/langutils"
+	langframeworks "github.com/winezer0/parser/languages/langutils/frameworks"
+	langreferences "github.com/winezer0/parser/languages/langutils/references"
 	"github.com/winezer0/parser/prequery"
 	"github.com/winezer0/parser/tsemitter"
 	"github.com/winezer0/parser/tsitter"
@@ -218,9 +220,9 @@ func (h *PyHandler) ProcessStructuralFacts(src []byte, em *tsemitter.NodeEmitter
 	}
 	h.emitPythonReads(em, src, hc.tenv)
 	h.emitPythonWrites(em, src, hc.tenv)
-	langutils.CaptureFnValueCandidates(em, src)
-	langutils.CaptureValueRefCandidates(em, src)
-	langutils.MaybeEnrichDatabricks(src, em)
+	langreferences.CaptureFnValueCandidates(em, src)
+	langreferences.CaptureValueRefCandidates(em, src)
+	langframeworks.MaybeEnrichDatabricks(src, em)
 }
 
 // ProcessFullValueFlow emits Python complex value propagation.

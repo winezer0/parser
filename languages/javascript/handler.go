@@ -3,6 +3,9 @@ package javascript
 import (
 	"github.com/winezer0/parser/basetypes"
 	"github.com/winezer0/parser/languages/langutils"
+	langframeworks "github.com/winezer0/parser/languages/langutils/frameworks"
+	langjsts "github.com/winezer0/parser/languages/langutils/jsts"
+	langreactnative "github.com/winezer0/parser/languages/langutils/reactnative"
 	"github.com/winezer0/parser/prequery"
 	"github.com/winezer0/parser/tsemitter"
 	"github.com/winezer0/parser/tsitter"
@@ -69,7 +72,7 @@ func (h *JSHandler) ExtractNodes(src []byte, em *tsemitter.NodeEmitter, ctx *bas
 		h.handleJSQueryMatch(m, state, em, src)
 	})
 	h.emitJSTopLevelVars(state, em)
-	langutils.StampCallableExports(em.Root, src, em.Result.Nodes, true)
+	langjsts.StampCallableExports(em.Root, src, em.Result.Nodes, true)
 	functionBodies := langutils.BuildFunctionBodyIndex(em.Root, basetypes.BuildFuncRangeIndex(em.Result), "function_declaration", "generator_function_declaration", "method_definition", "arrow_function", "generator_function")
 	h.storeJSHandlerContext(state, src, ctx)
 	if hc, ok := basetypes.GetTyped[jsHandlerContext](ctx, jsCtxKey); ok && hc != nil {
@@ -240,7 +243,7 @@ func (h *JSHandler) emitJSTopLevelVars(state *jsExtractionState, em *tsemitter.N
 
 // storeJSHandlerContext saves the context needed for the JavaScript post-processing phase
 func (h *JSHandler) storeJSHandlerContext(state *jsExtractionState, src []byte, ctx *basetypes.HandlerCtx) {
-	rnVars := langutils.RNNativeModuleVars(src)
+	rnVars := langreactnative.RNNativeModuleVars(src)
 	ctx.Set(jsCtxKey, &jsHandlerContext{
 		calls:      state.calls,
 		vars:       state.vars,
@@ -306,8 +309,8 @@ func (h *JSHandler) ProcessFramework(src []byte, em *tsemitter.NodeEmitter, ctx 
 			h.emitJSXRenderEdges(n.ID, entry.Body, src, em.FilePath, em.Result, em)
 		}
 	}
-	langutils.ApplyFrameworkTemplatePasses(src, em.FileID, basetypes.LanguageJavaScript, em)
-	langutils.EmitFabricComponentNodes(src, em)
+	langframeworks.ApplyFrameworkTemplatePasses(src, em.FileID, basetypes.LanguageJavaScript, em)
+	langreactnative.EmitFabricComponentNodes(src, em)
 }
 
 // ProcessClosures traverses the function/method body and emits closures to capture nodes and edges.

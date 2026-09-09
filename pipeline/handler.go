@@ -8,6 +8,9 @@ import (
 	"github.com/winezer0/parser/basetypes"
 	"github.com/winezer0/parser/graphrelations"
 	"github.com/winezer0/parser/languages/langutils"
+	langendpoints "github.com/winezer0/parser/languages/langutils/endpoints"
+	langparserowned "github.com/winezer0/parser/languages/langutils/parserowned"
+	langreferences "github.com/winezer0/parser/languages/langutils/references"
 	"github.com/winezer0/parser/prequery"
 	"github.com/winezer0/parser/tsemitter"
 	"github.com/winezer0/parser/tsitter"
@@ -334,24 +337,24 @@ func (p *ExtractPipeline) Run(filePath string, src []byte, pc *basetypes.ParserC
 	}
 	// Unified post-processing: first resolve in-file local binding endpoints, then fill empty
 	// PkgName/QualName (consistent with LightweightPipeline).
-	langutils.ResolveFileLocalBindings(em)
-	langutils.NormalizeEmptyKindEndpoints(em)
-	langutils.ResolveFileSymbolEndpoints(em)
-	langutils.ResolveFileCallableEndpoints(em)
-	langutils.ResolveFileValueReferenceEndpoints(em)
-	langutils.ResolveFileFieldEndpoints(em)
-	langutils.ResolveFileCaptureEndpoints(em)
-	langutils.MaterializeParserOwnedEndpoints(em)
+	langendpoints.ResolveFileLocalBindings(em)
+	langendpoints.NormalizeEmptyKindEndpoints(em)
+	langendpoints.ResolveFileSymbolEndpoints(em)
+	langendpoints.ResolveFileCallableEndpoints(em)
+	langreferences.ResolveFileValueReferenceEndpoints(em)
+	langendpoints.ResolveFileFieldEndpoints(em)
+	langreferences.ResolveFileCaptureEndpoints(em)
+	langparserowned.MaterializeParserOwnedEndpoints(em)
 	langutils.FillPkgNames(em)
 	basetypes.CanonicalizeNodeIDs(result)
 	if err := basetypes.ValidateCanonicalNodeIDs(result); err != nil {
 		return finalizeFailure(fmt.Errorf("pipeline: canonical node contract: %w", err))
 	}
-	langutils.MarkResolverOwnedUnresolvedEdges(result)
+	langendpoints.MarkResolverOwnedUnresolvedEdges(result)
 	graphrelations.NormalizeFrameworkMetadata(result)
 	graphrelations.EnsureRouteProvides(result)
 	for _, node := range result.Nodes {
-		langutils.MaterializeDeclarationBoundary(node)
+		langendpoints.MaterializeDeclarationBoundary(node)
 		basetypes.MarkParsedAccessBoundaries(node)
 		if err := basetypes.ValidateParsedAccessBoundaries(node); err != nil {
 			return finalizeFailure(fmt.Errorf("pipeline: parsed access boundary contract: %w", err))

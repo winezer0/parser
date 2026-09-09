@@ -2,7 +2,7 @@ package csharp
 
 import (
 	"github.com/winezer0/parser/basetypes"
-	"github.com/winezer0/parser/languages/langutils"
+	langframeworks "github.com/winezer0/parser/languages/langutils/frameworks"
 	"github.com/winezer0/parser/pipeline"
 	"github.com/winezer0/parser/tsemitter"
 )
@@ -28,5 +28,5 @@ func (h *CSharpHandler) ProcessSQL(src []byte, em *tsemitter.NodeEmitter, ctx *b
 		return
 	}
 	funcRangeIndex := ctx.GetFuncRangeIndex()
-	langutils.EmitSQLCallsiteEdges(src, func(line int) string { return funcRangeIndex.FindEnclosingFunc(line) }, em)
+	langframeworks.EmitSQLCallsiteEdges(src, func(line int) string { return funcRangeIndex.FindEnclosingFunc(line) }, em)
 }

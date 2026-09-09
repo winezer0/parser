@@ -2,7 +2,7 @@ package rust
 
 import (
 	"github.com/winezer0/parser/basetypes"
-	"github.com/winezer0/parser/languages/langutils"
+	langframeworks "github.com/winezer0/parser/languages/langutils/frameworks"
 	"github.com/winezer0/parser/tsemitter"
 )
 
@@ -30,7 +30,7 @@ func (h *RustHandler) ProcessSQL(src []byte, em *tsemitter.NodeEmitter, ctx *bas
 		return
 	}
 	funcRangeIndex := ctx.GetFuncRangeIndex()
-	langutils.EmitSQLCallsiteEdges(src, func(line int) string { return funcRangeIndex.FindEnclosingFunc(line) }, em)
+	langframeworks.EmitSQLCallsiteEdges(src, func(line int) string { return funcRangeIndex.FindEnclosingFunc(line) }, em)
 }
 
 // ProcessRoutes emits Rust framework route edges.

@@ -3,6 +3,7 @@ package php
 import (
 	"github.com/winezer0/parser/basetypes"
 	"github.com/winezer0/parser/languages/langutils"
+	langreferences "github.com/winezer0/parser/languages/langutils/references"
 	"github.com/winezer0/parser/prequery"
 	"github.com/winezer0/parser/tsemitter"
 	"github.com/winezer0/parser/tsitter"
@@ -171,7 +172,7 @@ func (h *PhpHandler) ProcessClosures(src []byte, em *tsemitter.NodeEmitter, ctx 
 		closure := closureBodies[closureID]
 		h.emitPhpClosureCaptures(closureID, closure, src, em)
 	}
-	langutils.ResolveFileCaptureEndpoints(em)
+	langreferences.ResolveFileCaptureEndpoints(em)
 }
 
 func (h *PhpHandler) phpClosureBodies(em *tsemitter.NodeEmitter, ctx *basetypes.HandlerCtx) map[string]*tsitter.Node {
