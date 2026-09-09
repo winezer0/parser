@@ -2,6 +2,7 @@ package basetypes
 
 import (
 	"encoding/json"
+	"errors"
 	"testing"
 )
 
@@ -126,12 +127,26 @@ func TestAccessBoundaryStateAndFingerprint(t *testing.T) {
 
 func TestValidateIndexedAccessBoundariesRejectsIncompleteCompleteFacts(t *testing.T) {
 	node := &Node{AccessBoundaryState: AccessBoundaryStateComplete, AccessBoundaries: []AccessBoundaryFact{{Scope: AccessScopeAssembly, Origin: AccessBoundaryOriginDeclaration}}}
-	if err := ValidateIndexedAccessBoundaries(node); err == nil {
+	if err := ValidateIndexedAccessBoundaries(node); err == nil || !errors.Is(err, ErrAccessBoundaryIdentityIncomplete) {
 		t.Fatal("complete boundary with missing identity was accepted")
 	}
 	node.AccessBoundaryState = AccessBoundaryStateIncomplete
 	if err := ValidateIndexedAccessBoundaries(node); err != nil {
 		t.Fatalf("incomplete boundary rejected: %v", err)
+	}
+}
+
+func TestAccessBoundaryErrorsAreClassifiable(t *testing.T) {
+	if err := NormalizeAccessBoundaries(nil); !errors.Is(err, ErrAccessBoundaryInvalid) {
+		t.Fatalf("nil normalization error = %v", err)
+	}
+	invalidState := &Node{AccessBoundaryState: AccessBoundaryStateComplete}
+	if err := ValidateParsedAccessBoundaries(invalidState); !errors.Is(err, ErrAccessBoundaryStateInvalid) {
+		t.Fatalf("parsed state error = %v", err)
+	}
+	marker := &Node{AccessBoundaryState: AccessBoundaryStateIncomplete, AccessBoundaries: []AccessBoundaryFact{{Scope: AccessScopeDirectorySubtree, Root: AccessRootCurrentModule, Identity: "project", Origin: AccessBoundaryOriginDeclaration}}}
+	if err := ValidateIndexedAccessBoundaries(marker); !errors.Is(err, ErrAccessBoundaryMarker) {
+		t.Fatalf("marker error = %v", err)
 	}
 }
 

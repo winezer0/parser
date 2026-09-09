@@ -30,7 +30,7 @@ func AccessBoundaryFingerprint(node *Node) string {
 // NormalizeAccessBoundaries trims, deduplicates, and deterministically orders access facts.
 func NormalizeAccessBoundaries(node *Node) error {
 	if node == nil {
-		return fmt.Errorf("access boundary node is nil")
+		return fmt.Errorf("%w: node is nil", ErrAccessBoundaryInvalid)
 	}
 	boundaries := AccessBoundaries(node)
 	merged := make(map[string]AccessBoundaryFact, len(boundaries))
@@ -76,10 +76,10 @@ func NormalizeAccessBoundaries(node *Node) error {
 // ValidateParsedAccessBoundaries validates parser output before index identities are known.
 func ValidateParsedAccessBoundaries(node *Node) error {
 	if node == nil {
-		return fmt.Errorf("access boundary node is nil")
+		return fmt.Errorf("%w: node is nil", ErrAccessBoundaryInvalid)
 	}
 	if node.AccessBoundaryState != AccessBoundaryStateParsed && node.AccessBoundaryState != AccessBoundaryStateUnknown && node.AccessBoundaryState != "" {
-		return fmt.Errorf("parsed access boundary state %q is invalid", node.AccessBoundaryState)
+		return fmt.Errorf("%w: parsed state %q", ErrAccessBoundaryStateInvalid, node.AccessBoundaryState)
 	}
 	return validateBoundaryFacts(node, false)
 }
@@ -87,10 +87,10 @@ func ValidateParsedAccessBoundaries(node *Node) error {
 // ValidateIndexedAccessBoundaries validates facts that are eligible for persistence.
 func ValidateIndexedAccessBoundaries(node *Node) error {
 	if node == nil {
-		return fmt.Errorf("access boundary node is nil")
+		return fmt.Errorf("%w: node is nil", ErrAccessBoundaryInvalid)
 	}
 	if node.AccessBoundaryState != AccessBoundaryStateComplete && node.AccessBoundaryState != AccessBoundaryStateIncomplete {
-		return fmt.Errorf("indexed access boundary state %q is not persistable", node.AccessBoundaryState)
+		return fmt.Errorf("%w: indexed state %q", ErrAccessBoundaryStateInvalid, node.AccessBoundaryState)
 	}
 	if err := validateBoundaryFacts(node, true); err != nil {
 		return err
@@ -98,13 +98,13 @@ func ValidateIndexedAccessBoundaries(node *Node) error {
 	if node.AccessBoundaryState == AccessBoundaryStateComplete {
 		for _, boundary := range AccessBoundaries(node) {
 			if boundary.Scope != AccessScopeUnrestricted && (boundary.Identity == "" || (boundary.Scope == AccessScopeDirectorySubtree && boundary.Root == "")) {
-				return fmt.Errorf("complete access boundary has incomplete identity: %s", boundaryKey(boundary))
+				return fmt.Errorf("%w: %s", ErrAccessBoundaryIdentityIncomplete, boundaryKey(boundary))
 			}
 		}
 	} else if len(AccessBoundaries(node)) == 0 {
-		return fmt.Errorf("incomplete access boundary has no fact")
+		return fmt.Errorf("%w: no fact", ErrAccessBoundaryIdentityIncomplete)
 	} else if !hasIncompleteBoundary(node) {
-		return fmt.Errorf("incomplete access boundary has no incomplete fact")
+		return fmt.Errorf("%w: no incomplete fact", ErrAccessBoundaryIdentityIncomplete)
 	}
 	if node.AccessBoundaryState == AccessBoundaryStateIncomplete {
 		for _, boundary := range AccessBoundaries(node) {
@@ -204,7 +204,7 @@ func NormalizeAccessBoundaryRoot(value string) (string, error) {
 
 func validateIndexedBoundaryRoot(root string) error {
 	if isAccessRootMarker(root) {
-		return fmt.Errorf("directory subtree boundary root %q retains parser marker", root)
+		return fmt.Errorf("%w: directory subtree boundary root %q", ErrAccessBoundaryMarker, root)
 	}
 	normalized, err := NormalizeAccessBoundaryRoot(root)
 	if err != nil {
