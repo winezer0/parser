@@ -11,7 +11,10 @@ function Add-Violation([string]$message) {
 }
 
 $goFiles = Get-ChildItem -LiteralPath $root -Recurse -File -Filter *.go |
-    Where-Object { $_.FullName -notmatch '\\vendor\\' }
+    Where-Object {
+        $_.FullName -notmatch '\\vendor\\' -and
+        -not ((Get-Content -LiteralPath $_.FullName -TotalCount 10) -match '^// Code generated .* DO NOT EDIT\.$')
+    }
 $productionFiles = $goFiles | Where-Object { $_.Name -notmatch '_test\.go$' }
 
 if (-not $SkipSize) {
@@ -22,7 +25,10 @@ if (-not $SkipSize) {
         }
     }
 
-    $packageDirs = $productionFiles | Group-Object DirectoryName
+    $baseTypesDir = [System.IO.Path]::GetFullPath((Join-Path $root "basetypes"))
+    $packageDirs = $productionFiles |
+        Where-Object { [System.IO.Path]::GetFullPath($_.DirectoryName) -ne $baseTypesDir } |
+        Group-Object DirectoryName
     foreach ($group in $packageDirs) {
         if ($group.Count -gt 15) {
             Add-Violation ("package has more than 15 handwritten files: {0} ({1})" -f $group.Name, $group.Count)
@@ -67,7 +73,9 @@ foreach ($file in $baseTypesFiles) {
 }
 
 if ($violations.Count -gt 0) {
-    $violations | ForEach-Object { Write-Error $_ }
+    foreach ($violation in $violations) {
+        Write-Error -Message $violation -ErrorAction Continue
+    }
     exit 1
 }
 

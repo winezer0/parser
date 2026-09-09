@@ -4,6 +4,8 @@ import (
 	"encoding/json"
 	"errors"
 	"testing"
+
+	"github.com/winezer0/parser/languages/langutils"
 )
 
 // TestAccessBoundariesPreserveIndependentFacts verifies append, deduplication, and defensive reads.
@@ -11,19 +13,19 @@ func TestAccessBoundariesPreserveIndependentFacts(t *testing.T) {
 	node := &Node{}
 	declaration := AccessBoundaryFact{Scope: AccessScopePackage, Origin: AccessBoundaryOriginDeclaration}
 	container := AccessBoundaryFact{Scope: AccessScopeDirectorySubtree, Root: "src", Origin: AccessBoundaryOriginContainer}
-	AppendAccessBoundary(node, declaration)
-	AppendAccessBoundary(node, declaration)
+	langutils.AppendAccessBoundary(node, declaration)
+	langutils.AppendAccessBoundary(node, declaration)
 	declaration.Grants = []AccessGrant{{Identity: "tests", Origin: AccessGrantOriginDeclaration}, {Identity: "tests", Origin: AccessGrantOriginDeclaration}, {Identity: " "}}
-	AppendAccessBoundary(node, declaration)
+	langutils.AppendAccessBoundary(node, declaration)
 	declaration.Grants = []AccessGrant{{Identity: "tools", Origin: AccessGrantOriginConfiguration}}
-	AppendAccessBoundary(node, declaration)
-	AppendAccessBoundary(node, container)
-	boundaries := AccessBoundaries(node)
+	langutils.AppendAccessBoundary(node, declaration)
+	langutils.AppendAccessBoundary(node, container)
+	boundaries := langutils.AccessBoundaries(node)
 	if len(boundaries) != 2 || boundaries[0].Scope != declaration.Scope || len(boundaries[0].Grants) != 2 || boundaries[0].Grants[0].Identity != "tests" || boundaries[0].Grants[0].Origin != AccessGrantOriginDeclaration || boundaries[0].Grants[1].Identity != "tools" || boundaries[1].Root != container.Root {
 		t.Fatalf("boundaries = %#v", boundaries)
 	}
 	boundaries[0].Scope = AccessScopeFile
-	if AccessBoundaries(node)[0].Scope != AccessScopePackage {
+	if langutils.AccessBoundaries(node)[0].Scope != AccessScopePackage {
 		t.Fatal("AccessBoundaries returned shared storage")
 	}
 }
@@ -31,26 +33,26 @@ func TestAccessBoundariesPreserveIndependentFacts(t *testing.T) {
 // TestAccessBoundariesStructuredFacts verifies structured grants are defensive copies.
 func TestAccessBoundariesDecodeSerializedFacts(t *testing.T) {
 	node := &Node{AccessBoundaries: []AccessBoundaryFact{{Scope: AccessScopeAssembly, Identity: "service", Origin: AccessBoundaryOriginDeclaration, Grants: []AccessGrant{{Identity: "tests", Origin: AccessGrantOriginDeclaration}, {Identity: "tools", Origin: AccessGrantOriginConfiguration}}}}}
-	boundaries := AccessBoundaries(node)
+	boundaries := langutils.AccessBoundaries(node)
 	if len(boundaries) != 1 || boundaries[0].Scope != AccessScopeAssembly || boundaries[0].Identity != "service" || len(boundaries[0].Grants) != 2 || boundaries[0].Grants[1].Identity != "tools" {
 		t.Fatalf("boundaries = %#v", boundaries)
 	}
 	boundaries[0].Grants[0].Identity = "mutated"
-	if AccessBoundaries(node)[0].Grants[0].Identity != "tests" {
+	if langutils.AccessBoundaries(node)[0].Grants[0].Identity != "tests" {
 		t.Fatal("serialized friend identities shared storage")
 	}
 }
 
 // TestAccessBoundaryNilOperations verifies optional boundary metadata is safe.
 func TestAccessBoundaryNilOperations(t *testing.T) {
-	MarkParsedAccessBoundaries(nil)
-	SetAccessBoundaries(nil, nil)
-	AppendAccessBoundary(nil, AccessBoundaryFact{Scope: AccessScopeFile})
-	if AccessBoundaries(nil) != nil {
+	langutils.MarkParsedAccessBoundaries(nil)
+	langutils.SetAccessBoundaries(nil, nil)
+	langutils.AppendAccessBoundary(nil, AccessBoundaryFact{Scope: AccessScopeFile})
+	if langutils.AccessBoundaries(nil) != nil {
 		t.Fatal("nil node returned boundaries")
 	}
 	node := &Node{AccessBoundaries: []AccessBoundaryFact{{Scope: AccessScopeFile}}}
-	SetAccessBoundaries(node, nil)
+	langutils.SetAccessBoundaries(node, nil)
 	if len(node.AccessBoundaries) != 0 {
 		t.Fatal("empty boundaries were not removed")
 	}
@@ -58,13 +60,13 @@ func TestAccessBoundaryNilOperations(t *testing.T) {
 
 func TestAccessBoundaryStateAndFingerprint(t *testing.T) {
 	node := &Node{AccessBoundaryState: AccessBoundaryStateComplete, AccessBoundaries: []AccessBoundaryFact{{Scope: AccessScopeProject, Identity: "project", Origin: AccessBoundaryOriginDeclaration, Grants: []AccessGrant{{Identity: "friend", Origin: AccessGrantOriginConfiguration}}}}}
-	first := AccessBoundaryFingerprint(node)
+	first := langutils.AccessBoundaryFingerprint(node)
 	ordered := &Node{AccessBoundaryState: AccessBoundaryStateComplete, AccessBoundaries: []AccessBoundaryFact{{Scope: AccessScopeProject, Identity: "project", Origin: AccessBoundaryOriginDeclaration, Grants: []AccessGrant{{Identity: "friend", Origin: AccessGrantOriginConfiguration}}}}}
-	if first != AccessBoundaryFingerprint(ordered) {
+	if first != langutils.AccessBoundaryFingerprint(ordered) {
 		t.Fatal("equivalent boundary facts produced different fingerprints")
 	}
 	node.AccessBoundaries[0].Grants = []AccessGrant{{Identity: "friend", Origin: AccessGrantOriginDeclaration}}
-	if first == AccessBoundaryFingerprint(node) {
+	if first == langutils.AccessBoundaryFingerprint(node) {
 		t.Fatal("grant provenance did not change access fingerprint")
 	}
 	data, err := json.Marshal(&Node{})
@@ -82,25 +84,25 @@ func TestAccessBoundaryStateAndFingerprint(t *testing.T) {
 
 func TestValidateIndexedAccessBoundariesRejectsIncompleteCompleteFacts(t *testing.T) {
 	node := &Node{AccessBoundaryState: AccessBoundaryStateComplete, AccessBoundaries: []AccessBoundaryFact{{Scope: AccessScopeAssembly, Origin: AccessBoundaryOriginDeclaration}}}
-	if err := ValidateIndexedAccessBoundaries(node); err == nil || !errors.Is(err, ErrAccessBoundaryIdentityIncomplete) {
+	if err := langutils.ValidateIndexedAccessBoundaries(node); err == nil || !errors.Is(err, langutils.ErrAccessBoundaryIdentityIncomplete) {
 		t.Fatal("complete boundary with missing identity was accepted")
 	}
 	node.AccessBoundaryState = AccessBoundaryStateIncomplete
-	if err := ValidateIndexedAccessBoundaries(node); err != nil {
+	if err := langutils.ValidateIndexedAccessBoundaries(node); err != nil {
 		t.Fatalf("incomplete boundary rejected: %v", err)
 	}
 }
 
 func TestAccessBoundaryErrorsAreClassifiable(t *testing.T) {
-	if err := NormalizeAccessBoundaries(nil); !errors.Is(err, ErrAccessBoundaryInvalid) {
+	if err := langutils.NormalizeAccessBoundaries(nil); !errors.Is(err, langutils.ErrAccessBoundaryInvalid) {
 		t.Fatalf("nil normalization error = %v", err)
 	}
 	invalidState := &Node{AccessBoundaryState: AccessBoundaryStateComplete}
-	if err := ValidateParsedAccessBoundaries(invalidState); !errors.Is(err, ErrAccessBoundaryStateInvalid) {
+	if err := langutils.ValidateParsedAccessBoundaries(invalidState); !errors.Is(err, langutils.ErrAccessBoundaryStateInvalid) {
 		t.Fatalf("parsed state error = %v", err)
 	}
 	marker := &Node{AccessBoundaryState: AccessBoundaryStateIncomplete, AccessBoundaries: []AccessBoundaryFact{{Scope: AccessScopeDirectorySubtree, Root: AccessRootCurrentModule, Identity: "project", Origin: AccessBoundaryOriginDeclaration}}}
-	if err := ValidateIndexedAccessBoundaries(marker); !errors.Is(err, ErrAccessBoundaryMarker) {
+	if err := langutils.ValidateIndexedAccessBoundaries(marker); !errors.Is(err, langutils.ErrAccessBoundaryMarker) {
 		t.Fatalf("marker error = %v", err)
 	}
 }
@@ -121,27 +123,27 @@ func TestNormalizeAndValidateAccessBoundaries(t *testing.T) {
 	}
 	for _, test := range tests {
 		t.Run(test.name, func(t *testing.T) {
-			err := NormalizeAccessBoundaries(test.node)
+			err := langutils.NormalizeAccessBoundaries(test.node)
 			if (err != nil) != test.wantErr {
 				t.Fatalf("NormalizeAccessBoundaries() error = %v, wantErr %v", err, test.wantErr)
 			}
 		})
 	}
 	parsed := &Node{AccessBoundaryState: AccessBoundaryStateParsed}
-	if err := ValidateParsedAccessBoundaries(nil); err == nil {
+	if err := langutils.ValidateParsedAccessBoundaries(nil); err == nil {
 		t.Fatal("nil parsed node was accepted")
 	}
-	if err := ValidateParsedAccessBoundaries(parsed); err != nil {
+	if err := langutils.ValidateParsedAccessBoundaries(parsed); err != nil {
 		t.Fatalf("parsed empty facts rejected: %v", err)
 	}
 	parsed.AccessBoundaryState = AccessBoundaryStateComplete
-	if err := ValidateParsedAccessBoundaries(parsed); err == nil {
+	if err := langutils.ValidateParsedAccessBoundaries(parsed); err == nil {
 		t.Fatal("complete state accepted by parsed validator")
 	}
 }
 
 func TestAccessBoundaryValidationFailureModes(t *testing.T) {
-	if AccessBoundaryFingerprint(nil) != "" {
+	if langutils.AccessBoundaryFingerprint(nil) != "" {
 		t.Fatal("nil fingerprint is not empty")
 	}
 	cases := []*Node{
@@ -152,7 +154,7 @@ func TestAccessBoundaryValidationFailureModes(t *testing.T) {
 		{AccessBoundaryState: AccessBoundaryStateComplete, AccessBoundaries: []AccessBoundaryFact{{Scope: AccessScopeDirectorySubtree, Identity: "project", Origin: AccessBoundaryOriginDeclaration}}},
 	}
 	for index, node := range cases {
-		if err := ValidateIndexedAccessBoundaries(node); err == nil {
+		if err := langutils.ValidateIndexedAccessBoundaries(node); err == nil {
 			t.Fatalf("case %d was accepted", index)
 		}
 	}
@@ -173,7 +175,7 @@ func TestNormalizeAccessBoundaryRootRejectsEscapesAndAbsolutePaths(t *testing.T)
 		{value: AccessRootCurrentModule, want: AccessRootCurrentModule},
 	}
 	for _, test := range tests {
-		got, err := NormalizeAccessBoundaryRoot(test.value)
+		got, err := langutils.NormalizeAccessBoundaryRoot(test.value)
 		if (err != nil) != test.err || !test.err && got != test.want {
 			t.Fatalf("NormalizeAccessBoundaryRoot(%q) = %q, %v; want %q, err=%t", test.value, got, err, test.want, test.err)
 		}
