@@ -249,3 +249,4 @@ edges remain unresolved until codeindex confirms the cross-file class method.
 - Rust marker materialization is intentionally implemented by `codeindex/indexer/language`; `basetypes` only defines marker values and generic validation.
 - Access-boundary validation now exposes typed sentinel errors for malformed facts, invalid states, incomplete identities, and unmaterialized parser markers while preserving the existing human-readable error text.
 - Assembly and compilation-module identities use dedicated metadata keys; namespace, package, and generic module names are not substitutes for build identities.
+- Build identity quality diagnostics use stable generic codes for missing, invalid, and ambiguous identities; language- and manifest-specific interpretation remains in codeindex.
