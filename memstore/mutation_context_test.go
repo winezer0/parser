@@ -65,16 +65,20 @@ func TestApplyEdgeMutationContextClonesUpserts(t *testing.T) {
 	store := NewMemoryStore(nil, nil)
 	edge := &basetypes.Edge{
 		From: "a", To: "b", Kind: basetypes.EdgeCalls,
-		Origin: "original", Meta: map[string]any{"source": "original"}, Vias: []string{"ast"},
+		Origin: "original", Meta: map[string]any{
+			"source": "original", "nested": map[string]any{"value": "original"},
+		}, Vias: []string{"ast"},
 	}
 	if err := store.ApplyEdgeMutationContext(context.Background(), basetypes.EdgeMutation{UpsertEdges: []*basetypes.Edge{edge}}); err != nil {
 		t.Fatalf("ApplyEdgeMutationContext: %v", err)
 	}
 	edge.Origin = "mutated"
 	edge.Meta["source"] = "mutated"
+	edge.Meta["nested"].(map[string]any)["value"] = "mutated"
 	edge.Vias[0] = "mutated"
 	stored := store.getOutEdges("a")[0]
-	if stored.Origin != "original" || stored.Meta["source"] != "original" || stored.Vias[0] != "ast" {
+	if stored.Origin != "original" || stored.Meta["source"] != "original" ||
+		stored.Meta["nested"].(map[string]any)["value"] != "original" || stored.Vias[0] != "ast" {
 		t.Fatalf("stored edge aliases mutation input: %#v", stored)
 	}
 }

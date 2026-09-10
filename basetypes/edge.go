@@ -69,8 +69,36 @@ func CloneEdge(edge *Edge) *Edge {
 	if edge.Meta != nil {
 		cloned.Meta = make(map[string]any, len(edge.Meta))
 		for key, value := range edge.Meta {
-			cloned.Meta[key] = value
+			cloned.Meta[key] = cloneEdgeMetaValue(value)
 		}
 	}
 	return &cloned
+}
+
+// cloneEdgeMetaValue recursively copies JSON-shaped mutable metadata values.
+func cloneEdgeMetaValue(value any) any {
+	switch typed := value.(type) {
+	case map[string]any:
+		cloned := make(map[string]any, len(typed))
+		for key, child := range typed {
+			cloned[key] = cloneEdgeMetaValue(child)
+		}
+		return cloned
+	case []any:
+		cloned := make([]any, len(typed))
+		for index, child := range typed {
+			cloned[index] = cloneEdgeMetaValue(child)
+		}
+		return cloned
+	case []string:
+		return append([]string(nil), typed...)
+	case map[string]string:
+		cloned := make(map[string]string, len(typed))
+		for key, child := range typed {
+			cloned[key] = child
+		}
+		return cloned
+	default:
+		return value
+	}
 }
