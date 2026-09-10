@@ -64,6 +64,9 @@ func fnv1aEdge(seed uint64, k EdgeKey, reversed bool) uint64 {
 		h *= fnvPrime64
 	}
 	if reversed {
+		mix(k.RelationIdentity)
+		mix(k.Alias)
+		mix(k.ArgCount)
 		mix(k.FilePath)
 		mix(string(k.Kind))
 		mix(k.To)
@@ -73,6 +76,9 @@ func fnv1aEdge(seed uint64, k EdgeKey, reversed bool) uint64 {
 		mix(k.To)
 		mix(string(k.Kind))
 		mix(k.FilePath)
+		mix(k.ArgCount)
+		mix(k.Alias)
+		mix(k.RelationIdentity)
 	}
 	h ^= uint64(k.Line)
 	h *= fnvPrime64

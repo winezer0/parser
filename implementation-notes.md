@@ -1,3 +1,13 @@
+## 2026-09-10 lightweight declared type contract
+
+- Declaration type edges now reject function-kind targets at parser-owned materialization boundaries; JavaScript no longer emits declaration-level `Any` edges for missing annotations, while PHP and the C fallback use type endpoints.
+- Added the language-neutral `DeclaredTypeRef` contract with outer shape, annotation state, existing `TypeEvidence`, resolution classification, modifiers, and a decision reason. The validator rejects composite/member collapse, inferred or fallback declaration edges, and inconsistent resolved targets.
+- `languages/langutils.EmitDeclaredTypeEdge` is the single shared declaration-edge construction entry point. Language adapters remain responsible for AST shape and import/scope resolution; the shared layer only validates and emits canonical metadata.
+- Single modifiers remain scalar metadata to preserve the existing lightweight graph shape; multiple modifiers use a deduplicated string slice.
+- Go, Python, PHP, TypeScript, C/C++, Rust, Java, C#, and Kotlin signature paths now use the shared emitter. Anonymous containers/unions/function types are retained as raw declarations without misleading member-type edges, and every emitted return edge carries a slot position.
+- Constructor-derived JavaScript and TypeScript local types use `type_candidate`, with inferred evidence, instead of declaration-level `typed_as`. Same-file method resolution now consumes the lexical constructor type directly so this separation does not reduce call/return resolution.
+- Evidence level and concrete producer are persisted separately as `type_evidence` and `type_evidence_source`; this preserves AST-over-doc-over-inference-over-fallback ordering without upgrading unresolved targets.
+
 ## 2026-09-07 Go parameter type edges
 
 - Go parameter `typed_as` edges target the underlying named type directly; pointer depth and the original declaration are retained as edge/node metadata.
@@ -224,6 +234,13 @@ edges remain unresolved until codeindex confirms the cross-file class method.
 - Empty grant identities are rejected by the authoritative normalization/validation path. The legacy append helper remains allocation-only and does not claim to validate input; callers must normalize before persistence.
 - Indexed incomplete state must carry at least one incomplete fact. This prevents an empty incomplete snapshot from being mistaken for a valid unresolved boundary set.
 
+## 2026-09-10 Lightweight type candidates and composite references
+
+- `basetypes.TypeCandidate` owns candidate validation, evidence priority, tied-best preservation, and return-slot grouping.
+- Anonymous composite declarations do not emit `typed_as` or `returns`; language adapters may emit at most 16 direct named constituent `references` with `ref_context=type`.
+- The common layer does not parse language syntax. Go, TypeScript, Python, PHP, C, C++, Rust, Java, C#, and Kotlin extract constituents in their language packages; JavaScript has no annotation AST.
+- Target-free declaration states are persisted as `TypeSlotFact`; composite references are supplementary navigation facts rather than substitutes for declaration slots.
+
 ## 2026-09-07 Typed standard-library chain facts
 
 - The shared callable catalog now accepts typed receiver fields and method return types. Go extraction uses these facts to propagate receiver types through local parameters, fields, factory calls, and chained method calls.
@@ -258,3 +275,19 @@ edges remain unresolved until codeindex confirms the cross-file class method.
 - Access-boundary validation now exposes typed sentinel errors for malformed facts, invalid states, incomplete identities, and unmaterialized parser markers while preserving the existing human-readable error text.
 - Assembly and compilation-module identities use dedicated metadata keys; namespace, package, and generic module names are not substitutes for build identities.
 - Build identity quality diagnostics use stable generic codes for missing, invalid, and ambiguous identities; language- and manifest-specific interpretation remains in codeindex.
+
+## 2026-09-10 Declared type slot lookup
+
+- `ExtractionResult.NodeByID` exposes the existing lazy identity index for mutable extraction stages. The index now covers every node kind while `AddNode` retains its existing local/parameter-only deduplication behavior.
+- Target-free declaration slot recording uses the identity index instead of scanning all extracted nodes for every suppressed type, avoiding quadratic behavior on files with many declarations.
+- Missing return annotations are not generalized yet: languages with optional annotations, mandatory type syntax, and no annotation syntax require an explicit slot-capability contract before absent and unsupported states can be distinguished safely.
+
+## 2026-09-10 Lightweight type relation completion
+
+- Parser-owned annotation capabilities live in `langmeta/declare` and are queried at runtime; they are not copied into node metadata or SQLite.
+- The first capability slice covers JavaScript, TypeScript, and Kotlin value slots. Unknown combinations remain conservative instead of receiving fallback by default.
+- Go anonymous containers and other explicit non-nominal parameter/return syntax now persist `TypeSlotFact` before emitting bounded constituent references.
+- `EdgeKey` now carries a compact structured relation identity for return positions and type-candidate roles. The hash includes argument count, alias, and relation identity so in-memory dedup matches the logical key.
+- The cross-language contract test exercises named and composite declarations for Go, Python, PHP, JavaScript, TypeScript, C, C++, Rust, Java, C#, and Kotlin.
+- Parser `MemoryStore` now uses the complete `EdgeKey` for upsert, reindex, and exact removal, preserving type-candidate roles and return positions consistently with CodeIndex memory and SQLite backends.
+- Relation-wide `RemoveEdge` removes every occurrence matching `From + To + Kind`; callers that hold a concrete edge use `RemoveEdgesByKeyContext` so sibling source locations remain intact.

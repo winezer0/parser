@@ -51,25 +51,73 @@ func (h *RustHandler) emitRustFunctionShapeSubGraph(ownerID string, declNode *si
 		}))
 		// Extract parameter type and emit typed_as edge
 		if typeNode := param.ChildByFieldName("type"); typeNode != nil {
-			typeName := normalizeRustTypeName(typeNode.Content(src))
-			if typeName != "" {
-				result.AddEdge(em.Edge(tsemitter.EdgeSpec{
-					From: node.ID,
-					To:   basetypes.ToNode{NodeKind: basetypes.KindType, Name: typeName, Language: basetypes.LanguageRust, IsResolved: false},
-					Kind: basetypes.EdgeTypedAs, Line: startLine, Origin: basetypes.OriginASTInferred,
-				}))
-			}
+			ref := rustDeclaredTypeRef(typeNode.Content(src))
+			langutils.MustEmitDeclaredTypeEdge(em, langutils.DeclaredTypeEdgeSpec{
+				From: node.ID, Kind: basetypes.EdgeTypedAs, Ref: ref,
+				SourceFile: filePath, SourceNode: typeNode, Line: startLine, Origin: basetypes.OriginASTInferred,
+			})
+			emitRustCompositeTypeReferences(node.ID, ref, typeNode, src, em, startLine)
 		}
 		pos++
 	}
 	// Emit return type edge
-	if ret := rustReturnType(declNode, src); ret != "" {
-		result.AddEdge(em.Edge(tsemitter.EdgeSpec{
-			From: ownerID,
-			To:   basetypes.ToNode{NodeKind: basetypes.KindType, Name: ret, Language: basetypes.LanguageRust, IsResolved: false},
-			Kind: basetypes.EdgeReturns, Line: declLine, Origin: basetypes.OriginASTInferred,
-		}))
+	if retNode := declNode.ChildByFieldName("return_type"); retNode != nil {
+		position := 0
+		ref := rustDeclaredTypeRef(retNode.Content(src))
+		langutils.MustEmitDeclaredTypeEdge(em, langutils.DeclaredTypeEdgeSpec{
+			From: ownerID, Kind: basetypes.EdgeReturns, Ref: ref,
+			SourceFile: filePath, SourceNode: retNode, Line: declLine, ReturnPosition: &position, Origin: basetypes.OriginASTInferred,
+		})
+		emitRustCompositeTypeReferences(ownerID, ref, retNode, src, em, declLine)
 	}
+}
+
+func emitRustCompositeTypeReferences(from string, ref basetypes.DeclaredTypeRef, node *sitter.Node, src []byte, em *tsemitter.NodeEmitter, line int) {
+	if ref.Annotation != basetypes.TypeAnnotationComposite {
+		return
+	}
+	if _, err := langutils.EmitDeclaredTypeReferences(em, langutils.DeclaredTypeReferenceSpec{
+		From: from, Names: rustCompositeTypeNames(node, src), Raw: ref.Raw,
+		Language: basetypes.LanguageRust, SourceFile: em.FilePath, SourceNode: node, Line: line,
+	}); err != nil {
+		panic(err)
+	}
+}
+
+func rustCompositeTypeNames(node *sitter.Node, src []byte) []string {
+	if node == nil {
+		return nil
+	}
+	switch node.Type() {
+	case "type_identifier", "scoped_type_identifier":
+		return []string{normalizeRustTypeName(node.Content(src))}
+	}
+	names := make([]string, 0, node.NamedChildCount())
+	for index := 0; index < int(node.NamedChildCount()); index++ {
+		names = append(names, rustCompositeTypeNames(node.NamedChild(index), src)...)
+	}
+	return names
+}
+
+func rustDeclaredTypeRef(raw string) basetypes.DeclaredTypeRef {
+	raw = strings.TrimSpace(raw)
+	evidence := basetypes.TypeEvidence{Level: basetypes.TypeEvidenceDeclared, Source: "ast_annotation", Language: basetypes.LanguageRust}
+	if raw == "" {
+		return basetypes.DeclaredTypeRef{Annotation: basetypes.TypeAnnotationAbsent, Evidence: evidence, Reason: basetypes.TypeDecisionMissingAnnotation}
+	}
+	if strings.HasPrefix(raw, "(") || strings.HasPrefix(raw, "[") || strings.HasPrefix(raw, "dyn ") || strings.HasPrefix(raw, "impl ") || strings.Contains(raw, " fn(") || strings.HasPrefix(raw, "fn(") {
+		return basetypes.DeclaredTypeRef{Raw: raw, Shape: basetypes.DeclaredTypeShapeAnonymousComposite, Annotation: basetypes.TypeAnnotationComposite, Evidence: evidence, Reason: basetypes.TypeDecisionCompositeType}
+	}
+	name := normalizeRustTypeName(raw)
+	shape := basetypes.DeclaredTypeShapeNamed
+	modifiers := []string(nil)
+	if strings.HasPrefix(raw, "&") || strings.HasPrefix(raw, "*") {
+		shape, modifiers = basetypes.DeclaredTypeShapeDecoratedNamed, []string{"reference"}
+	}
+	if index := strings.IndexByte(name, '<'); index > 0 {
+		name, shape = strings.TrimSpace(name[:index]), basetypes.DeclaredTypeShapeNamedGeneric
+	}
+	return basetypes.DeclaredTypeRef{Raw: raw, Target: basetypes.ToNode{NodeKind: basetypes.KindType, Name: name, Language: basetypes.LanguageRust}, Classification: basetypes.UnresolvedTargetClassification(), Shape: shape, Modifiers: modifiers, Annotation: basetypes.TypeAnnotationExplicit, Evidence: evidence, EmitEdge: name != "", Reason: basetypes.TypeDecisionUnresolvedTarget}
 }
 
 func (h *RustHandler) stampRustFunctionShape(node *sitter.Node, src []byte, meta map[string]any) {

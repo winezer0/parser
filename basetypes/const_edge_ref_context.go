@@ -65,7 +65,7 @@ func RefContextOf(e *Edge, fromKind NodeKind) string {
 		// Return-value relation: mark as function return type.
 		return RefContextReturnType
 
-	case EdgeTypedAs:
+	case EdgeTypedAs, EdgeTypeCandidate:
 		// Type-binding relation: refine the scenario by source node kind.
 		switch fromKind {
 		case KindParam:

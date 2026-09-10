@@ -3,7 +3,8 @@ package basetypes
 // Edge and relation semantics metadata keys.
 // These describe how an edge was produced, its confidence, execution mode, and behavioral context.
 const (
-	MetaSemanticSource = "semantic_source" // Provider identifier for semantic provenance; it is not a confidence signal.
+	MetaSemanticSource  = "semantic_source"  // Canonical provider identifier for semantic provenance; it is not a confidence signal.
+	MetaSemanticSources = "semantic_sources" // Sorted provider identifiers when multiple providers support one logical edge.
 	// Allowed constants for MetaRefContext are defined in basetypes/const_edge_ref_context.go.
 	MetaRefContext = "ref_context" // Manually assigned reference context with higher priority than auto inference; example: parameter_type.
 	// Allowed constants for MetaReturnUsage are defined in basetypes/const_return_usage.go.

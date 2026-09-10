@@ -13,11 +13,10 @@ func removeNodeFromSlice(nodes []*basetypes.Node, id string) []*basetypes.Node {
 	return out
 }
 
-// upsertEdgeByTarget looks up an edge by (To, Kind) in the outgoing edge slice
-// and overwrites it; if not found, appends the new edge.
+// upsertEdgeByTarget overwrites an edge with the same complete identity or appends it.
 func upsertEdgeByTarget(edges []*basetypes.Edge, e *basetypes.Edge) []*basetypes.Edge {
 	for i, cur := range edges {
-		if cur != nil && cur.To == e.To && cur.Kind == e.Kind {
+		if cur != nil && basetypes.EdgeKeyOf(cur) == basetypes.EdgeKeyOf(e) {
 			edges[i] = e
 			return edges
 		}
@@ -25,16 +24,35 @@ func upsertEdgeByTarget(edges []*basetypes.Edge, e *basetypes.Edge) []*basetypes
 	return append(edges, e)
 }
 
-// upsertEdgeBySource looks up an edge by (From, Kind) in the incoming edge slice
-// and overwrites it; if not found, appends the new edge.
+// upsertEdgeBySource overwrites an edge with the same complete identity or appends it.
 func upsertEdgeBySource(edges []*basetypes.Edge, e *basetypes.Edge) []*basetypes.Edge {
 	for i, cur := range edges {
-		if cur != nil && cur.From == e.From && cur.Kind == e.Kind {
+		if cur != nil && basetypes.EdgeKeyOf(cur) == basetypes.EdgeKeyOf(e) {
 			edges[i] = e
 			return edges
 		}
 	}
 	return append(edges, e)
+}
+
+// removeEdgeByKeyFromSlice removes exactly one complete edge identity.
+func removeEdgeByKeyFromSlice(edges []*basetypes.Edge, key basetypes.EdgeKey) (bool, []*basetypes.Edge) {
+	for index, edge := range edges {
+		if edge != nil && basetypes.EdgeKeyOf(edge) == key {
+			return true, append(edges[:index], edges[index+1:]...)
+		}
+	}
+	return false, edges
+}
+
+// removeReindexedEdgeFromSlice removes an old identity even when its shared pointer was already mutated.
+func removeReindexedEdgeFromSlice(edges []*basetypes.Edge, key basetypes.EdgeKey, replacement *basetypes.Edge) (bool, []*basetypes.Edge) {
+	for index, edge := range edges {
+		if edge != nil && (edge == replacement || basetypes.EdgeKeyOf(edge) == key) {
+			return true, append(edges[:index], edges[index+1:]...)
+		}
+	}
+	return false, edges
 }
 
 // removeEdgeFromSlice deletes a matching edge from the slice.

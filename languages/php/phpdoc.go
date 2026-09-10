@@ -2,11 +2,11 @@ package php
 
 import (
 	"bytes"
-	"github.com/winezer0/parser/tsemitter"
 	"strings"
 
 	"github.com/winezer0/parser/basetypes"
 	"github.com/winezer0/parser/languages/langutils"
+	"github.com/winezer0/parser/tsemitter"
 	sitter "github.com/winezer0/parser/tsitter"
 )
 
@@ -137,8 +137,8 @@ done:
 	return strings.Join(collected, "\n")
 }
 
-// emitPHPDocCallableTypeEdges extracts parameter and return types for functions and methods from PHPDoc and generates TypedAs/References edges.
-func (h *PhpHandler) emitPHPDocCallableTypeEdges(node *sitter.Node, src []byte, filePath string, ownerID string, result *basetypes.ExtractionResult, em *tsemitter.NodeEmitter) {
+// emitPHPDocCallableTypeEdges fills declaration types that have no AST annotation.
+func (h *PhpHandler) emitPHPDocCallableTypeEdges(node *sitter.Node, src []byte, ownerID string, em *tsemitter.NodeEmitter) {
 	startLine := int(node.StartPoint().Row)
 	doc := extractPHPDocAbove(src, startLine)
 	if doc == "" {
@@ -150,13 +150,72 @@ func (h *PhpHandler) emitPHPDocCallableTypeEdges(node *sitter.Node, src []byte, 
 		if p.typ == "" {
 			continue
 		}
-		toNode := basetypes.ToNode{Name: p.typ, Language: basetypes.LanguagePHP, NodeKind: basetypes.KindType, IsResolved: false}
-		edge := em.Edge(tsemitter.EdgeSpec{From: ownerID, To: toNode, Kind: basetypes.EdgeTypedAs, Line: line})
-		result.AddEdge(edge)
+		paramID := phpCallableParamID(em.Result, ownerID, p.name)
+		if paramID == "" || phpHasDeclaredTypeEdge(em.Result, paramID, basetypes.EdgeTypedAs) {
+			continue
+		}
+		ref := phpDeclaredTypeRef(p.typ, basetypes.TypeEvidenceAnnotated, "doc_annotation")
+		langutils.MustEmitDeclaredTypeEdge(em, langutils.DeclaredTypeEdgeSpec{
+			From: paramID, Kind: basetypes.EdgeTypedAs,
+			Ref:  ref,
+			Line: line, Origin: basetypes.OriginASTInferred,
+		})
+		emitPHPCompositeTypeReferences(paramID, ref, em, line)
 	}
-	if pinfo.returnType != "" {
-		toNode := basetypes.ToNode{Name: pinfo.returnType, Language: basetypes.LanguagePHP, NodeKind: basetypes.KindType, IsResolved: false}
-		edge := em.Edge(tsemitter.EdgeSpec{From: ownerID, To: toNode, Kind: basetypes.EdgeReturns, Line: line})
-		result.AddEdge(edge)
+	if pinfo.returnType != "" && !phpHasDeclaredTypeEdge(em.Result, ownerID, basetypes.EdgeReturns) {
+		position := 0
+		ref := phpDeclaredTypeRef(pinfo.returnType, basetypes.TypeEvidenceAnnotated, "doc_annotation")
+		langutils.MustEmitDeclaredTypeEdge(em, langutils.DeclaredTypeEdgeSpec{
+			From: ownerID, Kind: basetypes.EdgeReturns,
+			Ref:  ref,
+			Line: line, ReturnPosition: &position, Origin: basetypes.OriginASTInferred,
+		})
+		emitPHPCompositeTypeReferences(ownerID, ref, em, line)
 	}
+}
+
+func phpCallableParamID(result *basetypes.ExtractionResult, ownerID, name string) string {
+	if result == nil || ownerID == "" || name == "" {
+		return ""
+	}
+	for _, edge := range result.Edges {
+		if edge == nil || edge.Kind != basetypes.EdgeParamOf || edge.To != ownerID {
+			continue
+		}
+		param := basetypes.ToNodeFromID(edge.From)
+		if param.NodeKind == basetypes.KindParam && param.Name == name {
+			return edge.From
+		}
+	}
+	return ""
+}
+
+func phpHasDeclaredTypeEdge(result *basetypes.ExtractionResult, from string, kind basetypes.EdgeKind) bool {
+	if result == nil {
+		return false
+	}
+	for _, edge := range result.Edges {
+		if edge != nil && edge.From == from && edge.Kind == kind {
+			return true
+		}
+	}
+	wantRole := basetypes.TypeCandidateValue
+	if kind == basetypes.EdgeReturns {
+		wantRole = basetypes.TypeCandidateReturn
+	}
+	for _, node := range result.Nodes {
+		if node == nil || node.ID != from {
+			continue
+		}
+		if kind == basetypes.EdgeTypedAs && node.Kind == basetypes.KindParam {
+			wantRole = basetypes.TypeCandidateParameter
+		}
+		slots, _ := node.Meta[basetypes.MetaTypeSlots].([]basetypes.TypeSlotFact)
+		for _, slot := range slots {
+			if slot.Role == wantRole && slot.Evidence.Level == basetypes.TypeEvidenceDeclared {
+				return true
+			}
+		}
+	}
+	return false
 }

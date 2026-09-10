@@ -18,7 +18,7 @@ func (h *JavaHandler) emitJavaFunctionShape(ownerID string, methodNode *sitter.N
 		h.emitJavaParamNodes(ownerID, params, src, em, declLine)
 	}
 	if rt := javaReturnTypeRaw(methodNode, src); rt != "" {
-		h.emitJavaReturnEdges(ownerID, rt, declLine, em)
+		h.emitJavaReturnEdges(ownerID, rt, methodNode.ChildByFieldName("type"), src, declLine, em)
 	}
 	h.emitJavaGenericParamNodes(ownerID, methodNode, src, em, declLine)
 }
@@ -104,15 +104,38 @@ func (h *JavaHandler) emitJavaParamNodes(ownerID string, params *sitter.Node, sr
 
 		result.AddEdge(edge1)
 
-		if canon := canonicalizeJavaTypeRef(typeRaw); canon != "" && !isJavaPrimitive(canon) {
-			// EdgeTypedAs edge (using ToNode)
-			toNode2 := basetypes.ToNode{NodeKind: basetypes.KindType, Name: canon, Language: basetypes.LanguageJava, IsResolved: false}
-			edge2 := em.Edge(tsemitter.EdgeSpec{From: node.ID, To: toNode2, Kind: basetypes.EdgeTypedAs, Line: startLine, Origin: basetypes.OriginASTInferred, Classification: basetypes.TargetClassification{State: basetypes.ResolutionUnresolved}})
-
-			result.AddEdge(edge2)
-		}
+		ref := javaDeclaredTypeRef(typeRaw)
+		langutils.MustEmitDeclaredTypeEdge(em, langutils.DeclaredTypeEdgeSpec{From: node.ID, Kind: basetypes.EdgeTypedAs, Ref: ref, SourceFile: filePath, SourceNode: decl, Line: startLine, Origin: basetypes.OriginASTInferred})
+		emitJavaCompositeTypeReferences(node.ID, ref, decl.ChildByFieldName("type"), src, em, startLine)
 		pos++
 	}
+}
+
+func emitJavaCompositeTypeReferences(from string, ref basetypes.DeclaredTypeRef, node *sitter.Node, src []byte, em *tsemitter.NodeEmitter, line int) {
+	if ref.Annotation != basetypes.TypeAnnotationComposite || node == nil {
+		return
+	}
+	if _, err := langutils.EmitDeclaredTypeReferences(em, langutils.DeclaredTypeReferenceSpec{
+		From: from, Names: javaCompositeTypeNames(node, src), Raw: ref.Raw,
+		Language: basetypes.LanguageJava, SourceFile: em.FilePath, SourceNode: node, Line: line,
+	}); err != nil {
+		panic(err)
+	}
+}
+
+func javaCompositeTypeNames(node *sitter.Node, src []byte) []string {
+	if node == nil {
+		return nil
+	}
+	switch node.Type() {
+	case "type_identifier", "scoped_type_identifier":
+		return []string{canonicalizeJavaTypeRef(node.Content(src))}
+	}
+	names := make([]string, 0, node.NamedChildCount())
+	for index := 0; index < int(node.NamedChildCount()); index++ {
+		names = append(names, javaCompositeTypeNames(node.NamedChild(index), src)...)
+	}
+	return names
 }
 
 // javaReturnTypeRaw gets the raw return type text of a method
@@ -124,23 +147,31 @@ func javaReturnTypeRaw(methodNode *sitter.Node, src []byte) string {
 }
 
 // emitJavaReturnEdges emits return type edges
-func (h *JavaHandler) emitJavaReturnEdges(ownerID, returnText string, line int, em *tsemitter.NodeEmitter) {
-	result := em.Result
+func (h *JavaHandler) emitJavaReturnEdges(ownerID, returnText string, typeNode *sitter.Node, src []byte, line int, em *tsemitter.NodeEmitter) {
 	if returnText == "" {
 		return
 	}
-	t := canonicalizeJavaTypeRef(returnText)
-	if t == "" || isJavaPrimitive(t) {
-		return
+	position := 0
+	ref := javaDeclaredTypeRef(returnText)
+	langutils.MustEmitDeclaredTypeEdge(em, langutils.DeclaredTypeEdgeSpec{From: ownerID, Kind: basetypes.EdgeReturns, Ref: ref, SourceFile: em.FilePath, Line: line, ReturnPosition: &position, Origin: basetypes.OriginASTInferred})
+	emitJavaCompositeTypeReferences(ownerID, ref, typeNode, src, em, line)
+}
+
+func javaDeclaredTypeRef(raw string) basetypes.DeclaredTypeRef {
+	raw = strings.TrimSpace(raw)
+	evidence := basetypes.TypeEvidence{Level: basetypes.TypeEvidenceDeclared, Source: "ast_annotation", Language: basetypes.LanguageJava}
+	if raw == "" {
+		return basetypes.DeclaredTypeRef{Annotation: basetypes.TypeAnnotationAbsent, Evidence: evidence, Reason: basetypes.TypeDecisionMissingAnnotation}
 	}
-	// EdgeReturns edge (using ToNode)
-	toNode := basetypes.ToNode{NodeKind: basetypes.KindType, Name: t, Language: basetypes.LanguageJava, IsResolved: false}
-	edge := em.Edge(tsemitter.EdgeSpec{From: ownerID, To: toNode, Kind: basetypes.EdgeReturns, Line: line, Meta: map[string]any{basetypes.MetaPosition: 0}, Origin: basetypes.OriginASTInferred, Classification: basetypes.TargetClassification{
-
-		// emitJavaGenericParamNodes emits generic parameter nodes
-		State: basetypes.ResolutionUnresolved}})
-
-	result.AddEdge(edge)
+	if strings.HasSuffix(raw, "[]") || strings.HasPrefix(raw, "?") || strings.Contains(raw, " & ") {
+		return basetypes.DeclaredTypeRef{Raw: raw, Shape: basetypes.DeclaredTypeShapeAnonymousComposite, Annotation: basetypes.TypeAnnotationComposite, Evidence: evidence, Reason: basetypes.TypeDecisionCompositeType}
+	}
+	name := canonicalizeJavaTypeRef(raw)
+	shape := basetypes.DeclaredTypeShapeNamed
+	if strings.Contains(raw, "<") {
+		shape = basetypes.DeclaredTypeShapeNamedGeneric
+	}
+	return basetypes.DeclaredTypeRef{Raw: raw, Target: basetypes.ToNode{NodeKind: basetypes.KindType, Name: name, Language: basetypes.LanguageJava}, Classification: basetypes.UnresolvedTargetClassification(), Shape: shape, Annotation: basetypes.TypeAnnotationExplicit, Evidence: evidence, EmitEdge: name != "", Reason: basetypes.TypeDecisionUnresolvedTarget}
 }
 
 func (h *JavaHandler) emitJavaGenericParamNodes(ownerID string, methodNode *sitter.Node, src []byte, em *tsemitter.NodeEmitter, line int) {
@@ -200,9 +231,6 @@ func (h *JavaHandler) emitJavaGenericParamNodes(ownerID string, methodNode *sitt
 
 		result.AddEdge(edge)
 		constraints := langutils.GenericBoundNames(bound, "")
-		if len(constraints) == 0 {
-			constraints = []string{basetypes.TypeNameAny}
-		}
 		for _, constraint := range constraints {
 			canonical := canonicalizeJavaTypeRef(constraint)
 			if canonical == "" {
@@ -214,9 +242,7 @@ func (h *JavaHandler) emitJavaGenericParamNodes(ownerID string, methodNode *sitt
 
 				result.AddEdge(edgeExtends)
 			}
-			edgeTypedAs := em.Edge(tsemitter.EdgeSpec{From: gpID, To: toNode, Kind: basetypes.EdgeTypedAs, Line: line, Origin: basetypes.OriginASTInferred, Classification: basetypes.TargetClassification{State: basetypes.ResolutionUnresolved}})
-
-			result.AddEdge(edgeTypedAs)
+			langutils.MustEmitDeclaredTypeEdge(em, langutils.DeclaredTypeEdgeSpec{From: gpID, Kind: basetypes.EdgeTypedAs, Ref: javaDeclaredTypeRef(constraint), SourceFile: filePath, Line: line, Origin: basetypes.OriginASTInferred})
 		}
 	}
 }

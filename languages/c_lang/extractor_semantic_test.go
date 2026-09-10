@@ -206,6 +206,26 @@ void invoke(Callback cb, int values[4], const char *restrict name) {
 	}
 }
 
+func TestCAnonymousFunctionPointerKeepsNamedTypeReferences(t *testing.T) {
+	src := []byte(`typedef struct User User;
+typedef struct Admin Admin;
+void invoke(User (*callback)(Admin *)) {}
+`)
+	result, err := NewCExtractor().Extract("callback_refs.c", src, nil)
+	if err != nil {
+		t.Fatal(err)
+	}
+	refs := map[string]bool{}
+	for _, edge := range result.Edges {
+		if edge != nil && edge.Kind == basetypes.EdgeReferences && edge.Meta[basetypes.MetaRefContext] == basetypes.RefContextType {
+			refs[basetypes.ToNodeFromID(edge.To).Name] = true
+		}
+	}
+	if !refs["User"] || !refs["Admin"] {
+		t.Fatalf("function pointer references = %#v", refs)
+	}
+}
+
 func TestExtractEnum(t *testing.T) {
 	src := []byte(`enum Color {
     RED,

@@ -105,11 +105,13 @@ func (r *ExtractionResult) AddNode(n *Node) string {
 		}
 	}
 	r.Nodes = append(r.Nodes, n)
-	if n.ID != "" && (n.Kind == KindLocal || n.Kind == KindParam) {
+	if n.ID != "" {
 		if r.nodeIndex == nil {
 			r.ensureNodeIndex()
 		}
-		r.nodeIndex[n.ID] = n
+		if r.nodeIndex[n.ID] == nil {
+			r.nodeIndex[n.ID] = n
+		}
 	}
 	// Only a newly appended function or method can change the cached index.
 	if isFunctionNode(n) {

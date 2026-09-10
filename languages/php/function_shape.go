@@ -30,34 +30,98 @@ func (h *PhpHandler) emitPHPFunctionShapeSubGraph(ownerID string, declNode *sitt
 		if startLine == 0 {
 			startLine = declLine
 		}
+		typeRef := phpDeclaredTypeRef("", basetypes.TypeEvidenceDeclared, "ast_annotation")
+		if typeNode := param.ChildByFieldName("type"); typeNode != nil {
+			typeRef = phpDeclaredTypeRef(typeNode.Content(src), basetypes.TypeEvidenceDeclared, "ast_annotation")
+		}
+		meta := map[string]any{basetypes.MetaPosition: declaration.ordinal}
+		for key, value := range langutils.DeclaredTypeMetadata(typeRef) {
+			meta[key] = value
+		}
 		node := em.Node(tsemitter.NodeSpec{
 			Kind: basetypes.KindParam, Name: declaration.name, FilePath: filePath,
 			StartLine: startLine, StartCol: declaration.startCol, EndLine: declaration.endLine, EndCol: declaration.endCol, Language: basetypes.LanguagePHP,
-			Meta: map[string]any{basetypes.MetaPosition: declaration.ordinal},
+			Meta: meta,
 		})
 		result.AddNode(node)
 		result.AddEdge(em.Edge(tsemitter.EdgeSpec{
 			From: node.ID, To: basetypes.ToNodeFromID(ownerID), Kind: basetypes.EdgeParamOf,
 			SourceFile: filePath, Line: startLine, Origin: basetypes.OriginASTResolved,
 		}))
-		// Extract parameter type declarations and emit typed_as edges.
-		if typeNode := param.ChildByFieldName("type"); typeNode != nil {
-			typeName := strings.TrimSpace(typeNode.Content(src))
-			if typeName != "" {
-				result.AddEdge(em.Edge(tsemitter.EdgeSpec{
-					From: node.ID, To: basetypes.ToNode{NodeKind: basetypes.KindType, Name: typeName, IsResolved: false},
-					Kind: basetypes.EdgeTypedAs, SourceFile: filePath, Line: startLine, Origin: basetypes.OriginASTInferred,
-				}))
-			}
+		langutils.MustEmitDeclaredTypeEdge(em, langutils.DeclaredTypeEdgeSpec{
+			From: node.ID, Kind: basetypes.EdgeTypedAs, Ref: typeRef,
+			SourceFile: filePath, Line: startLine, Origin: basetypes.OriginASTInferred,
+		})
+		emitPHPCompositeTypeReferences(node.ID, typeRef, em, startLine)
+	}
+	position := 0
+	returnRef := phpDeclaredTypeRef(phpReturnType(declNode, src), basetypes.TypeEvidenceDeclared, "ast_annotation")
+	langutils.MustEmitDeclaredTypeEdge(em, langutils.DeclaredTypeEdgeSpec{
+		From: ownerID, Kind: basetypes.EdgeReturns,
+		Ref:        returnRef,
+		SourceFile: filePath, Line: declLine, ReturnPosition: &position, Origin: basetypes.OriginASTInferred,
+	})
+	emitPHPCompositeTypeReferences(ownerID, returnRef, em, declLine)
+}
+
+func emitPHPCompositeTypeReferences(from string, ref basetypes.DeclaredTypeRef, em *tsemitter.NodeEmitter, line int) {
+	if ref.Annotation != basetypes.TypeAnnotationComposite {
+		return
+	}
+	parts := strings.FieldsFunc(ref.Raw, func(r rune) bool { return r == '|' || r == '&' })
+	names := make([]string, 0, len(parts))
+	for _, part := range parts {
+		name := strings.TrimPrefix(strings.TrimSpace(part), "\\")
+		if !phpNonNominalTypeName(name) {
+			names = append(names, name)
 		}
 	}
-	// Emit the return type edge.
-	if ret := phpReturnType(declNode, src); ret != "" {
-		line := declLine
-		result.AddEdge(em.Edge(tsemitter.EdgeSpec{
-			From: ownerID, To: basetypes.ToNode{NodeKind: basetypes.KindFunction, Name: ret, IsResolved: false},
-			Kind: basetypes.EdgeReturns, SourceFile: filePath, Line: line, Origin: basetypes.OriginASTInferred,
-		}))
+	if _, err := langutils.EmitDeclaredTypeReferences(em, langutils.DeclaredTypeReferenceSpec{
+		From: from, Names: names, Raw: ref.Raw, Language: basetypes.LanguagePHP, SourceFile: em.FilePath, Line: line,
+	}); err != nil {
+		panic(err)
+	}
+}
+
+func phpNonNominalTypeName(name string) bool {
+	switch strings.ToLower(name) {
+	case "null", "true", "false", "bool", "boolean", "int", "integer", "float", "string", "array", "object", "callable", "iterable", "mixed", "void", "never":
+		return true
+	default:
+		return name == ""
+	}
+}
+
+func phpDeclaredTypeRef(raw string, level basetypes.TypeEvidenceLevel, source string) basetypes.DeclaredTypeRef {
+	raw = strings.TrimSpace(raw)
+	evidence := basetypes.TypeEvidence{Level: level, Source: source, Language: basetypes.LanguagePHP}
+	if raw == "" {
+		return basetypes.DeclaredTypeRef{Annotation: basetypes.TypeAnnotationAbsent, Evidence: basetypes.TypeEvidence{Level: basetypes.TypeEvidenceUnavailable, Source: "missing_annotation", Language: basetypes.LanguagePHP}, Reason: basetypes.TypeDecisionMissingAnnotation}
+	}
+	if strings.Contains(raw, "|") || strings.Contains(raw, "&") {
+		shape := basetypes.DeclaredTypeShapeUnion
+		if strings.Contains(raw, "&") {
+			shape = basetypes.DeclaredTypeShapeIntersection
+		}
+		return basetypes.DeclaredTypeRef{Raw: raw, Shape: shape, Annotation: basetypes.TypeAnnotationComposite, Evidence: evidence, Reason: basetypes.TypeDecisionCompositeType}
+	}
+	name := raw
+	shape := basetypes.DeclaredTypeShapeNamed
+	modifiers := []string(nil)
+	if strings.HasPrefix(name, "?") {
+		name = strings.TrimSpace(strings.TrimPrefix(name, "?"))
+		shape = basetypes.DeclaredTypeShapeDecoratedNamed
+		modifiers = []string{"nullable"}
+	}
+	name = strings.TrimPrefix(name, "\\")
+	if name == "" {
+		return basetypes.DeclaredTypeRef{Raw: raw, Shape: basetypes.DeclaredTypeShapeUnknown, Annotation: basetypes.TypeAnnotationUnresolved, Evidence: evidence, Reason: basetypes.TypeDecisionParseFailure}
+	}
+	return basetypes.DeclaredTypeRef{
+		Raw: raw, Target: basetypes.ToNode{NodeKind: basetypes.KindType, Name: name, Language: basetypes.LanguagePHP},
+		Classification: basetypes.UnresolvedTargetClassification(), Shape: shape, Modifiers: modifiers,
+		Annotation: basetypes.TypeAnnotationExplicit, Evidence: evidence, EmitEdge: true,
+		Reason: basetypes.TypeDecisionUnresolvedTarget,
 	}
 }
 

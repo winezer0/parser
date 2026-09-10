@@ -32,7 +32,7 @@ func TestMaterializeParserOwnedEndpointsNormalizesBuiltinArrayType(t *testing.T)
 	edge := &basetypes.Edge{
 		From: fromID,
 		To: basetypes.ToNode{
-			NodeKind: basetypes.KindFunction,
+			NodeKind: basetypes.KindType,
 			Name:     "string[]",
 			Language: basetypes.LanguageCSharp,
 		}.ToNodeID(),

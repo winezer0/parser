@@ -238,7 +238,7 @@ func (h *PhpHandler) extractFunctionNode(node *tsitter.Node, src []byte, em *tse
 	id := em.Result.AddNode(em.Node(tsemitter.NodeSpec{Kind: basetypes.KindFunction, Name: name, StartLine: startLine, StartCol: int(node.StartPoint().Column), EndLine: endLine, EndCol: int(node.EndPoint().Column), TypeName: "", Meta: map[string]any{basetypes.MetaVisibility: basetypes.VisibilityPublic}, ArgCount: nil}))
 	funcNode := em.Result.Nodes[len(em.Result.Nodes)-1]
 	h.emitPHPFunctionShape(node, src, funcNode)
-	h.emitPHPDocCallableTypeEdges(node, src, em.FilePath, id, em.Result, em)
 	em.Result.AddEdge(em.Edge(tsemitter.EdgeSpec{From: em.FileID, To: basetypes.ToNode{ID: id, IsResolved: true}, Kind: basetypes.EdgeDefines, Line: startLine}))
 	h.emitPHPFunctionShapeSubGraph(id, node, src, em, startLine)
+	h.emitPHPDocCallableTypeEdges(node, src, id, em)
 }

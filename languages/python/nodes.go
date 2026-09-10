@@ -51,7 +51,7 @@ func (h *PyHandler) emitMethodNode(
 		basetypes.MetaVisibility: visibility,
 	}
 	if returnType != "" {
-		meta[basetypes.MetaReturnType] = canonicalizePyTypeRef(returnType)
+		meta[basetypes.MetaReturnType] = returnType
 	}
 	if doc != "" {
 		meta[basetypes.MetaDoc] = doc
@@ -109,7 +109,7 @@ func (h *PyHandler) emitFunctionNode(
 		basetypes.MetaVisibility: visibility,
 	}
 	if returnType != "" {
-		meta[basetypes.MetaReturnType] = canonicalizePyTypeRef(returnType)
+		meta[basetypes.MetaReturnType] = returnType
 	}
 	if doc != "" {
 		meta[basetypes.MetaDoc] = doc

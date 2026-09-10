@@ -2,8 +2,10 @@ package c_lang
 
 import (
 	"strings"
+	"unicode"
 
 	"github.com/winezer0/parser/basetypes"
+	"github.com/winezer0/parser/languages/langutils"
 	"github.com/winezer0/parser/tsemitter"
 	sitter "github.com/winezer0/parser/tsitter"
 )
@@ -62,27 +64,58 @@ func (h *CHandler) emitCFunctionShapeSubGraph(ownerID string, declNode *sitter.N
 		}))
 		// Extract parameter type declarations and emit the typed_as edge
 		if typeNode := p.ChildByFieldName("type"); typeNode != nil {
-			typeName := strings.TrimSpace(typeNode.Content(src))
-			if typeName != "" {
-				result.AddEdge(em.Edge(tsemitter.EdgeSpec{
-					From: node.ID,
-					To:   basetypes.ToNode{NodeKind: basetypes.KindType, Name: typeName, Language: basetypes.LanguageC, IsResolved: false},
-					Kind: basetypes.EdgeTypedAs, SourceFile: filePath, Line: startLine,
-					Origin: basetypes.OriginASTInferred,
-				}))
-			}
+			ref := cDeclaredTypeRef(cParameterTypeText(p, src), typeNode.Content(src))
+			langutils.MustEmitDeclaredTypeEdge(em, langutils.DeclaredTypeEdgeSpec{From: node.ID, Kind: basetypes.EdgeTypedAs, Ref: ref, SourceFile: filePath, SourceNode: typeNode, Line: startLine, Origin: basetypes.OriginASTInferred})
+			emitCCompositeTypeReferences(node.ID, ref, p, em, startLine)
 		}
 		pos++
 	}
 	// Emit return type edge
 	if ret := cReturnType(declNode, src); ret != "" {
-		result.AddEdge(em.Edge(tsemitter.EdgeSpec{
-			From: ownerID,
-			To:   basetypes.ToNode{NodeKind: basetypes.KindType, Name: ret, Language: basetypes.LanguageC, IsResolved: false},
-			Kind: basetypes.EdgeReturns, SourceFile: filePath, Line: declLine,
-			Origin: basetypes.OriginASTInferred,
-		}))
+		position := 0
+		langutils.MustEmitDeclaredTypeEdge(em, langutils.DeclaredTypeEdgeSpec{From: ownerID, Kind: basetypes.EdgeReturns, Ref: cDeclaredTypeRef(ret, ret), SourceFile: filePath, Line: declLine, ReturnPosition: &position, Origin: basetypes.OriginASTInferred})
 	}
+}
+
+func emitCCompositeTypeReferences(from string, ref basetypes.DeclaredTypeRef, node *sitter.Node, em *tsemitter.NodeEmitter, line int) {
+	if ref.Annotation != basetypes.TypeAnnotationComposite {
+		return
+	}
+	if _, err := langutils.EmitDeclaredTypeReferences(em, langutils.DeclaredTypeReferenceSpec{
+		From: from, Names: cCompositeTypeNames(ref.Raw), Raw: ref.Raw,
+		Language: basetypes.LanguageC, SourceFile: em.FilePath, SourceNode: node, Line: line,
+	}); err != nil {
+		panic(err)
+	}
+}
+
+func cCompositeTypeNames(raw string) []string {
+	parts := strings.FieldsFunc(raw, func(r rune) bool { return !unicode.IsLetter(r) && !unicode.IsDigit(r) && r != '_' })
+	names := parts[:0]
+	for _, name := range parts {
+		switch name {
+		case "const", "volatile", "restrict", "struct", "union", "enum", "signed", "unsigned", "short", "long", "void", "char", "int", "float", "double", "bool", "_Bool":
+			continue
+		}
+		if name != "" && !unicode.IsDigit([]rune(name)[0]) {
+			names = append(names, name)
+		}
+	}
+	return names
+}
+
+func cDeclaredTypeRef(raw, base string) basetypes.DeclaredTypeRef {
+	raw, base = strings.TrimSpace(raw), strings.TrimSpace(base)
+	evidence := basetypes.TypeEvidence{Level: basetypes.TypeEvidenceDeclared, Source: "ast_annotation", Language: basetypes.LanguageC}
+	if strings.Contains(raw, "[") || strings.Contains(raw, "(*") {
+		return basetypes.DeclaredTypeRef{Raw: raw, Shape: basetypes.DeclaredTypeShapeAnonymousComposite, Annotation: basetypes.TypeAnnotationComposite, Evidence: evidence, Reason: basetypes.TypeDecisionCompositeType}
+	}
+	pointerDepth := strings.Count(raw, "*")
+	shape, modifiers := basetypes.DeclaredTypeShapeNamed, []string(nil)
+	if pointerDepth > 0 {
+		shape, modifiers = basetypes.DeclaredTypeShapeDecoratedNamed, []string{"pointer"}
+	}
+	return basetypes.DeclaredTypeRef{Raw: raw, Target: basetypes.ToNode{NodeKind: basetypes.KindType, Name: base, Language: basetypes.LanguageC}, Classification: basetypes.UnresolvedTargetClassification(), Shape: shape, Modifiers: modifiers, PointerDepth: pointerDepth, Annotation: basetypes.TypeAnnotationExplicit, Evidence: evidence, EmitEdge: base != "", Reason: basetypes.TypeDecisionUnresolvedTarget}
 }
 
 // cParameterTypeText preserves pointer, array, and function-pointer qualifiers for a parameter.

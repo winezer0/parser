@@ -42,7 +42,8 @@ func useMemoryStore() {
 ## 行为约定
 
 - `AddNode` 按节点 ID 覆盖已有节点，并同步更新所有节点索引。
-- `AddEdge` 按 `(From, To, Kind)` 规范化并覆盖重复边；出边和入边索引指向同一条边。
+- `AddEdge` 按完整 `EdgeKey`（端点、类型、位置、参数范围、导入别名和结构化关系槽）覆盖重复边；同端点同类型的不同源码位置会分别保留，出边和入边索引指向同一条边。
+- `RemoveEdge` 是按 `(From, To, Kind)` 删除全部匹配关系的宽粒度操作；已有具体边对象时应使用 `RemoveEdgesByKeyContext` 精确删除。
 - 查询方法返回切片的浅拷贝，节点和边本身仍为共享指针。需要隔离数据时使用 `Clone()`。
 - `GetNode`、`GetNodeByQualName` 等单项查询在找不到结果时返回 `nil`；集合查询在没有结果时返回 `nil` 切片。
 - 构造函数和批量写入会忽略 `nil` 节点或边。

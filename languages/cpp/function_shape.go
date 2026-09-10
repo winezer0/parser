@@ -1,11 +1,11 @@
 package cpp
 
 import (
-	"github.com/winezer0/parser/tsemitter"
 	"strings"
 
 	"github.com/winezer0/parser/basetypes"
 	"github.com/winezer0/parser/languages/langutils"
+	"github.com/winezer0/parser/tsemitter"
 	sitter "github.com/winezer0/parser/tsitter"
 )
 
@@ -65,23 +65,68 @@ func (h *CppHandler) emitCppFunctionShapeSubGraph(ownerID string, declNode *sitt
 		}))
 		// Extract parameter type declaration and emit typed_as edge
 		if typeNode := p.ChildByFieldName("type"); typeNode != nil {
-			typeName := cppNormalizeTypeName(typeNode.Content(src))
-			if typeName != "" {
-				result.AddEdge(em.Edge(tsemitter.EdgeSpec{
-					From: node.ID, To: basetypes.ToNode{NodeKind: basetypes.KindType, Name: typeName, IsResolved: false},
-					Kind: basetypes.EdgeTypedAs, Line: startLine, Origin: basetypes.OriginASTInferred,
-				}))
-			}
+			ref := cppDeclaredTypeRef(cppParameterTypeText(p, src), typeNode.Content(src))
+			langutils.MustEmitDeclaredTypeEdge(em, langutils.DeclaredTypeEdgeSpec{From: node.ID, Kind: basetypes.EdgeTypedAs, Ref: ref, SourceFile: filePath, SourceNode: typeNode, Line: startLine, Origin: basetypes.OriginASTInferred})
+			emitCppCompositeTypeReferences(node.ID, ref, typeNode, src, em, startLine)
 		}
 		pos++
 	}
 	// Emit return type edge
 	if ret := cppReturnType(declNode, src); ret != "" {
-		result.AddEdge(em.Edge(tsemitter.EdgeSpec{
-			From: ownerID, To: basetypes.ToNode{NodeKind: basetypes.KindType, Name: cppNormalizeTypeName(ret), IsResolved: false},
-			Kind: basetypes.EdgeReturns, Line: declLine, Origin: basetypes.OriginASTInferred,
-		}))
+		position := 0
+		langutils.MustEmitDeclaredTypeEdge(em, langutils.DeclaredTypeEdgeSpec{From: ownerID, Kind: basetypes.EdgeReturns, Ref: cppDeclaredTypeRef(ret, ret), SourceFile: filePath, Line: declLine, ReturnPosition: &position, Origin: basetypes.OriginASTInferred})
 	}
+}
+
+func emitCppCompositeTypeReferences(from string, ref basetypes.DeclaredTypeRef, node *sitter.Node, src []byte, em *tsemitter.NodeEmitter, line int) {
+	if ref.Annotation != basetypes.TypeAnnotationComposite {
+		return
+	}
+	if _, err := langutils.EmitDeclaredTypeReferences(em, langutils.DeclaredTypeReferenceSpec{
+		From: from, Names: cppCompositeTypeNames(node, src), Raw: ref.Raw,
+		Language: basetypes.LanguageCpp, SourceFile: em.FilePath, SourceNode: node, Line: line,
+	}); err != nil {
+		panic(err)
+	}
+}
+
+func cppCompositeTypeNames(node *sitter.Node, src []byte) []string {
+	if node == nil {
+		return nil
+	}
+	switch node.Type() {
+	case "type_identifier", "qualified_identifier":
+		return []string{cppNormalizeTypeName(node.Content(src))}
+	}
+	names := make([]string, 0, node.NamedChildCount())
+	for index := 0; index < int(node.NamedChildCount()); index++ {
+		names = append(names, cppCompositeTypeNames(node.NamedChild(index), src)...)
+	}
+	return names
+}
+
+func cppDeclaredTypeRef(raw, base string) basetypes.DeclaredTypeRef {
+	raw = strings.TrimSpace(raw)
+	evidence := basetypes.TypeEvidence{Level: basetypes.TypeEvidenceDeclared, Source: "ast_annotation", Language: basetypes.LanguageCpp}
+	if strings.Contains(raw, "[") || strings.Contains(raw, "(*") || strings.Contains(raw, "(&") {
+		return basetypes.DeclaredTypeRef{Raw: raw, Shape: basetypes.DeclaredTypeShapeAnonymousComposite, Annotation: basetypes.TypeAnnotationComposite, Evidence: evidence, Reason: basetypes.TypeDecisionCompositeType}
+	}
+	name := cppNormalizeTypeName(base)
+	pointerDepth := strings.Count(raw, "*")
+	shape, modifiers := basetypes.DeclaredTypeShapeNamed, []string(nil)
+	if pointerDepth > 0 || strings.Contains(raw, "&") {
+		shape = basetypes.DeclaredTypeShapeDecoratedNamed
+		if pointerDepth > 0 {
+			modifiers = append(modifiers, "pointer")
+		}
+		if strings.Contains(raw, "&") {
+			modifiers = append(modifiers, "reference")
+		}
+	}
+	if strings.Contains(base, "<") {
+		shape = basetypes.DeclaredTypeShapeNamedGeneric
+	}
+	return basetypes.DeclaredTypeRef{Raw: raw, Target: basetypes.ToNode{NodeKind: basetypes.KindType, Name: name, Language: basetypes.LanguageCpp}, Classification: basetypes.UnresolvedTargetClassification(), Shape: shape, Modifiers: modifiers, PointerDepth: pointerDepth, Annotation: basetypes.TypeAnnotationExplicit, Evidence: evidence, EmitEdge: name != "", Reason: basetypes.TypeDecisionUnresolvedTarget}
 }
 
 // cppParameterTypeText preserves pointer, reference, array, and function-pointer qualifiers.

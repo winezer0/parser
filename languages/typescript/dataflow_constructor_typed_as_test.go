@@ -29,17 +29,17 @@ function useConfig() {
 	if cfg == nil || hostMethod == nil || serviceType == nil {
 		t.Fatal("expected cfg local, getHost method and ServiceConfig type")
 	}
-	var hasTypedAs, hasResolvedReturn bool
+	var hasCandidate, hasResolvedReturn bool
 	for _, edge := range result.Edges {
-		if edge.Kind == basetypes.EdgeTypedAs && edge.From == cfg.ID && edge.To == serviceType.ID {
-			hasTypedAs = true
+		if edge.Kind == basetypes.EdgeTypeCandidate && edge.From == cfg.ID && edge.To == serviceType.ID {
+			hasCandidate = true
 		}
 		if edge.Kind == basetypes.EdgeReturnsTo && edge.From == hostMethod.ID {
 			hasResolvedReturn = true
 		}
 	}
-	if !hasTypedAs {
-		t.Fatal("expected cfg typed_as ServiceConfig")
+	if !hasCandidate {
+		t.Fatal("expected cfg inferred type candidate ServiceConfig")
 	}
 	if !hasResolvedReturn {
 		t.Fatal("expected cfg.getHost returns_to from resolved method")

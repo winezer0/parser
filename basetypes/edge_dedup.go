@@ -9,6 +9,7 @@ import (
 
 var nonIdentityEdgeMetaKeys = map[string]struct{}{
 	MetaSemanticSource:                     {},
+	MetaSemanticSources:                    {},
 	MetaRefContext:                         {},
 	MetaReturnUsage:                        {},
 	MetaOrigin:                             {},

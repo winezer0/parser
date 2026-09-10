@@ -172,13 +172,13 @@ func TestMemoryStore_AddEdge(t *testing.T) {
 		assert.Len(t, m.getInEdges(testNodeIDB), 1)
 	})
 
-	t.Run("same edge key overwrites", func(t *testing.T) {
+	t.Run("different position appends", func(t *testing.T) {
 		e := testEdgeAB()
 		e.Line = 99
 		m.AddEdge(e)
 		edges := m.getOutEdges(testNodeIDA)
-		require.Len(t, edges, 1)
-		assert.Equal(t, 99, edges[0].Line)
+		require.Len(t, edges, 2)
+		assert.Equal(t, 99, edges[1].Line)
 	})
 
 	t.Run("nil edge is ignored", func(t *testing.T) {
@@ -192,6 +192,9 @@ func TestMemoryStore_RemoveEdge(t *testing.T) {
 	m := NewMemoryStore([]*basetypes.Node{testNodeA(), testNodeB()}, []*basetypes.Edge{testEdgeAB()})
 
 	t.Run("remove existing edge", func(t *testing.T) {
+		second := testEdgeAB()
+		second.Line++
+		m.AddEdge(second)
 		ok := m.RemoveEdge(testNodeIDA, testNodeIDB, basetypes.EdgeCalls)
 		assert.True(t, ok)
 		assert.Len(t, m.getOutEdges(testNodeIDA), 0)

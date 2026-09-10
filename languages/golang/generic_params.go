@@ -2,6 +2,7 @@ package golang
 
 import (
 	"github.com/winezer0/parser/basetypes"
+	"github.com/winezer0/parser/languages/langutils"
 	"github.com/winezer0/parser/tsemitter"
 	sitter "github.com/winezer0/parser/tsitter"
 )
@@ -55,14 +56,9 @@ func (h *GoHandler) emitGoGenericParamNodes(ownerID string, declNode *sitter.Nod
 			From: paramID, To: basetypes.ToNode{ID: ownerID, IsResolved: true},
 			Kind: basetypes.EdgeMemberOf, Line: line,
 		}))
-		if len(constraints) == 0 {
-			constraints = []string{basetypes.TypeNameAny}
-		}
 		for _, c := range constraints {
-			toNode := basetypes.ToNode{NodeKind: basetypes.KindType, Name: c, Language: basetypes.LanguageGo, IsResolved: false}
-			typedAsEdge := em.Edge(tsemitter.EdgeSpec{From: paramID, To: toNode, Kind: basetypes.EdgeTypedAs, Line: line, Origin: basetypes.OriginASTInferred, Classification: basetypes.TargetClassification{State: basetypes.ResolutionUnresolved}})
-
-			em.Result.AddEdge(typedAsEdge)
+			ref := basetypes.DeclaredTypeRef{Raw: c, Target: basetypes.ToNode{NodeKind: basetypes.KindType, Name: c, Language: basetypes.LanguageGo}, Classification: basetypes.UnresolvedTargetClassification(), Shape: basetypes.DeclaredTypeShapeNamed, Annotation: basetypes.TypeAnnotationExplicit, Evidence: basetypes.TypeEvidence{Level: basetypes.TypeEvidenceDeclared, Source: "ast_annotation", Language: basetypes.LanguageGo}, EmitEdge: true, Reason: basetypes.TypeDecisionUnresolvedTarget}
+			langutils.MustEmitDeclaredTypeEdge(em, langutils.DeclaredTypeEdgeSpec{From: paramID, Kind: basetypes.EdgeTypedAs, Ref: ref, SourceFile: em.FilePath, SourceNode: param, Line: line, Origin: basetypes.OriginASTInferred})
 		}
 	}
 }

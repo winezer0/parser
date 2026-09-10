@@ -2,9 +2,122 @@ package golang
 
 import (
 	"github.com/winezer0/parser/basetypes"
+	"github.com/winezer0/parser/langmeta/stdlib"
+	"github.com/winezer0/parser/languages/langutils"
 	"github.com/winezer0/parser/tsemitter"
 	sitter "github.com/winezer0/parser/tsitter"
 )
+
+type goDeclaredTypeContext struct {
+	src      []byte
+	imports  map[string]string
+	filePath string
+	em       *tsemitter.NodeEmitter
+}
+
+// goDeclaredTypeRef converts one supported Go AST type into the shared contract.
+func (h *GoHandler) goDeclaredTypeRef(typeNode *sitter.Node, ctx goDeclaredTypeContext) (basetypes.DeclaredTypeRef, bool) {
+	targetNode, pointerDepth := goNamedParamType(typeNode)
+	if targetNode == nil {
+		return basetypes.DeclaredTypeRef{}, false
+	}
+	rawType := typeNode.Content(ctx.src)
+	typeName := canonicalizeGoTypeRef(targetNode.Content(ctx.src))
+	if typeName == "" || rawType == "" {
+		return basetypes.DeclaredTypeRef{}, false
+	}
+	alias, qualifiedName := splitGoQualifiedType(targetNode.Content(ctx.src))
+	if qualifiedName != "" {
+		typeName = qualifiedName
+	}
+	pkgName := alias
+	if importPath := ctx.imports[alias]; importPath != "" {
+		pkgName = importPath
+	}
+	toNode := h.resolveTypeToNode(typeName, pkgName, paramTypeLookupFile(alias, ctx.filePath), ctx.em)
+	shape := basetypes.DeclaredTypeShapeNamed
+	modifiers := []string(nil)
+	if targetNode.Type() == "generic_type" {
+		shape = basetypes.DeclaredTypeShapeNamedGeneric
+	}
+	if pointerDepth > 0 {
+		shape = basetypes.DeclaredTypeShapeDecoratedNamed
+		modifiers = []string{"pointer"}
+	}
+	classification := goTypeEdgeClassification(pkgName, toNode)
+	reason := basetypes.TypeDecisionNone
+	if classification.State == basetypes.ResolutionUnresolved {
+		reason = basetypes.TypeDecisionUnresolvedTarget
+	}
+	return basetypes.DeclaredTypeRef{
+		Raw: rawType, Target: toNode, Classification: classification,
+		Shape: shape, Modifiers: modifiers, PointerDepth: pointerDepth,
+		Annotation: basetypes.TypeAnnotationExplicit,
+		Evidence:   basetypes.TypeEvidence{Level: basetypes.TypeEvidenceDeclared, Source: "ast_annotation", Language: basetypes.LanguageGo},
+		EmitEdge:   true, Reason: reason,
+	}, true
+}
+
+// emitGoDeclaredTypeEdge emits one validated Go declaration type relation.
+func (h *GoHandler) emitGoDeclaredTypeEdge(from string, kind basetypes.EdgeKind, typeNode *sitter.Node, ctx goDeclaredTypeContext, line int, returnPosition *int) {
+	ref, ok := h.goDeclaredTypeRef(typeNode, ctx)
+	if !ok {
+		ref = goSuppressedDeclaredTypeRef(typeNode, ctx.src)
+		langutils.MustEmitDeclaredTypeEdge(ctx.em, langutils.DeclaredTypeEdgeSpec{
+			From: from, Kind: kind, Ref: ref, SourceNode: typeNode,
+			Line: line, ReturnPosition: returnPosition, Origin: basetypes.OriginASTInferred,
+		})
+		_, err := langutils.EmitDeclaredTypeReferences(ctx.em, langutils.DeclaredTypeReferenceSpec{
+			From: from, Names: goCompositeTypeNames(typeNode, ctx.src), Raw: typeNode.Content(ctx.src),
+			Language: basetypes.LanguageGo, SourceFile: ctx.filePath, SourceNode: typeNode, Line: line,
+		})
+		if err != nil {
+			panic(err)
+		}
+		return
+	}
+	langutils.MustEmitDeclaredTypeEdge(ctx.em, langutils.DeclaredTypeEdgeSpec{
+		From: from, Kind: kind, Ref: ref, SourceNode: typeNode,
+		Line: line, ReturnPosition: returnPosition, Origin: basetypes.OriginASTInferred,
+	})
+}
+
+func goSuppressedDeclaredTypeRef(typeNode *sitter.Node, src []byte) basetypes.DeclaredTypeRef {
+	shape := basetypes.DeclaredTypeShapeUnknown
+	if typeNode != nil {
+		switch typeNode.Type() {
+		case "slice_type", "array_type", "map_type", "channel_type":
+			shape = basetypes.DeclaredTypeShapeAnonymousContainer
+		case "function_type":
+			shape = basetypes.DeclaredTypeShapeFunction
+		case "struct_type", "interface_type":
+			shape = basetypes.DeclaredTypeShapeAnonymousComposite
+		}
+	}
+	raw := ""
+	if typeNode != nil {
+		raw = typeNode.Content(src)
+	}
+	return basetypes.DeclaredTypeRef{
+		Raw: raw, Shape: shape, Annotation: basetypes.TypeAnnotationComposite,
+		Evidence: basetypes.TypeEvidence{Level: basetypes.TypeEvidenceDeclared, Source: "ast_annotation", Language: basetypes.LanguageGo},
+		Reason:   basetypes.TypeDecisionCompositeType,
+	}
+}
+
+func goCompositeTypeNames(node *sitter.Node, src []byte) []string {
+	if node == nil {
+		return nil
+	}
+	if node.Type() == "type_identifier" || node.Type() == "qualified_type" {
+		return []string{canonicalizeGoTypeRef(node.Content(src))}
+	}
+	names := make([]string, 0, node.NamedChildCount())
+	for i := 0; i < int(node.NamedChildCount()); i++ {
+		names = append(names, goCompositeTypeNames(node.NamedChild(i), src)...)
+	}
+	return names
+}
 
 // resolveTypeToNode constructs a type reference ToNode, giving priority to matching the resolved node of the current file.
 // When referring to the same file, try to use the exact node ID (including the complete file location), and fall back to the constructor for cross-file/unknown types.
@@ -46,14 +159,19 @@ func (h *GoHandler) emitGoTypedAsEdge(sourceID, typeName, filePath string, line 
 		return
 	}
 	toNode := basetypes.ToNode{NodeKind: basetypes.KindType, Name: typeName, Language: basetypes.LanguageGo, IsResolved: false}
-	edge := em.Edge(tsemitter.EdgeSpec{From: sourceID, To: toNode, Kind: basetypes.EdgeTypedAs, Line: line, Origin: basetypes.OriginASTInferred, Classification: basetypes.TargetClassification{
-
-		// isGoDirectNamedType reports whether a type node names a single concrete type.
-		State: basetypes.ResolutionUnresolved}})
-
-	em.Result.AddEdge(edge)
+	ref := basetypes.DeclaredTypeRef{
+		Raw: typeName, Target: toNode, Classification: basetypes.UnresolvedTargetClassification(),
+		Shape: basetypes.DeclaredTypeShapeNamed, Annotation: basetypes.TypeAnnotationExplicit,
+		Evidence: basetypes.TypeEvidence{Level: basetypes.TypeEvidenceDeclared, Source: "ast_annotation", Language: basetypes.LanguageGo},
+		EmitEdge: true, Reason: basetypes.TypeDecisionUnresolvedTarget,
+	}
+	langutils.MustEmitDeclaredTypeEdge(em, langutils.DeclaredTypeEdgeSpec{
+		From: sourceID, Kind: basetypes.EdgeTypedAs, Ref: ref,
+		Line: line, Origin: basetypes.OriginASTInferred,
+	})
 }
 
+// isGoDirectNamedType reports whether a type node names a single concrete type.
 func isGoDirectNamedType(node *sitter.Node) bool {
 	if node == nil {
 		return false
@@ -116,6 +234,12 @@ func resolveReceiverTypeWithParams(receiver string, tenv typeEnv, paramsByFunc m
 func goTypeEdgeClassification(pkg string, toNode basetypes.ToNode) basetypes.TargetClassification {
 	if toNode.IsResolved {
 		return basetypes.TargetClassification{State: basetypes.ResolutionResolved}
+	}
+	if stdlib.IsStdLib(basetypes.LanguageGo, pkg) {
+		return basetypes.TargetClassification{
+			ModuleClass: basetypes.ModuleStandardLibrary, State: basetypes.ResolutionExternal,
+			Relation: basetypes.RelationExternalModule, Evidence: basetypes.EvidenceExplicitImport,
+		}
 	}
 	if pkg != "" {
 		return basetypes.ImportTargetClassification(basetypes.ModuleUnknown)

@@ -51,7 +51,7 @@ func assertTSCoverageTypes(t *testing.T, result *basetypes.ExtractionResult) {
 		}
 	}
 
-	for _, name := range []string{"Date", "Generator<number>", "PropertyDescriptor"} {
+	for _, name := range []string{"Date", "Generator", "PropertyDescriptor"} {
 		e2eRequireBuiltinNode(t, result, basetypes.KindType, name)
 	}
 	e2eRequireEdgeToName(t, result, basetypes.EdgeCalls, "", basetypes.KindType, "Date")

@@ -1,11 +1,11 @@
 package cpp
 
 import (
-	"github.com/winezer0/parser/tsemitter"
 	"strings"
 
 	"github.com/winezer0/parser/basetypes"
 	"github.com/winezer0/parser/languages/langutils"
+	"github.com/winezer0/parser/tsemitter"
 	sitter "github.com/winezer0/parser/tsitter"
 )
 
@@ -57,24 +57,14 @@ func (h *CppHandler) emitCppTemplateParams(declNode *sitter.Node, ownerID string
 
 			constraint := cppTemplateParamConstraint(param, src)
 			constraints := langutils.GenericBoundNames(constraint, "")
-			if len(constraints) == 0 {
-				constraints = []string{basetypes.TypeNameAny}
-			}
 			for _, constraintName := range constraints {
-				toNode2 := basetypes.ToNode{NodeKind: basetypes.KindType, Name: constraintName, Language: basetypes.LanguageCpp, IsResolved: false}
-				result.AddEdge(em.Edge(tsemitter.EdgeSpec{
-					From: paramNode.ID, To: toNode2, Kind: basetypes.EdgeTypedAs, Line: line,
-					Origin: basetypes.OriginASTInferred, Classification: basetypes.
-
-						// cppTemplateParamName extracts the name of a single template parameter
-						// Supports type_parameter_declaration (typename T) and parameter_declaration (int N)typename Tparameter_declarationint N
-						// Note: tree-sitter-cpp's type_parameter_declaration has no name field; type_identifier is the first named child node  type_parameter_declaration  name type_identifier
-						TargetClassification{State: basetypes.ResolutionUnresolved},
-				}))
+				langutils.MustEmitDeclaredTypeEdge(em, langutils.DeclaredTypeEdgeSpec{From: paramNode.ID, Kind: basetypes.EdgeTypedAs, Ref: cppDeclaredTypeRef(constraintName, constraintName), SourceFile: filePath, SourceNode: param, Line: line, Origin: basetypes.OriginASTInferred})
 			}
 		}
 	}
 }
+
+// cppTemplateParamName extracts a template parameter name.
 
 func cppTemplateParamName(param *sitter.Node, src []byte) string {
 	if param == nil {

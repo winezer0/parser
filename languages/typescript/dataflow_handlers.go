@@ -1,10 +1,10 @@
 package typescript
 
 import (
-	"github.com/winezer0/parser/tsemitter"
 	"strings"
 
 	"github.com/winezer0/parser/basetypes"
+	"github.com/winezer0/parser/tsemitter"
 	sitter "github.com/winezer0/parser/tsitter"
 )
 
@@ -71,7 +71,10 @@ func (w *tsFlowWalker) emitLocalTypedAs(localID, typeName string, line int) {
 		Name:     typeName,
 		Language: basetypes.LanguageTypeScript,
 	}
-	edge := w.em.Edge(tsemitter.EdgeSpec{From: localID, To: toNode, Kind: basetypes.EdgeTypedAs, Line: line})
+	edge := w.em.Edge(tsemitter.EdgeSpec{From: localID, To: toNode, Kind: basetypes.EdgeTypeCandidate, Line: line, Origin: basetypes.OriginASTInferred, Meta: map[string]any{
+		basetypes.MetaTypeEvidence:       string(basetypes.TypeEvidenceInferred),
+		basetypes.MetaTypeEvidenceSource: "constructor_dataflow",
+	}})
 	w.em.Result.AddEdge(edge)
 }
 

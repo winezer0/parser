@@ -210,7 +210,7 @@ function useConfig() {
 	}
 	var hasTypedAs, hasResolvedReturn bool
 	for _, edge := range result.Edges {
-		if edge.Kind == basetypes.EdgeTypedAs && edge.From == cfg.ID && edge.To == serviceType.ID {
+		if edge.Kind == basetypes.EdgeTypeCandidate && edge.From == cfg.ID && edge.To == serviceType.ID {
 			hasTypedAs = true
 		}
 		if edge.Kind == basetypes.EdgeReturnsTo && edge.From == hostMethod.ID {
@@ -238,7 +238,7 @@ func TestJSDataflow_ConstructorTypeEmitsUnresolvedTypedAs(t *testing.T) {
 		t.Fatal("expected child local")
 	}
 	for _, edge := range result.Edges {
-		if edge.Kind != basetypes.EdgeTypedAs || edge.From != local.ID {
+		if edge.Kind != basetypes.EdgeTypeCandidate || edge.From != local.ID {
 			continue
 		}
 		target := basetypes.ToNodeFromID(edge.To)

@@ -28,7 +28,7 @@ func (h *TSHandler) emitTSFunctionShapeSubGraph(ownerID string, declNode *sitter
 		h.emitTSParamNodes(ownerID, params, src, em, declLine)
 	}
 	if rt := tsReturnTypeRaw(callable, src); rt != "" {
-		h.emitTSReturnEdges(ownerID, rt, declLine, em)
+		h.emitTSReturnEdges(ownerID, rt, tsReturnAnnotationNode(callable), src, declLine, em)
 	}
 	h.emitTSGenericParamNodes(ownerID, callable, src, em, declLine)
 }
@@ -92,6 +92,10 @@ func (h *TSHandler) emitTSParamNodes(ownerID string, params *sitter.Node, src []
 		if typeName != "" {
 			meta[basetypes.MetaType] = typeName
 		}
+		typeRef := tsDeclaredTypeRef(typeName)
+		for key, value := range langutils.DeclaredTypeMetadata(typeRef) {
+			meta[key] = value
+		}
 		node := em.Node(tsemitter.NodeSpec{
 			ID: paramID, Kind: basetypes.KindParam, Name: name, FilePath: filePath,
 			StartLine: startLine, StartCol: int(decl.StartPoint().Column),
@@ -103,39 +107,105 @@ func (h *TSHandler) emitTSParamNodes(ownerID string, params *sitter.Node, src []
 			From: paramID, To: basetypes.ToNodeFromID(ownerID), Kind: basetypes.EdgeParamOf,
 			SourceFile: filePath, Line: startLine, Origin: basetypes.OriginASTResolved,
 		}))
-		// use TypeNameAny as fallback when no type annotation exists, so downstream resolver triggers type inference
-		typedTarget := basetypes.TypeNameAny
-		if canon := canonicalizeTSTypeRef(typeName); canon != "" {
-			typedTarget = canon
-		}
-		result.AddEdge(em.Edge(tsemitter.EdgeSpec{
-			From: paramID, To: basetypes.ToNode{NodeKind: basetypes.KindType, Name: typedTarget, IsResolved: false},
-			Kind: basetypes.EdgeTypedAs, SourceFile: filePath, Line: startLine,
-			Origin: basetypes.OriginASTInferred,
-		}))
+		langutils.MustEmitDeclaredTypeEdge(em, langutils.DeclaredTypeEdgeSpec{
+			From: paramID, Kind: basetypes.EdgeTypedAs, Ref: typeRef,
+			SourceFile: filePath, Line: startLine, Origin: basetypes.OriginASTInferred,
+		})
+		emitTSCompositeTypeReferences(paramID, decl.ChildByFieldName("type"), typeName, src, em, startLine, typeRef)
 		pos++
 	}
 }
 
-// emitTSReturnEdges parses return type annotations, emitting EdgeReturns for each top-level type
-func (h *TSHandler) emitTSReturnEdges(ownerID, returnText string, line int, em *tsemitter.NodeEmitter) {
-	filePath := em.FilePath
-	result := em.Result
-	if returnText == "" {
+// emitTSReturnEdges emits one edge for a named outer return type.
+func (h *TSHandler) emitTSReturnEdges(ownerID, returnText string, typeNode *sitter.Node, src []byte, line int, em *tsemitter.NodeEmitter) {
+	position := 0
+	ref := tsDeclaredTypeRef(returnText)
+	langutils.MustEmitDeclaredTypeEdge(em, langutils.DeclaredTypeEdgeSpec{
+		From: ownerID, Kind: basetypes.EdgeReturns, Ref: ref,
+		SourceFile: em.FilePath, Line: line, ReturnPosition: &position,
+		Origin: basetypes.OriginASTInferred,
+	})
+	emitTSCompositeTypeReferences(ownerID, typeNode, returnText, src, em, line, ref)
+}
+
+func tsReturnAnnotationNode(node *sitter.Node) *sitter.Node {
+	if node == nil {
+		return nil
+	}
+	for index := 0; index < int(node.NamedChildCount()); index++ {
+		child := node.NamedChild(index)
+		if child != nil && child.Type() == "type_annotation" && child.NamedChildCount() > 0 {
+			return child.NamedChild(0)
+		}
+	}
+	return nil
+}
+
+func emitTSCompositeTypeReferences(from string, typeNode *sitter.Node, raw string, src []byte, em *tsemitter.NodeEmitter, line int, ref basetypes.DeclaredTypeRef) {
+	if ref.Annotation != basetypes.TypeAnnotationComposite || typeNode == nil {
 		return
 	}
-	// ponytail: removed isTSPrimitive filter, all types now emit returns edges
-	for i, raw := range splitTSUnionType(returnText) {
-		t := canonicalizeTSTypeRef(raw)
-		if t == "" {
-			continue
-		}
-		result.AddEdge(em.Edge(tsemitter.EdgeSpec{
-			From: ownerID, To: basetypes.ToNode{NodeKind: basetypes.KindType, Name: t, IsResolved: false},
-			Kind: basetypes.EdgeReturns, SourceFile: filePath, Line: line,
-			Origin: basetypes.OriginASTInferred, Meta: map[string]any{basetypes.MetaPosition: i},
-		}))
+	_, err := langutils.EmitDeclaredTypeReferences(em, langutils.DeclaredTypeReferenceSpec{
+		From: from, Names: tsCompositeTypeNames(typeNode, src), Raw: raw,
+		Language: basetypes.LanguageTypeScript, SourceFile: em.FilePath, SourceNode: typeNode, Line: line,
+	})
+	if err != nil {
+		panic(err)
 	}
+}
+
+func tsCompositeTypeNames(node *sitter.Node, src []byte) []string {
+	if node == nil {
+		return nil
+	}
+	switch node.Type() {
+	case "type_identifier", "nested_type_identifier":
+		return []string{strings.TrimSpace(node.Content(src))}
+	}
+	names := make([]string, 0, node.NamedChildCount())
+	for i := 0; i < int(node.NamedChildCount()); i++ {
+		names = append(names, tsCompositeTypeNames(node.NamedChild(i), src)...)
+	}
+	return names
+}
+
+func tsDeclaredTypeRef(raw string) basetypes.DeclaredTypeRef {
+	raw = tsNormalizeTypeAnnotation(raw)
+	if raw == "" {
+		return basetypes.DeclaredTypeRef{Annotation: basetypes.TypeAnnotationAbsent, Evidence: basetypes.TypeEvidence{Level: basetypes.TypeEvidenceUnavailable, Source: "missing_annotation", Language: basetypes.LanguageTypeScript}, Reason: basetypes.TypeDecisionMissingAnnotation}
+	}
+	evidence := basetypes.TypeEvidence{Level: basetypes.TypeEvidenceDeclared, Source: "ast_annotation", Language: basetypes.LanguageTypeScript}
+	if tsCompositeDeclaredType(raw) {
+		shape := basetypes.DeclaredTypeShapeAnonymousComposite
+		if len(splitTSUnionType(raw)) > 1 {
+			shape = basetypes.DeclaredTypeShapeUnion
+			if strings.Contains(raw, "&") {
+				shape = basetypes.DeclaredTypeShapeIntersection
+			}
+		}
+		return basetypes.DeclaredTypeRef{Raw: raw, Shape: shape, Annotation: basetypes.TypeAnnotationComposite, Evidence: evidence, Reason: basetypes.TypeDecisionCompositeType}
+	}
+	name := raw
+	shape := basetypes.DeclaredTypeShapeNamed
+	if index := strings.IndexByte(name, '<'); index > 0 && strings.HasSuffix(name, ">") {
+		name = strings.TrimSpace(name[:index])
+		shape = basetypes.DeclaredTypeShapeNamedGeneric
+	}
+	return basetypes.DeclaredTypeRef{
+		Raw: raw, Target: basetypes.ToNode{NodeKind: basetypes.KindType, Name: name, Language: basetypes.LanguageTypeScript},
+		Classification: basetypes.UnresolvedTargetClassification(), Shape: shape,
+		Annotation: basetypes.TypeAnnotationExplicit, Evidence: evidence,
+		EmitEdge: true, Reason: basetypes.TypeDecisionUnresolvedTarget,
+	}
+}
+
+func tsCompositeDeclaredType(raw string) bool {
+	if len(splitTSUnionType(raw)) > 1 || strings.HasSuffix(raw, "[]") {
+		return true
+	}
+	trimmed := strings.TrimSpace(raw)
+	return strings.HasPrefix(trimmed, "[") || strings.HasPrefix(trimmed, "{") ||
+		strings.Contains(trimmed, "=>") || strings.HasPrefix(trimmed, "(")
 }
 
 // emitTSGenericParamNodes emits generic parameter nodes (KindGenericParam) + EdgeMemberOf + EdgeTypedAs
@@ -173,15 +243,10 @@ func (h *TSHandler) emitTSGenericParamNodes(ownerID string, decl *sitter.Node, s
 		// generic constraint type reference: <T extends SomeType> where SomeType is the typed_as target
 		if b := tp["bound"]; b != "" {
 			for _, boundName := range langutils.GenericBoundNames(b, "") {
-				canon := canonicalizeTSTypeRef(boundName)
-				if canon == "" {
-					continue
-				}
-				result.AddEdge(em.Edge(tsemitter.EdgeSpec{
-					From: gpID, To: basetypes.ToNode{NodeKind: basetypes.KindType, Name: canon, IsResolved: false},
-					Kind: basetypes.EdgeTypedAs, SourceFile: filePath, Line: line,
-					Origin: basetypes.OriginASTInferred,
-				}))
+				langutils.MustEmitDeclaredTypeEdge(em, langutils.DeclaredTypeEdgeSpec{
+					From: gpID, Kind: basetypes.EdgeTypedAs, Ref: tsDeclaredTypeRef(boundName),
+					SourceFile: filePath, Line: line, Origin: basetypes.OriginASTInferred,
+				})
 			}
 		}
 	}

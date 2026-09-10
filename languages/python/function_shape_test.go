@@ -250,4 +250,67 @@ def find(key: str) -> Optional[str]:
 	if funcID == "" {
 		t.Fatal("expected function node 'find'")
 	}
+	for _, edge := range result.Edges {
+		if edge.Kind == basetypes.EdgeReturns && edge.From == funcID {
+			t.Fatalf("Optional return emitted declaration edge: %#v", edge)
+		}
+	}
+}
+
+func TestPythonDeclaredTypeStates(t *testing.T) {
+	src := []byte(`from typing import Dict, Union
+
+def typed(value: int) -> Dict[str, int]:
+    return {}
+
+def untyped(value):
+    return value
+
+def composite(value: Union[str, int]) -> str | None:
+    return None
+`)
+	result, err := NewPythonExtractor().Extract("states.py", src, nil)
+	if err != nil {
+		t.Fatal(err)
+	}
+	wantEdges := map[string]string{"value@3": "int", "typed@return": "Dict"}
+	for _, edge := range result.Edges {
+		if edge == nil || (edge.Kind != basetypes.EdgeTypedAs && edge.Kind != basetypes.EdgeReturns) {
+			continue
+		}
+		from := basetypes.ToNodeFromID(edge.From)
+		key := from.Name
+		if edge.Kind == basetypes.EdgeTypedAs {
+			switch from.StartLine {
+			case 3:
+				key += "@3"
+			case 6:
+				key += "@6"
+			case 9:
+				key += "@9"
+			}
+		}
+		if edge.Kind == basetypes.EdgeReturns {
+			key = from.Name + "@return"
+		}
+		if key == "value@6" || key == "value@9" || key == "composite@return" {
+			t.Fatalf("non-declaration Python type emitted edge: key=%s edge=%#v", key, edge)
+		}
+		if expected, ok := wantEdges[key]; ok {
+			if target := basetypes.ToNodeFromID(edge.To); target.Name != expected {
+				t.Fatalf("%s target = %q, want %q", key, target.Name, expected)
+			}
+			delete(wantEdges, key)
+		}
+	}
+	if len(wantEdges) != 0 {
+		t.Fatalf("missing declared type edges: %#v", wantEdges)
+	}
+	for _, node := range result.Nodes {
+		if node.Kind == basetypes.KindParam && node.Name == "value" && node.StartLine == 6 {
+			if node.Meta[basetypes.MetaTypeAnnotationState] != "absent" || node.Meta[basetypes.MetaTypeDecisionReason] != "missing_annotation" {
+				t.Fatalf("untyped parameter metadata = %#v", node.Meta)
+			}
+		}
+	}
 }

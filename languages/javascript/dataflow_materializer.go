@@ -48,13 +48,34 @@ func (w *jsFlowWalker) recordJSCallResult(node *sitter.Node, target string, line
 	if functionNode == nil {
 		return
 	}
-	callee := jsCallTarget(functionNode, w.src)
+	callee := w.resolveJSFlowCallTarget(functionNode)
 	if callee.Name == "" && callee.ID == "" {
 		return
 	}
 	fact := basetypes.CallFact{Caller: w.ownerID, Callee: w.em.ToNodeID(callee), CalleeNode: callee, CallLine: line, BaseComplete: true}
 	fact.ResultFacts = []basetypes.CallResultFact{{Target: target, Position: 0}}
 	w.facts.AddCall(fact)
+}
+
+func (w *jsFlowWalker) resolveJSFlowCallTarget(functionNode *sitter.Node) basetypes.ToNode {
+	if functionNode != nil && functionNode.Type() == "member_expression" {
+		object := functionNode.ChildByFieldName("object")
+		property := functionNode.ChildByFieldName("property")
+		receiver, method := w.resolveExprType(object), ""
+		if property != nil {
+			method = property.Content(w.src)
+		}
+		for _, node := range w.em.Result.Nodes {
+			if node == nil || node.Kind != basetypes.KindMethod || node.Name != method {
+				continue
+			}
+			nodeReceiver, _ := node.Meta[basetypes.MetaReceiver].(string)
+			if nodeReceiver == receiver {
+				return basetypes.ToNodeFromID(node.ID)
+			}
+		}
+	}
+	return jsCallTarget(functionNode, w.src)
 }
 
 // materializeJSBaseFacts emits JavaScript basic edges from collected facts.

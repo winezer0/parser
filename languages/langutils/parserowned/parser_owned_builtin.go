@@ -106,7 +106,7 @@ func isBuiltinTypeEndpoint(edge *basetypes.Edge, tn basetypes.ToNode, fallbackLa
 	if edge == nil || tn.Name == "" || !isTypeContextEdge(edge.Kind) {
 		return false
 	}
-	if tn.NodeKind != basetypes.KindType && tn.NodeKind != basetypes.KindFunction {
+	if tn.NodeKind != basetypes.KindType {
 		return false
 	}
 	lang := nonEmptyString(tn.Language, fallbackLang)

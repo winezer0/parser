@@ -38,19 +38,23 @@ function calculateTotal($price, $quantity) {
 		t.Fatal("expected function node 'calculateTotal' not found")
 	}
 
-	// Find TypedAs edges emitted from the function (pointing to float and int).
+	// Find TypedAs edges emitted from the documented parameters.
 	var typedAsEdges []*basetypes.Edge
 	for _, e := range result.Edges {
-		if e.Kind == basetypes.EdgeTypedAs && e.From == funcNode.ID {
+		from := basetypes.ToNodeFromID(e.From)
+		if e.Kind == basetypes.EdgeTypedAs && from.NodeKind == basetypes.KindParam && (from.Name == "price" || from.Name == "quantity") {
 			typedAsEdges = append(typedAsEdges, e)
 		}
 	}
 	if len(typedAsEdges) < 2 {
-		t.Fatalf("expected at least 2 TypedAs edges from function, got %d", len(typedAsEdges))
+		t.Fatalf("expected documented parameter TypedAs edges, got %d", len(typedAsEdges))
 	}
 	// Verify @param float.
 	var foundFloat, foundInt bool
 	for _, e := range typedAsEdges {
+		if e.Meta[basetypes.MetaTypeEvidence] != string(basetypes.TypeEvidenceAnnotated) {
+			t.Fatalf("PHPDoc edge evidence = %#v", e.Meta)
+		}
 		toNode := basetypes.ToNodeFromID(e.To)
 		if toNode.Name == "float" {
 			foundFloat = true
@@ -117,12 +121,13 @@ class Calculator {
 
 	var typedAsCount int
 	for _, e := range result.Edges {
-		if e.Kind == basetypes.EdgeTypedAs && e.From == methodNode.ID {
+		from := basetypes.ToNodeFromID(e.From)
+		if e.Kind == basetypes.EdgeTypedAs && from.NodeKind == basetypes.KindParam && (from.Name == "a" || from.Name == "b") {
 			typedAsCount++
 		}
 	}
-	if typedAsCount < 1 {
-		t.Fatalf("expected at least 1 TypedAs edge from method, got %d", typedAsCount)
+	if typedAsCount != 2 {
+		t.Fatalf("expected 2 documented parameter TypedAs edges, got %d", typedAsCount)
 	}
 }
 

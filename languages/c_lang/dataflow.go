@@ -163,15 +163,9 @@ func (w *cFlowWalker) seedCParams(fn *sitter.Node) {
 				Kind: basetypes.EdgeParamOf, SourceFile: w.filePath, Line: startLine,
 			}))
 			if typeNode := p.ChildByFieldName("type"); typeNode != nil {
-				typeName := strings.TrimSpace(typeNode.Content(w.src))
-				if typeName != "" {
-					w.em.Result.AddEdge(w.em.Edge(tsemitter.EdgeSpec{
-						From: paramID,
-						To:   basetypes.ToNode{NodeKind: basetypes.KindFunction, Name: typeName, IsResolved: false},
-						Kind: basetypes.EdgeTypedAs, SourceFile: w.filePath, Line: startLine,
-						Origin: basetypes.OriginASTInferred,
-					}))
-				}
+				ref := cDeclaredTypeRef(cParameterTypeText(p, w.src), typeNode.Content(w.src))
+				langutils.MustEmitDeclaredTypeEdge(w.em, langutils.DeclaredTypeEdgeSpec{From: paramID, Kind: basetypes.EdgeTypedAs, Ref: ref, SourceFile: w.filePath, SourceNode: typeNode, Line: startLine, Origin: basetypes.OriginASTInferred})
+				emitCCompositeTypeReferences(paramID, ref, p, w.em, startLine)
 			}
 		}
 		w.scope.bindings[name] = []string{paramID}

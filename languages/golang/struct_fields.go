@@ -200,16 +200,12 @@ func (h *GoHandler) emitGoFieldNode(decl, anchor *sitter.Node, fieldName, fieldT
 
 // emitGoFieldTypeEdge emits typed_as for named struct field types.
 func (h *GoHandler) emitGoFieldTypeEdge(fieldID string, typeNode *sitter.Node, ctx goStructFieldEmitCtx) {
-	if fieldID == "" || !isGoDirectNamedType(typeNode) {
+	if fieldID == "" {
 		return
 	}
-	typeName := typeNode.Content(ctx.src)
-	alias, target := splitGoQualifiedType(typeName)
-	if target != "" {
-		h.emitTypeRefEdge(fieldID, target, alias, ctx.em.FilePath, int(typeNode.StartPoint().Row)+1, basetypes.EdgeTypedAs, ctx.em)
-		return
-	}
-	h.emitGoTypedAsEdge(fieldID, typeName, ctx.em.FilePath, int(typeNode.StartPoint().Row)+1, ctx.em)
+	h.emitGoDeclaredTypeEdge(fieldID, basetypes.EdgeTypedAs, typeNode, goDeclaredTypeContext{
+		src: ctx.src, filePath: ctx.em.FilePath, em: ctx.em,
+	}, int(typeNode.StartPoint().Row)+1, nil)
 }
 
 // embeddedFieldName returns the trailing identifier of the embedded field type

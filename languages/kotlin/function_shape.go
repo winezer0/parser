@@ -2,6 +2,7 @@ package kotlin
 
 import (
 	"strings"
+	"unicode"
 
 	"github.com/winezer0/parser/basetypes"
 	"github.com/winezer0/parser/languages/langutils"
@@ -53,21 +54,92 @@ func (h *KtHandler) emitKotlinFunctionShapeSubGraph(ownerID string, declNode *si
 		result.AddEdge(em.Edge(tsemitter.EdgeSpec{From: paramNode.ID, To: basetypes.ToNodeFromID(ownerID), Kind: basetypes.EdgeParamOf, SourceFile: filePath, Line: startLine, Origin: basetypes.OriginASTResolved}))
 		// Extract the parameter type and emit the typed_as edge
 		typeName := kotlinParamType(declNode, name, src)
-		if typeName != "" {
-			result.AddEdge(em.Edge(tsemitter.EdgeSpec{
-				From: paramNode.ID, To: basetypes.ToNode{NodeKind: basetypes.KindType, Name: typeName, Language: basetypes.LanguageKotlin, IsResolved: false},
-				Kind: basetypes.EdgeTypedAs, SourceFile: filePath, Line: startLine, Origin: basetypes.OriginASTInferred,
-			}))
-		}
+		ref := kotlinDeclaredTypeRef(typeName)
+		langutils.MustEmitDeclaredTypeEdge(em, langutils.DeclaredTypeEdgeSpec{From: paramNode.ID, Kind: basetypes.EdgeTypedAs, Ref: ref, SourceFile: filePath, SourceNode: param, Line: startLine, Origin: basetypes.OriginASTInferred})
+		emitKotlinCompositeTypeReferences(paramNode.ID, ref, param, src, em, startLine)
 		pos++
 	}
 	// Emit return type edge
 	if ret := kotlinReturnType(declNode, src); ret != "" {
-		result.AddEdge(em.Edge(tsemitter.EdgeSpec{
-			From: ownerID, To: basetypes.ToNode{NodeKind: basetypes.KindType, Name: ret, Language: basetypes.LanguageKotlin, IsResolved: false},
-			Kind: basetypes.EdgeReturns, SourceFile: filePath, Line: declLine, Origin: basetypes.OriginASTInferred,
-		}))
+		position := 0
+		ref := kotlinDeclaredTypeRef(ret)
+		langutils.MustEmitDeclaredTypeEdge(em, langutils.DeclaredTypeEdgeSpec{From: ownerID, Kind: basetypes.EdgeReturns, Ref: ref, SourceFile: filePath, Line: declLine, ReturnPosition: &position, Origin: basetypes.OriginASTInferred})
+		emitKotlinRawCompositeTypeReferences(ownerID, ref, em, declLine)
 	}
+}
+
+func emitKotlinRawCompositeTypeReferences(from string, ref basetypes.DeclaredTypeRef, em *tsemitter.NodeEmitter, line int) {
+	if ref.Annotation != basetypes.TypeAnnotationComposite {
+		return
+	}
+	names := strings.FieldsFunc(ref.Raw, func(r rune) bool {
+		return !unicode.IsLetter(r) && !unicode.IsDigit(r) && r != '_' && r != '.'
+	})
+	names = filterKotlinTypeNames(names)
+	if _, err := langutils.EmitDeclaredTypeReferences(em, langutils.DeclaredTypeReferenceSpec{
+		From: from, Names: names, Raw: ref.Raw, Language: basetypes.LanguageKotlin, SourceFile: em.FilePath, Line: line,
+	}); err != nil {
+		panic(err)
+	}
+}
+
+func filterKotlinTypeNames(names []string) []string {
+	filtered := names[:0]
+	for _, name := range names {
+		switch name {
+		case "suspend", "in", "out", "reified", "where":
+			continue
+		default:
+			filtered = append(filtered, name)
+		}
+	}
+	return filtered
+}
+
+func emitKotlinCompositeTypeReferences(from string, ref basetypes.DeclaredTypeRef, node *sitter.Node, src []byte, em *tsemitter.NodeEmitter, line int) {
+	if ref.Annotation != basetypes.TypeAnnotationComposite {
+		return
+	}
+	if _, err := langutils.EmitDeclaredTypeReferences(em, langutils.DeclaredTypeReferenceSpec{
+		From: from, Names: kotlinCompositeTypeNames(node, src), Raw: ref.Raw,
+		Language: basetypes.LanguageKotlin, SourceFile: em.FilePath, SourceNode: node, Line: line,
+	}); err != nil {
+		panic(err)
+	}
+}
+
+func kotlinCompositeTypeNames(node *sitter.Node, src []byte) []string {
+	if node == nil {
+		return nil
+	}
+	if node.Type() == "user_type" || node.Type() == "type_identifier" {
+		return []string{strings.TrimSpace(node.Content(src))}
+	}
+	names := make([]string, 0, node.NamedChildCount())
+	for index := 0; index < int(node.NamedChildCount()); index++ {
+		names = append(names, kotlinCompositeTypeNames(node.NamedChild(index), src)...)
+	}
+	return names
+}
+
+func kotlinDeclaredTypeRef(raw string) basetypes.DeclaredTypeRef {
+	raw = strings.TrimSpace(raw)
+	evidence := basetypes.TypeEvidence{Level: basetypes.TypeEvidenceDeclared, Source: "ast_annotation", Language: basetypes.LanguageKotlin}
+	if raw == "" {
+		return basetypes.DeclaredTypeRef{Annotation: basetypes.TypeAnnotationAbsent, Evidence: evidence, Reason: basetypes.TypeDecisionMissingAnnotation}
+	}
+	if strings.Contains(raw, "->") || strings.HasPrefix(raw, "(") {
+		return basetypes.DeclaredTypeRef{Raw: raw, Shape: basetypes.DeclaredTypeShapeFunction, Annotation: basetypes.TypeAnnotationComposite, Evidence: evidence, Reason: basetypes.TypeDecisionCompositeType}
+	}
+	name := strings.TrimSuffix(raw, "?")
+	shape, modifiers := basetypes.DeclaredTypeShapeNamed, []string(nil)
+	if strings.HasSuffix(raw, "?") {
+		shape, modifiers = basetypes.DeclaredTypeShapeDecoratedNamed, []string{"nullable"}
+	}
+	if index := strings.IndexByte(name, '<'); index > 0 {
+		name, shape = strings.TrimSpace(name[:index]), basetypes.DeclaredTypeShapeNamedGeneric
+	}
+	return basetypes.DeclaredTypeRef{Raw: raw, Target: basetypes.ToNode{NodeKind: basetypes.KindType, Name: name, Language: basetypes.LanguageKotlin}, Classification: basetypes.UnresolvedTargetClassification(), Shape: shape, Modifiers: modifiers, Annotation: basetypes.TypeAnnotationExplicit, Evidence: evidence, EmitEdge: name != "", Reason: basetypes.TypeDecisionUnresolvedTarget}
 }
 
 func kotlinParameterNameNode(param *sitter.Node) *sitter.Node {

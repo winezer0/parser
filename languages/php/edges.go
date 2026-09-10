@@ -4,6 +4,7 @@ import (
 	"strings"
 
 	"github.com/winezer0/parser/basetypes"
+	"github.com/winezer0/parser/languages/langutils"
 	"github.com/winezer0/parser/tsemitter"
 	sitter "github.com/winezer0/parser/tsitter"
 )
@@ -110,11 +111,11 @@ func (h *PhpHandler) extractMethod(node *sitter.Node, src []byte, em *tsemitter.
 		return
 	}
 	h.emitPHPFunctionShape(node, src, methodNode)
-	h.emitPHPDocCallableTypeEdges(node, src, em.FilePath, methodNode.ID, em.Result, em)
 	em.Result.AddNode(methodNode)
 	em.Result.AddEdge(em.Edge(tsemitter.EdgeSpec{From: em.FileID, To: basetypes.ToNode{ID: methodNode.ID, IsResolved: true}, Kind: basetypes.EdgeDefines, Line: int(node.StartPoint().Row) + 1}))
 	em.Result.AddEdge(em.Edge(tsemitter.EdgeSpec{From: methodNode.ID, To: basetypes.ToNode{ID: ownerID, IsResolved: true}, Kind: basetypes.EdgeMemberOf, Line: int(node.StartPoint().Row) + 1}))
 	h.emitPHPFunctionShapeSubGraph(methodNode.ID, node, src, em, int(node.StartPoint().Row)+1)
+	h.emitPHPDocCallableTypeEdges(node, src, methodNode.ID, em)
 	if name == "__construct" {
 		h.extractPromotedProperties(node, src, em, ownerName, ownerID)
 	}
@@ -264,14 +265,19 @@ func phpEmitPropertyTypeEdge(fieldID, fieldType string, typePriority, line int, 
 		return
 	}
 	origin := basetypes.OriginASTInferred
+	level := basetypes.TypeEvidenceAnnotated
+	source := "doc_annotation"
 	if typePriority == phpPropertyTypeDeclared {
 		origin = basetypes.OriginASTResolved
+		level = basetypes.TypeEvidenceDeclared
+		source = "ast_annotation"
 	}
-	edge := em.Edge(tsemitter.EdgeSpec{From: fieldID, To: basetypes.ToNode{
-		Name: strings.TrimSpace(fieldType), Language: basetypes.LanguagePHP,
-		NodeKind: basetypes.KindType, IsResolved: false,
-	}, Kind: basetypes.EdgeTypedAs, Line: line, Origin: origin})
-	em.Result.AddEdge(edge)
+	ref := phpDeclaredTypeRef(fieldType, level, source)
+	langutils.MustEmitDeclaredTypeEdge(em, langutils.DeclaredTypeEdgeSpec{
+		From: fieldID, Kind: basetypes.EdgeTypedAs,
+		Ref: ref, Line: line, Origin: origin,
+	})
+	emitPHPCompositeTypeReferences(fieldID, ref, em, line)
 }
 
 // phpPropertyNodeName extracts a static field name from a property or promoted parameter node.

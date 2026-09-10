@@ -114,6 +114,141 @@ func Now() time.Time {
 	}
 }
 
+func TestGoReturnEdgesUseASTSlots(t *testing.T) {
+	src := []byte(`package foo
+
+type User struct{}
+
+func Load() (first, second User, err error) {
+	return User{}, User{}, nil
+}
+`)
+	result, err := NewGoExtractor().Extract("slots.go", src, nil)
+	if err != nil {
+		t.Fatal(err)
+	}
+	want := []string{"User", "User", "error"}
+	got := make([]string, len(want))
+	seen := make([]bool, len(want))
+	for _, edge := range result.Edges {
+		if edge == nil || edge.Kind != basetypes.EdgeReturns {
+			continue
+		}
+		position, ok := edge.Meta[basetypes.MetaReturnPosition].(int)
+		if !ok || position < 0 || position >= len(want) {
+			t.Fatalf("invalid return position: %#v", edge.Meta)
+		}
+		got[position] = basetypes.ToNodeFromID(edge.To).Name
+		seen[position] = true
+	}
+	for position := range want {
+		if !seen[position] || got[position] != want[position] {
+			t.Fatalf("return slot %d = %q present=%v, want %q", position, got[position], seen[position], want[position])
+		}
+	}
+}
+
+func TestGoReturnEdgesRejectAnonymousCompositeTypes(t *testing.T) {
+	src := []byte(`package foo
+
+type User struct{}
+
+func Values() ([]User, map[string]User, chan User, func() User) {
+	return nil, nil, nil, nil
+}
+`)
+	result, err := NewGoExtractor().Extract("composite.go", src, nil)
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, edge := range result.Edges {
+		if edge != nil && edge.Kind == basetypes.EdgeReturns {
+			t.Fatalf("anonymous composite return emitted type edge: %#v", edge)
+		}
+	}
+	refs := 0
+	for _, edge := range result.Edges {
+		if edge != nil && edge.Kind == basetypes.EdgeReferences && basetypes.ToNodeFromID(edge.To).Name == "User" && edge.Meta[basetypes.MetaRefContext] == basetypes.RefContextType {
+			refs++
+		}
+	}
+	if refs == 0 {
+		t.Fatal("anonymous composite returns did not retain User references")
+	}
+}
+
+func TestGoReturnEdgesKeepNamedOuterTypes(t *testing.T) {
+	src := []byte(`package foo
+
+type User struct{}
+type Box[T any] struct{ Value T }
+
+func Values() (*User, Box[User]) {
+	return nil, Box[User]{}
+}
+`)
+	result, err := NewGoExtractor().Extract("named.go", src, nil)
+	if err != nil {
+		t.Fatal(err)
+	}
+	want := map[int]struct {
+		name  string
+		raw   string
+		shape string
+	}{
+		0: {name: "User", raw: "*User", shape: "decorated_named"},
+		1: {name: "Box", raw: "Box[User]", shape: "named_generic"},
+	}
+	for _, edge := range result.Edges {
+		if edge == nil || edge.Kind != basetypes.EdgeReturns {
+			continue
+		}
+		position, ok := edge.Meta[basetypes.MetaReturnPosition].(int)
+		if !ok {
+			t.Fatalf("missing return position: %#v", edge)
+		}
+		expected, ok := want[position]
+		if !ok {
+			t.Fatalf("unexpected return position %d", position)
+		}
+		if target := basetypes.ToNodeFromID(edge.To); target.Name != expected.name {
+			t.Fatalf("return %d target = %q, want %q", position, target.Name, expected.name)
+		}
+		if edge.Meta[basetypes.MetaDeclaredType] != expected.raw || edge.Meta[basetypes.MetaTypeShape] != expected.shape {
+			t.Fatalf("return %d metadata = %#v", position, edge.Meta)
+		}
+		delete(want, position)
+	}
+	if len(want) != 0 {
+		t.Fatalf("missing return slots: %#v", want)
+	}
+}
+
+func TestGoPointerFieldUsesDeclaredTypeContract(t *testing.T) {
+	src := []byte(`package foo
+
+type User struct{}
+type Holder struct { Value *User }
+`)
+	result, err := NewGoExtractor().Extract("field.go", src, nil)
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, edge := range result.Edges {
+		if edge == nil || edge.Kind != basetypes.EdgeTypedAs || basetypes.ToNodeFromID(edge.From).Name != "Value" {
+			continue
+		}
+		if target := basetypes.ToNodeFromID(edge.To); target.Name != "User" {
+			t.Fatalf("field target = %q, want User", target.Name)
+		}
+		if edge.Meta[basetypes.MetaTypeModifier] != "pointer" || edge.Meta[basetypes.MetaPointerDepth] != 1 {
+			t.Fatalf("field metadata = %#v", edge.Meta)
+		}
+		return
+	}
+	t.Fatal("pointer field typed_as edge not found")
+}
+
 func findGoParamNode(nodes []*basetypes.Node, name string) *basetypes.Node {
 	for _, node := range nodes {
 		if node != nil && node.Kind == basetypes.KindParam && node.Name == name {

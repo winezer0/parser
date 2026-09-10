@@ -139,6 +139,11 @@ func TestExtractFunctionShapeReturnType(t *testing.T) {
 	if _, ok := funcNode.Meta[basetypes.MetaReturnType]; ok {
 		t.Fatal("expected no return_type in JS function meta (no type annotation)")
 	}
+	for _, edge := range result.Edges {
+		if edge.Kind == basetypes.EdgeTypedAs || edge.Kind == basetypes.EdgeReturns {
+			t.Fatalf("untyped JavaScript signature emitted declaration type edge: %#v", edge)
+		}
+	}
 }
 
 func TestExtractFunctionShapeNoParams(t *testing.T) {

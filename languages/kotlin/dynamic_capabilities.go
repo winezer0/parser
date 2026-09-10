@@ -2,6 +2,7 @@ package kotlin
 
 import (
 	"github.com/winezer0/parser/basetypes"
+	"github.com/winezer0/parser/languages/langutils"
 	"github.com/winezer0/parser/tsemitter"
 )
 
@@ -24,13 +25,7 @@ func (h *KtHandler) ProcessCalls(src []byte, em *tsemitter.NodeEmitter, ctx *bas
 }
 
 func (h *KtHandler) emitKotlinTypedAsEdge(fromID string, rawType string, line int, em *tsemitter.NodeEmitter) {
-	typeName := normalizeKotlinTypeName(rawType)
-	if typeName == "" {
-		return
-	}
-	toNode := basetypes.ToNode{NodeKind: basetypes.KindType, Name: typeName, Language: basetypes.LanguageKotlin, IsResolved: false}
-	em.Result.AddEdge(em.Edge(tsemitter.EdgeSpec{
-		From: fromID, To: toNode, Kind: basetypes.EdgeTypedAs, Line: line,
-		Origin: basetypes.OriginASTInferred, Classification: basetypes.TargetClassification{State: basetypes.ResolutionUnresolved},
-	}))
+	ref := kotlinDeclaredTypeRef(rawType)
+	langutils.MustEmitDeclaredTypeEdge(em, langutils.DeclaredTypeEdgeSpec{From: fromID, Kind: basetypes.EdgeTypedAs, Ref: ref, SourceFile: em.FilePath, Line: line, Origin: basetypes.OriginASTInferred})
+	emitKotlinRawCompositeTypeReferences(fromID, ref, em, line)
 }

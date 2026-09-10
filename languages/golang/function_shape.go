@@ -4,7 +4,6 @@ import (
 	"strings"
 
 	"github.com/winezer0/parser/basetypes"
-	"github.com/winezer0/parser/langmeta/stdlib"
 	"github.com/winezer0/parser/prequery"
 	"github.com/winezer0/parser/tsemitter"
 	sitter "github.com/winezer0/parser/tsitter"
@@ -87,34 +86,9 @@ func (h *GoHandler) emitSingleParam(ctx *goParamEmitCtx, decl *sitter.Node) {
 
 // emitParamTypeEdge binds a parameter to its named type and keeps pointer syntax as metadata.
 func (h *GoHandler) emitParamTypeEdge(paramID string, typeNode *sitter.Node, src []byte, em *tsemitter.NodeEmitter, line int, imports map[string]string) {
-	targetNode, pointerDepth := goNamedParamType(typeNode)
-	if targetNode == nil {
-		return
-	}
-	rawType := strings.TrimSpace(typeNode.Content(src))
-	typeName := canonicalizeGoTypeRef(targetNode.Content(src))
-	if typeName == "" {
-		return
-	}
-	alias, qualifiedName := splitGoQualifiedType(targetNode.Content(src))
-	if qualifiedName != "" {
-		typeName = qualifiedName
-	}
-	pkgName := alias
-	if importPath := strings.TrimSpace(imports[alias]); importPath != "" {
-		pkgName = importPath
-	}
-	toNode := h.resolveTypeToNode(typeName, pkgName, paramTypeLookupFile(alias, em.FilePath), em)
-	meta := map[string]any{basetypes.MetaDeclaredType: rawType}
-	if pointerDepth > 0 {
-		meta[basetypes.MetaTypeModifier] = "pointer"
-		meta[basetypes.MetaPointerDepth] = pointerDepth
-	}
-	edge := em.Edge(tsemitter.EdgeSpec{
-		From: paramID, To: toNode, Kind: basetypes.EdgeTypedAs, Line: line, Meta: meta,
-		Origin: basetypes.OriginASTInferred, Classification: goTypeEdgeClassification(pkgName, toNode),
-	})
-	em.Result.AddEdge(edge)
+	h.emitGoDeclaredTypeEdge(paramID, basetypes.EdgeTypedAs, typeNode, goDeclaredTypeContext{
+		src: src, imports: imports, filePath: em.FilePath, em: em,
+	}, line, nil)
 }
 
 // goNamedParamType unwraps pointer syntax and returns a named parameter type.
@@ -146,47 +120,61 @@ func paramTypeLookupFile(alias, filePath string) string {
 }
 
 func (h *GoHandler) emitGoReturnEdges(ownerID string, resultCap *prequery.CapturedNode, src []byte, em *tsemitter.NodeEmitter, line int, imports map[string]string) {
-	if resultCap == nil || resultCap.Text == "" {
+	if resultCap == nil || resultCap.Node == nil {
 		return
 	}
-	types := splitGoReturnTypes(resultCap.Text)
-	for i, t := range types {
-		toNode, classification := goReturnTypeToNode(t, imports)
-		if toNode.Name == "" {
-			continue
-		}
-		meta := map[string]any(nil)
-		if len(types) > 1 {
-			meta = map[string]any{basetypes.MetaReturnPosition: i}
-		}
-		edge := em.Edge(tsemitter.EdgeSpec{From: ownerID, To: toNode, Kind: basetypes.EdgeReturns, Line: line, Meta: meta, Classification: classification, Origin: basetypes.OriginASTInferred})
-
-		em.Result.AddEdge(edge)
+	ctx := goDeclaredTypeContext{src: src, imports: imports, filePath: em.FilePath, em: em}
+	for _, slot := range goReturnTypeSlots(resultCap.Node) {
+		position := slot.position
+		h.emitGoDeclaredTypeEdge(ownerID, basetypes.EdgeReturns, slot.typeNode, ctx, line, &position)
 	}
 }
 
-func goReturnTypeToNode(raw string, imports map[string]string) (basetypes.ToNode, basetypes.TargetClassification) {
-	typeName := canonicalizeGoTypeRef(raw)
-	if typeName == "" {
-		return basetypes.ToNode{}, basetypes.UnresolvedTargetClassification()
+type goReturnTypeSlot struct {
+	typeNode *sitter.Node
+	position int
+}
+
+func goReturnTypeSlots(resultNode *sitter.Node) []goReturnTypeSlot {
+	if resultNode == nil {
+		return nil
 	}
-	toNode := basetypes.ToNode{
-		NodeKind:   basetypes.KindType,
-		Name:       typeName,
-		Language:   basetypes.LanguageGo,
-		IsResolved: false,
+	if resultNode.Type() != "parameter_list" {
+		return []goReturnTypeSlot{{typeNode: resultNode}}
 	}
-	alias, name := splitGoQualifiedType(raw)
-	if alias == "" || name == "" {
-		return toNode, basetypes.UnresolvedTargetClassification()
+	slots := make([]goReturnTypeSlot, 0, resultNode.NamedChildCount())
+	for i := 0; i < int(resultNode.NamedChildCount()); i++ {
+		declaration := resultNode.NamedChild(i)
+		if declaration == nil {
+			continue
+		}
+		typeNode := declaration.ChildByFieldName("type")
+		if typeNode == nil {
+			typeNode = declaration
+		}
+		count := goReturnDeclarationArity(declaration, typeNode)
+		for j := 0; j < count; j++ {
+			slots = append(slots, goReturnTypeSlot{typeNode: typeNode, position: len(slots)})
+		}
 	}
-	importPath := imports[alias]
-	if !stdlib.IsStdLib(basetypes.LanguageGo, importPath) {
-		return toNode, basetypes.UnresolvedTargetClassification()
+	return slots
+}
+
+func goReturnDeclarationArity(declaration, typeNode *sitter.Node) int {
+	if declaration == typeNode {
+		return 1
 	}
-	toNode.Name = name
-	toNode.PkgName = importPath
-	return toNode, basetypes.TargetClassification{ModuleClass: basetypes.ModuleStandardLibrary, State: basetypes.ResolutionExternal, Relation: basetypes.RelationExternalModule, Evidence: basetypes.EvidenceExplicitImport}
+	count := 0
+	for i := 0; i < int(declaration.NamedChildCount()); i++ {
+		child := declaration.NamedChild(i)
+		if child != nil && child != typeNode && child.Type() == "identifier" {
+			count++
+		}
+	}
+	if count == 0 {
+		return 1
+	}
+	return count
 }
 
 func splitGoQualifiedType(raw string) (string, string) {
@@ -201,16 +189,4 @@ func splitGoQualifiedType(raw string) (string, string) {
 		return "", ""
 	}
 	return strings.TrimSpace(parts[0]), strings.TrimSpace(parts[1])
-}
-
-// splitGoReturnTypes splits multiple return value type strings
-func splitGoReturnTypes(text string) []string {
-	s := strings.TrimSpace(text)
-	if s == "" {
-		return nil
-	}
-	if strings.HasPrefix(s, "(") && strings.HasSuffix(s, ")") {
-		s = s[1 : len(s)-1]
-	}
-	return strings.Split(s, ",")
 }

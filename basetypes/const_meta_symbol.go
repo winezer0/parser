@@ -4,32 +4,39 @@ package basetypes
 // These describe what a code symbol IS: its visibility, type, structure, modifiers, and classification.
 const (
 	// Allowed constants for MetaVisibility are defined in basetypes/const_visibility.go.
-	MetaVisibility       = "visibility"        // Symbol visibility marker; values: public/private/protected.
-	MetaFriendOwners     = "friend_owners"     // Type identities granted member access by the declaration owner.
-	MetaDoc              = "doc"               // Temporarily stores a documentation comment string.
-	MetaDocstring        = "docstring"         // Docstring.
-	MetaSectionText      = "section_text"      // Descriptive text for a code section, used for grouped display.
+	MetaVisibility   = "visibility"    // Symbol visibility marker; values: public/private/protected.
+	MetaFriendOwners = "friend_owners" // Type identities granted member access by the declaration owner.
+	MetaDoc          = "doc"           // Temporarily stores a documentation comment string.
+	MetaDocstring    = "docstring"     // Docstring.
+	MetaSectionText  = "section_text"  // Descriptive text for a code section, used for grouped display.
 
 	// Type and structure.
-	MetaFieldType     = "field_type"     // Raw declared field type string; example: []int or *User.
-	MetaDeclaredType  = "declared_type"  // Raw declared type string; example: *http.Request.
-	MetaTypeModifier  = "type_modifier"  // Lightweight type modifier such as pointer.
-	MetaPointerDepth  = "pointer_depth"  // Number of pointer indirections in a declared type.
-	MetaReturnType    = "return_type"    // Return type string declared by a method or function.
-	MetaParams        = "params"         // List of method or function parameter names.
-	MetaSignature     = "signature"      // Function or method signature description.
-	MetaKind          = "kind"           // Node subtype such as struct, enum, class, trait, or object.
-	MetaTypeAlias     = "type_alias"     // Whether a type declaration is an alias.
-	MetaScopeParent   = "scope_parent"   // Direct parent type ID of the symbol, used to trace struct or class ownership.
-	MetaScopePkg      = "scope_pkg"      // Package name of the scope.
-	MetaReceiver      = "receiver"       // Receiver type name for a method, field, or property; in Go this is the class-like type name.
-	MetaRecvName      = "recv_name"      // Method receiver variable name rather than type; example: s.
-	MetaRecvIsPtr     = "recv_is_ptr"    // Whether a Go receiver is a pointer.
-	MetaImplTrait     = "impl_trait"     // Rust trait path in `impl Trait for Type`.
-	MetaImplFQCN      = "impl_fqcn"      // Fully qualified name of the implementation class.
-	MetaInterfaceFQCN = "interface_fqcn" // Fully qualified name of the interface.
-	MetaTableName     = "table_name"     // ORM table name.
-	MetaMemberCount   = "member_count"   // Member count.
+	MetaFieldType           = "field_type"            // Raw declared field type string; example: []int or *User.
+	MetaDeclaredType        = "declared_type"         // Raw declared type string; example: *http.Request.
+	MetaTypeShape           = "type_shape"            // Canonical declared type shape.
+	MetaTypeModifier        = "type_modifier"         // Lightweight type modifier such as pointer.
+	MetaPointerDepth        = "pointer_depth"         // Number of pointer indirections in a declared type.
+	MetaTypeAnnotationState = "type_annotation_state" // Presence and parse state of a declared type annotation.
+	MetaTypeEvidence        = "type_evidence"         // Canonical evidence level for a declared type.
+	MetaTypeEvidenceSource  = "type_evidence_source"  // Concrete evidence producer, such as ast_annotation or dataflow.
+	MetaTypeDecisionReason  = "type_decision_reason"  // Reason a declared type remains unresolved or emits no edge.
+	MetaTypeCandidateRole   = "type_candidate_role"   // Candidate slot role: value, return, receiver, or parameter.
+	MetaTypeSlots           = "type_slots"            // Target-free declared type slots preserved as []TypeSlotFact.
+	MetaReturnType          = "return_type"           // Return type string declared by a method or function.
+	MetaParams              = "params"                // List of method or function parameter names.
+	MetaSignature           = "signature"             // Function or method signature description.
+	MetaKind                = "kind"                  // Node subtype such as struct, enum, class, trait, or object.
+	MetaTypeAlias           = "type_alias"            // Whether a type declaration is an alias.
+	MetaScopeParent         = "scope_parent"          // Direct parent type ID of the symbol, used to trace struct or class ownership.
+	MetaScopePkg            = "scope_pkg"             // Package name of the scope.
+	MetaReceiver            = "receiver"              // Receiver type name for a method, field, or property; in Go this is the class-like type name.
+	MetaRecvName            = "recv_name"             // Method receiver variable name rather than type; example: s.
+	MetaRecvIsPtr           = "recv_is_ptr"           // Whether a Go receiver is a pointer.
+	MetaImplTrait           = "impl_trait"            // Rust trait path in `impl Trait for Type`.
+	MetaImplFQCN            = "impl_fqcn"             // Fully qualified name of the implementation class.
+	MetaInterfaceFQCN       = "interface_fqcn"        // Fully qualified name of the interface.
+	MetaTableName           = "table_name"            // ORM table name.
+	MetaMemberCount         = "member_count"          // Member count.
 
 	// Boolean classification markers.
 	MetaIsTest             = "is_test"              // Whether the node or edge is test-related; true means test code.

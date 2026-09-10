@@ -141,4 +141,7 @@ const (
 	// EdgeTypedAs links a variable, parameter, struct field, or constant to its declared type.
 	// It is used for queries such as "all objects using this type", with a narrower semantic scope than EdgeReferences.
 	EdgeTypedAs EdgeKind = "typed_as"
+
+	// EdgeTypeCandidate links a value to a non-declaration type candidate inferred from data flow.
+	EdgeTypeCandidate EdgeKind = "type_candidate"
 )

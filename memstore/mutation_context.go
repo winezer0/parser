@@ -37,11 +37,21 @@ func (m *MemoryStore) AddEdgeContext(ctx context.Context, e *basetypes.Edge) err
 	return mutationContext(ctx)
 }
 
+// RemoveEdgeContext removes every matching endpoint-and-kind relation while honoring cancellation.
 func (m *MemoryStore) RemoveEdgeContext(ctx context.Context, from, to string, kind basetypes.EdgeKind) (bool, error) {
 	if err := mutationContext(ctx); err != nil {
 		return false, err
 	}
 	removed := m.RemoveEdge(from, to, kind)
+	return removed, mutationContext(ctx)
+}
+
+// RemoveEdgesByKeyContext removes exact edge identities while honoring cancellation.
+func (m *MemoryStore) RemoveEdgesByKeyContext(ctx context.Context, keys []basetypes.EdgeKey) (int, error) {
+	if err := mutationContext(ctx); err != nil {
+		return 0, err
+	}
+	removed := m.RemoveEdgesByKey(keys)
 	return removed, mutationContext(ctx)
 }
 

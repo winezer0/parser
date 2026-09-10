@@ -166,6 +166,15 @@ func cExtractDeclaratorName(node *sitter.Node, src []byte) string {
 			return child.Content(src)
 		}
 	}
+	for index := 0; index < int(node.NamedChildCount()); index++ {
+		child := node.NamedChild(index)
+		if child == nil || child.Type() == "parameter_list" || child.Type() == "type_identifier" {
+			continue
+		}
+		if name := cExtractDeclaratorName(child, src); name != "" {
+			return name
+		}
+	}
 	return ""
 }
 

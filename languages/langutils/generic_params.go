@@ -50,23 +50,14 @@ func EmitGenericParams(ownerID string, typeParamsNode *sitter.Node, src []byte, 
 			Kind: basetypes.EdgeMemberOf, Line: line,
 		}))
 		constraints := genericBoundNames(bound, constraint)
-		if len(constraints) == 0 {
-			constraints = []string{basetypes.TypeNameAny}
-		}
 		for _, constraintName := range constraints {
-			toNode := basetypes.ToNode{
-				NodeKind: basetypes.KindType, Name: constraintName,
-				Language: em.Language, IsResolved: false,
-			}
-			edge := em.Edge(tsemitter.EdgeSpec{From: paramID, To: toNode, Kind: basetypes.EdgeTypedAs, Line: line, Origin: basetypes.OriginASTInferred, Classification: basetypes.TargetClassification{
-
-				// extractGenericBoundText preserves the source-level bound when the grammar does not expose a type node.
-				State: basetypes.ResolutionUnresolved}})
-
-			em.Result.AddEdge(edge)
+			ref := basetypes.DeclaredTypeRef{Raw: constraintName, Target: basetypes.ToNode{NodeKind: basetypes.KindType, Name: constraintName, Language: em.Language}, Classification: basetypes.UnresolvedTargetClassification(), Shape: basetypes.DeclaredTypeShapeNamed, Annotation: basetypes.TypeAnnotationExplicit, Evidence: basetypes.TypeEvidence{Level: basetypes.TypeEvidenceDeclared, Source: "ast_annotation", Language: em.Language}, EmitEdge: true, Reason: basetypes.TypeDecisionUnresolvedTarget}
+			MustEmitDeclaredTypeEdge(em, DeclaredTypeEdgeSpec{From: paramID, Kind: basetypes.EdgeTypedAs, Ref: ref, SourceFile: em.FilePath, SourceNode: child, Line: line, Origin: basetypes.OriginASTInferred})
 		}
 	}
 }
+
+// extractGenericBoundText preserves the source-level bound when the grammar does not expose a type node.
 
 func extractGenericBoundText(paramNode *sitter.Node, src []byte) string {
 	if paramNode == nil {

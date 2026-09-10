@@ -4,6 +4,7 @@ import (
 	"strings"
 
 	"github.com/winezer0/parser/basetypes"
+	"github.com/winezer0/parser/languages/langutils"
 	"github.com/winezer0/parser/tsemitter"
 	sitter "github.com/winezer0/parser/tsitter"
 )
@@ -17,7 +18,7 @@ func (h *PyHandler) emitPyFunctionShape(ownerID string, funcNode *sitter.Node, s
 		h.emitPyParamNodes(ownerID, params, src, em, declLine)
 	}
 	if rt := pyReturnTypeRaw(funcNode, src); rt != "" {
-		h.emitPyReturnEdges(ownerID, rt, declLine, em)
+		h.emitPyReturnEdges(ownerID, rt, pyReturnAnnotationNode(funcNode), src, declLine, em)
 	}
 	h.emitPyGenericParamNodes(ownerID, funcNode, src, em, declLine)
 }
@@ -44,9 +45,12 @@ func (h *PyHandler) emitPyParamNodes(ownerID string, paramList *sitter.Node, src
 		if name == "*args" || name == "**kwargs" {
 			meta[basetypes.MetaVariadic] = true
 		}
-		// Type metadata: parameter type text.
-		if typeText := extractPyParamTypeText(param, src); typeText != "" {
-			meta[basetypes.MetaType] = canonicalizePyTypeRef(typeText)
+		typeRef := pyDeclaredTypeRef(extractPyParamTypeText(param, src))
+		for key, value := range langutils.DeclaredTypeMetadata(typeRef) {
+			meta[key] = value
+		}
+		if typeRef.EmitEdge {
+			meta[basetypes.MetaType] = typeRef.Target.Name
 		}
 		node := em.Node(tsemitter.NodeSpec{
 			Kind: basetypes.KindParam, Name: name, FilePath: filePath, StartLine: line, EndLine: line,
@@ -107,52 +111,17 @@ func extractPyParamName(param *sitter.Node, src []byte) string {
 	return ""
 }
 
-// emitPyParamTypeEdge emits a parameter type edge.
-// When a parameter has a type annotation, it emits a typed_as edge to that type.
-// When a parameter has no type annotation, such as identifier/default_parameter/list_splat_pattern,
-// it falls back to TypeNameAny so every parameter still has a type edge.
+// emitPyParamTypeEdge emits a parameter edge only for explicit named annotations.
 func (h *PyHandler) emitPyParamTypeEdge(paramID string, param *sitter.Node, src []byte, em *tsemitter.NodeEmitter, line int) {
-	result := em.Result
 	if param == nil {
 		return
 	}
-	var typeNode *sitter.Node
-	switch param.Type() {
-	case "typed_parameter":
-		for i := 0; i < int(param.NamedChildCount()); i++ {
-			child := param.NamedChild(i)
-			if child != nil && child.Type() == "type" {
-				typeNode = child
-				break
-			}
-		}
-	case "typed_default_parameter":
-		for i := 0; i < int(param.NamedChildCount()); i++ {
-			child := param.NamedChild(i)
-			if child != nil && child.Type() == "type" {
-				typeNode = child
-				break
-			}
-		}
-	}
-	var typeName string
-	if typeNode != nil {
-		typeName = normalizePyTypeName(typeNode.Content(src))
-	}
-	if typeName == "" {
-		// No type annotation or not resolvable: fall back to TypeNameAny.
-		typeName = basetypes.TypeNameAny
-	}
-	toNode := basetypes.ToNode{
-		NodeKind: basetypes.KindType, Name: typeName,
-		Language: basetypes.LanguagePython, IsResolved: false,
-	}
-	edge := em.Edge(tsemitter.EdgeSpec{From: paramID, To: toNode, Kind: basetypes.EdgeTypedAs, Line: line, Origin: basetypes.OriginASTInferred, Classification: basetypes.TargetClassification{
-
-		// pyReturnTypeRaw gets the raw return type text of a Python function.
-		State: basetypes.ResolutionUnresolved}})
-
-	result.AddEdge(edge)
+	ref := pyDeclaredTypeRef(extractPyParamTypeText(param, src))
+	langutils.MustEmitDeclaredTypeEdge(em, langutils.DeclaredTypeEdgeSpec{
+		From: paramID, Kind: basetypes.EdgeTypedAs, Ref: ref,
+		Line: line, Origin: basetypes.OriginASTInferred,
+	})
+	emitPyCompositeTypeReferences(paramID, ref, pyAnnotationNode(param), src, em, line)
 }
 
 func pyReturnTypeRaw(funcNode *sitter.Node, src []byte) string {
@@ -168,40 +137,145 @@ func pyReturnTypeRaw(funcNode *sitter.Node, src []byte) string {
 	return ""
 }
 
-// emitPyReturnEdges emits return edges and supports PEP-604 union splitting.
-func (h *PyHandler) emitPyReturnEdges(ownerID, returnType string, line int, em *tsemitter.NodeEmitter) {
-	result := em.Result
-	types := pyResolveUnionType(returnType)
-	if len(types) == 0 {
-		// Fallback: handle it as a single type.
-		rt := canonicalizePyTypeRef(returnType)
-		if rt == "" {
-			return
-		}
-		toNode := basetypes.ToNode{
-			NodeKind: basetypes.KindType, Name: rt,
-			Language: basetypes.LanguagePython, IsResolved: false,
-		}
-		edge := em.Edge(tsemitter.EdgeSpec{From: ownerID, To: toNode, Kind: basetypes.EdgeReturns, Line: line, Origin: basetypes.OriginASTInferred, Classification: basetypes.TargetClassification{State: basetypes.ResolutionUnresolved}})
+// emitPyReturnEdges emits one declaration edge for a named return annotation.
+func (h *PyHandler) emitPyReturnEdges(ownerID, returnType string, typeNode *sitter.Node, src []byte, line int, em *tsemitter.NodeEmitter) {
+	position := 0
+	ref := pyDeclaredTypeRef(returnType)
+	langutils.MustEmitDeclaredTypeEdge(em, langutils.DeclaredTypeEdgeSpec{
+		From: ownerID, Kind: basetypes.EdgeReturns, Ref: ref,
+		Line: line, ReturnPosition: &position, Origin: basetypes.OriginASTInferred,
+	})
+	emitPyCompositeTypeReferences(ownerID, ref, typeNode, src, em, line)
+}
 
-		result.AddEdge(edge)
+func pyReturnAnnotationNode(node *sitter.Node) *sitter.Node {
+	if node == nil {
+		return nil
+	}
+	for index := 0; index < int(node.NamedChildCount()); index++ {
+		child := node.NamedChild(index)
+		if child != nil && child.Type() == "type" {
+			return child
+		}
+	}
+	return nil
+}
+
+func emitPyCompositeTypeReferences(from string, ref basetypes.DeclaredTypeRef, node *sitter.Node, src []byte, em *tsemitter.NodeEmitter, line int) {
+	if ref.Annotation != basetypes.TypeAnnotationComposite || node == nil {
 		return
 	}
-	for i, t := range types {
-		rt := canonicalizePyTypeRef(t)
-		if rt == "" {
-			continue
-		}
-		toNode := basetypes.ToNode{
-			NodeKind: basetypes.KindType, Name: rt,
-			Language: basetypes.LanguagePython, IsResolved: false,
-		}
-		edge := em.Edge(tsemitter.EdgeSpec{From: ownerID, To: toNode, Kind: basetypes.EdgeReturns, Line: line, Meta: map[string]any{basetypes.MetaPosition: i}, Origin: basetypes.OriginASTInferred, Classification: basetypes.TargetClassification{
+	if _, err := langutils.EmitDeclaredTypeReferences(em, langutils.DeclaredTypeReferenceSpec{
+		From: from, Names: pyCompositeTypeNames(node, src), Raw: ref.Raw,
+		Language: basetypes.LanguagePython, SourceFile: em.FilePath, SourceNode: node, Line: line,
+	}); err != nil {
+		panic(err)
+	}
+}
 
-			// emitPyGenericParamNodes emits generic parameter nodes (PEP-695).
-			State: basetypes.ResolutionUnresolved}})
+func pyAnnotationNode(node *sitter.Node) *sitter.Node {
+	if node == nil {
+		return nil
+	}
+	if node.Type() == "type" {
+		return node
+	}
+	for index := 0; index < int(node.NamedChildCount()); index++ {
+		if found := pyAnnotationNode(node.NamedChild(index)); found != nil {
+			return found
+		}
+	}
+	return nil
+}
 
-		result.AddEdge(edge)
+func pyCompositeTypeNames(node *sitter.Node, src []byte) []string {
+	if node == nil {
+		return nil
+	}
+	if node.Type() == "attribute" {
+		name := strings.TrimSpace(node.Content(src))
+		switch name {
+		case "typing.Optional", "typing.Union", "typing.Callable", "typing.Tuple", "typing.Literal", "typing.Concatenate":
+			return nil
+		default:
+			return []string{name}
+		}
+	}
+	if node.Type() == "identifier" {
+		name := strings.TrimSpace(node.Content(src))
+		switch name {
+		case "Optional", "Union", "Callable", "Tuple", "Literal", "Concatenate", "typing", "None":
+			return nil
+		default:
+			return []string{name}
+		}
+	}
+	names := make([]string, 0, node.NamedChildCount())
+	for index := 0; index < int(node.NamedChildCount()); index++ {
+		names = append(names, pyCompositeTypeNames(node.NamedChild(index), src)...)
+	}
+	return names
+}
+
+func pyDeclaredTypeRef(raw string) basetypes.DeclaredTypeRef {
+	raw = strings.TrimSpace(raw)
+	if raw == "" {
+		return basetypes.DeclaredTypeRef{
+			Annotation: basetypes.TypeAnnotationAbsent,
+			Evidence:   basetypes.TypeEvidence{Level: basetypes.TypeEvidenceUnavailable, Source: "missing_annotation", Language: basetypes.LanguagePython},
+			Reason:     basetypes.TypeDecisionMissingAnnotation,
+		}
+	}
+	if pyIsCompositeAnnotation(raw) {
+		return basetypes.DeclaredTypeRef{
+			Raw: raw, Shape: basetypes.DeclaredTypeShapeAnonymousComposite,
+			Annotation: basetypes.TypeAnnotationComposite,
+			Evidence:   basetypes.TypeEvidence{Level: basetypes.TypeEvidenceDeclared, Source: "ast_annotation", Language: basetypes.LanguagePython},
+			Reason:     basetypes.TypeDecisionCompositeType,
+		}
+	}
+	base := raw
+	shape := basetypes.DeclaredTypeShapeNamed
+	if index := strings.IndexByte(base, '['); index > 0 && strings.HasSuffix(base, "]") {
+		base = strings.TrimSpace(base[:index])
+		shape = basetypes.DeclaredTypeShapeNamedGeneric
+	}
+	pkgName := ""
+	name := strings.TrimSpace(base)
+	if index := strings.LastIndexByte(name, '.'); index > 0 {
+		pkgName, name = name[:index], name[index+1:]
+	}
+	if name == "" {
+		return basetypes.DeclaredTypeRef{
+			Raw: raw, Shape: basetypes.DeclaredTypeShapeUnknown,
+			Annotation: basetypes.TypeAnnotationUnresolved,
+			Evidence:   basetypes.TypeEvidence{Level: basetypes.TypeEvidenceDeclared, Source: "ast_annotation", Language: basetypes.LanguagePython},
+			Reason:     basetypes.TypeDecisionParseFailure,
+		}
+	}
+	return basetypes.DeclaredTypeRef{
+		Raw: raw, Target: basetypes.ToNode{NodeKind: basetypes.KindType, Name: name, PkgName: pkgName, Language: basetypes.LanguagePython},
+		Classification: basetypes.UnresolvedTargetClassification(), Shape: shape,
+		Annotation: basetypes.TypeAnnotationExplicit,
+		Evidence:   basetypes.TypeEvidence{Level: basetypes.TypeEvidenceDeclared, Source: "ast_annotation", Language: basetypes.LanguagePython},
+		EmitEdge:   true, Reason: basetypes.TypeDecisionUnresolvedTarget,
+	}
+}
+
+func pyIsCompositeAnnotation(raw string) bool {
+	if len(pyResolveUnionType(raw)) > 1 {
+		return true
+	}
+	base := raw
+	if index := strings.IndexByte(raw, '['); index > 0 {
+		base = strings.TrimSpace(raw[:index])
+	}
+	base = strings.TrimPrefix(base, "typing.")
+	switch base {
+	case "Optional", "Union", "Callable", "Tuple", "tuple", "Literal", "Concatenate":
+		return true
+	default:
+		return strings.HasPrefix(raw, "(")
 	}
 }
 
@@ -231,22 +305,14 @@ func (h *PyHandler) emitPyGenericParamNodes(ownerID string, funcNode *sitter.Nod
 		tn := basetypes.ToNode{NodeKind: basetypes.KindGenericParam, FilePath: filePath, TypeName: "", Name: name, IsResolved: true}
 		tn.StartLine = line
 		gpID := em.ToNodeID(tn)
+		meta := langutils.DeclaredTypeMetadata(pyDeclaredTypeRef(""))
 		result.AddNode(em.Node(tsemitter.NodeSpec{
 			ID: gpID, Kind: basetypes.KindGenericParam, Name: name,
-			FilePath: filePath, StartLine: line, EndLine: line, Language: basetypes.LanguagePython,
+			FilePath: filePath, StartLine: line, EndLine: line, Language: basetypes.LanguagePython, Meta: meta,
 		}))
 		result.AddEdge(em.Edge(tsemitter.EdgeSpec{
 			From: gpID, To: basetypes.ToNodeFromID(ownerID), Kind: basetypes.EdgeMemberOf,
 			SourceFile: filePath, Line: line, Origin: basetypes.OriginASTResolved,
 		}))
-		// typed_as edge: Python generic parameters have no explicit constraint syntax in PEP-695,
-		// so they consistently fall back to TypeNameAny to ensure every generic parameter has a type edge.
-		toNodeGP := basetypes.ToNode{
-			NodeKind: basetypes.KindType, Name: basetypes.TypeNameAny,
-			Language: basetypes.LanguagePython, IsResolved: false,
-		}
-		edgeGP := em.Edge(tsemitter.EdgeSpec{From: gpID, To: toNodeGP, Kind: basetypes.EdgeTypedAs, Line: line, Origin: basetypes.OriginASTInferred, Classification: basetypes.TargetClassification{State: basetypes.ResolutionUnresolved}})
-
-		result.AddEdge(edgeGP)
 	}
 }

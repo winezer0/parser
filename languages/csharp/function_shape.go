@@ -4,6 +4,7 @@ import (
 	"strings"
 
 	"github.com/winezer0/parser/basetypes"
+	"github.com/winezer0/parser/languages/langutils"
 	"github.com/winezer0/parser/tsemitter"
 	sitter "github.com/winezer0/parser/tsitter"
 )
@@ -63,11 +64,11 @@ func (h *CSharpHandler) emitCSFunctionShapeSubGraph(ownerID string, declNode *si
 	if paramsNode == nil {
 		// Parameterless methods that can still emit return type edges
 		if ret := csharpReturnType(declNode, src); ret != "" {
-			em.Result.AddEdge(em.Edge(tsemitter.EdgeSpec{
-				From: ownerID, To: basetypes.ToNode{NodeKind: basetypes.KindType, Name: ret, IsResolved: false},
-				Kind: basetypes.EdgeReturns, SourceFile: filePath, Line: declLine,
-				Origin: basetypes.OriginASTInferred,
-			}))
+			position := 0
+			ref := csharpDeclaredTypeRef(ret)
+			typeNode := declNode.ChildByFieldName("returns")
+			langutils.MustEmitDeclaredTypeEdge(em, langutils.DeclaredTypeEdgeSpec{From: ownerID, Kind: basetypes.EdgeReturns, Ref: ref, SourceFile: filePath, Line: declLine, ReturnPosition: &position, Origin: basetypes.OriginASTInferred})
+			emitCSharpCompositeTypeReferences(ownerID, ref, typeNode, src, em, declLine)
 		}
 		return
 	}
@@ -103,23 +104,66 @@ func (h *CSharpHandler) emitCSFunctionShapeSubGraph(ownerID string, declNode *si
 		}))
 		// Extract parameter type declarations and emit the typed_as edge
 		if typeNode := param.ChildByFieldName("type"); typeNode != nil {
-			typeName := normalizeCSharpTypeName(typeNode.Content(src))
-			if typeName != "" {
-				em.Result.AddEdge(em.Edge(tsemitter.EdgeSpec{
-					From: paramID, To: basetypes.ToNode{NodeKind: basetypes.KindType, Name: typeName, IsResolved: false},
-					Kind: basetypes.EdgeTypedAs, SourceFile: filePath, Line: startLine,
-					Origin: basetypes.OriginASTInferred,
-				}))
-			}
+			ref := csharpDeclaredTypeRef(typeNode.Content(src))
+			langutils.MustEmitDeclaredTypeEdge(em, langutils.DeclaredTypeEdgeSpec{From: paramID, Kind: basetypes.EdgeTypedAs, Ref: ref, SourceFile: filePath, SourceNode: typeNode, Line: startLine, Origin: basetypes.OriginASTInferred})
+			emitCSharpCompositeTypeReferences(paramID, ref, typeNode, src, em, startLine)
 		}
 		pos++
 	}
 	// Emit return type edge
 	if ret := csharpReturnType(declNode, src); ret != "" {
-		em.Result.AddEdge(em.Edge(tsemitter.EdgeSpec{
-			From: ownerID, To: basetypes.ToNode{NodeKind: basetypes.KindType, Name: ret, IsResolved: false},
-			Kind: basetypes.EdgeReturns, SourceFile: filePath, Line: declLine,
-			Origin: basetypes.OriginASTInferred,
-		}))
+		position := 0
+		ref := csharpDeclaredTypeRef(ret)
+		typeNode := declNode.ChildByFieldName("returns")
+		langutils.MustEmitDeclaredTypeEdge(em, langutils.DeclaredTypeEdgeSpec{From: ownerID, Kind: basetypes.EdgeReturns, Ref: ref, SourceFile: filePath, Line: declLine, ReturnPosition: &position, Origin: basetypes.OriginASTInferred})
+		emitCSharpCompositeTypeReferences(ownerID, ref, typeNode, src, em, declLine)
 	}
+}
+
+func emitCSharpCompositeTypeReferences(from string, ref basetypes.DeclaredTypeRef, node *sitter.Node, src []byte, em *tsemitter.NodeEmitter, line int) {
+	if ref.Annotation != basetypes.TypeAnnotationComposite || node == nil {
+		return
+	}
+	if _, err := langutils.EmitDeclaredTypeReferences(em, langutils.DeclaredTypeReferenceSpec{
+		From: from, Names: csharpCompositeTypeNames(node, src), Raw: ref.Raw,
+		Language: basetypes.LanguageCSharp, SourceFile: em.FilePath, SourceNode: node, Line: line,
+	}); err != nil {
+		panic(err)
+	}
+}
+
+func csharpCompositeTypeNames(node *sitter.Node, src []byte) []string {
+	if node == nil {
+		return nil
+	}
+	if node.Type() == "tuple_element" && node.NamedChildCount() > 0 {
+		return csharpCompositeTypeNames(node.NamedChild(0), src)
+	}
+	switch node.Type() {
+	case "identifier", "qualified_name":
+		return []string{normalizeCSharpTypeName(node.Content(src))}
+	}
+	names := make([]string, 0, node.NamedChildCount())
+	for index := 0; index < int(node.NamedChildCount()); index++ {
+		names = append(names, csharpCompositeTypeNames(node.NamedChild(index), src)...)
+	}
+	return names
+}
+
+func csharpDeclaredTypeRef(raw string) basetypes.DeclaredTypeRef {
+	raw = strings.TrimSpace(raw)
+	evidence := basetypes.TypeEvidence{Level: basetypes.TypeEvidenceDeclared, Source: "ast_annotation", Language: basetypes.LanguageCSharp}
+	if strings.Contains(raw, "|") || strings.HasSuffix(raw, "[]") || strings.HasPrefix(raw, "(") {
+		return basetypes.DeclaredTypeRef{Raw: raw, Shape: basetypes.DeclaredTypeShapeAnonymousComposite, Annotation: basetypes.TypeAnnotationComposite, Evidence: evidence, Reason: basetypes.TypeDecisionCompositeType}
+	}
+	name := normalizeCSharpTypeName(strings.TrimSuffix(raw, "?"))
+	shape := basetypes.DeclaredTypeShapeNamed
+	var modifiers []string
+	if strings.HasSuffix(raw, "?") {
+		shape, modifiers = basetypes.DeclaredTypeShapeDecoratedNamed, []string{"nullable"}
+	}
+	if strings.Contains(raw, "<") {
+		shape = basetypes.DeclaredTypeShapeNamedGeneric
+	}
+	return basetypes.DeclaredTypeRef{Raw: raw, Target: basetypes.ToNode{NodeKind: basetypes.KindType, Name: name, Language: basetypes.LanguageCSharp}, Classification: basetypes.UnresolvedTargetClassification(), Shape: shape, Modifiers: modifiers, Annotation: basetypes.TypeAnnotationExplicit, Evidence: evidence, EmitEdge: name != "", Reason: basetypes.TypeDecisionUnresolvedTarget}
 }

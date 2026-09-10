@@ -26,6 +26,7 @@ var edgeSemanticContracts = map[EdgeKind]EdgeSemanticContract{
 	EdgeParamOf:                {From: []NodeKind{KindParam, KindGenericParam}, To: []NodeKind{KindFunction, KindMethod, KindClosure, KindType, KindInterface}},
 	EdgeReturns:                {From: []NodeKind{KindFunction, KindMethod, KindClosure}, To: []NodeKind{KindType, KindInterface, KindGenericParam}},
 	EdgeTypedAs:                {From: []NodeKind{KindFunction, KindMethod, KindParam, KindField, KindLocal, KindVariable, KindConstant, KindGenericParam}, To: []NodeKind{KindType, KindInterface, KindGenericParam}},
+	EdgeTypeCandidate:          {From: []NodeKind{KindFunction, KindMethod, KindParam, KindField, KindLocal, KindVariable, KindConstant}, To: []NodeKind{KindType, KindInterface, KindGenericParam}},
 	EdgeValueFlow:              {From: valueFlowNodeKinds(), To: valueFlowNodeKinds()},
 	EdgeArgOf:                  {From: valueFlowNodeKinds(), To: []NodeKind{KindParam, KindFunction, KindMethod, KindType}},
 	EdgeReturnsTo:              {From: append(valueFlowNodeKinds(), KindParam), To: append(valueFlowNodeKinds(), KindParam)},

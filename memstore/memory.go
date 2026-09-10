@@ -143,18 +143,63 @@ func (m *MemoryStore) addEdgeLocked(e *basetypes.Edge) {
 }
 
 // RemoveEdge deletes the edge matching the given source, target, and kind.
+// RemoveEdge removes every edge matching the endpoint and kind relation.
 func (m *MemoryStore) RemoveEdge(from, to string, kind basetypes.EdgeKind) bool {
 	m.mu.Lock()
 	defer m.mu.Unlock()
 
-	removedOut, outEdges := removeEdgeFromSlice(m.outEdges[from], to, kind, true)
-	removedIn, inEdges := removeEdgeFromSlice(m.inEdges[to], from, kind, false)
-	if !removedOut || !removedIn {
-		return false
+	removed := false
+	for {
+		matched, edges := removeEdgeFromSlice(m.outEdges[from], to, kind, true)
+		m.outEdges[from] = edges
+		if !matched {
+			break
+		}
+		removed = true
 	}
-	m.outEdges[from] = outEdges
-	m.inEdges[to] = inEdges
-	return true
+	for {
+		matched, edges := removeEdgeFromSlice(m.inEdges[to], from, kind, false)
+		m.inEdges[to] = edges
+		if !matched {
+			break
+		}
+	}
+	return removed
+}
+
+// RemoveEdgesByKey removes exact edge identities from both adjacency indexes.
+func (m *MemoryStore) RemoveEdgesByKey(keys []basetypes.EdgeKey) int {
+	if len(keys) == 0 {
+		return 0
+	}
+	wanted := make(map[basetypes.EdgeKey]struct{}, len(keys))
+	for _, key := range keys {
+		wanted[key] = struct{}{}
+	}
+	m.mu.Lock()
+	defer m.mu.Unlock()
+	removed := 0
+	for nodeID, edges := range m.outEdges {
+		kept := edges[:0]
+		for _, edge := range edges {
+			if _, exists := wanted[basetypes.EdgeKeyOf(edge)]; exists {
+				removed++
+				continue
+			}
+			kept = append(kept, edge)
+		}
+		m.outEdges[nodeID] = kept
+	}
+	for nodeID, edges := range m.inEdges {
+		kept := edges[:0]
+		for _, edge := range edges {
+			if _, exists := wanted[basetypes.EdgeKeyOf(edge)]; !exists {
+				kept = append(kept, edge)
+			}
+		}
+		m.inEdges[nodeID] = kept
+	}
+	return removed
 }
 
 // ReindexEdgeByKey updates both adjacency indexes using the edge identity captured before mutation.
@@ -165,8 +210,8 @@ func (m *MemoryStore) ReindexEdgeByKey(oldKey basetypes.EdgeKey, e *basetypes.Ed
 	m.mu.Lock()
 	defer m.mu.Unlock()
 
-	_, oldOut := removeEdgeFromSlice(m.outEdges[oldKey.From], oldKey.To, oldKey.Kind, true)
-	_, oldIn := removeEdgeFromSlice(m.inEdges[oldKey.To], oldKey.From, oldKey.Kind, false)
+	_, oldOut := removeReindexedEdgeFromSlice(m.outEdges[oldKey.From], oldKey, e)
+	_, oldIn := removeReindexedEdgeFromSlice(m.inEdges[oldKey.To], oldKey, e)
 	m.outEdges[oldKey.From] = oldOut
 	m.inEdges[oldKey.To] = oldIn
 	m.outEdges[e.From] = upsertEdgeByTarget(m.outEdges[e.From], e)

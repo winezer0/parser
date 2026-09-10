@@ -16,7 +16,7 @@ func isCallContextEdge(kind basetypes.EdgeKind) bool {
 
 func isTypeContextEdge(kind basetypes.EdgeKind) bool {
 	switch kind {
-	case basetypes.EdgeTypedAs, basetypes.EdgeReturns, basetypes.EdgeThrows,
+	case basetypes.EdgeTypedAs, basetypes.EdgeTypeCandidate, basetypes.EdgeReturns, basetypes.EdgeThrows,
 		basetypes.EdgeExtends, basetypes.EdgeComposes, basetypes.EdgeAliases,
 		basetypes.EdgeReferences, basetypes.EdgeImplements, basetypes.EdgeInstantiates:
 		return true

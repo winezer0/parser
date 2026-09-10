@@ -13,7 +13,7 @@ func TestMaterializeParserOwnedEndpointsCreatesBuiltinTypeNode(t *testing.T) {
 		NodeKind: basetypes.KindFunction, Name: "run", FilePath: "main.cpp",
 		StartLine: 5, Language: basetypes.LanguageCpp, IsResolved: true,
 	}.ToNodeID()
-	typeID := basetypes.ToNode{NodeKind: basetypes.KindFunction, Name: "std::string"}.ToNodeID()
+	typeID := basetypes.ToNode{NodeKind: basetypes.KindType, Name: "std::string"}.ToNodeID()
 
 	result.AddNode(&basetypes.Node{
 		ID: fnID, Kind: basetypes.KindFunction, Name: "run",
@@ -35,6 +35,24 @@ func TestMaterializeParserOwnedEndpointsCreatesBuiltinTypeNode(t *testing.T) {
 		t.Fatalf("builtin type endpoint mismatch: want %s, got %s", wantID, result.Edges[0].To)
 	}
 	requireSyntheticStdlibNode(t, result, wantID, basetypes.KindType)
+}
+
+func TestMaterializeParserOwnedEndpointsRejectsFunctionTypeEndpoint(t *testing.T) {
+	result := &basetypes.ExtractionResult{}
+	fnID := basetypes.ToNode{NodeKind: basetypes.KindFunction, Name: "run", FilePath: "main.cpp", StartLine: 5, Language: basetypes.LanguageCpp, IsResolved: true}.ToNodeID()
+	invalidID := basetypes.ToNode{NodeKind: basetypes.KindFunction, Name: "std::string"}.ToNodeID()
+	result.AddNode(&basetypes.Node{ID: fnID, Kind: basetypes.KindFunction, Name: "run", FilePath: "main.cpp", StartLine: 5, Language: basetypes.LanguageCpp})
+	result.AddEdge(&basetypes.Edge{From: fnID, To: invalidID, Kind: basetypes.EdgeReturns, SourceFile: "main.cpp", Line: 5})
+
+	em := tsemitter.NewNodeEmitter(tsemitter.NodeEmitterConfig{FilePath: "main.cpp", FileID: "main.cpp", Language: basetypes.LanguageCpp, Result: result})
+	MaterializeParserOwnedEndpoints(em)
+
+	if result.Edges[0].To != invalidID {
+		t.Fatalf("invalid type endpoint was rewritten: got %s", result.Edges[0].To)
+	}
+	if err := basetypes.ValidateEdgeSemanticContract(result.Edges[0]); err == nil {
+		t.Fatal("expected function-kind return endpoint to fail semantic validation")
+	}
 }
 
 func TestMaterializeParserOwnedEndpointsMarksBuiltinType(t *testing.T) {

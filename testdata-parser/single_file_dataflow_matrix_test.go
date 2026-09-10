@@ -238,7 +238,7 @@ func TestSingleFileGenericConstraintMatrix(t *testing.T) {
 	}{
 		{name: "go", path: "sample.go", src: "package p\nfunc identity[T interface{ ~int | ~string }](value T) T { return value }\n", minBoundCount: 2},
 		{name: "java", path: "Sample.java", src: "class Sample { <T extends Number> T identity(T value) { return value; } }\n", minBoundCount: 1},
-		{name: "csharp", path: "Sample.cs", src: "class Sample { T Identity<T>(T value) where T : class { return value; } }\n", minBoundCount: 1},
+		{name: "csharp", path: "Sample.cs", src: "class Sample { T Identity<T>(T value) where T : class { return value; } }\n", minBoundCount: 0},
 		{name: "cpp", path: "sample.cpp", src: "template<typename T> requires Sortable<T> T identity(T value) { return value; }\n", minBoundCount: 1},
 		{name: "rust", path: "sample.rs", src: "fn identity<T: Clone + Send>(value: T) -> T { value }\n", minBoundCount: 2},
 		{name: "typescript", path: "sample.ts", src: "function identity<T extends Record<string, unknown>>(value: T): T { return value; }\n", minBoundCount: 1},
@@ -280,8 +280,11 @@ func TestSingleFileGenericConstraintMatrix(t *testing.T) {
 					boundCount++
 				}
 			}
-			if !typedAs {
+			if tc.minBoundCount > 0 && !typedAs {
 				t.Fatalf("generic parameter T has no typed_as edge")
+			}
+			if tc.minBoundCount == 0 && typedAs {
+				t.Fatalf("non-nominal generic constraint emitted typed_as edge")
 			}
 			if boundCount < tc.minBoundCount {
 				t.Fatalf("generic parameter T typed_as edges = %d, want at least %d", boundCount, tc.minBoundCount)

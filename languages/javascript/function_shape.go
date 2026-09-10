@@ -9,8 +9,7 @@ import (
 
 // emitJSFunctionShapeSubGraph emits subgraph nodes and edges with a JavaScript function signature:
 // - KindParam node + EdgeParamOf (formal parameter)
-// - EdgeTypedAs (formal parameter → type annotation, defaults to any when there is no explicit type)
-// - EdgeReturns (function → return value type, defaults to any if there is no explicit type)
+// JavaScript syntax has no declaration annotations, so no declaration type edges are emitted.
 //
 // Runs standalone with emitJSFunctionShape (metadata population)
 func (h *JSHandler) emitJSFunctionShapeSubGraph(ownerID string, declNode *sitter.Node, src []byte, em *tsemitter.NodeEmitter, declLine int) {
@@ -42,45 +41,27 @@ func (h *JSHandler) emitJSFunctionShapeSubGraph(ownerID string, declNode *sitter
 			startLine = declLine
 		}
 		paramID := jsParamNodeID(name, pos, filePath, startLine, int(param.StartPoint().Column), em)
+		meta := map[string]any{basetypes.MetaPosition: pos}
+		for key, value := range langutils.DeclaredTypeMetadata(basetypes.DeclaredTypeRef{
+			Annotation: basetypes.TypeAnnotationAbsent,
+			Evidence:   basetypes.TypeEvidence{Level: basetypes.TypeEvidenceUnavailable, Source: "missing_annotation", Language: basetypes.LanguageJavaScript},
+			Reason:     basetypes.TypeDecisionMissingAnnotation,
+		}) {
+			meta[key] = value
+		}
 		node := em.Node(tsemitter.NodeSpec{
 			ID: paramID, Kind: basetypes.KindParam, Name: name, FilePath: filePath,
 			StartLine: startLine, StartCol: int(param.StartPoint().Column),
 			EndLine: int(param.EndPoint().Row) + 1, EndCol: int(param.EndPoint().Column),
-			Language: "javascript", Meta: map[string]any{basetypes.MetaPosition: pos},
+			Language: "javascript", Meta: meta,
 		})
 		result.AddNode(node)
 		result.AddEdge(em.Edge(tsemitter.EdgeSpec{
 			From: paramID, To: basetypes.ToNodeFromID(ownerID), Kind: basetypes.EdgeParamOf,
 			SourceFile: filePath, Line: startLine, Origin: basetypes.OriginASTResolved,
 		}))
-		// Extract parameter type declarations and emit the typed_as edge
-		// The any type is used by default when there is no explicit type annotation (JS dynamic language feature)
-		typeName := basetypes.TypeNameAny
-		if typeNode := param.ChildByFieldName("type"); typeNode != nil {
-			if tn := typeNode.Content(src); tn != "" {
-				typeName = tn
-			}
-		}
-		result.AddEdge(em.Edge(tsemitter.EdgeSpec{
-			From: paramID,
-			To:   basetypes.ToNode{NodeKind: basetypes.KindFunction, Name: typeName, IsResolved: false},
-			Kind: basetypes.EdgeTypedAs, SourceFile: filePath, Line: startLine,
-			Origin: basetypes.OriginASTInferred,
-		}))
 		pos++
 	}
-	// Emit return type edge
-	// The any type is used by default when there is no explicit return type annotation.
-	retType := jsReturnType(callable, src)
-	if retType == "" {
-		retType = basetypes.TypeNameAny
-	}
-	result.AddEdge(em.Edge(tsemitter.EdgeSpec{
-		From: ownerID,
-		To:   basetypes.ToNode{NodeKind: basetypes.KindFunction, Name: retType, IsResolved: false},
-		Kind: basetypes.EdgeReturns, SourceFile: filePath, Line: declLine,
-		Origin: basetypes.OriginASTInferred,
-	}))
 }
 
 type jsFunctionShape struct {

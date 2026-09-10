@@ -1,6 +1,6 @@
 package basetypes
 
-// ensureNodeIndex lazily builds the node identity index used by AddNode.
+// ensureNodeIndex lazily builds the node identity index used by AddNode and NodeByID.
 func (r *ExtractionResult) ensureNodeIndex() {
 	if r == nil || r.nodeIndex != nil {
 		return
@@ -46,5 +46,14 @@ func (r *ExtractionResult) rebuildIndexes() {
 }
 
 func isIndexedNode(node *Node) bool {
-	return node != nil && node.ID != "" && (node.Kind == KindLocal || node.Kind == KindParam)
+	return node != nil && node.ID != ""
+}
+
+// NodeByID returns the first extracted node with the canonical identity.
+func (r *ExtractionResult) NodeByID(id string) *Node {
+	if r == nil || id == "" {
+		return nil
+	}
+	r.ensureNodeIndex()
+	return r.nodeIndex[id]
 }
