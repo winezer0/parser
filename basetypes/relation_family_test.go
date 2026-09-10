@@ -74,17 +74,9 @@ func TestNonCallRelationContractMatrix(t *testing.T) {
 	}
 	for _, test := range tests {
 		t.Run(string(test.kind), func(t *testing.T) {
-			edge := &Edge{
-				From: ToNode{NodeKind: test.from, Name: "from", IsResolved: true}.ToNodeID(),
-				To:   ToNode{NodeKind: test.to, Name: "to", IsResolved: false}.ToNodeID(),
-				Kind: test.kind,
-			}
 			descriptor, ok := DescribeRelation(test.kind)
 			if !ok || descriptor.Family != test.family {
 				t.Fatalf("descriptor = %+v, want family %q", descriptor, test.family)
-			}
-			if err := ValidateEdgeSemanticContract(edge); err != nil {
-				t.Fatalf("invalid contract: %v", err)
 			}
 		})
 	}

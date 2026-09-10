@@ -8,11 +8,13 @@ import (
 	"github.com/winezer0/parser/basetypes"
 	"github.com/winezer0/parser/graphrelations"
 	"github.com/winezer0/parser/languages/langutils"
-	"github.com/winezer0/parser/languages/langutils/callable"
 	langendpoints "github.com/winezer0/parser/languages/langutils/endpoints"
 	langimports "github.com/winezer0/parser/languages/langutils/imports"
 	langparserowned "github.com/winezer0/parser/languages/langutils/parserowned"
 	langreferences "github.com/winezer0/parser/languages/langutils/references"
+	callable2 "github.com/winezer0/parser/modelutils/callable"
+	"github.com/winezer0/parser/modelutils/edgededup"
+	"github.com/winezer0/parser/modelutils/edgevalidation"
 	"github.com/winezer0/parser/prequery"
 	"github.com/winezer0/parser/tsemitter"
 	"github.com/winezer0/parser/tsitter"
@@ -299,7 +301,7 @@ func (p *ExtractPipeline) Run(filePath string, src []byte, pc *basetypes.ParserC
 		}
 		if ownerID != "" {
 			ctx.FullValueFlowCandidates[ownerID] = true
-			if identity := callable.CallableIdentityFromID(ownerID); identity != "" {
+			if identity := callable2.CallableIdentityFromID(ownerID); identity != "" {
 				ctx.FullValueFlowCandidates[identity] = true
 			}
 		}
@@ -357,19 +359,19 @@ func (p *ExtractPipeline) Run(filePath string, src []byte, pc *basetypes.ParserC
 	graphrelations.EnsureRouteProvides(result)
 	for _, node := range result.Nodes {
 		langendpoints.MaterializeDeclarationBoundary(node)
-		callable.MarkParsedAccessBoundaries(node)
-		if err := callable.ValidateParsedAccessBoundaries(node); err != nil {
+		callable2.MarkParsedAccessBoundaries(node)
+		if err := callable2.ValidateParsedAccessBoundaries(node); err != nil {
 			return finalizeFailure(fmt.Errorf("pipeline: parsed access boundary contract: %w", err))
 		}
 	}
-	result.DeduplicateEdges()
+	edgededup.Deduplicate(result)
 	if err := graphrelations.ValidateRouteEdgeContracts(result); err != nil {
 		return finalizeFailure(fmt.Errorf("pipeline: route edge contract: %w", err))
 	}
-	if err := basetypes.ValidateEdgeSemanticContracts(result.Edges); err != nil {
+	if err := edgevalidation.ValidateAll(result.Edges); err != nil {
 		return finalizeFailure(fmt.Errorf("pipeline: edge semantic contract: %w", err))
 	}
-	if err := basetypes.ValidateParameterOwnership(result.Nodes, result.Edges); err != nil {
+	if err := edgevalidation.ValidateParameterOwnership(result.Nodes, result.Edges); err != nil {
 		return finalizeFailure(fmt.Errorf("pipeline: parameter ownership contract: %w", err))
 	}
 	var bindingErr error

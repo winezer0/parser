@@ -1,8 +1,10 @@
-package basetypes
+package edgededup
 
 import (
 	"reflect"
 	"testing"
+
+	. "github.com/winezer0/parser/basetypes"
 )
 
 func TestDeduplicateEdges_MergesOriginOnlyDifference(t *testing.T) {
@@ -21,7 +23,7 @@ func TestDeduplicateEdges_MergesOriginOnlyDifference(t *testing.T) {
 	}
 	result.Edges = []*Edge{low, high}
 
-	result.DeduplicateEdges()
+	Deduplicate(result)
 
 	if len(result.Edges) != 1 {
 		t.Fatalf("edge count = %d, want 1", len(result.Edges))
@@ -81,7 +83,7 @@ func TestDeduplicateEdgesPreservesViaFromEitherDuplicate(t *testing.T) {
 
 	for _, edges := range [][]*Edge{{base, withVia}, {withVia, base}} {
 		result := &ExtractionResult{Edges: edges}
-		result.DeduplicateEdges()
+		Deduplicate(result)
 		if len(result.Edges) != 1 || len(result.Edges[0].Vias) != 1 || result.Edges[0].Vias[0] != ViaGRPCStub {
 			t.Fatalf("deduplicated Vias = %#v, want %q", result.Edges[0].Vias, ViaGRPCStub)
 		}
@@ -130,7 +132,7 @@ func TestDeduplicateEdgesMergesDerivedMetaFromEitherDuplicate(t *testing.T) {
 
 	for _, edges := range [][]*Edge{{withoutUsage, withUsage}, {withUsage, withoutUsage}} {
 		result := &ExtractionResult{Edges: edges}
-		result.DeduplicateEdges()
+		Deduplicate(result)
 		if len(result.Edges) != 1 {
 			t.Fatalf("edge count = %d, want 1", len(result.Edges))
 		}
@@ -156,7 +158,7 @@ func TestDeduplicateEdgesMergesConflictingDerivedMetaDeterministically(t *testin
 			edges = []*Edge{discarded, assigned}
 		}
 		result := &ExtractionResult{Edges: edges}
-		result.DeduplicateEdges()
+		Deduplicate(result)
 		meta := result.Edges[0].Meta
 		if meta[MetaReturnUsage] != ReturnUsageAssigned || meta[MetaRefContext] != RefContextCall {
 			t.Fatalf("derived metadata merge = %#v", meta)
@@ -173,7 +175,7 @@ func TestDeduplicateEdgesMergesAllViasDeterministically(t *testing.T) {
 			edges = []*Edge{second, first}
 		}
 		result := &ExtractionResult{Edges: edges}
-		result.DeduplicateEdges()
+		Deduplicate(result)
 		want := []string{ViaGRPCStub, ViaTemporalStub}
 		if len(result.Edges) != 1 || !reflect.DeepEqual(result.Edges[0].Vias, want) {
 			t.Fatalf("merged Vias = %#v, want %#v", result.Edges[0].Vias, want)

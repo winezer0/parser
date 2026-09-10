@@ -2,6 +2,7 @@ package endpoints
 
 import (
 	"github.com/winezer0/parser/basetypes"
+	"github.com/winezer0/parser/modelutils/dynamicdispatch"
 	"github.com/winezer0/parser/tsemitter"
 )
 
@@ -33,7 +34,7 @@ func ResolveFileSymbolEndpoints(em *tsemitter.NodeEmitter) {
 	}
 	index := buildSymbolEndpointIndex(em)
 	for _, edge := range em.Result.Edges {
-		if edge == nil || basetypes.IsDynamicCallEdge(edge) {
+		if edge == nil || dynamicdispatch.IsEdge(edge) {
 			continue
 		}
 		edge.From = resolveSymbolEndpoint(edge.From, index, em.Language, edge)

@@ -6,6 +6,7 @@ import (
 
 	"github.com/winezer0/parser/basetypes"
 	"github.com/winezer0/parser/languages/langutils"
+	"github.com/winezer0/parser/modelutils/dynamicdispatch"
 	"github.com/winezer0/parser/tsemitter"
 	sitter "github.com/winezer0/parser/tsitter"
 )
@@ -67,7 +68,7 @@ func (h *PyHandler) resolveDynamicCall(
 		basetypes.MetaDynReceiver: c.receiver,
 	}, Classification: basetypes.TargetClassification{State: basetypes.ResolutionUnresolved},
 	})
-	basetypes.StampDynamicCallFact(edge, basetypes.DynamicCallFact{
+	dynamicdispatch.StampFact(edge, basetypes.DynamicCallFact{
 		Mechanism: mechanism, Expression: boundedDynamicExpression(c),
 		Key: key, KeyKind: keyKind, Receiver: c.receiver,
 		FilePath: filePath, Line: c.line,

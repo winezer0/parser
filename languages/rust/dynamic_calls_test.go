@@ -4,6 +4,7 @@ import (
 	"testing"
 
 	"github.com/winezer0/parser/basetypes"
+	"github.com/winezer0/parser/modelutils/dynamicdispatch"
 )
 
 func TestRustSymbolLookupCallEmitsDynamicFact(t *testing.T) {
@@ -17,8 +18,8 @@ func TestRustSymbolLookupCallEmitsDynamicFact(t *testing.T) {
 	}
 	for _, edge := range result.Edges {
 		if edge != nil && edge.Kind == basetypes.EdgeCalls && edge.Meta[basetypes.MetaDynamicMechanism] == string(basetypes.DynamicMechanismSymbolLookup) {
-			if basetypes.DynamicCallFactFromEdge(edge).Key != "run" {
-				t.Fatalf("dynamic fact = %#v", basetypes.DynamicCallFactFromEdge(edge))
+			if dynamicdispatch.FactFromEdge(edge).Key != "run" {
+				t.Fatalf("dynamic fact = %#v", dynamicdispatch.FactFromEdge(edge))
 			}
 			return
 		}

@@ -4,6 +4,7 @@ import (
 	"strings"
 
 	"github.com/winezer0/parser/basetypes"
+	"github.com/winezer0/parser/modelutils/importclassification"
 	"github.com/winezer0/parser/prequery"
 	"github.com/winezer0/parser/tsemitter"
 )
@@ -35,7 +36,7 @@ func (h *KtHandler) emitImport(m prequery.QueryResult, em *tsemitter.NodeEmitter
 	}
 	line := def.StartLine + 1
 	info.path, info.source = em.ApplyImportContext(info.path, info.source)
-	meta := basetypes.ApplyImportClassificationMeta(map[string]any{basetypes.MetaPath: info.path}, info.source)
+	meta := importclassification.ApplyMeta(map[string]any{basetypes.MetaPath: info.path}, info.source)
 	node := em.Node(tsemitter.NodeSpec{Kind: basetypes.KindImport, Name: info.displayName, FilePath: em.FilePath, StartLine: line, StartCol: def.StartCol, EndLine: line, EndCol: def.EndCol, Language: basetypes.LanguageKotlin, PkgName: em.PkgName, Meta: meta})
 	em.Result.AddNode(node)
 	toNode1 := basetypes.ToNode{ID: node.ID, IsResolved: true}

@@ -79,115 +79,6 @@ func (e *Edge) NormalizeEdge() {
 	}
 }
 
-const metaImportModuleClass = "_import_module_class"
-
-// ClearImportClassificationMeta removes parser-only import classification metadata.
-func ClearImportClassificationMeta(edge *Edge) {
-	if edge == nil || edge.Kind != EdgeImports || edge.Meta == nil {
-		return
-	}
-	delete(edge.Meta, metaImportModuleClass)
-}
-
-// PromoteImportNodeClassification promotes parser-only import metadata into typed fields.
-func PromoteImportNodeClassification(node *Node) {
-	if node == nil || node.Kind != KindImport || node.Meta == nil {
-		return
-	}
-	if class, ok := node.Meta[metaImportModuleClass].(ModuleClass); ok {
-		node.ModuleClass = class
-		if IsExternalModuleClass(class) {
-			node.ResolutionState = ResolutionExternal
-		} else {
-			node.ResolutionState = ResolutionUnresolved
-		}
-	}
-	delete(node.Meta, metaImportModuleClass)
-}
-
-// ApplyImportClassificationMeta carries typed import classification through node construction.
-func ApplyImportClassificationMeta(meta map[string]any, class ModuleClass) map[string]any {
-	if meta == nil {
-		meta = map[string]any{}
-	}
-	meta[metaImportModuleClass] = class
-	return meta
-}
-
-// NormalizeEdges normalizes all edges in the extraction result.
-// It updates edges in place before downstream processing.
-func (r *ExtractionResult) NormalizeEdges() {
-	if r == nil {
-		return
-	}
-	r.edgeIndex = nil
-	out := r.Edges[:0]
-	for _, edge := range r.Edges {
-		if edge == nil {
-			continue
-		}
-		edge.NormalizeEdge()
-		out = append(out, edge)
-	}
-	r.Edges = out
-}
-
-// DetachPendingDataflowFacts removes only dataflow edges whose source is still
-// unresolved and stores their compact facts for resolver-time source binding.
-// Ordinary parser consumers continue to observe the complete extraction edge
-// set until the indexer explicitly crosses the persistence boundary.
-func (r *ExtractionResult) DetachPendingDataflowFacts() {
-	if r == nil {
-		return
-	}
-	out := r.Edges[:0]
-	for _, edge := range r.Edges {
-		if edge != nil && isPendingDataflowEdge(edge) {
-			r.AddPendingDataflowFact(edge)
-			continue
-		}
-		out = append(out, edge)
-	}
-	r.Edges = out
-	r.edgeIndex = nil
-}
-
-func isPendingDataflowEdge(edge *Edge) bool {
-	if edge == nil || !IsCanonicalUnresolvedTarget(edge.From) {
-		return false
-	}
-	switch edge.Kind {
-	case EdgeArgOf, EdgeReturnsTo, EdgeValueFlow:
-		return true
-	default:
-		return false
-	}
-}
-
-// DeduplicateEdges merges duplicate edges in the extraction result.
-// Duplicate detection ignores origin so better parse results can upgrade existing edges.
-func (r *ExtractionResult) DeduplicateEdges() {
-	if r == nil {
-		return
-	}
-	r.NormalizeEdges()
-	r.edgeIndex = make(map[string]*Edge, len(r.Edges))
-	out := r.Edges[:0]
-	for _, edge := range r.Edges {
-		if edge == nil {
-			continue
-		}
-		key := StableEdgeSignature(edge)
-		if existing := r.edgeIndex[key]; existing != nil {
-			mergeDuplicateEdge(existing, edge)
-			continue
-		}
-		r.edgeIndex[key] = edge
-		out = append(out, edge)
-	}
-	r.Edges = out
-}
-
 // StableEdgeSignature returns a stable signature for deduplicating logical edges.
 // Origin and derived/provenance metadata are intentionally excluded so the same
 // logical edge can be merged across parse sources and query projections.
@@ -206,7 +97,8 @@ func StableEdgeSignature(edge *Edge) string {
 		CanonicalEdgeAlias(edge), argCount+string(meta))
 }
 
-func mergeDuplicateEdge(existing, incoming *Edge) {
+// MergeDuplicateEdge merges an incoming logical duplicate into an indexed edge.
+func MergeDuplicateEdge(existing, incoming *Edge) {
 	if existing == nil || incoming == nil {
 		return
 	}
@@ -254,22 +146,6 @@ func mergeLowConfidenceEdgeMeta(existing, incoming *Edge) {
 	}
 }
 
-func nonIdentityEdgeMeta(meta map[string]any) map[string]any {
-	if len(meta) == 0 {
-		return nil
-	}
-	filtered := make(map[string]any, len(meta))
-	for key, value := range meta {
-		if _, excluded := nonIdentityEdgeMetaKeys[key]; !excluded {
-			filtered[key] = value
-		}
-	}
-	if len(filtered) == 0 {
-		return nil
-	}
-	return filtered
-}
-
 func mergeDerivedEdgeMeta(existing, incoming *Edge) {
 	if existing == nil || incoming == nil || len(incoming.Meta) == 0 {
 		return
@@ -287,6 +163,22 @@ func mergeDerivedEdgeMeta(existing, incoming *Edge) {
 			existing.Meta[key] = incomingValue
 		}
 	}
+}
+
+func nonIdentityEdgeMeta(meta map[string]any) map[string]any {
+	if len(meta) == 0 {
+		return nil
+	}
+	filtered := make(map[string]any, len(meta))
+	for key, value := range meta {
+		if _, excluded := nonIdentityEdgeMetaKeys[key]; !excluded {
+			filtered[key] = value
+		}
+	}
+	if len(filtered) == 0 {
+		return nil
+	}
+	return filtered
 }
 
 // NormalizeVias returns a sorted, deduplicated copy of generation mechanisms.

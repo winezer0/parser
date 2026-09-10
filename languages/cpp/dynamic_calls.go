@@ -5,6 +5,7 @@ import (
 	"strings"
 
 	"github.com/winezer0/parser/basetypes"
+	"github.com/winezer0/parser/modelutils/dynamicdispatch"
 	"github.com/winezer0/parser/tsemitter"
 )
 
@@ -35,7 +36,7 @@ func emitCppDynamicCall(em *tsemitter.NodeEmitter, call cppDeferredCall, callerI
 	toNode := basetypes.ToNode{Name: key, Language: basetypes.LanguageCpp, NodeKind: basetypes.KindFunction, IsResolved: false, ArgCount: call.argCount}
 	edge := em.Edge(tsemitter.EdgeSpec{From: callerID, To: toNode, Kind: basetypes.EdgeCalls, Line: call.line, SourceNode: call.node, Classification: basetypes.TargetClassification{State: basetypes.ResolutionUnresolved}})
 
-	basetypes.StampDynamicCallFact(edge, basetypes.DynamicCallFact{
+	dynamicdispatch.StampFact(edge, basetypes.DynamicCallFact{
 		Mechanism: mechanism, Expression: expression, Key: key,
 		KeyKind: basetypes.DynamicKeyLiteral, FilePath: em.FilePath, Line: call.line,
 	})

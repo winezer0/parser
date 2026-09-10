@@ -44,6 +44,15 @@ type ExtractionResult struct {
 	fullValueFlowRejected  int
 }
 
+// ReplaceEdges replaces the edge collection and invalidates its derived index.
+func (r *ExtractionResult) ReplaceEdges(edges []*Edge) {
+	if r == nil {
+		return
+	}
+	r.Edges = edges
+	r.edgeIndex = nil
+}
+
 // ConstValue stores the persisted literal value data for a single constant.
 // It includes the constant node ID, the owning file path used for file-level cleanup, and the raw literal text.
 type ConstValue struct {
@@ -129,7 +138,7 @@ func (r *ExtractionResult) AddEdge(e *Edge) {
 	r.ensureEdgeIndex()
 	key := StableEdgeSignature(e)
 	if existing := r.edgeIndex[key]; existing != nil {
-		mergeDuplicateEdge(existing, e)
+		MergeDuplicateEdge(existing, e)
 		return
 	}
 	if e.Kind == EdgeValueFlow && r.fullValueFlowEdgeLimit > 0 {

@@ -4,6 +4,7 @@ import (
 	"testing"
 
 	"github.com/winezer0/parser/basetypes"
+	"github.com/winezer0/parser/modelutils/edgevalidation"
 )
 
 // TestSingleFileEdgeSemanticMatrix validates every generated edge, not only the
@@ -154,7 +155,7 @@ func TestSingleFileReturnsToMatrix(t *testing.T) {
 					continue
 				}
 				found++
-				if err := basetypes.ValidateEdgeSemanticContract(edge); err != nil {
+				if err := edgevalidation.Validate(edge); err != nil {
 					t.Fatalf("invalid returns_to edge: %v", err)
 				}
 			}

@@ -4,6 +4,7 @@ import (
 	"time"
 
 	"github.com/winezer0/parser/basetypes"
+	"github.com/winezer0/parser/modelutils/edgededup"
 	"github.com/winezer0/parser/tsemitter"
 )
 
@@ -242,5 +243,5 @@ func limitNewValueFlowEdges(result *basetypes.ExtractionResult, before, limit in
 		out = append(out, edge)
 	}
 	result.Edges = out
-	result.NormalizeEdges()
+	edgededup.Normalize(result)
 }

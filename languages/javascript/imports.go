@@ -4,6 +4,7 @@ import (
 	"strings"
 
 	"github.com/winezer0/parser/basetypes"
+	"github.com/winezer0/parser/modelutils/importclassification"
 	"github.com/winezer0/parser/prequery"
 	"github.com/winezer0/parser/tsemitter"
 	sitter "github.com/winezer0/parser/tsitter"
@@ -145,7 +146,7 @@ func (h *JSHandler) emitImport(m prequery.QueryResult, em *tsemitter.NodeEmitter
 	importSource := jsImportSource(path)
 	path, importSource = em.ApplyImportContext(path, importSource)
 	bindings := jsImportBindings(m.Captures["import.def"].Node, src)
-	meta := basetypes.ApplyImportClassificationMeta(map[string]any{basetypes.MetaPath: path}, importSource)
+	meta := importclassification.ApplyMeta(map[string]any{basetypes.MetaPath: path}, importSource)
 	importNodeID :=
 
 		em.ToNodeID(basetypes.ToNode{
@@ -224,7 +225,7 @@ func (h *JSHandler) emitReExport(m prequery.QueryResult, em *tsemitter.NodeEmitt
 	em.Result.AddNode(em.Node(tsemitter.NodeSpec{
 		ID: reexportNodeID, Kind: basetypes.KindImport, Name: path, FilePath: em.FilePath,
 		StartLine: line, StartCol: 0, EndLine: line, EndCol: 0, Language: basetypes.LanguageJavaScript,
-		Meta: basetypes.ApplyImportClassificationMeta(map[string]any{
+		Meta: importclassification.ApplyMeta(map[string]any{
 			basetypes.MetaPath: path, basetypes.MetaIsReexport: true,
 		}, importSource),
 	}))
@@ -307,7 +308,7 @@ func (h *JSHandler) emitRequire(m prequery.QueryResult, em *tsemitter.NodeEmitte
 	importSource := jsImportSource(path)
 	path, importSource = em.ApplyImportContext(path, importSource)
 	alias := jsRequireAlias(m.Captures["req.def"].Node, src)
-	meta := basetypes.ApplyImportClassificationMeta(map[string]any{basetypes.MetaPath: path}, importSource)
+	meta := importclassification.ApplyMeta(map[string]any{basetypes.MetaPath: path}, importSource)
 	importNodeID :=
 
 		em.ToNodeID(basetypes.ToNode{

@@ -5,6 +5,7 @@ import (
 	"strings"
 
 	"github.com/winezer0/parser/basetypes"
+	"github.com/winezer0/parser/modelutils/importclassification"
 	"github.com/winezer0/parser/tsemitter"
 	sitter "github.com/winezer0/parser/tsitter"
 )
@@ -197,7 +198,7 @@ func (e *pyRelativeImportEmitter) emitSubmodule(name, alias string) {
 }
 
 func (e *pyRelativeImportEmitter) newImportNode(name, metaPath, alias string) *basetypes.Node {
-	meta := basetypes.ApplyImportClassificationMeta(map[string]any{
+	meta := importclassification.ApplyMeta(map[string]any{
 		basetypes.MetaPath: metaPath,
 	}, basetypes.ModuleLocalProject)
 	return e.em.Node(tsemitter.NodeSpec{

@@ -5,6 +5,7 @@ import (
 
 	"github.com/winezer0/parser/basetypes"
 	"github.com/winezer0/parser/langmeta/stdlib"
+	"github.com/winezer0/parser/modelutils/importclassification"
 	"github.com/winezer0/parser/prequery"
 	"github.com/winezer0/parser/tsemitter"
 )
@@ -26,7 +27,7 @@ func (h *CppHandler) emitInclude(m prequery.QueryResult, em *tsemitter.NodeEmitt
 	node := em.Node(tsemitter.NodeSpec{
 		Kind: basetypes.KindImport, Name: displayName, PkgName: path,
 		StartLine: line, EndLine: line, Language: basetypes.LanguageCpp,
-		Meta:     basetypes.ApplyImportClassificationMeta(map[string]any{basetypes.MetaPath: path}, importSource),
+		Meta:     importclassification.ApplyMeta(map[string]any{basetypes.MetaPath: path}, importSource),
 		StartCol: pathCap.StartCol, EndCol: pathCap.EndCol,
 	})
 	em.Result.AddNode(node)
@@ -43,7 +44,7 @@ func (h *CppHandler) emitInclude(m prequery.QueryResult, em *tsemitter.NodeEmitt
 	importsEdge := em.Edge(tsemitter.EdgeSpec{
 		From: em.FileID, To: importTarget, Kind: basetypes.EdgeImports, Line: line, SourceNode: pathCap.Node,
 
-		Meta: basetypes.ApplyImportClassificationMeta(map[string]any{basetypes.MetaPath: path}, importSource), Classification: basetypes.TargetClassification{ModuleClass: classification.ModuleClass, State: classification.State, Relation: classification.Relation, Evidence: classification.Evidence, Boundary: classification.Boundary},
+		Meta: importclassification.ApplyMeta(map[string]any{basetypes.MetaPath: path}, importSource), Classification: basetypes.TargetClassification{ModuleClass: classification.ModuleClass, State: classification.State, Relation: classification.Relation, Evidence: classification.Evidence, Boundary: classification.Boundary},
 	})
 	em.Result.AddImportBindingFact(basetypes.ImportBindingFact{
 		RawImportPath: path, ImportPath: path, LocalName: path,

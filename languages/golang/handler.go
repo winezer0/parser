@@ -5,7 +5,7 @@ import (
 
 	"github.com/winezer0/parser/basetypes"
 	"github.com/winezer0/parser/languages/langutils"
-	"github.com/winezer0/parser/languages/langutils/callable"
+	"github.com/winezer0/parser/modelutils/callable"
 	"github.com/winezer0/parser/prequery"
 	"github.com/winezer0/parser/tsemitter"
 	"github.com/winezer0/parser/tsitter"

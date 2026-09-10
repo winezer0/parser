@@ -1,16 +1,20 @@
-package basetypes
+package dynamicdispatch
 
-import "testing"
+import (
+	"testing"
+
+	. "github.com/winezer0/parser/basetypes"
+)
 
 func TestDynamicCallFactStampRoundTrip(t *testing.T) {
 	edge := &Edge{Meta: map[string]any{}}
-	StampDynamicCallFact(edge, DynamicCallFact{
+	StampFact(edge, DynamicCallFact{
 		Mechanism: DynamicMechanismReflection, Expression: `value.MethodByName("Run").Call(nil)`,
 		Key: "Run", KeyKind: DynamicKeyLiteral, Receiver: "value",
 		ReceiverType: TypeEvidence{Name: "Runner", Level: TypeEvidenceInferred},
 	})
 
-	fact := DynamicCallFactFromEdge(edge)
+	fact := FactFromEdge(edge)
 	if fact.Mechanism != DynamicMechanismReflection || fact.Key != "Run" || fact.KeyKind != DynamicKeyLiteral {
 		t.Fatalf("fact = %+v", fact)
 	}
@@ -24,7 +28,7 @@ func TestDynamicCallFactStampRoundTrip(t *testing.T) {
 
 func TestDynamicCallFactUnknownKeyDefaultsToUnknown(t *testing.T) {
 	edge := &Edge{Meta: map[string]any{MetaDynamicMechanism: string(DynamicMechanismDynamicProperty)}}
-	fact := DynamicCallFactFromEdge(edge)
+	fact := FactFromEdge(edge)
 	if fact.KeyKind != DynamicKeyUnknown {
 		t.Fatalf("key kind = %q, want unknown", fact.KeyKind)
 	}

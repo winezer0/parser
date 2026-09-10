@@ -4,6 +4,7 @@ import (
 	"strings"
 
 	"github.com/winezer0/parser/basetypes"
+	"github.com/winezer0/parser/modelutils/importclassification"
 	"github.com/winezer0/parser/prequery"
 	"github.com/winezer0/parser/tsemitter"
 )
@@ -32,7 +33,7 @@ func (h *TSHandler) emitReExport(m prequery.QueryResult, em *tsemitter.NodeEmitt
 	node := em.Node(tsemitter.NodeSpec{
 		ID: reexportNodeID, Kind: basetypes.KindImport, Name: path,
 		StartLine: line, StartCol: 0, EndLine: line, EndCol: 0, Language: basetypes.LanguageTypeScript,
-		Meta: basetypes.ApplyImportClassificationMeta(map[string]any{basetypes.MetaPath: path, basetypes.MetaIsReexport: true}, importSource),
+		Meta: importclassification.ApplyMeta(map[string]any{basetypes.MetaPath: path, basetypes.MetaIsReexport: true}, importSource),
 	})
 	em.Result.AddNode(node)
 	containsToNode := basetypes.ToNode{ID: reexportNodeID, IsResolved: true}

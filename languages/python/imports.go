@@ -4,6 +4,7 @@ import (
 	"strings"
 
 	"github.com/winezer0/parser/basetypes"
+	"github.com/winezer0/parser/modelutils/importclassification"
 	"github.com/winezer0/parser/tsemitter"
 	sitter "github.com/winezer0/parser/tsitter"
 )
@@ -24,7 +25,7 @@ func (h *PyHandler) emitImport(
 	if i := strings.LastIndex(name, "."); i >= 0 {
 		displayName = name[i+1:]
 	}
-	meta := basetypes.ApplyImportClassificationMeta(map[string]any{
+	meta := importclassification.ApplyMeta(map[string]any{
 		basetypes.MetaPath: name,
 	}, importSource)
 	node := em.Node(tsemitter.NodeSpec{
@@ -122,7 +123,7 @@ func (h *PyHandler) emitImportFrom(
 	line := int(moduleCap.StartPoint().Row) + 1
 	importSource := pyImportSource(module)
 	module, importSource = em.ApplyImportContext(module, importSource)
-	meta := basetypes.ApplyImportClassificationMeta(map[string]any{
+	meta := importclassification.ApplyMeta(map[string]any{
 		basetypes.MetaPath: module,
 	}, importSource)
 	node := em.Node(tsemitter.NodeSpec{

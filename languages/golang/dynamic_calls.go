@@ -6,6 +6,7 @@ import (
 
 	"github.com/winezer0/parser/basetypes"
 	"github.com/winezer0/parser/languages/langutils"
+	"github.com/winezer0/parser/modelutils/dynamicdispatch"
 	"github.com/winezer0/parser/tsemitter"
 )
 
@@ -34,7 +35,7 @@ func (h *GoHandler) emitGoDynamicCallEdge(c goDeferredCall, callerID string, ten
 	if receiverType, found := tenv[c.receiver]; found && receiverType != "" {
 		fact.ReceiverType = basetypes.TypeEvidence{Name: receiverType, Level: basetypes.TypeEvidenceInferred, Source: "go_type_env", Language: basetypes.LanguageGo}
 	}
-	basetypes.StampDynamicCallFact(edge, fact)
+	dynamicdispatch.StampFact(edge, fact)
 	em.Result.AddEdge(edge)
 	return true
 }

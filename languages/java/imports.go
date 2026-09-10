@@ -4,6 +4,7 @@ import (
 	"strings"
 
 	"github.com/winezer0/parser/basetypes"
+	"github.com/winezer0/parser/modelutils/importclassification"
 	"github.com/winezer0/parser/prequery"
 	"github.com/winezer0/parser/tsemitter"
 )
@@ -42,7 +43,7 @@ func (h *JavaHandler) emitImport(m prequery.QueryResult, em *tsemitter.NodeEmitt
 	node := em.Node(tsemitter.NodeSpec{
 		ID: importID, Kind: basetypes.KindImport, Name: importPath,
 		StartLine: line, EndLine: line, Language: basetypes.LanguageJava,
-		Meta: basetypes.ApplyImportClassificationMeta(map[string]any{basetypes.MetaPath: importPath}, importSource),
+		Meta: importclassification.ApplyMeta(map[string]any{basetypes.MetaPath: importPath}, importSource),
 	})
 	em.Result.AddNode(node)
 

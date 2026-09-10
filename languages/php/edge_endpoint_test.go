@@ -4,6 +4,7 @@ import (
 	"testing"
 
 	"github.com/winezer0/parser/basetypes"
+	"github.com/winezer0/parser/modelutils/edgevalidation"
 )
 
 func TestTopLevelCallUsesFileNodeEndpoint(t *testing.T) {
@@ -57,7 +58,7 @@ func TestPHPFunctionShapeUsesTypeEndpoints(t *testing.T) {
 			t.Fatalf("missing %s edge", kind)
 		}
 	}
-	if err := basetypes.ValidateEdgeSemanticContracts(result.Edges); err != nil {
+	if err := edgevalidation.ValidateAll(result.Edges); err != nil {
 		t.Fatal(err)
 	}
 }

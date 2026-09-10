@@ -5,6 +5,7 @@ import (
 	"strings"
 
 	"github.com/winezer0/parser/basetypes"
+	"github.com/winezer0/parser/modelutils/dynamicdispatch"
 	"github.com/winezer0/parser/tsemitter"
 )
 
@@ -23,7 +24,7 @@ func (h *JavaHandler) emitJavaReflectionTypeLookup(c javaDeferredCall, callerID 
 	}
 	edge := em.Edge(tsemitter.EdgeSpec{From: callerID, To: toNode, Kind: basetypes.EdgeCalls, Line: c.line, SourceNode: c.callNode, Classification: basetypes.TargetClassification{State: basetypes.ResolutionUnresolved}})
 
-	basetypes.StampDynamicCallFact(edge, basetypes.DynamicCallFact{
+	dynamicdispatch.StampFact(edge, basetypes.DynamicCallFact{
 		Mechanism: basetypes.DynamicMechanismTypeLookup, Expression: expression,
 		Key: key, KeyKind: keyKind, Receiver: c.receiver,
 		FilePath: em.FilePath, Line: c.line,
@@ -45,7 +46,7 @@ func (h *JavaHandler) emitJavaReflectionCall(c javaDeferredCall, callerID string
 	toNode := basetypes.ToNode{NodeKind: basetypes.KindMethod, Name: key, Method: key, Language: basetypes.LanguageJava, IsResolved: false, ArgCount: c.argCount}
 	edge := em.Edge(tsemitter.EdgeSpec{From: callerID, To: toNode, Kind: basetypes.EdgeCalls, Line: c.line, SourceNode: c.callNode, Classification: basetypes.TargetClassification{State: basetypes.ResolutionUnresolved}})
 
-	basetypes.StampDynamicCallFact(edge, basetypes.DynamicCallFact{
+	dynamicdispatch.StampFact(edge, basetypes.DynamicCallFact{
 		Mechanism: basetypes.DynamicMechanismReflection, Expression: expression,
 		Key: key, KeyKind: keyKind, Receiver: c.receiver,
 		FilePath: em.FilePath, Line: c.line,

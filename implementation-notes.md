@@ -291,3 +291,18 @@ edges remain unresolved until codeindex confirms the cross-file class method.
 - The cross-language contract test exercises named and composite declarations for Go, Python, PHP, JavaScript, TypeScript, C, C++, Rust, Java, C#, and Kotlin.
 - Parser `MemoryStore` now uses the complete `EdgeKey` for upsert, reindex, and exact removal, preserving type-candidate roles and return positions consistently with CodeIndex memory and SQLite backends.
 - Relation-wide `RemoveEdge` removes every occurrence matching `From + To + Kind`; callers that hold a concrete edge use `RemoveEdgesByKeyContext` so sibling source locations remain intact.
+
+## 2026-09-10 Atomic edge mutation boundary
+
+- `basetypes` contains only the mutation data contract; reusable copying and mutation preparation live under the single `modelutils` capability root in `graphcopy` and `edgemutation` subpackages.
+- One-to-one rewrites use explicit `EdgeReplacement` values. Independent removals and upserts remain separate, so pointer preservation and result accounting never depend on slice positions.
+- Mutation implementations validate every old identity before the first write and return committed logical removal, addition, and update counts. Unique upserts are classified as additions or updates against the pre-mutation snapshot; replacements always count as logical updates.
+- Duplicate and converging writes remain legal. Replacements run first and independent upserts second; the final write owns mutable attributes while all `Vias` are merged deterministically. This preserves reindex coalescing and target swaps across memory and SQLite backends.
+- Scoped memory and SQLite mutations keep endpoint validation inside the backend write boundary. In-memory mutations recheck cancellation after caller-owned values have been copied and again after acquiring mutation locks, before validation or the first write. Cancellation after writing starts does not interrupt the atomic mutation.
+
+## 2026-09-10 Graph model utility boundary
+
+- `ExtractionResult` remains a `basetypes` data contract. Its edge index and the minimal normalization, identity, and duplicate-merge primitives required by `AddEdge` remain in `basetypes` to prevent a reverse dependency on `modelutils`.
+- Batch edge normalization, deduplication, and pending-dataflow detachment live in `modelutils/edgededup` and update results through `ReplaceEdges`, which invalidates the private derived index.
+- Dynamic-call metadata operations and metrics live in `modelutils/dynamicdispatch`; semantic edge validation lives in `modelutils/edgevalidation`; temporary import classification metadata lives in `modelutils/importclassification`.
+- Dependencies remain one-way: callers depend on `modelutils`, and `modelutils` depends on `basetypes`.

@@ -1,6 +1,10 @@
-package basetypes
+package edgededup
 
-import "testing"
+import (
+	"testing"
+
+	. "github.com/winezer0/parser/basetypes"
+)
 
 func TestNormalizeEdgesDoesNotMaterializeResolvedTargets(t *testing.T) {
 	target := ToNode{NodeKind: KindImport, Name: "./dep", FilePath: "dep.go", IsResolved: true}
@@ -9,7 +13,7 @@ func TestNormalizeEdgesDoesNotMaterializeResolvedTargets(t *testing.T) {
 		To:   target.ToNodeID(), Kind: EdgeImports, SourceFile: "main.go", Line: 1,
 	}}}
 
-	result.NormalizeEdges()
+	Normalize(result)
 
 	if len(result.Nodes) != 0 {
 		t.Fatalf("NormalizeEdges materialized %d nodes, want 0", len(result.Nodes))
@@ -71,7 +75,7 @@ func TestDetachPendingDataflowFactsRemovesOnlyPendingDataflow(t *testing.T) {
 	call := &Edge{From: ToNode{NodeKind: KindFile, Name: "from", IsResolved: true}.ToNodeID(), To: ToNode{NodeKind: KindFunction, Name: "call", IsResolved: false}.ToNodeID(), Kind: EdgeCalls}
 	result := &ExtractionResult{Edges: []*Edge{dataflow, call}}
 
-	result.DetachPendingDataflowFacts()
+	DetachPendingDataflowFacts(result)
 
 	if len(result.Edges) != 1 || result.Edges[0] != call {
 		t.Fatalf("non-dataflow edges changed: %#v", result.Edges)

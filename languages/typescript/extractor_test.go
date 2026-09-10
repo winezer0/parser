@@ -5,6 +5,7 @@ import (
 	"testing"
 
 	"github.com/winezer0/parser/basetypes"
+	"github.com/winezer0/parser/modelutils/dynamicdispatch"
 )
 
 func TestExtractFunction(t *testing.T) {
@@ -126,7 +127,7 @@ function handler() {
 		t.Fatal(err)
 	}
 	for _, edge := range result.Edges {
-		fact := basetypes.DynamicCallFactFromEdge(edge)
+		fact := dynamicdispatch.FactFromEdge(edge)
 		if edge.Kind != basetypes.EdgeCalls || fact.Key != "run" {
 			continue
 		}

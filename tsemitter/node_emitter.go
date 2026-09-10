@@ -9,6 +9,7 @@ package tsemitter
 
 import (
 	"github.com/winezer0/parser/basetypes"
+	"github.com/winezer0/parser/modelutils/importclassification"
 	sitter "github.com/winezer0/parser/tsitter"
 )
 
@@ -250,13 +251,13 @@ func (e *NodeEmitter) Edge(spec EdgeSpec) *basetypes.Edge {
 // Implemented in basetypes to keep Edge/Node helpers
 // in the pure constants package; NodeEmitter calls it here.
 func promoteImportNodeClassification(node *basetypes.Node) {
-	basetypes.PromoteImportNodeClassification(node)
+	importclassification.PromoteNode(node)
 }
 
 // clearImportEdgeClassificationMeta removes mirrored classification metadata from import edges.
-// Implemented in basetypes (ClearImportClassificationMeta).
+// Import classification metadata is cleared at the emitter boundary.
 func clearImportEdgeClassificationMeta(edge *basetypes.Edge) {
-	basetypes.ClearImportClassificationMeta(edge)
+	importclassification.ClearMeta(edge)
 }
 
 // DupeKey builds a file-local deduplication key in the form filePath::name.

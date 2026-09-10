@@ -1,9 +1,6 @@
 package basetypes
 
-import (
-	"fmt"
-	"sort"
-)
+import "sort"
 
 // EdgeSemanticContract describes the allowed endpoint kinds for one edge kind.
 type EdgeSemanticContract struct {
@@ -82,102 +79,12 @@ func EdgeSemanticContractFor(kind EdgeKind) (EdgeSemanticContract, bool) {
 	return contract, ok
 }
 
-// UncontractedEdgeKinds returns distinct edge kinds without a semantic contract.
-func UncontractedEdgeKinds(edges []*Edge) []EdgeKind {
-	seen := make(map[EdgeKind]struct{})
-	for _, edge := range edges {
-		if edge == nil {
-			continue
-		}
-		if _, ok := edgeSemanticContracts[edge.Kind]; !ok {
-			seen[edge.Kind] = struct{}{}
-		}
+// KnownEdgeSemanticContractKinds returns the registered edge kinds in stable order.
+func KnownEdgeSemanticContractKinds() []EdgeKind {
+	kinds := make([]EdgeKind, 0, len(edgeSemanticContracts))
+	for kind := range edgeSemanticContracts {
+		kinds = append(kinds, kind)
 	}
-	result := make([]EdgeKind, 0, len(seen))
-	for kind := range seen {
-		result = append(result, kind)
-	}
-	sort.Slice(result, func(i, j int) bool { return result[i] < result[j] })
-	return result
-}
-
-// ValidateEdgeSemanticContract checks endpoint kinds and direction for a canonical edge.
-func ValidateEdgeSemanticContract(edge *Edge) error {
-	if edge == nil {
-		return fmt.Errorf("edge is nil")
-	}
-	contract, ok := EdgeSemanticContractFor(edge.Kind)
-	if !ok {
-		return nil
-	}
-	from := ToNodeFromID(edge.From)
-	to := ToNodeFromID(edge.To)
-	if !containsNodeKind(contract.From, from.NodeKind) {
-		return fmt.Errorf("%s from kind %q is not allowed", edge.Kind, from.NodeKind)
-	}
-	// Dynamic languages may only identify an external package boundary for a
-	// dynamic call. In that case KindImport is a synthetic external callable
-	// placeholder, not an import declaration.
-	if edge.Kind == EdgeCalls && to.NodeKind == KindImport && edge.Meta != nil {
-		if _, ok := edge.Meta[MetaDynShape]; ok {
-			return nil
-		}
-	}
-	if !containsNodeKind(contract.To, to.NodeKind) {
-		return fmt.Errorf("%s to kind %q is not allowed", edge.Kind, to.NodeKind)
-	}
-	return nil
-}
-
-// ValidateEdgeSemanticContracts validates every edge with a registered semantic contract.
-// The first failing edge is returned with its position so callers can report the
-// language output that violated the graph invariant.
-func ValidateEdgeSemanticContracts(edges []*Edge) error {
-	for index, edge := range edges {
-		if err := ValidateEdgeSemanticContract(edge); err != nil {
-			return fmt.Errorf("edge[%d]: %w", index, err)
-		}
-	}
-	return nil
-}
-
-// ValidateParameterOwnership requires every formal parameter to have one canonical owner.
-func ValidateParameterOwnership(nodes []*Node, edges []*Edge) error {
-	parameters := make(map[string]struct{})
-	for _, node := range nodes {
-		if node != nil && node.Kind == KindParam {
-			parameters[node.ID] = struct{}{}
-		}
-	}
-	owners := make(map[string]map[string]struct{})
-	for _, edge := range edges {
-		if edge == nil {
-			continue
-		}
-		_, isParameter := parameters[edge.From]
-		if edge.Kind == EdgeMemberOf && isParameter {
-			return fmt.Errorf("parameter %q uses forbidden member_of ownership", edge.From)
-		}
-		if edge.Kind == EdgeParamOf && isParameter {
-			if owners[edge.From] == nil {
-				owners[edge.From] = make(map[string]struct{})
-			}
-			owners[edge.From][edge.To] = struct{}{}
-		}
-	}
-	for parameterID := range parameters {
-		if len(owners[parameterID]) != 1 {
-			return fmt.Errorf("parameter %q has %d param_of owners, want exactly one", parameterID, len(owners[parameterID]))
-		}
-	}
-	return nil
-}
-
-func containsNodeKind(kinds []NodeKind, want NodeKind) bool {
-	for _, kind := range kinds {
-		if kind == want {
-			return true
-		}
-	}
-	return false
+	sort.Slice(kinds, func(i, j int) bool { return kinds[i] < kinds[j] })
+	return kinds
 }

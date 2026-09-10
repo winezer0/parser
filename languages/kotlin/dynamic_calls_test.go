@@ -4,6 +4,7 @@ import (
 	"testing"
 
 	"github.com/winezer0/parser/basetypes"
+	"github.com/winezer0/parser/modelutils/dynamicdispatch"
 )
 
 func TestKotlinReflectionCallEmitsDynamicFact(t *testing.T) {
@@ -15,7 +16,7 @@ fun invoke(value: Any, target: Any) { value.javaClass.getDeclaredMethod("run").i
 	}
 	for _, edge := range result.Edges {
 		if edge != nil && edge.Kind == basetypes.EdgeCalls && edge.Meta[basetypes.MetaDynamicMechanism] == string(basetypes.DynamicMechanismReflection) {
-			fact := basetypes.DynamicCallFactFromEdge(edge)
+			fact := dynamicdispatch.FactFromEdge(edge)
 			if fact.Key != "run" || fact.KeyKind != basetypes.DynamicKeyLiteral {
 				t.Fatalf("dynamic fact = %#v", fact)
 			}

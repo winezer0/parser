@@ -4,6 +4,7 @@ import (
 	"strings"
 
 	"github.com/winezer0/parser/basetypes"
+	"github.com/winezer0/parser/modelutils/importclassification"
 	"github.com/winezer0/parser/prequery"
 	"github.com/winezer0/parser/tsemitter"
 )
@@ -167,7 +168,7 @@ func (h *RustHandler) emitUse(m prequery.QueryResult, em *tsemitter.NodeEmitter,
 			aliases[info.alias] = normalizeRustTypeName(info.path)
 		}
 		line := def.StartLine + 1
-		meta := basetypes.ApplyImportClassificationMeta(map[string]any{basetypes.MetaPath: info.path}, info.source)
+		meta := importclassification.ApplyMeta(map[string]any{basetypes.MetaPath: info.path}, info.source)
 		node := em.Node(tsemitter.NodeSpec{
 			Kind: basetypes.KindImport, Name: info.displayName, FilePath: em.FilePath,
 			StartLine: line, EndLine: line, Language: basetypes.LanguageRust,
@@ -213,7 +214,7 @@ func (h *RustHandler) emitExternalModule(m prequery.QueryResult, em *tsemitter.N
 		return
 	}
 	line := def.StartLine + 1
-	meta := basetypes.ApplyImportClassificationMeta(map[string]any{basetypes.MetaPath: name.Text}, basetypes.ModuleLocalProject)
+	meta := importclassification.ApplyMeta(map[string]any{basetypes.MetaPath: name.Text}, basetypes.ModuleLocalProject)
 	node := em.Node(tsemitter.NodeSpec{
 		Kind: basetypes.KindImport, Name: name.Text, FilePath: em.FilePath,
 		StartLine: line, EndLine: line, Language: basetypes.LanguageRust,

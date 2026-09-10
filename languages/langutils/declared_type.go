@@ -4,6 +4,7 @@ import (
 	"fmt"
 
 	"github.com/winezer0/parser/basetypes"
+	"github.com/winezer0/parser/modelutils/edgevalidation"
 	"github.com/winezer0/parser/tsemitter"
 	sitter "github.com/winezer0/parser/tsitter"
 )
@@ -61,7 +62,7 @@ func EmitDeclaredTypeEdge(em *tsemitter.NodeEmitter, spec DeclaredTypeEdgeSpec) 
 		SourceNode: spec.SourceNode, Line: spec.Line, SourceCol: spec.SourceCol,
 		Origin: spec.Origin, Meta: meta,
 	})
-	if err := basetypes.ValidateEdgeSemanticContract(edge); err != nil {
+	if err := edgevalidation.Validate(edge); err != nil {
 		return nil, err
 	}
 	em.Result.AddEdge(edge)
@@ -141,7 +142,7 @@ func EmitDeclaredTypeReferences(em *tsemitter.NodeEmitter, spec DeclaredTypeRefe
 			Origin: basetypes.OriginASTInferred,
 			Meta:   meta,
 		})
-		if err := basetypes.ValidateEdgeSemanticContract(edge); err != nil {
+		if err := edgevalidation.Validate(edge); err != nil {
 			return nil, err
 		}
 		em.Result.AddEdge(edge)

@@ -5,6 +5,7 @@ import (
 
 	"github.com/winezer0/parser/basetypes"
 	"github.com/winezer0/parser/languages/langutils"
+	"github.com/winezer0/parser/modelutils/dynamicdispatch"
 	"github.com/winezer0/parser/tsemitter"
 )
 
@@ -120,7 +121,7 @@ func (idx *callableEndpointIndex) recordLocalType(localID, typeID string) {
 }
 
 func resolveCallableEdge(edge *basetypes.Edge, index *callableEndpointIndex) {
-	if basetypes.IsDynamicCallEdge(edge) {
+	if dynamicdispatch.IsEdge(edge) {
 		return
 	}
 	edge.From = resolveCallableEndpoint(edge.From, edge, index)
@@ -169,7 +170,7 @@ func resolveCallableCallTargetsFromResultSources(result *basetypes.ExtractionRes
 		return
 	}
 	for _, edge := range result.Edges {
-		if edge == nil || edge.Kind != basetypes.EdgeCalls || basetypes.IsDynamicCallEdge(edge) {
+		if edge == nil || edge.Kind != basetypes.EdgeCalls || dynamicdispatch.IsEdge(edge) {
 			continue
 		}
 		edge.To = resolveCallableCallTargetFromLine(edge.To, edge, index)

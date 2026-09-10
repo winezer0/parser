@@ -1,6 +1,10 @@
-package basetypes
+package dynamicdispatch
 
-import "testing"
+import (
+	"testing"
+
+	. "github.com/winezer0/parser/basetypes"
+)
 
 func TestMeasureDynamicDispatch(t *testing.T) {
 	edges := []*Edge{
@@ -8,7 +12,7 @@ func TestMeasureDynamicDispatch(t *testing.T) {
 		{Kind: EdgeCalls, Meta: map[string]any{MetaDynamicMechanism: string(DynamicMechanismDynamicProperty), MetaDynamicKeyKind: string(DynamicKeyUnknown)}},
 		{Kind: EdgeCalls},
 	}
-	got := MeasureDynamicDispatch(edges)
+	got := Measure(edges)
 	if got.EdgeCount != 3 || got.DynamicEdgeCount != 2 || got.UnknownKeyCount != 1 {
 		t.Fatalf("metrics = %+v", got)
 	}
@@ -26,7 +30,7 @@ func TestIsDynamicCallEdge(t *testing.T) {
 	}
 	for index, edge := range edges {
 		want := index < 2
-		if got := IsDynamicCallEdge(edge); got != want {
+		if got := IsEdge(edge); got != want {
 			t.Fatalf("edge %d dynamic = %v, want %v", index, got, want)
 		}
 	}

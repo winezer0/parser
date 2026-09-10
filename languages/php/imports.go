@@ -4,6 +4,7 @@ import (
 	"strings"
 
 	"github.com/winezer0/parser/basetypes"
+	"github.com/winezer0/parser/modelutils/importclassification"
 	"github.com/winezer0/parser/tsemitter"
 	sitter "github.com/winezer0/parser/tsitter"
 )
@@ -75,7 +76,7 @@ func (h *PhpHandler) emitPHPImport(em *tsemitter.NodeEmitter, sourceNode *sitter
 	if alias != "" {
 		displayName = alias
 	}
-	meta := basetypes.ApplyImportClassificationMeta(map[string]any{basetypes.MetaPath: fullPath, basetypes.MetaImportType: importType}, importSource)
+	meta := importclassification.ApplyMeta(map[string]any{basetypes.MetaPath: fullPath, basetypes.MetaImportType: importType}, importSource)
 	importNode := em.Node(tsemitter.NodeSpec{
 		Kind: basetypes.KindImport, Name: displayName, FilePath: em.FilePath,
 		StartLine: line, EndLine: line, Language: basetypes.LanguagePHP, Meta: meta,
@@ -145,7 +146,7 @@ func (h *PhpHandler) extractRequireInclude(node *sitter.Node, src []byte, em *ts
 	importNode := em.Node(tsemitter.NodeSpec{
 		Kind: basetypes.KindImport, Name: path, FilePath: em.FilePath,
 		StartLine: line, EndLine: line, Language: basetypes.LanguagePHP,
-		Meta: basetypes.ApplyImportClassificationMeta(map[string]any{basetypes.MetaPath: path}, importSource),
+		Meta: importclassification.ApplyMeta(map[string]any{basetypes.MetaPath: path}, importSource),
 	})
 	em.Result.AddNode(importNode)
 	toNode := basetypes.ToNode{ID: importNode.ID, IsResolved: true}

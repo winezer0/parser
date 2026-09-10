@@ -6,6 +6,7 @@ import (
 	"github.com/winezer0/parser/basetypes"
 	langimports "github.com/winezer0/parser/languages/langutils/imports"
 	langreactnative "github.com/winezer0/parser/languages/langutils/reactnative"
+	"github.com/winezer0/parser/modelutils/dynamicdispatch"
 	"github.com/winezer0/parser/tsemitter"
 	sitter "github.com/winezer0/parser/tsitter"
 )
@@ -109,7 +110,7 @@ func emitJSDynamicCall(callerID string, call jsDeferredCall, src []byte, em *tse
 	}
 	edge := em.Edge(tsemitter.EdgeSpec{From: callerID, To: toNode, Kind: basetypes.EdgeCalls, Line: call.line, SourceNode: call.expr, Classification: classification, Meta: meta})
 
-	basetypes.StampDynamicCallFact(edge, basetypes.DynamicCallFact{
+	dynamicdispatch.StampFact(edge, basetypes.DynamicCallFact{
 		Mechanism:  basetypes.DynamicMechanismDynamicProperty,
 		Expression: boundedJSExpression(call.expr, src), Key: key, KeyKind: keyKind,
 		Receiver: call.receiver, FilePath: em.FilePath, Line: call.line,

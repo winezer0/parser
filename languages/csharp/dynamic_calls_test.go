@@ -4,6 +4,7 @@ import (
 	"testing"
 
 	"github.com/winezer0/parser/basetypes"
+	"github.com/winezer0/parser/modelutils/dynamicdispatch"
 )
 
 func TestCSharpReflectionCallEmitsDynamicFact(t *testing.T) {
@@ -21,7 +22,7 @@ class Demo {
 		if edge.Kind != basetypes.EdgeCalls || edge.Meta[basetypes.MetaDynamicMechanism] != string(basetypes.DynamicMechanismReflection) {
 			continue
 		}
-		fact := basetypes.DynamicCallFactFromEdge(edge)
+		fact := dynamicdispatch.FactFromEdge(edge)
 		if fact.Key != "Run" || !basetypes.IsUnresolvedTarget(edge.To) {
 			t.Fatalf("dynamic fact = %+v, edge = %+v", fact, edge)
 		}

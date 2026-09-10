@@ -5,6 +5,7 @@ import (
 
 	"github.com/winezer0/parser/basetypes"
 	"github.com/winezer0/parser/langmeta/stdlib"
+	"github.com/winezer0/parser/modelutils/importclassification"
 	"github.com/winezer0/parser/prequery"
 	"github.com/winezer0/parser/tsemitter"
 	sitter "github.com/winezer0/parser/tsitter"
@@ -98,7 +99,7 @@ func (h *GoHandler) emitImport(m prequery.QueryResult, em *tsemitter.NodeEmitter
 		declaredPackageName = configuredName
 	}
 
-	importMeta := basetypes.ApplyImportClassificationMeta(map[string]any{
+	importMeta := importclassification.ApplyMeta(map[string]any{
 		basetypes.MetaPath: importPath,
 	}, importSource)
 	node := em.Node(tsemitter.NodeSpec{

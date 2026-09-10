@@ -6,6 +6,7 @@ import (
 	"strings"
 
 	"github.com/winezer0/parser/basetypes"
+	"github.com/winezer0/parser/modelutils/dynamicdispatch"
 	"github.com/winezer0/parser/tsemitter"
 )
 
@@ -48,7 +49,7 @@ func (h *RustHandler) emitRustDynamicCall(em *tsemitter.NodeEmitter, call rustDe
 	}
 	toNode := basetypes.ToNode{NodeKind: basetypes.KindFunction, Name: key, Language: basetypes.LanguageRust, IsResolved: false}
 	edge := em.Edge(tsemitter.EdgeSpec{From: callerID, To: toNode, Kind: basetypes.EdgeCalls, Line: call.line, SourceNode: call.node, ArgCount: rustArgCountByName(em.Result, key), Classification: basetypes.TargetClassification{State: basetypes.ResolutionUnresolved}})
-	basetypes.StampDynamicCallFact(edge, basetypes.DynamicCallFact{
+	dynamicdispatch.StampFact(edge, basetypes.DynamicCallFact{
 		Mechanism: mechanism, Expression: call.node.Content(src), Key: key,
 		KeyKind: basetypes.DynamicKeyLiteral, FilePath: em.FilePath, Line: call.line,
 	})

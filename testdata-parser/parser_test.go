@@ -9,6 +9,7 @@ import (
 	"testing"
 
 	"github.com/winezer0/parser/basetypes"
+	"github.com/winezer0/parser/modelutils/edgevalidation"
 )
 
 type jsonNode struct {
@@ -245,11 +246,11 @@ func assertEdgeSemanticContracts(t *testing.T, result *basetypes.ExtractionResul
 			nodeKinds[node.ID] = node.Kind
 		}
 	}
-	for _, kind := range basetypes.UncontractedEdgeKinds(result.Edges) {
+	for _, kind := range edgevalidation.UncontractedKinds(result.Edges) {
 		t.Errorf("%s: edge kind %q has no semantic contract", file, kind)
 	}
 	for _, edge := range result.Edges {
-		if err := basetypes.ValidateEdgeSemanticContract(edge); err != nil {
+		if err := edgevalidation.Validate(edge); err != nil {
 			t.Errorf("%s: invalid edge semantic contract: %v", file, err)
 		}
 		if edge == nil {

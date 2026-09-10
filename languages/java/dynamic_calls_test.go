@@ -4,6 +4,7 @@ import (
 	"testing"
 
 	"github.com/winezer0/parser/basetypes"
+	"github.com/winezer0/parser/modelutils/dynamicdispatch"
 )
 
 func TestJavaReflectionCallEmitsDynamicFact(t *testing.T) {
@@ -20,7 +21,7 @@ func TestJavaReflectionCallEmitsDynamicFact(t *testing.T) {
 		if edge.Kind != basetypes.EdgeCalls || edge.Meta[basetypes.MetaDynamicMechanism] != string(basetypes.DynamicMechanismReflection) {
 			continue
 		}
-		fact := basetypes.DynamicCallFactFromEdge(edge)
+		fact := dynamicdispatch.FactFromEdge(edge)
 		if fact.Key != "run" || !basetypes.IsUnresolvedTarget(edge.To) {
 			t.Fatalf("dynamic fact = %+v, edge = %+v", fact, edge)
 		}
@@ -45,7 +46,7 @@ func TestJavaReflectionCallWithVariableArgumentsEmitsNestedFacts(t *testing.T) {
 		if edge.Kind != basetypes.EdgeCalls || edge.Meta[basetypes.MetaDynamicMechanism] != string(basetypes.DynamicMechanismReflection) {
 			continue
 		}
-		fact := basetypes.DynamicCallFactFromEdge(edge)
+		fact := dynamicdispatch.FactFromEdge(edge)
 		if fact.Key != "methodName" || fact.KeyKind != basetypes.DynamicKeyConstant || !basetypes.IsUnresolvedTarget(edge.To) {
 			t.Fatalf("dynamic fact = %+v, edge = %+v", fact, edge)
 		}
@@ -70,7 +71,7 @@ func TestJavaReflectionTypeLookupEmitsDynamicTypeBoundary(t *testing.T) {
 		if edge.Kind != basetypes.EdgeCalls || edge.Meta[basetypes.MetaDynamicMechanism] != string(basetypes.DynamicMechanismTypeLookup) {
 			continue
 		}
-		fact := basetypes.DynamicCallFactFromEdge(edge)
+		fact := dynamicdispatch.FactFromEdge(edge)
 		toNode := basetypes.ToNodeFromID(edge.To)
 		if fact.Key != "className" || fact.KeyKind != basetypes.DynamicKeyConstant || toNode.NodeKind != basetypes.KindType || !basetypes.IsUnresolvedTarget(edge.To) {
 			t.Fatalf("dynamic type lookup = %+v, edge = %+v", fact, edge)

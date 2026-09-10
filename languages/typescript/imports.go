@@ -4,6 +4,7 @@ import (
 	"strings"
 
 	"github.com/winezer0/parser/basetypes"
+	"github.com/winezer0/parser/modelutils/importclassification"
 	"github.com/winezer0/parser/prequery"
 	"github.com/winezer0/parser/tsemitter"
 	sitter "github.com/winezer0/parser/tsitter"
@@ -105,7 +106,7 @@ func (h *TSHandler) emitImport(m prequery.QueryResult, em *tsemitter.NodeEmitter
 	node := em.Node(tsemitter.NodeSpec{
 		ID: importNodeID, Kind: basetypes.KindImport, Name: path,
 		StartLine: line, StartCol: 0, EndLine: line, EndCol: 0, Language: basetypes.LanguageTypeScript,
-		Meta: basetypes.ApplyImportClassificationMeta(map[string]any{basetypes.MetaPath: path}, importSource),
+		Meta: importclassification.ApplyMeta(map[string]any{basetypes.MetaPath: path}, importSource),
 	})
 	em.Result.AddNode(node)
 	bindings := tsImportBindings(m.Captures["import.def"].Node, src)
@@ -178,7 +179,7 @@ func (h *TSHandler) emitDynamicImport(m prequery.QueryResult, em *tsemitter.Node
 	em.Result.AddNode(em.Node(tsemitter.NodeSpec{
 		ID: importNodeID, Kind: basetypes.KindImport, Name: rawPath,
 		StartLine: line, Language: basetypes.LanguageTypeScript,
-		Meta: basetypes.ApplyImportClassificationMeta(map[string]any{basetypes.MetaPath: importPath}, importSource),
+		Meta: importclassification.ApplyMeta(map[string]any{basetypes.MetaPath: importPath}, importSource),
 	}))
 	em.Result.AddEdge(em.Edge(tsemitter.EdgeSpec{From: em.FileID, To: basetypes.ToNode{ID: importNodeID, IsResolved: true}, Kind: basetypes.EdgeContains, Line: line}))
 	target := basetypes.ToNode{NodeKind: basetypes.KindImport, PkgName: importPath, Name: rawPath, ImportType: basetypes.ImportTypeModule, Language: basetypes.LanguageTypeScript, IsResolved: false}

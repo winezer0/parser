@@ -4,6 +4,7 @@ import (
 	"testing"
 
 	"github.com/winezer0/parser/basetypes"
+	"github.com/winezer0/parser/modelutils/dynamicdispatch"
 )
 
 func TestPHPDynamicMemberAndCallbackCallsEmitFacts(t *testing.T) {
@@ -21,7 +22,7 @@ function invoke($obj, $name, $closure) { $obj->$name(); call_user_func("run"); c
 		if mechanism, ok := edge.Meta[basetypes.MetaDynamicMechanism].(string); ok {
 			mechanisms[mechanism] = true
 		}
-		fact := basetypes.DynamicCallFactFromEdge(edge)
+		fact := dynamicdispatch.FactFromEdge(edge)
 		if fact.Mechanism == basetypes.DynamicMechanismDynamicProperty && fact.KeyKind != basetypes.DynamicKeyUnknown {
 			t.Fatalf("dynamic member key kind = %s, want unknown", fact.KeyKind)
 		}
@@ -33,7 +34,7 @@ function invoke($obj, $name, $closure) { $obj->$name(); call_user_func("run"); c
 		if edge == nil || edge.Meta[basetypes.MetaDynamicMechanism] != string(basetypes.DynamicMechanismFunctionPointer) {
 			continue
 		}
-		fact := basetypes.DynamicCallFactFromEdge(edge)
+		fact := dynamicdispatch.FactFromEdge(edge)
 		if fact.Key == "" && fact.KeyKind == basetypes.DynamicKeyUnknown && basetypes.IsUnresolvedTarget(edge.To) {
 			return
 		}

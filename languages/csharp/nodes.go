@@ -5,6 +5,7 @@ import (
 
 	"github.com/winezer0/parser/basetypes"
 	"github.com/winezer0/parser/languages/langutils"
+	"github.com/winezer0/parser/modelutils/importclassification"
 	"github.com/winezer0/parser/prequery"
 	"github.com/winezer0/parser/tsemitter"
 	sitter "github.com/winezer0/parser/tsitter"
@@ -225,7 +226,7 @@ func (h *CSharpHandler) emitUsing(m prequery.QueryResult, em *tsemitter.NodeEmit
 		aliases[info.alias] = resolveCSharpTypeReference(info.path, nil)
 	}
 	line := def.StartLine + 1
-	meta := basetypes.ApplyImportClassificationMeta(map[string]any{basetypes.MetaPath: info.path}, info.source)
+	meta := importclassification.ApplyMeta(map[string]any{basetypes.MetaPath: info.path}, info.source)
 	node := em.Node(tsemitter.NodeSpec{
 		Kind: basetypes.KindImport, Name: info.displayName, StartLine: line, EndLine: line,
 		Language: basetypes.LanguageCSharp, Meta: meta,

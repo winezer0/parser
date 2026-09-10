@@ -4,6 +4,7 @@ import (
 	"testing"
 
 	"github.com/winezer0/parser/basetypes"
+	"github.com/winezer0/parser/modelutils/dynamicdispatch"
 )
 
 func TestGoReflectionCallEmitsDynamicFact(t *testing.T) {
@@ -32,7 +33,7 @@ func invoke(value reflect.Value) {
 		}
 		t.Fatalf("dynamic reflection edge not found")
 	}
-	fact := basetypes.DynamicCallFactFromEdge(found)
+	fact := dynamicdispatch.FactFromEdge(found)
 	if fact.Key != "Run" || fact.KeyKind != basetypes.DynamicKeyLiteral || fact.Mechanism != basetypes.DynamicMechanismReflection {
 		t.Fatalf("dynamic fact = %+v", fact)
 	}

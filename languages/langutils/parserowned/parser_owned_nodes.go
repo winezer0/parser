@@ -2,6 +2,7 @@ package parserowned
 
 import (
 	"github.com/winezer0/parser/basetypes"
+	"github.com/winezer0/parser/modelutils/dynamicdispatch"
 	"github.com/winezer0/parser/tsemitter"
 )
 
@@ -20,7 +21,7 @@ func MaterializeParserOwnedEndpoints(em *tsemitter.NodeEmitter) {
 	}
 	m := newParserOwnedNodeMaterializer(em)
 	for _, edge := range em.Result.Edges {
-		if edge == nil || basetypes.IsDynamicCallEdge(edge) {
+		if edge == nil || dynamicdispatch.IsEdge(edge) {
 			continue
 		}
 		edge.From = m.materialize(edge, edge.From)

@@ -5,6 +5,7 @@ import (
 	"strings"
 
 	"github.com/winezer0/parser/basetypes"
+	"github.com/winezer0/parser/modelutils/dynamicdispatch"
 	"github.com/winezer0/parser/tsemitter"
 	"github.com/winezer0/parser/tsitter"
 )
@@ -50,7 +51,7 @@ func (h *KtHandler) emitKotlinDynamicCall(em *tsemitter.NodeEmitter, call kotlin
 	}
 	edge := em.Edge(tsemitter.EdgeSpec{From: callerID, To: toNode, Kind: basetypes.EdgeCalls, Line: call.line, SourceNode: call.node, Classification: basetypes.TargetClassification{State: basetypes.ResolutionUnresolved}})
 
-	basetypes.StampDynamicCallFact(edge, basetypes.DynamicCallFact{
+	dynamicdispatch.StampFact(edge, basetypes.DynamicCallFact{
 		Mechanism:  basetypes.DynamicCallMechanism(call.dynamicMechanism),
 		Expression: call.dynamicExpression, Key: call.dynamicKey, KeyKind: basetypes.DynamicKeyLiteral,
 		Receiver: call.receiver, FilePath: em.FilePath, Line: call.line,

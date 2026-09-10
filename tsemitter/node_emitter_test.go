@@ -1,9 +1,11 @@
 package tsemitter
 
 import (
-	"github.com/winezer0/parser/basetypes"
 	"strings"
 	"testing"
+
+	"github.com/winezer0/parser/basetypes"
+	"github.com/winezer0/parser/modelutils/importclassification"
 )
 
 func parserContextFixture() *basetypes.ParserContext {
@@ -60,7 +62,7 @@ func TestNodeEmitterEdgeConsumesImportClassification(t *testing.T) {
 		From: "file-id", To: basetypes.ToNode{NodeKind: basetypes.KindImport, Name: "fmt", IsResolved: false},
 		Kind:           basetypes.EdgeImports,
 		Classification: classification,
-		Meta:           basetypes.ApplyImportClassificationMeta(map[string]any{basetypes.MetaPath: "fmt"}, basetypes.ModuleStandardLibrary),
+		Meta:           importclassification.ApplyMeta(map[string]any{basetypes.MetaPath: "fmt"}, basetypes.ModuleStandardLibrary),
 	})
 
 	if edge.TargetModuleClass != basetypes.ModuleStandardLibrary || edge.ResolutionState != basetypes.ResolutionExternal || edge.TargetRelation != basetypes.RelationExternalModule {

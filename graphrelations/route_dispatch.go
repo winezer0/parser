@@ -2,6 +2,7 @@ package graphrelations
 
 import (
 	"github.com/winezer0/parser/basetypes"
+	"github.com/winezer0/parser/modelutils/edgededup"
 	"github.com/winezer0/parser/tsemitter"
 )
 
@@ -22,7 +23,7 @@ func DeduplicateProvides(result *basetypes.ExtractionResult) {
 		return
 	}
 	result.Edges = DedupEdgesByLogicalIdentity(result.Edges, basetypes.EdgeProvides)
-	result.NormalizeEdges()
+	edgededup.Normalize(result)
 }
 
 func deriveRouteHandlerProvides(result *basetypes.ExtractionResult, nodes map[string]*basetypes.Node) {

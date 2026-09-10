@@ -11,11 +11,11 @@ import (
 	"github.com/winezer0/parser/languages/java"
 	"github.com/winezer0/parser/languages/javascript"
 	"github.com/winezer0/parser/languages/kotlin"
-	"github.com/winezer0/parser/languages/langutils/callable"
 	"github.com/winezer0/parser/languages/php"
 	"github.com/winezer0/parser/languages/python"
 	"github.com/winezer0/parser/languages/rust"
 	"github.com/winezer0/parser/languages/typescript"
+	"github.com/winezer0/parser/modelutils/callable"
 	"github.com/winezer0/parser/pipeline"
 )
 

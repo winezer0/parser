@@ -21,6 +21,7 @@ import (
 	"github.com/winezer0/parser/languages/python"
 	"github.com/winezer0/parser/languages/rust"
 	"github.com/winezer0/parser/languages/typescript"
+	"github.com/winezer0/parser/modelutils/edgededup"
 	"github.com/winezer0/parser/pipeline"
 )
 
@@ -96,7 +97,7 @@ fun listUsers() {}
 	for i := 0; i < 2; i++ {
 		graphrelations.NormalizeFrameworkMetadata(first)
 		graphrelations.EnsureRouteProvides(first)
-		first.DeduplicateEdges()
+		edgededup.Deduplicate(first)
 	}
 	if got := countEdges(first, basetypes.EdgeProvides); got != 1 {
 		t.Fatalf("repeated synthesis produced %d Provides edges, want 1", got)

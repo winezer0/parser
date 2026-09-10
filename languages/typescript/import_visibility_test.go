@@ -4,6 +4,7 @@ import (
 	"testing"
 
 	"github.com/winezer0/parser/basetypes"
+	"github.com/winezer0/parser/modelutils/dynamicdispatch"
 )
 
 func TestExtractDynamicImportedCallRespectsLexicalShadowing(t *testing.T) {
@@ -34,7 +35,7 @@ func TestExtractDynamicImportedCallRespectsLexicalShadowing(t *testing.T) {
 			if edge.Meta[basetypes.MetaImportShadowed] != true {
 				t.Fatalf("shadowed edge did not preserve negative binding evidence: %#v", edge.Meta)
 			}
-			fact := basetypes.DynamicCallFactFromEdge(edge)
+			fact := dynamicdispatch.FactFromEdge(edge)
 			if fact.Receiver != "api" || fact.Key != "run" || target.IsResolved {
 				t.Fatalf("dynamic boundary was not preserved: target=%#v fact=%#v", target, fact)
 			}
@@ -62,7 +63,7 @@ function handler() {
 func findTSDynamicCallEdge(t *testing.T, result *basetypes.ExtractionResult, key string) *basetypes.Edge {
 	t.Helper()
 	for _, edge := range result.Edges {
-		fact := basetypes.DynamicCallFactFromEdge(edge)
+		fact := dynamicdispatch.FactFromEdge(edge)
 		if edge.Kind == basetypes.EdgeCalls && fact.Key == key {
 			return edge
 		}

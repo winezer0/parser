@@ -1,6 +1,10 @@
-package basetypes
+package edgevalidation
 
-import "testing"
+import (
+	"testing"
+
+	. "github.com/winezer0/parser/basetypes"
+)
 
 func TestValidateEdgeSemanticContract(t *testing.T) {
 	tests := []struct {
@@ -63,7 +67,7 @@ func TestValidateEdgeSemanticContract(t *testing.T) {
 	}
 	for _, tc := range tests {
 		t.Run(tc.name, func(t *testing.T) {
-			err := ValidateEdgeSemanticContract(tc.edge)
+			err := Validate(tc.edge)
 			if tc.valid && err != nil {
 				t.Fatalf("unexpected validation error: %v", err)
 			}
@@ -94,7 +98,12 @@ func TestValidateParameterOwnership(t *testing.T) {
 }
 
 func TestEdgeSemanticContractsAreNonEmpty(t *testing.T) {
-	for kind, contract := range edgeSemanticContracts {
+	for _, kind := range KnownEdgeSemanticContractKinds() {
+		contract, ok := EdgeSemanticContractFor(kind)
+		if !ok {
+			t.Errorf("%s has no endpoint contract", kind)
+			continue
+		}
 		if len(contract.From) == 0 || len(contract.To) == 0 {
 			t.Errorf("%s has an empty endpoint contract", kind)
 		}
@@ -108,7 +117,7 @@ func TestUncontractedEdgeKinds(t *testing.T) {
 		{Kind: EdgeKind("future_edge")},
 		nil,
 	}
-	got := UncontractedEdgeKinds(edges)
+	got := UncontractedKinds(edges)
 	if len(got) != 1 || got[0] != EdgeKind("future_edge") {
 		t.Fatalf("unexpected uncontracted edge kinds: %v", got)
 	}

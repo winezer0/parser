@@ -10,6 +10,27 @@ import (
 
 var _ MutationWriter = (*MemoryStore)(nil)
 
+type cancelOnThirdCheckContext struct {
+	context.Context
+	checks int
+	done   chan struct{}
+}
+
+func (c *cancelOnThirdCheckContext) Err() error {
+	c.checks++
+	if c.checks >= 3 {
+		if c.checks == 3 {
+			close(c.done)
+		}
+		return context.Canceled
+	}
+	return nil
+}
+
+func (c *cancelOnThirdCheckContext) Done() <-chan struct{} {
+	return c.done
+}
+
 func TestMutationWriterHonorsCancellation(t *testing.T) {
 	store := NewMemoryStore(nil, nil)
 	ctx, cancel := context.WithCancel(context.Background())
@@ -48,7 +69,7 @@ func TestApplyEdgeMutationContextIsAtomic(t *testing.T) {
 	old := &basetypes.Edge{From: "a", To: "b", Kind: basetypes.EdgeCalls, SourceFile: "a.go", Line: 1}
 	store.AddEdge(old)
 	missing := basetypes.EdgeKey{From: "missing", To: "b", Kind: basetypes.EdgeCalls}
-	err := store.ApplyEdgeMutationContext(context.Background(), basetypes.EdgeMutation{
+	_, err := store.ApplyEdgeMutationContext(context.Background(), basetypes.EdgeMutation{
 		RemoveKeys:  []basetypes.EdgeKey{basetypes.EdgeKeyOf(old), missing},
 		UpsertEdges: []*basetypes.Edge{{From: "c", To: "d", Kind: basetypes.EdgeReferences}},
 	})
@@ -61,6 +82,20 @@ func TestApplyEdgeMutationContextIsAtomic(t *testing.T) {
 	}
 }
 
+func TestApplyEdgeMutationContextChecksCancellationAfterLock(t *testing.T) {
+	store := NewMemoryStore(nil, nil)
+	ctx := &cancelOnThirdCheckContext{Context: context.Background(), done: make(chan struct{})}
+	result, err := store.ApplyEdgeMutationContext(ctx, basetypes.EdgeMutation{
+		UpsertEdges: []*basetypes.Edge{{From: "a", To: "b", Kind: basetypes.EdgeCalls}},
+	})
+	if !errors.Is(err, context.Canceled) || result != (basetypes.EdgeMutationResult{}) {
+		t.Fatalf("result, error = %#v, %v, want zero result and context.Canceled", result, err)
+	}
+	if edges := store.getOutEdges("a"); len(edges) != 0 {
+		t.Fatalf("cancelled mutation wrote edges: %#v", edges)
+	}
+}
+
 func TestApplyEdgeMutationContextClonesUpserts(t *testing.T) {
 	store := NewMemoryStore(nil, nil)
 	edge := &basetypes.Edge{
@@ -69,7 +104,7 @@ func TestApplyEdgeMutationContextClonesUpserts(t *testing.T) {
 			"source": "original", "nested": map[string]any{"value": "original"},
 		}, Vias: []string{"ast"},
 	}
-	if err := store.ApplyEdgeMutationContext(context.Background(), basetypes.EdgeMutation{UpsertEdges: []*basetypes.Edge{edge}}); err != nil {
+	if _, err := store.ApplyEdgeMutationContext(context.Background(), basetypes.EdgeMutation{UpsertEdges: []*basetypes.Edge{edge}}); err != nil {
 		t.Fatalf("ApplyEdgeMutationContext: %v", err)
 	}
 	edge.Origin = "mutated"
@@ -80,6 +115,30 @@ func TestApplyEdgeMutationContextClonesUpserts(t *testing.T) {
 	if stored.Origin != "original" || stored.Meta["source"] != "original" ||
 		stored.Meta["nested"].(map[string]any)["value"] != "original" || stored.Vias[0] != "ast" {
 		t.Fatalf("stored edge aliases mutation input: %#v", stored)
+	}
+}
+
+func TestApplyEdgeMutationContextUsesExplicitReplacements(t *testing.T) {
+	store := NewMemoryStore(nil, nil)
+	first := &basetypes.Edge{From: "a", To: "b", Kind: basetypes.EdgeCalls, SourceFile: "a.go", Line: 1}
+	removed := &basetypes.Edge{From: "x", To: "y", Kind: basetypes.EdgeReferences, SourceFile: "x.go", Line: 2}
+	store.AddEdge(first)
+	store.AddEdge(removed)
+	replacement := &basetypes.Edge{From: "c", To: "d", Kind: basetypes.EdgeImplements, SourceFile: "a.go", Line: 1}
+	added := &basetypes.Edge{From: "m", To: "n", Kind: basetypes.EdgeCalls}
+	result, err := store.ApplyEdgeMutationContext(context.Background(), basetypes.EdgeMutation{
+		Replacements: []basetypes.EdgeReplacement{{OldKey: basetypes.EdgeKeyOf(first), New: replacement}},
+		RemoveKeys:   []basetypes.EdgeKey{basetypes.EdgeKeyOf(removed)},
+		UpsertEdges:  []*basetypes.Edge{added},
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if result != (basetypes.EdgeMutationResult{Removed: 1, Added: 1, Updated: 1}) {
+		t.Fatalf("result = %#v", result)
+	}
+	if first.From != "c" || first.To != "d" || first.Kind != basetypes.EdgeImplements {
+		t.Fatalf("stored replacement did not preserve original pointer: %#v", first)
 	}
 }
 

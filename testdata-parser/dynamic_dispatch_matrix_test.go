@@ -5,6 +5,7 @@ import (
 	"testing"
 
 	"github.com/winezer0/parser/basetypes"
+	"github.com/winezer0/parser/modelutils/dynamicdispatch"
 )
 
 // TestDynamicDispatchMatrix is the parser-side baseline for supported bounded
@@ -66,13 +67,13 @@ function invoke() { call_user_func("run"); }`, mechanism: basetypes.DynamicMecha
 			if err != nil {
 				t.Fatal(err)
 			}
-			metrics := basetypes.MeasureDynamicDispatch(result.Edges)
+			metrics := dynamicdispatch.Measure(result.Edges)
 			baseline[tc.name] = metrics
 			if metrics.DynamicEdgeCount == 0 {
 				t.Fatalf("dynamic metrics = %+v", metrics)
 			}
 			for _, edge := range result.Edges {
-				fact := basetypes.DynamicCallFactFromEdge(edge)
+				fact := dynamicdispatch.FactFromEdge(edge)
 				if fact.Mechanism != tc.mechanism {
 					continue
 				}

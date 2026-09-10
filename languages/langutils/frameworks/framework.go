@@ -5,6 +5,7 @@ import (
 	"strings"
 
 	"github.com/winezer0/parser/basetypes"
+	"github.com/winezer0/parser/modelutils/edgededup"
 	"github.com/winezer0/parser/tsemitter"
 )
 
@@ -68,7 +69,7 @@ func SuppressFrameworkIdents(result *basetypes.ExtractionResult, lang string) {
 		kept = append(kept, e)
 	}
 	result.Edges = kept
-	result.NormalizeEdges()
+	edgededup.Normalize(result)
 }
 
 func hasAnyPrefix(s string, prefixes []string) bool {

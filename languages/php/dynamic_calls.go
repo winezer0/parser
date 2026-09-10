@@ -5,6 +5,7 @@ import (
 	"strings"
 
 	"github.com/winezer0/parser/basetypes"
+	"github.com/winezer0/parser/modelutils/dynamicdispatch"
 	"github.com/winezer0/parser/tsemitter"
 	"github.com/winezer0/parser/tsitter"
 )
@@ -60,7 +61,7 @@ func emitPhpDynamicCall(em *tsemitter.NodeEmitter, call phpDeferredCall, callerI
 			keyKind = basetypes.DynamicKeyUnknown
 		}
 	}
-	basetypes.StampDynamicCallFact(edge, basetypes.DynamicCallFact{
+	dynamicdispatch.StampFact(edge, basetypes.DynamicCallFact{
 		Mechanism: call.dynamicMechanism, Expression: nodeContent(call.node, src),
 		Key: call.dynamicKey, KeyKind: keyKind, Receiver: call.receiver,
 		FilePath: em.FilePath, Line: call.line,
