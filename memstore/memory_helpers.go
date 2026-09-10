@@ -45,6 +45,16 @@ func removeEdgeByKeyFromSlice(edges []*basetypes.Edge, key basetypes.EdgeKey) (b
 	return false, edges
 }
 
+// edgeKeyExists reports whether one complete edge identity is present.
+func edgeKeyExists(edges []*basetypes.Edge, key basetypes.EdgeKey) bool {
+	for _, edge := range edges {
+		if edge != nil && basetypes.EdgeKeyOf(edge) == key {
+			return true
+		}
+	}
+	return false
+}
+
 // removeReindexedEdgeFromSlice removes an old identity even when its shared pointer was already mutated.
 func removeReindexedEdgeFromSlice(edges []*basetypes.Edge, key basetypes.EdgeKey, replacement *basetypes.Edge) (bool, []*basetypes.Edge) {
 	for index, edge := range edges {

@@ -38,6 +38,7 @@ type MutationWriter interface {
 	AddEdgeContext(context.Context, *basetypes.Edge) error
 	RemoveEdgeContext(context.Context, string, string, basetypes.EdgeKind) (bool, error)
 	RemoveEdgesByKeyContext(context.Context, []basetypes.EdgeKey) (int, error)
+	ApplyEdgeMutationContext(context.Context, basetypes.EdgeMutation) error
 	SetEdgeProvenanceContext(context.Context, *basetypes.Edge, string) (bool, error)
 	PersistEdgeAttributesContext(context.Context, *basetypes.Edge) error
 	ReindexEdgeByKeyContext(context.Context, basetypes.EdgeKey, *basetypes.Edge) error

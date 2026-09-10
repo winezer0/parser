@@ -54,3 +54,23 @@ type Edge struct {
 	// In production JSON it should ideally be hidden from external consumers.
 	Meta map[string]any `json:"meta,omitempty"`
 }
+
+// CloneEdge returns an independently mutable copy of an edge.
+func CloneEdge(edge *Edge) *Edge {
+	if edge == nil {
+		return nil
+	}
+	cloned := *edge
+	if edge.ArgCount != nil {
+		argCount := *edge.ArgCount
+		cloned.ArgCount = &argCount
+	}
+	cloned.Vias = append([]string(nil), edge.Vias...)
+	if edge.Meta != nil {
+		cloned.Meta = make(map[string]any, len(edge.Meta))
+		for key, value := range edge.Meta {
+			cloned.Meta[key] = value
+		}
+	}
+	return &cloned
+}

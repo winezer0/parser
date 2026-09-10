@@ -55,6 +55,17 @@ func (m *MemoryStore) RemoveEdgesByKeyContext(ctx context.Context, keys []basety
 	return removed, mutationContext(ctx)
 }
 
+// ApplyEdgeMutationContext atomically applies exact removals and edge upserts.
+func (m *MemoryStore) ApplyEdgeMutationContext(ctx context.Context, mutation basetypes.EdgeMutation) error {
+	if err := mutationContext(ctx); err != nil {
+		return err
+	}
+	if err := m.applyEdgeMutation(mutation); err != nil {
+		return err
+	}
+	return mutationContext(ctx)
+}
+
 func (m *MemoryStore) SetEdgeProvenanceContext(ctx context.Context, e *basetypes.Edge, origin string) (bool, error) {
 	if err := mutationContext(ctx); err != nil {
 		return false, err
