@@ -49,7 +49,7 @@ func requireSyntheticStdlibNode(t *testing.T, result *basetypes.ExtractionResult
 	if node.ModuleClass != basetypes.ModuleStandardLibrary || node.ResolutionState != basetypes.ResolutionExternal || node.DeclarationOrigin != basetypes.DeclarationSynthetic {
 		t.Fatalf("synthetic stdlib node classification mismatch: %#v", node)
 	}
-	if node.SystemLayer != basetypes.SystemLayerStdlib || node.PkgName != "" {
+	if node.SystemLayer != basetypes.SystemLayerStdlib {
 		t.Fatalf("synthetic stdlib node classification mismatch: %#v", node)
 	}
 	return node

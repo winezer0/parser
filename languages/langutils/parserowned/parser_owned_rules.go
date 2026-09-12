@@ -1,6 +1,9 @@
 package parserowned
 
-import "github.com/winezer0/parser/basetypes"
+import (
+	"github.com/winezer0/parser/basetypes"
+	"github.com/winezer0/parser/langmeta/system"
+)
 
 type parserOwnedRule struct {
 	name  string
@@ -19,14 +22,14 @@ var parserOwnedRules = []parserOwnedRule{
 		},
 	},
 	{
-		name:  "builtin_type",
+		name:  "system_type",
 		match: isBuiltinTypeEndpoint,
 		build: func(m *parserOwnedNodeMaterializer, _ *basetypes.Edge, tn basetypes.ToNode) string {
 			return m.parserOwnedTypeNodeID(tn)
 		},
 	},
 	{
-		name:  "builtin_constructor",
+		name:  "system_constructor",
 		match: isBuiltinConstructorEndpoint,
 		build: func(m *parserOwnedNodeMaterializer, _ *basetypes.Edge, tn basetypes.ToNode) string {
 			tn.NodeKind = basetypes.KindType
@@ -34,17 +37,30 @@ var parserOwnedRules = []parserOwnedRule{
 		},
 	},
 	{
-		name:  "builtin_function",
+		name: "resolved_system_function",
+		match: func(edge *basetypes.Edge, tn basetypes.ToNode, _ string) bool {
+			return edge != nil && isCallContextEdge(edge.Kind) && tn.SystemLayer == basetypes.SystemLayerStdlib &&
+				(tn.NodeKind == basetypes.KindFunction || tn.NodeKind == basetypes.KindMethod) && validatedSystemEndpoint(tn)
+		},
+		build: func(m *parserOwnedNodeMaterializer, _ *basetypes.Edge, tn basetypes.ToNode) string {
+			return m.parserOwnedFunctionNodeID(tn)
+		},
+	},
+	{
+		name:  "system_function",
 		match: isBuiltinFunctionEndpoint,
 		build: func(m *parserOwnedNodeMaterializer, _ *basetypes.Edge, tn basetypes.ToNode) string {
-			return m.builtinFunctionNodeID(tn)
+			return m.parserOwnedFunctionNodeID(tn)
 		},
 	},
 	{
 		name:  "go_query_get",
 		match: isGoQueryGetEndpoint,
 		build: func(m *parserOwnedNodeMaterializer, _ *basetypes.Edge, _ basetypes.ToNode) string {
-			return m.knownStdSymbolNodeID(goQueryGetSymbol)
+			if symbol, ok := lookupGoQueryGetSymbol(); ok {
+				return m.knownStdSymbolNodeID(symbol)
+			}
+			return ""
 		},
 	},
 	{
@@ -57,4 +73,22 @@ var parserOwnedRules = []parserOwnedRule{
 			return m.stdPackageSymbolNodeID(tn)
 		},
 	},
+}
+
+func validatedSystemEndpoint(tn basetypes.ToNode) bool {
+	decision := system.ValidateIdentity(system.SymbolIdentity{
+		Language: tn.Language, Layer: tn.SystemLayer, Package: tn.PkgName,
+		Receiver: tn.TypeName, Name: nonEmptyString(tn.Method, tn.Name), Kind: tn.NodeKind,
+	})
+	if decision.Resolved() {
+		return true
+	}
+	if tn.NodeKind != basetypes.KindMethod {
+		return false
+	}
+	decision = system.ValidateIdentity(system.SymbolIdentity{
+		Language: tn.Language, Layer: tn.SystemLayer, Package: tn.PkgName,
+		Name: nonEmptyString(tn.Method, tn.Name), Kind: basetypes.KindFunction,
+	})
+	return decision.Resolved()
 }

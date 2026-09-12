@@ -8,6 +8,13 @@ package_rules:
       match: prefix
     - pattern: netstandard
       match: prefix
+globals:
+- {package: System, name: String, kind: type, visibility: imported}
+- {package: System, name: Boolean, kind: type, visibility: imported}
+- {package: System, name: Int32, kind: type, visibility: imported}
+- {package: System.Threading.Tasks, name: Task, kind: type, visibility: imported}
+- {package: System.Console, name: Write, kind: function, visibility: prelude}
+- {package: System.Console, name: WriteLine, kind: function, visibility: prelude}
 symbols:
     - package: System
       receiver: Type

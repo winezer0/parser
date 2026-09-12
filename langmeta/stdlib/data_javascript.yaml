@@ -85,6 +85,8 @@ package_rules:
       match: prefix
     - pattern: zlib
       match: prefix
+globals:
+- {package: web, name: fetch, kind: function, visibility: runtime, environment: browser}
 symbols:
     - package: child_process
       name: exec

@@ -1,5 +1,13 @@
 schema_version: 1
 symbols:
+    - name: List
+      kind: type
+    - name: Map
+      kind: type
+    - name: Set
+      kind: type
+    - name: String
+      kind: type
     - name: Any
       kind: type
     - name: Array<String>

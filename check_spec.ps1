@@ -72,6 +72,67 @@ foreach ($file in $baseTypesFiles) {
     }
 }
 
+$parserOwnedFiles = $productionFiles | Where-Object { $_.FullName -match '\\languages\\langutils\\parserowned\\' }
+foreach ($file in $parserOwnedFiles) {
+    $content = Get-Content -LiteralPath $file.FullName -Raw
+    if ($content -cmatch '\bbuiltinTypeNames\b|\bknownStdSymbols\b|\bgoQueryGetSymbol\b') {
+        Add-Violation ("parserowned must query langmeta catalogs instead of local symbol catalogs: {0}" -f $file.FullName)
+    }
+    if ($content -match 'map\[string\]map\[string\](bool|struct\s*\{\})') {
+        Add-Violation ("parserowned must not maintain language-to-symbol catalogs: {0}" -f $file.FullName)
+    }
+    if ($content -match 'stdlib\.LookupGlobal\([^,]+,\s*""') {
+        Add-Violation ("parserowned unqualified stdlib lookups must enforce visibility evidence: {0}" -f $file.FullName)
+    }
+    if ($content -match 'FindGlobalCandidatesByName|LookupVisibleGlobal|withImportEvidence|importProvidesGlobal') {
+        Add-Violation ("parserowned must delegate visibility and import matching to langmeta/system: {0}" -f $file.FullName)
+    }
+    if ($content -match '\bbuiltin\.Lookup|\bstdlib\.(Lookup|FindGlobalCandidates|IsStdLib)') {
+        Add-Violation ("parserowned must not query builtin or stdlib identity catalogs directly: {0}" -f $file.FullName)
+    }
+    if ($content -match 'langmeta/stdlib') {
+        Add-Violation ("parserowned must consume system identities instead of importing stdlib: {0}" -f $file.FullName)
+    }
+}
+
+foreach ($file in $productionFiles) {
+    $content = Get-Content -LiteralPath $file.FullName -Raw
+    if ($content -match 'LookupGlobal|LookupVisibleGlobal|FindGlobalCandidatesByName|CanonicalSymbolName|importProvidesGlobal') {
+        Add-Violation ("obsolete system-symbol API is forbidden: {0}" -f $file.FullName)
+    }
+    if ($file.FullName -notmatch '\\langmeta\\(stdlib|system)\\' -and $content -match 'langmeta/internal/stdlibglobal') {
+        Add-Violation ("private stdlib global catalog may only be consumed by langmeta: {0}" -f $file.FullName)
+    }
+    if ($file.FullName -match '\\languages\\' -and
+        $file.FullName -notmatch '\\languages\\langutils\\parserowned\\' -and
+        ($content -match '(?s)ToNode\s*\{[^}]*SystemLayer\s*:[^}]*IsResolved\s*:\s*true' -or
+         $content -match '(?s)ToNode\s*\{[^}]*IsResolved\s*:\s*true[^}]*SystemLayer\s*:')) {
+        Add-Violation ("system ToNode targets must be resolved through parserowned materialization: {0}" -f $file.FullName)
+    }
+}
+
+$codeindexRoot = [System.IO.Path]::GetFullPath((Join-Path $root "..\codeindex"))
+if (Test-Path -LiteralPath $codeindexRoot) {
+    $codeindexFiles = Get-ChildItem -LiteralPath $codeindexRoot -Recurse -File -Filter *.go |
+        Where-Object { $_.Name -notmatch '_test\.go$' }
+    foreach ($file in $codeindexFiles) {
+        $content = Get-Content -LiteralPath $file.FullName -Raw
+        if ($content -match 'LookupGlobal|LookupVisibleGlobal|FindGlobalCandidatesByName|CanonicalSymbolName|importProvidesGlobal|system\.Classify\s*\(') {
+            Add-Violation ("codeindex must not use obsolete system-symbol APIs: {0}" -f $file.FullName)
+        }
+        if ($file.FullName -match '\\resolver\\callfilter\\' -and $content -match 'langmeta/(builtin|stdlib)') {
+            Add-Violation ("callfilter must consume langmeta/system instead of catalogs: {0}" -f $file.FullName)
+        }
+    }
+}
+
+foreach ($file in $productionFiles) {
+    $content = Get-Content -LiteralPath $file.FullName -Raw
+    if ($content -match '\bbuiltin\.(Lookup|MakeToNode|MakeToNodeID|LookupAndMakeToNode)\s*\(') {
+        Add-Violation ("builtin queries must preserve explicit or unique symbol kind: {0}" -f $file.FullName)
+    }
+}
+
 if ($violations.Count -gt 0) {
     foreach ($violation in $violations) {
         Write-Error -Message $violation -ErrorAction Continue

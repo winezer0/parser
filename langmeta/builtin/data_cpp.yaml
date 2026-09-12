@@ -1,10 +1,22 @@
 schema_version: 1
 symbols:
+    - name: bool
+      kind: type
     - name: char
       kind: type
     - name: int
       kind: type
-    - name: string
+    - name: double
+      kind: type
+    - name: float
+      kind: type
+    - name: long
+      kind: type
+    - name: short
+      kind: type
+    - name: signed
+      kind: type
+    - name: unsigned
       kind: type
     - name: void
       kind: type

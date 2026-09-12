@@ -28,7 +28,7 @@ func init() {
 			return err
 		}
 		language := strings.TrimSuffix(strings.TrimPrefix(path.Base(name), "data_"), ".yaml")
-		entries := make(map[string]basetypes.NodeKind, len(data.Symbols))
+		entries := make(map[string]map[basetypes.NodeKind]struct{}, len(data.Symbols))
 		for _, symbol := range data.Symbols {
 			kind := basetypes.NodeKind(symbol.Kind)
 			if symbol.Name == "" || !basetypes.ValidNodeKind(kind) {
@@ -38,12 +38,15 @@ func init() {
 			if symbol.Receiver != "" {
 				key = symbol.Receiver + "." + symbol.Name
 			}
-			if _, exists := entries[key]; exists {
-				return fmt.Errorf("duplicate builtin symbol %q", key)
+			if entries[key] == nil {
+				entries[key] = make(map[basetypes.NodeKind]struct{})
 			}
-			entries[key] = kind
+			if _, exists := entries[key][kind]; exists {
+				return fmt.Errorf("duplicate builtin symbol %q with kind %q", key, kind)
+			}
+			entries[key][kind] = struct{}{}
 		}
-		Register(language, entries)
+		registerSymbols(language, entries)
 		return nil
 	})
 	if err != nil {

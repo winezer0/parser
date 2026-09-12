@@ -80,3 +80,62 @@ func TestNodeIDCollisionDimensions(t *testing.T) {
 		})
 	}
 }
+
+// TestPersistedNodeIdentityMatchesToNodeEncoding locks the persisted-node adapter
+// to the existing ToNode codec without introducing a second identity format.
+func TestPersistedNodeIdentityMatchesToNodeEncoding(t *testing.T) {
+	argCount := ExactArity(2)
+	node := &Node{
+		Kind:        KindMethod,
+		Name:        "Run",
+		QualName:    "pkg.Worker.Run",
+		PkgName:     "pkg",
+		TypeName:    "Worker",
+		FilePath:    "pkg/worker.go",
+		StartLine:   7,
+		StartCol:    3,
+		Language:    LanguageGo,
+		Ecosys:      "go",
+		Version:     "v1.2.3",
+		ScopeID:     "scope-1",
+		SystemLayer: SystemLayerStdlib,
+		ArgCount:    &argCount,
+	}
+	want := ToNode{
+		NodeKind:    node.Kind,
+		Name:        node.Name,
+		QualName:    node.QualName,
+		PkgName:     node.PkgName,
+		TypeName:    node.TypeName,
+		FilePath:    node.FilePath,
+		StartLine:   node.StartLine,
+		StartCol:    node.StartCol,
+		Language:    node.Language,
+		Ecosys:      node.Ecosys,
+		Version:     node.Version,
+		ScopeID:     node.ScopeID,
+		SystemLayer: node.SystemLayer,
+		ArgCount:    node.ArgCount,
+		IsResolved:  true,
+	}.ToNodeID()
+
+	if got := node.InitNodeID(); got != want {
+		t.Fatalf("persisted node ID = %q, want ToNode encoding %q", got, want)
+	}
+	if !IsResolvedTarget(node.ID) {
+		t.Fatalf("persisted node ID is not resolved: %q", node.ID)
+	}
+}
+
+// TestUnresolvedTargetIDRemainsUnresolved locks unresolved edge-target encoding.
+func TestUnresolvedTargetIDRemainsUnresolved(t *testing.T) {
+	target := ToNode{NodeKind: KindFunction, Name: "Missing", Language: LanguageGo}
+	id := target.ToNodeID()
+	parsed := ToNodeFromID(id)
+	if !IsCanonicalUnresolvedTarget(id) || parsed.IsResolved {
+		t.Fatalf("unresolved target changed state: %q", id)
+	}
+	if got := parsed.ToNodeID(); got != id {
+		t.Fatalf("unresolved target round trip = %q, want %q", got, id)
+	}
+}

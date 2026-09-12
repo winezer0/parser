@@ -86,6 +86,8 @@ const (
 	EvidenceTypeInference
 	EvidenceLSP
 	EvidenceHeuristic
+	EvidenceSystemCatalog
+	EvidenceRuntimeEnvironment
 )
 
 // CallBoundaryKind identifies a code or external execution boundary.

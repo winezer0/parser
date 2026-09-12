@@ -241,3 +241,9 @@ func TestStandardLibraryCatalogCoversAdditionalAuditAPIs(t *testing.T) {
 		})
 	}
 }
+
+func TestCanonicalPackagePathNormalizesNodePrefix(t *testing.T) {
+	if got := CanonicalPackagePath(basetypes.LanguageTypeScript, "node:child_process"); got != "child_process" {
+		t.Fatalf("CanonicalPackagePath() = %q, want %q", got, "child_process")
+	}
+}

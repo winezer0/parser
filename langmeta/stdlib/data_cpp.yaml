@@ -1,5 +1,13 @@
 schema_version: 1
 package_rules:
+    - pattern: cstdio
+      match: exact
+    - pattern: cstring
+      match: exact
+    - pattern: cstddef
+      match: exact
+    - pattern: string
+      match: exact
     - pattern: 'boost::'
       match: prefix
     - pattern: cstdlib
@@ -8,6 +16,15 @@ package_rules:
       match: prefix
     - pattern: stdlib.h
       match: prefix
+globals:
+- {package: cstdio, name: printf, kind: function, visibility: imported}
+- {package: cstdio, name: puts, kind: function, visibility: imported}
+- {package: cstdio, name: putchar, kind: function, visibility: imported}
+- {package: cstring, name: strcmp, kind: function, visibility: imported}
+- {package: cstring, name: strlen, kind: function, visibility: imported}
+- {package: cstddef, name: size_t, kind: type, visibility: imported}
+- {package: string, name: string, kind: type, visibility: imported}
+- {package: string, qualifier: std, name: string, kind: type, visibility: qualified}
 symbols:
     - package: cstdlib
       name: popen

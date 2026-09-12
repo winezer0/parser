@@ -1,5 +1,7 @@
 schema_version: 1
 package_rules:
+    - pattern: kotlin.
+      match: prefix
     - pattern: com.sun.
       match: prefix
     - pattern: jakarta.
@@ -12,6 +14,9 @@ package_rules:
       match: prefix
     - pattern: sun.
       match: prefix
+globals:
+- {package: kotlin.io, name: print, kind: function, visibility: prelude}
+- {package: kotlin.io, name: println, kind: function, visibility: prelude}
 symbols:
     - package: java.lang
       name: getRuntime

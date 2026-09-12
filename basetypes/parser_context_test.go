@@ -2,6 +2,40 @@ package basetypes
 
 import "testing"
 
+func TestSupportsRuntime(t *testing.T) {
+	tests := []struct {
+		name      string
+		available RuntimeEnvironment
+		required  RuntimeEnvironment
+		want      bool
+	}{
+		{name: "unknown", available: "", required: RuntimeBrowser},
+		{name: "exact browser", available: RuntimeBrowser, required: RuntimeBrowser, want: true},
+		{name: "wrong runtime", available: RuntimeNode, required: RuntimeBrowser},
+		{name: "combined browser", available: RuntimeBrowserNode, required: RuntimeBrowser, want: true},
+		{name: "combined node", available: RuntimeBrowserNode, required: RuntimeNode, want: true},
+		{name: "empty requirement", available: RuntimeBrowserNode, required: ""},
+	}
+	for _, test := range tests {
+		t.Run(test.name, func(t *testing.T) {
+			if got := SupportsRuntime(test.available, test.required); got != test.want {
+				t.Fatalf("SupportsRuntime(%q, %q) = %v, want %v", test.available, test.required, got, test.want)
+			}
+		})
+	}
+}
+
+func TestValidRuntimeEnvironment(t *testing.T) {
+	for _, environment := range []RuntimeEnvironment{"", RuntimeBrowser, RuntimeNode, RuntimeBrowserNode} {
+		if !ValidRuntimeEnvironment(environment) {
+			t.Fatalf("valid runtime rejected: %q", environment)
+		}
+	}
+	if ValidRuntimeEnvironment("invalid") {
+		t.Fatal("invalid runtime accepted")
+	}
+}
+
 func TestParserContextNormalizeImportPath(t *testing.T) {
 	pc := &ParserContext{
 		Module: &ModuleContext{

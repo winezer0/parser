@@ -28,7 +28,7 @@ langmeta/
 │   ├── loader.go      YAML 数据加载
 │   └── data.yaml       公共规则与各语言声明关键字配置
 │
-├── builtin/       语言内置符号表（func / type / const / method）
+├── builtin/       支持同名多 kind 的语言内置符号表
 │   ├── builtin.go     注册表 + 查询 API + ToNode 生成
 │   ├── loader.go      YAML 数据加载
 │   └── data_*.yaml    按语言拆分的内置符号配置
@@ -42,7 +42,7 @@ langmeta/
 ├── stdlib/        标准库导入路径检测
     ├── stdlib.go       核心函数 IsStdLib + 各语言专用检测
     ├── loader.go       YAML 数据加载与索引构建
-    ├── symbols.go      精确标准库函数、工厂和 receiver 方法查询
+    ├── symbols.go      精确标准库函数、工厂、receiver 方法及全局符号查询
     └── data_*.yaml      按语言拆分的标准库配置
 
 ├── thirdparty/     常用第三方包分类
@@ -110,12 +110,13 @@ Go、Python、JavaScript、PHP、Java、C#、Ruby、Swift
 
 | 函数 | 说明 |
 |------|------|
-| `Lookup(lang, name string) (basetypes.NodeKind, bool)` | 查询单个符号的节点类型，支持精确名称和 `*.Method` 通配符 |
+| `LookupUnique(lang, name string) (basetypes.NodeKind, bool)` | 仅当符号只有一种 kind 时返回节点类型 |
+| `LookupKind(lang, name string, kind basetypes.NodeKind) bool` | 按语法上下文要求的节点类型精确查询同名符号 |
 | `IsBuiltin(lang, name string) bool` | 快速判断是否为内置 |
 | `MakeToNode(lang, name string) basetypes.ToNode` | 生成内置符号的 ToNode（使用 `basetypes.ToNode{...}` 直接构造） |
 | `MakeToNodeID(lang, name string) string` | 生成内置符号的规范化节点 ID |
-| `LookupAndMakeToNode(lang, name string) (basetypes.ToNode, bool)` | 查询 + 生成 ToNode 一步完成 |
-| `GetLanguageBuiltins(lang string) map[string]basetypes.NodeKind` | 获取某语言的全部内置符号节点类型拷贝 |
+| `MakeToNodeWithKind(lang, name, kind)` | 使用调用方已确认的显式 kind 生成 ToNode |
+| `GetLanguageBuiltins(lang string) map[string][]basetypes.NodeKind` | 获取某语言的全部内置符号及多 kind 拷贝 |
 | `GetRegisteredLanguages() []string` | 获取已注册语言列表 |
 
 #### 典型用途

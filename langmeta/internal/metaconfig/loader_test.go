@@ -92,3 +92,31 @@ func TestParseNormalization(t *testing.T) {
 		})
 	}
 }
+
+func TestGlobalSymbolsValidation(t *testing.T) {
+	tests := []struct {
+		name    string
+		globals []GlobalSpec
+		wantErr bool
+	}{
+		{name: "valid", globals: []GlobalSpec{{Package: " kotlin.io ", Name: " println ", Kind: " function ", Visibility: " prelude "}}},
+		{name: "missing name", globals: []GlobalSpec{{Kind: "function"}}, wantErr: true},
+		{name: "invalid kind", globals: []GlobalSpec{{Name: "println", Kind: "callable"}}, wantErr: true},
+		{name: "runtime missing environment", globals: []GlobalSpec{{Package: "web/mail", Name: "send", Kind: "function", Visibility: "runtime"}}, wantErr: true},
+		{name: "runtime invalid environment", globals: []GlobalSpec{{Package: "web", Name: "fetch", Kind: "function", Visibility: "runtime", Environment: "worker"}}, wantErr: true},
+		{name: "non-runtime environment", globals: []GlobalSpec{{Package: "web", Name: "fetch", Kind: "function", Visibility: "global", Environment: "browser"}}, wantErr: true},
+		{name: "qualifier without identity", globals: []GlobalSpec{{Qualifier: "time", Name: "UTC", Kind: "variable"}}, wantErr: true},
+		{name: "duplicate", globals: []GlobalSpec{{Name: "println", Kind: "function"}, {Name: "println", Kind: "function"}}, wantErr: true},
+	}
+	for _, test := range tests {
+		t.Run(test.name, func(t *testing.T) {
+			globals, err := (SymbolCatalog{Globals: test.globals}).GlobalSymbols("test")
+			if test.wantErr && err == nil {
+				t.Fatal("GlobalSymbols() accepted invalid metadata")
+			}
+			if !test.wantErr && (err != nil || len(globals) != 1 || globals[0].Name != "println") {
+				t.Fatalf("GlobalSymbols() = %#v, %v", globals, err)
+			}
+		})
+	}
+}

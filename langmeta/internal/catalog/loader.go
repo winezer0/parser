@@ -24,6 +24,7 @@ type LanguageCatalog struct {
 	PackageRules  []matcher.PackageRule
 	Callables     []metaconfig.CallableSpec
 	Fields        []metaconfig.FieldSpec
+	Globals       []metaconfig.GlobalSpec
 }
 
 // CallableGroups partitions normalized callables by their runtime role.
@@ -100,8 +101,12 @@ func LoadLanguageCatalog(files fs.FS, pattern string) ([]LanguageCatalog, error)
 		if err != nil {
 			return err
 		}
+		globals, err := data.SymbolCatalog.GlobalSymbols(language)
+		if err != nil {
+			return err
+		}
 		result = append(result, LanguageCatalog{
-			Language: language, Normalization: normalization, PackageRules: rules, Callables: callables, Fields: fields,
+			Language: language, Normalization: normalization, PackageRules: rules, Callables: callables, Fields: fields, Globals: globals,
 		})
 		return nil
 	})

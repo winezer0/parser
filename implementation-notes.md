@@ -153,9 +153,22 @@ edges remain unresolved until codeindex confirms the cross-file class method.
 
 ## 2026-09-03: Parser-owned callable namespace classification
 
-- `langmeta/builtin` now owns language-provided symbols only; parser-owned callable names live with their parser helpers.
+- `langmeta/builtin` owns language-provided symbols; platform and standard-library callables are owned by `langmeta/stdlib`.
 - `langmeta/stdlib` now owns standard-library package/API metadata with real package paths and per-language Go data files.
-- `langutils` only coordinates endpoint recognition and materialization; it no longer maintains a duplicate function namespace catalog.
+- `langutils` only coordinates endpoint recognition and materialization. Its remaining unqualified standard-function list is intentionally limited to true global functions; receiver method names require receiver/package evidence.
+
+## 2026-09-11: Built-in and standard-library authority cleanup
+
+- Built-in identity uses one `(language, name, kind)` catalog. Multi-kind names such as Python `str` no longer require synthetic `_type` aliases or a parallel `type_names` list.
+- Built-in catalog version and effective-content fingerprint participate in the code-index analysis contract.
+- Go `net/url.Values.Get` and `time.UTC` parser-owned nodes are now sourced from `langmeta/stdlib`; local standard-library symbol descriptors were removed.
+- `langmeta/stdlib` owns package, receiver, and global/prelude/runtime metadata. The parser-owned unqualified function table was removed.
+- Standard-library globals now declare `global`, `prelude`, `imported`, `qualified`, or `runtime` visibility. Parser-owned resolution requires matching import/qualifier/runtime evidence and records a deterministic canonical catalog identity.
+- Ambiguous built-in lookup and implicit-kind node factories were removed. Multi-kind names require `LookupKind`; context-free callers may use `LookupUnique` only when exactly one kind exists.
+- Standard-library catalog identities now populate `ToNode.QualName` and persisted synthetic `Node.QualName`; `Name` remains the source-level short name and `PkgName` remains the owning package.
+- Runtime globals require an explicit `ParserContext.Module.RuntimeEnvironment`. Browser and Node are distinct evidence values; the parser does not infer them from `package.json`.
+- Unqualified receiver-like names such as `trim`, `map`, and `get` remain unresolved without receiver evidence; E2E tests preserve that handoff contract.
+- Dynamic-language fallback types remain explicit catalog entries (`any` for Python/JavaScript/TypeScript); compiled languages do not receive an implicit `any` fallback.
 
 ## 2026-09-04: Entrypoint syntax facts
 
@@ -306,3 +319,53 @@ edges remain unresolved until codeindex confirms the cross-file class method.
 - Batch edge normalization, deduplication, and pending-dataflow detachment live in `modelutils/edgededup` and update results through `ReplaceEdges`, which invalidates the private derived index.
 - Dynamic-call metadata operations and metrics live in `modelutils/dynamicdispatch`; semantic edge validation lives in `modelutils/edgevalidation`; temporary import classification metadata lives in `modelutils/importclassification`.
 - Dependencies remain one-way: callers depend on `modelutils`, and `modelutils` depends on `basetypes`.
+## 2026-09-11：冻结 NodeID 协议并收敛身份职责
+
+- 保留 `ToNode` 作为 resolved/unresolved 边端点的唯一 ID 编码模型，不引入携带 `contractRevision` 的第二套编码器。
+- `Node.identityToNode()` 继续作为持久化节点的私有身份适配层；它只映射已确认字段，不执行 builtin、stdlib、runtime 或名称推断。
+- `ParserContractRevision` 仅描述输出合同，不写入 NodeID；本轮系统符号重构必须保持现有 `NODE::`/`UNRS::` 格式稳定。
+- 新增等价性与状态闭环测试，防止持久化节点映射遗漏字段，或 unresolved 目标被错误转换为 resolved。
+## 2026-09-11：runtime 自动检测生产链路
+
+- npm 模块 runtime 使用明确配置证据自动检测：`package.json.browser`、`package.json.engines.node`、TypeScript `DOM` lib 和 `node` types。
+- 同时存在 browser 与 Node 证据时使用 `browser+node`，并通过 `basetypes.SupportsRuntime` 统一匹配 catalog 声明的单一运行环境。
+- 检测结果由 `moduleindex.Module` 传递到 `parserctx.Build` 和 `ModuleContext`；单独存在 package.json、普通依赖或扩展名不会触发推断。
+- 本轮不修改 NodeID；runtime 仅作为系统符号可见性证据。
+- `IndexConfig.RuntimeEnvironment` 可显式覆盖自动检测结果，Indexer 在启动时拒绝非法值。
+
+## 2026-09-11：系统符号可见性统一入口
+
+- `langmeta/system.Resolve` 统一处理 builtin、stdlib global、import、qualifier、runtime 和多候选拒绝；receiver method 通过同包精确入口解析。
+- parserowned 已移除直接 catalog 候选遍历和 import 路径匹配，并禁止直接调用 builtin/stdlib 身份查询 API。
+- `MetaImportShadowed` 会阻止系统符号物化；文件内绑定仍由既有 endpoint 阶段优先解析。
+- shadow 元数据描述调用目标的导入遮蔽，因此 parserowned 只在处理 `Edge.To` 时应用该证据；`Edge.From` 仍按自身身份独立物化。
+- 统一解析门面返回 `resolved`、`not_found`、`shadowed`、`ambiguous` 和 `runtime_mismatch`，调用方不得再从布尔值反推失败原因。
+- runtime 自动检测接受 JSONC 注释和尾随逗号；`package.json.browser` 只有非空字符串或非空对象才提供 browser 证据，`false`、`null` 和空值均保持 unknown。
+- `langmeta/system.ValidateIdentity` owns exact validation of already attributed builtin and stdlib identities; package classification alone must not prove that a concrete symbol exists.
+- Receiver methods now use `system.Resolve` with explicit package and receiver evidence; the separate `ResolveReceiverMethod` entry was removed.
+- Parser-owned materialization no longer partially rewrites an unresolved endpoint. A uniquely resolved runtime global in call context is materialized as a resolved synthetic system node; otherwise the original unresolved ID is retained byte-for-byte.
+- Standard-library package normalization is exposed by `stdlib.CanonicalPackagePath` and reused by exact identity validation, including JavaScript/TypeScript `node:` prefixes.
+- Rust console macros now emit the complete canonical `std::<macro>` identity instead of a resolved stdlib node with an empty package.
+## 2026-09-11：系统符号可见性统一入口
+
+- `langmeta/system.Resolve` 统一处理 builtin 精确 kind、stdlib import、qualified、prelude/global 和 runtime 可见性证据，并且只返回唯一匹配。
+- parserowned 不再遍历 stdlib 候选或实现 import 路径匹配；它仅将 `ImportBindingFact`、runtime 和目标字段传给统一入口。
+- 当前迁移保持既有类型形状规范化逻辑和 NodeID 编码不变，降低跨语言快照风险。
+## 2026-09-11 system symbol P1 convergence
+
+- Visibility-sensitive stdlib globals now use the private `langmeta/internal/stdlibglobal` index; consumers resolve them only through `langmeta/system`.
+- `system.CanonicalName` owns language-facing qualified-name formatting, so parserowned no longer imports stdlib.
+- Parserowned now materializes a validated system target even when a language extractor supplied a resolved target ID without its synthetic node. This enforces the persisted-edge endpoint invariant without changing NodeID encoding.
+- Static checks reject removed global lookup APIs, parserowned stdlib imports, and language extractors that directly mark system `ToNode` literals resolved.
+- `ClassifyPackage` is package-only and cannot infer builtin or symbol identity; exact attribution remains in `Resolve` and `ValidateIdentity`.
+- Resolution results expose a minimal builtin/import/prelude/global/qualified/runtime evidence source while file-local binding resolution remains ahead of system resolution.
+- Parserowned retains syntax-shape normalization but validates attributed stdlib functions before materialization.
+- Package-qualified function resolution now falls through from exact callable metadata to visibility-sensitive globals instead of returning `not_found` early.
+- Runtime globals reject qualified access unless catalog metadata explicitly provides that access form; evidence records the actual resolution path, while identity validation reports `identity`.
+- Receiver-method canonical names include package, receiver, and method without changing the NodeID encoder.
+- System resolution evidence now distinguishes source qualification, imports, package inference, receiver type inference, runtime capability, and identity validation. Parser-owned materialization persists catalog and runtime/type/package facts in `Edge.ResolutionEvidence`.
+- Qualified imported globals require the import binding's `LocalName` to match the source qualifier; unrelated imports can no longer prove a qualified call.
+- Parser-owned endpoint materialization returns a structured result. Only successful `Edge.To` materialization updates relation evidence; materializing `Edge.From` never changes target-resolution facts.
+- Resolved system targets are validated even when their synthetic node already exists. Node creation remains conditional, while every valid target edge receives catalog evidence.
+- System resolution evidence distinguishes source qualification, imports, package inference, receiver type inference, runtime capability, and identity validation. Parser-owned materialization persists catalog and runtime/type/package facts in `Edge.ResolutionEvidence`.
+- Qualified imported globals require the import binding local name to match the source qualifier; unrelated imports cannot prove a qualified call.

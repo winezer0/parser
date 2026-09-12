@@ -7,6 +7,8 @@ import (
 	"github.com/winezer0/parser/tsemitter"
 )
 
+const rustStdPackage = "std"
+
 func (h *RustHandler) emitRustDeferredCalls(em *tsemitter.NodeEmitter, tenv typeEnv, aliases rustAliasMap, calls []rustDeferredCall, src []byte) {
 	result := em.Result
 	funcRanges := h.buildRustFuncRanges(result)
@@ -20,7 +22,11 @@ func (h *RustHandler) emitRustDeferredCalls(em *tsemitter.NodeEmitter, tenv type
 			continue
 		}
 		if c.isConsole {
-			toNode := basetypes.ToNode{NodeKind: basetypes.KindFunction, Name: c.name, SystemLayer: basetypes.SystemLayerStdlib, Language: basetypes.LanguageRust, IsResolved: true}
+			toNode := basetypes.ToNode{
+				NodeKind: basetypes.KindFunction, Name: c.name,
+				PkgName: rustStdPackage, QualName: rustStdPackage + "::" + c.name,
+				SystemLayer: basetypes.SystemLayerStdlib, Language: basetypes.LanguageRust,
+			}
 			edge := em.Edge(tsemitter.EdgeSpec{From: callerID, To: toNode, Kind: basetypes.EdgeCalls, Line: c.line, SourceNode: c.node})
 			result.AddEdge(edge)
 			continue

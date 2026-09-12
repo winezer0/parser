@@ -2,6 +2,7 @@ package parserowned
 
 import (
 	"github.com/winezer0/parser/basetypes"
+	"github.com/winezer0/parser/langmeta/system"
 	"github.com/winezer0/parser/languages/langutils"
 	"github.com/winezer0/parser/tsemitter"
 )
@@ -23,27 +24,17 @@ type knownStdSymbol struct {
 	Kind     basetypes.NodeKind
 }
 
-type knownStdSymbolKey struct {
-	lang string
-	pkg  string
-	name string
-}
-
-var goQueryGetSymbol = knownStdSymbol{
-	Lang:     basetypes.LanguageGo,
-	Pkg:      goPkgNetURL,
-	TypeName: goTypeURLVals,
-	Name:     goMethodGet,
-	Kind:     basetypes.KindMethod,
-}
-
-var knownStdSymbols = map[knownStdSymbolKey]knownStdSymbol{
-	{lang: basetypes.LanguageGo, pkg: goPkgTime, name: goVarUTC}: {
-		Lang: basetypes.LanguageGo,
-		Pkg:  goPkgTime,
-		Name: goVarUTC,
-		Kind: basetypes.KindVariable,
-	},
+// lookupGoQueryGetSymbol resolves the query getter from standard-library metadata.
+func lookupGoQueryGetSymbol() (knownStdSymbol, bool) {
+	decision := system.Resolve(system.ResolveRequest{
+		Language: basetypes.LanguageGo, Package: goPkgNetURL, Receiver: goTypeURLVals,
+		Name: goMethodGet, Kind: basetypes.KindMethod,
+	})
+	if !decision.Resolved() {
+		return knownStdSymbol{}, false
+	}
+	method := decision.Result
+	return knownStdSymbol{Lang: basetypes.LanguageGo, Pkg: method.PackagePath, TypeName: method.ReceiverType, Name: method.Name, Kind: method.Kind}, true
 }
 
 func (m *parserOwnedNodeMaterializer) knownStdSymbolNodeID(sym knownStdSymbol) string {
@@ -113,8 +104,12 @@ func isGoQueryGetEndpoint(edge *basetypes.Edge, tn basetypes.ToNode, fallbackLan
 func lookupKnownStdSymbol(tn basetypes.ToNode) (knownStdSymbol, bool) {
 	lang := tn.Language
 	name := langutils.BuiltinFunctionName(nonEmptyString(tn.Method, tn.Name))
-	sym, ok := knownStdSymbols[knownStdSymbolKey{lang: lang, pkg: tn.PkgName, name: name}]
-	return sym, ok
+	decision := system.Resolve(system.ResolveRequest{Language: lang, Name: name, Kind: basetypes.KindVariable, Qualifier: tn.PkgName})
+	if !decision.Resolved() || decision.Result.Layer != basetypes.SystemLayerStdlib {
+		return knownStdSymbol{}, false
+	}
+	variable := decision.Result
+	return knownStdSymbol{Lang: lang, Pkg: variable.PackagePath, Name: variable.Name, Kind: basetypes.KindVariable}, true
 }
 
 func knownStdSymbolExists(tn basetypes.ToNode, fallbackLang string) bool {

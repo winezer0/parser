@@ -175,6 +175,13 @@ package_rules:
       match: prefix
     - pattern: zoneinfo
       match: prefix
+globals:
+- {package: typing, name: Any, kind: type, visibility: imported}
+- {package: typing, name: List, kind: type, visibility: imported}
+- {package: typing, name: Dict, kind: type, visibility: imported}
+- {package: typing, name: Tuple, kind: type, visibility: imported}
+- {package: typing, name: Set, kind: type, visibility: imported}
+- {package: typing, name: Optional, kind: type, visibility: imported}
 symbols:
     - package: builtins
       name: eval

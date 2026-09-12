@@ -6,6 +6,14 @@ symbols:
       kind: constant
     - name: int
       kind: type
+    - name: decimal
+      kind: type
+    - name: double
+      kind: type
+    - name: float
+      kind: type
+    - name: long
+      kind: type
     - name: "null"
       kind: constant
     - name: object

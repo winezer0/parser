@@ -20,6 +20,7 @@ func init() {
 	var factories []Factory
 	var methods []Method
 	var fields []Field
+	var globals []Global
 	catalogs, err := catalog.LoadLanguageCatalog(dataFiles, "data_*.yaml")
 	if err != nil {
 		panic(err)
@@ -39,6 +40,9 @@ func init() {
 		for _, spec := range languageCatalog.Fields {
 			fields = append(fields, Field{Language: languageCatalog.Language, PackagePath: spec.Package, ReceiverType: spec.Receiver, Name: spec.Name, Type: spec.Type})
 		}
+		for _, spec := range languageCatalog.Globals {
+			globals = append(globals, Global{Language: languageCatalog.Language, PackagePath: spec.Package, Qualifier: spec.Qualifier, Name: spec.Name, Kind: basetypes.NodeKind(spec.Kind), Visibility: Visibility(spec.Visibility), Environment: basetypes.RuntimeEnvironment(spec.Environment)})
+		}
 	}
-	buildIndexes(functions, factories, methods, fields)
+	buildIndexes(functions, factories, methods, fields, globals)
 }

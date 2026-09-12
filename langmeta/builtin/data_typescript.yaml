@@ -1,5 +1,19 @@
 schema_version: 1
 symbols:
+    - name: Generator
+      kind: type
+    - name: PropertyDescriptor
+      kind: type
+    - name: Record
+      kind: type
+    - name: never
+      kind: type
+    - name: "null"
+      kind: type
+    - name: object
+      kind: type
+    - name: unknown
+      kind: type
     - name: Array
       kind: type
     - name: concat

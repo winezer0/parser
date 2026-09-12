@@ -37,6 +37,29 @@ const (
 	testRubyFunc   = "system"
 )
 
+func TestLookupKindUsesUnifiedCatalog(t *testing.T) {
+	if !LookupKind(testGoLang, "string", basetypes.KindType) {
+		t.Fatal("Go string must be a context-free source type")
+	}
+	if LookupKind(testGoLang, "pointer", basetypes.KindType) {
+		t.Fatal("internal Go pointer metadata must not be materialized as a source type")
+	}
+	if !LookupKind(testPythonLang, "ValueError", basetypes.KindType) {
+		t.Fatal("Python ValueError must be a context-free source type")
+	}
+	if !LookupKind(testPythonLang, "str", basetypes.KindType) || !LookupKind(testPythonLang, "str", basetypes.KindFunction) {
+		t.Fatal("Python str must retain both type and callable semantics")
+	}
+	for _, name := range []string{"str", "None", "any"} {
+		if _, ok := LookupUnique(testPythonLang, name); ok {
+			t.Fatalf("multi-kind Python symbol %q must require explicit kind", name)
+		}
+	}
+	if CatalogFingerprint() == "" || CatalogFingerprint() == "unavailable" {
+		t.Fatal("built-in catalog fingerprint is unavailable")
+	}
+}
+
 func TestLookup_GoBuiltins(t *testing.T) {
 	tests := []struct {
 		name     string
@@ -53,7 +76,7 @@ func TestLookup_GoBuiltins(t *testing.T) {
 
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
-			kind, ok := Lookup(tt.lang, tt.symbol)
+			kind, ok := LookupUnique(tt.lang, tt.symbol)
 			if ok != tt.wantOk {
 				t.Errorf("Lookup(%q, %q) ok = %v, want %v", tt.lang, tt.symbol, ok, tt.wantOk)
 			}
@@ -77,7 +100,7 @@ func TestLookup_PythonBuiltins(t *testing.T) {
 
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
-			kind, ok := Lookup(testPythonLang, tt.symbol)
+			kind, ok := LookupUnique(testPythonLang, tt.symbol)
 			if ok != tt.wantOk {
 				t.Errorf("Lookup(%q, %q) ok = %v, want %v", testPythonLang, tt.symbol, ok, tt.wantOk)
 			}
@@ -105,7 +128,7 @@ func TestLookup_JavascriptTypescript(t *testing.T) {
 
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
-			kind, ok := Lookup(tt.lang, tt.symbol)
+			kind, ok := LookupUnique(tt.lang, tt.symbol)
 			if ok != tt.wantOk {
 				t.Errorf("Lookup(%q, %q) ok = %v, want %v", tt.lang, tt.symbol, ok, tt.wantOk)
 			}
@@ -129,7 +152,7 @@ func TestLookup_InstanceBuiltinMethods(t *testing.T) {
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
-			kind, ok := Lookup(tt.lang, tt.symbol)
+			kind, ok := LookupUnique(tt.lang, tt.symbol)
 			if !ok {
 				t.Fatalf("Lookup(%q, %q) ok = false, want true", tt.lang, tt.symbol)
 			}
@@ -152,7 +175,7 @@ func TestLookup_WildcardBuiltinMethods(t *testing.T) {
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
-			kind, ok := Lookup(tt.lang, tt.symbol)
+			kind, ok := LookupUnique(tt.lang, tt.symbol)
 			if !ok {
 				t.Fatalf("Lookup(%q, %q) ok = false, want true", tt.lang, tt.symbol)
 			}
@@ -171,9 +194,11 @@ func TestRegisteredBuiltinsUseConcreteNodeKinds(t *testing.T) {
 		basetypes.KindConstant: true,
 	}
 	for _, lang := range GetRegisteredLanguages() {
-		for symbol, kind := range GetLanguageBuiltins(lang) {
-			if !allowed[kind] {
-				t.Errorf("builtin %s/%s has non-concrete node kind %q", lang, symbol, kind)
+		for symbol, kinds := range GetLanguageBuiltins(lang) {
+			for _, kind := range kinds {
+				if !allowed[kind] {
+					t.Errorf("builtin %s/%s has non-concrete node kind %q", lang, symbol, kind)
+				}
 			}
 		}
 	}
@@ -195,7 +220,7 @@ func TestLookup_PHPBuiltins(t *testing.T) {
 
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
-			kind, ok := Lookup(testPHPLang, tt.symbol)
+			kind, ok := LookupUnique(testPHPLang, tt.symbol)
 			if ok != tt.wantOk {
 				t.Errorf("Lookup(%q, %q) ok = %v, want %v", testPHPLang, tt.symbol, ok, tt.wantOk)
 			}
@@ -220,7 +245,7 @@ func TestLookup_JavaBuiltins(t *testing.T) {
 
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
-			kind, ok := Lookup(testJavaLang, tt.symbol)
+			kind, ok := LookupUnique(testJavaLang, tt.symbol)
 			if ok != tt.wantOk {
 				t.Errorf("Lookup(%q, %q) ok = %v, want %v", testJavaLang, tt.symbol, ok, tt.wantOk)
 			}
@@ -244,7 +269,7 @@ func TestLookup_CSharpBuiltins(t *testing.T) {
 
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
-			kind, ok := Lookup(testCSharpLang, tt.symbol)
+			kind, ok := LookupUnique(testCSharpLang, tt.symbol)
 			if ok != tt.wantOk {
 				t.Errorf("Lookup(%q, %q) ok = %v, want %v", testCSharpLang, tt.symbol, ok, tt.wantOk)
 			}
@@ -270,7 +295,7 @@ func TestLookup_RubyBuiltins(t *testing.T) {
 
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
-			kind, ok := Lookup(testRubyLang, tt.symbol)
+			kind, ok := LookupUnique(testRubyLang, tt.symbol)
 			if ok != tt.wantOk {
 				t.Errorf("Lookup(%q, %q) ok = %v, want %v", testRubyLang, tt.symbol, ok, tt.wantOk)
 			}
@@ -282,7 +307,7 @@ func TestLookup_RubyBuiltins(t *testing.T) {
 }
 
 func TestLookup_UnknownLanguage(t *testing.T) {
-	kind, ok := Lookup(testUnknownLang, "anything")
+	kind, ok := LookupUnique(testUnknownLang, "anything")
 	if ok {
 		t.Errorf("Lookup(%q, %q) ok = true, want false", testUnknownLang, "anything")
 	}
@@ -352,7 +377,7 @@ func TestGetLanguageBuiltins_ReturnsCopy(t *testing.T) {
 	if got == nil {
 		t.Fatal("GetLanguageBuiltins returned nil")
 	}
-	got["fake_symbol"] = basetypes.KindFunction
+	got["fake_symbol"] = []basetypes.NodeKind{basetypes.KindFunction}
 	got2 := GetLanguageBuiltins(testGoLang)
 	if _, ok := got2["fake_symbol"]; ok {
 		t.Error("GetLanguageBuiltins should return a copy, not a reference")
@@ -421,7 +446,7 @@ func TestMakeToNode(t *testing.T) {
 
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
-			tn := MakeToNode(tt.lang, tt.symbol)
+			tn := MakeToNodeWithKind(tt.lang, tt.symbol, tt.wantKind)
 			if tn.NodeKind != tt.wantKind {
 				t.Errorf("NodeKind = %q, want %q", tn.NodeKind, tt.wantKind)
 			}
@@ -445,6 +470,7 @@ func TestMakeToNodeID_Format(t *testing.T) {
 		symbol     string
 		wantPrefix string
 		wantParts  []string
+		kind       basetypes.NodeKind
 	}{
 		{
 			name:       "Go func node ID format",
@@ -452,6 +478,7 @@ func TestMakeToNodeID_Format(t *testing.T) {
 			symbol:     testGoFunc,
 			wantPrefix: basetypes.ResolvedNodePrefix,
 			wantParts:  []string{"function", testGoFunc, "Language:go"},
+			kind:       basetypes.KindFunction,
 		},
 		{
 			name:       "Python func node ID format",
@@ -459,6 +486,7 @@ func TestMakeToNodeID_Format(t *testing.T) {
 			symbol:     testPythonFunc,
 			wantPrefix: basetypes.ResolvedNodePrefix,
 			wantParts:  []string{"function", testPythonFunc, "Language:python"},
+			kind:       basetypes.KindFunction,
 		},
 		{
 			name:       "JS type node ID format",
@@ -466,12 +494,13 @@ func TestMakeToNodeID_Format(t *testing.T) {
 			symbol:     testJSType,
 			wantPrefix: basetypes.ResolvedNodePrefix,
 			wantParts:  []string{"type", testJSType, "Language:javascript"},
+			kind:       basetypes.KindType,
 		},
 	}
 
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
-			got := MakeToNodeID(tt.lang, tt.symbol)
+			got := MakeToNodeWithKind(tt.lang, tt.symbol, tt.kind).ToNodeID()
 			if !strings.HasPrefix(got, tt.wantPrefix) {
 				t.Errorf("MakeToNodeID(%q, %q) prefix = %q, want %q", tt.lang, tt.symbol, got[:len(tt.wantPrefix)], tt.wantPrefix)
 			}
@@ -489,21 +518,22 @@ func TestMakeToNodeID_IsComplete(t *testing.T) {
 		name string
 		lang string
 		sym  string
+		kind basetypes.NodeKind
 	}{
-		{name: "Go func", lang: testGoLang, sym: testGoFunc},
-		{name: "Go type", lang: testGoLang, sym: testGoType},
-		{name: "Go const", lang: testGoLang, sym: testGoConst},
-		{name: "Python func", lang: testPythonLang, sym: testPythonFunc},
-		{name: "JS type", lang: testJSLang, sym: testJSType},
-		{name: "PHP func", lang: testPHPLang, sym: testPHPFunc},
-		{name: "Java func", lang: testJavaLang, sym: testJavaFunc},
-		{name: "C# func", lang: testCSharpLang, sym: testCSharpFunc},
-		{name: "Ruby func", lang: testRubyLang, sym: testRubyFunc},
+		{name: "Go func", lang: testGoLang, sym: testGoFunc, kind: basetypes.KindFunction},
+		{name: "Go type", lang: testGoLang, sym: testGoType, kind: basetypes.KindType},
+		{name: "Go const", lang: testGoLang, sym: testGoConst, kind: basetypes.KindConstant},
+		{name: "Python func", lang: testPythonLang, sym: testPythonFunc, kind: basetypes.KindFunction},
+		{name: "JS type", lang: testJSLang, sym: testJSType, kind: basetypes.KindType},
+		{name: "PHP func", lang: testPHPLang, sym: testPHPFunc, kind: basetypes.KindFunction},
+		{name: "Java func", lang: testJavaLang, sym: testJavaFunc, kind: basetypes.KindFunction},
+		{name: "C# func", lang: testCSharpLang, sym: testCSharpFunc, kind: basetypes.KindFunction},
+		{name: "Ruby func", lang: testRubyLang, sym: testRubyFunc, kind: basetypes.KindFunction},
 	}
 
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
-			tn := MakeToNode(tt.lang, tt.sym)
+			tn := MakeToNodeWithKind(tt.lang, tt.sym, tt.kind)
 			nodeID := tn.ToNodeID()
 			parsed := basetypes.ToNodeFromID(nodeID)
 			if parsed.Name != tt.sym {
@@ -511,37 +541,6 @@ func TestMakeToNodeID_IsComplete(t *testing.T) {
 			}
 			if parsed.Language != tt.lang {
 				t.Errorf("ParseToNode(%q).Language = %q, want %q", nodeID, parsed.Language, tt.lang)
-			}
-		})
-	}
-}
-
-func TestLookupAndMakeToNode(t *testing.T) {
-	tests := []struct {
-		name   string
-		lang   string
-		symbol string
-		wantOk bool
-	}{
-		{name: "known symbol", lang: testGoLang, symbol: testGoFunc, wantOk: true},
-		{name: "unknown symbol", lang: testGoLang, symbol: testGoUnknown, wantOk: false},
-		{name: "unknown language", lang: testUnknownLang, symbol: "any", wantOk: false},
-	}
-
-	for _, tt := range tests {
-		t.Run(tt.name, func(t *testing.T) {
-			tn, ok := LookupAndMakeToNode(tt.lang, tt.symbol)
-			if ok != tt.wantOk {
-				t.Errorf("LookupAndMakeToNode(%q, %q) ok = %v, want %v", tt.lang, tt.symbol, ok, tt.wantOk)
-			}
-			if ok {
-				if tn.NodeKind != basetypes.KindFunction {
-					t.Errorf("NodeKind = %q, want %q", tn.NodeKind, basetypes.KindFunction)
-				}
-				parsed := basetypes.ToNodeFromID(tn.ToNodeID())
-				if parsed.Name != tt.symbol {
-					t.Errorf("roundtrip Name = %q, want %q", parsed.Name, tt.symbol)
-				}
 			}
 		})
 	}
@@ -566,7 +565,7 @@ func TestParseToNodeID_RoundTrip(t *testing.T) {
 
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
-			nodeID := MakeToNodeID(tt.lang, tt.sym)
+			nodeID := MakeToNodeWithKind(tt.lang, tt.sym, tt.kind).ToNodeID()
 			parsed := basetypes.ToNodeFromID(nodeID)
 
 			if parsed.NodeKind != tt.kind {
@@ -590,11 +589,11 @@ func TestConcurrentAccess(t *testing.T) {
 	for i := 0; i < goroutines; i++ {
 		go func() {
 			IsBuiltin(testGoLang, testGoFunc)
-			Lookup(testPythonLang, testPythonFunc)
+			LookupUnique(testPythonLang, testPythonFunc)
 			GetLanguageBuiltins(testJSLang)
 			GetRegisteredLanguages()
-			MakeToNode(testGoLang, testGoFunc)
-			MakeToNodeID(testPHPLang, testPHPFunc)
+			MakeToNodeWithKind(testGoLang, testGoFunc, basetypes.KindFunction)
+			MakeToNodeWithKind(testPHPLang, testPHPFunc, basetypes.KindFunction).ToNodeID()
 			done <- true
 		}()
 	}

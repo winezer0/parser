@@ -6,6 +6,21 @@ package_rules:
       match: prefix
     - pattern: string.h
       match: prefix
+globals:
+- {package: stdio.h, name: printf, kind: function, visibility: imported}
+- {package: stdio.h, name: fprintf, kind: function, visibility: imported}
+- {package: stdio.h, name: sprintf, kind: function, visibility: imported}
+- {package: stdio.h, name: snprintf, kind: function, visibility: imported}
+- {package: stdio.h, name: puts, kind: function, visibility: imported}
+- {package: stdio.h, name: putchar, kind: function, visibility: imported}
+- {package: string.h, name: strcmp, kind: function, visibility: imported}
+- {package: string.h, name: strlen, kind: function, visibility: imported}
+- {package: string.h, name: strcpy, kind: function, visibility: imported}
+- {package: string.h, name: strncpy, kind: function, visibility: imported}
+- {package: stdlib.h, name: malloc, kind: function, visibility: imported}
+- {package: stdlib.h, name: free, kind: function, visibility: imported}
+- {package: stddef.h, name: size_t, kind: type, visibility: imported}
+- {package: sys/types.h, name: ssize_t, kind: type, visibility: imported}
 symbols:
     - package: stdio.h
       name: popen

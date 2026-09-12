@@ -23,7 +23,7 @@ func init() {
 func assertJavaFuncCallE2E(t *testing.T, result *basetypes.ExtractionResult) {
 	runByChild := e2eRequireNode(t, result, basetypes.KindMethod, "runByChild")
 	e2eRequireMeta(t, runByChild.Meta, basetypes.MetaReturnType, "String")
-	e2eRequireBuiltinNode(t, result, basetypes.KindType, "String")
+	e2eRequireStdlibNode(t, result, basetypes.KindType, "String")
 	e2eRequireImportSource(t, result, "testdata/java/cmd_exec/InterfaceImpl", basetypes.ModuleUnknown)
 	e2eRequireEdgeToName(t, result, basetypes.EdgeReturns, runByChild.ID, basetypes.KindType, "String")
 	e2eRequireResolverEdgeTo(t, result, basetypes.EdgeCalls, basetypes.KindMethod, "run")
@@ -33,7 +33,7 @@ func assertJavaCmdControllerE2E(t *testing.T, result *basetypes.ExtractionResult
 	event := e2eRequireNode(t, result, basetypes.KindEvent, "/exec")
 	e2eRequireMeta(t, event.Meta, basetypes.MetaFramework, "spring")
 	e2eRequireMeta(t, event.Meta, basetypes.MetaHTTPMethod, "GET")
-	e2eRequireStdlibNode(t, result, basetypes.KindFunction, "equals")
+	e2eRequireUnresolvedCall(t, result, "equals")
 	field := e2eRequireNode(t, result, basetypes.KindField, "funcCall")
 	e2eRequireMeta(t, field.Meta, basetypes.MetaFieldType, "FuncCall")
 	e2eRequireResolverEdgeTo(t, result, basetypes.EdgeCalls, basetypes.KindMethod, "runByInterface")
@@ -100,7 +100,7 @@ func assertRustFuncCallE2E(t *testing.T, result *basetypes.ExtractionResult) {
 func assertRustMainE2E(t *testing.T, result *basetypes.ExtractionResult) {
 	e2eRequireImportSource(t, result, "env", basetypes.ModuleStandardLibrary)
 	for _, name := range []string{"args", "collect"} {
-		e2eRequireStdlibNode(t, result, basetypes.KindFunction, name)
+		e2eRequireUnresolvedCall(t, result, name)
 	}
 }
 
@@ -130,7 +130,7 @@ func e2eRequireStdlibNode(t *testing.T, result *basetypes.ExtractionResult, kind
 	if node.ModuleClass != basetypes.ModuleStandardLibrary {
 		t.Fatalf("module classification mismatch: want %d, got %d", basetypes.ModuleStandardLibrary, node.ModuleClass)
 	}
-	if node.SystemLayer != basetypes.SystemLayerStdlib || node.PkgName != "" {
+	if node.SystemLayer != basetypes.SystemLayerStdlib {
 		t.Fatalf("stdlib node classification mismatch: %#v", node)
 	}
 }
@@ -208,6 +208,20 @@ func e2eRequireResolverEdgeTo(t *testing.T, result *basetypes.ExtractionResult, 
 		return
 	}
 	t.Fatalf("missing resolver-owned %s edge to %s %q", kind, toKind, toName)
+}
+
+func e2eRequireUnresolvedCall(t *testing.T, result *basetypes.ExtractionResult, name string) {
+	t.Helper()
+	for _, edge := range result.Edges {
+		if edge == nil || edge.Kind != basetypes.EdgeCalls {
+			continue
+		}
+		target := basetypes.ToNodeFromID(edge.To)
+		if target.Name == name && !target.IsResolved {
+			return
+		}
+	}
+	t.Fatalf("missing unresolved call edge to %q", name)
 }
 
 func e2eRequireMeta(t *testing.T, meta map[string]any, key string, want any) {

@@ -12,6 +12,16 @@ package_rules:
       match: prefix
     - pattern: sun.
       match: prefix
+globals:
+- {package: java.lang, name: String, kind: type, visibility: prelude}
+- {package: java.lang, name: Object, kind: type, visibility: prelude}
+- {package: java.util, name: List, kind: type, visibility: imported}
+- {package: java.util, name: Map, kind: type, visibility: imported}
+- {package: java.util, name: Set, kind: type, visibility: imported}
+- {package: java.util, name: Optional, kind: type, visibility: imported}
+- {package: java.lang.System, name: print, kind: function, visibility: prelude}
+- {package: java.lang.System, name: printf, kind: function, visibility: prelude}
+- {package: java.lang.System, name: println, kind: function, visibility: prelude}
 symbols:
     - package: java.io
       name: ObjectInputStream.readObject

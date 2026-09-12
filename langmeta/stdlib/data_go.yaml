@@ -768,3 +768,9 @@ fields:
       receiver: Request
       name: URL
       type: net/url.URL
+globals:
+    - package: time
+      qualifier: time
+      name: UTC
+      kind: variable
+      visibility: qualified

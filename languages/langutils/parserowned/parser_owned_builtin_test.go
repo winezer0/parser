@@ -30,7 +30,8 @@ func TestMaterializeParserOwnedEndpointsCreatesBuiltinTypeNode(t *testing.T) {
 
 	wantID := basetypes.ToNode{
 		NodeKind: basetypes.KindType, Name: "std::string",
-		SystemLayer: basetypes.SystemLayerStdlib, Language: basetypes.LanguageCpp, IsResolved: true,
+		PkgName: "string", QualName: "std::string", SystemLayer: basetypes.SystemLayerStdlib,
+		Language: basetypes.LanguageCpp, IsResolved: true,
 	}.ToNodeID()
 	if result.Edges[0].To != wantID {
 		t.Fatalf("builtin type endpoint mismatch: want %s, got %s", wantID, result.Edges[0].To)
@@ -168,7 +169,7 @@ func TestMaterializeParserOwnedEndpointsMaterializesBuiltinCall(t *testing.T) {
 	}
 }
 
-func TestMaterializeParserOwnedEndpointsCreatesCrossLanguageStdlibFunctionNode(t *testing.T) {
+func TestMaterializeParserOwnedEndpointsKeepsUnqualifiedReceiverMethodUnresolved(t *testing.T) {
 	result := &basetypes.ExtractionResult{}
 	localID := basetypes.ToNode{
 		NodeKind: basetypes.KindLocal, Name: "trimmed", FilePath: "App.kt",
@@ -187,10 +188,9 @@ func TestMaterializeParserOwnedEndpointsCreatesCrossLanguageStdlibFunctionNode(t
 	MaterializeParserOwnedEndpoints(em)
 
 	target := basetypes.ToNodeFromID(result.Edges[0].From)
-	if !target.IsResolved || target.NodeKind != basetypes.KindFunction || target.Name != "trim" || target.SystemLayer != basetypes.SystemLayerStdlib {
-		t.Fatalf("expected resolved Kotlin stdlib function endpoint, got %s", result.Edges[0].From)
+	if target.IsResolved || target.NodeKind != basetypes.KindFunction || target.Name != "trim" {
+		t.Fatalf("expected unresolved Kotlin receiver method endpoint, got %s", result.Edges[0].From)
 	}
-	requireSyntheticStdlibNode(t, result, result.Edges[0].From, basetypes.KindFunction)
 }
 
 func TestMaterializeParserOwnedEndpointsCreatesPythonAnyTypeNode(t *testing.T) {

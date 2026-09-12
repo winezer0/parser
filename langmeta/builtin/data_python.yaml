@@ -1,11 +1,33 @@
 schema_version: 1
 symbols:
+    - name: BaseException
+      kind: type
+    - name: Exception
+      kind: type
+    - name: IOError
+      kind: type
+    - name: IndexError
+      kind: type
+    - name: KeyError
+      kind: type
+    - name: OSError
+      kind: type
+    - name: RuntimeError
+      kind: type
+    - name: StopIteration
+      kind: type
+    - name: TypeError
+      kind: type
+    - name: ValueError
+      kind: type
     - name: Ellipsis
       kind: constant
     - name: "False"
       kind: constant
     - name: None
       kind: constant
+    - name: None
+      kind: type
     - name: NotImplemented
       kind: constant
     - name: "True"
@@ -18,11 +40,13 @@ symbols:
       kind: function
     - name: any
       kind: function
+    - name: any
+      kind: type
     - name: bin
       kind: function
     - name: bool
       kind: function
-    - name: bool_type
+    - name: bool
       kind: type
     - name: breakpoint
       kind: function
@@ -30,7 +54,7 @@ symbols:
       kind: function
     - name: bytes
       kind: function
-    - name: bytes_type
+    - name: bytes
       kind: type
     - name: callable
       kind: function
@@ -42,7 +66,7 @@ symbols:
       kind: function
     - name: complex
       kind: function
-    - name: complex_type
+    - name: complex
       kind: type
     - name: delattr
       kind: function
@@ -60,7 +84,7 @@ symbols:
     - name: values
       receiver: dict
       kind: method
-    - name: dict_type
+    - name: dict
       kind: type
     - name: dir
       kind: function
@@ -76,13 +100,13 @@ symbols:
       kind: function
     - name: float
       kind: function
-    - name: float_type
+    - name: float
       kind: type
     - name: format
       kind: function
     - name: frozenset
       kind: function
-    - name: frozenset_type
+    - name: frozenset
       kind: type
     - name: getattr
       kind: function
@@ -102,7 +126,7 @@ symbols:
       kind: function
     - name: int
       kind: function
-    - name: int_type
+    - name: int
       kind: type
     - name: isinstance
       kind: function
@@ -132,7 +156,7 @@ symbols:
     - name: sort
       receiver: list
       kind: method
-    - name: list_type
+    - name: list
       kind: type
     - name: locals
       kind: function
@@ -179,7 +203,7 @@ symbols:
     - name: union
       receiver: set
       kind: method
-    - name: set_type
+    - name: set
       kind: type
     - name: setattr
       kind: function
@@ -215,7 +239,7 @@ symbols:
     - name: upper
       receiver: str
       kind: method
-    - name: str_type
+    - name: str
       kind: type
     - name: sum
       kind: function
@@ -223,7 +247,7 @@ symbols:
       kind: function
     - name: tuple
       kind: function
-    - name: tuple_type
+    - name: tuple
       kind: type
     - name: type
       kind: function

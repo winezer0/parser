@@ -7,27 +7,45 @@
 package builtin
 
 import (
+	"crypto/sha256"
+	"encoding/hex"
+	"encoding/json"
+	"sort"
 	"strings"
 	"sync"
 
 	"github.com/winezer0/parser/basetypes"
 )
 
+// CatalogVersion identifies the built-in symbol catalog used by analysis.
+const CatalogVersion = 2
+
 // langBuiltins is the complete built-in symbol table for a single language.
 type langBuiltins struct {
 	Language string
-	Entries  map[string]basetypes.NodeKind // name → node kind
+	Entries  map[string]map[basetypes.NodeKind]struct{}
 }
 
 // registry is the global registry indexed by language name.
 var (
-	registry   = map[string]*langBuiltins{}
-	registryMu sync.RWMutex
+	registry        = map[string]*langBuiltins{}
+	registryMu      sync.RWMutex
+	fingerprintOnce sync.Once
+	fingerprint     string
 )
 
 // Register registers a language's built-in symbol table (called from init()).
 // Parameter entries maps symbol names to kinds; the table is immutable after registration.
 func Register(lang string, entries map[string]basetypes.NodeKind) {
+	symbols := make(map[string]map[basetypes.NodeKind]struct{}, len(entries))
+	for name, kind := range entries {
+		symbols[name] = map[basetypes.NodeKind]struct{}{kind: {}}
+	}
+	registerSymbols(lang, symbols)
+}
+
+// registerSymbols registers the complete multi-kind catalog for one language.
+func registerSymbols(lang string, entries map[string]map[basetypes.NodeKind]struct{}) {
 	registryMu.Lock()
 	defer registryMu.Unlock()
 	registry[lang] = &langBuiltins{
@@ -36,19 +54,85 @@ func Register(lang string, entries map[string]basetypes.NodeKind) {
 	}
 }
 
-// Lookup finds a built-in symbol and returns its kind and whether it was found.
-// Parameter lang is the language name; name is the symbol name.
-func Lookup(lang, name string) (basetypes.NodeKind, bool) {
+// LookupKind reports whether a built-in name has the requested node kind.
+func LookupKind(lang, name string, kind basetypes.NodeKind) bool {
+	registryMu.RLock()
+	defer registryMu.RUnlock()
+	lb, ok := registry[lang]
+	if !ok {
+		return false
+	}
+	if kinds, exists := lb.Entries[name]; exists {
+		_, ok = kinds[kind]
+		return ok
+	}
+	if method := wildcardMethodName(name); method != "" {
+		_, ok = lb.Entries["*."+method][kind]
+		return ok
+	}
+	return false
+}
+
+// CatalogFingerprint changes whenever effective built-in symbol metadata changes.
+func CatalogFingerprint() string {
+	fingerprintOnce.Do(func() {
+		registryMu.RLock()
+		defer registryMu.RUnlock()
+		languages := make([]string, 0, len(registry))
+		for language := range registry {
+			languages = append(languages, language)
+		}
+		sort.Strings(languages)
+		entries := make([]string, 0)
+		for _, language := range languages {
+			names := make([]string, 0, len(registry[language].Entries))
+			for name := range registry[language].Entries {
+				names = append(names, name)
+			}
+			sort.Strings(names)
+			for _, name := range names {
+				kinds := make([]string, 0, len(registry[language].Entries[name]))
+				for kind := range registry[language].Entries[name] {
+					kinds = append(kinds, string(kind))
+				}
+				sort.Strings(kinds)
+				for _, kind := range kinds {
+					entries = append(entries, language+"\x00"+name+"\x00"+kind)
+				}
+			}
+		}
+		payload, err := json.Marshal(entries)
+		if err != nil {
+			fingerprint = "unavailable"
+			return
+		}
+		digest := sha256.Sum256(payload)
+		fingerprint = hex.EncodeToString(digest[:])
+	})
+	return fingerprint
+}
+
+// LookupUnique returns the kind only when a built-in name has one meaning.
+func LookupUnique(lang, name string) (basetypes.NodeKind, bool) {
 	registryMu.RLock()
 	defer registryMu.RUnlock()
 	if lb, ok := registry[lang]; ok {
-		if kind, ok := lb.Entries[name]; ok {
-			return kind, true
+		if kinds, ok := lb.Entries[name]; ok {
+			return uniqueKind(kinds)
 		}
 		if method := wildcardMethodName(name); method != "" {
-			kind, ok := lb.Entries["*."+method]
-			return kind, ok
+			return uniqueKind(lb.Entries["*."+method])
 		}
+	}
+	return "", false
+}
+
+func uniqueKind(kinds map[basetypes.NodeKind]struct{}) (basetypes.NodeKind, bool) {
+	if len(kinds) != 1 {
+		return "", false
+	}
+	for kind := range kinds {
+		return kind, true
 	}
 	return "", false
 }
@@ -56,46 +140,41 @@ func Lookup(lang, name string) (basetypes.NodeKind, bool) {
 // IsBuiltin reports whether a symbol is a built-in of the given language.
 // Parameter lang is the language name; name is the symbol name.
 func IsBuiltin(lang, name string) bool {
-	_, ok := Lookup(lang, name)
-	return ok
+	registryMu.RLock()
+	defer registryMu.RUnlock()
+	lb, ok := registry[lang]
+	if !ok {
+		return false
+	}
+	if len(lb.Entries[name]) != 0 {
+		return true
+	}
+	method := wildcardMethodName(name)
+	return method != "" && len(lb.Entries["*."+method]) != 0
 }
 
 // GetLanguageBuiltins returns a copy of the full built-in symbol table for a language.
 // Parameter lang is the language name; returns nil if the language is not registered.
-func GetLanguageBuiltins(lang string) map[string]basetypes.NodeKind {
+func GetLanguageBuiltins(lang string) map[string][]basetypes.NodeKind {
 	registryMu.RLock()
 	defer registryMu.RUnlock()
 	if lb, ok := registry[lang]; ok {
-		out := make(map[string]basetypes.NodeKind, len(lb.Entries))
-		for k, v := range lb.Entries {
-			out[k] = v
+		out := make(map[string][]basetypes.NodeKind, len(lb.Entries))
+		for name, kinds := range lb.Entries {
+			values := make([]basetypes.NodeKind, 0, len(kinds))
+			for kind := range kinds {
+				values = append(values, kind)
+			}
+			sort.Slice(values, func(i, j int) bool { return values[i] < values[j] })
+			out[name] = values
 		}
 		return out
 	}
 	return nil
 }
 
-// GetRegisteredLanguages returns the list of registered languages.
-func GetRegisteredLanguages() []string {
-	registryMu.RLock()
-	defer registryMu.RUnlock()
-	langs := make([]string, 0, len(registry))
-	for lang := range registry {
-		langs = append(langs, lang)
-	}
-	return langs
-}
-
-// MakeToNode generates the corresponding ToNode for a built-in symbol.
-// Delegates to basetypes.ToNode{...} for unified ID generation.
-// Parameter lang is the language name; name is the symbol name.
-func MakeToNode(lang, name string) basetypes.ToNode {
-	kind, ok := Lookup(lang, name)
-	if !ok {
-		// Callers may use MakeToNode for a callable that is known to be
-		// builtin even when it is not present in the registry.
-		kind = basetypes.KindFunction
-	}
+// MakeToNodeWithKind generates a built-in target with an explicit kind.
+func MakeToNodeWithKind(lang, name string, kind basetypes.NodeKind) basetypes.ToNode {
 	tn := basetypes.ToNode{NodeKind: kind, Language: lang, Name: name, SystemLayer: basetypes.SystemLayerBuiltin, IsResolved: true}
 	if kind == basetypes.KindMethod {
 		if dot := strings.LastIndexByte(name, '.'); dot > 0 && dot+1 < len(name) && name[dot-1] != '*' {
@@ -107,21 +186,15 @@ func MakeToNode(lang, name string) basetypes.ToNode {
 	return tn
 }
 
-// MakeToNodeID generates the canonical node ID string for a built-in symbol.
-// Constructs via basetypes.ToNode{...} and calls ToNodeID().
-// Parameter lang is the language name; name is the symbol name.
-func MakeToNodeID(lang, name string) string {
-	return MakeToNode(lang, name).ToNodeID()
-}
-
-// LookupAndMakeToNode finds a built-in symbol and generates its ToNode.
-// Parameter lang is the language name; name is the symbol name.
-// Returns the ToNode and whether it was found; when not found returns a zero-value ToNode and false.
-func LookupAndMakeToNode(lang, name string) (basetypes.ToNode, bool) {
-	if _, ok := Lookup(lang, name); ok {
-		return MakeToNode(lang, name), true
+// GetRegisteredLanguages returns the list of registered languages.
+func GetRegisteredLanguages() []string {
+	registryMu.RLock()
+	defer registryMu.RUnlock()
+	langs := make([]string, 0, len(registry))
+	for lang := range registry {
+		langs = append(langs, lang)
 	}
-	return basetypes.ToNode{}, false
+	return langs
 }
 
 func wildcardMethodName(name string) string {

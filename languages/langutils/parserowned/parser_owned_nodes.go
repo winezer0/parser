@@ -2,6 +2,8 @@ package parserowned
 
 import (
 	"github.com/winezer0/parser/basetypes"
+	"github.com/winezer0/parser/langmeta/system"
+	"github.com/winezer0/parser/languages/langutils"
 	"github.com/winezer0/parser/modelutils/dynamicdispatch"
 	"github.com/winezer0/parser/tsemitter"
 )
@@ -11,6 +13,13 @@ type parserOwnedNodeMaterializer struct {
 	seen    map[string]bool
 	consts  map[string]bool
 	created map[string]string
+}
+
+type materializationResult struct {
+	ID       string
+	Resolved bool
+	Evidence system.EvidenceSource
+	Target   basetypes.ToNode
 }
 
 // MaterializeParserOwnedEndpoints Materializes the unresolved endpoints that the parser can provably own.
@@ -24,8 +33,12 @@ func MaterializeParserOwnedEndpoints(em *tsemitter.NodeEmitter) {
 		if edge == nil || dynamicdispatch.IsEdge(edge) {
 			continue
 		}
-		edge.From = m.materialize(edge, edge.From)
-		edge.To = m.materialize(edge, edge.To)
+		edge.From = m.materializeSourceEndpoint(edge, edge.From)
+		result := m.materializeTargetEndpoint(edge, edge.To)
+		edge.To = result.ID
+		if result.Resolved {
+			applySystemResolutionEvidence(edge, result.Evidence, result.Target)
+		}
 	}
 }
 
@@ -49,15 +62,108 @@ func newParserOwnedNodeMaterializer(em *tsemitter.NodeEmitter) *parserOwnedNodeM
 	return m
 }
 
-func (m *parserOwnedNodeMaterializer) materialize(edge *basetypes.Edge, id string) string {
+func (m *parserOwnedNodeMaterializer) materializeSourceEndpoint(edge *basetypes.Edge, id string) string {
 	if id == "" || !basetypes.IsUnresolvedTarget(id) {
 		return id
 	}
+	return m.materializeUnresolvedEndpoint(edge, id).ID
+}
+
+func (m *parserOwnedNodeMaterializer) materializeTargetEndpoint(edge *basetypes.Edge, id string) materializationResult {
+	if id == "" {
+		return materializationResult{ID: id}
+	}
+	if !basetypes.IsUnresolvedTarget(id) {
+		return m.materializeResolvedSystemEndpoint(id, !m.seen[id])
+	}
+	if edge.Meta != nil && edge.Meta[basetypes.MetaImportShadowed] == true {
+		return materializationResult{ID: id}
+	}
+	return m.materializeUnresolvedEndpoint(edge, id)
+}
+
+func (m *parserOwnedNodeMaterializer) materializeUnresolvedEndpoint(edge *basetypes.Edge, id string) materializationResult {
 	tn := basetypes.ToNodeFromID(id)
+	tn, evidence := m.withSystemEvidence(tn)
 	for _, rule := range parserOwnedRules {
 		if rule.match(edge, tn, m.em.Language) {
-			return rule.build(m, edge, tn)
+			resolvedID := rule.build(m, edge, tn)
+			resolved := rule.name != "constant" && resolvedID != "" && resolvedID != id
+			return materializationResult{ID: resolvedID, Resolved: resolved, Evidence: evidence, Target: tn}
 		}
 	}
-	return id
+	return materializationResult{ID: id}
+}
+
+func (m *parserOwnedNodeMaterializer) materializeResolvedSystemEndpoint(id string, createNode bool) materializationResult {
+	tn := basetypes.ToNodeFromID(id)
+	decision := system.ValidateIdentity(system.SymbolIdentity{
+		Language: tn.Language, Layer: tn.SystemLayer, Package: tn.PkgName,
+		Receiver: tn.TypeName, Name: nonEmptyString(tn.Method, tn.Name), Kind: tn.NodeKind,
+	})
+	if !decision.Resolved() {
+		return materializationResult{ID: id}
+	}
+	resolved := decision.Result
+	if !createNode {
+		return materializationResult{ID: id, Resolved: true, Evidence: resolved.Evidence, Target: tn}
+	}
+	node := m.em.Node(tsemitter.NodeSpec{
+		ID: id, Kind: resolved.Kind, Name: resolved.Name, Language: tn.Language,
+		PkgName: resolved.PackagePath, TypeName: resolved.ReceiverType, SystemLayer: resolved.Layer,
+		ModuleClass: basetypes.ModuleStandardLibrary, ResolutionState: basetypes.ResolutionExternal,
+		DeclarationOrigin: basetypes.DeclarationSynthetic,
+	})
+	node.FilePath = ""
+	node.QualName = nonEmptyString(resolved.CanonicalName, system.CanonicalName(tn.Language, resolved.PackagePath, resolved.Name))
+	node.InitNodeID()
+	m.em.Result.AddNode(node)
+	m.seen[node.ID] = true
+	return materializationResult{ID: node.ID, Resolved: true, Evidence: decision.Result.Evidence, Target: tn}
+}
+
+// withSystemEvidence attaches identity fields selected by the unified resolver.
+func (m *parserOwnedNodeMaterializer) withSystemEvidence(tn basetypes.ToNode) (basetypes.ToNode, system.EvidenceSource) {
+	if tn.PkgName != "" || m == nil || m.em == nil || m.em.Result == nil {
+		return tn, ""
+	}
+	name := langutils.BuiltinFunctionName(nonEmptyString(tn.Method, tn.Name))
+	kind := tn.NodeKind
+	if kind == basetypes.KindMethod {
+		kind = basetypes.KindFunction
+	}
+	decision := system.Resolve(system.ResolveRequest{
+		Language: nonEmptyString(tn.Language, m.em.Language), Name: catalogTypeBase(name), Kind: kind,
+		Qualifier: tn.PkgName, Imports: m.em.Result.ImportBindingFacts, Runtime: m.em.RuntimeEnvironment(),
+	})
+	if decision.Resolved() && decision.Result.Layer == basetypes.SystemLayerStdlib {
+		tn.PkgName = decision.Result.PackagePath
+		tn.QualName = decision.Result.CanonicalName
+		tn.SystemLayer = decision.Result.Layer
+		return tn, decision.Result.Evidence
+	}
+	return tn, ""
+}
+
+func applySystemResolutionEvidence(edge *basetypes.Edge, source system.EvidenceSource, target basetypes.ToNode) {
+	if edge == nil {
+		return
+	}
+	edge.ResolutionEvidence |= basetypes.EvidenceSystemCatalog
+	switch source {
+	case system.EvidenceImport:
+		edge.ResolutionEvidence |= basetypes.EvidenceExplicitImport
+	case system.EvidenceRuntime:
+		edge.ResolutionEvidence |= basetypes.EvidenceRuntimeEnvironment
+	case system.EvidenceTypeInference:
+		edge.ResolutionEvidence |= basetypes.EvidenceReceiverType | basetypes.EvidenceTypeInference
+	case system.EvidencePackageInference, system.EvidenceQualified:
+		edge.ResolutionEvidence |= basetypes.EvidenceModuleBinding
+	}
+	if target.TypeName != "" {
+		edge.ResolutionEvidence |= basetypes.EvidenceReceiverType | basetypes.EvidenceTypeInference
+	}
+	if target.PkgName != "" {
+		edge.ResolutionEvidence |= basetypes.EvidenceModuleBinding
+	}
 }

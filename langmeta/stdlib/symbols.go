@@ -5,15 +5,15 @@ import (
 	"encoding/hex"
 	"encoding/json"
 	"sort"
-	"strings"
 	"sync"
 
 	"github.com/winezer0/parser/basetypes"
+	"github.com/winezer0/parser/langmeta/internal/stdlibglobal"
 )
 
 // CatalogVersion identifies the standard-library symbol catalog used by
 // resolver enrichment. It is part of the index freshness contract.
-const CatalogVersion = 1
+const CatalogVersion = 2
 
 var (
 	catalogFingerprintOnce sync.Once
@@ -28,7 +28,8 @@ func CatalogFingerprint() string {
 			Functions map[string]Function `json:"functions"`
 			Factories map[string]Factory  `json:"factories"`
 			Methods   map[string]Method   `json:"methods"`
-		}{functionIndex, factoryIndex, methodIndex})
+			Globals   map[string]Global   `json:"globals"`
+		}{functionIndex, factoryIndex, methodIndex, stdlibglobal.Snapshot()})
 		if err != nil {
 			catalogFingerprint = "unavailable"
 			return
@@ -74,6 +75,20 @@ type Field struct {
 	Name         string
 	Type         string
 }
+
+// Global describes a platform-provided symbol with an optional source qualifier.
+type Global = stdlibglobal.Global
+
+// Visibility identifies the evidence required before a global is available.
+type Visibility = stdlibglobal.Visibility
+
+const (
+	VisibilityGlobal    = stdlibglobal.VisibilityGlobal
+	VisibilityPrelude   = stdlibglobal.VisibilityPrelude
+	VisibilityImported  = stdlibglobal.VisibilityImported
+	VisibilityQualified = stdlibglobal.VisibilityQualified
+	VisibilityRuntime   = stdlibglobal.VisibilityRuntime
+)
 
 // FunctionCandidate is a non-authoritative standard-library function discovery result.
 type FunctionCandidate struct {
@@ -186,13 +201,15 @@ func symbolKey(parts ...string) string {
 }
 
 func canonicalPackagePath(language, packagePath string) string {
-	if (language == basetypes.LanguageJavaScript || language == basetypes.LanguageTypeScript) && strings.HasPrefix(packagePath, "node:") {
-		return strings.TrimPrefix(packagePath, "node:")
-	}
-	return packagePath
+	return stdlibglobal.CanonicalPackagePath(language, packagePath)
 }
 
-func buildIndexes(functions []Function, factories []Factory, methods []Method, fields []Field) {
+// CanonicalPackagePath returns the catalog-normalized package identity.
+func CanonicalPackagePath(language, packagePath string) string {
+	return stdlibglobal.CanonicalPackagePath(language, packagePath)
+}
+
+func buildIndexes(functions []Function, factories []Factory, methods []Method, fields []Field, globals []Global) {
 	for _, function := range functions {
 		key := symbolKey(function.Language, function.PackagePath, function.Name)
 		if _, exists := functionIndex[key]; exists {
@@ -229,6 +246,7 @@ func buildIndexes(functions []Function, factories []Factory, methods []Method, f
 		}
 		fieldIndex[key] = field
 	}
+	stdlibglobal.Build(globals)
 	for key := range methodsByName {
 		sort.Slice(methodsByName[key], func(i, j int) bool {
 			if methodsByName[key][i].PackagePath != methodsByName[key][j].PackagePath {

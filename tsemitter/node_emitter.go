@@ -126,6 +126,14 @@ func (e *NodeEmitter) ImportName(importPath string) (string, bool) {
 	return e.context.ImportName(importPath)
 }
 
+// RuntimeEnvironment returns the explicit module runtime evidence.
+func (e *NodeEmitter) RuntimeEnvironment() basetypes.RuntimeEnvironment {
+	if e == nil || e.context == nil || e.context.Module == nil {
+		return ""
+	}
+	return e.context.Module.RuntimeEnvironment
+}
+
 // Node constructs a node object but does not append it to the result set.
 // spec provides the node input fields, and the returned node includes default context and ID values.
 func (e *NodeEmitter) Node(spec NodeSpec) *basetypes.Node {

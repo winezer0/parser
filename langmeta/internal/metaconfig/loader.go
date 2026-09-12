@@ -51,6 +51,17 @@ type SymbolSpec struct {
 type SymbolCatalog struct {
 	Symbols []SymbolSpec `yaml:"symbols,omitempty"`
 	Fields  []FieldSpec  `yaml:"fields,omitempty"`
+	Globals []GlobalSpec `yaml:"globals,omitempty"`
+}
+
+// GlobalSpec is the shared YAML shape for a platform symbol with an optional qualifier.
+type GlobalSpec struct {
+	Package     string `yaml:"package,omitempty"`
+	Qualifier   string `yaml:"qualifier,omitempty"`
+	Name        string `yaml:"name"`
+	Kind        string `yaml:"kind"`
+	Visibility  string `yaml:"visibility"`
+	Environment string `yaml:"environment,omitempty"`
 }
 
 // FieldSpec is the shared YAML shape for a typed receiver field.
@@ -141,6 +152,51 @@ func (c SymbolCatalog) TypedFields(context string) ([]FieldSpec, error) {
 		key := strings.Join([]string{value.Package, value.Receiver, value.Name}, "\x00")
 		if _, exists := seen[key]; exists {
 			return nil, fmt.Errorf("%s field %s.%s is duplicated", context, value.Receiver, value.Name)
+		}
+		seen[key] = struct{}{}
+		result = append(result, value)
+	}
+	return result, nil
+}
+
+// GlobalSymbols validates and normalizes platform symbols.
+func (c SymbolCatalog) GlobalSymbols(context string) ([]GlobalSpec, error) {
+	result := make([]GlobalSpec, 0, len(c.Globals))
+	seen := make(map[string]struct{}, len(c.Globals))
+	for _, value := range c.Globals {
+		value.Package = strings.TrimSpace(value.Package)
+		value.Qualifier = strings.TrimSpace(value.Qualifier)
+		value.Name = strings.TrimSpace(value.Name)
+		value.Kind = strings.TrimSpace(value.Kind)
+		value.Visibility = strings.TrimSpace(value.Visibility)
+		value.Environment = strings.TrimSpace(value.Environment)
+		kind := basetypes.NodeKind(value.Kind)
+		if value.Name == "" || !basetypes.ValidNodeKind(kind) {
+			return nil, fmt.Errorf("%s global %q has invalid kind %q", context, value.Name, value.Kind)
+		}
+		if value.Qualifier != "" && value.Package == "" {
+			return nil, fmt.Errorf("%s qualified global %s requires package identity", context, value.Name)
+		}
+		switch value.Visibility {
+		case "global", "prelude", "imported", "qualified", "runtime":
+		default:
+			return nil, fmt.Errorf("%s global %s has invalid visibility %q", context, value.Name, value.Visibility)
+		}
+		if value.Visibility == "qualified" && value.Qualifier == "" {
+			return nil, fmt.Errorf("%s qualified global %s requires qualifier", context, value.Name)
+		}
+		if value.Visibility == "runtime" && value.Environment == "" {
+			return nil, fmt.Errorf("%s runtime global %s requires environment", context, value.Name)
+		}
+		if value.Visibility == "runtime" && value.Environment != "browser" && value.Environment != "node" {
+			return nil, fmt.Errorf("%s runtime global %s has invalid environment %q", context, value.Name, value.Environment)
+		}
+		if value.Visibility != "runtime" && value.Environment != "" {
+			return nil, fmt.Errorf("%s non-runtime global %s must not declare environment", context, value.Name)
+		}
+		key := strings.Join([]string{value.Qualifier, value.Name, value.Kind}, "\x00")
+		if _, exists := seen[key]; exists {
+			return nil, fmt.Errorf("%s global %s.%s with kind %s is duplicated", context, value.Package, value.Name, value.Kind)
 		}
 		seen[key] = struct{}{}
 		result = append(result, value)

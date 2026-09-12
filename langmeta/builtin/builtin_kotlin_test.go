@@ -20,7 +20,7 @@ func TestLookup_KotlinBuiltins(t *testing.T) {
 
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
-			kind, ok := Lookup("kotlin", tt.symbol)
+			kind, ok := LookupUnique("kotlin", tt.symbol)
 			if ok != tt.wantOk {
 				t.Errorf("Lookup(%q, %q) ok = %v, want %v", "kotlin", tt.symbol, ok, tt.wantOk)
 			}

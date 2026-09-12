@@ -20,6 +20,33 @@ type ParserContext struct {
 	Module    *ModuleContext
 }
 
+// RuntimeEnvironment identifies detected execution-host capabilities.
+type RuntimeEnvironment string
+
+const (
+	RuntimeBrowser     RuntimeEnvironment = "browser"
+	RuntimeNode        RuntimeEnvironment = "node"
+	RuntimeBrowserNode RuntimeEnvironment = "browser+node"
+)
+
+// SupportsRuntime reports whether available includes the required runtime.
+func SupportsRuntime(available, required RuntimeEnvironment) bool {
+	if required == "" {
+		return false
+	}
+	return available == required || available == RuntimeBrowserNode
+}
+
+// ValidRuntimeEnvironment reports whether a runtime value is supported as parser context.
+func ValidRuntimeEnvironment(environment RuntimeEnvironment) bool {
+	switch environment {
+	case "", RuntimeBrowser, RuntimeNode, RuntimeBrowserNode:
+		return true
+	default:
+		return false
+	}
+}
+
 // WorkspaceContext describes stable workspace-level context.
 //
 // Parameter notes:
@@ -48,13 +75,14 @@ type WorkspaceContext struct {
 //
 // Return notes: the caller constructs these fields and the parser only reads them.
 type ModuleContext struct {
-	Root          string
-	Language      string
-	ModuleName    string
-	Dependencies  map[string]string
-	WorkspacePkgs map[string]bool
-	PathAliases   map[string]string
-	ImportNames   ImportNames
+	Root               string
+	Language           string
+	ModuleName         string
+	RuntimeEnvironment RuntimeEnvironment
+	Dependencies       map[string]string
+	WorkspacePkgs      map[string]bool
+	PathAliases        map[string]string
+	ImportNames        ImportNames
 }
 
 // ImportNames stores declared import names for one language context.

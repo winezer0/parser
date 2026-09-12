@@ -58,8 +58,6 @@ symbols:
       kind: constant
     - name: panic
       kind: function
-    - name: pointer
-      kind: type
     - name: print
       kind: function
     - name: println

@@ -111,7 +111,7 @@ func basedemoProjectSpecs() []projectSpec {
 			{path: "common/vuln_parent.rs", language: "rust", nodes: []nodeSpec{{basetypes.KindType, []string{"VulnParent"}}, {basetypes.KindMethod, []string{"exec"}}}},
 			{path: "func_call.rs", language: "rust", nodes: []nodeSpec{{basetypes.KindFunction, []string{"run_by_child", "run_by_interface"}}, {basetypes.KindType, []string{"AppConfig"}}, {basetypes.KindMethod, []string{"new", "get_host", "set_port"}}}},
 			{path: "iface/vuln_runner.rs", language: "rust", nodes: []nodeSpec{{basetypes.KindInterface, []string{"VulnRunner"}}, {basetypes.KindMethod, []string{"run"}}}},
-			{path: "main.rs", language: "rust", nodes: []nodeSpec{{basetypes.KindFunction, []string{"main", "args", "collect", "get", "map", "as_str", "unwrap_or"}}, {basetypes.KindClosure, []string{"closure@10", "closure@11"}}}},
+			{path: "main.rs", language: "rust", nodes: []nodeSpec{{basetypes.KindFunction, []string{"main"}}, {basetypes.KindClosure, []string{"closure@10", "closure@11"}}}},
 		}},
 		{name: "typescript", files: []fixtureFileSpec{
 			{path: "cmd_exec/interface_impl.ts", language: "typescript", nodes: []nodeSpec{{basetypes.KindType, []string{"InterfaceImpl"}}, {basetypes.KindMethod, []string{"run"}}}, edges: []edgeSpec{{basetypes.EdgeExtends, "InterfaceImpl", basetypes.KindType, "VulnChild"}, {basetypes.EdgeImplements, "InterfaceImpl", basetypes.KindInterface, "VulnRunner"}}},

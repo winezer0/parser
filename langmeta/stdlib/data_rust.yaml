@@ -11,6 +11,15 @@ package_rules:
       match: prefix
     - pattern: test
       match: prefix
+globals:
+- {package: std, name: print, kind: function, visibility: prelude}
+- {package: std, name: println, kind: function, visibility: prelude}
+- {package: std, name: eprint, kind: function, visibility: prelude}
+- {package: std, name: eprintln, kind: function, visibility: prelude}
+- {package: alloc::string, name: String, kind: type, visibility: prelude}
+- {package: alloc::vec, name: Vec, kind: type, visibility: prelude}
+- {package: core::option, name: Option, kind: type, visibility: prelude}
+- {package: core::result, name: Result, kind: type, visibility: prelude}
 symbols:
     - package: std::process
       name: new

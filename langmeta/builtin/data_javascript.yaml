@@ -1,5 +1,9 @@
 schema_version: 1
 symbols:
+    - name: "null"
+      kind: type
+    - name: object
+      kind: type
     - name: Array
       kind: type
     - name: concat
