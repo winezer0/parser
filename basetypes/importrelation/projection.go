@@ -157,7 +157,7 @@ func selectStableLocation(relation *Relation, binding Binding) {
 
 func bindingIdentity(binding Binding) string {
 	parts := []string{binding.WorkspaceID, binding.RepoPrefix, binding.ProjectID, binding.ScopeID,
-		binding.FilePath, binding.ImportSiteID, binding.ImportPath}
+		binding.FilePath, binding.Language, binding.ImportSiteID, binding.ImportPath}
 	if binding.BindingKind == basetypes.ImportBindingKindReExport {
 		parts = append(parts, binding.ImportedName, binding.ExportedName)
 	}
@@ -166,7 +166,7 @@ func bindingIdentity(binding Binding) string {
 
 func relationKey(relation Relation) string {
 	return strings.Join([]string{relation.WorkspaceID, relation.RepoPrefix, relation.ProjectID, relation.ScopeID,
-		relation.FilePath, relation.ImportSiteID, string(relation.Kind), relation.ImportedName, relation.ExportedName}, "\x00")
+		relation.FilePath, relation.Language, relation.ImportSiteID, string(relation.Kind), relation.ImportedName, relation.ExportedName}, "\x00")
 }
 
 func bindingSortKey(binding Binding) string {

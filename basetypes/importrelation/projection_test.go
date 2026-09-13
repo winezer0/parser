@@ -48,3 +48,13 @@ func TestProjectPreservesReExportSymbolIdentity(t *testing.T) {
 		t.Fatalf("relations = %#v", got)
 	}
 }
+
+func TestProjectKeepsLanguagesIsolated(t *testing.T) {
+	got := Project([]Binding{
+		{FilePath: "src/main", Language: basetypes.LanguageJavaScript, ImportSiteID: "site", ImportPath: "pkg"},
+		{FilePath: "src/main", Language: basetypes.LanguageTypeScript, ImportSiteID: "site", ImportPath: "pkg"},
+	})
+	if len(got) != 2 || got[0].Language == got[1].Language {
+		t.Fatalf("relations = %#v", got)
+	}
+}
