@@ -184,7 +184,7 @@ All modified packages build and test clean:
 - Scope: `parser/languages/golang/{edges,nodes,handler,call_edges,dataflow_expr,type_edges,struct_fields,generic_params,function_shape,imports}.go`
 - Decision: remove `Source` from Go parser `ToNode` literals/assignments and move the same origin classification onto the emitted `Edge.Source` when an edge exists.
 - Helper-only cases: when a `ToNode` was used only for `ToNodeID()` generation or return values (for example `dataflow_expr.go` expression source IDs), `Source` was removed without changing the surrounding logic.
-- Out-of-list fix required by code search: `parser/languages/golang/imports.go` had `importToNode.Source = ...`; this migration now stamps `EdgeImports.Source` with `import` / `std` instead.
+- Superseded: Go imports now persist source and module classification on `ImportBindingFact`; Import Node/Edge output has been removed.
 - Small local helpers were added only where necessary (`call_edges.go`, `dataflow_expr.go`, `type_edges.go`) to preserve previous source classification without reintroducing `ToNode.Source`.
 
 ## Date: 2026-07-22

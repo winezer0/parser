@@ -14,7 +14,7 @@ func TestFlowDirOf(t *testing.T) {
 		{FlowCall, EdgeMethodDispatchTo, FlowForward},
 		{FlowCall, EdgeRouteToHandler, FlowForward},
 		{FlowCall, EdgeProvides, FlowReverse},
-		{FlowCall, EdgeImports, FlowNone},
+		{FlowCall, EdgeContains, FlowNone},
 		{FlowData, EdgeWrites, FlowForward},
 		{FlowData, EdgeReads, FlowReverse},
 		{FlowGraph, EdgeRouteToHandler, FlowForward},

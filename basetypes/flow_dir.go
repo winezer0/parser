@@ -134,9 +134,9 @@ func mergeEdgeKinds(groups ...[]EdgeKind) []EdgeKind {
 
 // VisualEdgeKinds lists the canonical edge kinds used by the graph visualization.
 var VisualEdgeKinds = []EdgeKind{
-	EdgeCalls, EdgeImports, EdgeReferences,
+	EdgeCalls, EdgeReferences,
 	EdgeExtends, EdgeImplements, EdgeTypedAs, EdgeTypeCandidate,
-	EdgeReturns, EdgeInstantiates, EdgeReExports,
+	EdgeReturns, EdgeInstantiates,
 	EdgeValueFlow, EdgeArgOf, EdgeReturnsTo,
 	EdgeReads, EdgeDependsOnModule,
 }

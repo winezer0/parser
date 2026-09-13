@@ -137,15 +137,8 @@ func main() { fmt.Println("hello") }
 		t.Fatal(err)
 	}
 
-	var importNode *basetypes.Node
-	for _, n := range result.Nodes {
-		if n.Kind == basetypes.KindImport && n.Name == "fmt" {
-			importNode = n
-			break
-		}
-	}
-	if importNode == nil {
-		t.Fatal("expected import node 'fmt' not found")
+	if len(result.ImportBindingFacts) != 1 || result.ImportBindingFacts[0].ImportPath != "fmt" || result.ImportBindingFacts[0].LocalName != "fmt" {
+		t.Fatalf("import bindings = %#v", result.ImportBindingFacts)
 	}
 }
 
@@ -161,15 +154,9 @@ func main() { _ = w.Client{} }
 	if err != nil {
 		t.Fatal(err)
 	}
-	for _, e := range result.Edges {
-		if e.Kind == basetypes.EdgeImports {
-			if e.Alias != "w" {
-				t.Fatalf("expected import edge alias w, got %q", e.Alias)
-			}
-			return
-		}
+	if len(result.ImportBindingFacts) != 1 || result.ImportBindingFacts[0].LocalName != "w" || result.ImportBindingFacts[0].ImportPath != "example.com/wechat" {
+		t.Fatalf("import bindings = %#v", result.ImportBindingFacts)
 	}
-	t.Fatal("expected import edge not found")
 }
 
 // TestExtractVariable test variable extraction

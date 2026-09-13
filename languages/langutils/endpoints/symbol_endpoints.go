@@ -190,7 +190,7 @@ func isResolvableSymbolKind(kind basetypes.NodeKind) bool {
 func isResolverOwnedKind(kind basetypes.NodeKind) bool {
 	switch kind {
 	case basetypes.KindFunction, basetypes.KindMethod, basetypes.KindType,
-		basetypes.KindInterface, basetypes.KindField, basetypes.KindImport:
+		basetypes.KindInterface, basetypes.KindField:
 		return true
 	}
 	return false

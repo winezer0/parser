@@ -101,7 +101,7 @@ func OriginForEdgeEvidence(kind EdgeKind, confidence float64) string {
 	// First class: pure structured-syntax relationships extracted directly by parsers.
 	// These are unambiguous and therefore default to precise AST resolution.
 	switch kind {
-	case EdgeDefines, EdgeImports, EdgeContains, EdgeExtends, EdgeMemberOf,
+	case EdgeDefines, EdgeContains, EdgeExtends, EdgeMemberOf,
 		EdgeImplements, EdgeProvides, EdgeConsumes, EdgeMatches,
 		// Coverage structural edges:
 		// the extractor emits an explicit source-to-target binding for each edge,

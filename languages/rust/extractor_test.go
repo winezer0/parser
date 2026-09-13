@@ -184,25 +184,9 @@ fn main() {
 		t.Fatal(err)
 	}
 
-	var useNode *basetypes.Node
-	for _, n := range result.Nodes {
-		if n.Kind == basetypes.KindImport {
-			useNode = n
-			break
-		}
-	}
-	if useNode == nil {
-		t.Fatal("expected use node not found")
-	}
 	if len(result.ImportBindingFacts) != 1 || result.ImportBindingFacts[0].ImportPath != "std::collections" || result.ImportBindingFacts[0].ImportedName != "HashMap" {
 		t.Fatalf("unexpected import binding facts: %#v", result.ImportBindingFacts)
 	}
-	for _, edge := range result.Edges {
-		if edge.Kind == basetypes.EdgeImports {
-			return
-		}
-	}
-	t.Fatal("expected use imports edge not found")
 }
 
 func TestExtractExternalModuleDeclaration(t *testing.T) {
@@ -212,10 +196,11 @@ func TestExtractExternalModuleDeclaration(t *testing.T) {
 		t.Fatal(err)
 	}
 	want := basetypes.ImportBindingFact{
-		RawImportPath: "alpha", ImportPath: "alpha", LocalName: "alpha",
+		ImportSiteID: basetypes.BuildImportSiteID(basetypes.ImportBindingSourceParserHeuristic, "main.rs", 1, 0), RawImportPath: "alpha", ImportPath: "alpha", LocalName: "alpha",
 		UnitHint:  basetypes.CodeUnitHint{UnitKind: basetypes.CodeUnitKindModule, LogicalPath: "alpha", DisplayName: "alpha"},
 		StartLine: 1, StartCol: 0, BindingKind: basetypes.ImportBindingKindNamespace,
 		ResolutionSource: basetypes.ImportBindingSourceParserHeuristic, Origin: basetypes.OriginASTResolved,
+		ModuleClass: basetypes.ModuleLocalProject,
 	}
 	if len(result.ImportBindingFacts) != 1 || result.ImportBindingFacts[0] != want {
 		t.Fatalf("external module binding = %#v, want %#v", result.ImportBindingFacts, want)
@@ -237,17 +222,6 @@ fn build() {
 	if len(result.ImportBindingFacts) != 1 || result.ImportBindingFacts[0].ImportPath != "crate::model" || result.ImportBindingFacts[0].LocalName != "Account" {
 		t.Fatalf("unexpected aliased import binding facts: %#v", result.ImportBindingFacts)
 	}
-	for _, node := range result.Nodes {
-		if node.Kind == basetypes.KindImport && node.Name == "Account" {
-			for _, edge := range result.Edges {
-				if edge.Kind == basetypes.EdgeImports && edge.Alias == "Account" {
-					return
-				}
-			}
-			t.Fatal("expected aliased use edge not found")
-		}
-	}
-	t.Fatal("expected aliased use node not found")
 }
 
 // TestExtractConst Tests constant extraction

@@ -119,7 +119,7 @@ parser/
 | `NodeEmitter`      | 节点/边发射器，封装了去重、ID 构建等逻辑                                                                                     |
 | `HandlerCtx`       | 处理器上下文，聚合 TypeEnv/Imports/Seen + 语言扩展数据                                                                    |
 | `NodeKind`         | 节点类型枚举（~40+），如 `KindFile`, `KindFunction`, `KindMethod`, `KindType`, `KindInterface` 等                     |
-| `EdgeKind`         | 边类型枚举（~60+），如 `EdgeCalls`, `EdgeImports`, `EdgeExtends`, `EdgeImplements` 等                                |
+| `EdgeKind`         | 边类型枚举，如 `EdgeCalls`, `EdgeDependsOnModule`, `EdgeExtends`, `EdgeImplements` 等                                |
 | `ParseTreeHandle`  | 语法解析树句柄接口（具体实现由 `pipeline` 包提供）                                                                            |
 | `EdgeOrigin`       | 6 级置信度来源                                                                                                   |
 | `ToNode`           | 统一的边目标构造器（resolved + unresolved）                                                                           |

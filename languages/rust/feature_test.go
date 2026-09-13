@@ -118,15 +118,8 @@ func TestRustImportEdge(t *testing.T) {
 		t.Fatal(err)
 	}
 
-	var importEdge bool
-	for _, e := range result.Edges {
-		if e.Kind == basetypes.EdgeImports {
-			importEdge = true
-			break
-		}
-	}
-	if !importEdge {
-		t.Error("expected EdgeImports")
+	if len(result.ImportBindingFacts) != 1 || result.ImportBindingFacts[0].ImportPath != "std::collections" || result.ImportBindingFacts[0].ImportedName != "HashMap" {
+		t.Fatalf("import bindings = %#v", result.ImportBindingFacts)
 	}
 }
 

@@ -4,7 +4,6 @@ import (
 	"strings"
 
 	"github.com/winezer0/parser/basetypes"
-	"github.com/winezer0/parser/modelutils/importclassification"
 	"github.com/winezer0/parser/prequery"
 	"github.com/winezer0/parser/tsemitter"
 )
@@ -36,21 +35,6 @@ func (h *KtHandler) emitImport(m prequery.QueryResult, em *tsemitter.NodeEmitter
 	}
 	line := def.StartLine + 1
 	info.path, info.source = em.ApplyImportContext(info.path, info.source)
-	meta := importclassification.ApplyMeta(map[string]any{basetypes.MetaPath: info.path}, info.source)
-	node := em.Node(tsemitter.NodeSpec{Kind: basetypes.KindImport, Name: info.displayName, FilePath: em.FilePath, StartLine: line, StartCol: def.StartCol, EndLine: line, EndCol: def.EndCol, Language: basetypes.LanguageKotlin, PkgName: em.PkgName, Meta: meta})
-	em.Result.AddNode(node)
-	toNode1 := basetypes.ToNode{ID: node.ID, IsResolved: true}
-	edge1 := em.Edge(tsemitter.EdgeSpec{From: em.FileID, To: toNode1, Kind: basetypes.EdgeContains, Line: line})
-	em.Result.AddEdge(edge1)
-	toNode := basetypes.ToNode{NodeKind: basetypes.KindImport, PkgName: info.path, Name: info.importedName, ImportType: basetypes.ImportTypeModule, Alias: info.alias, IsResolved: true}
-	if info.alias == "" {
-		toNode = basetypes.ToNode{NodeKind: basetypes.KindImport, PkgName: info.path, Name: info.importedName, ImportType: basetypes.ImportTypeModule, Language: basetypes.LanguageKotlin, IsResolved: false}
-	}
-	edge := em.Edge(tsemitter.EdgeSpec{From: em.FileID, To: toNode, Kind: basetypes.EdgeImports, Line: line, SourceNode: def.Node, Meta: map[string]any{
-		basetypes.MetaImportedName: info.importedName,
-		basetypes.MetaImportPath:   kotlinImportModulePath(info.path, info.importedName),
-		basetypes.MetaBindingKind:  info.bindingKind,
-	}, Classification: basetypes.ImportTargetClassification(info.source), Alias: info.alias})
 	localName := info.alias
 	if localName == "" {
 		localName = info.importedName
@@ -64,8 +48,8 @@ func (h *KtHandler) emitImport(m prequery.QueryResult, em *tsemitter.NodeEmitter
 		BindingKind:      info.bindingKind,
 		ResolutionSource: basetypes.ImportBindingSourceParserHeuristic,
 		Origin:           basetypes.OriginASTResolved,
+		ModuleClass:      info.source,
 	})
-	em.Result.AddEdge(edge)
 }
 
 // kotlinImportModulePath returns the module path after removing imported symbols.

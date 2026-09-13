@@ -96,20 +96,14 @@ int main() {
 		t.Fatal(err)
 	}
 
-	var includeCount int
-	for _, e := range result.Edges {
-		if e.Kind == basetypes.EdgeImports {
-			includeCount++
-		}
-	}
-	if includeCount < 2 {
-		t.Errorf("expected at least 2 include edges, got %d", includeCount)
-	}
 	if len(result.ImportBindingFacts) != 2 {
 		t.Fatalf("expected two structured include facts, got %#v", result.ImportBindingFacts)
 	}
 	if result.ImportBindingFacts[0].BindingKind != basetypes.ImportBindingKindInclude {
 		t.Fatalf("include binding kind = %q, want include", result.ImportBindingFacts[0].BindingKind)
+	}
+	if result.ImportBindingFacts[0].ImportPath != "stdio.h" || result.ImportBindingFacts[1].ImportPath != "header.h" {
+		t.Fatalf("include bindings = %#v", result.ImportBindingFacts)
 	}
 }
 

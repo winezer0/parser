@@ -279,5 +279,5 @@ func isEdgeSpecLiteral(literal *ast.CompositeLit) bool {
 
 func isSourceOccurrenceEdgeSelector(expr ast.Expr) bool {
 	selector, ok := expr.(*ast.SelectorExpr)
-	return ok && (selector.Sel.Name == "EdgeCalls" || selector.Sel.Name == "EdgeImports")
+	return ok && selector.Sel.Name == "EdgeCalls"
 }

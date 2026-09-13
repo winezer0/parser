@@ -184,8 +184,8 @@ func TestKotlinDefinesEdge(t *testing.T) {
 	}
 }
 
-// TestKotlinImportEdges test import edges
-func TestKotlinImportEdges(t *testing.T) {
+// TestKotlinImportBindings tests import bindings.
+func TestKotlinImportBindings(t *testing.T) {
 	src := []byte(`import java.util.List
 import java.util.Map
 `)
@@ -194,14 +194,8 @@ import java.util.Map
 	if err != nil {
 		t.Fatal(err)
 	}
-	importCount := 0
-	for _, e := range result.Edges {
-		if e.Kind == basetypes.EdgeImports {
-			importCount++
-		}
-	}
-	if importCount < 2 {
-		t.Fatalf("expected at least 2 imports edges, got %d", importCount)
+	if len(result.ImportBindingFacts) != 2 || result.ImportBindingFacts[0].ImportedName != "List" || result.ImportBindingFacts[1].ImportedName != "Map" {
+		t.Fatalf("import bindings = %#v", result.ImportBindingFacts)
 	}
 }
 

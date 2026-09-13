@@ -89,7 +89,7 @@ func TestNormalizeEdgePreservesCanonicalSpeculativeOrigin(t *testing.T) {
 
 func TestOriginForEdgeEvidence_StructuralAST(t *testing.T) {
 	for _, kind := range []EdgeKind{
-		EdgeDefines, EdgeImports, EdgeExtends, EdgeMemberOf,
+		EdgeDefines, EdgeExtends, EdgeMemberOf,
 		EdgeImplements, EdgeProvides, EdgeConsumes,
 	} {
 		got := OriginForEdgeEvidence(kind, 0)

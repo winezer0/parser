@@ -49,15 +49,8 @@ func (e *Edge) NormalizeEdge() {
 		e.To = target.ToNodeID()
 	}
 	e.Vias = NormalizeVias(e.Vias)
-	e.Alias = CanonicalEdgeAlias(e)
 	if e.Meta != nil && len(e.Meta) == 0 {
 		e.Meta = nil
-	}
-	if e.Kind == EdgeImports {
-		e.ResolutionEvidence |= EvidenceExplicitImport
-		if e.ResolutionState == ResolutionUnspecified {
-			e.ResolutionState = ResolutionUnresolved
-		}
 	}
 	if e.Origin == "" {
 		e.Origin = OriginForEdgeEvidence(e.Kind, 0)

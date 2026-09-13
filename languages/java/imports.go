@@ -4,7 +4,6 @@ import (
 	"strings"
 
 	"github.com/winezer0/parser/basetypes"
-	"github.com/winezer0/parser/modelutils/importclassification"
 	"github.com/winezer0/parser/prequery"
 	"github.com/winezer0/parser/tsemitter"
 )
@@ -26,36 +25,6 @@ func (h *JavaHandler) emitImport(m prequery.QueryResult, em *tsemitter.NodeEmitt
 	importSource := javaImportSource(pathCap.Text)
 	importPath, importSource = em.ApplyImportContext(importPath, importSource)
 	packagePath, importedName, bindingKind := javaImportBinding(importPath, isStatic)
-	importID :=
-
-		em.ToNodeID(basetypes.ToNode{
-			FilePath:   em.FilePath,
-			Name:       importPath,
-			NodeKind:   basetypes.KindImport,
-			StartLine:  line,
-			StartCol:   0,
-			PkgName:    em.PkgName,
-			TypeName:   "",
-			ArgCount:   nil,
-			IsResolved: true,
-		})
-
-	node := em.Node(tsemitter.NodeSpec{
-		ID: importID, Kind: basetypes.KindImport, Name: importPath,
-		StartLine: line, EndLine: line, Language: basetypes.LanguageJava,
-		Meta: importclassification.ApplyMeta(map[string]any{basetypes.MetaPath: importPath}, importSource),
-	})
-	em.Result.AddNode(node)
-
-	toNode1 := basetypes.ToNode{ID: importID, IsResolved: true}
-	edge := em.Edge(tsemitter.EdgeSpec{From: em.FileID, To: toNode1, Kind: basetypes.EdgeContains, Line: line})
-	em.Result.AddEdge(edge)
-
-	toNode := basetypes.ToNode{NodeKind: basetypes.KindImport, PkgName: importPath, Name: "", ImportType: basetypes.ImportTypePackage, IsResolved: true}
-	toNode.PkgName = importPath
-	edgeImport := em.Edge(tsemitter.EdgeSpec{From: em.FileID, To: toNode, Kind: basetypes.EdgeImports, Line: line, SourceNode: pathCap.Node, Meta: map[string]any{basetypes.MetaBindingKind: bindingKind}, Classification: basetypes.ImportTargetClassification(importSource)})
-
-	em.Result.AddEdge(edgeImport)
 	if importedName != "" {
 		localName := importedName
 		if bindingKind == basetypes.ImportBindingKindWildcard {
@@ -67,6 +36,7 @@ func (h *JavaHandler) emitImport(m prequery.QueryResult, em *tsemitter.NodeEmitt
 			StartLine: line, StartCol: pathCap.StartCol, BindingKind: bindingKind,
 			ResolutionSource: basetypes.ImportBindingSourceParserHeuristic,
 			Origin:           basetypes.OriginASTResolved,
+			ModuleClass:      importSource,
 		})
 	}
 }

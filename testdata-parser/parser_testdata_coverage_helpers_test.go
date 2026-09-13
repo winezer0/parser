@@ -202,9 +202,6 @@ func endpointMatches(node basetypes.ToNode, kind basetypes.NodeKind, name string
 	if node.NodeKind == kind && node.Name == name {
 		return true
 	}
-	if node.NodeKind == basetypes.KindImport && (kind == basetypes.KindType || kind == basetypes.KindInterface) {
-		return strings.HasSuffix(node.PkgName, "."+name) || strings.HasSuffix(node.PkgName, "/"+name)
-	}
 	return false
 }
 

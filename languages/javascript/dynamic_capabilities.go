@@ -5,7 +5,6 @@ import (
 
 	"github.com/winezer0/parser/basetypes"
 	langframeworks "github.com/winezer0/parser/languages/langutils/frameworks"
-	"github.com/winezer0/parser/modelutils/importclassification"
 	"github.com/winezer0/parser/pipeline"
 	"github.com/winezer0/parser/prequery"
 	"github.com/winezer0/parser/tsemitter"
@@ -57,21 +56,11 @@ func (h *JSHandler) emitDynamicImport(m prequery.QueryResult, em *tsemitter.Node
 	if importPath != "" {
 		importPath, importSource = em.ApplyImportContext(importPath, importSource)
 	}
-	importNodeID := em.ToNodeID(basetypes.ToNode{
-		FilePath: em.FilePath, Name: rawPath, NodeKind: basetypes.KindImport,
-		StartLine: line, PkgName: em.PkgName, IsResolved: true,
-	})
-	em.Result.AddNode(em.Node(tsemitter.NodeSpec{
-		ID: importNodeID, Kind: basetypes.KindImport, Name: rawPath, FilePath: em.FilePath,
-		StartLine: line, Language: basetypes.LanguageJavaScript,
-		Meta: importclassification.ApplyMeta(map[string]any{basetypes.MetaPath: importPath}, importSource),
-	}))
-	em.Result.AddEdge(em.Edge(tsemitter.EdgeSpec{From: em.FileID, To: basetypes.ToNode{ID: importNodeID, IsResolved: true}, Kind: basetypes.EdgeContains, Line: line}))
-	target := basetypes.ToNode{NodeKind: basetypes.KindImport, PkgName: importPath, Name: rawPath, ImportType: basetypes.ImportTypeModule, Language: basetypes.LanguageJavaScript, IsResolved: false}
-	em.Result.AddEdge(em.Edge(tsemitter.EdgeSpec{From: em.FileID, To: target, Kind: basetypes.EdgeImports, Line: line, SourceNode: pathCap.Node, Meta: map[string]any{basetypes.MetaBindingKind: basetypes.ImportBindingKindDynamic}, Classification: basetypes.ImportTargetClassification(importSource)}))
 	em.Result.AddImportBindingFact(basetypes.ImportBindingFact{
 		RawImportPath: rawPath, ImportPath: importPath,
 		UnitHint:  em.ImportCodeUnitHint(basetypes.LanguageJavaScript, importPath, "", basetypes.ImportBindingKindDynamic),
 		StartLine: line, StartCol: pathCap.StartCol, BindingKind: basetypes.ImportBindingKindDynamic,
+		ResolutionSource: basetypes.ImportBindingSourceParserHeuristic,
+		Origin:           basetypes.OriginASTResolved, ModuleClass: importSource,
 	})
 }

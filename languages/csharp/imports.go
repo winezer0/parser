@@ -76,10 +76,3 @@ func resolveCSharpTypeReference(raw string, aliases csharpAliasMap) string {
 	}
 	return normalizeCSharpTypeName(name)
 }
-
-func buildCSharpImportToNode(info csharpUsingInfo) basetypes.ToNode {
-	toNode := basetypes.ToNode{NodeKind: basetypes.KindImport, PkgName: strings.ReplaceAll(info.path, ".", "/"), Name: info.importedName, ImportType: basetypes.ImportTypePackage, IsResolved: true}
-	toNode.PkgName = info.path
-	toNode.Alias = info.alias
-	return toNode
-}

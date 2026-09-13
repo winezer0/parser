@@ -5,7 +5,6 @@ import (
 
 	"github.com/winezer0/parser/basetypes"
 	"github.com/winezer0/parser/langmeta/stdlib"
-	"github.com/winezer0/parser/modelutils/importclassification"
 	"github.com/winezer0/parser/prequery"
 	"github.com/winezer0/parser/tsemitter"
 	sitter "github.com/winezer0/parser/tsitter"
@@ -74,6 +73,11 @@ func (h *GoHandler) emitImport(m prequery.QueryResult, em *tsemitter.NodeEmitter
 	if a, ok := m.Captures["import.alias"]; ok {
 		rawAlias = strings.TrimSpace(a.Text)
 	}
+	if rawAlias == "" {
+		if spec := m.Captures["import.spec"]; spec != nil {
+			rawAlias = strings.TrimSpace(strings.TrimSuffix(spec.Text, pathCap.Text))
+		}
+	}
 	displayName := rawAlias
 	mapAlias := rawAlias
 	switch rawAlias {
@@ -99,34 +103,6 @@ func (h *GoHandler) emitImport(m prequery.QueryResult, em *tsemitter.NodeEmitter
 		declaredPackageName = configuredName
 	}
 
-	importMeta := importclassification.ApplyMeta(map[string]any{
-		basetypes.MetaPath: importPath,
-	}, importSource)
-	node := em.Node(tsemitter.NodeSpec{
-		Kind: basetypes.KindImport, Name: displayName,
-		FilePath: em.FilePath, Language: basetypes.LanguageGo, PkgName: em.PkgName,
-		StartLine: line, EndLine: line, Meta: importMeta,
-	})
-	em.Result.AddNode(node)
-	em.Result.AddEdge(em.Edge(tsemitter.EdgeSpec{
-		From: em.FileID, To: basetypes.ToNodeFromID(node.ID),
-		Kind: basetypes.EdgeContains, SourceFile: em.FilePath, Line: line,
-	}))
-	importToNode := basetypes.ToNode{NodeKind: basetypes.KindImport, PkgName: importPath, Name: "", ImportType: basetypes.ImportTypePackage, Alias: rawAlias, IsResolved: true}
-	importToNode.PkgName = importPath
-	importEdge := em.Edge(tsemitter.EdgeSpec{
-		From: em.FileID, To: importToNode, Kind: basetypes.EdgeImports, Line: line, SourceNode: pathCap.Node,
-		Meta: map[string]any{
-			basetypes.MetaImportPath:     importPath,
-			basetypes.MetaImportedName:   importedName,
-			basetypes.MetaBindingKind:    basetypes.ImportBindingKindPackage,
-			basetypes.MetaBindingSource:  goImportBindingSource(em, importPath),
-			basetypes.MetaBindingOrigin:  goImportBindingOrigin(em, importPath),
-			basetypes.MetaImportStartCol: pathCap.StartCol,
-		}, Classification: basetypes.ImportTargetClassification(importSource), Alias: rawAlias})
-
-	em.Result.AddEdge(importEdge)
-
 	if rawAlias == "_" || rawAlias == "." {
 		bindingKind := basetypes.ImportBindingKindSideEffect
 		if rawAlias == "." {
@@ -138,6 +114,7 @@ func (h *GoHandler) emitImport(m prequery.QueryResult, em *tsemitter.NodeEmitter
 			UnitHint:  em.ImportCodeUnitHint(basetypes.LanguageGo, importPath, importedName, bindingKind),
 			StartLine: line, StartCol: pathCap.StartCol, BindingKind: bindingKind,
 			ResolutionSource: goImportBindingSource(em, importPath), Origin: goImportBindingOrigin(em, importPath),
+			ModuleClass: importSource,
 		})
 		return
 	}
@@ -149,6 +126,7 @@ func (h *GoHandler) emitImport(m prequery.QueryResult, em *tsemitter.NodeEmitter
 		BindingKind:      basetypes.ImportBindingKindPackage,
 		ResolutionSource: goImportBindingSource(em, importPath),
 		Origin:           goImportBindingOrigin(em, importPath),
+		ModuleClass:      importSource,
 	})
 	imports[mapAlias] = importPath
 }

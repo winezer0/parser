@@ -93,16 +93,6 @@ fun main() {
 		t.Fatal(err)
 	}
 
-	var importNode *basetypes.Node
-	for _, n := range result.Nodes {
-		if n.Kind == basetypes.KindImport {
-			importNode = n
-			break
-		}
-	}
-	if importNode == nil {
-		t.Fatal("expected import node not found")
-	}
 	if len(result.ImportBindingFacts) != 1 || result.ImportBindingFacts[0].ImportPath != "java.util" || result.ImportBindingFacts[0].LocalName != "List" {
 		t.Fatalf("unexpected import binding facts: %#v", result.ImportBindingFacts)
 	}
@@ -121,28 +111,9 @@ fun main() {
 	if err != nil {
 		t.Fatal(err)
 	}
-	var importNode *basetypes.Node
-	for _, node := range result.Nodes {
-		if node.Kind == basetypes.KindImport && node.Name == "F" {
-			importNode = node
-			break
-		}
-	}
-	if importNode == nil {
-		t.Fatal("expected aliased import node not found")
-	}
 	if len(result.ImportBindingFacts) != 1 || result.ImportBindingFacts[0].ImportPath != "pkg" || result.ImportBindingFacts[0].LocalName != "F" || result.ImportBindingFacts[0].ImportedName != "Factory" {
 		t.Fatalf("unexpected aliased import binding facts: %#v", result.ImportBindingFacts)
 	}
-	for _, edge := range result.Edges {
-		if edge.Kind == basetypes.EdgeImports && edge.Alias == "F" {
-			if edge.Meta[basetypes.MetaImportedName] != "Factory" || edge.Meta[basetypes.MetaImportPath] != "pkg" {
-				t.Fatalf("unexpected alias binding meta: %#v", edge.Meta)
-			}
-			return
-		}
-	}
-	t.Fatal("expected aliased import edge not found")
 }
 
 func TestExtractWildcardImportBinding(t *testing.T) {

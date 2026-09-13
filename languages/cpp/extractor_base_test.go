@@ -122,66 +122,14 @@ int main() {
 		t.Fatal(err)
 	}
 
-	// Find include nodes
-	var includeCount int
-	for _, n := range result.Nodes {
-		if n.Kind == basetypes.KindImport {
-			includeCount++
-		}
-	}
-	if includeCount < 2 {
-		t.Errorf("expected at least 2 include nodes, got %d", includeCount)
-	}
 	if len(result.ImportBindingFacts) != 2 {
 		t.Fatalf("expected two structured include facts, got %#v", result.ImportBindingFacts)
 	}
 	if result.ImportBindingFacts[0].BindingKind != basetypes.ImportBindingKindInclude {
 		t.Fatalf("include binding kind = %q, want include", result.ImportBindingFacts[0].BindingKind)
 	}
-	imports := make(map[string]basetypes.ToNode)
-	for _, edge := range result.Edges {
-		if edge.Kind != basetypes.EdgeImports {
-			continue
-		}
-		toNode := basetypes.ToNodeFromID(edge.To)
-		imports[toNode.PkgName] = toNode
-	}
-	if imports["iostream"].ImportType != basetypes.ImportTypeFile {
-		t.Fatalf("expected iostream import target, got %#v", imports)
-	}
-	if imports["header.h"].Name != "header.h" {
-		t.Fatalf("expected header.h import target, got %#v", imports)
-	}
-	for _, edge := range result.Edges {
-		if edge.Kind != basetypes.EdgeImports {
-			continue
-		}
-		to := basetypes.ToNodeFromID(edge.To)
-		if to.IsResolved {
-			t.Fatalf("import target must remain unresolved until binding: %#v", to)
-		}
-		if to.NodeKind != basetypes.KindImport {
-			t.Fatalf("import target kind = %q, want %q", to.NodeKind, basetypes.KindImport)
-		}
-	}
-	for _, edge := range result.Edges {
-		if edge.Kind != basetypes.EdgeContains {
-			continue
-		}
-		to := basetypes.ToNodeFromID(edge.To)
-		if to.NodeKind != basetypes.KindImport || !to.IsResolved {
-			continue
-		}
-		found := false
-		for _, node := range result.Nodes {
-			if node != nil && node.ID == edge.To && node.Kind == basetypes.KindImport {
-				found = true
-				break
-			}
-		}
-		if !found {
-			t.Fatalf("contains edge target is not the emitted import node: %q", edge.To)
-		}
+	if result.ImportBindingFacts[0].ImportPath != "iostream" || result.ImportBindingFacts[1].ImportPath != "header.h" {
+		t.Fatalf("include bindings = %#v", result.ImportBindingFacts)
 	}
 }
 

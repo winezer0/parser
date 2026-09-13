@@ -234,16 +234,6 @@ public class User {
 		t.Fatal(err)
 	}
 
-	hasImportEdge := false
-	for _, e := range result.Edges {
-		if e.Kind == basetypes.EdgeImports {
-			hasImportEdge = true
-			break
-		}
-	}
-	if !hasImportEdge {
-		t.Fatal("expected import edge not found")
-	}
 	if len(result.ImportBindingFacts) != 1 || result.ImportBindingFacts[0].ImportPath != "java/util/List" || result.ImportBindingFacts[0].ImportedName != "List" {
 		t.Fatalf("unexpected import binding facts: %#v", result.ImportBindingFacts)
 	}

@@ -104,10 +104,9 @@ func assertTSCoverageFunctions(t *testing.T, result *basetypes.ExtractionResult)
 }
 
 func assertTSCoverageEdges(t *testing.T, result *basetypes.ExtractionResult) {
-	// Verify imports edges.
-	imports := findEdge(result, basetypes.EdgeImports)
-	if len(imports) == 0 {
-		t.Error("tsfulldemo.ts: no imports edges")
+	// Verify import bindings.
+	if len(result.ImportBindingFacts) == 0 {
+		t.Error("tsfulldemo.ts: no import bindings")
 	}
 
 	// Verify calls edges.

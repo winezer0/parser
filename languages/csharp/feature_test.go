@@ -98,14 +98,8 @@ using System.Linq;
 		t.Fatal(err)
 	}
 
-	var importCount int
-	for _, n := range result.Nodes {
-		if n.Kind == basetypes.KindImport {
-			importCount++
-		}
-	}
-	if importCount < 2 {
-		t.Errorf("expected at least 2 imports, got %d", importCount)
+	if len(result.ImportBindingFacts) != 2 || result.ImportBindingFacts[0].ImportPath != "System.Collections.Generic" || result.ImportBindingFacts[1].ImportPath != "System.Linq" {
+		t.Fatalf("import bindings = %#v", result.ImportBindingFacts)
 	}
 }
 

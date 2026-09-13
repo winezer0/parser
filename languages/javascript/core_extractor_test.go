@@ -67,22 +67,7 @@ func TestExtractRequireAlias(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	var importNode *basetypes.Node
-	for _, n := range result.Nodes {
-		if n.Kind == basetypes.KindImport && n.Name == "fs" {
-			importNode = n
-			break
-		}
-	}
-	if importNode == nil {
-		t.Fatal("expected import node not found")
-	}
-	for _, e := range result.Edges {
-		if e.Kind == basetypes.EdgeImports && e.Alias == "fs" {
-			return
-		}
-	}
-	t.Fatal("expected import edge alias fs not found")
+	assertJSImportBindingFact(t, result.ImportBindingFacts, "fs", "fs", "")
 }
 
 func TestExtractNamedImportAlias(t *testing.T) {
@@ -94,19 +79,6 @@ func TestExtractNamedImportAlias(t *testing.T) {
 		t.Fatal(err)
 	}
 	assertJSImportBindingFact(t, result.ImportBindingFacts, "./lib", "bar", "foo")
-	for _, e := range result.Edges {
-		if e.Kind == basetypes.EdgeImports && e.Alias == "bar" {
-			toNode := basetypes.ToNodeFromID(e.To)
-			if toNode.Name != "foo" {
-				t.Fatalf("expected imported name foo, got %q", toNode.Name)
-			}
-			if e.Meta[basetypes.MetaImportedName] != "foo" {
-				t.Fatalf("expected imported_name foo, got %#v", e.Meta[basetypes.MetaImportedName])
-			}
-			return
-		}
-	}
-	t.Fatal("expected named import alias edge 'bar' not found")
 }
 
 func TestExtractImportedCallCarriesExactBinding(t *testing.T) {
@@ -196,16 +168,7 @@ func TestExtractNamespaceImportAlias(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	for _, e := range result.Edges {
-		if e.Kind == basetypes.EdgeImports && e.Alias == "ns" {
-			toNode := basetypes.ToNodeFromID(e.To)
-			if toNode.Name != "*" {
-				t.Fatalf("expected imported name *, got %q", toNode.Name)
-			}
-			return
-		}
-	}
-	t.Fatal("expected namespace import alias edge 'ns' not found")
+	assertJSImportBindingFact(t, result.ImportBindingFacts, "./lib", "ns", "*")
 }
 
 func TestExtractMethod(t *testing.T) {
@@ -553,22 +516,13 @@ func TestExtractJSReExport(t *testing.T) {
 	}
 
 	var reexportCount int
-	for _, e := range result.Edges {
-		switch e.Kind {
-		case basetypes.EdgeReExports:
+	for _, binding := range result.ImportBindingFacts {
+		if binding.BindingKind == basetypes.ImportBindingKindReExport && binding.ImportedName == "version" && binding.ExportedName == "version" {
 			reexportCount++
-			if e.Alias != "version" {
-				t.Fatalf("re-export alias = %q, want version", e.Alias)
-			}
-			if got, _ := e.Meta[basetypes.MetaImportedName].(string); got != "version" {
-				t.Fatalf("re-export imported name = %q, want version", got)
-			}
-		case basetypes.EdgeImports:
-			t.Fatal("re-export must not emit EdgeImports")
 		}
 	}
 	if reexportCount != 1 {
-		t.Fatalf("expected exactly 1 re-export edge, got %d", reexportCount)
+		t.Fatalf("expected exactly 1 re-export binding, got %d", reexportCount)
 	}
 }
 
@@ -578,16 +532,15 @@ func TestExtractJSNamespaceReExportRemainsStructured(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	for _, edge := range result.Edges {
-		if edge.Kind != basetypes.EdgeReExports {
-			continue
+	for _, binding := range result.ImportBindingFacts {
+		if binding.BindingKind == basetypes.ImportBindingKindReExport && binding.ExportedName == "api" {
+			if binding.ImportedName != "*" {
+				t.Fatalf("namespace re-export = %+v", binding)
+			}
+			return
 		}
-		if edge.Alias != "api" || edge.Meta[basetypes.MetaImportedName] != "*" {
-			t.Fatalf("namespace re-export = %+v", edge)
-		}
-		return
 	}
-	t.Fatal("namespace re-export edge not found")
+	t.Fatal("namespace re-export binding not found")
 }
 
 func TestExtractAnonymousArrowFunction(t *testing.T) {

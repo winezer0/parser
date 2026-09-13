@@ -9,7 +9,6 @@ package tsemitter
 
 import (
 	"github.com/winezer0/parser/basetypes"
-	"github.com/winezer0/parser/modelutils/importclassification"
 	sitter "github.com/winezer0/parser/tsitter"
 )
 
@@ -176,7 +175,6 @@ func (e *NodeEmitter) Node(spec NodeSpec) *basetypes.Node {
 	if node.Meta == nil {
 		node.Meta = make(map[string]any)
 	}
-	promoteImportNodeClassification(node)
 	basetypes.ApplyParserContextToNode(node, e.context)
 	node.UpdateQualName(spec.Name, spec.Kind)
 	if spec.ID != "" {
@@ -220,9 +218,9 @@ func (e *NodeEmitter) Edge(spec EdgeSpec) *basetypes.Edge {
 	if spec.SourceNode != nil {
 		line = int(spec.SourceNode.StartPoint().Row) + 1
 		sourceCol = int(spec.SourceNode.StartPoint().Column)
-	} else if sourceCol == 0 && spec.Kind != basetypes.EdgeCalls && spec.Kind != basetypes.EdgeImports && spec.To.FilePath == sourceFile && spec.To.StartLine == line {
+	} else if sourceCol == 0 && spec.Kind != basetypes.EdgeCalls && spec.To.FilePath == sourceFile && spec.To.StartLine == line {
 		// Declaration relations share the target declaration occurrence. Calls and
-		// imports must always provide their independent source occurrence.
+		// calls must always provide their independent source occurrence.
 		sourceCol = spec.To.StartCol
 	}
 	edge := &basetypes.Edge{
@@ -251,21 +249,7 @@ func (e *NodeEmitter) Edge(spec EdgeSpec) *basetypes.Edge {
 	}
 	edge.Vias = append([]string(nil), spec.Vias...)
 	basetypes.ApplyParserContextToEdge(edge, e.context)
-	clearImportEdgeClassificationMeta(edge)
 	return edge
-}
-
-// promoteImportNodeClassification promotes temporary import metadata into typed fields.
-// Implemented in basetypes to keep Edge/Node helpers
-// in the pure constants package; NodeEmitter calls it here.
-func promoteImportNodeClassification(node *basetypes.Node) {
-	importclassification.PromoteNode(node)
-}
-
-// clearImportEdgeClassificationMeta removes mirrored classification metadata from import edges.
-// Import classification metadata is cleared at the emitter boundary.
-func clearImportEdgeClassificationMeta(edge *basetypes.Edge) {
-	importclassification.ClearMeta(edge)
 }
 
 // DupeKey builds a file-local deduplication key in the form filePath::name.

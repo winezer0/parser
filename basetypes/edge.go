@@ -40,13 +40,9 @@ type Edge struct {
 	// or inferred edge, for example grpc.stub, sql.callsite, or temporal.start.
 	// It is evidence only and is not part of edge identity or deduplication.
 	Vias []string `json:"vias,omitempty"`
-	// Alias is the renamed name carried by a per-binding import or a
-	// re-export edge - the local name for `import { x as alias }` and the
-	// exported name for `export { x as alias } from `. Empty when the binding
-	// is not renamed (the local/exported name equals the upstream name) and
-	// on every non-import edge. The edge's To still targets the upstream
-	// (original) name, so the alias is the only place the renamed identifier
-	// is recorded. It is part of import/re-export edge identity.
+	// Alias is optional relation evidence used by unresolved call and path
+	// diagnostics. Import aliases belong to ImportBindingFact and are not
+	// persisted as graph-edge identity.
 	Alias string `json:"alias,omitempty"`
 
 	// Meta stores private internal metadata for system logic.

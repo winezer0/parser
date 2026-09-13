@@ -96,8 +96,7 @@ func assertTSMain(t *testing.T, result *basetypes.ExtractionResult) {
 			t.Errorf("ts: missing variable %s", name)
 		}
 	}
-	imports := findEdge(result, basetypes.EdgeImports)
-	if len(imports) == 0 {
-		t.Error("ts: main.ts: no imports edges")
+	if len(result.ImportBindingFacts) == 0 {
+		t.Error("ts: main.ts: no import bindings")
 	}
 }

@@ -45,9 +45,75 @@ func TestImportBindingContractAcrossLanguages(t *testing.T) {
 				t.Fatal("extractor emitted no import binding")
 			}
 			for _, fact := range result.ImportBindingFacts {
-				if fact.RawImportPath == "" || fact.ImportPath == "" || !basetypes.IsCodeUnitKind(fact.UnitHint.UnitKind) || fact.UnitHint.LogicalPath == "" {
+				if fact.ImportSiteID == "" || fact.RawImportPath == "" || fact.ImportPath == "" || !basetypes.IsCodeUnitKind(fact.UnitHint.UnitKind) || fact.UnitHint.LogicalPath == "" {
 					t.Fatalf("incomplete import binding: %+v", fact)
 				}
+			}
+		})
+	}
+}
+
+// TestSpecialImportBindingContract verifies syntax-only import forms do not depend on graph edges for persistence.
+func TestSpecialImportBindingContract(t *testing.T) {
+	tests := []struct {
+		name, file, source, kind string
+		extractor                basetypes.Extractor
+	}{
+		{name: "c include", file: "main.c", source: `#include "pkg/api.h"`, kind: basetypes.ImportBindingKindInclude, extractor: clang.NewCExtractor()},
+		{name: "cpp include", file: "main.cpp", source: `#include "pkg/api.hpp"`, kind: basetypes.ImportBindingKindInclude, extractor: cpp.NewCppExtractor()},
+		{name: "php include", file: "main.php", source: `<?php include "pkg/api.php";`, kind: basetypes.ImportBindingKindInclude, extractor: php.NewPHPExtractor()},
+		{name: "go side effect", file: "main.go", source: "package main\nimport _ \"example.com/setup\"", kind: basetypes.ImportBindingKindSideEffect, extractor: golanglang.NewGoExtractor()},
+		{name: "go wildcard", file: "main.go", source: "package main\nimport . \"example.com/api\"", kind: basetypes.ImportBindingKindWildcard, extractor: golanglang.NewGoExtractor()},
+		{name: "java wildcard", file: "Main.java", source: "import alpha.*;\nclass Main {}", kind: basetypes.ImportBindingKindWildcard, extractor: java.NewJavaExtractor()},
+		{name: "kotlin wildcard", file: "Main.kt", source: `import alpha.*`, kind: basetypes.ImportBindingKindWildcard, extractor: kotlin.NewKotlinExtractor()},
+		{name: "rust wildcard", file: "main.rs", source: `use alpha::*;`, kind: basetypes.ImportBindingKindWildcard, extractor: rust.NewRustExtractor()},
+		{name: "python wildcard", file: "main.py", source: `from alpha import *`, kind: basetypes.ImportBindingKindWildcard, extractor: python.NewPythonExtractor()},
+		{name: "python relative wildcard", file: "app/main.py", source: `from .alpha import *`, kind: basetypes.ImportBindingKindWildcard, extractor: python.NewPythonExtractor()},
+		{name: "javascript side effect", file: "main.js", source: `import "./setup";`, kind: basetypes.ImportBindingKindSideEffect, extractor: javascript.NewJavaScriptExtractor()},
+		{name: "javascript dynamic", file: "main.js", source: `const api = import("./api");`, kind: basetypes.ImportBindingKindDynamic, extractor: javascript.NewJavaScriptExtractor()},
+		{name: "javascript re-export", file: "main.js", source: `export { run } from "./api";`, kind: basetypes.ImportBindingKindReExport, extractor: javascript.NewJavaScriptExtractor()},
+		{name: "typescript side effect", file: "main.ts", source: `import "./setup";`, kind: basetypes.ImportBindingKindSideEffect, extractor: typescript.NewTypeScriptExtractor()},
+		{name: "typescript dynamic", file: "main.ts", source: `const api = import("./api");`, kind: basetypes.ImportBindingKindDynamic, extractor: typescript.NewTypeScriptExtractor()},
+		{name: "typescript re-export", file: "main.ts", source: `export { run } from "./api";`, kind: basetypes.ImportBindingKindReExport, extractor: typescript.NewTypeScriptExtractor()},
+	}
+	for _, test := range tests {
+		t.Run(test.name, func(t *testing.T) {
+			result, err := test.extractor.Extract(test.file, []byte(test.source), nil)
+			if err != nil {
+				t.Fatal(err)
+			}
+			for _, fact := range result.ImportBindingFacts {
+				if fact.BindingKind == test.kind && fact.ImportSiteID != "" && fact.RawImportPath != "" {
+					return
+				}
+			}
+			t.Fatalf("missing complete %s binding: %+v", test.kind, result.ImportBindingFacts)
+		})
+	}
+}
+
+// TestImportBindingSiteIdentity verifies statement grouping is independent from binding cardinality.
+func TestImportBindingSiteIdentity(t *testing.T) {
+	tests := []struct {
+		name       string
+		source     string
+		wantShared bool
+	}{
+		{name: "same statement", source: `import { a, b } from "./pkg";`, wantShared: true},
+		{name: "same line statements", source: `import { a } from "./pkg"; import { b } from "./pkg";`, wantShared: false},
+	}
+	for _, test := range tests {
+		t.Run(test.name, func(t *testing.T) {
+			result, err := typescript.NewTypeScriptExtractor().Extract("src/main.ts", []byte(test.source), nil)
+			if err != nil {
+				t.Fatal(err)
+			}
+			if len(result.ImportBindingFacts) != 2 {
+				t.Fatalf("bindings=%+v", result.ImportBindingFacts)
+			}
+			shared := result.ImportBindingFacts[0].ImportSiteID == result.ImportBindingFacts[1].ImportSiteID
+			if shared != test.wantShared {
+				t.Fatalf("site identities=%q,%q shared=%v", result.ImportBindingFacts[0].ImportSiteID, result.ImportBindingFacts[1].ImportSiteID, shared)
 			}
 		})
 	}

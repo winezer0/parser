@@ -146,31 +146,20 @@ func e2eRequireInlineConst(t *testing.T, result *basetypes.ExtractionResult, val
 
 func e2eRequireImportSource(t *testing.T, result *basetypes.ExtractionResult, name string, moduleClass basetypes.ModuleClass) {
 	t.Helper()
-	node := e2eRequireNode(t, result, basetypes.KindImport, name)
-	if node.ModuleClass != moduleClass {
-		t.Fatalf("module classification mismatch: want %d, got %d", moduleClass, node.ModuleClass)
-	}
-	if _, ok := node.Meta[basetypes.MetaSource]; ok {
-		t.Fatal("ordinary import node must not mirror source in MetaSource")
-	}
-	for _, edge := range result.Edges {
-		if edge == nil || edge.Kind != basetypes.EdgeImports || edge.TargetModuleClass != moduleClass {
-			continue
-		}
-		tn := basetypes.ToNodeFromID(edge.To)
-		if e2eImportEndpointMatches(tn, name) {
+	for _, fact := range result.ImportBindingFacts {
+		if fact.ModuleClass == moduleClass && e2eImportBindingMatches(fact, name) {
 			return
 		}
 	}
-	t.Fatalf("missing import edge module class %d for %q", moduleClass, name)
+	t.Fatalf("missing import binding module class %d for %q: %#v", moduleClass, name, result.ImportBindingFacts)
 }
 
-func e2eImportEndpointMatches(tn basetypes.ToNode, name string) bool {
-	if tn.Name == name || tn.PkgName == name || strings.Contains(tn.PkgName, name) {
+func e2eImportBindingMatches(fact basetypes.ImportBindingFact, name string) bool {
+	if fact.ImportedName == name || fact.ImportPath == name || strings.Contains(fact.ImportPath, name) {
 		return true
 	}
 	normalizedName := strings.ReplaceAll(strings.TrimPrefix(name, "."), ".", "/")
-	normalizedPkg := strings.ReplaceAll(tn.PkgName, "\\", "/")
+	normalizedPkg := strings.ReplaceAll(fact.ImportPath, "\\", "/")
 	return normalizedName != "" && strings.Contains(normalizedPkg, normalizedName)
 }
 

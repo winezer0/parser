@@ -32,10 +32,10 @@ func basedemoProjectSpecs() []projectSpec {
 			{path: "cmd_exec/interface_impl.h", language: "c", nodes: []nodeSpec{{basetypes.KindFunction, []string{"run_impl"}}}, edges: []edgeSpec{{basetypes.EdgeCalls, "run_impl", basetypes.KindFunction, "run_child"}}},
 			{path: "common/vuln_child.h", language: "c", nodes: []nodeSpec{{basetypes.KindFunction, []string{"run_child"}}}, edges: []edgeSpec{{basetypes.EdgeCalls, "run_child", basetypes.KindFunction, "exec_cmd"}}},
 			{path: "common/vuln_parent.h", language: "c", nodes: []nodeSpec{{basetypes.KindFunction, []string{"exec_cmd"}}}},
-			{path: "func_call.c", language: "c", nodes: []nodeSpec{{basetypes.KindFunction, []string{"run_by_child", "run_by_interface"}}, {basetypes.KindImport, []string{"common/vuln_child.h", "cmd_exec/interface_impl.h"}}}},
+			{path: "func_call.c", language: "c", nodes: []nodeSpec{{basetypes.KindFunction, []string{"run_by_child", "run_by_interface"}}}},
 			{path: "func_call.h", language: "c"},
 			{path: "iface/vuln_runner.h", language: "c"},
-			{path: "main.c", language: "c", nodes: []nodeSpec{{basetypes.KindFunction, []string{"main"}}, {basetypes.KindImport, []string{"func_call.h", "stdio.h", "string.h"}}}, edges: []edgeSpec{{basetypes.EdgeCalls, "main", basetypes.KindFunction, "printf"}}},
+			{path: "main.c", language: "c", nodes: []nodeSpec{{basetypes.KindFunction, []string{"main"}}}, edges: []edgeSpec{{basetypes.EdgeCalls, "main", basetypes.KindFunction, "printf"}}},
 		}},
 		{name: "cpp", files: []fixtureFileSpec{
 			{path: "cmd_exec/interface_impl.h", language: "cpp", nodes: []nodeSpec{{basetypes.KindType, []string{"InterfaceImpl"}}, {basetypes.KindMethod, []string{"run"}}}, edges: []edgeSpec{{basetypes.EdgeExtends, "InterfaceImpl", basetypes.KindType, "VulnChild"}, {basetypes.EdgeExtends, "InterfaceImpl", basetypes.KindType, "VulnRunner"}}},
@@ -60,7 +60,7 @@ func basedemoProjectSpecs() []projectSpec {
 			{path: "common/vuln_parent.go", language: "go", nodes: []nodeSpec{{basetypes.KindType, []string{"VulnParent"}}, {basetypes.KindMethod, []string{"Exec"}}}},
 			{path: "func_call.go", language: "go", nodes: []nodeSpec{{basetypes.KindFunction, []string{"RunByChild", "RunByInterface"}}, {basetypes.KindVariable, []string{"runner"}}}, edges: []edgeSpec{{basetypes.EdgeInstantiates, "RunByChild", basetypes.KindType, "VulnChild"}}},
 			{path: "iface/vuln_runner.go", language: "go", nodes: []nodeSpec{{basetypes.KindInterface, []string{"VulnRunner"}}}},
-			{path: "main.go", language: "go", nodes: []nodeSpec{{basetypes.KindFunction, []string{"main", "execHandler"}}, {basetypes.KindImport, []string{"http"}}}, edges: []edgeSpec{{basetypes.EdgeEmits, "main", basetypes.KindEvent, "/exec"}}},
+			{path: "main.go", language: "go", nodes: []nodeSpec{{basetypes.KindFunction, []string{"main", "execHandler"}}}, edges: []edgeSpec{{basetypes.EdgeEmits, "main", basetypes.KindEvent, "/exec"}}},
 			{path: "negative_test.go", language: "go", nodes: []nodeSpec{{basetypes.KindFunction, []string{"realFunc"}}}},
 		}},
 		{name: "java", files: []fixtureFileSpec{
@@ -79,7 +79,7 @@ func basedemoProjectSpecs() []projectSpec {
 			{path: "common/vuln_parent.js", language: "javascript", nodes: []nodeSpec{{basetypes.KindType, []string{"VulnParent"}}, {basetypes.KindMethod, []string{"exec"}}}},
 			{path: "func_call.js", language: "javascript", nodes: []nodeSpec{{basetypes.KindFunction, []string{"runByChild", "runByInterface", "useConfig"}}, {basetypes.KindType, []string{"ServiceConfig"}}, {basetypes.KindMethod, []string{"constructor", "getHost", "setPort"}}, {basetypes.KindField, []string{"host", "port"}}}, edges: []edgeSpec{{basetypes.EdgeReads, "getHost", basetypes.KindField, "host"}, {basetypes.EdgeWrites, "setPort", basetypes.KindField, "port"}}},
 			{path: "iface/vuln_runner.js", language: "javascript", nodes: []nodeSpec{{basetypes.KindFunction, []string{"run"}}}},
-			{path: "main.js", language: "javascript", nodes: []nodeSpec{{basetypes.KindImport, []string{"./func_call"}}}},
+			{path: "main.js", language: "javascript"},
 		}},
 		{name: "kotlin", files: []fixtureFileSpec{
 			{path: "FuncCall.kt", language: "kotlin", nodes: []nodeSpec{{basetypes.KindType, []string{"FuncCall"}}, {basetypes.KindMethod, []string{"runByChild", "runByInterface"}}}},
@@ -95,7 +95,7 @@ func basedemoProjectSpecs() []projectSpec {
 			{path: "common/VulnChild.php", language: "php", nodes: []nodeSpec{{basetypes.KindType, []string{"VulnChild"}}, {basetypes.KindMethod, []string{"run"}}}, edges: []edgeSpec{{basetypes.EdgeExtends, "VulnChild", basetypes.KindType, "VulnParent"}}},
 			{path: "common/VulnParent.php", language: "php", nodes: []nodeSpec{{basetypes.KindType, []string{"VulnParent"}}, {basetypes.KindMethod, []string{"exec"}}, {basetypes.KindFunction, []string{"shell_exec"}}}},
 			{path: "iface/VulnRunner.php", language: "php", nodes: []nodeSpec{{basetypes.KindInterface, []string{"VulnRunner"}}}},
-			{path: "index.php", language: "php", nodes: []nodeSpec{{basetypes.KindImport, []string{"/FuncCall.php"}}}},
+			{path: "index.php", language: "php"},
 		}},
 		{name: "python", files: []fixtureFileSpec{
 			{path: "cmd_exec/interface_impl.py", language: "python", nodes: []nodeSpec{{basetypes.KindType, []string{"InterfaceImpl"}}, {basetypes.KindMethod, []string{"run"}}}, edges: []edgeSpec{{basetypes.EdgeExtends, "InterfaceImpl", basetypes.KindType, "VulnChild"}}},
@@ -103,7 +103,7 @@ func basedemoProjectSpecs() []projectSpec {
 			{path: "common/vuln_parent.py", language: "python", nodes: []nodeSpec{{basetypes.KindType, []string{"VulnParent"}}, {basetypes.KindMethod, []string{"exec"}}}},
 			{path: "func_call.py", language: "python", nodes: []nodeSpec{{basetypes.KindFunction, []string{"run_by_child", "run_by_interface"}}, {basetypes.KindType, []string{"ConfigReader"}}, {basetypes.KindMethod, []string{"__init__", "get_host", "update_port"}}}},
 			{path: "iface/vuln_runner.py", language: "python", nodes: []nodeSpec{{basetypes.KindType, []string{"VulnRunner"}}, {basetypes.KindMethod, []string{"run"}}}},
-			{path: "main.py", language: "python", nodes: []nodeSpec{{basetypes.KindImport, []string{"func_call", "sys"}}}},
+			{path: "main.py", language: "python"},
 		}},
 		{name: "rust", files: []fixtureFileSpec{
 			{path: "cmd_exec/interface_impl.rs", language: "rust", nodes: []nodeSpec{{basetypes.KindType, []string{"InterfaceImpl"}}, {basetypes.KindMethod, []string{"run"}}}, edges: []edgeSpec{{basetypes.EdgeImplements, "InterfaceImpl", basetypes.KindInterface, "VulnRunner"}}},
@@ -119,7 +119,7 @@ func basedemoProjectSpecs() []projectSpec {
 			{path: "common/vuln_parent.ts", language: "typescript", nodes: []nodeSpec{{basetypes.KindType, []string{"VulnParent"}}, {basetypes.KindMethod, []string{"exec"}}}},
 			{path: "func_call.ts", language: "typescript", nodes: []nodeSpec{{basetypes.KindFunction, []string{"runByChild", "runByInterface"}}}},
 			{path: "iface/vuln_runner.ts", language: "typescript", nodes: []nodeSpec{{basetypes.KindInterface, []string{"VulnRunner"}}}},
-			{path: "main.ts", language: "typescript", nodes: []nodeSpec{{basetypes.KindImport, []string{"./func_call"}}}},
+			{path: "main.ts", language: "typescript"},
 		}},
 	}
 }

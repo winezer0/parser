@@ -207,14 +207,10 @@ public class Controller {
 	if err != nil {
 		t.Fatal(err)
 	}
-	var importFound bool
 	var runNode *basetypes.Node
 	var nameNode *basetypes.Node
 	var readNode *basetypes.Node
 	for _, node := range result.Nodes {
-		if node.Kind == basetypes.KindImport && node.Name == "WorkerAlias" {
-			importFound = true
-		}
 		if node.Kind == basetypes.KindMethod && node.Name == "Run" {
 			runNode = node
 		}
@@ -225,8 +221,8 @@ public class Controller {
 			nameNode = node
 		}
 	}
-	if !importFound || runNode == nil || readNode == nil || nameNode == nil {
-		t.Fatal("expected alias import, run method, read method, and Name field")
+	if runNode == nil || readNode == nil || nameNode == nil {
+		t.Fatal("expected run method, read method, and Name field")
 	}
 	if len(result.ImportBindingFacts) != 1 {
 		t.Fatalf("expected one structured using fact, got %#v", result.ImportBindingFacts)
@@ -239,9 +235,6 @@ public class Controller {
 	var foundRead bool
 	var foundWrite bool
 	for _, edge := range result.Edges {
-		if edge.Kind == basetypes.EdgeImports && edge.Alias == "WorkerAlias" {
-			foundCall = true
-		}
 		if edge.Kind == basetypes.EdgeCalls && edge.From == readNode.ID && edge.To == runNode.ID {
 			foundCall = true
 		}
@@ -253,7 +246,7 @@ public class Controller {
 		}
 	}
 	if !foundCall {
-		t.Fatal("expected alias import edge and resolved static call edge")
+		t.Fatal("expected alias-resolved static call edge")
 	}
 	if !foundRead {
 		t.Fatal("expected alias-backed property read edge")

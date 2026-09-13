@@ -38,28 +38,7 @@ const value = User;
 	if err != nil {
 		t.Fatal(err)
 	}
-	for _, edge := range result.Edges {
-		if edge.Kind != basetypes.EdgeImports {
-			continue
-		}
-		toNode := basetypes.ToNodeFromID(edge.To)
-		if edge.TargetModuleClass != basetypes.ModuleLocalProject || toNode.PkgName != "src/app/user" {
-			t.Fatalf("import edge = (%q, %q), want (%q, %q)", edge.TargetModuleClass, toNode.PkgName, basetypes.ModuleLocalProject, "src/app/user")
-		}
-		foundImportNode := false
-		for _, node := range result.Nodes {
-			if node.Kind != basetypes.KindImport {
-				continue
-			}
-			foundImportNode = true
-			if node.ModuleClass != basetypes.ModuleLocalProject {
-				t.Fatalf("import node Source = %v, want %q", node.ModuleClass, basetypes.ModuleLocalProject)
-			}
-		}
-		if !foundImportNode {
-			t.Fatal("expected import node not found")
-		}
-		return
+	if len(result.ImportBindingFacts) != 1 || result.ImportBindingFacts[0].ImportPath != "src/app/user" || result.ImportBindingFacts[0].ModuleClass != basetypes.ModuleLocalProject {
+		t.Fatalf("import bindings = %#v", result.ImportBindingFacts)
 	}
-	t.Fatal("expected import edge not found")
 }

@@ -35,17 +35,10 @@ var frameworkSuppressionSets = map[string]map[string]bool{
 	"astro": frameworkIdentSet("Astro", "Fragment"),
 }
 
-var frameworkImportPrefixes = map[string][]string{
-	"svelte": {"$app/", "$env/", "$lib/", "svelte", "@sveltejs/"},
-	"vue":    {"#imports", "#app", "nuxt/"},
-	"astro":  {"astro:", "#imports"},
-}
-
-// SuppressFrameworkIdents delete frame macro/automatically import edges
+// SuppressFrameworkIdents removes unresolved framework-provided symbol edges.
 func SuppressFrameworkIdents(result *basetypes.ExtractionResult, lang string) {
 	set := frameworkSuppressionSets[lang]
-	prefixes := frameworkImportPrefixes[lang]
-	if len(set) == 0 && len(prefixes) == 0 {
+	if len(set) == 0 {
 		return
 	}
 	kept := result.Edges[:0]
@@ -58,27 +51,11 @@ func SuppressFrameworkIdents(result *basetypes.ExtractionResult, lang string) {
 			if basetypes.IsUnresolvedTarget(e.To) && set[basetypes.UnresolvedName(e.To)] {
 				continue
 			}
-		case basetypes.EdgeImports:
-			if basetypes.IsUnresolvedTarget(e.To) {
-				name := basetypes.UnresolvedName(e.To)
-				if hasAnyPrefix(name, prefixes) {
-					continue
-				}
-			}
 		}
 		kept = append(kept, e)
 	}
 	result.Edges = kept
 	edgededup.Normalize(result)
-}
-
-func hasAnyPrefix(s string, prefixes []string) bool {
-	for _, p := range prefixes {
-		if strings.HasPrefix(s, p) {
-			return true
-		}
-	}
-	return false
 }
 
 var (

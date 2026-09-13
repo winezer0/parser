@@ -25,7 +25,7 @@ func TestEdgeKindsForFamiliesIsDeterministicAndUnique(t *testing.T) {
 		RelationDataFlow,
 	})
 	want := []EdgeKind{
-		EdgeImports, EdgeReExports, EdgeContains, EdgeDefines, EdgeReferences,
+		EdgeContains, EdgeDefines, EdgeReferences,
 		EdgeMemberOf, EdgeAnnotated, EdgeParamOf,
 		EdgeCaptures, EdgeSends, EdgeRecvs, EdgeValueFlow, EdgeArgOf, EdgeReturnsTo,
 		EdgeRendersChild,

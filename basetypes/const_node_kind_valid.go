@@ -3,7 +3,7 @@ package basetypes
 var validNodeKinds = map[NodeKind]bool{
 	KindFile: true, KindPackage: true, KindFunction: true,
 	KindMethod: true, KindType: true, KindInterface: true,
-	KindVariable: true, KindImport: true, KindGRPC: true, KindContract: true,
+	KindVariable: true, KindGRPC: true, KindContract: true,
 	KindField: true,
 	// Coverage kinds - see Kind* doc comments above for usage notes.
 	KindParam: true, KindClosure: true, KindLocal: true, KindConstant: true,

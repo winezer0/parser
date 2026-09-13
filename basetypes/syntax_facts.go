@@ -195,7 +195,7 @@ func isScopeNodeType(typeName string) bool {
 
 func isDeclarationKind(kind NodeKind) bool {
 	switch kind {
-	case KindFunction, KindMethod, KindType, KindInterface, KindVariable, KindConstant, KindField, KindParam, KindImport:
+	case KindFunction, KindMethod, KindType, KindInterface, KindVariable, KindConstant, KindField, KindParam:
 		return true
 	default:
 		return false

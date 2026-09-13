@@ -105,7 +105,7 @@ edges remain unresolved until codeindex confirms the cross-file class method.
 ## 2026-08-27：结构化解析分类完全迁移
 
 - 删除 `Node.Source`、`Edge.Source`、旧 Source 常量与兼容辅助函数。
-- Parser 统一产出 `ModuleClass`、`ResolutionState`、`DeclarationOrigin`、`TargetRelation`、`ResolutionEvidence` 和 `BoundaryKind`；导入临时 metadata 在 NodeEmitter 阶段提升为类型字段并立即清理。
+- Parser 统一产出 `ModuleClass`、`ResolutionState`、`DeclarationOrigin`、`TargetRelation`、`ResolutionEvidence` 和 `BoundaryKind`；导入语义直接写入 `ImportBindingFact`，不再经过 Import Node、导入边或临时 metadata。
 - 11 种语言解析器及动态调用、数据流事实、快照基线已迁移；全量测试 2488 项通过，`go vet ./...` 通过。
 
 ## 2026-08-27：TypeScript 构造参数属性调用
@@ -317,7 +317,7 @@ edges remain unresolved until codeindex confirms the cross-file class method.
 
 - `ExtractionResult` remains a `basetypes` data contract. Its edge index and the minimal normalization, identity, and duplicate-merge primitives required by `AddEdge` remain in `basetypes` to prevent a reverse dependency on `modelutils`.
 - Batch edge normalization, deduplication, and pending-dataflow detachment live in `modelutils/edgededup` and update results through `ReplaceEdges`, which invalidates the private derived index.
-- Dynamic-call metadata operations and metrics live in `modelutils/dynamicdispatch`; semantic edge validation lives in `modelutils/edgevalidation`; temporary import classification metadata lives in `modelutils/importclassification`.
+- Dynamic-call metadata operations and metrics live in `modelutils/dynamicdispatch`; semantic edge validation lives in `modelutils/edgevalidation`; import classification is carried directly by typed binding fields without a temporary metadata package.
 - Dependencies remain one-way: callers depend on `modelutils`, and `modelutils` depends on `basetypes`.
 ## 2026-09-11：冻结 NodeID 协议并收敛身份职责
 
@@ -369,3 +369,15 @@ edges remain unresolved until codeindex confirms the cross-file class method.
 - Resolved system targets are validated even when their synthetic node already exists. Node creation remains conditional, while every valid target edge receives catalog evidence.
 - System resolution evidence distinguishes source qualification, imports, package inference, receiver type inference, runtime capability, and identity validation. Parser-owned materialization persists catalog and runtime/type/package facts in `Edge.ResolutionEvidence`.
 - Qualified imported globals require the import binding local name to match the source qualifier; unrelated imports cannot prove a qualified call.
+
+## 2026-09-12 Import binding site identity
+
+- `ImportBindingFact.ImportSiteID` records the deterministic file-local identity shared by bindings emitted from one import statement.
+- The canonical import-binding normalizer fills missing site identities from binding source, normalized file path, and statement line/column, preserving explicit parser identities.
+- Site identity is separate from `BindingOrdinal`: the former groups one statement, while the latter identifies bindings within that statement.
+- Python relative imports now emit package, named, aliased, and wildcard binding facts directly; the old import edge is no longer the only source for those dependencies.
+- The cross-language special-import contract covers include, side-effect, wildcard, dynamic import, relative wildcard, and re-export forms.
+- Go import extraction now recovers blank and dot aliases from the complete import spec when the query capture omits token-shaped aliases.
+- Java import queries accept both scoped and single-identifier package paths, preserving wildcard bindings such as `import alpha.*`.
+- Site identity generation now includes the binding source and normalized file path plus statement line/column; JavaScript, Python, and PHP named imports provide the missing statement column.
+- Contract coverage verifies that multiple bindings from one TypeScript statement share a site identity while two statements on one line remain distinct.

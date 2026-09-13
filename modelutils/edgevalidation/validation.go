@@ -41,11 +41,6 @@ func Validate(edge *basetypes.Edge) error {
 	if !containsNodeKind(contract.From, from.NodeKind) {
 		return fmt.Errorf("%s from kind %q is not allowed", edge.Kind, from.NodeKind)
 	}
-	if edge.Kind == basetypes.EdgeCalls && to.NodeKind == basetypes.KindImport && edge.Meta != nil {
-		if _, ok := edge.Meta[basetypes.MetaDynShape]; ok {
-			return nil
-		}
-	}
 	if !containsNodeKind(contract.To, to.NodeKind) {
 		return fmt.Errorf("%s to kind %q is not allowed", edge.Kind, to.NodeKind)
 	}

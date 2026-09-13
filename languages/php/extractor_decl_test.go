@@ -108,14 +108,8 @@ include 'helpers.php';
 	if err != nil {
 		t.Fatal(err)
 	}
-	var importCount int
-	for _, e := range result.Edges {
-		if e.Kind == basetypes.EdgeImports {
-			importCount++
-		}
-	}
-	if importCount < 2 {
-		t.Fatalf("expected at least 2 import edges (require+include), got %d", importCount)
+	if len(result.ImportBindingFacts) != 2 || result.ImportBindingFacts[0].BindingKind != basetypes.ImportBindingKindInclude || result.ImportBindingFacts[1].BindingKind != basetypes.ImportBindingKindInclude {
+		t.Fatalf("include bindings = %#v", result.ImportBindingFacts)
 	}
 }
 

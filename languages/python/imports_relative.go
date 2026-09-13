@@ -5,7 +5,6 @@ import (
 	"strings"
 
 	"github.com/winezer0/parser/basetypes"
-	"github.com/winezer0/parser/modelutils/importclassification"
 	"github.com/winezer0/parser/tsemitter"
 	sitter "github.com/winezer0/parser/tsitter"
 )
@@ -24,9 +23,6 @@ func (h *PyHandler) emitImportFromRelative(
 		imports:    imports,
 		info:       info,
 		emittedSub: map[string]bool{},
-	}
-	if info.modPath != "" {
-		emitter.emitModuleImportNode()
 	}
 	emitter.collectImportBindings(stmt, src)
 }
@@ -120,6 +116,8 @@ func (e *pyRelativeImportEmitter) collectImportBindings(stmt *sitter.Node, src [
 			e.handleDottedBinding(child.Content(src))
 		case "aliased_import":
 			e.handleAliasedBinding(child, src)
+		case "wildcard_import":
+			e.addBinding(e.info.stem, "", "*", basetypes.ImportBindingKindWildcard)
 		}
 	}
 }
@@ -127,6 +125,7 @@ func (e *pyRelativeImportEmitter) collectImportBindings(stmt *sitter.Node, src [
 func (e *pyRelativeImportEmitter) handleDottedBinding(name string) {
 	if e.info.modPath != "" {
 		e.imports[name] = e.info.stem
+		e.addBinding(e.info.stem, name, name, basetypes.ImportBindingKindNamed)
 		return
 	}
 	if name == "" {
@@ -148,29 +147,11 @@ func (e *pyRelativeImportEmitter) handleAliasedBinding(child *sitter.Node, src [
 		return
 	}
 	e.imports[alias] = e.info.stem + "/" + name
-	if e.info.modPath == "" {
-		e.emitSubmodule(name, alias)
+	if e.info.modPath != "" {
+		e.addBinding(e.info.stem, alias, name, basetypes.ImportBindingKindNamed)
+		return
 	}
-}
-
-func (e *pyRelativeImportEmitter) emitModuleImportNode() {
-	node := e.newImportNode(e.info.relPath, e.info.relPath, "")
-	e.em.Result.AddNode(node)
-	e.emitContainsEdge(node.ID)
-	toNode := basetypes.ToNode{
-		NodeKind:   basetypes.KindImport,
-		PkgName:    e.info.stem,
-		Name:       "",
-		ImportType: basetypes.ImportTypeModule,
-		IsResolved: true,
-	}
-	toNode.Language = basetypes.LanguagePython
-	e.em.Result.AddEdge(e.em.Edge(tsemitter.EdgeSpec{
-		From: e.em.FileID, To: toNode, Kind: basetypes.EdgeImports,
-
-		SourceFile: e.em.FilePath,
-		Line:       e.info.line, SourceCol: e.info.col, Meta: map[string]any{basetypes.MetaBindingKind: basetypes.ImportBindingKindSideEffect}, Classification: basetypes.TargetClassification{ModuleClass: basetypes.ModuleLocalProject, State: basetypes.ResolutionUnresolved, Evidence: basetypes.EvidenceExplicitImport},
-	}))
+	e.emitSubmodule(name, alias)
 }
 
 func (e *pyRelativeImportEmitter) emitSubmodule(name, alias string) {
@@ -182,45 +163,22 @@ func (e *pyRelativeImportEmitter) emitSubmodule(name, alias string) {
 		return
 	}
 	e.emittedSub[subStem] = true
-	node := e.newImportNode(name, name, alias)
-	e.em.Result.AddNode(node)
-	e.emitContainsEdge(node.ID)
-	toNode := basetypes.ToNode{
-		NodeKind:   basetypes.KindImport,
-		PkgName:    subStem,
-		Name:       name,
-		ImportType: basetypes.ImportTypeModule,
-		IsResolved: true,
+	localName := name
+	if alias != "" {
+		localName = alias
 	}
-	toNode.Language = basetypes.LanguagePython
-	toNode.Alias = alias
-	e.emitImportEdge(toNode, alias, basetypes.ModuleLocalProject)
+	e.addBinding(subStem, localName, "", basetypes.ImportBindingKindPackage)
 }
 
-func (e *pyRelativeImportEmitter) newImportNode(name, metaPath, alias string) *basetypes.Node {
-	meta := importclassification.ApplyMeta(map[string]any{
-		basetypes.MetaPath: metaPath,
-	}, basetypes.ModuleLocalProject)
-	return e.em.Node(tsemitter.NodeSpec{
-		Kind: basetypes.KindImport, Name: name, FilePath: e.em.FilePath,
-		StartLine: e.info.line, EndLine: e.info.line,
-		Language: basetypes.LanguagePython, Meta: meta,
+func (e *pyRelativeImportEmitter) addBinding(importPath, localName, importedName, bindingKind string) {
+	e.em.Result.AddImportBindingFact(basetypes.ImportBindingFact{
+		RawImportPath: e.info.relPath, ImportPath: importPath, LocalName: localName,
+		ImportedName: importedName,
+		UnitHint:     e.em.ImportCodeUnitHint(basetypes.LanguagePython, importPath, importedName, bindingKind),
+		StartLine:    e.info.line, StartCol: e.info.col, BindingKind: bindingKind,
+		ResolutionSource: basetypes.ImportBindingSourceParserHeuristic,
+		Origin:           basetypes.OriginASTResolved, ModuleClass: basetypes.ModuleLocalProject,
 	})
-}
-
-func (e *pyRelativeImportEmitter) emitContainsEdge(nodeID string) {
-	e.em.Result.AddEdge(e.em.Edge(tsemitter.EdgeSpec{
-		From: e.em.FileID, To: basetypes.ToNodeFromID(nodeID), Kind: basetypes.EdgeContains,
-		SourceFile: e.em.FilePath, Line: e.info.line,
-	}))
-}
-
-func (e *pyRelativeImportEmitter) emitImportEdge(toNode basetypes.ToNode, alias string, source basetypes.ModuleClass) {
-	edge := e.em.Edge(tsemitter.EdgeSpec{
-		From: e.em.FileID, To: toNode, Kind: basetypes.EdgeImports,
-		SourceFile: e.em.FilePath, Line: e.info.line, SourceCol: e.info.col, Alias: alias, Classification: basetypes.ImportTargetClassification(source)})
-
-	e.em.Result.AddEdge(edge)
 }
 
 func pyResolveRelativeStem(filePath string, dots int, modPath string) string {

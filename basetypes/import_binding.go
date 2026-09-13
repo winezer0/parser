@@ -1,5 +1,11 @@
 package basetypes
 
+import (
+	"fmt"
+	"path"
+	"strings"
+)
+
 // Import binding constants are shared by parsers, semantic enrichers, and graph stores.
 const (
 	ImportBindingKindPackage      = "package"
@@ -29,4 +35,10 @@ func IsImportBindingKind(kind string) bool {
 	default:
 		return false
 	}
+}
+
+// BuildImportSiteID returns the deterministic identity of one import statement.
+func BuildImportSiteID(source, filePath string, startLine, startCol int) string {
+	canonicalPath := path.Clean(strings.ReplaceAll(strings.TrimSpace(filePath), "\\", "/"))
+	return fmt.Sprintf("%s:%s:%d:%d", strings.TrimSpace(source), canonicalPath, startLine, startCol)
 }

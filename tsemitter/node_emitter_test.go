@@ -5,7 +5,6 @@ import (
 	"testing"
 
 	"github.com/winezer0/parser/basetypes"
-	"github.com/winezer0/parser/modelutils/importclassification"
 )
 
 func parserContextFixture() *basetypes.ParserContext {
@@ -55,21 +54,21 @@ func TestNodeEmitterEdgeMergesMetadata(t *testing.T) {
 	}
 }
 
-func TestNodeEmitterEdgeConsumesImportClassification(t *testing.T) {
+func TestNodeEmitterEdgeAppliesTargetClassification(t *testing.T) {
 	em := NewNodeEmitter(NodeEmitterConfig{Root: nil, FilePath: "main.go", FileID: "", Language: basetypes.LanguageGo, Result: nil})
 	classification := basetypes.ImportTargetClassification(basetypes.ModuleStandardLibrary)
 	edge := em.Edge(EdgeSpec{
-		From: "file-id", To: basetypes.ToNode{NodeKind: basetypes.KindImport, Name: "fmt", IsResolved: false},
-		Kind:           basetypes.EdgeImports,
+		From: "file-id", To: basetypes.ToNode{NodeKind: basetypes.KindModule, Name: "fmt", IsResolved: false},
+		Kind:           basetypes.EdgeDependsOnModule,
 		Classification: classification,
-		Meta:           importclassification.ApplyMeta(map[string]any{basetypes.MetaPath: "fmt"}, basetypes.ModuleStandardLibrary),
+		Meta:           map[string]any{basetypes.MetaPath: "fmt"},
 	})
 
 	if edge.TargetModuleClass != basetypes.ModuleStandardLibrary || edge.ResolutionState != basetypes.ResolutionExternal || edge.TargetRelation != basetypes.RelationExternalModule {
 		t.Fatalf("edge classification = %#v", edge)
 	}
-	if len(edge.Meta) != 3 || edge.Meta[basetypes.MetaPath] != "fmt" {
-		t.Fatalf("parser-only import metadata was not consumed: %#v", edge.Meta)
+	if edge.Meta[basetypes.MetaPath] != "fmt" {
+		t.Fatalf("edge metadata = %#v", edge.Meta)
 	}
 }
 
@@ -141,7 +140,7 @@ func TestNodeEmitterNodeIDAppliesParserContext(t *testing.T) {
 	result := &basetypes.ExtractionResult{}
 	em := NewNodeEmitter(NodeEmitterConfig{FilePath: "main.go", FileID: "file-id", Language: "go", Result: result, Context: parserContextFixture()})
 	em.PkgName = "main"
-	node := em.Node(NodeSpec{Kind: basetypes.KindImport, Name: "fmt", StartLine: 1})
+	node := em.Node(NodeSpec{Kind: basetypes.KindModule, Name: "fmt", StartLine: 1})
 
 	id := node.ID
 
@@ -157,7 +156,7 @@ func TestNodeEmitterToNodeIDAppliesParserContext(t *testing.T) {
 	result := &basetypes.ExtractionResult{}
 	em := NewNodeEmitter(NodeEmitterConfig{FilePath: "main.go", FileID: "file-id", Language: "go", Result: result, Context: parserContextFixture()})
 
-	id := em.ToNodeID(basetypes.ToNode{NodeKind: basetypes.KindImport, Name: "fmt", IsResolved: false})
+	id := em.ToNodeID(basetypes.ToNode{NodeKind: basetypes.KindModule, Name: "fmt", IsResolved: false})
 
 	if !strings.Contains(id, "[ScopeID:scope-1]") {
 		t.Fatalf("expected context-aware ToNode ID, got %q", id)

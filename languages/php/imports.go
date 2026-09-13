@@ -4,7 +4,6 @@ import (
 	"strings"
 
 	"github.com/winezer0/parser/basetypes"
-	"github.com/winezer0/parser/modelutils/importclassification"
 	"github.com/winezer0/parser/tsemitter"
 	sitter "github.com/winezer0/parser/tsitter"
 )
@@ -72,22 +71,6 @@ func (h *PhpHandler) emitPHPImport(em *tsemitter.NodeEmitter, sourceNode *sitter
 	line := int(sourceNode.StartPoint().Row) + 1
 	importSource := basetypes.ModuleUnknown
 	fullPath, importSource = em.ApplyImportContext(fullPath, importSource)
-	displayName := importedName
-	if alias != "" {
-		displayName = alias
-	}
-	meta := importclassification.ApplyMeta(map[string]any{basetypes.MetaPath: fullPath, basetypes.MetaImportType: importType}, importSource)
-	importNode := em.Node(tsemitter.NodeSpec{
-		Kind: basetypes.KindImport, Name: displayName, FilePath: em.FilePath,
-		StartLine: line, EndLine: line, Language: basetypes.LanguagePHP, Meta: meta,
-	})
-	em.Result.AddNode(importNode)
-	toNode := basetypes.ToNode{ID: importNode.ID, IsResolved: true}
-	edge := em.Edge(tsemitter.EdgeSpec{From: em.FileID, To: toNode, Kind: basetypes.EdgeContains, Line: line})
-	em.Result.AddEdge(edge)
-	importToNode := basetypes.ToNode{NodeKind: basetypes.KindImport, PkgName: fullPath, Name: importedName, ImportType: importType, Language: basetypes.LanguagePHP, IsResolved: false, Alias: alias}
-	importEdge := em.Edge(tsemitter.EdgeSpec{From: em.FileID, To: importToNode, Kind: basetypes.EdgeImports, Line: line, SourceNode: sourceNode, Classification: basetypes.ImportTargetClassification(importSource), Alias: alias})
-
 	localName := alias
 	if localName == "" {
 		localName = importedName
@@ -95,11 +78,11 @@ func (h *PhpHandler) emitPHPImport(em *tsemitter.NodeEmitter, sourceNode *sitter
 	em.Result.AddImportBindingFact(basetypes.ImportBindingFact{
 		RawImportPath: fullPath, ImportPath: fullPath, LocalName: localName, ImportedName: importedName,
 		UnitHint:  em.ImportCodeUnitHint(basetypes.LanguagePHP, fullPath, importedName, basetypes.ImportBindingKindNamed),
-		StartLine: line, BindingKind: basetypes.ImportBindingKindNamed,
+		StartLine: line, StartCol: int(sourceNode.StartPoint().Column), BindingKind: basetypes.ImportBindingKindNamed,
 		ResolutionSource: basetypes.ImportBindingSourceParserHeuristic,
 		Origin:           basetypes.OriginASTResolved,
+		ModuleClass:      importSource,
 	})
-	em.Result.AddEdge(importEdge)
 }
 
 func (h *PhpHandler) extractUseImport(node *sitter.Node, src []byte, em *tsemitter.NodeEmitter) {
@@ -143,25 +126,12 @@ func (h *PhpHandler) extractRequireInclude(node *sitter.Node, src []byte, em *ts
 	line := int(node.StartPoint().Row) + 1
 	importSource := phpIncludeSource(path)
 	path, importSource = em.ApplyImportContext(path, importSource)
-	importNode := em.Node(tsemitter.NodeSpec{
-		Kind: basetypes.KindImport, Name: path, FilePath: em.FilePath,
-		StartLine: line, EndLine: line, Language: basetypes.LanguagePHP,
-		Meta: importclassification.ApplyMeta(map[string]any{basetypes.MetaPath: path}, importSource),
-	})
-	em.Result.AddNode(importNode)
-	toNode := basetypes.ToNode{ID: importNode.ID, IsResolved: true}
-	edge := em.Edge(tsemitter.EdgeSpec{From: em.FileID, To: toNode, Kind: basetypes.EdgeContains, Line: line})
-	em.Result.AddEdge(edge)
-	importsEdge := em.Edge(tsemitter.EdgeSpec{
-		// TODO: replace the hardcoded "include" string.
-		From: em.FileID, To: basetypes.ToNode{NodeKind: basetypes.KindImport, PkgName: path, Name: basetypes.LanguagePHP, ImportType: "include", IsResolved: true},
-		Kind: basetypes.EdgeImports, SourceFile: em.FilePath, Line: line, SourceNode: node, Classification: basetypes.ImportTargetClassification(importSource)})
-
-	em.Result.AddEdge(importsEdge)
 	em.Result.AddImportBindingFact(basetypes.ImportBindingFact{
 		RawImportPath: rawPath, ImportPath: path, StartLine: line,
 		UnitHint: em.ImportCodeUnitHint(basetypes.LanguagePHP, path, "", basetypes.ImportBindingKindInclude),
 		StartCol: int(node.StartPoint().Column), BindingKind: basetypes.ImportBindingKindInclude,
+		ResolutionSource: basetypes.ImportBindingSourceParserHeuristic, Origin: basetypes.OriginASTResolved,
+		ModuleClass: importSource,
 	})
 }
 

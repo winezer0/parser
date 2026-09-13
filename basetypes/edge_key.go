@@ -17,7 +17,7 @@ type EdgeKey struct {
 	Line             int      // Source code line number of the relation
 	SourceCol        int      // Zero-based source column of the relation
 	ArgCount         string   // Canonical accepted argument range; empty means unknown
-	Alias            string   // Canonical import/re-export alias; empty for other edges
+	Alias            string   // Reserved canonical alias; currently empty for persisted edges
 	RelationIdentity string   // Canonical identity for structured relation slots.
 }
 
@@ -71,15 +71,8 @@ func edgeMetaPosition(meta map[string]any) string {
 	}
 }
 
-// CanonicalEdgeAlias returns the identity-bearing alias for import-like edges.
+// CanonicalEdgeAlias returns the identity-bearing alias for persisted edges.
+// Edge aliases remain evidence fields but do not participate in edge identity.
 func CanonicalEdgeAlias(e *Edge) string {
-	if e == nil {
-		return ""
-	}
-	switch e.Kind {
-	case EdgeImports, EdgeReExports:
-		return e.Alias
-	default:
-		return ""
-	}
+	return ""
 }

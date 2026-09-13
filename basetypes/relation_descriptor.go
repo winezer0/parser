@@ -34,8 +34,6 @@ type RelationDescriptor struct {
 }
 
 var relationDescriptorsByEdgeKind = map[EdgeKind]RelationDescriptor{
-	EdgeImports:      {Family: RelationStructural, Layer: RelationLayerFact},
-	EdgeReExports:    {Family: RelationStructural, Layer: RelationLayerFact},
 	EdgeContains:     {Family: RelationStructural, Layer: RelationLayerFact},
 	EdgeDefines:      {Family: RelationStructural, Layer: RelationLayerFact},
 	EdgeReferences:   {Family: RelationStructural, Layer: RelationLayerFact},
@@ -104,7 +102,7 @@ var relationDescriptorsByEdgeKind = map[EdgeKind]RelationDescriptor{
 }
 
 var knownEdgeKinds = []EdgeKind{
-	EdgeImports, EdgeReExports, EdgeContains, EdgeDefines, EdgeCalls,
+	EdgeContains, EdgeDefines, EdgeCalls,
 	EdgeInstantiates, EdgeImplements, EdgeExtends, EdgeReferences, EdgeMemberOf,
 	EdgeProvides, EdgeConsumes, EdgeMatches, EdgeAnnotated, EdgeTests,
 	EdgeFrameworkEntry, EdgeReads, EdgeWrites, EdgeThrows, EdgeParamOf, EdgeReturns,

@@ -19,7 +19,7 @@ func shouldMaterializePersistedEndpoint(edge *Edge) bool {
 		return false
 	}
 	switch edge.Kind {
-	case EdgeImports, EdgeEmits:
+	case EdgeEmits:
 		return true
 	case EdgeCalls:
 		target := ToNodeFromID(edge.To)

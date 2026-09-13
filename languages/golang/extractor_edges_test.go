@@ -144,15 +144,9 @@ import "myapp/internal/user"
 	if err != nil {
 		t.Fatal(err)
 	}
-	for _, edge := range result.Edges {
-		if edge.Kind == basetypes.EdgeImports {
-			if edge.TargetModuleClass != basetypes.ModuleLocalProject {
-				t.Fatalf("import edge Source = %q, want %q", edge.TargetModuleClass, basetypes.ModuleLocalProject)
-			}
-			return
-		}
+	if len(result.ImportBindingFacts) != 1 || result.ImportBindingFacts[0].ModuleClass != basetypes.ModuleLocalProject {
+		t.Fatalf("import bindings = %#v", result.ImportBindingFacts)
 	}
-	t.Fatal("expected import edge not found")
 }
 
 func TestExtractField(t *testing.T) {

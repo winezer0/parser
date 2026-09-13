@@ -100,10 +100,9 @@ func assertGoFuncCall(t *testing.T, result *basetypes.ExtractionResult) {
 	if n := findNode(result, basetypes.KindVariable, "runner"); n == nil {
 		t.Error("go: missing variable runner in func_call.go")
 	}
-	// Verify imports.
-	imports := findNodeKind(result, basetypes.KindImport)
-	if len(imports) == 0 {
-		t.Error("go: func_call.go: no import nodes")
+	// Verify import bindings.
+	if len(result.ImportBindingFacts) == 0 {
+		t.Error("go: func_call.go: no import bindings")
 	}
 	// Verify call edges.
 	calls := findEdge(result, basetypes.EdgeCalls)

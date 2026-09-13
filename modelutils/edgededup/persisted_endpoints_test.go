@@ -7,10 +7,10 @@ import (
 )
 
 func TestNormalizeEdgesDoesNotMaterializeResolvedTargets(t *testing.T) {
-	target := ToNode{NodeKind: KindImport, Name: "./dep", FilePath: "dep.go", IsResolved: true}
+	target := ToNode{NodeKind: KindFile, Name: "./dep", FilePath: "dep.go", IsResolved: true}
 	result := &ExtractionResult{Edges: []*Edge{{
 		From: "NODE::[file]::[main.go]::[main.go]::[1]::[0]",
-		To:   target.ToNodeID(), Kind: EdgeImports, SourceFile: "main.go", Line: 1,
+		To:   target.ToNodeID(), Kind: EdgeReferences, SourceFile: "main.go", Line: 1,
 	}}}
 
 	Normalize(result)
@@ -25,25 +25,20 @@ func TestNormalizeEdgesDoesNotMaterializeResolvedTargets(t *testing.T) {
 
 func TestMaterializePersistedEndpointsUsesWhitelist(t *testing.T) {
 	arity := ExactArity(2)
-	importTarget := ToNode{NodeKind: KindImport, Name: "./dep", FilePath: "dep.go", IsResolved: true}
 	methodTarget := ToNode{NodeKind: KindMethod, Method: "Run", TypeName: "Worker", FilePath: "dep.go", Ecosys: "grpc", ArgCount: &arity, IsResolved: true}
 	ordinaryTarget := ToNode{NodeKind: KindFunction, Name: "helper", FilePath: "dep.go", IsResolved: true}
 	fromID := ToNode{NodeKind: KindFile, Name: "from", FilePath: "main.go", IsResolved: true}.ToNodeID()
 	result := &ExtractionResult{Edges: []*Edge{
-		{From: fromID, To: importTarget.ToNodeID(), Kind: EdgeImports},
 		{From: fromID, To: methodTarget.ToNodeID(), Kind: EdgeEmits},
 		{From: fromID, To: ordinaryTarget.ToNodeID(), Kind: EdgeReferences},
 	}}
 
 	result.MaterializePersistedEndpoints()
 
-	if len(result.Nodes) != 2 {
-		t.Fatalf("materialized node count = %d, want 2", len(result.Nodes))
+	if len(result.Nodes) != 1 {
+		t.Fatalf("materialized node count = %d, want 1", len(result.Nodes))
 	}
-	if result.Nodes[0].ID != importTarget.ToNodeID() {
-		t.Fatalf("materialized node ID = %q, want %q", result.Nodes[0].ID, importTarget.ToNodeID())
-	}
-	method := result.Nodes[1]
+	method := result.Nodes[0]
 	if method.Ecosys != methodTarget.Ecosys || method.ArgCount == nil || method.ArgCount.String() != arity.String() {
 		t.Fatalf("materialized method identity fields lost: %#v", method)
 	}

@@ -9,8 +9,6 @@ type EdgeSemanticContract struct {
 }
 
 var edgeSemanticContracts = map[EdgeKind]EdgeSemanticContract{
-	EdgeImports:                {From: []NodeKind{KindFile, KindPackage}, To: []NodeKind{KindImport}},
-	EdgeReExports:              {From: []NodeKind{KindFile, KindPackage}, To: []NodeKind{KindImport}},
 	EdgeContains:               {From: []NodeKind{KindFile, KindPackage, KindType, KindInterface}, To: allSymbolNodeKinds()},
 	EdgeDefines:                {From: []NodeKind{KindFile, KindPackage, KindType, KindInterface}, To: append(allSymbolNodeKinds(), KindPackage)},
 	EdgeCalls:                  {From: []NodeKind{KindFile, KindPackage, KindFunction, KindMethod, KindClosure, KindMacro}, To: []NodeKind{KindFunction, KindMethod, KindClosure, KindType, KindInterface, KindMacro}},
@@ -61,12 +59,12 @@ var edgeSemanticContracts = map[EdgeKind]EdgeSemanticContract{
 	EdgeMounts:                 {From: []NodeKind{KindResource, KindModule}, To: []NodeKind{KindResource}},
 	EdgeExposes:                {From: []NodeKind{KindResource, KindImage}, To: []NodeKind{KindString}},
 	EdgeDependsOn:              {From: []NodeKind{KindFile, KindPackage, KindModule, KindResource, KindTable, KindType}, To: []NodeKind{KindFile, KindPackage, KindModule, KindResource, KindTable, KindType, KindImage}},
-	EdgeDependsOnModule:        {From: []NodeKind{KindFile, KindPackage, KindImport}, To: []NodeKind{KindModule}},
+	EdgeDependsOnModule:        {From: []NodeKind{KindFile, KindPackage}, To: []NodeKind{KindModule}},
 	EdgePackageWorkspaceMember: {From: []NodeKind{KindPackage}, To: []NodeKind{KindFile, KindPackage}},
 }
 
 func allSymbolNodeKinds() []NodeKind {
-	return []NodeKind{KindFunction, KindMethod, KindType, KindInterface, KindVariable, KindImport, KindField, KindConstant, KindEnumMember, KindParam, KindClosure, KindLocal, KindGenericParam, KindConfigKey, KindTable, KindColumn, KindEvent, KindContract, KindString, KindMacro}
+	return []NodeKind{KindFunction, KindMethod, KindType, KindInterface, KindVariable, KindField, KindConstant, KindEnumMember, KindParam, KindClosure, KindLocal, KindGenericParam, KindConfigKey, KindTable, KindColumn, KindEvent, KindContract, KindString, KindMacro}
 }
 
 func valueFlowNodeKinds() []NodeKind {

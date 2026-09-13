@@ -1,6 +1,7 @@
 package python
 
 import (
+	"reflect"
 	"testing"
 
 	"github.com/winezer0/parser/basetypes"
@@ -118,12 +119,12 @@ func TestExtractImportAlias(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	for _, e := range result.Edges {
-		if e.Kind == basetypes.EdgeImports && e.Alias == "np" {
+	for _, fact := range result.ImportBindingFacts {
+		if fact.ImportPath == "numpy" && fact.LocalName == "np" {
 			return
 		}
 	}
-	t.Fatal("expected import node for numpy as np not found")
+	t.Fatalf("expected numpy alias binding: %#v", result.ImportBindingFacts)
 }
 
 func TestPlainImportNode(t *testing.T) {
@@ -134,15 +135,12 @@ func TestPlainImportNode(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	for _, n := range result.Nodes {
-		if n.Kind != basetypes.KindImport {
-			continue
-		}
-		if n.Name == "pandas" && n.Meta[basetypes.MetaPath] == "pandas" {
+	for _, fact := range result.ImportBindingFacts {
+		if fact.ImportPath == "pandas" && fact.LocalName == "pandas" {
 			return
 		}
 	}
-	t.Fatal("expected import node for pandas not found")
+	t.Fatalf("expected pandas binding: %#v", result.ImportBindingFacts)
 }
 
 func TestImportAliasBinding(t *testing.T) {
@@ -153,19 +151,12 @@ func TestImportAliasBinding(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	for _, e := range result.Edges {
-		if e.Kind != basetypes.EdgeImports {
-			continue
-		}
-		toNode := basetypes.ToNodeFromID(e.To)
-		if toNode.Name == "path" && toNode.ImportType == basetypes.ImportTypeModule {
-			if e.Meta[basetypes.MetaImportedName] != "path" || e.Meta[basetypes.MetaImportPath] != "os" {
-				t.Fatalf("unexpected alias binding meta: %#v", e.Meta)
-			}
+	for _, fact := range result.ImportBindingFacts {
+		if fact.ImportPath == "os" && fact.ImportedName == "path" && fact.LocalName == "p" {
 			return
 		}
 	}
-	t.Fatal("expected binding import edge for path as p not found")
+	t.Fatalf("expected path alias binding: %#v", result.ImportBindingFacts)
 }
 
 func TestImportFromMultipleBindings(t *testing.T) {
@@ -178,20 +169,16 @@ func TestImportFromMultipleBindings(t *testing.T) {
 	}
 	foundOrderedDict := false
 	foundDefaultDict := false
-	for _, e := range result.Edges {
-		if e.Kind != basetypes.EdgeImports {
-			continue
-		}
-		toNode := basetypes.ToNodeFromID(e.To)
-		if toNode.Name == "OrderedDict" && toNode.ImportType == basetypes.ImportTypeModule {
+	for _, fact := range result.ImportBindingFacts {
+		if fact.ImportedName == "OrderedDict" {
 			foundOrderedDict = true
 		}
-		if toNode.Name == "defaultdict" && toNode.ImportType == basetypes.ImportTypeModule {
+		if fact.ImportedName == "defaultdict" {
 			foundDefaultDict = true
 		}
 	}
 	if !foundOrderedDict || !foundDefaultDict {
-		t.Fatalf("expected import edges for OrderedDict and defaultdict, got ordered=%v default=%v", foundOrderedDict, foundDefaultDict)
+		t.Fatalf("expected bindings for OrderedDict and defaultdict, got ordered=%v default=%v", foundOrderedDict, foundDefaultDict)
 	}
 }
 
@@ -203,15 +190,8 @@ func TestImportFromDotted(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	var importNode *basetypes.Node
-	for _, n := range result.Nodes {
-		if n.Kind == basetypes.KindImport && n.Name == "collections" {
-			importNode = n
-			break
-		}
-	}
-	if importNode == nil {
-		t.Fatal("expected import node 'collections' not found")
+	if len(result.ImportBindingFacts) != 2 || result.ImportBindingFacts[0].ImportPath != "collections" || result.ImportBindingFacts[1].ImportPath != "collections" {
+		t.Fatalf("collections bindings = %#v", result.ImportBindingFacts)
 	}
 }
 
@@ -223,16 +203,13 @@ func TestRelativeImport(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	for _, e := range result.Edges {
-		if e.Kind != basetypes.EdgeImports {
-			continue
-		}
-		toNode := basetypes.ToNodeFromID(e.To)
-		if toNode.PkgName == "app/utils" && toNode.ImportType == basetypes.ImportTypeModule {
-			return
-		}
+	if len(result.ImportBindingFacts) != 1 {
+		t.Fatalf("bindings=%+v", result.ImportBindingFacts)
 	}
-	t.Fatal("expected relative import edge not found")
+	want := basetypes.ImportBindingFact{ImportSiteID: basetypes.BuildImportSiteID(basetypes.ImportBindingSourceParserHeuristic, "app/module.py", 1, 5), RawImportPath: ".", ImportPath: "app/utils", LocalName: "utils", UnitHint: basetypes.CodeUnitHint{UnitKind: basetypes.CodeUnitKindModule, LogicalPath: "app/utils", DisplayName: "utils"}, StartLine: 1, StartCol: 5, BindingKind: basetypes.ImportBindingKindPackage, ResolutionSource: basetypes.ImportBindingSourceParserHeuristic, Origin: basetypes.OriginASTResolved, ModuleClass: basetypes.ModuleLocalProject}
+	if !reflect.DeepEqual(result.ImportBindingFacts[0], want) {
+		t.Fatalf("binding=%+v want=%+v", result.ImportBindingFacts[0], want)
+	}
 }
 
 func TestRelativeImportWithModule(t *testing.T) {
@@ -243,16 +220,12 @@ func TestRelativeImportWithModule(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	for _, e := range result.Edges {
-		if e.Kind != basetypes.EdgeImports {
-			continue
-		}
-		toNode := basetypes.ToNodeFromID(e.To)
-		if toNode.PkgName == "app/sub" && toNode.ImportType == basetypes.ImportTypeModule {
+	for _, fact := range result.ImportBindingFacts {
+		if fact.ImportPath == "app/sub" && fact.ImportedName == "helper" {
 			return
 		}
 	}
-	t.Fatal("expected relative import edge not found")
+	t.Fatalf("expected relative import binding: %#v", result.ImportBindingFacts)
 }
 
 func TestRelativeImportAlias(t *testing.T) {
@@ -263,14 +236,38 @@ func TestRelativeImportAlias(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	for _, e := range result.Edges {
-		if e.Kind != basetypes.EdgeImports {
-			continue
-		}
-		toNode := basetypes.ToNodeFromID(e.To)
-		if toNode.PkgName == "app/utils" && toNode.Name == "utils" && e.Alias == "u" {
+	for _, fact := range result.ImportBindingFacts {
+		if fact.ImportPath == "app/utils" && fact.LocalName == "u" {
 			return
 		}
 	}
-	t.Fatal("expected relative aliased import edge not found")
+	t.Fatalf("expected relative alias binding: %#v", result.ImportBindingFacts)
+}
+
+func TestRelativeImportBindings(t *testing.T) {
+	tests := []struct {
+		name   string
+		source string
+		want   basetypes.ImportBindingFact
+	}{
+		{
+			name: "module member", source: "from .sub import helper\n",
+			want: basetypes.ImportBindingFact{ImportSiteID: basetypes.BuildImportSiteID(basetypes.ImportBindingSourceParserHeuristic, "app/module.py", 1, 5), RawImportPath: ".sub", ImportPath: "app/sub", LocalName: "helper", ImportedName: "helper", UnitHint: basetypes.CodeUnitHint{UnitKind: basetypes.CodeUnitKindModule, LogicalPath: "app/sub", DisplayName: "sub"}, StartLine: 1, StartCol: 5, BindingKind: basetypes.ImportBindingKindNamed, ResolutionSource: basetypes.ImportBindingSourceParserHeuristic, Origin: basetypes.OriginASTResolved, ModuleClass: basetypes.ModuleLocalProject},
+		},
+		{
+			name: "aliased submodule", source: "from . import utils as u\n",
+			want: basetypes.ImportBindingFact{ImportSiteID: basetypes.BuildImportSiteID(basetypes.ImportBindingSourceParserHeuristic, "app/module.py", 1, 5), RawImportPath: ".", ImportPath: "app/utils", LocalName: "u", UnitHint: basetypes.CodeUnitHint{UnitKind: basetypes.CodeUnitKindModule, LogicalPath: "app/utils", DisplayName: "utils"}, StartLine: 1, StartCol: 5, BindingKind: basetypes.ImportBindingKindPackage, ResolutionSource: basetypes.ImportBindingSourceParserHeuristic, Origin: basetypes.OriginASTResolved, ModuleClass: basetypes.ModuleLocalProject},
+		},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			result, err := NewPythonExtractor().Extract("app/module.py", []byte(tt.source), nil)
+			if err != nil {
+				t.Fatal(err)
+			}
+			if len(result.ImportBindingFacts) != 1 || !reflect.DeepEqual(result.ImportBindingFacts[0], tt.want) {
+				t.Fatalf("bindings=%+v want=%+v", result.ImportBindingFacts, tt.want)
+			}
+		})
+	}
 }

@@ -38,14 +38,14 @@ func TestAddEdge_MergesDuplicateOrigin(t *testing.T) {
 	result := &ExtractionResult{}
 	base := &Edge{
 		From: "NODE::[file]::[a.go]::[a.go]::[1]::[0]",
-		To:   "UNRS::[import]::[./x]::[]::[-1]::[-1]",
-		Kind: EdgeImports, TargetModuleClass: ModuleLocalProject, ResolutionState: ResolutionUnresolved, ResolutionEvidence: EvidenceExplicitImport, SourceFile: "a.go", Line: 3,
+		To:   "UNRS::[function]::[Run]::[]::[-1]::[-1]",
+		Kind: EdgeCalls, TargetModuleClass: ModuleLocalProject, ResolutionState: ResolutionUnresolved, SourceFile: "a.go", Line: 3,
 		Origin: OriginASTInferred,
 	}
 	upgrade := &Edge{
 		From: "NODE::[file]::[a.go]::[a.go]::[1]::[0]",
-		To:   "UNRS::[import]::[./x]::[]::[-1]::[-1]",
-		Kind: EdgeImports, TargetModuleClass: ModuleLocalProject, ResolutionState: ResolutionUnresolved, ResolutionEvidence: EvidenceExplicitImport, SourceFile: "a.go", Line: 3,
+		To:   "UNRS::[function]::[Run]::[]::[-1]::[-1]",
+		Kind: EdgeCalls, TargetModuleClass: ModuleLocalProject, ResolutionState: ResolutionUnresolved, SourceFile: "a.go", Line: 3,
 		Origin: OriginASTResolved,
 	}
 

@@ -375,7 +375,7 @@ func (p *ExtractPipeline) Run(filePath string, src []byte, pc *basetypes.ParserC
 		return finalizeFailure(fmt.Errorf("pipeline: parameter ownership contract: %w", err))
 	}
 	var bindingErr error
-	result.ImportBindingFacts, bindingErr = langimports.NormalizeImportBindingFacts(result.ImportBindingFacts)
+	result.ImportBindingFacts, bindingErr = langimports.NormalizeImportBindingFacts(em.FilePath, result.ImportBindingFacts)
 	if bindingErr != nil {
 		return finalizeFailure(bindingErr)
 	}

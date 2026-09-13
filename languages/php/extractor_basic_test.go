@@ -30,37 +30,24 @@ func TestExtractUseImports(t *testing.T) {
 			if err != nil {
 				t.Fatal(err)
 			}
-			var matchedNode *basetypes.Node
-			for _, n := range result.Nodes {
-				if n.Kind != basetypes.KindImport || n.Meta[basetypes.MetaPath] != tt.path {
+			for _, fact := range result.ImportBindingFacts {
+				if fact.ImportPath != tt.path || fact.ImportedName != tt.importedName || fact.LocalName != firstNonEmpty(tt.alias, tt.importedName) {
 					continue
 				}
-				matchedNode = n
-				break
+				return
 			}
-			if matchedNode == nil {
-				t.Fatalf("expected import node path=%s not found", tt.path)
-			}
-			foundEdge := false
-			for _, e := range result.Edges {
-				if e.Kind != basetypes.EdgeImports {
-					continue
-				}
-				toNode := basetypes.ToNodeFromID(e.To)
-				if toNode.Name != tt.importedName || toNode.ImportType != tt.importType || (tt.alias != "" && e.Alias != tt.alias) {
-					continue
-				}
-				foundEdge = true
-				break
-			}
-			if !foundEdge {
-				t.Fatalf("expected import edge importedName=%s importType=%s not found", tt.importedName, tt.importType)
-			}
-			if len(result.ImportBindingFacts) == 0 {
-				t.Fatal("expected structured import binding fact")
-			}
+			t.Fatalf("expected import binding path=%s importedName=%s not found: %#v", tt.path, tt.importedName, result.ImportBindingFacts)
 		})
 	}
+}
+
+func firstNonEmpty(values ...string) string {
+	for _, value := range values {
+		if value != "" {
+			return value
+		}
+	}
+	return ""
 }
 
 func TestExtractClass(t *testing.T) {

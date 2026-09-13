@@ -459,7 +459,7 @@ func endpointIsResolverOwned(id string) bool {
 	}
 	switch basetypes.ToNodeFromID(id).NodeKind {
 	case basetypes.KindFunction, basetypes.KindMethod, basetypes.KindType,
-		basetypes.KindInterface, basetypes.KindField, basetypes.KindImport:
+		basetypes.KindInterface, basetypes.KindField:
 		return true
 	}
 	return false
@@ -479,23 +479,9 @@ func assertNoDuplicateEdges(t *testing.T, result *basetypes.ExtractionResult, fi
 
 func assertImportSourceSemantics(t *testing.T, result *basetypes.ExtractionResult, file string) {
 	t.Helper()
-	for _, edge := range result.Edges {
-		if edge == nil || edge.Kind != basetypes.EdgeImports {
-			continue
-		}
-		if edge.ResolutionState == basetypes.ResolutionUnspecified || edge.ResolutionEvidence&basetypes.EvidenceExplicitImport == 0 {
-			t.Fatalf("%s: import edge missing structured classification: %#v", file, edge)
-		}
-		if edge.Origin == "" {
-			t.Fatalf("%s: import edge missing origin: from=%q to=%q", file, edge.From, edge.To)
-		}
-	}
-	for _, node := range result.Nodes {
-		if node == nil || node.Kind != basetypes.KindImport || node.Meta == nil {
-			continue
-		}
-		if node.ResolutionState == basetypes.ResolutionUnspecified {
-			t.Fatalf("%s: import node %q missing structured classification", file, node.Name)
+	for _, binding := range result.ImportBindingFacts {
+		if binding.ImportSiteID == "" || binding.ImportPath == "" || binding.BindingKind == "" || binding.Origin == "" {
+			t.Fatalf("%s: import binding missing origin: path=%q", file, binding.ImportPath)
 		}
 	}
 }

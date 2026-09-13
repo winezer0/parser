@@ -147,12 +147,6 @@ func canonicalKnownEndpoint(id string, nodes []*Node) string {
 	if parsed.ID == "" {
 		return id
 	}
-	// An import edge target identifies the imported module/member, while the
-	// local import node identifies the declaration site. They intentionally
-	// share a path but are not the same persisted node.
-	if parsed.NodeKind == KindImport && parsed.PkgName != "" {
-		return id
-	}
 	if !parsed.IsResolved && parsed.FilePath == "" && parsed.StartLine <= 0 && parsed.StartCol <= 0 {
 		return id
 	}

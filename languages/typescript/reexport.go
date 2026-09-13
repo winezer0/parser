@@ -4,7 +4,6 @@ import (
 	"strings"
 
 	"github.com/winezer0/parser/basetypes"
-	"github.com/winezer0/parser/modelutils/importclassification"
 	"github.com/winezer0/parser/prequery"
 	"github.com/winezer0/parser/tsemitter"
 )
@@ -18,45 +17,14 @@ func (h *TSHandler) emitReExport(m prequery.QueryResult, em *tsemitter.NodeEmitt
 	line := pathCap.StartLine + 1
 	importSource := tsImportSource(path)
 	path, importSource = em.ApplyImportContext(path, importSource)
-	reexportNodeID :=
-
-		em.ToNodeID(basetypes.ToNode{
-			FilePath:   em.FilePath,
-			Name:       path,
-			NodeKind:   basetypes.KindImport,
-			StartLine:  line,
-			StartCol:   0,
-			PkgName:    em.PkgName,
-			IsResolved: true,
-		})
-
-	node := em.Node(tsemitter.NodeSpec{
-		ID: reexportNodeID, Kind: basetypes.KindImport, Name: path,
-		StartLine: line, StartCol: 0, EndLine: line, EndCol: 0, Language: basetypes.LanguageTypeScript,
-		Meta: importclassification.ApplyMeta(map[string]any{basetypes.MetaPath: path, basetypes.MetaIsReexport: true}, importSource),
-	})
-	em.Result.AddNode(node)
-	containsToNode := basetypes.ToNode{ID: reexportNodeID, IsResolved: true}
-	containsEdge := em.Edge(tsemitter.EdgeSpec{From: em.FileID, To: containsToNode, Kind: basetypes.EdgeContains, Line: line})
-	em.Result.AddEdge(containsEdge)
 	for _, binding := range tsReExportBindings(m.Captures["reexport.def"].Node.Content(src)) {
-		toNode2 := basetypes.ToNode{NodeKind: basetypes.KindImport, PkgName: path, Name: binding.imported, ImportType: basetypes.ImportTypeModule, Language: basetypes.LanguageTypeScript, IsResolved: false}
-		reexportEdge := em.Edge(tsemitter.EdgeSpec{
-			From: em.FileID, To: toNode2, Kind: basetypes.EdgeReExports, Line: line,
-			Alias: binding.exported,
-			Meta: map[string]any{
-				basetypes.MetaImportPath: path, basetypes.MetaImportedName: binding.imported,
-				basetypes.MetaBindingKind:   basetypes.ImportBindingKindReExport,
-				basetypes.MetaBindingSource: basetypes.ImportBindingSourceParserHeuristic,
-				basetypes.MetaBindingOrigin: basetypes.OriginASTResolved,
-			}, Classification: basetypes.ImportTargetClassification(importSource)})
-
-		em.Result.AddEdge(reexportEdge)
 		em.Result.AddImportBindingFact(basetypes.ImportBindingFact{
 			RawImportPath: strings.Trim(pathCap.Text, "\"'`"), ImportPath: path,
 			ImportedName: binding.imported, ExportedName: binding.exported,
 			UnitHint:  em.ImportCodeUnitHint(basetypes.LanguageTypeScript, path, binding.imported, basetypes.ImportBindingKindReExport),
 			StartLine: line, StartCol: pathCap.StartCol, BindingKind: basetypes.ImportBindingKindReExport,
+			ResolutionSource: basetypes.ImportBindingSourceParserHeuristic,
+			Origin:           basetypes.OriginASTResolved, ModuleClass: importSource,
 		})
 	}
 }

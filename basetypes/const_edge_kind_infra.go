@@ -41,7 +41,7 @@ const (
 	// Metadata link distinguishes dependency types such as ref, source, and from.
 	EdgeDependsOn EdgeKind = "depends_on"
 
-	// EdgeDependsOnModule links a file, package, or import statement to its module node.
+	// EdgeDependsOnModule links a file or package to its module node.
 	// Each import statement generates one such edge, enabling aggregation by package dimension.
 	EdgeDependsOnModule EdgeKind = "depends_on_module"
 

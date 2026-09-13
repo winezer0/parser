@@ -31,7 +31,10 @@ func UniqueImportBindingForLocalName(facts []basetypes.ImportBindingFact, localN
 
 // NormalizeImportBindingFacts validates and assigns deterministic ordinals to parser-owned facts.
 // Import binding facts must be emitted by the language extractor; edge metadata is not a fallback source.
-func NormalizeImportBindingFacts(facts []basetypes.ImportBindingFact) ([]basetypes.ImportBindingFact, error) {
+func NormalizeImportBindingFacts(filePath string, facts []basetypes.ImportBindingFact) ([]basetypes.ImportBindingFact, error) {
+	if len(facts) > 0 && strings.TrimSpace(filePath) == "" {
+		return nil, fmt.Errorf("import binding: file path is required for site identity")
+	}
 	valid := make([]basetypes.ImportBindingFact, 0, len(facts))
 	for _, fact := range facts {
 		fact.RawImportPath = strings.TrimSpace(fact.RawImportPath)
@@ -64,6 +67,9 @@ func NormalizeImportBindingFacts(facts []basetypes.ImportBindingFact) ([]basetyp
 		if fact.Origin == "" {
 			fact.Origin = basetypes.OriginASTResolved
 		}
+		if strings.TrimSpace(fact.ImportSiteID) == "" {
+			fact.ImportSiteID = basetypes.BuildImportSiteID(fact.ResolutionSource, filePath, fact.StartLine, fact.StartCol)
+		}
 		valid = append(valid, fact)
 	}
 	sort.SliceStable(valid, func(i, j int) bool {
@@ -86,7 +92,7 @@ func NormalizeImportBindingFacts(facts []basetypes.ImportBindingFact) ([]basetyp
 	result := make([]basetypes.ImportBindingFact, 0, len(valid))
 	byLocal := make(map[string]basetypes.ImportBindingFact)
 	for _, fact := range valid {
-		identity := fact.RawImportPath + "\x00" + fact.ImportPath + "\x00" + fact.LocalName + "\x00" + fact.ImportedName + "\x00" + fact.ExportedName + "\x00" + fact.DeclaredPackageName + "\x00" + fmt.Sprintf("%d:%d", fact.StartLine, fact.StartCol)
+		identity := fact.ImportSiteID + "\x00" + fact.RawImportPath + "\x00" + fact.ImportPath + "\x00" + fact.LocalName + "\x00" + fact.ImportedName + "\x00" + fact.ExportedName + "\x00" + fact.DeclaredPackageName
 		if _, ok := seen[identity]; ok {
 			continue
 		}

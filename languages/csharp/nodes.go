@@ -5,7 +5,6 @@ import (
 
 	"github.com/winezer0/parser/basetypes"
 	"github.com/winezer0/parser/languages/langutils"
-	"github.com/winezer0/parser/modelutils/importclassification"
 	"github.com/winezer0/parser/prequery"
 	"github.com/winezer0/parser/tsemitter"
 	sitter "github.com/winezer0/parser/tsitter"
@@ -226,15 +225,6 @@ func (h *CSharpHandler) emitUsing(m prequery.QueryResult, em *tsemitter.NodeEmit
 		aliases[info.alias] = resolveCSharpTypeReference(info.path, nil)
 	}
 	line := def.StartLine + 1
-	meta := importclassification.ApplyMeta(map[string]any{basetypes.MetaPath: info.path}, info.source)
-	node := em.Node(tsemitter.NodeSpec{
-		Kind: basetypes.KindImport, Name: info.displayName, StartLine: line, EndLine: line,
-		Language: basetypes.LanguageCSharp, Meta: meta,
-	})
-	em.Result.AddNode(node)
-	em.Result.AddEdge(em.Edge(tsemitter.EdgeSpec{From: em.FileID, To: basetypes.ToNode{ID: node.ID, IsResolved: true}, Kind: basetypes.EdgeContains, Line: line}))
-	toNode := buildCSharpImportToNode(info)
-	edge := em.Edge(tsemitter.EdgeSpec{From: em.FileID, To: toNode, Kind: basetypes.EdgeImports, Line: line, SourceNode: def.Node, Classification: basetypes.ImportTargetClassification(info.source), Alias: info.alias})
 	localName := info.alias
 	if localName == "" {
 		localName = info.importedName
@@ -243,9 +233,9 @@ func (h *CSharpHandler) emitUsing(m prequery.QueryResult, em *tsemitter.NodeEmit
 		RawImportPath: info.path, ImportPath: info.path, LocalName: localName, ImportedName: info.importedName,
 		UnitHint:  em.ImportCodeUnitHint(basetypes.LanguageCSharp, info.path, info.importedName, basetypes.ImportBindingKindNamed),
 		StartLine: line, StartCol: def.StartCol,
-		BindingKind: basetypes.ImportBindingKindNamed,
+		BindingKind: basetypes.ImportBindingKindNamed, ResolutionSource: basetypes.ImportBindingSourceParserHeuristic,
+		Origin: basetypes.OriginASTResolved, ModuleClass: info.source,
 	})
-	em.Result.AddEdge(edge)
 }
 
 func (h *CSharpHandler) emitContainerTypeRelations(node *sitter.Node, src []byte, fromID string, kind string, em *tsemitter.NodeEmitter) {

@@ -3,30 +3,8 @@ package basetypes
 type EdgeKind string
 
 const (
-	// EdgeImports marks a normal import dependency edge corresponding to an import statement in code.
-	// It covers direct module import forms such as default imports, named imports, and namespace imports:
-	// import x from "mod" / import { x } from "mod" / import * as ns from "mod"
-	// Dependency direction: file -> unresolved_import::<module path>[::<original import name>]
-	// It is distinct from EdgeReExports:
-	// this edge means the current file actually references and consumes content from the target module,
-	// rather than only forwarding an export.
-	// The alias used during import is stored in the Edge.Alias field.
-	EdgeImports EdgeKind = "imports"
-
-	// EdgeReExports marks that the current file forwards exported variables or types from another module.
-	// It matches common frontend barrel-file patterns such as:
-	// `export { x } from "module path"`,
-	// `export * from "module path"`, and `export * as namespace from "module path"`.
-	// Dependency edge direction:
-	// current file -> unresolved_import::<module path>[::<original export name>]
-	// This differs from EdgeImports so dependency traversal can distinguish:
-	// 1) the current file only re-exposes the target module export surface as a forwarding node;
-	// 2) the current file truly consumes and uses content from the target module.
-	// The renamed export is stored in the Edge.Alias field.
-	EdgeReExports EdgeKind = "re_exports"
-
 	// EdgeContains associates a file node with non-code child nodes contained beneath it.
-	// It is currently used mainly for import nodes, and may later carry comments, test data, and similar file-owned objects.
+	// It carries comments, test data, and similar file-owned objects.
 	// These objects are not **defined** by the file; they are only contained by it, so EdgeDefines is not used.
 	// After separating these two edge kinds, queries for pure code definitions can use EdgeDefines,
 	// while queries for all file-associated objects can merge both edge sets.

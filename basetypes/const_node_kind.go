@@ -10,7 +10,6 @@ const (
 	KindType      NodeKind = "type"
 	KindInterface NodeKind = "interface"
 	KindVariable  NodeKind = "variable"
-	KindImport    NodeKind = "import"
 	KindContract  NodeKind = "contract"
 
 	KindGRPC NodeKind = "grpc"

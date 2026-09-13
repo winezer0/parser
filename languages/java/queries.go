@@ -42,7 +42,7 @@ const qJavaAll = `
       name: (identifier) @lvar.name)) @lvar.def
 
   (import_declaration
-    (scoped_identifier) @import.path) @import.def
+    [(scoped_identifier) (identifier)] @import.path) @import.def
 
   (method_invocation
     name: (identifier) @call.name) @call.expr

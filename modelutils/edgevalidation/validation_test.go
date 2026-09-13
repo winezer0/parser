@@ -59,11 +59,6 @@ func TestValidateEdgeSemanticContract(t *testing.T) {
 			name: "rejects type as query source",
 			edge: &Edge{From: ToNode{NodeKind: KindType, Name: "User", IsResolved: true}.ToNodeID(), To: ToNode{NodeKind: KindTable, Name: "users", IsResolved: true}.ToNodeID(), Kind: EdgeQueries},
 		},
-		{
-			name:  "allows dynamic external call import placeholder",
-			edge:  &Edge{From: ToNode{NodeKind: KindFunction, Name: "dispatch", IsResolved: true}.ToNodeID(), To: ToNode{NodeKind: KindImport, Name: "*", IsResolved: true}.ToNodeID(), Kind: EdgeCalls, Meta: map[string]any{MetaDynShape: "subscript"}},
-			valid: true,
-		},
 	}
 	for _, tc := range tests {
 		t.Run(tc.name, func(t *testing.T) {

@@ -5,7 +5,6 @@ import (
 
 	"github.com/winezer0/parser/basetypes"
 	"github.com/winezer0/parser/languages/langutils"
-	"github.com/winezer0/parser/modelutils/importclassification"
 	"github.com/winezer0/parser/prequery"
 	"github.com/winezer0/parser/tsemitter"
 	"github.com/winezer0/parser/tsitter"
@@ -313,30 +312,14 @@ func (h *CHandler) emitInclude(m prequery.QueryResult, em *tsemitter.NodeEmitter
 	line := pathCap.StartLine + 1
 	importSource := cIncludeSource(importType)
 	includePath, importSource = em.ApplyImportContext(includePath, importSource)
-	node := em.Node(tsemitter.NodeSpec{
-		Kind: basetypes.KindImport, Name: includePath, FilePath: em.FilePath,
-		StartLine: line, EndLine: line, Language: basetypes.LanguageC,
-		Meta:     importclassification.ApplyMeta(map[string]any{basetypes.MetaPath: includePath}, importSource),
-		StartCol: pathCap.StartCol, EndCol: pathCap.EndCol,
-	})
-	em.Result.AddNode(node)
-
-	em.Result.AddEdge(em.Edge(tsemitter.EdgeSpec{From: em.FileID, To: basetypes.ToNodeFromID(node.ID), Kind: basetypes.EdgeContains, Line: line}))
-
-	toNode2 := basetypes.ToNode{NodeKind: basetypes.KindImport, PkgName: includePath, Name: includePath, ImportType: importType, Language: basetypes.LanguageC, IsResolved: false}
-	classification := basetypes.ImportTargetClassification(importSource)
-	edge2 := em.Edge(tsemitter.EdgeSpec{
-		From: em.FileID, To: toNode2, Kind: basetypes.EdgeImports, Line: line, SourceNode: pathCap.Node,
-
-		Meta: importclassification.ApplyMeta(map[string]any{basetypes.MetaIncludeKind: importType}, importSource), Classification: basetypes.TargetClassification{ModuleClass: classification.ModuleClass, State: classification.State, Relation: classification.Relation, Evidence: classification.Evidence, Boundary: classification.Boundary},
-	})
 	em.Result.AddImportBindingFact(basetypes.ImportBindingFact{
 		RawImportPath: includePath, ImportPath: includePath, LocalName: includePath,
 		UnitHint:  em.ImportCodeUnitHint(basetypes.LanguageC, includePath, "", basetypes.ImportBindingKindInclude),
 		StartLine: line, StartCol: pathCap.StartCol,
-		BindingKind: basetypes.ImportBindingKindInclude,
+		BindingKind:      basetypes.ImportBindingKindInclude,
+		ResolutionSource: basetypes.ImportBindingSourceParserHeuristic,
+		Origin:           basetypes.OriginASTResolved, ModuleClass: importSource,
 	})
-	em.Result.AddEdge(edge2)
 }
 
 // emitMacro emits a macro node
