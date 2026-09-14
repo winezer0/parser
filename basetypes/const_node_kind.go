@@ -12,8 +12,6 @@ const (
 	KindVariable  NodeKind = "variable"
 	KindContract  NodeKind = "contract"
 
-	KindGRPC NodeKind = "grpc"
-
 	// KindField represents a struct field, class property, or record member.
 	// In other words, it covers members that can be accessed as `owner.field`.
 	// Node ID convention: `<file>::<owner>.<field>`.

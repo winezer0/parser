@@ -17,7 +17,7 @@ func TestEnsureRouteProvides(t *testing.T) {
 		{
 			name:        "http contract provider",
 			routeKind:   basetypes.KindContract,
-			routeMeta:   map[string]any{basetypes.MetaType: basetypes.ContractHTTP, basetypes.MetaRole: basetypes.ContractRoleProvider},
+			routeMeta:   map[string]any{basetypes.MetaContractType: basetypes.ContractHTTP, basetypes.MetaRole: basetypes.ContractRoleProvider},
 			handlerKind: basetypes.KindMethod,
 			wantEdges:   1,
 		},
@@ -31,14 +31,14 @@ func TestEnsureRouteProvides(t *testing.T) {
 		{
 			name:        "non route contract",
 			routeKind:   basetypes.KindContract,
-			routeMeta:   map[string]any{basetypes.MetaType: basetypes.ContractDI, basetypes.MetaRole: basetypes.ContractRoleProvider},
+			routeMeta:   map[string]any{basetypes.MetaContractType: basetypes.ContractDI, basetypes.MetaRole: basetypes.ContractRoleProvider},
 			handlerKind: basetypes.KindFunction,
 			wantEdges:   1,
 		},
 		{
 			name:        "unresolved handler",
 			routeKind:   basetypes.KindContract,
-			routeMeta:   map[string]any{basetypes.MetaType: basetypes.ContractHTTP, basetypes.MetaRole: "provider"},
+			routeMeta:   map[string]any{basetypes.MetaContractType: basetypes.ContractHTTP, basetypes.MetaRole: "provider"},
 			handlerKind: basetypes.KindVariable,
 			wantEdges:   1,
 		},
@@ -64,7 +64,7 @@ func TestEnsureRouteProvides(t *testing.T) {
 func TestEnsureRouteProvidesIsIdempotent(t *testing.T) {
 	result := &basetypes.ExtractionResult{
 		Nodes: []*basetypes.Node{
-			{ID: "route", Kind: basetypes.KindContract, Meta: map[string]any{basetypes.MetaType: basetypes.ContractHTTP, basetypes.MetaRole: basetypes.ContractRoleProvider}},
+			{ID: "route", Kind: basetypes.KindContract, Meta: map[string]any{basetypes.MetaContractType: basetypes.ContractHTTP, basetypes.MetaRole: basetypes.ContractRoleProvider}},
 			{ID: "handler", Kind: basetypes.KindFunction},
 		},
 		Edges: []*basetypes.Edge{{From: "handler", To: "route", Kind: basetypes.EdgeProvides}},
@@ -148,7 +148,7 @@ func TestEnsureRouteProvidesSkipsCandidateRoutes(t *testing.T) {
 	result := &basetypes.ExtractionResult{
 		Nodes: []*basetypes.Node{
 			{ID: "route", Kind: basetypes.KindContract, FilePath: "routes.go", Meta: map[string]any{
-				basetypes.MetaType:                  basetypes.ContractHTTP,
+				basetypes.MetaContractType:          basetypes.ContractHTTP,
 				basetypes.MetaRole:                  basetypes.ContractRoleProvider,
 				basetypes.MetaRouterResolutionState: basetypes.RouterResolutionCandidate,
 				basetypes.MetaContractMeta:          map[string]any{basetypes.MetaRouteHandlers: []string{"handler"}},

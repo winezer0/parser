@@ -122,9 +122,6 @@ func isRouteNode(node *basetypes.Node) bool {
 		return false
 	}
 	contractType := metaString(node.Meta, basetypes.MetaContractType)
-	if contractType == "" {
-		contractType = metaString(node.Meta, basetypes.MetaType)
-	}
 	if !isDispatchableContractType(contractType) {
 		return false
 	}
@@ -148,7 +145,7 @@ func isRouteHandlerNode(node *basetypes.Node) bool {
 		return false
 	}
 	switch node.Kind {
-	case basetypes.KindFunction, basetypes.KindMethod, basetypes.KindClosure, basetypes.KindType, basetypes.KindGRPC:
+	case basetypes.KindFunction, basetypes.KindMethod, basetypes.KindClosure, basetypes.KindType:
 		return true
 	default:
 		return false

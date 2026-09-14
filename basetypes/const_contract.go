@@ -1,6 +1,7 @@
 package basetypes
 
-// Contract type constants for the KindContract node Source field, used to distinguish contract protocol types.
+// Contract type constants for the KindContract node contract_type metadata,
+// used to distinguish contract protocol types.
 const (
 	ContractHTTP       = "http"       // HTTP REST API contract
 	ContractGRPC       = "grpc"       // gRPC RPC service contract
