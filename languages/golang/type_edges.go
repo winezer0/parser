@@ -3,7 +3,7 @@ package golang
 import (
 	"github.com/winezer0/parser/basetypes"
 	"github.com/winezer0/parser/langmeta/stdlib"
-	"github.com/winezer0/parser/languages/langutils"
+	"github.com/winezer0/parser/languages/langutils/declare"
 	"github.com/winezer0/parser/tsemitter"
 	sitter "github.com/winezer0/parser/tsitter"
 )
@@ -63,11 +63,11 @@ func (h *GoHandler) emitGoDeclaredTypeEdge(from string, kind basetypes.EdgeKind,
 	ref, ok := h.goDeclaredTypeRef(typeNode, ctx)
 	if !ok {
 		ref = goSuppressedDeclaredTypeRef(typeNode, ctx.src)
-		langutils.MustEmitDeclaredTypeEdge(ctx.em, langutils.DeclaredTypeEdgeSpec{
+		declare.MustEmitDeclaredTypeEdge(ctx.em, declare.DeclaredTypeEdgeSpec{
 			From: from, Kind: kind, Ref: ref, SourceNode: typeNode,
 			Line: line, ReturnPosition: returnPosition, Origin: basetypes.OriginASTInferred,
 		})
-		_, err := langutils.EmitDeclaredTypeReferences(ctx.em, langutils.DeclaredTypeReferenceSpec{
+		_, err := declare.EmitDeclaredTypeReferences(ctx.em, declare.DeclaredTypeReferenceSpec{
 			From: from, Names: goCompositeTypeNames(typeNode, ctx.src), Raw: typeNode.Content(ctx.src),
 			Language: basetypes.LanguageGo, SourceFile: ctx.filePath, SourceNode: typeNode, Line: line,
 		})
@@ -76,7 +76,7 @@ func (h *GoHandler) emitGoDeclaredTypeEdge(from string, kind basetypes.EdgeKind,
 		}
 		return
 	}
-	langutils.MustEmitDeclaredTypeEdge(ctx.em, langutils.DeclaredTypeEdgeSpec{
+	declare.MustEmitDeclaredTypeEdge(ctx.em, declare.DeclaredTypeEdgeSpec{
 		From: from, Kind: kind, Ref: ref, SourceNode: typeNode,
 		Line: line, ReturnPosition: returnPosition, Origin: basetypes.OriginASTInferred,
 	})
@@ -165,7 +165,7 @@ func (h *GoHandler) emitGoTypedAsEdge(sourceID, typeName, filePath string, line 
 		Evidence: basetypes.TypeEvidence{Level: basetypes.TypeEvidenceDeclared, Source: "ast_annotation", Language: basetypes.LanguageGo},
 		EmitEdge: true, Reason: basetypes.TypeDecisionUnresolvedTarget,
 	}
-	langutils.MustEmitDeclaredTypeEdge(em, langutils.DeclaredTypeEdgeSpec{
+	declare.MustEmitDeclaredTypeEdge(em, declare.DeclaredTypeEdgeSpec{
 		From: sourceID, Kind: basetypes.EdgeTypedAs, Ref: ref,
 		Line: line, Origin: basetypes.OriginASTInferred,
 	})

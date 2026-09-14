@@ -4,7 +4,7 @@ import (
 	"strings"
 
 	"github.com/winezer0/parser/basetypes"
-	"github.com/winezer0/parser/languages/langutils"
+	"github.com/winezer0/parser/languages/langutils/declare"
 	"github.com/winezer0/parser/tsemitter"
 	sitter "github.com/winezer0/parser/tsitter"
 )
@@ -67,7 +67,7 @@ func (h *CSharpHandler) emitCSFunctionShapeSubGraph(ownerID string, declNode *si
 			position := 0
 			ref := csharpDeclaredTypeRef(ret)
 			typeNode := declNode.ChildByFieldName("returns")
-			langutils.MustEmitDeclaredTypeEdge(em, langutils.DeclaredTypeEdgeSpec{From: ownerID, Kind: basetypes.EdgeReturns, Ref: ref, SourceFile: filePath, Line: declLine, ReturnPosition: &position, Origin: basetypes.OriginASTInferred})
+			declare.MustEmitDeclaredTypeEdge(em, declare.DeclaredTypeEdgeSpec{From: ownerID, Kind: basetypes.EdgeReturns, Ref: ref, SourceFile: filePath, Line: declLine, ReturnPosition: &position, Origin: basetypes.OriginASTInferred})
 			emitCSharpCompositeTypeReferences(ownerID, ref, typeNode, src, em, declLine)
 		}
 		return
@@ -105,7 +105,7 @@ func (h *CSharpHandler) emitCSFunctionShapeSubGraph(ownerID string, declNode *si
 		// Extract parameter type declarations and emit the typed_as edge
 		if typeNode := param.ChildByFieldName("type"); typeNode != nil {
 			ref := csharpDeclaredTypeRef(typeNode.Content(src))
-			langutils.MustEmitDeclaredTypeEdge(em, langutils.DeclaredTypeEdgeSpec{From: paramID, Kind: basetypes.EdgeTypedAs, Ref: ref, SourceFile: filePath, SourceNode: typeNode, Line: startLine, Origin: basetypes.OriginASTInferred})
+			declare.MustEmitDeclaredTypeEdge(em, declare.DeclaredTypeEdgeSpec{From: paramID, Kind: basetypes.EdgeTypedAs, Ref: ref, SourceFile: filePath, SourceNode: typeNode, Line: startLine, Origin: basetypes.OriginASTInferred})
 			emitCSharpCompositeTypeReferences(paramID, ref, typeNode, src, em, startLine)
 		}
 		pos++
@@ -115,7 +115,7 @@ func (h *CSharpHandler) emitCSFunctionShapeSubGraph(ownerID string, declNode *si
 		position := 0
 		ref := csharpDeclaredTypeRef(ret)
 		typeNode := declNode.ChildByFieldName("returns")
-		langutils.MustEmitDeclaredTypeEdge(em, langutils.DeclaredTypeEdgeSpec{From: ownerID, Kind: basetypes.EdgeReturns, Ref: ref, SourceFile: filePath, Line: declLine, ReturnPosition: &position, Origin: basetypes.OriginASTInferred})
+		declare.MustEmitDeclaredTypeEdge(em, declare.DeclaredTypeEdgeSpec{From: ownerID, Kind: basetypes.EdgeReturns, Ref: ref, SourceFile: filePath, Line: declLine, ReturnPosition: &position, Origin: basetypes.OriginASTInferred})
 		emitCSharpCompositeTypeReferences(ownerID, ref, typeNode, src, em, declLine)
 	}
 }
@@ -124,7 +124,7 @@ func emitCSharpCompositeTypeReferences(from string, ref basetypes.DeclaredTypeRe
 	if ref.Annotation != basetypes.TypeAnnotationComposite || node == nil {
 		return
 	}
-	if _, err := langutils.EmitDeclaredTypeReferences(em, langutils.DeclaredTypeReferenceSpec{
+	if _, err := declare.EmitDeclaredTypeReferences(em, declare.DeclaredTypeReferenceSpec{
 		From: from, Names: csharpCompositeTypeNames(node, src), Raw: ref.Raw,
 		Language: basetypes.LanguageCSharp, SourceFile: em.FilePath, SourceNode: node, Line: line,
 	}); err != nil {

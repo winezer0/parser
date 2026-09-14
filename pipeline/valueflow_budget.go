@@ -38,15 +38,9 @@ func applyFullValueFlowComplexityBudget(result *basetypes.ExtractionResult, ctx 
 	}
 }
 
-// exceedsComplexityBudget accepts both the short and canonical complexity metadata keys.
+// exceedsComplexityBudget checks the canonical complexity metadata key.
 func exceedsComplexityBudget(meta map[string]any, limit int) bool {
-	if len(meta) == 0 {
-		return false
-	}
-	if exceedsMetric(meta[basetypes.MetaComplexity], limit) {
-		return true
-	}
-	return exceedsMetric(meta[basetypes.MetaCyclomaticComplexity], limit)
+	return len(meta) > 0 && exceedsMetric(meta[basetypes.MetaComplexity], limit)
 }
 
 // exceedsMetric reports whether a numeric metric exceeds a positive limit.

@@ -4,7 +4,7 @@ import (
 	"strings"
 
 	"github.com/winezer0/parser/basetypes"
-	"github.com/winezer0/parser/languages/langutils"
+	"github.com/winezer0/parser/languages/langutils/declare"
 	"github.com/winezer0/parser/tsemitter"
 	sitter "github.com/winezer0/parser/tsitter"
 )
@@ -56,9 +56,9 @@ func (h *CppHandler) emitCppTemplateParams(declNode *sitter.Node, ownerID string
 			result.AddEdge(em.Edge(tsemitter.EdgeSpec{From: paramNode.ID, To: toNode1, Kind: basetypes.EdgeMemberOf, Line: line}))
 
 			constraint := cppTemplateParamConstraint(param, src)
-			constraints := langutils.GenericBoundNames(constraint, "")
+			constraints := declare.GenericBoundNames(constraint, "")
 			for _, constraintName := range constraints {
-				langutils.MustEmitDeclaredTypeEdge(em, langutils.DeclaredTypeEdgeSpec{From: paramNode.ID, Kind: basetypes.EdgeTypedAs, Ref: cppDeclaredTypeRef(constraintName, constraintName), SourceFile: filePath, SourceNode: param, Line: line, Origin: basetypes.OriginASTInferred})
+				declare.MustEmitDeclaredTypeEdge(em, declare.DeclaredTypeEdgeSpec{From: paramNode.ID, Kind: basetypes.EdgeTypedAs, Ref: cppDeclaredTypeRef(constraintName, constraintName), SourceFile: filePath, SourceNode: param, Line: line, Origin: basetypes.OriginASTInferred})
 			}
 		}
 	}

@@ -4,7 +4,6 @@ import (
 	"testing"
 
 	"github.com/winezer0/parser/basetypes"
-	"github.com/winezer0/parser/languages/langutils/references"
 	"github.com/winezer0/parser/tsemitter"
 )
 
@@ -40,8 +39,7 @@ func TestSQLCallsite_SupabaseRPC(t *testing.T) {
 	em.Result.AddNode(nodeAuto37)
 	em.Result.AddEdge(em.Edge(tsemitter.EdgeSpec{From: em.FileID, To: basetypes.ToNode{ID: nodeAuto37.ID, IsResolved: true}, Kind: basetypes.EdgeDefines, Line: 1}))
 
-	funcRanges := references.BuildFuncRanges(result)
-	callerFor := func(line int) string { return references.FindEnclosingFunc(funcRanges, line) }
+	callerFor := basetypes.BuildFuncRangeIndex(result).FindEnclosingFunc
 	EmitSQLCallsiteEdges(src, callerFor, em)
 
 	targets := sqlCallTargets(result.Edges)
@@ -61,8 +59,7 @@ func TestSQLCallsite_SQLAlchemyFunc(t *testing.T) {
 	em.Result.AddNode(nodeAuto56)
 	em.Result.AddEdge(em.Edge(tsemitter.EdgeSpec{From: em.FileID, To: basetypes.ToNode{ID: nodeAuto56.ID, IsResolved: true}, Kind: basetypes.EdgeDefines, Line: 1}))
 
-	funcRanges := references.BuildFuncRanges(result)
-	callerFor := func(line int) string { return references.FindEnclosingFunc(funcRanges, line) }
+	callerFor := basetypes.BuildFuncRangeIndex(result).FindEnclosingFunc
 	EmitSQLCallsiteEdges(src, callerFor, em)
 
 	targets := sqlCallTargets(result.Edges)
@@ -82,8 +79,7 @@ func TestSQLCallsite_NoMatch(t *testing.T) {
 	em.Result.AddNode(nodeAuto75)
 	em.Result.AddEdge(em.Edge(tsemitter.EdgeSpec{From: em.FileID, To: basetypes.ToNode{ID: nodeAuto75.ID, IsResolved: true}, Kind: basetypes.EdgeDefines, Line: 1}))
 
-	funcRanges := references.BuildFuncRanges(result)
-	callerFor := func(line int) string { return references.FindEnclosingFunc(funcRanges, line) }
+	callerFor := basetypes.BuildFuncRangeIndex(result).FindEnclosingFunc
 	EmitSQLCallsiteEdges(src, callerFor, em)
 
 	targets := sqlCallTargets(result.Edges)
@@ -110,8 +106,8 @@ func TestSQLCallsite_FrameworkLanguagePatterns(t *testing.T) {
 			em := tsemitter.NewNodeEmitter(tsemitter.NodeEmitterConfig{Root: nil, FilePath: tt.file, FileID: tt.file, Language: tt.language, Result: result})
 			fn := em.Node(tsemitter.NodeSpec{Kind: basetypes.KindFunction, Name: "load", StartLine: 1, EndLine: 2})
 			em.Result.AddNode(fn)
-			funcRanges := references.BuildFuncRanges(result)
-			EmitSQLCallsiteEdges([]byte(tt.source), func(line int) string { return references.FindEnclosingFunc(funcRanges, line) }, em)
+			callerFor := basetypes.BuildFuncRangeIndex(result).FindEnclosingFunc
+			EmitSQLCallsiteEdges([]byte(tt.source), callerFor, em)
 			if len(sqlCallTargets(result.Edges)) == 0 {
 				t.Fatalf("missing SQL callsite for %s", tt.name)
 			}

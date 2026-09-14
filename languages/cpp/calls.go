@@ -4,7 +4,7 @@ import (
 	"strings"
 
 	"github.com/winezer0/parser/basetypes"
-	"github.com/winezer0/parser/languages/langutils"
+	"github.com/winezer0/parser/languages/langutils/arity"
 	"github.com/winezer0/parser/tsemitter"
 	sitter "github.com/winezer0/parser/tsitter"
 )
@@ -186,7 +186,7 @@ func cppCallArity(node *sitter.Node) int {
 	if args == nil {
 		return 0
 	}
-	count := langutils.CountArguments(args)
+	count := arity.CountArguments(args)
 	if count == nil || count.Max == nil || *count.Max != count.Min {
 		return -1
 	}

@@ -4,7 +4,9 @@ import (
 	"strings"
 
 	"github.com/winezer0/parser/basetypes"
-	"github.com/winezer0/parser/languages/langutils"
+	"github.com/winezer0/parser/languages/langutils/arity"
+	"github.com/winezer0/parser/languages/langutils/functions"
+	"github.com/winezer0/parser/languages/langutils/packages"
 	"github.com/winezer0/parser/modelutils/callable"
 	"github.com/winezer0/parser/prequery"
 	"github.com/winezer0/parser/tsemitter"
@@ -76,7 +78,7 @@ func (h *GoHandler) Grammar() *tsitter.Language { return golang.GetLanguage() }
 // Implement NodeHandler interface, Pipeline is ready AST + Emitter + Ctx
 func (h *GoHandler) ExtractNodes(src []byte, em *tsemitter.NodeEmitter, ctx *basetypes.HandlerCtx) {
 	// Extract package name
-	em.PkgName = langutils.DerivePackageName(em.FilePath, em.Language, em.Root, src)
+	em.PkgName = packages.DerivePackageName(em.FilePath, em.Language, em.Root, src)
 	imports := make(map[string]string)
 	collectGoImportAliases(em.Root, src, em, imports)
 	wfAlias := goWorkflowReceiverAlias(em.Root, src)
@@ -87,7 +89,7 @@ func (h *GoHandler) ExtractNodes(src []byte, em *tsemitter.NodeEmitter, ctx *bas
 
 	state := &goQueryState{grpcStubVars: make(map[string]string)}
 	h.walkGoQuery(h.qAll, src, em, seenTypeName, paramsByFunc, paramNamesByFunc, imports, tenv, wfAlias, state)
-	functionBodies := langutils.BuildFunctionBodyIndex(em.Root, basetypes.BuildFuncRangeIndex(em.Result), "function_declaration", "method_declaration")
+	functionBodies := functions.BuildFunctionBodyIndex(em.Root, basetypes.BuildFuncRangeIndex(em.Result), "function_declaration", "method_declaration")
 
 	// Build recvNameByID: method node ID -> receiver variable name
 	recvNameByID := map[string]string{}
@@ -228,12 +230,12 @@ func (h *GoHandler) emitGoWrites(writes []goDeferredValueSel, funcRangeIndex *ba
 }
 
 // emitGoFuncDataflows traverses function and method bodies for the requested dataflow mode.
-func (h *GoHandler) emitGoFuncDataflows(result *basetypes.ExtractionResult, src []byte, paramNamesByFunc map[string]map[string]bool, imports map[string]string, em *tsemitter.NodeEmitter, mode goFlowMode, facts *basetypes.FlowFactBuilder, candidates map[string]bool, functionBodies *langutils.FunctionBodyIndex) {
+func (h *GoHandler) emitGoFuncDataflows(result *basetypes.ExtractionResult, src []byte, paramNamesByFunc map[string]map[string]bool, imports map[string]string, em *tsemitter.NodeEmitter, mode goFlowMode, facts *basetypes.FlowFactBuilder, candidates map[string]bool, functionBodies *functions.FunctionBodyIndex) {
 	filePath := em.FilePath
 	topLevelFuncs := make(map[string]struct{})
 	paramIDsByFunc := buildGoParamIDsByFunc(result, filePath)
 	if functionBodies == nil {
-		functionBodies = langutils.BuildFunctionBodyIndex(em.Root, basetypes.BuildFuncRangeIndex(result), "function_declaration", "method_declaration")
+		functionBodies = functions.BuildFunctionBodyIndex(em.Root, basetypes.BuildFuncRangeIndex(result), "function_declaration", "method_declaration")
 	}
 	functionNodes := result.Nodes
 	if result.FileFactIndex != nil {
@@ -287,9 +289,9 @@ func (h *GoHandler) ProcessClosures(src []byte, em *tsemitter.NodeEmitter, ctx *
 		return
 	}
 	imports := *importsPtr
-	functionBodies, _ := basetypes.GetTyped[langutils.FunctionBodyIndex](ctx, goBodiesKey)
+	functionBodies, _ := basetypes.GetTyped[functions.FunctionBodyIndex](ctx, goBodiesKey)
 	if functionBodies == nil {
-		functionBodies = langutils.BuildFunctionBodyIndex(em.Root, basetypes.BuildFuncRangeIndex(em.Result), "function_declaration", "method_declaration")
+		functionBodies = functions.BuildFunctionBodyIndex(em.Root, basetypes.BuildFuncRangeIndex(em.Result), "function_declaration", "method_declaration")
 	}
 	functionNodes := em.Result.Nodes
 	if em.Result.FileFactIndex != nil {
@@ -361,7 +363,7 @@ func (h *GoHandler) ProcessCalls(src []byte, em *tsemitter.NodeEmitter, ctx *bas
 			toNode := basetypes.ToNode{
 				Name: c.method, PkgName: svc,
 				NodeKind: basetypes.KindMethod,
-				ArgCount: langutils.CountFieldArguments(c.callNode, "arguments"),
+				ArgCount: arity.CountFieldArguments(c.callNode, "arguments"),
 			}
 			spec := tsemitter.EdgeSpec{From: callerID, To: toNode, Kind: basetypes.EdgeCalls, Line: c.line, SourceNode: c.callNode, Vias: []string{basetypes.ViaGRPCStub}, Meta: map[string]any{basetypes.MetaGRPCService: svc, basetypes.MetaGRPCMethod: c.method}, Classification: basetypes.TargetClassification{State: basetypes.ResolutionUnresolved, Evidence: basetypes.EvidenceExplicitImport}}
 			h.stampGoReturnUsage(&spec, c, callerID, src, paramNamesByFunc)

@@ -2,7 +2,8 @@ package javascript
 
 import (
 	"github.com/winezer0/parser/basetypes"
-	"github.com/winezer0/parser/languages/langutils"
+	"github.com/winezer0/parser/languages/langutils/arity"
+	"github.com/winezer0/parser/languages/langutils/declare"
 	"github.com/winezer0/parser/tsemitter"
 	sitter "github.com/winezer0/parser/tsitter"
 )
@@ -42,7 +43,7 @@ func (h *JSHandler) emitJSFunctionShapeSubGraph(ownerID string, declNode *sitter
 		}
 		paramID := jsParamNodeID(name, pos, filePath, startLine, int(param.StartPoint().Column), em)
 		meta := map[string]any{basetypes.MetaPosition: pos}
-		for key, value := range langutils.DeclaredTypeMetadata(basetypes.DeclaredTypeRef{
+		for key, value := range declare.DeclaredTypeMetadata(basetypes.DeclaredTypeRef{
 			Annotation: basetypes.TypeAnnotationAbsent,
 			Evidence:   basetypes.TypeEvidence{Level: basetypes.TypeEvidenceUnavailable, Source: "missing_annotation", Language: basetypes.LanguageJavaScript},
 			Reason:     basetypes.TypeDecisionMissingAnnotation,
@@ -86,7 +87,7 @@ func (h *JSHandler) emitJSFunctionShape(node *sitter.Node, src []byte, target *j
 	if params := jsParamNames(callable, src); len(params) > 0 {
 		meta[basetypes.MetaParams] = params
 	}
-	target.ArgCount = langutils.CountFieldParameterRange(callable, "parameters", src)
+	target.ArgCount = arity.CountFieldParameterRange(callable, "parameters", src)
 	if ret := jsReturnType(callable, src); ret != "" {
 		meta[basetypes.MetaReturnType] = ret
 	}
@@ -154,12 +155,12 @@ func jsCallableArgCount(node *sitter.Node, src []byte) *basetypes.ArityRange {
 	}
 	params := callable.ChildByFieldName("parameters")
 	if params != nil {
-		return langutils.CountParameterRange(params, src)
+		return arity.CountParameterRange(params, src)
 	}
 	for index := 0; index < int(callable.NamedChildCount()); index++ {
 		child := callable.NamedChild(index)
 		if child != nil && child.Type() == "formal_parameters" {
-			return langutils.CountParameterRange(child, src)
+			return arity.CountParameterRange(child, src)
 		}
 	}
 	return nil
@@ -171,12 +172,12 @@ func jsCallArgCount(node *sitter.Node) *basetypes.ArityRange {
 	}
 	args := node.ChildByFieldName("arguments")
 	if args != nil {
-		return langutils.CountArguments(args)
+		return arity.CountArguments(args)
 	}
 	for index := 0; index < int(node.NamedChildCount()); index++ {
 		child := node.NamedChild(index)
 		if child != nil && child.Type() == "arguments" {
-			return langutils.CountArguments(child)
+			return arity.CountArguments(child)
 		}
 	}
 	return nil

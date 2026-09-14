@@ -4,7 +4,7 @@ import (
 	"strings"
 
 	"github.com/winezer0/parser/basetypes"
-	"github.com/winezer0/parser/languages/langutils"
+	"github.com/winezer0/parser/languages/langutils/annotations"
 	"github.com/winezer0/parser/tsemitter"
 	sitter "github.com/winezer0/parser/tsitter"
 )
@@ -204,7 +204,7 @@ func (h *TSHandler) emitTSMethodAnnotationEdges(methodNode *sitter.Node, ownerID
 					fn := sub.ChildByFieldName("function")
 					if fn != nil {
 						name := fn.Content(src)
-						args := langutils.ExtractParenArgs(sub.Content(src))
+						args := annotations.ExtractParenArgs(sub.Content(src))
 						emitTSAnnotationEdge(ownerID, name, args, int(sub.StartPoint().Row)+1, em, seen)
 					}
 					break
@@ -231,7 +231,7 @@ func (h *TSHandler) emitTSAnnotationEdges(decorators []*sitter.Node, ownerID str
 			continue
 		}
 		name := fn.Content(src)
-		args := langutils.ExtractParenArgs(call.Content(src))
+		args := annotations.ExtractParenArgs(call.Content(src))
 		emitTSAnnotationEdge(ownerID, name, args, int(dec.StartPoint().Row)+1, em, seen)
 	}
 }
@@ -242,7 +242,7 @@ func emitTSAnnotationEdge(ownerID, name, args string, line int, em *tsemitter.No
 		return
 	}
 	seen[edgeID] = true
-	langutils.EmitAnnotationEdge(ownerID, basetypes.LanguageTypeScript, name, args, line, em, seen)
+	annotations.EmitAnnotationEdge(ownerID, basetypes.LanguageTypeScript, name, args, line, em, seen)
 }
 
 // classDecorators gets the list of class decorators

@@ -2,8 +2,10 @@ package java
 
 import (
 	"github.com/winezer0/parser/basetypes"
-	"github.com/winezer0/parser/languages/langutils"
+	"github.com/winezer0/parser/languages/langutils/arity"
+	"github.com/winezer0/parser/languages/langutils/packages"
 	langreferences "github.com/winezer0/parser/languages/langutils/references"
+	"github.com/winezer0/parser/languages/langutils/returns"
 	"github.com/winezer0/parser/prequery"
 	"github.com/winezer0/parser/tsemitter"
 	"github.com/winezer0/parser/tsitter"
@@ -75,7 +77,7 @@ func (h *JavaHandler) SetTemporalInvokers(invokers, methods []string) {
 
 // ExtractNodes extracts nodes, call edges, field reads/writes, and type environment from Java AST
 func (h *JavaHandler) ExtractNodes(src []byte, em *tsemitter.NodeEmitter, ctx *basetypes.HandlerCtx) {
-	em.PkgName = langutils.DerivePackageName(em.FilePath, em.Language, em.Root, src)
+	em.PkgName = packages.DerivePackageName(em.FilePath, em.Language, em.Root, src)
 
 	st := newJavaExtractState(em, src)
 	h.collectJavaMatches(src, em, st)
@@ -186,9 +188,9 @@ func (h *JavaHandler) handleJavaMethodCallMatch(m prequery.QueryResult, src []by
 		receiver:    m.Captures["callm.receiver"].Text,
 		line:        expr.StartLine + 1,
 		isSelector:  true,
-		returnUsage: langutils.ClassifyReturnUsage(expr.Node, src, langutils.JavaReturnUsageSpec),
+		returnUsage: returns.ClassifyReturnUsage(expr.Node, src, returns.JavaReturnUsageSpec),
 		callNode:    expr.Node,
-		argCount:    langutils.CountFieldArguments(expr.Node, "arguments"),
+		argCount:    arity.CountFieldArguments(expr.Node, "arguments"),
 	}
 	if wf := javaTemporalStartWorkflowName(expr.Node, method, src); wf != "" {
 		dc.tempStartWorkflow = wf
@@ -225,9 +227,9 @@ func (h *JavaHandler) handleJavaPlainCallMatch(m prequery.QueryResult, src []byt
 	st.calls = append(st.calls, javaDeferredCall{
 		name:        m.Captures["call.name"].Text,
 		line:        expr.StartLine + 1,
-		returnUsage: langutils.ClassifyReturnUsage(expr.Node, src, langutils.JavaReturnUsageSpec),
+		returnUsage: returns.ClassifyReturnUsage(expr.Node, src, returns.JavaReturnUsageSpec),
 		callNode:    expr.Node,
-		argCount:    langutils.CountFieldArguments(expr.Node, "arguments"),
+		argCount:    arity.CountFieldArguments(expr.Node, "arguments"),
 	})
 	return true
 }

@@ -3,7 +3,7 @@ package jsts
 import (
 	"regexp"
 
-	"github.com/winezer0/parser/languages/langutils"
+	"github.com/winezer0/parser/languages/langutils/srcutils"
 )
 
 var (
@@ -41,7 +41,7 @@ func DetectJSRealtimeEvents(src []byte) []PubsubEvent {
 				Transport: transport,
 				Topic:     topic,
 				Method:    "new " + transport,
-				Line:      langutils.LineAt(src, m[0]),
+				Line:      srcutils.LineAt(src, m[0]),
 			})
 		}
 	}

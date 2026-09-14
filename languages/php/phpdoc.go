@@ -5,7 +5,8 @@ import (
 	"strings"
 
 	"github.com/winezer0/parser/basetypes"
-	"github.com/winezer0/parser/languages/langutils"
+	"github.com/winezer0/parser/languages/langutils/declare"
+	"github.com/winezer0/parser/languages/langutils/docs"
 	"github.com/winezer0/parser/tsemitter"
 	sitter "github.com/winezer0/parser/tsitter"
 )
@@ -99,7 +100,7 @@ func extractPHPDocAbove(src []byte, startRow0 int) string {
 			}
 			inBlock = true
 			if len(body) != 0 {
-				collected = append(collected, langutils.StripBlockStarLineBytes(body))
+				collected = append(collected, docs.StripBlockStarLineBytes(body))
 			}
 			continue
 		}
@@ -108,11 +109,11 @@ func extractPHPDocAbove(src []byte, startRow0 int) string {
 				body := bytes.TrimPrefix(trimmed, blockStart)
 				body = bytes.TrimSpace(body)
 				if len(body) != 0 {
-					collected = append(collected, langutils.StripBlockStarLineBytes(body))
+					collected = append(collected, docs.StripBlockStarLineBytes(body))
 				}
 				goto done
 			}
-			collected = append(collected, langutils.StripBlockStarLineBytes(trimmed))
+			collected = append(collected, docs.StripBlockStarLineBytes(trimmed))
 			continue
 		}
 		if len(trimmed) == 0 {
@@ -121,7 +122,7 @@ func extractPHPDocAbove(src []byte, startRow0 int) string {
 			}
 			goto done
 		}
-		if len(collected) == 0 && langutils.IsDocWrapperLine(trimmed) {
+		if len(collected) == 0 && docs.IsDocWrapperLine(trimmed) {
 			continue
 		}
 		goto done
@@ -155,7 +156,7 @@ func (h *PhpHandler) emitPHPDocCallableTypeEdges(node *sitter.Node, src []byte, 
 			continue
 		}
 		ref := phpDeclaredTypeRef(p.typ, basetypes.TypeEvidenceAnnotated, "doc_annotation")
-		langutils.MustEmitDeclaredTypeEdge(em, langutils.DeclaredTypeEdgeSpec{
+		declare.MustEmitDeclaredTypeEdge(em, declare.DeclaredTypeEdgeSpec{
 			From: paramID, Kind: basetypes.EdgeTypedAs,
 			Ref:  ref,
 			Line: line, Origin: basetypes.OriginASTInferred,
@@ -165,7 +166,7 @@ func (h *PhpHandler) emitPHPDocCallableTypeEdges(node *sitter.Node, src []byte, 
 	if pinfo.returnType != "" && !phpHasDeclaredTypeEdge(em.Result, ownerID, basetypes.EdgeReturns) {
 		position := 0
 		ref := phpDeclaredTypeRef(pinfo.returnType, basetypes.TypeEvidenceAnnotated, "doc_annotation")
-		langutils.MustEmitDeclaredTypeEdge(em, langutils.DeclaredTypeEdgeSpec{
+		declare.MustEmitDeclaredTypeEdge(em, declare.DeclaredTypeEdgeSpec{
 			From: ownerID, Kind: basetypes.EdgeReturns,
 			Ref:  ref,
 			Line: line, ReturnPosition: &position, Origin: basetypes.OriginASTInferred,

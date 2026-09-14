@@ -4,7 +4,7 @@ import (
 	"regexp"
 
 	"github.com/winezer0/parser/basetypes"
-	"github.com/winezer0/parser/languages/langutils"
+	"github.com/winezer0/parser/languages/langutils/srcutils"
 	"github.com/winezer0/parser/tsemitter"
 )
 
@@ -48,7 +48,7 @@ func mineRNNativeEmits(src []byte, re *regexp.Regexp, callerLookup func(line int
 		if name == "" {
 			continue
 		}
-		line := langutils.LineAt(src, m[0])
+		line := srcutils.LineAt(src, m[0])
 		caller := callerLookup(line)
 		if caller == "" {
 			continue

@@ -2,7 +2,7 @@ package python
 
 import (
 	"github.com/winezer0/parser/basetypes"
-	"github.com/winezer0/parser/languages/langutils"
+	"github.com/winezer0/parser/languages/langutils/functions"
 	"github.com/winezer0/parser/tsemitter"
 	sitter "github.com/winezer0/parser/tsitter"
 )
@@ -35,7 +35,7 @@ type pyFlowWalker struct {
 	facts          *basetypes.FlowFactBuilder
 }
 
-func (h *PyHandler) emitPyDataflow(em *tsemitter.NodeEmitter, src []byte, mode pyFlowMode, facts *basetypes.FlowFactBuilder, candidates map[string]bool, functionBodies *langutils.FunctionBodyIndex) {
+func (h *PyHandler) emitPyDataflow(em *tsemitter.NodeEmitter, src []byte, mode pyFlowMode, facts *basetypes.FlowFactBuilder, candidates map[string]bool, functionBodies *functions.FunctionBodyIndex) {
 	filePath := em.FilePath
 	result := em.Result
 	root := em.Root
@@ -44,7 +44,7 @@ func (h *PyHandler) emitPyDataflow(em *tsemitter.NodeEmitter, src []byte, mode p
 	}
 	funcRangeIndex := basetypes.BuildFuncRangeIndex(result)
 	if functionBodies == nil {
-		functionBodies = langutils.BuildFunctionBodyIndex(root, funcRangeIndex, "function_definition")
+		functionBodies = functions.BuildFunctionBodyIndex(root, funcRangeIndex, "function_definition")
 	}
 	for _, ownerID := range functionBodies.Order {
 		entry := functionBodies.ByID[ownerID]

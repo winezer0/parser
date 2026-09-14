@@ -4,7 +4,8 @@ import (
 	"strings"
 
 	"github.com/winezer0/parser/basetypes"
-	"github.com/winezer0/parser/languages/langutils"
+	"github.com/winezer0/parser/languages/langutils/functions"
+	"github.com/winezer0/parser/languages/langutils/packages"
 	"github.com/winezer0/parser/prequery"
 	"github.com/winezer0/parser/tsemitter"
 	"github.com/winezer0/parser/tsitter"
@@ -23,7 +24,7 @@ type rustHandlerContext struct {
 	indexReads     []rustDeferredRead
 	indexWrites    []rustDeferredWrite
 	hasAxumImport  bool
-	functionBodies *langutils.FunctionBodyIndex
+	functionBodies *functions.FunctionBodyIndex
 }
 
 const rustCtxKey = "rustHandlerContext"
@@ -60,13 +61,13 @@ func (h *RustHandler) Grammar() *tsitter.Language { return rust.GetLanguage() }
 // Receives the pre-created emitter and context from Pipeline, controls the EachMatch dispatch flow
 func (h *RustHandler) ExtractNodes(src []byte, em *tsemitter.NodeEmitter, ctx *basetypes.HandlerCtx) {
 	// TODO In the future, derive crate name from Cargo.toml instead of file path inference
-	em.PkgName = langutils.DerivePackageName(em.FilePath, em.Language, em.Root, src)
+	em.PkgName = packages.DerivePackageName(em.FilePath, em.Language, em.Root, src)
 
 	hc := newRustHandlerContext()
 	hc.hasAxumImport = strings.Contains(string(src), "use axum")
 	h.collectRustMatches(src, em, hc)
 
-	hc.functionBodies = langutils.BuildFunctionBodyIndex(em.Root, basetypes.BuildFuncRangeIndex(em.Result), "function_item", "function_signature_item")
+	hc.functionBodies = functions.BuildFunctionBodyIndex(em.Root, basetypes.BuildFuncRangeIndex(em.Result), "function_item", "function_signature_item")
 
 	ctx.Set(rustCtxKey, hc)
 }
@@ -164,7 +165,7 @@ func handleRustCallMatch(m prequery.QueryResult, src []byte, hc *rustHandlerCont
 		hc.calls = append(hc.calls, rustPathCall(m, src))
 	case m.Captures["call.expr"] != nil:
 		expr := m.Captures["call.expr"]
-		hc.calls = append(hc.calls, rustDeferredCall{name: m.Captures["call.name"].Text, line: expr.StartLine + 1})
+		hc.calls = append(hc.calls, rustDeferredCall{name: m.Captures["call.name"].Text, line: expr.StartLine + 1, node: expr.Node})
 	default:
 		return false
 	}
@@ -199,7 +200,7 @@ func rustSelectorCall(m prequery.QueryResult) rustDeferredCall {
 
 func rustPathCall(m prequery.QueryResult, src []byte) rustDeferredCall {
 	expr := m.Captures["callp.expr"]
-	c := rustDeferredCall{name: m.Captures["callp.name"].Text, line: expr.StartLine + 1}
+	c := rustDeferredCall{name: m.Captures["callp.name"].Text, line: expr.StartLine + 1, node: expr.Node}
 	if expr.Node != nil {
 		if fn := expr.Node.ChildByFieldName("function"); fn != nil {
 			c.path = fn.Content(src)
@@ -375,11 +376,11 @@ func (h *RustHandler) ProcessClosures(src []byte, em *tsemitter.NodeEmitter, ctx
 }
 
 // rustFunctionBodies returns the handler's one-pass function body index.
-func (h *RustHandler) rustFunctionBodies(em *tsemitter.NodeEmitter, ctx *basetypes.HandlerCtx) *langutils.FunctionBodyIndex {
+func (h *RustHandler) rustFunctionBodies(em *tsemitter.NodeEmitter, ctx *basetypes.HandlerCtx) *functions.FunctionBodyIndex {
 	if ctx != nil {
 		if hc, ok := basetypes.GetTyped[rustHandlerContext](ctx, rustCtxKey); ok && hc != nil && hc.functionBodies != nil {
 			return hc.functionBodies
 		}
 	}
-	return langutils.BuildFunctionBodyIndex(em.Root, basetypes.BuildFuncRangeIndex(em.Result), "function_item", "function_signature_item")
+	return functions.BuildFunctionBodyIndex(em.Root, basetypes.BuildFuncRangeIndex(em.Result), "function_item", "function_signature_item")
 }

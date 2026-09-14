@@ -5,7 +5,7 @@ import (
 	"strings"
 
 	"github.com/winezer0/parser/basetypes"
-	"github.com/winezer0/parser/languages/langutils"
+	"github.com/winezer0/parser/languages/langutils/srcutils"
 	"github.com/winezer0/parser/tsemitter"
 )
 
@@ -50,7 +50,7 @@ func (h *GoHandler) emitGoGorillaRoutes(src []byte, imports map[string]string, f
 			methods = []string{"ANY"}
 		}
 		path = joinGoRouterPrefix(prefixes[receiverMatch[1]], path)
-		line := langutils.LineAt(src, callStart)
+		line := srcutils.LineAt(src, callStart)
 		for _, method := range methods {
 			events = append(events, goGinEvent{method: method, path: path, line: line, handlers: handlers, framework: basetypes.FrameworkGorillaMux, router: receiverMatch[1]})
 		}

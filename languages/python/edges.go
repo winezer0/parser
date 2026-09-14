@@ -5,7 +5,9 @@ import (
 	"strings"
 
 	"github.com/winezer0/parser/basetypes"
-	"github.com/winezer0/parser/languages/langutils"
+	"github.com/winezer0/parser/languages/langutils/arity"
+	"github.com/winezer0/parser/languages/langutils/callsutils"
+	"github.com/winezer0/parser/languages/langutils/returns"
 	"github.com/winezer0/parser/modelutils/dynamicdispatch"
 	"github.com/winezer0/parser/tsemitter"
 	sitter "github.com/winezer0/parser/tsitter"
@@ -25,7 +27,7 @@ type pyDeferredCall struct {
 }
 
 func pyCallArgCount(callNode *sitter.Node) *basetypes.ArityRange {
-	return langutils.CountFieldArguments(callNode, "arguments")
+	return arity.CountFieldArguments(callNode, "arguments")
 }
 
 func (h *PyHandler) resolveCallEdges(
@@ -134,7 +136,7 @@ func (h *PyHandler) resolveAttrCall(
 	} else if recvType := pyReceiverFieldCallType(c, callerID, result); recvType != "" {
 		basetypes.StampReceiverTypeEvidence(meta, result, recvType, basetypes.ReceiverEvidenceTyped)
 	}
-	chainType := langutils.ResolveChainType(c.receiver, tenv, result)
+	chainType := callsutils.ResolveChainType(c.receiver, tenv, result)
 	if chainType != "" {
 		meta[basetypes.MetaChainType] = chainType
 	}
@@ -330,7 +332,7 @@ func pyReturnUsageMeta(meta map[string]any, callNode *sitter.Node, src []byte) m
 	if callNode == nil {
 		return meta
 	}
-	usage := langutils.ClassifyReturnUsage(callNode, src, langutils.PyReturnUsageSpec)
+	usage := returns.ClassifyReturnUsage(callNode, src, returns.PyReturnUsageSpec)
 	if usage == "" {
 		return meta
 	}

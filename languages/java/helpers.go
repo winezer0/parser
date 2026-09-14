@@ -4,7 +4,7 @@ import (
 	"strings"
 
 	"github.com/winezer0/parser/basetypes"
-	"github.com/winezer0/parser/languages/langutils"
+	"github.com/winezer0/parser/languages/langutils/callsutils"
 	sitter "github.com/winezer0/parser/tsitter"
 )
 
@@ -79,7 +79,7 @@ func (h *JavaHandler) resolveJavaCallReceiverType(receiver string, callNode *sit
 		return recvType, basetypes.ReceiverEvidenceTyped
 	}
 	if strings.Contains(receiver, ".") || strings.Contains(receiver, "(") {
-		if chainType := langutils.ResolveChainType(receiver, tenv, result); chainType != "" {
+		if chainType := callsutils.ResolveChainType(receiver, tenv, result); chainType != "" {
 			return chainType, basetypes.ReceiverEvidenceNone
 		}
 	}

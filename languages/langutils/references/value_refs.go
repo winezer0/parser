@@ -73,35 +73,6 @@ func IsDistinctiveConstName(name string) bool {
 	return false
 }
 
-// FuncRange is a line-range helper type used to find the function containing a given line number.
-type FuncRange = basetypes.FuncRange
-
-// BuildFuncRanges builds a list of function/method line ranges.
-func BuildFuncRanges(result *basetypes.ExtractionResult) []FuncRange {
-	index := basetypes.BuildFuncRangeIndex(result)
-	if index == nil {
-		return nil
-	}
-	return index.Ranges()
-}
-
-// FindEnclosingFunc finds the function containing the given line number.
-// If multiple functions contain the line (nested functions), it returns the one with the smallest range (the innermost function).
-func FindEnclosingFunc(ranges []FuncRange, line int) string {
-	var bestID string
-	bestSize := int(^uint(0) >> 1) // MaxInt
-	for _, r := range ranges {
-		if line >= r.StartLine && line <= r.EndLine {
-			size := r.EndLine - r.StartLine
-			if size < bestSize {
-				bestSize = size
-				bestID = r.ID
-			}
-		}
-	}
-	return bestID
-}
-
 // WalkNodes performs a generic preorder traversal of tree-sitter nodes.
 func WalkNodes(n *sitter.Node, visit func(*sitter.Node)) {
 	if n == nil {
@@ -116,14 +87,4 @@ func WalkNodes(n *sitter.Node, visit func(*sitter.Node)) {
 // walkNodes is the internal version for langutils use.
 func walkNodes(n *sitter.Node, visit func(*sitter.Node)) {
 	WalkNodes(n, visit)
-}
-
-// buildFuncRanges is the internal version for langutils use.
-func buildFuncRanges(result *basetypes.ExtractionResult) []FuncRange {
-	return BuildFuncRanges(result)
-}
-
-// findEnclosingFunc is the internal version for langutils use.
-func findEnclosingFunc(ranges []FuncRange, line int) string {
-	return FindEnclosingFunc(ranges, line)
 }

@@ -6,7 +6,7 @@ import (
 
 	"github.com/winezer0/parser/basetypes"
 	"github.com/winezer0/parser/graphrelations"
-	"github.com/winezer0/parser/languages/langutils"
+	"github.com/winezer0/parser/languages/langutils/srcutils"
 	"github.com/winezer0/parser/tsemitter"
 )
 
@@ -22,7 +22,7 @@ func (h *RustHandler) emitActixBuilderRoutes(src []byte, em *tsemitter.NodeEmitt
 		path := text[match[2]:match[3]]
 		method := strings.ToUpper(text[match[6]:match[7]])
 		handler := text[match[8]:match[9]]
-		line := langutils.LineAt(src, match[0])
+		line := srcutils.LineAt(src, match[0])
 		callerID := funcRanges.FindEnclosingFunc(line)
 		if callerID == "" || path == "" || !strings.HasPrefix(path, "/") {
 			continue

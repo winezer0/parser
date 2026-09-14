@@ -6,7 +6,7 @@ import (
 
 	"github.com/winezer0/parser/basetypes"
 	"github.com/winezer0/parser/graphrelations"
-	"github.com/winezer0/parser/languages/langutils"
+	"github.com/winezer0/parser/languages/langutils/srcutils"
 	"github.com/winezer0/parser/tsemitter"
 )
 
@@ -41,7 +41,7 @@ func (h *CSharpHandler) ProcessPubSub(src []byte, em *tsemitter.NodeEmitter, ctx
 					method string
 					role   string
 					line   int
-				}{topic: topic, method: method, role: graphrelations.PubSubRoleForMethod(method), line: langutils.LineAt(src, strings.Index(text, trimmed))})
+				}{topic: topic, method: method, role: graphrelations.PubSubRoleForMethod(method), line: srcutils.LineAt(src, strings.Index(text, trimmed))})
 				break
 			}
 		}

@@ -3,7 +3,7 @@ package parserowned
 import (
 	"github.com/winezer0/parser/basetypes"
 	"github.com/winezer0/parser/langmeta/system"
-	"github.com/winezer0/parser/languages/langutils"
+	"github.com/winezer0/parser/languages/langutils/callsutils"
 	"github.com/winezer0/parser/modelutils/dynamicdispatch"
 	"github.com/winezer0/parser/tsemitter"
 )
@@ -127,7 +127,7 @@ func (m *parserOwnedNodeMaterializer) withSystemEvidence(tn basetypes.ToNode) (b
 	if tn.PkgName != "" || m == nil || m.em == nil || m.em.Result == nil {
 		return tn, ""
 	}
-	name := langutils.BuiltinFunctionName(nonEmptyString(tn.Method, tn.Name))
+	name := callsutils.BuiltinFunctionName(nonEmptyString(tn.Method, tn.Name))
 	kind := tn.NodeKind
 	if kind == basetypes.KindMethod {
 		kind = basetypes.KindFunction

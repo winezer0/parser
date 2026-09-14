@@ -4,10 +4,22 @@ import (
 	"strings"
 
 	"github.com/winezer0/parser/basetypes"
-	"github.com/winezer0/parser/languages/langutils"
+	"github.com/winezer0/parser/languages/langutils/arity"
+	"github.com/winezer0/parser/languages/langutils/docs"
 	"github.com/winezer0/parser/tsemitter"
 	sitter "github.com/winezer0/parser/tsitter"
 )
+
+// pyVisibilityByUnderscore returns "private" (leading underscore) or "public".
+func pyVisibilityByUnderscore(name string) string {
+	if name == "" {
+		return ""
+	}
+	if name[0] == '_' {
+		return basetypes.VisibilityPrivate
+	}
+	return basetypes.VisibilityPublic
+}
 
 func (h *PyHandler) emitFunction(
 	defNode *sitter.Node, src []byte,
@@ -23,7 +35,7 @@ func (h *PyHandler) emitFunction(
 	endLine := int(defNode.EndPoint().Row) + 1
 
 	doc := extractPythonDoc(defNode, src)
-	visibility := langutils.VisibilityByUnderscore(name)
+	visibility := pyVisibilityByUnderscore(name)
 
 	className, classLine := pyDirectClassParent(defNode, src)
 	if className != "" {
@@ -56,13 +68,6 @@ func (h *PyHandler) emitMethodNode(
 	if doc != "" {
 		meta[basetypes.MetaDoc] = doc
 	}
-	body := defNode.ChildByFieldName("body")
-	if body != nil {
-		cyc, cog, loop := langutils.BodyComplexityMetrics(body, basetypes.LanguagePython)
-		if cyc > 1 || cog > 1 || loop > 0 {
-			langutils.ApplyComplexityMeta(meta, cyc, cog, loop)
-		}
-	}
 	nodeAuto63 := em.Node(tsemitter.NodeSpec{Kind: basetypes.KindMethod, Name: name, StartLine: startLine, StartCol: int(defNode.StartPoint().Column), EndLine: endLine, EndCol: int(defNode.EndPoint().Column), TypeName: className, Meta: meta, ArgCount: countPyMethodArgs(defNode, src)})
 	em.Result.AddNode(nodeAuto63)
 	em.Result.AddEdge(em.Edge(tsemitter.EdgeSpec{From: em.FileID, To: basetypes.ToNode{ID: nodeAuto63.ID, IsResolved: true}, Kind: basetypes.EdgeDefines, Line: startLine}))
@@ -84,6 +89,7 @@ func (h *PyHandler) emitMethodNode(
 	em.Result.AddEdge(em.Edge(tsemitter.EdgeSpec{From: id, To: basetypes.ToNode{ID: typeID, IsResolved: true}, Kind: basetypes.EdgeMemberOf, Line: startLine}))
 	h.emitPyAnnotationEdges(defNode, id, startLine, src, em, annotationSeen)
 	h.emitPyFunctionShape(id, defNode, src, em, startLine)
+	body := defNode.ChildByFieldName("body")
 	if body != nil {
 		h.emitPyAsyncSpawns(id, body, src, em)
 	}
@@ -101,7 +107,7 @@ func (h *PyHandler) emitFunctionNode(
 		return ""
 	}
 	if doc == "" && src != nil {
-		doc = langutils.ExtractDocAbove(src, int(defNode.StartPoint().Row), langutils.DocLangHash)
+		doc = docs.ExtractDocAbove(src, int(defNode.StartPoint().Row), docs.DocLangHash)
 	}
 	returnType := pyReturnTypeRaw(defNode, src)
 	meta := map[string]any{
@@ -114,19 +120,13 @@ func (h *PyHandler) emitFunctionNode(
 	if doc != "" {
 		meta[basetypes.MetaDoc] = doc
 	}
-	body := defNode.ChildByFieldName("body")
-	if body != nil {
-		cyc, cog, loop := langutils.BodyComplexityMetrics(body, basetypes.LanguagePython)
-		if cyc > 1 || cog > 1 || loop > 0 {
-			langutils.ApplyComplexityMeta(meta, cyc, cog, loop)
-		}
-	}
-	nodeAuto115 := em.Node(tsemitter.NodeSpec{Kind: basetypes.KindFunction, Name: name, StartLine: startLine, StartCol: int(defNode.StartPoint().Column), EndLine: endLine, EndCol: int(defNode.EndPoint().Column), TypeName: "", Meta: meta, ArgCount: langutils.CountFieldParameterRange(defNode, "parameters", src)})
+	nodeAuto115 := em.Node(tsemitter.NodeSpec{Kind: basetypes.KindFunction, Name: name, StartLine: startLine, StartCol: int(defNode.StartPoint().Column), EndLine: endLine, EndCol: int(defNode.EndPoint().Column), TypeName: "", Meta: meta, ArgCount: arity.CountFieldParameterRange(defNode, "parameters", src)})
 	em.Result.AddNode(nodeAuto115)
 	em.Result.AddEdge(em.Edge(tsemitter.EdgeSpec{From: em.FileID, To: basetypes.ToNode{ID: nodeAuto115.ID, IsResolved: true}, Kind: basetypes.EdgeDefines, Line: startLine}))
 	id := nodeAuto115.ID
 	h.emitPyAnnotationEdges(defNode, id, startLine, src, em, annotationSeen)
 	h.emitPyFunctionShape(id, defNode, src, em, startLine)
+	body := defNode.ChildByFieldName("body")
 	if body != nil {
 		h.emitPyAsyncSpawns(id, body, src, em)
 	}
@@ -164,7 +164,7 @@ func (h *PyHandler) emitClass(
 		h.emitPyAnnotationEdges(classNode, id, startLine, src, em, annotationSeen)
 		return ""
 	}
-	meta := map[string]any{basetypes.MetaVisibility: langutils.VisibilityByUnderscore(name)}
+	meta := map[string]any{basetypes.MetaVisibility: pyVisibilityByUnderscore(name)}
 	if doc := extractPythonDoc(classNode, src); doc != "" {
 		meta[basetypes.MetaDoc] = doc
 	}
@@ -196,7 +196,7 @@ func (h *PyHandler) emitTopLevelVar(
 	if !em.TryAdd(em.DupeKey(name)) {
 		return
 	}
-	meta := map[string]any{basetypes.MetaVisibility: langutils.VisibilityByUnderscore(name)}
+	meta := map[string]any{basetypes.MetaVisibility: pyVisibilityByUnderscore(name)}
 	nodeAuto192 := em.Node(tsemitter.NodeSpec{Kind: basetypes.KindVariable, Name: name, StartLine: startLine, StartCol: int(varNode.StartPoint().Column), EndLine: endLine, EndCol: int(varNode.EndPoint().Column), TypeName: "", Meta: meta, ArgCount: nil})
 	em.Result.AddNode(nodeAuto192)
 	em.Result.AddEdge(em.Edge(tsemitter.EdgeSpec{From: em.FileID, To: basetypes.ToNode{ID: nodeAuto192.ID, IsResolved: true}, Kind: basetypes.EdgeDefines, Line: startLine}))
@@ -219,7 +219,7 @@ func extractPythonDoc(defNode *sitter.Node, src []byte) string {
 			}
 			innerType := inner.Type()
 			if innerType == "string" || innerType == "concatenated_string" || innerType == "parenthesized_string" {
-				return langutils.ExtractPyDocstring(inner.Content(src))
+				return docs.ExtractPyDocstring(inner.Content(src))
 			}
 		}
 	}

@@ -6,7 +6,7 @@ import (
 
 	"github.com/winezer0/parser/basetypes"
 	"github.com/winezer0/parser/graphrelations"
-	"github.com/winezer0/parser/languages/langutils"
+	"github.com/winezer0/parser/languages/langutils/srcutils"
 	"github.com/winezer0/parser/tsemitter"
 	sitter "github.com/winezer0/parser/tsitter"
 )
@@ -173,7 +173,7 @@ func (h *GoHandler) mineGinMiddleware(src []byte, em *tsemitter.NodeEmitter, ctx
 	}
 	if hasDispatch {
 		for _, m := range ginDispatchRe.FindAllIndex(src, -1) {
-			n := nodeByID[funcRangeIndex.FindEnclosingFunc(langutils.LineAt(src, m[0]))]
+			n := nodeByID[funcRangeIndex.FindEnclosingFunc(srcutils.LineAt(src, m[0]))]
 			if n == nil {
 				continue
 			}
@@ -190,7 +190,7 @@ func (h *GoHandler) mineGinMiddleware(src []byte, em *tsemitter.NodeEmitter, ctx
 			if len(names) == 0 {
 				continue
 			}
-			n := nodeByID[funcRangeIndex.FindEnclosingFunc(langutils.LineAt(src, m[0]))]
+			n := nodeByID[funcRangeIndex.FindEnclosingFunc(srcutils.LineAt(src, m[0]))]
 			if n == nil {
 				continue
 			}

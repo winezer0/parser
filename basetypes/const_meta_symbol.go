@@ -39,10 +39,6 @@ const (
 	MetaMemberCount         = "member_count"          // Member count.
 
 	// Boolean classification markers.
-	MetaIsTest             = "is_test"              // Whether the node or edge is test-related; true means test code.
-	MetaTestRole           = "test_role"            // Test role such as case, suite, or assertion; example: test_case.
-	MetaTestRunner         = "test_runner"          // Test runner marker; example: go_test/jest.
-	MetaIsTestFile         = "is_test_file"         // Whether the file is a test file, such as xxx_test.go or *.test.ts.
 	MetaIsStatic           = "is_static"            // Whether the node is a static member.
 	MetaIsExported         = "is_exported"          // Whether the declaration is explicitly exported by its source language.
 	MetaIsClosure          = "is_closure"           // Marks a closure or anonymous function node.

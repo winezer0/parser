@@ -5,7 +5,8 @@ import (
 	"unicode"
 
 	"github.com/winezer0/parser/basetypes"
-	"github.com/winezer0/parser/languages/langutils"
+	"github.com/winezer0/parser/languages/langutils/functions"
+	"github.com/winezer0/parser/languages/langutils/packages"
 	"github.com/winezer0/parser/prequery"
 	"github.com/winezer0/parser/tsemitter"
 	"github.com/winezer0/parser/tsitter"
@@ -20,7 +21,7 @@ type ktHandlerContext struct {
 	calls          []kotlinDeferredCall
 	reads          []kotlinDeferredRead
 	writes         []kotlinDeferredWrite
-	functionBodies *langutils.FunctionBodyIndex
+	functionBodies *functions.FunctionBodyIndex
 }
 
 const ktCtxKey = "ktHandlerContext"
@@ -56,7 +57,7 @@ func (h *KtHandler) Grammar() *tsitter.Language { return kotlin.GetLanguage() }
 
 // ExtractNodes extracts graph nodes and edges from Kotlin source files
 func (h *KtHandler) ExtractNodes(src []byte, em *tsemitter.NodeEmitter, ctx *basetypes.HandlerCtx) {
-	em.PkgName = langutils.DerivePackageName(em.FilePath, em.Language, em.Root, src)
+	em.PkgName = packages.DerivePackageName(em.FilePath, em.Language, em.Root, src)
 
 	annotationSeen := make(map[string]bool)
 	tenv := make(typeEnv)
@@ -164,7 +165,7 @@ func (h *KtHandler) ExtractNodes(src []byte, em *tsemitter.NodeEmitter, ctx *bas
 			}
 		}
 	})
-	functionBodies := langutils.BuildFunctionBodyIndexWithResolver(em.Root, basetypes.BuildFuncRangeIndex(em.Result), findKotlinFunctionBody, "function_declaration")
+	functionBodies := functions.BuildFunctionBodyIndexWithResolver(em.Root, basetypes.BuildFuncRangeIndex(em.Result), findKotlinFunctionBody, "function_declaration")
 
 	ctx.Set(ktCtxKey, &ktHandlerContext{
 		annotationSeen: annotationSeen,
@@ -237,13 +238,13 @@ func (h *KtHandler) ProcessClosures(src []byte, em *tsemitter.NodeEmitter, ctx *
 }
 
 // kotlinFunctionBodies returns the handler's one-pass function body index.
-func (h *KtHandler) kotlinFunctionBodies(em *tsemitter.NodeEmitter, ctx *basetypes.HandlerCtx) *langutils.FunctionBodyIndex {
+func (h *KtHandler) kotlinFunctionBodies(em *tsemitter.NodeEmitter, ctx *basetypes.HandlerCtx) *functions.FunctionBodyIndex {
 	if ctx != nil {
 		if hc, ok := basetypes.GetTyped[ktHandlerContext](ctx, ktCtxKey); ok && hc != nil && hc.functionBodies != nil {
 			return hc.functionBodies
 		}
 	}
-	return langutils.BuildFunctionBodyIndexWithResolver(em.Root, basetypes.BuildFuncRangeIndex(em.Result), findKotlinFunctionBody, "function_declaration")
+	return functions.BuildFunctionBodyIndexWithResolver(em.Root, basetypes.BuildFuncRangeIndex(em.Result), findKotlinFunctionBody, "function_declaration")
 }
 
 // ProcessFramework emits Kotlin framework semantic edges (Spring/Ktor)

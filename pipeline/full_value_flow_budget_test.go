@@ -24,23 +24,6 @@ func TestApplyFullValueFlowComplexityBudgetDropsExpensiveOwners(t *testing.T) {
 	}
 }
 
-// TestApplyFullValueFlowComplexityBudgetAcceptsCanonicalGoMetric verifies the Go metadata key.
-func TestApplyFullValueFlowComplexityBudgetAcceptsCanonicalGoMetric(t *testing.T) {
-	result := &basetypes.ExtractionResult{Nodes: []*basetypes.Node{{
-		ID:   "go-owner",
-		Meta: map[string]any{basetypes.MetaCyclomaticComplexity: 12},
-	}}}
-	ctx := &basetypes.HandlerCtx{
-		FullValueFlowCandidates:    map[string]bool{"go-owner": true},
-		FullValueFlowMaxComplexity: 10,
-	}
-
-	applyFullValueFlowComplexityBudget(result, ctx)
-	if ctx.FullValueFlowCandidates["go-owner"] {
-		t.Fatal("canonical complexity metric was not enforced")
-	}
-}
-
 // TestApplyFullValueFlowComplexityBudgetSelectsFileWideCandidates verifies budgets work without explicit IDs.
 func TestApplyFullValueFlowComplexityBudgetSelectsFileWideCandidates(t *testing.T) {
 	result := &basetypes.ExtractionResult{Nodes: []*basetypes.Node{

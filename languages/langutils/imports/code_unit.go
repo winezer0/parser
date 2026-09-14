@@ -11,7 +11,10 @@ import (
 // The returned data type remains owned by basetypes because it is part of the extraction contract.
 func ImportCodeUnitHint(language, importPath, importedName, bindingKind string) basetypes.CodeUnitHint {
 	logicalPath := normalizeImportUnitPath(language, importPath)
-	kind := importUnitKind(language, bindingKind)
+	if strings.EqualFold(language, basetypes.LanguagePHP) && bindingKind == basetypes.ImportBindingKindInclude {
+		logicalPath = normalizeImportFilePath(importPath)
+	}
+	kind := importUnitKind(language)
 	if importBindingNamesSymbol(bindingKind) && importedName != "" && importedName != "*" {
 		logicalPath = trimImportUnitSymbol(logicalPath, importedName)
 	}
@@ -22,6 +25,11 @@ func ImportCodeUnitHint(language, importPath, importedName, bindingKind string) 
 		UnitKind: kind, LogicalPath: logicalPath,
 		DisplayName: importUnitDisplayName(logicalPath),
 	}
+}
+
+func normalizeImportFilePath(value string) string {
+	value = strings.ReplaceAll(strings.Trim(strings.TrimSpace(value), "\"'`"), "\\", "/")
+	return strings.TrimPrefix(path.Clean(value), "./")
 }
 
 // CodeUnitLanguageFamily returns the identity family used by interoperable languages.
@@ -38,15 +46,12 @@ func CodeUnitLanguageFamily(language string) string {
 	}
 }
 
-func importUnitKind(language, bindingKind string) string {
+func importUnitKind(language string) string {
 	language = strings.ToLower(language)
 	switch language {
 	case basetypes.LanguageGo:
 		return basetypes.CodeUnitKindPackage
 	case basetypes.LanguageJava, basetypes.LanguageKotlin, basetypes.LanguageCSharp, basetypes.LanguagePHP:
-		if language == basetypes.LanguagePHP && bindingKind == basetypes.ImportBindingKindInclude {
-			return basetypes.CodeUnitKindModule
-		}
 		return basetypes.CodeUnitKindNamespace
 	case basetypes.LanguageRust:
 		return basetypes.CodeUnitKindModule

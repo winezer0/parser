@@ -208,18 +208,6 @@ func canonicalizeGoTypeRef(raw string) string {
 	return strings.TrimSpace(s)
 }
 
-// isExternalGoImport determines whether the import path is an external package (non-standard library)
-func isExternalGoImport(path string) bool {
-	if path == "" {
-		return false
-	}
-	first := path
-	if i := strings.Index(path, "/"); i >= 0 {
-		first = path[:i]
-	}
-	return strings.Contains(first, ".")
-}
-
 // parseLastReturnTypeForError Extract last identifier from Go return type expression
 // Returns when it looks like an error type
 func parseLastReturnTypeForError(result string) string {

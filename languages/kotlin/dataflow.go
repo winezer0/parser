@@ -2,7 +2,7 @@ package kotlin
 
 import (
 	"github.com/winezer0/parser/basetypes"
-	"github.com/winezer0/parser/languages/langutils"
+	"github.com/winezer0/parser/languages/langutils/functions"
 	"github.com/winezer0/parser/tsemitter"
 	sitter "github.com/winezer0/parser/tsitter"
 )
@@ -54,7 +54,7 @@ type ktFlowWalker struct {
 }
 
 // emitKotlinDataflow generates dataflow edges for all function bodies in Kotlin source code
-func (h *KtHandler) emitKotlinDataflow(em *tsemitter.NodeEmitter, src []byte, mode ktFlowMode, facts *basetypes.FlowFactBuilder, candidates map[string]bool, functionBodies *langutils.FunctionBodyIndex) {
+func (h *KtHandler) emitKotlinDataflow(em *tsemitter.NodeEmitter, src []byte, mode ktFlowMode, facts *basetypes.FlowFactBuilder, candidates map[string]bool, functionBodies *functions.FunctionBodyIndex) {
 	filePath := em.FilePath
 	root := em.Root
 	if root == nil {
@@ -62,7 +62,7 @@ func (h *KtHandler) emitKotlinDataflow(em *tsemitter.NodeEmitter, src []byte, mo
 	}
 	funcRanges := buildFuncRanges(em.Result)
 	if functionBodies == nil {
-		functionBodies = langutils.BuildFunctionBodyIndexWithResolver(root, funcRanges, findKotlinFunctionBody, "function_declaration")
+		functionBodies = functions.BuildFunctionBodyIndexWithResolver(root, funcRanges, findKotlinFunctionBody, "function_declaration")
 	}
 	fieldIndex := h.buildKotlinFieldIndex(em.Result)
 	for _, ownerID := range functionBodies.Order {

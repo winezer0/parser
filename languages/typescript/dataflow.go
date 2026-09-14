@@ -4,7 +4,7 @@ import (
 	"strings"
 
 	"github.com/winezer0/parser/basetypes"
-	"github.com/winezer0/parser/languages/langutils"
+	"github.com/winezer0/parser/languages/langutils/functions"
 	"github.com/winezer0/parser/tsemitter"
 	sitter "github.com/winezer0/parser/tsitter"
 )
@@ -50,7 +50,7 @@ type tsFlowWalker struct {
 	facts          *basetypes.FlowFactBuilder
 }
 
-func (h *TSHandler) emitTSDataflow(em *tsemitter.NodeEmitter, src []byte, mode tsFlowMode, facts *basetypes.FlowFactBuilder, candidates map[string]bool, functionBodies *langutils.FunctionBodyIndex, ctx *basetypes.HandlerCtx) {
+func (h *TSHandler) emitTSDataflow(em *tsemitter.NodeEmitter, src []byte, mode tsFlowMode, facts *basetypes.FlowFactBuilder, candidates map[string]bool, functionBodies *functions.FunctionBodyIndex, ctx *basetypes.HandlerCtx) {
 	filePath := em.FilePath
 	root := em.Root
 	if root == nil {
@@ -58,7 +58,7 @@ func (h *TSHandler) emitTSDataflow(em *tsemitter.NodeEmitter, src []byte, mode t
 	}
 	funcRanges := buildFuncRanges(em.Result)
 	if functionBodies == nil {
-		functionBodies = langutils.BuildFunctionBodyIndex(root, funcRanges, "function_declaration", "generator_function_declaration", "method_definition", "arrow_function", "generator_function", "function_expression")
+		functionBodies = functions.BuildFunctionBodyIndex(root, funcRanges, "function_declaration", "generator_function_declaration", "method_definition", "arrow_function", "generator_function", "function_expression")
 	}
 	fieldIndex := h.buildTSFieldInfoIndex(em.Result)
 	for _, ownerID := range functionBodies.Order {

@@ -128,3 +128,53 @@ func assertCallableBool(t *testing.T, node *basetypes.Node, key string, want boo
 		t.Fatalf("%s = %t, want %t", key, got, want)
 	}
 }
+
+// TestCallableComplexityAcrossLanguages verifies the shared complexity contract.
+func TestCallableComplexityAcrossLanguages(t *testing.T) {
+	tests := []struct {
+		name, file, source, nodeName string
+		newPipe                      func() *pipeline.ExtractPipeline
+	}{
+		{"c", "main.c", "int run(int x) { if (x) return 1; return 0; }", "run", c_lang.NewCExtractor},
+		{"cpp", "main.cpp", "int run(int x) { if (x) return 1; return 0; }", "run", cpp.NewCppExtractor},
+		{"csharp", "Main.cs", "class Main { int Run(int x) { if (x > 0) return 1; return 0; } }", "Run", csharp.NewCSharpExtractor},
+		{"go", "main.go", "package main\nfunc run(x int) int { if x > 0 { return 1 }; return 0 }", "run", golang.NewGoExtractor},
+		{"java", "Main.java", "class Main { int run(int x) { if (x > 0) return 1; return 0; } }", "run", java.NewJavaExtractor},
+		{"javascript", "main.js", "function run(x) { if (x > 0) return 1; return 0; }", "run", javascript.NewJavaScriptExtractor},
+		{"kotlin", "Main.kt", "fun run(x: Int): Int { if (x > 0) return 1; return 0 }", "run", kotlin.NewKotlinExtractor},
+		{"php", "main.php", "<?php function run($x) { if ($x > 0) return 1; return 0; }", "run", php.NewPHPExtractor},
+		{"python", "main.py", "def run(x):\n    if x > 0:\n        return 1\n    return 0\n", "run", python.NewPythonExtractor},
+		{"rust", "main.rs", "fn run(x: i32) -> i32 { if x > 0 { return 1; } 0 }", "run", rust.NewRustExtractor},
+		{"typescript", "main.ts", "function run(x: number): number { if (x > 0) return 1; return 0; }", "run", typescript.NewTypeScriptExtractor},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			result, err := tt.newPipe().Extract(tt.file, []byte(tt.source), nil)
+			if err != nil {
+				t.Fatal(err)
+			}
+			var found *basetypes.Node
+			for _, node := range result.Nodes {
+				if node != nil && (node.Kind == basetypes.KindFunction || node.Kind == basetypes.KindMethod) && node.Name == tt.nodeName {
+					found = node
+					break
+				}
+			}
+			if found == nil {
+				t.Fatalf("callable %s not extracted", tt.nodeName)
+			}
+			if got := found.Meta[basetypes.MetaComplexity]; got != 2 {
+				t.Fatalf("complexity = %#v, want 2", got)
+			}
+			if got := found.Meta[basetypes.MetaCognitive]; got != 1 {
+				t.Fatalf("cognitive = %#v, want 1", got)
+			}
+			if got := found.Meta[basetypes.MetaLoopDepth]; got != 0 {
+				t.Fatalf("loop depth = %#v, want 0", got)
+			}
+			if lines, ok := found.Meta[basetypes.MetaLinesOfCode].(int); !ok || lines < 1 {
+				t.Fatalf("lines of code = %#v", found.Meta[basetypes.MetaLinesOfCode])
+			}
+		})
+	}
+}

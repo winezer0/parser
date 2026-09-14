@@ -4,7 +4,7 @@ import (
 	"strings"
 
 	"github.com/winezer0/parser/basetypes"
-	"github.com/winezer0/parser/languages/langutils"
+	"github.com/winezer0/parser/languages/langutils/declare"
 	"github.com/winezer0/parser/tsemitter"
 	sitter "github.com/winezer0/parser/tsitter"
 )
@@ -93,7 +93,7 @@ func (h *TSHandler) emitTSParamNodes(ownerID string, params *sitter.Node, src []
 			meta[basetypes.MetaType] = typeName
 		}
 		typeRef := tsDeclaredTypeRef(typeName)
-		for key, value := range langutils.DeclaredTypeMetadata(typeRef) {
+		for key, value := range declare.DeclaredTypeMetadata(typeRef) {
 			meta[key] = value
 		}
 		node := em.Node(tsemitter.NodeSpec{
@@ -107,7 +107,7 @@ func (h *TSHandler) emitTSParamNodes(ownerID string, params *sitter.Node, src []
 			From: paramID, To: basetypes.ToNodeFromID(ownerID), Kind: basetypes.EdgeParamOf,
 			SourceFile: filePath, Line: startLine, Origin: basetypes.OriginASTResolved,
 		}))
-		langutils.MustEmitDeclaredTypeEdge(em, langutils.DeclaredTypeEdgeSpec{
+		declare.MustEmitDeclaredTypeEdge(em, declare.DeclaredTypeEdgeSpec{
 			From: paramID, Kind: basetypes.EdgeTypedAs, Ref: typeRef,
 			SourceFile: filePath, Line: startLine, Origin: basetypes.OriginASTInferred,
 		})
@@ -120,7 +120,7 @@ func (h *TSHandler) emitTSParamNodes(ownerID string, params *sitter.Node, src []
 func (h *TSHandler) emitTSReturnEdges(ownerID, returnText string, typeNode *sitter.Node, src []byte, line int, em *tsemitter.NodeEmitter) {
 	position := 0
 	ref := tsDeclaredTypeRef(returnText)
-	langutils.MustEmitDeclaredTypeEdge(em, langutils.DeclaredTypeEdgeSpec{
+	declare.MustEmitDeclaredTypeEdge(em, declare.DeclaredTypeEdgeSpec{
 		From: ownerID, Kind: basetypes.EdgeReturns, Ref: ref,
 		SourceFile: em.FilePath, Line: line, ReturnPosition: &position,
 		Origin: basetypes.OriginASTInferred,
@@ -145,7 +145,7 @@ func emitTSCompositeTypeReferences(from string, typeNode *sitter.Node, raw strin
 	if ref.Annotation != basetypes.TypeAnnotationComposite || typeNode == nil {
 		return
 	}
-	_, err := langutils.EmitDeclaredTypeReferences(em, langutils.DeclaredTypeReferenceSpec{
+	_, err := declare.EmitDeclaredTypeReferences(em, declare.DeclaredTypeReferenceSpec{
 		From: from, Names: tsCompositeTypeNames(typeNode, src), Raw: raw,
 		Language: basetypes.LanguageTypeScript, SourceFile: em.FilePath, SourceNode: typeNode, Line: line,
 	})
@@ -242,8 +242,8 @@ func (h *TSHandler) emitTSGenericParamNodes(ownerID string, decl *sitter.Node, s
 		}))
 		// generic constraint type reference: <T extends SomeType> where SomeType is the typed_as target
 		if b := tp["bound"]; b != "" {
-			for _, boundName := range langutils.GenericBoundNames(b, "") {
-				langutils.MustEmitDeclaredTypeEdge(em, langutils.DeclaredTypeEdgeSpec{
+			for _, boundName := range declare.GenericBoundNames(b, "") {
+				declare.MustEmitDeclaredTypeEdge(em, declare.DeclaredTypeEdgeSpec{
 					From: gpID, Kind: basetypes.EdgeTypedAs, Ref: tsDeclaredTypeRef(boundName),
 					SourceFile: filePath, Line: line, Origin: basetypes.OriginASTInferred,
 				})

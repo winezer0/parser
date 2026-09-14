@@ -5,7 +5,7 @@ import (
 
 	"github.com/winezer0/parser/basetypes"
 	"github.com/winezer0/parser/langmeta/system"
-	"github.com/winezer0/parser/languages/langutils"
+	"github.com/winezer0/parser/languages/langutils/callsutils"
 	"github.com/winezer0/parser/tsemitter"
 )
 
@@ -57,7 +57,7 @@ func (m *parserOwnedNodeMaterializer) addParserOwnedTypeNode(id, name, lang, pkg
 
 func (m *parserOwnedNodeMaterializer) parserOwnedFunctionNodeID(tn basetypes.ToNode) string {
 	lang := nonEmptyString(tn.Language, m.em.Language)
-	name := langutils.BuiltinFunctionName(nonEmptyString(tn.Method, tn.Name))
+	name := callsutils.BuiltinFunctionName(nonEmptyString(tn.Method, tn.Name))
 	layer := parserOwnedFunctionLayer(lang, tn, name)
 	pkgName := ""
 	qualName := ""
@@ -134,7 +134,7 @@ func isBuiltinFunctionEndpoint(edge *basetypes.Edge, tn basetypes.ToNode, fallba
 		return false
 	}
 	lang := nonEmptyString(tn.Language, fallbackLang)
-	name := langutils.BuiltinFunctionName(nonEmptyString(tn.Method, tn.Name))
+	name := callsutils.BuiltinFunctionName(nonEmptyString(tn.Method, tn.Name))
 	return isBuiltinFunctionName(lang, tn, name)
 }
 

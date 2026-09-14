@@ -2,7 +2,8 @@ package cpp
 
 import (
 	"github.com/winezer0/parser/basetypes"
-	"github.com/winezer0/parser/languages/langutils"
+	"github.com/winezer0/parser/languages/langutils/functions"
+	"github.com/winezer0/parser/languages/langutils/packages"
 	"github.com/winezer0/parser/prequery"
 	"github.com/winezer0/parser/tsemitter"
 	"github.com/winezer0/parser/tsitter"
@@ -15,7 +16,7 @@ type cppHandlerContext struct {
 	nsMap          cppNamespaceMap
 	funcRanges     *funcRange
 	localTypeEnvs  map[string]cppTypeEnv
-	functionBodies *langutils.FunctionBodyIndex
+	functionBodies *functions.FunctionBodyIndex
 }
 
 const cppCtxKey = "cppHandlerContext"
@@ -53,7 +54,7 @@ func (h *CppHandler) Grammar() *tsitter.Language { return cpp.GetLanguage() }
 
 // ExtractNodes extracts graph nodes and edges from C++ source files
 func (h *CppHandler) ExtractNodes(src []byte, em *tsemitter.NodeEmitter, ctx *basetypes.HandlerCtx) {
-	em.PkgName = langutils.DerivePackageName(em.FilePath, em.Language, em.Root, src)
+	em.PkgName = packages.DerivePackageName(em.FilePath, em.Language, em.Root, src)
 
 	var calls []cppDeferredCall
 
@@ -133,7 +134,7 @@ func (h *CppHandler) ExtractNodes(src []byte, em *tsemitter.NodeEmitter, ctx *ba
 		nsMap:          nsMap,
 		funcRanges:     funcRanges,
 		localTypeEnvs:  buildCppLocalTypeEnvs(em.Root, src, funcRanges),
-		functionBodies: langutils.BuildFunctionBodyIndex(em.Root, funcRanges, "function_definition"),
+		functionBodies: functions.BuildFunctionBodyIndex(em.Root, funcRanges, "function_definition"),
 	})
 
 	// PkgName/QualName post-processing is unified by ExtractPipeline.Run() executed after P2
@@ -188,12 +189,12 @@ func (h *CppHandler) ProcessFramework(src []byte, em *tsemitter.NodeEmitter, ctx
 
 // ProcessClosures traverses function/method bodies to emit closure capture nodes and edges
 func (h *CppHandler) ProcessClosures(src []byte, em *tsemitter.NodeEmitter, ctx *basetypes.HandlerCtx) {
-	var functionBodies *langutils.FunctionBodyIndex
+	var functionBodies *functions.FunctionBodyIndex
 	if hc, ok := basetypes.GetTyped[cppHandlerContext](ctx, cppCtxKey); ok && hc != nil {
 		functionBodies = hc.functionBodies
 	}
 	if functionBodies == nil {
-		functionBodies = langutils.BuildFunctionBodyIndex(em.Root, buildFuncRanges(em.Result), "function_definition")
+		functionBodies = functions.BuildFunctionBodyIndex(em.Root, buildFuncRanges(em.Result), "function_definition")
 	}
 	for _, n := range em.Result.Nodes {
 		if n.Kind != basetypes.KindFunction && n.Kind != basetypes.KindMethod {

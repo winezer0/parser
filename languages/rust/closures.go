@@ -2,7 +2,7 @@ package rust
 
 import (
 	"github.com/winezer0/parser/basetypes"
-	langnaming "github.com/winezer0/parser/languages/langutils/naming"
+	langnaming "github.com/winezer0/parser/languages/langutils/closure"
 	"github.com/winezer0/parser/tsemitter"
 	sitter "github.com/winezer0/parser/tsitter"
 )

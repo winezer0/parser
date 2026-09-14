@@ -4,7 +4,7 @@ import (
 	"regexp"
 	"strings"
 
-	"github.com/winezer0/parser/languages/langutils"
+	"github.com/winezer0/parser/languages/langutils/srcutils"
 )
 
 var drfRegisterRe = regexp.MustCompile(`(?m)\b([A-Za-z_]\w*)\.register\s*\(\s*['"]([^'"]+)['"]\s*,\s*([A-Za-z_]\w*)`)
@@ -36,7 +36,7 @@ func detectPyDRFRoutes(src []byte) []djangoRouteEvent {
 		if len(classMethods) == 0 {
 			continue
 		}
-		line := langutils.LineAt(src, match[0])
+		line := srcutils.LineAt(src, match[0])
 		for _, route := range drfCRUDRoutes(prefix, view, classMethods, line) {
 			events = append(events, djangoRouteEvent{pattern: route.pattern, view: route.view, method: route.method, line: route.line})
 		}

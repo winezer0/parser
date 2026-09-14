@@ -6,7 +6,7 @@ import (
 
 	"github.com/winezer0/parser/basetypes"
 	"github.com/winezer0/parser/graphrelations"
-	langnaming "github.com/winezer0/parser/languages/langutils/naming"
+	langnaming "github.com/winezer0/parser/languages/langutils/closure"
 	"github.com/winezer0/parser/tsemitter"
 )
 

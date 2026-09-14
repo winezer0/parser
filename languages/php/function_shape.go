@@ -4,7 +4,8 @@ import (
 	"strings"
 
 	"github.com/winezer0/parser/basetypes"
-	"github.com/winezer0/parser/languages/langutils"
+	"github.com/winezer0/parser/languages/langutils/arity"
+	"github.com/winezer0/parser/languages/langutils/declare"
 	"github.com/winezer0/parser/tsemitter"
 	sitter "github.com/winezer0/parser/tsitter"
 )
@@ -35,7 +36,7 @@ func (h *PhpHandler) emitPHPFunctionShapeSubGraph(ownerID string, declNode *sitt
 			typeRef = phpDeclaredTypeRef(typeNode.Content(src), basetypes.TypeEvidenceDeclared, "ast_annotation")
 		}
 		meta := map[string]any{basetypes.MetaPosition: declaration.ordinal}
-		for key, value := range langutils.DeclaredTypeMetadata(typeRef) {
+		for key, value := range declare.DeclaredTypeMetadata(typeRef) {
 			meta[key] = value
 		}
 		node := em.Node(tsemitter.NodeSpec{
@@ -48,7 +49,7 @@ func (h *PhpHandler) emitPHPFunctionShapeSubGraph(ownerID string, declNode *sitt
 			From: node.ID, To: basetypes.ToNodeFromID(ownerID), Kind: basetypes.EdgeParamOf,
 			SourceFile: filePath, Line: startLine, Origin: basetypes.OriginASTResolved,
 		}))
-		langutils.MustEmitDeclaredTypeEdge(em, langutils.DeclaredTypeEdgeSpec{
+		declare.MustEmitDeclaredTypeEdge(em, declare.DeclaredTypeEdgeSpec{
 			From: node.ID, Kind: basetypes.EdgeTypedAs, Ref: typeRef,
 			SourceFile: filePath, Line: startLine, Origin: basetypes.OriginASTInferred,
 		})
@@ -56,7 +57,7 @@ func (h *PhpHandler) emitPHPFunctionShapeSubGraph(ownerID string, declNode *sitt
 	}
 	position := 0
 	returnRef := phpDeclaredTypeRef(phpReturnType(declNode, src), basetypes.TypeEvidenceDeclared, "ast_annotation")
-	langutils.MustEmitDeclaredTypeEdge(em, langutils.DeclaredTypeEdgeSpec{
+	declare.MustEmitDeclaredTypeEdge(em, declare.DeclaredTypeEdgeSpec{
 		From: ownerID, Kind: basetypes.EdgeReturns,
 		Ref:        returnRef,
 		SourceFile: filePath, Line: declLine, ReturnPosition: &position, Origin: basetypes.OriginASTInferred,
@@ -76,7 +77,7 @@ func emitPHPCompositeTypeReferences(from string, ref basetypes.DeclaredTypeRef, 
 			names = append(names, name)
 		}
 	}
-	if _, err := langutils.EmitDeclaredTypeReferences(em, langutils.DeclaredTypeReferenceSpec{
+	if _, err := declare.EmitDeclaredTypeReferences(em, declare.DeclaredTypeReferenceSpec{
 		From: from, Names: names, Raw: ref.Raw, Language: basetypes.LanguagePHP, SourceFile: em.FilePath, Line: line,
 	}); err != nil {
 		panic(err)
@@ -138,7 +139,7 @@ func (h *PhpHandler) emitPHPFunctionShape(node *sitter.Node, src []byte, target 
 	if params := phpParamNames(node, src); len(params) > 0 {
 		meta[basetypes.MetaParams] = params
 	}
-	target.ArgCount = langutils.CountFieldParameterRange(node, "parameters", src)
+	target.ArgCount = arity.CountFieldParameterRange(node, "parameters", src)
 	if ret := phpReturnType(node, src); ret != "" {
 		meta[basetypes.MetaReturnType] = ret
 	}

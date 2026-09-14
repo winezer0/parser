@@ -4,7 +4,7 @@ import (
 	"strings"
 
 	"github.com/winezer0/parser/basetypes"
-	"github.com/winezer0/parser/languages/langutils"
+	"github.com/winezer0/parser/languages/langutils/declare"
 	"github.com/winezer0/parser/tsemitter"
 	sitter "github.com/winezer0/parser/tsitter"
 )
@@ -46,7 +46,7 @@ func (h *PyHandler) emitPyParamNodes(ownerID string, paramList *sitter.Node, src
 			meta[basetypes.MetaVariadic] = true
 		}
 		typeRef := pyDeclaredTypeRef(extractPyParamTypeText(param, src))
-		for key, value := range langutils.DeclaredTypeMetadata(typeRef) {
+		for key, value := range declare.DeclaredTypeMetadata(typeRef) {
 			meta[key] = value
 		}
 		if typeRef.EmitEdge {
@@ -117,7 +117,7 @@ func (h *PyHandler) emitPyParamTypeEdge(paramID string, param *sitter.Node, src 
 		return
 	}
 	ref := pyDeclaredTypeRef(extractPyParamTypeText(param, src))
-	langutils.MustEmitDeclaredTypeEdge(em, langutils.DeclaredTypeEdgeSpec{
+	declare.MustEmitDeclaredTypeEdge(em, declare.DeclaredTypeEdgeSpec{
 		From: paramID, Kind: basetypes.EdgeTypedAs, Ref: ref,
 		Line: line, Origin: basetypes.OriginASTInferred,
 	})
@@ -141,7 +141,7 @@ func pyReturnTypeRaw(funcNode *sitter.Node, src []byte) string {
 func (h *PyHandler) emitPyReturnEdges(ownerID, returnType string, typeNode *sitter.Node, src []byte, line int, em *tsemitter.NodeEmitter) {
 	position := 0
 	ref := pyDeclaredTypeRef(returnType)
-	langutils.MustEmitDeclaredTypeEdge(em, langutils.DeclaredTypeEdgeSpec{
+	declare.MustEmitDeclaredTypeEdge(em, declare.DeclaredTypeEdgeSpec{
 		From: ownerID, Kind: basetypes.EdgeReturns, Ref: ref,
 		Line: line, ReturnPosition: &position, Origin: basetypes.OriginASTInferred,
 	})
@@ -165,7 +165,7 @@ func emitPyCompositeTypeReferences(from string, ref basetypes.DeclaredTypeRef, n
 	if ref.Annotation != basetypes.TypeAnnotationComposite || node == nil {
 		return
 	}
-	if _, err := langutils.EmitDeclaredTypeReferences(em, langutils.DeclaredTypeReferenceSpec{
+	if _, err := declare.EmitDeclaredTypeReferences(em, declare.DeclaredTypeReferenceSpec{
 		From: from, Names: pyCompositeTypeNames(node, src), Raw: ref.Raw,
 		Language: basetypes.LanguagePython, SourceFile: em.FilePath, SourceNode: node, Line: line,
 	}); err != nil {
@@ -305,7 +305,7 @@ func (h *PyHandler) emitPyGenericParamNodes(ownerID string, funcNode *sitter.Nod
 		tn := basetypes.ToNode{NodeKind: basetypes.KindGenericParam, FilePath: filePath, TypeName: "", Name: name, IsResolved: true}
 		tn.StartLine = line
 		gpID := em.ToNodeID(tn)
-		meta := langutils.DeclaredTypeMetadata(pyDeclaredTypeRef(""))
+		meta := declare.DeclaredTypeMetadata(pyDeclaredTypeRef(""))
 		result.AddNode(em.Node(tsemitter.NodeSpec{
 			ID: gpID, Kind: basetypes.KindGenericParam, Name: name,
 			FilePath: filePath, StartLine: line, EndLine: line, Language: basetypes.LanguagePython, Meta: meta,

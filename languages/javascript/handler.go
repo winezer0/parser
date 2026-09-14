@@ -2,9 +2,10 @@ package javascript
 
 import (
 	"github.com/winezer0/parser/basetypes"
-	"github.com/winezer0/parser/languages/langutils"
 	langframeworks "github.com/winezer0/parser/languages/langutils/frameworks"
+	"github.com/winezer0/parser/languages/langutils/functions"
 	langjsts "github.com/winezer0/parser/languages/langutils/jsts"
+	"github.com/winezer0/parser/languages/langutils/packages"
 	langreactnative "github.com/winezer0/parser/languages/langutils/reactnative"
 	"github.com/winezer0/parser/prequery"
 	"github.com/winezer0/parser/tsemitter"
@@ -19,7 +20,7 @@ type jsHandlerContext struct {
 	propExprs          []jsDeferredPropExpr
 	arrowNames         map[string]bool
 	rnVars             map[string]string
-	functionBodies     *langutils.FunctionBodyIndex
+	functionBodies     *functions.FunctionBodyIndex
 	closureFunctionIDs map[string]string
 }
 
@@ -66,14 +67,14 @@ func (h *JSHandler) Grammar() *tsitter.Language { return javascript.GetLanguage(
 
 // ExtractNodes extracts graph nodes and edges from JavaScript source files
 func (h *JSHandler) ExtractNodes(src []byte, em *tsemitter.NodeEmitter, ctx *basetypes.HandlerCtx) {
-	em.PkgName = langutils.DerivePackageName(em.FilePath, em.Language, em.Root, src)
+	em.PkgName = packages.DerivePackageName(em.FilePath, em.Language, em.Root, src)
 	state := newJSExtractionState()
 	prequery.EachMatch(h.qAll, em.Root, src, func(m prequery.QueryResult) {
 		h.handleJSQueryMatch(m, state, em, src)
 	})
 	h.emitJSTopLevelVars(state, em)
 	langjsts.StampCallableExports(em.Root, src, em.Result.Nodes, true)
-	functionBodies := langutils.BuildFunctionBodyIndex(em.Root, basetypes.BuildFuncRangeIndex(em.Result), "function_declaration", "generator_function_declaration", "method_definition", "arrow_function", "generator_function")
+	functionBodies := functions.BuildFunctionBodyIndex(em.Root, basetypes.BuildFuncRangeIndex(em.Result), "function_declaration", "generator_function_declaration", "method_definition", "arrow_function", "generator_function")
 	h.storeJSHandlerContext(state, src, ctx)
 	if hc, ok := basetypes.GetTyped[jsHandlerContext](ctx, jsCtxKey); ok && hc != nil {
 		hc.functionBodies = functionBodies
@@ -350,11 +351,11 @@ func jsClosureOwnerID(ctx *basetypes.HandlerCtx, ownerID string) string {
 }
 
 // jsFunctionBodies returns the handler's one-pass function body index.
-func (h *JSHandler) jsFunctionBodies(em *tsemitter.NodeEmitter, ctx *basetypes.HandlerCtx) *langutils.FunctionBodyIndex {
+func (h *JSHandler) jsFunctionBodies(em *tsemitter.NodeEmitter, ctx *basetypes.HandlerCtx) *functions.FunctionBodyIndex {
 	if ctx != nil {
 		if hc, ok := basetypes.GetTyped[jsHandlerContext](ctx, jsCtxKey); ok && hc != nil && hc.functionBodies != nil {
 			return hc.functionBodies
 		}
 	}
-	return langutils.BuildFunctionBodyIndex(em.Root, basetypes.BuildFuncRangeIndex(em.Result), "function_declaration", "generator_function_declaration", "method_definition", "arrow_function", "generator_function")
+	return functions.BuildFunctionBodyIndex(em.Root, basetypes.BuildFuncRangeIndex(em.Result), "function_declaration", "generator_function_declaration", "method_definition", "arrow_function", "generator_function")
 }

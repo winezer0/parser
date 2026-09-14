@@ -4,7 +4,8 @@ import (
 	"strings"
 
 	"github.com/winezer0/parser/basetypes"
-	"github.com/winezer0/parser/languages/langutils"
+	"github.com/winezer0/parser/languages/langutils/functions"
+	"github.com/winezer0/parser/languages/langutils/packages"
 	"github.com/winezer0/parser/prequery"
 	"github.com/winezer0/parser/tsemitter"
 	"github.com/winezer0/parser/tsitter"
@@ -33,7 +34,7 @@ type cHandlerContext struct {
 	funcRanges     *funcRange
 	fieldExprs     []cDeferredFieldExpr
 	tenv           map[string]map[string]string
-	functionBodies *langutils.FunctionBodyIndex
+	functionBodies *functions.FunctionBodyIndex
 }
 
 const cHandlerCtxKey = "cHandlerContext"
@@ -70,7 +71,7 @@ func (h *CHandler) Grammar() *tsitter.Language { return c.GetLanguage() }
 // ExtractNodes extracts graph nodes and edges from a C source file
 // Receive the emitter and context pre-created by Pipeline and control the EachMatch scheduling process by yourself
 func (h *CHandler) ExtractNodes(src []byte, em *tsemitter.NodeEmitter, ctx *basetypes.HandlerCtx) {
-	em.PkgName = langutils.DerivePackageName(em.FilePath, em.Language, em.Root, src)
+	em.PkgName = packages.DerivePackageName(em.FilePath, em.Language, em.Root, src)
 	var calls []cDeferredCall
 	var fieldExprs []cDeferredFieldExpr
 
@@ -123,7 +124,7 @@ func (h *CHandler) ExtractNodes(src []byte, em *tsemitter.NodeEmitter, ctx *base
 	// Build a type environment and store it in the handler context for later stages.
 	funcRanges := buildFuncRanges(em.Result)
 	tenv := cBuildTypeEnv(em.Root, src, funcRanges)
-	functionBodies := langutils.BuildFunctionBodyIndexWithResolver(
+	functionBodies := functions.BuildFunctionBodyIndexWithResolver(
 		em.Root,
 		funcRanges,
 		cFindFunctionBody,
@@ -181,13 +182,13 @@ func (h *CHandler) ProcessBaseValueFlow(src []byte, em *tsemitter.NodeEmitter, c
 }
 
 // cFunctionBodies returns the one-pass function body index for the current file.
-func (h *CHandler) cFunctionBodies(em *tsemitter.NodeEmitter, ctx *basetypes.HandlerCtx) *langutils.FunctionBodyIndex {
+func (h *CHandler) cFunctionBodies(em *tsemitter.NodeEmitter, ctx *basetypes.HandlerCtx) *functions.FunctionBodyIndex {
 	if ctx != nil {
 		if hc, ok := basetypes.GetTyped[cHandlerContext](ctx, cHandlerCtxKey); ok && hc != nil && hc.functionBodies != nil {
 			return hc.functionBodies
 		}
 	}
-	return langutils.BuildFunctionBodyIndexWithResolver(
+	return functions.BuildFunctionBodyIndexWithResolver(
 		em.Root,
 		buildFuncRanges(em.Result),
 		cFindFunctionBody,

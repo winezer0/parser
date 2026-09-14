@@ -2,7 +2,7 @@ package php
 
 import (
 	"github.com/winezer0/parser/basetypes"
-	"github.com/winezer0/parser/languages/langutils"
+	"github.com/winezer0/parser/languages/langutils/functions"
 	"github.com/winezer0/parser/tsemitter"
 	sitter "github.com/winezer0/parser/tsitter"
 )
@@ -43,7 +43,7 @@ type phpDataflowInput struct {
 	mode           phpFlowMode
 	facts          *basetypes.FlowFactBuilder
 	candidates     map[string]bool
-	functionBodies *langutils.FunctionBodyIndex
+	functionBodies *functions.FunctionBodyIndex
 	closureBodies  map[string]*sitter.Node
 	ctx            *basetypes.HandlerCtx
 }
@@ -59,7 +59,7 @@ func (h *PhpHandler) emitPhpDataflow(input phpDataflowInput) {
 	}
 	funcRangeIndex := basetypes.BuildFuncRangeIndex(input.em.Result)
 	if input.functionBodies == nil {
-		input.functionBodies = langutils.BuildFunctionBodyIndex(root, funcRangeIndex, "function_definition", "method_declaration")
+		input.functionBodies = functions.BuildFunctionBodyIndex(root, funcRangeIndex, "function_definition", "method_declaration")
 	}
 	for _, ownerID := range input.functionBodies.Order {
 		entry := input.functionBodies.ByID[ownerID]

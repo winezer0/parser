@@ -5,7 +5,8 @@ import (
 	"sync"
 
 	"github.com/winezer0/parser/basetypes"
-	"github.com/winezer0/parser/languages/langutils"
+	"github.com/winezer0/parser/languages/langutils/declare"
+	"github.com/winezer0/parser/languages/langutils/functions"
 	"github.com/winezer0/parser/prequery"
 	"github.com/winezer0/parser/tsemitter"
 	sitter "github.com/winezer0/parser/tsitter"
@@ -54,13 +55,13 @@ type cFlowWalker struct {
 	fileIndex      *basetypes.FileFactIndex
 }
 
-func (h *CHandler) emitCDataflow(em *tsemitter.NodeEmitter, src []byte, mode cFlowMode, facts *basetypes.FlowFactBuilder, candidates map[string]bool, fileIndex *basetypes.FileFactIndex, functionBodies *langutils.FunctionBodyIndex) {
+func (h *CHandler) emitCDataflow(em *tsemitter.NodeEmitter, src []byte, mode cFlowMode, facts *basetypes.FlowFactBuilder, candidates map[string]bool, fileIndex *basetypes.FileFactIndex, functionBodies *functions.FunctionBodyIndex) {
 	filePath := em.FilePath
 	if em.Root == nil {
 		return
 	}
 	if functionBodies == nil {
-		functionBodies = langutils.BuildFunctionBodyIndexWithResolver(
+		functionBodies = functions.BuildFunctionBodyIndexWithResolver(
 			em.Root,
 			buildFuncRanges(em.Result),
 			cFindFunctionBody,
@@ -164,7 +165,7 @@ func (w *cFlowWalker) seedCParams(fn *sitter.Node) {
 			}))
 			if typeNode := p.ChildByFieldName("type"); typeNode != nil {
 				ref := cDeclaredTypeRef(cParameterTypeText(p, w.src), typeNode.Content(w.src))
-				langutils.MustEmitDeclaredTypeEdge(w.em, langutils.DeclaredTypeEdgeSpec{From: paramID, Kind: basetypes.EdgeTypedAs, Ref: ref, SourceFile: w.filePath, SourceNode: typeNode, Line: startLine, Origin: basetypes.OriginASTInferred})
+				declare.MustEmitDeclaredTypeEdge(w.em, declare.DeclaredTypeEdgeSpec{From: paramID, Kind: basetypes.EdgeTypedAs, Ref: ref, SourceFile: w.filePath, SourceNode: typeNode, Line: startLine, Origin: basetypes.OriginASTInferred})
 				emitCCompositeTypeReferences(paramID, ref, p, w.em, startLine)
 			}
 		}

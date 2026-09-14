@@ -2,7 +2,7 @@ package javascript
 
 import (
 	"github.com/winezer0/parser/basetypes"
-	"github.com/winezer0/parser/languages/langutils"
+	"github.com/winezer0/parser/languages/langutils/functions"
 	"github.com/winezer0/parser/tsemitter"
 	sitter "github.com/winezer0/parser/tsitter"
 )
@@ -49,7 +49,7 @@ type jsFlowWalker struct {
 	facts          *basetypes.FlowFactBuilder
 }
 
-func (h *JSHandler) emitJSDataflow(em *tsemitter.NodeEmitter, src []byte, mode jsFlowMode, facts *basetypes.FlowFactBuilder, candidates map[string]bool, functionBodies *langutils.FunctionBodyIndex, ctx *basetypes.HandlerCtx) {
+func (h *JSHandler) emitJSDataflow(em *tsemitter.NodeEmitter, src []byte, mode jsFlowMode, facts *basetypes.FlowFactBuilder, candidates map[string]bool, functionBodies *functions.FunctionBodyIndex, ctx *basetypes.HandlerCtx) {
 	root := em.Root
 	if root == nil {
 		return
@@ -57,7 +57,7 @@ func (h *JSHandler) emitJSDataflow(em *tsemitter.NodeEmitter, src []byte, mode j
 	filePath := em.FilePath
 	funcRangeIndex := basetypes.BuildFuncRangeIndex(em.Result)
 	if functionBodies == nil {
-		functionBodies = langutils.BuildFunctionBodyIndex(root, funcRangeIndex, "function_declaration", "generator_function_declaration", "method_definition", "arrow_function", "generator_function")
+		functionBodies = functions.BuildFunctionBodyIndex(root, funcRangeIndex, "function_declaration", "generator_function_declaration", "method_definition", "arrow_function", "generator_function")
 	}
 	fieldIndex := buildJSFieldInfoIndex(em.Result)
 	for _, ownerID := range functionBodies.Order {

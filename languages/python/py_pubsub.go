@@ -6,7 +6,7 @@ import (
 
 	"github.com/winezer0/parser/basetypes"
 	"github.com/winezer0/parser/graphrelations"
-	"github.com/winezer0/parser/languages/langutils"
+	"github.com/winezer0/parser/languages/langutils/srcutils"
 	"github.com/winezer0/parser/tsemitter"
 )
 
@@ -49,7 +49,7 @@ func (h *PyHandler) ProcessPubSub(src []byte, em *tsemitter.NodeEmitter, ctx *ba
 			if strings.Contains(trimmed, "."+method+"(") {
 				if m := pyTopicRe.FindStringSubmatch(trimmed); m != nil {
 					topic := m[1]
-					lineNum := langutils.LineAt(src, strings.Index(text, trimmed))
+					lineNum := srcutils.LineAt(src, strings.Index(text, trimmed))
 					events = append(events, pyPubSubEvent{topic: topic, method: method, role: role, line: lineNum})
 					break
 				}

@@ -4,7 +4,7 @@ import (
 	"strings"
 
 	"github.com/winezer0/parser/basetypes"
-	"github.com/winezer0/parser/languages/langutils"
+	"github.com/winezer0/parser/languages/langutils/arity"
 	"github.com/winezer0/parser/prequery"
 	"github.com/winezer0/parser/tsemitter"
 	sitter "github.com/winezer0/parser/tsitter"
@@ -18,7 +18,7 @@ func (h *TSHandler) emitFunction(m prequery.QueryResult, em *tsemitter.NodeEmitt
 		return
 	}
 	meta := tsExportMeta(def.Node)
-	nodeAuto19 := em.Node(tsemitter.NodeSpec{Kind: basetypes.KindFunction, Name: name, StartLine: def.StartLine + 1, StartCol: def.StartCol, EndLine: def.EndLine + 1, EndCol: def.EndCol, TypeName: "", Meta: meta, ArgCount: langutils.CountFieldParameterRange(def.Node, "parameters", src)})
+	nodeAuto19 := em.Node(tsemitter.NodeSpec{Kind: basetypes.KindFunction, Name: name, StartLine: def.StartLine + 1, StartCol: def.StartCol, EndLine: def.EndLine + 1, EndCol: def.EndCol, TypeName: "", Meta: meta, ArgCount: arity.CountFieldParameterRange(def.Node, "parameters", src)})
 	em.Result.AddNode(nodeAuto19)
 	em.Result.AddEdge(em.Edge(tsemitter.EdgeSpec{From: em.FileID, To: basetypes.ToNode{ID: nodeAuto19.ID, IsResolved: true}, Kind: basetypes.EdgeDefines, Line: def.StartLine + 1}))
 	id := nodeAuto19.ID
@@ -35,7 +35,7 @@ func (h *TSHandler) emitArrow(m prequery.QueryResult, em *tsemitter.NodeEmitter,
 	}
 	meta := tsExportMeta(def.Node)
 	meta[basetypes.MetaFunctionShape] = basetypes.FunctionShapeArrow
-	nodeAuto31 := em.Node(tsemitter.NodeSpec{Kind: basetypes.KindFunction, Name: name, StartLine: def.StartLine + 1, StartCol: def.StartCol, EndLine: def.EndLine + 1, EndCol: def.EndCol, TypeName: "", Meta: meta, ArgCount: langutils.CountFieldParameterRange(def.Node, "parameters", src)})
+	nodeAuto31 := em.Node(tsemitter.NodeSpec{Kind: basetypes.KindFunction, Name: name, StartLine: def.StartLine + 1, StartCol: def.StartCol, EndLine: def.EndLine + 1, EndCol: def.EndCol, TypeName: "", Meta: meta, ArgCount: arity.CountFieldParameterRange(def.Node, "parameters", src)})
 	em.Result.AddNode(nodeAuto31)
 	em.Result.AddEdge(em.Edge(tsemitter.EdgeSpec{From: em.FileID, To: basetypes.ToNode{ID: nodeAuto31.ID, IsResolved: true}, Kind: basetypes.EdgeDefines, Line: def.StartLine + 1}))
 	id := nodeAuto31.ID
@@ -49,7 +49,7 @@ func (h *TSHandler) emitArrowField(m prequery.QueryResult, em *tsemitter.NodeEmi
 	name := m.Captures["objfn.name"].Text
 	def := m.Captures["objfn.def"]
 	container := findEnclosingTSContainer(def.Node, src)
-	nodeAuto42 := em.Node(tsemitter.NodeSpec{Kind: basetypes.KindFunction, Name: name, StartLine: def.StartLine + 1, StartCol: def.StartCol, EndLine: def.EndLine + 1, EndCol: def.EndCol, TypeName: container, Meta: map[string]any{basetypes.MetaReceiver: container, basetypes.MetaFunctionShape: basetypes.FunctionShapeArrowField}, ArgCount: langutils.CountFieldParameterRange(def.Node, "parameters", src)})
+	nodeAuto42 := em.Node(tsemitter.NodeSpec{Kind: basetypes.KindFunction, Name: name, StartLine: def.StartLine + 1, StartCol: def.StartCol, EndLine: def.EndLine + 1, EndCol: def.EndCol, TypeName: container, Meta: map[string]any{basetypes.MetaReceiver: container, basetypes.MetaFunctionShape: basetypes.FunctionShapeArrowField}, ArgCount: arity.CountFieldParameterRange(def.Node, "parameters", src)})
 	em.Result.AddNode(nodeAuto42)
 	em.Result.AddEdge(em.Edge(tsemitter.EdgeSpec{From: em.FileID, To: basetypes.ToNode{ID: nodeAuto42.ID, IsResolved: true}, Kind: basetypes.EdgeDefines, Line: def.StartLine + 1}))
 	id := nodeAuto42.ID
@@ -201,7 +201,7 @@ func (h *TSHandler) emitMethod(m prequery.QueryResult, em *tsemitter.NodeEmitter
 		return ""
 	}
 	meta := tsMethodMeta(def.Node, src, className)
-	id := em.Result.AddNode(em.Node(tsemitter.NodeSpec{Kind: basetypes.KindMethod, Name: name, StartLine: def.StartLine + 1, StartCol: def.StartCol, EndLine: def.EndLine + 1, EndCol: def.EndCol, TypeName: className, Meta: meta, ArgCount: langutils.CountFieldParameterRange(def.Node, "parameters", src)}))
+	id := em.Result.AddNode(em.Node(tsemitter.NodeSpec{Kind: basetypes.KindMethod, Name: name, StartLine: def.StartLine + 1, StartCol: def.StartCol, EndLine: def.EndLine + 1, EndCol: def.EndCol, TypeName: className, Meta: meta, ArgCount: arity.CountFieldParameterRange(def.Node, "parameters", src)}))
 	h.emitTSFunctionShape(def.Node, src, em.Result.Nodes[len(em.Result.Nodes)-1])
 	h.emitTSFunctionShapeSubGraph(id, def.Node, src, em, def.StartLine+1)
 	// find the already emitted type node ID to avoid reconstructing IDs and mismatching actual nodes

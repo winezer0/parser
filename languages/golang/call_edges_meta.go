@@ -2,7 +2,7 @@ package golang
 
 import (
 	"github.com/winezer0/parser/basetypes"
-	"github.com/winezer0/parser/languages/langutils"
+	"github.com/winezer0/parser/languages/langutils/returns"
 	"github.com/winezer0/parser/tsemitter"
 )
 
@@ -35,7 +35,7 @@ func (h *GoHandler) stampGoReturnUsage(spec *tsemitter.EdgeSpec, c goDeferredCal
 	if spec == nil || c.callNode == nil {
 		return
 	}
-	usage := langutils.ClassifyReturnUsage(c.callNode, src, langutils.GoReturnUsageSpec)
+	usage := returns.ClassifyReturnUsage(c.callNode, src, returns.GoReturnUsageSpec)
 	ensureGoEdgeSpecMeta(spec)[basetypes.MetaReturnUsage] = usage
 	_ = callerID
 	_ = paramNamesByFunc

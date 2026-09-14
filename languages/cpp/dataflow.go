@@ -4,7 +4,7 @@ import (
 	"sync"
 
 	"github.com/winezer0/parser/basetypes"
-	"github.com/winezer0/parser/languages/langutils"
+	"github.com/winezer0/parser/languages/langutils/functions"
 	"github.com/winezer0/parser/prequery"
 	"github.com/winezer0/parser/tsemitter"
 	sitter "github.com/winezer0/parser/tsitter"
@@ -58,7 +58,7 @@ type cppFlowWalker struct {
 	facts          *basetypes.FlowFactBuilder
 }
 
-func (h *CppHandler) emitCppDataflow(em *tsemitter.NodeEmitter, src []byte, nsMap cppNamespaceMap, mode cppFlowMode, facts *basetypes.FlowFactBuilder, candidates map[string]bool, funcRanges *funcRange, localTypeEnvs map[string]cppTypeEnv, functionBodies *langutils.FunctionBodyIndex) {
+func (h *CppHandler) emitCppDataflow(em *tsemitter.NodeEmitter, src []byte, nsMap cppNamespaceMap, mode cppFlowMode, facts *basetypes.FlowFactBuilder, candidates map[string]bool, funcRanges *funcRange, localTypeEnvs map[string]cppTypeEnv, functionBodies *functions.FunctionBodyIndex) {
 	filePath := em.FilePath
 	root := em.Root
 	if root == nil {
@@ -72,7 +72,7 @@ func (h *CppHandler) emitCppDataflow(em *tsemitter.NodeEmitter, src []byte, nsMa
 		localTypeEnvs = buildCppLocalTypeEnvs(root, src, funcRanges)
 	}
 	if functionBodies == nil {
-		functionBodies = langutils.BuildFunctionBodyIndex(root, funcRanges, "function_definition")
+		functionBodies = functions.BuildFunctionBodyIndex(root, funcRanges, "function_definition")
 	}
 	for _, ownerID := range functionBodies.Order {
 		entry, ok := functionBodies.ByID[ownerID]

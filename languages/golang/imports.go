@@ -4,7 +4,7 @@ import (
 	"strings"
 
 	"github.com/winezer0/parser/basetypes"
-	"github.com/winezer0/parser/langmeta/stdlib"
+	langimports "github.com/winezer0/parser/languages/langutils/imports"
 	"github.com/winezer0/parser/prequery"
 	"github.com/winezer0/parser/tsemitter"
 	sitter "github.com/winezer0/parser/tsitter"
@@ -146,13 +146,7 @@ func goImportBindingOrigin(em *tsemitter.NodeEmitter, importPath string) string 
 }
 
 func goImportSource(importPath string) basetypes.ModuleClass {
-	if stdlib.IsStdLib(basetypes.LanguageGo, importPath) {
-		return basetypes.ModuleStandardLibrary
-	}
-	if isExternalGoImport(importPath) {
-		return basetypes.ModuleDependency
-	}
-	return basetypes.ModuleUnknown
+	return langimports.ClassifyImportModule(nil, basetypes.LanguageGo, importPath)
 }
 
 // goWorkflowReceiverAlias ​​returns the local alias of the Temporal workflow package within the file

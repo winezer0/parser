@@ -5,7 +5,7 @@ import (
 	"strings"
 
 	"github.com/winezer0/parser/basetypes"
-	"github.com/winezer0/parser/languages/langutils"
+	"github.com/winezer0/parser/languages/langutils/arity"
 	"github.com/winezer0/parser/modelutils/dynamicdispatch"
 	"github.com/winezer0/parser/tsemitter"
 )
@@ -23,7 +23,7 @@ func (h *GoHandler) emitGoDynamicCallEdge(c goDeferredCall, callerID string, ten
 	toNode := basetypes.ToNode{
 		NodeKind: basetypes.KindMethod, Method: key, Name: key,
 		Language: basetypes.LanguageGo, ScopeID: em.ScopeID(), IsResolved: false,
-		ArgCount: langutils.CountFieldArguments(c.callNode, "arguments"),
+		ArgCount: arity.CountFieldArguments(c.callNode, "arguments"),
 	}
 	edge := em.Edge(tsemitter.EdgeSpec{From: callerID, To: toNode, Kind: basetypes.EdgeCalls, Line: c.line, SourceNode: c.callNode, Classification: basetypes.TargetClassification{State: basetypes.ResolutionUnresolved}})
 

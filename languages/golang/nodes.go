@@ -2,7 +2,7 @@ package golang
 
 import (
 	"github.com/winezer0/parser/basetypes"
-	"github.com/winezer0/parser/languages/langutils"
+	"github.com/winezer0/parser/languages/langutils/arity"
 	"github.com/winezer0/parser/prequery"
 	"github.com/winezer0/parser/tsemitter"
 )
@@ -29,7 +29,7 @@ func (h *GoHandler) emitFunction(m prequery.QueryResult, em *tsemitter.NodeEmitt
 	}
 	var argCount *basetypes.ArityRange
 	if pc, ok := m.Captures["func.params"]; ok && pc != nil {
-		argCount = langutils.CountParameterRange(pc.Node, src)
+		argCount = arity.CountParameterRange(pc.Node, src)
 		if names := extractGoParamNames(pc.Node, src); len(names) > 0 {
 			paramNamesByFunc[id] = names
 		}
@@ -54,9 +54,6 @@ func (h *GoHandler) emitFunction(m prequery.QueryResult, em *tsemitter.NodeEmitt
 		node.Meta[basetypes.MetaDoc] = doc
 	}
 	node.Meta[basetypes.MetaVisibility] = VisibilityByCase(name)
-	if body := goFuncBody(def.Node); body != nil {
-		StampFunctionMetrics(node, body, basetypes.LanguageGo)
-	}
 	h.scanGoPragmas(src, def.StartLine, node)
 	em.Result.AddNode(node)
 	if v, ok := goFuncSingleReturnLiteral(def.Node, src); ok {
@@ -157,7 +154,7 @@ func goMethodArgCount(m prequery.QueryResult, src []byte, id string, paramNamesB
 	if !ok || pc == nil {
 		return nil
 	}
-	argCount := langutils.CountParameterRange(pc.Node, src)
+	argCount := arity.CountParameterRange(pc.Node, src)
 	if names := extractGoParamNames(pc.Node, src); len(names) > 0 {
 		paramNamesByFunc[id] = names
 	}
@@ -192,9 +189,6 @@ func enrichGoMethodNode(node *basetypes.Node, info goMethodInfo, m prequery.Quer
 	}
 	if doc := ExtractDocAbove(src, info.def.StartLine, DocLangSlashSlash); doc != "" {
 		node.Meta[basetypes.MetaDoc] = doc
-	}
-	if body := goFuncBody(info.def.Node); body != nil {
-		StampFunctionMetrics(node, body, basetypes.LanguageGo)
 	}
 }
 

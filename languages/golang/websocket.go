@@ -6,7 +6,7 @@ import (
 
 	"github.com/winezer0/parser/basetypes"
 	"github.com/winezer0/parser/graphrelations"
-	"github.com/winezer0/parser/languages/langutils"
+	"github.com/winezer0/parser/languages/langutils/srcutils"
 	"github.com/winezer0/parser/tsemitter"
 	sitter "github.com/winezer0/parser/tsitter"
 )
@@ -108,7 +108,7 @@ func (h *GoHandler) emitGoWebSocketEdges(src []byte, em *tsemitter.NodeEmitter, 
 	funcRangeIndex := ctx.GetFuncRangeIndex()
 	seenNode := map[string]bool{}
 	for _, m := range locs {
-		line := langutils.LineAt(src, m[0])
+		line := srcutils.LineAt(src, m[0])
 		callerID := funcRangeIndex.FindEnclosingFunc(line)
 		if callerID == "" {
 			continue

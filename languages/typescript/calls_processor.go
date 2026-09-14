@@ -6,6 +6,7 @@ import (
 	"github.com/winezer0/parser/basetypes"
 	langimports "github.com/winezer0/parser/languages/langutils/imports"
 	langreactnative "github.com/winezer0/parser/languages/langutils/reactnative"
+	"github.com/winezer0/parser/languages/langutils/returns"
 	"github.com/winezer0/parser/modelutils/dynamicdispatch"
 	"github.com/winezer0/parser/tsemitter"
 	sitter "github.com/winezer0/parser/tsitter"
@@ -45,6 +46,7 @@ func (h *TSHandler) ProcessCalls(src []byte, em *tsemitter.NodeEmitter, ctx *bas
 				classification, meta = tsImportCallSpec(c.name, binding.ImportPath)
 				meta[basetypes.MetaIsConstructor] = true
 			}
+			meta = returns.MergeReturnUsageMeta(meta, c.expr, src, returns.JSTSReturnUsageSpec)
 			edge := em.Edge(tsemitter.EdgeSpec{From: callerID, To: toNode, Kind: basetypes.EdgeCalls, Line: c.line, SourceNode: c.expr, Meta: meta, Classification: classification})
 			em.Result.AddEdge(edge)
 			continue
@@ -61,13 +63,16 @@ func (h *TSHandler) ProcessCalls(src []byte, em *tsemitter.NodeEmitter, ctx *bas
 				toNode = basetypes.ToNode{NodeKind: basetypes.KindFunction, Name: targetName, PkgName: binding.ImportPath, ImportType: basetypes.ImportTypeModule, Language: basetypes.LanguageTypeScript, IsResolved: false, ArgCount: c.argCount}
 				classification, meta = tsImportCallSpec(c.name, binding.ImportPath)
 			}
+			meta = returns.MergeReturnUsageMeta(meta, c.expr, src, returns.JSTSReturnUsageSpec)
 			edge := em.Edge(tsemitter.EdgeSpec{From: callerID, To: toNode, Kind: basetypes.EdgeCalls, Line: c.line, SourceNode: c.expr, Classification: classification, Meta: meta})
 			em.Result.AddEdge(edge)
 			continue
 		}
 		if module := langreactnative.DetectRNNativeModule(c.receiver, rnVars); module != "" {
 			toNode := basetypes.ToNode{Name: c.method, TypeName: module, Language: basetypes.LanguageTypeScript, NodeKind: basetypes.KindMethod, IsResolved: false, ArgCount: c.argCount}
-			edge := em.Edge(tsemitter.EdgeSpec{From: callerID, To: toNode, Kind: basetypes.EdgeCalls, Line: c.line, SourceNode: c.expr, Vias: []string{basetypes.ViaRNNative}, Meta: map[string]any{basetypes.MetaRNModule: module, basetypes.MetaRNMethod: c.method, basetypes.MetaBridge: "rn"}})
+			meta := map[string]any{basetypes.MetaRNModule: module, basetypes.MetaRNMethod: c.method, basetypes.MetaBridge: "rn"}
+			meta = returns.MergeReturnUsageMeta(meta, c.expr, src, returns.JSTSReturnUsageSpec)
+			edge := em.Edge(tsemitter.EdgeSpec{From: callerID, To: toNode, Kind: basetypes.EdgeCalls, Line: c.line, SourceNode: c.expr, Vias: []string{basetypes.ViaRNNative}, Meta: meta})
 			em.Result.AddEdge(edge)
 			continue
 		}
@@ -88,6 +93,7 @@ func (h *TSHandler) ProcessCalls(src []byte, em *tsemitter.NodeEmitter, ctx *bas
 				}
 				classification, meta = tsImportCallSpec(c.receiver, binding.ImportPath)
 			}
+			meta = returns.MergeReturnUsageMeta(meta, c.expr, src, returns.JSTSReturnUsageSpec)
 			edge := em.Edge(tsemitter.EdgeSpec{From: callerID, To: toNode, Kind: basetypes.EdgeCalls, Line: c.line, SourceNode: c.expr, Classification: classification, Meta: meta})
 			em.Result.AddEdge(edge)
 			continue
@@ -100,6 +106,7 @@ func (h *TSHandler) ProcessCalls(src []byte, em *tsemitter.NodeEmitter, ctx *bas
 		} else {
 			meta[basetypes.MetaReceiverEvidence] = basetypes.ReceiverEvidenceNone
 		}
+		meta = returns.MergeReturnUsageMeta(meta, c.expr, src, returns.JSTSReturnUsageSpec)
 		edge := em.Edge(tsemitter.EdgeSpec{From: callerID, To: toNode, Kind: basetypes.EdgeCalls, Line: c.line, SourceNode: c.expr, Meta: meta})
 		em.Result.AddEdge(edge)
 	}

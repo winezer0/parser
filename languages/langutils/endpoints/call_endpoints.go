@@ -4,7 +4,7 @@ import (
 	"strings"
 
 	"github.com/winezer0/parser/basetypes"
-	"github.com/winezer0/parser/languages/langutils"
+	"github.com/winezer0/parser/languages/langutils/callsutils"
 	"github.com/winezer0/parser/modelutils/dynamicdispatch"
 	"github.com/winezer0/parser/tsemitter"
 )
@@ -233,7 +233,7 @@ func callableTargetFromToNode(tn basetypes.ToNode, edge *basetypes.Edge, index *
 }
 
 func receiverFromDottedName(name string, edge *basetypes.Edge, index *callableEndpointIndex) (string, string, bool) {
-	receiver, method, ok := langutils.SplitReceiverCallName(name)
+	receiver, method, ok := callsutils.SplitReceiverCallName(name)
 	if !ok {
 		return "", name, false
 	}

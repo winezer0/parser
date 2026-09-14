@@ -4,7 +4,8 @@ import (
 	"strings"
 
 	"github.com/winezer0/parser/basetypes"
-	"github.com/winezer0/parser/languages/langutils"
+	"github.com/winezer0/parser/languages/langutils/arity"
+	"github.com/winezer0/parser/languages/langutils/declare"
 	"github.com/winezer0/parser/tsemitter"
 	sitter "github.com/winezer0/parser/tsitter"
 )
@@ -52,7 +53,7 @@ func (h *RustHandler) emitRustFunctionShapeSubGraph(ownerID string, declNode *si
 		// Extract parameter type and emit typed_as edge
 		if typeNode := param.ChildByFieldName("type"); typeNode != nil {
 			ref := rustDeclaredTypeRef(typeNode.Content(src))
-			langutils.MustEmitDeclaredTypeEdge(em, langutils.DeclaredTypeEdgeSpec{
+			declare.MustEmitDeclaredTypeEdge(em, declare.DeclaredTypeEdgeSpec{
 				From: node.ID, Kind: basetypes.EdgeTypedAs, Ref: ref,
 				SourceFile: filePath, SourceNode: typeNode, Line: startLine, Origin: basetypes.OriginASTInferred,
 			})
@@ -64,7 +65,7 @@ func (h *RustHandler) emitRustFunctionShapeSubGraph(ownerID string, declNode *si
 	if retNode := declNode.ChildByFieldName("return_type"); retNode != nil {
 		position := 0
 		ref := rustDeclaredTypeRef(retNode.Content(src))
-		langutils.MustEmitDeclaredTypeEdge(em, langutils.DeclaredTypeEdgeSpec{
+		declare.MustEmitDeclaredTypeEdge(em, declare.DeclaredTypeEdgeSpec{
 			From: ownerID, Kind: basetypes.EdgeReturns, Ref: ref,
 			SourceFile: filePath, SourceNode: retNode, Line: declLine, ReturnPosition: &position, Origin: basetypes.OriginASTInferred,
 		})
@@ -76,7 +77,7 @@ func emitRustCompositeTypeReferences(from string, ref basetypes.DeclaredTypeRef,
 	if ref.Annotation != basetypes.TypeAnnotationComposite {
 		return
 	}
-	if _, err := langutils.EmitDeclaredTypeReferences(em, langutils.DeclaredTypeReferenceSpec{
+	if _, err := declare.EmitDeclaredTypeReferences(em, declare.DeclaredTypeReferenceSpec{
 		From: from, Names: rustCompositeTypeNames(node, src), Raw: ref.Raw,
 		Language: basetypes.LanguageRust, SourceFile: em.FilePath, SourceNode: node, Line: line,
 	}); err != nil {
@@ -186,5 +187,5 @@ func rustArgCount(node *sitter.Node) *basetypes.ArityRange {
 	if node == nil {
 		return nil
 	}
-	return langutils.CountFieldNamedChildren(node, "parameters")
+	return arity.CountFieldNamedChildren(node, "parameters")
 }

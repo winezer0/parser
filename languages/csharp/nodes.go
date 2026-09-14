@@ -4,7 +4,8 @@ import (
 	"strings"
 
 	"github.com/winezer0/parser/basetypes"
-	"github.com/winezer0/parser/languages/langutils"
+	"github.com/winezer0/parser/languages/langutils/arity"
+	"github.com/winezer0/parser/languages/langutils/declare"
 	"github.com/winezer0/parser/prequery"
 	"github.com/winezer0/parser/tsemitter"
 	sitter "github.com/winezer0/parser/tsitter"
@@ -80,7 +81,7 @@ func (h *CSharpHandler) emitContainer(m prequery.QueryResult, kind string, nodeK
 	em.Result.AddNode(elems)
 	em.Result.AddEdge(em.Edge(tsemitter.EdgeSpec{From: em.FileID, To: basetypes.ToNode{ID: elems.ID, IsResolved: true}, Kind: basetypes.EdgeDefines, Line: def.StartLine + 1}))
 	if tp := m.Captures[kind+".type_params"]; tp != nil {
-		langutils.EmitGenericParams(elems.ID, tp.Node, src, em, def.StartLine+1, "type_parameter")
+		declare.EmitGenericParams(elems.ID, tp.Node, src, em, def.StartLine+1, "type_parameter")
 	}
 	h.emitContainerTypeRelations(def.Node, src, elems.ID, kind, em)
 }
@@ -102,14 +103,14 @@ func (h *CSharpHandler) emitMethod(m prequery.QueryResult, em *tsemitter.NodeEmi
 	}
 	stampCSharpFunctionShape(def.Node, src, meta)
 	id := csAddMemberNode(em, name, basetypes.KindMethod, def.StartLine+1, def.EndLine+1,
-		langutils.CountFieldParameterRange(def.Node, "parameters", src), meta, className)
+		arity.CountFieldParameterRange(def.Node, "parameters", src), meta, className)
 	if id == "" {
 		return
 	}
 	typeID := csharpContainerID(em.FilePath, container, src, em.PkgName, em)
 	em.Result.AddEdge(em.Edge(tsemitter.EdgeSpec{From: id, To: basetypes.ToNode{ID: typeID, IsResolved: true}, Kind: basetypes.EdgeMemberOf, Line: def.StartLine + 1}))
 	if tp := m.Captures["method.type_params"]; tp != nil {
-		langutils.EmitGenericParams(id, tp.Node, src, em, def.StartLine+1, "type_parameter")
+		declare.EmitGenericParams(id, tp.Node, src, em, def.StartLine+1, "type_parameter")
 	}
 	h.emitCSFunctionShapeSubGraph(id, def.Node, src, em.FilePath, def.StartLine+1, em)
 }
@@ -128,7 +129,7 @@ func (h *CSharpHandler) emitConstructor(m prequery.QueryResult, em *tsemitter.No
 	meta := map[string]any{basetypes.MetaReceiver: className, basetypes.MetaIsConstructor: true, basetypes.MetaVisibility: csharpMemberVisibility(def.Node, container, src)}
 	stampCSharpFunctionShape(def.Node, src, meta)
 	id := csAddMemberNode(em, name, basetypes.KindMethod, def.StartLine+1, def.EndLine+1,
-		langutils.CountFieldParameterRange(def.Node, "parameters", src), meta, className)
+		arity.CountFieldParameterRange(def.Node, "parameters", src), meta, className)
 	if id == "" {
 		return
 	}

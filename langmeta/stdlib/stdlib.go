@@ -108,7 +108,10 @@ func isGoStdlib(path string) bool {
 	if path == "" {
 		return false
 	}
-	return isStdLibByPrefix(basetypes.LanguageGo, path)
+	if isStdLibByPrefix(basetypes.LanguageGo, path) {
+		return true
+	}
+	return !strings.Contains(path, "/") && isStdLibByPrefix(basetypes.LanguageGo, path+"/")
 }
 
 // isRustStdlib reports whether pkgPath is a Rust standard-library crate.

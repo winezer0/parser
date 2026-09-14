@@ -2,7 +2,7 @@ package golang
 
 import (
 	"github.com/winezer0/parser/basetypes"
-	"github.com/winezer0/parser/languages/langutils"
+	"github.com/winezer0/parser/languages/langutils/declare"
 	"github.com/winezer0/parser/tsemitter"
 	sitter "github.com/winezer0/parser/tsitter"
 )
@@ -58,7 +58,7 @@ func (h *GoHandler) emitGoGenericParamNodes(ownerID string, declNode *sitter.Nod
 		}))
 		for _, c := range constraints {
 			ref := basetypes.DeclaredTypeRef{Raw: c, Target: basetypes.ToNode{NodeKind: basetypes.KindType, Name: c, Language: basetypes.LanguageGo}, Classification: basetypes.UnresolvedTargetClassification(), Shape: basetypes.DeclaredTypeShapeNamed, Annotation: basetypes.TypeAnnotationExplicit, Evidence: basetypes.TypeEvidence{Level: basetypes.TypeEvidenceDeclared, Source: "ast_annotation", Language: basetypes.LanguageGo}, EmitEdge: true, Reason: basetypes.TypeDecisionUnresolvedTarget}
-			langutils.MustEmitDeclaredTypeEdge(em, langutils.DeclaredTypeEdgeSpec{From: paramID, Kind: basetypes.EdgeTypedAs, Ref: ref, SourceFile: em.FilePath, SourceNode: param, Line: line, Origin: basetypes.OriginASTInferred})
+			declare.MustEmitDeclaredTypeEdge(em, declare.DeclaredTypeEdgeSpec{From: paramID, Kind: basetypes.EdgeTypedAs, Ref: ref, SourceFile: em.FilePath, SourceNode: param, Line: line, Origin: basetypes.OriginASTInferred})
 		}
 	}
 }

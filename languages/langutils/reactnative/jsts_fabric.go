@@ -4,7 +4,7 @@ import (
 	"regexp"
 
 	"github.com/winezer0/parser/basetypes"
-	"github.com/winezer0/parser/languages/langutils"
+	"github.com/winezer0/parser/languages/langutils/srcutils"
 	"github.com/winezer0/parser/tsemitter"
 )
 
@@ -28,7 +28,7 @@ func EmitFabricComponentNodes(src []byte, em *tsemitter.NodeEmitter) {
 		return
 	}
 	component := comp[1]
-	line := langutils.LineAt(src, fabricCodegenRe.FindStringIndex(s)[0])
+	line := srcutils.LineAt(src, fabricCodegenRe.FindStringIndex(s)[0])
 	var events []string
 	for _, m := range fabricEventRe.FindAllStringSubmatch(s, -1) {
 		events = append(events, m[1])

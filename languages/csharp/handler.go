@@ -2,7 +2,8 @@ package csharp
 
 import (
 	"github.com/winezer0/parser/basetypes"
-	"github.com/winezer0/parser/languages/langutils"
+	"github.com/winezer0/parser/languages/langutils/arity"
+	"github.com/winezer0/parser/languages/langutils/packages"
 	"github.com/winezer0/parser/prequery"
 	"github.com/winezer0/parser/tsemitter"
 	"github.com/winezer0/parser/tsitter"
@@ -69,7 +70,7 @@ func (h *CSharpHandler) Grammar() *tsitter.Language { return csharp.GetLanguage(
 // ExtractNodes extracts graph nodes and edges from C# source files
 // EachMatch runs once; local-variable captures are retained as node pointers for deferred type inference.
 func (h *CSharpHandler) ExtractNodes(src []byte, em *tsemitter.NodeEmitter, ctx *basetypes.HandlerCtx) {
-	em.PkgName = langutils.DerivePackageName(em.FilePath, em.Language, em.Root, src)
+	em.PkgName = packages.DerivePackageName(em.FilePath, em.Language, em.Root, src)
 	if hasCSharpTopLevelStatements(em.Root) {
 		em.SetFileMeta(basetypes.MetaTopLevelStatements, true)
 	}
@@ -126,7 +127,7 @@ func (h *CSharpHandler) ExtractNodes(src []byte, em *tsemitter.NodeEmitter, ctx 
 			}
 			call.node = expr.Node
 			call.line = expr.StartLine + 1
-			call.argCount = langutils.CountFieldArguments(expr.Node, "arguments")
+			call.argCount = arity.CountFieldArguments(expr.Node, "arguments")
 			key := buildCSharpCallKey(call)
 			if seenCalls[key] {
 				return

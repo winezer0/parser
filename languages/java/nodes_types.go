@@ -4,7 +4,7 @@ import (
 	"strings"
 
 	"github.com/winezer0/parser/basetypes"
-	"github.com/winezer0/parser/languages/langutils"
+	"github.com/winezer0/parser/languages/langutils/declare"
 	"github.com/winezer0/parser/prequery"
 	"github.com/winezer0/parser/tsemitter"
 	sitter "github.com/winezer0/parser/tsitter"
@@ -55,7 +55,7 @@ func (h *JavaHandler) emitClass(m prequery.QueryResult, em *tsemitter.NodeEmitte
 	em.Result.AddEdge(em.Edge(tsemitter.EdgeSpec{From: em.FileID, To: basetypes.ToNode{ID: nodeAuto52.ID, IsResolved: true}, Kind: basetypes.EdgeDefines, Line: def.StartLine + 1}))
 	id := nodeAuto52.ID
 	if tp := m.Captures["class.type_params"]; tp != nil {
-		langutils.EmitGenericParams(id, tp.Node, src, em, def.StartLine+1, "type_parameter")
+		declare.EmitGenericParams(id, tp.Node, src, em, def.StartLine+1, "type_parameter")
 	}
 	if parent := extractJavaParentClass(def.Node, src); parent != "" {
 		meta[basetypes.MetaScopeParent] = parent
@@ -94,7 +94,7 @@ func (h *JavaHandler) emitInterface(m prequery.QueryResult, em *tsemitter.NodeEm
 	em.Result.AddEdge(em.Edge(tsemitter.EdgeSpec{From: em.FileID, To: basetypes.ToNode{ID: nodeAuto87.ID, IsResolved: true}, Kind: basetypes.EdgeDefines, Line: def.StartLine + 1}))
 	id := nodeAuto87.ID
 	if tp := m.Captures["iface.type_params"]; tp != nil {
-		langutils.EmitGenericParams(id, tp.Node, src, em, def.StartLine+1, "type_parameter")
+		declare.EmitGenericParams(id, tp.Node, src, em, def.StartLine+1, "type_parameter")
 	}
 	h.emitJavaAnnotationEdges(javaCollectAnnotations(def.Node, src), id, em, annotationSeen)
 	h.emitJavaGenericParamNodes(id, def.Node, src, em, def.StartLine+1)

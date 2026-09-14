@@ -4,7 +4,8 @@ import (
 	"strings"
 
 	"github.com/winezer0/parser/basetypes"
-	"github.com/winezer0/parser/languages/langutils"
+	"github.com/winezer0/parser/languages/langutils/arity"
+	"github.com/winezer0/parser/languages/langutils/declare"
 	"github.com/winezer0/parser/prequery"
 	"github.com/winezer0/parser/tsemitter"
 	sitter "github.com/winezer0/parser/tsitter"
@@ -50,18 +51,11 @@ func (h *JavaHandler) emitClassMethod(m prequery.QueryResult, em *tsemitter.Node
 	if doc := extractJavaDoc(def.Node, src); doc != "" {
 		meta[basetypes.MetaDoc] = doc
 	}
-	argCount := langutils.CountFieldParameterRange(def.Node, "parameters", src)
+	argCount := arity.CountFieldParameterRange(def.Node, "parameters", src)
 	id := em.Result.AddNode(em.Node(tsemitter.NodeSpec{Kind: basetypes.KindMethod, Name: name, StartLine: startLine1, StartCol: def.StartCol, EndLine: def.EndLine + 1, EndCol: def.EndCol, TypeName: className, Meta: meta, ArgCount: argCount}))
-	if def.Node != nil {
-		if body := def.Node.ChildByFieldName("body"); body != nil {
-			if len(em.Result.Nodes) > 0 {
-				langutils.StampFunctionMetrics(em.Result.Nodes[len(em.Result.Nodes)-1], body, basetypes.LanguageJava)
-			}
-		}
-	}
 	em.Result.AddEdge(em.Edge(tsemitter.EdgeSpec{From: em.FileID, To: basetypes.ToNode{ID: id, IsResolved: true}, Kind: basetypes.EdgeDefines, Line: startLine1}))
 	if tp := m.Captures["method.type_params"]; tp != nil {
-		langutils.EmitGenericParams(id, tp.Node, src, em, startLine1, "type_parameter")
+		declare.EmitGenericParams(id, tp.Node, src, em, startLine1, "type_parameter")
 	}
 	classID :=
 
@@ -114,13 +108,13 @@ func (h *JavaHandler) emitInterfaceMethod(m prequery.QueryResult, em *tsemitter.
 	if doc := extractJavaDoc(def.Node, src); doc != "" {
 		meta[basetypes.MetaDoc] = doc
 	}
-	argCount := langutils.CountFieldParameterRange(def.Node, "parameters", src)
+	argCount := arity.CountFieldParameterRange(def.Node, "parameters", src)
 	nodeAuto112 := em.Node(tsemitter.NodeSpec{Kind: basetypes.KindMethod, Name: name, StartLine: startLine1, StartCol: def.StartCol, EndLine: def.EndLine + 1, EndCol: def.EndCol, TypeName: ifaceName, Meta: meta, ArgCount: argCount})
 	em.Result.AddNode(nodeAuto112)
 	em.Result.AddEdge(em.Edge(tsemitter.EdgeSpec{From: em.FileID, To: basetypes.ToNode{ID: nodeAuto112.ID, IsResolved: true}, Kind: basetypes.EdgeDefines, Line: startLine1}))
 	id := nodeAuto112.ID
 	if tp := m.Captures["method.type_params"]; tp != nil {
-		langutils.EmitGenericParams(id, tp.Node, src, em, startLine1, "type_parameter")
+		declare.EmitGenericParams(id, tp.Node, src, em, startLine1, "type_parameter")
 	}
 	ifaceID :=
 
@@ -158,13 +152,13 @@ func (h *JavaHandler) emitConstructor(m prequery.QueryResult, em *tsemitter.Node
 		basetypes.MetaVisibility:    extractJavaVisibility(def.Node, src),
 		basetypes.MetaIsConstructor: true,
 	}
-	argCount := langutils.CountFieldParameterRange(def.Node, "parameters", src)
+	argCount := arity.CountFieldParameterRange(def.Node, "parameters", src)
 	nodeAuto150 := em.Node(tsemitter.NodeSpec{Kind: basetypes.KindMethod, Name: name, StartLine: def.StartLine + 1, StartCol: def.StartCol, EndLine: def.EndLine + 1, EndCol: def.EndCol, TypeName: className, Meta: meta, ArgCount: argCount})
 	em.Result.AddNode(nodeAuto150)
 	em.Result.AddEdge(em.Edge(tsemitter.EdgeSpec{From: em.FileID, To: basetypes.ToNode{ID: nodeAuto150.ID, IsResolved: true}, Kind: basetypes.EdgeDefines, Line: def.StartLine + 1}))
 	id := nodeAuto150.ID
 	if tp := m.Captures["ctor.type_params"]; tp != nil {
-		langutils.EmitGenericParams(id, tp.Node, src, em, def.StartLine+1, "type_parameter")
+		declare.EmitGenericParams(id, tp.Node, src, em, def.StartLine+1, "type_parameter")
 	}
 	var typeID string
 	if classNode != nil {

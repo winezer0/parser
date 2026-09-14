@@ -2,6 +2,7 @@ package csharp
 
 import (
 	"github.com/winezer0/parser/basetypes"
+	"github.com/winezer0/parser/languages/langutils/returns"
 	"github.com/winezer0/parser/tsemitter"
 	sitter "github.com/winezer0/parser/tsitter"
 )
@@ -41,6 +42,7 @@ func (h *CSharpHandler) ProcessCalls(src []byte, em *tsemitter.NodeEmitter, ctx 
 			if recvType != "" {
 				meta := map[string]any{}
 				basetypes.StampReceiverTypeEvidence(meta, em.Result, recvType, basetypes.ReceiverEvidenceTyped)
+				meta = returns.MergeReturnUsageMeta(meta, c.node, src, returns.CSharpReturnUsageSpec)
 				methodID := findCSharpMethodNodeID(hc.methodIndex, recvType, c.name)
 				if methodID != "" {
 					toNode := basetypes.ToNode{ID: methodID, IsResolved: true, ArgCount: c.argCount}
@@ -57,7 +59,8 @@ func (h *CSharpHandler) ProcessCalls(src []byte, em *tsemitter.NodeEmitter, ctx 
 		}
 		toNode := basetypes.ToNode{TypeName: "*", Method: c.name, Language: basetypes.LanguageCSharp, NodeKind: basetypes.KindMethod, IsResolved: false}
 		toNode.ArgCount = c.argCount
-		edge := em.Edge(tsemitter.EdgeSpec{From: callerID, To: toNode, Kind: basetypes.EdgeCalls, Line: c.line, SourceNode: c.node})
+		meta := returns.MergeReturnUsageMeta(nil, c.node, src, returns.CSharpReturnUsageSpec)
+		edge := em.Edge(tsemitter.EdgeSpec{From: callerID, To: toNode, Kind: basetypes.EdgeCalls, Line: c.line, SourceNode: c.node, Meta: meta})
 		em.Result.AddEdge(edge)
 	}
 }

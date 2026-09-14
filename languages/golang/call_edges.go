@@ -5,7 +5,8 @@ import (
 
 	"github.com/winezer0/parser/basetypes"
 	"github.com/winezer0/parser/langmeta/stdlib"
-	"github.com/winezer0/parser/languages/langutils"
+	"github.com/winezer0/parser/languages/langutils/arity"
+	"github.com/winezer0/parser/languages/langutils/callsutils"
 	"github.com/winezer0/parser/tsemitter"
 )
 
@@ -104,17 +105,17 @@ func buildCallTarget(c goDeferredCall, imports map[string]string, scopeID, fileP
 	}
 	if !c.isSelector {
 		toNode := basetypes.ToNode{NodeKind: basetypes.KindFunction, Name: c.callName, FilePath: filePath, StartLine: c.line, StartCol: startCol, ScopeID: scopeID, Language: basetypes.LanguageGo, IsResolved: false}
-		toNode.ArgCount = langutils.CountFieldArguments(c.callNode, "arguments")
+		toNode.ArgCount = arity.CountFieldArguments(c.callNode, "arguments")
 		return toNode
 	}
 	if importPath, ok := imports[c.receiver]; ok {
 		toNode := basetypes.ToNode{NodeKind: basetypes.KindFunction, Name: c.method, PkgName: importPath, FilePath: filePath, StartLine: c.line, StartCol: startCol, ScopeID: scopeID, Language: basetypes.LanguageGo, IsResolved: false}
-		toNode.ArgCount = langutils.CountFieldArguments(c.callNode, "arguments")
+		toNode.ArgCount = arity.CountFieldArguments(c.callNode, "arguments")
 		return toNode
 	}
 	toNode := basetypes.ToNode{NodeKind: basetypes.KindMethod, Method: c.method, FilePath: filePath, StartLine: c.line, StartCol: startCol, ScopeID: scopeID, Language: basetypes.LanguageGo, IsResolved: false}
 	toNode.Name = c.method
-	toNode.ArgCount = langutils.CountFieldArguments(c.callNode, "arguments")
+	toNode.ArgCount = arity.CountFieldArguments(c.callNode, "arguments")
 	return toNode
 }
 
@@ -246,7 +247,7 @@ func applyGoReceiverType(spec *tsemitter.EdgeSpec, c goDeferredCall, ctx goAdvan
 		return
 	}
 	// Chain type resolution fallback
-	if chainType := langutils.ResolveChainType(c.receiver, composed, ctx.em.Result); chainType != "" {
+	if chainType := callsutils.ResolveChainType(c.receiver, composed, ctx.em.Result); chainType != "" {
 		meta := ensureGoEdgeSpecMeta(spec)
 		basetypes.StampReceiverTypeEvidence(meta, ctx.em.Result, chainType, basetypes.ReceiverEvidenceNone)
 	}

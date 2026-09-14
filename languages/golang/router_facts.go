@@ -6,7 +6,7 @@ import (
 
 	"github.com/winezer0/parser/basetypes"
 	"github.com/winezer0/parser/graphrelations"
-	"github.com/winezer0/parser/languages/langutils"
+	"github.com/winezer0/parser/languages/langutils/functions"
 	"github.com/winezer0/parser/tsemitter"
 	sitter "github.com/winezer0/parser/tsitter"
 )
@@ -145,7 +145,7 @@ func firstGoIdentifier(value string) string {
 }
 
 // goRouterExportFacts records functions that return a locally composed router.
-func goRouterExportFacts(src []byte, result *basetypes.ExtractionResult, bodies *langutils.FunctionBodyIndex) []goRouterFactEvent {
+func goRouterExportFacts(src []byte, result *basetypes.ExtractionResult, bodies *functions.FunctionBodyIndex) []goRouterFactEvent {
 	if bodies == nil {
 		return nil
 	}

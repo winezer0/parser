@@ -2,7 +2,7 @@ package rust
 
 import (
 	"github.com/winezer0/parser/basetypes"
-	"github.com/winezer0/parser/languages/langutils"
+	"github.com/winezer0/parser/languages/langutils/functions"
 	"github.com/winezer0/parser/tsemitter"
 	sitter "github.com/winezer0/parser/tsitter"
 )
@@ -36,7 +36,7 @@ type rsFlowWalker struct {
 	facts          *basetypes.FlowFactBuilder
 }
 
-func (h *RustHandler) emitRsDataflow(em *tsemitter.NodeEmitter, src []byte, mode rsFlowMode, facts *basetypes.FlowFactBuilder, candidates map[string]bool, functionBodies *langutils.FunctionBodyIndex) {
+func (h *RustHandler) emitRsDataflow(em *tsemitter.NodeEmitter, src []byte, mode rsFlowMode, facts *basetypes.FlowFactBuilder, candidates map[string]bool, functionBodies *functions.FunctionBodyIndex) {
 	filePath := em.FilePath
 	root := em.Root
 	if root == nil {
@@ -44,7 +44,7 @@ func (h *RustHandler) emitRsDataflow(em *tsemitter.NodeEmitter, src []byte, mode
 	}
 	funcRangeIndex := basetypes.BuildFuncRangeIndex(em.Result)
 	if functionBodies == nil {
-		functionBodies = langutils.BuildFunctionBodyIndex(root, funcRangeIndex, "function_item", "function_signature_item")
+		functionBodies = functions.BuildFunctionBodyIndex(root, funcRangeIndex, "function_item", "function_signature_item")
 	}
 	for _, ownerID := range functionBodies.Order {
 		entry := functionBodies.ByID[ownerID]

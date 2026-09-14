@@ -5,7 +5,8 @@ import (
 	"unicode"
 
 	"github.com/winezer0/parser/basetypes"
-	"github.com/winezer0/parser/languages/langutils"
+	"github.com/winezer0/parser/languages/langutils/arity"
+	"github.com/winezer0/parser/languages/langutils/declare"
 	"github.com/winezer0/parser/tsemitter"
 	sitter "github.com/winezer0/parser/tsitter"
 )
@@ -55,7 +56,7 @@ func (h *KtHandler) emitKotlinFunctionShapeSubGraph(ownerID string, declNode *si
 		// Extract the parameter type and emit the typed_as edge
 		typeName := kotlinParamType(declNode, name, src)
 		ref := kotlinDeclaredTypeRef(typeName)
-		langutils.MustEmitDeclaredTypeEdge(em, langutils.DeclaredTypeEdgeSpec{From: paramNode.ID, Kind: basetypes.EdgeTypedAs, Ref: ref, SourceFile: filePath, SourceNode: param, Line: startLine, Origin: basetypes.OriginASTInferred})
+		declare.MustEmitDeclaredTypeEdge(em, declare.DeclaredTypeEdgeSpec{From: paramNode.ID, Kind: basetypes.EdgeTypedAs, Ref: ref, SourceFile: filePath, SourceNode: param, Line: startLine, Origin: basetypes.OriginASTInferred})
 		emitKotlinCompositeTypeReferences(paramNode.ID, ref, param, src, em, startLine)
 		pos++
 	}
@@ -63,7 +64,7 @@ func (h *KtHandler) emitKotlinFunctionShapeSubGraph(ownerID string, declNode *si
 	if ret := kotlinReturnType(declNode, src); ret != "" {
 		position := 0
 		ref := kotlinDeclaredTypeRef(ret)
-		langutils.MustEmitDeclaredTypeEdge(em, langutils.DeclaredTypeEdgeSpec{From: ownerID, Kind: basetypes.EdgeReturns, Ref: ref, SourceFile: filePath, Line: declLine, ReturnPosition: &position, Origin: basetypes.OriginASTInferred})
+		declare.MustEmitDeclaredTypeEdge(em, declare.DeclaredTypeEdgeSpec{From: ownerID, Kind: basetypes.EdgeReturns, Ref: ref, SourceFile: filePath, Line: declLine, ReturnPosition: &position, Origin: basetypes.OriginASTInferred})
 		emitKotlinRawCompositeTypeReferences(ownerID, ref, em, declLine)
 	}
 }
@@ -76,7 +77,7 @@ func emitKotlinRawCompositeTypeReferences(from string, ref basetypes.DeclaredTyp
 		return !unicode.IsLetter(r) && !unicode.IsDigit(r) && r != '_' && r != '.'
 	})
 	names = filterKotlinTypeNames(names)
-	if _, err := langutils.EmitDeclaredTypeReferences(em, langutils.DeclaredTypeReferenceSpec{
+	if _, err := declare.EmitDeclaredTypeReferences(em, declare.DeclaredTypeReferenceSpec{
 		From: from, Names: names, Raw: ref.Raw, Language: basetypes.LanguageKotlin, SourceFile: em.FilePath, Line: line,
 	}); err != nil {
 		panic(err)
@@ -100,7 +101,7 @@ func emitKotlinCompositeTypeReferences(from string, ref basetypes.DeclaredTypeRe
 	if ref.Annotation != basetypes.TypeAnnotationComposite {
 		return
 	}
-	if _, err := langutils.EmitDeclaredTypeReferences(em, langutils.DeclaredTypeReferenceSpec{
+	if _, err := declare.EmitDeclaredTypeReferences(em, declare.DeclaredTypeReferenceSpec{
 		From: from, Names: kotlinCompositeTypeNames(node, src), Raw: ref.Raw,
 		Language: basetypes.LanguageKotlin, SourceFile: em.FilePath, SourceNode: node, Line: line,
 	}); err != nil {
@@ -254,20 +255,20 @@ func kotlinArgCount(node *sitter.Node, src []byte) *basetypes.ArityRange {
 		}
 		parameterOrdinal := 0
 		parameterCount := int(paramsNode.NamedChildCount()) - defaultCount
-		return langutils.CountParameters(paramsNode, src, func(param *sitter.Node, source []byte) langutils.ParameterKind {
+		return arity.CountParameters(paramsNode, src, func(param *sitter.Node, source []byte) arity.ParameterKind {
 			if param == nil || param.Type() != "parameter" {
-				return langutils.ParameterIgnored
+				return arity.ParameterIgnored
 			}
 			isDefault := parameterOrdinal >= parameterCount-defaultCount
 			parameterOrdinal++
 			text := param.Content(source)
 			if strings.Contains(text, "vararg") {
-				return langutils.ParameterVariadic
+				return arity.ParameterVariadic
 			}
 			if isDefault || strings.Contains(text, "=") || kotlinParameterHasDefault(param, source) {
-				return langutils.ParameterOptional
+				return arity.ParameterOptional
 			}
-			return langutils.ParameterRequired
+			return arity.ParameterRequired
 		})
 	}
 	return kotlinArgCountFromText(node, src)

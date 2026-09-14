@@ -5,7 +5,7 @@ import (
 	"unicode"
 
 	"github.com/winezer0/parser/basetypes"
-	"github.com/winezer0/parser/languages/langutils"
+	"github.com/winezer0/parser/languages/langutils/declare"
 	"github.com/winezer0/parser/tsemitter"
 	sitter "github.com/winezer0/parser/tsitter"
 )
@@ -65,7 +65,7 @@ func (h *CHandler) emitCFunctionShapeSubGraph(ownerID string, declNode *sitter.N
 		// Extract parameter type declarations and emit the typed_as edge
 		if typeNode := p.ChildByFieldName("type"); typeNode != nil {
 			ref := cDeclaredTypeRef(cParameterTypeText(p, src), typeNode.Content(src))
-			langutils.MustEmitDeclaredTypeEdge(em, langutils.DeclaredTypeEdgeSpec{From: node.ID, Kind: basetypes.EdgeTypedAs, Ref: ref, SourceFile: filePath, SourceNode: typeNode, Line: startLine, Origin: basetypes.OriginASTInferred})
+			declare.MustEmitDeclaredTypeEdge(em, declare.DeclaredTypeEdgeSpec{From: node.ID, Kind: basetypes.EdgeTypedAs, Ref: ref, SourceFile: filePath, SourceNode: typeNode, Line: startLine, Origin: basetypes.OriginASTInferred})
 			emitCCompositeTypeReferences(node.ID, ref, p, em, startLine)
 		}
 		pos++
@@ -73,7 +73,7 @@ func (h *CHandler) emitCFunctionShapeSubGraph(ownerID string, declNode *sitter.N
 	// Emit return type edge
 	if ret := cReturnType(declNode, src); ret != "" {
 		position := 0
-		langutils.MustEmitDeclaredTypeEdge(em, langutils.DeclaredTypeEdgeSpec{From: ownerID, Kind: basetypes.EdgeReturns, Ref: cDeclaredTypeRef(ret, ret), SourceFile: filePath, Line: declLine, ReturnPosition: &position, Origin: basetypes.OriginASTInferred})
+		declare.MustEmitDeclaredTypeEdge(em, declare.DeclaredTypeEdgeSpec{From: ownerID, Kind: basetypes.EdgeReturns, Ref: cDeclaredTypeRef(ret, ret), SourceFile: filePath, Line: declLine, ReturnPosition: &position, Origin: basetypes.OriginASTInferred})
 	}
 }
 
@@ -81,7 +81,7 @@ func emitCCompositeTypeReferences(from string, ref basetypes.DeclaredTypeRef, no
 	if ref.Annotation != basetypes.TypeAnnotationComposite {
 		return
 	}
-	if _, err := langutils.EmitDeclaredTypeReferences(em, langutils.DeclaredTypeReferenceSpec{
+	if _, err := declare.EmitDeclaredTypeReferences(em, declare.DeclaredTypeReferenceSpec{
 		From: from, Names: cCompositeTypeNames(ref.Raw), Raw: ref.Raw,
 		Language: basetypes.LanguageC, SourceFile: em.FilePath, SourceNode: node, Line: line,
 	}); err != nil {

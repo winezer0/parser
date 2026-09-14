@@ -381,3 +381,16 @@ edges remain unresolved until codeindex confirms the cross-file class method.
 - Java import queries accept both scoped and single-identifier package paths, preserving wildcard bindings such as `import alpha.*`.
 - Site identity generation now includes the binding source and normalized file path plus statement line/column; JavaScript, Python, and PHP named imports provide the missing statement column.
 - Contract coverage verifies that multiple bindings from one TypeScript statement share a site identity while two statements on one line remain distinct.
+
+## 2026-09-14 Cross-language return usage
+
+- TypeScript, Rust, and C# ordinary AST call edges now classify return-value usage before edge construction and store it in `MetaReturnUsage`; dynamic and framework-synthesized calls remain outside this classification.
+- Rust deferred ordinary calls retain their source AST node so metadata classification preserves the original call context.
+- The unused conditional-directive preparse implementation was removed because no parser entry point consumed it.
+
+## 2026-09-14 Unified callable complexity
+
+- `languages/langutils/analysis` is the sole complexity implementation; the pipeline applies it once after ordinary callable extraction and before full-value-flow budget admission.
+- Language-specific AST node sets remain declarative. C, C++, C#, Go, Java, JavaScript, Kotlin, PHP, Python, Rust, and TypeScript share one traversal for cyclomatic complexity, cognitive complexity, loop depth, and lines of code.
+- Callable metadata uses only `complexity`, `cognitive`, `loop_depth`, and `lines_of_code`; the duplicate long-form complexity keys and Go-specific implementation were removed.
+- Declaration matching is restricted by language-specific callable node types before source-range matching, preventing nested body-bearing statements from overwriting function metrics.

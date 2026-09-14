@@ -4,7 +4,7 @@ import (
 	"strings"
 
 	"github.com/winezer0/parser/basetypes"
-	"github.com/winezer0/parser/languages/langutils"
+	"github.com/winezer0/parser/languages/langutils/annotations"
 	"github.com/winezer0/parser/tsemitter"
 	sitter "github.com/winezer0/parser/tsitter"
 )
@@ -82,7 +82,7 @@ func (h *PyHandler) emitPyAnnotationEdges(
 		if name == "" {
 			continue
 		}
-		langutils.EmitAnnotationEdge(
+		annotations.EmitAnnotationEdge(
 			fromID, basetypes.LanguagePython, name, args,
 			line, em, seen,
 		)
@@ -113,7 +113,7 @@ func pyDecoratorNameAndArgs(dec *sitter.Node, src []byte) (name, args string) {
 	text = strings.TrimPrefix(text, "@")
 	if idx := strings.IndexByte(text, '('); idx >= 0 {
 		name = strings.TrimSpace(text[:idx])
-		args = langutils.ExtractParenArgs(text[idx:])
+		args = annotations.ExtractParenArgs(text[idx:])
 	} else {
 		name = text
 	}

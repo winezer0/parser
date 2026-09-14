@@ -6,7 +6,7 @@ import (
 	"strings"
 
 	"github.com/winezer0/parser/basetypes"
-	"github.com/winezer0/parser/languages/langutils"
+	"github.com/winezer0/parser/languages/langutils/srcutils"
 	"github.com/winezer0/parser/tsemitter"
 )
 
@@ -72,7 +72,7 @@ func EmitExpoModuleNodes(src []byte, em *tsemitter.NodeEmitter, seen map[string]
 	fileID := em.FileID
 	result := em.Result
 	for _, ex := range ExtractExpoModules(src) {
-		line := langutils.LineAt(src, ex.Offset)
+		line := srcutils.LineAt(src, ex.Offset)
 		dedupKey := filePath + "/" + ex.Module + "/" + ex.Method
 		if seen[dedupKey] {
 			continue

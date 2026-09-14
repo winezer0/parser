@@ -4,7 +4,7 @@ import (
 	"strings"
 
 	"github.com/winezer0/parser/basetypes"
-	"github.com/winezer0/parser/languages/langutils"
+	"github.com/winezer0/parser/languages/langutils/declare"
 	"github.com/winezer0/parser/tsemitter"
 	sitter "github.com/winezer0/parser/tsitter"
 )
@@ -105,7 +105,7 @@ func (h *JavaHandler) emitJavaParamNodes(ownerID string, params *sitter.Node, sr
 		result.AddEdge(edge1)
 
 		ref := javaDeclaredTypeRef(typeRaw)
-		langutils.MustEmitDeclaredTypeEdge(em, langutils.DeclaredTypeEdgeSpec{From: node.ID, Kind: basetypes.EdgeTypedAs, Ref: ref, SourceFile: filePath, SourceNode: decl, Line: startLine, Origin: basetypes.OriginASTInferred})
+		declare.MustEmitDeclaredTypeEdge(em, declare.DeclaredTypeEdgeSpec{From: node.ID, Kind: basetypes.EdgeTypedAs, Ref: ref, SourceFile: filePath, SourceNode: decl, Line: startLine, Origin: basetypes.OriginASTInferred})
 		emitJavaCompositeTypeReferences(node.ID, ref, decl.ChildByFieldName("type"), src, em, startLine)
 		pos++
 	}
@@ -115,7 +115,7 @@ func emitJavaCompositeTypeReferences(from string, ref basetypes.DeclaredTypeRef,
 	if ref.Annotation != basetypes.TypeAnnotationComposite || node == nil {
 		return
 	}
-	if _, err := langutils.EmitDeclaredTypeReferences(em, langutils.DeclaredTypeReferenceSpec{
+	if _, err := declare.EmitDeclaredTypeReferences(em, declare.DeclaredTypeReferenceSpec{
 		From: from, Names: javaCompositeTypeNames(node, src), Raw: ref.Raw,
 		Language: basetypes.LanguageJava, SourceFile: em.FilePath, SourceNode: node, Line: line,
 	}); err != nil {
@@ -153,7 +153,7 @@ func (h *JavaHandler) emitJavaReturnEdges(ownerID, returnText string, typeNode *
 	}
 	position := 0
 	ref := javaDeclaredTypeRef(returnText)
-	langutils.MustEmitDeclaredTypeEdge(em, langutils.DeclaredTypeEdgeSpec{From: ownerID, Kind: basetypes.EdgeReturns, Ref: ref, SourceFile: em.FilePath, Line: line, ReturnPosition: &position, Origin: basetypes.OriginASTInferred})
+	declare.MustEmitDeclaredTypeEdge(em, declare.DeclaredTypeEdgeSpec{From: ownerID, Kind: basetypes.EdgeReturns, Ref: ref, SourceFile: em.FilePath, Line: line, ReturnPosition: &position, Origin: basetypes.OriginASTInferred})
 	emitJavaCompositeTypeReferences(ownerID, ref, typeNode, src, em, line)
 }
 
@@ -230,7 +230,7 @@ func (h *JavaHandler) emitJavaGenericParamNodes(ownerID string, methodNode *sitt
 		edge := em.Edge(tsemitter.EdgeSpec{From: gpID, To: toNode, Kind: basetypes.EdgeMemberOf, Line: line, Origin: basetypes.OriginASTResolved})
 
 		result.AddEdge(edge)
-		constraints := langutils.GenericBoundNames(bound, "")
+		constraints := declare.GenericBoundNames(bound, "")
 		for _, constraint := range constraints {
 			canonical := canonicalizeJavaTypeRef(constraint)
 			if canonical == "" {
@@ -242,7 +242,7 @@ func (h *JavaHandler) emitJavaGenericParamNodes(ownerID string, methodNode *sitt
 
 				result.AddEdge(edgeExtends)
 			}
-			langutils.MustEmitDeclaredTypeEdge(em, langutils.DeclaredTypeEdgeSpec{From: gpID, Kind: basetypes.EdgeTypedAs, Ref: javaDeclaredTypeRef(constraint), SourceFile: filePath, Line: line, Origin: basetypes.OriginASTInferred})
+			declare.MustEmitDeclaredTypeEdge(em, declare.DeclaredTypeEdgeSpec{From: gpID, Kind: basetypes.EdgeTypedAs, Ref: javaDeclaredTypeRef(constraint), SourceFile: filePath, Line: line, Origin: basetypes.OriginASTInferred})
 		}
 	}
 }

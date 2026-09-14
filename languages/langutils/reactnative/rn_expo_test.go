@@ -4,7 +4,6 @@ import (
 	"testing"
 
 	"github.com/winezer0/parser/basetypes"
-	"github.com/winezer0/parser/languages/langutils/references"
 	"github.com/winezer0/parser/tsemitter"
 )
 
@@ -23,8 +22,7 @@ func TestMineRNNativeEmitsObjC(t *testing.T) {
 	em.Result.AddNode(nodeAuto20)
 	em.Result.AddEdge(em.Edge(tsemitter.EdgeSpec{From: em.FileID, To: basetypes.ToNode{ID: nodeAuto20.ID, IsResolved: true}, Kind: basetypes.EdgeDefines, Line: 1}))
 
-	funcRanges := references.BuildFuncRanges(result)
-	callerFor := func(line int) string { return references.FindEnclosingFunc(funcRanges, line) }
+	callerFor := basetypes.BuildFuncRangeIndex(result).FindEnclosingFunc
 	MineRNNativeEmitsObjC(src, callerFor, em)
 
 	var found bool
@@ -63,8 +61,7 @@ func TestMineRNNativeEmitsSwift(t *testing.T) {
 	em.Result.AddNode(nodeAuto49)
 	em.Result.AddEdge(em.Edge(tsemitter.EdgeSpec{From: em.FileID, To: basetypes.ToNode{ID: nodeAuto49.ID, IsResolved: true}, Kind: basetypes.EdgeDefines, Line: 1}))
 
-	funcRanges := references.BuildFuncRanges(result)
-	callerFor := func(line int) string { return references.FindEnclosingFunc(funcRanges, line) }
+	callerFor := basetypes.BuildFuncRangeIndex(result).FindEnclosingFunc
 	MineRNNativeEmitsSwift(src, callerFor, em)
 
 	var found bool

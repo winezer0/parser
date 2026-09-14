@@ -3,7 +3,7 @@ package parserowned
 import (
 	"github.com/winezer0/parser/basetypes"
 	"github.com/winezer0/parser/langmeta/system"
-	"github.com/winezer0/parser/languages/langutils"
+	"github.com/winezer0/parser/languages/langutils/callsutils"
 	"github.com/winezer0/parser/tsemitter"
 )
 
@@ -56,7 +56,7 @@ func (m *parserOwnedNodeMaterializer) knownStdSymbolNodeID(sym knownStdSymbol) s
 
 func (m *parserOwnedNodeMaterializer) stdPackageSymbolNodeID(tn basetypes.ToNode) string {
 	lang := nonEmptyString(tn.Language, m.em.Language)
-	name := langutils.BuiltinFunctionName(nonEmptyString(tn.Method, tn.Name))
+	name := callsutils.BuiltinFunctionName(nonEmptyString(tn.Method, tn.Name))
 	sym := knownStdSymbol{Lang: lang, Pkg: tn.PkgName, TypeName: tn.TypeName, Name: name, Kind: stdPackageSymbolKind(tn.NodeKind)}
 	if known, ok := lookupKnownStdSymbol(tn); ok {
 		sym = known
@@ -103,7 +103,7 @@ func isGoQueryGetEndpoint(edge *basetypes.Edge, tn basetypes.ToNode, fallbackLan
 
 func lookupKnownStdSymbol(tn basetypes.ToNode) (knownStdSymbol, bool) {
 	lang := tn.Language
-	name := langutils.BuiltinFunctionName(nonEmptyString(tn.Method, tn.Name))
+	name := callsutils.BuiltinFunctionName(nonEmptyString(tn.Method, tn.Name))
 	decision := system.Resolve(system.ResolveRequest{Language: lang, Name: name, Kind: basetypes.KindVariable, Qualifier: tn.PkgName})
 	if !decision.Resolved() || decision.Result.Layer != basetypes.SystemLayerStdlib {
 		return knownStdSymbol{}, false

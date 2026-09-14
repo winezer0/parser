@@ -3,8 +3,6 @@ package reactnative
 import (
 	"regexp"
 	"strings"
-
-	"github.com/winezer0/parser/basetypes"
 )
 
 var (
@@ -54,10 +52,6 @@ func DetectRNNativeModule(receiver string, varMap map[string]string) string {
 		return mod
 	}
 	return ""
-}
-
-func RNNativePlaceholder(module, method string) string {
-	return basetypes.ToNode{NodeKind: basetypes.KindFunction, Name: method, PkgName: module, QualName: "rn", IsResolved: false}.ToNodeID()
 }
 
 func rnTrimIdent(s string) string {

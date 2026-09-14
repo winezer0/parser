@@ -4,7 +4,7 @@ import (
 	"regexp"
 
 	"github.com/winezer0/parser/basetypes"
-	"github.com/winezer0/parser/languages/langutils"
+	"github.com/winezer0/parser/languages/langutils/srcutils"
 	"github.com/winezer0/parser/tsemitter"
 )
 
@@ -32,11 +32,11 @@ func EmitSQLCallsiteEdges(src []byte, callerFor func(line int) string, em *tsemi
 	}
 	var sites []site
 	for _, m := range sqlRPCRe.FindAllSubmatchIndex(src, -1) {
-		sites = append(sites, site{fn: string(src[m[2]:m[3]]), line: langutils.LineAt(src, m[0]), col: langutils.ColumnAt(src, m[0])})
+		sites = append(sites, site{fn: string(src[m[2]:m[3]]), line: srcutils.LineAt(src, m[0]), col: srcutils.ColumnAt(src, m[0])})
 	}
 	if language == "python" { // TODO: the language string is hardcoded here.
 		for _, m := range sqlAlchemyFnRe.FindAllSubmatchIndex(src, -1) {
-			sites = append(sites, site{fn: string(src[m[2]:m[3]]), line: langutils.LineAt(src, m[0]), col: langutils.ColumnAt(src, m[0])})
+			sites = append(sites, site{fn: string(src[m[2]:m[3]]), line: srcutils.LineAt(src, m[0]), col: srcutils.ColumnAt(src, m[0])})
 		}
 	}
 	var frameworkSQLRe *regexp.Regexp
@@ -55,7 +55,7 @@ func EmitSQLCallsiteEdges(src []byte, callerFor func(line int) string, em *tsemi
 			if len(m) < 4 {
 				continue
 			}
-			sites = append(sites, site{fn: string(src[m[2]:m[3]]), line: langutils.LineAt(src, m[0]), col: langutils.ColumnAt(src, m[0])})
+			sites = append(sites, site{fn: string(src[m[2]:m[3]]), line: srcutils.LineAt(src, m[0]), col: srcutils.ColumnAt(src, m[0])})
 		}
 	}
 	for _, s := range sites {

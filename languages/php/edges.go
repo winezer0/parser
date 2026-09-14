@@ -4,7 +4,7 @@ import (
 	"strings"
 
 	"github.com/winezer0/parser/basetypes"
-	"github.com/winezer0/parser/languages/langutils"
+	"github.com/winezer0/parser/languages/langutils/declare"
 	"github.com/winezer0/parser/tsemitter"
 	sitter "github.com/winezer0/parser/tsitter"
 )
@@ -273,7 +273,7 @@ func phpEmitPropertyTypeEdge(fieldID, fieldType string, typePriority, line int, 
 		source = "ast_annotation"
 	}
 	ref := phpDeclaredTypeRef(fieldType, level, source)
-	langutils.MustEmitDeclaredTypeEdge(em, langutils.DeclaredTypeEdgeSpec{
+	declare.MustEmitDeclaredTypeEdge(em, declare.DeclaredTypeEdgeSpec{
 		From: fieldID, Kind: basetypes.EdgeTypedAs,
 		Ref: ref, Line: line, Origin: origin,
 	})

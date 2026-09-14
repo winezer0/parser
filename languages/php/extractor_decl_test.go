@@ -113,6 +113,30 @@ include 'helpers.php';
 	}
 }
 
+func TestExtractRequireIncludeEvaluatesStaticPathExpressions(t *testing.T) {
+	src := []byte(`<?php
+require_once __DIR__ . '/cmd_exec/InterfaceImpl.php';
+require_once __DIR__ . '/common/VulnChild.php';
+require dirname(__FILE__) . '/config.php';
+require(__DIR__ . '/parenthesized.php');
+include $dynamicPath;
+`)
+	result, err := NewPHPExtractor().Extract("FuncCall.php", src, nil)
+	if err != nil {
+		t.Fatal(err)
+	}
+	want := []string{"cmd_exec/InterfaceImpl.php", "common/VulnChild.php", "config.php", "parenthesized.php"}
+	if len(result.ImportBindingFacts) != len(want) {
+		t.Fatalf("include bindings = %#v", result.ImportBindingFacts)
+	}
+	for index, importPath := range want {
+		fact := result.ImportBindingFacts[index]
+		if fact.ImportPath != importPath || fact.UnitHint.LogicalPath != importPath || fact.ModuleClass != basetypes.ModuleLocalProject {
+			t.Fatalf("binding[%d] = %#v, want local path %q", index, fact, importPath)
+		}
+	}
+}
+
 func TestExtractPhpEnum(t *testing.T) {
 	src := []byte(`<?php
 enum Status {

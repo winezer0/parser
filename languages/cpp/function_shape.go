@@ -4,7 +4,8 @@ import (
 	"strings"
 
 	"github.com/winezer0/parser/basetypes"
-	"github.com/winezer0/parser/languages/langutils"
+	"github.com/winezer0/parser/languages/langutils/arity"
+	"github.com/winezer0/parser/languages/langutils/declare"
 	"github.com/winezer0/parser/tsemitter"
 	sitter "github.com/winezer0/parser/tsitter"
 )
@@ -66,7 +67,7 @@ func (h *CppHandler) emitCppFunctionShapeSubGraph(ownerID string, declNode *sitt
 		// Extract parameter type declaration and emit typed_as edge
 		if typeNode := p.ChildByFieldName("type"); typeNode != nil {
 			ref := cppDeclaredTypeRef(cppParameterTypeText(p, src), typeNode.Content(src))
-			langutils.MustEmitDeclaredTypeEdge(em, langutils.DeclaredTypeEdgeSpec{From: node.ID, Kind: basetypes.EdgeTypedAs, Ref: ref, SourceFile: filePath, SourceNode: typeNode, Line: startLine, Origin: basetypes.OriginASTInferred})
+			declare.MustEmitDeclaredTypeEdge(em, declare.DeclaredTypeEdgeSpec{From: node.ID, Kind: basetypes.EdgeTypedAs, Ref: ref, SourceFile: filePath, SourceNode: typeNode, Line: startLine, Origin: basetypes.OriginASTInferred})
 			emitCppCompositeTypeReferences(node.ID, ref, typeNode, src, em, startLine)
 		}
 		pos++
@@ -74,7 +75,7 @@ func (h *CppHandler) emitCppFunctionShapeSubGraph(ownerID string, declNode *sitt
 	// Emit return type edge
 	if ret := cppReturnType(declNode, src); ret != "" {
 		position := 0
-		langutils.MustEmitDeclaredTypeEdge(em, langutils.DeclaredTypeEdgeSpec{From: ownerID, Kind: basetypes.EdgeReturns, Ref: cppDeclaredTypeRef(ret, ret), SourceFile: filePath, Line: declLine, ReturnPosition: &position, Origin: basetypes.OriginASTInferred})
+		declare.MustEmitDeclaredTypeEdge(em, declare.DeclaredTypeEdgeSpec{From: ownerID, Kind: basetypes.EdgeReturns, Ref: cppDeclaredTypeRef(ret, ret), SourceFile: filePath, Line: declLine, ReturnPosition: &position, Origin: basetypes.OriginASTInferred})
 	}
 }
 
@@ -82,7 +83,7 @@ func emitCppCompositeTypeReferences(from string, ref basetypes.DeclaredTypeRef, 
 	if ref.Annotation != basetypes.TypeAnnotationComposite {
 		return
 	}
-	if _, err := langutils.EmitDeclaredTypeReferences(em, langutils.DeclaredTypeReferenceSpec{
+	if _, err := declare.EmitDeclaredTypeReferences(em, declare.DeclaredTypeReferenceSpec{
 		From: from, Names: cppCompositeTypeNames(node, src), Raw: ref.Raw,
 		Language: basetypes.LanguageCpp, SourceFile: em.FilePath, SourceNode: node, Line: line,
 	}); err != nil {
@@ -208,7 +209,7 @@ func cppCallArgCount(node *sitter.Node) *basetypes.ArityRange {
 	if args == nil {
 		return nil
 	}
-	return langutils.CountArguments(args)
+	return arity.CountArguments(args)
 }
 
 // cppParameterNames extracts the parameter name list of a function declaration (unnamed params use empty string placeholder)

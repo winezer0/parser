@@ -2,7 +2,7 @@ package golang
 
 import (
 	"github.com/winezer0/parser/basetypes"
-	"github.com/winezer0/parser/languages/langutils"
+	"github.com/winezer0/parser/languages/langutils/functions"
 	langreferences "github.com/winezer0/parser/languages/langutils/references"
 	"github.com/winezer0/parser/tsemitter"
 )
@@ -45,7 +45,7 @@ func (h *GoHandler) ProcessFullValueFlow(src []byte, em *tsemitter.NodeEmitter, 
 	if ctx != nil {
 		candidates = ctx.FullValueFlowCandidates
 	}
-	functionBodies, _ := basetypes.GetTyped[langutils.FunctionBodyIndex](ctx, goBodiesKey)
+	functionBodies, _ := basetypes.GetTyped[functions.FunctionBodyIndex](ctx, goBodiesKey)
 	h.emitGoFuncDataflows(em.Result, src, *paramNamesByFuncPtr, *importsPtr, em, goFlowFull, facts, candidates, functionBodies)
 }
 
@@ -63,7 +63,7 @@ func (h *GoHandler) ProcessBaseValueFlow(src []byte, em *tsemitter.NodeEmitter, 
 	if ctx != nil {
 		facts = ctx.GetFlowFactBuilder()
 	}
-	functionBodies, _ := basetypes.GetTyped[langutils.FunctionBodyIndex](ctx, goBodiesKey)
+	functionBodies, _ := basetypes.GetTyped[functions.FunctionBodyIndex](ctx, goBodiesKey)
 	h.emitGoFuncDataflows(em.Result, src, *paramNamesByFuncPtr, *importsPtr, em, goFlowBase, facts, nil, functionBodies)
 	materializeGoBaseFacts(facts, em)
 }

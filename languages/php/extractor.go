@@ -4,7 +4,7 @@ import (
 	"strings"
 
 	"github.com/winezer0/parser/basetypes"
-	"github.com/winezer0/parser/languages/langutils"
+	"github.com/winezer0/parser/languages/langutils/arity"
 	"github.com/winezer0/parser/pipeline"
 	"github.com/winezer0/parser/tsemitter"
 	sitter "github.com/winezer0/parser/tsitter"
@@ -22,7 +22,7 @@ func NewPHPExtractorWithOptions(options pipeline.ExtractOptions) *pipeline.Extra
 
 // phpCountArguments counts the named children in call arguments.
 func phpCountArguments(argsNode *sitter.Node) *basetypes.ArityRange {
-	return langutils.CountArguments(argsNode)
+	return arity.CountArguments(argsNode)
 }
 
 // phpCaptureFunctionCall captures a function call expression such as greet($name).

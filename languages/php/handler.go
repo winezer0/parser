@@ -2,7 +2,8 @@ package php
 
 import (
 	"github.com/winezer0/parser/basetypes"
-	"github.com/winezer0/parser/languages/langutils"
+	"github.com/winezer0/parser/languages/langutils/functions"
+	"github.com/winezer0/parser/languages/langutils/packages"
 	langreferences "github.com/winezer0/parser/languages/langutils/references"
 	"github.com/winezer0/parser/prequery"
 	"github.com/winezer0/parser/tsemitter"
@@ -14,7 +15,7 @@ import (
 type phpHandlerContext struct {
 	calls          []phpDeferredCall
 	propExprs      []phpDeferredPropExpr
-	functionBodies *langutils.FunctionBodyIndex
+	functionBodies *functions.FunctionBodyIndex
 	closureBodies  map[string]*tsitter.Node
 }
 
@@ -50,7 +51,7 @@ func (h *PhpHandler) Grammar() *tsitter.Language { return php.GetLanguage() }
 
 // ExtractNodes extracts nodes and edges from the PHP AST (P0).
 func (h *PhpHandler) ExtractNodes(src []byte, em *tsemitter.NodeEmitter, ctx *basetypes.HandlerCtx) {
-	em.PkgName = langutils.DerivePackageName(em.FilePath, em.Language, em.Root, src)
+	em.PkgName = packages.DerivePackageName(em.FilePath, em.Language, em.Root, src)
 	var calls []phpDeferredCall
 	var propExprs []phpDeferredPropExpr
 
@@ -96,7 +97,7 @@ func (h *PhpHandler) ExtractNodes(src []byte, em *tsemitter.NodeEmitter, ctx *ba
 		}
 	})
 
-	functionBodies := langutils.BuildFunctionBodyIndex(em.Root, basetypes.BuildFuncRangeIndex(em.Result), "function_definition", "method_declaration")
+	functionBodies := functions.BuildFunctionBodyIndex(em.Root, basetypes.BuildFuncRangeIndex(em.Result), "function_definition", "method_declaration")
 	closureBodies := make(map[string]*tsitter.Node)
 	h.emitPhpClosureDeclarations(em.FileID, em.Root, src, em, closureBodies)
 	for _, ownerID := range functionBodies.Order {
@@ -185,13 +186,13 @@ func (h *PhpHandler) phpClosureBodies(em *tsemitter.NodeEmitter, ctx *basetypes.
 }
 
 // phpFunctionBodies returns the handler's one-pass function body index.
-func (h *PhpHandler) phpFunctionBodies(em *tsemitter.NodeEmitter, ctx *basetypes.HandlerCtx) *langutils.FunctionBodyIndex {
+func (h *PhpHandler) phpFunctionBodies(em *tsemitter.NodeEmitter, ctx *basetypes.HandlerCtx) *functions.FunctionBodyIndex {
 	if ctx != nil {
 		if hc, ok := basetypes.GetTyped[phpHandlerContext](ctx, phpCtxKey); ok && hc != nil && hc.functionBodies != nil {
 			return hc.functionBodies
 		}
 	}
-	return langutils.BuildFunctionBodyIndex(em.Root, basetypes.BuildFuncRangeIndex(em.Result), "function_definition", "method_declaration")
+	return functions.BuildFunctionBodyIndex(em.Root, basetypes.BuildFuncRangeIndex(em.Result), "function_definition", "method_declaration")
 }
 
 // extractClassQuery extracts classes using query captures instead of the old walkNode approach.

@@ -7,9 +7,10 @@ import (
 
 	"github.com/winezer0/parser/basetypes"
 	"github.com/winezer0/parser/graphrelations"
-	"github.com/winezer0/parser/languages/langutils"
+	langanalysis "github.com/winezer0/parser/languages/langutils/analysis"
 	langendpoints "github.com/winezer0/parser/languages/langutils/endpoints"
 	langimports "github.com/winezer0/parser/languages/langutils/imports"
+	"github.com/winezer0/parser/languages/langutils/packages"
 	langparserowned "github.com/winezer0/parser/languages/langutils/parserowned"
 	langreferences "github.com/winezer0/parser/languages/langutils/references"
 	callable2 "github.com/winezer0/parser/modelutils/callable"
@@ -278,7 +279,7 @@ func (p *ExtractPipeline) Run(filePath string, src []byte, pc *basetypes.ParserC
 	result.Quality.AddStage(parseReport)
 	nodesStarted := time.Now()
 	beforeNodes, beforeEdges := len(result.Nodes), len(result.Edges)
-	pkgName := langutils.DerivePackageName(filePath, p.handler.Language(), root, src)
+	pkgName := packages.DerivePackageName(filePath, p.handler.Language(), root, src)
 	fileNode := basetypes.PrepareFileNode(basetypes.FileNodeSpec{
 		Name:     filePath,
 		FilePath: filePath,
@@ -309,6 +310,7 @@ func (p *ExtractPipeline) Run(filePath string, src []byte, pc *basetypes.ParserC
 
 	// Step 2: P0 node extraction (language controls the flow).
 	p.handler.ExtractNodes(src, em, ctx)
+	langanalysis.StampResult(root, result, p.handler.Language())
 	// Build the shared file index after node extraction and before any optional stage.
 	ctx.SetFuncRangeIndex(basetypes.BuildFuncRangeIndex(result))
 	fileFactBuilder := basetypes.NewFileFactIndexBuilder(result, src, root)
@@ -349,7 +351,7 @@ func (p *ExtractPipeline) Run(filePath string, src []byte, pc *basetypes.ParserC
 	langendpoints.ResolveFileFieldEndpoints(em)
 	langreferences.ResolveFileCaptureEndpoints(em)
 	langparserowned.MaterializeParserOwnedEndpoints(em)
-	langutils.FillPkgNames(em)
+	packages.FillPkgNames(em)
 	basetypes.CanonicalizeNodeIDs(result)
 	if err := basetypes.ValidateCanonicalNodeIDs(result); err != nil {
 		return finalizeFailure(fmt.Errorf("pipeline: canonical node contract: %w", err))

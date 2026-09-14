@@ -6,7 +6,7 @@ import (
 
 	"github.com/winezer0/parser/basetypes"
 	sqlutils2 "github.com/winezer0/parser/languages/gosqlutils"
-	"github.com/winezer0/parser/languages/langutils"
+	"github.com/winezer0/parser/languages/langutils/srcutils"
 	"github.com/winezer0/parser/tsemitter"
 	sitter "github.com/winezer0/parser/tsitter"
 )
@@ -180,7 +180,7 @@ func (h *GoHandler) emitGoSQLCallsiteEdges(src []byte, callerLookup func(line in
 	}
 	var sites []site
 	for _, m := range goSQLRPCPattern.FindAllSubmatchIndex(src, -1) {
-		sites = append(sites, site{fn: string(src[m[2]:m[3]]), line: goLineAt(src, m[0]), col: langutils.ColumnAt(src, m[0])})
+		sites = append(sites, site{fn: string(src[m[2]:m[3]]), line: goLineAt(src, m[0]), col: srcutils.ColumnAt(src, m[0])})
 	}
 	for _, s := range sites {
 		if s.fn == "" {

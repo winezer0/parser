@@ -6,7 +6,7 @@ import (
 
 	"github.com/winezer0/parser/basetypes"
 	"github.com/winezer0/parser/graphrelations"
-	"github.com/winezer0/parser/languages/langutils"
+	"github.com/winezer0/parser/languages/langutils/srcutils"
 	"github.com/winezer0/parser/tsemitter"
 )
 
@@ -18,7 +18,7 @@ func (h *JavaHandler) ProcessConfigKeys(src []byte, em *tsemitter.NodeEmitter, c
 	seen := make(map[string]struct{})
 	for _, m := range javaEnvRe.FindAllStringSubmatch(text, -1) {
 		key := m[1]
-		line := langutils.LineAt(src, strings.Index(text, m[0]))
+		line := srcutils.LineAt(src, strings.Index(text, m[0]))
 		callerID := findEnclosingFunc(funcRanges, line)
 		if callerID == "" {
 			continue

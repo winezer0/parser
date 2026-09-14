@@ -4,8 +4,8 @@ import (
 	"strings"
 
 	"github.com/winezer0/parser/basetypes"
-	"github.com/winezer0/parser/languages/langutils"
-	langnaming "github.com/winezer0/parser/languages/langutils/naming"
+	langnaming "github.com/winezer0/parser/languages/langutils/closure"
+	"github.com/winezer0/parser/languages/langutils/functions"
 	"github.com/winezer0/parser/tsemitter"
 	sitter "github.com/winezer0/parser/tsitter"
 )
@@ -14,7 +14,7 @@ import (
 // - KindClosure node with is_closure metadata
 // - EdgeMemberOf
 // - EdgeCaptures
-func (h *KtHandler) emitKotlinLambdaCaptures(em *tsemitter.NodeEmitter, src []byte, functionBodies *langutils.FunctionBodyIndex) {
+func (h *KtHandler) emitKotlinLambdaCaptures(em *tsemitter.NodeEmitter, src []byte, functionBodies *functions.FunctionBodyIndex) {
 	filePath := em.FilePath
 	result := em.Result
 	root := em.Root
@@ -23,7 +23,7 @@ func (h *KtHandler) emitKotlinLambdaCaptures(em *tsemitter.NodeEmitter, src []by
 	}
 	funcRanges := buildFuncRanges(result)
 	if functionBodies == nil {
-		functionBodies = langutils.BuildFunctionBodyIndexWithResolver(root, funcRanges, findKotlinFunctionBody, "function_declaration")
+		functionBodies = functions.BuildFunctionBodyIndexWithResolver(root, funcRanges, findKotlinFunctionBody, "function_declaration")
 	}
 	nodes := result.Nodes
 	if result.FileFactIndex != nil {

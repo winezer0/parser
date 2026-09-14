@@ -6,7 +6,7 @@ import (
 
 	"github.com/winezer0/parser/basetypes"
 	"github.com/winezer0/parser/graphrelations"
-	"github.com/winezer0/parser/languages/langutils"
+	"github.com/winezer0/parser/languages/langutils/srcutils"
 	"github.com/winezer0/parser/tsemitter"
 )
 
@@ -41,7 +41,7 @@ func (h *JavaHandler) ProcessPubSub(src []byte, em *tsemitter.NodeEmitter, ctx *
 			for method, role := range javaPubSubMethods {
 				if strings.Contains(trimmed, "."+method+"(") {
 					if m := javaTopicRe.FindStringSubmatch(trimmed); m != nil {
-						events = append(events, javaPubSubEvent{topic: m[1], method: method, role: role, line: langutils.LineAt(src, strings.Index(text, trimmed))})
+						events = append(events, javaPubSubEvent{topic: m[1], method: method, role: role, line: srcutils.LineAt(src, strings.Index(text, trimmed))})
 						break
 					}
 				}

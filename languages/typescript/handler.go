@@ -4,9 +4,11 @@ import (
 	"strings"
 
 	"github.com/winezer0/parser/basetypes"
-	"github.com/winezer0/parser/languages/langutils"
+	"github.com/winezer0/parser/languages/langutils/arity"
 	langframeworks "github.com/winezer0/parser/languages/langutils/frameworks"
+	"github.com/winezer0/parser/languages/langutils/functions"
 	langjsts "github.com/winezer0/parser/languages/langutils/jsts"
+	"github.com/winezer0/parser/languages/langutils/packages"
 	langreactnative "github.com/winezer0/parser/languages/langutils/reactnative"
 	"github.com/winezer0/parser/prequery"
 	"github.com/winezer0/parser/tsemitter"
@@ -24,7 +26,7 @@ type tsHandlerContext struct {
 	imports            map[string]string
 	arrowNames         map[string]bool
 	annotationSeen     map[string]bool
-	functionBodies     *langutils.FunctionBodyIndex
+	functionBodies     *functions.FunctionBodyIndex
 	closureFunctionIDs map[string]string
 	receiverTypes      *tsCallTypeIndex
 }
@@ -92,13 +94,13 @@ func (h *TSHandler) GrammarFor(filePath string) *tsitter.Language {
 
 // ExtractNodes extracts graph nodes and edges from TypeScript source files
 func (h *TSHandler) ExtractNodes(src []byte, em *tsemitter.NodeEmitter, ctx *basetypes.HandlerCtx) {
-	em.PkgName = langutils.DerivePackageName(em.FilePath, em.Language, em.Root, src)
+	em.PkgName = packages.DerivePackageName(em.FilePath, em.Language, em.Root, src)
 
 	st := newTSExtractState()
 	h.collectTSMatches(h.queryForFile(em.FilePath), src, em, st)
 	langjsts.StampCallableExports(em.Root, src, em.Result.Nodes, false)
 	h.walkTSClassCarries(src, em, st)
-	functionBodies := langutils.BuildFunctionBodyIndex(em.Root, basetypes.BuildFuncRangeIndex(em.Result), "function_declaration", "generator_function_declaration", "method_definition", "arrow_function", "generator_function", "function_expression")
+	functionBodies := functions.BuildFunctionBodyIndex(em.Root, basetypes.BuildFuncRangeIndex(em.Result), "function_declaration", "generator_function_declaration", "method_definition", "arrow_function", "generator_function", "function_expression")
 
 	ctx.Set(tsCtxKey, &tsHandlerContext{
 		calls:          st.calls,
@@ -240,7 +242,7 @@ func tsDynamicDeferredCall(m prequery.QueryResult) deferredCall {
 		line:      expr.StartLine + 1,
 		isDynamic: true,
 		expr:      expr.Node,
-		argCount:  langutils.CountFieldArguments(expr.Node, "arguments"),
+		argCount:  arity.CountFieldArguments(expr.Node, "arguments"),
 	}
 }
 
@@ -251,7 +253,7 @@ func tsDeferredCall(m prequery.QueryResult, prefix string, isNew, isMember bool)
 		isNew:    isNew,
 		isMember: isMember,
 		expr:     expr.Node,
-		argCount: langutils.CountFieldArguments(expr.Node, "arguments"),
+		argCount: arity.CountFieldArguments(expr.Node, "arguments"),
 	}
 	if isMember {
 		dc.method = m.Captures[prefix+".method"].Text
@@ -372,13 +374,13 @@ func tsClosureOwnerID(ctx *basetypes.HandlerCtx, ownerID string) string {
 }
 
 // tsFunctionBodies returns the handler's one-pass function body index.
-func (h *TSHandler) tsFunctionBodies(em *tsemitter.NodeEmitter, ctx *basetypes.HandlerCtx) *langutils.FunctionBodyIndex {
+func (h *TSHandler) tsFunctionBodies(em *tsemitter.NodeEmitter, ctx *basetypes.HandlerCtx) *functions.FunctionBodyIndex {
 	if ctx != nil {
 		if hc, ok := basetypes.GetTyped[tsHandlerContext](ctx, tsCtxKey); ok && hc != nil && hc.functionBodies != nil {
 			return hc.functionBodies
 		}
 	}
-	return langutils.BuildFunctionBodyIndex(em.Root, basetypes.BuildFuncRangeIndex(em.Result), "function_declaration", "generator_function_declaration", "method_definition", "arrow_function", "generator_function", "function_expression")
+	return functions.BuildFunctionBodyIndex(em.Root, basetypes.BuildFuncRangeIndex(em.Result), "function_declaration", "generator_function_declaration", "method_definition", "arrow_function", "generator_function", "function_expression")
 }
 
 // ProcessRoutes P2 route registration detection: Express + NestJS + Fastify + Hapi

@@ -6,7 +6,7 @@ import (
 
 	"github.com/winezer0/parser/basetypes"
 	"github.com/winezer0/parser/graphrelations"
-	"github.com/winezer0/parser/languages/langutils"
+	"github.com/winezer0/parser/languages/langutils/srcutils"
 	"github.com/winezer0/parser/tsemitter"
 )
 
@@ -29,7 +29,7 @@ func (h *PyHandler) ProcessWebSocket(src []byte, em *tsemitter.NodeEmitter, ctx 
 		}
 		path := text[match[4]:match[5]]
 		handler := text[match[6]:match[7]]
-		line := langutils.LineAt(src, match[0])
+		line := srcutils.LineAt(src, match[0])
 		callerID := funcRangeIndex.FindEnclosingFunc(line)
 		if callerID == "" {
 			callerID = em.FileID
@@ -63,7 +63,7 @@ func (h *PyHandler) ProcessWebSocket(src []byte, em *tsemitter.NodeEmitter, ctx 
 			continue
 		}
 		path := text[match[2]:match[3]]
-		line := langutils.LineAt(src, match[0])
+		line := srcutils.LineAt(src, match[0])
 		callerID := funcRangeIndex.FindEnclosingFunc(line)
 		if callerID == "" {
 			continue
@@ -106,7 +106,7 @@ func (h *PyHandler) emitPyDjangoChannelsWebSockets(src []byte, em *tsemitter.Nod
 				continue
 			}
 			offset := bodyStart + routeMatch[0]
-			line := langutils.LineAt(src, offset)
+			line := srcutils.LineAt(src, offset)
 			contractID := graphrelations.BuildContractID("ws", "", path)
 			if _, exists := seen[contractID]; exists {
 				continue
@@ -164,7 +164,7 @@ func (h *PyHandler) ProcessConfigKeys(src []byte, em *tsemitter.NodeEmitter, ctx
 	seen := make(map[string]struct{})
 	for _, m := range pyEnvRe.FindAllStringSubmatch(text, -1) {
 		key := m[1]
-		line := langutils.LineAt(src, strings.Index(text, m[0]))
+		line := srcutils.LineAt(src, strings.Index(text, m[0]))
 		callerID := funcRangeIndex.FindEnclosingFunc(line)
 		if callerID == "" {
 			continue

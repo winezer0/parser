@@ -5,8 +5,9 @@ import (
 	"unicode"
 
 	"github.com/winezer0/parser/basetypes"
-	"github.com/winezer0/parser/languages/langutils"
 	langframeworks "github.com/winezer0/parser/languages/langutils/frameworks"
+	"github.com/winezer0/parser/languages/langutils/functions"
+	"github.com/winezer0/parser/languages/langutils/packages"
 	langreferences "github.com/winezer0/parser/languages/langutils/references"
 	"github.com/winezer0/parser/prequery"
 	"github.com/winezer0/parser/tsemitter"
@@ -34,7 +35,7 @@ type pyHandlerContext struct {
 	tenvHasExplicit map[string]bool
 	calls           []pyDeferredCall
 	classes         []pyDeferredClass
-	functionBodies  *langutils.FunctionBodyIndex
+	functionBodies  *functions.FunctionBodyIndex
 }
 
 const pyCtxKey = "pyHandlerContext"
@@ -70,7 +71,7 @@ func (h *PyHandler) Grammar() *tsitter.Language { return python.GetLanguage() }
 
 // ExtractNodes extracts graph nodes and edges from a Python source file.
 func (h *PyHandler) ExtractNodes(src []byte, em *tsemitter.NodeEmitter, ctx *basetypes.HandlerCtx) {
-	em.PkgName = langutils.DerivePackageName(em.FilePath, em.Language, em.Root, src)
+	em.PkgName = packages.DerivePackageName(em.FilePath, em.Language, em.Root, src)
 	if hasPythonMainGuard(em.Root, src) {
 		em.SetFileMeta(basetypes.MetaScriptEntrypoint, true)
 	}
@@ -179,7 +180,7 @@ func (h *PyHandler) ExtractNodes(src []byte, em *tsemitter.NodeEmitter, ctx *bas
 	})
 
 	ctx.Set(pyCtxKey, hc)
-	hc.functionBodies = langutils.BuildFunctionBodyIndex(em.Root, basetypes.BuildFuncRangeIndex(em.Result), "function_definition")
+	hc.functionBodies = functions.BuildFunctionBodyIndex(em.Root, basetypes.BuildFuncRangeIndex(em.Result), "function_definition")
 }
 
 // hasPythonMainGuard recognizes the AST-level script launcher idiom without
@@ -268,13 +269,13 @@ func (h *PyHandler) ProcessClosures(src []byte, em *tsemitter.NodeEmitter, ctx *
 }
 
 // pyFunctionBodies returns the handler's one-pass function body index.
-func (h *PyHandler) pyFunctionBodies(em *tsemitter.NodeEmitter, ctx *basetypes.HandlerCtx) *langutils.FunctionBodyIndex {
+func (h *PyHandler) pyFunctionBodies(em *tsemitter.NodeEmitter, ctx *basetypes.HandlerCtx) *functions.FunctionBodyIndex {
 	if ctx != nil {
 		if hc, ok := basetypes.GetTyped[pyHandlerContext](ctx, pyCtxKey); ok && hc != nil && hc.functionBodies != nil {
 			return hc.functionBodies
 		}
 	}
-	return langutils.BuildFunctionBodyIndex(em.Root, basetypes.BuildFuncRangeIndex(em.Result), "function_definition")
+	return functions.BuildFunctionBodyIndex(em.Root, basetypes.BuildFuncRangeIndex(em.Result), "function_definition")
 }
 
 // ProcessFramework detects framework semantics such as Celery tasks, ORM models, and PubSub events.

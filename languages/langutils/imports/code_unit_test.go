@@ -16,6 +16,7 @@ func TestImportCodeUnitHintNormalizesLanguagePaths(t *testing.T) {
 		{name: "python parent", language: basetypes.LanguagePython, importPath: "..alpha.beta", importedName: "run", bindingKind: basetypes.ImportBindingKindNamed, kind: basetypes.CodeUnitKindModule, logicalPath: "../alpha/beta"},
 		{name: "rust module", language: basetypes.LanguageRust, importPath: "crate::service", bindingKind: basetypes.ImportBindingKindNamespace, kind: basetypes.CodeUnitKindModule, logicalPath: "crate/service"},
 		{name: "c header", language: basetypes.LanguageCpp, importPath: "include/api.hpp", bindingKind: basetypes.ImportBindingKindInclude, kind: basetypes.CodeUnitKindHeader, logicalPath: "include/api.hpp"},
+		{name: "php include file", language: basetypes.LanguagePHP, importPath: "cmd_exec/InterfaceImpl.php", bindingKind: basetypes.ImportBindingKindInclude, kind: basetypes.CodeUnitKindNamespace, logicalPath: "cmd_exec/InterfaceImpl.php"},
 	}
 	for _, test := range tests {
 		t.Run(test.name, func(t *testing.T) {

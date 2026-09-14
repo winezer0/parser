@@ -74,7 +74,8 @@ func assertKotlinMainE2E(t *testing.T, result *basetypes.ExtractionResult) {
 }
 
 func assertPHPFuncCallE2E(t *testing.T, result *basetypes.ExtractionResult) {
-	e2eRequireImportSource(t, result, "/cmd_exec/InterfaceImpl.php", basetypes.ModuleLocalProject)
+	e2eRequireImportSource(t, result, "cmd_exec/InterfaceImpl.php", basetypes.ModuleLocalProject)
+	e2eRequireImportSource(t, result, "common/VulnChild.php", basetypes.ModuleLocalProject)
 	e2eRequireBuiltinNode(t, result, basetypes.KindType, "string")
 	runByChild := e2eRequireNode(t, result, basetypes.KindMethod, "runByChild")
 	e2eRequireMeta(t, runByChild.Meta, basetypes.MetaReturnType, "string")

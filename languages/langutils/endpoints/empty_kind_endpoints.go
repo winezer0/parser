@@ -2,7 +2,7 @@ package endpoints
 
 import (
 	"github.com/winezer0/parser/basetypes"
-	"github.com/winezer0/parser/languages/langutils"
+	"github.com/winezer0/parser/languages/langutils/callsutils"
 	"github.com/winezer0/parser/tsemitter"
 )
 
@@ -56,7 +56,7 @@ func shouldNormalizeCallableSlot(edge *basetypes.Edge, fromSide bool) bool {
 }
 
 func callableToNode(name string, edge *basetypes.Edge, lang string) basetypes.ToNode {
-	receiver, method, ok := langutils.SplitReceiverCallName(name)
+	receiver, method, ok := callsutils.SplitReceiverCallName(name)
 	if !ok {
 		return basetypes.ToNode{NodeKind: basetypes.KindFunction, Name: name, Language: lang}
 	}

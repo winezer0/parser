@@ -4,6 +4,7 @@ import (
 	"strings"
 
 	"github.com/winezer0/parser/basetypes"
+	langimports "github.com/winezer0/parser/languages/langutils/imports"
 	"github.com/winezer0/parser/tsemitter"
 	sitter "github.com/winezer0/parser/tsitter"
 )
@@ -118,13 +119,17 @@ func phpUseImportPartsFromText(text string) (string, string, string) {
 }
 
 func (h *PhpHandler) extractRequireInclude(node *sitter.Node, src []byte, em *tsemitter.NodeEmitter) {
-	path := phpExtractStringContent(node, src)
-	if path == "" {
+	evaluated := langimports.EvaluatePHPIncludePath(node, src, em.FilePath)
+	if !evaluated.Static || evaluated.ImportPath == "" {
 		return
 	}
-	rawPath := path
+	path := evaluated.ImportPath
+	rawPath := evaluated.RawExpression
 	line := int(node.StartPoint().Row) + 1
-	importSource := phpIncludeSource(path)
+	importSource := basetypes.ModuleLocalProject
+	if evaluated.OutsideProject {
+		importSource = basetypes.ModuleSystem
+	}
 	path, importSource = em.ApplyImportContext(path, importSource)
 	em.Result.AddImportBindingFact(basetypes.ImportBindingFact{
 		RawImportPath: rawPath, ImportPath: path, StartLine: line,

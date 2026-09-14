@@ -4,7 +4,7 @@ import (
 	"strings"
 
 	"github.com/winezer0/parser/basetypes"
-	"github.com/winezer0/parser/languages/langutils"
+	"github.com/winezer0/parser/languages/langutils/declare"
 	"github.com/winezer0/parser/prequery"
 	"github.com/winezer0/parser/tsemitter"
 	sitter "github.com/winezer0/parser/tsitter"
@@ -29,7 +29,7 @@ func (h *RustHandler) emitFunction(m prequery.QueryResult, em *tsemitter.NodeEmi
 	id := nodeAuto25.ID
 	h.emitRustFunctionShapeSubGraph(id, def.Node, src, em, def.StartLine+1)
 	if tp := m.Captures["func.type_params"]; tp != nil {
-		langutils.EmitGenericParams(id, tp.Node, src, em, def.StartLine+1, "type_parameter")
+		declare.EmitGenericParams(id, tp.Node, src, em, def.StartLine+1, "type_parameter")
 	}
 }
 
@@ -64,7 +64,7 @@ func (h *RustHandler) emitStruct(m prequery.QueryResult, em *tsemitter.NodeEmitt
 	structID := nodeAuto57.ID
 	// Emit generic param nodes
 	if tp := m.Captures["struct.type_params"]; tp != nil {
-		langutils.EmitGenericParams(structID, tp.Node, src, em, def.StartLine+1, "type_parameter")
+		declare.EmitGenericParams(structID, tp.Node, src, em, def.StartLine+1, "type_parameter")
 	}
 }
 
@@ -90,7 +90,7 @@ func (h *RustHandler) emitTrait(m prequery.QueryResult, em *tsemitter.NodeEmitte
 	em.Result.AddEdge(em.Edge(tsemitter.EdgeSpec{From: em.FileID, To: basetypes.ToNode{ID: nodeAuto79.ID, IsResolved: true}, Kind: basetypes.EdgeDefines, Line: def.StartLine + 1}))
 	traitID := nodeAuto79.ID
 	if tp := m.Captures["trait.type_params"]; tp != nil {
-		langutils.EmitGenericParams(traitID, tp.Node, src, em, def.StartLine+1, "type_parameter")
+		declare.EmitGenericParams(traitID, tp.Node, src, em, def.StartLine+1, "type_parameter")
 	}
 	if def.Node == nil {
 		return

@@ -4,7 +4,7 @@ import (
 	"strings"
 
 	"github.com/winezer0/parser/basetypes"
-	"github.com/winezer0/parser/languages/langutils"
+	"github.com/winezer0/parser/languages/langutils/arity"
 	sitter "github.com/winezer0/parser/tsitter"
 )
 
@@ -23,18 +23,18 @@ func cCallableArgCount(node *sitter.Node, src []byte) *basetypes.ArityRange {
 	if paramsNode == nil {
 		return nil
 	}
-	return langutils.CountParameters(paramsNode, src, func(param *sitter.Node, source []byte) langutils.ParameterKind {
+	return arity.CountParameters(paramsNode, src, func(param *sitter.Node, source []byte) arity.ParameterKind {
 		if param == nil {
-			return langutils.ParameterIgnored
+			return arity.ParameterIgnored
 		}
 		kind := strings.ToLower(param.Type())
 		if strings.Contains(kind, "variadic") || strings.Contains(param.Content(source), "...") {
-			return langutils.ParameterVariadic
+			return arity.ParameterVariadic
 		}
 		if param.Type() != "parameter_declaration" || cParameterIsVoid(param, source) {
-			return langutils.ParameterIgnored
+			return arity.ParameterIgnored
 		}
-		return langutils.ParameterRequired
+		return arity.ParameterRequired
 	})
 }
 
@@ -56,7 +56,7 @@ func cCallArgCount(node *sitter.Node) *basetypes.ArityRange {
 		count := 0
 		return basetypes.ArityPtr(basetypes.ExactArity(count))
 	}
-	return langutils.CountArguments(args)
+	return arity.CountArguments(args)
 }
 
 func cFindParameterList(node *sitter.Node) *sitter.Node {
