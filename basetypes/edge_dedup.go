@@ -20,7 +20,6 @@ var nonIdentityEdgeMetaKeys = map[string]struct{}{
 	MetaDynKey:                             {},
 	MetaDynReceiver:                        {},
 	MetaCandidateCount:                     {},
-	MetaCandidateIDs:                       {},
 	MetaCandidateSource:                    {},
 	MetaCandidateEvidence:                  {},
 	MetaCandidateStatus:                    {},
