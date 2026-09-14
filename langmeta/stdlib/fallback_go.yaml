@@ -1,0 +1,44 @@
+schema_version: 1
+callable_fallbacks:
+  - package: bufio
+    kind: method
+  - package: bytes
+    kind: method
+  - package: database/sql
+    kind: function
+  - package: database/sql
+    kind: method
+  - package: html/template
+    kind: function
+  - package: html/template
+    kind: method
+  - package: io
+    kind: function
+  - package: io
+    kind: method
+  - package: net/http
+    kind: function
+  - package: net/http
+    kind: method
+  - package: net/url
+    kind: method
+  - package: net
+    kind: function
+  - package: os/exec
+    kind: function
+  - package: os/exec
+    kind: method
+  - package: os
+    kind: function
+  - package: os
+    kind: method
+  - package: path
+    kind: function
+  - package: strings
+    kind: method
+  - package: syscall
+    kind: function
+  - package: text/template
+    kind: function
+  - package: text/template
+    kind: method

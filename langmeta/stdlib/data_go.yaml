@@ -108,6 +108,12 @@ symbols:
         min: 1
         max: 1
     - package: net/http
+      name: HandleFunc
+      kind: function
+      arity:
+        min: 2
+        max: 2
+    - package: net/http
       name: Head
       kind: function
       arity:

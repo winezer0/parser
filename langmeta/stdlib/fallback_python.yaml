@@ -1,0 +1,12 @@
+schema_version: 1
+callable_fallbacks:
+  - package: builtins
+    kind: function
+  - package: os
+    kind: function
+  - package: subprocess
+    kind: function
+  - package: subprocess
+    kind: method
+  - package: urllib.request
+    kind: function

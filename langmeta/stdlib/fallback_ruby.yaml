@@ -1,0 +1,14 @@
+schema_version: 1
+callable_fallbacks:
+  - package: File
+    kind: function
+  - package: IO
+    kind: function
+  - package: JSON
+    kind: function
+  - package: Marshal
+    kind: function
+  - package: Open3
+    kind: function
+  - package: YAML
+    kind: function

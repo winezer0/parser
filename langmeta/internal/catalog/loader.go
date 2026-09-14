@@ -17,6 +17,11 @@ type yamlSymbolData struct {
 	metaconfig.SymbolCatalog  `yaml:",inline"`
 }
 
+type yamlFallbackData struct {
+	SchemaVersion     int                               `yaml:"schema_version"`
+	CallableFallbacks []metaconfig.CallableFallbackSpec `yaml:"callable_fallbacks"`
+}
+
 // LanguageCatalog contains all metadata decoded from one language YAML file.
 type LanguageCatalog struct {
 	Language      string
@@ -116,6 +121,34 @@ func LoadLanguageCatalog(files fs.FS, pattern string) ([]LanguageCatalog, error)
 	return result, nil
 }
 
+// LoadCallableFallbackSpecs loads low-confidence callable policy from fallback_<language>.yaml files.
+func LoadCallableFallbackSpecs(files fs.FS, pattern string) ([]metaconfig.CallableFallbackSpec, error) {
+	var result []metaconfig.CallableFallbackSpec
+	err := metaconfig.LoadFS(files, pattern, func(name string, raw []byte) error {
+		var data yamlFallbackData
+		if err := metaconfig.DecodeStrict(raw, name, &data); err != nil {
+			return err
+		}
+		if err := metaconfig.ValidateSchema(data.SchemaVersion); err != nil {
+			return err
+		}
+		language, err := LanguageFromFallbackFilename(name)
+		if err != nil {
+			return err
+		}
+		fallbacks, err := metaconfig.ValidateCallableFallbacks(data.CallableFallbacks, language)
+		if err != nil {
+			return err
+		}
+		for index := range fallbacks {
+			fallbacks[index].Language = language
+		}
+		result = append(result, fallbacks...)
+		return nil
+	})
+	return result, err
+}
+
 // LoadCallableSpecs loads and validates callable metadata from sorted YAML files.
 func LoadCallableSpecs(files fs.FS, pattern string) ([]metaconfig.CallableSpec, error) {
 	var result []metaconfig.CallableSpec
@@ -131,11 +164,20 @@ func LoadCallableSpecs(files fs.FS, pattern string) ([]metaconfig.CallableSpec, 
 
 // LanguageFromDataFilename extracts a language identifier from data_<lang>.yaml.
 func LanguageFromDataFilename(name string) (string, error) {
+	return languageFromFilename(name, "data_")
+}
+
+// LanguageFromFallbackFilename extracts a language identifier from fallback_<lang>.yaml.
+func LanguageFromFallbackFilename(name string) (string, error) {
+	return languageFromFilename(name, "fallback_")
+}
+
+func languageFromFilename(name, prefix string) (string, error) {
 	base := path.Base(name)
-	if !strings.HasPrefix(base, "data_") || !strings.HasSuffix(base, ".yaml") {
+	if !strings.HasPrefix(base, prefix) || !strings.HasSuffix(base, ".yaml") {
 		return "", fmt.Errorf("invalid catalog filename %q", name)
 	}
-	language := strings.TrimSuffix(strings.TrimPrefix(base, "data_"), ".yaml")
+	language := strings.TrimSuffix(strings.TrimPrefix(base, prefix), ".yaml")
 	if language == "" {
 		return "", fmt.Errorf("catalog filename %q has empty language", name)
 	}

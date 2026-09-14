@@ -1,0 +1,6 @@
+schema_version: 1
+callable_fallbacks:
+  - package: java.lang
+    kind: function
+  - package: java.lang
+    kind: method

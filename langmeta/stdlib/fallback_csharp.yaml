@@ -1,0 +1,14 @@
+schema_version: 1
+callable_fallbacks:
+  - package: System
+    kind: method
+  - package: System.Data.SqlClient
+    kind: method
+  - package: System.Diagnostics
+    kind: method
+  - package: System.IO
+    kind: method
+  - package: System.Reflection
+    kind: method
+  - package: System.Runtime.Serialization.Formatters.Binary
+    kind: method

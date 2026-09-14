@@ -25,11 +25,12 @@ var (
 func CatalogFingerprint() string {
 	catalogFingerprintOnce.Do(func() {
 		payload, err := json.Marshal(struct {
-			Functions map[string]Function `json:"functions"`
-			Factories map[string]Factory  `json:"factories"`
-			Methods   map[string]Method   `json:"methods"`
-			Globals   map[string]Global   `json:"globals"`
-		}{functionIndex, factoryIndex, methodIndex, stdlibglobal.Snapshot()})
+			Functions         map[string]Function         `json:"functions"`
+			Factories         map[string]Factory          `json:"factories"`
+			Methods           map[string]Method           `json:"methods"`
+			Globals           map[string]Global           `json:"globals"`
+			CallableFallbacks map[string]CallableFallback `json:"callable_fallbacks"`
+		}{functionIndex, factoryIndex, methodIndex, stdlibglobal.Snapshot(), callableFallbackIndex})
 		if err != nil {
 			catalogFingerprint = "unavailable"
 			return
@@ -67,6 +68,13 @@ type Method struct {
 	ParamTypes   []string
 }
 
+// CallableFallback permits low-confidence materialization within one exact package.
+type CallableFallback struct {
+	Language    string
+	PackagePath string
+	Kind        basetypes.NodeKind
+}
+
 // Field describes a typed standard-library receiver field.
 type Field struct {
 	Language     string
@@ -101,13 +109,20 @@ type MethodCandidate struct {
 }
 
 var (
-	functionIndex   = map[string]Function{}
-	functionsByName = map[string][]Function{}
-	factoryIndex    = map[string]Factory{}
-	methodIndex     = map[string]Method{}
-	methodsByName   = map[string][]Method{}
-	fieldIndex      = map[string]Field{}
+	functionIndex         = map[string]Function{}
+	functionsByName       = map[string][]Function{}
+	factoryIndex          = map[string]Factory{}
+	methodIndex           = map[string]Method{}
+	methodsByName         = map[string][]Method{}
+	fieldIndex            = map[string]Field{}
+	callableFallbackIndex = map[string]CallableFallback{}
 )
+
+// AllowsCallableFallback reports whether an exact package permits this callable kind.
+func AllowsCallableFallback(language, packagePath string, kind basetypes.NodeKind) bool {
+	_, ok := callableFallbackIndex[symbolKey(language, canonicalPackagePath(language, packagePath), string(kind))]
+	return ok
+}
 
 // LookupFunction returns an exact standard-library function.
 func LookupFunction(language, packagePath, name string) (Function, bool) {
@@ -209,7 +224,7 @@ func CanonicalPackagePath(language, packagePath string) string {
 	return stdlibglobal.CanonicalPackagePath(language, packagePath)
 }
 
-func buildIndexes(functions []Function, factories []Factory, methods []Method, fields []Field, globals []Global) {
+func buildIndexes(functions []Function, factories []Factory, methods []Method, fields []Field, globals []Global, callableFallbacks []CallableFallback) {
 	for _, function := range functions {
 		key := symbolKey(function.Language, function.PackagePath, function.Name)
 		if _, exists := functionIndex[key]; exists {
@@ -245,6 +260,14 @@ func buildIndexes(functions []Function, factories []Factory, methods []Method, f
 			panic("duplicate standard-library field metadata")
 		}
 		fieldIndex[key] = field
+	}
+	for _, fallback := range callableFallbacks {
+		fallback.PackagePath = canonicalPackagePath(fallback.Language, fallback.PackagePath)
+		key := symbolKey(fallback.Language, fallback.PackagePath, string(fallback.Kind))
+		if _, exists := callableFallbackIndex[key]; exists {
+			panic("duplicate standard-library callable fallback metadata")
+		}
+		callableFallbackIndex[key] = fallback
 	}
 	stdlibglobal.Build(globals)
 	for key := range methodsByName {

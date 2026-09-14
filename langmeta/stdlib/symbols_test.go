@@ -1,9 +1,13 @@
 package stdlib
 
 import (
+	"io/fs"
+	"strings"
 	"testing"
 
 	"github.com/winezer0/parser/basetypes"
+	"github.com/winezer0/parser/langmeta/internal/catalog"
+	"github.com/winezer0/parser/langmeta/internal/metaconfig"
 )
 
 func TestLookupStandardLibrarySymbols(t *testing.T) {
@@ -165,6 +169,74 @@ func TestCatalogFingerprintIsStableAndNonEmpty(t *testing.T) {
 	first := CatalogFingerprint()
 	if first == "" || first == "unavailable" || first != CatalogFingerprint() {
 		t.Fatalf("catalog fingerprint = %q", first)
+	}
+}
+
+func TestCallableFallbackMatchesExactPackageAndKind(t *testing.T) {
+	if !AllowsCallableFallback(basetypes.LanguageGo, "net/http", basetypes.KindFunction) {
+		t.Fatal("net/http function fallback is missing")
+	}
+	if AllowsCallableFallback(basetypes.LanguageGo, "net/http2", basetypes.KindFunction) {
+		t.Fatal("fallback must not prefix-match net/http2")
+	}
+	if AllowsCallableFallback(basetypes.LanguageGo, "path", basetypes.KindMethod) {
+		t.Fatal("function fallback must not authorize methods")
+	}
+	if AllowsCallableFallback(basetypes.LanguagePython, "net/http", basetypes.KindFunction) {
+		t.Fatal("fallback must not cross language boundaries")
+	}
+}
+
+func TestCallableFallbackCatalogsCoverAllLanguagesAndConfirmedKindsOnly(t *testing.T) {
+	dataNames, err := fs.Glob(dataFiles, "data_*.yaml")
+	if err != nil {
+		t.Fatal(err)
+	}
+	fallbackNames, err := fs.Glob(dataFiles, "fallback_*.yaml")
+	if err != nil {
+		t.Fatal(err)
+	}
+	fallbackLanguages := make(map[string]struct{}, len(fallbackNames))
+	for _, name := range fallbackNames {
+		language, parseErr := catalog.LanguageFromFallbackFilename(name)
+		if parseErr != nil {
+			t.Fatal(parseErr)
+		}
+		fallbackLanguages[language] = struct{}{}
+	}
+	for _, name := range dataNames {
+		language, parseErr := catalog.LanguageFromDataFilename(name)
+		if parseErr != nil {
+			t.Fatal(parseErr)
+		}
+		if _, ok := fallbackLanguages[language]; !ok {
+			t.Errorf("missing fallback_%s.yaml", language)
+		}
+	}
+
+	catalogs, err := catalog.LoadLanguageCatalog(dataFiles, "data_*.yaml")
+	if err != nil {
+		t.Fatal(err)
+	}
+	confirmed := make(map[string]struct{})
+	for _, languageCatalog := range catalogs {
+		for _, callable := range languageCatalog.Callables {
+			kind := callable.Kind
+			if kind == metaconfig.CallableFactory {
+				kind = metaconfig.CallableFunction
+			}
+			confirmed[strings.Join([]string{languageCatalog.Language, callable.Package, string(kind)}, "\x00")] = struct{}{}
+		}
+	}
+	fallbacks, err := catalog.LoadCallableFallbackSpecs(dataFiles, "fallback_*.yaml")
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, fallback := range fallbacks {
+		key := strings.Join([]string{fallback.Language, fallback.Package, fallback.Kind}, "\x00")
+		if _, ok := confirmed[key]; !ok {
+			t.Errorf("fallback is not backed by an exact callable kind: %#v", fallback)
+		}
 	}
 }
 

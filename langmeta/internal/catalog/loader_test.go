@@ -37,6 +37,32 @@ func TestLoadLanguageCatalogDecodesPackageRulesAndCallablesTogether(t *testing.T
 	}
 }
 
+func TestLoadCallableFallbackSpecs(t *testing.T) {
+	files := fstest.MapFS{
+		"fallback_go.yaml": &fstest.MapFile{Data: []byte("schema_version: 1\ncallable_fallbacks:\n  - package: net/http\n    kind: function\n")},
+	}
+	fallbacks, err := LoadCallableFallbackSpecs(files, "fallback_*.yaml")
+	if err != nil {
+		t.Fatalf("LoadCallableFallbackSpecs() error = %v", err)
+	}
+	if len(fallbacks) != 1 {
+		t.Fatalf("LoadCallableFallbackSpecs() = %#v, want one callable fallback", fallbacks)
+	}
+	fallback := fallbacks[0]
+	if fallback.Language != "go" || fallback.Package != "net/http" || fallback.Kind != "function" {
+		t.Fatalf("callable fallback = %#v", fallback)
+	}
+}
+
+func TestLoadCallableFallbackSpecsRejectsExactSymbolFields(t *testing.T) {
+	files := fstest.MapFS{
+		"fallback_go.yaml": &fstest.MapFile{Data: []byte("schema_version: 1\nsymbols: []\n")},
+	}
+	if _, err := LoadCallableFallbackSpecs(files, "fallback_*.yaml"); err == nil {
+		t.Fatal("fallback catalog must reject exact symbol fields")
+	}
+}
+
 func TestGroupCallables(t *testing.T) {
 	specs := []metaconfig.CallableSpec{
 		{Kind: metaconfig.CallableFunction},

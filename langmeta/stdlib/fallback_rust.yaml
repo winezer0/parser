@@ -1,0 +1,6 @@
+schema_version: 1
+callable_fallbacks:
+  - package: std::process
+    kind: function
+  - package: std::process
+    kind: method

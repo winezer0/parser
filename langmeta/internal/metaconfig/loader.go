@@ -54,6 +54,36 @@ type SymbolCatalog struct {
 	Globals []GlobalSpec `yaml:"globals,omitempty"`
 }
 
+// CallableFallbackSpec permits low-confidence callable materialization for one exact package.
+type CallableFallbackSpec struct {
+	Language string `yaml:"-"`
+	Package  string `yaml:"package"`
+	Kind     string `yaml:"kind"`
+}
+
+// ValidateCallableFallbacks validates package-level callable fallback metadata.
+func ValidateCallableFallbacks(values []CallableFallbackSpec, context string) ([]CallableFallbackSpec, error) {
+	result := make([]CallableFallbackSpec, 0, len(values))
+	seen := make(map[string]struct{}, len(values))
+	for _, value := range values {
+		value.Package = strings.TrimSpace(value.Package)
+		value.Kind = strings.TrimSpace(value.Kind)
+		if value.Package == "" {
+			return nil, fmt.Errorf("%s callable fallback requires package", context)
+		}
+		if value.Kind != string(CallableFunction) && value.Kind != string(CallableMethod) {
+			return nil, fmt.Errorf("%s callable fallback %s has unsupported kind %q", context, value.Package, value.Kind)
+		}
+		key := value.Package + "\x00" + value.Kind
+		if _, exists := seen[key]; exists {
+			return nil, fmt.Errorf("%s callable fallback %s.%s is duplicated", context, value.Package, value.Kind)
+		}
+		seen[key] = struct{}{}
+		result = append(result, value)
+	}
+	return result, nil
+}
+
 // GlobalSpec is the shared YAML shape for a platform symbol with an optional qualifier.
 type GlobalSpec struct {
 	Package     string `yaml:"package,omitempty"`

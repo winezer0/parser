@@ -8,7 +8,7 @@ import (
 	"github.com/winezer0/parser/langmeta/internal/matcher"
 )
 
-//go:embed data_*.yaml
+//go:embed data_*.yaml fallback_*.yaml
 var dataFiles embed.FS
 
 var (
@@ -44,5 +44,13 @@ func init() {
 			globals = append(globals, Global{Language: languageCatalog.Language, PackagePath: spec.Package, Qualifier: spec.Qualifier, Name: spec.Name, Kind: basetypes.NodeKind(spec.Kind), Visibility: Visibility(spec.Visibility), Environment: basetypes.RuntimeEnvironment(spec.Environment)})
 		}
 	}
-	buildIndexes(functions, factories, methods, fields, globals)
+	fallbackSpecs, err := catalog.LoadCallableFallbackSpecs(dataFiles, "fallback_*.yaml")
+	if err != nil {
+		panic(err)
+	}
+	callableFallbacks := make([]CallableFallback, 0, len(fallbackSpecs))
+	for _, spec := range fallbackSpecs {
+		callableFallbacks = append(callableFallbacks, CallableFallback{Language: spec.Language, PackagePath: spec.Package, Kind: basetypes.NodeKind(spec.Kind)})
+	}
+	buildIndexes(functions, factories, methods, fields, globals, callableFallbacks)
 }
