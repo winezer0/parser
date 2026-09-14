@@ -394,3 +394,12 @@ edges remain unresolved until codeindex confirms the cross-file class method.
 - Language-specific AST node sets remain declarative. C, C++, C#, Go, Java, JavaScript, Kotlin, PHP, Python, Rust, and TypeScript share one traversal for cyclomatic complexity, cognitive complexity, loop depth, and lines of code.
 - Callable metadata uses only `complexity`, `cognitive`, `loop_depth`, and `lines_of_code`; the duplicate long-form complexity keys and Go-specific implementation were removed.
 - Declaration matching is restricted by language-specific callable node types before source-range matching, preventing nested body-bearing statements from overwriting function metrics.
+
+## 2026-09-14 Unified candidate evidence contract
+
+- `basetypes.CandidateEvidence` now stores a canonical candidate ID and normalized semantic supports. Rank and flat match fields are not persisted.
+- The shared codec validates support combinations, rejects `final_guard`, merges duplicate semantic supports by evidence bits, and preserves deterministic runtime candidate order.
+- `DefaultPersistedCandidateLimit` is the low-dependency shared boundary used by resolver persistence and graph-query projection.
+- Confirmed edges clear candidate collections and retain the winning support list under `resolution_supports`.
+- `CandidateExclusion` and `EvidenceVerdict` provide the shared explicit-conflict contract; unknown receiver, package, arity, or type facts are distinct from mismatches.
+- `param_types` is the shared best-effort declaration-side counterpart to call-edge `arg_types`, allowing resolvers to compare types without language-specific metadata strings.

@@ -2,6 +2,9 @@ package basetypes
 
 // Resolver, candidate, cross-repository, and parser-extra metadata keys.
 const (
+	// DefaultPersistedCandidateLimit is the shared complete-set persistence and projection boundary.
+	DefaultPersistedCandidateLimit = 10
+
 	MetaResolverReason  = "resolver_reason"  // Reason why unresolved-target resolution is needed.
 	MetaRelationSubtype = "relation_subtype" // Relation subtype; example: interface_impl/inferred_method_set.
 	MetaArgNames        = "arg_names"        // Argument name list.
@@ -9,9 +12,10 @@ const (
 	MetaContractOrigin  = "contract_origin"  // Contract matching evidence origin; score is derived at query time.
 
 	MetaCandidateCount                     = "candidate_count"                       // Number of candidates actually persisted.
-	MetaCandidateIDs                       = "candidate_ids"                         // Candidate node ID list.
 	MetaCandidateSource                    = "candidate_source"                      // Candidate source description.
 	MetaCandidateEvidence                  = "candidate_evidence"                    // Structured resolver candidate evidence.
+	MetaResolutionSupports                 = "resolution_supports"                   // Structured evidence retained for a confirmed target.
+	MetaCandidateExclusions                = "candidate_exclusions"                  // Explicit candidate conflicts observed during filtering.
 	MetaCandidateStatus                    = "candidate_status"                      // Candidate decision status.
 	MetaCandidateTotal                     = "candidate_total"                       // Total candidates before the candidate limit is applied.
 	MetaCandidateLimit                     = "candidate_limit"                       // Maximum number of candidates that can be persisted.
@@ -59,6 +63,17 @@ const (
 	CandidateStatusTruncated = "truncated"
 	// CandidateStatusUnresolved indicates that no call-target candidate was admitted.
 	CandidateStatusUnresolved = "unresolved"
+	// CandidateExclusionArityConflict identifies an explicit call/declaration arity mismatch.
+	CandidateExclusionArityConflict          = "arity_conflict"
+	CandidateExclusionPackagePathConflict    = "package_path_conflict"
+	CandidateExclusionUnitIdentityConflict   = "unit_identity_conflict"
+	CandidateExclusionReceiverTypeConflict   = "receiver_type_conflict"
+	CandidateExclusionNameConflict           = "name_conflict"
+	CandidateExclusionArgumentTypeConflict   = "argument_type_conflict"
+	CandidateExclusionScopeConflict          = "scope_conflict"
+	CandidateExclusionVisibilityConflict     = "visibility_conflict"
+	CandidateExclusionBuildIdentityConflict  = "build_identity_conflict"
+	CandidateExclusionAccessBoundaryConflict = "access_boundary_conflict"
 	// CandidateMatchMethodNameArity identifies method-name and arity candidate matching.
 	CandidateMatchMethodNameArity = "method_name_arity"
 	// CandidateMatchMethodNameArityArgTypes adds compatible argument-type evidence.
@@ -85,6 +100,10 @@ const (
 	CandidateMatchReceiverType = "receiver_type"
 	// CandidateMatchDynamicDispatch identifies dynamic-dispatch evidence.
 	CandidateMatchDynamicDispatch = "dynamic_dispatch"
+	// CandidateMatchModuleIdentity identifies exact module identity candidates.
+	CandidateMatchModuleIdentity = "module_identity"
+	// CandidateMatchMethodSet identifies candidates admitted by receiver method-set facts.
+	CandidateMatchMethodSet = "method_set"
 	// CandidateMatchFinalGuard identifies final target validation evidence.
 	CandidateMatchFinalGuard = "final_guard"
 	// ResolverReasonAPIMethodNameArity identifies API candidates admitted by method name and arity.
@@ -130,16 +149,6 @@ const (
 	// RelationSubtypeInferredMethodSet indicates an interface implementation inferred from a method set.
 	RelationSubtypeInferredMethodSet = "inferred_method_set"
 )
-
-// CandidateEvidence describes one non-authoritative resolver candidate.
-type CandidateEvidence struct {
-	CandidateID  string `json:"candidate_id"`
-	Rank         int    `json:"rank,omitempty"`
-	MatchType    string `json:"match_type"`
-	Reason       string `json:"reason"`
-	ImportPath   string `json:"import_path,omitempty"`
-	ImportedName string `json:"imported_name,omitempty"`
-}
 
 // Parser-extra metadata keys used by specific language extractors.
 const (

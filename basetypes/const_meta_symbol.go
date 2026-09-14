@@ -24,6 +24,7 @@ const (
 	MetaTypeSlots           = "type_slots"            // Target-free declared type slots preserved as []TypeSlotFact.
 	MetaReturnType          = "return_type"           // Return type string declared by a method or function.
 	MetaParams              = "params"                // List of method or function parameter names.
+	MetaParamTypes          = "param_types"           // Best-effort declaration parameter type hints.
 	MetaSignature           = "signature"             // Function or method signature description.
 	MetaKind                = "kind"                  // Node subtype such as struct, enum, class, trait, or object.
 	MetaTypeAlias           = "type_alias"            // Whether a type declaration is an alias.
