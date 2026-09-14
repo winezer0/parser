@@ -20,7 +20,7 @@ type DataflowFact struct {
 	ResolutionState    ResolutionState
 	TargetRelation     TargetRelation
 	ResolutionEvidence ResolutionEvidence
-	BoundaryKind       CallBoundaryKind
+	CallBoundaryKind   CallBoundaryKind
 	Vias               []string
 	SemanticSource     string
 	SemanticCategory   string
@@ -49,7 +49,7 @@ func DataflowFactFromEdge(edge *Edge) DataflowFact {
 	fact.SourceFile, fact.Line, fact.SourceCol, fact.ArgCount = edge.SourceFile, edge.Line, edge.SourceCol, cloneArityRange(edge.ArgCount)
 	fact.Origin = edge.Origin
 	fact.TargetModuleClass, fact.ResolutionState = edge.TargetModuleClass, edge.ResolutionState
-	fact.TargetRelation, fact.ResolutionEvidence, fact.BoundaryKind = edge.TargetRelation, edge.ResolutionEvidence, edge.BoundaryKind
+	fact.TargetRelation, fact.ResolutionEvidence, fact.CallBoundaryKind = edge.TargetRelation, edge.ResolutionEvidence, edge.CallBoundaryKind
 	fact.Vias = NormalizeVias(edge.Vias)
 	if edge.Meta == nil {
 		return fact
@@ -175,7 +175,7 @@ func (fact DataflowFact) ToEdge(from string) *Edge {
 		From: from, To: fact.TargetID, Kind: fact.Kind, SourceFile: fact.SourceFile,
 		Line: fact.Line, SourceCol: fact.SourceCol, ArgCount: cloneArityRange(fact.ArgCount), Origin: fact.Origin,
 		TargetModuleClass: fact.TargetModuleClass, ResolutionState: fact.ResolutionState,
-		TargetRelation: fact.TargetRelation, ResolutionEvidence: fact.ResolutionEvidence, BoundaryKind: fact.BoundaryKind,
+		TargetRelation: fact.TargetRelation, ResolutionEvidence: fact.ResolutionEvidence, CallBoundaryKind: fact.CallBoundaryKind,
 		Vias: append([]string(nil), fact.Vias...), Meta: meta,
 	}
 }

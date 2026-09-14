@@ -238,11 +238,11 @@ func TestNodeEmitterSpecsCarryStaticFields(t *testing.T) {
 		Classification: basetypes.TargetClassification{
 			ModuleClass: basetypes.ModuleDependency, State: basetypes.ResolutionExternal,
 			Relation: basetypes.RelationExternalModule, Evidence: basetypes.EvidenceExplicitImport,
-			Boundary: basetypes.BoundaryRPC,
+			Boundary: basetypes.CallBoundaryRPC,
 		}, SourceFile: "generated/target.go", Line: 8, SourceCol: 13,
 		Origin: basetypes.OriginASTResolved, CrossRepo: true, Alias: "run",
 	})
-	if edge.TargetModuleClass != basetypes.ModuleDependency || edge.ResolutionState != basetypes.ResolutionExternal || edge.TargetRelation != basetypes.RelationExternalModule || edge.ResolutionEvidence != basetypes.EvidenceExplicitImport || edge.SourceFile != "generated/target.go" || edge.SourceCol != 13 || edge.Origin != basetypes.OriginASTResolved || !edge.CrossRepo || edge.Alias != "run" || edge.BoundaryKind != basetypes.BoundaryRPC {
+	if edge.TargetModuleClass != basetypes.ModuleDependency || edge.ResolutionState != basetypes.ResolutionExternal || edge.TargetRelation != basetypes.RelationExternalModule || edge.ResolutionEvidence != basetypes.EvidenceExplicitImport || edge.SourceFile != "generated/target.go" || edge.SourceCol != 13 || edge.Origin != basetypes.OriginASTResolved || !edge.CrossRepo || edge.Alias != "run" || edge.CallBoundaryKind != basetypes.CallBoundaryRPC {
 		t.Fatalf("edge static fields were not carried by EdgeSpec: %#v", edge)
 	}
 }

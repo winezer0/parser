@@ -39,29 +39,29 @@ type NodeEmitterConfig struct {
 // NodeSpec describes the structured input used to construct a node.
 type NodeSpec struct {
 	// ID preserves a precomputed canonical or unresolved node identity when required.
-	ID                  string
-	Kind                basetypes.NodeKind
-	Name                string
-	FilePath            string
-	Language            string
-	PkgName             string
-	QualName            string
-	StartLine           int
-	StartCol            int
-	EndLine             int
-	EndCol              int
-	TypeName            string
-	Ecosys              string
-	Version             string
-	ModuleClass         basetypes.ModuleClass
-	ResolutionState     basetypes.ResolutionState
-	DeclarationOrigin   basetypes.DeclarationOrigin
-	BoundaryKind        basetypes.CallBoundaryKind
-	SystemLayer         basetypes.SystemLayer
-	AccessBoundaries    []basetypes.AccessBoundaryFact
-	AccessBoundaryState basetypes.AccessBoundaryState
-	Meta                map[string]any
-	ArgCount            *basetypes.ArityRange
+	ID                string
+	Kind              basetypes.NodeKind
+	Name              string
+	FilePath          string
+	Language          string
+	PkgName           string
+	QualName          string
+	StartLine         int
+	StartCol          int
+	EndLine           int
+	EndCol            int
+	TypeName          string
+	Ecosys            string
+	Version           string
+	ModuleClass       basetypes.ModuleClass
+	ResolutionState   basetypes.ResolutionState
+	DeclarationOrigin basetypes.DeclarationOrigin
+	CallBoundaryKind  basetypes.CallBoundaryKind
+	SystemLayer       basetypes.SystemLayer
+	AccessScopes      []basetypes.AccessScopeFact
+	AccessScopeState  basetypes.AccessScopeState
+	Meta              map[string]any
+	ArgCount          *basetypes.ArityRange
 }
 
 // EdgeSpec describes the structured input used to construct an edge.
@@ -149,28 +149,28 @@ func (e *NodeEmitter) Node(spec NodeSpec) *basetypes.Node {
 		pkgName = spec.PkgName
 	}
 	node := &basetypes.Node{
-		Kind:                spec.Kind,
-		Name:                spec.Name,
-		FilePath:            filePath,
-		StartLine:           spec.StartLine,
-		StartCol:            spec.StartCol,
-		EndLine:             spec.EndLine,
-		EndCol:              spec.EndCol,
-		Language:            language,
-		Meta:                spec.Meta,
-		ArgCount:            spec.ArgCount,
-		PkgName:             pkgName,
-		QualName:            spec.QualName,
-		TypeName:            spec.TypeName,
-		Ecosys:              spec.Ecosys,
-		Version:             spec.Version,
-		ModuleClass:         spec.ModuleClass,
-		ResolutionState:     spec.ResolutionState,
-		DeclarationOrigin:   spec.DeclarationOrigin,
-		BoundaryKind:        spec.BoundaryKind,
-		SystemLayer:         spec.SystemLayer,
-		AccessBoundaries:    append([]basetypes.AccessBoundaryFact(nil), spec.AccessBoundaries...),
-		AccessBoundaryState: spec.AccessBoundaryState,
+		Kind:              spec.Kind,
+		Name:              spec.Name,
+		FilePath:          filePath,
+		StartLine:         spec.StartLine,
+		StartCol:          spec.StartCol,
+		EndLine:           spec.EndLine,
+		EndCol:            spec.EndCol,
+		Language:          language,
+		Meta:              spec.Meta,
+		ArgCount:          spec.ArgCount,
+		PkgName:           pkgName,
+		QualName:          spec.QualName,
+		TypeName:          spec.TypeName,
+		Ecosys:            spec.Ecosys,
+		Version:           spec.Version,
+		ModuleClass:       spec.ModuleClass,
+		ResolutionState:   spec.ResolutionState,
+		DeclarationOrigin: spec.DeclarationOrigin,
+		CallBoundaryKind:  spec.CallBoundaryKind,
+		SystemLayer:       spec.SystemLayer,
+		AccessScopes:      append([]basetypes.AccessScopeFact(nil), spec.AccessScopes...),
+		AccessScopeState:  spec.AccessScopeState,
 	}
 	if node.Meta == nil {
 		node.Meta = make(map[string]any)
@@ -231,7 +231,7 @@ func (e *NodeEmitter) Edge(spec EdgeSpec) *basetypes.Edge {
 		ResolutionState:    spec.Classification.State,
 		TargetRelation:     spec.Classification.Relation,
 		ResolutionEvidence: spec.Classification.Evidence,
-		BoundaryKind:       spec.Classification.Boundary,
+		CallBoundaryKind:   spec.Classification.Boundary,
 		SourceFile:         sourceFile,
 		Line:               line,
 		SourceCol:          sourceCol,

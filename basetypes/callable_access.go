@@ -6,11 +6,11 @@ type AccessGrant struct {
 	Origin   AccessGrantOrigin `json:"origin"`
 }
 
-// AccessBoundaryFact describes one independently required declaration or container boundary.
-type AccessBoundaryFact struct {
-	Scope    AccessBoundaryScope  `json:"scope"`
-	Root     string               `json:"root,omitempty"`
-	Identity string               `json:"identity,omitempty"`
-	Grants   []AccessGrant        `json:"grants,omitempty"`
-	Origin   AccessBoundaryOrigin `json:"origin"`
+// AccessScopeFact describes one independently required declaration or container boundary.
+type AccessScopeFact struct {
+	Scope    AccessScopeKind   `json:"scope"`
+	Root     string            `json:"root,omitempty"`
+	Identity string            `json:"identity,omitempty"`
+	Grants   []AccessGrant     `json:"grants,omitempty"`
+	Origin   AccessScopeOrigin `json:"origin"`
 }

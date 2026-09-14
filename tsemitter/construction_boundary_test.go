@@ -148,7 +148,7 @@ func TestOnlyEndpointResolutionMayMutateConstructedEdges(t *testing.T) {
 	}
 	mutableFields := map[string]bool{
 		"From": true, "To": true, "TargetModuleClass": true, "ResolutionState": true,
-		"TargetRelation": true, "ResolutionEvidence": true, "BoundaryKind": true,
+		"TargetRelation": true, "ResolutionEvidence": true, "CallBoundaryKind": true,
 		"SourceFile": true, "Line": true, "SourceCol": true, "ArgCount": true,
 		"Origin": true, "CrossRepo": true, "Vias": true, "Alias": true, "Meta": true,
 	}

@@ -360,10 +360,10 @@ func (p *ExtractPipeline) Run(filePath string, src []byte, pc *basetypes.ParserC
 	graphrelations.NormalizeFrameworkMetadata(result)
 	graphrelations.EnsureRouteProvides(result)
 	for _, node := range result.Nodes {
-		langendpoints.MaterializeDeclarationBoundary(node)
-		callable2.MarkParsedAccessBoundaries(node)
-		if err := callable2.ValidateParsedAccessBoundaries(node); err != nil {
-			return finalizeFailure(fmt.Errorf("pipeline: parsed access boundary contract: %w", err))
+		langendpoints.MaterializeDeclarationScope(node)
+		callable2.MarkParsedAccessScopes(node)
+		if err := callable2.ValidateParsedAccessScopes(node); err != nil {
+			return finalizeFailure(fmt.Errorf("pipeline: parsed access scope contract: %w", err))
 		}
 	}
 	edgededup.Deduplicate(result)

@@ -64,16 +64,16 @@ const (
 	// CandidateStatusUnresolved indicates that no call-target candidate was admitted.
 	CandidateStatusUnresolved = "unresolved"
 	// CandidateExclusionArityConflict identifies an explicit call/declaration arity mismatch.
-	CandidateExclusionArityConflict          = "arity_conflict"
-	CandidateExclusionPackagePathConflict    = "package_path_conflict"
-	CandidateExclusionUnitIdentityConflict   = "unit_identity_conflict"
-	CandidateExclusionReceiverTypeConflict   = "receiver_type_conflict"
-	CandidateExclusionNameConflict           = "name_conflict"
-	CandidateExclusionArgumentTypeConflict   = "argument_type_conflict"
-	CandidateExclusionScopeConflict          = "scope_conflict"
-	CandidateExclusionVisibilityConflict     = "visibility_conflict"
-	CandidateExclusionBuildIdentityConflict  = "build_identity_conflict"
-	CandidateExclusionAccessBoundaryConflict = "access_boundary_conflict"
+	CandidateExclusionArityConflict         = "arity_conflict"
+	CandidateExclusionPackagePathConflict   = "package_path_conflict"
+	CandidateExclusionUnitIdentityConflict  = "unit_identity_conflict"
+	CandidateExclusionReceiverTypeConflict  = "receiver_type_conflict"
+	CandidateExclusionNameConflict          = "name_conflict"
+	CandidateExclusionArgumentTypeConflict  = "argument_type_conflict"
+	CandidateExclusionScopeConflict         = "scope_conflict"
+	CandidateExclusionVisibilityConflict    = "visibility_conflict"
+	CandidateExclusionBuildIdentityConflict = "build_identity_conflict"
+	CandidateExclusionAccessScopeConflict   = "access_scope_conflict"
 	// CandidateMatchMethodNameArity identifies method-name and arity candidate matching.
 	CandidateMatchMethodNameArity = "method_name_arity"
 	// CandidateMatchMethodNameArityArgTypes adds compatible argument-type evidence.

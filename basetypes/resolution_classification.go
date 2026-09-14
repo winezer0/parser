@@ -94,12 +94,12 @@ const (
 type CallBoundaryKind uint8
 
 const (
-	BoundaryCode CallBoundaryKind = iota
-	BoundaryRPC
-	BoundaryHTTP
-	BoundaryMessage
-	BoundaryDatabase
-	BoundaryNative
+	CallBoundaryCode CallBoundaryKind = iota
+	CallBoundaryRPC
+	CallBoundaryHTTP
+	CallBoundaryMessage
+	CallBoundaryDatabase
+	CallBoundaryNative
 )
 
 // DeclarationOrigin identifies how a declaration node was produced.
@@ -157,11 +157,11 @@ func IsLocalModuleClass(class ModuleClass) bool {
 // IsExternalNode reports whether a node belongs to an external module or boundary.
 func IsExternalNode(node *Node) bool {
 	return node != nil && (IsExternalModuleClass(node.ModuleClass) ||
-		node.BoundaryKind != BoundaryCode || node.ResolutionState == ResolutionExternal)
+		node.CallBoundaryKind != CallBoundaryCode || node.ResolutionState == ResolutionExternal)
 }
 
 // IsExternalEdge reports whether an edge targets an external module or boundary.
 func IsExternalEdge(edge *Edge) bool {
 	return edge != nil && (IsExternalModuleClass(edge.TargetModuleClass) ||
-		edge.BoundaryKind != BoundaryCode || edge.ResolutionState == ResolutionExternal)
+		edge.CallBoundaryKind != CallBoundaryCode || edge.ResolutionState == ResolutionExternal)
 }

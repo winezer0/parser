@@ -6,46 +6,46 @@ import (
 	"github.com/winezer0/parser/basetypes"
 )
 
-// MarkParsedAccessBoundaries marks parser output before index identities are available.
-func MarkParsedAccessBoundaries(node *basetypes.Node) {
+// MarkParsedAccessScopes marks parser output before index identities are available.
+func MarkParsedAccessScopes(node *basetypes.Node) {
 	if node == nil {
 		return
 	}
-	if node.AccessBoundaryState == "" || node.AccessBoundaryState == basetypes.AccessBoundaryStateUnknown {
-		node.AccessBoundaryState = basetypes.AccessBoundaryStateParsed
+	if node.AccessScopeState == "" || node.AccessScopeState == basetypes.AccessScopeStateUnknown {
+		node.AccessScopeState = basetypes.AccessScopeStateParsed
 	}
 }
 
-// AccessBoundaries returns a defensive copy of normalized boundary facts.
-func AccessBoundaries(node *basetypes.Node) []basetypes.AccessBoundaryFact {
+// AccessScopes returns a defensive copy of normalized boundary facts.
+func AccessScopes(node *basetypes.Node) []basetypes.AccessScopeFact {
 	if node == nil {
 		return nil
 	}
-	return cloneAccessBoundaries(node.AccessBoundaries)
+	return cloneAccessScopes(node.AccessScopes)
 }
 
-// SetAccessBoundaries replaces normalized boundary facts.
-func SetAccessBoundaries(node *basetypes.Node, boundaries []basetypes.AccessBoundaryFact) {
+// SetAccessScopes replaces normalized boundary facts.
+func SetAccessScopes(node *basetypes.Node, boundaries []basetypes.AccessScopeFact) {
 	if node == nil {
 		return
 	}
-	node.AccessBoundaries = cloneAccessBoundaries(boundaries)
+	node.AccessScopes = cloneAccessScopes(boundaries)
 }
 
-// AppendAccessBoundary appends a unique normalized boundary fact.
-func AppendAccessBoundary(node *basetypes.Node, boundary basetypes.AccessBoundaryFact) {
-	boundaries := AccessBoundaries(node)
+// AppendAccessScope appends a unique normalized boundary fact.
+func AppendAccessScope(node *basetypes.Node, boundary basetypes.AccessScopeFact) {
+	boundaries := AccessScopes(node)
 	for index, current := range boundaries {
 		if current.Scope == boundary.Scope && current.Root == boundary.Root && current.Identity == boundary.Identity && current.Origin == boundary.Origin {
-			boundaries[index].Grants = mergeBoundaryGrants(current.Grants, boundary.Grants)
-			SetAccessBoundaries(node, boundaries)
+			boundaries[index].Grants = mergeScopeGrants(current.Grants, boundary.Grants)
+			SetAccessScopes(node, boundaries)
 			return
 		}
 	}
-	SetAccessBoundaries(node, append(boundaries, boundary))
+	SetAccessScopes(node, append(boundaries, boundary))
 }
 
-func mergeBoundaryGrants(current, incoming []basetypes.AccessGrant) []basetypes.AccessGrant {
+func mergeScopeGrants(current, incoming []basetypes.AccessGrant) []basetypes.AccessGrant {
 	merged := append([]basetypes.AccessGrant(nil), current...)
 	seen := make(map[string]struct{}, len(merged)+len(incoming))
 	for _, grant := range merged {
@@ -66,8 +66,8 @@ func mergeBoundaryGrants(current, incoming []basetypes.AccessGrant) []basetypes.
 	return merged
 }
 
-func cloneAccessBoundaries(boundaries []basetypes.AccessBoundaryFact) []basetypes.AccessBoundaryFact {
-	result := make([]basetypes.AccessBoundaryFact, len(boundaries))
+func cloneAccessScopes(boundaries []basetypes.AccessScopeFact) []basetypes.AccessScopeFact {
+	result := make([]basetypes.AccessScopeFact, len(boundaries))
 	copy(result, boundaries)
 	for index := range result {
 		result[index].Grants = append([]basetypes.AccessGrant(nil), result[index].Grants...)

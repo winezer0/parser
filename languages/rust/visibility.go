@@ -14,18 +14,18 @@ func rustVisibility(node *sitter.Node, src []byte) string {
 }
 
 // rustCallableVisibilityMeta returns normalized visibility and restricted module facts.
-func rustCallableVisibilityMeta(node *sitter.Node, src []byte) (map[string]any, []basetypes.AccessBoundaryFact) {
+func rustCallableVisibilityMeta(node *sitter.Node, src []byte) (map[string]any, []basetypes.AccessScopeFact) {
 	visibility, scope, root := rustVisibilityFacts(node, src)
 	meta := map[string]any{basetypes.MetaVisibility: visibility}
-	var boundaries []basetypes.AccessBoundaryFact
+	var boundaries []basetypes.AccessScopeFact
 	if scope != "" {
-		boundaries = []basetypes.AccessBoundaryFact{{Scope: scope, Root: root, Origin: basetypes.AccessBoundaryOriginDeclaration}}
+		boundaries = []basetypes.AccessScopeFact{{Scope: scope, Root: root, Origin: basetypes.AccessScopeOriginDeclaration}}
 	}
 	return meta, boundaries
 }
 
 // rustVisibilityFacts normalizes Rust visibility and deferred module boundaries.
-func rustVisibilityFacts(node *sitter.Node, src []byte) (string, basetypes.AccessBoundaryScope, string) {
+func rustVisibilityFacts(node *sitter.Node, src []byte) (string, basetypes.AccessScopeKind, string) {
 	if node == nil {
 		return basetypes.VisibilityPrivate, "", ""
 	}

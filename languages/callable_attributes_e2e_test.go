@@ -91,8 +91,8 @@ func TestCallableDeclarationAttributesAcrossLanguages(t *testing.T) {
 			if got, _ := found.Meta[basetypes.MetaVisibility].(string); got != tt.visibility {
 				t.Fatalf("visibility = %q, want %q", got, tt.visibility)
 			}
-			boundaries := callable.AccessBoundaries(found)
-			var gotScope basetypes.AccessBoundaryScope
+			boundaries := callable.AccessScopes(found)
+			var gotScope basetypes.AccessScopeKind
 			gotRoot := ""
 			if len(boundaries) == 1 {
 				gotScope, gotRoot = boundaries[0].Scope, boundaries[0].Root

@@ -46,7 +46,7 @@ func TestDataflowFactToEdgeMaterializesResolverEdge(t *testing.T) {
 		ArgCount: ArityPtr(ExactArity(2)), Origin: OriginASTInferred,
 		TargetModuleClass: ModuleLocalProject, ResolutionState: ResolutionResolved,
 		TargetRelation: RelationSameProject, ResolutionEvidence: EvidenceLexicalScope,
-		BoundaryKind: BoundaryRPC, Vias: []string{"parser"},
+		CallBoundaryKind: CallBoundaryRPC, Vias: []string{"parser"},
 		SemanticSource: "go", ReceiverType: "Runtime", ReceiverEvidence: ReceiverEvidenceExplicit,
 	}
 	edge := fact.ToEdge("resolved-source")

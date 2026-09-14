@@ -19,8 +19,8 @@ type Edge struct {
 	TargetRelation TargetRelation `json:"target_relation,omitempty"`
 	// ResolutionEvidence records the facts used to resolve the target.
 	ResolutionEvidence ResolutionEvidence `json:"resolution_evidence,omitempty"`
-	// BoundaryKind identifies external execution boundaries such as RPC or HTTP.
-	BoundaryKind CallBoundaryKind `json:"boundary_kind,omitempty"`
+	// CallBoundaryKind identifies external execution boundaries such as RPC or HTTP.
+	CallBoundaryKind CallBoundaryKind `json:"call_boundary_kind,omitempty"`
 	// SourceFile is the file path where the relation is defined.
 	SourceFile string `json:"source_file"`
 	// Line is the source code line number where the relation appears.

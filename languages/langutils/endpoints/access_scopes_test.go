@@ -8,15 +8,15 @@ import (
 	"github.com/winezer0/parser/modelutils/callable"
 )
 
-// TestMaterializeDeclarationBoundary verifies every language-owned declaration mapping.
-func TestMaterializeDeclarationBoundary(t *testing.T) {
+// TestMaterializeDeclarationScope verifies every language-owned declaration mapping.
+func TestMaterializeDeclarationScope(t *testing.T) {
 	tests := []struct {
 		name       string
 		language   string
 		visibility string
 		exported   any
 		typeName   string
-		wantScope  basetypes.AccessBoundaryScope
+		wantScope  basetypes.AccessScopeKind
 		wantRoot   string
 	}{
 		{name: "package visibility", language: basetypes.LanguageJava, visibility: basetypes.VisibilityPackage, wantScope: basetypes.AccessScopePackage},
@@ -42,21 +42,21 @@ func TestMaterializeDeclarationBoundary(t *testing.T) {
 			if test.exported != nil {
 				node.Meta[basetypes.MetaIsExported] = test.exported
 			}
-			MaterializeDeclarationBoundary(node)
-			boundaries := callable.AccessBoundaries(node)
+			MaterializeDeclarationScope(node)
+			boundaries := callable.AccessScopes(node)
 			if test.wantScope == "" {
 				if len(boundaries) != 0 {
 					t.Fatalf("boundaries = %#v, want none", boundaries)
 				}
 				return
 			}
-			want := []basetypes.AccessBoundaryFact{{Scope: test.wantScope, Root: test.wantRoot, Origin: basetypes.AccessBoundaryOriginDeclaration}}
+			want := []basetypes.AccessScopeFact{{Scope: test.wantScope, Root: test.wantRoot, Origin: basetypes.AccessScopeOriginDeclaration}}
 			if !reflect.DeepEqual(boundaries, want) {
 				t.Fatalf("boundaries = %#v, want %#v", boundaries, want)
 			}
 		})
 	}
-	MaterializeDeclarationBoundary(nil)
+	MaterializeDeclarationScope(nil)
 }
 
 // TestDeclarationHasOwnerSupportsReceiverMetadata verifies receiver-owned declarations are not file scoped.
@@ -65,8 +65,8 @@ func TestDeclarationHasOwnerSupportsReceiverMetadata(t *testing.T) {
 		basetypes.MetaVisibility: basetypes.VisibilityPrivate,
 		basetypes.MetaReceiver:   "Service",
 	}}
-	MaterializeDeclarationBoundary(node)
-	if boundaries := callable.AccessBoundaries(node); len(boundaries) != 0 {
+	MaterializeDeclarationScope(node)
+	if boundaries := callable.AccessScopes(node); len(boundaries) != 0 {
 		t.Fatalf("boundaries = %#v, want none", boundaries)
 	}
 }

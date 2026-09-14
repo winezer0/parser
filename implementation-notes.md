@@ -105,7 +105,7 @@ edges remain unresolved until codeindex confirms the cross-file class method.
 ## 2026-08-27：结构化解析分类完全迁移
 
 - 删除 `Node.Source`、`Edge.Source`、旧 Source 常量与兼容辅助函数。
-- Parser 统一产出 `ModuleClass`、`ResolutionState`、`DeclarationOrigin`、`TargetRelation`、`ResolutionEvidence` 和 `BoundaryKind`；导入语义直接写入 `ImportBindingFact`，不再经过 Import Node、导入边或临时 metadata。
+- Parser 统一产出 `ModuleClass`、`ResolutionState`、`DeclarationOrigin`、`TargetRelation`、`ResolutionEvidence` 和 `CallBoundaryKind`；导入语义直接写入 `ImportBindingFact`，不再经过 Import Node、导入边或临时 metadata。
 - 11 种语言解析器及动态调用、数据流事实、快照基线已迁移；全量测试 2488 项通过，`go vet ./...` 通过。
 
 ## 2026-08-27：TypeScript 构造参数属性调用
@@ -243,7 +243,7 @@ edges remain unresolved until codeindex confirms the cross-file class method.
 
 ## 2026-09-09 Access-boundary validation hardening
 
-- `NormalizeAccessBoundaries` now validates roots before sorting, rejects absolute and parent-traversal paths, preserves Rust parser markers, and merges duplicate boundary grants deterministically.
+- `NormalizeAccessScopes` now validates roots before sorting, rejects absolute and parent-traversal paths, preserves Rust parser markers, and merges duplicate scope grants deterministically.
 - Empty grant identities are rejected by the authoritative normalization/validation path. The legacy append helper remains allocation-only and does not claim to validate input; callers must normalize before persistence.
 - Indexed incomplete state must carry at least one incomplete fact. This prevents an empty incomplete snapshot from being mistaken for a valid unresolved boundary set.
 
@@ -283,7 +283,7 @@ edges remain unresolved until codeindex confirms the cross-file class method.
 - Shared metadata now distinguishes declaration visibility from container access scope, root, and identity; indexers may attach these facts without overloading `protected`.
 - CommonJS exports are collected only from assignment-expression AST nodes, preventing comment and string-literal false positives.
 - CommonJS callable extraction supports named assignments, direct value assignments, object shorthand, and object aliases.
-- Access visibility facts are emitted into `Node.AccessBoundaries` as typed parser facts. `languages/langutils.MaterializeDeclarationBoundary` is the single visibility-to-boundary mapping used by the parser pipeline; `basetypes` remains language-neutral. The parser sets `AccessBoundaryState=parsed`; indexer identity completion is intentionally outside parser ownership. Rust module markers are passed through `NodeSpec.AccessBoundaries`, not dynamic metadata.
+- Access visibility facts are emitted into `Node.AccessScopes` as typed parser facts. `languages/langutils.MaterializeDeclarationScope` is the single visibility-to-scope mapping used by the parser pipeline; `basetypes` remains language-neutral. The parser sets `AccessScopeState=parsed`; indexer identity completion is intentionally outside parser ownership. Rust module markers are passed through `NodeSpec.AccessScopes`, not dynamic metadata.
 - Rust marker materialization is intentionally implemented by `codeindex/indexer/language`; `basetypes` only defines marker values and generic validation.
 - Access-boundary validation now exposes typed sentinel errors for malformed facts, invalid states, incomplete identities, and unmaterialized parser markers while preserving the existing human-readable error text.
 - Assembly and compilation-module identities use dedicated metadata keys; namespace, package, and generic module names are not substitutes for build identities.
@@ -403,3 +403,8 @@ edges remain unresolved until codeindex confirms the cross-file class method.
 - Confirmed edges clear candidate collections and retain the winning support list under `resolution_supports`.
 - `CandidateExclusion` and `EvidenceVerdict` provide the shared explicit-conflict contract; unknown receiver, package, arity, or type facts are distinct from mismatches.
 - `param_types` is the shared best-effort declaration-side counterpart to call-edge `arg_types`, allowing resolvers to compare types without language-specific metadata strings.
+
+## 2026-09-14 Call boundary and access scope naming
+
+- `Node` and `Edge` now expose `CallBoundaryKind`; `Edge.Kind` remains the graph relation kind.
+- Access facts now use `AccessScopeKind`, `AccessScopeOrigin`, `AccessScopeState`, and `AccessScopeFact` without compatibility aliases.

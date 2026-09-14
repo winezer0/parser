@@ -12,43 +12,43 @@ import (
 	"github.com/winezer0/parser/basetypes"
 )
 
-// ErrAccessBoundaryInvalid identifies malformed boundary facts or roots.
-var ErrAccessBoundaryInvalid = errors.New("invalid access boundary")
+// ErrAccessScopeInvalid identifies malformed boundary facts or roots.
+var ErrAccessScopeInvalid = errors.New("invalid access scope")
 
-// ErrAccessBoundaryStateInvalid identifies a state that is not valid for the current validation stage.
-var ErrAccessBoundaryStateInvalid = errors.New("invalid access boundary state")
+// ErrAccessScopeStateInvalid identifies a state that is not valid for the current validation stage.
+var ErrAccessScopeStateInvalid = errors.New("invalid access scope state")
 
-// ErrAccessBoundaryIdentityIncomplete identifies a persisted boundary lacking required identity facts.
-var ErrAccessBoundaryIdentityIncomplete = errors.New("incomplete access boundary identity")
+// ErrAccessScopeIdentityIncomplete identifies a persisted boundary lacking required identity facts.
+var ErrAccessScopeIdentityIncomplete = errors.New("incomplete access scope identity")
 
-// ErrAccessBoundaryMarker identifies a parser marker that was not materialized before indexing.
-var ErrAccessBoundaryMarker = errors.New("unmaterialized access boundary marker")
+// ErrAccessScopeMarker identifies a parser marker that was not materialized before indexing.
+var ErrAccessScopeMarker = errors.New("unmaterialized access scope marker")
 
-// AccessBoundaryFingerprint returns a stable digest of normalized state and facts.
-func AccessBoundaryFingerprint(node *basetypes.Node) string {
+// AccessScopeFingerprint returns a stable digest of normalized state and facts.
+func AccessScopeFingerprint(node *basetypes.Node) string {
 	if node == nil {
 		return ""
 	}
-	boundaries := cloneAccessBoundaries(node.AccessBoundaries)
-	sort.Slice(boundaries, func(left, right int) bool { return boundaryKey(boundaries[left]) < boundaryKey(boundaries[right]) })
+	boundaries := cloneAccessScopes(node.AccessScopes)
+	sort.Slice(boundaries, func(left, right int) bool { return scopeKey(boundaries[left]) < scopeKey(boundaries[right]) })
 	for index := range boundaries {
 		boundaries[index].Grants = normalizeAccessGrants(boundaries[index].Grants)
 	}
 	payload, _ := json.Marshal(struct {
-		State      basetypes.AccessBoundaryState  `json:"state"`
-		Boundaries []basetypes.AccessBoundaryFact `json:"boundaries"`
-	}{State: node.AccessBoundaryState, Boundaries: boundaries})
+		State      basetypes.AccessScopeState  `json:"state"`
+		Boundaries []basetypes.AccessScopeFact `json:"boundaries"`
+	}{State: node.AccessScopeState, Boundaries: boundaries})
 	digest := sha256.Sum256(payload)
 	return hex.EncodeToString(digest[:])
 }
 
-// NormalizeAccessBoundaries trims, deduplicates, and deterministically orders access facts.
-func NormalizeAccessBoundaries(node *basetypes.Node) error {
+// NormalizeAccessScopes trims, deduplicates, and deterministically orders access facts.
+func NormalizeAccessScopes(node *basetypes.Node) error {
 	if node == nil {
-		return fmt.Errorf("%w: node is nil", ErrAccessBoundaryInvalid)
+		return fmt.Errorf("%w: node is nil", ErrAccessScopeInvalid)
 	}
-	boundaries := AccessBoundaries(node)
-	merged := make(map[string]basetypes.AccessBoundaryFact, len(boundaries))
+	boundaries := AccessScopes(node)
+	merged := make(map[string]basetypes.AccessScopeFact, len(boundaries))
 	for index := range boundaries {
 		boundary := &boundaries[index]
 		boundary.Root = strings.TrimSpace(strings.ReplaceAll(boundary.Root, "\\", "/"))
@@ -57,19 +57,19 @@ func NormalizeAccessBoundaries(node *basetypes.Node) error {
 			return err
 		}
 		if boundary.Scope == basetypes.AccessScopeDirectorySubtree {
-			root, err := NormalizeAccessBoundaryRoot(boundary.Root)
+			root, err := NormalizeAccessScopeRoot(boundary.Root)
 			if err != nil {
 				return err
 			}
 			boundary.Root = root
 		} else if boundary.Root != "" {
-			return invalidAccessBoundaryf("access boundary root is only valid for directory subtree scope")
+			return invalidAccessScopef("access scope root is only valid for directory subtree scope")
 		}
 		boundary.Grants = normalizeAccessGrants(boundary.Grants)
-		if err := validateBoundaryShape(*boundary); err != nil {
+		if err := validateScopeShape(*boundary); err != nil {
 			return err
 		}
-		key := boundaryKey(*boundary)
+		key := scopeKey(*boundary)
 		if existing, ok := merged[key]; ok {
 			existing.Grants = normalizeAccessGrants(append(existing.Grants, boundary.Grants...))
 			merged[key] = existing
@@ -82,49 +82,49 @@ func NormalizeAccessBoundaries(node *basetypes.Node) error {
 		boundaries = append(boundaries, boundary)
 	}
 	sort.Slice(boundaries, func(left, right int) bool {
-		return boundaryKey(boundaries[left]) < boundaryKey(boundaries[right])
+		return scopeKey(boundaries[left]) < scopeKey(boundaries[right])
 	})
-	SetAccessBoundaries(node, boundaries)
+	SetAccessScopes(node, boundaries)
 	return nil
 }
 
-// ValidateParsedAccessBoundaries validates parser output before index identities are known.
-func ValidateParsedAccessBoundaries(node *basetypes.Node) error {
+// ValidateParsedAccessScopes validates parser output before index identities are known.
+func ValidateParsedAccessScopes(node *basetypes.Node) error {
 	if node == nil {
-		return fmt.Errorf("%w: node is nil", ErrAccessBoundaryInvalid)
+		return fmt.Errorf("%w: node is nil", ErrAccessScopeInvalid)
 	}
-	if node.AccessBoundaryState != basetypes.AccessBoundaryStateParsed && node.AccessBoundaryState != basetypes.AccessBoundaryStateUnknown && node.AccessBoundaryState != "" {
-		return fmt.Errorf("%w: parsed state %q", ErrAccessBoundaryStateInvalid, node.AccessBoundaryState)
+	if node.AccessScopeState != basetypes.AccessScopeStateParsed && node.AccessScopeState != basetypes.AccessScopeStateUnknown && node.AccessScopeState != "" {
+		return fmt.Errorf("%w: parsed state %q", ErrAccessScopeStateInvalid, node.AccessScopeState)
 	}
-	return validateBoundaryFacts(node, false)
+	return validateScopeFacts(node, false)
 }
 
-// ValidateIndexedAccessBoundaries validates facts that are eligible for persistence.
-func ValidateIndexedAccessBoundaries(node *basetypes.Node) error {
+// ValidateIndexedAccessScopes validates facts that are eligible for persistence.
+func ValidateIndexedAccessScopes(node *basetypes.Node) error {
 	if node == nil {
-		return fmt.Errorf("%w: node is nil", ErrAccessBoundaryInvalid)
+		return fmt.Errorf("%w: node is nil", ErrAccessScopeInvalid)
 	}
-	if node.AccessBoundaryState != basetypes.AccessBoundaryStateComplete && node.AccessBoundaryState != basetypes.AccessBoundaryStateIncomplete {
-		return fmt.Errorf("%w: indexed state %q", ErrAccessBoundaryStateInvalid, node.AccessBoundaryState)
+	if node.AccessScopeState != basetypes.AccessScopeStateComplete && node.AccessScopeState != basetypes.AccessScopeStateIncomplete {
+		return fmt.Errorf("%w: indexed state %q", ErrAccessScopeStateInvalid, node.AccessScopeState)
 	}
-	if err := validateBoundaryFacts(node, true); err != nil {
+	if err := validateScopeFacts(node, true); err != nil {
 		return err
 	}
-	if node.AccessBoundaryState == basetypes.AccessBoundaryStateComplete {
-		for _, boundary := range AccessBoundaries(node) {
+	if node.AccessScopeState == basetypes.AccessScopeStateComplete {
+		for _, boundary := range AccessScopes(node) {
 			if boundary.Scope != basetypes.AccessScopeUnrestricted && (boundary.Identity == "" || (boundary.Scope == basetypes.AccessScopeDirectorySubtree && boundary.Root == "")) {
-				return fmt.Errorf("%w: %s", ErrAccessBoundaryIdentityIncomplete, boundaryKey(boundary))
+				return fmt.Errorf("%w: %s", ErrAccessScopeIdentityIncomplete, scopeKey(boundary))
 			}
 		}
-	} else if len(AccessBoundaries(node)) == 0 {
-		return fmt.Errorf("%w: no fact", ErrAccessBoundaryIdentityIncomplete)
-	} else if !hasIncompleteBoundary(node) {
-		return fmt.Errorf("%w: no incomplete fact", ErrAccessBoundaryIdentityIncomplete)
+	} else if len(AccessScopes(node)) == 0 {
+		return fmt.Errorf("%w: no fact", ErrAccessScopeIdentityIncomplete)
+	} else if !hasIncompleteScope(node) {
+		return fmt.Errorf("%w: no incomplete fact", ErrAccessScopeIdentityIncomplete)
 	}
-	if node.AccessBoundaryState == basetypes.AccessBoundaryStateIncomplete {
-		for _, boundary := range AccessBoundaries(node) {
+	if node.AccessScopeState == basetypes.AccessScopeStateIncomplete {
+		for _, boundary := range AccessScopes(node) {
 			if boundary.Scope == basetypes.AccessScopeDirectorySubtree {
-				if err := validateIndexedBoundaryRoot(boundary.Root); err != nil {
+				if err := validateIndexedScopeRoot(boundary.Root); err != nil {
 					return err
 				}
 			}
@@ -133,71 +133,71 @@ func ValidateIndexedAccessBoundaries(node *basetypes.Node) error {
 	return nil
 }
 
-func validateBoundaryFacts(node *basetypes.Node, indexed bool) error {
-	boundaries := AccessBoundaries(node)
+func validateScopeFacts(node *basetypes.Node, indexed bool) error {
+	boundaries := AccessScopes(node)
 	seen := make(map[string]struct{}, len(boundaries))
 	for _, boundary := range boundaries {
-		if err := validateBoundaryShape(boundary); err != nil {
+		if err := validateScopeShape(boundary); err != nil {
 			return err
 		}
-		key := boundaryKey(boundary)
+		key := scopeKey(boundary)
 		if _, exists := seen[key]; exists {
-			return invalidAccessBoundaryf("duplicate access boundary %q", key)
+			return invalidAccessScopef("duplicate access scope %q", key)
 		}
 		seen[key] = struct{}{}
 		if indexed && boundary.Scope == basetypes.AccessScopeDirectorySubtree && boundary.Root == "" {
-			return invalidAccessBoundaryf("directory subtree boundary has empty root")
+			return invalidAccessScopef("directory subtree boundary has empty root")
 		}
 		if boundary.Scope == basetypes.AccessScopeDirectorySubtree {
 			if indexed {
-				if err := validateIndexedBoundaryRoot(boundary.Root); err != nil {
+				if err := validateIndexedScopeRoot(boundary.Root); err != nil {
 					return err
 				}
-			} else if _, err := NormalizeAccessBoundaryRoot(boundary.Root); err != nil {
+			} else if _, err := NormalizeAccessScopeRoot(boundary.Root); err != nil {
 				return err
 			}
 		} else if boundary.Root != "" {
-			return invalidAccessBoundaryf("access boundary root is only valid for directory subtree scope")
+			return invalidAccessScopef("access scope root is only valid for directory subtree scope")
 		}
 	}
 	return nil
 }
 
-func validateBoundaryShape(boundary basetypes.AccessBoundaryFact) error {
+func validateScopeShape(boundary basetypes.AccessScopeFact) error {
 	switch boundary.Scope {
 	case basetypes.AccessScopeUnrestricted, basetypes.AccessScopeFile, basetypes.AccessScopePackage, basetypes.AccessScopeModule, basetypes.AccessScopeProject,
 		basetypes.AccessScopeCompilationModule, basetypes.AccessScopeAssembly, basetypes.AccessScopeCrate, basetypes.AccessScopeDirectorySubtree:
 	default:
-		return invalidAccessBoundaryf("invalid access boundary scope %q", boundary.Scope)
+		return invalidAccessScopef("invalid access scope scope %q", boundary.Scope)
 	}
-	if boundary.Origin != basetypes.AccessBoundaryOriginDeclaration && boundary.Origin != basetypes.AccessBoundaryOriginContainer {
-		return invalidAccessBoundaryf("invalid access boundary origin %q", boundary.Origin)
+	if boundary.Origin != basetypes.AccessScopeOriginDeclaration && boundary.Origin != basetypes.AccessScopeOriginContainer {
+		return invalidAccessScopef("invalid access scope origin %q", boundary.Origin)
 	}
 	if len(boundary.Grants) > 0 && (boundary.Scope == basetypes.AccessScopeFile || boundary.Scope == basetypes.AccessScopeDirectorySubtree) {
-		return invalidAccessBoundaryf("grants are not supported for %s boundaries", boundary.Scope)
+		return invalidAccessScopef("grants are not supported for %s boundaries", boundary.Scope)
 	}
 	for _, grant := range boundary.Grants {
 		if strings.TrimSpace(grant.Identity) == "" {
-			return invalidAccessBoundaryf("access grant identity is empty")
+			return invalidAccessScopef("access grant identity is empty")
 		}
 		if grant.Origin != basetypes.AccessGrantOriginDeclaration && grant.Origin != basetypes.AccessGrantOriginConfiguration {
-			return invalidAccessBoundaryf("invalid access grant origin %q", grant.Origin)
+			return invalidAccessScopef("invalid access grant origin %q", grant.Origin)
 		}
 	}
 	return nil
 }
 
-// NormalizeAccessBoundaryRoot canonicalizes a project-relative boundary root.
-func NormalizeAccessBoundaryRoot(value string) (string, error) {
+// NormalizeAccessScopeRoot canonicalizes a project-relative boundary root.
+func NormalizeAccessScopeRoot(value string) (string, error) {
 	value = strings.TrimSpace(strings.ReplaceAll(value, "\\", "/"))
 	if value == "" {
-		return "", invalidAccessBoundaryf("directory subtree boundary root is empty")
+		return "", invalidAccessScopef("directory subtree boundary root is empty")
 	}
 	if isAccessRootMarker(value) {
 		return normalizeAccessRootMarker(value)
 	}
 	if strings.HasPrefix(value, "/") || strings.HasPrefix(value, "//") || isWindowsAbsolutePath(value) {
-		return "", invalidAccessBoundaryf("directory subtree boundary root %q is absolute", value)
+		return "", invalidAccessScopef("directory subtree boundary root %q is absolute", value)
 	}
 	parts := strings.Split(value, "/")
 	clean := make([]string, 0, len(parts))
@@ -206,7 +206,7 @@ func NormalizeAccessBoundaryRoot(value string) (string, error) {
 		case "", ".":
 			continue
 		case "..":
-			return "", invalidAccessBoundaryf("directory subtree boundary root %q contains parent path", value)
+			return "", invalidAccessScopef("directory subtree boundary root %q contains parent path", value)
 		default:
 			clean = append(clean, part)
 		}
@@ -217,16 +217,16 @@ func NormalizeAccessBoundaryRoot(value string) (string, error) {
 	return strings.Join(clean, "/"), nil
 }
 
-func validateIndexedBoundaryRoot(root string) error {
+func validateIndexedScopeRoot(root string) error {
 	if isAccessRootMarker(root) {
-		return fmt.Errorf("%w: directory subtree boundary root %q", ErrAccessBoundaryMarker, root)
+		return fmt.Errorf("%w: directory subtree boundary root %q", ErrAccessScopeMarker, root)
 	}
-	normalized, err := NormalizeAccessBoundaryRoot(root)
+	normalized, err := NormalizeAccessScopeRoot(root)
 	if err != nil {
 		return err
 	}
 	if normalized != root {
-		return invalidAccessBoundaryf("directory subtree boundary root %q is not normalized", root)
+		return invalidAccessScopef("directory subtree boundary root %q is not normalized", root)
 	}
 	return nil
 }
@@ -234,10 +234,10 @@ func validateIndexedBoundaryRoot(root string) error {
 func validateGrantInput(grants []basetypes.AccessGrant) error {
 	for _, grant := range grants {
 		if strings.TrimSpace(grant.Identity) == "" {
-			return invalidAccessBoundaryf("access grant identity is empty")
+			return invalidAccessScopef("access grant identity is empty")
 		}
 		if grant.Origin != basetypes.AccessGrantOriginDeclaration && grant.Origin != basetypes.AccessGrantOriginConfiguration {
-			return invalidAccessBoundaryf("invalid access grant origin %q", grant.Origin)
+			return invalidAccessScopef("invalid access grant origin %q", grant.Origin)
 		}
 	}
 	return nil
@@ -255,23 +255,23 @@ func normalizeAccessRootMarker(value string) (string, error) {
 	case strings.HasPrefix(value, basetypes.AccessRootCratePrefix), strings.HasPrefix(value, basetypes.AccessRootCurrentPrefix), strings.HasPrefix(value, basetypes.AccessRootParentPrefix):
 		prefix, payload := splitAccessRootMarker(value)
 		if payload == "" {
-			return "", invalidAccessBoundaryf("access root marker %q has empty path", value)
+			return "", invalidAccessScopef("access root marker %q has empty path", value)
 		}
-		normalized, err := NormalizeAccessBoundaryRoot(payload)
+		normalized, err := NormalizeAccessScopeRoot(payload)
 		if err != nil || normalized == "." {
 			if err != nil {
 				return "", err
 			}
-			return "", invalidAccessBoundaryf("access root marker %q has invalid path", value)
+			return "", invalidAccessScopef("access root marker %q has invalid path", value)
 		}
 		return prefix + normalized, nil
 	default:
-		return "", invalidAccessBoundaryf("unknown access root marker %q", value)
+		return "", invalidAccessScopef("unknown access root marker %q", value)
 	}
 }
 
-func invalidAccessBoundaryf(format string, args ...any) error {
-	return fmt.Errorf("%w: %s", ErrAccessBoundaryInvalid, fmt.Sprintf(format, args...))
+func invalidAccessScopef(format string, args ...any) error {
+	return fmt.Errorf("%w: %s", ErrAccessScopeInvalid, fmt.Sprintf(format, args...))
 }
 
 func splitAccessRootMarker(value string) (string, string) {
@@ -308,12 +308,12 @@ func normalizeAccessGrants(grants []basetypes.AccessGrant) []basetypes.AccessGra
 	return result
 }
 
-func boundaryKey(boundary basetypes.AccessBoundaryFact) string {
+func scopeKey(boundary basetypes.AccessScopeFact) string {
 	return strings.Join([]string{string(boundary.Scope), boundary.Root, boundary.Identity, string(boundary.Origin)}, "\x00")
 }
 
-func hasIncompleteBoundary(node *basetypes.Node) bool {
-	for _, boundary := range AccessBoundaries(node) {
+func hasIncompleteScope(node *basetypes.Node) bool {
+	for _, boundary := range AccessScopes(node) {
 		if boundary.Scope != basetypes.AccessScopeUnrestricted && (boundary.Identity == "" || (boundary.Scope == basetypes.AccessScopeDirectorySubtree && boundary.Root == "")) {
 			return true
 		}

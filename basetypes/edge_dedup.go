@@ -85,7 +85,7 @@ func StableEdgeSignature(edge *Edge) string {
 	meta, _ := json.Marshal(nonIdentityEdgeMeta(edge.Meta))
 	return fmt.Sprintf("%s\x00%s\x00%s\x00%s\x00%d\x00%d\x00%d\x00%d\x00%d\x00%d\x00%d\x00%s\x00%s",
 		edge.From, edge.To, edge.Kind, edge.SourceFile, edge.Line, edge.SourceCol,
-		edge.TargetModuleClass, edge.ResolutionState, edge.TargetRelation, edge.ResolutionEvidence, edge.BoundaryKind,
+		edge.TargetModuleClass, edge.ResolutionState, edge.TargetRelation, edge.ResolutionEvidence, edge.CallBoundaryKind,
 		CanonicalEdgeAlias(edge), argCount+string(meta))
 }
 
@@ -116,8 +116,8 @@ func mergeEdgeResolution(existing, incoming *Edge) {
 		existing.TargetRelation = incoming.TargetRelation
 	}
 	existing.ResolutionEvidence |= incoming.ResolutionEvidence
-	if existing.BoundaryKind == BoundaryCode {
-		existing.BoundaryKind = incoming.BoundaryKind
+	if existing.CallBoundaryKind == CallBoundaryCode {
+		existing.CallBoundaryKind = incoming.CallBoundaryKind
 	}
 }
 

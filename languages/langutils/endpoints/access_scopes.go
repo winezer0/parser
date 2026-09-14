@@ -7,28 +7,28 @@ import (
 	"github.com/winezer0/parser/modelutils/callable"
 )
 
-// MaterializeDeclarationBoundary derives parser-owned declaration facts from language visibility metadata.
-func MaterializeDeclarationBoundary(node *basetypes.Node) {
+// MaterializeDeclarationScope derives parser-owned declaration facts from language visibility metadata.
+func MaterializeDeclarationScope(node *basetypes.Node) {
 	if node == nil {
 		return
 	}
-	if boundary, ok := declarationBoundary(node); ok {
-		callable.AppendAccessBoundary(node, boundary)
+	if boundary, ok := declarationScope(node); ok {
+		callable.AppendAccessScope(node, boundary)
 	}
 }
 
-func declarationBoundary(node *basetypes.Node) (basetypes.AccessBoundaryFact, bool) {
+func declarationScope(node *basetypes.Node) (basetypes.AccessScopeFact, bool) {
 	visibility, _ := node.Meta[basetypes.MetaVisibility].(string)
 	if (node.Language == basetypes.LanguageJavaScript || node.Language == basetypes.LanguageTypeScript) && !declarationHasOwner(node) {
 		if exported, known := node.Meta[basetypes.MetaIsExported].(bool); known && !exported {
-			return declarationBoundaryFact(basetypes.AccessScopeModule, ""), true
+			return declarationScopeFact(basetypes.AccessScopeModule, ""), true
 		}
 	}
-	scope, root := declarationScope(node, visibility)
-	return declarationBoundaryFact(scope, root), scope != ""
+	scope, root := declarationScopeForVisibility(node, visibility)
+	return declarationScopeFact(scope, root), scope != ""
 }
 
-func declarationScope(node *basetypes.Node, visibility string) (basetypes.AccessBoundaryScope, string) {
+func declarationScopeForVisibility(node *basetypes.Node, visibility string) (basetypes.AccessScopeKind, string) {
 	switch visibility {
 	case basetypes.VisibilityPackage:
 		return basetypes.AccessScopePackage, ""
@@ -62,8 +62,8 @@ func declarationScope(node *basetypes.Node, visibility string) (basetypes.Access
 	return "", ""
 }
 
-func declarationBoundaryFact(scope basetypes.AccessBoundaryScope, root string) basetypes.AccessBoundaryFact {
-	return basetypes.AccessBoundaryFact{Scope: scope, Root: root, Origin: basetypes.AccessBoundaryOriginDeclaration}
+func declarationScopeFact(scope basetypes.AccessScopeKind, root string) basetypes.AccessScopeFact {
+	return basetypes.AccessScopeFact{Scope: scope, Root: root, Origin: basetypes.AccessScopeOriginDeclaration}
 }
 
 func declarationHasOwner(node *basetypes.Node) bool {

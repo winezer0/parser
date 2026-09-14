@@ -23,7 +23,7 @@ func (h *RustHandler) emitFunction(m prequery.QueryResult, em *tsemitter.NodeEmi
 	}
 	meta, boundaries := rustCallableVisibilityMeta(def.Node, src)
 	h.stampRustFunctionShape(def.Node, src, meta)
-	nodeAuto25 := em.Node(tsemitter.NodeSpec{Kind: basetypes.KindFunction, Name: name, StartLine: def.StartLine + 1, StartCol: def.StartCol, EndLine: def.EndLine + 1, EndCol: def.EndCol, TypeName: "", Meta: meta, AccessBoundaries: boundaries, AccessBoundaryState: basetypes.AccessBoundaryStateParsed, ArgCount: rustArgCount(def.Node)})
+	nodeAuto25 := em.Node(tsemitter.NodeSpec{Kind: basetypes.KindFunction, Name: name, StartLine: def.StartLine + 1, StartCol: def.StartCol, EndLine: def.EndLine + 1, EndCol: def.EndCol, TypeName: "", Meta: meta, AccessScopes: boundaries, AccessScopeState: basetypes.AccessScopeStateParsed, ArgCount: rustArgCount(def.Node)})
 	em.Result.AddNode(nodeAuto25)
 	em.Result.AddEdge(em.Edge(tsemitter.EdgeSpec{From: em.FileID, To: basetypes.ToNode{ID: nodeAuto25.ID, IsResolved: true}, Kind: basetypes.EdgeDefines, Line: def.StartLine + 1}))
 	id := nodeAuto25.ID
@@ -205,7 +205,7 @@ func (h *RustHandler) emitImpl(m prequery.QueryResult, em *tsemitter.NodeEmitter
 			meta[basetypes.MetaImplTrait] = traitName
 		}
 		h.stampRustFunctionShape(child, src, meta)
-		em.Result.AddNode(em.Node(tsemitter.NodeSpec{Kind: basetypes.KindMethod, Name: name, StartLine: int(child.StartPoint().Row) + 1, StartCol: int(child.StartPoint().Column), EndLine: int(child.EndPoint().Row) + 1, EndCol: int(child.EndPoint().Column), TypeName: typeName, Meta: meta, AccessBoundaries: boundaries, AccessBoundaryState: basetypes.AccessBoundaryStateParsed, ArgCount: ac}))
+		em.Result.AddNode(em.Node(tsemitter.NodeSpec{Kind: basetypes.KindMethod, Name: name, StartLine: int(child.StartPoint().Row) + 1, StartCol: int(child.StartPoint().Column), EndLine: int(child.EndPoint().Row) + 1, EndCol: int(child.EndPoint().Column), TypeName: typeName, Meta: meta, AccessScopes: boundaries, AccessScopeState: basetypes.AccessScopeStateParsed, ArgCount: ac}))
 		if ownerID != "" {
 			em.Result.AddEdge(em.Edge(tsemitter.EdgeSpec{From: methodID, To: basetypes.ToNode{ID: ownerID, IsResolved: true}, Kind: basetypes.EdgeMemberOf, Line: int(child.StartPoint().Row) + 1}))
 		}

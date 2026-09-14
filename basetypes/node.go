@@ -26,8 +26,8 @@ type Node struct {
 	// DeclarationOrigin identifies whether the node comes from source, inline,
 	// generated, or synthetic declarations.
 	DeclarationOrigin DeclarationOrigin `json:"declaration_origin,omitempty"`
-	// BoundaryKind identifies external service nodes without treating them as modules.
-	BoundaryKind CallBoundaryKind `json:"boundary_kind,omitempty"`
+	// CallBoundaryKind identifies external service nodes without treating them as modules.
+	CallBoundaryKind CallBoundaryKind `json:"call_boundary_kind,omitempty"`
 
 	// ArgCount records the parameter count of a callable definition node.
 	// A pointer is used instead of int because a node with zero parameters and a node with
@@ -80,10 +80,10 @@ type Node struct {
 	// It is inferred by walking upward from the file path to find project config files
 	// such as go.mod, package.json, Cargo.toml, pyproject.toml, or composer.json.
 	// Configuration can also override it explicitly.
-	ProjectID           string               `json:"project_id,omitempty"`
-	ScopeID             string               `json:"scope_id,omitempty"`
-	AccessBoundaries    []AccessBoundaryFact `json:"access_boundaries,omitempty"`
-	AccessBoundaryState AccessBoundaryState  `json:"access_boundary_state,omitempty"`
+	ProjectID        string            `json:"project_id,omitempty"`
+	ScopeID          string            `json:"scope_id,omitempty"`
+	AccessScopes     []AccessScopeFact `json:"access_scopes,omitempty"`
+	AccessScopeState AccessScopeState  `json:"access_scope_state,omitempty"`
 }
 
 // IsCandidateNode reports whether a node is a non-authoritative resolver candidate.
@@ -103,8 +103,8 @@ func (n *Node) UnmarshalJSON(data []byte) error {
 		return err
 	}
 	*n = Node(decoded)
-	if n.AccessBoundaryState == "" {
-		n.AccessBoundaryState = AccessBoundaryStateUnknown
+	if n.AccessScopeState == "" {
+		n.AccessScopeState = AccessScopeStateUnknown
 	}
 	return nil
 }
