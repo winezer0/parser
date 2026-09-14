@@ -232,7 +232,7 @@ func (h *GoHandler) emitGoMethodMemberOf(info goMethodInfo, em *tsemitter.NodeEm
 
 // emitTypeDecl handles the generic type X <body> form
 // emitVar emit variable node
-func (h *GoHandler) emitVar(m prequery.QueryResult, em *tsemitter.NodeEmitter, tenv typeEnv, src []byte) {
+func (h *GoHandler) emitVar(m prequery.QueryResult, em *tsemitter.NodeEmitter, tenv typeEnv, src []byte, imports map[string]string) {
 	nameCap := m.Captures["var.name"]
 	def := m.Captures["var.def"]
 	if nameCap == nil || nameCap.Text == "" || nameCap.Text == "_" {
@@ -248,7 +248,7 @@ func (h *GoHandler) emitVar(m prequery.QueryResult, em *tsemitter.NodeEmitter, t
 		From: em.FileID, To: basetypes.ToNode{ID: node.ID, IsResolved: true}, Kind: basetypes.EdgeDefines, Line: def.StartLine + 1,
 	}))
 	if typeCap, ok := m.Captures["var.type"]; ok && isGoDirectNamedType(typeCap.Node) {
-		h.emitGoTypedAsEdge(node.ID, typeCap.Text, em.FilePath, def.StartLine+1, em)
+		h.emitGoTypedAsEdge(node.ID, typeCap.Text, em.FilePath, def.StartLine+1, imports, em)
 	}
 	if valueCap, ok := m.Captures["var.value"]; ok && valueCap.Node != nil {
 		if typeName := inferTypeFromGoExpr(valueCap.Node, src); typeName != "" {
@@ -293,7 +293,7 @@ func (h *GoHandler) emitConst(m prequery.QueryResult, em *tsemitter.NodeEmitter,
 	if kind != basetypes.KindEnumMember {
 		if constSpec := nameCap.Node.Parent(); constSpec != nil {
 			if typeNode := constSpec.ChildByFieldName("type"); isGoDirectNamedType(typeNode) {
-				h.emitGoTypedAsEdge(node.ID, typeNode.Content(src), em.FilePath, startLine, em)
+				h.emitGoTypedAsEdge(node.ID, typeNode.Content(src), em.FilePath, startLine, nil, em)
 			}
 		}
 	}

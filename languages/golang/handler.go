@@ -130,13 +130,20 @@ func (h *GoHandler) emitGoInstantiates(instantiates []goDeferredTypeRef, funcRan
 }
 
 // emitGoTypeRefs emit type reference edge
-func (h *GoHandler) emitGoTypeRefs(typeRefs []goDeferredTypeRef, funcRangeIndex *basetypes.FuncRangeIndex, filePath string, em *tsemitter.NodeEmitter) {
+func (h *GoHandler) emitGoTypeRefs(typeRefs []goDeferredTypeRef, funcRangeIndex *basetypes.FuncRangeIndex, filePath string, imports map[string]string, packageName string, em *tsemitter.NodeEmitter) {
 	for _, r := range typeRefs {
 		callerID := funcRangeIndex.FindEnclosingFunc(r.line)
 		if callerID == "" {
 			callerID = em.FileID
 		}
-		h.emitTypeRefEdge(callerID, r.typeName, r.pkg, filePath, r.line, r.kind, em)
+		pkg := r.pkg
+		if importPath := imports[pkg]; importPath != "" {
+			pkg = importPath
+		}
+		if pkg == "" && !isGoBuiltinOrKeyword(r.typeName) {
+			pkg = packageName
+		}
+		h.emitTypeRefEdge(callerID, r.typeName, pkg, filePath, r.line, r.kind, em)
 	}
 }
 

@@ -153,12 +153,20 @@ func (h *GoHandler) emitTypeRefEdge(callerID, typeName, pkg, filePath string, li
 }
 
 // emitGoTypedAsEdge emits a declaration-to-type binding for a concrete Go type.
-func (h *GoHandler) emitGoTypedAsEdge(sourceID, typeName, filePath string, line int, em *tsemitter.NodeEmitter) {
-	typeName = canonicalizeGoTypeRef(typeName)
+func (h *GoHandler) emitGoTypedAsEdge(sourceID, rawType, filePath string, line int, imports map[string]string, em *tsemitter.NodeEmitter) {
+	alias, qualifiedName := splitGoQualifiedType(rawType)
+	typeName := canonicalizeGoTypeRef(rawType)
+	if qualifiedName != "" {
+		typeName = qualifiedName
+	}
 	if sourceID == "" || typeName == "" {
 		return
 	}
-	toNode := basetypes.ToNode{NodeKind: basetypes.KindType, Name: typeName, Language: basetypes.LanguageGo, IsResolved: false}
+	pkgName := alias
+	if importPath := imports[alias]; importPath != "" {
+		pkgName = importPath
+	}
+	toNode := h.resolveTypeToNode(typeName, pkgName, paramTypeLookupFile(alias, filePath), em)
 	ref := basetypes.DeclaredTypeRef{
 		Raw: typeName, Target: toNode, Classification: basetypes.UnresolvedTargetClassification(),
 		Shape: basetypes.DeclaredTypeShapeNamed, Annotation: basetypes.TypeAnnotationExplicit,

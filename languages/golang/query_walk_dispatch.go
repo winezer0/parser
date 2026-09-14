@@ -76,7 +76,7 @@ func (h *GoHandler) handleGoCallMatch(m prequery.QueryResult, ctx *goQueryWalkCt
 func (h *GoHandler) handleGoVarMatch(m prequery.QueryResult, ctx *goQueryWalkCtx) bool {
 	switch {
 	case m.Captures["var.def"] != nil:
-		h.emitVar(m, ctx.em, ctx.tenv, ctx.src)
+		h.emitVar(m, ctx.em, ctx.tenv, ctx.src, ctx.imports)
 	case m.Captures["const.def"] != nil:
 		h.emitConst(m, ctx.em, ctx.src)
 	case m.Captures["svar.def"] != nil:

@@ -19,7 +19,7 @@ func (h *GoHandler) ProcessStructuralFacts(src []byte, em *tsemitter.NodeEmitter
 	tenv, paramsByFunc, imports := *tenvPtr, *paramsByFuncPtr, *importsPtr
 	funcRangeIndex := ctx.GetFuncRangeIndex()
 	h.emitGoInstantiates(state.instantiates, funcRangeIndex, em.FilePath, em)
-	h.emitGoTypeRefs(state.typeRefs, funcRangeIndex, em.FilePath, em)
+	h.emitGoTypeRefs(state.typeRefs, funcRangeIndex, em.FilePath, imports, em.PkgName, em)
 	h.emitGoValueSels(state.valueSels, goValueSelContext{
 		funcRangeIndex: funcRangeIndex, tenv: tenv, paramsByFunc: paramsByFunc,
 		imports: imports, filePath: em.FilePath,

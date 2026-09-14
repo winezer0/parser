@@ -138,7 +138,8 @@ func (h *GoHandler) emitGoEmbeddedComposeEdge(field goStructFieldDecl, ctx goStr
 	if qualifiedTarget != "" {
 		target = qualifiedTarget
 	}
-	toNode := basetypes.ToNode{NodeKind: basetypes.KindType, Name: target, PkgName: alias, Language: basetypes.LanguageGo, IsResolved: false}
+	pkgName := alias
+	toNode := basetypes.ToNode{NodeKind: basetypes.KindType, Name: target, PkgName: pkgName, Language: basetypes.LanguageGo, IsResolved: false}
 	if alias == "" {
 		if existingID := ctx.em.FindNodeID(basetypes.KindType, target); existingID != "" {
 			toNode = basetypes.ToNode{ID: existingID, IsResolved: true}
