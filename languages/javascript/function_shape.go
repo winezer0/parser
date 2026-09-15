@@ -45,7 +45,7 @@ func (h *JSHandler) emitJSFunctionShapeSubGraph(ownerID string, declNode *sitter
 		meta := map[string]any{basetypes.MetaPosition: pos}
 		for key, value := range declare.DeclaredTypeMetadata(basetypes.DeclaredTypeRef{
 			Annotation: basetypes.TypeAnnotationAbsent,
-			Evidence:   basetypes.TypeEvidence{Level: basetypes.TypeEvidenceUnavailable, Source: "missing_annotation", Language: basetypes.LanguageJavaScript},
+			Evidence:   basetypes.TypeEvidence{Level: basetypes.TypeEvidenceUnavailable, Source: basetypes.TypeEvidenceSourceFallback, Language: basetypes.LanguageJavaScript},
 			Reason:     basetypes.TypeDecisionMissingAnnotation,
 		}) {
 			meta[key] = value

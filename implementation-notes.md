@@ -408,7 +408,15 @@ edges remain unresolved until codeindex confirms the cross-file class method.
 
 - `Node` and `Edge` now expose `CallBoundaryKind`; `Edge.Kind` remains the graph relation kind.
 - Access facts now use `AccessScopeKind`, `AccessScopeOrigin`, `AccessScopeState`, and `AccessScopeFact` without compatibility aliases.
-# 2026-09-15 可调用目标兜底来源契约
+## 2026-09-15 可调用目标兜底来源契约
 
 - 新增 `MetaCallableFallback`，作为包级 callable fallback 的显式、可持久化来源标记；指标与筛选不得通过 Origin 或 evidence 组合猜测该来源。
 - 完整设计、安全边界和 A/B 基线见 `docs/标准库可调用目标兜底机制.md`。
+
+## 2026-09-15 Dynamic type evidence contract
+
+- Shared evidence-source constants, strict declared-type/candidate/slot validation, and `unbounded_generic`/`value_flow_limit` reasons define the cross-language contract.
+- Missing annotations persist target-free slots with unavailable fallback evidence; parser output never materializes a declared `Any` edge.
+- Python now records missing return slots and distinguishes unbounded generic parameters. PHP and all supported function-shape emitters use the shared evidence vocabulary.
+- Type-candidate capacity is a dedicated provider/role/return-slot fact with an independent limit of eight.
+- Query-only unknown fallback capability covers JavaScript, TypeScript, Python, PHP, and Ruby value slots; Kotlin parameters remain required while inferred Kotlin values may fall back.

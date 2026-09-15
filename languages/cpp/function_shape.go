@@ -10,11 +10,8 @@ import (
 	sitter "github.com/winezer0/parser/tsitter"
 )
 
-// emitCppFunctionShapeSubGraph emits C++ function signature sub-graph nodes and edges:
-//   - KindParam node + EdgeParamOf + EdgeTypedAs (formal parameters)
-//   - EdgeReturns (return type)
-//
-// Runs independently from stampCppFunctionShape (metadata filling), non-interfering
+// emitCppFunctionShapeSubGraph emits parameter and return type signature facts.
+// It operates independently from stampCppFunctionShape metadata emission.
 func (h *CppHandler) emitCppFunctionShapeSubGraph(ownerID string, declNode *sitter.Node, src []byte, filePath string, declLine int, result *basetypes.ExtractionResult, em *tsemitter.NodeEmitter) {
 	if declNode == nil {
 		return
@@ -108,7 +105,7 @@ func cppCompositeTypeNames(node *sitter.Node, src []byte) []string {
 
 func cppDeclaredTypeRef(raw, base string) basetypes.DeclaredTypeRef {
 	raw = strings.TrimSpace(raw)
-	evidence := basetypes.TypeEvidence{Level: basetypes.TypeEvidenceDeclared, Source: "ast_annotation", Language: basetypes.LanguageCpp}
+	evidence := basetypes.TypeEvidence{Level: basetypes.TypeEvidenceDeclared, Source: basetypes.TypeEvidenceSourceASTAnnotation, Language: basetypes.LanguageCpp}
 	if strings.Contains(raw, "[") || strings.Contains(raw, "(*") || strings.Contains(raw, "(&") {
 		return basetypes.DeclaredTypeRef{Raw: raw, Shape: basetypes.DeclaredTypeShapeAnonymousComposite, Annotation: basetypes.TypeAnnotationComposite, Evidence: evidence, Reason: basetypes.TypeDecisionCompositeType}
 	}
@@ -380,7 +377,7 @@ func cppQualifiedReceiverName(node *sitter.Node, src []byte) string {
 	return ""
 }
 
-// cppFindQualifiedIdentifier recursively finds the qualified_identifier node
+// cppFindQualifiedIdentifier recursively finds the qualified_identifier node.
 func cppFindQualifiedIdentifier(node *sitter.Node) *sitter.Node {
 	if node == nil {
 		return nil

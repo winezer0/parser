@@ -51,7 +51,7 @@ func EmitGenericParams(ownerID string, typeParamsNode *sitter.Node, src []byte, 
 		}))
 		constraints := genericBoundNames(bound, constraint)
 		for _, constraintName := range constraints {
-			ref := basetypes.DeclaredTypeRef{Raw: constraintName, Target: basetypes.ToNode{NodeKind: basetypes.KindType, Name: constraintName, Language: em.Language}, Classification: basetypes.UnresolvedTargetClassification(), Shape: basetypes.DeclaredTypeShapeNamed, Annotation: basetypes.TypeAnnotationExplicit, Evidence: basetypes.TypeEvidence{Level: basetypes.TypeEvidenceDeclared, Source: "ast_annotation", Language: em.Language}, EmitEdge: true, Reason: basetypes.TypeDecisionUnresolvedTarget}
+			ref := basetypes.DeclaredTypeRef{Raw: constraintName, Target: basetypes.ToNode{NodeKind: basetypes.KindType, Name: constraintName, Language: em.Language}, Classification: basetypes.UnresolvedTargetClassification(), Shape: basetypes.DeclaredTypeShapeNamed, Annotation: basetypes.TypeAnnotationExplicit, Evidence: basetypes.TypeEvidence{Level: basetypes.TypeEvidenceDeclared, Source: basetypes.TypeEvidenceSourceASTAnnotation, Language: em.Language}, EmitEdge: true, Reason: basetypes.TypeDecisionUnresolvedTarget}
 			MustEmitDeclaredTypeEdge(em, DeclaredTypeEdgeSpec{From: paramID, Kind: basetypes.EdgeTypedAs, Ref: ref, SourceFile: em.FilePath, SourceNode: child, Line: line, Origin: basetypes.OriginASTInferred})
 		}
 	}

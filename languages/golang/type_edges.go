@@ -53,7 +53,7 @@ func (h *GoHandler) goDeclaredTypeRef(typeNode *sitter.Node, ctx goDeclaredTypeC
 		Raw: rawType, Target: toNode, Classification: classification,
 		Shape: shape, Modifiers: modifiers, PointerDepth: pointerDepth,
 		Annotation: basetypes.TypeAnnotationExplicit,
-		Evidence:   basetypes.TypeEvidence{Level: basetypes.TypeEvidenceDeclared, Source: "ast_annotation", Language: basetypes.LanguageGo},
+		Evidence:   basetypes.TypeEvidence{Level: basetypes.TypeEvidenceDeclared, Source: basetypes.TypeEvidenceSourceASTAnnotation, Language: basetypes.LanguageGo},
 		EmitEdge:   true, Reason: reason,
 	}, true
 }
@@ -100,7 +100,7 @@ func goSuppressedDeclaredTypeRef(typeNode *sitter.Node, src []byte) basetypes.De
 	}
 	return basetypes.DeclaredTypeRef{
 		Raw: raw, Shape: shape, Annotation: basetypes.TypeAnnotationComposite,
-		Evidence: basetypes.TypeEvidence{Level: basetypes.TypeEvidenceDeclared, Source: "ast_annotation", Language: basetypes.LanguageGo},
+		Evidence: basetypes.TypeEvidence{Level: basetypes.TypeEvidenceDeclared, Source: basetypes.TypeEvidenceSourceASTAnnotation, Language: basetypes.LanguageGo},
 		Reason:   basetypes.TypeDecisionCompositeType,
 	}
 }
@@ -170,7 +170,7 @@ func (h *GoHandler) emitGoTypedAsEdge(sourceID, rawType, filePath string, line i
 	ref := basetypes.DeclaredTypeRef{
 		Raw: typeName, Target: toNode, Classification: basetypes.UnresolvedTargetClassification(),
 		Shape: basetypes.DeclaredTypeShapeNamed, Annotation: basetypes.TypeAnnotationExplicit,
-		Evidence: basetypes.TypeEvidence{Level: basetypes.TypeEvidenceDeclared, Source: "ast_annotation", Language: basetypes.LanguageGo},
+		Evidence: basetypes.TypeEvidence{Level: basetypes.TypeEvidenceDeclared, Source: basetypes.TypeEvidenceSourceASTAnnotation, Language: basetypes.LanguageGo},
 		EmitEdge: true, Reason: basetypes.TypeDecisionUnresolvedTarget,
 	}
 	declare.MustEmitDeclaredTypeEdge(em, declare.DeclaredTypeEdgeSpec{

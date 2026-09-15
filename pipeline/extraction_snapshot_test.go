@@ -42,8 +42,8 @@ func TestRepeatedExtractionPreservesNodeAndEdgeSnapshot(t *testing.T) {
 		{"Main.java", []byte("class Main { int run() { int value = 1; return value; } }\n"), "f621e71a6a8dd7a11998deee9213481cafccbd2d1bdf8475cfdd7f982fff96e4", func() *pipeline.ExtractPipeline { return java.NewJavaExtractor() }},
 		{"main.js", []byte("function main() { const value = 1; return value; }\n"), "89ea80d8ebd9192eb804cadb2fe5f82ed0dbf9b5e604992c38754178b82375ca", func() *pipeline.ExtractPipeline { return javascript.NewJavaScriptExtractor() }},
 		{"Main.kt", []byte("fun main() { val value = 1; println(value) }\n"), "4a246f3ea59bea9c7f802619d5114580747000b6a807d63a0bdeba8a028e599f", func() *pipeline.ExtractPipeline { return kotlin.NewKotlinExtractor() }},
-		{"main.php", []byte("<?php function main() { $value = 1; return $value; }\n"), "17a96a3957e514dccdd93cec19ecbac7dd9ec4e89a0dd6598f787c284959a343", func() *pipeline.ExtractPipeline { return php.NewPHPExtractor() }},
-		{"main.py", []byte("def main():\n    value = 1\n    return value\n"), "46ad98d4067faf87588ee2e0b190caac2822feaeebf7be9ed92d9929d8c2f208", func() *pipeline.ExtractPipeline { return python.NewPythonExtractor() }},
+		{"main.php", []byte("<?php function main() { $value = 1; return $value; }\n"), "aac8d39bf6fcae050cb47947ca726118bb15000ca19816b558da46f478a68d9f", func() *pipeline.ExtractPipeline { return php.NewPHPExtractor() }},
+		{"main.py", []byte("def main():\n    value = 1\n    return value\n"), "e54fc883e9aa756e3c02dbed6aaa2dce01dcc5505ed331a15097ab01d7526894", func() *pipeline.ExtractPipeline { return python.NewPythonExtractor() }},
 		{"main.rs", []byte("fn main() { let value = 1; println!(\"{}\", value); }\n"), "a6a3cc309e17cca656d135efab4ef88772da9f4e3d8632cb50a2d31a214faac5", func() *pipeline.ExtractPipeline { return rust.NewRustExtractor() }},
 		{"main.ts", []byte("function main(): number { const value = 1; return value; }\n"), "02891e009e2388496513c792ef1ff738c115059892174ba5b20da9c8f093f06f", func() *pipeline.ExtractPipeline { return typescript.NewTypeScriptExtractor() }},
 	}

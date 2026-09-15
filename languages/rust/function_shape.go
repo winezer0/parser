@@ -102,7 +102,7 @@ func rustCompositeTypeNames(node *sitter.Node, src []byte) []string {
 
 func rustDeclaredTypeRef(raw string) basetypes.DeclaredTypeRef {
 	raw = strings.TrimSpace(raw)
-	evidence := basetypes.TypeEvidence{Level: basetypes.TypeEvidenceDeclared, Source: "ast_annotation", Language: basetypes.LanguageRust}
+	evidence := basetypes.TypeEvidence{Level: basetypes.TypeEvidenceDeclared, Source: basetypes.TypeEvidenceSourceASTAnnotation, Language: basetypes.LanguageRust}
 	if raw == "" {
 		return basetypes.DeclaredTypeRef{Annotation: basetypes.TypeAnnotationAbsent, Evidence: evidence, Reason: basetypes.TypeDecisionMissingAnnotation}
 	}

@@ -152,7 +152,7 @@ func csharpCompositeTypeNames(node *sitter.Node, src []byte) []string {
 
 func csharpDeclaredTypeRef(raw string) basetypes.DeclaredTypeRef {
 	raw = strings.TrimSpace(raw)
-	evidence := basetypes.TypeEvidence{Level: basetypes.TypeEvidenceDeclared, Source: "ast_annotation", Language: basetypes.LanguageCSharp}
+	evidence := basetypes.TypeEvidence{Level: basetypes.TypeEvidenceDeclared, Source: basetypes.TypeEvidenceSourceASTAnnotation, Language: basetypes.LanguageCSharp}
 	if strings.Contains(raw, "|") || strings.HasSuffix(raw, "[]") || strings.HasPrefix(raw, "(") {
 		return basetypes.DeclaredTypeRef{Raw: raw, Shape: basetypes.DeclaredTypeShapeAnonymousComposite, Annotation: basetypes.TypeAnnotationComposite, Evidence: evidence, Reason: basetypes.TypeDecisionCompositeType}
 	}

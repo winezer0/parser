@@ -15,8 +15,8 @@ type TypeSlotFact struct {
 
 // ValidateTypeSlotFact validates a target-free declared type slot.
 func ValidateTypeSlotFact(fact TypeSlotFact) error {
-	if fact.Role == "" {
-		return fmt.Errorf("type slot requires role")
+	if !IsValidTypeCandidateRole(fact.Role) {
+		return fmt.Errorf("type slot role %q is not allowed", fact.Role)
 	}
 	if fact.Role != TypeCandidateReturn && fact.ReturnPosition != 0 {
 		return fmt.Errorf("only return slots may use a return position")
@@ -24,8 +24,24 @@ func ValidateTypeSlotFact(fact TypeSlotFact) error {
 	if fact.ReturnPosition < 0 {
 		return fmt.Errorf("return position cannot be negative")
 	}
-	if fact.Annotation == "" || fact.Evidence.Level == "" {
+	if fact.Annotation == "" || fact.Evidence.Level == "" || fact.Evidence.Source == "" {
 		return fmt.Errorf("type slot requires annotation and evidence")
+	}
+	if fact.Reason == "" || fact.Reason == TypeDecisionNone {
+		return fmt.Errorf("type slot requires decision reason")
+	}
+	if fact.Annotation == TypeAnnotationAbsent {
+		if fact.Raw != "" {
+			return fmt.Errorf("absent type slot cannot carry raw declaration")
+		}
+		if fact.Evidence.Source != TypeEvidenceSourceFallback || fact.Evidence.Level != TypeEvidenceUnavailable {
+			return fmt.Errorf("absent type slot requires fallback evidence")
+		}
+		if fact.Reason != TypeDecisionMissingAnnotation && fact.Reason != TypeDecisionUnboundedGeneric {
+			return fmt.Errorf("absent type slot requires missing or unbounded reason")
+		}
+	} else if fact.Raw == "" {
+		return fmt.Errorf("annotated type slot requires raw declaration")
 	}
 	return nil
 }

@@ -106,7 +106,7 @@ func cCompositeTypeNames(raw string) []string {
 
 func cDeclaredTypeRef(raw, base string) basetypes.DeclaredTypeRef {
 	raw, base = strings.TrimSpace(raw), strings.TrimSpace(base)
-	evidence := basetypes.TypeEvidence{Level: basetypes.TypeEvidenceDeclared, Source: "ast_annotation", Language: basetypes.LanguageC}
+	evidence := basetypes.TypeEvidence{Level: basetypes.TypeEvidenceDeclared, Source: basetypes.TypeEvidenceSourceASTAnnotation, Language: basetypes.LanguageC}
 	if strings.Contains(raw, "[") || strings.Contains(raw, "(*") {
 		return basetypes.DeclaredTypeRef{Raw: raw, Shape: basetypes.DeclaredTypeShapeAnonymousComposite, Annotation: basetypes.TypeAnnotationComposite, Evidence: evidence, Reason: basetypes.TypeDecisionCompositeType}
 	}

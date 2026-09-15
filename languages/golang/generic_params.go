@@ -57,7 +57,7 @@ func (h *GoHandler) emitGoGenericParamNodes(ownerID string, declNode *sitter.Nod
 			Kind: basetypes.EdgeMemberOf, Line: line,
 		}))
 		for _, c := range constraints {
-			ref := basetypes.DeclaredTypeRef{Raw: c, Target: basetypes.ToNode{NodeKind: basetypes.KindType, Name: c, Language: basetypes.LanguageGo}, Classification: basetypes.UnresolvedTargetClassification(), Shape: basetypes.DeclaredTypeShapeNamed, Annotation: basetypes.TypeAnnotationExplicit, Evidence: basetypes.TypeEvidence{Level: basetypes.TypeEvidenceDeclared, Source: "ast_annotation", Language: basetypes.LanguageGo}, EmitEdge: true, Reason: basetypes.TypeDecisionUnresolvedTarget}
+			ref := basetypes.DeclaredTypeRef{Raw: c, Target: basetypes.ToNode{NodeKind: basetypes.KindType, Name: c, Language: basetypes.LanguageGo}, Classification: basetypes.UnresolvedTargetClassification(), Shape: basetypes.DeclaredTypeShapeNamed, Annotation: basetypes.TypeAnnotationExplicit, Evidence: basetypes.TypeEvidence{Level: basetypes.TypeEvidenceDeclared, Source: basetypes.TypeEvidenceSourceASTAnnotation, Language: basetypes.LanguageGo}, EmitEdge: true, Reason: basetypes.TypeDecisionUnresolvedTarget}
 			declare.MustEmitDeclaredTypeEdge(em, declare.DeclaredTypeEdgeSpec{From: paramID, Kind: basetypes.EdgeTypedAs, Ref: ref, SourceFile: em.FilePath, SourceNode: param, Line: line, Origin: basetypes.OriginASTInferred})
 		}
 	}

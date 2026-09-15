@@ -155,7 +155,7 @@ func (h *PhpHandler) emitPHPDocCallableTypeEdges(node *sitter.Node, src []byte, 
 		if paramID == "" || phpHasDeclaredTypeEdge(em.Result, paramID, basetypes.EdgeTypedAs) {
 			continue
 		}
-		ref := phpDeclaredTypeRef(p.typ, basetypes.TypeEvidenceAnnotated, "doc_annotation")
+		ref := phpDeclaredTypeRef(p.typ, basetypes.TypeEvidenceAnnotated, basetypes.TypeEvidenceSourceDocAnnotation)
 		declare.MustEmitDeclaredTypeEdge(em, declare.DeclaredTypeEdgeSpec{
 			From: paramID, Kind: basetypes.EdgeTypedAs,
 			Ref:  ref,
@@ -165,7 +165,7 @@ func (h *PhpHandler) emitPHPDocCallableTypeEdges(node *sitter.Node, src []byte, 
 	}
 	if pinfo.returnType != "" && !phpHasDeclaredTypeEdge(em.Result, ownerID, basetypes.EdgeReturns) {
 		position := 0
-		ref := phpDeclaredTypeRef(pinfo.returnType, basetypes.TypeEvidenceAnnotated, "doc_annotation")
+		ref := phpDeclaredTypeRef(pinfo.returnType, basetypes.TypeEvidenceAnnotated, basetypes.TypeEvidenceSourceDocAnnotation)
 		declare.MustEmitDeclaredTypeEdge(em, declare.DeclaredTypeEdgeSpec{
 			From: ownerID, Kind: basetypes.EdgeReturns,
 			Ref:  ref,

@@ -13,7 +13,7 @@ func TestValidateDeclaredTypeRef(t *testing.T) {
 			ref: DeclaredTypeRef{
 				Raw: "User", Target: ToNode{NodeKind: KindType, Name: "User"},
 				Classification: UnresolvedTargetClassification(), Shape: DeclaredTypeShapeNamed,
-				Annotation: TypeAnnotationExplicit, Evidence: TypeEvidence{Level: TypeEvidenceDeclared}, EmitEdge: true,
+				Annotation: TypeAnnotationExplicit, Evidence: TypeEvidence{Level: TypeEvidenceDeclared, Source: TypeEvidenceSourceASTAnnotation}, EmitEdge: true,
 			},
 		},
 		{
@@ -22,16 +22,16 @@ func TestValidateDeclaredTypeRef(t *testing.T) {
 				Raw: "*User", Target: ToNode{NodeKind: KindType, Name: "User"},
 				Classification: UnresolvedTargetClassification(), Shape: DeclaredTypeShapeDecoratedNamed,
 				Modifiers: []string{"pointer"}, PointerDepth: 1,
-				Annotation: TypeAnnotationExplicit, Evidence: TypeEvidence{Level: TypeEvidenceDeclared}, EmitEdge: true,
+				Annotation: TypeAnnotationExplicit, Evidence: TypeEvidence{Level: TypeEvidenceDeclared, Source: TypeEvidenceSourceASTAnnotation}, EmitEdge: true,
 			},
 		},
 		{
 			name: "missing annotation",
-			ref:  DeclaredTypeRef{Annotation: TypeAnnotationAbsent, Evidence: TypeEvidence{Level: TypeEvidenceUnavailable}, Reason: TypeDecisionMissingAnnotation},
+			ref:  DeclaredTypeRef{Annotation: TypeAnnotationAbsent, Evidence: TypeEvidence{Level: TypeEvidenceUnavailable, Source: TypeEvidenceSourceFallback}, Reason: TypeDecisionMissingAnnotation},
 		},
 		{
 			name: "composite type is suppressed",
-			ref:  DeclaredTypeRef{Raw: "A | B", Shape: DeclaredTypeShapeUnion, Annotation: TypeAnnotationComposite, Evidence: TypeEvidence{Level: TypeEvidenceDeclared}, Reason: TypeDecisionCompositeType},
+			ref:  DeclaredTypeRef{Raw: "A | B", Shape: DeclaredTypeShapeUnion, Annotation: TypeAnnotationComposite, Evidence: TypeEvidence{Level: TypeEvidenceDeclared, Source: TypeEvidenceSourceASTAnnotation}, Reason: TypeDecisionCompositeType},
 		},
 		{
 			name: "function endpoint is invalid",
