@@ -257,6 +257,36 @@ func main() {
 	}
 }
 
+// TestTypeEnv_MultiReturnDoesNotReusePrimaryType verifies conservative positional inference.
+func TestTypeEnv_MultiReturnDoesNotReusePrimaryType(t *testing.T) {
+	source := []byte(`package main
+import "net/http"
+func run() {
+	request, err := http.NewRequest("GET", "https://example.com", nil)
+	request.Clone(nil)
+	err.Error()
+}`)
+	result, err := NewGoExtractor().Extract("main.go", source, nil)
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, edge := range result.Edges {
+		if edge.Kind != basetypes.EdgeCalls {
+			continue
+		}
+		switch basetypes.ToNodeFromID(edge.To).Method {
+		case "Clone":
+			if edge.Meta[basetypes.MetaReceiverType] != "Request" {
+				t.Fatalf("primary receiver metadata = %#v", edge.Meta)
+			}
+		case "Error":
+			if _, exists := edge.Meta[basetypes.MetaReceiverType]; exists {
+				t.Fatalf("secondary result inherited primary type: %#v", edge.Meta)
+			}
+		}
+	}
+}
+
 // TestTypeEnv_Chain chain call receiver parsing (the current implementation does not support complete chain parsing yet)
 func TestTypeEnv_Chain(t *testing.T) {
 	src := []byte(`package main
@@ -368,5 +398,177 @@ func (u *User) Name() string { return "" }
 				// string is a basic type, normalizeGoTypeName will skip
 			}
 		}
+	}
+}
+
+// TestCatalogReturnTypeFeedsReceiverInference verifies bounded call-result type propagation.
+func TestCatalogReturnTypeFeedsReceiverInference(t *testing.T) {
+	source := []byte(`package demo
+import (
+    "database/sql"
+    "os"
+)
+func use(db *sql.DB) {
+    file, _ := os.OpenFile("x", 0, 0)
+    file.Read(nil)
+    rows, _ := db.QueryContext(nil, "select 1")
+    rows.Scan(nil)
+}`)
+	result, err := NewGoExtractor().Extract("main.go", source, nil)
+	if err != nil {
+		t.Fatal(err)
+	}
+	want := map[string]string{"Read": "File", "Scan": "Rows"}
+	for _, edge := range result.Edges {
+		if edge.Kind != basetypes.EdgeCalls {
+			continue
+		}
+		method := basetypes.ToNodeFromID(edge.To).Method
+		receiverType, exists := want[method]
+		if !exists {
+			continue
+		}
+		if edge.Meta[basetypes.MetaReceiverType] != receiverType || edge.Meta[basetypes.MetaReceiverEvidence] != basetypes.ReceiverEvidenceTyped {
+			t.Fatalf("%s receiver metadata = %#v", method, edge.Meta)
+		}
+		delete(want, method)
+	}
+	if len(want) != 0 {
+		t.Fatalf("missing inferred receiver calls: %#v", want)
+	}
+}
+
+func TestCatalogPositionalAndRangeTypesFeedReceiverInference(t *testing.T) {
+	source := []byte(`package demo
+import (
+    "net"
+    "html/template"
+)
+func use() {
+    ips, err := net.LookupIP("localhost")
+    err.Error()
+    for _, ip := range ips {
+        ip.String()
+    }
+    value, parseErr := template.New("x").Parse("x")
+    parseErr.Error()
+    value.Execute(nil, nil)
+}`)
+	result, err := NewGoExtractor().Extract("main.go", source, nil)
+	if err != nil {
+		t.Fatal(err)
+	}
+	want := map[string]string{"Error": "error", "String": "IP", "Execute": "Template"}
+	seen := map[string]bool{}
+	for _, edge := range result.Edges {
+		if edge.Kind != basetypes.EdgeCalls {
+			continue
+		}
+		method := basetypes.ToNodeFromID(edge.To).Method
+		receiverType, exists := want[method]
+		if !exists || edge.Meta[basetypes.MetaReceiverType] != receiverType {
+			continue
+		}
+		seen[method] = true
+	}
+	for method := range want {
+		if !seen[method] {
+			t.Fatalf("missing typed receiver for %s: %#v", method, result.Edges)
+		}
+	}
+}
+
+func TestGoRangeResultTypeIsPositionAndShapeAware(t *testing.T) {
+	tests := []struct {
+		container string
+		position  int
+		want      string
+	}{
+		{container: "[]net.IP", position: 0, want: ""},
+		{container: "[]net.IP", position: 1, want: "net.IP"},
+		{container: "map[string]*Item", position: 0, want: "string"},
+		{container: "map[string]*Item", position: 1, want: "*Item"},
+		{container: "unknown", position: 1, want: ""},
+	}
+	for _, test := range tests {
+		if got := goRangeResultType(test.container, test.position); got != test.want {
+			t.Fatalf("goRangeResultType(%q, %d) = %q, want %q", test.container, test.position, got, test.want)
+		}
+	}
+}
+
+// TestGoReceiverTypesDoNotLeakAcrossFunctions verifies callable-local bindings remain isolated.
+func TestGoReceiverTypesDoNotLeakAcrossFunctions(t *testing.T) {
+	source := []byte(`package demo
+import (
+    "net"
+    "os"
+)
+func first() {
+    value, _ := net.LookupIP("localhost")
+    for _, item := range value { item.String() }
+}
+func second() {
+    item, _ := os.Open("x")
+    item.Close()
+}`)
+	result, err := NewGoExtractor().Extract("main.go", source, nil)
+	if err != nil {
+		t.Fatal(err)
+	}
+	want := map[string]string{"String": "IP", "Close": "File"}
+	for _, edge := range result.Edges {
+		if edge.Kind != basetypes.EdgeCalls {
+			continue
+		}
+		method := basetypes.ToNodeFromID(edge.To).Method
+		expected, ok := want[method]
+		if !ok {
+			continue
+		}
+		if edge.Meta[basetypes.MetaReceiverType] != expected {
+			t.Fatalf("%s receiver type = %v, want %s", method, edge.Meta[basetypes.MetaReceiverType], expected)
+		}
+		delete(want, method)
+	}
+	if len(want) != 0 {
+		t.Fatalf("missing calls: %#v", want)
+	}
+}
+
+// TestGoReceiverTypesRespectBlockShadowing verifies an expired inner binding is not reused.
+func TestGoReceiverTypesRespectBlockShadowing(t *testing.T) {
+	source := []byte(`package demo
+import (
+    "net"
+    "os"
+)
+func use() {
+    item, _ := os.Open("x")
+    if true {
+        item := net.IP{}
+        item.String()
+    }
+    item.Close()
+}`)
+	result, err := NewGoExtractor().Extract("main.go", source, nil)
+	if err != nil {
+		t.Fatal(err)
+	}
+	want := map[string]string{"String": "IP", "Close": "File"}
+	for _, edge := range result.Edges {
+		if edge.Kind != basetypes.EdgeCalls {
+			continue
+		}
+		method := basetypes.ToNodeFromID(edge.To).Method
+		if expected, ok := want[method]; ok {
+			if edge.Meta[basetypes.MetaReceiverType] != expected {
+				t.Fatalf("%s receiver type = %v, want %s", method, edge.Meta[basetypes.MetaReceiverType], expected)
+			}
+			delete(want, method)
+		}
+	}
+	if len(want) != 0 {
+		t.Fatalf("missing calls: %#v", want)
 	}
 }

@@ -130,3 +130,54 @@ func Iter(xs []int) int {
 		}
 	}
 }
+
+// TestGoDataflow_ExplicitLocalType verifies that local var declarations preserve ownership and declared type facts.
+func TestGoDataflow_ExplicitLocalType(t *testing.T) {
+	src := []byte(`package foo
+
+import "example.com/contracts"
+
+func Run() {
+	var first contracts.Runner
+	var second contracts.Runner = nil
+	_, _ = first, second
+}
+`)
+	result, err := NewGoExtractor().Extract("foo.go", src, nil)
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	locals := map[string]*basetypes.Node{}
+	for _, node := range result.Nodes {
+		if node.Name == "first" || node.Name == "second" {
+			if node.Kind == basetypes.KindVariable {
+				t.Fatalf("function-local var %q materialized as package variable", node.Name)
+			}
+			if node.Kind == basetypes.KindLocal {
+				locals[node.Name] = node
+			}
+		}
+	}
+	for _, name := range []string{"first", "second"} {
+		local := locals[name]
+		if local == nil {
+			t.Fatalf("missing local %q", name)
+		}
+		memberOf, typedAs := false, false
+		for _, edge := range result.Edges {
+			switch {
+			case edge.From == local.ID && edge.Kind == basetypes.EdgeMemberOf:
+				memberOf = strings.Contains(edge.To, "::[Run]::[foo.go]")
+			case edge.From == local.ID && edge.Kind == basetypes.EdgeTypedAs:
+				target := basetypes.ToNodeFromID(edge.To)
+				typedAs = target.Name == "Runner" && target.PkgName == "example.com/contracts"
+			case edge.To == local.ID && edge.Kind == basetypes.EdgeDefines:
+				t.Fatalf("local %q must not receive a file defines edge", name)
+			}
+		}
+		if !memberOf || !typedAs {
+			t.Fatalf("local %q facts: member_of=%v typed_as=%v", name, memberOf, typedAs)
+		}
+	}
+}

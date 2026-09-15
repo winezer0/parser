@@ -109,10 +109,37 @@ func (w *goFlowWalker) handleAssignment(n *sitter.Node) {
 func (w *goFlowWalker) handleVarSpec(n *sitter.Node) {
 	nameNode := n.ChildByFieldName("name")
 	value := n.ChildByFieldName("value")
-	if nameNode == nil || value == nil {
+	if nameNode == nil {
 		return
 	}
-	w.bindAssignment(nameNode, value, true, int(n.StartPoint().Row)+1)
+	line := int(n.StartPoint().Row) + 1
+	if value != nil {
+		w.bindAssignment(nameNode, value, true, line)
+	} else {
+		for _, name := range w.expressionList(nameNode) {
+			w.declareTarget(name, true, line)
+		}
+	}
+	w.emitLocalDeclaredTypes(n, nameNode, line)
+}
+
+// emitLocalDeclaredTypes binds each local declared by a var spec to its explicit named type.
+func (w *goFlowWalker) emitLocalDeclaredTypes(spec, names *sitter.Node, line int) {
+	typeNode := spec.ChildByFieldName("type")
+	if !isGoDirectNamedType(typeNode) {
+		return
+	}
+	for _, name := range w.expressionList(names) {
+		if name == nil || name.Type() != "identifier" {
+			continue
+		}
+		localName := name.Content(w.src)
+		if localName == "" || localName == "_" {
+			continue
+		}
+		localID := w.localID(localName, line, int(name.StartPoint().Column))
+		w.handler.emitGoTypedAsEdge(localID, typeNode.Content(w.src), w.filePath, line, w.imports, w.em)
+	}
 }
 
 // bindAssignment is a shared LHS↔RHS handler for short_var, var_spec, and normal assignments

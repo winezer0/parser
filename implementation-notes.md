@@ -431,3 +431,12 @@ edges remain unresolved until codeindex confirms the cross-file class method.
 - Go package-variable extraction captures `var_spec` directly so grouped declarations receive their real source positions. Function-local `var_spec` nodes remain locals and are not duplicated as package variables.
 - Go closures materialize parameter and lexical local nodes, assign closure ownership to calls and value-access edges, and resolve closure-local reads without requiring full value flow.
 - Candidate metadata clearing is exposed through `basetypes.ClearCandidateEvidence` so Resolver and semantic providers apply one normalization rule after authoritative confirmation.
+
+## 2026-09-16 Go bounded positional type propagation
+
+- Shared callable catalog entries may expose positional `return_types`; the existing `return_type` remains the primary-result representation consumed by factory and chain APIs.
+- Go short declarations bind exact catalog results by assignment position. Unknown positions remain untyped, preventing a primary return type from leaking into secondary values.
+- Go range bindings derive only the component justified by the container shape. This runs in the base parser path and does not require full value flow.
+- Receiver metadata keeps the existing simple type name and stores package identity independently in `import_path`; nested qualified container parameters retain their exact imported type reference.
+- Third-party catalogs now expose exact package globals. They remain metadata facts and require resolver-side explicit import evidence before materialization.
+- Go receiver inference records short-variable type facts with their enclosing lexical block and snapshots the visible receiver type at each deferred call. This prevents cross-function name reuse and expired inner-block shadowing from contaminating call targets while retaining bounded range fallback.

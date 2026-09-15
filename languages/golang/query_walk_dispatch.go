@@ -80,7 +80,7 @@ func (h *GoHandler) handleGoVarMatch(m prequery.QueryResult, ctx *goQueryWalkCtx
 	case m.Captures["const.def"] != nil:
 		h.emitConst(m, ctx.em, ctx.src)
 	case m.Captures["svar.def"] != nil:
-		h.recordShortVarType(m, ctx.src, ctx.tenv)
+		h.recordShortVarType(m, ctx.src, ctx.tenv, ctx.imports, ctx.state)
 		h.recordGoGRPCStubVar(m, ctx.src, ctx.state.grpcStubVars)
 	default:
 		return false

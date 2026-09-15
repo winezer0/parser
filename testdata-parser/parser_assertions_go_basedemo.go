@@ -97,8 +97,8 @@ func assertGoFuncCall(t *testing.T, result *basetypes.ExtractionResult) {
 			t.Errorf("go: missing function %s", name)
 		}
 	}
-	if n := findNode(result, basetypes.KindVariable, "runner"); n == nil {
-		t.Error("go: missing variable runner in func_call.go")
+	if n := findNode(result, basetypes.KindLocal, "runner"); n == nil {
+		t.Error("go: missing local runner in func_call.go")
 	}
 	// Verify import bindings.
 	if len(result.ImportBindingFacts) == 0 {

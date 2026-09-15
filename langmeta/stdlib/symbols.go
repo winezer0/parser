@@ -29,8 +29,9 @@ func CatalogFingerprint() string {
 			Factories         map[string]Factory          `json:"factories"`
 			Methods           map[string]Method           `json:"methods"`
 			Globals           map[string]Global           `json:"globals"`
+			Types             map[string]Type             `json:"types"`
 			CallableFallbacks map[string]CallableFallback `json:"callable_fallbacks"`
-		}{functionIndex, factoryIndex, methodIndex, stdlibglobal.Snapshot(), callableFallbackIndex})
+		}{functionIndex, factoryIndex, methodIndex, stdlibglobal.Snapshot(), typeIndex, callableFallbackIndex})
 		if err != nil {
 			catalogFingerprint = "unavailable"
 			return
@@ -48,6 +49,14 @@ type Function struct {
 	Name        string
 	Kind        basetypes.NodeKind
 	ArgCount    *basetypes.ArityRange
+	ReturnTypes []string
+}
+
+// Type describes an exact exported standard-library type.
+type Type struct {
+	Language    string
+	PackagePath string
+	Name        string
 }
 
 // Factory describes an exact standard-library function and its receiver return type.
@@ -65,6 +74,7 @@ type Method struct {
 	Kind         basetypes.NodeKind
 	ArgCount     *basetypes.ArityRange
 	ReturnType   string
+	ReturnTypes  []string
 	ParamTypes   []string
 }
 
@@ -115,6 +125,7 @@ var (
 	methodIndex           = map[string]Method{}
 	methodsByName         = map[string][]Method{}
 	fieldIndex            = map[string]Field{}
+	typeIndex             = map[string]Type{}
 	callableFallbackIndex = map[string]CallableFallback{}
 )
 
@@ -122,6 +133,12 @@ var (
 func AllowsCallableFallback(language, packagePath string, kind basetypes.NodeKind) bool {
 	_, ok := callableFallbackIndex[symbolKey(language, canonicalPackagePath(language, packagePath), string(kind))]
 	return ok
+}
+
+// LookupType returns an exact standard-library type.
+func LookupType(language, packagePath, name string) (Type, bool) {
+	typeValue, ok := typeIndex[symbolKey(language, canonicalPackagePath(language, packagePath), name)]
+	return typeValue, ok
 }
 
 // LookupFunction returns an exact standard-library function.
@@ -224,7 +241,7 @@ func CanonicalPackagePath(language, packagePath string) string {
 	return stdlibglobal.CanonicalPackagePath(language, packagePath)
 }
 
-func buildIndexes(functions []Function, factories []Factory, methods []Method, fields []Field, globals []Global, callableFallbacks []CallableFallback) {
+func buildIndexes(functions []Function, factories []Factory, methods []Method, types []Type, fields []Field, globals []Global, callableFallbacks []CallableFallback) {
 	for _, function := range functions {
 		key := symbolKey(function.Language, function.PackagePath, function.Name)
 		if _, exists := functionIndex[key]; exists {
@@ -260,6 +277,13 @@ func buildIndexes(functions []Function, factories []Factory, methods []Method, f
 			panic("duplicate standard-library field metadata")
 		}
 		fieldIndex[key] = field
+	}
+	for _, typeValue := range types {
+		key := symbolKey(typeValue.Language, canonicalPackagePath(typeValue.Language, typeValue.PackagePath), typeValue.Name)
+		if _, exists := typeIndex[key]; exists {
+			panic("duplicate standard-library type metadata")
+		}
+		typeIndex[key] = typeValue
 	}
 	for _, fallback := range callableFallbacks {
 		fallback.PackagePath = canonicalPackagePath(fallback.Language, fallback.PackagePath)

@@ -25,6 +25,25 @@ func TestLookupRequiresExactPackagePath(t *testing.T) {
 	}
 }
 
+func TestLookupTypeRequiresExactPackagePath(t *testing.T) {
+	if _, ok := LookupType(basetypes.LanguageGo, "github.com/gin-gonic/gin", "Context"); !ok {
+		t.Fatal("exact Gin Context type should match external API catalog")
+	}
+	if _, ok := LookupType(basetypes.LanguageGo, "github.com/gin-gonic/gin-extra", "Context"); ok {
+		t.Fatal("similar package path must not match external type catalog")
+	}
+}
+
+func TestLookupGlobalRequiresExactPackagePath(t *testing.T) {
+	global, ok := LookupGlobal(basetypes.LanguageGo, "github.com/gin-gonic/gin", "DebugMode")
+	if !ok || global.Kind != basetypes.KindConstant {
+		t.Fatalf("Gin DebugMode global = %#v, %v", global, ok)
+	}
+	if _, ok := LookupGlobal(basetypes.LanguageGo, "github.com/gin-gonic/gin-extra", "DebugMode"); ok {
+		t.Fatal("similar package path must not match external global catalog")
+	}
+}
+
 func TestLookupMethodAndArity(t *testing.T) {
 	method, ok := LookupReceiverMethod(basetypes.LanguageGo, "gorm.io/gorm", "DB", "Exec")
 	if !ok || method.ArgCount == nil || !method.ArgCount.Contains(1) || !method.ArgCount.Contains(3) {

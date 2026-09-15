@@ -19,6 +19,7 @@ func init() {
 	var functions []Function
 	var factories []Factory
 	var methods []Method
+	var types []Type
 	var fields []Field
 	var globals []Global
 	catalogs, err := catalog.LoadLanguageCatalog(dataFiles, "data_*.yaml")
@@ -29,13 +30,20 @@ func init() {
 		stdlibTable[languageCatalog.Language] = matcher.RuleSet{Normalization: languageCatalog.Normalization, Rules: languageCatalog.PackageRules}
 		groups := catalog.GroupCallables(languageCatalog.Callables)
 		for _, spec := range groups.Functions {
-			functions = append(functions, Function{Language: spec.Language, PackagePath: spec.Package, Name: spec.Name, Kind: basetypes.KindFunction, ArgCount: spec.Arity})
+			functions = append(functions, Function{Language: spec.Language, PackagePath: spec.Package, Name: spec.Name, Kind: basetypes.KindFunction, ArgCount: spec.Arity, ReturnTypes: append([]string(nil), spec.ReturnTypes...)})
 		}
 		for _, spec := range groups.Factories {
-			factories = append(factories, Factory{Function: Function{Language: spec.Language, PackagePath: spec.Package, Name: spec.Name, Kind: basetypes.KindFunction, ArgCount: spec.Arity}, ReturnType: spec.ReturnType})
+			returnType := spec.ReturnType
+			if returnType == "" && len(spec.ReturnTypes) > 0 {
+				returnType = spec.ReturnTypes[0]
+			}
+			factories = append(factories, Factory{Function: Function{Language: spec.Language, PackagePath: spec.Package, Name: spec.Name, Kind: basetypes.KindFunction, ArgCount: spec.Arity, ReturnTypes: append([]string(nil), spec.ReturnTypes...)}, ReturnType: returnType})
 		}
 		for _, spec := range groups.Methods {
-			methods = append(methods, Method{Language: spec.Language, PackagePath: spec.Package, ReceiverType: spec.Receiver, Name: spec.Name, Kind: basetypes.KindMethod, ArgCount: spec.Arity, ReturnType: spec.ReturnType, ParamTypes: append([]string(nil), spec.ParamTypes...)})
+			methods = append(methods, Method{Language: spec.Language, PackagePath: spec.Package, ReceiverType: spec.Receiver, Name: spec.Name, Kind: basetypes.KindMethod, ArgCount: spec.Arity, ReturnType: spec.ReturnType, ReturnTypes: append([]string(nil), spec.ReturnTypes...), ParamTypes: append([]string(nil), spec.ParamTypes...)})
+		}
+		for _, spec := range languageCatalog.Types {
+			types = append(types, Type{Language: languageCatalog.Language, PackagePath: spec.Package, Name: spec.Name})
 		}
 		for _, spec := range languageCatalog.Fields {
 			fields = append(fields, Field{Language: languageCatalog.Language, PackagePath: spec.Package, ReceiverType: spec.Receiver, Name: spec.Name, Type: spec.Type})
@@ -52,5 +60,5 @@ func init() {
 	for _, spec := range fallbackSpecs {
 		callableFallbacks = append(callableFallbacks, CallableFallback{Language: spec.Language, PackagePath: spec.Package, Kind: basetypes.NodeKind(spec.Kind)})
 	}
-	buildIndexes(functions, factories, methods, fields, globals, callableFallbacks)
+	buildIndexes(functions, factories, methods, types, fields, globals, callableFallbacks)
 }

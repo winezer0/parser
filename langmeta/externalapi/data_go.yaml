@@ -1,5 +1,47 @@
 schema_version: 1
+types:
+    - package: github.com/gin-gonic/gin
+      name: Context
+    - package: github.com/gin-gonic/gin
+      name: Engine
+    - package: github.com/gin-gonic/gin
+      name: H
+    - package: github.com/gin-gonic/gin
+      name: ResponseWriter
+fields:
+    - package: github.com/gin-gonic/gin
+      receiver: Context
+      name: Request
+      type: net/http.Request
+    - package: github.com/gin-gonic/gin
+      receiver: Context
+      name: Writer
+      type: github.com/gin-gonic/gin.ResponseWriter
+globals:
+    - package: github.com/gin-gonic/gin
+      qualifier: gin
+      name: DebugMode
+      kind: constant
+      visibility: qualified
 symbols:
+    - package: github.com/gin-contrib/static
+      name: LocalFile
+      kind: function
+      arity:
+        min: 2
+        max: 2
+    - package: github.com/gin-contrib/static
+      name: Serve
+      kind: function
+      arity:
+        min: 2
+        max: 2
+    - package: github.com/gin-gonic/gin
+      name: SetMode
+      kind: function
+      arity:
+        min: 1
+        max: 1
     - package: github.com/gin-gonic/gin
       name: Default
       kind: factory
@@ -59,6 +101,97 @@ symbols:
       kind: method
       arity:
         min: 1
+    - package: github.com/gin-gonic/gin
+      receiver: Context
+      name: ClientIP
+      kind: method
+      arity:
+        min: 0
+        max: 0
+    - package: github.com/gin-gonic/gin
+      receiver: Context
+      name: FormFile
+      kind: method
+      arity:
+        min: 1
+        max: 1
+    - package: github.com/gin-gonic/gin
+      receiver: Context
+      name: GetHeader
+      kind: method
+      arity:
+        min: 1
+        max: 1
+    - package: github.com/gin-gonic/gin
+      receiver: Context
+      name: GetQuery
+      kind: method
+      arity:
+        min: 1
+        max: 1
+    - package: github.com/gin-gonic/gin
+      receiver: Context
+      name: JSON
+      kind: method
+      arity:
+        min: 2
+        max: 2
+    - package: github.com/gin-gonic/gin
+      receiver: Context
+      name: Next
+      kind: method
+      arity:
+        min: 0
+        max: 0
+    - package: github.com/gin-gonic/gin
+      receiver: Context
+      name: Param
+      kind: method
+      arity:
+        min: 1
+        max: 1
+    - package: github.com/gin-gonic/gin
+      receiver: Context
+      name: PostForm
+      kind: method
+      arity:
+        min: 1
+        max: 1
+    - package: github.com/gin-gonic/gin
+      receiver: Context
+      name: Query
+      kind: method
+      arity:
+        min: 1
+        max: 1
+    - package: github.com/gin-gonic/gin
+      receiver: Context
+      name: SaveUploadedFile
+      kind: method
+      arity:
+        min: 2
+        max: 2
+    - package: github.com/gin-gonic/gin
+      receiver: Context
+      name: String
+      kind: method
+      arity:
+        min: 2
+    - package: github.com/gin-gonic/gin
+      receiver: ResponseWriter
+      name: Header
+      kind: method
+      return_type: net/http.Header
+      arity:
+        min: 0
+        max: 0
+    - package: github.com/gin-gonic/gin
+      receiver: ResponseWriter
+      name: Write
+      kind: method
+      arity:
+        min: 1
+        max: 1
     - package: github.com/go-redis/redis/v8
       receiver: Client
       name: Get

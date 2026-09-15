@@ -94,19 +94,32 @@ func (h *GoHandler) emitParamTypeEdge(paramID string, typeNode *sitter.Node, src
 // goNamedParamType unwraps pointer syntax and returns a named parameter type.
 func goNamedParamType(typeNode *sitter.Node) (*sitter.Node, int) {
 	pointerDepth := 0
-	for typeNode != nil && typeNode.Type() == "pointer_type" {
+	container := false
+	for typeNode != nil {
+		if typeNode.Type() != "pointer_type" && typeNode.Type() != "slice_type" && typeNode.Type() != "array_type" && typeNode.Type() != "channel_type" {
+			break
+		}
 		if typeNode.NamedChildCount() == 0 {
 			return nil, pointerDepth
 		}
-		pointerDepth++
-		typeNode = typeNode.NamedChild(0)
+		if typeNode.Type() == "pointer_type" {
+			pointerDepth++
+		} else {
+			container = true
+		}
+		typeNode = typeNode.NamedChild(int(typeNode.NamedChildCount()) - 1)
 	}
 	if typeNode == nil {
 		return nil, pointerDepth
 	}
 	switch typeNode.Type() {
-	case "type_identifier", "qualified_type", "generic_type":
+	case "qualified_type":
 		return typeNode, pointerDepth
+	case "type_identifier", "generic_type":
+		if !container {
+			return typeNode, pointerDepth
+		}
+		return nil, pointerDepth
 	default:
 		return nil, pointerDepth
 	}

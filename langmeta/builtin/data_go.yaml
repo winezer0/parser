@@ -24,6 +24,8 @@ symbols:
       kind: function
     - name: error
       kind: type
+    - name: error.Error
+      kind: method
     - name: "false"
       kind: constant
     - name: float32

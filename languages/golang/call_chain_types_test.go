@@ -25,9 +25,11 @@ func handler(r *http.Request) string {
 		method := basetypes.ToNodeFromID(edge.To).Method
 		switch method {
 		case "Query":
-			seenQuery = edge.Meta[basetypes.MetaReceiverType] == "URL" && edge.Meta[basetypes.MetaImportPath] == "net/url"
+			seenQuery = edge.Meta[basetypes.MetaReceiverType] == "URL" && edge.Meta[basetypes.MetaImportPath] == "net/url" &&
+				edge.Meta[basetypes.MetaReceiverEvidence] == basetypes.ReceiverEvidenceTyped
 		case "Get":
-			seenGet = edge.Meta[basetypes.MetaReceiverType] == "Values" && edge.Meta[basetypes.MetaImportPath] == "net/url"
+			seenGet = edge.Meta[basetypes.MetaReceiverType] == "Values" && edge.Meta[basetypes.MetaImportPath] == "net/url" &&
+				edge.Meta[basetypes.MetaReceiverEvidence] == basetypes.ReceiverEvidenceTyped
 		}
 	}
 	if !seenQuery || !seenGet {

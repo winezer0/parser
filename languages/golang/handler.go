@@ -89,6 +89,7 @@ func (h *GoHandler) ExtractNodes(src []byte, em *tsemitter.NodeEmitter, ctx *bas
 
 	state := &goQueryState{grpcStubVars: make(map[string]string)}
 	h.walkGoQuery(h.qAll, src, em, seenTypeName, paramsByFunc, paramNamesByFunc, imports, tenv, wfAlias, state)
+	collectGoRangeTypes(em.Root, src, tenv)
 	functionBodies := functions.BuildFunctionBodyIndex(em.Root, basetypes.BuildFuncRangeIndex(em.Result), "function_declaration", "method_declaration")
 
 	// Build recvNameByID: method node ID -> receiver variable name
@@ -170,8 +171,12 @@ func (h *GoHandler) emitGoValueSels(valueSels []goDeferredValueSel, context goVa
 			continue
 		}
 		meta := map[string]any{}
+		meta[basetypes.MetaReceiverPath] = v.receiver
 		if recvType := resolveReceiverTypeWithParams(v.receiver, context.tenv, context.paramsByFunc, callerID); recvType != "" {
 			meta[basetypes.MetaReceiverType] = recvType
+		} else if chain, ok := resolveGoValueReceiverChain(v.receiver, callerID, context); ok {
+			meta[basetypes.MetaReceiverType] = chain.name
+			meta[basetypes.MetaImportPath] = chain.packagePath
 		}
 		h.emitValueRefEdge(callerID, v.field, context.filePath, v.line, v.kind, meta, context.tenv, em)
 	}
@@ -222,21 +227,43 @@ func (h *GoHandler) emitGoValueIdents(valueIdents []goDeferredValueIdent, funcRa
 }
 
 // emitGoWrites emit field write edge
-func (h *GoHandler) emitGoWrites(writes []goDeferredValueSel, funcRangeIndex *basetypes.FuncRangeIndex, tenv typeEnv, paramsByFunc map[string]typeEnv, filePath string, em *tsemitter.NodeEmitter) {
+func (h *GoHandler) emitGoWrites(writes []goDeferredValueSel, context goValueSelContext, em *tsemitter.NodeEmitter) {
 	for _, w := range writes {
-		callerID := funcRangeIndex.FindEnclosingFunc(w.line)
+		callerID := context.funcRangeIndex.FindEnclosingFunc(w.line)
 		if callerID == "" {
 			callerID = em.FileID
 		}
 		meta := map[string]any{}
-		if recvType := resolveReceiverTypeWithParams(w.receiver, tenv, paramsByFunc, callerID); recvType != "" {
+		meta[basetypes.MetaReceiverPath] = w.receiver
+		if recvType := resolveReceiverTypeWithParams(w.receiver, context.tenv, context.paramsByFunc, callerID); recvType != "" {
 			meta[basetypes.MetaReceiverType] = recvType
+		} else if chain, ok := resolveGoValueReceiverChain(w.receiver, callerID, context); ok {
+			meta[basetypes.MetaReceiverType] = chain.name
+			meta[basetypes.MetaImportPath] = chain.packagePath
 		}
 		toNode := basetypes.ToNode{Name: w.field, NodeKind: basetypes.KindField}
 		edge := em.Edge(tsemitter.EdgeSpec{From: callerID, To: toNode, Kind: w.kind, Line: w.line, Meta: meta, Classification: basetypes.TargetClassification{ModuleClass: basetypes.ModuleLocalProject}})
 
 		em.Result.AddEdge(edge)
 	}
+}
+
+// resolveGoValueReceiverChain resolves a selector path after seeding its base from the enclosing callable parameters.
+func resolveGoValueReceiverChain(expression, callerID string, context goValueSelContext) (goChainType, bool) {
+	if chain, ok := resolveGoStdlibChainType(expression, context.tenv, context.imports); ok {
+		return chain, true
+	}
+	base := strings.SplitN(expression, ".", 2)[0]
+	declared := resolveReceiverTypeWithParams(base, context.tenv, context.paramsByFunc, callerID)
+	if declared == "" {
+		return goChainType{}, false
+	}
+	env := make(typeEnv, len(context.tenv)+1)
+	for name, typeName := range context.tenv {
+		env[name] = typeName
+	}
+	env[base] = declared
+	return resolveGoStdlibChainType(expression, env, context.imports)
 }
 
 // emitGoFuncDataflows traverses function and method bodies for the requested dataflow mode.

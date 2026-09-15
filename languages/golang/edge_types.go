@@ -31,14 +31,15 @@ type goDeferredValueIdent struct {
 
 // goDeferredCall is a deferred function call
 type goDeferredCall struct {
-	callName    string
-	method      string
-	receiver    string
-	line        int
-	isSelector  bool
-	spawn       bool
-	returnUsage string
-	callNode    *sitter.Node
+	callName     string
+	method       string
+	receiver     string
+	receiverType string
+	line         int
+	isSelector   bool
+	spawn        bool
+	returnUsage  string
+	callNode     *sitter.Node
 	// gRPC fields
 	grpcRegService string
 	grpcRegArgNode *sitter.Node

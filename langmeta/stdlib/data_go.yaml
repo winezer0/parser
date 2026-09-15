@@ -1,4 +1,27 @@
 schema_version: 1
+types:
+    - package: archive/tar
+      name: Header
+    - package: html/template
+      name: Template
+    - package: io
+      name: ReadCloser
+    - package: net
+      name: IP
+    - package: os
+      name: File
+    - package: regexp
+      name: Regexp
+    - package: net/http
+      name: Client
+    - package: net/http
+      name: Request
+    - package: net/http
+      name: Response
+    - package: net/http
+      name: Server
+    - package: net/http
+      name: Transport
 package_rules:
     - pattern: archive/
       match: prefix
@@ -83,6 +106,139 @@ package_rules:
     - pattern: unsafe
       match: prefix
 symbols:
+    - package: archive/tar
+      name: NewReader
+      kind: factory
+      return_type: Reader
+      arity:
+        min: 1
+        max: 1
+    - package: compress/gzip
+      name: NewReader
+      kind: factory
+      return_type: Reader
+      return_types:
+        - '*compress/gzip.Reader'
+        - error
+      arity:
+        min: 1
+        max: 1
+    - package: context
+      name: Background
+      kind: function
+      arity:
+        min: 0
+        max: 0
+    - package: fmt
+      name: Sprintf
+      kind: function
+      arity:
+        min: 1
+    - package: io/ioutil
+      name: ReadAll
+      kind: function
+      arity:
+        min: 1
+        max: 1
+    - package: io/ioutil
+      name: ReadFile
+      kind: function
+      arity:
+        min: 1
+        max: 1
+    - package: io/ioutil
+      name: WriteFile
+      kind: function
+      arity:
+        min: 3
+        max: 3
+    - package: os
+      name: OpenFile
+      kind: factory
+      return_type: File
+      arity:
+        min: 3
+        max: 3
+    - package: log
+      name: Fatal
+      kind: function
+      arity:
+        min: 0
+    - package: log
+      name: Print
+      kind: function
+      arity:
+        min: 0
+    - package: log
+      name: Println
+      kind: function
+      arity:
+        min: 0
+    - package: os/signal
+      name: Notify
+      kind: function
+      arity:
+        min: 2
+    - package: path/filepath
+      name: Clean
+      kind: function
+      arity:
+        min: 1
+        max: 1
+    - package: path/filepath
+      name: Join
+      kind: function
+      arity:
+        min: 0
+    - package: reflect
+      name: TypeOf
+      kind: function
+      arity:
+        min: 1
+        max: 1
+    - package: regexp
+      name: Compile
+      kind: factory
+      return_type: Regexp
+      arity:
+        min: 1
+        max: 1
+    - package: strconv
+      name: Itoa
+      kind: function
+      arity:
+        min: 1
+        max: 1
+    - package: strings
+      name: Contains
+      kind: function
+      arity:
+        min: 2
+        max: 2
+    - package: strings
+      name: HasPrefix
+      kind: function
+      arity:
+        min: 2
+        max: 2
+    - package: time
+      name: Sleep
+      kind: function
+      arity:
+        min: 1
+        max: 1
+    - package: unicode/utf8
+      name: DecodeRuneInString
+      kind: function
+      arity:
+        min: 1
+        max: 1
+    - package: unicode/utf8
+      name: ValidRune
+      kind: function
+      arity:
+        min: 1
+        max: 1
     - package: io
       name: Copy
       kind: function
@@ -101,9 +257,21 @@ symbols:
       arity:
         min: 3
         max: 3
+    - package: net
+      name: LookupIP
+      kind: function
+      return_types:
+        - '[]net.IP'
+        - error
+      arity:
+        min: 1
+        max: 1
     - package: net/http
       name: Get
       kind: function
+      return_types:
+        - '*net/http.Response'
+        - error
       arity:
         min: 1
         max: 1
@@ -175,7 +343,8 @@ symbols:
         max: 2
     - package: os
       name: Open
-      kind: function
+      kind: factory
+      return_type: File
       arity:
         min: 1
         max: 1
@@ -249,6 +418,91 @@ symbols:
       arity:
         min: 1
         max: 1
+    - package: archive/tar
+      receiver: Reader
+      name: Next
+      kind: method
+      return_types:
+        - '*archive/tar.Header'
+        - error
+      arity: {min: 0, max: 0}
+    - package: bytes
+      receiver: Buffer
+      name: String
+      kind: method
+      arity: {min: 0, max: 0}
+    - package: compress/gzip
+      receiver: Reader
+      name: Close
+      kind: method
+      arity: {min: 0, max: 0}
+    - package: net
+      receiver: IP
+      name: IsLinkLocalMulticast
+      kind: method
+      arity: {min: 0, max: 0}
+    - package: net
+      receiver: IP
+      name: IsLinkLocalUnicast
+      kind: method
+      arity: {min: 0, max: 0}
+    - package: net
+      receiver: IP
+      name: IsLoopback
+      kind: method
+      arity: {min: 0, max: 0}
+    - package: net
+      receiver: IP
+      name: IsPrivate
+      kind: method
+      arity: {min: 0, max: 0}
+    - package: net
+      receiver: IP
+      name: String
+      kind: method
+      arity: {min: 0, max: 0}
+    - package: net
+      receiver: IP
+      name: To4
+      kind: method
+      arity: {min: 0, max: 0}
+    - package: net/http
+      receiver: Transport
+      name: Clone
+      kind: method
+      return_type: net/http.Transport
+      arity: {min: 0, max: 0}
+    - package: net/http
+      receiver: Server
+      name: ListenAndServe
+      kind: method
+      arity: {min: 0, max: 0}
+    - package: net/http
+      receiver: Server
+      name: Shutdown
+      kind: method
+      arity: {min: 1, max: 1}
+    - package: strings
+      receiver: Builder
+      name: String
+      kind: method
+      arity: {min: 0, max: 0}
+    - package: sync
+      receiver: Mutex
+      name: Lock
+      kind: method
+      arity: {min: 0, max: 0}
+    - package: sync
+      receiver: Mutex
+      name: Unlock
+      kind: method
+      arity: {min: 0, max: 0}
+    - package: testing
+      receiver: T
+      name: Errorf
+      kind: method
+      arity:
+        min: 1
     - package: bufio
       receiver: Writer
       name: Write
@@ -343,6 +597,27 @@ symbols:
         min: 0
         max: 0
     - package: database/sql
+      receiver: Rows
+      name: Close
+      kind: method
+      arity: {min: 0, max: 0}
+    - package: database/sql
+      receiver: Rows
+      name: Next
+      kind: method
+      arity: {min: 0, max: 0}
+    - package: database/sql
+      receiver: Rows
+      name: Scan
+      kind: method
+      arity:
+        min: 1
+    - package: io
+      receiver: ReadCloser
+      name: Close
+      kind: method
+      arity: {min: 0, max: 0}
+    - package: database/sql
       receiver: DB
       name: Exec
       kind: method
@@ -392,6 +667,7 @@ symbols:
       receiver: DB
       name: QueryContext
       kind: method
+      return_type: database/sql.Rows
       arity:
         min: 2
     - package: database/sql
@@ -417,6 +693,10 @@ symbols:
       receiver: Template
       name: Parse
       kind: method
+      return_type: html/template.Template
+      return_types:
+        - '*html/template.Template'
+        - error
       arity:
         min: 1
         max: 1
@@ -440,6 +720,9 @@ symbols:
       receiver: Client
       name: Do
       kind: method
+      return_types:
+        - '*net/http.Response'
+        - error
       arity:
         min: 1
         max: 1
@@ -605,6 +888,7 @@ symbols:
       receiver: ResponseWriter
       name: Header
       kind: method
+      return_type: net/http.Header
       arity:
         min: 0
         max: 0
@@ -638,6 +922,23 @@ symbols:
       arity:
         min: 2
         max: 2
+    - package: os
+      receiver: File
+      name: Close
+      kind: method
+      arity: {min: 0, max: 0}
+    - package: os
+      receiver: File
+      name: Read
+      kind: method
+      arity: {min: 1, max: 1}
+    - package: regexp
+      receiver: Regexp
+      name: Match
+      kind: method
+      arity: {min: 1, max: 1}
+      param_types:
+        - '[]byte'
     - package: os
       receiver: File
       name: Write
@@ -766,10 +1067,30 @@ symbols:
       receiver: Template
       name: Parse
       kind: method
+      return_type: text/template.Template
+      return_types:
+        - '*text/template.Template'
+        - error
       arity:
         min: 1
         max: 1
 fields:
+    - package: archive/tar
+      receiver: Header
+      name: Name
+      type: string
+    - package: net/http
+      receiver: Request
+      name: Body
+      type: io.ReadCloser
+    - package: net/http
+      receiver: Response
+      name: Body
+      type: io.ReadCloser
+    - package: net/http
+      receiver: Transport
+      name: DialContext
+      type: func
     - package: net/http
       receiver: Request
       name: URL

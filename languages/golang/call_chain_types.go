@@ -4,7 +4,10 @@ import (
 	"strings"
 
 	"github.com/winezer0/parser/basetypes"
+	"github.com/winezer0/parser/langmeta/externalapi"
 	"github.com/winezer0/parser/langmeta/stdlib"
+	"github.com/winezer0/parser/languages/langutils/callsutils"
+	"github.com/winezer0/parser/tsemitter"
 )
 
 type goChainType struct {
@@ -12,34 +15,91 @@ type goChainType struct {
 	name        string
 }
 
-// resolveGoStdlibChainType resolves a selector receiver through typed locals,
-// standard-library fields, and standard-library method return types.
+// applyGoReceiverType supplements receiver_type metadata for selector calls.
+func applyGoReceiverType(spec *tsemitter.EdgeSpec, call goDeferredCall, context goAdvancedCallCtx) {
+	if !call.isSelector {
+		return
+	}
+	if stampGoKnownReceiverType(spec, call.receiverType, context) {
+		return
+	}
+	if receiverType, ok := context.lookupRecvType(context.callerID, call.receiver); ok && stampGoKnownReceiverType(spec, receiverType, context) {
+		return
+	}
+	if fieldType := goReceiverFieldCallType(call.receiver, context); fieldType != "" {
+		basetypes.StampReceiverTypeEvidence(ensureGoEdgeSpecMeta(spec), context.em.Result, fieldType, basetypes.ReceiverEvidenceTyped)
+		return
+	}
+	if !strings.Contains(call.receiver, ".") && !strings.Contains(call.receiver, "(") {
+		return
+	}
+	if factory, ok := goStdlibChainFactory(call.receiver, context.imports); ok {
+		meta := ensureGoEdgeSpecMeta(spec)
+		basetypes.StampReceiverTypeEvidence(meta, context.em.Result, factory.ReturnType, basetypes.ReceiverEvidenceTyped)
+		meta[basetypes.MetaImportPath] = factory.PackagePath
+		return
+	}
+	composed := composeGoCallTypeEnv(context.tenv, context.paramsByFunc[context.callerID])
+	if chain, ok := resolveGoStdlibChainType(call.receiver, composed, context.imports); ok {
+		meta := ensureGoEdgeSpecMeta(spec)
+		basetypes.StampReceiverTypeEvidence(meta, context.em.Result, chain.name, basetypes.ReceiverEvidenceTyped)
+		if chain.packagePath != "" {
+			meta[basetypes.MetaImportPath] = chain.packagePath
+		}
+		return
+	}
+	if chainType := callsutils.ResolveChainType(call.receiver, composed, context.em.Result); chainType != "" {
+		basetypes.StampReceiverTypeEvidence(ensureGoEdgeSpecMeta(spec), context.em.Result, chainType, basetypes.ReceiverEvidenceNone)
+	}
+}
+
+func stampGoKnownReceiverType(spec *tsemitter.EdgeSpec, receiverType string, context goAdvancedCallCtx) bool {
+	if receiverType == "" {
+		return false
+	}
+	normalized := normalizeGoTypeName(receiverType)
+	if normalized == "" {
+		normalized = receiverType
+	}
+	meta := ensureGoEdgeSpecMeta(spec)
+	basetypes.StampReceiverTypeEvidence(meta, context.em.Result, normalized, basetypes.ReceiverEvidenceTyped)
+	if packagePath := uniqueGoCatalogTypePackage(context.imports, normalized); packagePath != "" {
+		meta[basetypes.MetaImportPath] = packagePath
+	}
+	return true
+}
+
+// resolveGoStdlibChainType resolves a selector receiver through typed locals
+// and exact standard-library or dependency catalog members.
 func resolveGoStdlibChainType(expression string, tenv typeEnv, imports map[string]string) (goChainType, bool) {
+	if asserted, ok := goAssertedChainType(expression, imports); ok {
+		return asserted, true
+	}
 	cleaned := stripGoChainArguments(expression)
 	parts := strings.Split(cleaned, ".")
 	if len(parts) == 0 || parts[0] == "" {
 		return goChainType{}, false
 	}
-	current, ok := goChainBaseType(parts, expression, tenv, imports)
+	current, next, ok := goChainBaseType(parts, expression, tenv, imports)
 	if !ok {
 		return goChainType{}, false
 	}
-	for _, member := range parts[1:] {
+	for _, member := range parts[next:] {
 		if member == "" {
 			return goChainType{}, false
 		}
-		if fieldType, found := stdlib.LookupFieldType(basetypes.LanguageGo, current.packagePath, current.name, member); found {
+		if fieldType, found := lookupGoCatalogFieldType(current, member); found {
 			current, ok = parseGoCatalogType(fieldType)
 			if !ok {
 				return goChainType{}, false
 			}
 			continue
 		}
-		method, found := stdlib.LookupReceiverMethod(basetypes.LanguageGo, current.packagePath, current.name, member)
-		if !found || method.ReturnType == "" {
+		returnType, found := lookupGoCatalogMethodReturn(current, member)
+		if !found || returnType == "" {
 			return goChainType{}, false
 		}
-		current, ok = parseGoCatalogType(method.ReturnType)
+		current, ok = parseGoCatalogType(returnType)
 		if !ok {
 			return goChainType{}, false
 		}
@@ -47,24 +107,61 @@ func resolveGoStdlibChainType(expression string, tenv typeEnv, imports map[strin
 	return current, true
 }
 
-func goChainBaseType(parts []string, expression string, tenv typeEnv, imports map[string]string) (goChainType, bool) {
+// goAssertedChainType extracts the concrete type from the final Go type assertion in a receiver expression.
+func goAssertedChainType(expression string, imports map[string]string) (goChainType, bool) {
+	start := strings.LastIndex(expression, ".(*")
+	if start < 0 {
+		return goChainType{}, false
+	}
+	tail := expression[start+3:]
+	end := strings.IndexByte(tail, ')')
+	if end < 0 {
+		return goChainType{}, false
+	}
+	return parseGoDeclaredType(tail[:end], imports)
+}
+
+// lookupGoCatalogFieldType returns an exact field type from either catalog.
+func lookupGoCatalogFieldType(receiver goChainType, name string) (string, bool) {
+	if fieldType, ok := stdlib.LookupFieldType(basetypes.LanguageGo, receiver.packagePath, receiver.name, name); ok {
+		return fieldType, true
+	}
+	return externalapi.LookupFieldType(basetypes.LanguageGo, receiver.packagePath, receiver.name, name)
+}
+
+// lookupGoCatalogMethodReturn returns the primary exact method result.
+func lookupGoCatalogMethodReturn(receiver goChainType, name string) (string, bool) {
+	if method, ok := stdlib.LookupReceiverMethod(basetypes.LanguageGo, receiver.packagePath, receiver.name, name); ok {
+		return method.ReturnType, true
+	}
+	if method, ok := externalapi.LookupReceiverMethod(basetypes.LanguageGo, receiver.packagePath, receiver.name, name); ok {
+		return method.ReturnType, true
+	}
+	return "", false
+}
+
+// goChainBaseType returns the base type and the first unconsumed chain segment.
+func goChainBaseType(parts []string, expression string, tenv typeEnv, imports map[string]string) (goChainType, int, bool) {
 	if declared := strings.TrimSpace(tenv[parts[0]]); declared != "" {
-		return parseGoDeclaredType(declared, imports)
+		value, ok := parseGoDeclaredType(declared, imports)
+		return value, 1, ok
 	}
 	if len(parts) < 2 || imports == nil {
-		return goChainType{}, false
+		return goChainType{}, 0, false
 	}
 	packagePath := strings.TrimSpace(imports[parts[0]])
 	if packagePath == "" || !strings.HasPrefix(strings.TrimSpace(expression), parts[0]+".") {
-		return goChainType{}, false
+		return goChainType{}, 0, false
 	}
 	factory, ok := stdlib.LookupFactoryReturn(basetypes.LanguageGo, packagePath, parts[1])
 	if !ok {
-		return goChainType{}, false
+		return goChainType{}, 0, false
 	}
-	return parseGoCatalogType(packagePath + "." + factory.ReturnType)
+	value, parsed := parseGoCatalogType(packagePath + "." + factory.ReturnType)
+	return value, 2, parsed
 }
 
+// parseGoDeclaredType separates a declared type into package and simple identity.
 func parseGoDeclaredType(raw string, imports map[string]string) (goChainType, bool) {
 	raw = strings.TrimSpace(strings.TrimPrefix(raw, "*"))
 	if raw == "" {
@@ -79,9 +176,30 @@ func parseGoDeclaredType(raw string, imports map[string]string) (goChainType, bo
 			return goChainType{packagePath: prefix, name: name}, true
 		}
 	}
+	if packagePath := uniqueGoCatalogTypePackage(imports, raw); packagePath != "" {
+		return goChainType{packagePath: packagePath, name: raw}, true
+	}
 	return goChainType{name: raw}, true
 }
 
+// uniqueGoCatalogTypePackage returns an imported package only for one exact catalogued type.
+func uniqueGoCatalogTypePackage(imports map[string]string, name string) string {
+	selected := ""
+	for _, packagePath := range imports {
+		_, standard := stdlib.LookupType(basetypes.LanguageGo, packagePath, name)
+		_, dependency := externalapi.LookupType(basetypes.LanguageGo, packagePath, name)
+		if !standard && !dependency {
+			continue
+		}
+		if selected != "" && selected != packagePath {
+			return ""
+		}
+		selected = packagePath
+	}
+	return selected
+}
+
+// parseGoCatalogType separates a catalog type into package and simple identity.
 func parseGoCatalogType(raw string) (goChainType, bool) {
 	raw = strings.TrimSpace(strings.TrimPrefix(raw, "*"))
 	if raw == "" {

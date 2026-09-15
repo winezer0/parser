@@ -38,20 +38,48 @@ type Arity struct {
 // SymbolSpec is the shared YAML shape for built-in, standard-library, and
 // external callable metadata. Package and receiver are optional for built-ins.
 type SymbolSpec struct {
-	Package    string   `yaml:"package,omitempty"`
-	Receiver   string   `yaml:"receiver,omitempty"`
-	Name       string   `yaml:"name"`
-	Kind       string   `yaml:"kind"`
-	ReturnType string   `yaml:"return_type,omitempty"`
-	Arity      *Arity   `yaml:"arity,omitempty"`
-	ParamTypes []string `yaml:"param_types,omitempty"`
+	Package     string   `yaml:"package,omitempty"`
+	Receiver    string   `yaml:"receiver,omitempty"`
+	Name        string   `yaml:"name"`
+	Kind        string   `yaml:"kind"`
+	ReturnType  string   `yaml:"return_type,omitempty"`
+	ReturnTypes []string `yaml:"return_types,omitempty"`
+	Arity       *Arity   `yaml:"arity,omitempty"`
+	ParamTypes  []string `yaml:"param_types,omitempty"`
 }
 
 // SymbolCatalog is the shared YAML shape for exact symbol metadata.
 type SymbolCatalog struct {
 	Symbols []SymbolSpec `yaml:"symbols,omitempty"`
+	Types   []TypeSpec   `yaml:"types,omitempty"`
 	Fields  []FieldSpec  `yaml:"fields,omitempty"`
 	Globals []GlobalSpec `yaml:"globals,omitempty"`
+}
+
+// TypeSpec is the YAML representation of an exported named type.
+type TypeSpec struct {
+	Package string `yaml:"package"`
+	Name    string `yaml:"name"`
+}
+
+// NamedTypes validates and normalizes exported type metadata.
+func (c SymbolCatalog) NamedTypes(context string) ([]TypeSpec, error) {
+	result := make([]TypeSpec, 0, len(c.Types))
+	seen := make(map[string]struct{}, len(c.Types))
+	for _, value := range c.Types {
+		value.Package = strings.TrimSpace(value.Package)
+		value.Name = strings.TrimSpace(value.Name)
+		if value.Package == "" || value.Name == "" {
+			return nil, fmt.Errorf("%s type requires package and name", context)
+		}
+		key := value.Package + "\x00" + value.Name
+		if _, exists := seen[key]; exists {
+			return nil, fmt.Errorf("%s type %s.%s is duplicated", context, value.Package, value.Name)
+		}
+		seen[key] = struct{}{}
+		result = append(result, value)
+	}
+	return result, nil
 }
 
 // CallableFallbackSpec permits low-confidence callable materialization for one exact package.
@@ -113,14 +141,15 @@ const (
 
 // CallableSpec is the normalized representation consumed by runtime indexes.
 type CallableSpec struct {
-	Language   string
-	Kind       CallableKind
-	Package    string
-	Name       string
-	Receiver   string
-	ReturnType string
-	Arity      *basetypes.ArityRange
-	ParamTypes []string
+	Language    string
+	Kind        CallableKind
+	Package     string
+	Name        string
+	Receiver    string
+	ReturnType  string
+	ReturnTypes []string
+	Arity       *basetypes.ArityRange
+	ParamTypes  []string
 }
 
 // Callables validates and normalizes the callable entries in a symbol catalog.
@@ -133,6 +162,9 @@ func (c SymbolCatalog) Callables(context string) ([]CallableSpec, error) {
 		value.Name = strings.TrimSpace(value.Name)
 		value.Kind = strings.TrimSpace(value.Kind)
 		value.ReturnType = strings.TrimSpace(value.ReturnType)
+		for index := range value.ReturnTypes {
+			value.ReturnTypes[index] = strings.TrimSpace(value.ReturnTypes[index])
+		}
 		key := strings.Join([]string{value.Package, value.Receiver, value.Name}, "\x00")
 		if _, exists := seen[key]; exists {
 			return nil, fmt.Errorf("%s symbol %s.%s is duplicated", context, value.Package, value.Name)
@@ -147,19 +179,19 @@ func (c SymbolCatalog) Callables(context string) ([]CallableSpec, error) {
 				return nil, fmt.Errorf("%s function requires package and name", context)
 			}
 			seen[key] = struct{}{}
-			result = append(result, CallableSpec{Kind: CallableFunction, Package: value.Package, Name: value.Name, Arity: arity})
+			result = append(result, CallableSpec{Kind: CallableFunction, Package: value.Package, Name: value.Name, ReturnTypes: append([]string(nil), value.ReturnTypes...), Arity: arity})
 		case CallableFactory:
-			if value.Package == "" || value.Name == "" || value.ReturnType == "" {
+			if value.Package == "" || value.Name == "" || value.ReturnType == "" && len(value.ReturnTypes) == 0 {
 				return nil, fmt.Errorf("%s factory requires package, name, and return_type", context)
 			}
 			seen[key] = struct{}{}
-			result = append(result, CallableSpec{Kind: CallableFactory, Package: value.Package, Name: value.Name, ReturnType: value.ReturnType, Arity: arity})
+			result = append(result, CallableSpec{Kind: CallableFactory, Package: value.Package, Name: value.Name, ReturnType: value.ReturnType, ReturnTypes: append([]string(nil), value.ReturnTypes...), Arity: arity})
 		case CallableMethod:
 			if value.Package == "" || value.Receiver == "" || value.Name == "" {
 				return nil, fmt.Errorf("%s method requires package, receiver, and name", context)
 			}
 			seen[key] = struct{}{}
-			result = append(result, CallableSpec{Kind: CallableMethod, Package: value.Package, Name: value.Name, Receiver: value.Receiver, ReturnType: value.ReturnType, Arity: arity, ParamTypes: append([]string(nil), value.ParamTypes...)})
+			result = append(result, CallableSpec{Kind: CallableMethod, Package: value.Package, Name: value.Name, Receiver: value.Receiver, ReturnType: value.ReturnType, ReturnTypes: append([]string(nil), value.ReturnTypes...), Arity: arity, ParamTypes: append([]string(nil), value.ParamTypes...)})
 		default:
 			return nil, fmt.Errorf("%s symbol %s.%s has unsupported callable kind %q", context, value.Package, value.Name, value.Kind)
 		}

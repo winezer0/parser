@@ -36,6 +36,39 @@ func TestLookupStandardLibrarySymbols(t *testing.T) {
 	}
 }
 
+func TestGoCommonCallableCatalog(t *testing.T) {
+	tests := []struct {
+		packagePath string
+		name        string
+	}{
+		{packagePath: "log", name: "Println"},
+		{packagePath: "path/filepath", name: "Join"},
+		{packagePath: "io/ioutil", name: "ReadFile"},
+		{packagePath: "strings", name: "Contains"},
+	}
+	for _, test := range tests {
+		t.Run(test.packagePath+"/"+test.name, func(t *testing.T) {
+			if _, ok := LookupFunction(basetypes.LanguageGo, test.packagePath, test.name); !ok {
+				t.Fatalf("missing Go stdlib function %s.%s", test.packagePath, test.name)
+			}
+		})
+	}
+	if factory, ok := LookupFactoryReturn(basetypes.LanguageGo, "compress/gzip", "NewReader"); !ok || factory.ReturnType != "Reader" {
+		t.Fatalf("gzip.NewReader factory = %#v, %v", factory, ok)
+	}
+}
+
+func TestGoPositionalReturnCatalog(t *testing.T) {
+	lookupIP, ok := LookupFunction(basetypes.LanguageGo, "net", "LookupIP")
+	if !ok || len(lookupIP.ReturnTypes) != 2 || lookupIP.ReturnTypes[0] != "[]net.IP" || lookupIP.ReturnTypes[1] != "error" {
+		t.Fatalf("net.LookupIP returns = %#v, %v", lookupIP.ReturnTypes, ok)
+	}
+	next, ok := LookupReceiverMethod(basetypes.LanguageGo, "archive/tar", "Reader", "Next")
+	if !ok || len(next.ReturnTypes) != 2 || next.ReturnTypes[0] != "*archive/tar.Header" || next.ReturnTypes[1] != "error" {
+		t.Fatalf("tar.Reader.Next returns = %#v, %v", next.ReturnTypes, ok)
+	}
+}
+
 func TestLookupStandardLibrarySymbolsRequiresExactIdentity(t *testing.T) {
 	if _, ok := LookupReceiverMethod(basetypes.LanguageGo, "example.com/net/http", "ResponseWriter", "Write"); ok {
 		t.Fatal("unrelated package matched standard-library API")
@@ -47,6 +80,9 @@ func TestLookupStandardLibrarySymbolsRequiresExactIdentity(t *testing.T) {
 
 // TestLookupFieldTypeAndMethodReturnType verifies chain metadata used by typed receiver extraction.
 func TestLookupFieldTypeAndMethodReturnType(t *testing.T) {
+	if fieldType, ok := LookupFieldType(basetypes.LanguageGo, "net/http", "Request", "Body"); !ok || fieldType != "io.ReadCloser" {
+		t.Fatalf("net/http.Request.Body = %q, %v", fieldType, ok)
+	}
 	if fieldType, ok := LookupFieldType(basetypes.LanguageGo, "net/http", "Request", "URL"); !ok || fieldType != "net/url.URL" {
 		t.Fatalf("Request.URL field = %q, %v", fieldType, ok)
 	}

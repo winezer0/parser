@@ -28,6 +28,7 @@ type LanguageCatalog struct {
 	Normalization matcher.Normalization
 	PackageRules  []matcher.PackageRule
 	Callables     []metaconfig.CallableSpec
+	Types         []metaconfig.TypeSpec
 	Fields        []metaconfig.FieldSpec
 	Globals       []metaconfig.GlobalSpec
 }
@@ -110,8 +111,12 @@ func LoadLanguageCatalog(files fs.FS, pattern string) ([]LanguageCatalog, error)
 		if err != nil {
 			return err
 		}
+		types, err := data.SymbolCatalog.NamedTypes(language)
+		if err != nil {
+			return err
+		}
 		result = append(result, LanguageCatalog{
-			Language: language, Normalization: normalization, PackageRules: rules, Callables: callables, Fields: fields, Globals: globals,
+			Language: language, Normalization: normalization, PackageRules: rules, Callables: callables, Types: types, Fields: fields, Globals: globals,
 		})
 		return nil
 	})

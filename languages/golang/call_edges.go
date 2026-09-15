@@ -6,7 +6,6 @@ import (
 	"github.com/winezer0/parser/basetypes"
 	"github.com/winezer0/parser/langmeta/stdlib"
 	"github.com/winezer0/parser/languages/langutils/arity"
-	"github.com/winezer0/parser/languages/langutils/callsutils"
 	"github.com/winezer0/parser/tsemitter"
 )
 
@@ -222,44 +221,6 @@ func applyGoReceiverOwnership(spec *tsemitter.EdgeSpec, c goDeferredCall, ctx go
 	}
 	if f, ok := ownReceiverField(c.receiver, recvName); ok {
 		ensureGoEdgeSpecMeta(spec)[basetypes.MetaRecvField] = f
-	}
-}
-
-// applyGoReceiverType supplements receiver_type metadata for selector calls
-func applyGoReceiverType(spec *tsemitter.EdgeSpec, c goDeferredCall, ctx goAdvancedCallCtx) {
-	if !c.isSelector {
-		return
-	}
-	if recvType, ok := ctx.lookupRecvType(ctx.callerID, c.receiver); ok {
-		basetypes.StampReceiverTypeEvidence(ensureGoEdgeSpecMeta(spec), ctx.em.Result, recvType, basetypes.ReceiverEvidenceTyped)
-		return
-	}
-	if fieldType := goReceiverFieldCallType(c.receiver, ctx); fieldType != "" {
-		basetypes.StampReceiverTypeEvidence(ensureGoEdgeSpecMeta(spec), ctx.em.Result, fieldType, basetypes.ReceiverEvidenceTyped)
-		return
-	}
-	if !strings.Contains(c.receiver, ".") && !strings.Contains(c.receiver, "(") {
-		return
-	}
-	if factory, ok := goStdlibChainFactory(c.receiver, ctx.imports); ok {
-		meta := ensureGoEdgeSpecMeta(spec)
-		basetypes.StampReceiverTypeEvidence(meta, ctx.em.Result, factory.ReturnType, basetypes.ReceiverEvidenceNone)
-		meta[basetypes.MetaImportPath] = factory.PackagePath
-		return
-	}
-	composed := composeGoCallTypeEnv(ctx.tenv, ctx.paramsByFunc[ctx.callerID])
-	if chain, ok := resolveGoStdlibChainType(c.receiver, composed, ctx.imports); ok {
-		meta := ensureGoEdgeSpecMeta(spec)
-		basetypes.StampReceiverTypeEvidence(meta, ctx.em.Result, chain.name, basetypes.ReceiverEvidenceNone)
-		if chain.packagePath != "" {
-			meta[basetypes.MetaImportPath] = chain.packagePath
-		}
-		return
-	}
-	// Chain type resolution fallback
-	if chainType := callsutils.ResolveChainType(c.receiver, composed, ctx.em.Result); chainType != "" {
-		meta := ensureGoEdgeSpecMeta(spec)
-		basetypes.StampReceiverTypeEvidence(meta, ctx.em.Result, chainType, basetypes.ReceiverEvidenceNone)
 	}
 }
 

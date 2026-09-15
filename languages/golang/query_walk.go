@@ -1,6 +1,8 @@
 package golang
 
 import (
+	"strings"
+
 	"github.com/winezer0/parser/basetypes"
 	"github.com/winezer0/parser/langmeta/builtin"
 	"github.com/winezer0/parser/prequery"
@@ -24,6 +26,7 @@ type goQueryState struct {
 	routerFacts         []goRouterFactEvent
 	wsEvents            []goGinEvent
 	grpcStubVars        map[string]string
+	localTypes          []goTypeBinding
 }
 
 // goSelectorCallMatch A structured field that holds selector call matching results
@@ -80,7 +83,7 @@ func (h *GoHandler) emitGoSelectorCall(
 	state *goQueryState,
 ) {
 	sel := goSelectorCallFromMatch(m)
-	dc := h.goDeferredSelectorCall(sel, src, wfAlias)
+	dc := h.goDeferredSelectorCall(sel, src, wfAlias, tenv, state.localTypes)
 	state.calls = append(state.calls, dc)
 	appendGoSelectorFrameworkEvents(sel, src, imports, state)
 	if fact, ok := detectGoRouterFact(sel, src, imports); ok {
@@ -98,14 +101,19 @@ func goSelectorCallFromMatch(m prequery.QueryResult) goSelectorCallMatch {
 }
 
 // goDeferredSelectorCall constructs a selector to call the delayed edge and supplements gRPC/Temporal metadata
-func (h *GoHandler) goDeferredSelectorCall(sel goSelectorCallMatch, src []byte, wfAlias string) goDeferredCall {
+func (h *GoHandler) goDeferredSelectorCall(sel goSelectorCallMatch, src []byte, wfAlias string, tenv typeEnv, bindings []goTypeBinding) goDeferredCall {
+	receiverType, hasLocalBinding := lookupGoTypeBinding(bindings, sel.expr.Node, sel.receiver)
+	if !hasLocalBinding {
+		receiverType = strings.TrimSpace(tenv[sel.receiver])
+	}
 	dc := goDeferredCall{
-		method:     sel.method,
-		receiver:   sel.receiver,
-		line:       sel.expr.StartLine + 1,
-		isSelector: true,
-		spawn:      isGoroutineSpawn(sel.expr.Node),
-		callNode:   sel.expr.Node,
+		method:       sel.method,
+		receiver:     sel.receiver,
+		receiverType: receiverType,
+		line:         sel.expr.StartLine + 1,
+		isSelector:   true,
+		spawn:        isGoroutineSpawn(sel.expr.Node),
+		callNode:     sel.expr.Node,
 	}
 	if svc, argNode, ok := grpcRegisterArgNode(sel.expr.Node, sel.method); ok {
 		dc.grpcRegService = svc

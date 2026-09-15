@@ -25,7 +25,8 @@ func (h *GoHandler) ProcessStructuralFacts(src []byte, em *tsemitter.NodeEmitter
 		imports: imports, filePath: em.FilePath,
 	}, em)
 	h.emitGoValueIdents(state.valueIdents, funcRangeIndex, em.FilePath, em)
-	h.emitGoWrites(state.writes, funcRangeIndex, tenv, paramsByFunc, em.FilePath, em)
+	valueContext := goValueSelContext{funcRangeIndex: funcRangeIndex, tenv: tenv, paramsByFunc: paramsByFunc, imports: imports, filePath: em.FilePath}
+	h.emitGoWrites(state.writes, valueContext, em)
 	langreferences.CaptureFnValueCandidates(em, src)
 	langreferences.CaptureValueRefCandidates(em, src)
 }

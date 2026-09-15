@@ -242,7 +242,7 @@ func (h *GoHandler) emitVar(m prequery.QueryResult, em *tsemitter.NodeEmitter, t
 	name := nameCap.Text
 	inferredType := ""
 	if valueCap, ok := m.Captures["var.value"]; ok && valueCap.Node != nil {
-		inferredType = inferTypeFromGoExpr(valueCap.Node, src)
+		inferredType = inferTypeFromGoExprWithContext(valueCap.Node, src, tenv, imports)
 		if inferredType != "" {
 			tenv[name] = inferredType
 		}

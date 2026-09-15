@@ -38,4 +38,7 @@ func render(value string) string {
 	if got := parseCall.Meta[basetypes.MetaImportPath]; got != "html/template" {
 		t.Fatalf("import path = %v, want html/template", got)
 	}
+	if got := parseCall.Meta[basetypes.MetaReceiverEvidence]; got != basetypes.ReceiverEvidenceTyped {
+		t.Fatalf("receiver evidence = %v, want typed", got)
+	}
 }

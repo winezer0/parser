@@ -78,7 +78,7 @@ func goFuncSingleReturnLiteral(declNode *sitter.Node, src []byte) (string, bool)
 }
 
 // recordShortVarType records type inference of short variable declarations
-func (h *GoHandler) recordShortVarType(m prequery.QueryResult, src []byte, tenv typeEnv) {
+func (h *GoHandler) recordShortVarType(m prequery.QueryResult, src []byte, tenv typeEnv, imports map[string]string, state *goQueryState) {
 	nameCap := m.Captures["svar.name"]
 	if nameCap == nil || nameCap.Text == "" || nameCap.Text == "_" {
 		return
@@ -87,10 +87,33 @@ func (h *GoHandler) recordShortVarType(m prequery.QueryResult, src []byte, tenv 
 	if valueCap == nil || valueCap.Node == nil {
 		return
 	}
-	typeName := inferTypeFromGoExpr(valueCap.Node, src)
+	position := goBindingPosition(nameCap.Node)
+	typeName := inferTypeFromGoExprAtPosition(valueCap.Node, src, tenv, imports, position)
 	if typeName != "" {
 		tenv[nameCap.Text] = typeName
+		if state != nil {
+			state.localTypes = append(state.localTypes, newGoTypeBinding(nameCap.Text, typeName, nameCap.Node))
+		}
 	}
+}
+
+// goBindingPosition returns the positional result slot for a declaration name.
+func goBindingPosition(node *sitter.Node) int {
+	if node == nil || node.Parent() == nil || node.Parent().Type() != "expression_list" {
+		return 0
+	}
+	parent := node.Parent()
+	for index := 0; index < int(parent.NamedChildCount()); index++ {
+		if node.Equal(parent.NamedChild(index)) {
+			return index
+		}
+	}
+	return 0
+}
+
+// isFirstGoBindingName reports whether an identifier occupies the primary result slot.
+func isFirstGoBindingName(node *sitter.Node) bool {
+	return goBindingPosition(node) == 0
 }
 
 // emitGoThrowsEdges emits throws edges (using ToNode)
