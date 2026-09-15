@@ -17,8 +17,8 @@ func ValidateTypeCandidateCapacityFact(fact TypeCandidateCapacityFact) error {
 	if fact.Provider == "" {
 		return fmt.Errorf("type candidate capacity requires provider")
 	}
-	if fact.Role == "" {
-		return fmt.Errorf("type candidate capacity requires role")
+	if !IsValidTypeCandidateRole(fact.Role) {
+		return fmt.Errorf("type candidate capacity role %q is not allowed", fact.Role)
 	}
 	if fact.Role != TypeCandidateReturn && fact.ReturnPosition != 0 {
 		return fmt.Errorf("only return capacity may use a return position")

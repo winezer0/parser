@@ -18,6 +18,16 @@ const (
 	TypeCandidateParameter TypeCandidateRole = "parameter"
 )
 
+// IsValidTypeCandidateRole reports whether role is part of the shared type-evidence contract.
+func IsValidTypeCandidateRole(role TypeCandidateRole) bool {
+	switch role {
+	case TypeCandidateValue, TypeCandidateReturn, TypeCandidateReceiver, TypeCandidateParameter:
+		return true
+	default:
+		return false
+	}
+}
+
 // TypeCandidate is the storage-neutral representation of one possible type.
 type TypeCandidate struct {
 	SourceID       string
@@ -49,6 +59,9 @@ func ValidateTypeCandidate(candidate TypeCandidate) error {
 	}
 	if !isDeclaredTypeTargetKind(candidate.Target.NodeKind) {
 		return fmt.Errorf("type candidate target kind %q is not allowed", candidate.Target.NodeKind)
+	}
+	if !IsValidTypeCandidateRole(candidate.Role) {
+		return fmt.Errorf("type candidate role %q is not allowed", candidate.Role)
 	}
 	if candidate.Evidence.Level == "" || candidate.Evidence.Source == "" {
 		return fmt.Errorf("type candidate requires evidence level and source")

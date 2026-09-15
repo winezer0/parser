@@ -2,6 +2,38 @@ package basetypes
 
 import "testing"
 
+func TestIsValidTypeCandidateRole(t *testing.T) {
+	t.Parallel()
+	for _, test := range []struct {
+		role TypeCandidateRole
+		want bool
+	}{
+		{TypeCandidateValue, true},
+		{TypeCandidateReturn, true},
+		{TypeCandidateReceiver, true},
+		{TypeCandidateParameter, true},
+		{"", false},
+		{"unknown", false},
+	} {
+		if got := IsValidTypeCandidateRole(test.role); got != test.want {
+			t.Errorf("IsValidTypeCandidateRole(%q) = %v, want %v", test.role, got, test.want)
+		}
+	}
+}
+
+func TestValidateTypeCandidateRejectsUnknownRole(t *testing.T) {
+	candidate := TypeCandidate{
+		SourceID:       "source",
+		Target:         ToNode{NodeKind: KindType, Name: "T"},
+		Role:           "unknown",
+		Evidence:       TypeEvidence{Level: TypeEvidenceDeclared, Source: TypeEvidenceSourceASTAnnotation},
+		Classification: UnresolvedTargetClassification(),
+	}
+	if err := ValidateTypeCandidate(candidate); err == nil {
+		t.Fatal("ValidateTypeCandidate() accepted an unknown role")
+	}
+}
+
 func TestTypeCandidateSelectionPreservesResolutionAndConflicts(t *testing.T) {
 	candidates := []TypeCandidate{
 		{SourceID: "value", Target: ToNode{NodeKind: KindType, Name: "Inferred"}, Role: TypeCandidateValue, Evidence: TypeEvidence{Level: TypeEvidenceInferred, Source: TypeEvidenceSourceDataflow}, Classification: UnresolvedTargetClassification()},

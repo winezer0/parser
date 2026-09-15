@@ -10,6 +10,7 @@ func TestValidateTypeSlotFact(t *testing.T) {
 		ok   bool
 	}{
 		{name: "missing annotation", fact: TypeSlotFact{Role: TypeCandidateParameter, Annotation: TypeAnnotationAbsent, Evidence: TypeEvidence{Level: TypeEvidenceUnavailable, Source: TypeEvidenceSourceFallback}, Reason: TypeDecisionMissingAnnotation}, ok: true},
+		{name: "unknown role", fact: TypeSlotFact{Role: "unknown", Annotation: TypeAnnotationAbsent, Evidence: TypeEvidence{Level: TypeEvidenceUnavailable, Source: TypeEvidenceSourceFallback}, Reason: TypeDecisionMissingAnnotation}, ok: false},
 		{name: "unbounded generic", fact: TypeSlotFact{Role: TypeCandidateParameter, Annotation: TypeAnnotationAbsent, Evidence: TypeEvidence{Level: TypeEvidenceUnavailable, Source: TypeEvidenceSourceFallback}, Reason: TypeDecisionUnboundedGeneric}, ok: true},
 		{name: "composite", fact: TypeSlotFact{Role: TypeCandidateReturn, Raw: "A | B", Annotation: TypeAnnotationComposite, Shape: DeclaredTypeShapeUnion, Evidence: TypeEvidence{Level: TypeEvidenceDeclared, Source: TypeEvidenceSourceASTAnnotation}, Reason: TypeDecisionCompositeType}, ok: true},
 		{name: "missing source", fact: TypeSlotFact{Role: TypeCandidateValue, Annotation: TypeAnnotationAbsent, Evidence: TypeEvidence{Level: TypeEvidenceUnavailable}, Reason: TypeDecisionMissingAnnotation}, ok: false},

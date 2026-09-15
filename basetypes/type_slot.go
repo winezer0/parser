@@ -15,8 +15,8 @@ type TypeSlotFact struct {
 
 // ValidateTypeSlotFact validates a target-free declared type slot.
 func ValidateTypeSlotFact(fact TypeSlotFact) error {
-	if fact.Role == "" {
-		return fmt.Errorf("type slot requires role")
+	if !IsValidTypeCandidateRole(fact.Role) {
+		return fmt.Errorf("type slot role %q is not allowed", fact.Role)
 	}
 	if fact.Role != TypeCandidateReturn && fact.ReturnPosition != 0 {
 		return fmt.Errorf("only return slots may use a return position")
