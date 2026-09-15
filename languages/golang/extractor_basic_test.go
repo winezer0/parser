@@ -38,6 +38,46 @@ func GetUser(id int) (string, error) {
 	}
 }
 
+// TestExtractGroupedPackageVariables verifies each var specification becomes a precise declaration.
+func TestExtractGroupedPackageVariables(t *testing.T) {
+	src := []byte(`package main
+
+var (
+	ServerHost = "0.0.0.0"
+	ServerPort = 8089
+	DataSourceName string
+)
+
+func configure() {
+	var LocalOnly = 1
+}
+`)
+	result, err := NewGoExtractor().Extract("config.go", src, nil)
+	if err != nil {
+		t.Fatal(err)
+	}
+	want := map[string]int{"ServerHost": 4, "ServerPort": 5, "DataSourceName": 6}
+	for _, node := range result.Nodes {
+		if node.Kind == basetypes.KindVariable && node.Name == "LocalOnly" {
+			t.Fatal("function-local var must not become a package variable")
+		}
+		if node.Kind != basetypes.KindVariable {
+			continue
+		}
+		line, ok := want[node.Name]
+		if !ok {
+			continue
+		}
+		if node.StartLine != line {
+			t.Fatalf("variable %s line = %d, want %d", node.Name, node.StartLine, line)
+		}
+		delete(want, node.Name)
+	}
+	if len(want) != 0 {
+		t.Fatalf("missing grouped variable declarations: %v", want)
+	}
+}
+
 // TestExtractMethod test method extraction
 func TestExtractMethod(t *testing.T) {
 	src := []byte(`package main

@@ -60,7 +60,7 @@ func TestMaterializeGoCallFact(t *testing.T) {
 	em := tsemitter.NewNodeEmitter(tsemitter.NodeEmitterConfig{Root: nil, FilePath: "main.go", FileID: "file", Language: basetypes.LanguageGo, Result: result})
 	callee := basetypes.ToNode{NodeKind: basetypes.KindFunction, Name: "Sink", Language: basetypes.LanguageGo, IsResolved: false}
 	facts := &basetypes.FlowFactBuilder{Calls: []basetypes.CallFact{{
-		Callee: callee.ToNodeID(), CalleeNode: callee, CallLine: 8, CallClassification: basetypes.UnresolvedTargetClassification(),
+		Callee: callee.ToNodeID(), CalleeNode: callee, CallLine: 8, CallCol: 12, CallClassification: basetypes.UnresolvedTargetClassification(),
 		ArgumentFacts: []basetypes.CallArgumentFact{{Source: "input", Position: 0, Meta: map[string]any{
 			basetypes.MetaSemanticCategory: "form_value",
 		}}},
@@ -76,9 +76,15 @@ func TestMaterializeGoCallFact(t *testing.T) {
 	if arg.Kind != basetypes.EdgeArgOf || arg.From != "input" || arg.Meta[basetypes.MetaArgIndex] != 0 {
 		t.Fatalf("argument edge = %#v", arg)
 	}
+	if arg.SourceCol != 12 || arg.Meta[basetypes.MetaCalleeTarget] != callee.ToNodeID() {
+		t.Fatalf("argument callsite = col %d, metadata %#v", arg.SourceCol, arg.Meta)
+	}
 	wantResultTo := (basetypes.ToNode{Language: basetypes.LanguageGo}).ToNodeID()
 	if ret.Kind != basetypes.EdgeReturnsTo || ret.To != wantResultTo {
 		t.Fatalf("return edge = %#v", ret)
+	}
+	if ret.SourceCol != 12 {
+		t.Fatalf("return source column = %d, want 12", ret.SourceCol)
 	}
 	if ret.Meta[basetypes.MetaSemanticCategory] != "form_value" || ret.Meta[basetypes.MetaQueryKey] != "name" {
 		t.Fatalf("return metadata = %#v", ret.Meta)

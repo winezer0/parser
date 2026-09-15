@@ -19,6 +19,7 @@ func (w *goFlowWalker) handleCall(n *sitter.Node, lhsLocals []string) {
 	calleeText := w.em.ToNodeID(calleeToNode)
 	args := w.callArguments(n)
 	line := int(n.StartPoint().Row) + 1
+	col := int(n.StartPoint().Column)
 
 	// Semantic classification: detecting HTTP handler body related calling patterns
 	fn := n.ChildByFieldName("function")
@@ -56,7 +57,7 @@ func (w *goFlowWalker) handleCall(n *sitter.Node, lhsLocals []string) {
 		if w.mode == goFlowBase && w.facts != nil {
 			fact := basetypes.CallFact{
 				Caller: w.ownerID, Callee: calleeText, CalleeNode: calleeToNode,
-				CallClassification: w.calleeRefClassification(n), CallLine: line, BaseComplete: baseComplete,
+				CallClassification: w.calleeRefClassification(n), CallLine: line, CallCol: col, BaseComplete: baseComplete,
 				Semantic: basetypes.FlowSemanticFact{Category: cs.category, Helper: cs.helper, QueryKey: queryKey},
 			}
 			for i, arg := range args {

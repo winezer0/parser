@@ -425,3 +425,9 @@ edges remain unresolved until codeindex confirms the cross-file class method.
 - Python now records missing return slots and distinguishes unbounded generic parameters. PHP and all supported function-shape emitters use the shared evidence vocabulary.
 - Type-candidate capacity is a dedicated provider/role/return-slot fact with an independent limit of eight.
 - Query-only unknown fallback capability covers JavaScript, TypeScript, Python, PHP, and Ruby value slots; Kotlin parameters remain required while inferred Kotlin values may fall back.
+
+## 2026-09-15 Go declaration and closure facts
+
+- Go package-variable extraction captures `var_spec` directly so grouped declarations receive their real source positions. Function-local `var_spec` nodes remain locals and are not duplicated as package variables.
+- Go closures materialize parameter and lexical local nodes, assign closure ownership to calls and value-access edges, and resolve closure-local reads without requiring full value flow.
+- Candidate metadata clearing is exposed through `basetypes.ClearCandidateEvidence` so Resolver and semantic providers apply one normalization rule after authoritative confirmation.

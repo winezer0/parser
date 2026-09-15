@@ -191,6 +191,7 @@ type CallFact struct {
 	ArgumentFacts      []CallArgumentFact
 	ResultFacts        []CallResultFact
 	CallLine           int
+	CallCol            int
 	BaseComplete       bool
 	Semantic           FlowSemanticFact
 }

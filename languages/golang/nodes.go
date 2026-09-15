@@ -5,6 +5,7 @@ import (
 	"github.com/winezer0/parser/languages/langutils/arity"
 	"github.com/winezer0/parser/prequery"
 	"github.com/winezer0/parser/tsemitter"
+	sitter "github.com/winezer0/parser/tsitter"
 )
 
 // emitFunction emit function node
@@ -235,27 +236,15 @@ func (h *GoHandler) emitGoMethodMemberOf(info goMethodInfo, em *tsemitter.NodeEm
 func (h *GoHandler) emitVar(m prequery.QueryResult, em *tsemitter.NodeEmitter, tenv typeEnv, src []byte, imports map[string]string) {
 	nameCap := m.Captures["var.name"]
 	def := m.Captures["var.def"]
-	if nameCap == nil || nameCap.Text == "" || nameCap.Text == "_" {
+	if nameCap == nil || def == nil || nameCap.Text == "" || nameCap.Text == "_" {
 		return
 	}
 	name := nameCap.Text
-	node := em.Node(tsemitter.NodeSpec{
-		Kind: basetypes.KindVariable, Name: name, StartLine: def.StartLine + 1, EndLine: def.EndLine + 1,
-		Language: basetypes.LanguageGo, Meta: map[string]any{basetypes.MetaVisibility: VisibilityByCase(name)},
-	})
-	em.Result.AddNode(node)
-	em.Result.AddEdge(em.Edge(tsemitter.EdgeSpec{
-		From: em.FileID, To: basetypes.ToNode{ID: node.ID, IsResolved: true}, Kind: basetypes.EdgeDefines, Line: def.StartLine + 1,
-	}))
-	if typeCap, ok := m.Captures["var.type"]; ok && isGoDirectNamedType(typeCap.Node) {
-		h.emitGoTypedAsEdge(node.ID, typeCap.Text, em.FilePath, def.StartLine+1, imports, em)
-	}
+	inferredType := ""
 	if valueCap, ok := m.Captures["var.value"]; ok && valueCap.Node != nil {
-		if typeName := inferTypeFromGoExpr(valueCap.Node, src); typeName != "" {
-			tenv[name] = typeName
-			if _, hasDeclaredType := m.Captures["var.type"]; !hasDeclaredType {
-				h.emitGoTypedAsEdge(node.ID, typeName, em.FilePath, def.StartLine+1, imports, em)
-			}
+		inferredType = inferTypeFromGoExpr(valueCap.Node, src)
+		if inferredType != "" {
+			tenv[name] = inferredType
 		}
 	}
 	if typeCap, ok := m.Captures["var.type"]; ok && typeCap.Text != "" {
@@ -263,6 +252,37 @@ func (h *GoHandler) emitVar(m prequery.QueryResult, em *tsemitter.NodeEmitter, t
 			tenv[name] = typeName
 		}
 	}
+	if !isGoPackageVarSpec(def.Node) {
+		return
+	}
+	startLine, endLine := def.StartLine+1, def.EndLine+1
+	node := em.Node(tsemitter.NodeSpec{
+		Kind: basetypes.KindVariable, Name: name, StartLine: startLine, StartCol: nameCap.StartCol, EndLine: endLine,
+		Language: basetypes.LanguageGo, Meta: map[string]any{basetypes.MetaVisibility: VisibilityByCase(name)},
+	})
+	em.Result.AddNode(node)
+	em.Result.AddEdge(em.Edge(tsemitter.EdgeSpec{
+		From: em.FileID, To: basetypes.ToNode{ID: node.ID, IsResolved: true}, Kind: basetypes.EdgeDefines, Line: startLine,
+	}))
+	if typeCap, ok := m.Captures["var.type"]; ok && isGoDirectNamedType(typeCap.Node) {
+		h.emitGoTypedAsEdge(node.ID, typeCap.Text, em.FilePath, startLine, imports, em)
+	}
+	if _, hasDeclaredType := m.Captures["var.type"]; inferredType != "" && !hasDeclaredType {
+		h.emitGoTypedAsEdge(node.ID, inferredType, em.FilePath, startLine, imports, em)
+	}
+}
+
+// isGoPackageVarSpec distinguishes package declarations from function-local var statements.
+func isGoPackageVarSpec(node *sitter.Node) bool {
+	for current := node; current != nil; current = current.Parent() {
+		switch current.Type() {
+		case "function_declaration", "method_declaration", "func_literal":
+			return false
+		case "source_file":
+			return true
+		}
+	}
+	return false
 }
 
 // emitConst emits constant nodes

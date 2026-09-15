@@ -74,6 +74,21 @@ func TestHasCandidateEvidence(t *testing.T) {
 	}
 }
 
+// TestClearCandidateEvidence preserves non-candidate metadata while clearing provisional state.
+func TestClearCandidateEvidence(t *testing.T) {
+	edge := &Edge{Meta: map[string]any{
+		MetaCandidateCount: 1, MetaCandidateEvidence: []CandidateEvidence{{CandidateID: "target"}},
+		MetaCandidateSource: "test", MetaCandidateTotal: 2, MetaSemanticSource: "provider",
+	}}
+	ClearCandidateEvidence(edge)
+	if HasCandidateEvidence(edge) {
+		t.Fatal("candidate evidence was not cleared")
+	}
+	if edge.Meta[MetaSemanticSource] != "provider" {
+		t.Fatal("non-candidate metadata was removed")
+	}
+}
+
 // TestValidateCandidateSupportRejectsInvalidCombinations verifies writer-boundary validation.
 func TestValidateCandidateSupportRejectsInvalidCombinations(t *testing.T) {
 	tests := []CandidateSupport{

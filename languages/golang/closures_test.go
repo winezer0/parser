@@ -44,6 +44,48 @@ func Outer() {
 	}
 }
 
+// TestGoClosureMaterializesLexicalDeclarations verifies default extraction binds closure parameters and locals.
+func TestGoClosureMaterializesLexicalDeclarations(t *testing.T) {
+	src := []byte(`package main
+
+func consume(string) {}
+
+func Runner() {
+	fn := func(network string) {
+		addr := network
+		consume(addr)
+	}
+	_ = fn
+}
+`)
+	result, err := NewGoExtractor().Extract("main.go", src, nil)
+	if err != nil {
+		t.Fatal(err)
+	}
+	closureID, localID, paramID := "", "", ""
+	for _, node := range result.Nodes {
+		switch {
+		case node.Kind == basetypes.KindClosure:
+			closureID = node.ID
+		case node.Kind == basetypes.KindLocal && node.Name == "addr":
+			localID = node.ID
+		case node.Kind == basetypes.KindParam && node.Name == "network":
+			paramID = node.ID
+		}
+	}
+	if closureID == "" || localID == "" || paramID == "" {
+		t.Fatalf("closure declarations missing: closure=%q local=%q param=%q", closureID, localID, paramID)
+	}
+	var localRead, closureCall bool
+	for _, edge := range result.Edges {
+		localRead = localRead || edge.Kind == basetypes.EdgeReads && edge.From == closureID && edge.To == localID
+		closureCall = closureCall || edge.Kind == basetypes.EdgeCalls && edge.From == closureID && basetypes.ToNodeFromID(edge.To).Name == "consume"
+	}
+	if !localRead || !closureCall {
+		t.Fatalf("closure ownership missing: local_read=%t closure_call=%t", localRead, closureCall)
+	}
+}
+
 // TestGoClosureMemberOf verifies that EdgeMemberOf points to an external function
 func TestGoClosureMemberOf(t *testing.T) {
 	src := []byte(`package main

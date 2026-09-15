@@ -105,6 +105,20 @@ func HasCandidateEvidence(edge *Edge) bool {
 	}
 }
 
+// ClearCandidateEvidence removes provisional alternatives after a target is confirmed.
+func ClearCandidateEvidence(edge *Edge) {
+	if edge == nil || edge.Meta == nil {
+		return
+	}
+	delete(edge.Meta, MetaCandidateCount)
+	delete(edge.Meta, MetaCandidateSource)
+	delete(edge.Meta, MetaCandidateEvidence)
+	delete(edge.Meta, MetaCandidateStatus)
+	delete(edge.Meta, MetaCandidateTotal)
+	delete(edge.Meta, MetaCandidateLimit)
+	delete(edge.Meta, MetaCandidateTruncated)
+}
+
 // NormalizeResolutionSupports validates and merges evidence for one confirmed target.
 func NormalizeResolutionSupports(values []CandidateSupport) ([]CandidateSupport, error) {
 	return mergeCandidateSupports(nil, values)
