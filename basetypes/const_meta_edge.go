@@ -18,6 +18,7 @@ const (
 	MetaIsStaticAccess    = "is_static_access"  // Whether the edge targets static member access.
 	MetaReceiverType      = "receiver_type"     // Receiver type name matched by the edge.
 	MetaReceiverEvidence  = "receiver_evidence" // Canonical receiver evidence: explicit/typed/none.
+	MetaReceiverPath      = "receiver_path"     // Full receiver selector expression before the called member.
 	MetaDynamicMechanism  = "dyn_mechanism"     // Dynamic dispatch mechanism.
 	MetaDynamicExpression = "dyn_expression"    // Bounded source expression for the dynamic call.
 	MetaDynamicKeyKind    = "dyn_key_kind"      // Literal, constant, or unknown dynamic key.

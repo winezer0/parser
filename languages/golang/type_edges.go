@@ -184,7 +184,19 @@ func isGoDirectNamedType(node *sitter.Node) bool {
 	if node == nil {
 		return false
 	}
-	return node.Type() == "type_identifier" || node.Type() == "qualified_type"
+	if node.Type() == "type_identifier" || node.Type() == "qualified_type" {
+		return true
+	}
+	if node.Type() != "pointer_type" {
+		return false
+	}
+	for index := 0; index < int(node.NamedChildCount()); index++ {
+		child := node.NamedChild(index)
+		if child != nil && (child.Type() == "type_identifier" || child.Type() == "qualified_type") {
+			return true
+		}
+	}
+	return false
 }
 
 // emitInstantiatesEdge emits instantiated edges (using ToNode)

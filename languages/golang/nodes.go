@@ -253,6 +253,9 @@ func (h *GoHandler) emitVar(m prequery.QueryResult, em *tsemitter.NodeEmitter, t
 	if valueCap, ok := m.Captures["var.value"]; ok && valueCap.Node != nil {
 		if typeName := inferTypeFromGoExpr(valueCap.Node, src); typeName != "" {
 			tenv[name] = typeName
+			if _, hasDeclaredType := m.Captures["var.type"]; !hasDeclaredType {
+				h.emitGoTypedAsEdge(node.ID, typeName, em.FilePath, def.StartLine+1, imports, em)
+			}
 		}
 	}
 	if typeCap, ok := m.Captures["var.type"]; ok && typeCap.Text != "" {

@@ -123,7 +123,10 @@ func (h *GoHandler) emitGoInstantiates(instantiates []goDeferredTypeRef, funcRan
 	for _, r := range instantiates {
 		callerID := funcRangeIndex.FindEnclosingFunc(r.line)
 		if callerID == "" {
-			callerID = em.FileID
+			// A package-level composite literal without a variable/function owner has
+			// no valid source endpoint for an instantiates edge. Do not attach it to
+			// the file node: the edge contract only permits semantic owners.
+			continue
 		}
 		h.emitInstantiatesEdge(callerID, r.typeName, r.pkg, filePath, r.line, em)
 	}

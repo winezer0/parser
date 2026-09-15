@@ -190,13 +190,23 @@ func (h *GoHandler) buildGoAdvancedCallEdge(c goDeferredCall, ctx goAdvancedCall
 // applyGoReceiverName preserves a local selector receiver for resolver-side value-flow binding.
 // Imported package qualifiers are not object receivers and remain represented by import metadata.
 func applyGoReceiverName(spec *tsemitter.EdgeSpec, c goDeferredCall, imports map[string]string) {
-	if spec == nil || !c.isSelector || c.receiver == "" || strings.ContainsAny(c.receiver, ".()[]") {
+	if spec == nil || !c.isSelector || c.receiver == "" {
 		return
 	}
-	if _, imported := imports[c.receiver]; imported {
+	meta := ensureGoEdgeSpecMeta(spec)
+	meta[basetypes.MetaReceiverPath] = c.receiver
+	root := c.receiver
+	if dot := strings.IndexByte(root, '.'); dot > 0 {
+		root = strings.TrimSpace(root[:dot])
+	}
+	if strings.ContainsAny(root, "()[]") {
 		return
 	}
-	ensureGoEdgeSpecMeta(spec)[basetypes.MetaReceiver] = c.receiver
+	if _, imported := imports[root]; imported {
+		meta[basetypes.MetaImportPath] = imports[root]
+		return
+	}
+	meta[basetypes.MetaReceiver] = root
 }
 
 // applyGoReceiverOwnership marks whether the call acts on the current method receiver or its fields
