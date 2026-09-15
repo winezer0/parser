@@ -32,6 +32,10 @@ const (
 	MetaProvenance                         = "provenance"                            // Generation source description.
 	MetaSynthesizedBy                      = "synthesized_by"                        // Component that synthesized the value.
 	MetaCanonicalKey                       = "canonical_key"                         // Canonicalized key.
+	MetaCallableFallback                   = "callable_fallback"                     // Exact-package callable fallback resolution marker.
+	EdgeResolutionSourceExactCatalog       = "exact_catalog"                         // Exact standard-library catalog match.
+	EdgeResolutionSourceCallableFallback   = "callable_fallback"                     // Exact-package callable fallback match.
+	EdgeResolutionSourceOther              = "other"                                 // Edge not resolved by either catalog mechanism.
 
 	// Resolver scope and reason value constants.
 	// ResolverReasonCrossFileOrDynamic indicates the parser cannot determine a cross-file or dynamic target.
